@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Algebra.Order.Ring.Rat
-public import Mathlib.Data.List.Lex
-public import Mathlib.Order.WellFoundedSet
-public import Mathlib.Order.WithBot
+public import TauCeti.Data.List.KleeneBrouwerKey
 
 /-!
 # The invariant order
@@ -36,7 +35,8 @@ sequences of natural numbers this is the Kleene–Brouwer order `Descriptive.KBL
 * `Invariant.ofList_cons_lt_ofList_cons_iff`: sequences with a first entry compare first by that
   entry and then by their tails.
 * `Invariant.ofList_cons_lt_ofList_singleton`: `(a, s) < (a)` for every nonempty `s`.
-* `Invariant.smul_lt_smul_iff`: rescaling by a positive rational preserves the invariant order.
+* `Invariant.instPosSMulStrictMonoRat`: rescaling by a positive rational is strictly monotone for
+  the invariant order.
 * `Invariant.ofList_singleton_zero_lt_ofList_cons`: `(0) < s` whenever the first entry of `s` is
   positive.
 * `Invariant.isWF_of_forall_eq_ofList_cons`: a set of invariants is well-founded when its first
@@ -68,39 +68,27 @@ structure Invariant where
 
 namespace Invariant
 
-/-- The sequence that the invariant order compares lexicographically: the entries of the
-invariant, followed by `⊤`. -/
-def key (s : Invariant) : List (WithTop ℚ) :=
-  s.toList.map ((↑) : ℚ → WithTop ℚ) ++ [⊤]
-
-theorem key_injective : Function.Injective key := fun _ _ h =>
-  Invariant.ext <| (List.map_injective_iff.mpr WithTop.coe_injective) (List.append_cancel_right h)
-
-theorem key_ofList_cons (a : ℚ) (s : List ℚ) :
-    key (ofList (a :: s)) = (a : WithTop ℚ) :: key (ofList s) := (rfl)
-
-/-- The invariant order: the order induced by the lexicographic order of Mathlib on
-`List (WithTop ℚ)` along `Invariant.key`. -/
-instance : LinearOrder Invariant :=
-  LinearOrder.lift' key key_injective
-
-theorem lt_iff_key_lt {s t : Invariant} : s < t ↔ s.key < t.key := (Iff.rfl)
-
-theorem le_iff_key_le {s t : Invariant} : s ≤ t ↔ s.key ≤ t.key := (Iff.rfl)
-
 @[simp]
 theorem toList_ofList (s : List ℚ) : (ofList s).toList = s := (rfl)
 
 @[simp]
 theorem ofList_toList (s : Invariant) : ofList s.toList = s := (rfl)
 
+/-- The invariant order: the order induced by the lexicographic order of Mathlib on
+`List (WithTop ℚ)` along the sort key `List.kbKey`, which appends `⊤` to the entries. -/
+instance : LinearOrder Invariant :=
+  LinearOrder.lift' (fun s => s.toList.kbKey) fun _ _ h => Invariant.ext (List.kbKey_injective h)
+
+theorem lt_iff_kbKey_lt {s t : Invariant} : s < t ↔ s.toList.kbKey < t.toList.kbKey := (Iff.rfl)
+
+theorem le_iff_kbKey_le {s t : Invariant} : s ≤ t ↔ s.toList.kbKey ≤ t.toList.kbKey := (Iff.rfl)
+
 /-- The empty sequence, the invariant of the zero ideal, is the largest invariant. -/
 instance : OrderTop Invariant where
   top := ofList []
   le_top s := by
-    rcases s with ⟨_ | ⟨a, s⟩⟩
-    · exact le_rfl
-    · exact le_of_lt (lt_iff_key_lt.mpr (List.Lex.rel (WithTop.coe_lt_top a)))
+    rw [le_iff_kbKey_le, toList_ofList]
+    exact List.kbKey_le_kbKey_nil s.toList
 
 theorem top_def : (⊤ : Invariant) = ofList [] := (rfl)
 
@@ -125,10 +113,8 @@ theorem ofList_lt_top_iff {s : List ℚ} : ofList s < ⊤ ↔ s ≠ [] := by
 /-- Two sequences with a first entry compare first by that entry, then by their tails. -/
 theorem ofList_cons_lt_ofList_cons_iff {a b : ℚ} {s t : List ℚ} :
     ofList (a :: s) < ofList (b :: t) ↔ a < b ∨ a = b ∧ ofList s < ofList t := by
-  rw [lt_iff_key_lt, lt_iff_key_lt (s := ofList s), key_ofList_cons, key_ofList_cons]
-  -- The lexicographic order of Mathlib on lists is `List.Lex (· < ·)` by definition.
-  exact List.cons_lex_cons_iff.trans
-    (or_congr WithTop.coe_lt_coe (and_congr_left' WithTop.coe_inj))
+  simp only [lt_iff_kbKey_lt]
+  exact List.kbKey_cons_lt_kbKey_cons_iff
 
 theorem ofList_cons_le_ofList_cons_iff {a b : ℚ} {s t : List ℚ} :
     ofList (a :: s) ≤ ofList (b :: t) ↔ a < b ∨ a = b ∧ ofList s ≤ ofList t := by
@@ -174,6 +160,7 @@ theorem smul_ofList_cons (c a : ℚ) (s : List ℚ) :
 @[simp]
 theorem smul_top (c : ℚ) : c • (⊤ : Invariant) = ⊤ := (rfl)
 
+@[simp]
 theorem smul_eq_top_iff {c : ℚ} {s : Invariant} : c • s = ⊤ ↔ s = ⊤ := by
   rw [← toList_eq_nil_iff, toList_smul, List.map_eq_nil_iff, toList_eq_nil_iff]
 
@@ -181,53 +168,37 @@ instance : MulAction ℚ Invariant where
   one_smul s := by simp [smul_def]
   mul_smul c d s := by simp [smul_def, mul_assoc]
 
-/-- Rescaling by a positive rational preserves the invariant order. -/
-theorem smul_lt_smul_iff {c : ℚ} (hc : 0 < c) {s t : Invariant} : c • s < c • t ↔ s < t := by
-  rcases s with ⟨s⟩
-  rcases t with ⟨t⟩
-  induction s generalizing t with
-  | nil => simp [smul_ofList]
-  | cons a s ih =>
-    cases t with
-    | nil => simp [smul_ofList]
-    | cons b t =>
-      simp only [smul_ofList_cons, ofList_toList, ofList_cons_lt_ofList_cons_iff,
-        mul_lt_mul_iff_right₀ hc, mul_right_inj' hc.ne', ih]
-
-theorem smul_le_smul_iff {c : ℚ} (hc : 0 < c) {s t : Invariant} : c • s ≤ c • t ↔ s ≤ t := by
-  simp only [← not_lt, smul_lt_smul_iff hc]
+/-- Rescaling by a positive rational is strictly monotone for the invariant order. -/
+instance : PosSMulStrictMono ℚ Invariant where
+  smul_lt_smul_of_pos_left c hc := by
+    rintro ⟨s⟩ ⟨t⟩
+    induction s generalizing t with
+    | nil => simp
+    | cons a s ih =>
+      cases t with
+      | nil => simp [smul_ofList]
+      | cons b t =>
+        simp only [smul_ofList_cons, ofList_toList, ofList_cons_lt_ofList_cons_iff,
+          mul_lt_mul_iff_right₀ hc, mul_right_inj' hc.ne']
+        exact Or.imp_right (And.imp_right (ih t))
 
 /-- A set `S` of invariants is well-founded when every element of `S` is `(a, t)` with `a` in a
 well-founded set `H` of rationals and `t` in a set `T a` of invariants, each `T a` with `a ∈ H`
-being well-founded: the invariant order on sequences with a first entry is the lexicographic order
-on first entries and tails. -/
+being well-founded. -/
 theorem isWF_of_forall_eq_ofList_cons {S : Set Invariant} {H : Set ℚ} {T : ℚ → Set Invariant}
     (hH : H.IsWF) (hT : ∀ a ∈ H, (T a).IsWF)
     (hS : ∀ s ∈ S, ∃ a ∈ H, ∃ t ∈ T a, s = ofList (a :: t.toList)) : S.IsWF := by
-  let head : Invariant → ℚ := fun s => s.toList.headD 0
-  let tail : Invariant → Invariant := fun s => ofList s.toList.tail
-  have hlex : S.WellFoundedOn
-      (Function.onFun (Prod.Lex (· < ·) (· < ·)) fun s => (head s, tail s)) := by
-    refine Set.WellFoundedOn.prod_lex_of_wellFoundedOn_fiber ?_ fun a => ?_
-    · refine Set.wellFoundedOn_image.mp (hH.mono ?_)
-      rintro _ ⟨s, hs, rfl⟩
-      obtain ⟨a, ha, t, -, rfl⟩ := hS s hs
-      exact ha
-    · by_cases ha : a ∈ H
-      · refine Set.wellFoundedOn_image.mp ((hT a ha).mono ?_)
-        rintro _ ⟨s, ⟨hs, rfl⟩, rfl⟩
-        obtain ⟨b, -, t, ht, rfl⟩ := hS s hs
-        exact ht
-      · convert Set.wellFoundedOn_empty _
-        refine Set.eq_empty_of_forall_notMem fun s ⟨hs, hsa⟩ => ha ?_
-        obtain ⟨b, hb, t, -, rfl⟩ := hS s hs
-        rwa [← hsa]
-  refine hlex.mono' fun s hs t ht hst => ?_
-  obtain ⟨a, -, s', -, rfl⟩ := hS s hs
-  obtain ⟨b, -, t', -, rfl⟩ := hS t ht
-  have h := ofList_cons_lt_ofList_cons_iff.mp hst
-  simp only [ofList_toList] at h
-  exact Prod.lex_iff.mpr h
+  -- The invariant order is the order of the sort keys of the entries, so this is
+  -- `List.wellFoundedOn_kbKey_of_forall_eq_cons` for the lists of entries.
+  have h : (toList '' S).WellFoundedOn fun l l' => l.kbKey < l'.kbKey := by
+    refine List.wellFoundedOn_kbKey_of_forall_eq_cons (T := fun a => toList '' T a) hH
+      (fun a ha => Set.wellFoundedOn_image.mpr ((hT a ha).mono' fun s _ t _ hst =>
+        lt_iff_kbKey_lt.mpr (by simpa only [Function.onFun] using hst))) ?_
+    rintro _ ⟨s, hs, rfl⟩
+    obtain ⟨a, ha, t, ht, rfl⟩ := hS s hs
+    exact ⟨a, ha, t.toList, ⟨t, ht, rfl⟩, rfl⟩
+  refine (Set.wellFoundedOn_image.mp h).mono' fun s _ t _ hst => ?_
+  simpa only [Function.onFun] using lt_iff_kbKey_lt.mp hst
 
 end Invariant
 

@@ -156,6 +156,7 @@ theorem denormalize_top : denormalize ⊤ = ⊤ := by
   rw [top_def, denormalize]
   exact top_def
 
+@[simp]
 theorem denormalize_ofList_cons (a : ℚ) (t : List ℚ) :
     denormalize (ofList (a :: t)) =
       ofList (a :: (denormalize (((⌊a⌋₊ - 1)! : ℚ) • ofList t)).toList) := by
@@ -165,7 +166,7 @@ theorem denormalize_ofList_cons (a : ℚ) (t : List ℚ) :
 theorem denormalize_eq_top_iff {s : Invariant} : denormalize s = ⊤ ↔ s = ⊤ := by
   rcases s with ⟨_ | ⟨a, t⟩⟩
   · simp
-  · simp [denormalize_ofList_cons]
+  · simp
 
 @[simp]
 theorem length_toList_denormalize (s : Invariant) :
@@ -192,20 +193,21 @@ private theorem denormalize_smul_lt_denormalize_iff (s : List ℚ) :
   | cons a s ih =>
     intro c hc t
     rcases t with ⟨_ | ⟨b, t⟩⟩
-    · simp [smul_ofList_cons, denormalize_ofList_cons]
+    · simp [smul_ofList_cons]
     simp only [smul_ofList_cons, denormalize_ofList_cons, ofList_cons_lt_ofList_cons_iff,
       ofList_toList]
     refine or_congr_right (and_congr_right fun hab => ?_)
     subst hab
     have hf : (0 : ℚ) < ((⌊c * a⌋₊ - 1)! : ℚ) := by positivity
-    rw [smul_smul, ih _ (mul_pos hf hc), mul_smul, smul_lt_smul_iff hf]
+    rw [smul_smul, ih _ (mul_pos hf hc), mul_smul, (strictMono_smul_left_of_pos hf).lt_iff_lt]
 
-/-- **Passing to the orders preserves the invariant order** (Abramovich–Temkin–Włodarczyk,
-§5.1): on two sequences with the same first `i − 1` entries the factor `∏_{j<i}(bⱼ − 1)!` is the
-same positive number. -/
+/-- **Passing to the orders preserves and reflects the invariant order**
+(Abramovich–Temkin–Włodarczyk, §5.1). -/
 @[simp]
 theorem denormalize_lt_denormalize_iff {s t : Invariant} :
     denormalize s < denormalize t ↔ s < t := by
+  -- On two sequences with the same first `i − 1` entries the factor `∏_{j<i}(bⱼ − 1)!` is the
+  -- same positive number.
   simpa using denormalize_smul_lt_denormalize_iff s.toList 1 one_pos t
 
 theorem strictMono_denormalize : StrictMono denormalize := fun _ _ h =>
@@ -301,9 +303,10 @@ theorem image_denormalize_valueSet (n : ℕ) :
 
 /-- The value sets `Γ_n` are well-founded for the invariant order. The bound on the length is
 needed: `(1) > (1, 1) > (1, 1, 1) > ⋯` is an infinite descending chain in the union of all `Γ_n`.
-The proof is by induction on `n`: the first entries are positive integers, and the tails after a
-first entry `b` are `()` and the sequences `t` with `(b − 1)!·t ∈ Γ_n`. -/
+-/
 theorem isWF_valueSet (n : ℕ) : (valueSet n).IsWF := by
+  -- By induction on `n`: the first entries are positive integers, and the tails after a first
+  -- entry `b` are `()` and the sequences `t` with `(b − 1)!·t ∈ Γ_n`.
   induction n with
   | zero => simp
   | succ n ih =>
@@ -316,7 +319,7 @@ theorem isWF_valueSet (n : ℕ) : (valueSet n).IsWF := by
       refine Set.isWF_insert.mpr ?_
       have h : ((((⌊a⌋₊ - 1)! : ℚ) • ·) '' {t | ((⌊a⌋₊ - 1)! : ℚ) • t ∈ valueSet n}).IsWF :=
         ih.mono (by rintro _ ⟨t, ht, rfl⟩; exact ht)
-      exact (Set.wellFoundedOn_image.mp h).mono' fun s _ t _ hst => (smul_lt_smul_iff hf).mpr hst
+      exact (Set.wellFoundedOn_image.mp h).mono' fun s _ t _ hst => smul_lt_smul_of_pos_left hst hf
     · rintro s ⟨b, -, t, rfl, ht⟩
       refine ⟨b, ⟨b, rfl⟩, ofList t, ?_, rfl⟩
       rcases ht with rfl | ht
@@ -325,7 +328,8 @@ theorem isWF_valueSet (n : ℕ) : (valueSet n).IsWF := by
 
 /-- **The values of the invariant are well-ordered** (Abramovich–Temkin–Włodarczyk, §5.1 and
 Theorem 1.2.2). The set `Γ_n ∪ {(0), ()}` is well-founded for the invariant order: every
-strictly decreasing sequence of invariants of ideals in dimension `n` is finite. -/
+strictly decreasing sequence in `Γ_n ∪ {(0), ()}` is finite. The same holds for the invariants of
+ideals in dimension `n` once they are shown to lie in this set, as in Theorem 1.2.2 there. -/
 theorem isWF_valueSet_union (n : ℕ) : (valueSet n ∪ {ofList [0], ⊤}).IsWF :=
   (isWF_valueSet n).union (Set.toFinite _).isWF
 
