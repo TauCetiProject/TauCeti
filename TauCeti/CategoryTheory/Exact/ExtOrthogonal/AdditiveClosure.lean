@@ -124,14 +124,4 @@ theorem injectiveDimension_eq_of_additiveClosure_eq (h : additiveClosure T = add
   le_antisymm (injectiveDimension_le_of_additiveClosure (additiveClosure_le_iff.1 h.le))
     (injectiveDimension_le_of_additiveClosure (additiveClosure_le_iff.1 h.ge))
 
-/-- A projective dimension bound passes to any generator of the same additive closure. -/
-theorem hasProjectiveDimensionLE_of_additiveClosure_eq {n : ℕ} (hd : HasProjectiveDimensionLE T n)
-    (h : additiveClosure T = additiveClosure M) : HasProjectiveDimensionLE M n :=
-  hasProjectiveDimensionLE_of_additiveClosure hd M (additiveClosure_le_iff.1 h.ge)
-
-/-- An injective dimension bound passes to any generator of the same additive closure. -/
-theorem hasInjectiveDimensionLE_of_additiveClosure_eq {n : ℕ} (hd : HasInjectiveDimensionLE T n)
-    (h : additiveClosure T = additiveClosure M) : HasInjectiveDimensionLE M n :=
-  hasInjectiveDimensionLE_of_additiveClosure hd M (additiveClosure_le_iff.1 h.ge)
-
 end TauCeti
