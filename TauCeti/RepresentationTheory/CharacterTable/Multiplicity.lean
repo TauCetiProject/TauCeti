@@ -13,7 +13,6 @@ import TauCeti.RingTheory.Semisimple.Multiplicity
 import TauCeti.RepresentationTheory.Maschke
 import Mathlib.RepresentationTheory.Equiv
 import TauCeti.SetTheory.Cardinal.Finite
-import Mathlib.Algebra.BigOperators.Finprod
 
 /-!
 # Intrinsic multiplicities of the irreducible representations
