@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Topology.Semicontinuity.Basic
 import Mathlib.Topology.TietzeExtension
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -30,6 +31,9 @@ open ball. For continuous real data the result agrees with the usual average. We
 When the mean is not `⊤`, a lower semicontinuous function never `⊥` on the closed ball is finite
 almost everywhere on the open ball and has integrable real part there, and the mean is the
 Lebesgue average of that real part (`LowerSemicontinuousOn.ballMean_eq_setAverage_toReal`).
+With a lower bound `c` on the closed ball, a mean at most `C` then bounds the `L¹` norm of the real
+part on the open ball by `μ(ball) (C + 2 |c|)`
+(`LowerSemicontinuousOn.setLIntegral_eNorm_toReal_ball_le`).
 
 On a compact closed ball one can use strict minorants. This allows a single member of a
 directed family to dominate a test function throughout the ball, and allows translation of
@@ -44,6 +48,10 @@ The key step is that a continuous function lying below such a `t` almost everywh
 average below the mean of `t` (`ContinuousMap.setAverage_le_ballMean_of_ae_le`); its proof
 approximates `min φ t` from below by continuous functions (`TauCeti.lscApproxAux`) and uses
 monotone convergence.
+
+On a finite-dimensional real normed space with an additive Haar measure, ball means are
+invariant under the homotheties `y ↦ c + t • y`, which multiply the radius by `‖t‖`
+(`TauCeti.ballMean_comp_add_smul`).
 -/
 
 public section
@@ -531,6 +539,43 @@ theorem _root_.LowerSemicontinuousOn.ballMean_eq_setAverage_toReal
     exact (EReal.coe_le_coe_iff.2 (havg h₀)).trans_eq
       (EReal.coe_toReal hmean (ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) hcm))
 
+/-- **`L¹` bound on a ball by the mean.** If a function is lower semicontinuous on a closed ball,
+bounded below there by `c` and has mean at most `C`, then its real part satisfies
+`∫_{ball x r} |s| ≤ μ(ball x r) (C + 2 |c|)`. -/
+theorem _root_.LowerSemicontinuousOn.setLIntegral_eNorm_toReal_ball_le
+    (hs : LowerSemicontinuousOn s (closedBall x r)) {c C : ℝ}
+    (hc : ∀ y ∈ closedBall x r, (c : EReal) ≤ s y) (hC : ballMean s x r μ ≤ C) :
+    ∫⁻ y in ball x r, ‖(s y).toReal‖ₑ ∂μ ≤ ENNReal.ofReal (μ.real (ball x r) * (C + 2 * |c|)) := by
+  have hbot (y : E) (hy : y ∈ closedBall x r) : s y ≠ ⊥ :=
+    ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) (hc y hy)
+  have hmean : ballMean s x r μ ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top C) hC
+  have hint := hs.integrableOn_toReal_of_ballMean_ne_top hbot hmean
+  have havg : ⨍ y in ball x r, (s y).toReal ∂μ ≤ C :=
+    EReal.coe_le_coe_iff.1 ((hs.ballMean_eq_setAverage_toReal hbot hmean).symm.trans_le hC)
+  have hfin : μ (ball x r) ≠ ⊤ := measure_ball_lt_top.ne
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hint]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc ∫ y in ball x r, ‖(s y).toReal‖ ∂μ
+      ≤ ∫ y in ball x r, ((s y).toReal + 2 * |c|) ∂μ := by
+        refine setIntegral_mono_on hint.norm (hint.add (integrableOn_const hfin)) measurableSet_ball
+          fun y hy ↦ ?_
+        -- A value `≥ c` has real part `≥ -|c|`, also when it is `⊤` and the real part is `0`.
+        have hlow : -|c| ≤ (s y).toReal := by
+          rcases eq_or_ne (s y) ⊤ with h | h
+          · simp [h]
+          · have := EReal.toReal_le_toReal (hc y (ball_subset_closedBall hy))
+              (EReal.coe_ne_bot c) h
+            rw [EReal.toReal_coe] at this
+            linarith [neg_abs_le c]
+        rw [Real.norm_eq_abs]
+        exact abs_le.2 ⟨by linarith [abs_nonneg c], by linarith [abs_nonneg c]⟩
+    _ = μ.real (ball x r) * ⨍ y in ball x r, (s y).toReal ∂μ + μ.real (ball x r) * (2 * |c|) := by
+        rw [integral_add hint (integrableOn_const hfin), setIntegral_const, smul_eq_mul,
+          ← measure_smul_setAverage _ hfin, smul_eq_mul]
+    _ ≤ μ.real (ball x r) * (C + 2 * |c|) := by
+        rw [mul_add]
+        gcongr
+
 /-- If `ENNReal.ofReal a` lies below the truncation at `0` of `e - c`, where `c ≤ e`, then
 `c + a ≤ e`. -/
 private theorem coe_add_le_of_ofReal_le_toENNReal_sub {a c : ℝ} {e : EReal}
@@ -656,5 +701,42 @@ theorem _root_.LowerSemicontinuous.ballMean (hs : LowerSemicontinuous s) (r : �
   exact hlt.trans_le (havg ▸ ψ.setAverage_le_ballMean (μ := μ) hψ)
 
 end Translation
+
+section Homothety
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **Ball means under a homothety.** For an additive Haar measure and `t ≠ 0`, the mean of
+`y ↦ s (c + t • y)` over the ball of radius `r` about `x` is the mean of `s` over the image ball,
+of radius `‖t‖ * r` about `c + t • x`. -/
+theorem ballMean_comp_add_smul (s : E → EReal) (c : E) {t : ℝ} (ht : t ≠ 0) (x : E) (r : ℝ) :
+    ballMean (fun y ↦ s (c + t • y)) x r μ = ballMean s (c + t • x) (‖t‖ * r) μ := by
+  -- Continuous minorants correspond under the homothety, and their averages agree.
+  have hpre := preimage_add_smul_closedBall_add_smul_norm c x (norm_pos_iff.2 ht) r
+  have havg (φ : C(E, ℝ)) : ⨍ y in ball x r, φ (c + t • y) ∂μ =
+      ⨍ z in ball (c + t • x) (‖t‖ * r), φ z ∂μ := by
+    simpa only [ballAverage_apply] using ballAverage_comp_add_smul (mu := μ) φ c ht r x
+  refine le_antisymm (ballMean_le fun φ hφ ↦ ?_) (ballMean_le fun ψ hψ ↦ ?_)
+  · -- A minorant `φ` on the small ball is `ψ (c + t • ·)` for a minorant `ψ` on the image ball.
+    let ψ : C(E, ℝ) := φ.comp ⟨fun z ↦ t⁻¹ • (z - c), by fun_prop⟩
+    have hψφ (y : E) : ψ (c + t • y) = φ y := by
+      simp [ψ, inv_smul_smul₀ ht]
+    have hψ : ∀ z ∈ closedBall (c + t • x) (‖t‖ * r), (ψ z : EReal) ≤ s z := by
+      intro z hz
+      have hz' : c + t • (t⁻¹ • (z - c)) = z := by rw [smul_inv_smul₀ ht, add_sub_cancel]
+      rw [← hz', hψφ]
+      exact hφ _ (by rwa [← hpre, mem_preimage, hz'])
+    have := ψ.setAverage_le_ballMean (μ := μ) hψ
+    rwa [← havg, funext hψφ] at this
+  · -- A minorant `ψ` on the image ball gives the minorant `ψ (c + t • ·)` on the small ball.
+    let φ : C(E, ℝ) := ψ.comp ⟨fun y ↦ c + t • y, by fun_prop⟩
+    have hφ : ∀ y ∈ closedBall x r, (φ y : EReal) ≤ s (c + t • y) := fun y hy ↦
+      hψ _ (by rwa [← hpre] at hy)
+    have := φ.setAverage_le_ballMean (μ := μ) hφ
+    simp only [φ, ContinuousMap.comp_apply, ContinuousMap.coe_mk] at this
+    rwa [havg] at this
+
+end Homothety
 
 end TauCeti
