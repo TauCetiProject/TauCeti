@@ -72,12 +72,9 @@ theorem semidirectHomEquivariant_apply (c : CrossedCocycle (β.comp η)) :
 
 /-- Taking the first coordinate of the lift is the inverse equivariant map. -/
 def semidirectHomEquivariantInv :
-    {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} →[H] CrossedCocycle (β.comp η) where
-  toFun := semidirectHomEquiv.symm
-  map_smul' h s := by
-    apply semidirectHomEquiv.injective
-    rw [Equiv.apply_symm_apply, semidirectHomEquiv_smul, Equiv.apply_symm_apply]
-    rfl
+    {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} →[H] CrossedCocycle (β.comp η) :=
+  semidirectHomEquivariant.inverse semidirectHomEquiv.symm
+    semidirectHomEquiv.symm_apply_apply semidirectHomEquiv.apply_symm_apply
 
 /-- The inverse equivariant map has the same value as the inverse equivalence. -/
 @[simp]
@@ -90,7 +87,7 @@ action groupoids. -/
 def semidirectHomActionEquivalence :
     ActionCategory H (CrossedCocycle (β.comp η)) ≌
       ActionCategory H {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} :=
-  mapEquivalence semidirectHomEquivariant semidirectHomEquivariantInv
+  mapEquivalence semidirectHomEquivariant semidirectHomEquiv.symm
     (fun c ↦ semidirectHomEquiv.symm_apply_apply c)
     (fun s ↦ semidirectHomEquiv.apply_symm_apply s)
 
@@ -109,37 +106,6 @@ theorem semidirectHomActionEquivalence_inverse :
       ActionCategory.map (MonoidHom.id H) semidirectHomEquivariantInv := by
   unfold semidirectHomActionEquivalence
   exact ActionCategory.mapEquivalence_inverse _ _ _ _
-
-/-- On objects the forward functor is the lift corresponding to the crossed cocycle. -/
-theorem semidirectHomActionEquivalence_obj (c : CrossedCocycle (β.comp η)) :
-    (semidirectHomActionEquivalence.functor.obj (objEquiv H _ c)).back =
-      semidirectHomEquiv c := by
-  rw [semidirectHomActionEquivalence_functor, ActionCategory.back_map_obj]
-  rfl
-
-/-- On objects the inverse functor is the crossed cocycle of the lift. -/
-theorem semidirectHomActionEquivalence_inverse_obj
-    (s : {s : Γ →* H ⋊[β] Q // rightHom.comp s = η}) :
-    (semidirectHomActionEquivalence.inverse.obj (objEquiv H _ s)).back =
-      semidirectHomEquiv.symm s := by
-  rw [semidirectHomActionEquivalence_inverse, ActionCategory.back_map_obj]
-  rfl
-
-/-- An arrow labelled `h` is sent to the arrow labelled by the same `h`. -/
-@[simp]
-theorem semidirectHomActionEquivalence_map_hom
-    {a b : ActionCategory H (CrossedCocycle (β.comp η))} (f : a ⟶ b) :
-    (semidirectHomActionEquivalence.functor.map f).hom = f.hom := by
-  rw [semidirectHomActionEquivalence_functor, ActionCategory.map_map_hom]
-  rfl
-
-/-- The inverse functor also preserves labels. -/
-@[simp]
-theorem semidirectHomActionEquivalence_inverse_map_hom
-    {a b : ActionCategory H {s : Γ →* H ⋊[β] Q // rightHom.comp s = η}} (f : a ⟶ b) :
-    (semidirectHomActionEquivalence.inverse.map f).hom = f.hom := by
-  rw [semidirectHomActionEquivalence_inverse, ActionCategory.map_map_hom]
-  rfl
 
 /-- The lift construction commutes with equivariant change of coefficient groups. In particular,
 this applies to a homomorphism of groups of points induced by a change of value algebra. -/
