@@ -48,11 +48,7 @@ def reconstruct (g : d.completedBCHGroup ℒ) : CompletedDiagram s d ℒ where
   complex k := d.arrangementComplex h k
   level k := d.reconstructFinite s ℒ (projection k g)
   compatible k x y x' y' p q hpq := by
-    have hx : x.val = x'.val := by
-      simpa using congrArg List.head? hpq
-    have hy : y.val = y'.val := by
-      simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-        List.getLast?_eq_some_getLast q.vertices_ne_nil] using congrArg List.getLast? hpq
+    obtain ⟨hx, hy⟩ := p.endpoints_eq_of_map_vertices_eq q hpq
     rw [KSComplex.pathProduct_truncate,
       d.truncationMap_pathProduct_reconstructFinite s ℒ (Nat.le_succ k)
         (projection (k + 1) g) hx hy q p,

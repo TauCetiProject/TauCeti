@@ -143,10 +143,7 @@ theorem equivalent_iff_pathProduct_toPath_eq :
         simp at hl
       | @cons u' v' q f =>
         simp only [Quiver.Path.vertices_cons, List.map_concat, List.concat_inj] at hpq
-        have hu : u.val = u'.val := by
-          have hlast := congrArg List.getLast? hpq.1
-          simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-            List.getLast?_eq_some_getLast q.vertices_ne_nil] using hlast
+        have hu := (p.endpoints_eq_of_map_vertices_eq q hpq.1).2
         rw [← Quiver.Path.comp_toPath_eq_cons, ← Quiver.Path.comp_toPath_eq_cons,
           pathProduct_comp, pathProduct_comp, hseg e f hu hpq.2, ih q hpq.1]
 

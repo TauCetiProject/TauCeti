@@ -61,11 +61,11 @@ def stageComplex (s : KSSpace h) (a b : N) : Bool → FinitePolyhedralComplex h
   | false => hyperplanePairComplex (normalCLM s b) (normalCLM s a)
       (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
 
-@[simp] theorem stageComplex_true (s : KSSpace h) (a b : N) :
+theorem stageComplex_true (s : KSSpace h) (a b : N) :
     stageComplex s a b true =
       hyperplaneComplex (normalCLM s b) (isRationalFunctional_normalCLM s b) := (rfl)
 
-@[simp] theorem stageComplex_false (s : KSSpace h) (a b : N) :
+theorem stageComplex_false (s : KSSpace h) (a b : N) :
     stageComplex s a b false = hyperplanePairComplex (normalCLM s b) (normalCLM s a)
       (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a) := (rfl)
 
@@ -146,6 +146,16 @@ def hyperplaneFactor {V G : Type*} [One G] (f : V → ℝ) (a : G) (v : V) : G :
 /-- On the nonnegative side the potential is trivial. -/
 @[simp] theorem hyperplaneFactor_of_nonneg {V G : Type*} [One G] {f : V → ℝ} (a : G)
     {v : V} (hv : 0 ≤ f v) : hyperplaneFactor f a v = 1 := ite_eq_right hv.not_gt
+
+/-- A continuous real function determines a locally constant factor away from its zeros. -/
+theorem eventually_hyperplaneFactor_eq {V G : Type*} [TopologicalSpace V] [One G]
+    (c : G) {θ : V} {f : V → ℝ} (hf : ContinuousAt f θ) (hθ : f θ ≠ 0) :
+    ∀ᶠ φ in 𝓝 θ, hyperplaneFactor f c φ = hyperplaneFactor f c θ := by
+  rcases hθ.lt_or_gt with hlt | hgt
+  · filter_upwards [hf.eventually (gt_mem_nhds hlt)] with φ hφ
+    rw [hyperplaneFactor_of_neg _ hφ, hyperplaneFactor_of_neg _ hlt]
+  · filter_upwards [hf.eventually (lt_mem_nhds hgt)] with φ hφ
+    rw [hyperplaneFactor_of_nonneg _ hφ.le, hyperplaneFactor_of_nonneg _ hgt.le]
 
 /-- Any homomorphism preserving `1` commutes with `hyperplaneFactor`. -/
 @[simp] theorem map_hyperplaneFactor {V G H F : Type*} [One G] [One H] [FunLike F G H]
@@ -240,19 +250,6 @@ private theorem evaluation_ne_zero_of_notMem_stageComplex_walls (hb_ne : s.norma
     exact hθ ⟨P, hP⟩ hθP
   · exact hθ ⟨{v | s.evaluation v b = 0}, (mem_stageComplex_true_walls_iff hb_ne).mpr rfl⟩ h0
 
-omit [DecidableEq N] in
-private theorem eventually_hyperplaneFactor_eq {G : Type*} [One G] (c : G) {θ : V}
-    (hθ : s.evaluation θ b ≠ 0) :
-    ∀ᶠ φ in 𝓝 θ, hyperplaneFactor (s.normal b) c φ = hyperplaneFactor (s.normal b) c θ := by
-  let := h.finiteDimensional
-  have hcont : Continuous (s.normal b) := (s.normal b).continuous_of_finiteDimensional
-  have hθ' : s.normal b θ ≠ 0 := by simpa only [KSSpace.normal_apply] using hθ
-  rcases hθ'.lt_or_gt with hlt | hgt
-  · filter_upwards [hcont.continuousAt.eventually (gt_mem_nhds hlt)] with φ hφ
-    rw [hyperplaneFactor_of_neg _ hφ, hyperplaneFactor_of_neg _ hlt]
-  · filter_upwards [hcont.continuousAt.eventually (lt_mem_nhds hgt)] with φ hφ
-    rw [hyperplaneFactor_of_nonneg _ hφ.le, hyperplaneFactor_of_nonneg _ hgt.le]
-
 private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s a b t).walls}
     (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0})
     (u v : WallComplement (fun Q : (stageComplex s a b t).walls => (Q : Set V)))
@@ -290,9 +287,12 @@ theorem pathProduct_stageKS (t : Bool)
       hyperplaneFactor (s.normal b) g y.val * (hyperplaneFactor (s.normal b) g x.val)⁻¹ := by
   have hb_ne := s.normal_ne_zero d hb hb0
   rw [KSComplex.pathProduct_def]
+  let := h.finiteDimensional
+  have hc : Continuous (s.normal b) := (s.normal b).continuous_of_finiteDimensional
   refine p.lift_crossingWord_eq_mul_inv_of_local _ _
-    (fun θ hθ => eventually_hyperplaneFactor_eq s g
-      (evaluation_ne_zero_of_notMem_stageComplex_walls s hb_ne t hθ)) fun P θ hθP hreg => ?_
+    (fun θ hθ => eventually_hyperplaneFactor_eq g hc.continuousAt
+      (by simpa only [KSSpace.normal_apply] using
+        evaluation_ne_zero_of_notMem_stageComplex_walls s hb_ne t hθ)) fun P θ hθP hreg => ?_
   by_cases hP : (P : Set V) ⊆ {v | s.evaluation v b = 0}
   · exact ⟨1, one_pos, fun u v _ _ ⟨r, hr⟩ =>
       crossingLetter_stageKS_of_subset s d ℒ hb hb0 ha ha0 g hg t hP u v hr⟩
@@ -306,7 +306,9 @@ theorem pathProduct_stageKS (t : Bool)
           (stageComplex s a b false).eq_of_mem_wall_of_notMem_singularSupport
             (P := ⟨Q, hQ⟩) hθQ hθP hreg
         exact hP (hQP ▸ hQb)
-      obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (eventually_hyperplaneFactor_eq s g hθb)
+      obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp
+        (eventually_hyperplaneFactor_eq g hc.continuousAt
+          (by simpa only [KSSpace.normal_apply] using hθb : s.normal b θ ≠ 0))
       refine ⟨ε, hε, fun u v hu hv _ => ?_⟩
       rw [hball hu, hball hv, FinitePolyhedralComplex.crossingLetter_eq_zpow]
       simp only [map_zpow, FreeGroup.lift_apply_of,
@@ -332,10 +334,7 @@ def alternating : CompletedDiagram s d ℒ where
   complex k := stageComplex s a b (decide (Even k))
   level k := stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k))
   compatible k x₀ y₀ x₁ y₁ p q hpq := by
-    have hx₀ : x₀.val = x₁.val := by simpa using congrArg List.head? hpq
-    have hy₀ : y₀.val = y₁.val := by
-      simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-        List.getLast?_eq_some_getLast q.vertices_ne_nil] using congrArg List.getLast? hpq
+    obtain ⟨hx₀, hy₀⟩ := p.endpoints_eq_of_map_vertices_eq q hpq
     let g₁ : BCHGroup (d.truncatedLie ℒ (k + 1)) := projection (k + 1) x
     let g₀ : BCHGroup (d.truncatedLie ℒ k) := projection k x
     have hq := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₁ (hx (k + 1)) (decide (Even (k + 1))) q
