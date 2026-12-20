@@ -130,6 +130,20 @@ theorem firstKind_add_two (n : ℕ) :
       ((X - C (b (n + 1))) * firstKind a b (n + 1) - C (a n) * firstKind a b n) := by
   simp [firstKind]
 
+/-- The symmetric form of the recurrence at `0`: `x p₀ = a₀ p₁ + b₀ p₀` when `a₀ ≠ 0`. -/
+theorem X_mul_firstKind_zero (h : a 0 ≠ 0) :
+    X * firstKind a b 0 = C (a 0) * firstKind a b 1 + C (b 0) * firstKind a b 0 := by
+  rw [firstKind_one, firstKind_zero, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
+/-- The symmetric form of the recurrence, `x pₙ₊₁ = aₙ₊₁ pₙ₊₂ + bₙ₊₁ pₙ₊₁ + aₙ pₙ` when
+`aₙ₊₁ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
+theorem X_mul_firstKind_succ {n : ℕ} (h : a (n + 1) ≠ 0) :
+    X * firstKind a b (n + 1) = C (a (n + 1)) * firstKind a b (n + 2) +
+      C (b (n + 1)) * firstKind a b (n + 1) + C (a n) * firstKind a b n := by
+  rw [firstKind_add_two, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
 @[simp]
 theorem secondKind_zero : secondKind a b 0 = 0 := by
   simp [secondKind]
@@ -219,6 +233,18 @@ theorem firstKind_eq_C_mul_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
   | more n ih₀ ih₁ =>
     rw [firstKind_add_two, ih₁, ih₀, monicThreeTerm_add_two, C_inv_prod_mul_add_two]
     simp only [Nat.add_sub_cancel]
+
+/-- `pₙ` has degree at most `n`. -/
+theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n).natDegree ≤ n := by
+  rw [firstKind_eq_C_mul_monicThreeTerm]
+  exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
+
+/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
+    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
+  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
+  rw [natDegree_monicThreeTerm] at h
+  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
 
 /-- The monic form of the second kind: `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where
 `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`. -/

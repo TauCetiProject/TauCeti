@@ -27,9 +27,7 @@ Jacobi matrix is `sₙ = (τⁿ e₀)₀` (`TauCeti.JacobiMatrix.jacobiMoment`),
   `L²(μ)`, `∫ pₘ pₙ dμ = δₘₙ`; no integrability is assumed, since orthonormality forces finite
   moments;
 * `TauCeti.JacobiMatrix.sq_prod_le_jacobiMoment_two_mul`: the moment bound
-  `s₂ₙ ≥ (a₀ ⋯ aₙ₋₁)²`, for all real sequences `a` and `b`;
-* `TauCeti.JacobiMatrix.X_mul_firstKind_zero`, `TauCeti.JacobiMatrix.X_mul_firstKind_succ`: the
-  symmetric form `x pₙ = aₙ pₙ₊₁ + bₙ pₙ + aₙ₋₁ pₙ₋₁` of the recurrence of the first kind.
+  `s₂ₙ ≥ (a₀ ⋯ aₙ₋₁)²`, for all real sequences `a` and `b`.
 
 ## Proof
 
@@ -63,6 +61,14 @@ def jacobiMoment (a b : ℕ → ℝ) (n : ℕ) : ℝ :=
 theorem jacobiMoment_def (a b : ℕ → ℝ) (n : ℕ) :
     jacobiMoment a b n = ((jacobiExpr a b)^[n] (Pi.single 0 1) 0).re := (rfl)
 
+@[simp]
+theorem jacobiMoment_zero (a b : ℕ → ℝ) : jacobiMoment a b 0 = 1 := by
+  simp [jacobiMoment_def]
+
+@[simp]
+theorem jacobiMoment_one (a b : ℕ → ℝ) : jacobiMoment a b 1 = b 0 := by
+  simp [jacobiMoment_def, jacobiExpr_apply]
+
 /-- The solutions of the moment problem of the Jacobi matrix: the probability measures on `ℝ`
 with finite moments `∫ xⁿ dμ = sₙ`. -/
 def jacobiMeasures (a b : ℕ → ℝ) : Set (Measure ℝ) :=
@@ -77,20 +83,6 @@ theorem mem_jacobiMeasures {a b : ℕ → ℝ} {μ : Measure ℝ} :
 section Vectors
 
 variable (a b : ℕ → ℝ)
-
-/-- The symmetric form of the recurrence at `0`: `x p₀ = a₀ p₁ + b₀ p₀` when `a₀ ≠ 0`. -/
-theorem X_mul_firstKind_zero (h : a 0 ≠ 0) :
-    X * firstKind a b 0 = C (a 0) * firstKind a b 1 + C (b 0) * firstKind a b 0 := by
-  rw [firstKind_one, firstKind_zero, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
-  ring
-
-/-- The symmetric form of the recurrence, `x pₙ₊₁ = aₙ₊₁ pₙ₊₂ + bₙ₊₁ pₙ₊₁ + aₙ pₙ` when
-`aₙ₊₁ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
-theorem X_mul_firstKind_succ {n : ℕ} (h : a (n + 1) ≠ 0) :
-    X * firstKind a b (n + 1) = C (a (n + 1)) * firstKind a b (n + 2) +
-      C (b (n + 1)) * firstKind a b (n + 1) + C (a n) * firstKind a b n := by
-  rw [firstKind_add_two, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
-  ring
 
 /-! ### The vectors `τⁱ e₀` -/
 
@@ -138,6 +130,12 @@ private lemma momentVec_self (n : ℕ) : momentVec a b n n = ∏ k ∈ range n, 
       momentVec_eq_zero a b (by omega), ih, prod_range_succ]
     ring
 
+/-- The two entries at the Green sum boundary lie beyond the support of `τⁱ e₀`. -/
+private lemma wronskian_momentVec_eq_zero (i : ℕ) (v : ℕ → ℂ) :
+    wronskian a (momentVec a b i) v (i + 1) = 0 := by
+  simp [wronskian_def, momentVec_eq_zero a b (Nat.lt_succ_self i),
+    momentVec_eq_zero a b (Nat.lt_succ_of_lt (Nat.lt_succ_self i))]
+
 /-- `s_{i+j} = ∑ₖ (τⁱ e₀)ₖ (τʲ e₀)ₖ`, by the symmetry of `τ` (the Green sum). -/
 private lemma momentVec_add (i j : ℕ) :
     momentVec a b (i + j) 0 = ∑ k ∈ range (i + 1), momentVec a b i k * momentVec a b j k := by
@@ -145,13 +143,10 @@ private lemma momentVec_add (i j : ℕ) :
   | zero => simp [momentVec_zero]
   | succ i ih =>
     have hW := sum_jacobiExpr_mul_sub a b (momentVec a b i) (momentVec a b j) (i + 1)
-    rw [wronskian_def, momentVec_eq_zero a b (by omega : i < i + 1 + 1),
-      momentVec_eq_zero a b (by omega : i < i + 1), zero_mul, zero_mul, sub_zero, mul_zero,
-      sum_sub_distrib, sub_eq_zero,
-      sum_range_succ (fun k ↦ momentVec a b i k * jacobiExpr a b (momentVec a b j) k) (i + 1),
-      momentVec_eq_zero a b (by omega : i < i + 1), zero_mul, add_zero] at hW
+    rw [wronskian_momentVec_eq_zero, sum_sub_distrib, sub_eq_zero] at hW
     rw [show i + 1 + j = i + (j + 1) by omega, ih, momentVec_succ a b j, momentVec_succ a b i,
-      hW]
+      hW, sum_range_succ _ (i + 1)]
+    simp [momentVec_eq_zero a b (Nat.lt_succ_self i)]
 
 /-- **The moment bound** `s₂ₙ ≥ (a₀ ⋯ aₙ₋₁)²`, for all real sequences `a` and `b` (Schmüdgen 2017,
 (6.11)): `s₂ₙ = ‖τⁿ e₀‖²`, and the `n`-th entry of `τⁿ e₀` is `a₀ ⋯ aₙ₋₁`. -/
@@ -175,17 +170,18 @@ section Orthonormal
 
 variable {a b : ℕ → ℝ} {μ : Measure ℝ}
 
-/-- `pₙ` has degree at most `n`. -/
-private lemma natDegree_firstKind_le (n : ℕ) : (firstKind a b n).natDegree ≤ n := by
-  rw [firstKind_eq_C_mul_monicThreeTerm]
-  exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
+private lemma pairing_X_mul_firstKind_zero (h : a 0 ≠ 0)
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (q : ℝ[X]) :
+    pairing μ q (X * firstKind a b 0) =
+      a 0 * pairing μ q (firstKind a b 1) + b 0 * pairing μ q (firstKind a b 0) := by
+  rw [X_mul_firstKind_zero a b h, pairing_add_right hint, pairing_C_mul_right, pairing_C_mul_right]
 
-/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
-private lemma coeff_firstKind_self (n : ℕ) :
-    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
-  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
-  rw [natDegree_monicThreeTerm] at h
-  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
+private lemma pairing_X_mul_firstKind_succ {n : ℕ} (h : a (n + 1) ≠ 0)
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (q : ℝ[X]) :
+    pairing μ q (X * firstKind a b (n + 1)) =
+      a (n + 1) * pairing μ q (firstKind a b (n + 2)) +
+      b (n + 1) * pairing μ q (firstKind a b (n + 1)) + a n * pairing μ q (firstKind a b n) := by
+  simp only [X_mul_firstKind_succ a b h, pairing_add_right hint, pairing_C_mul_right]
 
 /-- From orthonormality, `∫ xⁱ pₙ dμ = (τⁱ e₀)ₙ`, by induction on `i`. -/
 private lemma pairing_X_pow_firstKind_of_orthonormal (ha : ∀ n, a n ≠ 0)
@@ -199,11 +195,8 @@ private lemma pairing_X_pow_firstKind_of_orthonormal (ha : ∀ n, a n ≠ 0)
   | succ i ih =>
     rw [pow_succ', pairing_X_mul]
     rcases n with _ | n
-    · rw [X_mul_firstKind_zero a b (ha 0), pairing_add_right hint, pairing_C_mul_right,
-        pairing_C_mul_right, ih, ih, re_momentVec_succ_zero]
-    · rw [X_mul_firstKind_succ a b (ha _), pairing_add_right hint, pairing_add_right hint,
-        pairing_C_mul_right, pairing_C_mul_right, pairing_C_mul_right, ih, ih, ih,
-        re_momentVec_succ_succ]
+    · rw [pairing_X_mul_firstKind_zero (ha 0) hint, ih, ih, re_momentVec_succ_zero]
+    · rw [pairing_X_mul_firstKind_succ (ha _) hint, ih, ih, ih, re_momentVec_succ_succ]
 
 /-- From the moments, `∫ xⁱ pₙ dμ = (τⁱ e₀)ₙ`, by induction on `n`. -/
 private lemma pairing_X_pow_firstKind_of_moment (ha : ∀ n, a n ≠ 0)
@@ -216,14 +209,12 @@ private lemma pairing_X_pow_firstKind_of_moment (ha : ∀ n, a n ≠ 0)
   match n, ih with
   | 0, _ => exact hmom i
   | 1, _ =>
-    have h := congrArg (pairing μ (X ^ i)) (X_mul_firstKind_zero a b (ha 0))
-    rw [pairing_add_right hint, pairing_C_mul_right, pairing_C_mul_right, ← pairing_X_mul,
-      ← pow_succ', hmom, hmom, re_momentVec_succ_zero] at h
+    have h := pairing_X_mul_firstKind_zero (b := b) (ha 0) hint (X ^ i)
+    rw [← pairing_X_mul, ← pow_succ', hmom, hmom, re_momentVec_succ_zero] at h
     exact mul_left_cancel₀ (ha 0) (by linarith)
   | n + 2, ih =>
-    have h := congrArg (pairing μ (X ^ i)) (X_mul_firstKind_succ a b (ha (n + 1)))
-    rw [pairing_add_right hint, pairing_add_right hint, pairing_C_mul_right, pairing_C_mul_right,
-      pairing_C_mul_right, ← pairing_X_mul, ← pow_succ', ih (n + 1) (by omega),
+    have h := pairing_X_mul_firstKind_succ (b := b) (ha (n + 1)) hint (X ^ i)
+    rw [← pairing_X_mul, ← pow_succ', ih (n + 1) (by omega),
       ih (n + 1) (by omega), ih n (by omega), re_momentVec_succ_succ] at h
     exact mul_left_cancel₀ (ha (n + 1)) (by linarith)
 
@@ -232,18 +223,16 @@ private lemma pairing_firstKind_of_le (ha : ∀ n, a n ≠ 0)
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ)
     (h : ∀ i n, pairing μ (X ^ i) (firstKind a b n) = (momentVec a b i n).re) {m n : ℕ}
     (hmn : m ≤ n) : pairing μ (firstKind a b m) (firstKind a b n) = if m = n then 1 else 0 := by
-  rw [as_sum_range_C_mul_X_pow' _ (Nat.lt_succ_of_le (natDegree_firstKind_le m)),
+  rw [as_sum_range_C_mul_X_pow' _ (Nat.lt_succ_of_le (natDegree_firstKind_le a b m)),
     pairing_sum_left hint]
   simp only [pairing_C_mul_left, h]
+  rw [sum_range_succ, sum_eq_zero (fun i hi ↦ by
+    rw [momentVec_eq_zero a b ((mem_range.mp hi).trans_le hmn), Complex.zero_re, mul_zero]),
+    zero_add]
   rcases hmn.lt_or_eq with hlt | rfl
-  · simp only [hlt.ne, ↓reduceIte]
-    exact sum_eq_zero fun i hi ↦ by
-      rw [momentVec_eq_zero a b (by simp at hi; omega), Complex.zero_re, mul_zero]
-  · simp only [↓reduceIte]
-    rw [sum_range_succ, momentVec_self, ← Complex.ofReal_prod, Complex.ofReal_re,
-      coeff_firstKind_self, inv_mul_cancel₀ (prod_ne_zero_iff.2 fun k _ ↦ ha k), add_eq_right]
-    exact sum_eq_zero fun i hi ↦ by
-      rw [momentVec_eq_zero a b (by simp at hi; omega), Complex.zero_re, mul_zero]
+  · simp [hlt.ne, momentVec_eq_zero a b hlt]
+  · rw [ite_eq_left rfl, momentVec_self, ← Complex.ofReal_prod, Complex.ofReal_re,
+      coeff_firstKind_self, inv_mul_cancel₀ (prod_ne_zero_iff.2 fun k _ ↦ ha k)]
 
 /-- Orthonormality of the polynomials of the first kind forces finite moments: `pₙ ∈ L²(μ)`
 for every `n`, and `xⁿ` is `(a₀ ⋯ aₙ₋₁) pₙ` minus a polynomial of lower degree. -/
@@ -287,8 +276,8 @@ end Orthonormal
 
 /-- **Orthonormality.** When no `aₙ` vanishes, a measure `μ` on `ℝ` solves the moment problem of
 the Jacobi matrix exactly when the polynomials of the first kind are orthonormal in `L²(μ)`,
-`∫ pₘ pₙ dμ = δₘₙ` (Schmüdgen 2017, Theorem 5.14 and Proposition 5.6). Neither side assumes
-integrability: orthonormality forces `μ` to be a probability measure with finite moments. -/
+`∫ pₘ pₙ dμ = δₘₙ` (Schmüdgen 2017, Theorem 5.14 and Proposition 5.6). Orthonormality alone
+forces `μ` to be a probability measure with finite moments. -/
 theorem mem_jacobiMeasures_iff {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : ℕ → ℝ) {μ : Measure ℝ} :
     μ ∈ jacobiMeasures a b ↔ ∀ m n : ℕ,
       ∫ x, (firstKind a b m).eval x * (firstKind a b n).eval x ∂μ = if m = n then 1 else 0 := by
