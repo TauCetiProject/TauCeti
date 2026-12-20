@@ -223,7 +223,7 @@ theorem exists_subset_mem_nhds_contractibleSpace_diffeomorphStabilizer
   have hA : A ∈ 𝓝 (Diffeomorph.refl I M ∞) := by
     have ht := continuous_toContMDiffMap.tendsto (Diffeomorph.refl I M ∞)
     filter_upwards [hN', ht.eventually (φ.eventually_continuousAt_diagonalChart hφ₀),
-      ht.eventually (φ.eventually_exists_smoothForm_diagonalChart_eq hφ₀),
+      ht.eventually (φ.eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart hφ₀),
       φ.eventually_diagonalChartSymm_diagonalChart hφ₀] with k h₁ h₂ ⟨θ, hV, f, hgraph, hθ⟩ h₄
     exact ⟨h₁, h₂, fun hk ↦ ⟨θ, (φ.mpullback_eq_iff_isClosed_of_symm_section_eq_graph hφσ hV
       hgraph).1 (SmoothForm.mem_diffeomorphStabilizer.1 hk), hθ⟩, h₄⟩

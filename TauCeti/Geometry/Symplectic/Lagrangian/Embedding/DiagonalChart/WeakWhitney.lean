@@ -13,7 +13,6 @@ import TauCeti.Geometry.Diffeomorphism.Inversion
 import TauCeti.Geometry.Diffeomorphism.Open
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
@@ -528,7 +527,7 @@ theorem eventually_diagonalChart_diagonalChartSymm
 the identity, the value of `Diffeomorph.diagonalChart` at `k` is the graph of a one-form `θ` with
 values in `V`, and there is a diffeomorphism `f` of `M` with `φ⁻¹(θ_x) = (f x, k (f x))`: the image
 of the graph of `θ` under `φ⁻¹` is the graph of `k`. -/
-theorem eventually_exists_smoothForm_diagonalChart_eq
+theorem eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
     ∀ᶠ k in 𝓝 ContMDiffMap.id,
@@ -558,15 +557,17 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {N : Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
-    (hN : N ∈ 𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap) :
+    (hN : N ∈ 𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+      fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) :
     ∀ᶠ k : C^∞⟮I, M; I, M⟯ in 𝓝 ContMDiffMap.id,
       ∃ (θ : SmoothForm I M ℝ 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
           (SmoothForm.degreeOneEquiv θ x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
         (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k (f x))) ∧
         (SmoothForm.degreeOneEquiv θ).toContMDiffMap ∈ N := by
   have hN' := (φ.eventually_continuousAt_diagonalChart hφ₀).self_of_nhds.tendsto
-  rw [φ.diagonalChart_id hφ₀, ← degreeOneEquiv_zero_toContMDiffMap] at hN'
-  filter_upwards [φ.eventually_exists_smoothForm_diagonalChart_eq hφ₀, hN' hN]
+  rw [φ.diagonalChart_id hφ₀] at hN'
+  filter_upwards [φ.eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart hφ₀,
+    hN' hN]
     with k ⟨θ, hV, f, hgraph, hθ⟩ hkN
   exact ⟨θ, hV, f, hgraph, hθ ▸ hkN⟩
 
@@ -583,11 +584,10 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {K : Set ℝ} (hK : IsCompact K) :
     ∀ᶠ S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ in
-      𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap,
+      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
       ∀ α : SmoothForm I M ℝ 1, (SmoothForm.degreeOneEquiv α).toContMDiffMap = S → ∀ s ∈ K,
         ∃ (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (s • α) x) ∈ V)
           (f h : M ≃ₘ⟮I, I⟯ M), ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x)) := by
-  rw [degreeOneEquiv_zero_toContMDiffMap]
   set Z :=
     (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap
   let Good : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ → Prop := fun S ↦
