@@ -26,11 +26,7 @@ which maps of sections act on the Sobolev spaces of sections
 
 Conversely, fibre maps that move smooth sections as an isometric bundle action does are themselves
 isometric (`TauCeti.IsometricBundleAction.norm_apply_eq_of_forall_apply_eq`), since every fibre
-vector is the value of a smooth section. On bundles with inner-product fibres, fibre maps that move
-all sections as the action does preserve inner products
-(`TauCeti.IsometricBundleAction.inner_apply_apply_of_forall_section`), and those moving sections as
-`g` and as `g⁻¹` are adjoint to each other
-(`TauCeti.IsometricBundleAction.inner_apply_eq_inner_apply_of_forall_section`).
+vector is the value of a smooth section.
 -/
 
 public section
@@ -39,39 +35,6 @@ open Bundle
 open scoped ContDiff Manifold
 
 namespace TauCeti.IsometricBundleAction
-
-section Inner
-
-variable {𝕜 : Type*} [RCLike 𝕜] {M : Type*} [TopologicalSpace M] {F : Type*}
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : M → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)] [FiberBundle F E]
-  [VectorBundle 𝕜 F E] {G : Type*} [Group G] [MulAction G M] (Φ : IsometricBundleAction 𝕜 F E G)
-  {u : G → M → M} {A : ∀ g x, E (u g x) → E x}
-
-/-- Fibre maps `A g x : E(u g x) → E x` that move sections as the isometric action `Φ` does
-preserve the inner products of the fibres, when `u g x = g⁻¹ • x`. -/
-theorem inner_apply_apply_of_forall_section (hu : ∀ g x, u g x = g⁻¹ • x)
-    (hA : ∀ g (s : ∀ x, E x) x, A g x (s (u g x)) = Φ g x (s (g⁻¹ • x))) (g : G) (x : M)
-    (v w : E (u g x)) : inner 𝕜 (A g x v) (A g x w) = inner 𝕜 v w := by
-  classical
-  have key (s s' : ∀ z, E z) :
-      inner 𝕜 (A g x (s (u g x))) (A g x (s' (u g x))) = inner 𝕜 (s (u g x)) (s' (u g x)) := by
-    rw [hA, hA, LinearIsometry.inner_map_map, hu]
-  simpa using key (Function.update 0 (u g x) v) (Function.update 0 (u g x) w)
-
-/-- Fibre maps `A g x : E(u g x) → E x` and `B g x : E x → E(u g x)` that move sections as the
-isometric action `Φ` moves them by `g` and by `g⁻¹` are adjoint to each other, when
-`u g x = g⁻¹ • x`. -/
-theorem inner_apply_eq_inner_apply_of_forall_section {B : ∀ g x, E x → E (u g x)}
-    (hu : ∀ g x, u g x = g⁻¹ • x)
-    (hA : ∀ g (s : ∀ x, E x) x, A g x (s (u g x)) = Φ g x (s (g⁻¹ • x)))
-    (hB : ∀ g (s : ∀ x, E x) x, B g x (s x) = Φ g⁻¹ (u g x) (s (g⁻¹⁻¹ • u g x)))
-    (g : G) (x : M) (v : E (u g x)) (w : E x) :
-    inner 𝕜 (A g x v) w = inner 𝕜 v (B g x w) := by
-  rw [← Φ.inner_apply_apply_of_forall_section hu hA g x v (B g x w),
-    Φ.apply_apply_eq_of_forall_section hA hB]
-
-end Inner
 
 variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
   {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]

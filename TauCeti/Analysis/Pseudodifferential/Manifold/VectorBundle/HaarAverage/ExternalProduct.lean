@@ -36,9 +36,10 @@ index in the representation ring of `G₁ × G₂` `TauCeti.sectionChartSobolevE
 defines.
 
 The operator is the Haar average of any quantization of `A_χ`
-(`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`). The averaging needs three
-facts about the product action, which this file derives from the corresponding facts about the
-factors:
+(`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`). The averaging uses three
+facts about the product action. Only the invariance of `A_χ` is derived in this file; the other two
+come from `TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.ProductAction`, where they are
+derived from the corresponding facts about the factors:
 
 * `A_χ` is invariant under the product action, since `a`, `b` and the weights `q₁`, `q₂` of the
   cutoff are invariant
