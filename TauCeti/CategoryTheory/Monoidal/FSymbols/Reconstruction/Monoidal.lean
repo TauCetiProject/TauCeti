@@ -323,7 +323,8 @@ theorem tensor_hom_ext {X Y : Model P} {Z : C}
   apply mapped_incl_hom_ext P S (tensorRight (S b))
   intro a x
   -- Tensor-left/right maps are whiskerings; tensorHom_def expands their composition.
-  simpa only [tensorLeft, tensorRight, curriedTensor, Functor.flip,
+  simpa only [tensorLeft, tensorRight, curriedTensor_obj_map, curriedTensor_map_app,
+    Functor.flip_obj_map,
     tensorHom_def, Category.assoc] using
     h a b x y
 
@@ -587,7 +588,9 @@ theorem tensor_triple_hom_ext {X Y Z : Model P} {W : C}
   apply mapped_incl_hom_ext P S ((tensorRight (S b)).comp (tensorRight (S c)))
   intro a x
   -- Tensor-left/right maps are whiskerings; tensorHom_def expands their composition.
-  simpa only [Functor.comp_map, tensorLeft, tensorRight, curriedTensor, Functor.flip,
+  simpa only [Functor.comp_map, tensorLeft, tensorRight, curriedTensor_obj_map,
+    curriedTensor_map_app,
+    Functor.flip_obj_map,
     tensorHom_def, comp_whiskerRight, Category.assoc] using h a b c x y z
 
 variable [MonoidalLinear R C] (hS : IsSplitSimpleFamily R S)
