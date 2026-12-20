@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Data.Finsupp.Pointwise.Scalar
+import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 
 /-!
