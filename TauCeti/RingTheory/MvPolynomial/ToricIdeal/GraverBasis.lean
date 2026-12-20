@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.GraverBasis
 public import TauCeti.RingTheory.MvPolynomial.Binomial.Move
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.IntegerProgramming
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
 
 /-!
@@ -178,18 +179,16 @@ theorem IsReducedGroebnerBasis.exists_mem_graverBasis_eq_moveBinomial
   obtain ⟨w, hw, hwu, hfib, hgw⟩ := hG.exists_eq_monomial_sub_monomial_toricIdeal hg
   have hd := hG.degree_inf_eq_zero_toricIdeal hg hw hwu hfib
   set u := m.degree g
-  have hd' (j : ι) : u j = 0 ∨ w j = 0 := by
-    simpa only [Finsupp.inf_apply, FunLike.coe_zero, Pi.zero_apply, Nat.min_eq_zero_iff]
-      using DFunLike.congr_fun hd j
   set v : ι → ℤ := fun j => (u j : ℤ) - w j
   have hvp : Finsupp.equivFunOnFinite.symm (fun j => (v j).toNat) = u :=
     Finsupp.ext fun j ↦ by
-      simp only [Finsupp.coe_equivFunOnFinite_symm, v]
-      rcases hd' j with h | h <;> omega
+      simpa only [Finsupp.coe_equivFunOnFinite_symm, v, Int.toNat_sub, Finsupp.tsub_apply]
+        using DFunLike.congr_fun (tsub_eq_left_of_inf_eq_zero hd) j
   have hvn : Finsupp.equivFunOnFinite.symm (fun j => (-v j).toNat) = w :=
     Finsupp.ext fun j ↦ by
-      simp only [Finsupp.coe_equivFunOnFinite_symm, v]
-      rcases hd' j with h | h <;> omega
+      simpa only [Finsupp.coe_equivFunOnFinite_symm, v, neg_sub, Int.toNat_sub,
+        Finsupp.tsub_apply]
+        using DFunLike.congr_fun (tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hd)) j
   have hv : A *ᵥ v = 0 :=
     Matrix.linearCombination_toNat_eq_iff_mulVec_eq_zero.1 (by rw [hvp, hvn, hfib])
   have hv0 : v ≠ 0 := fun h0 ↦ hwu (by rw [← hvn, ← hvp, h0]; simp)
