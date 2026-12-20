@@ -44,11 +44,9 @@ theorem relChainSection_snd : C.relChainSection.snd = C.relInfiniteChain := (rfl
 theorem pair_relChainSection :
     C.relChainSection.pair C.relInv.relChainSection = C.relRegularSection := by
   apply Section.ext
-  · rw [Section.pair_fst, relChainSection_fst, relChainSection_snd,
-      relChainSection_fst, relChainSection_snd]
-    exact C.relFlat_def.symm
-  · rw [Section.pair_snd, relChainSection_snd, relChainSection_snd]
-    exact C.relSharp_def.symm
+  · simp only [Section.pair_fst, relChainSection_fst, relChainSection_snd,
+      relRegularSection_fst, relFlat_def]
+  · simp only [Section.pair_snd, relChainSection_snd, relRegularSection_snd, relSharp_def]
 
 /-- A map of relations preserves the chain sections. -/
 theorem RelMapsTo.relChainSection {C : Submodule R (M × M)} {D : Submodule R (N × N)}
@@ -66,9 +64,11 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
 and then the section induced by the inverse relation. -/
 noncomputable def relRegularEquivInduced :
     C.RelRegular ≃ₗ[R] (C.relChainSection.induced C.relInv.relChainSection).Factor :=
-  (subquotientEquivOfEq _ _ _ _
-    (congrArg (fun B ↦ B.fst) C.pair_relChainSection.symm)
-    (congrArg (fun B ↦ B.snd) C.pair_relChainSection.symm)).trans
+  (subquotientEquivOfEq C.relFlat C.relSharp _ _
+    (C.relRegularSection_fst.symm.trans
+      (congrArg (fun B ↦ B.fst) C.pair_relChainSection.symm))
+    (C.relRegularSection_snd.symm.trans
+      (congrArg (fun B ↦ B.snd) C.pair_relChainSection.symm))).trans
     (C.relChainSection.pairEquivInduced C.relInv.relChainSection)
 
 /-- A regular class maps to the class of its projection to the forward chain factor. -/
@@ -76,11 +76,15 @@ noncomputable def relRegularEquivInduced :
 theorem relRegularEquivInduced_mk (x : C.relSharp) :
     C.relRegularEquivInduced (Quotient.mk x) =
       Quotient.mk (C.relChainSection.pairProjection C.relInv.relChainSection
-        ⟨x, by rw [pair_relChainSection]; exact x.property⟩) :=
+        ⟨x, by
+          rw [pair_relChainSection, relRegularSection_snd]
+          exact x.property⟩) :=
   (congrArg (C.relChainSection.pairEquivInduced C.relInv.relChainSection)
-    (subquotientEquivOfEq_mk _ _ _ _
-      (congrArg (fun B ↦ B.fst) C.pair_relChainSection.symm)
-      (congrArg (fun B ↦ B.snd) C.pair_relChainSection.symm) x)).trans
+    (subquotientEquivOfEq_mk C.relFlat C.relSharp _ _
+      (C.relRegularSection_fst.symm.trans
+        (congrArg (fun B ↦ B.fst) C.pair_relChainSection.symm))
+      (C.relRegularSection_snd.symm.trans
+        (congrArg (fun B ↦ B.snd) C.pair_relChainSection.symm)) x)).trans
     (C.relChainSection.pairEquivInduced_mk C.relInv.relChainSection _)
 
 /-- The inverse recovers the regular class of the original representative. -/
@@ -88,7 +92,9 @@ theorem relRegularEquivInduced_mk (x : C.relSharp) :
 theorem relRegularEquivInduced_symm_mk (x : C.relSharp) :
     C.relRegularEquivInduced.symm
       (Quotient.mk (C.relChainSection.pairProjection C.relInv.relChainSection
-        ⟨x, by rw [pair_relChainSection]; exact x.property⟩)) =
+        ⟨x, by
+          rw [pair_relChainSection, relRegularSection_snd]
+          exact x.property⟩)) =
         Quotient.mk x :=
   (LinearEquiv.symm_apply_eq _).mpr (C.relRegularEquivInduced_mk x).symm
 

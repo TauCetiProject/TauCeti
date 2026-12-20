@@ -85,8 +85,14 @@ theorem relFlat_le_relSharp : C.relFlat ≤ C.relSharp := by
     (inf_le_inf C.relFiniteChain_le_relInfiniteChain le_rfl)
 
 /-- The section of the regular quotient, with endpoints C♭ and C♯. -/
-abbrev relRegularSection : Section R M :=
+def relRegularSection : Section R M :=
   ⟨⟨C.relFlat, C.relSharp⟩, C.relFlat_le_relSharp⟩
+
+@[simp]
+theorem relRegularSection_fst : C.relRegularSection.fst = C.relFlat := (rfl)
+
+@[simp]
+theorem relRegularSection_snd : C.relRegularSection.snd = C.relSharp := (rfl)
 
 /-- Every element of C♯ has a successor in C♯. -/
 theorem exists_relSharp_succ {x : M} (hx : x ∈ C.relSharp) :

@@ -46,8 +46,9 @@ theorem mem_relFlat (h : C.RelMapsTo D f f) {x : M}
 
 /-- A map of relations preserves the regular sections. -/
 theorem relRegularSection (h : C.RelMapsTo D f f) :
-    C.relRegularSection.MapsTo D.relRegularSection f :=
-  Section.mapsTo_iff.mpr ⟨fun _ hx ↦ h.mem_relFlat hx, fun _ hx ↦ h.mem_relSharp hx⟩
+    C.relRegularSection.MapsTo D.relRegularSection f := by
+  simp only [Section.mapsTo_iff, relRegularSection_fst, relRegularSection_snd]
+  exact ⟨fun _ hx ↦ h.mem_relFlat hx, fun _ hx ↦ h.mem_relSharp hx⟩
 
 end RelMapsTo
 
@@ -59,24 +60,26 @@ variable {R M N P : Type*} [Ring R]
 
 /-- The map of regular quotients induced by a map of linear relations. -/
 def relRegularMap : C.RelRegular →ₗ[R] D.RelRegular :=
-  h.relRegularSection.factorMap
+  Subquotient.map (p := C.relSharp) (q := C.relFlat) (p' := D.relSharp) (q' := D.relFlat)
+    f (fun _ hx ↦ h.mem_relSharp hx) (fun _ hx ↦ h.mem_relFlat hx)
 
 /-- The induced map on the regular quotient applies the given map to representatives. -/
 @[simp]
 theorem relRegularMap_apply_mk (x : C.relSharp) :
     C.relRegularMap D f h (Quotient.mk x) =
       Quotient.mk (⟨f x, h.mem_relSharp x.property⟩ : D.relSharp) := by
-  exact h.relRegularSection.factorMap_mk x
+  exact Subquotient.map_mk (p := C.relSharp) (q := C.relFlat) (p' := D.relSharp)
+    (q' := D.relFlat) f (fun _ hx ↦ h.mem_relSharp hx) (fun _ hx ↦ h.mem_relFlat hx) x
 
 /-- Identity maps induce identity maps on regular quotients. -/
 @[simp]
 theorem relRegularMap_id : C.relRegularMap C LinearMap.id (RelMapsTo.id C) = LinearMap.id := by
-  exact Section.MapsTo.factorMap_id C.relRegularSection
+  exact Subquotient.map_id C.relSharp C.relFlat
 
 /-- The zero map induces the zero map on regular quotients. -/
 @[simp]
 theorem relRegularMap_zero : C.relRegularMap D 0 (RelMapsTo.zero C D) = 0 := by
-  exact Section.MapsTo.factorMap_zero C.relRegularSection D.relRegularSection
+  exact Subquotient.map_zero C.relSharp C.relFlat D.relSharp D.relFlat
 
 /-- The regular quotient map respects composition. -/
 theorem relRegularMap_comp {C : Submodule R (M × M)} {D : Submodule R (N × N)}
@@ -84,14 +87,20 @@ theorem relRegularMap_comp {C : Submodule R (M × M)} {D : Submodule R (N × N)}
     (hg : D.RelMapsTo E g g) (hf : C.RelMapsTo D f f) :
     C.relRegularMap E (g.comp f) (hg.comp hf) =
       (D.relRegularMap E g hg).comp (C.relRegularMap D f hf) := by
-  exact Section.MapsTo.factorMap_comp hg.relRegularSection hf.relRegularSection
+  exact Subquotient.map_comp (p := C.relSharp) (q := C.relFlat) (p' := D.relSharp)
+    (q' := D.relFlat) (p'' := E.relSharp) (q'' := E.relFlat) f
+    (fun _ hx ↦ hf.mem_relSharp hx) (fun _ hx ↦ hf.mem_relFlat hx)
+    g (fun _ hx ↦ hg.mem_relSharp hx) (fun _ hx ↦ hg.mem_relFlat hx)
 
 /-- The regular quotient map respects addition. -/
 theorem relRegularMap_add {C : Submodule R (M × M)} {D : Submodule R (N × N)}
     {f g : M →ₗ[R] N} (hf : C.RelMapsTo D f f) (hg : C.RelMapsTo D g g) :
     C.relRegularMap D (f + g) (hf.add hg) =
       C.relRegularMap D f hf + C.relRegularMap D g hg := by
-  exact Section.MapsTo.factorMap_add hf.relRegularSection hg.relRegularSection
+  exact Subquotient.map_add (p := C.relSharp) (q := C.relFlat) (p' := D.relSharp)
+    (q' := D.relFlat) f
+    (fun _ hx ↦ hf.mem_relSharp hx) (fun _ hx ↦ hf.mem_relFlat hx)
+    g (fun _ hx ↦ hg.mem_relSharp hx) (fun _ hx ↦ hg.mem_relFlat hx)
 
 /-- The regular quotient map respects scalar multiplication when the scalar
 action on the target is linear. -/
