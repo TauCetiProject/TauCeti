@@ -43,8 +43,9 @@ namespace TauCeti
 open GraphOfGroups
 
 /-- The group with two generators `τ` and `F` and the relation `F * τ * F⁻¹ = τ ^ q`. This is an
-abstract discrete group. For a prime power `q`, a Frobenius lift and a generator of tame inertia in
-the tame Weil group of a local field with residue field of `q` elements satisfy this relation. -/
+abstract discrete group. In the tame Weil group of a local field with residue field of `q` elements,
+a lift of the arithmetic Frobenius (the inverse of a geometric Frobenius) and a generator of tame
+inertia satisfy this relation. -/
 abbrev TameGroup (q : ℕ) : Type :=
   PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}
 
@@ -56,7 +57,8 @@ variable (q : ℕ)
 def τ : TameGroup q :=
   PresentedGroup.of false
 
-/-- The generator `F` of the tame group, which stands for a Frobenius element. -/
+/-- The generator `F` of the tame group, which stands for a lift of the arithmetic Frobenius,
+the inverse of a geometric Frobenius. -/
 def F : TameGroup q :=
   PresentedGroup.of true
 
@@ -69,6 +71,7 @@ theorem F_mul_τ_mul_F_inv : F q * τ q * (F q)⁻¹ = τ q ^ q := by
 variable {q} {H : Type*} [Group H]
 
 /-- A homomorphism from the tame group is determined by its values at `τ` and `F`. -/
+@[ext]
 theorem hom_ext {f g : TameGroup q →* H} (hτ : f (τ q) = g (τ q)) (hF : f (F q) = g (F q)) :
     f = g :=
   PresentedGroup.ext fun
@@ -90,39 +93,46 @@ theorem lift_τ {x y : H} (h : y * x * y⁻¹ = x ^ q) : lift h (τ q) = x :=
 theorem lift_F {x y : H} (h : y * x * y⁻¹ = x ^ q) : lift h (F q) = y :=
   PresentedGroup.toGroup.of _
 
-private theorem conj_eq_pow_of_mem (z : {z : H × ConjAct H // z.2 • z.1 = ConjAct.powHom H q z.1}) :
-    ConjAct.ofConjAct z.val.2 * z.val.1 * (ConjAct.ofConjAct z.val.2)⁻¹ = z.val.1 ^ q := by
-  rw [← ConjAct.smul_def, z.property, ConjAct.powHom_apply]
-
 variable (H) (q)
 
 /-- **Homomorphisms from the tame group are pairs with the tame relation.** The homomorphism `f`
-goes to the pair `(f τ, f F)`, where `f F` acts by conjugation. -/
-def homEquiv :
-    (TameGroup q →* H) ≃ {z : H × ConjAct H // z.2 • z.1 = ConjAct.powHom H q z.1} where
-  toFun f := ⟨(f (τ q), ConjAct.toConjAct (f (F q))), by
-    rw [ConjAct.toConjAct_smul, ConjAct.powHom_apply, ← map_pow, ← F_mul_τ_mul_F_inv, map_mul,
-      map_mul, map_inv]⟩
-  invFun z := lift (x := z.val.1) (y := ConjAct.ofConjAct z.val.2) (conj_eq_pow_of_mem z)
-  left_inv f := hom_ext (by simp) (by simp)
-  right_inv z := by ext <;> simp
+goes to the pair `(f τ, f F)`. -/
+def homEquiv : (TameGroup q →* H) ≃ {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ q} where
+  toFun f := ⟨(f (τ q), f (F q)), by
+    rw [← map_pow, ← F_mul_τ_mul_F_inv, map_mul, map_mul, map_inv]⟩
+  invFun p := lift p.property
+  left_inv f := hom_ext (lift_τ _) (lift_F _)
+  right_inv p := Subtype.ext (Prod.ext (lift_τ _) (lift_F _))
 
 variable {H q}
 
 @[simp]
 theorem coe_homEquiv_apply (f : TameGroup q →* H) :
-    (homEquiv q H f : H × ConjAct H) = (f (τ q), ConjAct.toConjAct (f (F q))) :=
+    (homEquiv q H f : H × H) = (f (τ q), f (F q)) :=
   (rfl)
 
 @[simp]
-theorem homEquiv_symm_apply_τ (z : {z : H × ConjAct H // z.2 • z.1 = ConjAct.powHom H q z.1}) :
-    (homEquiv q H).symm z (τ q) = z.val.1 :=
-  lift_τ (conj_eq_pow_of_mem z)
+theorem homEquiv_symm_apply_τ (p : {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ q}) :
+    (homEquiv q H).symm p (τ q) = p.val.1 :=
+  lift_τ p.property
 
 @[simp]
-theorem homEquiv_symm_apply_F (z : {z : H × ConjAct H // z.2 • z.1 = ConjAct.powHom H q z.1}) :
-    (homEquiv q H).symm z (F q) = ConjAct.ofConjAct z.val.2 :=
-  lift_F (conj_eq_pow_of_mem z)
+theorem homEquiv_symm_apply_F (p : {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ q}) :
+    (homEquiv q H).symm p (F q) = p.val.2 :=
+  lift_F p.property
+
+variable (H) (q) in
+/-- Homomorphisms from the tame group as the pairs to which `MulActionHom.transporterPairsEquiv`
+applies: the value at `F` acts by conjugation. -/
+private def homEquivTransporterPairs :
+    (TameGroup q →* H) ≃ {z : H × ConjAct H // z.2 • z.1 = ConjAct.powHom H q z.1} :=
+  (homEquiv q H).trans <|
+    ((Equiv.refl H).prodCongr ConjAct.toConjAct.toEquiv).subtypeEquiv fun p ↦ by
+      simp [ConjAct.toConjAct_smul]
+
+private theorem homEquivTransporterPairs_fst (f : TameGroup q →* H) :
+    (homEquivTransporterPairs q H f).val.1 = f (τ q) :=
+  (rfl)
 
 variable (H) (q) in
 /-- **Homomorphisms from the tame group by the class of inertia.** They are in bijection with the
@@ -131,14 +141,14 @@ one of the value at `τ`. The element depends on choices: for a fixed value `x` 
 `F` form a torsor under the centralizer of `x`. -/
 noncomputable def homEquivConjClasses :
     (TameGroup q →* H) ≃ {C : ConjClasses H // C ^ q = C} × H :=
-  (homEquiv q H).trans ((ConjAct.powHom H q).transporterPairsEquiv.trans
+  (homEquivTransporterPairs q H).trans ((ConjAct.powHom H q).transporterPairsEquiv.trans
     ((ConjAct.fixedOrbitsEquivConjClasses H q).prodCongr ConjAct.ofConjAct.toEquiv))
 
 /-- The conjugacy class of a homomorphism `f` from the tame group is the class of `f τ`. -/
 @[simp]
 theorem coe_homEquivConjClasses_fst (f : TameGroup q →* H) :
     ((homEquivConjClasses q H f).1 : ConjClasses H) = ConjClasses.mk (f (τ q)) := by
-  rfl
+  simp [homEquivConjClasses, homEquivTransporterPairs_fst]
 
 end TameGroup
 

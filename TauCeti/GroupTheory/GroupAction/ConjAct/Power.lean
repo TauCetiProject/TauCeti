@@ -20,6 +20,7 @@ conjugacy classes.
 ## Main declarations
 
 * `ConjAct.powHom`: the power map as an equivariant map.
+* `ConjAct.orbitsEquivConjClasses`: the orbits of the conjugation action are the conjugacy classes.
 * `ConjAct.fixedOrbitsEquivConjClasses`: the orbits that the power map fixes are the conjugacy
   classes `C` with `C ^ n = C`.
 -/
@@ -39,25 +40,34 @@ def powHom : G →[ConjAct G] G where
 theorem powHom_apply (x : G) : powHom G n x = x ^ n :=
   (rfl)
 
+/-- The orbits of the conjugation action of `G` on itself are the conjugacy classes. -/
+def orbitsEquivConjClasses : MulAction.orbitRel.Quotient (ConjAct G) G ≃ ConjClasses G :=
+  Quotient.congrRight fun a b ↦ by
+    rw [orbitRel_conjAct, ← ConjClasses.mk_eq_mk_iff_isConj]
+    -- a conjugacy class is by definition a class of the setoid `IsConj.setoid G`
+    exact Quotient.eq
+
+@[simp]
+theorem orbitsEquivConjClasses_mk (x : G) :
+    orbitsEquivConjClasses G (Quotient.mk (MulAction.orbitRel (ConjAct G) G) x) =
+      ConjClasses.mk x :=
+  (rfl)
+
 /-- The orbits of the conjugation action that the `n`-th power map fixes are the conjugacy classes
 `C` with `C ^ n = C`. -/
 def fixedOrbitsEquivConjClasses :
     {ω : MulAction.orbitRel.Quotient (ConjAct G) G // (powHom G n).orbitRelQuotientMap ω = ω} ≃
       {C : ConjClasses G // C ^ n = C} :=
-  (Quotient.congr (Equiv.refl G) fun a b ↦ by
-    rw [orbitRel_conjAct, Equiv.refl_apply, Equiv.refl_apply, ← ConjClasses.mk_eq_mk_iff_isConj]
-    exact Quotient.eq).subtypeEquiv fun ω ↦ by
+  (orbitsEquivConjClasses G).subtypeEquiv fun ω ↦ by
+    rw [← (orbitsEquivConjClasses G).apply_eq_iff_eq]
     induction ω using Quotient.inductionOn with
-    | h x =>
-      rw [MulActionHom.orbitRelQuotientMap_mk, powHom_apply, Quotient.congr_mk, Equiv.refl_apply,
-        ConjClasses.quotient_mk_eq_mk, ConjClasses.mk_pow, ConjClasses.mk_eq_mk_iff_isConj]
-      exact mk_eq_mk_iff_isConj
+    | h x => simp [ConjClasses.mk_pow]
 
 @[simp]
-theorem coe_fixedOrbitsEquivConjClasses_mk (x : G)
-    (h : (powHom G n).orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel (ConjAct G) G) x) =
-      Quotient.mk (MulAction.orbitRel (ConjAct G) G) x) :
-    (fixedOrbitsEquivConjClasses G n ⟨Quotient.mk _ x, h⟩ : ConjClasses G) = ConjClasses.mk x :=
+theorem coe_fixedOrbitsEquivConjClasses_apply
+    (ω : {ω : MulAction.orbitRel.Quotient (ConjAct G) G //
+      (powHom G n).orbitRelQuotientMap ω = ω}) :
+    (fixedOrbitsEquivConjClasses G n ω : ConjClasses G) = orbitsEquivConjClasses G ω :=
   (rfl)
 
 end ConjAct

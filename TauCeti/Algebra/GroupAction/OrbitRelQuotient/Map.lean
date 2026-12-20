@@ -21,6 +21,9 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
   induces a map of orbit spaces, functorially. An injection induces an injection when the
   acting-group map is surjective; its image consists of the orbits meeting the image upstairs.
   Descent is natural along it (`MulActionHom.orbitRelQuotientLift_comp_orbitRelQuotientMap`).
+* `MulActionHom.movedInOrbit`: for an equivariant self-map `p`, the invariant subset of the points
+  that `p` moves inside their orbit. Its orbits are the orbits that `p` maps to themselves
+  (`MulActionHom.orbitsMovedInOrbitEquiv`).
 * `SubMulAction.orbitRelQuotientMap` and `SubAddAction.orbitRelQuotientMap`: for an `H`-invariant
   subset `S` of `X`, the map `S / H → X / G` sending an `H`-orbit to its `G`-orbit; it is injective
   when `S` is a slice for `H`, that is when every element of `G` carrying a point of `S` into `S`
@@ -131,6 +134,52 @@ theorem orbitRelQuotientLift_comp_orbitRelQuotientMap {Z : Type*} (φ : X →ₑ
   ext q
   induction q using Quotient.inductionOn with
   | h x => simp
+
+section SelfMap
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- An equivariant self-map `p` maps the orbit of `x` to itself exactly when an element of the group
+carries `x` to `p x`. -/
+theorem orbitRelQuotientMap_mk_eq_iff (p : X →[G] X) (x : X) :
+    p.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G X) x) =
+        Quotient.mk (MulAction.orbitRel G X) x ↔ ∃ g : G, g • x = p x := by
+  rw [orbitRelQuotientMap_mk, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+
+/-- The invariant subset of the points that an equivariant self-map moves inside their orbit. -/
+def movedInOrbit (p : X →[G] X) : SubMulAction G X where
+  carrier := {x | ∃ g : G, g • x = p x}
+  smul_mem' h x := by
+    rintro ⟨g, hg⟩
+    exact ⟨h * g * h⁻¹, by rw [map_smul, ← hg]; simp [mul_smul]⟩
+
+@[simp]
+theorem mem_movedInOrbit_iff {p : X →[G] X} {x : X} : x ∈ p.movedInOrbit ↔ ∃ g : G, g • x = p x :=
+  Iff.rfl
+
+/-- The orbits of the points that `p` moves inside their orbit are the orbits that `p` maps to
+themselves. -/
+noncomputable def orbitsMovedInOrbitEquiv (p : X →[G] X) :
+    MulAction.orbitRel.Quotient G p.movedInOrbit ≃
+      {ω : MulAction.orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} :=
+  .ofBijective
+    (Quotient.lift (fun x ↦ ⟨Quotient.mk (MulAction.orbitRel G X) x,
+        (p.orbitRelQuotientMap_mk_eq_iff _).mpr (mem_movedInOrbit_iff.mp x.property)⟩)
+      fun x y ⟨g, hg⟩ ↦ Subtype.ext (Quotient.sound ⟨g, congrArg Subtype.val hg⟩)) <| by
+    constructor
+    · rintro ⟨x⟩ ⟨y⟩ h
+      obtain ⟨g, hg⟩ := Quotient.exact (congrArg Subtype.val h)
+      exact Quotient.sound ⟨g, Subtype.ext hg⟩
+    · rintro ⟨⟨x⟩, hx⟩
+      exact ⟨Quotient.mk _ ⟨x, (p.orbitRelQuotientMap_mk_eq_iff x).mp hx⟩, rfl⟩
+
+@[simp]
+theorem coe_orbitsMovedInOrbitEquiv_mk (p : X →[G] X) (x : p.movedInOrbit) :
+    (p.orbitsMovedInOrbitEquiv (Quotient.mk (MulAction.orbitRel G p.movedInOrbit) x) :
+      MulAction.orbitRel.Quotient G X) = Quotient.mk (MulAction.orbitRel G X) x :=
+  (rfl)
+
+end SelfMap
 
 end MulActionHom
 

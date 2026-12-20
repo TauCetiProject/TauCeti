@@ -241,61 +241,32 @@ theorem sum_card_fixedBy_quotient_nsmul (H : Subgroup G) {f : G → M}
 
 end Subgroup
 
+namespace MulAction
+
+/-- The bijection of Burnside's lemma sends a pair of an element `g` and a point `x` that `g` fixes
+to a pair whose first component is the orbit of `x`. -/
+theorem sigmaFixedByEquivOrbitsProdGroup_fst {G X : Type*} [Group G] [MulAction G X]
+    (z : Σ g : G, fixedBy X g) :
+    (sigmaFixedByEquivOrbitsProdGroup G X z).1 = Quotient.mk (orbitRel G X) z.2.val :=
+  -- Mathlib's construction sorts the pairs by the orbit of `x` with `selfEquivSigmaOrbits`. Its
+  -- other steps do not change this orbit, so both sides are equal by definition.
+  (rfl)
+
+end MulAction
+
 namespace MulActionHom
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
-/-- An equivariant self-map `p` maps the orbit of `x` to itself exactly when an element of the group
-carries `x` to `p x`. -/
-theorem orbitRelQuotientMap_mk_eq_iff (p : X →[G] X) (x : X) :
-    p.orbitRelQuotientMap (Quotient.mk (orbitRel G X) x) = Quotient.mk (orbitRel G X) x ↔
-      ∃ g : G, g • x = p x := by
-  rw [orbitRelQuotientMap_mk, Quotient.eq, orbitRel_apply, mem_orbit_iff]
-
-/-- The invariant subset of the points that an equivariant self-map moves inside their orbit. -/
-def movedInOrbit (p : X →[G] X) : SubMulAction G X where
-  carrier := {x | ∃ g : G, g • x = p x}
-  smul_mem' h x := by
-    rintro ⟨g, hg⟩
-    exact ⟨h * g * h⁻¹, by rw [map_smul, ← hg]; simp [mul_smul]⟩
-
-@[simp]
-theorem mem_movedInOrbit_iff {p : X →[G] X} {x : X} : x ∈ p.movedInOrbit ↔ ∃ g : G, g • x = p x :=
-  Iff.rfl
-
-/-- The orbits of the points that `p` moves inside their orbit are the orbits that `p` maps to
-themselves. -/
-noncomputable def orbitsMovedInOrbitEquiv (p : X →[G] X) :
-    orbitRel.Quotient G p.movedInOrbit ≃
-      {ω : orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} :=
-  .ofBijective
-    (Quotient.lift (fun x ↦ ⟨Quotient.mk (orbitRel G X) x,
-        (p.orbitRelQuotientMap_mk_eq_iff _).mpr (mem_movedInOrbit_iff.mp x.property)⟩)
-      fun x y ⟨g, hg⟩ ↦ Subtype.ext (Quotient.sound ⟨g, congrArg Subtype.val hg⟩)) <| by
-    constructor
-    · rintro ⟨x⟩ ⟨y⟩ h
-      obtain ⟨g, hg⟩ := Quotient.exact (congrArg Subtype.val h)
-      exact Quotient.sound ⟨g, Subtype.ext hg⟩
-    · rintro ⟨⟨x⟩, hx⟩
-      exact ⟨Quotient.mk _ ⟨x, (p.orbitRelQuotientMap_mk_eq_iff x).mp hx⟩, rfl⟩
-
-@[simp]
-theorem coe_orbitsMovedInOrbitEquiv_mk (p : X →[G] X) (x : p.movedInOrbit) :
-    (p.orbitsMovedInOrbitEquiv (Quotient.mk (orbitRel G p.movedInOrbit) x) :
-      orbitRel.Quotient G X) = Quotient.mk (orbitRel G X) x :=
-  (rfl)
-
-/-- **Burnside's lemma for an equivariant map.** Let `p` be an equivariant map from a `G`-set `X` to
-itself. The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an orbit that `p`
-maps to itself and an element of `G`. For the identity map this is Burnside's lemma. Only the first
-component is canonical: it is the orbit of `x`. -/
-noncomputable def transporterPairsEquiv (p : X →[G] X) :
-    {z : X × G // z.2 • z.1 = p z.1} ≃
-      {ω : orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} × G :=
+/-- The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an element `g` and a
+point that `g` fixes and that `p` moves inside its orbit. The bijection does not change `x`. -/
+private noncomputable def transporterPairsEquivSigmaFixedBy (p : X →[G] X) :
+    {z : X × G // z.2 • z.1 = p z.1} ≃ Σ g : G, fixedBy p.movedInOrbit g :=
   calc
     {z : X × G // z.2 • z.1 = p z.1}
       ≃ Σ x : p.movedInOrbit, {g : G // g • (x : X) = p x} :=
-        { toFun z := ⟨⟨z.val.1, z.val.2, z.property⟩, z.val.2, z.property⟩
+        { toFun z := ⟨⟨z.val.1, mem_movedInOrbit_iff.mpr ⟨z.val.2, z.property⟩⟩,
+            z.val.2, z.property⟩
           invFun z := ⟨(z.1, z.2), z.2.property⟩
           left_inv _ := rfl
           right_inv _ := rfl }
@@ -308,15 +279,31 @@ noncomputable def transporterPairsEquiv (p : X →[G] X) :
           invFun z := ⟨z.2, z.1, mem_stabilizer_iff.mpr (mem_fixedBy.mp z.2.property)⟩
           left_inv _ := rfl
           right_inv _ := rfl }
-    _ ≃ orbitRel.Quotient G p.movedInOrbit × G := sigmaFixedByEquivOrbitsProdGroup G _
-    _ ≃ {ω : orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} × G :=
-        p.orbitsMovedInOrbitEquiv.prodCongr (Equiv.refl G)
+
+private theorem coe_transporterPairsEquivSigmaFixedBy_snd (p : X →[G] X)
+    (z : {z : X × G // z.2 • z.1 = p z.1}) :
+    ((p.transporterPairsEquivSigmaFixedBy z).2.val : X) = z.val.1 :=
+  (rfl)
+
+/-- **Burnside's lemma for an equivariant map.** Let `p` be an equivariant map from a `G`-set `X` to
+itself. The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an orbit that `p`
+maps to itself and an element of `G`. For the identity map this is Burnside's lemma. Only the first
+component is canonical: it is the orbit of `x`. -/
+noncomputable def transporterPairsEquiv (p : X →[G] X) :
+    {z : X × G // z.2 • z.1 = p z.1} ≃
+      {ω : orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} × G :=
+  p.transporterPairsEquivSigmaFixedBy.trans <|
+    (sigmaFixedByEquivOrbitsProdGroup G p.movedInOrbit).trans <|
+      p.orbitsMovedInOrbitEquiv.prodCongr (Equiv.refl G)
 
 /-- The first component of `transporterPairsEquiv` at `(x, g)` is the orbit of `x`. -/
 @[simp]
 theorem coe_transporterPairsEquiv_fst (p : X →[G] X) (z : {z : X × G // z.2 • z.1 = p z.1}) :
     ((p.transporterPairsEquiv z).1 : orbitRel.Quotient G X) =
       Quotient.mk (orbitRel G X) z.val.1 := by
-  rfl
+  rw [transporterPairsEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.prodCongr_apply,
+    Prod.map_fst]
+  rw [sigmaFixedByEquivOrbitsProdGroup_fst, coe_orbitsMovedInOrbitEquiv_mk,
+    coe_transporterPairsEquivSigmaFixedBy_snd]
 
 end MulActionHom
