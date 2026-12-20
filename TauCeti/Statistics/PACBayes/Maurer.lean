@@ -52,10 +52,11 @@ namespace TauCeti.PACBayes
 theorem choose_mul_pow_le_stirling {n k : ℕ} (hk : k ≠ 0) (hkn : k < n) :
     (n.choose k : ℝ) * ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) ≤
       exp (1 / (12 * n)) * √(n / (2 * π)) * (1 / √((k : ℝ) * (n - k))) := by
-  obtain ⟨l, rfl⟩ : ∃ l, n = k + l := ⟨n - k, by omega⟩
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hkn.le
   have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
   have hl0 : (0 : ℝ) < l := Nat.cast_pos.2 (by omega)
-  have hsub : 1 - (k : ℝ) / (k + l) = l / (k + l) := by field_simp; ring
+  have hsub : 1 - (k : ℝ) / (k + l) = l / (k + l) := by
+    rw [one_sub_div (by positivity), add_sub_cancel_left]
   rw [Nat.cast_choose ℝ (Nat.le_add_right k l), Nat.add_sub_cancel_left]
   push_cast
   rw [hsub, add_sub_cancel_left]
