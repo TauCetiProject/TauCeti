@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Basic
 -- `Tower` supplies the underlying linear scalar-extension equivalences.
-import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -157,6 +157,19 @@ theorem _root_.Subalgebra.coe_lTensor_val_eq_lTensor_subtype {R A S R' : Type*}
   rw [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
     Subalgebra.toSubmodule_subtype, AlgHom.toLinearMap_eq_coe]
 
+/-- The submodule underlying the image of the scalar extension of a subalgebra inclusion is the
+scalar extension of the underlying submodule. -/
+theorem _root_.Subalgebra.toSubmodule_range_tensorProduct_map_val {R A : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] (P : Subalgebra R A) (S : Type*)
+    [CommSemiring S] [Algebra R S] :
+    (Algebra.TensorProduct.map (AlgHom.id S S) P.val).range.toSubmodule =
+      P.toSubmodule.baseChange S := by
+  apply SetLike.coe_injective
+  rw [Subalgebra.coe_toSubmodule, Submodule.baseChange, LinearMap.coe_range,
+    LinearMap.baseChange_eq_lTensor]
+  ext z
+  rw [SetLike.mem_coe, AlgHom.mem_range', Subalgebra.coe_lTensor_val_eq_lTensor_subtype]
+
 namespace Algebra.TensorProduct
 
 variable (K L A B : Type*) [CommSemiring K] [CommSemiring L] [Algebra K L]
@@ -213,6 +226,16 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
   refine Algebra.TensorProduct.ext' fun l b ↦ ?_
   rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def]
   simp
+
+/-- The distribution of scalar extension over the tensor product sends the scalar extension of
+`a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
+theorem baseChangeTensorAlgEquiv_map_includeLeft (z : L ⊗[K] A) :
+    baseChangeTensorAlgEquiv K L A B
+      (Algebra.TensorProduct.map (AlgHom.id L L)
+        (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] B) z) = z ⊗ₜ[L] 1 := by
+  induction z with
+  | tmul s a => simp [Algebra.TensorProduct.one_def]
+  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
 
 end Algebra.TensorProduct
 
@@ -713,17 +736,5 @@ theorem _root_.Algebra.TensorProduct.rightMulSemiringAction_smul_eq_baseChangeAu
   (rfl)
 
 end AutHom
-
-/-- The distribution of scalar extension over the tensor product sends the scalar extension of
-`a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
-theorem baseChangeTensorAlgEquiv_map_includeLeft (R S A B : Type*) [CommSemiring R]
-    [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-    (z : S ⊗[R] A) :
-    baseChangeTensorAlgEquiv R S A B
-      (Algebra.TensorProduct.map (AlgHom.id S S)
-        (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B) z) = z ⊗ₜ[S] 1 := by
-  induction z with
-  | tmul s a => simp [Algebra.TensorProduct.one_def]
-  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
 
 end TauCeti.Algebra.TensorProduct

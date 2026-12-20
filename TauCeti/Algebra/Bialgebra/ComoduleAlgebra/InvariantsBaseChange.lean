@@ -74,27 +74,6 @@ private theorem ker_coactSubInclude :
   ext a
   simp [coactSubInclude, mem_coinvariants, sub_eq_zero]
 
-/-- The extension of scalars of an algebra homomorphism is the one of its linear map. -/
-private theorem map_id_apply_eq_baseChange {R A B : Type*} (S : Type*) [CommSemiring R]
-    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [CommSemiring S] [Algebra R S]
-    (f : B →ₐ[R] A) (z : S ⊗[R] B) :
-    Algebra.TensorProduct.map (AlgHom.id S S) f z = f.toLinearMap.baseChange S z := by
-  induction z with
-  | tmul s b => simp
-  | add z w hz hw => rw [map_add, map_add, hz, hw]
-
-/-- The image of `S ⊗ A^{co H}` in `S ⊗ A`, as a submodule. -/
-private theorem toSubmodule_range_map_val_coinvariants (S : Type x) [CommRing S] [Algebra R S] :
-    Subalgebra.toSubmodule
-      (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
-      (Subalgebra.toSubmodule (coinvariants R H A)).baseChange S := by
-  refine le_antisymm ?_ (Submodule.baseChange_le_iff_le_comap.mpr fun a ha ↦
-    ⟨1 ⊗ₜ ⟨a, ha⟩, by simp⟩)
-  rintro _ ⟨z, rfl⟩
-  induction z with
-  | tmul s a => simpa using Submodule.tmul_mem_baseChange_of_mem s a.property
-  | add z w hz hw => simpa only [map_add] using add_mem hz hw
-
 /-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
 then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
 theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
@@ -109,9 +88,8 @@ theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
       ext a
       simp)) S
   intro x y hxy
-  refine h ?_
-  rwa [map_id_apply_eq_baseChange, map_id_apply_eq_baseChange, LinearMap.baseChange_eq_lTensor]
-    at hxy
+  exact h (by simpa only [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+    using hxy)
 
 end Difference
 
@@ -135,7 +113,8 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     ← Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeLeft,
     (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff,
     hochschildDifferential_zero_eq, coactSubInclude, LinearMap.baseChange_sub,
-    LinearMap.sub_apply, sub_eq_zero, map_id_apply_eq_baseChange, map_id_apply_eq_baseChange]
+    LinearMap.sub_apply, sub_eq_zero]
+  simp only [AlgHom.coe_tensorProduct_map_id]
 
 /-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
@@ -150,7 +129,8 @@ theorem range_map_val_coinvariants_eq
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
     LinearMap.ker_baseChange_of_flat_quotient_range, hochschildDifferential_zero_eq,
-    ker_coactSubInclude, ← toSubmodule_range_map_val_coinvariants, Subalgebra.mem_toSubmodule]
+    ker_coactSubInclude, ← Subalgebra.toSubmodule_range_tensorProduct_map_val,
+    Subalgebra.mem_toSubmodule]
 
 section Dedekind
 
