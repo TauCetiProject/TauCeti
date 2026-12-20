@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
@@ -61,7 +60,7 @@ variable {R : Type u} [CommRing R] {G : Type v} [Finite G] {S : Type w} [CommRin
 private noncomputable def toLocallyConstant (f : coordinateRing R G →ₐ[R] S) :
     LocallyConstant (PrimeSpectrum S) G :=
   have := Fintype.ofFinite G
-  ofCompleteOrthogonalIdempotents (completeOrthogonalIdempotents_map_delta R G f)
+  ofCompleteOrthogonalIdempotents (completeOrthogonalIdempotents_map_delta R G f.toRingHom)
 
 private theorem toLocallyConstant_eq_iff (f : coordinateRing R G →ₐ[R] S) (p : PrimeSpectrum S)
     (g : G) : toLocallyConstant f p = g ↔ f (delta R G g) ∉ p.asIdeal := by
@@ -134,21 +133,17 @@ variable [Monoid G]
 private theorem toLocallyConstant_mul (f f' : WithConv (coordinateRing R G →ₐ[R] S)) :
     toLocallyConstant (f * f').ofConv =
       toLocallyConstant f.ofConv * toLocallyConstant f'.ofConv := by
-  classical
   ext p
   let κ := IsScalarTower.toAlgHom R S p.asIdeal.ResidueField
   have hspec (f : WithConv (coordinateRing R G →ₐ[R] S)) : AlgHom.mapValue κ f =
       AlgHom.mapValue (Algebra.ofId R p.asIdeal.ResidueField)
         (toPoints R G (toLocallyConstant f.ofConv p)) :=
     ofConv_injective (by simp [κ, comp_eq_comp_eval f.ofConv p])
-  have h := congr(($(map_mul (AlgHom.mapValue (H := coordinateRing R G) κ) f f')).ofConv (delta R G
-    (toLocallyConstant f.ofConv p * toLocallyConstant f'.ofConv p)))
-  rw [hspec f, hspec f', ← map_mul, ← map_mul] at h
-  rw [mul_apply, toLocallyConstant_eq_iff, ← Ideal.algebraMap_residueField_eq_zero]
-  simp only [AlgHom.mapValue_apply, toPoints_apply, ofConv_toConv, AlgHom.comp_apply, eval_apply,
-    functionAlgEquiv_delta, Pi.single_eq_same, map_one, κ, IsScalarTower.coe_toAlgHom'] at h
-  rw [h]
-  exact one_ne_zero
+  have h := hspec (f * f')
+  rw [map_mul, hspec f, hspec f', ← map_mul, ← map_mul] at h
+  rw [mul_apply]
+  refine (ofId_comp_eval_bijective (R := R) (G := G) (S := p.asIdeal.ResidueField)).1 ?_
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, toPoints_apply] using congrArg ofConv h.symm
 
 /-- **Points of a finite constant monoid.** The points of `G_R` in an `R`-algebra `S` are the
 locally constant maps from the spectrum of `S` to `G`. -/

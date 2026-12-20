@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 import TauCeti.Algebra.Algebra.Pi
@@ -36,7 +35,7 @@ stated for a finite monoid.
 * `TauCeti.ConstantGroup.delta`: the indicator function of a group element, an idempotent
   (`TauCeti.ConstantGroup.isIdempotentElem_delta`).
 * `TauCeti.ConstantGroup.eq_sum_smul_delta`: the expansion in indicator functions.
-* `TauCeti.ConstantGroup.completeOrthogonalIdempotents_map_delta`: the values of an algebra
+* `TauCeti.ConstantGroup.completeOrthogonalIdempotents_map_delta`: the values of a ring
   homomorphism at the indicator functions.
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
@@ -154,14 +153,14 @@ theorem eq_sum_smul_delta [Fintype G] (x : coordinateRing R G) :
   simpa only [map_sum, map_smul, functionAlgEquiv_delta] using
     pi_eq_sum_univ' (functionAlgEquiv R G x)
 
-/-- The values of an algebra homomorphism at the indicator functions are complete orthogonal
+/-- The values of a ring homomorphism at the indicator functions are complete orthogonal
 idempotents. -/
 theorem completeOrthogonalIdempotents_map_delta [Fintype G] {S : Type*} [Semiring S]
-    [Algebra R S] (f : coordinateRing R G →ₐ[R] S) :
+    (f : coordinateRing R G →+* S) :
     CompleteOrthogonalIdempotents fun g ↦ f (delta R G g) := by
   classical
   convert (CompleteOrthogonalIdempotents.single fun _ : G ↦ R).map
-    (f.comp (functionAlgEquiv R G).symm.toAlgHom).toRingHom using 1
+    (f.comp (functionAlgEquiv R G).symm.toRingEquiv.toRingHom) using 1
   ext g
   simp [← functionAlgEquiv_delta]
 
