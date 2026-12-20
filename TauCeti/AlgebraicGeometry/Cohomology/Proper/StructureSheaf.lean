@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Scheme.Opens
+
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
@@ -191,7 +193,7 @@ theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
     (f : X ⟶ S) [IsProper f] [Flat f] [GeometricallyReduced f] [GeometricallyConnected f]
     (V : S.Opens) : IsIso (f.app V) := by
   refine f.isIso_app_of_isBasis (B := fun U : S.affineOpens ↦ (U : S.Opens))
-    (by simpa using S.isBasis_affineOpens) (fun ⟨U, hU⟩ ↦ ?_) V
+    S.isBasis_range_affineOpens (fun ⟨U, hU⟩ ↦ ?_) V
   -- Over the affine open `U ≅ Spec Γ(S, U)`, apply the affine case to `f⁻¹ U`.
   let W := f ⁻¹ᵁ U
   let A := Γ(S, U)

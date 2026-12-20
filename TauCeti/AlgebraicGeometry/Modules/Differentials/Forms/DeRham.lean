@@ -339,6 +339,8 @@ theorem differentialFormsD_comp_differentialFormsD (p : ℕ) :
 
 /-- **The algebraic de Rham complex** of a scheme `X` over `Spec R`, as a cochain complex of
 presheaves of `R`-modules. -/
+-- Expose the terms so the differential equation is well typed without equality transports.
+@[expose]
 def deRhamComplex : CochainComplex (X.Opensᵒᵖ ⥤ ModuleCat.{u} R) ℕ :=
   CochainComplex.of
     (fun p ↦ (Scheme.Modules.sectionsBasePresheafFunctor R).obj
@@ -356,11 +358,8 @@ theorem deRhamComplex_X (p : ℕ) :
 
 /-- The differential of `deRhamComplex R X` in degree `p` is `differentialFormsD R X p`. -/
 @[simp] theorem deRhamComplex_d (p : ℕ) :
-    (deRhamComplex R X).d p (p + 1) = eqToHom (deRhamComplex_X R X p) ≫
-      differentialFormsD R X p ≫ eqToHom (deRhamComplex_X R X (p + 1)).symm := by
-  unfold deRhamComplex
-  simp only [CochainComplex.of_d, eqToHom_refl, Category.comp_id]
-  exact (Category.id_comp _).symm
+    (deRhamComplex R X).d p (p + 1) = differentialFormsD R X p := by
+  simp only [deRhamComplex, CochainComplex.of_d]
 
 end GluedDifferential
 

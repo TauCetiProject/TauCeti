@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Scheme.Opens
+
 public import TauCeti.AlgebraicGeometry.Cohomology.FilteredColimit
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 
@@ -113,7 +115,7 @@ def isColimitMapCoconeHigherDirectImage (n : ℕ) :
   let t := (D.mapCocone c).whisker e.functor
   suffices IsIso (hc'.desc t) from IsColimit.ofPointIso hc'
   refine Hom.isIso_of_isBasis _ (B := fun V : Y.affineOpens ↦ V.val)
-    (by simpa using Y.isBasis_affineOpens) fun V ↦ ?_
+    Y.isBasis_range_affineOpens fun V ↦ ?_
   let E := sectionsFunctor V.val ⋙ forget₂ (ModuleCat Γ(Y, V.val)) AddCommGrpCat
   have h₁ : IsColimit (E.mapCocone (colimit.cocone (K' ⋙ D))) :=
     isColimitOfPreserves (forget₂ (ModuleCat Γ(Y, V.val)) AddCommGrpCat)
