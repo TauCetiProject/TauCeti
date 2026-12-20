@@ -16,9 +16,7 @@ import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
-# Fibres of isogenies of diagonalizable groups and the tame torus isogeny
-
-## The fibres
+# Fibres of homomorphisms of diagonalizable groups
 
 Let `p : G →* H` be a homomorphism of commutative groups and `R` a commutative ring. It induces a
 homomorphism `D(H) → D(G)` of diagonalizable groups over `R`. A character `u : G →* Rˣ` is an
@@ -27,18 +25,7 @@ over `u`. Its points in an `R`-algebra `S` are the characters `t : H →* Sˣ` w
 the cokernel of `p` is finite, then this ring is a finite `R`-module. If `p` is injective, then it
 is free of rank `#(H ⧸ p(G))`, for each `u`.
 
-## The tame torus isogeny
-
-Let `F` be an endomorphism of `G` with `F ^ m = 1` and let `q` be an integer. The homomorphism
-`F / q : x ↦ F x / x ^ q` is the map on characters of the homomorphism `t ↦ F(t) t ^ (-q)`. If `G`
-is torsion-free and finitely generated and `q ^ m ≠ 1`, then this homomorphism is injective with a
-finite cokernel, see `TauCeti/GroupTheory/TwistedPower.lean`. So `t ↦ F(t) t ^ (-q)` is an isogeny
-of the split torus `D(G)`, and each equation `F(t) = t ^ q u` defines a finite free scheme over the
-base.
-
-This is the isogeny that controls tame parameters: a Frobenius element acts on a tame generator by
-the power `q`. The hypothesis `q ^ m ≠ 1` is necessary: for `F = 1` and `q = 1` the equation with
-`u = 1` has all points of the torus as solutions.
+For the tame torus isogeny, see `TauCeti/GroupTheory/TwistedPower.lean`.
 
 ## Main results
 
@@ -50,9 +37,6 @@ the power `q`. The hypothesis `q ^ m ≠ 1` is necessary: for `F = 1` and `q = 1
   `TauCeti.DiagonalizableGroup.moduleFinite_quotient_fiberIdeal` and
   `TauCeti.DiagonalizableGroup.finrank_quotient_fiberIdeal`: the fibre of an isogeny is finite and
   free, and its rank is the order of the cokernel on characters.
-* `MonoidHom.exists_map_eq_zpow_mul_of_isRootableBy`: the equation
-  `F(t) = t ^ q u` has a solution in a divisible commutative group, in particular in units of an
-  algebraically closed field.
 
 ## References
 
