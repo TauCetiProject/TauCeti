@@ -28,7 +28,9 @@ torus `T = (ℝ / 2πℤ)^ι / N_Δ` and the reduced moment map `μ_Δ : M_Δ �
 value is a vertex of `Δ` (`TauCeti.Toric.DelzantQuotient.mem_fixedPoints_iff`), and `μ_Δ`
 restricts to a bijection from the fixed points onto the vertices
 (`TauCeti.Toric.DelzantQuotient.bijOn_reducedMomentMap_fixedPoints`): over each vertex lies
-exactly one point, and it is fixed.
+exactly one point, and it is fixed. Since the normals of the facets through a vertex span `V`, the
+divisors `μ_Δ⁻¹(F_j)` of these facets meet only in the point over the vertex
+(`TauCeti.Toric.DelzantQuotient.setOf_exists_reducedMomentMap_apply_ne_eq_compl_singleton`).
 
 **The torus at a smooth vertex.** Let `v` be a smooth vertex of the presentation: the normals of
 the set `A` of facets active at `v` form a basis `b` of `N`
@@ -81,6 +83,8 @@ every point of `Δ` has its active facets among those of some vertex
 * `TauCeti.Toric.DelzantQuotient.mem_fixedPoints_iff`,
   `TauCeti.Toric.DelzantQuotient.bijOn_reducedMomentMap_fixedPoints`: fixed points correspond
   exactly to vertices.
+* `TauCeti.Toric.DelzantQuotient.setOf_exists_reducedMomentMap_apply_ne_eq_compl_singleton`: the
+  facet divisors through a vertex meet only in the point over it.
 * `TauCeti.Toric.DelzantQuotient.mem_vertexChart_source_iff`: the source of the vertex chart is
   the set of points whose active facets are active at `v`.
 * `TauCeti.Toric.IsDelzant.exists_mem_vertexChart_source`: for a Delzant polytope the charts at
@@ -174,6 +178,32 @@ theorem bijOn_reducedMomentMap_fixedPoints (hi : IsIntegralLattice i) :
       rw [range_reducedMomentMap hβ]
       exact hy.1
     exact ⟨q, (mem_fixedPoints_iff hβ hi).2 hy, rfl⟩
+
+/-- **The facets through a vertex meet only at the point over it.** Let `v` be a vertex of `Δ`,
+`p` a point of `M_Δ` with `μ_Δ(p) = v`, and `l` a list of the facets through `v`. A point of `M_Δ`
+lies off one of the facet divisors `μ_Δ⁻¹(F_j)`, `j ∈ l`, exactly when it is not `p`. -/
+theorem setOf_exists_reducedMomentMap_apply_ne_eq_compl_singleton (hi : IsIntegralLattice i)
+    {v : StrongDual ℝ V} (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
+    {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v)
+    {p : DelzantQuotient i u c}
+    (hp : haveI := hi.finiteDimensional; reducedMomentMap hβ p = v) :
+    haveI := hi.finiteDimensional
+    {x : DelzantQuotient i u c | ∃ j ∈ l, reducedMomentMap hβ x (i (u j)) ≠ c j} = {p}ᶜ := by
+  have := hi.finiteDimensional
+  ext x
+  rw [mem_compl_iff, mem_singleton_iff, mem_ofPred_eq, ← not_iff_not, not_not]
+  push Not
+  refine ⟨fun hx ↦ ?_, fun hx j hj ↦ ?_⟩
+  · -- `μ_Δ(x)` lies on every facet through `v`, whose normals span `V`, so `μ_Δ(x) = v`.
+    have hxv : reducedMomentMap hβ x = v := by
+      refine sub_eq_zero.1 ((mem_extremePoints_facetPolyhedron_iff.1 hv).2 _ fun j hj ↦ ?_)
+      simp [hx j ((hl j).2 hj), mem_activeSet_facetPairing.1 hj]
+    -- The point over a vertex is the unique fixed point there.
+    exact (bijOn_reducedMomentMap_fixedPoints hβ hi).injOn
+      ((mem_fixedPoints_iff hβ hi).2 (hxv ▸ hv))
+      ((mem_fixedPoints_iff hβ hi).2 (hp ▸ hv)) (hxv.trans hp.symm)
+  · rw [hx, hp]
+    exact mem_activeSet_facetPairing.1 ((hl j).1 hj)
 
 end FixedPoints
 

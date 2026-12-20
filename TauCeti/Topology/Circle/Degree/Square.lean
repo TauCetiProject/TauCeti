@@ -69,6 +69,8 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 
 * `TauCeti.continuousOn_boundary_of_edges`: a map on `P × I²` continuous on each closed edge of
   the square is continuous on `P × ∂I²`.
+* `TauCeti.exists_continuousOn_boundary_of_edges`: functions continuous on the four edges of the
+  square and agreeing at the corners glue to a function continuous on `∂I²`.
 * `TauCeti.squareBoundaryDegree_eq_degree`: the degree is that of the loop `Γ ∘ ∂I²`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq_sweptAngle`: `2π` times the degree from the angles
   swept along the four edges.
@@ -183,6 +185,42 @@ theorem continuousOn_boundary_of_edges {P Z : Type*} [TopologicalSpace P] [Topol
     (((hclosed 1 0).union (hclosed 0 0)).union (hclosed 0 1)) (hclosed 1 1)) ?_
   rintro q ⟨-, i, hi⟩
   fin_cases i <;> rcases hi with hi | hi <;> simp_all
+
+/-- **Gluing along the edges of the square.** Functions `fB`, `fL`, `fR` and `fT` continuous on
+the bottom edge `s ↦ (s, 0)`, the left edge `t ↦ (0, t)`, the right edge `t ↦ (1, t)` and the top
+edge `s ↦ (s, 1)` of the square, agreeing at the four corners, are the restrictions of one function
+continuous on the boundary `∂I²`. -/
+theorem exists_continuousOn_boundary_of_edges {Z : Type*} [TopologicalSpace Z]
+    {fB fL fR fT : I → Z} (hB : Continuous fB) (hL : Continuous fL) (hR : Continuous fR)
+    (hT : Continuous fT) (h₀₀ : fB 0 = fL 0) (h₁₀ : fB 1 = fR 0) (h₀₁ : fL 1 = fT 0)
+    (h₁₁ : fR 1 = fT 1) :
+    ∃ f : (Fin 2 → I) → Z, ContinuousOn f (Cube.boundary (Fin 2)) ∧ (∀ s, f ![s, 0] = fB s) ∧
+      (∀ t, f ![0, t] = fL t) ∧ (∀ t, f ![1, t] = fR t) ∧ ∀ s, f ![s, 1] = fT s := by
+  classical
+  let f (y : Fin 2 → I) : Z :=
+    if y 1 = 0 then fB (y 0) else if y 0 = 0 then fL (y 1) else if y 0 = 1 then fR (y 1)
+    else fT (y 0)
+  have hfB : EqOn f (fun y ↦ fB (y 0)) {y | y 1 = 0} := fun y (hy : y 1 = 0) ↦ by simp [f, hy]
+  have hfL : EqOn f (fun y ↦ fL (y 1)) {y | y 0 = 0} := fun y (hy : y 0 = 0) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [f, h1, hy, h₀₀]
+  have hfR : EqOn f (fun y ↦ fR (y 1)) {y | y 0 = 1} := fun y (hy : y 0 = 1) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [f, h1, hy, h₁₀]
+  have hfT : EqOn f (fun y ↦ fT (y 0)) {y | y 1 = 1} := fun y (hy : y 1 = 1) ↦ by
+    by_cases h0 : y 0 = 0
+    · simp [f, hy, h0, h₀₁]
+    · by_cases h1 : y 0 = 1
+      · simp [f, hy, h1, h₁₁]
+      · simp [f, hy, h0, h1]
+  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
+  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
+  have hfc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ f q.2)
+    ((hB.comp h0).continuousOn.congr fun q hq ↦ hfB hq)
+    ((hL.comp h1).continuousOn.congr fun q hq ↦ hfL hq)
+    ((hR.comp h1).continuousOn.congr fun q hq ↦ hfR hq)
+    ((hT.comp h0).continuousOn.congr fun q hq ↦ hfT hq)
+  exact ⟨f, hfc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
+    fun y hy ↦ ⟨mem_univ _, hy⟩, fun s ↦ hfB (by simp), fun t ↦ hfL (by simp),
+    fun t ↦ hfR (by simp), fun s ↦ hfT (by simp)⟩
 
 /-! ### The degree around the boundary -/
 

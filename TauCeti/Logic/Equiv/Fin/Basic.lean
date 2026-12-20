@@ -17,9 +17,10 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 
 The equivalence omitting the last finite index embeds preceding indices by `Fin.castSucc`.
 The quotient-remainder equivalence identifies a natural number with a block number and a
-position inside that block. This file records the induced block permutations and compatibility
-of nested blocks with the finite-product indexing equivalence. It also computes the inverse
-casts along `Nat.mul_assoc`, `Nat.one_mul` and `Nat.mul_one` in product coordinates.
+position inside that block; `Nat.piDivModEquiv` does this for each entry of a tuple.
+This file records the induced block permutations and compatibility of nested blocks with the
+finite-product indexing equivalence. It also computes the inverse casts along `Nat.mul_assoc`,
+`Nat.one_mul` and `Nat.mul_one` in product coordinates.
 It also concatenates two finite blocks with the second block read in reverse order, and splits
 the first pair off a doubly indexed family listed pair by pair through `finProdFinEquiv`, and
 splits `Fin n` as `Fin (n - r) ⊕ Fin r` with the initial block of `r` indices moved to the end. The
@@ -227,9 +228,7 @@ theorem apply_comp_finCycle {α β : Type*} {n : ℕ} {a : (Fin (n + 1) → α) 
     (r : Fin (n + 1)) (w : Fin (n + 1) → α) :
     a (w ∘ finCycle r) = f^[r.val] (a w) := by
   have h1 (v : Fin (n + 1) → α) : a (v ∘ finRotate (n + 1)) = f (a v) := by
-    have hv : v ∘ finRotate (n + 1) = Fin.snoc (Fin.tail v) (v 0) :=
-      funext fun i ↦ by rw [Function.comp_apply, Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
-    rw [hv, hrot, Fin.cons_self_tail]
+    rw [Fin.comp_finRotate_eq_snoc, hrot, Fin.cons_self_tail]
   have hiter : ∀ (m : ℕ) (v : Fin (n + 1) → α), a (v ∘ (finRotate (n + 1))^[m]) = f^[m] (a v) := by
     intro m
     induction m with
@@ -404,6 +403,23 @@ theorem iterateProdEquiv_succ_symm_apply {G : ℕ → Type*} {α : Type*}
   simp
 
 end TauCeti
+
+/-- The quotient-remainder equivalence for tuples: a tuple `n` of natural numbers corresponds to the
+tuple of the quotients `n i / m` and the tuple of the remainders `n i % m`. -/
+def Nat.piDivModEquiv (ι : Type*) (m : ℕ) [NeZero m] : (ι → ℕ) ≃ (ι → ℕ) × (ι → Fin m) :=
+  ((Equiv.refl ι).arrowCongr (Nat.divModEquiv m)).trans
+    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ℕ) fun _ ↦ Fin m)
+
+open Fin.NatCast in
+@[simp]
+theorem Nat.piDivModEquiv_apply {ι : Type*} (m : ℕ) [NeZero m] (n : ι → ℕ) :
+    Nat.piDivModEquiv ι m n = (fun i ↦ n i / m, fun i ↦ (n i : Fin m)) :=
+  (rfl)
+
+@[simp]
+theorem Nat.piDivModEquiv_symm_apply {ι : Type*} (m : ℕ) [NeZero m] (p : (ι → ℕ) × (ι → Fin m)) :
+    (Nat.piDivModEquiv ι m).symm p = fun i ↦ p.1 i * m + p.2 i :=
+  (rfl)
 
 /-- The permutation of path coordinates that permutes the consecutive blocks of width `m` by `τ`
 and preserves the position inside each block. -/

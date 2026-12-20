@@ -83,6 +83,15 @@ theorem norm_besselAverage_le (ν : Measure S) (j : S →* G) (ρ : S →* E ≃
   simpa only [norm_besselAverage_integrand] using
     norm_integral_le_integral_norm (μ := ν) (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v)
 
+/-- The extended norm of the Bessel average is at most the lower Lebesgue integral of the extended
+norm of the coefficient on the orbit, times that of the vector. -/
+theorem eNorm_besselAverage_le (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
+    (c : G → ℂ) (v : E) (x y : G) :
+    ‖besselAverage ν j ρ c v x y‖ₑ ≤ (∫⁻ s, ‖c (x⁻¹ * j s * y)‖ₑ ∂ν) * ‖v‖ₑ := by
+  rw [besselAverage_def, ← lintegral_mul_const' _ _ eNorm_ne_top]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun s ↦ ?_)
+  rw [eNorm_smul, LinearIsometryEquiv.eNorm_map]
+
 /-- For a right-invariant averaging measure `ν`, left translation by `j t` acts on the
 Bessel average by `ρ t`. -/
 @[simp] theorem besselAverage_mul [MeasurableMul S] (ν : Measure S) [Measure.IsMulRightInvariant ν]
@@ -141,6 +150,18 @@ theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j
   funext y
   rw [besselAverage_def]
   exact integral_congr_ae (hv.ae_eq_mk.mono fun s hs ↦ congrArg (c (x⁻¹ * j s * y) • ·) hs)
+
+/-- If the measure `μq` unfolds along `j` to the left-invariant measure `μ`, then the Bessel average
+of a `μ`-integrable coefficient is `μq`-integrable. -/
+theorem integrable_besselAverage [SFinite ν] {μq μ : Measure G} [μ.IsMulLeftInvariant]
+    (hunfold : MeasurePreserving (fun a : G × S ↦ j a.2 * a.1) (μq.prod ν) μ)
+    (hj : Measurable j) (hc : Measurable c) (hcμ : Integrable c μ)
+    (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν) (x : G) :
+    Integrable (besselAverage ν j ρ c v x) μq := by
+  have h := hunfold.integrable_comp_of_integrable (hcμ.comp_mul_left x⁻¹)
+  refine (h.norm.integral_prod_left.mul_const ‖v‖).mono'
+    (stronglyMeasurable_besselAverage x hj hc hv).aestronglyMeasurable (.of_forall fun y ↦ ?_)
+  simpa only [Function.comp_def, mul_assoc] using norm_besselAverage_le ν j ρ c v x y
 
 /-- A reproducing right-convolution kernel reproduces the Bessel average at `y` if the orbital
 translates at `y * g` are absolutely integrable for almost every `g` and their masses are
