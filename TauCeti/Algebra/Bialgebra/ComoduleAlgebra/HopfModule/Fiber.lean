@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.EvalBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.Algebra.Bialgebra.Convolution
 
 /-!
 # The action of arrows on the fibres of a relative Hopf module
@@ -134,7 +135,9 @@ theorem fiberMap_evalBaseChange_coact (y : PointHom R H A T U) (g : H →ₐ[R] 
       | tmul n' h' => simp [TensorProduct.smul_tmul', mul_comm]
   have h₂ : (toConv y.point * toConv (y.toAlgHom.comp g)).ofConv.toLinearMap =
       (productMap y.point (y.toAlgHom.comp g)).toLinearMap ∘ₗ Coalgebra.comul :=
-    LinearMap.ext fun h ↦ AlgHom.convMul_apply _ _ h
+    LinearMap.ext fun h ↦ by
+      rw [AlgHom.toLinearMap_apply, AlgHom.ofConv_convMul_apply, ofConv_toConv, ofConv_toConv,
+        LinearMap.comp_apply, AlgHom.toLinearMap_apply]
   rw [h₁, h₂, evalBaseChange_comp]
   exact congrArg _ (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := N)) n)
 

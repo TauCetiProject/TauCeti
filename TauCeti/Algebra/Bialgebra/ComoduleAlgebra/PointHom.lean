@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+import TauCeti.Algebra.Bialgebra.Convolution
 
 /-!
 # Arrows between the points of a comodule algebra
@@ -79,9 +80,8 @@ theorem productMap_productMap_comp_coact (q : A →ₐ[R] T) (g k : H →ₐ[R] 
     induction z with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul a h =>
-      rw [LinearMap.lTensor_tmul, productMap_apply_tmul, productMap_apply_tmul]
-      refine congrArg (q a * ·) ?_
-      exact (AlgHom.convMul_apply (toConv g) (toConv k) h).symm
+      rw [LinearMap.lTensor_tmul, productMap_apply_tmul, productMap_apply_tmul,
+        AlgHom.ofConv_convMul_apply, ofConv_toConv, ofConv_toConv]
   rw [h₁, ← h₂]
   exact congrArg (productMap q (productMap g k))
     (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := A)) a)
