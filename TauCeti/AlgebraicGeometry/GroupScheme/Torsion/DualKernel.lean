@@ -40,20 +40,19 @@ variable {S : Scheme.{u}} {A B : CommGrp (Over S)}
 /-- The restriction of an isogeny to torsion at its degree, valued in the dual kernel. -/
 noncomputable def torsionToFactorisationDualKernel :
     torsion A n ⟶ kernel (factorisationDual f hf).hom :=
-  kernel.map ((n : ℤ) : End A).asHom.hom
+  kernel.map ((CommGrp.forget₂Grp (Over S)).map ((n : ℤ) : End A).asHom)
     (factorisationDual f hf).hom f.hom (𝟙 _) (by
-      rw [Category.comp_id, ← CommGrp.comp_hom, comp_factorisationDual, Int.cast_natCast])
+      refine (Category.comp_id _).trans ?_
+      exact congrArg (CommGrp.forget₂Grp (Over S)).map
+        (by rw [comp_factorisationDual, Int.cast_natCast] :
+          ((n : ℤ) : End A).asHom = f ≫ factorisationDual f hf))
 
 /-- On the ambient group schemes the restriction acts by the original isogeny. -/
 @[reassoc (attr := simp)]
 theorem torsionToFactorisationDualKernel_ι :
     (torsionToFactorisationDualKernel f hf).hom.hom ≫
-      (kernel.ι (factorisationDual f hf).hom).hom.hom = torsionι A n ≫ f.hom.hom.hom := by
-  -- In torsionι, applying forget₂Grp to multiplication by n gives its underlying
-  -- group homomorphism by definition, so the two kernel inclusions coincide.
-  erw [← Grp.comp_hom_hom, torsionToFactorisationDualKernel, kernel.map, kernel.lift_ι,
-    Grp.comp_hom_hom]
-  rfl
+      (kernel.ι (factorisationDual f hf).hom).hom.hom = torsionι A n ≫ f.hom.hom.hom :=
+  congrArg (fun k : torsion A n ⟶ B.toGrp ↦ k.hom.hom) (kernel.lift_ι _ _ _)
 
 /-- The inverse image of the dual kernel under a degree `n` isogeny is `A[n]`. -/
 theorem isPullback_torsionToFactorisationDualKernel :
@@ -95,16 +94,15 @@ theorem torsionBaseChangeIso_hom_comp_torsionToFactorisationDualKernel
           (pullback_mapCommGrp_map_factorisationDual f s hf (hf.baseChange s)))).hom := by
   unfold torsionBaseChangeIso torsionToFactorisationDualKernel
   refine (Category.assoc _ _ _).trans ((Iso.eq_inv_comp _).mp ?_)
-  refine Eq.trans ?_ (kernelMap_comp_kernelBaseChangeIso_inv_assoc s ((n : ℤ) : End A).asHom.hom
+  refine Eq.trans ?_ (kernelMap_comp_kernelBaseChangeIso_inv_assoc s
+    ((CommGrp.forget₂Grp (Over S)).map ((n : ℤ) : End A).asHom)
     (factorisationDual f hf).hom f.hom (𝟙 _) _ _)
   refine Eq.trans ?_ (_ ≫= (Iso.inv_hom_id_assoc _ _).symm)
-  -- Both functors pull back the same underlying group homomorphism.
-  have hmap : ((Over.pullback s).mapCommGrp.map f).hom =
-      (Over.pullback s).mapGrp.map f.hom := rfl
   apply (cancel_mono (kernel.ι _)).mp
-  erw [Category.assoc, kernel.lift_ι, kernelIsoOfEq_hom_comp_ι_assoc, Category.assoc,
-    kernelIsoOfEq_hom_comp_ι, kernel.lift_ι, hmap]
-  -- As for torsionι, forget₂Grp.map on multiplication by n reduces to .hom.
-  rfl
+  -- Both composites reduce to the pulled-back kernel inclusion followed by the pullback of f.
+  refine (Category.assoc _ _ _).trans ?_
+  refine ((_ ≫= kernel.lift_ι _ _ _).trans (kernelIsoOfEq_hom_comp_ι_assoc _ _)).trans ?_
+  exact ((Category.assoc _ _ _).trans
+    ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans (kernel.lift_ι _ _ _))).symm
 
 end TauCeti.GroupScheme
