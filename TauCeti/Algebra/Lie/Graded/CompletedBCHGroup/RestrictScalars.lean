@@ -187,14 +187,6 @@ noncomputable def truncatedBCHRestrictScalarsTransEquiv (k : ℕ) :
     ((d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k).trans
       (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm)
 
-/-- Scalar restriction along a tower identifies the completed BCH groups of the iterated and
-direct restricted gradings. -/
-noncomputable def completedBCHRestrictScalarsTransEquiv :
-    d.completedBCHGroup ℒₜᵣ ≃* d.completedBCHGroup ℒᵣ :=
-  (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ).trans
-    ((d.completedBCHRestrictScalarsEquiv (R := T) ℒ).trans
-      (d.completedBCHRestrictScalarsEquiv (R := R) ℒ).symm)
-
 /-- The truncated tower comparison composes iterated and direct scalar restrictions. -/
 theorem truncatedBCHRestrictScalarsTransEquiv_apply (k : ℕ)
     (x : BCHGroup (d.truncatedLie ℒₜᵣ k)) :
@@ -211,19 +203,24 @@ theorem truncatedBCHRestrictScalarsTransEquiv_symm_apply (k : ℕ)
         ((d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k).symm
           (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k x)) := (rfl)
 
-/-- The completed tower comparison composes iterated and direct scalar restrictions. -/
-theorem completedBCHRestrictScalarsTransEquiv_apply (x : d.completedBCHGroup ℒₜᵣ) :
-    d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x =
-      (d.completedBCHRestrictScalarsEquiv (R := R) ℒ).symm
-        (d.completedBCHRestrictScalarsEquiv (R := T) ℒ
-          (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ x)) := (rfl)
-
-/-- The inverse completed tower comparison passes from direct to iterated scalar restriction. -/
-theorem completedBCHRestrictScalarsTransEquiv_symm_apply (x : d.completedBCHGroup ℒᵣ) :
-    (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x =
-      (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ).symm
-        ((d.completedBCHRestrictScalarsEquiv (R := T) ℒ).symm
-          (d.completedBCHRestrictScalarsEquiv (R := R) ℒ x)) := (rfl)
+/-- Scalar restriction along a tower identifies the completed BCH groups of the iterated and
+direct restricted gradings. -/
+noncomputable def completedBCHRestrictScalarsTransEquiv :
+    d.completedBCHGroup ℒₜᵣ ≃* d.completedBCHGroup ℒᵣ :=
+  CompletedGroup.congr (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ)
+    (isCompatible_bchTower_iff.2 fun k l h x => by
+      -- Forgetting the equivalence to a monoid homomorphism preserves its action.
+      change BCHGroup.truncationMap d ℒᵣ h
+          (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ l x) =
+        d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k
+          (BCHGroup.truncationMap d ℒₜᵣ h x)
+      apply (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).injective
+      rw [truncatedBCHRestrictScalarsTransEquiv_apply,
+        d.truncatedBCHRestrictScalarsTransEquiv_apply (R := R) (T := T) ℒ l x,
+        d.truncatedBCHRestrictScalarsEquiv_truncationMap (R := R) ℒ h,
+        MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply,
+        d.truncatedBCHRestrictScalarsEquiv_truncationMap (R := R) ℒₜ h x,
+        d.truncatedBCHRestrictScalarsEquiv_truncationMap (R := T) ℒ h])
 
 /-- Projecting the completed tower comparison to order `k` gives the truncated tower comparison. -/
 @[simp↓]
@@ -231,10 +228,7 @@ theorem projection_completedBCHRestrictScalarsTransEquiv (k : ℕ)
     (x : d.completedBCHGroup ℒₜᵣ) :
     projection k (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x) =
       d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k (projection k x) := by
-  -- Projection lands in the tower object at k, definitionally the truncated BCH group.
-  erw [completedBCHRestrictScalarsTransEquiv_apply,
-    truncatedBCHRestrictScalarsTransEquiv_apply, projection_completedBCHRestrictScalarsEquiv_symm,
-    projection_completedBCHRestrictScalarsEquiv, projection_completedBCHRestrictScalarsEquiv]
+  exact CompletedGroup.projection_congr _ _ k x
 
 /-- Projecting the inverse completed tower comparison gives the inverse truncated comparison. -/
 @[simp↓]
@@ -242,11 +236,32 @@ theorem projection_completedBCHRestrictScalarsTransEquiv_symm (k : ℕ)
     (x : d.completedBCHGroup ℒᵣ) :
     projection k ((d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x) =
       (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).symm (projection k x) := by
-  -- Projection lands in the tower object at k, definitionally the truncated BCH group.
-  erw [completedBCHRestrictScalarsTransEquiv_symm_apply,
-    truncatedBCHRestrictScalarsTransEquiv_symm_apply,
+  exact CompletedGroup.projection_congr_symm _ _ k x
+
+/-- The completed tower comparison composes iterated and direct scalar restrictions. -/
+theorem completedBCHRestrictScalarsTransEquiv_apply (x : d.completedBCHGroup ℒₜᵣ) :
+    d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x =
+      (d.completedBCHRestrictScalarsEquiv (R := R) ℒ).symm
+        (d.completedBCHRestrictScalarsEquiv (R := T) ℒ
+          (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ x)) := by
+  apply CompletedGroup.ext
+  intro k
+  simp only [projection_completedBCHRestrictScalarsTransEquiv,
     projection_completedBCHRestrictScalarsEquiv_symm,
+    projection_completedBCHRestrictScalarsEquiv]
+  exact d.truncatedBCHRestrictScalarsTransEquiv_apply (R := R) (T := T) ℒ k (projection k x)
+
+/-- The inverse completed tower comparison passes from direct to iterated scalar restriction. -/
+theorem completedBCHRestrictScalarsTransEquiv_symm_apply (x : d.completedBCHGroup ℒᵣ) :
+    (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x =
+      (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ).symm
+        ((d.completedBCHRestrictScalarsEquiv (R := T) ℒ).symm
+          (d.completedBCHRestrictScalarsEquiv (R := R) ℒ x)) := by
+  apply CompletedGroup.ext
+  intro k
+  simp only [projection_completedBCHRestrictScalarsTransEquiv_symm,
     projection_completedBCHRestrictScalarsEquiv_symm, projection_completedBCHRestrictScalarsEquiv]
+  exact d.truncatedBCHRestrictScalarsTransEquiv_symm_apply (R := R) (T := T) ℒ k (projection k x)
 
 /-- The completed tower comparison preserves and reflects triviality at every finite cutoff. -/
 @[simp↓]
