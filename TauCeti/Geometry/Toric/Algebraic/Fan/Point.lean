@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
-public import TauCeti.Geometry.Toric.Algebraic.Regular
 
 /-!
 # The fan of a point
@@ -41,7 +40,7 @@ theorem mem_pointFan_cones (σ : PointedCone ℝ (Fin 0 → ℝ)) :
     exact PointedCone.IsFaceOf.refl _
 
 instance : IsEmpty pointFan.Ray :=
-  ⟨fun ρ ↦ ρ.toCone_ne_bot _ ((mem_pointFan_cones _).mp ρ.toCone.property)⟩
+  Fan.isEmpty_ray_ofCone_bot (isIntegralLattice_intCast 0)
 
 /-- The fan of a point is regular. -/
 theorem isRegular_pointFan : pointFan.IsRegular :=

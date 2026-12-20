@@ -48,44 +48,27 @@ theorem isEmpty_branchTuple_pointFan (R : Type) [CommRing R] (J : Type) [Finite 
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V]
   [Module ℝ V] {i : N →+ V} (hi : IsIntegralLattice i)
 
-private def rayOfHullSingleton {Φ : Fan i} {σ : PointedCone ℝ V} {v : V}
-    (hσ : σ ∈ Φ.cones) (hv : v ≠ 0) (h : σ = PointedCone.hull ℝ {v}) : Φ.Ray :=
-  ⟨⟨σ, hσ⟩, (congrArg (fun C : PointedCone ℝ V ↦ Module.finrank ℝ (Submodule.span ℝ (C : Set V)))
-    h).trans (PointedCone.finrank_span_coe_hull_singleton hv)⟩
-
-/-- The ray of the square fan `Fan.hirzebruch b 0 hi` corresponding to index `j : Fin 4`. -/
-noncomputable def hirzebruchZeroRay (b : Module.Basis (Fin 2) ℤ N) (j : Fin 4) :
-    (Fan.hirzebruch b 0 hi).Ray :=
-  have hmem : hirzebruchCone b 0 i {j} ∈ (Fan.hirzebruch b 0 hi).cones :=
-    (Fan.mem_hirzebruch_cones b 0 hi).mpr
-      ⟨{j}, by fin_cases j <;> simp [hirzebruchAdmissible_iff], rfl⟩
-  rayOfHullSingleton (Φ := Fan.hirzebruch b 0 hi) hmem
-    (v := i (hirzebruchGenerator b 0 j)) (by
-      have hli := hi.linearIndependent_basis b
-      fin_cases j <;> simpa [hirzebruchGenerator_zero, hirzebruchGenerator_one,
-        hirzebruchGenerator_two, hirzebruchGenerator_three] using hli.ne_zero _)
-    (by simp [hirzebruchCone_def])
-
-@[simp] theorem hirzebruchZeroRay_toCone_val (b : Module.Basis (Fin 2) ℤ N) (j : Fin 4) :
-    (hirzebruchZeroRay hi b j).toCone.val = hirzebruchCone b 0 i {j} := (rfl)
-
-/-- On the square fan `ℙ¹ × ℙ¹` over any nontrivial ring (in particular `ZMod 2`), opposite
+/-- On the square fan `ℙ¹ × ℙ¹` over any ring (in particular `ZMod 2`), opposite
 boundary rays (`0` and `3`) do not intersect. -/
-theorem hirzebruch_zero_opposite_boundaryStratum_eq_top [Nontrivial R]
+theorem hirzebruch_zero_opposite_boundaryStratum_eq_top
     (b : Module.Basis (Fin 2) ℤ N) :
     (Fan.hirzebruch b 0 hi).boundaryStratum R
         {hirzebruchZeroRay hi b 0, hirzebruchZeroRay hi b 3} = ⊤ := by
-  rw [(Fan.hirzebruch b 0 hi).boundaryStratum_eq_top_iff R]; intro σ
+  by_contra h
+  obtain ⟨σ, hσ⟩ := (Fan.hirzebruch b 0 hi).exists_cone_of_boundaryStratum_ne_top R h
+  suffices ∃ ρ ∈ ({hirzebruchZeroRay hi b 0, hirzebruchZeroRay hi b 3} :
+      Finset (Fan.hirzebruch b 0 hi).Ray), ¬ ρ.toCone ≤ σ from
+    this.elim fun ρ hρ ↦ hρ.2 (hσ ρ hρ.1)
   obtain ⟨S, hS, hσeq⟩ := (Fan.mem_hirzebruch_cones b 0 hi).mp σ.property
   have hli := hi.linearIndependent_basis b
   by_cases h0 : (0 : Fin 4) ∈ S
   · exact ⟨hirzebruchZeroRay hi b 3, by simp, fun hle ↦
       ((hirzebruchAdmissible_iff.mp hS).2).elim (fun h ↦ h h0) (fun h ↦ h
         (((hirzebruchCone_le_iff b 0 hli (S := {3}) hS).mp
-          (hσeq.symm ▸ Subtype.coe_le_coe.mpr hle)) (by simp)))⟩
+          (by rw [hσeq, ← hirzebruchZeroRay_toCone_val hi]; exact hle)) (by simp)))⟩
   · exact ⟨hirzebruchZeroRay hi b 0, by simp, fun hle ↦ h0
       (((hirzebruchCone_le_iff b 0 hli (S := {0}) hS).mp
-        (hσeq.symm ▸ Subtype.coe_le_coe.mpr hle)) (by simp))⟩
+        (by rw [hσeq, ← hirzebruchZeroRay_toCone_val hi]; exact hle)) (by simp))⟩
 
 /-- On the square fan `ℙ¹ × ℙ¹` over any domain (in particular `ZMod 2`), adjacent boundary rays
 (`0` and `1`) intersect in a nonempty integral closed subscheme smooth of relative dimension `0`. -/
@@ -106,7 +89,10 @@ theorem hirzebruch_zero_adjacent_nonempty_integral_smooth [IsDomain R]
     hsup ▸ (Fan.mem_hirzebruch_cones b 0 hi).mpr ⟨{0, 1}, by simp [hirzebruchAdmissible_iff], rfl⟩
   have hcard : J.card = 2 := Finset.card_pair fun heq ↦ by
     have hsub := (hirzebruchCone_le_iff b 0 (hi.linearIndependent_basis b) (S := {0}) (T := {1})
-      (by simp [hirzebruchAdmissible_iff])).mp (congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) heq).le
+      (by simp [hirzebruchAdmissible_iff])).mp (by
+        have h := congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) heq
+        rw [hirzebruchZeroRay_toCone_val, hirzebruchZeroRay_toCone_val] at h
+        exact h.le)
     exact absurd (hsub (Set.mem_singleton 0)) (by decide)
   have hreg := Fan.isRegular_hirzebruch b 0 hi
   have hsm := hreg.smoothOfRelativeDimension_boundaryStratum R J
@@ -127,29 +113,27 @@ theorem nonempty_branchTuple_two_projectiveSpace [Nontrivial R] (b : Module.Basi
   let Φ := Fan.projectiveSpace b hi; have hreg := Fan.isRegular_projectiveSpace b hi
   have hne (j : Fin 2) : ({some j} : Set (Option (Fin 2))) ≠ Set.univ := fun he ↦ by
     simpa using Set.eq_univ_iff_forall.mp he none
-  let hray (j : Fin 2) : Φ.Ray := rayOfHullSingleton (Φ := Φ)
+  let hray (j : Fin 2) : Φ.Ray := Fan.Ray.ofHullSingleton (Φ := Φ)
     (σ := projectiveSpaceCone b i {some j})
     ((Fan.mem_projectiveSpace_cones b hi).mpr ⟨{some j}, hne j, rfl⟩)
     (v := i (projectiveSpaceGenerator b (some j))) (by
       rw [projectiveSpaceGenerator_some]; exact (hi.linearIndependent_basis b).ne_zero j)
     (by simp [projectiveSpaceCone_def])
+  have hray_eq (j : Fin 2) : (hray j).toCone.val = projectiveSpaceCone b i {some j} :=
+    Fan.Ray.toCone_ofHullSingleton _ _ _
   apply (hreg.isSimplicial.nonempty_branchTuple_iff R (Fin 2)).mpr
   let c : Fin 2 ↪ Φ.Ray := ⟨hray, fun j₁ j₂ h ↦ Option.some.inj <| Set.mem_singleton_iff.mp <|
     (projectiveSpaceCone_le_iff b (hi.linearIndependent_basis b) (hne j₁)).mp
-      (show (hray j₁).toCone.val ≤ (hray j₂).toCone.val from
-        (congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) h).le) (Set.mem_singleton _)⟩
+      (((hray_eq j₁).symm.trans ((congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) h).trans
+        (hray_eq j₂))).le) (Set.mem_singleton _)⟩
   refine ⟨c, ?_⟩
   have hsup : (⨆ j : Fin 2, (c j).toCone.val) = projectiveSpaceCone b i {none}ᶜ := by
-    have hset : ({none}ᶜ : Set (Option (Fin 2))) = {some 0, some 1} := by
-      ext x; cases x with | none => simp | some j => fin_cases j <;> simp
-    have htwo : (⨆ j : Fin 2, (c j).toCone.val) = (c 0).toCone.val ⊔ (c 1).toCone.val :=
-      le_antisymm (iSup_le fun j ↦ by fin_cases j <;> simp)
-        (sup_le (le_iSup (fun j : Fin 2 ↦ (c j).toCone.val) 0)
-          (le_iSup (fun j : Fin 2 ↦ (c j).toCone.val) 1))
-    rw [hset, htwo]
-    simp only [c, hray, rayOfHullSingleton, projectiveSpaceCone_def, Set.image_pair,
-      Set.image_singleton]
-    exact (Submodule.span_union _ _).symm
+    rw [projectiveSpaceCone_compl_none, PointedCone.hull, Submodule.span_range_eq_iSup]
+    apply iSup_congr
+    intro j
+    change (hray j).toCone.val = _
+    rw [hray_eq, projectiveSpaceCone_def, Set.image_singleton, projectiveSpaceGenerator_some]
+    rw [Set.image_singleton]
   exact hsup ▸ (Fan.mem_projectiveSpace_cones b hi).mpr
     ⟨{none}ᶜ, fun h ↦ by simpa using Set.eq_univ_iff_forall.mp h none, rfl⟩
 

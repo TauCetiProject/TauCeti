@@ -166,12 +166,9 @@ lemma biSup_rayChartIdeal_eq_faceIdeal (J : Set (ToricRay σ)) :
 
 lemma biSup_rayChartIdeal_ne_top [Nontrivial R] (J : Set (ToricRay σ)) :
     (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ) ≠ ⊤ := by
-  rw [biSup_rayChartIdeal_eq_faceIdeal]; intro htop
-  have hmem : (1 : affineChartRing R hi σ) ∈
-      (⨅ ρ ∈ J, rayCharacterFace hi hσ ρ).faceIdeal R := htop ▸ Submodule.mem_top
-  rw [AddMonoidAlgebra.one_def, AddSubmonoid.single_mem_faceIdeal_iff _
-    (addSaturated_biInf_rayCharacterFace hi hσ J)] at hmem
-  exact hmem.elim one_ne_zero (· <| zero_mem _)
+  rw [biSup_rayChartIdeal_eq_faceIdeal,
+    ← AddSubmonoid.ker_faceRestriction _ (addSaturated_biInf_rayCharacterFace hi hσ J)]
+  exact RingHom.ker_ne_top _
 
 /-- Over a nontrivial coefficient semiring without zero divisors, the supremum of any set of
 ray ideals is prime. It is the ideal of the face of characters vanishing on all selected rays. -/

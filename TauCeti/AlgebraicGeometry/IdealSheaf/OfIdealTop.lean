@@ -286,4 +286,31 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_pullback_fst_Spec_map {R S : Com
       ofIdealTop ((RingHom.ker φ.hom).map (f.appTop.hom.comp (Scheme.ΓSpecIso R).inv.hom)) := by
   rw [ker_fst_of_isClosedImmersion, Scheme.Hom.ker_Spec_map, comap_ofIdealTop, Ideal.map_map]
 
+/-- Identify the subscheme defined by an ideal on a spectrum with the spectrum of its quotient. -/
+noncomputable def ofIdealSpecSubschemeIso {A : CommRingCat.{u}} (I : Ideal A) :
+    (IdealSheafData.ofIdealSpec I).subscheme ≅ Spec (.of (A ⧸ I)) :=
+  let q : Spec (.of (A ⧸ I)) ⟶ Spec A := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
+  have : IsClosedImmersion q := IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
+  have hker : q.ker = IdealSheafData.ofIdealSpec I := by
+    rw [Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, Ideal.mk_ker]
+  have h : q.ker = (ofIdealSpec I).subschemeι.ker := by rw [ker_subschemeι, hker]
+  have := IsClosedImmersion.isIso_lift _ _ h
+  asIso (IsClosedImmersion.lift q (ofIdealSpec I).subschemeι h.le)
+
+@[reassoc (attr := simp)]
+lemma ofIdealSpecSubschemeIso_hom_specMap {A : CommRingCat.{u}} (I : Ideal A) :
+    (ofIdealSpecSubschemeIso I).hom ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) =
+      (ofIdealSpec I).subschemeι :=
+  IsClosedImmersion.lift_fac _ _ _
+
+@[reassoc (attr := simp)]
+lemma ofIdealSpecSubschemeIso_inv_subschemeι {A : CommRingCat.{u}} (I : Ideal A) :
+    (ofIdealSpecSubschemeIso I).inv ≫ (ofIdealSpec I).subschemeι =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
+  rw [Iso.inv_comp_eq, ofIdealSpecSubschemeIso_hom_specMap]
+
+lemma isIntegral_ofIdealSpec_subscheme {A : CommRingCat.{u}} (I : Ideal A) [I.IsPrime] :
+    IsIntegral (IdealSheafData.ofIdealSpec I).subscheme :=
+  IsIntegral.of_isIso (ofIdealSpecSubschemeIso I).inv
+
 end AlgebraicGeometry.Scheme.IdealSheafData

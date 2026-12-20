@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 
 /-!
 # The fan of a Hirzebruch surface
@@ -390,5 +390,24 @@ theorem isComplete_hirzebruch (hi : IsIntegralLattice i) : (hirzebruch b k hi).I
         fin_cases j <;> simp [hp, hq']
 
 end Fan
+
+variable (hi : IsIntegralLattice i)
+
+/-- The ray of the square fan `Fan.hirzebruch b 0 hi` corresponding to index `j : Fin 4`. -/
+noncomputable def hirzebruchZeroRay (b : Module.Basis (Fin 2) ℤ N) (j : Fin 4) :
+    (Fan.hirzebruch b 0 hi).Ray :=
+  have hmem : hirzebruchCone b 0 i {j} ∈ (Fan.hirzebruch b 0 hi).cones :=
+    (Fan.mem_hirzebruch_cones b 0 hi).mpr
+      ⟨{j}, by fin_cases j <;> simp [hirzebruchAdmissible_iff], rfl⟩
+  Fan.Ray.ofHullSingleton (Φ := Fan.hirzebruch b 0 hi) hmem
+    (v := i (hirzebruchGenerator b 0 j)) (by
+      have hli := hi.linearIndependent_basis b
+      fin_cases j <;> simpa [hirzebruchGenerator_zero, hirzebruchGenerator_one,
+        hirzebruchGenerator_two, hirzebruchGenerator_three] using hli.ne_zero _)
+    (by simp [hirzebruchCone_def])
+
+@[simp] theorem hirzebruchZeroRay_toCone_val (b : Module.Basis (Fin 2) ℤ N) (j : Fin 4) :
+    (hirzebruchZeroRay hi b j).toCone.val = hirzebruchCone b 0 i {j} := by
+  unfold hirzebruchZeroRay; exact Fan.Ray.toCone_ofHullSingleton _ _ _
 
 end TauCeti.Toric

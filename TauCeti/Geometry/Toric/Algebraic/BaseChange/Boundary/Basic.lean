@@ -197,6 +197,32 @@ theorem Fan.comap_finiteFanSchemeMap_rayIdealSheaf (S : Type u) [CommRing S] [Al
   rw [Φ.affineChartOpenCover_f S σ]
   exact hchart σ
 
+open _root_.AlgebraicGeometry.Scheme in
+theorem Fan.comap_rayIdealSheaf_ne_top [Nontrivial R] (ρ : Φ.Ray) :
+    (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R ρ.toCone) ≠ ⊤ := by
+  intro h
+  rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ ρ.toCone le_rfl] at h
+  set A : CommRingCat.{u} := .of (affineChartRing R Φ.lattice ρ.toCone.val)
+  have hbi : (⨆ τ ∈ ({ρ.toToricRay Φ ρ.toCone le_rfl} : Set _),
+      rayChartIdeal Φ.lattice (Φ.isToricCone ρ.toCone.property) R τ) = ⊤ := by
+    simpa only [iSup_singleton] using IdealSheafData.ofIdealSpec_injective
+      (h.trans (IdealSheafData.ofIdealSpec_top (R := A)).symm)
+  exact biSup_rayChartIdeal_ne_top Φ.lattice (Φ.isToricCone ρ.toCone.property) R _ hbi
+
+/-- Over a nontrivial ring, every ray ideal sheaf `Φ.rayIdealSheaf R ρ` is proper. -/
+theorem Fan.rayIdealSheaf_ne_top [Nontrivial R] (ρ : Φ.Ray) :
+    Φ.rayIdealSheaf R ρ ≠ ⊤ := fun htop ↦
+  Φ.comap_rayIdealSheaf_ne_top R ρ <| by rw [htop, Scheme.IdealSheafData.comap_top]
+
+/-- Over a nontrivial ring, distinct rays define distinct global ray ideal sheaves. -/
+theorem Fan.rayIdealSheaf_injective [Nontrivial R] :
+    Function.Injective (Φ.rayIdealSheaf R) := fun ρ₁ ρ₂ h ↦ by
+  have hle {a b : Φ.Ray} (hab : Φ.rayIdealSheaf R a = Φ.rayIdealSheaf R b) :
+      b.toCone ≤ a.toCone := by_contra fun hnot ↦
+    Φ.comap_rayIdealSheaf_ne_top R a <| by
+      rw [hab, Φ.comap_affineChartι_rayIdealSheaf_of_not_le R b a.toCone hnot]
+  exact Subtype.ext (le_antisymm (hle h.symm) (hle h))
+
 end RaySheaf
 
 section StrataDivisor
@@ -317,6 +343,15 @@ theorem Fan.comap_affineChartι_boundaryStratum_of_forall_le (J : Finset Φ.Ray)
     have hstep := le_biSup (fun ρ' ↦ (Φ.rayIdealSheaf R ρ').comap (Φ.affineChartι R σ)) hρ
     rwa [Φ.comap_affineChartι_rayIdealSheaf_of_le R _ σ hle,
       Fan.Ray.toToricRay_ofToricRay Φ σ τ hle] at hstep
+
+open _root_.AlgebraicGeometry.Scheme in
+theorem Fan.comap_boundaryStratum_ne_top [Nontrivial R] (J : Finset Φ.Ray) (σ : Φ.cones)
+    (hσ : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
+    (Φ.boundaryStratum R J).comap (Φ.affineChartι R σ) ≠ ⊤ := by
+  rw [Φ.comap_affineChartι_boundaryStratum_of_forall_le R J σ hσ]
+  intro h
+  exact biSup_rayChartIdeal_ne_top Φ.lattice (Φ.isToricCone σ.property) R _
+    (IdealSheafData.ofIdealSpec_injective (h.trans IdealSheafData.ofIdealSpec_top.symm))
 
 /-- On a cone omitting some ray of `J`, `boundaryStratum R J` restricts to `⊤`. -/
 theorem Fan.comap_affineChartι_boundaryStratum_of_exists_not_le (J : Finset Φ.Ray) (σ : Φ.cones)

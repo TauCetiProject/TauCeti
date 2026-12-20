@@ -167,4 +167,8 @@ theorem topologicalKrullDim_comap_subscheme_eq_of_isPullback (I : Y.IdealSheafDa
   have := I.isIso_comap_subschemeι_comp_of_isPullback h
   exact ((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq
 
+lemma nonempty_subscheme_iff_ne_top {X : Scheme.{u}} (I : X.IdealSheafData) :
+    Nonempty I.subscheme ↔ I ≠ ⊤ := by
+  rw [← not_isEmpty_iff, ← I.subschemeι.ker_eq_top_iff_isEmpty, I.ker_subschemeι]
+
 end AlgebraicGeometry.Scheme.IdealSheafData
