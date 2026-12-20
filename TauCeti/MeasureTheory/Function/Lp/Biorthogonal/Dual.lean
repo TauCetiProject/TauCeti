@@ -80,7 +80,9 @@ theorem jointSumNorm_def (x : ι → X) :
   (rfl)
 
 /-- A coefficient sum `∑ i, a i • x i` with coordinates `a i ∈ Lᵖ(μ)` lies in `Lᵖ(μ; X)`. -/
-theorem memLp_sum_smul_const (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+theorem memLp_sum_smul_const {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
+    (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
 
@@ -155,7 +157,8 @@ end Representatives
 
 section Synthesis
 
-variable {a : ι → Ω → 𝕜}
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
 
 /-- The synthesis map of the coordinates: the coefficient sums `x ↦ ∑ i, a i • x i` as a linear
 map into `Lᵖ(μ; X)`. -/
@@ -175,9 +178,64 @@ theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
 
 /-- The `Lᵖ` norm of a coefficient sum is its joint sum norm. -/
 @[simp]
-theorem enorm_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+theorem enorm_synthesisLp {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     ‖synthesisLp ha x‖ₑ = jointSumNorm a p μ x := by
   rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_synthesisLp ha x), jointSumNorm_def]
+
+variable (ha : ∀ i, MemLp (a i) p μ)
+
+/-- Synthesis is the finite sum of the elementary scalar-vector tensors. -/
+theorem synthesisLp_eq_sum_compLp (x : ι → X) :
+    synthesisLp ha x =
+      ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp ((ha i).toLp (a i)) := by
+  apply Lp.ext
+  filter_upwards [coeFn_synthesisLp ha x,
+    Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ (fun i ↦ (ha i).toLp (a i)) x,
+    ae_all_iff.mpr fun i ↦ (ha i).coeFn_toLp] with ω h₁ h₂ h₃
+  simp only [h₁, h₂, h₃]
+
+/-- Finite synthesis is continuous in the vector coefficients, including at exponent infinity. -/
+theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X := X)) := by
+  have heq : (synthesisLp ha (X := X) : (ι → X) → Lp X p μ) =
+      fun x ↦ ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp
+        ((ha i).toLp (a i)) := funext (synthesisLp_eq_sum_compLp ha)
+  rw [heq]
+  apply continuous_finsetSum _ fun i _ ↦ ?_
+  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compLpL₂_apply_apply,
+    ContinuousLinearMap.lsmul_flip_apply] using
+    (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
+      ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
+
+/-- Postcomposition of a coefficient sum applies the map to each vector coefficient. -/
+@[simp]
+theorem compLp_synthesisLp {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    (L : X →L[𝕜] Y) (x : ι → X) :
+    L.compLp (synthesisLp ha x) = synthesisLp ha (fun i ↦ L (x i)) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLp (synthesisLp ha x), coeFn_synthesisLp ha x,
+    coeFn_synthesisLp ha (fun i ↦ L (x i))] with ω h₁ h₂ h₃
+  simp only [h₁, h₂, h₃, map_sum, map_smul]
+
+/-- The synthesis range is the span of its elementary tensors. -/
+theorem range_synthesisLp :
+    LinearMap.range (synthesisLp ha (X := X)) =
+      Submodule.span 𝕜 {f : Lp X p μ | ∃ i x,
+        f = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp ((ha i).toLp (a i))} := by
+  classical
+  apply le_antisymm
+  · rintro _ ⟨x, rfl⟩
+    rw [synthesisLp_eq_sum_compLp]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span ⟨i, x i, rfl⟩
+  · refine Submodule.span_le.mpr ?_
+    rintro f ⟨i, x, rfl⟩
+    refine ⟨Pi.single i x, ?_⟩
+    rw [synthesisLp_eq_sum_compLp, Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji
+      simp [hji]
+    · simp
 
 end Synthesis
 
