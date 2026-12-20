@@ -14,6 +14,16 @@ import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 The average of a Lipschitz test differs from its value at the mean by at most the Lipschitz
 constant times the standard deviation. For a Gamma law of shape `a` and rate `r`, this gives
 the error bound `K * √a / r` used to approximate a function by normalized Laplace coefficients.
+
+The averages of the dilations `x ↦ f (t * x)` of a Lipschitz function `f` are Lipschitz in `t`, with
+the constant of `f` multiplied by the mean `a / r`.
+
+## Main results
+
+* `TauCeti.Probability.norm_integral_gammaMeasure_sub_le`: the distance from the average to the
+  value at the mean.
+* `TauCeti.Probability.norm_integral_gammaMeasure_comp_mul_sub_le`: the averages of the dilations
+  depend on the dilation factor in a Lipschitz way.
 -/
 
 public section
@@ -61,5 +71,47 @@ theorem norm_integral_gammaMeasure_sub_le {E : Type*} [NormedAddCommGroup E] [No
       simp
     _ ≤ ∫ x, (K : ℝ) * ‖x - a / r‖ ∂μ := norm_integral_le_of_norm_le hdom' hbound
     _ ≤ _ := by rw [integral_const_mul, mul_div_assoc]; gcongr
+
+/-- If `f` is `K`-Lipschitz on `[0, ∞)`, then the averages of its dilations `x ↦ f (t * x)`,
+`0 ≤ t`, against the Gamma law of shape `a` and rate `r` are Lipschitz in `t` with constant
+`K * (a / r)`. -/
+theorem norm_integral_gammaMeasure_comp_mul_sub_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a r : ℝ} (ha : 0 ≤ a) (hr : 0 ≤ r) {f : ℝ → E} {K : ℝ≥0}
+    (hf : LipschitzOnWith K f (Ici 0)) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    ‖(∫ x, f (t * x) ∂gammaMeasure a r) - ∫ x, f (s * x) ∂gammaMeasure a r‖ ≤
+      K * (a / r) * |t - s| := by
+  -- The Gamma law is the zero measure when one of its parameters is zero.
+  rcases ha.eq_or_lt with rfl | ha
+  · have h0 : gammaPDF 0 r = 0 := by ext; simp [gammaPDF, gammaPDFReal]
+    simp [gammaMeasure, h0]
+  rcases hr.eq_or_lt with rfl | hr
+  · have h0 : gammaPDF a 0 = 0 := by ext; simp [gammaPDF, gammaPDFReal, ha.ne']
+    simp [gammaMeasure, h0]
+  have : IsProbabilityMeasure (gammaMeasure a r) := isProbabilityMeasure_gammaMeasure ha hr
+  have hμ : ∀ᵐ x ∂gammaMeasure a r, x ∈ Ioi (0 : ℝ) := ae_pos_gammaMeasure a r
+  have hid : Integrable (fun x : ℝ ↦ x) (gammaMeasure a r) :=
+    (memLp_id_gammaMeasure ha hr).integrable (by norm_num)
+  have hint : ∀ u : ℝ, 0 ≤ u → Integrable (fun x ↦ f (u * x)) (gammaMeasure a r) := by
+    intro u hu
+    have hmeas : AEStronglyMeasurable (fun x ↦ f (u * x)) (gammaMeasure a r) := by
+      rw [← Measure.restrict_eq_self_of_ae_mem hμ]
+      exact (hf.continuousOn.comp (by fun_prop) fun x hx ↦
+        mul_nonneg hu (mem_Ioi.mp hx).le).aestronglyMeasurable measurableSet_Ioi
+    refine ((hid.const_mul (K * u)).add (integrable_const ‖f 0‖)).mono' hmeas ?_
+    filter_upwards [hμ] with x hx
+    have hux : 0 ≤ u * x := mul_nonneg hu (mem_Ioi.mp hx).le
+    have h := hf.norm_sub_le hux self_mem_Ici
+    rw [sub_zero, Real.norm_of_nonneg hux, ← mul_assoc] at h
+    exact (norm_le_norm_sub_add _ (f 0)).trans (add_le_add_left h _)
+  rw [← integral_sub (hint t ht) (hint s hs)]
+  calc
+    _ ≤ ∫ x, K * |t - s| * x ∂gammaMeasure a r := by
+      refine norm_integral_le_of_norm_le (hid.const_mul _) ?_
+      filter_upwards [hμ] with x (hx : 0 < x)
+      have h := hf.norm_sub_le (mul_nonneg ht hx.le) (mul_nonneg hs hx.le)
+      rwa [← sub_mul, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg hx.le, ← mul_assoc] at h
+    _ = _ := by
+      rw [integral_const_mul, integral_id_gammaMeasure ha hr]
+      ring
 
 end TauCeti.Probability
