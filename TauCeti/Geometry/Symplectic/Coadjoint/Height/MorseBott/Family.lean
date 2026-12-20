@@ -45,6 +45,10 @@ Two invariants of the family are computed:
   Hessian of `f_X` there is diagonal in these planes: it vanishes on those with `α_i(X) = 0`,
   which are tangent to the critical orbit, and it is negative on those with
   `α_i(w μ) α_i(X) > 0`. For a regular `X` this is the Morse index of `f_X` at `[n_w]`.
+  Likewise the index of `-f_X` along the piece, the rank of its positive normal bundle, is
+  `2 #{i | α_i(w μ) α_i(X) < 0}`
+  (`TauCeti.IsRootPlaneDecomposition.index_neg_eq_two_mul_card_of_mem_range`), since `-f_X` is the
+  height `f_{-X}`.
 * **Euler characteristics.** Every index is even, as for every component of the moment map of a
   compact group acting by symplectomorphisms, so the Euler characteristic of the coadjoint orbit
   is the sum of those of the critical orbits
@@ -70,6 +74,8 @@ characteristic formula of Morse–Bott families applies to the coadjoint orbit a
   orbits `Z_G(X) · [n_w]`, indexed by `W_X \ W / W_μ`, form a Morse–Bott family of `f_X`.
 * `TauCeti.IsRootPlaneDecomposition.index_eq_two_mul_card_of_mem_range`:
   the index of the piece through `[n_w]` is `2 #{i | α_i(w μ) α_i(X) > 0}`.
+* `TauCeti.IsRootPlaneDecomposition.index_neg_eq_two_mul_card_of_mem_range`:
+  the index of `-f_X` along the piece through `[n_w]` is `2 #{i | α_i(w μ) α_i(X) < 0}`.
 * `TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum`: `χ(O)` is the
   sum of the Euler characteristics of the critical orbits.
 * `TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul`: on a full
@@ -410,5 +416,44 @@ theorem index_eq_two_mul_card_of_mem_range [Fintype ι]
   obtain ⟨s, hs⟩ := hw
   rw [← hψ.manifoldMorseIndex_eq_index hn a s, hs]
   exact hD.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card hB hF ht μ X w
+
+/-- **The coindex of a critical orbit of a height.** In a root-plane decomposition of `𝔤` with
+planes of dimension two over the image `t` of the Lie algebra of a maximal torus `T`, for an
+invariant form `B`, let `μ ∈ 𝔱` and `X ∈ t`, and let `ψ` be a Morse–Bott family of the height `f_X`
+on the coadjoint orbit of `B (e μ)`. The piece of `ψ` through the Weyl group point `[n_w]` has
+index `2 #{i | α_i(w μ) α_i(X) < 0}` for `-f_X`, the rank of its positive normal bundle. No
+regularity of `X` is assumed. -/
+theorem index_neg_eq_two_mul_card_of_mem_range [Fintype ι]
+    (hD : IsRootPlaneDecomposition B t α F J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hF : ∀ i, finrank ℝ (F i) = 2)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (X : t) (hn : n ≠ 0)
+    {ψ : ∀ a, SmoothEmbedding (K a)
+      𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)))) n (S a)
+      (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)))}
+    (hψ : IsMorseBottFamily ψ fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y X)
+    {a : κ} {w : T.normalizerQuotient}
+    (hw : normalizerQuotientToCoadjointOrbit B hB μ w ∈ range (ψ a)) :
+    hψ.neg.index a = 2 * #{i | α i (weylOrbitPoint ht μ w) * α i X < 0} := by
+  obtain ⟨s, hs⟩ := hw
+  rw [← hψ.neg.manifoldMorseIndex_eq_index hn a s, hs]
+  -- `-f_X` is the height `f_{-X}`, whose index at `[n_w]` counts the planes with
+  -- `α_i(w μ) α_i(-X) > 0`.
+  have hneg : (-fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y X) =
+      fun y ↦ (coadjointRepresentation ℝ I G).orbitMap
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)) y (-X : t) := by
+    ext y
+    rw [Pi.neg_apply, NegMemClass.coe_neg, map_neg]
+  rw [hneg,
+    hD.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card hB hF ht μ (-X) w]
+  simp only [map_neg, mul_neg, neg_pos]
 
 end TauCeti.IsRootPlaneDecomposition

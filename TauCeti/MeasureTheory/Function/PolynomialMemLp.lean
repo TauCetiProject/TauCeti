@@ -30,6 +30,8 @@ integrable:
   integrable along `g` when every power of `g` is;
 * `isFiniteMeasure_of_forall_integrable_pow` — over a nontrivial normed ring, the measure is then
   finite, since the power of order `0` is the constant `1`;
+* `integrable_eval_of_degree_lt` — the finite-order corollary: a polynomial of degree less than
+  `N` is integrable along `g` when `gᵏ` is for every `k < N`;
 * `memLp_eval_of_forall_mem_support` — likewise, `ω ↦ q(g ω)` lies in `Lᵖ` as soon as `gᵏ` does
   for every `k` in the support of `q`;
 * `memLp_pow_of_forall_integrable_pow` and `memLp_eval_of_forall_integrable_pow` — over a normed
@@ -125,6 +127,14 @@ theorem integrable_eval_of_forall_integrable_pow
     (hmom : ∀ k : ℕ, Integrable (fun ω => g ω ^ k) μ) (q : A[X]) :
     Integrable (fun ω => q.eval (g ω)) μ :=
   integrable_eval_of_forall_mem_support fun k _ => hmom k
+
+/-- A polynomial of degree less than `N` over a normed ring, evaluated along `g`, is integrable as
+soon as `gᵏ` is integrable for every `k < N`. -/
+theorem integrable_eval_of_degree_lt {N : ℕ}
+    (hmom : ∀ k < N, Integrable (fun ω => g ω ^ k) μ) {q : A[X]} (hq : q.degree < N) :
+    Integrable (fun ω => q.eval (g ω)) μ :=
+  integrable_eval_of_forall_mem_support fun k hk =>
+    hmom k (by exact_mod_cast (Polynomial.le_degree_of_mem_supp k hk).trans_lt hq)
 
 /-- A polynomial over a normed ring, evaluated along `g`, lies in `Lᵖ` as soon as `gᵏ` does for
 every `k` in its support, being a finite linear combination of these powers. -/

@@ -419,6 +419,17 @@ theorem twistedCochainComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n
   unfold twistedCochainComplexXEquiv
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hn f
 
+/-- Under `twistedCochainComplexXEquiv`, the identification `XIsoOfEq` of two equal degrees of the
+twisted complex is the identity of the underlying families. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_XIsoOfEq_hom_apply {n n' : ℤ} (hn : n = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    (twistedCochainComplexXEquiv hm htw hM n'
+        (((twistedCochainComplex hm htw hM).XIsoOfEq hn).hom.hom f) : P → M) =
+      twistedCochainComplexXEquiv hm htw hM n f := by
+  subst hn
+  rfl
+
 /-- Under `twistedCochainComplexXEquiv`, `f` is a cocycle of the twisted complex exactly when its
 twisted differential vanishes. -/
 theorem twistedCochainComplex_d_eq_zero_iff {n n' : ℤ} (hn : n + 1 = n')

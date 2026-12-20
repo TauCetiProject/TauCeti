@@ -68,7 +68,7 @@ private theorem exists_first_crossing {G : ℕ → ℝ → E} (hG : ∀ j, Conti
       (∀ u ∈ Icc (0 : ℝ) 1, (∃ j ≤ l, (1 / 2 : ℝ) ^ l ≤ ‖G j u‖) → t ≤ u) ∧
       ∀ u ∈ Icc (0 : ℝ) t, ∀ j, ‖G j u‖ ≤ (1 / 2) ^ l := by
   have hne : (range (l + 1)).Nonempty := nonempty_range_add_one
-  obtain ⟨t, ht, htB, htmin, htle⟩ := ContinuousOn.exists_first_eq_of_le_of_le
+  obtain ⟨t, ht, htB, htmin, htle⟩ := ContinuousOn.exists_first_eq_and_forall_le_of_le_of_le
     (f := fun t ↦ (range (l + 1)).sup' hne fun j ↦ ‖G j t‖) (c := (1 / 2) ^ l)
     (ContinuousOn.finset_sup'_apply hne fun j _ ↦ (hG j).norm) zero_le_one
     (sup'_le _ _ fun j _ ↦ by rw [hG0, norm_zero]; positivity)

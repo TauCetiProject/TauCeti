@@ -36,9 +36,12 @@ quasi-isomorphism (`TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap`).
 
 Followed by the projection `E' → E`, a homotopy inverse of the inclusion
 (`TauCeti.MooreReplacement.homotopyEquiv`), the comparison becomes a cochain map to the chains on
-`E` itself (`TauCeti.BrownModel.projFibrationComparisonCochainMap`). This form is natural in maps
-`h : E → E''` over `B`: on coefficients `h` acts through the map of DG local systems
-`TauCeti.fibrationLocalSystemMap`, and on chains by push-forward
+`E` itself (`TauCeti.BrownModel.projFibrationComparisonCochainMap`). Both forms are natural in
+maps `h : E → E''` over `B`: on coefficients `h` acts through the map of DG local systems
+`TauCeti.fibrationLocalSystemMap`, and on chains by push-forward, along the induced map
+`TauCeti.MooreReplacement.mapOver h hh` of replacements
+(`TauCeti.BrownModel.coefficientCochainComplexMap_comp_fibrationComparisonCochainMap`) or along
+`h` itself
 (`TauCeti.BrownModel.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap`).
 Applied to the inclusion `E → E'`, it factors the comparison of `p` through that of the endpoint
 map `E' → B` (`TauCeti.BrownModel.projFibrationComparisonCochainMap_eq_comp_endpoint`). In
@@ -77,6 +80,8 @@ semi-free, carries it to a quasi-isomorphism. So the homology of `B` with coeffi
 * `TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap`,
   `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`: for a CW base, both comparisons
   are quasi-isomorphisms.
+* `TauCeti.BrownModel.coefficientCochainComplexMap_comp_fibrationComparisonCochainMap`: naturality
+  of the fibration comparison in maps over `B`.
 * `TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom`:
   naturality of the homology isomorphism in maps over `B`.
 
@@ -192,6 +197,42 @@ theorem fibrationComparisonCochainMap_comp_extendMap (M : BrownModel B b H R P i
     (Category.assoc _ _ _).symm.trans
       (congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm)
 
+/-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
+`B`, from `p` to `p''`. The comparison of `p''` on the coefficients pushed forward along the induced
+map of DG local systems `TauCeti.fibrationLocalSystemMap` is the comparison of `p` followed by the
+map of chain complexes induced by the map `TauCeti.MooreReplacement.mapOver h hh` of the total
+spaces of the Moore-path replacements. -/
+theorem coefficientCochainComplexMap_comp_fibrationComparisonCochainMap
+    (M : BrownModel B b H R P ind) {p : C(E, B)} {p'' : C(E'', B)} (h : C(E, E''))
+    (hh : p''.comp h = p) :
+    M.cocycle.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R h hh) ≫
+        M.fibrationComparisonCochainMap p'' =
+      M.fibrationComparisonCochainMap p ≫
+        extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (mapOver h hh)))
+          ComplexShape.embeddingDownNat := by
+  have key : M.cocycle.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R h hh) ≫
+      gradedCochainComplexHom (M.fibrationComparison p'') (M.isHomogeneous_fibrationComparison p'')
+        (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p'' f).symm) =
+        gradedCochainComplexHom (M.fibrationComparison p) (M.isHomogeneous_fibrationComparison p)
+            (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p f).symm) ≫
+          cubicalChainModuleCochainComplexHom (G := H) (G' := H) R (mapOver h hh) := by
+    -- Both sides are graded cochain maps of composite linear maps, which agree by the
+    -- naturality of the comparison on elements.
+    refine (gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans (Eq.trans ?_
+      (gradedCochainComplexHom_comp _ _ _ _ _ _))
+    congr 1
+    refine LinearMap.ext fun u ↦ ?_
+    simp only [LinearMap.comp_apply]
+    rw [← M.fibrationComparison_mapRange h hh u]
+    congr 1
+    ext x : 1
+    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
+      LinearMap.restrictScalars_apply]
+    exact fibrationLocalSystemMap_apply R h hh (u x)
+  exact ((reassoc_of% key) _).trans ((congrArg (_ ≫ ·)
+    (cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom _)).trans
+      (Category.assoc _ _ _).symm)
+
 /-- **Naturality of the fibration comparison to the chains on `E` in maps over `B`.** Let
 `h : E → E''` be a map over `B`, from `p` to `p''`. The comparison of `p''` on the coefficients
 pushed forward along the induced map of DG local systems `TauCeti.fibrationLocalSystemMap` is the
@@ -204,26 +245,11 @@ theorem coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap
       M.projFibrationComparisonCochainMap p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h))
           ComplexShape.embeddingDownNat := by
-  have key : M.cocycle.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R h hh) ≫
-      projFibrationComparisonGradedHom M p'' =
-        projFibrationComparisonGradedHom M p ≫
-          cubicalChainModuleCochainComplexHom (G := H) (G' := H) R h := by
-    -- Both sides are graded cochain maps of composite linear maps, which agree by the
-    -- naturality of the comparison on elements.
-    refine (gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans (Eq.trans ?_
-      (gradedCochainComplexHom_comp _ _ _ _ _ _))
-    congr 1
-    refine LinearMap.ext fun u ↦ ?_
-    simp only [LinearMap.comp_apply]
-    rw [← cubicalChainModuleLinearMap_proj_fibrationComparison_mapRange M h hh u]
-    congr 2
-    ext x : 1
-    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      LinearMap.restrictScalars_apply]
-    exact fibrationLocalSystemMap_apply R h hh (u x)
-  exact ((reassoc_of% key) _).trans ((congrArg (_ ≫ ·)
-    (cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom h)).trans
-      (Category.assoc _ _ _).symm)
+  rw [← fibrationComparisonCochainMap_comp_extendMap,
+    ← fibrationComparisonCochainMap_comp_extendMap,
+    reassoc_of% (M.coefficientCochainComplexMap_comp_fibrationComparisonCochainMap h hh),
+    Category.assoc, ← extendMap_comp, ← extendMap_comp, ← Functor.map_comp, ← Functor.map_comp,
+    ← TopCat.ofHom_comp, ← TopCat.ofHom_comp, proj_comp_mapOver]
 
 /-- **The fibration comparison of a map through that of its Moore-path replacement.** For every map
 `p : E → B` and Brown model `M`, the fibration comparison of `p` to the chains on `E` is the map of

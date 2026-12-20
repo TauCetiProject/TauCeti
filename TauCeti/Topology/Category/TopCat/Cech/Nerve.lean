@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.CechNerve
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sets.OpenCover
 import Mathlib.Topology.ContinuousMap.Sigma
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # The Čech nerve of a family of open subsets
@@ -148,10 +150,24 @@ theorem mem_openCoverTupleIntersection (a : J → ι) (x : X) :
     x ∈ openCoverTupleIntersection U a ↔ ∀ j, x ∈ U (a j) := by
   simp [openCoverTupleIntersection]
 
+/-- For a finite tuple, the intersection of the selected members is their categorical product in
+the lattice of open sets, the open indexing a factor of the Čech complex of the family. -/
+theorem coe_piObj_eq_openCoverTupleIntersection [Finite J] (a : J → ι) :
+    ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X) = openCoverTupleIntersection U a :=
+  Opens.coe_piObj _
+
 /-- A tuple intersection is contained in the intersection of any tuple of its indices. -/
 theorem openCoverTupleIntersection_subset_comp {K : Type} (a : J → ι) (g : K → J) :
     openCoverTupleIntersection U a ⊆ openCoverTupleIntersection U (a ∘ g) :=
   Set.iInter_mono' fun k ↦ ⟨g k, subset_rfl⟩
+
+/-- A map carrying each member `U i` into `V (r i)` carries the intersection of the members of
+`U` selected by a tuple `a` into the intersection of the members of `V` selected by `r ∘ a`. -/
+theorem mapsTo_openCoverTupleIntersection {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
+    (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) (a : J → ι) :
+    Set.MapsTo f (openCoverTupleIntersection U a) (openCoverTupleIntersection V (r ∘ a)) :=
+  fun x hx ↦ (mem_openCoverTupleIntersection V _ _).2 fun j ↦
+    hf (a j) ((mem_openCoverTupleIntersection U a x).1 hx j)
 
 /-- Inclusion of a tuple intersection into the wide pullback of the open-cover map. -/
 def openCoverTupleInclusion (a : J → ι) :
