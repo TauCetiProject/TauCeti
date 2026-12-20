@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.MulSemiringAction
-import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Canonical Galois descent data on scalar extensions
@@ -38,17 +37,17 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   (M : FrobeniusModuleCat (σ : K →+* K))
 
-open _root_.ModuleCat (extendScalarsRepEnd extendScalarsRepEnd_tmul
-  extendScalarsRepEnd_map_smul)
+open _root_.ModuleCat (extendScalarsRep extendScalarsRep_tmul
+  extendScalarsRep_map_smul)
 
-private theorem extendScalarsRepEnd_commute_frobenius
+private theorem extendScalarsRep_commute_frobenius
     (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj M.carrier) :
-    extendScalarsRepEnd (L := L) G M.carrier g
+    extendScalarsRep (L := L) G M.carrier g
         (((extendScalars (algebraMap K L) h).obj M).frobenius v) =
       ((extendScalars (algebraMap K L) h).obj M).frobenius
-        (extendScalarsRepEnd (L := L) G M.carrier g v) := by
+        (extendScalarsRep (L := L) G M.carrier g v) := by
   induction v using TensorProduct.inductionOn with
   | add x y hx hy =>
     erw [map_add, map_add, hx, hy, map_add, map_add]
@@ -57,7 +56,7 @@ private theorem extendScalarsRepEnd_commute_frobenius
   | tmul a m =>
     -- The tensor uses L restricted along algebraMap, while the Frobenius acts on L.
     -- Unfold this restriction and the coercion of τ to a ring homomorphism.
-    erw [extendScalars_frobenius_tmul, extendScalarsRepEnd_tmul, extendScalarsRepEnd_tmul,
+    erw [extendScalars_frobenius_tmul, extendScalarsRep_tmul, extendScalarsRep_tmul,
       extendScalars_frobenius_tmul, hτ]
     rfl
 
@@ -66,14 +65,14 @@ private theorem extendScalarsRepEnd_commute_frobenius
 (g • a) ⊗ₜ m`. -/
 def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
     GaloisDescentData G K (MulEquiv.refl G) ((extendScalars (algebraMap K L) h).obj M) where
-  representation := extendScalarsRepEnd (L := L) G M.carrier
-  map_smul := extendScalarsRepEnd_map_smul G M.carrier
-  representation_frobenius := extendScalarsRepEnd_commute_frobenius h M G hτ
+  representation := extendScalarsRep (L := L) G M.carrier
+  map_smul := extendScalarsRep_map_smul G M.carrier
+  representation_frobenius := extendScalarsRep_commute_frobenius h M G hτ
 
 /-- The descent action agrees on every vector with the coefficient action. -/
 theorem ofExtendScalars_representation (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
     (g : G) : (ofExtendScalars G h M hτ).representation g =
-      ModuleCat.extendScalarsRepEnd (L := L) G M.carrier g := (rfl)
+      ModuleCat.extendScalarsRep (L := L) G M.carrier g := (rfl)
 
 /-- On pure tensors, `ofExtendScalars` acts on the scalar factor. -/
 @[simp]
@@ -81,7 +80,7 @@ theorem ofExtendScalars_representation_tmul (hτ : ∀ (g : G) (a : L), g • τ
     (g : G) (a : L) (m : M.carrier) :
     (ofExtendScalars G h M hτ).representation g (a ⊗ₜ[K,algebraMap K L] m) =
       (g • a) ⊗ₜ[K,algebraMap K L] m := by
-  exact ModuleCat.extendScalarsRepEnd_tmul G M.carrier g a m
+  exact ModuleCat.extendScalarsRep_tmul G M.carrier g a m
 
 end CommRing
 
@@ -121,24 +120,11 @@ private theorem toDescendOfExtendScalarsLinear_injective :
 
 private theorem toDescendOfExtendScalarsLinear_surjective :
     Function.Surjective (toDescendOfExtendScalarsLinear G h M hτ) := by
-  classical
-  let b := Module.Basis.ofVectorSpace K M.carrier
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
   rintro ⟨x, hx⟩
-  let y : L ⊗[K] M.carrier := e.hom x
-  have hinv (i : _) (g : G) : g • ((b.baseChange L).repr y i) = (b.baseChange L).repr y i := by
-    have h1 := ModuleCat.extendScalarsRepEnd_baseChange_repr G M.carrier b g y i
-    have h2 : e.inv y = x := ModuleCat.inv_hom_apply e x
-    have h3 : ModuleCat.extendScalarsRepEnd (L := L) G M.carrier g x = x := hx g
-    rw [h2, h3] at h1
-    exact h1.symm
-  have hmem (i : _) : (b.baseChange L).repr y i ∈ (⊥ : IntermediateField K L) := by
-    rw [← IsGaloisGroup.fixedPoints_eq_bot G K L]; exact hinv i
-  obtain ⟨m, hm⟩ := b.exists_one_tmul_eq_of_baseChange_repr_mem_range y
-    (fun i ↦ IntermediateField.mem_bot.mp (hmem i))
+  obtain ⟨m, hm⟩ :=
+    (ModuleCat.extendScalarsRep_fixed_iff (L := L) G M.carrier x).mp hx
   refine ⟨m, Subtype.ext ?_⟩
-  rw [toDescendOfExtendScalarsLinear_apply_val, hm]
-  exact ModuleCat.inv_hom_apply e x
+  rw [toDescendOfExtendScalarsLinear_apply_val, ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, hm]
 
 /-- Over a Galois extension `L / K`, descending the canonical Galois descent data on the
 scalar extension of `M` recovers `M`. -/
@@ -174,7 +160,7 @@ theorem descendOfExtendScalarsIso_hom_val (m : M.carrier) :
       ((ofExtendScalars G h M hτ).descend h).carrier) = e.hom.hom.f m :=
     Subtype.ext (descendOfExtendScalarsIso_hom_val G h M hτ m).symm
   rw [he]
-  exact congrArg (fun f : M ⟶ M ↦ f.hom.f m) e.hom_inv_id
+  exact ((forget _).mapIso e).hom_inv_id_apply m
 
 end Field
 

@@ -12,8 +12,9 @@ public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.SemilinearEquiv
 /-!
 # Scalar extension of difference cohomology
 
-An intertwining ring isomorphism preserves and reflects injectivity, surjectivity and
-bijectivity of `frobeniusSubOne`. Injectivity descends along a faithful scalar extension
+An intertwining ring isomorphism preserves and reflects injectivity and surjectivity
+of `frobeniusSubOne`.
+Injectivity descends along a faithful scalar extension
 when the original module is flat.
 -/
 

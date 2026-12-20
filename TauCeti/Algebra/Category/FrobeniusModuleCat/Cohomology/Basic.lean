@@ -308,8 +308,8 @@ theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.ca
     ((kerEquivOfIso e).symm x).val = e.inv.hom.f x.val := by
   have he := kerEquivOfIso_apply_val e ((kerEquivOfIso e).symm x)
   rw [LinearEquiv.apply_symm_apply] at he
-  exact (congrArg (fun f : M ⟶ M ↦ f.hom.f ((kerEquivOfIso e).symm x).val)
-    e.hom_inv_id).symm.trans (congrArg e.inv.hom.f he.symm)
+  exact (((forget σ).mapIso e).hom_inv_id_apply ((kerEquivOfIso e).symm x).val).symm.trans
+    (congrArg e.inv.hom.f he.symm)
 
 /-- The inverse on cokernels applies the inverse map to a representative. -/
 @[simp] theorem cokerEquivOfIso_symm_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : N.carrier) :
@@ -318,7 +318,7 @@ theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.ca
   apply (cokerEquivOfIso e).injective
   rw [LinearEquiv.apply_symm_apply, cokerEquivOfIso_mk]
   exact congrArg Submodule.Quotient.mk
-    (congrArg (fun f : N ⟶ N ↦ f.hom.f x) e.inv_hom_id).symm
+    (((forget σ).mapIso e).inv_hom_id_apply x).symm
 
 /-- Injectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
 theorem frobeniusSubOne_injective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :

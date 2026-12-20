@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.ExtendScalars
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendScalars
 public import TauCeti.Algebra.Ring.EqLocus
 public import TauCeti.RepresentationTheory.RestrictScalars
@@ -27,10 +27,9 @@ fixed subring `K^{σ = 1}` (`kerRep`, `cokerRep`).
 * When `G` is finite and `#G` is invertible in `K^{σ = 1}`, Reynolds averaging identifies the
   cokernel of `(D.descend h).frobeniusSubOne` with `(D.cokerRep h).invariants`
   (`cokerDescendEquiv`).
-* Injectivity of `frobeniusSubOne` descends along any Galois descent data and along scalar
-  extension to any field extension with compatible automorphisms;
-  when `G` is finite and `#G` is invertible in
-  `K^{σ = 1}`, surjectivity and bijectivity descend as well, and `kerExtendScalarsEquiv` and
+* Injectivity of `frobeniusSubOne` descends along any Galois descent data.
+  When `G` is finite and `#G` is invertible in
+  `K^{σ = 1}`, surjectivity descends as well, and `kerExtendScalarsEquiv` and
   `cokerExtendScalarsEquiv` identify the kernel and cokernel of `M.frobeniusSubOne` with the
   `G`-invariants upstairs.
 
@@ -75,9 +74,13 @@ def frobeniusSubOneIntertwiner :
     (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).map
       (ModuleCat.ofHom (R := (τ : L →+* L).eqLocus (RingHom.id L)) M.frobeniusSubOne)).hom
   isIntertwining' := fun g ↦ LinearMap.ext fun m ↦ by
+    -- The two restricted representations act on the original underlying carrier.
     erw [LinearMap.comp_apply, LinearMap.comp_apply, Representation.restrictScalars_apply,
       Representation.restrictScalars_apply]
     exact (D.representation_frobeniusSubOne g m).symm
+
+@[simp] theorem frobeniusSubOneIntertwiner_apply (v : M.carrier) :
+    D.frobeniusSubOneIntertwiner h v = M.frobeniusSubOne v := (rfl)
 
 /-- The induced `K^{σ = 1}`-linear action of `G` on `ker M.frobeniusSubOne`. -/
 def kerRep :
@@ -176,6 +179,7 @@ private theorem cokerDescendMap_val (v : (D.descend h).carrier) :
   let Q := (D.frobeniusSubOneIntertwiner h).range.mkQ
   refine (Q.coe_invariantsMap_apply (D.descendInvariants h v)).trans ?_
   simp only [Q, Subrepresentation.coe_mkQ]
+  -- Restricting scalars leaves the quotient representative unchanged.
   rfl
 
 variable [Fintype G] [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
@@ -205,6 +209,8 @@ private theorem range_eq_ker_cokerDescendMap :
     rw [descend_frobeniusSubOne_val]
     have he := congrArg Subtype.val hw
     rw [Rep.invariantsFunctor_map_hom_apply_coe] at he
+    -- The inverse descent equivalence retains the underlying invariant vector.
+    erw [← D.frobeniusSubOneIntertwiner_apply h w.val]
     exact (F.codRestrict_apply_coe F.range (fun x ↦ ⟨x, rfl⟩) w.val).symm.trans
       (congrArg Subtype.val he)
 
@@ -230,6 +236,7 @@ def cokerDescendEquiv :
 @[simp]
 theorem cokerDescendEquiv_mk_val (v : (D.descend h).carrier) :
     (D.cokerDescendEquiv h (Submodule.Quotient.mk v)).val = Submodule.Quotient.mk v.val := by
+  -- The quotient class is represented on the descended invariant subtype.
   erw [cokerDescendEquiv, Function.Exact.linearEquivOfSurjective_apply, Submodule.liftQ_apply]
   exact D.cokerDescendMap_val h v
 
