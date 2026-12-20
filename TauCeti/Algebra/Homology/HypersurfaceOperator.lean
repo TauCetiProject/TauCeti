@@ -37,6 +37,7 @@ homotopy. In particular it does not depend on the lift.
 
 ## Main results
 
+* `TauCeti.HypersurfaceLift.reduce_ofReduced_d`: the reduction of `ofReduced` is the given complex.
 * `TauCeti.HypersurfaceLift.t_comp_d`: `t` commutes with `d`.
 * `TauCeti.HypersurfaceLift.nonempty_homotopy_comp_operator`: the operator is natural up to
   homotopy.
@@ -189,12 +190,17 @@ theorem nonempty_homotopy_comp_operator [F.Additive]
 
 end Reduce
 
-/-- The lift of a complex with terms `F (X i)` and differential `δ`. -/
-noncomputable def ofReduced (F : C ⥤ D) (X : ℤ → C)
-    (δ : ∀ i j, F.obj (X i) ⟶ F.obj (X j))
-    (hδ : ∀ i j k, i + 1 = j → j + 1 = k → δ i j ≫ δ j k = 0)
-    (hsurj : ∀ i j (g : F.obj (X i) ⟶ F.obj (X j)), ∃ g', F.map g' = g)
-    (hker : ∀ i j (g : X i ⟶ X j), F.map g = 0 → ∃ h, g = f • h) : HypersurfaceLift C f :=
+section OfReduced
+
+variable (F : C ⥤ D) (X : ℤ → C) (δ : ∀ i j, F.obj (X i) ⟶ F.obj (X j))
+  (hδ : ∀ i j k, i + 1 = j → j + 1 = k → δ i j ≫ δ j k = 0)
+  (hsurj : ∀ i j (g : F.obj (X i) ⟶ F.obj (X j)), ∃ g', F.map g' = g)
+  (hker : ∀ i j (g : X i ⟶ X j), F.map g = 0 → ∃ h, g = f • h)
+
+/-- The lift of a complex with terms `F (X i)` and differential `δ`. Its reduction is this complex:
+see `TauCeti.HypersurfaceLift.reduce_ofReduced_d`. -/
+@[expose]
+noncomputable def ofReduced : HypersurfaceLift C f :=
   have key (i k : ℤ) : ∃ h : X i ⟶ X k, ∀ j, i + 1 = j → j + 1 = k →
       (hsurj i j (δ i j)).choose ≫ (hsurj j k (δ j k)).choose = f • h := by
     by_cases hik : i + 1 + 1 = k
@@ -208,6 +214,24 @@ noncomputable def ofReduced (F : C ⥤ D) (X : ℤ → C)
     t := fun i k ↦ (key i k).choose
     d_comp_d := fun i j k hij hjk ↦ (key i k).choose_spec j hij hjk }
 
+@[simp]
+theorem ofReduced_X (i : ℤ) : (ofReduced F X δ hδ hsurj hker).X i = X i :=
+  (rfl)
+
+/-- The maps of degree one of `ofReduced` lift the given differential. -/
+@[simp]
+theorem map_ofReduced_d (i j : ℤ) : F.map ((ofReduced F X δ hδ hsurj hker).d i j) = δ i j :=
+  (hsurj i j (δ i j)).choose_spec
+
+/-- **Recovery of the complex.** The reduction of `ofReduced` has the terms `F (X i)` and the given
+differential `δ`. -/
+theorem reduce_ofReduced_d (hF : ∀ {Y Z : C} (g : Y ⟶ Z), F.map (f • g) = 0) {i j : ℤ}
+    (hij : i + 1 = j) : ((ofReduced F X δ hδ hsurj hker).reduce F hF).d i j = δ i j :=
+  ((ofReduced F X δ hδ hsurj hker).reduce_d F hF hij).trans
+    (map_ofReduced_d F X δ hδ hsurj hker i j)
+
+end OfReduced
+
 end HypersurfaceLift
 
 /-! ### The reduction of projective modules -/
@@ -218,8 +242,9 @@ open scoped TensorProduct
 
 variable {S : Type u} [CommRing S] (f : S) {P Q : ModuleCat.{u} S}
 
-/-- A pure tensor `1 ⊗ q` in the reduction of `Q` modulo `f` is zero exactly when `f` divides `q`.
--/ private theorem one_tmul_eq_zero_iff (q : Q) :
+/-- A pure tensor `1 ⊗ q` in the reduction of `Q` modulo `f` is zero exactly when `f` divides
+`q`. -/
+private theorem one_tmul_eq_zero_iff (q : Q) :
     ((1 : S ⧸ Ideal.span {f}) ⊗ₜ[S] q : (S ⧸ Ideal.span {f}) ⊗[S] Q) = 0 ↔ ∃ q', f • q' = q := by
   rw [← (TensorProduct.quotTensorEquivQuotSMul Q (Ideal.span {f})).map_eq_zero_iff,
     TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul, Submodule.Quotient.mk_eq_zero,
