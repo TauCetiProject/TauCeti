@@ -195,7 +195,7 @@ theorem weilIndex_weightedSumSquares_eq_normalizedWeilIndex {ι : Type*}
           Fintype.card ι *
         ∏ i, ∏ j ∈ Finset.univ with i < j,
           ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ) := by
-  rw [weilIndex_weightedSumSquares_eq_prod fun i ↦ (c * a i).ne_zero]
+  rw [weilIndex_weightedSumSquares_eq_prod]
   simp_rw [← normalizedWeilIndex_mul_weilIndex c]
   rw [Finset.prod_mul_distrib, prod_normalizedWeilIndex]
   simp only [Finset.prod_const, Finset.card_univ]

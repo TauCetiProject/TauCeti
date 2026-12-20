@@ -129,17 +129,28 @@ theorem weilIndex_weightedSumSquares {a : ι → ℝ} (ha : ∀ i, a i ≠ 0) :
   push_cast
   rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
 
-/-- The real Weil index of a diagonal form with nonzero coefficients is the product of its
+/-- The real Weil index of a diagonal form is the product of its
 one-dimensional indices: `γ(∑ aᵢ xᵢ²) = ∏ γ(aᵢ x²)`. -/
-theorem weilIndex_weightedSumSquares_eq_prod {a : ι → ℝ} (ha : ∀ i, a i ≠ 0) :
+theorem weilIndex_weightedSumSquares_eq_prod {a : ι → ℝ} :
     weilIndex (QuadraticMap.weightedSumSquares ℝ a) =
       ∏ i, weilIndex (a i • QuadraticMap.proj (R := ℝ) (A := ℝ) (0 : Fin 1) 0) := by
-  rw [weilIndex_weightedSumSquares ha]
-  simp_rw [weilIndex_smul_proj_zero_zero (ha _)]
-  rw [← Complex.exp_sum]
-  congr 1
-  push_cast
-  rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
+  by_cases ha : ∀ i, a i ≠ 0
+  · rw [weilIndex_weightedSumSquares ha]
+    simp_rw [weilIndex_smul_proj_zero_zero (ha _)]
+    rw [← Complex.exp_sum]
+    congr 1
+    push_cast
+    rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
+  · push Not at ha
+    obtain ⟨i, hi⟩ := ha
+    have hdet : ∏ j, 2 * a j = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ i) (by rw [hi, mul_zero])
+    rw [weilIndex_def, QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares, hdet]
+    simp only [abs_zero, sqrt_zero, Complex.ofReal_zero, zero_mul]
+    symm
+    apply Finset.prod_eq_zero (Finset.mem_univ i)
+    rw [hi, weilIndex_def, QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero]
+    simp
 
 /-- An orthogonal change of variables preserves the damped Gauss integrals. -/
 theorem integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup (Q : QuadraticForm ℝ (ι → ℝ))
