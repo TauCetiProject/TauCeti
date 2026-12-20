@@ -37,7 +37,11 @@ superharmonic functions (up to sign), so the formula holds at every point becaus
 functions equal almost everywhere are equal (`TauCeti.IsSuperharmonicOn.eqOn_of_ae_eq`). Off the
 atoms of `ν`, which form a Lebesgue null set, the potential is the integral of the real Green
 kernel (`TauCeti.setLIntegral_greenFunction_ball_eq_ofReal`), the form in which Green potentials
-of measures appear in `TauCeti.Analysis.PDE.GreenFunction.Representation.L1`.
+of measures appear in `TauCeti.Analysis.PDE.GreenFunction.Representation.L1`; its real part is
+then the Bochner integral of the real kernel
+(`TauCeti.setIntegral_rescaledBallGreenKernel_eq_toReal_setLIntegral_greenFunction_ball`). A
+potential finite at a point of the ball has no atom there
+(`TauCeti.measure_singleton_eq_zero_of_setLIntegral_greenFunction_ball_ne_top`), as `G(x, x) = ⊤`.
 
 ## The argument
 
@@ -210,6 +214,35 @@ theorem setLIntegral_greenFunction_ball_eq_ofReal (hn : n ≠ 2)
   refine setLIntegral_congr_fun_ae measurableSet_ball ?_
   filter_upwards [compl_mem_ae_iff.2 hνx] with y hxy hy
   exact greenFunction_ball hn hx hy (Ne.symm hxy)
+
+/-- Off the atoms of `ν`, the Bochner integral of the real Green kernel against `ν` is the real
+part of the Green potential: outside dimension two, for `x` in the ball `B(c, R)` with `ν {x} = 0`,
+`∫_B G_{c,R}(x, y) dν(y) = (∫_B G(x, y) dν(y)).toReal`. When the potential is `⊤`, both sides are
+`0`. -/
+theorem setIntegral_rescaledBallGreenKernel_eq_toReal_setLIntegral_greenFunction_ball
+    (hn : n ≠ 2) {ν : Measure (EuclideanSpace ℝ (Fin n))} (hx : x ∈ ball c R) (hνx : ν {x} = 0) :
+    ∫ y in ball c R, rescaledBallGreenKernel n c R x y ∂ν =
+      (∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν).toReal := by
+  rw [setLIntegral_greenFunction_ball_eq_ofReal hn hx hνx]
+  refine integral_eq_lintegral_of_nonneg_ae ?_
+    (measurable_rescaledBallGreenKernel n c R).of_uncurry_left.aestronglyMeasurable
+  filter_upwards [ae_restrict_mem measurableSet_ball,
+    ae_restrict_of_ae (compl_mem_ae_iff.2 hνx)] with y hy hxy
+  exact (rescaledBallGreenKernel_pos hn (mem_ball_iff_norm.1 hx) (mem_ball_iff_norm.1 hy) hxy).le
+
+/-- **A Green potential is infinite at the atoms of its measure.** Outside dimensions zero and two,
+if the Green potential `∫_B G(x, y) dν(y)` on the ball `B = B(c, R)` is finite at `x ∈ B`, then `ν`
+has no atom at `x`, since `G(x, x) = ⊤`. -/
+theorem measure_singleton_eq_zero_of_setLIntegral_greenFunction_ball_ne_top (hn : n ≠ 2)
+    (hn0 : n ≠ 0) {ν : Measure (EuclideanSpace ℝ (Fin n))} (hx : x ∈ ball c R)
+    (hfin : ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν ≠ ∞) : ν {x} = 0 := by
+  by_contra hνx
+  refine hfin (eq_top_iff.2 ?_)
+  calc ∞ = greenFunction (ball c R) x x * ν {x} := by
+        rw [greenFunction_ball_self hn hn0 hx, ENNReal.top_mul hνx]
+    _ = ∫⁻ y in {x}, greenFunction (ball c R) x y ∂ν := (lintegral_singleton _ _).symm
+    _ ≤ ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν :=
+        lintegral_mono_set (singleton_subset_iff.2 hx)
 
 /-- The Green potential is lower semicontinuous on the ball, by Fatou's lemma. -/
 private theorem lowerSemicontinuousOn_setLIntegral_greenFunction_ball (hn : 3 ≤ n)
