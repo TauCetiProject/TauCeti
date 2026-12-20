@@ -12,8 +12,13 @@ import Mathlib.RingTheory.Ideal.Colon
 /-!
 # Monomial torsion over nonnegative Novikov series
 
-Consider the two-term cochain complex in degrees −1 and 0 with differential right
-multiplication by a monomial of period A ≥ 0 with coefficient one.
+For an additive monoid of exponents, finite truncations detect equality in the period
+quotient and determine when a monomial annihilates it. The kernel calculation for a
+monomial with unit coefficient also assumes left cancellation.
+
+For an additive group of exponents, consider the two-term cochain complex in degrees −1
+and 0 with differential given by right multiplication by a monomial of period A ≥ 0
+with unit coefficient.
 Its degree-zero cohomology is the cokernel,
 the quotient of the nonnegative subring by the period ideal at A. Thus it remembers exactly
 the coefficients below A. Even when the period group is dense this is a finite truncation
@@ -57,18 +62,17 @@ theorem nontrivial_quotient_periodIdeal_iff [Nontrivial R] :
     ← single_zero_one, single_mem_periodFiltration_iff]
   simp
 
-/-- The action of a monomial of nonnegative period with unit coefficient on the
-period quotient vanishes precisely at and above the cutoff.
+/-- A monomial of nonnegative period annihilates the period quotient exactly when
+its coefficient is zero or its period reaches the cutoff.
 For central action monomials this computes the effect of
 shifting the target lattice back by the monomial after a filtration inclusion. -/
-theorem forall_single_smul_quotient_periodIdeal_eq_zero_iff [Nontrivial R]
-    {g : H} (hg : 0 ≤ N g) (u : Rˣ) :
+theorem forall_single_smul_quotient_periodIdeal_eq_zero_iff
+    {g : H} (hg : 0 ≤ N g) (r : R) :
     (∀ x : nonnegSubring R N ⧸ periodIdeal R N C,
-      (⟨single g (u : R), single_mem_nonnegSubring hg _⟩ : nonnegSubring R N) • x = 0) ↔
-      C ≤ N g := by
+      (⟨single g r, single_mem_nonnegSubring hg _⟩ : nonnegSubring R N) • x = 0) ↔
+      r = 0 ∨ C ≤ N g := by
   rw [← Module.mem_annihilator, Ideal.annihilator_quotient, mem_periodIdeal,
     single_mem_periodFiltration_iff]
-  simp
 
 /-- The kernel of a monomial shift with unit coefficient on the quotient consists of
 classes represented at periods at least the cutoff minus the shift. -/
@@ -91,34 +95,36 @@ variable [AddGroup H] {N : H →+ ℝ}
 /-- A continuous linear homotopy from the zero composite to the filtration inclusion
 exists exactly for losses at least the period of the differential. The codomain is written
 inside the full ring with an explicit bound at every filtration level. -/
-theorem exists_monomial_homotopy_iff [Nontrivial R] {g : H} (hg : 0 ≤ N g) (C : ℝ) :
+theorem exists_monomial_homotopy_iff [Nontrivial R] {g : H} (hg : 0 ≤ N g)
+    (u : Rˣ) (C : ℝ) :
     (∃ h : nonnegSubring R N →ₗ[nonnegSubring R N] NovikovSeries R H N,
       Continuous h ∧
       (∀ (D : ℝ) (x : nonnegSubring R N), x ∈ periodIdeal R N D →
         h x ∈ periodFiltration R N (D - C)) ∧
-      (∀ x, h x * single g 1 = (x : NovikovSeries R H N)) ∧
-      (∀ x, h (x * ⟨single g 1, single_mem_nonnegSubring hg 1⟩) =
+      (∀ x, h x * single g (u : R) = (x : NovikovSeries R H N)) ∧
+      (∀ x, h (x * ⟨single g (u : R), single_mem_nonnegSubring hg _⟩) =
         (x : NovikovSeries R H N))) ↔ N g ≤ C := by
   constructor
   · rintro ⟨h, -, hbound, hd, -⟩
-    have he : h 1 = h 1 * single g 1 * single (-g) 1 := by simp [mul_assoc]
+    have he : h 1 = h 1 * single g (u : R) * single (-g) (↑u⁻¹ : R) := by simp [mul_assoc]
     rw [hd, Subring.coe_one, one_mul] at he
     have h1 := hbound 0 1 (mem_periodIdeal.mpr
       (mem_periodFiltration.mpr (mem_nonnegSubring.mp (1 : nonnegSubring R N).property)))
     rw [he, single_mem_periodFiltration_iff, map_neg, zero_sub] at h1
-    exact neg_le_neg_iff.mp (h1.resolve_left one_ne_zero)
+    exact neg_le_neg_iff.mp (h1.resolve_left u⁻¹.ne_zero)
   · intro hC
     have happ (x : nonnegSubring R N) :
-        LinearMap.toSpanSingleton (nonnegSubring R N) (NovikovSeries R H N) (single (-g) 1) x =
-          (x : NovikovSeries R H N) * single (-g) 1 := by
+        LinearMap.toSpanSingleton (nonnegSubring R N) (NovikovSeries R H N)
+            (single (-g) (↑u⁻¹ : R)) x =
+          (x : NovikovSeries R H N) * single (-g) (↑u⁻¹ : R) := by
       rw [LinearMap.toSpanSingleton_apply, Subring.smul_def, smul_eq_mul]
-    refine ⟨LinearMap.toSpanSingleton _ _ (single (-g) 1), ?_, ?_, ?_, ?_⟩
+    refine ⟨LinearMap.toSpanSingleton _ _ (single (-g) (↑u⁻¹ : R)), ?_, ?_, ?_, ?_⟩
     · exact (continuous_subtypeVal.mul continuous_const).congr fun x => (happ x).symm
     · intro D x hx
       rw [happ]
       apply antitone_periodFiltration (sub_le_sub_left hC D)
-      simpa only [Units.val_one, map_neg, sub_eq_add_neg] using
-        (mul_single_mem_periodFiltration_iff (-g) (1 : Rˣ)).mpr (mem_periodIdeal.mp hx)
+      simpa only [map_neg, sub_eq_add_neg] using
+        (mul_single_mem_periodFiltration_iff (-g) u⁻¹).mpr (mem_periodIdeal.mp hx)
     · intro x
       rw [happ]
       simp [mul_assoc]
