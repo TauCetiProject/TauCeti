@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
 # Krull dimension and fields of definition of geometric points
@@ -42,15 +42,6 @@ public section
 
 namespace TauCeti
 
-/-- The Krull dimension of a ring is bounded by a common bound for the quotients by the prime
-ideals. -/
-private theorem ringKrullDim_le_of_forall_quotient {B : Type*} [CommRing B] {d : WithBot ℕ∞}
-    (h : ∀ p : Ideal B, p.IsPrime → ringKrullDim (B ⧸ p) ≤ d) : ringKrullDim B ≤ d := by
-  refine iSup_le fun l ↦ le_trans ?_ (h l.head.asIdeal l.head.isPrime)
-  rw [ringKrullDim_quotient]
-  exact le_iSup_of_le (⟨l.length, fun i ↦ ⟨l i, LTSeries.head_le l i⟩, l.step⟩ :
-    LTSeries (PrimeSpectrum.zeroLocus (l.head.asIdeal : Set B))) le_rfl
-
 universe u v
 
 variable {K : Type u} [Field K] {B : Type v} [CommRing B] [Algebra K B] {d : ℕ}
@@ -62,20 +53,19 @@ theorem ringKrullDim_le_of_forall_exists_intermediateField
     (h : ∀ (E : Type v) [Field E] [IsAlgClosed E] [Algebra K E] (f : B →ₐ[K] E),
       ∃ T : IntermediateField K E, Algebra.trdeg K T ≤ d ∧ ∀ b, f b ∈ T) :
     ringKrullDim B ≤ d := by
-  refine ringKrullDim_le_of_forall_quotient fun p hp ↦ ?_
+  refine ringKrullDim_le_of_forall_ringKrullDim_quotient_le fun p hp ↦ ?_
   let E := AlgebraicClosure (FractionRing (B ⧸ p))
   let j : B ⧸ p →ₐ[K] E := IsScalarTower.toAlgHom K (B ⧸ p) E
   have hj : Function.Injective j := by
-    change Function.Injective (algebraMap (B ⧸ p) E)
-    rw [IsScalarTower.algebraMap_eq (B ⧸ p) (FractionRing (B ⧸ p)) E]
-    exact (algebraMap (FractionRing (B ⧸ p)) E).injective.comp (IsFractionRing.injective _ _)
+    simp only [j, IsScalarTower.coe_toAlgHom']
+    exact algebraMap_injective_of_field_isFractionRing (B ⧸ p) E (FractionRing (B ⧸ p)) E
   obtain ⟨T, hT, hf⟩ := h E (j.comp (Ideal.Quotient.mkₐ K p))
   have hmem (x : B ⧸ p) : j x ∈ T := by
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
     exact hf b
   have hle : Algebra.trdeg K (B ⧸ p) ≤ d :=
     (trdeg_le_of_injective (j.codRestrict T.toSubalgebra hmem)
-      fun _ _ hxy ↦ hj congr(($hxy : E))).trans hT
+      ((j.injective_codRestrict _ hmem).mpr hj)).trans hT
   refine (ringKrullDim_le_toENat_trdeg K (B ⧸ p)).trans ?_
   refine WithBot.coe_le_coe.mpr ((Cardinal.toENat.monotone' hle).trans_eq ?_)
   simp
@@ -83,27 +73,23 @@ theorem ringKrullDim_le_of_forall_exists_intermediateField
 /-- A point of an algebra of finite type and of Krull dimension at most `d` has values in a
 subextension of transcendence degree at most `d`. -/
 theorem exists_intermediateField_of_ringKrullDim_le [Algebra.FiniteType K B]
-    (hB : ringKrullDim B ≤ d) {E : Type v} [Field E] [Algebra K E] (f : B →ₐ[K] E) :
+    (hB : ringKrullDim B ≤ d) {E : Type*} [Field E] [Algebra K E] (f : B →ₐ[K] E) :
     ∃ T : IntermediateField K E, Algebra.trdeg K T ≤ d ∧ ∀ b, f b ∈ T := by
   open scoped IntermediateField.algebraAdjoinAdjoin in
   let R := Algebra.adjoin K (Set.range f)
   have hR : f.range = R := (Algebra.adjoin_eq f.range).symm
-  let g : B →ₐ[K] R := f.codRestrict R fun b ↦ Algebra.subset_adjoin ⟨b, rfl⟩
-  have hg : Function.Surjective g := by
-    rintro ⟨x, hx⟩
-    rw [← hR] at hx
-    obtain ⟨b, rfl⟩ := hx
-    exact ⟨b, rfl⟩
-  have : Algebra.FiniteType K R := .of_surjective g hg
+  have : Algebra.FiniteType K R :=
+    hR ▸ Algebra.FiniteType.of_surjective f.rangeRestrict f.rangeRestrict_surjective
+  have hdim : ringKrullDim R ≤ d :=
+    hR ▸ (ringKrullDim_le_of_surjective f.rangeRestrict.toRingHom
+      f.rangeRestrict_surjective).trans hB
   refine ⟨IntermediateField.adjoin K (Set.range f), ?_,
     fun b ↦ IntermediateField.subset_adjoin K _ ⟨b, rfl⟩⟩
-  have hdim := (ringKrullDim_le_of_surjective g.toRingHom hg).trans hB
   have hfin : Algebra.trdeg K (IntermediateField.adjoin K (Set.range f)) < Cardinal.aleph0 := by
     have := IsLocalization.isAlgebraic (IntermediateField.adjoin K (Set.range f))
       (nonZeroDivisors R)
-    have htr := lift_trdeg_add_eq K R (IntermediateField.adjoin K (Set.range f))
-    rw [trdeg_eq_zero (R := R), Cardinal.lift_zero, add_zero, Cardinal.lift_inj] at htr
-    exact htr ▸ trdeg_lt_aleph0_of_finiteType
+    rw [← trdeg_add_eq K R, trdeg_eq_zero (R := R), add_zero]
+    exact trdeg_lt_aleph0_of_finiteType
   rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing K R
     (IntermediateField.adjoin K (Set.range f))] at hdim
   rw [← Cardinal.cast_toNat_of_lt_aleph0 hfin]
