@@ -10,11 +10,14 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
-import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.RootsOfUnity.LocalRing
 import TauCeti.RingTheory.RootsOfUnity.TateModule
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # Tame inertia and tame generators at `p`-adic places of `Ω`
@@ -33,15 +36,11 @@ and transports any global tame generator `γ` (`ValuationSubring.IsTameGenerator
 element of `inertiaSubgroup K_v` whose tame character topologically generates `ℤ̂^{(p')}(1)`
 (`TauCeti.PadicAlgCl.topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameGeneratorAt`).
 
-Combining this with `TauCeti.TameCohomology` yields:
-
-* `TauCeti.PadicAlgCl.apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt`: a locally
-  constant `1`-cocycle on `D_A` with `p`-torsion-free coefficients whose inertia action is locally
-  trivial near `1` and killed on `m`-th powers (`m` prime to `p`) vanishes on `I_A` once it
-  vanishes at a tame generator.
-* `TauCeti.PadicAlgCl.length_le_add_length_ker_sub_id`: any `R`-submodule `Z ≤ (D_A → M)` of
-  locally constant `1`-cocycles under the same tame hypotheses has length at most
-  `Module.length R M + Module.length R (LinearMap.ker (γ - 1))` for every `γ ∈ I_A`.
+Combining this with `TauCeti.TameCohomology` yields
+`TauCeti.PadicAlgCl.apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt`: a locally constant
+`1`-cocycle on `D_A` with `p`-torsion-free coefficients whose inertia action is locally trivial near
+`1` and killed on `m`-th powers (`m` prime to `p`) vanishes on `I_A` once it vanishes at a tame
+generator.
 
 ## References
 
@@ -61,72 +60,30 @@ namespace TauCeti.PadicAlgCl
 
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
 
+private theorem ringChar_residueField_padicAlgCl (p : ℕ) [hp : Fact p.Prime] :
+    ringChar (IsLocalRing.ResidueField (Valued.integer (PadicAlgCl p))) = p := by
+  have hp0 : (p : IsLocalRing.ResidueField (Valued.integer (PadicAlgCl p))) = 0 := by
+    simpa [map_zero, sub_zero] using
+      (Valued.integer.residue_eq_residue_iff_norm_sub_lt_one
+        (x := (p : Valued.integer (PadicAlgCl p))) (y := 0)).mpr
+        (by simpa using PadicAlgCl.norm_p_lt_one p)
+  exact (Nat.prime_dvd_prime_iff_eq
+    ((CharP.char_is_prime_or_zero (IsLocalRing.ResidueField (Valued.integer (PadicAlgCl p)))
+      _).resolve_right
+      (ne_zero_of_dvd_ne_zero hp.out.ne_zero (ringChar.dvd hp0))) hp.out).mp (ringChar.dvd hp0)
+
 variable {p : ℕ} [hp : Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Type} [Field Ω]
   [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p)
 
 local notation "Kᵥ" =>
   HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
 
-/-- A prime-to-`p` root of unity in `PadicAlgCl p` within distance `< 1` of `1` is `1`. -/
-private theorem eq_one_of_pow_eq_one_of_norm_sub_one_lt_one {n : ℕ} (hn : ¬ p ∣ n)
-    {u : PadicAlgCl p} (hu : u ^ n = 1) (hlt : ‖u - 1‖ < 1) : u = 1 := by
-  by_contra hne
-  have hun : ‖u‖ = 1 := by
-    have hn0 : n ≠ 0 := fun h ↦ hn (h ▸ dvd_zero p)
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg u) hn0).mp (by rw [← norm_pow, hu, norm_one])
-  have hsum : ∑ k ∈ Finset.range n, u ^ k = 0 := by
-    have hmul : (∑ k ∈ Finset.range n, u ^ k) * (u - 1) = 0 := by
-      rw [geom_sum_mul, hu, sub_self]
-    exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hne)
-  have hterm (k : ℕ) : ‖(1 : PadicAlgCl p) - u ^ k‖ < 1 := by
-    have h1 : ‖(1 : PadicAlgCl p) - u‖ < 1 := by rwa [norm_sub_rev]
-    simpa only [one_pow] using
-      (TauCeti.norm_pow_sub_pow_le_norm_sub norm_one.le hun.le k).trans_lt h1
-  have hsum_lt (s : Finset ℕ) : ‖∑ k ∈ s, ((1 : PadicAlgCl p) - u ^ k)‖ < 1 := by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih =>
-      rw [Finset.sum_cons]
-      exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (hterm a) ih)
-  have hn_lt : ‖(n : PadicAlgCl p)‖ < 1 := by
-    have hEq : (n : PadicAlgCl p) = ∑ k ∈ Finset.range n, ((1 : PadicAlgCl p) - u ^ k) := by
-      simp [Finset.sum_sub_distrib, hsum]
-    rw [hEq]
-    exact hsum_lt (Finset.range n)
-  have hnat : ‖(n : PadicAlgCl p)‖ = 1 :=
-    IsUltrametricDist.norm_natCast_eq_one_of_coprime (PadicAlgCl.norm_p_lt_one p)
-      (hp.out.coprime_iff_not_dvd.mpr hn)
-  exact hn_lt.ne hnat
-
-omit [Normal K Ω] [IsAlgClosed Ω] in
-/-- The residue characteristic of `Kᵥ` is `p`. -/
-private theorem ringChar_residueField_eq_p : ringChar 𝓀[Kᵥ] = p := by
-  have hp_mem : (p : 𝓞 K) ∈ ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal :=
-    (RingHom.mem_padicPrime_iff (e.comp (algebraMap K Ω)) p).mpr
-      (by simp [PadicAlgCl.norm_p_lt_one p])
-  have hdvd : ringChar 𝓀[Kᵥ] ∣ p :=
-    (((e.comp (algebraMap K Ω)).padicPrime p).ringChar_residueField_adicCompletion_dvd_iff
-      (K := K)).mpr hp_mem
-  exact (Nat.prime_dvd_prime_iff_eq (CharP.prime_ringChar 𝓀[Kᵥ]) hp.out).mp hdvd
-
-omit [Normal K Ω] [IsAlgClosed Ω] in
-private theorem isAlgebraic_padic_algebraicClosure :
-    Algebra.IsAlgebraic ℚ_[p] (AlgebraicClosure Kᵥ) := by
-  let ι := algebraicClosureEquiv K e
-  refine ⟨fun x ↦ ?_⟩
-  obtain ⟨f, hf0, hfx⟩ := Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) (ι x)
-  refine ⟨f, hf0, ι.injective ?_⟩
-  rw [map_zero]
-  have h1 : ι (Polynomial.aeval x f) = Polynomial.aeval (ι x) f :=
-    (Polynomial.aeval_algHom_apply ι.toAlgHom x f).symm
-  exact h1.trans hfx
-
 private theorem mem_inertiaSubgroup_of_mem_inertiaGroup {τ : Field.absoluteGaloisGroup Kᵥ}
     (hσ : (decompositionSubgroupEquiv K e (absoluteGaloisGroupEquivDecompositionSubgroup K e τ) :
         PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ∈
       (integerValuationSubring p).inertiaGroup (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
     τ ∈ inertiaSubgroup Kᵥ := by
-  have := isAlgebraic_padic_algebraicClosure K e
+  have := (algebraicClosureEquiv K e).symm.isAlgebraic
   rw [coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup] at hσ
   set ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
   let τe : AlgebraicClosure Kᵥ ≃ₐ[Kᵥ] AlgebraicClosure Kᵥ := τ
@@ -158,14 +115,20 @@ private theorem mem_inertiaSubgroup_of_mem_inertiaGroup {τ : Field.absoluteGalo
     have hn0 : n ≠ 0 := fun h ↦ hndvd (h ▸ dvd_zero p)
     have hζ_norm : ‖ι x‖ = 1 :=
       (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn0).mp (by rw [← norm_pow, hζn, norm_one])
-    have hlt : ‖ι (τe x) - ι x‖ < 1 := by
-      simpa [AlgEquiv.smul_def, pow_one, hσ_apply] using hσ (ι x) hζ_norm.le
-    have hιx0 : ι x ≠ 0 := by simpa using hx0
-    have hu_lt : ‖ι (τe x) / ι x - 1‖ < 1 := by
-      rw [div_sub_one hιx0, norm_div, hζ_norm, div_one]; exact hlt
-    exact ι.injective ((div_eq_one_iff_eq hιx0).mp
-      (eq_one_of_pow_eq_one_of_norm_sub_one_lt_one hndvd (by rw [div_pow, hηn, hζn, div_one])
-        hu_lt))
+    have hη_norm : ‖ι (τe x)‖ = 1 :=
+      (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn0).mp (by rw [← norm_pow, hηn, norm_one])
+    let ζ : Valued.integer (PadicAlgCl p) :=
+      ⟨ι x, Valued.integer.mem_iff_norm_le_one.mpr hζ_norm.le⟩
+    let η : Valued.integer (PadicAlgCl p) :=
+      ⟨ι (τe x), Valued.integer.mem_iff_norm_le_one.mpr hη_norm.le⟩
+    have hnu : IsUnit (n : Valued.integer (PadicAlgCl p)) :=
+      IsLocalRing.isUnit_natCast_iff_not_dvd.mpr
+        (by rwa [ringChar_residueField_padicAlgCl p])
+    have hres : IsLocalRing.residue _ η = IsLocalRing.residue _ ζ :=
+      Valued.integer.residue_eq_residue_iff_norm_sub_lt_one.mpr
+        (by simpa [AlgEquiv.smul_def, pow_one, hσ_apply, η, ζ] using hσ (ι x) hζ_norm.le)
+    exact ι.injective (congrArg Subtype.val
+      (TauCeti.eq_of_residue_eq_of_pow_eq_one hnu (Subtype.ext hηn) (Subtype.ext hζn) hres))
 
 /-- **Inertia compatibility between `G_{K_v}` and `D_A`.** An element `τ ∈ G_{K_v}` lies in the
 local inertia subgroup `inertiaSubgroup K_v` if and only if its image under
@@ -175,7 +138,7 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
     τ ∈ inertiaSubgroup Kᵥ ↔
       absoluteGaloisGroupEquivDecompositionSubgroup K e τ ∈
         ((integerValuationSubring p).comap e).inertiaSubgroup K := by
-  have := isAlgebraic_padic_algebraicClosure K e
+  have := (algebraicClosureEquiv K e).symm.isAlgebraic
   rw [← decompositionSubgroupEquiv_mem_inertiaGroup_iff K e]
   refine ⟨fun hτ ↦ ?_, mem_inertiaSubgroup_of_mem_inertiaGroup K e⟩
   rw [coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
@@ -264,9 +227,7 @@ private theorem wildInertiaSubgroup_smul_eq_self {M : Type*}
     (hopen : ∀ᶠ g : Field.absoluteGaloisGroup Kᵥ in 𝓝 1,
       g ∈ inertiaSubgroup Kᵥ → ∀ x : M, g • x = x)
     {g : Field.absoluteGaloisGroup Kᵥ} (hg : g ∈ wildInertiaSubgroup Kᵥ) (x : M) : g • x = x := by
-  have : CharP 𝓀[Kᵥ] p :=
-    @Eq.rec ℕ (ringChar 𝓀[Kᵥ]) (fun q _ ↦ CharP 𝓀[Kᵥ] q) (ringChar.charP 𝓀[Kᵥ]) p
-      (ringChar_residueField_eq_p K e)
+  have := TauCeti.charP_residueField Kᵥ p
   let f : wildInertiaSubgroup Kᵥ →* Equiv.Perm M :=
     (MulAction.toPermHom (Field.absoluteGaloisGroup Kᵥ) M).comp (wildInertiaSubgroup Kᵥ).subtype
   have hker_open : IsOpen (f.ker : Set (wildInertiaSubgroup Kᵥ)) := by
@@ -335,6 +296,7 @@ theorem apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt {M : Type*} [A
       ((e.comp (algebraMap K Ω)).padicPrime p) (γ : Ω ≃ₐ[K] Ω))
     (hcγ : c γ = 0) {g : ((integerValuationSubring p).comap e).decompositionSubgroup K}
     (hg : g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K) : c g = 0 := by
+  have := TauCeti.charP_residueField Kᵥ p
   let j := absoluteGaloisGroupEquivDecompositionSubgroup K e
   let : TopologicalSpace M := ⊥
   have : DiscreteTopology M := ⟨rfl⟩
@@ -342,7 +304,7 @@ theorem apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt {M : Type*} [A
     DistribMulAction.compHom M j.toMonoidHom
   have hP := wildInertiaSubgroup_compHom_smul_eq_self K e hm hexp hopen
   have hM' : ∀ x : M, ringChar 𝓀[Kᵥ] • x = 0 → x = 0 := by
-    rw [ringChar_residueField_eq_p K e]; exact hM
+    rwa [ringChar.eq 𝓀[Kᵥ] p]
   have hc' : c ∘ j ∈ Z1 (Field.absoluteGaloisGroup Kᵥ) M :=
     mem_Z1_iff.mpr ⟨(hlc.comp_continuous j.continuous).continuous, fun u w ↦ by
       simp only [Function.comp_apply, map_mul]
@@ -357,58 +319,5 @@ theorem apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt {M : Type*} [A
   have hres := TameCohomology.apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator hP hM'
     ⟨c ∘ j, hc'⟩ ⟨j.symm γ, hτI⟩ hτgen hct hgI
   simpa [j] using hres
-
-/-- **Tame cocycle length bound at a `p`-adic place of `Ω`.** Let `M` be a `p`-torsion-free
-`R`-module with an `R`-linear `D_A`-action that is locally trivial on inertia near `1` and killed
-on `m`-th powers of inertia (`p ∤ m`). Then every `R`-submodule `Z ≤ (D_A → M)` of locally constant
-`1`-cocycles has length at most `Module.length R M + Module.length R (LinearMap.ker (γ - 1))` for
-every `γ ∈ A.inertiaSubgroup K`. -/
-theorem length_le_add_length_ker_sub_id {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [DistribMulAction (((integerValuationSubring p).comap e).decompositionSubgroup K) M]
-    [SMulCommClass (((integerValuationSubring p).comap e).decompositionSubgroup K) R M]
-    (hM : ∀ x : M, p • x = 0 → x = 0) {m : ℕ} (hm : ¬ p ∣ m)
-    (hexp : ∀ i ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K, ∀ x : M, i ^ m • x = x)
-    (hopen : ∀ᶠ g : ((integerValuationSubring p).comap e).decompositionSubgroup K in 𝓝 1,
-      g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K → ∀ x : M, g • x = x)
-    {Z : Submodule R (((integerValuationSubring p).comap e).decompositionSubgroup K → M)}
-    (hZ : ∀ c ∈ Z, IsCocycle₁ c ∧ IsLocallyConstant c)
-    {γ : ((integerValuationSubring p).comap e).decompositionSubgroup K}
-    (hγ : γ ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K) :
-    Module.length R Z ≤
-      Module.length R M +
-        Module.length R (LinearMap.ker (DistribSMul.toLinearMap R M γ - LinearMap.id)) := by
-  let j := absoluteGaloisGroupEquivDecompositionSubgroup K e
-  let : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  let : DistribMulAction (Field.absoluteGaloisGroup Kᵥ) M :=
-    DistribMulAction.compHom M j.toMonoidHom
-  have : SMulCommClass (Field.absoluteGaloisGroup Kᵥ) R M := ⟨fun u r x ↦ smul_comm (j u) r x⟩
-  have hP := wildInertiaSubgroup_compHom_smul_eq_self K e hm hexp hopen
-  have hM' : ∀ x : M, ringChar 𝓀[Kᵥ] • x = 0 → x = 0 := by
-    rw [ringChar_residueField_eq_p K e]; exact hM
-  let pull : (((integerValuationSubring p).comap e).decompositionSubgroup K → M) ≃ₗ[R]
-      (Field.absoluteGaloisGroup Kᵥ → M) :=
-    LinearEquiv.funCongrLeft R M j.toEquiv
-  let Z' : Submodule R (Field.absoluteGaloisGroup Kᵥ → M) := Z.map pull.toLinearMap
-  have hZ' : ∀ c ∈ Z', c ∈ Z1 (Field.absoluteGaloisGroup Kᵥ) M := by
-    rintro _ ⟨c, hcZ, rfl⟩
-    obtain ⟨hcoc, hlc⟩ := hZ c hcZ
-    have hpull_eq (u : Field.absoluteGaloisGroup Kᵥ) : pull.toLinearMap c u = c (j u) := rfl
-    refine mem_Z1_iff.mpr ⟨(hlc.comp_continuous j.continuous).continuous, fun u w ↦ ?_⟩
-    rw [hpull_eq, hpull_eq, hpull_eq, map_mul]
-    exact hcoc (j u) (j w)
-  have hγ' : j.symm γ ∈ inertiaSubgroup Kᵥ :=
-    (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e (j.symm γ)).mpr
-      (by simpa [j] using hγ)
-  have hlen : Module.length R Z = Module.length R Z' := (pull.submoduleMap Z).length_eq
-  have hker : LinearMap.ker (DistribSMul.toLinearMap R M (j.symm γ) - LinearMap.id) =
-      LinearMap.ker (DistribSMul.toLinearMap R M γ - LinearMap.id) := by
-    ext x
-    have hact : j.symm γ • x = j (j.symm γ) • x := rfl
-    have hsmul : j.symm γ • x = γ • x := by rw [hact, ContinuousMulEquiv.apply_symm_apply]
-    simp only [LinearMap.mem_ker, LinearMap.sub_apply, DistribSMul.toLinearMap_apply,
-      LinearMap.id_apply, hsmul]
-  rw [hlen, ← hker]
-  exact TameCohomology.length_le_add_length_ker_sub_id hP hM' hZ' hγ'
 
 end TauCeti.PadicAlgCl
