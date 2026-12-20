@@ -21,10 +21,10 @@ determinant: `conj Δ(g⁻) = υ(det g) Δ(g)`.
 
 At an infinite place `w`, the Fock multiplier of `g⁻` is the conjugate determinant of the block
 `g₊₊` of sign `+1`, which is `det g_w · conj (det g₋₋)` by Jacobi's identity
-(`TauCeti.Fock.det_negBlock_neg`). At the finite places the multiplier is kept and
-`conj Δ_f(g) = υ_f(det g) Δ_f(g)` (`TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`).
-The infinite factors `det g_w` have modulus one, so their product with `υ_f(det g)` is
-`υ(det g)`.
+(`TauCeti.Fock.det_negBlock_neg`, `TauCeti.Fock.det_posBlock`). At the finite places the multiplier
+is kept and `conj Δ_f(g) = υ_f(det g) Δ_f(g)`
+(`TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`). The infinite factors `det g_w` have
+modulus one, so their product with `υ_f(det g)` is `υ(det g)`.
 
 ## Main results
 
@@ -75,10 +75,8 @@ theorem conj_weilMultiplier_negEquiv (g : adelicUnitaryGroup E s) :
       (∏ w : InfinitePlace E, ((Φ.unitaryAt w s gi : GL ι ℂ) : Matrix ι ι ℂ).det) *
         W.υ.finitePart
           (GeneralLinearGroup.det (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2) := by
-    rw [adelicUnitaryGroup.coe_det, QuotientGroup.mk_mul, map_mul, Units.val_mul,
-      W.isSplitting.apply_of_mem_integralUnits _
-      (by rw [IdeleGroup.toFiniteIdele_ofInfiniteIdele]; exact one_mem _),
-      CMType.coe_idelePhase_apply, GlobalNumberFields.HeckeCharacter.finitePart_apply]
+    rw [adelicUnitaryGroup.coe_det, QuotientGroup.mk_mul,
+      W.upsilon_ofInfiniteIdele_mul_ofFiniteIdele]
     refine congrArg (· * _) (Finset.prod_congr rfl fun w _ ↦ ?_)
     rw [← Φ.norm_completionEmbedding, hdet, ← Fock.coe_signMatrixEquiv s,
       norm_det_eq_one_of_mem_unitaryGroupOf Fock.isUnit_signMatrix
@@ -96,7 +94,7 @@ theorem conj_weilMultiplier_negEquiv (g : adelicUnitaryGroup E s) :
       (adelicUnitaryGroup.infinitePart E (-s) (adelicUnitaryGroup.negEquiv E s g)) : GL ι ℂ) :
         Matrix ι ι ℂ)).det) = ((Φ.unitaryAt w s gi : GL ι ℂ) : Matrix ι ι ℂ).det *
           conj (Fock.negBlock s ((Φ.unitaryAt w s gi : GL ι ℂ) : Matrix ι ι ℂ)).det := by
-    rw [Complex.conj_conj, hu, Fock.det_negBlock_neg, Fock.coe_signMatrixEquiv]
+    rw [Complex.conj_conj, hu, Fock.det_negBlock_neg, Fock.det_posBlock, Fock.coe_signMatrixEquiv]
   rw [weilMultiplier_def, weilMultiplier_def, map_mul, map_prod, hfin, hυ,
     Finset.prod_congr rfl fun w _ ↦ hinf w, Finset.prod_mul_distrib,
     adelicUnitaryGroup.coe_finitePart]
