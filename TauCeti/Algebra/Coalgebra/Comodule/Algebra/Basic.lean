@@ -105,30 +105,3 @@ theorem IsRightComoduleAlgebra.coactAlgHom_trivial [Bialgebra R C]
   exact Comodule.trivial_coact_eq_includeLeft
 
 end TauCeti
-
-open TauCeti
-
-namespace AlgHom
-
-/-- The composite of two algebra maps intertwining the coactions also intertwines them. -/
-public theorem coact_comp {R : Type*} [CommSemiring R] {H : Type*} [Semiring H] [Algebra R H]
-    [Coalgebra R H]
-    {A B C : Type*} [Semiring A] [Algebra R A] [Comodule R H A]
-    [Semiring B] [Algebra R B] [Comodule R H B]
-    [Semiring C] [Algebra R C] [Comodule R H C]
-    (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-    (ψ : B →ₐ[R] C)
-    (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
-      Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b)) :
-    ∀ a : A, Comodule.coact (R := R) (C := H) ((ψ.comp φ) a) =
-      Algebra.TensorProduct.map (ψ.comp φ) (AlgHom.id R H)
-        (Comodule.coact (R := R) (C := H) a) := by
-  intro a
-  rw [AlgHom.comp_apply, hψ, hφ]
-  have e := Algebra.TensorProduct.map_comp ψ φ (AlgHom.id R H) (AlgHom.id R H)
-  rw [AlgHom.id_comp] at e
-  rw [e, AlgHom.comp_apply]
-
-end AlgHom
