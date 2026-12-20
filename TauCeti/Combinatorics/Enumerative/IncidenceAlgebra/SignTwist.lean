@@ -19,13 +19,16 @@ both convolution inverse identities, for example in signed incidence inversion.
 
 public section
 
-namespace IncidenceAlgebra
+open IncidenceAlgebra
+
+namespace TauCeti
 
 variable {R α : Type*} [Ring R] [Preorder α] [LocallyFiniteOrder α]
 
 /-- The involutive automorphism multiplying each entry by the signs of its endpoints.
 No monotonicity of the labelling function is required. -/
-noncomputable def signTwist (ρ : α → ℕ) : IncidenceAlgebra R α ≃+* IncidenceAlgebra R α := by
+noncomputable def incidenceSignTwist (ρ : α → ℕ) :
+    IncidenceAlgebra R α ≃+* IncidenceAlgebra R α := by
   let t : IncidenceAlgebra R α → IncidenceAlgebra R α := fun f =>
     ⟨fun a b => (-1) ^ (ρ a + ρ b) * f a b,
       fun a b hab => by rw [apply_eq_zero_of_not_le hab, mul_zero]⟩
@@ -42,7 +45,7 @@ noncomputable def signTwist (ρ : α → ℕ) : IncidenceAlgebra R α ≃+* Inci
         intro f g
         ext a b
         dsimp only [Function.Involutive.toPerm]
-        simp only [t, coe_mk, mul_apply, Finset.mul_sum]
+        simp only [t, coe_mk, IncidenceAlgebra.mul_apply, Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro x _
         have he : Even ((ρ a + ρ b) + (ρ a + ρ x) + (ρ x + ρ b)) :=
@@ -53,28 +56,30 @@ noncomputable def signTwist (ρ : α → ℕ) : IncidenceAlgebra R α ≃+* Inci
 
 /-- The entry formula for sign twisting. -/
 @[simp]
-theorem signTwist_apply (ρ : α → ℕ) (f : IncidenceAlgebra R α) (a b : α) :
-    signTwist ρ f a b = (-1) ^ (ρ a + ρ b) * f a b := (rfl)
+theorem incidenceSignTwist_apply (ρ : α → ℕ) (f : IncidenceAlgebra R α) (a b : α) :
+    incidenceSignTwist ρ f a b = (-1) ^ (ρ a + ρ b) * f a b := (rfl)
 
 /-- Sign twisting twice is the identity. -/
 @[simp]
-theorem signTwist_signTwist (ρ : α → ℕ) (f : IncidenceAlgebra R α) :
-    signTwist ρ (signTwist ρ f) = f := by
-  exact (signTwist ρ).symm_apply_apply f
+theorem incidenceSignTwist_incidenceSignTwist (ρ : α → ℕ) (f : IncidenceAlgebra R α) :
+    incidenceSignTwist ρ (incidenceSignTwist ρ f) = f := by
+  ext a b
+  rw [incidenceSignTwist_apply, incidenceSignTwist_apply]
+  exact neg_one_pow_mul_neg_one_pow_mul _ _
 
 /-- Sign twisting is its own inverse automorphism. -/
 @[simp]
-theorem signTwist_symm (ρ : α → ℕ) :
-    (signTwist (R := R) ρ).symm = signTwist ρ := by
+theorem incidenceSignTwist_symm (ρ : α → ℕ) :
+    (incidenceSignTwist (R := R) ρ).symm = incidenceSignTwist ρ := by
   apply RingEquiv.ext
   intro f
-  apply (signTwist ρ).injective
+  apply (incidenceSignTwist ρ).injective
   simp
 
 /-- Ordered endpoint labels give the usual rank-difference sign. -/
-theorem signTwist_apply_of_le (ρ : α → ℕ) (f : IncidenceAlgebra R α)
+theorem incidenceSignTwist_apply_of_le (ρ : α → ℕ) (f : IncidenceAlgebra R α)
     {a b : α} (hab : ρ a ≤ ρ b) :
-    signTwist ρ f a b = (-1) ^ (ρ b - ρ a) * f a b := by
-  rw [signTwist_apply, TauCeti.neg_one_pow_add_eq_sub hab]
+    incidenceSignTwist ρ f a b = (-1) ^ (ρ b - ρ a) * f a b := by
+  rw [incidenceSignTwist_apply, TauCeti.neg_one_pow_add_eq_sub hab]
 
-end IncidenceAlgebra
+end TauCeti

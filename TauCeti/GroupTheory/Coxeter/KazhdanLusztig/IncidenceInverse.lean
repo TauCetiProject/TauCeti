@@ -20,7 +20,8 @@ the length difference as cutoff. Both convolution laws hold in the same incidenc
 even for infinite Coxeter groups. Removing either endpoint gives the two triangular
 recursions for its entries. This is the unsigned incidence inverse; the inverse KL family
 is obtained by multiplying its entries by `(-1)` to the length difference. The constant
-coefficient of the unsigned inverse is this sign, by the Eulerian identity.
+coefficient of the unsigned inverse is this sign on Bruhat-comparable pairs `u ≤ v`,
+by the Eulerian identity, and is zero otherwise.
 
 ## References
 
@@ -189,9 +190,12 @@ theorem pIncidenceInverse_eq_neg_sum_erase_right {u v : W} (huv : cs.BruhatLE u 
     cs.sum_pIncidenceInverse_mul_pPolynomial]
   simp [hne]
 
-/-- The constant coefficient of the unsigned KL inverse is the Eulerian Möbius sign. -/
-theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
-    (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
+/-- The constant coefficient of the unsigned KL inverse is the Bruhat Möbius function
+at arbitrary endpoints. -/
+theorem pIncidenceInverse_coeff_zero_eq_mu (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    (cs.pIncidenceInverse u v).coeff 0 = mu ℤ u v := by
   classical
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
@@ -213,7 +217,12 @@ theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
       rfl
     · split_ifs <;> simp
   have heq : g = mu ℤ := left_inv_eq_right_inv hg zeta_mul_mu
-  exact (congrArg (fun f : IncidenceAlgebra ℤ W => f u v) heq).trans
-    (cs.mu_eq_neg_one_pow huv)
+  exact congrArg (fun f : IncidenceAlgebra ℤ W => f u v) heq
+
+/-- On Bruhat-comparable pairs, the constant coefficient of the unsigned KL inverse
+is the Eulerian Möbius sign. -/
+theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
+    (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
+  rw [cs.pIncidenceInverse_coeff_zero_eq_mu, cs.mu_eq_neg_one_pow huv]
 
 end CoxeterSystem
