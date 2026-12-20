@@ -44,7 +44,7 @@ instance : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
   (HasRingHomProperty.Spec_iff (P := @Etale.{u})).mpr c.etale
 
 /-- The chart components are the inverse images of the polynomial coordinate branches. -/
-theorem comap_modelSNCData :
+@[simp] theorem comap_modelSNCData :
     (AffineSpace.modelSNCData K c.n c.r c.le).comap (Spec.map (CommRingCat.ofHom c.coord)) =
       c.sncData := by
   unfold AffineSpace.modelSNCData SNCData.comap sncData

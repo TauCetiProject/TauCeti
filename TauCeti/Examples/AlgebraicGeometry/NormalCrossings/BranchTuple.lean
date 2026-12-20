@@ -36,7 +36,7 @@ private theorem ker_Spec_map_constantCoeff :
       ((modelSNCData K 2 2 le_rfl).stratum Finset.univ).subschemeι.ker := by
   simp only [Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, MvPolynomial.ker_constantCoeff,
     IdealSheafData.ker_subschemeι, SNCData.stratum_def, Finset.mem_univ, iSup_pos,
-    modelSNCData, ofIdealSpec, Fin.castLE_rfl, id_eq]
+    ofIdealSpec, Fin.castLE_rfl, id_eq]
   apply IdealSheafData.ext_of_isAffine
   simp [IdealSheafData.ideal_iSup, IdealSheafData.ofIdealTop_ideal, ← Ideal.map_iSup,
     MvPolynomial.idealOfVars, Ideal.span_range_eq_iSup]
@@ -47,7 +47,7 @@ private noncomputable def originIsoStratum (c : Fin 2 ↪ (modelSNCData K 2 2 le
   have huniv : Finset.univ.map c = Finset.univ := by
     refine Finset.eq_univ_iff_forall.mpr fun j ↦ ?_
     have hcard : Fintype.card (Fin 2) = Fintype.card (modelSNCData K 2 2 le_rfl).ι := by
-      simp [modelSNCData]
+      rw [AffineSpace.card_modelSNCData, Fintype.card_fin]
     obtain ⟨i, rfl⟩ := ((Fintype.bijective_iff_injective_and_card c).mpr ⟨c.injective, hcard⟩).2 j
     exact Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩
   let f := Spec.map (CommRingCat.ofHom (MvPolynomial.constantCoeff (σ := Fin 2) (R := K)))
@@ -71,7 +71,7 @@ theorem natCard_branchTuple_modelSNCData_two_two :
       Nat.card_unique
   rw [← Nat.card_congr eCoprod.toEquiv, Nat.card_sigma]
   simp only [h1, Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ]
-  rw [Fintype.card_embedding_eq]; simp [C, modelSNCData]
+  rw [Fintype.card_embedding_eq]; simp [C]
 
 /-- The transposition `Equiv.swap 0 1` acts freely on points of `\tilde{D}_2` for `V(xy) ⊂ 𝔸²_K`. -/
 theorem distinctFiberProductPermIso_swap_ne_self_modelSNCData_two_two

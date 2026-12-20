@@ -43,6 +43,25 @@ noncomputable abbrev modelSNCData (n r : ℕ) (hr : r ≤ n) :
   ι := ULift.{u} (Fin r)
   comp i := ofIdealSpec (R := .of (MvPolynomial (Fin n) K)) (Ideal.span {X (Fin.castLE hr i.down)})
 
+@[simp] theorem modelSNCData_comp (n r : ℕ) (hr : r ≤ n) (i : ULift.{u} (Fin r)) :
+    (modelSNCData K n r hr).comp i =
+      ofIdealSpec (R := .of (MvPolynomial (Fin n) K)) (Ideal.span {X (Fin.castLE hr i.down)}) :=
+  rfl
+
+theorem card_modelSNCData (n r : ℕ) (hr : r ≤ n) :
+    Fintype.card (modelSNCData K n r hr).ι = r := by
+  simp [modelSNCData]
+
+/-- The divisor of the polynomial model is cut out by the product of its coordinates. -/
+theorem divisor_modelSNCData (n r : ℕ) (hr : r ≤ n) :
+    (modelSNCData K n r hr).divisor = ofIdealTop
+      ((Ideal.span {∏ i : Fin r, (X (Fin.castLE hr i) : MvPolynomial (Fin n) K)}).map
+        (Scheme.ΓSpecIso (CommRingCat.of (MvPolynomial (Fin n) K))).inv.hom) := by
+  rw [← Equiv.prod_comp (Equiv.ulift : ULift.{u} (Fin r) ≃ Fin r)
+    (fun i ↦ (X (Fin.castLE hr i) : MvPolynomial (Fin n) K))]
+  simp only [SNCData.divisor_def, ofIdealSpec, ← ofIdealTop_prod,
+    ← Ideal.prod_span_singleton, Ideal.map_finset_prod, Equiv.ulift_apply]
+
 /-- The polynomial coordinate branches are relatively transverse over the coefficient ring. -/
 theorem isRelativeTransverse_modelSNCData (n r : ℕ) (hr : r ≤ n) :
     (modelSNCData K n r hr).IsRelativeTransverse
@@ -68,7 +87,8 @@ theorem isRelativeTransverse_modelSNCData (n r : ℕ) (hr : r ≤ n) :
     have he : η.appTop (coord (Spec (.of K)) (e i).val) =
         (Scheme.ΓSpecIso (.of (MvPolynomial (Fin n) K))).inv (X (Fin.castLE hr i.down)) :=
       specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord K (Fin n) (Fin.castLE hr i.down)
-    simp only [he, modelSNCData, ofIdealSpec, Ideal.map_span, Set.image_singleton]
+    rw [modelSNCData_comp]
+    simp only [he, ofIdealSpec, Ideal.map_span, Set.image_singleton]
   rw [SNCData.isRelativeTransverse_iff]
   intro J hJ
   have hs : ((coordHyperplaneSNCData (Spec (.of K)) L).comap η).stratum (J.map e) =
@@ -91,11 +111,6 @@ theorem isRelativeStrictNormalCrossings_ofIdealTop_span_prod_X (n r : ℕ) (hr :
     infer_instance
   rw [isRelativeStrictNormalCrossings_iff]
   refine ⟨hs, modelSNCData K n r hr, ?_, isRelativeTransverse_modelSNCData K n r hr⟩
-  simp only [SNCData.divisor_def, modelSNCData, ofIdealSpec, ← ofIdealTop_prod,
-    Ideal.map_span, Set.image_singleton, Ideal.prod_span_singleton, ← map_prod]
-  have hprod : (∏ i : ULift.{u} (Fin r), (X (Fin.castLE hr i.down) : MvPolynomial (Fin n) K)) =
-      ∏ i : Fin r, X (Fin.castLE hr i) :=
-    Fintype.prod_equiv Equiv.ulift _ _ fun _ ↦ rfl
-  rw [hprod]
+  rw [divisor_modelSNCData]
 
 end AlgebraicGeometry.AffineSpace
