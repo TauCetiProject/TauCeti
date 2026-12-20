@@ -37,6 +37,9 @@ then recovers the original finite-comodule component.
 * `TauCeti.Comodule.matrixCoefficientHom`: a matrix coefficient as a comodule morphism to the
   regular comodule.
 * `TauCeti.Comodule.matrixCoefficientHomLinear`: linearity in the functional.
+* `Module.Dual.counit_comp_matrixCoefficientLinear` and
+  `Module.Dual.counit_comp_matrixCoefficientHom`:
+  composing the matrix coefficient with the counit recovers its functional.
 * `TauCeti.Comodule.counit_baseChange_matrixCoefficientHom`: counit evaluation after scalar
   extension recovers the original functional.
 * `TauCeti.Comodule.eq_of_matrixCoefficientHom_eq`: coefficient morphisms jointly separate
@@ -90,14 +93,19 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
       matrixCoefficient (R := R) (C := C) φ m :=
   (rfl)
 
+/-- Composing a matrix coefficient linear map with the counit recovers the functional. -/
+@[simp]
+theorem _root_.Module.Dual.counit_comp_matrixCoefficientLinear {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R C V] (φ : Module.Dual R V) :
+    Coalgebra.counit (R := R) (A := C) ∘ₗ matrixCoefficientLinear (C := C) φ = φ := by
+  ext m
+  rw [LinearMap.comp_apply, matrixCoefficientLinear_apply, counit_matrixCoefficient]
+
 /-- The counit recovers the functional from its matrix coefficient morphism. -/
-@[simp↓]
 theorem _root_.Module.Dual.counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V]
     [Module R V] [Comodule R C V] (φ : Module.Dual R V) :
     Coalgebra.counit (R := R) (A := C) ∘ₗ (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
-  ext m
-  rw [LinearMap.comp_apply, Hom.coe_toLinearMap, matrixCoefficientHom_apply,
-    counit_matrixCoefficient]
+  rw [matrixCoefficientHom_toLinearMap, Module.Dual.counit_comp_matrixCoefficientLinear]
 
 /-- The zero functional gives the zero matrix-coefficient morphism. -/
 @[simp]

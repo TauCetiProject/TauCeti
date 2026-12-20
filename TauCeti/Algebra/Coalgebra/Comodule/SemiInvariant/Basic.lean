@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 
 /-!
 # Semi-invariant vectors of a comodule
@@ -18,6 +20,8 @@ be an element of `D`. A vector `m` of a comodule `V` with coaction `ρ` is semi-
 ## Main declarations
 
 * `LinearMap.semiInvariants`: the submodule of the semi-invariant vectors.
+* `LinearMap.semiInvariants_id` and `LinearMap.semiInvariants_corestrict`: the comparisons with
+  group-like weight spaces before and after corestriction.
 * `TauCeti.Comodule.Hom.map_mem_semiInvariants`: morphisms of comodules preserve semi-invariant
   vectors.
 -/
@@ -50,6 +54,24 @@ variable {f : C →ₗ[R] D} {g : D} {V : Type*} [AddCommMonoid V] [Module R V] 
 theorem mem_semiInvariants {m : V} :
     m ∈ f.semiInvariants g V ↔ f.lTensor V (coact (R := R) (C := C) m) = m ⊗ₜ[R] g :=
   Iff.rfl
+
+/-- For the identity linear map, semi-invariant vectors are the group-like weight space. -/
+theorem semiInvariants_id (c : GroupLike R C) (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R C V] :
+    (LinearMap.id : C →ₗ[R] C).semiInvariants c.val V = c.weightSpace (M := V) := by
+  ext m
+  rw [mem_semiInvariants, GroupLike.mem_weightSpace, LinearMap.lTensor_id_apply]
+
+/-- Along a coalgebra morphism, semi-invariant vectors of a group-like weight are the weight
+space of the corestricted comodule. -/
+theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : GroupLike R D)
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V] :
+    letI : Comodule R D V := Comodule.Corestrict f
+    f.toLinearMap.semiInvariants g.val V = g.weightSpace (M := V) := by
+  let _ : Comodule R D V := Comodule.Corestrict f
+  ext m
+  rw [mem_semiInvariants, GroupLike.mem_weightSpace, Comodule.corestrict_coact,
+    Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
 
 end LinearMap
 

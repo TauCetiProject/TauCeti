@@ -20,7 +20,8 @@ be an element of `D`. A functional `φ` on a comodule `V` is semi-invariant when
 * `LinearMap.semiInvariantFunctionals`: the submodule of the semi-invariant functionals.
 * `TauCeti.Comodule.Hom.comp_mem_semiInvariantFunctionals`: the pullback along a morphism of
   comodules preserves semi-invariant functionals.
-* `LinearMap.counit_comp_subtype_mem_semiInvariantFunctionals`: for flat `C` and a
+* `LinearMap.counit_comp_subtype_range_matrixCoefficientHom_mem_semiInvariantFunctionals`:
+  for flat `C` and a
   semi-invariant functional `φ`,
   the counit is semi-invariant on the range of the matrix coefficient morphism of `φ`.
 -/
@@ -56,7 +57,8 @@ theorem mem_semiInvariantFunctionals {φ : Module.Dual R V} :
 
 /-- The counit is a semi-invariant functional on the range of the matrix coefficient morphism of a
 semi-invariant functional. -/
-theorem counit_comp_subtype_mem_semiInvariantFunctionals [Module.Flat R C] {φ : Module.Dual R V}
+theorem counit_comp_subtype_range_matrixCoefficientHom_mem_semiInvariantFunctionals
+    [Module.Flat R C] {φ : Module.Dual R V}
     (hφ : φ ∈ f.semiInvariantFunctionals h V) :
     Coalgebra.counit (R := R) (A := C) ∘ₗ
         (Hom.range (matrixCoefficientHom (C := C) φ)).subtype.toLinearMap ∈
