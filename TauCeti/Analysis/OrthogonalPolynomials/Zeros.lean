@@ -10,6 +10,7 @@ import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Support
 
 /-!
@@ -86,17 +87,6 @@ theorem zeros_one (μ : Measure ℝ) (i : Fin 1) :
     zeros μ 1 i = (∫ x, x ∂μ) / μ.real Set.univ := by
   rw [zeros_def, monic_one, roots_X_sub_C, Fin.val_eq_zero i]
   simp
-
-/-- A real-valued integrable function with zero integral and constant sign `μ`-almost everywhere
-vanishes `μ`-almost everywhere. -/
-private theorem ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {f : ℝ → ℝ}
-    (hf : Integrable f μ) (h0 : ∫ x, f x ∂μ = 0)
-    (hs : (∀ᵐ x ∂μ, 0 ≤ f x) ∨ ∀ᵐ x ∂μ, f x ≤ 0) : f =ᵐ[μ] 0 := by
-  rcases hs with hs | hs
-  · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
-  · have h := (integral_eq_zero_iff_of_nonneg_ae (hs.mono fun _ hx => neg_nonneg.2 hx) hf.neg).1
-      (by rw [integral_neg, h0, neg_zero])
-    exact h.mono fun _ hx => neg_eq_zero.1 hx
 
 namespace IsOrthogonalityMeasure
 

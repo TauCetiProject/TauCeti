@@ -5,17 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
-public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum.SpectralMeasure
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
-import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
-import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # The adjacency spectral measure and the predistance polynomials of a graph
@@ -33,22 +28,15 @@ For a `k`-regular graph and `i, j ≤ D`, `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(i
 `p_i(k) > 0`. For a connected `k`-regular graph, `∑_(i ≤ D) p_i` equals
 `SimpleGraph.hoffmanPolynomial G k`, so `∑_(i ≤ D) p_i(A) = J`.
 
+The adjacency spectral measure and its basic API live in
+`TauCeti.Combinatorics.SimpleGraph.Spectrum.SpectralMeasure`.
+
 ## Main definitions
 
-* `SimpleGraph.adjSpectralMeasure`: the empirical spectral measure `(1 / n) ∑ δ_θ` of the
-  adjacency matrix of `G`.
 * `SimpleGraph.predistancePolynomial`: the predistance polynomial `p_i = (r_i(k) / ⟨r_i, r_i⟩) r_i`.
 
 ## Main results
 
-* `SimpleGraph.adjSpectralMeasure_eq_spectralMeasure`: on a nonempty graph,
-  `G.adjSpectralMeasure` equals `Matrix.spectralMeasure (G.adjMatrix ℝ) _`.
-* `SimpleGraph.pairing_adjSpectralMeasure_eq_sum_adjSpectrum`:
-  `⟨p, q⟩ = (1 / n) ∑ p(θ) q(θ)`.
-* `SimpleGraph.pairing_adjSpectralMeasure_eq_trace_aeval_mul`:
-  `⟨p, q⟩ = tr ((p q)(A)) / n`.
-* `SimpleGraph.support_adjSpectralMeasure`: the support of `G.adjSpectralMeasure` is the set of
-  distinct adjacency eigenvalues.
 * `SimpleGraph.predistancePolynomial_zero`: `p_0 = 1` on a nonempty graph.
 * `SimpleGraph.predistancePolynomial_spec`: **the predistance polynomials** of a `k`-regular
   graph.
@@ -72,74 +60,10 @@ For a `k`-regular graph and `i, j ≤ D`, `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(i
 public section
 
 open Finset Matrix MeasureTheory Polynomial TauCeti.OrthogonalPolynomials TauCeti.Probability
-open scoped ENNReal
 
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-! ### The adjacency spectral measure -/
-
-/-- The empirical spectral measure `(1 / |V|) ∑ δ_θ` of the adjacency matrix of `G`, with
-eigenvalues counted with multiplicity (zero on the empty graph). -/
-noncomputable def adjSpectralMeasure : Measure ℝ :=
-  (empiricalFiniteMeasure G.adjEigenvalues : Measure ℝ)
-
-/-- On a nonempty graph, `G.adjSpectralMeasure` agrees with the matrix spectral measure
-`Matrix.spectralMeasure (G.adjMatrix ℝ) (G.isHermitian_adjMatrix ℝ)`. -/
-theorem adjSpectralMeasure_eq_spectralMeasure [Nonempty V] :
-    G.adjSpectralMeasure =
-      (Matrix.spectralMeasure (G.adjMatrix ℝ) (G.isHermitian_adjMatrix ℝ) : Measure ℝ) := by
-  rw [adjSpectralMeasure, Matrix.spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
-    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure, adjEigenvalues_def]
-
-/-- Every real-valued function is integrable against `G.adjSpectralMeasure`. -/
-theorem integrable_adjSpectralMeasure (f : ℝ → ℝ) : Integrable f G.adjSpectralMeasure :=
-  integrable_empiricalFiniteMeasure f
-
-/-- Every monomial is integrable against `G.adjSpectralMeasure`. -/
-theorem integrable_pow_adjSpectralMeasure (n : ℕ) :
-    Integrable (fun x : ℝ ↦ x ^ n) G.adjSpectralMeasure :=
-  G.integrable_adjSpectralMeasure _
-
-/-- **The spectral pairing over the spectrum**: `⟨p, q⟩ = (1 / n) ∑ p(θ) q(θ)`, the sum over
-the adjacency spectrum with multiplicity. -/
-theorem pairing_adjSpectralMeasure_eq_sum_adjSpectrum (p q : ℝ[X]) :
-    pairing G.adjSpectralMeasure p q =
-      (G.adjSpectrum.map fun θ ↦ p.eval θ * q.eval θ).sum / Fintype.card V := by
-  rw [pairing_def, adjSpectralMeasure,
-    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
-  simp [adjSpectrum_def, Finset.sum_eq_multiset_sum, inv_mul_eq_div, Function.comp_def]
-
-/-- **The spectral pairing via trace**: `⟨p, q⟩ = tr ((p q)(A)) / n`. -/
-theorem pairing_adjSpectralMeasure_eq_trace_aeval_mul (p q : ℝ[X]) :
-    pairing G.adjSpectralMeasure p q = (aeval (G.adjMatrix ℝ) (p * q)).trace / Fintype.card V := by
-  rw [pairing_adjSpectralMeasure_eq_sum_adjSpectrum, trace_aeval_adjMatrix]
-  simp only [eval_mul]
-
-/-- The topological support of `G.adjSpectralMeasure` is the set of distinct adjacency
-eigenvalues. -/
-theorem support_adjSpectralMeasure :
-    G.adjSpectralMeasure.support = (G.adjSpectrum.toFinset : Set ℝ) := by
-  rw [adjSpectralMeasure, empiricalFiniteMeasure_toMeasure, ← Measure.sum_fintype,
-    Measure.support_sum_smul_dirac _ (fun _ ↦ by simp),
-    (Set.finite_range _).isClosed.closure_eq]
-  ext x
-  simp [adjSpectrum_def]
-
-/-- The cardinality of the support of `G.adjSpectralMeasure` is the number of distinct adjacency
-eigenvalues. -/
-theorem encard_support_adjSpectralMeasure :
-    G.adjSpectralMeasure.support.encard = (#G.adjSpectrum.toFinset : ℕ∞) := by
-  rw [support_adjSpectralMeasure, Set.encard_coe_eq_coe_finsetCard]
-
-/-- If every adjacency eigenvalue is at most `k`, then `G.adjSpectralMeasure` is concentrated on
-`(-∞, k]`. -/
-theorem ae_le_adjSpectralMeasure {k : ℝ} (hk : ∀ θ ∈ G.adjSpectrum, θ ≤ k) :
-    ∀ᵐ x ∂G.adjSpectralMeasure, x ≤ k := by
-  filter_upwards [Measure.support_mem_ae] with x hx
-  rw [support_adjSpectralMeasure, Finset.mem_coe, Multiset.mem_toFinset] at hx
-  exact hk x hx
 
 /-! ### Predistance polynomials -/
 
