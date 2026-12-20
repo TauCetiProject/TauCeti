@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Complex.Approximation.Chebyshev.Coeff
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Convergence
 import TauCeti.Analysis.SpecificLimits.Basic
@@ -54,34 +53,31 @@ private theorem continuousOn_ofReal_of_differentiableOn (hρ : 1 < ρ)
   hf.continuousOn.comp Complex.continuous_ofReal.continuousOn
     fun _ hx ↦ ofReal_mem_bernsteinEllipse_of_mem_Icc hρ hx
 
+/-- For a function differentiable and bounded by `M` on a Bernstein ellipse of parameter `ρ > 1`,
+every Chebyshev coefficient has norm at most `2 M ρ⁻ᵏ`, that of degree `0` included. -/
+private theorem norm_chebyshevCoeff_le_two_mul_div_pow (hρ : 1 < ρ)
+    (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ)) (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M)
+    (k : ℕ) : ‖chebyshevCoeff (fun x : ℝ ↦ f x) k‖ ≤ 2 * M / ρ ^ k := by
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans
+    (hM _ (ofReal_mem_bernsteinEllipse_of_mem_Icc (x := 0) hρ (by norm_num)))
+  refine (norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse hρ hf hM k).trans ?_
+  gcongr
+  split_ifs <;> norm_num
+
 /-- **Absolute summability of Chebyshev coefficients.** The Chebyshev coefficients on `[-1, 1]` of
 a function complex differentiable on a Bernstein ellipse of parameter `ρ > 1` are absolutely
 summable. -/
 theorem summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse (hρ : 1 < ρ)
     (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ)) :
     Summable fun k ↦ ‖chebyshevCoeff (fun x : ℝ ↦ f x) k‖ := by
-  -- `f` is bounded on the compact closed ellipse `K` of a parameter `σ ∈ (1, ρ)`.
-  obtain ⟨σ, hσ, hσρ'⟩ := exists_between hρ
-  have hσρ : σ + σ⁻¹ < ρ + ρ⁻¹ := strictMonoOn_add_inv hσ.le hρ.le hσρ'
-  set K : Set ℂ := {z | ‖z - 1‖ + ‖z + 1‖ ≤ σ + σ⁻¹}
-  have hK : IsCompact K := by
-    refine Metric.isCompact_of_isClosed_isBounded (isClosed_le (by fun_prop) continuous_const)
-      ((Metric.isBounded_closedBall (x := (0 : ℂ)) (r := σ + σ⁻¹)).subset fun z hz ↦ ?_)
-    have h2 : ‖(2 : ℂ) * z‖ ≤ ‖z - 1‖ + ‖z + 1‖ := by
-      rw [show (2 : ℂ) * z = (z - 1) + (z + 1) by ring]
-      exact norm_add_le _ _
-    rw [norm_mul, Complex.norm_two] at h2
-    rw [Metric.mem_closedBall, dist_zero_right]
-    linarith [show ‖z - 1‖ + ‖z + 1‖ ≤ σ + σ⁻¹ from hz, norm_nonneg z]
-  have hKρ : K ⊆ bernsteinEllipse ρ := fun z hz ↦
-    mem_bernsteinEllipse_iff.2 ((Set.mem_ofPred_eq ▸ hz).trans_lt hσρ)
-  have hσK : bernsteinEllipse σ ⊆ K := fun z hz ↦
-    Set.mem_ofPred_eq ▸ (mem_bernsteinEllipse_iff.1 hz).le
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hf.continuousOn.mono hKρ)
-  refine (summable_nat_add_iff 1).1 (.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-    (hasSum_div_pow_add_one hσ (2 * C) 0).summable)
-  simpa using norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse hσ
-    (hf.mono (hσK.trans hKρ)) (fun z hz ↦ hC z (hσK hz)) (k + (0 + 1))
+  -- `f` is bounded on the compact closure of the ellipse of a parameter `σ ∈ (1, ρ)`.
+  obtain ⟨σ, hσ, hσρ⟩ := exists_between hρ
+  have hsub := closure_bernsteinEllipse_subset hσ.le hσρ
+  obtain ⟨C, hC⟩ := (isCompact_closure_bernsteinEllipse σ).exists_bound_of_continuousOn
+    (hf.continuousOn.mono hsub)
+  exact summable_of_le_div_pow hσ (fun _ ↦ norm_nonneg _) <|
+    norm_chebyshevCoeff_le_two_mul_div_pow hσ (hf.mono (subset_closure.trans hsub))
+      fun z hz ↦ hC z (subset_closure hz)
 
 /-- For a function differentiable and bounded by `M` on a Bernstein ellipse of parameter `ρ > 1`,
 the sum of the norms of the Chebyshev coefficients of degrees above `n` is at most
@@ -90,13 +86,12 @@ private theorem tsum_norm_chebyshevCoeff_add_le (hρ : 1 < ρ)
     (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ)) (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M)
     (n : ℕ) :
     ∑' k, ‖chebyshevCoeff (fun x : ℝ ↦ f x) (k + (n + 1))‖ ≤ 2 * M / (ρ ^ n * (ρ - 1)) := by
-  have hle (k : ℕ) :
-      ‖chebyshevCoeff (fun x : ℝ ↦ f x) (k + (n + 1))‖ ≤ 2 * M / ρ ^ (k + (n + 1)) := by
-    simpa using norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse hρ hf hM (k + (n + 1))
-  have h := hasSum_div_pow_add_one hρ (2 * M) n
-  exact (((summable_nat_add_iff (n + 1)).2
-    (summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse hρ hf)).tsum_le_tsum
-      hle h.summable).trans_eq h.tsum_eq
+  have hρ₀ : ρ ≠ 0 := by positivity
+  have : ρ - 1 ≠ 0 := (sub_pos.2 hρ).ne'
+  refine (tsum_nat_add_le_of_le_div_pow hρ (fun _ ↦ norm_nonneg _)
+    (norm_chebyshevCoeff_le_two_mul_div_pow hρ hf hM) (n + 1)).trans_eq ?_
+  rw [pow_succ]
+  field_simp
 
 /-- **Geometric convergence of Chebyshev projections** (Trefethen, Theorem 8.2). If `f` is complex
 differentiable on `bernsteinEllipse ρ`, `ρ > 1`, and bounded there by `M`, then its Chebyshev
