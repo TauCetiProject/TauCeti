@@ -41,8 +41,9 @@ decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodul
   horizontal subobjects and quotients.
 * `TauCeti.ModuleConnection.pCurvatureFiltration_le`: minimality of `pCurvatureFiltration` among
   filtrations starting at `⊤` and shifted by every `p`-curvature operator.
-* `TauCeti.ModuleConnection.isNilpotentPCurvature_of_filtration`: a decreasing filtration of length
-  `ν` whose graded pieces have vanishing `p`-curvature implies `IsNilpotentPCurvature p ν`.
+* `TauCeti.ModuleConnection.isNilpotentPCurvature_of_filtration`: a filtration with `F 0 = ⊤` and
+  `F ν = ⊥` that every `p`-curvature operator shifts down one step implies
+  `IsNilpotentPCurvature p ν`.
 * `TauCeti.ModuleConnection.pCurvatureFiltration_eq_span`: span characterization of
   `pCurvatureFiltration c p k`.
 * `TauCeti.ModuleConnection.pCurvatureFiltration_eq_bot_iff`: `F^ν = ⊥ ↔ IsNilpotentPCurvature p ν`.
