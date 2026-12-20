@@ -60,9 +60,12 @@ neither the sums of the double series nor their analytic continuations.
   `(m + 1)(γ + m + n)`) are nonzero, the ratios `c_{m+1,n}/c_{m,n}` and `c_{m,n+1}/c_{m,n}` are
   rational in `m` and `n`, which is Horn's definition of a hypergeometric series in two
   variables.
+* `Complex.appellF1Coeff_recurrence_mixed`: the recurrence
+  `(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}` between neighbouring coefficients of `𝐅₁`.
 * `Complex.add_one_mul_appellF1Coeff_add_one_left` and its analogues: the coefficient form of
   the derivative in `x`, for example `(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1,
-  β′; γ + 1)` for `𝐅₁`.
+  β′; γ + 1)` for `𝐅₁`, and `Complex.add_one_mul_appellF1Coeff_add_one_right`: the derivative in
+  `y` for `𝐅₁`.
 * `Complex.appellF1Coeff_swap` and its analogues: exchanging the two variables.
 * `Complex.appellF3Coeff_comm_left`, `Complex.appellF3Coeff_comm_right`,
   `Complex.appellF4Coeff_comm`: the symmetries of the coefficients of `𝐅₃` in `α ↔ β` and in
@@ -438,6 +441,18 @@ theorem appellF1Coeff_recurrence_right (a b b' c : ℂ) (m n : ℕ) :
   rw [appellF1Coeff_swap a b' b c (n + 1) m, appellF1Coeff_swap a b' b c n m] at h
   linear_combination h
 
+/-- The mixed recurrence of the coefficients of `𝐅₁`, for all parameters:
+`(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`. Multiplied by `γ + m + n` it follows from
+the recurrences in `m` and in `n`; it holds also when that factor vanishes. -/
+theorem appellF1Coeff_recurrence_mixed (a b b' c : ℂ) (m n : ℕ) :
+    (n + 1) * (b + m) * appellF1Coeff a b b' c m (n + 1) =
+      (m + 1) * (b' + n) * appellF1Coeff a b b' c (m + 1) n := by
+  rw [appellF1Coeff_def, appellF1Coeff_def, ← add_assoc m n 1, Nat.add_right_comm m 1 n,
+    ascPochhammer_succ_eval m b, ascPochhammer_succ_eval n b', Nat.factorial_succ,
+    Nat.factorial_succ]
+  push_cast
+  field_simp
+
 /-- The recurrence of the coefficients of `𝐅₂` in `m`, for all parameters:
 `(m + 1)(γ + m) c_{m+1,n} = (α + m + n)(β + m) c_{m,n}`. -/
 theorem appellF2Coeff_recurrence_left (a b b' c c' : ℂ) (m n : ℕ) :
@@ -497,7 +512,7 @@ theorem appellF4Coeff_recurrence_right (a b c c' : ℂ) (m n : ℕ) :
   rw [appellF4Coeff_swap a b c' c (n + 1) m, appellF4Coeff_swap a b c' c n m] at h
   linear_combination h
 
-/-! ### Differentiation in `x` -/
+/-! ### Differentiation -/
 
 /-- The coefficients of `∂ₓ 𝐅₁`, for all parameters:
 `(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1, β′; γ + 1)`. -/
@@ -510,6 +525,13 @@ theorem add_one_mul_appellF1Coeff_add_one_left (a b b' c : ℂ) (m n : ℕ) :
     Nat.factorial_succ]
   push_cast
   field_simp
+
+/-- The coefficients of `∂ᵧ 𝐅₁`, for all parameters:
+`(n + 1) c_{m,n+1}(α; β, β′; γ) = α β′ c_{m,n}(α + 1; β, β′ + 1; γ + 1)`. -/
+theorem add_one_mul_appellF1Coeff_add_one_right (a b b' c : ℂ) (m n : ℕ) :
+    (n + 1) * appellF1Coeff a b b' c m (n + 1) =
+      a * b' * appellF1Coeff (a + 1) b (b' + 1) (c + 1) m n := by
+  rw [appellF1Coeff_swap, add_one_mul_appellF1Coeff_add_one_left, appellF1Coeff_swap]
 
 /-- The coefficients of `∂ₓ 𝐅₂`, for all parameters:
 `(m + 1) c_{m+1,n}(α; β, β′; γ, γ′) = α β c_{m,n}(α + 1; β + 1, β′; γ + 1, γ′)`. -/

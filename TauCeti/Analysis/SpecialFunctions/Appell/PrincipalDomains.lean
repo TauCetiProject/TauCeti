@@ -28,7 +28,7 @@ and proves their basic topology.
 
 * `Complex.isOpen_appellDomain1`, `Complex.starConvex_appellDomain1`,
   `Complex.isConnected_appellDomain1`: `appellDomain1` is open, star-shaped about `0` and
-  connected.
+  connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain1_swap`).
 * `Complex.appellBidisc_subset_appellDomain1`, `Complex.appellSimplex_subset_appellDomain1`:
   the bidisc `max(‖x‖, ‖y‖) < 1`, and hence the simplex `‖x‖ + ‖y‖ < 1`, lie in `appellDomain1`.
 * `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`,
@@ -64,6 +64,10 @@ def appellDomain1 : Set (ℂ × ℂ) := {p | 1 - p.1 ∈ slitPlane ∧ 1 - p.2 �
 
 @[simp] theorem mem_appellDomain1 {p : ℂ × ℂ} :
     p ∈ appellDomain1 ↔ 1 - p.1 ∈ slitPlane ∧ 1 - p.2 ∈ slitPlane := Iff.rfl
+
+/-- `appellDomain1` is invariant under exchange of the variables. -/
+theorem mem_appellDomain1_swap {x y : ℂ} (h : (x, y) ∈ appellDomain1) : (y, x) ∈ appellDomain1 :=
+  mem_appellDomain1.2 (mem_appellDomain1.1 h).symm
 
 /-- `appellDomain1` is the square of the principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
 theorem appellDomain1_eq_prod :

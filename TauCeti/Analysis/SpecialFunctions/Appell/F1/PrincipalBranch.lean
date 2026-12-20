@@ -29,6 +29,7 @@ The principal branch `Complex.regularizedAppellF1` is the value of that continua
 * `Complex.isAppellContinuation_regularizedAppellF1`,
   `Complex.IsAppellContinuation.regularizedAppellF1_eq`: `𝐅₁` is a continuation of the series to
   `appellDomain1`, and equals every such continuation there.
+* `Complex.regularizedAppellF1_swap`: the exchange `(β, x) ↔ (β′, y)`.
 * `Complex.regularizedAppellF1_eq_eulerIntegral`: Euler's integral for `0 < re α < re γ` on
   `appellDomain1` (DLMF 16.15.1); `Complex.appellF1_eq_integral`: its classical form with `Γ(γ)`
   in the numerator.
@@ -100,6 +101,22 @@ theorem isAppellContinuation_regularizedAppellF1 (a b b' c : ℂ) :
   obtain ⟨f, hf⟩ := exists_isAppellContinuation_F1 a b b' c
   exact hf.congr isOpen_appellDomain1 appellSimplex_subset_appellDomain1
     fun _ hz ↦ (hf.regularizedAppellF1_eq hz).symm
+
+/-- Exchanging the variables of the principal branch exchanges the parameters attached to them:
+`𝐅₁(α; β, β′; γ; x, y) = 𝐅₁(α; β′, β; γ; y, x)`, for all parameters and all `x` and `y` (off
+`appellDomain1` both sides are the junk value `0`). -/
+theorem regularizedAppellF1_swap (a b b' c x y : ℂ) :
+    regularizedAppellF1 a b b' c x y = regularizedAppellF1 a b' b c y x := by
+  by_cases h : (x, y) ∈ appellDomain1
+  · have hc := isAppellContinuation_regularizedAppellF1 a b' b c
+    refine IsAppellContinuation.regularizedAppellF1_eq
+      (f := fun p => regularizedAppellF1 a b' b c p.2 p.1) ⟨fun p hp => ?_, fun p hp => ?_⟩ h
+    · exact (hc.analyticOnNhd p.swap (mem_appellDomain1_swap hp)).comp_of_eq
+        (analyticAt_snd.prod analyticAt_fst) rfl
+    · exact (hc.eqOn_appellSimplex (mem_appellSimplex_swap hp)).trans
+        (regularizedAppellF1Series_swap a b b' c p.1 p.2).symm
+  · rw [regularizedAppellF1_of_notMem_appellDomain1 h,
+      regularizedAppellF1_of_notMem_appellDomain1 fun h' => h (mem_appellDomain1_swap h')]
 
 /-- **Euler's integral for `𝐅₁`** (DLMF 16.15.1, regularized): for `0 < re α < re γ` and
 `(x, y) ∈ appellDomain1`,
