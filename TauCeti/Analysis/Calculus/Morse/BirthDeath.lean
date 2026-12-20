@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.OneDimensional
 public import TauCeti.Analysis.Calculus.Morse.Prod
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
@@ -206,6 +207,22 @@ potential (`TauCeti.fderiv_birthDeathPotential_eq_zero_iff`), is degenerate. -/
 theorem not_isNondegenerateCriticalPoint_birthDeathPotential_zero :
     ¬IsNondegenerateCriticalPoint (birthDeathPotential 0) 0 := by
   simp [isNondegenerateCriticalPoint_birthDeathPotential_iff]
+
+/-- The Hessian of the model `x³ / 3` at its birth–death point `0` vanishes. -/
+theorem fderiv_fderiv_birthDeathPotential_zero_zero :
+    fderiv ℝ (fderiv ℝ (birthDeathPotential 0)) 0 = 0 := by
+  ext
+  rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_two_birthDeathPotential]
+  simp
+
+/-- The birth–death point `0` of the model `x³ / 3` has Morse index `0`: its Hessian vanishes. -/
+@[simp]
+theorem morseIndex_birthDeathPotential_zero : morseIndex (birthDeathPotential 0) 0 = 0 := by
+  have h : hessianQuadraticForm (birthDeathPotential 0) 0 = 0 := by
+    ext v
+    rw [hessianQuadraticForm_real_apply, iteratedDeriv_two_birthDeathPotential]
+    simp
+  rw [morseIndex_def, h, QuadraticForm.sigNeg_zero]
 
 /-- For `s ≥ 0`, the critical points of the birth–death potential are `-√s` and `√s`, which
 coincide at the birth–death parameter `s = 0`. -/

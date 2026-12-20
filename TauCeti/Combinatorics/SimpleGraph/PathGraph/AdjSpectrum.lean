@@ -51,7 +51,7 @@ exhaust the spectrum.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4, p. 9.
 * D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
   Cambridge University Press (2010), §2.6, p. 47.
-* The open tight-binding chain spectrum was previously formalised in
+* The spectrum of the path graph adjacency matrix was previously formalised in
   `leanprover-community/physlib` (PRs #1708, #1901).
 -/
 

@@ -28,6 +28,8 @@ cyclotomic field, or in its ring of integers.
   `τ ↦ P(q)` on the upper half-plane has an analytic cusp function.
 * `TauCeti.UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem`: its `q`-expansion
   has its coefficients in `K`.
+* `TauCeti.UpperHalfPlane.map_qExpansion_tprod_one_sub_mul_qParam_pow`: a coefficient map
+  replaces the coefficients of the factors, provided both sequences are bounded.
 -/
 
 public section
@@ -67,6 +69,21 @@ theorem qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem (hh : 0 < h)
   rw [qExpansion_coeff, (cuspFunction_tprod_one_sub_mul_qParam_pow_eventuallyEq hh hc he
     ).iteratedDeriv_eq, inv_mul_eq_div]
   exact iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem hcK hc he k
+
+/-- Applying a complex field embedding to the coefficients of a monomial product's
+`q`-expansion replaces the factor coefficients by their images. No continuity of the embedding
+is required: each Taylor coefficient is determined by a finite partial product. -/
+theorem map_qExpansion_tprod_one_sub_mul_qParam_pow {σ : ℂ →+* ℂ} (hh : 0 < h)
+    (hc : ∀ n, ‖c n‖ ≤ B) {B' : ℝ} (hc' : ∀ n, ‖σ (c n)‖ ≤ B')
+    (he : ∀ n, n ≤ e n) :
+    PowerSeries.map σ (qExpansion h fun τ : ℍ ↦ ∏' n, (1 - c n * 𝕢 h τ ^ e n)) =
+      qExpansion h (fun τ : ℍ ↦ ∏' n, (1 - σ (c n) * 𝕢 h τ ^ e n)) := by
+  ext k
+  rw [PowerSeries.coeff_map, qExpansion_coeff, qExpansion_coeff,
+    (cuspFunction_tprod_one_sub_mul_qParam_pow_eventuallyEq hh hc he).iteratedDeriv_eq,
+    (cuspFunction_tprod_one_sub_mul_qParam_pow_eventuallyEq hh hc' he).iteratedDeriv_eq,
+    inv_mul_eq_div, inv_mul_eq_div]
+  exact map_iteratedDeriv_tprod_one_sub_mul_pow_div_factorial hc hc' he k
 
 end UpperHalfPlane
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements
+public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements.Basic
 import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.NormalClosure

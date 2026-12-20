@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Derivative
+public import TauCeti.RingTheory.PowerSeries.OpenDisc.Radius
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import TauCeti.RingTheory.MvPowerSeries.Primitive.GaussNorm
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
@@ -46,6 +47,8 @@ primitive is continuous for the Gauss topology.
   open disc.
 * `PowerSeries.onOpenDisc_derivative_iff`: a series lies on an open disc exactly when its
   derivative does.
+* `PowerSeries.radius_derivative` and `PowerSeries.radius_primitive`: differentiation and the
+  primitive preserve the radius of convergence.
 * `TauCeti.PowerSeries.OnOpenDisc.derivative_primitive`,
   `TauCeti.PowerSeries.OnOpenDisc.primitive_derivative`: the primitive is a right inverse of the
   derivative, and a left inverse up to the constant coefficient.
@@ -82,6 +85,17 @@ theorem onOpenDisc_derivative_iff : (d⁄dX f).OnOpenDisc R₀ ↔ f.OnOpenDisc 
   refine ⟨fun hf ↦ ?_, OnOpenDisc.derivative⟩
   rw [← sub_add_cancel f (C (constantCoeff f)), ← primitive_derivative]
   exact hf.primitive.add (onOpenDisc_C _)
+
+/-- Formal differentiation preserves the radius of convergence. -/
+@[simp]
+theorem radius_derivative (f : K⟦X⟧) : (d⁄dX f).radius = f.radius :=
+  le_antisymm (radius_le_radius_of_forall_onOpenDisc fun _ ↦ onOpenDisc_derivative_iff.mp)
+    (radius_le_radius_derivative f)
+
+/-- **Termwise integration preserves the radius of convergence.** -/
+@[simp]
+theorem radius_primitive (f : K⟦X⟧) : (primitive f).radius = f.radius := by
+  simpa using (radius_derivative (primitive f)).symm
 
 end PowerSeries
 
