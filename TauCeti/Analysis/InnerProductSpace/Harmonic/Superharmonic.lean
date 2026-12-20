@@ -358,16 +358,11 @@ theorem IsSuperharmonicOn.mono [LocallyConnectedSpace E] {V : Set E}
   lowerSemicontinuousOn := hs.lowerSemicontinuousOn.mono hVΩ
   ne_bot y hy := hs.ne_bot y (hVΩ hy)
   ballMean_le _ _ hr hsub := hs.ballMean_le hr (hsub.trans hVΩ)
-  exists_ne_top y hy := by
-    have hC : IsOpen (connectedComponentIn V y) := hV.connectedComponentIn
-    have hpos : μ.restrict (connectedComponentIn V y) ≠ 0 := by
-      rw [Ne, Measure.restrict_eq_zero]
-      exact hC.measure_ne_zero μ ⟨y, mem_connectedComponentIn hy⟩
-    have := ae_neBot.2 hpos
-    obtain ⟨z, hz, hzC⟩ := ((ae_restrict_of_ae_restrict_of_subset
-      ((connectedComponentIn_subset V y).trans hVΩ) (hs.ae_ne_top hΩ)).and
-        (ae_restrict_mem hC.measurableSet)).exists
-    exact ⟨z, hzC, hz⟩
+  exists_ne_top y hy :=
+    Measure.exists_mem_of_measure_ne_zero_of_ae
+      (hV.connectedComponentIn.measure_ne_zero μ ⟨y, mem_connectedComponentIn hy⟩)
+      (ae_restrict_of_ae_restrict_of_subset ((connectedComponentIn_subset V y).trans hVΩ)
+        (hs.ae_ne_top hΩ))
 
 /-- On every closed ball in an open domain, the mean of a superharmonic function is the Lebesgue
 average of its real part over the open ball. -/
