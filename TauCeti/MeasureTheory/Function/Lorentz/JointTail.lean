@@ -126,24 +126,9 @@ theorem eLpNorm_setLIntegral_measure_le [Finite ι]
     rw [eLpNorm_one_eq_lintegral_eNorm
       (hF.of_uncurry_right (f := fun t w ↦ F (t, w))).aestronglyMeasurable]
     simp [F]
-  -- At each level, `ρ` averages the distribution functions of the `gᵢ`.
-  rw [eNorm_eq_self]
-  have hInd (i : ι) : Measurable
-      ({w | ENNReal.ofReal t < ‖g i w‖ₑ}.indicator (fun _ ↦ (1 : ℝ≥0∞))) :=
-    measurable_const.indicator (measurableSet_lt measurable_const (hg i).eNorm)
-  have h := eLpNorm_eLpNorm_le_iSup (μ := μ) ρ hq0 (fun i ↦ (hInd i).aestronglyMeasurable)
-  have heq (w : Ω) : (fun i ↦
-      {w | ENNReal.ofReal t < ‖g i w‖ₑ}.indicator (fun _ ↦ (1 : ℝ≥0∞)) w) =
-      {i | ENNReal.ofReal t < ‖g i w‖ₑ}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
-    ext i
-    simp only [Set.indicator_apply, mem_ofPred_eq]
-  simp_rw [heq, eLpNorm_indicator_const (μ := ρ)
-    (s := {i | ENNReal.ofReal t < ‖g i _‖ₑ}) (Set.toFinite _).measurableSet.nullMeasurableSet
-    (by positivity : ENNReal.ofReal q ≠ 0) ENNReal.ofReal_ne_top] at h
-  simp_rw [eLpNorm_indicator_const
-    (measurableSet_lt measurable_const (hg _).eNorm).nullMeasurableSet
-    (by positivity : ENNReal.ofReal q ≠ 0) ENNReal.ofReal_ne_top] at h
-  rw [ENNReal.iSup_rpow_of_pos (by positivity)]
-  simpa only [eNorm_eq_self, one_mul, ENNReal.toReal_ofReal hq0.le, F] using h
+  · rw [eNorm_eq_self]
+    simpa only [F, Set.mem_ofPred_eq] using eLpNorm_measure_setOf_mem_rpow_le_iSup (μ := μ) ρ hq0
+      (s := fun i ↦ {w | ENNReal.ofReal t < ‖g i w‖ₑ})
+      (fun i ↦ measurableSet_lt measurable_const (hg i).eNorm)
 
 end MeasureTheory.Measure

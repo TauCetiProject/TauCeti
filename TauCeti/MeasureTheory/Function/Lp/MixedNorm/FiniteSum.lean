@@ -11,7 +11,6 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
-import TauCeti.MeasureTheory.Function.SimpleFunc.Fubini
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
@@ -52,29 +51,45 @@ theorem eLpNorm_eLpNorm_le_iSup {ι Ω ε : Type*} [Finite ι] [MeasurableSpace 
     (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
     eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ ≤
       ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
-  let := Fintype.ofFinite ι
   have hr0 : ENNReal.ofReal r ≠ 0 := by simpa using hr
   have hmeas := (TauCeti.aemeasurable_eLpNorm_finite hf hr0
     ENNReal.ofReal_ne_top (ρ := ρ)).aestronglyMeasurable
   refine eLpNorm_le_of_lintegral_rpow_le hr0 ENNReal.ofReal_ne_top hmeas ?_
-  simp only [ENNReal.toReal_ofReal hr.le, eNorm_eq_self]
-  have hpow (w : Ω) : eLpNorm (fun i ↦ f i w) (.ofReal r) ρ ^ r =
-      ∫⁻ i, ‖f i w‖ₑ ^ r ∂ρ := by
-    simpa only [ENNReal.toReal_ofReal hr.le] using
-      (lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 ENNReal.ofReal_ne_top
-        (μ := ρ) (f := fun i ↦ f i w) .of_discrete).symm
-  simp only [hpow]
-  have hswap : (∫⁻ i, ∫⁻ w, ‖f i w‖ₑ ^ r ∂μ ∂ρ) =
-      ∫⁻ w, ∫⁻ i, ‖f i w‖ₑ ^ r ∂ρ ∂μ :=
-    SimpleFunc.lintegral_lintegral_swap (SimpleFunc.ofFinite id)
-      (fun i ↦ (hf i).eNorm.pow_const r)
-  rw [← hswap]
-  refine lintegral_le_const (.of_forall fun i ↦ ?_)
-  have hnorm : (∫⁻ w, ‖f i w‖ₑ ^ r ∂μ) = eLpNorm (f i) (.ofReal r) μ ^ r := by
-    simpa only [ENNReal.toReal_ofReal hr.le] using
-      lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 ENNReal.ofReal_ne_top (hf i)
-  rw [hnorm]
-  exact ENNReal.rpow_le_rpow (le_iSup (fun j ↦ eLpNorm (f j) (.ofReal r) μ) i) hr.le
+  simp only [eNorm_eq_self]
+  rw [TauCeti.lintegral_eLpNorm_finite_rpow hf hr0 ENNReal.ofReal_ne_top,
+    ← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 ENNReal.ofReal_ne_top .of_discrete]
+  exact lintegral_le_const (.of_forall fun i ↦ ENNReal.rpow_le_rpow
+    (by simpa only [eNorm_eq_self] using le_iSup (fun j ↦ eLpNorm (f j) (.ofReal r) μ) i)
+    ENNReal.toReal_nonneg)
+
+/-- The `L^r` norm of the `r`-th root of the probability of membership in a finite measurable
+set family is bounded by the `r`-th root of its largest spatial measure. -/
+theorem eLpNorm_measure_setOf_mem_rpow_le_iSup {ι Ω : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace Ω] {μ : Measure Ω}
+    (ρ : Measure ι) [IsProbabilityMeasure ρ] {r : ℝ} (hr : 0 < r)
+    {s : ι → Set Ω} (hs : ∀ i, MeasurableSet (s i)) :
+    eLpNorm (fun w ↦ ρ {i | w ∈ s i} ^ (1 / r)) (.ofReal r) μ ≤
+      (⨆ i, μ (s i)) ^ (1 / r) := by
+  classical
+  have hr0 : ENNReal.ofReal r ≠ 0 := by positivity
+  have hnorm (w : Ω) :
+      eLpNorm (fun i ↦ (s i).indicator (fun _ ↦ (1 : ℝ≥0∞)) w) (.ofReal r) ρ =
+        ρ {i | w ∈ s i} ^ (1 / r) := by
+    have heq : (fun i ↦ (s i).indicator (fun _ ↦ (1 : ℝ≥0∞)) w) =
+        {i | w ∈ s i}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
+      ext i
+      simp only [Set.indicator_apply, Set.mem_ofPred_eq]
+    rw [heq, eLpNorm_indicator_const (Set.toFinite _).measurableSet.nullMeasurableSet
+      hr0 ENNReal.ofReal_ne_top]
+    simp only [eNorm_eq_self, one_mul, ENNReal.toReal_ofReal hr.le]
+  have hcoord (i : ι) : eLpNorm ((s i).indicator (fun _ ↦ (1 : ℝ≥0∞))) (.ofReal r) μ =
+      μ (s i) ^ (1 / r) := by
+    rw [eLpNorm_indicator_const (hs i).nullMeasurableSet hr0 ENNReal.ofReal_ne_top]
+    simp only [eNorm_eq_self, one_mul, ENNReal.toReal_ofReal hr.le]
+  have h := eLpNorm_eLpNorm_le_iSup (μ := μ) ρ hr
+    (f := fun i ↦ (s i).indicator (fun _ ↦ (1 : ℝ≥0∞)))
+    (fun i ↦ (measurable_const.indicator (hs i)).aestronglyMeasurable)
+  simpa only [hnorm, hcoord, ENNReal.iSup_rpow_of_pos (by positivity : 0 < 1 / r)] using h
 
 end MeasureTheory.Measure
 

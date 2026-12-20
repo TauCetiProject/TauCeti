@@ -49,22 +49,24 @@ theorem aemeasurable_eLpNorm_finite [TopologicalSpace E] [ContinuousENorm E]
   exact (Finset.aemeasurable_fun_sum _ fun i _ ↦
     ((hf i).eNorm.pow_const _).mul_const _).pow_const _
 
-/-- Finite weighted Lᵖ norms commute with the Bochner Lᵖ norm, in powered integral form.
-Neither measure is required to be σ-finite. -/
-theorem lintegral_eLpNorm_finite_rpow (f : ι → Lp E p μ) (hp : p ≠ ∞) :
-    ∫⁻ t, eLpNorm (fun i ↦ f i t) p ρ ^ p.toReal ∂μ = eLpNorm f p ρ ^ p.toReal := by
+omit [NormedAddCommGroup E] [Fact (1 ≤ p)] in
+/-- Finite weighted Lᵖ norms commute with the spatial Lᵖ seminorm, in powered integral form.
+Neither measure is required to be σ-finite, and the functions need only be a.e. strongly
+measurable with continuous extended norm. -/
+theorem lintegral_eLpNorm_finite_rpow [TopologicalSpace E] [ContinuousENorm E]
+    {f : ι → α → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    ∫⁻ t, eLpNorm (fun i ↦ f i t) p ρ ^ p.toReal ∂μ =
+      eLpNorm (fun i ↦ eLpNorm (f i) p μ) p ρ ^ p.toReal := by
   let := Fintype.ofFinite ι
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   simp_rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp
-    (AEStronglyMeasurable.of_discrete), lintegral_fintype]
+    (AEStronglyMeasurable.of_discrete), eNorm_eq_self, lintegral_fintype]
   rw [lintegral_finsetSum']
   · apply Finset.sum_congr rfl
     intro i _
-    rw [lintegral_mul_const'' _ ((Lp.aestronglyMeasurable (f i)).eNorm.pow_const _),
-      lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable (f i)),
-      Lp.eNorm_def]
+    rw [lintegral_mul_const'' _ ((hf i).eNorm.pow_const _),
+      lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (hf i)]
   · intro i _
-    exact ((Lp.aestronglyMeasurable (f i)).eNorm.pow_const _).mul_const _
+    exact ((hf i).eNorm.pow_const _).mul_const _
 
 /-- An a.e. comparison between finite section norms gives the same comparison for the
 Lᵖ-valued families, with no change in the constant. The two finite index sets and their
@@ -76,8 +78,12 @@ theorem eLpNorm_le_mul_of_ae_section_le (f : ι → Lp E p μ) (g : κ → Lp F 
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos hp0 hp), ENNReal.mul_rpow_of_nonneg _ _
     (ENNReal.toReal_nonneg)]
-  rw [← lintegral_eLpNorm_finite_rpow f hp,
-    ← lintegral_eLpNorm_finite_rpow g hp,
+  have hf := lintegral_eLpNorm_finite_rpow (fun i ↦ Lp.aestronglyMeasurable (f i)) hp0 hp
+    (ρ := ρ)
+  have hg := lintegral_eLpNorm_finite_rpow (fun i ↦ Lp.aestronglyMeasurable (g i)) hp0 hp
+    (ρ := σ)
+  simp only [← Lp.eNorm_def, eLpNorm_eNorm _ .of_discrete] at hf hg
+  rw [← hf, ← hg,
     ← lintegral_const_mul'' _ ((aemeasurable_eLpNorm_finite
       (fun i ↦ Lp.aestronglyMeasurable (g i)) hp0 hp).pow_const _)]
   exact lintegral_mono_ae (h.mono fun t ht ↦ by

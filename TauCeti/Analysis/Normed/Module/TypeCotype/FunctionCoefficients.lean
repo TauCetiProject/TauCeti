@@ -159,24 +159,26 @@ theorem exists_isProbabilityMeasure_lawNorm_smul_le [Nonempty ι] [MeasurableSpa
   rw [ENNReal.toReal_ofReal hq0.le] at hmix
   refine ⟨μ, hμ, fun a ↦ ?_⟩
   -- Pass from Pisier's mixed domination to domination by the tail integral.
-  have hLor := T.eNorm_apply_le_mul_setLIntegral_of_forall_le μ hq
-    (C := ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν (.ofReal q) x) (fun g ↦ ?_)
+  have hbound (g : C(ι, 𝕜)) : ‖T g‖ₑ ≤
+      (ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν (.ofReal q) x) *
+        (∫⁻ i, ‖g i‖ₑ ∂μ) ^ (1 / q) * ‖g‖ₑ ^ (1 - 1 / q) := by
+    have hexp : 0 ≤ 1 - 1 / q := sub_nonneg.2 (div_le_one_of_le₀ hq hq0.le)
+    have h₁ : ENNReal.ofReal ((∫ t, ‖g t‖ ∂μ) ^ (1 / q)) = (∫⁻ t, ‖g t‖ₑ ∂μ) ^ (1 / q) := by
+      rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
+        ofReal_integral_norm_eq_lintegral_eNorm .of_finite]
+    have h₂ : ENNReal.ofReal (‖g‖ ^ (1 - 1 / q)) = ‖g‖ₑ ^ (1 - 1 / q) := by
+      rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hexp, ofReal_norm]
+    have h₃ : ENNReal.ofReal (C * (lawNorm ν (.ofReal q) x).toReal) =
+        C * lawNorm ν (.ofReal q) x := by
+      rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hx]
+    calc ‖T g‖ₑ = ENNReal.ofReal ‖T g‖ := (ofReal_norm _).symm
+      _ ≤ _ := ENNReal.ofReal_le_ofReal (hmix g)
+      _ = _ := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+          ENNReal.ofReal_mul (by positivity), h₁, h₂, h₃, ← mul_assoc]
+  have hLor := T.eNorm_apply_le_mul_setLIntegral_of_forall_le μ hq hbound
     ⟨a, continuous_of_discreteTopology⟩
-  · simpa [hT] using hLor
-  have hexp : 0 ≤ 1 - 1 / q := sub_nonneg.2 (div_le_one_of_le₀ hq hq0.le)
-  have h₁ : ENNReal.ofReal ((∫ t, ‖g t‖ ∂μ) ^ (1 / q)) = (∫⁻ t, ‖g t‖ₑ ∂μ) ^ (1 / q) := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-      ofReal_integral_norm_eq_lintegral_eNorm .of_finite]
-  have h₂ : ENNReal.ofReal (‖g‖ ^ (1 - 1 / q)) = ‖g‖ₑ ^ (1 - 1 / q) := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hexp, ofReal_norm]
-  have h₃ : ENNReal.ofReal (C * (lawNorm ν (.ofReal q) x).toReal) =
-      C * lawNorm ν (.ofReal q) x := by
-    rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hx]
-  calc ‖T g‖ₑ = ENNReal.ofReal ‖T g‖ := (ofReal_norm _).symm
-    _ ≤ _ := ENNReal.ofReal_le_ofReal (hmix g)
-    _ = _ := by
-      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_mul (by positivity), h₁, h₂, h₃, ← mul_assoc]
+  simpa only [hT, ContinuousMap.coe_mk] using hLor
 
 section FunctionCoefficients
 
