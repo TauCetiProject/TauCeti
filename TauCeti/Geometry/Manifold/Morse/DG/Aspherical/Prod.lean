@@ -216,8 +216,7 @@ theorem exists_twistedDifferential_barraudCorneaCocycle_prod_eq
     rw [h₁, h₂, ← hXs.mapDomainRingEquiv_loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod hYs hf
       hg 𝔬 𝔬' hdense₁ hdense₂ hdense hθ₁ hθ₂ hθ hc₁ hc₂ hc hind₁ hind₂ hind S₁ S₂ S hS₁ hS₂ hS,
       Equiv.symm_apply_apply, Equiv.symm_apply_apply, TwistingCocycle.map_m,
-      loopChainToGroupAlgebraDGAlgHom_apply]
-    rfl
+      loopChainToGroupAlgebraDGAlgHom_apply, RingEquiv.coe_toRingHom]
   have key := twistedDifferential_trivialGrading_zero_comp_comp_symm (R := R) Φ.toRingHom e hmn
   obtain ⟨w', hw'⟩ := exists_twistedDifferential_tensorGroupAlgebraMatrix_eq ind₁ m₁.m m₂.m
     (fun _ _ ↦ m₁.m_eq_zero_of_add_one_ne_of_trivialGrading) m₁.sum_m_mul_m_of_trivialGrading
@@ -225,7 +224,7 @@ theorem exists_twistedDifferential_barraudCorneaCocycle_prod_eq
     (fun q ↦ by
       simp only [m₂, TwistingCocycle.map_m, loopChainToGroupAlgebraDGAlgHom_apply,
         augmentation_loopChainToGroupAlgebra, hm₂]) hres₁ hres₂ (Φ.toRingHom ∘ v ∘ e.symm)
-    (by rw [key, hv]; rfl)
+    (by rw [key, hv]; ext; simp)
     (by simpa [Φ, e] using hvq)
   -- Pulling a primitive of the image of `v` back along `Φ` and `e` gives a primitive of `v`.
   refine ⟨Φ.symm ∘ w' ∘ e, funext fun z ↦ Φ.injective ?_⟩
@@ -367,8 +366,7 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_pr
       ind (e.symm (p, q)) = ind₁ p + ind₂ q := by
     rw [hind, manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
       (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)), hind₁, hind₂]
-    push_cast
-    rfl
+    exact Int.natCast_add _ _
   -- So the pair of minima is the unique critical point of least index of the product.
   have hq (x) (hx : x ≠ e.symm (q₁, q₂)) : ind (e.symm (q₁, q₂)) < ind x := by
     obtain ⟨⟨p, q⟩, rfl⟩ := e.symm.surjective x
@@ -395,11 +393,9 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_pr
     hq hind (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable) (fun _ hxq w ↦ hS hxq w) hμ hΓ
     (hXs.exists_twistedDifferential_barraudCorneaCocycle_prod_eq hYs hf hg 𝔬 𝔬' hdense₁ hdense₂
       hdense hθ₁ hθ₂ hθ hc₁ hc₂ hc hind₁ hind₂ hind S₁ S₂ S hS₁ hS₂ hS hres₁
-      (fun y ↦ loopChainToGroupAlgebra_eq_zero_of_mem
-        (by rcases eq_or_ne y q₂ with rfl | h
-            · omega
-            · linarith [hq₂ y h])
-        ((hY.barraudCorneaCocycle hg hdense₂ hθ₂ hc₂ S₂).mem_graded q₂ y))
+      (fun y ↦ by
+        rw [TwistingCocycle.m_eq_zero_of_le _ ((eq_or_ne y q₂).elim (fun h ↦ h ▸ le_rfl)
+          fun h ↦ (hq₂ y h).le), map_zero])
       (loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero_of_trajectorySign
         (h := hYs) hg hdense₂ hθ₂ hc₂ hind₂ S₂ 𝔬' huniq₂ fun _ hxq w ↦ hS₂ hxq w) hres₂)
     τ hW hpW u w hu hw

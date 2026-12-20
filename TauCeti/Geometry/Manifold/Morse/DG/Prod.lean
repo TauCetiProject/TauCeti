@@ -424,7 +424,11 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne
 
 include hXs hYs hf hg hind₁ hind₂ hind in
 /-- **The truncated cocycle of a product is the tensor product of the truncated cocycles of the
-factors.** Under the chain systems of the two previous theorems, read through the isomorphism
+factors.** Suppose that the chain systems `S₁`, `S₂` and `S` of `f`, `g` and the separated sum
+are graded by the Morse index and give each trajectory of index difference one its sign, for the
+orientations `𝔬`, `𝔬'` and `𝔬.prod 𝔬'` (the hypotheses of
+`loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right` and
+`loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left`). Read through the isomorphism
 `R[π₁(Y₁ × Y₂)] ≅ R[π₁(Y₁) × π₁(Y₂)]` induced by `FundamentalGroup.prodMulEquiv`, the image in the
 group ring of the entry from `(p, q)` to `(p', q')` of the Barraud–Cornea cocycle of the product is
 the entry of the tensor product `TauCeti.tensorGroupAlgebraMatrix` of the images of the cocycles of
@@ -482,16 +486,9 @@ theorem mapDomainRingEquiv_loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod
   by_cases hp : p = p'
   · subst hp
     by_cases hq : q = q'
-    · -- Diagonal entries have degree `1`, which the truncation kills.
+    · -- Diagonal entries of a twisting cocycle vanish by one-sidedness.
       subst hq
-      rw [loopChainToGroupAlgebra_eq_zero_of_mem (by omega)
-          ((hX.barraudCorneaCocycle hf hdense₁ hθ₁ hc₁ S₁).mem_graded p p),
-        loopChainToGroupAlgebra_eq_zero_of_mem (by omega)
-          ((hY.barraudCorneaCocycle hg hdense₂ hθ₂ hc₂ S₂).mem_graded q q),
-        loopChainToGroupAlgebra_eq_zero_of_mem (by omega)
-          (((hX.prod hY).barraudCorneaCocycle (hf.comp_fst_add_comp_snd_chartedSpaceProd hg)
-            hdense hθ hc S).mem_graded _ _)]
-      simp
+      simp [TwistingCocycle.m_self]
     · rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left hXs hYs hf hg 𝔬 𝔬' hdense₂
         hdense hθ₂ hθ hc₂ hc hind₂ hind S₂ S hS₂ hS, map_zsmul, hΦ, hind₁]
       simp [hq, Units.smul_def, Int.coe_negOnePow_natCast]

@@ -264,10 +264,11 @@ theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠
     m.m x y = 0 :=
   ((mem_trivialGrading_iff R A).1 (m.mem_graded x y)).resolve_left (by omega)
 
-/-- **A twisting cocycle over a trivially graded algebra squares to zero**: in the twisting
-equation, whose left side vanishes with the differential, only the terms of index difference one
-survive, each with the sign `-1`. -/
+/-- **A twisting cocycle over a trivially graded algebra with zero differential squares to zero**:
+`∑ z, m x z * m z y = 0`. -/
 theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
+  -- In the twisting equation, whose left side vanishes with the differential, only the terms of
+  -- index difference one survive, each with the sign `-1`.
   have htw := m.twisting x y
   have hterm (z : P) :
       (ind x - ind z).negOnePow • (m.m x z * m.m z y) = -(m.m x z * m.m z y) := by
