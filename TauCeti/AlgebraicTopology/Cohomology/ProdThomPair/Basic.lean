@@ -102,28 +102,28 @@ variable {B : Type w} [TopologicalSpace B] [ContractibleSpace B]
 of relative singular cohomology, with inverse given by pullback along projection. -/
 def prodThomPairFiberSingularCohomologyIso (b : B) (n : ℕ) :
     (prodThomPair B F).singularCohomology R k M n ≅
-      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R k M n where
-  hom := TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n
-  inv := TopPair.singularCohomologyMap (prodThomPairSnd B F) n
-  hom_inv_id := by
-    rw [← TopPair.singularCohomologyMap_comp,
-      (prodThomPairSndCompFiberMapHomotopy F b).congr_singularCohomologyMap R k M n,
-      TopPair.singularCohomologyMap_id]
-  inv_hom_id := by
-    rw [← TopPair.singularCohomologyMap_comp, prodThomPairFiberMap_comp_prodThomPairSnd,
-      TopPair.singularCohomologyMap_id]
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R k M n :=
+  (((prodThomPairSingularChainHomotopyEquiv F R b).linearYonedaFunctorMap k M).toHomologyIso n).symm
 
 /-- The forward map is cohomology of fibre inclusion. -/
 @[simp]
 theorem prodThomPairFiberSingularCohomologyIso_hom (b : B) (n : ℕ) :
     (prodThomPairFiberSingularCohomologyIso F R k M b n).hom =
-      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n := (rfl)
+      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n := by
+  rw [prodThomPairFiberSingularCohomologyIso, Iso.symm_hom,
+    HomotopyEquiv.toHomologyIso_inv, HomotopyEquiv.linearYonedaFunctorMap_inv,
+    prodThomPairSingularChainHomotopyEquiv_inv]
+  rfl
 
 /-- The inverse map is cohomology of projection. -/
 @[simp]
 theorem prodThomPairFiberSingularCohomologyIso_inv (b : B) (n : ℕ) :
     (prodThomPairFiberSingularCohomologyIso F R k M b n).inv =
-      TopPair.singularCohomologyMap (prodThomPairSnd B F) n := (rfl)
+      TopPair.singularCohomologyMap (prodThomPairSnd B F) n := by
+  rw [prodThomPairFiberSingularCohomologyIso, Iso.symm_inv,
+    HomotopyEquiv.toHomologyIso_hom, HomotopyEquiv.linearYonedaFunctorMap_hom,
+    prodThomPairSingularChainHomotopyEquiv_hom]
+  rfl
 
 end ContractibleBase
 

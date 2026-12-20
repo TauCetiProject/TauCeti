@@ -277,19 +277,9 @@ def prodThomPairSndCompFiberMapHomotopy (b : B) :
     (B := {p : TopCat.of (B × F) | p.2 ≠ 0})
     (B' := {p : TopCat.of (B × F) | p.2 ≠ 0})
     (H.prodMap (ContinuousMap.Homotopy.refl (ContinuousMap.id F))) (fun _ _ hx ↦ hx)
-  have h₀ : TopPair.Hom.fst (prodThomPairSnd B F ≫ prodThomPairFiberMap F b) =
-      TopCat.ofHom ((ContinuousMap.const B b).prodMap (ContinuousMap.id F)) := by
-    ext p
-    rw [TopPair.Hom.fst_comp, TopCat.comp_app, prodThomPairSnd_fst_apply,
-      prodThomPairFiberMap_fst_apply]
-    rfl
-  have h₁ : TopPair.Hom.fst (𝟙 (prodThomPair B F)) =
-      TopCat.ofHom ((ContinuousMap.id B).prodMap (ContinuousMap.id F)) := by
-    ext p
-    rfl
   convert G using 1
-  · exact TopPair.hom_ext_of_fst _ (h₀.trans (TopPair.ofSubsetMap_fst _ _).symm)
-  · exact TopPair.hom_ext_of_fst _ (h₁.trans (TopPair.ofSubsetMap_fst _ _).symm)
+  · exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext <;> rfl)
+  · exact (prodThomPairMap_id F).symm
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 
