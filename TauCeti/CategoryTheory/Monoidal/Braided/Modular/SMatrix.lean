@@ -230,7 +230,7 @@ theorem simpleDim_ne_zero (i : SimpleClasses C) [FiniteDimensional k (i.repr ⟶
     (bijective_algebraMap_end_of_simple k i.repr).surjective ?_
   have h0 : End.of (leftDim i.repr) = 0 :=
     (endAlgEquivOfSimple k (𝟙_ C)).injective (by simpa [simpleDim_def] using h)
-  exact congrArg End.asHom h0
+  simpa using congrArg End.asHom h0
 
 end Semisimple
 

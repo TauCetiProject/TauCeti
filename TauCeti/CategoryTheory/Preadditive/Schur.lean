@@ -111,7 +111,7 @@ theorem _root_.CategoryTheory.Iso.endAlgEquivOfSimple_conj {X Y : C} [Simple X] 
     endAlgEquivOfSimple_smul_id (End.of f)
   rw [endAlgEquivOfSimple_apply_eq_iff]
   dsimp only
-  nth_rw 1 [← hf]
+  conv_lhs => rw [← hf]
   rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, e.inv_hom_id]
 
 section Pairing
