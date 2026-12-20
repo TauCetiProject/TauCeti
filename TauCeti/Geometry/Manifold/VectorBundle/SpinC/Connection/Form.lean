@@ -195,6 +195,16 @@ theorem connectionForm_def :
         ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs) A A' :=
   (rfl)
 
+/-- **The `Spinᶜ` connection form is a lift.** The `Spinᶜ` connection form of `A` and `A'` is the
+lift `e⁻¹ ∘ f^* (pr₁^* A, pr₂^* A')` of the pair along `f : p ↦ (frame of p, [p, 1])`, through the
+isomorphism `e : spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem connectionForm_eq_liftForm :
+    s.connectionForm hs A A' =
+      FiberProd.liftForm ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs)
+        (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ) A A' :=
+  (connectionForm_def s hs A A').trans ((FiberProd.spinCConnectionForm_def _ _ _ A A').trans
+    (by rw [realToOrthogonalProdDetGroupLieAlgebraEquiv_def]))
+
 /-- **The `Spinᶜ` connection form is a connection form**, for connection forms `A` on the
 orthonormal frame bundle and `A'` on the determinant circle bundle. -/
 theorem isConnectionForm_connectionForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :

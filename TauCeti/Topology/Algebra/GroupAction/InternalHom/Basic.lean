@@ -65,6 +65,8 @@ of a short exact sequence of finite `𝔽_p[G]`-modules.
   (`TauCeti.InternalHom.smul_eq_self_iff` on the carrier); so `φ` is fixed by all of `G` exactly
   when it is `G`-equivariant (`TauCeti.forall_homAction_eq_self_iff`, and
   `TauCeti.InternalHom.mem_fixedPoints_iff` on the carrier).
+* `TauCeti.homAction_apply_eq_of_smul_eq_nsmul`: if `g` multiplies `m` and all of `N` by the same
+  `n`, then evaluation at `m` is invariant under `g`.
 * `TauCeti.InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`: if `g` acts by negation on
   `M` and trivially on `N`, and zero is the only self-negative element of `N`, then the only
   internal hom fixed by `g` is zero.
@@ -240,6 +242,16 @@ theorem homAction_eq_self_iff {g : G} {φ : M →+ N} :
   · intro h
     ext m
     rw [homAction_apply, ← h, smul_inv_smul]
+
+/-- **Evaluation at an eigenvector is invariant.** If `g` multiplies `m` by `n`, and multiplies
+every element of `N` by the same `n`, then `homAction g φ` and `φ` have the same value at `m`. For
+`N = μ_d` and `n` the value at `g` of the cyclotomic character, this is the invariance of the
+evaluation at an element that `g` raises to its cyclotomic power. -/
+theorem homAction_apply_eq_of_smul_eq_nsmul {g : G} {n : ℕ} {m : M} (hm : g • m = n • m)
+    (hN : ∀ y : N, g • y = n • y) (φ : M →+ N) : homAction g φ m = φ m := by
+  -- `n • (g⁻¹ • m) = g⁻¹ • (g • m) = m`.
+  have h : n • (g⁻¹ • m) = m := by rw [smul_comm, ← hm, inv_smul_smul]
+  rw [homAction_apply, hN, ← map_nsmul, h]
 
 /-- The fixed points of the conjugation action are exactly the `G`-equivariant homomorphisms. -/
 theorem forall_homAction_eq_self_iff {φ : M →+ N} :

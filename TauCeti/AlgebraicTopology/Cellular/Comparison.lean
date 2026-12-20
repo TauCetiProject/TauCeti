@@ -146,7 +146,7 @@ lemma isIso_homologyMap_skeletonBasePairToComplex_fst {m k : ℕ} (hk : k < m)
   -- A compact subset of the complex lies in a skeleton, so singular homology of the complex is
   -- the colimit of the singular homology of its skeleta.
   have hc := isColimitMapCoconeSingularHomology R k (skeletonCocone C)
-    (isEmbedding_skeletonCocone_ι_app C) fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK
+    (isEmbedding_skeletonCocone_ι_app C) fun _ hK _ ↦ exists_subset_range_skeletonCocone_ι_app C hK
   -- From the `m`-skeleton on, the diagram of homology objects in degree `k` is constant.
   have hconst : (skeletonFunctor C ⋙
       (AlgebraicTopology.singularHomologyFunctor A k).obj R).IsEventuallyConstantFrom (m + 1) :=
