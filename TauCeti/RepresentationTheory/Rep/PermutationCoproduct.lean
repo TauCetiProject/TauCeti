@@ -90,7 +90,8 @@ section Tensor
 
 open CategoryTheory Limits MonoidalCategory
 
-variable {k G X ι : Type u} [CommRing k] [Group G] [MulAction G X] {x : ι → X}
+variable {k X : Type u} {G : Type v} {ι : Type w'} [CommRing k] [Group G] [MulAction G X]
+  {x : ι → X}
 
 /-- The tensor of a permutation representation with a representation is the coproduct of the
 tensors over the orbits. -/

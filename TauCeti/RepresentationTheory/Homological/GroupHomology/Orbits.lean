@@ -107,9 +107,10 @@ variable {k G : Type u} [CommRing k] [Group G] {X : Type u} [MulAction G X]
 private def stabilizerIsoOrbit (x : X) (M : Rep.{u} k G) (n : ℕ) :
     groupHomology (res (stabilizer G x).subtype M) n ≅
       groupHomology (Rep.ofMulAction k G (orbit G x) ⊗ M) n :=
-  have := isIso_map_inclusion_of_eq (TauCeti.stabilizer_mk_orbit (G := G) x) M n
-  (asIso (map (Subgroup.inclusion (TauCeti.stabilizer_mk_orbit (G := G) x).le)
-    (resInclusionHom M (TauCeti.stabilizer_mk_orbit x).le) n)).symm ≪≫
+  have h := TauCeti.stabilizer_mk_orbit (⟨x, mem_orbit_self x⟩ : orbit G x)
+  have := isIso_map_inclusion_of_eq h M n
+  (asIso (map (Subgroup.inclusion h.le)
+    (resInclusionHom M h.le) n)).symm ≪≫
     (ofMulActionTensorStabilizerIso (⟨x, mem_orbit_self x⟩ : orbit G x) M n).symm
 
 /-- Inclusion of the orbit gives the stabilizer map on homology. -/
@@ -118,7 +119,8 @@ private theorem stabilizerIsoOrbit_hom_comp (x : X) (M : Rep.{u} k G) (n : ℕ) 
       map (MonoidHom.id G) (((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
         Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X) ▷ M) n =
       map (stabilizer G x).subtype (stabilizerSingleTensorHom x M) n := by
-  have := isIso_map_inclusion_of_eq (TauCeti.stabilizer_mk_orbit (G := G) x) M n
+  have h := TauCeti.stabilizer_mk_orbit (⟨x, mem_orbit_self x⟩ : orbit G x)
+  have := isIso_map_inclusion_of_eq h M n
   simp only [stabilizerIsoOrbit, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc]
   rw [IsIso.inv_comp_eq, ofMulActionTensorStabilizerIso_inv]
   let F : Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X :=
@@ -128,7 +130,7 @@ private theorem stabilizerIsoOrbit_hom_comp (x : X) (M : Rep.{u} k G) (n : ℕ) 
     ((MulAction.orbitInclusion G x).toRepRes_hom_single (φ := MonoidHom.id G) _ (1 : k)).trans
       congr(MonoidAlgebra.single $(MulAction.orbitInclusion_apply G x ⟨x, mem_orbit_self x⟩) 1)
   exact map_stabilizerSingleTensorHom_comp_map_whiskerRight F hF
-    (TauCeti.stabilizer_mk_orbit x).le M n
+    h.le M n
 
 variable {ι : Type u} {x : ι → X} (M : Rep.{u} k G)
   (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (n : ℕ)
