@@ -21,9 +21,8 @@ consistent completed diagram for the target degree function. Because it passes t
 classification and reconstruction, it acts on consistent classes only and does not require a
 common sequence of polyhedral complexes for the two degree filtrations.
 
-The comparison respects identity, inverses, and composition, sends reconstructed classes to
-reconstructed classes, and acts on finite-order classes through the cutoff modulus of the
-underlying group comparison. For a positive scaling `d.scale c` of the degree function, the
+The comparison respects identity, inverses, and composition and sends reconstructed classes
+to reconstructed classes. For a positive scaling `d.scale c` of the degree function, the
 order-`k` class of the rescaled diagram corresponds to the order-`⌊k / c⌋` class of the original
 diagram via `TauCeti.PositiveDegrees.truncatedScaleEquiv`; in particular, scaling by `2` shifts
 the first visible cutoff of a degree-`1` homogeneous exponential from order `1` to order `2`.
@@ -163,7 +162,7 @@ section Scale
 
 variable (c : ℕ) [NeZero c]
 
-/-- Under a positive scaling `c • d`, the order-`k` finite class corresponds to the original
+/-- Under a positive scaling `d.scale c`, the order-`k` finite class corresponds to the original
 order-`⌊k / c⌋` class via the scaled truncation equivalence. -/
 theorem finiteReconstructionEquiv_levelClass_consistentChangeDegreeEquiv_scale (k : ℕ)
     (x : Quotient (CompletedDiagram.consistentSetoid s d ℒ)) :
@@ -175,7 +174,7 @@ theorem finiteReconstructionEquiv_levelClass_consistentChangeDegreeEquiv_scale (
   rw [finiteReconstructionEquiv_levelClass, reconstructionEquiv_consistentChangeDegreeEquiv,
     projection_changeDegreeEquiv_scale, finiteReconstructionEquiv_levelClass]
 
-/-- Under the reverse scaling from `c • d` back to `d`, the order-`k` finite class is computed
+/-- Under the reverse scaling from `d.scale c` back to `d`, the order-`k` finite class is computed
 from the scaled order-`c * k` class. -/
 theorem finiteReconstructionEquiv_levelClass_consistentChangeDegreeEquiv_scale_symm (k : ℕ)
     (x : Quotient (CompletedDiagram.consistentSetoid s (d.scale c) ℒ)) :
