@@ -31,7 +31,9 @@ elements of any other grading, and so do the coordinates of the idempotents on t
 grading other than `1`
 (`TauCeti.StrandsAlgebra.oneStrandChordCoord_eq_zero_of_mem_matchedSummandGradedPart`,
 `TauCeti.StrandsAlgebra.oneStrandIdemCoord_eq_zero_of_mem_matchedSummandGradedPart`). This is
-what grading a module whose operations read the coordinates of their inputs needs.
+what grading a module whose operations read the coordinates of their inputs needs. In particular,
+a homogeneous element of a grading `g ≠ 1` which only one chord has is a multiple of that chord
+(`TauCeti.StrandsAlgebra.mem_span_singleton_oneStrandChord_of_mem_matchedSummandGradedPart`).
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ what grading a module whose operations read the coordinates of their inputs need
 * `TauCeti.StrandsAlgebra.oneStrandChordCoord_eq_zero_of_mem_matchedSummandGradedPart`,
   `TauCeti.StrandsAlgebra.oneStrandIdemCoord_eq_zero_of_mem_matchedSummandGradedPart`: the
   coordinates of homogeneous elements.
+* `TauCeti.StrandsAlgebra.mem_span_singleton_oneStrandChord_of_mem_matchedSummandGradedPart`: a
+  homogeneous element of a grading which only one chord has is a multiple of it.
 
 ## References
 
@@ -145,6 +149,31 @@ theorem oneStrandIdemCoord_eq_zero_of_mem_matchedSummandGradedPart {g : StrandGr
   rw [← basis_repr_apply_idOn_singleton M ha x]
   by_contra hne
   exact hg ((mem_gradedPart.1 hx _ (Finsupp.mem_support_iff.2 hne)).symm.trans (grading_idOn _))
+
+omit [DecidableEq β] in
+/-- **A homogeneous element of a grading carried by a single chord is a multiple of that chord.**
+If `g ≠ 1` and the chord from `a` to `b` is the only chord of grading `g`, then every element of
+the summand with one strand of grading `g` is a multiple of this chord: its coordinates on the
+idempotents and on the other chords vanish. -/
+theorem mem_span_singleton_oneStrandChord_of_mem_matchedSummandGradedPart
+    {g : StrandGradingGroup α} {x : matchedSummand R M 1}
+    (hx : x ∈ matchedSummandGradedPart R M 1 g) (hg : g ≠ 1) {a b : α} (hab : a < b)
+    (hchord : ∀ u v (huv : u < v), (single u v huv.le).grading = g → u = a ∧ v = b) :
+    x ∈ R ∙ oneStrandChord R M hab := by
+  classical
+  rw [← (oneStrandSummandBasis R M).sum_repr x]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rcases i with p | ⟨⟨u, v⟩, huv⟩
+  · rw [← Module.Basis.coord_apply, ← oneStrandIdemCoord_eq_coord,
+      oneStrandIdemCoord_eq_zero_of_mem_matchedSummandGradedPart hx hg p, zero_smul]
+    exact zero_mem _
+  · by_cases hug : (single u v huv.le).grading = g
+    · obtain ⟨rfl, rfl⟩ := hchord u v huv hug
+      rw [oneStrandSummandBasis_inr]
+      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+    · rw [← Module.Basis.coord_apply, ← oneStrandChordCoord_eq_coord,
+        oneStrandChordCoord_eq_zero_of_mem_matchedSummandGradedPart hx huv hug, zero_smul]
+      exact zero_mem _
 
 end OneStrand
 

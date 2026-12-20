@@ -58,6 +58,10 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
+* `TauCeti.IsotropicSplitting.zeroTerm_of_isEmpty`,
+  `TauCeti.IsotropicSplitting.zeroTerm_evalCLM_zero`: over the zero space, for a finite `μ` and a
+  nonzero `θ₀`, the zero term is `f ↦ θ₀(vac)⁻¹ ℓ_D(f) · vac`; for evaluation at the point it is
+  `f ↦ ℓ_D(f) · vac`.
 * `TauCeti.IsotropicSplitting.apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec`: for any
   `μ` and `θ₀` and lattice-invariant `θ`, the value `θ₀(ev_D f)` is invariant under rational
   translations in the span of `k` and the core.
@@ -361,6 +365,47 @@ theorem kMean_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.kMean W μ hθ (W.dataHeisenbergRep s (D.kVec b) f) = D.kMean W μ hθ f :=
   HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ b f
+
+/-- **Over the zero space the zero term is a multiple of the mean along `k`**: when the core `V₀`
+is the zero space (`n₀` empty), for a finite measure `μ`, a form `θ` invariant under the rational
+vectors of `V` and a nonzero form `θ₀` on `𝒮(V₀)`, the zero term is
+`ev_D f = θ₀(vac)⁻¹ ℓ_D(f) · vac`. -/
+theorem zeroTerm_of_isEmpty [IsEmpty n₀] (hθ₀ : θ₀ ≠ 0) :
+    D.zeroTerm W μ θ θ₀ =
+      ((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀) := by
+  -- On the zero space every vector is `v 0 • vac`, so `θ₀ v = v 0 · θ₀(vac)` with `θ₀(vac) ≠ 0`.
+  have hv (v : W.spaceOfData s₀) : v = v 0 • W.dataVacuum s₀ := by
+    ext x
+    rw [Subsingleton.elim x 0, ReproducingModel.smul_apply, dataVacuum_eq, vacuum_apply_zero,
+      mul_one]
+  have hθv (v : W.spaceOfData s₀) : θ₀ v = v 0 * θ₀ (W.dataVacuum s₀) := by
+    conv_lhs => rw [hv v]
+    rw [map_smul, smul_eq_mul]
+  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := fun hc ↦ hθ₀ (ContinuousLinearMap.ext fun v ↦ by
+    rw [hθv, hc, mul_zero]
+    rfl)
+  have hL : D.HasZeroTermValues W μ θ θ₀
+      (((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀)) :=
+    (hasZeroTermValues_iff _ _ _).2 fun f y ↦ by
+      simp only [Subsingleton.elim y 0, map_zero, zero_add,
+        HeisenbergDatum.Representation.zero_apply, ContinuousLinearMap.smulRight_apply, map_smul,
+        _root_.smul_apply, smul_eq_mul]
+      rw [mul_right_comm, inv_mul_cancel₀ hc, one_mul, kMean_apply]
+  ext1 f
+  have h := (D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ ⟨_, hL⟩ f 0).trans (hL f 0).symm
+  rw [HeisenbergDatum.Representation.zero_apply, HeisenbergDatum.Representation.zero_apply] at h
+  rw [hv (D.zeroTerm W μ θ θ₀ f), mul_right_cancel₀ hc ((hθv _).symm.trans (h.trans (hθv _)))]
+  exact (hv _).symm
+
+/-- **Over the zero space the zero term is the mean along `k`**: when the core `V₀` is the zero
+space (`n₀` empty), for a finite measure `μ`, a form `θ` invariant under the rational vectors of
+`V`, and evaluation at the point as the form on `𝒮(V₀)`, the zero term is
+`ev_D f = ℓ_D(f) · vac`. -/
+theorem zeroTerm_evalCLM_zero [IsEmpty n₀] :
+    D.zeroTerm W μ θ (evalCLM 0) = (D.kMean W μ hθ).smulRight (W.dataVacuum s₀) := by
+  have h : evalCLM 0 (W.dataVacuum s₀) = 1 := by
+    rw [evalCLM_apply, dataVacuum_eq, vacuum_apply_zero]
+  rw [D.zeroTerm_of_isEmpty W μ hθ fun h0 ↦ by simp [h0] at h, h, inv_one, one_smul]
 
 /-! ### Uniqueness of the zero term and its transformation laws -/
 
