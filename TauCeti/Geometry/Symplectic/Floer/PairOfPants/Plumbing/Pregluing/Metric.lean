@@ -72,9 +72,10 @@ derivatives of `u` and `u'` in the cylindrical metric of the pair of pants are b
   `u' ∘ φ_∞`, which converge to `x` in `C¹`, and `λ √ρ_R ≥ 2π` converts its derivative bound
   (`TauCeti.Floer.norm_fderiv_preglue_le`) back to the metric.
 
-The third input of the iteration, right inverses of the linearized operator bounded uniformly in
-`R`, and the iteration on the plumbed spheres themselves, whose domains move with `R`, are not
-treated here.
+The iteration on the plumbed spheres themselves, whose domains move with `R`, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`; there the third input
+of the iteration, right inverses of the linearized operators bounded uniformly in `R`, remains a
+hypothesis.
 
 ## Main results
 
