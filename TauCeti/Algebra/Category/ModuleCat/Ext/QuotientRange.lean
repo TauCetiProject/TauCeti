@@ -85,6 +85,45 @@ theorem shortExact_quotientRangeShortComplex {f : P →ₗ[R] Q} (hf : Function.
 
 variable [Module.Projective R Q]
 
+/-- **`Ext¹` of a cokernel with arbitrary coefficients.** For an injective linear map
+`f : P →ₗ[R] Q` into a projective module and any `R`-module `M`, `Ext¹(Q ⧸ range f, M)` is the
+cokernel of precomposition `f.lcomp R M : (Q →ₗ[R] M) →ₗ[R] (P →ₗ[R] M)`. -/
+def extOneQuotientRangeModuleEquiv {f : P →ₗ[R] Q} (hf : Function.Injective f)
+    (M : Type w) [AddCommGroup M] [Module R M] :
+    Ext.{w} (ModuleCat.of R (Q ⧸ range f)) (ModuleCat.of R M) 1 ≃ₗ[R]
+      (P →ₗ[R] M) ⧸ range (f.lcomp R M) :=
+  (TauCeti.homCokernelEquivExt R (shortExact_quotientRangeShortComplex hf)
+      (ModuleCat.of R M)).symm.trans
+    (Submodule.Quotient.equiv _ _ ModuleCat.homLinearEquiv (by
+      ext g
+      constructor
+      · rintro ⟨_, ⟨h, rfl⟩, rfl⟩
+        exact ⟨h.hom, rfl⟩
+      · rintro ⟨h, rfl⟩
+        exact ⟨_, ⟨ModuleCat.ofHom h, rfl⟩, rfl⟩))
+
+/-- The inverse of `LinearMap.extOneQuotientRangeModuleEquiv` sends the class of `g : P →ₗ[R] M`
+to the extension class of `0 → P → Q → Q ⧸ range f → 0` pushed forward along `g`. -/
+@[simp]
+theorem extOneQuotientRangeModuleEquiv_symm_mk {f : P →ₗ[R] Q} (hf : Function.Injective f)
+    {M : Type w} [AddCommGroup M] [Module R M] (g : P →ₗ[R] M) :
+    (extOneQuotientRangeModuleEquiv hf M).symm (Submodule.Quotient.mk g) =
+      (shortExact_quotientRangeShortComplex hf).extClass.comp
+        (Ext.mk₀ (ModuleCat.ofHom (X := P) (Y := M) g)) (add_zero 1) := by
+  simp only [extOneQuotientRangeModuleEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
+  exact TauCeti.homCokernelEquivExt_mk R (shortExact_quotientRangeShortComplex hf) _
+    (ModuleCat.ofHom (X := P) (Y := M) g)
+
+/-- `LinearMap.extOneQuotientRangeModuleEquiv` sends the extension class of
+`0 → P → Q → Q ⧸ range f → 0` pushed forward along `g : P →ₗ[R] M` to the class of `g`. -/
+@[simp]
+theorem extOneQuotientRangeModuleEquiv_extClass_comp {f : P →ₗ[R] Q} (hf : Function.Injective f)
+    {M : Type w} [AddCommGroup M] [Module R M] (g : P →ₗ[R] M) :
+    extOneQuotientRangeModuleEquiv hf M ((shortExact_quotientRangeShortComplex hf).extClass.comp
+        (Ext.mk₀ (ModuleCat.ofHom (X := P) (Y := M) g)) (add_zero 1)) =
+      Submodule.Quotient.mk g := by
+  rw [← extOneQuotientRangeModuleEquiv_symm_mk hf, LinearEquiv.apply_symm_apply]
+
 /-- **`Ext¹` of a cokernel.** For an injective linear map `f : P →ₗ[R] Q` into a projective module,
 `Ext¹(Q ⧸ range f, R)` is the cokernel of the restriction map `f.dualMap : Dual Q → Dual P`. The
 class of a linear form `g : P →ₗ[R] R` is the extension class of the presentation
