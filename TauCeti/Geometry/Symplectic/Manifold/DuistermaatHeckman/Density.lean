@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Parametrization
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
@@ -177,9 +176,9 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_inter {X : Type*}
     (hq.continuousOn.aemeasurable hV.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _)
   have h := congrArg (fun ν : Measure X ↦ ν Q)
     (map_withDensity_fiberVolumeDensity_eq_liouvilleMeasure_restrict_image hV hs hq hinj hτ)
-  rwa [Measure.map_apply_of_aemeasurable hΦ hQ, withDensity_apply' _ _,
-    Measure.restrict_restrict' hV.measurableSet, Measure.restrict_apply hQ, inter_comm _ V,
-    inter_comm Q] at h
+  rw [Measure.map_apply_of_aemeasurable hΦ hQ, withDensity_apply' _ _,
+    Measure.restrict_restrict' hV.measurableSet, Measure.restrict_apply hQ] at h
+  simpa only [inter_comm] using h
 
 /-- **The fibre volume density integrates to the reduced volume.** Let `V` be an open set of
 parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on `V`,
@@ -215,24 +214,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
-/-- **The slice integrals of the fibre volume density are measurable.** For a smooth family of
-sections `s` over an open set `U` and a measurable set `D`, the integral of the absolute fibre
-volume density of `s` over the parameters `b` with `(c, b) ∈ U` and `s (c, b) ∈ D` depends almost
-everywhere measurably on the coordinates `a` of `c = ∑ⱼ aⱼ Bⱼ`. -/
+/-- **The slice integrals of the fibre volume density are measurable.** For a `C¹` family of maps
+`s` over an open set `U` and a measurable set `D`, the integral of the absolute fibre volume density
+of `s` over the parameters `b` with `(c, b) ∈ U` and `s (c, b) ∈ D` depends almost everywhere
+measurably on the coordinates `a` of `c = ∑ⱼ aⱼ Bⱼ`. -/
 theorem SmoothTwoForm.aemeasurable_lintegral_fiberVolumeDensity [MeasurableSpace M] [BorelSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E') M} (B : Basis (Fin n) ℝ (StrongDual ℝ E))
+    {σ : SmoothTwoForm 𝓘(ℝ, E') M} (B : Fin n → StrongDual ℝ E)
     {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M} (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') 1 s U)
     {D : Set M} (hD : MeasurableSet D) :
     AEMeasurable (fun a : Fin n → ℝ ↦
       ∫⁻ b in {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ D},
         ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)|) volume := by
-  have hW := measurableSet_setOf_sum_smul_mem_and_mem B hU hs.continuousOn hD
-  have hf := (aemeasurable_indicator_iff hW).2
-    (σ.aemeasurable_ofReal_abs_fiberVolumeDensity B hU (hs.of_le (by simp)) fun _ hq ↦ hq.1)
+  have hf := σ.aemeasurable_indicator_ofReal_abs_fiberVolumeDensity B hU hs hD
   rw [Measure.volume_eq_prod] at hf
   exact hf.lintegral_prod_right'.congr (Filter.Eventually.of_forall fun a ↦
-    (setLIntegral_preimage_prodMk_eq_lintegral_indicator hW _ a).symm)
+    (setLIntegral_preimage_prodMk_eq_lintegral_indicator
+      (measurableSet_setOf_sum_smul_mem_and_mem B hU hs.continuousOn hD) _ a).symm)
 
 namespace SmoothTwoForm.HamiltonianTorusData
 
@@ -268,8 +266,7 @@ theorem map_liouvilleMeasure_restrict_inter_eq_withDensity
           fun a ↦ ∑ j, a j • B j := by
   rw [h.map_liouvilleMeasure_restrict_inter_eq B hU hs hμs hfree hinj hexp hRB hper hlat hN hD hDG]
   have hW := measurableSet_setOf_sum_smul_mem_and_mem B hU hs.continuousOn hD
-  have hf := (aemeasurable_indicator_iff hW).2
-    (σ.aemeasurable_ofReal_abs_fiberVolumeDensity B hU (hs.of_le (by simp)) fun _ hq ↦ hq.1)
+  have hf := σ.aemeasurable_indicator_ofReal_abs_fiberVolumeDensity B hU (hs.of_le (by simp)) hD
   have hL : Continuous fun a : Fin n → ℝ ↦ ∑ j, a j • B j := by fun_prop
   -- The first marginal of the weighted measure integrates the weight over the slices.
   have hF := Measure.fst_withDensity_prod (μ := (volume : Measure (Fin n → ℝ)))

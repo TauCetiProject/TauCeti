@@ -186,34 +186,44 @@ private theorem map_liouvilleMeasure_restrict_iUnion_eq_withDensity
   have hμm : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
   have hL : Continuous fun a : Fin n → ℝ ↦ ∑ j, a j • B j := by fun_prop
+  -- Both sides are evaluated on a measurable set `A` of values in the same way.
+  have hLHS (D' : Set M) {A : Set (StrongDual ℝ E)} (hA : MeasurableSet A) :
+      ((σ.liouvilleMeasure N).restrict D').map
+          (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) A =
+        σ.liouvilleMeasure N
+          ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' A ∩ D') := by
+    rw [Measure.map_apply hμm hA, Measure.restrict_apply (hμm hA)]
+  have hRHS (w : (Fin n → ℝ) → ENNReal) {A : Set (StrongDual ℝ E)} (hA : MeasurableSet A) :
+      (ENNReal.ofReal (2 * Real.pi) ^ n • (volume.withDensity w).map fun a ↦ ∑ j, a j • B j) A =
+        ENNReal.ofReal (2 * Real.pi) ^ n * ∫⁻ a in (fun a ↦ ∑ j, a j • B j) ⁻¹' A, w a := by
+    rw [smul_apply, smul_eq_mul, Measure.map_apply hL.measurable hA,
+      withDensity_apply _ (hL.measurable hA)]
   ext A hA
-  rw [Measure.map_apply hμm hA, Measure.restrict_apply (hμm hA), smul_apply, smul_eq_mul,
-    Measure.map_apply hL.measurable hA, withDensity_apply _ (hL.measurable hA), inter_iUnion,
+  rw [hLHS _ hA, hRHS _ hA, inter_iUnion,
     measure_iUnion (fun y y' hyy' ↦ (hdisj hyy').mono inter_subset_right inter_subset_right)
       fun y ↦ (hμm hA).inter (hD y), lintegral_tsum fun y ↦ ?_, ← ENNReal.tsum_mul_left]
   · -- Each piece is computed in the angle coordinates of its family of sections.
     refine tsum_congr fun y ↦ ?_
-    have key := congrArg (fun ν : Measure (StrongDual ℝ E) ↦ ν A)
-      (h.map_liouvilleMeasure_restrict_inter_eq_withDensity B (hU y) (hs y) (hμs y) (hfree y)
-        (hinj y) hexp hRB hper hlat hN (hD y) (hDG y))
-    rwa [inter_eq_right.2 (hDs y), Measure.map_apply hμm hA, Measure.restrict_apply (hμm hA),
-      smul_apply, smul_eq_mul, Measure.map_apply hL.measurable hA,
-      withDensity_apply _ (hL.measurable hA)] at key
-  · exact (aemeasurable_lintegral_fiberVolumeDensity B (hU y) (hs y) (hD y)).restrict
+    have key := h.map_liouvilleMeasure_restrict_inter_eq_withDensity B (hU y) (hs y) (hμs y)
+      (hfree y) (hinj y) hexp hRB hper hlat hN (hD y) (hDG y)
+    rw [inter_eq_right.2 (hDs y)] at key
+    rw [← hLHS _ hA, ← hRHS _ hA, key]
+  · exact (aemeasurable_lintegral_fiberVolumeDensity B (hU y) ((hs y).of_le (by simp))
+      (hD y)).restrict
 
 omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E']
   [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
 /-- **The slice integrals over the disjointed saturations add up to the reduced volume.** Order
 countably many families of sections `s y` of `μ`, with open saturations `O_y` covering the level
-`μ⁻¹(c)`, by an injection `e` into `ℕ`, and let `D_y` be `O_y` minus the earlier saturations. In a
+`μ⁻¹(c)`, by an encoding into `ℕ`, and let `D_y` be `O_y` minus the earlier saturations. In a
 model `(X, τ, π)` of the reduced space at `c`, the slice integrals of the fibre volume densities of
 the `s y` over the `D_y` add up to the total Liouville volume `|τ^r / r!|(X)`. -/
 private theorem tsum_lintegral_eq_liouvilleMeasure_univ [Fact (finrank ℝ E'' = 2 * r)]
     {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X]
     [MeasurableSpace X] [BorelSpace X] [LindelofSpace X] {σ : SmoothTwoForm 𝓘(ℝ, E') M}
     {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {τ : SmoothTwoForm J X} {π : M → X}
-    {c : StrongDual ℝ E} (hμG : ∀ (g : G) (x : M), μ (g • x) = μ x) {ι : Type*}
-    {e : ι → ℕ} (he : Injective e) {U : ι → Set (StrongDual ℝ E × (Fin (2 * r) → ℝ))}
+    {c : StrongDual ℝ E} (hμG : ∀ (g : G) (x : M), μ (g • x) = μ x) {ι : Type*} [Encodable ι]
+    {U : ι → Set (StrongDual ℝ E × (Fin (2 * r) → ℝ))}
     {s : ι → StrongDual ℝ E × (Fin (2 * r) → ℝ) → M} (hU : ∀ y, IsOpen (U y))
     (hs : ∀ y, ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ (s y) (U y))
     (hμs : ∀ y, ∀ p ∈ U y,
@@ -235,58 +245,46 @@ private theorem tsum_lintegral_eq_liouvilleMeasure_univ [Fact (finrank ℝ E'' =
         TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) τ.val b =
           TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') t σ.val b) :
     ∑' y, ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈
-        disjointed (fun k ↦ ⋃ (y' : ι) (_ : e y' = k), {x | ∃ g : G, ∃ p ∈ U y', g • s y' p = x})
-          (e y)}, ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)| =
+        disjointed (fun k ↦ ⋃ y' ∈ Encodable.decode₂ ι k, {x | ∃ g : G, ∃ p ∈ U y', g • s y' p = x})
+          (Encodable.encode y)}, ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)| =
       τ.liouvilleMeasure r univ := by
-  set O' : ℕ → Set M := fun k ↦ ⋃ (y : ι) (_ : e y = k), {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z}
-  set A' : ℕ → Set X := fun k ↦ π '' (O' k ∩
-    {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = c})
-  have hO'e (y : ι) : O' (e y) = {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} := by
-    simp only [O', he.eq_iff, iUnion_iUnion_eq_left]
+  set S : ι → Set M := fun y ↦ {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z}
+  set L := {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = c}
+  set O' : ℕ → Set M := fun k ↦ ⋃ y ∈ Encodable.decode₂ ι k, S y
+  set A' : ℕ → Set X := fun k ↦ ⋃ y ∈ Encodable.decode₂ ι k, π '' (S y ∩ L)
   -- A point of the level lies in a disjointed saturation exactly when its class lies in the
   -- corresponding disjointed image.
-  have hmemQ (x : M) (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = c)
-      (k : ℕ) : x ∈ disjointed O' k ↔ π x ∈ disjointed A' k := by
+  have hmemQ (x : M) (hx : x ∈ L) (k : ℕ) : x ∈ disjointed O' k ↔ π x ∈ disjointed A' k := by
     have hmem (j : ℕ) : x ∈ O' j ↔ π x ∈ A' j := by
-      refine ⟨fun hj ↦ ⟨x, ⟨hj, hx⟩, rfl⟩, ?_⟩
-      rintro ⟨x', ⟨hx'O, hx'c⟩, hx'π⟩
-      obtain ⟨g, hg⟩ := (hπ x' x hx'c hx).1 hx'π
-      rw [← hg]
-      simp only [O', mem_iUnion] at hx'O ⊢
-      obtain ⟨i, hi, hx⟩ := hx'O
-      exact ⟨i, hi, (smul_mem_setOf_exists_smul_iff g x').2 hx⟩
+      simp only [O', A', mem_iUnion]
+      refine exists₂_congr fun y _ ↦ ⟨fun hxy ↦ ⟨x, ⟨hxy, hx⟩, rfl⟩, ?_⟩
+      rintro ⟨x', ⟨hx'S, hx'c⟩, hx'π⟩
+      obtain ⟨g, rfl⟩ := (hπ x' x hx'c hx).1 hx'π
+      exact (smul_mem_setOf_exists_smul_iff g x').2 hx'S
     simp only [disjointed_eq_inter_compl, mem_inter_iff, mem_iInter, mem_compl_iff, hmem]
   have hQm (k : ℕ) : MeasurableSet (disjointed A' k) :=
-    MeasurableSet.disjointed (fun j ↦ (hπo _ (isOpen_iUnion fun y ↦ isOpen_iUnion fun _ ↦
-      hsat y)).measurableSet) k
+    MeasurableSet.disjointed (fun j ↦ MeasurableSet.iUnion fun y ↦ MeasurableSet.iUnion fun _ ↦
+      (hπo _ (hsat y)).measurableSet) k
   -- Each slice integral is the volume of the corresponding disjointed image.
-  have hterm (y : ι) : ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈ disjointed O' (e y)},
+  have hterm (y : ι) : ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈ disjointed O' (Encodable.encode y)},
       ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)| =
-        τ.liouvilleMeasure r (disjointed A' (e y)) := by
+        τ.liouvilleMeasure r (disjointed A' (Encodable.encode y)) := by
     refine lintegral_setOf_mem_eq_liouvilleMeasure (hU y) (hs y) (hμs y) (hinj y)
       (fun x x' hx hx' ↦ (hπ x x' hx hx').1) hπτ (hQm _)
       (fun b hb ↦ (hmemQ _ (hμs y _ hb) _).symm) fun z hz ↦ ?_
-    obtain ⟨x, ⟨hxO, hxc⟩, rfl⟩ := disjointed_subset A' (e y) hz
-    rw [hO'e] at hxO
-    obtain ⟨g, p, hp, rfl⟩ := hxO
-    have hpc : p.1 = c := by rw [← hxc, hμG, hμs y p hp]
-    refine ⟨p.2, by rwa [← hpc], ((hπ _ _ (hμs y _ (by rwa [← hpc])) hxc).2 ⟨g, ?_⟩)⟩
-    rw [← hpc]
+    obtain ⟨_, ⟨⟨g, ⟨c', b⟩, hp, rfl⟩, hxc⟩, rfl⟩ :=
+      (Encodable.iUnion_decode₂_encode (fun y ↦ π '' (S y ∩ L)) y).subset
+        (disjointed_subset A' _ hz)
+    obtain rfl : c' = c := by rw [← hxc]; simp only [hμG, hμs y _ hp]
+    exact ⟨b, hp, (hπ _ _ (hμs y _ hp) hxc).2 ⟨g, rfl⟩⟩
   simp_rw [hterm]
-  rw [he.tsum_eq (f := fun k ↦ τ.liouvilleMeasure r (disjointed A' k)) fun k hk ↦ ?_,
-    ← measure_iUnion (disjoint_disjointed A') hQm, iUnion_disjointed]
-  · refine congrArg _ (eq_univ_of_forall fun z ↦ ?_)
-    obtain ⟨x, hxc, rfl⟩ := hπs z
-    obtain ⟨y, hy⟩ := hcov x hxc
-    exact mem_iUnion.2 ⟨e y, x, ⟨by rwa [hO'e], hxc⟩, rfl⟩
-  · -- Indices outside the range of `e` carry no saturation.
-    by_contra hke
-    refine hk (measure_mono_null (disjointed_subset A' k) ?_)
-    rw [measure_eq_zero_iff_ae_notMem]
-    refine Filter.Eventually.of_forall fun z hz ↦ ?_
-    obtain ⟨x, ⟨hx, -⟩, -⟩ := hz
-    obtain ⟨y, hy, -⟩ := mem_iUnion₂.1 hx
-    exact hke ⟨y, hy⟩
+  rw [← measure_iUnion (f := fun y : ι ↦ disjointed A' (Encodable.encode y))
+    (fun y y' hyy' ↦ disjoint_disjointed A' (Encodable.encode_injective.ne hyy')) fun y ↦ hQm _,
+    Encodable.iUnion_disjointed_iUnion_decode₂]
+  refine congrArg _ (eq_univ_of_forall fun z ↦ ?_)
+  obtain ⟨x, hxc, rfl⟩ := hπs z
+  obtain ⟨y, hy⟩ := hcov x hxc
+  exact mem_iUnion.2 ⟨y, x, ⟨hy, hxc⟩, rfl⟩
 
 /-- **The Duistermaat–Heckman density over free values is the reduced volume.** Let a commutative
 Lie group `G` in which every element is an exponential, such as a torus, with `n = dim G`, act
@@ -344,48 +342,47 @@ theorem exists_map_liouvilleMeasure_restrict_eq_withDensity [ProperSMul G M]
     rw [(Fact.out : finrank ℝ E' = 2 * N), ← hN, ← Subspace.dual_finrank_eq,
       (LinearMap.toContinuousLinearMap : Module.Dual ℝ E ≃ₗ[ℝ] StrongDual ℝ E).finrank_eq,
       finrank_eq_card_basis B, Fintype.card_fin]
-  -- Countably many families of sections sweep out `μ⁻¹(C)`; order them by an injection into `ℕ`.
+  -- Countably many families of sections sweep out `μ⁻¹(C)`; order them by an encoding into `ℕ`.
   obtain ⟨T, hT, U, s, hfam, hcover⟩ :=
     h.exists_countable_contMDiffOn_section_prod_iUnion_eq (r := r) hσ hdim hC
   choose hUo hUC hs hμs hfree hinj hO using fun y : T ↦ hfam y y.property
   have : Countable T := hT.to_subtype
-  obtain ⟨e, he⟩ := Countable.exists_injective_nat T
+  let _ : Encodable T := Encodable.ofCountable T
   -- The saturations, indexed by `ℕ`, and the invariant pieces obtained by disjointing them.
-  set O' : ℕ → Set M := fun k ↦ ⋃ (y : T) (_ : e y = k), {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z}
-  have hO'e (y : T) : O' (e y) = {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} := by
-    simp only [O', he.eq_iff, iUnion_iUnion_eq_left]
-  have hDO (y : T) : disjointed O' (e y) ⊆ {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} :=
-    (disjointed_subset O' (e y)).trans (hO'e y).subset
+  set S : T → Set M := fun y ↦ {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z}
+  set O' : ℕ → Set M := fun k ↦ ⋃ y ∈ Encodable.decode₂ T k, S y
+  have hDO (y : T) : disjointed O' (Encodable.encode y) ⊆ S y :=
+    (disjointed_subset O' _).trans (Encodable.iUnion_decode₂_encode S y).subset
   have hsat (x : M) (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C) :
-      ∃ y : T, x ∈ {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} := by
+      ∃ y : T, x ∈ S y := by
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcover ▸ ⟨hfreeC x hx, hx⟩ :
       x ∈ ⋃ y ∈ T, {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z})
     exact ⟨⟨y, hy⟩, hxy⟩
-  have hDU : ⋃ y, disjointed O' (e y) =
+  have hDU : ⋃ y : T, disjointed O' (Encodable.encode y) =
       {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C} := by
-    refine (he.iUnion_disjointed_iUnion_eq _).trans (subset_antisymm (iUnion_subset fun y x hx ↦ ?_)
-      fun x hx ↦ mem_iUnion.2 (hsat x hx))
+    refine (Encodable.iUnion_disjointed_iUnion_decode₂ S).trans
+      (subset_antisymm (iUnion_subset fun y x hx ↦ ?_) fun x hx ↦ mem_iUnion.2 (hsat x hx))
     have hx' : x ∈ ⋃ y ∈ T, {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} := mem_biUnion y.property hx
     rw [hcover] at hx'
     exact hx'.2
-  refine ⟨fun c ↦ ∑' y : T, ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈ disjointed O' (e y)},
-    ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)|, ?_, fun c hc ↦ ?_,
-    fun c hc X _ _ _ _ _ _ _ τ π hπ hπs hπo hπτ ↦ ?_⟩
+  refine ⟨fun c ↦ ∑' y : T, ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈
+    disjointed O' (Encodable.encode y)}, ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)|, ?_,
+    fun c hc ↦ ?_, fun c hc X _ _ _ _ _ _ _ τ π hπ hπs hπo hπτ ↦ ?_⟩
   · rw [← hDU]
     exact map_liouvilleMeasure_restrict_iUnion_eq_withDensity h B hexp hRB hper hlat hN
-      (U := fun y : T ↦ U y) (s := fun y : T ↦ s y) (D := fun y ↦ disjointed O' (e y))
-      hUo hs hμs hfree hinj
-      (fun y ↦ MeasurableSet.disjointed (fun k ↦ (isOpen_iUnion fun y : T ↦ isOpen_iUnion fun _ ↦
-        hO y).measurableSet) _)
+      (U := fun y : T ↦ U y) (s := fun y : T ↦ s y)
+      (D := fun y ↦ disjointed O' (Encodable.encode y)) hUo hs hμs hfree hinj
+      (fun y ↦ MeasurableSet.disjointed (fun k ↦ MeasurableSet.iUnion fun y ↦
+        MeasurableSet.iUnion fun _ ↦ (hO y).measurableSet) _)
       (fun y g x ↦ by simp only [disjointed_eq_inter_compl, mem_inter_iff, mem_iInter,
-        mem_compl_iff, O', mem_iUnion, smul_mem_setOf_exists_smul_iff])
-      hDO fun y y' hyy' ↦ disjoint_disjointed O' (he.ne hyy')
+        mem_compl_iff, O', S, mem_iUnion, smul_mem_setOf_exists_smul_iff])
+      hDO fun y y' hyy' ↦ disjoint_disjointed O' (Encodable.encode_injective.ne hyy')
   · -- Off `C` the families of sections have empty slices.
     refine tsum_eq_zero_iff.2 fun y ↦ ?_
-    have hempty : {b | (c, b) ∈ U y ∧ s y (c, b) ∈ disjointed O' (e y)} = ∅ :=
+    have hempty : {b | (c, b) ∈ U y ∧ s y (c, b) ∈ disjointed O' (Encodable.encode y)} = ∅ :=
       eq_empty_of_forall_notMem fun b hb ↦ hc (hUC y hb.1).1
     rw [hempty, Measure.restrict_empty, lintegral_zero_measure]
-  · exact tsum_lintegral_eq_liouvilleMeasure_univ h.apply_smul_eq he
+  · exact tsum_lintegral_eq_liouvilleMeasure_univ h.apply_smul_eq
       (U := fun y : T ↦ U y) (s := fun y : T ↦ s y) hUo hs hμs hinj hO
       (fun x hx ↦ hsat x (hx ▸ hc)) hπ hπs hπo hπτ
 

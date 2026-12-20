@@ -5,36 +5,44 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Encodable.Lattice
 public import Mathlib.Order.Disjointed
 
 /-!
 # Disjointing a countable family of sets
 
 Mathlib's `disjointed` makes a family of sets indexed by `ℕ` pairwise disjoint without changing
-its union (`iUnion_disjointed`). A family `S` indexed by a countable type `ι` is first reindexed
-into `ℕ` along an injection `e : ι → ℕ`, placing `S y` at `e y` and the empty set off the range of
-`e`. `Function.Injective.iUnion_disjointed_iUnion_eq` says that the members of the disjointed
-reindexed family at the indices `e y` still cover `⋃ y, S y`.
+its union (`iUnion_disjointed`). A family `S` indexed by an encodable type `ι` is reindexed into
+`ℕ` by `Encodable.decode₂`, which places `S y` at `encode y` (`Encodable.iUnion_decode₂_encode`)
+and the empty set off the range of `encode`. `Encodable.iUnion_disjointed_iUnion_decode₂` says
+that the members of the disjointed reindexed family at the indices `encode y` still cover
+`⋃ y, S y`.
 -/
 
 public section
 
 open Set
 
+namespace Encodable
+
+variable {ι α : Type*} [Encodable ι]
+
+/-- Reindexing a family of sets into `ℕ` along `decode₂` places `S y` at `encode y`. -/
+theorem iUnion_decode₂_encode (S : ι → Set α) (y : ι) :
+    ⋃ y' ∈ decode₂ ι (encode y), S y' = S y := by
+  simp [decode₂_encode]
+
 /-- **Disjointing a family reindexed into `ℕ` keeps its union.** Reindex a family of sets `S`
-along an injection `e : ι → ℕ`, placing `S y` at `e y` and the empty set off the range of `e`.
-Then the members of its `disjointed` family at the indices `e y` cover `⋃ y, S y`. -/
-theorem Function.Injective.iUnion_disjointed_iUnion_eq {ι α : Type*} {e : ι → ℕ}
-    (he : Function.Injective e) (S : ι → Set α) :
-    ⋃ y, disjointed (fun k ↦ ⋃ (y' : ι) (_ : e y' = k), S y') (e y) = ⋃ y, S y := by
-  have hS (y : ι) : ⋃ (y' : ι) (_ : e y' = e y), S y' = S y := by
-    simp only [he.eq_iff, iUnion_iUnion_eq_left]
-  refine subset_antisymm (iUnion_mono fun y ↦ hS y ▸ disjointed_subset _ _) fun x hx ↦ ?_
-  have hxO : x ∈ ⋃ k, ⋃ (y' : ι) (_ : e y' = k), S y' := by
-    obtain ⟨y, hy⟩ := mem_iUnion.1 hx
-    exact mem_iUnion.2 ⟨e y, by rwa [hS]⟩
-  rw [← iUnion_disjointed] at hxO
-  obtain ⟨k, hk⟩ := mem_iUnion.1 hxO
-  obtain ⟨y, rfl, -⟩ : ∃ y : ι, ∃ _ : e y = k, x ∈ S y := by
-    simpa only [mem_iUnion] using disjointed_subset _ k hk
+along `decode₂`, placing `S y` at `encode y` and the empty set off the range of `encode`. Then the
+members of its `disjointed` family at the indices `encode y` cover `⋃ y, S y`. -/
+theorem iUnion_disjointed_iUnion_decode₂ (S : ι → Set α) :
+    ⋃ y : ι, disjointed (fun k ↦ ⋃ y' ∈ decode₂ ι k, S y') (encode y) = ⋃ y, S y := by
+  refine subset_antisymm
+    (iUnion_mono fun y ↦ iUnion_decode₂_encode S y ▸ disjointed_subset _ _) fun x hx ↦ ?_
+  rw [← iUnion_decode₂, ← iUnion_disjointed] at hx
+  obtain ⟨k, hk⟩ := mem_iUnion.1 hx
+  obtain ⟨y, hy, -⟩ := mem_iUnion₂.1 (disjointed_subset _ k hk)
+  obtain rfl := mem_decode₂.1 hy
   exact mem_iUnion.2 ⟨y, hk⟩
+
+end Encodable
