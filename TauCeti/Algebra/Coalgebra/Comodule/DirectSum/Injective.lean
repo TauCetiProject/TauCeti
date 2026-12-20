@@ -19,11 +19,6 @@ together to a retraction for `⨁ Vᵢ`, because the tensor product commutes wit
 every direct sum of injective comodules is injective, also for an infinite index set. For modules
 over a ring this is true only over a Noetherian ring.
 
-## Main definitions
-
-* `TauCeti.Comodule.directSumCofreeDesc`: the morphism `(⨁ Mᵢ) ⊗ C → ⨁ Mᵢ` of a family of
-  morphisms `Mᵢ ⊗ C → Mᵢ`.
-
 ## Main results
 
 * `TauCeti.ComoduleCat.injective_directSum`: a direct sum of injective comodules is injective.

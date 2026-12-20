@@ -48,20 +48,31 @@ noncomputable def directSumCofreeDesc (r : ∀ i, Hom R C (M i ⊗[R] C) N) :
   have h (i : ι) (t : M i ⊗[R] C) :
       ρ.rTensor C (coact (R := R) (C := C) ((DirectSum.lof R ι M i).rTensor C t)) =
         coact (R := R) (C := C) (ρ ((DirectSum.lof R ι M i).rTensor C t)) := by
-    have hc : ((DirectSum.lof R ι M i).rTensor C).rTensor C
-        (coact (R := R) (C := C) t) =
-        coact (R := R) (C := C) ((DirectSum.lof R ι M i).rTensor C t) :=
-      (Hom.cofreeMap (C := C) (DirectSum.lof R ι M i)).map_coact_apply t
-    have hri : (r i).toLinearMap.rTensor C (coact (R := R) (C := C) t) =
-        coact (R := R) (C := C) (r i t) := (r i).map_coact_apply t
+    have hc := (Hom.cofreeMap (C := C) (DirectSum.lof R ι M i)).map_coact_apply t
+    rw [Hom.cofreeMap_toLinearMap, Hom.cofreeMap_apply, ← LinearMap.rTensor_def] at hc
+    have hri := (r i).map_coact_apply t
+    rw [← LinearMap.rTensor_def] at hri
     rw [← hc, ← LinearMap.rTensor_comp_apply, hρ, hri]
-    exact congrArg (coact (R := R) (C := C)) (LinearMap.congr_fun (hρ i).symm t)
+    have ht := LinearMap.congr_fun (hρ i) t
+    rw [LinearMap.comp_apply, Hom.coe_toLinearMap] at ht
+    rw [ht]
   refine TensorProduct.ext' fun x c ↦ ?_
   induction x using DirectSum.induction_on with
   | zero => simp only [TensorProduct.zero_tmul, map_zero]
   | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
   | of i m => exact h i (m ⊗ₜ c)
 
+/-- Two morphisms from the cofree comodule on a direct sum agree if they agree on each
+cofree summand. -/
+theorem directSumCofree_hom_ext {f g : Hom R C ((⨁ i, M i) ⊗[R] C) N}
+    (h : ∀ i (t : M i ⊗[R] C), f ((DirectSum.lof R ι M i).rTensor C t) =
+      g ((DirectSum.lof R ι M i).rTensor C t)) : f = g := by
+  apply Hom.toLinearMap_injective
+  refine TensorProduct.ext' fun x c ↦ ?_
+  induction x using DirectSum.induction_on with
+  | zero => simp only [TensorProduct.zero_tmul, map_zero]
+  | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+  | of i m => exact h i (m ⊗ₜ c)
 
 /-- The underlying linear map of the cofree direct-sum descendent. -/
 @[simp]
