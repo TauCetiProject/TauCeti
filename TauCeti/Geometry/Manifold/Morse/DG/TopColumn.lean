@@ -52,9 +52,9 @@ component at the maximum
 `TauCeti.fibrationLocalSystemMap` induced by a map of fibrations over the base, these are the
 Morse-side algebraic input to the reference's naturality of the shriek map of the inclusion of a
 point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
-on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. They give these
-statements only once the component at the maximum is identified with the shriek map, which is
-not done here.
+on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. The component at the
+maximum is related to the shriek map in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`
+(see below), but Proposition 2.12 and Corollary 2.13 themselves are not stated.
 
 The same component is defined on the superlevel DG Morse complex
 `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩` (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplex`) of a level
@@ -121,9 +121,14 @@ nonorientable `ℝℙ²`, in `TauCeti.Geometry.Manifold.Morse.DG.RealProjectiveP
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
-spectral sequence (Proposition 2.6). This file gives the Morse side of that characterization: the
-identification of the component at the maximum with the shriek map of the inclusion of a point is
-not made here.
+spectral sequence (Proposition 2.6). This file gives the Morse side of that characterization. The
+component at the maximum is related to the shriek map `i_!` of the inclusion of a point in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`: for a compact boundaryless base, `i_! α`
+vanishes exactly when the component of `α` at the maximum does
+(`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`),
+provided the maximum is the only critical point of top index with a nonzero entry of the
+continuation cocycle into the point, and the class of that entry in `H₀(Ω_{y₀} Y; R)` is a unit.
+These hypotheses are not discharged there, and bases with boundary are not treated.
 
 ## Main definitions
 
