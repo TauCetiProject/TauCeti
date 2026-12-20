@@ -18,6 +18,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.FiniteExact
 public import TauCeti.CategoryTheory.GrothendieckGroup.Presentation
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import Mathlib.Logic.Small.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -531,12 +532,30 @@ instance finite_step (M : MarkedFilteredModule P) [∀ i, Module.Finite R (P i).
       exact isFG_iff.mp ((isFG σ).prop_X₂_of_shortExact (M.shortExact i)
         (isFG_iff.mpr ih) (isFG_iff.mpr inferInstance)))
 
-private def stepCarrierIsoProd (M : MarkedFilteredModule P) (i : Fin n)
+/-- A projective graded piece splits the carrier of its filtration step as a product. -/
+def stepCarrierIsoProd (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] :
     (M.step i.succ).carrier ≅ ModuleCat.of R ((M.step i.castSucc).carrier × (P i).carrier) :=
   ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective
     (hp := inferInstance)).isoBinaryBiproduct ≪≫
     ModuleCat.biprodIsoProd _ _
+
+/-- The inverse product comparison adds the filtration inclusion and the splitting section. -/
+theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
+    let s : (P i).carrier ⟶ (M.step i.succ).carrier :=
+      ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s
+    (stepCarrierIsoProd M i).inv (x, y) = (M.incl i).hom.f x + s y := by
+  intro s
+  let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  let e := ModuleCat.biprodIsoProd (M.step i.castSucc).carrier (P i).carrier
+  have hinv : (stepCarrierIsoProd M i).inv = e.inv ≫ biprod.desc (M.incl i).hom.f s :=
+    (Iso.trans_inv sp.isoBinaryBiproduct e).trans
+      (congrArg (e.inv ≫ ·) sp.isoBinaryBiproduct_inv)
+  have hdesc : e.hom ≫ ModuleCat.ofHom ((M.incl i).hom.f.hom.coprod s.hom) =
+      biprod.desc (M.incl i).hom.f s := ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod _ _
+  rw [hinv, ← hdesc, Iso.inv_hom_id_assoc]
+  rfl
 
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
 instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective R (P i).carrier] :
