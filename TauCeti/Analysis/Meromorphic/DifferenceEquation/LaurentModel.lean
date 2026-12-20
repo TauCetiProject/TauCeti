@@ -62,38 +62,13 @@ theorem frobenius_iterate_smul (M : FrobeniusModuleCat ((rescale q).toRingEquiv 
   rw [TauCeti.iterate_map_smulₛₗ, coe_rescale_toRingEquiv,
     map_pow, AlgEquiv.coe_pow]
 
--- Both restrictions keep the additive group of M and act through the same algebra map.
-private def restrictScalarsCarrierEquiv (M : ModuleCat K) :
-    RestrictScalars 𝕜 K M ≃ₗ[𝕜] (ModuleCat.restrictScalars (algebraMap 𝕜 K)).obj M :=
-  { RestrictScalars.addEquiv 𝕜 K M with
-    map_smul' := fun c v ↦
-      (RestrictScalars.addEquiv_map_smul 𝕜 K M c v).trans
-        (ModuleCat.restrictScalars.smul_def (algebraMap 𝕜 K) c
-          (RestrictScalars.addEquiv 𝕜 K M v)).symm }
-
-private def restrictOrbitScalars {σ : K →+* K} {M N : ModuleCat K} (f : M →ₛₗ[σ] N)
-    (hf : ∀ c, σ (algebraMap 𝕜 K c) = algebraMap 𝕜 K c) :
-    RestrictScalars 𝕜 K M →ₗ[𝕜] RestrictScalars 𝕜 K N :=
-  (restrictScalarsCarrierEquiv N).symm.toLinearMap ∘ₗ
-    ModuleCat.restrictScalarsLinearMap (algebraMap 𝕜 K) (algebraMap 𝕜 K) f hf ∘ₗ
-    (restrictScalarsCarrierEquiv M).toLinearMap
-
-private theorem restrictOrbitScalars_apply {σ : K →+* K}
-    {M N : ModuleCat K} (f : M →ₛₗ[σ] N)
-    (hf : ∀ c, σ (algebraMap 𝕜 K c) = algebraMap 𝕜 K c)
-    (v : RestrictScalars 𝕜 K M) :
-    RestrictScalars.addEquiv 𝕜 K N (restrictOrbitScalars f hf v) =
-      f (RestrictScalars.addEquiv 𝕜 K M v) := by
-  exact ((restrictScalarsCarrierEquiv N).apply_symm_apply _).trans
-    (ModuleCat.restrictScalarsLinearMap_apply _ _ f hf (restrictScalarsCarrierEquiv M v))
-
 /-- The `𝕜`-linear orbit operator `v ↦ z^(-a) Φ^r v` on a local `q`-difference module. -/
 def orbitOp (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
     Module.End 𝕜 (RestrictScalars 𝕜 K M.carrier) :=
   let φ := M.frobenius.semilinearIterate (n := r)
     (τ := (rescale (q ^ r)).toRingEquiv.toRingHom)
     (by rw [map_pow]; exact (AlgEquiv.coe_pow _ _).symm)
-  restrictOrbitScalars (coordinate (0 : 𝕜) ^ (-a) • φ) (rescale (q ^ r)).commutes
+  (coordinate (0 : 𝕜) ^ (-a) • φ).restrictScalarsOfCompAlgebraMap (rescale (q ^ r)).commutes
 
 /-- Evaluation formula for the orbit operator `z^(-a) Φ^r`. -/
 @[simp]
@@ -103,7 +78,8 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
       coordinate (0 : 𝕜) ^ (-a) • M.frobenius^[r] (RestrictScalars.addEquiv 𝕜 K M.carrier v) := by
   unfold orbitOp
   dsimp only
-  exact (restrictOrbitScalars_apply (M := M.carrier) (N := M.carrier) _ _ v).trans
+  exact (LinearMap.restrictScalarsOfCompAlgebraMap_apply (M := M.carrier) (N := M.carrier)
+    _ _ v).trans
     (by rw [LinearMap.smul_apply, LinearMap.semilinearIterate_apply])
 
 /-- `orbitOp M r a` commutes with multiplication by `z^m` up to the constant `q^(r * m)`. -/
@@ -266,10 +242,10 @@ theorem mem_laurentModelSubmodule_of_intertwining {q' : 𝕜ˣ}
     {v : M.carrier} (hv : v ∈ laurentModelSubmodule M r a) :
     f v ∈ laurentModelSubmodule N r' a' := by
   let e := RestrictScalars.addEquiv 𝕜 K N.carrier
-  let g := restrictOrbitScalars (M := M.carrier) (N := N.carrier) f hf
+  let g := f.restrictScalarsOfCompAlgebraMap hf
   have hg (x : RestrictScalars 𝕜 K M.carrier) :
       g x = e.symm (f (RestrictScalars.addEquiv 𝕜 K M.carrier x)) :=
-    e.eq_symm_apply.mpr (restrictOrbitScalars_apply f hf x)
+    e.eq_symm_apply.mpr (f.restrictScalarsOfCompAlgebraMap_apply hf x)
   rw [mem_laurentModelSubmodule_iff N]
   have h := LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
       (T := orbitOp M r a) (U := orbitOp N r' a')
@@ -428,28 +404,27 @@ theorem laurentModelFunctor_map_hom_f (r : ℕ) (a : ℤ)
   exact (congrArg (fun g ↦ (ConcreteCategory.hom g v).val)
     (laurentModelFunctor_map_hom_f r a φ)).trans (laurentModelMap_val r a φ v)
 
+private theorem add_hom_f_apply {R : Type*} [CommRing R] {σ : R →+* R}
+    {M N : FrobeniusModuleCat σ} (f g : M ⟶ N) (v : M.carrier) :
+    (f + g).hom.f v = f.hom.f v + g.hom.f v :=
+  (congrArg (fun h : M.carrier ⟶ N.carrier ↦ h v) (FrobeniusModuleCat.add_hom_f f g)).trans
+    ((LinearMap.congr_fun (ModuleCat.hom_add f.hom.f g.hom.f) v).trans (LinearMap.add_apply _ _ v))
+
 instance (q : 𝕜ˣ) (r : ℕ) (a : ℤ) : (laurentModelFunctor q r a).Additive where
   map_add := by
     intro M N f g
     apply FrobeniusModuleCat.hom_ext
-    rw [FrobeniusModuleCat.add_hom_f]
-    apply ModuleCat.hom_ext
-    rw [ModuleCat.hom_add]
-    apply LinearMap.ext
-    intro v
-    rw [LinearMap.add_apply]
+    refine ConcreteCategory.ext_apply fun (v : (laurentModelModule M r a).carrier) ↦ ?_
     apply Subtype.ext
-    let v' : (laurentModelModule M r a).carrier := v
-    let x : laurentModelSubmodule N r a := ((laurentModelFunctor q r a).map f).hom.f v'
-    let y : laurentModelSubmodule N r a := ((laurentModelFunctor q r a).map g).hom.f v'
-    -- Use the concrete morphism applications from `laurentModelFunctor_map_val`.
-    change (((laurentModelFunctor q r a).map (f + g)).hom.f v').val = (x + y).val
-    rw [laurentModelFunctor_map_val, Submodule.coe_add,
-      show x.val = f.hom.f v'.val from laurentModelFunctor_map_val r a f v',
-      show y.val = g.hom.f v'.val from laurentModelFunctor_map_val r a g v',
-      FrobeniusModuleCat.add_hom_f]
-    exact (LinearMap.congr_fun (ModuleCat.hom_add f.hom.f g.hom.f) v'.val).trans
-      (LinearMap.add_apply _ _ v'.val)
+    -- The functor carrier reduces to the Laurent submodule. Use the evaluation equations
+    -- as equalities of elements to avoid rewriting through the bundled carrier.
+    have hmap (h : M ⟶ N) := laurentModelFunctor_map_val r a h v
+    have hadd := add_hom_f_apply ((laurentModelFunctor q r a).map f)
+      ((laurentModelFunctor q r a).map g) v
+    exact (hmap (f + g)).trans <| (add_hom_f_apply f g v.val).trans <|
+      (congrArg₂ (· + ·) (hmap f).symm (hmap g).symm).trans <|
+        (Submodule.coe_add _ _).symm.trans <|
+          (congrArg (fun x : laurentModelSubmodule N r a ↦ x.val) hadd).symm
 
 /-- The locally finite submodule included in the restriction of the original carrier. -/
 private def laurentModelInclusion (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -536,6 +511,7 @@ theorem laurentModelComparison_tmul (M : FrobeniusModuleCat ((rescale q).toRingE
       (congrArg (fun x : M.carrier ↦ g • x) hone)
 
 /-- Naturality of `laurentModelComparison`. -/
+@[reassoc]
 theorem laurentModelComparison_naturality (r : ℕ) (a : ℤ)
     {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N) :
     (FrobeniusModuleCat.extendScalars laurentScalarMap (ofLaurentPolynomial_comp_rescale q)).map
