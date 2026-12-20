@@ -23,10 +23,10 @@ which is compatible with equivariant change of coefficients and with gauge.
   value at `n` is the first coordinate of the power `(a, ofAdd 1) ^ n` in `H ⋊[α] ℤ`
   (`TauCeti.CrossedCocycle.ofMint_apply`).
 * `TauCeti.CrossedCocycle.ext_mint`: crossed cocycles with the same value at `ofAdd 1` agree.
-* `TauCeti.CrossedCocycle.ofMint_apply_ofAdd_one`: a crossed cocycle is the extension of its value
-  at `ofAdd 1`.
 * `TauCeti.CrossedCocycle.mintEquiv`: evaluation at `ofAdd 1` is an equivalence
   `CrossedCocycle α ≃ H`.
+* `TauCeti.CrossedCocycle.ofMint_mintEquiv`: a crossed cocycle is the extension of its value at
+  `ofAdd 1`.
 * `TauCeti.CrossedCocycle.map_ofMint`: the equivalence commutes with equivariant change of
   coefficients.
 * `TauCeti.CrossedCocycle.smul_ofMint`: gauge by `h` sends the cocycle with value `a` to the
@@ -67,16 +67,12 @@ theorem ofMint_ofAdd_one (a : H) : ofMint (α := α) a (ofAdd 1) = a := by
   simp
 
 /-- Two crossed cocycles on `Multiplicative ℤ` are equal if they agree at the generator. -/
+@[ext]
 theorem ext_mint {c c' : CrossedCocycle α} (h : c (ofAdd 1) = c' (ofAdd 1)) : c = c' := by
   apply toSemidirectHom_injective (β := α) (η := MonoidHom.id (Multiplicative ℤ))
   refine MonoidHom.ext_mint (SemidirectProduct.ext ?_ ?_)
   · simpa only [left_toSemidirectHom] using h
   · simp only [right_toSemidirectHom]
-
-/-- A crossed cocycle is the extension of its value at the generator. -/
-@[simp]
-theorem ofMint_apply_ofAdd_one (c : CrossedCocycle α) : ofMint (c (ofAdd 1)) = c :=
-  ext_mint (by simp)
 
 /-- The extension of the value `1` is the unit crossed cocycle. -/
 @[simp]
@@ -88,7 +84,7 @@ of `H`. -/
 def mintEquiv : CrossedCocycle α ≃ H where
   toFun c := c (ofAdd 1)
   invFun := ofMint
-  left_inv := ofMint_apply_ofAdd_one
+  left_inv _ := ext_mint (by simp)
   right_inv a := ofMint_ofAdd_one a
 
 /-- The forward equivalence evaluates the cocycle at the generator. -/
@@ -100,6 +96,11 @@ theorem mintEquiv_apply (c : CrossedCocycle α) : mintEquiv c = c (ofAdd 1) :=
 @[simp]
 theorem mintEquiv_symm_apply (a : H) : (mintEquiv (α := α)).symm a = ofMint a :=
   (rfl)
+
+/-- A crossed cocycle is the extension of its value at the generator. This is not a simp lemma,
+because `mintEquiv_apply` rewrites its left-hand side. -/
+theorem ofMint_mintEquiv (c : CrossedCocycle α) : ofMint (mintEquiv c) = c :=
+  mintEquiv.symm_apply_apply c
 
 /-- An equivariant homomorphism sends the cocycle with value `a` to the cocycle with value
 `f a`. -/
