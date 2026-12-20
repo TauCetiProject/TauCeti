@@ -30,6 +30,12 @@ Levi point.
 
 * `TauCeti.IsotropicSplitting.constantTerm`: the constant term along `D` at a Levi point.
 
+## Main results
+
+* `TauCeti.IsotropicSplitting.constantTerm_const`, `TauCeti.IsotropicSplitting.constantTerm_smul`,
+  `TauCeti.IsotropicSplitting.constantTerm_neg`: the constant term of a constant is that constant,
+  and the constant term commutes with scalars and negation.
+
 ## References
 
 Adapted from `New.Exchange.lineRadical` and `New.Exchange.radicalMeasure` in
@@ -78,6 +84,35 @@ theorem constantTerm_def (f : adelicUnitaryGroup E s → ℂ)
         (GlobalNumberFields.principalMatrixProdSubgroup E p p).quotientMean fun b ↦
           f (D.adelicUnipotent hj c b * D.adelicLevi x) :=
   (rfl)
+
+/-- The constant term of a constant function is its value. -/
+@[simp]
+theorem constantTerm_const (c : ℂ)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    D.constantTerm hj (fun _ ↦ c) x = c := by
+  simp [constantTerm_def]
+
+/-- The constant term commutes with scalar multiplication. -/
+theorem constantTerm_smul (c : ℂ) (f : adelicUnitaryGroup E s → ℂ)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    D.constantTerm hj (c • f) x = c • D.constantTerm hj f x := by
+  simp only [constantTerm_def]
+  rw [← AddSubgroup.quotientMean_smul]
+  congr 1
+  ext c'
+  rw [Pi.smul_apply, ← AddSubgroup.quotientMean_smul]
+  congr 1
+
+/-- The constant term commutes with negation. -/
+theorem constantTerm_neg (f : adelicUnitaryGroup E s → ℂ)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    D.constantTerm hj (-f) x = -D.constantTerm hj f x := by
+  simp only [constantTerm_def]
+  rw [← AddSubgroup.quotientMean_neg]
+  congr 1
+  ext c'
+  rw [Pi.neg_apply, ← AddSubgroup.quotientMean_neg]
+  congr 1
 
 end IsotropicSplitting
 
