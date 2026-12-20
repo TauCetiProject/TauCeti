@@ -206,18 +206,13 @@ theorem tendsto_airyChi_rpow_inv_atTop : Tendsto (fun x => airyChi x ^ x⁻¹) a
     (isEquivalent_iff_tendsto_one (by
       filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
       positivity)).1 isEquivalent_airyChi
-  -- The `x`-th root of `√(πx/2)` tends to `1`.
+  -- The `x`-th root of `√(πx/2)` is `y ^ (π / 4 / y)` at `y = πx/2`, which tends to `1`.
   have hsqrt : Tendsto (fun x => √(π * x / 2) ^ x⁻¹) atTop (𝓝 1) := by
-    have hc : Tendsto (fun x : ℝ => (π / 2) ^ x⁻¹) atTop (𝓝 1) := by
-      simpa using (tendsto_const_nhds (x := π / 2)).rpow tendsto_inv_atTop_zero
-        (Or.inl (by positivity))
-    have hx : Tendsto (fun x : ℝ => x ^ x⁻¹) atTop (𝓝 1) := by
-      simpa [one_div] using tendsto_rpow_div
-    refine (by simpa using (hc.mul hx).sqrt :
-      Tendsto (fun x : ℝ => √((π / 2) ^ x⁻¹ * x ^ x⁻¹)) atTop (𝓝 1)).congr' ?_
+    refine ((tendsto_rpow_div_mul_add (π / 4) 1 0 one_ne_zero.symm).comp
+      ((tendsto_id.const_mul_atTop pi_pos).atTop_div_const two_pos)).congr' ?_
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    rw [← mul_rpow (by positivity) hx.le, sqrt_eq_rpow, sqrt_eq_rpow, ← rpow_mul (by positivity),
-      ← rpow_mul (by positivity), mul_comm x⁻¹, div_mul_eq_mul_div]
+    have hexp : π / 4 / (1 * (π * x / 2) + 0) = x⁻¹ / 2 := by field_simp; ring
+    rw [Function.comp_apply, id, hexp, rpow_div_two_eq_sqrt _ (by positivity)]
   have h := (hquot.rpow tendsto_inv_atTop_zero (Or.inl one_ne_zero)).mul hsqrt
   rw [one_rpow, one_mul] at h
   refine h.congr' ?_
