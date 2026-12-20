@@ -15,9 +15,11 @@ import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 
 Mathlib's completed Hurwitz zeta functions are Mellin continuations of the functional-equation
 pairs `hurwitzEvenFEPair a` and `hurwitzOddFEPair a`. Their kernel tails decay exponentially, so
-the split Mellin estimates for `WeakFEPair` apply. Hence the entire functions
-`completedHurwitzZetaEven₀ a` and `completedHurwitzZetaOdd a` satisfy
-`‖F s‖ ≤ exp (C (1 + ‖s‖) Real.log (2 + ‖s‖))` and are bounded on every closed vertical strip.
+the split Mellin estimates for `WeakFEPair` give the global bound
+`‖F s‖ ≤ exp (C (1 + ‖s‖) Real.log (2 + ‖s‖))` for `completedHurwitzZetaEven₀ a` and
+`completedHurwitzZetaOdd a`. Boundedness on every closed vertical strip requires no decay and
+follows directly from `WeakFEPair.exists_norm_Λ₀_le_of_re_mem_Icc`, which holds for every weak
+pair.
 
 The entire completed L-function `ZMod.completedLFunction₀ Φ` of a function `Φ : ZMod N → ℂ` is
 `N ^ (-s)` times a finite combination of these functions. It inherits both estimates, so it has
