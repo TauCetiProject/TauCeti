@@ -14,14 +14,15 @@ import TauCeti.Probability.IdentDistrib.Copy
 import TauCeti.Probability.IdentDistrib.Product
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Martingale.OnCover.Independent
+import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
 # A common conditional copy of tangent increments
 
-Let `f` be a martingale on a cover on a probability space `(Ω, μ)`, and let `g` be a process whose
-increments are tangent to those of `f`: at each step the two increments have the same conditional
-law given the past. Only these conditional laws are compared, not the joint law of the two
-increments, so the increments of `f` and `g` need not be conditionally exchangeable.
+Let `f` be a martingale on a cover on a finite measure space `(Ω, μ)`, and let `g` be a process
+whose increments are tangent to those of `f`: at each step the two increments have the same
+conditional law given the past. Only these conditional laws are compared, not the joint law of the
+two increments, so the increments of `f` and `g` need not be conditionally exchangeable.
 
 A common conditional copy repairs this. On the product of `Ω` with a sequence of independent
 uniform variables on the unit interval, the increment from time `j` to `j + 1` of the copy is
@@ -71,37 +72,26 @@ private theorem measurable_noise (F : Filtration ℕ m) (j : ℕ) :
     @Measurable (Ω × (ℕ → I)) (Ω × I) (noiseFiltration F (j + 1))
       (@Prod.instMeasurableSpace Ω I (F j) _) (fun w ↦ (w.1, w.2 (j + 1))) := by
   have h₁ : @Measurable _ _ (noiseFiltration F (j + 1)) (F j) Prod.fst :=
-    Measurable.of_comap_le ((MeasurableSpace.comap_mono (F.mono j.le_succ)).trans
-      ((F.comap_apply measurable_fst (j + 1)).symm.le.trans
-        ((le_sup_left : F.comap _ ≤ noiseFiltration F) (j + 1))))
-  have heval : MeasurableSpace.comap (fun u : ℕ → I ↦ u (j + 1)) inferInstance ≤
-      Filtration.piLE (X := fun _ : ℕ ↦ I) (j + 1) := by
-    rw [Filtration.piLE_eq_comap_frestrictLe]
-    exact (MeasurableSpace.comap_comp (f := fun x : Finset.Iic (j + 1) → I ↦
-      x ⟨j + 1, Finset.mem_Iic.2 le_rfl⟩)
-        (g := Preorder.frestrictLe (π := fun _ : ℕ ↦ I) (j + 1))).symm.le.trans
-          (MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le)
+    (Filtration.measurable_fst_comap_sup F _ (j + 1)).mono le_rfl (F.mono j.le_succ)
   have h₂ : @Measurable _ I (noiseFiltration F (j + 1)) _ (fun w : Ω × (ℕ → I) ↦ w.2 (j + 1)) :=
-    Measurable.of_comap_le ((MeasurableSpace.comap_comp (f := fun u : ℕ → I ↦ u (j + 1))
-      (g := Prod.snd)).symm.le.trans ((MeasurableSpace.comap_mono heval).trans
-        ((Filtration.comap_apply _ measurable_snd (j + 1)).symm.le.trans
-          ((le_sup_right : _ ≤ noiseFiltration F) (j + 1)))))
+    (Filtration.adapted_piLE (X := fun _ : ℕ ↦ I) (j + 1)).comp
+      (Filtration.measurable_snd_comap_sup F _ (j + 1))
   exact h₁.prodMk h₂
 
 /-- The uniform variable of index `j + 1` is independent of the sample and of the uniform
 variables of index at most `j`. -/
-private theorem measurePreserving_noise [IsProbabilityMeasure μ] (j : ℕ) :
-    MeasurePreserving (fun w : Ω × (ℕ → I) ↦ ((w.1, w.2 (j + 1)), Preorder.frestrictLe j w.2))
+private theorem measurePreserving_noise [IsFiniteMeasure μ] (j : ℕ) :
+    MeasurePreserving (fun w : Ω × (ℕ → I) ↦ ((w.1, w.2 (j + 1)), (Finset.Iic j).restrict w.2))
       (μ.prod noiseMeasure)
       ((μ.prod volume).prod (Measure.pi fun _ : Finset.Iic j ↦ (volume : Measure I))) :=
   (measurePreserving_prodAssoc μ volume _).symm.comp ((MeasurePreserving.id μ).prod
-    (TauCeti.Probability.measurePreserving_eval_frestrictLe_infinitePi (fun _ ↦ volume)
-      (Nat.not_succ_le_self j)))
+    (TauCeti.Probability.measurePreserving_eval_restrict_infinitePi (fun _ ↦ volume)
+      (s := Finset.Iic j) (by simp)))
 
 /-- A pair that is conditionally exchangeable given `F j` on `Ω × I` stays conditionally
 exchangeable on `Ω × (ℕ → I)` given the enlarged filtration, when the noise is read from the
 uniform variable of index `j + 1`. -/
-private theorem condIdentDistrib_noise {α : Type*} [MeasurableSpace α] [IsProbabilityMeasure μ]
+private theorem condIdentDistrib_noise {α : Type*} [MeasurableSpace α] [IsFiniteMeasure μ]
     {j : ℕ} {D : Ω → α} {c : Ω → I → α}
     (h : CondIdentDistrib ((F j).comap Prod.fst) (fun q : Ω × I ↦ (D q.1, c q.1 q.2))
       (fun q ↦ (c q.1 q.2, D q.1)) (μ.prod volume)) :
@@ -123,7 +113,7 @@ private theorem condIdentDistrib_noise {α : Type*} [MeasurableSpace α] [IsProb
 
 /-- Adding conditional copies of the increments of `f`, sampled from the uniform variables,
 to the initial value of `f` gives a martingale on a cover for the enlarged filtration. -/
-private theorem martingaleOnCover_copy [IsProbabilityMeasure μ] (hf : MartingaleOnCover f F μ)
+private theorem martingaleOnCover_copy [IsFiniteMeasure μ] (hf : MartingaleOnCover f F μ)
     {e : ℕ → Ω × (ℕ → I) → E} (he : ∀ j, StronglyMeasurable[noiseFiltration F (j + 1)] (e j))
     (hx : ∀ j, CondIdentDistrib (noiseFiltration F j) (fun w ↦ (f (j + 1) w.1 - f j w.1, e j w))
       (fun w ↦ (e j w, f (j + 1) w.1 - f j w.1)) (μ.prod noiseMeasure)) :
@@ -146,13 +136,13 @@ private theorem martingaleOnCover_copy [IsProbabilityMeasure μ] (hf : Martingal
       (hab.integrable_iff.2 hSint) integrableOn_zero).trans hab.integral_eq
 
 /-- **A common conditional copy of tangent increments.** Let `f` be a martingale on a cover on a
-probability space, and let `g` be a process whose increments have the same conditional laws given
-the past as those of `f`. On the product of the sample space with a sequence of independent
+finite measure space, and let `g` be a process whose increments have the same conditional laws
+given the past as those of `f`. On the product of the sample space with a sequence of independent
 uniform variables there is a martingale on a cover `h` for the filtration that reveals the
 original past together with the uniform variables of index at most the current time. It starts at
 the initial value of `f`, and its increment from time `j` to `j + 1` is conditionally exchangeable
 given the time-`j` information with the corresponding increments of `f` and of `g`. -/
-theorem exists_common_exchangeable_copy [IsProbabilityMeasure μ] (hf : MartingaleOnCover f F μ)
+theorem exists_common_exchangeable_copy [IsFiniteMeasure μ] (hf : MartingaleOnCover f F μ)
     (htan : ∀ j, CondIdentDistrib (F j) (fun ω ↦ f (j + 1) ω - f j ω)
       (fun ω ↦ g (j + 1) ω - g j ω) μ) :
     ∃ h : ℕ → Ω × (ℕ → I) → E,
@@ -187,10 +177,8 @@ theorem exists_common_exchangeable_copy [IsProbabilityMeasure μ] (hf : Martinga
     (fun j ↦ (hcm j).comp_measurable (measurable_noise F j)) hxf, ?_, fun j ↦ ?_, fun j ↦ ?_⟩
   · funext w
     simp
-  · change CondIdentDistrib (noiseFiltration F j) _ _ (μ.prod noiseMeasure)
-    simpa only [hinc] using hxf j
-  · change CondIdentDistrib (noiseFiltration F j) _ _ (μ.prod noiseMeasure)
-    simpa only [hinc] using (condIdentDistrib_noise (F := F) (j := j)
+  · simpa only [noiseFiltration, hinc] using hxf j
+  · simpa only [noiseFiltration, hinc] using (condIdentDistrib_noise (F := F) (j := j)
       (D := fun ω ↦ g (j + 1) ω - g j ω) (hcg j)).symm
 
 end TauCeti.MartingaleOnCover

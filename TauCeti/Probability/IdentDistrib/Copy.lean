@@ -43,8 +43,8 @@ open MeasureTheory ProbabilityTheory unitInterval
 
 namespace TauCeti
 
-variable {Ω α β ξ : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-  [MeasurableSpace β] [MeasurableSpace ξ]
+variable {Ω α β ξ : Type*} [mΩ : MeasurableSpace Ω] [MeasurableSpace α]
+  [mβ : MeasurableSpace β] [MeasurableSpace ξ]
   {μ : Measure Ω} {ρ : Measure ξ}
   {X Y : Ω → α} {Z : Ω → β}
 
@@ -176,8 +176,8 @@ theorem CondIdentDistrib.exists_common_exchangeable_copy_of_aestronglyMeasurable
     intro s hs
     exact (Topology.IsInducing.subtypeVal.identDistrib_iff hX'.aemeasurable
       hY'.aemeasurable).1 (condIdentDistrib_iff.1 (h.congr hX.ae_eq_mk hY.ae_eq_mk) s hs)
-  obtain ⟨c, hc, -, hcX, hcY⟩ := @CondIdentDistrib.exists_common_exchangeable_copy Ω S Ω mΩ _ m μ
-    X' Y' id _ _ _ h' hX' hY' (measurable_id'' hm)
+  obtain ⟨c, hc, -, hcX, hcY⟩ := CondIdentDistrib.exists_common_exchangeable_copy (mΩ := mΩ)
+    (mβ := m) (Z := id) h' hX' hY' (measurable_id'' hm)
   have hval : Measurable (Prod.map ((↑) : S → E) ((↑) : S → E)) :=
     measurable_subtypeVal.prodMap measurable_subtypeVal
   -- Transfer the exchangeability back to the original variables.
@@ -185,8 +185,7 @@ theorem CondIdentDistrib.exists_common_exchangeable_copy_of_aestronglyMeasurable
   have hXe := hfst.ae_eq_comp hX.ae_eq_mk
   have hYe := hfst.ae_eq_comp hY.ae_eq_mk
   refine ⟨fun ω u ↦ c ω u, ?_, (hcX.comp hval).congr ?_ ?_, (hcY.comp hval).congr ?_ ?_⟩
-  · exact continuous_subtypeVal.comp_stronglyMeasurable (@Measurable.stronglyMeasurable _ _ _
-      (@Prod.instMeasurableSpace Ω I m _) _ _ _ _ _ hc)
+  · exact continuous_subtypeVal.comp_stronglyMeasurable hc.stronglyMeasurable
   · filter_upwards [hXe] with p hp
     simp only [Function.comp_apply] at hp
     simp [X', X₀, hp]

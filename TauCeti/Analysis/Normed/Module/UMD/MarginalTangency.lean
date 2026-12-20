@@ -93,9 +93,7 @@ private theorem eLpNorm_scalarTransform_le_of_isProbabilityMeasure [IsProbabilit
     calc _ ≤ C * (C * eLpNorm (f n) p μ) := h₁.trans (by gcongr)
       _ = C ^ 2 * eLpNorm (f n) p μ := by ring
   · obtain ⟨w', hw', hvw⟩ := hv j hj
-    exact ⟨w' ∘ Prod.fst, hw'.comp_measurable (Measurable.of_comap_le
-      ((F.comap_apply measurable_fst (j - 1)).symm.le.trans
-        ((le_sup_left : F.comap measurable_fst ≤ _) (j - 1)))),
+    exact ⟨w' ∘ Prod.fst, hw'.comp_measurable (Filtration.measurable_fst_comap_sup F _ (j - 1)),
       hfst.quasiMeasurePreserving.ae_eq_comp hvw⟩
   · exact (eLpNorm_comp_measurePreserving ((hv j hj).mono (F.le _)) hfst).trans_le (hB j hj)
 
