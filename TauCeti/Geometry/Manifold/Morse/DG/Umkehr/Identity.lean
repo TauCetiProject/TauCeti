@@ -182,9 +182,10 @@ theorem nonempty_parametrizedCocycle_morseDirectCocycle_id_refl [Subsingleton R�
     (hX.morseBrownModel h hf hc hdense hθ K Γ hε) (morseBrownModel_cocycle ..)
     (hX.rowFiniteMorseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
       (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
-    (hφ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h h hf hf hc hc
-      hdense hdense hθ hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε hε hT
-      hμT hμ hΓ hμ hΓ)
+    (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq h h hf hf
+      hc hc hdense hdense hθ hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε
+      hε (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h h hf hf hc hc T Γ Γ hT
+        hμT hμ hΓ hμ hΓ))
   refine ⟨ParametrizedCocycle.ofRowFinite η (fun x y ↦ ?_) (fun x y ↦ ?_) (fun x y ↦ ?_)
     (fun x y ↦ ?_)⟩
   · simp

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Polynomial.LocalHeight
-import TauCeti.NumberTheory.Height.RationalSubspace.PolynomialPath
+public import TauCeti.NumberTheory.Height.LocalLattice.Basic
+public import TauCeti.Order.Height
+import TauCeti.NumberTheory.GeometryOfNumbers.ShortSpanning
 
 /-!
 # Additive groups on commuting subspaces
@@ -14,13 +15,19 @@ import TauCeti.NumberTheory.Height.RationalSubspace.PolynomialPath
 The centralizer of a vector is a real subspace. A commuting subspace
 lies in the centralizer of each of its elements. We only need the vectors
 to form an additive group on each commuting subspace.
+
+## References
+
+The choice of heights controls the lengths of vectors that commute with all short vectors.
+This is an auxiliary step for the nondivergence argument in N. A. Shah's thesis,
+Theorem 1.12, pp. 8–9, and S. G. Dani and G. A. Margulis (1993), Theorem 6.1.
 -/
 
-@[expose] public section
+public section
 
 open Set Module Submodule
 
-namespace Polynomial.LocalLattice
+namespace TauCeti.Polynomial.LocalLattice
 
 open TauCeti.Polynomial
 open TauCeti (IsIntegralVector plucker)
@@ -46,8 +53,12 @@ def subspaces : Set (Submodule ℝ (ι → ℝ)) :=
   {W | (∀ x ∈ W, W ≤ A.centralizer x) ∧
     ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame A.vectors W v}
 
+theorem mem_subspaces_iff :
+    W ∈ A.subspaces ↔ (∀ x ∈ W, W ≤ A.centralizer x) ∧
+      ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame A.vectors W v := Iff.rfl
+
 theorem mem_line (hx : x ∈ A.vectors) (hne : x ≠ 0) : ℝ ∙ x ∈ A.subspaces := by
-  refine ⟨?_, _, _, .singleton hx hne⟩
+  refine A.mem_subspaces_iff.mpr ⟨?_, _, _, .singleton hx hne⟩
   intro y hy
   exact (span_singleton_le_iff_mem _ _).mpr
     (A.symm _ _ ((span_singleton_le_iff_mem _ _).mpr (A.refl x) hy))
@@ -55,12 +66,12 @@ theorem mem_line (hx : x ∈ A.vectors) (hne : x ≠ 0) : ℝ ∙ x ∈ A.subspa
 theorem mem_sup_line (hW : W ∈ A.subspaces) (hx : x ∈ A.vectors)
     (hc : W ≤ A.centralizer x) (hne : ¬ℝ ∙ x ≤ W) :
     W ⊔ ℝ ∙ x ∈ A.subspaces := by
-  obtain ⟨_, v, hv⟩ := hW.2
-  refine ⟨?_, _, _, hv.cons hx hne⟩
+  obtain ⟨_, v, hv⟩ := (A.mem_subspaces_iff.mp hW).2
+  refine A.mem_subspaces_iff.mpr ⟨?_, _, _, hv.cons hx hne⟩
   intro y hy
   apply sup_le
   · intro z hz
-    exact A.symm _ _ ((sup_le (hW.1 z hz)
+    exact A.symm _ _ ((sup_le ((A.mem_subspaces_iff.mp hW).1 z hz)
       ((span_singleton_le_iff_mem _ _).mpr (A.symm _ _ (hc hz)))) hy)
   exact (span_singleton_le_iff_mem _ _).mpr (A.symm _ _
     (sup_le hc ((span_singleton_le_iff_mem _ _).mpr (A.refl x)) hy))
@@ -68,10 +79,10 @@ theorem mem_sup_line (hW : W ∈ A.subspaces) (hx : x ∈ A.vectors)
 theorem combination_mem (hW : W ∈ A.subspaces) (hv : Frame A.vectors W v)
     {w : Fin k → ℝ} (hw : IsIntegralVector w) :
     Fintype.linearCombination ℝ v w ∈ A.vectors ∩ W := by
-  obtain ⟨L, he⟩ := A.group W hW.1
+  obtain ⟨L, he⟩ := A.group W (A.mem_subspaces_iff.mp hW).1
   rw [← he]
-  refine Polynomial.combination_mem (L := L) (fun i ↦ ?_) hw
-  change v i ∈ (L : Set (ι → ℝ))
+  refine TauCeti.Polynomial.combination_mem (L := L) (fun i ↦ ?_) hw
+  rw [← SetLike.mem_coe]
   rw [he]
   exact ⟨hv.mem i, by rw [← hv.span_eq]; exact subset_span (mem_range_self i)⟩
 
@@ -79,15 +90,8 @@ variable [Fintype ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
 
 /-- A commuting flag has length at most the ambient dimension. -/
 theorem chainHeight_subspaces_le : A.subspaces.chainHeight (· ≤ ·) ≤ Fintype.card ι := by
-  have hcard : (Finset.Icc 1 (Fintype.card ι)).card = Fintype.card ι := by
-    rw [Nat.card_Icc]
-    omega
-  conv_rhs => rw [← hcard]
-  apply A.subspaces.chainHeight_le_card_of_strictMonoOn (fun W ↦ finrank ℝ W)
-  · exact fun _ _ _ _ h ↦ Submodule.finrank_lt_finrank_of_lt h
-  rintro W ⟨_, k, v, hv⟩
-  simp only [hv.finrank_eq]
-  exact Finset.mem_Icc.mpr ⟨hv.pos, hv.le_card⟩
+  exact Frame.chainHeight_le (D := A.vectors) A.subspaces
+    fun _ hW ↦ (A.mem_subspaces_iff.mp hW).2
 
 /-- An initial length bound gives a simultaneous choice of heights. -/
 theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
@@ -99,14 +103,16 @@ theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
       (hw : Frame A.vectors W w) : 1 ≤ ‖plucker (T ∘ w)‖ := by
     apply one_le_norm_plucker_of_lower_bound (hw.independent.map' T (LinearMap.ker_eq_bot.mpr hi))
     intro u hu hne
-    have hm := h _ (A.combination_mem hW hw hu).1 (combination_ne_zero hw.independent hne)
+    have hne' : Fintype.linearCombination ℝ w u ≠ 0 := by
+      simpa only [map_zero] using hw.independent.fintypeLinearCombination_injective.ne hne
+    have hm := h _ (A.combination_mem hW hw hu).1 hne'
     rw [Fintype.linearCombination_apply, map_sum] at hm
     simp only [Fintype.linearCombination_apply, Function.comp_apply]
     simp only [map_smul] at hm
     exact le_trans (by exact_mod_cast Nat.add_le_add_right hw.le_card 1) hm
-  choose! F hF using fun W hW ↦ exists_height hW.2 (hb W hW)
+  choose! F hF using fun W hW ↦ exists_height (A.mem_subspaces_iff.mp hW).2 (hb W hW)
   refine ⟨F, fun W hW ↦ ⟨hF W hW, ?_⟩⟩
-  obtain ⟨_, v, hv, he⟩ := (hF W hW).1
+  obtain ⟨_, v, hv, he⟩ := (hF W hW).exists_frame
   rw [he]
   exact hb W hW v hv
 
@@ -121,7 +127,7 @@ theorem exists_bound_on_generators (ι : Type*) [Fintype ι] [LinearOrder ι] {�
   obtain ⟨M, hm, hh⟩ := exists_uniform_spanning_bound ι hδ
   refine ⟨M, hm, ?_⟩
   intro A W hW F hF T hi hdet hs U hU
-  obtain ⟨k, v, hv, he⟩ := hF.1
+  obtain ⟨k, v, hv, he⟩ := hF.exists_frame
   rw [he] at hdet
   have hc (w : Fin k → ℝ) : Fintype.linearCombination ℝ (T ∘ v) w =
       T (Fintype.linearCombination ℝ v w) := by simp [Fintype.linearCombination_apply]
@@ -129,7 +135,8 @@ theorem exists_bound_on_generators (ι : Type*) [Fintype ι] [LinearOrder ι] {�
   have ht' := ht fun w hw hne ↦ by
     obtain ⟨hm, hw'⟩ := A.combination_mem hW hv hw
     rw [hc]
-    exact hs _ hm hw' (combination_ne_zero hv.independent hne)
+    apply hs _ hm hw'
+    simpa only [map_zero] using hv.independent.fintypeLinearCombination_injective.ne hne
   rw [← hv.span_eq, ← Fintype.range_linearCombination, ← Submodule.map_top,
     Submodule.map_le_iff_le_comap, ← ht']
   apply Submodule.span_le.mpr
@@ -141,4 +148,4 @@ theorem exists_bound_on_generators (ι : Type*) [Fintype ι] [LinearOrder ι] {�
 
 end Family
 
-end Polynomial.LocalLattice
+end TauCeti.Polynomial.LocalLattice

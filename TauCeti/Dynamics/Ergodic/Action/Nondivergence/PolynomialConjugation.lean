@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Nondivergence.Logarithms
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Polynomial.CentralBound
 
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Normed.Algebra.Basic
@@ -18,6 +20,12 @@ import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 Assume that conjugation acts by polynomials of bounded degree in a
 topological embedding into a group of units. If a trajectory meets a fixed thick part,
 then the time it spends in a sufficiently thin part is small.
+
+## References
+
+Small commuting logarithms give the short vectors used to estimate the thin part.
+This is an auxiliary step for the nondivergence argument in N. A. Shah's thesis,
+Theorem 1.12, pp. 8–9, and S. G. Dani and G. A. Margulis (1993), Theorem 6.1.
 -/
 
 public section
@@ -25,7 +33,7 @@ public section
 open Set Filter Topology MeasureTheory Module Polynomial
 open scoped ENNReal
 
-open MulAction Subgroup Polynomial TauCeti.Polynomial
+open MulAction MonoidHom Subgroup Polynomial TauCeti.Polynomial
 
 namespace TauCeti
 
@@ -52,7 +60,7 @@ private theorem norm_logConj_ge_of_notMem_thinPart {ι X : Type*} [Fintype ι] [
   have hstab (a) (ha : a ∈ MulAction.stabilizer G (g • y)) (hav : a ∈ V) : a = 1 :=
     mem_compl_thinPart_iff.mp hthick a hav ha
   have hm : e.symm (logConj ρ e g x) ∈ logSet ρ (MulAction.stabilizer G (g • y)) :=
-    logConj_mem_vectors ρ e g y hx
+    (mem_logFamily_vectors _ _ _).mp (logConj_mem_vectors ρ e g y hx)
   have hz := hU _ hstab _ hm (by rwa [LinearEquiv.apply_symm_apply])
   apply hne
   apply logConj_injective ρ e g
@@ -94,6 +102,7 @@ theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbeddin
   let Q (t : ℝ) := logConj ρ e (u t)
   have hQ (x) : IsPolynomialPath d (fun t ↦ Q t x) := by
     refine ⟨fun i ↦ ?_⟩
+    simp only [Q, logConj_apply]
     exact hp (e.symm x) (LinearMap.proj i ∘ₗ e.toLinearMap)
   have hinit := norm_logConj_ge_of_notMem_thinPart ρ e (r := r) hthick
     (fun Γ hΓ x hx hnorm ↦ hU Γ hΓ _ hx (by simpa using hr' (mem_ball_zero_iff.mpr hnorm)))

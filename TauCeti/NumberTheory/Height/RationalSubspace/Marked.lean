@@ -38,7 +38,9 @@ theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
   have hm := (lt_div_iff₀ (by positivity)).mp hsmall
   have hh : ‖T x‖ < δ :=
     lt_of_le_of_lt (le_mul_of_one_le_right (norm_nonneg _) (by simp)) hm
-  have hxW := (IsIntegralFrame.singleton hx hne).mem_rationalSubspaces
+  have hxW :=
+    (Polynomial.LocalLattice.Frame.singleton (D := {x | IsIntegralVector x}) hx
+      hne).mem_rationalSubspaces
   have hs : F (ℝ ∙ x) t < δ := by
     rw [he _ hxW]
     exact (rationalSubspaceHeight_span_singleton_le T hx).trans_lt hh

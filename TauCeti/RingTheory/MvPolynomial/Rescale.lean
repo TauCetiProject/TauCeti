@@ -29,6 +29,7 @@ presentation by rescaled generators.
 * `MvPolynomial.aeval_rescale`: evaluating a rescaled polynomial at `x` is evaluating it at
   `a i • x i`.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
+* `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
 * `MvPolynomial.rescaleEquiv`: for units `u`, rescaling by `u` as an algebra automorphism, with
   inverse `MvPolynomial.rescaleEquiv u⁻¹`.
 * `MvPolynomial.comap_rescale`, `MvPolynomial.comap_mapAlgHom_rescale`: contraction along the
@@ -103,6 +104,13 @@ theorem rescale_rescale (a b : σ → R) (p : MvPolynomial σ R) :
 
 theorem rescale_mul (a b : σ → R) : rescale (a * b) = (rescale b).comp (rescale a) :=
   AlgHom.ext fun p ↦ (rescale_rescale a b p).symm
+
+/-- Rescaling commutes with renaming: rescaling `rename e p` by `a` is renaming the rescaling of
+`p` by `a ∘ e`. -/
+theorem rescale_rename {τ : Type*} (e : σ → τ) (a : τ → R) (p : MvPolynomial σ R) :
+    rescale a (rename e p) = rename e (rescale (a ∘ e) p) := by
+  rw [← AlgHom.comp_apply, ← AlgHom.comp_apply]
+  exact DFunLike.congr_fun (algHom_ext fun i ↦ by simp) p
 
 /-- Rescaling by `a` and then by `b` is the identity when `a i * b i = 1` for every `i`. -/
 theorem rescale_rescale_of_mul_eq_one {a b : σ → R} (h : ∀ i, a i * b i = 1)

@@ -5,59 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Polynomial.MinorCoordinates
+public import TauCeti.NumberTheory.Height.LocalLattice.Frame
+public import TauCeti.Analysis.Normed.Module.Plucker
+import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # Heights for a family of additive groups
 
 A set of vectors can fail to be closed under addition but still be
 additive on each of a family of subspaces. Use only the frames contained
-in the set. Each subspace has a frame whose Plücker coordinates are within a factor
-of two of the least possible norm after any linear transformation.
+in the set. Suppose all frame Plücker norms at one transformation are at least one.
+Then a single frame has norm at most twice the norm of any other frame after
+each linear transformation.
+
+## References
+
+The choice of heights controls the lengths of vectors that commute with all short vectors.
+This is an auxiliary step for the nondivergence argument in N. A. Shah's thesis,
+Theorem 1.12, pp. 8–9, and S. G. Dani and G. A. Margulis (1993), Theorem 6.1.
 -/
 
-@[expose] public section
+public section
 
 open Set Module Submodule
 
-namespace Polynomial.LocalLattice
+namespace TauCeti.Polynomial.LocalLattice
 
 open TauCeti.Polynomial
 open TauCeti (plucker exists_plucker_eq_smul norm_plucker_singleton_le norm_plucker_cons_le)
 
 variable {ι : Type*} {k : ℕ} {D : Set (ι → ℝ)}
   {W : Submodule ℝ (ι → ℝ)} {v : Fin k → ι → ℝ} {x : ι → ℝ}
-
-/-- A basis of a nonzero real subspace whose vectors belong to a given set. -/
-structure Frame (D : Set (ι → ℝ)) (W : Submodule ℝ (ι → ℝ)) (v : Fin k → ι → ℝ) : Prop where
-  pos : 0 < k
-  mem : ∀ i, v i ∈ D
-  independent : LinearIndependent ℝ v
-  span_eq : span ℝ (range v) = W
-
-namespace Frame
-
-theorem finrank_eq (h : Frame D W v) : finrank ℝ W = k := by
-  rw [← h.span_eq, finrank_span_eq_card h.independent, Fintype.card_fin]
-
-theorem le_card [Fintype ι] (h : Frame D W v) : k ≤ Fintype.card ι := by
-  rw [← h.finrank_eq, ← finrank_pi ℝ]
-  exact W.finrank_le
-
-theorem singleton (hx : x ∈ D) (hne : x ≠ 0) : Frame D (ℝ ∙ x) (fun _ : Fin 1 ↦ x) :=
-  ⟨zero_lt_one, fun _ ↦ hx, linearIndependent_unique_iff.mpr hne, by simp⟩
-
-theorem cons (h : Frame D W v) (hx : x ∈ D) (hne : ¬ℝ ∙ x ≤ W) :
-    Frame D (W ⊔ ℝ ∙ x) (Fin.cons x v) := by
-  refine ⟨Nat.succ_pos _, ?_, h.independent.finCons ?_, ?_⟩
-  · intro i
-    cases i using Fin.cases with
-    | zero => exact hx
-    | succ j => exact h.mem j
-  · rwa [h.span_eq, ← span_singleton_le_iff_mem]
-  rw [Fin.range_cons, span_insert, h.span_eq, sup_comm]
-
-end Frame
 
 variable [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
 
@@ -79,10 +57,12 @@ theorem Frame.le_two_mul {n : ℕ} {w : Fin n → ι → ℝ}
 
 /-- A height function for the subspace. Its values come from a single
 frame. They are at most twice the values from any other frame. -/
-def IsHeight (D : Set (ι → ℝ)) (W : Submodule ℝ (ι → ℝ))
-    (F : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ) : Prop :=
-  (∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W v ∧ ∀ T, F T = ‖plucker (T ∘ v)‖) ∧
-  ∀ {n : ℕ} (w : Fin n → ι → ℝ), Frame D W w → ∀ T, F T ≤ 2 * ‖plucker (T ∘ w)‖
+structure IsHeight (D : Set (ι → ℝ)) (W : Submodule ℝ (ι → ℝ))
+    (F : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ) : Prop where
+  /-- One frame represents the height at every transformation. -/
+  exists_frame : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W v ∧ ∀ T, F T = ‖plucker (T ∘ v)‖
+  /-- Comparison with every other frame. -/
+  le_two_mul : ∀ {n : ℕ} (w : Fin n → ι → ℝ), Frame D W w → ∀ T, F T ≤ 2 * ‖plucker (T ∘ w)‖
 
 /-- A lower bound on all determinants at one transformation gives a height. -/
 theorem exists_height (hW : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W v)
@@ -106,35 +86,23 @@ theorem exists_height (hW : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W
 
 variable {F F' : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ}
 
-/-- A polynomial path of matrices gives a polynomial norm for the height. -/
-theorem IsHeight.isPolynomialNorm {d : ℕ} {Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
-    (hF : IsHeight D W F) (hQ : ∀ x, IsPolynomialPath d (fun t ↦ Q t x)) :
-    IsPolynomialNorm (Fintype.card ι * d) (fun t ↦ F (Q t)) := by
-  obtain ⟨_, v, hv, he⟩ := hF.1
-  simp only [he]
-  exact (isPolynomialPath_plucker (v := fun t ↦ Q t ∘ v)
-    (fun i ↦ hQ (v i))).isPolynomialNorm.mono (Nat.mul_le_mul_right _ hv.le_card)
-
 /-- The height of a line is at most twice the norm of any nonzero generator. -/
 theorem IsHeight.line_le (h : IsHeight D (ℝ ∙ x) F)
     (hx : x ∈ D) (hne : x ≠ 0) (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) :
     F T ≤ 2 * ‖T x‖ := by
-  exact (h.2 _ (.singleton hx hne) T).trans
+  exact (h.le_two_mul _ (.singleton hx hne) T).trans
     (mul_le_mul_of_nonneg_left (norm_plucker_singleton_le _) (by positivity))
 
 /-- Adjoining a new vector gives a height bound in the larger subspace. -/
 theorem IsHeight.sup_line_le (hF : IsHeight D W F) (hF' : IsHeight D (W ⊔ ℝ ∙ x) F')
     (hx : x ∈ D) (hne : ¬ℝ ∙ x ≤ W) (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) :
     F' T ≤ 2 * ((Fintype.card ι + 1 : ℝ) * (‖T x‖ * F T)) := by
-  obtain ⟨k, v, hv, he⟩ := hF.1
-  apply (hF'.2 _ (hv.cons hx hne) T).trans
-  have heq : T ∘ Fin.cons x v = Fin.cons (T x) (T ∘ v) := by
-    funext i
-    cases i using Fin.cases <;> rfl
-  rw [heq, he]
+  obtain ⟨k, v, hv, he⟩ := hF.exists_frame
+  apply (hF'.le_two_mul _ (hv.cons hx hne) T).trans
+  rw [Fin.comp_cons, he]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   apply (norm_plucker_cons_le _ _).trans
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.add_le_add_right hv.le_card 1)
     (by positivity)
 
-end Polynomial.LocalLattice
+end TauCeti.Polynomial.LocalLattice

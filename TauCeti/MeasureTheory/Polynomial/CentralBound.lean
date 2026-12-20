@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Polynomial.Commuting
+public import TauCeti.NumberTheory.Height.LocalLattice.Commuting
+public import TauCeti.NumberTheory.Height.LocalLattice.PolynomialPath
+public import TauCeti.MeasureTheory.Polynomial.Norm
 
 /-!
 # Nondivergence for vectors that commute with every short vector
@@ -15,6 +17,12 @@ Inside a flag element every vector does commute with the whole flag.
 This gives a lower length bound there. By the determinant estimate,
 a bounded set of short vectors then spans each flag element. A vector
 that commutes with all those short vectors commutes with the flag.
+
+## References
+
+The choice of heights controls the lengths of vectors that commute with all short vectors.
+This is an auxiliary step for the nondivergence argument in N. A. Shah's thesis,
+Theorem 1.12, pp. 8–9, and S. G. Dani and G. A. Margulis (1993), Theorem 6.1.
 -/
 
 public section
@@ -22,7 +30,7 @@ public section
 open Set Module Submodule MeasureTheory
 open scoped ENNReal
 
-namespace Polynomial.LocalLattice.Family
+namespace TauCeti.Polynomial.LocalLattice.Family
 
 open TauCeti.Polynomial
 
@@ -86,8 +94,8 @@ theorem exists_bound_of_marked (ι : Type*) [Fintype ι] [LinearOrder ι] (hδ :
     apply hbound y hy hne'
     intro U hU
     rcases hc.total hU hW with hle | hle
-    · exact hle.trans ((hs hW).1 y hyW)
-    exact (hs hU).1 y (hle hyW)
+    · exact hle.trans ((A.mem_subspaces_iff.mp (hs hW)).1 y hyW)
+    exact (A.mem_subspaces_iff.mp (hs hU)).1 y (hle hyW)
   exact fun y hy _ ↦ hx' y hy
 
 /-- The measure of times with an exceptionally short vector commuting
@@ -134,12 +142,9 @@ theorem exists_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
   let P (t : ℝ) := c • Q t
   have hP (t) : Function.Injective (P t) := (smul_right_injective _ hc.ne').comp (hi t)
   have hp (x) : IsPolynomialPath d (fun t ↦ P t x) := by
-    refine ⟨fun i ↦ ?_⟩
-    obtain ⟨p, hd, he⟩ := (hQ x).exists_polynomial i
-    refine ⟨Polynomial.C c * p, ?_, fun t ↦ by simp [he, P]⟩
-    exact (Polynomial.natDegree_C_mul_le _ _).trans hd
+    simpa only [P, LinearMap.smul_apply, map_smul] using hQ (c • x)
   have he (t x) : ‖P t x‖ = c * ‖Q t x‖ := by
-    rw [show P t x = c • Q t x from rfl, norm_smul, Real.norm_of_nonneg hc.le]
+    simp only [P, LinearMap.smul_apply, norm_smul, Real.norm_of_nonneg hc.le]
   have hb (x) (hx : x ∈ A.vectors) (hne : x ≠ 0) :
       (Fintype.card ι + 1 : ℝ) ≤ ‖P s x‖ := by
     rw [he]
@@ -155,4 +160,4 @@ theorem exists_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
   exact hcomm y hy (le_of_mul_le_mul_left
     (hsmall'.trans ((div_le_iff₀ hR).mp (le_max_right _ _))) hc)
 
-end Polynomial.LocalLattice.Family
+end TauCeti.Polynomial.LocalLattice.Family
