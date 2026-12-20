@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.OpenEmbedding
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Relative
+import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Pair
 
 /-!
 # Classes with local coefficients living over the fundamental class of a base with boundary
@@ -213,43 +214,6 @@ theorem LivesOverFundamentalClassRel.of_twistedLocalHomologyMap_proj {B : TopCat
     ((pullback p.hom).obj L).LivesOverFundamentalClassRel p hb α :=
   .of_twistedLocalHomologyMap p (Function.id_comp _) hα
 
-/-- Transport in a local system along a path whose points all lie at its start is the
-identification of the fibres at its two ends. -/
-private theorem map_mk_eq_eqToHom {B : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max v w} R B)
-    {a c : B} (γ : Path a c) (hγ : ∀ t, γ t = γ 0) :
-    L.map (⟦γ⟧ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk c) =
-      eqToHom (congrArg (fun z ↦ L.obj (FundamentalGroupoid.mk z))
-        (γ.source.symm.trans ((hγ 1).symm.trans γ.target))) := by
-  obtain rfl : a = c := γ.source.symm.trans ((hγ 1).symm.trans γ.target)
-  obtain rfl : γ = Path.refl a := Path.ext (funext fun t ↦ (hγ t).trans γ.source)
-  exact (L.map_id _).trans (eqToHom_refl _ _).symm
-
-/-- A homotopy through maps over `B` keeps the complement of `p⁻¹(U)` inside itself. -/
-private theorem mapsTo_compl_preimage_homotopyWith {B : TopCat.{v}} {p : E ⟶ B} {f : C(E, E)}
-    (H : f.HomotopyWith (ContinuousMap.id E) fun f ↦ p.hom.comp f = p.hom) (U : Set B)
-    (t : unitInterval) : MapsTo (fun x ↦ H (t, x)) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ :=
-  fun x hx h ↦ hx (by rwa [mem_preimage, ← apply_homotopyWith H t x])
-
-/-- A homotopy from `σ ≫ τ` to the identity through maps over `B`, as a homotopy of maps of pairs
-of `(E, E ∖ p⁻¹(U))`. -/
-private def complPreimagePairHomotopy {E' B : TopCat.{v}} {p : E ⟶ B} {σ : E ⟶ E'} {τ : E' ⟶ E}
-    (H : (τ.hom.comp σ.hom).HomotopyWith (ContinuousMap.id E) fun f ↦ p.hom.comp f = p.hom)
-    (U : Set B) (hστU : MapsTo (σ ≫ τ) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ)
-    (h₁ : MapsTo (𝟙 E : E ⟶ E) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ) :
-    TopPair.Homotopy (TopPair.ofSubsetMap (σ ≫ τ) hστU) (TopPair.ofSubsetMap (𝟙 E) h₁) where
-  fst := H.toHomotopy.cast (by rw [TopPair.ofSubsetMap_fst]; rfl)
-    (by rw [TopPair.ofSubsetMap_fst]; rfl)
-  snd :=
-    { toFun q := ⟨H (q.1, q.2.val), mapsTo_compl_preimage_homotopyWith H U q.1 q.2.property⟩
-      continuous_toFun := by fun_prop
-      map_zero_left x := Subtype.ext ((H.apply_zero x.val).trans
-        (TopPair.ofSubsetMap_snd_apply _ hστU x).symm)
-      map_one_left x := Subtype.ext ((H.apply_one x.val).trans
-        (TopPair.ofSubsetMap_snd_apply _ h₁ x).symm) }
-  w := by
-    ext q
-    rfl
-
 /-- For maps `σ : E ⟶ E'` and `τ : E' ⟶ E` over `B` such that `τ ∘ σ` is homotopic to the identity
 through maps over `B`, the map `σ_*` on `Hₖ(E, E ∖ p⁻¹(U); σ*(p'*L))`, followed by the
 identification of `p'*L` with its pullback along `τ ≫ σ` and by `τ_*`, is the identity. -/
@@ -265,11 +229,13 @@ private theorem twistedLocalHomologyMap_comp_twistedLocalHomologyMap_eq_id {E' B
           ((pullback σ.hom).obj ((pullback p'.hom).obj L)).twistedLocalHomologyMap τ hτU k =
       𝟙 _ := by
   let M := (pullback σ.hom).obj ((pullback p'.hom).obj L)
-  have hστU : MapsTo (σ ≫ τ) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ := fun x hx ↦
-    (H.apply_zero x).symm ▸ mapsTo_compl_preimage_homotopyWith H U 0 hx
+  have hU (t : unitInterval) : MapsTo (fun x ↦ H (t, x)) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ :=
+    mapsTo_preimage_homotopyWith H Uᶜ t
+  have hστU : MapsTo (σ ≫ τ) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ := fun x hx ↦ H.apply_zero x ▸ hU 0 hx
   have h₁ : MapsTo (𝟙 E : E ⟶ E) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ := fun _ hx ↦ hx
-  let Hp := complPreimagePairHomotopy H U hστU h₁
-  have hfst (q : unitInterval × E) : Hp.fst q = H q := rfl
+  let Hp : TopPair.Homotopy (TopPair.ofSubsetMap (σ ≫ τ) hστU) (TopPair.ofSubsetMap (𝟙 E) h₁) :=
+    TopPair.ofSubsetHomotopy H.toHomotopy fun t _ hx ↦ hU t hx
+  have hfst (q : unitInterval × E) : Hp.fst q = H q := TopPair.ofSubsetHomotopy_fst_apply _ _ q
   have eM : M = (pullback (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 E) h₁)).hom).obj M := by
     rw [TopPair.ofSubsetMap_fst]
     exact (pullback_obj_id E M).symm
@@ -288,25 +254,22 @@ private theorem twistedLocalHomologyMap_comp_twistedLocalHomologyMap_eq_id {E' B
     Φ k ≫ TopPair.twistedHomologyMap (TopPair.ofSubsetMap (𝟙 E) h₁) M k)
     (?_ : _ = eqToHom eM)).trans ?_
   · -- Transport along the homotopy in `M`, a system pulled back from `B`, is trivial: the
-    -- homotopy traces the path `t ↦ p' (σ (H (t, x)))`, which stays at `p x`.
-    ext x : 2
-    have hγ (t : unitInterval) :
-        ((Hp.fst.evalAt x.as).map σ.hom.continuous).map p'.hom.continuous t =
-          ((Hp.fst.evalAt x.as).map σ.hom.continuous).map p'.hom.continuous 0 := by
-      -- The points of the path are those of the homotopy, by definition of `Path.map` and
-      -- `ContinuousMap.Homotopy.evalAt`.
-      change p' (σ (Hp.fst (t, x.as))) = p' (σ (Hp.fst (0, x.as)))
-      rw [hfst, hfst]
-      exact (congrArg (· (H (t, x.as))) hσ).trans ((apply_homotopyWith H t x.as).trans
-        ((apply_homotopyWith H 0 x.as).symm.trans (congrArg (· (H (0, x.as))) hσ).symm))
-    -- As above, the components of the composite are taken by `erw`; transport in `M` is transport
-    -- in `L` along the image of the path in `B`.
-    erw [eqToHom_map, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
-      pullbackHomotopyIso_hom_app_app]
-    erw [map_mk_eq_eqToHom L
-        (((Hp.fst.evalAt x.as).map σ.hom.continuous).map p'.hom.continuous) hγ]
-    erw [eqToHom_app, eqToHom_app, eqToHom_app, eqToHom_app, eqToHom_trans, eqToHom_trans,
-      eqToHom_trans]
+    -- homotopy moves points only inside the fibres of `p`.
+    have hM : M = (pullback p.hom).obj L := (pullback_obj_comp σ.hom p'.hom L).symm.trans
+      (congrArg (fun g ↦ (pullback g).obj L) (ContinuousMap.ext (congrFun hσ)))
+    have hq (t : unitInterval) (x : E) :
+        p (Hp.fst (t, x)) = p ((TopPair.Hom.fst (TopPair.ofSubsetMap (σ ≫ τ) hστU)) x) := by
+      rw [hfst, TopPair.ofSubsetMap_fst_apply, apply_homotopyWith H t x]
+      exact (apply_homotopyWith H 0 x).symm.trans (congrArg p (H.apply_zero x))
+    have h : (pullback (TopPair.Hom.fst (TopPair.ofSubsetMap (σ ≫ τ) hστU)).hom).obj M =
+        (pullback (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 E) h₁)).hom).obj M :=
+      ((congrArg (fun g : E ⟶ E ↦ (pullback g.hom).obj M) (TopPair.ofSubsetMap_fst _ _)).trans
+        ((pullback_obj_comp σ.hom τ.hom M).trans (congrArg (pullback σ.hom).obj eK.symm))).trans eM
+    rw [eqToHom_map, pullbackHomotopyIso_hom_app_eq_eqToHom Hp.fst p.hom L hM hq h]
+    simp only [eqToHom_trans]
+    -- The last two identifications meet at `(σ ≫ τ)*M` written in two ways, which agree only up to
+    -- unfolding `TopPair.ofSubsetMap`, so they are merged by unification.
+    exact eqToHom_trans _ _
   · rw [TopPair.twistedHomologyCoefficientMap_comp_twistedHomologyMap_of_eq_id _
       (TopPair.ofSubsetMap_id h₁) eM rfl k, eqToHom_refl, TopPair.twistedHomologyCoefficientMap_id]
 
