@@ -107,6 +107,7 @@ theorem tendsto_eLpNorm_partialSups_eNorm_of_identDistrib {E : Type*}
     (hd : ∀ n, IdentDistrib (X n) (X 0) μ μ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     Tendsto (fun n ↦ eLpNorm (partialSups (fun i ω ↦ ‖X i ω‖ₑ) n) p μ)
       atTop (𝓝 (eLpNormEssSup (X 0) μ)) := by
+  rw [eLpNormEssSup_eq_essSup_eNorm]
   exact tendsto_eLpNorm_partialSups_of_identDistrib
     (hi.comp (fun _ x ↦ ‖x‖ₑ) fun _ ↦ measurable_eNorm)
     (fun n ↦ (hd n).comp measurable_eNorm) hp
