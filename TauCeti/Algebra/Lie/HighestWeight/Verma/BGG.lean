@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Complex
 import Mathlib.Data.Int.Order.Units
-import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The Bernstein–Gelfand–Gelfand complex
@@ -303,22 +302,14 @@ theorem IsDominantIntegral.exists_component_bggDifferential_lof_vermaGenerator_e
         (DirectSum.lof U _ _ w (vermaGenerator b _))) =
           c • ((toEnd K L _ f) ^ m) (vermaGenerator b _) := by
   classical
-  -- `u → w` is a step of the Bruhat graph, so `αᵢ` is an inversion of `w⁻¹`.
+  -- `u → w` is a step of the Bruhat graph.
   have hpos := b.isPos_of_mem_support hα
-  have hu : (u : (IsKilling.rootSystem H).weylGroup) =
-      RootPairing.weylGroup.ofIdx (IsKilling.rootSystem H) α * w := by
-    rw [hw, ← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul]
   have hstep : (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatStep u w :=
     (RootPairing.bruhatStep_iff_exists_isPos _ b).mpr
       ⟨α, hpos, hw, by rw [u.property, w.property]; omega⟩
   have hle := hstep.bruhatLE
-  have hinv :
-      α ∈ inversions (IsKilling.rootSystem H) b (w : (IsKilling.rootSystem H).weylGroup)⁻¹ :=
-    (RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions _ b _ hpos).mp (hu ▸ hstep)
   -- So `⟨u·lam + ρ, αᵢ^∨⟩` is a natural number `m`, and `w·lam = u·lam - m αᵢ`.
-  obtain ⟨m, hm⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
-    (isDominantIntegral_iff_forall_coroot'.mp hlam) hinv
-  rw [← hu] at hm
+  obtain ⟨m, hm⟩ := hlam.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep hstep hpos hw
   have hwm : dotAction (IsKilling.rootSystem H) b w lam =
       dotAction (IsKilling.rootSystem H) b u lam - m • (IsKilling.rootSystem H).root α := by
     rw [hw, dotAction_mul, dotAction_ofIdx _ b hα, ← coroot'_add_weylVector _ b hα, hm,
