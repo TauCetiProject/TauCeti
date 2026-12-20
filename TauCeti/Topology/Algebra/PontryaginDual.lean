@@ -158,6 +158,21 @@ theorem mem_pontryaginAnnihilator {H : Subgroup G} {χ : PontryaginDual G} :
     intro x
     simpa using h x x.property
 
+/-- The annihilator of the whole group consists of the trivial character. -/
+@[simp]
+theorem pontryaginAnnihilator_top :
+    (⊤ : Subgroup G).pontryaginAnnihilator = ⊥ := by
+  ext χ
+  simp only [mem_pontryaginAnnihilator, mem_top, true_implies, mem_bot]
+  exact ⟨fun h ↦ PontryaginDual.ext fun x ↦ h x, fun h x ↦ by simp [h]⟩
+
+/-- Every character annihilates the trivial subgroup. -/
+@[simp]
+theorem pontryaginAnnihilator_bot :
+    (⊥ : Subgroup G).pontryaginAnnihilator = ⊤ := by
+  ext χ
+  simp [mem_pontryaginAnnihilator]
+
 /-- A character belongs to the annihilator exactly when its kernel contains the subgroup. -/
 theorem mem_pontryaginAnnihilator_iff_le_ker {H : Subgroup G} {χ : PontryaginDual G} :
     χ ∈ H.pontryaginAnnihilator ↔ H ≤ (χ : G →* Circle).ker := by

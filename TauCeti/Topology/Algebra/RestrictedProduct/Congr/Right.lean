@@ -24,6 +24,7 @@ project (`ImperialCollegeLondon/FLT`, file
 `a9efe585de92be60be84ac1d14ced5a1b0944333`, Apache 2.0), by Kevin Buzzard and Salvatore
 Mercuri. The continuity results are the two directions of FLT's
 `ContinuousMulEquiv.restrictedProductCongrRight`.
+The bundled topological group isomorphism is `restrictedProductCongrRightContinuousMulEquiv`.
 
 The general statements have additive counterparts, such as `addRestrictedProductCongrRight`.
 
@@ -160,6 +161,43 @@ theorem continuous_restrictedProductCongrRight_symm {H : ι → Type w} [∀ i, 
     (hφ.mono fun _ hi ↦ hi.equiv_symm.mapsTo) hcont using 1
   ext y i
   simp
+
+/-- Coordinatewise continuous multiplicative equivalences that eventually identify the reference
+subgroups induce a topological group isomorphism of the restricted products. -/
+@[to_additive /-- Coordinatewise continuous additive equivalences that eventually identify the
+reference subgroups induce a topological additive group isomorphism of the restricted products. -/]
+def restrictedProductCongrRightContinuousMulEquiv {H : ι → Type w} [∀ i, Group (H i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i)
+    (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i)) :
+    (Πʳ i, [G i, U i]) ≃ₜ* (Πʳ i, [H i, U' i]) where
+  toMulEquiv := restrictedProductCongrRight U U' (fun i ↦ (φ i).toMulEquiv) hφ
+  continuous_toFun := continuous_restrictedProductCongrRight U U' _ hφ fun i ↦ (φ i).continuous
+  continuous_invFun :=
+    continuous_restrictedProductCongrRight_symm U U' _ hφ fun i ↦ (φ i).symm.continuous
+
+/-- The topological change-of-factors isomorphism acts coordinatewise. -/
+@[to_additive (attr := simp) /-- The topological change-of-factors isomorphism acts
+coordinatewise. -/]
+theorem restrictedProductCongrRightContinuousMulEquiv_apply {H : ι → Type w} [∀ i, Group (H i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i) (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i))
+    (x : Πʳ i, [G i, U i]) (i : ι) :
+    restrictedProductCongrRightContinuousMulEquiv U U' φ hφ x i = φ i (x i) :=
+  restrictedProductCongrRight_apply U U' _ hφ x i
+
+/-- The inverse topological change-of-factors isomorphism acts coordinatewise by the inverses. -/
+@[to_additive (attr := simp) /-- The inverse topological change-of-factors isomorphism acts
+coordinatewise by the inverses. -/]
+theorem restrictedProductCongrRightContinuousMulEquiv_symm_apply {H : ι → Type w}
+    [∀ i, Group (H i)] [∀ i, TopologicalSpace (G i)] [∀ i, TopologicalSpace (H i)]
+    (U : ∀ i, Subgroup (G i)) (U' : ∀ i, Subgroup (H i))
+    (φ : ∀ i, G i ≃ₜ* H i) (hφ : ∀ᶠ i in cofinite, Set.BijOn (φ i) (U i) (U' i))
+    (x : Πʳ i, [H i, U' i]) (i : ι) :
+    (restrictedProductCongrRightContinuousMulEquiv U U' φ hφ).symm x i = (φ i).symm (x i) :=
+  restrictedProductCongrRight_symm_apply U U' _ hφ x i
 
 /-- For coordinatewise equivalences that eventually map the reference subgroups into one another,
 the induced homomorphism of restricted products is surjective exactly when the equivalences are

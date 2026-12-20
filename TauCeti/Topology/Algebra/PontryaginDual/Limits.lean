@@ -1,0 +1,140 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Algebra.PontryaginDual
+
+/-!
+# Pontryagin duality for directed unions of open subgroups
+
+If a group is the directed union of open subgroups, its dual identifies with the projective
+limit of the duals of those subgroups. The restriction map is a closed embedding, with range
+exactly the compatible families of local characters. The compact-open topology agrees with
+the inverse limit topology because every compact set lies in one member of the directed open
+cover. The proof works also for noncommutative groups, without any assumption of local
+compactness or Hausdorffness.
+-/
+
+public section
+
+open Set Filter Topology
+
+namespace PontryaginDual
+
+variable {ι G : Type*} [Group G] [TopologicalSpace G]
+
+/-- Restrict a character to each subgroup in a family. -/
+noncomputable def restrictPi (H : ι → Subgroup G) :
+    PontryaginDual G →ₜ* (∀ i, PontryaginDual (H i)) where
+  toFun χ i := map (TauCeti.ContinuousMonoidHom.subgroupSubtype (H i)) χ
+  map_one' := funext fun _ ↦ _root_.map_one _
+  map_mul' χ ψ := funext fun _ ↦ _root_.map_mul _ χ ψ
+  continuous_toFun := continuous_pi fun _ ↦ (map _).continuous
+
+/-- The coordinates of the restriction map are the duals of the subgroup inclusions. -/
+@[simp]
+theorem restrictPi_apply (H : ι → Subgroup G) (χ : PontryaginDual G) (i : ι) :
+    restrictPi H χ i = map (TauCeti.ContinuousMonoidHom.subgroupSubtype (H i)) χ := (rfl)
+
+variable (H : ι → Subgroup G)
+
+/-- Restriction to a family of subgroups generating a dense subgroup determines a character
+uniquely. -/
+theorem restrictPi_injective (hSup : Dense (↑(⨆ i, H i) : Set G)) :
+    Function.Injective (restrictPi H) := by
+  intro χ ψ he
+  have hle : (⨆ i, H i) ≤ MonoidHom.eqLocus χ.toMonoidHom ψ.toMonoidHom := by
+    refine iSup_le fun i x hx ↦ ?_
+    exact DFunLike.congr_fun (congrFun he i) (⟨x, hx⟩ : H i)
+  exact PontryaginDual.ext (congrFun (Continuous.ext_on hSup (map_continuous χ)
+    (map_continuous ψ) hle))
+
+/-- The image of restriction to a directed open cover consists of the compatible families of
+characters. Compatibility is tested along every subgroup inclusion. -/
+theorem range_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
+    (hopen : ∀ i, IsOpen (H i : Set G)) (hSup : ⨆ i, H i = ⊤) :
+    range (restrictPi H) = {ψ | ∀ i j (h : H i ≤ H j),
+      map (TauCeti.ContinuousMonoidHom.subgroupInclusion h) (ψ j) = ψ i} := by
+  ext ψ
+  constructor
+  · rintro ⟨χ, rfl⟩
+    intro i j h
+    exact PontryaginDual.ext fun _ ↦ rfl
+  · intro hψ
+    rcases isEmpty_or_nonempty ι with _ | _
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    have hcover : ⋃ i, (H i : Set G) = univ := by
+      rw [← Subgroup.coe_iSup_of_directed hdir, hSup, Subgroup.coe_top]
+    have hmem (x : G) : ∃ i, x ∈ H i := iUnion_eq_univ_iff.mp hcover x
+    have hcompat (i j : ι) (x : G) (hi : x ∈ H i) (hj : x ∈ H j) :
+        ψ i ⟨x, hi⟩ = ψ j ⟨x, hj⟩ := by
+      obtain ⟨k, hik, hjk⟩ := hdir i j
+      rw [← hψ i k hik, ← hψ j k hjk]
+      rfl
+    let f : C(G, Circle) := ContinuousMap.liftCover (fun i ↦ (H i : Set G))
+      (fun i ↦ ContinuousMap.ofClass (ψ i)) hcompat
+      (fun x ↦ (hmem x).imp fun i hi ↦ (hopen i).mem_nhds hi)
+    have hf (i : ι) (x : H i) : f x = ψ i x :=
+      ContinuousMap.liftCover_coe (S := fun i ↦ (H i : Set G)) x
+    let χ : PontryaginDual G :=
+      { toFun := f
+        map_one' := by
+          obtain ⟨i, _⟩ := hmem 1
+          exact (hf i 1).trans (_root_.map_one (ψ i))
+        map_mul' := fun x y ↦ by
+          obtain ⟨i, hi⟩ := hmem x
+          obtain ⟨j, hj⟩ := hmem y
+          obtain ⟨k, hik, hjk⟩ := hdir i j
+          let x' : H k := ⟨x, hik hi⟩
+          let y' : H k := ⟨y, hjk hj⟩
+          exact (hf k (x' * y')).trans <| (_root_.map_mul (ψ k) x' y').trans
+            (congrArg₂ (· * ·) (hf k x').symm (hf k y').symm)
+        continuous_toFun := f.continuous }
+    exact ⟨χ, funext fun i ↦ PontryaginDual.ext (hf i)⟩
+
+/-- Restriction induces the compact-open topology on the dual if every compact subset of the
+ambient group is contained in some subgroup in the family. -/
+theorem isInducing_restrictPi (hcompact : ∀ K : Set G, IsCompact K → ∃ i, K ⊆ H i) :
+    IsInducing (restrictPi H) := by
+  refine isInducing_iff_nhds.mpr fun χ ↦
+    le_antisymm (restrictPi H).continuous.continuousAt.le_comap ?_
+  rw [← tendsto_id']
+  apply (ContinuousMonoidHom.isInducing_toContinuousMap G Circle).tendsto_nhds_iff.mpr
+  apply ContinuousMap.tendsto_nhds_compactOpen.mpr
+  intro K hK V hV hχ
+  obtain ⟨i, hi⟩ := hcompact K hK
+  let L : Set (H i) := Subtype.val ⁻¹' K
+  have hL : IsCompact L := IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hi)
+  have hLχ : MapsTo (restrictPi H χ i) L V := fun x hx ↦ hχ hx
+  have ht : Tendsto (restrictPi H) (comap (restrictPi H) (𝓝 (restrictPi H χ)))
+      (𝓝 (restrictPi H χ)) := Filter.tendsto_comap
+  have hn := (tendsto_pi_nhds.mp ht i).eventually
+    ((isOpen_setOfPred_mapsTo hL hV).mem_nhds hLχ)
+  filter_upwards [hn] with ψ hψ x hx
+  exact hψ (x := ⟨x, hi hx⟩) hx
+
+/-- The dual of a directed union of open subgroups is their projective limit. Restriction is
+an embedding with closed range, which is described by `range_restrictPi_of_directed`. -/
+theorem isClosedEmbedding_restrict_of_directed (hdir : Directed (· ≤ ·) H)
+    (hopen : ∀ i, IsOpen (H i : Set G)) (hSup : ⨆ i, H i = ⊤) :
+    IsClosedEmbedding (restrictPi H) := by
+  have hinj := restrictPi_injective H (by rw [hSup, Subgroup.coe_top]; exact dense_univ)
+  refine ⟨⟨?_, hinj⟩, ?_⟩
+  · rcases isEmpty_or_nonempty ι with _ | _
+    · have : Subsingleton (PontryaginDual G) := hinj.subsingleton
+      exact IsInducing.of_subsingleton _
+    have hcover : ⋃ i, (H i : Set G) = univ := by
+      rw [← Subgroup.coe_iSup_of_directed hdir, hSup, Subgroup.coe_top]
+    exact isInducing_restrictPi H fun K hK ↦
+      hK.elim_directed_cover (fun i ↦ (H i : Set G)) hopen
+        (by rw [hcover]; exact subset_univ _) hdir
+  rw [range_restrictPi_of_directed H hdir hopen hSup]
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
+    isClosed_eq ((map (TauCeti.ContinuousMonoidHom.subgroupInclusion h)).continuous.comp
+      (continuous_apply j)) (continuous_apply i)
+
+end PontryaginDual
