@@ -325,6 +325,8 @@ private theorem coe_complHomotopyEquivOfPush (ρ : C(M, I)) {K : Set M} (hK : Is
     (hρ₁ : EqOn ρ 1 (range f)) :
     ⇑(hc.complHomotopyEquivOfPush ρ hK hKc hfix hρ₁) = Subtype.val := by
   funext x
+  -- `trans` composes the forward maps, and the forward map of `Homeomorph.Set.univ M` is the
+  -- subtype coercion, so this is the constructor's own coercion equation at `x`.
   simpa [complHomotopyEquivOfPush, ContinuousMap.HomotopyEquiv.trans] using
     ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply
       (subset_univ ((range f)ᶜ : Set M))
@@ -337,6 +339,9 @@ private theorem coe_complHomotopyEquivOfPush_symm_apply (ρ : C(M, I)) {K : Set 
     (hρ₁ : EqOn ρ 1 (range f)) (x : M) :
     ((hc.complHomotopyEquivOfPush ρ hK hKc hfix hρ₁).symm x : M) =
       weightedPush (c := c) ρ (1, x) :=
+  -- `(e.trans u).symm` is `u.symm` followed by `e.symm`, and `(Homeomorph.Set.univ M).symm x`
+  -- is `⟨x, mem_univ x⟩` by definition, so this is the constructor's own inverse equation at
+  -- that point; no other definitional equality is used.
   ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_symm_apply
     (subset_univ ((range f)ᶜ : Set M))
     (fun q : I × (univ : Set M) ↦ weightedPush (c := c) ρ (q.1, q.2)) _ _ _ _ _
