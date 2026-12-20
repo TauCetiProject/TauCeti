@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Category.Basic
 
-import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Aut.Conjugation
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
@@ -628,12 +627,10 @@ lemma map_compIso_inv_comp_compIso_inv {A B D E : B₀} (f : A ⟶ B) (g : B ⟶
         (P.compIso fg h fgh hfgh M).inv =
       (P.compIso g h gh hgh ((P.map f.toLoc).toFunctor.obj M)).inv ≫
         (P.compIso f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh) M).inv := by
-  have := congrArg Iso.inv (Iso.ext
-    (P.compIso_hom_comp_map_compIso_hom f g h fg gh fgh hfg hgh hfgh M) :
-    P.compIso fg h fgh hfgh M ≪≫ (P.map h.toLoc).toFunctor.mapIso (P.compIso f g fg hfg M) =
-      P.compIso f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh) M ≪≫
-        P.compIso g h gh hgh ((P.map f.toLoc).toFunctor.obj M))
-  simpa using this
+  simpa [compIso_inv] using P.mapComp'_inv_whiskerRight_mapComp'₀₂₃_inv_app
+    f.toLoc g.toLoc h.toLoc fg.toLoc gh.toLoc fgh.toLoc
+    (by simp [← Quiver.Hom.comp_toLoc, hfg]) (by simp [← Quiver.Hom.comp_toLoc, hgh])
+    (by simp [← Quiver.Hom.comp_toLoc, hfgh]) M
 
 /-- Left unit law expressing `compIso (𝟙 A) f` in terms of `idIso`. -/
 lemma compIso_id_comp {A B : B₀} (f : A ⟶ B) (M : P.obj (.mk A)) :

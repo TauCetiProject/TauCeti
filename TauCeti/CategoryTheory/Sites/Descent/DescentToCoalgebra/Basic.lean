@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import Mathlib.CategoryTheory.Sites.Descent.DescentDataAsCoalgebra
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
-import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 
 /-!
@@ -370,7 +369,7 @@ private lemma baseChangeTranspose_descentCoaction (D : (F.comp Adj.forget₁).De
 
 private lemma descentCoaction_counit (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
     descentCoaction F hBC f D i i ≫ (F.descentAdjunction (f i)).counit.app (D.obj i) = 𝟙 _ := by
-  rw [← (F.comp Adj.forget₁).map_eq_iff_of_eq_id (e := (𝟙 (X i)).op.toLoc) rfl,
+  rw [← (F.comp Adj.forget₁).map_inj_of_eq_id (e := (𝟙 (X i)).op.toLoc) rfl,
     Functor.map_id, ← baseChangeTranspose_id, baseChangeTranspose_descentCoaction, D.hom_self]
   simp
 

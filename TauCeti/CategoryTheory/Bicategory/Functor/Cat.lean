@@ -32,7 +32,7 @@ cell component at the image of the point, up to boundary equalities.
 
 * `CategoryTheory.Pseudofunctor.mapComp'_hom_toNatTrans_app_of_eq`: replacing `fg` by an equal
   `1`-morphism composes the component with an `eqToHom`.
-* `CategoryTheory.Pseudofunctor.map_eq_iff_of_eq_id` and
+* `CategoryTheory.Pseudofunctor.map_inj_of_eq_id` and
   `CategoryTheory.Pseudofunctor.map_map_eq_iff_map_comp`: faithfulness of `F.map e` for `e = 𝟙 _`
   and detection of equality along a composite.
 * `CategoryTheory.Pseudofunctor.mapComp'_hom_app_comp_map_mapComp'_hom_app`,
@@ -118,11 +118,8 @@ lemma mapComp'_hom_app_comp_map_mapComp'_inv_app [Strict B] {b₀ b₁ b₂ b₃
         (F.map h).toFunctor.map ((F.mapComp' f g fg hfg).inv.toNatTrans.app x) =
       (F.mapComp' f gh fgh (by rw [← hgh, ← Strict.assoc, hfg, hfgh])).inv.toNatTrans.app x ≫
         (F.mapComp' fg h fgh hfgh).hom.toNatTrans.app x := by
-  rw [← cancel_epi ((F.mapComp' f gh fgh
-        (by rw [← hgh, ← Strict.assoc, hfg, hfgh])).hom.toNatTrans.app x),
-    ← F.mapComp'_hom_app_comp_map_mapComp'_hom_app_assoc f g h fg gh fgh hfg hgh hfgh x,
-    ← Functor.map_comp, Cat.Hom.hom_inv_id_toNatTrans_app, Functor.map_id]
-  simp
+  simpa using (F.mapComp'₀₁₃_inv_comp_mapComp'₀₂₃_hom_app f g h fg gh fgh hfg hgh
+    (by rw [← hgh, ← Strict.assoc, hfg, hfgh]) x).symm
 
 /-- The associativity law `mapComp'_hom_app_comp_map_mapComp'_hom_app` with the comparison along
 `g ≫ h` inverted. -/
@@ -134,14 +131,11 @@ lemma map_mapComp'_hom_app_comp_mapComp'_inv_app [Strict B] {b₀ b₁ b₂ b₃
         (F.mapComp' g h gh hgh).inv.toNatTrans.app ((F.map f).toFunctor.obj x) =
       (F.mapComp' fg h fgh hfgh).inv.toNatTrans.app x ≫
         (F.mapComp' f gh fgh (by rw [← hgh, ← Strict.assoc, hfg, hfgh])).hom.toNatTrans.app x := by
-  rw [← cancel_epi ((F.mapComp' fg h fgh hfgh).hom.toNatTrans.app x),
-    F.mapComp'_hom_app_comp_map_mapComp'_hom_app_assoc f g h fg gh fgh hfg hgh hfgh x,
-    Cat.Hom.hom_inv_id_toNatTrans_app]
-  simp
+  simpa using (F.mapComp'₀₂₃_inv_comp_mapComp'₀₁₃_hom_app f g h fg gh fgh hfg hgh hfgh x).symm
 
 /-- Two morphisms in `F.obj b` are equal if and only if their images under `F.map e` are equal,
 for any `1`-morphism `e` equal to an identity. -/
-lemma map_eq_iff_of_eq_id {b : B} {e : b ⟶ b} (he : e = 𝟙 b) {x y : F.obj b} {φ ψ : x ⟶ y} :
+lemma map_inj_of_eq_id {b : B} {e : b ⟶ b} (he : e = 𝟙 b) {x y : F.obj b} {φ ψ : x ⟶ y} :
     (F.map e).toFunctor.map φ = (F.map e).toFunctor.map ψ ↔ φ = ψ := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   rw [← cancel_epi ((F.mapId' e he).hom.toNatTrans.app x), ← F.mapId'_hom_naturality, h,
