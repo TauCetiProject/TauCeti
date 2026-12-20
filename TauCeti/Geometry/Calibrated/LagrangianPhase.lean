@@ -43,6 +43,8 @@ possible oriented tangent planes of special Lagrangian submanifolds of phase `θ
 * `TauCeti.orientedLagrangianGrassmannian n`: the oriented Lagrangian planes of `ℂⁿ`.
 * `TauCeti.lagrangianPhase`: the phase `Ω(v₁, …, vₙ)` of an oriented Lagrangian plane, for a
   positively oriented orthonormal frame `v` of the plane.
+* `TauCeti.unitaryToOrientedLagrangian n`: the map `A ↦ A ℝⁿ` from `U(n)` to the oriented
+  Lagrangian planes.
 
 ## Main results
 
@@ -55,9 +57,10 @@ possible oriented tangent planes of special Lagrangian submanifolds of phase `θ
   reversing orientation negates it.
 * `TauCeti.mem_equalityLocus_standardSpecialLagrangianForm_iff`: the equality planes of the
   special Lagrangian form of phase `θ` are the oriented Lagrangian planes of phase `e^(iθ)`.
-* `TauCeti.coe_lagrangianPhase_columnFrame`: the phase of `A ℝⁿ` is `det A`.
-* `TauCeti.exists_ofStiefel_columnFrame_eq` and `TauCeti.ofStiefel_columnFrame_eq_iff`: the map
-  `A ↦ A ℝⁿ` from `U(n)` onto the oriented Lagrangian planes has the cosets of `SO(n)` as fibres.
+* `TauCeti.coe_lagrangianPhase_unitaryToOrientedLagrangian`: the phase of `A ℝⁿ` is `det A`.
+* `TauCeti.unitaryToOrientedLagrangian_surjective` and `TauCeti.unitaryToOrientedLagrangian_eq_iff`:
+  the continuous map `A ↦ A ℝⁿ` from `U(n)` onto the oriented Lagrangian planes has the cosets of
+  `SO(n)` as fibres.
 
 ## References
 
@@ -246,45 +249,66 @@ theorem standardComplexVolume_columnFrame (A : Matrix.unitaryGroup (Fin n) ℂ) 
   rw [h, standardComplexVolume_comp_linearMap, det_toLinearIsometryEquiv,
     standardComplexVolume_basisFun, mul_one]
 
+variable (n) in
+/-- The map `A ↦ A ℝⁿ` from the unitary group `U(n)` to the oriented Lagrangian Grassmannian:
+a unitary matrix goes to the oriented span of its columns. -/
+def unitaryToOrientedLagrangian :
+    Matrix.unitaryGroup (Fin n) ℂ → orientedLagrangianGrassmannian n :=
+  fun A ↦ ⟨ofStiefel (columnFrame A), ofStiefel_columnFrame_mem_orientedLagrangianGrassmannian A⟩
+
+/-- The plane `A ℝⁿ` is the oriented span of the columns of `A`. -/
+@[simp]
+theorem coe_unitaryToOrientedLagrangian (A : Matrix.unitaryGroup (Fin n) ℂ) :
+    (unitaryToOrientedLagrangian n A : OrientedGrassmannian (EuclideanSpace ℂ (Fin n)) n) =
+      ofStiefel (columnFrame A) :=
+  (rfl)
+
+/-- The plane `A ℝⁿ` depends continuously on the unitary matrix `A`. -/
+@[fun_prop]
+theorem continuous_unitaryToOrientedLagrangian :
+    Continuous (unitaryToOrientedLagrangian n) :=
+  (continuous_ofStiefel.comp continuous_columnFrame).subtype_mk _
+
 /-- **The phase of `A ℝⁿ` is `det A`.** The phase of the oriented Lagrangian plane spanned by the
 columns of a unitary matrix is the determinant of the matrix. -/
-theorem coe_lagrangianPhase_columnFrame [NeZero n] (A : Matrix.unitaryGroup (Fin n) ℂ) :
-    (lagrangianPhase ⟨ofStiefel (columnFrame A),
-      ofStiefel_columnFrame_mem_orientedLagrangianGrassmannian A⟩ : ℂ) =
+theorem coe_lagrangianPhase_unitaryToOrientedLagrangian [NeZero n]
+    (A : Matrix.unitaryGroup (Fin n) ℂ) :
+    (lagrangianPhase (unitaryToOrientedLagrangian n A) : ℂ) =
       (A : Matrix (Fin n) (Fin n) ℂ).det := by
-  rw [coe_lagrangianPhase_ofStiefel, standardComplexVolume_columnFrame]
+  rw [unitaryToOrientedLagrangian, coe_lagrangianPhase_ofStiefel,
+    standardComplexVolume_columnFrame]
 
 /-- The oriented Lagrangian planes of phase one are the planes `A ℝⁿ` with `A` special
 unitary. -/
-theorem lagrangianPhase_columnFrame_eq_one_iff [NeZero n] (A : Matrix.unitaryGroup (Fin n) ℂ) :
-    lagrangianPhase ⟨ofStiefel (columnFrame A),
-      ofStiefel_columnFrame_mem_orientedLagrangianGrassmannian A⟩ = 1 ↔
+theorem lagrangianPhase_unitaryToOrientedLagrangian_eq_one_iff [NeZero n]
+    (A : Matrix.unitaryGroup (Fin n) ℂ) :
+    lagrangianPhase (unitaryToOrientedLagrangian n A) = 1 ↔
       (A : Matrix (Fin n) (Fin n) ℂ) ∈ Matrix.specialUnitaryGroup (Fin n) ℂ := by
-  rw [← Circle.coe_eq_one, coe_lagrangianPhase_columnFrame, Matrix.mem_specialUnitaryGroup_iff,
-    and_iff_right A.property]
+  rw [← Circle.coe_eq_one, coe_lagrangianPhase_unitaryToOrientedLagrangian,
+    Matrix.mem_specialUnitaryGroup_iff, and_iff_right A.property]
 
 /-- **Every oriented Lagrangian plane is `A ℝⁿ` for a unitary matrix `A`**: the matrix whose
 columns are a positively oriented orthonormal frame of the plane. -/
-theorem exists_ofStiefel_columnFrame_eq [NeZero n]
-    {p : OrientedGrassmannian (EuclideanSpace ℂ (Fin n)) n}
-    (hp : p ∈ orientedLagrangianGrassmannian n) :
-    ∃ A : Matrix.unitaryGroup (Fin n) ℂ, ofStiefel (columnFrame A) = p := by
+theorem unitaryToOrientedLagrangian_surjective [NeZero n] :
+    Function.Surjective (unitaryToOrientedLagrangian n) := by
+  rintro ⟨p, hp⟩
   obtain ⟨v, rfl⟩ := ofStiefel_surjective p
   have hv := ofStiefel_mem_orientedLagrangianGrassmannian_iff_orthonormal.1 hp
   let f : finiteOrthonormalFrame ℂ n n := ⟨fun j ↦ ((v : Fin n → EuclideanSpace ℂ (Fin n)) j).ofLp,
     by simpa using hv⟩
   refine ⟨(finiteOrthonormalFrame.unitaryHomeomorph ℂ n).symm f,
-    congrArg ofStiefel (Subtype.ext (funext fun j ↦ ?_))⟩
+    Subtype.ext (congrArg ofStiefel (Subtype.ext (funext fun j ↦ ?_)))⟩
   ext i
   simp [f]
 
 /-- **The fibres of `A ↦ A ℝⁿ` are the cosets of `SO(n)`.** Two unitary matrices span the same
 oriented Lagrangian plane exactly when one is the other times a real special orthogonal matrix. -/
-theorem ofStiefel_columnFrame_eq_iff {A B : Matrix.unitaryGroup (Fin n) ℂ} :
-    ofStiefel (columnFrame B) = ofStiefel (columnFrame A) ↔
+theorem unitaryToOrientedLagrangian_eq_iff {A B : Matrix.unitaryGroup (Fin n) ℂ} :
+    unitaryToOrientedLagrangian n B = unitaryToOrientedLagrangian n A ↔
       ∃ R ∈ Matrix.specialOrthogonalGroup (Fin n) ℝ,
         (B : Matrix (Fin n) (Fin n) ℂ) = A * R.map (algebraMap ℝ ℂ) := by
-  rw [ofStiefel_eq_ofStiefel_iff]
+  rw [← Subtype.coe_inj, coe_unitaryToOrientedLagrangian, coe_unitaryToOrientedLagrangian,
+    ofStiefel_eq_ofStiefel_iff]
   -- A real change of frame `w j = ∑ i, R j i • v i` of the columns is right multiplication by
   -- the transpose `Rᵀ`, and `R` is special orthogonal exactly when `Rᵀ` is.
   have key (R : Matrix (Fin n) (Fin n) ℝ) :
