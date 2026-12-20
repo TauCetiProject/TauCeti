@@ -40,10 +40,9 @@ variable {ι E : Type*} [DecidableEq ι] [AddCommMonoid E] [Module ℝ E]
 /-- Noise in one coordinate: keep the input with weight `(1 + ρ) / 2` and flip its
 `i`-th bit with weight `(1 - ρ) / 2`. The weights are probabilities when `|ρ| ≤ 1`. -/
 noncomputable def coordinateNoise (ρ : ℝ) (i : ι) :
-    ((ι → ZMod 2) → E) →ₗ[ℝ] (ι → ZMod 2) → E where
-  toFun f := ((1 + ρ) / 2) • f + ((1 - ρ) / 2) • fun x ↦ f (x + Pi.single i 1)
-  map_add' f g := by ext x; simp [smul_add, add_add_add_comm]
-  map_smul' c f := by ext x; simp [smul_add, smul_comm c]
+    ((ι → ZMod 2) → E) →ₗ[ℝ] (ι → ZMod 2) → E :=
+  ((1 + ρ) / 2) • LinearMap.id +
+    ((1 - ρ) / 2) • LinearMap.funLeft ℝ E (fun x ↦ x + Pi.single i 1)
 
 /-- The keep/flip formula for one-coordinate noise. -/
 theorem coordinateNoise_apply (ρ : ℝ) (i : ι) (f : (ι → ZMod 2) → E)
@@ -105,7 +104,8 @@ omit [Fintype ι] in
     coordinateNoise ρ i (coordinateNoise σ i f) = coordinateNoise (ρ * σ) i f := by
   funext x
   have hx : x + Pi.single i 1 + Pi.single i 1 = x := by
-    simp only [add_assoc, ← Pi.single_add, CharTwo.add_self_eq_zero, Pi.single_zero, add_zero]
+    funext j
+    simp only [Pi.add_apply, CharTwo.add_cancel_right]
   simp only [coordinateNoise_apply, smul_add, smul_smul, hx]
   module
 
