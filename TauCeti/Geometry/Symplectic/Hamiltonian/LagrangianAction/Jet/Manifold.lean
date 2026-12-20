@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.LocalLagr
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.FirstVariation
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Reading the Euler covector in a smooth chart
@@ -71,11 +69,9 @@ theorem eulerCovector_localLagrangian_comp_mfderiv
   have hφm := φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hφ)
   have hf : ContDiffAt ℝ 2 f (x t) :=
     (hφm.of_le (by simp)).contDiffAt_comp_extChartAt_symm_of_isInteriorPoint hInt
-  have he : y =ᶠ[𝓝 t] f ∘ x := by
-    have hc : ∀ᶠ s in 𝓝 t, γ s ∈ c.source :=
-      hγ.continuousAt (extChartAt_source_mem_nhds (I := I) (γ t))
-    filter_upwards [hc] with s hs
-    exact congrArg φ (c.left_inv hs).symm
+  have he : y =ᶠ[𝓝 t] f ∘ x :=
+    ((TauCeti.comp_extChartAt_symm_comp_extChartAt_eventuallyEq (I := I) φ (γ t)).comp_tendsto
+      hγ.continuousAt).symm
   have hAB : ∀ᶠ s in 𝓝 t, A s =ᶠ[𝓝 (x s, deriv x s)]
       fun w ↦ B s (f w.1, fderiv ℝ f w.1 w.2) := by
     filter_upwards [hx.continuousAt.eventually htr.eventually_nhds] with s hs
@@ -90,13 +86,9 @@ theorem eulerCovector_localLagrangian_comp_mfderiv
   have hmf : mfderiv I 𝓘(ℝ, F) φ (γ t) = fderiv ℝ f (x t) := by
     rw [(hφm.mdifferentiableAt (by simp)).mfderiv_eq_mfderivWithin_comp_extChartAt_symm,
       mfderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.mp hInt)]
-    apply ContinuousLinearMap.ext
-    intro v
-    -- The model representative is f = φ ∘ c.symm at x t = c (γ t).
-    have hv := mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (I := 𝓘(ℝ, E)) f (x t) v
-    rw [TauCeti.mvfderiv_eq_fderiv_apply (𝕜 := ℝ) f (x t) v,
-      NormedSpace.fromTangentSpace_symm_apply] at hv
-    exact hv
+    -- Here f = φ ∘ c.symm at x t = c (γ t). Both fromTangentSpace maps in
+    -- mfderiv_eq_fderiv act as the identity on model vectors.
+    exact mfderiv_eq_fderiv
   have h := JetAt.eulerCovector_comp_fderiv A B x y f
     (hx.eventually_differentiableAt le_rfl) hy hf he hAB hB
   rw [hmf, eulerLagrangeCovector_def]
