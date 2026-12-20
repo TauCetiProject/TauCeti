@@ -40,6 +40,15 @@ def unitWeightCharacter [Fintype (F →+* K)] (m : (F →+* K) → ℤ) : (𝓞 
 
 variable [Fintype (F →+* K)]
 
+/-- The character evaluated as a product in the group of units of the coefficient ring. -/
+theorem unitWeightCharacter_apply (m : (F →+* K) → ℤ) (u : (𝓞 F)ˣ) :
+    unitWeightCharacter m u =
+      ∏ σ : F →+* K, Units.map σ.toMonoidHom
+        (Units.map (algebraMap (𝓞 F) F).toMonoidHom u) ^ m σ := by
+  let := Fintype.ofEquiv _ (RingHom.equivIntAlgHom F K)
+  rw [unitWeightCharacter, MonoidHom.comp_apply, algebraicCharacter_apply]
+  exact Fintype.prod_equiv (RingHom.equivIntAlgHom F K).symm _ _ fun _ ↦ rfl
+
 /-- The zero weight gives the trivial character. -/
 @[simp]
 theorem unitWeightCharacter_zero :
@@ -73,7 +82,7 @@ theorem coe_unitWeightCharacter_apply (m : (F →+* K) → ℤ) (u : (𝓞 F)ˣ)
 variable [NumberField F] [CharZero K]
 
 /-- The kernel of a unit character is unchanged when we transport the embeddings through
-the relative algebraic closure of `ℚ` in the coefficient field to `ℂ`. -/
+the normal closure of `F` in the coefficient field to `ℂ`. -/
 private theorem exists_equiv_unitWeightCharacter_ker
     (hK : Fintype.card (F →+* K) = Module.finrank ℚ F) (m : (F →+* K) → ℤ) :
     ∃ e : (F →+* K) ≃ (F →+* ℂ),
@@ -81,20 +90,18 @@ private theorem exists_equiv_unitWeightCharacter_ker
         ((embeddingCharacter (m ∘ e.symm)).comp
           (Units.map (algebraMap (𝓞 F) F).toMonoidHom)).ker := by
   classical
-  let D := algebraicClosure ℚ K
+  let D := IntermediateField.normalClosure ℚ F K
   let ι : D →+* ℂ := (IsAlgClosed.lift : D →ₐ[ℚ] ℂ).toRingHom
-  let l : (F →+* K) → (F →+* D) := fun σ ↦
-    σ.codRestrict D fun x ↦
-      mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic x).algHom σ.toRatAlgHom)
+  let l : (F →+* K) ≃ (F →+* D) :=
+    ((RingHom.equivRatAlgHom F K).trans (normalClosure.algHomEquiv ℚ F K).symm).trans
+      (RingHom.equivRatAlgHom F D).symm
   let b : (F →+* K) → (F →+* ℂ) := fun σ ↦ ι.comp (l σ)
   have hl (σ : F →+* K) (x : F) : (l σ x : K) = σ x := rfl
   have hb : Function.Bijective b := by
     apply (Fintype.bijective_iff_injective_and_card b).2
     refine ⟨?_, ?_⟩
     · intro σ τ h
-      ext x
-      have hx : l σ x = l τ x := ι.injective (DFunLike.congr_fun h x)
-      exact (hl σ x).symm.trans ((congrArg (fun z : D ↦ (z : K)) hx).trans (hl τ x))
+      exact l.injective ((RingHom.cancel_left ι.injective).mp h)
     · rw [hK, NumberField.Embeddings.card]
   let e := Equiv.ofBijective b hb
   let μ : GlobalNumberFields.AlgebraicInfinityType F := m ∘ e.symm
