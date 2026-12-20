@@ -52,7 +52,7 @@ variable {C D : Type*} [Category.{v₁} C] [Category.{v₂} D] [MonoidalCategory
   (adj : F ⊣ U ⋙ Mod.forget (D := C) A)
 
 /-- Each component acts on the image of the unit by the given module action. -/
-theorem liftedMonadHom_freeModAdjunction_app (X : C) :
+@[simp↓] theorem liftedMonadHom_freeModAdjunction_app (X : C) :
     (adj.liftedMonadHom (TauCeti.freeModAdjunction A)).app X =
       A ◁ adj.unit.app X ≫ (U.obj (F.obj X)).mod.smul := by
   erw [liftedMonadHom_app, TauCeti.freeModAdjunction_homEquiv,
