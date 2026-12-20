@@ -240,6 +240,10 @@ def pullFunctorObjTwistIso (c : UnitCocycle f) (D : qcohPseudofunctor.DescentDat
       CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
     exact e.symm
 
+@[simp]
+lemma pullFunctorObjTwistIso_hom_hom (c : UnitCocycle f) (D : qcohPseudofunctor.DescentData f)
+    (i : ι') : (c.pullFunctorObjTwistIso w D).hom.hom i = 𝟙 _ := (rfl)
+
 end Pull
 
 /-! ### The difference of two descent data with invertible objects -/
@@ -406,7 +410,8 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
   simp only [valInf, c.appTop_val, Scheme.homOfLE_homOfLE]
   exact c.val_mul _ _ _ (by simp) (by simp)
 
-private lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
+/-- Evaluating a unit cocycle on an open cover along `U i ⊓ U j ↪ U i, U j` gives `valInf`. -/
+lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
     c.val (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i))
       (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j))
       (isPullback_opens_inf (U i) (U j)).w = c.valInf i j := by
