@@ -28,18 +28,20 @@ import TauCeti.Topology.Algebra.Module.Quotient
 Deck transformations of a holomorphic covering by `ℂ` are translations. Indeed, they are
 injective entire maps and hence affine. An affine map with linear coefficient different from
 `1` has a fixed point, and uniqueness of lifts then makes it the identity. The translation
-periods thus describe the fibers and form a discrete subgroup. For a surjective covering,
-`IsLocalDiffeomorph.diffeomorphOfSameFibers` gives a biholomorphism from the quotient by this
-subgroup to the base. If the base is also compact, the subgroup spans `ℂ` over `ℝ` and is a full
-lattice.
+periods thus describe the fibers. For any plane covering, the periods form a discrete subgroup
+because they lie in the fiber over the image of zero. For a surjective holomorphic covering,
+`IsLocalDiffeomorph.diffeomorphOfSameFibers` gives a biholomorphism from the quotient by the periods
+to the base. If the base is also compact, the periods span `ℂ` over `ℝ`.
 
 ## Main declarations
 
-* `IsCoveringMap.apply_eq_iff_sub_mem_periods`: the translation periods describe the fibers.
-* `IsCoveringMap.exists_biholomorph_periods`: the quotient by the translation
-  periods of a surjective holomorphic plane covering is biholomorphic to the base.
-* `IsCoveringMap.exists_biholomorph_full_lattice`: the translation periods of such a covering
-  of a compact surface form a full lattice, and the covering induces a biholomorphism.
+* `IsCoveringMap.discreteTopology_periods` supplies discreteness for the period subgroup.
+* `IsCoveringMap.apply_eq_add_apply_zero_of_comp_eq` expresses a deck transformation as
+  translation by its value at zero.
+* `IsCoveringMap.apply_eq_iff_sub_mem_periods` characterizes the fibers in terms of periods.
+* `IsCoveringMap.exists_biholomorph_periods` gives a biholomorphism from the quotient by the
+  translation periods of a surjective holomorphic plane covering to the base.
+* `IsCoveringMap.isZLattice_periods` gives the lattice property when the base is compact.
 
 ## References
 
@@ -58,18 +60,22 @@ open scoped ContDiff Manifold Topology
 
 namespace IsCoveringMap
 
-variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-  {p : ℂ → X}
+variable {X : Type*} [TopologicalSpace X] {p : ℂ → X}
 
-/-- Two points of a holomorphic plane covering have the same image exactly when their difference
-is a translation period. -/
-theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
-    (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) {z w : ℂ} :
-    p z = p w ↔ z - w ∈ Function.periods p := by
-  rw [Function.mem_periods]
-  refine ⟨fun h ↦ ?_, fun h ↦ by simpa only [add_sub_cancel] using h w⟩
+/-- The translation period subgroup of a plane covering is discrete. -/
+theorem discreteTopology_periods (hp : IsCoveringMap p) :
+    DiscreteTopology (Function.periods p).toIntSubmodule := by
+  refine DiscreteTopology.of_subset (hp (p 0)).discreteTopology_fiber ?_
+  rw [AddSubgroup.coe_toIntSubmodule]
+  exact fun _ h ↦ (Function.mem_periods.mp h).eq
+
+variable [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+
+/-- A deck transformation of a holomorphic plane covering is translation by its value at zero. -/
+theorem apply_eq_add_apply_zero_of_comp_eq (hp : IsCoveringMap p)
+    (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) {f : ℂ ≃ₜ ℂ} (hpf : p ∘ f = p) (z : ℂ) :
+    f z = z + f 0 := by
   have hlocal := ha.isLocalDiffeomorph_of_isLocallyInjective hp.isLocalHomeomorph.isLocallyInjective
-  obtain ⟨f, hfw, hpf⟩ := hp.exists_homeomorph_comp_eq_of_simplyConnectedSpace hp (e₀ := w) rfl h
   have hf := (hlocal.comp_contMDiff_iff f.continuous).1 (by
     rw [hpf]
     exact hlocal.contMDiff)
@@ -79,59 +85,64 @@ theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
   have ha1 : a = 1 := by
     by_contra hne
     let g : TauCeti.AffineGroup ℂ := ⟨Multiplicative.ofAdd b, Units.mk0 a ha0⟩
-    have hg : g.right ≠ 1 := ne_of_apply_ne (fun u : ℂˣ ↦ (u : ℂ)) hne
+    have hg : g.right ≠ 1 := fun h ↦ hne (by
+      simpa only [g, Units.val_mk0, Units.val_one] using congrArg Units.val h)
     have hgf (u : ℂ) : g • u = f u := by
-      rw [TauCeti.AffineGroup.smul_def, hab, add_comm]
-      rfl
+      simp only [TauCeti.AffineGroup.smul_def, g, toAdd_ofAdd, Units.val_mk0, hab u]
+      exact add_comm _ _
     obtain ⟨q, hq, -⟩ := TauCeti.AffineGroup.existsUnique_smul_eq_self hg
     have hid : (f : ℂ → ℂ) = id := hp.eq_of_comp_eq f.continuous continuous_id
       (by rwa [Function.comp_id]) q ((hgf q).symm.trans hq)
     have hg1 : g = 1 := eq_of_smul_eq_smul (α := ℂ) fun u ↦ by
       rw [hgf, hid, id_eq, one_smul]
     exact hg (by simpa only [SemidirectProduct.one_right] using congrArg (·.right) hg1)
-  have hform (u : ℂ) : f u = u + b := by simp [hab, ha1]
-  have hb : b = z - w := eq_sub_iff_add_eq.mpr (by simpa [add_comm, ← hform] using hfw)
+  simp only [hab, ha1, one_mul, zero_add]
+
+/-- Two points of a holomorphic plane covering have the same image exactly when their difference
+is a translation period. -/
+theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
+    (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) {z w : ℂ} :
+    p z = p w ↔ z - w ∈ Function.periods p := by
+  rw [Function.mem_periods]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa only [add_sub_cancel] using h w⟩
+  obtain ⟨f, hfw, hpf⟩ := hp.exists_homeomorph_comp_eq_of_simplyConnectedSpace hp (e₀ := w) rfl h
+  have hform := hp.apply_eq_add_apply_zero_of_comp_eq ha hpf
+  have hb : f 0 = z - w := by rw [← hfw, hform w, add_sub_cancel_left]
   intro u
-  rw [← hb, ← hform]
+  rw [← hb, ← hform u]
   exact congrFun hpf u
 
 /-- The given surjective holomorphic covering by the plane induces a biholomorphism from the
 quotient by its translation periods. -/
 theorem exists_biholomorph_periods (hp : IsCoveringMap p)
     (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) :
-    ∃ (_ : DiscreteTopology (Function.periods p).toIntSubmodule)
-      (e : AddAction.orbitRel.Quotient (Function.periods p).toIntSubmodule ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X),
+    letI _hL := hp.discreteTopology_periods
+    ∃ e : AddAction.orbitRel.Quotient (Function.periods p).toIntSubmodule ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X,
       ∀ z : ℂ, e (Quotient.mk _ z) = p z := by
+  let hL := hp.discreteTopology_periods
   let L := (Function.periods p).toIntSubmodule
-  -- Each period lies in the discrete fiber over `p 0`.
-  have hsub : (L : Set ℂ) ⊆ p ⁻¹' {p 0} := by
-    rw [AddSubgroup.coe_toIntSubmodule]
-    exact fun _ hb ↦ (Function.mem_periods.mp hb).eq
-  let : DiscreteTopology L := DiscreteTopology.of_subset (hp (p 0)).discreteTopology_fiber hsub
   let q : ℂ → AddAction.orbitRel.Quotient L ℂ := Quotient.mk _
   have hfiber (z w : ℂ) : p z = p w ↔ q z = q w :=
     (hp.apply_eq_iff_sub_mem_periods ha).trans (L.orbitRelQuotient_mk_eq_mk_iff).symm
   have hq : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 q :=
     TauCeti.isLocalDiffeomorph_addQuotientMk (G := L)
   have hp' := ha.isLocalDiffeomorph_of_isLocallyInjective hp.isLocalHomeomorph.isLocallyInjective
-  exact ⟨inferInstance,
-    IsLocalDiffeomorph.diffeomorphOfSameFibers Quotient.mk_surjective hfiber hs hq hp',
+  exact ⟨IsLocalDiffeomorph.diffeomorphOfSameFibers Quotient.mk_surjective hfiber hs hq hp',
     IsLocalDiffeomorph.diffeomorphOfSameFibers_apply Quotient.mk_surjective hfiber hs hq hp'⟩
 
-/-- A surjective holomorphic covering of a compact Riemann surface by the plane induces a
-biholomorphism from the complex torus of its translation periods. The periods form a full lattice
-in `ℂ`. -/
-theorem exists_biholomorph_full_lattice [CompactSpace X] (hp : IsCoveringMap p)
+/-- The translation periods of a surjective holomorphic plane covering of a compact surface
+form a lattice spanning `ℂ` over `ℝ`. -/
+theorem isZLattice_periods [CompactSpace X] (hp : IsCoveringMap p)
     (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) :
-    ∃ (_ : DiscreteTopology (Function.periods p).toIntSubmodule),
-      IsZLattice ℝ (Function.periods p).toIntSubmodule ∧
-      ∃ e : AddAction.orbitRel.Quotient (Function.periods p).toIntSubmodule ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X,
-        ∀ z : ℂ, e (Quotient.mk _ z) = p z := by
+    letI := hp.discreteTopology_periods
+    IsZLattice ℝ (Function.periods p).toIntSubmodule := by
+  let _hL := hp.discreteTopology_periods
   let L := (Function.periods p).toIntSubmodule
-  obtain ⟨hL, e, he⟩ := hp.exists_biholomorph_periods ha hs
+  obtain ⟨e, -⟩ := hp.exists_biholomorph_periods ha hs
   let : CompactSpace (ℂ ⧸ L.toAddSubgroup) :=
     (e.symm.toHomeomorph.trans L.orbitRelQuotientContinuousAddEquiv.toHomeomorph).compactSpace
-  exact ⟨hL, ⟨AddSubgroup.span_eq_top_of_compactSpace_quotient L.toAddSubgroup⟩,
-    e, he⟩
+  refine ⟨?_⟩
+  simpa only [Submodule.coe_toAddSubgroup] using
+    AddSubgroup.span_eq_top_of_compactSpace_quotient (𝕜 := ℝ) L.toAddSubgroup
 
 end IsCoveringMap
