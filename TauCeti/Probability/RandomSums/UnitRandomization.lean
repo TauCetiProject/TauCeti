@@ -60,15 +60,8 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
     rw [iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hfst i).measurable.aemeasurable]
     simp only [(hfst _).map_eq]
     exact measurePreserving_fst.map_eq
-  have hsym (i : ι) : TauCeti.SymmetricLaw 𝕜 (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.1 i) P := by
-    refine TauCeti.symmetricLaw_iff.2 fun a ha ↦ ?_
-    refine ⟨(measurable_const_smul a).comp_aemeasurable (hfst i).measurable.aemeasurable,
-      (hfst i).measurable.aemeasurable, ?_⟩
-    calc P.map (fun ω ↦ a • ω.1 i) = (P.map fun ω ↦ ω.1 i).map (a • ·) :=
-          (Measure.map_map (measurable_const_smul a) (hfst i).measurable).symm
-      _ = P.map (fun ω ↦ ω.1 i) := by
-          simpa only [(hfst i).map_eq, id, Measure.map_id] using
-            (TauCeti.symmetricLaw_iff.1 hg a ha).map_eq
+  have hsym (i : ι) : TauCeti.SymmetricLaw 𝕜 (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.1 i) P :=
+    hg.of_identDistrib ((hfst i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw)
   -- The unit coordinates are independent of the `g`-coordinates.
   have hindU : IndepFun (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.2) (fun ω ↦ ω.1) P :=
     (indepFun_prod (X := id) (Y := id) measurable_id measurable_id).symm

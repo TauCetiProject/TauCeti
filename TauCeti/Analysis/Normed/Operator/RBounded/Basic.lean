@@ -19,8 +19,10 @@ constant `C` with
 
 for all finite tuples `Tᵢ ∈ S` and `xᵢ ∈ X`, where the `zᵢ` are independent with law `ν`.
 The random norms are `MeasureTheory.Measure.lawNorm`. Repetitions in the tuple of operators are
-allowed, and the optimal constant is the supremum of the ratios, so that a test with vanishing
-input contributes nothing. With unit coefficients (signs or phases) this is the R-bound of `S`;
+allowed, and the optimal constant is the supremum of the ratios. A test whose input and output
+both vanish contributes nothing (`0 / 0 = 0`), while a test with vanishing input and nonzero
+output forces `familyBound = ∞`.
+With unit coefficients (signs or phases) this is the R-bound of `S`;
 with Gaussian coefficients it is the γ-bound.
 
 The main statements are:
@@ -122,6 +124,7 @@ theorem familyBound_empty : familyBound ν p q (∅ : Set (X →L[𝕜] Y)) = 0 
 
 /-- On a probability space, `familyBound` increases with the output moment and decreases with
 the input moment. -/
+@[gcongr]
 theorem familyBound_mono_exponent [IsProbabilityMeasure ν] (hp : p ≤ p') (hq : q' ≤ q) :
     familyBound ν p q S ≤ familyBound ν p' q' S := by
   rw [familyBound_def]

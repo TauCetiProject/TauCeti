@@ -61,6 +61,13 @@ theorem SymmetricLaw.aemeasurable {Z : Ω → E} (h : SymmetricLaw 𝕜 Z P) :
     AEMeasurable Z P :=
   (h 1 norm_one).aemeasurable_snd
 
+/-- Field symmetry depends only on the law: a random vector identically distributed with a
+field-symmetric one is field-symmetric. -/
+theorem SymmetricLaw.of_identDistrib [MeasurableConstSMul 𝕜 E] {Ω' : Type*} [MeasurableSpace Ω']
+    {P' : Measure Ω'} {Z : Ω → E} {Z' : Ω' → E} (h : IdentDistrib Z Z' P P')
+    (h' : SymmetricLaw 𝕜 Z' P') : SymmetricLaw 𝕜 Z P := fun a ha ↦
+  ((h.comp (measurable_const_smul a)).trans (h' a ha)).trans h.symm
+
 /-- Real field symmetry is precisely measurability up to null sets and invariance of the
 law under negation. This also applies to complex vectors with their real scalar action. -/
 @[simp] theorem symmetricLaw_real_iff {E : Type*} [AddCommGroup E] [Module ℝ E]
