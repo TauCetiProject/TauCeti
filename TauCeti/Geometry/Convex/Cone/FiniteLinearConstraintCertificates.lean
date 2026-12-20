@@ -56,28 +56,44 @@ def checkUpper (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
   decide (UpperWitness A b E f c u lam mu)
 
 /-- Boolean feasibility validation agrees with the proposition it checks. -/
+@[simp]
 theorem checkFeasible_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (x : ι → ℚ) :
     checkFeasible A b E f x = true ↔ Feasible A b E f x := by
   simp [checkFeasible]
 
 /-- Boolean upper-witness validation agrees with the proposition it checks. -/
+@[simp]
 theorem checkUpper_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (c : ι → ℚ) (u : ℚ) (lam : ρ → ℚ) (mu : σ → ℚ) :
     checkUpper A b E f c u lam mu = true ↔ UpperWitness A b E f c u lam mu := by
   simp [checkUpper]
 
+/-- An upper witness bounds its objective on every feasible point. This is the reusable
+Prop-level fact; the Boolean validator is a wrapper around it. -/
+theorem UpperWitness.dotProduct_le {A : Matrix ρ ι ℚ} {b : ρ → ℚ} {E : Matrix σ ι ℚ}
+    {f : σ → ℚ} {c : ι → ℚ} {u : ℚ} {lam : ρ → ℚ} {mu : σ → ℚ}
+    (h : UpperWitness A b E f c u lam mu) {x : ι → ℚ} (hx : Feasible A b E f x) :
+    c ⬝ᵥ x ≤ u := by
+  obtain ⟨hlam, hc, hu⟩ := h
+  rw [← hc]
+  exact (Matrix.vecMul_add_vecMul_dotProduct_le mu hlam hx.1 hx.2).trans hu
+
 /-- A validated upper witness bounds its objective on every feasible point. -/
 theorem checkUpper_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (c : ι → ℚ) (u : ℚ) (lam : ρ → ℚ) (mu : σ → ℚ)
     (h : checkUpper A b E f c u lam mu = true) (x : ι → ℚ)
-    (hx : Feasible A b E f x) : c ⬝ᵥ x ≤ u := by
-  obtain ⟨hlam, hc, hu⟩ := (checkUpper_iff A b E f c u lam mu).mp h
-  rw [← hc]
-  exact (Matrix.vecMul_add_vecMul_dotProduct_le mu hlam hx.1 hx.2).trans hu
+    (hx : Feasible A b E f x) : c ⬝ᵥ x ≤ u :=
+  UpperWitness.dotProduct_le ((checkUpper_iff A b E f c u lam mu).mp h) hx
 
 /-- Coordinatewise embedding of an integer vector into a rational vector. -/
+@[expose]
 def integerCast (z : ι → ℤ) : ι → ℚ := fun j => (z j : ℚ)
+
+omit [Fintype ι] in
+/-- The coordinates of `integerCast z` are the casts of the coordinates of `z`. -/
+@[simp]
+theorem integerCast_apply (z : ι → ℤ) (j : ι) : integerCast z j = (z j : ℚ) := rfl
 
 /-- Complete coordinatewise upper and lower witnesses with integer endpoints. -/
 def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
@@ -85,6 +101,15 @@ def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E :
     (muU muL : ι → σ → ℚ) : Prop :=
   ∀ j, UpperWitness A b E f (Pi.single j 1) (U j : ℚ) (lamU j) (muU j) ∧
     UpperWitness A b E f (-(Pi.single j 1)) (-(L j : ℚ)) (lamL j) (muL j)
+
+omit [Fintype ι] in
+/-- Characterization of `CompleteBounds`, so that it can be built and used outside this file. -/
+theorem completeBounds_iff [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+    (f : σ → ℚ) (L U : ι → ℤ) (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ) :
+    CompleteBounds A b E f L U lamU lamL muU muL ↔
+      ∀ j, UpperWitness A b E f (Pi.single j 1) (U j : ℚ) (lamU j) (muU j) ∧
+        UpperWitness A b E f (-(Pi.single j 1)) (-(L j : ℚ)) (lamL j) (muL j) :=
+  Iff.rfl
 
 /-- Complete witnesses put every integer solution in the canonical product interval. -/
 theorem mem_Icc_of_completeBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
@@ -97,16 +122,14 @@ theorem mem_Icc_of_completeBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
   rw [Finset.mem_Icc]
   constructor
   · intro j
-    have hL := checkUpper_sound A b E f (-(Pi.single j 1)) (-(L j : ℚ))
-      (lamL j) (muL j) ((checkUpper_iff _ _ _ _ _ _ _ _).mpr (hb j).2) _ hz
+    have hL := UpperWitness.dotProduct_le (hb j).2 hz
     have hL' : -(z j : ℚ) ≤ -(L j : ℚ) := by
-      simpa only [neg_dotProduct, single_one_dotProduct, integerCast] using hL
+      simpa only [neg_dotProduct, single_one_dotProduct, integerCast_apply] using hL
     exact_mod_cast (neg_le_neg_iff.mp hL')
   · intro j
-    have hU := checkUpper_sound A b E f (Pi.single j 1) (U j : ℚ)
-      (lamU j) (muU j) ((checkUpper_iff _ _ _ _ _ _ _ _).mpr (hb j).1) _ hz
+    have hU := UpperWitness.dotProduct_le (hb j).1 hz
     have hU' : (z j : ℚ) ≤ U j := by
-      simpa only [single_one_dotProduct, integerCast] using hU
+      simpa only [single_one_dotProduct, integerCast_apply] using hU
     exact_mod_cast hU'
 
 /-- The canonical integer product interval filtered by rational feasibility
@@ -117,6 +140,15 @@ def checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     Finset (ι → ℤ) :=
   (Finset.Icc L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
 
+/-- Unconditional membership in the checked candidate set. -/
+@[simp]
+theorem mem_checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+    (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q]
+    (z : ι → ℤ) :
+    z ∈ checkedCandidates A b E f L U Q ↔
+      z ∈ Finset.Icc L U ∧ Feasible A b E f (integerCast z) ∧ Q z := by
+  simp only [checkedCandidates, Finset.mem_filter]
+
 /-- Complete bounds make the finite filter exhaustive for all integer solutions satisfying `Q`. -/
 theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
@@ -125,24 +157,23 @@ theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (z : ι → ℤ) :
     z ∈ checkedCandidates A b E f L U Q ↔ Feasible A b E f (integerCast z) ∧ Q z := by
-  simp only [checkedCandidates, Finset.mem_filter]
+  rw [mem_checkedCandidates]
   constructor
   · exact fun hz => hz.2
   · exact fun hz => ⟨mem_Icc_of_completeBounds A b E f L U lamU lamL muU muL hb z hz.1, hz⟩
 
 /-- Every admissible actual key lies in the exact checked candidate set. -/
-theorem key_mem_of_eq_checkedCandidates {X : Type*} (Adm : X → Prop)
+theorem key_mem_checkedCandidates {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (houter : ∀ F, Adm F → Feasible A b E f (integerCast (key F)))
-    (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F))
-    (C : Finset (ι → ℤ)) (hC : C = checkedCandidates A b E f L U Q) :
-    ∀ F, Adm F → key F ∈ C := by
+    (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F)) :
+    ∀ F, Adm F → key F ∈ checkedCandidates A b E f L U Q := by
   intro F hF
-  rw [hC, mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb]
+  rw [mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb]
   exact ⟨houter F hF, hQ F hF⟩
 
 /-- A finite orbit cover of checked candidates covers every admissible actual key. -/
@@ -154,16 +185,14 @@ theorem exists_smul_eq_key_of_cover {X : Type*} (Adm : X → Prop)
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (houter : ∀ F, Adm F → Feasible A b E f (integerCast (key F)))
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F))
-    (C : Finset (ι → ℤ)) (hC : C = checkedCandidates A b E f L U Q)
     (G : Subgroup (Equiv.Perm ι)) (R : Finset (ι → ℤ))
-    (hcover : ∀ z ∈ C, ∃ r ∈ R, ∃ g : G,
+    (hcover : ∀ z ∈ checkedCandidates A b E f L U Q, ∃ r ∈ R, ∃ g : G,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • r = z) :
     ∀ F, Adm F → ∃ r ∈ R, ∃ g : G,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • r = key F := by
   intro F hF
   exact hcover (key F)
-    (key_mem_of_eq_checkedCandidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ C
-      hC F hF)
+    (key_mem_checkedCandidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ F hF)
 
 /-- Stability of an uncertified-box filter under preservation of the box and full predicate. -/
 theorem checkedCandidates_stable (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
@@ -179,7 +208,7 @@ theorem checkedCandidates_stable (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     ∀ g : G, ∀ z ∈ checkedCandidates A b E f L U Q,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ checkedCandidates A b E f L U Q := by
   intro g z hz
-  simp only [checkedCandidates, Finset.mem_filter] at hz ⊢
+  rw [mem_checkedCandidates] at hz ⊢
   exact ⟨hB g z hz.1, (hPQ g z hz.1).mp hz.2⟩
 
 /-- Complete bounds supply box membership after preservation of the full filtered predicate. -/
@@ -196,7 +225,7 @@ theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : �
     ∀ g : G, ∀ z ∈ checkedCandidates A b E f L U Q,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ checkedCandidates A b E f L U Q := by
   intro g z hz
-  have hz' := Finset.mem_filter.mp hz
+  have hz' := (mem_checkedCandidates A b E f L U Q z).mp hz
   have hpq := hPQ g z hz'.1 hz'.2
   exact (mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb _ _).mpr hpq
 
@@ -214,17 +243,26 @@ theorem sum_neg_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop
     ∀ F, Adm F → ∀ r,
       ∑ j, (-(q r j + e r j)) * (key F j : ℚ) ≤ v r + delta r := by
   intro F hF r
-  let qs : ℚ := ∑ j, q r j * (key F j : ℚ)
-  let es : ℚ := ∑ j, e r j * (key F j : ℚ)
+  set qs : ℚ := ∑ j, q r j * (key F j : ℚ) with hqs_def
+  set es : ℚ := ∑ j, e r j * (key F j : ℚ) with hes_def
+  -- The two casts of the rational sums to `ℝ` are the real sums appearing in `herr`.
+  have hqs : ((qs : ℚ) : ℝ) = ∑ j, (q r j : ℝ) * (key F j : ℝ) := by
+    rw [hqs_def]; push_cast; rfl
+  have hes : ((es : ℚ) : ℝ) = ∑ j, (e r j : ℝ) * (key F j : ℝ) := by
+    rw [hes_def]; push_cast; rfl
   have hre : (z r F).re - ((qs : ℝ) + (v r : ℝ)) ≤ (delta r : ℝ) + (es : ℝ) := by
     calc
       _ ≤ ‖z r F - (((qs : ℝ) + (v r : ℝ) : ℝ) : ℂ)‖ := by
         simpa using Complex.re_le_norm (z r F - (((qs : ℝ) + (v r : ℝ) : ℝ) : ℂ))
-      _ ≤ _ := by simpa [qs, es] using herr F hF r
+      _ ≤ _ := by rw [hqs, hes]; exact herr F hF r
   have hsum : -((qs : ℝ) + (es : ℝ)) ≤ (v r : ℝ) + (delta r : ℝ) := by
     linarith [hreal F hF r]
   have hsumQ : -(qs + es) ≤ v r + delta r := by exact_mod_cast hsum
-  simpa [qs, es, add_mul, Finset.sum_add_distrib] using hsumQ
+  have hsplit : ∑ j, (-(q r j + e r j)) * (key F j : ℚ) = -(qs + es) := by
+    rw [hqs_def, hes_def]
+    simp only [neg_mul, add_mul, Finset.sum_neg_distrib, Finset.sum_add_distrib]
+  rw [hsplit]
+  exact hsumQ
 
 omit [Fintype ρ] [Fintype σ] in
 /-- A positive coordinate of a feasible recession ray is unbounded from a feasible base point. -/
