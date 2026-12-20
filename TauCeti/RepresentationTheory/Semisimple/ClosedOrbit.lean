@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
-public import TauCeti.LinearAlgebra.Basis.FamilyCoordinates
 public import TauCeti.RepresentationTheory.BrauerNesbitt
+public import TauCeti.RepresentationTheory.Matrix.ConjugationOrbit
 public import TauCeti.RingTheory.Semisimple.Criteria
 import TauCeti.Algebra.MonoidAlgebra.BlockDiagonal
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -19,7 +19,8 @@ import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 Let `ρ` be a representation of a monoid `G` on a finite-dimensional vector space `V` with basis `b`.
 The matrix entries of the operators `ρ g` form a point of the affine space with coordinates
 `(g, i, j)`, and `GL(V)` acts on these points by simultaneous conjugation. This file proves that
-over an infinite field the orbit of `ρ` is Zariski closed exactly when `ρ` is semisimple.
+over an infinite field the orbit `ρ.conjugationOrbit b` is Zariski closed exactly
+when `ρ` is semisimple.
 
 The closure is `zeroLocus k (vanishingIdeal k _)`, the common zeros of all polynomials in the matrix
 entries that vanish on the orbit. Each polynomial involves finitely many elements of `G`, so no
@@ -27,11 +28,6 @@ finiteness of `G` is needed.
 
 ## Main results
 
-* `Representation.conjugationOrbit`: the orbit, with
-  `Representation.familyCoordinates_mem_conjugationOrbit_iff`: a representation lies in the orbit
-  of `ρ` exactly when it is equivalent to `ρ`.
-* `Representation.conjugationOrbit_eq_iff`: two representations have the same orbit exactly when
-  they are equivalent.
 * `Representation.exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit`: a point of the orbit
   closure is a representation that satisfies every linear relation between the operators `ρ g` and
   has the same characteristic polynomials.
@@ -61,62 +57,6 @@ open scoped MonoidAlgebra
 namespace Representation
 
 open TauCeti
-
-section Orbit
-
-variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V] [Fintype ι]
-  [DecidableEq ι] (ρ σ : Representation k G V) (b : Module.Basis ι k V)
-
-/-- The orbit of a representation under conjugation by `GL(V)`, in matrix coordinates. -/
-def conjugationOrbit : Set (G × ι × ι → k) :=
-  Set.range fun e : V ≃ₗ[k] V ↦ b.familyCoordinates fun g ↦ e.conjAlgEquiv k (ρ g)
-
-/-- Membership in the conjugation orbit, unfolded. -/
-theorem mem_conjugationOrbit {x : G × ι × ι → k} :
-    x ∈ ρ.conjugationOrbit b ↔
-      ∃ e : V ≃ₗ[k] V, b.familyCoordinates (fun g ↦ e.conjAlgEquiv k (ρ g)) = x :=
-  Iff.rfl
-
-/-- A representation is in its own conjugation orbit. -/
-@[simp]
-theorem familyCoordinates_mem_conjugationOrbit :
-    b.familyCoordinates ρ ∈ ρ.conjugationOrbit b :=
-  ⟨.refl k V, congrArg b.familyCoordinates <| funext fun g ↦ LinearMap.ext fun v ↦ by
-    simp [LinearEquiv.conjAlgEquiv_apply]⟩
-
-variable {σ}
-
-/-- A representation on `V` lies in the conjugation orbit of `ρ` exactly when it is equivalent
-to `ρ`. -/
-@[simp]
-theorem familyCoordinates_mem_conjugationOrbit_iff :
-    b.familyCoordinates σ ∈ ρ.conjugationOrbit b ↔ Nonempty (ρ.Equiv σ) := by
-  refine ⟨fun ⟨e, he⟩ ↦ ⟨.mk e fun g ↦ ?_⟩, fun ⟨e⟩ ↦ ⟨e.toLinearEquiv, ?_⟩⟩
-  · rw [← congrFun (b.familyCoordinates_bijective.injective he) g]
-    ext v
-    simp
-  · refine congrArg _ (funext fun g ↦ ?_)
-    simpa only [asAlgebraHom_single_one] using
-      e.conjAlgEquiv_asAlgebraHom (MonoidAlgebra.single g 1)
-
-private theorem conjugationOrbit_subset (h : Nonempty (ρ.Equiv σ)) :
-    σ.conjugationOrbit b ⊆ ρ.conjugationOrbit b := by
-  obtain ⟨e, he⟩ := (ρ.familyCoordinates_mem_conjugationOrbit_iff b).2 h
-  have he (g : G) : e.conjAlgEquiv k (ρ g) = σ g :=
-    congrFun (b.familyCoordinates_bijective.injective he) g
-  rintro _ ⟨f, rfl⟩
-  exact ⟨e.trans f, congrArg b.familyCoordinates <| funext fun g ↦ LinearMap.ext fun v ↦ by
-    simp [← he, LinearEquiv.conjAlgEquiv_apply]⟩
-
-/-- **Orbits classify representations up to equivalence.** Two representations on `V` have the same
-conjugation orbit exactly when they are equivalent. -/
-theorem conjugationOrbit_eq_iff :
-    ρ.conjugationOrbit b = σ.conjugationOrbit b ↔ Nonempty (ρ.Equiv σ) :=
-  ⟨fun h ↦ (ρ.familyCoordinates_mem_conjugationOrbit_iff b).1
-      (h ▸ σ.familyCoordinates_mem_conjugationOrbit b),
-    fun h ↦ (conjugationOrbit_subset σ b (h.map .symm)).antisymm (conjugationOrbit_subset ρ b h)⟩
-
-end Orbit
 
 variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fintype ι]
   [DecidableEq ι] (ρ : Representation k G V) (b : Module.Basis ι k V)
@@ -149,7 +89,7 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
     ∃ σ : Representation k G V, b.familyCoordinates σ = x ∧
       (∀ a : k[G], ρ.asAlgebraHom a = 0 → σ.asAlgebraHom a = 0) ∧
       ∀ g, (ρ g).charpoly = (σ g).charpoly := by
-  obtain ⟨y, rfl⟩ := b.familyCoordinates_bijective.surjective x
+  obtain ⟨y, rfl⟩ := b.familyCoordinates.surjective x
   let c (e : V ≃ₗ[k] V) : Representation k G V := (e.conjAlgEquiv k : _ →* _).comp ρ
   have key (P : Matrix ι ι (MvPolynomial (G × ι × ι) k))
       (hP : ∀ e, (aeval (b.familyCoordinates (c e))).mapMatrix P = 0) :
@@ -238,28 +178,28 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
   have hs (g : G) (w : ρ.asModule) : E (MonoidAlgebra.single g (1 : k) • w) = ρ g (E w) := by
     rw [ρ.asModuleEquiv_map_smul, ρ.asAlgebraHom_single_one]
   let U' : Submodule k V := (Subrepresentation.ofSubmodule' U).toSubmodule
-  have hU (g : G) {v : V} (hv : v ∈ U') : ρ g v ∈ U' :=
+  have hU (g : G) : U' ∈ Module.End.invtSubmodule (ρ g) := fun _ hv ↦
     (Subrepresentation.ofSubmodule' U).apply_mem_toSubmodule g hv
   -- `E` is the identity map from the module `ρ.asModule` to its underlying space `V`.
   have hE {v : ρ.asModule} : E v ∈ U' ↔ v ∈ U := Subrepresentation.mem_ofSubmodule'_iff (w := E v)
   obtain ⟨W, hW⟩ := U'.exists_isCompl
   let p : Module.End k V := U'.projection W hW
-  have mem (v : V) : p v ∈ U' := Submodule.projection_apply_mem hW v
-  have fix {v : V} (hv : v ∈ U') : p v = v := Submodule.projection_apply_of_mem_left hW hv
-  have hp : p * p = p := LinearMap.ext fun v ↦ fix (mem v)
-  have hpρ (g : G) : p * ρ g * p = ρ g * p := LinearMap.ext fun v ↦ fix (hU g (mem v))
+  have hp : LinearMap.IsProj U' p :=
+    ⟨Submodule.projection_apply_mem hW, fun _ ↦ Submodule.projection_apply_of_mem_left hW⟩
+  have hpρ (g : G) : p * ρ g * p = ρ g * p :=
+    (mul_assoc _ _ _).trans (hp.mem_invtSubmodule_iff.mp (hU g))
   obtain ⟨e, he⟩ : _ ∈ ρ.conjugationOrbit b :=
     hρ ▸
       ρ.familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit b
-        hp hpρ
+        hp.isIdempotentElem.eq hpρ
   have he (g : G) (v : V) : e (ρ g v) = ρ g (e v) - p (ρ g (e v)) + ρ g (p (e v)) := by
     simpa using
-      LinearMap.congr_fun (congrFun (b.familyCoordinates_bijective.injective he) g) (e v)
+      LinearMap.congr_fun (congrFun (b.familyCoordinates.injective he) g) (e v)
   refine U.nonempty_linearEquiv_prod_quotient_of_blockDiagonal_conj
     (p := E.symm.toLinearMap ∘ₗ p ∘ₗ E.toLinearMap)
-    (fun v ↦ ?_) (fun v hv ↦ E.injective ?_) (E.trans (e.trans E.symm)) fun g v ↦ E.injective ?_
-  · exact hE.mp (by simpa using mem (E v))
-  · simpa using fix (hE.mpr hv)
+    ⟨fun v ↦ ?_, fun v hv ↦ E.injective ?_⟩ (E.trans (e.trans E.symm)) fun g v ↦ E.injective ?_
+  · exact hE.mp (by simpa using hp.map_mem (E v))
+  · simpa using hp.map_id _ (hE.mpr hv)
   · simp only [hs, map_add, map_sub, LinearEquiv.trans_apply, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, E.apply_symm_apply]
     exact he g (E v)

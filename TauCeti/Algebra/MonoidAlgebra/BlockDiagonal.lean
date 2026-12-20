@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.LinearAlgebra.Projection
+public import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Block diagonal actions on modules over a monoid algebra
@@ -36,22 +36,21 @@ of `G` to its block diagonal part `v ↦ g • v - p (g • v) + g • p v`, the
 direct sum of `U` and `M ⧸ U` over `k[G]`. -/
 theorem nonempty_linearEquiv_prod_quotient_of_blockDiagonal_conj {M : Type*} [AddCommGroup M]
     [Module k M] [Module k[G] M] [IsScalarTower k k[G] M] (U : Submodule k[G] M) {p : M →ₗ[k] M}
-    (mem : ∀ v, p v ∈ U) (fix : ∀ v ∈ U, p v = v) (e : M ≃ₗ[k] M)
+    (hp : LinearMap.IsProj (U.restrictScalars k) p) (e : M ≃ₗ[k] M)
     (he : ∀ (g : G) (v : M), e (MonoidAlgebra.single g (1 : k) • v) =
       MonoidAlgebra.single g (1 : k) • e v - p (MonoidAlgebra.single g (1 : k) • e v) +
         MonoidAlgebra.single g (1 : k) • p (e v)) : Nonempty (M ≃ₗ[k[G]] U × (M ⧸ U)) := by
   -- The projection and the quotient map together are a `k`-linear isomorphism `M ≃ U × (M ⧸ U)`.
-  let π : M →ₗ[k] U.restrictScalars k := p.codRestrict (U.restrictScalars k) mem
-  have hπ (u : U.restrictScalars k) : π u = u := Subtype.ext (fix u u.property)
   let L : M ≃ₗ[k] U × (M ⧸ U) := e.trans <|
-    LinearMap.equivProdOfSurjectiveOfIsCompl π (U.mkQ.restrictScalars k)
-      (LinearMap.range_eq_of_proj hπ) (LinearMap.range_eq_top.mpr U.mkQ_surjective) <| by
+    LinearMap.equivProdOfSurjectiveOfIsCompl hp.codRestrict (U.mkQ.restrictScalars k)
+      (LinearMap.range_eq_of_proj hp.codRestrict_apply_cod)
+      (LinearMap.range_eq_top.mpr U.mkQ_surjective) <| by
         rw [LinearMap.ker_restrictScalars, ker_mkQ]
-        exact (LinearMap.isCompl_of_proj hπ).symm
-  have hq (v : M) : U.mkQ (p v) = 0 := (Quotient.mk_eq_zero U).mpr (mem v)
+        exact (LinearMap.isCompl_of_proj hp.codRestrict_apply_cod).symm
+  have hq (v : M) : U.mkQ (p v) = 0 := (Quotient.mk_eq_zero U).mpr (hp.map_mem v)
   have h₁ (g : G) (v : M) : p (e (MonoidAlgebra.single g (1 : k) • v)) =
       MonoidAlgebra.single g (1 : k) • p (e v) := by
-    simp [he, fix _ (mem _), fix _ (U.smul_mem _ (mem _))]
+    simp [he, hp.map_id _ (hp.map_mem _), hp.map_id _ (U.smul_mem _ (hp.map_mem _))]
   have h₂ (g : G) (v : M) : U.mkQ (e (MonoidAlgebra.single g (1 : k) • v)) =
       MonoidAlgebra.single g (1 : k) • U.mkQ (e v) := by
     simp only [he, map_add, map_sub, map_smul, hq, smul_zero, sub_zero, add_zero]
