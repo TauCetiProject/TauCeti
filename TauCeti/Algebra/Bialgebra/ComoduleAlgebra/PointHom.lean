@@ -34,6 +34,10 @@ general endomorphism `φ` of `T` is a point `g` that moves `q` to `φ ∘ q`.
   arrow.
 * `TauCeti.ComoduleAlgebra.PointHom.universal`: the arrow from `A` to `A ⊗[R] H` given by the
   coaction.
+* `TauCeti.ComoduleAlgebra.PointHom.ofAlgHom`: the arrow of a morphism of `A`-algebras, with the
+  unit point of `G`. It is the change of the ring of a point, for example to a geometric point.
+* `TauCeti.ComoduleAlgebra.stabilizer`: the stabilizer of a point `A → T`, a submonoid of the points
+  of `H` with values in `T`, and `TauCeti.ComoduleAlgebra.PointHom.ofStabilizer`: its arrows.
 
 ## References
 
@@ -105,6 +109,35 @@ theorem productMap_one_coact (q : A →ₐ[R] T) (a : A) :
   simp
 
 end Eval
+
+section Stabilizer
+
+variable {R H A T : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A] [CommSemiring T] [Algebra R T]
+
+variable (R H A T) in
+/-- The stabilizer of the point `A → T` of a comodule algebra: the points `g` of `H` with values in
+`T` such that `∑ a₀ * g (a₁) = a` in `T` for all `a` in `A`. -/
+noncomputable def stabilizer [Algebra A T] [IsScalarTower R A T] :
+    Submonoid (WithConv (H →ₐ[R] T)) where
+  carrier := {g | ∀ a, productMap (IsScalarTower.toAlgHom R A T) g.ofConv
+    (coact (R := R) (C := H) a) = algebraMap A T a}
+  one_mem' a := productMap_one_coact (IsScalarTower.toAlgHom R A T) a
+  mul_mem' {g k} hg hk a := by
+    have h : (productMap (IsScalarTower.toAlgHom R A T) g.ofConv).comp (coactAlgHom R H A) =
+        IsScalarTower.toAlgHom R A T :=
+      AlgHom.ext fun b ↦ by
+        rw [AlgHom.comp_apply, coactAlgHom_apply, hg b, IsScalarTower.toAlgHom_apply]
+    have h' := productMap_productMap_comp_coact (IsScalarTower.toAlgHom R A T) g.ofConv k.ofConv a
+    rw [h, toConv_ofConv, toConv_ofConv] at h'
+    exact h'.symm.trans (hk a)
+
+theorem mem_stabilizer [Algebra A T] [IsScalarTower R A T] {g : WithConv (H →ₐ[R] T)} :
+    g ∈ stabilizer R H A T ↔ ∀ a, productMap (IsScalarTower.toAlgHom R A T) g.ofConv
+      (coact (R := R) (C := H) a) = algebraMap A T a :=
+  Iff.rfl
+
+end Stabilizer
 
 variable (R H A S T) in
 /-- An arrow from the point `A → S` to the point `A → T` of a comodule algebra `A`: an algebra
@@ -194,6 +227,51 @@ theorem trans_assoc {V : Type*} [CommSemiring V] [Algebra R V] [Algebra A V] [Is
   refine PointHom.ext (AlgHom.comp_assoc _ _ _) ?_
   simp only [trans_point, trans_toAlgHom, toConv_ofConv]
   rw [AlgHom.comp_convMul_distrib, toConv_ofConv, mul_assoc, AlgHom.comp_assoc]
+
+variable (R H) in
+/-- The arrow of a morphism `ψ : S → T` of `A`-algebras, with the unit of the monoid of points. -/
+noncomputable def ofAlgHom (ψ : S →ₐ[A] T) : PointHom R H A S T where
+  toAlgHom := ψ.restrictScalars R
+  point := (1 : WithConv (H →ₐ[R] T)).ofConv
+  toAlgHom_algebraMap a := by
+    rw [productMap_one_coact, AlgHom.restrictScalars_apply, ψ.commutes,
+      IsScalarTower.toAlgHom_apply]
+
+@[simp]
+theorem ofAlgHom_toAlgHom (ψ : S →ₐ[A] T) : (ofAlgHom R H ψ).toAlgHom = ψ.restrictScalars R :=
+  (rfl)
+
+@[simp]
+theorem ofAlgHom_point (ψ : S →ₐ[A] T) :
+    (ofAlgHom R H ψ).point = (1 : WithConv (H →ₐ[R] T)).ofConv :=
+  (rfl)
+
+/-- The arrow from a point to itself that is given by an element of its stabilizer. -/
+noncomputable def ofStabilizer (g : stabilizer R H A T) : PointHom R H A T T where
+  toAlgHom := AlgHom.id R T
+  point := g.val.ofConv
+  toAlgHom_algebraMap a := (mem_stabilizer.1 g.property a).symm
+
+@[simp]
+theorem ofStabilizer_toAlgHom (g : stabilizer R H A T) :
+    (ofStabilizer g).toAlgHom = AlgHom.id R T :=
+  (rfl)
+
+@[simp]
+theorem ofStabilizer_point (g : stabilizer R H A T) : (ofStabilizer g).point = g.val.ofConv :=
+  (rfl)
+
+/-- The unit of the stabilizer gives the identity arrow. -/
+@[simp]
+theorem ofStabilizer_one : ofStabilizer (1 : stabilizer R H A T) = refl R H A T :=
+  PointHom.ext rfl rfl
+
+/-- The arrow of a product `g * k` is the arrow of `k` followed by the arrow of `g`. -/
+theorem ofStabilizer_mul (g k : stabilizer R H A T) :
+    ofStabilizer (g * k) = (ofStabilizer k).trans (ofStabilizer g) := by
+  refine PointHom.ext (AlgHom.id_comp _).symm ?_
+  rw [trans_point, ofStabilizer_toAlgHom, AlgHom.id_comp, ofStabilizer_point, ofStabilizer_point,
+    ofStabilizer_point, toConv_ofConv, toConv_ofConv, Submonoid.coe_mul]
 
 variable (R H A) in
 /-- The universal arrow, from the point `id : A → A` to the point `a ↦ a ⊗ 1` of `A ⊗[R] H`. Its
