@@ -175,10 +175,10 @@ theorem exists_pos_forall_sum_sum_mul_apply_eq_sum_sum_or {ι κ ι' κ' : Type*
           ∑ k, ∑ l, w' k l) := by
   -- One constant `C ≥ 1` compares the frequencies in `eᵢ` and `fₖ` over `Kᵢ ∩ Lₖ`, and those in
   -- `f'ₗ` and `e'ⱼ` over `L'ₗ ∩ K'ⱼ`.
-  obtain ⟨C₁, hC₁⟩ :=
-    exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite he hf hK hKe hL hLf
-  obtain ⟨C₂, hC₂⟩ :=
-    exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite hf' he' hL' hLf' hK' hKe'
+  obtain ⟨C₁, -, hC₁⟩ :=
+    exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite he hf hK hL hKe hLf
+  obtain ⟨C₂, -, hC₂⟩ :=
+    exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite hf' he' hL' hK' hLf' hKe'
   set C := max 1 (max C₁ C₂)
   have hC : 1 ≤ C := le_max_left _ _
   refine ⟨C⁻¹, inv_pos.2 (one_pos.trans_le hC), fun χ ε hε hεC x y ξ η hξη w w' hw hw' ↦ ?_⟩
@@ -216,9 +216,9 @@ theorem exists_pos_forall_sum_sum_mul_apply_eq_sum_sum_or {ι κ ι' κ' : Type*
     ⟨pow_pos (norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (hf' l)
       (hLf' l (hw' k l hkl).2) hη)) 2, le_add_of_nonneg_left (sq_nonneg _),
       sq_mul_add_sq_le_two_mul_sq (norm_nonneg _) (norm_nonneg _)
-        ((hC₁ i k x (hw i j hij).1 (hw' k l hkl).1 ξ).trans (mul_le_mul_of_nonneg_right
+        ((hC₁ i k x ⟨(hw i j hij).1, (hw' k l hkl).1⟩ ξ).trans (mul_le_mul_of_nonneg_right
           (le_max_of_le_right (le_max_left _ _)) (norm_nonneg _)))
-        ((hC₂ l j y (hw' k l hkl).2 (hw i j hij).2 η).trans (mul_le_mul_of_nonneg_right
+        ((hC₂ l j y ⟨(hw' k l hkl).2, (hw i j hij).2⟩ η).trans (mul_le_mul_of_nonneg_right
           (le_max_of_le_right (le_max_right _ _)) (norm_nonneg _)))
         hεC' hε1 hlt⟩⟩
 
