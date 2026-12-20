@@ -36,10 +36,10 @@ the graph of the diffeomorphism `h = f₂ ∘ f₁⁻¹`: it consists of the poi
 identity above becomes `f₁^* (h^* σ - σ) = -dα`, so `h` is a symplectomorphism exactly when `α`
 is closed (`Diffeomorph.mpullback_mpullback_sub_of_symm_section_eq_graph`,
 `Diffeomorph.mpullback_eq_iff_isClosed_of_symm_section_eq_graph`). Smallness is stated for
-smooth families: if `α_p`, `p ∈ P`, is a smooth family of one-forms with `α_{p₀} = 0`, then for
-all `p` near `p₀` the graph of `α_p` lies in `V`, both of its components are diffeomorphisms, and
-its image is the graph of a diffeomorphism `h_p` with `f₁^* (h_p^* σ - σ) = -dα_p`, symplectic
-exactly when `α_p` is closed
+smooth families: if `M` is compact and `α_p`, `p ∈ P`, is a smooth family of one-forms with
+`α_{p₀} = 0`, then for all `p` near `p₀` the graph of `α_p` lies in `V`, both of its components
+are diffeomorphisms, and its image is the graph of a diffeomorphism `h_p` with
+`f₁^* (h_p^* σ - σ) = -dα_p`, symplectic exactly when `α_p` is closed
 (`Diffeomorph.eventually_exists_symm_section_eq_graph`). At `p₀` the graph is the zero section,
 whose image is the diagonal, and both components are the identity; compactness of `M` keeps them
 diffeomorphisms nearby (`TauCeti.eventually_exists_diffeomorph_coe_eq`). Applied to the path
@@ -47,11 +47,11 @@ diffeomorphisms nearby (`TauCeti.eventually_exists_diffeomorph_coe_eq`). Applied
 graphs are the images of the graphs of `t α`
 (`Diffeomorph.eventually_exists_symm_section_smul_eq_graph`).
 
-Conversely, maps near the identity are read in the chart as one-forms. Let `k_p`, `p ∈ P`, be a
-smooth family of maps of `M` with `k_{p₀} = id`. For all `p` near `p₀` the graph `{(x, k_p x)}` lies
-in `U`, and its image under `φ` projects to `M` by a diffeomorphism `g`, which is the identity at
-`p₀`. So the image of the graph of `k_p` is the graph of the one-form `θ` with
-`θ_y = φ(g⁻¹ y, k_p (g⁻¹ y))`, and with `f = g⁻¹` the identity above reads
+Conversely, when `M` is compact, maps near the identity are read in the chart as one-forms. Let
+`k_p`, `p ∈ P`, be a smooth family of maps of `M` with `k_{p₀} = id`. For all `p` near `p₀` the
+graph `{(x, k_p x)}` lies in `U`, and its image under `φ` projects to `M` by a diffeomorphism `g`,
+which is the identity at `p₀`. So the image of the graph of `k_p` is the graph of the one-form
+`θ` with `θ_y = φ(g⁻¹ y, k_p (g⁻¹ y))`, and with `f = g⁻¹` the identity above reads
 `f^* (k_p^* σ - σ) = -dθ`. Hence `k_p` preserves `σ` exactly when `θ` is closed
 (`Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph`). No map `k_p` is assumed to be a
 diffeomorphism. The one-form is determined by the graph of `k_p`: a one-form whose graph is carried
@@ -74,9 +74,8 @@ the identity which are the identity outside `K` are read as one-forms `θ_p` van
 depending smoothly on `p` (`Diffeomorph.exists_contMDiff_symm_section_eq_graph_of_isCompact`,
 `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph_of_isCompact`): the projection `g`
 is the identity outside `K`, and there the graph of `k_p` is the diagonal, the image of the zero
-section. These are the graph, projection and inverse equations of the Weinstein chart on the
-diffeomorphisms supported in a fixed compact set, the stages of the group of compactly supported
-symplectomorphisms of a noncompact manifold. The statements for compact `M` are the case `K = M`.
+section. The diffeomorphisms `f` and `h_p` lie in `Diffeomorph.fixingSubgroup Kᶜ`. The statements
+for compact `M` are the case `K = M`.
 
 ## Main results
 
@@ -91,6 +90,9 @@ symplectomorphisms of a noncompact manifold. The statements for compact `M` are 
   section carries the graph of the zero one-form back onto the diagonal.
 * `Diffeomorph.symm_section_eq_iff_val_eq_zero`: such a chart carries a covector `α_x` back to
   `(x, x)` exactly when it is zero.
+* `Diffeomorph.apply_eq_self_and_apply_eq_self_of_symm_section_eq_graph`: if the image of the graph
+  of `α` is the graph of `h`, parametrized by `f`, then `f` and `h` fix every point where `α`
+  vanishes.
 * `Diffeomorph.eventually_exists_symm_section_eq_graph_of_isCompact`: in a smooth family of
   one-forms vanishing at `p₀` and, near `p₀`, outside a fixed compact set `K`, the images of the
   graphs near `p₀` are graphs of diffeomorphisms `h_p` equal to the identity outside `K`, symplectic
@@ -98,15 +100,16 @@ symplectomorphisms of a noncompact manifold. The statements for compact `M` are 
 * `Diffeomorph.eventually_exists_symm_section_smul_eq_graph_of_isCompact`: for a closed one-form
   vanishing outside `K` and `t` near `0`, the image of the graph of `t α` is the graph of a
   symplectomorphism equal to the identity outside `K`.
-* `Diffeomorph.eventually_exists_symm_section_eq_graph`: in a smooth family of one-forms vanishing
-  at `p₀`, the images of the graphs near `p₀` are graphs of diffeomorphisms `h_p`, symplectic
-  exactly when the one-form is closed.
-* `Diffeomorph.eventually_exists_symm_section_smul_eq_graph`: for a closed one-form `α` and `t`
-  near `0`, the image of the graph of `t α` is the graph of a symplectomorphism.
+* `Diffeomorph.eventually_exists_symm_section_eq_graph`: on a compact manifold, in a smooth family
+  of one-forms vanishing at `p₀`, the images of the graphs near `p₀` are graphs of diffeomorphisms
+  `h_p`, symplectic exactly when the one-form is closed.
+* `Diffeomorph.eventually_exists_symm_section_smul_eq_graph`: on a compact manifold, for a closed
+  one-form `α` and `t` near `0`, the image of the graph of `t α` is the graph of a
+  symplectomorphism.
 * `Diffeomorph.exists_contMDiff_symm_section_eq_graph`,
-  `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph`: in a smooth family of maps
-  through the identity, the graphs of the maps near the identity are images of graphs of a smooth
-  family of one-forms `θ`, closed exactly when the map preserves `σ`.
+  `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph`: on a compact manifold, in a
+  smooth family of maps through the identity, the graphs of the maps near the identity are images
+  of graphs of a smooth family of one-forms `θ`, closed exactly when the map preserves `σ`.
 * `Diffeomorph.exists_contMDiff_symm_section_eq_graph_of_isCompact`,
   `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph_of_isCompact`: the same for maps
   equal to the identity outside a fixed compact set `K`, read as one-forms vanishing outside `K`,
@@ -258,26 +261,6 @@ theorem mpullback_eq_iff_isClosed_of_symm_section_eq_graph
   rwa [SmoothForm.mpullback_symm_mpullback, map_zero] at this
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The chart carries the zero section back to the diagonal.** If the chart `φ` sends each
-diagonal point `(x, x)` to the zero covector at `x`, then the graph of a vanishing one-form `α`
-lies in `V` and `φ⁻¹` carries it onto the diagonal. -/
-theorem exists_symm_section_eq_of_eq_zero
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {α : SmoothForm I M ℝ 1} (hα : α = 0) :
-    ∃ hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V,
-      ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (x, x) := by
-  subst hα
-  have hzero (x : M) : TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
-      (SmoothForm.degreeOneEquiv 0 x) = φ ⟨(x, x), (hφ₀ x).1⟩ := by
-    rw [(hφ₀ x).2]
-    simp [zeroSection]
-  refine ⟨fun x ↦ hzero x ▸ (φ _).property, fun x ↦ ?_⟩
-  have hpt : (⟨_, hzero x ▸ (φ _).property⟩ : V) = φ ⟨(x, x), (hφ₀ x).1⟩ :=
-    Subtype.ext (hzero x)
-  rw [hpt, φ.symm_apply_apply]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The chart carries exactly the zero covectors back to the diagonal.** If the chart `φ` sends
 each diagonal point `(x, x)` to the zero covector at `x` and the graph of a one-form `α` lies in
 `V`, then `φ⁻¹` carries the covector `α_x` to `(x, x)` exactly when `α` vanishes at `x`. -/
@@ -297,6 +280,41 @@ theorem symm_section_eq_iff_val_eq_zero
       rw [(hφ₀ x).2]
       simp [zeroSection]
     rw [hpt, φ.symm_apply_apply]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **The chart carries the zero section back to the diagonal.** If the chart `φ` sends each
+diagonal point `(x, x)` to the zero covector at `x`, then the graph of a vanishing one-form `α`
+lies in `V` and `φ⁻¹` carries it onto the diagonal. -/
+theorem exists_symm_section_eq_of_eq_zero
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {α : SmoothForm I M ℝ 1} (hα : α = 0) :
+    ∃ hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V,
+      ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (x, x) := by
+  subst hα
+  have hzero (x : M) : TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv 0 x) = φ ⟨(x, x), (hφ₀ x).1⟩ := by
+    rw [(hφ₀ x).2]
+    simp [zeroSection]
+  have hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv 0 x) ∈ V :=
+    fun x ↦ hzero x ▸ (φ _).property
+  exact ⟨hV, fun _ ↦ (φ.symm_section_eq_iff_val_eq_zero hφ₀ hV).2 (by simp)⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **Where a one-form vanishes, the image of its graph is fixed.** If the chart `φ` sends each
+diagonal point `(x, x)` to the zero covector at `x`, the graph of `α` lies in `V`, its image under
+`φ⁻¹` is the graph `φ⁻¹(α_x) = (f x, h (f x))` of maps `f h : M → M`, and `α` vanishes at `x`, then
+`f x = x` and `h x = x`. -/
+theorem apply_eq_self_and_apply_eq_self_of_symm_section_eq_graph
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {α : SmoothForm I M ℝ 1}
+    (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V) {f h : M → M}
+    {x : M} (hgraph : (φ.symm ⟨_, hα x⟩ : M × M) = (f x, h (f x))) (hx : α.val x = 0) :
+    f x = x ∧ h x = x := by
+  obtain ⟨h₁, h₂⟩ :=
+    Prod.mk.inj (hgraph.symm.trans ((φ.symm_section_eq_iff_val_eq_zero hφ₀ hα).2 hx))
+  exact ⟨h₁, (congrArg h h₁).symm.trans h₂⟩
 
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
@@ -370,10 +388,8 @@ theorem eventually_exists_symm_section_eq_graph_of_isCompact [T2Space M]
   have hgraph (x : M) : (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x)) :=
     Prod.ext (hf x).symm (by simpa [hh] using (hg x).symm)
   -- Outside `K` the one-form vanishes, so the chart carries its graph to the diagonal.
-  have hfix (x : M) (hx : x ∈ Kᶜ) : f x = x ∧ h x = x := by
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj
-      ((hgraph x).symm.trans ((φ.symm_section_eq_iff_val_eq_zero hφ₀ hV).2 (hpK x hx)))
-    exact ⟨h₁, (congrArg h h₁).symm.trans h₂⟩
+  have hfix (x : M) (hx : x ∈ Kᶜ) : f x = x ∧ h x = x :=
+    φ.apply_eq_self_and_apply_eq_self_of_symm_section_eq_graph hφ₀ hV (hgraph x) (hpK x hx)
   exact ⟨hV, f, h, hgraph, mem_fixingSubgroup_of_forall fun x hx ↦ (hfix x hx).1,
     mem_fixingSubgroup_of_forall fun x hx ↦ (hfix x hx).2,
     φ.mpullback_mpullback_sub_of_symm_section_eq_graph hφσ hV hgraph,

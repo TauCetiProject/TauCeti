@@ -53,14 +53,15 @@ is the path of graphs of a diffeotopy
 `{p₀} × [-1, 2]`, a compact set, the images of the graphs of `s θ_p` are graphs of diffeomorphisms
 depending smoothly on `s` (`Diffeomorph.eventually_exists_symm_section_eq_graph`), and a path in a
 smooth family of diffeomorphisms is a diffeotopy
-(`TauCeti.Diffeotopy.exists_apply_eq_of_contMDiff`). So for a closed one-form `θ` and `c` near `0`,
-the path of graphs of `t c θ` is a path of symplectomorphisms with flux `-c [θ]`
-(`Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`). On a manifold which need not be compact
-the same holds when the `θ_p` vanish, for `p` near `p₀`, outside a fixed compact set `K`, and then
-every map of both diffeotopies is the identity outside `K`
+(`TauCeti.Diffeotopy.exists_apply_eq_of_contMDiff`). On a manifold which need not be compact, if
+the `θ_p` vanish, for `p` near `p₀`, outside a fixed compact set `K`, then for every `p` near `p₀`
+the path of graphs of `t θ_p` is the path of graphs of a diffeotopy, and every map of it, and of the
+diffeotopy parametrizing its graphs, is the identity outside `K`
 (`Diffeomorph.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact`): where `t θ_p`
 vanishes, the chart carries its graph to the diagonal
-(`Diffeomorph.symm_section_eq_iff_val_eq_zero`).
+(`Diffeomorph.symm_section_eq_iff_val_eq_zero`). So on a compact manifold, for a closed one-form
+`θ` and `c` near `0`, the path of graphs of `t c θ` is a path of symplectomorphisms with flux
+`-c [θ]` (`Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`).
 
 Conversely, symplectic maps near the identity are endpoints of such paths. Let `k_p`, `p ∈ P`, be a
 smooth family of maps of `M` with `k_{p₀} = id`. Near `p₀` the chart reads the graph of `k_p` as
@@ -441,10 +442,9 @@ theorem eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact
   obtain ⟨hV, F, G, hgr⟩ := φ.exists_diffeotopy_symm_section_smul_eq_graph hφ₀ isOpen_Ioo
     (Icc_subset_Ioo (by norm_num) (by norm_num)) fun s hs ↦ hp s (Ioo_subset_Icc_self hs)
   -- Outside `K` every multiple `t θ_p` vanishes, so the chart carries its graph to the diagonal.
-  have hfix (t : unitInterval) (x : M) (hx : x ∈ Kᶜ) : F (t, x) = x ∧ G (t, x) = x := by
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj ((hgr t x).symm.trans
-      ((φ.symm_section_eq_iff_val_eq_zero hφ₀ (hV t)).2 (by simp [hpK x hx])))
-    exact ⟨h₁, (congrArg (fun y ↦ G (t, y)) h₁).symm.trans h₂⟩
+  have hfix (t : unitInterval) (x : M) (hx : x ∈ Kᶜ) : F (t, x) = x ∧ G (t, x) = x :=
+    φ.apply_eq_self_and_apply_eq_self_of_symm_section_eq_graph hφ₀ (hV t)
+      (f := fun y ↦ F (t, y)) (h := fun y ↦ G (t, y)) (hgr t x) (by simp [hpK x hx])
   exact ⟨hV, F, G, hgr, fun t x hx ↦ (hfix t x hx).1, fun t x hx ↦ (hfix t x hx).2⟩
 
 /-- **Paths of graphs exist for small one-forms.** Let `M` be compact and let `φ : U ≃ V` be a
