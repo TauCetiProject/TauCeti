@@ -47,9 +47,8 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 
 * `TauCeti.HermitianSum.inner_apply`, `TauCeti.HermitianSum.norm_sq_apply`: the fibre metric is the
   orthogonal sum.
-* `TauCeti.HermitianSum.norm_toProd_fst_le`, `TauCeti.HermitianSum.norm_toProd_snd_le`,
-  `TauCeti.HermitianSum.norm_le_norm_toProd_fst_add_norm_toProd_snd`: the norm of a vector compared
-  with those of its components.
+* `TauCeti.HermitianSum.norm_toProd_fst_le`, `TauCeti.HermitianSum.norm_toProd_snd_le`: the
+  components of a vector have norm at most its norm.
 -/
 
 public section
@@ -204,14 +203,6 @@ theorem norm_toProd_snd_le (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) : ‖(toP
   (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 <| by
     rw [norm_sq_apply x v]
     exact le_add_of_nonneg_left (sq_nonneg _)
-
-/-- The norm of `v` in `HermitianSum 𝕜 E₁ E₂` is at most the sum of the norms of its
-components. -/
-theorem norm_le_norm_toProd_fst_add_norm_toProd_snd (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) :
-    ‖v‖ ≤ ‖(toProd x v).1‖ + ‖(toProd x v).2‖ :=
-  (sq_le_sq₀ (norm_nonneg _) (add_nonneg (norm_nonneg _) (norm_nonneg _))).1 <| by
-    rw [norm_sq_apply x v]
-    nlinarith [norm_nonneg (toProd x v).1, norm_nonneg (toProd x v).2]
 
 end Fibre
 
