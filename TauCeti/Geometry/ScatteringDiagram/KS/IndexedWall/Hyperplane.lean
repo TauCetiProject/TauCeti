@@ -39,7 +39,8 @@ noncomputable section
 
 namespace TauCeti
 
-/-- Ray generators whose rays contain multiples of the same degree have equal kernels. -/
+/-- Ray generators whose rays contain multiples of the same degree have equal kernels.
+Real characters kill torsion, so this conclusion holds even when the rays are distinct. -/
 theorem KSSpace.ker_normal_generator_eq_of_nsmul_mem_rayDegrees
     {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
     {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
