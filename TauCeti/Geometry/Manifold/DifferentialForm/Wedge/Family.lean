@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Covectors
@@ -88,6 +87,9 @@ theorem wedgeFamily_apply (α : Fin k → RoughForm I M ℝ 1) (x : M)
     wedgeFamily α x v = (Matrix.of fun i j ↦ α i x ![v j]).det := by
   let L : Fin k → E →L[ℝ] ℝ := fun i ↦
     (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α i x)
+  dsimp only [wedgeFamily]
+  -- TangentSpace I x is the model space E; the explicit type keeps the normed-space
+  -- instance for the pointwise wedge on E.
   change ContinuousAlternatingMap.wedgeCovectors L (show Fin k → E from v) = _
   rw [ContinuousAlternatingMap.wedgeCovectors_apply]
   congr 1

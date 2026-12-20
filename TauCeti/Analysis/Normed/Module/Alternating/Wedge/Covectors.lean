@@ -41,9 +41,12 @@ private def wedgeCovectorsMultilinear :
 
 private theorem wedgeCovectorsMultilinear_apply (L : ι → E →L[𝕜] 𝕜) (v : ι → E) :
     wedgeCovectorsMultilinear L v = (Matrix.of fun i j ↦ L i (v j)).det := by
-  change ContinuousMultilinearMap.alternatization
+  unfold wedgeCovectorsMultilinear
+  -- Evaluating the composed multilinear maps first inserts the covectors into the
+  -- multilinear product, then applies the bundled alternatization.
+  change ContinuousMultilinearMap.alternatizationL
     ((ContinuousMultilinearMap.mkPiAlgebra 𝕜 ι 𝕜).compContinuousLinearMap L) v = _
-  rw [ContinuousMultilinearMap.alternatization_apply_apply, ← Matrix.det_transpose,
+  rw [ContinuousMultilinearMap.alternatizationL_apply, ← Matrix.det_transpose,
     Matrix.det_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   simp
@@ -55,11 +58,13 @@ def wedgeCovectors : (E →L[𝕜] 𝕜) [⋀^ι]→L[𝕜] (E [⋀^ι]→L[𝕜
   toContinuousMultilinearMap := wedgeCovectorsMultilinear
   map_eq_zero_of_eq' L i j h hij := by
     ext v
+    -- The underlying multilinear map is evaluated on the covectors and the zero form on v.
     change wedgeCovectorsMultilinear L v = 0
     rw [wedgeCovectorsMultilinear_apply]
     exact Matrix.det_zero_of_row_eq hij (funext fun k ↦ by simp [h])
 
 /-- The value of a wedge of covectors is the determinant of their pairing matrix. -/
+@[simp]
 theorem wedgeCovectors_apply (L : ι → E →L[𝕜] 𝕜) (v : ι → E) :
     wedgeCovectors L v = (Matrix.of fun i j ↦ L i (v j)).det :=
   wedgeCovectorsMultilinear_apply L v
