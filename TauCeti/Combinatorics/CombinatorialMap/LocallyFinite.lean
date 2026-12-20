@@ -9,21 +9,23 @@ public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.GroupTheory.Perm.FirstReturn
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Locally finite combinatorial maps and submaps
 
-A combinatorial map on an arbitrary (possibly infinite) dart type `D` consists of a vertex rotation
-`σ : Equiv.Perm D` whose cycles are all finite, together with a fixed-point-free edge involution
-`α : Equiv.Perm D`. Faces are the cycles of the face permutation `φ = σ * α` and may be
-infinite, in which case `faceDegree` takes the junk value `0` of `Function.minimalPeriod`.
+A locally finite combinatorial map on an arbitrary (possibly infinite) dart type `D` extends
+`TauCeti.CombinatorialMap D` with the assumption that every cycle of the vertex rotation `σ` is
+finite. Faces are the cycles of the face permutation `φ = σ * α` and may be infinite, in which case
+`faceDegree` takes the junk value `0` of `Function.minimalPeriod`.
 
 This module provides the basic theory of combinatorial maps on possibly infinite dart sets with
 finite vertex degrees—induced submaps and finite balls—used for local limits of planar maps:
 
-* `TauCeti.LocallyFiniteMap`: maps on an arbitrary dart type with finite vertex cycles.
+* `TauCeti.LocallyFiniteMap`: combinatorial maps on an arbitrary dart type with finite vertex
+  cycles.
 * `TauCeti.LocallyFiniteMap.submap` and `TauCeti.LocallyFiniteMap.IsSubmapOn`: the induced submap
   on an `α`-invariant set of darts, and its uniqueness up to isomorphism fixing the dart set.
 * `TauCeti.LocallyFiniteMap.ballDarts` and `TauCeti.LocallyFiniteMap.finite_ballDarts`: the darts
@@ -48,19 +50,11 @@ universe u v w
 
 /-! ### Locally finite combinatorial maps -/
 
-/-- A combinatorial map on an arbitrary dart type `D`: a vertex rotation `σ`, a fixed-point-free
-edge involution `α`, and finite vertex cycles (`σ_periodic`). Faces are the cycles of
-`φ = σ * α` and may be infinite. -/
+/-- A locally finite combinatorial map on an arbitrary dart type `D`: a `CombinatorialMap D` whose
+vertex cycles are all finite (`σ_periodic`). Faces are the cycles of `φ = σ * α` and may be
+infinite. -/
 @[ext]
-structure LocallyFiniteMap (D : Type u) where
-  /-- The rotation around vertices. -/
-  σ : Perm D
-  /-- The edge involution. -/
-  α : Perm D
-  /-- `α` is an involution. -/
-  α_involutive : Involutive α
-  /-- `α` has no fixed point. -/
-  α_free : ∀ d, α d ≠ d
+structure LocallyFiniteMap (D : Type u) extends CombinatorialMap D where
   /-- Every vertex has finitely many darts. -/
   σ_periodic : ∀ d, ∃ k : ℕ, 0 < k ∧ (σ ^ k) d = d
 
@@ -68,45 +62,11 @@ namespace LocallyFiniteMap
 
 variable {D : Type u} (M : LocallyFiniteMap D)
 
-@[simp]
-theorem α_α (d : D) : M.α (M.α d) = d := M.α_involutive d
-
-/-- The face permutation `φ = σ * α` (with the face of a dart `d` on its left). -/
-def facePerm : Perm D := M.σ * M.α
-
-theorem facePerm_def : M.facePerm = M.σ * M.α := by rfl
-
-@[simp]
-theorem facePerm_apply (d : D) : M.facePerm d = M.σ (M.α d) := by rfl
-
-/-- The vertices of `M`, defined as the cycles of `σ`. -/
-abbrev Vertex : Type u := Quotient (Perm.SameCycle.setoid M.σ)
-
-/-- The vertex at which the dart `d` starts. -/
-def vertexOf (d : D) : M.Vertex := Quotient.mk _ d
-
-theorem vertexOf_surjective : Surjective M.vertexOf := Quotient.mk_surjective
-
-@[simp]
-theorem mk_eq_vertexOf (d : D) : (Quotient.mk _ d : M.Vertex) = M.vertexOf d := by rfl
-
-theorem vertexOf_eq_iff {d₁ d₂ : D} :
-    M.vertexOf d₁ = M.vertexOf d₂ ↔ M.σ.SameCycle d₁ d₂ :=
-  Quotient.eq
-
-@[simp]
-theorem vertexOf_σ (d : D) : M.vertexOf (M.σ d) = M.vertexOf d :=
-  M.vertexOf_eq_iff.mpr ⟨-1, by simp⟩
-
-/-- The degree of the face of `d`, taking the junk value `0` when the face is infinite. -/
-def faceDegree (d : D) : ℕ := minimalPeriod M.facePerm d
-
-theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := by rfl
-
 /-- The underlying simple graph on vertices (forgetting loops and multiple edges). -/
 def graph : SimpleGraph M.Vertex :=
   SimpleGraph.fromRel fun x y ↦ ∃ d, M.vertexOf d = x ∧ M.vertexOf (M.α d) = y
 
+@[simp]
 theorem graph_adj {x y : M.Vertex} :
     M.graph.Adj x y ↔ x ≠ y ∧ ∃ d, M.vertexOf d = x ∧ M.vertexOf (M.α d) = y := by
   simp only [graph, SimpleGraph.fromRel_adj]
@@ -206,11 +166,7 @@ theorem isSubmapOn_iff {S : Set D} {E : Type v} {N : LocallyFiniteMap E} {e : E 
 given by the first return of `M.σ` to `S`. -/
 def submap (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) : LocallyFiniteMap S where
   σ := M.σ.firstReturnPerm S (fun d _ ↦ M.σ_periodic d)
-  α :=
-    { toFun := fun x ↦ ⟨M.α x.val, hS x.val x.property⟩
-      invFun := fun x ↦ ⟨M.α x.val, hS x.val x.property⟩
-      left_inv := fun x ↦ Subtype.ext (M.α_α x.val)
-      right_inv := fun x ↦ Subtype.ext (M.α_α x.val) }
+  α := M.α.subtypePerm fun x ↦ ⟨fun h ↦ M.α_α x ▸ hS _ h, hS x⟩
   α_involutive := fun x ↦ Subtype.ext (M.α_α x.val)
   α_free := fun x h ↦ M.α_free x.val (congrArg Subtype.val h)
   σ_periodic := M.σ.firstReturnPerm_periodic S (fun d _ ↦ M.σ_periodic d)
@@ -300,11 +256,10 @@ theorem iUnion_ballDarts (ρ : D) :
 
 /-- Every vertex has finitely many incident darts. -/
 theorem finite_vertexOf_preimage (v : M.Vertex) : {d | M.vertexOf d = v}.Finite := by
-  induction v using Quotient.inductionOn with
-  | h d₀ =>
-    obtain ⟨k, hk, hfk⟩ := M.σ_periodic d₀
-    exact (M.σ.finite_sameCycle_of_pow_eq hk hfk).subset
-      fun _ hd ↦ (M.vertexOf_eq_iff.mp hd).symm
+  obtain ⟨d₀, rfl⟩ := M.vertexOf_surjective v
+  obtain ⟨k, hk, hfk⟩ := M.σ_periodic d₀
+  exact (M.σ.finite_sameCycle_of_pow_apply_eq_self hk hfk).subset
+    fun _ hd ↦ (M.vertexOf_eq_vertexOf_iff.mp hd).symm
 
 /-- Every vertex has finitely many neighbors in the underlying simple graph. -/
 theorem finite_neighborSet_graph (v : M.Vertex) : (M.graph.neighborSet v).Finite := by
@@ -340,86 +295,6 @@ theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
       · exact Or.inr (by simpa using hd')
   rw [hball]
   exact hhalf.union (hhalf.image M.α)
-
-/-! ### Examples of simple and infinite faces -/
-
-/-- The single-edge loop map on two darts (`σ = α = swap 0 1`), with one vertex and two simple
-faces of degree `1`. -/
-def loopMap : LocallyFiniteMap (Fin 2) where
-  σ := swap 0 1
-  α := swap 0 1
-  α_involutive := fun d ↦ swap_apply_self 0 1 d
-  α_free := by decide
-  σ_periodic d := ⟨2, by decide, by rw [pow_two, Perm.mul_apply, swap_apply_self]⟩
-
-/-- The face of dart `0` in `loopMap` is simple of degree `1`. -/
-theorem isSimpleFace_loopMap : loopMap.IsSimpleFace 0 1 := by
-  have hφ : loopMap.facePerm = 1 := by
-    ext d
-    simp [facePerm, loopMap]
-  refine ⟨by decide, ?_, fun i j hi hj _ ↦ by omega⟩
-  rw [faceDegree_def, hφ]
-  exact minimalPeriod_id
-
-/-- The bi-infinite line map on `ℤ` with darts `ℤ × Bool`: each vertex `k` has a rightward dart
-`(k, true)` and a leftward dart `(k, false)` swapped by `σ`, and `α` pairs `(k, true)` with
-`(k + 1, false)`. Its face permutation shifts `(k, true) ↦ (k + 1, true)` and
-`(k, false) ↦ (k - 1, false)`, giving two infinite faces. -/
-def lineMap : LocallyFiniteMap (ℤ × Bool) where
-  σ :=
-    { toFun := fun p ↦ (p.1, !p.2)
-      invFun := fun p ↦ (p.1, !p.2)
-      left_inv := fun ⟨_, b⟩ ↦ by cases b <;> rfl
-      right_inv := fun ⟨_, b⟩ ↦ by cases b <;> rfl }
-  α :=
-    { toFun := fun p ↦ if p.2 then (p.1 + 1, false) else (p.1 - 1, true)
-      invFun := fun p ↦ if p.2 then (p.1 + 1, false) else (p.1 - 1, true)
-      left_inv := fun ⟨k, b⟩ ↦ by cases b <;> simp
-      right_inv := fun ⟨k, b⟩ ↦ by cases b <;> simp }
-  α_involutive := fun ⟨k, b⟩ ↦ by cases b <;> simp
-  α_free := fun ⟨k, b⟩ ↦ by cases b <;> simp
-  σ_periodic d := ⟨2, by decide, by
-    rw [pow_two, Perm.mul_apply]
-    rcases d with ⟨k, b⟩
-    cases b <;> simp [Equiv.coe_fn_mk]⟩
-
-/-- No face of `lineMap` is simple (no positive power of `facePerm` fixes any dart). -/
-theorem not_isSimpleFace_lineMap (d : ℤ × Bool) (p : ℕ) : ¬ lineMap.IsSimpleFace d p := by
-  have hpow : ∀ k : ℕ, (lineMap.facePerm ^ k) d =
-      (if d.2 then d.1 + k else d.1 - k, d.2) := by
-    intro k
-    induction k with
-    | zero => rcases d with ⟨n, b⟩; cases b <;> simp
-    | succ k ih =>
-      rw [pow_succ', Perm.mul_apply, ih]
-      rcases d with ⟨n, b⟩
-      cases b <;> simp only [facePerm_apply, lineMap, Equiv.coe_fn_mk, Bool.false_eq_true,
-        ↓reduceIte, Bool.not_true, Bool.not_false, Prod.mk.injEq, and_true] <;> omega
-  rintro ⟨hp, hdp, _⟩
-  have hfix : (lineMap.facePerm ^ p) d = d := by
-    rw [← hdp, faceDegree_def, Perm.coe_pow]
-    exact Function.iterate_minimalPeriod
-  rw [hpow] at hfix
-  rcases d with ⟨n, b⟩
-  cases b <;> simp at hfix <;> omega
-
-/-- The two face orbits `(0, true)` and `(0, false)` of `lineMap` are distinct. -/
-theorem not_sameCycle_lineMap_facePerm :
-    ¬ lineMap.facePerm.SameCycle (0, true) (0, false) := by
-  have hdir : ∀ (z : ℤ) (p : ℤ × Bool), ((lineMap.facePerm ^ z) p).2 = p.2 := by
-    have h1 : ∀ p : ℤ × Bool, (lineMap.facePerm p).2 = p.2 := fun ⟨k, b⟩ ↦ by
-      cases b <;> simp [facePerm_apply, lineMap]
-    have hinv : ∀ p : ℤ × Bool, (lineMap.facePerm⁻¹ p).2 = p.2 := fun p ↦ by
-      simpa using (h1 (lineMap.facePerm⁻¹ p)).symm
-    intro z
-    induction z using Int.induction_on with
-    | zero => intro p; rfl
-    | succ n ih => intro p; rw [zpow_add_one, Perm.mul_apply, ih, h1]
-    | pred n ih => intro p; rw [zpow_sub_one, Perm.mul_apply, ih, hinv]
-  rintro ⟨z, hz⟩
-  have := congrArg Prod.snd hz
-  rw [hdir z] at this
-  exact Bool.noConfusion this
 
 end LocallyFiniteMap
 
