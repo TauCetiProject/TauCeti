@@ -10,6 +10,7 @@ public import Mathlib.Topology.Covering.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.WithMetric
 import TauCeti.Topology.Covering.LocalSection
@@ -163,11 +164,10 @@ theorem exists_riemannianIsometry_comp_eq
     ∃ F : RiemannianIsometry I J M N, F a = b ∧ q ∘ F = p := by
   -- Transport finite dimensionality through the differentials at the two basepoints.
   obtain ⟨Dp, -⟩ := hp.exists_linearIsometryEquiv_eq_mfderiv a
-  obtain ⟨Dq, -⟩ := hq'.exists_linearIsometryEquiv_eq_mfderiv b
   let : FiniteDimensional ℝ G :=
     (Dp.toLinearEquiv.trans (tangentSpaceCastModel K (p a)).toLinearEquiv).finiteDimensional
   let : FiniteDimensional ℝ F :=
-    (Dq.symm.toLinearEquiv.trans (tangentSpaceCastModel J b).toLinearEquiv).finiteDimensional
+    TauCeti.finiteDimensional_of_injective_mfderiv (hq'.mfderiv_injective b)
   let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
   obtain ⟨f, hf, hcomp, hbase⟩ := hq.exists_contMDiff_lift
     (hq'.isLocalDiffeomorph (by simp) le_rfl) hp.contMDiff a hab.symm
@@ -180,8 +180,7 @@ theorem exists_riemannianIsometry_comp_eq
   refine ⟨⟨e, ?_⟩, ?_⟩
   · rw [he]
     exact hlocal.inner_mfderiv
-  · change e a = b ∧ q ∘ e = p
-    rw [he]
+  · rw [← RiemannianIsometry.coe_toDiffeomorph, he]
     exact ⟨hbase, hcomp⟩
 
 end Metric
