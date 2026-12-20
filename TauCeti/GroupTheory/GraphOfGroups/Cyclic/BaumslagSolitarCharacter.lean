@@ -38,13 +38,6 @@ namespace TauCeti.GraphOfGroups
 
 variable (q : ℕ) (hq : q ≠ 0) (M : Type*) [CommMonoid M]
 
-include hq in
-private theorem ker_zpowGroupHom_eq_rootsOfUnity :
-    (zpowGroupHom (α := Mˣ) ((q : ℤ) - 1)).ker = rootsOfUnity (q - 1) M := by
-  ext x
-  rw [MonoidHom.mem_ker, zpowGroupHom_apply, mem_rootsOfUnity, ← zpow_natCast,
-    Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hq), Nat.cast_one]
-
 /-- **Characters of the discrete tame group.** For `q ≠ 0`, the homomorphisms from the group
 `⟨τ, F ∣ F * τ * F⁻¹ = τ ^ q⟩` to the units of a commutative monoid `M` are the pairs of a unit `x`
 with `x ^ (q - 1) = 1`, the image of `τ`, and an arbitrary unit, the image of `F`. For `q > 1` the
@@ -53,7 +46,8 @@ Frobenius. -/
 def baumslagSolitarRelatorHomUnitsEquiv :
     (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* Mˣ) ≃* rootsOfUnity (q - 1) M × Mˣ :=
   (baumslagSolitarRelatorHomEquiv q 1 Mˣ).trans <|
-    (MulEquiv.subgroupCongr (ker_zpowGroupHom_eq_rootsOfUnity q hq M)).prodCongr (.refl _)
+    (MulEquiv.subgroupCongr <| ker_zpowGroupHom_eq_rootsOfUnity.trans <|
+      congrArg (rootsOfUnity · M) (by omega)).prodCongr (.refl _)
 
 variable {q M}
 
