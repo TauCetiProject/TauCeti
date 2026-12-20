@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 A monoid acting on an algebra by algebra endomorphisms acts on scalar extensions
 by transforming the coefficient in each pure tensor. The action is semilinear over
-the extension.
+the extension. For a group `G` acting on `L` with `Algebra.IsInvariant K L G` and a free
+`K`-module, `extendScalarsRep_fixed_iff` identifies the fixed vectors with the tensors `1 ⊗ₜ m`.
 -/
 
 public section
@@ -47,6 +48,8 @@ noncomputable def extendScalarsRep :
 
 local instance : SMulCommClass K G L := SMulCommClass.symm _ _ _
 
+/-- Under the scalar extension isomorphism, the representation acts by the tensor product
+action on the coefficients. -/
 theorem extendScalarsRep_apply (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRep (L := L) G N g v =
@@ -58,6 +61,7 @@ theorem extendScalarsRep_apply (g : G)
   erw [Representation.transport_apply, Representation.ofDistribMulAction_apply_apply]
   rfl
 
+/-- The coefficient action is semilinear over `L`, so `g • (a • v) = (g • a) • (g • v)`. -/
 theorem extendScalarsRep_map_smul (g : G) (a : L)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRep (L := L) G N g (a • v) =

@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.MulSemiringAction
 /-!
 # Canonical Galois descent data on scalar extensions
 
-Given a commuting ring extension `K → L` with a `K`-linear `MulSemiringAction` of a group `G` on
-`L` intertwined by `τ : L ≃+* L` via a group automorphism `γ`,
+Given an extension of commutative rings `K → L` with a `K`-linear `MulSemiringAction` of a group `G`
+on `L` intertwined by `τ : L ≃+* L` via a group automorphism `γ`,
 this file constructs the canonical Galois descent data
 `ofExtendScalars` on `(extendScalars (algebraMap K L) h).obj M` acting on the left tensor factor
 by `g • (a ⊗ₜ m) = (g • a) ⊗ₜ m`. When `K` is the `G`-fixed field of `L`

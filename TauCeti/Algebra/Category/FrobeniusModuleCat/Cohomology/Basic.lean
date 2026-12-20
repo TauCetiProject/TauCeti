@@ -35,6 +35,8 @@ fixed ring consists of the locally constant `𝔽_p`-valued functions on `Spec S
 (`TauCeti.frobeniusFixedIdempotentEquiv`), which is bigger than `𝔽_p` when `Spec S` is
 disconnected. A morphism of linearized Frobenius modules commutes with `F - 1`, so the
 construction is a functor, and the identifications of `H⁰` and `H¹` are natural.
+Horizontal isomorphisms induce fixed-ring-linear equivalences on `ker (F - 1)` and
+`M ⧸ range (F - 1)`.
 
 ## Main definitions
 
@@ -47,6 +49,8 @@ construction is a functor, and the identifications of `H⁰` and `H¹` are natur
   functor to cochain complexes of `S^{σ = 1}`-modules.
 * `TauCeti.FrobeniusModuleCat.homologyZeroIso` and `TauCeti.FrobeniusModuleCat.homologyOneIso`:
   the identifications `H⁰ ≅ ker (F - 1)` and `H¹ ≅ M ⧸ range (F - 1)`.
+* `TauCeti.FrobeniusModuleCat.kerEquivOfIso` and `TauCeti.FrobeniusModuleCat.cokerEquivOfIso`:
+  fixed-ring-linear equivalences induced by horizontal isomorphisms.
 
 ## Main results
 
@@ -59,6 +63,9 @@ construction is a functor, and the identifications of `H⁰` and `H¹` are natur
 * `TauCeti.FrobeniusModuleCat.homologyZeroIso_hom_naturality` and
   `TauCeti.FrobeniusModuleCat.homologyOneIso_inv_naturality`: these identifications are natural
   in the linearized Frobenius module.
+* `TauCeti.FrobeniusModuleCat.frobeniusSubOne_injective_iff_of_iso` and
+  `TauCeti.FrobeniusModuleCat.frobeniusSubOne_surjective_iff_of_iso` show that injectivity and
+  surjectivity of `F - 1` are preserved by horizontal isomorphisms.
 
 ## References
 
