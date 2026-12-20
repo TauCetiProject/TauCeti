@@ -136,15 +136,7 @@ theorem _root_.CategoryTheory.Iso.doubleBraidingChar_eq {Y Y' : C} [Simple Y] [S
   have hnat : leftPartialTrace ((β_ X Y').hom ≫ (β_ Y' X).hom) =
       e.inv ≫ leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ e.hom := by
     rw [← leftPartialTrace_braiding_comp_braiding_naturality X e.hom, Iso.inv_hom_id_assoc]
-  have hY : endAlgEquivOfSimple k Y (End.of (leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom))) •
-      𝟙 Y = leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) :=
-    endAlgEquivOfSimple_smul_id (k := k) (End.of (leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom)))
-  have hsmul : doubleBraidingChar k Y (of X) • 𝟙 Y' =
-      leftPartialTrace ((β_ X Y').hom ≫ (β_ Y' X).hom) := by
-    rw [hnat, ← hY, Linear.smul_comp, Linear.comp_smul, Category.id_comp, Iso.inv_hom_id,
-      doubleBraidingChar_of]
-  rw [doubleBraidingChar_of k Y' X, ← hsmul, End.of_smul, End.of_id, map_smul, map_one,
-    smul_eq_mul, mul_one]
+  rw [doubleBraidingChar_of, doubleBraidingChar_of, hnat, e.endAlgEquivOfSimple_conj]
 
 section TraceRelation
 
@@ -280,6 +272,9 @@ end SemisimpleChar
 
 end SplitK0
 
+private local instance {C : Type u} [Category.{v} C] : EssentiallySmall.{max u v} C :=
+  essentiallySmall_of_small_of_locallySmall C
+
 section FusionIdentities
 
 variable {k : Type w'} [Field k] [IsAlgClosed k]
@@ -293,7 +288,6 @@ eigenvalue `S_il / d_l`. -/
 theorem fusionMatrix_map_mulVec_sMatrix_col (i l : SimpleClasses C) :
     (fusionMatrix k i).map (Nat.cast : ℕ → k) *ᵥ (fun j ↦ sMatrix k C j l) =
       (sMatrix k C i l / simpleDim k C l) • fun j ↦ sMatrix k C j l := by
-  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
   have hv : (fun j ↦ sMatrix k C j l) =
       simpleDim k C l • fun j ↦ SplitK0.sChar k C l (SplitK0.simpleBasis C j) := by
     ext j
@@ -349,7 +343,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [Monoida
 real. -/
 @[simp]
 theorem conj_simpleDim (i : SimpleClasses C) : conj (simpleDim ℂ C i) = simpleDim ℂ C i := by
-  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
   calc
     conj (simpleDim ℂ C i)
         = conj (SplitK0.leftDimChar ℂ C (SplitK0.of i.repr)) := by
@@ -366,7 +359,6 @@ S-matrix entry: `S_{i* j} = conj S_ij`. -/
 @[simp]
 theorem sMatrix_dual_left (i j : SimpleClasses C) :
     sMatrix ℂ C i.dual j = conj (sMatrix ℂ C i j) := by
-  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
   calc
     sMatrix ℂ C i.dual j
         = SplitK0.sChar ℂ C j (SplitK0.simpleBasis C i.dual) * simpleDim ℂ C j := by
