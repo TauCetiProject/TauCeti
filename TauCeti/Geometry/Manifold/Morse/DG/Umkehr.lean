@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Identity
-public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.PoincareDuality
+public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
 
 /-!
 # The Umkehr map of DG Morse complexes

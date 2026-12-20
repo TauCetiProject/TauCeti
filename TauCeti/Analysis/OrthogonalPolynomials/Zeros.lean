@@ -40,7 +40,7 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
 * `IsOrthogonalityMeasure.neg_one_pow_mul_eval_derivative_monic_zeros_pos`: the derivative of
   `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
-  `(a, b)`.
+  `(a, b)`; `IsOrthogonalityMeasure.lt_zeros` is the one-sided form for `[a, ∞)`.
 * `eval_monic_ne_zero_of_ae_le`: if `μ` has finite moments, its support has strictly more than
   `n` points, and `μ` is concentrated on one side of `y`, then `(monic μ n).eval y ≠ 0`.
 * `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
@@ -236,6 +236,13 @@ theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n :
   obtain ⟨⟨t, ht, hlt⟩, ⟨t', ht', hgt⟩⟩ :=
     hμ.exists_lt_and_exists_gt_of_mem_roots_monic hab (hμ.zeros_mem_roots n i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
+
+/-- If an orthogonality measure `μ` is concentrated on `[a, ∞)`, every zero of `monic μ n` is
+greater than `a`. -/
+theorem lt_zeros {a : ℝ} (ha : ∀ᵐ x ∂μ, a ≤ x) (n : ℕ) (i : Fin n) : a < zeros μ n i := by
+  obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+    hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici a) ha (hμ.zeros_mem_roots n i)
+  exact (Set.mem_Ici.1 ht).trans_lt hlt
 
 end IsOrthogonalityMeasure
 

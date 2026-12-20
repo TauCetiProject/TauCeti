@@ -257,6 +257,18 @@ theorem mono (hX : IsSubbundleFrameOn F V X U) (hU : U' ⊆ U) : IsSubbundleFram
   linearIndependent hx := hX.linearIndependent (hU hx)
   span_eq hx := hX.span_eq (hU hx)
 
+/-- A family which agrees on `U` with a local frame of `V` on `U` is a local frame of `V` on
+`U`. -/
+theorem congr {Y : ι → Π x, E x} (hX : IsSubbundleFrameOn F V X U)
+    (h : ∀ i, ∀ x ∈ U, Y i x = X i x) : IsSubbundleFrameOn F V Y U where
+  continuousOn i := (hX.continuousOn i).congr fun x hx ↦ by rw [h i x hx]
+  linearIndependent {x} hx := by
+    rw [show (Y · x) = (X · x) from funext fun i ↦ h i x hx]
+    exact hX.linearIndependent hx
+  span_eq {x} hx := by
+    rw [show (Y · x) = (X · x) from funext fun i ↦ h i x hx]
+    exact hX.span_eq hx
+
 /-- A local frame of `V` on `U` reindexed along an equivalence is a local frame of `V` on `U`. -/
 theorem comp_equiv {ι' : Type*} (hX : IsSubbundleFrameOn F V X U) (e : ι' ≃ ι) :
     IsSubbundleFrameOn F V (X ∘ e) U where

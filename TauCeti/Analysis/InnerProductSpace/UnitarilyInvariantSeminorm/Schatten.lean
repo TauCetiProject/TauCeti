@@ -41,6 +41,8 @@ rectangular factors `C`. Its endpoints are the nuclear seminorm (`p = 1`), the F
   `TauCeti.UnitarilyInvariantSeminorm.schatten_comp_comp_le`: the ideal inequalities.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_one`, `schatten_two`, `schatten_top`: the
   nuclear, Frobenius and operator-norm endpoints.
+* `TauCeti.UnitarilyInvariantSeminorm.schatten_eq_opNorm_of_finrank_eq_one`: on a
+  one-dimensional domain every Schatten seminorm is the operator norm.
 * `LinearMap.norm_toContinuousLinearMap_le_frobenius`,
   `LinearMap.frobenius_le_sqrt_finrank_mul_norm_toContinuousLinearMap`:
   `‖A‖ ≤ ‖A‖_F ≤ √(dim E) ‖A‖`, with `LinearMap.norm_toContinuousLinearMap_lt_frobenius`:
@@ -174,6 +176,21 @@ theorem schatten_top : schatten 𝕜 E F ∞ = opNorm 𝕜 E F := by
   refine pi_norm_le_iff_of_nonneg (A.singularValues_nonneg 0) |>.mpr fun i ↦ ?_
   rw [Real.norm_of_nonneg (A.singularValues_nonneg _)]
   exact A.singularValues_antitone (Nat.zero_le _)
+
+/-- On a one-dimensional domain every Schatten seminorm is the operator norm: a single singular
+value is its own `ℓᵖ` norm. -/
+theorem schatten_eq_opNorm_of_finrank_eq_one (hE : finrank 𝕜 E = 1) :
+    schatten 𝕜 E F p = opNorm 𝕜 E F := by
+  ext A
+  rw [schatten_apply, opNorm_apply, A.norm_toContinuousLinearMap_eq_singularValues_zero]
+  -- The tuple of singular values has the single coordinate `σ₀(A)`.
+  have h0 : 0 < finrank 𝕜 E := by omega
+  have hsingle : (WithLp.toLp p fun i : Fin (finrank 𝕜 E) ↦ A.singularValues i) =
+      PiLp.single p (⟨0, h0⟩ : Fin (finrank 𝕜 E)) (A.singularValues 0) := by
+    ext i
+    obtain rfl : i = ⟨0, h0⟩ := Fin.ext (by omega)
+    simp
+  rw [hsingle, PiLp.norm_single, Real.norm_of_nonneg (A.singularValues_nonneg 0)]
 
 /-! ### Adjoints and ideal inequalities -/
 
