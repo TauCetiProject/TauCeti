@@ -77,7 +77,8 @@ compatible with `B → S`, compatibly with rational diagonals, morphisms, value 
   Weil restrictions induced by a bialgebra map, and its effect on points.
 * `TauCeti.Algebra.WeilRestriction.universalPointBialgHom`: the universal point
   `H → B ⊗[A] WeilRestriction A B H` as a bialgebra map over `B`, the coordinate map of the
-  homomorphism `(Res_{B/A} G)_B → G` which on points over `B ⊗[A] T` is `WeilRestriction.homEquiv`.
+  homomorphism `(Res_{B/A} G)_B → G`, which sends the base change `B ⊗[A] g` of a point
+  `g ∈ (Res_{B/A} G)(T)` to `WeilRestriction.homEquiv A B H T g ∈ G(B ⊗[A] T)`.
 * `TauCeti.Algebra.WeilRestriction.diagonal` and
   `TauCeti.Algebra.WeilRestriction.pointsMulEquiv_mapDomain_diagonal`: the diagonal
   `G → Res_{B/A} G_B`, which on points is base change `x ↦ B ⊗[A] x`.
@@ -386,15 +387,9 @@ identity point of `Res_{B/A} G`, whose composite with the counit is the identity
 private theorem counitAlgHom_comp_universalPoint :
     (Bialgebra.counitAlgHom B (B ⊗[A] WeilRestriction A B H)).comp (universalPoint A B H) =
       Bialgebra.counitAlgHom B H := by
-  have hrid (z : B ⊗[A] WeilRestriction A B H) :
-      Bialgebra.counitAlgHom B (B ⊗[A] WeilRestriction A B H) z =
-        Algebra.TensorProduct.rid A B B
-          (Algebra.TensorProduct.lTensor (S := B) B (counit A B H) z) := by
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul b w => simp [Algebra.smul_def, mul_comm, ← counitAlgHom_eq]
   ext h
-  rw [AlgHom.comp_apply, hrid, ← AlgHom.comp_apply (Algebra.TensorProduct.lTensor B _),
+  rw [AlgHom.comp_apply, TensorProduct.counitAlgHom_baseChange, counitAlgHom_eq,
+    ← AlgHom.comp_apply (Algebra.TensorProduct.lTensor B _),
     ← homEquiv_apply, homEquiv_counit, AlgHom.convOne_def, ofConv_toConv]
   simp
 
@@ -409,33 +404,8 @@ private theorem map_universalPoint_comp_comulAlgHom :
   let e := TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv A B (WeilRestriction A B H)
     (WeilRestriction A B H)
   -- `e` sends the base changes of the two tensor inclusions of `W ⊗[A] W` to the two tensor
-  -- inclusions over `B`, and the base change of the comultiplication of `W` to that of `B ⊗[A] W`
-  have hleft (z : B ⊗[A] WeilRestriction A B H) :
-      e (Algebra.TensorProduct.lTensor (S := B) B (Algebra.TensorProduct.includeLeft :
-          WeilRestriction A B H →ₐ[A] WeilRestriction A B H ⊗[A] WeilRestriction A B H) z) =
-        z ⊗ₜ[B] 1 := by
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-    | tmul b u => simp [e, Algebra.TensorProduct.one_def]
-  have hright (z : B ⊗[A] WeilRestriction A B H) :
-      e (Algebra.TensorProduct.lTensor (S := B) B (Algebra.TensorProduct.includeRight :
-          WeilRestriction A B H →ₐ[A] WeilRestriction A B H ⊗[A] WeilRestriction A B H) z) =
-        1 ⊗ₜ[B] z := by
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-    | tmul b u =>
-      apply e.symm.injective
-      simp [e, Algebra.TensorProduct.one_def]
-  have hcomul (z : B ⊗[A] WeilRestriction A B H) :
-      Bialgebra.comulAlgHom B (B ⊗[A] WeilRestriction A B H) z =
-        e (Algebra.TensorProduct.lTensor (S := B) B (comul A B H) z) := by
-    rw [TensorProduct.comulAlgHom_baseChange, ← comulAlgHom_eq]
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul b u =>
-      simp [e, ← AlgEquiv.coe_toLinearEquiv,
-        TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv]
-  -- so `e⁻¹ ∘ (u ⊗ u)` multiplies the base changes of the two tensor-factor points
+  -- inclusions over `B`, so `e⁻¹ ∘ (u ⊗ u)` multiplies the base changes of the two tensor-factor
+  -- points
   have key (y : H ⊗[B] H) :
       e.symm (Algebra.TensorProduct.map (universalPoint A B H) (universalPoint A B H) y) =
         Algebra.TensorProduct.lmul' B (Algebra.TensorProduct.map
@@ -446,13 +416,17 @@ private theorem map_universalPoint_comp_comulAlgHom :
     | tmul x y =>
       rw [e.symm_apply_eq]
       simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lmul'_apply_tmul,
-        map_mul, homEquiv_apply, AlgHom.comp_apply, hleft, hright,
+        map_mul, homEquiv_apply, AlgHom.comp_apply, e,
+        Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeLeft,
+        Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeRight,
         Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
   -- after `e⁻¹`, the right side is `(B ⊗ comul) ∘ u`, which classifies `comul`, the convolution
   -- product of the two tensor-factor points
   ext h
   apply e.symm.injective
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, hcomul, AlgEquiv.symm_apply_apply, key,
+  rw [AlgHom.comp_apply, AlgHom.comp_apply,
+    TensorProduct.comulAlgHom_baseChange_eq_baseChangeTensorAlgEquiv, comulAlgHom_eq,
+    AlgEquiv.symm_apply_apply, key,
     ← AlgHom.comp_apply (Algebra.TensorProduct.lTensor B (comul A B H)), ← homEquiv_apply,
     homEquiv_comul, AlgHom.convMul_def]
   simp only [AlgHom.comp_apply]
@@ -472,6 +446,11 @@ noncomputable def universalPointBialgHom : H →ₐc[B] B ⊗[A] WeilRestriction
 theorem universalPointBialgHom_toAlgHom :
     (universalPointBialgHom A B H : H →ₐ[B] B ⊗[A] WeilRestriction A B H) =
       universalPoint A B H :=
+  (rfl)
+
+/-- The linear map underlying `WeilRestriction.universalPointBialgHom` is the universal point. -/
+theorem universalPointBialgHom_toLinearMap :
+    (universalPointBialgHom A B H).toCoalgHom.toLinearMap = (universalPoint A B H).toLinearMap :=
   (rfl)
 
 /-- `WeilRestriction.universalPointBialgHom` agrees pointwise with the universal point. -/

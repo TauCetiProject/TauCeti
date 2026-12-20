@@ -98,11 +98,8 @@ theorem comodule_coact_apply (m : M) :
         (LinearMap.lTensor M (universalPoint A B H).toLinearMap
           (Comodule.coact (R := B) (C := H) m)) := by
   let _ := Comodule.Corestrict (R := B) (C := H) (M := M) (universalPointBialgHom A B H).toCoalgHom
-  have hu : (universalPointBialgHom A B H).toCoalgHom.toLinearMap =
-      (universalPoint A B H).toLinearMap :=
-    LinearMap.ext fun h ↦ universalPointBialgHom_apply h
   rw [comodule, Comodule.restrictScalars_coact, Comodule.restrictScalarsCoact_apply,
-    Comodule.corestrict_coact_apply, hu, LinearMap.lTensor_def]
+    Comodule.corestrict_coact_apply, universalPointBialgHom_toLinearMap, LinearMap.lTensor_def]
 
 variable {M} {T : Type*} [CommRing T] [Algebra A T]
 
