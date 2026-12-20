@@ -206,7 +206,8 @@ lemma analyticAt_comp_ofComplex {E : Type*} [NormedAddCommGroup E] [NormedSpace 
 
 /-- Restricting an analytic complex germ to `ℍ` and extending it by `ofComplex` preserves
 analyticity at a point with positive imaginary part. -/
-lemma analyticAt_comp_ofComplex_of_im_pos (y : ℂ → ℂ) {z : ℂ}
+lemma analyticAt_comp_ofComplex_of_im_pos {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] (y : ℂ → E) {z : ℂ}
     (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) (ofComplex z : ℂ) := by
   have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=

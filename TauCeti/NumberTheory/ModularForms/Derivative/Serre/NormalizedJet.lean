@@ -46,7 +46,7 @@ theorem normalizedCovariantJetMatrix_apply (k : ℤ) (s : ℕ) (τ : ℍ)
   simp only [normalizedCovariantJetMatrix, Matrix.mul_diagonal, covariantJetMatrix_apply]
 
 /-- Entries strictly above the diagonal vanish. -/
-theorem normalizedCovariantJetMatrix_eq_zero (k : ℤ) (s : ℕ) (τ : ℍ)
+theorem normalizedCovariantJetMatrix_apply_eq_zero_of_lt (k : ℤ) (s : ℕ) (τ : ℍ)
     (i j : Fin s) (h : i < j) : normalizedCovariantJetMatrix k s τ i j = 0 := by
   rw [normalizedCovariantJetMatrix_apply]
   simp only [congrFun (serreOrdinaryCoeff_eq_zero k (Fin.lt_def.mp h)) τ,
@@ -62,7 +62,7 @@ theorem normalizedCovariantJetMatrix_eq_zero (k : ℤ) (s : ℕ) (τ : ℍ)
 @[simp] theorem normalizedCovariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
     (normalizedCovariantJetMatrix k s τ).det = 1 := by
   rw [Matrix.det_of_isLowerTriangular _
-    (fun i j h ↦ normalizedCovariantJetMatrix_eq_zero k s τ i j h)]
+    (fun i j h ↦ normalizedCovariantJetMatrix_apply_eq_zero_of_lt k s τ i j h)]
   simp only [normalizedCovariantJetMatrix_apply_eq, Finset.prod_const_one]
 
 /-- The normalized-to-covariant initial jet coordinate equivalence. -/
