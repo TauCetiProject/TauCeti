@@ -45,7 +45,7 @@ theorem card_finsuppAntidiag_le_pow {σ : Type*} [DecidableEq σ] (s : Finset σ
 /-- Reindex a finite function antidiagonal by its finitely supported form, preserving any
 additive summand on any finite support. -/
 theorem sum_piAntidiag_eq_sum_finsuppAntidiag
-    {ι μ A : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid μ]
+    {ι μ A : Type*} [Finite ι] [DecidableEq ι] [AddCommMonoid μ]
     [HasAntidiagonal μ] [DecidableEq μ] [AddCommMonoid A]
     (s : Finset ι) (n : μ) (F : (ι → μ) → A) :
     ∑ f ∈ s.piAntidiag n, F f = ∑ f ∈ s.finsuppAntidiag n, F f := by
