@@ -135,8 +135,8 @@ noncomputable def toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ 
   letI := toWitt σ hσ D'
   letI : Module.Finite K(p, k) D := D.finite
   letI : Module.Finite K(p, k) D' := D'.finite
-  exact toWittHom σ hσ ((Iso.homCongr (ofWittToWittIso σ hσ D).symm
-    (ofWittToWittIso σ hσ D').symm) f)
+  -- As in ofWittToWittIso, repackaging the carrier and Frobenius recovers D and D' by eta.
+  exact toWittHom σ hσ (V := D) (V' := D') f
 
 @[simp]
 theorem hom_ofWittHom (f : V →ᶠⁱ[p, k] V') : (ofWittHom σ hσ f).hom = f.toLinearMap := by
@@ -169,9 +169,7 @@ noncomputable def ofWittIso (e : V ≃ᶠⁱ[p, k] V') : ofWitt σ hσ V ≅ ofW
 /-- An isomorphism of the finite isocrystals associated to `WittVector.Isocrystal`s is an
 isomorphism of `WittVector.Isocrystal`s. -/
 noncomputable def toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') : V ≃ᶠⁱ[p, k] V' where
-  toLinearEquiv := LinearEquiv.ofLinearMap i.hom.hom i.inv.hom
-    (by rw [← hom_comp, i.inv_hom_id, hom_id])
-    (by rw [← hom_comp, i.hom_inv_id, hom_id])
+  toLinearEquiv := ((forget₂ (FiniteIsocrystal σ) (ModuleCat K(p, k))).mapIso i).toLinearEquiv
   frob_equivariant x := (i.hom.hom_frobenius x).symm
 
 @[simp]
@@ -191,7 +189,8 @@ theorem toLinearEquiv_toWittEquiv_apply (i : ofWitt σ hσ V ≅ ofWitt σ hσ V
 
 @[simp]
 theorem toLinearEquiv_symm_toWittEquiv_apply (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') (y : V') :
-    (toWittEquiv σ hσ i).toLinearEquiv.symm y = i.inv.hom y := (rfl)
+    (toWittEquiv σ hσ i).toLinearEquiv.symm y = i.inv.hom y := by
+  rfl
 
 @[simp]
 theorem toWittEquiv_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
@@ -209,7 +208,7 @@ theorem ofWittIso_toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') :
 iff the associated finite isocrystals are isomorphic. -/
 theorem nonempty_equiv_iff_nonempty_iso :
     Nonempty (V ≃ᶠⁱ[p, k] V') ↔ Nonempty (ofWitt σ hσ V ≅ ofWitt σ hσ V') :=
-  ⟨fun ⟨e⟩ => ⟨ofWittIso σ hσ e⟩, fun ⟨i⟩ => ⟨toWittEquiv σ hσ i⟩⟩
+  Nonempty.congr (ofWittIso σ hσ) (toWittEquiv σ hσ)
 
 @[simp]
 theorem hom_hom_ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
@@ -228,7 +227,7 @@ theorem toLinearMap_toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D �
     letI := toWitt σ hσ D
     letI := toWitt σ hσ D'
     (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := by
-  simp [toWittHomOfFinite]
+  rfl
 
 /-- Forgetting finiteness is fully faithful on arbitrary finite isocrystals. -/
 theorem toWittHomOfFinite_bijective (D D' : FiniteIsocrystal.{u} σ) :
@@ -242,8 +241,7 @@ theorem toWittHomOfFinite_bijective (D D' : FiniteIsocrystal.{u} σ) :
   have ht : Function.Bijective (toWittHom σ hσ (V := D) (V' := D')) :=
     Function.bijective_iff_has_inverse.mpr
       ⟨ofWittHom σ hσ, ofWittHom_toWittHom σ hσ, toWittHom_ofWittHom σ hσ⟩
-  exact ht.comp (Iso.homCongr (ofWittToWittIso σ hσ D).symm
-    (ofWittToWittIso σ hσ D').symm).bijective
+  exact ht
 
 /-- Isomorphisms of finite isocrystals correspond to equivalences of their Witt isocrystals. -/
 noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
@@ -254,8 +252,8 @@ noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
   letI := toWitt σ hσ D'
   letI : Module.Finite K(p, k) D := D.finite
   letI : Module.Finite K(p, k) D' := D'.finite
-  exact (Iso.isoCongr (ofWittToWittIso σ hσ D).symm (ofWittToWittIso σ hσ D').symm).trans
-    ⟨toWittEquiv σ hσ (V := D) (V' := D'), ofWittIso σ hσ,
+  -- The round trip is definitionally the identity on both objects, as in ofWittToWittIso.
+  exact ⟨toWittEquiv σ hσ (V := D) (V' := D'), ofWittIso σ hσ,
       ofWittIso_toWittEquiv σ hσ, toWittEquiv_ofWittIso σ hσ⟩
 
 
@@ -265,7 +263,7 @@ theorem isoEquivWittEquiv_apply_hom {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ 
     letI := toWitt σ hσ D'
     (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.toLinearMap = i.hom.hom := by
   ext x
-  simp [isoEquivWittEquiv, Iso.isoCongr]
+  rfl
 
 @[simp]
 theorem isoEquivWittEquiv_symm_apply_hom {D D' : FiniteIsocrystal.{u} σ} :
@@ -283,7 +281,7 @@ theorem isoEquivWittEquiv_apply_inv {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ 
     letI := toWitt σ hσ D'
     (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.symm.toLinearMap = i.inv.hom := by
   ext x
-  simp [isoEquivWittEquiv, Iso.isoCongr]
+  rfl
 
 @[simp]
 theorem isoEquivWittEquiv_symm_apply_inv {D D' : FiniteIsocrystal.{u} σ} :
