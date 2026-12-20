@@ -94,8 +94,7 @@ private theorem coeff_lineRestriction_eq_zero_of_not_even (hn : 3 ≤ n) (hηζ 
     {j : ℕ} (hj : ¬Even (l - j)) : (lineRestriction p η ζ).coeff j = 0 := by
   have hcomp : (lineRestriction p η ζ).comp (C (-1) * X) =
       C ((-1 : ℝ) ^ l) * lineRestriction p η ζ := Polynomial.funext fun u ↦ by
-    rw [eval_comp, eval_mul, eval_C, eval_X, eval_mul, eval_C, eval_lineRestriction,
-      eval_lineRestriction]
+    simp only [eval_comp, eval_mul, eval_C, eval_X, eval_lineRestriction]
     have hsmul : (fun i ↦ (ζ + (-1 * u) • η) i) =
         (-1 : ℝ) • fun i ↦ (-(ζ + (-1 * u) • η)) i := by
       ext i
@@ -147,8 +146,9 @@ private theorem eval_eq_norm_pow_mul_axialProfile (hn : 3 ≤ n) (hη : ‖η‖
     have hjl : j ≤ l := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
     have hl : l = j + 2 * m := by omega
     have hm' : (l - j) / 2 = m := by omega
-    rw [ite_eq_left ⟨m, hm⟩, hm', eval_mul, eval_mul, eval_C, eval_pow, eval_X, eval_pow,
-      eval_sub, eval_one, eval_pow, eval_X, hl, pow_add, pow_add, pow_mul, pow_mul, hb2]
+    rw [ite_eq_left ⟨m, hm⟩, hm']
+    simp only [eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_one]
+    rw [hl, pow_add, pow_add, pow_mul, pow_mul, hb2]
     have h1 : 1 - (a / r) ^ 2 = (r ^ 2 - a ^ 2) / r ^ 2 := by field_simp
     rw [h1, div_pow, div_pow, div_pow]
     field_simp
