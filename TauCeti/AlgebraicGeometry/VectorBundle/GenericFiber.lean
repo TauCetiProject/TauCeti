@@ -159,15 +159,21 @@ section DominantPullback
 
 variable {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X) [IsDominant g]
 
+-- The inverse carries the monoidal structure obtained from the adjunction.
+private def affineInverseCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
+    (finiteProjectiveEquiv Z.functionField).inverse ⋙ (finiteProjectiveModules Z.functionField).ι ≅
+      (Scheme.Modules.isFiniteLocallyFree (Spec Z.functionField)).ι ⋙ moduleSpecΓFunctor :=
+  ObjectProperty.liftCompιIso (finiteProjectiveModules Z.functionField)
+    ((Scheme.Modules.isFiniteLocallyFree (Spec Z.functionField)).ι ⋙ moduleSpecΓFunctor)
+    (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))
+
 private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
     genericFiber Z ⋙ (finiteProjectiveModules Z.functionField).ι ≅
       (Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
         Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙ moduleSpecΓFunctor :=
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (pullback (Z.fromSpecStalk (genericPoint Z)))
-      (ObjectProperty.liftCompιIso (finiteProjectiveModules Z.functionField)
-        ((Scheme.Modules.isFiniteLocallyFree (Spec Z.functionField)).ι ⋙ moduleSpecΓFunctor)
-        (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))) ≪≫
+      (affineInverseCompιIso Z) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (pullbackCompιIso (Z.fromSpecStalk (genericPoint Z)))
       moduleSpecΓFunctor ≪≫
@@ -176,13 +182,13 @@ private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
 private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
     (E : FiniteLocallyFreeSheaf Z) :
     (genericFiberCompιIso Z).hom.app E = eqToHom (genericFiber_obj_obj E) := by
-  unfold genericFiberCompιIso genericFiber finiteProjectiveEquiv
+  unfold genericFiberCompιIso affineInverseCompιIso genericFiber finiteProjectiveEquiv
   simp [ObjectProperty.liftCompιIso, eqToHom_map]
 
 private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
     (E : FiniteLocallyFreeSheaf Z) :
     (genericFiberCompιIso Z).inv.app E = eqToHom (genericFiber_obj_obj E).symm := by
-  unfold genericFiberCompιIso genericFiber finiteProjectiveEquiv
+  unfold genericFiberCompιIso affineInverseCompιIso genericFiber finiteProjectiveEquiv
   simp [ObjectProperty.liftCompιIso, eqToHom_map]
 
 private def genericFiberBaseChangeIso :
@@ -335,23 +341,22 @@ the image of the pullback unit. -/
 
 end Comparisons
 
-open scoped MonoidalCategory in
-private lemma genericFiberCompιIso_hom_tensor (Z : Scheme.{u}) [IsIntegral Z]
-    (E F : FiniteLocallyFreeSheaf Z) :
-    Functor.LaxMonoidal.μ (genericFiber Z ⋙ (finiteProjectiveModules Z.functionField).ι) E F ≫
-        (genericFiberCompιIso Z).hom.app (E ⊗ F) =
-      ((genericFiberCompιIso Z).hom.app E ⊗ₘ (genericFiberCompιIso Z).hom.app F) ≫
-        Functor.LaxMonoidal.μ ((Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
-          Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙
-            moduleSpecΓFunctor (R := Z.functionField)) E F := by
-  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
-    ObjectProperty.ι_obj, genericFiberCompιIso_hom_app, genericFiber_μ_hom,
-    CategoryTheory.Functor.map_id, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  exact Category.id_comp _
+private instance isMonoidal_affineInverseCompιIso_hom (Z : Scheme.{u}) [IsIntegral Z] :
+    NatTrans.IsMonoidal (affineInverseCompιIso Z).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun E F ↦ by
+    simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
+      ObjectProperty.ι_obj, finiteProjectiveEquiv_inverse_μ_hom,
+      CategoryTheory.Functor.map_id, Category.comp_id]
+    simp [affineInverseCompιIso, finiteProjectiveEquiv, ObjectProperty.liftCompιIso]
 
 private instance isMonoidal_genericFiberCompιIso_hom (Z : Scheme.{u}) [IsIntegral Z] :
-    NatTrans.IsMonoidal (genericFiberCompιIso Z).hom :=
-  NatTrans.IsMonoidal.of_tensor _ (genericFiberCompιIso_hom_tensor Z)
+    NatTrans.IsMonoidal (genericFiberCompιIso Z).hom := by
+  unfold genericFiberCompιIso genericFiber
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom]
+  repeat' apply +allowSynthFailures NatTrans.IsMonoidal.comp
+  exact inferInstanceAs (NatTrans.IsMonoidal (Functor.associator
+    (pullback (Z.fromSpecStalk (genericPoint Z))) (finiteProjectiveEquiv Z.functionField).inverse
+    (finiteProjectiveModules Z.functionField).ι).hom)
 
 /-- The generic-fiber pullback comparison `genericFiberPullbackNatIso g` is monoidal. -/
 instance isMonoidal_genericFiberPullbackNatIso_hom :

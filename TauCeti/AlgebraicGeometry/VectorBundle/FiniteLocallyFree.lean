@@ -303,6 +303,12 @@ instance pullbackBraided : (pullback f).Braided := by
   rw [pullback_def]
   exact ObjectProperty.braidedLift _ _ _
 
+instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
+    NatTrans.IsMonoidal (pullbackCompιIso f).hom :=
+  ObjectProperty.isMonoidal_liftCompιIso_hom (Scheme.Modules.isFiniteLocallyFree X')
+    ((Scheme.Modules.isFiniteLocallyFree Y').ι ⋙ Scheme.Modules.pullback f)
+    (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property)
+
 /-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
 comparison, transported along `pullback_obj_obj`. -/
 @[simp]

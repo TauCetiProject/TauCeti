@@ -251,6 +251,11 @@ lemma lift_δ_hom (X Y : D) :
     (Functor.OplaxMonoidal.δ (P.lift F hF) X Y).hom = Functor.OplaxMonoidal.δ F X Y :=
   (rfl)
 
+/-- Forgetting a monoidal lift recovers the original functor by a monoidal isomorphism. -/
+instance isMonoidal_liftCompιIso_hom : NatTrans.IsMonoidal (P.liftCompιIso F hF).hom where
+  unit := by simp [liftCompιIso, Functor.LaxMonoidal.comp_ε]
+  tensor X Y := by simp [liftCompιIso, Functor.LaxMonoidal.comp_μ]
+
 end lift
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [MonoidalClosed C]

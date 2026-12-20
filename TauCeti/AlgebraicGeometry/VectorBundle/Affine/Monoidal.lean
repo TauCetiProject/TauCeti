@@ -54,7 +54,7 @@ instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor
 theorem finiteProjectiveEquiv_functor_ε_hom :
     (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) := by
   unfold finiteProjectiveEquiv
-  -- Match the braided lift with its underlying monoidal structure.
+  -- braidedLift carries monoidalLift definitionally but projects through Braided.toMonoidal.
   erw [ObjectProperty.lift_ε_hom]
   simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id]
   exact Category.comp_id _
@@ -65,7 +65,7 @@ theorem finiteProjectiveEquiv_functor_μ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
     (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj := by
   unfold finiteProjectiveEquiv
-  -- Match the braided lift with its underlying monoidal structure.
+  -- braidedLift carries monoidalLift definitionally but projects through Braided.toMonoidal.
   erw [ObjectProperty.lift_μ_hom]
   simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id]
   exact Category.comp_id _
@@ -75,7 +75,7 @@ theorem finiteProjectiveEquiv_functor_μ_hom
 theorem finiteProjectiveEquiv_functor_η_hom :
     (η (finiteProjectiveEquiv R).functor).hom = η (tilde.functor R) := by
   unfold finiteProjectiveEquiv
-  -- Match the braided lift with its underlying monoidal structure.
+  -- braidedLift carries monoidalLift definitionally but projects through Braided.toMonoidal.
   erw [ObjectProperty.lift_η_hom]
   simp only [Functor.OplaxMonoidal.comp_η, ObjectProperty.ι_η, CategoryTheory.Functor.map_id]
   exact Category.id_comp _
@@ -86,7 +86,7 @@ theorem finiteProjectiveEquiv_functor_δ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
     (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj := by
   unfold finiteProjectiveEquiv
-  -- Match the braided lift with its underlying monoidal structure.
+  -- braidedLift carries monoidalLift definitionally but projects through Braided.toMonoidal.
   erw [ObjectProperty.lift_δ_hom]
   simp only [Functor.OplaxMonoidal.comp_δ, ObjectProperty.ι_δ, CategoryTheory.Functor.map_id]
   exact Category.id_comp _
@@ -111,6 +111,7 @@ theorem finiteProjectiveEquiv_inverse_ε_hom :
     Equivalence.toAdjunction_unit,
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
     finiteProjectiveEquiv_inverse_map_hom, finiteProjectiveEquiv_functor_η_hom]
+  -- The lax structure on moduleSpecΓFunctor unfolds to the mate under tilde.adjunction.
   rfl
 
 /-- The underlying tensor comparison of global sections on finite locally free sheaves is that of
@@ -125,6 +126,7 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
     finiteProjectiveEquiv_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom,
     finiteProjectiveEquiv_functor_δ_hom]
+  -- The lax structure on moduleSpecΓFunctor unfolds to the mate under tilde.adjunction.
   rfl
 
 end
