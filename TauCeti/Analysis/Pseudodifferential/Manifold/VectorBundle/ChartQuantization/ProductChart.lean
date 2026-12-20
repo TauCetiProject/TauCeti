@@ -56,6 +56,12 @@ These are the Euclidean comparisons of
 tensor products, on pure tensors. Summing them over the charts of `P` and a partition of unity on
 `N` compares `P ⊗ 1` with a classical operator on `M × N`; that sum is not formed here.
 
+Such a comparison lives in the product chart: if `σ'` is nonzero only where the pullbacks of the
+output cutoffs `φ` and `θ` are, then `σ' - Q σ`, for a chart quantization `Q` in `c` with output
+cutoff `φ ⊠ θ`, is nonzero only where the pullback of a product cutoff `Ξ₁ ⊠ Ξ₂` equal to `1` on the
+supports of `φ` and `θ` is `1`
+(`TauCeti.cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero`).
+
 Along the way the chart term of `P` is read in its own chart
 (`OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization`), and the
 uncut lift of `a ⊗ 1` acts on the slices of a reading
@@ -851,5 +857,68 @@ theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_lT
   exact hest χ f hε hR₁ hR _
 
 end Snd
+
+/-! ### Where a product-chart comparison lives -/
+
+section Support
+
+variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
+  [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
+
+attribute [local instance] prodEuclideanChartedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M × N → Type*} [TopologicalSpace (TotalSpace V E)] [∀ p, AddCommGroup (E p)]
+  [∀ p, Module ℝ (E p)] [∀ p, Module ℂ (E p)] [∀ p, TopologicalSpace (E p)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace (n + n'))]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M × N → Type*} [TopologicalSpace (TotalSpace W F)] [∀ p, AddCommGroup (F p)]
+  [∀ p, Module ℝ (F p)] [∀ p, Module ℂ (F p)] [∀ p, TopologicalSpace (F p)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace (n + n'))]
+  {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
+
+/-- **A product-chart comparison lives where a larger product cutoff is `1`.** Let `Q` be a chart
+quantization in the product chart `e.prodEuclidean e'` with output cutoff `φ₁ ⊠ φ₂`, and let `Ξ₁`,
+`Ξ₂` be cutoffs equal to `1` on the supports of `φ₁` and `φ₂`. If a section `σ'` is nonzero only
+where the pullbacks of `φ₁` and `φ₂` to `M` and `N` are, then `σ' - Q σ` is nonzero only where the
+pullback of `Ξ₁ ⊠ Ξ₂` to `M × N` is `1`. -/
+theorem cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    {T : Trivialization V (π V E)} [MemTrivializationAtlas T]
+    {T' : Trivialization W (π W F)} [MemTrivializationAtlas T']
+    {φ₁ Ξ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {φ₂ Ξ₂ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    {Ψ : 𝓓(⟨(e.prodEuclidean e').target, (e.prodEuclidean e').open_target⟩, ℝ)}
+    {hφ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' φ₁ φ₂) ⊆ T'.baseSet}
+    {hΨ : (e.prodEuclidean e').symm '' tsupport Ψ ⊆ T.baseSet} {m : ℝ}
+    (a : ClassicalSymbol (n + n') V W m) (hΞ₁ : ∀ y ∈ tsupport φ₁, Ξ₁ y = 1)
+    (hΞ₂ : ∀ y ∈ tsupport φ₂, Ξ₂ y = 1)
+    {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); V, E⟯}
+    {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); W, F⟯}
+    (hσ' : ∀ p, σ' p ≠ 0 → e.cutoffPullback he φ₁ 1 p.1 ≠ 0 ∧ e'.cutoffPullback he' φ₂ 1 p.2 ≠ 0)
+    (p : M × N)
+    (hp : (σ' - (e.prodEuclidean e').sectionChartQuantization
+      (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') T T'
+      (e.prodEuclideanCutoff e' φ₁ φ₂) Ψ hφ hΨ a σ) p ≠ 0) :
+    (e.prodEuclidean e').cutoffPullback
+      (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
+      (e.prodEuclideanCutoff e' Ξ₁ Ξ₂) 1 p = 1 := by
+  have h : e.cutoffPullback he φ₁ 1 p.1 ≠ 0 ∧ e'.cutoffPullback he' φ₂ 1 p.2 ≠ 0 := by
+    by_cases h : σ' p = 0
+    · rw [ContMDiffSection.coe_sub, Pi.sub_apply, h, zero_sub, neg_ne_zero] at hp
+      have h₀ :=
+        OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero
+          _ _ _ _ _ _ _ _ _ hp
+      rw [OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_one_apply he he'] at h₀
+      exact ⟨left_ne_zero_of_mul h₀, right_ne_zero_of_mul h₀⟩
+    · exact hσ' p h
+  exact OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_eq_one he he' hΞ₁ hΞ₂ h.1 h.2
+
+end Support
 
 end TauCeti

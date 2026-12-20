@@ -67,10 +67,15 @@ injective.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
+* `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
+  distributes over the convolution product of algebra maps, for a source that need not be
+  commutative.
 * `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
   identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
+* `AlgHom.translatedAlgHom`: the algebra map of `(x, g) ↦ f(x) * g` for a point `f`, with
+  `AlgHom.toConv_translatedAlgHom`: it is the product of `f` and the projection as points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
   normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
   products with the convolution unit on opposite sides commute
@@ -253,6 +258,19 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
     LinearMap.algHom_comp_convMul_distrib, toConv_ofConv]
   simp only [AlgHom.comp_toLinearMap]
 
+/-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
+`(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and
+a morphism of bialgebras `h : B →ₐc[R] H`.
+
+Mathlib's `AlgHom.convMul_comp_bialgHom_distrib` asks `B` to be commutative; here `B` need only be
+a semiring. -/
+theorem _root_.AlgHom.convMul_comp_bialgHom_distrib' {A B : Type*} [CommSemiring A] [Algebra R A]
+    [Semiring B] [_root_.Bialgebra R B] (f g : WithConv (H →ₐ[R] A)) (h : B →ₐc[R] H) :
+    (f * g).ofConv.comp (h : B →ₐ[R] H) =
+      ofConv (toConv (f.ofConv.comp h) * toConv (g.ofConv.comp h)) := by
+  simp only [AlgHom.convMul_def, ofConv_toConv, AlgHom.comp_assoc, BialgHom.map_comp_comulAlgHom,
+    Algebra.TensorProduct.map_comp]
+
 /-- The identity of the convolution monoid of base-valued points `H →ₐ[R] R` is the counit. -/
 theorem ofConv_one_eq_counitAlgHom :
     (1 : WithConv (H →ₐ[R] R)).ofConv = Bialgebra.counitAlgHom R H := by
@@ -300,6 +318,49 @@ theorem _root_.AlgHom.map_comp_comulAlgHom_of_mul {A B : Type*} [Semiring A] [Co
 end Bialgebra
 
 end TauCeti
+
+/-! ### Translated points
+
+Let `f : H →ₐ[R] B` be a point of the affine monoid `G = Spec H`, that is, a morphism `X → G` for
+`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`. -/
+
+namespace AlgHom
+
+open Algebra.TensorProduct WithConv
+open scoped TensorProduct
+
+section Semiring
+
+variable {R H B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+
+/-- The algebra map `H → B ⊗ H` of the morphism `(x, g) ↦ f(x) * g`. It sends `h` to
+`∑ f(h₁) ⊗ h₂`. -/
+noncomputable def translatedAlgHom [Semiring B] [Algebra R B] (f : H →ₐ[R] B) : H →ₐ[R] B ⊗[R] H :=
+  (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (Bialgebra.comulAlgHom R H)
+
+/-- The value of the algebra map of the translated morphism. -/
+theorem translatedAlgHom_apply [Semiring B] [Algebra R B] (f : H →ₐ[R] B) (h : H) :
+    f.translatedAlgHom h = Algebra.TensorProduct.map f (AlgHom.id R H) (Coalgebra.comul h) := by
+  simp only [translatedAlgHom, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
+
+/-- For the identity morphism of `G`, the translated morphism is the multiplication of `G`. -/
+@[simp]
+theorem translatedAlgHom_id :
+    (AlgHom.id R H).translatedAlgHom = Bialgebra.comulAlgHom R H := by
+  rw [translatedAlgHom, Algebra.TensorProduct.map_id, AlgHom.id_comp]
+
+end Semiring
+
+/-- The translated morphism is the product of `f` and the projection to `G`, as points of `G` with
+values in `B ⊗ H`. -/
+theorem toConv_translatedAlgHom {R H B : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+    [CommSemiring B] [Algebra R B] (f : H →ₐ[R] B) : toConv f.translatedAlgHom =
+    toConv ((includeLeft : B →ₐ[R] B ⊗[R] H).comp f) *
+      toConv (includeRight : H →ₐ[R] B ⊗[R] H) := by
+  rw [translatedAlgHom, AlgHom.toConv_comp_comulAlgHom, map_comp_includeLeft,
+    map_comp_includeRight, AlgHom.comp_id]
+
+end AlgHom
 
 section ExteriorProduct
 

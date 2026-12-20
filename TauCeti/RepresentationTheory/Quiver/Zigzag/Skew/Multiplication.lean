@@ -76,7 +76,7 @@ theorem skewZigzagMk_vertexIdempotent_mul_ofArrow (d : G.Dart) :
     skewZigzagMk k G c (vertexIdempotent k (vertex G d.snd)) *
         skewZigzagMk k G c (ofArrow (arrow G d.adj)) =
       skewZigzagMk k G c (ofArrow (arrow G d.adj)) := by
-  rw [← map_mul, vertexIdempotent_mul_ofArrow]
+  rw [← map_mul, vertexIdempotent_mul_ofArrow_self]
 
 /-- A vertex idempotent away from the head of a dart kills its arrow on the left. -/
 theorem skewZigzagMk_vertexIdempotent_mul_ofArrow_of_ne {v : V} (d : G.Dart) (h : v ≠ d.snd) :
@@ -89,7 +89,7 @@ theorem skewZigzagMk_ofArrow_mul_vertexIdempotent (d : G.Dart) :
     skewZigzagMk k G c (ofArrow (arrow G d.adj)) *
         skewZigzagMk k G c (vertexIdempotent k (vertex G d.fst)) =
       skewZigzagMk k G c (ofArrow (arrow G d.adj)) := by
-  rw [← map_mul, ofArrow_mul_vertexIdempotent]
+  rw [← map_mul, ofArrow_mul_vertexIdempotent_self]
 
 /-- A vertex idempotent away from the tail of a dart kills its arrow on the right. -/
 theorem skewZigzagMk_ofArrow_mul_vertexIdempotent_of_ne {v : V} (d : G.Dart) (h : v ≠ d.fst) :

@@ -67,9 +67,15 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
 * `TauCeti.mulInvariantExp_two_pi_smul_eq_one_iff`, `TauCeti.isIntegralLattice_periodLatticeMap`:
   the same description and integrality of the period lattice in `T₁G`.
 * `ContinuousMonoidHom.lieMap_mem_periodLattice`: continuous homomorphisms preserve period lattices.
+* `ContinuousMonoidHom.periodLatticeHom`, `ContinuousMonoidHom.periodLatticeMap_periodLatticeHom`:
+  the induced map of period lattices, which in the model vector spaces is the differential at the
+  identity.
 * `ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight`, `ContinuousMonoidHom.eq_lieWeight`:
   the defining identity `χ (exp X) = Circle.exp (α_χ X)`, and uniqueness of a functional
   satisfying it.
+* `ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight`,
+  `ContinuousMonoidHom.exists_apply_mulInvariantExp_eq_circleExp`: the same identity for the
+  exponential of `T₁G`, with the weight read in the model space.
 * `ContinuousMonoidHom.lieWeight_mul`, `ContinuousMonoidHom.lieWeight_comp`: weights are additive
   in the character and natural in the group.
 * `ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`: real weights of characters of a
@@ -263,6 +269,43 @@ theorem lieMap_mem_periodLattice
   rw [mem_periodLattice] at hX ⊢
   rw [← map_smul, ← map_lieExp, hX, map_one]
 
+section PeriodLatticeHom
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G']
+  [FiniteDimensional ℝ E'] [LieGroup I' ∞ G'] [T2Space G'] [BoundarylessManifold I' G']
+  [T2Space G] [BoundarylessManifold I G] [IsMulCommutative G] [IsMulCommutative G']
+
+/-- The map of period lattices `Λ_ℤ(G) → Λ_ℤ(G')` induced by a continuous homomorphism
+`f : G → G'` of commutative Lie groups: the restriction of its Lie map `df`
+(`ContinuousMonoidHom.lieMap_mem_periodLattice`). -/
+noncomputable def periodLatticeHom (f : G →ₜ* G') : periodLattice I G →+ periodLattice I' G' :=
+  ((lieMap (I := I) (I' := I') f).toLinearMap.toAddMonoidHom.comp
+    (periodLattice I G).subtype).codRestrict _ fun X ↦ lieMap_mem_periodLattice f X.property
+
+@[simp]
+theorem coe_periodLatticeHom_apply (f : G →ₜ* G') (X : periodLattice I G) :
+    (periodLatticeHom (I := I) (I' := I') f X : LeftInvariantDerivation I' G') =
+      lieMap (I := I) (I' := I') f X :=
+  (rfl)
+
+/-- Read in the model vector spaces by `TauCeti.periodLatticeMap`, the map of period lattices
+induced by `f` is the differential `df` of `f` at the identity. -/
+theorem periodLatticeMap_periodLatticeHom (f : G →ₜ* G') (X : periodLattice I G) :
+    periodLatticeMap I' G' (periodLatticeHom (I := I) (I' := I') f X) =
+      (f : G →* G').groupLieAlgebraMap I I' (periodLatticeMap I G X) := by
+  have h := leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
+    (f.toContMDiffMonoidMorphism I I') (X : LeftInvariantDerivation I G)
+  have hf : (f.toContMDiffMonoidMorphism I I').toMonoidHom = (f : G →* G') :=
+    MonoidHom.ext fun x ↦ by simp
+  rw [hf, LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at h
+  rw [periodLatticeMap_apply, periodLatticeMap_apply, coe_periodLatticeHom_apply, lieMap_def]
+  exact h.symm
+
+end PeriodLatticeHom
+
 /-! ### The real weight of a circle character -/
 
 /-- The **real weight** `α_χ = (1/i) dχ` of a continuous character `χ : G → Circle`: the Lie map of
@@ -328,6 +371,29 @@ theorem eq_lieWeight {χ : G →ₜ* Circle} {α : Module.Dual ℝ (LeftInvarian
     rw [show π = π / (α X - lieWeight χ X) * α X - π / (α X - lieWeight χ X) * lieWeight χ X by
       field_simp, Circle.exp_sub, ← hX, div_self']
   exact Circle.exp_pi_ne_one hπ
+
+/-- **The defining identity of the real weight on the tangent-space Lie algebra.** Read on
+`𝔤 = T_1 G` through the identification of left-invariant derivations with `T_1 G`, the real weight
+of a continuous character `χ : G → S¹` satisfies `χ (exp ξ) = Circle.exp (α_χ ξ)` for the
+exponential `TauCeti.mulInvariantExp`. -/
+theorem apply_mulInvariantExp_eq_circleExp_lieWeight (χ : G →ₜ* Circle)
+    (ξ : GroupLieAlgebra I G) :
+    χ (mulInvariantExp (I := I) ξ) = Circle.exp (lieWeight χ
+      ((leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).symm ξ)) := by
+  rw [← apply_lieExp_eq_circleExp_lieWeight, lieExp_eq_mulInvariantExp,
+    LinearEquiv.apply_symm_apply]
+
+/-- **The real weight on the tangent-space Lie algebra.** A continuous character `χ : G → S¹` has
+a real weight on `𝔤 = T_1 G`, read in the model space `E`: some `α ∈ E*` has
+`χ (exp ξ) = Circle.exp (α ξ)` for the exponential `TauCeti.mulInvariantExp`
+(`ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight` gives it explicitly). -/
+theorem exists_apply_mulInvariantExp_eq_circleExp (χ : G →ₜ* Circle) :
+    ∃ α : StrongDual ℝ E, ∀ ξ : GroupLieAlgebra I G,
+      χ (mulInvariantExp (I := I) ξ) = Circle.exp (α ξ) :=
+  ⟨LinearMap.toContinuousLinearMap (lieWeight χ ∘ₗ (leftInvariantDerivationEquivGroupLieAlgebra
+    (I := I) (G := G) BoundarylessManifold.isInteriorPoint).symm.toLinearMap),
+    apply_mulInvariantExp_eq_circleExp_lieWeight χ⟩
 
 omit [T2Space G] [BoundarylessManifold I G] in
 /-- The weight of a circle character is invariant under the group adjoint action. -/
