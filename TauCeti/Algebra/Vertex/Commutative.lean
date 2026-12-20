@@ -31,19 +31,24 @@ two such vertex algebras are exactly the `R`-algebra homomorphisms intertwining 
 the unit `|0⟩ = 1`, and it intertwines the translations `D`; conversely an algebra homomorphism
 `φ` with `φ ∘ D = D' ∘ φ` satisfies `φ (Dᵏ a / k!) = D'ᵏ (φ a) / k!`.
 
-The zero-derivation scalar vertex algebra has a unique vacuum-preserving morphism
-into every formal vertex algebra, `TauCeti.FormalVertexAxioms.scalarVacuumHom`.
-This supplies the native scalar restriction map, with all integer modes preserved.
-
-Scalar vacuum morphism contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
+The scalar vertex algebra `R` with zero derivation is initial among formal vertex
+algebras over `R`: its unique morphism to `B` sends `r` to `r • B.vacuum`.
+This is `TauCeti.FormalVertexAxioms.scalarVacuumHom`.
 
 ## Main definitions
+
+* `TauCeti.FormalVertexAxioms.scalarVacuumHom`: the morphism `r ↦ r • B.vacuum`.
 
 * `Derivation.formalVertexAxioms`: the formal vertex algebra of a differential algebra.
 * `Derivation.formalVertexAxiomsHom`: the morphism of formal vertex algebras induced by an
   algebra homomorphism intertwining the derivations.
 
 ## Main results
+
+* `TauCeti.FormalVertexAxioms.scalarVacuumHom_unique`: every morphism from the scalar
+  vertex algebra to `B` equals `scalarVacuumHom B`.
+* `TauCeti.FormalVertexAxioms.Hom.comp_scalarVacuumHom`: composition preserves the
+  canonical scalar vacuum morphism.
 
 * `Derivation.ncoeff_formalVertexAxioms_field_neg`: `a₍₋ₖ₋₁₎ = (Dᵏ a / k!) ·`.
 * `Derivation.ncoeff_formalVertexAxioms_field_of_nonneg`: `a₍ₙ₎ = 0` for `n ≥ 0`.
@@ -324,14 +329,13 @@ namespace TauCeti.FormalVertexAxioms
 variable {R V W : Type*} [CommRing R] [Algebra ℚ R]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
 
-/-- The genuine vacuum morphism from the zero-derivation scalar vertex algebra. -/
+/-- The morphism `r ↦ r • B.vacuum` from the zero-derivation scalar vertex algebra to `B`. -/
 def scalarVacuumHom (B : FormalVertexAxioms R V) :
     (0 : Derivation R R R).formalVertexAxioms.Hom B where
   toLinearMap := (LinearMap.id : R →ₗ[R] R).smulRight B.vacuum
   map_vacuum' := by simp
   map_ncoeff_field_apply' a b n := by
-    change (((0 : Derivation R R R).formalVertexAxioms.field a)[[n]]) b • B.vacuum =
-      ((B.field (a • B.vacuum))[[n]]) (b • B.vacuum)
+    simp only [LinearMap.toFun_eq_coe, LinearMap.smulRight_apply, LinearMap.id_apply]
     have hA : (0 : Derivation R R R).formalVertexAxioms.field a = a • VertexOperator.idField := by
       calc
         _ = (0 : Derivation R R R).formalVertexAxioms.field
@@ -343,12 +347,12 @@ def scalarVacuumHom (B : FormalVertexAxioms R V) :
       simp [smul_smul, mul_comm]
     · simp [hn]
 
-/-- The vacuum morphism has its public scalar-vacuum computation. -/
+/-- The scalar vacuum morphism sends `r` to `r • B.vacuum`. -/
 @[simp]
 theorem scalarVacuumHom_apply (B : FormalVertexAxioms R V) (r : R) :
     scalarVacuumHom B r = r • B.vacuum := by rfl
 
-/-- Vacuum preservation determines every native scalar vertex morphism. -/
+/-- Vacuum preservation determines every morphism from the scalar vertex algebra. -/
 theorem scalarVacuumHom_unique (B : FormalVertexAxioms R V)
     (f : (0 : Derivation R R R).formalVertexAxioms.Hom B) :
     f = scalarVacuumHom B := by
@@ -359,10 +363,27 @@ theorem scalarVacuumHom_unique (B : FormalVertexAxioms R V)
     _ = r • B.vacuum := by rw [map_smul, f.map_vacuum]
     _ = scalarVacuumHom B r := (scalarVacuumHom_apply B r).symm
 
-/-- Native vertex morphisms commute with the scalar vacuum inclusion. -/
-theorem scalarVacuumHom_comp (B : FormalVertexAxioms R V)
-    (C : FormalVertexAxioms R W) (g : B.Hom C) :
-    g.comp (scalarVacuumHom B) = scalarVacuumHom C := by
+/-- The underlying linear map of `scalarVacuumHom B` is `r ↦ r • B.vacuum`. -/
+@[simp]
+theorem toLinearMap_scalarVacuumHom (B : FormalVertexAxioms R V) :
+    (scalarVacuumHom B).toLinearMap = (LinearMap.id : R →ₗ[R] R).smulRight B.vacuum := by
+  rfl
+
+/-- The zero-derivation scalar vertex algebra has a unique morphism to every `B`. -/
+instance Hom.instUniqueScalar (B : FormalVertexAxioms R V) :
+    Unique ((0 : Derivation R R R).formalVertexAxioms.Hom B) where
+  default := scalarVacuumHom B
+  uniq f := scalarVacuumHom_unique B f
+
+
+namespace Hom
+
+/-- Composition with the scalar vacuum morphism equals the target's scalar vacuum morphism. -/
+@[simp]
+theorem comp_scalarVacuumHom {B : FormalVertexAxioms R V} {C : FormalVertexAxioms R W}
+    (g : B.Hom C) : g.comp (scalarVacuumHom B) = scalarVacuumHom C := by
   apply scalarVacuumHom_unique
+
+end Hom
 
 end TauCeti.FormalVertexAxioms
