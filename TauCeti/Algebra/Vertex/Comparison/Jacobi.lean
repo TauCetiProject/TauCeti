@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.Binomial
+public import Mathlib.Data.Nat.Cast.SetInterval
 
 /-!
 # Full exponent-indexed weak-module transport
@@ -24,7 +25,10 @@ normalization and the complete object and morphism comparison.
 
 The vacuum, full Jacobi and all-mode morphism formulas are adapted from
 `WeakModule.vacuum_YM`, `WeakModule.jacobi` and `WeakModule.Hom` in
-[the maintained source](https://github.com/jcguu95/Lean_VOA/blob/72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1/VOA/Maintained/Modules/Modules/WeakModule.lean).
+[the maintained source](
+https://github.com/jcguu95/Lean_VOA/blob/72b113f91d/VOA/Maintained/Modules/Modules/WeakModule.lean).
+The abbreviated link identifies the pinned commit
+`72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1`.
 The native equivalences below are our comparison proofs. Integer binomial coefficients
 are cast into the coefficient ring, agreeing with the complex source by `Ring.map_choose`.
 
@@ -101,9 +105,11 @@ theorem exponent_jacobi_iff_mode_jacobi (A : FormalVertexAxioms R V)
     (if 0 ≤ i then ((Ring.choose n i.toNat : ℤ) : R) else 0)) •
     (Y a (-(n + m - i) - 1) (Y b (-(r + i) - 1) x) -
      (n.negOnePow : R) • Y b (-(n + r - i) - 1) (Y a (-(m + i) - 1) x))
-  have hinj : Function.Injective (fun i : ℕ => (i : ℤ)) := by
-    intro i j h
-    exact Int.ofNat_inj.mp h
+  have reindexSum (H : ℤ → M) (hH : ∀ i, ¬0 ≤ i → H i = 0) :
+      (∑ᶠ i : ℕ, H i) = ∑ᶠ i : ℤ, H i :=
+    TauCeti.finsum_comp_eq_of_injective (Nat.cast_injective (R := ℤ)) H (by
+      intro i hi
+      exact hH i (by simpa only [Nat.range_cast_int, Set.mem_Ici] using hi))
   have hI : (∑ᶠ i : ℕ, (Ring.choose m i : ℤ) •
       Y (((A.field a)[[n + i]]) b) (-(m + r - i) - 1) x) = ∑ᶠ i : ℤ, F i := by
     calc
@@ -112,12 +118,9 @@ theorem exponent_jacobi_iff_mode_jacobi (A : FormalVertexAxioms R V)
         intro i
         simp only [F, Int.natCast_nonneg, ite_true, Int.toNat_natCast,
           Int.cast_smul_eq_zsmul]
-      _ = ∑ᶠ i : ℤ, F i := TauCeti.finsum_comp_eq_of_injective hinj F (by
+      _ = ∑ᶠ i : ℤ, F i := reindexSum F (by
         intro i hi
-        have hneg : i < 0 := by
-          by_contra h
-          exact hi ⟨i.toNat, Int.toNat_of_nonneg (not_lt.mp h)⟩
-        simp only [F, not_le.mpr hneg, ite_false, zero_smul])
+        simp only [F, hi, ite_false, zero_smul])
   have hC : (∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
       (Y a (-(m + n - i) - 1) (Y b (-(r + i) - 1) x) -
        (n.negOnePow : ℤ) • Y b (-(n + r - i) - 1) (Y a (-(m + i) - 1) x))) =
@@ -126,15 +129,12 @@ theorem exponent_jacobi_iff_mode_jacobi (A : FormalVertexAxioms R V)
       _ = ∑ᶠ i : ℕ, G i := by
         apply finsum_congr
         intro i
-        simp only [G, Int.natCast_nonneg, ite_true, Int.toNat_natCast]
-        rw [Int.cast_smul_eq_zsmul, TauCeti.Ring.negOnePow_mul_choose_smul_eq_zsmul,
-          add_comm n m]
-      _ = ∑ᶠ i : ℤ, G i := TauCeti.finsum_comp_eq_of_injective hinj G (by
+        simp only [G, Int.natCast_nonneg, ite_true, Int.toNat_natCast,
+          ← Int.cast_mul, Int.cast_smul_eq_zsmul, Int.coe_negOnePow_natCast]
+        rw [add_comm n m]
+      _ = ∑ᶠ i : ℤ, G i := reindexSum G (by
         intro i hi
-        have hneg : i < 0 := by
-          by_contra h
-          exact hi ⟨i.toNat, Int.toNat_of_nonneg (not_lt.mp h)⟩
-        simp only [G, not_le.mpr hneg, ite_false, mul_zero, zero_smul])
+        simp only [G, hi, ite_false, mul_zero, zero_smul])
   change (∑ᶠ i : ℤ, G i) = (∑ᶠ i : ℤ, F i) ↔ _
   rw [hI, hC]
   exact eq_comm
@@ -164,9 +164,8 @@ theorem toNativeWeakModule_field (A : FormalVertexAxioms R V)
   simp only [toNativeWeakModule]
 
 /-- Native weak-module fields recover the full exponent vacuum law. -/
-theorem _root_.LinearMap.toVertexExponentCoefficients_vacuum
-    (A : FormalVertexAxioms R V)
-    (B : A.WeakModule M) :
+theorem _root_.TauCeti.FormalVertexAxioms.WeakModule.toVertexExponentCoefficients_vacuum
+    {A : FormalVertexAxioms R V} (B : A.WeakModule M) :
     HasExponentVacuum A (LinearMap.toVertexExponentCoefficients B.field) := by
   apply (hasExponentVacuum_iff A _).mpr
   intro j
@@ -175,9 +174,8 @@ theorem _root_.LinearMap.toVertexExponentCoefficients_vacuum
   simp only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero]
 
 /-- Native weak modules recover the full integer-indexed exponent Jacobi identity. -/
-theorem _root_.LinearMap.toVertexExponentCoefficients_jacobi
-    (A : FormalVertexAxioms R V)
-    (B : A.WeakModule M) :
+theorem _root_.TauCeti.FormalVertexAxioms.WeakModule.toVertexExponentCoefficients_jacobi
+    {A : FormalVertexAxioms R V} (B : A.WeakModule M) :
     HasExponentJacobi A (LinearMap.toVertexExponentCoefficients B.field) := by
   apply (hasExponentJacobi_iff A _).mpr
   intro a b x n m r
@@ -193,8 +191,8 @@ def exponentCoefficientsEquivWeakModule (A : FormalVertexAxioms R V) :
   toFun Y := toNativeWeakModule A Y.val Y.property.1 Y.property.2.1 Y.property.2.2
   invFun B := ⟨LinearMap.toVertexExponentCoefficients B.field,
     LinearMap.toVertexExponentCoefficients_isRegular B.field,
-    LinearMap.toVertexExponentCoefficients_vacuum A B,
-    LinearMap.toVertexExponentCoefficients_jacobi A B⟩
+    B.toVertexExponentCoefficients_vacuum,
+    B.toVertexExponentCoefficients_jacobi⟩
   left_inv Y :=
     Subtype.ext (LinearMap.toVertexExponentCoefficients_toNativeFields Y.val Y.property.1)
   right_inv B := by

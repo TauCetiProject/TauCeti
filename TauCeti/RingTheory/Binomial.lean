@@ -381,18 +381,6 @@ theorem choose_intCast (z : ℤ) (n : ℕ) :
       (_root_.Ring.choose (R := ℤ) z n : R) := by
   exact (_root_.Ring.map_choose (Int.castRingHom R) z n).symm
 
-/-- The signed integer binomial coefficient acts by integer scalar multiplication after casting
-into any coefficient ring. This statement needs no binomial structure on that ring. -/
-theorem negOnePow_mul_choose_smul_eq_zsmul {S M : Type*} [Ring S]
-    [AddCommGroup M] [Module S M] (n : ℤ) (k : ℕ) (x : M) :
-    (((k : ℤ).negOnePow : S) * (( _root_.Ring.choose n k : ℤ) : S)) • x =
-      ((-1 : ℤ) ^ k * _root_.Ring.choose n k) • x := by
-  rw [Int.cast_negOnePow_natCast]
-  have hcast : (((-1 : ℤ) ^ k * _root_.Ring.choose n k : ℤ) : S) =
-      (-1 : S) ^ k * ((_root_.Ring.choose n k : ℤ) : S) := by
-    simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
-  rw [← hcast, Int.cast_smul_eq_zsmul]
-
 /-- An additive subgroup-like set containing the generalized binomial coefficients of `r` up to
 degree `n` contains the degree-`n` coefficient after translating `r` by an integer. -/
 theorem choose_add_intCast_mem {G : Type*} [SetLike G R] [AddSubgroupClass G R]

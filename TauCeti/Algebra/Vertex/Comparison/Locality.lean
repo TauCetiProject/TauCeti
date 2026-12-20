@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.Vertex.FormalDistribution
-public import Mathlib.Algebra.Group.PowIterate
 
 /-!
 # Exponent indices and locality orders
@@ -35,6 +34,7 @@ def reindex (c : FormalDistribution M) : FormalDistribution M :=
   fun m n => c (-m - 1) (-n - 1)
 
 /-- Evaluate the full index dictionary at a pair of mode indices. -/
+@[simp]
 theorem reindex_apply (c : FormalDistribution M) (m n : ℤ) :
     reindex c m n = c (-m - 1) (-n - 1) := by
   simp only [reindex]
@@ -46,10 +46,8 @@ theorem reindex_reindex (c : FormalDistribution M) : reindex (reindex c) = c := 
   simp only [reindex_apply, neg_sub, sub_neg_eq_add, add_sub_cancel_left]
 
 /-- No coefficients are lost under the index dictionary. -/
-theorem reindex_injective : Function.Injective (reindex (M := M)) := by
-  intro c d h
-  have h' := congrArg reindex h
-  simpa only [reindex_reindex] using h'
+theorem reindex_injective : Function.Injective (reindex (M := M)) :=
+  Function.Involutive.injective reindex_reindex
 
 section Zero
 
@@ -62,13 +60,8 @@ theorem reindex_zero : reindex (0 : FormalDistribution M) = 0 := by
 /-- Vanishing is preserved and reflected by the full index dictionary. -/
 @[simp]
 theorem reindex_eq_zero_iff (c : FormalDistribution M) :
-    reindex c = 0 ↔ c = 0 := by
-  constructor
-  · intro h
-    apply reindex_injective
-    simpa only [reindex_zero] using h
-  · rintro rfl
-    rfl
+    reindex c = 0 ↔ c = 0 :=
+  reindex_injective.eq_iff' reindex_zero
 
 end Zero
 
@@ -81,6 +74,7 @@ def exponentMulSub (c : FormalDistribution M) : FormalDistribution M :=
   fun m n => c (m - 1) n - c m (n - 1)
 
 /-- Evaluate exponent multiplication by the variable difference. -/
+@[simp]
 theorem exponentMulSub_apply (c : FormalDistribution M) (m n : ℤ) :
     exponentMulSub c m n = c (m - 1) n - c m (n - 1) := by
   simp only [exponentMulSub]
@@ -122,6 +116,7 @@ def exponentCommutator (A B : VertexOperator R M) :
     FormalDistribution (Module.End R M) := reindex (A.commutatorDistribution B)
 
 /-- Evaluate the exponent-index field commutator. -/
+@[simp]
 theorem exponentCommutator_apply (A B : VertexOperator R M) (m n : ℤ) :
     A.exponentCommutator B m n =
       A[[-m - 1]] * B[[-n - 1]] - B[[-n - 1]] * A[[-m - 1]] := by
@@ -157,6 +152,7 @@ def stateCommutator (Y : StateCoefficients R V M) (a b : V) :
   fun m n => Y a m * Y b n - Y b n * Y a m
 
 /-- Evaluate the state-field commutator without unfolding its definition. -/
+@[simp]
 theorem stateCommutator_apply (Y : StateCoefficients R V M) (a b : V) (m n : ℤ) :
     stateCommutator Y a b m n = Y a m * Y b n - Y b n * Y a m := by
   simp only [stateCommutator]

@@ -75,7 +75,7 @@ theorem Function.bddBelow_support_of_eventually_mode_eq_zero {M : Type*} [Zero M
   rw [Function.support_subset_iff']
   intro k hk
   have hm : N ≤ -k - 1 := by
-    change ¬ -N ≤ k at hk
+    rw [Set.notMem_Ici] at hk
     omega
   simpa only [neg_sub, sub_neg_eq_add, add_sub_cancel_left] using h (-k - 1) hm
 
