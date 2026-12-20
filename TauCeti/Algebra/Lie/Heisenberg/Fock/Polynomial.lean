@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
-# The polynomial Heisenberg Fock action in a finite basis
+# The polynomial Heisenberg Fock action in any chosen basis
 
 For a basis b of H, variables X ⟨j, a⟩ represent the negative-mode states
 (b a)(-(j+1))|0⟩. Creation multiplies by the coordinate linear polynomial;
@@ -31,19 +31,29 @@ noncomputable section
 
 namespace TauCeti.HeisenbergFockSpace
 
-variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H] [Fintype I]
+variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
-/-- The polynomial oscillator in basis b for form B. A negative mode multiplies by the
-coordinate polynomial ∑ a, b.repr h a • X ⟨j, a⟩. Mode j+1 acts by
-(j+1) • ∑ a, B h (b a) • pderiv ⟨j, a⟩, and mode zero vanishes. -/
+private def polynomialAnnihilation (b : Module.Basis I R H) (B : LinearMap.BilinForm R H)
+    (j : ℕ) : H →ₗ[R] Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
+      (MvPolynomial (Σ _ : ℕ, I) R) :=
+  (MvPolynomial.mkDerivationEquiv R).toLinearMap ∘ₗ
+    LinearMap.pi (fun ia : Σ _ : ℕ, I =>
+      if ia.1 = j then (B.flip (b ia.2)).smulRight 1 else 0)
+
+/-- The polynomial oscillator for any chosen basis. Creation uses the finite support of
+b.repr h; annihilation is the derivation specified by its constant Gram contractions. -/
 def polynomialModeOperator (b : Module.Basis I R H) (B : LinearMap.BilinForm R H) :
     ℤ → H →ₗ[R] Module.End R (MvPolynomial (Σ _ : ℕ, I) R)
   | .ofNat 0 => 0
   | .ofNat (j + 1) =>
-      ((j : R) + 1) • ∑ a, (B.flip (b a)).smulRight (MvPolynomial.pderiv ⟨j, a⟩).toLinearMap
+      let D := polynomialAnnihilation b B j
+      ((j : R) + 1) •
+        { toFun := fun h => (D h).toLinearMap
+          map_add' := by intro h k; rw [map_add]; rfl
+          map_smul' := by intro r h; rw [map_smul]; rfl }
   | .negSucc j =>
       LinearMap.mul R (MvPolynomial (Σ _ : ℕ, I) R) ∘ₗ
-        ∑ a, (b.coord a).smulRight (MvPolynomial.X ⟨j, a⟩)
+        b.constr R (fun a => MvPolynomial.X ⟨j, a⟩)
 
 /-- The zero polynomial mode vanishes. -/
 @[simp]
@@ -51,109 +61,155 @@ theorem polynomialModeOperator_zero (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) : polynomialModeOperator b B 0 = 0 :=
   (rfl)
 
-/-- The negative constructor-indexed mode is multiplication by the coordinate polynomial. -/
-theorem polynomialModeOperator_negSucc (b : Module.Basis I R H)
+/-- A negative mode multiplies by the finitely supported chosen-basis coordinates. -/
+theorem polynomialModeOperator_negSucc_sparse (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    polynomialModeOperator b B (Int.negSucc j) h =
+      LinearMap.mulLeft R ((b.repr h).sum fun a c => c • MvPolynomial.X ⟨j, a⟩) := by
+  apply LinearMap.ext
+  intro p
+  simp only [polynomialModeOperator, LinearMap.comp_apply, Module.Basis.constr_apply,
+    LinearMap.mul_apply', LinearMap.mulLeft_apply]
+
+/-- A positive mode is the derivation with the specified constant Gram contractions. -/
+theorem polynomialModeOperator_ofNat_succ_derivation (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    polynomialModeOperator b B (Int.ofNat (j + 1)) h =
+      ((j : R) + 1) • (MvPolynomial.mkDerivation R
+        (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0)).toLinearMap := by
+  have hd : (LinearMap.pi (fun ia : Σ _ : ℕ, I =>
+      if ia.1 = j then (B.flip (b ia.2)).smulRight (1 : MvPolynomial (Σ _ : ℕ, I) R)
+      else 0)) h = fun ia => if ia.1 = j then B h (b ia.2) • 1 else 0 := by
+    funext ia
+    change (if ia.1 = j then (B.flip (b ia.2)).smulRight
+      (1 : MvPolynomial (Σ _ : ℕ, I) R) else 0) h = _
+    split <;> rfl
+  apply LinearMap.ext
+  intro p
+  simp [polynomialModeOperator, polynomialAnnihilation, MvPolynomial.mkDerivationEquiv, hd]
+
+/-- The negative constructor-indexed mode in a finite basis is the full coordinate sum. -/
+theorem polynomialModeOperator_negSucc [Fintype I] (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
     polynomialModeOperator b B (Int.negSucc j) h =
       LinearMap.mulLeft R (∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩) := by
-  apply LinearMap.ext
-  intro p
-  simp only [polynomialModeOperator, LinearMap.comp_apply, LinearMap.sum_apply,
-    LinearMap.smulRight_apply, Module.Basis.coord_apply, LinearMap.mul_apply',
-    LinearMap.mulLeft_apply]
+  rw [polynomialModeOperator_negSucc_sparse, Finsupp.sum_fintype]
+  intro a
+  simp
 
-/-- The positive constructor-indexed mode contracts through the Gram matrix of B. -/
-theorem polynomialModeOperator_ofNat_succ (b : Module.Basis I R H)
+/-- The positive constructor-indexed mode in a finite basis is the full partial-derivative sum. -/
+theorem polynomialModeOperator_ofNat_succ [Fintype I] (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
     polynomialModeOperator b B (Int.ofNat (j + 1)) h =
       ((j : R) + 1) • ∑ a, B h (b a) • (MvPolynomial.pderiv ⟨j, a⟩).toLinearMap := by
-  simp [polynomialModeOperator]
+  classical
+  have hd : MvPolynomial.mkDerivation R
+      (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0) =
+      ∑ a, B h (b a) • MvPolynomial.pderiv ⟨j, a⟩ := by
+    apply MvPolynomial.derivation_ext
+    rintro ⟨l, a⟩
+    by_cases hl : l = j
+    · subst l
+      simp [MvPolynomial.pderiv_X, Pi.single_apply]
+    · simp [MvPolynomial.pderiv_X, hl]
+  rw [polynomialModeOperator_ofNat_succ_derivation, hd, Derivation.coe_sum_linearMap]
+  simp only [Derivation.coe_smul_linearMap]
 
-/-- Every negative mode multiplies a polynomial by the coordinate polynomial of h. -/
+/-- Every negative mode uses only the finite support of the creation vector coordinates. -/
+theorem polynomialModeOperator_neg_natCast_sub_one_apply_sparse (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
+    polynomialModeOperator b B (-(j : ℤ) - 1) h p =
+      ((b.repr h).sum fun a c => c • MvPolynomial.X ⟨j, a⟩) * p := by
+  rw [show -(j : ℤ) - 1 = Int.negSucc j by omega, polynomialModeOperator_negSucc_sparse,
+    LinearMap.mulLeft_apply]
+
+/-- Every negative mode in a finite basis multiplies by the full coordinate polynomial. -/
 @[simp]
-theorem polynomialModeOperator_neg_natCast_sub_one_apply (b : Module.Basis I R H)
+theorem polynomialModeOperator_neg_natCast_sub_one_apply [Fintype I] (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
     polynomialModeOperator b B (-(j : ℤ) - 1) h p =
       (∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩) * p := by
   rw [show -(j : ℤ) - 1 = Int.negSucc j by omega, polynomialModeOperator_negSucc,
     LinearMap.mulLeft_apply]
 
-/-- Every positive mode is the sum of partial derivatives weighted by the Gram matrix. -/
+/-- Every positive mode in a finite basis is the weighted full partial-derivative sum. -/
 @[simp]
-theorem polynomialModeOperator_natCast_add_one_apply (b : Module.Basis I R H)
+theorem polynomialModeOperator_natCast_add_one_apply [Fintype I] (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
     polynomialModeOperator b B ((j : ℤ) + 1) h p =
       ((j : R) + 1) • ∑ a, B h (b a) • MvPolynomial.pderiv ⟨j, a⟩ p := by
   rw [← Nat.cast_succ, ← Int.ofNat_eq_natCast, polynomialModeOperator_ofNat_succ]
   simp
 
-private theorem annihilation_eq_sum (b : Module.Basis I R H)
-    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
-    annihilation B j h =
-      ((j : R) + 1) • ∑ a, B h (b a) •
-        SymmetricAlgebra.pderiv ((Finsupp.basis fun _ : ℕ => b).coord ⟨j, a⟩) := by
-  classical
-  apply SymmetricAlgebra.derivation_ext
-  have key :
-      (annihilation B j h).toLinearMap ∘ₗ SymmetricAlgebra.ι R (ℕ →₀ H) =
-        (((j : R) + 1) • ∑ a, B h (b a) •
-          SymmetricAlgebra.pderiv ((Finsupp.basis fun _ : ℕ => b).coord ⟨j, a⟩)).toLinearMap ∘ₗ
-            SymmetricAlgebra.ι R (ℕ →₀ H) := by
+private theorem equivMvPolynomial_ι_single_sparse (b : Module.Basis I R H)
+    (j : ℕ) (h : H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
+      (b.repr h).sum fun a c => c • MvPolynomial.X ⟨j, a⟩ := by
+  conv_lhs =>
+    rw [← b.linearCombination_repr h, Finsupp.linearCombination_apply, Finsupp.single_sum]
+  simp only [map_finsuppSum, ← Finsupp.smul_single, map_smul,
+    equivMvPolynomial_ι_single_basis]
+
+private theorem equivMvPolynomial_annihilation (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : HeisenbergFockSpace R H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) (annihilation B j h p) =
+      (((j : R) + 1) • MvPolynomial.mkDerivation R
+        (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0))
+        (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) p) := by
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+  let D : Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
+      (MvPolynomial (Σ _ : ℕ, I) R) := ((j : R) + 1) • MvPolynomial.mkDerivation R
+    (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0)
+  have key : e.toLinearMap ∘ₗ (annihilation B j h).toLinearMap ∘ₗ
+      SymmetricAlgebra.ι R (ℕ →₀ H) =
+      D.toLinearMap ∘ₗ e.toLinearMap ∘ₗ SymmetricAlgebra.ι R (ℕ →₀ H) := by
     apply (Finsupp.basis fun _ : ℕ => b).ext
     rintro ⟨l, a⟩
-    simp only [LinearMap.comp_apply, Derivation.coeFn_coe]
-    conv_lhs => rw [Finsupp.coe_basis, annihilation_ι_single]
+    simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply]
+    rw [Finsupp.coe_basis, annihilation_ι_single]
+    simp only [e, equivMvPolynomial_ι_single_basis]
     by_cases hl : l = j
     · subst l
-      simp [SymmetricAlgebra.pderiv_ι, Module.Basis.coord_apply,
-        Algebra.smul_def, Finsupp.single_apply]
-    · simp [SymmetricAlgebra.pderiv_ι, Module.Basis.coord_apply,
-        Algebra.smul_def, hl, Ne.symm hl]
-  exact LinearMap.congr_fun key
+      simp [D, Algebra.smul_def, map_mul]
+    · simp [D, hl]
+  change e (annihilation B j h p) = D (e p)
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp [e]
+  | ι v => exact LinearMap.congr_fun key v
+  | mul p q hp hq => simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hp, hq]
+  | add p q hp hq => simp [hp, hq]
 
-/-- The symmetric-algebra equivalence for the basis assembled from b intertwines every
-Fock mode with the polynomial oscillator for the arbitrary form B. -/
+/-- The chosen-basis equivalence intertwines every Fock mode on every state,
+without a finiteness assumption on the basis index. -/
 theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) (p : HeisenbergFockSpace R H) :
-    SymmetricAlgebra.equivMvPolynomial
-        (Finsupp.basis fun _ : ℕ => b)
-        (modeOperator B n h p) =
-      polynomialModeOperator b B n h (SymmetricAlgebra.equivMvPolynomial
-        (Finsupp.basis fun _ : ℕ => b) p) := by
-  classical
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) (modeOperator B n h p) =
+      polynomialModeOperator b B n h
+        (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) p) := by
   cases n with
   | ofNat j =>
     cases j with
     | zero => simp
     | succ j =>
-      rw [modeOperator_ofNat_succ, annihilation_eq_sum b B,
-        polynomialModeOperator_ofNat_succ]
-      simp only [Derivation.coe_smul_linearMap, Derivation.coe_sum_linearMap,
-        LinearMap.smul_apply, LinearMap.sum_apply, map_smul, map_sum, Derivation.coeFn_coe]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro a _ha
-      simpa only [map_smul] using congrArg (B h (b a) • ·)
-        (SymmetricAlgebra.equivMvPolynomial_pderiv_coord (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩ p)
+      rw [modeOperator_ofNat_succ, polynomialModeOperator_ofNat_succ_derivation]
+      exact equivMvPolynomial_annihilation b B j h p
   | negSucc j =>
     rw [modeOperator_negSucc, LinearMap.mulLeft_apply, map_mul,
-      equivMvPolynomial_ι_single b,
-      polynomialModeOperator_negSucc, LinearMap.mulLeft_apply]
+      equivMvPolynomial_ι_single_sparse, polynomialModeOperator_negSucc_sparse,
+      LinearMap.mulLeft_apply]
 
-/-- The inverse equivalence carries each polynomial oscillator back to the Fock mode. -/
+/-- The inverse chosen-basis equivalence carries every polynomial mode to its Fock mode. -/
 theorem equivMvPolynomial_symm_polynomialModeOperator (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
-    (SymmetricAlgebra.equivMvPolynomial
-      (Finsupp.basis fun _ : ℕ => b)).symm
-        (polynomialModeOperator b B n h p) =
-      modeOperator B n h ((SymmetricAlgebra.equivMvPolynomial
-        (Finsupp.basis fun _ : ℕ => b)).symm p) := by
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
+      (polynomialModeOperator b B n h p) =
+      modeOperator B n h
+        ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm p) := by
   exact (AlgEquiv.symm_apply_eq _).2 (by
     rw [equivMvPolynomial_modeOperator, AlgEquiv.apply_symm_apply])
 
 section Translation
-
-omit [Fintype I]
 
 /-- The polynomial translation sends X ⟨j, a⟩ to (j+1) • X ⟨j + 1, a⟩.
 It is defined on all polynomial states by the derivation constructor. -/
