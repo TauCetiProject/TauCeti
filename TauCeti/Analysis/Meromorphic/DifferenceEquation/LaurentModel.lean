@@ -215,17 +215,17 @@ theorem mem_finiteOrbitSubmodule_iff (M : FrobeniusModuleCat ((rescale q).toRing
 
 /-- Membership in `finiteOrbitSubmodule` is equivalent to annihilation by a nonzero polynomial
 in `orbitOp M r a`. -/
-theorem mem_finiteOrbitSubmodule_iff_exists_aeval_eq_zero
+theorem mem_finiteOrbitSubmodule_iff_exists_aeval_apply_eq_zero
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) (v : M.carrier) :
     v ∈ finiteOrbitSubmodule M r a ↔
       ∃ P : 𝕜[X], P ≠ 0 ∧
         Polynomial.aeval (orbitOp M r a) P ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) = 0 :=
   (mem_finiteOrbitSubmodule_iff M r a v).trans <|
-  Module.End.finite_span_range_iterate_iff_exists_aeval_eq_zero (orbitOp M r a)
+  Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero (orbitOp M r a)
     ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v)
 
-/-- A semilinear map fixing the base field preserves finite orbits if it intertwines the
-two orbit operators up to multiplication by a scalar from the base field. -/
+/-- A semilinear map fixing the base field preserves finite-dimensional orbit spans when it
+intertwines the two operators up to multiplication by a scalar from the base field. -/
 theorem mem_finiteOrbitSubmodule_of_intertwining
     (M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ)
     {σ : K →+* K} (f : M.carrier →ₛₗ[σ] N.carrier)

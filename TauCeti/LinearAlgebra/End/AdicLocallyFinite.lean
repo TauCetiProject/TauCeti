@@ -512,7 +512,8 @@ theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
     (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
   refine isLocallyFinite_iff.2 fun _ v ↦ ?_
   refine ⟨Submodule.span K (Set.range fun k : ℕ ↦ f^[k] v),
-    Module.Finite.iff_fg.mp ((finite_span_range_iterate_iff_exists_aeval_eq_zero f v).mpr (h v)),
+    Module.Finite.iff_fg.mp
+      ((finite_span_range_iterate_iff_exists_aeval_apply_eq_zero f v).mpr (h v)),
     fun k ↦ Submodule.mem_sup_left ?_⟩
   rw [pow_apply_eq_iterate]
   exact Submodule.subset_span ⟨k, rfl⟩

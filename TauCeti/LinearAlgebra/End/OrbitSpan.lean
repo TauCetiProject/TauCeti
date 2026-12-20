@@ -44,7 +44,7 @@ variable {𝕜 : Type*} [Field 𝕜]
 -- This keeps the underlying additive monoid used by the orbit operator.
 /-- Vectors with finite-dimensional orbit span, transported by an additive equivalence. -/
 noncomputable def orbitAddSubmonoidOfEquiv {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
-    [AddCommGroup W] (T : Module.End 𝕜 V) (e : V ≃+ W) : AddSubmonoid W :=
+    [AddZeroClass W] (T : Module.End 𝕜 V) (e : V ≃+ W) : AddSubmonoid W :=
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup 𝕜
   let F := (TauCeti.finiteSpanRangeSubmodule (fun n : ℕ ↦ T ^ n)).toAddSubmonoid.comap
     e.symm.toAddMonoidHom
@@ -60,13 +60,13 @@ noncomputable def orbitAddSubmonoidOfEquiv {V W : Type*} [AddCommMonoid V] [Modu
       rfl)
 
 @[simp] theorem mem_orbitAddSubmonoidOfEquiv_iff {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
-    [AddCommGroup W] (T : Module.End 𝕜 V) (e : V ≃+ W) (w : W) :
+    [AddZeroClass W] (T : Module.End 𝕜 V) (e : V ≃+ W) (w : W) :
     w ∈ orbitAddSubmonoidOfEquiv T e ↔
       Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] (e.symm w))) :=
   Iff.rfl
 
 /-- A forward orbit spans a finite-dimensional space iff a nonzero polynomial kills its seed. -/
-theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V]
+theorem finite_span_range_iterate_iff_exists_aeval_apply_eq_zero {V : Type*} [AddCommMonoid V]
     [Module 𝕜 V]
     (T : Module.End 𝕜 V) (v₀ : V) :
     Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v₀)) ↔
@@ -105,7 +105,8 @@ theorem finite_span_range_iterate_iff_mem_torsion {V : Type*} [AddCommMonoid V] 
     (T : Module.End 𝕜 V) (v : V) :
     Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)) ↔
       Module.AEval'.of T v ∈ Submodule.torsion 𝕜[X] (Module.AEval' T) := by
-  rw [finite_span_range_iterate_iff_exists_aeval_eq_zero, ← Ideal.torsionOf_ne_bot_iff_mem_torsion,
+  rw [finite_span_range_iterate_iff_exists_aeval_apply_eq_zero,
+    ← Ideal.torsionOf_ne_bot_iff_mem_torsion,
     Submodule.ne_bot_iff]
   have hz (p : 𝕜[X]) : p • Module.AEval'.of T v = 0 ↔ Polynomial.aeval T p v = 0 := by
     rw [Module.AEval'.of, ← Module.AEval.of_aeval_smul, Module.End.smul_def,
@@ -116,7 +117,8 @@ section Noetherian
 
 variable {R : Type*} [CommRing R] [IsNoetherianRing R]
 
-/-- Scaled intertwining maps carry finite-dimensional orbit spans to finite-dimensional ones. -/
+/-- Over a commutative Noetherian ring, scaled intertwining preserves finitely generated
+orbit spans. -/
 theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMonoid V] [Module R V]
     [AddCommMonoid W] [Module R W] {T : Module.End R V} {U : Module.End R W}
     (g : V →ₗ[R] W) {c : R}
