@@ -196,8 +196,9 @@ theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Sub
 
 /-- The stabilizer of a point for the action of a subgroup `H`, viewed as a subgroup of the
 ambient group, is the intersection of `H` with the stabilizer of the point. -/
-@[to_additive /-- The stabilizer of a point for the action of an additive subgroup `H`, viewed as
-a subgroup of the ambient group, is the intersection of `H` with the stabilizer of the point. -/]
+@[to_additive (attr := simp) /-- The stabilizer of a point for the action of an additive subgroup
+`H`, viewed as a subgroup of the ambient group, is the intersection of `H` with the stabilizer of
+the point. -/]
 theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
     (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
   rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
