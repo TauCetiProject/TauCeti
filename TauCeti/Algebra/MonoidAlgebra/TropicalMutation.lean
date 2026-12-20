@@ -37,7 +37,7 @@ is any commutative ring, of any characteristic, whose group algebra `R[L]` is a 
 ## Main declarations
 
 * `TauCeti.tropicalTorusMutation`: the tropical mutation of weights.
-* `TauCeti.tropicalTorusMutation_tropicalTorusMutation_neg`: tropical mutation with weight `-w`
+* `TauCeti.tropicalTorusMutation_neg_tropicalTorusMutation`: tropical mutation with weight `-w`
   inverts tropical mutation with weight `w`.
 * `TauCeti.weightValuation_torusExchangeFactor`: the exchange binomial `1 + z^v` has value
   `min 0 (w₀ v)`.
@@ -95,7 +95,7 @@ theorem tropicalTorusMutation_of_nonpos (v : L) (w : L →+ ℤ) {w₀ : L →+ 
 
 /-- The tropical mutation with the negated weight inverts the tropical mutation. -/
 @[simp]
-theorem tropicalTorusMutation_tropicalTorusMutation_neg {v : L} {w : L →+ ℤ} (hv : w v = 0)
+theorem tropicalTorusMutation_neg_tropicalTorusMutation {v : L} {w : L →+ ℤ} (hv : w v = 0)
     (w₀ : L →+ Γ) :
     tropicalTorusMutation v (-w) (tropicalTorusMutation v w w₀) = w₀ := by
   ext a
@@ -103,7 +103,7 @@ theorem tropicalTorusMutation_tropicalTorusMutation_neg {v : L} {w : L →+ ℤ}
 
 /-- The tropical mutation inverts the tropical mutation with the negated weight. -/
 @[simp]
-theorem tropicalTorusMutation_neg_tropicalTorusMutation {v : L} {w : L →+ ℤ} (hv : w v = 0)
+theorem tropicalTorusMutation_tropicalTorusMutation_neg {v : L} {w : L →+ ℤ} (hv : w v = 0)
     (w₀ : L →+ Γ) :
     tropicalTorusMutation v w (tropicalTorusMutation v (-w) w₀) = w₀ := by
   ext a
