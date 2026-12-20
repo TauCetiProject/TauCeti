@@ -213,6 +213,11 @@ theorem tensorToBaseTensor_toLinearMap :
     (tensorToBaseTensor R H A M N).toLinearMap = mapOfCompatibleSMul A R R M N :=
   Comodule.ofSurjectiveHom_toLinearMap _ _ _ _
 
+@[simp]
+theorem tensorToBaseTensor_apply (z : M ⊗[R] N) :
+    tensorToBaseTensor R H A M N z = mapOfCompatibleSMul A R R M N z :=
+  Comodule.ofSurjectiveHom_apply _ _ _ _ z
+
 private theorem baseTensorCoact_tmul_eq_combine (m : M) (n : N) :
     baseTensorCoact R H A M N (m ⊗ₜ n) = combine R H A M N (coact m ⊗ₜ coact n) := by
   rw [baseTensorCoact_tmul, LinearMap.comp_apply]
@@ -273,6 +278,13 @@ theorem baseTensorMap_toLinearMap (f : M →ₗ[A] M') (g : N →ₗ[A] N') (φ 
     (baseTensorMap f g φ ψ hf hg).toLinearMap = (TensorProduct.map f g).restrictScalars R :=
   (rfl)
 
+@[simp]
+theorem baseTensorMap_apply (f : M →ₗ[A] M') (g : N →ₗ[A] N') (φ : Comodule.Hom R H M M')
+    (ψ : Comodule.Hom R H N N') (hf : φ.toLinearMap = f.restrictScalars R)
+    (hg : ψ.toLinearMap = g.restrictScalars R) (z : M ⊗[A] N) :
+    baseTensorMap f g φ ψ hf hg z = TensorProduct.map f g z :=
+  (rfl)
+
 end Map
 
 variable (R H A M N) in
@@ -288,6 +300,11 @@ theorem baseTensorComm_toLinearMap : (baseTensorComm R H A M N).toLinearMap =
     (TensorProduct.comm A M N).toLinearMap.restrictScalars R :=
   (rfl)
 
+@[simp]
+theorem baseTensorComm_apply (z : M ⊗[A] N) :
+    baseTensorComm R H A M N z = TensorProduct.comm A M N z :=
+  (rfl)
+
 variable (R H A N) in
 /-- The left unit isomorphism is a morphism of comodules. -/
 noncomputable def baseTensorLid : Comodule.Hom R H (A ⊗[A] N) N where
@@ -301,6 +318,10 @@ theorem baseTensorLid_toLinearMap : (baseTensorLid R H A N).toLinearMap =
     (TensorProduct.lid A N).toLinearMap.restrictScalars R :=
   (rfl)
 
+@[simp]
+theorem baseTensorLid_apply (z : A ⊗[A] N) : baseTensorLid R H A N z = TensorProduct.lid A N z :=
+  (rfl)
+
 variable (R H A M) in
 /-- The right unit isomorphism is a morphism of comodules. -/
 noncomputable def baseTensorRid : Comodule.Hom R H (M ⊗[A] A) M where
@@ -312,6 +333,10 @@ noncomputable def baseTensorRid : Comodule.Hom R H (M ⊗[A] A) M where
 @[simp]
 theorem baseTensorRid_toLinearMap : (baseTensorRid R H A M).toLinearMap =
     (TensorProduct.rid A M).toLinearMap.restrictScalars R :=
+  (rfl)
+
+@[simp]
+theorem baseTensorRid_apply (z : M ⊗[A] A) : baseTensorRid R H A M z = TensorProduct.rid A M z :=
   (rfl)
 
 section Assoc
@@ -338,6 +363,11 @@ noncomputable def baseTensorAssoc :
 @[simp]
 theorem baseTensorAssoc_toLinearMap : (baseTensorAssoc R H A M N P).toLinearMap =
     (TensorProduct.assoc A M N P).toLinearMap.restrictScalars R :=
+  (rfl)
+
+@[simp]
+theorem baseTensorAssoc_apply (z : (M ⊗[A] N) ⊗[A] P) :
+    baseTensorAssoc R H A M N P z = TensorProduct.assoc A M N P z :=
   (rfl)
 
 end Assoc

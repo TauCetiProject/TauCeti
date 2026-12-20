@@ -72,10 +72,11 @@ variable (f : M →ₗ[R] N) (hf : Function.Surjective f) (δ : N →ₗ[R] N �
   (h : TensorProduct.map f LinearMap.id ∘ₗ coact = δ ∘ₗ f)
 
 /-- The coaction of `TauCeti.Comodule.ofSurjective` is `δ`. -/
+@[simp]
 theorem ofSurjective_coact :
     letI := ofSurjective f hf δ h
     coact (R := R) (C := C) (M := N) = δ :=
-  rfl
+  (rfl)
 
 /-- The surjection is a morphism of comodules onto `TauCeti.Comodule.ofSurjective`. -/
 def ofSurjectiveHom :
@@ -90,6 +91,13 @@ def ofSurjectiveHom :
 theorem ofSurjectiveHom_toLinearMap :
     letI := ofSurjective f hf δ h
     (ofSurjectiveHom f hf δ h).toLinearMap = f :=
+  (rfl)
+
+/-- The value of `TauCeti.Comodule.ofSurjectiveHom` is the value of the surjection. -/
+@[simp]
+theorem ofSurjectiveHom_apply (x : M) :
+    letI := ofSurjective f hf δ h
+    ofSurjectiveHom f hf δ h x = f x :=
   (rfl)
 
 end
