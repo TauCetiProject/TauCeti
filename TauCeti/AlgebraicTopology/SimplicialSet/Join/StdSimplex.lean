@@ -1128,7 +1128,8 @@ lemma boundaryConeIso_initial_edge (n : ℕ) :
       (boundary.vertex n 0)) ≫ (boundaryConeIso.{u} (n + 1)).hom) =
       horn.edge (0 + (n + 1) + 1) 0 0 1 (Fin.zero_le _) (by simp) := by
   apply Subtype.ext
-  -- Take the underlying simplex of the horn edge to compute in the standard simplex.
+  -- The underlying simplex of horn.edge is stdSimplex.edge by definition.
+  -- Expose the horn inclusion so that yonedaEquiv_comp applies.
   change (Λ[0 + (n + 1) + 1, 0].ι.app _ _) = stdSimplex.edge _ 0 1 (Fin.zero_le _)
   simp only [← yonedaEquiv_comp, Category.assoc, boundaryConeIso_hom_ι,
     ← map_comp_assoc, Category.id_comp, yonedaEquiv_symm_comp]
@@ -1139,6 +1140,7 @@ lemma boundaryConeIso_initial_edge (n : ℕ) :
     exact boundary.vertex_val n 0
   rw [h, ← Category.assoc, ← mkOfSucc_zero_comp_stdSimplexIso_inv]
   simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  -- Addition recurses on the second argument, so 0 + (n + 1) reduces to 0 + n + 1.
   exact yonedaEquiv_first_edge (0 + n + 1)
 
 variable (m) in
