@@ -58,6 +58,8 @@ topological action groupoid to a saturated open set of objects.
   homomorphism and source an image point.
 * `CategoryTheory.ActionCategory.essSurj_map_iff`: for a group action on the target, it is
   essentially surjective exactly when every point lies in the orbit of an image point.
+* `CategoryTheory.ActionCategory.mapEquivalence`: mutually inverse equivariant maps for the same
+  monoid induce inverse functors preserving labels.
 * `CategoryTheory.ActionCategory.restrict`: the full inclusion of the action category on an
   invariant subset.
 * `CategoryTheory.ActionCategory.restrictLift`: a functor whose objects lie in the invariant subset
@@ -237,6 +239,32 @@ theorem essSurj_map_iff {H : Type*} [Group H] [MulAction H Y] (ψ : M →* H) (g
     obtain ⟨x, hx⟩ := h y
     exact ⟨objEquiv M X x, by rw [map_obj]; exact isIsomorphic_iff_orbitRel.mpr hx⟩
 
+/-- Mutually inverse equivariant maps for the same monoid give an equivalence of action
+categories. Both functors keep the arrow labels. -/
+def mapEquivalence [MulAction M Y] (e : X →[M] Y) (d : Y →[M] X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    ActionCategory M X ≌ ActionCategory M Y := by
+  have h₁ : map (MonoidHom.id M) e ⋙ map (MonoidHom.id M) d = 𝟭 _ := by
+    rw [map_comp (MonoidHom.id M) e (ψ := MonoidHom.id M) d (χ := MonoidHom.id M), ← map_id M X]
+    exact congrArg (map (MonoidHom.id M)) (MulActionHom.ext hd)
+  have h₂ : map (MonoidHom.id M) d ⋙ map (MonoidHom.id M) e = 𝟭 _ := by
+    rw [map_comp (MonoidHom.id M) d (ψ := MonoidHom.id M) e (χ := MonoidHom.id M), ← map_id M Y]
+    exact congrArg (map (MonoidHom.id M)) (MulActionHom.ext he)
+  exact Equivalence.mk _ _ (eqToIso h₁.symm) (eqToIso h₂)
+
+/-- The forward functor is the map induced by the equivariant map. -/
+@[simp]
+theorem mapEquivalence_functor [MulAction M Y] (e : X →[M] Y) (d : Y →[M] X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    (mapEquivalence e d hd he).functor = map (MonoidHom.id M) e := by
+  simp [mapEquivalence, Equivalence.mk]
+
+/-- The inverse functor is the map induced by the inverse equivariant map. -/
+@[simp]
+theorem mapEquivalence_inverse [MulAction M Y] (e : X →[M] Y) (d : Y →[M] X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    (mapEquivalence e d hd he).inverse = map (MonoidHom.id M) d := by
+  simp [mapEquivalence, Equivalence.mk]
 section SingleObj
 
 variable {K : Type*} [Monoid K] (φ : K →* M) (x : X) (hx : ∀ k, φ k • x = x)
