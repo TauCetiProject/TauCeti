@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.FreePoisson.Basic
-public import TauCeti.Probability.FreeProbability.Law.Cumulant
+public import TauCeti.Probability.FreeProbability.Law.RTransform
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Probability.Distributions.FreePoisson.Moments
 import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
 
@@ -21,7 +22,8 @@ The free Poisson law `π_{r, c}` (`TauCeti.Probability.freePoisson`) of rate `r 
 make it the law of a selfadjoint free Poisson element (`TauCeti.IsFreePoisson`) of a
 C⋆-probability space, and a compactly supported probability measure is `π_{r, c}` exactly when it
 has these free cumulants. In particular the Marchenko–Pastur law `MP_y` has the free cumulants
-`κ_n(MP_y) = y ^ (n - 1)`, so its formal R-series is the geometric series `1 / (1 - y w)`.
+`κ_n(MP_y) = y ^ (n - 1)`, so its formal R-series is the geometric series `1 / (1 - y w)`, and
+the R-transform of `π_{r, c}` is `R(w) = r c / (1 - c w)` for `|c w| < 1`.
 
 Since free cumulants linearize free additive convolution, the free Poisson laws with a common jump
 form a convolution semigroup in the rate: `π_{r, c} ⊞ π_{r', c} = π_{r + r', c}`.
@@ -32,6 +34,9 @@ form a convolution semigroup in the rate: `π_{r, c} ⊞ π_{r', c} = π_{r + r'
 * `MeasureTheory.Measure.freeCumulant_marchenkoPastur`: `κ_n(MP_y) = y ^ (n - 1)`, and
   `TauCeti.Probability.rSeries_marchenkoPastur`: the R-series of `MP_y` is `∑ y ^ n w ^ n`.
 * `TauCeti.Probability.rSeries_freePoisson`: the R-series of `π_{r, c}` is `r c / (1 - c w)`.
+* `MeasureTheory.Measure.rTransform_freePoisson` and
+  `MeasureTheory.Measure.rTransform_marchenkoPastur`: the R-transforms `r c / (1 - c w)` of
+  `π_{r, c}` for `|c w| < 1`, and `1 / (1 - y w)` of `MP_y` for `y |w| < 1`.
 * `MeasureTheory.Measure.eq_freePoisson_iff_freeCumulant`: a compactly supported probability
   measure is `π_{r, c}` if and only if its free cumulants are `r c ^ n`.
 * `PositiveLinearMap.law_eq_freePoisson_iff`: a selfadjoint element has the law `π_{r, c}` if and
@@ -137,6 +142,28 @@ theorem freeConvPow_freePoisson (r : ℝ≥0) (c : ℝ) (N : ℕ) :
   rw [freeCumulant_freeConvPow hr hn, freeCumulant_freePoisson _ _ hn]
   push_cast
   ring
+
+/-- The R-transform of the free Poisson law of rate `s` and jump size `c` is
+`R(w) = s c / (1 - c w)` for `|c w| < 1`, since its free cumulants are `κₙ = s cⁿ`. -/
+theorem rTransform_freePoisson (s : NNReal) (c : ℝ) {w : ℂ} (hw : |c| * ‖w‖ < 1) :
+    (freePoisson s c).rTransform w = s * c * (1 - c * w)⁻¹ := by
+  have hcw : ‖(c : ℂ) * w‖ < 1 := by rwa [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  rw [rTransform_eq_tsum, ← tsum_geometric_of_norm_lt_one hcw, ← _root_.tsum_mul_left]
+  exact tsum_congr fun n ↦ by
+    rw [freeCumulant_freePoisson s c n.add_one_ne_zero]
+    push_cast
+    ring
+
+/-- The R-transform of the Marchenko–Pastur law `MP_y` is `R(w) = 1 / (1 - y w)` for `y |w| < 1`:
+`MP_0` is the point mass `δ_1`, and for `y ≠ 0`, `MP_y` is the free Poisson law of rate `1 / y`
+and jump size `y`. -/
+theorem rTransform_marchenkoPastur (y : NNReal) {w : ℂ} (hw : (y : ℝ) * ‖w‖ < 1) :
+    (marchenkoPastur y).rTransform w = (1 - (y : ℝ) * w)⁻¹ := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [marchenkoPastur_zero]
+  have hy' : ((y : ℝ) : ℂ) ≠ 0 := mod_cast hy
+  rw [marchenkoPastur_eq_freePoisson hy, rTransform_freePoisson _ _ (by rwa [NNReal.abs_eq]),
+    NNReal.coe_inv, Complex.ofReal_inv, inv_mul_cancel₀ hy', one_mul]
 
 end MeasureTheory.Measure
 
