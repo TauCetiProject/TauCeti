@@ -25,6 +25,13 @@ open Limits
 
 universe w w'
 
+/-- A coproduct of morphisms of `W` belongs to `W`, if `W` is stable under these coproducts. -/
+theorem sigmaMap_mem {C : Type*} [Category* C] (W : MorphismProperty C) {J : Type*}
+    [W.IsStableUnderCoproductsOfShape J] {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) : W (Limits.Sigma.map f) :=
+  MorphismProperty.colimMap _ fun j ↦ hf j.as
+
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 
 /-- The intersection of two properties stable under colimits of shape `J` is stable

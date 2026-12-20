@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
-public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import TauCeti.CategoryTheory.MorphismProperty.Colimits
 import Mathlib.CategoryTheory.Localization.CalculusOfFractions.Fractions
 
 /-!
@@ -49,27 +49,18 @@ public section
 
 open CategoryTheory Limits
 
-namespace CategoryTheory.MorphismProperty
-
-/-- A coproduct of morphisms of `W` belongs to `W`, if `W` is stable under these coproducts. -/
-theorem sigmaMap_mem {C : Type*} [Category* C] (W : MorphismProperty C) {J : Type*}
-    [HasCoproductsOfShape J C] [W.IsStableUnderCoproductsOfShape J] {X Y : J → C}
-    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) : W (Limits.Sigma.map f) :=
-  MorphismProperty.colimMap _ fun j ↦ hf j.as
-
-end CategoryTheory.MorphismProperty
-
 namespace CategoryTheory.Localization
 
 variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C)
-  [L.IsLocalization W] {J : Type*} [HasCoproductsOfShape J C] [W.IsStableUnderCoproductsOfShape J]
+  [L.IsLocalization W] {J : Type*} [W.IsStableUnderCoproductsOfShape J]
 
 /-- A coproduct of morphisms of `W` becomes an isomorphism in the localization. -/
-theorem isIso_map_sigmaMap {X Y : J → C} {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
+theorem isIso_map_sigmaMap {X Y : J → C} [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
     IsIso (L.map (Limits.Sigma.map f)) :=
   Localization.inverts L W _ (W.sigmaMap_mem hf)
 
-variable [W.HasRightCalculusOfFractions]
+variable [HasCoproductsOfShape J C] [W.HasRightCalculusOfFractions]
 
 include W in
 /-- Morphisms from the image of a coproduct to the image of an object are equal if they agree on the
