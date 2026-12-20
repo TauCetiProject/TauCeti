@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.RingTheory.Nilpotent.GeomSum
+import TauCeti.RingTheory.Nilpotent.Units
 
 /-!
 # The monodromy operator of a quasi-unipotent unit
@@ -68,14 +69,18 @@ theorem isQuasiUnipotent_conj_iff {u : Aˣ} (v : Aˣ) :
   simp only [isQuasiUnipotent_iff, _root_.conj_pow, Units.val_mul,
     isNilpotent_conj_sub_one_iff]
 
+private theorem isNilpotent_pow_pow_sub_one {u : Aˣ} {m : ℕ}
+    (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) (q : ℕ) :
+    IsNilpotent ((((u ^ q) ^ m : Aˣ) : A) - 1) := by
+  rw [pow_right_comm]
+  simpa only [Units.val_pow_eq_pow_val] using h.isNilpotent_pow_sub_one q
+
 /-- A nonzero power of a unit is quasi-unipotent if and only if the unit is quasi-unipotent. -/
 theorem isQuasiUnipotent_pow_iff {u : Aˣ} {q : ℕ} (hq : q ≠ 0) :
     IsQuasiUnipotent (u ^ q) ↔ IsQuasiUnipotent u := by
   simp only [isQuasiUnipotent_iff]
   refine ⟨fun ⟨m, hm, h⟩ ↦ ⟨q * m, mul_ne_zero hq hm, by rwa [pow_mul]⟩,
-    fun ⟨m, hm, h⟩ ↦ ⟨m, hm, ?_⟩⟩
-  rw [pow_right_comm]
-  simpa only [Units.val_pow_eq_pow_val] using h.isNilpotent_pow_sub_one q
+    fun ⟨m, hm, h⟩ ↦ ⟨m, hm, isNilpotent_pow_pow_sub_one h q⟩⟩
 
 variable [Algebra ℚ A]
 
@@ -90,16 +95,15 @@ noncomputable def monodromy (u : Aˣ) : A :=
 theorem monodromy_eq_zero {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) : monodromy u = 0 := by
   rw [monodromy, dite_eq_right hu]
 
-private theorem log_pow {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) (k : ℕ) :
-    log ((u ^ k : Aˣ) : A) = (k : ℚ) • log (u : A) := by
-  rw [← zpow_natCast, log_zpow _ h, natCast_zsmul, Nat.cast_smul_eq_nsmul]
+private theorem inv_natCast_smul_nsmul {m : ℕ} (hm : m ≠ 0) (x : A) :
+    (m : ℚ)⁻¹ • m • x = x := by
+  rw [← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.mpr hm)]
 
 private theorem inv_smul_log_pow_mul {u : Aˣ} {m k : ℕ} (hk : k ≠ 0)
     (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
     ((m * k : ℕ) : ℚ)⁻¹ • log ((u ^ (m * k) : Aˣ) : A) =
       (m : ℚ)⁻¹ • log ((u ^ m : Aˣ) : A) := by
-  rw [pow_mul, log_pow h, Nat.cast_mul, _root_.mul_inv, mul_smul,
-    inv_smul_smul₀ (Nat.cast_ne_zero.mpr hk)]
+  rw [pow_mul, log_pow _ h, Nat.cast_mul, _root_.mul_inv, mul_smul, inv_natCast_smul_nsmul hk]
 
 /-- **The monodromy operator does not depend on the exponent.** -/
 theorem monodromy_eq {u : Aˣ} {m : ℕ} (hm : m ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
@@ -107,6 +111,12 @@ theorem monodromy_eq {u : Aˣ} {m : ℕ} (hm : m ≠ 0) (h : IsNilpotent (((u ^ 
   have hu : IsQuasiUnipotent u := ⟨m, hm, h⟩
   rw [monodromy, dite_eq_left hu, ← inv_smul_log_pow_mul hm hu.choose_spec.2,
     ← inv_smul_log_pow_mul hu.choose_spec.1 h, mul_comm]
+
+/-- If `u ^ m` is unipotent for a nonzero `m`, then `m` times the monodromy operator is the
+logarithm of `u ^ m`. -/
+theorem nsmul_monodromy {u : Aˣ} {m : ℕ} (hm : m ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
+    m • monodromy u = log ((u ^ m : Aˣ) : A) := by
+  rw [monodromy_eq hm h, smul_comm, inv_natCast_smul_nsmul hm]
 
 /-- The monodromy operator is nilpotent. -/
 theorem isNilpotent_monodromy (u : Aˣ) : IsNilpotent (monodromy u) := by
@@ -118,13 +128,11 @@ theorem isNilpotent_monodromy (u : Aˣ) : IsNilpotent (monodromy u) := by
 private theorem monodromy_pow_of_isQuasiUnipotent {u : Aˣ} (hu : IsQuasiUnipotent u) (q : ℕ) :
     monodromy (u ^ q) = q • monodromy u := by
   obtain ⟨m, hm, h⟩ := hu
-  have h' : IsNilpotent ((((u ^ q) ^ m : Aˣ) : A) - 1) := by
-    rw [pow_right_comm]
-    simpa only [Units.val_pow_eq_pow_val] using h.isNilpotent_pow_sub_one q
-  rw [monodromy_eq hm h', monodromy_eq hm h, pow_right_comm, log_pow h, Nat.cast_smul_eq_nsmul,
-    smul_comm]
+  rw [monodromy_eq hm (isNilpotent_pow_pow_sub_one h q), monodromy_eq hm h, pow_right_comm,
+    log_pow _ h, smul_comm]
 
 /-- The monodromy operator of a power. -/
+@[simp]
 theorem monodromy_pow (u : Aˣ) (q : ℕ) : monodromy (u ^ q) = q • monodromy u := by
   by_cases hu : IsQuasiUnipotent u
   · exact monodromy_pow_of_isQuasiUnipotent hu q
@@ -135,14 +143,15 @@ theorem monodromy_pow (u : Aˣ) (q : ℕ) : monodromy (u ^ q) = q • monodromy 
       smul_zero]
 
 /-- The monodromy operator of a conjugate. -/
+@[simp]
 theorem monodromy_conj (u v : Aˣ) :
     monodromy (v * u * v⁻¹) = v * monodromy u * (v⁻¹ : Aˣ) := by
   by_cases hu : IsQuasiUnipotent u
   · obtain ⟨m, hm, h⟩ := hu
     have h' : IsNilpotent ((((v * u * v⁻¹) ^ m : Aˣ) : A) - 1) := by
       rwa [_root_.conj_pow, Units.val_mul, Units.val_mul, isNilpotent_conj_sub_one_iff]
-    rw [monodromy_eq hm h', monodromy_eq hm h, _root_.conj_pow, Units.val_mul, Units.val_mul,
-      log_conj, mul_smul_comm, smul_mul_assoc]
+    rw [monodromy_eq hm h', monodromy_eq hm h, _root_.conj_pow]
+    simp [log_conj]
   · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt (isQuasiUnipotent_conj_iff v).mp hu), mul_zero,
       zero_mul]
 
@@ -178,9 +187,7 @@ theorem commute_finitePart_monodromy (u : Aˣ) :
     Commute (finitePart u : A) (monodromy u) := by
   have h : Commute (nilpotentExpUnit (isNilpotent_monodromy u) : A) (monodromy u) := by
     rw [coe_nilpotentExpUnit]
-    obtain ⟨c, hc, he⟩ := exists_commute_mul_eq_exp_sub_one (isNilpotent_monodromy u)
-    rw [← sub_add_cancel (exp (monodromy u)) 1, ← he]
-    exact ((Commute.refl _).mul_left hc.symm).add_left (Commute.one_left _)
+    exact (Commute.refl (monodromy u)).nilpotentExp_right.symm
   exact (commute_monodromy u).mul_left h.units_inv_left
 
 /-- The part of finite order has finite order. -/
@@ -191,8 +198,7 @@ theorem isOfFinOrder_finitePart {u : Aˣ} (hu : IsQuasiUnipotent u) :
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨m, Nat.pos_of_ne_zero hm, ?_⟩
   rw [finitePart, hc.inv_right.mul_pow, inv_pow, _root_.mul_inv_eq_one]
   refine Units.ext ?_
-  rw [nilpotentExpUnit_pow, coe_nilpotentExpUnit, monodromy_eq hm h, ← Nat.cast_smul_eq_nsmul ℚ,
-    smul_inv_smul₀ (Nat.cast_ne_zero.mpr hm), exp_log h]
+  rw [nilpotentExpUnit_pow, coe_nilpotentExpUnit, nsmul_monodromy hm h, exp_log h]
 
 section Unique
 
@@ -220,9 +226,8 @@ theorem isQuasiUnipotent_mul_exp : IsQuasiUnipotent (v * nilpotentExpUnit hx) :=
 @[simp]
 theorem monodromy_mul_exp : monodromy (v * nilpotentExpUnit hx) = x := by
   rw [monodromy_eq hv.orderOf_pos.ne' (isNilpotent_mul_nilpotentExpUnit_pow_orderOf hx hc),
-    mul_nilpotentExpUnit_pow_orderOf hx hc, nilpotentExpUnit_pow, coe_nilpotentExpUnit,
-    log_exp (hx.smul _), ← Nat.cast_smul_eq_nsmul ℚ,
-    inv_smul_smul₀ (Nat.cast_ne_zero.mpr hv.orderOf_pos.ne')]
+    mul_nilpotentExpUnit_pow_orderOf hx hc, nilpotentExpUnit_pow]
+  rw [coe_nilpotentExpUnit, log_exp (hx.smul _), inv_natCast_smul_nsmul hv.orderOf_pos.ne']
 
 /-- **Uniqueness of the part of finite order.** -/
 @[simp]
@@ -232,17 +237,13 @@ theorem finitePart_mul_exp : finitePart (v * nilpotentExpUnit hx) = v := by
 
 end Unique
 
-private theorem conj_nilpotentExpUnit_eq_pow {F : Aˣ} {x : A} (hx : IsNilpotent x) {q : ℕ}
-    (h : F * x * (F⁻¹ : Aˣ) = q • x) : F * nilpotentExpUnit hx * F⁻¹ = nilpotentExpUnit hx ^ q := by
-  rw [nilpotentExpUnit_pow, conj_nilpotentExpUnit F hx (hx.smul q) h]
-
 /-- The part of finite order satisfies the tame relation. -/
 theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
     F * finitePart u * F⁻¹ = finitePart u ^ q := by
   have hN := isNilpotent_monodromy u
   have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
   rw [finitePart, hc.inv_right.mul_pow, inv_pow, ← h,
-    ← conj_nilpotentExpUnit_eq_pow hN (conj_monodromy_of_conj_eq_pow h)]
+    ← conj_nilpotentExpUnit_eq_pow F hN (conj_monodromy_of_conj_eq_pow h)]
   group
 
 /-- If `v` satisfies the tame relation and `F * x * F⁻¹ = q • x`, where the nilpotent element `x`
@@ -251,7 +252,7 @@ theorem conj_mul_exp_of_conj_eq_pow {v F : Aˣ} {x : A} (hx : IsNilpotent x)
     (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
     (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
     F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
-  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← conj_nilpotentExpUnit_eq_pow hx hF, ← h]
+  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← conj_nilpotentExpUnit_eq_pow F hx hF, ← h]
   group
 
 end Units

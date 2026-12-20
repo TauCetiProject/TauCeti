@@ -55,6 +55,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
   of `x`.
 * `TauCeti.exp_zsmul_smul_mem`: `exp (t • x)` preserves an additive subgroup that the divided
   powers of `x` preserve.
+* `Commute.nilpotentExp_right`: an element that commutes with `x` commutes with `exp x`.
 * `TauCeti.nilpotentExpUnit`: the exponential of a nilpotent element as a unit, with its powers
   (`TauCeti.nilpotentExpUnit_pow`) and its conjugates (`TauCeti.conj_nilpotentExpUnit`).
 * `TauCeti.expSMulHom`: the homomorphism from the additive monoid of a commutative scalar semiring
@@ -184,6 +185,12 @@ theorem exists_commute_mul_eq_exp_sub_one {a : A} (ha : IsNilpotent a) :
 
 end IsNilpotent
 
+/-- An element that commutes with `b` commutes with the finite exponential of `b`. -/
+theorem Commute.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a b : A} (h : Commute a b) :
+    Commute a (IsNilpotent.exp b) := by
+  rw [IsNilpotent.exp]
+  exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _
+
 namespace TauCeti
 
 open IsNilpotent
@@ -214,31 +221,6 @@ theorem coe_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
 theorem coe_inv_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
     (((nilpotentExpUnit hx)⁻¹ : Aˣ) : A) = exp (-x) :=
   (rfl)
-
-/-- A power of the unit `exp x` is the unit `exp (m • x)`. -/
-theorem nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
-    nilpotentExpUnit hx ^ m = nilpotentExpUnit (hx.smul m) := by
-  induction m with
-  | zero => exact Units.ext (by simp)
-  | succ m ih =>
-    refine Units.ext ?_
-    rw [_root_.pow_succ, ih, Units.val_mul]
-    simp only [coe_nilpotentExpUnit, succ_nsmul]
-    exact (exp_add_of_commute ((Commute.refl x).smul_left m) (hx.smul m) hx).symm
-
-/-- The unit `exp x` is compatible with conjugation by a unit. -/
-theorem conj_nilpotentExpUnit (v : Aˣ) {x y : A} (hx : IsNilpotent x) (hy : IsNilpotent y)
-    (h : v * x * (v⁻¹ : Aˣ) = y) :
-    v * nilpotentExpUnit hx * v⁻¹ = nilpotentExpUnit hy := by
-  have e := map_exp hx (MulSemiringAction.toRingHom (ConjAct Aˣ) A (ConjAct.toConjAct v))
-  refine Units.ext ?_
-  simpa [ConjAct.units_smul_def, h] using e
-
-/-- A unit that commutes with `x` commutes with the unit `exp x`. -/
-theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Commute (u : A) x) :
-    Commute u (nilpotentExpUnit hx) := by
-  have e := conj_nilpotentExpUnit u hx hx (by rw [h.eq, mul_assoc, Units.mul_inv, mul_one])
-  rwa [mul_inv_eq_iff_eq_mul] at e
 
 /-- The homomorphism `t ↦ exp (t • x)` from the additive monoid of a commutative scalar semiring
 to the units, attached to a nilpotent element `x`. For scalars forming a ring this is the
@@ -298,6 +280,33 @@ theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
       nilpotentExpUnit hx ^ m := by
   simpa only [← ofAdd_nsmul, nsmul_eq_mul, mul_one, expSMulHom_ofAdd_one] using
     (expSMulHom R hx).map_pow (Multiplicative.ofAdd 1) m
+
+/-- A power of the unit `exp x` is the unit `exp (m • x)`. -/
+theorem nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
+    nilpotentExpUnit hx ^ m = nilpotentExpUnit (hx.smul m) :=
+  (expSMulHom_ofAdd_natCast ℕ hx m).symm.trans (expSMulHom_apply ℕ hx _)
+
+/-- The unit `exp x` is compatible with conjugation by a unit. -/
+theorem conj_nilpotentExpUnit (v : Aˣ) {x y : A} (hx : IsNilpotent x) (hy : IsNilpotent y)
+    (h : v * x * (v⁻¹ : Aˣ) = y) :
+    v * nilpotentExpUnit hx * v⁻¹ = nilpotentExpUnit hy := by
+  let conj : A →+* A := MulSemiringAction.toRingHom (ConjAct Aˣ) A (ConjAct.toConjAct v)
+  have conj_apply (a : A) : conj a = v * a * (v⁻¹ : Aˣ) := ConjAct.units_smul_def _ a
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, coe_nilpotentExpUnit, coe_nilpotentExpUnit, ← conj_apply,
+    map_exp hx conj, conj_apply, h]
+
+/-- If conjugation by a unit multiplies `x` by a natural number `q`, then it sends the unit `exp x`
+to its `q`-th power. -/
+theorem conj_nilpotentExpUnit_eq_pow (v : Aˣ) {x : A} (hx : IsNilpotent x) {q : ℕ}
+    (h : v * x * (v⁻¹ : Aˣ) = q • x) :
+    v * nilpotentExpUnit hx * v⁻¹ = nilpotentExpUnit hx ^ q := by
+  rw [nilpotentExpUnit_pow, conj_nilpotentExpUnit v hx (hx.smul q) h]
+
+/-- A unit that commutes with `x` commutes with the unit `exp x`. -/
+theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Commute (u : A) x) :
+    Commute u (nilpotentExpUnit hx) :=
+  Commute.units_of_val (by simpa only [coe_nilpotentExpUnit] using h.nilpotentExp_right)
 
 end TauCeti
 

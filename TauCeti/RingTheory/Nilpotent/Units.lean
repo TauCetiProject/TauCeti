@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Unipotent units
 
-A unit differs from one by a nilpotent element exactly when its inverse does.
+A unit differs from one by a nilpotent element exactly when its inverse does, and exactly when each
+of its conjugates does.
 -/
 
 public section
@@ -23,3 +25,13 @@ public section
       (Commute.units_val (Commute.refl g).inv_left).sub_right (Commute.one_right _)
     simpa [mul_sub] using (hc.isNilpotent_mul_left hg).neg
   exact ⟨fun h ↦ inv_inv u ▸ inv u⁻¹ h, inv u⟩
+
+/-- A conjugate of a unit is unipotent if and only if the unit is unipotent. -/
+@[simp]
+theorem Units.isNilpotent_conj_sub_one_iff {R : Type*} [Ring R] (v w : Rˣ) :
+    IsNilpotent ((v : R) * w * (v⁻¹ : Rˣ) - 1) ↔ IsNilpotent ((w : R) - 1) := by
+  let conj : R →+* R := MulSemiringAction.toRingHom (ConjAct Rˣ) R (ConjAct.toConjAct v)
+  have conj_apply (a : R) : conj a = v * a * (v⁻¹ : Rˣ) := ConjAct.units_smul_def _ a
+  have hinj : Function.Injective conj := MulAction.injective (ConjAct.toConjAct v)
+  have h : conj (w - 1) = v * w * (v⁻¹ : Rˣ) - 1 := by rw [map_sub, map_one, conj_apply]
+  rw [← h, IsNilpotent.map_iff hinj]

@@ -39,7 +39,7 @@ These two formulas are adapted from `yuma-mizuno-lean/Mei`, commit
 (Apache 2.0).
 Conjugation by a unit commutes with the finite logarithm (`Units.log_conj`), and the logarithm of
 an integral power of a unipotent unit is the corresponding multiple of its logarithm
-(`Units.log_zpow`).
+(`Units.log_zpow`, and `Units.log_pow` for natural exponents).
 
 ## References
 
@@ -302,5 +302,12 @@ theorem log_zpow {A : Type*} [Ring A] [Algebra ℚ A]
     (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℤ) :
     IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
   rw [← exp_zsmul_log u hu n, IsNilpotent.log_exp ((IsNilpotent.isNilpotent_log hu).smul n)]
+
+/-- The finite logarithm of a power of a unipotent unit is the corresponding multiple of its
+logarithm. -/
+theorem log_pow {A : Type*} [Ring A] [Algebra ℚ A]
+    (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℕ) :
+    IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
+  rw [← zpow_natCast, log_zpow u hu, natCast_zsmul]
 
 end Units
