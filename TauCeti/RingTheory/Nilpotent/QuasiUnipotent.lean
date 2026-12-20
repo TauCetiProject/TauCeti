@@ -274,14 +274,26 @@ theorem finitePart_mul_exp : finitePart (v * nilpotentExpUnit hx) = v := by
 
 end Unique
 
+/-- The part of finite order of a conjugate. -/
+@[simp]
+theorem finitePart_conj (u v : Aˣ) : finitePart (v * u * v⁻¹) = v * finitePart u * v⁻¹ := by
+  rw [finitePart, finitePart, ← conj_nilpotentExpUnit v (isNilpotent_monodromy u)
+    (isNilpotent_monodromy _) (monodromy_conj u v).symm]
+  group
+
+/-- The part of finite order of a power. -/
+@[simp]
+theorem finitePart_pow (u : Aˣ) (q : ℕ) : finitePart (u ^ q) = finitePart u ^ q := by
+  have hN := isNilpotent_monodromy u
+  have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
+  have hq : nilpotentExpUnit (isNilpotent_monodromy (u ^ q)) = nilpotentExpUnit hN ^ q := by
+    simp only [nilpotentExpUnit_pow, monodromy_pow]
+  rw [finitePart, finitePart, hq, hc.inv_right.mul_pow, inv_pow]
+
 /-- The part of finite order satisfies the tame relation. -/
 theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
     F * finitePart u * F⁻¹ = finitePart u ^ q := by
-  have hN := isNilpotent_monodromy u
-  have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
-  rw [finitePart, hc.inv_right.mul_pow, inv_pow, ← h,
-    ← conj_nilpotentExpUnit_eq_pow F hN (conj_monodromy_of_conj_eq_pow h)]
-  group
+  rw [← finitePart_conj, h, finitePart_pow]
 
 /-- If `v` satisfies the tame relation and `F * x * F⁻¹ = q • x`, where the nilpotent element `x`
 commutes with `v`, then `v * exp x` satisfies the tame relation. -/
