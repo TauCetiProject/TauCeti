@@ -63,6 +63,8 @@ inequality on the ball to pass from `‖∇u‖_{L¹(B)}` to `‖∇u‖_{Lᵖ(B
   oscillation of `u ∈ W^{1,p}(Ω)` on a ball, for every exponent `p`.
 * `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le`: the scale-invariant bound for
   `p = n`, which places `W^{1,n}(Ω)` in `BMO(Ω)`.
+* `TauCeti.two_pow_mul_measure_ball_rpow_ne_top`: the constant `2^(n + 1) ω^(-1/n)` of that
+  bound is finite.
 * `TauCeti.W1p.bmoSeminorm_value_le`: the embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)` with its constant.
 * `TauCeti.W1p.memBMO_value`: `W^{1,p}(ℝⁿ) ⊆ BMO(ℝⁿ)` for `p ≥ n`.
 * `TauCeti.W1p0.bmoSeminorm_indicator_value_le`: the embedding of `W^{1,n}_0(Ω)`, extended by
@@ -149,6 +151,14 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow {x :
         rw [mul_div_assoc, mul_div_assoc, hpow]
         ring
 
+omit [BorelSpace E] in
+/-- The constant `2^(n + 1) ω^(-1/n)`, where `ω = μ(B(0, 1))`, of the scale-invariant mean
+oscillation bound `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le` is finite. -/
+theorem two_pow_mul_measure_ball_rpow_ne_top :
+    2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
+  ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_ne_zero
+    (measure_ball_pos mu 0 one_pos).ne' measure_ball_lt_top.ne)
+
 /-- **`W^{1,n}(Ω)` has bounded mean oscillation.** If `u ∈ W^{1,n}(Ω)`, where `n` is the
 dimension, then on every ball `B ⊆ Ω`
 
@@ -217,9 +227,7 @@ theorem W1p.memBMO_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p mu (
     have hgrad := (W1p.memLp_gradient u).eLpNorm_ne_top
     refine memBMO_iff.2 ⟨hmem.locallyIntegrable Fact.out,
       (W1p.bmoSeminorm_value_le hpn.symm u).trans_lt ?_⟩
-    refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ?_) hgrad.lt_top
-    exact (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu 0 one_pos).ne'
-      measure_ball_lt_top.ne).lt_top
+    exact ENNReal.mul_lt_top two_pow_mul_measure_ball_rpow_ne_top.lt_top hgrad.lt_top
   rcases eq_or_ne p ∞ with rfl | hptop
   · -- `p = ∞`: `u` is essentially bounded.
     exact hmem.memBMO
@@ -291,10 +299,10 @@ theorem W1p.exists_setLIntegral_exp_mul_abs_value_sub_setAverage_ball_le :
   set K : ℝ≥0∞ := 2 ^ (n + 1) * mu (ball (0 : EuclideanSpace ℝ ι) 1) ^ (-(n : ℝ)⁻¹) * N
   have hN : N ≠ ∞ := ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
     (Lp.eLpNorm_lt_top (W1p.gradient u))).ne
-  have hω0 : mu (ball (0 : EuclideanSpace ℝ ι) 1) ≠ 0 := (measure_ball_pos mu 0 one_pos).ne'
   have hK : K ≠ ∞ := by
-    refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) ?_) hN
-    exact ENNReal.rpow_ne_top_of_ne_zero hω0 measure_ball_lt_top.ne
+    have hC := two_pow_mul_measure_ball_rpow_ne_top (mu := mu)
+    rw [finrank_euclideanSpace] at hC
+    exact ENNReal.mul_ne_top hC hN
   have hint : IntegrableOn (W1p.value u) (ball x₀ R) mu := by
     have : IsFiniteMeasure (mu.restrict (ball x₀ R)) :=
       isFiniteMeasure_restrict.2 measure_ball_lt_top.ne

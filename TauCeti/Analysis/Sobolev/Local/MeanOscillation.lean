@@ -104,15 +104,6 @@ private theorem setLAverage_enorm_sub_setAverage_ball_le_real {Ω : Opens E} {u 
   exact eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) hDp.aestronglyMeasurable
     (hgv'.mono fun y hy => by rw [hy, LinearIsometryEquiv.norm_map])
 
-omit [Nontrivial E] [BorelSpace E] in
-/-- The constant of `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le` is finite. -/
-private theorem two_pow_mul_measure_ball_rpow_ne_top :
-    2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ := by
-  refine ENNReal.mul_ne_top (by simp) ?_
-  rw [ENNReal.rpow_neg]
-  exact ENNReal.inv_ne_top.2
-    (ENNReal.rpow_pos (measure_ball_pos μ 0 one_pos) measure_ball_lt_top.ne).ne'
-
 variable [FiniteDimensional ℝ F]
 
 /-- **The mean oscillation of a vector-valued critical Sobolev map on a ball.** There is a constant
