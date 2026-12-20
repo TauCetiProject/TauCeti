@@ -35,6 +35,9 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
+* `SimpleGraph.edgeFinset_pathGraph_add_one`, `SimpleGraph.prod_edgeFinset_pathGraph_add_one`,
+  `SimpleGraph.sum_edgeFinset_pathGraph_add_one`: the edges of `pathGraph (m + 1)` as an image of
+  `Fin m`, and products or sums over them.
 * `SimpleGraph.reachable_induce_pathGraph`: two vertices of an induced subgraph of a path graph
   are reachable when the whole interval between them lies in the vertex set.
 * `SimpleGraph.IsTree.nonempty_iso_pathGraph_of_degree_le_two`: a finite tree of maximum degree two
@@ -107,6 +110,34 @@ theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborS
       (if 0 < (v : ℕ) then 1 else 0) + (if (v : ℕ) + 1 < n then 1 else 0) := by
   rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
   split_ifs <;> rfl
+
+/-! ## Edges of a path graph -/
+
+/-- **Edges of a path graph**: the edges of `pathGraph (m + 1)` are the pairs of consecutive
+vertices `k` and `k + 1`, for `k : Fin m`. -/
+theorem edgeFinset_pathGraph_add_one (m : ℕ) [Fintype (pathGraph (m + 1)).edgeSet] :
+    (pathGraph (m + 1)).edgeFinset = Finset.univ.image fun k : Fin m ↦ s(k.castSucc, k.succ) := by
+  ext e
+  induction e using Sym2.ind with | _ x y => ?_
+  simp only [mem_edgeFinset, mem_edgeSet, pathGraph_adj, Finset.mem_image, Finset.mem_univ,
+    true_and, Sym2.eq_iff, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]
+  refine ⟨fun h ↦ ?_, by grind⟩
+  rcases h with h | h
+  · exact ⟨⟨x, by omega⟩, .inl ⟨rfl, h⟩⟩
+  · exact ⟨⟨y, by omega⟩, .inr ⟨rfl, h⟩⟩
+
+/-- **Product over the edges of a path graph**: a product over the edges of `pathGraph (m + 1)` is
+the product over `k : Fin m` of the factors at the edges joining `k` and `k + 1`. -/
+@[to_additive sum_edgeFinset_pathGraph_add_one
+/-- **Sum over the edges of a path graph**: a sum over the edges of `pathGraph (m + 1)` is the sum
+over `k : Fin m` of the terms at the edges joining `k` and `k + 1`. -/]
+theorem prod_edgeFinset_pathGraph_add_one {M : Type*} [CommMonoid M] {m : ℕ}
+    [Fintype (pathGraph (m + 1)).edgeSet] (f : Sym2 (Fin (m + 1)) → M) :
+    ∏ e ∈ (pathGraph (m + 1)).edgeFinset, f e = ∏ k : Fin m, f s(k.castSucc, k.succ) := by
+  rw [edgeFinset_pathGraph_add_one, Finset.prod_image]
+  intro k _ l _ h
+  simp only [Sym2.eq_iff, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at h
+  omega
 
 /-! ## Reachability in induced subgraphs of a path graph -/
 

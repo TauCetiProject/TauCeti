@@ -16,7 +16,7 @@ import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
-import TauCeti.Combinatorics.SimpleGraph.PathGraph.AlgebraicConnectivity
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.DiscreteWirtinger
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!

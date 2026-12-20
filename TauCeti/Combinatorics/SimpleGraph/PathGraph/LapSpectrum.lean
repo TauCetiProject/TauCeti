@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.NodalDomain
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
-import TauCeti.Combinatorics.SimpleGraph.PathGraph.Edges
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
