@@ -35,6 +35,9 @@ completion `Λ̂_A` meaningful degree by degree, as needed for the plethystic ex
   `n` and `g` with `λᵏ g ∈ 𝒜 (k • i)` for every `k ≠ 0`.
 * `TauCeti.SymmetricFunction.plethysm_mem_degreeIdeal`: `f[g]` has no components of degree less
   than `n * d` for `f` of degree `n` and `g` without components of degree less than `d`.
+* `TauCeti.SymmetricFunction.decompose_plethysm_eq_zero_of_lt`: for a grading by `ℕ`, the
+  components of `f[g]` of degree less than `n * d` vanish for `f` of degree `n` and `g` without
+  components of degree less than `d`.
 * `TauCeti.SymmetricFunction.plethysm_symmetricFunction_mem_summand`: in the symmetric functions,
   `f[g]` has degree `n * d` for `f` of degree `n` and `g` of degree `d`.
 * `TauCeti.SymmetricFunction.plethysm_symmetricFunction_apply_eq_zero_of_lt`: in the symmetric
@@ -95,6 +98,28 @@ theorem plethysm_mem_degreeIdeal {ι S : Type*} [AddMonoid ι] [DecidableEq ι] 
         lambda_mem_degreeIdeal 𝒜 δ hneg hΛ hg k) hf
   simpa only [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul] using h
 
+/-- **The plethysm has no components below the product of the degrees**, for a grading by `ℕ` in
+which the positive λ-operations scale degrees, `λᵏ` sending `ℬ i` into `ℬ (k * i)` for `k ≠ 0`: if
+the components of `g` of degree less than `d` vanish, then so do the components of `f[g]` of degree
+less than `n * d`, for every symmetric function `f` of degree `n`. -/
+theorem decompose_plethysm_eq_zero_of_lt {S : Type*} [CommSemiring S] [Algebra S B]
+    (ℬ : ℕ → Submodule S B) [GradedAlgebra ℬ]
+    (hΛ : ∀ k ≠ 0, ∀ i, ∀ x ∈ ℬ i, Λ.lambda k x ∈ ℬ (k * i)) {d : ℕ} {g : B}
+    (hg : ∀ m < d, (decompose ℬ g m : B) = 0) {n : ℕ} {f : SymmetricFunction R}
+    (hf : f ∈ summand R (fun k => stableSymmetricSubmodule R k) n) {k : ℕ} (hk : k < n * d) :
+    (decompose ℬ (plethysm R Λ g f) k : B) = 0 := by
+  have hneg : ∀ i, Nat.castAddMonoidHom ℤ i < 0 → ℬ i = ⊥ := fun i hi => by
+    rw [Nat.coe_castAddMonoidHom] at hi
+    omega
+  -- For a grading by `ℕ`, membership in the degree ideals is the vanishing of components.
+  have key {x : B} {m : ℕ} :
+      x ∈ GradedAlgebra.degreeIdeal ℬ (Nat.castAddMonoidHom ℤ) hneg m ↔
+        ∀ i < m, (decompose ℬ x i : B) = 0 := by
+    simp only [GradedAlgebra.mem_degreeIdeal_iff, TauCeti.DirectSum.mem_degreeTail_iff,
+      Nat.coe_castAddMonoidHom, Nat.cast_lt]
+  exact key.1 (plethysm_mem_degreeIdeal ℬ _ hneg (fun k hk i x hx => by
+    simpa only [smul_eq_mul] using hΛ k hk i x hx) (key.2 hg) hf) k hk
+
 end Graded
 
 section SymmetricFunction
@@ -122,20 +147,11 @@ degree less than `n` vanish when `g` has no constant term. -/
 theorem plethysm_symmetricFunction_apply_eq_zero_of_lt {n d : ℕ} {f g : SymmetricFunction A}
     (hf : f ∈ summand A (fun k => stableSymmetricSubmodule A k) n) (hg : ∀ m < d, g m = 0)
     {k : ℕ} (hk : k < n * d) : plethysm A (symmetricFunction Λ) g f k = 0 := by
-  have hneg : ∀ i, Nat.castAddMonoidHom ℤ i < 0 →
-      summand A (fun k => stableSymmetricSubmodule A k) i = ⊥ :=
-    fun i hi => by
-      rw [Nat.coe_castAddMonoidHom] at hi
-      omega
-  -- For the degree ideals of the symmetric functions, membership is the vanishing of components.
-  have key {x : SymmetricFunction A} {m : ℕ} :
-      x ∈ GradedAlgebra.degreeIdeal (summand A fun k => stableSymmetricSubmodule A k)
-        (Nat.castAddMonoidHom ℤ) hneg m ↔ ∀ i < m, x i = 0 := by
-    simp only [GradedAlgebra.mem_degreeIdeal_iff, TauCeti.DirectSum.mem_degreeTail_summand_iff,
-      Nat.coe_castAddMonoidHom, Nat.cast_lt]
-  refine key.1 (plethysm_mem_degreeIdeal _ _ hneg (fun k _ _ _ hx => ?_) (key.2 hg) hf) k hk
-  rw [smul_eq_mul]
-  exact symmetricFunction_lambda_mem_summand Λ hx k
+  have h := decompose_plethysm_eq_zero_of_lt (Λ := symmetricFunction Λ)
+    (summand A fun k => stableSymmetricSubmodule A k)
+    (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
+    (fun m hm => by rw [coe_decompose_summand, hg m hm, map_zero]) hf hk
+  rwa [coe_decompose_summand, map_eq_zero_iff _ (of_injective k)] at h
 
 end SymmetricFunction
 

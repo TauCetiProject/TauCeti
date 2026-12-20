@@ -108,15 +108,11 @@ by brackets. -/
 theorem apply_centerProjection_of_forall_apply_lie_eq_zero {M : Type*} [AddCommGroup M]
     [Module R M] {f : L →ₗ[R] M} (hf : ∀ x y : L, f ⁅x, y⁆ = 0) (x : L) :
     f (centerProjection h x) = f x := by
-  have hle : (derivedSeries R L 1 : Submodule R L) ≤ LinearMap.ker f := by
-    rw [coe_derivedSeries_one_eq, Submodule.span_le]
-    rintro _ ⟨y, z, rfl⟩
-    exact hf y z
   have hx : x - centerProjection h x ∈ derivedSeries R L 1 :=
     (centerProjection_apply_eq_zero_iff h).1 <| by
       rw [map_sub, centerProjection_centerProjection, sub_self]
   rw [eq_comm, ← sub_eq_zero, ← map_sub]
-  exact hle hx
+  exact derivedSeries_one_le_ker f hf hx
 
 /-- **The projection onto the centre commutes with Lie algebra automorphisms**,
 `p_𝔷 (e x) = e (p_𝔷 x)`: an automorphism preserves both the centre and the derived algebra. -/

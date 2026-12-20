@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
@@ -43,6 +44,8 @@ operator makes sense for symbols without compact spatial support
   through ψᵢ)`.
 * `TauCeti.chartSobolevQuantization_toChartSobolevSpace`: on smooth functions it is the patched
   quantization `u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`.
+* `TauCeti.chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization`: for classical
+  symbols, this is the sum of the chart quantizations `OpenPartialHomeomorph.chartQuantization`.
 * `TauCeti.chartSobolevInclusion_comp_chartSobolevQuantization`: raising the order of the symbols
   is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.chartSobolevQuantization_comp_chartSobolevInclusion`: the chart quantization commutes
@@ -219,6 +222,23 @@ theorem chartSobolevQuantization_toChartSobolevSpace
   -- `Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))`.
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ (congrArg _ (ContMDiffMap.ext fun x ↦ ?_))
   simp only [ContMDiffMap.coe_ofContDiff, HasCompactSupport.toSchwartzMap_toFun]
+
+variable {φ} in
+/-- **Chart quantizations of classical symbols on smooth functions.** For classical symbols `cᵢ`,
+the chart quantization on the Sobolev scale is, on smooth functions, the sum over the charts of the
+chart quantizations `u ↦ (θᵢ · Op(cᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ` of the `cᵢ`
+(`OpenPartialHomeomorph.chartQuantization`), each a classical pseudodifferential operator of order
+`m` (`OpenPartialHomeomorph.chartQuantization_mem_classicalPseudodifferentialOperators`). -/
+theorem chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) (c : ι → ClassicalSymbol n ℂ ℂ m)
+    (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport) (r : ℝ)
+    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    chartSobolevQuantization he φ θ ψ (fun i ↦ (c i).toSymbol) hc r (toChartSobolevSpace he φ r u) =
+      toChartSobolevSpace he φ (r - m)
+        ((∑ i, (e i).chartQuantization (he i) (θ i) (ψ i) (c i)) u) := by
+  rw [chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ]
+  simp only [patchedSymbolQuantization_apply, LinearMap.sum_apply,
+    chartQuantization_eq_complexCutoffPullback]
 
 /-- The chart quantization on the Sobolev scale is additive in the symbols, so it takes
 differences of symbols to differences of operators. -/

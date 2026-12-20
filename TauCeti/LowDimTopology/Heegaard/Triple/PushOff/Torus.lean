@@ -34,8 +34,10 @@ right of `β`, and `B₂` over `1 / 4 < y < 3 / 4`. The curve `α` cuts `B₁` i
 below it, and it cuts the annulus outside the bigons into a disc `H`. In
 `TauCeti.HeegaardTripleRegionSystem.torusPushOffTriple` the regions `H`, `Δ`, `Δ'`, `B₂` are
 `0, 1, 2, 3 : Fin 4`, the basepoint lies in `H`, and the points `θ₀`, `θ₁` are `0, 1 : Fin 2`.
-As for the other region systems, the identification of the labels with the complementary regions
-of the three curves is geometric and is not formalized here.
+The identification of these labels with the complementary regions of the three curves, and of
+the labels to either side of each arc
+(`TauCeti.HeegaardTripleRegionSystem.torusPushOffTriple_alphaLeft_inl` and its companions) with
+the regions of the torus, is `TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Region`.
 
 The boundary of `Δ`, oriented with `Δ` on its left, runs along `α` from `x₀` to `w₀`, along `γ`
 from `w₀` to `θ₀` and along `β` back to `x₀`, so `Δ` is a triangle domain with corners `x₀`,
@@ -114,6 +116,8 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
 * `hatTriangleMap_torusPushOffTriple_single_theta_zero` and
   `minusTriangleMap_torusPushOffTriple_single_theta_zero`: the triangle maps send `x₀ ⊗ θ₀` to
   `w₀`, and by their `theta_one` counterparts `x₀ ⊗ θ₁` to `0`.
+* `torusPushOffTriple_alphaLeft_inl` and its fifteen companions: the regions to either side of each
+  arc.
 
 ## References
 
@@ -667,6 +671,112 @@ theorem minusTriangleMap_torusPushOffTriple_single_theta_one (a b : (ZMod 2)[X])
   simp
 
 end TriangleMap
+
+section SideLabel
+
+/-! ### The regions to either side of the arcs
+
+Along `α` the points are `x₀ = .inl ()` and `w₀ = .inr ()`; along `β` and `γ`, both oriented by
+increasing `y`, they are `x₀`, `θ₀ = .inr 0`, `θ₁ = .inr 1` and `w₀`, `θ₀ = .inl 0`, `θ₁ = .inl 1`.
+The regions `H`, `Δ`, `Δ'`, `B₂` are `0, 1, 2, 3`. -/
+
+/-- The `α`-arc from `x₀` to `w₀` has the small triangle `Δ` on its left. -/
+@[simp]
+theorem torusPushOffTriple_alphaLeft_inl (u : Unit) :
+    torusPushOffTriple.alphaLeft (.inl u) = 1 := by
+  simp [torusPushOffTriple]
+
+/-- The `α`-arc from `w₀` to `x₀` has the disc `H` on its left. -/
+@[simp]
+theorem torusPushOffTriple_alphaLeft_inr (u : Unit) :
+    torusPushOffTriple.alphaLeft (.inr u) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `α`-arc from `x₀` to `w₀` has the triangle `Δ'` on its right. -/
+@[simp]
+theorem torusPushOffTriple_alphaRight_inl (u : Unit) :
+    torusPushOffTriple.alphaRight (.inl u) = 2 := by
+  simp [torusPushOffTriple]
+
+/-- The `α`-arc from `w₀` to `x₀` has the disc `H` on its right. -/
+@[simp]
+theorem torusPushOffTriple_alphaRight_inr (u : Unit) :
+    torusPushOffTriple.alphaRight (.inr u) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `β`-arc from `x₀` to `θ₀` has the disc `H` on its left. -/
+@[simp]
+theorem torusPushOffTriple_betaLeft_inl (u : Unit) :
+    torusPushOffTriple.betaLeft (.inl u) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `β`-arc from `θ₀` to `θ₁` has the bigon `B₂` on its left. -/
+@[simp]
+theorem torusPushOffTriple_betaLeft_inr_zero :
+    torusPushOffTriple.betaLeft (.inr 0) = 3 := by
+  simp [torusPushOffTriple]
+
+/-- The `β`-arc from `θ₁` to `x₀` has the disc `H` on its left. -/
+@[simp]
+theorem torusPushOffTriple_betaLeft_inr_one :
+    torusPushOffTriple.betaLeft (.inr 1) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `β`-arc from `x₀` to `θ₀` has the small triangle `Δ` on its right. -/
+@[simp]
+theorem torusPushOffTriple_betaRight_inl (u : Unit) :
+    torusPushOffTriple.betaRight (.inl u) = 1 := by
+  simp [torusPushOffTriple]
+
+/-- The `β`-arc from `θ₀` to `θ₁` has the disc `H` on its right. -/
+@[simp]
+theorem torusPushOffTriple_betaRight_inr_zero :
+    torusPushOffTriple.betaRight (.inr 0) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `β`-arc from `θ₁` to `x₀` has the triangle `Δ'` on its right. -/
+@[simp]
+theorem torusPushOffTriple_betaRight_inr_one :
+    torusPushOffTriple.betaRight (.inr 1) = 2 := by
+  simp [torusPushOffTriple]
+
+/-- The `γ`-arc from `θ₀` to `θ₁` has the disc `H` on its left. -/
+@[simp]
+theorem torusPushOffTriple_gammaLeft_inl_zero :
+    torusPushOffTriple.gammaLeft (.inl 0) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `γ`-arc from `θ₁` to `w₀` has the triangle `Δ'` on its left. -/
+@[simp]
+theorem torusPushOffTriple_gammaLeft_inl_one :
+    torusPushOffTriple.gammaLeft (.inl 1) = 2 := by
+  simp [torusPushOffTriple]
+
+/-- The `γ`-arc from `w₀` to `θ₀` has the small triangle `Δ` on its left. -/
+@[simp]
+theorem torusPushOffTriple_gammaLeft_inr (u : Unit) :
+    torusPushOffTriple.gammaLeft (.inr u) = 1 := by
+  simp [torusPushOffTriple]
+
+/-- The `γ`-arc from `θ₀` to `θ₁` has the bigon `B₂` on its right. -/
+@[simp]
+theorem torusPushOffTriple_gammaRight_inl_zero :
+    torusPushOffTriple.gammaRight (.inl 0) = 3 := by
+  simp [torusPushOffTriple]
+
+/-- The `γ`-arc from `θ₁` to `w₀` has the disc `H` on its right. -/
+@[simp]
+theorem torusPushOffTriple_gammaRight_inl_one :
+    torusPushOffTriple.gammaRight (.inl 1) = 0 := by
+  simp [torusPushOffTriple]
+
+/-- The `γ`-arc from `w₀` to `θ₀` has the disc `H` on its right. -/
+@[simp]
+theorem torusPushOffTriple_gammaRight_inr (u : Unit) :
+    torusPushOffTriple.gammaRight (.inr u) = 0 := by
+  simp [torusPushOffTriple]
+
+end SideLabel
 
 end HeegaardTripleRegionSystem
 

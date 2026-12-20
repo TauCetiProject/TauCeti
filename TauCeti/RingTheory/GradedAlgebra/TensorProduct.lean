@@ -49,6 +49,9 @@ bihomogeneous projections `π i ⊗ π j` act on the total-degree pieces.
   `TauCeti.InternalGrading.instGradedMulTensorProductPiece`,
   `TauCeti.InternalGrading.instGradedMonoidTensorProductPiece`, and `TauCeti.isHomogeneous_mul'`:
   unsigned total-degree multiplication compatibility and degree-zero homogeneity of multiplication.
+* `TauCeti.InternalGrading.tensorPairAction_mem_tensorProduct`: the external action of
+  `A ⊗[R] B` on `M ⊗[R] N` adds total degrees when `A` and `B` act on `M` and `N` by graded
+  actions.
 * `TauCeti.GradedAlgebra.map_proj_eq_zero_of_mem_tensorProduct` and
   `TauCeti.GradedAlgebra.sum_map_proj_of_mem_tensorProduct`: on the degree-`n` piece of
   `A ⊗[R] B`, `π i ⊗ π j` vanishes unless `i + j = n`, and these projections over `i + j = n` sum
@@ -177,6 +180,36 @@ theorem gradedSMul_moduleRight [SetLike.GradedOne GA.piece] :
   exact GA.one_tmul_smul_mem_tensorProduct GB hb hx
 
 end GradedAction
+
+section ExternalAction
+
+variable {R A B M N ι : Type*} [AddCommMonoid ι] [DecidableEq ι]
+  [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module R N] [Module B N] [IsScalarTower R B N]
+  (GA : InternalGrading R A ι) (GB : InternalGrading R B ι)
+  (GM : InternalGrading R M ι) (GN : InternalGrading R N ι)
+  [SetLike.GradedSMul GA.piece GM.piece] [SetLike.GradedSMul GB.piece GN.piece]
+
+/-- **The external action adds total degrees.** If `A` and `B` act on `M` and `N` compatibly with
+their gradings, then `A ⊗[R] B` acts on `M ⊗[R] N` compatibly with the total-degree gradings. -/
+theorem tensorPairAction_mem_tensorProduct {i j : ι} {c : A ⊗[R] B} {x : M ⊗[R] N}
+    (hc : c ∈ (GA.tensorProduct GB).piece i) (hx : x ∈ (GM.tensorProduct GN).piece j) :
+    BialgebraModule.tensorPairAction R M N c x ∈ (GM.tensorProduct GN).piece (i + j) := by
+  refine GA.tensorProduct_piece_le_of_add_eq GB
+    (C := ((GM.tensorProduct GN).piece (i + j)).comap
+      (_root_.LinearMap.applyₗ x ∘ₗ (BialgebraModule.tensorPairAction R M N).toLinearMap))
+    (fun p q hpq a ha b hb ↦ ?_) hc
+  refine GM.tensorProduct_piece_le_of_add_eq GN
+    (C := ((GM.tensorProduct GN).piece (i + j)).comap
+      (BialgebraModule.tensorPairAction R M N (a ⊗ₜ[R] b)))
+    (fun p' q' hpq' y hy z hz ↦ ?_) hx
+  rw [Submodule.mem_comap, BialgebraModule.tensorPairAction_tmul, ← hpq, ← hpq',
+    add_add_add_comm]
+  exact GM.tmul_mem_tensorProduct GN (SetLike.GradedSMul.smul_mem ha hy)
+    (SetLike.GradedSMul.smul_mem hb hz)
+
+end ExternalAction
 
 end InternalGrading
 

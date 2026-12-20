@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.Invariant.Localization
-public import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX
+public import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Basic
 public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
