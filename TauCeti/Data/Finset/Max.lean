@@ -120,13 +120,14 @@ theorem iSup_le_max'_eq {ι α : Type*} [LinearOrder ι] [CompleteLattice α] (s
 
 /-- In a nonempty finite family, some member minimises `f` and, among the minimisers of `f`,
 minimises `g`. -/
-theorem exists_lexMin {α : Type*} (s : Finset α) (hs : s.Nonempty) (f g : α → ℕ) :
+theorem exists_lexMin {α β γ : Type*} [LinearOrder β] [LinearOrder γ]
+    (s : Finset α) (hs : s.Nonempty) (f : α → β) (g : α → γ) :
     ∃ a ∈ s, ∀ b ∈ s, f a ≤ f b ∧ (f b ≤ f a → g a ≤ g b) := by
   obtain ⟨a, ha, h⟩ := s.exists_min_image (fun x ↦ toLex (f x, g x)) hs
   refine ⟨a, ha, fun b hb ↦ ?_⟩
-  have := h b hb
-  rw [Prod.Lex.toLex_le_toLex] at this
-  omega
+  rcases Prod.Lex.toLex_le_toLex.mp (h b hb) with hlt | ⟨heq, hle⟩
+  · exact ⟨hlt.le, fun hba ↦ absurd hba hlt.not_ge⟩
+  · exact ⟨heq.le, fun _ ↦ hle⟩
 
 end Finset
 
