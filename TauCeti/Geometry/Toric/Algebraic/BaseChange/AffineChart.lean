@@ -393,3 +393,30 @@ instance uniqueFactorizationMonoid_affineChartRing_bot (R : Type*) [CommRing R]
 end RegularChart
 
 end TauCeti.Toric
+
+namespace TauCeti.Toric
+
+open _root_.AddMonoidAlgebra
+
+variable (R : Type*) [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V} (hi : IsIntegralLattice i)
+
+/-- The canonical `R`-algebra inclusion `R[P_σ] →ₐ[R] R[M]` of a toric chart ring into the
+coordinate ring of the dense torus. -/
+-- The chart algebra for localization must reduce to the map induced by the subtype.
+@[expose]
+noncomputable def chartToTorus (σ : PointedCone ℝ V) :
+    affineChartRing R hi σ →ₐ[R] AddMonoidAlgebra R (N →+ ℤ) :=
+  AddMonoidAlgebra.mapDomainAlgHom R R (dualSemigroup hi σ).subtype
+
+variable {R hi}
+@[simp] theorem chartToTorus_single (σ : PointedCone ℝ V) (m : dualSemigroup hi σ) (r : R) :
+    chartToTorus R hi σ (single m r) = single (m : N →+ ℤ) r := by simp [chartToTorus]
+theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (chartToTorus R hi σ) :=
+  AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
+@[simp] theorem chartToTorus_comp_faceAffineChartRingMap {σ τ : PointedCone ℝ V}
+    (hτσ : τ.IsFaceOf σ) :
+    (chartToTorus R hi τ).comp (faceAffineChartRingMap R hi hτσ) = chartToTorus R hi σ :=
+  AlgHom.ext (mapDomain_faceAffineChartRingMap R hi hτσ)
+
+end TauCeti.Toric

@@ -488,3 +488,30 @@ instance {S : Type*} [CommRing S] [Algebra R S] [IsReduced S] :
 end Radical
 
 end TauCeti.Toric
+
+namespace TauCeti.Toric
+
+open AddMonoidAlgebra
+
+variable (R : Type*) [CommRing R]
+
+theorem boundaryCoordinate_cancel_prod {ι Q : Type*} [AddCommGroup Q]
+    {k : ι} {t : Finset ι} (hk : k ∉ t) {y : AddMonoidAlgebra R ((ι →₀ ℕ) × Q)}
+    (hdvd : boundaryCoordinate R Q k ∣ (∏ j ∈ t, boundaryCoordinate R Q j) * y) :
+    boundaryCoordinate R Q k ∣ y := by classical
+  rw [← Ideal.mem_span_singleton, mem_span_boundaryCoordinate_iff] at hdvd ⊢; intro p hp
+  have hprod : ∀ u : Finset ι,
+      ∏ j ∈ u, boundaryCoordinate R Q j = single (∑ j ∈ u, Finsupp.single j 1, (0 : Q)) 1 := by
+    intro u
+    simp only [boundaryCoordinate_def, AddMonoidAlgebra.prod_single, Finset.prod_const_one]
+    congr 1
+    exact Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
+  have hsz : ∀ u : Finset ι, k ∉ u → (∑ j ∈ u, Finsupp.single j 1 : ι →₀ ℕ) k = 0 := by
+    intro u hu
+    rw [sum_apply]
+    exact Finset.sum_eq_zero fun j hj ↦ Finsupp.single_eq_of_ne (fun h ↦ hu (h ▸ hj))
+  have h := hdvd ((∑ j ∈ t, Finsupp.single j 1, 0) + p) <| by
+    change (∑ j ∈ t, Finsupp.single j 1 : ι →₀ ℕ) k + p.1 k = 0; rw [hsz t hk, hp, add_zero]
+  rwa [hprod t, AddMonoidAlgebra.coeff_single_mul_add, one_mul] at h
+
+end TauCeti.Toric

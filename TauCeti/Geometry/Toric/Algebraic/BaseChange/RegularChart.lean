@@ -5,6 +5,7 @@ Authors: Tau Ceti Contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.Units
 public import TauCeti.Algebra.MonoidAlgebra.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
@@ -409,5 +410,114 @@ theorem ideal_span_regularAlgebraicChart_boundaryCoord [Fintype (ToricRay σ)] (
   simp
 
 end AlgebraicChart
+
+end TauCeti.Toric
+
+namespace TauCeti.Toric
+
+open _root_.AddMonoidAlgebra
+
+variable (R : Type*) [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V} (hi : IsIntegralLattice i) {σ : PointedCone ℝ V}
+
+theorem regularChart_boundary_span_eq (hσ : IsRegularCone i σ) {r l : ℕ}
+    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    Ideal.span ({(regularChartCoord R hi hσ.toIsToricCone hb e
+      (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)))} : Set _) =
+      ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ.toIsToricCone R ρ := by
+  let _ : Fintype (ToricRay σ) := Fintype.ofEquiv (Fin r) e
+  rw [hσ.iInf_rayChartIdeal_eq_prod R hi, regularChartCoord_prod_X_castLE]
+  have hm := map_regularChartRingEquiv_prod_rayChartIdeal R hi hσ.toIsToricCone hb
+  rw [RingEquiv.toRingHom_eq_coe] at hm; symm
+  rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ.toIsToricCone R ρ).map_of_equiv
+    (regularChartRingEquiv R hi hσ.toIsToricCone hb).toRingEquiv,
+    hm, Ideal.map_span, Set.image_singleton]; simp
+
+theorem isLocalization_away_boundary_regular (hσ : IsToricCone i σ) {r l : ℕ}
+    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    let f := regularChartCoord R hi hσ hb e
+      (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j))
+    letI := (chartToTorus R hi σ).toRingHom.toAlgebra
+    IsLocalization.Away f (AddMonoidAlgebra R (N →+ ℤ)) := by classical
+  let _ : Fintype (ToricRay σ) := Fintype.ofEquiv (Fin r) e
+  let _ := (chartToTorus R hi σ).toRingHom.toAlgebra
+  let m₀ := ∑ ρ : ToricRay σ, dualSemigroupCoord hi hσ hb (Sum.inl ρ)
+  have hm₀ (k) : (m₀ : N →+ ℤ) (b k) = match k with | Sum.inl _ => 1 | Sum.inr _ => 0 := by
+    unfold m₀
+    rw [AddSubmonoid.coe_finsetSum, AddMonoidHom.finsetSum_apply]
+    cases k with
+    | inl ρ =>
+      simp [coe_dualSemigroupCoord, Module.Basis.coord_apply, Finsupp.single_apply]
+    | inr _ => simp [coe_dualSemigroupCoord, Module.Basis.coord_apply]
+  have hf : regularChartCoord R hi hσ hb e
+      (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) = single m₀ 1 := by
+    rw [regularChartCoord_prod_X_castLE, boundaryMonomial_eq_single,
+      regularChartRingEquiv_symm_single]
+    congr 1; apply Subtype.ext; refine AddMonoidHom.toIntLinearMap_injective (b.ext fun k ↦ ?_)
+    cases k with
+    | inl ρ => simpa [regularDualSemigroupEquiv_symm_apply_inl] using (hm₀ (Sum.inl ρ)).symm
+    | inr j => simpa [regularDualSemigroupEquiv_symm_apply_inr] using (hm₀ (Sum.inr j)).symm
+  rw [hf]; refine AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R
+    (dualSemigroup hi σ).subtype Subtype.val_injective m₀ ⟨toAddUnits _, rfl⟩ fun m ↦ ?_
+  let k : ℕ := Finset.univ.sup fun ρ : ToricRay σ ↦ (-(m (b (Sum.inl ρ)))).toNat
+  refine ⟨k, ⟨m + k • (m₀ : N →+ ℤ), (mem_dualSemigroup_iff_of_isPrimitiveGenerator hi
+    hσ hb _).2 fun ρ ↦ ?_⟩, rfl⟩
+  have := Finset.le_sup (f := fun ρ : ToricRay σ ↦ (-(m (b (Sum.inl ρ)))).toNat) (Finset.mem_univ ρ)
+  rw [AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, hm₀ (Sum.inl ρ), nsmul_eq_mul, mul_one]
+  omega
+
+/-- The indices of the boundary coordinates in a regular chart. -/
+abbrev boundaryIndexSet (r l : ℕ) : Finset (Fin (r + l)) :=
+  Finset.univ.map ⟨Fin.castLE (Nat.le_add_right r l), Fin.castLE_injective _⟩
+
+theorem regularChartCoord_cancel_prod (hσ : IsToricCone i σ) {r l : ℕ}
+    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ)
+    {k : Fin (r + l)} (hk : k ∈ boundaryIndexSet r l)
+    {t : Finset (Fin (r + l))} (ht : t ⊆ boundaryIndexSet r l) (hkt : k ∉ t)
+    {y : affineChartRing R hi σ}
+    (hdvd : regularChartCoord R hi hσ hb e (MvPolynomial.X k) ∣
+      (∏ j ∈ t, regularChartCoord R hi hσ hb e (MvPolynomial.X j)) * y) :
+    regularChartCoord R hi hσ hb e (MvPolynomial.X k) ∣ y := by
+  classical
+  let _ : Fintype (ToricRay σ) := Fintype.ofEquiv (Fin r) e
+  let eqv := (regularChartRingEquiv R hi hσ hb).toRingEquiv
+  obtain ⟨j₀, _, rfl⟩ := Finset.mem_map.mp hk
+  let t' : Finset (ToricRay σ) :=
+    Finset.univ.filter fun ρ ↦ Fin.castLE (Nat.le_add_right r l) (e.symm ρ) ∈ t
+  have hpm : eqv (∏ j ∈ t, regularChartCoord R hi hσ hb e (MvPolynomial.X j)) =
+      ∏ ρ ∈ t', boundaryCoordinate R (Fin l →₀ ℤ) ρ := by
+    rw [map_prod]
+    refine Finset.prod_bij (fun j hj ↦ e ⟨j.val, by
+        obtain ⟨j₁, _, rfl⟩ := Finset.mem_map.mp (ht hj); exact j₁.isLt⟩)
+      (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by convert hj; simp⟩)
+      (fun _ _ _ _ heq ↦ Fin.ext (congrArg (fun x : Fin r ↦ x.val) (e.injective heq)))
+      (fun ρ hρ ↦ ⟨Fin.castLE (Nat.le_add_right r l) (e.symm ρ),
+        (Finset.mem_filter.mp hρ).2, by simp⟩)
+      (fun j hj ↦ by
+        obtain ⟨j₁, _, rfl⟩ := Finset.mem_map.mp (ht hj); simp [eqv, regularChartCoord_X_castLE])
+  have hy' := boundaryCoordinate_cancel_prod R
+    (fun hm ↦ hkt (by simpa [t'] using (Finset.mem_filter.mp hm).2) : e j₀ ∉ t') <| by
+    rw [← hpm, ← map_mul]; simpa [eqv, regularChartCoord_X_castLE] using map_dvd eqv.toRingHom hdvd
+  simpa [eqv, regularChartCoord_X_castLE] using map_dvd eqv.symm.toRingHom hy'
+
+/-- The unit associated to a torus coordinate of a regular chart. -/
+noncomputable def regularChartUnit (hσ : IsToricCone i σ) {l : ℕ}
+    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (j : Fin l) :
+    (affineChartRing R hi σ)ˣ :=
+  let m := dualSemigroupCoord hi hσ hb (Sum.inr j)
+  have hn : -(m : N →+ ℤ) ∈ dualSemigroup hi σ :=
+    (mem_dualSemigroup_iff_of_isPrimitiveGenerator hi hσ hb _).2 fun _ ↦ by simp [m]
+  AddMonoidAlgebra.unitsSingle (1, Multiplicative.ofAdd
+    ⟨m, ⟨-(m : N →+ ℤ), hn⟩, Subtype.ext (add_neg_cancel _), Subtype.ext (neg_add_cancel _)⟩)
+
+@[simp] theorem regularChartUnit_val (hσ : IsToricCone i σ) {l : ℕ}
+    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (j : Fin l) :
+    (regularChartUnit R hi hσ hb j).val = single (dualSemigroupCoord hi hσ hb (Sum.inr j)) 1 :=
+  by simp [regularChartUnit]
 
 end TauCeti.Toric
