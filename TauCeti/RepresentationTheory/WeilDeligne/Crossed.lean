@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
@@ -140,6 +139,7 @@ theorem monodromy_ofCocycle (c : CrossedCocycle (β.comp η.toMonoidHom))
   (rfl)
 
 /-- A parameter comes from its crossed cocycle exactly when its monodromy is zero. -/
+@[simp]
 theorem ofCocycle_cocycle_eq_iff (D : CrossedWeilDeligneParameter β η Ad 𝒩 χ) :
     ofCocycle Ad χ h0 D.cocycle D.exists_openSubgroup = D ↔ D.monodromy = 0 :=
   ⟨fun h ↦ by rw [← h, monodromy_ofCocycle], fun h ↦ by ext <;> simp [h]⟩
@@ -216,6 +216,7 @@ theorem map_gauge [DiscreteTopology Q] (hAd : ∀ h : H, Set.MapsTo (Ad (inl h))
 
 /-- Change of coefficients along two maps in succession is change of coefficients along their
 composite. -/
+@[simp]
 theorem map_map {H'' Λ'' 𝔤'' : Type*} [Group H''] {β'' : Q →* MulAut H''} [Semiring Λ'']
     [AddCommMonoid 𝔤''] [Module Λ'' 𝔤''] {Ad'' : Representation Λ'' (H'' ⋊[β''] Q) 𝔤''}
     {𝒩'' : Set 𝔤''} {χ'' : W →* Λ''ˣ} {σ' : Λ' →+* Λ''} {τ : Λ →+* Λ''} [RingHomCompTriple σ σ' τ]

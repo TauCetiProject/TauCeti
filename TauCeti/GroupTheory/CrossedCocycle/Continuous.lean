@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
-public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -66,10 +65,10 @@ end Gauge
 
 section OpenSubgroup
 
-variable {W K Q : Type*} [Group W] [TopologicalSpace W] [Group K] [Group Q] [TopologicalSpace Q]
+variable {W K Q : Type*} [Group W] [TopologicalSpace W] [Group K] [Monoid Q] [TopologicalSpace Q]
   [DiscreteTopology Q] {β : Q →* MulAut K}
 
-/-- Let `W` act on `K` through a continuous homomorphism to a discrete group. If a crossed cocycle
+/-- Let `W` act on `K` through a continuous homomorphism to a discrete monoid. If a crossed cocycle
 is trivial on an open subgroup, then so is each of its gauge transforms. -/
 theorem exists_openSubgroup_smul {η : W →ₜ* Q} (h : K) {c : CrossedCocycle (β.comp η.toMonoidHom)}
     (hc : ∃ U : OpenSubgroup W, ∀ w ∈ U, c w = 1) :
