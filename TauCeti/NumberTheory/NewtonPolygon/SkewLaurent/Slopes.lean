@@ -43,11 +43,6 @@ variable {K : Type*} [Ring K]
 private def shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : K[X] :=
   ∑ a ∈ P.support, Polynomial.monomial (a.toAdd - P.laurentInfDegree).toNat (P.coeff a)
 
-private theorem laurentInfDegree_le_of_mem_support {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
-    {a : Multiplicative ℤ} (ha : a ∈ P.support) : P.laurentInfDegree ≤ a.toAdd := by
-  exact (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
-    (by simpa only [ofAdd_toAdd] using mem_support_iff.mp ha : P.coeff (ofAdd a.toAdd) ≠ 0)).1
-
 private theorem coeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
     (shiftPoly P).coeff n = P.coeff (ofAdd (P.laurentInfDegree + n)) := by
   classical
@@ -57,12 +52,16 @@ private theorem coeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (
   · rw [Finset.sum_eq_single (ofAdd (P.laurentInfDegree + n))]
     · simp
     · intro a ha hne
-      have hle := laurentInfDegree_le_of_mem_support ha
+      have hle := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+        (by simpa only [ofAdd_toAdd] using mem_support_iff.mp ha :
+          P.coeff (ofAdd a.toAdd) ≠ 0)).1
       refine Finsupp.single_eq_of_ne fun hidx ↦ hne (toAdd.injective ?_)
       rw [toAdd_ofAdd]; omega
     · exact fun h ↦ absurd hmem h
   · rw [Finset.sum_eq_zero fun a ha ↦ ?_, notMem_support_iff.mp hmem]
-    have hle := laurentInfDegree_le_of_mem_support ha
+    have hle := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+      (by simpa only [ofAdd_toAdd] using mem_support_iff.mp ha :
+        P.coeff (ofAdd a.toAdd) ≠ 0)).1
     exact Finsupp.single_eq_of_ne fun hidx ↦
       hmem ((toAdd.injective
       (by rw [toAdd_ofAdd]; omega) : a = ofAdd (P.laurentInfDegree + n)) ▸ ha)
@@ -71,11 +70,6 @@ private theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative �
     (hi : P.laurentInfDegree ≤ i) :
     (shiftPoly P).coeff (i - P.laurentInfDegree).toNat = P.coeff (ofAdd i) := by
   rw [coeff_shiftPoly, Int.toNat_of_nonneg (by omega), add_sub_cancel]
-
-private theorem laurentInfDegree_eq_of_window {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a : ℤ}
-    (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (ha : P.coeff (ofAdd a) ≠ 0) :
-    P.laurentInfDegree = a := by
-  exact (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr ⟨ha, hlo⟩
 
 private theorem shift_index {m i : ℤ} (h : m ≤ i) :
     m + (i - m).toNat = i ∧ ((i - m).toNat : ℝ) = (i : ℝ) - m := by
@@ -260,7 +254,9 @@ private theorem shiftPoly_natTrailingDegree_eq_zero {P : SkewMonoidAlgebra L (Mu
     {a : ℤ} (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (ha : P.coeff (ofAdd a) ≠ 0) :
     (shiftPoly P).natTrailingDegree = 0 := by
   refine Polynomial.natTrailingDegree_eq_zero_of_constantCoeff_ne_zero ?_
-  rw [Polynomial.constantCoeff_apply, coeff_shiftPoly, laurentInfDegree_eq_of_window hlo ha]
+  rw [Polynomial.constantCoeff_apply, coeff_shiftPoly,
+    (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
+        ⟨ha, hlo⟩]
   simpa using ha
 
 private theorem shiftPoly_natDegree_eq {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {a b : ℤ}
@@ -268,7 +264,8 @@ private theorem shiftPoly_natDegree_eq {P : SkewMonoidAlgebra L (Multiplicative 
     (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
     (shiftPoly P).natDegree = (b - a).toNat := by
   have hm : P.laurentInfDegree = a :=
-      laurentInfDegree_eq_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
+      (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
+        ⟨ha, (fun i hi ↦ hsupp i (.inl hi))⟩
   refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
     (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
       rw [coeff_shiftPoly, hm]; exact hsupp _ (.inr (by omega)))
@@ -317,7 +314,8 @@ theorem sum_newtonSlopes_of_window {P : SkewMonoidAlgebra L (Multiplicative ℤ)
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd b))).untop₀ - (v (P.coeff (ofAdd a))).untop₀ := by
   have hm : P.laurentInfDegree = a :=
-      laurentInfDegree_eq_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
+      (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
+        ⟨ha, (fun i hi ↦ hsupp i (.inl hi))⟩
   have hd : (shiftPoly P).natDegree = (b - a).toNat := shiftPoly_natDegree_eq hab hsupp ha hb
   have ht : (shiftPoly P).natTrailingDegree = 0 :=
     shiftPoly_natTrailingDegree_eq_zero (fun i hi ↦ hsupp i (.inl hi)) ha
@@ -333,7 +331,9 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
     (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0)
     (ha : P.coeff (ofAdd a) ≠ 0) (hγ : γ ∉ P.newtonSlopes v) :
     P.newtonFace v γ = {a + ((P.newtonSlopes v).filter (· < γ)).card} := by
-  have hm : P.laurentInfDegree = a := laurentInfDegree_eq_of_window hlo ha
+  have hm : P.laurentInfDegree = a :=
+    (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
+        ⟨ha, hlo⟩
   have ht : (shiftPoly P).natTrailingDegree = 0 :=
     shiftPoly_natTrailingDegree_eq_zero hlo ha
   have hL : (shiftPoly P).newtonPolygon v ≠ ⊤ := by

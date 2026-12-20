@@ -117,7 +117,9 @@ theorem subsingleton_linearMap_quotientSpan_of_disjoint_newtonSlopes
     Subsingleton ((D ⧸ Ideal.span {P₁}) →ₗ[D] (D ⧸ Ideal.span {P₂})) :=
   subsingleton_iff_forall_eq 0 |>.mpr fun φ ↦ by
     obtain ⟨f, hf⟩ := Submodule.Quotient.mk_surjective _ (φ (Submodule.Quotient.mk 1))
-    obtain ⟨q, a, hqa, ha⟩ := exists_eq_mul_add_window hmonic₂ hP₂0 hP₂ f
+    obtain ⟨q, a, hqa, ha⟩ :=
+      exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic₂ hP₂
+        (by rw [ofAdd_zero]; exact hP₂0.isUnit) f
     have hmk : φ (Submodule.Quotient.mk 1) = Submodule.Quotient.mk a := by
       rw [← hf, hqa, Submodule.Quotient.mk_add,
         (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨q, rfl⟩), zero_add]
@@ -168,7 +170,9 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     obtain ⟨hfR, hfQ'⟩ := Prod.ext_iff.mp hx
     obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp ((Submodule.Quotient.mk_eq_zero _).mp hfR)
     obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp ((Submodule.Quotient.mk_eq_zero _).mp hfQ')
-    obtain ⟨s, r, hsr, hr⟩ := exists_eq_mul_add_window hQm hQ0 hQs a
+    obtain ⟨s, r, hsr, hr⟩ :=
+      exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hQm hQs
+        (by rw [ofAdd_zero]; exact hQ0.isUnit) a
     have hrQ' : r * R = (b - s * R') * Q' := by
       have h1 : f = s * P + r * R := by rw [← ha, hsr, add_mul, mul_assoc, hQR]
       rw [sub_mul, mul_assoc, hR'Q', hb, h1, add_sub_cancel_left]
@@ -333,8 +337,7 @@ theorem exists_monic_left_mul_of_notMem_newtonSlopes {P : D} {n : ℕ} {γ : ℝ
   obtain ⟨hspL, hspR⟩ :=
     newtonSlopeMultiplicity_eq_of_left_mul_of_newtonFace_eq_singleton hv hRQ hRhi hRf hQlo hQf
   have hu (x : K) (hx : x ≠ 0) : IsUnit (single (1 : Multiplicative ℤ) x) :=
-    ⟨⟨single 1 x, single 1 x⁻¹, by simp [single_mul_single, hx],
-      by simp [single_mul_single, hx]⟩, rfl⟩
+    isUnit_single isUnit_one (IsUnit.mk0 x hx)
   exact ⟨R, Q, hRQ', by rw [hRc]; exact htop, hR0,
     fun i hi ↦ by rw [hRc, hi.elim (hRlo i) (hRhi i), zero_mul],
     fun σ hσ ↦ lt_of_not_ge fun hge ↦ (mem_newtonSlopes_iff.mp (by

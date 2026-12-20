@@ -451,54 +451,6 @@ variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multipl
 
 local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 
-theorem coeff_eq_zero_of_mul_eq_of_left_const_ne_zero {A B P : D} (hAB : A * B = P)
-    (hAlo : ∀ i < 0, A.coeff (ofAdd i) = 0) (hA0 : A.coeff 1 ≠ 0)
-    (hPlo : ∀ i < 0, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < 0) : B.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  let l := B.laurentInfDegree
-  have hne : B ≠ 0 := fun h ↦ h0 (by simp [h])
-  obtain ⟨hBl, hBmin⟩ := (laurentInfDegree_eq_iff hne (d := l)).mp rfl
-  have hc := coeff_mul_add_of_forall_gt hAlo hBmin
-  rw [zero_add, hAB, hPlo l (lt_of_le_of_lt (not_lt.mp fun h ↦ h0 (hBmin i h)) hi),
-    ofAdd_zero, one_smul] at hc; exact mul_ne_zero hA0 hBl hc.symm
-
-theorem coeff_eq_zero_of_mul_eq_of_right_const_ne_zero {A B P : D} (hAB : A * B = P)
-    (hBlo : ∀ i < 0, B.coeff (ofAdd i) = 0) (hB0 : B.coeff 1 ≠ 0)
-    (hPlo : ∀ i < 0, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < 0) : A.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  let l := A.laurentInfDegree
-  have hne : A ≠ 0 := fun h ↦ h0 (by simp [h])
-  obtain ⟨hAl, hAmin⟩ := (laurentInfDegree_eq_iff hne (d := l)).mp rfl
-  have hc := coeff_mul_add_of_forall_gt hAmin hBlo
-  rw [add_zero, hAB, hPlo l (lt_of_le_of_lt (not_lt.mp fun h ↦ h0 (hAmin i h)) hi),
-    ofAdd_zero] at hc; exact mul_ne_zero hAl ((smul_ne_zero_iff_ne (ofAdd l)).mpr hB0) hc.symm
-
-theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
-    (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ≠ 0)
-    (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
-    A.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  let u := A.laurentSupDegree
-  have hne : A ≠ 0 := fun h ↦ h0 (by simp [h])
-  obtain ⟨hAu, hAmax⟩ := (laurentSupDegree_eq_iff hne (d := u)).mp rfl
-  have hc := coeff_mul_add_of_forall_lt hAmax hBhi
-  have hu : m < u := lt_of_lt_of_le hi (not_lt.mp fun h ↦ h0 (hAmax i h))
-  rw [hAB, hPhi (u + d) (by omega)] at hc
-  exact mul_ne_zero hAu ((smul_ne_zero_iff_ne (ofAdd u)).mpr hBd) hc.symm
-
-theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
-    (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ≠ 0)
-    (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
-    B.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  let u := B.laurentSupDegree
-  have hne : B ≠ 0 := fun h ↦ h0 (by simp [h])
-  obtain ⟨hBu, hBmax⟩ := (laurentSupDegree_eq_iff hne (d := u)).mp rfl
-  have hc := coeff_mul_add_of_forall_lt hAhi hBmax
-  have hu : m < u := lt_of_lt_of_le hi (not_lt.mp fun h ↦ h0 (hBmax i h))
-  rw [hAB, hPhi (d + u) (by omega)] at hc
-  exact mul_ne_zero hAd ((smul_ne_zero_iff_ne (ofAdd d)).mpr hBu) hc.symm
-
 /-- The least exponent is additive on products of nonzero skew Laurent operators. -/
 theorem laurentInfDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) (hQ : Q ≠ 0) :
@@ -510,6 +462,60 @@ theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) (hQ : Q ≠ 0) :
     (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
   TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
+
+theorem coeff_eq_zero_of_mul_eq_of_left_const_ne_zero {A B P : D} (hAB : A * B = P)
+    (hAlo : ∀ i < 0, A.coeff (ofAdd i) = 0) (hA0 : A.coeff 1 ≠ 0)
+    (hPlo : ∀ i < 0, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < 0) : B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  have ha : A ≠ 0 := fun h ↦ hA0 (by simp [h])
+  have hb : B ≠ 0 := fun h ↦ h0 (by simp [h])
+  have he : A.laurentInfDegree = 0 :=
+    (laurentInfDegree_eq_iff ha).mpr ⟨by rwa [ofAdd_zero], hAlo⟩
+  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
+  have hp := coeff_laurentInfDegree_ne_zero (mul_ne_zero ha hb)
+  rw [laurentInfDegree_mul ha hb, he, hAB] at hp
+  exact hp (hPlo _ (by omega))
+
+theorem coeff_eq_zero_of_mul_eq_of_right_const_ne_zero {A B P : D} (hAB : A * B = P)
+    (hBlo : ∀ i < 0, B.coeff (ofAdd i) = 0) (hB0 : B.coeff 1 ≠ 0)
+    (hPlo : ∀ i < 0, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < 0) : A.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  have ha : B ≠ 0 := fun h ↦ hB0 (by simp [h])
+  have hb : A ≠ 0 := fun h ↦ h0 (by simp [h])
+  have he : B.laurentInfDegree = 0 :=
+    (laurentInfDegree_eq_iff ha).mpr ⟨by rwa [ofAdd_zero], hBlo⟩
+  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
+  have hp := coeff_laurentInfDegree_ne_zero (mul_ne_zero hb ha)
+  rw [laurentInfDegree_mul hb ha, he, hAB] at hp
+  exact hp (hPlo _ (by omega))
+
+theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+    (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ≠ 0)
+    (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
+    A.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  have ha : B ≠ 0 := fun h ↦ hBd (by simp [h])
+  have hb : A ≠ 0 := fun h ↦ h0 (by simp [h])
+  have he : B.laurentSupDegree = d :=
+    (laurentSupDegree_eq_iff ha).mpr ⟨hBd, hBhi⟩
+  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
+  have hp := coeff_laurentSupDegree_ne_zero (mul_ne_zero hb ha)
+  rw [laurentSupDegree_mul hb ha, he, hAB] at hp
+  exact hp (hPhi _ (by omega))
+
+theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+    (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ≠ 0)
+    (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
+    B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  have ha : A ≠ 0 := fun h ↦ hAd (by simp [h])
+  have hb : B ≠ 0 := fun h ↦ h0 (by simp [h])
+  have he : A.laurentSupDegree = d :=
+    (laurentSupDegree_eq_iff ha).mpr ⟨hAd, hAhi⟩
+  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
+  have hp := coeff_laurentSupDegree_ne_zero (mul_ne_zero ha hb)
+  rw [laurentSupDegree_mul ha hb, he, hAB] at hp
+  exact hp (hPhi _ (by omega))
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
