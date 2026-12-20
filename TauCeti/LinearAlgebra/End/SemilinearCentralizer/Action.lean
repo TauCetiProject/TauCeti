@@ -87,13 +87,6 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
     exact ((semilinearCentralizer F σ hσ φ).toSubmonoid.smul_unitsEquivUnitsType
       ⟨_, hg⟩ x).trans (LinearMap.GeneralLinearGroup.ofLinearEquiv_smul e x)
 
-/-- The centralizer-unit action on a family applies the unit at each level. -/
-@[simp]
-theorem units_smul_apply {ι : Type*} (u : (semilinearCentralizer F σ hσ φ)ˣ)
-    (P : ι → Submodule E V) (i : ι) : (u • P) i = u • P i := by
-  -- Both the restricted unit action and the family action are pointwise.
-  rfl
-
 /-- Two families of submodules lie in one orbit of the unit group precisely when
 one commuting automorphism identifies them level by level. -/
 theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
@@ -104,7 +97,7 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     refine ⟨DistribMulAction.toModuleAut E V u, ?_, fun i ↦ ?_⟩
     · exact (LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff
         (hσ := hσ) _).mp ⟨u, rfl⟩
-    · simp only [units_smul_apply]
+    · simp only [Pi.smul_apply]
       calc
         (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap =
             (P i).map (DistribSMul.toLinearMap E V u) := by
@@ -114,7 +107,7 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     obtain ⟨u, rfl⟩ := (e.mem_range_toModuleAut_semilinearCentralizer_iff
       (hσ := hσ)).mpr he
     refine ⟨u, funext fun i ↦ ?_⟩
-    simp only [units_smul_apply]
+    simp only [Pi.smul_apply]
     have hi : (P i).map (DistribSMul.toLinearMap E V u) = Q i := by
       simpa [DistribMulAction.toModuleAut_apply] using h i
     exact Submodule.pointwise_smul_def.trans hi
@@ -128,13 +121,13 @@ theorem _root_.Submodule.mem_orbit_semilinearCentralizer_units_iff (P Q : Submod
   · rintro ⟨u, rfl⟩
     have h : (fun _ : Unit ↦ u • P) ∈
         MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ (fun _ : Unit ↦ P) :=
-      ⟨u, funext fun i ↦ units_smul_apply u (fun _ : Unit ↦ P) i⟩
+      ⟨u, funext fun i ↦ Pi.smul_apply u (fun _ : Unit ↦ P) i⟩
     obtain ⟨e, he, hmap⟩ := (mem_orbit_iff (hσ := hσ) (φ := φ) _ _).mp h
     exact ⟨e, he, hmap ()⟩
   · rintro ⟨e, he, hmap⟩
     obtain ⟨u, hu⟩ := (mem_orbit_iff (hσ := hσ) (φ := φ)
       (fun _ : Unit ↦ P) (fun _ : Unit ↦ Q)).mpr ⟨e, he, fun _ ↦ hmap⟩
-    exact ⟨u, by simpa only [units_smul_apply] using congrFun hu ()⟩
+    exact ⟨u, by simpa only [Pi.smul_apply] using congrFun hu ()⟩
 
 section Iterate
 
@@ -215,7 +208,7 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
     u.semiconj_equivSMul_restrict W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
-  simp only [units_smul_apply]
+  simp only [Pi.smul_apply]
   have he := Submodule.equivSMul_apply_coe u W x
   exact (Eq.to_iff (congrArg (fun y : V ↦ y ∈ u • P i) he)).trans
     ((Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
