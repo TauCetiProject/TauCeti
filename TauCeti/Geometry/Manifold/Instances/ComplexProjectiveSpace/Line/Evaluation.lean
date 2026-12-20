@@ -310,16 +310,8 @@ theorem comap_mfderiv_pointedLineEval_eq_bot [FiniteDimensional ℂ E]
     exact (Submodule.eq_bot_iff _).1 hbot Y
       (Submodule.mem_comap.2 (by rwa [ContinuousLinearMap.coe_coe]))
   -- So the derivative `L` of the inclusion of the stratum is injective, hence bijective.
-  have hinj : Injective L := by
-    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot, eq_bot_iff]
-    intro Y hY
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hY
-    refine (Submodule.mem_bot ℂ).2 (hzero Y ?_)
-    have h0 : M (L Y) = 0 := by
-      rw [hY]
-      exact M.map_zero
-    rw [h0]
-    exact Submodule.zero_mem _
+  have hinj : Injective L := (injective_iff_map_eq_zero L).2 fun Y hY ↦
+    hzero Y (by rw [show M (L Y) = 0 by rw [hY]; exact M.map_zero]; exact Submodule.zero_mem _)
   have hsurj : Surjective L := by
     rw [← ContinuousLinearMap.coe_coe] at hinj ⊢
     refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj
