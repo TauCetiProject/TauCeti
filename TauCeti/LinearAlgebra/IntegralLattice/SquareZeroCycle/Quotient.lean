@@ -268,8 +268,10 @@ theorem isotropicQuotientSaturation_eq_map [L.IsNondegenerate] :
       rw [map_sub, map_zsmul, hyx, sub_self]
     rw [L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass] at hdiff
     have hkx : k • x.val ∈ C.spanSubmodule := by
-      simpa [sub_add_cancel] using C.spanSubmodule.add_mem hy (Submodule.span_le.mpr
+      have hmem := C.spanSubmodule.add_mem hy (Submodule.span_le.mpr
         (Set.singleton_subset_iff.mpr C.nullClass_mem_spanSubmodule) hdiff)
+      simpa only [Submodule.coe_subtype, Submodule.coe_sub, Submodule.coe_smul_of_tower,
+        add_sub_cancel] using hmem
     exact ⟨x, (C.mem_saturationSubmodule_iff x.val).mpr
       ⟨k, mem_nonZeroDivisors_iff_ne_zero.mp hk, hkx⟩, rfl⟩
   · rintro ⟨x, hx, rfl⟩

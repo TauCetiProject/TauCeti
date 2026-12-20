@@ -180,18 +180,55 @@ theorem ker_negPairingOnOrthogonal :
   exact ⟨fun h κ hκ ↦ (E).isSymm_integralForm.eq w κ ▸ h ⟨κ, hκ⟩,
     fun h ⟨κ, hκ⟩ ↦ (E).isSymm_integralForm.eq κ w ▸ h κ hκ⟩
 
+/-- The first moment of the character induced by a cycle element is its weighted pairing. -/
+theorem dualWeightedPairing_restrict (u : C.isotropicQuotientCycle) :
+    C.dualWeightedPairing ((E).integralForm.restrict C.isotropicQuotientCycle u) =
+      C.weightedPairing u.val := by
+  unfold weightedPairing
+  rw [LinearMap.comp_apply]
+  apply congrArg C.dualWeightedPairing
+  ext v
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.compl₂_apply, Submodule.coe_subtype,
+    LinearMap.domRestrict_apply]
+
+/-- The first moment vanishes exactly on the image of the restricted pairing. -/
+theorem ker_dualWeightedPairing_eq_range :
+    LinearMap.ker C.dualWeightedPairing =
+      LinearMap.range ((E).integralForm.restrict C.isotropicQuotientCycle) := by
+  ext f; simp only [LinearMap.mem_ker, LinearMap.mem_range]
+  constructor
+  · intro hf
+    let v : ZMod n → ℤ := fun i ↦ f ⟨C.isotropicQuotientComp i,
+      C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩
+    have hsum : ∑ i : ZMod n, v i = 0 := by
+      have : (∑ i : ZMod n, (⟨C.isotropicQuotientComp i,
+          C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ :
+            C.isotropicQuotientCycle)) = 0 := Subtype.ext (by simp [C.sum_isotropicQuotientComp])
+      simpa [v, ← map_sum] using congrArg f this
+    obtain ⟨u, huM, hu⟩ := C.exists_mem_isotropicQuotientCycle_integralForm_eq v hsum hf
+    refine ⟨⟨u, huM⟩, LinearMap.ext_on_range
+      ((Submodule.span_range_subtype_eq_top_iff _
+        C.isotropicQuotientComp_mem_isotropicQuotientCycle).mpr
+          C.isotropicQuotientCycle_eq_span.symm) fun i ↦ ?_⟩
+    exact ((E).isSymm_integralForm.eq u _).trans (hu i)
+  · rintro ⟨⟨u, huM⟩, rfl⟩
+    rw [dualWeightedPairing_restrict]
+    exact LinearMap.mem_ker.mp (C.isotropicQuotientCycle_le_ker_weightedPairing huM)
+
 /-- A vector `w ∈ E` with `c(w) = 0` differs from a vector of `Mbar` by an element of `R`. -/
 theorem exists_mem_isotropicQuotientCycle_sub_mem_orthogonal {w : E}
     (hw : C.weightedPairing w = 0) :
     ∃ u ∈ C.isotropicQuotientCycle, w - u ∈ C.isotropicQuotientOrthogonal := by
-  let v : ZMod n → ℤ := fun j ↦ (E).integralForm (C.isotropicQuotientComp j) w
-  have hsum : ∑ j : ZMod n, v j = 0 := by
-    have := congrArg (fun x : E ↦ (E).integralForm x w) C.sum_isotropicQuotientComp
-    simpa only [v, map_sum, LinearMap.sum_apply, map_zero, LinearMap.zero_apply] using this
-  rw [weightedPairing_apply] at hw
-  obtain ⟨u, huM, hu⟩ := C.exists_mem_isotropicQuotientCycle_integralForm_eq v hsum hw
-  exact ⟨u, huM, (C.mem_isotropicQuotientOrthogonal_iff _).mpr fun j ↦ by
-    rw [map_sub, hu j, sub_self]⟩
+  have hf : (E).integralForm.compl₂ C.isotropicQuotientCycle.subtype w ∈
+      LinearMap.ker C.dualWeightedPairing := LinearMap.mem_ker.mpr hw
+  rw [C.ker_dualWeightedPairing_eq_range] at hf
+  obtain ⟨u, hu⟩ := hf
+  refine ⟨u, u.property, (C.mem_isotropicQuotientOrthogonal_iff _).mpr fun j ↦ ?_⟩
+  have he := LinearMap.congr_fun hu
+    ⟨C.isotropicQuotientComp j, C.isotropicQuotientComp_mem_isotropicQuotientCycle j⟩
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+    LinearMap.compl₂_apply, Submodule.coe_subtype] at he
+  rw [map_sub, (E).isSymm_integralForm.eq _ w, (E).isSymm_integralForm.eq _ u.val, he, sub_self]
 
 /-- The weighted pairing cuts out the projected cycle inside its saturation. -/
 theorem isotropicQuotientSaturation_inf_ker_weightedPairing :
@@ -257,41 +294,6 @@ theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup_eq_zmultip
   AddSubgroup.eq_zmultiples_of_natCard_zmod
     (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup
     C.natCard_map_isotropicQuotientSaturation_weightedPairing
-
-/-- The first moment of the character induced by a cycle element is its weighted pairing. -/
-theorem dualWeightedPairing_restrict (u : C.isotropicQuotientCycle) :
-    C.dualWeightedPairing ((E).integralForm.restrict C.isotropicQuotientCycle u) =
-      C.weightedPairing u.val := by
-  unfold weightedPairing
-  rw [LinearMap.comp_apply]
-  apply congrArg C.dualWeightedPairing
-  ext v
-  rw [LinearMap.BilinForm.restrict_apply, LinearMap.compl₂_apply, Submodule.coe_subtype,
-    LinearMap.domRestrict_apply]
-
-/-- The first moment vanishes exactly on the image of the restricted pairing. -/
-theorem ker_dualWeightedPairing_eq_range :
-    LinearMap.ker C.dualWeightedPairing =
-      LinearMap.range ((E).integralForm.restrict C.isotropicQuotientCycle) := by
-  ext f; simp only [LinearMap.mem_ker, LinearMap.mem_range]
-  constructor
-  · intro hf
-    let v : ZMod n → ℤ := fun i ↦ f ⟨C.isotropicQuotientComp i,
-      C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩
-    have hsum : ∑ i : ZMod n, v i = 0 := by
-      have : (∑ i : ZMod n, (⟨C.isotropicQuotientComp i,
-          C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ :
-            C.isotropicQuotientCycle)) = 0 := Subtype.ext (by simp [C.sum_isotropicQuotientComp])
-      simpa [v, ← map_sum] using congrArg f this
-    obtain ⟨u, huM, hu⟩ := C.exists_mem_isotropicQuotientCycle_integralForm_eq v hsum hf
-    refine ⟨⟨u, huM⟩, LinearMap.ext_on_range
-      ((Submodule.span_range_subtype_eq_top_iff _
-        C.isotropicQuotientComp_mem_isotropicQuotientCycle).mpr
-          C.isotropicQuotientCycle_eq_span.symm) fun i ↦ ?_⟩
-    exact ((E).isSymm_integralForm.eq u _).trans (hu i)
-  · rintro ⟨⟨u, huM⟩, rfl⟩
-    rw [dualWeightedPairing_restrict]
-    exact LinearMap.mem_ker.mp (C.isotropicQuotientCycle_le_ker_weightedPairing huM)
 
 /-- The weighted pairing factors through restriction of characters from the saturation. -/
 theorem weightedPairing_eq_comp_dualMap :
