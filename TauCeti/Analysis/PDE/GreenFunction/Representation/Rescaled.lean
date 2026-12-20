@@ -151,10 +151,8 @@ theorem harmonicOnNhd_integral_rescaledBallGreenCorrector_mul (hf : Continuous f
     (HasCompactSupport.of_tsupport_subset_ball hsupp) (isOpen_ne_fun (by fun_prop) continuous_const)
     (contDiffOn_rescaledBallGreenCorrector c R) isOpen_ball
     (fun x hx y hy => (norm_sub_mul_norm_sub_lt_sq (ball_subset_closedBall hx) (hsupp hy)).ne)
-    fun y hy => by
-      simp_rw [rescaledBallGreenCorrector_comm _ _ _ y]
-      exact harmonicOnNhd_rescaledBallGreenCorrector
-        (by rw [← dist_eq_norm]; exact (mem_ball.1 (hsupp hy)).le)
+    fun y hy => harmonicOnNhd_rescaledBallGreenCorrector_left
+      (by rw [← dist_eq_norm]; exact (mem_ball.1 (hsupp hy)).le)
 
 /-- **Boundary values of the harmonic correction.** On the sphere `‖x - c‖ = R` the corrector is
 the Newtonian kernel, so the harmonic correction equals the Newtonian potential `Φ ⋆ f` there. -/
