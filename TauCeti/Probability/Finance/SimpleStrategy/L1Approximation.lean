@@ -103,7 +103,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_one_of_isStronglyPredictable
         (fun p ↦ simpleHolding (τ k) (n k) (a k) p.1 p.2 - H p.1 p.2) 1 ν)
         atTop (𝓝 0) := by
   have hset : MeasurableSet[ℱ.predictable] ({0} ×ˢ (univ : Set Ω)) := by
-    simpa only [NNReal.bot_eq_zero] using
+    simpa only [bot_eq_zero] using
       measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ
   obtain ⟨n, τ, a, C, hτ₀, hτ, ha, hb, hlim⟩ :=
     ℱ.exists_seq_simpleHolding_tendsto_eLpNorm_one (ν.trim ℱ.predictable_le_prod)

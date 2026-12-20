@@ -57,6 +57,9 @@ locally integrable on it.
 Local integrability is a local property: it holds on a set once it holds on an open neighbourhood
 of each point of the set.
 
+The indicator of a superlevel set `{u > t}` of a function continuous on an open set is locally
+integrable there (`ContinuousOn.locallyIntegrableOn_indicator_setOf_lt`).
+
 Local integrability on the trace `U ∩ s` of a closed set on an open set is local integrability on
 `U` for the measure restricted to `s`.
 
@@ -518,6 +521,22 @@ theorem exists_locallyIntegrable_mem_Icc_ae_eq [IsLocallyFiniteMeasure μ] {u : 
     simp [g, ← hxe, hx.1, hx.2]
 
 end MeasureTheory
+
+namespace ContinuousOn
+
+variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {μ : Measure X} [IsLocallyFiniteMeasure μ] {u : X → ℝ} {U : Set X}
+
+/-- The indicator of a superlevel set `{u > t}` of a function continuous on an open set `U` is
+locally integrable on `U`. -/
+theorem locallyIntegrableOn_indicator_setOf_lt (hu : ContinuousOn u U) (hU : IsOpen U) (t : ℝ) :
+    LocallyIntegrableOn ({x | t < u x}.indicator (1 : X → ℝ)) U μ := by
+  refine locallyIntegrableOn_indicator_const
+    ((nullMeasurableSet_restrict hU.measurableSet.nullMeasurableSet).2 ?_) 1
+  rw [show {x | t < u x} ∩ U = U ∩ u ⁻¹' Ioi t by ext; simp [and_comm]]
+  exact (hu.isOpen_inter_preimage hU isOpen_Ioi).nullMeasurableSet
+
+end ContinuousOn
 
 namespace MeasureTheory.LocallyIntegrableOn
 

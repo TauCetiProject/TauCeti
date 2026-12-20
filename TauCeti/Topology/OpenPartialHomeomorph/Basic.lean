@@ -62,6 +62,14 @@ namespace OpenPartialHomeomorph
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (e : OpenPartialHomeomorph X Y)
 
+/-- In a product-valued chart, the second coordinates of points in an open set within
+the chart domain form an open set. -/
+theorem isOpen_snd_image_source_inter {Z : Type*} [TopologicalSpace Z]
+    (φ : OpenPartialHomeomorph X (Y × Z)) {s : Set X} (hs : IsOpen s) :
+    IsOpen ((Prod.snd ∘ φ) '' (φ.source ∩ s)) := by
+  rw [Set.image_comp]
+  exact isOpenMap_snd _ (φ.isOpen_image_source_inter hs)
+
 /-- The image under `e.symm` of a compact subset of `e.target` is closed when the source space
 is Hausdorff. -/
 lemma isClosed_image_symm_of_isCompact [T2Space X] {t : Set Y} (ht : IsCompact t)
