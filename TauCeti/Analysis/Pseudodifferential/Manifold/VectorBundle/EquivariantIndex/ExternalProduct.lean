@@ -43,9 +43,6 @@ the equivariant index is constant along such a segment of elliptic symbols
 
 ## Main results
 
-* `TauCeti.isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol`:
-  an operator between the orthogonal sums whose principal symbol is a cut-off external product of
-  normalized factors is elliptic.
 * `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol`: two
   equivariant classical operators of order `m ≥ 0` on `M₁ × M₂` whose principal symbols are the
   cut-off external products of the same normalized factors for two conic cutoffs have the same
@@ -106,46 +103,6 @@ variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor �
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
     (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))
     𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
-
-/-! ### Ellipticity -/
-
-/-- **An operator with the cut-off external product as principal symbol is elliptic.** Let `q₁`,
-`q₂` vanish at the zero covector and be positive at nonzero covectors, and let `a`, `a'`, `b`, `b'`
-satisfy `a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors. A classical
-pseudodifferential operator `P` of order `m` from `Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁)` to `Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`,
-with the orthogonal sums of the metrics, whose principal symbol is the cut-off external product
-`A_χ(a, a', b, b')`, read on the fibres through `TauCeti.HermitianSum.toProd`, is elliptic. -/
-theorem isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol
-    (χ : ConicCutoff)
-    {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
-    {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
-    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
-    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
-    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
-    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
-    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
-    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
-    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
-    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id) {m : ℝ}
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
-        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
-        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
-        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
-        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
-    (hPA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m P p ζ =
-      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
-        sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ ∘ₗ
-          (HermitianSum.toProd p).toLinearMap) :
-    IsSectionClassicalElliptic m P := by
-  refine isSectionClassicalElliptic_iff.2 fun p ↦ isSectionClassicalEllipticAt_iff.2 fun ζ hζ ↦ ?_
-  rw [hPA p ζ hζ, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap]
-  exact (HermitianSum.toProd p).symm.bijective.comp
-    ((bijective_sectionExternalProductCotangentSymbol χ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb
-      hb' hζ).comp (HermitianSum.toProd p).bijective)
 
 /-! ### The equivariant index -/
 

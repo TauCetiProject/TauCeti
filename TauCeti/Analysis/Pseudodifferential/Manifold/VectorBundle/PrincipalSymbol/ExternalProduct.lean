@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.DirectSum
+public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
+public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
 import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.LinearMap
 import TauCeti.LinearAlgebra.Isomorphisms
 
@@ -79,6 +81,11 @@ representative of the external product of the symbols of `P` and `Q`.
   for Hermitian bundles and bijective factors,
   `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol_adjoint`
   ).
+* **Orthogonal sums.** For Hermitian bundles, the even and odd bundles may instead carry the
+  orthogonal sums of the tensor product metrics (`TauCeti.HermitianSum`). An operator between them
+  whose principal symbol is `A_χ` for normalized factors, read on the fibres through
+  `TauCeti.HermitianSum.toProd`, is elliptic
+  (`TauCeti.isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol`).
 
 Smooth sections over `M₁ × M₂` need the external tensor products as real smooth vector bundles.
 These structures are instance arguments here; for Hermitian bundles they come from restricting
@@ -108,6 +115,9 @@ scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChar
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol_adjoint`:
   on a compact product, `A_χ(a, a†, b, b†)` for elliptic `a`, `b` is the principal symbol of an
   elliptic operator.
+* `TauCeti.isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol`: an operator
+  between the orthogonal sums whose principal symbol is a cut-off external product of normalized
+  factors is elliptic.
 
 ## References
 
@@ -709,5 +719,87 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangen
 end Smooth
 
 end Hermitian
+
+section HermitianSum
+
+/-! ### Ellipticity between the orthogonal sums of the tensor product metrics -/
+
+variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
+  [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+  [TopologicalSpace M₂] [ChartedSpace (CoordinateSpace n₂) M₂]
+  [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+  [IsManifold 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂)]
+  {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  {E₀ : M₁ → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
+  [∀ x, InnerProductSpace ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₀ x)] [FiberBundle V₀ E₀]
+  [VectorBundle ℂ V₀ E₀]
+  {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
+  {E₁ : M₁ → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, NormedAddCommGroup (E₁ x)]
+  [∀ x, InnerProductSpace ℂ (E₁ x)] [∀ x, FiniteDimensional ℂ (E₁ x)] [FiberBundle V₁ E₁]
+  [VectorBundle ℂ V₁ E₁]
+  {W₀ : Type*} [NormedAddCommGroup W₀] [NormedSpace ℂ W₀] [FiniteDimensional ℂ W₀]
+  {F₀ : M₂ → Type*} [TopologicalSpace (TotalSpace W₀ F₀)] [∀ y, NormedAddCommGroup (F₀ y)]
+  [∀ y, InnerProductSpace ℂ (F₀ y)] [∀ y, FiniteDimensional ℂ (F₀ y)] [FiberBundle W₀ F₀]
+  [VectorBundle ℂ W₀ F₀]
+  {W₁ : Type*} [NormedAddCommGroup W₁] [NormedSpace ℂ W₁] [FiniteDimensional ℂ W₁]
+  {F₁ : M₂ → Type*} [TopologicalSpace (TotalSpace W₁ F₁)] [∀ y, NormedAddCommGroup (F₁ y)]
+  [∀ y, InnerProductSpace ℂ (F₁ y)] [∀ y, FiniteDimensional ℂ (F₁ y)] [FiberBundle W₁ F₁]
+  [VectorBundle ℂ W₁ F₁]
+
+-- The real smooth structures of the two orthogonal sums are hypotheses. Instance search finds the
+-- real structure of a fibre of a complex external tensor product through the tensor product of
+-- modules, which is not reducibly the restriction of the complex structure of its metric used by
+-- the real structure of `TauCeti.HermitianSum`, so the latter cannot be inferred from hypotheses on
+-- the summands.
+variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+
+/-- **An operator with the cut-off external product as principal symbol is elliptic.** Let `q₁`,
+`q₂` vanish at the zero covector and be positive at nonzero covectors, and let `a`, `a'`, `b`, `b'`
+satisfy `a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors. A classical
+pseudodifferential operator `P` of order `m` from `Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁)` to `Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`,
+with the orthogonal sums of the metrics, whose principal symbol is the cut-off external product
+`A_χ(a, a', b, b')`, read on the fibres through `TauCeti.HermitianSum.toProd`, is elliptic. -/
+theorem isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol
+    (χ : ConicCutoff)
+    {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id) {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+    (hPA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m P p ζ =
+      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ ∘ₗ
+          (HermitianSum.toProd p).toLinearMap) :
+    IsSectionClassicalElliptic m P := by
+  refine isSectionClassicalElliptic_iff.2 fun p ↦ isSectionClassicalEllipticAt_iff.2 fun ζ hζ ↦ ?_
+  rw [hPA p ζ hζ, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
+  exact (HermitianSum.toProd p).symm.bijective.comp
+    ((bijective_sectionExternalProductCotangentSymbol χ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb
+      hb' hζ).comp (HermitianSum.toProd p).bijective)
+
+end HermitianSum
 
 end TauCeti
