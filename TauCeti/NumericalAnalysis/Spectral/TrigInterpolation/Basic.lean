@@ -101,6 +101,7 @@ theorem discreteCoeff_def (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
   exact sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The discrete coefficients are periodic in the frequency with period `2N`. -/
+@[simp]
 theorem discreteCoeff_add_mul_two_mul (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k l : ℤ) :
     discreteCoeff N u (k + l * (2 * N)) = discreteCoeff N u k := by
   rcases Nat.eq_zero_or_pos N with rfl | hN

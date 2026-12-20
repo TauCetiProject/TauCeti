@@ -11,14 +11,15 @@ import TauCeti.Algebra.Order.Ring.Int.Basic
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.PSeries.Tail
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Sums weighted by `(1 + ‖x‖) ^ s`
 
 On a seminormed additive group, the weights `(1 + ‖x‖) ^ s` define the weighted `ℓ²` spaces.
 On the circle these correspond, through Fourier coefficients, to the Sobolev spaces `H^s`. This
-file records two facts about sums with these weights, stated for unconditional sums in `ℝ≥0∞`,
-and the corresponding tail bound on `ℤ` for the weights `|k| ^ (2 m)`.
+file records bounds for unconditional sums in `ℝ≥0∞`, including tail bounds on `ℤ` for weights
+that are powers of `|k|`.
 
 ## Main statements
 
@@ -32,6 +33,8 @@ and the corresponding tail bound on `ℤ` for the weights `|k| ^ (2 m)`.
   `N ≥ 1`, the square of the sum of an `ℝ≥0∞`-valued family over the integers outside `[-N, N]`
   is at most `2 / (2 m - 1) * N ^ (1 - 2 m)` times its weighted sum of squares over the
   same omitted frequencies.
+* `TauCeti.tsum_compl_Icc_le_mul_tsum_abs_int_rpow`: the sum of a family over `|k| > N`
+  is at most `N ^ (-s)` times its full sum weighted by `|k| ^ s`, for `s ≥ 0` and `N ≥ 1`.
 * `TauCeti.summable_of_tsum_abs_int_rpow_mul_sq_ne_top`: for `m > 1 / 2`, a family in `ℝ≥0` on
   the integers with finite weighted sum of squares `∑ |k| ^ (2 m) a k ^ 2` is summable.
 * `TauCeti.exists_sq_tsum_ite_abs_ge_add_mul_le`: over one residue class modulo `2N`, the
@@ -43,13 +46,6 @@ public section
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- Squaring `x ^ s * b` in `ℝ≥0∞` doubles the exponent of the real weight `x ≥ 0`. -/
-private theorem sq_ofReal_rpow_mul {x : ℝ} (hx : 0 ≤ x) (s : ℝ) (b : ℝ≥0∞) :
-    (ENNReal.ofReal (x ^ s) * b) ^ 2 = ENNReal.ofReal (x ^ (2 * s)) * b ^ 2 := by
-  rw [mul_pow, ← ENNReal.ofReal_pow (Real.rpow_nonneg hx s), mul_comm (2 : ℝ)]
-  congr 2
-  exact (Real.rpow_mul_natCast hx s 2).symm
 
 /-- **Weighted `ℓ²` bounds `ℓ¹`.** By the Cauchy–Schwarz inequality,
 `(∑' x, h x) ^ 2 ≤ (∑' x, (1 + ‖x‖) ^ (-2 s)) * ∑' x, ((1 + ‖x‖) ^ s * h x) ^ 2`
@@ -67,7 +63,7 @@ theorem sq_tsum_le_tsum_one_add_norm_rpow_mul {G : Type*} [SeminormedAddGroup G]
       Real.rpow_neg (hw x).le]
   have hsq (x : G) : ENNReal.ofReal ((1 + ‖x‖) ^ (2 * s)) * h x ^ 2 =
       (ENNReal.ofReal ((1 + ‖x‖) ^ s) * h x) ^ 2 :=
-    (sq_ofReal_rpow_mul (hw x).le s (h x)).symm
+    (ENNReal.sq_ofReal_rpow_mul (hw x).le s (h x)).symm
   simpa only [hinv, hsq] using sq_tsum_le_tsum_inv_mul_tsum_mul_sq h
     (fun x ↦ ENNReal.ofReal ((1 + ‖x‖) ^ (2 * s)))
     (fun x ↦ (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (hw x) _)).ne')
@@ -117,6 +113,32 @@ theorem sq_tsum_compl_Icc_le (a : ℤ → ℝ≥0∞) {m : ℝ} (hm : 1 / 2 < m)
         ((tsum_compl_Icc_abs_int_rpow_neg_le (by linarith) hN).trans_eq ?_)
       ring
 
+/-- For `s ≥ 0` and `N > 0`, the sum of an `ℝ≥0∞`-valued family over the integers outside
+`[-N, N]` is at most `N ^ (-s)` times its full sum weighted by `|k| ^ s`. -/
+theorem tsum_compl_Icc_le_mul_tsum_abs_int_rpow (a : ℤ → ℝ≥0∞) {s : ℝ} (hs : 0 ≤ s)
+    {N : ℕ} (hN : 0 < N) :
+    ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}, a k ≤
+      ENNReal.ofReal ((N : ℝ) ^ (-s)) * ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ s) * a k := by
+  let D := ENNReal.ofReal ((N : ℝ) ^ (-s))
+  let w (k : ℤ) := ENNReal.ofReal (|(k : ℝ)| ^ s) * a k
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  calc
+    _ ≤ ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}, D * w k := by
+      refine tsum_le_tsum fun k ↦ ?_
+      have hk : (N : ℤ) < |(k : ℤ)| := by
+        simpa only [Finset.mem_Icc, ← abs_le, not_le] using k.property
+      have hk' : (N : ℝ) ≤ |((k : ℤ) : ℝ)| := by exact_mod_cast hk.le
+      have h1 : 1 ≤ D * ENNReal.ofReal (|((k : ℤ) : ℝ)| ^ s) := by
+        simp only [D]
+        rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_neg hN'.le, inv_mul_eq_div,
+          ← ENNReal.ofReal_one]
+        exact ENNReal.ofReal_le_ofReal ((le_div_iff₀ (Real.rpow_pos_of_pos hN' _)).2
+          (by simpa only [one_mul] using Real.rpow_le_rpow hN'.le hk' hs))
+      simpa only [w, mul_assoc, one_mul] using mul_le_mul_left h1 (a k)
+    _ ≤ _ := by
+      rw [ENNReal.tsum_mul_left]
+      exact mul_le_mul_right (tsum_comp_le_tsum_of_injective Subtype.val_injective w) D
+
 /-- An integer-indexed family in `ℝ≥0` is summable if its sum of squares weighted by
 `|k| ^ (2 m)` is finite for `m > 1 / 2`. -/
 theorem summable_of_tsum_abs_int_rpow_mul_sq_ne_top (a : ℤ → ℝ≥0) {m : ℝ} (hm : 1 / 2 < m)
@@ -158,7 +180,7 @@ private theorem exists_sq_tsum_ite_abs_ge_add_mul_le_of_abs_le {m : ℝ} (hm : 1
       -- Raise the comparison of weights to the power `2 m` before passing to `ℝ≥0∞`.
       have hmono := Real.rpow_le_rpow (by positivity) hle (by linarith : 0 ≤ 2 * m)
       rw [Real.mul_rpow (by positivity) (abs_nonneg _)] at hmono
-      rw [Int.norm_eq_abs, sq_ofReal_rpow_mul (by positivity), ← mul_assoc,
+      rw [Int.norm_eq_abs, ENNReal.sq_ofReal_rpow_mul (by positivity), ← mul_assoc,
         ← ENNReal.ofReal_mul (by positivity)]
       simpa only [b, ite_eq_left hl] using
         mul_le_mul_left (ENNReal.ofReal_le_ofReal hmono) (a (f l) ^ 2)

@@ -113,34 +113,6 @@ theorem exists_sum_Icc_eNorm_fourierCoeff_trigInterpolant_sub_sq_le {m : ℝ}
       congr 1
       rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat]
 
-private theorem tsum_compl_Icc_eNorm_fourierCoeff_trigInterpolant_sub_sq_le {m : ℝ} (hm : 0 ≤ m)
-    {N : ℕ} (hN : 0 < N) (u : AddCircle (2 * π) → ℂ) :
-    ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N},
-      ‖AddCircle.fourierCoeff (trigInterpolant N u) k - AddCircle.fourierCoeff u k‖ₑ ^ 2 ≤
-      ENNReal.ofReal ((N : ℝ) ^ (-(2 * m))) *
-        ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖AddCircle.fourierCoeff u k‖ₑ ^ 2 := by
-  let D := ENNReal.ofReal ((N : ℝ) ^ (-(2 * m)))
-  let w (k : ℤ) := ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖AddCircle.fourierCoeff u k‖ₑ ^ 2
-  calc
-    _ ≤ ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}, D * w k := by
-      refine tsum_le_tsum fun k ↦ ?_
-      have hk : (N : ℤ) < |(k : ℤ)| := by
-        simpa only [Finset.mem_Icc, ← abs_le, not_le] using k.property
-      have hk' : (N : ℝ) ≤ |((k : ℤ) : ℝ)| := by exact_mod_cast hk.le
-      have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-      have h1 : 1 ≤ D * ENNReal.ofReal (|((k : ℤ) : ℝ)| ^ (2 * m)) := by
-        simp only [D]
-        rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_neg hN'.le, inv_mul_eq_div,
-          ← ENNReal.ofReal_one]
-        exact ENNReal.ofReal_le_ofReal ((le_div_iff₀ (Real.rpow_pos_of_pos hN' _)).2
-          (by simpa only [one_mul] using Real.rpow_le_rpow hN'.le hk' (by positivity : 0 ≤ 2 * m)))
-      simp only [fourierCoeff_trigInterpolant, ite_eq_right hk.not_ge, zero_sub, eNorm_neg,
-        w, ← mul_assoc]
-      simpa only [one_mul] using mul_le_mul_left h1 (‖AddCircle.fourierCoeff u k‖ₑ ^ 2)
-    _ ≤ _ := by
-      rw [ENNReal.tsum_mul_left]
-      exact mul_le_mul_right (tsum_comp_le_tsum_of_injective Subtype.val_injective w) D
-
 /-- For real `m > 1 / 2`, there is a nonnegative constant depending only on `m` such that the
 squared `L²` error of symmetric trigonometric interpolation on `2N` nodes, for any continuous input
 and `N ≥ 1`, is at most `C N ^ (-2m)` times the squared homogeneous Sobolev seminorm of order
@@ -176,8 +148,17 @@ theorem exists_trigInterpolant_error_le {m : ℝ} (hm : 1 / 2 < m) :
   rw [← hcircle, ← he.eLpNorm_fourierCoeff_two_eq, hcount]
   simp only [fourierCoeff_sub hint hu]
   rw [← sum_add_tsum_compl (Finset.Icc (-(N : ℤ)) N)]
-  have htail :=
-    tsum_compl_Icc_eNorm_fourierCoeff_trigInterpolant_sub_sq_le (m := m) (by linarith) hN' u
+  have htail :
+      ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N},
+        ‖AddCircle.fourierCoeff (trigInterpolant N u) k - AddCircle.fourierCoeff u k‖ₑ ^ 2 ≤
+        ENNReal.ofReal ((N : ℝ) ^ (-(2 * m))) * ∑' k : ℤ, w k := calc
+    _ = ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}, ‖AddCircle.fourierCoeff u k‖ₑ ^ 2 := by
+      refine tsum_congr fun k ↦ ?_
+      have hk : ¬ |(k : ℤ)| ≤ N := by
+        simpa only [Finset.mem_Icc, ← abs_le] using k.property
+      simp only [fourierCoeff_trigInterpolant, ite_eq_right hk, zero_sub, eNorm_neg]
+    _ ≤ _ := tsum_compl_Icc_le_mul_tsum_abs_int_rpow (fun k ↦ ‖AddCircle.fourierCoeff u k‖ₑ ^ 2)
+      (s := 2 * m) (by linarith) hN'
   refine (add_le_add (hband (N := N) u.continuous hs) htail).trans_eq ?_
   rw [← add_mul, ← ENNReal.ofReal_add (by positivity) hR.le, add_mul, one_mul]
 
