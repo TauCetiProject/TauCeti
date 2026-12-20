@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
-public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.MulChar.LSeries
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Extension
@@ -19,7 +18,6 @@ import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.FieldTheory.Finite.Stepanov.Kummer
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.MulChar.LiftNorm
 import TauCeti.NumberTheory.MulChar.Orthogonality
 import TauCeti.NumberTheory.MulChar.PolynomialPower
@@ -55,8 +53,8 @@ in a given finite set.
 * `MulChar.norm_sum_apply_norm_aeval_le`: the lifted sum over a finite extension `E` is at most
   `(deg(rad f) - 1) √#E` in norm.
 * `MulChar.norm_sum_apply_eval_le`: Weil's bound `‖∑_x χ(f(x))‖ ≤ (m - 1) √q`.
-* `TauCeti.abs_sum_prod_quadraticChar_sub_le`: for the quadratic character `η` in odd
-  characteristic and a nonempty finite set `T`, `|∑_x ∏_{a ∈ T} η(x - a)| ≤ (#T - 1) √q`.
+* `MulChar.norm_sum_prod_apply_sub_le`: for nontrivial `χ` and nonempty `T`, the norm of
+  `∑_x ∏_{a ∈ T} χ(x - a)` is at most `(#T - 1) √q`.
 
 ## Implementation notes
 
@@ -297,38 +295,28 @@ theorem norm_sum_apply_eval_le [Fintype F] (χ : MulChar F ℂ) {f : F[X]}
   rw [card_roots_toFinset_map_eq_natDegree_radical f F (AlgebraicClosure F) (IsAlgClosed.splits _)]
   simpa [Algebra.norm_self] using h
 
-end MulChar
-
-namespace TauCeti
-
-/-- **Weil's bound for products of shifted quadratic characters.** Let `F` be a finite field of odd
-characteristic with `q` elements and `η` its quadratic character. For every nonempty finite set
-`T ⊆ F`, `|∑_{x ∈ F} ∏_{a ∈ T} η(x - a)| ≤ (#T - 1) √q`. -/
-theorem abs_sum_prod_quadraticChar_sub_le {F : Type*} [Field F] [Fintype F] [DecidableEq F]
-    (hF : ringChar F ≠ 2) {T : Finset F} (hT : T.Nonempty) :
-    |((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℝ)| ≤ ((#T : ℝ) - 1) * √(Nat.card F) := by
+/-- **Weil's bound for products of shifted characters.** Over a finite field of size `q`,
+a nontrivial multiplicative character `χ` and a nonempty set `T` of distinct shifts give
+`‖∑_x ∏_{a ∈ T} χ(x - a)‖ ≤ (#T - 1) √q`. -/
+theorem norm_sum_prod_apply_sub_le [Fintype F] (χ : MulChar F ℂ) (hχ : χ ≠ 1)
+    {T : Finset F} (hT : T.Nonempty) :
+    ‖∑ x : F, ∏ a ∈ T, χ (x - a)‖ ≤ ((#T : ℝ) - 1) * √(Nat.card F) := by
   classical
-  -- `η` read in `ℂ` has order `2`, and `∏_{a ∈ T} (X - a)` is squarefree of degree `#T ≥ 1`, hence
-  -- not a constant times a square.
-  let ηC : MulChar F ℂ := (quadraticChar F).ringHomComp (Int.castRingHom ℂ)
-  have hord : orderOf ηC = 2 := orderOf_eq_prime
-    ((quadraticChar_isQuadratic F).comp (Int.castRingHom ℂ)).sq_eq_one
-    (quadraticChar_ringHomComp_ne_one hF (by simp))
+  have hord : 1 < orderOf χ :=
+    lt_of_le_of_ne (orderOf_pos χ) (Ne.symm (mt orderOf_eq_one_iff.1 hχ))
   let f : F[X] := ∏ a ∈ T, (X - C a)
   have hdeg : f.natDegree = #T := by
     rw [natDegree_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a]
     simp
   have hsq : Squarefree f :=
     (separable_prod_X_sub_C_iff' (f := id).mpr fun _ _ _ _ h ↦ h).squarefree
-  have hweil := MulChar.norm_sum_apply_eval_le ηC (f := f) fun ⟨c, h, hEq⟩ ↦
-    hsq.ne_C_mul_pow (by rw [hdeg]; exact hT.card_pos) c h (by omega) hEq
-  have hsum : ∑ x : F, ηC (f.eval x) = ((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℂ) := by
-    push_cast
-    exact sum_congr rfl fun x _ ↦ by simp [f, ηC, eval_prod, map_prod]
-  rw [hsum, ← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs] at hweil
+  have hweil := χ.norm_sum_apply_eval_le (f := f) fun ⟨c, h, hEq⟩ ↦
+    hsq.ne_C_mul_pow (by rw [hdeg]; exact hT.card_pos) c h hord hEq
+  have hsum : ∑ x : F, χ (f.eval x) = ∑ x : F, ∏ a ∈ T, χ (x - a) :=
+    sum_congr rfl fun x _ ↦ by simp [f, eval_prod, map_prod]
+  rw [hsum] at hweil
   refine hweil.trans (mul_le_mul_of_nonneg_right (sub_le_sub_right ?_ 1) (Real.sqrt_nonneg _))
-  -- The number of distinct roots is at most the degree `#T`.
   exact_mod_cast (Multiset.toFinset_card_le _).trans
     ((card_roots' _).trans (natDegree_map_le.trans hdeg.le))
 
-end TauCeti
+end MulChar

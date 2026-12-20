@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.MulChar.WeilBound
 
 /-!
@@ -28,7 +29,9 @@ the subsets uses `Finset.sum_powerset_card`.
 
 ## Main results
 
-* `TauCeti.abs_two_pow_mul_card_sub_le`: the count of points realizing a prescribed `±1`
+* `TauCeti.abs_sum_prod_quadraticChar_sub_le`: Weil's bound on a nonempty product of shifts
+  of the quadratic character, with the sum taken in `ℤ`.
+* `TauCeti.abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le`: the count of points realizing a prescribed `±1`
   quadratic-character pattern on `A`, in odd characteristic.
 
 ## References
@@ -43,7 +46,7 @@ the subsets uses `Finset.sum_powerset_card`.
 
 public section
 
-open Finset Polynomial
+open Finset
 
 namespace TauCeti
 
@@ -51,7 +54,21 @@ variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
 
 attribute [local instance] Fintype.ofFinite
 
--- proof-specific: boundary bound for the indicator products in abs_two_pow_mul_card_sub_le.
+/-- **Weil's bound for shifted quadratic characters.** In odd characteristic, the sum of
+products over a nonempty set `T` of shifts is at most `(#T - 1) √q` in absolute value. -/
+theorem abs_sum_prod_quadraticChar_sub_le (hF : ringChar F ≠ 2) {T : Finset F}
+    (hT : T.Nonempty) :
+    |((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℝ)| ≤ ((#T : ℝ) - 1) * √(Nat.card F) := by
+  let ηC : MulChar F ℂ := (quadraticChar F).ringHomComp (Int.castRingHom ℂ)
+  have hη : ηC ≠ 1 := quadraticChar_ringHomComp_ne_one hF (by simp)
+  have hw := ηC.norm_sum_prod_apply_sub_le hη hT
+  have hsum : ∑ x : F, ∏ a ∈ T, ηC (x - a) =
+      ((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℂ) := by
+    push_cast
+    rfl
+  rwa [hsum, ← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs] at hw
+
+-- proof-specific: boundary terms in abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le.
 /-- For signs `ε a = ±1` on `A`, the boundary sum `∑_{x ∈ A} ∏_{a ∈ A} (1 + ε a * η(x - a))` of
 the indicator products lies in `[0, #A * 2 ^ (#A - 1)]`. -/
 private theorem sum_prod_one_add_mul_quadraticChar_bounds {A : Finset F} {ε : F → ℤ}
@@ -74,7 +91,7 @@ private theorem sum_prod_one_add_mul_quadraticChar_bounds {A : Finset F} {ε : F
   have h := sum_le_card_nsmul A _ _ fun x hx ↦ (hpt x hx).2
   rwa [nsmul_eq_mul] at h
 
--- proof-specific: evaluation of the indicator product outside A for abs_two_pow_mul_card_sub_le.
+-- proof-specific: off-boundary terms in abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le.
 /-- For signs `ε a = ±1` on `A` and `x ∉ A`, the indicator product
 `∏_{a ∈ A} (1 + ε a * η(x - a))` is `2 ^ #A` if `x` realizes the pattern `ε` on `A`, else `0`. -/
 private theorem prod_one_add_mul_quadraticChar_of_notMem {A : Finset F} {ε : F → ℤ}
@@ -93,7 +110,7 @@ private theorem prod_one_add_mul_quadraticChar_of_notMem {A : Finset F} {ε : F 
     rcases hε a ha with h1 | h1 <;> rcases quadraticChar_dichotomy hxa with h2 | h2 <;>
       simp_all
 
--- proof-specific: subset-expansion Weil estimate for the main term of abs_two_pow_mul_card_sub_le.
+-- proof-specific: subset estimate in abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le.
 /-- In odd characteristic, for signs `ε a = ±1` on `A`, the indicator products satisfy
 `|∑_x ∏_{a ∈ A} (1 + ε a * η(x - a)) - q| ≤ (#A * 2 ^ (#A - 1) - 2 ^ #A + 1) √q`. -/
 private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Finset F) (ε : F → ℤ)
@@ -142,7 +159,7 @@ private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Fi
 with `q` elements, `A ⊆ F` a finite set, and `ε : F → ℤ` with `ε a = 1` or `ε a = -1` for every
 `a ∈ A`. The number `N` of points `x ∉ A` with `quadraticChar F (x - a) = ε a` for every `a ∈ A`
 satisfies `|2 ^ #A * N - q| ≤ (#A * 2 ^ (#A - 1) - 2 ^ #A + 1) * √q + #A * 2 ^ (#A - 1)`. -/
-theorem abs_two_pow_mul_card_sub_le (hF : ringChar F ≠ 2) (A : Finset F) (ε : F → ℤ)
+theorem abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le (hF : ringChar F ≠ 2) (A : Finset F) (ε : F → ℤ)
     (hε : ∀ a ∈ A, ε a = 1 ∨ ε a = -1) :
     |(2 : ℝ) ^ #A * #{x | x ∉ A ∧ ∀ a ∈ A, quadraticChar F (x - a) = ε a} - Nat.card F| ≤
       ((#A : ℝ) * 2 ^ (#A - 1) - 2 ^ #A + 1) * √(Nat.card F) + (#A : ℝ) * 2 ^ (#A - 1) := by
