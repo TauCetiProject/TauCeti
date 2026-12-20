@@ -57,6 +57,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   matrix is nonzero for `n` nonempty.
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
+* `Matrix.eval_mvPolynomialX_pow_apply`: the entries of `Z ^ k` are evaluations of the entries
+  of the `k`-th power of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
 * `Matrix.map_rename_sigmaMk_submatrix_mvPolynomialX`: renaming a submatrix of `mvPolynomialX`
   into the `τ`-th place of a multi-place polynomial ring yields the matrix of entries
@@ -191,6 +193,15 @@ theorem aeval_det_submatrix_pow_mvPolynomialX [Fintype n] [DecidableEq n] (Z : M
     (mvPolynomialX_mapMatrix_aeval R Z)
 
 end Minors
+
+/-- Evaluating the entries of a power of the generic matrix `Matrix.mvPolynomialX n n R` at a
+matrix `Z` gives the entries of the same power of `Z`. -/
+@[simp]
+theorem eval_mvPolynomialX_pow_apply {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (Z : Matrix n n R) (k : ℕ) (a b : n) :
+    eval (fun p ↦ Z p.1 p.2) ((mvPolynomialX n n R ^ k) a b) = (Z ^ k) a b := by
+  rw [← map_apply (f := eval _), ← RingHom.mapMatrix_apply, map_pow,
+    mvPolynomialX_mapMatrix_eval]
 
 section Leibniz
 

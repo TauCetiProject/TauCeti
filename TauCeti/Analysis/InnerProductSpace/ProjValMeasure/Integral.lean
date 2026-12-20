@@ -45,7 +45,9 @@ continuous extension `LinearMap.extendOfNorm`.
 * `ProjValMeasure.integral`: the integral against `P`, a unital star algebra homomorphism.
 * `ProjValMeasure.integral_ofSimpleFunc`: the integral of a simple symbol is the finite sum of
   its values times the projections of its fibres.
-* `ProjValMeasure.sum_proj_preimage_singleton`: the projections of the fibres of a simple symbol
+* `ProjValMeasure.integral_ofSimpleFunc_map`: the integral of `g ∘ s` for a simple function `s`
+  is the combination `∑ g c • P(s ⁻¹' {c})` of the projections of its fibres.
+* `ProjValMeasure.sum_proj_preimage_singleton`: the projections of the fibres of a simple function
   sum to the identity.
 * `ProjValMeasure.eq_integral_of_continuous`: a continuous map agreeing with the integral on
   simple symbols is the integral.
@@ -303,20 +305,30 @@ theorem integral_indicator (P : ProjValMeasure X H) {B : Set X} (hB : Measurable
     integral_ofSimpleFunc_eq_simpleIntegral]
   exact (P.setToSimpleFunc_smulProj_piecewise 1 hB).trans (one_smul ℂ _)
 
-/-- The projections `P(s ⁻¹' {c})` of the fibres of a simple symbol `s` sum to the identity: the
-fibres partition `X`. -/
-theorem sum_proj_preimage_singleton (P : ProjValMeasure X H) (s : SimpleFunc X ℂ) :
-    ∑ c ∈ s.range, P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
-  -- The indicators of the fibres sum to the constant symbol `1`.
-  have h : ∑ c ∈ s.range, BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1
-      = 1 := by
+/-- The integral of the symbol `g ∘ s`, for a simple function `s` with values in any type, is the
+combination `∑ g c • P(s ⁻¹' {c})` of the projections of the fibres of `s`. -/
+theorem integral_ofSimpleFunc_map {β : Type*} (P : ProjValMeasure X H) (s : SimpleFunc X β)
+    (g : β → ℂ) :
+    P.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
+      ∑ c ∈ s.range, g c • P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
+  -- The symbol `g ∘ s` is the combination of the indicators of the fibres of `s`.
+  have h : BoundedBorelFunction.ofSimpleFunc (s.map g) = ∑ c ∈ s.range,
+      g c • BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
     ext x
     rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
     · simp
     · intro c _ hc
       simp [Ne.symm hc]
-  rw [← map_one P.integral, ← h, map_sum]
-  simp
+  simp [h, map_sum]
+
+/-- The projections `P(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
+the fibres partition `X`. -/
+theorem sum_proj_preimage_singleton {β : Type*} (P : ProjValMeasure X H) (s : SimpleFunc X β) :
+    ∑ c ∈ s.range, P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
+  have h : BoundedBorelFunction.ofSimpleFunc (s.map fun _ ↦ (1 : ℂ)) = 1 := by
+    ext x
+    simp
+  simpa [h] using (P.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
 
 /-- Multiplying an operator integral on the left by `P(B)` restricts the symbol to `B`. -/
 theorem proj_mul_integral (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)

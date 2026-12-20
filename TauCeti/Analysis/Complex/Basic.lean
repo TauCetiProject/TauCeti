@@ -145,7 +145,8 @@ and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `
 (`Complex.closedBall_subset_setOfPred_lt_re`, `Complex.ball_subset_setOfPred_lt_re`).
 
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
-(`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`).
+(`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
+half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
 
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
@@ -163,6 +164,8 @@ For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
 
 Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies `ε ≤ ‖w‖ ≤ 2 * ε`
 (`Complex.norm_bounds_of_abs_re_le_of_abs_im_le`).
+
+The inversion `z ↦ -1 / z` maps `i t` to `i / t` for real `t` (`Real.neg_one_div_I_mul`).
 
 A real linear isometry from the plane maps `i` to a unit vector (`LinearIsometry.norm_map_I`).
 
@@ -220,6 +223,15 @@ theorem Complex.re_add_mul_I_mem_ball {a z : ℂ} {r : ℝ} (hz : z ∈ Metric.b
   refine lt_of_le_of_lt (Real.sqrt_le_sqrt ?_) hz
   simpa using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
     ((z.re - a.re) ^ 2)
+
+/-- A complex number within distance `m` of the real number `m` has nonnegative real part. -/
+theorem Complex.re_nonneg_of_norm_sub_ofReal_le {z : ℂ} {m : ℝ} (h : ‖z - m‖ ≤ m) :
+    0 ≤ z.re := by
+  have hr := Complex.re_le_norm ((m : ℂ) - z)
+  rw [norm_sub_rev] at hr
+  simp only [Complex.sub_re, Complex.ofReal_re] at hr
+  linarith
+
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
@@ -932,6 +944,10 @@ theorem one_le_re_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ (1 + z).re := by
 theorem one_le_norm_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ :=
   (one_le_re_one_add hz).trans (re_le_norm _)
 
+/-- On the closed half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η`. -/
+theorem one_sub_le_norm_one_add {η : ℝ} {z : ℂ} (hz : -η ≤ z.re) : 1 - η ≤ ‖1 + z‖ :=
+  (by simp only [add_re, one_re]; linarith : 1 - η ≤ (1 + z).re).trans (re_le_norm _)
+
 /-- A point at height `1 ≤ |Im s|` is at distance at least `1` from `1`. -/
 theorem one_le_norm_sub_one {s : ℂ} (ht : 1 ≤ |s.im|) : 1 ≤ ‖s - 1‖ := by
   have h := abs_im_le_norm (s - 1)
@@ -1108,3 +1124,9 @@ end Complex
 theorem LinearIsometry.norm_map_I {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
     (ι : ℂ →ₗᵢ[ℝ] E) : ‖ι Complex.I‖ = 1 :=
   (ι.norm_map _).trans Complex.norm_I
+
+/-- The inversion `z ↦ -1 / z` maps the point `i t` of the imaginary axis to `i / t`. It holds
+for every real `t`, both sides being `0` for `t = 0`. -/
+theorem Real.neg_one_div_I_mul (t : ℝ) :
+    -1 / (Complex.I * (t : ℂ)) = Complex.I * ↑t⁻¹ := by
+  simp [div_eq_mul_inv, mul_comm]

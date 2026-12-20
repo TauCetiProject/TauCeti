@@ -7,6 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
+
+import Mathlib.LinearAlgebra.TensorProduct.Matrix
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -15,8 +19,10 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
-expresses the action on a tensor product in product-basis coordinates. Entrywise ring
-homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
+expresses the action on a tensor product in product-basis coordinates: under
+`Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
+(`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
+Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
 `(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
 -/
 
@@ -87,6 +93,33 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+section CommRing
+
+variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a Kronecker product of invertible matrices is the
+tensor product automorphism, transported along the identification of the tensor product of the
+standard bases with the standard basis of `m × n → R`. -/
+theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
+    toLin (kroneckerHom (g, h)) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv
+        ((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equivFun
+        (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
+  let b := (Pi.basisFun R m).tensorProduct (Pi.basisFun R n)
+  apply Units.ext
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨x, rfl⟩ := b.equivFun.surjective v
+  have hcoord (A : Matrix (m × n) (m × n) R) :
+      A.mulVecLin (b.equivFun x) = b.equivFun (Matrix.toLin b b A x) := by
+    simpa only [Matrix.mulVecLin_apply, Module.Basis.equivFun_apply] using
+      (Matrix.repr_toLin b b A x).symm
+  rw [coe_toLin, coe_kroneckerHom, hcoord]
+  rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
+  simp [b, LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.toLin_kronecker,
+    Matrix.toLin_eq_toLin', Matrix.toLin'_apply', coe_toLin]
+
+end CommRing
 
 /-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
 `(det g₁)^|n| (det g₂)^|m|`. -/

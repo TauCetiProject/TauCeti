@@ -153,11 +153,8 @@ theorem mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm :
       (s.connectionForm hs A A') =
         SmoothForm.mpullback _ hf
           (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst A) := by
-    have hω : s.connectionForm hs A A' =
-        FiberProd.liftForm hf (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ) A A' :=
-      (connectionForm_def s hs A A').trans ((FiberProd.spinCConnectionForm_def _ _ hf A A').trans
-        (by rw [realToOrthogonalProdDetGroupLieAlgebraEquiv_def]))
-    exact (congrArg _ hω).trans (FiberProd.mapCoeff_fst_comp_liftForm hf _ A A')
+    exact (congrArg _ (s.connectionForm_eq_liftForm hs A A')).trans
+      (FiberProd.mapCoeff_fst_comp_liftForm hf _ A A')
   have h₂ : SmoothForm.mpullback _ hs A =
       SmoothForm.mpullback _ hf
         (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst A) := by
