@@ -17,8 +17,8 @@ algebra is explicit; no conditions on a basis or on the characteristic are used.
 public section
 noncomputable section
 open scoped VertexOperator
-variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-  [AddCommGroup W] [Module R W]
+variable {R V W X : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] [AddCommGroup X] [Module R X]
 namespace VertexOperator
 
 /-- Conjugate a field by a linear equivalence, preserving all integer modes.
@@ -147,4 +147,32 @@ def transportEquiv (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
 @[simp] theorem toLinearEquiv_transportEquiv (A : TauCeti.FormalVertexAxioms R V)
     (e : V ≃ₗ[R] W) : (A.transportEquiv e).toLinearEquiv = e := by
   simp only [transportEquiv]
+
+
+/-- Identity coordinates preserve the entire formal vertex algebra. -/
+@[simp] theorem transport_refl (A : TauCeti.FormalVertexAxioms R V) :
+    A.transport (LinearEquiv.refl R V) = A := by
+  apply TauCeti.FormalVertexAxioms.ext
+  apply LinearMap.ext
+  intro a
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro b
+  simp only [TauCeti.FormalVertexAxioms.ncoeff_transport_field_apply,
+    LinearEquiv.refl_symm, LinearEquiv.refl_apply]
+
+/-- Two changes of coordinates preserve the full all-state and integer-mode dictionary. -/
+theorem transport_trans (A : TauCeti.FormalVertexAxioms R V)
+    (e : V ≃ₗ[R] W) (f : W ≃ₗ[R] X) :
+    (A.transport e).transport f = A.transport (e.trans f) := by
+  apply TauCeti.FormalVertexAxioms.ext
+  apply LinearMap.ext
+  intro a
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro b
+  simp only [TauCeti.FormalVertexAxioms.ncoeff_transport_field_apply,
+    LinearEquiv.symm_trans_apply, LinearEquiv.trans_apply]
 end TauCeti.FormalVertexAxioms

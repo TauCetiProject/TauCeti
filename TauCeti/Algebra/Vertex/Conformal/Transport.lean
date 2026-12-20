@@ -16,8 +16,8 @@ public section
 noncomputable section
 open scoped VertexOperator
 namespace TauCeti
-variable {K V W : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
-  [AddCommGroup W] [Module K W]
+variable {K V W X : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+  [AddCommGroup W] [Module K W] [AddCommGroup X] [Module K X]
 namespace VertexOperatorAlgebraAxioms
 /-- Transport the full VOA, including its bounded-below integer grading and conformal data. -/
 def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
@@ -88,6 +88,31 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
 @[simp] theorem transport_centralCharge (A : VertexOperatorAlgebraAxioms K V)
     (e : V ≃ₗ[K] W) : (A.transport e).centralCharge = A.centralCharge := by
   simp only [transport]
+
+
+/-- Identity coordinates preserve all signed VOA weights and the normalized charge. -/
+@[simp] theorem transport_refl (A : TauCeti.VertexOperatorAlgebraAxioms K V) :
+    A.transport (LinearEquiv.refl K V) = A := by
+  apply TauCeti.VertexOperatorAlgebraAxioms.ext
+  · simpa only [TauCeti.VertexOperatorAlgebraAxioms.transport_toFormalVertexAxioms]
+      using FormalVertexAxioms.transport_refl A.toFormalVertexAxioms
+  · simp only [TauCeti.VertexOperatorAlgebraAxioms.transport_conformalVector,
+      LinearEquiv.refl_apply]
+
+/-- Successive changes of coordinates preserve the complete VOA structure. -/
+theorem transport_trans (A : TauCeti.VertexOperatorAlgebraAxioms K V)
+    (e : V ≃ₗ[K] W) (f : W ≃ₗ[K] X) :
+    (A.transport e).transport f = A.transport (e.trans f) := by
+  apply TauCeti.VertexOperatorAlgebraAxioms.ext
+  · simpa only [TauCeti.VertexOperatorAlgebraAxioms.transport_toFormalVertexAxioms]
+      using FormalVertexAxioms.transport_trans A.toFormalVertexAxioms e f
+  · simp only [TauCeti.VertexOperatorAlgebraAxioms.transport_conformalVector,
+      LinearEquiv.trans_apply]
+
+/-- An inverse coordinate change recovers the whole VOA without extra hypotheses. -/
+@[simp] theorem transport_symm (A : TauCeti.VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
+    (A.transport e).transport e.symm = A := by
+  rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms
 /-- A complete CFT-type structure transports along the same carrier equivalence. -/
@@ -108,5 +133,27 @@ def transport (A : CFTTypeVertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
     (A.transport e).toVertexOperatorAlgebraAxioms =
       A.toVertexOperatorAlgebraAxioms.transport e := by
   simp only [transport]
+
+
+/-- Identity coordinates preserve the complete CFT-type structure. -/
+@[simp] theorem transport_refl (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V) :
+    A.transport (LinearEquiv.refl K V) = A := by
+  apply TauCeti.CFTTypeVertexOperatorAlgebraAxioms.ext
+  simpa only [TauCeti.CFTTypeVertexOperatorAlgebraAxioms.transport_toVertexOperatorAlgebraAxioms]
+    using VertexOperatorAlgebraAxioms.transport_refl A.toVertexOperatorAlgebraAxioms
+
+/-- Successive coordinate changes preserve every CFT-type axiom. -/
+theorem transport_trans (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V)
+    (e : V ≃ₗ[K] W) (f : W ≃ₗ[K] X) :
+    (A.transport e).transport f = A.transport (e.trans f) := by
+  apply TauCeti.CFTTypeVertexOperatorAlgebraAxioms.ext
+  simpa only [TauCeti.CFTTypeVertexOperatorAlgebraAxioms.transport_toVertexOperatorAlgebraAxioms]
+    using VertexOperatorAlgebraAxioms.transport_trans A.toVertexOperatorAlgebraAxioms e f
+
+/-- Inverse coordinates recover the whole CFT, including its signed grading and charge. -/
+@[simp] theorem transport_symm (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V)
+    (e : V ≃ₗ[K] W) :
+    (A.transport e).transport e.symm = A := by
+  rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]
 end CFTTypeVertexOperatorAlgebraAxioms
 end TauCeti
