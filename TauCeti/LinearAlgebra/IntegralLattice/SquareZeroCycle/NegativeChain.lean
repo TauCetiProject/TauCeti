@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.Data.ZMod.FinEquiv
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -36,26 +37,13 @@ variable {W : Type*} [AddCommGroup W] [Module ℚ W]
 private theorem chain_sum_pair {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
     (hβ : IsAChain M β) (k : Fin m) : M.integralForm (β k) (∑ l : Fin m, β l) =
       2 - (if k.val + 1 < m then 1 else 0) - (if 0 < k.val then 1 else 0) := by
-  rw [map_sum]; simp_rw [hβ k, CartanMatrix.A, Matrix.of_apply]
-  have hsplit (l : Fin m) :
-      (if k = l then (2 : ℤ) else if k.val + 1 = l.val ∨ l.val + 1 = k.val then -1 else 0) =
-        (if k = l then 2 else 0) + (if k.val + 1 = l.val then -1 else 0) +
-          (if l.val + 1 = k.val then -1 else 0) := by
-    by_cases h1 : k = l <;> by_cases h2 : k.val + 1 = l.val <;>
-      by_cases h3 : l.val + 1 = k.val <;> simp [h1, h2, h3] <;> omega
-  have hsingle (p : Fin m → Prop) [DecidablePred p] (c : Prop) [Decidable c]
-      (f : c → Fin m) (hf : ∀ h l, p l ↔ l = f h) (hno : ¬c → ∀ l, ¬p l) :
-      ∑ l : Fin m, (if p l then (-1 : ℤ) else 0) = if c then -1 else 0 := by
-    split_ifs with h
-    · simp_rw [hf h]; simp
-    · exact Finset.sum_eq_zero fun l _ ↦ by simp [hno h l]
-  simp_rw [hsplit, Finset.sum_add_distrib]
-  rw [show ∑ l : Fin m, (if k = l then (2 : ℤ) else 0) = 2 by simp,
-    hsingle _ (k.val + 1 < m) (fun h ↦ ⟨k.val + 1, h⟩) (fun _ _ ↦ by simp [Fin.ext_iff, eq_comm])
-      (fun h l ↦ by have := l.isLt; omega),
-    hsingle _ (0 < k.val) (fun h ↦ ⟨k.val - 1, by have := k.isLt; omega⟩)
-      (fun h l ↦ by simp [Fin.ext_iff]; omega) (fun h l ↦ by omega)]
-  split_ifs <;> ring
+  rw [map_sum]
+  simp_rw [hβ k, ← TauCeti.chainEntry_eq_cartanMatrix_A]
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ TauCeti.chainEntry k.val j)]
+  have hs := TauCeti.sum_range_chainEntry_mul k.isLt (fun _ ↦ (1 : ℤ))
+  simp only [mul_one, Int.cast_id] at hs
+  rw [hs]
+  split_ifs <;> omega
 
 private theorem chain_sum_self {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
     (hβ : IsAChain M β) :

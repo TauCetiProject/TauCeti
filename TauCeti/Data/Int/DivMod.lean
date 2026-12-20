@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Group.Basic
@@ -148,13 +148,6 @@ theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
   have hlt := emod_lt_of_pos m (by omega : (0 : ℤ) < n)
   refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
   rw [toNat_of_nonneg h0, emod_add_mul_ediv]
-
-/-- The square of an odd integer has remainder one modulo eight. -/
-theorem sq_emod_eight_of_odd {a : ℤ} (ha : Odd a) : a ^ 2 % 8 = 1 := by
-  obtain ⟨k, rfl⟩ := ha
-  obtain ⟨m, hm⟩ := Int.even_mul_succ_self k
-  have h : (2 * k + 1) ^ 2 = 8 * m + 1 := by linear_combination 4 * hm
-  omega
 
 end Int
 

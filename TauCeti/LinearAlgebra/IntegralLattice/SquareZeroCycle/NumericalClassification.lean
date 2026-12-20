@@ -15,9 +15,7 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
-import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.Data.ZMod.Four
-import TauCeti.Data.Int.DivMod
+import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
 import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
@@ -72,32 +70,22 @@ has rank `n - 1`. -/
 theorem finrank_isotropicQuotientCycle [L.IsNondegenerate] :
     Module.finrank ℤ C.isotropicQuotientCycle = n - 1 := by
   let P := L.integralForm.orthogonal (ℤ ∙ C.nullClass)
-  let M_in := C.spanSubmodule.comap P.subtype
-  let f := (L.isotropicQuotientMap C.nullClass).comp M_in.subtype
-  have hrange : LinearMap.range f = C.isotropicQuotientCycle := by
-    rw [C.isotropicQuotientCycle_eq_map, LinearMap.range_comp, Submodule.range_subtype]
-  have hspan_rank : Module.finrank ℤ M_in = n := by
-    have hle : C.spanSubmodule ≤ P := by
-      dsimp only [P]; rw [← C.nullOrthogonal_def]; exact C.spanSubmodule_le_nullOrthogonal
-    have he := Submodule.equivMapOfInjective P.subtype P.injective_subtype M_in
-    rw [Submodule.map_comap_subtype, inf_eq_right.mpr hle] at he
-    exact he.finrank_eq.trans C.finrank_spanSubmodule
-  let δ' : M_in := ⟨⟨C.nullClass,
-    L.integralForm.self_mem_orthogonal_span_singleton C.integralForm_nullClass_self⟩,
-    C.nullClass_mem_spanSubmodule⟩
-  have hker : LinearMap.ker f = ℤ ∙ δ' := by
-    ext ⟨⟨x, hxP⟩, hxM⟩
-    simp only [LinearMap.mem_ker, f, LinearMap.comp_apply, Submodule.subtype_apply,
-      Submodule.mem_span_singleton, L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass]
-    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, Subtype.ext (Subtype.ext hk)⟩,
-      fun ⟨k, hk⟩ ↦ ⟨k, congrArg (fun z : M_in ↦ (z.val : L)) hk⟩⟩
-  have hδne : δ' ≠ 0 := fun h ↦ C.nullClass_ne_zero (congrArg (fun z : M_in ↦ (z.val : L)) h)
-  have hker1 : Module.finrank ℤ (ℤ ∙ δ') = 1 := by
-    have he := LinearEquiv.ofInjective (LinearMap.toSpanSingleton ℤ M_in δ')
-      (smul_left_injective ℤ hδne)
-    rw [← LinearMap.span_singleton_eq_range] at he; simpa using he.symm.finrank_eq
-  have hrank := (LinearMap.ker f).finrank_quotient_add_finrank
-  rw [f.quotKerEquivRange.finrank_eq, hrange, hspan_rank, hker, hker1] at hrank; omega
+  have he := (L.isotropicQuotientQuotEquiv C.isPrimitive_nullClass C.spanSubmodule
+    C.nullClass_mem_spanSubmodule).finrank_eq
+  have hle : C.spanSubmodule ≤ P := by
+    dsimp only [P]; rw [← C.nullOrthogonal_def]; exact C.spanSubmodule_le_nullOrthogonal
+  have hM := (Submodule.submoduleOfEquivOfLe hle).finrank_eq
+  rw [C.finrank_spanSubmodule] at hM
+  have h₁ := (C.spanSubmodule.submoduleOf P).finrank_quotient_add_finrank
+  have h₂ := C.isotropicQuotientCycle.finrank_quotient_add_finrank
+  -- The quotient equivalence uses submoduleOf, which reduces to comap along the subtype.
+  erw [← C.isotropicQuotientCycle_eq_map] at he
+  have hP := C.finrank_nullOrthogonal_add_one
+  rw [C.nullOrthogonal_def] at hP
+  rw [hM, he] at h₁
+  have := L.finrank_isotropicQuotient_add_two C.nullClass_ne_zero C.integralForm_nullClass_self
+  dsimp only [P] at h₁
+  omega
 
 /-- In a nondegenerate lattice, `rank R + (n - 1) = rank E`. -/
 theorem finrank_isotropicQuotientOrthogonal_add [L.IsNondegenerate] :
@@ -210,81 +198,6 @@ theorem saturationIndex_eq_three_of_nine {C : SquareZeroCycle L 9} (hL : L.IsUni
 
 /-! ## Exclusion of `(n, s) = (4, 2)` for even overlattices -/
 
-private theorem exists_two_smul_mem_spanSubmodule_of_saturationIndex_eq_two
-    (hs : C.saturationIndex = 2) :
-    ∃ x ∈ C.saturationSubmodule, x ∉ C.spanSubmodule ∧ (2 : ℤ) • x ∈ C.spanSubmodule := by
-  let M_in := C.spanSubmodule.toAddSubgroup.addSubgroupOf C.saturationSubmodule.toAddSubgroup
-  have hcard : Nat.card (C.saturationSubmodule.toAddSubgroup ⧸ M_in) = 2 := by
-    rw [← hs, C.saturationIndex_eq_relIndex, AddSubgroup.relIndex, AddSubgroup.index]
-  have := Nat.finite_of_card_ne_zero (α := C.saturationSubmodule.toAddSubgroup ⧸ M_in) (by omega)
-  have : Nontrivial (C.saturationSubmodule.toAddSubgroup ⧸ M_in) :=
-    Finite.one_lt_card_iff_nontrivial.mp (by omega)
-  obtain ⟨q, hq⟩ := exists_ne (0 : C.saturationSubmodule.toAddSubgroup ⧸ M_in)
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
-  refine ⟨x.val, x.property, fun hx ↦ hq ((QuotientAddGroup.eq_zero_iff x).mpr hx), ?_⟩
-  have h2q : (2 : ℕ) • (QuotientAddGroup.mk x : C.saturationSubmodule.toAddSubgroup ⧸ M_in) = 0 :=
-    hcard ▸ card_nsmul_eq_zero'
-  change (2 : ℤ) • x.val ∈ C.spanSubmodule.toAddSubgroup
-  exact (natCast_zsmul x.val 2).symm ▸
-    AddSubgroup.mem_addSubgroupOf.mp ((QuotientAddGroup.eq_zero_iff ((2 : ℕ) • x)).mp h2q)
-private theorem parity_even_of_two_smul_four {C : SquareZeroCycle L 4} {x : L} {c : ZMod 4 → ℤ}
-    (hxc : (2 : ℤ) • x = ∑ i : ZMod 4, c i • C.comp i) : Even (c 0 + c 2) ∧ Even (c 1 + c 3) := by
-  have hpair (j : ZMod 4) : 2 * L.integralForm x (C.comp j) = -2 * c j + c (j + 1) + c (j - 1) := by
-    have h := congrArg (fun v ↦ L.integralForm v (C.comp j)) hxc
-    rw [map_zsmul, LinearMap.smul_apply, smul_eq_mul, map_sum, LinearMap.sum_apply] at h
-    rw [h]; simp_rw [map_zsmul, LinearMap.smul_apply, smul_eq_mul, C.integralForm_comp,
-      ZMod.sum_univ_four]
-    rcases ZMod.eq_zero_or_eq_one_or_eq_two_or_eq_three j with rfl | rfl | rfl | rfl <;>
-      simp only [show (0 + 1 : ZMod 4) = 1 by decide, show (0 - 1 : ZMod 4) = 3 by decide,
-        show (1 + 1 : ZMod 4) = 2 by decide, show (1 - 1 : ZMod 4) = 0 by decide,
-        show (2 + 1 : ZMod 4) = 3 by decide, show (2 - 1 : ZMod 4) = 1 by decide,
-        show (3 + 1 : ZMod 4) = 0 by decide, show (3 - 1 : ZMod 4) = 2 by decide,
-        show ∀ a b : ZMod 4, a = b ↔ a.val = b.val from
-          fun _ _ ↦ (ZMod.val_injective 4).eq_iff.symm, ZMod.val_zero,
-        show (1 : ZMod 4).val = 1 by decide, show (2 : ZMod 4).val = 2 by decide,
-        show (3 : ZMod 4).val = 3 by decide, ↓reduceIte] <;> norm_num <;> ring
-  have h1 := hpair 1; have h0 := hpair 0
-  rw [show (1 + 1 : ZMod 4) = 2 by decide, show (1 - 1 : ZMod 4) = 0 by decide] at h1
-  rw [show (0 + 1 : ZMod 4) = 1 by decide, show (0 - 1 : ZMod 4) = 3 by decide] at h0
-  exact ⟨⟨L.integralForm x (C.comp 1) + c 1, by linarith⟩,
-    ⟨L.integralForm x (C.comp 0) + c 0, by linarith⟩⟩
-private theorem parity_diff_of_four {C : SquareZeroCycle L 4} {x : L} {c : ZMod 4 → ℤ}
-    (hx_not : x ∉ C.spanSubmodule) (hxc : (2 : ℤ) • x = ∑ i : ZMod 4, c i • C.comp i) :
-    ∀ i : ZMod 4, Odd (c i - c (i - 1)) := by
-  obtain ⟨⟨b0, hb0⟩, ⟨b1, hb1⟩⟩ := parity_even_of_two_smul_four hxc
-  have hsub (i : ZMod 4) (h : (c 0 + c 1) % 2 = 1) : Odd (c i - c (i - 1)) :=
-    Int.odd_iff.mpr <| by
-      rcases ZMod.eq_zero_or_eq_one_or_eq_two_or_eq_three i with rfl | rfl | rfl | rfl <;>
-      simp only [show (0 - 1 : ZMod 4) = 3 by decide, show (1 - 1 : ZMod 4) = 0 by decide,
-        show (2 - 1 : ZMod 4) = 1 by decide, show (3 - 1 : ZMod 4) = 2 by decide] <;> omega
-  rcases Int.even_or_odd (c 0) with ⟨a0, ha0⟩ | ⟨a0, ha0⟩ <;>
-  rcases Int.even_or_odd (c 1) with ⟨a1, ha1⟩ | ⟨a1, ha1⟩
-  · exfalso; let a : ZMod 4 → ℤ := ![a0, a1, b0 - a0, b1 - a1]
-    have hc2 (i : ZMod 4) : c i = 2 * a i := by
-      rcases ZMod.eq_zero_or_eq_one_or_eq_two_or_eq_three i with rfl | rfl | rfl | rfl <;>
-        simp [a] <;> linarith
-    have hx_eq : x = ∑ i : ZMod 4, a i • C.comp i :=
-      smul_right_injective L (by decide : (2 : ℤ) ≠ 0) <|
-        show (2 : ℤ) • x = (2 : ℤ) • ∑ i : ZMod 4, a i • C.comp i by
-          rw [hxc, Finset.smul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by rw [hc2 i, mul_smul]
-    exact hx_not (hx_eq ▸ Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (C.comp_mem_spanSubmodule i))
-  · exact fun i ↦ hsub i (by omega)
-  · exact fun i ↦ hsub i (by omega)
-  · exfalso; let a : ZMod 4 → ℤ := ![a0, a1, b0 - a0 - 1, b1 - a1 - 1]
-    have hc2 (i : ZMod 4) : c i = 2 * a i + 1 := by
-      rcases ZMod.eq_zero_or_eq_one_or_eq_two_or_eq_three i with rfl | rfl | rfl | rfl <;>
-        simp [a] <;> linarith
-    obtain ⟨f, hf⟩ := isPrimitive_def.mp C.isPrimitive_nullClass
-    have hδ : C.nullClass = (2 : ℤ) • (x - ∑ i : ZMod 4, a i • C.comp i) := by
-      have h : (2 : ℤ) • x = (2 : ℤ) • (∑ i : ZMod 4, a i • C.comp i) + C.nullClass := by
-        rw [hxc, C.nullClass_def, Finset.smul_sum, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun i _ ↦ by rw [hc2 i, add_smul, one_smul, mul_smul]
-      rw [smul_sub]; exact eq_sub_of_add_eq' h.symm
-    have h2 : (2 : ℤ) * f (x - ∑ i : ZMod 4, a i • C.comp i) = 1 := by
-      rw [← hf, hδ, map_zsmul, smul_eq_mul]
-    omega
-
 /-- For a square-zero cycle of length `4` whose saturated quotient `M^sat / ℤδ` is even,
 the saturation index must be `1`. -/
 theorem saturationIndex_eq_one_of_four_of_isEven {C : SquareZeroCycle L 4}
@@ -293,23 +206,15 @@ theorem saturationIndex_eq_one_of_four_of_isEven {C : SquareZeroCycle L 4}
     nlinarith [Nat.le_of_dvd (by decide) C.saturationIndex_sq_dvd, C.saturationIndex_pos]
   by_contra hne
   have hs : C.saturationIndex = 2 := by have := C.saturationIndex_pos; omega
-  obtain ⟨x, hxsat, hxnot, h2x⟩ := C.exists_two_smul_mem_spanSubmodule_of_saturationIndex_eq_two hs
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp (C.spanSubmodule_def ▸ h2x)
-  have hpar := parity_diff_of_four hxnot hc.symm
-  have h4norm : 4 * L.integralNorm x = -∑ i : ZMod 4, (c i - c (i - 1)) ^ 2 := by
-    have h := congrArg (fun v ↦ L.integralForm v v) hc.symm
-    rw [map_zsmul, map_zsmul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
-      ← integralNorm_apply, C.integralForm_sum_smul_comp_self] at h
-    linarith
-  have hmod : (∑ i : ZMod 4, (c i - c (i - 1)) ^ 2) % 8 = 4 := by
-    rw [ZMod.sum_univ_four]
-    have := Int.sq_emod_eight_of_odd (hpar 0); have := Int.sq_emod_eight_of_odd (hpar 1)
-    have := Int.sq_emod_eight_of_odd (hpar 2); have := Int.sq_emod_eight_of_odd (hpar 3); omega
-  obtain ⟨m, hm⟩ : Even (L.integralNorm x) := by
-    have he := (C.saturatedCycleQuotientLattice.even_integralNorm_iff
-      (C.toSaturatedCycleQuotient ⟨x, hxsat⟩)).mpr (heven.exists_norm_eq_two_mul _)
-    simpa only [integralNorm_apply, L.integralForm_restrictRadicalQuotientMap] using he
-  omega
+  have hd : C.saturatedCycleQuotientLattice.discriminant = 1 := by
+    have := C.discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq
+    rw [hs] at this
+    omega
+  have hu := C.saturatedCycleQuotientLattice.isUnimodular_iff_discriminant_eq_one.mpr hd
+  have hdet := C.saturatedCycleQuotientLattice.isUnimodular_iff_isUnit_determinant.mp hu
+  have hev := heven.even_finrank_of_isUnit_determinant (hdet.map (Int.castRingHom _))
+  rw [C.finrank_saturatedCycleQuotientLattice] at hev
+  exact (by decide : ¬ Even (4 - 1 : ℕ)) hev
 
 /-- For a square-zero cycle of length `4` in a lattice with even isotropic quotient,
 the saturation index must be `1`. -/

@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.TypeTags.Finite
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Ring
-public import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # The carry from `ℤ/4` to `𝔽₂`
@@ -94,12 +93,6 @@ theorem castHom_eq_zero_of_two_smul_eq_zero {m : ZMod 4} (h : (2 : ℤ) • m = 
 /-- Every residue modulo four is `0`, `1`, `2` or `3`. -/
 theorem eq_zero_or_eq_one_or_eq_two_or_eq_three (a : ZMod 4) : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 := by
   decide +revert
-
-/-- Sum over the four residue classes in their standard order. -/
-theorem sum_univ_four {A : Type*} [AddCommMonoid A] (f : ZMod 4 → A) :
-    ∑ i : ZMod 4, f i = f 0 + f 1 + f 2 + f 3 := by
-  rw [← (ZMod.finEquiv 4).sum_comp, Fin.sum_univ_four]
-  simp [ZMod.finEquiv_apply]
 
 end ZMod
 

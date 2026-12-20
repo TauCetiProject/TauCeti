@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
+import Mathlib.GroupTheory.IndexNSmul
 import TauCeti.LinearAlgebra.IntegralLattice.Index
 import TauCeti.Algebra.Module.Primitive.Rational
 import TauCeti.Data.ZMod.FinEquiv
@@ -725,6 +726,13 @@ theorem saturationIndex_dvd : C.saturationIndex ∣ n :=
 theorem saturationIndex_pos : 0 < C.saturationIndex :=
   Nat.pos_of_dvd_of_pos C.saturationIndex_dvd (NeZero.pos n)
 
+/-- Saturating the cycle span preserves the rank of the quotient by its radical. -/
+theorem finrank_saturatedCycleQuotientLattice :
+    Module.finrank ℤ C.saturatedCycleQuotientLattice = n - 1 := by
+  rw [C.saturatedCycleQuotientLattice.finrank_carrier,
+    ← C.cycleToSaturatedIsometry.toLinearEquiv.finrank_eq,
+    ← C.cycleQuotientLattice.finrank_carrier, C.finrank_cycleQuotientLattice]
+
 end CycleQuotient
 
 variable (C : SquareZeroCycle L n)
@@ -732,18 +740,20 @@ variable (C : SquareZeroCycle L n)
 /-- The cycle sublattice `M = span ℤ (range D)` has rank `n`. -/
 @[simp]
 theorem finrank_spanSubmodule : Module.finrank ℤ C.spanSubmodule = n :=
-  (Module.finrank_eq_card_basis ((Basis.span C.linearIndependent).map
-    (LinearEquiv.ofEq _ _ C.spanSubmodule_def.symm))).trans (ZMod.card n)
+  (Module.finrank_eq_card_basis C.spanBasis).trans (ZMod.card n)
 
 /-- The saturation `M^sat` of the cycle sublattice has rank `n`. -/
 @[simp]
 theorem finrank_saturationSubmodule : Module.finrank ℤ C.saturationSubmodule = n := by
-  have he := L.restrictIsometryEquivOfLeSaturation C.spanSubmodule_le_saturationSubmodule
-    C.saturationSubmodule_def.le
-  rw [(L.restrictCarrierEquiv C.saturationSubmodule).finrank_eq,
-    (L.restrict C.saturationSubmodule).finrank_carrier, ← he.toLinearEquiv.finrank_eq,
-    ← (L.restrict C.spanSubmodule).finrank_carrier,
-    ← (L.restrictCarrierEquiv C.spanSubmodule).finrank_eq, C.finrank_spanSubmodule]
+  have : C.spanSubmodule.toAddSubgroup.IsFiniteRelIndex C.saturationSubmodule.toAddSubgroup :=
+    ⟨by rw [← C.saturationIndex_eq_relIndex]; exact C.saturationIndex_pos.ne'⟩
+  have : Module.Finite ℤ C.saturationSubmodule.toAddSubgroup :=
+    inferInstanceAs (Module.Finite ℤ C.saturationSubmodule)
+  have : IsTorsionFree ℤ C.saturationSubmodule.toAddSubgroup :=
+    inferInstanceAs (IsTorsionFree ℤ C.saturationSubmodule)
+  exact (AddSubgroup.finrank_eq_of_isFiniteRelIndex
+    (A := C.spanSubmodule.toAddSubgroup) (B := C.saturationSubmodule.toAddSubgroup)
+    C.spanSubmodule_le_saturationSubmodule).symm.trans C.finrank_spanSubmodule
 
 end SquareZeroCycle
 
