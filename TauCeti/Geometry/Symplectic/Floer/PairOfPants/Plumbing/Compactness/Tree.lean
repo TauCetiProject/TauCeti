@@ -37,8 +37,7 @@ structure frozen at that point
 (`exists_pos_forall_exists_isBubbleTree_and_setIntegral_add_sum_le_plumbedPerturbation`, in the
 same namespace). On `Ω`, the solutions solve the Floer equation of `S` and, on `Ω'`, read through
 `ψ_{Lₖ}`, that of `S'`, for every neck length at least `2R + 2`; so the trees at the bubbling points
-of each piece are those of a sequence of Floer pairs of pants with fixed data on part of a
-truncation
+of each piece are those of a sequence of Floer pairs of pants with fixed data on an open set
 (`exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree`). This is
 the plumbed counterpart of the bubble trees of Floer pairs of pants
@@ -235,19 +234,25 @@ theorem exists_pos_forall_exists_isBubbleTree_and_setIntegral_add_sum_le_plumbed
   have ha (k : ℕ) :=
     hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap hq hHa hHb
       hHas hHbs hab (hL4 k) (hLR k) (by exact_mod_cast le_top) (hu k) (hfl k) (hE k) hΩ' hΩ'T
+  -- Both pieces lie in the pair of pants, where the data are fixed.
+  have hΩS := hΩT.trans (preimage_truncation_subset_thricePuncturedSphereReal R)
+  have hΩ'S := hΩ'T.trans (preimage_truncation_subset_thricePuncturedSphereReal R)
   -- The trees on the receiving pair of pants, along a further subsequence `χ`.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
-    hω hHb hHbs hJ hJt he he_inj hc hJc hBb hJ₀ hΩ hΩT (w := u ∘ σ) (fun n ↦ (hb (σ n)).1)
-    (fun n y hy ↦ hJΩ (σ n) y hy ▸ (hb (σ n)).2.1 y hy) (fun n ↦ (hb (σ n)).2.2.1) hZΩ hvint hm
-    fun z hz ↦ hδ.trans_le (hδm z hz)
+    hω hHb hHbs hΩ hΩS (fun α ↦ (hJ α).mono (prod_mono hΩS subset_rfl))
+    (fun z hz ↦ hJt z (hΩT hz)) he he_inj hc (fun z hz ↦ hJc z (hΩT hz))
+    (fun z hz ↦ hBb z (hΩT hz)) (w := u ∘ σ) (fun n ↦ (hb (σ n)).1)
+    (fun n y hy ↦ hJΩ (σ n) y hy ▸ (hb (σ n)).2.1 y hy) (fun n ↦ (hb (σ n)).2.2.1) hZΩ
+    (fun z hz ↦ hJ₀ z (hΩT (hZΩ hz))) hvint hm fun z hz ↦ hδ.trans_le (hδm z hz)
   -- The trees on the inserted pair of pants, along a further subsequence `χ'`.
   obtain ⟨χ', hχ', htree'⟩ :=
-    exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation hω hHa hHas hJ' hJ't
-      he he_inj hc hJ'c hBa hJ'₀ hΩ' hΩ'T
+    exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation hω hHa hHas hΩ' hΩ'S
+      (fun α ↦ (hJ' α).mono (prod_mono hΩ'S subset_rfl)) (fun z hz ↦ hJ't z (hΩ'T hz)) he he_inj
+      hc (fun z hz ↦ hJ'c z (hΩ'T hz)) (fun z hz ↦ hBa z (hΩ'T hz))
       (w := fun n ↦ u (σ (χ n)) ∘ realChart (q.plumbingMap (L (σ (χ n)))))
       (fun n ↦ (ha (σ (χ n))).1)
       (fun n y hy ↦ hJΩ' (σ (χ n)) y hy ▸ (ha (σ (χ n))).2.1 y hy)
-      (fun n ↦ (ha (σ (χ n))).2.2.1) hZΩ' hv'int
+      (fun n ↦ (ha (σ (χ n))).2.2.1) hZΩ' (fun z hz ↦ hJ'₀ z (hΩ'T (hZΩ' hz))) hv'int
       (fun z hz ↦ (hm' z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop)
       fun z hz ↦ hδ.trans_le (hδm' z hz)
   -- Everything persists along the subsequence `σ ∘ χ ∘ χ'`.
