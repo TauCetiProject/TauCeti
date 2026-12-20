@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
@@ -20,9 +19,8 @@ For an integral scheme `X` and a point `x : X`, the canonical algebra map
 Viewing local rings as subrings of `k(X)` provides diamond-free `Module (X.stalkSubring x) V`
 and `IsScalarTower (X.stalkSubring x) X.functionField V` instances on every `k(X)`-vector space
 `V`, avoiding a conflicting `𝒪_{X,η}`-module instance at the generic point `η`. It also records
-the fraction-field and discrete-valuation-ring properties, the characterization of regular
-functions on an open subset as elements lying in every stalk subring, and the transport of stalk
-subrings along scheme isomorphisms.
+the fraction-field and discrete-valuation-ring properties, the fact that regular functions
+on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and transport along isomorphisms.
 -/
 
 public section
@@ -76,31 +74,35 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) (a : X.stalkSubring x) :
       (a : X.functionField) := by
   rw [← coe_stalkSubringEquiv_apply x, RingEquiv.apply_symm_apply]
 
-/-- The function field `k(X)` is the fraction field of each stalk subring `X.stalkSubring x`. -/
-noncomputable instance instIsFractionRingStalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X) :
-    IsFractionRing (X.stalkSubring x) X.functionField :=
+
+section
+
+variable {Y : Scheme.{u}} [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
+
+/-- The stalk image of a birational map has the target function field as fraction field. -/
+noncomputable instance (y : Y) : IsFractionRing (p.stalkSubringOver y) X.functionField :=
   IsFractionRing.of_field _ _ fun z ↦ by
-    obtain ⟨a, ha, b, hb, _, hab⟩ := Hom.exists_eq_div_stalkSubringOver (𝟙 X) x z
+    obtain ⟨a, ha, b, hb, _, hab⟩ := p.exists_eq_div_stalkSubringOver y z
     exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hab⟩
 
-/-- If the stalk `𝒪_{X,x}` is a discrete valuation ring, so is its image `X.stalkSubring x`. -/
-instance instIsDiscreteValuationRingStalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X)
-    [IsDiscreteValuationRing (X.presheaf.stalk x)] :
-    IsDiscreteValuationRing (X.stalkSubring x) :=
-  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (X.stalkSubringEquiv x)
+/-- The image of a discrete valuation stalk is a discrete valuation ring. -/
+instance (y : Y) [IsDiscreteValuationRing (Y.presheaf.stalk y)] :
+    IsDiscreteValuationRing (p.stalkSubringOver y) :=
+  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (p.stalkEquivStalkSubringOver y)
+
+/-- At a point of coheight zero the stalk image is the target function field. -/
+theorem Hom.stalkSubringOver_eq_top_of_coheight_eq_zero {y : Y} (hy : Order.coheight y = 0) :
+    p.stalkSubringOver y = ⊤ := by
+  rw [TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp hy)]
+  exact p.stalkSubringOver_genericPoint
+
+end
 
 /-- Every regular function on a nonempty open `U` lies in `X.stalkSubring x` for each `x ∈ U`. -/
 theorem germToFunctionField_mem_stalkSubring {U : X.Opens} [Nonempty U] {x : X} (hx : x ∈ U)
     (r : Γ(X, U)) : X.germToFunctionField U r ∈ X.stalkSubring x :=
   (mem_stalkSubring_iff x _).mpr
     ⟨X.presheaf.germ U x hx r, Scheme.algebraMap_germ_eq_germToFunctionField X hx r⟩
-
-/-- At a point of coheight zero, the stalk subring is the entire function field. -/
-theorem stalkSubring_eq_top_of_coheight_eq_zero {x : X} (hx : Order.coheight x = 0) :
-    X.stalkSubring x = ⊤ :=
-  by
-    rw [TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp hx)]
-    exact Hom.stalkSubringOver_genericPoint (𝟙 X)
 
 /-- A dominant map pulls rational functions regular at the image back to regular functions. -/
 theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IsIntegral Y]

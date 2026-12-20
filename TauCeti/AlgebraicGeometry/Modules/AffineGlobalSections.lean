@@ -288,15 +288,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_natural
   -- `ψ.val.app (.op ⊤)` unchanged.
   (rfl)
 
-/-- The affine comparison transports equality of sheaves. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_eqToHom
-    {A : CommRingCat.{u}} {P Q : (Spec A).Modules} (h : P = Q)
-    (x : moduleSpecΓFunctor.obj P) :
-    Q.moduleSpecΓAddEquiv ((eqToHom (congrArg moduleSpecΓFunctor.obj h)).hom x) =
-      (eqToHom h).app ⊤ (P.moduleSpecΓAddEquiv x) := by
-  subst h
-  rfl
-
 /-- `moduleSpecΓAddEquiv.symm` intertwines `ψ.app ⊤` with `moduleSpecΓFunctor.map ψ`. -/
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_symm_naturality

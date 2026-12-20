@@ -41,8 +41,8 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_forall_point
     (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
       ∀ x : X, ∀ v ∈ E.bundle.localLattice x,
         (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice x := by
-  exact (existsUnique_toWithRationalHom_map_eq_iff_bundle f).trans
-    (existsUnique_map_genericFiber_eq_iff_forall_point _)
+  exact (existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq f).trans
+    (existsUnique_genericFiber_map_eq_iff_forall_point _)
 
 /-- On an integral scheme of dimension at most one, a rational horizontal morphism extends
 (uniquely) to a regular horizontal morphism iff it preserves codimension-one local lattices. -/
@@ -53,9 +53,8 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_forall_codimensionOnePoint
     (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
       ∀ p : CodimensionOnePoint X, ∀ v ∈ E.bundle.localLattice (p : X),
         (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice (p : X) :=
-  (existsUnique_toWithRationalHom_map_eq_iff_forall_point f).trans <|
-    (existsUnique_map_genericFiber_eq_iff_forall_point _).symm.trans
-      (existsUnique_map_genericFiber_eq_iff_forall_codimensionOnePoint hX _)
+  (existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq f).trans
+    (existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint hX _)
 
 /-- A rational horizontal isomorphism extends (uniquely) to a regular isomorphism iff its
 generic-fiber map carries each local lattice of `E.bundle` onto that of `F.bundle`. -/
@@ -67,9 +66,10 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
         (E.bundle.localLattice x).map
             ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
           F.bundle.localLattice x := by
-  have hcrit := existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)
+  have hcrit := existsUnique_genericFiber_mapIso_eq_iff_forall_point (WithRationalHom.fiberIso e)
   rw [WithRationalHom.fiberIso_hom] at hcrit
-  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_bundle e).trans hcrit
+  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq e).trans
+    hcrit
 
 /-- On an integral scheme of dimension at most one, a rational horizontal isomorphism extends
 (uniquely) to a regular isomorphism iff it maps codimension-one local lattices onto target ones. -/
@@ -82,36 +82,36 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint
         (E.bundle.localLattice (p : X)).map
             ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring (p : X))) =
           F.bundle.localLattice (p : X) := by
-  have hall := existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)
-  have hcodim := existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint hX
+  have hcodim := existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint hX
     (WithRationalHom.fiberIso e)
-  simp only [WithRationalHom.fiberIso_hom] at hall hcodim
-  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point e).trans
-    (hall.symm.trans hcodim)
+  rw [WithRationalHom.fiberIso_hom] at hcodim
+  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq e).trans
+    hcodim
 
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
-theorem connectionIso_inv_maps_localLattice_iff_frobenius
+theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
     (E : RationalDifferenceConnection σ) (x : X) :
-    (∀ w ∈ ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x,
-        E.connectionIso.inv.hom w ∈ E.bundle.localLattice x) ↔
-      ∀ v ∈ E.bundle.localLattice (σ.hom x),
-        E.toFrobeniusModule.obj.frobenius v ∈ E.bundle.localLattice x :=
-  ⟨fun h v hv ↦ by
+    Set.MapsTo E.connectionIso.inv.hom
+      (((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x : Set _)
+      (E.bundle.localLattice x : Set _) ↔
+    Set.MapsTo E.toFrobeniusModule.obj.frobenius (E.bundle.localLattice (σ.hom x) : Set _)
+      (E.bundle.localLattice x : Set _) :=
+  ⟨fun h {v} hv ↦ by
     rw [toFrobeniusModule_frobenius_eq]
-    exact h _ ((mem_localLattice_pullback_iff σ E.bundle x _).mpr ⟨v, hv, rfl⟩),
-   fun h w hw ↦ by
+    exact h ((mem_localLattice_pullback_iff σ E.bundle x _).mpr ⟨v, hv, rfl⟩),
+   fun h {w} hw ↦ by
     obtain ⟨v, hv, rfl⟩ := (mem_localLattice_pullback_iff σ E.bundle x w).mp hw
-    exact toFrobeniusModule_frobenius_eq E v ▸ h v hv⟩
+    exact toFrobeniusModule_frobenius_eq E v ▸ h hv⟩
 
 /-- `A` maps `localLattice x` into `localLattice (σ^* E) x` iff every vector in `localLattice x`
 is in the `Φ`-image of `localLattice (σ x)`. -/
-theorem connectionIso_maps_localLattice_iff_frobenius
+theorem mapsTo_connectionIso_localLattice_iff_surjOn_frobenius
     (E : RationalDifferenceConnection σ) (x : X) :
-    (∀ v ∈ E.bundle.localLattice x,
-        E.connectionIso.hom.hom v ∈
-          ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x) ↔
-      ∀ v ∈ E.bundle.localLattice x,
-        ∃ u ∈ E.bundle.localLattice (σ.hom x), E.toFrobeniusModule.obj.frobenius u = v := by
+    Set.MapsTo E.connectionIso.hom.hom (E.bundle.localLattice x : Set _)
+      (((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x : Set _) ↔
+    Set.SurjOn E.toFrobeniusModule.obj.frobenius (E.bundle.localLattice (σ.hom x) : Set _)
+      (E.bundle.localLattice x : Set _) := by
+  simp only [Set.MapsTo, Set.SurjOn, Set.subset_def, Set.mem_image, SetLike.mem_coe]
   refine forall₂_congr fun v _ ↦ ?_
   rw [mem_localLattice_pullback_iff]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
@@ -121,16 +121,16 @@ theorem connectionIso_maps_localLattice_iff_frobenius
 
 /-- `A` identifies `localLattice x` with `localLattice (σ^* E) x` iff `Φ` maps
 `localLattice (σ x)` onto `localLattice x`. -/
-theorem connectionIso_map_localLattice_eq_iff_frobenius
+theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
     (E : RationalDifferenceConnection σ) (x : X) :
     (E.bundle.localLattice x).map
         (E.connectionIso.hom.hom.hom.restrictScalars (X.stalkSubring x)) =
       ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x ↔
       E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) =
         (E.bundle.localLattice x : Set _) := by
-  rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, connectionIso_maps_localLattice_iff_frobenius,
-    connectionIso_inv_maps_localLattice_iff_frobenius, Set.Subset.antisymm_iff,
+  rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, Set.Subset.antisymm_iff,
     Set.image_subset_iff, and_comm]
-  simp only [Set.subset_def, Set.mem_preimage, Set.mem_image, SetLike.mem_coe]
+  exact and_congr (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
+    (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

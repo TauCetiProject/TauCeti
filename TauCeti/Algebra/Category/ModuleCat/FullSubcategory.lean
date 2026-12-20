@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import Mathlib.Algebra.Module.Submodule.Map
 
 /-!
 # Isomorphisms in full subcategories of modules
@@ -27,8 +26,12 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
     [SMul R K] [Module R P.obj] [Module R Q.obj] [IsScalarTower R K P.obj]
     [IsScalarTower R K Q.obj] (L : Submodule R P.obj) (M : Submodule R Q.obj) :
     L.map (e.hom.hom.hom.restrictScalars R) = M ↔
-      (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) :=
-  let u : P.obj ≃ₗ[K] Q.obj := (C.ι.mapIso e).toLinearEquiv
-  (u.restrictScalars R).map_submodule_eq_iff L M
+      (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) := by
+  let e₀ : P.obj ≃ₗ[K] Q.obj := (C.ι.mapIso e).toLinearEquiv
+  let u := e₀.restrictScalars R
+  rw [le_antisymm_iff, Submodule.map_le_iff_le_comap]
+  change _ ∧ M ≤ L.map u.toLinearMap ↔ _
+  rw [Submodule.map_equiv_eq_comap_symm]
+  rfl
 
 end ModuleCat

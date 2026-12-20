@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
-public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Topology.QuasiSeparated
@@ -236,7 +235,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_t
 end AlgebraicGeometry.Scheme.Modules
 
 /-- On affine schemes the tensor of one with a section pulls back to that section. -/
-theorem CommRingCat.Hom.moduleSpecΓPullback_one_tmul_eq {R S : CommRingCat.{u}} (f : R ⟶ S)
+theorem CommRingCat.Hom.moduleSpecΓPullback_app_one_tmul_eq_pullbackSectionsLE
+    {R S : CommRingCat.{u}} (f : R ⟶ S)
     (N : (Spec R).Modules) (x : Γ(N, ⊤)) :
     ((Scheme.Modules.pullback (Spec.map f)).obj N).moduleSpecΓAddEquiv
       ((f.moduleSpecΓPullback.app N).hom ((1 : S) ⊗ₜ[R, f.hom] N.moduleSpecΓAddEquiv.symm x)) =
@@ -943,9 +943,9 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
   let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
   have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
     IsScalarTower.of_compHom _ _ _
-  let φ := g.appPullbackSectionsLinear M (𝟙 _) hVU hA
+  let φ := g.appPullbackSectionsLEₗ M (𝟙 _) hVU hA
   have hφ (s : Γ(M, U)) : φ s = g.pullbackSectionsLE M U V hVU s :=
-    g.appPullbackSectionsLinear_apply M (𝟙 _) hVU hA s
+    g.appPullbackSectionsLEₗ_id_apply M hVU hA s
   have hb := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ hφ
   intro x y he
   exact (LinearMap.injective_iff_tensorProduct_mk_injective hb.liftBaseChange_injective).mpr hinj
@@ -1021,13 +1021,12 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
   let : Module Γ(X, U) Γ((pullback g).obj M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(Y, V))
   have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
     .of_algebraMap_smul fun _ _ ↦ rfl
-  let ψ := g.appPullbackSectionsLinear M (𝟙 ((pullback g).obj M)) hVU hA
+  let ψ := g.appPullbackSectionsLEₗ M (𝟙 ((pullback g).obj M)) hVU hA
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
     LinearEquiv.ofBijective (α.appₗ V)
       (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))
   have hψ (s : Γ(M, U)) : ψ s = g.pullbackSectionsLE M U V hVU s := by
-    rw [show ψ s = _ from g.appPullbackSectionsLinear_apply M (𝟙 _) hVU hA s]
-    rfl
+    exact g.appPullbackSectionsLEₗ_id_apply M hVU hA s
   exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e
     (LinearMap.ext fun s ↦ (hφ s).trans <|
       ((Scheme.Modules.Hom.appₗ_apply α V _).symm.trans (congrArg e (hψ s).symm)))).mp

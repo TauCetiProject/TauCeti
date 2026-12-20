@@ -107,7 +107,7 @@ theorem isBaseChange_germₗ [M.IsQuasicoherent] (hU : IsAffineOpen U) :
   have := M.isLocalizedModule_germₗ x hU
   IsLocalizedModule.isBaseChange (hU.primeIdealOf x).asIdeal.primeCompl _ _
 
-/-- Over an affine open `U ∋ x`, every stalk element `m` satisfies `u • m = germ s` for a
+/-- Over an affine open `U ∋ x`, every stalk element `m` satisfies `(germ r) • m = germ s` for a
 section `s : Γ(M, U)` and a section `r : Γ(X, U)` whose germ at `x` is a unit. -/
 theorem exists_germ_unit_smul_eq [M.IsQuasicoherent]
     (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) (m : M.presheaf.stalk x) :

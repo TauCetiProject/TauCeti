@@ -446,12 +446,8 @@ theorem comm_of_genericFiber_map_eq {E F : RationalDifferenceConnection σ}
 def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle :=
-  -- The inclusion keeps the underlying bundle definitionally unchanged.
-  ⟨WithRationalHom.fiberMap e.hom, WithRationalHom.fiberMap e.inv,
-   (WithRationalHom.fiberMap_comp (f := e.hom) (g := e.inv)).symm.trans <| by
-     rw [e.hom_inv_id, WithRationalHom.fiberMap_id]; rfl,
-   (WithRationalHom.fiberMap_comp (f := e.inv) (g := e.hom)).symm.trans <| by
-     rw [e.inv_hom_id, WithRationalHom.fiberMap_id]; rfl⟩
+  (genericFiberFunctor σ ⋙
+    FrobeniusModuleCat.forgetFiniteProjective σ.hom.functionFieldMap.hom).mapIso e
 
 /-- The hom component is the corresponding map on generic fibers. -/
 @[simp] theorem WithRationalHom.fiberIso_hom {E F : RationalDifferenceConnection σ}
@@ -475,47 +471,51 @@ theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}
     apply WithRationalHom.hom_ext
     rwa [toWithRationalHom_map_fiberMap]
 
-theorem existsUnique_toWithRationalHom_map_eq_iff_bundle
+/-- A rational horizontal morphism extends uniquely precisely when its generic-fiber map
+extends uniquely to a bundle morphism. -/
+theorem existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq
     {E F : RationalDifferenceConnection σ}
     (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
     (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
       ∃! ψ : E.bundle ⟶ F.bundle, (genericFiber X).map ψ = WithRationalHom.fiberMap f := by
+  erw [(toWithRationalHom σ).map_injective.existsUnique_iff_exists,
+    (genericFiber X).map_injective.existsUnique_iff_exists]
   constructor
-  · rintro ⟨φ, hφ, _⟩
+  · rintro ⟨φ, hφ⟩
     have h := (toWithRationalHom_map_eq_iff φ f).mp hφ
-    exact ⟨φ.hom.hom, h, fun ψ hψ ↦ (genericFiber X).map_injective (hψ.trans h.symm)⟩
-  rintro ⟨ψ, hψ, _⟩
+    exact ⟨φ.hom.hom, h⟩
+  rintro ⟨ψ, hψ⟩
   let φ : E ⟶ F := homMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ)
   have hmap : (toWithRationalHom σ).map φ = f := by
     rw [toWithRationalHom_map_eq_iff, show φ.hom.hom = ψ from homMk_hom_hom _ _]
     exact hψ
-  exact ⟨_, hmap, fun φ' hφ' ↦ (toWithRationalHom σ).map_injective (hφ'.trans hmap.symm)⟩
+  exact ⟨φ, hmap⟩
 
-theorem existsUnique_toWithRationalHom_mapIso_eq_iff_bundle
+/-- A rational horizontal isomorphism extends uniquely precisely when its generic-fiber
+isomorphism extends uniquely to a bundle isomorphism. -/
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq
     {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
       ∃! ψ : E.bundle ≅ F.bundle, (genericFiber X).mapIso ψ = WithRationalHom.fiberIso e := by
+  rw [(toWithRationalHom σ).mapIso_injective.existsUnique_iff_exists,
+    (genericFiber X).mapIso_injective.existsUnique_iff_exists]
   constructor
-  · rintro ⟨φ, hφ, _⟩
+  · rintro ⟨φ, hφ⟩
     have he := congrArg Iso.hom hφ
     rw [Functor.mapIso_hom, toWithRationalHom_map_eq_iff] at he
     have h : (genericFiber X).mapIso ((forgetBundle σ).mapIso φ) = WithRationalHom.fiberIso e := by
       apply Iso.ext
       rw [Functor.mapIso_hom, Functor.mapIso_hom, forgetBundle_map, WithRationalHom.fiberIso_hom]
       exact he
-    refine ⟨_, h, fun ψ hψ ↦ ?_⟩
-    apply Iso.ext
-    apply (genericFiber X).map_injective
-    exact congrArg Iso.hom (hψ.trans h.symm)
-  rintro ⟨ψ, hψ, _⟩
+    exact ⟨_, h⟩
+  rintro ⟨ψ, hψ⟩
   have h1 := (congrArg Iso.hom hψ).trans (WithRationalHom.fiberIso_hom e)
   let φ : E ≅ F := isoMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) e.hom h1)
   have hφ : (toWithRationalHom σ).mapIso φ = e := Iso.ext <| WithRationalHom.hom_ext <| by
     rw [Functor.mapIso_hom]
     rw [toWithRationalHom_map_fiberMap, isoMk_hom_hom_hom]; exact h1
-  exact ⟨φ, hφ, fun φ' hφ' ↦ Iso.ext <| (toWithRationalHom σ).map_injective
-    (congrArg Iso.hom (hφ'.trans hφ.symm))⟩
+  exact ⟨φ, hφ⟩
 
 end WithRationalHom
 

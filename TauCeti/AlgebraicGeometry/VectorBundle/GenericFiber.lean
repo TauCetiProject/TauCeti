@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
@@ -27,9 +26,9 @@ Its dimension equals the rank of `E` at the generic point, and on a free sheaf `
 canonically isomorphic to `I →₀ k(X)`. Along a dominant morphism `g : Y ⟶ X` of integral schemes,
 extending scalars along `g^* : k(X) ⟶ k(Y)` identifies `k(Y) ⊗_{k(X)} E_η` with the generic fiber
 of `g^* E`, naturally in `E`, and induces the pullback `pullbackGenericMap g` on rational
-generic-fiber morphisms. Finally, the generic-fiber functor is faithful: on every nonempty affine
-open `U` of `X`, the sections `Γ(E, U)` are projective over `Γ(X, U)` and therefore inject into
-`E_η` (`sectionsToGenericFiber_injective`). This map exhibits `E_η` as the base change
+generic-fiber morphisms. Sections on every nonempty open inject into the generic fiber by the
+sheaf property and the affine case (`sectionsToGenericFiber_injective`). On a nonempty affine
+open this map exhibits the generic fiber as the base change
 `k(X) ⊗_{Γ(X, U)} Γ(E, U)` (`isBaseChange_sectionsToGenericFiber`).
 -/
 
@@ -394,9 +393,9 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
   let := Module.compHom Γ(N, ⊤) (j.appLE U ⊤ hpre).hom
   have : IsScalarTower Γ(X, U) Γ(Spec X.functionField, ⊤) Γ(N, ⊤) :=
     IsScalarTower.of_compHom _ _ _
-  let φ := j.appPullbackSectionsLinear E.obj (𝟙 _) hpre (fun _ ↦ rfl)
+  let φ := j.appPullbackSectionsLEₗ E.obj (𝟙 _) hpre (fun _ ↦ rfl)
   have heval (s : Γ(E.obj, U)) : φ s = j.pullbackSectionsLE E.obj U ⊤ hpre s :=
-    j.appPullbackSectionsLinear_apply E.obj (𝟙 _) hpre (fun _ ↦ rfl) s
+    j.appPullbackSectionsLEₗ_id_apply E.obj hpre (fun _ ↦ rfl) s
   have hφ := j.isBaseChange_pullbackSectionsLE E.obj hU (isAffineOpen_top _) hpre
     (fun _ ↦ rfl) φ heval
   let e := (Scheme.ΓSpecIso X.functionField).symm.commRingCatIsoToRingEquiv
@@ -512,14 +511,15 @@ private theorem genericFiberPullbackIso_one_tmul_section {Y : Scheme.{u}} [IsInt
       (congrArg _ (N.moduleSpecΓAddEquiv.eq_symm_apply.mpr (sectionsToGenericFiber_apply E U s)))
   -- Combine the target transports, then move them through evaluation on global sections.
   refine (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans ?_
-  refine (Scheme.Modules.moduleSpecΓAddEquiv_eqToHom
-    (congrArg (Scheme.Modules.pullback jY).obj (pullback_obj_obj g E).symm) _).trans ?_
+  rw [← eqToHom_map]
+  refine ((eqToHom (congrArg (Scheme.Modules.pullback jY).obj
+    (pullback_obj_obj g E).symm)).moduleSpecΓAddEquiv_naturality _).trans ?_
   rw [← eqToHom_map]
   refine congrArg _ ?_
   -- Naturality reduces the comparison square to the image of the pure tensor.
   refine ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans (congrArg _ ?_)
   refine (congrArg _ (congrArg _ hstep1)).trans ?_
-  exact g.functionFieldMap.moduleSpecΓPullback_one_tmul_eq N _
+  exact g.functionFieldMap.moduleSpecΓPullback_app_one_tmul_eq_pullbackSectionsLE N _
 
 /-- Pulling back a section over `U` to `V ≤ g ⁻¹ᵁ U` commutes with `pullbackGenericSemilinear`. -/
 theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
