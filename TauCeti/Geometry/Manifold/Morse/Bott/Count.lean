@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
+import TauCeti.Geometry.Manifold.Morse.Polynomial
 
 /-!
 # The indices of the pieces of a Morse–Bott function and the Morse–Bott count
@@ -265,7 +266,7 @@ theorem exists_morseBottCount_eq_bettiNumber_add_coeff_of_isMorse (h : IsMorseBo
     ∃ Q : ℕ[X], Q.degree < finrank ℝ E ∧
       ∀ j, h.morseBottCount k j = (bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) := by
   simpa only [← h.morseBottCount_eq_criticalCount k hf] using
-    hf.exists_criticalCount_eq_bettiNumber_add_coeff k
+    (morse_inequalities hf k).imp fun _ ↦ And.symm
 
 end Polynomial
 
