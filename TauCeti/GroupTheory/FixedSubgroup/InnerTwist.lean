@@ -118,11 +118,11 @@ theorem finite_preimage_twistedConjugate (F : G →* G) (x z : G)
 /-- An intertwining map also intertwines the inner twists at corresponding points. -/
 theorem comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
     (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) (b : G) :
-    ψ.comp ((MulAut.conj b).toMonoidHom.comp F) =
-      ((MulAut.conj (ψ b)).toMonoidHom.comp F').comp ψ := by
+    ψ.comp ((MulAut.conj b : G →* G).comp F) =
+      ((MulAut.conj (ψ b) : G' →* G').comp F').comp ψ := by
   ext x
   have hx : ψ (F x) = F' (ψ x) := DFunLike.congr_fun hψ x
-  simp only [comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul, map_inv, hx]
+  simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv, hx]
 
 /-- Changing the representative by twisted conjugation intertwines the two descent maps
 by ordinary conjugation. -/
@@ -131,9 +131,7 @@ theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
       ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F).comp
         (MulAut.conj g : G →* G) := by
   ext x
-  have conj_apply (a y : G) : (MulAut.conj a : G →* G) y = a * y * a⁻¹ :=
-    MulAut.conj_apply a y
-  simp only [comp_apply, conj_apply]
+  simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
   simp only [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
 
 /-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
@@ -165,10 +163,7 @@ theorem map_fixedSubgroupConjEquiv {G' : Type*} [Group G'] {F : G →* G} {F' : 
     ψ (F.fixedSubgroupConjEquiv b g x) =
       (F'.fixedSubgroupConjEquiv (ψ b) (ψ g)
         (ψ.fixedSubgroupMap (comp_conj_comp_of_comp_eq ψ hψ b) x) : G') := by
-  have hmap := coe_fixedSubgroupMap_apply ψ (comp_conj_comp_of_comp_eq ψ hψ b) x
-  simpa only [coe_fixedSubgroupConjEquiv_apply, map_mul, map_inv, hmap]
-    using (coe_fixedSubgroupConjEquiv_apply F' (ψ b) (ψ g)
-      (ψ.fixedSubgroupMap (comp_conj_comp_of_comp_eq ψ hψ b) x)).symm
+  simp only [coe_fixedSubgroupConjEquiv_apply, coe_fixedSubgroupMap_apply, map_mul, map_inv]
 
 end MonoidHom
 
