@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.Jet.Covariance
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.LocalLagrangian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.FirstVariation
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -96,7 +97,8 @@ theorem eulerCovector_localLagrangian_comp_mfderiv
     rw [TauCeti.mvfderiv_eq_fderiv_apply (𝕜 := ℝ) f (x t) v,
       NormedSpace.fromTangentSpace_symm_apply] at hv
     exact hv
-  have h := JetAt.eulerCovector_comp_fderiv A B x y f hx hy hf he hAB hB
+  have h := JetAt.eulerCovector_comp_fderiv A B x y f
+    (hx.eventually_differentiableAt le_rfl) hy hf he hAB hB
   rw [hmf, eulerLagrangeCovector_def]
   exact h
 

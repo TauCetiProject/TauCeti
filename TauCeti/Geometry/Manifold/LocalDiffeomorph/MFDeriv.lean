@@ -351,8 +351,9 @@ theorem isInteriorPoint_of_mem_source [BoundarylessManifold J N]
   ((Φ.isLocalDiffeomorphAt I J n hx).isInteriorPoint_iff hn).mpr
     BoundarylessManifold.isInteriorPoint
 
+-- Apply both cancellations before `symm_toPartialEquiv` rewrites the inverse.
 /-- The tangent map of the inverse recovers every tangent vector over the source. -/
-@[simp]
+@[simp↓]
 theorem tangentMap_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
     (z : TangentBundle I M) (hΦ : z.proj ∈ Φ.source) :
     tangentMap J I Φ.symm (tangentMap I J Φ z) = z := by
@@ -363,7 +364,7 @@ theorem tangentMap_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
   · exact Φ.mfderiv_symm_apply_mfderiv_apply hn hΦ v
 
 /-- Applying the tangent map after that of the inverse recovers a vector over the target. -/
-@[simp]
+@[simp↓]
 theorem tangentMap_apply_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
     (z : TangentBundle J N) (hΦ : z.proj ∈ Φ.target) :
     tangentMap I J Φ (tangentMap J I Φ.symm z) = z :=

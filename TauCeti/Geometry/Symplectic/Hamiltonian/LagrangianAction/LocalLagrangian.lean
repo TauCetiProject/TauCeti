@@ -113,17 +113,8 @@ theorem eventually_localLagrangian_comp_extChartAt_symm
   let S := 𝓘(ℝ, E)
   have hd : MDifferentiableAt S I e.symm y :=
     (mdifferentiableWithinAt_extChartAt_symm hy.1).mdifferentiableAt hry
-  rw [TangentBundle.extChartAt_symm_eq_tangentMap _ hy.1 hry, localLagrangian_apply]
-  have hcomp := tangentMap_comp_at (⟨y, u⟩ : TangentBundle S E)
-    (φ.mdifferentiableAt hn hy.2) hd
-  have hcancel := φ.tangentMap_symm_apply hn (tangentMap S I e.symm ⟨y, u⟩) hy.2
-  have hmodel : tangentMap S 𝓘(ℝ, F) (φ ∘ e.symm) ⟨y, u⟩ =
-      ⟨(φ ∘ e.symm) y, fderiv ℝ (φ ∘ e.symm) y u⟩ := by
-    simp only [tangentMap]
-    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (I := S) (φ ∘ e.symm) y u,
-      TauCeti.mvfderiv_eq_fderiv_apply (𝕜 := ℝ) (φ ∘ e.symm) y u,
-      NormedSpace.fromTangentSpace_symm_apply]
-  rw [← hcomp, hmodel] at hcancel
-  exact congrArg (L t) hcancel.symm
+  rw [TangentBundle.extChartAt_symm_eq_tangentMap _ hy.1 hry,
+    TauCeti.fderiv_comp_apply_eq_mfderiv (φ.mdifferentiableAt hn hy.2) hd u,
+    Function.comp_apply, tangentMap, φ.localLagrangian_apply_mfderiv hn L t hy.2]
 
 end PartialDiffeomorph

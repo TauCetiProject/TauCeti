@@ -34,7 +34,7 @@ tangent pullback of `B` near the velocity of `x` at each nearby time, the result
 the Euler expression of `A` along `x`. Only the image curve `y` needs a smooth jet. -/
 theorem eulerCovector_comp_fderiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (A : ℝ → E × E → ℝ) (B : ℝ → F × F → ℝ) (x : ℝ → E) (y : ℝ → F) (f : E → F)
-    (hx : ContDiffAt ℝ 1 x t) (hy : ContDiffAt ℝ ∞ y t)
+    (hx : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ x s) (hy : ContDiffAt ℝ ∞ y t)
     (hf : ContDiffAt ℝ 2 f (x t)) (he : y =ᶠ[𝓝 t] f ∘ x)
     (hrel : ∀ᶠ s in 𝓝 t, A s =ᶠ[𝓝 (x s, deriv x s)]
       fun w ↦ B s (f w.1, fderiv ℝ f w.1 w.2))
@@ -45,10 +45,9 @@ theorem eulerCovector_comp_fderiv {F : Type*} [NormedAddCommGroup F] [NormedSpac
   have hy₂ : ContDiffAt ℝ 2 y t := hy.of_le (by simp)
   have hc : ContinuousAt (fun s ↦ (s, y s, deriv y s)) t :=
     continuousAt_id.prodMk (hy.continuousAt.prodMk (hy.continuousAt_deriv (by simp)))
-  have hx' := hx.eventually_differentiableAt le_rfl
-  have hf' := hx.continuousAt.eventually (hf.eventually_differentiableAt one_le_two)
+  have hf' := hx.self_of_nhds.continuousAt.eventually (hf.eventually_differentiableAt one_le_two)
   have hd : deriv y =ᶠ[𝓝 t] fun s ↦ fderiv ℝ f (x s) (deriv x s) := by
-    filter_upwards [he.deriv, hx', hf'] with s hs hxs hfs
+    filter_upwards [he.deriv, hx, hf'] with s hs hxs hfs
     exact hs.trans (hfs.hasFDerivAt.comp_hasDerivAt s hxs.hasDerivAt).deriv
   have hdiff : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ (B s)
       (f (x s), fderiv ℝ f (x s) (deriv x s)) := by
@@ -66,7 +65,7 @@ theorem eulerCovector_comp_fderiv {F : Type*} [NormedAddCommGroup F] [NormedSpac
     rw [Function.comp_apply] at hs
     rw [hs, hds]
   have ht := (hasDerivAt_momentum_of_comp (v := deriv x) (L := A) (L' := B)
-    hx'.self_of_nhds.hasDerivAt hf hrel hdiff hm).deriv
+    hx.self_of_nhds.hasDerivAt hf hrel hdiff hm).deriv
   have ht₀ : y t = f (x t) := he.eq_of_nhds
   have ht₁ : deriv y t = fderiv ℝ f (x t) (deriv x t) := hd.eq_of_nhds
   rw [JetAt.eulerCovector_mk hB hy, ← hP]
