@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -17,7 +18,6 @@ import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
-import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
 import TauCeti.AlgebraicGeometry.Restrict
@@ -141,13 +141,15 @@ private lemma baseRingToStalk_chart (y : (f ⁻¹ᵁ U).toScheme) :
   rw [Scheme.baseRingToStalk_apply, Scheme.Modules.baseRingToGlobalSections_apply]
   exact ConcreteCategory.congr_hom hmor a
 
+include hU in
 /-- Over an affine open `U`, if the stalks of `M` are flat over the local rings of `S`, then the
-stalks of the restriction of `M` to `f⁻¹ U` are flat over `Γ(S, U)`. -/
-private lemma flat_stalk_chart (M : X.Modules)
+stalks of the restriction of `M` to `f⁻¹ U` are flat over `Γ(S, U)`, for the structure of a scheme
+over `Spec Γ(S, U)` given by `f ∣_ U` and `U ≅ Spec Γ(S, U)`. -/
+theorem flat_stalk_restrict_of_isAffineOpen (M : X.Modules)
     (hM : ∀ x : X, letI := Module.compHom (M.presheaf.stalk x) (f.stalkMap x).hom
       Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
     (y : (f ⁻¹ᵁ U).toScheme) :
-    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
     Module.Flat Γ(S, U) ((M.restrict (f ⁻¹ᵁ U).ι).presheaf.stalk y) := by
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
   let x := (f ⁻¹ᵁ U).ι y
@@ -174,19 +176,23 @@ private lemma flat_stalk_chart (M : X.Modules)
 
 variable [QuasiCompact f] [QuasiSeparated f] (M : X.Modules) [M.IsQuasicoherent]
 
-/-- The fibre cohomology finranks of the restriction of `M` over an affine open `U` are those of
-`M` at the corresponding points of `U`. -/
-private lemma fiberCohomologyFinrank_chart (n : ℕ) (q : Spec (.of Γ(S, U))) :
-    Scheme.Modules.fiberCohomologyFinrank (M.restrict (f ⁻¹ᵁ U).ι) (chart f hU) n q =
+include hU in
+/-- The fibre cohomology finranks of the restriction of `M` over an affine open `U`, along
+`f ∣_ U` followed by `U ≅ Spec Γ(S, U)`, are those of `M` at the corresponding points of `U`. -/
+theorem fiberCohomologyFinrank_restrict_of_isAffineOpen (n : ℕ) (q : Spec (.of Γ(S, U))) :
+    Scheme.Modules.fiberCohomologyFinrank (M.restrict (f ⁻¹ᵁ U).ι) (f ∣_ U ≫ hU.isoSpec.hom) n q =
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q) := by
   rw [Scheme.Modules.fiberCohomologyFinrank_congr
     ((Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ U).ι).app M)]
   exact (hU.isPullback_morphismRestrict_isoSpec f).fiberCohomologyFinrank_baseChange M n q
 
-/-- The cohomology of the restriction of `M` over an affine open `U` on its fibres vanishes
-exactly where that of `M` vanishes on the fibres at the corresponding points of `U`. -/
-private lemma subsingleton_cohomology_fiber_chart (n : ℕ) (q : Spec (.of Γ(S, U))) :
-    Subsingleton (Cohomology ((Scheme.Modules.pullback ((chart f hU).fiberι q)).obj
+include hU in
+/-- The cohomology of the restriction of `M` over an affine open `U` on the fibres of
+`f ∣_ U` followed by `U ≅ Spec Γ(S, U)` vanishes exactly where that of `M` vanishes on the fibres
+at the corresponding points of `U`. -/
+theorem subsingleton_cohomology_fiber_restrict_of_isAffineOpen_iff (n : ℕ)
+    (q : Spec (.of Γ(S, U))) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback ((f ∣_ U ≫ hU.isoSpec.hom).fiberι q)).obj
         (M.restrict (f ⁻¹ᵁ U).ι)) n) ↔
       Subsingleton
         (Cohomology ((Scheme.Modules.pullback (f.fiberι (hU.fromSpec q))).obj M) n) := by
@@ -217,9 +223,13 @@ variable [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresent
 
 include hM in
 /-- Over an affine open `U` of `S`, the restriction of `M` to `f⁻¹ U`, a scheme over
-`Spec Γ(S, U)`, satisfies the hypotheses of the affine semicontinuity theorems. -/
-private lemma chart_hypotheses {U : S.Opens} (hU : IsAffineOpen U) :
-    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+`Spec Γ(S, U)` through `f ∣_ U` and `U ≅ Spec Γ(S, U)`, satisfies the hypotheses of the theorems
+on cohomology over a Noetherian ring, such as the affine semicontinuity and Grauert theorems:
+`Γ(S, U)` is Noetherian, `f⁻¹ U` is proper over it, quasi-compact and with affine diagonal, the
+stalks of the restriction of `M` are flat over `Γ(S, U)` and its cohomology is finitely
+generated. -/
+theorem hypotheses_restrict_of_isAffineOpen {U : S.Opens} (hU : IsAffineOpen U) :
+    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
     IsNoetherianRing Γ(S, U) ∧ IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) ∧
       CompactSpace (f ⁻¹ᵁ U) ∧
       IsAffineHom (pullback.diagonal (terminal.from (f ⁻¹ᵁ U).toScheme)) ∧
@@ -236,7 +246,7 @@ private lemma chart_hypotheses {U : S.Opens} (hU : IsAffineOpen U) :
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   exact ⟨inferInstance, inferInstance,
     QuasiCompact.compactSpace_of_compactSpace ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))),
-    inferInstance, flat_stalk_chart f hU M hM,
+    inferInstance, flat_stalk_restrict_of_isAffineOpen f hU M hM,
     Scheme.Modules.finite_cohomology_of_isProper Γ(S, U) _⟩
 
 include hM in
@@ -247,14 +257,14 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
     UpperSemicontinuous fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q) := by
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
-  obtain ⟨_, _, _, _, hN, hfin⟩ := chart_hypotheses f M hM hU
+  obtain ⟨_, _, _, _, hN, hfin⟩ := hypotheses_restrict_of_isAffineOpen f M hM hU
   have heq : (fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Module.finrank q.asIdeal.ResidueField
         (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
           (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
     funext q
-    rw [← fiberCohomologyFinrank_chart f hU M n q]
+    rw [← fiberCohomologyFinrank_restrict_of_isAffineOpen f hU M n q]
     exact Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ q n
   rw [heq]
   exact upperSemicontinuous_finrank_cohomology_fiber _ hN hfin n
@@ -294,12 +304,12 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
       ∑ i ∈ Finset.range n, (-1) ^ i *
         (Scheme.Modules.fiberCohomologyFinrank M f i (hU.fromSpec q) : ℤ) := by
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
-  obtain ⟨_, _, _, _, hN, hfin⟩ := chart_hypotheses f M hM hU
+  obtain ⟨_, _, _, _, hN, hfin⟩ := hypotheses_restrict_of_isAffineOpen f M hM hU
   have hn' (q : PrimeSpectrum Γ(S, U)) (m : ℕ) (hm : n ≤ m) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
         (M.restrict (f ⁻¹ᵁ U).ι)) m) :=
     (Scheme.Modules.subsingleton_cohomology_fiber_iff_cohomology_pullback _ q m).mp
-      ((subsingleton_cohomology_fiber_chart f hU M m q).mpr (hn _ m hm))
+      ((subsingleton_cohomology_fiber_restrict_of_isAffineOpen_iff f hU M m q).mpr (hn _ m hm))
   have heq : (fun q : Spec (.of Γ(S, U)) ↦ ∑ i ∈ Finset.range n, (-1) ^ i *
       (Scheme.Modules.fiberCohomologyFinrank M f i (hU.fromSpec q) : ℤ)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Scheme.Modules.eulerCharBelow q.asIdeal.ResidueField _
@@ -308,7 +318,7 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
     funext q
     rw [Scheme.Modules.eulerCharBelow_def]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← fiberCohomologyFinrank_chart f hU M i q]
+    rw [← fiberCohomologyFinrank_restrict_of_isAffineOpen f hU M i q]
     congr 2
     exact Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ q i
   rw [heq]
