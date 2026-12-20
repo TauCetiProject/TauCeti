@@ -76,8 +76,9 @@ canonical orientation at the index `u` to that at the index `s`, so the canonica
   smooth forms is that of `δ₀` on smooth sections.
 * `TauCeti.SeibergWitten.asdDeformationFormCanonicalOrientation`: the canonical orientation of the
   determinant line of `δ₀` on smooth forms.
-* `TauCeti.SeibergWitten.canonicalHomologyOrientation`: the canonical homology orientation, for
-  given chart data.
+* `TauCeti.SeibergWitten.canonicalHomologyOrientation`: the canonical homology orientation, for a
+  given Sobolev index and chart data (independent of the index by
+  `TauCeti.SeibergWitten.canonicalHomologyOrientation_eq`).
 
 ## Main results
 
@@ -272,7 +273,7 @@ commute with the realizations of the whole path `δ_t`, intertwine the almost co
 `J₁` and `J′` and have the regularity property along the path, so they carry the canonical
 orientation at the index `u` to the one at the index `s`
 (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`). -/
-theorem asdDeformationSmoothOrientation_eq_of_le {s u : ℝ} (hsu : s ≤ u) :
+private theorem asdDeformationSmoothOrientation_eq_of_le {s u : ℝ} (hsu : s ≤ u) :
     asdDeformationSmoothOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ s =
       asdDeformationSmoothOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ
         u := by
