@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
 
 /-!
-# Push-forward and reindexing of continuation chain systems
+# Push-forward, reindexing and regrading of continuation chain systems
 
 A twisting chain system (`TauCeti.TwistingChainSystem`) can be pushed forward along maps of its
 spaces compatible with the composition maps (`TauCeti.TwistingChainSystem.map`), and reindexed along
@@ -23,6 +23,9 @@ to `S'` on spaces `N x y`:
 * along bijections `e : P₀ ≃ P` and `e' : Q₀ ≃ Q` of the generators preserving the gradings, the
   chains `ν (e x) (e' y)` form a continuation chain system from the reindexed `S` to the reindexed
   `S'` (`TauCeti.ContinuationChainSystem.reindex`);
+* moving both gradings by the same constant `c`, the chains of `T` form a continuation chain system
+  between the regraded twisting chain systems (`TauCeti.ContinuationChainSystem.regrade`, after
+  `TauCeti.TwistingChainSystem.regrade`);
 * a copy of `T` with new chains equal to its chains, between twisting chain systems equal to `S` and
   `S'` (`TauCeti.ContinuationChainSystem.copy`), fixes definitional equalities after these
   operations.
@@ -30,7 +33,8 @@ to `S'` on spaces `N x y`:
 In Morse theory, the first carries a continuation chain system along homeomorphisms of the spaces
 of continuation trajectories, such as the backward reading of the continuation trajectories of a
 pair `(f₀, f₁)` as those of `(-f₁, -f₀)`; the second identifies the critical points of `-f` with
-those of `f`.
+those of `f`; the third moves the grading `-ind` of the backward reading to the Morse index
+`n - ind` of `-f`, on a manifold of dimension `n`.
 -/
 
 public section
@@ -137,6 +141,40 @@ theorem reindex_chain (T : ContinuationChainSystem κ κ' S S') (e : P₀ ≃ P)
 end ContinuationChainSystem
 
 end Reindex
+
+/-! ### Regrading -/
+
+section Regrade
+
+variable {ind' : P → ℤ} {indQ' : Q → ℤ}
+
+namespace ContinuationChainSystem
+
+/-- **Regrading a continuation chain system** by a constant: the degrees of the chains and the
+signs of the continuation equation involve the gradings `ind` and `indQ` only through differences
+`indQ y - ind x` and `ind x - indQ z`, so the chains of a continuation chain system from `S` to
+`S'` form a continuation chain system between the regraded twisting chain systems
+(`TauCeti.TwistingChainSystem.regrade`) for all gradings `ind' = ind + c` and `indQ' = indQ + c`
+moved by the same constant `c`. -/
+def regrade (T : ContinuationChainSystem κ κ' S S') (c : ℤ) (hc : ∀ x, ind' x = ind x + c)
+    (hc' : ∀ y, indQ' y = indQ y + c) :
+    ContinuationChainSystem κ κ' (S.regrade c hc) (S'.regrade c hc') where
+  chain := T.chain
+  mem_graded x y := by simpa only [hc, hc', add_sub_add_right_eq_sub] using T.mem_graded x y
+  continuation x y := by
+    rw [T.continuation, continuationChainSum_def, continuationChainSum_def]
+    simp only [hc, hc', add_sub_add_right_eq_sub, TwistingChainSystem.regrade_chain]
+
+/-- The chains of a regraded continuation chain system are the chains of the system. -/
+@[simp]
+theorem regrade_chain (T : ContinuationChainSystem κ κ' S S') (c : ℤ)
+    (hc : ∀ x, ind' x = ind x + c) (hc' : ∀ y, indQ' y = indQ y + c) :
+    (T.regrade c hc hc').chain = T.chain :=
+  (rfl)
+
+end ContinuationChainSystem
+
+end Regrade
 
 /-! ### Copies -/
 

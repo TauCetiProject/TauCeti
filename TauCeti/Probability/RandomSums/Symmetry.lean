@@ -68,6 +68,22 @@ theorem SymmetricLaw.aemeasurable {Z : Ω → E} (h : SymmetricLaw 𝕜 Z P) :
     AEMeasurable Z P :=
   (h 1 norm_one).aemeasurable_snd
 
+/-- Independent random unit scalars preserve a field-symmetric law. -/
+theorem SymmetricLaw.map_prod_smul [MeasurableSpace 𝕜] [MeasurableSMul₂ 𝕜 E]
+    {μ : Measure 𝕜} {ν : Measure E} [IsProbabilityMeasure μ] [SFinite ν]
+    (hν : SymmetricLaw 𝕜 (id : E → E) ν) (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) :
+    (μ.prod ν).map (fun p ↦ p.1 • p.2) = ν := by
+  have hp := (MeasurePreserving.id μ).skew_product measurable_smul
+    (hμ.mono fun a ha ↦ by simpa using (hν a ha).map_eq)
+  simpa [Function.comp_def] using (measurePreserving_snd.comp hp).map_eq
+
+/-- Field symmetry depends only on the law: a random vector identically distributed with a
+field-symmetric one is field-symmetric. -/
+theorem SymmetricLaw.of_identDistrib [MeasurableConstSMul 𝕜 E] {Ω' : Type*} [MeasurableSpace Ω']
+    {P' : Measure Ω'} {Z : Ω → E} {Z' : Ω' → E} (h : IdentDistrib Z Z' P P')
+    (h' : SymmetricLaw 𝕜 Z' P') : SymmetricLaw 𝕜 Z P := fun a ha ↦
+  ((h.comp (measurable_const_smul a)).trans (h' a ha)).trans h.symm
+
 /-- Real field symmetry is precisely measurability up to null sets and invariance of the
 law under negation. This also applies to complex vectors with their real scalar action. -/
 @[simp] theorem symmetricLaw_real_iff {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -107,6 +123,12 @@ theorem SymmetricLaw.measurePreserving_mul_prod_pi {ρ : Measure (ι → 𝕜)} 
   measurePreserving_snd.comp <| (MeasurePreserving.id ρ).skew_product
     (g := fun a z ↦ a * z) (by fun_prop)
     (hρ.mono fun a ha ↦ (hν.measurePreserving_mul_pi ha).map_eq)
+
+/-- Field symmetry over `𝕜` implies field symmetry over `ℝ`, that is sign symmetry, for the
+real scalar action restricted from `𝕜`. -/
+theorem SymmetricLaw.restrictScalars [Module ℝ E] [IsScalarTower ℝ 𝕜 E] {Z : Ω → E}
+    (h : SymmetricLaw 𝕜 Z P) : SymmetricLaw ℝ Z P := fun a ha ↦ by
+  simpa only [← RCLike.real_smul_eq_coe_smul] using h (a : 𝕜) (by simpa using ha)
 
 end TauCeti
 
