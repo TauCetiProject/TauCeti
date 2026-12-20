@@ -185,10 +185,8 @@ private theorem normalFormMap_eq_self {p : MvPolynomial σ S}
     (hp : p ∈ restrictSupport S (m.standardMonomials I)) : normalFormMap φ h hG p = p := by
   rw [p.as_sum, map_sum]
   refine Finset.sum_congr rfl fun a ha ↦ ?_
-  have hstd : monomial a (1 : R) ∈ restrictSupport R (m.standardMonomials I) := by
-    refine (mem_restrictSupport_iff R).2 fun c hc ↦ ?_
-    rw [Finset.mem_singleton.1 (support_monomial_subset (Finset.mem_coe.1 hc))]
-    exact (mem_restrictSupport_iff S).1 hp ha
+  have hstd : monomial a (1 : R) ∈ restrictSupport R (m.standardMonomials I) :=
+    (monomial_mem_restrictSupport R).2 (.inl ((mem_restrictSupport_iff S).1 hp ha))
   simp [normalFormMap_monomial, h.normalForm_of_mem_restrictSupport hG hstd, smul_monomial]
 
 include h hG in
