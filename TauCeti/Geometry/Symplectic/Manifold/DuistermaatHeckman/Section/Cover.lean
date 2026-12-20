@@ -23,12 +23,13 @@ single section rarely meets every orbit over a set of values: the reduced spaces
 charts. This file glues countably many sections.
 
 Let `s_i`, `i ∈ ℕ`, be sections over open sets `U_i`, each with free orbits and meeting every orbit
-at most once, and let `q_{i,c}` read the slices of `s_i` in the same `X_c`, compatibly with the
-orbits: two slice points of the level `c` have the same image in `X_c` exactly when they lie on the
-same orbit. This is the situation of the reduced spaces `X_c = μ⁻¹(c) / G` with
-`q_{i,c} = π ∘ s_i (c, ·)` for the orbit projection `π`. Then the Duistermaat–Heckman measure of
-the union of the saturations has density `(2π)ⁿ` times the volume of the union of the slice images
-`⋃ᵢ q_{i,c}(V_{i,c})`, `V_{i,c} = {b | (c, b) ∈ U_i}`
+at most once, and let `q_{i,c}`, given whenever the slice domain `V_{i,c} = {b | (c, b) ∈ U_i}` is
+nonempty (so `X_c` may be empty at levels no section reaches), read the slices of `s_i` in the same
+`X_c`, compatibly with the orbits: two slice points of the level `c` have the same image in `X_c`
+exactly when they lie on the same orbit. This is the situation of the reduced spaces
+`X_c = μ⁻¹(c) / G` with `q_{i,c} = π ∘ s_i (c, ·)` for the orbit projection `π`. Then the
+Duistermaat–Heckman measure of the union of the saturations has density `(2π)ⁿ` times the volume
+of the union of the slice images `⋃ᵢ q_{i,c}(V_{i,c})`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_eq_withDensity`).
 When the slice images cover every `X_c`, the Duistermaat–Heckman measure of the union of the
 saturations has density `(2π)ⁿ` times the total volume of `X_c`
@@ -148,6 +149,57 @@ private theorem tsum_lintegral_fiberVolumeDensity_eq [MeasurableSpace M] [BorelS
   exact mem_iUnion.2 ⟨j, b', ⟨hp', (hDG j k _).1 (by rwa [hkp])⟩,
     ((horbit i j b b' hb hp').2 ⟨k⁻¹, by rw [← hkp, inv_smul_smul]⟩).symm⟩
 
+omit [I.Boundaryless] [T2Space G] in
+/-- **The slice volumes over one level add up, for readings on nonempty slice domains.** The same
+as `tsum_lintegral_fiberVolumeDensity_eq`, with the reading `q_i` given only when the slice domain
+`{b | (c, b) ∈ U_i}` is nonempty, so that `X_c` may be empty when no section reaches the level
+`c`. -/
+private theorem tsum_lintegral_fiberVolumeDensity_eq_of_exists [MeasurableSpace M] [BorelSpace M]
+    [Fact (finrank ℝ E'' = 2 * r)] {σ : SmoothTwoForm 𝓘(ℝ, E') M}
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (h : σ.HamiltonianTorusData μ)
+    {s : ℕ → StrongDual ℝ E × (Fin (2 * r) → ℝ) → M} (hU : ∀ i, IsOpen (U i))
+    (hs : ∀ i, ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ (s i) (U i))
+    (hμs : ∀ i, ∀ p ∈ U i, (LinearMap.toContinuousLinearMap (μ (s i p)) : StrongDual ℝ E) = p.1)
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X]
+    [MeasurableSpace X] [BorelSpace X] [LindelofSpace X] {c : StrongDual ℝ E}
+    {τ : SmoothTwoForm J X} {q : ∀ i, (∃ b, (c, b) ∈ U i) → (Fin (2 * r) → ℝ) → X}
+    (hq : ∀ i hc, MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i hc) {b | (c, b) ∈ U i})
+    (hqinj : ∀ i hc, InjOn (q i hc) {b | (c, b) ∈ U i})
+    (hτ : ∀ i b (hb : (c, b) ∈ U i),
+      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s i (c, b)) σ.val b =
+        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i ⟨b, hb⟩) τ.val b)
+    (horbit : ∀ i j b b' (hb : (c, b) ∈ U i) (hb' : (c, b') ∈ U j),
+      (q i ⟨b, hb⟩ b = q j ⟨b', hb'⟩ b' ↔ ∃ g : G, g • s i (c, b) = s j (c, b')))
+    {D : ℕ → Set M} (hD : ∀ i, MeasurableSet (D i)) (hDdisj : Pairwise (Disjoint on D))
+    (hDG : ∀ i (g : G) x, g • x ∈ D i ↔ x ∈ D i)
+    (hcov : ∀ i b, (c, b) ∈ U i → ∃ j, s i (c, b) ∈ D j)
+    (hDsub : ∀ j, ∀ x ∈ D j, ∃ g : G, ∃ p ∈ U j, g • s j p = x) :
+    ∑' i, ∫⁻ b in {b | (c, b) ∈ U i ∧ s i (c, b) ∈ D i},
+        ENNReal.ofReal |σ.fiberVolumeDensity r (s i) (c, b)| =
+      τ.liouvilleMeasure r (⋃ i, ⋃ hc, q i hc '' {b | (c, b) ∈ U i}) := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · -- Without points of `X`, no section reaches the level `c`.
+    have hE (i : ℕ) : {b | (c, b) ∈ U i ∧ s i (c, b) ∈ D i} = ∅ :=
+      eq_empty_of_forall_notMem fun b hb ↦ hX.elim (q i ⟨b, hb.1⟩ b)
+    simp [hE, Set.eq_empty_of_isEmpty]
+  classical
+  -- Extend the readings by a constant to the indices with empty slice domain.
+  set q' : ℕ → (Fin (2 * r) → ℝ) → X := fun i ↦
+    if hc : ∃ b, (c, b) ∈ U i then q i hc else fun _ ↦ x₀
+  have hq' (i : ℕ) (hc : ∃ b, (c, b) ∈ U i) : q' i = q i hc := by simp [q', hc]
+  have hunion : ⋃ i, ⋃ hc, q i hc '' {b | (c, b) ∈ U i} = ⋃ i, q' i '' {b | (c, b) ∈ U i} := by
+    refine iUnion_congr fun i ↦ Subset.antisymm (iUnion_subset fun hc ↦ (hq' i hc).symm ▸
+      subset_rfl) ?_
+    rintro _ ⟨b, hb, rfl⟩
+    exact mem_iUnion.2 ⟨⟨b, hb⟩, b, hb, by rw [hq' i ⟨b, hb⟩]⟩
+  rw [hunion]
+  exact tsum_lintegral_fiberVolumeDensity_eq h hU hs hμs
+    (fun i b hb ↦ hq' i ⟨b, hb⟩ ▸ hq i ⟨b, hb⟩ b hb)
+    (fun i b hb b' hb' ↦ by rw [hq' i ⟨b, hb⟩]; exact hqinj i _ hb hb')
+    (fun i b hb ↦ by rw [hq' i ⟨b, hb⟩]; exact hτ i b hb)
+    (fun i j b b' hb hb' ↦ by rw [hq' i ⟨b, hb⟩, hq' j ⟨b', hb'⟩]; exact horbit i j b b' hb hb')
+    hD hDdisj hDG hcov hDsub
+
 /-- **The disjointed saturations of countably many sections.** If every element of `G` is an
 exponential, the disjointed sequence of the saturations `{g • s_i p | p ∈ U_i}` of maps continuous
 on open sets consists of measurable `G`-invariant sets. -/
@@ -175,8 +227,9 @@ private theorem measurableSet_disjointed_setOf_smul [ContinuousSMul G M] [T2Spac
 `i ∈ ℕ`, be smooth sections of the moment map over open sets `U_i`, as in
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_withDensity`. For each
 level `c` let maps `q_{i,c} : ℝ^{2r} → X_c` into a manifold of dimension `2 r` with a two-form
-`τ_c`, differentiable on the slice domains `V_{i,c} = {b | (c, b) ∈ U_i}`, read the slices of
-`s_i` (they pull `σ` and `τ_c` back to the same form), compatibly with the orbits: `q_{i,c} b` and
+`τ_c`, given whenever the slice domain `V_{i,c} = {b | (c, b) ∈ U_i}` is nonempty (so `X_c` may be
+empty at levels no section reaches) and differentiable on it, read the slices of `s_i` (they pull
+`σ` and `τ_c` back to the same form), compatibly with the orbits: `q_{i,c} b` and
 `q_{j,c} b'` agree exactly when `s_i (c, b)` and `s_j (c, b')` lie on the same orbit, as for the
 reduced spaces `μ⁻¹(c) / G`. Then the pushforward along the moment map of the Liouville measure of
 the union of the saturations `{g • s_i p | p ∈ U_i}` is the image under `a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue
@@ -200,19 +253,20 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
     {X : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (X c)] [∀ c, ChartedSpace H'' (X c)]
     [∀ c, IsManifold J ∞ (X c)] [∀ c, T2Space (X c)] [∀ c, MeasurableSpace (X c)]
     [∀ c, BorelSpace (X c)] [∀ c, LindelofSpace (X c)]
-    {τ : ∀ c, SmoothTwoForm J (X c)} {q : ℕ → ∀ c, (Fin (2 * r) → ℝ) → X c}
-    (hq : ∀ i c, MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i c) {b | (c, b) ∈ U i})
-    (hτ : ∀ i, ∀ p ∈ U i,
+    {τ : ∀ c, SmoothTwoForm J (X c)}
+    {q : ∀ i c, (∃ b, (c, b) ∈ U i) → (Fin (2 * r) → ℝ) → X c}
+    (hq : ∀ i c hc, MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i c hc) {b | (c, b) ∈ U i})
+    (hτ : ∀ i p (hp : p ∈ U i),
       TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s i (p.1, b)) σ.val p.2 =
-        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i p.1) (τ p.1).val p.2)
-    (horbit : ∀ i j c b b', (c, b) ∈ U i → (c, b') ∈ U j →
-      (q i c b = q j c b' ↔ ∃ g : G, g • s i (c, b) = s j (c, b'))) :
+        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i p.1 ⟨p.2, hp⟩) (τ p.1).val p.2)
+    (horbit : ∀ i j c b b' (hb : (c, b) ∈ U i) (hb' : (c, b') ∈ U j),
+      (q i c ⟨b, hb⟩ b = q j c ⟨b', hb'⟩ b' ↔ ∃ g : G, g • s i (c, b) = s j (c, b'))) :
     ((σ.liouvilleMeasure N).restrict {x | ∃ i, ∃ g : G, ∃ p ∈ U i, g • s i p = x}).map
         (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) =
       ENNReal.ofReal (2 * Real.pi) ^ n •
         (volume.withDensity fun a : Fin n → ℝ ↦
           (τ (∑ j, a j • B j)).liouvilleMeasure r
-            (⋃ i, q i (∑ j, a j • B j) '' {b | (∑ j, a j • B j, b) ∈ U i})).map
+            (⋃ i, ⋃ hc, q i (∑ j, a j • B j) hc '' {b | (∑ j, a j • B j, b) ∈ U i})).map
           fun a ↦ ∑ j, a j • B j := by
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
   have hL : Continuous L := by fun_prop
@@ -235,16 +289,16 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
     rwa [inter_eq_right.2 (disjointed_subset Sat i :
       D i ⊆ {x | ∃ g : G, ∃ p ∈ U i, g • s i p = x})] at hi
   -- Each `q_{i,c}` is injective on its slice domain, since `s_i` meets every orbit at most once.
-  have hqinj (i : ℕ) (c : StrongDual ℝ E) : InjOn (q i c) {b | (c, b) ∈ U i} :=
-    fun b hb b' hb' hbb' ↦ by
-      obtain ⟨g, hg⟩ := (horbit i i c b b' hb hb').1 hbb'
-      exact congrArg Prod.snd (hinj i _ hb _ hb' g hg)
+  have hqinj (i : ℕ) (c : StrongDual ℝ E) (hc) : InjOn (q i c hc) {b | (c, b) ∈ U i} :=
+    fun b hb b' hb' hbb' ↦ ((horbit i i c b b' hb hb').1 hbb').elim fun g hg ↦
+      congrArg Prod.snd (hinj i _ hb _ hb' g hg)
   -- At each level the densities of the pieces add up to the volume of the union of slice images.
-  have hpoint (a : Fin n → ℝ) := tsum_lintegral_fiberVolumeDensity_eq (τ := τ (L a)) h hU hs hμs
-    (fun i ↦ hq i (L a)) (fun i ↦ hqinj i (L a)) (fun i b hb ↦ hτ i (L a, b) hb)
-    (fun i j ↦ horbit i j (L a)) hD (disjoint_disjointed Sat) hDG
-    (fun i b hb ↦ mem_iUnion.1 (hunion ▸ ⟨i, 1, _, hb, one_smul _ _⟩ : s i (L a, b) ∈ ⋃ j, D j))
-    fun j _ hx ↦ disjointed_subset Sat j hx
+  have hpoint (a : Fin n → ℝ) :=
+    tsum_lintegral_fiberVolumeDensity_eq_of_exists (τ := τ (L a)) h hU hs hμs
+      (fun i ↦ hq i (L a)) (fun i ↦ hqinj i (L a)) (fun i b hb ↦ hτ i (L a, b) hb)
+      (fun i j ↦ horbit i j (L a)) hD (disjoint_disjointed Sat) hDG
+      (fun i b hb ↦ mem_iUnion.1 (hunion ▸ ⟨i, 1, _, hb, one_smul _ _⟩ : s i (L a, b) ∈ ⋃ j, D j))
+      fun j _ hx ↦ disjointed_subset Sat j hx
   ext T hT
   have hLT : MeasurableSet (L ⁻¹' T) := hL.measurable hT
   -- Both sides are images under `L` of scaled weighted Lebesgue measures; evaluate them on `T`.
@@ -269,9 +323,10 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
 volume.** In the setting of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_eq_withDensity`,
 suppose that the slice images cover every `X_c`, as when the sections chart the reduced spaces
-`μ⁻¹(c) / G`. Then the pushforward along the moment map of the Liouville measure of the union of
-the saturations is the image under `a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure with density `(2π)ⁿ` times
-the total volume `|τ_c^r / r!|(X_c)` at `c = ∑ⱼ aⱼ Bⱼ`. -/
+`μ⁻¹(c) / G` (empty at the levels no section reaches). Then the pushforward along the moment map
+of the Liouville measure of the union of the saturations is the image under `a ↦ ∑ⱼ aⱼ Bⱼ` of
+Lebesgue measure with density `(2π)ⁿ` times the total volume `|τ_c^r / r!|(X_c)` at
+`c = ∑ⱼ aⱼ Bⱼ`. -/
 theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_eq_withDensity_univ
     [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
     {N : ℕ} [Fact (finrank ℝ E' = 2 * N)] [Fact (finrank ℝ E'' = 2 * r)]
@@ -291,14 +346,15 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
     {X : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (X c)] [∀ c, ChartedSpace H'' (X c)]
     [∀ c, IsManifold J ∞ (X c)] [∀ c, T2Space (X c)] [∀ c, MeasurableSpace (X c)]
     [∀ c, BorelSpace (X c)] [∀ c, LindelofSpace (X c)]
-    {τ : ∀ c, SmoothTwoForm J (X c)} {q : ℕ → ∀ c, (Fin (2 * r) → ℝ) → X c}
-    (hq : ∀ i c, MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i c) {b | (c, b) ∈ U i})
-    (hτ : ∀ i, ∀ p ∈ U i,
+    {τ : ∀ c, SmoothTwoForm J (X c)}
+    {q : ∀ i c, (∃ b, (c, b) ∈ U i) → (Fin (2 * r) → ℝ) → X c}
+    (hq : ∀ i c hc, MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i c hc) {b | (c, b) ∈ U i})
+    (hτ : ∀ i p (hp : p ∈ U i),
       TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s i (p.1, b)) σ.val p.2 =
-        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i p.1) (τ p.1).val p.2)
-    (horbit : ∀ i j c b b', (c, b) ∈ U i → (c, b') ∈ U j →
-      (q i c b = q j c b' ↔ ∃ g : G, g • s i (c, b) = s j (c, b')))
-    (hcover : ∀ c (y : X c), ∃ i b, (c, b) ∈ U i ∧ q i c b = y) :
+        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (q i p.1 ⟨p.2, hp⟩) (τ p.1).val p.2)
+    (horbit : ∀ i j c b b' (hb : (c, b) ∈ U i) (hb' : (c, b') ∈ U j),
+      (q i c ⟨b, hb⟩ b = q j c ⟨b', hb'⟩ b' ↔ ∃ g : G, g • s i (c, b) = s j (c, b')))
+    (hcover : ∀ c (y : X c), ∃ i b, ∃ hb : (c, b) ∈ U i, q i c ⟨b, hb⟩ b = y) :
     ((σ.liouvilleMeasure N).restrict {x | ∃ i, ∃ g : G, ∃ p ∈ U i, g • s i p = x}).map
         (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) =
       ENNReal.ofReal (2 * Real.pi) ^ n •
@@ -310,6 +366,6 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
   funext a
   refine congrArg _ (eq_univ_of_forall fun y ↦ ?_)
   obtain ⟨i, b, hb, rfl⟩ := hcover _ y
-  exact mem_iUnion.2 ⟨i, b, hb, rfl⟩
+  exact mem_iUnion₂.2 ⟨i, ⟨b, hb⟩, b, hb, rfl⟩
 
 end TauCeti
