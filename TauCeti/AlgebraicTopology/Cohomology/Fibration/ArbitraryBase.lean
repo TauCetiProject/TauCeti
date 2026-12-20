@@ -68,9 +68,11 @@ map of pullbacks induces a morphism of the spectral objects
 `Hⁿ(f) : Hⁿ(E'; M) ⟶ Hⁿ(E; M)` on the abutments
 (`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality`). A change of
 coefficients `g : M ⟶ M'` induces a morphism of spectral sequences
-(`TopCat.Hom.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap`), which is an
-isomorphism on every page if `g` induces isomorphisms on the cohomology of every fibre
-(`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`).
+(`TopCat.Hom.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap`), which on the first page
+is the product, over the cells of `ΓB`, of the changes of values on the cohomology of the fibres
+(`TopCat.arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality`),
+and which is an isomorphism on every page if `g` induces isomorphisms on the cohomology of every
+fibre (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`).
 
 ## References
 
@@ -527,6 +529,32 @@ section Coefficients
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (R : Type u) [Ring R] (k : Type*) [Ring k]
   [Linear k (ModuleCat.{u} R)] {M M' : ModuleCat.{u} R} (g : M ⟶ M')
+
+/-- **The first page of the morphism of cohomological Serre spectral sequences over an arbitrary
+base induced by a change of coefficients.** For a Serre fibration `p`, the identifications
+`E₁^{n,q} ≅ ∏ⱼ Hq(p⁻¹(f₀(χⱼ(0))); M)` of
+`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi`, where
+`f₀ : ΓB ⟶ B` is the CW approximation, intertwine the morphism induced by `g : M ⟶ M'` with the
+product, over the `n`-cells `j` of `ΓB`, of the changes of values
+`Hq(p⁻¹(f₀(χⱼ(0))); M) ⟶ Hq(p⁻¹(f₀(χⱼ(0))); M')` of the fibres of `p`. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality
+    (hp : serreFibrations p) (n q : ℕ) (s t : ℤ) (hs : s = n) (hst : s + t = (q + n : ℕ)) :
+    ((p.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap R k g).hom 1 le_rfl).f (s, t) ≫
+        (arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi hp R k M' n q s t hs hst).hom =
+      (arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi hp R k M n q s t hs hst).hom ≫
+        Limits.Pi.map fun j ↦ (p.fiber (sigmaCWApproximationMap B (map n j 0))
+          ).singularCohomologyValueMap (R := ModuleCat.of R R) k g q := by
+  -- Compare the factors of each cell: on the fibres of the pullback the morphism is given by
+  -- `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality`,
+  -- and the change of values commutes with the identifications of the fibres of the pullback
+  -- with the fibres of `p`.
+  refine Pi.hom_ext _ _ fun j ↦ ?_
+  rw [Category.assoc, arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_π,
+    serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality_assoc,
+    Pi.map_π_assoc, Category.assoc, Pi.map_π,
+    arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_π_assoc,
+    _root_.TopCat.singularCohomologyValueMap_naturality]
 
 /-- **The comparison theorem for changes of coefficients of the cohomological Serre spectral
 sequence over an arbitrary base.** Let `p` be a Serre fibration, with no hypothesis on its base
