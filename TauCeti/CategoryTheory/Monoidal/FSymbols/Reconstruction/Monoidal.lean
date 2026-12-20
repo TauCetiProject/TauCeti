@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
 public import TauCeti.CategoryTheory.Monoidal.Linear
-public import TauCeti.CategoryTheory.Monoidal.Functor
+public import TauCeti.CategoryTheory.Preadditive.IsIso
 
 /-!
 # Monoidal reconstruction from extracted fusion bases
@@ -161,53 +161,6 @@ def unitComparisonIso : 𝟙_ C ≅ (functor P S).obj (𝟙_ (Model P)) :=
   φ.unitIso ≪≫ (simpleIso P S N.unit).symm
 
 omit [MonoidalPreadditive C] in
-/-- The chosen unit comparison cancels its inverse before component formulas expand. -/
-@[simp↓, reassoc (attr := simp↓)]
-theorem unitComparisonIso_hom_inv :
-    (unitComparisonIso P S φ).hom ≫ (unitComparisonIso P S φ).inv = 𝟙 (𝟙_ C) := by
-  exact Iso.hom_inv_id _
-
-omit [MonoidalPreadditive C] in
-/-- The inverse chosen unit comparison cancels the unit map before component formulas expand. -/
-@[simp↓, reassoc (attr := simp↓)]
-theorem unitComparisonIso_inv_hom :
-    (unitComparisonIso P S φ).inv ≫ (unitComparisonIso P S φ).hom =
-      𝟙 ((functor P S).obj (𝟙_ (Model P))) := by
-  exact Iso.inv_hom_id _
-
-omit [MonoidalPreadditive C] in
-/-- An incoming morphism followed by the chosen unit map and inverse reduces before expansion. -/
-@[simp↓, reassoc (attr := simp↓)]
-theorem comp_unitComparisonIso_hom_inv {X : C} (f : X ⟶ 𝟙_ C) :
-    (f ≫ (unitComparisonIso P S φ).hom) ≫ (unitComparisonIso P S φ).inv = f := by
-  rw [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-
-omit [MonoidalPreadditive C] in
-/-- An incoming morphism followed by the inverse chosen unit map reduces before expansion. -/
-@[simp↓, reassoc (attr := simp↓)]
-theorem comp_unitComparisonIso_inv_hom {X : C}
-    (f : X ⟶ (functor P S).obj (𝟙_ (Model P))) :
-    (f ≫ (unitComparisonIso P S φ).inv) ≫ (unitComparisonIso P S φ).hom = f := by
-  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-omit [MonoidalPreadditive C] in
-/-- A left-parenthesized incoming unit map cancels its inverse before an outgoing map. -/
-@[simp↓]
-theorem comp_unitComparisonIso_hom_inv_comp {X Y : C}
-    (f : X ⟶ 𝟙_ C) (g : 𝟙_ C ⟶ Y) :
-    (f ≫ (unitComparisonIso P S φ).hom) ≫ (unitComparisonIso P S φ).inv ≫ g = f ≫ g := by
-  rw [← Category.assoc, comp_unitComparisonIso_hom_inv]
-
-omit [MonoidalPreadditive C] in
-/-- A left-parenthesized incoming inverse unit map cancels before an outgoing map. -/
-@[simp↓]
-theorem comp_unitComparisonIso_inv_hom_comp {X Y : C}
-    (f : X ⟶ (functor P S).obj (𝟙_ (Model P)))
-    (g : (functor P S).obj (𝟙_ (Model P)) ⟶ Y) :
-    (f ≫ (unitComparisonIso P S φ).inv) ≫ (unitComparisonIso P S φ).hom ≫ g = f ≫ g := by
-  rw [← Category.assoc, comp_unitComparisonIso_inv_hom]
-
-omit [MonoidalPreadditive C] in
 /-- The left normalized channel compares the actual model and family unitors. -/
 theorem tensorator_simple_unitLeft (a : ι) :
     tensorator P S φ (Model.simple P N.unit) (Model.simple P a) ≫
@@ -315,24 +268,8 @@ theorem isIso_tensorator_simple (a b : ι) : IsIso (tensorator P S φ
         hS.bijective_algebraMap hS.homOrthogonal a b c x).symm
     rw [hfun]
     exact (tensoratorSimpleHomEquiv P S φ hS.bijective_algebraMap hS.homOrthogonal a b c).bijective
-  obtain ⟨K, _, s, p, q, hpq⟩ := hS.exists_sum_comp_eq_id U
-  choose t ht using fun k : K ↦ (hf (s k)).surjective (p k)
-  let g : V ⟶ U := ∑ k : K, t k ≫ q k
-  have hleft : m ≫ g = 𝟙 U := by
-    simp only [g, Preadditive.comp_sum, ← Category.assoc, ht]
-    exact hpq
-  have hright : g ≫ m = 𝟙 V := by
-    obtain ⟨L, _, s', p', q', hpq'⟩ := hS.exists_sum_comp_eq_id V
-    have hc (k : L) : (g ≫ m) ≫ p' k = p' k := by
-      apply (hf (s' k)).injective
-      simp only [← Category.assoc, hleft, Category.id_comp]
-    calc
-      g ≫ m = (g ≫ m) ≫ 𝟙 V := (Category.comp_id _).symm
-      _ = ∑ k : L, p' k ≫ q' k := by
-        rw [← hpq']
-        simp only [Preadditive.comp_sum, ← Category.assoc, hc]
-      _ = 𝟙 V := hpq'
-  exact ⟨g, hleft, hright⟩
+  exact CategoryTheory.Preadditive.isIso_of_bijective_comp_of_sum_comp_eq_id m
+    (hS.exists_sum_comp_eq_id U) (hS.exists_sum_comp_eq_id V) hf
 
 
 end TauCeti.FSymbols.Reconstruction
@@ -713,7 +650,6 @@ theorem unitComparisonIso_hom_comp_proj :
   simp [unitComparisonIso]
 
 /-- The inverse unit comparison is the canonical unit projection followed by the unit inverse. -/
-@[simp]
 theorem unitComparisonIso_inv :
     (unitComparisonIso P S φ).inv =
       proj P S (Model.simple P N.unit) N.unit default ≫ φ.unitIso.inv := by
@@ -913,8 +849,8 @@ theorem extractedMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
     letI := extractedMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.μ (functor (φ.fSymbols hS).toPreFSymbols S) X Y =
       tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y := by
-  simp only [CategoryTheory.Functor.CoreMonoidal.toLaxMonoidal_μ]
-  exact tensoratorIso_hom _ S φ hS X Y
+  simp only [extractedCoreMonoidal,
+    CategoryTheory.Functor.CoreMonoidal.toLaxMonoidal_μ, tensoratorIso_hom]
 /-- The native oplax unit map is the inverse reconstruction unit comparison. -/
 @[simp]
 theorem extractedMonoidal_η :
@@ -929,8 +865,8 @@ theorem extractedMonoidal_δ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
     letI := extractedMonoidal S φ hS
     CategoryTheory.Functor.OplaxMonoidal.δ (functor (φ.fSymbols hS).toPreFSymbols S) X Y =
       tensoratorInv (φ.fSymbols hS).toPreFSymbols S φ hS X Y := by
-  simp only [CategoryTheory.Functor.CoreMonoidal.toOplaxMonoidal_δ]
-  exact tensoratorIso_inv _ S φ hS X Y
+  simp only [extractedCoreMonoidal,
+    CategoryTheory.Functor.CoreMonoidal.toOplaxMonoidal_δ, tensoratorIso_inv]
 end TauCeti.FSymbols.Reconstruction
 
 namespace TauCeti.FSymbols.Reconstruction
