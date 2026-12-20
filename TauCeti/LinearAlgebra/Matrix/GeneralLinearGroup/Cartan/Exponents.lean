@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
@@ -57,28 +60,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R} {π : Kˣ} {n : ℕ}
-
-omit [IsFractionRing R K] in
-private theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ}
-    (hϖ₁ : Irreducible ϖ₁) (hϖ₂ : Irreducible ϖ₂)
-    (hπ₁ : algebraMap R K ϖ₁ = π₁) (hπ₂ : algebraMap R K ϖ₂ = π₂) (a : Fin n → ℤ) :
-    doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₁ ^ a i)
-        (map (n := Fin n) (algebraMap R K)).range
-        (map (n := Fin n) (algebraMap R K)).range =
-      doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₂ ^ a i)
-        (map (n := Fin n) (algebraMap R K)).range
-        (map (n := Fin n) (algebraMap R K)).range := by
-  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ₁ hϖ₂
-  have hπu : π₂ = π₁ * Units.map (algebraMap R K).toMonoidHom u :=
-    Units.ext (by simpa [hπ₁, hπ₂] using (congrArg (algebraMap R K) hu).symm)
-  let d : GL (Fin n) K := map (algebraMap R K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i)
-  have hdiag : GeneralLinearGroup.diagonal (fun i ↦ π₂ ^ a i) =
-      GeneralLinearGroup.diagonal (fun i ↦ π₁ ^ a i) * d := by
-    dsimp only [d]; rw [map_diagGL, ← map_mul]
-    congr 1; funext i; simp [hπu, mul_zpow]
-  have hd : d ∈ (map (n := Fin n) (algebraMap R K)).range := ⟨_, rfl⟩
-  exact (doubleCoset_eq_of_mem (mem_doubleCoset.mpr
-    ⟨1, one_mem _, d, hd, by rw [one_mul, hdiag]⟩)).symm
 
 private theorem exists_cartanExponents (g : GL (Fin n) K) (R : Type*)
     [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
@@ -137,14 +118,9 @@ private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL 
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
       g.cartanExponents R := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
-  set a := g.cartanExponents R with ha_def
-  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
-  rw [← ha_def] at hg
-  refine (cartanExponents_eq_iff hϖ hπ _ _).mpr ⟨monotone_cartanExponents g,
-    mem_doubleCoset.mpr ⟨map (algebraMap R K) u * map (algebraMap R K) x,
-      mul_mem ⟨u, rfl⟩ ⟨x, rfl⟩,
-      map (algebraMap R K) y * map (algebraMap R K) v, mul_mem ⟨y, rfl⟩ ⟨v, rfl⟩, by
-        rw [hg]; simp only [mul_assoc]⟩⟩
+  exact (cartanExponents_eq_iff hϖ hπ _ _).mpr ⟨monotone_cartanExponents g,
+    mul_mul_mem_doubleCoset ⟨u, rfl⟩ (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+      ⟨v, rfl⟩⟩
 
 /-- Left multiplication by an element of `GLₙ(R)` preserves the Cartan exponents. -/
 @[simp] theorem cartanExponents_mul_map_left (u : GL (Fin n) R) (g : GL (Fin n) K) :
@@ -173,14 +149,11 @@ theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap
     (scalar (Fin n) (π ^ m) * g).cartanExponents R i = g.cartanExponents R i + m := by
   have hvec : (scalar (Fin n) (π ^ m) * g).cartanExponents R =
       fun j ↦ g.cartanExponents R j + m := by
-    set a := g.cartanExponents R with ha_def
-    obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
-    rw [← ha_def] at hg
     refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
-      ⟨fun _ _ hj ↦ Int.add_le_add_right (monotone_cartanExponents g hj) m,
-        mem_doubleCoset.mpr ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, ?_⟩⟩
-    rw [hg, diagGL_zpow_add_const a m, ← mul_assoc, ← mul_assoc, scalar_commute]
-    simp only [mul_assoc]
+      ⟨fun _ _ hj ↦ Int.add_le_add_right (monotone_cartanExponents g hj) m, ?_⟩
+    rw [diagGL_zpow_add_const,
+      mul_mem_doubleCoset_mul_iff_of_mem_center (TauCeti.scalar_mem_center (π ^ m))]
+    exact mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g
   exact congrFun hvec i
 
 /-- The Cartan exponents of `g` are all zero if and only if `g` lies in the image of `GLₙ(R)`. -/
@@ -189,11 +162,8 @@ theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   rw [cartanExponents_eq_iff hϖ hπ]
   have h1 : (GeneralLinearGroup.diagonal fun _ : Fin n ↦ (1 : Kˣ)) = 1 := map_one _
-  simp only [Pi.zero_apply, zpow_zero, h1]
-  refine ⟨fun h ↦ ?_, fun hg ↦ ⟨monotone_const,
-    mem_doubleCoset.mpr ⟨g, hg, 1, one_mem _, by rw [mul_one, mul_one]⟩⟩⟩
-  obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp h.2
-  rw [mul_one]; exact mul_mem hx hy
+  simp only [Pi.zero_apply, zpow_zero, h1, TauCeti.doubleCoset_one_self]
+  exact ⟨And.right, fun hg ↦ ⟨monotone_const, hg⟩⟩
 
 /-- An integral automorphism has vanishing Cartan exponents. -/
 @[simp]
@@ -223,31 +193,31 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   simp [val_map_apply]
 
 /-- Inversion negates and reverses the Cartan exponents. -/
-theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
+@[simp] theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
     g⁻¹.cartanExponents R i = -g.cartanExponents R (Fin.rev i) := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
-  set a := g.cartanExponents R with ha_def
-  have hvec : g⁻¹.cartanExponents R = fun j ↦ -a (Fin.rev j) := by
-    obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
-    rw [← ha_def] at hg
-    have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
-        GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
-      rw [← map_inv]; congr 1; funext j; rw [Pi.inv_apply, _root_.zpow_neg]
-    let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
+  let a := g.cartanExponents R
+  let H := (map (n := Fin n) (algebraMap R K)).range
+  have hmem := inv_mem_doubleCoset_inv_iff.mpr
+    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
+      GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
+    rw [← map_inv]; congr 1; funext j; rw [Pi.inv_apply, _root_.zpow_neg]
+  have hrev := permutationGL_mul_diagGL_mul_inv Fin.revPerm (fun j ↦ π ^ (-a j.rev))
+  have hinv : (Fin.revPerm (n := n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
+  simp only [hinv, Fin.revPerm_apply, Fin.rev_rev] at hrev
+  let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
+  have hP : map (algebraMap R K) P ∈ H := ⟨P, rfl⟩
+  have hdiag : (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j)) ∈
+      doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
+    rw [← hrev, ← map_permutationGL (algebraMap R K), ← map_inv]
+    exact mul_mul_mem_doubleCoset hP (mem_doubleCoset_self H H _) ⟨P⁻¹, rfl⟩
+  have hvec : g⁻¹.cartanExponents R = fun j ↦ -a j.rev := by
     refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
-      ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)),
-        mem_doubleCoset.mpr ⟨map (algebraMap R K) (y⁻¹ * P), ⟨_, rfl⟩,
-          map (algebraMap R K) (P⁻¹ * x⁻¹), ⟨_, rfl⟩, ?_⟩⟩
-    calc
-      g⁻¹ = map (algebraMap R K) y⁻¹ * (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ *
-            map (algebraMap R K) x⁻¹ := by
-              rw [hg, _root_.mul_inv_rev, _root_.mul_inv_rev, map_inv, map_inv, mul_assoc]
-      _ = _ := by
-            have hrev := permutationGL_mul_diagGL_mul_inv Fin.revPerm (fun j ↦ π ^ (-a j.rev))
-            have hinv : (Fin.revPerm (n := n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
-            simp only [hinv, Fin.revPerm_apply, Fin.rev_rev] at hrev
-            rw [hdinv, ← hrev, map_mul, map_mul]
-            simp only [P, map_inv, map_permutationGL, mul_assoc]
+      ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), ?_⟩
+    change g⁻¹ ∈ doubleCoset _ H H
+    rw [← doubleCoset_eq_of_mem hdiag, ← hdinv]
+    exact hmem
   exact congrFun hvec i
 
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/

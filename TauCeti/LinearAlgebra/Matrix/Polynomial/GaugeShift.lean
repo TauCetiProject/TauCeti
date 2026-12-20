@@ -34,32 +34,6 @@ open Polynomial TauCeti
 
 namespace Matrix
 
-section
-
-variable {K n : Type*} [CommRing K] [DecidableEq n]
-
-/-- At zero, the value of `charmatrix (c • B) * M` times `B` equals `c • B` times the
-value of `M * charmatrix B`. -/
-theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    (B : Matrix n n K) :
-    (charmatrix (c • B) * M).map (eval 0) * B =
-      c • (B * (M * charmatrix B).map (eval 0)) := by
-  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
-    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
-  simp [Matrix.mul_assoc]
-
-/-- For invertible `B`, evaluating `charmatrix (c • B) * M` at zero gives `c` times the
-conjugate by `B` of the value of `M * charmatrix B` at zero. -/
-theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    {B : Matrix n n K} (hB : IsUnit B) :
-    (charmatrix (c • B) * M).map (eval 0) =
-      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
-  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
-  simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
-    Matrix.mul_one, smul_mul_assoc] using h
-
-end
-
 section Pointwise
 
 variable {K n : Type*} [Field K] [DecidableEq n]

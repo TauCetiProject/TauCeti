@@ -478,7 +478,8 @@ theorem exists_irreducible_algebraMap_eq_mk0_of_isUniformizer {t : F}
     (ht : P.valuation.IsUniformizer t) :
     ∃ ϖ : P.integers, Irreducible ϖ ∧ algebraMap P.integers F ϖ = Units.mk0 t ht.ne_zero := by
   let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
-  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, rfl⟩
+  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, by
+    rw [ValuationSubring.algebraMap_apply, Units.val_mk0]⟩
 
 theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation (x : F) = 1 :=
   Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.valuationSubring.integers P.valuation)

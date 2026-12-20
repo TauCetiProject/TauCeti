@@ -43,10 +43,8 @@ theorem det_map_charmatrix_mul_ne_zero [Fintype n] (B : Matrix n n K) {M : Matri
 theorem det_map_mul_charmatrix_ne_zero [Fintype n] (B : Matrix n n K) {M : Matrix n n K[X]}
     (hM : M.det ≠ 0) :
     ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
-  rw [Matrix.map_mul, det_mul, det_map_charmatrix_ratFunc,
-    ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  exact mul_ne_zero (RatFunc.algebraMap_ne_zero hM)
-    (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero)
+  rw [Matrix.map_mul, Matrix.det_mul_comm, ← Matrix.map_mul]
+  exact det_map_charmatrix_mul_ne_zero B hM
 
 /-- The rational characteristic matrix `X I - B` is invertible over `K(X)`. -/
 theorem isUnit_map_charmatrix_ratFunc [Fintype n] (B : Matrix n n K) :

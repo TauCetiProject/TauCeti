@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -257,9 +258,9 @@ theorem nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map
       congrArg (fun u : GL ι K ↦ (u : Matrix ι ι K)) hGL
   let hS := (algebraMap R K).range
   have hmem : hmat i i ∈ hS := by
-    simpa only [hmat, Matrix.mul_apply, Matrix.map_apply] using hS.sum_mem fun k _ ↦ hS.mul_mem
-      (hS.sum_mem fun l _ ↦ hS.mul_mem (RingHom.mem_range_self _ _) (hent l k))
-      (RingHom.mem_range_self _ _)
+    exact Matrix.mul_apply_mem (s := hS)
+      (Matrix.mul_apply_mem (s := hS) (fun _ _ ↦ RingHom.mem_range_self _ _) hent)
+      (fun _ _ ↦ RingHom.mem_range_self _ _) i i
   obtain ⟨r, hr⟩ := hmem
   have hr' : algebraMap R K r = ((π : K) ^ m)⁻¹ := by
     simpa [hdiag, coe_diagonal_apply, hma, Units.val_zpow_eq_zpow_val] using hr
@@ -269,3 +270,32 @@ theorem nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map
     (isUnit_iff_exists_inv.mpr ⟨r, IsFractionRing.injective R K hmul⟩))
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [Field K] [Algebra R K] {n : ℕ}
+
+/-- The diagonal double coset for a fixed exponent vector is independent of the uniformizer. -/
+theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ}
+    (hϖ₁ : Irreducible ϖ₁) (hϖ₂ : Irreducible ϖ₂)
+    (hπ₁ : algebraMap R K ϖ₁ = π₁) (hπ₂ : algebraMap R K ϖ₂ = π₂) (a : Fin n → ℤ) :
+    doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₁ ^ a i)
+        (map (n := Fin n) (algebraMap R K)).range
+        (map (n := Fin n) (algebraMap R K)).range =
+      doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₂ ^ a i)
+        (map (n := Fin n) (algebraMap R K)).range
+        (map (n := Fin n) (algebraMap R K)).range := by
+  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ₁ hϖ₂
+  have hπu : π₂ = π₁ * Units.map (algebraMap R K).toMonoidHom u :=
+    Units.ext (by simpa [hπ₁, hπ₂] using (congrArg (algebraMap R K) hu).symm)
+  let d : GL (Fin n) K := map (algebraMap R K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i)
+  have hdiag : GeneralLinearGroup.diagonal (fun i ↦ π₂ ^ a i) =
+      GeneralLinearGroup.diagonal (fun i ↦ π₁ ^ a i) * d := by
+    dsimp only [d]; rw [TauCeti.map_diagGL, ← map_mul]
+    congr 1; funext i; simp [hπu, mul_zpow]
+  have hd : d ∈ (map (n := Fin n) (algebraMap R K)).range := ⟨_, rfl⟩
+  exact (doubleCoset_eq_of_mem (mem_doubleCoset.mpr
+    ⟨1, one_mem _, d, hd, by rw [one_mul, hdiag]⟩)).symm
+
+end Matrix.GeneralLinearGroup

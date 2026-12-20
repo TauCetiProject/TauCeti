@@ -48,30 +48,27 @@ private theorem rightFactorGaugeRatFunc_mem_integers_of_inv_X_mem (P : Place K (
   rw [rightFactorGaugeRatFunc_apply]
   exact sub_mem (one_apply_mem_integers P i j) (mul_mem hinv (P.algebraMap_mem_integers _))
 
-private theorem inv_X_mem_integers_infty :
-    (RatFunc.X : RatFunc K)⁻¹ ∈ (Place.infty K).integers :=
-  (Place.infty K).mem_integers_iff_ord_nonneg.mpr (by rw [Place.ord_infty_inv_X]; exact zero_le_one)
-
 /-- Every entry of `rightFactorGaugeRatFunc B` is regular at `∞`. -/
 theorem rightFactorGaugeRatFunc_mem_integers_infty (B : Matrix n n K) (i j : n) :
     rightFactorGaugeRatFunc B i j ∈ (Place.infty K).integers :=
   rightFactorGaugeRatFunc_mem_integers_of_inv_X_mem (Place.infty K)
-    inv_X_mem_integers_infty B i j
+    Place.inv_X_mem_integers_infty B i j
 
 /-- At infinity the gauge evaluates entrywise to the identity matrix in the residue field. -/
 theorem eval_infty_rightFactorGaugeRatFunc (B : Matrix n n K) (i j : n) :
     (Place.infty K).eval ⟨rightFactorGaugeRatFunc B i j,
       rightFactorGaugeRatFunc_mem_integers_infty B i j⟩ =
       (1 : Matrix n n (Place.infty K).ResidueField) i j := by
-  have hinv_eval : (Place.infty K).eval ⟨(RatFunc.X : RatFunc K)⁻¹, inv_X_mem_integers_infty⟩ =
-      0 := by
-    rw [Place.eval_apply, IsLocalRing.residue_eq_zero_iff,
-      (Place.infty K).mem_maximalIdeal_iff_ord_pos (inv_ne_zero RatFunc.X_ne_zero),
-      Place.ord_infty_inv_X]; exact one_pos
+  have hinv_eval : (Place.infty K).eval
+      ⟨(RatFunc.X : RatFunc K)⁻¹, Place.inv_X_mem_integers_infty⟩ = 0 := by
+    rw [Place.eval_apply,
+      (Place.infty K).residue_eq_zero_iff_ord_pos (inv_ne_zero RatFunc.X_ne_zero),
+      Place.ord_infty_inv_X]
+    exact one_pos
   have hsub : (⟨rightFactorGaugeRatFunc B i j, rightFactorGaugeRatFunc_mem_integers_infty B i j⟩ :
       (Place.infty K).integers) =
       ⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ -
-        ⟨(RatFunc.X : RatFunc K)⁻¹, inv_X_mem_integers_infty⟩ *
+        ⟨(RatFunc.X : RatFunc K)⁻¹, Place.inv_X_mem_integers_infty⟩ *
           ⟨RatFunc.C (B i j), (Place.infty K).algebraMap_mem_integers _⟩ :=
     Subtype.ext (by simp)
   rw [hsub, map_sub, map_mul, hinv_eval, zero_mul, sub_zero]
@@ -207,7 +204,7 @@ theorem principal_det_charmatrix_mul_div_det_mul_charmatrix (q : Kˣ)
     rw [mul_comm (algebraMap K[X] (RatFunc K) M.det),
       mul_div_mul_right _ _ (RatFunc.algebraMap_ne_zero hM),
       mul_div_mul_left _ _ (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))]
-  rw [hratio, div_eq_mul_inv, Divisor.principal_mul, Divisor.principal_inv,
+  rw [hratio, Divisor.principal_div,
     principal_det_rightFactorGaugeRatFunc _ (charpoly_smul_eq_prod_X_sub_C hB (q : K)⁻¹),
     principal_det_rightFactorGaugeRatFunc B hB, Finset.sum_sub_distrib]
   abel
@@ -221,7 +218,7 @@ open Matrix.GeneralLinearGroup
 variable {K : Type*} [Field K] {n : ℕ}
 
 /-- At `z = ∞`, the Smith exponents of `rightFactorGaugeGL B` are all `0`. -/
-theorem cartanExponents_infty_rightFactorGaugeGL (B : Matrix (Fin n) (Fin n) K) :
+@[simp] theorem cartanExponents_infty_rightFactorGaugeGL (B : Matrix (Fin n) (Fin n) K) :
     (rightFactorGaugeGL B).cartanExponents (Place.infty K).integers = 0 :=
   (Place.infty K).cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
     (rightFactorGaugeGL B) (by

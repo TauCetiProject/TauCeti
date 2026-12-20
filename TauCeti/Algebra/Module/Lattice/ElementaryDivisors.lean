@@ -8,11 +8,11 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.Algebra.Module.Lattice.BaseChange
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
@@ -140,9 +140,15 @@ private theorem elementaryDivisorTransition_cartanExponents_eq_iff {t : R} (ht :
   let c := elementaryDivisorBasis K M
   let g := elementaryDivisorTransition K L M
   let π := elementaryDivisorUniformizer K ht
-  have h := GeneralLinearGroup.cartanExponents_eq_iff ht (π := π) rfl g a
-  simpa only [b.mem_doubleCoset_diagGL_iff c (g := g) rfl, Units.smul_def,
-    Units.val_zpow_eq_zpow_val, Units.val_mk0, π, elementaryDivisorUniformizer] using h
+  have hπ : algebraMap R K t = (π : K) := by
+    dsimp only [π, elementaryDivisorUniformizer]
+    rw [Units.val_mk0]
+  let := (b.extendOfIsFullLattice K).invertibleToMatrix (c.extendOfIsFullLattice K)
+  have hg : g.val = (b.extendOfIsFullLattice K).toMatrix (c.extendOfIsFullLattice K) :=
+    val_unitOfInvertible _
+  have h := GeneralLinearGroup.cartanExponents_eq_iff ht hπ g a
+  simpa only [b.mem_doubleCoset_diagGL_iff c hg, Units.smul_def,
+    Units.val_zpow_eq_zpow_val, ← hπ] using h
 
 /-- For a fixed uniformizer, there is exactly one nondecreasing exponent vector relating
 a basis of the first full lattice to a basis of the second. -/
@@ -188,6 +194,19 @@ theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
     ⟨ha₀, b₀, c₀, h₀⟩ ⟨Tuple.monotone_sort (a ∘ e),
       b.reindex σ.symm, c.reindex σ.symm, fun i ↦ by simpa using h (σ i)⟩
   rw [hD, heq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- The elementary divisors are the Cartan exponents of the transition matrix
+between any two full lattice bases. -/
+theorem latticeElementaryDivisors_eq_cartanExponents
+    (b : Basis (Fin (finrank K V)) R L) (c : Basis (Fin (finrank K V)) R M)
+    {g : GL (Fin (finrank K V)) K}
+    (hg : g.val = (b.extendOfIsFullLattice K).toMatrix (c.extendOfIsFullLattice K)) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map (g.cartanExponents R) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  obtain ⟨b', c', h⟩ := (b.mem_doubleCoset_diagGL_iff c hg _).mp
+    (GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  apply L.latticeElementaryDivisors_eq_of_basis M hϖ b' c' (g.cartanExponents R)
+  simpa only [Units.smul_def, Units.val_zpow_eq_zpow_val, ← hπ] using h
 
 variable {L M} in
 /-- If the first lattice is spanned by a `K`-linearly independent family `v` and the second by the
