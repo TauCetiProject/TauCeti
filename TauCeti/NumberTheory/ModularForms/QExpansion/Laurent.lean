@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
@@ -636,6 +637,18 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
   filter_upwards [hq.eventually hzero] with τ hτ
   rw [eq_cuspFunction τ hh.ne' hper, Pi.sub_apply, sub_eq_zero] at hτ
   exact hτ
+
+/-- Holomorphic periodic functions meromorphic at the cusp are equal on the whole upper
+half-plane when their Laurent expansions agree. -/
+theorem eq_of_laurentQExpansion_eq (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hgper : Periodic (g ∘ ofComplex) h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
+    (hfhol : MDiff f) (hghol : MDiff g)
+    (hfg : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
+  exact eq_of_eventuallyEq_atImInfty
+    ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp hghol).analyticOnNhd isOpen_upperHalfPlaneSet)
+    ((laurentQExpansion_eq_laurentQExpansion_iff hh hfper hgper hf hg).mp hfg)
 
 /-! ### Changing the period -/
 

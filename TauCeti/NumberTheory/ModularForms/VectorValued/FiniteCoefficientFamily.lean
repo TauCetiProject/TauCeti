@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+public import TauCeti.LinearAlgebra.Dual.Lemmas
+public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -73,7 +74,8 @@ theorem shiftedGauge_smul (w : ℝ) (r : I → ℂ) (c : ℂ) (F : ℍ → I →
   simp only [shiftedGauge, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- Analytic data for an actual finite-dimensional family of vector-valued functions. -/
+/-- Analytic hypotheses on a space of vector-valued functions: positive period, holomorphy,
+periodicity of the shifted gauges, and meromorphy at the cusp. -/
 structure FiniteCoefficientFamily (w : ℝ) (r : I → ℂ)
     (E : Submodule ℂ (ℍ → I → ℂ)) : Prop where
   width_pos : 0 < w
@@ -88,7 +90,7 @@ def familyCoefficient (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) : ℂ 
   (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n
 
 /-- The actual Laurent coefficient represented by the family coefficient API. -/
-theorem familyCoefficient_eq (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) :
+theorem familyCoefficient_def (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) :
     familyCoefficient w r F i n =
       (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n := by
   simp only [familyCoefficient]
@@ -130,18 +132,6 @@ private theorem mdifferentiable_shiftedGauge (H : FiniteCoefficientFamily w r E)
     differentiable_id.const_mul _
   exact (hlin.cexp.mdifferentiable.comp mdifferentiable_coe).mul (H.holomorphic F i)
 
-private theorem shiftedGauge_eq_zero_of_laurentQExpansion_eq_zero
-    (H : FiniteCoefficientFamily w r E) (F : E) (i : I)
-    (hzero : laurentQExpansion w (shiftedGauge w r F.val i) = 0) :
-    shiftedGauge w r F.val i = 0 := by
-  have htail : shiftedGauge w r F.val i =ᶠ[atImInfty] (0 : ℍ → ℂ) :=
-    (laurentQExpansion_eq_laurentQExpansion_iff H.width_pos (H.periodic F i)
-      (by intro z; rfl) (H.meromorphic F i)
-      (meromorphicAt_cuspFunction_const (h := w) 0)).mp (by simpa using hzero)
-  exact eq_of_eventuallyEq_atImInfty
-    ((UpperHalfPlane.mdifferentiable_iff.mp (mdifferentiable_shiftedGauge H F i)).analyticOnNhd
-      isOpen_upperHalfPlaneSet) analyticOnNhd_const htail
-
 /-- If every coefficient of a family member vanishes, then the actual vector-valued function is
 zero on the whole upper half-plane. -/
 theorem eq_zero_of_forall_familyCoefficient_eq_zero
@@ -152,13 +142,14 @@ theorem eq_zero_of_forall_familyCoefficient_eq_zero
   have hseries : laurentQExpansion w (shiftedGauge w r F.val i) = 0 := by
     ext n
     simpa [familyCoefficient] using hF i n
-  have hg := shiftedGauge_eq_zero_of_laurentQExpansion_eq_zero H F i hseries
+  have hg := eq_of_laurentQExpansion_eq H.width_pos (H.periodic F i)
+    (by intro z; rfl) (H.meromorphic F i) (meromorphicAt_cuspFunction_const (h := w) 0)
+    (mdifferentiable_shiftedGauge H F i) mdifferentiable_const (by simpa using hseries)
   have hvalue := congrFun hg τ
-  simp only [shiftedGauge, Pi.zero_apply] at hvalue
+  simp only [shiftedGauge] at hvalue
   exact (mul_eq_zero.mp hvalue).resolve_left (Complex.exp_ne_zero _)
 
-/-- The complete coefficient map is injective; this is derived from Laurent convergence and the
-holomorphic identity principle, not assumed as family data. -/
+/-- The complete coefficient map determines every member of the family. -/
 theorem allFamilyCoefficients_injective (H : FiniteCoefficientFamily w r E) :
     Function.Injective (allFamilyCoefficients H) := by
   rw [← LinearMap.ker_eq_bot]
@@ -178,7 +169,7 @@ section FiniteDimensional
 variable [FiniteDimensional ℂ E]
 
 /-- A finite-dimensional family has a common integral lower bound for all coordinate Laurent
-coefficients.  The bound is derived from a basis and the actual cusp meromorphy. -/
+coefficients. -/
 theorem exists_common_familyCoefficient_lowerBound [Finite I]
     (H : FiniteCoefficientFamily w r E) :
     ∃ L : ℤ, L ≤ 0 ∧
@@ -204,134 +195,192 @@ theorem exists_common_familyCoefficient_lowerBound [Finite I]
     exact (WithTop.coe_le_coe.mpr hz).trans (hk (j, i))
   · exact hn
 
-/-- Coefficients with exponent at least `L`, regarded as linear functionals on the family. -/
-def admissibleCoefficientMap (H : FiniteCoefficientFamily w r E) (L : ℤ)
+/-- A coefficient with exponent at least `L`, as a linear functional on the family. -/
+def familyCoefficientDualOfLE (H : FiniteCoefficientFamily w r E) (L : ℤ)
     (p : {p : I × ℤ // L ≤ p.2}) : Module.Dual ℂ E :=
   familyCoefficientLinearMap H p.val.1 p.val.2
 
-/-- Once `L` is a common lower bound, the admissible coefficient functionals span the whole
-dual.  This is the finite-dimensional separation step behind finite reconstruction. -/
-theorem span_range_admissibleCoefficientMap_eq_top (H : FiniteCoefficientFamily w r E) (L : ℤ)
-    (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
-    Submodule.span ℂ (Set.range (admissibleCoefficientMap H L)) = ⊤ := by
-  apply top_unique
-  intro K _hK
-  apply FiniteDimensional.mem_span_of_iInf_ker_le_ker
-  intro F hF
-  have hzero : F = 0 := by
-    apply eq_zero_of_forall_familyCoefficient_eq_zero H F
-    intro i n
-    by_cases hn : L ≤ n
-    · have hmem : F ∈ LinearMap.ker (admissibleCoefficientMap H L ⟨(i, n), hn⟩) :=
-        (Submodule.mem_iInf _).mp hF ⟨(i, n), hn⟩
-      exact hmem
-    · exact hL F i n (lt_of_not_ge hn)
-  simp [hzero]
+omit [FiniteDimensional ℂ E] in
+/-- Evaluation of the coefficient functional at a position above the lower bound. -/
+@[simp]
+theorem familyCoefficientDualOfLE_apply (H : FiniteCoefficientFamily w r E) (L : ℤ)
+    (p : {p : I × ℤ // L ≤ p.2}) (F : E) :
+    familyCoefficientDualOfLE H L p F = familyCoefficient w r F p.val.1 p.val.2 := by
+  simp only [familyCoefficientDualOfLE, familyCoefficientLinearMap_apply]
 
-/-- Exactly `finrank ℂ E` distinct admissible positions suffice to determine every family
-member.  In particular all selected exponents lie in one finite interval after taking their
-maximum. -/
+omit [FiniteDimensional ℂ E] in
+/-- Coefficients above a common lower bound have no common kernel other than zero. -/
+theorem iInf_ker_familyCoefficientDualOfLE (H : FiniteCoefficientFamily w r E) (L : ℤ)
+    (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
+    (⨅ p, LinearMap.ker (familyCoefficientDualOfLE H L p)) = ⊥ := by
+  apply le_antisymm ?_ bot_le
+  intro F hF
+  rw [Submodule.mem_bot]
+  apply eq_zero_of_forall_familyCoefficient_eq_zero H F
+  intro i n
+  by_cases hn : L ≤ n
+  · have hmem : F ∈ LinearMap.ker (familyCoefficientDualOfLE H L ⟨(i, n), hn⟩) :=
+      (Submodule.mem_iInf _).mp hF ⟨(i, n), hn⟩
+    simpa only [familyCoefficientDualOfLE_apply] using LinearMap.mem_ker.mp hmem
+  · exact hL F i n (lt_of_not_ge hn)
+
+/-- Exactly `finrank ℂ E` distinct positions above the lower bound determine every member. -/
 theorem exists_injective_familyCoefficient_positions (H : FiniteCoefficientFamily w r E)
     (L : ℤ)
     (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
     ∃ p : Fin (Module.finrank ℂ E) → I × ℤ,
       Function.Injective p ∧ (∀ j, L ≤ (p j).2) ∧
         Function.Injective (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2) := by
-  let A := {p : I × ℤ // L ≤ p.2}
-  let c : A → Module.Dual ℂ E := admissibleCoefficientMap H L
-  have hcspan : Submodule.span ℂ (Set.range c) = ⊤ :=
-    span_range_admissibleCoefficientMap_eq_top H L hL
-  have hex := Submodule.exists_fun_fin_finrank_span_eq ℂ (Set.range c)
-  rw [hcspan, finrank_top, Subspace.dual_finrank_eq] at hex
-  obtain ⟨f, hfmem, hfspan, hfind⟩ := hex
-  choose q hq using fun j ↦ hfmem j
-  refine ⟨fun j ↦ (q j).val, ?_, fun j ↦ (q j).property, ?_⟩
+  classical
+  obtain ⟨c, hc⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot
+    (familyCoefficientDualOfLE H L) (iInf_ker_familyCoefficientDualOfLE H L hL)
+  refine ⟨fun j ↦ (c j).val, ?_, fun j ↦ (c j).property, ?_⟩
   · intro a b hab
-    apply hfind.injective
-    rw [← hq a, ← hq b, Subtype.ext hab]
+    by_contra hne
+    obtain ⟨F, hF⟩ := hc.surjective ((Pi.single a (1 : ℂ) : Fin (Module.finrank ℂ E) → ℂ))
+    have ha : familyCoefficientDualOfLE H L (c a) F =
+        (Pi.single a (1 : ℂ) : Fin (Module.finrank ℂ E) → ℂ) a := by
+      simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hF a
+    have hb : familyCoefficientDualOfLE H L (c b) F =
+        (Pi.single a (1 : ℂ) : Fin (Module.finrank ℂ E) → ℂ) b := by
+      simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hF b
+    have heq := congrArg (fun p ↦ familyCoefficientDualOfLE H L p F) (Subtype.ext hab)
+    rw [ha, hb] at heq
+    simp [Ne.symm hne] at heq
   · intro F G hFG
-    apply sub_eq_zero.mp
-    have hselected : ∀ j, f j (F - G) = 0 := by
-      intro j
-      rw [← hq j]
-      have hj := congrFun hFG j
-      dsimp only [LinearMap.pi_apply] at hj
-      dsimp only [c, admissibleCoefficientMap]
-      rw [map_sub, hj, sub_self]
-    have hker : Submodule.span ℂ (Set.range f) ≤
-        LinearMap.ker (Module.Dual.eval ℂ E (F - G)) :=
-      Submodule.span_le.mpr (Set.range_subset_iff.mpr hselected)
-    rw [hfspan] at hker
-    exact (Module.forall_dual_apply_eq_zero_iff ℂ (F - G)).mp fun φ ↦ hker trivial
+    apply hc.injective
+    ext j
+    change familyCoefficientLinearMap H (c j).val.1 (c j).val.2 F =
+      familyCoefficientLinearMap H (c j).val.1 (c j).val.2 G
+    exact congrFun hFG j
 
-/-- The square coefficient minor attached to a basis and a list of coefficient positions. -/
-def familyCoefficientMatrix (w : ℝ) (r : I → ℂ)
+end FiniteDimensional
+
+/-- The selected coefficients form a linear equivalence when they separate the family. -/
+def familyCoefficientLinearEquiv (H : FiniteCoefficientFamily w r E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) :
+    E ≃ₗ[ℂ] Fin (Module.finrank ℂ E) → ℂ :=
+  let φ := LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2
+  let _ : FiniteDimensional ℂ E := FiniteDimensional.of_injective φ hp
+  φ.linearEquivOfInjective hp (by simp)
+
+/-- The underlying linear map of the selected coefficient equivalence. -/
+@[simp]
+theorem familyCoefficientLinearEquiv_toLinearMap (H : FiniteCoefficientFamily w r E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) :
+    (familyCoefficientLinearEquiv H p hp).toLinearMap =
+      LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2 := by
+  apply LinearMap.ext
+  intro F
+  change familyCoefficientLinearEquiv H p hp F =
+    (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2) F
+  simp only [familyCoefficientLinearEquiv, LinearMap.linearEquivOfInjective_apply]
+
+/-- Evaluation of the selected coefficient equivalence. -/
+@[simp]
+theorem familyCoefficientLinearEquiv_apply (H : FiniteCoefficientFamily w r E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) (F : E) :
+    familyCoefficientLinearEquiv H p hp F =
+      fun j ↦ familyCoefficient w r F (p j).1 (p j).2 := by
+  ext j
+  simp only [familyCoefficientLinearEquiv, LinearMap.linearEquivOfInjective_apply,
+    LinearMap.pi_apply, familyCoefficientLinearMap_apply]
+
+/-- The representing matrix of the selected coefficient linear map in a family basis. -/
+def familyCoefficientMatrix (H : FiniteCoefficientFamily w r E)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ) :
     Matrix (Fin (Module.finrank ℂ E)) (Fin (Module.finrank ℂ E)) ℂ :=
-  fun j k ↦ familyCoefficient w r (b k) (p j).1 (p j).2
+  LinearMap.toMatrix b (Pi.basisFun ℂ _)
+    (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)
 
-omit [FiniteDimensional ℂ E] in
 /-- Entrywise evaluation of the selected coefficient matrix. -/
-theorem familyCoefficientMatrix_apply (w : ℝ) (r : I → ℂ)
+@[simp]
+theorem familyCoefficientMatrix_apply (H : FiniteCoefficientFamily w r E)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (j k : Fin (Module.finrank ℂ E)) :
-    familyCoefficientMatrix w r b p j k = familyCoefficient w r (b k) (p j).1 (p j).2 := by
-  simp only [familyCoefficientMatrix]
+    familyCoefficientMatrix H b p j k = familyCoefficient w r (b k) (p j).1 (p j).2 := by
+  simp only [familyCoefficientMatrix, LinearMap.toMatrix_apply, Pi.basisFun_repr,
+    LinearMap.pi_apply, familyCoefficientLinearMap_apply]
 
-omit [FiniteDimensional ℂ E] in
-/-- An injective selected coefficient map gives a nonsingular square coefficient minor in every
-basis of the family. -/
+/-- The coefficient matrix of a separating selection has nonzero determinant. -/
 theorem familyCoefficientMatrix_det_ne_zero (H : FiniteCoefficientFamily w r E)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective
       (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) :
-    (familyCoefficientMatrix w r b p).det ≠ 0 := by
-  have hmul : Function.Injective (familyCoefficientMatrix w r b p).mulVec := by
-    intro x y hxy
-    have hfamily : (∑ k, x k • b k : E) = ∑ k, y k • b k := by
-      apply hp
-      funext j
-      have hj := congrFun hxy j
-      simpa [familyCoefficientMatrix, Matrix.mulVec, dotProduct, map_sum, map_smul,
-        smul_eq_mul, mul_comm] using hj
-    apply b.equivFun.symm.injective
-    simpa only [b.equivFun_symm_apply] using hfamily
-  have hunit : IsUnit (familyCoefficientMatrix w r b p) :=
-    Matrix.mulVec_injective_iff_isUnit.mp hmul
-  exact ((Matrix.isUnit_iff_isUnit_det _).mp hunit).ne_zero
+    (familyCoefficientMatrix H b p).det ≠ 0 := by
+  apply IsUnit.ne_zero
+  rw [familyCoefficientMatrix, LinearMap.isUnit_det_toMatrix_iff_bijective]
+  simpa only [← LinearEquiv.coe_toLinearMap, familyCoefficientLinearEquiv_toLinearMap]
+    using (familyCoefficientLinearEquiv H p hp).bijective
 
-/-- Reconstruction from the selected coefficient vector by the inverse coefficient matrix. -/
-def reconstructFamilyMember (w : ℝ) (r : I → ℂ)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
+/-- Reconstruction from the selected coefficients by the inverse linear equivalence. -/
+def reconstructFamilyMember (H : FiniteCoefficientFamily w r E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
     (v : Fin (Module.finrank ℂ E) → ℂ) : E :=
-  ∑ k, ((familyCoefficientMatrix w r b p)⁻¹).mulVec v k • b k
+  (familyCoefficientLinearEquiv H p hp).symm v
 
-omit [FiniteDimensional ℂ E] in
-/-- Exact whole-function reconstruction: the inverse-matrix formula recovers the original
-member of `E`, not merely its Laurent germ. -/
-theorem reconstructFamilyMember_selectedCoefficients (H : FiniteCoefficientFamily w r E)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
+/-- The defining inverse-equivalence formula for reconstruction. -/
+theorem reconstructFamilyMember_def (H : FiniteCoefficientFamily w r E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
+    (v : Fin (Module.finrank ℂ E) → ℂ) :
+    reconstructFamilyMember H p hp v = (familyCoefficientLinearEquiv H p hp).symm v := by
+  simp only [reconstructFamilyMember]
+
+/-- Reconstruction from selected coefficients recovers the whole family member. -/
+theorem reconstructFamilyMember_familyCoefficientLinearMap (H : FiniteCoefficientFamily w r E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective
       (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) (F : E) :
-    reconstructFamilyMember w r b p (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) = F := by
-  let A := familyCoefficientMatrix w r b p
-  have hdet : A.det ≠ 0 := familyCoefficientMatrix_det_ne_zero H b p hp
-  have hunit : IsUnit A.det := isUnit_iff_ne_zero.mpr hdet
-  have hcoeff : (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) =
-      A.mulVec (b.repr F) := by
-    funext j
-    rw [← familyCoefficientLinearMap_apply H F (p j).1 (p j).2]
-    rw [← b.sum_repr F, map_sum]
-    simp [A, familyCoefficientMatrix, Matrix.mulVec, dotProduct, map_smul, mul_comm]
-  rw [reconstructFamilyMember, hcoeff]
-  have hinv : (A⁻¹).mulVec (A.mulVec (b.repr F)) = b.repr F := by
-    rw [Matrix.mulVec_mulVec, A.nonsing_inv_mul hunit, Matrix.one_mulVec]
-  rw [hinv, b.sum_repr]
+    reconstructFamilyMember H p hp (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) = F := by
+  rw [reconstructFamilyMember_def, ← familyCoefficientLinearEquiv_apply H p hp F]
+  exact (familyCoefficientLinearEquiv H p hp).symm_apply_apply F
+
+/-- Reconstructing any selected coefficient vector returns exactly those coefficients. -/
+theorem familyCoefficientLinearMap_reconstructFamilyMember (H : FiniteCoefficientFamily w r E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
+    (v : Fin (Module.finrank ℂ E) → ℂ) :
+    (fun j ↦ familyCoefficient w r (reconstructFamilyMember H p hp v) (p j).1 (p j).2) = v := by
+  rw [← familyCoefficientLinearEquiv_apply, reconstructFamilyMember_def]
+  exact (familyCoefficientLinearEquiv H p hp).apply_symm_apply v
+
+/-- The inverse-equivalence reconstruction is also the inverse-matrix formula in every basis. -/
+theorem reconstructFamilyMember_eq_sum (H : FiniteCoefficientFamily w r E)
+    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
+    (v : Fin (Module.finrank ℂ E) → ℂ) :
+    reconstructFamilyMember H p hp v =
+      ∑ k, ((familyCoefficientMatrix H b p)⁻¹).mulVec v k • b k := by
+  let A := familyCoefficientMatrix H b p
+  let F := reconstructFamilyMember H p hp v
+  have hunit : IsUnit A.det := isUnit_iff_ne_zero.mpr (familyCoefficientMatrix_det_ne_zero H b p hp)
+  have hmatrix : A.mulVec (b.repr F) = v := by
+    let φ := LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2
+    have h := φ.toMatrix_mulVec_repr b (Pi.basisFun ℂ _) F
+    change A.mulVec (b.repr F) =
+      (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) at h
+    exact h.trans (familyCoefficientLinearMap_reconstructFamilyMember H p hp v)
+  have hcoords : b.repr F = (A⁻¹).mulVec v := by
+    rw [← hmatrix, Matrix.mulVec_mulVec, A.nonsing_inv_mul hunit, Matrix.one_mulVec]
+  change F = ∑ k, (A⁻¹).mulVec v k • b k
+  rw [← hcoords]
+  exact (b.sum_repr F).symm
 
 /-- Coordinate-exponent pairs in the complete finite coefficient window `[L, U]`. -/
 abbrev finiteCoefficientWindow (I : Type*) (L U : ℤ) :=
@@ -342,16 +391,14 @@ def familyCoefficientWindowLinearMap (H : FiniteCoefficientFamily w r E) (L U : 
     E →ₗ[ℂ] finiteCoefficientWindow I L U → ℂ :=
   LinearMap.pi fun p ↦ familyCoefficientLinearMap H p.val.1 p.val.2
 
-omit [FiniteDimensional ℂ E] in
+/-- Evaluation of the complete finite-window coefficient key. -/
 @[simp]
 theorem familyCoefficientWindowLinearMap_apply (H : FiniteCoefficientFamily w r E)
     (L U : ℤ) (F : E) (p : finiteCoefficientWindow I L U) :
     familyCoefficientWindowLinearMap H L U F p = familyCoefficient w r F p.val.1 p.val.2 := by
-  simp [familyCoefficientWindowLinearMap]
+  simp only [familyCoefficientWindowLinearMap, LinearMap.pi_apply, familyCoefficientLinearMap_apply]
 
-omit [FiniteDimensional ℂ E] in
-/-- If a selected separating minor lies in `[L, U]`, then the full coefficient key on that
-window is injective. -/
+/-- A full coefficient window containing separating positions determines every member. -/
 theorem familyCoefficientWindowLinearMap_injective (H : FiniteCoefficientFamily w r E)
     (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U)
@@ -363,35 +410,43 @@ theorem familyCoefficientWindowLinearMap_injective (H : FiniteCoefficientFamily 
   funext j
   have hj := congrFun hFG ⟨p j, hpBounds j⟩
   simpa only [familyCoefficientWindowLinearMap_apply, LinearMap.pi_apply,
-    familyCoefficientLinearMap_apply]
-    using hj
+    familyCoefficientLinearMap_apply] using hj
 
-omit [FiniteDimensional ℂ E] in
-/-- Reconstruct a family member from a full window by reading the selected nonsingular minor. -/
-def reconstructFamilyMemberFromWindow (w : ℝ) (r : I → ℂ)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
+/-- Reconstruction reads the selected coefficients from a full window. -/
+def reconstructFamilyMemberFromWindow (H : FiniteCoefficientFamily w r E)
     (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
     (v : finiteCoefficientWindow I L U → ℂ) : E :=
-  reconstructFamilyMember w r b p fun j ↦ v ⟨p j, hpBounds j⟩
+  reconstructFamilyMember H p hp fun j ↦ v ⟨p j, hpBounds j⟩
 
-omit [FiniteDimensional ℂ E] in
-/-- Reconstruction from the complete coefficient key recovers the original family member. -/
+/-- Reconstruction from a full window uses exactly its selected positions. -/
+@[simp]
+theorem reconstructFamilyMemberFromWindow_eq (H : FiniteCoefficientFamily w r E)
+    (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
+    (v : finiteCoefficientWindow I L U → ℂ) :
+    reconstructFamilyMemberFromWindow H L U p hpBounds hp v =
+      reconstructFamilyMember H p hp (fun j ↦ v ⟨p j, hpBounds j⟩) := by
+  simp only [reconstructFamilyMemberFromWindow]
+
+/-- Reconstruction from the complete coefficient key recovers the family member. -/
 theorem reconstructFamilyMemberFromWindow_coefficients (H : FiniteCoefficientFamily w r E)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
     (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U)
     (hp : Function.Injective
       (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) (F : E) :
-    reconstructFamilyMemberFromWindow w r b L U p hpBounds
+    reconstructFamilyMemberFromWindow H L U p hpBounds hp
       (familyCoefficientWindowLinearMap H L U F) = F := by
-  exact reconstructFamilyMember_selectedCoefficients H b p hp F
+  simp only [reconstructFamilyMemberFromWindow_eq, familyCoefficientWindowLinearMap_apply,
+    reconstructFamilyMember_familyCoefficientLinearMap]
 
-omit [FiniteDimensional ℂ E] in
-/-- On the image of the complete finite-window key, reconstruction is also a right inverse.
-No realizability claim is made for arbitrary redundant window data. -/
-theorem familyCoefficientWindow_reconstruct_of_mem_range (H : FiniteCoefficientFamily w r E)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
+/-- Reconstruction is a right inverse on the image of the full coefficient key. -/
+theorem familyCoefficientWindowLinearMap_reconstructFamilyMemberFromWindow_of_mem_range
+    (H : FiniteCoefficientFamily w r E)
     (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U)
     (hp : Function.Injective
@@ -399,48 +454,28 @@ theorem familyCoefficientWindow_reconstruct_of_mem_range (H : FiniteCoefficientF
     (v : finiteCoefficientWindow I L U → ℂ)
     (hv : v ∈ Set.range (familyCoefficientWindowLinearMap H L U)) :
     familyCoefficientWindowLinearMap H L U
-      (reconstructFamilyMemberFromWindow w r b L U p hpBounds v) = v := by
+      (reconstructFamilyMemberFromWindow H L U p hpBounds hp v) = v := by
   obtain ⟨F, rfl⟩ := hv
-  rw [reconstructFamilyMemberFromWindow_coefficients H b L U p hpBounds hp F]
+  rw [reconstructFamilyMemberFromWindow_coefficients H L U p hpBounds hp F]
 
-omit [FiniteDimensional ℂ E] in
-/-- The selected coefficient and inverse-matrix reconstruction maps are mutual inverses. -/
-theorem selectedCoefficients_reconstructFamilyMember (H : FiniteCoefficientFamily w r E)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
-    (p : Fin (Module.finrank ℂ E) → I × ℤ)
-    (hp : Function.Injective
-      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
-    (v : Fin (Module.finrank ℂ E) → ℂ) :
-    (fun j ↦ familyCoefficient w r (reconstructFamilyMember w r b p v) (p j).1 (p j).2) = v := by
-  let A := familyCoefficientMatrix w r b p
-  have hdet : A.det ≠ 0 := familyCoefficientMatrix_det_ne_zero H b p hp
-  have hunit : IsUnit A.det := isUnit_iff_ne_zero.mpr hdet
-  have hmatrix : A.mulVec ((A⁻¹).mulVec v) = v := by
-    rw [Matrix.mulVec_mulVec, A.mul_nonsing_inv hunit, Matrix.one_mulVec]
-  funext j
-  have hj := congrFun hmatrix j
-  rw [← familyCoefficientLinearMap_apply H (reconstructFamilyMember w r b p v)
-    (p j).1 (p j).2]
-  rw [reconstructFamilyMember, map_sum]
-  simpa [A, familyCoefficientMatrix, Matrix.mulVec, dotProduct, map_smul, mul_comm] using hj
-
-omit [FiniteDimensional ℂ E] in
-/-- Complete finite-window reconstruction package, including dimension zero and empty coordinate
-types.  The lower and upper bounds are derived from the family. -/
+/-- Every finite-dimensional family admits a finite coefficient window and exact reconstruction,
+including dimension zero and empty coordinate types. -/
 theorem exists_finite_familyCoefficient_reconstruction [Finite I]
     (H : FiniteCoefficientFamily w r E)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E) :
     ∃ (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ),
       L ≤ 0 ∧ L ≤ U ∧
       (∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) ∧
+      ∃ hp : Function.Injective
+        (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2),
       Function.Injective p ∧ (∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U) ∧
       Function.Injective (familyCoefficientWindowLinearMap H L U) ∧
-      (familyCoefficientMatrix w r b p).det ≠ 0 ∧
+      (familyCoefficientMatrix H b p).det ≠ 0 ∧
       (∀ F : E,
-        reconstructFamilyMember w r b p (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) = F) ∧
+        reconstructFamilyMember H p hp (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) = F) ∧
       (∀ v : Fin (Module.finrank ℂ E) → ℂ,
-        (fun j ↦
-          familyCoefficient w r (reconstructFamilyMember w r b p v) (p j).1 (p j).2) = v) := by
+        (fun j ↦ familyCoefficient w r
+          (reconstructFamilyMember H p hp v) (p j).1 (p j).2) = v) := by
   let _ : FiniteDimensional ℂ E := b.finiteDimensional_of_finite
   obtain ⟨L, hL0, hL⟩ := exists_common_familyCoefficient_lowerBound H
   obtain ⟨p, hp, hpL, hpinj⟩ := exists_injective_familyCoefficient_positions H L hL
@@ -448,13 +483,11 @@ theorem exists_finite_familyCoefficient_reconstruction [Finite I]
   let U := max L M
   have hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U := fun j ↦
     ⟨hpL j, (hM j).trans (le_max_right L M)⟩
-  refine ⟨L, U, p, hL0, ?_, hL, hp, hpBounds,
+  exact ⟨L, U, p, hL0, le_max_left L M, hL, hpinj, hp, hpBounds,
     familyCoefficientWindowLinearMap_injective H L U p hpBounds hpinj,
-    familyCoefficientMatrix_det_ne_zero H b p hpinj, ?_, ?_⟩
-  · exact le_max_left L M
-  · exact fun F ↦ reconstructFamilyMember_selectedCoefficients H b p hpinj F
-  · exact fun v ↦ selectedCoefficients_reconstructFamilyMember H b p hpinj v
-
-end FiniteDimensional
+    familyCoefficientMatrix_det_ne_zero H b p hpinj,
+    fun F ↦ reconstructFamilyMember_familyCoefficientLinearMap H p hpinj F,
+    fun v ↦ familyCoefficientLinearMap_reconstructFamilyMember H p hpinj v⟩
 
 end TauCeti.UpperHalfPlane
+
