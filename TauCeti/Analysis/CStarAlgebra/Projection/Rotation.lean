@@ -13,8 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
 /-!
 # Rotation of equivalent projections
 
-A rectangular partial isometry gives an explicit homotopy between its initial and final
-projections in complementary matrix corners. The off-diagonal phases agree with conjugation
+When complex scalar multiplication is compatible with multiplication and involution,
+a rectangular partial isometry gives an explicit homotopy of projections between its initial
+and final projections in complementary corners. The off-diagonal phases agree with conjugation
 by `exp(iπt(1 - w)/2)` for the block reflection `w = [[1 - vᴴv, vᴴ], [v, 1 - vvᴴ]]`.
 The formula needs no identity element, so it stays inside matrices over a nonunital ideal.
 
@@ -32,8 +33,9 @@ variable {A m n : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
   [TopologicalSpace A] [ContinuousSMul ℂ A] [Fintype m] [Fintype n]
 
 /-- Rotate the initial corner of a rectangular matrix to its final corner. At angle
-`θ = πt/2` the diagonal coefficients are `cos² θ` and `sin² θ`. For a partial isometry
-this is a path of projections. -/
+`θ = πt/2` the diagonal coefficients are `cos² θ` and `sin² θ`. For a partial isometry,
+see `Matrix.isStarProjection_projectionRotationPath` for the compatibility assumptions
+under which every point is a star projection. -/
 noncomputable def projectionRotationPath (v : Matrix n m A) :
     Path (fromBlocks (vᴴ * v) 0 0 0) (fromBlocks 0 0 0 (v * vᴴ)) where
   toFun t :=

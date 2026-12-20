@@ -16,7 +16,6 @@ import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Projection.Pair
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrtOneSub
-import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
 
 /-!
 # Nearby and homotopic projections
