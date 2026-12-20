@@ -19,9 +19,10 @@ import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 The Gibbs measure `TauCeti.Probability.gibbsLaw μ Λ z β H` on a window `Λ`, with activity `z`,
 inverse temperature `β` and energy `H`, is the law `Z⁻¹ z^{n(x)} e^{-β H x}` against the Poisson
 reference law `poissonConfigLaw μ Λ`, where `Z = partitionFunction μ Λ z β H`. It is a probability
-measure when `0 < Z < ∞`, and the zero measure when `Z = ∞`, or when `Z = 0` and `H` is
-measurable. At `β = 0`, on a window of finite mass on which `μ` has no atoms, in a space with
-measurable diagonal, it is the Poisson law of intensity `z μ`, for every energy.
+measure when `0 < Z < ∞`, and the zero measure when `Z = ∞`. When `Z = 0` it is the zero measure
+if `H` is measurable and the space has measurable diagonal. At `β = 0`, on a window of finite mass
+on which `μ` has no atoms, in a space with measurable diagonal, it is the Poisson law of intensity
+`z μ`, for every energy.
 
 Its conditional intensity `gibbsIntensity z β H x ξ` is `z` times the Boltzmann factor of the local
 energy of `ξ` in `x`: it is `z e^{-β (H (x ∪ {ξ}) - H x)}` where `H x < ∞`, and `z` where
@@ -178,7 +179,9 @@ variable [MeasurableSpace S] {μ : Measure S} {Λ : Set S} {z : ℝ≥0} {β : �
 /-- The finite-volume Gibbs measure on the window `Λ` with activity `z`, inverse temperature `β`
 and energy `H`: the law with density `Z⁻¹ z^{n(x)} e^{-β H x}` against the Poisson reference law
 `poissonConfigLaw μ Λ`, where `Z = partitionFunction μ Λ z β H`. It is a probability measure when
-`0 < Z < ∞` and the zero measure when `Z = ∞`, or when `Z = 0` and `H` is measurable. -/
+`0 < Z < ∞` and the zero measure when `Z = ∞`. When `Z = 0` it is the zero measure if `H` is
+measurable and `S` has measurable diagonal; without these conditions the density need not be
+measurable, and the measure can be nonzero although `Z = 0`. -/
 def gibbsLaw (μ : Measure S) (Λ : Set S) (z : ℝ≥0) (β : ℝ) (H : Finset S → WithTop ℝ) :
     Measure (Finset S) :=
   configLaw μ Λ fun x ↦ z ^ x.card * gibbsWeight β H x
@@ -218,7 +221,8 @@ theorem gibbsLaw_eq_smul (hZ : partitionFunction μ Λ z β H ≠ 0) :
   simp only [div_eq_mul_inv, mul_comm, Pi.smul_def, smul_eq_mul]
 
 /-- **The Poisson case.** At `β = 0` the Gibbs measure is the Poisson law of intensity `z μ`, for
-every energy, on a window of finite mass on which `μ` has no atoms. -/
+every energy, on a window of finite mass on which `μ` has no atoms, in a space with measurable
+diagonal. -/
 theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
     [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞) (z : ℝ≥0) (H : Finset S → WithTop ℝ) :
     gibbsLaw μ Λ z 0 H = poissonConfigLaw (z • μ) Λ := by
@@ -232,10 +236,10 @@ theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
   have hd (x : Finset S) : poissonConfigDensity μ Λ (fun _ ↦ z) x =
       c * ((z ^ x.card * gibbsWeight 0 H x : ℝ≥0) : ℝ≥0∞) := by
     simp [poissonConfigDensity_def, c, gibbsWeight_zero_left]
-  have h1 := lintegral_poissonConfigDensity_eq_one μ hΛ measurable_const hρ
+  have h1 := lintegral_poissonConfigDensity_eq_one μ hΛ (by fun_prop) hρ
   simp_rw [hd] at h1
   rw [lintegral_const_mul' _ _ (by finiteness)] at h1
-  rw [hz, poissonConfigLaw_withDensity_eq μ hΛ measurable_const, gibbsLaw_def, configLaw_def]
+  rw [hz, poissonConfigLaw_withDensity_eq μ hΛ (by fun_prop), gibbsLaw_def, configLaw_def]
   congr with x
   rw [hd, div_eq_mul_inv, ENNReal.eq_inv_of_mul_eq_one_left h1, mul_comm]
 
