@@ -13,6 +13,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Module.ULift
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Finset.Card
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -21,9 +24,8 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.AffineAc
 /-!
 # Restriction to a finite-index subgroup in degree one
 
-Restriction detects coboundaries with rational vector space coefficients. Subtract the
-coboundary supplied by the restriction. The difference is constant on left cosets, so its
-range is finite. Averaging this orbit of zero gives a fixed point of the affine action.
+Restriction detects coboundaries by the restriction–corestriction identity in degree one.
+For a cocycle with finite range, a separate argument averages the affine orbit of zero.
 
 ## Main results
 
@@ -76,33 +78,6 @@ theorem IsCocycle₁.isCoboundary₁_of_finite_range_of_bijective (hc : IsCocycl
     exact (hc.affineAction g).injective he ▸ hy
   exact ⟨(hc.affineAction g).subtypeEquiv hi, fun i => hc.affineAction_apply g i⟩
 
-/-- Restriction detects coboundaries when multiplication by the index is bijective. -/
-theorem IsCocycle₁.isCoboundary₁_of_restrict_of_bijective (hc : IsCocycle₁ c)
-    (H : Subgroup G) [H.FiniteIndex] (h : IsCoboundary₁ (fun g : H => c g))
-    (hn : Function.Bijective (fun m : M => H.index • m)) : IsCoboundary₁ c := by
-  obtain ⟨a, ha⟩ := h
-  let b : G → M := fun g => g • a - a
-  have hb : IsCoboundary₁ b := ⟨a, fun _ => rfl⟩
-  have hd := hc.sub hb.isCocycle₁
-  have hz (g : G) (hg : g ∈ H) : (c - b) g = 0 :=
-    sub_eq_zero.mpr (ha ⟨g, hg⟩).symm
-  have hq (g : G) : (c - b) (g : G ⧸ H).out = (c - b) g := by
-    obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul H g
-    rw [hk, hd g k, hz _ k.property, smul_zero, zero_add]
-  have hcb : IsCoboundary₁ (c - b) := by
-    refine isCoboundary₁_of_permuted (fun q : G ⧸ H => (c - b) q.out) ?_ hn
-    intro g
-    refine ⟨MulAction.toPerm g, fun q => ?_⟩
-    -- Unfold the permutation action and the function on cosets.
-    change (c - b) (g • q).out = _
-    have he : g • q = ((g * q.out : G) : G ⧸ H) := by
-      exact congrArg (fun y : G ⧸ H => g • y) (Quotient.out_eq q).symm
-    rw [he, hq, hd]
-  obtain ⟨m, hm⟩ := hcb
-  refine ⟨m + a, fun g => ?_⟩
-  rw [smul_add, add_sub_add_comm, hm]
-  exact sub_add_cancel (c g) (b g)
-
 variable [Module ℚ M]
 
 /-- Nonzero natural numbers act invertibly on rational vector spaces. -/
@@ -117,6 +92,34 @@ theorem IsCocycle₁.isCoboundary₁_of_finite_range (hc : IsCocycle₁ c)
   let := hfin.to_subtype
   exact hc.isCoboundary₁_of_finite_range_of_bijective hfin
     (nsmul_bijective_rat _ Nat.card_pos.ne')
+
+universe u
+
+variable {G M : Type u} [Group G] [AddCommGroup M] [DistribMulAction G M] {c : G → M}
+
+/-- Restriction detects coboundaries when multiplication by the index is bijective. -/
+theorem IsCocycle₁.isCoboundary₁_of_restrict_of_bijective (hc : IsCocycle₁ c)
+    (H : Subgroup G) (h : IsCoboundary₁ (fun g : H => c g))
+    (hn : Function.Bijective (fun m : M => H.index • m)) : IsCoboundary₁ c := by
+  let A := Rep.ofDistribMulAction (ULift.{u} ℤ) G M
+  have hc' : c ∈ cocycles₁ A := by
+    apply (mem_cocycles₁_iff (A := A) c).2
+    intro g i
+    exact hc g i
+  let f : cocycles₁ A := ⟨c, hc'⟩
+  have hz : (resNatTrans (ULift.{u} ℤ) H.subtype 1).app A (H1π A f) = 0 := by
+    obtain ⟨m, hm⟩ := h
+    exact (resNatTrans_app_H1π_eq_zero_iff A f).mpr
+      ⟨m, fun g hg ↦ hm ⟨g, hg⟩⟩
+  rw [resNatTrans_app] at hz
+  have hinj := TauCeti.groupCohomology.map_subtype_injective_of_bijective_nsmul H (A := A) hn 1
+  obtain ⟨m, hm⟩ := (H1π_eq_zero_iff f).mp (hinj (hz.trans (map_zero _).symm))
+  refine ⟨m, fun g ↦ ?_⟩
+  have he := congrFun hm g
+  rw [d₀₁_hom_apply] at he
+  exact he
+
+variable [Module ℚ M]
 
 /-- Restriction to a finite-index subgroup detects rational coboundaries. -/
 theorem IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex (hc : IsCocycle₁ c)
