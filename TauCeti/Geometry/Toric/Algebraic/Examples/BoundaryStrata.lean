@@ -12,6 +12,10 @@ public import TauCeti.Geometry.Toric.Algebraic.Fan.ProjectiveSpace.Basic
 
 /-!
 # Boundary strata of the point, Hirzebruch and projective plane fans
+
+These examples exercise the `Boundary.Strata` API on the empty boundary of the point fan,
+disjoint opposite and smooth integral adjacent Hirzebruch strata, and branch pairs but no
+triples on the projective plane.
 -/
 
 public section

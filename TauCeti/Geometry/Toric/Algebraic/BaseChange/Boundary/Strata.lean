@@ -449,13 +449,7 @@ theorem Fan.stratum_rayBranchEquiv (Φ : Fan i) (R : Type u) [CommRing R]
   simp only [Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
     Fan.rayBranchEquiv_apply, Equiv.apply_symm_apply]
 
-private theorem Fan.exists_cone_forall_le_univ_map_iff (Φ : Fan i)
-    {J : Type} [Fintype J] (c : J ↪ Φ.Ray) :
-    (∃ σ : Φ.cones, ∀ ρ ∈ Finset.univ.map c, ρ.toCone ≤ σ) ↔
-      ∃ σ : Φ.cones, ∀ j, (c j).toCone ≤ σ := by
-  simp
-
-/-- On a fan, `(Φ.boundarySNCData R).branchTuple J` decomposes as
+/-- Over a nontrivial ring, `(Φ.boundarySNCData R).branchTuple J` decomposes as
 the coproduct of the boundary strata indexed by injections `c : J ↪ Φ.Ray` whose images
 lie in a common cone of `Φ`. -/
 noncomputable def Fan.sigmaIsoBranchTuple (Φ : Fan i)
@@ -558,7 +552,7 @@ theorem Fan.sigmaι_sigmaIsoBranchTuple_hom_map (Φ : Fan i)
     -- Both summand indices are the SNC index of the ray `c.val (e j)`.
     rfl
 
-/-- On a fan, `(Φ.boundarySNCData R).branchTuple J` is nonempty iff
+/-- Over a nontrivial ring, `(Φ.boundarySNCData R).branchTuple J` is nonempty iff
 `J` injects into rays lying in a common cone of `Φ`. -/
 theorem Fan.nonempty_branchTuple_iff (Φ : Fan i)
     (R : Type u) [CommRing R] [Nontrivial R] (J : Type) [Finite J] :
@@ -611,6 +605,7 @@ noncomputable def Fan.IsSimplicial.sigmaIsoBranchTuple (hΦ : Φ.IsSimplicial)
           ((hΦ.branchTupleIndexEquiv J).symm c).property⟩ ≫
         (Φ.sigmaIsoBranchTuple R J).hom := by
   unfold sigmaIsoBranchTuple
+  -- The source uses c.val while whiskerEquiv uses the inverse reindexing with the same value.
   erw [Iso.trans_hom, Sigma.whiskerEquiv_hom, Sigma.ι_comp_map'_assoc, Iso.refl_inv,
     Category.id_comp]
 
