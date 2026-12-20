@@ -79,12 +79,22 @@ theorem isWeight_def (p q : Measure α) (x : α) : isWeight p q x = (p.rnDeriv q
 theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
   ENNReal.toReal_nonneg
 
-/-- If the proposal `q` is absolutely continuous with respect to the σ-finite target `p`, the
-importance weight is positive almost everywhere for `q`. -/
+/-- If the σ-finite proposal `q` is absolutely continuous with respect to the σ-finite target
+`p`, the importance weight is positive almost everywhere for `q`. -/
 theorem ae_isWeight_pos [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) :
     ∀ᵐ x ∂q, 0 < isWeight p q x := by
   filter_upwards [Measure.rnDeriv_pos' hqp, Measure.rnDeriv_lt_top p q] with x h0 htop
   exact ENNReal.toReal_pos h0.ne' htop.ne
+
+/-- If the σ-finite proposal `q` is absolutely continuous with respect to the σ-finite target
+`p`, the importance weights of countably many samples `X i` of law `q` are almost surely all
+positive. The samples need not be independent. -/
+theorem ae_forall_isWeight_pos [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) {ι : Type*}
+    [Countable ι] {P : Measure Ω} {X : ι → Ω → α} (hX : ∀ i, HasLaw (X i) q P) :
+    ∀ᵐ ω ∂P, ∀ i, 0 < isWeight p q (X i ω) :=
+  ae_all_iff.2 fun i ↦ ae_of_ae_map (hX i).aemeasurable (by
+    rw [(hX i).map_eq]
+    exact ae_isWeight_pos hqp)
 
 /-- If the σ-finite proposal `q` dominates `a • p` for a positive real coefficient `a`,
 the importance weight is at most `a⁻¹` almost everywhere for `q`. -/

@@ -22,9 +22,11 @@ log-evidence `log p(Z)`, which can rarely be computed, by the *evidence lower bo
 
 of a probability measure `r` on `Z`, an expectation under `r` that can be estimated by sampling
 from `r`. With the importance weight `w = dp/dq` of a proposal `q` (`TauCeti.isWeight`), the
-*importance-weighted bound* `L_k` is the expected logarithm of the average of `w` over `k`
-independent samples of `q` (`MeasureTheory.Measure.iwElbo`); the first bound `L_1` is the
-evidence lower bound of `q`.
+*importance-weighted bound* `L_k` (`MeasureTheory.Measure.iwElbo`) is the integral of the
+logarithm of the average of `w` over the first `k` coordinates against the product
+`Measure.infinitePi fun _ ↦ q`. When `q` is a probability measure, these coordinates are
+independent samples of `q` and the first bound `L_1` is the evidence lower bound of `q`; otherwise
+the product measure is `0` and so is every `L_k`.
 
 The main result is the *evidence lower bound identity*: for a finite `p` and a probability
 measure `r ≪ p` with `log (dp/dr)` integrable under `r`, the relative entropy of `r` from the
@@ -44,7 +46,8 @@ posterior. The proposal `r` may vanish where `p` does not.
 
 ## Main results
 
-* `MeasureTheory.Measure.iwElbo_one`: `L_1` is the evidence lower bound of the proposal.
+* `MeasureTheory.Measure.iwElbo_one`: for a probability measure `q`, `L_1` is the evidence lower
+  bound of the proposal.
 * `MeasureTheory.Measure.klDiv_inv_smul_ne_top`: the relative entropy of `r` from the posterior
   is finite.
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
@@ -90,9 +93,10 @@ theorem elbo_eq_integral_llr (p r : Measure Z) : elbo p r = ∫ z, llr p r z ∂
   simp only [elbo_def, isWeight_def, llr_def]
 
 /-- The importance-weighted bound `L_k = E log ((1/k) ∑_{i<k} w(zᵢ))` of the proposal `q` for
-the model `p`, with `w = dp/dq` the importance weight and `z₀, z₁, …` independent samples of law
-`q`, the coordinates of `Measure.infinitePi fun _ ↦ q`. For `k = 0` the average of no weights is
-`0` and so is the bound (`MeasureTheory.Measure.iwElbo_zero`). -/
+the model `p`, with `w = dp/dq` the importance weight and `z₀, z₁, …` the coordinates of
+`Measure.infinitePi fun _ ↦ q`. When `q` is a probability measure these are independent samples of
+law `q`; otherwise the product measure is `0` and so is the bound. For `k = 0` the average of no
+weights is `0` and so is the bound (`MeasureTheory.Measure.iwElbo_zero`). -/
 noncomputable def iwElbo (p q : Measure Z) (k : ℕ) : ℝ :=
   ∫ ω, Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k ω)
     ∂Measure.infinitePi fun _ : ℕ ↦ q
@@ -106,8 +110,9 @@ theorem iwElbo_def (p q : Measure Z) (k : ℕ) :
 theorem iwElbo_zero (p q : Measure Z) : iwElbo p q 0 = 0 := by
   simp [iwElbo_def]
 
-/-- The first importance-weighted bound is the evidence lower bound of the proposal itself,
-since the first sample has law `q`. -/
+/-- For a probability measure `q`, the first importance-weighted bound is the evidence lower bound
+of the proposal itself, since the first sample has law `q`. -/
+@[simp]
 theorem iwElbo_one (p q : Measure Z) [IsProbabilityMeasure q] : iwElbo p q 1 = elbo p q := by
   have h := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) 0).hasLaw.integral_comp
     (f := fun z ↦ Real.log (isWeight p q z)) (measurable_isWeight p q).log.aestronglyMeasurable
