@@ -82,8 +82,10 @@ theorem congruenceConjAction_smul
     ((MonoidHom.codLift_apply_eq_iff ..).2
       ((quotientCongruenceSubgroupHom_mk I x).trans h)) n
 
-variable {k : Type*} {H R Γ : Type} [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H]
-  [CommRing R] [Algebra k R] [Group Γ] (I : Ideal R) [IsMulCommutative (congruenceSubgroup k H I)]
+section
+
+variable {k : Type*} {H R Γ : Type*} [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H]
+  [CommRing R] [Algebra k R] [Monoid Γ] (I : Ideal R) [IsMulCommutative (congruenceSubgroup k H I)]
   (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
   (hφ : ∀ γ, φ γ ∈ Set.range (quotientCongruenceSubgroupHom k H I))
 
@@ -100,6 +102,13 @@ theorem congruenceRep_ρ_apply {γ : Γ} {x : WithConv (H →ₐ[k] R)}
   let _ := I.congruenceConjAction φ hφ
   exact (Rep.ofMulDistribMulAction_ρ_apply_apply γ (Additive.ofMul n)).trans
     (congrArg Additive.ofMul (I.congruenceConjAction_smul φ hφ h n))
+
+end
+
+variable {k : Type*} {H R Γ : Type} [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H]
+  [CommRing R] [Algebra k R] [Group Γ] (I : Ideal R) [IsMulCommutative (congruenceSubgroup k H I)]
+  (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
+  (hφ : ∀ γ, φ γ ∈ Set.range (quotientCongruenceSubgroupHom k H I))
 
 /-- **The obstruction to lifting `φ : Γ →* G(R ⧸ I)` to `G(R)`**, if each value `φ γ` lifts: a class
 in `H²(Γ, K)`, where the kernel `K` of `G(R) → G(R ⧸ I)` is abelian and `Γ` acts on it through `φ`
