@@ -41,7 +41,7 @@ is a surface.
 * `TauCeti.exists_ne_zero_totalDegree_le_lines_subset_zeroLocus`: finitely many lines lie in
   the zero set of a nonzero polynomial of total degree at most `b` when
   `(number of lines) * (b + 1) < (b + n choose n)`.
-* `TauCeti.exists_ne_zero_totalDegree_le_two_lines_subset_zeroLocus`: for `n ≥ 3`, any three
+* `TauCeti.exists_ne_zero_totalDegree_le_two_three_lines_subset_zeroLocus`: for `n ≥ 3`, any three
   lines of `Kⁿ` lie in the zero set of a nonzero polynomial of total degree at most `2`.
 * `MvPolynomial.line_subset_zeroLocus_of_pairwise_disjoint`: a polynomial vanishing on pairwise
   disjoint sets, more of them than its total degree, vanishes on every line meeting all of them.
@@ -69,7 +69,7 @@ theorem line_subset_zeroLocus_of_totalDegree_lt_card (P : MvPolynomial σ K)
   classical
   obtain ⟨p, v, hv, rfl⟩ := AffineSubspace.exists_eq_mk'_span_singleton hℓ
   -- The parameters of the points of `S` on the line `t ↦ t • v +ᵥ p`.
-  set T := S.preimage (fun t : K ↦ t • v +ᵥ p) (TauCeti.injective_smul_vadd hv p).injOn
+  set T := S.preimage (fun t : K ↦ t • v +ᵥ p) (TauCeti.smul_vadd_left_injective hv p).injOn
   have hT : #S ≤ #T := by
     refine (card_le_card fun x hx ↦ ?_).trans (card_image_le (f := fun t : K ↦ t • v +ᵥ p))
     obtain ⟨t, rfl⟩ := AffineSubspace.mem_mk'_span_singleton_iff.1 (hSℓ hx)
@@ -129,7 +129,7 @@ theorem exists_ne_zero_totalDegree_le_lines_subset_zeroLocus [Fintype σ] {ι : 
   refine ⟨Q, hQ, hQb, fun i ↦ ?_⟩
   rcases hT with hT | hT
   · refine line_subset_zeroLocus_of_totalDegree_lt_card Q (hℓ i) (hSℓ i) (hQS' i) ?_
-    rw [card_image_of_injective _ (injective_smul_vadd (hv i) (p i)), hT]
+    rw [card_image_of_injective _ (smul_vadd_left_injective (hv i) (p i)), hT]
     omega
   · -- Every point of the line has its parameter in `T = K`.
     intro x hx
@@ -140,7 +140,7 @@ theorem exists_ne_zero_totalDegree_le_lines_subset_zeroLocus [Fintype σ] {ι : 
 /-- For `n = card σ ≥ 3`, any three lines of `Kⁿ` lie in the zero set of a nonzero polynomial of
 total degree at most `2`. This is the case of three lines and degree two of
 `TauCeti.exists_ne_zero_totalDegree_le_lines_subset_zeroLocus`, as `3 * 3 < (n + 2 choose 2)`. -/
-theorem exists_ne_zero_totalDegree_le_two_lines_subset_zeroLocus [Fintype σ]
+theorem exists_ne_zero_totalDegree_le_two_three_lines_subset_zeroLocus [Fintype σ]
     (hσ : 3 ≤ Fintype.card σ) {ℓ₁ ℓ₂ ℓ₃ : AffineSubspace K (σ → K)}
     (h₁ : Module.finrank K ℓ₁.direction = 1) (h₂ : Module.finrank K ℓ₂.direction = 1)
     (h₃ : Module.finrank K ℓ₃.direction = 1) :

@@ -18,7 +18,7 @@ an arbitrary division ring; no topology is needed. An affine subspace whose dire
 dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` in a nonzero
 direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
 `t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
-(`TauCeti.injective_smul_vadd`).
+(`TauCeti.smul_vadd_left_injective`).
 
 `TauCeti.exists_affineBasis_range_eq_insert` extends a translated affine basis of the kernel of a
 linear functional by a transverse point to an affine basis of the ambient space.
@@ -89,7 +89,7 @@ section Line
 variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineSpace V P]
 
 /-- Along a nonzero direction `v`, the parametrisation `t ↦ t • v +ᵥ p` of a line is injective. -/
-theorem injective_smul_vadd {v : V} (hv : v ≠ 0) (p : P) :
+theorem smul_vadd_left_injective {v : V} (hv : v ≠ 0) (p : P) :
     Function.Injective fun t : k ↦ t • v +ᵥ p :=
   (vadd_right_injective p).comp (smul_left_injective k hv)
 
