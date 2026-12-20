@@ -27,8 +27,6 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-namespace GaloisDescentData
-
 section CommRing
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
@@ -40,7 +38,9 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
 open _root_.ModuleCat (extendScalarsRep extendScalarsRep_tmul
   extendScalarsRep_map_smul)
 
-private theorem extendScalarsRep_commute_frobenius
+/-- The coefficient action of a monoid commuting with Frobenius commutes with the
+scalar-extended Frobenius. -/
+theorem extendScalarsRep_commute_frobenius
     (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj M.carrier) :
@@ -59,6 +59,21 @@ private theorem extendScalarsRep_commute_frobenius
     erw [extendScalars_frobenius_tmul, extendScalarsRep_tmul, extendScalarsRep_tmul,
       extendScalars_frobenius_tmul, hτ]
     rfl
+
+end CommRing
+
+namespace GaloisDescentData
+
+section CommRing
+
+variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
+  (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
+  {σ : K ≃+* K} {τ : L ≃+* L}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+  (M : FrobeniusModuleCat (σ : K →+* K))
+
+open _root_.ModuleCat (extendScalarsRep extendScalarsRep_tmul
+  extendScalarsRep_map_smul)
 
 /-- The canonical Galois descent data on the scalar extension
 `(extendScalars (algebraMap K L) h).obj M`, acting on the left factor by `g • (a ⊗ₜ m) =
@@ -108,10 +123,8 @@ private def toDescendOfExtendScalarsLinear :
 
 @[simp] private theorem toDescendOfExtendScalarsLinear_apply_val (m : M.carrier) :
     (toDescendOfExtendScalarsLinear G h M hτ m).val =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        ((1 : L) ⊗ₜ[K] m) :=
-  (ModuleCat.extendRestrictScalarsAdj_unit_app_apply (algebraMap K L) M.carrier m).trans
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul M.carrier (1 : L) m).symm
+      (1 : L) ⊗ₜ[K,algebraMap K L] m :=
+  ModuleCat.extendRestrictScalarsAdj_unit_app_apply (algebraMap K L) M.carrier m
 
 private theorem toDescendOfExtendScalarsLinear_injective :
     Function.Injective (toDescendOfExtendScalarsLinear G h M hτ) := by
@@ -130,7 +143,7 @@ private theorem toDescendOfExtendScalarsLinear_surjective :
   obtain ⟨m, hm⟩ :=
     (ModuleCat.extendScalarsRep_fixed_iff (L := L) G M.carrier x).mp hx
   refine ⟨m, Subtype.ext ?_⟩
-  rw [toDescendOfExtendScalarsLinear_apply_val, ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, hm]
+  rw [toDescendOfExtendScalarsLinear_apply_val, hm]
 
 /-- Over a Galois extension `L / K`, descending the canonical Galois descent data on the
 scalar extension of `M` recovers `M`. -/
@@ -145,7 +158,8 @@ def descendOfExtendScalarsIso : M ≅ (ofExtendScalars G h M hτ).descend h :=
     change (toDescendOfExtendScalarsLinear G h M hτ (M.frobenius m)).val =
       (((ofExtendScalars G h M hτ).descend h).frobenius
         (toDescendOfExtendScalarsLinear G h M hτ m)).val
-    rw [descend_frobenius_val]
+    rw [descend_frobenius_val, toDescendOfExtendScalarsLinear_apply_val,
+      toDescendOfExtendScalarsLinear_apply_val]
     exact (extendScalars_frobenius_one_tmul (algebraMap K L) h M m).symm
 
 /-- The canonical isomorphism `M ≅ (ofExtendScalars ... M).descend h` sends `m` to `1 ⊗ₜ m`. -/
@@ -154,7 +168,9 @@ theorem descendOfExtendScalarsIso_hom_val (m : M.carrier) :
     ((descendOfExtendScalarsIso G h M hτ).hom.hom.f m).val =
       (1 : L) ⊗ₜ[K,algebraMap K L] m := by
   simp only [descendOfExtendScalarsIso, asIso, isoMkOfFrobenius_hom_hom_f]
-  exact congrArg Subtype.val (ModuleCat.ofHom_apply (toDescendOfExtendScalarsLinear G h M hτ) m)
+  exact (congrArg Subtype.val
+    (ModuleCat.ofHom_apply (toDescendOfExtendScalarsLinear G h M hτ) m)).trans
+      (toDescendOfExtendScalarsLinear_apply_val G h M hτ m)
 
 /-- The inverse descent map recovers a vector from its scalar extension. -/
 @[simp] theorem descendOfExtendScalarsIso_inv_hom_f_one_tmul

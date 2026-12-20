@@ -84,6 +84,14 @@ theorem extendScalarsRep_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)
             ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv x))) i =
       g • ((b.baseChange L).repr x i) := by
   rw [extendScalarsRep_apply, ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply]
+  have hact : g • x =
+      TensorProduct.map (Representation.ofDistribMulAction K G L g) LinearMap.id x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [smul_add, map_add, hx, hy]
+    | tmul a m =>
+      rw [TensorProduct.smul_tmul', TensorProduct.map_tmul,
+        Representation.ofDistribMulAction_apply_apply, LinearMap.id_apply]
+  rw [hact]
   exact (b.map_baseChange_repr (Representation.ofDistribMulAction K G L g) x i).symm
 
 /-- The fixed vectors of the coefficient action in a Galois extension are the original

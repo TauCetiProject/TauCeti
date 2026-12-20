@@ -60,7 +60,7 @@ theorem restrictScalars_apply (ρ : Representation k G V) (g : G) (v : V) :
 /-- Restricting scalars preserves the submodule of invariant vectors. -/
 @[simp] theorem invariants_restrictScalars {k G V : Type*} [CommRing k] [Group G]
     [AddCommGroup V] [Module k V] (R : Type*) [CommRing R] [Module R V]
-    [LinearMap.CompatibleSMul V V R k] [SMul R k] [IsScalarTower R k V]
+    [SMul R k] [IsScalarTower R k V]
     (ρ : Representation k G V) :
     (ρ.restrictScalars R).invariants = ρ.invariants.restrictScalars R := by
   ext; simp

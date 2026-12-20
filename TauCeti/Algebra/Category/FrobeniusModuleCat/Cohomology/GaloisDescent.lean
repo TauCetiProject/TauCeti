@@ -223,6 +223,8 @@ private theorem surjective_cokerDescendMap : Function.Surjective (D.cokerDescend
   refine ⟨(D.descendInvariants h).symm x, Subtype.ext ?_⟩
   have he := congrArg Subtype.val hx
   rw [Rep.invariantsFunctor_map_hom_apply_coe] at he
+  unfold cokerDescendMap
+  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   exact (F.range.mkQ.coe_invariantsMap_apply x).trans he
 
 /-- When `#G` is invertible in `K^{σ = 1}`, the cokernel of `frobeniusSubOne` on the descended
