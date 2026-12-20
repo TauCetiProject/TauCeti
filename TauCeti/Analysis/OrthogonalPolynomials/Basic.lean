@@ -354,6 +354,16 @@ theorem IsOrthogonalityMeasure.withDensity_abs_eval (hμ : IsOrthogonalityMeasur
     simp only [Pi.zero_apply, mul_eq_zero, abs_eq_zero, or_self] at hx
     simpa [mul_eq_zero] using hx
 
+/-- For an orthogonality measure `μ`, a nonzero polynomial `r` that is nonnegative almost
+everywhere and a nonzero polynomial `p`, the integral `∫ r p² dμ` is positive. -/
+theorem IsOrthogonalityMeasure.pairing_mul_self_pos (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
+    (hr : r ≠ 0) (hr0 : ∀ᵐ x ∂μ, 0 ≤ r.eval x) (hp : p ≠ 0) : 0 < pairing μ (r * p) p := by
+  refine ((hμ.withDensity_abs_eval hr).pairing_self_pos hp).trans_eq ?_
+  rw [pairing_withDensity_abs_eval, pairing_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hr0] with x hx
+  rw [abs_of_nonneg hx, eval_mul, mul_assoc]
+
 /-! ## The monic orthogonal polynomials -/
 
 /-- The `n`-th *monic orthogonal polynomial* of `μ`, obtained by Gram–Schmidt from the monomials:
