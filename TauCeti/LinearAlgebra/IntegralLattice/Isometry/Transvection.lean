@@ -296,17 +296,16 @@ private theorem exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span
   let w : L.evenOrthogonal u :=
     ⟨w₀, mem_evenOrthogonal_iff.mpr ⟨hw₀u, ⟨-a, by rw [hw₀_norm]; ring⟩⟩⟩
   refine ⟨w, Isometry.carrierEquiv_injective (LinearEquiv.toLinearMap_injective ?_)⟩
-  apply LinearMap.ext_on (s := (Submodule.span ℤ {u, e} : Set L) ∪ (P : Set L))
-  · rw [Submodule.span_union, Submodule.span_eq, Submodule.span_eq, hcompl.sup_eq_top]
-  · rintro x (hx | hx)
-    · refine Submodule.span_induction
-        (p := fun y _ ↦ g.carrierEquiv y = (eichlerTransvection hu w).carrierEquiv y)
-        ?_ (by simp) (fun _ _ _ _ ha hb ↦ by simp [ha, hb]) (fun _ _ _ ha ↦ by simp [ha]) hx
-      rintro y (hy | hy) <;> subst y
-      · simp [hgu]
-      · rw [eichlerTransvection_carrierEquiv_apply, heu, hw₀_norm,
-          show -(2 * a) / 2 = -a by omega, hge]
-        simp [hw₀e, w]
+  apply LinearMap.ext_on (s := ({u, e} : Set L) ∪ (P : Set L))
+  · rw [Submodule.span_union, Submodule.span_eq, hcompl.sup_eq_top]
+  · rintro x ((hx | hx) | hx)
+    · subst x
+      simp [hgu]
+    · subst x
+      change g.carrierEquiv e = (eichlerTransvection hu w).carrierEquiv e
+      rw [eichlerTransvection_carrierEquiv_apply, heu, hw₀_norm,
+        show -(2 * a) / 2 = -a by omega, hge]
+      simp [hw₀e, w]
     · exact eq_eichlerTransvection_of_mem_orthogonal hu hue w hge hg_orth
         (L.orthogonal_span_pair_le_orthogonal_span_singleton_left u e hx)
 

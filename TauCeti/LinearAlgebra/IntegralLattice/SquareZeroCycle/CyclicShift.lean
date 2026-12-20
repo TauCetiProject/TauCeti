@@ -153,11 +153,7 @@ private theorem compReflection_sumBar (hn : 2 ≤ n) {m k : ℕ}
       · simp [hm0, hkm, hkm1]
 
 private noncomputable def cyclicShiftPrefix (hn : 2 ≤ n) (m : ℕ) : Isometry L L :=
-  ((List.range m).map fun j ↦ S.compReflection hn j).prod
-
-private theorem cyclicShiftPrefix_succ (hn : 2 ≤ n) (m : ℕ) :
-    S.cyclicShiftPrefix hn (m + 1) = S.cyclicShiftPrefix hn m * S.compReflection hn m := by
-  simp [cyclicShiftPrefix, List.range_succ]
+  ((List.range m).map fun j : ℕ ↦ S.compReflection hn j).prod
 
 private theorem cyclicShiftPrefix_sumBar (hn : 2 ≤ n) :
     ∀ m, 1 ≤ m → m < n → ∀ k, 1 ≤ k → k < n →
@@ -170,8 +166,8 @@ private theorem cyclicShiftPrefix_sumBar (hn : 2 ≤ n) :
   | zero => omega
   | succ m ih =>
     intro k hk_lo hk_hi
-    rw [cyclicShiftPrefix_succ, Isometry.carrierEquiv_mul_apply,
-      S.compReflection_sumBar hn hm_hi hk_lo hk_hi]
+    rw [cyclicShiftPrefix, List.prod_range_succ, ← cyclicShiftPrefix,
+      Isometry.carrierEquiv_mul_apply, S.compReflection_sumBar hn hm_hi hk_lo hk_hi]
     by_cases hm0 : m = 0
     · subst hm0
       have hzero : S.cyclicShiftPrefix hn 0 = 1 := by simp [cyclicShiftPrefix]
@@ -224,7 +220,7 @@ private theorem cyclicShift_eq_cyclicShiftPrefix (hn : 2 ≤ n) :
 
 /-- For at least two components, the shift is the ordered product of the first n−1 reflections. -/
 theorem cyclicShift_eq_prod_compReflection (hn : 2 ≤ n) :
-    S.cyclicShift = ((List.range (n - 1)).map fun j ↦ S.compReflection hn j).prod := by
+    S.cyclicShift = ((List.range (n - 1)).map fun j : ℕ ↦ S.compReflection hn j).prod := by
   rw [S.cyclicShift_eq_cyclicShiftPrefix hn, cyclicShiftPrefix]
 
 /-- The cyclic shift fixes the null class `δ`. -/
@@ -319,17 +315,14 @@ theorem cyclicShift_pow_eq_one : S.cyclicShift ^ n = 1 := by
     rw [hfix] at hmap
     simp [u, map_sub, hmap]
   have huu : L.integralForm u u = 0 := by
-    obtain ⟨y, hy, hyu⟩ := Submodule.mem_map.mp hu_mem
-    have hy' : (S.projOrthogonal (y : L) : L) = u := by
-      rw [S.projOrthogonal_of_mem_orthogonal y]; exact hyu
-    have hmem : (y : L) ∈ Submodule.span ℤ (Set.range C.comp) := by
-      rw [← C.spanSubmodule_def]; exact (S.mem_spanInfOrthogonal_iff.mp hy)
-    have h := Submodule.span_induction
-      (p := fun z _ ↦ L.integralForm (S.projOrthogonal z : L) u = 0)
-      (fun z hz ↦ by obtain ⟨i, rfl⟩ := hz; exact hu_orth i) (by simp)
-      (fun _ _ _ _ ha hb ↦ by simp [map_add, ha, hb])
-      (fun _ _ _ ha ↦ by simp [ha]) hmem
-    rwa [hy'] at h
+    rw [S.map_subtype_spanInfOrthogonal_eq_inf] at hu_mem
+    have hu : u ∈ C.cycleOrthogonal := by
+      apply (C.mem_cycleOrthogonal_iff u).mpr
+      intro i
+      rw [S.comp_eq_projOrthogonal_add i]
+      simp [hu_orth, (S.mem_orthogonal_iff.mp hu_mem.2).1]
+    rw [C.cycleOrthogonal_def, LinearMap.BilinForm.mem_orthogonal_iff] at hu
+    exact hu u hu_mem.1
   have hzero := S.eq_zero_of_mem_map_spanInfOrthogonal_of_integralForm_self_eq_zero hu_mem huu
   exact congrArg Subtype.val (sub_eq_zero.mp hzero)
 
