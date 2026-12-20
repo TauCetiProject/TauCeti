@@ -10,25 +10,26 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
 /-!
-# Compact support and almost everywhere norm bounds
+# Bounded support and almost everywhere norm bounds
 
 In a proper seminormed group such as `ℝ` or `ℂ`, a measure has compact support exactly when it is
 concentrated on a closed ball `‖x‖ ≤ r`: the support of a measure concentrated on the closed ball
-lies in it, and the support of every measure on a hereditarily Lindelöf space is conull.
+lies in it, and the support of every measure on a hereditarily Lindelöf space is conull, so a
+measure with bounded support is concentrated on a closed ball.
 
 ## Main results
 
 * `MeasureTheory.Measure.isCompact_support_of_ae_norm_le`: a measure concentrated on `‖x‖ ≤ r`
   has compact support.
-* `MeasureTheory.Measure.exists_ae_norm_le_of_isCompact_support`: a measure with compact support
-  is concentrated on `‖x‖ ≤ r` for some `r`.
+* `MeasureTheory.Measure.exists_ae_norm_le_of_isBounded_support`: a measure with bounded support,
+  for instance compact support, is concentrated on `‖x‖ ≤ r` for some `r`.
 -/
 
 public section
 
 namespace MeasureTheory.Measure
 
-variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] {μ : Measure E}
+variable {E : Type*} [SeminormedAddGroup E] [MeasurableSpace E] {μ : Measure E}
 
 /-- In a proper seminormed group, a measure concentrated on `‖x‖ ≤ r` has compact support. -/
 theorem isCompact_support_of_ae_norm_le [ProperSpace E] {r : ℝ} (h : ∀ᵐ x ∂μ, ‖x‖ ≤ r) :
@@ -37,11 +38,11 @@ theorem isCompact_support_of_ae_norm_le [ProperSpace E] {r : ℝ} (h : ∀ᵐ x 
     (support_subset_of_isClosed Metric.isClosed_closedBall
       (h.mono fun _ ↦ mem_closedBall_zero_iff.2))
 
-/-- In a hereditarily Lindelöf seminormed group, a measure with compact support is concentrated
-on `‖x‖ ≤ r` for some `r`. -/
-theorem exists_ae_norm_le_of_isCompact_support [HereditarilyLindelofSpace E]
-    (h : IsCompact μ.support) : ∃ r, ∀ᵐ x ∂μ, ‖x‖ ≤ r := by
-  obtain ⟨r, hr⟩ := h.isBounded.subset_closedBall 0
+/-- In a hereditarily Lindelöf seminormed group, a measure with bounded support, for instance
+compact support, is concentrated on `‖x‖ ≤ r` for some `r`. -/
+theorem exists_ae_norm_le_of_isBounded_support [HereditarilyLindelofSpace E]
+    (h : Bornology.IsBounded μ.support) : ∃ r, ∀ᵐ x ∂μ, ‖x‖ ≤ r := by
+  obtain ⟨r, hr⟩ := h.subset_closedBall 0
   exact ⟨r, Filter.mem_of_superset support_mem_ae fun x hx ↦ mem_closedBall_zero_iff.1 (hr hx)⟩
 
 end MeasureTheory.Measure

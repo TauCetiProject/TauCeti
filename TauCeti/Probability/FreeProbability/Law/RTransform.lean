@@ -38,10 +38,12 @@ Voiculescu's characterization of the R-transform holds: `K(w) = w⁻¹ + R_μ(w)
 
 Since the R-transform is analytic with the free cumulants as Taylor coefficients, it determines a
 compactly supported law. Free cumulants linearize free additive convolution, so R-transforms are
-additive: `R_{μ ⊞ ν} = R_μ + R_ν` near `0`, and `R_{μ^{⊞N}} = N R_μ`. The semicircle law of
-centre `c` and variance `v` has `R(w) = c + v w`, a point mass `δ_a` has `R(w) = a`, dilating `μ`
-by `c` gives `R(w) = c R_μ(c w)`, and translating it by `c` adds `c`. The R-transforms of the free
-Poisson and Marchenko–Pastur laws are in `TauCeti.Probability.FreeProbability.FreePoisson.Law`.
+additive: `R_{μ ⊞ ν}(w) = R_μ(w) + R_ν(w)` wherever the R-series of `μ` and `ν` both converge, in
+particular near `0`, and `R_{μ^{⊞N}} = N R_μ`. The semicircle law of centre `c` and variance `v`
+has `R(w) = c + v w`, a point mass `δ_a` has `R(w) = a`, dilating `μ` by `c` gives
+`R(w) = c R_μ(c w)`, and translating it by `c` adds `c` to `R_μ(w)` wherever the R-series of `μ`
+converges. The R-transforms of the free Poisson and Marchenko–Pastur laws are in
+`TauCeti.Probability.FreeProbability.FreePoisson.Law`.
 
 ## Main definitions
 
@@ -63,16 +65,21 @@ Poisson and Marchenko–Pastur laws are in `TauCeti.Probability.FreeProbability.
   determine compactly supported laws.
 * `MeasureTheory.Measure.inv_neg_resolventTransform_add_rTransform`: `K(G(ζ)) = ζ` for
   `|ζ| > 17 r`.
+* `MeasureTheory.Measure.tendsto_neg_resolventTransform_cobounded_nhdsNE` and
+  `MeasureTheory.Measure.tendsto_inv_add_rTransform`: `G` maps a neighbourhood of infinity into a
+  punctured neighbourhood of `0`, and `K` maps a punctured neighbourhood of `0` into a
+  neighbourhood of infinity.
 * `MeasureTheory.Measure.eventually_neg_resolventTransform_inv_add_rTransform`: `G(K(w)) = w` for
   `w ≠ 0` near `0`.
-* `MeasureTheory.Measure.rTransform_freeConv`,
-  `MeasureTheory.Measure.rTransform_freeConv_eventuallyEq` and
-  `MeasureTheory.Measure.rTransform_freeConvPow`: `R_{μ ⊞ ν} = R_μ + R_ν` and
-  `R_{μ^{⊞N}} = N R_μ`.
-* `MeasureTheory.Measure.rTransform_semicircleReal`, `MeasureTheory.Measure.rTransform_dirac`,
-  `MeasureTheory.Measure.rTransform_map_add_const` and
-  `MeasureTheory.Measure.rTransform_map_const_mul`: R-transforms of semicircle laws, point masses,
-  translations and dilations.
+* `MeasureTheory.Measure.rTransform_freeConv` and
+  `MeasureTheory.Measure.rTransform_freeConv_eventuallyEq`: `R_{μ ⊞ ν}(w) = R_μ(w) + R_ν(w)`
+  wherever both R-series converge, and so on a neighbourhood of `0`.
+* `MeasureTheory.Measure.rTransform_freeConvPow`: `R_{μ^{⊞N}} = N R_μ`.
+* `MeasureTheory.Measure.rTransform_semicircleReal`, `MeasureTheory.Measure.rTransform_dirac` and
+  `MeasureTheory.Measure.rTransform_map_const_mul`: R-transforms of semicircle laws, point masses
+  and dilations.
+* `MeasureTheory.Measure.rTransform_map_add_const`: translating `μ` by `c` adds `c` to `R_μ(w)`
+  wherever the R-series of `μ` converges.
 
 ## References
 
@@ -115,8 +122,7 @@ theorem rTransform_eq_tsum (μ : Measure ℝ) (w : ℂ) :
 /-- The value of the R-transform at `0` is the mean `κ₁(μ) = ∫ x dμ`. -/
 @[simp]
 theorem rTransform_zero (μ : Measure ℝ) : μ.rTransform 0 = ((∫ x, x ∂μ : ℝ) : ℂ) := by
-  rw [rTransform_eq_tsum, tsum_eq_single 0 fun n hn ↦ by simp [hn]]
-  simp
+  simp [rTransform, evalAt_at_zero, constantCoeff_rSeries]
 
 /-- The moment functional of a probability measure concentrated on `[-r, r]` satisfies
 `‖∫ xᵏ dμ‖ ≤ r ^ k`. -/
@@ -175,7 +181,7 @@ theorem hasFPowerSeriesOnBall_rTransform [IsProbabilityMeasure μ] (hμ : ∀ᵐ
 theorem hasFPowerSeriesAt_rTransform [IsProbabilityMeasure μ] (hμ : IsCompact μ.support) :
     HasFPowerSeriesAt μ.rTransform
       (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (μ.freeCumulant (n + 1) : ℂ)) 0 := by
-  obtain ⟨r, hr⟩ := exists_ae_norm_le_of_isCompact_support hμ
+  obtain ⟨r, hr⟩ := exists_ae_norm_le_of_isBounded_support hμ.isBounded
   exact (hasFPowerSeriesOnBall_rTransform (r := r) (by simpa only [Real.norm_eq_abs] using hr))
     |>.hasFPowerSeriesAt
 
@@ -242,20 +248,19 @@ private theorem tsum_norm_coeff_X_mul_momentSeries_smul_pow_le [IsProbabilityMea
   have hle : ∀ n, ‖coeff n (momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) Polynomial.X) •
       z ^ n‖ ≤ (1 / 17) ^ n := fun n ↦ (norm_coeff_momentSeries_smul_pow_le hμ z n).trans
     (pow_le_pow_left₀ (by positivity) (by nlinarith [norm_nonneg z]) n)
-  have hgs := summable_norm_coeff_mul_smul_pow
-    (by simpa using summable_norm_coeff_coe_smul_pow (Polynomial.X : ℝ[X]) z)
-    (summable_norm_coeff_momentSeries_smul_pow hμ (by nlinarith [norm_nonneg z]))
-  refine ⟨hgs, ?_⟩
-  rw [hgs.tsum_eq_zero_add, coeff_zero_X_mul, zero_smul, norm_zero, zero_add]
-  have hle' : ∀ n, ‖coeff (n + 1) (PowerSeries.X *
-      momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) Polynomial.X) • z ^ (n + 1)‖ ≤
-        ‖z‖ * (1 / 17) ^ n := fun n ↦ by
-    rw [coeff_succ_X_mul, pow_succ, ← smul_mul_assoc, norm_mul, mul_comm ‖z‖]
-    exact mul_le_mul_of_nonneg_right (hle n) (norm_nonneg _)
-  refine (((summable_nat_add_iff 1).2 hgs).tsum_le_tsum hle' ((summable_geometric_of_lt_one
-    (by norm_num : (0 : ℝ) ≤ 1 / 17) (by norm_num)).mul_left ‖z‖)).trans ?_
-  rw [tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
-  norm_num [mul_comm]
+  have hX : Summable fun n ↦ ‖coeff n (PowerSeries.X : ℝ⟦X⟧) • z ^ n‖ := by
+    simpa using summable_norm_coeff_coe_smul_pow (Polynomial.X : ℝ[X]) z
+  have hMs := summable_norm_coeff_momentSeries_smul_pow hμ (z := z) (by nlinarith [norm_nonneg z])
+  have hX1 : ∑' n, ‖coeff n (PowerSeries.X : ℝ⟦X⟧) • z ^ n‖ = ‖z‖ := by
+    rw [tsum_eq_single 1 fun n hn ↦ by simp [PowerSeries.coeff_X, hn]]
+    simp
+  refine ⟨summable_norm_coeff_mul_smul_pow hX hMs,
+    (tsum_norm_coeff_mul_smul_pow_le hX hMs).trans ?_⟩
+  rw [hX1, mul_comm]
+  refine mul_le_mul_of_nonneg_right ((hMs.tsum_le_tsum hle (summable_geometric_of_lt_one
+    (by norm_num) (by norm_num))).trans_eq ?_) (norm_nonneg z)
+  rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+  norm_num
 
 /-- For `16 r |u| < 1`, the free cumulant series `C(u) = 1 + u R(u)` of `μ` evaluates at `u` to
 `1 + u R_μ(u)`. -/
@@ -272,11 +277,11 @@ private theorem evalAt_freeCumulantSeries [IsProbabilityMeasure μ] (hμ : ∀�
     evalAt_add_of_summable_norm h1u (summable_norm_coeff_mul_smul_pow hXu hRu),
     evalAt_mul_of_summable_norm hXu hRu, evalAt_one, evalAt_X, rTransform]
 
-/-- If `u = ζ⁻¹ (1 + u R)` with `ζ ≠ 0`, then `u ≠ 0` and `u⁻¹ + R = ζ`. -/
+/-- If `u = ζ⁻¹ (1 + u R)` with `ζ ≠ 0`, then `u⁻¹ + R = ζ`. -/
 private theorem inv_add_eq_of_eq_inv_mul {u ζ R : ℂ} (hζ : ζ ≠ 0) (h : u = ζ⁻¹ * (1 + u * R)) :
-    u ≠ 0 ∧ u⁻¹ + R = ζ := by
+    u⁻¹ + R = ζ := by
   have hu0 : u ≠ 0 := fun h0 ↦ inv_ne_zero hζ (by simpa [h0] using h.symm)
-  refine ⟨hu0, mul_left_cancel₀ hu0 ?_⟩
+  refine mul_left_cancel₀ hu0 ?_
   have h2 : ζ * u = 1 + u * R := by
     conv_lhs => rw [h]
     rw [← mul_assoc, mul_inv_cancel₀ hζ, one_mul]
@@ -306,8 +311,9 @@ theorem inv_neg_resolventTransform_add_rTransform [IsProbabilityMeasure μ]
   have hS0 : 0 ≤ S := hSdef ▸ tsum_nonneg fun _ ↦ norm_nonneg _
   have hrS : 16 * r * S < 1 := by nlinarith [norm_nonneg ζ⁻¹]
   -- Evaluate the functional equation `C(z M(z)) = M(z)` at `z = ζ⁻¹`.
-  have hsub := evalAt_subst (g := PowerSeries.X * M) (HasSubst.of_constantCoeff_zero' (by simp))
-    hgs (by
+  have hsub := evalAt_subst
+    (f := freeCumulantSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) Polynomial.X)
+    (g := PowerSeries.X * M) (HasSubst.of_constantCoeff_zero' (by simp)) hgs (by
       rw [← hSdef]
       refine (summable_norm_coeff_freeCumulantSeries_mul_pow
         (φ := fun p : ℝ[X] => ∫ x, p.eval x ∂μ) (a := Polynomial.X)
@@ -328,21 +334,29 @@ theorem inv_neg_resolventTransform_add_rTransform [IsProbabilityMeasure μ]
   have hMz : -resolventTransform μ ζ = ζ⁻¹ * M.evalAt ζ⁻¹ := by
     rw [← hu, evalAt_mul_of_summable_norm hXz hMs, evalAt_X]
   rw [hsub] at hMz
-  exact (inv_add_eq_of_eq_inv_mul (norm_pos_iff.1 hζ0) hMz).2
+  exact inv_add_eq_of_eq_inv_mul (norm_pos_iff.1 hζ0) hMz
 
-/-- For a probability measure `μ` concentrated on `[-r, r]` and `|ζ| > 17 r`, the resolvent
-transform of `μ` does not vanish at `ζ`. -/
-private theorem resolventTransform_ne_zero [IsProbabilityMeasure μ] (hμ : ∀ᵐ x ∂μ, |x| ≤ r)
-    {ζ : ℂ} (hζ : 17 * r < ‖ζ‖) : resolventTransform μ ζ ≠ 0 := by
-  intro h0
-  have h := inv_neg_resolventTransform_add_rTransform hμ hζ
-  rw [h0, neg_zero, inv_zero, zero_add] at h
-  have h16 := norm_rTransform_le hμ (w := 0) (by simp)
-  rw [h, norm_zero, mul_zero, sub_zero, div_one] at h16
-  linarith [nonneg_of_ae_abs_le hμ]
+/-- The Cauchy transform `G = -m_μ` of a compactly supported probability measure `μ` tends to `0`
+at infinity through nonzero values. -/
+theorem tendsto_neg_resolventTransform_cobounded_nhdsNE [IsProbabilityMeasure μ]
+    (hμ : IsCompact μ.support) :
+    Tendsto (fun ζ ↦ -resolventTransform μ ζ) (Bornology.cobounded ℂ) (𝓝[≠] 0) := by
+  obtain ⟨r, hr⟩ := exists_ae_norm_le_of_isBounded_support hμ.isBounded
+  simp only [Real.norm_eq_abs] at hr
+  have h0 := (tendsto_resolventTransform_cobounded hr).neg
+  rw [neg_zero] at h0
+  refine tendsto_nhdsWithin_iff.2 ⟨h0, ?_⟩
+  -- If `G(ζ) = 0`, then `K(G(ζ)) = ζ` reads `R_μ(0) = ζ`.
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop (17 * r),
+    Bornology.eventually_ne_cobounded (μ.rTransform 0)] with ζ hζ hne
+  refine Set.mem_compl_singleton_iff.2 fun h ↦ hne ?_
+  have hspec := inv_neg_resolventTransform_add_rTransform hr hζ
+  rw [h, inv_zero, zero_add] at hspec
+  exact hspec.symm
 
-/-- `K(w) = w⁻¹ + R_μ(w)` tends to infinity as `w → 0`. -/
-private theorem tendsto_inv_add_rTransform [IsProbabilityMeasure μ] (hμ : IsCompact μ.support) :
+/-- `K(w) = w⁻¹ + R_μ(w)` tends to infinity as `w → 0`, for a compactly supported probability
+measure `μ`. -/
+theorem tendsto_inv_add_rTransform [IsProbabilityMeasure μ] (hμ : IsCompact μ.support) :
     Tendsto (fun w ↦ w⁻¹ + μ.rTransform w) (𝓝[≠] 0) (Bornology.cobounded ℂ) := by
   rw [← tendsto_norm_atTop_iff_cobounded]
   have hb : ∀ᶠ w in 𝓝[≠] (0 : ℂ), ‖w⁻¹‖ - (‖μ.rTransform 0‖ + 1) ≤
@@ -362,32 +376,30 @@ satisfies `G(w⁻¹ + R_μ(w)) = w`. -/
 theorem eventually_neg_resolventTransform_inv_add_rTransform [IsProbabilityMeasure μ]
     (hμ : IsCompact μ.support) :
     ∀ᶠ w in 𝓝[≠] (0 : ℂ), -resolventTransform μ (w⁻¹ + μ.rTransform w) = w := by
-  obtain ⟨r, hr⟩ := exists_ae_norm_le_of_isCompact_support hμ
+  obtain ⟨r, hr⟩ := exists_ae_norm_le_of_isBounded_support hμ.isBounded
   simp only [Real.norm_eq_abs] at hr
   obtain ⟨L, t, ht, hL⟩ := ((analyticAt_rTransform hμ).contDiffAt (n := 1)).exists_lipschitzOnWith
   have hK := tendsto_inv_add_rTransform hμ
-  have hu : Tendsto (fun w ↦ -resolventTransform μ (w⁻¹ + μ.rTransform w)) (𝓝[≠] 0) (𝓝 0) := by
-    have := ((tendsto_resolventTransform_cobounded hr).comp hK).neg
-    rwa [neg_zero] at this
+  have hu : Tendsto (fun w ↦ -resolventTransform μ (w⁻¹ + μ.rTransform w)) (𝓝[≠] 0) (𝓝[≠] 0) :=
+    (tendsto_neg_resolventTransform_cobounded_nhdsNE hμ).comp hK
+  have hu' := hu.mono_right nhdsWithin_le_nhds
   have hpos : (0 : ℝ) < L + 1 := add_pos_of_nonneg_of_pos L.coe_nonneg one_pos
   filter_upwards [self_mem_nhdsWithin,
     hK.eventually (tendsto_norm_cobounded_atTop.eventually_gt_atTop (17 * r)),
-    hu.eventually_mem ht, hu.eventually_mem (Metric.closedBall_mem_nhds 0 one_pos),
+    hu.eventually_mem self_mem_nhdsWithin, hu'.eventually_mem ht,
+    hu'.eventually_mem (Metric.closedBall_mem_nhds 0 one_pos),
     nhdsWithin_le_nhds ht, nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) (inv_pos.2 hpos))]
-    with w hw0 hζ hut hu1 hwt hwL
+    with w hw0 hζ hu0 hut hu1 hwt hwL
   rw [Metric.mem_closedBall, dist_zero_right] at hu1
   have hw0' := Set.mem_compl_singleton_iff.mp hw0
-  have hu0 := neg_ne_zero.2 (resolventTransform_ne_zero hr hζ)
+  have hu0 := Set.mem_compl_singleton_iff.mp hu0
   have hspec := inv_neg_resolventTransform_add_rTransform hr hζ
   obtain ⟨u, hudef⟩ : ∃ u, u = -resolventTransform μ (w⁻¹ + μ.rTransform w) := ⟨_, rfl⟩
   rw [← hudef] at hspec hut hu1 hu0 ⊢
   -- `u⁻¹ + R(u) = w⁻¹ + R(w)` gives `w - u = u w (R(w) - R(u))`.
-  have hspec' : u * w * (u⁻¹ + μ.rTransform u) = u * w * (w⁻¹ + μ.rTransform w) := by
-    rw [hspec]
-  have e1 : u * w * u⁻¹ = w := by field_simp
-  have e2 : u * w * w⁻¹ = u := by field_simp
   have hdiff : w - u = u * w * (μ.rTransform w - μ.rTransform u) := by
-    linear_combination hspec' - e1 + e2
+    have h := (eq_div_iff (mul_ne_zero hu0 hw0')).1 (inv_sub_inv hu0 hw0')
+    linear_combination -h + u * w * hspec
   have hwL' : ‖w‖ * L < 1 := by
     rw [Metric.mem_ball, dist_zero_right] at hwL
     have := mul_lt_mul_of_pos_right hwL hpos
@@ -421,8 +433,8 @@ and `ν`, `R_{μ ⊞ ν} = R_μ + R_ν` on a neighbourhood of `0`. -/
 theorem rTransform_freeConv_eventuallyEq {ν : Measure ℝ} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     (μ.freeConv ν).rTransform =ᶠ[𝓝 0] μ.rTransform + ν.rTransform := by
-  obtain ⟨r₁, h₁⟩ := exists_ae_norm_le_of_isCompact_support hμ
-  obtain ⟨r₂, h₂⟩ := exists_ae_norm_le_of_isCompact_support hν
+  obtain ⟨r₁, h₁⟩ := exists_ae_norm_le_of_isBounded_support hμ.isBounded
+  obtain ⟨r₂, h₂⟩ := exists_ae_norm_le_of_isBounded_support hν.isBounded
   simp only [Real.norm_eq_abs] at h₁ h₂
   have hsmall (r : ℝ) : ∀ᶠ w : ℂ in 𝓝 0, 16 * r * ‖w‖ < 1 :=
     (by fun_prop : Continuous fun w : ℂ ↦ 16 * r * ‖w‖).continuousAt.eventually_lt

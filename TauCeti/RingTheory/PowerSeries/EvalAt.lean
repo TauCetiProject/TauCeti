@@ -39,8 +39,9 @@ In any normed algebra, it is bounded by `(‖1‖ + 1) * (1 - q)⁻¹` times tha
 multiplicative on series whose terms at the point are absolutely summable, such as entire series
 or series on an open disc containing the point. If moreover the scalar action is bounded, it is
 compatible with formal substitution: if `g` can be substituted (its constant coefficient is
-nilpotent) and its terms at `b` are absolutely summable with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = S`, then
-`(f ∘ g)(b) = f(g(b))` for every `f = ∑ aₖ Xᵏ` with `∑ₖ ‖aₖ‖ Sᵏ < ∞`.
+nilpotent) and its terms at `b` are absolutely summable with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = s`, then
+`(f ∘ g)(b) = f(g(b))` for every `f = ∑ aₖ Xᵏ` with `∑ₖ ‖aₖ‖ sᵏ < ∞`. The coefficients of `g`
+may lie in an algebra over those of `f`.
 
 In a complete ultrametric normed algebra, a series restricted at a radius `c` can be evaluated at
 every `b` with `‖b‖ ≤ c`: the terms `aₙ • bⁿ` tend to zero, so they are summable, and the Cauchy
@@ -677,17 +678,19 @@ theorem evalAt_pow_of_summable_norm [CompleteSpace A]
 end CommSemiring
 
 variable [CompleteSpace A] [SeminormedCommRing R] [Algebra R A] [IsBoundedSMul R A]
-  {f g : R⟦X⟧} {b : A}
+  {S : Type*} [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A]
+  {f : R⟦X⟧} {g : S⟦X⟧} {b : A}
 
-/-- **Evaluation of a substitution.** In a complete normed algebra with a bounded scalar action,
-let `g` be a series that can be substituted (`PowerSeries.HasSubst`: its constant coefficient is
-nilpotent) whose terms at `b` are absolutely summable, with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = S`, and let
-`f = ∑ aₖ Xᵏ` satisfy `∑ₖ ‖aₖ‖ Sᵏ < ∞`. Then the terms `[Xⁿ](f ∘ g) • bⁿ` of the formal
-substitution `f ∘ g` at `b` sum to `f(g(b))`. -/
+/-- **Evaluation of a substitution.** In a complete normed `R`-algebra `A` with a bounded scalar
+action, which is also an algebra over an `R`-algebra `S` compatibly with `R`, let `g` be a series
+over `S` that can be substituted (`PowerSeries.HasSubst`: its constant coefficient is nilpotent)
+whose terms at `b` are absolutely summable, with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = s`, and let `f = ∑ aₖ Xᵏ`
+over `R` satisfy `∑ₖ ‖aₖ‖ sᵏ < ∞`. Then the terms `[Xⁿ](f ∘ g) • bⁿ` of the formal substitution
+`f ∘ g` at `b` sum to `f(g(b))`. -/
 theorem hasSum_coeff_subst_smul_pow (hg0 : HasSubst g)
     (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖)
     (hf : Summable fun k ↦ ‖coeff k f‖ * (∑' n, ‖coeff n g • b ^ n‖) ^ k) :
-    HasSum (fun n ↦ coeff n (f.subst g : R⟦X⟧) • b ^ n) (f.evalAt (g.evalAt b)) := by
+    HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n) (f.evalAt (g.evalAt b)) := by
   -- The double family `aₖ [Xⁿ] gᵏ • bⁿ`, indexed by `(k, n)`, is absolutely summable.
   have hFn : Summable fun p : ℕ × ℕ ↦ ‖coeff p.1 f‖ * ‖coeff p.2 (g ^ p.1) • b ^ p.2‖ := by
     refine (summable_prod_of_nonneg fun p ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)).2
@@ -710,7 +713,7 @@ theorem hasSum_coeff_subst_smul_pow (hg0 : HasSubst g)
     rw [← evalAt_pow_of_summable_norm hg k]
     exact (hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k)).const_smul _
   -- Summing over the exponent `k` first gives the coefficients of the substitution.
-  have h2 : HasSum (fun n ↦ coeff n (f.subst g : R⟦X⟧) • b ^ n)
+  have h2 : HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n)
       (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
     refine ((Equiv.prodComm ℕ ℕ).hasSum_iff.2 hFs.hasSum).prod_fiberwise fun n ↦ ?_
     have hfin := coeff_subst_finite' hg0 f n
@@ -727,7 +730,7 @@ theorem hasSum_coeff_subst_smul_pow (hg0 : HasSubst g)
 `PowerSeries.hasSum_coeff_subst_smul_pow`, `(f ∘ g)(b) = f(g(b))`. -/
 theorem evalAt_subst (hg0 : HasSubst g) (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖)
     (hf : Summable fun k ↦ ‖coeff k f‖ * (∑' n, ‖coeff n g • b ^ n‖) ^ k) :
-    PowerSeries.evalAt (f.subst g : R⟦X⟧) b = f.evalAt (g.evalAt b) := by
+    PowerSeries.evalAt (f.subst g : S⟦X⟧) b = f.evalAt (g.evalAt b) := by
   rw [evalAt_def]
   exact (hasSum_coeff_subst_smul_pow hg0 hg hf).tsum_eq
 
