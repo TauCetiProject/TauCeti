@@ -170,45 +170,6 @@ open TauCeti
 variable {K S ι σ : Type*} [Field K] [CommRing S] [Algebra K S] [Algebra.EssFiniteType K S]
   [Fintype ι] [Fintype σ] [Algebra.FormallyUnramified K (S ⧸ fittingIdeal S Ω[S⁄K] 1)]
 
-/-- The inverse image of an ideal under a bijective ring homomorphism, in terms of generators. -/
-private theorem comap_span_range_of_bijective {B C τ : Type*} [CommRing B] [CommRing C]
-    (f : B →+* C) (hf : Function.Bijective f) (v : τ → B) :
-    (Ideal.span (Set.range (f ∘ v))).comap f = Ideal.span (Set.range v) := by
-  rw [Set.range_comp, ← Ideal.map_span]
-  exact Ideal.comap_map_of_bijective f hf
-
-omit [Algebra.EssFiniteType K S] [Fintype ι] [Fintype σ]
-  [Algebra.FormallyUnramified K (S ⧸ fittingIdeal S Ω[S⁄K] 1)] in
-/-- Let `Q` be a localization of the polynomial ring of a presentation at the inverse image of a
-prime `q`. Then the localization of `S` at `q` is the quotient of `Q` by the relations. -/
-private theorem exists_algHom_localization_atPrime (P : Presentation K S ι σ) (q : Ideal S)
-    [q.IsPrime] (Q : Type*) [CommRing Q] [Algebra P.Ring Q] [Algebra K Q] [IsScalarTower K P.Ring Q]
-    [IsLocalization.AtPrime Q (q.comap (algebraMap P.Ring S))] :
-    ∃ π : Q →ₐ[K] Localization.AtPrime q, Function.Surjective π ∧
-      RingHom.ker (π : Q →+* Localization.AtPrime q) =
-        Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) ∧
-      ∀ r : P.Ring, π (algebraMap P.Ring Q r) =
-        algebraMap S (Localization.AtPrime q) (algebraMap P.Ring S r) := by
-  obtain ⟨φ, hφ, hker, hmap⟩ : ∃ φ : Localization.AtPrime (q.under P.Ring) →ₐ[K]
-      Localization.AtPrime q, Function.Surjective φ ∧
-        RingHom.ker (φ : Localization.AtPrime (q.under P.Ring) →+* Localization.AtPrime q) =
-          Ideal.span (Set.range
-            (algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation)) ∧
-        ∀ r : P.Ring, φ (algebraMap P.Ring _ r) = algebraMap S _ (algebraMap P.Ring S r) :=
-    ⟨Localization.localAlgHom (q.under P.Ring) q (IsScalarTower.toAlgHom K P.Ring S) rfl,
-      P.localAlgHom_surjective q, P.ker_localAlgHom q,
-      Localization.localRingHom_to_map (q.under P.Ring) q _ rfl⟩
-  obtain ⟨e⟩ : Nonempty (Q ≃ₐ[P.Ring] Localization.AtPrime (q.under P.Ring)) :=
-    ⟨IsLocalization.algEquiv (q.under P.Ring).primeCompl _ _⟩
-  refine ⟨φ.comp (e.restrictScalars K).toAlgHom, hφ.comp e.surjective, ?_, fun r ↦ ?_⟩
-  · have h : algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation =
-        e.toRingEquiv.toRingHom ∘ algebraMap P.Ring Q ∘ P.relation :=
-      funext fun s ↦ (e.commutes (P.relation s)).symm
-    rw [h] at hker
-    exact (congrArg (Ideal.comap e.toRingEquiv.toRingHom) hker).trans
-      (comap_span_range_of_bijective e.toRingEquiv.toRingHom e.bijective _)
-  · exact (congrArg φ (e.commutes r)).trans (hmap r)
-
 /-- **The local ring at a node of a presented curve is a plane curve singularity.** Let
 `S = K[x₁, …, x_{c+1}] ⧸ (f₁, …, f_c)` be presented over a field `K` by `c + 1` generators and `c`
 relations, with `S ⧸ Fitt₁(Ω[S⁄K])` unramified over `K`, and let `q` be a prime of `S` containing

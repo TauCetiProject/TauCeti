@@ -39,9 +39,9 @@ by its values on the generators (`Algebra.Generators.algHom_ext`, in
   `R[ι] → S` is the kernel of the corresponding map `B[ι] → B ⊗[R] S`.
 * `Algebra.Presentation.ker_baseChange_eq_map`: the kernel of the base change of a presentation is
   the extension of its kernel.
-* `Algebra.Presentation.localAlgHom_surjective` and `Algebra.Presentation.ker_localAlgHom`: the
-  local ring of `S` at a prime is the quotient of a local ring of the polynomial ring by the
-  relations.
+* `Algebra.Presentation.localAlgHom_surjective`, `Algebra.Presentation.ker_localAlgHom` and
+  `Algebra.Presentation.exists_algHom_localization_atPrime`: the local ring of `S` at a prime
+  is the quotient of a local ring of the polynomial ring by the relations.
 -/
 
 public section
@@ -201,6 +201,37 @@ theorem ker_localAlgHom (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
   rw [Set.range_comp, ← Ideal.map_span, P.span_range_relation_eq_ker]
   -- By definition, `P.ker` is the kernel of `algebraMap P.Ring S`.
   rfl
+
+/-- Let `Q` be a localization of the polynomial ring of a presentation at the inverse image of a
+prime `q`. Then the localization of `S` at `q` is the quotient of `Q` by the relations. -/
+theorem exists_algHom_localization_atPrime (P : Presentation R S ι σ) (q : Ideal S)
+    [q.IsPrime] (Q : Type*) [CommRing Q] [Algebra P.Ring Q] [Algebra R Q] [IsScalarTower R P.Ring Q]
+    [IsLocalization.AtPrime Q (q.comap (algebraMap P.Ring S))] :
+    ∃ π : Q →ₐ[R] Localization.AtPrime q, Function.Surjective π ∧
+      RingHom.ker (π : Q →+* Localization.AtPrime q) =
+        Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) ∧
+      ∀ r : P.Ring, π (algebraMap P.Ring Q r) =
+        algebraMap S (Localization.AtPrime q) (algebraMap P.Ring S r) := by
+  obtain ⟨φ, hφ, hker, hmap⟩ : ∃ φ : Localization.AtPrime (q.under P.Ring) →ₐ[R]
+      Localization.AtPrime q, Function.Surjective φ ∧
+        RingHom.ker (φ : Localization.AtPrime (q.under P.Ring) →+* Localization.AtPrime q) =
+          Ideal.span (Set.range
+            (algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation)) ∧
+        ∀ r : P.Ring, φ (algebraMap P.Ring _ r) = algebraMap S _ (algebraMap P.Ring S r) :=
+    ⟨Localization.localAlgHom (q.under P.Ring) q (IsScalarTower.toAlgHom R P.Ring S) rfl,
+      P.localAlgHom_surjective q, P.ker_localAlgHom q,
+      Localization.localRingHom_to_map (q.under P.Ring) q _ rfl⟩
+  obtain ⟨e⟩ : Nonempty (Q ≃ₐ[P.Ring] Localization.AtPrime (q.under P.Ring)) :=
+    ⟨IsLocalization.algEquiv (q.under P.Ring).primeCompl _ _⟩
+  refine ⟨φ.comp (e.restrictScalars R).toAlgHom, hφ.comp e.surjective, ?_, fun r ↦ ?_⟩
+  · have h : algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation =
+        e.toRingEquiv.toRingHom ∘ algebraMap P.Ring Q ∘ P.relation :=
+      funext fun s ↦ (e.commutes (P.relation s)).symm
+    rw [h] at hker
+    refine (congrArg (Ideal.comap e.toRingEquiv.toRingHom) hker).trans ?_
+    rw [Set.range_comp, ← Ideal.map_span]
+    exact Ideal.comap_map_of_bijective e.toRingEquiv.toRingHom e.bijective
+  · exact (congrArg φ (e.commutes r)).trans (hmap r)
 
 end Localization
 
