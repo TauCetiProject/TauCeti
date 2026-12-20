@@ -32,7 +32,7 @@ after inversion of `ℓ` and after reduction modulo `ℓ`.
 
 * `TauCeti.isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero`: the criterion for a set of scalars.
 * `TauCeti.isZero_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for one scalar.
-* `TauCeti.isZero_iff_isZero_cone_natCast_smul_and_exists_natCast_smul_eq_zero`: the
+* `TauCeti.isZero_iff_isZero_cone_prime_smul_and_exists_ne_zero_natCast_smul_eq_zero`: the
   criterion for the prime numbers.
 * `TauCeti.isIso₁_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for a
   morphism.
@@ -90,7 +90,7 @@ theorem isZero_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero
 omit R [Semiring R] [Linear R C] in
 /-- **Detection by the prime numbers.** An object `X` is zero if and only if its reductions modulo
 all prime numbers are zero and it vanishes rationally. -/
-theorem isZero_iff_isZero_cone_natCast_smul_and_exists_natCast_smul_eq_zero
+theorem isZero_iff_isZero_cone_prime_smul_and_exists_ne_zero_natCast_smul_eq_zero
     (hP : (P.shiftClosure ℤ).rightOrthogonal ≤ IsZero) {X : C} :
     IsZero X ↔
       (∀ p : ℕ, p.Prime → ∀ (Z : C) (g : X ⟶ Z) (h : Z ⟶ X⟦(1 : ℤ)⟧),
