@@ -44,6 +44,15 @@ where `k` has the topology of the colimit of its finitely generated `ℤ_ℓ`-su
   `Representation.exists_fg_eventually_nhds_apply_mem`: values in finitely generated submodules,
   along a filter and locally.
 
+## Provenance
+
+The proof of `Representation.exists_forall_apply_eq_sum_character_of_nondegenerate` adapts the
+dual-span argument of
+`Representation.continuous_linearMap_apply_of_continuous_character_of_nondegenerate` in
+`TauCeti.RepresentationTheory.Continuous.FromCharacter`. That argument is adapted from
+`New.IsTraceNondeg.continuous_of_trace` in grh-lean (https://github.com/lsernau/grh-lean,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 ## References
 
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
