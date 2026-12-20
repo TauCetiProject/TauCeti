@@ -12,8 +12,9 @@ import TauCeti.LinearAlgebra.Projection
 /-!
 # A section for complementary pairs of chamber normals
 
-Suppose each basis vector has coordinates of one sign in every basis, as for simple
-coroots. Then the smallest face through a point agrees in all chambers containing it.
+Work over a linearly ordered field and suppose each basis vector has coordinates of one
+sign in every basis, as for simple coroots. Then all chambers containing a point agree
+on its smallest face by `Module.Basis.dualFaceAt_eq`.
 For complementary face normals `W` and `Z`, project the translation `δ` onto the
 annihilator of `W` along the annihilator of `Z`. The section takes `Module.Basis.dualFaceAt`
 at the projected point `x` and its translate `x - δ`. Each set is the smallest face
@@ -85,9 +86,9 @@ variable [CommRing 𝕜] [LE 𝕜] [AddCommGroup E] [Module 𝕜 E] [Fintype P] 
   (b : ∀ p, Basis (J p) 𝕜 E) (δ : Dual 𝕜 E)
 
 /-- Project `δ` onto the first annihilator along the second and take `dualFaceAt` at
-the projection and at its translate by `-δ`. Under sign coherence, each point lying
-in a chamber gives its smallest face there. A point outside all chambers gives the
-whole dual space. -/
+the projection and at its translate by `-δ`. Under the hypotheses of `dualFaceAt_eq`,
+including `PosMulStrictMono` and sign coherence, each point lying in a chamber gives
+its smallest face there. A point outside all chambers gives the whole dual space. -/
 def splittingSection (w : ↥(splittingNormals b)) : Set (Dual 𝕜 E) × Set (Dual 𝕜 E) :=
   let hc := Submodule.isCompl_dualAnnihilator _ _ ((mem_splittingNormals b).mp w.property).2.2
   let x := w.val.1.dualAnnihilator.projection w.val.2.dualAnnihilator hc δ
