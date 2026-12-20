@@ -16,6 +16,9 @@ This file shows that this comparison is compatible with the identifications
 `(CochainComplex.singleFunctors C).shiftIso n a a' : X[a'][n] ≅ X[a]` for `n + a = a'`, and with
 the commutation of `F` with the shift.
 
+The single-complex functor is scalar-linear for any semiring acting linearly on the
+preadditive category.
+
 ## Main results
 
 * `CochainComplex.singleMapHomologicalComplex_inv_app_comp_shiftIso`: the comparison of single
@@ -27,6 +30,17 @@ public section
 open CategoryTheory CategoryTheory.Limits ZeroObject
 
 namespace CochainComplex
+
+/-- The single-complex functor from a preadditive linear category is linear over any
+semiring of scalars. -/
+instance singleFunctor_linear (R C : Type*) [Semiring R] [Category* C] [Preadditive C]
+    [Linear R C] [HasZeroObject C] (n : ℤ) : (singleFunctor C n).Linear R where
+  map_smul f r := by
+    -- The cochain single functor abbreviates the single functor for the up complex shape.
+    change (HomologicalComplex.single C (.up ℤ) n).map (r • f) =
+      r • (HomologicalComplex.single C (.up ℤ) n).map f
+    ext
+    simp [HomologicalComplex.single]
 
 variable {C D : Type*} [Category C] [Category D] [Preadditive C] [Preadditive D]
   [HasZeroObject C] [HasZeroObject D] (F : C ⥤ D) [F.Additive]
