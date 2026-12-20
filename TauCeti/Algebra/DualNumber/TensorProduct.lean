@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.DualNumber.Basic
 
 /-!
 # Base change of the dual numbers
@@ -21,6 +22,10 @@ The statement and naming are modelled on Mathlib's `MvPolynomial.algebraTensorAl
 (in `Mathlib/RingTheory/PolynomialAlgebra.lean`), the coefficient algebra may be noncommutative.
 The construction here assembles the two directions from `Algebra.TensorProduct.lift` and
 `DualNumber.lift`.
+
+For an `R`-module `M` and a commutative `R`-algebra `B`, the last section splits an element of
+`B[ε] ⊗[R] M` into its constant part and `ε` times its `ε`-coefficient, both in `B ⊗[R] M`
+(`rTensor_inlAlgHom_fstHom_add_eps_smul_rTensor_inlAlgHom_sndHom`).
 -/
 
 public section
@@ -78,5 +83,58 @@ theorem dualNumberAlgebraTensorAlgEquiv_tmul_eps (a : A) :
 theorem dualNumberAlgebraTensorAlgEquiv_symm_eps :
     (dualNumberAlgebraTensorAlgEquiv R S A).symm ε = 1 ⊗ₜ ε := by
   simp [dualNumberAlgebraTensorAlgEquiv, lift_apply_apply]
+
+section Module
+
+/-! ### Splitting elements of `B[ε] ⊗[R] M` -/
+
+variable {B M : Type*} [CommSemiring B] [Algebra R B] [AddCommMonoid M] [Module R M]
+
+/-- `ε` times the image of `z` under the inclusion `B ⊗[R] M → B[ε] ⊗[R] M` along `b ↦ b` is the
+image of `z` along `b ↦ b ε`. -/
+theorem eps_smul_rTensor_inlAlgHom (z : B ⊗[R] M) :
+    (ε : B[ε]) • LinearMap.rTensor M (inlAlgHom R B B).toLinearMap z =
+      LinearMap.rTensor M ((inrHom B B).restrictScalars R) z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul b m =>
+    rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, smul_tmul', smul_eq_mul]
+    congr 1
+    ext <;> simp
+  | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+
+/-- An element of `B[ε] ⊗[R] M` is the sum of its constant part and `ε` times its
+`ε`-coefficient. -/
+theorem rTensor_inlAlgHom_fstHom_add_eps_smul_rTensor_inlAlgHom_sndHom (y : B[ε] ⊗[R] M) :
+    LinearMap.rTensor M (inlAlgHom R B B).toLinearMap
+        (LinearMap.rTensor M (fstHom R B B).toLinearMap y) +
+      (ε : B[ε]) • LinearMap.rTensor M (inlAlgHom R B B).toLinearMap
+        (LinearMap.rTensor M ((sndHom B B).restrictScalars R) y) = y := by
+  have h : (inlAlgHom R B B).toLinearMap ∘ₗ (fstHom R B B).toLinearMap +
+      (inrHom B B).restrictScalars R ∘ₗ (sndHom B B).restrictScalars R = LinearMap.id :=
+    LinearMap.ext inl_fst_add_inr_snd_eq
+  rw [eps_smul_rTensor_inlAlgHom, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
+    ← LinearMap.add_apply, ← LinearMap.rTensor_add, h, LinearMap.rTensor_id, LinearMap.id_apply]
+
+/-- The `ε`-coefficient of the image of `B ⊗[R] M` in `B[ε] ⊗[R] M` vanishes. -/
+@[simp]
+theorem rTensor_sndHom_rTensor_inlAlgHom (z : B ⊗[R] M) :
+    LinearMap.rTensor M ((sndHom B B).restrictScalars R)
+        (LinearMap.rTensor M (inlAlgHom R B B).toLinearMap z) = 0 := by
+  rw [← LinearMap.rTensor_comp_apply]
+  convert LinearMap.congr_fun (LinearMap.rTensor_zero (R := R) (N := B) (P := B) M) z
+  ext x
+  simp
+
+/-- The `ε`-coefficient of `ε` times the image of `z` is `z`. -/
+@[simp]
+theorem rTensor_sndHom_eps_smul_rTensor_inlAlgHom (z : B ⊗[R] M) :
+    LinearMap.rTensor M ((sndHom B B).restrictScalars R)
+        ((ε : B[ε]) • LinearMap.rTensor M (inlAlgHom R B B).toLinearMap z) = z := by
+  rw [eps_smul_rTensor_inlAlgHom, ← LinearMap.rTensor_comp_apply]
+  convert LinearMap.congr_fun (LinearMap.rTensor_id M B) z
+  ext x
+  simp
+
+end Module
 
 end TauCeti

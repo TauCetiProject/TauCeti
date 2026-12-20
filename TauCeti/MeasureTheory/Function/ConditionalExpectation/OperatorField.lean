@@ -310,9 +310,12 @@ theorem IsRelativeCondExp.clm_apply_of_forall (h : IsRelativeCondExp hm μ f g)
       AEStronglyMeasurable (fun ω ↦ v ω (u ω)) ν :=
     hu.clm_apply_of_forall fun x ↦ ((hv x).mono hm).aestronglyMeasurable
   -- A closed separable subspace `E₀` containing the values of `f` and `g`.
-  obtain ⟨E₀, hE₀c, hE₀, hfE₀, hgE₀⟩ :=
-    hf.aestronglyMeasurable.exists_isSeparable_submodule_ae_mem (R := ℝ)
-      (h.aestronglyMeasurable.mono hm)
+  obtain ⟨E₀, hE₀c, hE₀, hE₀mem⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := ℝ)
+    (f := ![f, g]) fun i ↦ by
+      fin_cases i
+      exacts [hf.aestronglyMeasurable, h.aestronglyMeasurable.mono hm]
+  have hfE₀ : ∀ᵐ ω ∂μ, f ω ∈ E₀ := hE₀mem 0
+  have hgE₀ : ∀ᵐ ω ∂μ, g ω ∈ E₀ := hE₀mem 1
   have : CompleteSpace E₀ := hE₀c.completeSpace_coe
   -- Test on a cover by `m`-measurable sets `A n` on which `f` is integrable and `v` is bounded
   -- by `n` on `E₀`.

@@ -119,8 +119,7 @@ iterate. -/
 theorem systemMatrix_inv_val_eq_companion_iff :
     ((M.systemMatrix h.basis)⁻¹).val = p.companion (n + 1) ↔
       ∀ i : Fin (n + 1), h.basis.repr (M.frobenius^[n + 1] v) i = -p.coeff i := by
-  have hb (i : Fin (n + 1)) : h.basis i = M.frobenius^[i.val] v := by
-    exact (congrFun h.coe_basis i).trans (congrFun (AddMonoid.End.coe_pow _ _ i.val) v)
+  have hb (i : Fin (n + 1)) : h.basis i = M.frobenius^[i.val] v := h.basis_apply i
   have hentry (i j : Fin (n + 1)) :
       ((M.systemMatrix h.basis)⁻¹).val i j = h.basis.repr (M.frobenius (h.basis j)) i := by
     rw [M.frobenius_basis h.basis j, Basis.repr_sum_self]
@@ -190,8 +189,7 @@ theorem existsUnique_iso_ofCompanion_iff (h₀ : IsUnit (p.coeff 0)) :
       _ = f.hom.f.hom (C.frobenius^[j.val] (d 0)) :=
         congrArg f.hom.f.hom (ofCompanion_iterate_basis p (σ := σ) h₀ j).symm
       _ = M.frobenius^[j.val] v := he f hf j.val
-      _ = h.basis j :=
-        ((congrFun h.coe_basis j).trans (congrFun (AddMonoid.End.coe_pow _ _ j.val) v)).symm
+      _ = h.basis j := (h.basis_apply j).symm
   have he_companion (hc : ∀ i : Fin (n + 1), h.basis.repr (M.frobenius^[n + 1] v) i =
       -p.coeff i) (j : Fin (n + 1)) :
       (ofCompanionIso p h h₀ hc).hom.hom.f.hom (d j) = h.basis j := by
@@ -205,10 +203,8 @@ theorem existsUnique_iso_ofCompanion_iff (h₀ : IsUnit (p.coeff 0)) :
       rw [← he e.hom he₀ (n + 1), hrel, map_sum]
       simp only [map_smul, he_basis e.hom he₀]
     rw [hsum, Basis.repr_sum_self]
-  · refine (he_companion hc 0).trans ?_
-    let D : AddMonoid.End M.carrier := M.frobenius.toAddMonoidHom
-    have hb : h.basis 0 = (D ^ (0 : ℕ)) v := congrFun h.coe_basis 0
-    simpa only [pow_zero, AddMonoid.End.one_apply] using hb
+  · exact (he_companion hc 0).trans
+      (by simpa only [Fin.val_zero, Function.iterate_zero, id_eq] using h.basis_apply 0)
   · intro e he₀
     apply Iso.ext
     apply hom_ext
