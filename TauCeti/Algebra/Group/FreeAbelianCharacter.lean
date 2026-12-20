@@ -43,7 +43,7 @@ subgroup.
   generators `ofAdd (single i 1)` generate `Multiplicative (σ →₀ ℤ)`.
 * `TauCeti.freeAbelianLift_ofAdd_single`, `TauCeti.freeAbelianLift_unique`: the lift of a
   commuting family is its unique extension.
-* `TauCeti.freeAbelianLift_comp`, `TauCeti.freeAbelianLift_eq_freeAbelianCharEquiv_symm`: the
+* `TauCeti.comp_freeAbelianLift`, `TauCeti.freeAbelianLift_eq_freeAbelianCharEquiv_symm`: the
   lift is natural in the target group, and into a commutative group it is the inverse of
   `TauCeti.freeAbelianCharEquiv`.
 
@@ -204,7 +204,7 @@ theorem freeAbelianLift_unique (c : σ → G) (hc : ∀ i j, Commute (c i) (c j)
 
 /-- Post-composing the lift of a commuting family with a homomorphism `ψ` gives the lift of the
 image family `ψ ∘ c`. -/
-theorem freeAbelianLift_comp {H : Type*} [Group H] (ψ : G →* H) (c : σ → G)
+theorem comp_freeAbelianLift {H : Type*} [Group H] (ψ : G →* H) (c : σ → G)
     (hc : ∀ i j, Commute (c i) (c j)) :
     ψ.comp (freeAbelianLift c hc) = freeAbelianLift (ψ ∘ c) fun i j ↦ (hc i j).map ψ :=
   freeAbelianLift_unique _ _ _ fun i ↦ by simp
