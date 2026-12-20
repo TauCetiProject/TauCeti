@@ -14,6 +14,7 @@ import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The locus where a torsion point of a group scheme is the identity
@@ -192,7 +193,7 @@ theorem _root_.MonoidHom.isClopen_zeroLocus_iSup_identityIdeal {P : Type*} [Grou
   rcases subsingleton_or_nontrivial A with _ | _
   · rw [Set.eq_empty_of_isEmpty (PrimeSpectrum.zeroLocus _)]
     exact isClopen_empty
-  have : Finite P := Nat.finite_of_card_ne_zero fun h ↦ hP.ne_zero (by simp [h])
+  have : Finite P := TauCeti.finite_of_natCast_card_ne_zero hP.ne_zero
   exact WithConv.isClopen_zeroLocus_iSup_identityIdeal fun γ ↦
     ⟨Nat.card P, hP, by rw [← map_pow, pow_card_eq_one', map_one]⟩
 
