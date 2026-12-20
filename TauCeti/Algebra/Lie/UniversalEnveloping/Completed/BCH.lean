@@ -156,7 +156,7 @@ theorem completedBCHToGroupLike_unique (f : d.completedBCHGroup ℒ →* G)
 theorem completedLog_completedBCHToGroupLike (g : d.completedBCHGroup ℒ) :
     (F).completedLog ⟨((completedBCHToGroupLike d ℒ g).val : (F).completion),
       sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
-        ℒ d.degree hneg hpos (completedBCHToGroupLike d ℒ g)⟩ =
+        ℒ d.degree hpos (completedBCHToGroupLike d ℒ g)⟩ =
         completedLieToU d ℒ ((d.completedBCHExp ℒ).symm g) := by
   simp only [coe_completedBCHToGroupLike, AlgFiltration.completedLog_completedExp]
 
@@ -207,7 +207,7 @@ theorem coe_completedBCHGroupLikeEquiv_completedBCHExp (x : d.completedLie ℒ) 
     completedLieToU d ℒ ((d.completedBCHExp ℒ).symm ((completedBCHGroupLikeEquiv d ℒ).symm u)) =
       (F).completedLog ⟨(u.val : (F).completion),
         sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
-          ℒ d.degree hneg hpos u⟩ := by
+          ℒ d.degree hpos u⟩ := by
   rw [← completedLog_completedBCHToGroupLike, ← completedBCHGroupLikeEquiv_apply,
     MulEquiv.apply_symm_apply]
 

@@ -145,7 +145,7 @@ theorem completedLieToU_mem_completionIdeal_one (x : d.completedLie ℒ) :
 theorem isCompletedPrimitive_completedLieToU (x : d.completedLie ℒ) :
     (F).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg)
       (completedLieToU d ℒ x) := by
-  refine isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ d.degree hneg (fun k => ?_)
+  refine isCompletedPrimitive_of_forall_exists_ι ℒ d.degree hneg (fun k => ?_)
   obtain ⟨a, ha⟩ := (d.degreeIdeal ℒ k).surjective_mkQ (π k x)
   exact ⟨a, by rw [projection_completedLieToU, ← ha, LieIdeal.mkQ_apply, truncatedLieToU_mk]⟩
 
@@ -233,7 +233,7 @@ theorem mem_range_completedLieToU_iff_isCompletedPrimitive (u : (F).completion) 
         (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) u := by
   refine ⟨by rintro ⟨x, rfl⟩; exact isCompletedPrimitive_completedLieToU d ℒ x, fun hu => ?_⟩
   rw [mem_range_completedLieToU_iff]; intro k
-  obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι_of_nonneg ℒ d.degree hneg).mp hu k
+  obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ d.degree hneg).mp hu k
   exact ⟨LieSubmodule.Quotient.mk y, by rw [truncatedLieToU_mk, hy]⟩
 
 /-- Over a commutative rational algebra, `completedLieToU` identifies `d.completedLie ℒ`
