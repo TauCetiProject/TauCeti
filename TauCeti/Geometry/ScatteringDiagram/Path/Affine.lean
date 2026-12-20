@@ -16,6 +16,7 @@ polygonal paths using Mathlib's `Prefunctor.mapPath`. Wall indices, affine
 crossing parameters and edge indices are retained, including repeated visits
 and simultaneous crossings. No finiteness, closedness, codimension or lattice
 hypothesis on the wall family is needed.
+The reindexed construction allows a wall bijection `r` with `W₂ (r a) = f '' W₁ a`.
 
 The construction uses Mathlib's affine-span transport and
 `ContinuousAffineEquiv.intrinsicFrontier_image` to transport singular support.

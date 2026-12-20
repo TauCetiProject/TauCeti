@@ -191,7 +191,7 @@ omit [MeasurableSpace X] in
 theorem preimage_firstEntrySet_sdiff (n : ℕ) :
     T ⁻¹' firstEntrySet T A B n \ A = firstEntrySet T A B (n + 1) := by
   ext x
-  simp only [Set.mem_sdiff, mem_preimage, mem_firstEntrySet_iff]
+  simp only [Set.mem_sdiff, mem_preimage, mem_firstEntrySet_iff, ← Function.iterate_succ_apply]
   constructor
   · rintro ⟨⟨h, hB⟩, hx⟩
     refine ⟨fun i hi ↦ ?_, hB⟩

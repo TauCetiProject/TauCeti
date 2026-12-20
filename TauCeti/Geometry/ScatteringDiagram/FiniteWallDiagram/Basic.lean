@@ -9,6 +9,8 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Affine
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.JointMeridian
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
+import TauCeti.Data.List.Forall2
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 
 /-!
 # Finite group-labelled wall diagrams and path products
@@ -87,11 +89,8 @@ def image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace
   normal Q := (D.normal ((C.wallImageEquiv e).symm Q)).comp e.toAffineEquiv.linear.symm.toLinearMap
   ker_normal Q := by
     obtain ⟨P, rfl⟩ := (C.wallImageEquiv e).surjective Q
-    rw [Equiv.symm_apply_apply, LinearMap.ker_comp, D.ker_normal, C.wallImageEquiv_coe]
-    have hmap := (affineSpan ℝ (P : Set V)).map_direction e.toAffineEquiv.toAffineMap
-    rw [AffineSubspace.map_span] at hmap
-    simp only [AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap] at hmap
-    rw [hmap, Submodule.map_equiv_eq_comap_symm]
+    rw [Equiv.symm_apply_apply, LinearMap.ker_comp, D.ker_normal,
+      C.direction_affineSpan_wallImageEquiv, Submodule.map_equiv_eq_comap_symm]
   label Q := D.label ((C.wallImageEquiv e).symm Q)
 
 @[simp] theorem rescale_normal
@@ -204,10 +203,12 @@ theorem pathProduct_eq_wallPathProduct
 @[simp] theorem pathProduct_relabel (f : H →* K) (p : AdmissiblePLPath x y) :
     (D.relabel f).pathProduct p = f (D.pathProduct p) :=
   (FreeGroup.lift_unique (f.comp (FreeGroup.lift D.label)) (by simp [relabel])).symm
+/-- Positive rescaling of every normal preserves path products. -/
 @[simp] theorem pathProduct_rescale (r : C.walls → ℝ) (hr : ∀ P, 0 < r P)
     (p : AdmissiblePLPath x y) : (D.rescale r hr).pathProduct p = D.pathProduct p := by
   simp [pathProduct_def, rescale, p.crossingWord_smul D.normal r hr]
 
+/-- Reversing selected normals and inverting their labels preserves path products. -/
 @[simp] theorem pathProduct_reorient (s : C.walls → Bool) (p : AdmissiblePLPath x y) :
     (D.reorient s).pathProduct p = D.pathProduct p := by
   let r : C.walls → ℝ := fun P => if s P then -1 else 1
@@ -220,6 +221,7 @@ theorem pathProduct_eq_wallPathProduct
   rw [pathProduct_def, pathProduct_def, hnorm, ← p.lift_crossingWord_smul_ite_inv D.normal
     (fun P => (D.ker_normal P).le) r hr, ← MonoidHom.comp_apply, hlift]
 
+/-- After removing walls with trivial labels, the restricted path has the original product. -/
 @[simp] theorem pathProduct_restrict (hW : C'.walls ⊆ C.walls)
     (hlabel : ∀ P : C.walls, P.val ∉ C'.walls → D.label P = 1) (p : AdmissiblePLPath x y) :
     (D.restrict hW).pathProduct ((WallComplement.restrictPrefunctor (fun P : C.walls => (P : Set V))
@@ -240,8 +242,28 @@ theorem pathProduct_eq_wallPathProduct
     ((FreeGroup.lift (D.image e).label).comp (FreeGroup.map (C.wallImageEquiv e)))
     (by simp [image])
 
+/-- Sufficiently small perturbations of all vertices preserve the path product. -/
+theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (D : FiniteWallDiagram C H)
+    {x y : WallComplement (fun P : C.walls => (P : Set V))} (p : AdmissiblePLPath x y) :
+    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
+      (q : AdmissiblePLPath x' y'),
+      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
+        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p := by
+  obtain ⟨ε, hε, hq⟩ := p.exists_pos_crossingWord_eq_of_forall₂_dist_lt D.normal
+    fun P => (D.ker_normal P).le
+  exact ⟨ε, hε, fun q hdist => by rw [pathProduct_def, pathProduct_def, hq q hdist]⟩
+
+/-- Path products depend only on the ambient vertex list. -/
+theorem pathProduct_eq_of_vertices_eq (D : FiniteWallDiagram C H)
+    {x y x' y' : WallComplement (fun P : C.walls => (P : Set V))}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
+    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
+    D.pathProduct p = D.pathProduct q := by
+  obtain ⟨ε, hε, hclose⟩ := D.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
+  exact (hclose q (hpq ▸ List.forall₂_same.mpr fun _ _ => by simpa using hε)).symm
+
 /-- A finite wall diagram is consistent when path products depend only on the endpoints. -/
-def IsConsistent : Prop :=
+@[expose] def IsConsistent : Prop :=
   ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
     D.pathProduct p = D.pathProduct q
 
@@ -251,7 +273,7 @@ theorem isConsistent_iff : D.IsConsistent ↔
       D.pathProduct p = D.pathProduct q := Iff.rfl
 
 /-- Consistency is equivalent to trivial transport around every loop. -/
-theorem isConsistent_iff_loops : D.IsConsistent ↔
+theorem isConsistent_iff_pathProduct_eq_one : D.IsConsistent ↔
     ∀ (x : WallComplement (fun P : C.walls => (P : Set V))) (p : AdmissiblePLPath x x),
       D.pathProduct p = 1 := by
   refine ⟨fun hD x p => by simpa using hD p .nil, fun hloops x y p q => ?_⟩
@@ -259,9 +281,10 @@ theorem isConsistent_iff_loops : D.IsConsistent ↔
   exact (inv_mul_eq_one.mp (by simpa only [pathProduct_comp, pathProduct_reverse] using he)).symm
 
 /-- It suffices to test loops based at a single allowed vertex. -/
-theorem isConsistent_iff_loops_at (b : WallComplement (fun P : C.walls => (P : Set V))) :
+theorem isConsistent_iff_pathProduct_eq_one_at
+    (b : WallComplement (fun P : C.walls => (P : Set V))) :
     D.IsConsistent ↔ ∀ p : AdmissiblePLPath b b, D.pathProduct p = 1 := by
-  rw [isConsistent_iff_loops]
+  rw [isConsistent_iff_pathProduct_eq_one]
   refine ⟨fun h => h b, fun h x p => ?_⟩
   obtain ⟨q⟩ := C.nonempty_admissiblePLPath b x
   have hp := h ((q.comp p).comp q.reverse)

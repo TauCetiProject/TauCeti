@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
+public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Equivalence
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
@@ -44,11 +45,7 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
 /-- Two complexes are equivalent if their products agree on all common admissible
 vertex lists. Each complex tests admissibility in its own wall family. -/
 def Equivalent (D : KSComplex s d ℒ C k) (D' : KSComplex s d ℒ E k) : Prop :=
-  ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
-    ⦃x' y' : WallComplement (fun P : E.walls => (P : Set V))⦄
-    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
-    p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
-      D.pathProduct p = D'.pathProduct q
+  D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram
 
 /-- Agreement of path products on all common admissible vertex lists gives equivalence. -/
 theorem Equivalent.of_pathProduct_eq
@@ -57,8 +54,9 @@ theorem Equivalent.of_pathProduct_eq
       (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
       p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
         D.pathProduct p = D'.pathProduct q) :
-    D.Equivalent D' :=
-  he
+    D.Equivalent D' := by
+  simpa only [Equivalent, FiniteWallDiagram.equivalent_iff, toFiniteWallDiagram_pathProduct]
+    using he
 
 /-- Equivalent complexes give the same product on paths with matching vertices. -/
 theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
@@ -66,30 +64,29 @@ theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
     {x' y' : WallComplement (fun P : E.walls => (P : Set V))}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
     (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
-    D.pathProduct p = D'.pathProduct q :=
-  he p q hpq
+    D.pathProduct p = D'.pathProduct q := by
+  simpa only [toFiniteWallDiagram_pathProduct] using he p q hpq
 
 /-- Equivalence depends only on the underlying labeled wall diagrams. -/
 theorem equivalent_iff_toFiniteWallDiagram :
     D.Equivalent D' ↔ D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram := by
-  simp only [Equivalent, FiniteWallDiagram.equivalent_iff, toFiniteWallDiagram_pathProduct]
+  exact Iff.rfl
 
 /-- A diagram is equivalent to itself. -/
 @[refl]
 theorem Equivalent.refl (D : KSComplex s d ℒ C k) : D.Equivalent D :=
-  equivalent_iff_toFiniteWallDiagram.mpr (FiniteWallDiagram.Equivalent.refl _)
+  FiniteWallDiagram.Equivalent.refl _
 
 /-- Equivalence of diagrams is symmetric. -/
 @[symm]
 theorem Equivalent.symm (he : D.Equivalent D') : D'.Equivalent D :=
-  equivalent_iff_toFiniteWallDiagram.mpr (equivalent_iff_toFiniteWallDiagram.mp he).symm
+  FiniteWallDiagram.Equivalent.symm he
 
 /-- Equivalence of diagrams is transitive. -/
 @[trans]
 theorem Equivalent.trans (h₁ : D.Equivalent D') (h₂ : D'.Equivalent D'') :
     D.Equivalent D'' :=
-  equivalent_iff_toFiniteWallDiagram.mpr
-    ((equivalent_iff_toFiniteWallDiagram.mp h₁).trans (equivalent_iff_toFiniteWallDiagram.mp h₂))
+  FiniteWallDiagram.Equivalent.trans h₁ h₂
 
 /-- Equivalence can be tested on single affine segments admissible for both complexes. -/
 theorem equivalent_iff_pathProduct_toPath_eq :
@@ -101,7 +98,9 @@ theorem equivalent_iff_pathProduct_toPath_eq :
   constructor
   · intro he x y x' y' e f hx hy
     exact he.pathProduct_eq e.toPath f.toPath (by simp [hx, hy])
-  · intro hseg x y x' y' p
+  · intro hseg
+    apply Equivalent.of_pathProduct_eq
+    intro x y x' y' p
     induction p generalizing y' with
     | nil =>
       intro q hpq
@@ -125,11 +124,23 @@ theorem equivalent_iff_pathProduct_toPath_eq :
         rw [← Quiver.Path.comp_toPath_eq_cons, ← Quiver.Path.comp_toPath_eq_cons,
           pathProduct_comp, pathProduct_comp, hseg e f hu hpq.2, ih q hpq.1]
 
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+
+/-- Applying the same homomorphism to both label families preserves equivalence. -/
+theorem Equivalent.mapLabels {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}
+    (he : D.Equivalent D')
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    (D.mapLabels φ hφ).Equivalent (D'.mapLabels φ hφ) := by
+  rw [Equivalent, toFiniteWallDiagram_mapLabels, toFiniteWallDiagram_mapLabels]
+  exact FiniteWallDiagram.Equivalent.relabel he φ
+
 /-- Projecting labels preserves equivalence of finite complexes. -/
 theorem Equivalent.truncate {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}
     (he : D.Equivalent D') (hkl : k ≤ l) : (D.truncate hkl).Equivalent (D'.truncate hkl) := by
-  intro x y x' y' p q hpq
-  rw [pathProduct_truncate, pathProduct_truncate, he.pathProduct_eq p q hpq]
+  rw [truncate_eq_mapLabels, truncate_eq_mapLabels]
+  exact he.mapLabels _ _
 
 /-- Two consistent complexes are equivalent exactly when their transports agree between
 any two ambient points allowed in both complexes. -/

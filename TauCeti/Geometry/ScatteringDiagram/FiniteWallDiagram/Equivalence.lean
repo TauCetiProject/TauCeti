@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Basic
 import TauCeti.Data.List.Forall2
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Coarsening
-import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 
 /-!
@@ -43,29 +42,9 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
   {i : N →+ V} {h : Toric.IsIntegralLattice i}
   {C C' C'' : FinitePolyhedralComplex h} {H K : Type*} [Group H] [Group K]
 
-/-- Sufficiently small perturbations of all vertices preserve the path product. -/
-theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (D : FiniteWallDiagram C H)
-    {x y : WallComplement (fun P : C.walls => (P : Set V))} (p : AdmissiblePLPath x y) :
-    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
-      (q : AdmissiblePLPath x' y'),
-      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
-        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p := by
-  obtain ⟨ε, hε, hq⟩ := p.exists_pos_crossingWord_eq_of_forall₂_dist_lt D.normal
-    fun P => (D.ker_normal P).le
-  exact ⟨ε, hε, fun q hdist => by rw [pathProduct_def, pathProduct_def, hq q hdist]⟩
-
-/-- Path products depend only on the ambient vertex list. -/
-theorem pathProduct_eq_of_vertices_eq (D : FiniteWallDiagram C H)
-    {x y x' y' : WallComplement (fun P : C.walls => (P : Set V))}
-    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
-    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
-    D.pathProduct p = D.pathProduct q := by
-  obtain ⟨ε, hε, hclose⟩ := D.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
-  exact (hclose q (hpq ▸ List.forall₂_same.mpr fun _ _ => by simpa using hε)).symm
-
 /-- Two diagrams are equivalent when their path products agree on all matching admissible vertex
 lists, with each diagram testing admissibility in its own wall family. -/
-def Equivalent (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H) : Prop :=
+@[expose] def Equivalent (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H) : Prop :=
   ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
     ⦃x' y' : WallComplement (fun P : C'.walls => (P : Set V))⦄
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
@@ -97,9 +76,7 @@ variable {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H} {F : FiniteWal
   obtain ⟨η, hη, hq⟩ := F.exists_pos_pathProduct_eq_of_forall₂_dist_lt q
   obtain ⟨n, v, hv, hr⟩ := WallComplement.exists_admissibleChains_forall₂_dist_lt
     (fun j (P : (A j).walls) => (P : Set V))
-    (fun j P => (A j).isConvexPolyhedron
-      (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1)
-    (fun _ P => (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2)
+    (fun j P => (A j).isConvexPolyhedron_wall P) (fun j P => (A j).finrank_wall P)
     (l := p.vertices.map WallComplement.val) (by simpa using p.vertices_ne_nil) (lt_min hε hη)
   obtain ⟨_, _, r₀, hv₀⟩ := WallComplement.exists_path_of_mem_admissibleChains
     (by simpa [A] using hv 0 : v ∈ admissibleChains (fun P : C.walls => (P : Set V)) n)
@@ -138,8 +115,8 @@ private theorem exists_common_vertex (C C' : FinitePolyhedralComplex h) :
     ∃ b : WallComplement (fun P : C'.walls => (P : Set V)), ∀ P : C.walls, b.val ∉ (P : Set V) := by
   let := h.finiteDimensional; let A : Fin 2 → FinitePolyhedralComplex h := ![C, C']
   have hpoly j (P : (A j).walls) :=
-    (A j).isConvexPolyhedron (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-  have hdim j (P : (A j).walls) := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
+    (A j).isConvexPolyhedron_wall P
+  have hdim j (P : (A j).walls) := (A j).finrank_wall P
   obtain ⟨w₀, hw₀⟩ := (WallComplement.dense_iInter_admissibleChains
     (fun j (P : (A j).walls) => (P : Set V)) hpoly hdim 0).nonempty
   let bC : WallComplement (fun P : C.walls => (P : Set V)) :=
@@ -161,8 +138,8 @@ private theorem exists_admissible_loops_forall₂_dist_lt
   intro bC
   let := h.finiteDimensional; let A : Fin 2 → FinitePolyhedralComplex h := ![C, C']
   have hpoly j (P : (A j).walls) :=
-    (A j).isConvexPolyhedron (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-  have hdim j (P : (A j).walls) := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
+    (A j).isConvexPolyhedron_wall P
+  have hdim j (P : (A j).walls) := (A j).finrank_wall P
   have hnot : ∀ j (P : (A j).walls), bE.val ∉ (P : Set V) := fun j P => by
     fin_cases j; exacts [bC.notMem P, bE.notMem P]
   let l := (q.vertices.map WallComplement.val).tail.concat (q.cons e).end.val
@@ -195,7 +172,7 @@ private theorem exists_admissible_loops_forall₂_dist_lt
 /-- Consistency is preserved by equivalence, even when the complexes differ. -/
 theorem Equivalent.isConsistent (hDE : D.Equivalent E) (hc : D.IsConsistent) : E.IsConsistent := by
   obtain ⟨bE, hb⟩ := exists_common_vertex C C'
-  refine (E.isConsistent_iff_loops_at bE).mpr fun p => ?_
+  refine (E.isConsistent_iff_pathProduct_eq_one_at bE).mpr fun p => ?_
   cases p with
   | nil => simp
   | cons q last =>
@@ -205,7 +182,7 @@ theorem Equivalent.isConsistent (hDE : D.Equivalent E) (hc : D.IsConsistent) : E
       obtain ⟨ε, hε, hst⟩ := E.exists_pos_pathProduct_eq_of_forall₂_dist_lt ((q.cons e).cons last)
       obtain ⟨qC, qE, heq, hcl⟩ := exists_admissible_loops_forall₂_dist_lt bE hb q e last hε
       rw [← hst qE hcl, ← hDE qC qE heq]
-      exact D.isConsistent_iff_loops.mp hc _ qC
+      exact D.isConsistent_iff_pathProduct_eq_one.mp hc _ qC
 
 /-- Equivalent diagrams are consistent simultaneously. -/
 theorem Equivalent.isConsistent_iff (hDE : D.Equivalent E) : D.IsConsistent ↔ E.IsConsistent :=
@@ -246,9 +223,11 @@ theorem pathProduct_eq [Group H] {E : FiniteWallDiagram C' H} {D : FiniteWallDia
     (fun Q P hQP => by rw [ite_eq_left (hED.exists_pos_normal_eq_smul Q P hQP),
       hED.label_eq_of_subset Q P hQP]) hED.label_eq_one q hpq
 
+/-- A refinement is equivalent to the original diagram. -/
 theorem equivalent [Group H] {E : FiniteWallDiagram C' H} {D : FiniteWallDiagram C H}
     (hED : E.IsCompatibleRefinement D) : E.Equivalent D :=
   fun {_ _ _ _} p q hpq => hED.pathProduct_eq p q hpq
+/-- Refinement preserves and reflects consistency. -/
 theorem isConsistent_iff [Group H] {E : FiniteWallDiagram C' H} {D : FiniteWallDiagram C H}
     (hED : E.IsCompatibleRefinement D) : E.IsConsistent ↔ D.IsConsistent :=
   hED.equivalent.isConsistent_iff

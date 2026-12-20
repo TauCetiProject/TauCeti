@@ -17,6 +17,7 @@ images of faces, and rational normals are transported by the existing presentati
 translation of `e` and the offsets of the presentations are arbitrary). The image complex has
 support `e '' C.support` (`TauCeti.FinitePolyhedralComplex.support_image`), and transport preserves
 weak refinements, subdivisions, subcomplexes and the cells of each ambient codimension.
+The induced bijection `C.walls ≃ (C.image e).walls` sends each wall to its image.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -212,5 +213,14 @@ def wallImageEquiv : C.walls ≃ (C.image e).walls where
 /-- The inverse wall correspondence takes the preimage under the affine equivalence. -/
 @[simp] theorem wallImageEquiv_symm_coe (Q : (C.image e).walls) :
     (((C.wallImageEquiv e).symm Q : C.walls) : Set V) = e.symm '' (Q : Set V') := (rfl)
+
+/-- The direction of a transported wall is the linear image of its original direction. -/
+theorem direction_affineSpan_wallImageEquiv (P : C.walls) :
+    (affineSpan ℝ (C.wallImageEquiv e P : Set V')).direction =
+      (affineSpan ℝ (P : Set V)).direction.map e.toAffineEquiv.linear.toLinearMap := by
+  rw [C.wallImageEquiv_coe]
+  have hmap := (affineSpan ℝ (P : Set V)).map_direction e.toAffineEquiv.toAffineMap
+  rw [AffineSubspace.map_span] at hmap
+  simpa only [AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap] using hmap
 
 end TauCeti.FinitePolyhedralComplex

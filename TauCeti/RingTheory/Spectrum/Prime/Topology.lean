@@ -293,4 +293,13 @@ theorem isDomain_of_isReduced_of_irreducibleSpace (S : Type*) [CommRing S] [IsRe
   rw [nilradical_eq_zero, Ideal.zero_eq_bot] at h
   exact .of_bot_isPrime S
 
+open IsLocalRing in
+/-- A prime of `R` contains the maximal ideal exactly when it is the closed point of `Spec R`,
+because the maximal ideal is maximal. -/
+theorem maximalIdeal_le_asIdeal_iff [IsLocalRing R] (x : PrimeSpectrum R) :
+    maximalIdeal R ≤ x.asIdeal ↔ x = closedPoint R := by
+  rw [PrimeSpectrum.ext_iff, closedPoint]
+  exact ⟨fun h ↦ ((maximalIdeal.isMaximal R).eq_of_le x.isPrime.ne_top h).symm,
+    fun h ↦ h.symm.le⟩
+
 end PrimeSpectrum

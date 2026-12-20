@@ -48,7 +48,8 @@ finite expectation by the exponential moment bound; so the expansion may be inte
 term, and the factorial count moments integrate to the integrals of the kernel determinants over
 the products of the windows (`TauCeti.IsDeterminantal.integral_prod_descFactorial_count`).
 Expanding `∏ₚ g (x p)` over the assignments turns the resulting series
-into the Fredholm series of `-K(x, y) g(y)`.
+into the Fredholm series of `-K(x, y) g(y)`
+(`TauCeti.neg_one_pow_div_factorial_mul_integral_det_submatrix_neg_mul_sum_indicator`).
 
 ## Main results
 
@@ -159,6 +160,31 @@ private theorem det_submatrix_neg_mul_sum_indicator {m k : ℕ} (K : S → S →
     obtain ⟨p, hp⟩ : ∃ p, x p ∉ B (c p) := by simpa [Set.mem_pi] using hx
     rw [Finset.prod_eq_zero (Finset.mem_univ p) (indicator_of_notMem hp _), zero_mul]
 
+omit [TopologicalSpace S] in
+/-- **The Fredholm terms of `-K(x, y) g(y)`**, `g = ∑ⱼ w j 1_{B j}`, as sums over the assignments
+`c` of the points to the measurable windows: if the kernel determinants of `K` are integrable
+with respect to `ν` on every box `B (c 0) × ⋯ × B (c (k - 1))`, then `(-1) ^ k / k!` times the
+integral of `det [-K (xₚ, x_q) g (x_q)]` is
+`(1 / k!) ∑_c (∏ₚ w (c p)) ∫_{B (c 0) × ⋯ × B (c (k - 1))} det [K (xₚ, x_q)] dν`. -/
+theorem neg_one_pow_div_factorial_mul_integral_det_submatrix_neg_mul_sum_indicator {m k : ℕ}
+    {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j)) {ν : Measure (Fin k → S)}
+    (hint : ∀ c : Fin k → Fin m, IntegrableOn (fun x ↦ ((Matrix.of K).submatrix x x).det)
+      (univ.pi fun p ↦ B (c p)) ν) (w : Fin m → 𝕜) :
+    (-1) ^ k / k.factorial * ∫ x, ((Matrix.of fun x y ↦
+      -(K x y * ∑ j, (B j).indicator (fun _ ↦ w j) y)).submatrix x x).det ∂ν =
+      (k.factorial : 𝕜)⁻¹ * ∑ c : Fin k → Fin m, (∏ p, w (c p)) *
+        ∫ x in univ.pi fun p ↦ B (c p), ((Matrix.of K).submatrix x x).det ∂ν := by
+  have hbox (c : Fin k → Fin m) : MeasurableSet (univ.pi fun p ↦ B (c p)) :=
+    MeasurableSet.univ_pi fun p ↦ hB (c p)
+  simp_rw [det_submatrix_neg_mul_sum_indicator K B w]
+  rw [integral_const_mul, integral_finsetSum _ fun c _ ↦
+    ((hint c).integrable_indicator (hbox c)).const_mul _, ← mul_assoc]
+  congr 1
+  · rw [div_mul_eq_mul_div, ← mul_pow]
+    simp
+  · refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [integral_const_mul, integral_indicator (hbox c)]
+
 namespace IsDeterminantal
 
 /-- Absolute convergence of the expansion of `∏ⱼ (1 + w j) ^ N(B j)` in factorial count moments:
@@ -263,25 +289,13 @@ theorem integral_prod_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDetermina
         (μ.restrict (⋃ j, B j)) := by
   rw [h.integral_prod_pow_count_eq_tsum hK hB hBc hd hfin z, fredholmDet_restrict]
   refine tsum_congr fun k ↦ ?_
-  -- Each box lies in `Wᵏ`, so integrating its indicator over `Wᵏ` integrates over the box.
-  have hbox (c : Fin k → Fin m) : MeasurableSet (univ.pi fun p ↦ B (c p)) :=
-    MeasurableSet.univ_pi fun p ↦ hB (c p)
-  have hint (c : Fin k → Fin m) : Integrable ((univ.pi fun p ↦ B (c p)).indicator
-      fun x ↦ ((Matrix.of K).submatrix x x).det)
-        ((Measure.pi fun _ ↦ μ).restrict (univ.pi fun _ : Fin k ↦ ⋃ j, B j)) :=
-    ((hK.integrableOn_det h.measurable_kernel _ fun p ↦ hfin (c p)).integrable_indicator
-      (hbox c)).restrict
-  have hval (c : Fin k → Fin m) : ∫ x, (univ.pi fun p ↦ B (c p)).indicator
-      (fun x ↦ ((Matrix.of K).submatrix x x).det) x
-        ∂(Measure.pi fun _ ↦ μ).restrict (univ.pi fun _ : Fin k ↦ ⋃ j, B j) =
-      ((∫ x in univ.pi fun p ↦ B (c p), RCLike.re ((Matrix.of K).submatrix x x).det
-        ∂(Measure.pi fun _ ↦ μ) : ℝ) : 𝕜) := by
-    rw [integral_indicator (hbox c), Measure.restrict_restrict (hbox c),
-      inter_eq_left.2 (pi_mono fun p _ ↦ subset_iUnion B (c p)), h.setIntegral_det_eq_ofReal]
-  simp_rw [det_submatrix_neg_mul_sum_indicator K B (fun j ↦ z j - 1)]
-  rw [integral_const_mul, integral_finsetSum _ fun c _ ↦ (hint c).const_mul _]
-  simp_rw [integral_const_mul, hval]
-  rw [← mul_assoc, div_mul_eq_mul_div, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_div]
+  rw [neg_one_pow_div_factorial_mul_integral_det_submatrix_neg_mul_sum_indicator hB
+    fun c ↦ (hK.integrableOn_det h.measurable_kernel _ fun p ↦ hfin (c p)).restrict]
+  refine congrArg _ (Finset.sum_congr rfl fun c _ ↦ congrArg _ ?_)
+  -- Each box lies in `Wᵏ`, so integrating over it with respect to `μᵏ` restricted to `Wᵏ`
+  -- integrates over it with respect to `μᵏ`.
+  rw [Measure.restrict_restrict (MeasurableSet.univ_pi fun p ↦ hB (c p)),
+    inter_eq_left.2 (pi_mono fun p _ ↦ subset_iUnion B (c p)), h.setIntegral_det_eq_ofReal]
 
 /-- **The generating function of a count is a Fredholm determinant.** For an almost everywhere
 positive semidefinite kernel whose diagonal has finite integral over a bounded window `W`, and

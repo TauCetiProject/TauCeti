@@ -14,6 +14,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Functions on the line that are affine off a finite set
@@ -78,10 +80,7 @@ theorem AffineOffFinset.exists_eq_mul_add (hg : AffineOffFinset g s) {a b : ℝ}
 /-- The sum of a function affine off `s` and one affine off `t` is affine off `s ∪ t`. -/
 theorem AffineOffFinset.add (hg : AffineOffFinset g s) (hh : AffineOffFinset h t) :
     AffineOffFinset (fun x => g x + h x) (s ∪ t) := by
-  refine affineOffFinset_iff_forall_notMem.2 fun a b hab => ?_
-  obtain ⟨c, e, hce⟩ := hg.exists_eq_mul_add fun z hz => hab z (Finset.mem_union_left t hz)
-  obtain ⟨c', e', hce'⟩ := hh.exists_eq_mul_add fun z hz => hab z (Finset.mem_union_right s hz)
-  exact ⟨c + c', e + e', fun x hx => by simp only [hce x hx, hce' x hx]; ring⟩
+  simpa using hg.mul_add_mul hh 1 1
 
 /-- A constant multiple of a function affine off `s` is affine off `s`. -/
 theorem AffineOffFinset.const_mul (hg : AffineOffFinset g s) (r : ℝ) :
@@ -126,38 +125,22 @@ private theorem injOn_card_filter_lt_signChanges (hg : AffineOffFinset g s) :
     InjOn (fun z => (s.filter (· < z)).card) (signChanges g s) := by
   -- Two distinct sign changes `z₁ < z₂` with no point of `s` between them lie in an interval
   -- avoiding `s`, where `g` is affine with two zeros, hence zero, contradicting `z₁`.
-  suffices key : ∀ z₁ ∈ signChanges g s, ∀ z₂ ∈ signChanges g s, z₁ < z₂ →
-      (s.filter (· < z₁)).card ≠ (s.filter (· < z₂)).card by
-    intro z₁ hz₁ z₂ hz₂ h
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact key z₁ hz₁ z₂ hz₂ hlt h
-    · exact key z₂ hz₂ z₁ hz₁ hlt h.symm
-  rintro z₁ ⟨hz₁s, hgz₁, hz₁⟩ z₂ ⟨hz₂s, hgz₂, -⟩ hlt hcard
-  have hsub : s.filter (· < z₁) ⊆ s.filter (· < z₂) :=
-    fun w hw => by
-      simp only [Finset.mem_filter] at hw ⊢
-      exact ⟨hw.1, hw.2.trans hlt⟩
-  have heq := Finset.eq_of_subset_of_card_le hsub hcard.ge
-  have hIcc : ∀ w ∈ s, w ∉ Icc z₁ z₂ := by
-    intro w hw ⟨h₁, h₂⟩
-    have hw₂ : w < z₂ := lt_of_le_of_ne h₂ fun h => hz₂s (h ▸ hw)
-    have : w ∈ s.filter (· < z₁) := heq ▸ Finset.mem_filter.2 ⟨hw, hw₂⟩
-    exact (Finset.mem_filter.1 this).2.not_ge h₁
+  refine s.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq
+    (Set.disjoint_left.2 fun z hz => hz.1) ?_
+  intro z₁ z₂ hz₁ hz₂ hseg
+  by_contra hne
+  wlog hlt : z₁ < z₂ generalizing z₁ z₂
+  · exact this hz₂ hz₁ (uIcc_comm z₁ z₂ ▸ hseg) (Ne.symm hne)
+      (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  obtain ⟨-, hgz₁, hz₁⟩ := hz₁
+  obtain ⟨-, hgz₂, -⟩ := hz₂
   -- Enlarge `[z₁, z₂]` to an open interval `(a, b)` avoiding `s`.
   have hopen : IsOpen (↑s : Set ℝ)ᶜ := s.finite_toSet.isClosed.isOpen_compl
-  obtain ⟨a, b₁, hz₁ab, hsub₁⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hopen.mem_nhds hz₁s)
-  obtain ⟨a₂, b, hz₂ab, hsub₂⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hopen.mem_nhds hz₂s)
-  have hab : ∀ w ∈ s, w ∉ Ioo a b := by
-    intro w hw hwab
-    rcases le_or_gt w z₁ with h₁ | h₁
-    · exact hsub₁ ⟨hwab.1, h₁.trans_lt hz₁ab.2⟩ (Finset.mem_coe.2 hw)
-    rcases le_or_gt z₂ w with h₂ | h₂
-    · exact hsub₂ ⟨hz₂ab.1.trans_le h₂, hwab.2⟩ (Finset.mem_coe.2 hw)
-    · exact hIcc w hw ⟨h₁.le, h₂.le⟩
+  obtain ⟨a, b, hinterval, hcomplement⟩ := hopen.exists_Ioo_subset_of_uIcc_subset hseg
+  have hab : ∀ w ∈ s, w ∉ Ioo a b := fun w hw hwab => hcomplement hwab (Finset.mem_coe.2 hw)
   obtain ⟨c, e, hce⟩ := hg.exists_eq_mul_add hab
-  have hm₁ : z₁ ∈ Ioo a b := ⟨hz₁ab.1, hlt.trans hz₂ab.2⟩
-  have hm₂ : z₂ ∈ Ioo a b := ⟨hz₁ab.1.trans hlt, hz₂ab.2⟩
+  have hm₁ : z₁ ∈ Ioo a b := hinterval left_mem_uIcc
+  have hm₂ : z₂ ∈ Ioo a b := hinterval right_mem_uIcc
   have h₁ : c * z₁ + e = 0 := (hce z₁ hm₁).symm.trans hgz₁
   have h₂ : c * z₂ + e = 0 := (hce z₂ hm₂).symm.trans hgz₂
   have hc : c = 0 := by

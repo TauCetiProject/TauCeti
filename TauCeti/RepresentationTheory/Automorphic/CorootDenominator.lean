@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Basis.Submodule
 public import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.Data.Finset.Equiv
 import TauCeti.LinearAlgebra.Basis.Block
+import TauCeti.LinearAlgebra.Determinant.Update
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -187,6 +188,18 @@ theorem arthurTheta_eq_mul_arthurThetaReduced :
   rw [arthurTheta_def, arthurThetaReduced_def, ← mul_div_assoc,
     ← mul_prod_erase _ _ (mem_univ i)]
 
+/-- Expand an evaluation against the reciprocal denominator into contributions from the
+individual coroots. Each contribution uses the denominator with that coroot deleted. -/
+theorem mul_inv_arthurTheta_eq_sum (hξ : ∀ i, ξ (b i) ≠ 0) (z : E) :
+    ξ z * (b.arthurTheta μ ξ)⁻¹ =
+      ∑ i, algebraMap ℝ K (b.coord i z) / b.arthurThetaReduced μ i ξ := by
+  have hz := congrArg ξ (b.sum_repr z)
+  rw [map_sum] at hz
+  conv_lhs => rw [← hz, sum_mul]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, Algebra.smul_def, coord_apply, b.arthurTheta_eq_mul_arthurThetaReduced μ i,
+    ← div_eq_mul_inv, mul_comm (ξ (b i)), mul_div_mul_right _ _ (hξ i)]
+
 /-- The lattice used to normalize the reduced product still contains all the coroots. -/
 theorem arthurThetaReduced_eq_prod_div_covolume :
     b.arthurThetaReduced μ i ξ =
@@ -198,6 +211,39 @@ theorem arthurThetaReduced_eq_prod_div_covolume :
     (b.reindex e).arthurThetaReduced μ j ξ = b.arthurThetaReduced μ (e.symm j) ξ := by
   simp only [arthurThetaReduced_def, addHaar_reindex]
   exact congrArg (· / _) (prod_equiv e.symm (by simp) fun k _ ↦ by rw [reindex_apply])
+
+/-- Exchanging one coroot for a vector on the other side of the span of the remaining
+coroots negates the ratio of the corresponding coordinate to the reduced denominator.
+There is no regularity condition on the spectral parameter in this identity. -/
+theorem coord_div_arthurThetaReduced_eq_neg [Fintype κ] [DecidableEq κ] (a : Basis κ ℝ E)
+    (i : ι) (e : ι ≃ κ) (he : ∀ j, j ≠ i → a (e j) = b j) (hn : b.coord i (a (e i)) < 0)
+    (z : E) :
+    algebraMap ℝ K (b.coord i z) / b.arthurThetaReduced μ i ξ =
+      -(algebraMap ℝ K (a.coord (e i) z) / a.arthurThetaReduced μ (e i) ξ) := by
+  let c := a.reindex e.symm
+  suffices algebraMap ℝ K (b.coord i z) / b.arthurThetaReduced μ i ξ =
+      -(algebraMap ℝ K (c.coord i z) / c.arthurThetaReduced μ i ξ) by
+    simpa only [c, coord_apply, repr_reindex_apply, arthurThetaReduced_reindex,
+      Equiv.symm_symm] using this
+  have hm (j : ι) (hj : j ≠ i) : c j = b j := by simp [c, he j hj]
+  -- Cramer's rule uses the same updated determinant for both coordinates.
+  have hc (x : E) : b.det c * c.coord i x = b.coord i x := by
+    have hup : Function.update c i x = Function.update b i x := by
+      ext j
+      by_cases hj : j = i
+      · simp [hj]
+      simp [hj, hm j hj]
+    rw [det_mul_coord_eq_det_update, hup, ← det_mul_coord_eq_det_update, det_self, one_mul]
+  have hs : b.det c < 0 := by
+    have hr : b.coord i (c i) < 0 := by simpa only [c, reindex_apply, Equiv.symm_symm] using hn
+    rw [← hc] at hr
+    simpa [coord_apply] using hr
+  have hp : ∏ j ∈ univ.erase i, ξ (c j) = ∏ j ∈ univ.erase i, ξ (b j) :=
+    prod_congr rfl fun j hj ↦ congrArg ξ (hm j (mem_erase.mp hj).1)
+  simp only [arthurThetaReduced_eq_prod_div_covolume, div_div_eq_mul_div]
+  rw [hp, covolume_span_eq_abs_det_mul b c, abs_of_neg hs, ← hc]
+  simp only [map_mul, map_neg, neg_mul, mul_neg, neg_div, neg_neg]
+  ring
 
 /-- In rank one the reduced denominator is the reciprocal covolume, even at zero. -/
 @[simp] theorem arthurThetaReduced_of_subsingleton [Subsingleton ι] :

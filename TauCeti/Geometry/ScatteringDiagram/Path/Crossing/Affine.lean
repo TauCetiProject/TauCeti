@@ -43,10 +43,12 @@ def pathPreimage : WallComplement (fun Q : (C.image e).walls => (Q : Set V')) те
 @[simp] theorem pathPreimage_obj_val
     (x : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))) :
     ((C.pathPreimage e).obj x).val = e.symm x.val := by simp [pathPreimage]
+/-- Path transport maps the vertex list by the ambient equivalence. -/
 theorem vertices_pathImage {x y : WallComplement (fun P : C.walls => (P : Set V))}
     (p : AdmissiblePLPath x y) : ((C.pathImage e).mapPath p).vertices.map WallComplement.val =
       (p.vertices.map WallComplement.val).map e := by
   simp only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def, pathImage_obj_val]
+/-- Reverse transport maps the vertex list by the inverse equivalence. -/
 theorem vertices_pathPreimage {x y : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))}
     (p : AdmissiblePLPath x y) : ((C.pathPreimage e).mapPath p).vertices.map WallComplement.val =
       (p.vertices.map WallComplement.val).map e.symm := by

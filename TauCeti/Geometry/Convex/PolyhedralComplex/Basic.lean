@@ -321,9 +321,19 @@ theorem mem_cellsOfCodimension {C : FinitePolyhedralComplex h} {k : ℕ} {P : Se
 noncomputable abbrev walls (C : FinitePolyhedralComplex h) : Finset (Set V) :=
   C.cellsOfCodimension 1
 
+/-- A wall is a convex polyhedron. -/
+theorem isConvexPolyhedron_wall (C : FinitePolyhedralComplex h) (P : C.walls) :
+    TauCeti.IsConvexPolyhedron (P : Set V) :=
+  C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1
+
+/-- The affine span of a wall has codimension one. -/
+theorem finrank_wall (C : FinitePolyhedralComplex h) (P : C.walls) :
+    Module.finrank ℝ (affineSpan ℝ (P : Set V)).direction + 1 = Module.finrank ℝ V :=
+  (mem_cellsOfCodimension.mp P.property).2
+
 /-- Every wall of a finite polyhedral complex is closed. -/
 theorem isClosed_wall (C : FinitePolyhedralComplex h) (P : C.walls) : IsClosed (P : Set V) :=
-  (C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1).isClosed
+  (C.isConvexPolyhedron_wall P).isClosed
 
 /-- If the kernel of a real linear functional lies in a wall's direction, it equals that
 direction because the wall has codimension one. -/
