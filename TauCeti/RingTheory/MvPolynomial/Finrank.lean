@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Dimension of homogeneous and bounded-degree polynomials
@@ -212,16 +213,18 @@ section HilbertFunction
 
 variable {σ k : Type*} [Field k]
 
-/-- For relatively prime `P` and `Q ≠ 0` of total degrees `D` and `E`, the multiples
+/-- For relatively prime `P` and `Q` of total degrees `D` and `E`, the multiples
 `P V_{n + E}` and `Q V_{n + D}` of polynomials of bounded total degree meet in `P Q V_n`: if
 `P a = Q b`, then `Q ∣ a`. -/
 theorem map_mulLeft_inf_map_mulLeft_le {P Q : MvPolynomial σ k} (hPQ : IsRelPrime P Q)
-    (hQ : Q ≠ 0) (n : ℕ) :
+    (n : ℕ) :
     (restrictTotalDegree σ k (n + Q.totalDegree)).map (LinearMap.mulLeft k P) ⊓
         (restrictTotalDegree σ k (n + P.totalDegree)).map (LinearMap.mulLeft k Q) ≤
       (restrictTotalDegree σ k n).map (LinearMap.mulLeft k (P * Q)) := by
   rintro _ ⟨⟨a, ha, rfl⟩, b, -, hab⟩
   obtain ⟨c, rfl⟩ : Q ∣ a := hPQ.symm.dvd_of_dvd_mul_left ⟨b, by simpa [eq_comm] using hab⟩
+  rcases eq_or_ne Q 0 with rfl | hQ
+  · simp
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   refine ⟨c, (mem_restrictTotalDegree _ _ _).mpr ?_, by simp⟩
@@ -266,7 +269,7 @@ theorem finrank_map_restrictTotalDegree_add_le [Finite σ] {M : Type*} [AddCommG
   have hPQV : finrank k ((V n).map (LinearMap.mulLeft k (P * Q))) = finrank k (V n) :=
     (Submodule.equivMapOfInjective _ (mul_right_injective₀ hPQ0) _).finrank_eq.symm
   have hinf : A ⊓ B ≤ (V n).map (LinearMap.mulLeft k (P * Q)) :=
-    map_mulLeft_inf_map_mulLeft_le hPQ hQ n
+    map_mulLeft_inf_map_mulLeft_le hPQ n
   -- `P V_{n + E} + Q V_{n + D} ⊆ V_{n + D + E} ∩ ker f`.
   have hsup : A ⊔ B ≤ V (n + D + E) ⊓ LinearMap.ker f := by
     refine sup_le ?_ ?_ <;> rintro _ ⟨a, ha, rfl⟩ <;>
@@ -278,12 +281,8 @@ theorem finrank_map_restrictTotalDegree_add_le [Finite σ] {M : Type*} [AddCommG
       omega
     · exact hfQ a
   -- Rank–nullity for `f` on `V_{n + D + E}`.
-  have hrn := (f.domRestrict (V (n + D + E))).finrank_range_add_finrank_ker
-  rw [LinearMap.range_domRestrict] at hrn
-  have hker : finrank k ↥(A ⊔ B) ≤ finrank k (LinearMap.ker (f.domRestrict (V (n + D + E)))) := by
-    rw [← (Submodule.comapSubtypeEquivOfLe (hsup.trans inf_le_left)).finrank_eq]
-    refine Submodule.finrank_mono fun x hx ↦ ?_
-    simpa using (hsup hx).2
+  have hrn := f.finrank_map_add_finrank_inf_ker (V (n + D + E))
+  have hker := Submodule.finrank_mono hsup
   have hsupinf := Submodule.finrank_sup_add_finrank_inf_eq A B
   have hinf' := Submodule.finrank_mono hinf
   simp only [V] at *

@@ -140,10 +140,8 @@ theorem subsingleton_inter_of_finrank_direction_eq_one {S T : AffineSubspace k P
   -- Each of the two directions is spanned by `x -ᵥ y`.
   have hspan {U : AffineSubspace k P} (hU : Module.finrank k U.direction = 1) (hxU : x ∈ U)
       (hyU : y ∈ U) : U.direction = k ∙ (x -ᵥ y) :=
-    have := Module.finite_of_finrank_eq_succ hU
-    (Submodule.eq_of_le_of_finrank_eq
-      ((Submodule.span_singleton_le_iff_mem _ _).mpr (vsub_mem_direction hxU hyU))
-      (by rw [hU, finrank_span_singleton (vsub_ne_zero.mpr hxy)])).symm
+    eq_span_singleton_of_mem_of_finrank_eq_one hU (vsub_mem_direction hxU hyU)
+      (vsub_ne_zero.mpr hxy)
   exact hST (ext_of_direction_eq ((hspan hS hxS hyS).trans (hspan hT hxT hyT).symm)
     ⟨x, hxS, hxT⟩)
 
