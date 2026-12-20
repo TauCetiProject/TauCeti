@@ -345,65 +345,6 @@ theorem eventually_ncard_unstableSet_inter_preimage_flow_stableSet
   · obtain ⟨β, hβ, hwβ⟩ := hTcover w hw
     exact ⟨β, hβ, hTuniq β hβ (g β hβ) (hgS β hβ) w hw (hgV β hβ) hwβ⟩
 
-variable (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
-  (𝔬₂ : MorseOrientation f₂ X₂)
-
-include h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁ hf₂ in
-/-- **Across a long neck, the continuation map is the composite of the pair maps modulo two.** Let
-`(X₀, X₁)` and `(X₁, X₂)` be Morse–Smale pairs of Morse–Smale pseudo-gradients adapted to Morse
-functions on a compact boundaryless manifold. For every large `T` such that the continuation from
-`X₀` to `X₂` along the time-`T` map `φ_T` of the flow of `X₁` is transverse, its integral
-continuation map with coefficients in `ZMod 2` is the signed pair map of `(X₀, X₁)` followed by
-that of `(X₁, X₂)`. -/
-theorem eventually_signedContinuationMap_flowDiffeomorph_eq_comp :
-    ∀ᶠ T in atTop, IsMorseSmalePair hX₀ (hX₂.mpullback (hX₁.flowDiffeomorph T)) →
-      hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ (hX₁.flowDiffeomorph T) hf₂ (ZMod 2) =
-        hX₁.signedPairMap hX₂ 𝔬₁ 𝔬₂ hf₂ (ZMod 2) ∘ₗ
-          hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ (ZMod 2) := by
-  have := hf₀.finite_criticalPoints.to_subtype
-  have := hf₁.finite_criticalPoints.to_subtype
-  have := hf₂.finite_criticalPoints.to_subtype
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
-  -- The counts across the neck, for all pairs of critical points of equal index at once.
-  have hev : ∀ᶠ T in atTop, ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
-      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
-      (hX₀.flow.unstableSet p ∩ hX₁.flow T ⁻¹' hX₂.flow.stableSet r).ncard =
-        ∑ᶠ q : criticalPoints 𝓘(ℝ, E) f₁,
-          (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).ncard *
-            (hX₁.flow.unstableSet q ∩ hX₂.flow.stableSet r).ncard := by
-    refine eventually_all.2 fun p ↦ eventually_all.2 fun r ↦ ?_
-    by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r
-    · exact (eventually_ncard_unstableSet_inter_preimage_flow_stableSet h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁
-        hf₂ hpr.le).mono fun T hT _ ↦ hT
-    · exact .of_forall fun T h ↦ (hpr h).elim
-  filter_upwards [hev] with T hT hMS
-  refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
-  rw [LinearMap.comp_apply, signedContinuationMap_single_apply, signedPairMap_apply,
-    Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
-  simp only [signedPairMap_single_apply, mul_assoc, ← Finset.mul_sum]
-  congr 1
-  by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r
-  · have hcoe : ⇑(hX₁.flowDiffeomorph T) = hX₁.flow T := funext (hX₁.flowDiffeomorph_apply T)
-    rw [hMS.intCast_signedContinuationCoeff 𝔬₀ 𝔬₂ h₀ h₂ hf₀ hf₂ hpr, hcoe, hT p r hpr,
-      finsum_eq_sum_of_fintype, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [Nat.cast_mul]
-    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
-    · rw [h₀₁.intCast_signedPairCoeff h₀ h₁ hf₀ hf₁ hpq,
-        h₁₂.intCast_signedPairCoeff h₁ h₂ hf₁ hf₂ (hpq ▸ hpr)]
-    rw [signedPairCoeff_eq_zero_of_morseIndex_ne hpq, Int.cast_zero, zero_mul]
-    rcases lt_or_gt_of_ne hpq with hlt | hlt
-    · rw [h₀₁.unstableSet_inter_stableSet_eq_empty hf₀ hlt, ncard_empty, Nat.cast_zero,
-        zero_mul]
-    · rw [h₁₂.unstableSet_inter_stableSet_eq_empty hf₁ (hpr ▸ hlt), ncard_empty, Nat.cast_zero,
-        mul_zero]
-  · rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr, Int.cast_zero]
-    refine (Finset.sum_eq_zero fun q _ ↦ ?_).symm
-    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
-    · rw [signedPairCoeff_eq_zero_of_morseIndex_ne (p := q) (q := r) fun h ↦ hpr (hpq.trans h),
-        Int.cast_zero, mul_zero]
-    · rw [signedPairCoeff_eq_zero_of_morseIndex_ne hpq, Int.cast_zero, zero_mul]
-
 end IsMorseSmalePair
 
 /-! ### The composite of two continuations along diffeomorphisms -/
@@ -529,6 +470,37 @@ theorem eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp :
         Nat.cast_zero, mul_zero]
   · rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr,
       finsum_signedContinuationCoeff_mul_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ 𝔬₂ hpr]
+
+end IsMorseSmalePair
+
+namespace IsMorseSmalePair
+
+variable (h₀₁ : IsMorseSmalePair hX₀ hX₁) (h₁₂ : IsMorseSmalePair hX₁ hX₂)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+  (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁) (𝔬₂ : MorseOrientation f₂ X₂)
+
+include h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁ hf₂ in
+/-- **Across a long neck, the continuation map is the composite of the pair maps modulo two.** Let
+`(X₀, X₁)` and `(X₁, X₂)` be Morse–Smale pairs of Morse–Smale pseudo-gradients adapted to Morse
+functions on a compact boundaryless manifold. For every large `T` such that the continuation from
+`X₀` to `X₂` along the time-`T` map `φ_T` of the flow of `X₁` is transverse, its integral
+continuation map with coefficients in `ZMod 2` is the signed pair map of `(X₀, X₁)` followed by
+that of `(X₁, X₂)`. -/
+theorem eventually_signedContinuationMap_flowDiffeomorph_eq_comp :
+    ∀ᶠ T in atTop, IsMorseSmalePair hX₀ (hX₂.mpullback (hX₁.flowDiffeomorph T)) →
+      hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ (hX₁.flowDiffeomorph T) hf₂ (ZMod 2) =
+        hX₁.signedPairMap hX₂ 𝔬₁ 𝔬₂ hf₂ (ZMod 2) ∘ₗ
+          hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ (ZMod 2) := by
+  -- The case `Φ = Ψ = id` of the composite of continuations along diffeomorphisms.
+  have hrefl {f g : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+      {Y : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
+      {hY : IsAdaptedPseudoGradient g Y} (h : IsMorseSmalePair hX hY) :
+      IsMorseSmalePair hX (hY.mpullback (Diffeomorph.refl 𝓘(ℝ, E) M ∞)) :=
+    (isMorseSmaleMap_diffeomorph_iff hY _).1 (isMorseSmaleMap_id_iff.2 h)
+  simpa only [Diffeomorph.refl_trans, Diffeomorph.trans_refl, signedContinuationMap_refl] using
+    eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp (hrefl h₀₁) (hrefl h₁₂)
+      h₀ h₁ h₂ hf₀ hf₁ hf₂ 𝔬₀ 𝔬₁ 𝔬₂
 
 end IsMorseSmalePair
 
