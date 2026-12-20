@@ -162,15 +162,13 @@ multiplication on the polynomial representation. -/
 theorem contentPolynomialRepresentation_polynomialFamilyMap_apply
     (p f : Seq ν → MvPolynomial (Fin ν.degree) k) :
     contentPolynomialRepresentation P ν F hF (contentPolynomialFamilyMap P ν p) f = p * f := by
-  let g := Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) p 0
-  have hg : (fun i : Seq ν => g i) = p :=
-    Function.extend_comp Seq.coe_injective p 0
-  have hp := contentPolynomialFamilyMap_restrict P ν g
-  rw [hg] at hp
+  obtain ⟨g, rfl⟩ := Seq.coe_injective.surjective_comp_right p
+  dsimp only [Function.comp_def]
   funext i
-  rw [hp, IsIdempotentElem.compressAlgHom_apply, contentPolynomialRepresentation_compress_apply,
+  rw [contentPolynomialFamilyMap_restrict, IsIdempotentElem.compressAlgHom_apply,
+    contentPolynomialRepresentation_compress_apply,
     polynomialRepresentation_polynomialFamilyMap_apply]
-  simp only [Pi.mul_apply, g, Seq.coe_injective.extend_apply]
+  simp only [Pi.mul_apply, Seq.coe_injective.extend_apply]
 
 /-- Polynomial families embed in the fixed-content algebra, even over a coefficient ring
 with zero divisors. -/
