@@ -75,7 +75,7 @@ filtration `q ↦ {f ≤ a q}` by sublevels
 page and for any coefficients. The cellular computations of the skeletal spectral sequence
 (`TauCeti.AlgebraicTopology.Cellular.RealProjective.SpectralSequence`) therefore hold for the
 Morse spectral sequence, over every ring `R`. Its first differential from `[eₖ₊₁]` to `[eₖ]`
-vanishes for even `k` and is multiplication by `2` in suitable coordinates for odd `k`; its
+vanishes for even `k` and is multiplication by `2` in suitable coordinates for odd `k < n`; its
 second page is `R / 2R` at `[eₖ]` for odd `k < n` (so `ℤ/2` with integer coefficients), and the
 `2`-torsion of `R` for even `0 < k ≤ n`, which is zero when `2` is not a zero divisor. So with
 integer coefficients the first page `ℤ, ℤ, …, ℤ` of the moment function is not yet its second
@@ -88,10 +88,10 @@ the relative homology `H_{p+q}(X p, X (p - 1))` of the `p`th step
 There the critical point `[eₖ]` sits at `(k, 0)`, its filtration index being its position among the
 critical levels. Every page lives on the row `q = 0`, so every differential `d_r` with `r ≥ 2`
 changes the row and vanishes: the homological Morse spectral sequence of `ℝℙⁿ` degenerates at
-`E²`, with coefficients in any abelian category with coproducts whose coproducts indexed by the
-cells are exact. Over a ring `R`, `E¹_{k,0}` is `R` for `k ≤ n`, the differential
-`d¹ : E¹_{k+1,0} ⟶ E¹_{k,0}` is `0` for even `k` and `2` for odd `k`, and `E²_{k,0}` is `R` for
-`k = 0`, `R / 2R` for odd `k < n` and the `2`-torsion of `R` for even `0 < k ≤ n`.
+`E²`, with coefficients in any abelian category with coproducts. Over a ring `R`, `E¹_{k,0}` is
+`R` for `k ≤ n`, the differential `d¹ : E¹_{k+1,0} ⟶ E¹_{k,0}` is `0` for even `k` and, in suitable
+coordinates, multiplication by `2` for odd `k` with `k + 1 ≤ n`, and `E²_{k,0}` is `R` for `k = 0`,
+`R / 2R` for odd `k < n` and the `2`-torsion of `R` for even `0 < k ≤ n`.
 
 ## Main results
 
@@ -131,7 +131,8 @@ All in the namespace `TauCeti.RealProjectiveSpace`:
 * `nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_projectiveMomentFunction`,
   `filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_zero_of_even` and
   `exists_linearEquiv_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction`:
-  its first page is `R` at each critical point, with differentials `0` and `2`.
+  its first page is `R` at each critical point, with differentials `0` out of `(k + 1, 0)` for even
+  `k` and `2` for odd `k < n`.
 * `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_zero_projectiveMomentFunction`,
   `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_odd`,
   `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_zmod`,
@@ -743,11 +744,14 @@ include hlt hle in
 moment function, the object at `(p, q)` vanishes for `q ≠ 0`. On the first page it is the relative
 homology `H_{p+q}({f ≤ a p}, {f ≤ a (p - 1)})`, which is concentrated in degree `p`. -/
 theorem isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction
-    [∀ m, HasExactColimitsOfShape (Discrete (cell (univ : Set (RealProjectiveSpace n)) m)) A]
     (r : ℤ) (hr : 1 ≤ r) (p : ℤ) {q : ℤ} (hq : q ≠ 0) :
     IsZero (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
       ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
         ha)).page r).X (p, q)) :=
+  have := finite_cwComplex (n := n)
+  have (m : ℕ) : Finite (cell (univ : Set (RealProjectiveSpace n)) m) :=
+    RelCWComplex.FiniteType.finite_cell m
+  have := Abelian.hasFiniteBiproducts (C := A)
   SpectralSequence.isZero_page_X_of_le _ le_rfl
     ((isZero_skeletalSpectralSequence_page_two_X R _ fun k hk ↦ hq (by
         simp only [skeletalLineEmbedding_f, Prod.mk.injEq] at hk
@@ -757,11 +761,9 @@ include hlt hle in
 /-- **The homological sublevel spectral sequence of `ℝℙⁿ` degenerates at the second page.** Every
 differential `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}` with `r ≥ 2` of the homological spectral sequence
 of the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function vanishes, with coefficients in
-any abelian category with coproducts whose coproducts indexed by the cells of `ℝℙⁿ` are exact: it
-changes the row by `r - 1 ≠ 0`, and every page lives on the row `q = 0`. Only the first
-differential, from `[eₖ₊₁]` to `[eₖ]`, can be nonzero. -/
-theorem degeneratesAt_two_filteredSpaceHomologicalSpectralSequence_projectiveMomentFunction
-    [∀ m, HasExactColimitsOfShape (Discrete (cell (univ : Set (RealProjectiveSpace n)) m)) A] :
+any abelian category with coproducts: it changes the row by `r - 1 ≠ 0`, and every page lives on
+the row `q = 0`. Only the first differential, from `[eₖ₊₁]` to `[eₖ]`, can be nonzero. -/
+theorem degeneratesAt_two_filteredSpaceHomologicalSpectralSequence_projectiveMomentFunction :
     (filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
       ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
         ha)).DegeneratesAt 2 := by
