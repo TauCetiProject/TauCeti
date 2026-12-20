@@ -57,32 +57,32 @@ theorem cornerWeight_zero (m n : ℕ) :
 
 -- Match the boundary contents before simplification expands casts of successor dimensions.
 @[simp↓]
-theorem cornerWeight_natCast (m n : ℕ) :
+theorem cornerWeight_natCast_self (m n : ℕ) :
     cornerWeight m n (n : K) = 0 := by
   rw [cornerWeight_def, sub_self, zero_mul]
 
 @[simp↓]
-theorem cornerWeight_neg_natCast (m n : ℕ) :
+theorem cornerWeight_neg_natCast_self (m n : ℕ) :
     cornerWeight m n (-(m : K)) = 0 := by
   rw [cornerWeight_def, add_neg_cancel, mul_zero]
 
 @[simp]
-theorem cornerWeight_ofNat (m n : ℕ) [n.AtLeastTwo] :
+theorem cornerWeight_ofNat_self (m n : ℕ) [n.AtLeastTwo] :
     cornerWeight m ofNat(n) (ofNat(n) : K) = 0 := by
-  rw [← Nat.cast_ofNat (R := K), cornerWeight_natCast]
+  rw [← Nat.cast_ofNat (R := K), cornerWeight_natCast_self]
 
 @[simp]
-theorem cornerWeight_neg_ofNat (m n : ℕ) [m.AtLeastTwo] :
+theorem cornerWeight_neg_ofNat_self (m n : ℕ) [m.AtLeastTwo] :
     cornerWeight ofNat(m) n (-(ofNat(m) : K)) = 0 := by
-  rw [← Nat.cast_ofNat (R := K), cornerWeight_neg_natCast]
+  rw [← Nat.cast_ofNat (R := K), cornerWeight_neg_natCast_self]
 
 @[simp]
-theorem cornerWeight_one (m : ℕ) : cornerWeight m 1 (1 : K) = 0 := by
-  rw [← Nat.cast_one (R := K), cornerWeight_natCast]
+theorem cornerWeight_one_self (m : ℕ) : cornerWeight m 1 (1 : K) = 0 := by
+  rw [← Nat.cast_one (R := K), cornerWeight_natCast_self]
 
 @[simp]
-theorem cornerWeight_neg_one (n : ℕ) : cornerWeight 1 n (-1 : K) = 0 := by
-  rw [← Nat.cast_one (R := K), cornerWeight_neg_natCast]
+theorem cornerWeight_neg_one_self (n : ℕ) : cornerWeight 1 n (-1 : K) = 0 := by
+  rw [← Nat.cast_one (R := K), cornerWeight_neg_natCast_self]
 
 end
 
@@ -138,6 +138,6 @@ theorem sum_addable_sub_sum_removable (l : YoungBox m n) (K : Type*) [NonAssocRi
         rw [sub_eq_zero, ite_eq_left_iff]
         intro h
         simp only [Nat.eq_zero_of_not_pos h, Nat.cast_zero, Fin.val_last, zero_sub]
-        rw [← neg_add', ← Nat.cast_succ, cornerWeight_neg_natCast]
+        rw [← neg_add', ← Nat.cast_succ, cornerWeight_neg_natCast_self]
 
 end TauCeti.YoungBox
