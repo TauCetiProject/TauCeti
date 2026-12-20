@@ -72,11 +72,10 @@ theorem IsOrdered.refineBy {ι κ : Type*} [LT ι] [LT κ]
     {S : ι → Section R M} {T : κ → Section R M} (hs : IsOrdered S) (ht : IsOrdered T) :
     IsOrdered fun p : ι ×ₗ κ ↦ (S p.1).refineBy (T p.2) := by
   apply isOrdered_iff.mpr
-  intro p q hpq
-  cases hpq with
-  | left _ _ h =>
-    exact (refineBy_le _ _).2.trans ((isOrdered_iff.mp hs h).trans (refineBy_le _ _).1)
-  | right _ h => exact sup_le_sup le_rfl (inf_le_inf_left _ (isOrdered_iff.mp ht h))
+  rintro ⟨i, j⟩ ⟨i', j'⟩ hpq
+  rcases Prod.Lex.lt_iff.mp hpq with h | ⟨rfl, h⟩
+  · exact (refineBy_le _ _).2.trans ((isOrdered_iff.mp hs h).trans (refineBy_le _ _).1)
+  · exact sup_le_sup le_rfl (inf_le_inf_left _ (isOrdered_iff.mp ht h))
 
 end Semiring
 
