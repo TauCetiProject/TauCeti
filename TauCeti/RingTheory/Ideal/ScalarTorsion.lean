@@ -90,7 +90,8 @@ theorem _root_.AlgHom.comap_scalarTorsionIdeal_of_ker_le (f : A →ₐ[R] B)
     (hf : RingHom.ker (f : A →+* B) ≤ scalarTorsionIdeal R A) :
     (scalarTorsionIdeal R B).comap f = scalarTorsionIdeal R A := by
   have h := f.toLinearMap.comap_torsion_of_ker_le fun x hx ↦
-    (Submodule.mem_torsion_iff x).mpr (mem_scalarTorsionIdeal.mp (hf hx))
+    (Submodule.mem_torsion_iff x).mpr <| mem_scalarTorsionIdeal.mp <|
+      hf (RingHom.mem_ker.mpr (LinearMap.mem_ker.mp hx))
   ext x
   simpa using SetLike.ext_iff.mp h x
 
