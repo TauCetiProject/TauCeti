@@ -8,16 +8,16 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
-# Joint tails of finite families
+# Joint tails of countable families
 
-For finitely many functions with a.e. measurable extended norms on an arbitrary measure space,
-finiteness of the
-integral of the largest distribution function gives a σ-finite carrier for their extended
+For countably many functions with a.e. measurable extended norms on an arbitrary measure space,
+finiteness of the integral of the supremum of their distribution functions gives a σ-finite carrier
+for their extended
 norms. Minkowski's inequality on that carrier bounds the spatial `L^q` norm of a tail integral
-under any probability on the finite index set by the joint tail integral. This permits
+under any probability on the countable index set by the joint tail integral. This permits
 function-coefficient estimates without a σ-finiteness assumption on the spatial measure.
 -/
 
@@ -28,17 +28,16 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- The superlevel measure of a countable measurable family is jointly measurable in the level
-and the spatial parameter, for an s-finite measure on the index type. -/
+/-- The superlevel measure of a countable family with measurable extended norms is jointly
+measurable in the level and the spatial parameter, for any measure on the index type. -/
 theorem measurable_measure_setOf_lt {ι Ω ε : Type*} [Countable ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] [MeasurableSpace Ω] [MeasurableSpace ε] [TopologicalSpace ε]
-    [ContinuousENorm ε] [OpensMeasurableSpace ε] (ρ : Measure ι) [SFinite ρ]
-    {g : ι → Ω → ε} (hg : ∀ i, Measurable (g i)) :
+    [MeasurableSingletonClass ι] [MeasurableSpace Ω] [ENorm ε] (ρ : Measure ι)
+    {g : ι → Ω → ε} (hg : ∀ i, Measurable (fun w ↦ ‖g i w‖ₑ)) :
     Measurable fun p : ℝ × Ω ↦ ρ {i | ENNReal.ofReal p.1 < ‖g i p.2‖ₑ} := by
   have hset : MeasurableSet {p : (ℝ × Ω) × ι |
       ENNReal.ofReal p.1.1 < ‖g p.2 p.1.2‖ₑ} :=
     measurableSet_lt ((ENNReal.measurable_ofReal.comp measurable_fst).comp measurable_fst)
-      (measurable_from_prod_countable_left fun i ↦ (hg i).eNorm.comp measurable_snd)
+      (measurable_from_prod_countable_left fun i ↦ (hg i).comp measurable_snd)
   exact measurable_measure_prodMk_left hset
 
 end MeasureTheory.Measure
@@ -47,14 +46,13 @@ namespace TauCeti
 
 variable {ι Ω ε : Type*} [MeasurableSpace Ω] [ENorm ε] {μ : Measure Ω} {q : ℝ}
 
-/-- Finiteness of the joint tail integral gives a σ-finite carrier for the extended norms of the
-coefficients. -/
-theorem sigmaFinite_restrict_iSup_eNorm_pos [Finite ι] (hq : 0 < q)
-    {g : ι → Ω → ε} (hg : ∀ i, AEMeasurable (fun w ↦ ‖g i w‖ₑ) μ)
+/-- Finiteness of the joint tail integral of a countable family gives a σ-finite carrier for
+the extended norms of the coefficients, without a measurability assumption. -/
+theorem sigmaFinite_restrict_iSup_eNorm_pos [Countable ι] (hq : 0 < q)
+    {g : ι → Ω → ε}
     (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
     SigmaFinite (μ.restrict {w | 0 < ⨆ i, ‖g i w‖ₑ}) := by
-  let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
-  -- Every superlevel set of positive height has finite measure, since `t ↦ maxᵢ μ {|gᵢ| > t}`
+  -- Every superlevel set of positive height has finite measure, since `t ↦ supᵢ μ {|gᵢ| > t}`
   -- decreases and its power has finite integral.
   have hfin (t : ℝ) (ht : 0 < t) : (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ≠ ∞ := by
     intro htop
@@ -65,18 +63,25 @@ theorem sigmaFinite_restrict_iSup_eNorm_pos [Finite ι] (hq : 0 < q)
     have : (⨆ i, μ {w | ENNReal.ofReal s < ‖g i w‖ₑ}) = ∞ := eq_top_iff.2 (htop ▸ iSup_mono
       fun i ↦ measure_mono fun w hw ↦ (ENNReal.ofReal_le_ofReal hs.2).trans_lt hw)
     simp [this, hq]
-  refine sigmaFinite_restrict_pos_of_measure_lt_ne_top
-    (AEMeasurable.iSup hg) fun n ↦ ?_
-  have hc : ((n : ℝ≥0∞) + 1)⁻¹ = ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := by
+  have hc (n : ℕ) : ((n : ℝ≥0∞) + 1)⁻¹ = ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := by
     rw [ENNReal.ofReal_inv_of_pos (by positivity)]
     norm_cast
-  have hlevel : {w | ((n : ℝ≥0∞) + 1)⁻¹ < u w} =
-      ⋃ i ∈ (univ : Set ι), {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g i w‖ₑ} := by
-    simp only [hc, u, lt_iSup_iff, ofPred_exists, biUnion_univ]
+  have hlevel : {w | 0 < ⨆ i, ‖g i w‖ₑ} =
+      ⋃ p : ι × ℕ, {w | ENNReal.ofReal ((p.2 : ℝ) + 1)⁻¹ < ‖g p.1 w‖ₑ} := by
+    ext w
+    simp only [mem_ofPred_eq, mem_iUnion, lt_iSup_iff, Prod.exists]
+    constructor
+    · rintro ⟨i, hi⟩
+      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hi.ne'
+      refine ⟨i, n, ?_⟩
+      rw [← hc]
+      exact (ENNReal.inv_le_inv' le_self_add).trans_lt hn
+    · rintro ⟨i, n, hn⟩
+      exact ⟨i, (ENNReal.ofReal_pos.2 (by positivity)).trans hn⟩
   rw [hlevel]
-  exact measure_biUnion_ne_top finite_univ fun i _ ↦
-    ne_top_of_le_ne_top (hfin ((n : ℝ) + 1)⁻¹ (by positivity))
-      (le_iSup (fun j ↦ μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g j w‖ₑ}) i)
+  refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
+  exact lt_of_le_of_lt (le_iSup (fun i ↦ μ {w | ENNReal.ofReal ((p.2 : ℝ) + 1)⁻¹ < ‖g i w‖ₑ}) p.1)
+    (hfin ((p.2 : ℝ) + 1)⁻¹ (by positivity)).lt_top
 
 end TauCeti
 
@@ -87,8 +92,9 @@ variable {ι Ω ε : Type*} [MeasurableSpace Ω] [ENorm ε] {μ : Measure Ω} {q
 /-- **Minkowski's inequality in the level variable**, for an arbitrary spatial measure.
 For a probability `ρ` on the index set and coefficient functions `gᵢ` with a.e. measurable
 extended norms, the `L^q` norm of
-`w ↦ ∫₀^∞ ρ {i | |gᵢ(w)| > t} ^ (1 / q) dt` is at most `∫₀^∞ maxᵢ μ {|gᵢ| > t} ^ (1 / q) dt`. -/
-theorem eLpNorm_setLIntegral_measure_le [Finite ι]
+`w ↦ ∫₀^∞ ρ {i | |gᵢ(w)| > t} ^ (1 / q) dt` is at most `∫₀^∞ supᵢ μ {|gᵢ| > t} ^ (1 / q) dt`
+for a countable family. -/
+theorem eLpNorm_setLIntegral_measure_le [Countable ι]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] (ρ : Measure ι) [IsProbabilityMeasure ρ]
     (hq : 1 ≤ q) {g : ι → Ω → ε} (hg : ∀ i, AEMeasurable (fun w ↦ ‖g i w‖ₑ) μ) :
     eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
@@ -111,11 +117,11 @@ theorem eLpNorm_setLIntegral_measure_le [Finite ι]
   · rw [hJ]; exact le_top
   have hq0 : 0 < q := zero_lt_one.trans_le hq
   let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, v i w
-  have := TauCeti.sigmaFinite_restrict_iSup_eNorm_pos hq0
-    (fun i ↦ (hv i).eNorm.aemeasurable) (by simpa only [eNorm_eq_self] using hJ)
+  have := TauCeti.sigmaFinite_restrict_iSup_eNorm_pos (μ := μ) (g := v) hq0
+    (by simpa only [eNorm_eq_self] using hJ)
   let F : ℝ × Ω → ℝ≥0∞ := fun p ↦ ρ {i | ENNReal.ofReal p.1 < v i p.2} ^ (1 / q)
-  have hF : Measurable F := by
-    simpa only [eNorm_eq_self] using (ρ.measurable_measure_setOf_lt hv).pow_const (1 / q)
+  have hF : Measurable F :=
+    (ρ.measurable_measure_setOf_lt (fun i ↦ (hv i).eNorm)).pow_const (1 / q)
   have hlevm : Measurable fun t ↦ eLpNorm (fun w ↦ F (t, w)) (.ofReal q) μ := by
     refine Antitone.measurable fun t s hts ↦
       eLpNorm_mono_eNorm (hF.of_uncurry_left (f := fun t w ↦ F (t, w))).aestronglyMeasurable
@@ -142,6 +148,6 @@ theorem eLpNorm_setLIntegral_measure_le [Finite ι]
   · rw [eNorm_eq_self]
     simpa only [F, Set.mem_ofPred_eq] using eLpNorm_measure_setOf_mem_rpow_le_iSup (μ := μ) ρ hq0
       (s := fun i ↦ {w | ENNReal.ofReal t < v i w})
-      (fun i ↦ measurableSet_lt measurable_const (hv i))
+      (fun i ↦ (measurableSet_lt measurable_const (hv i)).nullMeasurableSet)
 
 end MeasureTheory.Measure

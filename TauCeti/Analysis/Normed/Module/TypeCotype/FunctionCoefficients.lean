@@ -8,14 +8,11 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
-import TauCeti.Analysis.Normed.Lp.Weak.Basic
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
-import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 import TauCeti.Probability.RandomSums.Norm.Contraction
 

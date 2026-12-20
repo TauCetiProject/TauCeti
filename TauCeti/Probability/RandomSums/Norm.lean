@@ -56,6 +56,19 @@ theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s
       (Measure.pi fun _ : ι ↦ ν) := (rfl)
 
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+
+/-- The random norm of a finite sum with a.e. strongly measurable scalar coefficients is a.e.
+strongly measurable in the spatial variable. -/
+theorem aestronglyMeasurable_lawNorm_smul [SigmaFinite ν]
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : ι → Ω → 𝕜}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → E) :
+    AEStronglyMeasurable (fun w ↦ lawNorm ν s (fun i ↦ f i w • x i)) μ := by
+  simpa only [lawNorm_def, Pi.smul_apply', smul_comm _ (f _ _)] using
+    (TauCeti.aestronglyMeasurable_sum_smul_prod f (fun i (z : ι → 𝕜) ↦ z i • x i) hf
+      (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable.smul_const (x i))).eLpNorm_prod_right
+      (p := s) (ν := Measure.pi fun _ : ι ↦ ν)
+
 end
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -112,17 +125,6 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
   (hν.sum_smul_pi x).eLpNorm_ne_top
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
-/-- The random norm of a finite sum with a.e. strongly measurable scalar coefficients is a.e.
-strongly measurable in the spatial variable. -/
-theorem aestronglyMeasurable_lawNorm_smul [SigmaFinite ν]
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : ι → Ω → 𝕜}
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → E) :
-    AEStronglyMeasurable (fun w ↦ lawNorm ν s (fun i ↦ f i w • x i)) μ := by
-  simpa only [lawNorm_def, Pi.smul_apply', smul_comm _ (f _ _)] using
-    (TauCeti.aestronglyMeasurable_sum_smul_prod f (fun i (z : ι → 𝕜) ↦ z i • x i) hf
-      (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable.smul_const (x i))).eLpNorm_prod_right
-      (p := s) (ν := Measure.pi fun _ : ι ↦ ν)
 
 /-- A tuple supported at one coordinate has random norm equal to the scalar moment
 times the norm of its vector. -/
