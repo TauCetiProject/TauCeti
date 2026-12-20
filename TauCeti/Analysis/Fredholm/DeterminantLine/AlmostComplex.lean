@@ -108,6 +108,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   canonical orientation is the complex orientation.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective`: the
   canonical orientation has sign `1` along an invertible segment.
+* `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_subsingleton`: in
+  particular it has sign `1` on zero spaces.
 * `TauCeti.IsComplexLinearMap.detLineOrientationTransport_complexDetLineOrientation`:
   transport along operators intertwining continuous almost complex structures preserves complex
   orientations.
@@ -303,6 +305,17 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bij
       (Continuous.continuousOn (by fun_prop)) hinv _ hz hz0,
     Module.Ray.map_apply, Module.Ray.detLineSign_rayOfNeZero hb₁,
     LinearMap.detLineEquivOfBijective_detLineCongrOfEq, LinearEquiv.apply_symm_apply, sign_one]
+
+/-- **On zero spaces the canonical orientation has determinant sign `1`.** Every operator between
+zero spaces is bijective, so this is
+`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective`. This is
+the sign of the coordinatewise operator of an empty family. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_subsingleton
+    [Subsingleton E] [Subsingleton F] (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F))
+    (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A)) :
+    (hA.canonicalDetLineOrientation hAF hK).detLineSign = 1 :=
+  hA.detLineSign_canonicalDetLineOrientation_of_forall_bijective hAF hK fun _ _ ↦
+    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 /-! ### Families and independence of the reference -/
 
@@ -763,20 +776,6 @@ end DirectSum
 
 section Pi
 
-/-- On zero spaces the canonical orientation has determinant sign `1`: there `B = A`, whose
-canonical orientation is its complex orientation, and `A` is bijective. -/
-private theorem detLineSign_canonicalDetLineOrientation_of_subsingleton [Subsingleton E]
-    [Subsingleton F] (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
-    (hK : IsCompactOperator ⇑(B - A)) :
-    (hA.canonicalDetLineOrientation hAF hK).detLineSign = 1 := by
-  have := hAF.finite_ker
-  have := hAF.finite_coker
-  obtain rfl : B = A := ContinuousLinearMap.ext fun x ↦ by
-    rw [Subsingleton.elim x 0, map_zero, map_zero]
-  rw [hA.canonicalDetLineOrientation_self hAF hK]
-  exact hA.detLineSign_complexDetLineOrientation_of_bijective
-    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-
 /-- `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_piMap` for families
 indexed by `Fin n`, by induction on `n`: splitting off the first coordinate (`Fin.consEquivL`)
 turns the coordinatewise operators into the direct sum of the first operator and the
@@ -795,7 +794,7 @@ private theorem detLineSign_canonicalDetLineOrientation_piMap_fin (n : ℕ) {E F
   | zero =>
     -- All the spaces are zero, and the product is empty.
     rw [Finset.univ_eq_empty, Finset.prod_empty]
-    exact detLineSign_canonicalDetLineOrientation_of_subsingleton _ _ _
+    exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_subsingleton _ _ _
   | succ n ih =>
     -- Split off the first coordinate, then apply the binary formula and the induction hypothesis.
     calc _ = _ := (IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr
