@@ -148,7 +148,6 @@ theorem summable_iff_forall_summable_conditional_signed {E : Type*} [AddCommGrou
       Summable (fun i ↦ if a i then x i else -x i) (SummationFilter.conditional ℕ) := by
   simp only [summable_conditional_nat_iff]
   rw [summable_iff_cauchySeq_finset, cauchySeq_finset_iff_forall_cauchySeq_signed]
-  exact forall_congr' fun a ↦ ⟨cauchySeq_tendsto_of_complete,
-    fun ⟨_, hz⟩ ↦ hz.cauchySeq⟩
+  exact forall_congr' fun _ ↦ cauchy_map_iff_exists_tendsto
 
 end TauCeti
