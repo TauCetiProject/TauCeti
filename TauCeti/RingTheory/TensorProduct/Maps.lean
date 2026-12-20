@@ -63,6 +63,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   composite.
 * `AlgHom.lTensor_rTensor_comm`: scalar extension of an algebra map commutes with changing the
   coefficient algebra.
+* `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: evaluation of `A ⊗ (H ⊗ H)` after
+  `c ⊗ H`, for an algebra map `c : A → A ⊗ H`.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
   map of coefficient algebras.
@@ -677,6 +679,31 @@ theorem coe_rid (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] 
   induction x using TensorProduct.inductionOn with
   | tmul a r => simp
   | add x y hx hy => simp [hx, hy]
+
+end Algebra.TensorProduct
+
+namespace Algebra.TensorProduct
+
+variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Algebra R H] [Semiring A] [Algebra R A]
+  [CommSemiring S] [Algebra R S]
+
+/-- For an algebra map `c : A → A ⊗ H`, evaluation at `p`, `g` and `h` after `c ⊗ H` is evaluation
+at `h` and at the point `(p, g) ∘ c` of `A`. -/
+theorem lift_comp_assoc_comp_rTensor (p : A →ₐ[R] S) (g h : H →ₐ[R] S)
+    (c : A →ₐ[R] A ⊗[R] H) :
+    (lift p
+        (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (_root_.TensorProduct.assoc R A H H).toLinearMap ∘ₗ c.toLinearMap.rTensor H =
+      (lift ((lift p g fun _ _ ↦ .all _ _).comp c) h
+        fun _ _ ↦ .all _ _).toLinearMap := by
+  have h1 : (lift p
+      (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (_root_.TensorProduct.assoc R A H H).toLinearMap =
+      (lift (lift p g fun _ _ ↦ .all _ _) h
+        fun _ _ ↦ .all _ _).toLinearMap :=
+    _root_.TensorProduct.ext_threefold fun a x y ↦ by simp [mul_assoc]
+  rw [← LinearMap.comp_assoc, h1]
+  exact _root_.TensorProduct.ext' fun a x ↦ by simp
 
 end Algebra.TensorProduct
 

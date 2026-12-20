@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Comodule algebras and natural actions on points
@@ -14,8 +15,10 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 Let `H` be a commutative bialgebra and `A` a commutative algebra over `R`. A right `H`-comodule
 algebra structure on `A` is a right action of the affine monoid scheme `G = Spec H` on
 `X = Spec A`. This file proves the corresponding Yoneda statement: such a structure is the same as a
-right action of the monoid `G(S)` on the set `X(S)` for every commutative `R`-algebra `S`, natural
-in `S`. A function on `X` is a coinvariant exactly when it is constant under all these actions.
+right action of the monoid `G(S)` on the set `X(S)`, natural in the commutative `R`-algebra `S`.
+Here `S` is in `Type (max v w)` for `H : Type v` and `A : Type w`, because the universal pair of
+points has values in `A ⊗[R] H`. A function on `X` is a coinvariant exactly when it is constant
+under all these actions.
 
 This is the way to construct the coaction of a group on a scheme which is given by its functor of
 points. The main example is the space of `1`-cocycles of a discrete group with values in `G`, with
@@ -138,8 +141,9 @@ theorem mem_coinvariants_iff_forall_pointAct [ComoduleAlgebra R H A] {a : A} :
   rwa [pointAct_includeLeft_includeRight, coactAlgHom_apply] at h
 
 /-- A **natural right action** of the affine monoid scheme `Spec H` on `Spec A`: an action of the
-monoid of `S`-points of `Spec H` on the set of `S`-points of `Spec A` for every commutative
-`R`-algebra `S`, natural in `S`. -/
+monoid of `S`-points of `Spec H` on the set of `S`-points of `Spec A`, natural in the commutative
+`R`-algebra `S`. The algebras `S` are in `Type (max v w)`, because the universal pair of points has
+values in `A ⊗[R] H`. -/
 @[ext]
 structure NaturalAction where
   /-- The action `p · g` on points with values in `S`. -/
@@ -177,6 +181,13 @@ theorem act_eq_lift_comp_coactAlgHom {S : Type max v w} [CommSemiring S] [Algebr
   rw [coactAlgHom, α.comp_act, AlgHom.mapValue_apply, ofConv_toConv]
   rw [Algebra.TensorProduct.lift_comp_includeLeft, Algebra.TensorProduct.lift_comp_includeRight',
     toConv_ofConv]
+
+/-- Two natural actions with the same coaction are equal. -/
+@[ext]
+theorem ext_coactAlgHom {α β : NaturalAction R H A} (h : α.coactAlgHom = β.coactAlgHom) : α = β :=
+  NaturalAction.ext <| by
+    funext S _ _ p g
+    rw [act_eq_lift_comp_coactAlgHom, act_eq_lift_comp_coactAlgHom, h]
 
 private theorem lTensor_counit_coactAlgHom :
     Coalgebra.counit.lTensor A ∘ₗ α.coactAlgHom.toLinearMap = (TensorProduct.mk R A R).flip 1 := by
@@ -223,6 +234,12 @@ noncomputable def toComoduleAlgebra : ComoduleAlgebra R H A where
   coact_mul := map_mul α.coactAlgHom
 
 @[simp]
+theorem coact_toComoduleAlgebra (a : A) :
+    letI := α.toComoduleAlgebra
+    coact (R := R) (C := H) a = α.coactAlgHom a :=
+  (rfl)
+
+@[simp]
 theorem coactAlgHom_toComoduleAlgebra :
     letI := α.toComoduleAlgebra
     ComoduleAlgebra.coactAlgHom R H A = α.coactAlgHom :=
@@ -252,9 +269,9 @@ noncomputable def equivNaturalAction : ComoduleAlgebra R H A ≃ NaturalAction R
     refine ComoduleAlgebra.ext (Comodule.ext (LinearMap.ext fun a ↦ ?_))
     exact (AlgHom.congr_fun (pointAct_includeLeft_includeRight (R := R) (H := H) (A := A)) a).trans
       (coactAlgHom_apply a)
-  right_inv α := NaturalAction.ext <| by
-    funext S _ _ p g
-    exact α.pointAct_toComoduleAlgebra p g
+  right_inv α := NaturalAction.ext_coactAlgHom <|
+    (NaturalAction.coactAlgHom_def _).trans <|
+      (α.pointAct_toComoduleAlgebra _ _).trans α.coactAlgHom_def.symm
 
 @[simp]
 theorem equivNaturalAction_apply_act (c : ComoduleAlgebra R H A) {S : Type max v w}
