@@ -54,6 +54,10 @@ whose order is a power of the residue characteristic. The trivial locus of the h
 * `AlgHom.map_identityIdeal`: the ideal is compatible with base change.
 * `WithConv.isIdempotentElem_identityIdeal`: the ideal of a torsion point whose order is
   invertible is idempotent.
+* `WithConv.exists_isIdempotentElem_identityIdeal_eq_span` and
+  `WithConv.isClopen_zeroLocus_identityIdeal`: one idempotent cuts out the clopen identity locus.
+* `MonoidHom.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: one idempotent cuts out the
+  trivial locus of a homomorphism from a group of invertible order.
 * `WithConv.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: the common
   identity locus of finitely many torsion points of invertible orders, on a monoid of finite type,
   is cut out by one idempotent.
@@ -169,6 +173,22 @@ theorem fg_identityIdeal (g : WithConv (H →ₐ[k] A)) : (identityIdeal g).FG :
   simpa [identityIdeal] using
     g.ofConv.fg_span_range_sub ((Algebra.ofId k A).comp (Bialgebra.counitAlgHom k H))
 
+/-- On an affine monoid of finite type, one idempotent cuts out the identity locus of a
+torsion point whose order is invertible in `A`. -/
+theorem exists_isIdempotentElem_identityIdeal_eq_span {g : WithConv (H →ₐ[k] A)} {n : ℕ}
+    (hn : IsUnit (n : A)) (hg : g ^ n = 1) :
+    ∃ e : A, IsIdempotentElem e ∧ identityIdeal g = Ideal.span {e} :=
+  (Ideal.isIdempotentElem_iff_of_fg _ (fg_identityIdeal g)).mp
+    (isIdempotentElem_identityIdeal hn hg)
+
+/-- The identity locus of a torsion point of invertible order on an affine monoid of finite type
+is open and closed. -/
+theorem isClopen_zeroLocus_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ}
+    (hn : IsUnit (n : A)) (hg : g ^ n = 1) :
+    IsClopen (PrimeSpectrum.zeroLocus (identityIdeal g : Set A)) :=
+  PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem (fg_identityIdeal g)
+    (isIdempotentElem_identityIdeal hn hg)
+
 /-- **The common identity locus of finitely many torsion points is cut out by one idempotent**, if
 their orders are invertible in `A` and the affine monoid `Spec H` is of finite type over `k`. -/
 theorem exists_isIdempotentElem_iSup_identityIdeal_eq_span {ι : Sort*} [Finite ι]
@@ -185,17 +205,25 @@ theorem isClopen_zeroLocus_iSup_identityIdeal {ι : Sort*} [Finite ι]
   PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem
     (Submodule.fg_iSup _ fun i ↦ fg_identityIdeal (g i)) (isIdempotentElem_iSup_identityIdeal hg)
 
+/-- One idempotent cuts out the trivial locus of a homomorphism from a group of invertible
+order to the points of an affine monoid of finite type. -/
+theorem _root_.MonoidHom.exists_isIdempotentElem_iSup_identityIdeal_eq_span
+    {P : Type*} [Group P] (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
+    ∃ e : A, IsIdempotentElem e ∧ ⨆ γ, identityIdeal (f γ) = Ideal.span {e} := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact ⟨0, IsIdempotentElem.zero, Subsingleton.elim _ _⟩
+  have : Finite P := TauCeti.finite_of_natCast_card_ne_zero hP.ne_zero
+  exact WithConv.exists_isIdempotentElem_iSup_identityIdeal_eq_span fun γ ↦
+    ⟨Nat.card P, hP, by rw [← map_pow, pow_card_eq_one', map_one]⟩
+
 /-- **The trivial locus of a homomorphism from a group `P` to the points is open and closed**, if
 the order of `P` is invertible in `A` and the affine monoid is of finite type. -/
 theorem _root_.MonoidHom.isClopen_zeroLocus_iSup_identityIdeal {P : Type*} [Group P]
     (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
     IsClopen (PrimeSpectrum.zeroLocus ((⨆ γ, identityIdeal (f γ) : Ideal A) : Set A)) := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · rw [Set.eq_empty_of_isEmpty (PrimeSpectrum.zeroLocus _)]
-    exact isClopen_empty
-  have : Finite P := TauCeti.finite_of_natCast_card_ne_zero hP.ne_zero
-  exact WithConv.isClopen_zeroLocus_iSup_identityIdeal fun γ ↦
-    ⟨Nat.card P, hP, by rw [← map_pow, pow_card_eq_one', map_one]⟩
+  obtain ⟨e, he, h⟩ := MonoidHom.exists_isIdempotentElem_iSup_identityIdeal_eq_span hP f
+  rw [h]
+  exact PrimeSpectrum.isClopen_iff_zeroLocus.mpr ⟨e, he, PrimeSpectrum.zeroLocus_span {e}⟩
 
 /-- **Rigidity of torsion points.** Let the affine monoid `Spec H` be of finite type over `k`, and
 let `Spec A` be connected. Let `g` be a point with `g ^ n = 1` for an `n` that is invertible in `A`.
