@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Augmentation.Basic
-public import TauCeti.LinearAlgebra.Unimodular.Basis
 import TauCeti.LinearAlgebra.Projection
 
 /-!

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.LocalRing.Module
-import TauCeti.LinearAlgebra.Projection
+public import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
@@ -40,8 +40,6 @@ these are the bases `⟨1, ω, θ⟩` through which a binary cubic form is attac
 
 ## Main results
 
-* `LinearMap.isCompl_span_singleton_ker`: if `f v = 1`, then `R ∙ v` and `ker f` are
-  complementary.
 * `LinearMap.quotientSpanSingletonEquivKer`: if `f v = 1`, then `M ⧸ R ∙ v` is isomorphic to
   `ker f`, the class of `x` corresponding to `x - f x • v`.
 * `Module.IsUnimodular.projective_quotient`: the quotient of a projective module by the line
@@ -75,18 +73,6 @@ open Module
 section Ring
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-
-/-- If a linear functional `f` takes the value one at `v`, then the line `R ∙ v` and the kernel
-of `f` are complementary submodules: every vector `x` is `f x • v` plus a vector of the kernel. -/
-theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f v = 1) :
-    IsCompl (R ∙ v) (LinearMap.ker f) := by
-  refine ⟨Submodule.disjoint_def.2 fun x hx hker ↦ ?_,
-    Submodule.codisjoint_iff_exists_add_eq.2 fun x ↦
-      ⟨f x • v, x - f x • v, Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v),
-        by simp [hf], add_sub_cancel _ _⟩⟩
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hx
-  simp [hf] at hker
-  simp [hker]
 
 /-- If a linear functional `f` takes the value one at `v`, then the quotient `M ⧸ R ∙ v` is
 isomorphic to the kernel of `f`: the class of `x` corresponds to `x - f x • v`, and the inverse is
