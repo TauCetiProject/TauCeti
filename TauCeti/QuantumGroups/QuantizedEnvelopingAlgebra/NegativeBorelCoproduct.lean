@@ -96,13 +96,12 @@ private theorem negativeTwist_commute ⦃μ ν : ι →₀ ℕ⦄ {a : Half χ' 
   have hs : ψ' ν μ = (ψ μ ν)⁻¹ := eq_inv_of_mul_eq_one_right <|
     AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one (cartanBraiding_symm D q)
       (cartanBraiding_inv_mul_cancel D hq) hψ hψ' ν μ
-  rw [negativeTwist_apply_of_mem D q (halfEquivInv_symm_mem_halfGradedPiece _ _ _ ha),
-    Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
-    mul_k_of_mem_gradedPiece _
-      (negativeHalf_mem_gradedPiece (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hb)), hs,
-    bicharacter_eq_zpow_pairing D q hq ψ hψ, ← zpow_neg]
-  simp only [map_neg, LinearMap.neg_apply, neg_neg]
-  exact (TensorProduct.tmul_smul _ _ _)
+  have hb' := negativeHalf_mem_gradedPiece (D := D) (q := q)
+    (halfEquivInv_symm_mem_halfGradedPiece _ _ (cartanBraiding_inv_mul_cancel D hq) hb)
+  rw [negativeTwist_apply_of_mem D q (halfEquivInv_symm_mem_halfGradedPiece _ _ _ ha), hs,
+    bicharacter_eq_zpow_pairing D q hq ψ hψ]
+  simp [Algebra.TensorProduct.tmul_mul_tmul, mul_k_of_mem_gradedPiece _ hb',
+    TensorProduct.tmul_smul, zpow_neg]
 
 include hψ' in
 /-- **The negative Borel coproduct on the braided tensor square of the half at `q⁻¹`.** The
@@ -119,10 +118,8 @@ theorem negativeBorelComul_tmul_of_mem {μ : ι →₀ ℕ} {a : Half χ' hχ'} 
     negativeBorelComul D hq ψ' hψ' (tmul ℋ' ℋ' ψ' a b) =
       negativeHalf D q ((ε).symm a) ⊗ₜ[K]
         (k D q (-D.degreeTorus μ) * negativeHalf D q ((ε).symm b)) := by
-  rw [negativeBorelComul, lift_tmul, AlgHom.comp_apply, AlgHom.comp_apply,
-    AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
-    negativeTwist_apply_of_mem D q (halfEquivInv_symm_mem_halfGradedPiece _ _ _ ha),
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one]
+  simp [negativeBorelComul, lift_tmul,
+    negativeTwist_apply_of_mem D q (halfEquivInv_symm_mem_halfGradedPiece _ _ _ ha)]
 
 /-- **The coproduct on `U⁻` is reconstructed from the braided coproduct of the half at `q⁻¹`.**
 `Δ(F(y)) = Σ F(y₁) ⊗ K_(-κ(|y₁|)) F(y₂)` where `r₋(y) = Σ y₁ ⊗ y₂`. -/
