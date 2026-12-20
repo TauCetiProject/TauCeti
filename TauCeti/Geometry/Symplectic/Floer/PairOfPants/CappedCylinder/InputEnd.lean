@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.PositiveEnd
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity
 
 /-!
 # Gluing a Floer cylinder to the input end of the pair of pants capped at `1`
@@ -57,19 +58,27 @@ For a gluing parameter `R` the pre-glued map `w_R` (`TauCeti.Floer.preglue`) is 
   two cylinders of period one in `t` solving the Floer equation of the translated capped data,
   within `r` of `w_R` in `W^{1,p}` and with equal components in the kernel of `D_{w_R}`, are
   equal.
+* **Surjectivity of gluing**, in the same namespace:
+  `exists_pos_forall_eventually_rightInverse_ae_eq_jet_sub_preglue_cappedCylinderComponent_comp_add`
+  says that solutions `w_k` of the capped data translated by `R_k → ∞` whose translates
+  `w_k(s ∓ R_k, t)` converge in `C¹` to `u` and to `v`, with the neck and end bounds of the general
+  theorem, are eventually the solutions near `w_{R_k}` determined by small elements of the kernel
+  of the linearized operator along `w_{R_k}`.
 
-All five are instances of the gluing theorems for a Floer cylinder at the positive end of
+All six are instances of the gluing theorems for a Floer cylinder at the positive end of
 domain-dependent data in the namespace `TauCeti.SymplecticForm`,
 `eventually_exists_rightInverse_floerSobolevOperator_preglue_comp_add`,
 `eventually_isFredholm_and_index_floerSobolevOperator_preglue_comp_add`,
 `exists_eventually_exists_floerOperator_eq_zero_preglue_comp_add`,
-`exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_preglue_comp_add` and
-`exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_comp_add`, for the
+`exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_preglue_comp_add`,
+`exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_comp_add` and
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_comp_add`, for the
 capped data, which are smooth jointly in the cylinder point and the target point for neck lengths
 `L > 4` (`TauCeti.Floer.contDiff_uncurry_cappedCylinderComponent`) and of period one in `t`
 (`TauCeti.Floer.periodic_cappedCylinderComponent`). The bounds in the target point on `J` and on
 the derivatives of `J` and of the zeroth-order term of the capped data are hypotheses, as for the
-general theorems. The target is a symplectic vector space.
+general theorems, and the neck and end bounds on `w_k` are hypotheses of the surjectivity
+theorem. The target is a symplectic vector space.
 
 ## References
 
@@ -386,5 +395,133 @@ exists_eventually_rightInverse_eq_of_floerOperator_eq_zero_preglue_cappedCylinde
     (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL Complex.I)
     (eventually_atTop_cappedCylinderComponent_eq (hHb zero) (by linarith) hJm) huF hvF hQu hQv
     huB hvB hJC hJ' hJ'K hJ'L hG' hG'K hG'L
+
+/-- **Solutions converging to a broken configuration at the input end of the pair of pants capped
+at `1` are glued solutions.** Let `2 < p < ∞`, the Hamiltonians `Hb` be `C²` and of period one in
+`t`, the neck length `L > 4`, `J_0` a family of endomorphisms of period one, and `x` a one-periodic
+orbit of `H_0`. Let `u` be a `C²` solution of the capped datum on the cylinder with endomorphisms
+`J(s, t)`, jointly `C¹` and equal to `J_0(t)` for large `s`, and `v` a `C²` Floer cylinder of the
+datum `H_0(t) dt` and `J_0(t)`, both of period one in `t`. Suppose that `u` and `v` converge to `x`
+in `C¹` at the rate `e^{-κ |s|}`, `u` as `s → +∞` and `v` as `s → -∞`, and to orbits `x₋` and `x₊`
+at their other ends, have bounded `t`-derivatives, and that their linearized operators
+`D_u, D_v : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` have bounded right inverses `Q_u`, `Q_v`. Suppose
+that `J` is bounded, with derivatives in the target point of `J` and of the zeroth-order term of
+the capped data that are bounded and Lipschitz. Let `R_k → ∞` and `w_k` be `C²` cylinders of
+period one in `t` solving the Floer equation of the capped data translated by `R_k`, whose
+translates `w_k(s ∓ R_k, t)` converge to `u` and to `v` in `C¹`, locally uniformly, within
+`C e^{-κ (R_k - |s|)}` in `C¹` of the stationary cylinder over `x` on the neck `|s| ≤ R_k - ρ` and
+within `C e^{-κ (|s| - R_k)}` of those over `x₋` and `x₊` beyond `∓(R_k + ρ)`.
+
+Then there is `r > 0`, the radius of the gluing theorem, such that for every `ε > 0` and every large
+`k` the following holds for some right inverse `Q` of the linearized operator `D_{w_{R_k}}` of the
+translated capped data along the pre-glued map, of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`. The class
+`ξ ∈ W^{1,p}(ℝ × S¹, V)` of the jet of `w_k - w_{R_k}` has norm at most `ε`, its kernel component
+`ξ - Q (D_{w_{R_k}} ξ)` has norm at most `ε`, `w_{R_k} + ξ` is a weak solution of the Floer
+equation, and `ξ` is the only weak solution of norm at most `r` with that kernel component. So for
+every large `k`, `w_k` is the solution near `w_{R_k}` determined by a small element of the kernel
+of `D_{w_{R_k}}`. -/
+theorem
+    exists_pos_forall_eventually_rightInverse_ae_eq_jet_sub_preglue_cappedCylinderComponent_comp_add
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {xm xp : ℝ → V} {ι : Type*} {l : Filter ι}
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {ρ : ℝ} (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContDiff ℝ 2 (uncurry (Hb r))) (hL : 4 < L) (hJmp : Periodic Jm 1)
+    (hJs : ContDiff ℝ 1 (uncurry J)) (hJm : ∀ᶠ s in atTop, ∀ t, J (s, t) = Jm t)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hb zero t) (x t)) t) (hxp : Periodic x 1)
+    (hu : ContDiff ℝ 2 u) (hv : ContDiff ℝ 2 v) (hup : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb zero t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb zero t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (hum : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - xm t‖ +
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xm t)‖ ≤ C * Real.exp (κ * s))
+    (hvxp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤ C * Real.exp (-(κ * s)))
+    {B : ℝ} (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator J (cappedCylinderComponent Hb L 1)
+      (cappedCylinderComponent Hb L Complex.I) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ Jm p.2) (fun _ _ ↦ 0) (fun p ↦ Hb zero p.2) v z = 0)
+    {Qu Qv : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQu : (ω.floerSobolevOperator p J (cappedCylinderComponent Hb L 1)
+      (cappedCylinderComponent Hb L Complex.I) u).comp Qu = ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator p (fun p ↦ Jm p.2) (fun _ _ ↦ 0) (fun p ↦ Hb zero p.2)
+      v).comp Qv = ContinuousLinearMap.id ℝ _)
+    {C₀ : ℝ} {K M LG N : ℝ≥0} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJC : ∀ z y, ‖J z y‖ ≤ C₀)
+    (hJ' : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG' : ∀ z y, HasFDerivAt (ω.floerZerothOrder J (cappedCylinderComponent Hb L 1)
+      (cappedCylinderComponent Hb L Complex.I) z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hR : Tendsto R l atTop) (hw : ∀ k, ContDiff ℝ 2 (w k))
+    (hwper : ∀ k s t, w k (s, t + 1) = w k (s, t))
+    (hwF : ∀ k, ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun z ↦ J (z + (R k, 0)))
+      (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+      (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R k, 0))) (w k) z = 0)
+    (hwu : TendstoLocallyUniformly (fun k z ↦ w k (z - (R k, 0))) u l)
+    (hdwu : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z - (R k, 0))) (fderiv ℝ u) l)
+    (hwv : TendstoLocallyUniformly (fun k z ↦ w k (z + (R k, 0))) v l)
+    (hdwv : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z + (R k, 0))) (fderiv ℝ v) l)
+    (hwx : ∀ᶠ k in l, ∀ s, |s| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - x t‖ +
+      ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
+        C * Real.exp (-(κ * (R k - |s|))))
+    (hwm : ∀ᶠ k in l, ∀ s ≤ -R k - ρ, ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xm t‖ +
+      ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xm t)‖ ≤
+        C * Real.exp (κ * (s + R k)))
+    (hwp : ∀ᶠ k in l, ∀ s, R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xp t‖ +
+      ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤
+        C * Real.exp (-(κ * (s - R k)))) :
+    ∃ r : ℝ, 0 < r ∧ ∀ ε > 0, ∀ᶠ k in l, ∃ Q : Lp V p stripMeasure →L[ℝ] W1p V p,
+      (ω.floerSobolevOperator p (fun z ↦ J (z + (R k, 0)))
+          (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+          (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R k, 0)))
+          (preglue x u v (R k))).comp Q = ContinuousLinearMap.id ℝ _ ∧
+      ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) ∧
+      ∃ ξ : W1p V p,
+        (ξ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (w k - preglue x u v (R k)) ∧
+        ‖ξ‖ ≤ ε ∧
+        ‖ξ - Q (ω.floerSobolevOperator p (fun z ↦ J (z + (R k, 0)))
+            (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+            (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R k, 0)))
+            (preglue x u v (R k)) ξ)‖ ≤ ε ∧
+        (∀ᵐ z ∂stripMeasure,
+          fderiv ℝ (preglue x u v (R k)) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
+              ω.hamiltonianVectorField (cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+                (preglue x u v (R k) z + continuousValue p ξ z) +
+            J (z + (R k, 0)) (preglue x u v (R k) z + continuousValue p ξ z)
+              (fderiv ℝ (preglue x u v (R k)) z (0, 1) +
+                  ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (cappedCylinderComponent Hb L Complex.I (z + (R k, 0)))
+                  (preglue x u v (R k) z + continuousValue p ξ z)) = 0) ∧
+        ∀ η : W1p V p, ‖η‖ ≤ r →
+          (∀ᵐ z ∂stripMeasure,
+            fderiv ℝ (preglue x u v (R k)) z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 -
+                ω.hamiltonianVectorField (cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+                  (preglue x u v (R k) z + continuousValue p η z) +
+              J (z + (R k, 0)) (preglue x u v (R k) z + continuousValue p η z)
+                (fderiv ℝ (preglue x u v (R k)) z (0, 1) +
+                    ((η : Lp (V × V × V) p stripMeasure) z).2.2 -
+                  ω.hamiltonianVectorField (cappedCylinderComponent Hb L Complex.I (z + (R k, 0)))
+                    (preglue x u v (R k) z + continuousValue p η z)) = 0) →
+          η - Q (ω.floerSobolevOperator p (fun z ↦ J (z + (R k, 0)))
+              (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+              (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R k, 0)))
+              (preglue x u v (R k)) η) =
+            ξ - Q (ω.floerSobolevOperator p (fun z ↦ J (z + (R k, 0)))
+              (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R k, 0)))
+              (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R k, 0)))
+              (preglue x u v (R k)) ξ) →
+          η = ξ :=
+  ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_comp_add hp hpt hJmp
+    (hHb zero) hx hxp hu hv hup hvp hκ hux hdux hvx hdvx hum hvxp hJs
+    (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL 1)
+    (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL Complex.I)
+    (eventually_atTop_cappedCylinderComponent_eq (hHb zero) (by linarith) hJm) huF hvF hQu hQv huB
+    hvB hJC hJ' hJ'K hJ'L hG' hG'K hG'L hR hw hwper hwF hwu hdwu hwv hdwv hwx hwm hwp
 
 end TauCeti.SymplecticForm
