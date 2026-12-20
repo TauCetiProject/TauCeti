@@ -46,9 +46,6 @@ variable {R : Type v} [Ring R] [TopologicalSpace R]
 
 attribute [local instance] TopRep.distribMulAction
 
-private instance (X : SmoothDiscreteTopRep.{v, u, u} R G) : DiscreteTopology X.obj.V :=
-  X.property.discreteTopology
-
 private instance (X : SmoothDiscreteTopRep.{v, u, u} R G) : ContinuousSMul G X.obj.V :=
   X.property.continuousSMul
 

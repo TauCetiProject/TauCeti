@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.Grp.Limits
+import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackCone
 public import TauCeti.RingTheory.Pullback
 
 import TauCeti.RingTheory.FiberProduct.Basic
+import Mathlib.Algebra.Category.Grp.Adjunctions
+import Mathlib.Algebra.Category.Ring.Adjunctions
+import Mathlib.Algebra.Category.Ring.Limits
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Pullbacks in the category of rings
@@ -131,3 +137,27 @@ theorem isPushout_of_isPullback_of_surjective {A B A' C : CommRingCat.{u}} {f : 
     (by simp only [Iso.refl_hom, Category.comp_id, h'.isoIsPullback_hom_snd]) (by simp) (by simp)
 
 end CommRingCat
+
+namespace CategoryTheory.IsPullback
+
+/-- Extracting the unique element of a pullback square of commutative rings. -/
+theorem existsUnique_of_isPullback_commRingCat {A B C D : CommRingCat.{u}}
+    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
+    (x : B) (y : C) (hxy : p x = q y) :
+    ∃! r : A, f r = x ∧ g r = y := by
+  have H := (forget CommRingCat.{u}).map_isPullback hp
+  obtain ⟨r, hr, hs⟩ := Types.exists_of_isPullback H x y hxy
+  exact ⟨r, ⟨hr, hs⟩, fun s h ↦ Types.ext_of_isPullback H (h.1.trans hr.symm) (h.2.trans hs.symm)⟩
+
+/-- Extracting the unique unit of a pullback square of commutative rings. -/
+theorem existsUnique_unit_of_isPullback_commRingCat {A B C D : CommRingCat.{u}}
+    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
+    (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
+    ∃! r : Aˣ, f r.val = x.val ∧ g r.val = y.val := by
+  let F := forget₂ CommRingCat.{u} CommMonCat ⋙ CommMonCat.units ⋙ forget CommGrpCat
+  have H := F.map_isPullback hp
+  obtain ⟨r, hr, hs⟩ := Types.exists_of_isPullback H x y (Units.ext hxy)
+  refine ⟨r, ⟨congrArg Units.val hr, congrArg Units.val hs⟩, fun s h ↦ ?_⟩
+  exact Types.ext_of_isPullback H ((Units.ext h.1).trans hr.symm) ((Units.ext h.2).trans hs.symm)
+
+end CategoryTheory.IsPullback

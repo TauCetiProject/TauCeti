@@ -38,6 +38,8 @@ logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` int
   and lower limits of scaled logarithms are monotone in the sequence.
 * `TauCeti.ENNReal.le_liminf_coe_mul_log_of_ofReal_exp_div_le`: eventual exponential lower
   bounds `exp (r i / ε i) ≤ u i` with `r i → t` give the lower rate at least `t`.
+* `TauCeti.ENNReal.limsup_coe_mul_log_le_of_le_ofReal_exp_div`: eventual exponential upper
+  bounds `u i ≤ exp (r i / ε i)` with `r i → t` give the upper rate at most `t`.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
 * `TauCeti.ENNReal.eventually_pos_of_bot_lt_liminf_coe_mul_log`: at eventually positive
@@ -121,6 +123,24 @@ theorem le_liminf_coe_mul_log_of_ofReal_exp_div_le {u : ι → ℝ≥0∞} {r : 
         liminf_congr (hε.mono fun i hi => by
           simpa using (coe_mul_log_ofReal_exp_div_mul hi (r i) 1).symm)
     _ ≤ _ := liminf_coe_mul_log_mono hu
+
+/-- **Exponential upper bounds give upper rates.** If eventually `ε i > 0` and
+`u i ≤ exp (r i / ε i)` along `l`, with `r i → t`, then the upper limit of the scaled logarithms
+`ε i * log (u i)` is at most `t`. -/
+theorem limsup_coe_mul_log_le_of_le_ofReal_exp_div {u : ι → ℝ≥0∞} {r : ι → ℝ} {t : ℝ}
+    (hε : ∀ᶠ i in l, 0 < ε i) (hu : ∀ᶠ i in l, u i ≤ ENNReal.ofReal (Real.exp (r i / ε i)))
+    (hr : Tendsto r l (𝓝 t)) :
+    limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l ≤ t := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l
+      ≤ limsup (fun i => ((ε i : ℝ) : EReal) *
+          ENNReal.log (ENNReal.ofReal (Real.exp (r i / ε i)))) l :=
+        limsup_coe_mul_log_mono hu
+    _ = limsup (fun i => (r i : EReal)) l :=
+        limsup_congr (hε.mono fun i hi => by
+          simpa using coe_mul_log_ofReal_exp_div_mul hi (r i) 1)
+    _ = t := ((continuous_coe_real_ereal.tendsto _).comp hr).limsup_eq
 
 /-- If the scaled logarithms `ε i * log (u i)` have negative limsup, the multipliers `ε i` are
 eventually positive: at `ε i = 0` the scaled logarithm is `0 * log (u i) = 0`. -/
