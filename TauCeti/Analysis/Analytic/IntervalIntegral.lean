@@ -14,15 +14,6 @@ import TauCeti.Analysis.Analytic.ConvergenceRadius
 /-!
 # Integrating an analytic function over a family of contractions
 
-If the integral is weighted by an interval-integrable real function `g`, the corresponding
-power series simply integrates the precomposed coefficients with the same weight
-(`HasFPowerSeriesOnBall.intervalIntegral_smul_comp`). In particular this weighted average is
-analytic at the centre (`AnalyticAt.intervalIntegral_smul_comp`). This includes integration with
-the weight `t ^ n` appearing in the holomorphic Poincaré homotopy. The weighted homogeneous
-integration argument is adapted from the HodgeConjecture project, in
-`HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean`
-(<https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713/HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean>).
-
 Let `f` have the power series `p` on the ball of radius `r` about `c`, and let `L t` be an
 almost everywhere strongly measurable family of continuous linear maps, of norm at most one for
 almost every `t` between `a` and `b`. Then `z ↦ ∫ t in a..b, f (c + L t (z - c))` has a power
@@ -31,6 +22,15 @@ in every slot (`HasFPowerSeriesOnBall.intervalIntegral_comp`). For local analyti
 a uniform bound on the operator norms of the maps suffices
 (`AnalyticAt.intervalIntegral_comp` and its weighted version): rescaling by a field scalar reduces
 to the contraction case.
+
+If the integral is weighted by an interval-integrable real function `g`, the corresponding
+power series simply integrates the precomposed coefficients with the same weight
+(`HasFPowerSeriesOnBall.intervalIntegral_smul_comp`). In particular this weighted integral is
+analytic at the centre (`AnalyticAt.intervalIntegral_smul_comp`). This includes integration with
+the weight `t ^ n` appearing in the holomorphic Poincaré homotopy. The weighted homogeneous
+integration argument is adapted from the HodgeConjecture project, in
+`HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean`
+(<https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713/HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean>).
 
 The scalar field `𝕜` may be any nontrivially normed field. The target space has normed-space
 structures over `𝕜` and `ℝ` with commuting scalar actions; `𝕜` need not be an algebra over `ℝ`.
@@ -92,8 +92,12 @@ private theorem intervalIntegral_smul_comp_coefficients
     simpa only [ENNReal.coe_one, div_one] using h
   exact ⟨hint, hradius⟩
 
-/-- A weighted integral of a function along a measurable family of linear contractions
-has a power series on the same ball as the original function. -/
+/-- Let `f` have power series `p` on the ball of radius `r` about `c`. If `g` is interval
+integrable and `L t` is almost everywhere strongly measurable with norm at most one almost
+everywhere between `a` and `b`, then the weighted integral of `f (c + L t (z - c))` has a power
+series on the same ball. Its `n`-th coefficient is the interval integral of `g t • p n`
+precomposed with `L t` in every slot, namely
+`∫ t in a..b, g t • (p n).compContinuousLinearMap (fun _ ↦ L t)`. -/
 theorem HasFPowerSeriesOnBall.intervalIntegral_smul_comp {f : E → F}
     {p : FormalMultilinearSeries 𝕜 E F} {c : E} {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f p c r)
     {L : ℝ → E →L[𝕜] E} {a b : ℝ} (hL : AEStronglyMeasurable L (volume.restrict (Ι a b)))
