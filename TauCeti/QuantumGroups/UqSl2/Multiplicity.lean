@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.UqSl2.LocallyFinite
 
+import TauCeti.LinearAlgebra.Pi
+
 /-!
 # Hom spaces and endomorphism algebras of `U_q(sl₂)`-modules
 
@@ -46,6 +48,12 @@ complete list of finite-dimensional simple `UqSl2 q`-modules supplied by the cla
 * `TauCeti.UqSl2.finrank_linearMap_eq_finsum_ladderModule`: at a generic parameter, the dimension
   of the space of maps between finite-dimensional modules is the sum over `(m, ε)` of the products
   of the multiplicities of `L_m^ε`.
+
+* `TauCeti.UqSl2.linearMap_ladderModule_eq_zero_of_finrank_le`: a signed ladder whose degree
+  is at least the finite target dimension has no nonzero module map into that target.
+* `TauCeti.UqSl2.finrank_linearMap_eq_sum_fin_ladderModule`: the Hom dimension is a finite sum
+  below the source dimension; target multiplicities need only be finite where the source
+  multiplicity is nonzero.
 
 ## References
 
@@ -172,5 +180,117 @@ theorem finrank_linearMap_eq_finsum_ladderModule (hq : IsGenericQuantumParameter
   exact finrank_linearMap_eq_finsum ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
+
+section FiniteSource
+
+variable [FiniteDimensional ℂ V]
+
+/-- A signed ladder of degree at least `dim V` has no nonzero module map into `V`. -/
+theorem linearMap_ladderModule_eq_zero_of_finrank_le (hq : IsGenericQuantumParameter q)
+    {m : ℕ} {ε : ℤˣ} (hm : Module.finrank ℂ V ≤ m)
+    (φ : LadderModule q m ε →ₗ[UqSl2 q] V) : φ = 0 := by
+  by_contra hφ
+  have := LadderModule.isSimpleModule (m := m) (ε := ε) hq
+  have hinj := LinearMap.injective_of_ne_zero hφ
+  have hdim := LinearMap.finrank_le_finrank_of_injective (f := φ.restrictScalars ℂ) hinj
+  rw [LadderModule.finrank_eq] at hdim
+  exact Nat.not_succ_le_self m (hdim.trans hm)
+
+private abbrev MultiplicityComponent (p : ℕ × ℤˣ) :=
+  (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) →ₗ[ℂ]
+    (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W)
+
+private theorem source_cutoff_subsingleton (hq : IsGenericQuantumParameter q)
+    (p : ℕ × ℤˣ) (hp : Module.finrank ℂ V ≤ p.1) :
+    Subsingleton (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) := ⟨fun a b => by
+  rw [linearMap_ladderModule_eq_zero_of_finrank_le hq hp a,
+    linearMap_ladderModule_eq_zero_of_finrank_le hq hp b]⟩
+
+private theorem component_finite
+    (hW : ∀ p : Fin (Module.finrank ℂ V) × ℤˣ,
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) ≠ 0 →
+      FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W))
+    (hq : IsGenericQuantumParameter q) (p : ℕ × ℤˣ) :
+    FiniteDimensional ℂ (MultiplicityComponent (q := q) (V := V) (W := W) p) := by
+  by_cases hp : p.1 < Module.finrank ℂ V
+  · have : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
+      .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
+        (M := LadderModule q p.1 p.2) (N := V)) (LinearMap.restrictScalars_injective ℂ)
+    by_cases hs : Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) = 0
+    · have : Subsingleton (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
+        Module.finrank_zero_iff.mp hs
+      infer_instance
+    · have : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) :=
+        hW (⟨p.1, hp⟩, p.2) hs
+      infer_instance
+  · have := source_cutoff_subsingleton hq p (Nat.le_of_not_gt hp)
+    infer_instance
+
+private theorem component_finrank (p : ℕ × ℤˣ) :
+    Module.finrank ℂ (MultiplicityComponent (q := q) (V := V) (W := W) p) =
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
+        Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) := by
+  have : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
+    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
+      (M := LadderModule q p.1 p.2) (N := V)) (LinearMap.restrictScalars_injective ℂ)
+  exact Module.finrank_linearMap ℂ ℂ _ _
+
+private theorem component_support_finite (hq : IsGenericQuantumParameter q) :
+    {p : ℕ × ℤˣ | Nontrivial (MultiplicityComponent (q := q) (V := V) (W := W) p)}.Finite := by
+  classical
+  let s := Finset.range (Module.finrank ℂ V) ×ˢ (Finset.univ : Finset ℤˣ)
+  refine s.finite_toSet.subset ?_
+  intro p hp
+  have hlt : p.1 < Module.finrank ℂ V := by
+    by_contra h
+    have := source_cutoff_subsingleton hq p (Nat.le_of_not_gt h)
+    exact not_nontrivial (MultiplicityComponent (q := q) (V := V) (W := W) p) hp
+  exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr hlt, Finset.mem_univ _⟩
+
+private theorem finite_coefficient_sum (hq : IsGenericQuantumParameter q) :
+    (∑ᶠ p : ℕ × ℤˣ, Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W)) =
+    ∑ p : Fin (Module.finrank ℂ V) × ℤˣ,
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
+        Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) := by
+  classical
+  let f : ℕ × ℤˣ → ℕ := fun p =>
+    Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W)
+  let s := Finset.range (Module.finrank ℂ V) ×ˢ (Finset.univ : Finset ℤˣ)
+  have hf : Function.support f ⊆ (s : Set (ℕ × ℤˣ)) := by
+    intro p hp
+    change f p ≠ 0 at hp
+    by_contra hn
+    have hm : Module.finrank ℂ V ≤ p.1 := by
+      apply Nat.le_of_not_gt
+      intro h
+      exact hn (Finset.mem_product.mpr ⟨Finset.mem_range.mpr h, Finset.mem_univ _⟩)
+    have := source_cutoff_subsingleton hq p hm
+    exact hp (by simp [f, Module.finrank_zero_of_subsingleton])
+  have hsum := finsum_eq_sum_of_support_subset f hf
+  change (∑ᶠ p : ℕ × ℤˣ, f p) =
+    ∑ p : Fin (Module.finrank ℂ V) × ℤˣ, f (p.1, p.2)
+  rw [Fintype.sum_prod_type]
+  rw [Fin.sum_univ_eq_sum_range (fun m : ℕ => ∑ ε : ℤˣ, f (m, ε))]
+  simpa only [s, Finset.sum_product] using hsum
+
+/-- The Hom dimension needs finite target multiplicities only at nonzero source multiplicities. -/
+theorem finrank_linearMap_eq_sum_fin_ladderModule
+    (hW : ∀ p : Fin (Module.finrank ℂ V) × ℤˣ,
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) ≠ 0 →
+      FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W))
+    (hq : IsGenericQuantumParameter q) :
+    Module.finrank ℂ (V →ₗ[UqSl2 q] W) =
+      ∑ p : Fin (Module.finrank ℂ V) × ℤˣ,
+        Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
+          Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) := by
+  have (p : ℕ × ℤˣ) := component_finite (V := V) (W := W) hW hq p
+  rw [(linearMapEquivPiLinearMapLadderModule hq).finrank_eq,
+    TauCeti.finrank_pi_eq_finsum _ (component_support_finite (V := V) (W := W) hq)]
+  simp_rw [component_finrank (V := V) (W := W)]
+  exact finite_coefficient_sum hq
+
+end FiniteSource
 
 end TauCeti.UqSl2
