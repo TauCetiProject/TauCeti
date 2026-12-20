@@ -34,11 +34,12 @@ namespace TauCeti
 
 namespace IsMinimalAlgebraicSupport
 
-variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R]
+  {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [TopologicalSpace X] [T2Space X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   {ν : Measure X} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
-  {x : X} [DiscreteTopology (stabilizer G x)] {c : G → ι → ℝ} {M : Set G}
+  {x : X} [DiscreteTopology (stabilizer G x)] {c : G → ι → R} {M : Set G}
   (hM : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c) (hc : Continuous c)
   (U : Subgroup G) [SMulInvariantMeasure U X ν]
 

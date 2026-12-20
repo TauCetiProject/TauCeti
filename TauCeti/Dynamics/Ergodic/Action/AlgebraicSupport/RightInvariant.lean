@@ -53,13 +53,14 @@ variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ν : Measure X} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
   {x : X} [DiscreteTopology (stabilizer G x)] {c : G → ι → ℝ} {M : Set G}
   (hM : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c) (hc : Continuous c)
-  {U : Subgroup G} [ConnectedSpace U] [SMulInvariantMeasure U X ν]
+  {U : Subgroup G} [SMulInvariantMeasure U X ν]
 
 include hM ha hc
 
 /-- The conjugate of each generating flow at any essential lift is a
 right symmetry of the minimal set. -/
-private theorem mul_inv_mul_flow_mul_mem (u : AddChar ℝ G) (hp : HasPolynomialTranslates c u)
+private theorem mul_inv_mul_flow_mul_mem [ConnectedSpace U] (u : AddChar ℝ G)
+    (hp : HasPolynomialTranslates c u)
     (hu : ∀ t, u t ∈ U) {m : G} (he : m ∈ essentialLifts (fun g : G ↦ g • x) ν M)
     {y : G} (hy : y ∈ M) (s : ℝ) : y * m⁻¹ * u s * m ∈ M := by
   let π : G → X := fun g ↦ g • x
@@ -97,6 +98,7 @@ theorem mul_inv_mul_mul_mem {P : G → Prop} (hU : GeneratedByFlows U P)
       (∀ s t, u (s + t) = u s * u t) → (∀ t, P (u t)) → HasPolynomialTranslates c u)
     {m : G} (he : m ∈ essentialLifts (fun g : G ↦ g • x) ν M)
     {y : G} (hy : y ∈ M) {g : G} (hg : g ∈ U) : y * m⁻¹ * g * m ∈ M := by
+  have := hU.connectedSpace
   let H : Subgroup G :=
     { carrier := {b | ∀ z, z ∈ M ↔ z * m⁻¹ * b * m ∈ M}
       one_mem' := by simp
