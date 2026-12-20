@@ -145,8 +145,8 @@ theorem homologyMap_shapiroCochainMap (n : ℕ) :
 theorem shapiroMap_def (n : ℕ) :
     shapiroMap U A n = _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
       (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype U : U →* G)
-        (DiscreteCoind.eval G U A).toIntLinearMap fun u f => eval_subgroupSubtype_smul G U
-            A u f) n := (rfl)
+        (DiscreteCoind.eval G U A).toIntLinearMap fun u f => eval_subgroupSubtype_smul G U A u f)
+          n := (rfl)
 
 /-- **The Shapiro map is restriction followed by the counit**: restrict from `G` to `U`, then apply
 the coefficient map induced by evaluation at `1`. The two sides compose because the restriction of
@@ -222,8 +222,8 @@ theorem shapiroMap_naturality {B : Type u} [AddCommGroup B] [TopologicalSpace B]
         (DiscreteCoind.map_apply f.toIntLinearMap hf φ 1)))).trans
     ((TopRep.comp_apply (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
         fun u f => DiscreteCoind.eval_smul u f)
-      (ofDiscreteModuleMap f.toIntLinearMap hf : ofDiscreteModule ℤ U A ⟶
-          ofDiscreteModule ℤ U B) φ).trans
+      (ofDiscreteModuleMap f.toIntLinearMap hf : ofDiscreteModule ℤ U A ⟶ ofDiscreteModule ℤ U B)
+        φ).trans
       ((ofDiscreteModuleMap_hom_apply (G := U) f.toIntLinearMap hf _).trans
         (congrArg f (DiscreteCoind.eval_apply φ)))).symm
 

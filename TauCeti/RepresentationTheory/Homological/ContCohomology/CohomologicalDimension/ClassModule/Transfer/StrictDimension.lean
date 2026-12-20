@@ -190,8 +190,8 @@ private theorem transfer_apply_eq_one [NeZero p] (hV : IsOpen (V : Set G)) {m : 
     (hg : abelianizationProPTransfer p G V g = 1) :
     MonoidHom.transfer ψ.toMonoidHom g = 1 := by
   obtain ⟨ψ', hψ⟩ := exists_comp_abelianizationProPMk hV ψ
-  rw [hψ, MonoidHom.transfer_comp, MonoidHom.comp_apply, ←
-      abelianizationProPTransfer_def, hg, map_one]
+  rw [hψ, MonoidHom.transfer_comp, MonoidHom.comp_apply, ← abelianizationProPTransfer_def, hg,
+    map_one]
 
 /-- **A character of `p`-power order dies on the kernel of the transfer.** For a profinite
 group `G` with `scd_p G ≤ 2` and an open subgroup `V`, every continuous character
@@ -232,11 +232,9 @@ theorem zmodChar_eq_one_of_transfer_eq_one (hp : p.Prime)
   have hN₂ : p ^ m * p ^ k = p ^ (k + m) := by rw [mul_comm, pow_add]
   have hB {a b : ℕ} [NeZero a] (hab : a * b = p ^ (k + m))
       (x : continuousCohomology 1 (ofDiscreteModule ℤ G (ULift.{u} (ZMod a)))) :
-      integralBockstein G (p ^ (k + m)) 1
-          ((continuousCohomologyFunctor _ _ 1).map
-              (ofDiscreteModuleMap
-                  ((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom b hab)).comp
-                      AddEquiv.ulift.toAddMonoidHom).toIntLinearMap fun _ _ ↦ rfl) x) =
+      integralBockstein G (p ^ (k + m)) 1 ((continuousCohomologyFunctor _ _ 1).map
+        (ofDiscreteModuleMap ((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom b hab)).comp
+          AddEquiv.ulift.toAddMonoidHom).toIntLinearMap fun _ _ ↦ rfl) x) =
         integralBockstein G a 1 x := by
     rw [← ConcreteCategory.comp_apply, integralBockstein_mulCastHom]
   have h₂ := integralBockstein_one_injective G (p ^ (k + m))

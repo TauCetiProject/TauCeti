@@ -156,8 +156,8 @@ theorem ofGraded_ι :
 /-- The retraction of `ofGraded` is `π` on the degree-zero term. -/
 @[simp]
 theorem ofGraded_proj_apply (v : ((M.gradedCochainComplex ℳ hρ d hd hdd).X 0).V) :
-    (ofGraded (hρ := hρ) (hd := hd) (hdd := hdd) X ι hι π h hh hπι hπ hh₀ hdh hπc
-        hhc).proj v = π v.val :=
+    (ofGraded (hρ := hρ) (hd := hd) (hdd := hdd) X ι hι π h hh hπι hπ hh₀ hdh hπc hhc).proj v =
+      π v.val :=
   congrArg π (gradedCochainComplexι_apply M ℳ hρ d hd hdd 0 v)
 
 /-- The contracting homotopy of `ofGraded` is `h` on each term. -/
@@ -271,8 +271,8 @@ theorem gradedCohomologyClass_add {n : ℕ} {z z' : M.V} (hz : z ∈ ℳ n) (hz'
 /-- The class of the zero cocycle is zero. -/
 @[simp]
 theorem gradedCohomologyClass_zero {n : ℕ} :
-    c.gradedCohomologyClass (0 : M.V) (zero_mem (ℳ n)) (fun g ↦ map_zero (M.ρ g))
-        (map_zero _) = 0 := by
+    c.gradedCohomologyClass (0 : M.V) (zero_mem (ℳ n)) (fun g ↦ map_zero (M.ρ g)) (map_zero _) =
+      0 := by
   rw [gradedCohomologyClass_def, ← c.cohomologyClass_zero]
   congr 1
   refine Subtype.ext (gradedCochainComplexι_injective M ℳ hρ d hd hdd n ?_)

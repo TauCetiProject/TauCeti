@@ -79,8 +79,8 @@ corresponding cardinality equality.
   coefficients determined by a primitive `n`th root of unity in `F`.
 * `TauCeti.ClassFieldTheory.muNRepIsoTrivialFp`: the same identification as an isomorphism of
   coefficient objects.
-* `TauCeti.ClassFieldTheory.muNRepCohomologyEquivTrivialFp`: its transport to `Hᵈ` in
-    every degree `d`.
+* `TauCeti.ClassFieldTheory.muNRepCohomologyEquivTrivialFp`: its transport to `Hᵈ` in every
+  degree `d`.
 * `TauCeti.ClassFieldTheory.kummerEquivTrivialFp`: the Kummer isomorphism with trivial `ℤ/n`
   coefficients, given a primitive `n`th root of unity in `F`.
 
@@ -380,8 +380,8 @@ theorem muNRepEquivZMod_eq_mul_muNRepEquivZMod_pow {ζ : F} (hζ : IsPrimitiveRo
     (hζk : IsPrimitiveRoot (ζ ^ k) n) (x : (muNRep n F).V) :
     muNRepEquivZMod ζ hζ x = k * muNRepEquivZMod (ζ ^ k) hζk x := by
   conv_lhs => rw [← muNRepEquivZMod_smul_generator hζk x, muNRepGenerator_pow hζ hζk]
-  rw [ZMod.map_smul, map_nsmul, muNRepEquivZMod_generator, smul_eq_mul, nsmul_eq_mul,
-      mul_one, mul_comm]
+  rw [ZMod.map_smul, map_nsmul, muNRepEquivZMod_generator, smul_eq_mul, nsmul_eq_mul, mul_one,
+    mul_comm]
 
 /-- The coefficient identification of a primitive root intertwines the action of `G_F` on `μₙ`
 with the trivial action on `ℤ/n`. -/

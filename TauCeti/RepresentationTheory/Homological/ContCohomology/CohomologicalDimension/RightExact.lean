@@ -44,8 +44,8 @@ Bourbaki exposé, §9.1: the duality pairings make `H²(G, -)` right exact on th
 
 * J.-P. Serre, *Structure de certains pro-`p`-groupes (d'après Demuškin)*, Séminaire Bourbaki,
   exp. 252 (1963), §9.1, for the argument of Tate.
-* J.-P. Serre, *Galois Cohomology*, Ch. I, §3.1, Prop. 11, and §3.3, for the
-    effaceability arguments.
+* J.-P. Serre, *Galois Cohomology*, Ch. I, §3.1, Prop. 11, and §3.3, for the effaceability
+  arguments.
 -/
 
 public section

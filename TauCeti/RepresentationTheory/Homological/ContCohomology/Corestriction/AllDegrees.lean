@@ -72,8 +72,8 @@ the projection formula for cup products over an arbitrary coefficient ring.
 
 * K. S. Brown, *Cohomology of Groups*, Chapter III, §9, the coinduced-module construction of the
   transfer, and (9.5).
-* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
-    (1.5.7) and (1.6.4).
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (1.5.7) and
+  (1.6.4).
 -/
 
 public section

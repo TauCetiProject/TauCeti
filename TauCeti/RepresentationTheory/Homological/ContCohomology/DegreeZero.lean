@@ -54,8 +54,8 @@ functoriality precomposes with `φ`, and `φ 1 = 1`, which is the whole content.
 
 ## Main results
 
-* `TauCeti.ContinuousCohomology.map_comp_zeroIso_hom`: compatible-pair functoriality
-    commutes with `zeroIso`.
+* `TauCeti.ContinuousCohomology.map_comp_zeroIso_hom`: compatible-pair functoriality commutes with
+  `zeroIso`.
 * `TauCeti.ContinuousCohomology.coeffMap_comp_zeroIso_hom`,
   `TauCeti.ContinuousCohomology.res_comp_zeroIso_hom`,
   `TauCeti.ContinuousCohomology.infl_comp_zeroIso_hom`: the same for the three named instances.

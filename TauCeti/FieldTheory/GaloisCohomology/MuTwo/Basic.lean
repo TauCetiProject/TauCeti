@@ -64,8 +64,8 @@ the class of `a` to `(a)`.
 
 * `TauCeti.toMul_eq_one_or_neg_one` and `TauCeti.eq_zero_or_eq_mu2NegOne`: the `2`nd roots of
   unity of a separable closure are `1` and `-1`, so an element of `μ₂` is `0` or `mu2NegOne`.
-* `TauCeti.mu2NegOne_ne_zero`: the two elements of `μ₂` are distinct, because `2` is
-    invertible in `K`.
+* `TauCeti.mu2NegOne_ne_zero`: the two elements of `μ₂` are distinct, because `2` is invertible
+  in `K`.
 * `TauCeti.mu2EquivZMod2_apply_mu2NegOne`, `TauCeti.mu2EquivZMod2_eq_one_iff`: the value
   dictionary on the nontrivial element of `μ₂`.
 * `TauCeti.mu2_smul_eq_self`: the Galois action on `μ₂` is trivial.
@@ -558,8 +558,8 @@ theorem kummerClass_eq_zero_iff_square {a : Kˣ} :
     have hzero : (kummerCohomMap K).hom
         (Multiplicative.toAdd (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a)) = 0 :=
       by simpa only [kummerClass] using hz
-    have hz' : Multiplicative.toAdd
-        (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a) = 0 :=
+    have hz' : Multiplicative.toAdd (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a)
+        = 0 :=
       (kummerCohomAddEquiv K).injective <|
         by simpa only [kummerCohomAddEquiv_apply, map_zero] using hzero
     have hz'' : Multiplicative.toAdd (kummerMap K 2 (isUnit_of_invertible (2 : K)) a) = 0 := by
@@ -579,8 +579,8 @@ theorem kummerClass_eq_zero_iff_square {a : Kˣ} :
     have hone : kummerMap K 2 (isUnit_of_invertible (2 : K)) a = 1 :=
       (kummerMap_eq_one_iff (isUnit_of_invertible (2 : K)) a).mpr
         ⟨r, by rw [hr, pow_two]⟩
-    have hzero : Multiplicative.toAdd
-        (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a) = 0 := by
+    have hzero : Multiplicative.toAdd (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a)
+        = 0 := by
       rw [explicitIso_kummerMap K 2 (isUnit_of_invertible (2 : K)) a, hone]
       simp
     rw [kummerClass, hzero]

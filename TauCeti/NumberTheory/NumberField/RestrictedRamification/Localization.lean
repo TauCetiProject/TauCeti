@@ -142,7 +142,7 @@ theorem localization_hom_apply_mem_range_infl (hv : v ∉ S)
         (TopRep.res (localToGaloisGroupS K S v τ :
           AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S) X)
           n).hom.toLinearMap :=
-  range_map_le_range_infl _ _
-      (fun _ hg ↦ localToGaloisGroupS_eq_one_of_mem_inertia K hv τ hg) X n ⟨x, rfl⟩
+  range_map_le_range_infl _ _ (fun _ hg ↦ localToGaloisGroupS_eq_one_of_mem_inertia K hv τ hg) X n
+    ⟨x, rfl⟩
 
 end TauCeti.RestrictedRamification

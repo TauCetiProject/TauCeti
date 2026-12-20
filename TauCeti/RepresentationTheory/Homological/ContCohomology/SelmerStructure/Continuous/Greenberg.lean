@@ -41,17 +41,17 @@ classes of `X`, grows with `F⁺X`, is everything for `F⁺X = X` and is the unr
 * `TauCeti.ContinuousCohomology.unramifiedCondition_le_greenbergCondition`: unramified classes
   satisfy Greenberg's condition.
 * `TauCeti.ContinuousCohomology.greenbergCondition_mono`: the condition is monotone in `F⁺X`.
-* `TauCeti.ContinuousCohomology.greenbergCondition_top`: for `F⁺X = X` it is the
-    relaxed condition.
-* `TauCeti.ContinuousCohomology.greenbergCondition_bot`: for `F⁺X = 0` it is the
-    unramified condition.
+* `TauCeti.ContinuousCohomology.greenbergCondition_top`: for `F⁺X = X` it is the relaxed
+  condition.
+* `TauCeti.ContinuousCohomology.greenbergCondition_bot`: for `F⁺X = 0` it is the unramified
+  condition.
 
 ## References
 
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*,
   arXiv:2309.15692v2, §13.5.1, Definition 13.19(1).
-* R. Greenberg, *Iwasawa theory for p-adic representations*, Adv. Stud. Pure
-    Math. 17 (1989), §1.
+* R. Greenberg, *Iwasawa theory for p-adic representations*, Adv. Stud. Pure Math. 17 (1989),
+  §1.
 -/
 
 public section

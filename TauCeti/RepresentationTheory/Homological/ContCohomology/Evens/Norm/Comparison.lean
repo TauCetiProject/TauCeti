@@ -157,8 +157,8 @@ theorem evensNormCharTwo_eq_evensNorm {n : ℕ}
     (isSmoothDiscrete_trivialF2 U.toSubgroup) (f2CoeffIso U).hom.hom hw hinv
     ((TopRep.gradedResolutionTopRepDifferential_apply X w).trans hdw)).symm.trans ?_
   congr 1
-  exact (TopRep.gradedCohomologyClass_eq_degreeCast_cochainClass _ rfl z hz _ rfl _ _
-      _).trans (by simp)
+  exact (TopRep.gradedCohomologyClass_eq_degreeCast_cochainClass _ rfl z hz _ rfl _ _ _).trans
+    (by simp)
 
 /-- At index two, the characteristic-two norm on trivial `𝔽₂` coefficients is the norm
 of the two-point graph cocycle, after the canonical coefficient and degree transports. -/

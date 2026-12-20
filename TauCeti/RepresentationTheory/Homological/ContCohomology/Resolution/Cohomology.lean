@@ -52,10 +52,10 @@ of that invariant vector (`TopRep.ResolutionContraction.cohomologyClass_eq_degre
 
 ## Main definitions
 
-* `TopRep.ResolutionContraction.cohomologyMap`: the map `Hⁿ(Jᴳ) ⟶ Hⁿ(G, X)` induced
-    by the comparison.
-* `TopRep.ResolutionContraction.cohomologyClass`: the class in `Hⁿ(G, X)` of an
-    invariant cocycle of `J`.
+* `TopRep.ResolutionContraction.cohomologyMap`: the map `Hⁿ(Jᴳ) ⟶ Hⁿ(G, X)` induced by the
+  comparison.
+* `TopRep.ResolutionContraction.cohomologyClass`: the class in `Hⁿ(G, X)` of an invariant cocycle
+  of `J`.
 
 ## Main results
 

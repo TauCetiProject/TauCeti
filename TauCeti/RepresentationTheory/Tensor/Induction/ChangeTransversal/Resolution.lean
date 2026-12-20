@@ -109,8 +109,8 @@ private noncomputable abbrev tensorResolutionComplex (hA : ∀ a : A.obj.V, a + 
 private noncomputable def resolutionChangeTerm (hA : ∀ a : A.obj.V, a + a = 0) (n : ℕ) :
     (tensorResolutionComplex U hU t A hA).X n ⟶
       (tensorResolutionComplex U hU s A hA).X n :=
-  ((smoothTensorInducedGradedResolutionFunctor U hU s).obj
-      A).obj.gradedCochainComplexLift _ _ _ _ _ n
+  ((smoothTensorInducedGradedResolutionFunctor U hU s).obj A).obj.gradedCochainComplexLift
+    _ _ _ _ _ n
     (((smoothTensorInducedGradedResolutionFunctor U hU t).obj A).obj.gradedCochainComplexι
       _ _ _ _ _ n ≫
         resolutionChangeTotal U hU s t A)

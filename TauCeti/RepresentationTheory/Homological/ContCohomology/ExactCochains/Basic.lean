@@ -203,8 +203,8 @@ theorem cochainsMap_id_f_exact {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsEmbedding f.h
     have hinv : u ∈ (TopRep.resolutionX X (n + 1)).ρ.invariants := fun k ↦ by
       apply resolutionMap_injective (ContinuousMonoidHom.id G) f Function.surjective_id
         hf.injective (n + 1)
-      refine
-          ((resolutionResMap (ContinuousMonoidHom.id G) f (n + 1)).hom.isIntertwining k u).trans ?_
+      refine ((resolutionResMap (ContinuousMonoidHom.id G) f (n + 1)).hom.isIntertwining k
+        u).trans ?_
       rw [hu]
       exact v.property k
     refine ⟨⟨u, hinv⟩, Subtype.ext ?_⟩

@@ -56,8 +56,8 @@ If `a` is a square, both sides vanish. Otherwise, choose square roots `α` of `a
 
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter XIV,
   §2, Proposition 5.
-* P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006),
-    Proposition 4.7.1.
+* P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), Proposition
+  4.7.1.
 -/
 
 public section
@@ -246,8 +246,8 @@ private theorem inflateZ2_quadratic_sub_mem_B2 {a b : Kˣ} {α β : (SeparableCl
   simp only [Pi.sub_apply, hW, TwoCocycle.coe_inflateZ2,
     TwoCocycle.inflate_toFun, hq]
   apply Additive.toMul.injective
-  simp only
-      [toMul_add, toMul_sub, Additive.toMul_smul, toMul_ofMul, apply_ite Additive.toMul, toMul_zero]
+  simp only [toMul_add, toMul_sub, Additive.toMul_smul, toMul_ofMul, apply_ite Additive.toMul,
+    toMul_zero]
   exact coboundary_eq hα hβ g k
 
 /-- **The cyclic class of `b` inflates to `(a) ∪ (b)`.** Let `L/K` be a quadratic Galois

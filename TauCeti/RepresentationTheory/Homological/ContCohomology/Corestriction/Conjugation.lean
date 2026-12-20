@@ -348,8 +348,8 @@ theorem conjNormalMap_naturality (N : Type u) [AddCommGroup N] [TopologicalSpace
 /-- **Conjugation with trivial coefficients** is the pullback along `v ↦ g⁻¹ v g` alone: when `G`
 acts trivially on `M`, `(g)_*` is the map of the compatible pair of this conjugation and the
 identity of `M`. -/
-theorem conjNormalMap_eq_map_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m)
-    (g : G) (n : ℕ) :
+theorem conjNormalMap_eq_map_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) (g : G)
+    (n : ℕ) :
     conjNormalMap V M g n = _root_.ContinuousCohomology.resMap
       (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V))
       (ofDiscreteModulePair _ (AddMonoidHom.id M).toIntLinearMap fun v m ↦ by

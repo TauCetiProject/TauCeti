@@ -39,8 +39,8 @@ comparison of the discrete quotient `A` with the discrete interface is
 * `TauCeti.ContinuousCohomology.TopSelmerStructure.localization`: the `R`-linear localisation map
   `H¹(G, X) → H¹(H i, Y i)`.
 * `TauCeti.ContinuousCohomology.TopSelmerStructure.toSelmerData`: the Selmer data over `R`.
-* `TauCeti.ContinuousCohomology.TopSelmerStructure.withLocalConditions`: replace the
-    local conditions.
+* `TauCeti.ContinuousCohomology.TopSelmerStructure.withLocalConditions`: replace the local
+  conditions.
 
 ## Main results
 
@@ -114,8 +114,8 @@ theorem localization_apply (i : ι) (c : continuousCohomology 1 X) :
 
 /-- **The Selmer data over `R` of a Selmer structure**: its localisation maps and local
 conditions. -/
-def toSelmerData : SelmerData R ι (continuousCohomology 1 X) fun i =>
-    continuousCohomology 1 (Y i) where
+def toSelmerData : SelmerData R ι (continuousCohomology 1 X) fun i => continuousCohomology 1 (Y i)
+    where
   localization := 𝓕.localization
   localCondition := 𝓕.localCondition
 
@@ -126,8 +126,8 @@ theorem toSelmerData_localization : 𝓕.toSelmerData.localization = 𝓕.locali
 
 /-- The local conditions of `𝓕.toSelmerData` are those of `𝓕`. -/
 @[simp]
-theorem toSelmerData_localCondition : 𝓕.toSelmerData.localCondition =
-    𝓕.localCondition := (rfl)
+theorem toSelmerData_localCondition : 𝓕.toSelmerData.localCondition = 𝓕.localCondition :=
+  (rfl)
 
 /-- A class is Selmer exactly when its localisation at every index satisfies the local
 condition. -/

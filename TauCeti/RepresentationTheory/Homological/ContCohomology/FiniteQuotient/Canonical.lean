@@ -45,8 +45,8 @@ Corollary 6.5.6(a).
 * `TauCeti.ContCohomology.continuousFiniteQuotientSystem`: the resulting system on
   `(OpenNormalSubgroup G)ᵒᵖ`.
 * `TauCeti.ContCohomology.continuousFiniteQuotientComparison`: the inflation-and-inclusion legs.
-* `TauCeti.ContCohomology.continuousFiniteQuotientCocone`: those legs as a cocone with
-    apex `Hⁿ(G, M)`.
+* `TauCeti.ContCohomology.continuousFiniteQuotientCocone`: those legs as a cocone with apex
+  `Hⁿ(G, M)`.
 
 ## Main statements
 

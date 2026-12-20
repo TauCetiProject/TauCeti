@@ -42,12 +42,12 @@ transported to the canonical cohomology along the comparisons
 
 * `TauCeti.ContinuousCohomology.mem_unramifiedCondition_iff`: a class is unramified exactly when
   its restriction to `I` vanishes.
-* `TauCeti.ContinuousCohomology.map_unramifiedCondition_le`: coefficient maps preserve
-    unramified classes.
+* `TauCeti.ContinuousCohomology.map_unramifiedCondition_le`: coefficient maps preserve unramified
+  classes.
 * `TauCeti.ContinuousCohomology.unramifiedCondition_antitone`: a class unramified for `I` is
   unramified for every smaller subgroup.
-* `TauCeti.ContinuousCohomology.range_infl_le_unramifiedCondition`: inflated
-    classes are unramified.
+* `TauCeti.ContinuousCohomology.range_infl_le_unramifiedCondition`: inflated classes are
+  unramified.
 * `TauCeti.ContinuousCohomology.unramifiedCondition_ofDiscreteModule_eq_range`: for a discrete
   module over a compact group, the unramified classes are exactly the inflations from
   `H¹(G ⧸ I, Mᴵ)`.

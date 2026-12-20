@@ -131,8 +131,8 @@ omit [U.toSubgroup.FiniteIndex] [(V.toSubgroup.subgroupOf U.toSubgroup).FiniteIn
 represents the pullback of the class of `z` along `V.subgroupOf U ≃ V`. -/
 private theorem gradedCohomologyClass_eq_map {n : ℕ}
     (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z = 0)
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z =
+      0)
     {w : (ofDiscreteModule ℤ (V.toSubgroup.subgroupOf U.toSubgroup) A).gradedResolutionModule}
     (hw : w ∈ (ofDiscreteModule ℤ (V.toSubgroup.subgroupOf U.toSubgroup) A).gradedResolutionPiece n)
     (hwinv : ∀ v, (ofDiscreteModule ℤ (V.toSubgroup.subgroupOf U.toSubgroup)
@@ -190,8 +190,8 @@ cocycle `z` of `V` is the Evens norm of the pullback of the class of `z` along
 private theorem coeffMap_smoothTensorInducedMulHom_smoothTensorInducedDiagonalClass
     [Fintype (U.toSubgroup ⧸ V.toSubgroup.subgroupOf U.toSubgroup)]
     {n : ℕ} (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z = 0)
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z =
+      0)
     {zr : (ofDiscreteModule ℤ (V.toSubgroup.subgroupOf U.toSubgroup) A).gradedResolutionModule}
     (hzr : zr ∈
       (ofDiscreteModule ℤ (V.toSubgroup.subgroupOf U.toSubgroup) A).gradedResolutionPiece n)
@@ -234,8 +234,8 @@ norm from `U` to `G` gives `N_U^G (N_V^U x)` for the pullback `x` of the class o
 private theorem coeffMap_smoothTensorInducedDiagonalClass_smoothTensorInducedMulHom
     (s : U.toSubgroup.LeftTransversal) {n : ℕ}
     (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z = 0)
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z =
+      0)
     {zr : (smoothResSubgroupOf hVU
       (SmoothDiscreteTopRep.of ℤ V.toSubgroup A)).obj.gradedResolutionModule}
     (hzr : zr ∈ (smoothResSubgroupOf hVU
@@ -315,8 +315,8 @@ after transporting the degree. -/
 private theorem evensNormCharTwo_cochainClass_eq_degreeCast [V.toSubgroup.FiniteIndex]
     [Fintype (G ⧸ V.toSubgroup)] (s : U.toSubgroup.LeftTransversal) {n : ℕ}
     (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z = 0)
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ V.toSubgroup A)).d n (n + 1)).hom z =
+      0)
     {y : (smoothTensorInducedSubgroupOf hVU t V.isOpen'
       (SmoothDiscreteTopRep.of ℤ V.toSubgroup A)).obj.gradedResolutionModule}
     (hy : y ∈ (smoothTensorInducedSubgroupOf hVU t V.isOpen'
@@ -532,8 +532,8 @@ private theorem map_comp_map_comp_eqToHom (hVU : V.toSubgroup ≤ U.toSubgroup) 
   refine (congrArg (_ ≫ ·) (_root_.ContinuousCohomology.resMap_comp
     (ContinuousMonoidHom.id _) (ContinuousMonoidHom.id _) _ _ n).symm).trans
     ((_root_.ContinuousCohomology.resMap_comp _ _ _ _ n).symm.trans ?_)
-  refine Eq.trans ?_
-      (_root_.ContinuousCohomology.resMap_comp (ContinuousMonoidHom.id V.toSubgroup) _ _ _ n)
+  refine Eq.trans ?_ (_root_.ContinuousCohomology.resMap_comp (ContinuousMonoidHom.id V.toSubgroup)
+    _ _ _ n)
   refine ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _
     (fun a ↦ ?_) n
   -- All coefficient maps preserve the underlying element of `𝔽₂`. As above, the steps are

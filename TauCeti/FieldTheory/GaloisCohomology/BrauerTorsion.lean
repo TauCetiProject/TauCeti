@@ -47,10 +47,10 @@ with the injection here gives `H²(G_K, μₙ) ≃ ℤ/n`.
 
 ## Main definitions
 
-* `TauCeti.kummerCoeffToUnits`: the inclusion `μₙ ⊆ (Kˢ)ˣ` as a morphism of canonical
-    coefficient objects.
-* `TauCeti.h2KummerToUnits`: the induced map `H²(G_K, μₙ) → H²(G_K, (Kˢ)ˣ)` on Mathlib's
-    continuous cohomology.
+* `TauCeti.kummerCoeffToUnits`: the inclusion `μₙ ⊆ (Kˢ)ˣ` as a morphism of canonical coefficient
+  objects.
+* `TauCeti.h2KummerToUnits`: the induced map `H²(G_K, μₙ) → H²(G_K, (Kˢ)ˣ)` on Mathlib's continuous
+  cohomology.
 
 ## Main results
 

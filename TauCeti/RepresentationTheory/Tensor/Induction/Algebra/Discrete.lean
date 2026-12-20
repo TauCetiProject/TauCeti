@@ -321,8 +321,8 @@ theorem cup_coeffMap_smoothTensorInducedMulHom (m n : ℕ)
   ((ofDiscreteModuleMulPairing R U A).smoothTensorInduced.{u, v, max v u} U hU s
     (A := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)
     (B := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)
-    (C := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U
-        A⟩)).cup_coeffMap.{u, v, max v u}
+    (C := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)).cup_coeffMap.{u, v,
+      max v u}
     (ofDiscreteModuleMulPairing R G A)
     (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom
     (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom

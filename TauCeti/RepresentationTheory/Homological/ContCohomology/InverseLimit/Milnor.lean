@@ -208,8 +208,8 @@ def limOneToCohomology (n : ℕ) :
 theorem limOneToCohomology_injective (n : ℕ) :
     Function.Injective (limOneToCohomology X hX hπ n) :=
   (limitCohomologyEquiv X (n + 1)).symm.injective.comp
-    (((cochainTower X).limOneToHomology_injective
-        (cochainTower_shift_surjective X hX hπ) rfl).comp
+    (((cochainTower X).limOneToHomology_injective (cochainTower_shift_surjective X hX hπ)
+      rfl).comp
         (ModuleTower.limOneEquivOfIso (cochainTowerHomologyIso X n)).symm.injective)
 
 /-- Tate's inverse-limit sequence is exact at the continuous cohomology of the limit. -/

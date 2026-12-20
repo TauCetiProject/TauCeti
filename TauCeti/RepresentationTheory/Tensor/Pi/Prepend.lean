@@ -53,8 +53,8 @@ one at a time writes the restricted norm as a cup product of these norms.
 * `TauCeti.smoothPiTensorProductConsPairing_bil_mem_totalDegreePiece` and
   `TauCeti.smoothPiTensorProductDifferential_consPairing_eq_zero`: degrees add under the
   prepending pairing, and it pairs cocycles to cocycles.
-* `TauCeti.smoothPiTensorProductDifferential_consPairing`: the Leibniz rule for the
-    prepending pairing.
+* `TauCeti.smoothPiTensorProductDifferential_consPairing`: the Leibniz rule for the prepending
+  pairing.
 * `TauCeti.gradedCohomologyClass_smoothPiTensorProductConsPairing`: the class of the tensor of a
   cocycle of the first factor with a cocycle of the remaining factors is the cup product of their
   classes.
@@ -100,8 +100,8 @@ variable {I J : Type x} [Fintype I] [Fintype J]
   [LinearOrder I] [LinearOrder J] (e : I ≃ J)
 
 /-- The contraction of the tensor product over `I`. -/
-local notation "cI" => smoothPiTensorProductContraction M d hM hdd X ℳ hρ hd a ha π h
-    hh hπa hπ hneg hdh
+local notation "cI" => smoothPiTensorProductContraction M d hM hdd X ℳ hρ hd a ha π h hh hπa hπ
+  hneg hdh
 
 /-- The contraction of the tensor product over `J`, of the family reindexed along `e`. -/
 local notation "cJ" => smoothPiTensorProductContraction (fun j ↦ M (e.symm j))
@@ -232,8 +232,8 @@ theorem coeffMap_piTensorProductSubsingletonEquiv_gradedCohomologyClass [Locally
       ((toSmoothDiscrete R G).map (DiscreteRep.mkIso
         (DiscreteRep.piTensorProductSubsingletonEquiv A i₀)).hom).hom.hom z =
         PiTensorProduct.subsingletonEquiv i₀ z :=
-    toSmoothDiscrete_map_mkIso_piTensorProductSubsingletonEquiv_hom_hom_apply.{u, v,
-        max v w, x} A i₀ z
+    toSmoothDiscrete_map_mkIso_piTensorProductSubsingletonEquiv_hom_hom_apply.{u, v, max v w, x}
+      A i₀ z
   let F := ((toSmoothDiscrete R G).map (DiscreteRep.mkIso
     (DiscreteRep.piTensorProductSubsingletonEquiv M i₀)).hom).hom
   have hF : LinearMap.IsHomogeneous F.hom.toLinearMap (PiTensorProduct.totalDegreePiece I ℳ)

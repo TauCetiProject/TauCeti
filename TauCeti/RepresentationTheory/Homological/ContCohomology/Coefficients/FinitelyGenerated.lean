@@ -44,8 +44,8 @@ of the finitely generated subrepresentations into all of them.
 * `TauCeti.SmoothDiscreteTopRep.fgSubrepresentationDiagram`: the finitely generated
   subrepresentations of `X` as a diagram of smooth discrete representations, indexed by the
   join-semilattice `{σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG}`.
-* `TauCeti.SmoothDiscreteTopRep.fgSubrepresentationCocone`: the cocone of their
-    inclusions into `X`.
+* `TauCeti.SmoothDiscreteTopRep.fgSubrepresentationCocone`: the cocone of their inclusions into
+  `X`.
 
 ## Main results
 

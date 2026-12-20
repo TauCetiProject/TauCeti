@@ -542,8 +542,8 @@ theorem coeffMap_comp_infl {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
       (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
       (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι Y N)
         n).symm.trans (Eq.trans ?_
-    (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
-        (Y := X) (Z := Y)
+    (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N) (Y := X)
+      (Z := Y)
       (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.id G)
       (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
       (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) f n)) :)

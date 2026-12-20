@@ -326,8 +326,8 @@ theorem map_eq_id_of_inner (n : ℕ) :
       resolutionMap_hom_apply_eq_resolutionTranslate g φ hφ f hf,
       (ContRepresentation.mem_invariants _).1 v.property g]
     have hh (j : ℕ) (w : K.X (j + 1)) :
-        (h (j + 1) j (ComplexShape.up_mk _ _ rfl) w).val = translateHomotopy X g
-            (j + 1) w.val := rfl
+        (h (j + 1) j (ComplexShape.up_mk _ _ rfl) w).val = translateHomotopy X g (j + 1) w.val
+            := rfl
     have hd (j : ℕ) (w : K.X j) :
         (K.d j (j + 1) w).val = (d X (j + 1)).hom w.val :=
       homogeneousCochains.d_apply X j w
@@ -383,8 +383,8 @@ theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
     ofDiscreteModulePair (c : G →* G) (DistribSMul.toAddMonoidHom N g).toIntLinearMap
       fun x m => by
         have hx : (c : G →* G) x = g⁻¹ * x * g := hc x
-        simp only
-            [AddMonoidHom.coe_toIntLinearMap, DistribSMul.toAddMonoidHom_apply, hx, smul_smul]
+        simp only [AddMonoidHom.coe_toIntLinearMap, DistribSMul.toAddMonoidHom_apply, hx,
+          smul_smul]
         congr 1
         group
   have hBm (m : N) : B.hom m = g • m := ofDiscreteModulePair_hom_apply _ _ _ m

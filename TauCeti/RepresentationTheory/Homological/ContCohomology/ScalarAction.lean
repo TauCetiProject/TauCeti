@@ -65,8 +65,7 @@ priority, so that `ℤ`-scalar multiplication keeps resolving to the structure o
 
 The design, in which the cohomology is defined once for abelian groups and the `R`-module
 structure is supplied by instances where it exists, follows David Loeffler's advice in
-[#Riemann-Hypothesis > Library design discrepancies between
-RH/Mathlib/TauCeti](https://leanprover.zulipchat.com/#narrow/channel/658556-Riemann-Hypothesis/topic/Library.20design.20discrepancies.20between.20RH.2FMathlib.2FTauCeti/near/643780293).
+[#Riemann-Hypothesis > Library design discrepancies between RH/Mathlib/TauCeti](https://leanprover.zulipchat.com/#narrow/channel/658556-Riemann-Hypothesis/topic/Library.20design.20discrepancies.20between.20RH.2FMathlib.2FTauCeti/near/643780293).
 It builds on the existing Tau Ceti files
 `TauCeti.RepresentationTheory.Homological.ContCohomology.Additive` (additivity of coefficient maps)
 and `TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars` (the additive

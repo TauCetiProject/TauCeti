@@ -405,8 +405,8 @@ theorem corestriction_ker_primaryComponent_of_strictCohomologicalDimensionAt_le 
     y ∈ AddSubgroup.closure {z | ∃ (g : G) (w : continuousCohomology n (ofDiscreteModule ℤ U M)),
       w ∈ AddCommGroup.primaryComponent (continuousCohomology n (ofDiscreteModule ℤ U M)) p ∧
         z = conjNormalMap U M g n w - w} :=
-  ((strictCohomologicalDimensionAt_le_iff p G n).1
-      h).corestriction_ker_primaryComponent hp hU M hy hcor
+  ((strictCohomologicalDimensionAt_le_iff p G n).1 h).corestriction_ker_primaryComponent hp hU M
+    hy hcor
 
 end Ker
 

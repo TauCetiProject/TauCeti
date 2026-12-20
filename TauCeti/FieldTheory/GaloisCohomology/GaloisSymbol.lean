@@ -148,8 +148,8 @@ theorem kummerCupProduct_eq_zero_of_add_eq_one : ∀ {h : ℕ} (a : Fin h → K�
     rcases Nat.lt_or_ge (i + 1) h with hlt | hge
     · -- the two entries lie among the first `h`
       -- `Fin.init a ⟨k, _⟩` is `a ⟨k, _⟩` by definition of `Fin.init` and `Fin.castSucc`
-      have hai' : (Fin.init a ⟨i, Nat.lt_of_succ_lt hlt⟩ : K) + Fin.init a
-          ⟨i + 1, hlt⟩ = 1 := hai
+      have hai' : (Fin.init a ⟨i, Nat.lt_of_succ_lt hlt⟩ : K) + Fin.init a ⟨i + 1, hlt⟩ = 1 :=
+        hai
       rw [kummerCupProduct_eq_zero_of_add_eq_one (Fin.init a) i hlt hai', map_zero,
         LinearMap.zero_apply]
     · -- the two entries are the last two: reassociate and use the degree-two relation

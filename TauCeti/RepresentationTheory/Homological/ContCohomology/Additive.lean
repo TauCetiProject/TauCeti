@@ -184,8 +184,8 @@ theorem cocyclesMap_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y) 
 @[simp]
 theorem map_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y) (n : ℕ) :
     resMap φ (r • f) n = r • resMap φ f n := by
-  rw [← cancel_epi (π X n), π_resMap, cocyclesMap_smul, Linear.smul_comp,
-      Linear.comp_smul, π_resMap]
+  rw [← cancel_epi (π X n), π_resMap, cocyclesMap_smul, Linear.smul_comp, Linear.comp_smul,
+    π_resMap]
 
 /-- The map on continuous cohomology induced by a fixed group homomorphism, bundled as a linear
 map in the coefficient morphism. -/
@@ -241,8 +241,8 @@ theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M] [TopologicalSpa
     refine (nsmulAddMonoidHom_apply k m).trans ?_
     have hs : (((k : ℤ) • 𝟙 (ofDiscreteModule ℤ G M)).hom m) = k • m :=
       (DFunLike.congr_fun (TopRep.hom_smul (k : ℤ) (𝟙 (ofDiscreteModule ℤ G M))) m).trans
-        ((smul_apply (𝟙 (ofDiscreteModule ℤ G M) : ofDiscreteModule ℤ G M ⟶ _).hom
-            (k : ℤ) m).trans
+        ((smul_apply (𝟙 (ofDiscreteModule ℤ G M) : ofDiscreteModule ℤ G M ⟶ _).hom (k : ℤ)
+          m).trans
           ((congrArg (fun a : M ↦ (k : ℤ) • a) (TopRep.id_apply (ofDiscreteModule ℤ G M) m)).trans
             (Nat.cast_smul_eq_nsmul ℤ k m)))
     exact hs.symm.trans (congrArg (fun f : ofDiscreteModule ℤ G M ⟶ _ ↦ f.hom m)

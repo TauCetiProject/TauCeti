@@ -81,15 +81,15 @@ omit [IsTopologicalGroup G] [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgrou
 include hA in
 /-- Every element of the coefficient carrier `ofDiscreteModule ℤ U A`, whose additive group is that
 of `A`, is its own negative. -/
-private theorem add_self_eq_zero (a : (ofDiscreteModule ℤ U.toSubgroup A).V) :
-    a + a = 0 := hA a
+private theorem add_self_eq_zero (a : (ofDiscreteModule ℤ U.toSubgroup A).V) : a + a = 0 :=
+  hA a
 
 /-- The class of the diagonal tensor of a homogeneous cocycle of `U` with values in `A`, pushed
 forward to `A` along Evens's twisted multiplication for the transversal `t`. -/
 private noncomputable def normCocycleClass (t : U.toSubgroup.LeftTransversal) {n : ℕ}
     (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z = 0) :
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z =
+      0) :
     continuousCohomology (Fintype.card (G ⧸ U.toSubgroup) * n) (ofDiscreteModule ℤ G A) :=
   (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
       (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom
@@ -104,8 +104,8 @@ private noncomputable def normCocycleClass (t : U.toSubgroup.LeftTransversal) {n
 /-- The pushed-forward diagonal class of a cocycle does not depend on the transversal. -/
 private theorem normCocycleClass_changeTransversal (s t : U.toSubgroup.LeftTransversal) {n : ℕ}
     (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z = 0) :
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z =
+      0) :
     normCocycleClass U A hA t z hz = normCocycleClass U A hA s z hz := by
   rw [normCocycleClass, normCocycleClass,
     ← coeffMap_smoothTensorInducedDiagonalClass_changeTransversal.{0, u, u} U.toSubgroup U.isOpen'
@@ -118,10 +118,10 @@ private theorem normCocycleClass_changeTransversal (s t : U.toSubgroup.LeftTrans
 /-- Cocycles with equal classes have equal pushed-forward diagonal classes. -/
 private theorem normCocycleClass_eq_of_cochainClass_eq (t : U.toSubgroup.LeftTransversal) {n : ℕ}
     (z z' : (TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z = 0)
-    (hz' :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z' = 0)
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z =
+      0)
+    (hz' : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z' =
+      0)
     (h : (ofDiscreteModule ℤ U.toSubgroup A).cochainClass n z hz =
       (ofDiscreteModule ℤ U.toSubgroup A).cochainClass n z' hz') :
     normCocycleClass U A hA t z hz = normCocycleClass U A hA t z' hz' :=
@@ -151,8 +151,8 @@ homogeneous cocycle `z` is the class of its diagonal tensor in the tensor-induce
 pushed forward along Evens's twisted multiplication, computed with any transversal `t`. -/
 theorem evensNormCharTwo_cochainClass (t : U.toSubgroup.LeftTransversal) {n : ℕ}
     (z : (TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).X n)
-    (hz :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z = 0) :
+    (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z =
+      0) :
     U.evensNormCharTwo A hA ((ofDiscreteModule ℤ U.toSubgroup A).cochainClass n z hz) =
       (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
           (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom
@@ -170,8 +170,8 @@ theorem evensNormCharTwo_cochainClass (t : U.toSubgroup.LeftTransversal) {n : �
 /-- The Evens norm in characteristic two of zero is zero, in every degree. -/
 @[simp]
 theorem evensNormCharTwo_zero (n : ℕ) :
-    U.evensNormCharTwo A hA
-        (0 : continuousCohomology n (ofDiscreteModule ℤ U.toSubgroup A)) = 0 := by
+    U.evensNormCharTwo A hA (0 : continuousCohomology n (ofDiscreteModule ℤ U.toSubgroup A)) =
+      0 := by
   rw [← TopRep.cochainClass_zero (X := ofDiscreteModule ℤ U.toSubgroup A) (n := n),
     evensNormCharTwo_cochainClass U A hA default]
   exact (congrArg
@@ -240,8 +240,8 @@ theorem evensNormCharTwo_degreeZeroClass (t : U.toSubgroup.LeftTransversal) (a :
     continuousCohomologyFunctor_map]
   refine (ContinuousCohomology.map_degreeZeroClass (ContinuousMonoidHom.id G) _ _ _).trans ?_
   congr 1
-  refine
-      (smoothTensorInducedMulHom_hom_hom_apply_tprod (R := ℤ) U.toSubgroup U.isOpen' A t _).trans ?_
+  refine (smoothTensorInducedMulHom_hom_hom_apply_tprod (R := ℤ) U.toSubgroup U.isOpen' A t
+    _).trans ?_
   rw [TopRep.cochainToGradedResolution_apply, TopRep.gradedResolutionProjection_lof_zero, h1]
 
 /-- **The normalization of the Evens norm in characteristic two**: `N_U^G 1 = 1`, where `1` is the
@@ -263,15 +263,15 @@ theorem evensNormCharTwo_degreeZeroClass_one :
 `A`, is the cup of their pushed-forward diagonal classes, in degree `l m + l n = l (m + n)`. -/
 private theorem normCocycleClass_cupCochain (t : U.toSubgroup.LeftTransversal) {m n : ℕ}
     (a : (TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).X m)
-    (ha :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d m (m + 1)).hom a = 0)
+    (ha : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d m (m + 1)).hom a =
+      0)
     (b : (TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).X n)
-    (hb :
-        ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom b = 0)
+    (hb : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom b =
+      0)
     (hab : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d (m + n)
       (m + n + 1)).hom ((ofDiscreteModuleMulPairing ℤ U.toSubgroup A).cupCochain m n a b) = 0) :
-    normCocycleClass U A hA t
-        ((ofDiscreteModuleMulPairing ℤ U.toSubgroup A).cupCochain m n a b) hab =
+    normCocycleClass U A hA t ((ofDiscreteModuleMulPairing ℤ U.toSubgroup A).cupCochain m n a b)
+        hab =
       (ContinuousCohomology.degreeCast (ofDiscreteModule ℤ G A)
         (mul_add (Fintype.card (G ⧸ U.toSubgroup)) m n).symm).hom
         ((ofDiscreteModuleMulPairing ℤ G A).cup _ _

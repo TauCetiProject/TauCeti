@@ -269,8 +269,8 @@ private theorem transitivityHom_differential (A : SmoothDiscreteTopRep.{0, v, v}
     refine Eq.trans ?_ (Subgroup.tensorInducedTransitivityLinearEquiv_slotSum hVU s _ _).symm
     rw [LinearEquiv.apply_symm_apply]
   refine (transitivityHom_apply hVU s t hU hV A hA _).trans ?_
-  refine Eq.trans ?_
-      (smoothTensorInducedGradedResolutionDifferential_apply.{0, v, v} U hU s _ _).symm
+  refine Eq.trans ?_ (smoothTensorInducedGradedResolutionDifferential_apply.{0, v, v} U hU s
+    _ _).symm
   refine Eq.trans ?_ (congrArg _ (transitivityHom_apply hVU s t hU hV A hA x).symm)
   refine (congrArg (PiTensorProduct.map fun _ : G ⧸ U ↦ κ) (congrArg (PiTensorProduct.map
     fun _ : G ⧸ U ↦ PiTensorProduct.map fun _ : U ⧸ V.subgroupOf U ↦ ρ)
@@ -332,8 +332,8 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
   rw [smoothTensorInducedDiagonalClass_eq, smoothTensorInducedDiagonalClass_eq,
     continuousCohomologyFunctor_map]
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass (ContinuousMonoidHom.id G)
-    (smoothTensorInducedGradedResolutionContraction V hV
-        (Subgroup.compositeLeftTransversal hVU s t) A hA)
+    (smoothTensorInducedGradedResolutionContraction V hV (Subgroup.compositeLeftTransversal hVU s t)
+      A hA)
     (smoothTensorInducedGradedResolutionContraction.{0, v, v} U hU s
       (smoothTensorInducedSubgroupOf hVU t hV A)
       (smoothTensorInducedSubgroupOf_add_self hVU t hV A hA))

@@ -427,8 +427,8 @@ theorem tateDualityPairing_add_right (x : _root_.continuousCohomology.{0, u, u} 
 @[simp]
 theorem tateDualityPairing_zero_left (y : _root_.continuousCohomology.{0, u, u} j A) :
     tateDualityPairing A tr i j hij 0 y = 0 := by
-  rw [tateDualityPairing_def, map_zero, LinearMap.zero_apply,
-      cast_continuousCohomology_zero, map_zero]
+  rw [tateDualityPairing_def, map_zero, LinearMap.zero_apply, cast_continuousCohomology_zero,
+    map_zero]
 
 /-- The local Tate-duality pairing vanishes when its second argument is zero. -/
 @[simp]

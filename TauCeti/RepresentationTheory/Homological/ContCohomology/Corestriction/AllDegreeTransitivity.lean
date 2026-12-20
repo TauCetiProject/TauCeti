@@ -35,8 +35,8 @@ intermediate open subgroups without depending on how the inclusion is factored.
 ## Main results
 
 * `TauCeti.ContinuousCohomology.shapiroMap_trans`: transitivity of the Shapiro map.
-* `TauCeti.ContinuousCohomology.corestriction_trans`: transitivity of corestriction
-    in every degree.
+* `TauCeti.ContinuousCohomology.corestriction_trans`: transitivity of corestriction in every
+  degree.
 -/
 
 public section
@@ -365,8 +365,8 @@ theorem shapiroMap_trans (n : ℕ) :
   -- Both routes are maps of compatible pairs whose underlying coefficient map evaluates an
   -- element of `Coind_V^G M` at `1`; functoriality reduces the comparison to that observation.
   -- Expose the compatible-pair maps hidden by the Shapiro and coefficient-map wrappers.
-  change _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G)
-      (shapiroTransPair U V hVU M) n ≫
+  change _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M)
+        n ≫
         _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
           (shapiroTransPairU U V M) n ≫
           _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U))

@@ -298,8 +298,8 @@ theorem exists_finite_addSubgroup_coeffMap_eq (hM : IsAddTorsion M) (n : ℕ)
 /-- **Vanishing of continuous cohomology is detected on finite stable subgroups.** Let `G` be a
 compact group and `M` a discrete torsion `G`-module with continuous action. If `Hⁿ(G, N)` vanishes
 for every finite `G`-stable additive subgroup `N ≤ M`, then `Hⁿ(G, M)` vanishes. -/
-theorem subsingleton_continuousCohomology_of_forall_finite_addSubgroup
-    (hM : IsAddTorsion M) (n : ℕ)
+theorem subsingleton_continuousCohomology_of_forall_finite_addSubgroup (hM : IsAddTorsion M)
+    (n : ℕ)
     (h : ∀ (N : AddSubgroup M) (hN : ∀ g : G, ∀ m ∈ N, g • m ∈ N), Finite N →
       letI := N.restrictDistribMulAction hN
       Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G N))) :

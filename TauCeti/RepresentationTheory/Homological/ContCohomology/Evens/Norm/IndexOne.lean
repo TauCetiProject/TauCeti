@@ -109,8 +109,8 @@ variable (hU : U.toSubgroup.index = 1) (X : SmoothDiscreteTopRep.{0, u, u} ℤ U
 
 /-- The tensor-induced total resolution of `X` for the transversal `{1}`. -/
 private noncomputable abbrev inducedResolution : TopRep ℤ G :=
-  ((smoothTensorInducedGradedResolutionFunctor U.toSubgroup U.isOpen'
-      (oneTransversal hU)).obj X).obj
+  ((smoothTensorInducedGradedResolutionFunctor U.toSubgroup U.isOpen' (oneTransversal hU)).obj
+    X).obj
 
 /-- An element of `U` acts on the single factor of the tensor-induced resolution by itself. -/
 private theorem subsingletonEquiv_ρ (u : U.toSubgroup) (x : (inducedResolution hU X).V) :
