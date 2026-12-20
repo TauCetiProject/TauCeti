@@ -29,7 +29,16 @@ on the identity component. If the Lie algebra commutes with an element modulo an
 invariant submodule, conjugation by the identity component fixes that element
 modulo the submodule.
 
+Suppose that every commutator of an element of `H` with `s` belongs to `N`.
+For a real eigenvector of conjugation by `s` with eigenvalue other than one,
+`Subgroup.mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul` transfers its
+exponential line from `H` to `N`. For closed `H` this gives the corresponding inclusion
+of Lie algebra vectors. The commutator test in `Radical/Eigenspace` uses this inclusion.
+
 ## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Proposition 8.2(c).
 
 * Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,
   [§4.9](https://arxiv.org/pdf/math/0310402#page=159), Proposition 4.9.12, Definition 4.9.18 and
@@ -58,12 +67,24 @@ theorem mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul
   intro t
   let a := t / (1 - r)
   have ha : a + -a * r = t := by
-    rw [neg_mul, ← sub_eq_add_neg, ← mul_one_sub, div_mul_cancel₀ t (sub_ne_zero.mpr hr.symm)]
+    have hne := sub_ne_zero.mpr hr.symm
+    dsimp [a]
+    field_simp
+    ring
+  have hconj : Units.conjLinear ℝ s (-(a • x)) = (-a * r) • x := by
+    rw [← neg_smul, map_smul, hw, smul_smul]
   have he : s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹ = TauCeti.expUnit ((-a * r) • x) := by
-    rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_units_conj, ← neg_smul,
-      ← Units.inv_eq_val_inv, ← Units.conjLinear_apply ℝ, map_smul, hw, smul_smul]
+    rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_units_conj]
+    exact congrArg TauCeti.expUnit (by simpa only [Units.conjLinear_apply,
+      Units.inv_eq_val_inv] using hconj)
   have hm := hc _ (mem_linearLieAlgebra_iff.mp hx a)
-  rwa [mul_assoc, mul_assoc, ← mul_assoc s, he, ← TauCeti.expUnit_add_smul, ha] at hm
+  have heq : TauCeti.expUnit (a • x) * s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹ =
+      TauCeti.expUnit (t • x) := by
+    calc
+      _ = TauCeti.expUnit (a • x) * (s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹) := by
+        simp only [mul_assoc]
+      _ = _ := by rw [he, ← TauCeti.expUnit_add_smul, ha]
+  exact heq ▸ hm
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
