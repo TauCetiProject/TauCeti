@@ -59,7 +59,7 @@ continuously there (`IsCompact.tendsto_nhds_of_tendsto_comp`), which makes the g
 continuous. Reading the points near `a ⋆ b_v` by their depth on the arc and their end level is
 therefore a half-ball chart (`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`) in which the
 boundary is the face of depth `0`, and pushing the face along the depth is the collar
-(`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`).
+(`TauCeti.exists_isCollar_of_injOn`).
 
 The local collars of `∂Ū(x)` at its other points are proved elsewhere. At the half-trajectories
 stopping at a critical point of index `0` it is
@@ -551,20 +551,30 @@ private theorem gluedRecord_eq_of_readings_mem (G : hX.IsGluingArc a r j₀ j₂
   exact ⟨hs, rfl, gluedRecord_eq hc G w hv (Ico_subset_Icc_self hs) hsw⟩
 
 include h hf in
-/-- **The half-ball chart at a glued half-trajectory of depth `0`.** Let `σ` read the depth of the
-pairs of the arc `γ`. Near the glued half-trajectory of depth `0` on a level `v₀` between `f r` and
-`c j₂`, the points of the Latour cell of `x` are read homeomorphically onto a half-ball of
-`ℝ × ℝ` by their depth on the arc and their end level minus `v₀`, and the boundary of the cell is
-the face of depth `0` (`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`). -/
-private theorem exists_homeomorph_Ico_prod_ball_gluedRecord (G : hX.IsGluingArc a r j₀ j₂ y₂ s₁ γ W)
-    (hdense : Ioo (f z) (f x) ⊆ closure (range c)) {σ : M × M → ℝ}
-    (hσ : ContinuousOn σ (γ '' Icc 0 s₁)) (hσγ : ∀ s ∈ Icc 0 s₁, σ (γ s) = s) {v₀ : ℝ}
-    (hv₀ : v₀ ∈ Ioo (f r) (c j₂)) :
-    ∃ (O : Set (hX.morseLatourCell c x)) (δ : ℝ)
-      (χ : O ≃ₜ (Ico 0 δ ×ˢ Metric.ball (0 : ℝ) δ : Set (ℝ × ℝ))), IsOpen O ∧
-        hX.gluedRecord hc a G.mem.1 G.snd_mem_unstableSet v₀ 0 ∈ O ∧
-        ∀ ρ : O, (ρ : hX.morseLatourCell c x) ∈ hX.morseLatourCellBoundary c x ↔
-          (χ ρ : ℝ × ℝ).1 = 0 := by
+/-- **The glued half-trajectories form a local collar.** Given a gluing arc `γ` of a broken
+trajectory from `x` through `z` to `r`, read on the levels `c j₀` and `c j₂`, and an open set `W` in
+which it meets the broken pair `γ 0` and the unbroken trajectory pairs only along the arc, the
+boundary of the Latour cell of `x` has a local collar at the glued half-trajectory of depth `0` on
+a level `v₀` between `f r` and `c j₂`. Near that point, the points of the cell are read
+homeomorphically onto a half-ball of `ℝ × ℝ` by their depth on the arc and their end level minus
+`v₀`, and the boundary of the cell is the face of depth `0`; the collar pushes the boundary into
+the cell along the depth (`TauCeti.exists_isCollar_of_injOn`). -/
+private theorem exists_isCollar_gluedRecord (G : hX.IsGluingArc a r j₀ j₂ y₂ s₁ γ W)
+    (hdense : Ioo (f z) (f x) ⊆ closure (range c)) {v₀ : ℝ} (hv₀ : v₀ ∈ Ioo (f r) (c j₂)) :
+    ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
+      ⟨hX.morseLatourCellComp hc x z (a, hX.gluedBase G.mem.1 v₀),
+        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _⟩ ∈ U ∧
+      ∃ ψ : U × Ico (0 : ℝ) 1 → hX.morseLatourCell c x,
+        IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
+          ∀ q, ψ q ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
+            (q.2 : ℝ) = 0 := by
+  -- The depth of a pair of the arc, continuous on the arc.
+  classical
+  set σ := Function.invFunOn γ (Icc 0 s₁)
+  have hσ : ContinuousOn σ (γ '' Icc 0 s₁) :=
+    G.continuous.continuousOn.continuousOn_invFunOn_image_of_isCompact isCompact_Icc subset_rfl
+      G.injOn (by simp)
+  have hσγ : ∀ s ∈ Icc 0 s₁, σ (γ s) = s := fun _ hs ↦ G.injOn.leftInvOn_invFunOn hs
   have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
   -- The readings: the points on the levels `c j₀` and `c j₂`, and the end level.
   have hP : Continuous fun w : hX.morseLatourCell c x ↦ readings j₀ j₂ w := by
@@ -596,7 +606,11 @@ private theorem exists_homeomorph_Ico_prod_ball_gluedRecord (G : hX.IsGluingArc 
     (((isOpen_Ioo.preimage hℓ).inter (G.isOpen.preimage hP)).mem_nhds
       ⟨(hΞ hv₀' h0).2.2 ▸ hv₀',
         mem_preimage.2 ((hΞ hv₀' h0).2.1 ▸ G.mem_window 0 (left_mem_Ico.2 G.pos))⟩)
-  obtain ⟨O, δ, χ, hO, hβO, hON, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_of_injOn
+  -- The half-ball chart reading the depth and the end level gives the collar; in it, the boundary
+  -- is the face of depth `0`.
+  have hΛ := h.tendsto_gluedRecord hf hc G hv₁ hv₀' hv₂
+  rw [hX.gluedRecord_zero hc a G.mem.1 G.snd_mem_unstableSet] at hNw hΛ
+  exact exists_isCollar_of_injOn (B := hX.morseLatourCellBoundary c x)
     (Ξ := fun w : hX.morseLatourCell c x ↦
       (σ (readings j₀ j₂ w), f (w : M × (c ⁻¹' Iio (f x) → M)).1 - v₀)) hNw hNc.isCompact
     ((hσ.comp hP.continuousOn fun w hw ↦
@@ -606,43 +620,13 @@ private theorem exists_homeomorph_Ico_prod_ball_gluedRecord (G : hX.IsGluingArc 
       obtain ⟨h₁, h₂⟩ := Prod.mk.inj hww'
       rw [← (hVg w (hNV hw)).2.2, ← (hVg w' (hNV hw')).2.2, h₁, sub_left_inj.1 h₂])
     (fun w hw ↦ (hVg w (hNV hw)).1.1)
-    (h.tendsto_gluedRecord hf hc G hv₁ hv₀' hv₂)
+    (fun ρ hρ ↦ by
+      obtain ⟨hρs, -, hρ'⟩ := hVg ρ (hNV hρ)
+      rw [← hX.gluedRecord_mem_morseLatourCellBoundary_iff hc a G.mem.1 G.snd_mem_unstableSet
+        hdense hρs (v := f (ρ : M × (c ⁻¹' Iio (f x) → M)).1), hρ'])
+    hΛ
     ((eventually_mem_Ioc_and_add_mem_Ioo G.pos hv₀').mono fun s hs ↦
       (hΞ hs.2 (Ioc_subset_Icc_self hs.1)).1.trans (by rw [add_sub_cancel_left]))
-  -- In the chart, the boundary is the face of depth `0`.
-  refine ⟨O, δ, χ, hO, hβO, fun ρ ↦ ?_⟩
-  obtain ⟨hρs, -, hρ⟩ := hVg ρ.val (hNV (hON ρ.property))
-  rw [hχ, ← hX.gluedRecord_mem_morseLatourCellBoundary_iff hc a G.mem.1 G.snd_mem_unstableSet
-    hdense hρs (v := f (ρ.val : M × (c ⁻¹' Iio (f x) → M)).1), hρ]
-
-include h hf in
-/-- **The glued half-trajectories form a local collar.** Given a gluing arc `γ` of a broken
-trajectory from `x` through `z` to `r`, read on the levels `c j₀` and `c j₂`, and an open set `W` in
-which it meets the broken pair `γ 0` and the unbroken trajectory pairs only along the arc, the
-boundary of the Latour cell of `x` has a local collar at the glued half-trajectory of depth `0` on
-a level `v₀` between `f r` and `c j₂`: the half-ball chart of
-`exists_homeomorph_Ico_prod_ball_gluedRecord` pushes the boundary into the cell along the depth
-(`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`). -/
-private theorem exists_isCollar_gluedRecord (G : hX.IsGluingArc a r j₀ j₂ y₂ s₁ γ W)
-    (hdense : Ioo (f z) (f x) ⊆ closure (range c)) {v₀ : ℝ} (hv₀ : v₀ ∈ Ioo (f r) (c j₂)) :
-    ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
-      ⟨hX.morseLatourCellComp hc x z (a, hX.gluedBase G.mem.1 v₀),
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _⟩ ∈ U ∧
-      ∃ ψ : U × Ico (0 : ℝ) 1 → hX.morseLatourCell c x,
-        IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
-          ∀ q, ψ q ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
-            (q.2 : ℝ) = 0 := by
-  -- The depth of a pair of the arc, continuous on the arc.
-  classical
-  obtain ⟨O, δ, χ, hO, hβO, hB⟩ := h.exists_homeomorph_Ico_prod_ball_gluedRecord hf hc G hdense
-    (σ := Function.invFunOn γ (Icc 0 s₁))
-    (G.continuous.continuousOn.continuousOn_invFunOn_image_of_isCompact isCompact_Icc subset_rfl
-      G.injOn (by simp))
-    (fun _ hs ↦ G.injOn.leftInvOn_invFunOn hs) hv₀
-  obtain ⟨col, hcol, hcolB⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hB
-  have hβO' : hX.morseLatourCellComp hc x z (a, hX.gluedBase G.mem.1 v₀) ∈ O :=
-    hX.gluedRecord_zero hc a G.mem.1 G.snd_mem_unstableSet (v := v₀) ▸ hβO
-  exact ⟨Subtype.val ⁻¹' O, hO.preimage continuous_subtypeVal, hβO', col, hcol, hcolB⟩
 
 end GluingArc
 
