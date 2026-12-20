@@ -271,6 +271,7 @@ private lemma exists_section_of_forall_maps_localLattice {E F : FiniteLocallyFre
     (⟨F.obj.presheaf, F.obj.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X) V U (fun x ↦ homOfLE (hVU x))
     (fun y hy ↦ Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hxV ⟨y, hy⟩⟩) t hcompat
   obtain ⟨x⟩ := ‹Nonempty U›; have := hneV x
+  -- State the gluing identity on the underlying presheaf so rw matches its restriction map.
   exact ⟨tU, by rw [← sectionsToGenericFiber_restrict F (homOfLE (hVU x)) tU,
     show F.obj.presheaf.map (homOfLE (hVU x)).op tU = t x from htU x, ht x]⟩
 
@@ -368,7 +369,10 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_point {E F : FiniteLocall
     fun x v hv ↦ he x ▸ ⟨v, hv, rfl⟩
   have hinv : ∀ x, ∀ w ∈ localLattice F x, e.inv.hom w ∈ localLattice E x := fun x w hw ↦ by
     obtain ⟨v, hv, hv_eq⟩ := Submodule.mem_map.mp (he x ▸ hw)
-    exact hv_eq ▸ (genericFiber_hom_inv_id_apply e v).symm ▸ hv
+    rw [← hv_eq]
+    change e.inv.hom (e.hom.hom v) ∈ localLattice E x
+    rw [genericFiber_hom_inv_id_apply]
+    exact hv
   obtain ⟨φ, hφ, -⟩ := (existsUnique_map_genericFiber_eq_iff_forall_point e.hom).mpr hhom
   obtain ⟨ψ, hψ, -⟩ := (existsUnique_map_genericFiber_eq_iff_forall_point e.inv).mpr hinv
   refine ⟨⟨φ, ψ, (genericFiber X).map_injective (by simp [hφ, hψ]),
@@ -493,26 +497,9 @@ theorem localLattice_pullback {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
     (E : FiniteLocallyFreeSheaf X) (y : Y) :
     localLattice ((pullback e.hom).obj E) y =
       (localLattice E (e.hom y)).map (pullbackGenericSemilinearStalk e E y) := by
-  refine le_antisymm ?_ fun _ ⟨_, hv, hw⟩ ↦
-    hw ▸ pullbackGenericSemilinear_mem_localLattice e.hom E y hv
-  rintro w ⟨m, rfl⟩
-  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := e.hom y) (U := ⊤) trivial
-  let V : Y.Opens := e.hom ⁻¹ᵁ U; have hV := hU.preimage_of_isIso e.hom
-  have : Nonempty U := ⟨⟨e.hom y, hyU⟩⟩; have : Nonempty V := ⟨⟨y, hyU⟩⟩
-  obtain ⟨t, u, -, hrm⟩ :=
-    ((pullback e.hom).obj E).exists_unit_smul_stalkToGenericFiber hV hyU m
-  obtain ⟨s, hs⟩ := Scheme.Hom.exists_pullbackSections_eq_of_isIso e.hom E.obj hU
-    ((eqToHom (pullback_obj_obj e.hom E)).app V t)
-  have ht_img : sectionsToGenericFiber ((pullback e.hom).obj E) V t =
-      pullbackGenericSemilinear e.hom E (sectionsToGenericFiber E U s) := by
-    rw [← sectionsToGenericFiber_pullbackSectionsLE e.hom E le_rfl s]
-    congr 1; rw [Scheme.Hom.pullbackSectionsLE_self e.hom E.obj U s, hs]
-    exact (ConcreteCategory.congr_hom (by simp : (eqToHom (pullback_obj_obj e.hom E) ≫
-      eqToHom (pullback_obj_obj e.hom E).symm).app V = 𝟙 _) t).symm
-  apply (stalkSubringEquiv_unit_smul_mem_iff y u _).mp
-  rw [hrm, ht_img]
-  exact ⟨_, sectionsToGenericFiber_mem_localLattice E hyU s,
-    pullbackGenericSemilinearStalk_apply e E y _⟩
+  rw [localLattice_pullback_eq_span]
+  exact (Submodule.map_span (pullbackGenericSemilinearStalk e E y)
+    (localLattice E (e.hom y) : Set _)).symm.trans (by rw [Submodule.span_eq])
 
 /-- Membership in `localLattice (e^* E) y` for an isomorphism `e : Y ≅ X`. -/
 theorem mem_localLattice_pullback_iff {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)

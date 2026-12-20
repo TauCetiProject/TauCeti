@@ -250,19 +250,6 @@ theorem CommRingCat.Hom.moduleSpecΓPullback_one_tmul_eq {R S : CommRingCat.{u}}
   rw [Scheme.Modules.moduleSpecΓAddEquiv_apply, f.moduleSpecΓPullback_app_one_tmul]
   exact (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).symm.trans (hnat.trans hunit.symm)
 
-/-- An isomorphism induces a surjection on sections over corresponding affine opens. -/
-theorem AlgebraicGeometry.Scheme.Hom.exists_pullbackSections_eq_of_isIso {X Y : Scheme.{u}}
-    (f : Y ⟶ X) [IsIso f]
-    (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
-    (t : Γ((Scheme.Modules.pullback f).obj M, f ⁻¹ᵁ U)) :
-    ∃ s : Γ(M, U), f.pullbackSections M U s = t := by
-  have hV := hU.preimage_of_isIso f
-  let := (f.app U).hom.toAlgebra
-  obtain ⟨s, hs⟩ := (f.pullbackSectionsEquiv M hU hV).surjective.comp
-    (TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Y, f ⁻¹ᵁ U)
-      (ConcreteCategory.bijective_of_isIso (f.app U)).2) t
-  exact ⟨s, (f.pullbackSectionsEquiv_one_tmul M hU hV s).symm.trans hs⟩
-
 namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
