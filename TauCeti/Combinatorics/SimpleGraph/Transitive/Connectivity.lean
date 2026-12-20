@@ -156,6 +156,9 @@ private lemma two_le_card_vbdry [Fintype V] [DecidableEq V] (hvt : G.IsVertexTra
     rw [hc, mem_singleton] at hwb
     exact hwb ▸ hw
 
+/-- A *fragment* of `G` (Godsil–Royle, Section 3.4) is a nonempty set `S` whose exterior vertex
+boundary has at most two vertices and does not exhaust the rest of the graph, so that removing
+`vbdry G S` separates `S` from some vertex. An *atom* is a fragment of minimum size. -/
 private def IsFragment [Fintype V] [DecidableEq V] (G : SimpleGraph V) (S : Finset V) : Prop :=
   S.Nonempty ∧ #(vbdry G S) ≤ 2 ∧ (univ \ (S ∪ vbdry G S)).Nonempty
 
@@ -205,6 +208,9 @@ private lemma isFragment_image_iso [Fintype V] [DecidableEq V] (φ : G ≃g G) {
     obtain ⟨c, hc, hcb⟩ := h
     exact (mem_sdiff.1 hb).2 (φ.injective hcb ▸ hc)
 
+/-- For two three-part partitions `X ∪ T_X ∪ X'` and `Y ∪ T_Y ∪ Y'` with no edges from `X` to `X'`
+or from `Y` to `Y'`, the boundary of the corner `X ∩ Y` lies in the "cross" formed by the
+separator parts. -/
 private lemma vbdry_inter_subset_grid [Fintype V] [DecidableEq V] {X T_X X' Y T_Y Y' : Finset V}
     (hX : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X') (hY : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
     (hXX' : ∀ a ∈ X, ∀ b ∈ X', ¬G.Adj a b) (hYY' : ∀ a ∈ Y, ∀ b ∈ Y', ¬G.Adj a b) :
@@ -223,6 +229,8 @@ private lemma vbdry_inter_subset_grid [Fintype V] [DecidableEq V] {X T_X X' Y T_
     · exact (hYY' a haY w hwY' haw).elim
   · exact (hXX' a haX w hwX' haw).elim
 
+/-- The two opposite crosses of a `3 × 3` grid of partitions together count each separator vertex
+exactly once. -/
 private lemma card_grid_sum [DecidableEq V] {X T_X X' Y T_Y Y' : Finset V}
     (hXcov : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X')
     (hX1 : Disjoint X T_X) (hX2 : Disjoint X X') (hX3 : Disjoint T_X X')
@@ -231,15 +239,11 @@ private lemma card_grid_sum [DecidableEq V] {X T_X X' Y T_Y Y' : Finset V}
     #((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) + #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
       #T_X + #T_Y := by
   have hd1 : Disjoint (T_X ∩ Y) (T_X ∩ T_Y) := hY1.mono inter_subset_right inter_subset_right
-  have hd2 : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (X ∩ T_Y) := by
-    refine disjoint_union_left.2 ⟨?_, ?_⟩
-    · exact hX1.symm.mono inter_subset_left inter_subset_left
-    · exact hX1.symm.mono inter_subset_left inter_subset_left
+  have hd2 : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (X ∩ T_Y) :=
+    hX1.symm.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
   have hd3 : Disjoint (T_X ∩ Y') (T_X ∩ T_Y) := hY3.symm.mono inter_subset_right inter_subset_right
-  have hd4 : Disjoint ((T_X ∩ Y') ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) := by
-    refine disjoint_union_left.2 ⟨?_, ?_⟩
-    · exact hX3.mono inter_subset_left inter_subset_left
-    · exact hX3.mono inter_subset_left inter_subset_left
+  have hd4 : Disjoint ((T_X ∩ Y') ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) :=
+    hX3.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
   rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1,
     card_union_of_disjoint hd4, card_union_of_disjoint hd3]
   have hTX : #(T_X ∩ Y) + #(T_X ∩ T_Y) + #(T_X ∩ Y') = #T_X := by
@@ -265,6 +269,8 @@ private lemma card_grid_sum [DecidableEq V] {X T_X X' Y T_Y Y' : Finset V}
     rcases hXcov w with hw | hw | hw <;> tauto
   omega
 
+/-- A set `S`, its boundary and the rest of the vertices partition `V`, with no edges from `S` to
+the rest. -/
 private lemma partition_of_vbdry [Fintype V] [DecidableEq V] (S : Finset V) :
     (∀ w, w ∈ S ∨ w ∈ vbdry G S ∨ w ∈ univ \ (S ∪ vbdry G S)) ∧
       Disjoint S (vbdry G S) ∧ Disjoint S (univ \ (S ∪ vbdry G S)) ∧
@@ -313,6 +319,51 @@ private lemma exists_isFragment_of_forall_walk_mem [Fintype V] [DecidableEq V] {
   exact ⟨S₀, ⟨x, hxS₀⟩, (card_le_card hsub).trans ((card_insert_le _ _).trans (by simp)),
     ⟨y, mem_sdiff.2 ⟨mem_univ y, fun h ↦ (mem_union.1 h).elim hyS₀ hyB₀⟩⟩⟩
 
+/-- **Opposite corner lemma** (Godsil–Royle, Lemma 3.4.1 grid count). Let `X ∪ T_X ∪ X'` and
+`Y ∪ T_Y ∪ Y'` be partitions as given by `partition_of_vbdry` with separators of size at most
+two. If the corner `X ∩ Y` is nonempty with boundary of size at least three, then the opposite
+corner `X' ∩ Y'` is empty and its cross `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` has at most one
+vertex. -/
+private lemma opposite_corner_eq_empty [Fintype V] [DecidableEq V] (hvt : G.IsVertexTransitive)
+    (hG : G.Connected) {X T_X X' Y T_Y Y' : Finset V}
+    (hXcov : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X')
+    (hX1 : Disjoint X T_X) (hX2 : Disjoint X X') (hX3 : Disjoint T_X X')
+    (hXX' : ∀ a ∈ X, ∀ b ∈ X', ¬G.Adj a b)
+    (hYcov : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
+    (hY1 : Disjoint Y T_Y) (hY2 : Disjoint Y Y') (hY3 : Disjoint T_Y Y')
+    (hYY' : ∀ a ∈ Y, ∀ b ∈ Y', ¬G.Adj a b)
+    (hTX : #T_X ≤ 2) (hTY : #T_Y ≤ 2) (hXYne : (X ∩ Y).Nonempty)
+    (hXY : 3 ≤ #(vbdry G (X ∩ Y))) :
+    X' ∩ Y' = ∅ ∧ #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) ≤ 1 := by
+  -- Grid count: the two crosses together have `#T_X + #T_Y ≤ 4` vertices, and the first one
+  -- contains the boundary of `X ∩ Y`, so the opposite cross has at most one vertex.
+  have hgrid := card_grid_sum hXcov hX1 hX2 hX3 hYcov hY1 hY2 hY3
+  have hsub1 := vbdry_inter_subset_grid hXcov hYcov hXX' hYY'
+  have hsub2 : vbdry G (X' ∩ Y') ⊆ (T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y) :=
+    vbdry_inter_subset_grid (fun w ↦ by rcases hXcov w with h | h | h <;> tauto)
+      (fun w ↦ by rcases hYcov w with h | h | h <;> tauto)
+      (fun a ha b hb h ↦ hXX' b hb a ha h.symm) (fun a ha b hb h ↦ hYY' b hb a ha h.symm)
+  have hc2 : #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) ≤ 1 := by
+    have := card_le_card hsub1
+    omega
+  refine ⟨?_, hc2⟩
+  -- Opposite corner: a nonempty `X' ∩ Y'` is separated from `X ∩ Y` by its boundary, which
+  -- then has at least two vertices by vertex-transitivity, contradicting `hc2`.
+  by_contra hne
+  have hne' : (X' ∩ Y').Nonempty := Finset.ne_empty_iff_nonempty.1 hne
+  have hcompl : (univ \ ((X' ∩ Y') ∪ vbdry G (X' ∩ Y'))).Nonempty := by
+    obtain ⟨z, hz⟩ := hXYne
+    refine ⟨z, mem_sdiff.2 ⟨mem_univ z, fun h ↦ ?_⟩⟩
+    rcases mem_union.1 h with h1 | h2
+    · exact Finset.disjoint_left.1 hX2 (mem_inter.1 hz).1 (mem_inter.1 h1).1
+    · obtain ⟨-, a, ha, haz⟩ := mem_vbdry.1 h2
+      exact hXX' z (mem_inter.1 hz).1 a (mem_inter.1 ha).1 haz.symm
+  have h2 := two_le_card_vbdry hvt hG hne' hcompl
+  have hle := (card_le_card hsub2).trans hc2
+  omega
+
+/-- **Distinct atoms are disjoint** (Godsil–Royle, Lemma 3.4.2): two distinct atoms of a
+connected vertex-transitive graph do not meet. -/
 private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] (hvt : G.IsVertexTransitive)
     (hG : G.Connected) {A B : Finset V} (hA : IsFragment G A)
     (hmin : ∀ S, IsFragment G S → #A ≤ #S) (hB : IsFragment G B) (hBcard : #B = #A)
@@ -337,38 +388,18 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] (hvt : G.IsVertexTr
     · exact (mem_sdiff.1 hz).2 (mem_union_left _ (mem_inter.1 h1).1)
     · obtain ⟨-, a, ha, haz⟩ := mem_vbdry.1 h2
       exact hAA' a (mem_inter.1 ha).1 z hz haz
+  -- Minimality: `A ∩ B` is smaller than the atom `A`, so it is not a fragment, and its boundary
+  -- has at least three vertices.
   have hAB_bdry : 3 ≤ #(vbdry G (A ∩ B)) := by
     by_contra hlt
     have hfrag : IsFragment G (A ∩ B) := ⟨hABne, by omega, hAB_compl⟩
     have := hmin _ hfrag
     omega
-  have hgrid := card_grid_sum hAcov hA_d1 hA_d2 hA_d3 hBcov hB_d1 hB_d2 hB_d3
-  have hsub1 : vbdry G (A ∩ B) ⊆ (T_A ∩ B) ∪ (T_A ∩ T_B) ∪ (A ∩ T_B) :=
-    vbdry_inter_subset_grid hAcov hBcov hAA' hBB'
-  have hsub2 : vbdry G (A' ∩ B') ⊆ (T_A ∩ B') ∪ (T_A ∩ T_B) ∪ (A' ∩ T_B) :=
-    vbdry_inter_subset_grid (fun w ↦ by rcases hAcov w with h | h | h <;> tauto)
-      (fun w ↦ by rcases hBcov w with h | h | h <;> tauto)
-      (fun a ha b hb h ↦ hAA' b hb a ha h.symm)
-      (fun a ha b hb h ↦ hBB' b hb a ha h.symm)
-  have hc1 : 3 ≤ #((T_A ∩ B) ∪ (T_A ∩ T_B) ∪ (A ∩ T_B)) := hAB_bdry.trans (card_le_card hsub1)
-  have hc2 : #((T_A ∩ B') ∪ (T_A ∩ T_B) ∪ (A' ∩ T_B)) ≤ 1 := by
-    have hgrid' : #((T_A ∩ B) ∪ (T_A ∩ T_B) ∪ (A ∩ T_B)) +
-        #((T_A ∩ B') ∪ (T_A ∩ T_B) ∪ (A' ∩ T_B)) = #T_A + #T_B := by
-      simpa [T_A, T_B, A', B'] using hgrid
-    have hTA2 : #T_A ≤ 2 := hA.2.1; have hTB2 : #T_B ≤ 2 := hB.2.1; omega
-  have hA'B'_empty : A' ∩ B' = ∅ := by
-    by_contra hne'
-    have hne'' : (A' ∩ B').Nonempty := Finset.ne_empty_iff_nonempty.1 hne'
-    have hcompl : (univ \ ((A' ∩ B') ∪ vbdry G (A' ∩ B'))).Nonempty := by
-      obtain ⟨z, hz⟩ := hABne
-      refine ⟨z, mem_sdiff.2 ⟨mem_univ z, fun h ↦ ?_⟩⟩
-      rcases mem_union.1 h with h1 | h2
-      · exact Finset.disjoint_left.1 hA_d2 (mem_inter.1 hz).1 (mem_inter.1 h1).1
-      · obtain ⟨-, a, ha, haz⟩ := mem_vbdry.1 h2
-        exact hAA' z (mem_inter.1 hz).1 a (mem_inter.1 ha).1 haz.symm
-    have h2 := two_le_card_vbdry hvt hG hne'' hcompl
-    have hle := (card_le_card hsub2).trans hc2
-    omega
+  -- Opposite corner: §A' ∩ B'§ is empty and the opposite cross has at most one vertex.
+  obtain ⟨hA'B'_empty, hc2⟩ := opposite_corner_eq_empty hvt hG hAcov hA_d1 hA_d2 hA_d3 hAA'
+    hBcov hB_d1 hB_d2 hB_d3 hBB' hA.2.1 hB.2.1 hABne hAB_bdry
+  -- Final count: §A'§ and §B'§ are atoms' complements, so §#A ≤ #A'§, §#A ≤ #B'§, which forces
+  -- §A ∩ B§ to be empty.
   have hA'min : #A ≤ #A' := hmin A' (isFragment_compl hA)
   have hB'min : #A ≤ #B' := hmin B' (isFragment_compl hB)
   have hA'sub : A' ⊆ (B \ (A ∩ B)) ∪ (A' ∩ T_B) := by
@@ -403,6 +434,9 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] (hvt : G.IsVertexTr
   have hAB_pos : 1 ≤ #(A ∩ B) := hABne.card_pos
   omega
 
+/-- **An atom misses the far side of another** (Godsil–Royle, Lemma 3.4.3): if a disjoint atom
+`B` meets the boundary of an atom `A` with `2 ≤ #A`, then `B` misses the far side
+`univ \ (A ∪ vbdry G A)`. -/
 private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] (hvt : G.IsVertexTransitive)
     (hG : G.Connected) {A B : Finset V} (hA : IsFragment G A)
     (hmin : ∀ S, IsFragment G S → #A ≤ #S) (hA2 : 2 ≤ #A) (hB : IsFragment G B)
@@ -428,37 +462,18 @@ private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] (hvt : G.IsV
     · exact (mem_sdiff.1 hz).2 (mem_union_left _ (mem_inter.1 h1).2)
     · obtain ⟨-, a, ha, haz⟩ := mem_vbdry.1 h2
       exact hBB' a (mem_inter.1 ha).2 z hz haz
+  -- Minimality: `A' ∩ B` is smaller than the atom `B`, so its boundary has at least three
+  -- vertices.
   have hA'B_bdry : 3 ≤ #(vbdry G (A' ∩ B)) := by
     by_contra hlt
     have := hmin _ ⟨hA'Bne, by omega, hA'B_compl⟩
     omega
-  have hgrid := card_grid_sum (fun w ↦ by rcases hAcov w with h | h | h <;> tauto)
-    hA_d3.symm hA_d2.symm hA_d1.symm hBcov hB_d1 hB_d2 hB_d3
-  have hsub1 : vbdry G (A' ∩ B) ⊆ (T_A ∩ B) ∪ (T_A ∩ T_B) ∪ (A' ∩ T_B) :=
-    vbdry_inter_subset_grid (fun w ↦ by rcases hAcov w with h | h | h <;> tauto) hBcov
-      (fun a ha b hb h ↦ hAA' b hb a ha h.symm) hBB'
-  have hsub2 : vbdry G (A ∩ B') ⊆ (T_A ∩ B') ∪ (T_A ∩ T_B) ∪ (A ∩ T_B) :=
-    vbdry_inter_subset_grid hAcov (fun w ↦ by rcases hBcov w with h | h | h <;> tauto)
-      hAA' (fun a ha b hb h ↦ hBB' b hb a ha h.symm)
-  have hc1 : 3 ≤ #((T_A ∩ B) ∪ (T_A ∩ T_B) ∪ (A' ∩ T_B)) := hA'B_bdry.trans (card_le_card hsub1)
-  have hc2 : #((T_A ∩ B') ∪ (T_A ∩ T_B) ∪ (A ∩ T_B)) ≤ 1 := by
-    have hgrid' : #((T_A ∩ B) ∪ (T_A ∩ T_B) ∪ (A' ∩ T_B)) +
-        #((T_A ∩ B') ∪ (T_A ∩ T_B) ∪ (A ∩ T_B)) = #T_A + #T_B := by
-      simpa [T_A, T_B, A', B'] using hgrid
-    have hTA2 : #T_A ≤ 2 := hA.2.1; have hTB2 : #T_B ≤ 2 := hB.2.1; omega
-  have hAB'_empty : A ∩ B' = ∅ := by
-    by_contra hne'
-    have hne'' : (A ∩ B').Nonempty := Finset.ne_empty_iff_nonempty.1 hne'
-    have hcompl : (univ \ ((A ∩ B') ∪ vbdry G (A ∩ B'))).Nonempty := by
-      obtain ⟨z, hz⟩ := hA'Bne
-      refine ⟨z, mem_sdiff.2 ⟨mem_univ z, fun h ↦ ?_⟩⟩
-      rcases mem_union.1 h with h1 | h2
-      · exact Finset.disjoint_left.1 hA_d2 (mem_inter.1 h1).1 (mem_inter.1 hz).1
-      · obtain ⟨-, a, ha, haz⟩ := mem_vbdry.1 h2
-        exact hAA' a (mem_inter.1 ha).1 z (mem_inter.1 hz).1 haz
-    have h2 := two_le_card_vbdry hvt hG hne'' hcompl
-    have hle := (card_le_card hsub2).trans hc2
-    omega
+  -- Opposite corner, applied with the roles of §A§ and §A'§ swapped.
+  obtain ⟨hAB'_empty, hc2⟩ := opposite_corner_eq_empty hvt hG
+    (fun w ↦ by rcases hAcov w with h | h | h <;> tauto) hA_d3.symm hA_d2.symm hA_d1.symm
+    (fun a ha b hb h ↦ hAA' b hb a ha h.symm) hBcov hB_d1 hB_d2 hB_d3 hBB' hA.2.1 hB.2.1
+    hA'Bne hA'B_bdry
+  -- Final count: §A ⊆ T_B§ meets the opposite cross, so §#A ≤ 1§.
   have hA_sub_TB : A ⊆ A ∩ T_B := fun w hw ↦ by
     rcases hBcov w with hwB | hwTB | hwB'
     · exact (Finset.disjoint_left.1 hAB_disj hw hwB).elim
@@ -468,6 +483,9 @@ private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] (hvt : G.IsV
     (card_le_card hA_sub_TB).trans ((card_le_card subset_union_right).trans hc2)
   omega
 
+/-- **No atom of size two equals a boundary** (Godsil–Royle, Theorem 3.4.4 base case): if an atom
+`A` of size two is mapped by an automorphism onto its own boundary, then `A ∪ φ '' A` is a
+`3`-regular component on four vertices, contradicting connectedness. -/
 private lemma false_of_atom_eq_vbdry [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v)
     {A : Finset V} (hA : IsFragment G A) (hAeq2 : #A = 2) (φ : G ≃g G)
@@ -478,6 +496,7 @@ private lemma false_of_atom_eq_vbdry [Fintype V] [DecidableEq V] [DecidableRel G
   obtain ⟨b₁, b₂, hb12, hBeq⟩ := Finset.card_eq_two.1 hBcard2
   have hcardAB : #(A ∪ B) = 4 := by
     rw [card_union_of_disjoint hAB_disj, hAeq2, hBcard2]
+  -- Each vertex of `A` has all its neighbours in `A ∪ B` and degree three.
   have hnbr_A : ∀ w ∈ A, G.neighborFinset w = (A ∪ B).erase w ∧ G.degree w = 3 := by
     intro w hw
     have hsub : G.neighborFinset w ⊆ (A ∪ B).erase w := by
@@ -514,6 +533,7 @@ private lemma false_of_atom_eq_vbdry [Fintype V] [DecidableEq V] [DecidableRel G
   have := hG.nonempty
   obtain ⟨d, hreg⟩ := hvt.exists_isRegularOfDegree
   have hd3 : d = 3 := (hreg a₁).symm.trans (hnbr_A a₁ ha₁A).2
+  -- By regularity the same holds for `B`, so `A ∪ B` is closed under adjacency.
   have hnbr_B : ∀ w ∈ B, G.neighborFinset w ⊆ A ∪ B := by
     intro w hw
     have hsub : (A ∪ B).erase w ⊆ G.neighborFinset w := by
@@ -540,6 +560,7 @@ private lemma false_of_atom_eq_vbdry [Fintype V] [DecidableEq V] [DecidableRel G
       rw [card_neighborFinset_eq_degree, hreg w, hd3]
     rw [← Finset.eq_of_subset_of_card_le hsub (by omega)]
     exact erase_subset w (A ∪ B)
+  -- Contradiction with connectedness: a walk from `A` to a vertex outside `A ∪ B` must leave it.
   obtain ⟨z, hz⟩ := hA.2.2
   have hzAB : z ∉ A ∪ B := by
     rw [hB_eq_TA]; exact (mem_sdiff.1 hz).2

@@ -48,9 +48,10 @@ theorem exists_isCycle_three_mul_card_le_length_sq [Fintype V] (hG : G.Connected
   have h2d : 2 ≤ d := hd v₀ ▸ hvt.two_le_degree hG hV v₀
   by_cases hd2 : d = 2
   · subst hd2
-    obtain ⟨u, c, hc, hlen⟩ := exists_isCycle_length_eq_card_of_isRegularOfDegree_two hG hd
-    refine ⟨u, c, hc, ?_⟩
-    rw [hlen, sq]
+    have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
+    obtain ⟨c, hc⟩ := (isHamiltonian_of_isRegularOfDegree_two hG hd).exists_isHamiltonianCycle v₀
+    refine ⟨v₀, c, hc.isCycle, ?_⟩
+    rw [hc.length_eq, sq]
     exact Nat.mul_le_mul_right _ hV
   have h3d : 3 ≤ d := by omega
   have h2conn : G.IsVertexConnected 2 := hvt.isVertexConnected_two hG hV
@@ -63,7 +64,7 @@ theorem exists_isCycle_three_mul_card_le_length_sq [Fintype V] (hG : G.Connected
   have hcard : #c.support.toFinset = c.length := hc.card_support_toFinset
   have : MulAction.IsPretransitive (G ≃g G) V := isVertexTransitive_iff_isPretransitive.1 hvt
   have hbound : 3 * Fintype.card V ≤ #c.support.toFinset * #c.support.toFinset := by
-    refine Finset.card_mul_card_le_of_forall_le_card_inter (G := G ≃g G)
+    refine Finset.mul_card_le_card_mul_card_of_forall_le_card_inter (G := G ≃g G)
       c.support.toFinset c.support.toFinset fun φ ↦ ?_
     let d : G.Walk (φ u) (φ u) := c.map φ.toHom
     have hd_cyc : d.IsCycle := Walk.IsCycle.map (f := φ.toHom) φ.injective hc

@@ -460,7 +460,7 @@ theorem IsCycle.exists_two_paths {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
     ∃ P Q : G.Walk x y, P.IsPath ∧ Q.IsPath ∧ P.length + Q.length = c.length ∧
       (∀ z ∈ P.support, z ∈ c.support) ∧ (∀ z ∈ Q.support, z ∈ c.support) ∧
       (∀ z ∈ c.support, z ∈ P.support ∨ z ∈ Q.support) ∧
-      (∀ z ∈ P.support, z ∈ Q.support → z = x ∨ z = y) := by
+      P.InternallyDisjoint Q := by
   classical
   let c' := c.rotate x hx
   have hc' : c'.IsCycle := hc.rotate hx
@@ -482,7 +482,7 @@ theorem IsCycle.exists_two_paths {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
     rcases hz' with h | h
     · exact .inl h
     · exact .inr (by rwa [support_reverse, List.mem_reverse])
-  · exact internallyDisjoint_def.1 (hc'.takeUntil_internallyDisjoint_dropUntil_reverse hy')
+  · exact hc'.takeUntil_internallyDisjoint_dropUntil_reverse hy'
 
 /-- Two paths meeting only at their common endpoint concatenate to a path. -/
 theorem IsPath.append_of_inter {a b c : V} {p : G.Walk a b} {q : G.Walk b c}
@@ -516,17 +516,16 @@ theorem IsPath.exists_mem_support_ne_ne_of_two_le_length {u v : V} {P : G.Walk u
       subst hnil
       simp [length_cons] at h
 
-/-- Two paths from `u` to `v` whose supports meet only at `u` and `v`, of total length at least
-three, form a cycle. -/
+/-- Two internally disjoint paths from `u` to `v` of total length at least three form a cycle. -/
 theorem IsPath.isCycle_append_reverse_of_inter {u v : V} {P Q : G.Walk u v}
     (hP : P.IsPath) (hQ : Q.IsPath)
-    (hint : ∀ x ∈ P.support, x ∈ Q.support → x = u ∨ x = v) (hlen : 3 ≤ P.length + Q.length) :
+    (hint : P.InternallyDisjoint Q) (hlen : 3 ≤ P.length + Q.length) :
     (P.append Q.reverse).IsCycle := by
-  refine InternallyDisjoint.isCycle_append_reverse (internallyDisjoint_def.2 hint) hP hQ ?_
+  refine hint.isCycle_append_reverse hP hQ ?_
   rintro rfl
   by_cases h2 : 2 ≤ P.length
   · obtain ⟨x, hx, hxu, hxv⟩ := hP.exists_mem_support_ne_ne_of_two_le_length h2
-    exact (hint x hx hx).elim hxu hxv
+    exact (internallyDisjoint_def.1 hint x hx hx).elim hxu hxv
   · omega
 
 /-- A vertex of the arc of a path after a vertex `x ≠ a` is not the start `a` of the path. -/

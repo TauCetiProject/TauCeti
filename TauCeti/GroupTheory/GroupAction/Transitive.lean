@@ -53,7 +53,7 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   on average over the group.
 * `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
   `|X| · #{g | g • x ∈ t} = |G| · |t|`.
-* `Finset.card_mul_card_le_of_forall_le_card_inter`: if every translate `g • C` meets `B` in at
+* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: if every translate `g • C` meets `B` in at
   least `k` points, then `k · |X| ≤ |B| · |C|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
@@ -304,7 +304,7 @@ theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
 omit [Fintype G] in
 /-- **Double counting for a transitive action on two finite sets.** If every translate `g • C`
 meets `B` in at least `k` points, then `k * |X| ≤ |B| * |C|`. -/
-theorem card_mul_card_le_of_forall_le_card_inter [Finite G] {k : ℕ} (B C : Finset X)
+theorem mul_card_le_card_mul_card_of_forall_le_card_inter [Finite G] {k : ℕ} (B C : Finset X)
     (h : ∀ g : G, k ≤ #(B ∩ g • C)) :
     k * Fintype.card X ≤ #B * #C := by
   classical

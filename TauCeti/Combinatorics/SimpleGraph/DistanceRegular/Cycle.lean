@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.DistanceTransitive
+public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 import Mathlib.Combinatorics.SimpleGraph.Matching
 import Mathlib.Tactic.Abel
 
@@ -31,8 +32,8 @@ closed under adjacency, hence all of `V` by connectedness, and the copy is an is
 * `SimpleGraph.cycleGraph_isDistanceRegular`: `C_n` is distance-regular for `n ≥ 1`.
 * `SimpleGraph.exists_iso_cycleGraph`: a connected `2`-regular graph on a finite vertex type is
   isomorphic to a cycle graph.
-* `SimpleGraph.exists_isCycle_length_eq_card_of_isRegularOfDegree_two`: a connected `2`-regular
-  graph on a finite vertex type has a Hamiltonian cycle.
+* `SimpleGraph.isHamiltonian_of_isRegularOfDegree_two`: a connected `2`-regular graph on a
+  finite vertex type is Hamiltonian.
 
 ## References
 
@@ -132,24 +133,21 @@ theorem exists_iso_cycleGraph {V : Type*} [Finite V] {G : SimpleGraph V} [G.Loca
   obtain ⟨j', hj', hjj⟩ := hnbr i _ h
   rwa [f.injective hjj] at hj'
 
-/-- A connected `2`-regular graph on a finite vertex type has a cycle through all its vertices. -/
-theorem exists_isCycle_length_eq_card_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
-    [Fintype V] [DecidableRel G.Adj] (hG : G.Connected) (h2 : G.IsRegularOfDegree 2) :
-    ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧ c.length = Fintype.card V := by
+/-- A connected `2`-regular graph on a finite vertex type is Hamiltonian. -/
+theorem isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
+    [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (hG : G.Connected)
+    (h2 : G.IsRegularOfDegree 2) : G.IsHamiltonian := by
   classical
   obtain ⟨n, ⟨e⟩⟩ := exists_iso_cycleGraph hG h2
   have hn : n = Fintype.card V := by
     rw [← Fintype.card_fin n]
     exact (Fintype.card_congr e.toEquiv).symm
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := by
-    have h3 : 3 ≤ Fintype.card V := by
-      obtain ⟨v⟩ := hG.nonempty
-      have := h2 v
-      have := G.degree_lt_card_verts v
-      omega
-    exact ⟨n - 3, by omega⟩
-  refine ⟨e.symm (0 : Fin (m + 3)), (cycleGraph.cycle m).map e.symm.toHom,
-    Walk.IsCycle.map (f := e.symm.toHom) e.symm.injective cycleGraph.isCycle_cycle, ?_⟩
-  rw [Walk.length_map, cycleGraph.length_cycle, hn]
+  have h3 : 3 ≤ Fintype.card V := by
+    obtain ⟨v⟩ := hG.nonempty
+    have := h2 v
+    have := G.degree_lt_card_verts v
+    omega
+  subst hn
+  exact (isHamiltonian_iff_cycleGraph_isContained h3).2 e.isContained'
 
 end SimpleGraph
