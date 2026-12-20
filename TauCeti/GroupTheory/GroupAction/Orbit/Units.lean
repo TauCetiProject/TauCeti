@@ -63,6 +63,7 @@ theorem exists_zpow_mul_notMem_of_countable [GroupWithZero K] (q : Kˣ) [Uncount
   have hz₀ : z ≠ 0 := fun h ↦ hz (Or.inl h)
   refine ⟨Units.mk0 z hz₀, fun k hk ↦ hz (Or.inr (Set.mem_iUnion.mpr ⟨k, ?_⟩))⟩
   refine ⟨((q ^ k * Units.mk0 z hz₀ : Kˣ) : K), hk, ?_⟩
+  -- Regroup the product in `Kˣ` before evaluating its image in `K`.
   change (↑(q ^ (-k) * (q ^ k * Units.mk0 z hz₀)) : K) = z
   rw [← mul_assoc, ← zpow_add]
   simp

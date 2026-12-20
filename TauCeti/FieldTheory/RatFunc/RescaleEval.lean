@@ -46,7 +46,7 @@ private theorem _root_.RatFunc.exists_ne_zero_num_denom_comp_eq (q : Kˣ) (f : R
 
 /-- `rescale q f` is regular at `t` if and only if `f` is regular at `q * t`. -/
 @[simp↓]
-theorem _root_.RatFunc.rescale_mem_regularSubring_iff (q : Kˣ) (t : K) (f : RatFunc K) :
+theorem rescale_mem_regularSubring_iff (q : Kˣ) (t : K) (f : RatFunc K) :
     rescale q f ∈ regularSubring t ↔ f ∈ regularSubring ((q : K) * t) := by
   obtain ⟨c, hc, -, hd⟩ := _root_.RatFunc.exists_ne_zero_num_denom_comp_eq q f
   have heval : f.denom.eval ((q : K) * t) = c * (rescale q f).denom.eval t := by
@@ -57,7 +57,7 @@ theorem _root_.RatFunc.rescale_mem_regularSubring_iff (q : Kˣ) (t : K) (f : Rat
 /-- Total evaluation commutes with rescaling: `eval t (rescale q f) = eval (q * t) f`,
 including at poles where both sides are `0`. -/
 @[simp]
-theorem _root_.RatFunc.eval_rescale (q : Kˣ) (t : K) (f : RatFunc K) :
+theorem eval_rescale (q : Kˣ) (t : K) (f : RatFunc K) :
     _root_.RatFunc.eval (RingHom.id K) t (rescale q f) =
       _root_.RatFunc.eval (RingHom.id K) ((q : K) * t) f := by
   obtain ⟨c, hc, hn, hd⟩ := _root_.RatFunc.exists_ne_zero_num_denom_comp_eq q f
@@ -67,5 +67,12 @@ theorem _root_.RatFunc.eval_rescale (q : Kˣ) (t : K) (f : RatFunc K) :
     simpa [Polynomial.eval_comp] using congrArg (Polynomial.eval t) hd
   rw [_root_.RatFunc.eval_id_eq_div, _root_.RatFunc.eval_id_eq_div, eval_num, eval_denom,
     mul_div_mul_left _ _ hc]
+
+/-- Composition with rational rescaling moves the evaluation point by `q`. -/
+@[simp]
+theorem eval_comp_rescale (q : Kˣ) (t : K) :
+    _root_.RatFunc.eval (RingHom.id K) t ∘ rescale q =
+      _root_.RatFunc.eval (RingHom.id K) ((q : K) * t) :=
+  funext (eval_rescale q t)
 
 end TauCeti.RatFunc

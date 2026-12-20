@@ -8,16 +8,20 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.TimeTransport
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Bitorsor
 public import TauCeti.FieldTheory.RatFunc.Matrix
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
-# Framing uniqueness and automorphism bitorsors for rational q-difference systems
+# Framing uniqueness for rational q-difference systems
 
-This file establishes three complementary ingredients for uniqueness of horizontal maps and
-time transport of matrix difference systems `σ(Y) = A Y`. The bitorsor description requires a
-horizontal isomorphism. The framing point must be nonzero, the horizontal maps regular there,
-and `A⁻¹` and `B` regular on its forward orbit. For infinite-order `q`, such a framing
-determines the horizontal map, and hence determines a transport cocycle given such data
-for each generator.
+The horizontal equation propagates regularity and vanishing along rescaling orbits. For a shift
+of infinite order, evaluation at one nonzero framing point determines a regular horizontal map
+when the inverse source matrix and target matrix are regular on the forward orbit.
+
+`isRegularMatrixAt_of_horizontal` gives regularity at the framing point when the source matrix
+and inverse target matrix are regular along its forward orbit. Together these results give
+injectivity of evaluation on horizontal isomorphisms when the orbit avoids the singular
+supports of both systems. Framing values also determine time-transport cocycles, and equality
+on generators suffices for a group given by generators.
 -/
 
 public section
@@ -48,35 +52,36 @@ and `H` are regular at `t`, then `H` is regular at `q * t`. -/
 theorem isRegularMatrixAt_mul_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
     {B : Matrix m m (RatFunc K)} {H : Matrix m n (RatFunc K)} {t : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B * H)
-    (hAinv : IsRegularMatrixAt t (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : IsRegularMatrixAt t B) (hreg : IsRegularMatrixAt t H) :
-    IsRegularMatrixAt ((q : K) * t) H := by
+    (hAinv : (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring t : Set _).matrix)
+    (hB : B ∈ (regularSubring t : Set _).matrix) (hreg : H ∈ (regularSubring t : Set _).matrix) :
+    H ∈ (regularSubring ((q : K) * t) : Set _).matrix := by
   rw [← isRegularMatrixAt_map_rescale_iff q t H, map_rescale_eq_mul_inv_of_horizontal hH]
-  exact (hB.mul hreg).mul hAinv
+  exact Matrix.mul_apply_mem (Matrix.mul_apply_mem hB hreg) hAinv
 
 /-- One forward propagation step for evaluation: if `H(q z) A(z) = B(z) H(z)` and `A⁻¹`, `B`,
 and `H` are regular at `t`, then `H(q * t) = B(t) * H(t) * (A⁻¹)(t)`. -/
-theorem map_eval_mul_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
+theorem map_eval_q_mul_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
     {B : Matrix m m (RatFunc K)} {H : Matrix m n (RatFunc K)} {t : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B * H)
-    (hAinv : IsRegularMatrixAt t (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : IsRegularMatrixAt t B) (hreg : IsRegularMatrixAt t H) :
+    (hAinv : (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring t : Set _).matrix)
+    (hB : B ∈ (regularSubring t : Set _).matrix) (hreg : H ∈ (regularSubring t : Set _).matrix) :
     H.map (_root_.RatFunc.eval (RingHom.id K) ((q : K) * t)) =
       B.map (_root_.RatFunc.eval (RingHom.id K) t) *
         H.map (_root_.RatFunc.eval (RingHom.id K) t) *
           (A⁻¹ : GL n (RatFunc K)).val.map (_root_.RatFunc.eval (RingHom.id K) t) := by
   rw [← map_eval_map_rescale q t H, map_rescale_eq_mul_inv_of_horizontal hH,
-    map_eval_mul_of_isRegularMatrixAt (hB.mul hreg) hAinv,
+    map_eval_mul_of_isRegularMatrixAt (Matrix.mul_apply_mem hB hreg) hAinv,
     map_eval_mul_of_isRegularMatrixAt hB hreg]
 
 /-- Forward orbit propagation of regularity along `q^ℕ * z₀`. -/
 theorem isRegularMatrixAt_pow_mul_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
     {B : Matrix m m (RatFunc K)} {H : Matrix m n (RatFunc K)} {z₀ : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B * H)
-    (hAinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * z₀) (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * z₀) B)
-    (hreg : IsRegularMatrixAt z₀ H) (k : ℕ) :
-    IsRegularMatrixAt ((q : K) ^ k * z₀) H := by
+    (hAinv : ∀ k : ℕ,
+      (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hB : ∀ k : ℕ, B ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hreg : H ∈ (regularSubring z₀ : Set _).matrix) (k : ℕ) :
+    H ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix := by
   induction k with
   | zero => simpa using hreg
   | succ k ih =>
@@ -89,9 +94,10 @@ theorem isRegularMatrixAt_pow_mul_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
 theorem map_eval_pow_mul_eq_zero_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
     {B : Matrix m m (RatFunc K)} {H : Matrix m n (RatFunc K)} {z₀ : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B * H)
-    (hAinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * z₀) (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * z₀) B)
-    (hreg : IsRegularMatrixAt z₀ H)
+    (hAinv : ∀ k : ℕ,
+      (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hB : ∀ k : ℕ, B ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hreg : H ∈ (regularSubring z₀ : Set _).matrix)
     (hval : H.map (_root_.RatFunc.eval (RingHom.id K) z₀) = 0) (k : ℕ) :
     H.map (_root_.RatFunc.eval (RingHom.id K) ((q : K) ^ k * z₀)) = 0 := by
   induction k with
@@ -99,7 +105,7 @@ theorem map_eval_pow_mul_eq_zero_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
   | succ k ih =>
     have hstep : (q : K) ^ (k + 1) * z₀ = (q : K) * ((q : K) ^ k * z₀) := by
       rw [pow_succ', mul_assoc]
-    rw [hstep, map_eval_mul_of_horizontal hH (hAinv k) (hB k)
+    rw [hstep, map_eval_q_mul_of_horizontal hH (hAinv k) (hB k)
       (isRegularMatrixAt_pow_mul_of_horizontal hH hAinv hB hreg k), ih]
     simp
 
@@ -108,12 +114,15 @@ at `q * t` implies regularity of `H` at `t`. -/
 theorem isRegularMatrixAt_of_horizontal_mul [DecidableEq m] {q : Kˣ}
     {A : GL n (RatFunc K)} {B : GL m (RatFunc K)} {H : Matrix m n (RatFunc K)} {t : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B.val * H)
-    (hA : IsRegularMatrixAt t A.val) (hBinv : IsRegularMatrixAt t (B⁻¹ : GL m (RatFunc K)).val)
-    (hreg : IsRegularMatrixAt ((q : K) * t) H) : IsRegularMatrixAt t H := by
+    (hA : A.val ∈ (regularSubring t : Set _).matrix)
+    (hBinv : (B⁻¹ : GL m (RatFunc K)).val ∈ (regularSubring t : Set _).matrix)
+    (hreg : H ∈ (regularSubring ((q : K) * t) : Set _).matrix) :
+    H ∈ (regularSubring t : Set _).matrix := by
   have hback : H = (B⁻¹ : GL m (RatFunc K)).val * H.map (TauCeti.RatFunc.rescale q) * A.val := by
     rw [Matrix.mul_assoc, hH, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
   rw [hback]
-  exact (hBinv.mul ((isRegularMatrixAt_map_rescale_iff q t H).mpr hreg)).mul hA
+  exact Matrix.mul_apply_mem
+    (Matrix.mul_apply_mem hBinv ((isRegularMatrixAt_map_rescale_iff q t H).mpr hreg)) hA
 
 /-- Full `q^ℤ`-orbit propagation of regularity when the orbit avoids `singularSupport A` and
 `singularSupport B`. -/
@@ -121,8 +130,8 @@ theorem isRegularMatrixAt_zpow_mul_of_horizontal [DecidableEq m] {q z₀ : Kˣ}
     {A : GL n (RatFunc K)} {B : GL m (RatFunc K)} {H : Matrix m n (RatFunc K)}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B.val * H)
     (horbit : ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ singularSupport A ∪ singularSupport B)
-    (hreg : IsRegularMatrixAt (z₀ : K) H) (k : ℤ) :
-    IsRegularMatrixAt ((q ^ k * z₀ : Kˣ) : K) H := by
+    (hreg : H ∈ (regularSubring (z₀ : K) : Set _).matrix) (k : ℤ) :
+    H ∈ (regularSubring ((q ^ k * z₀ : Kˣ) : K) : Set _).matrix := by
   have hmem (j : ℤ) := horbit j
   induction k using Int.induction_on with
   | zero => simpa using hreg
@@ -139,9 +148,9 @@ theorem isRegularMatrixAt_zpow_mul_of_horizontal [DecidableEq m] {q z₀ : Kˣ}
       have : q * (q ^ (-(k : ℤ) - 1) * z₀) = q ^ (-(k : ℤ)) * z₀ := by
         rw [← mul_assoc, ← zpow_one_add, show (1 : ℤ) + (-(k : ℤ) - 1) = -(k : ℤ) by omega]
       exact congrArg Units.val this
-    have hA : IsRegularMatrixAt t A.val :=
+    have hA : A.val ∈ (regularSubring t : Set _).matrix :=
       (notMem_singularSupport_iff.mp (fun h ↦ hmem (-(k : ℤ) - 1) (Or.inl h))).1
-    have hBinv : IsRegularMatrixAt t (B⁻¹ : GL m (RatFunc K)).val :=
+    have hBinv : (B⁻¹ : GL m (RatFunc K)).val ∈ (regularSubring t : Set _).matrix :=
       (notMem_singularSupport_iff.mp (fun h ↦ hmem (-(k : ℤ) - 1) (Or.inr h))).2
     exact isRegularMatrixAt_of_horizontal_mul hH hA hBinv (by rwa [hqt])
 
@@ -151,9 +160,10 @@ vanishes there, with `A⁻¹` and `B` regular on the forward orbit `q^ℕ * z₀
 theorem eq_zero_of_horizontal_eval_eq_zero {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
     {A : GL n (RatFunc K)} {B : Matrix m m (RatFunc K)} {H : Matrix m n (RatFunc K)}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B * H)
-    (hAinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) B)
-    (hreg : IsRegularMatrixAt (z₀ : K) H)
+    (hAinv : ∀ k : ℕ,
+      (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hB : ∀ k : ℕ, B ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hreg : H ∈ (regularSubring (z₀ : K) : Set _).matrix)
     (hval : H.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) = 0) : H = 0 := by
   let S : Set K := Set.range fun k : ℕ ↦ (q : K) ^ k * (z₀ : K)
   have hS : S.Infinite :=
@@ -171,12 +181,15 @@ theorem eq_of_horizontal_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
     {A : GL n (RatFunc K)} {B : Matrix m m (RatFunc K)} {H₁ H₂ : Matrix m n (RatFunc K)}
     (hH₁ : H₁.map (TauCeti.RatFunc.rescale q) * A.val = B * H₁)
     (hH₂ : H₂.map (TauCeti.RatFunc.rescale q) * A.val = B * H₂)
-    (hAinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) B)
-    (hreg₁ : IsRegularMatrixAt (z₀ : K) H₁) (hreg₂ : IsRegularMatrixAt (z₀ : K) H₂)
+    (hAinv : ∀ k : ℕ,
+      (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hB : ∀ k : ℕ, B ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hreg₁ : H₁ ∈ (regularSubring (z₀ : K) : Set _).matrix)
+    (hreg₂ : H₂ ∈ (regularSubring (z₀ : K) : Set _).matrix)
     (hval : H₁.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) =
       H₂.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K))) : H₁ = H₂ := by
-  refine sub_eq_zero.mp (eq_zero_of_horizontal_eval_eq_zero hq ?_ hAinv hB (hreg₁.sub hreg₂) ?_)
+  refine sub_eq_zero.mp (eq_zero_of_horizontal_eval_eq_zero hq ?_ hAinv hB
+    ((regularSubring (z₀ : K)).toAddSubgroup.matrix.sub_mem hreg₁ hreg₂) ?_)
   · rw [Matrix.map_sub _ (map_sub _), Matrix.sub_mul, Matrix.mul_sub, hH₁, hH₂]
   · rw [map_eval_sub_of_isRegularMatrixAt hreg₁ hreg₂, hval, sub_self]
 
@@ -185,10 +198,12 @@ theorem eq_of_horizontal_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
 theorem hom_eq_of_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
     {A B : MatrixDifferenceSystem (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom}
     {f₁ f₂ : A ⟶ B}
-    (hAinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K))
-      (A.matrix⁻¹ : GL (Fin A.size) (RatFunc K)).val)
-    (hB : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) B.matrix.val)
-    (hreg₁ : IsRegularMatrixAt (z₀ : K) f₁.val) (hreg₂ : IsRegularMatrixAt (z₀ : K) f₂.val)
+    (hAinv : ∀ k : ℕ,
+      (A.matrix⁻¹ : GL (Fin A.size) (RatFunc K)).val ∈
+        (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hB : ∀ k : ℕ, B.matrix.val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hreg₁ : f₁.val ∈ (regularSubring (z₀ : K) : Set _).matrix)
+    (hreg₂ : f₂.val ∈ (regularSubring (z₀ : K) : Set _).matrix)
     (hval : f₁.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) =
       f₂.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K))) : f₁ = f₂ :=
   hom_ext (eq_of_horizontal_eval_eq hq f₁.property f₂.property hAinv hB hreg₁ hreg₂ hval)
@@ -196,12 +211,13 @@ theorem hom_eq_of_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
 /-- Framing uniqueness for horizontal isomorphisms in `horizontalIsos`. -/
 theorem eq_of_mem_horizontalIsos_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
     {A B G₁ G₂ : GL n (RatFunc K)}
-    (hAinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K))
-      (A⁻¹ : GL n (RatFunc K)).val)
-    (hB : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) B.val)
+    (hAinv : ∀ k : ℕ,
+      (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hB : ∀ k : ℕ, B.val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
     (h₁ : G₁ ∈ horizontalIsos (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B)
     (h₂ : G₂ ∈ horizontalIsos (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B)
-    (hreg₁ : IsRegularMatrixAt (z₀ : K) G₁.val) (hreg₂ : IsRegularMatrixAt (z₀ : K) G₂.val)
+    (hreg₁ : G₁.val ∈ (regularSubring (z₀ : K) : Set _).matrix)
+    (hreg₂ : G₂.val ∈ (regularSubring (z₀ : K) : Set _).matrix)
     (hval : G₁.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) =
       G₂.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K))) : G₁ = G₂ :=
   Units.ext (eq_of_horizontal_eval_eq hq
@@ -212,16 +228,16 @@ source matrix and the inverse target matrix are regular on the forward orbit. -/
 theorem isRegularMatrixAt_of_horizontal [DecidableEq m] {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
     {A : GL n (RatFunc K)} {B : GL m (RatFunc K)} {H : Matrix m n (RatFunc K)}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B.val * H)
-    (hA : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) A.val)
-    (hBinv : ∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K))
-      (B⁻¹ : GL m (RatFunc K)).val) :
-    IsRegularMatrixAt (z₀ : K) H := by
+    (hA : ∀ k : ℕ, A.val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix)
+    (hBinv : ∀ k : ℕ,
+      (B⁻¹ : GL m (RatFunc K)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix) :
+    H ∈ (regularSubring (z₀ : K) : Set _).matrix := by
   let z (k : ℕ) := (q : K) ^ k * (z₀ : K)
   have hinf : (Set.range z).Infinite :=
     Set.infinite_range_of_injective (Units.injective_pow_mul_of_not_isOfFinOrder hq)
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
     hinf.exists_notMem_finite (finite_setOf_not_isRegularMatrixAt H)
-  have hreg : IsRegularMatrixAt (z k) H := not_not.mp hk
+  have hreg : H ∈ (regularSubring (z k) : Set _).matrix := not_not.mp hk
   clear hk
   induction k with
   | zero => simpa [z] using hreg
@@ -230,17 +246,20 @@ theorem isRegularMatrixAt_of_horizontal [DecidableEq m] {q z₀ : Kˣ} (hq : ¬ 
     exact isRegularMatrixAt_of_horizontal_mul hH (hA k) (hBinv k) (by
       simpa only [z, pow_succ', mul_assoc] using hreg)
 
-/-- For an infinite-order shift, forward avoidance of both singular supports forces a
-horizontal map to be regular at the initial point. -/
-theorem isRegularMatrixAt_of_horizontal_of_notMem_singularSupport [DecidableEq m]
-    {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q) {A : GL n (RatFunc K)} {B : GL m (RatFunc K)}
-    {H : Matrix m n (RatFunc K)}
-    (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B.val * H)
+/-- Evaluation at a framing point whose forward orbit avoids both singular supports is
+injective on horizontal isomorphisms when `q` has infinite order. -/
+theorem injOn_eval_horizontalIsos {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q) (A B : GL n (RatFunc K))
     (horbit : ∀ k : ℕ, ((q : K) ^ k * (z₀ : K)) ∉ singularSupport A ∪ singularSupport B) :
-    IsRegularMatrixAt (z₀ : K) H :=
-  isRegularMatrixAt_of_horizontal hq hH
-    (fun k ↦ (notMem_singularSupport_iff.mp (fun h ↦ horbit k (Or.inl h))).1)
-    (fun k ↦ (notMem_singularSupport_iff.mp (fun h ↦ horbit k (Or.inr h))).2)
+    Set.InjOn (fun G : GL n (RatFunc K) ↦ G.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)))
+      (horizontalIsos (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B) := by
+  intro G₁ h₁ G₂ h₂ hval
+  have hA k := notMem_singularSupport_iff.mp (fun h ↦ horbit k (Or.inl h))
+  have hB k := notMem_singularSupport_iff.mp (fun h ↦ horbit k (Or.inr h))
+  exact eq_of_mem_horizontalIsos_eval_eq hq (fun k ↦ (hA k).2) (fun k ↦ (hB k).1) h₁ h₂
+    (isRegularMatrixAt_of_horizontal hq (mem_horizontalIsos.mp h₁)
+      (fun k ↦ (hA k).1) (fun k ↦ (hB k).2))
+    (isRegularMatrixAt_of_horizontal hq (mem_horizontalIsos.mp h₂)
+      (fun k ↦ (hA k).1) (fun k ↦ (hB k).2)) hval
 
 /-- Evaluation at a framing point `z₀` whose forward orbit avoids the poles of `A` and `A⁻¹` is
 injective on all horizontal automorphisms of `A` when `q` has infinite order. -/
@@ -248,14 +267,8 @@ theorem injOn_eval_horizontalAut {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q) (A : GL
     (horbit : ∀ k : ℕ, ((q : K) ^ k * (z₀ : K)) ∉ singularSupport A) :
     Set.InjOn (fun U : GL n (RatFunc K) ↦ U.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)))
       (horizontalAut (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A : Set (GL n _)) := by
-  intro U₁ hU₁ U₂ hU₂ hval
-  replace hU₁ := mem_horizontalAut.mp hU₁
-  replace hU₂ := mem_horizontalAut.mp hU₂
-  have hA := fun k ↦ (notMem_singularSupport_iff.mp (horbit k)).1
-  have hAinv := fun k ↦ (notMem_singularSupport_iff.mp (horbit k)).2
-  exact Units.ext (eq_of_horizontal_eval_eq hq hU₁ hU₂ hAinv hA
-    (isRegularMatrixAt_of_horizontal hq hU₁ hA hAinv)
-    (isRegularMatrixAt_of_horizontal hq hU₂ hA hAinv) hval)
+  rw [coe_horizontalAut]
+  exact injOn_eval_horizontalIsos hq A A (by simpa only [Set.union_self] using horbit)
 
 end FramingUniqueness
 
@@ -274,11 +287,12 @@ theorem IsTimeTransport.eq_of_eval_eq [Monoid G] [MulAction G τ] {q : Kˣ} (hq 
     (hB₁ : IsTimeTransport (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B₁)
     (hB₂ : IsTimeTransport (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B₂)
     (hframe : ∀ g t, ∃ z₀ : Kˣ,
-      (∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K))
-        ((A t)⁻¹ : GL (Fin r) (RatFunc K)).val) ∧
-      (∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K)) (A (g • t)).val) ∧
-      IsRegularMatrixAt (z₀ : K) (B₁ g t).val ∧
-      IsRegularMatrixAt (z₀ : K) (B₂ g t).val ∧
+      (∀ k : ℕ,
+        ((A t)⁻¹ : GL (Fin r) (RatFunc K)).val ∈
+          (regularSubring ((q : K) ^ k * z₀) : Set _).matrix) ∧
+      (∀ k : ℕ, (A (g • t)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix) ∧
+      (B₁ g t).val ∈ (regularSubring (z₀ : K) : Set _).matrix ∧
+      (B₂ g t).val ∈ (regularSubring (z₀ : K) : Set _).matrix ∧
       (B₁ g t).val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) =
         (B₂ g t).val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K))) :
     B₁ = B₂ := by
@@ -298,12 +312,13 @@ theorem IsTimeTransport.eq_of_eval_eq_generators [Group G] [MulAction G τ] {ι 
     (hB₁ : IsTimeTransport (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B₁)
     (hB₂ : IsTimeTransport (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B₂)
     (hframe : ∀ i t, ∃ z₀ : Kˣ,
-      (∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K))
-        ((A t)⁻¹ : GL (Fin r) (RatFunc K)).val) ∧
-      (∀ k : ℕ, IsRegularMatrixAt ((q : K) ^ k * (z₀ : K))
-        (A (π (FreeGroup.of i) • t)).val) ∧
-      IsRegularMatrixAt (z₀ : K) (B₁ (π (FreeGroup.of i)) t).val ∧
-      IsRegularMatrixAt (z₀ : K) (B₂ (π (FreeGroup.of i)) t).val ∧
+      (∀ k : ℕ,
+        ((A t)⁻¹ : GL (Fin r) (RatFunc K)).val ∈
+          (regularSubring ((q : K) ^ k * z₀) : Set _).matrix) ∧
+      (∀ k : ℕ,
+        (A (π (FreeGroup.of i) • t)).val ∈ (regularSubring ((q : K) ^ k * z₀) : Set _).matrix) ∧
+      (B₁ (π (FreeGroup.of i)) t).val ∈ (regularSubring (z₀ : K) : Set _).matrix ∧
+      (B₂ (π (FreeGroup.of i)) t).val ∈ (regularSubring (z₀ : K) : Set _).matrix ∧
       (B₁ (π (FreeGroup.of i)) t).val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) =
         (B₂ (π (FreeGroup.of i)) t).val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K))) :
     B₁ = B₂ := by
