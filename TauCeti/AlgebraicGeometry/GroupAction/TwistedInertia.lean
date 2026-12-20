@@ -108,10 +108,8 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) {I : Type*}
     rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback hs g,
       TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback ho g]
     exact topologicalKrullDim_fiber_orbitMap_le G (x i) _
-  · have : IsEmpty ((twistedInertia.toSpace G φ).left.fiber p) := by
-      refine ((twistedInertia.toSpace G φ).left.fiberHomeo p).toEquiv.isEmpty_congr.mpr ?_
-      exact ⟨fun y ↦ hp ⟨y.val, y.property⟩⟩
-    rw [topologicalKrullDim_eq_bot_iff.mpr this, WithBot.add_bot]
+  · rw [TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_not_mem_range
+      (twistedInertia.toSpace G φ).left hp, WithBot.add_bot]
     exact bot_le
 
 end TauCeti

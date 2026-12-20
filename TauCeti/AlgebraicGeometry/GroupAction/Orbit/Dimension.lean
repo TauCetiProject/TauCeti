@@ -77,10 +77,9 @@ theorem topologicalKrullDim_fiber_orbitMap_le (y : X.left) :
     rw [topologicalKrullDim_fiber_orbitMap_eq_fiber_stabilizer,
       ((stabilizer G x).hom.fiberHomeo _).isHomeomorph.topologicalKrullDim_eq]
     exact topologicalKrullDim_subspace_le _ _
-  · have : IsEmpty ((orbitMap G x).left.fiber y) :=
-      ((orbitMap G x).left.fiberHomeo y).toEquiv.isEmpty_congr.mpr
-        ⟨fun g ↦ hy ((mem_orbit G x y).mpr ⟨g.val, g.property⟩)⟩
-    exact (topologicalKrullDim_eq_bot_iff.mpr this).trans_le bot_le
+  · refine (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_not_mem_range
+      (orbitMap G x).left (y := y) ?_).trans_le bot_le
+    exact fun h ↦ hy ((mem_orbit G x y).mpr h)
 
 /-- The fiber of the orbit morphism `g ↦ g • x` through a point `g` has the dimension of the
 stabilizer of `x`, if the base has at most one point. -/

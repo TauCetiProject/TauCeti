@@ -396,6 +396,12 @@ instance RelativeDimensionLE.comp (f : X ⟶ Y) (g : Y ⟶ Z) [LocallyOfFiniteTy
   gcongr
   exact topologicalKrullDim_fiber_le z
 
+/-- The fibre over a point outside the range is empty, so its dimension is bottom. -/
+theorem topologicalKrullDim_fiber_eq_bot_of_not_mem_range (f : X ⟶ Y) {y : Y}
+    (hy : y ∉ Set.range f) : topologicalKrullDim (f.fiber y) = ⊥ := by
+  refine topologicalKrullDim_eq_bot_iff.mpr ((f.fiberHomeo y).toEquiv.isEmpty_congr.mpr ?_)
+  exact ⟨fun x ↦ hy ⟨x.val, Set.mem_singleton_iff.mp (Set.mem_preimage.mp x.property)⟩⟩
+
 /-- The fibre of a morphism to a scheme with one point has the Krull dimension of the source. This
 holds in particular over a field. -/
 theorem topologicalKrullDim_fiber_of_subsingleton {S : Scheme.{u}} [Subsingleton S] (f : X ⟶ S)
