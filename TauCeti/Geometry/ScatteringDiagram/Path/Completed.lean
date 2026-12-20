@@ -42,7 +42,6 @@ variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {F : ℕᵒᵖ ⥤ GrpCat} (D : CompletedWallFamily F ι V)
 
 /-- The indices whose labels survive the order-`k` projection. -/
-@[expose]
 def active (k : ℕ) : Set ι :=
   Function.mulSupport (fun j => projection k (D.label j))
 
@@ -66,11 +65,29 @@ variable (comm : ∀ k (a b : D.active k),
     Commute (projection k (D.label a)) (projection k (D.label b)))
 
 /-- Transport along a path at an order with finitely many active supports. -/
-@[expose]
 def product (k : ℕ) {x y : WallComplement (fun j : D.active k => D.support j)}
     (p : AdmissiblePLPath x y) : F.obj (op k) :=
   p.wallPathProduct (fun j : D.active k => D.normal j)
     (fun j => projection k (D.label j)) (comm k)
+
+/-- Finite-order transport is the path product of the active projected labels. -/
+theorem product_eq_wallPathProduct (k : ℕ)
+    {x y : WallComplement (fun j : D.active k => D.support j)} (p : AdmissiblePLPath x y) :
+    D.product comm k p = p.wallPathProduct (fun j : D.active k => D.normal j)
+      (fun j => projection k (D.label j)) (comm k) := (rfl)
+
+/-- The constant path has identity transport. -/
+@[simp] theorem product_nil (k : ℕ)
+    (x : WallComplement (fun j : D.active k => D.support j)) :
+    D.product comm k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
+  Quiver.Path.wallPathProduct_nil _ _ _
+
+/-- Concatenation multiplies transports in reverse order. -/
+@[simp] theorem product_comp (k : ℕ)
+    {x y z : WallComplement (fun j : D.active k => D.support j)}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
+    D.product comm k (p.comp q) = D.product comm k q * D.product comm k p :=
+  p.wallPathProduct_comp _ _ _ q
 
 /-- Reversal inverts transport when the normal kernels lie in the wall directions. -/
 theorem product_reverse (hν : ∀ j, (D.normal j).ker ≤ (affineSpan ℝ (D.support j)).direction)

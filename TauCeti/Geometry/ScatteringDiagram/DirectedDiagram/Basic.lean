@@ -150,7 +150,7 @@ def active (k : ℕ) : Set ι :=
 @[simp]
 theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
-  Iff.rfl
+  D.toCompletedWallFamily.mem_active k j
 
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}
@@ -190,7 +190,7 @@ theorem mem_range_activeEmbedding {κ : Type*}
 
 /-- The active index type is finite at each cutoff. -/
 instance finiteActive (k : ℕ) : Finite (D.active k) :=
-  Set.finite_coe_iff.mpr (D.finite_active k)
+  D.toCompletedWallFamily.finiteActive k
 
 /-- Lowering the cutoff can only remove active walls. -/
 theorem active_mono : Monotone D.active := D.toCompletedWallFamily.active_mono
@@ -228,20 +228,21 @@ theorem levelPathProduct_def (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p =
       p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal)
-        (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k) := (rfl)
+        (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k) :=
+  D.toCompletedWallFamily.product_eq_wallPathProduct D.commute_projection_of_affineSpan_eq k p
 
 /-- The constant path has identity transport. -/
 @[simp]
 theorem levelPathProduct_nil (k : ℕ) (x : WallComplement (D.levelSupport k)) :
-    D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
-  simp [levelPathProduct_def]
+    D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
+  D.toCompletedWallFamily.product_nil D.commute_projection_of_affineSpan_eq k x
 
 /-- The later path's product is the left factor of the concatenated product. -/
 @[simp]
 theorem levelPathProduct_comp (k : ℕ) {x y z : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
-    D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p := by
-  simp [levelPathProduct_def]
+    D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
+  D.toCompletedWallFamily.product_comp D.commute_projection_of_affineSpan_eq k p q
 
 /-- Reversing an admissible path inverts its transport. -/
 @[simp]

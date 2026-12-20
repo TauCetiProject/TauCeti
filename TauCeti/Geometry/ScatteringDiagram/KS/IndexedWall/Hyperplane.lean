@@ -108,14 +108,19 @@ theorem mem_hyperplane_support {θ : V} :
 
 /-- Two full hyperplane walls whose rays contain natural multiples of a common lattice vector
 share one hyperplane support, even when that vector lies outside the allowed monoid. -/
-theorem hyperplane_support_eq_of_nsmul_mem_rayDegrees [HasUniqueDiv N]
+theorem hyperplane_support_eq_of_nsmul_mem_rayDegrees
     {v w : SupportedRay d} {g : d.completedBCHGroup ℒ} (hg : g ∈ d.completedRaySubgroup ℒ v)
     {g' : d.completedBCHGroup ℒ} (hg' : g' ∈ d.completedRaySubgroup ℒ w)
     {m : N} {p q : ℕ} (hv : p • m ∈ v.rayDegrees) (hw : q • m ∈ w.rayDegrees) :
     (hyperplane s v g hg).support = (hyperplane s w g' hg').support := by
-  have hray : v = w := (hyperplane s v g hg).ray_eq_of_nsmul_mem_rayDegrees
-    (hyperplane s w g' hg') hv hw
-  simp only [hyperplane_support, hray]
+  have aux {r : SupportedRay d} {a : ℕ} (hr : a • m ∈ r.rayDegrees) (θ : V) :
+      s.evaluation θ r.generator = 0 ↔ s.evaluation θ m = 0 := by
+    have ha : a ≠ 0 := fun h0 => by simp [h0] at hr
+    obtain ⟨-, b, hb, he⟩ := SupportedRay.mem_rayDegrees.mp hr
+    simpa [zsmul_eq_mul, nsmul_eq_mul, ha, hb.ne'] using
+      (show s.evaluation θ (b • r.generator) = 0 ↔ s.evaluation θ (a • m) = 0 by rw [he])
+  ext θ
+  rw [mem_hyperplane_support, mem_hyperplane_support, aux hv, aux hw]
 
 end IndexedWall
 

@@ -192,7 +192,7 @@ theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra [HasUniqueDiv N]
 
 /-- The label subgroup of a wall is the finite supported-ray BCH subgroup of its coorienting
 degree. -/
-theorem labelSubgroup_eq_rayLieSubalgebra [HasUniqueDiv N] (P : C.walls)
+theorem labelSubgroup_eq_rayLieSubalgebra_bchSubgroup [HasUniqueDiv N] (P : C.walls)
     {w : SupportedRay d} (hw : (D.degree P : N) ∈ w.rayDegrees) :
     s.labelSubgroup d ℒ (P : Set V) k =
       ((rayLieSubalgebra (d.truncatedGrading ℒ k) w).incl.restrictScalars ℚ).range.bchSubgroup := by

@@ -187,11 +187,12 @@ def active (k : ℕ) : Set ι :=
 /-- Activity is exactly nontriviality of the projected label. -/
 @[simp]
 theorem mem_active (k : ℕ) (j : ι) :
-    j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 := Iff.rfl
+    j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
+  D.toCompletedWallFamily.mem_active k j
 
 /-- The active wall index type is finite at every order. -/
 instance finiteActive (k : ℕ) : Finite (D.active k) :=
-  Set.finite_coe_iff.mpr (D.finite_active k)
+  D.toCompletedWallFamily.finiteActive k
 
 /-- A label active at a lower order is also active at every higher order. -/
 theorem active_mono : Monotone D.active := D.toCompletedWallFamily.active_mono
@@ -219,14 +220,15 @@ theorem levelPathProduct_eq_wallPathProduct (k : ℕ)
       affineSpan ℝ (D.wall a).support = affineSpan ℝ (D.wall b).support →
         Commute (projection k (D.wall a).label) (projection k (D.wall b).label)) :
     D.levelPathProduct k p = p.wallPathProduct (fun j : D.active k =>
-      s.normal (D.wall j).ray.generator) (fun j => projection k (D.wall j).label) comm := (rfl)
+      s.normal (D.wall j).ray.generator) (fun j => projection k (D.wall j).label) comm :=
+  D.toCompletedWallFamily.product_eq_wallPathProduct D.activeLabels_commute k p
 
 /-- The constant path has identity transport. -/
 @[simp]
 theorem levelPathProduct_nil (k : ℕ)
     (x : WallComplement (fun j : D.active k => (D.wall j).support)) :
     D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
-  Quiver.Path.wallPathProduct_nil _ _ _
+  D.toCompletedWallFamily.product_nil D.activeLabels_commute k x
 
 /-- Concatenated paths multiply with the second transport on the left. -/
 @[simp]
@@ -234,7 +236,7 @@ theorem levelPathProduct_comp (k : ℕ)
     {x y z : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
-  p.wallPathProduct_comp _ _ _ q
+  D.toCompletedWallFamily.product_comp D.activeLabels_commute k p q
 
 /-- Reversing a path inverts its finite-order transport. -/
 @[simp]
