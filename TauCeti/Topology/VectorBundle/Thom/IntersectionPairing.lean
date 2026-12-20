@@ -96,8 +96,9 @@ and is not made here.
 * `TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`: `i^![X]_ℤ = ±[B]_ℤ`.
 * `TauCeti.poincareDualEquiv_tubeExtension`: `PD(η) = f_* i^![X]_ℤ`.
 * `TauCeti.intersectionPairing_map_tubeShriek`: `f_* i^![X]_ℤ · y = (-1)^(n n) ⟨η, y⟩`.
-* `TauCeti.intersectionPairing_map_intFundamentalClass_eq_or_eq_neg`:
-  `f_*[B]_ℤ · y = ±(-1)^(n n) ⟨η, y⟩`.
+* `TauCeti.exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul`,
+  `TauCeti.intersectionPairing_map_intFundamentalClass_eq_or_eq_neg`:
+  `f_*[B]_ℤ · y = ε (-1)^(n n) ⟨η, y⟩` for one sign `ε = ±1` and every `y`.
 * `TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`: the intersection
   number `f_*[B]_ℤ · g_*[N]_ℤ` is, up to sign, the sum of the local evaluations of `u`.
 * `TauCeti.card_le_abs_intersectionPairing_map_intFundamentalClass`,
@@ -107,6 +108,9 @@ and is not made here.
 * `TauCeti.card_le_abs_intersectionForm_mapFundamentalClass`,
   `TauCeti.disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero`: the same for surfaces
   in a four-manifold, in the intersection form on `H₂(X; ℤ)`.
+* `TauCeti.exists_forall_card_le_mul_intersectionForm_mapFundamentalClass`: for surfaces in a
+  four-manifold, one sign `ε = ±1`, fixed by the tube and the Thom class, makes the number of
+  intersection points at most `ε` times the intersection number for every such surface.
 * `TauCeti.intersectionPairing_map_intFundamentalClass_self`:
   `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`.
 * `TauCeti.intersectionForm_self_eq_singularKronecker_eulerClass_tubeShriek`: the same in the
@@ -220,12 +224,39 @@ theorem intersectionPairing_map_tubeShriek (h : n + n = m)
   rw [← poincareDualEquiv_tubeExtension oX hm hΦ hΦf hf h u,
     HomologicalOrientation.intersectionPairing_poincareDualEquiv_left]
 
+/-- **One sign for all intersection numbers with the core of a tube.** For a tube `Φ` around
+`f : B → X` from a closed connected oriented `n`-manifold into a closed oriented `2n`-manifold and
+an integral Thom class `u` of a bundle of rank `n`, there is a sign `ε = ±1`, fixed by the tube
+and `u`, such that the intersection number of the core `f_*[B]_ℤ` with every class
+`y ∈ Hₙ(X; ℤ)` is `f_*[B]_ℤ · y = ε (-1)^(n n) ⟨η, y⟩`, for the tubular extension `η` of `u`. The
+sign is that of `i^![X]_ℤ = ±[B]_ℤ` (`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`). -/
+theorem exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul
+    (oB : HomologicalOrientation B EB n) (hp : finrank ℝ EB = n) (h : n + n = m)
+    {u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n}
+    (hu : IsThomClass F E (hn ▸ u)) :
+    ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
+      ∀ y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+        (TopCat.of X),
+        oX.intersectionPairing hm h
+            (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+              (TopCat.ofHom f) (oB.intFundamentalClass hp)) y =
+          ε * ((-1) ^ (n * n) * ((TopCat.of X).singularKronecker ℤ n
+            (tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf n
+              u)).hom y) := by
+  rcases tubeShriek_intFundamentalClass_eq_or_eq_neg oX hm hΦ hΦf hf hn oB hp h hu with h' | h'
+  · refine ⟨1, Or.inl rfl, fun y ↦ ?_⟩
+    rw [one_mul, ← intersectionPairing_map_tubeShriek oX hm hΦ hΦf hf h u y, h']
+  · refine ⟨-1, Or.inr rfl, fun y ↦ ?_⟩
+    rw [neg_one_mul, ← intersectionPairing_map_tubeShriek oX hm hΦ hΦf hf h u y, h', map_neg,
+      LinearMap.map_neg₂, neg_neg]
+
 /-- **Intersection numbers with the core of a tube.** For a tube `Φ` around `f : B → X` from a
 closed connected oriented `n`-manifold into a closed oriented `2n`-manifold and an integral Thom
 class `u` of a bundle of rank `n`, the intersection number of the core `f_*[B]_ℤ` with any class
 `y ∈ Hₙ(X; ℤ)` is, up to sign, the evaluation of the tubular extension `η` of `u` on `y`:
 `f_*[B]_ℤ · y = ± (-1)^(n n) ⟨η, y⟩`, with the sign `+` when `i^![X]_ℤ = [B]_ℤ`
-(`TauCeti.intersectionPairing_map_intFundamentalClass_of_tubeShriek_eq`). -/
+(`TauCeti.intersectionPairing_map_intFundamentalClass_of_tubeShriek_eq`). The sign does not depend
+on `y` (`TauCeti.exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul`). -/
 theorem intersectionPairing_map_intFundamentalClass_eq_or_eq_neg
     (oB : HomologicalOrientation B EB n) (hp : finrank ℝ EB = n) (h : n + n = m)
     {u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n}
@@ -244,10 +275,11 @@ theorem intersectionPairing_map_intFundamentalClass_eq_or_eq_neg
         -((-1) ^ (n * n) * ((TopCat.of X).singularKronecker ℤ n
           (tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf n u)).hom
             y) := by
-  rw [← intersectionPairing_map_tubeShriek oX hm hΦ hΦf hf h u y]
-  rcases tubeShriek_intFundamentalClass_eq_or_eq_neg oX hm hΦ hΦf hf hn oB hp h hu with h' | h'
-  · exact Or.inl (by rw [h'])
-  · exact Or.inr (by rw [h', map_neg, LinearMap.map_neg₂, neg_neg])
+  obtain ⟨ε, hε, hεy⟩ :=
+    exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul oX hm hΦ hΦf hf hn oB hp h hu
+  rcases hε with rfl | rfl
+  · exact Or.inl ((hεy y).trans (one_mul _))
+  · exact Or.inr ((hεy y).trans (neg_one_mul _))
 
 omit [ConnectedSpace B] in
 /-- **Intersection numbers with the core of a tube, for a compatible Thom class.** If the shriek
@@ -514,6 +546,46 @@ theorem card_le_abs_intersectionForm_mapFundamentalClass {x : secondHomology X}
   rw [HomologicalOrientation.intersectionForm_apply, hx]
   exact card_le_abs_intersectionPairing_map_intFundamentalClass oX hm hΦ hΦf hf g oB hp oN hN hF h
     hZ hu hpos
+
+/-- **One sign bounds the intersection numbers of surfaces with the core.** In the setting of
+`TauCeti.card_le_abs_intersectionForm_mapFundamentalClass`, there is a sign `ε = ±1`, fixed by the
+tube and `u`, such that every map `g : N → X` from a closed oriented surface meeting `f(B)` in
+finitely many points, at each of which the local evaluation of `u` along `g` is positive, meets
+`f(B)` in at most `ε (x · g_*[N])` points. So these intersection numbers all have the sign `ε`,
+whichever surface `g` is. -/
+theorem exists_forall_card_le_mul_intersectionForm_mapFundamentalClass {x : secondHomology X}
+    (hx : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom x =
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom f) (oB.intFundamentalClass hp))
+    {u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hu : IsThomClass F E (hF ▸ u)) :
+    ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
+      ∀ {N' G' : Type} [TopologicalSpace N'] [T2Space N'] [CompactSpace N']
+        [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] [ChartedSpace G' N']
+        (g' : C(N', X)) (oN' : HomologicalOrientation N' G' 2) (hN' : finrank ℝ G' = 2)
+        (hZ : (g' ⁻¹' range f).Finite),
+        (∀ z ∈ g' ⁻¹' range f, 0 < (oN'.localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+          ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E
+            hΦ hΦf hf 2).inv u) g' z).down) →
+        (hZ.toFinset.card : ℤ) ≤
+          ε * oX.intersectionForm hm h x (oN'.mapFundamentalClass hN' g') := by
+  have hL : (Linear.preadditiveIntLinear : Linear ℤ (ModuleCat.{0} ℤ)) = ModuleCat.instLinear :=
+    Subsingleton.elim _ _
+  set t₀ := (thomPair F E).uliftIntCoeffMap 2 u
+  have ht := isThomClass_eqToHom _ _ hL hF t₀
+    (IsThomClass.uliftIntCoeffMap (B := B) (F := F) (E := E) hF hu)
+  obtain ⟨ε, hε, hεy⟩ :=
+    exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul oX hm hΦ hΦf hf hF oB hp h ht
+  refine ⟨ε, hε, fun g' oN' hN' hZ hpos ↦ ?_⟩
+  rw [HomologicalOrientation.intersectionForm_apply, hx,
+    hεy ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (oN'.mapFundamentalClass hN' g'))]
+  -- As in `abs_intersectionPairing_map_intFundamentalClass_eq_abs_evalFundamentalClass`, `rw` does
+  -- not find the pattern, since the two `ℤ`-linear structures agree only up to unfolding.
+  erw [singularKronecker_tubeExtension_eqToHom hΦ hΦf hf _ _ hL t₀]
+  rw [singularKronecker_tubeExtension_uliftIntCoeffMap hΦ hΦf hf oN' hN' g' u]
+  have hcard := oN'.card_le_evalFundamentalClass_tubeExtension hΦ hΦf hf g' hN' hZ u hpos
+  rcases hε with rfl | rfl <;> simpa using hcard
 
 /-- **Surfaces with zero intersection number and positive local evaluations are disjoint.** In the
 setting of `TauCeti.card_le_abs_intersectionForm_mapFundamentalClass`, if
