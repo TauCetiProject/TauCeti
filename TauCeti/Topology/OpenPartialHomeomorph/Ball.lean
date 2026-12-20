@@ -123,7 +123,7 @@ noncomputable def chartBallRadialHomeomorph : V ≃ₜ e.chartBall b r :=
   rfl
 
 /-- In chart coordinates the radial chart-ball homeomorphism is radial compression. -/
-lemma chartBallRadialHomeomorph_coordinates (v : V) :
+@[simp↓] lemma chartBallRadialHomeomorph_coordinates (v : V) :
     e (chartBallRadialHomeomorph e hr hball v : M) = univBall (e b) r v := by
   rw [coe_chartBallRadialHomeomorph_apply]
   apply e.right_inv
