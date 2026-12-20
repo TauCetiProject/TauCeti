@@ -282,6 +282,7 @@ theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
 /-- A power of the unit `exp x` is the unit `exp (m • x)`. -/
 theorem nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
     nilpotentExpUnit hx ^ m = nilpotentExpUnit (hx.smul m) :=
+  -- Both toAdd (ofAdd m) and the cast from ℕ to ℕ reduce to m by definition.
   (expSMulHom_ofAdd_natCast ℕ hx m).symm.trans (expSMulHom_apply ℕ hx _)
 
 /-- The unit `exp x` is compatible with conjugation by a unit. -/
