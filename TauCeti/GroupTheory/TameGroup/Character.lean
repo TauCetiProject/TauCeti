@@ -17,9 +17,11 @@ a local field it is a discrete model of the tame quotient of the Weil group: `τ
 generator of tame inertia, and `F` for a lift of the arithmetic Frobenius, the inverse of a
 geometric Frobenius. The comparison with the tame Weil group is not proved here.
 
-The homomorphisms from this group to the units of a commutative monoid `M` are the pairs of a root
-of unity of order dividing `q - 1` and a unit. For a commutative ring these are the points of `μ_{q
-- 1} × G_m`, the tame parameters for the dual group `G_m` with trivial action.
+The homomorphisms from this group to the units of a commutative monoid `M` are the pairs of a unit
+`x` with `x ^ (q - 1) = 1` and an arbitrary unit. For `q > 1` the first one is a root of unity. For
+`q = 1` there is no condition on it, and it can have infinite order. For a commutative ring the
+pairs are the points of `μ_(q-1) × G_m`, the tame parameters for the dual group `G_m` with trivial
+action.
 
 ## Main declarations
 
@@ -44,9 +46,10 @@ private theorem ker_zpowGroupHom_eq_rootsOfUnity :
     Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hq), Nat.cast_one]
 
 /-- **Characters of the discrete tame group.** For `q ≠ 0`, the homomorphisms from the group
-`⟨τ, F ∣ F * τ * F⁻¹ = τ ^ q⟩` to the units of a commutative monoid `M` are the pairs of a root of
-unity of order dividing `q - 1`, the image of `τ`, and a unit, the image of `F`. In the model of the
-tame Weil group, `F` is a lift of the arithmetic Frobenius. -/
+`⟨τ, F ∣ F * τ * F⁻¹ = τ ^ q⟩` to the units of a commutative monoid `M` are the pairs of a unit `x`
+with `x ^ (q - 1) = 1`, the image of `τ`, and an arbitrary unit, the image of `F`. For `q > 1` the
+unit `x` has finite order. In the model of the tame Weil group, `F` is a lift of the arithmetic
+Frobenius. -/
 def baumslagSolitarRelatorHomUnitsEquiv :
     (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* Mˣ) ≃* rootsOfUnity (q - 1) M × Mˣ :=
   (baumslagSolitarRelatorHomEquiv q 1 Mˣ).trans <|
