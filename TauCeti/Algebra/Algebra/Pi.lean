@@ -11,10 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
-public import TauCeti.RingTheory.Idempotents.Combination
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -98,11 +96,6 @@ algebra map `R → (ι → A)` of the product algebra.
   whose matrix on some basis has unit determinant is bijective.
 * `Pi.single_one_eq_algebraMap_comp`: a standard basis vector of `ι → A` is the image of a
   standard basis vector of `ι → R`.
-* `CompleteOrthogonalIdempotents.algHomPiEquiv`: algebra maps `(ι → R) →ₐ[R] A` from a finite
-  product of copies of `R` are the same as complete orthogonal families of idempotents of `A`.
-* `CompleteOrthogonalIdempotents.eq_of_smul_eq`, `CompleteOrthogonalIdempotents.smul_sum_smul`:
-  a module element is determined by its multiples by the idempotents, and `e i` cuts out the
-  `i`th term of a combination with coefficients `e j`.
 -/
 
 public section
@@ -447,71 +440,3 @@ theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → 
 end FunLeft
 
 end TauCeti
-
-section CompleteOrthogonalIdempotents
-
-namespace CompleteOrthogonalIdempotents
-
-variable {R A B ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-  [Fintype ι] {e : ι → A}
-
-/-- Two elements of an `A`-module are equal if every idempotent of a complete orthogonal family
-of `A` gives the same multiple of them. -/
-theorem eq_of_smul_eq {M : Type*} [AddCommMonoid M] [Module A M]
-    (he : CompleteOrthogonalIdempotents e) {v w : M} (h : ∀ i, e i • v = e i • w) : v = w :=
-  calc v = (∑ i, e i) • v := by rw [he.complete, one_smul]
-    _ = ∑ i, e i • v := Finset.sum_smul
-    _ = ∑ i, e i • w := Finset.sum_congr rfl fun i _ => h i
-    _ = w := by rw [← Finset.sum_smul, he.complete, one_smul]
-
-/-- Multiplying a combination of the `m j` with coefficients `e j` by `e i` leaves only `m i`. -/
-theorem smul_sum_smul {M : Type*} [AddCommMonoid M] [Module A M]
-    (he : CompleteOrthogonalIdempotents e) (m : ι → M) (i : ι) :
-    e i • ∑ j, e j • m j = e i • m i := by
-  rw [Finset.smul_sum, Finset.sum_eq_single i, smul_smul, (he.idem i).eq]
-  · intro j _ hj
-    rw [smul_smul, show e i * e j = 0 from he.ortho hj.symm, zero_smul]
-  · simp
-
-variable (R A ι) [DecidableEq ι]
-
-/-- Algebra maps `(ι → R) →ₐ[R] A` out of a finite product of copies of `R` correspond to complete
-orthogonal families of idempotents of `A`. The family of `f` is `fun i => f (Pi.single i 1)`. -/
-noncomputable def algHomPiEquiv :
-    ((ι → R) →ₐ[R] A) ≃ {e : ι → A // CompleteOrthogonalIdempotents e} where
-  toFun f := ⟨fun i => f (Pi.single i 1),
-    (CompleteOrthogonalIdempotents.single fun _ : ι => R).map f.toRingHom⟩
-  invFun e := e.property.linearCombinationAlgHom
-  left_inv f := by
-    refine AlgHom.ext fun a => ?_
-    rw [linearCombinationAlgHom_apply]
-    conv_rhs => rw [← Finset.univ_sum_single a, map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have h : (Pi.single i (a i) : ι → R) = a i • Pi.single i 1 := by
-      rw [← Pi.single_smul', smul_eq_mul, mul_one]
-    rw [h, map_smul]
-  right_inv e := by
-    refine Subtype.ext (funext fun i => ?_)
-    simp [linearCombinationAlgHom_apply, Pi.single_apply]
-
-variable {R A ι}
-
-/-- The idempotent of `algHomPiEquiv` at `i` is the image of `Pi.single i 1`. -/
-@[simp]
-theorem algHomPiEquiv_apply_coe (f : (ι → R) →ₐ[R] A) (i : ι) :
-    (algHomPiEquiv R A ι f).val i = f (Pi.single i 1) := (rfl)
-
-/-- The inverse of `algHomPiEquiv` is `linearCombinationAlgHom`. -/
-@[simp]
-theorem algHomPiEquiv_symm_apply (e : {e : ι → A // CompleteOrthogonalIdempotents e}) :
-    (algHomPiEquiv R A ι).symm e = e.property.linearCombinationAlgHom := (rfl)
-
-/-- Naturality of `algHomPiEquiv`: composing with an algebra map `g : A →ₐ[R] B` applies `g` to
-each idempotent. -/
-theorem algHomPiEquiv_comp_coe (g : A →ₐ[R] B) (f : (ι → R) →ₐ[R] A) :
-    (algHomPiEquiv R B ι (g.comp f)).val = g ∘ (algHomPiEquiv R A ι f).val :=
-  funext fun i => by simp
-
-end CompleteOrthogonalIdempotents
-
-end CompleteOrthogonalIdempotents
