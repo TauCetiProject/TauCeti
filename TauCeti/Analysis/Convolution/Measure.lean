@@ -106,14 +106,21 @@ theorem tendstoUniformly_convolution_lsmul [BorelSpace G] [SecondCountableTopolo
   tendstoUniformlyOn_univ.1 <|
     tendstoUniformlyOn_convolution_lsmul hφ0 hφ1 hφs one_pos hg.uniformContinuousOn
 
+omit [MeasurableSpace G] in
+/-- A kernel `φ` supported in `closedBall 0 R`, translated by a point `t` farther than `R` from the
+support of `g`, vanishes wherever `g` does not: `φ (x - t) • g x = 0` for every `x`. -/
+theorem sub_smul_eq_zero_of_notMem_cthickening {φ : G → ℝ} {R : ℝ}
+    (hφs : support φ ⊆ closedBall 0 R) {g : G → F} {t : G} (ht : t ∉ cthickening R (tsupport g))
+    (x : G) : φ (x - t) • g x = 0 := by
+  refine smul_eq_zero.2 (or_iff_not_imp_right.2 fun hx ↦ by_contra fun h ↦ ht ?_)
+  simpa using TauCeti.sub_mem_cthickening (subset_tsupport _ hx) (hφs h)
+
 /-- A kernel `φ` supported in `closedBall 0 R`, translated by a point `t` farther than `R` from the
 support of `g`, has product `0` with `g`: `∫ φ (x - t) • g x dx = 0`. -/
 theorem integral_sub_smul_eq_zero_of_notMem_cthickening {φ : G → ℝ} {R : ℝ}
     (hφs : support φ ⊆ closedBall 0 R) {g : G → F} {t : G} (ht : t ∉ cthickening R (tsupport g)) :
-    ∫ x, φ (x - t) • g x ∂μ = 0 := by
-  refine integral_eq_zero_of_ae (.of_forall fun x ↦ by_contra fun h ↦ ht ?_)
-  simpa using TauCeti.sub_mem_cthickening (subset_tsupport _ (right_ne_zero_of_smul h))
-    (hφs (left_ne_zero_of_smul h))
+    ∫ x, φ (x - t) • g x ∂μ = 0 :=
+  integral_eq_zero_of_ae (.of_forall (sub_smul_eq_zero_of_notMem_cthickening hφs ht))
 
 end SeminormedAddCommGroup
 
@@ -155,17 +162,9 @@ theorem integral_integral_sub_smul_swap {Ω : TopologicalSpace.Opens G} {ν : Me
   calc ∫ x, (∫ t, φ (x - t) ∂ν) • g x ∂μ
       = ∫ x, ∫ t in s, φ (x - t) • g x ∂ν ∂μ := by
         congr 1 with x
-        rw [integral_smul_const]
-        by_cases hx : g x = 0
-        · simp [hx]
-        refine congrArg (· • g x)
-          (setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ ?_).symm
-        by_contra h
-        have h' := smul_ne_zero h hx
-        have := TauCeti.sub_mem_cthickening (subset_tsupport _ (right_ne_zero_of_smul h'))
-          (hφs (left_ne_zero_of_smul h'))
-        rw [sub_sub_cancel] at this
-        exact ht this
+        rw [← integral_smul_const _ (g x)]
+        exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun (t : Ω) ht ↦
+          sub_smul_eq_zero_of_notMem_cthickening hφs ht x).symm
     _ = ∫ t in s, ∫ x, φ (x - t) • g x ∂μ ∂ν := integral_integral_swap hint
 
 variable [μ.IsAddHaarMeasure]
