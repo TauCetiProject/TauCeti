@@ -21,7 +21,7 @@ convention would flip.
   Gaussian `e^{-t x²}`: the term `-2t` coming from the Hessian `f'' = 2` exactly cancels the
   ground-state energy `2t` of the oscillator `-∂² + 4t² x²`.
 * **Degree one, `f = x²`.** `Δ_t` acts on `φ_{0}` as `-∂² + 4t² x² + 2t`, so `e^{-t x²} dx` is
-  an eigenform with eigenvalue `4t`, not `0`: a minimum carries no low-lying one-form.
+  an eigenform with eigenvalue `4t`, not `0`, for `t > 0`.
 * **`f = -x²`.** The signs are exchanged. The Gaussian one-form `e^{-t x²} dx` is annihilated,
   and the Gaussian function has eigenvalue `4t`. For `t > 0` the Hermite eigenforms of eigenvalue
   `0` are exactly the multiples of `e^{-t x²} dx`, in degree `1`, which is the Morse index of `-x²`
