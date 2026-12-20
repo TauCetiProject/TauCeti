@@ -65,6 +65,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   its weight is unique.
 * `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
   `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
+  exactly when `1 < q` and `|r| = q ^ (n / 2)`.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
   one of weight `-n`.
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
@@ -356,6 +358,15 @@ theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (
 theorem isWeilNumber_ratCast_zpow {q : ℚ} (hq : 1 < q) (k : ℤ) :
     IsWeilNumber (q : ℝ) (2 * k) ((q : K) ^ k) := by
   simpa [mul_comm] using (isWeilNumber_ratCast (K := K) hq).zpow k
+
+/-- A rational number `r` is a Weil `q`-number of weight `n` exactly when `1 < q` and
+`|r| = q ^ (n / 2)`: its only conjugate is `r` itself. -/
+theorem isWeilNumber_ratCast_iff {r : ℚ} :
+    IsWeilNumber q n (r : K) ↔ 1 < q ∧ |(r : ℝ)| = q ^ ((n : ℝ) / 2) := by
+  rw [← map_ratCast (algebraMap ℚ K), isWeilNumber_map_iff, isWeilNumber_iff_forall_norm_apply_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
+  · simpa using h (Rat.castHom ℂ)
+  · simpa using h
 
 /-- For `r ≠ 0` and `q ≥ 0`, an element `α` is a Weil `q`-number of weight `n` if and only if
 `α ^ r` is a Weil `q ^ r`-number of weight `n`. This is the effect on weights of replacing a

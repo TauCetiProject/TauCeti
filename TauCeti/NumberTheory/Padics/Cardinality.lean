@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Complex.FieldEmbedding
 public import TauCeti.Topology.Bases
-public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Algebraic.Cardinality
 public import Mathlib.Topology.Algebra.Module.Cardinality
+
+import Mathlib.Algebra.AlgebraicCard
 
 /-!
 # The cardinality of `ℚ_[p]` and complex embeddings of `p`-adic coefficient fields
@@ -18,6 +20,9 @@ The field `ℚ_[p]` has the cardinality `𝔠` of the continuum: it is a complet
 normed field, so it has at least `𝔠` elements, and the rational numbers are dense in it, so it is
 second countable and has at most `𝔠` elements. An algebraic extension of `ℚ_[p]`,
 such as an algebraic closure of `ℚ_[p]`, then has cardinality `𝔠` as well.
+
+Since the elements of `ℚ_[p]` algebraic over `ℚ` form a countable set, their complement is dense:
+in particular some unit of `ℤ_[p]` is transcendental over `ℚ`.
 
 Consequently an algebraically closed algebraic extension `E` of `ℚ_[p]` is abstractly isomorphic
 to `ℂ`, and every complex embedding of a countable subfield `K ⊆ E`, such as a number field,
@@ -30,6 +35,7 @@ which complex absolute values of `ℓ`-adic Frobenius eigenvalues are read.
 * `TauCeti.Padic.cardinalMk_eq_continuum`: `#ℚ_[p] = 𝔠`.
 * `TauCeti.Padic.cardinalMk_eq_continuum_of_isAlgebraic`: an algebraic extension of `ℚ_[p]` has
   cardinality `𝔠`.
+* `TauCeti.Padic.exists_units_transcendental`: some unit of `ℤ_[p]` is transcendental over `ℚ`.
 * `TauCeti.Padic.exists_ringEquiv_complex_apply_algebraMap`: a complex embedding of a countable
   field, such as a number field, contained in an algebraically closed algebraic extension `E` of
   `ℚ_[p]` extends to an isomorphism `E ≃+* ℂ`.
@@ -67,6 +73,17 @@ theorem cardinalMk_eq_continuum_of_isAlgebraic (E : Type u) [CommRing E] [IsDoma
   have h := Algebra.IsAlgebraic.lift_cardinalMk_le_max ℚ_[p] E
   rwa [cardinalMk_eq_continuum, lift_continuum, max_eq_left aleph0_le_continuum,
     lift_le_continuum] at h
+
+/-- Some unit of `ℤ_[p]` is transcendental over `ℚ`. The elements of `ℚ_[p]` algebraic over `ℚ`
+form a countable set, so the open ball of radius `1` about `1`, whose elements are units of
+`ℤ_[p]`, contains one outside it. -/
+theorem exists_units_transcendental : ∃ u : ℤ_[p]ˣ, Transcendental ℚ ((u : ℤ_[p]) : ℚ_[p]) := by
+  obtain ⟨x, hx, hx1⟩ := ((Algebraic.countable ℚ ℚ_[p]).dense_compl ℚ_[p]).exists_mem_open
+    (U := Metric.ball 1 1) Metric.isOpen_ball (Metric.nonempty_ball.mpr one_pos)
+  have hlt : ‖x - 1‖ < ‖(1 : ℚ_[p])‖ := by simpa [dist_eq_norm] using hx1
+  have hnorm := Padic.add_eq_max_of_ne hlt.ne
+  rw [sub_add_cancel, max_eq_right hlt.le, norm_one] at hnorm
+  exact ⟨PadicInt.mkUnits hnorm, hx⟩
 
 /-- Let `E` be an algebraically closed algebraic extension of `ℚ_[p]`, for instance an algebraic
 closure of `ℚ_[p]`. Every field embedding `σ : K →+* ℂ` of a countable field `K ⊆ E`, for
