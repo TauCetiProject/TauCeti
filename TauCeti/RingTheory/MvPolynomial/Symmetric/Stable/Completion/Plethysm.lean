@@ -52,6 +52,10 @@ is a line element of `A`, it follows that `Ω[-X] = Σₙ (-1)ⁿ eₙ` in `Λ̂
 * `TauCeti.CompletedSymmetricFunction.coeff_plethysm`,
   `TauCeti.CompletedSymmetricFunction.jet_plethysm`: the terms of `f[g]` of degree less than `N`
   are those of `x[g]`, for any symmetric function `x` with the same terms as `f` in these degrees.
+* `TauCeti.CompletedSymmetricFunction.coeff_plethysm_toGradedCompletion_of_mem`,
+  `TauCeti.CompletedSymmetricFunction.coeff_plethysticExp_toGradedCompletion_of_mem`: for `a ∈ B`
+  homogeneous of degree `k`, the term of degree `d` of `f[a]` is `f_(d/k)[a]` when `k` divides `d`
+  and vanishes otherwise; that of `Ω[a]` is `h_(d/k)[a]` when `k` divides `d`.
 * `TauCeti.CompletedSymmetricFunction.plethysm_toGradedCompletion`: the plethysm of `Λ̂_R` extends
   the plethysm of symmetric functions.
 * `TauCeti.CompletedSymmetricFunction.coeff_plethysticExp`: the term of degree `d` of `Ω[g]` is
@@ -207,6 +211,38 @@ theorem jet_plethysm {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B
         x) :=
   jet_plethysmAux hΛ hg h
 
+/-- **Plethysm with a homogeneous element**: if `a ∈ B` is homogeneous of degree `k`, the term of
+degree `d` of `f[a]` is the plethysm `f_(d/k)[a]` of the component of `f` of degree `d / k` when
+`k` divides `d`, and vanishes otherwise. -/
+theorem coeff_plethysm_toGradedCompletion_of_mem {k : ℕ} {a : B} (ha : a ∈ ℬ k)
+    (hg : coeff 0 (toGradedCompletion ℬ a : PowerSeries B) = 0)
+    (f : CompletedSymmetricFunction R) (d : ℕ) :
+    coeff d (plethysm hΛ (toGradedCompletion ℬ a) hg f : PowerSeries B) =
+      if k ∣ d then
+        SymmetricFunction.plethysm R Λ a (coeff (d / k) (f : PowerSeries (SymmetricFunction R)))
+      else 0 := by
+  have hmem (n : ℕ) :
+      SymmetricFunction.plethysm R Λ a (coeff n (f : PowerSeries (SymmetricFunction R))) ∈
+        ℬ (k * n) := by
+    have h := SymmetricFunction.plethysm_mem_graded ℬ (i := k)
+      (fun j hj => by simpa only [smul_eq_mul] using hΛ j hj k a ha)
+      ((mem_gradedCompletion_iff _).1 f.property n)
+    rwa [smul_eq_mul, mul_comm] at h
+  rw [coeff_plethysm, SymmetricFunction.plethysm_gradedCompletion_toGradedCompletion,
+    coeff_toGradedCompletion, trunc_apply, map_sum, DirectSum.coe_decompose_sum]
+  split_ifs with hd
+  · rw [Finset.sum_eq_single_of_mem (d / k)
+        (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.div_le_self d k)))
+        fun m hm hne => decompose_of_mem_ne ℬ (hmem m) fun h => hne ?_,
+      decompose_of_mem_same ℬ (by simpa only [Nat.mul_div_cancel' hd] using hmem (d / k))]
+    -- `k * m = d` determines `m`, also for `k = 0`, where `d = 0` leaves only `m = 0`.
+    obtain rfl | hk := k.eq_zero_or_pos
+    · rw [zero_mul] at h
+      subst h
+      simpa using hm
+    · rw [← h, Nat.mul_div_cancel_left m hk]
+  · exact Finset.sum_eq_zero fun n _ => decompose_of_mem_ne ℬ (hmem n) fun h => hd ⟨n, h.symm⟩
+
 /-- **The plethysm of `Λ̂_R` extends the plethysm of symmetric functions.** -/
 @[simp]
 theorem plethysm_toGradedCompletion {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0)
@@ -224,6 +260,15 @@ def plethysticExp (g : gradedCompletion ℬ) (hg : coeff 0 (g : PowerSeries B) =
 theorem plethysticExp_def {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0) :
     plethysticExp hΛ g hg = plethysm hΛ g hg (hsymmSum R) :=
   (rfl)
+
+/-- **The terms of `Ω[a]` for a homogeneous element**: if `a ∈ B` is homogeneous of degree `k`, the
+term of degree `d` of `Ω[a]` is `h_(d/k)[a]` when `k` divides `d`, and vanishes otherwise. -/
+theorem coeff_plethysticExp_toGradedCompletion_of_mem {k : ℕ} {a : B} (ha : a ∈ ℬ k)
+    (hg : coeff 0 (toGradedCompletion ℬ a : PowerSeries B) = 0) (d : ℕ) :
+    coeff d (plethysticExp hΛ (toGradedCompletion ℬ a) hg : PowerSeries B) =
+      if k ∣ d then SymmetricFunction.plethysm R Λ a (of _ (d / k) (stableHsymm R (d / k)))
+      else 0 := by
+  rw [plethysticExp_def, coeff_plethysm_toGradedCompletion_of_mem hΛ ha, coeff_hsymmSum]
 
 /-- **The terms of `Ω[g]`**: the term of degree `d` of `Ω[g]` is the sum over `n ≤ d` of the terms
 of degree `d` of `hₙ[g]`. -/
@@ -300,8 +345,8 @@ variable {A : Type*} [CommRing A] {Λ : PreLambdaStructure A}
 /-- The image of `X = p₁` in the completion has no term of degree `0`. -/
 theorem coeff_zero_toGradedCompletion_stablePsum_one :
     coeff 0 ((toGradedCompletion _ (of _ 1 (stablePsum A one_ne_zero)) :
-      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 := by
-  rw [coeff_toGradedCompletion, decompose_of_mem_ne _ (of_mem_summand 1 _) one_ne_zero]
+      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 :=
+  coeff_toGradedCompletion_of_mem_ne (of_mem_summand 1 _) one_ne_zero
 
 /-- **Plethysm with `X = p₁` is the identity** of the completion, if `1` is a line element of the
 coefficients. -/
