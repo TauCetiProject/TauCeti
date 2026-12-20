@@ -5,50 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Comparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.LocallyCompact
-public import TauCeti.Topology.CompactOpen
 
 /-!
 # The two Shapiro maps agree on compact groups
 
-There are two models of the module coinduced from a subgroup `U` of a topological group `G`:
+For a compact group `G`, a subgroup `U` and a smooth discrete `U`-representation `A`, there are two
+Shapiro maps out of the cohomology of a module coinduced from `U` to `G`:
 
-* the locally constant model `TauCeti.coindTopRep R G U A` of a smooth discrete `U`-representation
-  `A`, built on `TauCeti.DiscreteCoind G U A`, with the discrete topology imposed, for a compact
-  group `G`; its Shapiro map `TauCeti.ContinuousCohomology.shapiroMapTopRep` is restriction to `U`
-  followed by evaluation at `1` (`TauCeti.coindCounit`), and it is an isomorphism for a closed
-  subgroup of a profinite group (`TauCeti.ContinuousCohomology.shapiroIsoTopRep`);
-* Mathlib's continuous coinduction `TopRep.coind φ X` along a continuous homomorphism `φ`, on the
-  space of continuous maps `f : G → X` with `f (φ u * g) = u • f g` and the compact-open topology;
-  its Shapiro map is restriction followed by `TopRep.coindEvalOne`, and it is an isomorphism for a
-  subgroup of a locally compact group whose quotient map admits a continuous section
+* the locally constant one, `TauCeti.ContinuousCohomology.shapiroMapTopRep`, on
+  `TauCeti.coindTopRep R G U A`: restriction to `U` followed by evaluation at `1`
+  (`TauCeti.coindCounit`); it is an isomorphism for a closed subgroup of a profinite group
+  (`TauCeti.ContinuousCohomology.shapiroIsoTopRep`);
+* the continuous-coinduction one, `ContinuousCohomology.map ι (TopRep.coindEvalOne ι A.obj)` for the
+  inclusion `ι : U → G`, on Mathlib's `TopRep.coind ι A.obj`; it is an isomorphism for a subgroup of
+  a locally compact group whose quotient map admits a continuous section
   (`TauCeti.ContinuousCohomology.coindShapiroIso`).
 
-This file shows that the two agree. For a compact group `G` and a smooth discrete `A`, a map
-`G → A` is continuous exactly when it is locally constant, and the compact-open topology on
-`C(G, A)` is discrete (`ContinuousMap.discreteTopology`). So the identity on underlying functions is
-an isomorphism `TauCeti.coindTopRepIsoCoind` of topological `G`-representations between the two
-models, and it carries evaluation at `1` to evaluation at `1`
-(`TauCeti.coindTopRepIsoCoind_hom_comp_coindEvalOne`). Consequently, in every degree, the locally
-constant Shapiro map is the coefficient isomorphism followed by the continuous-coinduction Shapiro
-map (`TauCeti.ContinuousCohomology.coeffMap_coindTopRepIsoCoind_hom_comp`). For a closed subgroup
-of a profinite group, where both maps are isomorphisms, the forward map of `coindShapiroIso` is
-therefore the inverse coefficient isomorphism followed by the forward map of `shapiroIsoTopRep`
-(`TauCeti.ContinuousCohomology.map_coindEvalOne_eq_coeffMap_inv_comp`).
+The coefficient isomorphism `TauCeti.coindTopRepIsoCoind` between the two coinduced modules carries
+one counit to the other (`TauCeti.coindTopRepIsoCoind_hom_comp_coindEvalOne`). Consequently, in
+every degree, the locally constant Shapiro map is the coefficient isomorphism followed by the
+continuous-coinduction Shapiro map. For a closed subgroup of a profinite group, where both maps are
+isomorphisms, the forward map of `coindShapiroIso` is therefore the inverse coefficient isomorphism
+followed by the forward map of `shapiroIsoTopRep`.
 
-## Main definitions
-
-* `TauCeti.discreteCoindEquivCoindV`: the linear equivalence between the locally constant
-  coinduced module and Mathlib's `ContRepresentation.coindV`, the identity on functions.
-* `TauCeti.coindTopRepEquivCoind`: the same map as an equivalence of continuous representations.
-* `TauCeti.coindTopRepIsoCoind`: the isomorphism `(coindTopRep R G U A).obj ≅ TopRep.coind ι A.obj`
-  in `TopRep R G`, for the inclusion `ι : U → G`.
+The argument follows
+`TauCeti.ContinuousCohomology.coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap` in
+`TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.Algebraic`, which compares the
+locally constant Shapiro map with the one of algebraic coinduction in the same way.
 
 ## Main results
 
-* `TauCeti.coindTopRepIsoCoind_hom_comp_coindEvalOne`: the isomorphism intertwines the two
-  evaluations at `1`.
 * `TauCeti.ContinuousCohomology.coeffMap_coindTopRepIsoCoind_hom_comp`: the locally constant Shapiro
   map `shapiroMapTopRep` is the coefficient isomorphism followed by the continuous-coinduction
   Shapiro map `ContinuousCohomology.map ι (TopRep.coindEvalOne ι A.obj)`;
@@ -58,140 +46,12 @@ therefore the inverse coefficient isomorphism followed by the forward map of `sh
 ## References
 
 * P. Fust, *Continuous group cohomology and Ext-groups*, Münster J. Math. 15 (2022), 279–304,
-  Lemma 2.1 and the continuous coinduction convention on p. 281.
+  Lemma 2.1.
 -/
 
 public section
 
 open CategoryTheory
-
-namespace TauCeti
-
-universe u v w
-
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
-
-variable {R : Type u} [Ring R] [TopologicalSpace R]
-  {G : Type v} [Group G] [TopologicalSpace G] (U : Subgroup G)
-
-/-! ### The two coinduced modules -/
-
-section Carrier
-
-variable (A : SmoothDiscreteTopRep.{u, v, w} R U)
-
-/-- For a smooth discrete `U`-representation `A`, the locally constant coinduced module is linearly
-equivalent to Mathlib's continuous coinduction
-`ContRepresentation.coindV` along the inclusion `U → G`. Both directions keep the underlying
-function on `G`: a locally constant function is continuous, and a continuous function into the
-discrete space `A` is locally constant. -/
-def discreteCoindEquivCoindV :
-    DiscreteCoind G U A.obj.V ≃ₗ[R]
-      A.obj.ρ.coindV (ContinuousMonoidHom.subgroupSubtype U) where
-  toFun f := ⟨⟨f, f.isLocallyConstant.continuous⟩, fun u g ↦
-    (DiscreteCoind.apply_mul f u g).trans (TopRep.distribMulAction_smul A.obj u (f g))⟩
-  invFun f := DiscreteCoind.mk G U A.obj.V f.val
-    ((IsLocallyConstant.iff_continuous _).2 f.val.continuous) fun u g ↦
-      (f.property u g).trans (TopRep.distribMulAction_smul A.obj u (f.val g)).symm
-  left_inv _ := DiscreteCoind.ext fun _ ↦ rfl
-  right_inv _ := Subtype.ext rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- The comparison keeps the value of a coinduced function at every point. -/
-@[simp]
-theorem discreteCoindEquivCoindV_apply_val_apply (f : DiscreteCoind G U A.obj.V) (g : G) :
-    (discreteCoindEquivCoindV U A f).val g = f g := (rfl)
-
-/-- The inverse comparison keeps the value of a coinduced function at every point. -/
-@[simp]
-theorem discreteCoindEquivCoindV_symm_apply_apply
-    (f : A.obj.ρ.coindV (ContinuousMonoidHom.subgroupSubtype U)) (g : G) :
-    (discreteCoindEquivCoindV U A).symm f g = f.val g := (rfl)
-
-variable [IsTopologicalGroup G]
-
-/-- The comparison intertwines the right-translation actions of `G`. -/
-@[simp]
-theorem discreteCoindEquivCoindV_smul (g : G) (f : DiscreteCoind G U A.obj.V) :
-    discreteCoindEquivCoindV U A (g • f) =
-      A.obj.ρ.coind (ContinuousMonoidHom.subgroupSubtype U) g (discreteCoindEquivCoindV U A f) :=
-  Subtype.ext <| ContinuousMap.ext fun _ ↦ rfl
-
-end Carrier
-
-/-! ### The isomorphism of topological representations -/
-
-variable [IsTopologicalGroup G]
-
-local instance instContinuousSMulSmoothDiscrete (A : SmoothDiscreteTopRep.{u, v, w} R U) :
-    ContinuousSMul U A.obj.V := A.property.continuousSMul
-
-section Iso
-
-variable [CompactSpace G] (A : SmoothDiscreteTopRep.{u, v, w} R U)
-
-/-- The comparison `discreteCoindEquivCoindV` as an equivalence of continuous representations.
-Both carriers are discrete: the locally constant model by construction, and continuous coinduction
-as a subspace of `C(G, A)`, which is discrete for compact `G` (`ContinuousMap.discreteTopology`). -/
-noncomputable def coindTopRepEquivCoind :
-    (coindTopRep R G U A).obj.ρ.Equiv
-      (A.obj.ρ.coind (ContinuousMonoidHom.subgroupSubtype U)) where
-  toLinearEquiv := discreteCoindEquivCoindV U A
-  cont := continuous_of_discreteTopology
-  continuous_invFun := continuous_of_discreteTopology
-  isIntertwining' g := ContinuousLinearMap.ext fun f ↦ discreteCoindEquivCoindV_smul U A g f
-
-/-- **The locally constant and the continuous coinduced representations agree** for a compact group
-`G` and a smooth discrete `U`-representation `A`: the identity on underlying functions is an
-isomorphism `(coindTopRep R G U A).obj ≅ TopRep.coind ι A.obj` in `TopRep R G`, for the inclusion
-`ι : U → G`. -/
-noncomputable def coindTopRepIsoCoind :
-    (coindTopRep R G U A).obj ≅ TopRep.coind (ContinuousMonoidHom.subgroupSubtype U) A.obj where
-  hom := TopRep.ofHom (coindTopRepEquivCoind U A).toContIntertwiningMap
-  inv := TopRep.ofHom (coindTopRepEquivCoind U A).symm.toContIntertwiningMap
-  hom_inv_id := TopRep.hom_ext <| DFunLike.ext _ _ (coindTopRepEquivCoind U A).symm_apply_apply
-  inv_hom_id := TopRep.hom_ext <| DFunLike.ext _ _ (coindTopRepEquivCoind U A).apply_symm_apply
-
-/-- The forward map of `coindTopRepIsoCoind` keeps the value of a coinduced function at every
-point. -/
-@[simp]
-theorem coindTopRepIsoCoind_hom_apply_val_apply (f : DiscreteCoind G U A.obj.V) (g : G) :
-    ((coindTopRepIsoCoind U A).hom.hom f).val g = f g := (rfl)
-
-/-- The inverse map of `coindTopRepIsoCoind` keeps the value of a coinduced function at every
-point. -/
-@[simp]
-theorem coindTopRepIsoCoind_inv_apply_apply
-    (f : A.obj.ρ.coindV (ContinuousMonoidHom.subgroupSubtype U)) (g : G) :
-    (show DiscreteCoind G U A.obj.V from (coindTopRepIsoCoind U A).inv.hom f) g = f.val g :=
-  (rfl)
-
-end Iso
-
-/-! ### Compatibility with evaluation at `1` -/
-
-section Counit
-
-variable [CompactSpace G] (A : SmoothDiscreteTopRep.{u, v, v} R U)
-
-/-- The isomorphism `coindTopRepIsoCoind` carries the locally constant counit `coindCounit` to
-Mathlib's evaluation at `1` on continuous coinduction, `TopRep.coindEvalOne`. -/
-@[reassoc]
-theorem coindTopRepIsoCoind_hom_comp_coindEvalOne :
-    (TopRep.resFunctor ((ContinuousMonoidHom.subgroupSubtype U : U →ₜ* G) : U →* G)).map
-        (coindTopRepIsoCoind U A).hom ≫
-        TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj =
-      TopRep.ofHom (coindCounit R G U A) := by
-  ext f
-  let f' : DiscreteCoind G U A.obj.V := f
-  -- Restriction keeps the underlying map; naming the carrier lets both evaluations at `1` apply.
-  change TopRep.coindEvalOne _ A.obj ((coindTopRepIsoCoind U A).hom.hom f') = coindCounit R G U A f'
-  rw [TopRep.coindEvalOne_apply, coindTopRepIsoCoind_hom_apply_val_apply, coindCounit_apply]
-
-end Counit
-
-end TauCeti
 
 /-! ### Comparison of the Shapiro maps -/
 
