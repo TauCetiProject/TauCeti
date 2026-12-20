@@ -63,6 +63,12 @@ end Subring
 
 namespace Matrix
 
+/-- A distributive scalar action acts entrywise on matrices. Available in the `Matrix` scope. -/
+scoped instance (priority := low) instDistribSMul {S A i j : Type*}
+    [AddZeroClass A] [DistribSMul S A] :
+    DistribSMul S (Matrix i j A) :=
+  inferInstanceAs (DistribSMul S (i → j → A))
+
 /-- The entrywise image of `A - c • 1` under a ring homomorphism `φ` is `A.map φ - φ c • 1`. -/
 @[simp]
 theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAssocRing C]

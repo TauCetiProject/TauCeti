@@ -61,7 +61,7 @@ theorem mapRange_laurentConv {Q : Type*} [AddCommMonoid Q]
       laurentConv ((AddMonoidHom.compHom φ).comp f) F G := by
   ext k
   rw [mapRange_apply, laurentConv_apply, laurentConv_apply, map_sum]
-  rfl
+  simp only [AddMonoidHom.compHom_apply_apply, AddMonoidHom.comp_apply]
 
 /-- Interchanging the two arguments of a Laurent convolution flips its pairing. -/
 theorem laurentConv_flip (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) :

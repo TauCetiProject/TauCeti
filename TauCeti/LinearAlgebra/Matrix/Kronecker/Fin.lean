@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.Logic.Equiv.Fin.ProdFin
 import TauCeti.Logic.Equiv.Fin.Basic
 
@@ -122,16 +122,6 @@ theorem reindex_finProdFinEquiv_kronecker_comm {α : Type*} [CommMagma α] {m n 
     mul_comm _ _] using reindex_finProdFinEquiv_kroneckerMap_swap (· * ·) A B
 
 variable {K : Type*} [MulZeroOneClass K]
-
-/-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
-theorem toPEquiv_toMatrix_kronecker {m n p q : Type*} [DecidableEq n] [DecidableEq q]
-    (e : m ≃ n) (f : p ≃ q) :
-    (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =
-      (e.prodCongr f).toPEquiv.toMatrix := by
-  ext ⟨i, j⟩ ⟨a, b⟩
-  simp only [PEquiv.toMatrix_toPEquiv_eq, Matrix.kroneckerMap_apply, Matrix.submatrix_apply,
-    id_eq, Matrix.one_apply, Equiv.prodCongr_apply]
-  split_ifs <;> simp_all
 
 /-- Flatten the Kronecker product of two equivalence matrices. -/
 theorem reindex_finProdFinEquiv_toPEquiv_toMatrix_kronecker {m₁ m₂ n₁ n₂ : ℕ}

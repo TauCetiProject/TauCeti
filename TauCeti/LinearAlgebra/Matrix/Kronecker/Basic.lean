@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -66,6 +67,17 @@ public section
 open scoped Kronecker
 
 namespace Matrix
+
+/-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
+theorem toPEquiv_toMatrix_kronecker {K m n p q : Type*} [MulZeroOneClass K]
+    [DecidableEq n] [DecidableEq q]
+    (e : m ≃ n) (f : p ≃ q) :
+    (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =
+      (e.prodCongr f).toPEquiv.toMatrix := by
+  ext ⟨i, j⟩ ⟨a, b⟩
+  simp only [PEquiv.toMatrix_toPEquiv_eq, Matrix.kroneckerMap_apply, Matrix.submatrix_apply,
+    id_eq, Matrix.one_apply, Equiv.prodCongr_apply]
+  split_ifs <;> simp_all
 
 /-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
 theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]

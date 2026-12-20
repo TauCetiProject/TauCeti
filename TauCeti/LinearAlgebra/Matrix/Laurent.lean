@@ -120,46 +120,47 @@ open Matrix
 
 variable {K m n l : Type*}
 
-/-- The Laurent family with the matrix of the equivalence in degree zero. -/
-def laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+/-- The Laurent matrix that reindexes rows along `e` by left multiplication. Its degree-zero
+coefficient is the matrix of `e.symm`, with target indices as rows and source indices as columns. -/
+def laurentReindexMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
     ℤ →₀ Matrix n m K :=
   Finsupp.single 0 e.symm.toPEquiv.toMatrix
 
-theorem laurentPEquivMatrix_eq_single [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
-    e.laurentPEquivMatrix (K := K) = Finsupp.single 0 e.symm.toPEquiv.toMatrix := (rfl)
+theorem laurentReindexMatrix_eq_single [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+    e.laurentReindexMatrix (K := K) = Finsupp.single 0 e.symm.toPEquiv.toMatrix := (rfl)
 
 /-- The degree-zero coefficient is the matrix of the equivalence. -/
-@[simp] theorem laurentPEquivMatrix_apply_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
-    e.laurentPEquivMatrix (K := K) 0 = e.symm.toPEquiv.toMatrix := by
-  simp [laurentPEquivMatrix]
+@[simp] theorem laurentReindexMatrix_apply_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+    e.laurentReindexMatrix (K := K) 0 = e.symm.toPEquiv.toMatrix := by
+  simp [laurentReindexMatrix]
 
 /-- The equivalence matrix family vanishes in every nonzero degree. -/
-@[simp] theorem laurentPEquivMatrix_apply_ne_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n)
-    {k : ℤ} (hk : k ≠ 0) : e.laurentPEquivMatrix (K := K) k = 0 := by
-  simp [laurentPEquivMatrix, hk]
+@[simp] theorem laurentReindexMatrix_apply_ne_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n)
+    {k : ℤ} (hk : k ≠ 0) : e.laurentReindexMatrix (K := K) k = 0 := by
+  simp [laurentReindexMatrix, hk]
 
 /-- The identity equivalence gives the identity matrix in degree zero. -/
-@[simp] theorem laurentPEquivMatrix_refl [Zero K] [One K] [DecidableEq m] :
-    laurentPEquivMatrix (K := K) (Equiv.refl m) = Finsupp.single 0 1 := by
-  simp [laurentPEquivMatrix, Equiv.toPEquiv_refl]
+@[simp] theorem laurentReindexMatrix_refl [Zero K] [One K] [DecidableEq m] :
+    laurentReindexMatrix (K := K) (Equiv.refl m) = Finsupp.single 0 1 := by
+  simp [laurentReindexMatrix, Equiv.toPEquiv_refl]
 
 /-- Composition of Laurent families of equivalence matrices follows composition of equivalences. -/
-@[simp] theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [NonAssocSemiring K]
+@[simp] theorem laurentReindexMatrix_laurentMatrixMul_laurentReindexMatrix [NonAssocSemiring K]
     [Fintype n] [DecidableEq m] [DecidableEq n] (e₁ : m ≃ n) (e₂ : n ≃ l) :
-    (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul (laurentPEquivMatrix e₁) =
-      laurentPEquivMatrix (e₁.trans e₂) := by
-  rw [laurentPEquivMatrix, laurentPEquivMatrix, laurentPEquivMatrix,
+    (laurentReindexMatrix (K := K) e₂).laurentMatrixMul (laurentReindexMatrix e₁) =
+      laurentReindexMatrix (e₁.trans e₂) := by
+  rw [laurentReindexMatrix, laurentReindexMatrix, laurentReindexMatrix,
     Finsupp.laurentMatrixMul_single_single, add_zero, ← PEquiv.toMatrix_trans]
   -- The inverse of a composite reverses the order of the equivalences.
   rfl
 
 /-- Multiplication by the equivalence matrix reindexes a Laurent matrix family. -/
-theorem laurentPEquivMatrix_laurentMatrixMul [NonAssocSemiring K] {m₁ n₁ m₂ n₂ : Type*}
+theorem laurentReindexMatrix_laurentMatrixMul [NonAssocSemiring K] {m₁ n₁ m₂ n₂ : Type*}
     [Fintype n₁] [Fintype m₂] [DecidableEq n₁] [DecidableEq m₁]
     (e₁ : m₁ ≃ m₂) (e₂ : n₁ ≃ n₂) (F : ℤ →₀ Matrix n₁ m₁ K) :
-    (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul F =
+    (laurentReindexMatrix (K := K) e₂).laurentMatrixMul F =
       (F.mapRange (Matrix.reindex e₂ e₁) (by rfl)).laurentMatrixMul
-        (laurentPEquivMatrix e₁) := by
+        (laurentReindexMatrix e₁) := by
   induction F using Finsupp.induction_linear with
   | zero => simp [Finsupp.mapRange_zero]
   | add F₁ F₂ h₁ h₂ =>
@@ -168,7 +169,7 @@ theorem laurentPEquivMatrix_laurentMatrixMul [NonAssocSemiring K] {m₁ n₁ m�
       Finsupp.add_laurentMatrixMul, h₁, h₂]
   | single k M =>
     rw [Finsupp.mapRange_single]
-    simp only [laurentPEquivMatrix, Finsupp.laurentMatrixMul_single_single,
+    simp only [laurentReindexMatrix, Finsupp.laurentMatrixMul_single_single,
       zero_add, add_zero, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
     simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
 

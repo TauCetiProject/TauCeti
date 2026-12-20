@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.Laurent
 
@@ -16,7 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.Laurent
 
 public noncomputable section
 
-open scoped Kronecker
+open scoped Kronecker Matrix
 
 namespace Finsupp
 
@@ -78,7 +79,7 @@ theorem add_laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
 
 /-- Left scalar multiplication commutes with the Laurent Kronecker product. -/
 theorem smul_laurentKronecker {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
-    [Monoid α] [DistribMulAction α R] [IsScalarTower α R R] (c : α)
+    [DistribSMul α R] [IsScalarTower α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
     (c • F).laurentKronecker G = c • F.laurentKronecker G := by
   rw [laurentKronecker_eq_laurentConv, laurentKronecker_eq_laurentConv]
@@ -87,7 +88,7 @@ theorem smul_laurentKronecker {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
 
 /-- Right scalar multiplication commutes with the Laurent Kronecker product. -/
 theorem laurentKronecker_smul {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
-    [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] (c : α)
+    [DistribSMul α R] [SMulCommClass α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
     F.laurentKronecker (c • G) = c • F.laurentKronecker G := by
   rw [laurentKronecker_eq_laurentConv, laurentKronecker_eq_laurentConv]
