@@ -63,6 +63,9 @@ of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
 the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
 (`Submodule.map_mkQ_span_eq_restrictScalars_span`).
+
+`LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict` compares the kernels of
+`b` modulo `b(R)` and `c` modulo `c(ker b)` when `R ≤ ker c ≤ ker b ⊔ R`.
 -/
 
 public section
@@ -299,21 +302,20 @@ theorem exists_surjective_coprod_fintypeLinearCombination {P : Type*} [AddCommMo
   refine ⟨n, v, hvS, ?_⟩
   rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, htop]
 
-/-- If `ker b = Msat`, `M ≤ Msat`, `c` kills `R` and `ker c ≤ M ⊔ R`, then the kernel of
+/-- If `ker b = Msat`, `c` kills `R` and `ker c ≤ Msat ⊔ R`, then the kernel of
 `b` modulo `b(R)` equals the kernel of the range restriction of `c` modulo `c(Msat)`. -/
 theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
     {K : Type*} [Ring K] {E' G H : Type*} [AddCommGroup E'] [AddCommGroup G]
     [AddCommGroup H]
-    [Module K E'] [Module K G] [Module K H] (R M Msat : Submodule K E') (c : E' →ₗ[K] G)
-    (b : E' →ₗ[K] H)
-    (hker_b : LinearMap.ker b = Msat) (hM_le : M ≤ Msat)
+    [Module K E'] [Module K G] [Module K H] (b : E' →ₗ[K] H)
+    (R Msat : Submodule K E') (c : E' →ₗ[K] G)
+    (hker_b : LinearMap.ker b = Msat)
     (hR_le : R ≤ LinearMap.ker c)
-    (hdecomp : ∀ w : E', c w = 0 → ∃ u ∈ M, w - u ∈ R) :
+    (hdecomp : LinearMap.ker c ≤ Msat ⊔ R) :
     LinearMap.ker ((LinearMap.range (b.comp R.subtype)).mkQ.comp b) =
       LinearMap.ker (((Msat.map c).submoduleOf (LinearMap.range c)).mkQ.comp c.rangeRestrict) := by
   ext w
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.comp_apply,
-    Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
     Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf]
   constructor
   · rintro ⟨η, hη⟩
@@ -325,12 +327,13 @@ theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
   · rintro ⟨s, hs, hsw⟩
     -- The range restriction has the same value after coercion to G.
     rw [LinearMap.rangeRestrict, LinearMap.codRestrict_apply] at hsw
-    obtain ⟨u, huM, hR⟩ := hdecomp (w - s) (by rw [map_sub, hsw, sub_self])
-    refine ⟨⟨w - s - u, hR⟩, ?_⟩
-    have hsu : s + u ∈ LinearMap.ker b := hker_b ▸ Msat.add_mem hs (hM_le huM)
-    rw [LinearMap.comp_apply, Submodule.coe_subtype]
-    dsimp only
-    rw [show w - s - u = w - (s + u) by abel, map_sub, LinearMap.mem_ker.mp hsu, sub_zero]
+    obtain ⟨u, hu, r, hr, he⟩ := Submodule.mem_sup.mp
+      (hdecomp (show w - s ∈ LinearMap.ker c by rw [LinearMap.mem_ker, map_sub, hsw, sub_self]))
+    refine ⟨⟨r, hr⟩, ?_⟩
+    have hsu : s + u ∈ LinearMap.ker b := hker_b ▸ Msat.add_mem hs hu
+    have hw : w = s + u + r := by rw [add_assoc, he]; abel
+    rw [LinearMap.comp_apply, Submodule.coe_subtype, hw, map_add, LinearMap.mem_ker.mp hsu,
+      zero_add]
 
 end LinearMap
 

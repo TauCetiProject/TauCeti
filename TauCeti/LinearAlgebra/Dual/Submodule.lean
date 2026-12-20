@@ -31,7 +31,11 @@ into `Set.range (algebraMap R K)`. Consequently, when `K` is the fraction field 
 `R`, finite generation of `M` is equivalent to separation by `Module.Dual R M` and to separation by
 `K`-linear forms on `V` carrying `M` into `Set.range (algebraMap R K)`.
 
+Restriction to a submodule detects functionals if each vector has a regular multiple there.
+
 ## Main results
+
+* `Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem` proves this criterion.
 
 * `Submodule.exists_injective_linearMap_fin_of_forall_exists_dual_ne_zero`: if `K`-linear forms on a
   finite-dimensional `K`-space `V` sending `M` into `Set.range (algebraMap R K)` separate nonzero
@@ -194,17 +198,17 @@ theorem fg_iff_forall_exists_dual_submodule_ne_zero [IsNoetherianRing R] [Finite
 end FractionRing
 
 /-- A functional on a submodule is determined by restriction to a submodule containing
-a nonzero multiple of each of its elements. -/
+a regular multiple of each of its elements. -/
 theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
-    {R A : Type*} [CommRing R] [NoZeroDivisors R] [AddCommGroup A] [Module R A]
+    {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
     {M S : Submodule R A} (hMS : M ≤ S)
-    (hsat : ∀ s ∈ S, ∃ k : R, k ≠ 0 ∧ k • s ∈ M) :
+    (hsat : ∀ s ∈ S, ∃ k ∈ nonZeroDivisors R, k • s ∈ M) :
     Function.Injective (Submodule.inclusion hMS).dualMap := by
   intro f g h
   ext s
   obtain ⟨k, hk, hks⟩ := hsat s.val s.property
   have he : f (k • s) = g (k • s) := LinearMap.congr_fun h ⟨k • s.val, hks⟩
   rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul] at he
-  exact mul_left_cancel₀ hk he
+  exact (isRegular_iff_mem_nonZeroDivisors.mpr hk).left he
 
 end Submodule

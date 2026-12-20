@@ -285,16 +285,16 @@ instance instIsNondegenerateRestrictIsotropicQuotientSaturation :
     C.instIsNondegenerateRestrictIsotropicQuotientOrthogonal
 
 /-- Isometry identifying `M / ℤδ` with `Mbar ⊆ E`. -/
-noncomputable def cycleQuotientIsometryRestrict [L.IsNondegenerate] :
+noncomputable def cycleQuotientIsometryRestrict :
     Isometry C.cycleQuotientLattice ((E).restrict C.isotropicQuotientCycle) :=
-  L.radicalQuotientIsometryIsotropicQuotientRestrict C.isPrimitive_nullClass
+  L.radicalQuotientIsometryIsotropicQuotientRestrict
     (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
     C.isotropicQuotientCycle_eq_map C.ker_toCycleQuotient
 
 /-- Isometry identifying `M^sat / ℤδ` with `Mbar^sat ⊆ E`. -/
 noncomputable def saturatedCycleQuotientIsometryRestrict [L.IsNondegenerate] :
     Isometry C.saturatedCycleQuotientLattice ((E).restrict C.isotropicQuotientSaturation) :=
-  L.radicalQuotientIsometryIsotropicQuotientRestrict C.isPrimitive_nullClass
+  L.radicalQuotientIsometryIsotropicQuotientRestrict
     (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal)
     C.isotropicQuotientSaturation_eq_map C.ker_toSaturatedCycleQuotient
 
@@ -305,24 +305,24 @@ noncomputable def saturatedCycleQuotientIsometryRestrict [L.IsNondegenerate] :
       (C.saturatedCycleQuotientIsometryRestrict.carrierEquiv (C.toSaturatedCycleQuotient x)) : E) =
       L.isotropicQuotientMap C.nullClass
         (Submodule.inclusion (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal) x) :=
-  L.radicalQuotientIsometryIsotropicQuotientRestrict_apply C.isPrimitive_nullClass
+  L.radicalQuotientIsometryIsotropicQuotientRestrict_apply
     (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal)
     C.isotropicQuotientSaturation_eq_map C.ker_toSaturatedCycleQuotient x
 
 /-- The cycle quotient isometry sends a representative to its isotropic quotient class. -/
-@[simp] theorem cycleQuotientIsometryRestrict_apply [L.IsNondegenerate]
+@[simp] theorem cycleQuotientIsometryRestrict_apply
     (x : C.spanSubmodule) :
     (((E).restrictCarrierEquiv C.isotropicQuotientCycle).symm
       (C.cycleQuotientIsometryRestrict.carrierEquiv (C.toCycleQuotient x)) : E) =
       L.isotropicQuotientMap C.nullClass
         (Submodule.inclusion (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal) x) :=
-  L.radicalQuotientIsometryIsotropicQuotientRestrict_apply C.isPrimitive_nullClass
+  L.radicalQuotientIsometryIsotropicQuotientRestrict_apply
     (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
     C.isotropicQuotientCycle_eq_map C.ker_toCycleQuotient x
 
 /-- The discriminant of `Mbar` in `E` is `n`. -/
 @[simp]
-theorem discriminant_restrict_isotropicQuotientCycle [L.IsNondegenerate] :
+theorem discriminant_restrict_isotropicQuotientCycle :
     ((E).restrict C.isotropicQuotientCycle).discriminant = n := by
   rw [← C.cycleQuotientIsometryRestrict.discriminant_eq, C.discriminant_cycleQuotientLattice]
 

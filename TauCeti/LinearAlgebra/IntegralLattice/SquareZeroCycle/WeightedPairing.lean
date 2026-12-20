@@ -73,27 +73,24 @@ noncomputable def weightedPairing : E →ₗ[ℤ] ZMod n :=
 theorem weightedPairing_apply (w : E) :
     C.weightedPairing w =
       ∑ i : ZMod n, i * (((E).integralForm (C.isotropicQuotientComp i) w : ℤ) : ZMod n) := by
-  refine (C.dualWeightedPairing_apply ((E).integralForm w ∘ₗ
-    C.isotropicQuotientCycle.subtype)).trans ?_
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  congr 2
-  exact (E).isSymm_integralForm.eq w _
+  unfold weightedPairing
+  rw [LinearMap.comp_apply, dualWeightedPairing_apply]
+  simp only [LinearMap.compl₂_apply, Submodule.coe_subtype]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [(E).isSymm_integralForm.eq w]
 
 /-- Every cycle component lies in the kernel of `weightedPairing`. -/
 @[simp]
 theorem weightedPairing_isotropicQuotientComp (j : ZMod n) :
     C.weightedPairing (C.isotropicQuotientComp j) = 0 := by
   rw [weightedPairing_apply]
-  simp only [C.integralForm_isotropicQuotientComp, C.integralForm_comp]
-  have hterm (i : ZMod n) :
-      i * ((-2 * (if i = j then (1 : ℤ) else 0) + (if j = i + 1 then 1 else 0) +
-        (if j = i - 1 then 1 else 0) : ℤ) : ZMod n) =
-      (if i = j then -2 * i else 0) + (if i = j - 1 then i else 0) +
-        (if i = j + 1 then i else 0) := by
-    have h1 : (j = i + 1) ↔ (i = j - 1) := by constructor <;> rintro rfl <;> abel
-    have h2 : (j = i - 1) ↔ (i = j + 1) := by constructor <;> rintro rfl <;> abel
-    simp only [h1, h2]; push_cast; split_ifs <;> ring
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]; ring
+  have h := congrArg (Int.cast : ℤ → ZMod n)
+    (C.integralForm_isotropicQuotientComp_sum (fun i ↦ (i.val : ℤ)) j)
+  simp only [map_sum, map_zsmul, smul_eq_mul] at h
+  push_cast at h
+  simp only [ZMod.natCast_zmod_val] at h
+  simp_rw [(E).isSymm_integralForm.eq _ (C.isotropicQuotientComp j)]
+  rw [h]
+  ring
 
 /-- The cycle sublattice `Mbar` lies in the kernel of `weightedPairing`. -/
 theorem isotropicQuotientCycle_le_ker_weightedPairing :
@@ -146,15 +143,22 @@ noncomputable def negToDual :
 /-- Evaluation of `negToDual`. -/
 @[simp]
 theorem negToDual_apply (η κ : C.isotropicQuotientOrthogonal) :
-    C.negToDual η κ = -(E).integralForm κ η :=
-  congrArg Neg.neg ((E).isSymm_integralForm.eq η κ)
+    C.negToDual η κ = -(E).integralForm κ η := by
+  unfold negToDual
+  rw [LinearMap.comp_apply, negPairingOnOrthogonal_apply,
+    Submodule.coe_subtype, (E).isSymm_integralForm.eq η.val]
 
 /-- `b : R → R^*` is injective because `R` is nondegenerate. -/
 theorem negToDual_injective : Function.Injective C.negToDual := by
   intro x y hxy
   apply (E).integralForm_restrict_injective C.isotropicQuotientOrthogonal
   ext z
-  exact neg_injective (LinearMap.congr_fun hxy z)
+  have h := LinearMap.congr_fun hxy z
+  rw [negToDual_apply, negToDual_apply, neg_inj] at h
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, LinearMap.domRestrict_apply,
+    (E).isSymm_integralForm.eq x.val, (E).isSymm_integralForm.eq y.val]
+  exact h
 
 /-- The combined map `E →ₗ[ℤ] R^* × ZMod n`, `w ↦ (-(w · -)|_R, c(w))`. -/
 noncomputable def dualProdWeightedPairing :
@@ -247,8 +251,15 @@ theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup_eq_zmultip
     (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup =
       AddSubgroup.zmultiples ((n / C.saturationIndex : ℕ) : ZMod n) :=
   AddSubgroup.eq_zmultiples_of_natCard_zmod
-    (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup C.saturationIndex_dvd
+    (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup
     C.natCard_map_isotropicQuotientSaturation_weightedPairing
+
+theorem dualWeightedPairing_restrict (u : C.isotropicQuotientCycle) :
+    C.dualWeightedPairing ((E).integralForm.restrict C.isotropicQuotientCycle u) =
+      C.weightedPairing u.val := by
+  unfold weightedPairing
+  rw [LinearMap.comp_apply]
+  rfl
 
 /-- The first moment vanishes exactly on the image of the restricted pairing. -/
 theorem ker_dualWeightedPairing_eq_range :
@@ -271,6 +282,7 @@ theorem ker_dualWeightedPairing_eq_range :
           C.isotropicQuotientCycle_eq_span.symm) fun i ↦ ?_⟩
     exact ((E).isSymm_integralForm.eq u _).trans (hu i)
   · rintro ⟨⟨u, huM⟩, rfl⟩
+    rw [dualWeightedPairing_restrict]
     exact LinearMap.mem_ker.mp (C.isotropicQuotientCycle_le_ker_weightedPairing huM)
 
 /-- The weighted pairing factors through restriction of characters from the saturation. -/
@@ -308,7 +320,7 @@ theorem range_weightedPairing_toAddSubgroup_eq_zmultiples (hL : L.IsUnimodular) 
       AddSubgroup.zmultiples ((C.saturationIndex : ℕ) : ZMod n) := by
   have h := AddSubgroup.eq_zmultiples_of_natCard_zmod
     (LinearMap.range C.weightedPairing).toAddSubgroup
-    (Nat.div_dvd_of_dvd C.saturationIndex_dvd) (C.natCard_range_weightedPairing hL)
+    (C.natCard_range_weightedPairing hL)
   rw [Nat.div_div_self C.saturationIndex_dvd (NeZero.ne n)] at h
   exact h
 
@@ -330,11 +342,13 @@ noncomputable def dualModNegToDualEquiv (hL : L.IsUnimodular) :
       intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
       obtain ⟨w, rfl⟩ := LinearMap.surjective_rangeRestrict C.weightedPairing f; exact ⟨w, rfl⟩)
     (LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
-      C.isotropicQuotientOrthogonal C.isotropicQuotientCycle
-      C.isotropicQuotientSaturation C.weightedPairing C.negPairingOnOrthogonal
-      C.ker_negPairingOnOrthogonal C.isotropicQuotientCycle_le_isotropicQuotientSaturation
-      C.isotropicQuotientOrthogonal_le_ker_weightedPairing
-      (fun _ hw ↦ C.exists_mem_isotropicQuotientCycle_sub_mem_orthogonal hw))
+      C.negPairingOnOrthogonal C.isotropicQuotientOrthogonal C.isotropicQuotientSaturation
+      C.weightedPairing C.ker_negPairingOnOrthogonal
+      C.isotropicQuotientOrthogonal_le_ker_weightedPairing (by
+        intro w hw
+        obtain ⟨u, hu, hr⟩ := C.exists_mem_isotropicQuotientCycle_sub_mem_orthogonal hw
+        exact Submodule.mem_sup.mpr ⟨u, C.isotropicQuotientCycle_le_isotropicQuotientSaturation hu,
+          w - u, hr, by abel⟩))
 
 /-- For `w ∈ E`, `dualModNegToDualEquiv` sends the class of `-(w · -)|_R` to the class of
 `c(w)`. -/

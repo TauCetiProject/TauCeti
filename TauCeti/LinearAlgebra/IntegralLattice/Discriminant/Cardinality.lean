@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.FreeModule.Int
 public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
@@ -31,9 +32,10 @@ gives a basis of the copy of `L` inside `Lᵛ`; the change-of-basis matrix betwe
 matrix of `b`: the coefficient of `b j` along the dual vector indexed by `i` is `B(b j, b i)`,
 which equals `B(b i, b j)` by symmetry.
 
-For a nondegenerate sublattice, the index of its pairing in the dual is its discriminant.
-For a torsion quotient `S / M` with nondegenerate `S` and surjective pairing `E' → S^*`,
-we compute the image of `E'` under a homomorphism on `M^*` whose kernel is the pairing image
+For any sublattice, the index of its pairing in the dual is its discriminant.
+For a torsion quotient `S / M` with surjective pairing `E' → S^*`,
+we compute the cardinality of the image of `E'` under a homomorphism on `M^*`
+whose kernel is the pairing image
 of `M`.
 
 ## Main results
@@ -236,31 +238,22 @@ theorem exists_mem_dualCarrier_eq_nsmul (hn : ∀ x : L.DiscriminantGroup, n •
 
 end Torsion
 
-/-- The integral pairing of a nondegenerate lattice has index its discriminant in the dual. -/
-theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) [L.IsNondegenerate] :
+/-- The integral pairing has index its discriminant in the dual, including index zero. -/
+theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) :
     Nat.card (Module.Dual ℤ L ⧸ LinearMap.range L.integralForm) = L.discriminant := by
-  have he (x : L) : L.dualPairingEquiv ⟨x.val, L.le_dualCarrier x.property⟩ =
-      L.integralForm x := by
-    ext y
-    apply Int.cast_injective (α := ℚ)
-    rw [L.dualPairingEquiv_cast, L.integralForm_cast]
-  have hm : L.carrierInDual.map L.dualPairingEquiv.toLinearMap =
-      LinearMap.range L.integralForm := by
-    ext f
-    rw [Submodule.mem_map, LinearMap.mem_range]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨⟨z.val, (L.mem_carrierInDual_iff z).mp hz⟩, (he _).symm⟩
-    · rintro ⟨x, rfl⟩
-      exact ⟨⟨x.val, L.le_dualCarrier x.property⟩,
-        (L.mem_carrierInDual_iff _).mpr x.property, he x⟩
-  rw [← Nat.card_congr (Submodule.Quotient.equiv _ _ L.dualPairingEquiv hm).toEquiv,
-    L.natCard_discriminantGroup]
+  classical
+  let b := Module.Free.chooseBasis ℤ L
+  have hm : LinearMap.toMatrix b b.dualBasis L.integralForm = L.gramMatrix b := by
+    ext i j
+    rw [LinearMap.toMatrix_apply, Module.Basis.dualBasis_repr, gramMatrix_apply]
+    exact L.isSymm_integralForm.eq _ _
+  refine (AddSubgroup.index_eq_card (LinearMap.range L.integralForm).toAddSubgroup).symm.trans ?_
+  rw [LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
+    hm, L.discriminant_eq_natAbs_gramDet b, gramDet_def]
 
-/-- The discriminant of a nondegenerate restriction is the index of its pairing in the dual. -/
+/-- The discriminant of a restriction is the index of its pairing in the dual. -/
 theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
-    [(E'.restrict S).IsNondegenerate] :
+    [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E') :
     Nat.card (Module.Dual ℤ S ⧸ LinearMap.range (E'.integralForm.restrict S)) =
       (E'.restrict S).discriminant := by
   let e := E'.restrictCarrierEquiv S
@@ -308,14 +301,13 @@ theorem natCard_range_integralForm_quotient_comap {W : Type*} [AddCommGroup W]
   exact (Nat.card_congr (Submodule.Quotient.equiv _ _ eg hmap).toEquiv).symm
 
 /-- For a homomorphism `dw : M^* → G` with kernel the pairing image of `M`, the image of `E'`
-has order `disc(S) · [S : M]` when `S / M` is torsion, `S` is nondegenerate and the pairing
+has order `disc(S) · [S : M]` when `S / M` is torsion and the pairing
 `E' → S^*` is surjective. -/
 theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     {W : Type*} [AddCommGroup W] [Module ℚ W]
     (E' : IntegralLattice W) {M S : Submodule ℤ E'}
     (hMS : M ≤ S)
     (hsat : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ M)
-    [(E'.restrict S).IsNondegenerate]
     (dw : Module.Dual ℤ M →ₗ[ℤ] G)
     (hker : LinearMap.ker dw = LinearMap.range (E'.integralForm.restrict M))
     (hres : Function.Surjective (E'.integralForm.compl₂ S.subtype)) :
@@ -326,7 +318,10 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   let Q0 := (LinearMap.range (E'.integralForm.restrict M)).comap
     (Submodule.inclusion hMS).dualMap
   let Qsat := LinearMap.range (E'.integralForm.restrict S)
-  have hinj := Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem hMS hsat
+  have hinj := Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem hMS
+    (fun s hs ↦ by
+      obtain ⟨k, hk, hks⟩ := hsat s hs
+      exact ⟨k, mem_nonZeroDivisors_of_ne_zero hk, hks⟩)
   have hQ0_le : Q0 ≤ Qsat := by
     intro f hf
     obtain ⟨⟨u, huM⟩, hu⟩ := hf
@@ -345,8 +340,10 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   rw [← hreq, ← Nat.card_congr h.toEquiv]
   refine hidx.symm.trans ?_
   rw [mul_comm, AddSubgroup.index_eq_card, ← Submodule.natCard_quotient_submoduleOf Q0 Qsat]
-  exact congrArg₂ (· * ·)
-    (natCard_dual_quotient_range_integralForm_restrict E' S)
-    (natCard_range_integralForm_quotient_comap E' hMS hinj)
+  refine (congrArg (· * _) (natCard_dual_quotient_range_integralForm_restrict E' S)).trans ?_
+  by_cases h : (E'.restrict S).form.Nondegenerate
+  · have : (E'.restrict S).IsNondegenerate := ⟨h⟩
+    exact congrArg (_ * ·) (natCard_range_integralForm_quotient_comap E' hMS hinj)
+  · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr h, zero_mul, zero_mul]
 
 end TauCeti.IntegralLattice

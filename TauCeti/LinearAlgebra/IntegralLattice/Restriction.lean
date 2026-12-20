@@ -345,6 +345,26 @@ theorem restrictFull_form (L : IntegralLattice V) (N : Submodule ℤ V) (hN : N 
     [N.IsFullLattice ℚ] : (L.restrictFull N hN).form = L.form :=
   ofSubmodule_form _ _ _ _
 
+/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
+theorem integralForm_restrict_injective
+    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
+  intro x y hxy
+  apply (E'.restrictCarrierEquiv S).injective
+  apply (E'.restrict S).integralForm_injective
+  ext z
+  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
+  rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
+  exact LinearMap.congr_fun hxy t
+
+/-- Restricting the character of a vector from the larger lattice gives its character
+on the smaller lattice. -/
+theorem dualMap_inclusion_integralForm_restrict {W : Type*} [AddCommGroup W]
+    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'} (hMS : M ≤ S) (u : M) :
+    (Submodule.inclusion hMS).dualMap
+      (E'.integralForm.restrict S (Submodule.inclusion hMS u)) =
+        E'.integralForm.restrict M u := (rfl)
+
 /-- Full restriction of a nondegenerate lattice is nondegenerate, since the form is unchanged. -/
 instance instIsNondegenerateRestrictFull (L : IntegralLattice V) [L.IsNondegenerate]
     (N : Submodule ℤ V) (hN : N ≤ L.carrier) [N.IsFullLattice ℚ] :
@@ -429,35 +449,6 @@ theorem restrictFullIsometry_apply (L : IntegralLattice V) (S : Submodule ℤ L)
   -- Unfold only the comparison constructor to use its carrier-extension characterization.
   simp only [restrictFullIsometry, Isometry.ofCarrierEquiv_apply]
   exact (LinearEquiv.congr_fun he x).symm
-
-/-- A nondegenerate lattice embeds into its dual by the integral pairing. -/
-theorem integralForm_injective (L : IntegralLattice V) [L.IsNondegenerate] :
-    Function.Injective L.integralForm := by
-  intro x y hxy
-  apply sub_eq_zero.mp
-  apply ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
-  intro z
-  rw [map_sub, LinearMap.sub_apply, hxy, sub_self]
-
-/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
-theorem integralForm_restrict_injective
-    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
-    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
-  intro x y hxy
-  apply (E'.restrictCarrierEquiv S).injective
-  apply (E'.restrict S).integralForm_injective
-  ext z
-  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
-  rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
-  exact LinearMap.congr_fun hxy t
-
-/-- Restricting the character of a vector from the larger lattice gives its character
-on the smaller lattice. -/
-theorem dualMap_inclusion_integralForm_restrict {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'} (hMS : M ≤ S) (u : M) :
-    (Submodule.inclusion hMS).dualMap
-      (E'.integralForm.restrict S (Submodule.inclusion hMS u)) =
-        E'.integralForm.restrict M u := (rfl)
 
 end IntegralLattice
 end TauCeti
