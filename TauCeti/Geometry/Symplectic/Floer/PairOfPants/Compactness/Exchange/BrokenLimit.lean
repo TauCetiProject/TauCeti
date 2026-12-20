@@ -270,14 +270,12 @@ private theorem tendstoUniformly_and_tendsto_endChart_of_forall_eq (hω : ω.IsN
       hq hH hHs hnd hJc (T₀ := T₀) (fun s t x hs ↦ by
         rw [endSign_eq_one hq, one_mul]
         exact hJe s t x hs) hJq he he_inj hde hv hvfl hint
-  -- Far out along the end, the points `φ_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
+  -- Far out along the end, the `uₙ` converge to `v` at the points `φ_q(s, 0)`.
   have hγ₀ : γ₀ = y := by
     refine hbase (g := v) ?_ hy ((he.continuous.tendsto _).comp (hyp 0))
-    filter_upwards [eventually_gt_atTop a] with s hs
-    have hs' := hU (s, 0) hs
-    rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq)] at hs'
-    exact (he.continuous.tendsto _).comp (hpt _ (hUZ hs'))
+    refine (eventually_tendsto_positiveEndChart hpt q).mono fun s hs ↦ ?_
+    rw [← positiveEndChart_of_endSign_eq_one (endSign_eq_one hq)]
+    exact (he.continuous.tendsto _).comp (hs 0)
   subst hγ₀
   exact ⟨hyu, hyp⟩
 
