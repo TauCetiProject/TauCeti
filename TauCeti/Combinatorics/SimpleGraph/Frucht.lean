@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 
+import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Set.Card
 import Mathlib.Tactic.DeriveFintype
@@ -51,14 +52,6 @@ group is isomorphic to `Γ` via left multiplication.
 -/
 
 universe u
-
-namespace SimpleGraph
-
-/-- A vertex lies in a triangle of `X`. -/
-def InTriangle {V : Type*} (X : SimpleGraph V) (v : V) : Prop :=
-  ∃ u w, X.Adj v u ∧ X.Adj v w ∧ X.Adj u w
-
-end SimpleGraph
 
 namespace TauCeti
 
@@ -602,7 +595,7 @@ lemma not_adj_of_extNbr_nonTri {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
 
 /-- A vertex whose neighbours all lie in three triangle blocks with pairwise distinct indices
 and non-triangle external neighbours cannot lie in any triangle. -/
-lemma not_inTriangle_of_tri_neighbors {v : Vert Γ m}
+lemma not_exists_isNClique_three_of_tri_neighbors {v : Vert Γ m}
     {i₁ i₂ i₃ : Fin (6 + 3 * m)} {p₁ p₂ p₃ : TriPos} {g₁ g₂ g₃ : Γ}
     (hnbr : ∀ u, (fruchtGraph s).Adj v u →
       u = .tri i₁ p₁ g₁ ∨ u = .tri i₂ p₂ g₂ ∨ u = .tri i₃ p₃ g₃)
@@ -610,8 +603,17 @@ lemma not_inTriangle_of_tri_neighbors {v : Vert Γ m}
     (he1 : ¬ (extNbr s i₁ p₁ g₁).isTri)
     (he2 : ¬ (extNbr s i₂ p₂ g₂).isTri)
     (he3 : ¬ (extNbr s i₃ p₃ g₃).isTri) :
-    ¬ (fruchtGraph s).InTriangle v := by
-  rintro ⟨u, w, hvu, hvw, huw⟩
+    ¬ ∃ t, (fruchtGraph s).IsNClique 3 t ∧ v ∈ t := by
+  classical
+  rintro ⟨t, ht, hv⟩
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := is3Clique_iff.1 ht
+  have ⟨u, w, hvu, hvw, huw⟩ :
+      ∃ u w, (fruchtGraph s).Adj v u ∧ (fruchtGraph s).Adj v w ∧ (fruchtGraph s).Adj u w := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+    rcases hv with rfl | rfl | rfl
+    · exact ⟨b, c, hab, hac, hbc⟩
+    · exact ⟨a, c, hab.symm, hbc, hac⟩
+    · exact ⟨a, b, hac.symm, hbc.symm, hab⟩
   have hne : u ≠ w := (fruchtGraph s).ne_of_adj huw
   rcases hnbr u hvu with rfl | rfl | rfl <;> rcases hnbr w hvw with rfl | rfl | rfl
   all_goals try exact (hne rfl).elim
@@ -622,19 +624,19 @@ lemma not_inTriangle_of_tri_neighbors {v : Vert Γ m}
   · exact not_adj_of_extNbr_nonTri s h13.symm he3 huw
   · exact not_adj_of_extNbr_nonTri s h23.symm he3 huw
 
-lemma inTriangle_iff_isTri (v : Vert Γ m) :
-    (fruchtGraph s).InTriangle v ↔ v.isTri := by
+lemma exists_isNClique_three_iff_isTri (v : Vert Γ m) :
+    (∃ t, (fruchtGraph s).IsNClique 3 t ∧ v ∈ t) ↔ v.isTri := by
   constructor
   · intro htri
     cases v with
     | tri _ _ _ => simp
     | z1 g =>
-      exact (not_inTriangle_of_tri_neighbors s (fun u hu => (adj_z1_iff s g u).1 hu)
+      exact (not_exists_isNClique_three_of_tri_neighbors s (fun u hu => (adj_z1_iff s g u).1 hu)
         (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
         (by rw [extNbr_zero_c]; simp) (by rw [extNbr_three_c]; simp)
         (by rw [extNbr_last_b]; simp) htri).elim
     | z2 g =>
-      exact (not_inTriangle_of_tri_neighbors s (fun u hu => (adj_z2_iff s g u).1 hu)
+      exact (not_exists_isNClique_three_of_tri_neighbors s (fun u hu => (adj_z2_iff s g u).1 hu)
         (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
         (by rw [extNbr_one_c]; simp) (by rw [extNbr_four_c]; simp)
         (by rw [extNbr_last_c]; simp) htri).elim
@@ -645,14 +647,16 @@ lemma inTriangle_iff_isTri (v : Vert Γ m) :
         (extNbr_eq_w_iff s _ _ _ _ _).2 ⟨rfl, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
       have hw7 : extNbr s ⟨7 + 3 * k.val, by omega⟩ .c (g * s k) = .w k g :=
         (extNbr_eq_w_iff s _ _ _ _ _).2 ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
-      exact (not_inTriangle_of_tri_neighbors s (fun u hu => (adj_w_iff s k g u).1 hu)
+      exact (not_exists_isNClique_three_of_tri_neighbors s (fun u hu => (adj_w_iff s k g u).1 hu)
         (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff])
         (by rw [hw5]; simp) (by rw [hw6]; simp) (by rw [hw7]; simp) htri).elim
   · intro hv
+    classical
     cases v with
     | tri i p g =>
-      exact ⟨.tri i p.next g, .tri i p.prev g,
-        Or.inl ⟨i, p, p.next, g, rfl, rfl, p.next_ne.symm⟩,
+      refine ⟨{.tri i p g, .tri i p.next g, .tri i p.prev g}, ?_, by simp⟩
+      rw [is3Clique_triple_iff]
+      exact ⟨Or.inl ⟨i, p, p.next, g, rfl, rfl, p.next_ne.symm⟩,
         Or.inl ⟨i, p, p.prev, g, rfl, rfl, p.prev_ne.symm⟩,
         Or.inl ⟨i, p.next, p.prev, g, rfl, rfl, p.next_ne_prev⟩⟩
     | z1 _ => simp at hv
@@ -754,17 +758,14 @@ section Aut
 
 variable {s} (φ : fruchtGraph s ≃g fruchtGraph s)
 
-lemma map_inTriangle (v : Vert Γ m) :
-    (fruchtGraph s).InTriangle (φ v) ↔ (fruchtGraph s).InTriangle v := by
-  constructor
-  · rintro ⟨u, w, h1, h2, h3⟩
-    exact ⟨φ.symm u, φ.symm w, by simpa using φ.symm.map_rel_iff.2 h1,
-      by simpa using φ.symm.map_rel_iff.2 h2, φ.symm.map_rel_iff.2 h3⟩
-  · rintro ⟨u, w, h1, h2, h3⟩
-    exact ⟨φ u, φ w, φ.map_rel_iff.2 h1, φ.map_rel_iff.2 h2, φ.map_rel_iff.2 h3⟩
-
 lemma map_isTri (v : Vert Γ m) : (φ v).isTri ↔ v.isTri := by
-  rw [← inTriangle_iff_isTri s, ← inTriangle_iff_isTri s, map_inTriangle]
+  rw [← exists_isNClique_three_iff_isTri s, ← exists_isNClique_three_iff_isTri s]
+  refine ⟨fun ⟨t, ht, hv⟩ => ⟨t.map φ.symm.toEquiv.toEmbedding,
+      (ht.map (f := φ.symm.toEquiv.toEmbedding)).mono φ.symm.toHom.map_le,
+      Finset.mem_map.2 ⟨φ v, hv, φ.symm_apply_apply v⟩⟩,
+    fun ⟨t, ht, hv⟩ => ⟨t.map φ.toEquiv.toEmbedding,
+      (ht.map (f := φ.toEquiv.toEmbedding)).mono φ.toHom.map_le,
+      Finset.mem_map.2 ⟨v, hv, rfl⟩⟩⟩
 
 lemma map_tri_exists (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     ∃ j q h, φ (.tri i p g) = .tri j q h := by
