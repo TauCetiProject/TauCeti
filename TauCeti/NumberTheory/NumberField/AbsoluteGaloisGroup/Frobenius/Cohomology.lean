@@ -34,7 +34,7 @@ This file establishes the class-level continuous `H¹` criteria for `I_Q` and `D
 * `TauCeti.GaloisRep.existsUnique_explicitInfl1_eq_explicitRes1_decompositionGroup`: for any `T1`
   `G_E`-module `M` and any class `x ∈ H¹(G_E, M)` unramified at `Q`, the restriction of `x` to
   `D_Q` descends uniquely along inflation to a class `y ∈ H¹(D_Q ⧸ I_Q, M^{I_Q})`, and vanishes
-  on `D_Q` if and only if `H1.evalCoinvariants φ̄ y = 0` in `M^{I_Q} ⧸ (φ̄ - 1)M^{I_Q}`.
+  on `D_Q` if and only if `H1.evalCoinvariants [φ] y = 0` in `M^{I_Q} ⧸ ([φ] - 1)M^{I_Q}`.
 * `TauCeti.GaloisRep.explicitRes1_decompositionGroup_eq_zero_iff_evalCoinvariants_eq_zero`: when
   `I_Q` acts trivially on a `T1` module `M` and `x` is unramified at `Q`, `x` restricts to `0` on
   `D_Q` if and only if `H1.evalCoinvariants φ x = 0` in `M ⧸ (φ - 1)M`.
@@ -137,8 +137,8 @@ variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGrou
 /-- **Inflation-restriction Frobenius criterion for vanishing on `D_Q`.** Let `M` be a `T1`
 `G_E`-module, `φ` an arithmetic Frobenius at a prime `Q`, and `x ∈ H¹(G_E, M)` unramified at `Q`.
 Then `explicitRes1 _ M (decompositionGroup E Q) x` is inflated from a unique class
-`y ∈ H¹(D_Q ⧸ I_Q, M^{I_Q})`, and vanishes if and only if `H1.evalCoinvariants φ̄ y = 0` in
-`M^{I_Q} ⧸ (φ̄ - 1)M^{I_Q}`. -/
+`y ∈ H¹(D_Q ⧸ I_Q, M^{I_Q})`, and vanishes if and only if `H1.evalCoinvariants [φ] y = 0` in
+`M^{I_Q} ⧸ ([φ] - 1)M^{I_Q}`. -/
 theorem existsUnique_explicitInfl1_eq_explicitRes1_decompositionGroup
     {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
     [ContinuousSMul

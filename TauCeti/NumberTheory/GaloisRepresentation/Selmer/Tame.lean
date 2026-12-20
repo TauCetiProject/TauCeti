@@ -34,13 +34,14 @@ tamely ramified places and the CM one-sided conjugation detection theorem:
   `H1.valueAt γ _ x = 0` when `I_Q` acts trivially on `M`, by
   `TauCeti.GaloisRep.explicitRes1_inertiaGroup_eq_zero_iff_valueAt_eq_zero`).
 * `exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_conjPlace`
-  (in `TauCeti.GaloisRep`): for a CM field `E`, a ring automorphism `c` of `E^alg` restricting to `complexConj E`, a place
-  `v ∈ {P, P.conjPlace}` above which inertia acts trivially on a discrete `p`-torsion-free module
-  `M`, and a prime `Q` over `P` with tame generator `γ`, there exist `b : Bool` and a prime `Q'`
-  over `v` such that `γ' = if b then γ else (γ^c)⁻¹` is a tame generator at `A_{Q'}` above `v`,
-  `H1.evalCoinvariants γ' x = 0` detects unramifiedness at every prime above `v`, and for classes
-  unramified above `v`, `H1.evalCoinvariants (if b then φ else (φ^c)⁻¹) x = 0` for an arithmetic
-  Frobenius `φ` at `Q` detects vanishing on `D_{Q'}`.
+  (in `TauCeti.GaloisRep`): for a CM field `E`, a ring automorphism `c` of `E^alg` restricting to
+  `complexConj E`, a place `v ∈ {P, P.conjPlace}` above which inertia acts trivially on a discrete
+  `p`-torsion-free module `M`, and a prime `Q` over `P` with tame generator `γ`, there exist
+  `b : Bool` and a prime `Q'` over `v` such that `γ' = if b then γ else (γ^c)⁻¹` is a tame
+  generator at `A_{Q'}` above `v`, `H1.evalCoinvariants γ' x = 0` detects unramifiedness at every
+  prime above `v`, and for classes unramified above `v`,
+  `H1.evalCoinvariants (if b then φ else (φ^c)⁻¹) x = 0` for an arithmetic Frobenius `φ` at `Q`
+  detects vanishing on `D_{Q'}`.
 
 ## References
 
