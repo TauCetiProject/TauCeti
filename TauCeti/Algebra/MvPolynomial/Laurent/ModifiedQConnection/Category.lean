@@ -134,9 +134,9 @@ theorem latticeAut_smul (a : ScalingLattice K q) (f : LaurentRing B K) (m : M) :
     simp only [map_inv, ← mul_apply_eq_comp, mul_inv_cancel, ha, smul_inv_smul,
       FunLike.coe_one_eq_id, id_eq]
 
-/-- An additive map intertwining the operators `Γ_i` of two modified `q`-connections intertwines
-their lattice actions: `φ (Γ^a m) = Γ'^a (φ m)`. -/
-theorem map_latticeAut (Γ' : ModifiedQConnection K q N) (φ : M →+ N)
+/-- A map intertwining the operators `Γ_i` of two modified `q`-connections intertwines their
+lattice actions: `φ (Γ^a m) = Γ'^a (φ m)`. -/
+theorem map_latticeAut (Γ' : ModifiedQConnection K q N) (φ : M → N)
     (h : ∀ i m, φ (Γ.gamma i m) = Γ'.gamma i (φ m)) (a : ScalingLattice K q) (m : M) :
     φ (Γ.latticeAut a m) = Γ'.latticeAut a (φ m) := by
   induction a using ScalingLattice.induction_on generalizing m with
@@ -312,7 +312,7 @@ coordinate scalings. -/
 @[simp]
 theorem hom_smul {X Y : ModifiedQConnectionCat.{v} K q} (f : X ⟶ Y) (a : ScalingLattice K q)
     (x : X) : f.hom (a • x) = a • f.hom x :=
-  X.conn.map_latticeAut Y.conn f.hom.toAddMonoidHom f.comm a x
+  X.conn.map_latticeAut Y.conn f.hom f.comm a x
 
 /-! ### Modified `q`-connections as equivariant modules -/
 
