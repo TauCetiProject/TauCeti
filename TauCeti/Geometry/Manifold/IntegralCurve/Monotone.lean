@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Monotonicity of functions along integral curves
@@ -190,32 +191,22 @@ theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [IsManifold I 1 M]
     (hγc : ContinuousOn γ s) (hγ : ∀ t ∈ s, γ t ∈ U → HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s t 0)
     (ht₀ : t₀ ∈ s) (hU₀ : γ t₀ ∈ U) (ht : t ∈ s) : γ t = γ t₀ := by
   let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
-  -- The set of times at which `γ` is at `γ t₀` is open in `s`: near such a time `γ` stays in
-  -- `U`, so on an interval around it, it is an integral curve of the zero field through a zero
-  -- of that field, hence constant.
-  have hopen : IsOpen {t : s | γ t = γ t₀} := by
-    rw [isOpen_iff_mem_nhds]
-    rintro ⟨t, hts⟩ (htt : γ t = γ t₀)
-    obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhdsWithin_iff.1
-      ((hγc t hts).preimage_mem_nhdsWithin (hU.mem_nhds (htt ▸ hU₀)))
-    have hs' : IsPreconnected (Metric.ball t ε ∩ s) := by
-      rw [Real.ball_eq_Ioo]
-      exact (ordConnected_Ioo.inter (isPreconnected_iff_ordConnected.1 hs)).isPreconnected
-    have hγ' : IsMIntegralCurveOn γ (fun x ↦ (0 : TangentSpace I x)) (Metric.ball t ε ∩ s) :=
-      fun t' ht' ↦ by
-        rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-          ContinuousLinearMap.toSpanSingleton_zero]
-        exact (hγ t' ht'.2 (hεU ht')).mono inter_subset_right
-    have hmem : {t' | γ t' = γ t₀} ∈ 𝓝[s] t := by
-      filter_upwards [inter_mem_nhdsWithin s (Metric.ball_mem_nhds t hε)] with t' ht'
-      rw [hγ'.apply_eq_of_eq_zero hs' ⟨Metric.mem_ball_self hε, hts⟩
-        (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) rfl ⟨ht'.2, ht'.1⟩, htt]
-    rw [nhds_subtype_eq_comap_nhdsWithin]
-    exact Filter.preimage_mem_comap hmem
   have : T1Space M := I.t1Space M
-  have hall := IsClopen.eq_univ (s := {t : s | γ t = γ t₀})
-    ⟨isClosed_singleton.preimage hγc.domRestrict, hopen⟩ ⟨⟨t₀, ht₀⟩, rfl⟩
-  exact (Set.eq_univ_iff_forall.mp hall ⟨t, ht⟩ :)
+  refine isPreconnected_univ.eqOn_const_of_eventually_eq
+    (f := fun u : s ↦ γ u) (mem_univ ⟨t₀, ht₀⟩)
+    (fun _ _ ↦ hγc.domRestrict.continuousAt) ?_ (mem_univ ⟨t, ht⟩)
+  intro u _ hu
+  -- Near any return to `γ t₀`, the curve stays in `U` and follows the zero vector field.
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhdsWithin_iff.1
+    ((hγc u u.property).preimage_mem_nhdsWithin (hU.mem_nhds (hu ▸ hU₀)))
+  have hs' := ((convex_ball (u : ℝ) ε).ordConnected.inter hs.ordConnected).isPreconnected
+  have hγ' : IsMIntegralCurveOn γ (fun x ↦ (0 : TangentSpace I x)) (Metric.ball (u : ℝ) ε ∩ s) :=
+    fun v hv ↦ by
+      rw [ContinuousLinearMap.smulRight_zero]
+      exact (hγ v hv.2 (hεU hv)).mono inter_subset_right
+  filter_upwards [(continuous_subtypeVal.tendsto u) (Metric.ball_mem_nhds (u : ℝ) hε)] with v hv
+  exact (hγ'.apply_eq_of_eq_zero hs' ⟨Metric.mem_ball_self hε, u.property⟩
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) rfl ⟨hv, v.property⟩).trans hu
 
 /-- **A chord avoids an open set in which its vector fields vanish.** Let `X_t` be time-dependent
 vector fields vanishing on an open set `U`, and let `γ` be a curve with `γ'(t) = X_t(γ(t))` for
@@ -236,8 +227,7 @@ theorem IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M]
       (fun t' ht' ↦ (hγ t' ht').continuousWithinAt)
       (fun t' ht' hU' ↦ by
         have := hγ t' ht'
-        rwa [hX t' ht' _ hU', ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-          ContinuousLinearMap.toSpanSingleton_zero] at this)
+        rwa [hX t' ht' _ hU', ContinuousLinearMap.smulRight_zero] at this)
       ht htU ht'
   exact hL _ (hconst a (left_mem_Icc.2 hab) ▸ ha) (hconst b (right_mem_Icc.2 hab) ▸ hb) htU
 
