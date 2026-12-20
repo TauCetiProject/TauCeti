@@ -60,6 +60,14 @@ empty block, a coefficient of `δ¹₁`, vanishes between generators with differ
 at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
 (`TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`).
 
+If `M` is strictly unital for the units `ιB` of `B` and `P` is strictly unital for the idempotents
+`ιA` of `A` (`TauCeti.TypeDAStructure.IsStrictlyUnital`), then so is `M ⊠ P`
+(`TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxModule`): a block of length at least two through
+an idempotent input has vanishing coefficient matrix, and the block of an idempotent input alone has
+only units and zeros as entries, which kill the higher operations of the matrix module of `M`. For
+the same reason only the cut of `ιA s` into a single block contributes to `m₂(ψ, ιA s)`
+(`TauCeti.TypeDAStructure.typeABoxAct_one_idem_apply`).
+
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.blockMatrix`: the block matrix of a tuple of inputs.
@@ -84,6 +92,8 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
   compatible with right idempotents.
 * `TauCeti.TypeDAStructure.typeABoxModule_toUngradedAInfinityRightModule`: for a differential module
   `M`, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.
+* `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxModule`: `M ⊠ P` is strictly unital.
+* `TauCeti.TypeDAStructure.typeABoxAct_one_idem_apply`: the operation `m₂(·, ιA s)` of `M ⊠ P`.
 
 ## References
 
@@ -1079,6 +1089,120 @@ theorem typeABoxModule_toUngradedAInfinityRightModule [CharP R 2] [Module Bᵐ�
         congrArg a (Fin.ext (by simp only [Fin.val_zero, zero_add]; rfl))
     refine Finset.sum_congr rfl fun y _ => ?_
     rw [IsUngradedDGRightModule.toUngradedAInfinityRightModule_act_one, hΓ]
+
+/-! ### Strict units -/
+
+section StrictUnit
+
+variable {T : Type*} [DecidableEq T] {ιA : T → A} {idemA : Y → T}
+
+/-- **A block through an idempotent input kills its cut.** Let `M` be strictly unital for the
+units `ιB` and `P` strictly unital for the idempotents `ιA`, and let the step `t` of a cut of
+`a₁, …, aₙ` contain an input `aᵢ = ιA s`. If that block has length at least two, its coefficient
+matrix vanishes. If it is `aᵢ` alone, its coefficient matrix `δ¹₂(·, ιA s)` has only units and
+zeros as entries, which kill the operation `m_{k+1}` of the matrix module for `k ≥ 2`. -/
+private theorem matrix_act_blockMatrix_eq_zero_of_eq_idem (hMm : Mm.IsStrictlyUnital ιB)
+    (hPu : P.IsStrictlyUnital ιA idemA) {n k : ℕ} {a : Fin n → A} {i : Fin n} {s : T}
+    (hi : a i = ιA s) {x : Fin (k + 1) → Fin (n + 1)} {t : Fin k}
+    (ht : (x t.castSucc : ℕ) ≤ i ∧ (i : ℕ) < x t.succ)
+    (hk : 2 ≤ k ∨ 2 ≤ (x t.succ : ℕ) - x t.castSucc) :
+    (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) = 0 := by
+  have hle : (x t.castSucc : ℕ) ≤ x t.succ := by omega
+  by_cases hL : 2 ≤ (x t.succ : ℕ) - x t.castSucc
+  · -- A block of length at least two through `ιA s` has vanishing coefficient matrix.
+    refine ((Mm.matrix Y).act k).map_coord_zero t ?_
+    rw [P.blockMatrix_apply_of_le a hle]
+    exact hPu.coeff_eq_zero hL _ ⟨i - x t.castSucc, by omega⟩ s
+      (by rw [← hi]; exact congrArg a (Fin.ext (by simp only; omega)))
+  · -- The block `aᵢ = ιA s` alone has only units and zeros as entries.
+    have hcoeff : P.blockMatrix a (x t.castSucc) (x t.succ) = P.coeff 1 fun _ => ιA s := by
+      rw [P.blockMatrix_apply_of_le a hle]
+      exact P.coeff_congr (by omega) fun l => by
+        rw [← hi]
+        exact congrArg a (Fin.ext (by have := l.isLt; simp only; omega))
+    refine hMm.matrix_act_eq_zero Y (hk.resolve_right hL) (i := t) fun y y' => ?_
+    rw [hcoeff, hPu.coeff_one_apply]
+    split_ifs
+    · exact Or.inr ⟨_, rfl⟩
+    · exact Or.inl rfl
+
+/-- **`M ⊠ P` is strictly unital** when `M` is strictly unital for the units `ιB` of `B` and `P` is
+strictly unital for the idempotents `ιA` of `A`: the operations `m_{n+1}`, `n ≥ 2`, of `M ⊠ P`
+vanish as soon as some input is an idempotent `ιA s`. -/
+theorem isStrictlyUnital_typeABoxModule [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
+    (hPu : P.IsStrictlyUnital ιA idemA) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    (P.typeABoxModule Mm hM).IsStrictlyUnital ιA := by
+  have ⟨K, hK⟩ := hM
+  refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn a i s hi => ?_
+  refine LinearMap.ext fun ψ => ?_
+  rw [typeABoxModule_act, P.typeABoxAct_apply Mm hK, LinearMap.zero_apply]
+  refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => ?_
+  split_ifs with hx
+  · -- Some step of the cut passes over the idempotent input `aᵢ`.
+    obtain ⟨t, ht⟩ := Fin.exists_castSucc_le_and_lt_succ (fun t => (x t : ℕ)) (c := i)
+      (by simp [hx.1]) (by simp [hx.2])
+    refine (congrArg (· ψ) (P.matrix_act_blockMatrix_eq_zero_of_eq_idem Mm hMm hPu hi ht ?_)).trans
+      (LinearMap.zero_apply ψ)
+    -- A cut into a single block has a block of length `n ≥ 2`.
+    by_contra! h
+    obtain rfl : k = 1 := by have := t.isLt; omega
+    obtain rfl : t = 0 := Subsingleton.elim _ _
+    have h0 : ((x (0 : Fin 1).castSucc : Fin (n + 1)) : ℕ) = 0 := by simp [hx.1]
+    have h1 : ((x (0 : Fin 1).succ : Fin (n + 1)) : ℕ) = n := by
+      rw [show (0 : Fin 1).succ = Fin.last 1 from rfl, hx.2, Fin.val_last]
+    omega
+  · rfl
+
+/-- **The operation `m₂(·, ιA s)` of `M ⊠ P`.** When `M` is strictly unital for the units `ιB` and
+`P` is strictly unital for the idempotents `ιA`, the operation `m₂` of `M ⊠ P` with input `ιA s`
+keeps the components `ψ y` at the generators `y` with right idempotent `s`, multiplied by the left
+idempotent `ιB (idem y)` of `y`, and kills the others: only the cut of `ιA s` into a single block
+contributes, through `δ¹₂(y, ιA s) = ιB (idem y) ⊗ y`. -/
+theorem typeABoxAct_one_idem_apply (hMm : Mm.IsStrictlyUnital ιB)
+    (hPu : P.IsStrictlyUnital ιA idemA) {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (s : T)
+    (ψ : Y → M) (y' : Y) :
+    P.typeABoxAct Mm 1 (fun _ => ιA s) ψ y' =
+      if idemA y' = s then Mm.act 1 (fun _ => ιB (P.idem y')) (ψ y') else 0 := by
+  rw [P.typeABoxAct_apply Mm (K := max K 2) fun k hk => hK k (le_of_max_le_left hk),
+    Finset.sum_apply, Finset.sum_eq_single 1 (fun k _ hk => ?_)
+      (fun h => absurd (Finset.mem_range.mpr (by omega)) h)]
+  · -- The cut into the single block `ιA s` contributes `m₂(ψ, δ¹₂(·, ιA s))`.
+    rw [Finset.sum_apply, Fintype.sum_eq_single (fun t => t) fun x hx => ?_, ite_eq_left ⟨rfl, rfl⟩]
+    · have hF : (fun t : Fin 1 => P.blockMatrix (fun _ : Fin 1 => ιA s) t.castSucc t.succ) =
+          fun _ => P.coeff 1 fun _ => ιA s := funext fun t => by
+        rw [P.blockMatrix_apply_of_le _ (by simp)]
+        exact P.coeff_congr (by simp) fun _ => rfl
+      rw [hF, UngradedAInfinityRightModule.matrix_act,
+        UngradedAInfinityRightModule.matrixAct_one_apply, Fintype.sum_eq_single y' fun y hy => by
+          rw [hPu.coeff_one_apply, ite_eq_right fun h => hy h.1, (Mm.act 1).map_coord_zero 0 rfl,
+            LinearMap.zero_apply], hPu.coeff_one_apply]
+      by_cases hs : idemA y' = s
+      · rw [ite_eq_left ⟨rfl, hs⟩, ite_eq_left hs]
+      · rw [ite_eq_right fun h => hs h.2, ite_eq_right hs, (Mm.act 1).map_coord_zero 0 rfl,
+          LinearMap.zero_apply]
+    · -- The only path from `0` to `1` in one step is the identity.
+      split_ifs with h
+      · exact absurd (funext fun t => by
+          fin_cases t
+          · exact h.1
+          · exact h.2) hx
+      · rfl
+  · -- Every other cut vanishes: there is none into no block, and a cut into `k ≥ 2` blocks
+    -- passes the idempotent input on a step `t`.
+    rw [Finset.sum_apply]
+    refine Finset.sum_eq_zero fun x _ => ?_
+    split_ifs with hx
+    · obtain ⟨t, ht⟩ := Fin.exists_castSucc_le_and_lt_succ (fun t => (x t : ℕ)) (c := 0)
+        (by simp [hx.1]) (by simp [hx.2])
+      have hk2 : 2 ≤ k := by
+        by_contra! h
+        obtain rfl : k = 0 := by omega
+        exact t.elim0
+      rw [P.matrix_act_blockMatrix_eq_zero_of_eq_idem Mm hMm hPu (i := 0) rfl
+        (by simpa using ht) (Or.inl hk2), LinearMap.zero_apply, Pi.zero_apply]
+    · rfl
+
+end StrictUnit
 
 end TypeDAStructure
 
