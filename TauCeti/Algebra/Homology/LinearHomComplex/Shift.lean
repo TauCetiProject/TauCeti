@@ -118,6 +118,7 @@ variable (a)
 
 /-- The identification `Hom(K⟦a⟧, L) ≅ Hom(K, L)⟦-a⟧` is natural in the source `K`: it
 intertwines precomposition by `φ⟦a⟧'` with the shift of precomposition by `φ`. -/
+@[reassoc]
 theorem linearHomComplexLeftShiftIso_hom_naturality_source {K₁ K₂ : CochainComplex C ℤ}
     (φ : K₁ ⟶ K₂) (L : CochainComplex C ℤ) :
     linearHomComplexPrecomp R (φ⟦a⟧') L ≫ (linearHomComplexLeftShiftIso R K₁ L a).hom =
@@ -135,6 +136,7 @@ theorem linearHomComplexLeftShiftIso_hom_naturality_source {K₁ K₂ : CochainC
   simp
 
 /-- The identification `Hom(K⟦a⟧, L) ≅ Hom(K, L)⟦-a⟧` is natural in the target `L`. -/
+@[reassoc]
 theorem linearHomComplexLeftShiftIso_hom_naturality_target (K : CochainComplex C ℤ)
     {L₁ L₂ : CochainComplex C ℤ} (ψ : L₁ ⟶ L₂) :
     linearHomComplexPostcomp R (K⟦a⟧) ψ ≫ (linearHomComplexLeftShiftIso R K L₂ a).hom =
@@ -193,6 +195,7 @@ theorem linearHomComplexRightShiftIso_hom_f_apply (n : ℤ)
 variable (a)
 
 /-- The identification `Hom(K, L⟦a⟧) ≅ Hom(K, L)⟦a⟧` is natural in the source `K`. -/
+@[reassoc]
 theorem linearHomComplexRightShiftIso_hom_naturality_source {K₁ K₂ : CochainComplex C ℤ}
     (φ : K₁ ⟶ K₂) (L : CochainComplex C ℤ) :
     linearHomComplexPrecomp R φ (L⟦a⟧) ≫ (linearHomComplexRightShiftIso R K₁ L a).hom =
@@ -209,6 +212,7 @@ theorem linearHomComplexRightShiftIso_hom_naturality_source {K₁ K₂ : Cochain
 
 /-- The identification `Hom(K, L⟦a⟧) ≅ Hom(K, L)⟦a⟧` is natural in the target `L`: it
 intertwines postcomposition by `ψ⟦a⟧'` with the shift of postcomposition by `ψ`. -/
+@[reassoc]
 theorem linearHomComplexRightShiftIso_hom_naturality_target (K : CochainComplex C ℤ)
     {L₁ L₂ : CochainComplex C ℤ} (ψ : L₁ ⟶ L₂) :
     linearHomComplexPostcomp R K (ψ⟦a⟧') ≫ (linearHomComplexRightShiftIso R K L₂ a).hom =
