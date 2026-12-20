@@ -69,7 +69,7 @@ private theorem mem_of_mem_succ_of_fixed (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
   have hτw : τ w = w := apply_eq_self_of_mem p Ω hfix hw
   have hbound := norm_le_mul_norm_apply_sub_of_mem_succ p m hfix hmove
     (sub_mem hz (le_succ p Ω m hw)) htrace
-  rw [map_sub, hτz, hτw, sub_self, norm_zero, mul_zero] at hbound
+  rw [map_sub, hτz, hτw, sub_self, _root_.norm_zero, mul_zero] at hbound
   have heq : z = w := sub_eq_zero.mp (norm_le_zero_iff.mp hbound)
   rwa [heq]
 
