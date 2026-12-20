@@ -66,7 +66,7 @@ private theorem ofReal_exp_mul_norm_sq_eq_tsum {δ : ℝ} (hδ : 0 ≤ δ) (z : 
 
 namespace AEMeasurable
 
-/-- **Exponential square moments from factorial growth of the even moments.** If
+/-- **Exponential square moments from factorial growth of the even moments.** If `0 ≤ c` and
 `𝔼 ‖Z‖ ^ (2k) ≤ k! c ^ k` for every `k`, then `𝔼 exp (δ ‖Z‖²) ≤ (1 - δ c)⁻¹` for every
 `0 ≤ δ` with `δ c < 1`. -/
 theorem lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le
