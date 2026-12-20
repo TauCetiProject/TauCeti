@@ -119,9 +119,8 @@ theorem wired_cond_none_some (S : Finset V) (y : S) :
 theorem wired_cond_none_none (S : Finset V) :
     (N.wired S).cond none none = 0 := (rfl)
 
-/-- On a locally finite network, the conductance from `some x` to `none` in `N.wired S` is a
-finite sum over any finite set `T` containing the positive-conductance neighbors of `x` outside
-`S`. -/
+/-- The conductance from `some x` to `none` in `N.wired S` equals the finite sum over `T \ S`
+whenever `T` contains every positive-conductance neighbor of `x` outside `S`. -/
 theorem wired_cond_some_none_eq_sum [DecidableEq V] {N : ElectricalNetwork V}
     (S : Finset V) (x : S) {T : Finset V}
     (hT : Function.support (N.cond x) \ (S : Set V) ⊆ (T : Set V)) :
@@ -196,28 +195,16 @@ noncomputable def resistanceToInfty (a : V) : ℝ≥0∞ :=
 theorem resistanceToInfty_def (a : V) :
     N.resistanceToInfty a = ⨆ S : Finset V, ENNReal.ofReal (N.wiredResistance S a) := (rfl)
 
-/-- Definitional characterization of `wiredVoltage`. -/
-theorem wiredVoltage_apply (S : Finset V) (a x : V) :
-    N.wiredVoltage S a x = by
-      classical
-      exact if ha : a ∈ S then
-        if hx : x ∈ S then (N.wired S).voltage (some ⟨a, ha⟩) none (some ⟨x, hx⟩) else 0
-      else 0 := (rfl)
-
-/-- Definitional characterization of `wiredResistance`. -/
-theorem wiredResistance_apply (S : Finset V) (a : V) :
-    N.wiredResistance S a = by
-      classical
-      exact if ha : a ∈ S then (N.wired S).effResistance (some ⟨a, ha⟩) none else 0 := (rfl)
-
 /-- For `a, x ∈ S`, `wiredVoltage` agrees with the voltage in `N.wired S`. -/
 theorem wiredVoltage_of_mem [DecidableEq V] {S : Finset V} {a x : V} (ha : a ∈ S) (hx : x ∈ S) :
     N.wiredVoltage S a x = (N.wired S).voltage (some ⟨a, ha⟩) none (some ⟨x, hx⟩) := by
   unfold wiredVoltage
   simp only [ha, hx, ↓reduceDIte]
+  -- Reconcile `Classical.decEq V` inside `wiredVoltage` with the caller's `[DecidableEq V]`.
   convert rfl
 
 /-- `wiredVoltage` vanishes outside `S`. -/
+@[simp]
 theorem wiredVoltage_of_notMem {S : Finset V} {a x : V} (hx : x ∉ S) :
     N.wiredVoltage S a x = 0 := by
   classical
@@ -225,6 +212,7 @@ theorem wiredVoltage_of_notMem {S : Finset V} {a x : V} (hx : x ∉ S) :
   by_cases ha : a ∈ S <;> simp [ha, hx]
 
 /-- `wiredVoltage` vanishes everywhere when `a ∉ S`. -/
+@[simp]
 theorem wiredVoltage_of_notMem_source {S : Finset V} {a x : V} (ha : a ∉ S) :
     N.wiredVoltage S a x = 0 := by
   classical
@@ -236,9 +224,11 @@ theorem wiredResistance_of_mem [DecidableEq V] {S : Finset V} {a : V} (ha : a �
     N.wiredResistance S a = (N.wired S).effResistance (some ⟨a, ha⟩) none := by
   unfold wiredResistance
   simp only [ha, ↓reduceDIte]
+  -- Reconcile `Classical.decEq V` inside `wiredResistance` with the caller's `[DecidableEq V]`.
   convert rfl
 
 /-- `wiredResistance` vanishes when `a ∉ S`. -/
+@[simp]
 theorem wiredResistance_of_notMem {S : Finset V} {a : V} (ha : a ∉ S) :
     N.wiredResistance S a = 0 := by
   classical
@@ -334,8 +324,8 @@ noncomputable def potentialEnergy (f : V → ℝ) : ℝ≥0∞ :=
 theorem potentialEnergy_def (f : V → ℝ) :
     N.potentialEnergy f = (∑' x, ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) / 2 := (rfl)
 
-/-- For `x ∈ S` and a potential `f` vanishing off `S`, the inner `tsum` over `y ∉ S` equals the
-wired boundary term at `(some x, none)`. -/
+/-- For `x ∈ S` and `c : ℝ`, the `tsum` of `N.cond x y * c ^ 2` over `y ∉ S` equals the wired
+boundary term at `(some x, none)`. -/
 private theorem tsum_cond_mul_sq_notMem [DecidableEq V] {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFinite)
     (S : Finset V) (x : S) (c : ℝ) :
@@ -395,12 +385,7 @@ private theorem tsum_potentialEnergy_notMem [DecidableEq V] {N : ElectricalNetwo
   have hswap :
       ∑' x, (if x ∉ S then ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) else 0) =
         ∑ y : S, ∑' x, if x ∉ S then ENNReal.ofReal (N.cond y x * (f y) ^ 2) else 0 := by
-    have hfin : ∀ (t : Finset S) (F : S → V → ℝ≥0∞),
-        ∑ y ∈ t, ∑' x, F y x = ∑' x, ∑ y ∈ t, F y x := fun t F => by
-      induction t using Finset.induction_on with
-      | empty => simp
-      | insert a t hat ih => simp [Finset.sum_insert hat, ih, tsum_add]
-    rw [hfin Finset.univ]
+    rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
     refine tsum_congr fun x => ?_
     by_cases hx : x ∉ S
     · simp only [hx]
@@ -449,6 +434,24 @@ theorem potentialEnergy_eq_wired_dirichletEnergy {N : ElectricalNetwork V}
   · refine Finset.sum_congr rfl fun x _ => ?_
     rw [ENNReal.ofReal_sum_of_nonneg fun v _ =>
       mul_nonneg ((N.wired S).nonneg (some x) v) (sq_nonneg _)]
+
+/-- The Dirichlet energy of `N.wiredVoltage S a` equals `ENNReal.ofReal (N.wiredResistance S a)`. -/
+theorem potentialEnergy_wiredVoltage {N : ElectricalNetwork V} (hlf : N.IsLocallyFinite)
+    (S : Finset V) (a : V) :
+    N.potentialEnergy (N.wiredVoltage S a) = ENNReal.ofReal (N.wiredResistance S a) := by
+  classical
+  by_cases ha : a ∈ S
+  · have hsupp : Function.support (N.wiredVoltage S a) ⊆ (S : Set V) := fun x hx => by
+      by_contra hxS; exact hx (N.wiredVoltage_of_notMem hxS)
+    rw [potentialEnergy_eq_wired_dirichletEnergy hlf S hsupp]
+    have hEq : (Option.elim' 0 fun x : S => N.wiredVoltage S a x) =
+        (N.wired S).voltage (some ⟨a, ha⟩) none := by
+      funext u; cases u with
+      | none => simp
+      | some x => exact N.wiredVoltage_of_mem ha x.property
+    rw [hEq, dirichletEnergy_voltage, N.wiredResistance_of_mem ha]
+  · have hzero : N.wiredVoltage S a = 0 := funext fun x => N.wiredVoltage_of_notMem_source ha
+    simp [hzero, potentialEnergy_def, ha]
 
 /-- On a locally finite connected network on an infinite vertex type, for `a ∈ S`, the inverse
 wired resistance `(R_S)⁻¹` is the infimum of `N.potentialEnergy f` over potentials `f` supported
@@ -519,15 +522,10 @@ theorem tendsto_wiredResistance {N : ElectricalNetwork V} [Infinite V] (hlf : N.
   have hsup : ⨆ n, ENNReal.ofReal (N.wiredResistance (S n) a) = N.resistanceToInfty a := by
     refine le_antisymm (iSup_le fun n => N.wiredResistance_le_resistanceToInfty (S n) a)
       (iSup_le fun T => ?_)
-    have hsub : ∃ n, T ⊆ S n := by
-      classical
-      induction T using Finset.induction_on with
-      | empty => exact ⟨0, Finset.empty_subset _⟩
-      | insert x T _ ih =>
-        obtain ⟨n₁, hn₁⟩ := hcover x
-        obtain ⟨n₂, hn₂⟩ := ih
-        refine ⟨max n₁ n₂, Finset.insert_subset (hmono (le_max_left _ _) hn₁)
-          (hn₂.trans (hmono (le_max_right _ _)))⟩
+    have hsub : ∃ n, T ⊆ S n :=
+      ⟨T.sup fun x => Classical.choose (hcover x), fun x hx =>
+        hmono (Finset.le_sup (f := fun x => Classical.choose (hcover x)) hx)
+          (Classical.choose_spec (hcover x))⟩
     obtain ⟨n, hn⟩ := hsub
     exact (ENNReal.ofReal_le_ofReal (wiredResistance_mono hlf hconn hn a)).trans
       (le_iSup (fun k => ENNReal.ofReal (N.wiredResistance (S k) a)) n)

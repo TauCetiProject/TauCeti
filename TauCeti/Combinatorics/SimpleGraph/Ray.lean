@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Combinatorics.SimpleGraph.Paths
+import Mathlib.Data.Set.Finite.Lattice
+
+/-!
+# Infinite simple paths (rays) in locally finite graphs
+
+We prove König's infinity lemma for locally finite simple graphs: if infinitely many vertices are
+reachable from a starting vertex `a` in a locally finite simple graph `G`, then there is an
+infinite simple path (ray) `p : ℕ → V` starting at `a`.
+
+## Main results
+
+* `SimpleGraph.exists_ray_of_infinite_reachable`: König's infinity lemma for locally finite simple
+  graphs.
+
+## References
+
+* D. König, *Theorie der endlichen und unendlichen Graphen*, Akademische Verlagsgesellschaft,
+  Leipzig, 1936.
+* R. Diestel, *Graph Theory*, 5th edition, Springer, 2017, Proposition 8.2.1.
+-/
+
+public section
+
+namespace SimpleGraph
+
+variable {V : Type*}
+
+/-- Vertices reachable from `x` in `G` by a walk that avoids every vertex in `forbid`. -/
+private def ReachableAvoiding (G : SimpleGraph V) (forbid : Set V) (x : V) : Set V :=
+  {v | ∃ p : G.Walk x v, ∀ u ∈ p.support, u ∉ forbid}
+
+/-- One step of König's lemma: if infinitely many vertices are reachable from `x` avoiding `forbid`
+in a locally finite graph, some neighbor `y ∉ insert x forbid` has infinitely many vertices
+reachable from it avoiding `insert x forbid`. -/
+private theorem exists_adj_infinite_reachableAvoiding {G : SimpleGraph V}
+    (hlf : ∀ x, {y | G.Adj x y}.Finite) {forbid : Set V} {x : V}
+    (hinf : (ReachableAvoiding G forbid x).Infinite) :
+    ∃ y, G.Adj x y ∧ y ∉ insert x forbid ∧ (ReachableAvoiding G (insert x forbid) y).Infinite := by
+  classical
+  let nbrs : Set V := {y | G.Adj x y ∧ y ∉ insert x forbid}
+  have hsub : ReachableAvoiding G forbid x \ {x} ⊆
+      ⋃ y ∈ nbrs, ReachableAvoiding G (insert x forbid) y := by
+    rintro v ⟨⟨p, hp⟩, hvx⟩
+    have hvne : v ≠ x := hvx
+    obtain ⟨q, hq, hqsub⟩ : ∃ q : G.Walk x v, q.IsPath ∧ ∀ u ∈ q.support, u ∈ p.support :=
+      ⟨p.bypass, p.bypass_isPath, fun _ hu => p.support_bypass_subset_support hu⟩
+    cases q with
+    | nil => exact absurd rfl hvne
+    | @cons _ y _ hxy r =>
+      have hnodup : (x :: r.support).Nodup := hq.support_nodup
+      have hxnr : x ∉ r.support := (List.nodup_cons.1 hnodup).1
+      have hravoid : ∀ u ∈ r.support, u ∉ insert x forbid := by
+        intro u hu
+        rintro (rfl | huf)
+        · exact hxnr hu
+        · exact hp u (hqsub u (List.mem_cons_of_mem x hu)) huf
+      exact Set.mem_biUnion ⟨hxy, hravoid y r.start_mem_support⟩ ⟨r, hravoid⟩
+  have hfin : nbrs.Finite := (hlf x).subset fun _ h => h.1
+  by_contra hno
+  push Not at hno
+  exact (hinf.sdiff (Set.finite_singleton x))
+    ((hfin.biUnion fun y hy => hno y hy.1 hy.2).subset hsub)
+
+/-- **König's infinity lemma** for locally finite simple graphs: if infinitely many vertices are
+reachable from `a` in `G`, then there is an infinite simple path (ray) starting at `a`. -/
+theorem exists_ray_of_infinite_reachable (G : SimpleGraph V)
+    (hlf : ∀ x, {y | G.Adj x y}.Finite) {a : V}
+    (hinf : {v | G.Reachable a v}.Infinite) :
+    ∃ p : ℕ → V, p 0 = a ∧ Function.Injective p ∧ ∀ n, G.Adj (p n) (p (n + 1)) := by
+  let State :=
+    {s : V × Set V // s.1 ∉ s.2 ∧ (ReachableAvoiding G s.2 s.1).Infinite}
+  have h0 : (ReachableAvoiding G ∅ a).Infinite :=
+    hinf.mono fun v hv => by obtain ⟨p⟩ := hv; exact ⟨p, fun _ _ h => h⟩
+  let s0 : State := ⟨(a, ∅), Set.notMem_empty a, h0⟩
+  let step : State → State := fun s =>
+    let h := exists_adj_infinite_reachableAvoiding hlf s.property.2
+    ⟨(Classical.choose h, insert s.val.1 s.val.2),
+      (Classical.choose_spec h).2.1, (Classical.choose_spec h).2.2⟩
+  let seq : ℕ → State := Nat.rec s0 fun _ s => step s
+  have hadj : ∀ n, G.Adj (seq n).val.1 (seq (n + 1)).val.1 := fun n =>
+    (Classical.choose_spec (exists_adj_infinite_reachableAvoiding hlf (seq n).property.2)).1
+  have hforb : ∀ m n, m < n → (seq m).val.1 ∈ (seq n).val.2 := by
+    intro m n hmn
+    induction n with
+    | zero => exact absurd hmn (Nat.not_lt_zero m)
+    | succ n ih =>
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hmn with hlt | rfl
+      · exact Set.mem_insert_of_mem _ (ih hlt)
+      · exact Set.mem_insert _ _
+  refine ⟨fun n => (seq n).val.1, rfl, fun m n hEq => ?_, hadj⟩
+  dsimp only at hEq
+  rcases lt_trichotomy m n with hlt | rfl | hgt
+  · exact absurd (hEq ▸ hforb m n hlt) (seq n).property.1
+  · rfl
+  · exact absurd (hEq.symm ▸ hforb n m hgt) (seq m).property.1
+
+end SimpleGraph
