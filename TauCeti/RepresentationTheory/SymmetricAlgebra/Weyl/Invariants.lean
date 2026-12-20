@@ -46,8 +46,8 @@ theory of finite Weyl groups:
   (`prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`): over any field
-  `K` with `M` finite-dimensional, for a finite `P.weylGroup`, the product of the degrees `d k` of a
-  finite homogeneous basic invariant system is `#W`; in characteristic zero, given a base
+  `K`, for a finite `P.weylGroup`, the product of the degrees `d k` of a finite homogeneous basic
+  invariant system is `#W`; in characteristic zero with `M` finite-dimensional, given a base
   `b : P.Base` of a finite reduced crystallographic pairing, the sum of the exponents `d k - 1` is
   the number of positive roots `|Φ⁺|`, and `∑ k, d k = dim M + |Φ⁺|`.
 * **Weyl Jacobian and regular eigenvectors**
@@ -212,21 +212,18 @@ section CharZero
 variable {ι K M N κ : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [FiniteDimensional K M] [AddCommGroup N] [Module K N] (P : RootPairing ι K M N)
 
-omit [CharZero K] in
-/-- **Product of the invariant degrees of a Weyl group:** over any field, on a
-finite-dimensional space `M`, for a finite Weyl group, the product of the degrees of any finite
-homogeneous basic invariant system of `Sym(M*)^W` equals the order of `P.weylGroup`. -/
+omit [CharZero K] [FiniteDimensional K M] in
+/-- **Product of the invariant degrees of a Weyl group:** over any field, for a finite Weyl group,
+the product of the degrees of any finite homogeneous basic invariant system of `Sym(M*)^W` equals
+the order of `P.weylGroup`. -/
 theorem prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual
     [Finite P.weylGroup] [Fintype κ]
     {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
     (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
-    ∏ k, d k = Nat.card P.weylGroup := by
-  let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
-  rw [Nat.card_eq_fintype_card]
-  exact P.weylGroupRootRep.dual.prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants
-    (P.weylGroupRootRep.dual_injective_iff.mpr P.weylGroupRootRep_injective) hf hbij
+    ∏ k, d k = Nat.card P.weylGroup :=
+  P.weylGroupRootRep.prod_degrees_eq_natCard P.weylGroupRootRep_injective (f := f) ⟨hf, hbij⟩
 
 section Base
 

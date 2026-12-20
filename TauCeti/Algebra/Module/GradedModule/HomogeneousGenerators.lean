@@ -9,20 +9,27 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.LinearIndependent.SpanUpToTorsion
 
 /-!
 # Homogeneous generators of decomposed modules
 
 Let `M` be a module over a semiring `B` with a decomposition `ℳ` of `M` into additive subobjects,
 for instance submodules over some other semiring, or plain additive submonoids. No base semiring
-is involved, and the first two results need no compatibility between the action of `B` and `ℳ`:
+is involved, and the first three results need no compatibility between the action of `B` and `ℳ`:
 
 * the homogeneous elements span `M` over `B`
   (`TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top`);
 * if `M` is finitely generated over `B`, it is spanned over `B` by finitely many homogeneous
   elements, recorded together with their degrees
-  (`TauCeti.GradedModule.exists_finset_homogeneous_span`).
+  (`TauCeti.GradedModule.exists_finset_homogeneous_span`);
+* if `B` is a commutative domain and `M` is finitely generated over it, some homogeneous elements,
+  as many as the rank of `M`, are linearly independent and span a submodule that contains `a • M`
+  for some nonzero `a`
+  (`TauCeti.GradedModule.exists_linearIndependent_homogeneous_and_smul_mem_span`).
 
 The last two results take a `ℤ`-indexed decomposition `ℳ` and a decomposition `ℬ` of `B` into
 additive subobjects, compatible with the action in the sense that a scalar of degree `i` sends
@@ -85,6 +92,26 @@ theorem exists_finset_homogeneous_span {B M ι σM : Type*} [DecidableEq ι] [Se
   congr 1
   ext
   simp
+
+/-- A finitely generated module `M` over a commutative domain `B`, decomposed into additive
+subobjects `ℳ`, has a linearly independent family of homogeneous elements, as many as the rank of
+`M`, whose span contains `a • M` for some nonzero scalar `a`. No compatibility between the action of
+`B` and the decomposition is needed. -/
+theorem exists_linearIndependent_homogeneous_and_smul_mem_span {B M ι σM : Type*} [DecidableEq ι]
+    [CommRing B] [IsDomain B] [AddCommGroup M] [Module B M] [Module.Finite B M] [SetLike σM M]
+    [AddSubmonoidClass σM M] (ℳ : ι → σM) [Decomposition ℳ] :
+    ∃ (η : Fin (Module.finrank B M) → M) (e : Fin (Module.finrank B M) → ι),
+      (∀ j, η j ∈ ℳ (e j)) ∧ LinearIndependent B η ∧
+        ∃ a : B, a ≠ 0 ∧ ∀ x, a • x ∈ Submodule.span B (Set.range η) := by
+  obtain ⟨G, hG, hspan⟩ := exists_finset_homogeneous_span (B := B) ℳ
+  obtain ⟨s, hs, hcard, a, ha, has⟩ :=
+    exists_linearIndepOn_ncard_eq_finrank_and_smul_mem_span hspan
+  let f : Fin (Module.finrank B M) ≃ s :=
+    (Finite.equivFinOfCardEq ((Nat.card_coe_set_eq s).trans hcard)).symm
+  refine ⟨fun j ↦ (f j).val.val.2, fun j ↦ (f j).val.val.1, fun j ↦ hG _ (f j).val.property,
+    hs.comp f f.injective, a, ha, fun x ↦ ?_⟩
+  have hx := has x
+  rwa [Set.image_eq_range, ← f.surjective.range_comp (fun i : s ↦ i.val.val.2)] at hx
 
 /-- Let `ℬ` be an `ℕ`-indexed decomposition of `B` and `ℳ` a `ℤ`-indexed decomposition of the
 `B`-module `M`, both into additive subobjects, such that a scalar of degree `i` sends `ℳ j` into

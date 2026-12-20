@@ -39,14 +39,9 @@ theorem exists_linearIndepOn_ncard_eq_finrank_and_smul_mem_span {ι R M : Type*}
         rw [one_smul]; exact Submodule.subset_span (Set.mem_image_of_mem v hi)⟩
     · exact h i hi
   have haN (x : M) : a • x ∈ N := by
-    have hx : x ∈ Submodule.span R (Set.range v) := hv ▸ Submodule.mem_top
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact hav i (Finset.mem_univ i)
-    | zero => simp
-    | add x y _ _ hx hy => simpa using N.add_mem hx hy
-    | smul r x _ hx => simpa [smul_comm a r] using N.smul_mem r hx
+    have h : Submodule.span R (Set.range v) ≤ N.comap (LinearMap.lsmul R M a) :=
+      Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ hav i (Finset.mem_univ i))
+    exact h (hv ▸ Submodule.mem_top)
   refine ⟨s, hs, ?_, a, ha, haN⟩
   -- The quotient by the span is torsion, so the span has the rank of `M`.
   have hquot : Module.rank R (M ⧸ N) = 0 := rank_eq_zero_iff.2 fun x ↦ by

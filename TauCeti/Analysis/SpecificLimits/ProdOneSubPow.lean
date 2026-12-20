@@ -22,8 +22,12 @@ this value has a pole whose order is the number of factors and whose leading coe
 `(∏ i, d i)⁻¹` (`Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow`).
 
 So the number of factors and the product of the exponents can be read off from the growth of the
-coefficients of `f`. This is how the Hilbert series of a graded algebra determines ranks and
-degrees.
+coefficients of `f`: two functions of `t` that are asymptotically squeezed together at `1` have the
+same order and leading coefficient (`TauCeti.eq_and_eq_of_tendsto_one_sub_pow_mul_of_le`), and two
+such series whose coefficients bound each other up to finitely many shifts have the same number of
+factors and comparable products of exponents
+(`PowerSeries.card_eq_and_card_mul_prod_eq_prod_of_mk_mul_prod_eq_one`). This is how the Hilbert
+series of a graded algebra determines ranks and degrees.
 -/
 
 public section
@@ -40,6 +44,16 @@ theorem HasSum.mul_pow_shift {a : ℕ → ℝ} {t α : ℝ} (h : HasSum (fun n �
   · refine (h.mul_left (t ^ c)).congr_fun fun n ↦ ?_
     simp only [Function.comp_apply, Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel, pow_add]
     ring
+
+/-- The sum over finitely many shifts of a convergent power series with natural coefficients. -/
+theorem HasSum.sum_mul_pow_shift {J : Type*} [Fintype J] {a : ℕ → ℕ} {t α : ℝ}
+    (h : HasSum (fun n ↦ (a n : ℝ) * t ^ n) α) (δ : J → ℕ) :
+    HasSum (fun n ↦ ((∑ j, if δ j ≤ n then a (n - δ j) else 0 : ℕ) : ℝ) * t ^ n)
+      ((∑ j, t ^ δ j) * α) := by
+  rw [sum_mul]
+  refine (hasSum_sum fun j (_ : j ∈ univ) ↦ h.mul_pow_shift (δ j)).congr_fun fun n ↦ ?_
+  push_cast
+  rw [sum_mul]
 
 /-- The series `∑ t ^ (p * k)` as a series over all exponents `n`. -/
 theorem PowerSeries.hasSum_coeff_expand_mk_one_mul_pow {p : ℕ} (hp : p ≠ 0) {t : ℝ}
@@ -118,3 +132,100 @@ theorem Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow {ι : Type*} [Fin
   rw [← card_univ, ← prod_const, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ ↦ ?_
   rw [← mul_neg_geom_sum, mul_inv, mul_inv_cancel_left₀ ht']
+
+/-- **Comparison of poles at `1`.** Let `γ ≤ β` and `T * β ≤ γ` near `1` from the left, where `T`
+tends to `1`. If `(1 - t) ^ p * γ t` and `(1 - t) ^ q * β t` have nonzero limits `C` and `B`, then
+`p = q` and `C = B`. -/
+theorem TauCeti.eq_and_eq_of_tendsto_one_sub_pow_mul_of_le {γ β T : ℝ → ℝ} {C B : ℝ} {p q : ℕ}
+    (hC : C ≠ 0) (hB : B ≠ 0) (hT : Tendsto T (𝓝[<] 1) (𝓝 1))
+    (hγ : Tendsto (fun t ↦ (1 - t) ^ p * γ t) (𝓝[<] 1) (𝓝 C))
+    (hβ : Tendsto (fun t ↦ (1 - t) ^ q * β t) (𝓝[<] 1) (𝓝 B))
+    (h₁ : ∀ᶠ t in 𝓝[<] 1, γ t ≤ β t) (h₂ : ∀ᶠ t in 𝓝[<] 1, T t * β t ≤ γ t) : p = q ∧ C = B := by
+  have hpow (k : ℕ) : Tendsto (fun t : ℝ ↦ (1 - t) ^ k) (𝓝[<] 1) (𝓝 (0 ^ k)) := by
+    have h : Continuous fun t : ℝ ↦ (1 - t) ^ k := by fun_prop
+    simpa using (h.tendsto 1).mono_left nhdsWithin_le_nhds
+  have hβ0 : ∀ᶠ t in 𝓝[<] 1, β t ≠ 0 :=
+    (hβ.eventually_ne hB).mono fun t ht h ↦ ht (by rw [h, mul_zero])
+  -- The quotient `γ / β` lies between `T` and `1`.
+  have hquot : Tendsto (fun t ↦ γ t / β t) (𝓝[<] 1) (𝓝 1) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun t ↦ min (T t) 1)
+      (h := fun t ↦ max (T t) 1) (by simpa using hT.min (tendsto_const_nhds (x := 1)))
+      (by simpa using hT.max (tendsto_const_nhds (x := 1))) ?_ ?_
+    all_goals
+      filter_upwards [hβ0, h₁, h₂] with t h0 h₁ h₂
+      rcases h0.lt_or_gt with h0 | h0
+    · exact min_le_of_right_le ((one_le_div_of_neg h0).2 h₁)
+    · exact min_le_of_left_le ((le_div_iff₀ h0).2 h₂)
+    · exact le_max_of_le_left ((div_le_iff_of_neg h0).2 h₂)
+    · exact le_max_of_le_right ((div_le_one₀ h0).2 h₁)
+  obtain ⟨k, rfl⟩ | ⟨k, rfl⟩ := (le_total q p).imp Nat.exists_eq_add_of_le Nat.exists_eq_add_of_le
+  · have h := tendsto_nhds_unique hγ ((((hpow k).mul hβ).mul hquot).congr' (by
+      filter_upwards [hβ0] with t h0
+      field_simp
+      ring))
+    obtain rfl | hk := eq_or_ne k 0
+    · exact ⟨rfl, by simpa using h⟩
+    · exact absurd (by simpa [hk] using h) hC
+  · have h := tendsto_nhds_unique hβ ((((hpow k).mul hγ).mul (hquot.inv₀ one_ne_zero)).congr' (by
+      filter_upwards [hβ0, hγ.eventually_ne hC] with t h0 h0'
+      have := right_ne_zero_of_mul h0'
+      field_simp
+      ring))
+    obtain rfl | hk := eq_or_ne k 0
+    · exact ⟨rfl, by simpa [eq_comm] using h⟩
+    · exact absurd (by simpa [hk] using h) hB
+
+/-- **Comparison of two products `∏ (1 - X ^ d)⁻¹`.** Let `a` and `b` be sequences of natural
+numbers with the generating functions `∏ᵢ (1 - X ^ d i)⁻¹` and `∏ⱼ (1 - X ^ e j)⁻¹`, over any
+commutative ring of characteristic zero. If `b` lies between the sum of the shifts of `a` by the
+`δ j`, `j ∈ J`, and the same sum translated by `c`, then the two products have the same number of
+factors, and `#J * ∏ⱼ e j = ∏ᵢ d i`. -/
+theorem PowerSeries.card_eq_and_card_mul_prod_eq_prod_of_mk_mul_prod_eq_one {ι κ J S : Type*}
+    [Fintype ι] [Fintype κ] [Fintype J] [CommRing S] [CharZero S] {a b : ℕ → ℕ} {δ : J → ℕ} {c : ℕ}
+    {d : ι → ℕ} {e : κ → ℕ}
+    (ha : PowerSeries.mk (fun n ↦ (a n : S)) * ∏ i, (1 - PowerSeries.X ^ d i) = 1)
+    (hb : PowerSeries.mk (fun n ↦ (b n : S)) * ∏ j, (1 - PowerSeries.X ^ e j) = 1)
+    (h₁ : ∀ n, ∑ j, (if δ j ≤ n then a (n - δ j) else 0) ≤ b n)
+    (h₂ : ∀ n, b n ≤ ∑ j, if δ j ≤ n + c then a (n + c - δ j) else 0) :
+    Fintype.card ι = Fintype.card κ ∧ Fintype.card J * ∏ j, e j = ∏ i, d i := by
+  have hd := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one ha
+  have he := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one hb
+  replace ha := PowerSeries.mk_natCast_mul_prod_eq_one ℝ ha
+  replace hb := PowerSeries.mk_natCast_mul_prod_eq_one ℝ hb
+  -- Without shifts `b` would vanish.
+  have hJ : Nonempty J := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    have hb0 : PowerSeries.mk (fun n ↦ (b n : ℝ)) = 0 := by
+      ext n
+      simpa using h₂ n
+    simp [hb0] at hb
+  have ht' {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) : |t| < 1 := abs_lt.2 ⟨by linarith [ht.1], ht.2⟩
+  have hlim {f : ℝ → ℝ} (hf : Continuous f) : Tendsto f (𝓝[<] 1) (𝓝 (f 1)) :=
+    (hf.tendsto 1).mono_left nhdsWithin_le_nhds
+  have hsum {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :=
+    PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one ha (ht' ht)
+  have hsumb {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :=
+    PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one hb (ht' ht)
+  simp only [PowerSeries.coeff_mk] at hsum hsumb
+  have hIoo : ∀ᶠ t in 𝓝[<] (1 : ℝ), t ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsLT one_pos
+  have hd' : ∏ i, (d i : ℝ) ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ Nat.cast_ne_zero.2 (hd i)
+  have he' : ∏ j, (e j : ℝ) ≠ 0 := prod_ne_zero_iff.2 fun j _ ↦ Nat.cast_ne_zero.2 (he j)
+  have hα := ((hlim (f := fun t ↦ ∑ j, t ^ δ j) (by fun_prop)).mul
+    (Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow d)).congr fun t ↦ mul_left_comm _ _ _
+  obtain ⟨h, h'⟩ := TauCeti.eq_and_eq_of_tendsto_one_sub_pow_mul_of_le (T := fun t ↦ t ^ c)
+    (by simp [hd']) (inv_ne_zero he') (by simpa using hlim (continuous_pow c)) hα
+    (Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow e)
+    (hIoo.mono fun t ht ↦ hasSum_le (fun n ↦ mul_le_mul_of_nonneg_right
+      (Nat.cast_le.2 (h₁ n)) (pow_nonneg ht.1.le n)) ((hsum ht).sum_mul_pow_shift δ) (hsumb ht))
+    (hIoo.mono fun t ht ↦ by
+      refine hasSum_le_inj (· + c) (add_left_injective c) (fun n _ ↦ ?_) (fun n ↦ ?_)
+        ((hsumb ht).mul_left (t ^ c)) ((hsum ht).sum_mul_pow_shift δ)
+      · exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ht.1.le n)
+      · rw [pow_add, mul_left_comm, mul_comm (t ^ c)]
+        exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (h₂ n))
+          (mul_nonneg (pow_nonneg ht.1.le n) (pow_nonneg ht.1.le c)))
+  refine ⟨h, ?_⟩
+  simp only [one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one] at h'
+  field_simp at h'
+  exact_mod_cast h'

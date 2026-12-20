@@ -268,7 +268,6 @@ theorem prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual_of_is
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∏ k, d k = Nat.card P.weylGroup := by
-  have : FiniteDimensional K M := P.finite_weight_of_isRootSystem
   have := P.finite_weylGroup
   exact P.prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual hf hbij
 
