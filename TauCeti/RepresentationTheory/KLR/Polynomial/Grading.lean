@@ -197,16 +197,15 @@ theorem single_mem_polynomialFamilyGrade (i : σ → I) (d : ℤ)
     (p : MvPolynomial σ k) :
     Pi.single i p ∈ polynomialFamilyGrade A σ d ↔ p ∈ polynomialGrade A i d := by
   classical
-  change p ∈ (Submodule.pi Set.univ (fun j ↦ polynomialGrade A j d)).comap
-    (LinearMap.single k (fun _ : σ → I ↦ MvPolynomial σ k) i) ↔ _
-  rw [Submodule.comap_single_pi _ (Set.mem_univ i)]
+  rw [← LinearMap.coe_single k, ← Submodule.mem_comap, polynomialFamilyGrade_def,
+    Submodule.comap_single_pi _ (Set.mem_univ i)]
 
 /-- For finitely many colours, the polynomial families are the internal direct sum of
 their homogeneous pieces. -/
 instance polynomialFamilyGradeDecomposition [Finite I] :
-    DirectSum.Decomposition (polynomialFamilyGrade (k := k) A σ) := by
-  rw [polynomialFamilyGrade_def]
-  exact TauCeti.DirectSum.Decomposition.pi (fun i ↦ polynomialGrade A i)
+    DirectSum.Decomposition (polynomialFamilyGrade (k := k) A σ) :=
+  inferInstanceAs (DirectSum.Decomposition
+    (fun d ↦ Submodule.pi Set.univ fun i : σ → I ↦ polynomialGrade (k := k) A i d))
 
 /-- Homogeneous components of polynomial families are computed componentwise, with the
 weight and shift of the selected colour sequence. -/
