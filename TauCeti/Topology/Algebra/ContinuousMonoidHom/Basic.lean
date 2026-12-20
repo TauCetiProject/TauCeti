@@ -420,10 +420,9 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- The continuous quotient projection has kernel equal to the defining subgroup. -/
-theorem _root_.QuotientTopGroup.ker_mk (N : Subgroup G) [N.Normal] :
-    (QuotientTopGroup.mk N).ker = N :=
-  QuotientGroup.ker_mk' N
+/-- The continuous quotient projection sends an element to its quotient class. -/
+@[simp] theorem _root_.QuotientTopGroup.mk_apply (N : Subgroup G) [N.Normal] (g : G) :
+    QuotientTopGroup.mk N g = (g : G ⧸ N) := rfl
 
 /-- The inclusion of the fixed-point additive subgroup is equivariant along the continuous
 quotient map. This is the compatible-pair form of the quotient action on fixed points. -/

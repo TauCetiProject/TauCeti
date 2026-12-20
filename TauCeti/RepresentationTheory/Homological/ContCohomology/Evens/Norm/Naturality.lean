@@ -356,7 +356,6 @@ theorem trivialF2Map_quotientMk_evensNorm {N : Subgroup G} [N.Normal]
       (Subgroup.quotientEquivOfEq (Subgroup.toSubgroup_quotientOpenSubgroup N U).symm))
     (fun g ↦ by
       rw [Equiv.trans_apply, QuotientGroup.quotientEquivQuotientMapOfLE_mk,
-        Subgroup.quotientEquivOfEq_mk]
-      rfl) x
+        Subgroup.quotientEquivOfEq_mk, QuotientTopGroup.mk_apply]) x
 
 end OpenSubgroup

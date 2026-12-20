@@ -79,7 +79,7 @@ theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
       (ContinuousMonoidHom.subgroupSubtype N) =
       (1 : PUnit.{v + 1} →ₜ* G ⧸ N).comp (1 : N →ₜ* PUnit.{v + 1}) := by
     ext n
-    simp [show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+    simp [QuotientTopGroup.mk_apply,
       QuotientGroup.eq_one_iff]
   -- Both composites are maps of compatible pairs over `N → G ⧸ N`; their coefficient maps agree,
   -- as both send an invariant vector to itself.

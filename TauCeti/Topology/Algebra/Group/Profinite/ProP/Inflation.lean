@@ -86,12 +86,7 @@ noncomputable def inflH1MaximalProP :
             cohomFpLinearEquivContinuousZModDual p (maximalProPQuotient p G) :=
       funext fun x ↦ (LinearEquiv.eq_symm_apply _).2
         (cohomFpLinearEquivContinuousZModDual_cohomFpMap p _ x)
-    have hq : QuotientTopGroup.mk (proPKernel p G) =
-        (⟨maximalProPQuotient.mk p G, maximalProPQuotient.continuous_mk p G⟩ :
-          G →ₜ* maximalProPQuotient p G) := by
-      ext x
-      exact (maximalProPQuotient.mk_apply p G x).symm
-    rw [h, hq]
+    rw [h]
     exact (cohomFpLinearEquivContinuousZModDual p G).symm.bijective.comp
       (maximalProPQuotient.continuousZModDualMap_bijective.comp
         (cohomFpLinearEquivContinuousZModDual p (maximalProPQuotient p G)).bijective)

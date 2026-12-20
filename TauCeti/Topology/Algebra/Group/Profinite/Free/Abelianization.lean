@@ -244,8 +244,7 @@ noncomputable def abelianizationEquiv :
         (QuotientTopGroup.mk _)) = QuotientTopGroup.mk _ :=
       hom_ext fun x ↦ by
         simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-          show ⇑(QuotientTopGroup.mk (commutator (freeProP p X)).topologicalClosure) =
-              QuotientGroup.mk from rfl,
+          QuotientTopGroup.mk_apply,
           TopologicalAbelianization.lift_mk,
             exponentSum_of,
           abelianizationInv_ofAdd_single]

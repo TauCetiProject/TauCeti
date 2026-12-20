@@ -178,7 +178,6 @@ def frattiniQuotientDualEquiv :
 theorem frattiniQuotientDualEquiv_apply (x : continuousZModDual p (G ⧸ proPFrattini p G)) (g : G) :
     Additive.toMul (frattiniQuotientDualEquiv x) g = Additive.toMul x g := by
   simp [frattiniQuotientDualEquiv, frattiniQuotientHomEquiv_apply]
-  rfl
 
 /-- A continuous `𝔽_p`-valued character of `G`, viewed on the Frattini quotient through the inverse
 of the identification, evaluates on the class of an element as the character itself. -/
@@ -196,12 +195,8 @@ theorem continuousZModDualMap_quotientMk_bijective {N : Subgroup G} [N.Normal]
     (hN : N ≤ proPFrattini p G) :
     Function.Bijective
       ((QuotientTopGroup.mk N).continuousZModDualMap (n := p)) := by
-  refine ⟨fun χ ψ h ↦ Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_), fun χ ↦ ?_⟩
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    have := congrArg (fun x : continuousZModDual p G ↦ Additive.toMul x g) h
-    rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-      ContinuousMonoidHom.toMul_continuousZModDualMap_apply] at this
-    exact this
+  refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective
+    (f := QuotientTopGroup.mk N) QuotientGroup.mk_surjective, fun χ ↦ ?_⟩
   · refine ⟨Additive.ofMul (ContinuousMonoidHom.quotientLift (Additive.toMul χ) N
       (hN.trans (proPFrattini_le_ker (by simp) (Additive.toMul χ)))), ?_⟩
     apply Additive.toMul.injective
@@ -212,20 +207,10 @@ theorem continuousZModDualMap_quotientMk_bijective {N : Subgroup G} [N.Normal]
 characters of the quotient with those of the original topological group. -/
 theorem maximalProPQuotient.continuousZModDualMap_bijective :
     Function.Bijective
-      ((⟨maximalProPQuotient.mk p G, maximalProPQuotient.continuous_mk p G⟩ :
-          G →ₜ* maximalProPQuotient p G).continuousZModDualMap (n := p)) := by
-  constructor
-  · intro χ ψ h
-    apply Additive.toMul.injective
-    apply ContinuousMonoidHom.ext
-    intro x
-    obtain ⟨g, rfl⟩ := maximalProPQuotient.mk_surjective p G x
-    have h' := congrArg Additive.toMul h
-    have hg := DFunLike.congr_fun h' g
-    rwa [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-      ContinuousMonoidHom.toMul_continuousZModDualMap_apply] at hg
-  · intro χ
-    let f : G →* Multiplicative (ZMod p) := χ.toMul.toMonoidHom
+      ((QuotientTopGroup.mk (proPKernel p G)).continuousZModDualMap (n := p)) := by
+  refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective
+    (f := QuotientTopGroup.mk (proPKernel p G)) QuotientGroup.mk_surjective, fun χ ↦ ?_⟩
+  · let f : G →* Multiplicative (ZMod p) := χ.toMul.toMonoidHom
     let hP : IsProP p (Multiplicative (ZMod p)) :=
       IsPGroup.isProP (ZModModule.isPGroup_multiplicative (n := p) (G := ZMod p))
     let lift := maximalProPQuotient.lift hP f χ.toMul.continuous

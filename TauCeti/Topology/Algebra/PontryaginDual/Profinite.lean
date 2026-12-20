@@ -236,7 +236,7 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
       intro d
       have hd : q (eval d) = 1 := by
         simp only [q,
-          show ⇑(QuotientTopGroup.mk S) = QuotientGroup.mk from rfl, QuotientGroup.eq_one_iff]
+          QuotientTopGroup.mk_apply, QuotientGroup.eq_one_iff]
         exact ⟨d, rfl⟩
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x

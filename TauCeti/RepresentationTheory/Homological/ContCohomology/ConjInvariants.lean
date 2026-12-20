@@ -160,8 +160,7 @@ noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
       (Additive.ofMul ((Additive.toMul ψ).comp (QuotientTopGroup.mk _))),
     (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).mpr fun g n ↦ by
       simp only [AddEquiv.apply_symm_apply, toMul_ofMul, ContinuousMonoidHom.comp_toFun,
-        show ⇑(QuotientTopGroup.mk ((pLowerCentralStep p N).subgroupOf N)) =
-          QuotientGroup.mk from rfl, mk_conjNormal_eq]⟩
+        QuotientTopGroup.mk_apply, mk_conjNormal_eq]⟩
   left_inv x := Subtype.ext <| by
     simp only [toMul_ofMul, ContinuousMonoidHom.quotientLift_comp_quotientMk, ofMul_toMul,
       AddEquiv.symm_apply_apply]

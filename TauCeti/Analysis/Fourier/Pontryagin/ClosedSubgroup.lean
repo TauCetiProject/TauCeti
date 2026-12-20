@@ -96,8 +96,7 @@ theorem exists_mem_pontryaginAnnihilator_apply_ne_one {H : Subgroup G}
   -- Pull back a character of `G ⧸ H` moving `x` to `G`.
   refine ⟨PontryaginDual.map (QuotientTopGroup.mk H) ψ,
     mem_pontryaginAnnihilator.mpr fun h hh ↦ ?_, hψ⟩
-  change ψ (h : G ⧸ H) = 1
-  rw [(QuotientGroup.eq_one_iff h).mpr hh, map_one]
+  simp [(QuotientGroup.eq_one_iff h).mpr hh]
 
 /-- **A closed subgroup is the common kernel of its annihilator.** An element `x` of a compact
 abelian group lies in a closed subgroup `H` exactly when every continuous character trivial on `H`

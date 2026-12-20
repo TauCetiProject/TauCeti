@@ -78,18 +78,16 @@ noncomputable def continuousMulEquivProdQuotientOfRetraction (D : Subgroup G) (r
       fun d hd ↦ by
         simpa [MonoidHom.mem_ker, div_eq_one] using congrArg Subtype.val (hr ⟨d, hd⟩).symm)
     (fun q ↦ QuotientGroup.induction_on q fun x ↦ by
-      simp [show ⇑(QuotientTopGroup.mk D) = QuotientGroup.mk from rfl])
+      simp)
     fun x ↦ by
-      change x ∈ D ↔ (x : G ⧸ D) = 1
-      rw [QuotientGroup.eq_one_iff]
+      rw [QuotientTopGroup.mk_apply, QuotientGroup.eq_one_iff]
 
 /-- The splitting attached to a retraction `r` pairs `r` with the quotient map. -/
 @[simp]
 theorem continuousMulEquivProdQuotientOfRetraction_apply (D : Subgroup G) (r : G →ₜ* D)
     (hr : ∀ x : D, r x = x) (x : G) :
     D.continuousMulEquivProdQuotientOfRetraction r hr x = (r x, (x : G ⧸ D)) := by
-  ext <;> simp [continuousMulEquivProdQuotientOfRetraction,
-    show ⇑(QuotientTopGroup.mk D) = QuotientGroup.mk from rfl]
+  ext <;> simp [continuousMulEquivProdQuotientOfRetraction]
 
 /-- The inverse of the splitting attached to a retraction `r` sends `(d, x D)` to
 `d · (x / r x)`. -/

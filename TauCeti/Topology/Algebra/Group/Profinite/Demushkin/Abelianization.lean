@@ -215,8 +215,7 @@ private theorem d0AbelianizationInv_comp_lift :
     exact DFunLike.congr_fun h x
   refine d0_hom_ext ?_ ?_ ?_ <;>
     simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      show ⇑(QuotientTopGroup.mk (commutator demushkinD0).topologicalClosure) =
-          QuotientGroup.mk from rfl,
+      QuotientTopGroup.mk_apply,
       TopologicalAbelianization.lift_mk,
       d0AbelianizationHom_d0A, d0AbelianizationHom_d0S, d0AbelianizationHom_d0Y,
       d0AbelianizationInv_ofAdd]

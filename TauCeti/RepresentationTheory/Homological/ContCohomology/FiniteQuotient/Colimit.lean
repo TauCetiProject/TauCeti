@@ -251,9 +251,8 @@ theorem explicitInfl1_comp_explicitFiniteQuotientTransition1 (U V : OpenNormalSu
   -- pair by `explicitMap1_comp`, and that pair is the one defining `explicitInfl1` at `U`.
   have hquot : (continuousFiniteQuotientMap G hVU).comp
       (QuotientTopGroup.mk V.toSubgroup) =
-      QuotientTopGroup.mk U.toSubgroup := by
-    ext g
-    simp
+      QuotientTopGroup.mk U.toSubgroup :=
+    continuousFiniteQuotientMap_comp_quotientMk G hVU
   have hincl : ((FixedPoints.addSubgroup V.toSubgroup M).subtype).comp
       (fixedPointsInclusion hVU : FixedPoints.addSubgroup U.toSubgroup M →+
         FixedPoints.addSubgroup V.toSubgroup M) =
@@ -344,9 +343,8 @@ theorem explicitInfl2_comp_explicitFiniteQuotientTransition2 (U V : OpenNormalSu
       explicitInfl2 G M U.toSubgroup := by
   have hquot : (continuousFiniteQuotientMap G hVU).comp
       (QuotientTopGroup.mk V.toSubgroup) =
-      QuotientTopGroup.mk U.toSubgroup := by
-    ext g
-    simp
+      QuotientTopGroup.mk U.toSubgroup :=
+    continuousFiniteQuotientMap_comp_quotientMk G hVU
   have hincl : ((FixedPoints.addSubgroup V.toSubgroup M).subtype).comp
       (fixedPointsInclusion hVU : FixedPoints.addSubgroup U.toSubgroup M →+
         FixedPoints.addSubgroup V.toSubgroup M) =
@@ -424,9 +422,8 @@ private theorem cochainsMap2_quotientMk_comp_transition {U V : OpenNormalSubgrou
         (FixedPoints.addSubgroup U.toSubgroup M).subtype c := by
   have hquot : (continuousFiniteQuotientMap G hVU : G ⧸ V.toSubgroup →* G ⧸ U.toSubgroup).comp
       (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup) =
-      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup) := by
-    ext g
-    simp
+      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup) :=
+    congrArg ContinuousMonoidHom.toMonoidHom (continuousFiniteQuotientMap_comp_quotientMk G hVU)
   have hincl : ((FixedPoints.addSubgroup V.toSubgroup M).subtype).comp
       (fixedPointsInclusion hVU : FixedPoints.addSubgroup U.toSubgroup M →+
         FixedPoints.addSubgroup V.toSubgroup M) =
@@ -458,8 +455,7 @@ private theorem d1_descend_eq_cocyclesMap2 {U V : OpenNormalSubgroup G} (hVU : V
   apply cochainsMap2_injective
     (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
     (FixedPoints.addSubgroup V.toSubgroup M).subtype
-    (fun q ↦ QuotientGroup.induction_on q fun g ↦
-      ⟨g, rfl⟩) Subtype.coe_injective
+    QuotientGroup.mk_surjective Subtype.coe_injective
   have hbV_eq :
       cochainsMap1 (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
         (FixedPoints.addSubgroup V.toSubgroup M).subtype bV = b := by

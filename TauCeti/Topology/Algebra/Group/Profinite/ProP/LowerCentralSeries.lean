@@ -121,7 +121,7 @@ noncomputable def _root_.ContinuousMonoidHom.pLowerCentralSeriesDesc
     obtain ⟨h, hh, hh'⟩ := h1
     simp only [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
       ContinuousMonoidHom.comp_toFun,
-      show ⇑(QuotientTopGroup.mk (pLowerCentralSeries p G (k + 1))) = QuotientGroup.mk from rfl,
+      QuotientTopGroup.mk_apply,
       ContinuousMonoidHom.coe_mk]
     rw [← hh', QuotientGroup.mk'_apply, QuotientGroup.mapOfLE_mk, QuotientGroup.eq_one_iff]
     exact hh)

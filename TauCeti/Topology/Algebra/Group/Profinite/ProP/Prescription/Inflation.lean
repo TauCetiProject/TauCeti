@@ -123,7 +123,6 @@ theorem fixedPointsEquiv_smul (q : G ⧸ N)
     rw [coe_quotient_smul_fixedPoints_addSubgroup]
     ext
     simp [coe_smul_fixedPoints_addSubgroup, val_smul]
-    rfl
 
 end ZModTwist
 

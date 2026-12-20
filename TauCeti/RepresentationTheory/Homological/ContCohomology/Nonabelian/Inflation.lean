@@ -182,7 +182,7 @@ theorem descend_map (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A))
       (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N) n = 1) :
     (d.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
       (subgroupSubtype_quotientMk_smul N)).descend N hd = d :=
-  ext_quotientMk fun g ↦ by simp; rfl
+  ext_quotientMk fun g ↦ by simp
 
 /-- The trivial cocycle descends to the trivial cocycle. -/
 @[simp]
@@ -233,7 +233,7 @@ theorem infl_injective : Function.Injective (infl (A := A) N) := by
   -- The cocycle identity at the elements of `N` forces the witness `a` into `Aᴺ`.
   have haN : a ∈ FixedPoints.subgroup N A := fun n ↦ by
     have hn := ha n
-    simp only [Cocycle.map_apply, show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+    simp only [Cocycle.map_apply, QuotientTopGroup.mk_apply,
       (QuotientGroup.eq_one_iff (n : G)).mpr n.property, Cocycle.apply_one,
       ContinuousMonoidHom.subgroupSubtype_apply, OneMemClass.coe_one, mul_one] at hn
     rw [eq_comm, inv_mul_eq_one] at hn
@@ -241,7 +241,7 @@ theorem infl_injective : Function.Injective (infl (A := A) N) := by
   refine mk_eq_mk_iff.mpr ⟨⟨a, haN⟩, fun q ↦ ?_⟩
   induction q using QuotientGroup.induction_on with | H g =>
   apply Subtype.ext
-  simpa [show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl] using ha g
+  simpa [QuotientTopGroup.mk_apply] using ha g
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
 @[simp]

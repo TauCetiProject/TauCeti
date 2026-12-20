@@ -27,6 +27,10 @@ strictly contracts the point at infinity. With the point at infinity as positive
 it is again a dynamical compactification, but for `n > 0` over a nontrivial ring it is not
 strictly dynamical: the power map does not strictly expand the point at infinity.
 
+For `n > 0`, over a nontrivial ring, neither of the two is compactly dynamical: the point at
+infinity is nonempty with empty interior in `ℙ¹_R`, so it does not lie in its own interior. For
+`n ≥ 2` the power map thus contracts the point at infinity strictly but not compactly.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.projectiveLine.powerCorrespondence`: the compactification by the
@@ -41,6 +45,14 @@ strictly dynamical: the power map does not strictly expand the point at infinity
   `n ≥ 2`, the point at infinity is strictly contracted.
 * `TauCeti.AlgebraicGeometry.projectiveLine.not_isStrictDynamical_powerDynamicalPositive`: for
   `n > 0`, over a nontrivial ring, it is not strictly expanded.
+* `TauCeti.AlgebraicGeometry.projectiveLine.not_isCompactDynamical_powerDynamicalNegative`,
+  `TauCeti.AlgebraicGeometry.projectiveLine.not_isCompactDynamical_powerDynamicalPositive`: for
+  `n > 0`, over a nontrivial ring, it is neither compactly contracted nor compactly expanded.
+
+## References
+
+* G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Definition 2.1.19 and
+  Remark 2.1.20: the Frobenius example, which the power map generalizes.
 -/
 
 public section
@@ -223,6 +235,21 @@ theorem isStrictDynamical_powerDynamicalNegative (hn : 1 < n) :
       powerDynamicalNegative_fst, powerDynamicalNegative_snd, comap_top, comap_id,
       comap_coordinatePower_ker_infinitySection, htop, pow_one, le_refl]
 
+/-- **The power map does not compactly contract the point at infinity**: for `n > 0`, over a
+nontrivial ring, the dynamical compactification with negative boundary at infinity is not compactly
+dynamical. Both projections pull the negative boundary back to subschemes supported on the point
+at infinity, which is nonempty with empty interior. -/
+theorem not_isCompactDynamical_powerDynamicalNegative [Nontrivial R] (hn : 0 < n) :
+    ¬ (powerDynamicalNegative R hn).IsCompactDynamical := by
+  rw [DynamicalCompactification.isCompactDynamical_iff]
+  rintro ⟨-, h⟩
+  simp only [powerDynamicalNegative_negative, powerDynamicalNegative_fst,
+    powerDynamicalNegative_snd, comap_id, comap_coordinatePower_ker_infinitySection,
+    support_pow _ _ hn.ne'] at h
+  -- `h` puts the point at infinity inside its own interior, so the point at infinity would be
+  -- open in the ambient scheme, which is `projectiveLine R` (`powerCorrespondence_ambient`).
+  exact not_isOpen_support_ker_infinitySection R (subset_interior_iff_isOpen.mp h)
+
 /-- **The power map does not strictly expand the point at infinity**: for `n > 0`, over a
 nontrivial ring, the dynamical compactification with positive boundary at infinity is not strictly
 dynamical, since `I∞ ^ a ≤ (p₂*I∞) ^ b = I∞ ^ (n * b)` fails for `a < b`. -/
@@ -236,5 +263,20 @@ theorem not_isStrictDynamical_powerDynamicalPositive [Nontrivial R] (hn : 0 < n)
   -- On the projective line, `I∞ ^ a ≤ I∞ ^ (n * b)` forces `b ≤ n * b ≤ a < b`.
   exact (Nat.le_mul_of_pos_left b hn).not_gt
     (((ker_infinitySection_pow_le_pow_iff R).mp h).trans_lt hab)
+
+/-- **The power map does not compactly expand the point at infinity**: for `n > 0`, over a
+nontrivial ring, the dynamical compactification with positive boundary at infinity is not compactly
+dynamical. Both projections pull the positive boundary back to subschemes supported on the point
+at infinity, which is nonempty with empty interior. -/
+theorem not_isCompactDynamical_powerDynamicalPositive [Nontrivial R] (hn : 0 < n) :
+    ¬ (powerDynamicalPositive R n).IsCompactDynamical := by
+  rw [DynamicalCompactification.isCompactDynamical_iff]
+  rintro ⟨h, -⟩
+  simp only [powerDynamicalPositive_positive, powerDynamicalPositive_fst,
+    powerDynamicalPositive_snd, comap_id, comap_coordinatePower_ker_infinitySection,
+    support_pow _ _ hn.ne'] at h
+  -- `h` puts the point at infinity inside its own interior, so the point at infinity would be
+  -- open in the ambient scheme, which is `projectiveLine R` (`powerCorrespondence_ambient`).
+  exact not_isOpen_support_ker_infinitySection R (subset_interior_iff_isOpen.mp h)
 
 end TauCeti.AlgebraicGeometry.projectiveLine

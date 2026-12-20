@@ -250,7 +250,7 @@ theorem explicitRes1_comp_explicitInfl1 :
       H1pi_eq_zero_iff, mem_B1_iff]
     refine ⟨0, fun n => ?_⟩
     rw [cocyclesMap1_apply, cocyclesMap1_apply]
-    simp [show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+    simp [QuotientTopGroup.mk_apply,
       quotientMk_coe_eq_one n, map_one_of_mem_Z1 c.property]
 
 /-- **Inflation is injective in degree one.** A cocycle on `G ⧸ N` whose inflation is the
@@ -267,7 +267,7 @@ theorem explicitInfl1_injective : Function.Injective (explicitInfl1 G M N) := by
       refine (FixedPoints.mem_addSubgroup N M m).2 fun n => ?_
       have h := hm (n : G)
       rw [cocyclesMap1_apply] at h
-      simp only [show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+      simp only [QuotientTopGroup.mk_apply,
         quotientMk_coe_eq_one, map_one_of_mem_Z1 c.property, AddSubgroup.coe_subtype,
         ZeroMemClass.coe_zero, sub_eq_zero] at h
       exact h
@@ -341,7 +341,7 @@ theorem explicitInfl1_descendZ1 (z : Z1 G M) (hz : ∀ n : N, (z : G → M) (n :
       (z : H1 G M) := by
   rw [explicitInfl1_mk]
   refine congrArg (fun w : Z1 G M => (w : H1 G M)) (Subtype.ext (funext fun g => ?_))
-  rw [cocyclesMap1_apply, show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+  rw [cocyclesMap1_apply, QuotientTopGroup.mk_apply,
     AddSubgroup.coe_subtype,
     coe_descendZ1_apply_mk]
 
@@ -455,7 +455,7 @@ theorem explicitRes2_comp_explicitInfl2 :
     have hfix := (FixedPoints.mem_addSubgroup N M (m₀ : M)).1 m₀.property n
     rw [cocyclesMap2_apply, cocyclesMap2_apply]
     simp only [ContinuousMonoidHom.subgroupSubtype_apply,
-      show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+      QuotientTopGroup.mk_apply,
       quotientMk_coe_eq_one, AddMonoidHom.id_apply, AddSubgroup.coe_subtype, ← hm₀, hfix]
     abel
 
@@ -712,8 +712,8 @@ theorem explicitInfl2_injective [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgro
     set F : (G ⧸ N) × (G ⧸ N) → M :=
       fun q ↦ ((f : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) q : M) with hF
     have hcF (g h : G) : g • c h - c (g * h) + c g = F ((g : G ⧸ N), (h : G ⧸ N)) := by
-      rw [hcf g h, cocyclesMap2_apply, AddSubgroup.coe_subtype]
-      rfl
+      rw [hcf g h, cocyclesMap2_apply, AddSubgroup.coe_subtype,
+        QuotientTopGroup.mk_apply, QuotientTopGroup.mk_apply]
     have hF1 (g : G) : F ((g : G ⧸ N), 1) = g • F (1, 1) := by
       simp only [hF]
       rw [map_one_snd_of_mem_Z2 f.property, coe_quotient_smul_fixedPoints_addSubgroup,

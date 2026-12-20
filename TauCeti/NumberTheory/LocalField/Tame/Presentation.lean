@@ -189,8 +189,7 @@ theorem ker_iwasawaCoordinate :
       (Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure (by simp)))
   have key : (zHat.lift (π (iwasawaSigma K))).comp (iwasawaCoordinate K) = π :=
     IwasawaGroup.hom_ext (by simp) (by simp [hτ])
-  rw [← QuotientGroup.eq_one_iff]
-  change π g = 1
+  rw [← QuotientGroup.eq_one_iff, ← QuotientTopGroup.mk_apply]
   have hg' : iwasawaCoordinate K g = 1 := hg
   rw [← DFunLike.congr_fun key g, ContinuousMonoidHom.comp_toFun, hg', map_one]
 
@@ -273,11 +272,8 @@ private theorem iwasawaTau_zpowHat_eq_one {a : Additive zHat.{u}}
   have : Finite (IwasawaGroup K ⧸ U.toSubgroup) := Subgroup.quotient_finite_of_isOpen _ U.isOpen
   set t := (iwasawaTau K : IwasawaGroup K ⧸ U.toSubgroup)
   let n : ℕ+ := ⟨orderOf t, (isOfFinOrder_of_finite t).orderOf_pos⟩
-  rw [← QuotientGroup.eq_one_iff]
-  change QuotientTopGroup.mk U.toSubgroup (iwasawaTau K ^ᶻ a) = 1
-  rw [map_zpowHat]
-  change t ^ᶻ a = 1
-  rw [zpowHat_eq_pow_val_toZMod (n := n)
+  rw [← QuotientGroup.eq_one_iff, ← QuotientTopGroup.mk_apply, map_zpowHat,
+    QuotientTopGroup.mk_apply, zpowHat_eq_pow_val_toZMod (n := n)
       (pow_orderOf_eq_one t),
     ha n (coprime_orderOf_mk_iwasawaTau K U).symm, ZMod.val_zero, pow_zero]
 

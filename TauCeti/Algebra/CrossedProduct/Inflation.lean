@@ -611,9 +611,7 @@ private theorem cocyclesMap2_finiteLevelZ2_apply (c : TwoCocycle K L)
       (c.inflateZ2 L : AbsoluteGaloisGroup K × AbsoluteGaloisGroup K → UnitsCoeff K)
         (g, h) := by
   rw [cocyclesMap2_apply, AddSubgroup.subtype_apply,
-    show ⇑(QuotientTopGroup.mk (galoisOpenNormalSubgroup K L L.val).toSubgroup) =
-        QuotientGroup.mk from rfl,
-      finiteLevelZ2_apply,
+    QuotientTopGroup.mk_apply, QuotientTopGroup.mk_apply, finiteLevelZ2_apply,
     ← galoisQuotientHom_apply,
     ← galoisQuotientHom_apply, galoisQuotientHom_mk, galoisQuotientHom_mk, coe_inflateZ2]
   simp only [inflate_toFun]

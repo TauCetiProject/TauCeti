@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Measure.FiniteAlgebra
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 import Mathlib.Analysis.Normed.Group.Ultra
@@ -134,7 +134,6 @@ theorem toCompletedGroupAlgebra_dirac (γ : Γ) :
     toCompletedGroupAlgebra (dirac R γ) = completedGroupAlgebra.of R Γ γ := by
   ext U
   simp
-  rfl
 
 /-- Integrating a function that factors through `Γ ⧸ U` as `g` is the finite sum of the values
 of `g` against the coefficients of the projection of `toCompletedGroupAlgebra μ` at level `U`,
@@ -376,9 +375,8 @@ private theorem proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra
       (R := ℤ_[p]) a =
       (ContinuousMap.equivFnOfDiscrete.symm fun b ↦ if b = a then 1 else 0).comp
         (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
-    ext
-    simp [fiberIndicator_apply]
-    rfl
+    ext x : 1
+    rw [fiberIndicator_apply, ContinuousMap.comp_apply, ContinuousMap.equivFnOfDiscrete_symm_apply]
   rw [hfib, ofCompletedGroupAlgebra_apply_comp]
   rw [completedCylinderSum]
   calc
