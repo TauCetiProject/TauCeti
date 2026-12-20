@@ -180,32 +180,36 @@ private theorem finite_pair_forbidden [∀ i, Fintype (r i)] [∀ i, DecidableEq
   rintro x ⟨c, rfl, α, hα, β, hβ, k, hk⟩
   exact Set.mem_biUnion hα (Set.mem_biUnion hβ ⟨c, rfl, k, hk⟩)
 
-/-- When every `C i` is invertible and `ι` is finite, there are only finitely many forbidden
-directions in `Kˣ ⧸ Subgroup.zpowers q`. -/
-theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
-    (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i)) :
-    (forbiddenDirections q μ C).Finite := by
-  refine ((Set.finite_univ.biUnion fun i _ ↦
-    (Set.toFinite {j : ι | μ i < μ j}).biUnion fun j hij ↦
-      finite_pair_forbidden q μ hC hij)).subset ?_
+private theorem forbiddenDirections_subset_biUnion [∀ i, Fintype (r i)]
+    [∀ i, DecidableEq (r i)] (q : Kˣ) (μ : ι → ℤ) (C : ∀ i, Matrix (r i) (r i) K) :
+    forbiddenDirections q μ C ⊆ ⋃ i ∈ Set.univ, ⋃ j ∈ {j | μ i < μ j},
+      {x : Kˣ ⧸ Subgroup.zpowers q | ∃ c : Kˣ, QuotientGroup.mk c = x ∧
+        ∃ α ∈ spectrum K (C i), ∃ β ∈ spectrum K (C j), ∃ k : ℤ,
+          (c : K) ^ (μ j - μ i) * α = (q : K) ^ k * β} := by
   rintro x ⟨c, rfl, hc⟩
   simp only [isAdmissibleDirection_iff, not_forall, not_ne_iff] at hc
   obtain ⟨i, j, hij, α, hα, β, hβ, k, hk⟩ := hc
   exact Set.mem_biUnion (Set.mem_univ i)
     (Set.mem_biUnion hij ⟨c, rfl, α, hα, β, hβ, k, hk⟩)
 
-/-- Countably many invertible blocks exclude at most countably many directions. -/
-theorem countable_forbiddenDirections [Countable ι] [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
+/-- When every `C i` is invertible and `ι` is finite, there are only finitely many forbidden
+directions in `Kˣ ⧸ Subgroup.zpowers q`. -/
+theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
     (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i)) :
-    (forbiddenDirections q μ C).Countable := by
-  refine ((Set.countable_univ.biUnion fun i _ ↦
-    (Set.to_countable {j : ι | μ i < μ j}).biUnion fun j hij ↦
-      (finite_pair_forbidden q μ hC hij).countable)).mono ?_
-  rintro x ⟨c, rfl, hc⟩
-  simp only [isAdmissibleDirection_iff, not_forall, not_ne_iff] at hc
-  obtain ⟨i, j, hij, α, hα, β, hβ, k, hk⟩ := hc
-  exact Set.mem_biUnion (Set.mem_univ i)
-    (Set.mem_biUnion hij ⟨c, rfl, α, hα, β, hβ, k, hk⟩)
+    (forbiddenDirections q μ C).Finite :=
+  ((Set.finite_univ.biUnion fun i _ ↦
+    (Set.toFinite {j : ι | μ i < μ j}).biUnion fun _ hij ↦
+      finite_pair_forbidden q μ hC hij)).subset (forbiddenDirections_subset_biUnion q μ C)
+
+/-- Countably many invertible blocks exclude at most countably many directions. -/
+theorem _root_.Units.countable_forbiddenDirections [Countable ι]
+    [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
+    (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i)) :
+    (forbiddenDirections q μ C).Countable :=
+  ((Set.countable_univ.biUnion fun i _ ↦
+    (Set.to_countable {j : ι | μ i < μ j}).biUnion fun _ hij ↦
+      (finite_pair_forbidden q μ hC hij).countable)).mono
+        (forbiddenDirections_subset_biUnion q μ C)
 
 end Admissible
 

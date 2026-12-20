@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Admissible.Basic
 import TauCeti.GroupTheory.QuotientGroup.Countable
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
-import TauCeti.Analysis.Complex.Cardinality
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 /-!
@@ -16,9 +16,9 @@ import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 A countable family of countable block systems over an uncountable field admits a common
 direction outside any prescribed countable set of classes modulo `q^ℤ`. Each system
-excludes countably many classes by `countable_forbiddenDirections`.
+excludes countably many classes by `Units.countable_forbiddenDirections`.
 
-For the diagonal blocks of a Levi matrix only the slopes in the image of the grading
+For the diagonal blocks of a block triangular matrix only the slopes in the image of the grading
 need to be checked. In particular a countable family of such matrices over `ℂ` admits
 a common summation direction. This selection does not require the dilation to contract.
 
@@ -32,28 +32,19 @@ public section
 
 open Matrix Set TauCeti.BlockTriangularGroup
 
-open TauCeti
-
-namespace Units
+namespace TauCeti
 
 variable {K : Type*} [Field K]
 
-/-- A countable family of countable systems admits a common direction avoiding any
-prescribed countable set of direction classes. -/
-theorem exists_forall_isAdmissibleDirection [Uncountable K] {J ι : Type*}
-    [Countable J] [Countable ι] {r : ι → Type*} [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
-    (q : Kˣ) (μ : ι → ℤ) {C : J → ∀ i, Matrix (r i) (r i) K} (hC : ∀ j i, IsUnit (C j i))
-    {s : Set (Kˣ ⧸ Subgroup.zpowers q)} (hs : s.Countable) :
-    ∃ c : Kˣ, QuotientGroup.mk c ∉ s ∧ ∀ j, IsAdmissibleDirection q μ (C j) c := by
-  have : Uncountable Kˣ := by
-    constructor
-    intro h
-    apply not_countable_univ (α := K)
-    refine ((countable_range (Units.val : Kˣ → K)).insert 0).mono fun x _ ↦ ?_
-    by_cases hx : x = 0
-    · exact Or.inl hx
-    · exact Or.inr ⟨Units.mk0 x hx, rfl⟩
-  have hf := countable_iUnion fun j ↦ countable_forbiddenDirections q μ (hC j)
+/-- Over an uncountable field, countably many systems of countably many invertible blocks
+admit a common direction outside any prescribed countable set of classes modulo `q^ℤ`. -/
+theorem exists_forall_isAdmissibleDirection [Uncountable K] {J : Type*} [Countable J]
+    {ι : J → Type*} [∀ j, Countable (ι j)] {r : ∀ j, ι j → Type*}
+    [∀ j i, Fintype (r j i)] [∀ j i, DecidableEq (r j i)]
+    (q : Kˣ) (μ : ∀ j, ι j → ℤ) {C : ∀ j i, Matrix (r j i) (r j i) K}
+    (hC : ∀ j i, IsUnit (C j i)) {s : Set (Kˣ ⧸ Subgroup.zpowers q)} (hs : s.Countable) :
+    ∃ c : Kˣ, QuotientGroup.mk c ∉ s ∧ ∀ j, IsAdmissibleDirection q (μ j) (C j) c := by
+  have hf := countable_iUnion fun j ↦ q.countable_forbiddenDirections (μ j) (hC j)
   obtain ⟨c, hc⟩ := (hs.union hf).exists_mk_notMem
   exact ⟨c, fun h ↦ hc (.inl h), fun j ↦ mk_notMem_forbiddenDirections_iff.mp
     fun h ↦ hc (.inr (mem_iUnion.mpr ⟨j, h⟩))⟩
@@ -79,26 +70,27 @@ theorem isAdmissibleDirection_toSquareBlock_iff_range
     · exact (hempty ht ▸ hβ).elim
   · exact (hempty hs ▸ hα).elim
 
-/-- The diagonal blocks of countably many Levi matrices have a common admissible
-direction outside any countable set of excluded classes. -/
+/-- Over an uncountable field the diagonal blocks of countably many block triangular units
+have a common admissible direction outside any countable set of excluded classes. -/
 theorem exists_forall_isAdmissibleDirection_toSquareBlock [Uncountable K]
     {J : Type*} [Countable J] (q : Kˣ) (μ : m → ℤ) {C : J → GL m K}
-    (hC : ∀ j, C j ∈ leviSubgroup μ K)
+    (hC : ∀ j, C j ∈ blockTriangularGroup K μ)
     {s : Set (Kˣ ⧸ Subgroup.zpowers q)} (hs : s.Countable) :
     ∃ c : Kˣ, QuotientGroup.mk c ∉ s ∧
       ∀ j, IsAdmissibleDirection q id (fun a : ℤ ↦ (C j).val.toSquareBlock μ a) c := by
   have hu (j : J) (a : Set.range μ) : IsUnit ((C j).val.toSquareBlock μ a.val) := by
-    rw [← coe_leviDiagBlock (hC j) a.val]
-    exact (leviDiagBlock (hC j) a.val).isUnit
-  obtain ⟨c, hc, h⟩ := exists_forall_isAdmissibleDirection q Subtype.val hu hs
+    rw [← coe_diagBlock (b := μ) a.val ⟨C j, hC j⟩]
+    exact (diagBlock μ a.val ⟨C j, hC j⟩).isUnit
+  obtain ⟨c, hc, h⟩ := exists_forall_isAdmissibleDirection (ι := fun _ : J ↦ Set.range μ)
+    (r := fun _ a ↦ {i // μ i = a.val}) q (fun _ ↦ Subtype.val) hu hs
   exact ⟨c, hc, fun j ↦ (isAdmissibleDirection_toSquareBlock_iff_range q μ _ c).mpr (h j)⟩
 
-/-- Every complex Levi matrix admits a direction for its diagonal blocks. -/
-theorem exists_isAdmissibleDirection_toSquareBlock (q : ℂˣ) (μ : m → ℤ)
-    {C : GL m ℂ} (hC : C ∈ leviSubgroup μ ℂ) :
-    ∃ c : ℂˣ, IsAdmissibleDirection q id (fun a : ℤ ↦ C.val.toSquareBlock μ a) c := by
+/-- Every complex block triangular matrix admits a direction for its diagonal blocks. -/
+theorem exists_isAdmissibleDirection_toSquareBlock [Uncountable K] (q : Kˣ) (μ : m → ℤ)
+    {C : GL m K} (hC : C ∈ blockTriangularGroup K μ) :
+    ∃ c : Kˣ, IsAdmissibleDirection q id (fun a : ℤ ↦ C.val.toSquareBlock μ a) c := by
   obtain ⟨c, _, h⟩ := exists_forall_isAdmissibleDirection_toSquareBlock q μ
     (C := fun _ : Unit ↦ C) (fun _ ↦ hC) countable_empty
   exact ⟨c, h ()⟩
 
-end Units
+end TauCeti
