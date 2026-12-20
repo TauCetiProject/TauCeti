@@ -51,6 +51,8 @@ largest `s 0 + s 1` over its support.  These are the forms in which a plane curv
   the leading form `φ_n` of `φ` satisfies `φ_n(c, 1) ≠ 0` for some `c`.
 * `MvPolynomial.natDegree_minpoly_le_totalDegree`: if `φ(u + c y, y) = 0` with `u ∈ K` and
   `φ_n(c, 1) ≠ 0`, then `y` has degree at most `deg φ` over `K`.
+* `MvPolynomial.eq_zero_of_infinite_lines`: a polynomial over a field that vanishes on infinitely
+  many lines through the origin is zero.
 * `Polynomial.Bivariate.aeval_equivMvPolynomial`: evaluating `p ∈ R[X][Y]` at `y` over an
   `R[X]`-algebra is evaluating the corresponding `φ ∈ R[X₀, X₁]` at `(X, y)`; this reads a plane
   curve equation `φ` as a polynomial in `X₁` over `R[X₀]`.
@@ -433,6 +435,53 @@ theorem exists_eval_ne_zero_and_div_notMem {H : MvPolynomial (Fin 2) K} (hH : H 
   refine ⟨v, hv.1.1, hv0, fun hmem ↦ hv.2 _ hmem (by rw [div_mul_cancel₀ _ hv0, sub_self])⟩
 
 end Infinite
+
+section Lines
+
+variable {K : Type*} [Field K]
+
+/-- A polynomial in two variables over a field that vanishes on infinitely many lines through the
+origin is zero. The lines are given by a set `S` of points spanning them; if `S` contains the
+origin, its span is the zero subspace, which is at most one of the infinitely many. -/
+theorem eq_zero_of_infinite_lines {S : Set (Fin 2 → K)}
+    (hS : ((fun v ↦ Submodule.span K {v}) '' S).Infinite) {φ : MvPolynomial (Fin 2) K}
+    (hφ : ∀ v ∈ S, ∀ t : K, eval (t • v) φ = 0) : φ = 0 := by
+  -- For `b ≠ 0`, each of the lines not parallel to `(1, 0)` meets `{v | v 1 = b}` in one point.
+  have hroots {b : K} (hb : b ≠ 0) : {a : K | eval ![a, b] φ = 0}.Infinite := by
+    refine Set.Infinite.of_image (fun a ↦ Submodule.span K {![a, b]})
+      ((hS.sdiff (Set.toFinite {⊥, Submodule.span K {![1, 0]}})).mono ?_)
+    rintro _ ⟨⟨v, hv, rfl⟩, hne⟩
+    rcases eq_or_ne (v 1) 0 with hv1 | hv1
+    · refine absurd ?_ hne
+      have hv' : v = v 0 • ![1, 0] := by ext i; fin_cases i <;> simp [hv1]
+      rcases eq_or_ne (v 0) 0 with hv0 | hv0
+      · exact .inl (Submodule.span_singleton_eq_bot.mpr (by rw [hv', hv0, zero_smul]))
+      · exact .inr ((congrArg (fun w ↦ Submodule.span K {w}) hv').trans
+          (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ hv0) _))
+    · have hv' : ![b / v 1 * v 0, b] = (b / v 1) • v := by
+        ext i; fin_cases i <;> simp [hv1]
+      refine ⟨b / v 1 * v 0, ?_, ?_⟩
+      · simpa only [Set.mem_ofPred_eq, hv'] using hφ v hv (b / v 1)
+      · simp only [hv']
+        exact Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (div_ne_zero hb hv1)) _
+  have : Infinite K := (Set.infinite_coe_iff.mpr (hroots one_ne_zero)).of_injective _
+    Subtype.val_injective
+  refine funext_set ![Set.univ, {0}ᶜ] (fun i ↦ ?_) fun v hv ↦ ?_
+  · fin_cases i
+    · exact Set.infinite_univ
+    · exact (Set.finite_singleton _).infinite_compl
+  have hv1 : v 1 ≠ 0 := hv 1 trivial
+  have heval (a : K) : (aeval ![Polynomial.X, Polynomial.C (v 1)] φ).eval a =
+      eval ![a, v 1] φ := by
+    rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
+    congr 2
+    ext i; fin_cases i <;> simp
+  have hzero : aeval ![Polynomial.X, Polynomial.C (v 1)] φ = 0 :=
+    Polynomial.eq_zero_of_infinite_isRoot _ ((hroots hv1).mono fun a ha ↦ (heval a).trans ha)
+  have hv' : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  rw [hv', ← heval, hzero, Polynomial.eval_zero, map_zero]
+
+end Lines
 
 end MvPolynomial
 
