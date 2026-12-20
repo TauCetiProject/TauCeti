@@ -22,23 +22,25 @@ tensor product of two quasi-coherent modules on `Spec A` that are equivariant fo
 The coaction is the one of the comodule `M ⊗[R] N` (`TauCeti.Comodule.tensor`), which descends along
 the surjection `M ⊗[R] N → M ⊗[A] N`. The comodule laws follow from the surjection.
 
-The associator, the two unit isomorphisms and the symmetry of `A`-modules respect the coactions, and
-so does the tensor product of two morphisms. The unit is `A` with its own coaction.
+The associator, the two unit isomorphisms and the symmetry of `A`-modules are morphisms of
+comodules, and so is the tensor product of two `A`-linear morphisms of comodules. The unit is `A`
+with its own coaction.
 
 ## Main definitions
 
 * `TauCeti.IsRelativeHopfModule.baseTensorCoact`: the diagonal coaction on `M ⊗[A] N`.
 * `TauCeti.IsRelativeHopfModule.baseTensor`: the comodule structure on `M ⊗[A] N`.
+* `TauCeti.IsRelativeHopfModule.tensorToBaseTensor`: the surjection `M ⊗[R] N → M ⊗[A] N` as a
+  morphism of comodules.
+* `TauCeti.IsRelativeHopfModule.baseTensorMap`, `TauCeti.IsRelativeHopfModule.baseTensorAssoc`,
+  `TauCeti.IsRelativeHopfModule.baseTensorLid`, `TauCeti.IsRelativeHopfModule.baseTensorRid`,
+  `TauCeti.IsRelativeHopfModule.baseTensorComm`: the tensor product of morphisms and the structure
+  isomorphisms, as morphisms of comodules.
 
 ## Main results
 
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_baseTensor`: `M ⊗[A] N` is a relative Hopf
   module.
-* `TauCeti.IsRelativeHopfModule.baseTensorCoact_map`: the coaction is natural in both factors.
-* `TauCeti.IsRelativeHopfModule.baseTensorCoact_assoc`,
-  `TauCeti.IsRelativeHopfModule.coact_lid`, `TauCeti.IsRelativeHopfModule.coact_rid`,
-  `TauCeti.IsRelativeHopfModule.baseTensorCoact_comm`: the structure isomorphisms of the tensor
-  product of `A`-modules respect the coactions.
 
 ## References
 
@@ -55,6 +57,96 @@ namespace TauCeti.IsRelativeHopfModule
 
 open Comodule (coact tensorCombine tensorCoact)
 
+section Combine
+
+variable {R H A M N P M' N' : Type*} [CommSemiring R] [CommSemiring H] [Algebra R H]
+  [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+  [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+  [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+  [AddCommMonoid N'] [Module R N'] [Module A N'] [IsScalarTower R A N']
+
+variable (R H A M N) in
+/-- The map `(m ⊗ h) ⊗ (n ⊗ h') ↦ (m ⊗ n) ⊗ h h'` with values in `(M ⊗[A] N) ⊗[R] H`. -/
+private noncomputable abbrev combine : (M ⊗[R] H) ⊗[R] (N ⊗[R] H) →ₗ[R] (M ⊗[A] N) ⊗[R] H :=
+  (mapOfCompatibleSMul A R R M N).rTensor H ∘ₗ tensorCombine
+
+variable (R H A M) in
+/-- The action `(a ⊗ h) ⊗ (m ⊗ h') ↦ a • m ⊗ h h'`. -/
+private noncomputable abbrev act : (A ⊗[R] H) ⊗[R] (M ⊗[R] H) →ₗ[R] M ⊗[R] H :=
+  (TensorProduct.lift (Algebra.lsmul R R M).toLinearMap).rTensor H ∘ₗ tensorCombine
+
+/-- The action on the first factor is the action on the tensor product. -/
+private theorem combine_act_left (x : A ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    combine R H A M N (act R H A M (x ⊗ₜ y) ⊗ₜ z) =
+      act R H A (M ⊗[A] N) (x ⊗ₜ combine R H A M N (y ⊗ₜ z)) := by
+  have h : combine R H A M N ∘ₗ (act R H A M).rTensor (N ⊗[R] H) =
+      act R H A (M ⊗[A] N) ∘ₗ (combine R H A M N).lTensor (A ⊗[R] H) ∘ₗ
+        (TensorProduct.assoc R _ _ _).toLinearMap := by
+    ext a h m h' n h''
+    simp [TensorProduct.smul_tmul', mul_assoc]
+  exact LinearMap.congr_fun h ((x ⊗ₜ y) ⊗ₜ z)
+
+/-- The action on the second factor is the action on the tensor product. -/
+private theorem combine_act_right (x : A ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    combine R H A M N (y ⊗ₜ act R H A N (x ⊗ₜ z)) =
+      act R H A (M ⊗[A] N) (x ⊗ₜ combine R H A M N (y ⊗ₜ z)) := by
+  have h : combine R H A M N ∘ₗ (act R H A N).lTensor (M ⊗[R] H) ∘ₗ
+        (TensorProduct.leftComm R _ _ _).toLinearMap =
+      act R H A (M ⊗[A] N) ∘ₗ (combine R H A M N).lTensor (A ⊗[R] H) := by
+    ext a h m h' n h''
+    simp [mul_left_comm]
+  exact LinearMap.congr_fun h (x ⊗ₜ (y ⊗ₜ z))
+
+private theorem combine_map (f : M →ₗ[A] M') (g : N →ₗ[A] N') (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    ((TensorProduct.map f g).restrictScalars R).rTensor H (combine R H A M N (y ⊗ₜ z)) =
+      combine R H A M' N'
+        ((f.restrictScalars R).rTensor H y ⊗ₜ (g.restrictScalars R).rTensor H z) := by
+  have h : ((TensorProduct.map f g).restrictScalars R).rTensor H ∘ₗ combine R H A M N =
+      combine R H A M' N' ∘ₗ
+        TensorProduct.map ((f.restrictScalars R).rTensor H) ((g.restrictScalars R).rTensor H) :=
+    TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp
+  exact LinearMap.congr_fun h (y ⊗ₜ z)
+
+private theorem combine_comm (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    ((TensorProduct.comm A M N).toLinearMap.restrictScalars R).rTensor H
+        (combine R H A M N (y ⊗ₜ z)) = combine R H A N M (z ⊗ₜ y) := by
+  have h : ((TensorProduct.comm A M N).toLinearMap.restrictScalars R).rTensor H ∘ₗ
+      combine R H A M N = combine R H A N M ∘ₗ (TensorProduct.comm R _ _).toLinearMap :=
+    TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp [mul_comm]
+  exact LinearMap.congr_fun h (y ⊗ₜ z)
+
+private theorem combine_lid (x : A ⊗[R] H) (z : N ⊗[R] H) :
+    ((TensorProduct.lid A N).toLinearMap.restrictScalars R).rTensor H
+        (combine R H A A N (x ⊗ₜ z)) = act R H A N (x ⊗ₜ z) := by
+  have h : ((TensorProduct.lid A N).toLinearMap.restrictScalars R).rTensor H ∘ₗ
+      combine R H A A N = act R H A N :=
+    TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp
+  exact LinearMap.congr_fun h (x ⊗ₜ z)
+
+private theorem combine_rid (x : A ⊗[R] H) (y : M ⊗[R] H) :
+    ((TensorProduct.rid A M).toLinearMap.restrictScalars R).rTensor H
+        (combine R H A M A (y ⊗ₜ x)) = act R H A M (x ⊗ₜ y) := by
+  have h : ((TensorProduct.rid A M).toLinearMap.restrictScalars R).rTensor H ∘ₗ
+      combine R H A M A = act R H A M ∘ₗ (TensorProduct.comm R _ _).toLinearMap :=
+    TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp [mul_comm]
+  exact LinearMap.congr_fun h (y ⊗ₜ x)
+
+private theorem combine_assoc (x : M ⊗[R] H) (y : N ⊗[R] H) (z : P ⊗[R] H) :
+    ((TensorProduct.assoc A M N P).toLinearMap.restrictScalars R).rTensor H
+        (combine R H A (M ⊗[A] N) P (combine R H A M N (x ⊗ₜ y) ⊗ₜ z)) =
+      combine R H A M (N ⊗[A] P) (x ⊗ₜ combine R H A N P (y ⊗ₜ z)) := by
+  have h : ((TensorProduct.assoc A M N P).toLinearMap.restrictScalars R).rTensor H ∘ₗ
+        combine R H A (M ⊗[A] N) P ∘ₗ (combine R H A M N).rTensor (P ⊗[R] H) =
+      combine R H A M (N ⊗[A] P) ∘ₗ (combine R H A N P).lTensor (M ⊗[R] H) ∘ₗ
+        (TensorProduct.assoc R _ _ _).toLinearMap := by
+    ext m h n h' p h''
+    simp [mul_assoc]
+  exact LinearMap.congr_fun h ((x ⊗ₜ y) ⊗ₜ z)
+
+end Combine
+
 variable {R H A M N P M' N' : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] [Comodule R H M]
@@ -62,22 +154,9 @@ variable {R H A M N P M' N' : Type*} [CommSemiring R] [CommSemiring H] [Bialgebr
   [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
   [IsRelativeHopfModule R H A N]
 
-/-- The diagonal coaction on `M ⊗[R] N` is balanced over `A` after the passage to `M ⊗[A] N`. -/
-private theorem rTensor_tensorCoact_smul (a : A) (m : M) (n : N) :
-    (mapOfCompatibleSMul A R R M N).rTensor H
-        (tensorCoact (R := R) (C := H) ((a • m) ⊗ₜ[R] n)) =
-      (mapOfCompatibleSMul A R R M N).rTensor H
-        (tensorCoact (R := R) (C := H) (m ⊗ₜ[R] (a • n))) := by
-  simp only [Comodule.tensorCoact_tmul, coact_smul]
-  induction coact (R := R) (C := H) a with
-  | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-  | tmul a h =>
-    induction coact (R := R) (C := H) m with
-    | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-    | tmul m h' =>
-      induction coact (R := R) (C := H) n with
-      | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-      | tmul n h'' => simp [TensorProduct.smul_tmul, mul_left_comm, mul_assoc]
+private theorem coact_smul_eq_act (a : A) (m : M) :
+    coact (R := R) (C := H) (a • m) = act R H A M (coact a ⊗ₜ coact m) := by
+  rw [coact_smul, Comodule.tensorCoact_tmul, LinearMap.comp_apply]
 
 variable (R H A M N) in
 /-- The diagonal coaction `m ⊗ n ↦ ∑ (m₀ ⊗ n₀) ⊗ m₁ n₁` on the tensor product over `A`. -/
@@ -87,37 +166,40 @@ noncomputable def baseTensorCoact : M ⊗[A] N →ₗ[R] (M ⊗[A] N) ⊗[R] H w
         tensorCoact (R := R) (C := H) ∘ₗ TensorProduct.mk R M N m).toAddMonoidHom
       map_zero' := AddMonoidHom.ext fun n ↦ by simp
       map_add' := fun m m' ↦ AddMonoidHom.ext fun n ↦ by simp }
-    fun a m n ↦ rTensor_tensorCoact_smul a m n
+    fun a m n ↦ by
+      -- The coaction on `M ⊗[R] N` is balanced over `A` after the passage to `M ⊗[A] N`.
+      simpa [coact_smul_eq_act] using (combine_act_left (coact (R := R) (C := H) a)
+        (coact m) (coact n)).trans (combine_act_right _ _ _).symm
   map_smul' r z := by
     induction z with
     | add z w hz hw => simp_all
     | tmul m n =>
-      exact (congrArg _ (TensorProduct.smul_tmul' r m n).symm).trans
-        (map_smul ((mapOfCompatibleSMul A R R M N).rTensor H ∘ₗ tensorCoact (R := R) (C := H)) r
-          (m ⊗ₜ[R] n))
+      simpa [TensorProduct.smul_tmul'] using map_smul
+        ((mapOfCompatibleSMul A R R M N).rTensor H ∘ₗ tensorCoact (R := R) (C := H)) r (m ⊗ₜ[R] n)
+
+/-- The coaction on a pure tensor. -/
+@[simp]
+theorem baseTensorCoact_tmul (m : M) (n : N) :
+    baseTensorCoact R H A M N (m ⊗ₜ n) = (mapOfCompatibleSMul A R R M N).rTensor H
+      (tensorCombine (R := R) (coact (R := R) (C := H) m ⊗ₜ coact (R := R) (C := H) n)) := by
+  simp [baseTensorCoact]
 
 /-- The coaction on `M ⊗[A] N` is the image of the coaction on `M ⊗[R] N`. -/
 theorem baseTensorCoact_comp_mapOfCompatibleSMul :
     baseTensorCoact R H A M N ∘ₗ mapOfCompatibleSMul A R R M N =
       (mapOfCompatibleSMul A R R M N).rTensor H ∘ₗ tensorCoact (R := R) (C := H) :=
-  TensorProduct.ext' fun _ _ ↦ (rfl)
+  TensorProduct.ext' fun _ _ ↦ by simp
 
-/-- The coaction on a pure tensor. -/
-theorem baseTensorCoact_tmul (m : M) (n : N) :
-    baseTensorCoact R H A M N (m ⊗ₜ n) = (mapOfCompatibleSMul A R R M N).rTensor H
-      (tensorCombine (R := R) (coact (R := R) (C := H) m ⊗ₜ coact (R := R) (C := H) n)) :=
-  (LinearMap.congr_fun baseTensorCoact_comp_mapOfCompatibleSMul (m ⊗ₜ[R] n)).trans
-    (congrArg _ (Comodule.tensorCoact_tmul m n))
+attribute [local instance] Comodule.tensor
 
 variable (R H A M N) in
 /-- The comodule structure on `M ⊗[A] N` with the diagonal coaction. Like
 `TauCeti.Comodule.tensor`, it is not a global instance. -/
 @[expose, implicit_reducible]
 noncomputable def baseTensor : Comodule R H (M ⊗[A] N) :=
-  letI := Comodule.tensor R H M N
   Comodule.ofSurjective (mapOfCompatibleSMul A R R M N)
     (TensorProduct.mapOfCompatibleSMul_surjective A R R M N) (baseTensorCoact R H A M N)
-    baseTensorCoact_comp_mapOfCompatibleSMul
+    baseTensorCoact_comp_mapOfCompatibleSMul.symm
 
 attribute [local instance] baseTensor
 
@@ -126,6 +208,20 @@ attribute [local instance] baseTensor
 theorem baseTensor_coact :
     coact (R := R) (C := H) (M := M ⊗[A] N) = baseTensorCoact R H A M N :=
   rfl
+
+variable (R H A M N) in
+/-- The surjection `M ⊗[R] N → M ⊗[A] N` is a morphism of comodules. -/
+noncomputable def tensorToBaseTensor : Comodule.Hom R H (M ⊗[R] N) (M ⊗[A] N) :=
+  Comodule.ofSurjectiveHom _ _ _ _
+
+@[simp]
+theorem tensorToBaseTensor_toLinearMap :
+    (tensorToBaseTensor R H A M N).toLinearMap = mapOfCompatibleSMul A R R M N :=
+  (rfl)
+
+private theorem baseTensorCoact_tmul_eq_combine (m : M) (n : N) :
+    baseTensorCoact R H A M N (m ⊗ₜ n) = combine R H A M N (coact m ⊗ₜ coact n) := by
+  rw [baseTensorCoact_tmul, LinearMap.comp_apply]
 
 /-- **The tensor product over `A` of two relative Hopf modules is a relative Hopf module.** -/
 theorem isRelativeHopfModule_baseTensor :
@@ -136,91 +232,103 @@ theorem isRelativeHopfModule_baseTensor :
     | add z w hz hw => simp only [smul_add, map_add, TensorProduct.tmul_add, hz, hw]
     | tmul m n =>
       rw [TensorProduct.smul_tmul', Comodule.tensorCoact_tmul, baseTensor_coact,
-        baseTensorCoact_tmul, baseTensorCoact_tmul, coact_smul, Comodule.tensorCoact_tmul]
-      induction coact (R := R) (C := H) a with
-      | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-      | tmul a h =>
-        induction coact (R := R) (C := H) m with
-        | add x y hx hy =>
-          simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-        | tmul m h' =>
-          induction coact (R := R) (C := H) n with
-          | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-          | tmul n h'' => simp [TensorProduct.smul_tmul', mul_assoc]
+        baseTensorCoact_tmul_eq_combine, baseTensorCoact_tmul_eq_combine, coact_smul_eq_act,
+        combine_act_left, LinearMap.comp_apply]
 
-/-- **The coaction is natural.** The tensor product of two `A`-linear maps that respect the
-coactions respects the coactions. -/
-theorem baseTensorCoact_map [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
-    [Comodule R H M'] [IsRelativeHopfModule R H A M'] [AddCommMonoid N'] [Module R N']
-    [Module A N'] [IsScalarTower R A N'] [Comodule R H N'] [IsRelativeHopfModule R H A N']
-    (f : M →ₗ[A] M') (g : N →ₗ[A] N')
-    (hf : ∀ m, coact (R := R) (C := H) (f m) = (f.restrictScalars R).rTensor H (coact m))
-    (hg : ∀ n, coact (R := R) (C := H) (g n) = (g.restrictScalars R).rTensor H (coact n))
-    (z : M ⊗[A] N) :
-    baseTensorCoact R H A M' N' (TensorProduct.map f g z) =
-      ((TensorProduct.map f g).restrictScalars R).rTensor H (baseTensorCoact R H A M N z) := by
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul m n =>
-    rw [TensorProduct.map_tmul, baseTensorCoact_tmul, baseTensorCoact_tmul, hf, hg]
-    induction coact (R := R) (C := H) m with
-    | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-    | tmul m h =>
-      induction coact (R := R) (C := H) n with
-      | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-      | tmul n h' => simp
+section Map
 
-/-- The symmetry of the tensor product respects the coactions. -/
-theorem baseTensorCoact_comm (z : M ⊗[A] N) :
-    baseTensorCoact R H A N M (TensorProduct.comm A M N z) =
-      ((TensorProduct.comm A M N).toLinearMap.restrictScalars R).rTensor H
-        (baseTensorCoact R H A M N z) := by
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul m n =>
-    rw [TensorProduct.comm_tmul, baseTensorCoact_tmul, baseTensorCoact_tmul]
-    induction coact (R := R) (C := H) m with
-    | add x y hx hy =>
-      simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-    | tmul m h =>
-      induction coact (R := R) (C := H) n with
-      | add x y hx hy =>
-        simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-      | tmul n h' => simp [mul_comm]
+variable [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+  [Comodule R H M'] [IsRelativeHopfModule R H A M'] [AddCommMonoid N'] [Module R N']
+  [Module A N'] [IsScalarTower R A N'] [Comodule R H N'] [IsRelativeHopfModule R H A N']
 
-/-- The left unit isomorphism respects the coactions. -/
-theorem coact_lid (z : A ⊗[A] N) :
-    coact (R := R) (C := H) (TensorProduct.lid A N z) =
-      ((TensorProduct.lid A N).toLinearMap.restrictScalars R).rTensor H
-        (baseTensorCoact R H A A N z) := by
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul a n =>
-    rw [TensorProduct.lid_tmul, coact_smul, baseTensorCoact_tmul, Comodule.tensorCoact_tmul]
-    induction coact (R := R) (C := H) a with
-    | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-    | tmul a h =>
-      induction coact (R := R) (C := H) n with
-      | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-      | tmul n h' => simp
+/-- **The tensor product of two morphisms.** If two `A`-linear maps `f` and `g` are the linear maps
+of the morphisms of comodules `φ` and `ψ`, then `f ⊗ g` is a morphism of comodules. -/
+noncomputable def baseTensorMap (f : M →ₗ[A] M') (g : N →ₗ[A] N') (φ : Comodule.Hom R H M M')
+    (ψ : Comodule.Hom R H N N') (hf : φ.toLinearMap = f.restrictScalars R)
+    (hg : ψ.toLinearMap = g.restrictScalars R) :
+    Comodule.Hom R H (M ⊗[A] N) (M' ⊗[A] N') where
+  toLinearMap := (TensorProduct.map f g).restrictScalars R
+  map_coact := by
+    ext z
+    have hφ (m : M) : coact (R := R) (C := H) (f m) =
+        (f.restrictScalars R).rTensor H (coact m) := by
+      rw [LinearMap.rTensor_def, ← hf, φ.map_coact_apply, ← φ.coe_toLinearMap, hf,
+        LinearMap.restrictScalars_apply]
+    have hψ (n : N) : coact (R := R) (C := H) (g n) =
+        (g.restrictScalars R).rTensor H (coact n) := by
+      rw [LinearMap.rTensor_def, ← hg, ψ.map_coact_apply, ← ψ.coe_toLinearMap, hg,
+        LinearMap.restrictScalars_apply]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, baseTensor_coact, baseTensor_coact,
+      LinearMap.restrictScalars_apply, ← LinearMap.rTensor_def]
+    induction z with
+    | add z w hz hw => simp only [map_add, hz, hw]
+    | tmul m n =>
+      rw [baseTensorCoact_tmul_eq_combine, combine_map, ← hφ, ← hψ, TensorProduct.map_tmul,
+        baseTensorCoact_tmul_eq_combine]
 
-/-- The right unit isomorphism respects the coactions. -/
-theorem coact_rid (z : M ⊗[A] A) :
-    coact (R := R) (C := H) (TensorProduct.rid A M z) =
-      ((TensorProduct.rid A M).toLinearMap.restrictScalars R).rTensor H
-        (baseTensorCoact R H A M A z) := by
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul m a =>
-    rw [TensorProduct.rid_tmul, coact_smul, baseTensorCoact_tmul, Comodule.tensorCoact_tmul]
-    induction coact (R := R) (C := H) a with
-    | add x y hx hy =>
-      simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-    | tmul a h =>
-      induction coact (R := R) (C := H) m with
-      | add x y hx hy =>
-        simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-      | tmul m h' => simp [mul_comm]
+@[simp]
+theorem baseTensorMap_toLinearMap (f : M →ₗ[A] M') (g : N →ₗ[A] N') (φ : Comodule.Hom R H M M')
+    (ψ : Comodule.Hom R H N N') (hf : φ.toLinearMap = f.restrictScalars R)
+    (hg : ψ.toLinearMap = g.restrictScalars R) :
+    (baseTensorMap f g φ ψ hf hg).toLinearMap = (TensorProduct.map f g).restrictScalars R :=
+  (rfl)
+
+end Map
+
+variable (R H A M N) in
+/-- The symmetry of the tensor product is a morphism of comodules. -/
+noncomputable def baseTensorComm : Comodule.Hom R H (M ⊗[A] N) (N ⊗[A] M) where
+  toLinearMap := (TensorProduct.comm A M N).toLinearMap.restrictScalars R
+  map_coact := by
+    ext z
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, baseTensor_coact, baseTensor_coact,
+      LinearMap.restrictScalars_apply, ← LinearMap.rTensor_def, LinearEquiv.coe_toLinearMap]
+    induction z with
+    | add z w hz hw => simp only [map_add, hz, hw]
+    | tmul m n =>
+      rw [baseTensorCoact_tmul_eq_combine, combine_comm, TensorProduct.comm_tmul,
+        baseTensorCoact_tmul_eq_combine]
+
+@[simp]
+theorem baseTensorComm_toLinearMap : (baseTensorComm R H A M N).toLinearMap =
+    (TensorProduct.comm A M N).toLinearMap.restrictScalars R :=
+  (rfl)
+
+variable (R H A N) in
+/-- The left unit isomorphism is a morphism of comodules. -/
+noncomputable def baseTensorLid : Comodule.Hom R H (A ⊗[A] N) N where
+  toLinearMap := (TensorProduct.lid A N).toLinearMap.restrictScalars R
+  map_coact := by
+    ext z
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, baseTensor_coact,
+      LinearMap.restrictScalars_apply, ← LinearMap.rTensor_def, LinearEquiv.coe_toLinearMap]
+    induction z with
+    | add z w hz hw => simp only [map_add, hz, hw]
+    | tmul a n =>
+      rw [baseTensorCoact_tmul_eq_combine, combine_lid, TensorProduct.lid_tmul, coact_smul_eq_act]
+
+@[simp]
+theorem baseTensorLid_toLinearMap : (baseTensorLid R H A N).toLinearMap =
+    (TensorProduct.lid A N).toLinearMap.restrictScalars R :=
+  (rfl)
+
+variable (R H A M) in
+/-- The right unit isomorphism is a morphism of comodules. -/
+noncomputable def baseTensorRid : Comodule.Hom R H (M ⊗[A] A) M where
+  toLinearMap := (TensorProduct.rid A M).toLinearMap.restrictScalars R
+  map_coact := by
+    ext z
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, baseTensor_coact,
+      LinearMap.restrictScalars_apply, ← LinearMap.rTensor_def, LinearEquiv.coe_toLinearMap]
+    induction z with
+    | add z w hz hw => simp only [map_add, hz, hw]
+    | tmul m a =>
+      rw [baseTensorCoact_tmul_eq_combine, combine_rid, TensorProduct.rid_tmul, coact_smul_eq_act]
+
+@[simp]
+theorem baseTensorRid_toLinearMap : (baseTensorRid R H A M).toLinearMap =
+    (TensorProduct.rid A M).toLinearMap.restrictScalars R :=
+  (rfl)
 
 section Assoc
 
@@ -229,29 +337,29 @@ variable [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P] [Como
 
 attribute [local instance] isRelativeHopfModule_baseTensor
 
-/-- The associator respects the coactions. -/
-theorem baseTensorCoact_assoc (z : (M ⊗[A] N) ⊗[A] P) :
-    baseTensorCoact R H A M (N ⊗[A] P) (TensorProduct.assoc A M N P z) =
-      ((TensorProduct.assoc A M N P).toLinearMap.restrictScalars R).rTensor H
-        (baseTensorCoact R H A (M ⊗[A] N) P z) := by
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul z p =>
+variable (R H A M N P) in
+/-- The associator is a morphism of comodules. -/
+noncomputable def baseTensorAssoc :
+    Comodule.Hom R H ((M ⊗[A] N) ⊗[A] P) (M ⊗[A] (N ⊗[A] P)) where
+  toLinearMap := (TensorProduct.assoc A M N P).toLinearMap.restrictScalars R
+  map_coact := by
+    ext z
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, baseTensor_coact, baseTensor_coact,
+      LinearMap.restrictScalars_apply, ← LinearMap.rTensor_def, LinearEquiv.coe_toLinearMap]
     induction z with
-    | add z w hz hw => simp only [TensorProduct.add_tmul, map_add, hz, hw]
-    | tmul m n =>
-      rw [TensorProduct.assoc_tmul, baseTensorCoact_tmul, baseTensorCoact_tmul, baseTensor_coact,
-        baseTensor_coact, baseTensorCoact_tmul, baseTensorCoact_tmul]
-      induction coact (R := R) (C := H) m with
-      | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-      | tmul m h =>
-        induction coact (R := R) (C := H) n with
-        | add x y hx hy =>
-          simp only [map_add, TensorProduct.add_tmul, TensorProduct.tmul_add, hx, hy]
-        | tmul n h' =>
-          induction coact (R := R) (C := H) p with
-          | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-          | tmul p h'' => simp [mul_assoc]
+    | add z w hz hw => simp only [map_add, hz, hw]
+    | tmul z p =>
+      induction z with
+      | add z w hz hw => simp only [TensorProduct.add_tmul, map_add, hz, hw]
+      | tmul m n =>
+        rw [TensorProduct.assoc_tmul, baseTensorCoact_tmul_eq_combine,
+          baseTensorCoact_tmul_eq_combine, baseTensor_coact, baseTensor_coact,
+          baseTensorCoact_tmul_eq_combine, baseTensorCoact_tmul_eq_combine, combine_assoc]
+
+@[simp]
+theorem baseTensorAssoc_toLinearMap : (baseTensorAssoc R H A M N P).toLinearMap =
+    (TensorProduct.assoc A M N P).toLinearMap.restrictScalars R :=
+  (rfl)
 
 end Assoc
 

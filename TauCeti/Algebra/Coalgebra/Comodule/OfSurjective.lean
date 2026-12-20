@@ -11,12 +11,14 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Basic
 # Comodule structures along surjective linear maps
 
 Let `M` be a right comodule over a coalgebra `C`, and let `f : M → N` be a surjective linear map. If
-a linear map `δ : N → N ⊗ C` satisfies `δ ∘ f = (f ⊗ id) ∘ coact`, then `δ` is a coaction on `N`.
-The comodule laws do not need a separate proof.
+a linear map `δ : N → N ⊗ C` satisfies `(f ⊗ id) ∘ coact = δ ∘ f`, then `δ` is a coaction on `N`,
+and `f` is a morphism of comodules. The comodule laws do not need a separate proof. The quotient by
+a subcomodule and the tensor product of relative Hopf modules are obtained in this way.
 
 ## Main definitions
 
 * `TauCeti.Comodule.ofSurjective`: the comodule structure on `N` with the coaction `δ`.
+* `TauCeti.Comodule.ofSurjectiveHom`: the map `f` as a morphism of comodules.
 -/
 
 public section
@@ -33,36 +35,60 @@ linear map `δ` that is compatible with the coaction along `f`. It is not an ins
 module can carry many coactions. -/
 @[expose, implicit_reducible]
 def ofSurjective (f : M →ₗ[R] N) (hf : Function.Surjective f) (δ : N →ₗ[R] N ⊗[R] C)
-    (h : δ ∘ₗ f = f.rTensor C ∘ₗ coact) : Comodule R C N where
+    (h : TensorProduct.map f LinearMap.id ∘ₗ coact = δ ∘ₗ f) : Comodule R C N where
   coact := δ
   coassoc := by
+    have h₁ : (TensorProduct.assoc R N C C).toLinearMap ∘ₗ (f.rTensor C).rTensor C =
+        f.rTensor (C ⊗[R] C) ∘ₗ (TensorProduct.assoc R M C C).toLinearMap :=
+      TensorProduct.ext_threefold fun _ _ _ ↦ by simp
+    rw [← LinearMap.rTensor_def] at h
     refine LinearMap.cancel_right hf |>.1 ?_
-    have h₁ (z : M ⊗[R] C) : TensorProduct.assoc R N C C (δ.rTensor C (f.rTensor C z)) =
-        f.rTensor (C ⊗[R] C) (TensorProduct.assoc R M C C (coact.rTensor C z)) := by
-      rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, h]
-      induction z with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul m c =>
-        simp only [LinearMap.rTensor_tmul, LinearMap.comp_apply]
-        induction coact (R := R) (C := C) m with
-        | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-        | tmul m' c' => simp
-    refine LinearMap.ext fun m ↦ ?_
-    have hm : δ (f m) = f.rTensor C (coact m) := LinearMap.congr_fun h m
-    have hc := LinearMap.congr_fun (coassoc (R := R) (C := C) (M := M)) m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc ⊢
-    rw [hm, h₁, hc]
-    exact LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor _ _ _).trans
-      (LinearMap.lTensor_comp_rTensor _ _ _).symm) _
+    calc
+      _ = (TensorProduct.assoc R N C C).toLinearMap ∘ₗ (δ ∘ₗ f).rTensor C ∘ₗ coact := by
+        rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← h, ← LinearMap.comp_assoc (coact),
+          ← LinearMap.rTensor_comp, ← h]
+      _ = f.rTensor (C ⊗[R] C) ∘ₗ
+          (TensorProduct.assoc R M C C).toLinearMap ∘ₗ coact.rTensor C ∘ₗ coact := by
+        rw [← h, LinearMap.rTensor_comp, LinearMap.comp_assoc, ← LinearMap.comp_assoc, h₁,
+          LinearMap.comp_assoc]
+      _ = _ := by
+        rw [coassoc, ← LinearMap.comp_assoc, LinearMap.rTensor_comp_lTensor,
+          ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_assoc, h, LinearMap.comp_assoc]
   lTensor_counit_comp_coact := by
-    refine LinearMap.cancel_right hf |>.1 (LinearMap.ext fun m ↦ ?_)
-    have hm : δ (f m) = f.rTensor C (coact m) := LinearMap.congr_fun h m
-    have hc := LinearMap.congr_fun (lTensor_counit_comp_coact (R := R) (C := C) (M := M)) m
-    simp only [LinearMap.comp_apply] at hc ⊢
-    rw [hm]
-    refine (LinearMap.congr_fun ((LinearMap.lTensor_comp_rTensor _ _ _).trans
-      (LinearMap.rTensor_comp_lTensor _ _ _).symm) _).trans ?_
-    rw [LinearMap.comp_apply, hc]
+    rw [← LinearMap.rTensor_def] at h
+    refine LinearMap.cancel_right hf |>.1 ?_
+    rw [LinearMap.comp_assoc, ← h, ← LinearMap.comp_assoc, LinearMap.lTensor_comp_rTensor,
+      ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_assoc, lTensor_counit_comp_coact]
+    ext m
     simp
+
+section
+
+variable (f : M →ₗ[R] N) (hf : Function.Surjective f) (δ : N →ₗ[R] N ⊗[R] C)
+  (h : TensorProduct.map f LinearMap.id ∘ₗ coact = δ ∘ₗ f)
+
+/-- The coaction of `TauCeti.Comodule.ofSurjective` is `δ`. -/
+theorem ofSurjective_coact :
+    letI := ofSurjective f hf δ h
+    coact (R := R) (C := C) (M := N) = δ :=
+  rfl
+
+/-- The surjection is a morphism of comodules onto `TauCeti.Comodule.ofSurjective`. -/
+@[expose]
+def ofSurjectiveHom :
+    letI := ofSurjective f hf δ h
+    Hom R C M N :=
+  letI := ofSurjective f hf δ h
+  { toLinearMap := f
+    map_coact := h }
+
+/-- The underlying linear map of `TauCeti.Comodule.ofSurjectiveHom` is the surjection. -/
+@[simp]
+theorem ofSurjectiveHom_toLinearMap :
+    letI := ofSurjective f hf δ h
+    (ofSurjectiveHom f hf δ h).toLinearMap = f :=
+  rfl
+
+end
 
 end TauCeti.Comodule
