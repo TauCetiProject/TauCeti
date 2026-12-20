@@ -33,6 +33,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 
 * `ContDiffWithinAt.hasDerivAt_iteratedDerivWithin`: the pointwise statement.
 * `ContDiffOn.hasDerivAt_iteratedDerivWithin`: the same, from smoothness on all of `s`.
+* `ContDiffAt.hasDerivAt_iteratedDeriv`: the same for the iterated derivatives themselves, from
+  smoothness at the point.
 * `ContDiffOn.iteratedDerivWithin_eq_of_isOpen`: for a function smooth on an open set `s`, the
   iterated derivatives within any uniquely differentiable set `t` agree with those within `s` on
   `s ∩ t`.
@@ -103,6 +105,13 @@ theorem ContDiffOn.hasDerivAt_iteratedDerivWithin (hg : ContDiffOn 𝕜 n g s) (
     (hx : s ∈ 𝓝 x) :
     HasDerivAt (iteratedDerivWithin k g s) (iteratedDerivWithin (k + 1) g s x) x :=
   (hg x (mem_of_mem_nhds hx)).hasDerivAt_iteratedDerivWithin hk hx
+
+/-- If `g` is `C^n` at `x`, then for `k < n` the `k`-th iterated derivative has derivative at `x`
+equal to the `(k+1)`-th iterated derivative. -/
+theorem ContDiffAt.hasDerivAt_iteratedDeriv (hg : ContDiffAt 𝕜 n g x) (hk : k < n) :
+    HasDerivAt (iteratedDeriv k g) (iteratedDeriv (k + 1) g x) x := by
+  simpa only [iteratedDerivWithin_univ] using
+    hg.contDiffWithinAt.hasDerivAt_iteratedDerivWithin hk Filter.univ_mem
 
 /-- If `g` is `C^n` on an open set `s` and `k ≤ n`, then at a point `x ∈ s` the `k`-th iterated
 derivative within any uniquely differentiable set `t ∋ x` agrees with that within `s`: both are the
