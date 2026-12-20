@@ -18,7 +18,7 @@ import Mathlib.Analysis.Normed.Module.Convex
 /-!
 # Fréchet superdifferentials and subdifferentials
 
-For a real function `u` on a real normed space `V` and a point `x`, the *Fréchet
+For a real function `u` on a real seminormed space `V` and a point `x`, the *Fréchet
 superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` with
 
 `u y ≤ u x + p (y - x) + o(‖y - x‖)` as `y → x`,
@@ -96,7 +96,9 @@ open scoped Topology InnerProductSpace Pointwise
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+section Seminormed
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
   {u v φ : V → ℝ} {x : V} {p q : V →L[ℝ] ℝ}
 
 /-- The **Fréchet superdifferential** `D⁺u(x)` of `u : V → ℝ` at `x`: the continuous linear
@@ -470,6 +472,12 @@ theorem mem_frechetSubdifferential_iff_exists_isLocalMin :
   · dsimp only at hy ⊢
     linarith
 
+end Seminormed
+
+section Normed
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {u : V → ℝ}
+
 /-! ### Density -/
 
 /-- For `u` continuous on an open subset `Ω` of a finite-dimensional space, the points of `Ω` at
@@ -544,5 +552,7 @@ theorem frechetSuperdifferential_norm_zero [Nontrivial V] :
   eq_empty_of_forall_notMem fun p hp ↦ not_differentiableAt_norm_zero V <|
     differentiableAt_iff_nonempty_frechetSuperdifferential_and_nonempty_frechetSubdifferential.2
       ⟨⟨p, hp⟩, ⟨0, by simp⟩⟩
+
+end Normed
 
 end TauCeti
