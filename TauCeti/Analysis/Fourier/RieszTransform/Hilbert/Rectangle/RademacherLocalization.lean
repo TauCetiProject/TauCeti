@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Randomized
-public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
-public import TauCeti.Analysis.Fourier.Multiplier.Average
+public import TauCeti.Analysis.Fourier.Multiplier.Indicator
 
 /-!
 # Operator-valued averages of randomized rectangular projections
@@ -24,9 +23,15 @@ the rectangle. The rectangles may overlap, have unrelated side lengths, or be em
 Independent uniform phases are used throughout, and the constants do not depend on the
 number of projections. The parameter measure may be infinite.
 
-The coefficient estimates use `TauCeti.RadBound.eLpNorm_sum_apply_prod_le` and
-`TauCeti.FourierMultiplierBound.randomized_rectangleProjection_le`; their parameter
-integrals use `TauCeti.eLpNorm_sum_fourierInv_integral_symbol_apply_le`.
+The rectangular estimates adapt the interval estimates
+`RadBound.randomized_intervalProjection_le`,
+`RadBound.randomized_intervalProjection_le_of_codomain` in
+`TauCeti.Analysis.Fourier.RieszTransform.Hilbert.RademacherLocalization`, and
+`eLpNorm_sum_fourierInv_integral_intervalProjection_le_of_bound` in
+`TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Averaging`, including its joint-measurability
+argument. The shared coefficient and averaging arguments are now provided by
+`TauCeti.Analysis.Fourier.Multiplier.Indicator`; the unweighted rectangular bound is
+`FourierMultiplierBound.randomized_rectangleProjection_le`.
 
 ## References
 
@@ -63,16 +68,19 @@ theorem RadBound.randomized_rectangleProjection_le
         (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  have hi (i : ι) :=
-    (isFourierSymbol_rectangleProjectionSymbol (X := X) (a i) (b i)).integrable_apply (hg i)
-  simp_rw [(A _).fourierInv_comp (hi _)]
-  have h := hA.eLpNorm_sum_apply_prod_le (ν := ν) (σ := volume) A hAs
-    (fun i ↦ 𝓕⁻ (fun ξ ↦ rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ)))
-    (fun i ↦ (hi i).continuous_fourierInv.aestronglyMeasurable)
-  rw [ENNReal.ofReal_toReal hp_top] at h
-  exact h.trans (by
-    simpa only [ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc] using
-      mul_le_mul_right (hX.randomized_rectangleProjection_le hp a b g hg hgp) (K : ℝ≥0∞))
+  classical
+  have heq (i : ι) (ξ : EuclideanSpace ℝ d) :
+      rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ) =
+        {η : EuclideanSpace ℝ d | ∀ j, a i j < η j ∧ η j < b i j}.indicator (g i) ξ := by
+    by_cases hξ : ∀ j, a i j < ξ j ∧ ξ j < b i j <;> simp [hξ]
+  simpa only [heq] using
+    hA.randomized_indicator_le (ν := ν) hp_top A hAs
+      (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g (fun i ↦ by
+        simpa only [heq] using
+          (isFourierSymbol_rectangleProjectionSymbol (X := X) (a i) (b i)).integrable_apply
+            (hg i)) (by
+        simpa only [heq, ENNReal.coe_pow] using
+          hX.randomized_rectangleProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Rectangular projections may act on the output fibre instead. Only its line Hilbert
 bound is needed for the same randomized operator-coefficient estimate. -/
@@ -90,46 +98,36 @@ theorem RadBound.randomized_rectangleProjection_le_of_codomain
         (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
+  classical
   have heq (i : ι) (ξ : EuclideanSpace ℝ d) :
-      A i (rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ)) =
-        rectangleProjectionSymbol Y (a i) (b i) ξ (A i (g i ξ)) := by
-    simp only [rectangleProjectionSymbol_apply]
-    split_ifs <;> simp_all
-  simp_rw [heq]
-  have hi (i : ι) : Integrable (fun ξ ↦ A i (g i ξ)) := (A i).integrable_comp (hg i)
-  have hip (i : ι) : MemLp (𝓕⁻ (fun ξ ↦ A i (g i ξ))) p volume := by
-    rw [funext ((A i).fourierInv_comp (hg i))]
-    exact (A i).comp_memLp' (hgp i)
-  have h := hY.randomized_rectangleProjection_le (ν := ν) hp a b
-    (fun i ξ ↦ A i (g i ξ)) hi hip
-  simp_rw [(A _).fourierInv_comp (hg _)] at h
-  have hrad := hA.eLpNorm_sum_apply_prod_le (ν := ν) (σ := volume) A hAs
-    (fun i ↦ 𝓕⁻ (g i)) (fun i ↦ (hg i).continuous_fourierInv.aestronglyMeasurable)
-  rw [ENNReal.ofReal_toReal hp_top] at hrad
-  exact h.trans (by
-    simpa only [ENNReal.coe_mul, ENNReal.coe_pow, mul_left_comm, mul_assoc] using
-      mul_le_mul_right hrad (C ^ Fintype.card d : ℝ≥0∞))
+      rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ) =
+        {η : EuclideanSpace ℝ d | ∀ j, a i j < η j ∧ η j < b i j}.indicator (g i) ξ := by
+    by_cases hξ : ∀ j, a i j < ξ j ∧ ξ j < b i j <;> simp [hξ]
+  have heqY (f : EuclideanSpace ℝ d → Y) (i : ι) (ξ : EuclideanSpace ℝ d) :
+      rectangleProjectionSymbol Y (a i) (b i) ξ (f ξ) =
+        {η : EuclideanSpace ℝ d | ∀ j, a i j < η j ∧ η j < b i j}.indicator f ξ := by
+    by_cases hξ : ∀ j, a i j < ξ j ∧ ξ j < b i j <;> simp [hξ]
+  simpa only [heq] using
+    hA.randomized_indicator_le_of_codomain (ν := ν) hp_top A hAs
+      (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g hg hgp
+      (fun f hf hfp ↦ by
+        simpa only [heqY, ENNReal.coe_pow] using
+          hY.randomized_rectangleProjection_le (ν := ν) hp a b f hf hfp)
 
-omit [Fintype d] [CompleteSpace X] [CompleteSpace Y] in
-private theorem stronglyMeasurable_operator_rectangle [Countable d]
+omit [Fintype d] [CompleteSpace X] in
+private theorem measurableSet_parameter_rectangle [Countable d]
     {α : Type*} [MeasurableSpace α]
     (a b : α → d → ℝ) (ha : ∀ j, Measurable (fun t ↦ a t j))
-    (hb : ∀ j, Measurable (fun t ↦ b t j))
-    (A : α → X →L[ℂ] Y) (hA : StronglyMeasurable A) :
-    StronglyMeasurable (fun z : α × EuclideanSpace ℝ d ↦
-      (A z.1).comp (rectangleProjectionSymbol X (a z.1) (b z.1) z.2)) := by
-  have hs : MeasurableSet {z : α × EuclideanSpace ℝ d |
+    (hb : ∀ j, Measurable (fun t ↦ b t j)) :
+    MeasurableSet {z : α × EuclideanSpace ℝ d |
       ∀ j, a z.1 j < z.2 j ∧ z.2 j < b z.1 j} := by
-    rw [Set.ofPred_forall]
-    apply MeasurableSet.iInter
-    intro j
-    have hj : Measurable (fun z : α × EuclideanSpace ℝ d ↦ z.2 j) :=
-      ((measurable_pi_apply j).comp (WithLp.measurable_ofLp 2 (d → ℝ))).comp measurable_snd
-    exact (measurableSet_lt ((ha j).comp measurable_fst) hj).inter
-      (measurableSet_lt hj ((hb j).comp measurable_fst))
-  simp only [rectangleProjectionSymbol_apply, apply_ite,
-    ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_zero]
-  exact (hA.comp_measurable measurable_fst).ite hs stronglyMeasurable_const
+  rw [Set.ofPred_forall]
+  apply MeasurableSet.iInter
+  intro j
+  have hj : Measurable (fun z : α × EuclideanSpace ℝ d ↦ z.2 j) :=
+    ((measurable_pi_apply j).comp (WithLp.measurable_ofLp 2 (d → ℝ))).comp measurable_snd
+  exact (measurableSet_lt ((ha j).comp measurable_fst) hj).inter
+    (measurableSet_lt hj ((hb j).comp measurable_fst))
 
 /-- Integrating Rademacher-bounded operator coefficients against independently varying
 rectangular projections costs the integral of their common bound times the dimension-th
@@ -157,21 +155,12 @@ theorem eLpNorm_sum_fourierInv_integral_operator_rectangleProjection_le
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  let m (i : ι) (t : α) (ξ : EuclideanSpace ℝ d) :=
-    (A i t).comp (rectangleProjectionSymbol X (a i t) (b i t) ξ)
   have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
   have hAB : ∀ᵐ t ∂μ, ∀ i, ‖A i t‖ ≤ B t :=
     hrad.mono fun t ht i ↦ ht.norm_le hpos (mem_range_self i)
-  have hmB (i : ι) : ∀ᵐ z ∂μ.prod volume, ‖m i z.1 z.2‖ ≤ B z.1 := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hAB] with z hz
-    simp only [m, rectangleProjectionSymbol_apply, apply_ite,
-      ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_zero]
-    split_ifs
-    · exact hz i
-    · simp
   have hslice : ∀ᵐ t ∂μ,
       eLpNorm (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
-        𝓕⁻ (fun ξ ↦ m i t ξ (g i ξ)) z.1) p
+        𝓕⁻ (fun ξ ↦ A i t (rectangleProjectionSymbol X (a i t) (b i t) ξ (g i ξ))) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) ≤
       (B t * C ^ Fintype.card d : ℝ≥0) * eLpNorm
         (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦
@@ -184,13 +173,13 @@ theorem eLpNorm_sum_fourierInv_integral_operator_rectangleProjection_le
     · exact ht.randomized_rectangleProjection_le_of_codomain (ν := ν) hY hp hp_top
         (fun i ↦ A i t) (fun i ↦ mem_range_self i)
         (fun i ↦ a i t) (fun i ↦ b i t) g hg hgp
-  have hbound := eLpNorm_sum_fourierInv_integral_symbol_apply_le hp m
-    (fun i ↦ stronglyMeasurable_operator_rectangle (a i) (b i) (ha i) (hb i) (A i) (hA i))
-    (fun _ t ↦ B t) (fun _ ↦ hB) hmB g hg hslice
-  have hmeas : AEMeasurable (fun t ↦ (B t : ℝ≥0∞)) μ := by
-    simpa only [ENNReal.ofReal_coe_nnreal] using hB.aestronglyMeasurable.aemeasurable.ennreal_ofReal
-  refine hbound.trans_eq ?_
-  simp only [ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc, lintegral_mul_const'' _ hmeas]
-  ac_rfl
+  have hbound := eLpNorm_sum_fourierInv_integral_indicator_le_of_bound hp
+    (fun i t ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i t j < ξ j ∧ ξ j < b i t j})
+    (fun i ↦ measurableSet_parameter_rectangle (a i) (b i) (ha i) (hb i))
+    A hA B hB hAB g hg
+    (by simpa [rectangleProjectionSymbol_apply, indicator, apply_ite, ite_apply,
+      ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc] using hslice)
+  simpa [rectangleProjectionSymbol_apply, indicator, apply_ite, ite_apply,
+    mul_left_comm, mul_assoc] using hbound
 
 end TauCeti

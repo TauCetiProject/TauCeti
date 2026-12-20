@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Averaging
-public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-!
@@ -52,16 +51,15 @@ theorem RadBound.randomized_intervalProjection_le
       (K * C : ℝ≥0) * eLpNorm (fun z : ℝ × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  have hi (i : ι) :=
-    (isFourierSymbol_intervalProjectionSymbol (X := X) (a i) (b i)).integrable_apply (hg i)
-  simp_rw [(A _).fourierInv_comp (hi _)]
-  have h := hA.eLpNorm_sum_apply_prod_le (ν := ν) (σ := volume) A hAs
-    (fun i ↦ 𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X (a i) (b i) ξ (g i ξ)))
-    (fun i ↦ (hi i).continuous_fourierInv.aestronglyMeasurable)
-  rw [ENNReal.ofReal_toReal hp_top] at h
-  exact h.trans (by
-    simpa only [ENNReal.coe_mul, mul_assoc] using
-      mul_le_mul_right (hX.randomized_intervalProjection_le hp a b g hg hgp) (K : ℝ≥0∞))
+  classical
+  simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+    hA.randomized_indicator_le (ν := ν) hp_top A hAs
+      (fun i ↦ Ioo (a i) (b i)) g (fun i ↦ by
+        simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+          (isFourierSymbol_intervalProjectionSymbol (X := X) (a i) (b i)).integrable_apply
+            (hg i)) (by
+        simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+          hX.randomized_intervalProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Interval projections may instead act on the output space; only its Hilbert bound
 is needed for the same randomized operator-coefficient estimate. -/
@@ -78,25 +76,12 @@ theorem RadBound.randomized_intervalProjection_le_of_codomain
       (K * C : ℝ≥0) * eLpNorm (fun z : ℝ × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  have heq (i : ι) (ξ : ℝ) :
-      A i (intervalProjectionSymbol X (a i) (b i) ξ (g i ξ)) =
-        intervalProjectionSymbol Y (a i) (b i) ξ (A i (g i ξ)) := by
-    simp only [intervalProjectionSymbol_apply]
-    split_ifs <;> simp_all
-  simp_rw [heq]
-  have hi (i : ι) : Integrable (fun ξ ↦ A i (g i ξ)) := (A i).integrable_comp (hg i)
-  have hip (i : ι) : MemLp (𝓕⁻ (fun ξ ↦ A i (g i ξ))) p volume := by
-    rw [funext ((A i).fourierInv_comp (hg i))]
-    exact (A i).comp_memLp' (hgp i)
-  have h := hY.randomized_intervalProjection_le (ν := ν) hp a b
-    (fun i ξ ↦ A i (g i ξ)) hi hip
-  simp_rw [(A _).fourierInv_comp (hg _)] at h
-  have hrad := hA.eLpNorm_sum_apply_prod_le (ν := ν) (σ := volume) A hAs
-    (fun i ↦ 𝓕⁻ (g i)) (fun i ↦ (hg i).continuous_fourierInv.aestronglyMeasurable)
-  rw [ENNReal.ofReal_toReal hp_top] at hrad
-  exact h.trans (by
-    simpa only [ENNReal.coe_mul, mul_left_comm, mul_assoc] using
-      mul_le_mul_right hrad (C : ℝ≥0∞))
+  classical
+  simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+    hA.randomized_indicator_le_of_codomain (ν := ν) hp_top A hAs
+      (fun i ↦ Ioo (a i) (b i)) g hg hgp (fun f hf hfp ↦ by
+        simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+          hY.randomized_intervalProjection_le (ν := ν) hp a b f hf hfp)
 
 private theorem randomized_operator_interval_le
     (hH : FourierMultiplierBound p
