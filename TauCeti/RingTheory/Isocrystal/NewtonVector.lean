@@ -10,8 +10,10 @@ public import Mathlib.Algebra.Order.Ring.Rat
 public import Mathlib.Data.Fintype.Pi
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 import Mathlib.Algebra.Order.Field.Rat
+import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Rat.Floor
+import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -50,6 +52,12 @@ builds on the dominance order and the pairing with `2ρ` of
   groups the sums of these pairings agree only for `ν = μ`
   (`TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`).
 
+Reversing the order of the slopes and changing their signs, `ν ↦ (-νₙ₋₁₋ᵢ)ᵢ`, maps Newton vectors
+to Newton vectors and is an involution (`TauCeti.isNewtonVector_neg_comp_rev_iff`). It preserves
+and reflects the dominance order, so it maps the set of Newton vectors `ν ≼ μ` onto the set of
+Newton vectors `ν ≼ μ'` with `μ' = (-μₙ₋₁₋ᵢ)ᵢ`
+(`TauCeti.neg_comp_rev_mem_admissibleNewtonVectors_iff`).
+
 For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the basic vector
 `(1/2, 1/2)` (`TauCeti.admissibleNewtonVectors_one_zero`), with pairings `1` and `0`; the vector
 `(1/2, 0)` is not a Newton vector, since the slope `1/2` would occur only once.
@@ -66,6 +74,10 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
 * `TauCeti.IsNewtonVector.exists_int_factorial_mul_eq`: `n! νᵢ` is an integer.
 * `TauCeti.IsNewtonVector.exists_int_eq_of_card_eq_one`: a slope of multiplicity one is an
   integer.
+* `TauCeti.IsNewtonVector.neg_comp_rev`, `TauCeti.isNewtonVector_neg_comp_rev_iff`: reversal with a
+  change of sign preserves Newton vectors, and is an involution.
+* `TauCeti.neg_comp_rev_mem_admissibleNewtonVectors_iff`: reversal with a change of sign
+  identifies the Newton vectors dominated by `μ` with those dominated by the reversed negative.
 * `TauCeti.finite_admissibleNewtonVectors`: for every integral vector `μ`, the Newton vectors
   `ν ≼ μ` form a finite set; for decreasing `μ` this is `B(GL_n, μ)`.
 * `TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`: for Newton vectors `ν_w ≼ μ_w`,
@@ -211,5 +223,43 @@ theorem admissibleNewtonVectors_one_zero :
         ext i; fin_cases i <;> simp
       rw [this, isNewtonVector_const_iff]
       exact ⟨1, by norm_num⟩
+
+/-! ### Reversal with a change of sign -/
+
+/-- **Reversal with a change of sign preserves Newton vectors.** If `ν` is a Newton vector, then
+so is `i ↦ -ν (n - 1 - i)`: the slopes decrease again, and the multiplicity of each slope is
+unchanged. -/
+theorem IsNewtonVector.neg_comp_rev {ν : Fin n → ℚ} (hν : IsNewtonVector ν) :
+    IsNewtonVector fun i ↦ -ν i.rev := by
+  refine ⟨fun i j hij ↦ neg_le_neg (hν.antitone (Fin.rev_anti hij)), fun i ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hν.exists_int_card_mul_eq i.rev
+  -- the reversal matches the indices of the slope `-ν i.rev` with those of the slope `ν i.rev`
+  have hcard : #{j : Fin n | -ν j.rev = -ν i.rev} = #{j | ν j = ν i.rev} :=
+    card_equiv Fin.revPerm fun j ↦ by simp
+  have h2 : (#{j : Fin n | -ν j.rev = -ν i.rev} : ℚ) * ν i.rev = z := by
+    rw [hcard]
+    exact hz
+  refine ⟨-z, ?_⟩
+  -- state the goal with the reversed negative written out, so that `rw` finds the multiplicity
+  show (#{j : Fin n | -ν j.rev = -ν i.rev} : ℚ) * -ν i.rev = ((-z : ℤ) : ℚ)
+  rw [Int.cast_neg, mul_neg, h2]
+
+/-- Reversal with a change of sign is an involution that preserves and reflects Newton vectors:
+`ν` is a Newton vector exactly when `i ↦ -ν (n - 1 - i)` is. -/
+theorem isNewtonVector_neg_comp_rev_iff {ν : Fin n → ℚ} :
+    IsNewtonVector (fun i ↦ -ν i.rev) ↔ IsNewtonVector ν :=
+  ⟨fun h ↦ by simpa only [neg_neg, Fin.rev_rev] using h.neg_comp_rev,
+    IsNewtonVector.neg_comp_rev⟩
+
+/-- **Reversal with a change of sign transports the admissible set.** A vector `ν` is a Newton
+vector dominated by `μ` exactly when `i ↦ -ν (n - 1 - i)` is a Newton vector dominated by
+`i ↦ -μ (n - 1 - i)`. -/
+theorem neg_comp_rev_mem_admissibleNewtonVectors_iff {μ : Fin n → ℤ} {ν : Fin n → ℚ} :
+    (fun i ↦ -ν i.rev) ∈ admissibleNewtonVectors (fun i ↦ -μ i.rev) ↔
+      ν ∈ admissibleNewtonVectors μ := by
+  rw [mem_admissibleNewtonVectors, mem_admissibleNewtonVectors]
+  exact and_congr isNewtonVector_neg_comp_rev_iff
+    (by simpa only [Int.cast_neg] using
+      dominates_neg_comp_rev_iff (a := ν) (g := fun i ↦ (μ i : ℚ)))
 
 end TauCeti

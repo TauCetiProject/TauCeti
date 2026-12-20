@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Matrices with a simple zero modulo a maximal ideal
@@ -56,9 +57,18 @@ a `j`-th power has multiplicity divisible by `j`.
   The simp lemmas `Matrix.hasSimpleZero_map_iff` and `Matrix.hasSimpleZero_self_iff` state this for
   the image of a given `M`, and for `M` itself over `R`.
 * `Matrix.hasSimpleZero_conj_iff`: conjugation by `GL_n(R)` preserves simple zeros.
-* `Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`, `Matrix.hasSimpleZero_diagonal_mulSingle`:
+* `Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`,
+  `Matrix.forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock`,
+  `Matrix.hasSimpleZero_diagonal_mulSingle`:
   matrices of block shape `(0 ∗; 0 g')` modulo the maximal ideal, with `g'` invertible, have a
-  simple zero.
+  simple zero; `Matrix.isUnit_det_map_residue_iff`,
+  `Matrix.toBlock_mul_map_residue_of_forall_mem_maximalIdeal`,
+  `Matrix.GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal`,
+  `Matrix.isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal`,
+  `Matrix.forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_left`, and
+  `Matrix.forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_right` show that this block shape is
+  preserved under matrix multiplication and under left and right multiplication by matrices whose
+  `i`-th column has off-diagonal entries in the maximal ideal and invertible complementary block.
 * `Matrix.HasSimpleZero.charpoly_ne_pow`: over a nontrivial ring, the characteristic polynomial of
   a matrix with a simple zero is no `j`-th power for `j > 1`.
 
@@ -115,6 +125,79 @@ theorem rootMultiplicity_zero_charpoly_map_residue_eq_one_iff (M : Matrix n n R)
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
   rw [rootMultiplicity_zero_charpoly_eq_one_iff, h_det, residue_eq_zero_iff, charpoly_map,
     coeff_map, residue_ne_zero_iff_isUnit]
+
+/-- Over a local ring, reducing a square matrix modulo the maximal ideal has unit determinant if
+and only if the matrix itself has unit determinant. -/
+theorem isUnit_det_map_residue_iff (M : Matrix n n R) :
+    IsUnit (M.map (residue R)).det ↔ IsUnit M.det := by
+  rw [← isUnit_map_iff (residue R), RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- If the off-diagonal entries of column `i` of `A` lie in the maximal ideal, then taking the
+`(· ≠ i)`-block modulo the maximal ideal is multiplicative on `A * B`. -/
+theorem toBlock_mul_map_residue_of_forall_mem_maximalIdeal {i : n} {A B : Matrix n n R}
+    (hA : ∀ a, a ≠ i → A a i ∈ maximalIdeal R) :
+    ((A * B).toBlock (· ≠ i) (· ≠ i)).map (residue R) =
+      (A.toBlock (· ≠ i) (· ≠ i)).map (residue R) *
+        (B.toBlock (· ≠ i) (· ≠ i)).map (residue R) := by
+  rw [toBlock_mul_eq_add (· ≠ i) (· ≠ i) (· ≠ i), Matrix.map_add (hf := map_add _), Matrix.map_mul,
+    Matrix.map_mul]
+  have hzero : (A.toBlock (· ≠ i) (fun j ↦ ¬j ≠ i)).map (residue R) = 0 := by
+    ext ⟨a, ha⟩ ⟨b, hb⟩
+    simp [not_not.mp hb, residue_eq_zero_iff, hA a ha]
+  rw [hzero, Matrix.zero_mul, add_zero]
+
+/-- A matrix in `GL_n(R)` whose off-diagonal entries in column `i` lie in the maximal ideal has
+unit `(· ≠ i)`-block determinant. -/
+theorem GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal {i : n} {γ : GL n R}
+    (hγ : ∀ a, a ≠ i → (γ : Matrix n n R) a i ∈ maximalIdeal R) :
+    IsUnit ((γ : Matrix n n R).toBlock (· ≠ i) (· ≠ i)).det := by
+  have hmul : (((γ : Matrix n n R) * (γ⁻¹ : GL n R)).toBlock (· ≠ i) (· ≠ i)).map (residue R) =
+      1 := by
+    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+    ext ⟨a, _⟩ ⟨b, _⟩
+    simp [Matrix.one_apply]
+  rw [toBlock_mul_map_residue_of_forall_mem_maximalIdeal hγ] at hmul
+  rw [← isUnit_det_map_residue_iff]
+  exact isUnit_iff_exists_inv.mpr ⟨_, by rw [← det_mul, hmul, det_one]⟩
+
+/-- If the off-diagonal entries of column `i` of `A` lie in the maximal ideal and both `A` and `B`
+have unit `(· ≠ i)`-block determinant, then `A * B` has unit `(· ≠ i)`-block determinant. -/
+theorem isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal {i : n} {A B : Matrix n n R}
+    (hA_col : ∀ a, a ≠ i → A a i ∈ maximalIdeal R)
+    (hA_det : IsUnit (A.toBlock (· ≠ i) (· ≠ i)).det)
+    (hB_det : IsUnit (B.toBlock (· ≠ i) (· ≠ i)).det) :
+    IsUnit ((A * B).toBlock (· ≠ i) (· ≠ i)).det := by
+  rw [← isUnit_det_map_residue_iff,
+    toBlock_mul_map_residue_of_forall_mem_maximalIdeal hA_col, det_mul]
+  exact ((isUnit_det_map_residue_iff _).mpr hA_det).mul
+    ((isUnit_det_map_residue_iff _).mpr hB_det)
+
+/-- Left multiplication by a matrix whose off-diagonal entries in column `i` lie in the maximal
+ideal and whose `(· ≠ i)`-block has unit determinant preserves the block hypotheses of
+`Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`. -/
+theorem forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_left {i : n} {A B : Matrix n n R}
+    (hA_col : ∀ a, a ≠ i → A a i ∈ maximalIdeal R)
+    (hA_det : IsUnit (A.toBlock (· ≠ i) (· ≠ i)).det)
+    (hB_col : ∀ a, B a i ∈ maximalIdeal R)
+    (hB_det : IsUnit (B.toBlock (· ≠ i) (· ≠ i)).det) :
+    (∀ a, (A * B) a i ∈ maximalIdeal R) ∧ IsUnit ((A * B).toBlock (· ≠ i) (· ≠ i)).det :=
+  ⟨fun _ ↦ Ideal.sum_mem _ fun c _ ↦ Ideal.mul_mem_left _ _ (hB_col c),
+    isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal hA_col hA_det hB_det⟩
+
+/-- Right multiplication by a matrix whose off-diagonal entries in column `i` lie in the maximal
+ideal and whose `(· ≠ i)`-block has unit determinant preserves the block hypotheses of
+`Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`. -/
+theorem forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_right {i : n} {A B : Matrix n n R}
+    (hA_col : ∀ a, A a i ∈ maximalIdeal R)
+    (hA_det : IsUnit (A.toBlock (· ≠ i) (· ≠ i)).det)
+    (hB_col : ∀ a, a ≠ i → B a i ∈ maximalIdeal R)
+    (hB_det : IsUnit (B.toBlock (· ≠ i) (· ≠ i)).det) :
+    (∀ a, (A * B) a i ∈ maximalIdeal R) ∧ IsUnit ((A * B).toBlock (· ≠ i) (· ≠ i)).det :=
+  ⟨fun r ↦ Ideal.sum_mem _ fun c _ ↦ by
+      by_cases hci : c = i
+      · subst hci; exact Ideal.mul_mem_right _ _ (hA_col r)
+      · exact Ideal.mul_mem_left _ _ (hB_col c hci),
+    isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal (fun a _ ↦ hA_col a) hA_det hB_det⟩
 
 variable (R) {K : Type*} [CommRing K] [Algebra R K]
 
@@ -207,17 +290,12 @@ theorem HasSimpleZero.of_forall_mem_maximalIdeal {M : Matrix n n R} {i : n}
   exact isUnit_iff_ne_zero.mp (h_det.det_map_toSquareBlockProp (residue R))
 
 /-- For `ϖ` in the maximal ideal of `R`, the diagonal matrix `diag(1, …, ϖ, …, 1)`, with `ϖ` at the
-index `i`, has a simple zero. -/
-theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
-    HasSimpleZero R (diagonal (Pi.mulSingle i (algebraMap R K ϖ))) := by
-  have h_map : (diagonal (Pi.mulSingle i ϖ)).map (algebraMap R K) =
-      diagonal (Pi.mulSingle i (algebraMap R K ϖ)) := by
-    rw [diagonal_map (map_zero _)]
-    congr 1
-    ext j
-    exact Pi.apply_mulSingle (fun _ ↦ algebraMap R K) (fun _ ↦ map_one _) i ϖ j
-  rw [← h_map]
-  refine HasSimpleZero.of_forall_mem_maximalIdeal (i := i) (fun j ↦ ?_) ?_
+index `i`, has column `i` in the maximal ideal and unit determinant on the `(· ≠ i)`-block. -/
+theorem forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock {ϖ : R}
+    (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
+    (∀ j, diagonal (Pi.mulSingle i ϖ) j i ∈ maximalIdeal R) ∧
+      IsUnit ((diagonal (Pi.mulSingle i ϖ)).toBlock (· ≠ i) (· ≠ i)).det := by
+  refine ⟨fun j ↦ ?_, ?_⟩
   · obtain rfl | hj := eq_or_ne j i
     · simpa using hϖ
     · simp [diagonal_apply_ne _ hj]
@@ -227,6 +305,14 @@ theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) 
       exact Finset.prod_eq_one fun j _ ↦ Pi.mulSingle_eq_of_ne j.property _
     rw [h_block]
     exact isUnit_one
+
+/-- For `ϖ` in the maximal ideal of `R`, the diagonal matrix `diag(1, …, ϖ, …, 1)`, with `ϖ` at the
+index `i`, has a simple zero. -/
+theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
+    HasSimpleZero R (diagonal (Pi.mulSingle i (algebraMap R K ϖ))) := by
+  obtain ⟨h_col, h_det⟩ := forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock hϖ i
+  exact map_diagonal_mulSingle (map_zero (algebraMap R K)) (map_one _) i ϖ ▸
+    HasSimpleZero.of_forall_mem_maximalIdeal h_col h_det
 
 end LocalRing
 

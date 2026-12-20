@@ -76,7 +76,11 @@ gives Lions and Peetre's isometric isomorphism
 `Lᵖ(μ; S(X₀, X₁)) ≃ S(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
 
 (`TauCeti.CompatibleCouple.lpEquivBochnerMeanSpace`), for every measure `μ` and all exponents
-`1 ≤ p₀, p₁ ≤ ∞` with `p < ∞`. The complex-method counterpart of the inclusion is
+`1 ≤ p₀, p₁ ≤ ∞` with `p < ∞`. Its inverse sends an element of the second mean space of the
+Bochner couple to the same function, with values in `S(X₀, X₁)`
+(`TauCeti.CompatibleCouple.ofLp_toSum_compLp_lpEquivBochnerMeanSpace_symm`,
+`TauCeti.CompatibleCouple.lpEquivBochnerMeanSpace_symm_ofInter`). The complex-method counterpart
+of the inclusion is
 `TauCeti.CompatibleCouple.lpToBochnerComplexMethod`.
 
 ## References
@@ -559,6 +563,28 @@ theorem lpToBochnerMeanSpace_surjective [T2Space V] :
     Function.Surjective (C.lpToBochnerMeanSpace (μ := μ) hp hp_top) := by
   rw [← coe_lpEquivBochnerMeanSpace]
   exact (C.lpEquivBochnerMeanSpace hp hp_top).surjective
+
+/-- The inverse of `lpEquivBochnerMeanSpace` sends an element `z` of the second mean space of the
+Bochner couple to the function it is: with values taken in `X₀ + X₁`, its class in `L¹ + L^∞` is
+that of `z`. -/
+@[simp]
+theorem ofLp_toSum_compLp_lpEquivBochnerMeanSpace_symm [T2Space V]
+    (z : (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁) :
+    L1AddLinfty.ofLp (MeanSpace.toSum.compLp ((C.lpEquivBochnerMeanSpace hp hp_top).symm z)) =
+      (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (MeanSpace.toSumₗ z) := by
+  rw [← sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace hp hp_top, ← coe_lpEquivBochnerMeanSpace,
+    LinearIsometryEquiv.apply_symm_apply]
+
+/-- The inverse of `lpEquivBochnerMeanSpace` sends an element `u` of the intersection of the
+Bochner couple to the function `s ↦ v s`, with values in `X₀ ∩ X₁ ⊆ S(X₀, X₁)`, for any pointwise
+representative `v` of the first component of `u`. -/
+theorem lpEquivBochnerMeanSpace_symm_ofInter [T2Space V] (u : (C.bochnerCouple p₀ p₁ μ).inter)
+    {v : α → C.inter}
+    (hv : ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] fun s ↦ C.interFst (v s)) :
+    ⇑((C.lpEquivBochnerMeanSpace hp hp_top).symm (MeanSpace.ofInter θ p₀ p₁ u)) =ᵐ[μ]
+      fun s ↦ MeanSpace.ofInter θ p₀ p₁ (v s) := by
+  rw [← C.lpToBochnerMeanSpace_eq_ofInter_iff hp hp_top _ u hv, ← coe_lpEquivBochnerMeanSpace,
+    LinearIsometryEquiv.apply_symm_apply]
 
 /-- **The second mean of the Bochner couple is the `Lᵖ` norm of the fibre second means.** For
 `f ∈ Lᵖ(μ; S(X₀, X₁))`, the second mean in the Bochner couple of its image is

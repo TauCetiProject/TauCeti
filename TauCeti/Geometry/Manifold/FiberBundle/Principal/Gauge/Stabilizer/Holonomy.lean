@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Evaluation
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Extension
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
 # The stabilizer of a connection is the centralizer of its holonomy
@@ -27,16 +27,13 @@ exactly the centralizer of the set of holonomies based at `x₀`
 isomorphism of the stabilizer onto that centralizer
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`).
 
-**The gauge transformation.** Let `g` centralize the holonomies at `x₀`. For a point `y` of the
-total space, transport `x₀` along a smooth path from `b₀` to the base point of `y` to a point `z`,
-write `y = z · k` and put `u(y) = k⁻¹ g k`. This is the horizontal extension
-(`TauCeti.PrincipalBundle.horizontalExtension`) of the map `k ↦ k⁻¹ g k`, which is invariant under
-left multiplication by the holonomies at `x₀` because they commute with `g`. So `u` does not
-depend on the path, is smooth, satisfies `u(y · h) = h⁻¹ u(y) h`, and has derivative zero on
-horizontal vectors, hence fixes `A`
-(`TauCeti.PrincipalBundle.IsConnectionForm.mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero`).
-The same construction with `k ↦ Ad(k⁻¹) v` gives the Lie algebra version, the identification of
-the parallel sections of the adjoint bundle with the holonomy invariants of the Lie algebra, in
+**The gauge transformation.** Let `g` centralize the holonomies at `x₀`. Then conjugation by `g`
+fixes every holonomy of `A` at `x₀`, so `A` and `A` itself have holonomies at `x₀` conjugate by
+`g`, and the comparison of connections through their holonomies
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq`) gives
+a gauge function `u` with `u(x₀) = g` and `u⁻¹ • A = A`. The Lie algebra version, the
+identification of the parallel sections of the adjoint bundle with the holonomy invariants of the
+Lie algebra, is in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy`.
 
 ## Main results
@@ -89,23 +86,13 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
 /-- **Every element centralizing the holonomy at `x₀` is the value at `x₀` of a gauge
-transformation fixing `A`**: the horizontal extension of the conjugates `k ↦ k⁻¹ g k`. -/
+transformation fixing `A`**: conjugation by such an element fixes the holonomies of `A` at `x₀`. -/
 private theorem exists_mem_gaugeStabilizer_apply_eq (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} {g : G} (hg : ∀ h ∈ holonomySet A x₀, h * g = g * h) :
     ∃ u ∈ gaugeStabilizer A, (u : ManifoldTotalSpace G P → G) x₀ = g := by
-  set c : G → G := fun k ↦ k⁻¹ * g * k with hcdef
-  -- The conjugates `k⁻¹ g k` are invariant under left multiplication by the holonomies.
-  have hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k := fun h hh k ↦
-    calc (h * k)⁻¹ * g * (h * k) = k⁻¹ * (h⁻¹ * (h * g)) * k := by rw [hg h hh]; group
-      _ = k⁻¹ * g * k := by rw [inv_mul_cancel_left]
-  have hcs : ContMDiff IG IG ∞ c := (contMDiff_id.inv.mul contMDiff_const).mul contMDiff_id
-  have hu : horizontalExtension A x₀ c ∈ gaugeGroup G P IB IG :=
-    mem_gaugeGroup_iff.2 ⟨hA.contMDiff_horizontalExtension hc le_rfl hcs, fun h y ↦
-      hA.horizontalExtension_op_smul hc (fun h u ↦ h⁻¹ * u * h)
-        (fun k h ↦ by simp only [hcdef]; group) y h⟩
-  refine ⟨⟨_, hu⟩, hA.mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero.2 fun x v hv ↦
-    hA.mfderiv_horizontalExtension_apply_eq_zero hc (hcs.of_le (by norm_cast)) hv, ?_⟩
-  exact (hA.horizontalExtension_self hc).trans (by simp only [hcdef, inv_one, one_mul, mul_one])
+  obtain ⟨u, hux₀, hu⟩ := hA.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq hA fun γ s t hγ hs hts ↦
+    by rw [mul_assoc, hg _ (mem_holonomySet.2 ⟨γ, s, t, hγ, hs, hts, rfl⟩), inv_mul_cancel_left]
+  exact ⟨u, by rw [mem_gaugeStabilizer_iff, ← inv_smul_eq_mpullback, hu], hux₀⟩
 
 /-- **The stabilizer of a connection is the centralizer of its holonomy.** Over a connected
 finite-dimensional base without boundary, the values at a point `x₀` of the total space of the

@@ -77,6 +77,9 @@ homological degree `μ`, so the coefficient is `(-1)^μ`; for `G` the output gen
 
 * `TauCeti.Floer.linearHomComplexEvaluation_negativePlaneLineReadout_hom_f_apply_of_even`: the
   line readout is positive.
+* `TauCeti.Floer.whiskerLeft_negativePlaneLineReadout_hom_comp_linearHomComplexRightEvaluation`:
+  the line readout followed by the right evaluation of `λ` is the evaluation of `P` followed by the
+  right evaluation of `V`.
 * `TauCeti.Floer.negativePlaneReadout_hom_f_apply` and
   `TauCeti.Floer.positivePlaneReadout_hom_f_apply`: the vector readouts on pure tensors.
 * `TauCeti.Floer.linearDualXEquiv_negativePlaneOperator_f_apply` and
@@ -141,6 +144,32 @@ theorem eq_negativePlaneLineReadout_hom {g : L' ⊗ linearDual R V ⟶ linearDua
     g = (negativePlaneLineReadout P hV).hom :=
   @ExactPairing.rightHom_ext _ _ _ L (linearDual R L) _ (exactPairingLinearHomComplex L) _ _
     (hg.trans (negativePlaneLineReadout_hom_whiskerRight_comp_linearHomComplexEvaluation P hV).symm)
+
+/-- **The negative-plane line readout followed by the right evaluation of `λ`.** On
+`λ ⊗ (λ' ⊗ V∨)`, the line readout followed by the right evaluation `λ ⊗ λ∨ ⟶ R[0]` regroups into
+`(λ ⊗ λ') ⊗ V∨`, interchanges `λ` and `λ'`, evaluates `P` and then takes the right evaluation of
+`V`. -/
+theorem whiskerLeft_negativePlaneLineReadout_hom_comp_linearHomComplexRightEvaluation :
+    L ◁ (negativePlaneLineReadout P hV).hom ≫ linearHomComplexRightEvaluation R L =
+      (α_ L L' (linearDual R V)).inv ≫ ((β_ L L').hom ≫ P.evaluation) ▷ linearDual R V ≫
+        linearHomComplexRightEvaluation R V := by
+  let _ : ExactPairing V (linearDual R V) := exactPairingLinearHomComplex V
+  have hV' := exactPairing_coevaluation_comp_braiding_comp_evaluation.trans hV
+  -- The two forms of the evaluation of the untwisted pairing.
+  have h : (β_ L' (linearDual R V)).hom ▷ L ≫ (α_ (linearDual R V) L' L).hom ≫
+      linearDual R V ◁ P.evaluation ≫ linearHomComplexEvaluation R V =
+        (α_ L' (linearDual R V) L).hom ≫ L' ◁ (β_ (linearDual R V) L).hom ≫
+          (α_ L' L (linearDual R V)).inv ≫ P.evaluation ▷ linearDual R V ≫
+            (β_ V (linearDual R V)).hom ≫ linearHomComplexEvaluation R V :=
+    (P.untwist_evaluation (linearDual R V) hV').symm.trans
+      (P.untwist_evaluation_eq (linearDual R V) hV')
+  rw [linearHomComplexRightEvaluation_def, braiding_naturality_right_assoc,
+    negativePlaneLineReadout_hom_whiskerRight_comp_linearHomComplexEvaluation, h,
+    braiding_tensor_right_hom_assoc, linearHomComplexRightEvaluation_def]
+  -- The two crossings of `λ` with `V∨` cancel.
+  simp only [Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc, ← whiskerLeft_comp_assoc,
+    SymmetricCategory.symmetry, whiskerLeft_id, Category.id_comp, comp_whiskerRight,
+    Category.assoc]
 
 /-- **The negative-plane line readout on pure tensors.** For `e'` of degree `c` in `λ'`, `ψ` of
 degree `w` in `V∨` and `x` in `λ`, the form read off `e' ⊗ ψ` takes the value
@@ -260,6 +289,14 @@ noncomputable def negativePlaneOperator
   linearHomComplexTensorDualHomEquiv R (U ⊗ linearDual R L) O
     ((negativePlaneReadout P hV U O).inv ≫ F)
 
+/-- The operator of a count functional on `E_F` is the functional transported along the
+negative-plane readout, read as an operator. -/
+theorem negativePlaneOperator_def (F : U ⊗ ((L' ⊗ linearDual R O) ⊗ linearDual R V) ⟶ 𝟙_ _) :
+    negativePlaneOperator P hV F =
+      linearHomComplexTensorDualHomEquiv R (U ⊗ linearDual R L) O
+        ((negativePlaneReadout P hV U O).inv ≫ F) :=
+  (rfl)
+
 /-- **The coefficient of the negative-plane operator.** For `u`, `e'` and `ψ` of degrees `a`,
 `c` and `w` in `U`, `λ'` and `V∨`, with `w` even, and a form `φ` of degree `-p` on `o`, where
 `p = a + c + w` is the degree of the input `u ⊗ ξ` and `ξ` the form read off `e' ⊗ ψ`, the
@@ -367,6 +404,15 @@ noncomputable def positivePlaneOperator
     (G : (O ⊗ L) ⊗ ((linearDual R U ⊗ V) ⊗ linearDual R V) ⟶ 𝟙_ _) : O ⟶ U ⊗ linearDual R L :=
   linearHomComplexTensorDualHomEquiv R O (U ⊗ linearDual R L)
     ((positivePlaneReadout U O n).inv ≫ G)
+
+/-- The operator of a count functional on `E_G` is the functional transported along the
+positive-plane readout, read as an operator. -/
+theorem positivePlaneOperator_def
+    (G : (O ⊗ L) ⊗ ((linearDual R U ⊗ V) ⊗ linearDual R V) ⟶ 𝟙_ _) :
+    positivePlaneOperator n G =
+      linearHomComplexTensorDualHomEquiv R O (U ⊗ linearDual R L)
+        ((positivePlaneReadout U O n).inv ≫ G) :=
+  (rfl)
 
 /-- **The coefficient of the positive-plane operator.** For `x`, `e` and `f` of degrees `p`,
 `l` and `k` in `o`, `λ` and `U∨`, with `l + k = -p`, and `y` of even degree in `V` with `ψ(y) = 1`,

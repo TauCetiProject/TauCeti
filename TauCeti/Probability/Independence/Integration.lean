@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
+public import Mathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
@@ -42,6 +43,13 @@ and integrable, vanishing mixed second moments
 `star W ⬝ᵥ A *ᵥ W` is integrable with expectation `∑ i, A i i * E[‖W i‖ ^ 2]`
 (`TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_integral_eq_zero` and
 `TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun`).
+In particular, pairwise independent centered coordinates of second absolute moment one are
+self-biorthogonal: integrating one against the conjugate of another gives the Kronecker delta
+(`TauCeti.integral_mul_star_eq_ite_of_pairwise_indepFun`). Sign-symmetric unit scalars, over
+the real or complex field, are such coordinates
+(`TauCeti.integral_mul_star_eq_ite_of_identDistrib_neg`); being bounded, they serve as their
+own tests at every conjugate exponent pair (Hytönen–van Neerven–Veraar–Weis, *Analysis in
+Banach Spaces II*, Proposition 6.3.4 and Remark 6.3.6).
 The integral of a measurable function of two independent variables is the iterated integral
 against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
@@ -623,6 +631,53 @@ theorem integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun {Ω ι 
   have hmul := ((hindep hij).comp continuous_star.measurable
     measurable_id).integral_fun_mul_eq_mul_integral (hW_star i).1 (hW_int j).1
   simpa only [Function.comp_def, id_eq, hW_mean j, mul_zero] using hmul
+
+section SelfBiorthogonal
+
+variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+  [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  {μ : Measure Ω} {a : ι → Ω → 𝕜}
+
+/-- Pairwise independent centered coordinates of second absolute moment one are their
+own biorthogonal tests. No common marginal law or finiteness of the index set is required. -/
+theorem integral_mul_star_eq_ite_of_pairwise_indepFun [DecidableEq ι]
+    (hind : Pairwise fun i j ↦ IndepFun (a i) (a j) μ)
+    (ha : ∀ i, AEMeasurable (a i) μ)
+    (hmean : ∀ i, ∫ ω, a i ω ∂μ = 0)
+    (hsecond : ∀ i, ∫ ω, ‖a i ω‖ ^ 2 ∂μ = 1) (i j : ι) :
+    (∫ ω, a i ω * star (a j ω) ∂μ) = if i = j then 1 else 0 := by
+  by_cases hij : i = j
+  · subst j
+    simp only [ite_true, RCLike.star_def, RCLike.mul_conj]
+    simp_rw [← RCLike.ofReal_pow]
+    rw [integral_ofReal, hsecond, RCLike.ofReal_one]
+  · have h := (hind hij).integral_fun_comp_mul_comp (f := id) (g := star)
+      (ha i) (ha j) aestronglyMeasurable_id (by fun_prop)
+    simpa only [Function.comp_def, id_eq, hmean, zero_mul, ite_eq_right hij] using
+      h
+
+/-- Sign-symmetric unit coordinates are self-biorthogonal. Over the complex field, only
+invariance under negation is needed, rather than invariance under every rotation. The
+unit bound makes the coordinates bounded tests for every conjugate exponent pair. -/
+theorem integral_mul_star_eq_ite_of_identDistrib_neg [DecidableEq ι]
+    [IsProbabilityMeasure μ]
+    (hind : Pairwise fun i j ↦ IndepFun (a i) (a j) μ)
+    (hsym : ∀ i, IdentDistrib (fun ω ↦ -a i ω) (a i) μ μ)
+    (hunit : ∀ i, ∀ᵐ ω ∂μ, ‖a i ω‖ = 1) (i j : ι) :
+    (∫ ω, a i ω * star (a j ω) ∂μ) = if i = j then 1 else 0 := by
+  refine integral_mul_star_eq_ite_of_pairwise_indepFun hind
+    (fun i ↦ (hsym i).aemeasurable_snd) ?_ ?_ i j
+  · intro i
+    have h := (hsym i).integral_eq
+    rw [integral_neg, neg_eq_iff_add_eq_zero, ← two_mul] at h
+    exact (mul_eq_zero.mp h).resolve_left two_ne_zero
+  · intro i
+    calc
+      (∫ ω, ‖a i ω‖ ^ 2 ∂μ) = ∫ _ : Ω, (1 : ℝ) ∂μ :=
+        integral_congr_ae ((hunit i).mono fun ω hω ↦ by simp [hω])
+      _ = 1 := by simp
+
+end SelfBiorthogonal
 
 end TauCeti
 
