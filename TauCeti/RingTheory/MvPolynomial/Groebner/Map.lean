@@ -32,15 +32,17 @@ agree, the normal form of the image of `f` modulo the extended ideal is the imag
 form of `f` modulo `I`, the quotient map `R[σ] ⧸ I → S[σ] ⧸ I.map (map φ)` sends the
 standard-monomial basis to the standard-monomial basis, and the image of a reduced monic Gröbner
 basis is a reduced monic Gröbner basis. Over a field every ideal is a Gröbner basis of itself
-with unit leading coefficients, so these statements apply to every ideal.
+with unit leading coefficients, so these statements apply to every ideal. For weight-initial
+ideals, see `MonomialOrder.IsGroebnerBasis.weightInitialIdeal_map` and
+`Ideal.weightInitialIdeal_map`.
 
-The hypothesis on the leading coefficients cannot be dropped. Over `ℤ`, the leading term of
-`2 X 0 + X 1` for the lexicographic order is `2 X 0`, while its image over `ZMod 2` is `X 1`.
+Without the hypothesis on the leading coefficients, the coefficient map need not preserve leading
+monomials: over `ℤ`, the leading term of `2 X 0 + X 1` for the lexicographic order is `2 X 0`,
+while its image over `ZMod 2` is `X 1`.
 
 When `φ` is injective, the coefficient map preserves all supports, and more holds: remainders map
 to remainders, the extended ideal contracts back to `I`, and conversely a subset `G ⊆ I` is a
-(reduced monic) Gröbner basis of `I` as soon as its image is one of the extended ideal. For
-weight-initial ideals, see `Ideal.weightInitialIdeal_map`.
+(reduced monic) Gröbner basis of `I` as soon as its image is one of the extended ideal.
 
 ## Main results
 
@@ -149,8 +151,8 @@ private theorem normalFormMap_map (q : MvPolynomial σ R) :
   induction q using MvPolynomial.induction_on' with
   | monomial a r =>
     have : monomial a r = r • monomial a (1 : R) := by rw [smul_monomial, smul_eq_mul, mul_one]
-    rw [map_monomial, normalFormMap_monomial, this, LinearMap.map_smul, smul_eq_C_mul,
-      smul_eq_C_mul, map_mul, map_C]
+    rw [map_monomial, normalFormMap_monomial, this, LinearMap.map_smul]
+    simp [smul_eq_C_mul]
   | add p q hp hq => rw [map_add, map_add, hp, hq, map_add, map_add]
 
 /-- The extended normal form kills the extended ideal. -/
@@ -166,7 +168,7 @@ private theorem normalFormMap_eq_zero_of_mem {p : MvPolynomial σ S}
     induction a using MvPolynomial.induction_on' with
     | monomial u s =>
       have hmul : monomial u s * map φ q = s • map φ (monomial u 1 * q) := by
-        rw [map_mul, map_monomial, map_one, smul_eq_C_mul, ← mul_assoc, C_mul_monomial, mul_one]
+        simp [smul_eq_C_mul, ← mul_assoc, C_mul_monomial]
       rw [hmul, LinearMap.map_smul, normalFormMap_map,
         (h.normalForm_eq_zero_iff hG).2 (I.mul_mem_left _ hq), map_zero, smul_zero]
     | add a b ha hb => rw [add_mul, map_add, ha, hb, add_zero]
@@ -183,8 +185,7 @@ private theorem normalFormMap_eq_self {p : MvPolynomial σ S}
     refine (mem_restrictSupport_iff R).2 fun c hc ↦ ?_
     rw [Finset.mem_singleton.1 (support_monomial_subset (Finset.mem_coe.1 hc))]
     exact (mem_restrictSupport_iff S).1 hp ha
-  rw [normalFormMap_monomial, h.normalForm_of_mem_restrictSupport hG hstd, map_monomial, map_one,
-    smul_monomial, smul_eq_mul, mul_one]
+  simp [normalFormMap_monomial, h.normalForm_of_mem_restrictSupport hG hstd, smul_monomial]
 
 include h hG in
 /-- No nonzero element of the extended ideal is supported on the standard monomials of `I`. -/
@@ -301,9 +302,8 @@ that of `I`. -/
 theorem IsReducedGroebnerBasis.map [Nontrivial S] (φ : R →+* S)
     (h : m.IsReducedGroebnerBasis G I) :
     m.IsReducedGroebnerBasis (MvPolynomial.map φ '' G) (I.map (MvPolynomial.map φ)) := by
-  have hG (g : MvPolynomial σ R) (hg : g ∈ G) : IsUnit (m.leadingCoeff g) := by
-    rw [(h.monic g hg).leadingCoeff_eq_one]
-    exact isUnit_one
+  have hG (g : MvPolynomial σ R) (hg : g ∈ G) : IsUnit (m.leadingCoeff g) :=
+    (h.monic g hg).isUnit_leadingCoeff
   refine ⟨h.isGroebnerBasis.map φ fun g hg _ ↦ hG g hg, ?_, ?_, ?_⟩
   · rintro _ ⟨g, hg, rfl⟩
     exact ((h.monic g hg).map φ).ne_zero
@@ -320,9 +320,8 @@ theorem IsReducedGroebnerBasis.image_degree_eq_of_map [Nontrivial S] (φ : R →
     (h' : m.IsReducedGroebnerBasis H (I.map (MvPolynomial.map φ))) :
     m.degree '' H = m.degree '' G := by
   rw [h'.eq (h.map φ), Set.image_image]
-  refine Set.image_congr fun g hg ↦ m.degree_map_of_isUnit_leadingCoeff φ ?_
-  rw [(h.monic g hg).leadingCoeff_eq_one]
-  exact isUnit_one
+  exact Set.image_congr fun g hg ↦
+    m.degree_map_of_isUnit_leadingCoeff φ (h.monic g hg).isUnit_leadingCoeff
 
 end BaseChange
 
@@ -387,8 +386,7 @@ theorem isReducedGroebnerBasis_map_iff (hφ : Function.Injective φ) (hGI : G �
       exact h.monic _ (Set.mem_image_of_mem _ hg)
     refine ⟨(isGroebnerBasis_map_iff hφ (fun g hg _ ↦ ?_) hGI).1 h.isGroebnerBasis,
       fun g hg hg0 ↦ ?_, hmonic, fun g hg c hc g' hg' hne ↦ ?_⟩
-    · rw [(hmonic g hg).leadingCoeff_eq_one]
-      exact isUnit_one
+    · exact (hmonic g hg).isUnit_leadingCoeff
     · exact h.ne_zero _ (Set.mem_image_of_mem _ hg) (by rw [hg0, map_zero])
     · have := h.not_degree_le _ (Set.mem_image_of_mem _ hg) c
         (by rwa [support_map_of_injective _ hφ]) _ (Set.mem_image_of_mem _ hg')

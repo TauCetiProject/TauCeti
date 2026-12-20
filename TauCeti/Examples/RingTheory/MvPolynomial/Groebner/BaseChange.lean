@@ -18,9 +18,9 @@ basis of the ideal it generates. Reducing the coefficients of `ℤ[x, y]` modulo
 injective, but `MonomialOrder.IsReducedGroebnerBasis.map` still applies: it carries this basis
 over `ℤ` to the reduced monic Gröbner basis `{x + y}` of the extended ideal of `(ZMod 2)[x, y]`.
 
-The polynomial `2x + y` shows why the change-of-coefficients results ask for unit leading
-coefficients. Over `ℤ` its leading exponent is that of `x`; modulo `2` its leading coefficient
-vanishes, and the leading exponent of its image `y` is that of `y`.
+The polynomial `2x + y` shows that without unit leading coefficients the coefficient map need not
+preserve leading exponents. Over `ℤ` its leading exponent is that of `x`; modulo `2` its leading
+coefficient vanishes, and the leading exponent of its image `y` is that of `y`.
 
 ## Main results
 
@@ -54,8 +54,8 @@ theorem isReducedGroebnerBasis_X_zero_add_X_one {R : Type*} [CommRing R] [Nontri
     lex.monic_X.add_of_lt lex_degree_X_one_lt_degree_X_zero
   refine ⟨isGroebnerBasis_span_of_isRemainder_sPolynomial_zero (fun g hg _ ↦ ?_) ?_,
     fun g hg ↦ ?_, fun g hg ↦ ?_, ?_⟩
-  · rw [Set.mem_singleton_iff.1 hg, hmonic.leadingCoeff_eq_one]
-    exact isUnit_one
+  · rw [Set.mem_singleton_iff.1 hg]
+    exact hmonic.isUnit_leadingCoeff
   · rintro _ rfl _ rfl
     rw [sPolynomial_self]
     exact isRemainder_zero_left_iff.2 rfl
@@ -87,7 +87,7 @@ theorem lex_degree_C_two_mul_X_zero_add_X_one :
 theorem lex_degree_map_intCastRingHom_C_two_mul_X_zero_add_X_one :
     lex.degree (map (Int.castRingHom (ZMod 2)) (C 2 * X 0 + X 1 : MvPolynomial (Fin 2) ℤ)) =
       Finsupp.single 1 1 := by
-  have h2 : Int.castRingHom (ZMod 2) 2 = 0 := rfl
+  have h2 : Int.castRingHom (ZMod 2) 2 = 0 := by decide
   rw [map_add, map_mul, map_C, map_X, map_X, h2, C_0, zero_mul, zero_add, lex.degree_X]
 
 end TauCeti

@@ -373,6 +373,11 @@ theorem isUnit_leadingCoeff_map (h : IsUnit (m.leadingCoeff f)) :
   exact h.map φ
 
 variable {m} in
+/-- The leading coefficient of a monic polynomial is a unit. -/
+theorem Monic.isUnit_leadingCoeff (hf : m.Monic f) : IsUnit (m.leadingCoeff f) :=
+  hf.leadingCoeff_eq_one ▸ isUnit_one
+
+variable {m} in
 /-- A coefficient map sends a monic polynomial to a monic polynomial. -/
 theorem Monic.map (hf : m.Monic f) : m.Monic (map φ f) := by
   nontriviality S
