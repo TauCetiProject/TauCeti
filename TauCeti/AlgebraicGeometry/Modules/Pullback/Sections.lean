@@ -712,12 +712,4 @@ noncomputable def appPullbackSectionsLEₗ {N : Y.Modules} (α : (pullback g).ob
     rw [appPullbackSectionsLEₗ, LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply,
       Scheme.Modules.Hom.appₗ_apply]
 
-theorem appPullbackSectionsLEₗ_id_apply {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
-    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
-    [Module Γ(X, U) Γ((pullback g).obj M, V)]
-    [IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)] (s : Γ(M, U)) :
-    g.appPullbackSectionsLEₗ M (𝟙 _) hVU hA s = g.pullbackSectionsLE M U V hVU s := by
-  rw [appPullbackSectionsLEₗ_apply]
-  simp
-
 end AlgebraicGeometry.Scheme.Hom

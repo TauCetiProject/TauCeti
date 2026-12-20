@@ -958,16 +958,15 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
     [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
     (hinj : Function.Injective (TensorProduct.mk Γ(X, U) Γ(Y, V) Γ(M, U) 1)) :
     Function.Injective (g.pullbackSectionsLE M U V hVU) := by
-  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
-  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
-    IsScalarTower.of_compHom _ _ _
-  let φ := g.appPullbackSectionsLEₗ M (𝟙 _) hVU hA
-  have hφ (s : Γ(M, U)) : φ s = g.pullbackSectionsLE M U V hVU s :=
-    g.appPullbackSectionsLEₗ_id_apply M hVU hA s
-  have hb := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ hφ
+  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (g.appLE U V hVU).hom.toAlgebra :=
+    Algebra.algebra_ext _ _ hA
+  let := (g.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((pullback g).obj M, V) (g.appLE U V hVU).hom
+  let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
+  have hb := g.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU
   intro x y he
   exact (LinearMap.injective_iff_tensorProduct_mk_injective hb.liftBaseChange_injective).mpr hinj
-    ((hφ x).trans (he.trans (hφ y).symm))
+    (by simpa only [LinearMap.coe_toLinearMapOfCompHom] using he)
 
 -- Adapted from roed-math/TauCeti-w2-fresh, lookahead/StableReduction/relative-ampleness,
 -- commit efa6fc8f3735.
@@ -1034,21 +1033,19 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
     [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)]
     (φ : Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V))
     (hφ : ∀ s, φ s = α.app V (g.pullbackSectionsLE M U V hVU s)) : IsBaseChange Γ(Y, V) φ := by
-  -- Restrict scalars on `Γ(V, g^* M)` along `Γ(X, U) → Γ(Y, V)`, so that pulling back sections
-  -- is `Γ(X, U)`-linear, and transport the base change along the sections of `α` over `V`.
-  let : Module Γ(X, U) Γ((pullback g).obj M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(Y, V))
-  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  let ψ := g.appPullbackSectionsLEₗ M (𝟙 ((pullback g).obj M)) hVU hA
+  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (g.appLE U V hVU).hom.toAlgebra :=
+    Algebra.algebra_ext _ _ hA
+  let := (g.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((pullback g).obj M, V) (g.appLE U V hVU).hom
+  let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
     LinearEquiv.ofBijective (α.appₗ V)
       (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))
-  have hψ (s : Γ(M, U)) : ψ s = g.pullbackSectionsLE M U V hVU s := by
-    exact g.appPullbackSectionsLEₗ_id_apply M hVU hA s
-  exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e
-    (LinearMap.ext fun s ↦ (hφ s).trans <|
-      ((Scheme.Modules.Hom.appₗ_apply α V _).symm.trans (congrArg e (hψ s).symm)))).mp
-    (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ hψ)
+  refine (IsBaseChange.iff_of_equiv_comm (.refl _ _) e ?_).mp
+    (g.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU)
+  ext s
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.coe_toLinearMapOfCompHom]
+  exact (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm
 
 end AlgebraicGeometry.Scheme.Hom
 

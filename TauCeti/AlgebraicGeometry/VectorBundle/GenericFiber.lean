@@ -395,11 +395,11 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
   let := Module.compHom Γ(N, ⊤) (j.appLE U ⊤ hpre).hom
   have : IsScalarTower Γ(X, U) Γ(Spec X.functionField, ⊤) Γ(N, ⊤) :=
     IsScalarTower.of_compHom _ _ _
-  let φ := j.appPullbackSectionsLEₗ E.obj (𝟙 _) hpre (fun _ ↦ rfl)
-  have heval (s : Γ(E.obj, U)) : φ s = j.pullbackSectionsLE E.obj U ⊤ hpre s :=
-    j.appPullbackSectionsLEₗ_id_apply E.obj hpre (fun _ ↦ rfl) s
-  have hφ := j.isBaseChange_pullbackSectionsLE E.obj hU (isAffineOpen_top _) hpre
-    (fun _ ↦ rfl) φ heval
+  let φ := (j.pullbackSectionsLE E.obj U ⊤ hpre).toLinearMapOfCompHom (fun _ _ ↦ rfl)
+  have heval (s : Γ(E.obj, U)) : φ s = j.pullbackSectionsLE E.obj U ⊤ hpre s := by
+    unfold φ
+    rw [LinearMap.coe_toLinearMapOfCompHom]
+  have hφ := j.isBaseChange_pullbackSectionsLE_appLE E.obj hU (isAffineOpen_top _) hpre
   let e := (Scheme.ΓSpecIso X.functionField).symm.commRingCatIsoToRingEquiv
   have heΓ (k : X.functionField) : e k = (Scheme.ΓSpecIso X.functionField).inv k :=
     DFunLike.congr_fun (Scheme.ΓSpecIso X.functionField).symm.commRingCatIsoToRingEquiv_toRingHom k

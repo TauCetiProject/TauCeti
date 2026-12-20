@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -46,31 +47,29 @@ variable {X : Scheme.{u}} [IsIntegral X]
 /-- The canonical map `E_x → E_η`, semilinear over `X.stalkSubringEquiv x`. -/
 def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
     E.obj.presheaf.stalk x →ₛₗ[(X.stalkSubringEquiv x : X.presheaf.stalk x →+* X.stalkSubring x)]
-      ((genericFiber X).obj E).obj where
-  toFun := E.obj.presheaf.stalkLiftAddHom x (fun U hx ↦
+      ((genericFiber X).obj E).obj :=
+  let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
+  (E.obj.val.stalkLiftCommRing (S := X.presheaf) x (fun U hx ↦
     have : Nonempty U := ⟨⟨x, hx⟩⟩
     (sectionsToGenericFiber E U).toAddMonoidHom) (fun {U V} i hx s ↦ by
       have : Nonempty U := ⟨⟨x, hx⟩⟩
       have : Nonempty V := ⟨⟨x, i.le hx⟩⟩
-      exact sectionsToGenericFiber_restrict E i s)
-  map_add' := map_add _
-  map_smul' a m := by
-    obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    obtain ⟨V, hVU, hxV, s, rfl⟩ := E.obj.presheaf.exists_le_germ_eq m hxU
-    have : Nonempty V := ⟨⟨x, hxV⟩⟩
-    erw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, ← E.obj.germ_smul,
-      TopCat.Presheaf.stalkLiftAddHom_germ, TopCat.Presheaf.stalkLiftAddHom_germ,
-       (sectionsToGenericFiber E V).map_smulₛₗ]
-    exact congrArg (· • _) (by rw [RingHom.coe_coe, Scheme.coe_stalkSubringEquiv_germ])
+      exact sectionsToGenericFiber_restrict E i s) (fun U hx r s ↦ by
+        have : Nonempty U := ⟨⟨x, hx⟩⟩
+        refine ((sectionsToGenericFiber E U).map_smulₛₗ r s).trans ?_
+        exact congrArg (· • _) (X.coe_stalkSubringEquiv_germ hx r).symm)
+    ).toSemilinearMapOfCompHom (fun _ _ ↦ rfl)
 
 /-- On germs over `U ∋ x`, `stalkToGenericFiber` agrees with `sectionsToGenericFiber`. -/
 @[simp]
 theorem stalkToGenericFiber_germ (E : FiniteLocallyFreeSheaf X) (x : X)
     (U : X.Opens) [Nonempty U] (hx : x ∈ U) (s : Γ(E.obj, U)) :
     stalkToGenericFiber E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s := by
+  let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
   unfold stalkToGenericFiber
-  simp only [LinearMap.coe_mk, AddHom.coe_mk]
-  erw [TopCat.Presheaf.stalkLiftAddHom_germ]
+  dsimp only
+  erw [@LinearMap.coe_toSemilinearMapOfCompHom _ _ _ _ _ _ _ (E.obj.stalkModule x),
+    PresheafOfModules.stalkLiftCommRing_germ]
   · rfl
   · intro V W i hv t
     have : Nonempty V := ⟨⟨x, hv⟩⟩
@@ -87,19 +86,6 @@ theorem stalkToGenericFiber_naturality {E F : FiniteLocallyFreeSheaf X} (φ : E 
   have : Nonempty U := ⟨⟨x, hxU⟩⟩
   rw [Scheme.Modules.Hom.stalkₗ_germ, stalkToGenericFiber_germ, stalkToGenericFiber_germ,
     sectionsToGenericFiber_naturality]
-
-/-- Every stalk vector comes from an affine section after multiplication by a unit. -/
-theorem exists_unit_smul_stalkToGenericFiber (E : FiniteLocallyFreeSheaf X)
-    {U : X.Opens} [Nonempty U] (hU : IsAffineOpen U) {x : X} (hx : x ∈ U)
-    (m : E.obj.presheaf.stalk x) :
-    ∃ (s : Γ(E.obj, U)) (u : (X.presheaf.stalk x)ˣ),
-      u.val • m = E.obj.presheaf.germ U x hx s ∧
-      X.stalkSubringEquiv x u.val • stalkToGenericFiber E x m = sectionsToGenericFiber E U s := by
-  obtain ⟨s, r, ⟨u, hu⟩, hrm⟩ := E.obj.exists_germ_unit_smul_eq hU hx m
-  have hm : u.val • m = E.obj.presheaf.germ U x hx s := by rw [hu, hrm]
-  refine ⟨s, u, hm, ?_⟩
-  rw [← stalkToGenericFiber_germ E x U hx s, ← hm, (stalkToGenericFiber E x).map_smulₛₗ]
-  rw [RingHom.coe_coe]
 
 /-- The map `stalkToGenericFiber E x : E_x → E_η` is injective. -/
 theorem stalkToGenericFiber_injective (E : FiniteLocallyFreeSheaf X) (x : X) :
@@ -170,27 +156,20 @@ theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : 
     localLattice E x =
       Submodule.span (X.stalkSubring x)
         (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · rintro _ ⟨m, rfl⟩
-    obtain ⟨t, u, -, hrm⟩ := E.exists_unit_smul_stalkToGenericFiber hU hx m
-    have ht : t ∈ Submodule.span Γ(X, U) (Set.range e) := he.symm ▸ Submodule.mem_top
-    have hmem : sectionsToGenericFiber E U t ∈ Submodule.span (X.stalkSubring x)
-        (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) := by
-      clear hrm
-      induction ht using Submodule.span_induction with
-      | mem _ hv =>
-        obtain ⟨i, rfl⟩ := hv
-        exact Submodule.subset_span ⟨i, rfl⟩
-      | zero => rw [map_zero]; exact Submodule.zero_mem _
-      | add _ _ _ _ h₁ h₂ => rw [map_add]; exact Submodule.add_mem _ h₁ h₂
-      | smul a _ _ h =>
-        rw [LinearMap.map_smulₛₗ]
-        exact Submodule.smul_mem _ (⟨_, Scheme.germToFunctionField_mem_stalkSubring hx a⟩ :
-          X.stalkSubring x) h
-    rw [← hrm] at hmem
-    exact (Submodule.smul_mem_iff' _ (u.map (X.stalkSubringEquiv x).toMonoidHom)).mp hmem
-  · rintro _ ⟨i, rfl⟩
-    exact sectionsToGenericFiber_mem_localLattice E hx (e i)
+  let y : U := ⟨x, hx⟩
+  let := X.presheaf.algebra_section_stalk y
+  let := E.obj.moduleSectionStalk y
+  let := E.obj.isScalarTower_sectionStalk y
+  have := hU.isLocalization_stalk y
+  have := E.obj.isLocalizedModule_germₗ y hU
+  have h := span_eq_top_of_isLocalizedModule (X.presheaf.stalk x)
+    (hU.primeIdealOf y).asIdeal.primeCompl (E.obj.germₗ y) he
+  rw [localLattice, LinearMap.range_eq_map, ← h, Submodule.map_span,
+    ← Set.range_comp, ← Set.range_comp]
+  congr 2
+  funext i
+  exact (congrArg (stalkToGenericFiber E x) (E.obj.germₗ_apply y (e i))).trans
+    (stalkToGenericFiber_germ E x U hx (e i))
 
 /-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
 theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
