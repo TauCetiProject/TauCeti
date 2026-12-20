@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Lah
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 
 /-!
 # Partitions into linearly ordered blocks
@@ -88,16 +87,10 @@ theorem sum_finpartition_prod_factorial_card_parts (s : Finset α) (k : ℕ) :
   have hprod (P : Finpartition s) : ∏ B ∈ P.parts, c #B = ((∏ B ∈ P.parts, (#B)! : ℕ) : ℚ) := by
     push_cast
     exact prod_congr rfl fun B hB => by simp [c, (P.nonempty_of_mem_parts hB).ne_empty]
-  have hk : (k ! : ℚ) * ((∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, (#B)! : ℕ) : ℚ)
-      = k ! * Nat.lah #s k :=
-    calc (k ! : ℚ) * ((∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, (#B)! : ℕ) : ℚ)
-        = k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-          simp only [hprod, Nat.cast_sum]
-      _ = (#s)! * coeff #s ((k ! : ℚ) • egf fun n => (Nat.lah n k : ℚ)) := by
-        rw [egf_lah, ← hegf, factorial_card_mul_coeff_egf_pow s c (by simp [c])]
-      _ = k ! * Nat.lah #s k := by
-        rw [coeff_smul, smul_eq_mul, mul_left_comm, factorial_mul_coeff_egf]
-  exact_mod_cast mul_left_cancel₀ (by positivity) hk
+  have h := sum_finpartition_prod_eq_of_smul_egf_eq_pow s (a := fun n => (Nat.lah n k : ℚ))
+    (c := c) (by simp [c]) (by rw [egf_lah, hegf])
+  simp only [hprod] at h
+  exact_mod_cast h
 
 /-- **Lah numbers count partitions into linearly ordered blocks** (Aigner, Exercise 2.46): the
 partitions of a finite set `s` into exactly `k` linearly ordered blocks number `L(#s, k)`. For

@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
-import TauCeti.Order.Partition.Finpartition
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -29,20 +28,15 @@ generating function shifts its sequence, so the recursion
 that `egf B` solves `F' = eˣ F` (`TauCeti.egf_mul_egf`), and so does `exp (eˣ - 1)`. A solution of
 `F' = w F` is determined by its constant coefficient (`PowerSeries.eq_of_mul_derivative_eq_mul`).
 
-The exponential formula with `k` blocks, `TauCeti.factorial_mul_coeff_egf_pow`, is stated for the
-partitions of `Fin n`; an enumeration of a finite set `s` transports it to the partitions of `s`
-(`Finpartition.comap_bijective_of_injOn`), which preserves the block sizes. For the count, the
-weight `c = (0, 1, 1, ...)`, whose exponential generating function is `eˣ - 1`, shows that `k!`
-times the number of partitions of `s` into `k` blocks is `n! [Xⁿ] (eˣ - 1)^k = k! S(n, k)` with
-`n = #s`.
+For the count, the exponential formula on a finite set `s` with the weight `c = (0, 1, 1, ...)`,
+whose exponential generating function is `eˣ - 1`, shows that the numbers of partitions of `s`
+into `k` blocks have the series `(eˣ - 1)^k / k!` of the Stirling numbers
+(`Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`).
 
 ## Main statements
 
 * `TauCeti.factorial_smul_egf_stirlingSecond`: `k! ∑ₙ S(n, k) Xⁿ / n! = (eˣ - 1)^k`.
 * `TauCeti.egf_bell`: `∑ₙ Bₙ Xⁿ / n! = exp (eˣ - 1)`.
-* `Finset.factorial_card_mul_coeff_egf_pow`: the exponential formula with `k` blocks on a finite
-  set `s`: `(#s)! [X^#s] (egf c)^k = k! ∑_P ∏ B ∈ P.parts, c #B` over the partitions `P` of `s`
-  into `k` blocks, for `c 0 = 0`.
 * `Finset.card_finpartition_filter_card_parts`: a finite set `s` has `S(#s, k)` partitions into
   exactly `k` blocks.
 
@@ -134,29 +128,6 @@ namespace Finset
 
 open TauCeti PowerSeries
 
-/-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
-finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,
-over the partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B`. -/
-theorem factorial_card_mul_coeff_egf_pow {α R : Type*} [DecidableEq α] [CommSemiring R]
-    [Algebra ℚ R] (s : Finset α) (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
-    ((#s)! : R) * coeff #s (egf c ^ k) =
-      k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  -- Transport to `Fin n` along an enumeration of `s`.
-  obtain ⟨n, f, hf, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), Function.Injective f ∧ univ.image f = s :=
-    ⟨#s, (↑) ∘ s.equivFin.symm, Subtype.val_injective.comp s.equivFin.symm.injective, by
-      ext a
-      simpa using ⟨fun ⟨i, hi⟩ => hi ▸ (s.equivFin.symm i).property,
-        fun ha => ⟨s.equivFin ⟨a, ha⟩, by simp⟩⟩⟩
-  rw [card_image_of_injective _ hf, card_univ, Fintype.card_fin,
-    TauCeti.factorial_mul_coeff_egf_pow c hc, sum_filter, sum_filter]
-  congr 1
-  -- Pulling back along `f` matches the partitions and preserves the block sizes.
-  refine (Fintype.sum_bijective _ (Finpartition.comap_bijective_of_injOn hf.injOn) _ _
-    fun P => ?_).symm
-  rw [Finpartition.card_parts_comap, Finpartition.prod_parts_comap]
-  refine if_congr Iff.rfl (prod_congr rfl fun C hC => ?_) rfl
-  rw [← card_image_of_injective _ hf, Finpartition.image_filter_mem_of_mem_parts hC]
-
 /-- **Stirling numbers count set partitions** (Flajolet–Sedgewick, §II.3.1; Wilf, §3.6): for
 every finite set `s` and every `k`, the number of partitions of `s` into exactly `k` blocks is
 the Stirling number of the second kind `S(#s, k)`. -/
@@ -169,14 +140,9 @@ theorem card_finpartition_filter_card_parts {α : Type*} [DecidableEq α] (s : F
     rcases m with _ | m <;> simp [c, coeff_exp]
   have hprod (P : Finpartition s) : ∏ B ∈ P.parts, c #B = 1 :=
     prod_eq_one fun B hB => by simp [c, (P.nonempty_of_mem_parts hB).ne_empty]
-  have hk : (k ! : ℚ) * #{P : Finpartition s | #P.parts = k} = k ! * Nat.stirlingSecond #s k :=
-    calc (k ! : ℚ) * #{P : Finpartition s | #P.parts = k}
-        = k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by simp [hprod]
-      _ = (#s)! * coeff #s ((k ! : ℚ) • egf fun n => (Nat.stirlingSecond n k : ℚ)) := by
-        rw [factorial_smul_egf_stirlingSecond, ← hegf,
-          factorial_card_mul_coeff_egf_pow s c (by simp [c])]
-      _ = k ! * Nat.stirlingSecond #s k := by
-        rw [coeff_smul, smul_eq_mul, mul_left_comm, factorial_mul_coeff_egf]
-  exact_mod_cast mul_left_cancel₀ (by positivity) hk
+  have h := sum_finpartition_prod_eq_of_smul_egf_eq_pow s (c := c)
+    (a := fun n => (Nat.stirlingSecond n k : ℚ)) (by simp [c])
+    ((factorial_smul_egf_stirlingSecond k).trans (by rw [hegf]))
+  simpa [hprod] using h
 
 end Finset
