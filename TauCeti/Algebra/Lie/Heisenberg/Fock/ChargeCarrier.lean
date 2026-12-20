@@ -75,6 +75,31 @@ theorem chargeShift_neg (lam : L) (c : L →₀ R) :
     chargeShift (-lam) (chargeShift lam c) = c := by
   rw [chargeShift_add, add_neg_cancel, chargeShift_zero]
 
+/-- Bundled charge shifts compose in the same order as their action on coefficients. -/
+@[simp]
+theorem chargeShift_trans (lam kap : L) :
+    (chargeShift (R := R) kap).trans (chargeShift lam) = chargeShift (kap + lam) := by
+  apply LinearEquiv.ext
+  intro c
+  exact chargeShift_add lam kap c
+
+/-- The zero charge shift is the identity linear equivalence. -/
+@[simp]
+theorem chargeShift_zero_eq_refl :
+    chargeShift (R := R) (0 : L) = LinearEquiv.refl R (L →₀ R) := by
+  apply LinearEquiv.ext
+  intro c
+  exact chargeShift_zero c
+
+/-- The inverse charge shift translates coefficients by the negative charge. -/
+@[simp]
+theorem chargeShift_symm (lam : L) :
+    (chargeShift (R := R) lam).symm = chargeShift (-lam) := by
+  apply LinearEquiv.ext
+  intro c
+  apply (chargeShift (R := R) lam).injective
+  simp only [LinearEquiv.apply_symm_apply, chargeShift_add, neg_add_cancel, chargeShift_zero]
+
 end
 
 variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGroup L]
@@ -115,6 +140,28 @@ theorem carrierShift_zero (x : ChargeCarrier R H L) : carrierShift (0 : L) x = x
 theorem carrierShift_neg (lam : L) (x : ChargeCarrier R H L) :
     carrierShift (-lam) (carrierShift lam x) = x := by
   rw [carrierShift_add, add_neg_cancel, carrierShift_zero]
+
+/-- Bundled tensor shifts compose in the same order as their action on charged states. -/
+@[simp]
+theorem carrierShift_trans (lam kap : L) :
+    (carrierShift (R := R) (H := H) kap).trans (carrierShift lam) =
+      carrierShift (kap + lam) := by
+  unfold carrierShift
+  rw [← LinearEquiv.lTensor_trans, chargeShift_trans]
+
+/-- The zero tensor shift is the identity linear equivalence of the charged carrier. -/
+@[simp]
+theorem carrierShift_zero_eq_refl :
+    carrierShift (R := R) (H := H) (0 : L) = LinearEquiv.refl R (ChargeCarrier R H L) := by
+  unfold carrierShift
+  rw [chargeShift_zero_eq_refl, LinearEquiv.lTensor_refl]
+
+/-- The inverse tensor shift translates the charge factor by the negative charge. -/
+@[simp]
+theorem carrierShift_symm (lam : L) :
+    (carrierShift (R := R) (H := H) lam).symm = carrierShift (-lam) := by
+  unfold carrierShift
+  rw [LinearEquiv.symm_lTensor, chargeShift_symm]
 
 /-- Charge shifts commute with every operator acting only on the oscillator factor. -/
 theorem carrierShift_commutes (lam : L) (A : Module.End R (HeisenbergFockSpace R H)) :
