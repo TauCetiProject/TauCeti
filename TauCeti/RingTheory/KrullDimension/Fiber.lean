@@ -55,6 +55,8 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   down.
 * `Ideal.height_map_quotientMk_le_ringKrullDim_fiber`: the height of the image in `S ⧸ pS` of a
   prime `P` lying over `p` is at most the Krull dimension of the fibre over `p`.
+* `Ideal.ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber`: for a prime `q` over `p`,
+  the closed fibre of `S_q` has Krull dimension at most that of the fibre over `p`.
 * `Ideal.height_le_height_add_ringKrullDim_fiber`: the height of an ideal `P` lying over `p` is
   at most the height of `p` plus the Krull dimension of the fibre over `p`.
 * `Ideal.ringKrullDim_localization_atPrime_quotient_map_eq_zero`: for a quasi-finite algebra and
@@ -132,6 +134,24 @@ theorem height_map_quotientMk_le_ringKrullDim_fiber (p : Ideal R) [p.IsPrime] (P
     Subtype.ext (PrimeSpectrum.ext ((congrArg (fun Q ↦ (PrimeSpectrum.asIdeal Q).comap
       (Quotient.mk I)) hl).trans hcomap))
   exact hlast ▸ length_le_height_last (p := l')
+
+/-- For a prime `q` over `p`, the closed fibre `S_q ⧸ p S_q` of the local ring `S_q` has dimension
+at most the dimension of the fibre `κ(p) ⊗[R] S`. -/
+theorem ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber (p : Ideal R) [p.IsPrime]
+    (q : Ideal S) [q.IsPrime] [q.LiesOver p] :
+    ringKrullDim (Localization.AtPrime q ⧸ p.map (algebraMap R (Localization.AtPrime q))) ≤
+      ringKrullDim (p.Fiber S) := by
+  -- `q` corresponds to a prime `Q` of the fibre over `p`.
+  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧
+      Q.comap (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) = q :=
+    ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R S p) ⟨q, ‹_›, ‹_›⟩).isPrime,
+      congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _)⟩
+  let := Localization.AtPrime.algebraOfLiesOver p
+    (Q.comap ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S))
+  refine (ringKrullDim_eq_of_ringEquiv
+    (Fiber.localizationAlgEquivQuotient p Q).toRingEquiv).symm.trans_le ?_
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q (Localization.AtPrime Q)]
+  exact height_le_ringKrullDim_of_isPrime
 
 open scoped nonZeroDivisors in
 /-- Let `S` be a Noetherian `R`-algebra and `P` a minimal prime over `p S` lying over `p`. Then the
