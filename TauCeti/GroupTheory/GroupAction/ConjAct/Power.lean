@@ -8,19 +8,19 @@ module
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The power map and the conjugation action
 
-The map `x ↦ x ^ n` of a monoid is equivariant for each action by endomorphisms of the monoid. For a
+The map `x ↦ x ^ n` of a monoid is the power `MulActionHom.id M ^ n` (`MulActionHom.coe_pow`). It is
+equivariant for each action by endomorphisms of the monoid. For a
 group, this holds for conjugation. The orbits of the conjugation action
 are the conjugacy classes, and the map that `x ↦ x ^ n` induces on them is the power `C ↦ C ^ n` of
 conjugacy classes.
 
 ## Main declarations
 
-* `MulActionHom.coe_pow`: the powers of an equivariant map are the pointwise powers. So
-  `MulActionHom.id M ^ n` is the power map `x ↦ x ^ n`.
 * `ConjAct.orbitsEquivConjClasses_orbitRelQuotientMap_id_pow`: the induced map on conjugacy
   classes is the power map.
 * `ConjAct.fixedOrbitsEquivConjClasses`: the orbits that the power map fixes are the conjugacy
@@ -28,19 +28,6 @@ conjugacy classes.
 -/
 
 public section
-
-namespace MulActionHom
-
-variable {M N X Y : Type*} [SMul M X] [Monoid N] [Monoid Y] [MulDistribMulAction N Y] {σ : M → N}
-
-/-- The powers of an equivariant map into a monoid are the pointwise powers. -/
-@[simp, norm_cast]
-theorem coe_pow (f : X →ₑ[σ] Y) (n : ℕ) : ⇑(f ^ n) = ⇑f ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, coe_one]
-  | succ n h => rw [pow_succ, pow_succ, coe_mul, h]
-
-end MulActionHom
 
 namespace ConjAct
 
