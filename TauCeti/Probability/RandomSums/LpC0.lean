@@ -86,12 +86,11 @@ private theorem lintegral_rademacherMoment_rpow_le (hp : p ≠ ∞) (T : C₀(�
     ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   rw [lintegral_ofReal_rademacherMoment_rpow hp fun i : s ↦ T (single (i : ℕ) 1)]
   gcongr
-  refine rademacherMoment_le_of_rpow_le hq (norm_nonneg T) (expect_le univ_nonempty fun ε _ ↦ ?_)
-  gcongr
-  calc ‖∑ i, ε i • T (single (i : ℕ) 1)‖ = ‖T (∑ i, ε i • single (i : ℕ) (1 : 𝕜))‖ := by
-        simp [map_sum, Units.smul_def, map_zsmul]
-    _ ≤ ‖T‖ * ‖∑ i, ε i • (single (i : ℕ) (1 : 𝕜) : C₀(ℕ, 𝕜))‖ := T.le_opNorm _
-    _ ≤ ‖T‖ := mul_le_of_le_one_right (norm_nonneg T) (norm_sum_units_smul_single_le_one s ε)
+  refine (rademacherMoment_map_le hq T T.le_opNorm (fun i : s ↦ single (i : ℕ) 1)).trans ?_
+  have hcoord : rademacherMoment p.toReal (fun i : s ↦ (single (i : ℕ) 1 : C₀(ℕ, 𝕜))) ≤ 1 := by
+    refine rademacherMoment_le_of_rpow_le hq zero_le_one (expect_le univ_nonempty fun ε _ ↦ ?_)
+    exact Real.rpow_le_rpow (norm_nonneg _) (norm_sum_units_smul_single_le_one s ε) hq.le
+  simpa using mul_le_mul_of_nonneg_left hcoord (norm_nonneg T)
 
 /-- **Copies of `c₀` in Bochner spaces.** For `1 ≤ p < ∞` and any measure `μ`, if a real or
 complex Banach space `X` contains no copy of `c₀`, that is admits no bounded-below continuous

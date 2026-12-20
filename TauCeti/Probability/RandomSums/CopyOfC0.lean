@@ -10,7 +10,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.Distributions.Rademacher.Realization
@@ -434,31 +434,27 @@ theorem tendsto_zero_of_bddAbove_rademacherMoment [CompleteSpace X]
   have : IsScalarTower ℝ 𝕜 X := IsScalarTower.restrictScalars ℝ 𝕜 X
   let : MeasurableSpace X := borel X
   have : BorelSpace X := ⟨rfl⟩
-  -- Realize independent signs as the coordinates of the product of Rademacher laws.
-  let P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ ↦ rademacherMeasure
-  have hi : iIndepFun (fun i (σ : ℕ → ℝ) ↦ σ i) P :=
-    iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
-  have hr (i : ℕ) : HasLaw (fun σ : ℕ → ℝ ↦ σ i) rademacherMeasure P :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ rademacherMeasure) i).hasLaw
+  -- Realize independent signs with the prescribed Rademacher law.
+  obtain ⟨Ω, m, P, r, hm, hr, hi, _⟩ := exists_iid ℕ rademacherMeasure
   -- The `q`-th moments of the partial sums are the Rademacher moments of the initial segments.
   obtain ⟨C, hC⟩ := hx
-  have hmom (n : ℕ) : eLpNorm (partialSum (fun i σ ↦ (σ i : 𝕜) • x i) n) (.ofReal q) P ≤
+  have hmom (n : ℕ) : eLpNorm (partialSum (fun i σ ↦ (r i σ : 𝕜) • x i) n) (.ofReal q) P ≤
       ENNReal.ofReal C := by
     have h := (hi.precomp (g := ((↑) : range n → ℕ)) Subtype.val_injective
       ).eLpNorm_sum_smul_eq_ofReal_rademacherMoment (fun i ↦ hr i) hq fun i : range n ↦ x i
-    calc _ = eLpNorm (fun σ ↦ ∑ i : range n, σ i • x i) (.ofReal q) P := by
+    calc _ = eLpNorm (fun σ ↦ ∑ i : range n, r i σ • x i) (.ofReal q) P := by
           congr 1
           ext σ
           rw [partialSum_apply, ← Finset.sum_coe_sort]
           simp only [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
       _ = _ := h
       _ ≤ _ := ENNReal.ofReal_le_ofReal (hC ⟨n, rfl⟩)
-  have hY : iIndepFun (fun i (σ : ℕ → ℝ) ↦ (σ i : 𝕜) • x i) P :=
+  have hY : iIndepFun (fun i σ ↦ (r i σ : 𝕜) • x i) P :=
     hi.comp (fun i (c : ℝ) ↦ (c : 𝕜) • x i) fun _ ↦ by fun_prop
   refine tendsto_zero_of_ae_bounded_rademacher_partialSum hX hi hr ?_
   exact hY.ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong
-    (fun i ↦ ((RCLike.continuous_ofReal.comp (continuous_apply i)).smul
-      continuous_const).aestronglyMeasurable) le_rfl <|
+    (fun i ↦ (RCLike.continuous_ofReal.smul continuous_const).comp_aestronglyMeasurable
+      (hm i).aestronglyMeasurable) le_rfl <|
     TauCeti.isBoundedInProbabilityAlong_of_eLpNorm_le (ENNReal.ofReal_pos.2 hq).ne'
       ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top (Eventually.of_forall hmom)
 
