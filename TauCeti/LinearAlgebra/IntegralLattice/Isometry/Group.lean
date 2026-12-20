@@ -205,6 +205,23 @@ def carrierEquivHom (L : IntegralLattice V) : Isometry L L →* (L ≃ₗ[ℤ] L
 @[simp]
 theorem carrierEquivHom_apply (e : Isometry L L) : carrierEquivHom L e = e.carrierEquiv := (rfl)
 
+/-- Composition acts on the carrier by successive application. -/
+@[simp]
+theorem carrierEquiv_mul_apply
+    (f g : Isometry L L)
+    (x : L) :
+    (f * g).carrierEquiv x = f.carrierEquiv (g.carrierEquiv x) := by
+  rw [mul_def, carrierEquiv_trans, LinearEquiv.trans_apply]
+
+/-- The identity isometry acts trivially on the carrier. -/
+@[simp] theorem carrierEquiv_one_apply (x : L) : (1 : Isometry L L).carrierEquiv x = x := by
+  rw [one_def, carrierEquiv_refl, LinearEquiv.refl_apply]
+
+/-- The inverse isometry restricts to the inverse linear equivalence of the carrier. -/
+@[simp]
+theorem carrierEquiv_inv (g : Isometry L L) : g⁻¹.carrierEquiv = g.carrierEquiv.symm := by
+  rw [inv_def, carrierEquiv_symm]
+
 /-- A self-isometry is determined by its restriction to the carrier. -/
 theorem carrierEquivHom_injective (L : IntegralLattice V) :
     Function.Injective (carrierEquivHom L) :=
