@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Transverse
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
@@ -99,16 +100,9 @@ private theorem exists_levels_on_lines [Infinite K]
         (hS ℓ' ℓ'.property)
         (fun h ↦ hne (Subtype.ext h))).image _).finite
   obtain ⟨H, hHbad, hHcard⟩ := hbad.infinite_compl.exists_subset_card_eq N
-  refine ⟨∑ i, φ (Pi.single i 1) • X i, H, pt, Submodule.sum_mem _ fun i _ ↦
-    Submodule.smul_mem _ _ ((mem_restrictTotalDegree _ _ _).mpr (totalDegree_X i).le), hHcard,
-    hptmem, fun ℓ h ↦ ?_, fun ℓ ℓ' h hh he ↦ ?_⟩
-  · conv_rhs => rw [← hptval ℓ h, LinearMap.pi_apply_eq_sum_univ φ (pt ℓ h)]
-    simp only [map_sum, smul_eval, eval_X, smul_eq_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_comm]
-    congr 2
-    ext j
-    simp [Pi.single_apply, eq_comm]
+  refine ⟨φ.toAffineMap.toMvPolynomial, H, pt,
+    (mem_restrictTotalDegree _ _ _).mpr (AffineMap.totalDegree_toMvPolynomial_le _), hHcard,
+    hptmem, fun ℓ h ↦ by simpa using hptval ℓ h, fun ℓ ℓ' h hh he ↦ ?_⟩
   by_contra hℓ
   exact hHbad hh (Set.mem_iUnion.mpr ⟨ℓ, Set.mem_iUnion.mpr ⟨ℓ', Set.mem_iUnion.mpr ⟨hℓ,
     pt ℓ h, ⟨hptmem ℓ h, he ▸ hptmem ℓ' h⟩, hptval ℓ h⟩⟩⟩)
