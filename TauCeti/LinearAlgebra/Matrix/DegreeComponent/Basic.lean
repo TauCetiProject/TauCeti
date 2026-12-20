@@ -200,6 +200,20 @@ theorem BlockTriangular.toBlock_mul_of_right_support {row : ν → ℤ} {col : �
   · rw [hB (by omega : row k < row i), zero_mul]
   · rw [hD k j (by omega), mul_zero]
 
+/-- If `D` vanishes where `μ j - ν i < n - m`, then the `(m, n)` block of
+`D.map ρ * A - B * D` uses only the corresponding block of `D` and the diagonal blocks
+of `A` at `n` and `B` at `m`. -/
+theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] [Sub L]
+    [Fintype ι] [Fintype κ] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ} {ν : κ → ℤ}
+    (m n : ℤ) {A : Matrix ι ι L} {B : Matrix κ κ L} {D : Matrix κ ι L}
+    (hA : A.BlockTriangular μ) (hB : B.BlockTriangular ν)
+    (hD : ∀ i j, μ j - ν i < n - m → D i j = 0) :
+    (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
+      (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
+        B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
+  rw [Matrix.toBlock_sub, hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
+    hB.toBlock_mul_of_right_support m n hD]
+
 end Mul
 
 /-- The degree `0` component of the identity matrix, for equal source and target degrees, is the

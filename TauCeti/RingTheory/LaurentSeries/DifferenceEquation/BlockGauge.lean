@@ -108,7 +108,7 @@ theorem isUnit_scaleRowsBySlope [Semiring R] [Fintype ι] [DecidableEq ι] (μ :
 
 /-- Conjugating `scaleRowsBySlope μ C` by a constant Levi element `D ∈ leviSubgroup μ R`
 conjugates `C` by `D`. -/
-theorem _root_.Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup
+theorem conj_scaleRowsBySlope_of_mem_leviSubgroup
     [CommRing R] [Fintype ι] [DecidableEq ι]
     {μ : ι → ℤ} (C : Matrix ι ι R) {D : GL ι R} (hD : D ∈ leviSubgroup μ R) :
     D.val.map (algebraMap R R⸨X⸩) * scaleRowsBySlope μ C *
@@ -208,6 +208,8 @@ end BlockDiffOp
 
 section BlockDiffEquiv
 
+attribute [local instance 1100] HahnSeries.instAlgebra
+
 variable {K α β : Type*} [Field K] [Fintype β] [DecidableEq β]
 
 /-- For a positive slope gap `m < n` and invertible `B`, the formal block difference operator
@@ -215,7 +217,6 @@ variable {K α β : Type*} [Field K] [Fintype β] [DecidableEq β]
 theorem blockDiffOp_bijective [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n)
     (A : Matrix α α K) (B : GL β K) :
     Function.Bijective (blockDiffOp q m n A B.val) := by
-  let : Algebra K K⸨X⸩ := HahnSeries.instAlgebra
   let L : Matrix α β K⸨X⸩ ≃ₗ[K] Matrix α β K⸨X⸩ :=
     Matrix.smulMulRightInvLinearEquiv α (HahnSeries.single n (1 : K))
       (HahnSeries.single_ne_zero one_ne_zero) B
@@ -575,7 +576,7 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     rw [Units.val_mul, Units.val_mul,
       Matrix.blockDiagonalPart_mul_mul_of_blockDiagonal C.val ((mem_leviSubgroup μ).mp hD)
         ((mem_leviSubgroup μ).mp (inv_mem hD)),
-      ← (C.val.blockDiagonalPart μ).conj_scaleRowsBySlope_of_mem_leviSubgroup hD,
+      ← conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD,
       hmap]
     have h := congrArg (Matrix.GeneralLinearGroup.innerAut
       (Matrix.GeneralLinearGroup.map (algebraMap K K⸨X⸩) D))
@@ -583,7 +584,8 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     rw [map_mul, map_mul, Matrix.GeneralLinearGroup.innerAut_apply,
       Matrix.GeneralLinearGroup.innerAut_apply, Matrix.GeneralLinearGroup.innerAut_apply,
       Matrix.GeneralLinearGroup.innerAut_apply, ← map_inv] at h
-    exact h
+    simp only [Matrix.GeneralLinearGroup.val_map_apply] at h
+    simpa only [D', Di'] using h
   exact (eq_formalGauge q _ _ _ hDFD_uni heq).symm
 
 end FormalGauge

@@ -17,9 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 # Weighted rows and differences of triangular matrices
 
 A function on the row degrees gives the diagonal scaling in a graded matrix model.
-The weights can be Laurent monomials or powers of a coordinate. On a given degree gap,
-the twisted difference of two triangular actions depends only on the two diagonal blocks
-when the argument vanishes below that gap.
+The weights can be Laurent monomials or powers of a coordinate. The weighted block difference
+applies a linear map to the argument before the right matrix action and subtracts the left
+matrix action.
 -/
 
 public noncomputable section
@@ -67,7 +67,7 @@ theorem toSquareBlock_eq_smul_of_eq_scaleRowsByWeight (f : R →+* S) (w : δ �
     smul_eq_mul]
   rw [h _ _ (i.property.trans j.property.symm), scaleRowsByWeight_apply, i.property]
 
-theorem map_scaleRowsByWeight {T : Type*} [Semiring T] (f : R →+* S) (g : S →+* T)
+theorem map_scaleRowsByWeight {T : Type*} [Semiring T] (g : S →+* T) (f : R →+* S)
     (w : δ → S) (μ : ι → δ) (C : Matrix ι κ R) :
     (scaleRowsByWeight f w μ C).map g = scaleRowsByWeight (g.comp f) (g ∘ w) μ C := by
   ext i j
@@ -158,19 +158,5 @@ variable {α : Type*}
     Units.val_mk0]
 
 end SmulMulRightInv
-
-/-- If `D` vanishes where `μ j - ν i < n - m`, then the `(m, n)` block of
-`D.map ρ * A - B * D` uses only the corresponding block of `D` and the diagonal blocks
-of `A` at `n` and `B` at `m`. -/
-theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] [Sub L]
-    [Fintype ι] [Fintype κ] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ} {ν : κ → ℤ}
-    (m n : ℤ) {A : Matrix ι ι L} {B : Matrix κ κ L} {D : Matrix κ ι L}
-    (hA : A.BlockTriangular μ) (hB : B.BlockTriangular ν)
-    (hD : ∀ i j, μ j - ν i < n - m → D i j = 0) :
-    (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
-      (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
-        B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
-  rw [Matrix.toBlock_sub, hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
-    hB.toBlock_mul_of_right_support m n hD]
 
 end Matrix
