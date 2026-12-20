@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.UnitNormLimit
 import TauCeti.Data.ZMod.MonoidHomEquiv
-import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 
 /-!
