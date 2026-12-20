@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Pi.Sum
 This file constructs the maps induced on the type `A` box tensor products of
 `TauCeti.LowDimTopology.Bordered.TypeA.Basic` by morphisms of type `D` structures, proves that they
 preserve composition up to homotopy, and establishes homotopy invariance of `M ⊗ N` in the type `D`
-structure for strictly unital modules.
+structure for strictly unital modules. The chain map and homotopy identities below assume
+characteristic two.
 
 * **Functoriality in the type `D` structure.** A morphism `F` from `N` to `N'`, a matrix of
   coefficients, induces the map `T_F = id_M ⊠ F` from `M ⊠ N` to `M ⊠ N'`
@@ -31,14 +32,18 @@ structure for strictly unital modules.
   increasing heights), `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}`, so homomorphisms (`∂F = 0`) induce chain maps
   and homotopic homomorphisms induce chain homotopic maps. For a differential module `T_F` is the
   action `φ ↦ φ ⬝ F` of `TauCeti.LowDimTopology.Bordered.TypeD`.
-* **Composites.** For homomorphisms `F : N → N'` and `G : N' → N''`, `T_G ∘ T_F + T_{F G} =
-  ∂'' ∘ K + K ∘ ∂`, where `K = TauCeti.TypeDStructure.typeABoxCompHomotopy` sums
-  `m_{i+j+k+3}(φ, δ…, F, δ'…, G, δ''…)` along paths stepping through `F` then `G`, obtained from
-  the chain map identity for `fromCols F 0` into `TauCeti.TypeDStructure.cone` of `G`.
-* **Strictly unital modules and homotopy invariance.** When `M` is strictly unital and the
-  idempotents are cycles, `T_F` and `K` take values in `M ⊗ N'` and `M ⊗ N''`, and the identity
-  morphism induces the identity on `M ⊗ N`. Combining this with the composite homotopy gives
-  homotopy invariance of `M ⊗ N` in the type `D` structure.
+* **Composites.** Assume the module is bounded or all three type `D` structures have strictly
+  increasing heights along nonzero coefficients. For cycles `F : N → N'` and `G : N' → N''`,
+  `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂`, where `K = TauCeti.TypeDStructure.typeABoxCompHomotopy`
+  sums `m_{i+j+k+3}(φ, δ…, F, δ'…, G, δ''…)` along paths stepping through `F` then `G`.
+  Assigning unit idempotents leaves the coefficient matrices unchanged, hence also the row
+  differentials, induced maps and homotopies. This lets us apply the chain map identity for
+  `fromCols F 0` into `TauCeti.TypeDStructure.cone` of `G` without any support assumption.
+* **Strictly unital modules and homotopy invariance.** In characteristic two, let `M` be strictly
+  unital and the idempotents be cycles. Then `T_F` lands in `M ⊗ N'` if the idempotents of `N'`
+  fix the columns of `F`, and `K` lands in `M ⊗ N''` if those of `N''` fix the columns of `G`.
+  Under the bounds above, the identity morphism induces the identity on `M ⊗ N`. Combining this
+  with the composite homotopy gives homotopy invariance of `M ⊗ N` in the type `D` structure.
 
 ## Main definitions
 
@@ -54,7 +59,7 @@ structure for strictly unital modules.
   when the module, respectively the type `D` structures, are bounded.
 * `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero` and
   `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: composites of
-  homomorphisms induce composites of chain maps up to homotopy.
+  cycles induce composites of chain maps up to homotopy.
 * `TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor` and
   `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module
   with cycle idempotents, induced maps and composite homotopies land in the box product if
@@ -109,6 +114,14 @@ theorem typeABoxMap_apply (N : TypeDStructure d ι X) (N' : TypeDStructure d ι 
       (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff F 0 N'.coeff)
         (Sum.elim φ 0) (Sum.inr z) := by
   simp [typeABoxMap, LinearMap.funLeft_apply]
+
+/-- The induced map on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxMap_withUnitIdem (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
+    (Mm : UngradedAInfinityRightModule d M) (F : Matrix X X' A) :
+    typeABoxMap N.withUnitIdem N'.withUnitIdem Mm F = typeABoxMap N N' Mm F := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  simp only [typeABoxMap_apply, withUnitIdem_coeff]
 
 /-- **The zero morphism induces the zero map.** -/
 @[simp]
@@ -509,6 +522,16 @@ theorem typeABoxCompHomotopy_apply (N : TypeDStructure d ι X) (N' : TypeDStruct
           (Matrix.fromBlocks N'.coeff G 0 N''.coeff)) (Sum.elim φ 0) (Sum.inr (Sum.inr z)) := by
   simp [typeABoxCompHomotopy, LinearMap.funLeft_apply]
 
+/-- The composite homotopy on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxCompHomotopy_withUnitIdem (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
+    (N'' : TypeDStructure d ι X'') (Mm : UngradedAInfinityRightModule d M) (F : Matrix X X' A)
+    (G : Matrix X' X'' A) :
+    typeABoxCompHomotopy N.withUnitIdem N'.withUnitIdem N''.withUnitIdem Mm F G =
+      typeABoxCompHomotopy N N' N'' Mm F G := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  simp only [typeABoxCompHomotopy_apply, withUnitIdem_coeff]
+
 /-- When `G` is a homomorphism, the homotopy `typeABoxCompHomotopy N N' N'' Mm F G` is the
 `X''`-component of the map induced by the morphism `fromCols F 0` from `N` into the mapping cone of
 `G`. -/
@@ -597,31 +620,6 @@ private theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul [CharP R 2]
         (N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) z +
           typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) z) := by abel
     _ = _ := by rw [add_self_eq_zero_of_charTwo R, zero_add]
-
--- Unit idempotents allow the auxiliary cone of any cycle. The three row operators
--- depend only on coefficients, so we can recover the identity with the original idempotents.
-variable (N N' N'' Mm)
-
-/-- The box differential on rows is unchanged by assigning unit idempotents. -/
-@[simp]
-theorem typeABoxDifferential_withUnitIdem :
-    N.withUnitIdem.typeABoxDifferential Mm = N.typeABoxDifferential Mm := by
-  rw [typeABoxDifferential_def, typeABoxDifferential_def, withUnitIdem_coeff]
-
-/-- The induced map on rows is unchanged by assigning unit idempotents. -/
-@[simp]
-theorem typeABoxMap_withUnitIdem (F : Matrix X X' A) :
-    typeABoxMap N.withUnitIdem N'.withUnitIdem Mm F = typeABoxMap N N' Mm F := by
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  simp only [typeABoxMap_apply, withUnitIdem_coeff]
-
-/-- The composite homotopy on rows is unchanged by assigning unit idempotents. -/
-@[simp]
-theorem typeABoxCompHomotopy_withUnitIdem (F : Matrix X X' A) (G : Matrix X' X'' A) :
-    typeABoxCompHomotopy N.withUnitIdem N'.withUnitIdem N''.withUnitIdem Mm F G =
-      typeABoxCompHomotopy N N' N'' Mm F G := by
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  simp only [typeABoxCompHomotopy_apply, withUnitIdem_coeff]
 
 end Core
 
