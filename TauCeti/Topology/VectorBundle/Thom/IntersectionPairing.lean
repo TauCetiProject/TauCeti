@@ -96,9 +96,10 @@ and is not made here.
 * `TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`: `i^![X]_ℤ = ±[B]_ℤ`.
 * `TauCeti.poincareDualEquiv_tubeExtension`: `PD(η) = f_* i^![X]_ℤ`.
 * `TauCeti.intersectionPairing_map_tubeShriek`: `f_* i^![X]_ℤ · y = (-1)^(n n) ⟨η, y⟩`.
-* `TauCeti.exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul`,
-  `TauCeti.intersectionPairing_map_intFundamentalClass_eq_or_eq_neg`:
+* `TauCeti.exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul`:
   `f_*[B]_ℤ · y = ε (-1)^(n n) ⟨η, y⟩` for one sign `ε = ±1` and every `y`.
+* `TauCeti.intersectionPairing_map_intFundamentalClass_eq_or_eq_neg`:
+  `f_*[B]_ℤ · y = ±(-1)^(n n) ⟨η, y⟩`.
 * `TauCeti.exists_forall_intersectionPairing_map_intFundamentalClass_eq_mul_evalFundamentalClass`:
   `f_*[B]_ℤ · g_*[N]_ℤ = ε ⟨η, g_*[N]⟩` for one sign `ε = ±1` and every `g`.
 * `TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`: the intersection
