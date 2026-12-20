@@ -49,8 +49,8 @@ lengths `4 < Lₖ → ∞`, with Floer energy at most `E₀`. Along one subseque
   capped cylinder to orbits `x_r` and their structures are the end structures far out on these
   ends, the same subsequence carries along each of them a chain of Floer cylinders of the end
   Hamiltonian `H'_r` of the positive end chart, from the end orbit of `v` at `r` to `x_r`
-  (`exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_longNeck`). Beyond the
-  height `2` these ends carry the cylindrical datum `Hb r (t) dt` for every neck length
+  (`exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_capping_longNeck`).
+  Beyond the height `2` these ends carry the cylindrical datum `Hb r (t) dt` for every neck length
   (`TauCeti.Floer.plumbedPerturbation_eq_smul_endAngularForm_of_ne`), so the chains are the chains
   of levels along both free ends of the receiving pair of pants of the plumbing with inserted
   Hamiltonians `Pi.single ∞ H_q`
@@ -418,7 +418,7 @@ Along the same subsequence, along each free end `r ≠ q`:
 * the levels run between orbits `γ 0, …, γ m = x_r` of `H'_r`, and the chain starts at the end
   orbit of `v`: the loops `t ↦ v(φ'_r(s, t))` converge to `γ 0` as `s → ∞`, pointwise in `M` and
   uniformly after applying `e`. -/
-theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_longNeck
+theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_capping_longNeck
     (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb r)))
     (hnd : ∀ r, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb r t)) 1,

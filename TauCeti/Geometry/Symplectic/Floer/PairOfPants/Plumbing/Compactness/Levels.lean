@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Breaking
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # The chains of levels breaking off along the free ends of plumbed four-punctured spheres
@@ -481,21 +482,11 @@ theorem
   have hstep (r : {r // r ≠ q}) (θ : ℕ → ℕ) := hrec r (L := fun k ↦ L (θ k))
     (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe r (θ k))
     (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx r) fun k ↦ hux r (θ k)
-  -- The receiving pair of pants has two free ends.
-  obtain ⟨r₁, r₂, hr⟩ : ∃ r₁ r₂ : {r : Puncture // r ≠ q}, ∀ r, r = r₁ ∨ r = r₂ := by
-    cases q
-    · exact ⟨⟨one, by decide⟩, ⟨inf, by decide⟩, fun ⟨r, hr⟩ ↦ by
-        cases r <;> first | exact (hr rfl).elim | simp⟩
-    · exact ⟨⟨zero, by decide⟩, ⟨inf, by decide⟩, fun ⟨r, hr⟩ ↦ by
-        cases r <;> first | exact (hr rfl).elim | simp⟩
-    · exact absurd rfl hq
-  -- Extract along the two free ends in turn; each chain holds along every further subsequence.
-  obtain ⟨φ₁, hφ₁, h₁⟩ := hstep r₁ id
-  obtain ⟨φ₂, hφ₂, h₂⟩ := hstep r₂ φ₁
-  refine ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, fun r ψ hψ ↦ ?_⟩
-  rcases hr r with rfl | rfl
-  · exact h₁ (hφ₂.comp hψ)
-  · exact h₂ hψ
+  -- One common extraction serves the finitely many free ends.
+  refine (TauCeti.extraction_forall_mem_finset (s := Finset.univ) ?_ ?_).imp
+    fun _ h ↦ ⟨h.1, fun r ↦ h.2 r (Finset.mem_univ r)⟩
+  · exact fun r _ θ _ ↦ hstep r θ
+  · exact fun r _ θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
 
 /-- **Solutions on plumbed four-punctured spheres converge to chains of levels along all four free
 ends at once.** Let `ω` be a nondegenerate two-form on a closed manifold `M`. Plumb the output end
@@ -669,17 +660,13 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation
   have hstep' (p : {p // p ≠ inf}) (θ : ℕ → ℕ) := hin p (L := fun k ↦ L (θ k))
     (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' p (θ k))
     (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx' p) fun k ↦ hux' p (θ k)
-  -- Extract along the inputs `0` and `1` of the inserted pair of pants.
-  obtain ⟨φ₂, hφ₂, h₂⟩ := hstep' ⟨zero, by decide⟩ φ₁
-  obtain ⟨φ₃, hφ₃, h₃⟩ := hstep' ⟨one, by decide⟩ (φ₁ ∘ φ₂)
-  -- Each chain holds along every further subsequence, here along the rest of the composite.
-  refine ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), fun r ψ hψ ↦ h₁ r (hφ₂.comp (hφ₃.comp hψ)),
-    fun p ψ hψ ↦ ?_⟩
-  obtain ⟨p, hp⟩ := p
-  cases p
-  · exact h₂ (hφ₃.comp hψ)
-  · exact h₃ hψ
-  · exact absurd rfl hp
+  -- One common extraction from `φ₁` serves the finitely many inputs; each chain along a free end
+  -- persists along it.
+  refine (TauCeti.extraction_forall_mem_finset (s := Finset.univ) ?_ ?_).elim
+    fun φ₂ h ↦ ⟨φ₁ ∘ φ₂, hφ₁.comp h.1, fun r ψ hψ ↦ h₁ r (h.1.comp hψ),
+      fun p ↦ h.2 p (Finset.mem_univ p)⟩
+  · exact fun p _ θ _ ↦ hstep' p (φ₁ ∘ θ)
+  · exact fun p _ θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
 
 end Assembly
 
