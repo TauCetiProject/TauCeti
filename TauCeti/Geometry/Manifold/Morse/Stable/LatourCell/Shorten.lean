@@ -53,7 +53,7 @@ trajectory `a` from `x` to the critical point `z` where it breaks last and an un
 So `∂Ū(x)` is locally collared exactly when it has local collars at the half-trajectories `a ⋆ t`
 with `a` broken at least once
 (`IsMorseSmale.isLocallyCollared_morseLatourCellBoundary_iff`), and these give the collar of the
-compact boundary (`IsMorseSmale.isCollared_morseLatourCellBoundary`).
+compact boundary (`IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt`).
 
 ## Main definitions
 
@@ -80,8 +80,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isLocallyCollared_morseLatourCellBoundary_iff`: the boundary of a Latour cell is
   locally collared exactly when it is so at the half-trajectories that follow a broken trajectory
   and stop at its end.
-* `IsMorseSmale.isCollared_morseLatourCellBoundary`: such local collars give a collar of the
-  boundary.
+* `IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt`: such local collars
+  give a collar of the boundary.
 
 ## References
 
@@ -460,7 +460,7 @@ open embedding `∂Ū(x) × [0, 1) → Ū(x)` which is the inclusion at depth `0
 local collar at each half-trajectory that runs along a broken trajectory from `x` to a critical
 point `z`, broken at least once, and stops at `z`. This is the collar hypothesis of
 `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units` for the cell of `x`. -/
-theorem IsMorseSmale.isCollared_morseLatourCellBoundary [Countable ι]
+theorem IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt [Countable ι]
     (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
