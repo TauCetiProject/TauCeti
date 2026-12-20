@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Operations
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Negative directed metrics on space-time
@@ -44,40 +42,81 @@ noncomputable def spaceTimeExtension {X : Type*} (e : X × ℝ → X × ℝ → 
   classical
   exact if p.2 < q.2 then ↑(e p q) else if p = q then 0 else ⊥
 
+section
+
+variable {X : Type*} {e : X × ℝ → X × ℝ → ℝ} {p q : X × ℝ}
+
+/-- The extension vanishes on the diagonal. -/
+@[simp]
+theorem spaceTimeExtension_self (e : X × ℝ → X × ℝ → ℝ) (p : X × ℝ) :
+    spaceTimeExtension e p p = 0 := by
+  simp [spaceTimeExtension]
+
+/-- On a forward pair the extension agrees with the supplied cost. -/
+@[simp]
+theorem spaceTimeExtension_of_lt (h : p.2 < q.2) :
+    spaceTimeExtension e p q = (e p q : EReal) := by
+  simp [spaceTimeExtension, h]
+
+/-- Nontrivial journeys that do not advance time have value minus infinity. -/
+theorem spaceTimeExtension_of_not_lt (h : ¬ p.2 < q.2) (hne : p ≠ q) :
+    spaceTimeExtension e p q = ⊥ := by
+  simp [spaceTimeExtension, h, hne]
+
+end
+
 /-- A reverse triangle inequality on increasing triples suffices for the extension. -/
 theorem isNegativeDirectedMetric_spaceTimeExtension {X : Type*} {e : X × ℝ → X × ℝ → ℝ}
     (he : ∀ p q r, p.2 < q.2 → q.2 < r.2 → e p q + e q r ≤ e p r) :
     IsNegativeDirectedMetric (spaceTimeExtension e) where
-  self p := by simp [spaceTimeExtension]
+  self := spaceTimeExtension_self e
   ne_top p q := by
-    unfold spaceTimeExtension
-    split_ifs <;> simp
+    by_cases hpq : p = q
+    · subst q
+      simp
+    by_cases h : p.2 < q.2
+    · simp [h]
+    · simp [spaceTimeExtension_of_not_lt h hpq]
   triangle p q r := by
     by_cases hpq : p = q
     · subst q
-      simp [spaceTimeExtension]
+      simp
     by_cases hqr : q = r
     · subst r
-      simp [spaceTimeExtension]
+      simp
     by_cases h : p.2 < q.2
     · by_cases k : q.2 < r.2
-      · simpa [spaceTimeExtension, h, k, h.trans k, ← EReal.coe_add] using he p q r h k
-      · simp [spaceTimeExtension, k, hqr]
-    · simp [spaceTimeExtension, h, hpq]
+      · simpa [h, k, h.trans k, ← EReal.coe_add] using he p q r h k
+      · simp [spaceTimeExtension_of_not_lt k hqr]
+    · simp [spaceTimeExtension_of_not_lt h hpq]
 
 /-- The Dirichlet metric charges minus the squared displacement divided by elapsed time. -/
 noncomputable def dirichletMetric : ℝ × ℝ → ℝ × ℝ → EReal :=
   spaceTimeExtension fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2))
 
-/-- The Dirichlet metric satisfies the negative directed metric axioms.
-Clearing the positive time increments reduces the inequality to a square. -/
+/-- The Dirichlet metric vanishes on the diagonal. -/
+@[simp]
+theorem dirichletMetric_self (p : ℝ × ℝ) : dirichletMetric p p = 0 :=
+  spaceTimeExtension_self _ p
+
+/-- The value on a forward pair is the negative quadratic cost. -/
+theorem dirichletMetric_of_lt {p q : ℝ × ℝ} (h : p.2 < q.2) :
+    dirichletMetric p q = ((-((q.1 - p.1) ^ 2 / (q.2 - p.2)) : ℝ) : EReal) :=
+  spaceTimeExtension_of_lt (e := fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2))) h
+
+/-- The Dirichlet metric forbids nontrivial journeys that do not advance time. -/
+theorem dirichletMetric_of_not_lt {p q : ℝ × ℝ} (h : ¬ p.2 < q.2) (hne : p ≠ q) :
+    dirichletMetric p q = ⊥ :=
+  spaceTimeExtension_of_not_lt (e := fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2))) h hne
+
+/-- The Dirichlet metric satisfies the negative directed metric axioms. -/
 theorem isNegativeDirectedMetric_dirichletMetric : IsNegativeDirectedMetric dirichletMetric := by
   apply isNegativeDirectedMetric_spaceTimeExtension
   intro p q r hpq hqr
-  have ha := sub_pos.mpr hpq
-  have hb := sub_pos.mpr hqr
-  have hc := sub_pos.mpr (hpq.trans hqr)
-  field_simp
-  linarith only [sq_nonneg ((q.1 - p.1) * (r.2 - q.2) - (r.1 - q.1) * (q.2 - p.2))]
+  -- Apply the two-term Sedrakyan inequality with both weights equal to one.
+  rw [← neg_add, neg_le_neg_iff]
+  simpa only [one_mul, sub_add_sub_cancel'] using
+    mul_add_mul_sq_div_le (x := q.1 - p.1) (y := r.1 - q.1)
+      zero_le_one zero_le_one (sub_pos.mpr hpq) (sub_pos.mpr hqr)
 
 end TauCeti
