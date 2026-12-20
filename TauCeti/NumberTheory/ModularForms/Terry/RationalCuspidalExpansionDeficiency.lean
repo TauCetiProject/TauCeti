@@ -152,33 +152,23 @@ theorem vectorComponent_fin_one_const (f : ℍ → ℂ) (j : Fin 1) :
 
 /-! ## Native rational cuspidal expansions -/
 
-/-- Coefficients after replacing the parameter `t` by `t ^ r`: old coefficients occur at
-indices divisible by `r`, and zeroes are inserted elsewhere. -/
-def zeroInsert {K : Type*} [Zero K] (r : ℕ) (a : ℕ → K) (m : ℕ) : K :=
-  if r ∣ m then a (m / r) else 0
+/-- Moving a positive period `h` to the least common multiple of `h` and `g` multiplies it by a
+positive factor. -/
+theorem lcm_div_left_pos {h g : ℕ} (hh : 0 < h) (hg : 0 < g) : 0 < Nat.lcm h g / h :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hh.ne' hg.ne'))
+    (Nat.dvd_lcm_left h g)) hh
 
-theorem zeroInsert_of_dvd {K : Type*} [Zero K] {r m : ℕ} (a : ℕ → K) (h : r ∣ m) :
-    zeroInsert r a m = a (m / r) := by simp [zeroInsert, h]
-
-@[simp]
-theorem zeroInsert_of_not_dvd {K : Type*} [Zero K] {r m : ℕ} (a : ℕ → K) (h : ¬ r ∣ m) :
-    zeroInsert r a m = 0 := by simp [zeroInsert, h]
-
-@[simp]
-theorem zeroInsert_zero {K : Type*} [Zero K] (r : ℕ) (a : ℕ → K) :
-    zeroInsert r a 0 = a 0 := by
-  simp [zeroInsert]
-
-@[simp]
-theorem zeroInsert_mul {K : Type*} [Zero K] {r m : ℕ} (hr : 0 < r) (a : ℕ → K) :
-    zeroInsert r a (r * m) = a m := by
-  simp [zeroInsert, hr.ne']
+/-- Moving a positive period `g` to the least common multiple of `h` and `g` multiplies it by a
+positive factor. -/
+theorem lcm_div_right_pos {h g : ℕ} (hh : 0 < h) (hg : 0 < g) : 0 < Nat.lcm h g / g :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hh.ne' hg.ne'))
+    (Nat.dvd_lcm_right h g)) hg
 
 /-- `F` has a cuspidal expansion over the embedding `iota` at the positive integral period `h`.
-The equality is with the coefficients of the native `UpperHalfPlane.qExpansion`, and the
-coefficient sequence includes the required zero constant coefficient. -/
+The native `UpperHalfPlane.qExpansion` of each component is the supplied `K`-power series read
+through `iota`, and that series has the required zero constant coefficient. -/
 structure HasCuspidalExpansionOver {K : Type*} [Field K] {n : ℕ} (iota : K →+* ℂ)
-    (F : ℍ → Fin n → ℂ) (h : ℕ) (a : Fin n → ℕ → K) : Prop where
+    (F : ℍ → Fin n → ℂ) (h : ℕ) (a : Fin n → PowerSeries K) : Prop where
   /-- The period is positive. -/
   period_pos : 0 < h
   /-- Each component is periodic with period `h`. -/
@@ -188,9 +178,9 @@ structure HasCuspidalExpansionOver {K : Type*} [Field K] {n : ℕ} (iota : K →
   /-- Each native cusp function is analytic at the origin. -/
   analytic : ∀ j, AnalyticAt ℂ (cuspFunction (h : ℝ) (vectorComponent F j)) 0
   /-- The constant coefficient vanishes. -/
-  coeff_zero : ∀ j, a j 0 = 0
-  /-- Native `q`-expansion coefficients are the images of the supplied `K`-coefficients. -/
-  coeff_eq : ∀ j m, (qExpansion (h : ℝ) (vectorComponent F j)).coeff m = iota (a j m)
+  coeff_zero : ∀ j, (a j).coeff 0 = 0
+  /-- The native `q`-expansion is the supplied `K`-expansion read through `iota`. -/
+  coeff_eq : ∀ j, qExpansion (h : ℝ) (vectorComponent F j) = (a j).map iota
 
 /-- The zero vector-valued function has the zero rational cuspidal expansion at period one. -/
 theorem hasCuspidalExpansionOver_zero {K : Type*} [Field K] {n : ℕ} (iota : K →+* ℂ) :
@@ -204,33 +194,43 @@ theorem hasCuspidalExpansionOver_zero {K : Type*} [Field K] {n : ℕ} (iota : K 
     rw [vectorComponent_zero j, Nat.cast_one]
     exact analyticAt_cuspFunction_zero one_pos (fun _ ↦ rfl) mdifferentiable_const
       zero_form_isBoundedAtImInfty
-  coeff_zero _ := rfl
-  coeff_eq j m := by
+  coeff_zero _ := by simp
+  coeff_eq j := by
     rw [vectorComponent_zero j, Nat.cast_one]
     simp [qExpansion_zero]
 
 /-- For fixed `F` and period, rational cuspidal coefficients are unique. -/
 theorem HasCuspidalExpansionOver.coefficients_unique {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a b : Fin n → ℕ → K}
+    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a b : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota F h b) : a = b := by
-  funext j m
-  exact iota.injective (ha.coeff_eq j m ▸ hb.coeff_eq j m)
+  funext j
+  exact PowerSeries.map_injective iota iota.injective
+    (ha.coeff_eq j ▸ hb.coeff_eq j)
+
+/-- Coefficientwise form of `coeff_eq`: the `m`-th native coefficient is the image of the
+`m`-th supplied coefficient. -/
+theorem HasCuspidalExpansionOver.coeff_eq_coeff {K : Type*} [Field K] {n : ℕ}
+    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
+    (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) (m : ℕ) :
+    (qExpansion (h : ℝ) (vectorComponent F j)).coeff m = iota ((a j).coeff m) := by
+  rw [ha.coeff_eq j, PowerSeries.coeff_map]
 
 /-- The native constant coefficient of every rational cuspidal expansion is zero. -/
 theorem HasCuspidalExpansionOver.qExpansion_coeff_zero {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) :
     (qExpansion (h : ℝ) (vectorComponent F j)).coeff 0 = 0 := by
-  rw [ha.coeff_eq, ha.coeff_zero, map_zero]
+  rw [ha.coeff_eq j, PowerSeries.coeff_map, ha.coeff_zero j, map_zero]
 
-/-- Enlarging a positive integral period by `r` inserts zero coefficients away from the
-multiples of `r`.  This is the period-change operation used below to compare two expansions at
-their least common multiple. -/
+/-- Enlarging a positive integral period by `r` replaces the coefficient series by
+`PowerSeries.expand r`, which is the expansion read in `q ^ r`.  This is the period-change
+operation used below to compare two expansions at their least common multiple. -/
 theorem HasCuspidalExpansionOver.nat_mul {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a) {r : ℕ} (hr : 0 < r) :
-    HasCuspidalExpansionOver iota F (r * h) (fun j ↦ zeroInsert r (a j)) where
+    HasCuspidalExpansionOver iota F (r * h)
+      (fun j ↦ PowerSeries.expand r hr.ne' (a j)) where
   period_pos := Nat.mul_pos hr ha.period_pos
   periodic j := by
     simpa [Nat.cast_mul] using (ha.periodic j).nat_mul r
@@ -239,23 +239,20 @@ theorem HasCuspidalExpansionOver.nat_mul {K : Type*} [Field K] {n : ℕ}
     simpa [Nat.cast_mul] using analyticAt_cuspFunction_nat_mul
       (show (h : ℝ) ≠ 0 by exact_mod_cast ha.period_pos.ne') hr
       (ha.periodic j) (ha.analytic j)
-  coeff_zero j := by simp [ha.coeff_zero]
-  coeff_eq j m := by
+  coeff_zero j := by
+    simpa [PowerSeries.coeff_zero_eq_constantCoeff] using ha.coeff_zero j
+  coeff_eq j := by
     rw [Nat.cast_mul, qExpansion_nat_mul
       (show (h : ℝ) ≠ 0 by exact_mod_cast ha.period_pos.ne') hr
-      (ha.periodic j) (ha.analytic j)]
-    rw [PowerSeries.coeff_expand]
-    by_cases hm : r ∣ m
-    · simp [zeroInsert_of_dvd _ hm, hm, ha.coeff_eq]
-    · simp [hm]
+      (ha.periodic j) (ha.analytic j), ha.coeff_eq j, PowerSeries.map_expand]
 
 /-- Two expansions at the same period add coefficientwise over `K`. -/
 theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h : ℕ}
-    {a b : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iota F h a)
+    {a b : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G h b) :
     HasCuspidalExpansionOver iota (fun tau j ↦ F tau j + G tau j) h
-      (fun j m ↦ a j m + b j m) where
+      (fun j ↦ a j + b j) where
   period_pos := ha.period_pos
   periodic j := (ha.periodic j).add (hb.periodic j)
   bounded j := (ha.bounded j).add (hb.bounded j)
@@ -263,18 +260,17 @@ theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {n : ℕ}
     rw [vectorComponent_add F G j,
       cuspFunction_add (ha.analytic j).continuousAt (hb.analytic j).continuousAt]
     exact (ha.analytic j).add (hb.analytic j)
-  coeff_zero j := by simp [ha.coeff_zero, hb.coeff_zero]
-  coeff_eq j m := by
+  coeff_zero j := by simp [map_add, ha.coeff_zero j, hb.coeff_zero j]
+  coeff_eq j := by
     rw [vectorComponent_add F G j,
-      qExpansion_add (ha.analytic j) (hb.analytic j)]
-    simp [ha.coeff_eq, hb.coeff_eq]
+      qExpansion_add (ha.analytic j) (hb.analytic j), ha.coeff_eq j, hb.coeff_eq j, map_add]
 
 /-- Scalar multiplication by an element of `K` preserves a rational cuspidal expansion. -/
 theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a) (c : K) :
     HasCuspidalExpansionOver iota (fun tau j ↦ iota c • F tau j) h
-      (fun j m ↦ c * a j m) where
+      (fun j ↦ (PowerSeries.C c) * a j) where
   period_pos := ha.period_pos
   periodic j := (ha.periodic j).smul (iota c)
   bounded j := (ha.bounded j).const_smul_left (iota c)
@@ -282,43 +278,42 @@ theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {n : ℕ}
     rw [vectorComponent_smul (iota c) F j,
       cuspFunction_smul (ha.analytic j).continuousAt]
     exact (ha.analytic j).const_smul
-  coeff_zero j := by simp [ha.coeff_zero]
-  coeff_eq j m := by
-    rw [vectorComponent_smul (iota c) F j, qExpansion_smul (ha.analytic j)]
-    simp [ha.coeff_eq]
+  coeff_zero j := by simp [ha.coeff_zero j]
+  coeff_eq j := by
+    rw [vectorComponent_smul (iota c) F j, qExpansion_smul (ha.analytic j), ha.coeff_eq j]
+    ext m
+    simp [PowerSeries.coeff_C_mul]
 
 /-- Coefficients may be transported along a field embedding when the complex embeddings are
 compatible.  The underlying analytic function and native `q`-expansion do not change. -/
 theorem HasCuspidalExpansionOver.map {K L : Type*} [Field K] [Field L] {n : ℕ}
     {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} (phi : K →+* L)
     (hcompat : iotaL.comp phi = iotaK) {F : ℍ → Fin n → ℂ} {h : ℕ}
-    {a : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iotaK F h a) :
-    HasCuspidalExpansionOver iotaL F h (fun j m ↦ phi (a j m)) where
+    {a : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iotaK F h a) :
+    HasCuspidalExpansionOver iotaL F h (fun j ↦ (a j).map phi) where
   period_pos := ha.period_pos
   periodic := ha.periodic
   bounded := ha.bounded
   analytic := ha.analytic
-  coeff_zero j := by simp [ha.coeff_zero]
-  coeff_eq j m := by
-    rw [ha.coeff_eq, ← hcompat, RingHom.comp_apply]
+  coeff_zero j := by simp [ha.coeff_zero j]
+  coeff_eq j := by
+    rw [ha.coeff_eq j, ← hcompat]
+    ext m
+    simp [PowerSeries.coeff_map]
 
 /-- Expansions with different positive integral periods add after both are moved to their least
 common multiple. -/
 theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h g : ℕ}
-    {a b : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iota F h a)
+    {a b : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G g b) :
     HasCuspidalExpansionOver iota (fun tau j ↦ F tau j + G tau j) (Nat.lcm h g)
-      (fun j m ↦ zeroInsert (Nat.lcm h g / h) (a j) m +
-        zeroInsert (Nat.lcm h g / g) (b j) m) := by
-  have hL : 0 < Nat.lcm h g :=
-    Nat.pos_of_ne_zero (Nat.lcm_ne_zero ha.period_pos.ne' hb.period_pos.ne')
-  have hrh : 0 < Nat.lcm h g / h :=
-    Nat.div_pos (Nat.le_of_dvd hL (Nat.dvd_lcm_left h g)) ha.period_pos
-  have hrg : 0 < Nat.lcm h g / g :=
-    Nat.div_pos (Nat.le_of_dvd hL (Nat.dvd_lcm_right h g)) hb.period_pos
-  have ha' := ha.nat_mul hrh
-  have hb' := hb.nat_mul hrg
+      (fun j ↦ PowerSeries.expand (Nat.lcm h g / h)
+          (lcm_div_left_pos ha.period_pos hb.period_pos).ne' (a j) +
+        PowerSeries.expand (Nat.lcm h g / g)
+          (lcm_div_right_pos ha.period_pos hb.period_pos).ne' (b j)) := by
+  have ha' := ha.nat_mul (lcm_div_left_pos ha.period_pos hb.period_pos)
+  have hb' := hb.nat_mul (lcm_div_right_pos ha.period_pos hb.period_pos)
   rw [Nat.div_mul_cancel (Nat.dvd_lcm_left h g)] at ha'
   rw [Nat.div_mul_cancel (Nat.dvd_lcm_right h g)] at hb'
   exact ha'.add hb'
@@ -327,12 +322,14 @@ theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {n : ℕ}
 common multiple.  This is the consumer-facing form of `add_lcm`. -/
 theorem HasCuspidalExpansionOver.smul_add_smul_lcm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h g : ℕ}
-    {a b : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iota F h a)
+    {a b : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G g b) (c d : K) :
     HasCuspidalExpansionOver iota
       (fun tau j ↦ iota c • F tau j + iota d • G tau j) (Nat.lcm h g)
-      (fun j m ↦ zeroInsert (Nat.lcm h g / h) (fun q ↦ c * a j q) m +
-        zeroInsert (Nat.lcm h g / g) (fun q ↦ d * b j q) m) :=
+      (fun j ↦ PowerSeries.expand (Nat.lcm h g / h)
+          (lcm_div_left_pos ha.period_pos hb.period_pos).ne' (PowerSeries.C c * a j) +
+        PowerSeries.expand (Nat.lcm h g / g)
+          (lcm_div_right_pos ha.period_pos hb.period_pos).ne' (PowerSeries.C d * b j)) :=
   (ha.smul c).add_lcm (hb.smul d)
 
 /-! ## The full space of rational cuspidal vector-valued forms -/
@@ -343,14 +340,14 @@ def IsRationalCuspidalVectorForm {K : Type*} [Field K] {n : ℕ}
     (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
     (F : ℍ → Fin n → ℂ) : Prop :=
   IsVectorValuedForm rho k F ∧
-    ∃ (h : ℕ) (a : Fin n → ℕ → K), HasCuspidalExpansionOver iota F h a
+    ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a
 
 /-- Build a rational cuspidal vector-valued form from its actual modular-form carrier and one
 native cuspidal expansion. -/
 theorem IsRationalCuspidalVectorForm.mk {K : Type*} [Field K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} (hF : IsVectorValuedForm rho k F) {h : ℕ}
-    {a : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iota F h a) :
+    {a : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a) :
     IsRationalCuspidalVectorForm rho iota k F :=
   ⟨hF, h, a, ha⟩
 
@@ -361,7 +358,7 @@ theorem isRationalCuspidalVectorForm_iff {K : Type*} [Field K] {n : ℕ}
     {F : ℍ → Fin n → ℂ} :
     IsRationalCuspidalVectorForm rho iota k F ↔
       IsVectorValuedForm rho k F ∧
-        ∃ (h : ℕ) (a : Fin n → ℕ → K), HasCuspidalExpansionOver iota F h a := Iff.rfl
+        ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a := Iff.rfl
 
 /-- The modular-form carrier of a rational cuspidal vector-valued form. -/
 theorem IsRationalCuspidalVectorForm.isVectorValuedForm {K : Type*} [Field K] {n : ℕ}
@@ -373,7 +370,7 @@ theorem IsRationalCuspidalVectorForm.isVectorValuedForm {K : Type*} [Field K] {n
 theorem IsRationalCuspidalVectorForm.exists_hasCuspidalExpansionOver {K : Type*} [Field K]
     {n : ℕ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} (hF : IsRationalCuspidalVectorForm rho iota k F) :
-    ∃ (h : ℕ) (a : Fin n → ℕ → K), HasCuspidalExpansionOver iota F h a := hF.2
+    ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a := hF.2
 
 /-- The `K`-subspace `S_k(rho; K)` of actual vector-valued forms with native rational cuspidal
 expansions.  The scalar action on complex values is the one induced by `iota`. -/
@@ -398,7 +395,7 @@ def rationalCuspidalFormSubmodule {K : Type*} [Field K] {n : ℕ}
           funext tau j
           simp [Pi.smul_apply, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
         rw [hsmul]
-        exact ⟨hF.smul (iota c), h, fun j m ↦ c * a j m, ha.smul c⟩ }
+        exact ⟨hF.smul (iota c), h, fun j ↦ PowerSeries.C c * a j, ha.smul c⟩ }
 
 @[simp]
 theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] {n : ℕ}
@@ -415,7 +412,7 @@ theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] {n : ℕ}
 
 /-- A component with a rational cuspidal expansion tends to zero at `i∞`. -/
 theorem HasCuspidalExpansionOver.isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hF : ∀ j, MDiff (vectorComponent F j)) (j : Fin n) :
     IsZeroAtImInfty (vectorComponent F j) := by
@@ -430,7 +427,7 @@ of coordinates.  Hence a rational cuspidal expansion forces every coordinate to 
 every modular translate. -/
 theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hF : IsVectorValuedForm rho k F) (gamma : SL(2, ℤ)) (j : Fin n) :
     IsZeroAtImInfty ((vectorComponent F j) ∣[k] gamma) := by
@@ -444,7 +441,7 @@ coordinate is a genuine native cusp form for that subgroup.  Only triviality of 
 subgroup is used, so no congruence condition is required. -/
 def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : Fin n) :
@@ -466,7 +463,7 @@ def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
 @[simp]
 theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
@@ -476,13 +473,14 @@ theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
 /-- The bundled coordinate cusp form retains the supplied `K`-coefficient sequence. -/
 theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
+    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (m : ℕ) :
-    (qExpansion (h : ℝ) (coordinateCuspForm ha hF Γ hkernel j)).coeff m = iota (a j m) :=
-  ha.coeff_eq j m
+    (qExpansion (h : ℝ) (coordinateCuspForm ha hF Γ hkernel j)).coeff m =
+      iota ((a j).coeff m) :=
+  ha.coeff_eq_coeff j m
 
 /-- A nonzero native constant coefficient rules out a cuspidal expansion.  This is the boundary
 used by the Eisenstein-series test. -/
@@ -509,7 +507,7 @@ theorem not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range {K : Type*} [F
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff m ∉ Set.range iota) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
   rintro ⟨a, ha⟩
-  exact hj ⟨a j m, (ha.coeff_eq j m).symm⟩
+  exact hj ⟨(a j).coeff m, (ha.coeff_eq_coeff j m).symm⟩
 
 /-! ### Concrete boundary examples -/
 
@@ -627,12 +625,12 @@ theorem not_isRationalCuspidalVectorForm_rat_sqrtTwo_discriminant
 
 /-- The rational coefficient sequence of the one-coordinate discriminant, obtained from the
 public integrality theorem for its native `q`-expansion. -/
-def discriminantRationalCoefficients (_ : Fin 1) (m : ℕ) : ℚ :=
+def discriminantRationalCoefficients (_ : Fin 1) : PowerSeries ℚ := PowerSeries.mk fun m ↦
   ((ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast m).choose : ℚ)
 
 theorem discriminant_qExpansion_coeff_eq_ratCast (j : Fin 1) (m : ℕ) :
     (qExpansion 1 ModularForm.discriminant).coeff m =
-      Rat.castHom ℂ (discriminantRationalCoefficients j m) := by
+      Rat.castHom ℂ ((discriminantRationalCoefficients j).coeff m) := by
   simpa [discriminantRationalCoefficients] using
     (ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast m).choose_spec
 
@@ -655,20 +653,23 @@ theorem hasCuspidalExpansionOver_discriminant :
     simpa only [CuspForm.coe_discriminant] using
       ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
         one_mem_strictPeriods_SL
-  coeff_zero _ := by
+  coeff_zero j := by
     apply (Rat.castHom ℂ).injective
-    rw [← discriminant_qExpansion_coeff_eq_ratCast _ 0,
+    rw [← discriminant_qExpansion_coeff_eq_ratCast j 0,
       ModularForm.discriminant_qExpansion_coeff_zero, map_zero]
-  coeff_eq j m := by
+  coeff_eq j := by
     rw [vectorComponent_fin_one_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
+    ext m
+    rw [PowerSeries.coeff_map]
     exact discriminant_qExpansion_coeff_eq_ratCast j m
 
-/-- The same discriminant expansion at period two inserts zeroes at odd indices. -/
+/-- The same discriminant expansion at period two, read in `q ^ 2`, so that its odd
+coefficients vanish. -/
 theorem hasCuspidalExpansionOver_discriminant_period_two :
     HasCuspidalExpansionOver (Rat.castHom ℂ)
       (fun tau (_ : Fin 1) ↦ ModularForm.discriminant tau) 2
-      (fun j ↦ zeroInsert 2 (discriminantRationalCoefficients j)) := by
+      (fun j ↦ PowerSeries.expand 2 two_ne_zero (discriminantRationalCoefficients j)) := by
   simpa using hasCuspidalExpansionOver_discriminant.nat_mul (by norm_num : 0 < 2)
 
 /-- The concrete coefficient field generated by `√2` inside `ℂ`. -/
@@ -691,8 +692,8 @@ theorem exists_hasCuspidalExpansionOver_sqrtTwo_discriminant :
     simp [sqrtTwoSubfield]
   have hmap := hasCuspidalExpansionOver_discriminant.map
     (algebraMap ℚ sqrtTwoSubfield) hcompat
-  refine ⟨fun j m ↦ sqrtTwoInSubfield *
-    (algebraMap ℚ sqrtTwoSubfield) (discriminantRationalCoefficients j m), ?_⟩
+  refine ⟨fun j ↦ PowerSeries.C sqrtTwoInSubfield *
+    (discriminantRationalCoefficients j).map (algebraMap ℚ sqrtTwoSubfield), ?_⟩
   simpa [sqrtTwoInSubfield] using hmap.smul sqrtTwoInSubfield
 
 /-- The same `ℚ(√2)`-rational expansion at period two. -/
@@ -707,12 +708,12 @@ theorem exists_hasCuspidalExpansionOver_sqrtTwo_discriminant_period_two :
 /-- A coefficient sequence is unbounded at a finite place, as in Calegari–Dimitrov–Tang,
 §7.4.8 (pp. 694–695). -/
 def FinitePlaceCoefficientUnbounded {K : Type*} [Field K] [NumberField K]
-    (v : FinitePlace K) (a : ℕ → K) : Prop :=
-  ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧ C < v (a m)
+    (v : FinitePlace K) (a : PowerSeries K) : Prop :=
+  ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧ C < v (a.coeff m)
 
-/-- The sequence `p⁻ᵐ`, used only to test the finite-place growth predicate.  It is a bare
-coefficient sequence and is not asserted to be the expansion of a modular form. -/
-def inversePowerSequence (p m : ℕ) : ℚ := ((p : ℚ)⁻¹) ^ m
+/-- The series with coefficients `p⁻ᵐ`, used only to test the finite-place growth predicate.
+It is a bare coefficient series and is not asserted to be the expansion of a modular form. -/
+def inversePowerSequence (p : ℕ) : PowerSeries ℚ := PowerSeries.mk fun m ↦ ((p : ℚ)⁻¹) ^ m
 
 /-- If a supplied finite place expands `p⁻¹`, then the bare sequence `p⁻ᵐ` is unbounded there.
 This theorem tests only `FinitePlaceCoefficientUnbounded`; it does not manufacture a form. -/
@@ -727,30 +728,32 @@ theorem finitePlaceCoefficientUnbounded_inversePowerSequence (v : FinitePlace �
     subst m
     simp at hm
   refine ⟨m, hmpos, (le_max_left C 1).trans_lt ?_⟩
-  rw [inversePowerSequence, map_pow]
+  rw [inversePowerSequence, PowerSeries.coeff_mk, map_pow]
   exact hm
 
-/-- Inserting zeroes during a positive period change preserves finite-place unboundedness: the
-original coefficients remain on the subsequence `r * m`. -/
-theorem FinitePlaceCoefficientUnbounded.zeroInsert {K : Type*} [Field K] [NumberField K]
-    {v : FinitePlace K} {a : ℕ → K} (ha : FinitePlaceCoefficientUnbounded v a)
-    {r : ℕ} (hr : 0 < r) : FinitePlaceCoefficientUnbounded v (zeroInsert r a) := by
+/-- A positive period change preserves finite-place unboundedness: the original coefficients
+remain on the subsequence `r * m`. -/
+theorem FinitePlaceCoefficientUnbounded.expand {K : Type*} [Field K] [NumberField K]
+    {v : FinitePlace K} {a : PowerSeries K} (ha : FinitePlaceCoefficientUnbounded v a)
+    {r : ℕ} (hr : 0 < r) :
+    FinitePlaceCoefficientUnbounded v (PowerSeries.expand r hr.ne' a) := by
   intro C
   obtain ⟨m, hm, hCm⟩ := ha C
   refine ⟨r * m, Nat.mul_pos hr hm, ?_⟩
-  rw [zeroInsert_mul hr a]
+  rw [PowerSeries.coeff_expand_mul]
   exact hCm
 
 /-- Multiplication by a nonzero field element preserves finite-place coefficient
 unboundedness. -/
 theorem FinitePlaceCoefficientUnbounded.const_mul {K : Type*} [Field K] [NumberField K]
-    {v : FinitePlace K} {a : ℕ → K} (ha : FinitePlaceCoefficientUnbounded v a)
-    {c : K} (hc : c ≠ 0) : FinitePlaceCoefficientUnbounded v (fun m ↦ c * a m) := by
+    {v : FinitePlace K} {a : PowerSeries K} (ha : FinitePlaceCoefficientUnbounded v a)
+    {c : K} (hc : c ≠ 0) :
+    FinitePlaceCoefficientUnbounded v (PowerSeries.C c * a) := by
   intro C
   have hvc : 0 < v c := FinitePlace.pos_iff.mpr hc
   obtain ⟨m, hm, hCm⟩ := ha (C / v c)
   refine ⟨m, hm, ?_⟩
-  rw [map_mul]
+  rw [PowerSeries.coeff_C_mul, map_mul]
   simpa [mul_comm] using (div_lt_iff₀ hvc).mp hCm
 
 /-- A finite-place unbounded sequence transports along a field embedding when a supplied power
@@ -758,10 +761,10 @@ normalization identifies the new norm of `phi x` with the `e`-th power of the ol
 The normalization at zero forces the exponent to be positive. -/
 theorem FinitePlaceCoefficientUnbounded.map_of_pow_eq
     {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
-    {v : FinitePlace K} {w : FinitePlace L} (phi : K →+* L) {a : ℕ → K}
+    {v : FinitePlace K} {w : FinitePlace L} (phi : K →+* L) {a : PowerSeries K}
     (ha : FinitePlaceCoefficientUnbounded v a) {e : ℕ}
     (hnorm : ∀ x, w (phi x) = (v x) ^ e) :
-    FinitePlaceCoefficientUnbounded w (fun m ↦ phi (a m)) := by
+    FinitePlaceCoefficientUnbounded w (a.map phi) := by
   have he : 0 < e := by
     by_contra he
     have he0 : e = 0 := Nat.eq_zero_of_not_pos he
@@ -769,7 +772,7 @@ theorem FinitePlaceCoefficientUnbounded.map_of_pow_eq
   intro C
   obtain ⟨m, hm, hCm⟩ := ha (max C 1)
   refine ⟨m, hm, ?_⟩
-  rw [hnorm]
+  rw [PowerSeries.coeff_map, hnorm]
   exact (lt_of_le_of_lt (le_max_left C 1) hCm).trans_le
     (le_self_pow₀ (le_of_lt ((le_max_right C 1).trans_lt hCm)) he.ne')
 
@@ -777,32 +780,32 @@ theorem FinitePlaceCoefficientUnbounded.map_of_pow_eq
 value `v`, as in Calegari–Dimitrov–Tang, §7.4.8 (pp. 694–695). The place is applied exactly once;
 this is not the square of its modulus. -/
 def InfinitePlaceCoefficientUnbounded {K : Type*} [Field K]
-    (v : InfinitePlace K) (k : ℤ) (epsilon : ℝ) (a : ℕ → K) : Prop :=
+    (v : InfinitePlace K) (k : ℤ) (epsilon : ℝ) (a : PowerSeries K) : Prop :=
   0 < epsilon ∧ ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧
-    C * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon) < v (a m)
+    C * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon) < v (a.coeff m)
 
-/-- Inserting zeroes for a positive period change preserves archimedean unboundedness with the
-same weight and epsilon. -/
-theorem InfinitePlaceCoefficientUnbounded.zeroInsert {K : Type*} [Field K]
-    {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : ℕ → K}
+/-- A positive period change preserves archimedean unboundedness with the same weight and
+epsilon. -/
+theorem InfinitePlaceCoefficientUnbounded.expand {K : Type*} [Field K]
+    {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : PowerSeries K}
     (ha : InfinitePlaceCoefficientUnbounded v k epsilon a) {r : ℕ} (hr : 0 < r) :
-    InfinitePlaceCoefficientUnbounded v k epsilon (zeroInsert r a) := by
+    InfinitePlaceCoefficientUnbounded v k epsilon (PowerSeries.expand r hr.ne' a) := by
   refine ⟨ha.1, fun C ↦ ?_⟩
   let alpha : ℝ := ((k : ℝ) - 1) / 2 + epsilon
   by_cases hC : 0 < C
   · obtain ⟨m, hm, hCm⟩ := ha.2 (C * (r : ℝ) ^ alpha)
     refine ⟨r * m, Nat.mul_pos hr hm, ?_⟩
-    rw [zeroInsert_mul hr a]
+    rw [PowerSeries.coeff_expand_mul]
     calc
       C * ((r * m : ℕ) : ℝ) ^ alpha =
           (C * (r : ℝ) ^ alpha) * (m : ℝ) ^ alpha := by
             rw [Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity)]
             ring
-      _ < v (a m) := hCm
+      _ < v ((a.coeff m)) := hCm
   · obtain ⟨m, hm, h0m⟩ := ha.2 0
     refine ⟨r * m, Nat.mul_pos hr hm, ?_⟩
-    rw [zeroInsert_mul hr a]
-    have h0 : 0 < v (a m) := by simpa using h0m
+    rw [PowerSeries.coeff_expand_mul]
+    have h0 : 0 < v (a.coeff m) := by simpa using h0m
     exact lt_of_le_of_lt
       (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hC)
         (Real.rpow_nonneg (by positivity) _)) h0
@@ -810,19 +813,19 @@ theorem InfinitePlaceCoefficientUnbounded.zeroInsert {K : Type*} [Field K]
 /-- Multiplication by a nonzero field element preserves archimedean coefficient
 unboundedness. -/
 theorem InfinitePlaceCoefficientUnbounded.const_mul {K : Type*} [Field K]
-    {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : ℕ → K}
+    {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : PowerSeries K}
     (ha : InfinitePlaceCoefficientUnbounded v k epsilon a) {c : K} (hc : c ≠ 0) :
-    InfinitePlaceCoefficientUnbounded v k epsilon (fun m ↦ c * a m) := by
+    InfinitePlaceCoefficientUnbounded v k epsilon (PowerSeries.C c * a) := by
   refine ⟨ha.1, fun C ↦ ?_⟩
   have hvc : 0 < v c := InfinitePlace.pos_iff.mpr hc
   obtain ⟨m, hm, hCm⟩ := ha.2 (C / v c)
   refine ⟨m, hm, ?_⟩
-  rw [map_mul]
+  rw [PowerSeries.coeff_C_mul, map_mul]
   calc
     C * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon) =
         v c * ((C / v c) * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon)) := by
           field_simp
-    _ < v c * v (a m) := mul_lt_mul_of_pos_left hCm hvc
+    _ < v c * v (a.coeff m) := mul_lt_mul_of_pos_left hCm hvc
 
 /-- A finite-place deficiency witness records an actual form, its native rational cuspidal
 expansion, a component, and the unbounded coefficient sequence. -/
@@ -837,7 +840,7 @@ structure FiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K] {n : ℕ
   /-- The period used by the cuspidal expansion. -/
   period : ℕ
   /-- The coefficients of the cuspidal expansion. -/
-  coeff : Fin n → ℕ → K
+  coeff : Fin n → PowerSeries K
   expansion : HasCuspidalExpansionOver iota form period coeff
   /-- The component whose coefficients are unbounded. -/
   component : Fin n
@@ -856,7 +859,7 @@ structure InfiniteDeficiencyWitness {K : Type*} [Field K] {n : ℕ}
   /-- The period used by the cuspidal expansion. -/
   period : ℕ
   /-- The coefficients of the cuspidal expansion. -/
-  coeff : Fin n → ℕ → K
+  coeff : Fin n → PowerSeries K
   expansion : HasCuspidalExpansionOver iota form period coeff
   /-- The component whose coefficients are unbounded. -/
   component : Fin n
@@ -874,10 +877,10 @@ def FiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K] {
   form := w.form
   isForm := w.isForm
   period := r * w.period
-  coeff := fun j ↦ zeroInsert r (w.coeff j)
+  coeff := fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j)
   expansion := w.expansion.nat_mul hr
   component := w.component
-  unbounded := w.unbounded.zeroInsert hr
+  unbounded := w.unbounded.expand hr
 
 section FiniteNatMulPeriod
 
@@ -899,7 +902,7 @@ theorem FiniteDeficiencyWitness.natMulPeriod_period :
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_coeff :
-    (w.natMulPeriod r hr).coeff = fun j ↦ zeroInsert r (w.coeff j) := rfl
+    (w.natMulPeriod r hr).coeff = fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j) := rfl
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_component :
@@ -918,11 +921,11 @@ def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] {n : ℕ}
   form := w.form
   isForm := w.isForm
   period := r * w.period
-  coeff := fun j ↦ zeroInsert r (w.coeff j)
+  coeff := fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j)
   expansion := w.expansion.nat_mul hr
   component := w.component
   epsilon := w.epsilon
-  unbounded := w.unbounded.zeroInsert hr
+  unbounded := w.unbounded.expand hr
 
 section InfiniteNatMulPeriod
 
@@ -944,7 +947,7 @@ theorem InfiniteDeficiencyWitness.natMulPeriod_period :
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_coeff :
-    (w.natMulPeriod r hr).coeff = fun j ↦ zeroInsert r (w.coeff j) := rfl
+    (w.natMulPeriod r hr).coeff = fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j) := rfl
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_component :
@@ -966,7 +969,7 @@ def FiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : ℕ}
   form := fun tau j ↦ iota c • w.form tau j
   isForm := w.isForm.smul (iota c)
   period := w.period
-  coeff := fun j m ↦ c * w.coeff j m
+  coeff := fun j ↦ PowerSeries.C c * w.coeff j
   expansion := w.expansion.smul c
   component := w.component
   unbounded := w.unbounded.const_mul hc
@@ -989,7 +992,7 @@ theorem FiniteDeficiencyWitness.smul_period : (w.smul c hc).period = w.period :=
 
 @[simp]
 theorem FiniteDeficiencyWitness.smul_coeff :
-    (w.smul c hc).coeff = fun j m ↦ c * w.coeff j m := rfl
+    (w.smul c hc).coeff = fun j ↦ PowerSeries.C c * w.coeff j := rfl
 
 @[simp]
 theorem FiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.component := rfl
@@ -1007,7 +1010,7 @@ def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] {n : ℕ}
   form := fun tau j ↦ iota c • w.form tau j
   isForm := w.isForm.smul (iota c)
   period := w.period
-  coeff := fun j m ↦ c * w.coeff j m
+  coeff := fun j ↦ PowerSeries.C c * w.coeff j
   expansion := w.expansion.smul c
   component := w.component
   epsilon := w.epsilon
@@ -1031,7 +1034,7 @@ theorem InfiniteDeficiencyWitness.smul_period : (w.smul c hc).period = w.period 
 
 @[simp]
 theorem InfiniteDeficiencyWitness.smul_coeff :
-    (w.smul c hc).coeff = fun j m ↦ c * w.coeff j m := rfl
+    (w.smul c hc).coeff = fun j ↦ PowerSeries.C c * w.coeff j := rfl
 
 @[simp]
 theorem InfiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.component := rfl
@@ -1057,7 +1060,7 @@ def FiniteDeficiencyWitness.mapOfPowEq
   form := u.form
   isForm := u.isForm
   period := u.period
-  coeff := fun j m ↦ phi (u.coeff j m)
+  coeff := fun j ↦ (u.coeff j).map phi
   expansion := u.expansion.map phi hcompat
   component := u.component
   unbounded := u.unbounded.map_of_pow_eq phi hnorm
@@ -1085,7 +1088,7 @@ theorem FiniteDeficiencyWitness.mapOfPowEq_period :
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_coeff :
     (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).coeff =
-      fun j m ↦ phi (u.coeff j m) := rfl
+      fun j ↦ (u.coeff j).map phi := rfl
 
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_component :
