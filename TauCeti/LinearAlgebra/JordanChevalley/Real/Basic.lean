@@ -79,7 +79,8 @@ private theorem commute_of_mapMatrix_ofReal_eq {F : Point →* Matrix ι ι ℂ}
   exact (Commute.all z w).map _
 
 /-- Every invertible real matrix has a real multiplicative Jordan decomposition. -/
-theorem nonempty_realJordanDecomposition (g : GeneralLinearGroup ι ℝ) :
+theorem _root_.Matrix.GeneralLinearGroup.nonempty_realJordanDecomposition
+    (g : GeneralLinearGroup ι ℝ) :
     Nonempty (RealJordanDecomposition g) := by
   obtain ⟨F, hf, hg⟩ :=
     exists_isRegularMatrixFamily (g.isUnit.map Complex.ofRealHom.mapMatrix)
@@ -116,7 +117,7 @@ theorem nonempty_realJordanDecomposition (g : GeneralLinearGroup ι ℝ) :
 matrix family determines the hyperbolic and unipotent paths uniquely. -/
 noncomputable def _root_.Matrix.GeneralLinearGroup.realJordanDecomposition
     (g : GeneralLinearGroup ι ℝ) : RealJordanDecomposition g :=
-  Classical.choice (nonempty_realJordanDecomposition g)
+  Classical.choice g.nonempty_realJordanDecomposition
 
 namespace RealJordanDecomposition
 

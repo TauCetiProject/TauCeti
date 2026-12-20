@@ -36,7 +36,8 @@ private theorem Regular.exists_finite_aeval {f : Point → ℂ} (hf : Regular f)
     have he := hp _ (Finset.mem_singleton_self _)
     rw [aeval_eq_sum_range] at he
     simp only [Complex.real_smul] at he
-    have ht (n : ℕ) : (z ^ n).2.toAdd = 0 := by rw [Prod.pow_snd]; simp [hz]
+    have ht (n : ℕ) : (z ^ n).2.toAdd = 0 := by
+      rw [← zpow_natCast z n, toAdd_snd_zpow, hz, smul_zero]
     calc
       _ = (∑ n ∈ Finset.range (p.natDegree + 1),
           (p.coeff n : ℂ) * (z.1 a : ℂ) ^ n) * q.eval 0 := by

@@ -26,14 +26,6 @@ namespace TauCeti.ExponentialPolynomial
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem norm_phase_pow (a : ℂˣ) (n : ℤ) : ‖((phase ^ n).1 a : ℂ)‖ = 1 := by
-  rw [Prod.pow_fst]
-  rw [MonoidHom.zpow_apply, Units.val_zpow_eq_zpow_val, norm_zpow, norm_phase_fst_apply, one_zpow]
-
-private theorem phase_pow_snd (n : ℤ) : (phase ^ n).2.toAdd = 0 := by
-  rw [Prod.pow_snd]
-  simp [phase_snd]
-
 private theorem Regular.bounded_phase {f : Point → ℂ} (hf : Regular f) :
     ∃ C : ℝ, ∀ n : ℤ, ‖f (phase ^ n)‖ ≤ C := by
   induction hf with
