@@ -378,6 +378,11 @@ private theorem columnBasis_repr_mulVec (P Q : GL (Fin n) k) (A : GL (Fin n) k) 
     Units.val_mul, Units.val_mul, Matrix.mul_assoc]
   simp
 
+private theorem columnBasis_repr_columnBasis (P Q : GL (Fin n) k) (i j : Fin n) :
+    (columnBasis P).repr (columnBasis Q j) i = (P⁻¹ * Q).val i j := by
+  have h := columnBasis_repr_mulVec P Q 1 i j
+  rwa [Units.val_one, Matrix.one_mulVec, mul_one] at h
+
 private theorem exists_columnBasis_eq (b : Module.Basis (Fin n) k (Fin n → k)) :
     ∃ P : GL (Fin n) k, columnBasis P = b := by
   refine ⟨Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv
@@ -429,9 +434,7 @@ theorem isSemisimpleRepresentation_iff_exists_levi (ρ : G →* GL (Fin n) k) :
     obtain ⟨Q, rfl⟩ := exists_columnBasis_eq b'
     refine ⟨(pointsMulEquiv n).symm (Q * P⁻¹), (mem_parabolic_iff_matrix w P _).mpr
       fun i j hij ↦ ?_, fun g ↦ ?_⟩
-    · have h3 := columnBasis_repr_mulVec P Q 1 i j
-      rw [Units.val_one, Matrix.one_mulVec, h1 i j hij] at h3
-      rw [h3]
+    · rw [← h1 i j hij, columnBasis_repr_columnBasis]
       group
     · rw [conjCocharacter_conjCocharacter, ← map_mul, inv_mul_cancel_right, mem_levi_iff_matrix]
       intro i j hij
@@ -458,13 +461,9 @@ theorem isSemisimpleRepresentation_iff_exists_levi (ρ : G →* GL (Fin n) k) :
       rw [conjCocharacter_conjCocharacter, ← map_mul, mem_levi_iff_matrix] at h1
       rw [hσ, columnBasis_repr_mulVec]
       exact h1 i j hij
-    · have h3 := columnBasis_repr_mulVec P (Q * P) 1 i j
-      rw [Units.val_one, Matrix.one_mulVec] at h3
-      rw [h3, ← hQ i j hij]
+    · rw [columnBasis_repr_columnBasis, ← hQ i j hij]
       group
-    · have h3 := columnBasis_repr_mulVec (Q * P) P 1 i j
-      rw [Units.val_one, Matrix.one_mulVec] at h3
-      rw [h3, ← hQ' i j hij]
+    · rw [columnBasis_repr_columnBasis, ← hQ' i j hij]
       group
 
 end Criterion
