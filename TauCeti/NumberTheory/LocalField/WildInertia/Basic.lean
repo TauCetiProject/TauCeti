@@ -613,7 +613,8 @@ theorem wildInertiaSubgroup_smul_eq_self {M : Type*} [MulAction (Field.absoluteG
           (u : Field.absoluteGaloisGroup K) • x = x :=
       (continuous_subtypeVal.tendsto (1 : wildInertiaSubgroup K)).eventually hopen
     filter_upwards [hmem] with u hu
-    exact hu (wildInertiaSubgroup_le_inertiaSubgroup K u.property)
+    simpa only [S, SetLike.mem_coe, Subgroup.mem_subgroupOf, MulAction.mem_stabilizer_iff] using
+      hu (wildInertiaSubgroup_le_inertiaSubgroup K u.property)
   have : CompactSpace (wildInertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
   obtain ⟨U, hUS⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
@@ -625,7 +626,7 @@ theorem wildInertiaSubgroup_smul_eq_self {M : Type*} [MulAction (Field.absoluteG
       rwa [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow]
     simpa [S] using hUS hmemU
   have hm_mem : g ^ m ∈ MulAction.stabilizer (Field.absoluteGaloisGroup K) x :=
-    hexp g (wildInertiaSubgroup_le_inertiaSubgroup K hg)
+    MulAction.mem_stabilizer_iff.mpr (hexp g (wildInertiaSubgroup_le_inertiaSubgroup K hg))
   have hcop : Nat.Coprime (ringChar 𝓀[K] ^ k) m :=
     ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.mpr hm).pow_left k
   obtain ⟨a, b, hab⟩ :=

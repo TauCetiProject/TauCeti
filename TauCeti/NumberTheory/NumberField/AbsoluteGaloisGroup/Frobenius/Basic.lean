@@ -339,20 +339,18 @@ theorem dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime {E : Type*} [Fiel
     rw [this]
     exact mul_mem d.property (inv_mem hiD)
   have hs_cl : (⟨s, hsD⟩ : D) ∈ closure (Subgroup.zpowers φD : Set D) := by
-    rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage]
-    refine closure_mono ?_ (Subgroup.topologicalClosure_coe (s := Subgroup.zpowers φ) ▸ hs)
-    rintro _ ⟨n, rfl⟩
-    exact ⟨φD ^ n, ⟨n, rfl⟩, rfl⟩
+    have hsub : Topology.IsInducing D.subtype := .subtypeVal
+    rw [hsub.closure_eq_preimage_closure_image, Set.mem_preimage, ← Subgroup.coe_map,
+      MonoidHom.map_zpowers]
+    exact Subgroup.topologicalClosure_coe (s := Subgroup.zpowers φ) ▸ hs
   have hmk : QuotientGroup.mk (s := I) ⟨s, hsD⟩ = QuotientGroup.mk (s := I) d := by
     rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, ← hsi,
       inv_mul_cancel_left]
     exact hi
-  have himg_mk : QuotientGroup.mk (s := I) '' (Subgroup.zpowers φD : Set D) ⊆
+  have himg_mk : QuotientGroup.mk (s := I) '' (Subgroup.zpowers φD : Set D) =
       (Subgroup.zpowers (QuotientGroup.mk (s := I) φD) : Set (D ⧸ I)) := by
-    rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
-    exact ⟨n, by rw [QuotientGroup.mk_zpow]⟩
-  rw [← hmk]
-  exact closure_mono himg_mk
-    (image_closure_subset_closure_image QuotientGroup.continuous_mk ⟨⟨s, hsD⟩, hs_cl, rfl⟩)
+    rw [← QuotientGroup.coe_mk', ← Subgroup.coe_map, MonoidHom.map_zpowers]
+  rw [← hmk, ← himg_mk]
+  exact image_closure_subset_closure_image QuotientGroup.continuous_mk ⟨⟨s, hsD⟩, hs_cl, rfl⟩
 
 end TauCeti.GaloisRep
