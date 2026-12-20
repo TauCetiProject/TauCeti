@@ -53,7 +53,10 @@ chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`.
   (`TauCeti.dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul`). So every continuous
   linear map `T : H^r(M × N; E₀ ⊠ F) → H^{r - m}(M × N; E₁ ⊠ F)` sending each `s ⊠ u` to
   `(∑ᵢ Op_{eᵢ}(aᵢ)) s ⊠ u` satisfies `‖T - Q_ε‖ ≤ C ε ^ m`, for the extension of `Q_ε` to these
-  Sobolev spaces (`TauCeti.sectionChartSobolevExtension`).
+  Sobolev spaces (`TauCeti.sectionChartSobolevExtension`). Both operator-norm bounds come from
+  `TauCeti.norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul`: if `T` sends every
+  `s ⊠ u` to `A s ⊠ B u`, for arbitrary maps `A` and `B` of sections, and a classical operator `Q`
+  satisfies the estimate on finite sums of pure tensors, then it bounds `‖T - Q‖`.
 * **The second factor**
   (`TauCeti.exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_lTensor_le`,
   `TauCeti.exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le`,
@@ -154,7 +157,7 @@ every pure tensor `s ⊠ u` to `A s ⊠ B u`, and `Q` a classical operator of or
 `‖σ' - Q σ‖_{H^{r - m}(M × N)} ≤ K ‖σ‖_{H^r(M × N)}` for every finite sum `σ = ∑ₗ sₗ ⊠ uₗ` of
 pure tensors and `σ' = ∑ₗ A sₗ ⊠ B uₗ`. Then `‖T - Q‖ ≤ K` for the extension of `Q` to these
 Sobolev spaces, since such sums are dense. -/
-private theorem norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul
+theorem norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul
     (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
     (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) {r K : ℝ} (hK : 0 ≤ K)
     {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀,
