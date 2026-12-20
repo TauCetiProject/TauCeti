@@ -119,9 +119,11 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     (thetaConjSystem q μ c A z).toSquareBlock μ a = (c : ℂ) ^ (-a) • (leviDiagBlock hC a).val := by
   ext i j
   have hij : μ i.val = μ j.val := i.property.trans j.property.symm
-  simp [thetaConjSystem, hA_diag _ _ hij, i.property, j.property]
-  have hzz := inv_mul_cancel₀ (zpow_ne_zero a hz)
-  linear_combination ((c : ℂ) ^ a)⁻¹ * C.val i.val j.val * hzz
+  simp only [Matrix.toBlock_apply, thetaConjSystem, Matrix.of_apply, hA_diag _ _ hij,
+    scaleRowsBySlopeEval_apply, i.property, j.property, ite_eq_left le_rfl, sub_self,
+    Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul, leviDiagBlock_val_apply]
+  rw [zpow_neg z]
+  field_simp
 
 private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ}
     {A : ℂ → Matrix m m ℂ} {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
