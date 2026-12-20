@@ -28,7 +28,8 @@ On `CP²` this identifies the configurations counted in the line class through t
 of `CP²` has normal Chern number `1`
 (`TauCeti.ComplexProjectiveSpace.normalChernNumber_lineCurve`), so the line class has
 self-intersection `±1` for every orientation of `CP²`
-(`TauCeti.ComplexProjectiveSpace.intersectionForm_homologyClass_lineCurve_self_eq_or_eq_neg`). By
+(`TauCeti.ComplexProjectiveSpace.`
+`intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one`). By
 positivity of intersections, the intersection numbers of a line `L` with the embedded curves other
 than `L` have one sign, and bound the number of points they share with `L`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.`
@@ -59,8 +60,9 @@ weighted count of these configurations (`TauCeti.pointConfigurationCount`) is no
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve`: all lines have the same class.
-* `TauCeti.ComplexProjectiveSpace.intersectionForm_homologyClass_lineCurve_self_eq_or_eq_neg`: the
-  line class of `CP²` has self-intersection `±1`.
+* `TauCeti.ComplexProjectiveSpace.`
+  `intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one`: the line
+  class of `CP²` has self-intersection `±1`.
 * `TauCeti.ComplexProjectiveSpace.pointConfigurations_homologyClass_lineCurve`: the configurations
   in the line class of `CP²` through two distinct points of a line are that line, with
   multiplicity one.
@@ -184,7 +186,7 @@ theorem normalChernNumber_lineCurve (hA : Injective A) (hE : finrank ℝ (Fin 2 
 `CP²`: the self-intersection of an embedded curve is its normal Chern number up to sign
 (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_or_eq_neg`), and
 that of a line is `1`. -/
-theorem intersectionForm_homologyClass_lineCurve_self_eq_or_eq_neg
+theorem intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one
     (o : HomologicalOrientation (ComplexProjectiveSpace 2) (Fin 2 → ℂ) 4)
     (hE : finrank ℝ (Fin 2 → ℂ) = 4) (hA : Injective A) :
     o.intersectionForm hE rfl (lineCurve A hA).homologyClass (lineCurve A hA).homologyClass = 1 ∨
@@ -228,8 +230,8 @@ private theorem sum_mul_ncard_inter_le_one (hA : Injective A) (hB : Injective B)
         rw [← hsum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun T _ ↦ mul_left_comm _ _ _
     _ ≤ 1 := by
-        rcases intersectionForm_homologyClass_lineCurve_self_eq_or_eq_neg o hE hB with h | h <;>
-          rcases hε with rfl | rfl <;> simp [Q, h]
+        rcases intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one o hE hB with
+          h | h <;> rcases hε with rfl | rfl <;> simp [Q, h]
 
 /-- A line `L` of `CP²` that is not a component of a configuration in the line class shares at
 most one point with the union of its components. -/
@@ -333,8 +335,8 @@ theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type
     have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by rw [finrank_real_of_complex, Module.finrank_fin_fun]
     have h := o.intersectionForm_eq_mul_of_mem_embeddedCurveConfigurations hE rfl hl' hL
     rw [embeddedCurveClass_range_line hA hA] at h
-    rcases intersectionForm_homologyClass_lineCurve_self_eq_or_eq_neg o hE hA with h' | h' <;>
-      rw [h'] at h <;> omega
+    rcases intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one o hE hA with
+      h' | h' <;> rw [h'] at h <;> omega
   · rintro rfl
     refine ⟨?_, fun i ↦ ⟨range (line A hA), by simp, hxA i⟩⟩
     rw [← embeddedCurveConfigurations_def]
