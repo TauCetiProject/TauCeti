@@ -41,6 +41,8 @@ recurrence in `TauCeti.Analysis.Spline.BSpline.Basic`.
 * `TauCeti.centeredBSpline_one_apply`: `M₂` is the hat function `x ↦ max (1 - |x|) 0`.
 * `TauCeti.centeredBSpline_nonneg`, `TauCeti.centeredBSpline_eq_zero_of_lt_abs`,
   `TauCeti.continuous_centeredBSpline`: nonnegativity, support and continuity.
+* `TauCeti.mem_Ico_of_centeredBSpline_ne_zero`: the half-open support interval
+  `[-(n+1)/2, (n+1)/2)`, which also covers the indicator `M₁`.
 * `TauCeti.fourier_centeredBSpline`, `TauCeti.integral_centeredBSpline_mul_exp`: the Fourier
   transform, with Mathlib's normalization and as the integral against `e^{-ixω}`.
 * `TauCeti.integral_centeredBSpline`: the integral over `ℝ` is `1`.
@@ -154,6 +156,24 @@ theorem continuous_centeredBSpline {n : ℕ} (hn : n ≠ 0) : Continuous (center
     rw [centeredBSpline_succ_apply, intervalIntegral.integral_interval_sub_left (hi _ _) (hi _ _)]
   rw [Nat.succ_eq_add_one, h]
   exact (hF.comp (by fun_prop)).sub (hF.comp (by fun_prop))
+
+/-- Where the centred B-spline of order `n + 1` does not vanish, its argument lies in the half-open
+interval `[-(n+1)/2, (n+1)/2)`. The half-open form covers the indicator function `M₁` of
+`[-1/2, 1/2)` (`n = 0`); for `n ≥ 1` the spline also vanishes at the right endpoint. -/
+theorem mem_Ico_of_centeredBSpline_ne_zero {n : ℕ} {y : ℝ} (hy : centeredBSpline n y ≠ 0) :
+    y ∈ Ico (-((n + 1 : ℝ) / 2)) ((n + 1) / 2) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa [indicator_apply] using hy
+  obtain ⟨h₁, h₂⟩ := support_centeredBSpline_subset n hy
+  refine ⟨h₁, h₂.lt_of_ne ?_⟩
+  rintro rfl
+  -- the spline vanishes on `((n+1)/2, ∞)`, hence by continuity on its closure
+  have hzero : Ioi ((n + 1 : ℝ) / 2) ⊆ {x | centeredBSpline n x = 0} := fun x hx ↦
+    centeredBSpline_eq_zero_of_lt_abs (hx.trans_le (le_abs_self x))
+  refine hy ((isClosed_eq (continuous_centeredBSpline hn) continuous_const).closure_subset_iff.2
+    hzero ?_)
+  rw [closure_Ioi]
+  exact mem_Ici.2 le_rfl
 
 /-- Centred B-splines of order at least two are even. The one of order one is even only away from
 the points `±1/2`. -/

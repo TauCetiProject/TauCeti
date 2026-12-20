@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.ConnectedSum.Congr
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 
 import TauCeti.Geometry.Manifold.Orientation.CoordinateBall
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Orientation
 import TauCeti.Geometry.Sphere.Connected
 

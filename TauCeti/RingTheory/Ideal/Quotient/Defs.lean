@@ -10,7 +10,11 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 
 /-!
-# Quotient maps by two-sided ideals
+# Quotients by left and two-sided ideals
+
+A linear map or equivalence from the quotient by a left ideal is determined by its value on the
+class of `1` (`TauCeti.map_quotient_mk_eq_smul_map_mk_one` and
+`TauCeti.map_idealQuotient_mk_eq_smul_map_one`).
 
 For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of the quotient map
 `Ideal.Quotient.mk I : R →+* R ⧸ I` over `Ideal.Quotient.mk I x` is the coset `x + I`
@@ -24,6 +28,51 @@ residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
 -/
 
 public section
+
+namespace Submodule.Quotient
+
+variable {R : Type*} [Ring R] (J : Ideal R)
+
+/-- Every class in the quotient by a left ideal is a multiple of the class of one. -/
+theorem mk_eq_smul_mk_one (r : R) : (mk r : R ⧸ J) = r • mk 1 := by
+  rw [← mk_smul, smul_eq_mul, mul_one]
+
+/-- The class of one generates the quotient as a left module. -/
+@[simp] theorem span_singleton_mk_one_eq_top : span R {(mk 1 : R ⧸ J)} = ⊤ := by
+  rw [eq_top_iff]
+  intro y _
+  obtain ⟨x, rfl⟩ := mk_surjective J y
+  exact mem_span_singleton.mpr ⟨x, (mk_eq_smul_mk_one J x).symm⟩
+
+end Submodule.Quotient
+
+namespace TauCeti
+
+variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
+
+/-- A linear map out of `R ⧸ J` takes the value `r • f (Submodule.Quotient.mk 1)` at the
+class of `r`. -/
+theorem map_quotient_mk_eq_smul_map_mk_one {F : Type*} [FunLike F (R ⧸ J) M]
+    [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
+    f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
+  rw [Submodule.Quotient.mk_eq_smul_mk_one J r, map_smul]
+
+/-- A linear map between quotients by left ideals sending the class of `1` to the class
+of `a` sends the class of `x` to the class of `x * a`. -/
+theorem map_quotient_mk_eq_mk_mul {I : Ideal R} {F : Type*}
+    [FunLike F (R ⧸ I) (R ⧸ J)] [LinearMapClass F R (R ⧸ I) (R ⧸ J)]
+    (f : F) {a : R} (ha : f (Submodule.Quotient.mk 1) = Submodule.Quotient.mk a) (x : R) :
+    f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (x * a) := by
+  rw [map_quotient_mk_eq_smul_map_mk_one f, ha, ← Submodule.Quotient.mk_smul, smul_eq_mul]
+
+/-- For a two-sided ideal, evaluate a linear map on a residue using the quotient ring unit. -/
+theorem map_idealQuotient_mk_eq_smul_map_one [J.IsTwoSided] {F : Type*}
+    [FunLike F (R ⧸ J) M] [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
+    f (Ideal.Quotient.mk J r) = r • f 1 := by
+  simpa only [Ideal.Quotient.mk_eq_mk, map_one] using
+    map_quotient_mk_eq_smul_map_mk_one (J := J) f r
+
+end TauCeti
 
 namespace Ideal.Quotient
 

@@ -44,6 +44,8 @@ holds pointwise on the support of its law.
   open embedding is the preimage of the original support.
 * `MeasureTheory.Measure.support_map_eq_closure_image` — a continuous pushforward has support
   equal to the closure of the image of the support, when the source support has full measure.
+* `MeasureTheory.Measure.isCompact_support_map` — a continuous pushforward of a measure with
+  compact support of full measure has compact support.
 * `MeasureTheory.Measure.support_map_eq_closure_range` — a continuous image of a full-support
   measure has support equal to the closure of the map's range.
 * `MeasureTheory.Measure.support_map_of_isInducing_of_isClosed_range` — the support of a
@@ -226,6 +228,13 @@ theorem support_map_eq_closure_image (μ : Measure X) (hμ : μ.support ∈ ae �
       (Filter.eventually_mem_set.mpr hμ).mono fun x hx ↦ subset_closure (mem_image_of_mem f hx)
   · exact closure_minimal (image_subset_iff.2 fun x hx ↦ mem_support_map_of_continuousAt
       hf.measurable.aemeasurable hf.continuousAt hx) isClosed_support
+
+/-- A continuous pushforward of a measure with compact support has compact support, provided that
+the source support has full measure. -/
+theorem isCompact_support_map [R1Space Y] (μ : Measure X) (hμ : μ.support ∈ ae μ)
+    (hc : IsCompact μ.support) {f : X → Y} (hf : Continuous f) : IsCompact (μ.map f).support := by
+  rw [support_map_eq_closure_image μ hμ hf]
+  exact (hc.image hf).closure
 
 /-- The support of the pushforward of a full-support measure by a continuous map is the closure of
 the map's range. No injectivity, surjectivity, or properness hypothesis is needed. -/
