@@ -49,6 +49,8 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.neg_log_valuation_eq_one_iff`: order of vanishing `1` at `v`
   is the value `WithZero.exp (-1)`, which relates the multiplicative value group of the adic
   valuation to the additive order of vanishing used by the class-group interface.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_div_le_one_of_notMem`: a fraction `a / b` of
+  elements of `R` with `b ∉ v.asIdeal` has `v`-adic valuation at most `1`.
 * `IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff`: the localization of `R`
   at `v`, as a valuation subring of `K`, consists of the fractions `a / s` with `s ∉ v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_injective`: a place is determined
@@ -264,6 +266,13 @@ theorem neg_log_valuation_eq_one_iff (v : HeightOneSpectrum R) (x : K) :
       _ = WithZero.exp (-1) := by rw [hlog]
   · intro h
     rw [h, WithZero.log_exp, neg_neg]
+
+/-- If `b ∉ v.asIdeal`, then the fraction `a / b` has `v`-adic valuation at most `1`. -/
+theorem valuation_div_le_one_of_notMem (v : HeightOneSpectrum R) (a : R) {b : R}
+    (hb : b ∉ v.asIdeal) :
+    v.valuation K (algebraMap R K a / algebraMap R K b) ≤ 1 := by
+  rw [map_div₀, v.valuation_eq_one_iff_notMem.mpr hb, div_one]
+  exact v.valuation_le_one a
 
 /-- The elements of the localization of `R` at `v`, as a valuation subring of `K`, are the
 fractions `a / s` with `s ∉ v.asIdeal`. -/

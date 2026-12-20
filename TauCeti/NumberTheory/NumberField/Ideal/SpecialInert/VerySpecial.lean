@@ -179,8 +179,8 @@ theorem nonempty_continuousAlgEquiv_padic {p : ℕ} [Fact p.Prime] (hp : absNorm
   have hpv : ((p : ℕ) : 𝓞 (maximalRealSubfield F)) ∈ v.asIdeal := by
     simpa [hp] using absNorm_mem v.asIdeal
   have : v.asIdeal.LiesOver u.asIdeal :=
-    (Rat.HeightOneSpectrum.liesOver_asIdeal_primesEquiv_symm_iff (R := ℤ) v.isPrime.ne_top
-      ⟨p, Fact.out⟩).2 hpv
+    (Rat.HeightOneSpectrum.liesOver_asIdeal_iff v.isPrime.ne_top u).2 <|
+      (Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := ℤ) ⟨p, Fact.out⟩).symm ▸ hpv
   have : w.asIdeal.LiesOver u.asIdeal := .trans w.asIdeal v.asIdeal u.asIdeal
   exact ⟨HeightOneSpectrum.adicCompletionEquivPadic w p
     (h.finrank_adicCompletion_rat_eq_one w u)⟩
