@@ -95,8 +95,7 @@ theorem topologicalKrullDim_le_of_forall_exists_le_fiber (k : Type u) [Field k] 
   -- A generic point `y` that specializes to `x` has a closure of at least the same dimension.
   obtain ⟨y, -, hyx, hmax⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ x)
   obtain ⟨i, hi⟩ := hf y (TauCeti.mem_genericPoints_iff.mpr fun z hz ↦ hmax z (Set.mem_univ z) hz)
-  have hxy : x ≤ y := hyx
-  refine (WithBot.coe_le_coe.mpr (height_mono hxy)).trans ?_
+  refine (WithBot.coe_le_coe.mpr (height_mono (Scheme.le_iff_specializes.mpr hyx))).trans ?_
   refine ENat.WithBot.add_le_add_natCast_right_iff.mp (le_trans ?_ (hX i))
   rw [(f i).topologicalKrullDim_eq_iSup_height_add_fiber k]
   exact (add_le_add_right hi _).trans

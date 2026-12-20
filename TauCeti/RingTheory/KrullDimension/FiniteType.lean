@@ -8,11 +8,13 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.RingTheory.KrullDimension.Field
 public import Mathlib.RingTheory.KrullDimension.Polynomial
+public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.Localization.InvSubmonoid
 public import Mathlib.RingTheory.NoetherNormalization
 public import Mathlib.RingTheory.Polynomial.RationalRoot
 public import TauCeti.RingTheory.KrullDimension.Integral
 public import TauCeti.RingTheory.KrullDimension.Quotient
+import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Ideal.UFD
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -244,6 +246,17 @@ theorem ringKrullDim_tensorProduct_field_of_finiteType (K A : Type*) [Field K] [
     ringKrullDim (K ⊗[k] A) = ringKrullDim A := by
   rw [ringKrullDim_tensorProduct_of_isNoetherianRing_of_finiteType, ringKrullDim_eq_zero_of_field,
     zero_add]
+
+/-- Let `B` be a finitely generated `A`-algebra and `p` a prime ideal of `A`. The fibre of `B` over
+`p` has the same Krull dimension after each extension `K` of the residue field of `p`. -/
+theorem ringKrullDim_tensorProduct_eq_ringKrullDim_fiber {A : Type*} [CommRing A] (p : Ideal A)
+    [p.IsPrime] (K B : Type*) [Field K] [Algebra p.ResidueField K] [Algebra A K]
+    [IsScalarTower A p.ResidueField K] [CommRing B] [Algebra A B] [Algebra.FiniteType A B] :
+    ringKrullDim (K ⊗[A] B) = ringKrullDim (p.Fiber B) := by
+  have : Algebra.FiniteType p.ResidueField (p.Fiber B) := .baseChange p.ResidueField
+  rw [← ringKrullDim_tensorProduct_field_of_finiteType (k := p.ResidueField) K (p.Fiber B)]
+  exact ringKrullDim_eq_of_ringEquiv
+    (Algebra.TensorProduct.cancelBaseChange A p.ResidueField K K B).symm.toRingEquiv
 
 variable (k) in
 /-- A finitely generated domain over a field `k` has Krull dimension its transcendence degree over

@@ -23,8 +23,9 @@ such algebras. Suppose that each minimal prime ideal of `A` has, for some `i`, a
 dimension at least `d i`, and that the dimension of `B i` is at most `n + d i`. Then the dimension
 of `A` is at most `n`. This is the affine form of
 `TauCeti.AlgebraicGeometry.topologicalKrullDim_le_of_forall_exists_le_fiber`. The minimal prime
-ideals are the generic points of the irreducible components, so the morphisms `Spec (B i) ⟶ Spec A`
-together need to cover only a dense subset.
+ideals are the generic points of the irreducible components. So the condition concerns only these
+points: each of them must have a fiber of dimension at least `d i` under some
+`Spec (B i) ⟶ Spec A`.
 
 The fiber can also be taken over the algebraic closure of the residue field, because the dimension
 of an algebra of finite type over a field does not change under a field extension. This is the form
@@ -78,11 +79,12 @@ theorem ringKrullDim_le_of_forall_exists_le_fiber
   have h := TauCeti.AlgebraicGeometry.topologicalKrullDim_le_of_forall_exists_le_fiber k f (n := n)
     d (fun p hp ↦ ?_) fun i ↦ ?_
   · rwa [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
-  · let p : PrimeSpectrum A := p
-    have hp : p.asIdeal ∈ minimalPrimes A := PrimeSpectrum.isMin_iff.mp fun q hq ↦
-      (PrimeSpectrum.le_iff_specializes p q).mpr <|
-        (TauCeti.mem_genericPoints_iff.mp hp q
-          ((PrimeSpectrum.le_iff_specializes q p).mp hq)).symm ▸ specializes_rfl
+  · -- The points of the scheme `Spec A` are by definition the points of `PrimeSpectrum A`.
+    let p : PrimeSpectrum A := p
+    have hp : p.asIdeal ∈ minimalPrimes A := PrimeSpectrum.isMin_iff.mp fun q hq ↦ by
+      have hqp : q = p :=
+        TauCeti.mem_genericPoints_iff.mp hp q ((PrimeSpectrum.le_iff_specializes q p).mp hq)
+      exact hqp.ge
     obtain ⟨i, hi⟩ := hf p.asIdeal hp
     refine ⟨i, hi.trans_eq ?_⟩
     rw [((f i).fiberHomeo p).isHomeomorph.topologicalKrullDim_eq]
@@ -100,13 +102,8 @@ theorem ringKrullDim_le_of_forall_exists_le_tensorProduct
       ∃ i, (d i : WithBot ℕ∞) ≤ ringKrullDim (AlgebraicClosure p.ResidueField ⊗[A] B i))
     (hB : ∀ i, ringKrullDim (B i) ≤ n + d i) : ringKrullDim A ≤ n := by
   refine ringKrullDim_le_of_forall_exists_le_fiber k B d (fun p _ hp ↦ ?_) hB
-  let E := AlgebraicClosure p.ResidueField
   obtain ⟨i, hi⟩ := hf p hp
-  refine ⟨i, hi.trans_eq ?_⟩
   have : Algebra.FiniteType A (B i) := .of_restrictScalars_finiteType k A (B i)
-  have : Algebra.FiniteType p.ResidueField (p.Fiber (B i)) := .baseChange p.ResidueField
-  rw [← ringKrullDim_tensorProduct_field_of_finiteType (k := p.ResidueField) E (p.Fiber (B i))]
-  exact ringKrullDim_eq_of_ringEquiv
-    (Algebra.TensorProduct.cancelBaseChange A p.ResidueField E E (B i)).symm.toRingEquiv
+  exact ⟨i, hi.trans_eq (ringKrullDim_tensorProduct_eq_ringKrullDim_fiber p _ (B i))⟩
 
 end TauCeti
