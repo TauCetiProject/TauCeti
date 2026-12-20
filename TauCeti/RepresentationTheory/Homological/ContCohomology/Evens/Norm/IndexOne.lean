@@ -277,8 +277,8 @@ theorem trivialF2ResMap_evensNorm_of_index_eq_one {n : ℕ}
       (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' (oneTransversal hU)).hom.hom
       (𝟙 _) (Category.comp_id _).symm (Fintype.card (G ⧸ U.toSubgroup) * n))
   rw [CategoryTheory.Functor.map_id] at hcomp
-  -- `erw`: the composite's middle object is `continuousCohomology`, not the functor's object.
-  erw [Category.comp_id] at hcomp
+  dsimp only [continuousCohomologyFunctor_obj] at hcomp
+  rw [Category.comp_id] at hcomp
   refine (hcomp _).symm.trans ?_
   -- Reading off the single factor carries the diagonal tensor to the cocycle itself.
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass _ _
@@ -369,8 +369,8 @@ theorem res_evensNormCharTwo_of_index_eq_one {n : ℕ}
     (𝟙 (TopRep.res (U.toSubgroup.subtype) (ofDiscreteModule ℤ G A)))
     ((Category.comp_id _).trans (Category.comp_id _).symm) (Fintype.card (G ⧸ U.toSubgroup) * n)
   rw [CategoryTheory.Functor.map_id] at hcomp
-  -- `erw`: the composite's middle object is `continuousCohomology`, not the functor's object.
-  erw [Category.comp_id] at hcomp
+  dsimp only [continuousCohomologyFunctor_obj] at hcomp
+  rw [Category.comp_id] at hcomp
   rw [← ConcreteCategory.comp_apply, ← hcomp]
   -- Reading off the single factor carries the diagonal tensor to the cocycle itself.
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass _ _

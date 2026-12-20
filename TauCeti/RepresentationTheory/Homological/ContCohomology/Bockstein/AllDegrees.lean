@@ -176,13 +176,10 @@ theorem cyclicBockstein_eq_integralBockstein_comp_coeffMap (i : ℕ) :
 theorem cyclicBockstein_comp_cyclicBockstein (i : ℕ) :
     cyclicBockstein G n i ≫ cyclicBockstein G n (i + 1) = 0 := by
   rw [cyclicBockstein_eq_integralBockstein_comp_coeffMap,
-    cyclicBockstein_eq_integralBockstein_comp_coeffMap, Category.assoc, integralBockstein_def,
-    integralBockstein_def]
-  -- Term by term: the coefficient map lands in the object of `continuousCohomologyFunctor` and
-  -- the connecting map starts at `continuousCohomology`, which stops `rw` from reassociating.
-  exact (congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ _) ((integralBocksteinShortExact G n).coeffMap_proj_comp_delta (i + 1))).trans
-      Limits.zero_comp))).trans Limits.comp_zero
+    cyclicBockstein_eq_integralBockstein_comp_coeffMap, integralBockstein_def,
+    integralBockstein_def, ← Category.assoc,
+    Category.assoc _ ((continuousCohomologyFunctor _ _ _).map _),
+    DiscreteShortExact.coeffMap_proj_comp_delta, Limits.comp_zero, Limits.zero_comp]
 
 /-- The cyclic Bockstein squares to zero on classes. -/
 @[simp]

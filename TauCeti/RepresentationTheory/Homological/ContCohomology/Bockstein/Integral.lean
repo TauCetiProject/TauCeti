@@ -318,7 +318,9 @@ theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
     ext a
     rfl
   rw [hid, CategoryTheory.Functor.map_id] at h
-  exact (Category.comp_id _).symm.trans h.symm
+  dsimp only [continuousCohomologyFunctor_obj] at h
+  rw [Category.comp_id] at h
+  exact h.symm
 
 /-- Pullback along a continuous homomorphism of compact groups commutes with the integral
 Bockstein, the coefficients being trivial on both sides and the coefficient maps the identity. -/

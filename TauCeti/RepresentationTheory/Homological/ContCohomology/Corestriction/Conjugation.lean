@@ -152,7 +152,8 @@ theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
         ((TopRep.resFunctor _).map Ψ ≫ evV) n := by
     rw [← map_comp_coeffMap _ _ evV Ψ (𝟙 _) (Category.comp_id _).symm,
         CategoryTheory.Functor.map_id]
-    exact Category.comp_id _
+    dsimp only [continuousCohomologyFunctor_obj]
+    rw [Category.comp_id]
   -- Write both sides as single compatible-pair maps, inserting the inner pair on the left.
   symm
   rw [shapiroMap_def, shapiroMap_def, ← _root_.ContinuousCohomology.resMap_comp (X := X), hΨ,
@@ -196,8 +197,8 @@ theorem map_comp_corestriction_of_conj (hVU : V = U.map (MulAut.conj g).toMonoid
   rw [← cancel_epi (shapiroMap U M n), shapiroMap_comp_corestriction, ← Category.assoc,
     shapiroMap_comp_map_of_conj U V M g κ hκ f hf n, Category.assoc,
     shapiroMap_comp_corestriction]
-  -- `erw`: the composite's middle object is `continuousCohomology`, not the functor's object.
-  erw [← CategoryTheory.Functor.map_comp]
+  dsimp only [continuousCohomologyFunctor_obj]
+  rw [← CategoryTheory.Functor.map_comp]
   -- It remains that the conjugation map of coinduced modules commutes with the traces.
   congr 1
   set Ψ := ofDiscreteModuleMap (DiscreteCoind.conj U V M g hVU.le).toAddMonoidHom.toIntLinearMap
