@@ -9,7 +9,11 @@ public import Mathlib.Topology.Order.DenselyOrdered
 public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Open preconnected sets are open intervals
+# Open intervals and their endpoints
+
+For an order-connected set that is a neighbourhood of a point approachable from both sides,
+`Set.OrdConnected.exists_Ioo_subset_of_isLUB` and `Set.OrdConnected.exists_Ioo_subset_of_isGLB`
+give open subintervals around the point reaching a specified endpoint.
 
 In a densely ordered conditionally complete linear order without endpoints, such as `ℝ`, a
 preconnected set is an interval with endpoints `sInf s` and `sSup s`
@@ -25,7 +29,29 @@ An unbounded preconnected set is the whole space (`IsPreconnected.eq_univ_of_unb
 
 public section
 
-open Set
+open Filter Set Topology
+
+/-- If an order-connected set is a neighbourhood of `x` and points approach `x` from both
+sides, it contains an open interval around `x` reaching its least upper bound. -/
+theorem Set.OrdConnected.exists_Ioo_subset_of_isLUB {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] {s : Set α} (hs : s.OrdConnected) {x b : α}
+    [NeBot (𝓝[<] x)] [NeBot (𝓝[>] x)] (hx : s ∈ 𝓝 x) (hb : IsLUB s b) :
+    ∃ a < x, x < b ∧ Ioo a b ⊆ s := by
+  obtain ⟨a, ha, has⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin (Iio x) hx)
+  obtain ⟨c, hc, hcs⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin (Ioi x) hx)
+  refine ⟨a, ha, (lt_isLUB_iff hb).2 ⟨c, hcs, hc⟩, fun t ht ↦ ?_⟩
+  obtain ⟨d, hd, htd⟩ := (lt_isLUB_iff hb).1 ht.2
+  exact hs.out has hd ⟨ht.1.le, htd.le⟩
+
+/-- If an order-connected set is a neighbourhood of `x` and points approach `x` from both
+sides, it contains an open interval around `x` reaching its greatest lower bound. -/
+theorem Set.OrdConnected.exists_Ioo_subset_of_isGLB {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] {s : Set α} (hs : s.OrdConnected) {x a : α}
+    [NeBot (𝓝[<] x)] [NeBot (𝓝[>] x)] (hx : s ∈ 𝓝 x) (ha : IsGLB s a) :
+    ∃ b > x, a < x ∧ Ioo a b ⊆ s := by
+  obtain ⟨b, hb, hax, hsub⟩ := hs.dual.exists_Ioo_subset_of_isLUB
+    (x := OrderDual.toDual x) hx ha
+  exact ⟨b, hb, hax, fun _ h ↦ hsub ⟨h.2, h.1⟩⟩
 
 variable {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α}

@@ -45,31 +45,19 @@ namespace TauCeti.Bundle
 section Fiberwise
 
 variable {E F W H G B N : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
-  [TopologicalSpace H] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E H} {K : ModelWithCorners ℝ W G}
-  [TopologicalSpace B] [ChartedSpace H B]
+  [TopologicalSpace G] {K : ModelWithCorners ℝ W G}
   {V : B → Type*} [∀ x, AddCommMonoid (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N] [K.Boundaryless] [T2Space N]
+  [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
   [IsContMDiffRiemannianBundle K ∞ W (fun y : N ↦ TangentSpace K y)]
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace B]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] in
-/-- The exponential of a fibrewise linear image of a vector bundle sends the zero section to the
-base map. -/
-theorem riemannianExp_fiberwise_zeroSection {b : B → N}
-    (L : ∀ x, V x →L[ℝ] TangentSpace K (b x)) (x : B) :
-    Manifold.riemannianExp K N (b (zeroSection F V x).proj)
-      (L (zeroSection F V x).proj (zeroSection F V x).snd) = b x := by
-  -- The fibre value of the zero section is the zero of the fibre over its projection, which is
-  -- only definitionally the fibre over `x`; restate it over `x` so that `map_zero` applies.
-  change Manifold.riemannianExp K N (b x) (L x 0) = b x
-  rw [map_zero, Manifold.riemannianExp_zero]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace B] [ChartedSpace H B]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [K.Boundaryless] [T2Space N]
 
 /-- Under the splitting of the tangent space along the zero section, the differential of
 `p ↦ exp_{b p.proj} (L p.proj p.2)` sends `(u, v)` to `db u + L v`. -/

@@ -49,9 +49,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 section Topological
 
-variable [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+variable [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+section
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
 /-- The map on all of `ℂ` sending `t • z`, for `t ≥ 0` and `z` in the unit circle,
@@ -67,13 +71,6 @@ theorem riemannianExpCone_def (p : M) (U : Set (TangentSpace I p))
     (γ : sphere (0 : ℂ) 1 → M) :
     riemannianExpCone I p U γ = riemannianExp I M p ∘ sphereCone (riemannianLog I M p U ∘ γ) :=
   (rfl)
-
-/-- The centre of the cone maps to the base point of the exponential. -/
-@[simp]
-theorem riemannianExpCone_zero [I.Boundaryless] [T2Space M] (p : M) (U : Set (TangentSpace I p))
-    (γ : sphere (0 : ℂ) 1 → M) :
-    riemannianExpCone I p U γ 0 = p := by
-  rw [riemannianExpCone_def, Function.comp_apply, sphereCone_zero, riemannianExp_zero]
 
 /-- On the ray through a point of the unit circle, the disk follows the exponential ray. -/
 theorem riemannianExpCone_smul_coe (p : M) (U : Set (TangentSpace I p))
@@ -99,6 +96,20 @@ private theorem riemannianExpCone_circleMap (p : M) (U : Set (TangentSpace I p))
   rw [← riemannianExpCone_smul_coe p U γ (Circle.exp θ) hr]
   congr 1
   simp [circleMap, Circle.coe_exp, real_smul]
+
+end
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
+/-- The centre of the cone maps to the base point of the exponential. -/
+@[simp]
+theorem riemannianExpCone_zero (p : M) (U : Set (TangentSpace I p))
+    (γ : sphere (0 : ℂ) 1 → M) :
+    riemannianExpCone I p U γ 0 = p := by
+  rw [riemannianExpCone_def, Function.comp_apply, sphereCone_zero, riemannianExp_zero]
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 variable [I.Boundaryless] [T2Space M]
 

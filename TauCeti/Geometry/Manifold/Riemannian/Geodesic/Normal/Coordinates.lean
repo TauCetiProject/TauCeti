@@ -220,7 +220,7 @@ private theorem leviCivitaConnection_apply_eq_alongCurve {X : Π q : M, TangentS
     ((contMDiffAt_riemannianExp hdom).mdifferentiableAt (by simp)).comp (0 : ℝ)
       (mdifferentiableAt_iff_differentiableAt.2 hc.differentiableAt)
   have hvel : curveVelocity I (fun s ↦ riemannianExp I M p (c s)) 0 = a := by
-    rw [← Function.comp_def, curveVelocity_riemannianExp_comp hc hdom]
+    refine (curveVelocity_riemannianExp_comp hc hdom).trans ?_
     -- `mfderiv_congr_point` moves the base point of the differential from `c 0` to `0`
     exact (DFunLike.congr_fun (mfderiv_congr_point (I := 𝓘(ℝ, TangentSpace I p)) (I' := I)
       (f := riemannianExp I M p) hc0) a).trans (mfderiv_riemannianExp_apply_zero p a)
@@ -293,8 +293,8 @@ private theorem leviCivitaConnection_normalCoordinateField_apply_comm
     filter_upwards [h.eventually_mem hc₂.continuousAt (by simp)] with t ht
     have hd : HasDerivAt (fun s : ℝ ↦ s • w₁ + t • w₂) w₁ 0 :=
       ((hasDerivAt_id (0 : ℝ)).smul_const w₁).add_const _ |>.congr_deriv (one_smul ℝ w₁)
-    rw [← Function.comp_def, curveVelocity_riemannianExp_comp hd (h.subset_expDomain ht),
-      h.normalCoordinateField_riemannianExp ht]
+    exact (h.normalCoordinateField_riemannianExp ht w₁).trans
+      (curveVelocity_riemannianExp_comp hd (h.subset_expDomain ht)).symm
   rw [alongCurve_congr _ _ _ hfield₁, alongCurve_congr _ _ _ hfield₂]
   exact hswap.symm
 

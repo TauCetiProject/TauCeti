@@ -44,10 +44,20 @@ variable {E V H G M N P : Type*}
   [TopologicalSpace M] [ChartedSpace H M]
   [TopologicalSpace N] [ChartedSpace G N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsManifold J ∞ N] [J.Boundaryless] [T2Space N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
   {n : ℕ∞ω}
 
+variable [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] in
+/-- The normal exponential sends the zero orthogonal normal vector at `x` to `f x`. -/
+theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
+    f.normalExp (P := P) hn
+        ⟨x, f.isImmersion.normalClass x hn ((0 : (f.isImmersion.tangentRange x hn)ᗮ) :
+      TangentSpace J (f x))⟩ = f x := by
+  rw [Submodule.coe_zero, map_zero]
+  exact f.normalExp_zeroSection (P := P) hn x
+
+variable [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N] in
 /-- The natural domain in a fixed orthogonal normal fibre is open. -/
 theorem isOpen_normalExpDomain_fiber
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
@@ -57,6 +67,9 @@ theorem isOpen_normalExpDomain_fiber
         f.normalExpDomain hn} := by
   rw [normalExpDomain_fiber_eq_preimage]
   exact (Manifold.isOpen_expDomain (I := J) (f x)).preimage continuous_subtypeVal
+
+variable [IsManifold J ∞ N]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
 
 /-- The normal exponential is smooth in the normal vector at each fixed base point throughout
 its natural domain. No smoothness of a choice of normal representatives in the base is assumed. -/
@@ -74,14 +87,6 @@ theorem contMDiffOn_normalExp_fiber
   exact (Manifold.contMDiffOn_riemannianExp (I := J) (f x)).comp
     ((f.isImmersion.tangentRange x hn)ᗮ.subtypeL.contDiff.contMDiff.contMDiffOn)
     (fun _ hv ↦ hv)
-
-/-- The normal exponential sends the zero orthogonal normal vector at `x` to `f x`. -/
-theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
-    f.normalExp (P := P) hn
-        ⟨x, f.isImmersion.normalClass x hn ((0 : (f.isImmersion.tangentRange x hn)ᗮ) :
-      TangentSpace J (f x))⟩ = f x := by
-  rw [Submodule.coe_zero, map_zero]
-  exact f.normalExp_zeroSection (P := P) hn x
 
 /-- The normal exponential is smooth in the normal vector at zero, at each fixed base point. -/
 theorem contMDiffAt_normalExp_fiber_zero

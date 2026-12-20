@@ -251,11 +251,6 @@ private theorem alongCurveWithin_smul_radialField_zero (h : IsNormalDomain I M p
     h.alongCurveWithin_id_smul v _ (h.contMDiffOn_radialField v w) (t := 0)
       (by simpa using h.zero_mem)
 
-/-- A radial geodesic starts at `p` at parameter `0`. -/
-private theorem riemannianExp_zero_smul (p : M) (v : TangentSpace I p) :
-    riemannianExp I M p ((0 : ℝ) • v) = p :=
-  (congrArg (riemannianExp I M p) (zero_smul ℝ v)).trans (riemannianExp_zero p)
-
 /-- At `t = 0`, a radial normal coordinate field evaluates to its defining vector `u` in the
 common model fibre `E`. -/
 private theorem normalCoordinateField_zero_smul (h : IsNormalDomain I M p U)
@@ -274,20 +269,6 @@ private theorem curveVelocityWithin_riemannianExp_smul_zero (h : IsNormalDomain 
   have h0 : (0 : ℝ) ∈ {t : ℝ | t • v ∈ U} := by simpa using h.zero_mem
   rw [curveVelocityWithin_of_mem_nhds (hs.mem_nhds h0)]
   exact curveVelocity_riemannianExp_smul_zero p v
-
-/-- Transports the Riemannian inner product of two vectors at `exp_p (0 • v)` to `T_pM` once they
-are identified with vectors `a', b' ∈ T_pM` in the shared model carrier `E`. -/
-private theorem inner_riemannianExp_zero_smul_eq {p : M} {v : TangentSpace I p}
-    {a b : TangentSpace I (riemannianExp I M p ((0 : ℝ) • v))}
-    {a' b' : TangentSpace I p} (ha : (a : E) = a') (hb : (b : E) = b') :
-    inner ℝ a b = inner ℝ a' b' := by
-  -- `TangentSpace I q` shares the model carrier `E` across base points `q`, while its `Inner ℝ`
-  -- instance varies with `q`; `congrArg` transports that metric from `exp_p (0 • v)` to `p`.
-  have hbase : @inner ℝ (TangentSpace I (riemannianExp I M p ((0 : ℝ) • v))) _ (a : E) (b : E) =
-      @inner ℝ (TangentSpace I p) _ (a : E) (b : E) :=
-    congrArg (fun q : M ↦ @inner ℝ (TangentSpace I q) _ (a : E) (b : E))
-      (riemannianExp_zero_smul p v)
-  exact hbase.trans (by rw [ha, hb])
 
 /-- The second radial covariant derivative of a normal coordinate field at its centre.
 The parameter domain is the inverse image of the normal domain under `t ↦ t v`. -/
@@ -522,9 +503,10 @@ theorem deriv_deriv_inner_normalCoordinateField_zero (h : IsNormalDomain I M p U
         (normalCoordinateField I M p U z (riemannianExp I M p (t • v))))) 0 =
       -(2 / 3 : ℝ) * inner ℝ ((leviCivitaConnection I M).curvatureTensor p w v v) z := by
   refine (h.deriv_deriv_inner_radialField v w z).trans ?_
-  rw [inner_riemannianExp_zero_smul_eq (h.alongCurveWithin_two_normalCoordinateField_zero v w)
+  rw [inner_tangentSpace_congr (riemannianExp_zero_smul p v)
+      (h.alongCurveWithin_two_normalCoordinateField_zero v w)
       (h.normalCoordinateField_zero_smul v z),
-    inner_riemannianExp_zero_smul_eq (h.normalCoordinateField_zero_smul v w)
+    inner_tangentSpace_congr (riemannianExp_zero_smul p v) (h.normalCoordinateField_zero_smul v w)
       (h.alongCurveWithin_two_normalCoordinateField_zero v z)]
   simp only [real_inner_smul_left, real_inner_smul_right]
   have hcurv : inner ℝ ((leviCivitaConnection I M).curvatureTensor p w v v) z =
@@ -547,9 +529,10 @@ theorem deriv_deriv_deriv_inner_normalCoordinateField_zero (h : IsNormalDomain I
       -inner ℝ ((leviCivitaConnection I M).derivCurvatureTensor
         (leviCivitaConnection I M) p v w v v) z := by
   refine (h.deriv_deriv_deriv_inner_radialField v w z).trans ?_
-  rw [inner_riemannianExp_zero_smul_eq (h.alongCurveWithin_three_normalCoordinateField_zero v w)
+  rw [inner_tangentSpace_congr (riemannianExp_zero_smul p v)
+      (h.alongCurveWithin_three_normalCoordinateField_zero v w)
       (h.normalCoordinateField_zero_smul v z),
-    inner_riemannianExp_zero_smul_eq (h.normalCoordinateField_zero_smul v w)
+    inner_tangentSpace_congr (riemannianExp_zero_smul p v) (h.normalCoordinateField_zero_smul v w)
       (h.alongCurveWithin_three_normalCoordinateField_zero v z)]
   simp only [real_inner_smul_left, real_inner_smul_right]
   have hcurv : inner ℝ ((leviCivitaConnection I M).derivCurvatureTensor

@@ -263,7 +263,7 @@ theorem eventually_joined_exponentialVariation
           TauCeti.Manifold.exponentialVariation I γ V s (t : ℝ)) ∧
         Joined (loopOfClosedCurve γ hγcont hγ1) ℓ := by
   filter_upwards [eventually_forall_unitInterval_smul_mem_expDomain (γ := γ) (V := V)
-    (a := (0 : ℝ)) (b := 1) hVsmooth] with s hs
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hVsmooth] with s hs
   have hsmul : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
     smul_mem_expDomain_of_forall_unitInterval hs
   have hcont := continuousOn_exponentialVariation_Icc hVsmooth hsmul
@@ -488,7 +488,7 @@ theorem false_of_freeLoop_length_min
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1
       hVend hVsmooth hmin,
     eventually_forall_smul_mem_expDomain (γ := γ) (V := V)
-      (a := (0 : ℝ)) (b := 1) hVsmooth.continuousOn] with s hle hs
+      (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hVsmooth.continuousOn] with s hle hs
   rwa [eVariationOn_exponentialVariation_eq_pathELength hVsmooth hs] at hle
 
 end TauCeti.Manifold

@@ -14,22 +14,29 @@ import TauCeti.Geometry.Manifold.ContMDiff.Curve
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.EndpointVariation
 import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Exponential variations of a curve
 
 Let `γ : ℝ → M` be a curve in a Riemannian manifold and `V` a tangent field along `γ`. The
 **exponential variation** `TauCeti.Manifold.exponentialVariation I γ V` is the two-parameter
-family `(s, t) ↦ exp_(γ t) (s • V t)`. Its central curve is `γ` and its variation field is `V`.
-It is jointly `C^n` at every point `(s, t)` with `s • V t` in the domain of the exponential map
-at `γ t`, as soon as the lift of `V` to the tangent bundle is `C^n` at `t`. In particular it is
-`C^n` along the central curve. Neither completeness nor a normal neighbourhood containing the
-curve is needed.
+family `(s, t) ↦ exp_(γ t) (s • V t)`. On a `C³` manifold with a `C²` metric its central curve
+is `γ`, even with boundary or without a Hausdorff assumption.
 
-For each `t`, the transverse curve `s ↦ exp_(γ t) (s • V t)` is the maximal geodesic from `γ t`
-with initial velocity `V t`. Over an open set `S` of parameters `t` on which the lift of `V` is
-continuous, the pairs `(s, t)` with `s • V t` in the domain of the exponential map at `γ t` form an
-open subset of the plane, on which the exponential variation is as regular as the lift of `V`.
+For the following results assume in addition that `M` is boundaryless and Hausdorff.
+At this same `C³`/`C²` regularity the variation field is `V`. For each `t` the transverse
+curve `s ↦ exp_(γ t) (s • V t)` is the maximal geodesic from `γ t` with initial velocity
+`V t` on its geodesic interval. If the lift of `V` to the tangent bundle is continuous
+on an open set `S`, the pairs `(s, t)` with `t ∈ S` and `s • V t` in the exponential domain
+at `γ t` form an open subset of the plane. Over a compact parameter set, continuity of
+the lift gives a common interval of admissible scalars about zero.
+
+For joint regularity assume a smooth atlas and a smooth metric. The family is jointly `C^n`
+at each pair `(s, t)` in the domain where the lift of `V` is `C^n` at `t`, in particular
+at `(0, t)` for each such `t`. Neither completeness nor a normal neighbourhood containing
+the curve is needed.
+
 When `γ` is a curve in a surface and `V` a unit normal field along it, this is the map of the
 Fermi coordinates of `γ`. If `γ` lies on the zero set of a function `ρ` whose derivative is
 positive on `V`, the transverse geodesics from all the points of `γ` near a given one enter
@@ -67,8 +74,8 @@ only the interval values of the section; any endpoint where the section vanishes
   the homotopy results, these are closed loops.
 * `TauCeti.Manifold.eventually_forall_smul_mem_expDomain` and
   `TauCeti.Manifold.eventually_forall_unitInterval_smul_mem_expDomain`: scaled field values stay
-  in the exponential domain for all small parameters, uniformly on an interval (and on a unit
-  interval in the factor).
+  in the exponential domain for all small parameters, uniformly over compact parameter sets and
+  for all rescaling factors in `[0, 1]`.
 * `TauCeti.Manifold.contMDiffOn_exponentialVariation_of_mem_expDomain`: a fixed slice of the
   exponential variation is `C^n` on `S` when its scaled values stay in the exponential domain on
   `S`.
@@ -114,11 +121,15 @@ namespace TauCeti.Manifold
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (γ : ℝ → M) (V : ∀ t, TangentSpace I (γ t))
+
+section
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
 /-- The exponential variation `(s, t) ↦ exp_(γ t) (s • V t)` of the curve `γ` along the tangent
@@ -126,18 +137,61 @@ field `V`. -/
 def exponentialVariation (s t : ℝ) : M :=
   riemannianExp I M (γ t) (s • V t)
 
-omit [I.Boundaryless] [T2Space M] in
 /-- The defining formula of the exponential variation. -/
 @[simp]
 theorem exponentialVariation_apply (s t : ℝ) :
     exponentialVariation I γ V s t = riemannianExp I M (γ t) (s • V t) :=
   (rfl)
 
+/-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
+variation. -/
+@[simp]
+theorem exponentialVariation_neg (s : ℝ) :
+    exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
+  funext t
+  simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
+
+/-- **Exponential variation at matching endpoints.** If `γ t₁ = γ t₀` and the fields match after
+transport along this equality (`hV : h ▸ V t₁ = V t₀`), then the exponential variation has equal
+values at `t₁` and `t₀`. -/
+theorem exponentialVariation_apply_eq_of_eq {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
+    {t₀ t₁ : ℝ} (h : γ t₁ = γ t₀) (hV : h ▸ V t₁ = V t₀) (s : ℝ) :
+    exponentialVariation I γ V s t₁ = exponentialVariation I γ V s t₀ := by
+  rw [exponentialVariation_apply, exponentialVariation_apply, ← hV]
+  apply riemannianExp_congr h
+  rw [eqRec_eq_cast]
+  exact congrArg (fun z : TangentBundle I M ↦ (s • z.snd : E)) (TotalSpace.mk_cast h (V t₁)).symm
+
+variable [I.Boundaryless] in
+/-- A `C^k` (`k : ℕ`) section lift `(γ, V)` on `uIcc a b` agrees on `uIcc a b` with a pair
+`(γ', V')` whose tangent-bundle lift is two-sided `C^k` at every point of `uIcc a b`, and whose
+exponential variation agrees with `exponentialVariation I γ V` on `uIcc a b` for every `s`. -/
+theorem exists_contMDiffAt_exponentialVariation_eqOn {k : ℕ} {a b : ℝ}
+    [IsManifold I.tangent k (TangentBundle I M)]
+    (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent k (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (uIcc a b)) :
+    ∃ (γ' : ℝ → M) (V' : ∀ t, TangentSpace I (γ' t)),
+      (∀ t ∈ uIcc a b,
+        ContMDiffAt 𝓘(ℝ, ℝ) I.tangent k (fun r ↦ TotalSpace.mk' E (γ' r) (V' r)) t) ∧
+      (∀ t ∈ uIcc a b, TotalSpace.mk' E (γ' t) (V' t) = TotalSpace.mk' E (γ t) (V t)) ∧
+      ∀ s, EqOn (exponentialVariation I γ' V' s) (exponentialVariation I γ V s) (uIcc a b) := by
+  obtain ⟨σ, hσ, hEq⟩ := hV.exists_contMDiffAt_Icc
+  refine ⟨fun t ↦ (σ t).proj, fun t ↦ (σ t).snd, hσ, fun t ht ↦ hEq ht, fun s t ht ↦ ?_⟩
+  exact congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj (s • z.snd)) (hEq ht)
+
+end
+
+section
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+
 /-- The central curve of the exponential variation is the original curve. -/
 @[simp]
 theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
   funext t
-  simp only [exponentialVariation_apply, zero_smul, riemannianExp_zero]
+  rw [exponentialVariation_apply, riemannianExp_zero_smul]
+
+variable [I.Boundaryless] [T2Space M]
 
 /-- The variation field of the exponential variation is the given field. -/
 @[simp]
@@ -150,6 +204,77 @@ theorem variationField_exponentialVariation (t : ℝ) :
 theorem variationField_exponentialVariation_eq :
     variationField I (exponentialVariation I γ V) = V :=
   funext (variationField_exponentialVariation γ V)
+
+/-- For each `t`, the transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation is a
+geodesic on the maximal geodesic interval of `V t`, leaving `γ t` with velocity `V t`. -/
+theorem isGeodesicCurveOnFrom_exponentialVariation (t : ℝ) :
+    IsGeodesicCurveOnFrom I (fun s ↦ exponentialVariation I γ V s t)
+      (geodesicInterval I M (γ t) (V t)) (γ t) (V t) :=
+  isGeodesicCurveOnFrom_riemannianExp_smul (γ t) (V t)
+
+/-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
+zero covariant acceleration. -/
+@[simp]
+theorem acceleration_exponentialVariation_zero (t : ℝ) :
+    acceleration (leviCivitaConnection I M) (fun s ↦ exponentialVariation I γ V s t) 0 = 0 := by
+  unfold exponentialVariation
+  rw [funext (riemannianExp_smul (γ t) (V t))]
+  exact acceleration_maximalGeodesic_eq_zero zero_mem_geodesicInterval
+
+/-- The derivative at `s = 0` of a function `f` along the transverse geodesic
+`s ↦ exp_(γ t) (s • V t)` is the derivative of `f` at `γ t` in the direction `V t`. -/
+theorem hasDerivAt_comp_exponentialVariation_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : M → F} {t : ℝ} (hf : MDifferentiableAt I 𝓘(ℝ, F) f (γ t)) :
+    HasDerivAt (fun s ↦ f (exponentialVariation I γ V s t)) (mvfderiv I f (γ t) (V t)) 0 :=
+  hasDerivAt_comp_riemannianExp_smul hf (V t)
+
+section
+
+variable {X : Type*} [TopologicalSpace X] (γ : X → M) (V : ∀ t, TangentSpace I (γ t))
+
+/-- Over an open parameter set `S` on which the lift of `V` is continuous, the pairs
+`(s, t)` with `t ∈ S` and `s • V t` in the exponential domain at `γ t` form an open set. -/
+theorem isOpen_setOfPred_smul_mem_expDomain {S : Set X} (hS : IsOpen S)
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
+    IsOpen {z : ℝ × X | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by
+  have hinput : ContinuousOn (fun z : ℝ × X ↦ TotalSpace.mk' E (γ z.2) (z.1 • V z.2))
+      (Prod.snd ⁻¹' S) :=
+    (TauCeti.VectorBundle.continuous_smul ℝ E (TangentSpace I : M → Type _)).comp_continuousOn
+      (continuousOn_fst.prodMk (hV.comp continuousOn_snd (mapsTo_preimage _ _)))
+  exact hinput.isOpen_inter_preimage (hS.preimage continuous_snd) isOpen_setOfPred_mem_expDomain
+
+/-- Compactness gives a common variation interval on which all scaled field values lie in
+the domain of the exponential map. -/
+theorem eventually_forall_smul_mem_expDomain {K : Set X} (hK : IsCompact K)
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) K) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, s • V t ∈ expDomain I M (γ t) := by
+  have := isCompact_iff_compactSpace.mp hK
+  have hopen := isOpen_setOfPred_smul_mem_expDomain
+    (fun t : K ↦ γ t) (fun t ↦ V t) isOpen_univ (continuousOn_univ.mpr hV.domRestrict)
+  simp only [mem_univ, true_and] at hopen
+  have h := isCompact_univ.eventually_forall_of_forall_eventually
+    (x₀ := (0 : ℝ)) (P := fun s (t : K) ↦ s • V t ∈ expDomain I M (γ t))
+    (fun (t : K) _ ↦ hopen.mem_nhds (by simp))
+  filter_upwards [h] with s hs t ht
+  exact hs ⟨t, ht⟩ (mem_univ _)
+
+/-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
+theorem eventually_forall_unitInterval_smul_mem_expDomain {γ : X → M}
+    {V : ∀ t, TangentSpace I (γ t)} {K : Set X} (hK : IsCompact K)
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) K) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ K,
+      (u * s) • V t ∈ expDomain I M (γ t) := by
+  filter_upwards [eventually_forall_smul_mem_expDomain γ V hK hV] with s hs u hu t ht
+  rw [← smul_smul]
+  exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
+
+end
+
+end
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [T2Space M]
 
 /-- The exponential variation is jointly `C^n` at every `(s, t)` with `s • V t` in the domain of
 the exponential map at `γ t`, when the lift of `V` to the tangent bundle is `C^n` at `t`. -/
@@ -176,36 +301,6 @@ theorem contMDiffAt_exponentialVariation_zero {n : ℕ∞} {t : ℝ}
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) (0, t) :=
   contMDiffAt_exponentialVariation γ V hV (by simp)
-
-omit [I.Boundaryless] [T2Space M] in
-/-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
-variation. -/
-@[simp]
-theorem exponentialVariation_neg (s : ℝ) :
-    exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
-  funext t
-  simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
-
-/-- For each `t`, the transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation is a
-geodesic on the maximal geodesic interval of `V t`, leaving `γ t` with velocity `V t`. -/
-theorem isGeodesicCurveOnFrom_exponentialVariation (t : ℝ) :
-    IsGeodesicCurveOnFrom I (fun s ↦ exponentialVariation I γ V s t)
-      (geodesicInterval I M (γ t) (V t)) (γ t) (V t) := by
-  have hcurve : (fun s ↦ exponentialVariation I γ V s t) = maximalGeodesic I M (γ t) (V t) :=
-    funext fun s ↦ riemannianExp_smul (γ t) (V t) s
-  rw [hcurve]
-  exact isGeodesicCurveOnFrom_maximalGeodesic (γ t) (V t)
-
-/-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
-zero covariant acceleration. -/
-@[simp]
-theorem acceleration_exponentialVariation_zero (t : ℝ) :
-    acceleration (leviCivitaConnection I M) (fun s ↦ exponentialVariation I γ V s t) 0 = 0 := by
-  have hcurve : (fun s ↦ exponentialVariation I γ V s t) = maximalGeodesic I M (γ t) (V t) := by
-    funext s
-    rw [exponentialVariation_apply, riemannianExp_smul]
-  rw [hcurve]
-  exact acceleration_maximalGeodesic_eq_zero zero_mem_geodesicInterval
 
 /-- If `V` vanishes at `a` and `b` and its tangent-bundle lift is `ContMDiffAt` (`C^n`) at every
 point of `uIcc a b`, including both endpoints `a` and `b` (two-sided regularity rather than mere
@@ -251,36 +346,6 @@ theorem isLocalMin_pathELength_exponentialVariation_of_eq_edist
   rw [exponentialVariation_zero, hmin]
   simpa only [F, hsa, hsb, exponentialVariation_zero] using hdist
 
-omit [T2Space M] in
-/-- A `C^k` (`k : ℕ`) section lift `(γ, V)` on `uIcc a b` agrees on `uIcc a b` with a pair
-`(γ', V')` whose tangent-bundle lift is two-sided `C^k` at every point of `uIcc a b`, and whose
-exponential variation agrees with `exponentialVariation I γ V` on `uIcc a b` for every `s`. -/
-theorem exists_contMDiffAt_exponentialVariation_eqOn {k : ℕ} {a b : ℝ}
-    (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent k (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (uIcc a b)) :
-    ∃ (γ' : ℝ → M) (V' : ∀ t, TangentSpace I (γ' t)),
-      (∀ t ∈ uIcc a b,
-        ContMDiffAt 𝓘(ℝ, ℝ) I.tangent k (fun r ↦ TotalSpace.mk' E (γ' r) (V' r)) t) ∧
-      (∀ t ∈ uIcc a b, TotalSpace.mk' E (γ' t) (V' t) = TotalSpace.mk' E (γ t) (V t)) ∧
-      ∀ s, EqOn (exponentialVariation I γ' V' s) (exponentialVariation I γ V s) (uIcc a b) := by
-  have : IsManifold I.tangent k (TangentBundle I M) :=
-    IsManifold.of_le (n := ∞) (by simp)
-  obtain ⟨σ, hσ, hEq⟩ := hV.exists_contMDiffAt_Icc
-  refine ⟨fun t ↦ (σ t).proj, fun t ↦ (σ t).snd, hσ, fun t ht ↦ hEq ht, fun s t ht ↦ ?_⟩
-  exact congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj (s • z.snd)) (hEq ht)
-
-/-- Let `S` be an open set of parameters on which the lift of `V` to the tangent bundle is
-continuous. The pairs `(s, t)` with `t ∈ S` and `s • V t` in the domain of the exponential map at
-`γ t` form an open subset of the plane. -/
-theorem isOpen_setOfPred_smul_mem_expDomain {S : Set ℝ} (hS : IsOpen S)
-    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
-    IsOpen {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by
-  have hinput : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I.tangent 0
-      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (γ z.2) (z.1 • V z.2)) (Prod.snd ⁻¹' S) :=
-    contDiff_fst.contMDiff.contMDiffOn.smul_totalSpace
-      ((contMDiffOn_zero_iff.2 hV).comp contDiff_snd.contMDiff.contMDiffOn (mapsTo_preimage _ _))
-  exact hinput.continuousOn.isOpen_inter_preimage (hS.preimage continuous_snd)
-    isOpen_setOfPred_mem_expDomain
-
 /-- If the lift of `V` to the tangent bundle is `C^n` on a set `S` of parameters, the exponential
 variation is jointly `C^n` on the set of pairs `(s, t)` with `t ∈ S` and `s • V t` in the domain of
 the exponential map at `γ t`. -/
@@ -300,20 +365,6 @@ theorem contMDiffOn_exponentialVariation {n : ℕ∞} {S : Set ℝ}
       {z | z.snd ∈ expDomain I M z.proj} :=
     contMDiffOn_riemannianExp_tangentBundle.of_le (by exact_mod_cast le_top)
   exact hexp.comp hinput fun _ hz ↦ hz.2
-
-/-- The derivative at `s = 0` of a function `f` along the transverse geodesic
-`s ↦ exp_(γ t) (s • V t)` is the derivative of `f` at `γ t` in the direction `V t`. -/
-theorem hasDerivAt_comp_exponentialVariation_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : M → F} {t : ℝ} (hf : MDifferentiableAt I 𝓘(ℝ, F) f (γ t)) :
-    HasDerivAt (fun s ↦ f (exponentialVariation I γ V s t)) (mvfderiv I f (γ t) (V t)) 0 := by
-  have key (x : M) (hx : exponentialVariation I γ V 0 t = x)
-      (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
-      HasDerivAt (fun s ↦ f (exponentialVariation I γ V s t)) (mvfderiv I f x (V t)) 0 := by
-    subst hx
-    exact hasDerivAt_comp_curve hf
-      ((isGeodesicCurveOnFrom_exponentialVariation γ V t).hasMFDerivAt_zero
-        (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval))
-  exact key (γ t) (by simp) hf
 
 /-- **Transverse geodesics enter a superlevel set at once.** Let `ρ` be a `C¹` function vanishing
 on `γ` near `t`, whose derivative at `γ t` is positive on `V t`, and let the lift of `V` be `C¹` at
@@ -420,29 +471,6 @@ theorem exists_contMDiffAt_variationField_pair_eq (W : ∀ t, TangentSpace I (γ
   · intro s t ht
     simp only [F, ite_eq_left ht.2]
 
-/-- Compactness gives a common variation interval on which all scaled field values lie in
-the domain of the exponential map. -/
-theorem eventually_forall_smul_mem_expDomain {a b : ℝ}
-    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b)) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ Icc a b, s • V t ∈ expDomain I M (γ t) := by
-  have hscale : Continuous (fun z : ℝ × TangentBundle I M ↦
-      TotalSpace.mk' E z.2.proj (z.1 • z.2.snd)) :=
-    ((contMDiff_fst (I := 𝓘(ℝ, ℝ)) (J := I.tangent) (n := 0)).smul_totalSpace
-      (I := I) contMDiff_snd).continuous
-  have hinput : Continuous (fun z : ℝ × Icc a b ↦
-      TotalSpace.mk' E (γ z.2) (z.1 • V z.2)) :=
-    hscale.comp (continuous_fst.prodMk
-      ((hV.comp_continuous continuous_subtypeVal (fun t ↦ t.property)).comp continuous_snd))
-  have hopen : IsOpen {z : ℝ × Icc a b | z.1 • V z.2 ∈ expDomain I M (γ z.2)} :=
-    isOpen_setOfPred_mem_expDomain.preimage hinput
-  have hzero (t : Icc a b) : (0, t) ∈
-      {z : ℝ × Icc a b | z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by simp
-  have h := isCompact_univ.eventually_forall_of_forall_eventually
-    (x₀ := (0 : ℝ)) (P := fun s (t : Icc a b) ↦ s • V t ∈ expDomain I M (γ t))
-    (fun (t : Icc a b) _ ↦ hopen.mem_nhds (hzero t))
-  filter_upwards [h] with s hs t ht
-  exact hs ⟨t, ht⟩ (mem_univ _)
-
 /-- Realize a continuous piecewise `C^n` interval section by exponential variation.
 There is a single positive parameter radius and a finite strict partition on whose closed
 pieces the variation is jointly `C^n` (within the piece, including its endpoints). Every
@@ -463,7 +491,7 @@ theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
       ∀ s ∈ Metric.ball 0 ε, IsPiecewiseContMDiffOn I n (F s) a b := by
   obtain ⟨U, hU, hUW⟩ := W.exists_extension
   obtain ⟨ε, hε, hdom⟩ := Metric.eventually_nhds_iff.mp
-    (eventually_forall_smul_mem_expDomain γ U hU.continuousOn)
+    (eventually_forall_smul_mem_expDomain γ U isCompact_Icc hU.continuousOn)
   obtain ⟨k, τ, hτa, hτb, hτ, hpieces⟩ := hU.exists_partition
   have hmono : Monotone τ := Fin.monotone_iff_le_succ.mpr (fun i ↦ (hτ i).le)
   have hjoint (i : Fin (k + 1)) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n
@@ -482,33 +510,6 @@ theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
     exact .of_partition τ hτa hτb hτ (fun i ↦
       (hjoint i).comp (contDiff_prodMk_right s).contMDiff.contMDiffOn
         (fun t ht ↦ ⟨hs, ht⟩))
-
-omit [I.Boundaryless] [T2Space M] in
-/-- **Exponential variation at matching endpoints.** If `γ t₁ = γ t₀` and the fields match after
-transport along this equality (`hV : h ▸ V t₁ = V t₀`), then the exponential variation has equal
-values at `t₁` and `t₀`. -/
-theorem exponentialVariation_apply_eq_of_eq {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    {t₀ t₁ : ℝ} (h : γ t₁ = γ t₀) (hV : h ▸ V t₁ = V t₀) (s : ℝ) :
-    exponentialVariation I γ V s t₁ = exponentialVariation I γ V s t₀ := by
-  have htot : TotalSpace.mk' E (γ t₀) (V t₀) = TotalSpace.mk' E (γ t₁) (V t₁) := by
-    rw [← hV, eqRec_eq_cast]
-    exact TotalSpace.mk_cast h (V t₁)
-  have hsmul : TotalSpace.mk' E (γ t₀) (s • V t₀) = TotalSpace.mk' E (γ t₁) (s • V t₁) :=
-    congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.snd)) htot
-  have hexp :=
-    congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) hsmul
-  simpa only [exponentialVariation_apply] using hexp.symm
-
-/-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
-theorem eventually_forall_unitInterval_smul_mem_expDomain {γ : ℝ → M}
-    {V : ∀ t, TangentSpace I (γ t)} {a b : ℝ}
-    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b)) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc a b,
-      (u * s) • V t ∈ expDomain I M (γ t) := by
-  have hsmall := eventually_forall_smul_mem_expDomain (γ := γ) (V := V) (a := a) (b := b) hV
-  filter_upwards [hsmall] with s hs u hu t ht
-  rw [← smul_smul]
-  exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
 
 /-- **Smoothness of a fixed slice of the exponential variation.** If `s • V t` lies in the
 exponential domain for `t ∈ S`, and the lift of `V` is `C^n` on `S`, then

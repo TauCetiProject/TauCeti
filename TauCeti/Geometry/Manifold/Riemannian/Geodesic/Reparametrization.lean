@@ -37,6 +37,8 @@ geodesic on an open interval acquires initial data once an interior parameter `�
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom.mono` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.comp_mul_left`: the two operations on a geodesic with
   prescribed initial data.
+* `TauCeti.Manifold.IsGeodesicCurveOnFrom.exists_comp_mul_left_Ioo`: nonzero rescaling of an
+  open-interval geodesic witness gives another open-interval witness.
 * `TauCeti.Manifold.IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_add_const`: translating a
   geodesic on an open interval so that an interior parameter `τ` becomes `0` gives a geodesic with
   initial data `(γ τ, γ'(τ))`.
@@ -124,6 +126,23 @@ theorem IsGeodesicCurveOnFrom.comp_mul_left (h : IsGeodesicCurveOnFrom I γ s p 
     -- Scaling the fibre component by `a` is a map of the tangent bundle, so it can be applied
     -- to the bundled initial data of `h`.
     exact congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (a • z.snd)) h.initial_eq
+
+/-- A nonzero linear rescaling of the parameter transforms an open-interval geodesic witness into
+another open-interval witness.  The new interval is the inverse image of the old one. -/
+theorem IsGeodesicCurveOnFrom.exists_comp_mul_left_Ioo
+    {b c : ℝ}
+    (hγ : IsGeodesicCurveOnFrom I γ (Ioo b c) p v) {a : ℝ} (ha : a ≠ 0) :
+    ∃ d e : ℝ, (fun s : ℝ ↦ a * s) ⁻¹' Ioo b c = Ioo d e ∧
+      IsGeodesicCurveOnFrom I (γ ∘ fun s : ℝ ↦ a * s) (Ioo d e) p (a • v) := by
+  obtain ⟨d, e, hpre⟩ : ∃ d e, (fun s : ℝ ↦ a * s) ⁻¹' Ioo b c = Ioo d e := by
+    rcases ha.lt_or_gt with h | h
+    · exact ⟨_, _, preimage_const_mul_Ioo_of_neg b c h⟩
+    · exact ⟨_, _, preimage_const_mul_Ioo₀ b c h⟩
+  refine ⟨d, e, hpre, hγ.comp_mul_left a (uniqueDiffOn_Ioo _ _) ?_ ?_⟩
+  · rw [← hpre]
+    exact mapsTo_preimage _ _
+  · rw [← hpre]
+    simpa using hγ.zero_mem
 
 /-- **Restarting a geodesic.** Translating a geodesic `γ` on an open interval `(a, b)` in time,
 so that a parameter `τ ∈ (a, b)` becomes `0`, gives a geodesic on `(a - τ, b - τ)` with initial

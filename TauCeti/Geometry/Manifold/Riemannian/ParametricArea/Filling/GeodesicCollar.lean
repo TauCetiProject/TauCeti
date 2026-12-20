@@ -58,10 +58,14 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Evaluation
 
-variable [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+variable [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [NormedSpace ℝ F] [Nontrivial F]
+
+section
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
 /-- At a nonzero point `x` of unit direction `p = x / ‖x‖`, interpolate from `u p` to `v p`
@@ -90,19 +94,6 @@ theorem geodesicCollar_apply_of_ne_zero (r : ℝ) (u v : sphere (0 : F) 1 → M)
   exact congrArg (fun p : sphere (0 : F) 1 ↦ riemannianExp I M (u p)
     ((2 * ‖x‖ - 1) • riemannianLog I M (u p) (ball 0 r) (v p))) (hdir _)
 
-/-- The inner trace of the geodesic collar is the first sphere map. -/
-@[simp]
-theorem geodesicCollar_half_smul [I.Boundaryless] [T2Space M]
-    (r : ℝ) (u v : sphere (0 : F) 1 → M)
-    (p : sphere (0 : F) 1) : geodesicCollar I r u v ((2 : ℝ)⁻¹ • (p : F)) = u p := by
-  rw [← one_div]
-  have hnorm : ‖(1 / 2 : ℝ) • (p : F)‖ = 1 / 2 := by
-    exact norm_smul_of_mem_sphere (by norm_num) p
-  have hnz : (1 / 2 : ℝ) • (p : F) ≠ 0 := smul_ne_zero (by norm_num) (ne_zero_of_mem_unit_sphere p)
-  rw [geodesicCollar_apply_of_ne_zero _ _ _ p hnz, sphereDirection_smul_of_pos p (by norm_num)]
-  have htime : 2 * ‖(1 / 2 : ℝ) • (p : F)‖ - 1 = 0 := by rw [hnorm]; norm_num
-  rw [htime, zero_smul, riemannianExp_zero]
-
 /-- The outer trace evaluates to the second sphere map at a point in the exponential image. -/
 theorem geodesicCollar_coe_sphere_of_mem_image {r : ℝ} (u v : sphere (0 : F) 1 → M)
     (p : sphere (0 : F) 1) (hp : v p ∈ riemannianExp I M (u p) '' ball 0 r) :
@@ -112,6 +103,23 @@ theorem geodesicCollar_coe_sphere_of_mem_image {r : ℝ} (u v : sphere (0 : F) 1
     norm_eq_of_mem_sphere p,
     show 2 * (1 : ℝ) - 1 = 1 by norm_num, one_smul]
   exact riemannianExp_riemannianLog hp
+
+end
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
+/-- The inner trace of the geodesic collar is the first sphere map. -/
+@[simp]
+theorem geodesicCollar_half_smul
+    (r : ℝ) (u v : sphere (0 : F) 1 → M)
+    (p : sphere (0 : F) 1) : geodesicCollar I r u v ((2 : ℝ)⁻¹ • (p : F)) = u p := by
+  rw [← one_div]
+  have hnorm : ‖(1 / 2 : ℝ) • (p : F)‖ = 1 / 2 := by
+    exact norm_smul_of_mem_sphere (by norm_num) p
+  have hnz : (1 / 2 : ℝ) • (p : F) ≠ 0 := smul_ne_zero (by norm_num) (ne_zero_of_mem_unit_sphere p)
+  rw [geodesicCollar_apply_of_ne_zero _ _ _ p hnz, sphereDirection_smul_of_pos p (by norm_num)]
+  have htime : 2 * ‖(1 / 2 : ℝ) • (p : F)‖ - 1 = 0 := by rw [hnorm]; norm_num
+  rw [htime, riemannianExp_zero_smul]
 
 end Evaluation
 

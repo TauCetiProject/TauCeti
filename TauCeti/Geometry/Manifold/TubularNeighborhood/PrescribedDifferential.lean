@@ -112,8 +112,72 @@ variable {E V F P H G H' Q M N : Type*}
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G} {K : ModelWithCorners ℝ F H'}
   [TopologicalSpace Q] [ChartedSpace H Q] [IsManifold I ∞ Q]
   [TopologicalSpace M] [ChartedSpace G M] [IsManifold J ∞ M]
-  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold K ∞ N]
-  [K.Boundaryless] [T2Space N]
+  [TopologicalSpace N] [ChartedSpace H' N]
+
+section Transport
+
+variable [RiemannianBundle (fun y : M ↦ TangentSpace J y)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
+  (i : SmoothEmbedding I J ∞ Q M) (hn : (∞ : ℕ∞ω) ≠ 0) {g : Q → N}
+  (A : ∀ q, TangentSpace J (i q) →L[ℝ] TangentSpace K (g q))
+
+omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  [IsManifold I ∞ Q] [IsManifold J ∞ M]
+
+section
+
+variable [IsManifold K 2 N]
+  [IsContMDiffRiemannianBundle K 1 F (fun y : N ↦ TangentSpace K y)]
+
+/-- The exponential in `N` of the image under `A` of the orthogonal representative of a normal
+vector of `i`. -/
+private def transportedNormalExp (p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) : N :=
+  Manifold.riemannianExp K N (g p.proj) (A p.proj (i.normalRepresentative p.proj hn p.snd))
+
+/-- The transported normal exponential is the fibrewise exponential of `A` composed with the
+orthogonal representative of a normal vector. -/
+private theorem transportedNormalExp_eq :
+    transportedNormalExp i hn A = fun p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn) ↦
+      Manifold.riemannianExp K N (g p.proj)
+        ((A p.proj).comp (i.normalRepresentative p.proj hn) p.snd) := by
+  funext p
+  rw [ContinuousLinearMap.comp_apply, transportedNormalExp]
+
+/-- The tangent vector of `N` whose exponential is `transportedNormalExp`. -/
+private def transportedNormalVector (p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :
+    TangentBundle K N :=
+  ⟨g p.proj, A p.proj (i.normalRepresentative p.proj hn p.snd)⟩
+
+/-- The natural domain of `transportedNormalExp`. -/
+private def transportedNormalExpDomain : Set
+    (TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :=
+  transportedNormalVector i hn A ⁻¹' {z | z.snd ∈ Manifold.expDomain K N z.proj}
+
+/-- The zero section lies in the natural domain of the transported normal exponential. -/
+private theorem zeroSection_mem_transportedNormalExpDomain (q : Q) :
+    zeroSection P
+        (fun q ↦ i.isImmersion.NormalSpace q hn) q ∈ transportedNormalExpDomain i hn A := by
+  -- The fibre value of the zero section is the zero of the fibre over its projection, which is
+  -- only definitionally the fibre over `q`; restate it over `q` so that `map_zero` applies.
+  change A q (i.normalRepresentative q hn 0) ∈ Manifold.expDomain K N (g q)
+  rw [map_zero, map_zero]
+  exact Manifold.zero_mem_expDomain (I := K) (M := N) (g q)
+
+end
+
+variable [IsManifold K 3 N]
+  [IsContMDiffRiemannianBundle K 2 F (fun y : N ↦ TangentSpace K y)] in
+/-- The transported normal exponential sends the zero section to `g`. -/
+private theorem transportedNormalExp_zeroSection (q : Q) :
+    transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =
+        g q := by
+  rw [transportedNormalExp_eq]
+  exact Bundle.riemannianExp_fiberwise_zeroSection
+    (fun q ↦ (A q).comp (i.normalRepresentative q hn)) q
+
+end Transport
+
+variable [IsManifold K ∞ N] [K.Boundaryless] [T2Space N]
 
 section Riemannian
 
@@ -123,16 +187,6 @@ variable [RiemannianBundle (fun y : M ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle K ∞ F (fun y : N ↦ TangentSpace K y)]
   (i : SmoothEmbedding I J ∞ Q M) (hn : (∞ : ℕ∞ω) ≠ 0) {g : Q → N}
   (A : ∀ q, TangentSpace J (i q) →L[ℝ] TangentSpace K (g q))
-
-/-- The exponential in `N` of the image under `A` of the orthogonal representative of a normal
-vector of `i`. -/
-private def transportedNormalExp (p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) : N :=
-  Manifold.riemannianExp K N (g p.proj) (A p.proj (i.normalRepresentative p.proj hn p.snd))
-
-/-- The tangent vector of `N` whose exponential is `transportedNormalExp`. -/
-private def transportedNormalVector (p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :
-    TangentBundle K N :=
-  ⟨g p.proj, A p.proj (i.normalRepresentative p.proj hn p.snd)⟩
 
 omit [FiniteDimensional ℝ F] [K.Boundaryless] [T2Space N]
   [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
@@ -166,11 +220,6 @@ private theorem contMDiff_transportedNormalVector
     (b₂ := fun p ↦ g p.proj) (ϕ := fun p ↦ A p.proj) (m₀ := p)
     (v := fun p ↦ i.normalRepresentative p.proj hn p.snd) hϕ hv ((hg.comp hproj) p)
 
-/-- The natural domain of `transportedNormalExp`. -/
-private def transportedNormalExpDomain : Set
-    (TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :=
-  transportedNormalVector i hn A ⁻¹' {z | z.snd ∈ Manifold.expDomain K N z.proj}
-
 /-- The natural domain of the transported normal exponential is open. -/
 private theorem isOpen_transportedNormalExpDomain
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
@@ -181,19 +230,6 @@ private theorem isOpen_transportedNormalExpDomain
   let := i.normalSpaceFiberBundle hn hdim
   exact Manifold.isOpen_setOfPred_mem_expDomain.preimage
     (contMDiff_transportedNormalVector i hn A hdim hg hA).continuous
-
-omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless] [T2Space N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
-/-- The zero section lies in the natural domain of the transported normal exponential. -/
-private theorem zeroSection_mem_transportedNormalExpDomain (q : Q) :
-    zeroSection P
-        (fun q ↦ i.isImmersion.NormalSpace q hn) q ∈ transportedNormalExpDomain i hn A := by
-  -- The fibre value of the zero section is the zero of the fibre over its projection, which is
-  -- only definitionally the fibre over `q`; restate it over `q` so that `map_zero` applies.
-  change A q (i.normalRepresentative q hn 0) ∈ Manifold.expDomain K N (g q)
-  rw [map_zero, map_zero]
-  exact Manifold.zero_mem_expDomain (I := K) (M := N) (g q)
 
 /-- The transported normal exponential is smooth on its natural domain. -/
 private theorem contMDiffOn_transportedNormalExp
@@ -206,30 +242,6 @@ private theorem contMDiffOn_transportedNormalExp
   let := i.normalSpaceFiberBundle hn hdim
   exact Manifold.contMDiffOn_riemannianExp_tangentBundle.comp
     (contMDiff_transportedNormalVector i hn A hdim hg hA).contMDiffOn fun _ hp ↦ hp
-
-omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] [K.Boundaryless]
-  [T2Space N] in
-/-- The transported normal exponential is the fibrewise exponential of `A` composed with the
-orthogonal representative of a normal vector. -/
-private theorem transportedNormalExp_eq :
-    transportedNormalExp i hn A = fun p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn) ↦
-      Manifold.riemannianExp K N (g p.proj)
-        ((A p.proj).comp (i.normalRepresentative p.proj hn) p.snd) := by
-  funext p
-  rw [ContinuousLinearMap.comp_apply, transportedNormalExp]
-
-omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
-/-- The transported normal exponential sends the zero section to `g`. -/
-private theorem transportedNormalExp_zeroSection (q : Q) :
-    transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =
-        g q := by
-  rw [transportedNormalExp_eq]
-  exact Bundle.riemannianExp_fiberwise_zeroSection
-    (fun q ↦ (A q).comp (i.normalRepresentative q hn)) q
 
 /-- Under the splitting of the tangent space along the zero section, the differential of the
 transported normal exponential sends `(u, n)` to `d g u + A n`, the normal class `n` being read
