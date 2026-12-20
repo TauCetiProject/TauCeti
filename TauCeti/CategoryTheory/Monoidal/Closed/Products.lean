@@ -19,25 +19,25 @@ projections are the precompositions with the `c i`.
 
 ## Main definitions
 
-* `CategoryTheory.MonoidalClosed.isLimitFanPreOfIsColimit`: the product above, as a limit fan.
+* `CategoryTheory.Limits.IsColimit.isLimitFanPre`: the product above, as a limit fan.
 -/
 
 public section
 
 noncomputable section
 
-namespace CategoryTheory.MonoidalClosed
+namespace CategoryTheory.Limits.IsColimit
 
-open Limits
+open CategoryTheory.MonoidalClosed
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [BraidedCategory C] [MonoidalClosed C]
 
 /-- **The internal hom takes coproducts to products.** If `P` is the coproduct of the objects `Y i`
 with inclusions `c i`, then the internal hom `[P, A]` is the product of the internal homs
 `[Y i, A]`, and its projections are the precompositions with the `c i`. -/
-def isLimitFanPreOfIsColimit {ι : Type*} {Y : ι → C} {P : C} {c : ∀ i, Y i ⟶ P}
+def isLimitFanPre {ι : Type*} {Y : ι → C} {P : C} {c : ∀ i, Y i ⟶ P}
     (hP : IsColimit (Cofan.mk P c)) (A : C) :
     IsLimit (Fan.mk ((ihom P).obj A) fun i ↦ (pre (c i)).app A) :=
   isLimitFanMkObjOfIsLimit (internalHom.flip.obj A) _ _ (Cofan.IsColimit.op hP)
 
-end CategoryTheory.MonoidalClosed
+end CategoryTheory.Limits.IsColimit

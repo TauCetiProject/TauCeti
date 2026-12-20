@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Closed.Products
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
-public import TauCeti.RepresentationTheory.Rep.PermutationCoproduct
+public import TauCeti.RepresentationTheory.Rep.PermutationProduct
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.RepresentationTheory.Rep.Ihom
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # Cohomology with coefficients in the maps out of a permutation representation
@@ -57,50 +54,26 @@ private def orbitStabilizerIso (x : X) (M : Rep.{u} k G) (n : ℕ) :
   have h : stabilizer G (⟨x, mem_orbit_self x⟩ : orbit G x) = stabilizer G x :=
     (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
       fun _ ↦ rfl).symm
-  have := isIso_map_inclusion_of_eq h M n
   exact ihomOfMulActionStabilizerIso (⟨x, mem_orbit_self x⟩ : orbit G x) M n ≪≫
-    (asIso (map (Subgroup.inclusion h.le)
-      (𝟙 (res (stabilizer G (⟨x, mem_orbit_self x⟩ : orbit G x)).subtype M)) n)).symm
-
-/-- The restriction of linear maps from `k[X]` to the orbit of `x`. -/
-private def orbitRestrict (x : X) (M : Rep.{u} k G) :
-    (Rep.ihom (Rep.ofMulAction k G X)).obj M ⟶
-      (Rep.ihom (Rep.ofMulAction k G (orbit G x))).obj M :=
-  (MonoidalClosed.pre ((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
-    Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X)).app M
-
-/-- Restricting to the orbit preserves evaluation at its representative. -/
-private theorem orbitRestrict_hom_apply (x : X) (M : Rep.{u} k G) (ℓ : MonoidAlgebra k X →ₗ[k] M) :
-    DFunLike.coe (F := MonoidAlgebra k (orbit G x) →ₗ[k] M) ((orbitRestrict x M).hom ℓ)
-      (MonoidAlgebra.single ⟨x, mem_orbit_self x⟩ 1) = ℓ (MonoidAlgebra.single x 1) := by
-  let F : Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X :=
-    (MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G)
-  have hF : F.hom (MonoidAlgebra.single (⟨x, mem_orbit_self x⟩ : orbit G x) 1) =
-      MonoidAlgebra.single x 1 :=
-    ((MulAction.orbitInclusion G x).toRepRes_hom_single (φ := MonoidHom.id G) _ (1 : k)).trans
-      congr(MonoidAlgebra.single $(MulAction.orbitInclusion_apply G x ⟨x, mem_orbit_self x⟩) 1)
-  exact (pre_app_hom_apply F M ℓ _).trans (congrArg ℓ hF)
+    (groupCohomology.mapIso
+      (B := res (stabilizer G x).subtype M)
+      (A := res (stabilizer G (⟨x, mem_orbit_self x⟩ : orbit G x)).subtype M)
+      ((MulEquiv.subgroupCongr h).symm) (LinearEquiv.refl k M.V) (fun _ ↦ rfl) n).symm
 
 /-- The orbit component is restriction followed by evaluation. -/
 private theorem map_orbitRestrict_comp (x : X) (M : Rep.{u} k G) (n : ℕ) :
-    map (MonoidHom.id G) (orbitRestrict x M) n ≫ (orbitStabilizerIso x M n).hom =
+    map (MonoidHom.id G) (M.orbitRestrict x) n ≫ (orbitStabilizerIso x M n).hom =
       map (stabilizer G x).subtype (stabilizerEvalHom x M) n := by
   have h : stabilizer G (⟨x, mem_orbit_self x⟩ : orbit G x) = stabilizer G x :=
     (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
       fun _ ↦ rfl).symm
-  have := isIso_map_inclusion_of_eq h M n
-  simp only [orbitStabilizerIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, ← Category.assoc]
-  rw [IsIso.comp_inv_eq, ihomOfMulActionStabilizerIso_hom]
-  exact map_comp_map_stabilizerEvalHom (orbitRestrict x M) (orbitRestrict_hom_apply x M)
+  simp only [orbitStabilizerIso, Iso.trans_hom, Iso.symm_hom, ← Category.assoc]
+  rw [Iso.comp_inv_eq, ihomOfMulActionStabilizerIso_hom]
+  exact map_comp_map_stabilizerEvalHom (M.orbitRestrict x) (M.orbitRestrict_hom_apply x)
     h.le n
 
 variable {ι : Type u} {x : ι → X} (M : Rep.{u} k G)
   (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (n : ℕ)
-
-/-- `Hom(k[X], M)` is the product of the representations `Hom(k[G • x i], M)`. -/
-private def isLimitOrbitFan :
-    IsLimit (Fan.mk ((Rep.ihom (Rep.ofMulAction k G X)).obj M) fun i ↦ orbitRestrict (x i) M) :=
-  MonoidalClosed.isLimitFanPreOfIsColimit (isColimitOrbitCofan k hx) M
 
 /-- **The cohomology of the maps out of a permutation representation.** If the family `x` contains
 exactly one point of each orbit of `G` on `X`, then `Hⁿ(G, Hom(k[X], M))` is the product of the
@@ -108,7 +81,7 @@ cohomology `Hⁿ(Stab (x i), M)` of the stabilizers. -/
 def _root_.Rep.groupCohomologyIhomOfMulActionEquiv :
     groupCohomology ((Rep.ihom (Rep.ofMulAction k G X)).obj M) n ≃ₗ[k]
       ∀ i, groupCohomology (res (stabilizer G (x i)).subtype M) n :=
-  ((isLimitOrbitFan M hx).groupCohomologyPiEquiv n).trans
+  ((M.isLimitIhomOrbitFan hx).groupCohomologyPiEquiv n).trans
     (LinearEquiv.piCongrRight fun i ↦ (orbitStabilizerIso (x i) M n).toLinearEquiv)
 
 /-- The component of `Rep.groupCohomologyIhomOfMulActionEquiv` at `i` is the map that the
@@ -119,7 +92,15 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_apply
     M.groupCohomologyIhomOfMulActionEquiv hx n z i =
       map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n z := by
   refine (congrArg (orbitStabilizerIso (x i) M n).hom
-    ((isLimitOrbitFan M hx).groupCohomologyPiEquiv_apply n z i)).trans ?_
+    ((M.isLimitIhomOrbitFan hx).groupCohomologyPiEquiv_apply n z i)).trans ?_
   exact congr(($(map_orbitRestrict_comp (x i) M n)).hom z)
+
+/-- Evaluating the cohomology class assembled from a family recovers its component. -/
+@[simp]
+theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_symm_eval
+    (z : ∀ i, groupCohomology (res (stabilizer G (x i)).subtype M) n) (i : ι) :
+    map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n
+      ((M.groupCohomologyIhomOfMulActionEquiv hx n).symm z) = z i := by
+  rw [← M.groupCohomologyIhomOfMulActionEquiv_apply hx n, LinearEquiv.apply_symm_apply]
 
 end TauCeti.groupCohomology
