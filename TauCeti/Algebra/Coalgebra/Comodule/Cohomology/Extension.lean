@@ -68,13 +68,13 @@ noncomputable def extensionClass :
     cohomology.{u, v, max v w} R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₁) 1 :=
   (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
     ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
-      (ComoduleCat.fixedId S.X₃))
+      ((fixedLinearHomEquiv (R := R) (H := H) (M := S.X₃) (N := S.X₃)).symm (𝟙 S.X₃)))
 
 /-- The class of an extension is the connecting image of the identity. -/
 theorem extensionClass_def :
     extensionClass hS = (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
       ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
-        (ComoduleCat.fixedId S.X₃)) :=
+        ((fixedLinearHomEquiv (R := R) (H := H) (M := S.X₃) (N := S.X₃)).symm (𝟙 S.X₃))) :=
   (rfl)
 
 omit [Module.Finite R S.X₃] [Module.Projective R S.X₃] in
@@ -93,7 +93,7 @@ theorem δ_fixedLinearHomEquiv_symm_eq_zero_iff (W : ComoduleCat.{u, v, max v w}
 
 /-- **An extension of comodules splits if and only if its cohomology class is zero.** -/
 theorem extensionClass_eq_zero_iff : extensionClass hS = 0 ↔ Nonempty S.Splitting := by
-  rw [extensionClass_def, ComoduleCat.fixedId_def]
+  rw [extensionClass_def]
   refine (δ_fixedLinearHomEquiv_symm_eq_zero_iff hS S.X₃ (𝟙 S.X₃)).trans ?_
   exact ⟨fun ⟨s, hs⟩ ↦ ⟨ShortComplex.Splitting.ofExactOfSection S hS.exact s hs hS.mono_f⟩,
     fun ⟨s⟩ ↦ ⟨s.s, s.s_g⟩⟩

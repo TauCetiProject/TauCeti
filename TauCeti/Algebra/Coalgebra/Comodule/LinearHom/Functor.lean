@@ -18,7 +18,6 @@ an additive functor. It preserves short exact sequences over a flat Hopf algebra
 ## Main definitions
 
 * `TauCeti.ComoduleCat.linearHomFunctor` acts on morphisms by postcomposition.
-* `TauCeti.ComoduleCat.fixedId` is the identity as an invariant linear map.
 
 ## Main results
 
@@ -86,30 +85,6 @@ theorem shortExact_map_linearHomFunctor [Module.Flat R H]
       hom R H ((linearHomFunctor W).map S.f) q' at hq
     rw [linearHomFunctor_map_apply, linearHomFunctor_map_apply] at hq
     exact (LinearMap.cancel_left (f := S.f.toLinearMap) hf).mp hq
-
-end ComoduleCat
-
-namespace ComoduleCat
-
-open Comodule
-
-variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
-
-/-- The identity of `W`, as an invariant vector of `Hom_R(W, W)`. -/
-noncomputable def fixedId (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W]
-    [Module.Projective R W] : fixedSubcomodule R H ((ComoduleCat.linearHomFunctor W).obj W) :=
-  (fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := W)).symm (𝟙 W)
-
-/-- The invariant identity corresponds to the identity comodule morphism. -/
-theorem fixedId_def (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W]
-    [Module.Projective R W] : fixedId W =
-      (fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := W)).symm (𝟙 W) := (rfl)
-
-/-- The invariant vector `fixedId W` is the identity map of `W`. -/
-@[simp]
-theorem coe_fixedId (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W]
-    [Module.Projective R W] : (fixedId W).val = (LinearMap.id : W →ₗ[R] W) :=
-  (fixedLinearHomEquiv_symm_coe (𝟙 W)).trans (ComoduleCat.toLinearMap_id ..)
 
 end ComoduleCat
 
