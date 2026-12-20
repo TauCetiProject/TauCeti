@@ -224,6 +224,15 @@ theorem le_positiveExtRightOrthogonal_iff (Q : ObjectProperty C) :
   OrderDual.toDual_le_toDual.symm.trans
     (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal P (OrderDual.toDual Q))
 
+/-- The positive left Ext orthogonal is also a lower adjoint to the positive right
+Ext orthogonal when the codomain carries the opposite order. -/
+theorem gc_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
+    GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ positiveExtLeftOrthogonal.{w})
+      (positiveExtRightOrthogonal.{w} ∘ OrderDual.ofDual) := by
+  intro P Q
+  simp only [Function.comp_apply, ← OrderDual.ofDual_le_ofDual, OrderDual.ofDual_toDual]
+  exact (le_positiveExtRightOrthogonal_iff (OrderDual.ofDual Q) P).symm
+
 section Opposite
 
 variable [HasExt.{w'} Cᵒᵖ]
@@ -272,7 +281,7 @@ theorem positiveExtRightOrthogonal_antitone :
 /-- Enlarging an object property shrinks its positive left Ext orthogonal. -/
 theorem positiveExtLeftOrthogonal_antitone :
     Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
-  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
+  gc_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.monotone_l
 
 /-- The order on right perpendiculars is the reverse of the order on their left
 perpendiculars. In particular this compares tilting classes via their resolving classes. -/

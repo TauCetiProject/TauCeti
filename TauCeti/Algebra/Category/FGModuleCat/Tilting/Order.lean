@@ -98,7 +98,7 @@ noncomputable def cotiltingOrderIso (n : ℕ) :
   exact GaloisConnection.orderIsoDualImage
     (g := positiveExtRightOrthogonal.{u})
     (f := positiveExtLeftOrthogonal.{u})
-    (fun P Q ↦ (le_positiveExtRightOrthogonal_iff (ofDual Q) P).symm)
+    gc_positiveExtLeftOrthogonal_positiveExtRightOrthogonal
     (bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosure_cotilting
       (A := A) hf n).image_eq
 

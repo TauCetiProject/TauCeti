@@ -65,14 +65,22 @@ variable {f : α → β} {g : β → α} (gc : GaloisConnection (toDual ∘ f) (
 
 /-- The image of an antitone correspondence carries the reverse order. -/
 def orderIsoDualImage : (f '' s)ᵒᵈ ≃o t :=
+  -- Dualizing the image subtype or taking the subtype of the dual image gives the
+  -- same carrier and reversed order. In the composite, `ofDual` cancels `toDual`,
+  -- so the same image equality supplies the closure hypothesis.
   gc.orderIsoImage (s := s) h
 
 @[simp]
 theorem orderIsoDualImage_apply (x : (f '' s)ᵒᵈ) :
-    (gc.orderIsoDualImage h x).val = g (ofDual x).val := (rfl)
+    (gc.orderIsoDualImage h x).val = g (ofDual x).val := by
+  unfold orderIsoDualImage
+  exact (gc.orderIsoImage_apply (s := s) h
+    ⟨toDual (ofDual x).val, (ofDual x).property⟩).trans (congrArg g (ofDual_toDual _))
 
 @[simp]
 theorem orderIsoDualImage_symm_apply (y : t) :
-    (ofDual ((gc.orderIsoDualImage h).symm y)).val = f y.val := (rfl)
+    (ofDual ((gc.orderIsoDualImage h).symm y)).val = f y.val := by
+  unfold orderIsoDualImage
+  exact (congrArg ofDual (gc.orderIsoImage_symm_apply (s := s) h y)).trans (ofDual_toDual _)
 
 end GaloisConnection
