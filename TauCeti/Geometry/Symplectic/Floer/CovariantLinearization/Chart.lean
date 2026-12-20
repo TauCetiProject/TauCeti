@@ -174,14 +174,25 @@ theorem floerLinearization_comp (hω : ω.IsNondegenerate)
     (hKs : Ks z =ᶠ[𝓝 (u q z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u q z)] Kt' z ∘ φ)
     (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u q z))
-    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (u q z))
-    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (u q z))
     (hJ' : DifferentiableAt ℝ (J' z) (φ (u q z)))
     (hKs' : ContDiffAt ℝ 2 (Ks' z) (φ (u q z))) (hKt' : ContDiffAt ℝ 2 (Kt' z) (φ (u q z)))
     (hF : ω.floerOperator J Ks Kt (u q) z = 0) :
     mvfderiv I φ (u q z)
         (ω.floerLinearization cov J Ks Kt (u q) (fun w ↦ curveVelocity I (fun a ↦ u a w) q) z) =
       ω₀.floerLinearization J' Ks' Kt' (φ ∘ u q) (fun w ↦ deriv (fun a ↦ φ (u a w)) q) z := by
+  -- Near `u q z` the Hamiltonian `K z` is the `C²` function `K' z ∘ φ`, so its Hamiltonian vector
+  -- field is differentiable at `u q z`.
+  have hX {K : ℝ × ℝ → M → ℝ} {K' : ℝ × ℝ → V → ℝ} (hK : K z =ᶠ[𝓝 (u q z)] K' z ∘ φ)
+      (hK' : ContDiffAt ℝ 2 (K' z) (φ (u q z))) :
+      MDiffAt (T% (ω.hamiltonianVectorField (K z))) (u q z) := by
+    have hKu :
+        ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1) (uncurry fun (_ : ℝ) ↦ K z) (0, u q z) := by
+      rw [one_add_one_eq_two]
+      exact ((hK'.contMDiffAt.comp _ hφ).congr_of_eventuallyEq hK).comp (0, u q z) contMDiffAt_snd
+    exact ((hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp) hKu).comp (u q z)
+      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
+  have hXs := hX hKs hKs'
+  have hXt := hX hKt hKt'
   have hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 (fun a ↦ u a z) q :=
     hu.comp q (contMDiffAt_iff_contDiffAt.2 (contDiffAt_id.prodMk contDiffAt_const))
   have hγc : ContinuousAt (fun a ↦ u a z) q := hγ.continuousAt
@@ -241,24 +252,12 @@ theorem floerLinearization_comp_of_partialDiffeomorph (hω : ω.IsNondegenerate)
       ω₀.floerLinearization J' Ks' Kt' (φ ∘ u q) (fun w ↦ deriv (fun a ↦ φ (u a w)) q) z := by
   have hφ : ContMDiffAt I 𝓘(ℝ, V) 2 φ (u q z) :=
     ((φ.contMDiffOn (u q z) hsrc).contMDiffAt (φ.open_source.mem_nhds hsrc)).of_le (by simp)
-  -- Near `u q z` the Hamiltonian `K z` is the `C²` function `K' z ∘ φ`, so its Hamiltonian vector
-  -- field is differentiable at `u q z`.
-  have hX {K : ℝ × ℝ → M → ℝ} {K' : ℝ × ℝ → V → ℝ} (hK : K z =ᶠ[𝓝 (u q z)] K' z ∘ φ)
-      (hK' : ContDiffAt ℝ 2 (K' z) (φ (u q z))) :
-      MDiffAt (T% (ω.hamiltonianVectorField (K z))) (u q z) := by
-    have hKu :
-        ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1) (uncurry fun (_ : ℝ) ↦ K z) (0, u q z) := by
-      rw [one_add_one_eq_two]
-      exact ((hK'.contMDiffAt.comp _ hφ).congr_of_eventuallyEq hK).comp (0, u q z) contMDiffAt_snd
-    exact ((hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp) hKu).comp (u q z)
-      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
   have hchart : ∀ᶠ y in 𝓝 (u q z), Surjective (mvfderiv I φ y) ∧
       (∀ v w : TangentSpace I y, ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w)) ∧
       ∀ v, mvfderiv I φ y (J z y v) = J' z (φ y) (mvfderiv I φ y v) := by
     filter_upwards [φ.open_source.mem_nhds hsrc, hJchart] with y hy hJy
     exact ⟨(φ.bijective_mvfderiv (by simp) hy).surjective, hform y hy, hJy⟩
-  exact hω.floerLinearization_comp cov htor hu hφ hchart hKs hKt hJ (hX hKs hKs') (hX hKt hKt')
-    hJ' hKs' hKt' hF
+  exact hω.floerLinearization_comp cov htor hu hφ hchart hKs hKt hJ hJ' hKs' hKt' hF
 
 /-- **The linearized Floer operator in a Darboux chart, for every vector field.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its
