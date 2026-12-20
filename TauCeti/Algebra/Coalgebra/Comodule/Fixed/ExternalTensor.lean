@@ -56,20 +56,10 @@ variable {k B C M N : Type*} [CommRing k] [Semiring B] [Bialgebra k B] [Semiring
 variable [AddCommGroup M] [Module k M] [Comodule k B M]
 variable [AddCommGroup N] [Module k N] [Comodule k C N]
 
-/-- The difference of the coaction and the trivial coaction. Its kernel is the fixed submodule. -/
-private noncomputable def defect (k B M : Type*) [CommRing k] [Semiring B] [Bialgebra k B]
-    [AddCommGroup M] [Module k M] [Comodule k B M] : M →ₗ[k] M ⊗[k] B :=
-  coact (R := k) (C := B) (M := M) - (TensorProduct.mk k M B).flip 1
-
-private theorem ker_defect :
-    LinearMap.ker (defect k B M) = (fixedSubcomodule k B M).toSubmodule := by
-  ext m
-  simp [defect, sub_eq_zero]
-
 private theorem rTensor_defect_eq_zero {v : M ⊗[k] N}
     (hv : externalCoact (R := k) (B := B) (C := C) v = v ⊗ₜ 1) :
     (defect k B M).rTensor N v = 0 := by
-  rw [defect, LinearMap.rTensor_sub, LinearMap.sub_apply,
+  rw [defect_def, LinearMap.rTensor_sub, LinearMap.sub_apply,
     rTensor_coact_eq_lTensor_counit_externalCoact (C := C), hv, sub_eq_zero]
   clear hv
   induction v with
@@ -79,7 +69,7 @@ private theorem rTensor_defect_eq_zero {v : M ⊗[k] N}
 private theorem lTensor_defect_eq_zero {v : M ⊗[k] N}
     (hv : externalCoact (R := k) (B := B) (C := C) v = v ⊗ₜ 1) :
     (defect k C N).lTensor M v = 0 := by
-  rw [defect, LinearMap.lTensor_sub, LinearMap.sub_apply,
+  rw [defect_def, LinearMap.lTensor_sub, LinearMap.sub_apply,
     lTensor_coact_eq_lTensor_counit_externalCoact (B := B), hv, sub_eq_zero]
   clear hv
   induction v with

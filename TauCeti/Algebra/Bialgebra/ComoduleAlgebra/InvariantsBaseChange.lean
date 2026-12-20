@@ -8,10 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.DedekindInvariants
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
 
-import Mathlib.RingTheory.Flat.Equalizer
-import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -39,8 +36,8 @@ for `H : Type v`.
   extension as a kernel.
 * `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq`: the canonical map is surjective onto the
   invariants if the cokernel is flat.
-* `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension_injective`: injectivity over a Dedekind
-  domain, for flat `H` and `A`.
+* `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq_of_isTorsionFree`: surjectivity over a
+  Dedekind domain, for flat `H` and `A` with torsion-free first Hochschild cohomology.
 * `TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfIsTorsionFree`: over a Dedekind domain
   the invariants commute with every change of coefficients, for flat `H` and `A` with torsion-free
   `H¹`.
@@ -69,22 +66,6 @@ section Difference
 variable (R : Type u) (H : Type v) (A : Type w) [CommRing R] [Semiring H] [Bialgebra R H]
   [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- The linear map `a ↦ coact a - a ⊗ 1`. -/
-noncomputable def coactSubInclude : A →ₗ[R] A ⊗[R] H :=
-  (coactAlgHom R H A).toLinearMap -
-    (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap
-
-@[simp]
-theorem coactSubInclude_apply (a : A) :
-    coactSubInclude R H A a = coact (R := R) (C := H) a - a ⊗ₜ[R] 1 := by
-  simp [coactSubInclude]
-
-/-- The invariants are the kernel of `a ↦ coact a - a ⊗ 1`. -/
-theorem ker_coactSubInclude :
-    LinearMap.ker (coactSubInclude R H A) = Subalgebra.toSubmodule (coinvariants R H A) := by
-  ext a
-  simp [mem_coinvariants, sub_eq_zero]
-
 variable (S : Type x) [CommRing S] [Algebra R S]
 
 /-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
@@ -92,9 +73,14 @@ differential `a ↦ coact a - a ⊗ 1` kills it. -/
 theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
-      (coactSubInclude R H A).baseChange S z = 0 := by
+      (defect R H A).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, coactSubInclude,
+  have hc : (coactAlgHom R H A).toLinearMap = coact (R := R) (C := H) (M := A) :=
+    LinearMap.ext fun a ↦ coactAlgHom_apply (R := R) (H := H) a
+  have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
+      (TensorProduct.mk R A H).flip 1 := by
+    rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
+  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, defect_def, ← hc, ← hi,
     LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
   simp only [AlgHom.coe_tensorProduct_map_id]
 
@@ -102,7 +88,7 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
 the image of `S ⊗ A^{co H}`. -/
 theorem range_map_val_coinvariants_eq
-    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubInclude R H A))] :
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))] :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
@@ -110,7 +96,7 @@ theorem range_map_val_coinvariants_eq
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
     LinearMap.ker_baseChange_of_flat_quotient_range,
-    ker_coactSubInclude, ← Subalgebra.toSubmodule_baseChange,
+    ker_defect, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
 
 end Difference
@@ -119,8 +105,8 @@ variable (R : Type u) (H : Type v) (A : Type (max v w)) [CommRing R] [Semiring H
   [Ring A] [Algebra R A] [ComoduleAlgebra R H A] (S : Type x) [CommRing S] [Algebra R S]
 
 /-- The first Hochschild differential is `a ↦ coact a - a ⊗ 1`. -/
-theorem hochschildDifferential_zero_eq_coactSubInclude :
-    hochschildDifferential.{u, v, max v w} R H A 0 = coactSubInclude R H A :=
+theorem hochschildDifferential_zero_eq_defect :
+    hochschildDifferential.{u, v, max v w} R H A 0 = defect R H A :=
   LinearMap.ext fun a ↦
     (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).trans (by simp)
 
@@ -137,8 +123,8 @@ theorem range_map_val_coinvariants_eq_of_isTorsionFree :
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   have h := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
-  haveI : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubInclude R H A)) := by
-    rw [← hochschildDifferential_zero_eq_coactSubInclude]
+  haveI : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A)) := by
+    rw [← hochschildDifferential_zero_eq_defect]
     exact h
   range_map_val_coinvariants_eq R H A S
 
