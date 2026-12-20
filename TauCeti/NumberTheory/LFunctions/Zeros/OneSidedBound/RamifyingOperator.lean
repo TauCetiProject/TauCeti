@@ -7,11 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamifiedSourceForms
 import TauCeti.LinearAlgebra.End.CyclicNorm
-import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FiniteDimensional
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel.Scalar
 
 /-!
 # Ramifying operators on source forms
@@ -54,31 +52,20 @@ section RowLevel
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
 
-/-- The return period of the chosen scalar is independent of the rank and the marked row:
-the scalar has to satisfy the same two principal congruences at every row level. -/
-theorem integralScalar_scalingGenerator_pow_mem_rowUnitaryLevel_iff
-    (w : D.levelPrimePlaces) (n : ℕ) :
-    (integralScalar E ι (D.scalingGenerator w)) ^ n ∈
-      rowUnitaryLevel E (Ideal.span {D.auxiliaryLevelFactor}) (Ideal.span {D.πN}) i ↔
-      D.N - 1 ∣ n := by
-  let : Nonempty ι := ⟨i⟩
-  let : Nonempty (Fin (3 ^ D.e' + 1 - 2 ^ D.e)) := ⟨D.sourceRow⟩
-  rw [← D.integralScalar_scalingGenerator_pow_mem_sourceLevel_iff w n, D.sourceLevel_def]
-  simp only [← map_pow, integralScalar_mem_rowUnitaryLevel_iff,
-    integralScalar_mem_principalUnitaryLevel_iff]
-
-/-- At every row level in the chain, the cyclic sum at a single place vanishes precisely
-on differences of a form and its translate by the chosen scaling, at that same level. -/
+/-- When `N - 1` is invertible in the coefficient ring, the cyclic sum at a single place
+vanishes precisely on differences of a form and its translate by the chosen scaling.
+This holds at every row level in the chain, with both forms at the same level. -/
 theorem sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub (w : D.levelPrimePlaces)
-    {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {W : Type*} [AddCommGroup W] [Module ℂ W]
-    (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W) :
+    {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {R W : Type*} [CommRing R] [AddCommGroup W]
+    [Module R W] (ρ : Representation R (infiniteAdelicUnitaryGroup E s) W)
+    (hn : IsUnit ((D.N - 1 : ℕ) : R)) :
     let K := rowUnitaryLevel E (Ideal.span {D.auxiliaryLevelFactor}) (Ideal.span {D.πN}) i
     let z : Subgroup.centralizer (K : Set (finiteAdelicUnitaryGroup E ι)) :=
       ⟨integralScalar E ι (D.scalingGenerator w), Subgroup.center_le_centralizer _
         (Subgroup.mem_center_iff.mpr fun g ↦ (commute_integralScalar _ g).symm.eq)⟩
     let F := V.algebraicModularFormsOfLevel ρ K 1
     let _ : AddCommGroup ↥F := F.addCommGroup
-    let T : Module.End ℂ F := V.algebraicModularFormsOfLevelCentralizerAction ρ 1 z
+    let T : Module.End R F := V.algebraicModularFormsOfLevelCentralizerAction ρ 1 z
     ∀ φ : F, (∑ k ∈ range (D.N - 1), T ^ k) φ = 0 ↔
       ∃ ψ : F, φ = ψ - T ψ := by
   intro K z F _ T φ
@@ -87,24 +74,11 @@ theorem sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub (w : D.levelPrimePlac
   have hT : T ^ (D.N - 1) = 1 := by
     simpa only [MonoidHom.one_apply, one_smul] using
       V.algebraicModularFormsOfLevelCentralizerAction_pow_eq_smul ρ 1 z hz
-  have hn : IsUnit ((D.N - 1 : ℕ) : ℂ) :=
-    isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.sub_pos_of_lt D.prime_N.one_lt).ne')
   have hrange := Module.End.range_one_sub_eq_ker_geom_sum (M := ↥F) T hn hT
   rw [← LinearMap.mem_ker, ← hrange, LinearMap.mem_range]
   simp only [LinearMap.sub_apply, one_apply_eq_self, eq_comm]
 
 end RowLevel
-
-/-- The chosen scaling translations commute on source forms. -/
-theorem commute_scalingAction (v w : D.levelPrimePlaces) :
-    Commute (D.scalingAction v) (D.scalingAction w) := by
-  have h : Commute (D.sourceScaling v) (D.sourceScaling w) := by
-    rw [commute_iff_eq]
-    apply Subtype.ext
-    simp only [Subgroup.coe_mul, coe_sourceScaling]
-    exact (commute_integralScalar _ _).eq
-  rw [scalingAction_def, scalingAction_def]
-  exact h.map _
 
 /-- The ramifying operator for a set of level places, the product of the differences
 between the identity and the chosen scaling translations. -/
