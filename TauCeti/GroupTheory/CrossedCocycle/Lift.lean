@@ -7,15 +7,14 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
-import Mathlib.Tactic.Group
 
 /-!
 # Lifts and deformations of crossed cocycles
 
-Let a group `Γ` act on a group `H`, and let `c` be a crossed cocycle. Division by `c` on the right,
+Let a monoid `Γ` act on a group `H`, and let `c` be a crossed cocycle. Division by `c` on the right,
 `c' ↦ (γ ↦ c' γ * (c γ)⁻¹)`, is a bijection from the crossed cocycles for the original action onto
-the crossed cocycles for the action twisted by `c`. It sends `c` to the unit cocycle and commutes
-with gauge. So the crossed cocycles near `c` are described by the twisted action.
+the crossed cocycles for the action twisted by `c` (`TauCeti.CrossedCocycle.divEquiv`). So the
+crossed cocycles near `c` are described by the twisted action.
 
 Let `f : H → H'` be an equivariant homomorphism. The crossed cocycles with the same image as `c`
 correspond to the crossed cocycles for the twisted action with values in the kernel of `f`. When `f`
@@ -23,16 +22,17 @@ is the reduction modulo an ideal of square zero, the kernel is the Lie algebra w
 action of the parameter, and this is the description of the first order deformations of a parameter
 by one-cocycles.
 
-Finally let `P` be a normal subgroup of `Γ` that acts trivially, and let `d` be a crossed cocycle on
-`Γ ⧸ P` with values in `H'`. Suppose that a crossed cocycle `c` on `Γ` with values in `H` is a lift
-of the inflation of `d`. Then `d` lifts to a crossed cocycle on `Γ ⧸ P` exactly when there is a
-crossed cocycle for the twisted action with values in the kernel that is equal to the inverse of `c`
-on `P`. When `Γ` is a free group, `c` always exists, and the condition on `P` is the obstruction.
+Finally let `Γ` be a group, let `P` be a normal subgroup of `Γ` that acts trivially, and let `d` be
+a crossed cocycle on `Γ ⧸ P` with values in `H'`. Suppose that a crossed cocycle `c` on `Γ` with
+values in `H` is a lift of the inflation of `d`. Then `d` lifts to a crossed cocycle on `Γ ⧸ P`
+exactly when there is a crossed cocycle for the twisted action with values in the kernel that is
+equal to the inverse of `c` on `P`. When `Γ` is a free group and `f` is surjective, such a `c`
+always exists: choose lifts of the values at the generators. Then the condition on `P` is the
+obstruction.
 
 ## Main declarations
 
-* `TauCeti.CrossedCocycle.divEquiv`: division by a crossed cocycle.
-* `TauCeti.CrossedCocycle.divEquiv_smul`: it commutes with gauge.
+* `TauCeti.CrossedCocycle.map_eq_map_iff_divEquiv_mem_ker`: equality of two images.
 * `TauCeti.CrossedCocycle.liftEquiv`: the crossed cocycles with a given image.
 * `TauCeti.CrossedCocycle.exists_map_eq_iff`: the obstruction to a lift on a quotient group.
 
@@ -47,40 +47,9 @@ public section
 
 namespace TauCeti.CrossedCocycle
 
-variable {Γ H H' : Type*} [Group Γ] [Group H] [Group H'] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
+section Monoid
 
-/-- **Division by a crossed cocycle.** The map `c' ↦ (γ ↦ c' γ * (c γ)⁻¹)` is a bijection from the
-crossed cocycles for `α` onto the crossed cocycles for the action twisted by `c`. -/
-def divEquiv (c : CrossedCocycle α) : CrossedCocycle α ≃ CrossedCocycle c.twistAction where
-  toFun c' := ⟨fun γ ↦ c' γ * (c γ)⁻¹, fun γ δ ↦ by
-    rw [c'.apply_mul, c.apply_mul, twistAction_apply, _root_.map_mul, _root_.map_inv]
-    group⟩
-  invFun n := ⟨fun γ ↦ n γ * c γ, fun γ δ ↦ by
-    rw [n.apply_mul, c.apply_mul, twistAction_apply, _root_.map_mul]
-    group⟩
-  left_inv c' := ext fun γ ↦ by simp
-  right_inv n := ext fun γ ↦ by simp
-
-@[simp]
-theorem divEquiv_apply_apply (c c' : CrossedCocycle α) (γ : Γ) :
-    c.divEquiv c' γ = c' γ * (c γ)⁻¹ :=
-  (rfl)
-
-@[simp]
-theorem divEquiv_symm_apply_apply (c : CrossedCocycle α) (n : CrossedCocycle c.twistAction)
-    (γ : Γ) : c.divEquiv.symm n γ = n γ * c γ :=
-  (rfl)
-
-/-- Division of a crossed cocycle by itself is the unit cocycle. -/
-@[simp]
-theorem divEquiv_self (c : CrossedCocycle α) : c.divEquiv c = 1 :=
-  ext fun γ ↦ by simp
-
-/-- **Division commutes with gauge.** -/
-@[simp]
-theorem divEquiv_smul (c c' : CrossedCocycle α) (h : H) :
-    c.divEquiv (h • c') = h • c.divEquiv c' :=
-  ext fun γ ↦ by simp [mul_assoc]
+variable {Γ H H' : Type*} [Monoid Γ] [Group H] [Group H'] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
 
 /-- Two crossed cocycles have the same image exactly when their quotient has values in the
 kernel. -/
@@ -106,8 +75,17 @@ theorem coe_liftEquiv_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ
     (liftEquiv f hf c c' : CrossedCocycle c.twistAction) = c.divEquiv c' :=
   (rfl)
 
+@[simp]
+theorem coe_liftEquiv_symm_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (c : CrossedCocycle α) (n : {n : CrossedCocycle c.twistAction // ∀ γ, n γ ∈ f.ker}) :
+    ((liftEquiv f hf c).symm n : CrossedCocycle α) = c.divEquiv.symm n :=
+  (rfl)
+
+end Monoid
+
 section Obstruction
 
+variable {Γ H H' : Type*} [Group Γ] [Group H] [Group H'] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
 variable {P : Subgroup Γ} [P.Normal] {β : Γ ⧸ P →* MulAut H} {β' : Γ ⧸ P →* MulAut H'}
 
 /-- **The obstruction to a lift.** Let `d` be a crossed cocycle on `Γ ⧸ P` with values in `H'`, and
