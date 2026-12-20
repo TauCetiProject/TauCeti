@@ -73,7 +73,7 @@ theorem rightFactorGauge_conj [Fintype n] (z : K) (V : GL n K) (B : Matrix n n K
     mul_smul_comm, smul_mul_assoc, Units.mul_inv]
 
 /-- Pointwise horizontal equation for the right-factor gauge shift before cancellation. -/
-theorem rightFactorGauge_horizontal [Fintype n] {q z : K} (hz : z ≠ 0)
+theorem rightFactorGauge_mul_mul_eq [Fintype n] {q z : K} (hz : z ≠ 0)
     (M B : Matrix n n K) :
     rightFactorGauge (q * z) B * (M * (z • 1 - B)) =
       ((z • 1 - q⁻¹ • B) * M) * rightFactorGauge z B := by
