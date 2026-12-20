@@ -27,7 +27,7 @@ place of `φ` produces the coefficients of the uniform Airy-type expansion.
   together, in the form `a + b * t + (t ^ 2 - ζ) * ψ t`.
 
 The quotient is the double divided difference `dslope (dslope φ r) (-r)` for a square root `r` of
-`ζ`, holomorphic on `U` by `DifferentiableOn.dslope` (the removable singularity theorem).
+`ζ`, holomorphic on `U` by `AnalyticOnNhd.dslope`.
 
 ## References
 
@@ -53,7 +53,7 @@ theorem exists_bleistein_division [CompleteSpace E] {U : Set ℂ} (hU : IsOpen U
       ∀ t, φ t = a + t • b + (t ^ 2 - ζ) • ψ t := by
   obtain ⟨r, rfl⟩ : ∃ r : ℂ, r ^ 2 = ζ := ⟨_, Complex.cpow_nat_inv_pow ζ two_ne_zero⟩
   refine ⟨φ r - r • dslope φ r (-r), dslope φ r (-r), dslope (dslope φ r) (-r),
-    (hφ.dslope hU r).dslope hU (-r), fun t ↦ ?_⟩
+    (((hφ.analyticOnNhd hU).dslope r).dslope (-r)).differentiableOn, fun t ↦ ?_⟩
   linear_combination (norm := module)
     -(sub_smul_dslope φ r t) - (t - r) • sub_smul_dslope (dslope φ r) (-r) t
 

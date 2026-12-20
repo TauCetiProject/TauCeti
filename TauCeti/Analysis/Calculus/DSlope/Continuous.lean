@@ -33,8 +33,6 @@ These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs
   in terms of the limit of the second one, with no continuity hypothesis.
 * `TauCeti.eqOn_of_sub_smul_eq_sub_smul` — functions continuous on an open set that agree after
   multiplication by `t - c` agree on the whole set.
-* `DifferentiableOn.dslope` — on an open set, divided differences of a holomorphic function are
-  holomorphic, whether or not the base point lies in the set.
 * `TauCeti.deriv_dslope_bounded_on_compact` — for holomorphic `f`, a uniform bound on
   `‖deriv (dslope f c) w‖` for `c` in a compact subset of `U` and `w` near a point of `U`.
 
@@ -178,15 +176,6 @@ end RCLike
 section Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E}
-
-/-- **Holomorphy of divided differences.** For `f` complex differentiable on an open set `U`, the
-divided difference `dslope f c` is complex differentiable on `U` for every `c : ℂ`: by the
-removable singularity theorem when `c ∈ U`, and as a difference quotient when `c ∉ U`. -/
-protected theorem _root_.DifferentiableOn.dslope {U : Set ℂ} (hU : IsOpen U)
-    (hf : DifferentiableOn ℂ f U) (c : ℂ) : DifferentiableOn ℂ (dslope f c) U := by
-  by_cases hc : c ∈ U
-  · exact (Complex.differentiableOn_dslope (hU.mem_nhds hc)).2 hf
-  · exact (differentiableOn_dslope_of_notMem hc).2 hf
 
 /-- **Uniform bound on `deriv (dslope f c) w`.** For `f` complex differentiable on an open set `U`,
 with `c` ranging over a compact subset of `U` and `w` over a small ball around a point `w₀ ∈ U`,
