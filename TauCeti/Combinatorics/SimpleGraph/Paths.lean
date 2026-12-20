@@ -48,6 +48,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   lemmas for cycles.
 * `SimpleGraph.Walk.IsTrail.exists_mem_support_ne_ne_of_two_le_length`: a trail of length at
   least two has an internal vertex.
+* `SimpleGraph.Walk.IsPath.isCycle_of_bridge_arcs`: gluing three arcs and a bridge of total
+  length at least three forms a cycle.
 * `SimpleGraph.Walk.IsPath.append_of_inter`,
   `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_internallyDisjoint`,
   `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`, and
@@ -525,6 +527,40 @@ theorem IsPath.isCycle_append_reverse_of_internallyDisjoint {u v : V} {P Q : G.W
   · obtain ⟨x, hx, hxu, hxv⟩ := hP.isTrail.exists_mem_support_ne_ne_of_two_le_length h2
     exact (internallyDisjoint_def.1 hint x hx hx).elim hxu hxv
   · omega
+
+/-- Gluing a path `P₁ : x ⇝ v`, the reverse of `S : u ⇝ v`, a path `R₁ : u ⇝ y`, and the
+reverse of a bridge `p : x ⇝ y` of total length at least three produces a cycle. -/
+theorem IsPath.isCycle_of_bridge_arcs {u v x y : V}
+    {P₁ : G.Walk x v} {S : G.Walk u v} {R₁ : G.Walk u y} {p : G.Walk x y}
+    (hP₁ : P₁.IsPath) (hS : S.IsPath) (hR₁ : R₁.IsPath) (hp : p.IsPath)
+    (huP₁ : u ∉ P₁.support) (hvR₁ : v ∉ R₁.support)
+    (hP₁S : ∀ w ∈ P₁.support, w ∈ S.support → w = u ∨ w = v)
+    (hP₁R₁ : ∀ w ∈ P₁.support, w ∈ R₁.support → w = u ∨ w = v)
+    (hSR₁ : ∀ w ∈ S.support, w ∈ R₁.support → w = u ∨ w = v)
+    (hpclean : ∀ w ∈ p.support,
+      w ∈ P₁.support ∨ w ∈ S.support ∨ w ∈ R₁.support → w = x ∨ w = y)
+    (hlen : 3 ≤ P₁.length + S.length + R₁.length + p.length) :
+    (((P₁.append S.reverse).append R₁).append p.reverse).IsCycle := by
+  have hA : (P₁.append S.reverse).IsPath :=
+    hP₁.append_of_inter ((isPath_reverse_iff _).2 hS) fun w hw1 hw2 ↦ by
+      rw [support_reverse, List.mem_reverse] at hw2
+      exact (hP₁S w hw1 hw2).resolve_left fun h ↦ huP₁ (h ▸ hw1)
+  have hZ : ((P₁.append S.reverse).append R₁).IsPath :=
+    hA.append_of_inter hR₁ fun w hw1 hw2 ↦ by
+      rw [mem_support_append_iff] at hw1
+      rcases hw1 with hwP | hwS
+      · exact (hP₁R₁ w hwP hw2).elim (fun h ↦ (huP₁ (h ▸ hwP)).elim)
+          (fun h ↦ (hvR₁ (h ▸ hw2)).elim)
+      · rw [support_reverse, List.mem_reverse] at hwS
+        exact (hSR₁ w hwS hw2).resolve_right fun h ↦ hvR₁ (h ▸ hw2)
+  refine hZ.isCycle_append_reverse_of_internallyDisjoint hp
+    (internallyDisjoint_def.2 fun w hwZ hwp ↦ ?_) ?_
+  · refine hpclean w hwp ?_
+    rw [mem_support_append_iff, mem_support_append_iff,
+      support_reverse, List.mem_reverse] at hwZ
+    tauto
+  · simp only [length_append, length_reverse]
+    omega
 
 /-- A vertex of the arc of a path after a vertex `x ≠ a` is not the start `a` of the path. -/
 theorem IsPath.start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G.Walk a b}

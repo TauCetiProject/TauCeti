@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Paths
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Connectivity
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 
@@ -218,42 +218,6 @@ theorem Walk.IsCycle.isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
 
 /-! ### Longest cycles meeting in two vertices -/
 
-/-- Gluing a path `P₁ : x ⇝ v`, the reverse of `S : u ⇝ v`, a path `R₁ : u ⇝ y`, and the
-reverse of a bridge `p : x ⇝ y` produces a cycle of length
-`P₁.length + S.length + R₁.length + p.length`. -/
-private theorem isCycle_of_bridge_arcs {u v x y : V}
-    {P₁ : G.Walk x v} {S : G.Walk u v} {R₁ : G.Walk u y} {p : G.Walk x y}
-    (hP₁ : P₁.IsPath) (hS : S.IsPath) (hR₁ : R₁.IsPath) (hp : p.IsPath)
-    (huP₁ : u ∉ P₁.support) (hvR₁ : v ∉ R₁.support)
-    (hP₁S : ∀ w ∈ P₁.support, w ∈ S.support → w = u ∨ w = v)
-    (hP₁R₁ : ∀ w ∈ P₁.support, w ∈ R₁.support → w = u ∨ w = v)
-    (hSR₁ : ∀ w ∈ S.support, w ∈ R₁.support → w = u ∨ w = v)
-    (hpclean : ∀ w ∈ p.support, w ∈ P₁.support ∨ w ∈ S.support ∨ w ∈ R₁.support → w = x ∨ w = y)
-    (hP₁len : 1 ≤ P₁.length) (hR₁len : 1 ≤ R₁.length) :
-    (((P₁.append S.reverse).append R₁).append p.reverse).IsCycle := by
-  have hSlen : 1 ≤ S.length :=
-    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ huP₁ (h ▸ P₁.end_mem_support))
-  have hA : (P₁.append S.reverse).IsPath :=
-    hP₁.append_of_inter ((Walk.isPath_reverse_iff _).2 hS) fun w hw1 hw2 ↦ by
-      rw [Walk.support_reverse, List.mem_reverse] at hw2
-      exact (hP₁S w hw1 hw2).resolve_left fun h ↦ huP₁ (h ▸ hw1)
-  have hZ : ((P₁.append S.reverse).append R₁).IsPath :=
-    hA.append_of_inter hR₁ fun w hw1 hw2 ↦ by
-      rw [Walk.mem_support_append_iff] at hw1
-      rcases hw1 with hwP | hwS
-      · exact (hP₁R₁ w hwP hw2).elim (fun h ↦ (huP₁ (h ▸ hwP)).elim)
-          (fun h ↦ (hvR₁ (h ▸ hw2)).elim)
-      · rw [Walk.support_reverse, List.mem_reverse] at hwS
-        exact (hSR₁ w hwS hw2).resolve_right fun h ↦ hvR₁ (h ▸ hw2)
-  refine hZ.isCycle_append_reverse_of_internallyDisjoint hp
-    (Walk.internallyDisjoint_def.2 fun w hwZ hwp ↦ ?_) ?_
-  · refine hpclean w hwp ?_
-    rw [Walk.mem_support_append_iff, Walk.mem_support_append_iff,
-      Walk.support_reverse, List.mem_reverse] at hwZ
-    tauto
-  · simp only [Walk.length_append, Walk.length_reverse]
-    omega
-
 /-- A bridge between the interiors of arcs `P` and `R` of two longest cycles of length `L`
 meeting only in `u` and `v` yields two cycles whose lengths sum to `2L + 2|p|`, contradicting
 maximality. -/
@@ -279,7 +243,7 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
   -- First cycle: `P[x..v] ++ S⁻¹ ++ R[u..y] ++ p⁻¹`.
   have hcyc1 : ((((P.dropUntil x hxP).append S.reverse).append (R.takeUntil y hyR)).append
       p.reverse).IsCycle := by
-    refine isCycle_of_bridge_arcs (hP.dropUntil hxP) hS (hR.takeUntil hyR) hp
+    refine (hP.dropUntil hxP).isCycle_of_bridge_arcs hS (hR.takeUntil hyR) hp
       (hP.start_notMem_support_dropUntil hxP hxu)
       (R.endpoint_notMem_support_takeUntil hR hyR hyv.symm)
       (fun w hw1 hw2 ↦ Walk.internallyDisjoint_def.1 hPS w
@@ -294,13 +258,16 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
         · exact .inl (Walk.support_dropUntil_subset_support P hxP h)
         · exact .inr (.inr (.inr h))
         · exact .inr (.inr (.inl (Walk.support_takeUntil_subset_support R hyR h)))))
-      (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxv))
-      (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyu.symm))
+      (by
+        have h1 : 1 ≤ (P.dropUntil x hxP).length :=
+          Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxv)
+        have h2 : 1 ≤ (R.takeUntil y hyR).length :=
+          Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyu.symm)
+        omega)
   -- Second cycle: `P[u..x]⁻¹ ++ Q ++ R[y..v]⁻¹ ++ p⁻¹`.
   have hcyc2 : (((((P.takeUntil x hxP).reverse).append Q).append
       (R.dropUntil y hyR).reverse).append p.reverse).IsCycle := by
-    have hcyc2' := isCycle_of_bridge_arcs
-      ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP))
+    have hcyc2' := ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP)).isCycle_of_bridge_arcs
       ((Walk.isPath_reverse_iff _).2 hQ)
       ((Walk.isPath_reverse_iff _).2 (hR.dropUntil hyR))
       hp
@@ -332,11 +299,12 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
         · rw [Walk.support_reverse, List.mem_reverse] at h
           exact .inr (.inr (.inl (Walk.support_dropUntil_subset_support R hyR h)))))
       (by
-        rw [Walk.length_reverse]
-        exact Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxu.symm))
-      (by
-        rw [Walk.length_reverse]
-        exact Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyv))
+        have h1 : 1 ≤ (P.takeUntil x hxP).length :=
+          Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxu.symm)
+        have h2 : 1 ≤ (R.dropUntil y hyR).length :=
+          Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyv)
+        simp only [Walk.length_reverse]
+        omega)
     simpa only [Walk.reverse_reverse] using hcyc2'
   have hle1 := hmax _ _ hcyc1
   have hle2 := hmax _ _ hcyc2

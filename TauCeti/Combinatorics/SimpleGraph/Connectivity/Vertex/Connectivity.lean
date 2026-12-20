@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CutVertex
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexBoundary
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Boundary
 public import TauCeti.Data.ENat.Lattice
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Sum

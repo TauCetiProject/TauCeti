@@ -35,6 +35,8 @@ import Mathlib.Data.Rat.Cast.Order
   `X, T_X, X'` and `Y, T_Y, Y'` with `X ⊥ X'` and `Y ⊥ Y'`, the cardinalities of the two
   opposite unions `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and
   `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to `#T_X + #T_Y`.
+* `Finset.card_le_card_sdiff_add_card_inter`: if `s ⊆ t ∪ u` and `s` is disjoint from `r`,
+  then `#s ≤ #(t \ r) + #(s ∩ u)`.
 * `TauCeti.two_mul_card_image_le_of_no_singleton_fiber`: a map with no singleton fiber has
   at most half as many image elements as domain elements.
 * `TauCeti.card_filter_eq_true_eq_card_filter_eq_false` and
@@ -536,5 +538,14 @@ theorem card_union_inter_add_card_union_inter_of_partition {α : Type*} [Decidab
     · rintro ⟨htx, hty⟩
       exact ⟨.inl (.inr ⟨htx, hty⟩), .inl (.inr ⟨htx, hty⟩)⟩
   rw [← card_union_add_card_inter, hunion, hinter, card_union_add_card_inter]
+
+/-- If `s ⊆ t ∪ u` and `s` is disjoint from `r`, then `#s ≤ #(t \ r) + #(s ∩ u)`. -/
+theorem card_le_card_sdiff_add_card_inter {α : Type*} [DecidableEq α]
+    {r s t u : Finset α} (hdisj : Disjoint s r) (hsub : s ⊆ t ∪ u) :
+    #s ≤ #(t \ r) + #(s ∩ u) := by
+  have hsdiff : s \ u ⊆ t \ r :=
+    subset_sdiff.2 ⟨sdiff_le_iff'.2 (union_comm t u ▸ hsub), hdisj.mono_left sdiff_subset⟩
+  rw [← card_sdiff_add_card_inter s u]
+  exact Nat.add_le_add_right (card_le_card hsdiff) _
 
 end Finset
