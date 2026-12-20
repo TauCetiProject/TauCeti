@@ -33,6 +33,8 @@ It has the properties of the Robbin–Salamon index of pairs:
   (`Matrix.UnitaryGroup.pairMaslovIndex_symm`);
 * it is antisymmetric, `μ(Λ', Λ) = -μ(Λ, Λ')` (`Matrix.UnitaryGroup.pairMaslovIndex_swap`), so
   `μ(Λ, Λ) = 0`;
+* complex conjugation of both paths negates it
+  (`Matrix.UnitaryGroup.pairMaslovIndex_map_map_star`);
 * it vanishes on pairs whose intersections `Λ t ∩ Λ' t` keep the same dimension, the zero axiom
   (`Matrix.UnitaryGroup.pairMaslovIndex_eq_zero_of_finrank_eq`), and so it is also invariant under
   homotopies whose endpoints move through pairs whose intersections keep the same dimension
@@ -166,6 +168,20 @@ theorem pairMaslovIndex_symm {U V U' V' : unitaryGroup n ℂ} (γ : Path U V) (�
     pairMaslovIndex γ.symm δ.symm = -pairMaslovIndex γ δ := by
   rw [pairMaslovIndex_eq_maslovIndex _ _ (δ.inv.mul γ).symm fun t ↦ by simp, maslovIndex_symm,
     pairMaslovIndex_def]
+
+/-- **Complex conjugation negates the pair index.** Conjugating the entries of both paths of
+frames reflects both paths of Lagrangians by the anti-symplectic involution `z ↦ conj z` of `ℂⁿ`.
+The frames `t ↦ (δ t)⁻¹ γ t` are conjugated as well, which negates their index
+(`Matrix.UnitaryGroup.maslovIndex_map_map_star`). -/
+@[simp]
+theorem pairMaslovIndex_map_map_star {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
+    (δ : Path U' V') :
+    pairMaslovIndex (γ.map continuous_map_star) (δ.map continuous_map_star) =
+      -pairMaslovIndex γ δ := by
+  rw [pairMaslovIndex_eq_maslovIndex _ _ ((δ.inv.mul γ).map continuous_map_star) fun t ↦ ?_,
+    maslovIndex_map_map_star, pairMaslovIndex_def]
+  ext : 1
+  simp [Matrix.mul_apply, star_eq_conjTranspose]
 
 /-- **The direct-sum axiom.** The pair index of the block-diagonal sums of two pairs of paths is
 the sum of their pair indices. -/

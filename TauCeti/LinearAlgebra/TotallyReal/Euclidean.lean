@@ -42,8 +42,9 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   real scalar does not change it (`Matrix.realImage_smul`).
 * `Matrix.exists_mem_orthogonalGroup_eq_mul_map_ofReal`: for frames orthonormal for `Re ⟪·, ·⟫`,
   that real matrix is orthogonal.
-* `Matrix.realImage_map_star_eq_of_realImage_eq`: conjugating the entries of `M` conjugates
-  `M ℝⁿ`, so the image of `ℝⁿ` under `M.map star` depends only on `M ℝⁿ`.
+* `Matrix.realImage_map_star`, `Matrix.realImage_map_star_eq_of_realImage_eq`: conjugating the
+  entries of `M` conjugates `M ℝⁿ`, so the image of `ℝⁿ` under `M.map star` depends only on
+  `M ℝⁿ`.
 * `Matrix.finrank_realImage_mul_inf_realImage`: an invertible `A` preserves the dimension of
   intersections, so `A M ℝⁿ ∩ A ℝⁿ` and `M ℝⁿ ∩ ℝⁿ` have the same dimension.
 * `Matrix.realImage_symplecticSum_congr`: the image of the real points under a symplectic direct
@@ -358,26 +359,27 @@ theorem realImage_submatrix {m : Type*} [Fintype m] [DecidableEq m] (M : Matrix 
     ext i
     simp [submatrix_mulVec_equiv, Function.comp_def]
 
-/-- **Conjugating the entries preserves equality of the images of `ℝⁿ`.** On a real vector `x`,
-the matrix `M.map star` takes the value `conj (M x)`, so `(M.map star) ℝⁿ` is the conjugate of
-`M ℝⁿ` and depends only on it. -/
+/-- **Conjugating the entries conjugates the image of `ℝⁿ`.** On a real vector `x`, the matrix
+`M.map star` takes the value `conj (M x)`, so `(M.map star) ℝⁿ` is the image of `M ℝⁿ` under the
+coordinatewise complex conjugation of `ℂⁿ`. -/
+theorem realImage_map_star (M : Matrix n n ℂ) :
+    (M.map star).realImage = M.realImage.map
+      ((LinearIsometryEquiv.piLpCongrRight 2 fun _ : n ↦ Complex.conjLIE).toLinearEquiv :
+        EuclideanSpace ℂ n →ₗ[ℝ] EuclideanSpace ℂ n) := by
+  ext v
+  simp only [Submodule.mem_map, mem_realImage_iff_exists_mulVec]
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨_, ⟨x, rfl⟩, by ext i; simp [mulVec, dotProduct, map_sum]⟩
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, by ext i; simp [mulVec, dotProduct, map_sum]⟩
+
+/-- **Conjugating the entries preserves equality of the images of `ℝⁿ`.** The image
+`(M.map star) ℝⁿ` is the conjugate of `M ℝⁿ` (`Matrix.realImage_map_star`), so it depends only on
+`M ℝⁿ`. -/
 theorem realImage_map_star_eq_of_realImage_eq {M N : Matrix n n ℂ}
     (h : M.realImage = N.realImage) : (M.map star).realImage = (N.map star).realImage := by
-  have hval (P : Matrix n n ℂ) {x : EuclideanSpace ℂ n} (hx : x ∈ realSubspace n) (i : n) :
-      toEuclideanCLM (𝕜 := ℂ) (P.map star) x i = star (toEuclideanCLM (𝕜 := ℂ) P x i) := by
-    simp only [toEuclideanCLM_apply, ofLp_toLpLin]
-    have hxs : star (WithLp.ofLp x) = WithLp.ofLp x :=
-      funext fun j ↦ Complex.conj_eq_iff_im.2 (mem_realSubspace.1 hx j)
-    rw [← conjTranspose_transpose, mulVec_transpose, vecMul_conjTranspose, hxs, Pi.star_apply]
-  have key {M N : Matrix n n ℂ} (hMN : M.realImage ≤ N.realImage) :
-      (M.map star).realImage ≤ (N.map star).realImage := by
-    intro v hv
-    obtain ⟨x, hx, rfl⟩ := mem_realImage.1 hv
-    obtain ⟨y, hy, hyx⟩ := mem_realImage.1 (hMN (mem_realImage.2 ⟨x, hx, rfl⟩))
-    refine mem_realImage.2 ⟨y, hy, ?_⟩
-    ext i
-    rw [hval N hy, hyx, hval M hx]
-  exact le_antisymm (key h.le) (key h.ge)
+  rw [realImage_map_star, realImage_map_star, h]
 
 /-- Multiplying by a nonzero real scalar does not change `M ℝⁿ`. -/
 @[simp]

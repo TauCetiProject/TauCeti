@@ -230,6 +230,13 @@ lemma twistedProd_apply (ω₁ : SymplecticForm V) (ω₂ : SymplecticForm W) (p
   simp only [twistedProd, prod_apply, rescale_apply]
   ring
 
+/-- The direct sum `(-ω₁) ⊕ ω₂` is the negative of the twisted product `ω₁ ⊖ ω₂`. -/
+lemma rescale_prod_apply_eq_neg_twistedProd (ω₁ : SymplecticForm V) (ω₂ : SymplecticForm W)
+    (h : (-1 : ℝ) ≠ 0) (p q : V × W) :
+    (ω₁.rescale (-1) h).prod ω₂ p q = -twistedProd ω₁ ω₂ p q := by
+  simp only [prod_apply, rescale_apply, twistedProd_apply]
+  ring
+
 variable {J₁ : AlmostComplexStructure V} {J₂ : AlmostComplexStructure W}
 
 /-- The bilinear form `(ω₁ ⊕ ω₂)(·, (J₁ ⊕ J₂) ·)` is the direct sum of the factorwise associated
