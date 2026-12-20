@@ -112,15 +112,10 @@ open Comodule (coact tensorCombine)
 open TensorProduct.AlgebraTensorModule
 attribute [local instance] Comodule.tensor
 
-variable (R A V W) in
-private noncomputable abbrev mulTensor :
-    (A ⊗[R] V) ⊗[R] (A ⊗[R] W) →ₗ[R] A ⊗[R] (V ⊗[R] W) :=
-  TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R)
-
 omit [ComoduleAlgebra R H A] [Comodule R H V] [Comodule R H W] in
-/-- The map `mulTensor` is compatible with the combination of coefficients. This uses that `H` is
-commutative. -/
-private theorem map_mulTensor_tensorCombine (p q : A ⊗[R] H) (r : V ⊗[R] H) (s : W ⊗[R] H) :
+/-- Scalar-extension multiplication is compatible with the combination of coefficients.
+This uses that `H` is commutative. -/
+private theorem map_tmulBaseChange_tensorCombine (p q : A ⊗[R] H) (r : V ⊗[R] H) (s : W ⊗[R] H) :
     TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
         LinearMap.id
         (tensorCombine (tensorCombine (p ⊗ₜ[R] r) ⊗ₜ[R] tensorCombine (q ⊗ₜ[R] s))) =
@@ -147,18 +142,14 @@ theorem Comodule.coact_tmulBaseChange (x : A ⊗[R] V) (y : A ⊗[R] W) :
       TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
         LinearMap.id
         (tensorCombine (coact (R := R) (C := H) x ⊗ₜ[R] coact (R := R) (C := H) y)) := by
-  have hxy (a : A ⊗[R] V) (b : A ⊗[R] W) :
-      mulTensor R A V W (a ⊗ₜ b) = tmulBaseChange R A V W a b := by
-    simp only [mulTensor, TensorProduct.lift.tmul, LinearMap.restrictScalars₁₂_apply_apply]
-  rw [← hxy]
   induction x with
-  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, hx, hx']
+  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, LinearMap.add_apply, hx, hx']
   | tmul a v =>
     induction y with
     | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
     | tmul b w =>
-      rw [hxy, tmulBaseChange_apply, distribBaseChange_symm_tmul]
-      simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul, map_mulTensor_tensorCombine]
+      rw [tmulBaseChange_apply, distribBaseChange_symm_tmul]
+      simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul, map_tmulBaseChange_tensorCombine]
       rw [ComoduleAlgebra.coact_mul]
 
 end ScalarExtensionProduct
