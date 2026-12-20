@@ -26,6 +26,8 @@ gives the sphere-packing identity.
 
 * `TauCeti.IsPerfectSet.card_mul_sum_valency`: on an association scheme an `I`-perfect
   set `Y` has `|Y| ∑_(i ∈ I) v_i = |X|`.
+* `TauCeti.isPerfectSet_iff_vecMul_sum_adjMat`: `Y` is `I`-perfect exactly when
+  `χᵀ ∑_(i ∈ I) A_i = 𝟙ᵀ` for its characteristic vector `χ` and the adjacency matrices `A_i`.
 
 ## References
 
@@ -40,7 +42,7 @@ The definition and the counting argument are adapted from `IsPerfect` and
 
 public section
 
-open Finset
+open Finset Matrix
 
 namespace TauCeti
 
@@ -75,5 +77,20 @@ theorem IsPerfectSet.card_mul_sum_valency [Fintype X] {rel : X → X → Fin (d 
       simpa only [mem_bipartiteBelow] using hY x)
   simpa only [Nat.cast_mul, Nat.cast_one, hsphere, card_univ, mul_one] using
     congrArg (Nat.cast : ℕ → ℝ) hcount
+
+/-- Perfection in terms of the adjacency matrices `A_i` of the classes: for any class function,
+`Y` is `I`-perfect if and only if `χᵀ ∑_(i ∈ I) A_i = 𝟙ᵀ`, where `χ` is the characteristic vector
+of `Y` and `𝟙` is the all-ones vector. -/
+theorem isPerfectSet_iff_vecMul_sum_adjMat [Fintype X] [DecidableEq X]
+    {rel : X → X → Fin (d + 1)} {I : Finset (Fin (d + 1))} {Y : Finset X} :
+    IsPerfectSet rel I Y ↔
+      (fun x ↦ if x ∈ Y then (1 : ℝ) else 0) ᵥ* (∑ i ∈ I, adjMat rel i) = 1 := by
+  -- The entry at `x` counts the points of `Y` that are in a class of `I` with `x`.
+  have hentry (x : X) : ((fun x ↦ if x ∈ Y then (1 : ℝ) else 0) ᵥ* (∑ i ∈ I, adjMat rel i)) x =
+      #{y ∈ Y | rel y x ∈ I} := by
+    simp only [vecMul, dotProduct, Matrix.sum_apply, adjMat_apply, sum_ite_eq, ite_mul, one_mul,
+      zero_mul, sum_ite_mem, univ_inter, sum_boole]
+  simp only [isPerfectSet_iff, funext_iff, hentry, Pi.one_apply, Nat.cast_eq_one,
+    card_eq_one_iff_existsUnique, mem_filter]
 
 end TauCeti
