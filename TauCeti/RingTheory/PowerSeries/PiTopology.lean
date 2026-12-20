@@ -149,6 +149,20 @@ theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace
   rw [HasProd, tendsto_iff_coeff_tendsto]
   exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
 
+/-- A sum of power series that converges for discrete coefficients converges for every
+coefficient topology, since its coefficients are eventually constant. -/
+theorem hasSum_of_hasSum_bot {R ι : Type*} [Semiring R] [TopologicalSpace R]
+    {L : SummationFilter ι} {f : ι → R⟦X⟧} {g : R⟦X⟧}
+    (h : let : TopologicalSpace R := ⊥; HasSum f g L) : HasSum f g L := by
+  have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∑ i ∈ s, f i))
+      L.filter (pure (coeff d g)) := by
+    extract_lets _ at h
+    have : DiscreteTopology R := discreteTopology_bot R
+    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
+    simpa only [nhds_discrete] using hcoeff
+  rw [HasSum, tendsto_iff_coeff_tendsto]
+  exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -230,16 +244,6 @@ theorem hasSum_pow_succ_invOfUnit_one_sub {R : Type*} [Ring R]
       simpa only [add_comm] using hi
     rw [← he]
     exact hs.hasSum
-  have hc : ∀ d, Filter.Tendsto (fun s : Finset ℕ => coeff d (∑ j ∈ s, f ^ (j + 1)))
-      (SummationFilter.unconditional ℕ).filter (pure (coeff d ((1 - f).invOfUnit 1 - 1))) := by
-    -- Extract the same discrete topology so the coefficient criterion reads hb with that
-    -- instance. Discrete convergence gives eventual equality, recorded as a pure-filter limit.
-    extract_lets _ at hb
-    have : DiscreteTopology R := discreteTopology_bot R
-    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp hb
-    simpa only [nhds_discrete] using hcoeff
-  rw [HasSum, tendsto_iff_coeff_tendsto]
-  -- Eventual equality implies convergence for the original, arbitrary coefficient topology.
-  exact fun d => (hc d).mono_right (pure_le_nhds _)
+  exact hasSum_of_hasSum_bot hb
 
 end PowerSeries.WithPiTopology

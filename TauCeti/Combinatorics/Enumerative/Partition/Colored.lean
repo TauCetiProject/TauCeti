@@ -39,6 +39,13 @@ theorem colorExponentEquiv_apply (d : (Σ _ : ℕ, I) →₀ ℕ) (i : I) (j : �
     Equiv.symm_symm, Equiv.sigmaEquivProd_symm_apply,
     Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap_prod_mk, Equiv.sigmaEquivProd_apply]
 
+/-- Recover each exponent coordinate from its color slice. -/
+@[simp]
+theorem colorExponentEquiv_symm_apply (f : I → ℕ →₀ ℕ) (j : ℕ) (i : I) :
+    colorExponentEquiv.symm f ⟨j, i⟩ = f i j := by
+  simpa only [colorExponentEquiv_apply] using
+    congrArg (fun d : I → ℕ →₀ ℕ => d i j) (colorExponentEquiv.apply_symm_apply f)
+
 open Classical in
 /-- A single exponent contributes only to its specified color. -/
 @[simp]
@@ -79,10 +86,8 @@ theorem coloredPartitionEquiv_apply (d : (Σ _ : ℕ, I) →₀ ℕ) (i : I) :
 @[simp]
 theorem coloredPartitionEquiv_symm_apply (p : I → Σ n : ℕ, Nat.Partition n) (j : ℕ) (i : I) :
     coloredPartitionEquiv.symm p ⟨j, i⟩ = sigmaPartitionEquivFinsupp (p i) j := by
-  have h := congrArg (fun q => sigmaPartitionEquivFinsupp (q i))
-    (coloredPartitionEquiv.apply_symm_apply p)
-  simpa only [coloredPartitionEquiv_apply, Equiv.apply_symm_apply,
-    colorExponentEquiv_apply] using congrArg (fun d : ℕ →₀ ℕ => d j) h
+  simp [coloredPartitionEquiv]
+
 
 /-- The sum of the partition sizes is the weight of the exponent vector. -/
 theorem sum_fst_coloredPartitionEquiv (d : (Σ _ : ℕ, I) →₀ ℕ) :
@@ -176,8 +181,8 @@ theorem coloredProfilesSizeEquiv_fst_apply (n : ℕ)
     (coloredProfilesSizeEquiv n p).1.val i = (p.val i).1 := by
   simp only [coloredProfilesSizeEquiv, Equiv.coe_fn_mk]
 
-/-- The partition component is unchanged by separating the size tuple. -/
-@[simp]
+/-- The partition component is unchanged by separating the size tuple.
+The size projections are opaque, so this characterization uses heterogeneous equality. -/
 theorem coloredProfilesSizeEquiv_snd_apply (n : ℕ)
     (p : {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n}) (i : I) :
     HEq ((coloredProfilesSizeEquiv n p).2 i) ((p.val i).2) := by

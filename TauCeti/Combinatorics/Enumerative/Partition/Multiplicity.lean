@@ -58,6 +58,7 @@ theorem parts_sigmaPartitionEquivFinsupp_symm (s : ℕ →₀ ℕ) :
   simp [sigmaPartitionEquivFinsupp, Multiset.filter_eq_self.mpr]
 
 /-- The size of the partition with multiplicity vector `d` is ∑ r, (r + 1) * d r. -/
+@[simp]
 theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm d).1 = Finsupp.weight (· + 1) d := by
   rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,

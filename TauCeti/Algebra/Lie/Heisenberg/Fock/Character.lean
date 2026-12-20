@@ -116,7 +116,8 @@ variable [Nontrivial R]
 
 omit [Fintype I] in
 /-- The finrank series of an infinite-basis carrier is the vacuum series. -/
-private theorem dimensionSeries_of_infinite (b : Module.Basis I R H) [Infinite I] :
+@[simp]
+theorem dimensionSeries_eq_one_of_infinite (b : Module.Basis I R H) [Infinite I] :
     dimensionSeries R b = 1 := by
   ext n
   rw [coeff_dimensionSeries]
@@ -152,7 +153,7 @@ theorem map_dimensionSeries_eq_genFun_pow
           (fun s => ∏ i : I, (Nat.card (Nat.Partition (s i)) : A))
       _ = PowerSeries.coeff n (P ^ Fintype.card I) := by simp
   · let _ := h
-    simp [dimensionSeries_of_infinite, b.linearIndependent.finrank_eq_zero_of_infinite]
+    simp [dimensionSeries_eq_one_of_infinite, b.linearIndependent.finrank_eq_zero_of_infinite]
 
 end Series
 section Euler

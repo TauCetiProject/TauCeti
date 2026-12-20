@@ -155,6 +155,7 @@ theorem finrank_weightPiece [Nontrivial R] (b : Module.Basis ι R H) (w : ℕ) :
     {d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w})
 
 /-- The weight-zero Fock piece has finrank one for any basis index type. -/
+@[simp]
 theorem finrank_weightPiece_zero (b : Module.Basis ι R H) :
     Module.finrank R (weightPiece b 0) = 1 := by
   rcases subsingleton_or_nontrivial R with h | h
