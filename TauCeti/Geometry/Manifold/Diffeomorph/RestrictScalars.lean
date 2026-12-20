@@ -35,6 +35,8 @@ The main example is a biholomorphism between complex manifolds modelled on `𝓘
 * `Diffeomorph.restrictScalars_refl`, `Diffeomorph.restrictScalars_symm`,
   `Diffeomorph.restrictScalars_trans`: restriction of scalars commutes with the identity, inverses,
   and composition.
+* `Diffeomorph.restrictScalarsSelf_refl`, `Diffeomorph.restrictScalarsSelf_symm`,
+  `Diffeomorph.restrictScalarsSelf_trans`: the corresponding laws for self models.
 * `Diffeomorph.contMDiff_modelWithCornersSelf_restrictScalars`: for models `𝓘(𝕜', E)`, the
   diffeomorphism is `C^n` for `𝓘(𝕜, E)`.
 -/
@@ -127,6 +129,14 @@ def toRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictSc
   contMDiff_invFun := by
     simpa only [modelWithCornersSelf_restrictScalars] using e.contMDiff_invFun
 
+/-- Changing the scalar-restricted target model preserves the underlying equivalence. This allows
+identities and inverses to be compared independently of the source and target models. -/
+@[simp]
+theorem toRestrictScalarsSelfModel_toEquiv
+    (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    (e.toRestrictScalarsSelfModel).toEquiv = e.toEquiv :=
+  (rfl)
+
 /-- The underlying map after changing the scalar-restricted target model. -/
 @[simp]
 theorem coe_toRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
@@ -163,6 +173,27 @@ def restrictScalarsSelf (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ 
 @[simp]
 theorem coe_restrictScalarsSelf (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀) :
     ⇑(e.restrictScalarsSelf 𝕜) = e :=
+  (rfl)
+
+/-- Restricting scalars between self models preserves the identity diffeomorphism. -/
+@[simp]
+theorem restrictScalarsSelf_refl :
+    (Diffeomorph.refl 𝓘(𝕜', E) M₀ n).restrictScalarsSelf 𝕜 =
+      Diffeomorph.refl 𝓘(𝕜, E) M₀ n :=
+  (rfl)
+
+/-- Restricting scalars between self models commutes with inversion. -/
+@[simp]
+theorem restrictScalarsSelf_symm (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀) :
+    (e.restrictScalarsSelf 𝕜).symm = e.symm.restrictScalarsSelf 𝕜 :=
+  (rfl)
+
+/-- Restricting scalars between self models commutes with composition. -/
+@[simp]
+theorem restrictScalarsSelf_trans {P₀ : Type*} [TopologicalSpace P₀] [ChartedSpace F P₀]
+    (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀)
+    (f : N₀ ≃ₘ^n⟮𝓘(𝕜', E'), 𝓘(𝕜', F)⟯ P₀) :
+    (e.trans f).restrictScalarsSelf 𝕜 = (e.restrictScalarsSelf 𝕜).trans (f.restrictScalarsSelf 𝕜) :=
   (rfl)
 
 /-- A `C^n` diffeomorphism between manifolds modelled on the `𝕜'`-normed spaces `E` and `E'` is

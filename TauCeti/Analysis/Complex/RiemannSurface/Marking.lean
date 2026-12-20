@@ -33,6 +33,7 @@ surface are related by pullback along a diffeomorphism smoothly isotopic to the 
 ## Main declarations
 
 * `TauCeti.MarkedRiemannSurface`: a Riemann surface with an orientation-preserving marking.
+* `TauCeti.MarkedRiemannSurface.instIsManifoldTop`: smoothness of the carrier's holomorphic atlas.
 * `TauCeti.MarkedRiemannSurface.Equivalent` and `TauCeti.MarkedRiemannSurface.setoid`: smooth
   equivalence of marked surfaces, related by `TauCeti.MarkedRiemannSurface.setoid_r_iff`.
 * `TauCeti.MarkedRiemannSurface.equivalent_precomp_iff`: the biholomorphic automorphism criterion
@@ -97,6 +98,10 @@ attribute [instance] topology chartedSpace isManifold
 section
 
 variable [IsManifold I 1 S] {o : Manifold.Orientation I S (Fin 2)}
+
+/-- The holomorphic atlas of the carrier of a marked Riemann surface is smooth. -/
+instance instIsManifoldTop (X : MarkedRiemannSurface.{v} o) : IsManifold 𝓘(ℂ, ℂ) ∞ X.carrier :=
+  X.isManifold.of_ne_zero (n := ∞) one_ne_zero
 
 /-- Two marked Riemann surfaces are equivalent if a biholomorphism carries the first marking to a
 smoothly isotopic representative of the second. Restriction of scalars makes both the holomorphic
@@ -200,9 +205,6 @@ variable [IsManifold I ∞ S] {o : Manifold.Orientation I S (Fin 2)}
 
 open SmoothAlmostComplexStructure
 
-local instance (X : MarkedRiemannSurface.{v} o) : IsManifold 𝓘(ℂ, ℂ) ∞ X.carrier :=
-  X.isManifold.of_ne_zero (n := ∞) (by simp)
-
 /-- The smooth almost complex structure on the reference surface realized by its marking. -/
 def pullbackComplexStructure (X : MarkedRiemannSurface.{v} o) :
     SmoothAlmostComplexStructure I S :=
@@ -249,6 +251,7 @@ theorem eq_pullbackComplexStructure_iff (X : MarkedRiemannSurface.{v} o)
   exact Iff.rfl
 
 /-- Precomposing a marking pulls back its realized structure along the source diffeomorphism. -/
+@[simp]
 theorem pullbackComplexStructure_precomp (X : MarkedRiemannSurface.{v} o) (φ : S ≃ₘ⟮I, I⟯ S)
     (hφ : ∀ x, o.IsOrientationPreservingAt o φ x) :
     (X.precomp φ hφ).pullbackComplexStructure = pullback φ X.pullbackComplexStructure := by

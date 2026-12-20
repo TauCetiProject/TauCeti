@@ -22,6 +22,9 @@ exactly when it pulls back the target's canonical almost complex structure to th
 * `Diffeomorph.ofComplexStructurePullback`: the resulting biholomorphism.
 * `Diffeomorph.pullback_ofComplexManifold_restrictScalarsSelf`: a biholomorphism preserves the
   canonical almost complex structures.
+* `Diffeomorph.restrictScalarsSelf_ofComplexStructurePullback` and
+  `Diffeomorph.ofComplexStructurePullback_restrictScalarsSelf`: the two conversions are inverse.
+* `Diffeomorph.symm_ofComplexStructurePullback`: the resulting biholomorphism respects inversion.
 -/
 
 public section
@@ -64,6 +67,15 @@ theorem coe_ofComplexStructurePullback (e : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E
     ⇑(e.ofComplexStructurePullback h) = e :=
   (rfl)
 
+/-- The inverse biholomorphism comes from the corresponding pullback by the inverse
+diffeomorphism. -/
+@[simp]
+theorem symm_ofComplexStructurePullback (e : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E')⟯ N)
+    (h : pullback e (ofComplexManifold E' N) = ofComplexManifold E M) :
+    (e.ofComplexStructurePullback h).symm =
+      e.symm.ofComplexStructurePullback (pullback_symm_eq_of_pullback_eq h) :=
+  (rfl)
+
 /-- A biholomorphism pulls back the canonical almost complex structure of its target to the
 canonical almost complex structure of its source. -/
 theorem pullback_ofComplexManifold_restrictScalarsSelf
@@ -71,5 +83,22 @@ theorem pullback_ofComplexManifold_restrictScalarsSelf
     pullback (e.restrictScalarsSelf ℝ) (ofComplexManifold E' N) = ofComplexManifold E M := by
   rw [pullback_ofComplexManifold_eq_iff, coe_restrictScalarsSelf]
   exact e.mdifferentiable (by simp)
+
+/-- Restricting a diffeomorphism upgraded to a biholomorphism recovers the original
+diffeomorphism. -/
+@[simp]
+theorem restrictScalarsSelf_ofComplexStructurePullback
+    (e : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E')⟯ N)
+    (h : pullback e (ofComplexManifold E' N) = ofComplexManifold E M) :
+    (e.ofComplexStructurePullback h).restrictScalarsSelf ℝ = e :=
+  coeFn_injective (by simp only [coe_restrictScalarsSelf, coe_ofComplexStructurePullback])
+
+/-- Upgrading the real restriction of a biholomorphism recovers the original biholomorphism. -/
+@[simp]
+theorem ofComplexStructurePullback_restrictScalarsSelf
+    (e : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) :
+    (e.restrictScalarsSelf ℝ).ofComplexStructurePullback
+      e.pullback_ofComplexManifold_restrictScalarsSelf = e :=
+  coeFn_injective (by simp only [coe_ofComplexStructurePullback, coe_restrictScalarsSelf])
 
 end Diffeomorph
