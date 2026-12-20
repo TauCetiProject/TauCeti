@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 import Mathlib.Order.Fin.Tuple
-import TauCeti.Algebra.Category.ModuleCat.Quotient
 
 /-!
 # Strict chains detected by extensions of standards
@@ -43,8 +42,7 @@ theorem exists_gt_ext_ne_zero (h : IsPrestandardlyStratified D)
     {x : Ext.{t} (standardQuotient D.P i) N (n + 1)} (hx : x ≠ 0) :
     ∃ j, i < j ∧ ∃ y : Ext.{t} (standardQuotient D.P j) N n, y ≠ 0 := by
   have hS := (standardKernel D.P i).shortExact_quotientShortComplex
-  have hp : Projective (standardKernel D.P i).quotientShortComplex.X₂ :=
-    inferInstanceAs (Projective (D.P i))
+  have := projective_standardKernel_quotientShortComplex_X₂ D.P i
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hS N x
     (Ext.eq_zero_of_projective _) (add_comm 1 n)
   have hK := (isPrestandardlyStratified_def D).mp h i
@@ -71,7 +69,7 @@ theorem exists_strictMono_of_ext_ne_zero (h : IsPrestandardlyStratified D)
       exact lt_of_lt_of_le hij (h₀ ▸ hc.monotone (Fin.zero_le k))
     · rwa [← Fin.succ_last, Fin.cons_succ]
 
-/-- Every positive extension between standards strictly increases the label. -/
+/-- A nonzero extension of positive degree between standards strictly increases the label. -/
 theorem lt_of_positive_ext_ne_zero (h : IsPrestandardlyStratified D)
     {x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) (n + 1)}
     (hx : x ≠ 0) : i < j := by

@@ -78,8 +78,8 @@ theorem IsPrestandardlyStratified.mono (h : IsPrestandardlyStratified D)
   obtain ⟨j, hj, ⟨e⟩⟩ := (@standardObjects_iff R _ I r.toLE D.P _ _).mp hM
   have e' := @IsAdapted.standardQuotientPreorderRefinementIso R _ I r D
     (@IsPrestandardlyStratified.isAdapted R _ I r D h) s hle hlt j
-  let _ := s
-  exact (standardObjects D.P (Set.Ioi i)).prop_of_iso (e' ≪≫ e.symm)
-    (standardObjects_standardQuotient D.P (hlt i j hj))
+  -- Both the strict upper set and its standard quotients use the refined preorder.
+  exact (@standardObjects R _ I s.toLE D.P (@Set.Ioi I s i)).prop_of_iso (e' ≪≫ e.symm)
+    (@standardObjects_standardQuotient R _ I s.toLE D.P _ j (hlt i j hj))
 
 end TauCeti.StratifiedAlgebras

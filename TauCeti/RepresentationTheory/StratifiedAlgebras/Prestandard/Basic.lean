@@ -66,7 +66,7 @@ theorem isPrestandardlyStratified_def :
 variable {D}
 
 /-- The projective at `i` has a flag by standards at labels at least `i`. -/
-theorem IsPrestandardlyStratified.hasFiniteFlag_projective
+theorem IsPrestandardlyStratified.hasFiniteFlag_P
     (h : IsPrestandardlyStratified D) (i : I) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P (Set.Ici i)) (D.P i) :=
   hasFiniteFlag_of_standardKernel D.P Set.self_mem_Ici
@@ -87,7 +87,7 @@ theorem isPrestandardlyStratified_iff :
   constructor
   · intro h
     exact ⟨fun i ↦ (ExactStructure.abelian _).hasFiniteFlag_monotone
-      (standardObjects_mono D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_projective i),
+      (standardObjects_mono D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_P i),
       fun i _ hij ↦ ext_eq_zero_of_hasFiniteFlag D.P (h i) hij⟩
   · rintro ⟨hp, he⟩ i
     exact hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero D.P i

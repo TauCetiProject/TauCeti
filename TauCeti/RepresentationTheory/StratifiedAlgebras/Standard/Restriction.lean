@@ -39,7 +39,7 @@ theorem hasFiniteFlag_standardObjects_of_hom_eq_zero
       x = 0)
     (hh : ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M := by
-  rw [standardObjects_univ P s] at hM
+  rw [standardObjects_univ_eq_sup_compl P s] at hM
   refine hM.of_leftOrthogonal ?_ ?_
   · intro Y f hY
     obtain ⟨j, hj, ⟨e⟩⟩ := (standardObjects_iff _).mp hY
@@ -50,11 +50,6 @@ theorem hasFiniteFlag_standardObjects_of_hom_eq_zero
     refine ((ExactStructure.abelian_conflation S).mp hS).exists_f_comp_eq_of_ext_eq_zero
       ?_ f
     exact fun x ↦ (extAddEquivOfIso e d 1).map_eq_zero_iff.mp (he i hi j hj _)
-
-end Restrict
-
-variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
-  [HasExt.{t} (ModuleCat.{v} R)] {s : Set I} {M : ModuleCat.{v} R}
 
 /-- If first extensions across the cut vanish, the standards in the upper set
 generate exactly the standard-filtered objects left orthogonal to the other standards. -/
@@ -68,6 +63,11 @@ theorem hasFiniteFlag_standardObjects_iff_hom_eq_zero (hs : IsUpperSet s)
   ⟨fun h _ hj ↦ hom_eq_zero_of_hasFiniteFlag_standardObjects P h hp
       (fun _ hi hij ↦ hj (hs hij hi)),
     hasFiniteFlag_standardObjects_of_hom_eq_zero P hM he⟩
+
+end Restrict
+
+variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
+  [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- If the kernel is standard-filtered, directed first extensions force all its
 factors to lie strictly above the label. -/

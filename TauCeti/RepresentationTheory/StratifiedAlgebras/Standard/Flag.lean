@@ -56,7 +56,7 @@ theorem standardObjects_union (s t : Set I) :
     · exact ⟨i, Or.inr hi, e⟩
 
 /-- Split the standard family into the labels in a set and those outside it. -/
-theorem standardObjects_univ (s : Set I) :
+theorem standardObjects_univ_eq_sup_compl (s : Set I) :
     standardObjects P Set.univ = standardObjects P s ⊔ standardObjects P sᶜ := by
   rw [← standardObjects_union, Set.union_compl_self]
 
