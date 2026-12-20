@@ -118,6 +118,14 @@ theorem IsRemainder.map (hφ : Function.Injective φ) (h : m.IsRemainder f B r) 
     rw [m.degree_map_of_injective hφ]
     exact h.not_degree_le hc hb fun h ↦ hb0 (by rw [h, map_zero])
 
+/-- A coefficient map carries a set of polynomials whose nonzero members have unit leading
+coefficients to a set with the same property. -/
+theorem isUnit_leadingCoeff_of_mem_image_map {G : Set (MvPolynomial σ R)} (φ : R →+* S)
+    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
+    ∀ g ∈ map φ '' G, g ≠ 0 → IsUnit (m.leadingCoeff g) := by
+  rintro _ ⟨g, hg, rfl⟩ hg0
+  exact m.isUnit_leadingCoeff_map φ (hG g hg fun h ↦ hg0 (by rw [h, map_zero]))
+
 end CommSemiring
 
 section CommRing
@@ -125,14 +133,6 @@ section CommRing
 variable [CommRing R] [CommRing S] {G : Set (MvPolynomial σ R)} {I : Ideal (MvPolynomial σ R)}
 
 section BaseChange
-
-/-- A coefficient map carries a set of polynomials whose nonzero members have unit leading
-coefficients to a set with the same property. -/
-theorem isUnit_leadingCoeff_of_mem_image_map (φ : R →+* S)
-    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
-    ∀ g ∈ map φ '' G, g ≠ 0 → IsUnit (m.leadingCoeff g) := by
-  rintro _ ⟨g, hg, rfl⟩ hg0
-  exact m.isUnit_leadingCoeff_map φ (hG g hg fun h ↦ hg0 (by rw [h, map_zero]))
 
 section NormalFormMap
 
