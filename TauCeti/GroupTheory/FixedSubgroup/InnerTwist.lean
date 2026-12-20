@@ -131,8 +131,9 @@ theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
       ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F).comp
         (MulAut.conj g : G →* G) := by
   ext x
-  change g * (b * F x * b⁻¹) * g⁻¹ =
-    (g * b * (F g)⁻¹) * F (g * x * g⁻¹) * (g * b * (F g)⁻¹)⁻¹
+  have conj_apply (a y : G) : (MulAut.conj a : G →* G) y = a * y * a⁻¹ :=
+    MulAut.conj_apply a y
+  simp only [comp_apply, conj_apply]
   simp only [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
 
 /-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
