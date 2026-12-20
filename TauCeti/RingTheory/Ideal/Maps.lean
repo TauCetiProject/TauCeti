@@ -46,6 +46,8 @@ result applies to ideals extended from a common commutative semiring, without as
 commutative.
 
 An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
+An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMap` from an ideal `I`
+of the source ring onto its image `I.map e`.
 A finitely generated submodule of an extended ideal lies in the image of every coefficient
 subalgebra containing a suitable finite set of coefficients.
 

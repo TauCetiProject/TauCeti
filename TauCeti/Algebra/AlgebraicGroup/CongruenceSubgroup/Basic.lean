@@ -36,6 +36,8 @@ representation theory of `p`-adic groups.
   identity point agree modulo `I`, that is, when `x - 1` has values in `I` in the convolution
   algebra (`mem_congruenceSubgroup_iff_toLinearMap_sub_one`);
   `mem_congruenceSubgroup_iff_of_adjoin_eq_top` checks this on a generating set of `H`.
+* `TauCeti.HopfAlgebra.isMulCommutative_congruenceSubgroup`: if `I * I = ⊥`, then `G(R)_I` is
+  abelian. Modulo `I * I`, convolution adds the differences from the identity (`mul_apply_sub_mem`).
 * `TauCeti.HopfAlgebra.congruenceSubgroup_mono`, `congruenceSubgroup_top`,
   `congruenceSubgroup_bot`, `congruenceSubgroup_inf` and `congruenceSubgroup_iInf`: the level map
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
