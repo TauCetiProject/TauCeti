@@ -487,62 +487,6 @@ theorem decompositionQuotientInertiaEquiv_mk (hπ : ∀ g : G, (σ g).asIso.hom 
 
 end Quotient
 
-section QuasiAffine
-
-/-- The decomposition group of `y` stabilizes the prime ideal of global functions vanishing at
-`y`. -/
-theorem decomposition_le_stabilizer (y : Y) :
-    letI := Scheme.globalSectionsMulSemiringAction σ
-    decomposition σ y ≤ MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
-  let _ := Scheme.globalSectionsMulSemiringAction σ
-  intro g hg
-  rw [MulAction.mem_stabilizer_iff, ← Scheme.toSpecΓ_apply_asIdeal_eq_smul,
-    (mem_decomposition σ).mp hg]
-
-/-- On a quasi-affine scheme, the decomposition group of `y` is the stabilizer of the prime ideal
-of global functions vanishing at `y`. -/
-theorem decomposition_eq_stabilizer [Y.IsQuasiAffine] (y : Y) :
-    letI := Scheme.globalSectionsMulSemiringAction σ
-    decomposition σ y = MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
-  refine le_antisymm (decomposition_le_stabilizer σ y) fun g hg ↦ (mem_decomposition σ).mpr ?_
-  -- A point of a quasi-affine scheme is determined by its image in `Spec Γ(Y, ⊤)`.
-  exact Y.toSpecΓ.isEmbedding.injective
-    (PrimeSpectrum.ext ((Scheme.toSpecΓ_apply_asIdeal_eq_smul σ g y).trans hg))
-
-/-- The inertia group of `y` acts trivially modulo the prime ideal of global functions vanishing at
-`y`. -/
-theorem inertia_le_ideal_inertia (y : Y) :
-    letI := Scheme.globalSectionsMulSemiringAction σ
-    inertia σ y ≤ (Y.toSpecΓ y).asIdeal.inertia G := by
-  let _ := Scheme.globalSectionsMulSemiringAction σ
-  intro g hg
-  obtain ⟨hgD, hg1⟩ := (mem_inertia_iff_residueRingAction σ).mp hg
-  refine Ideal.mem_inertia.mpr fun a ↦ ?_
-  rw [Scheme.toSpecΓ_apply_asIdeal, RingHom.mem_ker, map_sub, sub_eq_zero,
-    ← residueRingAction_Γevaluation σ y ⟨g, hgD⟩, hg1, RingAut.one_apply]
-
-/-- On a quasi-affine scheme, the inertia group of `y` is the inertia group of the prime ideal of
-global functions vanishing at `y`: the elements acting trivially modulo this prime. -/
-theorem inertia_eq_ideal_inertia [Y.IsQuasiAffine] (y : Y) :
-    letI := Scheme.globalSectionsMulSemiringAction σ
-    inertia σ y = (Y.toSpecΓ y).asIdeal.inertia G := by
-  let _ := Scheme.globalSectionsMulSemiringAction σ
-  refine le_antisymm (inertia_le_ideal_inertia σ y) fun g hg ↦ ?_
-  have hgD : g ∈ decomposition σ y := by
-    rw [decomposition_eq_stabilizer]
-    exact Ideal.inertia_le_stabilizer _ hg
-  -- On a quasi-affine scheme, a map out of `κ(y)` is determined on values of global functions.
-  have hhom : (residueAction σ y ⟨g, hgD⟩).asIso.hom = 𝟙 _ := by
-    refine Scheme.residueField_hom_ext ?_
-    ext a
-    have ha := Ideal.mem_inertia.mp hg a
-    rw [Scheme.toSpecΓ_apply_asIdeal, RingHom.mem_ker, map_sub, sub_eq_zero] at ha
-    exact (residueRingAction_Γevaluation σ y ⟨g, hgD⟩ a).trans ha
-  exact (mem_inertia_iff_residueRingAction σ).mpr
-    ⟨hgD, by ext a; rw [residueRingAction_apply, hhom]; rfl⟩
-
-end QuasiAffine
-
 section Affine
 
 open AffineInvariantQuotient
@@ -582,5 +526,64 @@ theorem inertia_specAction (P : Spec (.of A)) :
   rw [← sub_eq_zero, ← map_sub, Ideal.algebraMap_residueField_eq_zero]
 
 end Affine
+
+section QuasiAffine
+
+open AffineInvariantQuotient
+
+/-- The canonical morphism `Y ⟶ Spec Γ(Y, ⊤)` is `G`-equivariant for `σ` and the induced
+action on `Spec Γ(Y, ⊤)`. -/
+private theorem toSpecΓ_equivariant (g : G) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    (σ g).asIso.hom ≫ Y.toSpecΓ =
+      Y.toSpecΓ ≫ (specAction Γ(Y, ⊤) G g).asIso.hom := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  rw [Scheme.toSpecΓ_naturality, specAction_asIso_hom, specComap_def]
+  congr 2
+  ext a
+  simp only [CommRingCat.hom_ofHom, MulSemiringAction.toRingHom_apply,
+    Scheme.globalSectionsMulSemiringAction_smul_def, inv_inv]
+
+/-- The decomposition group of `y` stabilizes the prime ideal of global functions vanishing at
+`y`. -/
+theorem decomposition_le_stabilizer (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    decomposition σ y ≤ MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  intro g hg
+  rw [MulAction.mem_stabilizer_iff, ← Scheme.toSpecΓ_apply_asIdeal_eq_smul,
+    (mem_decomposition σ).mp hg]
+
+/-- On a quasi-affine scheme, the decomposition group of `y` is the stabilizer of the prime ideal
+of global functions vanishing at `y`. -/
+theorem decomposition_eq_stabilizer [Y.IsQuasiAffine] (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    decomposition σ y = MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
+  refine le_antisymm (decomposition_le_stabilizer σ y) fun g hg ↦ (mem_decomposition σ).mpr ?_
+  -- A point of a quasi-affine scheme is determined by its image in `Spec Γ(Y, ⊤)`.
+  exact Y.toSpecΓ.isEmbedding.injective
+    (PrimeSpectrum.ext ((Scheme.toSpecΓ_apply_asIdeal_eq_smul σ g y).trans hg))
+
+/-- The inertia group of `y` acts trivially modulo the prime ideal of global functions vanishing at
+`y`. -/
+theorem inertia_le_ideal_inertia (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    inertia σ y ≤ (Y.toSpecΓ y).asIdeal.inertia G := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  rw [← inertia_specAction G Γ(Y, ⊤) (Y.toSpecΓ y)]
+  intro g hg
+  rw [← comp_eq_self_iff_mem_inertia_of_residueField _ Y.toSpecΓ y, Category.assoc,
+    ← toSpecΓ_equivariant, ← Category.assoc, (mem_inertia σ).mp hg]
+
+/-- On a quasi-affine scheme, the inertia group of `y` is the inertia group of the prime ideal of
+global functions vanishing at `y`: the elements acting trivially modulo this prime. -/
+theorem inertia_eq_ideal_inertia [Y.IsQuasiAffine] (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    inertia σ y = (Y.toSpecΓ y).asIdeal.inertia G := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  rw [← inertia_specAction G Γ(Y, ⊤) (Y.toSpecΓ y)]
+  exact (inertia_apply_of_mono _ σ Y.toSpecΓ (toSpecΓ_equivariant σ) y).symm
+
+end QuasiAffine
 
 end TauCeti.SchemeInertia
