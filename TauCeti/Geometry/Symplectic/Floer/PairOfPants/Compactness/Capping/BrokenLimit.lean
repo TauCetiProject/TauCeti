@@ -102,7 +102,7 @@ capped action at most `A`. Write `E = A + Bb 1 + ∑ r, Bb r`. Then along a subs
   `Z`, and energy of `v` plus the masses at most `E`;
 * along every end `q ≠ 1` there are heights `σ i n`, `i < N`, above `max T₀ 2 + 1`, escaping along
   the end and drifting apart, at which the energy of `u_(φ n) ∘ φ'_q` concentrates, with the window
-  conditions of `exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping` for the
+  conditions of `exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping` for the
   constants `δ_q` and `ℓ_q`, and levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(±t)` of
   energy at most `E` off finite sets `Z i` with `#(Z i) * κ_q ≤ E`, to which the ends translated by
   the heights converge;
