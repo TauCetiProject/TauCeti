@@ -19,8 +19,8 @@ Let `M` be a transitive model of ZF, `I` and `J` elements of `M`, and `G` a filt
 *generic function* `TauCeti.Forcing.CodedPreorder.genericFunction G`, a set of pairs `⟨a, b⟩`
 with `a ∈ I` and `b ∈ J`. This file shows that when `G` is generic over `M`:
 
-* **It is a function from `I` onto `J`.** For `a ∈ I`, the conditions defined at `a`, the
-  *domain requirement* at `a`, form a set coded in `M`
+* **For a nonempty `J`, it is a function from `I`, onto `J` when `I` is infinite.** For `a ∈ I`,
+  the conditions defined at `a`, the *domain requirement* at `a`, form a set coded in `M`
   (`TauCeti.Forcing.CodedPreorder.isCoded_setOf_exists_pair_mem_val_fst`), dense when `J` is
   nonempty (`TauCeti.Forcing.CodedPreorder.isCoinitial_setOf_exists_pair_mem_val_fst`), so `G`
   meets it: the generic function is defined at every `a ∈ I`
@@ -37,12 +37,12 @@ with `a ∈ I` and `b ∈ J`. This file shows that when `G` is generic over `M`:
   has two elements, the forcing is atomless, so a filter generic over `M` is not coded in `M`, and
   neither is its generic function (`TauCeti.Forcing.CodedPreorder.genericFunction_notMem`).
 
-For `I = ω` and an element `J = λ` of `M`, such as an ordinal of `M`, the generic extension `M[G]`
-contains a surjection from `ω` onto `λ`
+For `I = ω` and a nonempty element `J = λ` of `M`, such as a nonzero ordinal of `M`, the generic
+extension `M[G]` contains a surjection from `ω` onto `λ`
 (`TauCeti.Forcing.CodedPreorder.exists_mem_extension_isSurjFunc_toZFSet_omega0`): `λ` is
-countable in `M[G]`. When `M` contains no surjection from `ω` onto `λ`, so that `λ` is uncountable
-in `M`, the forcing collapses `λ` to `ω`. Only genericity over `M` is used, not countability of
-`M`; when `M` is countable, such a filter exists through every condition
+countable in `M[G]`. When `λ` is nonempty and `M` contains no surjection from `ω` onto `λ`, so
+that `λ` is uncountable in `M`, the forcing collapses `λ` to `ω`. Only genericity over `M` is
+used, not countability of `M`; when `M` is countable, such a filter exists through every condition
 (`TauCeti.Forcing.CodedPreorder.exists_mem_isGeneric_codedDenseSets`).
 
 ## Main declarations
@@ -55,17 +55,21 @@ in `M`, the forcing collapses `λ` to `ω`. Only genericity over `M` is used, no
   `TauCeti.Forcing.CodedPreorder.isCoded_setOf_exists_pair_mem_val_snd`,
   `TauCeti.Forcing.CodedPreorder.isCoinitial_setOf_exists_pair_mem_val_fst`,
   `TauCeti.Forcing.CodedPreorder.isCoinitial_setOf_exists_pair_mem_val_snd`: the domain and range
-  requirements are coded in the ground and dense.
+  requirements are coded in the ground; the domain requirements are dense when `J` is nonempty,
+  and the range requirements when `I` is infinite.
 * `TauCeti.Forcing.CodedPreorder.isFunc_genericFunction`,
   `TauCeti.Forcing.CodedPreorder.isSurjFunc_genericFunction`: for a filter generic over the
-  ground, the generic function is a function from `I` onto `J`.
+  ground and a nonempty `J`, the generic function is a function from `I`, onto `J` when `I` is
+  infinite.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_genericFunction`,
   `TauCeti.Forcing.CodedPreorder.genericFunction_mem_extension`: it is named in the ground, and
   belongs to the generic extension.
-* `TauCeti.Forcing.CodedPreorder.genericFunction_notMem`: it does not belong to the ground.
+* `TauCeti.Forcing.CodedPreorder.genericFunction_notMem`: when `I` is infinite and `J` has two
+  elements, it does not belong to the ground.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_extension_isSurjFunc`,
-  `TauCeti.Forcing.CodedPreorder.exists_mem_extension_isSurjFunc_toZFSet_omega0`: the generic
-  extension contains a surjection from `I` onto `J`, in particular from `ω` onto `J`.
+  `TauCeti.Forcing.CodedPreorder.exists_mem_extension_isSurjFunc_toZFSet_omega0`: for an infinite
+  `I` and a nonempty `J`, the generic extension contains a surjection from `I` onto `J`, in
+  particular from `ω` onto `J`.
 
 ## References
 
@@ -97,21 +101,19 @@ private theorem val_mem_finitePartialFunctions (p : (finitePartialFunction hM hI
 
 /-- The **generic function** of a set `G` of conditions of the forcing of finite partial functions
 from `I` to `J` coded in a ground: the union of the members of `G`, the set of the pairs `⟨a, b⟩`
-contained in some member of `G`. For a filter generic over the ground it is a function from `I`
-to `J` (`TauCeti.Forcing.CodedPreorder.isFunc_genericFunction`). -/
+contained in some member of `G`. For a filter generic over the ground and a nonempty `J` it is a
+function from `I` to `J` (`TauCeti.Forcing.CodedPreorder.isFunc_genericFunction`). -/
 noncomputable def genericFunction (G : Set (finitePartialFunction hM hI hJ).Cond) : ZFSet.{u} :=
-  ⋃₀ (finitePartialFunctions I J).sep fun f ↦ ∃ p ∈ G, p.val = f
+  have : Small.{u} G := small_of_injective (f := fun p : G ↦
+    (⟨p.val.val, p.val.mem_carrier⟩ : ((finitePartialFunction hM hI hJ).carrier : ZFSet.{u})))
+    fun _ _ h ↦ Subtype.ext (Cond.ext (congrArg Subtype.val h))
+  ⋃ p : G, p.val.val
 
 /-- The elements of the generic function are the elements of the members of `G`. -/
 @[simp]
 theorem mem_genericFunction {G : Set (finitePartialFunction hM hI hJ).Cond} {z : ZFSet.{u}} :
     z ∈ genericFunction G ↔ ∃ p ∈ G, z ∈ p.val := by
-  simp only [genericFunction, mem_sUnion, mem_sep]
-  constructor
-  · rintro ⟨_, ⟨-, p, hp, rfl⟩, hz⟩
-    exact ⟨p, hp, hz⟩
-  · rintro ⟨p, hp, hz⟩
-    exact ⟨p.val, ⟨val_mem_finitePartialFunctions p, p, hp, rfl⟩, hz⟩
+  simp [genericFunction, Subtype.exists]
 
 /-- The generic function is a set of pairs `⟨a, b⟩` with `a ∈ I` and `b ∈ J`. -/
 theorem genericFunction_subset_prod (G : Set (finitePartialFunction hM hI hJ).Cond) :
@@ -124,18 +126,17 @@ conditions contained in its generic function. -/
 theorem mem_iff_val_subset_genericFunction (G : PFilter (finitePartialFunction hM hI hJ).Cond)
     {p : (finitePartialFunction hM hI hJ).Cond} :
     p ∈ G ↔ p.val ⊆ genericFunction (G : Set (finitePartialFunction hM hI hJ).Cond) := by
+  classical
   refine ⟨fun hp _ hz ↦ mem_genericFunction.2 ⟨p, hp, hz⟩, fun h ↦ ?_⟩
-  -- The finitely many pairs of `p` lie in members of `G`, all contained in one member of `G`,
-  -- which is then below `p`.
-  have hfin := (mem_finitePartialFunctions.1 (val_mem_finitePartialFunctions p)).2.1
-  obtain ⟨q, hq, hpq⟩ := DirectedOn.exists_mem_subset_of_finset_subset_biUnion
-    (f := fun q : (finitePartialFunction hM hI hJ).Cond ↦ (q.val : Set ZFSet.{u})) G.nonempty
-    (G.directed.mono fun _ _ h ↦ finitePartialFunction_le_iff.1 h) (s := hfin.toFinset)
-    fun z hz ↦ by
-      obtain ⟨q, hq, hzq⟩ := mem_genericFunction.1 (h (hfin.mem_toFinset.1 hz))
-      exact Set.mem_biUnion hq hzq
-  rw [hfin.coe_toFinset] at hpq
-  exact PFilter.mem_of_le (finitePartialFunction_le_iff.2 hpq) hq
+  -- Transport `G` to the external finite partial functions, where a filter contains every
+  -- condition whose entries are entries of its members.
+  let e := finitePartialFunctionOrderIso hM hI hJ
+  refine (PFilter.apply_mem_map_iff e fun _ _ ↦ e.le_iff_le.1).1
+    (FinitePartialFunction.mem_of_forall_mem_entries _ fun ⟨i, b⟩ hx ↦ ?_)
+  obtain ⟨q, hq, hz⟩ := mem_genericFunction.1 (h (lookup_finitePartialFunctionOrderIso_eq_some_iff.1
+    (FinitePartialFunction.lookup_eq_some_iff.2 hx)))
+  exact ⟨e q, PFilter.apply_mem_map e hq, FinitePartialFunction.lookup_eq_some_iff.1
+    (lookup_finitePartialFunctionOrderIso_eq_some_iff.2 hz)⟩
 
 /-! ### The domain and range requirements -/
 
@@ -153,13 +154,9 @@ private theorem isCoded_setOf_exists_mem_val (hM : M.IsTransitive) {P : CodedPre
 /-- Over a transitive model `M` of ZF, for an element `g` of `M`, the conditions of a coded
 preorder contained in `g` form a set coded in the ground. -/
 private theorem isCoded_setOf_val_subset (hM : M.IsTransitive) {P : CodedPreorder M}
-    {g : ZFSet.{u}} (hg : g ∈ M) : P.IsCoded {p | p.val ⊆ g} := by
-  refine isCoded_of_definable hM ?_
-  convert (P.definable_mem_carrier (0 : Fin 1)).inter (Set.Definable.ofPred_const
-    (L := Language.set) (p := fun (v : Fin 1 → M) (R : M) ↦ (v 0 : ZFSet.{u}) ⊆ R)
-    (hM.definable_subset _ _ _) (Set.mem_univ ⟨g, hg⟩)) using 1
-  ext v
-  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, exists_prop]
+    {g : ZFSet.{u}} (hg : g ∈ M) : P.IsCoded {p | p.val ⊆ g} :=
+  isCoded_iff.2 ⟨⟨M ∩ powerset g, hM.inter_powerset_mem hg⟩,
+    Set.ext fun p ↦ by simp [mem_inter, mem_powerset, p.val_mem hM]⟩
 
 /-- The domain requirement at `a`: the conditions defined at `a` are those containing a pair of
 `{a} × J`. -/
@@ -332,9 +329,8 @@ theorem exists_mem_extension_isSurjFunc_toZFSet_omega0
     ∃ f ∈ PName.extension (finitePartialFunction hM hM.toZFSet_omega0_mem hJ).groundNames G,
       IsSurjFunc (Ordinal.omega0 : Ordinal.{u}).toZFSet J f := by
   refine exists_mem_extension_isSurjFunc hG ?_ hJne
-  -- `ω` contains the natural numbers.
-  rw [Ordinal.coe_toZFSet]
-  exact Set.Infinite.image Ordinal.toZFSet_injective.injOn
-    (Set.infinite_of_injective_forall_mem Nat.cast_injective Ordinal.natCast_lt_omega0)
+  rw [← Cardinal.aleph0_le_mk_set]
+  exact (cardinalMk_coe_sort.trans (by
+    rw [Ordinal.card_toZFSet, Ordinal.card_omega0, Cardinal.lift_aleph0])).ge
 
 end TauCeti.Forcing.CodedPreorder
