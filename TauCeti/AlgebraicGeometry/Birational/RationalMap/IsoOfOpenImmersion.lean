@@ -25,6 +25,21 @@ compatibility with `j` and `i` and the uniqueness.
 For curves this says that a normal curve has, up to unique isomorphism, at most one open immersion
 with dense image into a regular proper curve: the compactification of a normal curve is unique.
 
+The same two facts say that restriction along `j` is a bijection from the `S`-morphisms `Y ⟶ Z` onto
+the `S`-morphisms `U ⟶ Z`, for any `Z` proper over `S`
+(`AlgebraicGeometry.Scheme.homEquivOfIsOpenImmersion`): a morphism from a regular curve into a
+proper scheme is determined by its restriction to any nonempty open subscheme, and every morphism
+on such an open subscheme extends to the whole curve. Separatedness of `Z` cannot be dropped: the
+double of `Y` along a nonempty open subscheme other than `Y` is universally closed and locally of
+finite type over `S` when `Y` is. The two inclusions of `Y` into it are distinct `S`-morphisms
+which agree on that open subscheme (`AlgebraicGeometry.Scheme.pushout_inl_ne_inr`).
+
+## Main definitions
+
+* `AlgebraicGeometry.Scheme.homEquivOfIsOpenImmersion`: for `Z` proper over `S`, restriction along
+  an open immersion `j : U ⟶ Y` of a nonempty scheme identifies the `S`-morphisms `Y ⟶ Z` with the
+  `S`-morphisms `U ⟶ Z`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.exists_isOver_and_comp_eq_of_isOpenImmersion`: an `S`-morphism from a
@@ -78,6 +93,42 @@ theorem exists_isOver_and_comp_eq_of_isOpenImmersion
   refine ⟨homOfFunctionField hY (l ≫ i) hφ, inferInstance, ?_⟩
   refine ext_of_isDominant_of_isSeparated' S l ?_
   rw [← Category.assoc, hl, fromSpecStalk_homOfFunctionField]
+
+omit [IsIntegral Z] [IsProper (Y ↘ S)] in
+/-- **Morphisms into a proper scheme are determined by their restriction to a dense open, and every
+morphism on it extends**: if `j : U ⟶ Y` is an open immersion over `S` of a nonempty scheme into
+an integral scheme whose local rings are valuation rings (for instance a regular curve over a
+field), restriction along `j` is a bijection from the `S`-morphisms `Y ⟶ Z` onto the
+`S`-morphisms `U ⟶ Z`, for `Z` proper over `S`. -/
+noncomputable def homEquivOfIsOpenImmersion (hY : ∀ y : Y, ValuationRing (Y.presheaf.stalk y))
+    (j : U ⟶ Y) [IsOpenImmersion j] [j.IsOver S] :
+    {f : Y ⟶ Z // f.IsOver S} ≃ {i : U ⟶ Z // i.IsOver S} :=
+  Equiv.ofBijective (fun f ↦ ⟨j ≫ f.val, by have := f.property; infer_instance⟩)
+    ⟨fun f g hfg ↦ by
+      have := f.property
+      have := g.property
+      exact Subtype.ext (ext_of_isDominant_of_isSeparated' S j (congrArg Subtype.val hfg)),
+    fun i ↦ by
+      have := i.property
+      obtain ⟨f, hfS, hf⟩ := exists_isOver_and_comp_eq_of_isOpenImmersion (S := S) hY j i.val
+      exact ⟨⟨f, hfS⟩, Subtype.ext hf⟩⟩
+
+omit [IsIntegral Z] [IsProper (Y ↘ S)] in
+/-- `homEquivOfIsOpenImmersion` restricts a morphism along the open immersion. -/
+@[simp]
+theorem homEquivOfIsOpenImmersion_apply_coe (hY : ∀ y : Y, ValuationRing (Y.presheaf.stalk y))
+    (j : U ⟶ Y) [IsOpenImmersion j] [j.IsOver S] (f : {f : Y ⟶ Z // f.IsOver S}) :
+    (homEquivOfIsOpenImmersion hY j f : U ⟶ Z) = j ≫ f.val :=
+  (rfl)
+
+omit [IsIntegral Z] [IsProper (Y ↘ S)] in
+/-- The inverse of `homEquivOfIsOpenImmersion` extends a morphism along the open immersion. -/
+@[reassoc (attr := simp)]
+theorem comp_homEquivOfIsOpenImmersion_symm_apply_coe
+    (hY : ∀ y : Y, ValuationRing (Y.presheaf.stalk y)) (j : U ⟶ Y) [IsOpenImmersion j]
+    [j.IsOver S] (i : {i : U ⟶ Z // i.IsOver S}) :
+    j ≫ ((homEquivOfIsOpenImmersion hY j).symm i).val = i.val := by
+  rw [← homEquivOfIsOpenImmersion_apply_coe hY j, Equiv.apply_symm_apply]
 
 /-- **Proper schemes with valuation rings as local rings are determined by a dense open**: let `Y`
 and `Z` be integral schemes proper over `S` all of whose local rings are valuation rings, for

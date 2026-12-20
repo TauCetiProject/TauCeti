@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.MeasureTheory.Integral.Average.Ball
 public import TauCeti.Topology.Semicontinuity.Regularization
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Topology.Instances.EReal.Affine
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -160,6 +161,19 @@ theorem isSuperharmonicOn_const [μ.IsOpenPosMeasure] (c : ℝ) :
   ne_bot _ _ := EReal.coe_ne_bot c
   ballMean_le _ _ hr _ := (ballMean_const c hr).le
   exists_ne_top x hx := ⟨x, mem_connectedComponentIn hx, EReal.coe_ne_top c⟩
+
+/-- Adding a real constant preserves superharmonicity. -/
+theorem IsSuperharmonicOn.add_const [μ.IsOpenPosMeasure] (hs : IsSuperharmonicOn s Ω μ) (c : ℝ) :
+    IsSuperharmonicOn (fun x ↦ s x + c) Ω μ where
+  lowerSemicontinuousOn := (EReal.continuous_add_coe c).comp_lowerSemicontinuousOn
+    hs.lowerSemicontinuousOn fun _ _ h ↦ add_le_add_left h _
+  ne_bot x hx := EReal.add_ne_bot_iff.2 ⟨hs.ne_bot x hx, EReal.coe_ne_bot c⟩
+  ballMean_le x r hr hsub := by
+    rw [ballMean_add_const (measure_ball_pos μ x hr).ne']
+    exact add_le_add_left (hs.ballMean_le hr hsub) _
+  exists_ne_top x hx := by
+    obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
+    exact ⟨y, hy, EReal.add_ne_top hfin (EReal.coe_ne_top c)⟩
 
 /-- The supremum of an upward directed family is superharmonic provided it is finite
 somewhere on each component. Directedness is required only on the domain. -/
