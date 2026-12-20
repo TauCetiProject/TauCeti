@@ -47,11 +47,13 @@ instance : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
 @[simp] theorem comap_modelSNCData :
     (AffineSpace.modelSNCData K c.n c.r c.le).comap (Spec.map (CommRingCat.ofHom c.coord)) =
       c.sncData := by
+  -- Reduce the target ring and the rebundled codomain of `ofHom` to the same constructor.
+  cases R
   unfold AffineSpace.modelSNCData SNCData.comap sncData
   congr 1
   funext i
   rw [comap_ofIdealSpec, Ideal.map_span, Set.image_singleton, c.boundaryCoord_def]
-  rfl
+  simp only [CommRingCat.hom_ofHom, ofIdealSpec]
 
 /-- **The coordinate hyperplanes of a chart are relatively transverse over the ground field.** -/
 theorem isRelativeTransverse_sncData :
