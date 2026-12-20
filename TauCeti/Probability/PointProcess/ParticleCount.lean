@@ -12,8 +12,10 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 
 A labelled configuration of finitely many particles in `E` is a map `x : ι → E`. The count of
 a window `B` is the number of labels whose particle lies in `B`, so coincident particles are
-counted with multiplicity. Counts are sums of indicators, are additive on disjoint windows,
-ignore relabelling, and turn powers into products of one-particle factors.
+counted with multiplicity. Counts are sums of indicators, are additive on disjoint windows
+(also over finite families, `particleCount_biUnion`), are subadditive over finite covers
+(`particleCount_le_sum`), ignore relabelling, and turn powers into products of one-particle
+factors.
 
 Counts are measurable for measurable windows. For a null-measurable window they are almost
 everywhere measurable under any product of sigma-finite measures, so finite point processes
@@ -93,6 +95,40 @@ theorem particleCount_union (x : ι → E) {B C : Set E} (h : Disjoint B C) :
     particleCount x (B ∪ C) = particleCount x B + particleCount x C := by
   simp only [particleCount_eq_sum_indicator, Set.indicator_union_of_disjoint h,
     Finset.sum_add_distrib]
+
+/-- Windows that contain the same particles have the same count. -/
+theorem particleCount_congr (x : ι → E) {B C : Set E} (h : ∀ i, x i ∈ B ↔ x i ∈ C) :
+    particleCount x B = particleCount x C := by
+  classical
+  simp only [particleCount_def, h]
+
+/-- Counts are additive over a finite family of pairwise disjoint windows. -/
+theorem particleCount_biUnion (x : ι → E) {κ : Type*} {I : Finset κ} {B : κ → Set E}
+    (h : (I : Set κ).PairwiseDisjoint B) :
+    particleCount x (⋃ k ∈ I, B k) = ∑ k ∈ I, particleCount x (B k) := by
+  classical
+  simp only [particleCount_def, Set.mem_iUnion, exists_prop]
+  rw [← Finset.card_biUnion]
+  · congr 1
+    ext i
+    simp
+  · intro k hk l hl hkl
+    simp only [Function.onFun]
+    rw [Finset.disjoint_filter]
+    exact fun i _ hik hil ↦ Set.disjoint_left.1 (h hk hl hkl) hik hil
+
+/-- The count of a window covered by a finite family of windows is at most the sum of their
+counts. -/
+theorem particleCount_le_sum (x : ι → E) {κ : Type*} (I : Finset κ) (B : κ → Set E) {C : Set E}
+    (hC : C ⊆ ⋃ k ∈ I, B k) :
+    particleCount x C ≤ ∑ k ∈ I, particleCount x (B k) := by
+  classical
+  simp only [particleCount_def]
+  refine le_trans ?_ (Finset.card_biUnion_le (s := I)
+    (t := fun k ↦ Finset.univ.filter fun i ↦ x i ∈ B k))
+  refine Finset.card_le_card fun i hi ↦ ?_
+  obtain ⟨k, hk, hik⟩ := Set.mem_iUnion₂.1 (hC (Finset.mem_filter.1 hi).2)
+  exact Finset.mem_biUnion.2 ⟨k, hk, Finset.mem_filter.2 ⟨Finset.mem_univ _, hik⟩⟩
 
 /-- Raising `z` to a particle count gives the product of the one-particle generating factors. -/
 theorem pow_particleCount {M : Type*} [CommMonoid M] (x : ι → E) (B : Set E) (z : M) :

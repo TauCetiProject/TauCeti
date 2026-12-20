@@ -351,7 +351,9 @@ theorem eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPertu
   have hfar :=
     eventually_le_mul_integral_floerLinearizationAdjoint_associativityPerturbation_preglueEnd
     ω hL τ hH hHs hHout hHouts hG hGs hG' hG's
-    (fun ζ hζ y ↦ hJ _ (equivRealProdCLM_symm_positiveEndChart_inf_ne hc (by linarith)) y) hJe
+    (fun ζ hζ y ↦ hJ _
+      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+        (by linarith)) y) hJe
     hJeq hx hxp hu₂ hF hv hvp hvF hκ hux hdux hvx hdvx hCv hestv
   filter_upwards [hfar, eventually_ge_atTop (max (max (2 * T) 8)
     (2 * (√(8 * (C₀ + 832 * π ^ 2 * Cv)) * ⨆ s, deriv Real.smoothTransition s) + 6))]

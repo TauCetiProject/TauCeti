@@ -60,8 +60,7 @@ theorem idelesRep_ρ_apply {F E : Type} [Field F] [Field E] [NumberField E] [Alg
       .ofMul (Units.map (adeleEquiv E E σ.toRingEquiv).toMonoidHom
         (Additive.toMul (α := IdeleGroup (RingOfIntegers E) E) a)) :=
   (Rep.ofMulDistribMulAction_ρ_apply_apply (G := IdeleGroup (RingOfIntegers E) E) σ a).trans <|
-    congrArg Additive.ofMul <| Units.ext <|
-      (coe_idele_smul σ _).trans (adeleGaloisAction_apply F E σ _)
+    congrArg Additive.ofMul <| idele_smul_eq_unitsMap_adeleEquiv σ _
 
 namespace NormalLayer
 

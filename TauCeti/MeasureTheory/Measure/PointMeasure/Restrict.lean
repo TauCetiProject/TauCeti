@@ -23,6 +23,8 @@ measurable set `B` its count is the count of `ξ` on `B ∩ A`.
 
 * `TauCeti.PointMeasure.count_restrict`: the count of `ξ.restrict A` on a measurable set `B` is
   the count of `ξ` on `B ∩ A`.
+* `TauCeti.PointMeasure.factorialCountMoment_restrict`: the factorial count moments of
+  `ξ.restrict A` on measurable windows `B j` are those of `ξ` on the windows `B j ∩ A`.
 * `TauCeti.PointMeasure.restrict_dirac`: the restriction of `δ_x` to a measurable set `A` is
   `δ_x` if `x ∈ A` and `0` otherwise.
 * `TauCeti.PointMeasure.IsSimple.restrict`: the restriction of a simple point measure is simple.
@@ -68,6 +70,15 @@ theorem count_restrict' (ξ : PointMeasure S) {A : Set S} (hA : MeasurableSet A)
 theorem count_restrict_self (ξ : PointMeasure S) (A : Set S) :
     (ξ.restrict A).count A = ξ.count A := by
   rw [count_def, count_def, toMeasure_restrict, Measure.restrict_apply_self]
+
+/-- The factorial count moments of the restriction of `ξ` to `A` on measurable windows `B j` are
+those of `ξ` on the windows `B j ∩ A`. -/
+@[simp]
+theorem factorialCountMoment_restrict {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (ξ : PointMeasure S) (A : Set S) {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j))
+    (c : ι → κ) :
+    (ξ.restrict A).factorialCountMoment B c = ξ.factorialCountMoment (fun j ↦ B j ∩ A) c := by
+  simp only [factorialCountMoment_def, count_restrict _ _ (hB _)]
 
 /-- Restriction to the whole space does nothing. -/
 @[simp]

@@ -29,8 +29,8 @@ This file shows that, under the fold estimates, the term `σ Π_L' ξ` costs not
 `σ^{1/2} ξ`. All bounds go through the relative velocity `‖v'‖ / ‖v‖`, which bounds `‖Π_L'‖`
 (`TauCeti.norm_starProjectionSpanSingletonFDeriv_apply_le`):
 
-* the relative velocity is `O(s⁻¹)` (`TauCeti.isBigO_norm_div_norm_inv`), using only the lower
-  bound `s⁻² = O(‖v‖)` and `v' = O(s⁻³)`, and so the line turns at the rate
+* the relative velocity is `O(s⁻¹)` (`TauCeti.isBigO_norm_div_norm_inv`, from `TailWeight`), using
+  only the lower bound `s⁻² = O(‖v‖)` and `v' = O(s⁻³)`, and so the line turns at the rate
   `‖Π_L'(s)‖ = O(s⁻¹)` (`TauCeti.isBigO_starProjectionSpanSingletonFDeriv_inv`);
 * hence `σ ‖v'‖ / ‖v‖ = O(s)` and `σ ‖Π_L'‖ = O(s)` (`TauCeti.isBigO_inv_norm_mul_norm_div_norm`,
   `TauCeti.isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv`);
@@ -43,9 +43,13 @@ This file shows that, under the fold estimates, the term `σ Π_L' ξ` costs not
 The asymptotic statements above take `v` and `v'` as arbitrary functions with these growth rates;
 no differentiability is needed for the bounds themselves.
 
-For the weight `σ = TauCeti.tailWeight v c a` of the whole line, constant `c` near `-∞`, the bounds
+Pointwise, `σ ‖Π_L'‖ ≤ ((‖v'‖ / ‖v‖) σ^{1/2}) σ^{1/2}` for `σ = ‖v‖⁻¹`
+(`TauCeti.inv_norm_mul_norm_deriv_starProjection_le`), and the lower bound `s⁻² = O(‖v‖)` with
+`v' = O(s⁻³)` already bounds the factor `(‖v'‖ / ‖v‖) σ^{1/2}` at `+∞`
+(`TauCeti.isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one`). So for the weight
+`σ = TauCeti.tailWeight v c a` of the whole line, constant `c` near `-∞`, the bounds
 `σ ‖v'‖ / ‖v‖ ≤ K σ^{1/2}` and `σ ‖Π_L'‖ ≤ K σ^{1/2}` hold everywhere for a `C¹` velocity that
-never vanishes, once also `v' = O(v)` at `-∞`
+never vanishes, under these two fold estimates and `v' = O(v)` at `-∞`
 (`TauCeti.exists_forall_tailWeight_mul_norm_deriv_div_norm_le`,
 `TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`).
 -/
@@ -60,20 +64,6 @@ open scoped RealInnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace TauCeti
-
-omit [InnerProductSpace ℝ E] in
-/-- **The relative velocity under fold decay.** If `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as
-`s → ∞`, then `‖γ' s‖ / ‖γ s‖ = O(s⁻¹)`. -/
-theorem isBigO_norm_div_norm_inv {γ γ' : ℝ → E}
-    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
-    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
-    (fun s ↦ ‖γ' s‖ / ‖γ s‖) =O[atTop] fun s : ℝ ↦ s⁻¹ := by
-  have hprod : (fun s ↦ ‖γ' s‖ * ‖γ s‖⁻¹) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ * s ^ 2 :=
-    hγ'.norm_left.mul hγ.inv_rev_pow
-  have hrate : (fun s : ℝ ↦ (s ^ 3)⁻¹ * s ^ 2) =ᶠ[atTop] fun s ↦ s⁻¹ := by
-    filter_upwards [eventually_gt_atTop 0] with s hs
-    field_simp
-  simpa only [div_eq_mul_inv] using hprod.trans_eventuallyEq hrate
 
 omit [InnerProductSpace ℝ E] in
 /-- **The weighted relative velocity.** If `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)`, then with the
@@ -102,6 +92,36 @@ theorem isBigO_inv_norm_mul_norm_div_norm_sqrt {γ γ' : ℝ → E}
   exact ((isBigO_abs_right.2 (isBigO_refl _ _)).congr_right
     fun s ↦ (Real.sqrt_sq_eq_abs s).symm).trans
       (hsq.sqrt (Eventually.of_forall fun _ ↦ inv_nonneg.2 (norm_nonneg _)))
+
+omit [InnerProductSpace ℝ E] in
+/-- **The relative velocity times `‖γ‖^{-1/2}` is bounded under fold decay.** If
+`s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `(‖γ'‖ / ‖γ‖) ‖γ‖^{-1/2}` is bounded at `+∞`.
+It bounds `σ^{1/2} ‖Π'‖` for the weight `σ = ‖γ‖⁻¹`
+(`TauCeti.norm_starProjectionSpanSingletonFDeriv_apply_le`). -/
+theorem isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one {γ γ' : ℝ → E}
+    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
+    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    (fun s ↦ ‖γ' s‖ * ‖γ s‖⁻¹ * √‖γ s‖⁻¹) =O[atTop] fun _ ↦ (1 : ℝ) := by
+  have hsqrt : (fun s ↦ √‖γ s‖⁻¹) =O[atTop] fun s : ℝ ↦ √(s ^ 2) :=
+    hγ.inv_rev_pow.sqrt (Eventually.of_forall fun _ ↦ sq_nonneg _)
+  have hprod := (isBigO_norm_div_norm_inv hγ hγ').mul hsqrt
+  simp only [div_eq_mul_inv] at hprod
+  refine hprod.trans
+    ((isBigO_const_const (1 : ℝ) one_ne_zero atTop).congr' ?_ EventuallyEq.rfl)
+  filter_upwards [eventually_gt_atTop 0] with s hs
+  rw [Real.sqrt_sq hs.le, inv_mul_cancel₀ hs.ne']
+
+omit [InnerProductSpace ℝ E] in
+/-- **The relative velocity times `‖γ‖^{-1/2}` is bounded under fold decay at `-∞`.** If
+`s⁻² = O(‖γ s‖)` and `γ' = O(|s|⁻³)` as `s → -∞`, then `(‖γ'‖ / ‖γ‖) ‖γ‖^{-1/2}` is bounded at
+`-∞`. -/
+theorem isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one_atBot {γ γ' : ℝ → E}
+    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖γ s‖)
+    (hγ' : γ' =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    (fun s ↦ ‖γ' s‖ * ‖γ s‖⁻¹ * √‖γ s‖⁻¹) =O[atBot] fun _ ↦ (1 : ℝ) := by
+  obtain ⟨h, h'⟩ := isBigO_comp_neg_of_fold_atBot hγ hγ'
+  simpa only [Function.comp_def, neg_neg] using
+    (isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one h h').comp_tendsto tendsto_neg_atBot_atTop
 
 /-- The derivative of the projection onto `ℝ ∙ γ s` in the direction `γ' s`, weighted by
 `σ = ‖γ s‖⁻¹`, is bounded by the weighted relative velocity `σ ‖γ' s‖ / ‖γ s‖`. -/
@@ -181,13 +201,30 @@ theorem exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFD
     _ ≤ C * √‖γ s‖⁻¹ * ‖ξ‖ + ‖γ s‖⁻¹ * ‖(ℝ ∙ γ s).starProjection ξ'‖ := by gcongr
     _ = _ := add_comm _ _
 
+/-- **The turning of the moving line against the weight `‖γ‖⁻¹`.** Where `γ` is differentiable
+and does not vanish, the derivative of the projection onto `ℝ ∙ γ s` satisfies
+`σ ‖Π'‖ ≤ ((‖γ'‖ / ‖γ‖) σ^{1/2}) σ^{1/2}` for `σ = ‖γ‖⁻¹`. -/
+theorem inv_norm_mul_norm_deriv_starProjection_le {γ : ℝ → E} {s : ℝ}
+    (hd : DifferentiableAt ℝ γ s) (h0 : γ s ≠ 0) :
+    ‖γ s‖⁻¹ * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖ ≤
+      ‖deriv γ s‖ * ‖γ s‖⁻¹ * √‖γ s‖⁻¹ * √‖γ s‖⁻¹ := by
+  rw [(hd.hasDerivAt.starProjection_span_singleton h0).deriv]
+  calc ‖γ s‖⁻¹ * ‖starProjectionSpanSingletonFDeriv (γ s) (deriv γ s)‖
+      ≤ ‖γ s‖⁻¹ * (‖deriv γ s‖ / ‖γ s‖) := by
+        gcongr
+        exact norm_starProjectionSpanSingletonFDeriv_apply_le _ _
+    _ = ‖deriv γ s‖ * ‖γ s‖⁻¹ * (√‖γ s‖⁻¹ * √‖γ s‖⁻¹) := by
+        rw [Real.mul_self_sqrt (inv_nonneg.2 (norm_nonneg _))]
+        ring
+    _ = _ := by ring
+
 /-- **The relative velocity is controlled by the tail weight.** Let `γ` be `C¹` and never vanish,
-with `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Then
+with `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Then
 `σ ‖γ'‖ / ‖γ‖ ≤ K σ^{1/2}` on the whole line for the tail weight `σ = TauCeti.tailWeight γ c a` and
 some constant `K`. -/
 theorem exists_forall_tailWeight_mul_norm_deriv_div_norm_le {γ : ℝ → E} {c a : ℝ}
     (hγ : ContDiff ℝ 1 γ) (hne : ∀ s, γ s ≠ 0) (hc : 0 < c)
-    (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv γ =O[atBot] γ) :
     ∃ K, ∀ s, tailWeight γ c a s * (‖deriv γ s‖ / ‖γ s‖) ≤ K * √(tailWeight γ c a s) := by
   have hpos (s : ℝ) : 0 < tailWeight γ c a s := tailWeight_pos hc (fun s _ ↦ hne s) s
@@ -207,16 +244,12 @@ theorem exists_forall_tailWeight_mul_norm_deriv_div_norm_le {γ : ℝ → E} {c 
     exact hs
   have htop' : (fun s ↦ √(tailWeight γ c a s) * (‖deriv γ s‖ / ‖γ s‖)) =O[atTop]
       fun _ ↦ (1 : ℝ) := by
-    obtain ⟨C, hC⟩ := (isBigO_inv_norm_mul_norm_div_norm_sqrt hfold.2 hfold.1 hfold').bound
-    refine IsBigO.of_bound C ?_
-    filter_upwards [hC, eventually_ge_atTop (a + 1)] with s hs hsa
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (Real.sqrt_nonneg _)] at hs
-    rw [norm_one, mul_one, Real.norm_of_nonneg (by positivity), tailWeight_of_add_one_le hsa]
-    -- divide `σ ‖γ'‖ / ‖γ‖ ≤ C σ^{1/2}` by `σ^{1/2} > 0`
-    have hr : 0 < √‖γ s‖⁻¹ := Real.sqrt_pos.2 (inv_pos.2 (norm_pos_iff.2 (hne s)))
-    refine le_of_mul_le_mul_left ?_ hr
-    rw [← mul_assoc, Real.mul_self_sqrt (inv_nonneg.2 (norm_nonneg _)), mul_comm _ C]
-    exact hs
+    refine (IsBigO.of_bound 1 ?_).trans
+      (isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one hfold hfold')
+    filter_upwards [eventually_ge_atTop (a + 1)] with s hsa
+    rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
+      tailWeight_of_add_one_le hsa]
+    exact le_of_eq (by ring)
   obtain ⟨K, hK⟩ :=
     isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop', hbot'⟩)
   refine ⟨K, fun s ↦ ?_⟩
@@ -229,12 +262,12 @@ theorem exists_forall_tailWeight_mul_norm_deriv_div_norm_le {γ : ℝ → E} {c 
     _ = K * √(tailWeight γ c a s) := mul_comm _ _
 
 /-- **The longitudinal projection varies slowly for the tail weight.** Let `γ` be `C¹` and never
-vanish, with `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Then the
+vanish, with `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Then the
 projection `Π(s)` onto `ℝ ∙ γ s` satisfies `σ ‖Π'‖ ≤ K σ^{1/2}` on the whole line for the tail
 weight `σ = TauCeti.tailWeight γ c a` and some constant `K`. -/
 theorem exists_forall_tailWeight_mul_norm_deriv_starProjection_le {γ : ℝ → E} {c a : ℝ}
     (hγ : ContDiff ℝ 1 γ) (hne : ∀ s, γ s ≠ 0) (hc : 0 < c)
-    (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv γ =O[atBot] γ) :
     ∃ K, ∀ s, tailWeight γ c a s * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖ ≤
       K * √(tailWeight γ c a s) := by

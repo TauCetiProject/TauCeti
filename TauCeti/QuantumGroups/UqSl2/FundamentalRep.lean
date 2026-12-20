@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.StarSqrt
 public import TauCeti.QuantumGroups.UqSl2.ClassicalSpecialization.Basic
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.NormalizedBasis
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import Mathlib.Tactic.FieldSimp
 
@@ -27,6 +28,9 @@ basis (`TauCeti.UqSl2.fundamentalRep_one_eq_toMatrixAlgEquiv_basis`), and for re
 representation are the values of the Hopf pairing of `U_q(sl₂)` with the quantum coordinate algebra
 `O_q(SL₂)` on its fundamental matrix, see `TauCeti.QuantumGroups.OqSL2.Pairing`.
 
+At `β = 1`, coordinates in `LadderModule.basis q 1 1` give a `UqSl2 q`-linear equivalence from
+`LadderModule q 1 1` to `Fin 2 → ℂ`, with the action through `fundamentalRep q hq 1`.
+
 The antipode acts on the fundamental representation by the quantum adjugate,
 `ρ(S x) = [[ρ(x)₁₁, -q⁻¹ ρ(x)₀₁], [-q ρ(x)₁₀, ρ(x)₀₀]]`
 (`TauCeti.UqSl2.fundamentalRep_antipode`), matching the antipode of `O_q(SL₂)` on its
@@ -36,6 +40,9 @@ generators.
 
 * `TauCeti.UqSl2.fundamentalRep`: the fundamental representation as an algebra map to `2 × 2`
   matrices.
+* `TauCeti.UqSl2.fundamentalColumnModule`: the named fundamental coordinate action.
+* `TauCeti.UqSl2.fundamentalLadderEquiv`: the `UqSl2 q`-linear equivalence from the positive
+  ladder module at `β = 1` to its two coordinates.
 
 ## Main results
 
@@ -48,6 +55,9 @@ generators.
 * `TauCeti.UqSl2.fundamentalRep_star`: preservation of the compact star structure in a
   unitary normalization.
 * `TauCeti.UqSl2.fundamentalRep_antipode`: the antipode acts by the quantum adjugate.
+* `TauCeti.UqSl2.fundamentalRep_surjective`: the image is the full `2 × 2` matrix algebra.
+* `TauCeti.UqSl2.LadderModule.basis_one_equivFun_smul`: ladder coordinates intertwine the action
+  with `fundamentalRep q hq 1`.
 
 ## References
 
@@ -182,5 +192,89 @@ theorem fundamentalRep_antipode [Fact (q ≠ 0)] (x : UqSl2 q) :
     rw [map_add, map_add, hx, hy, map_add]
     ext i j
     fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- The fundamental representation has the full 2 × 2 matrix algebra as its image. -/
+theorem fundamentalRep_surjective (q : ℂ) (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) :
+    Function.Surjective (fundamentalRep q hq β) := by
+  intro A
+  refine ⟨A 0 0 • (e q * f q) + (A 0 1 * ((β⁻¹ : ℂˣ) : ℂ)) • e q +
+    (A 1 0 * (β : ℂ)) • f q + A 1 1 • (f q * e q), ?_⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [map_add, map_smul, map_mul]
+
+
+noncomputable section
+
+/-- Coordinates in the ladder basis `LadderModule.basis q 1 1` intertwine the fundamental matrix
+action at β=1. -/
+theorem LadderModule.basis_one_equivFun_smul (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+    ∀ (x : UqSl2 q) (v : LadderModule q 1 1),
+    (LadderModule.basis q 1 1).equivFun (x • v) =
+      fundamentalRep q hq 1 x *ᵥ (LadderModule.basis q 1 1).equivFun v := by
+  let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+  intro x v
+  have hm : LinearMap.toMatrixAlgEquiv (LadderModule.basis q 1 1)
+      (LadderModule.rep q 1 1 x) = LinearMap.toMatrix (LadderModule.basis q 1 1)
+        (LadderModule.basis q 1 1) (LadderModule.rep q 1 1 x) := by
+    apply Matrix.ext
+    intro i j
+    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
+  rw [LadderModule.smul_def, fundamentalRep_one_eq_toMatrixAlgEquiv_basis]
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  rw [hm]
+  simpa only [Module.Basis.equivFun_apply] using
+    (LinearMap.toMatrix_mulVec_repr (LadderModule.basis q 1 1)
+      (LadderModule.basis q 1 1) (LadderModule.rep q 1 1 x) v).symm
+
+/-- The action on two coordinates pulled back through the fundamental representation at β = 1.
+Use this structure as a local instance when working with `fundamentalLadderEquiv`. -/
+abbrev fundamentalColumnModule (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+    Module (UqSl2 q) (Fin 2 → ℂ) :=
+  Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
+
+/-- The named fundamental coordinate action is multiplication by its representation matrix. -/
+@[simp] theorem fundamentalColumnModule_smul (q : ℂ) (hq : q - q⁻¹ ≠ 0)
+    (x : UqSl2 q) (w : Fin 2 → ℂ) :
+    letI := fundamentalColumnModule q hq
+    x • w = fundamentalRep q hq 1 x *ᵥ w := rfl
+
+/-- The `UqSl2 q`-linear equivalence from `LadderModule q 1 1` to `Fin 2 → ℂ`, with the action
+through `fundamentalRep q hq 1`, given by coordinates in `LadderModule.basis q 1 1`. -/
+def fundamentalLadderEquiv (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+    letI := fundamentalColumnModule q hq
+    LadderModule q 1 1 ≃ₗ[UqSl2 q] (Fin 2 → ℂ) := by
+  let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+  letI := fundamentalColumnModule q hq
+  exact { (LadderModule.basis q 1 1).equivFun.toAddEquiv with
+    map_smul' := by
+      intro x v
+      rw [fundamentalColumnModule_smul]
+      exact LadderModule.basis_one_equivFun_smul q hq x v }
+
+/-- The action equivalence uses coordinates in the ladder basis `LadderModule.basis q 1 1`. -/
+@[simp] theorem fundamentalLadderEquiv_apply (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+    ∀ (v : LadderModule q 1 1),
+    letI := fundamentalColumnModule q hq
+    fundamentalLadderEquiv q hq v = (LadderModule.basis q 1 1).equivFun v := by
+  let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+  intro v
+  rfl
+
+/-- The inverse action equivalence reconstructs a vector from its coordinates in the ladder basis
+`LadderModule.basis q 1 1`. -/
+@[simp] theorem fundamentalLadderEquiv_symm_apply (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+    ∀ (w : Fin 2 → ℂ),
+    letI := fundamentalColumnModule q hq
+    (fundamentalLadderEquiv q hq).symm w = (LadderModule.basis q 1 1).equivFun.symm w := by
+  let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+  intro w
+  rfl
+
+end
 
 end TauCeti.UqSl2

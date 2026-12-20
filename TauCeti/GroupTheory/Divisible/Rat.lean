@@ -224,7 +224,7 @@ theorem factorialRootsEquiv_symm_apply_val (f : Multiplicative ℚ →* G) (n : 
 
 /-- In an `ℕ`-rootable group every element `x` is the value at `ofAdd 1` of a homomorphism
 `Multiplicative ℚ →* G`, namely `TauCeti.ofFactorialRoots` of `factorialRoots x`. -/
-theorem exists_monoidHom_rat_apply_ofAdd_one [RootableBy G ℕ] (x : G) :
+theorem exists_monoidHom_rat_apply_ofAdd_one [IsRootableBy G ℕ] (x : G) :
     ∃ r : Multiplicative ℚ →* G, r (ofAdd 1) = x :=
   ⟨ofFactorialRoots (factorialRoots x) (factorialRoots_succ_pow x), by simp⟩
 
@@ -239,7 +239,7 @@ theorem forall_exists_monoidHom_rat_apply_ofAdd_one_iff :
     refine ⟨r (ofAdd (n : ℚ)⁻¹), ?_⟩
     dsimp only
     rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (by exact_mod_cast hn)]
-  · let := rootableByOfPowLeftSurj G ℕ fun hn ↦ h _ hn
+  · have := (isRootableBy_iff_pow_surjective G ℕ).2 fun hn ↦ h _ hn
     exact exists_monoidHom_rat_apply_ofAdd_one
 
 /-- If `χ (ofAdd 1) = 1`, then `χ (ofAdd (n : ℚ)⁻¹)` is an `n`-th root of unity. -/

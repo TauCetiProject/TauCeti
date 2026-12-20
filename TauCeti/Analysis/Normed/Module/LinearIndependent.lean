@@ -36,6 +36,6 @@ theorem LinearIndepOn.exists_norm_le_mul_norm_sum_smul {g : κ → E} {s : Set �
     exact Subtype.ext <| funext <| Fintype.linearIndepOn_iff.1 hs a
       (Pi.mem_spanSubset_iff.1 a.property) (by simpa [f, Fintype.linearCombination_apply] using ha)
   obtain ⟨K, -, hK⟩ := (LinearMap.injective_iff_antilipschitz f).1 hf
-  refine ⟨K, K.property, fun a ha ↦ ?_⟩
+  refine ⟨K, K.val_nonneg, fun a ha ↦ ?_⟩
   simpa [dist_eq_norm, f, Fintype.linearCombination_apply] using
     hK.le_mul_dist ⟨a, Pi.mem_spanSubset_iff.2 ha⟩ 0

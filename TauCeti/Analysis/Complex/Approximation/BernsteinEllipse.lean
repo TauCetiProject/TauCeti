@@ -29,7 +29,9 @@ membership criteria for real points `α` with `1 ≤ α` and imaginary points `�
 coefficients and the convergence rate of polynomial approximation (Trefethen, Chapter 8).
 `norm_eval_le_of_mem_bernsteinEllipse` proves Bernstein’s polynomial bound using
 `Complex.exists_one_le_norm_and_joukowski_eq` and the exterior growth estimate
-`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle.
+`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle. The
+ellipse of parameter `1` is empty (`bernsteinEllipse_one`), and the ellipse of parameter `ρ ≥ 1`
+is the union of the ellipses of smaller parameters `s > 1` (`exists_lt_mem_bernsteinEllipse`).
 
 ## References
 
@@ -235,5 +237,27 @@ theorem norm_eval_le_of_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {d : �
   calc
     ‖p.eval ((w + w⁻¹) / 2)‖ ≤ ‖w‖ ^ d * M := p.norm_eval_joukowski_le_of_one_le_norm hp hM hw
     _ ≤ ρ ^ d * M := by gcongr
+
+/-- The sum of the focal distances of any point is at least `2`, the distance between the foci,
+so the Bernstein ellipse of parameter `1` is empty. -/
+@[simp] theorem bernsteinEllipse_one : bernsteinEllipse 1 = ∅ := by
+  ext z
+  simp only [mem_bernsteinEllipse_iff, inv_one, Set.mem_empty_iff_false, iff_false, not_lt]
+  have h := norm_sub_le (z + 1) (z - 1)
+  rw [add_sub_sub_cancel, one_add_one_eq_two, Complex.norm_two] at h
+  linarith only [h]
+
+/-- Every point of the Bernstein ellipse of parameter `ρ ≥ 1` lies in the Bernstein ellipse of
+some parameter `s` with `1 < s < ρ`. -/
+theorem exists_lt_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {z : ℂ}
+    (hz : z ∈ bernsteinEllipse ρ) : ∃ s, 1 < s ∧ s < ρ ∧ z ∈ bernsteinEllipse s := by
+  have hρ1 : 1 < ρ := hρ.lt_of_ne fun h ↦ by simp [← h] at hz
+  rw [mem_bernsteinEllipse_iff] at hz
+  -- `s + s⁻¹` is continuous at `ρ`, so it stays above the focal-distance sum just below `ρ`.
+  have hcont : ContinuousAt (fun s : ℝ ↦ s + s⁻¹) ρ :=
+    continuousAt_id.add (continuousAt_inv₀ (by linarith only [hρ1]))
+  obtain ⟨s, hs, hs1, hsρ⟩ := ((hcont.tendsto.mono_left nhdsWithin_le_nhds).eventually
+    (lt_mem_nhds hz)).and (Ioo_mem_nhdsLT hρ1) |>.exists
+  exact ⟨s, hs1, hsρ, hs⟩
 
 end TauCeti

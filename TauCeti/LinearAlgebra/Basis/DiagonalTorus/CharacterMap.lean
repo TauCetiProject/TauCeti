@@ -42,8 +42,8 @@ endomorphisms of groups of Lie type use:
 * over an infinite field and for an injective parametrization, the character map is unique;
 * if the units of `R` are divisible, as over an algebraically closed field, an endomorphism with an
   injective character map maps the torus onto itself, because a divisible group is an injective
-  `ℤ`-module (Mathlib's `Module.Baer.of_divisible`) and so the dual of an injective map of lattices
-  is surjective;
+  `ℤ`-module (Mathlib's `Module.Baer.of_isDivisibleBy`) and so the dual of an injective map of
+  lattices is surjective;
 * **Lang's equation on the torus**: under the same divisibility hypothesis, if `1 - φ` is
   injective then every torus point is `T u * (F (T u))⁻¹` for some `u`. This holds in particular
   when `φ ^ n = m • 1` for an integer `m ≠ 1`, which covers the `q`-power Frobenius
@@ -208,7 +208,7 @@ theorem torusPointMap_surjective_of_leftInverse [Finite ι]
 divisible**, for instance over an algebraically closed field. The units form a divisible, hence
 injective, `ℤ`-module, so every character of the source lattice, read as a homomorphism into the
 units, extends along `φ`. -/
-theorem torusPointMap_surjective_of_injective [RootableBy Rˣ ℕ]
+theorem torusPointMap_surjective_of_injective [IsRootableBy Rˣ ℕ]
     {φ : (ι → ℤ) →ₗ[ℤ] (κ → ℤ)} (hφ : Function.Injective φ) :
     Function.Surjective (torusPointMap (R := R) φ) := by
   classical
@@ -217,18 +217,16 @@ theorem torusPointMap_surjective_of_injective [RootableBy Rˣ ℕ]
     (LinearMap.ker_eq_bot.mpr hφ)).finite_of_isNoetherian
   have := Fintype.ofFinite ι
   intro s
-  let : DivisibleBy (Additive Rˣ) ℕ :=
-    divisibleByOfSMulRightSurj _ _ fun {n} hn a => by
-      obtain ⟨b, hb⟩ := RootableBy.surjective_pow Rˣ ℕ hn a.toMul
-      exact ⟨Additive.ofMul b, by simpa using congrArg Additive.ofMul hb⟩
-  let : DivisibleBy (Additive Rˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  have : IsDivisibleBy (Additive Rˣ) ℕ := ⟨fun a _ hn =>
+    (IsRootableBy.exists_root a.toMul hn).imp fun _ hb => congrArg Additive.ofMul hb⟩
   -- The values of the characters at `s`, as a homomorphism from the source lattice.
   let g : (ι → ℤ) →+ Additive Rˣ :=
     { toFun χ := Additive.ofMul (torusCharacter s χ)
       map_zero' := by simp
       map_add' χ ψ := by simp [torusCharacter_add] }
   obtain ⟨h, hh⟩ :=
-    (Module.Baer.of_divisible (Additive Rˣ)).extension_property_addMonoidHom φ.toAddMonoidHom hφ g
+    (Module.Baer.of_isDivisibleBy (Additive Rˣ)).extension_property_addMonoidHom φ.toAddMonoidHom
+      hφ g
   -- The extension `h` is the evaluation of characters at the point `u` it determines.
   let u : κ → Rˣ := fun j => (h (Pi.single j 1)).toMul
   have hu (μ : κ → ℤ) : torusCharacter u μ = (h μ).toMul := by
@@ -330,7 +328,7 @@ variable [Group G] {T : (κ → Rˣ) →* G} {F : G →* G} {φ : Module.End ℤ
 /-- **An injective character map makes the endomorphism map the torus onto itself**, when the
 units of `R` are divisible, for instance over an algebraically closed field: the image under `F` of
 the image of `T` is the image of `T`. -/
-theorem IsCharacterMap.map_range_eq [RootableBy Rˣ ℕ] (h : IsCharacterMap T F φ)
+theorem IsCharacterMap.map_range_eq [IsRootableBy Rˣ ℕ] (h : IsCharacterMap T F φ)
     (hφ : Function.Injective φ) : T.range.map F = T.range := by
   rw [MonoidHom.map_range, isCharacterMap_iff_comp.mp h, ← MonoidHom.map_range,
     MonoidHom.range_eq_top.mpr (torusPointMap_surjective_of_injective hφ),
@@ -341,7 +339,7 @@ then every torus point is `T u * (F (T u))⁻¹` for some torus point `T u`: the
 `t ↦ t * F(t)⁻¹` of the torus is surjective. Its character map is `1 - φ`, whose dual is
 surjective. `TauCeti.injective_one_sub_of_pow_eq_smul_one` supplies the hypothesis for the
 Steinberg endomorphisms. -/
-theorem IsCharacterMap.exists_eq_mul_inv [RootableBy Rˣ ℕ] (h : IsCharacterMap T F φ)
+theorem IsCharacterMap.exists_eq_mul_inv [IsRootableBy Rˣ ℕ] (h : IsCharacterMap T F φ)
     (hφ : Function.Injective ⇑(1 - φ)) (s : κ → Rˣ) : ∃ u, T s = T u * (F (T u))⁻¹ := by
   obtain ⟨u, rfl⟩ := torusPointMap_surjective_of_injective hφ s
   refine ⟨u, ?_⟩

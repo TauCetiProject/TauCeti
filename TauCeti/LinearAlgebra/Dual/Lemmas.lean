@@ -513,7 +513,7 @@ theorem forall_dual_apply_mem_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [
     obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := M)
     rw [← hs m, Finsupp.linearCombination_apply]
     exact Submodule.sum_mem _ fun x _ ↦
-      Submodule.smul_mem_smul (h (Finsupp.lapply x ∘ₗ s)) Submodule.mem_top
+      Submodule.smul_mem_smul (h (FunLike.evalLinearMap R (M →₀ R) x ∘ₗ s)) Submodule.mem_top
   · exact φ.apply_mem_of_mem_smul_top hm
 
 end Module
@@ -576,14 +576,14 @@ variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [DecidableEq �
 coordinate on the span of the family. -/
 theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K v) :
     ∃ f : ι → Dual K V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
-  choose f hf using fun i ↦ LinearMap.exists_extend ((Finsupp.lapply i).comp hv.repr)
+  choose f hf using fun i ↦
+    LinearMap.exists_extend ((FunLike.evalLinearMap K (ι →₀ K) i).comp hv.repr)
   refine ⟨f, fun i j ↦ ?_⟩
   have hj : v j ∈ Submodule.span K (Set.range v) := Submodule.subset_span ⟨j, rfl⟩
   have := LinearMap.congr_fun (hf i) ⟨v j, hj⟩
   rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
   rw [this, LinearMap.comp_apply, hv.repr_eq_single j _ rfl,
-    Finsupp.lapply_apply, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
+    FunLike.evalLinearMap_apply, Finsupp.single_apply]
 
 /-- On a finite-dimensional space, a linearly independent family of functionals has a
 **biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/
@@ -732,6 +732,35 @@ theorem exists_bijective_pi_of_iInf_ker_eq_bot [FiniteDimensional K V] (L : ι �
       (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦
         congrFun hx i
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp)).mp hinj⟩
+
+/-- **A finite separating subfamily.** If a linear map `P` has finite-dimensional kernel and a
+family `L` of functionals separates that kernel, then finitely many members of `L` already
+separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
+image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
+not be finite-dimensional, and no cardinality assumption is made on the index type. -/
+theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommGroup U] [Module K U]
+    (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
+    (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
+    ∃ s : Finset ι, ∀ F G : V, P F = P G → (∀ i ∈ s, L i F = L i G) → F = G := by
+  classical
+  set W := LinearMap.ker P with hW
+  let restrict : ι → Dual K W := fun i ↦ (L i).domRestrict W
+  have hker : ⨅ i, LinearMap.ker (restrict i) = ⊥ := by
+    refine le_antisymm (fun x hx ↦ ?_) bot_le
+    rw [Submodule.mem_bot]
+    refine Subtype.ext (hsep x x.property fun i ↦ ?_)
+    exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hx i)
+  obtain ⟨c, hc⟩ := exists_bijective_pi_of_iInf_ker_eq_bot restrict hker
+  refine ⟨Finset.image c Finset.univ, fun F G hP hL ↦ ?_⟩
+  have hmem : F - G ∈ W := by simp [hW, hP]
+  have hpi : LinearMap.pi (restrict ∘ c) ⟨F - G, hmem⟩ = 0 := by
+    funext i
+    simp only [LinearMap.pi_apply, Function.comp_apply, restrict, LinearMap.domRestrict_apply,
+      Pi.zero_apply, map_sub]
+    rw [hL (c i) (Finset.mem_image_of_mem c (Finset.mem_univ i)), sub_self]
+  have hx0 : (⟨F - G, hmem⟩ : W) = 0 :=
+    hc.injective (by simpa only [map_zero] using hpi)
+  exact sub_eq_zero.mp (congrArg Subtype.val hx0)
 
 /-- **Functionals vanishing on a common kernel are finite combinations.** On a finite-dimensional
 space, a functional `f` vanishing wherever all members of a family `L` vanish is a finite linear

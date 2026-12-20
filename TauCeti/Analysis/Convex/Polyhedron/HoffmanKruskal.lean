@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.NonnegSolution
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -155,36 +156,9 @@ private theorem isUnit_det_submatrix_of_integral_extremePoints {A : Matrix m n �
       {y | 0 ≤ y ∧ A.map ((↑) : ℤ → ℝ) *ᵥ y ≤ fun i => (b i : ℝ)},
         ∀ j, ∃ z : ℤ, x j = z)
     {k : ℕ} {f : Fin k → m} {g : Fin k → n} (hf : Injective f) (hg : Injective g)
-    (hdet : (A.submatrix f g).det ≠ 0) : IsUnit (A.submatrix f g).det := by
-  classical
-  let B := A.submatrix f g
-  have hB : IsUnit (B.map ((↑) : ℤ → ℝ)).det := isUnit_det_map_intCast hdet
-  refine (isUnit_iff_isUnit_det B).mp (mulVec_surjective_iff_isUnit.mp fun v => ?_)
-  obtain ⟨w, hw⟩ := mulVec_surjective_iff_isUnit.mpr
-    ((isUnit_iff_isUnit_det _).mpr hB) (fun i => (v i : ℝ))
-  -- Translate a real solution into the nonnegative orthant by an integer vector.
-  let u : Fin k → ℤ := fun j => ⌈-w j⌉
-  let z : Fin k → ℝ := (fun j => (u j : ℝ)) + w
-  have hz : 0 ≤ z := fun j => by
-    dsimp [z, u]
-    linarith [Int.le_ceil (-w j)]
-  have hdz : B.map ((↑) : ℤ → ℝ) *ᵥ z = fun i => ((B *ᵥ u + v) i : ℝ) := by
-    dsimp only [z]
-    rw [mulVec_add, map_intCast_mulVec, hw]
-    ext i
-    simp
-  choose q hq using integral_of_nonneg_solution_submatrix hA hf hg hB hz hdz
-  have hqeq : B *ᵥ q = B *ᵥ u + v := by
-    have hreal : B.map ((↑) : ℤ → ℝ) *ᵥ (fun j => (q j : ℝ)) =
-        fun i => ((B *ᵥ u + v) i : ℝ) := by
-      rw [← funext hq]
-      exact hdz
-    rw [map_intCast_mulVec] at hreal
-    ext i
-    exact_mod_cast congrFun hreal i
-  refine ⟨q - u, ?_⟩
-  rw [mulVec_sub, hqeq]
-  abel
+    (hdet : (A.submatrix f g).det ≠ 0) : IsUnit (A.submatrix f g).det :=
+  isUnit_det_of_forall_nonneg_mulVec_eq_intCast fun _ hz _ hd =>
+    integral_of_nonneg_solution_submatrix hA hf hg (isUnit_det_map_intCast hdet) hz hd
 
 /-- **The Hoffman–Kruskal theorem.** An integer matrix is totally unimodular if and only if
 every vertex of every nonnegative inequality polyhedron with that matrix and an integer

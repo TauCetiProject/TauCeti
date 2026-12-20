@@ -17,8 +17,6 @@ Its derivations are sound because every unit-resolution step is a resolution ste
 
 public section
 
-open Std.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V]

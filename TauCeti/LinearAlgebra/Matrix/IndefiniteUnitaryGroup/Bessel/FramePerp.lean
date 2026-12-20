@@ -44,7 +44,19 @@ def besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K :=
     besselFrameMatrix (K := K) i j = if i = besselFrame j then 1 else 0 := by
   simp [besselFrameMatrix, Matrix.one_apply]
 
+/-- The frame matrix is the identity matrix restricted to the frame columns, the form in which
+`TauCeti.besselFrame_selfGram` is stated. -/
+theorem besselFrameMatrix_eq_submatrix : besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K) =
+    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _) besselFrame := by
+  rw [besselFrameMatrix]
+
 end FrameMatrix
+
+/-- `besselFrame_selfGram` for the frame matrix: its Gram matrix has the single entry `-N`. -/
+theorem besselFrameMatrix_selfGram {R : Type*} [Ring R] [StarRing R] [Fintype κ] {N : R} :
+    (besselFrameMatrix (ϱ := ϱ) (κ := κ))ᴴ * splitGram ϱ (middleGram N) * besselFrameMatrix =
+      single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
+  rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]
 
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
@@ -138,7 +150,7 @@ theorem det_besselFramePairGram {N : K} (hN : star N = N)
     simpa only [Matrix.one_mul, frameGram_one, middleGram_inr_inr] using hZ 1
   rw [besselFramePairGram_def, besselFramePairMatrix_def,
     det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame
-    (isHermitian_splitGram (isHermitian_middleGram hN)) hγ hF hF, hZ,
+    (isHermitian_hyperbolicGram (isHermitian_middleGram hN)) hγ hF hF, hZ,
     besselFrameDiscriminant, sq]
 
 /-- The projection of the common orthogonal complement onto the positive middle coordinates. -/

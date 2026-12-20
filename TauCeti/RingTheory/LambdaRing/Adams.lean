@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.MonoidAlgebra
 public import TauCeti.RingTheory.LambdaRing.UniversalPolynomial
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -34,7 +34,8 @@ so `ψⁿ` is an integral polynomial in `λ¹, …, λⁿ` and no denominator is
 `ψ² x = x² - 2 λ² x` and `ψ³ x = x³ - 3 x λ² x + 3 λ³ x`. Morphisms of pre-λ structures commute
 with Adams operations, a line element `l` has `ψⁿ l = lⁿ`, and the Adams operations of the binomial
 structure are all the identity. In particular Adams operations are not power maps: in binomial `ℤ`,
-`ψ² (-1) = -1`, while in the line-monomial structure of a monoid algebra `ψ² [m] = [m]²`.
+`ψ² (-1) = -1`, while in the line-monomial structure of `ℤ[M]` (more generally, of `A[M]` when `1`
+is a line element of `A`) `ψ² [m] = [m]²`.
 
 The series has no constant term, so `ψ⁰` is the zero map here. An Adams operation `ψ⁰` in the
 sense of an augmented λ-ring, the augmentation followed by a section, needs that extra data and is
@@ -70,7 +71,9 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
 * `TauCeti.PreLambdaStructure.binomial_adamsSeries`,
   `TauCeti.PreLambdaStructure.binomial_adams_apply`: the binomial Adams series is `∑_{n ≥ 1} x tⁿ`,
   so the binomial Adams operations are the identity.
-* `TauCeti.PreLambdaStructure.lineMonomial_adams`: in the line-monomial structure,
+* `TauCeti.PreLambdaStructure.lineMonomial_adams_single`: in the line-monomial structure on
+  `A[M]`, `ψⁿ (a [m]) = ψⁿ(a) [mⁿ]`.
+* `TauCeti.PreLambdaStructure.lineMonomial_adams`: in the line-monomial structure on `ℤ[M]`,
   `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for `n ≥ 1`.
 
 ## References
@@ -319,21 +322,49 @@ theorem binomial_adams_apply {n : ℕ} (hn : n ≠ 0) (x : R) : (binomial R).ada
 
 end Binomial
 
-/-- In the line-monomial structure on a monoid algebra, `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for
-`n ≥ 1`. -/
+/-- The Adams series, in the line-monomial structure, of a coefficient `a` placed at a monomial
+`[m]` is the Adams series of `a` with `t` rescaled by `[m]`. -/
+theorem adamsSeries_lineMonomial_single {A M : Type*} [CommRing A] [CommMonoid M]
+    {Λ : PreLambdaStructure A} (m : M) (a : A) :
+    (lineMonomial Λ M).adamsSeries (MonoidAlgebra.single m a) =
+      rescale (MonoidAlgebra.of A M m)
+        (PowerSeries.map MonoidAlgebra.singleOneRingHom (Λ.adamsSeries a)) := by
+  -- Rescaling `t` by `[m]` commutes with `t ↦ -t` and with the derivation `t d/dt`.
+  have h : rescale (-1) ((lineMonomial Λ M).totalSeries (MonoidAlgebra.single m a)) =
+      rescale (MonoidAlgebra.of A M m)
+        (PowerSeries.map MonoidAlgebra.singleOneRingHom (rescale (-1) (Λ.totalSeries a))) := by
+    rw [totalSeries_lineMonomial_single, rescale_rescale, mul_comm, ← rescale_rescale,
+      ← rescale_map, map_neg, map_one]
+  rw [eq_comm, eq_adamsSeries_iff, h, ← map_mul, ← map_mul, rescale_totalSeries_mul_adamsSeries]
+  simp only [map_neg, map_mul (PowerSeries.map _), map_X, ← derivative_map,
+    rescale_X_mul_derivative]
+
+/-- In the line-monomial structure on `A[M]`, `ψⁿ (a [m]) = ψⁿ(a) [mⁿ]`. -/
+@[simp]
+theorem lineMonomial_adams_single {A M : Type*} [CommRing A] [CommMonoid M]
+    {Λ : PreLambdaStructure A} (n : ℕ) (m : M) (a : A) :
+    (lineMonomial Λ M).adams n (MonoidAlgebra.single m a) =
+      MonoidAlgebra.single (m ^ n) (Λ.adams n a) := by
+  rw [adams_apply, adamsSeries_lineMonomial_single, coeff_rescale]
+  simp [MonoidAlgebra.of_apply, MonoidAlgebra.single_pow]
+
+/-- In the line-monomial structure on `ℤ[M]`, `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for `n ≥ 1`. -/
 theorem lineMonomial_adams {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0)
     (x : MonoidAlgebra ℤ M) :
-    (lineMonomial M).adams n x = ∑ m ∈ x.coeff.support, x.coeff m • MonoidAlgebra.of ℤ M m ^ n := by
+    (lineMonomial (binomial ℤ) M).adams n x =
+      ∑ m ∈ x.coeff.support, x.coeff m • MonoidAlgebra.of ℤ M m ^ n := by
   conv_lhs => rw [← MonoidAlgebra.sum_coeff_single x, Finsupp.sum]
   refine (map_sum _ _ _).trans (sum_congr rfl fun m _ => ?_)
-  rw [← (isLine_lineMonomial_of m).adams_eq_pow hn, ← map_zsmul]
-  congr 1
-  simp [MonoidAlgebra.of_apply]
+  rw [lineMonomial_adams_single, binomial_adams_apply hn]
+  simp [MonoidAlgebra.of_apply, MonoidAlgebra.single_pow]
 
-/-- In the line-monomial structure on a monoid algebra, `ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
-theorem lineMonomial_adams_of {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0) (m : M) :
-    (lineMonomial M).adams n (MonoidAlgebra.of ℤ M m) = MonoidAlgebra.of ℤ M (m ^ n) := by
-  simp [lineMonomial_adams hn, MonoidAlgebra.of_apply]
+/-- In the line-monomial structure on a monoid algebra over a ring in which `1` is a line element,
+`ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
+theorem lineMonomial_adams_of {A M : Type*} [CommRing A] [CommMonoid M] {Λ : PreLambdaStructure A}
+    (h : Λ.IsLine 1) {n : ℕ} (hn : n ≠ 0) (m : M) :
+    (lineMonomial Λ M).adams n (MonoidAlgebra.of A M m) = MonoidAlgebra.of A M (m ^ n) := by
+  rw [MonoidAlgebra.of_apply, lineMonomial_adams_single, h.adams_eq_pow hn, one_pow,
+    MonoidAlgebra.of_apply]
 
 end PreLambdaStructure
 

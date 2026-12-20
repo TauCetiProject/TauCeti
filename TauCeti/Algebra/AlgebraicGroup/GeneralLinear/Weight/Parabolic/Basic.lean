@@ -32,6 +32,9 @@ block-triangular invertible matrix is block triangular.
 * `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_toIdeal_fg`: it is finitely generated.
 * `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_toIdeal_le_ker`: a coordinate morphism
   kills this ideal as soon as it kills every forbidden coordinate.
+* `TauCeti.GeneralLinear.blockTriangular_map_weightParabolicCoordinateMap_genericMatrix`:
+  restricted to the weight parabolic, the generic matrix is block triangular; it is lower
+  triangular for a strictly increasing ranking.
 * `TauCeti.GeneralLinear.weightParabolicGroupScheme`: the resulting closed subgroup scheme.
 * `TauCeti.GeneralLinear.weightParabolicInclusion`: its closed immersion into `GL_N`.
 * `TauCeti.GeneralLinear.weightParabolicPoints`: the matrix-valued points over any commutative
@@ -247,6 +250,22 @@ theorem weightParabolicCoordinateMap_X (w : Fin N → α) {i j : Fin N}
   rw [weightParabolicCoordinateMap_apply, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.Quotient.eq_zero_iff_mem, weightParabolicDefiningHopfIdeal_toIdeal]
   exact Ideal.subset_span (X_mem_weightParabolicRelationSet R w hij)
+
+/-- Restricted to the weight parabolic of a ranking `w`, the generic matrix is block triangular
+for the opposite ranking: its entry `(i, j)` vanishes whenever `w i < w j`. -/
+theorem blockTriangular_map_weightParabolicCoordinateMap_genericMatrix (w : Fin N → α) :
+    ((genericMatrix R N).map (weightParabolicCoordinateMap R w).hom).BlockTriangular
+      (OrderDual.toDual ∘ w) := fun i j hij ↦ by
+  rw [Matrix.map_apply, genericMatrix_apply]
+  exact weightParabolicCoordinateMap_X R w (OrderDual.toDual_lt_toDual.mp hij)
+
+/-- Restricted to the weight parabolic of a strictly increasing ranking `w`, the generic matrix
+is lower triangular. -/
+theorem isLowerTriangular_map_weightParabolicCoordinateMap_genericMatrix {w : Fin N → α}
+    (hw : StrictMono w) :
+    ((genericMatrix R N).map (weightParabolicCoordinateMap R w).hom).IsLowerTriangular :=
+  fun _ _ hij ↦ blockTriangular_map_weightParabolicCoordinateMap_genericMatrix R w
+    (OrderDual.toDual_lt_toDual.mpr (hw (OrderDual.toDual_lt_toDual.mp hij)))
 
 /-- The affine group scheme represented by the weight-parabolic coordinate Hopf algebra. -/
 noncomputable abbrev weightParabolicGroupScheme (w : Fin N → α) :=

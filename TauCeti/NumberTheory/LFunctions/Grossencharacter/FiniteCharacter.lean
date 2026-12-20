@@ -203,8 +203,7 @@ theorem finiteCharacterK_eq_one_of_residueHom_eq_one (χ : Grossencharacter K �
   have hx₀ : IsCongrOne 𝔪₀ (x : Kˣ) :=
     (isCongrOne_iff_residueHom_eq_one_of_finitePart_eq (𝔪 := 𝔪₀) (𝔫 := 𝔪) rfl x.property).mpr
       ⟨hx, by simp [𝔪₀]⟩
-  have hx𝔣 : IsCongrOne
-      ⟨χ.toHeckeCharacter.finiteConductor, χ.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩ (x : Kˣ) :=
+  have hx𝔣 : IsCongrOne χ.toHeckeCharacter.conductorModulus (x : Kˣ) :=
     hx₀.mono χ.mk_finiteConductor_dvd_mk_finitePart
   -- There the ideal character of `(x)` is the inverse of the archimedean value.
   have harg : NumberFieldArithmetic.idealsAwayInclusion K
@@ -501,8 +500,7 @@ Hecke character at the principal ideal it generates. -/
 private theorem exists_finiteCharacterK_eq_idealCharacter (χ : Grossencharacter K 𝔪)
     (x : primeToSubgroup 𝔪) :
     ∃ hx : toPrincipalIdeal (𝓞 K) K (x : Kˣ) ∈
-        idealsPrimeTo ⟨χ.toHeckeCharacter.finiteConductor,
-          χ.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩,
+        idealsPrimeTo χ.toHeckeCharacter.conductorModulus,
       χ.finiteCharacterK x = χ.toHeckeCharacter.idealCharacter ⟨_, hx⟩ *
         ∏ w : InfinitePlace K, χ.toHeckeCharacter.infiniteComponent w
           (Units.map (algebraMap K w.Completion).toMonoidHom x) := by
@@ -558,8 +556,7 @@ the Hecke character on the principal idele of `x`
 theorem finiteCharacterK_eq_prod_finiteComponent_inv (χ : Grossencharacter K 𝔪)
     (x : primeToSubgroup 𝔪) :
     χ.finiteCharacterK x =
-      (∏ v ∈ (⟨χ.toHeckeCharacter.finiteConductor, χ.toHeckeCharacter.finiteConductor_ne_bot,
-          ∅⟩ : Modulus K).support,
+      (∏ v ∈ χ.toHeckeCharacter.conductorModulus.support,
         χ.toHeckeCharacter.finiteComponent v
           (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom (x : Kˣ)))⁻¹ := by
   set I := NumberFieldArithmetic.idealsAwayInclusion K
@@ -568,8 +565,8 @@ theorem finiteCharacterK_eq_prod_finiteComponent_inv (χ : Grossencharacter K �
   have hI : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = toPrincipalIdeal (𝓞 K) K (x : Kˣ) := by
     rw [NumberFieldArithmetic.coe_idealsAwayInclusion,
       NumberFieldArithmetic.coe_principalIdealAway]
-  have hmem : toPrincipalIdeal (𝓞 K) K (x : Kˣ) ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.finiteConductor, χ.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩ :=
+  have hmem : toPrincipalIdeal (𝓞 K) K (x : Kˣ) ∈
+      idealsPrimeTo χ.toHeckeCharacter.conductorModulus :=
     hI ▸ I.property
   rw [finiteCharacterK_apply, ← hIdef, show I = ⟨_, hmem⟩ from Subtype.ext hI,
     HeckeCharacter.idealCharacter_apply_toPrincipalIdeal_eq_prod_inv_mul_prod_inv,
@@ -676,8 +673,7 @@ private theorem le_pow_conductorExponent_of_residueCharacter_eq_one (χ : Grosse
       χ.residueCharacter (Ideal.Quotient.mk 𝔪.finitePart u) = 1)
     (v : HeightOneSpectrum (𝓞 K)) :
     𝔫 ≤ v.asIdeal ^ χ.toHeckeCharacter.conductorExponent v := by
-  set 𝔣 : Modulus K :=
-    ⟨χ.toHeckeCharacter.finiteConductor, χ.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩
+  set 𝔣 : Modulus K := χ.toHeckeCharacter.conductorModulus
   have h𝔫ne : 𝔫 ≠ ⊥ := fun h0 ↦ 𝔪.finitePart_ne_bot (le_bot_iff.mp (h0 ▸ h𝔫))
   refine ((HeightOneSpectrum.le_count_associates_iff_le_pow v h𝔫ne _).mp le_rfl).trans
     (Ideal.pow_le_pow_right ?_)

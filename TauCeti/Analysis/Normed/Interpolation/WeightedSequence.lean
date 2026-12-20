@@ -321,7 +321,7 @@ private theorem exists_decomposition (hs : s = (1 - θ) * s₀ + θ * s₁) {t :
       Memℓp f q' :=
     (memℓp_gen (p := 1) (by simpa using hf)).of_exponent_ge Fact.out
   refine ⟨⟨f₀, hmem hf₀⟩, ⟨f₁, hmem hf₁⟩, funext fun j ↦ ?_, ?_⟩
-  · simp only [Pi.add_apply, weightedLp_embed₀_apply, weightedLp_embed₁_apply, f₀, f₁]
+  · simp only [Pi.add_apply, weightedLp_embed₀_apply, weightedLp_embed₁_apply, lp.coe_mk, f₀, f₁]
     split_ifs <;> simp [inv_smul_smul₀ (weight_ne_zero (𝕜 := 𝕜) _)]
   · calc ‖(⟨f₀, hmem hf₀⟩ : lp (fun _ : ℕ ↦ A) q₀)‖ + t * ‖(⟨f₁, hmem hf₁⟩ : lp _ q₁)‖
         ≤ ∑' j, ‖f₀ j‖ + t * ∑' j, ‖f₁ j‖ := by
@@ -643,10 +643,10 @@ private def toWeightedLp (hs : s₀ ≠ s₁) (hθ : θ ∈ Ioo 0 1) :
       (weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed (toSumₗ u) j,
     (mem_kMethod_weightedLp_iff hs hθ Fact.out).1 (toSumₗ_mem u)⟩
   map_add' u v := lp.ext <| funext fun j ↦ by
-    rw [lp.coeFn_add, Pi.add_apply]
+    rw [FunLike.coe_add, Pi.add_apply]
     simp [smul_add]
   map_smul' c u := lp.ext <| funext fun j ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply]
     simp [smul_comm c]
 
 private theorem toWeightedLp_apply (hs : s₀ ≠ s₁) (hθ : θ ∈ Ioo 0 1)

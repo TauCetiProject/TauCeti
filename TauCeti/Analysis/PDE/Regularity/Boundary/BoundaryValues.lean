@@ -53,6 +53,14 @@ Lipschitz domain has such an exterior density.
 This is the case of a right-hand side in divergence form and Lipschitz boundary values of the
 global Hölder estimate of Gilbarg–Trudinger, Theorem 8.29.
 
+Dividing `a` and `F` by `λ` leaves the weak solutions unchanged and normalizes the ellipticity
+constants to `1` and `Λ / λ`. So the zero-boundary-value estimate and the estimate on a bounded
+Lipschitz domain also hold with `α₀` and `C` depending on the ellipticity constants only through a
+bound `ratio` for `Λ / λ`, uniformly over all `λ > 0`:
+`exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff_divergence_of_le_mul`
+and `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_divergence_of_le_mul`. The boundary
+values are not divided by `λ`, since they scale like the solution.
+
 ## The argument
 
 For zero boundary values three estimates already proved are combined: Stampacchia's maximum
@@ -91,20 +99,6 @@ namespace PDE
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
-
-/-- The bookkeeping of the constant: with the global bound `M = C_b N P / λ` and the decay constant
-`N' = C_d (M + Q N / λ)`, the constant `C R^(-α) (M + N' + Q N / λ)` of the covering step is at most
-`C (1 + C_d) (1 + C_b) R^(-α) (P + Q) N / λ`. -/
-private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q N lam : ℝ} (hC : 0 ≤ C)
-    (hCb : 0 ≤ Cb) (hCd : 0 ≤ Cd) (hR : 0 ≤ R) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hN : 0 ≤ N)
-    (hlam : 0 < lam) :
-    C * R ^ (-α) * (Cb * N / lam * P + Cd * (Cb * N / lam * P + Q * N / lam) + Q * N / lam) ≤
-      C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * N / lam := by
-  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
-  calc C * R ^ (-α) * (Cb * N / lam * P + Cd * (Cb * N / lam * P + Q * N / lam) + Q * N / lam)
-      = C * R ^ (-α) * (1 + Cd) * ((Cb * P + Q) * (N / lam)) := by ring
-    _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (N / lam)) := by gcongr
-    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * N / lam := by ring
 
 /-- **The global Hölder estimate for the Dirichlet problem with a divergence datum, under an
 exterior density condition.** Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is
@@ -165,10 +159,9 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   set N₀ := (eLpNorm F q (mu.restrict Omega)).toReal
   set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ ((Fintype.card ι : ℝ)⁻¹ - (q : ℝ)⁻¹)
   set Q := R ^ (1 - (Fintype.card ι : ℝ) / q)
-  set M := Cb * N₀ / lam * P
+  set M := Cb * N₀ / lam * P with hM
   set N := Cd * (M + Q * N₀ / lam) with hN
-  have hM0 : 0 ≤ M := by positivity
-  have hN0 : 0 ≤ N := by positivity
+  obtain ⟨hM0, hN0⟩ : 0 ≤ M ∧ 0 ≤ N := ⟨by positivity, by positivity⟩
   -- Stampacchia's global bound `|u| ≤ M`.
   have hbound : ∀ᵐ x ∂mu.restrict Omega, |W1p.value u x| ≤ M :=
     hbd (u := ⟨u, hu0⟩) (c := 0) (gamma := 0) hfin h ha aestronglyMeasurable_zero (by simp)
@@ -179,9 +172,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
         |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ (α : ℝ) := fun z hz ρ hρ hρR => by
     have hle : mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z R) ≤
         mu.restrict Omega := Measure.restrict_mono inter_subset_left le_rfl
-    have hloc : (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
-        ball z R))).toReal ≤ N₀ :=
-      ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hle)
+    have hloc : _ ≤ N₀ := ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hle)
     filter_upwards [hdecay h ha (hF.mono_measure hle) hu0 (fun v _ => hu v) hR
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hbound) (hext z hz) hρ hρR]
       with x hx
@@ -193,8 +184,69 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_rpow_mul_add_add_div_le hC.le hCb.le hCd.le hR.le (by positivity) (by positivity)
-    ENNReal.toReal_nonneg hlam
+  convert mul_add_add_le_mul_one_add_mul_one_add (K := C * R ^ (-(α : ℝ))) (T := N₀ / lam)
+    (Cb := Cb) (Cd := Cd) (P := P) (Q := Q) (M := M) (N := N) (by positivity) (by positivity)
+    hCb.le (by linarith) (by positivity) (by positivity) (by rw [hM, mul_div_assoc])
+    (by rw [hN, mul_div_assoc]) using 1 <;> ring
+
+/-- **The global Hölder estimate for the Dirichlet problem with a divergence datum, under an
+exterior density condition, normalized by the ellipticity constant.** Let `n ≥ 1` be the dimension,
+fix a bound `ratio` for the ellipticity ratio and a proportion `θ > 0`. There is an exponent
+`α₀ > 0`, depending only on `ratio`, `θ`, `n` and the normalization of the additive Haar measure
+`mu`, with the following property. Let `q > 2` with `q > n`, and let `0 < α < α₀` with
+`α < 1 - n/q`. There is `C > 0`, depending only on these quantities, such that the following holds.
+Let `Ω` be open with finite measure, let `a` be measurable and uniformly elliptic on `Ω` with
+constants `λ ≤ Λ ≤ ratio · λ`, let `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹₀(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`. Suppose that the complement of `Ω` fills the proportion `θ` of every ball
+`B(z, s)` with `z ∉ Ω` and `0 < s ≤ R`. Then the precise representative of the extension of `u` by
+zero is Hölder continuous on the whole space with exponent `α` and constant
+
+`C R^(-α) (|Ω|^(1/n - 1/q) + R^(1 - n/q)) ‖F‖_{L^q(Ω)} / λ`.
+
+Compare
+`TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff_divergence`,
+whose `α₀` and `C` depend on `λ` and `Λ` separately. -/
+theorem
+exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff_divergence_of_le_mul
+    [Nonempty ι] (ratio : ℝ) {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {u : W1p mu Omega 2} {R : ℝ},
+      mu (Omega : Set (EuclideanSpace ℝ ι)) ≠ ∞ →
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp F q (mu.restrict Omega) →
+      u ∈ w1p0Submodule mu Omega 2 →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
+      0 < R →
+      (∀ z ∉ (Omega : Set (EuclideanSpace ℝ ι)), ∀ s, 0 < s → s ≤ R →
+        θ * mu.real (ball z s) ≤ mu.real (ball z s \ (Omega : Set (EuclideanSpace ℝ ι)))) →
+      HolderWith (C * R ^ (-(α : ℝ)) *
+          (mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^
+              ((Fintype.card ι : ℝ)⁻¹ - (q : ℝ)⁻¹) + R ^ (1 - (Fintype.card ι : ℝ) / q)) *
+            (eLpNorm F q (mu.restrict Omega)).toReal / lam).toNNReal α
+        (preciseRepresentative mu
+          ((Omega : Set (EuclideanSpace ℝ ι)).indicator (W1p.value u))) := by
+  obtain ⟨α₀, hα₀, H⟩ :=
+    exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff_divergence
+      (mu := mu) (lam := 1) (Lam := ratio) hθ
+  refine ⟨α₀, hα₀, fun {q} hq hqn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hq hqn hα hαα₀ hαγ
+  refine ⟨C, hC, fun {lam Lam Omega a F u R} hfin h hratio ha hF hu0 hu hR hext => ?_⟩
+  have hlam := h.pos
+  -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a` and `λ⁻¹ F`.
+  have key := H hfin (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hF.const_smul lam⁻¹)
+    hu0 (fun v => by
+      simpa using energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) lam⁻¹
+        ((hu v).trans (by simp))) hR hext
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le, div_one] at key
+  convert key using 3
+  ring
 
 /-- The energy form against boundary values `g` whose value is `K₁`-Lipschitz on `Ω`: there is a
 field `D`, namely `a ∇g`, with `|D| ≤ Λ K₁` on `Ω` and `a(g, v) = ∫_Ω D · ∇v` for every
@@ -468,5 +520,59 @@ theorem exists_ae_eq_and_holderOnWith_divergence [Nonempty ι]
         exact mul_add_mul_add_add_le (by positivity) hB (by positivity) K₀.coe_nonneg
           K₁.coe_nonneg
     _ = _ := by ring
+
+/-- **The global Hölder estimate for the Dirichlet problem with Lipschitz boundary values and a
+divergence datum on a bounded Lipschitz domain, normalized by the ellipticity constant.** Let
+`Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and fix a bound `ratio` for the ellipticity ratio.
+There is an exponent `α₀ > 0`, depending only on `Ω`, `ratio` and the normalization of the additive
+Haar measure `mu`, with the following property. Let `q > 2` with `q > n`, and let `0 < α < α₀`
+with `α < 1 - n/q`. There is `C > 0`, depending only on these quantities, such that the following
+holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, let
+`F ∈ L^q(Ω; ℝⁿ)`, and let `G` be bounded by `K₀` and `K₁`-Lipschitz on `Ω`. Let `u ∈ H¹(Ω)` be a
+weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` with `u - g ∈ H¹₀(Ω)` for some `g ∈ H¹(Ω)` whose value is
+`G` almost everywhere on `Ω`. Then `u` agrees almost everywhere on `Ω` with a function that is
+`α`-Hölder on `Ω` with constant `C (‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`.
+
+The boundary values `G` are not divided by `λ`: they scale like the solution. Compare
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_divergence`, whose `α₀` and `C` depend on `λ`
+and `Λ` separately. -/
+theorem exists_ae_eq_and_holderOnWith_divergence_of_le_mul [Nonempty ι]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
+      {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp F q (mu.restrict Omega) →
+      u - g ∈ w1p0Submodule mu Omega 2 →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
+      W1p.value g =ᵐ[mu.restrict Omega] G →
+      LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+      ∃ v : EuclideanSpace ℝ ι → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
+        HolderOnWith (C * ((eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal
+          α v Omega := by
+  obtain ⟨α₀, hα₀, H⟩ :=
+    exists_ae_eq_and_holderOnWith_divergence (mu := mu) hΩ hb (lam := 1) (Lam := ratio)
+  refine ⟨α₀, hα₀, fun {q} hq hqn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hq hqn hα hαα₀ hαγ
+  refine ⟨C, hC, fun {lam Lam a F u g G K₀ K₁} h hratio ha hF hug hu hgG hG hG0 => ?_⟩
+  have hlam := h.pos
+  -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a` and `λ⁻¹ F`.
+  have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hug
+    (fun v => by
+      simpa using energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) lam⁻¹
+        ((hu v).trans (by simp))) hgG hG hG0
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le, div_one] at key
+  obtain ⟨v, hv, hvH⟩ := key
+  refine ⟨v, hv, hvH.mono_const (Real.toNNReal_le_toNNReal (le_of_eq ?_))⟩
+  ring
 
 end Set.IsLipschitzDomain

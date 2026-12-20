@@ -17,6 +17,7 @@ import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
@@ -39,8 +40,10 @@ with symmetric real part and positive Riemann form `E_B`
 `E_B (Q y, Q z) = Tr_{E/ℚ} (ξ zᴴ β_Y y)` for `y, z ∈ Eⁿ`. As `Eⁿ` spans `(E ⊗ ℝ)ⁿ` over `ℝ`
 (`TauCeti.CMType.span_range_vecEmbedding`) and `E_B` is real bilinear, this determines `E_B` on
 `V`, as the real bilinear extension of the trace form, which is the form
-`Σ_{φ ∈ Φ} 2 Re (φ(ξ) φ(z)ᴴ φ(β_Y) φ(y))` on `(E ⊗ ℝ)ⁿ` (this last description is not
-formalized here).
+`Σ_{φ ∈ Φ} 2 Re (φ(ξ) φ(z)ᴴ φ(β_Y) φ(y))` on `(E ⊗ ℝ)ⁿ`
+(`TauCeti.PolarizedPeriodMap.riemannForm_periodMap_eq_finsum`, in
+`TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.SignedFrame`, which needs the type
+trace of `Φ`).
 
 For a subgroup `S ⊆ T_n` let `Λ_S = Q {y ∈ Eⁿ : [y]_g ∈ S}`
 (`TauCeti.PolarizedPeriodMap.latticeOver`); `Λ_0` is the *period lattice*. Then:

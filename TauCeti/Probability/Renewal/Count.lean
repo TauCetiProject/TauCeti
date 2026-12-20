@@ -18,12 +18,14 @@ Zero increments are allowed, so genuine arrivals at zero are retained.
 
 On a nonexplosive path the natural count agrees with the extended count `renewalCount` and
 satisfies the inverse relations with `arrival`. In particular it can be used as an arrival
-index when defining the excess waiting time. Increments that agree almost everywhere have natural
-counts that agree almost everywhere, simultaneously at all times, so the natural count is almost
-everywhere measurable when the increments are. For nondegenerate i.i.d. increments the two
-counts agree almost surely, simultaneously at all times. Whenever nonexplosion holds almost
-surely, any other natural-valued version agreeing on the nonexplosion event has the same
-process law. The process law also transfers to the canonical product realization of the increments.
+index when defining the excess waiting time. From the first arrival `T 0` on, it is one more than
+the count of the shifted increments `T 1, T 2, …` at the time elapsed since `T 0`. Increments
+that agree almost everywhere have natural counts that agree almost everywhere, simultaneously at
+all times, so the natural count is almost everywhere measurable when the increments are. For
+nondegenerate i.i.d. increments the two counts agree almost surely, simultaneously at all times.
+Whenever nonexplosion holds almost surely, any other natural-valued version agreeing on the
+nonexplosion event has the same process law. The process law also transfers to the canonical
+product realization of the increments.
 
 ## References
 
@@ -141,6 +143,27 @@ lemma lt_arrival_renewalCountNat_succ {ω : Ω}
     t < arrival T (renewalCountNat T t ω + 1) ω :=
   (renewalCountNat_eq_iff hω |>.1 rfl).2
 
+/-- Before the first arrival the count is zero, also on explosive paths. -/
+lemma renewalCountNat_eq_zero_of_lt {ω : Ω} {t : ℝ≥0} (ht : t < T 0 ω) :
+    renewalCountNat T t ω = 0 := by
+  by_cases hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop
+  · exact (renewalCountNat_eq_iff hω).2 ⟨by simp, by simpa [arrival_succ] using ht⟩
+  · simp [hω]
+
+/-- **First-arrival decomposition of the count.** On a nonexplosive path, from the first arrival
+`T 0` on, the count is one more than the count of the shifted increments `T 1, T 2, …` at the
+time elapsed since `T 0`. -/
+lemma renewalCountNat_eq_renewalCountNat_sub_add_one {ω : Ω}
+    (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) {t : ℝ≥0} (ht : T 0 ω ≤ t) :
+    renewalCountNat T t ω = renewalCountNat (fun n ↦ T (n + 1)) (t - T 0 ω) ω + 1 := by
+  obtain ⟨h₁, h₂⟩ := (renewalCountNat_eq_iff (tendsto_arrival_succ_atTop_iff.2 hω)).1
+    (rfl : renewalCountNat (fun n ↦ T (n + 1)) (t - T 0 ω) ω = _)
+  refine (renewalCountNat_eq_iff hω).2 ⟨?_, ?_⟩
+  · rw [Nat.add_comm, arrival_add T 1]
+    simpa [arrival_succ, Nat.add_comm _ 1] using (le_tsub_iff_left ht).1 h₁
+  · rw [Nat.add_comm, arrival_add T 1]
+    simpa [arrival_succ, Nat.add_comm _ 1] using (tsub_lt_iff_left ht).1 h₂
+
 variable (T)
 
 /-- The natural count is nondecreasing, including on explosive paths. -/
@@ -194,13 +217,25 @@ lemma renewalCountNat_comp {Ω' : Type*} (f : Ω' → Ω) (t : ℝ≥0) (ω : Ω
 
 variable {T} [MeasurableSpace Ω]
 
+open scoped Classical in
+/-- The natural-valued count is jointly measurable in the time and the sample point. -/
+@[fun_prop]
+lemma measurable_uncurry_renewalCountNat (hT : ∀ n, Measurable (T n)) :
+    Measurable (Function.uncurry (renewalCountNat T)) := by
+  have h : Function.uncurry (renewalCountNat T) = fun p : ℝ≥0 × Ω ↦
+      if Tendsto (fun n ↦ arrival T n p.2) atTop atTop then
+        ⌊(Function.uncurry (renewalCount T) p).toReal⌋₊ else 0 :=
+    funext fun p ↦ renewalCountNat_def T p.1 p.2
+  rw [h]
+  exact Measurable.ite ((measurableSet_tendsto atTop (measurable_arrival hT)).preimage
+    measurable_snd) (measurable_uncurry_renewalCount hT).ennreal_toReal.nat_floor
+    measurable_const
+
 /-- The natural-valued count is measurable. -/
 @[fun_prop]
 lemma measurable_renewalCountNat (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) :
-    Measurable (renewalCountNat T t) := by
-  simp only [funext (renewalCountNat_def T t)]
-  exact Measurable.ite (measurableSet_tendsto atTop (measurable_arrival hT))
-    (measurable_renewalCount hT t).ennreal_toReal.nat_floor measurable_const
+    Measurable (renewalCountNat T t) :=
+  (measurable_uncurry_renewalCountNat hT).comp measurable_prodMk_left
 
 variable {P : Measure Ω}
 

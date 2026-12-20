@@ -27,7 +27,9 @@ where `s = 3^(m+1)`. In particular the fixed upper-unitriangular points form a s
 the positive simple-root subgroups. This is the twisted root group of the Ree group: together
 with the torus of `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Torus` it is the input for the
 Borel subgroup and the Bruhat cells of the rank-one twisted BN-pair, none of which is constructed
-here.
+here: they are in `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Borel`,
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Bruhat` and
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem`.
 
 The matrix of the point with parameters `(x, y, z)` is the three-parameter normal form
 `TauCeti.G2ShortRoot.reeUnipotentMatrix` for the `3^m`-power endomorphism of the algebraic
@@ -243,13 +245,11 @@ theorem mem_fixedUnipotentSubgroup_iff_exists (g : d.FixedPoints) :
     have hN := eq_crossUnipotentMatrix_of_preservesG2Cross h2 hg
       (preservesG2Cross_of_mem_points (g : d.AmbientGroup).property)
     -- Its entries lie in the fixed field, since the Steinberg map squares to the Frobenius.
-    have hF : ∀ r c, M r c ∈ d.val.fixedField := by
-      refine (d.mem_fixedSubgroup_frobenius_iff g).mp (mem_fixedSubgroup.mpr ?_)
-      rw [← d.steinberg_steinberg, mem_fixedSubgroup.mp g.property, mem_fixedSubgroup.mp g.property]
+    have hF : ∀ r c, M r c ∈ d.val.fixedField := d.coe_apply_mem_fixedField g
     -- It is fixed by the twisted special isogeny.
-    have hS := d.coe_steinberg g
-    rw [mem_fixedSubgroup.mp g.property, ← hM, hN] at hS
-    have hR := eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq _ hS.symm
+    have hS := d.g2SpecialIsogeny_map_coe g
+    rw [← hM, hN] at hS
+    have hR := eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq _ hS
     exact ⟨⟨_, hF 0 1⟩, ⟨_, hF 0 2⟩, ⟨_, hF 3 6⟩, Subtype.ext (Subtype.ext (Units.ext (by
       rw [coe_fixedUnipotent, ← hR, ← hN])))⟩
   · rintro ⟨x, y, z, rfl⟩
@@ -277,5 +277,22 @@ theorem natCard_fixedUnipotentSubgroup :
 theorem isPGroup_fixedUnipotentSubgroup : IsPGroup 3 d.fixedUnipotentSubgroup :=
   IsPGroup.of_card (n := d.val.fieldExponent * 3) <| by
     rw [natCard_fixedUnipotentSubgroup, d.fieldOrder_eq_three_pow, pow_mul]
+
+/-- The unipotent subgroup of the Ree fixed-point group is finite, being of order `q³`. -/
+instance finite_fixedUnipotentSubgroup : Finite d.fixedUnipotentSubgroup :=
+  Nat.finite_of_card_ne_zero <| by
+    rw [natCard_fixedUnipotentSubgroup]
+    exact pow_ne_zero _ d.val.fieldOrder_pos.ne'
+
+/-- The unipotent subgroup of the Ree fixed-point group is solvable, being a finite `3`-group. -/
+instance isSolvable_fixedUnipotentSubgroup : Group.IsSolvable d.fixedUnipotentSubgroup := by
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have := d.isPGroup_fixedUnipotentSubgroup.isNilpotent
+  infer_instance
+
+/-- The unipotent subgroup of the Ree fixed-point group is not trivial. -/
+theorem fixedUnipotentSubgroup_ne_bot : d.fixedUnipotentSubgroup ≠ ⊥ := fun h ↦
+  one_ne_zero (d.fixedUnipotent_eq_one_iff.mp ((Subgroup.eq_bot_iff_forall _).mp h _
+    (d.fixedUnipotent_mem_fixedUnipotentSubgroup 1 0 0))).1
 
 end TauCeti.ReeG2LieIndex

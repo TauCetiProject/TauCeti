@@ -6,16 +6,19 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Sums of extended nonnegative series
@@ -44,6 +47,8 @@ Grouping `∑' i, v i` along a map `f : I → Y` in this way bounds each fibre b
 `w y ≥ v i` times its cardinality, or by a cardinality bound `c y`; the same holds for a covering
 relation `R : I → Y → Prop` in place of `f`, and for an injective map into pairs `P × P` landing
 in squares `S y ×ˢ S y`, with fibre bound `(c y) ^ 2` when `(S y).encard ≤ c y`.
+Bounding each `c j` by a sum of `e B` over the finite sets `B` containing a fixed index `i` and
+`j` bounds `∑_j c j` by counting each set `B ∋ i` once for each of its other `|B| - 1` indices.
 
 For an infinite index type the same expansion holds over the families that differ from a base
 family `x₀` at finitely many indices, when every weight is `1` at `x₀`: the product of the sums
@@ -62,6 +67,12 @@ The increments of a monotone sequence `a : ℤ → ℝ≥0∞` telescope over th
 tends to `L` at `-∞`, then `L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`, with no finiteness
 assumption. Applied to running maxima, this writes a running maximum as its value at `-∞`
 plus the sum of its increments.
+
+Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
+`u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
+
+Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
+closed interval counts every integer at most twice.
 
 ## Main declarations
 
@@ -93,16 +104,23 @@ plus the sum of its increments.
 * `ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`: when an injective map `ι : I → P × P` lands each
   index `i` in a product `S y ×ˢ S y` with `v i ≤ w y` and `(S y).encard ≤ c y`, then
   `∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`.
+* `ENNReal.tsum_le_tsum_card_sub_one_mul`: if `c i = 0` and each `c j` is at most the sum of `e B`
+  over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
 * `ENNReal.sum_range_add_one_le_tsum_subtype_int_le`: the terms of `x : ℤ → ℝ≥0∞` at the times
   `1, …, n` sum to at most its sum over all integers up to `n`.
+* `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
+  `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
+  representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 
 ## Provenance
 
-The four fibre-cardinality upper bounds above are adapted from `grh-lean`
+The four fibre-cardinality upper bounds above, `ENNReal.tsum_le_tsum_mul_encard` to
+`ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`, are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), `src/New/Spanning/RemainingTerms/Count.lean`: `New.Filling.tsum_le_tsum_mul_of_encard_le`
 and the pair-over-lattice counting step of `New.Filling.sum_pairDiscriminant_inv_le_tsum`,
@@ -469,6 +487,40 @@ theorem tsum_le_tsum_mul_sq_of_inj_mem_prod {P : Type*} {ι : I → P × P}
     _ ≤ c y * c y := mul_le_mul' (h_card y) (h_card y)
     _ = (c y) ^ 2 := (sq (c y)).symm
 
+/-- **Row sums from bounds by the sets containing a pair of sites.** If `c i = 0` and, for every
+`j ≠ i`, `c j` is at most the sum of `e B` over the sets `B` containing both `i` and `j`, then
+`∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`: each set `B ∋ i` is counted once for each of its other
+`|B| - 1` sites. This is how Dobrushin's row sums are bounded by oscillations of a potential. -/
+theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → ℝ≥0∞} {i : I}
+    (hi : c i = 0) (hc : ∀ j, j ≠ i → c j ≤ ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, e B) :
+    ∑' j, c j ≤ ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * e B := by
+  classical
+  -- The bound on `c j` is the sum of `e B` over the sets `B ∋ i` with `j ∈ B \ {i}`.
+  have hj (j : I) :
+      c j ≤ ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 := by
+    obtain rfl | hij := eq_or_ne j i
+    · rw [hi]
+      exact bot_le
+    refine (hc j hij).trans (le_of_eq ?_)
+    calc
+      _ = ∑' B, {B : Finset I | i ∈ B ∧ j ∈ B}.indicator e B :=
+        tsum_subtype {B : Finset I | i ∈ B ∧ j ∈ B} e
+      _ = ∑' B, {B : Finset I | i ∈ B}.indicator
+          (fun B ↦ if j ∈ B.erase i then e B else 0) B := by
+        refine tsum_congr fun B ↦ ?_
+        by_cases hi : i ∈ B <;> by_cases hjB : j ∈ B <;> simp [hi, hjB, hij]
+      _ = _ := (tsum_subtype {B : Finset I | i ∈ B}
+        (fun B ↦ if j ∈ B.erase i then e B else 0)).symm
+  calc ∑' j, c j
+      ≤ ∑' j, ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 :=
+        tsum_le_tsum hj
+    _ = _ := by
+        rw [tsum_comm]
+        refine tsum_congr fun B ↦ ?_
+        rw [tsum_eq_sum (s := (B : Finset I).erase i) fun j hj ↦ ite_eq_right hj,
+          Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
+          Finset.card_erase_of_mem B.property]
+
 end ENNReal
 
 /-- Summing the decay `a (k + 1) ≤ q (a k + b k)` against the weights `Mᵏ`, with `q M < 1`:
@@ -560,3 +612,42 @@ theorem ENNReal.sum_range_add_one_le_tsum_subtype_int_le (x : ℤ → ℝ≥0∞
         tsum_comp_le_tsum_of_injective
           (f := fun k : Fin n ↦ (⟨(k : ℕ) + 1, by omega⟩ : {k : ℤ // k ≤ n}))
           (fun i j hij ↦ Fin.ext (by simpa using congrArg Subtype.val hij)) fun j ↦ x j
+
+/-- Summation by parts for tails in `ℝ≥0∞`: pairing `u` with the tails of `a` is pairing `a` with
+the partial sums of `u`. -/
+theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0∞) :
+    ∑' n, u n * ∑' k, a (n + k) = ∑' m, (∑ n ∈ Finset.range (m + 1), u n) * a m := by
+  have htail : ∀ n, ∑' k, a (n + k) = ∑' m, if n ≤ m then a m else 0 := fun n ↦ by
+    refine Eq.trans ?_ ((add_right_injective n).tsum_eq
+      (f := fun m ↦ if n ≤ m then a m else 0) fun m hm ↦ ?_)
+    · simp
+    · have hnm : n ≤ m := by by_contra h; simp [h] at hm
+      exact ⟨m - n, by simp only; omega⟩
+  simp_rw [htail, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
+  rw [tsum_comm]
+  refine tsum_congr fun m ↦ ?_
+  rw [tsum_eq_sum (s := Finset.range (m + 1)) fun n hn ↦ by
+    simp only [Finset.mem_range, not_lt] at hn
+    exact ite_eq_right (by omega), Finset.sum_mul]
+  exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+namespace TauCeti
+
+/-- Summing residue-class sums in `ℝ≥0∞` over the closed interval `[a, a + M]` for a positive
+`M` counts every integer at most twice. -/
+theorem sum_Icc_tsum_add_mul_le (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [NeZero M] :
+    ∑ k ∈ Finset.Icc a (a + M), ∑' q : ℤ, f (k + q * M) ≤ 2 * ∑' n, f n := by
+  have hM : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_neZero M
+  have hIco : ∑ k ∈ Finset.Ico a (a + M), ∑' q : ℤ, f (k + q * M) = ∑' n, f n := by
+    rw [← (Equiv.addLeft a).tsum_eq f,
+      tsum_int_eq_sum_fin_tsum (M := M) fun _ ↦ CompleteLattice.summable,
+      Finset.sum_Ico_int_add_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun r _ ↦ tsum_congr fun q ↦ ?_
+    simp only [Equiv.coe_addLeft]
+    ring_nf
+  rw [Finset.Icc_eq_cons_Ico (by omega), Finset.sum_cons, hIco, two_mul]
+  refine add_le_add_left (tsum_comp_le_tsum_of_injective
+    (f := fun q : ℤ ↦ a + M + q * M) (fun q r hqr ↦ ?_) f) _
+  simpa [NeZero.ne M] using hqr
+
+end TauCeti

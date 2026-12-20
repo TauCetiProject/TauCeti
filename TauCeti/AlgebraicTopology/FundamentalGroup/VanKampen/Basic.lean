@@ -75,11 +75,11 @@ and `fB` to `π₁(A ∩ B, x)`, so they glue. Uniqueness is the generation half
   `π₁(X, x)` for a family whose pairwise intersections are all `C`.
 * `TauCeti.vanKampenWide_hom_ext`: homomorphisms out of `π₁(X, x)` are determined by their
   restrictions to the groups `π₁(U i, x)`, for any family of sets containing `x` whose interiors
-  cover `X` and whose pairwise intersections are path connected.
-* `TauCeti.isColimitFundamentalGroupWideCocone`: **the Seifert--van Kampen theorem for such a
-  family**, as a wide pushout in the category of groups.
+  cover `X` and whose distinct members have path-connected intersections.
+* `TauCeti.isColimitFundamentalGroupWideCocone`: the wide pushout for a family of path-connected
+  sets with a common path-connected pairwise intersection.
 * `TauCeti.vanKampenWideLift_surjective`: the canonical map from the indexed free product is
-  surjective when all pairwise intersections are path connected.
+  surjective when the intersections of distinct members are path connected.
 * `TauCeti.vanKampenWideLift`, `TauCeti.vanKampenWideEquiv`: the canonical homomorphism from the
   free product of the groups `π₁(U i, x)`, and the resulting isomorphism when `C` is simply
   connected.
@@ -325,11 +325,11 @@ theorem vanKampenDesc_comp_map_right (hCover : interior A ∪ interior B = univ)
   MonoidHom.ext (vanKampenDesc_map_right hCover hA hB hAB hxA hxB fA fB h)
 
 /-- **Uniqueness in the based Seifert--van Kampen theorem.** If the interiors of `A` and `B`
-cover `X` and `A`, `B` and `A ∩ B` are path connected, then two homomorphisms out of `π₁(X, x)`
+cover `X` and `A ∩ B` is path connected and contains `x`, then two homomorphisms out of `π₁(X, x)`
 which agree on the images of `π₁(A, x)` and `π₁(B, x)` are equal. -/
 theorem vanKampen_hom_ext (hCover : interior A ∪ interior B = univ)
-    (hA : IsPathConnected A) (hB : IsPathConnected B) (hAB : IsPathConnected (A ∩ B))
-    (hxA : x ∈ A) (hxB : x ∈ B) {f g : FundamentalGroup X x →* K}
+    (hAB : IsPathConnected (A ∩ B)) (hxA : x ∈ A) (hxB : x ∈ B)
+    {f g : FundamentalGroup X x →* K}
     (hfgA : f.comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩) =
       g.comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩))
     (hfgB : f.comp (FundamentalGroup.map (ContinuousMap.subtypeVal B) ⟨x, hxB⟩) =
@@ -339,7 +339,7 @@ theorem vanKampen_hom_ext (hCover : interior A ∪ interior B = univ)
       (FundamentalGroup.map (ContinuousMap.subtypeVal B) ⟨x, hxB⟩).range ≤ f.eqLocus g := by
     refine sup_le ?_ ?_ <;> rintro _ ⟨y, rfl⟩
     exacts [DFunLike.congr_fun hfgA y, DFunLike.congr_fun hfgB y]
-  have htop := FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hA hB hAB hxA hxB
+  have htop := FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hAB hxA hxB
   exact MonoidHom.eq_of_eqOn_top fun y _ ↦ (htop.ge.trans hle) (Subgroup.mem_top y)
 
 /-- **The based Seifert--van Kampen theorem.** If the interiors of `A` and `B` cover `X`, the sets
@@ -372,7 +372,7 @@ theorem isPushout_fundamentalGroup (hCover : interior A ∪ interior B = univ)
       (congrArg GrpCat.Hom.hom s.condition))
   · exact GrpCat.hom_ext (vanKampenDesc_comp_map_right hCover hA hB hAB hxA hxB _ _
       (congrArg GrpCat.Hom.hom s.condition))
-  · refine GrpCat.hom_ext (vanKampen_hom_ext hCover hA hB hAB hxA hxB ?_ ?_)
+  · refine GrpCat.hom_ext (vanKampen_hom_ext hCover hAB hxA hxB ?_ ?_)
     · exact (congrArg GrpCat.Hom.hom h₁).trans (vanKampenDesc_comp_map_left hCover hA hB hAB
         hxA hxB _ _ (congrArg GrpCat.Hom.hom s.condition)).symm
     · exact (congrArg GrpCat.Hom.hom h₂).trans (vanKampenDesc_comp_map_right hCover hA hB hAB
@@ -469,14 +469,14 @@ theorem vanKampenLift_apply_inr (A B : Set X) (x : X) (hxA : x ∈ A) (hxB : x �
   (rfl)
 
 /-- **The generation half of the based van Kampen theorem.** Every loop class is an image
-of an element of the free product of the two subspace groups. -/
+of an element of the free product of the two subspace groups when the interiors cover and
+the intersection is path connected. -/
 theorem vanKampenLift_surjective (hxA : x ∈ A) (hxB : x ∈ B)
-    (hCover : interior A ∪ interior B = univ)
-    (hA : IsPathConnected A) (hB : IsPathConnected B) (hAB : IsPathConnected (A ∩ B)) :
+    (hCover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B)) :
     Function.Surjective (vanKampenLift A B x hxA hxB) := by
   rw [← MonoidHom.range_eq_top, vanKampenLift_def]
   exact (Monoid.Coprod.range_lift _ _).trans
-    (FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hA hB hAB hxA hxB)
+    (FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hAB hxA hxB)
 
 /-- **Two-set van Kampen criterion for simple connectedness.** A space covered by the interiors of
 two simply connected sets with path-connected intersection is simply connected. -/
@@ -484,29 +484,18 @@ theorem simplyConnectedSpace_of_interior_union
     (hCover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B))
     [SimplyConnectedSpace A] [SimplyConnectedSpace B] :
     SimplyConnectedSpace X := by
+  have hUnion : A ∪ B = univ :=
+    eq_univ_of_subset (union_subset_union interior_subset interior_subset) hCover
+  have : PathConnectedSpace X := by
+    rw [pathConnectedSpace_iff_univ, ← hUnion]
+    exact (isPathConnected_iff_pathConnectedSpace.mpr inferInstance).union
+      (isPathConnected_iff_pathConnectedSpace.mpr inferInstance) hAB.nonempty
   obtain ⟨z, hzA, hzB⟩ := hAB.nonempty
-  have hAsimple : IsSimplyConnected A := (inferInstance : SimplyConnectedSpace A)
-  have hBsimple : IsSimplyConnected B := (inferInstance : SimplyConnectedSpace B)
-  have hCover' : A ∪ B = univ := by
-    apply univ_subset_iff.mp
-    rw [← hCover]
-    exact union_subset_union interior_subset interior_subset
-  let _ : PathConnectedSpace X := pathConnectedSpace_iff_univ.mpr <| hCover' ▸
-    hAsimple.isPathConnected.union hBsimple.isPathConnected hAB.nonempty
-  have hsurj := vanKampenLift_surjective hzA hzB hCover
-    hAsimple.isPathConnected hBsimple.isPathConnected hAB
-  have hzsub : Subsingleton (FundamentalGroup X z) := by
-    have himage_one (g : Monoid.Coprod (FundamentalGroup A ⟨z, hzA⟩)
-        (FundamentalGroup B ⟨z, hzB⟩)) : vanKampenLift A B z hzA hzB g = 1 := by
-      induction g using Monoid.Coprod.induction_on with
-      | inl g => rw [Subsingleton.elim g 1, map_one, map_one]
-      | inr g => rw [Subsingleton.elim g 1, map_one, map_one]
-      | mul g h hg hh => rw [map_mul, hg, hh, mul_one]
-    constructor
-    intro g h
-    obtain ⟨g', rfl⟩ := hsurj g
-    obtain ⟨h', rfl⟩ := hsurj h
-    rw [himage_one, himage_one]
+  have htop : (⊥ : Subgroup (FundamentalGroup X z)) = ⊤ := by
+    rw [← FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hAB hzA hzB]
+    refine (sup_eq_bot_iff.mpr ?_).symm
+    constructor <;> exact FundamentalGroup.map_range_eq_bot_of_simplyConnectedSpace _ _
+  have := Subgroup.subsingleton_iff.mp (subsingleton_of_bot_eq_top htop)
   exact simplyConnectedSpace_of_subsingleton_fundamentalGroup z
 
 /-- **The based Seifert--van Kampen theorem for a simply connected overlap.**
@@ -534,9 +523,7 @@ theorem vanKampenLift_bijective (hCover : interior A ∪ interior B = univ)
   · exact Function.LeftInverse.injective
       (g := vanKampenDesc hCover hA hB hAB.isPathConnected hxA hxB _ _ h)
       fun g ↦ DFunLike.congr_fun hleft g
-  · rw [← MonoidHom.range_eq_top]
-    exact (Monoid.Coprod.range_lift _ _).trans <|
-      FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hA hB hAB.isPathConnected hxA hxB
+  · exact vanKampenLift_surjective hxA hxB hCover hAB.isPathConnected
 
 /-- The equivalence in the based Seifert--van Kampen theorem for two path-connected sets with
 simply connected intersection. Its underlying homomorphism is `vanKampenLift`. -/
@@ -649,10 +636,10 @@ theorem vanKampenWideDesc_comp_map (hU : ∀ y, ∃ i, U i ∈ 𝓝 y)
   MonoidHom.ext (vanKampenWideDesc_map hU hUp hC hCU hUC hx f h i)
 
 /-- **Uniqueness in the Seifert--van Kampen theorem for a family.** If the interiors of the sets
-`U i ∋ x` cover `X` and their pairwise intersections are path connected, then two homomorphisms out
-of `π₁(X, x)` which agree on the image of every `π₁(U i, x)` are equal. -/
+`U i ∋ x` cover `X` and intersections of distinct members are path connected, two homomorphisms
+out of `π₁(X, x)` which agree on the image of every `π₁(U i, x)` are equal. -/
 theorem vanKampenWide_hom_ext (hU : ∀ y, ∃ i, U i ∈ 𝓝 y) (hx : ∀ i, x ∈ U i)
-    (hpc : ∀ i j, IsPathConnected (U i ∩ U j)) {f g : FundamentalGroup X x →* K}
+    (hpc : Pairwise fun i j ↦ IsPathConnected (U i ∩ U j)) {f g : FundamentalGroup X x →* K}
     (hfg : ∀ i, f.comp (FundamentalGroup.map (ContinuousMap.subtypeVal (U i)) ⟨x, hx i⟩) =
       g.comp (FundamentalGroup.map (ContinuousMap.subtypeVal (U i)) ⟨x, hx i⟩)) :
     f = g := by
@@ -743,7 +730,7 @@ noncomputable def isColimitFundamentalGroupWideCocone (hU : ∀ y, ∃ i, U i �
             (FundamentalGroup.fromPath ⟦γ⟧))
       | some i => exact vanKampenWideDesc_comp_map hU hUp hC hCU hUC hx (f s) (hf s) i
     uniq s m hm := GrpCat.hom_ext <| vanKampenWide_hom_ext hU (fun i ↦ hCU i hx)
-      (isPathConnected_inter_of_pairwise hUp hC hCU hUC) fun i ↦
+      (fun i j _ ↦ isPathConnected_inter_of_pairwise hUp hC hCU hUC i j) fun i ↦
         (congrArg GrpCat.Hom.hom (hm (some i))).trans
           (vanKampenWideDesc_comp_map hU hUp hC hCU hUC hx (f s) (hf s) i).symm }
 
@@ -763,25 +750,16 @@ theorem vanKampenWideLift_of (U : ι → Set X) (x : X) (hx : ∀ i, x ∈ U i) 
   Monoid.CoprodI.lift_of (M := fun i ↦ FundamentalGroup (U i) ⟨x, hx i⟩) _ g
 
 /-- **The generation half of van Kampen's theorem for a family.** Every loop class is the image
-of an element of the indexed free product when all pairwise intersections of the cover members
-are path connected. -/
+of an element of the indexed free product when the intersections of distinct cover members are path
+connected. -/
 theorem vanKampenWideLift_surjective (hU : ∀ y, ∃ i, U i ∈ 𝓝 y) (hxU : ∀ i, x ∈ U i)
-    (hpc : ∀ i j, IsPathConnected (U i ∩ U j)) :
+    (hpc : Pairwise fun i j ↦ IsPathConnected (U i ∩ U j)) :
     Function.Surjective (vanKampenWideLift U x hxU) := by
-  let f (i : ι) : FundamentalGroup (U i) ⟨x, hxU i⟩ →* FundamentalGroup X x :=
-    FundamentalGroup.map (ContinuousMap.subtypeVal (U i)) ⟨x, hxU i⟩
-  have htop : (⨆ i, (f i).range : Subgroup (FundamentalGroup X x)) = ⊤ := by
-    convert FundamentalGroup.iSup_range_map_subtypeVal_eq_top (U := U) (x := x) hU hxU hpc
-      using 1
-    congr 1
-  intro y
-  have hy : y ∈ (⨆ i, (f i).range : Subgroup (FundamentalGroup X x)) := by
-    rw [htop]
-    trivial
-  rw [← Monoid.CoprodI.range_eq_iSup (fun i ↦ FundamentalGroup (U i) ⟨x, hxU i⟩) f] at hy
-  obtain ⟨z, hz⟩ := hy
-  refine ⟨z, ?_⟩
-  simpa only [vanKampenWideLift, f] using hz
+  rw [← MonoidHom.range_eq_top]
+  exact (Monoid.CoprodI.range_eq_iSup (fun i ↦ FundamentalGroup (U i) ⟨x, hxU i⟩)
+    (N := FundamentalGroup X x)
+    (fun i ↦ FundamentalGroup.map (ContinuousMap.subtypeVal (U i)) ⟨x, hxU i⟩)).trans
+      (FundamentalGroup.iSup_range_map_subtypeVal_eq_top hU hxU hpc)
 
 /-- **The Seifert--van Kampen theorem for a family with a simply connected common pairwise
 intersection.** If the interiors of the path-connected sets `U i` cover `X`, all of them contain
@@ -811,7 +789,7 @@ noncomputable def vanKampenWideEquiv (hU : ∀ y, ∃ i, U i ∈ 𝓝 y)
     (Monoid.CoprodI.ext_hom _ _ fun i ↦ MonoidHom.ext fun g ↦
       (congrArg D (vanKampenWideLift_of U x (fun i ↦ hCU i hx) (i := i) g)).trans (hD i g))
     (vanKampenWide_hom_ext hU (fun i ↦ hCU i hx)
-      (isPathConnected_inter_of_pairwise hUp hC.isPathConnected hCU hUC) fun i ↦
+      (fun i j _ ↦ isPathConnected_inter_of_pairwise hUp hC.isPathConnected hCU hUC i j) fun i ↦
         MonoidHom.ext fun g ↦ (congrArg (vanKampenWideLift U x _) (hD i g)).trans
           (vanKampenWideLift_of U x (fun i ↦ hCU i hx) (i := i) g))
 

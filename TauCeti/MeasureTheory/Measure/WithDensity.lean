@@ -53,6 +53,8 @@ requiring the reference measure itself to be sigma-finite.
 
 * `MeasurableEquiv.map_withDensity`: the image of a weighted measure along a measurable
   equivalence is the image measure weighted by the transported weight.
+* `MeasureTheory.Measure.neg_withDensity`: reflecting a weighted measure reflects the base
+  measure and the weight.
 * `TauCeti.Probability.map_abs_withDensity`: the image of a weighted Lebesgue measure under
   absolute value has the folded density.
 * `MeasureTheory.Measure.map_withDensity_eq_withDensity`: an almost-everywhere factorization of one
@@ -65,6 +67,10 @@ requiring the reference measure itself to be sigma-finite.
   measure with a density with respect to `ν` is quasi-measure-preserving from `μ` to `ν`.
 * `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
   weighted by a pulled-back weight to the target measure weighted by that weight.
+* `MeasureTheory.Measure.withDensity_withDensity_inv_of_monoidHom` cancels a character weight
+  by evaluating the character at inverse elements.
+* `MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` produces a right invariant
+  measure when a character gives the scale factors for right translations.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -97,6 +103,8 @@ requiring the reference measure itself to be sigma-finite.
   (a.e. measurable and vanishing almost everywhere off a measurable set on which the reference
   measure is σ-finite) gives a weighted measure below another exactly when it is below the other
   density almost everywhere.
+* `MeasureTheory.withDensity_eq_iff_of_continuous`: continuous densities presenting the same
+  weighted measure against a sigma-finite measure positive on nonempty open sets are equal.
 * `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`: continuous nonnegative real densities
   presenting the same weighted measure against a sigma-finite measure positive on nonempty open
   sets are equal pointwise.
@@ -207,6 +215,19 @@ theorem rnDeriv_map (e : α ≃ᵐ β) (μ ν : Measure α) [SigmaFinite ν] :
 
 end MeasurableEquiv
 
+namespace MeasureTheory.Measure
+
+/-- **Reflecting a weighted measure reflects its weight.** The reflection of `μ.withDensity g`
+is the reflection of `μ` weighted by `x ↦ g (-x)`; when `μ` is invariant under negation,
+`Measure.neg_eq_self` turns the right-hand side into `μ.withDensity fun x => g (-x)`. -/
+@[simp]
+theorem neg_withDensity {G : Type*} [MeasurableSpace G] [InvolutiveNeg G] [MeasurableNeg G]
+    (μ : Measure G) (g : G → ℝ≥0∞) :
+    (μ.withDensity g).neg = μ.neg.withDensity fun x => g (-x) := by
+  simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg G) μ g
+
+end MeasureTheory.Measure
+
 namespace TauCeti.Probability
 
 open Set
@@ -224,10 +245,8 @@ theorem map_abs_withDensity {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f) :
     filter_upwards [hfg, hfg'] with x h h'
     simp only [Set.indicator, h, h']
   rw [withDensity_congr_ae hfg, withDensity_congr_ae hind]
-  have hneg : (volume.withDensity g).neg = volume.withDensity fun x => g (-x) := by
-    simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg ℝ) volume g
-  rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, hneg,
-    restrict_withDensity measurableSet_Ici,
+  rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, Measure.neg_withDensity,
+    Measure.neg_eq_self, restrict_withDensity measurableSet_Ici,
     restrict_withDensity measurableSet_Ioi, Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
     ← withDensity_indicator measurableSet_Ioi, ← withDensity_indicator measurableSet_Ioi,
     ← withDensity_add_left (hg.indicator measurableSet_Ioi)]
@@ -359,6 +378,34 @@ theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Mea
   rw [hμ]
   exact withDensity_absolutelyContinuous ν j
 
+/-- Weighting by a character and then by its value at the inverse restores the measure. -/
+theorem withDensity_withDensity_inv_of_monoidHom {G : Type*} [Group G] [MeasurableSpace G]
+    (μ : Measure G) {c : G →* ℝ≥0} (hc : AEMeasurable c μ) :
+    (μ.withDensity fun x ↦ (c x : ℝ≥0∞)).withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = μ := by
+  have h0 (x : G) : c x ≠ 0 := ((Group.isUnit x).map c).ne_zero
+  have hinv : (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = fun x ↦ (c x : ℝ≥0∞)⁻¹ := by
+    funext x
+    rw [map_inv, ENNReal.coe_inv (h0 x)]
+  rw [hinv]
+  exact withDensity_inv_same₀ (measurable_coe_nnreal_ennreal.comp_aemeasurable hc)
+    (.of_forall fun x ↦ ENNReal.coe_ne_zero.mpr (h0 x)) (.of_forall fun _ ↦ ENNReal.coe_ne_top)
+
+/-- If a character gives the scale factors for right translations, weighting the measure
+by this character gives a right invariant measure. The character need not be measurable. -/
+theorem isMulRightInvariant_withDensity_of_map {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) {c : G →* ℝ≥0}
+    (hμ : ∀ g : G, map (· * g) μ = c g • μ) :
+    (μ.withDensity fun x ↦ (c x : ℝ≥0∞)).IsMulRightInvariant := by
+  refine ⟨fun g ↦ ?_⟩
+  have h := MeasurableEquiv.map_withDensity (MeasurableEquiv.mulRight g) μ
+    fun x ↦ (c x : ℝ≥0∞)
+  simp only [MeasurableEquiv.coe_mulRight, MeasurableEquiv.symm_mulRight] at h
+  rw [h, hμ g, ENNReal.smul_def, withDensity_smul_measure,
+    ← withDensity_smul' _ _ ENNReal.coe_ne_top]
+  congr with x
+  simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.coe_mul]
+  rw [map_mul, mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
+
 /-- **Translating a weighted invariant measure translates its weight.** If `μ` is invariant under
 right translation, then pushing `μ.withDensity f` forward along `x ↦ x + y` gives `μ` weighted by
 `x ↦ f (x - y)`. This is how the location parameter of a location family on the line moves under
@@ -444,6 +491,20 @@ theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] 
   ⟨hf.measurable, by
     rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
 
+/-- An almost everywhere measurable map remains so after weighting the source measure. -/
+theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (w : α → ℝ≥0∞) :
+    AEMeasurable f (μ.withDensity w) :=
+  hf.mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- Weighting by a fixed density preserves domination of measures. -/
+@[gcongr]
+theorem withDensity_mono_measure {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    {f : α → ℝ≥0∞} (h : μ ≤ ν) : μ.withDensity f ≤ ν.withDensity f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [withDensity_apply _ ht, withDensity_apply _ ht]
+  exact lintegral_mono' (Measure.restrict_mono_measure h t) le_rfl
+
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
@@ -516,6 +577,16 @@ theorem withDensity_le_withDensity_iff {α : Type*} [MeasurableSpace α] {μ : M
     ← withDensity_apply _ (hs.inter ht)]
   exact Measure.le_iff'.1 h _
 
+/-- **Continuous densities are unique.** For a σ-finite measure that charges every nonempty open
+set, two continuous densities that define the same measure are equal. -/
+theorem withDensity_eq_iff_of_continuous {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure]
+    {f g : α → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
+    μ.withDensity f = μ.withDensity g ↔ f = g := by
+  rw [withDensity_eq_iff_of_sigmaFinite hf.measurable.aemeasurable hg.measurable.aemeasurable,
+    hf.ae_eq_iff_eq μ hg]
+
 /-- Continuous nonnegative real densities that present the same measure are equal pointwise, with
 respect to a σ-finite reference measure that is positive on nonempty open sets. -/
 theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
@@ -524,14 +595,10 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
     (h : ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (q x))) :
-    p = q := by
-  have haeENN : (fun x ↦ ENNReal.ofReal (p x)) =ᵐ[ν] fun x ↦ ENNReal.ofReal (q x) :=
-    (withDensity_eq_iff_of_sigmaFinite hp.measurable.ennreal_ofReal.aemeasurable
-      hq.measurable.ennreal_ofReal.aemeasurable).1 h
-  have hae : p =ᵐ[ν] q := by
-    filter_upwards [haeENN] with x hx
-    exact (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).mp hx
-  exact (hp.ae_eq_iff_eq ν hq).1 hae
+    p = q :=
+  funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
+    ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
+      (ENNReal.continuous_ofReal.comp hq)).1 h) x
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/

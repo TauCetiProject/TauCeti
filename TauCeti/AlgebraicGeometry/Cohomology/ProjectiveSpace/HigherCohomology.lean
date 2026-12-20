@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
@@ -51,6 +51,8 @@ charts is affine. The comparison respects scalar multiplication on chart section
   `Hᵠ(ℙⁿ_R, 𝒪(m)) = 0` for `0 < q < n` and every `m : ℤ`.
 * `Module.Basis.subsingleton_cohomology_twistingSheaf_of_neg_card_lt`:
   `Hᵠ(ℙⁿ_R, 𝒪(m)) = 0` for every `q > 0` when `m > -n - 1`.
+* `Module.Basis.cohomologyTopBasis`: for `n ≥ 1` and an ordering of the coordinates, the basis
+  of `Hⁿ(ℙⁿ_R, 𝒪(m))` given by the Laurent monomials with all exponents negative.
 * `Module.Basis.nonempty_linearEquiv_cohomology_top_twistingSheaf`: for `n ≥ 1`,
   `Hⁿ(ℙⁿ_R, 𝒪(m))` is isomorphic to the free `R`-module on `negativeExponents κ m`.
 * `Module.Basis.free_cohomology_top_twistingSheaf`,
@@ -255,7 +257,7 @@ private lemma coordProd_pow_mul_symmetricAlgebra {S S' : Finset κ} {e : κ → 
   congr 2
   ext i
   refine Nat.cast_injective (R := ℤ) ?_
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Nat.cast_add, Nat.cast_mul, indicatorExponent_apply,
     coe_numeratorExponent (mem_chartExponents.mp he).2 hj,
     coe_numeratorExponent (mem_chartExponents.mp he').2 hj']
@@ -371,7 +373,7 @@ private lemma chartSectionsHom_injective {S : Finset κ} (hS : S.Nonempty) :
         rw [coe_numeratorExponent (mem_chartExponents.mp (hmem e he)).2 (hj e he),
           coe_numeratorExponent (mem_chartExponents.mp (hmem e₀ he₀)).2 (hj e₀ he₀)] at this
         omega
-      simp [MvPolynomial.coeff_monomial, hD]
+      simp [MvPolynomial.coeff_monomial, hD.symm]
     · exact fun h ↦ (h he₀).elim
   · simpa using he₀
 
@@ -748,6 +750,32 @@ theorem subsingleton_cohomology_twistingSheaf_of_neg_card_lt {κ : Type*} [Finty
     Subsingleton (Cohomology (Proj.twistingSheaf 𝒜 m) q) :=
   subsingleton_cohomology_twistingSheaf_of_or b m hq (.inr hm)
 
+/-- **The basis of Laurent monomials of the top cohomology of projective space.** Let `M` be a free
+`R`-module with a basis `x₀, …, x_{n+1}` indexed by `κ` and ordered by `e : κ ≃ Fin (n + 2)`, so
+that `Proj (Sym M)` is projective space of dimension `n + 1` over `R`. The top cohomology
+`H^{n+1}(𝒪(m))` is free on the Laurent monomials `xᵉ` of degree `m` all of whose exponents are
+negative: the basis vector indexed by `xᵉ` is the class of the alternating Čech cocycle of the
+standard cover by the charts `D₊(xᵢ)` taking the value `xᵉ` on the intersection of all the charts
+listed in the order `e`. Multiplication by a monomial shifts the exponents
+(`Module.Basis.cohomologyTopBasis_repr_cohomologyMul`). -/
+def cohomologyTopBasis {κ : Type*} [Fintype κ] (b : Module.Basis κ R M) {n : ℕ}
+    (e : κ ≃ Fin (n + 2)) (m : ℤ) :
+    Module.Basis (negativeExponents κ m) R (Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) :=
+  -- reindexing by `ULift (Fin (n + 2))` puts the index type in the universe of the ring
+  (Module.Basis.ofRepr (cohomologyTopLinearEquivAux
+    (b.reindex (e.trans Equiv.ulift.symm)) m Equiv.ulift)).reindex
+      (negativeExponentsCongr (e.trans Equiv.ulift.symm) m).symm
+
+/-- The coordinates in the Laurent monomial basis are those of the Čech computation after
+reindexing the coordinates by `ULift (Fin (n + 2))`. -/
+private lemma cohomologyTopBasis_repr_apply {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
+    {n : ℕ} (e : κ ≃ Fin (n + 2)) (m : ℤ) (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1))
+    (p : negativeExponents κ m) :
+    (b.cohomologyTopBasis e m).repr x p =
+      cohomologyTopLinearEquivAux (b.reindex (e.trans Equiv.ulift.symm)) m Equiv.ulift x
+        (negativeExponentsCongr (e.trans Equiv.ulift.symm) m p) := by
+  rw [cohomologyTopBasis, repr_reindex_apply, Equiv.symm_symm]
+
 /-- **The top cohomology of the twisting sheaves on projective space.** Let `M` be a free `R`-module
 with a basis `x₀, …, x_{n+1}` indexed by `κ`, so that `Proj (Sym M)` is projective space of
 dimension `n + 1 ≥ 1` over `R`. Then `H^{n+1}(Proj (Sym M), 𝒪(m))` is isomorphic, as an `R`-module,
@@ -757,11 +785,7 @@ proof depends on an ordering of the coordinates. -/
 theorem nonempty_linearEquiv_cohomology_top_twistingSheaf {κ : Type*} [Fintype κ]
     (b : Module.Basis κ R M) (m : ℤ) {n : ℕ} (hn : Fintype.card κ = n + 2) :
     Nonempty (Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1) ≃ₗ[R] (negativeExponents κ m →₀ R)) :=
-  -- reindexing by `ULift (Fin (card κ))` puts the index type in the universe of the ring
-  let e₀ : κ ≃ ULift.{u} (Fin (Fintype.card κ)) := (Fintype.equivFin κ).trans Equiv.ulift.symm
-  ⟨(cohomologyTopLinearEquivAux (b.reindex e₀) m
-      (e₀.symm.trans (Fintype.equivFinOfCardEq hn))).trans
-    (Finsupp.domLCongr (negativeExponentsCongr e₀.symm m))⟩
+  ⟨(b.cohomologyTopBasis (Fintype.equivFinOfCardEq hn) m).repr⟩
 
 /-- The top cohomology `H^{n+1}(ℙ^{n+1}_R, 𝒪(m))` of a twisting sheaf on projective space is a
 free `R`-module. -/

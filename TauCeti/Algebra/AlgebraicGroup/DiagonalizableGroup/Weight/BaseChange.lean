@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.DirectSum.BaseChange
 
 /-!
 # Base change of weight spaces
@@ -102,21 +103,16 @@ theorem weightSpace_baseChange (π : C →ₗc[R] MonoidAlgebra R X)
     weightSpace (S ⊗[R] V) πS x = (weightSpace V π x).baseChange S := by
   classical
   let _ := Comodule.baseChange (R := R) (H := C) (M := V) S
-  -- The base change of each weight space lies in the corresponding weight space.
-  have hle : (fun x ↦ (weightSpace V π x).baseChange S) ≤ weightSpace (S ⊗[R] V) πS := by
-    intro x
-    rw [Submodule.baseChange_le_iff_le_comap]
-    intro v hv
-    simp only [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
-      mem_weightSpace, Comodule.baseChange_coact]
-    rw [map_baseChangeCoact_one_tmul π πS hπ, mem_weightSpace.mp hv]
-    simp
-  -- These base changes still exhaust `S ⊗[R] V`, and the weight spaces are independent.
-  have htop : ⨆ x, (weightSpace V π x).baseChange S = ⊤ := by
-    rw [← Submodule.baseChange_iSup, (isInternal_weightSpace V π).submodule_iSup_eq_top,
-      Submodule.baseChange_top]
-  exact (congrFun (((isInternal_weightSpace (S ⊗[R] V) πS).submodule_iSupIndep
-    |>.le_iff_eq_of_iSup_eq_top htop).mp hle) x).symm
+  -- The weight spaces of `S ⊗[R] V` are independent, the base changes of the weight spaces of
+  -- `V` exhaust it, and each lies in the corresponding weight space.
+  refine ((isInternal_weightSpace (S ⊗[R] V) πS).submodule_iSupIndep.baseChange_eq_of_le
+    (isInternal_weightSpace V π).submodule_iSup_eq_top (fun x ↦ ?_) x).symm
+  rw [Submodule.baseChange_le_iff_le_comap]
+  intro v hv
+  simp only [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+    mem_weightSpace, Comodule.baseChange_coact]
+  rw [map_baseChangeCoact_one_tmul π πS hπ, mem_weightSpace.mp hv]
+  simp
 
 end
 

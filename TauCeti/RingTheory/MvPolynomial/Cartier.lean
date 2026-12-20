@@ -162,7 +162,7 @@ theorem cartier_monomial_nsmul_add [DecidableEq σ] {r s : σ →₀ ℕ} (hr : 
   split_ifs with h
   · rw [h, cartier_monomial_nsmul_add_self]
   · ext c
-    simp [coeff_monomial, nsmul_add_eq_nsmul_add_iff n hs hr, h]
+    simp [coeff_monomial, nsmul_add_eq_nsmul_add_iff n hr hs, Ne.symm h]
 
 /-- **The Cartier operators at the residues modulo `n` are the coordinates in the monomial basis
 along `expand n`.** The `letI` names the module structure along `expand n`, as in
@@ -184,7 +184,7 @@ theorem _root_.MvPolynomial.cartier_expand_mul {r : σ →₀ ℕ} (hr : ∀ i, 
     (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.toAlgebra.toModule
   have h := DFunLike.congr_fun ((basisExpand σ R n).repr.map_smul g f) β
   -- Along `expand n`, `g` acts on `f` as `expand n g * f`, and on coordinates by multiplication.
-  rw [RingHom.smul_toAlgebra, Finsupp.smul_apply, smul_eq_mul] at h
+  rw [RingHom.smul_toAlgebra, smul_apply, smul_eq_mul] at h
   rwa [← basisExpand_repr_apply, ← basisExpand_repr_apply]
 
 /-- **Decomposition into Cartier components.** In finitely many variables, a polynomial is the

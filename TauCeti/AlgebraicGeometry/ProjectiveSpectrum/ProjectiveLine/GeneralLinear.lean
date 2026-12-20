@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.GlobalCoordinates
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LocalEquality
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant

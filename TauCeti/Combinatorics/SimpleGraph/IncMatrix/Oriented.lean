@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -36,7 +37,8 @@ Through this identification the cycle rank of Serre graphs computes the kernel o
 space: its dimension plus the number `n` of vertices is the number `m` of edges plus the number
 `c` of connected components. Over a field the rank of `B` is therefore `n - c`. Over a field the
 range of `Bᵀ`, the cut space, is the orthogonal complement of the cycle space for the dot product;
-this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
+this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`. The cut vectors `Bᵀ 𝟙_S` lie
+in the cut space (`LinearMap.mem_range_self`), so they are orthogonal to the cycle space.
 
 ## Main definitions
 
@@ -58,12 +60,14 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 * `SimpleGraph.finrank_ker_mulVecLin_orientedIncMatrix_add_card`: `dim ker B + n = m + c` over
   every nontrivial commutative ring.
 * `SimpleGraph.rank_orientedIncMatrix`: over a field, `B` has rank `n - c`.
+* `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`: over a field, the range of `Bᵀ` (the
+  cut space) consists of the vectors orthogonal to the kernel of `B` (the cycle space).
 
 ## References
 
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer, 2014: the introduction to Chapter 2
   (the incidence matrix), Theorem 2.3 (its rank) and the introduction to Chapter 4 (`L = QQᵀ`).
-* C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, 2001, §8.3 and Theorem 14.1.1.
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, 2001, §8.3, Theorem 14.1.1 and §14.2.
 -/
 
 public section
@@ -264,9 +268,9 @@ theorem incidenceBoundary_eq_neg_mulVec [Fintype O.carrier] {R : Type*} [Ring R]
       -(G.orientedIncMatrix O R *ᵥ c) := by
   ext x
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, map_sum, SerreGraph.incidenceBoundary_single,
-    Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul, Pi.smul_apply, Finsupp.coe_sub,
+    FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
     Pi.sub_apply, Finsupp.single_apply, toSerreGraph_src, toSerreGraph_tgt, Pi.neg_apply, mulVec,
-    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib]
+    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib, @eq_comm _ _ x]
   refine sum_congr rfl fun d _ => ?_
   split_ifs <;> simp
 
@@ -279,7 +283,7 @@ theorem ker_incidenceBoundary_eq_comap [Fintype O.carrier] (R : Type*) [CommRing
   ext c
   have hb := incidenceBoundary_eq_neg_mulVec (G := G) (O := O) (R := R) c
   simp only [Finsupp.equivFunOnFinite_symm_coe] at hb
-  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, Finsupp.coe_zero, neg_eq_zero,
+  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, FunLike.coe_zero, neg_eq_zero,
     Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply]
   -- The goal is now `B *ᵥ ⇑c = 0 ↔ B *ᵥ linearEquivFunOnFinite c = 0`, closed by
   -- `Finsupp.linearEquivFunOnFinite_apply`. That lemma cannot fire here: `c` is indexed by
@@ -314,5 +318,14 @@ theorem rank_orientedIncMatrix [Fintype V] (K : Type*) [Field K] :
   have hle := (G.orientedIncMatrix O K).rank_le_card_width
   rw [O.card_carrier] at hrank hle
   omega
+
+/-- **The cut space is the orthogonal complement of the cycle space.** Over a field, a function
+on the chosen darts lies in the range of `Bᵀ` exactly when its dot product with every vector of
+the kernel of `B` vanishes. -/
+theorem mem_range_transpose_orientedIncMatrix_iff [Fintype V] [Fintype O.carrier] {K : Type*}
+    [Field K] (f : O.carrier → K) :
+    f ∈ LinearMap.range (G.orientedIncMatrix O K)ᵀ.mulVecLin ↔
+      ∀ g ∈ LinearMap.ker (G.orientedIncMatrix O K).mulVecLin, f ⬝ᵥ g = 0 :=
+  mem_range_mulVecLin_transpose_iff _ f
 
 end SimpleGraph

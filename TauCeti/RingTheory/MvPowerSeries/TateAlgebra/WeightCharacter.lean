@@ -502,6 +502,29 @@ theorem automorphyFactor_factor (γ : sigma0Submonoid I hI) :
     (κ.automorphyFactor hσ hσI hr).factor γ = κ.factor hσI γ :=
   (rfl)
 
+/-- The Möbius substitution of a scalar matrix `u I`, for a unit `u`, is the identity. -/
+theorem automorphyFactor_subst_of_eq_scalar {γ : sigma0Submonoid I hI} {u : Oˣ}
+    (hγ : (γ : Matrix (Fin 2) (Fin 2) O) = Matrix.scalar (Fin 2) (u : O)) (i : Fin k) :
+    (κ.automorphyFactor hσ hσI hr).subst γ i =
+      ⟨X i, isRestricted_monomial _ (Finsupp.single i 1) 1⟩ := by
+  have hg := mapMatrix_mem_moebiusSubmonoid σ hσ hσI hr γ i
+  -- both sides times the unit denominator `σᵢ(u)` are the numerator `σᵢ(u) zᵢ`
+  rw [automorphyFactor_subst, ← (isUnit_moebiusDenom (i := i) hg).mul_left_inj,
+    moebius_mul_moebiusDenom hg]
+  simp [moebiusNum_def, moebiusDenom_def, hγ, Algebra.smul_def, mul_comm]
+
+/-- A scalar matrix `u I`, for a unit `u`, acts through the character alone: `f | u I = n(u) f`. -/
+theorem automorphyFactor_slash_apply_of_eq_scalar {γ : sigma0Submonoid I hI} {u : Oˣ}
+    (hγ : (γ : Matrix (Fin 2) (Fin 2) O) = Matrix.scalar (Fin 2) (u : O))
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
+    (κ.automorphyFactor hσ hσI hr).slash (MulOpposite.op γ) f = κ.char u • f := by
+  have hd : sigma0LowerRightUnit γ = u := Units.ext (by simp [hγ])
+  rw [RestrictedAutomorphyFactor.slash_apply, automorphyFactor_factor,
+    κ.factor_eq_algebraMap_of_lowerLeft_eq_zero hσI (by simp [hγ]), hd,
+    restrictedAnalyticSubst_congr (hg' := fun i ↦ (norm_X i).le)
+      (funext (κ.automorphyFactor_subst_of_eq_scalar hσ hσI hr hγ)),
+    restrictedAnalyticSubst_self, AlgHom.id_apply, Algebra.smul_def]
+
 /-- The slash operators of an analytic weight are bounded: `‖f|γ‖ ≤ ‖n(d)‖ ‖N‖ ‖f‖`. -/
 theorem norm_automorphyFactor_slash_apply_le (γ : sigma0Submonoid I hI)
     (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :

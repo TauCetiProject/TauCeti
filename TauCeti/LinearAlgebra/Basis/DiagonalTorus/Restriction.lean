@@ -68,7 +68,7 @@ theorem weightTorus_mem_range_iff [DecidableEq κ] (b : Basis ι R M) (wt : ι �
 
 /-- If the units are divisible, restricting along an injective lattice map does not change the
 image of a represented torus on points. This need not hold over an arbitrary field. -/
-theorem range_weightTorus_eq_of_injective [RootableBy Rˣ ℕ]
+theorem range_weightTorus_eq_of_injective [IsRootableBy Rˣ ℕ]
     (b : Basis ι R M) (wt : ι → κ → ℤ)
     {φ : (κ → ℤ) →ₗ[ℤ] (ν → ℤ)} (hφ : Function.Injective φ) :
     (basisWeightTorus b (fun i => φ (wt i))).range = (basisWeightTorus b wt).range := by

@@ -5,7 +5,7 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.OrientedFrame
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz

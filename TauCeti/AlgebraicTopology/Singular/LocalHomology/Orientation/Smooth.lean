@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Derivative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.Geometry.Manifold.Orientation.Basic
@@ -78,8 +79,9 @@ preserves them.
   `localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph` and
   `localOrientationOfManifoldOrientation_eq`.
 * `TauCeti.Manifold.Orientation.toHomologicalOrientation`: the homological orientation of a smooth
-  orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg` and
-  `toHomologicalOrientation_injective`.
+  orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg`,
+  `toHomologicalOrientation_injective` and, for the constant orientation of a real inner product
+  space, `toHomologicalOrientation_model_zero`.
 
 ## References
 
@@ -1032,6 +1034,20 @@ theorem toHomologicalOrientation_injective :
         exact absurd (congrArg Subtype.val hx) (IsLocalOrientation.neg_ne
           (singularHomologyComplSingletonIsoOfFinrankEq _ (chartAt E x) (mem_chart_source E x) hE)
           (localOrientationOfNormedChart _ _ _ hE).property)
+
+/-- On a real inner product space `V`, the constant manifold orientation of `ω` selects at the
+origin the local orientation of `V` selected by `ω`. -/
+theorem toHomologicalOrientation_model_zero {V : Type w} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
+    (ω : _root_.Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1) :
+    (Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])).toHomologicalOrientation hV 0 =
+      ω.localOrientation hV := by
+  rw [toHomologicalOrientation_apply, localOrientationOfManifoldOrientation_eq,
+    orientationAt_model,
+    _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
+  -- The preferred chart of the model space `V` at `0` is the identity chart; `simp` rewrites it
+  -- inside the dependent membership proof, where `rw` cannot.
+  simp only [chartAt_self_eq]
 
 end Manifold.Orientation
 

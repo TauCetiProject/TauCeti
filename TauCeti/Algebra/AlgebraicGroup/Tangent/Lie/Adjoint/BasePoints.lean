@@ -163,8 +163,7 @@ theorem basePointsRepresentation_adjointComodule
       (Comodule.basePointsRepresentation (Module.Dual R (Bialgebra.CotangentSpace R H)) g e)
       (Comodule.basePointsRepresentation (Module.Dual R (Bialgebra.CotangentSpace R H)) g f) := by
   let := Derivation.adjointComodule (R := R) (H := H)
-  let φ := Derivation.basePointsAdjointLieEquiv (R := R) (H := H) g
-  simpa only [φ, LieEquiv.coe_toLieHom, Derivation.basePointsAdjointLieEquiv_apply] using
-    t.map (φ : _ →ₗ⁅R⁆ _) fun hh ↦ t.h_ne_zero (φ.injective (hh.trans (map_zero φ).symm))
+  simpa only [Derivation.basePointsAdjointLieEquiv_apply] using
+    t.mapLieEquiv (Derivation.basePointsAdjointLieEquiv (R := R) (H := H) g)
 
 end IsSl2Triple

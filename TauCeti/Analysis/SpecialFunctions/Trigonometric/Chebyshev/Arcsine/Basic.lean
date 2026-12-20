@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 public import TauCeti.Probability.Distributions.Arcsine.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Moments.Values
 import TauCeti.Probability.Distributions.Arcsine.PDF
 
 /-!
@@ -26,6 +28,10 @@ thereby becomes a statement about the other.
   `arcsineMeasure` under `t ↦ 2 * t - 1`.
 * `Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure`: in integral form,
   `∫ x, f x ∂measureT = π • ∫ t, f (2 * t - 1) ∂arcsineMeasure` for every `f`.
+* `TauCeti.Probability.integral_pow_map_arcsineMeasure_four_mul_sub_two`: through the moments of
+  the Chebyshev weight (`Polynomial.Chebyshev.integral_pow_measureT`), the moments of the arcsine
+  law on `[-2, 2]`, the image of `arcsineMeasure` under `t ↦ 4 * t - 2`, are the central binomial
+  coefficients `C(2k, k)` in even degree `2k` and vanish in odd degree.
 
 ## References
 
@@ -69,3 +75,48 @@ theorem integral_measureT_eq_integral_arcsineMeasure {E : Type*} [NormedAddCommG
     hemb.integral_map]
 
 end Polynomial.Chebyshev
+
+namespace TauCeti.Probability
+
+/-- The `n`-th moment of the arcsine law on `[-2, 2]` is `2ⁿ / π` times the `n`-th moment of the
+Chebyshev weight `Polynomial.Chebyshev.measureT`. -/
+private theorem integral_pow_map_arcsineMeasure_eq_integral_pow_measureT (n : ℕ) :
+    ∫ x, x ^ n ∂arcsineMeasure.map (fun t ↦ 4 * t - 2) =
+      2 ^ n / π * ∫ x, x ^ n ∂Polynomial.Chebyshev.measureT := by
+  rw [Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure (fun x : ℝ ↦ x ^ n),
+    smul_eq_mul, integral_map (by fun_prop) (by fun_prop), ← mul_assoc,
+    div_mul_cancel₀ _ pi_ne_zero, ← integral_const_mul]
+  congr 1 with t
+  rw [← mul_pow]
+  ring
+
+/-- The moments `a_n` of the arcsine law on `[-2, 2]` satisfy the recursion
+`(n + 2) a_{n+2} = 4 (n + 1) a_n`, from the reduction formula for `∫₀^π cos^n`. -/
+theorem mul_integral_pow_add_two_map_arcsineMeasure_four_mul_sub_two (n : ℕ) :
+    ((n : ℝ) + 2) * ∫ x, x ^ (n + 2) ∂arcsineMeasure.map (fun t ↦ 4 * t - 2) =
+      4 * ((n : ℝ) + 1) * ∫ x, x ^ n ∂arcsineMeasure.map (fun t ↦ 4 * t - 2) := by
+  rw [integral_pow_map_arcsineMeasure_eq_integral_pow_measureT,
+    integral_pow_map_arcsineMeasure_eq_integral_pow_measureT,
+    Polynomial.Chebyshev.integral_measureT_eq_integral_cos (f := fun x ↦ x ^ (n + 2)),
+    Polynomial.Chebyshev.integral_measureT_eq_integral_cos (f := fun x ↦ x ^ n), integral_cos_pow]
+  simp only [sin_pi, sin_zero, mul_zero, sub_zero, zero_div, zero_add]
+  have : (n : ℝ) + 2 ≠ 0 := by positivity
+  field_simp
+  ring
+
+/-- **The moments of the arcsine law on `[-2, 2]`** are the central binomial coefficients:
+`∫ x ^ (2k) = C(2k, k)` and the odd moments vanish, for the image of the arcsine law on `[0, 1]`
+under `t ↦ 4 t - 2`, of density `π⁻¹ (4 - x²)^(-1/2)` on `(-2, 2)`
+(`TauCeti.Probability.arcsineMeasure_map_four_mul_sub_two_eq_withDensity`). -/
+@[simp]
+theorem integral_pow_map_arcsineMeasure_four_mul_sub_two (n : ℕ) :
+    ∫ x, x ^ n ∂arcsineMeasure.map (fun t ↦ 4 * t - 2) =
+      if Even n then ((n / 2).centralBinom : ℝ) else 0 := by
+  rw [integral_pow_map_arcsineMeasure_eq_integral_pow_measureT,
+    Polynomial.Chebyshev.integral_pow_measureT]
+  split_ifs with hn
+  · rw [Nat.centralBinom_eq_two_mul_choose, Nat.two_mul_div_two_of_even hn]
+    field_simp
+  · rw [mul_zero]
+
+end TauCeti.Probability

@@ -35,6 +35,7 @@ energy of a fixed potential does not decrease when the conductances increase, wh
 * `TauCeti.ElectricalNetwork.effResistance_comm`: effective resistance is symmetric.
 * `TauCeti.ElectricalNetwork.voltage_eq_effResistance`: the voltage at a third vertex through
   three effective resistances.
+* `TauCeti.ElectricalNetwork.voltage_sub_voltage_comm`: the four-point reciprocity of voltages.
 * `TauCeti.ElectricalNetwork.effResistance_triangle`: the triangle inequality.
 * `TauCeti.ElectricalNetwork.effResistance_le_of_cond_le`: **Rayleigh's monotonicity law**.
 
@@ -94,6 +95,16 @@ theorem voltage_eq_effResistance (a z x : V) :
   simp only [effResistance_def]
   linarith
 
+/-- **Reciprocity of voltages**, four-point form: the voltage drop from `x` to `y` of the unit
+current from `a` to `b` is the voltage drop from `a` to `b` of the unit current from `x` to `y`.
+No connectivity is assumed: on a disconnected network both sides are `0`. -/
+theorem voltage_sub_voltage_comm (a b x y : V) :
+    N.voltage a b x - N.voltage a b y = N.voltage x y a - N.voltage x y b := by
+  rw [N.voltage_eq_effResistance a b x, N.voltage_eq_effResistance a b y,
+    N.voltage_eq_effResistance x y a, N.voltage_eq_effResistance x y b,
+    N.effResistance_comm x a, N.effResistance_comm b y]
+  ring
+
 /-- **The triangle inequality for effective resistance.** No connectivity is assumed: on a
 disconnected network every effective resistance is `0`. -/
 theorem effResistance_triangle (x y z : V) :
@@ -114,11 +125,7 @@ theorem effResistance_le_of_cond_le {N N' : ElectricalNetwork V} (hN : N.graph.P
   have hN' : N'.graph.Preconnected := hN.mono (graph_le_of_cond_le h)
   -- The minimizer `f` of the energy for `N'` has energy at least `1 / R(a ↔ z)` for `N`.
   obtain ⟨⟨f, hf, hfE⟩, -⟩ := N'.isLeast_dirichletEnergy hN' ha
-  have hle : N.dirichletEnergy f ≤ N'.dirichletEnergy f := by
-    simp only [dirichletEnergy_def]
-    gcongr with x _ y _
-    exact h x y
   rw [← inv_le_inv₀ (N.effResistance_pos hN ha) (N'.effResistance_pos hN' ha), ← hfE]
-  exact ((N.isLeast_dirichletEnergy hN ha).2 ⟨f, hf, rfl⟩).trans hle
+  exact ((N.isLeast_dirichletEnergy hN ha).2 ⟨f, hf, rfl⟩).trans (dirichletEnergy_le_of_cond_le h f)
 
 end TauCeti.ElectricalNetwork

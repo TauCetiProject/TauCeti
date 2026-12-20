@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
 import TauCeti.LinearAlgebra.QuadraticForm.Standard
 public import Mathlib.Algebra.Lie.Classical
@@ -30,6 +31,8 @@ commutator action of Clifford bivectors, rather than by expanding a matrix commu
 * `CliffordAlgebra.bivectorEquivSo`: the standard exterior-bivector Lie equivalence.
 * `CliffordAlgebra.bivectorEquivSo_apply_ιMulti`: its value on a decomposable bivector.
 * `CliffordAlgebra.bivectorEquivSo_symm_repr_apply`: the coefficients of its inverse.
+* `CliffordAlgebra.bivectorEquivSo_symm_eq_sum`: its inverse as a sum over the standard
+  bivectors `e_l ∧ e_k`.
 * `CliffordAlgebra.ι_bivectorEquivSo_mulVec_of_polar`: its Clifford action for any form with
   the standard polar pairing.
 * `CliffordAlgebra.ι_bivectorEquivSo_mulVec`: its Clifford action for the standard form.
@@ -187,26 +190,22 @@ private theorem soCoordinates_injective : Function.Injective (soCoordinates n R)
   intro A B h
   apply Subtype.ext
   ext i j
-  have hskew (C : LieAlgebra.Orthogonal.so (Fin n) R) (a b : Fin n) :
-      (C : Matrix (Fin n) (Fin n) R) b a =
-        -(C : Matrix (Fin n) (Fin n) R) a b := by
-    have hC := (LieAlgebra.Orthogonal.mem_so (Fin n) R
-      (C : Matrix (Fin n) (Fin n) R)).1 C.property
-    exact congr_fun (congr_fun hC a) b
   by_cases hij : i < j
   · exact matrix_apply_eq_of_soCoordinates_eq_of_lt n R h hij
   by_cases hji : j < i
   · calc
       (A : Matrix (Fin n) (Fin n) R) i j =
-          -(A : Matrix (Fin n) (Fin n) R) j i := hskew A j i
+          -(A : Matrix (Fin n) (Fin n) R) j i :=
+            LieAlgebra.Orthogonal.apply_swap_of_mem_so A.property j i
       _ = -(B : Matrix (Fin n) (Fin n) R) j i :=
           congrArg Neg.neg (matrix_apply_eq_of_soCoordinates_eq_of_lt n R h hji)
-      _ = (B : Matrix (Fin n) (Fin n) R) i j := (hskew B j i).symm
+      _ = (B : Matrix (Fin n) (Fin n) R) i j :=
+          (LieAlgebra.Orthogonal.apply_swap_of_mem_so B.property j i).symm
   · have hij' : i = j := le_antisymm (not_lt.mp hji) (not_lt.mp hij)
     subst j
     have hdiag (C : LieAlgebra.Orthogonal.so (Fin n) R) :
         (C : Matrix (Fin n) (Fin n) R) i i = 0 := by
-      have hs := hskew C i i
+      have hs := LieAlgebra.Orthogonal.apply_swap_of_mem_so C.property i i
       have htwo : (2 : R) * (C : Matrix (Fin n) (Fin n) R) i i = 0 := by
         calc
           (2 : R) * (C : Matrix (Fin n) (Fin n) R) i i =
@@ -508,6 +507,34 @@ theorem bivectorEquivSo_symm_repr_apply (A : LieAlgebra.Orthogonal.so (Fin n) R)
       ((exteriorBasis n R).equivFun.symm (soCoordinates n R A)) s = _
   rw [LinearEquiv.apply_symm_apply]
   rfl
+
+/-- The inverse of `bivectorEquivSo` on a skew matrix `A` is the double sum
+`∑ l k, (⅟ 2 * ⅟ 2 * A l k) • (e_l ∧ e_k)` over the standard basis vectors. -/
+theorem bivectorEquivSo_symm_eq_sum (A : LieAlgebra.Orthogonal.so (Fin n) R) :
+    let Q := QuadraticMap.weightedSumSquares R (1 : Fin n → R)
+    letI := bivectorLieRing Q
+    letI := bivectorLieAlgebra Q
+    (bivectorEquivSo n R).symm A =
+      ∑ l, ∑ k, (⅟ (2 : R) * ⅟ (2 : R) * (A : Matrix (Fin n) (Fin n) R) l k) •
+        exteriorPower.ιMulti R 2 ![(Pi.single l 1 : Fin n → R), Pi.single k 1] := by
+  let Q := QuadraticMap.weightedSumSquares R (1 : Fin n → R)
+  let _ := bivectorLieRing Q
+  let _ := bivectorLieAlgebra Q
+  rw [LieEquiv.symm_apply_eq]
+  ext i j
+  simp only [map_sum, map_smul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
+    Matrix.sum_apply, Matrix.smul_apply]
+  simp only [bivectorEquivSo_apply_ιMulti, smul_eq_mul]
+  -- Only the terms `(l, k) = (i, j)` and `(j, i)` survive; by skewness each contributes
+  -- `⅟ 2 * ⅟ 2 * 2 * A i j`, and `⅟ 2 * 2 = 1`.
+  calc (A : Matrix (Fin n) (Fin n) R) i j
+      = ⅟ (2 : R) * 2 * (⅟ 2 * 2) * (A : Matrix (Fin n) (Fin n) R) i j := by
+        rw [invOf_mul_self, one_mul, one_mul]
+    _ = ⅟ (2 : R) * ⅟ 2 * (A : Matrix (Fin n) (Fin n) R) i j * 2 -
+          ⅟ (2 : R) * ⅟ 2 * (A : Matrix (Fin n) (Fin n) R) j i * 2 := by
+        rw [LieAlgebra.Orthogonal.apply_swap_of_mem_so A.property i j]
+        ring
+    _ = _ := by simp [Pi.single_apply, mul_sub]
 
 /-- The standard exterior bivector `u ∧ v` acts on a vector by the polar-form-normalized
 infinitesimal rotation. -/

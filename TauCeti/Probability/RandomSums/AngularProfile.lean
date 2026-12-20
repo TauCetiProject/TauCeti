@@ -20,12 +20,10 @@ has an `Lᵖ` profile with values in the real Banach space `C(Circle, ℝ)`.
 
 For identically distributed, pairwise independent complex random variables, their
 averaged profiles converge in `Lᵖ` to the mean profile for `1 ≤ p < ∞`. For a
-rotation-invariant law that mean is constant. In particular the supremum over all
-angles of the averaged absolute projections converges in moment norm to their
+rotation-invariant law that mean is constant. In particular the moment norms of
+the supremum over all angles of the averaged absolute projections converge to their
 common mean. This uniform angular convergence is useful when comparing random
 complex sums on a sign cube.
-
-The Banach-valued law of large numbers handles unbounded coefficients directly.
 
 ## References
 

@@ -6,14 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.Const
 
 /-!
 # Newton iteration
 
 The Newton map `TauCeti.newtonMap` uses `fderiv` and `ContinuousLinearMap.inverse`
 to correct a point. It fixes zeros of the function and points with noninvertible derivative.
-The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point.
+The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point. If it starts
+at a zero, it stays there (`TauCeti.newtonSeq_eq_self_of_eq_zero`).
+`TauCeti.newtonDir` is the correction itself, the Newton direction, along which damped Newton
+methods take shortened steps. On a Banach space the Newton direction is continuous wherever the
+derivative is continuous and invertible (`TauCeti.continuousAt_newtonDir`).
 -/
 
 public section
@@ -34,6 +41,32 @@ noncomputable def newtonMap (f : E → F) (x : E) : E :=
 theorem newtonMap_def (f : E → F) (x : E) : newtonMap f x = x - (fderiv ℝ f x).inverse (f x) :=
   newtonMap.eq_def f x
 
+/-- The Newton direction `Df(x)⁻¹ f(x)`. It is `0` where `Df(x)` is not invertible. -/
+noncomputable def newtonDir (f : E → F) (x : E) : E :=
+  (fderiv ℝ f x).inverse (f x)
+
+theorem newtonDir_def (f : E → F) (x : E) : newtonDir f x = (fderiv ℝ f x).inverse (f x) :=
+  newtonDir.eq_def f x
+
+/-- A full step along the Newton direction is a Newton step. -/
+@[simp] theorem sub_newtonDir (f : E → F) (x : E) : x - newtonDir f x = newtonMap f x :=
+  (newtonMap_def f x).symm
+
+/-- The Newton direction solves the Newton equation `Df(x) d = f(x)`. -/
+theorem fderiv_apply_newtonDir {f : E → F} {x : E} (hinv : (fderiv ℝ f x).IsInvertible) :
+    fderiv ℝ f x (newtonDir f x) = f x := by
+  rw [newtonDir_def, hinv.self_apply_inverse]
+
+/-- The Newton direction is `0` where the derivative is not invertible. -/
+theorem newtonDir_eq_zero_of_not_isInvertible {f : E → F} {x : E}
+    (hinv : ¬ (fderiv ℝ f x).IsInvertible) : newtonDir f x = 0 := by
+  simp [newtonDir_def, hinv]
+
+/-- Where the derivative is invertible, the Newton direction vanishes exactly at zeros of `f`. -/
+theorem newtonDir_eq_zero_iff {f : E → F} {x : E} (hinv : (fderiv ℝ f x).IsInvertible) :
+    newtonDir f x = 0 ↔ f x = 0 := by
+  rw [newtonDir_def, hinv.inverse_apply_eq, map_zero, eq_comm]
+
 /-- The Newton sequence from `x₀` evaluates the `n`-th iterate of `newtonMap f` at `x₀`. -/
 noncomputable def newtonSeq (f : E → F) (x₀ : E) (n : ℕ) : E :=
   (newtonMap f)^[n] x₀
@@ -42,26 +75,24 @@ noncomputable def newtonSeq (f : E → F) (x₀ : E) (n : ℕ) : E :=
 theorem newtonSeq_def (f : E → F) (x₀ : E) (n : ℕ) : newtonSeq f x₀ n = (newtonMap f)^[n] x₀ :=
   newtonSeq.eq_def f x₀ n
 
-/-- The Newton map fixes `x` exactly when the inverse-derivative correction is zero. -/
+/-- The Newton map fixes `x` exactly when the Newton direction is zero. -/
 @[simp] theorem newtonMap_eq_self_iff {f : E → F} {x : E} :
-    newtonMap f x = x ↔ (fderiv ℝ f x).inverse (f x) = 0 := by
-  rw [newtonMap_def, sub_eq_self]
+    newtonMap f x = x ↔ newtonDir f x = 0 := by
+  rw [← sub_newtonDir, sub_eq_self]
 
 /-- At a point with invertible derivative, the Newton map fixes `x` exactly when `f x = 0`. -/
 theorem newtonMap_eq_self_iff_of_isInvertible {f : E → F} {x : E}
     (h : (fderiv ℝ f x).IsInvertible) : newtonMap f x = x ↔ f x = 0 := by
-  rw [newtonMap_eq_self_iff, h.inverse_apply_eq, map_zero]
+  rw [newtonMap_eq_self_iff, newtonDir_eq_zero_iff h]
 
 /-- The Newton map fixes `x` when `fderiv ℝ f x` is not invertible. -/
 theorem newtonMap_eq_self_of_not_isInvertible {f : E → F} {x : E}
-    (h : ¬ (fderiv ℝ f x).IsInvertible) : newtonMap f x = x := by
-  have hinv : (fderiv ℝ f x).inverse = (0 : F →L[ℝ] E) :=
-    ContinuousLinearMap.inverse_of_not_isInvertible h
-  simp only [newtonMap_eq_self_iff, hinv, zero_apply]
+    (h : ¬ (fderiv ℝ f x).IsInvertible) : newtonMap f x = x :=
+  newtonMap_eq_self_iff.2 (newtonDir_eq_zero_of_not_isInvertible h)
 
 /-- The Newton map fixes any zero `x` of `f`, whether or not its derivative is invertible. -/
 theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newtonMap f x = x := by
-  simp only [newtonMap_eq_self_iff, h, map_zero]
+  simp only [newtonMap_eq_self_iff, newtonDir_def, h, map_zero]
 
 /-- The Newton sequence starts at `x₀`. -/
 @[simp] theorem newtonSeq_zero (f : E → F) (x₀ : E) : newtonSeq f x₀ 0 = x₀ := by
@@ -71,5 +102,26 @@ theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newto
 @[simp] theorem newtonSeq_succ (f : E → F) (x₀ : E) (n : ℕ) :
     newtonSeq f x₀ (n + 1) = newtonMap f (newtonSeq f x₀ n) := by
   simp only [newtonSeq_def, Function.iterate_succ_apply']
+
+/-- A Newton sequence starting at a zero is constant, even if the derivative is singular. -/
+@[simp↓] theorem newtonSeq_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) (n : ℕ) :
+    newtonSeq f x n = x := by
+  rw [newtonSeq_def, Function.iterate_fixed (newtonMap_eq_self_of_eq_zero h)]
+
+section Normed
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The Newton direction is continuous at a point where the derivative is continuous and
+invertible. -/
+theorem continuousAt_newtonDir [CompleteSpace E] {f : E → F} {z : E}
+    (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) :
+    ContinuousAt (newtonDir f) z := by
+  rw [funext (newtonDir_def f)]
+  exact ((hinv.contDiffAt_map_inverse (n := 0)).continuousAt.comp hc).clm_apply
+    (differentiableAt_of_isInvertible_fderiv hinv).continuousAt
+
+end Normed
 
 end TauCeti

@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.UniformSpace.Real
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pairing
 public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.SuccAbove
 public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Curry
 import Mathlib.Tactic.Module
@@ -352,6 +353,20 @@ theorem compContinuousAlternatingMap_pairedWedge {G₁ G₂ G₃ : Type*}
   ext v
   simp only [pairedWedge_apply, ContinuousLinearMap.compContinuousAlternatingMap_coe,
     Function.comp_apply, _root_.map_smul, _root_.map_sum, map_zsmul_unit, hL]
+
+/-- A paired wedge `μ (φ ∧ ψ)` is the wedge of `μ ∘ φ` and `ψ` along the evaluation pairing of
+`F₂ →L[ℝ] F₃` with `F₂`. -/
+theorem pairedWedge_eq_pairedWedge_id_compContinuousAlternatingMap {k l : ℕ}
+    (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y))
+    (hev : Continuous (Function.uncurry fun f y ↦ ContinuousLinearMap.id ℝ (F₂ →L[ℝ] F₃) f y))
+    (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
+    pairedWedge μ hμ φ ψ =
+      pairedWedge (ContinuousLinearMap.id ℝ (F₂ →L[ℝ] F₃)) hev (μ.compContinuousAlternatingMap φ)
+        ψ := by
+  rw [← ContinuousLinearMap.id_compContinuousAlternatingMap (pairedWedge μ hμ φ ψ),
+    compContinuousAlternatingMap_pairedWedge μ hμ _ hev μ (.id ℝ F₂) (.id ℝ F₃)
+      (fun _ _ ↦ by simp) φ ψ, ContinuousLinearMap.id_compContinuousAlternatingMap]
 
 /-- Postcomposing the pairing postcomposes the paired wedge. -/
 @[simp]

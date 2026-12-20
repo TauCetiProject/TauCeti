@@ -41,6 +41,14 @@ noncomputable def fixedFunctor : ComoduleCat.{u, v, w} R H ⥤ ModuleCat.{w} R w
   map_id _ := ModuleCat.hom_ext (Comodule.Hom.fixedMap_id)
   map_comp f g := ModuleCat.hom_ext (Comodule.Hom.fixedMap_comp g f)
 
+/-- The functor of invariants acts on a comodule morphism by its restriction to invariant
+vectors, `TauCeti.Comodule.Hom.fixedMap`. -/
+theorem fixedFunctor_map_hom_apply {M N : ComoduleCat.{u, v, w} R H} (f : M ⟶ N)
+    (m : (fixedFunctor R H).obj M) :
+    ((fixedFunctor R H).map f).hom m = Comodule.Hom.fixedMap f m :=
+  -- `(fixedFunctor R H).map f` is `ModuleCat.ofHom f.fixedMap` by definition.
+  rfl
+
 /-- On invariant vectors, the functor of invariants acts by the original morphism. -/
 @[simp]
 theorem coe_fixedFunctor_map_hom_apply {M N : ComoduleCat.{u, v, w} R H} (f : M ⟶ N)

@@ -56,6 +56,10 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   of finite order for monoid homomorphisms.
 * `MonoidHom.pow_natCard_eq_one`, and its additive counterpart: raising a homomorphism from a
   group into a commutative monoid to `Nat.card G` yields the trivial homomorphism.
+* `Nat.Coprime.subsingleton_monoidHom`, and its additive counterpart: a group of order prime to `n`
+  has only the trivial homomorphism to a monoid in which every element has `n`-th power `1`.
+* `MonoidHom.isOfFinOrder_of_finite_range`, and its additive counterpart: every value of a
+  homomorphism from a group with finite range has finite order.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
@@ -122,6 +126,17 @@ theorem MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one
   simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, MonoidHom.pow_apply,
     MonoidHom.one_apply]
 
+/-- Every value of a homomorphism from a group to a monoid has finite order if the homomorphism
+has finite range. -/
+@[to_additive /-- Every value of a homomorphism from an additive group to an additive monoid has
+finite additive order if the homomorphism has finite range. -/]
+theorem MonoidHom.isOfFinOrder_of_finite_range {G M : Type*} [Group G] [Monoid M] (f : G →* M)
+    (h : (Set.range f).Finite) (g : G) : IsOfFinOrder (f g) := by
+  obtain ⟨m, n, hmn, hf⟩ :=
+    h.exists_lt_map_eq_of_forall_mem (f := fun n : ℕ ↦ f (g ^ n)) fun n ↦ Set.mem_range_self _
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn, ?_⟩
+  rw [← map_pow, pow_sub g hmn.le, map_mul, ← hf, ← map_mul, mul_inv_cancel, map_one]
+
 /-- Raising a homomorphism from a group into a commutative monoid to `Nat.card G` yields the
 trivial homomorphism. -/
 @[to_additive
@@ -131,6 +146,19 @@ theorem MonoidHom.pow_natCard_eq_one {G M : Type*} [Group G] [CommMonoid M] (f :
     f ^ Nat.card G = 1 := by
   ext g
   rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← map_pow, pow_card_eq_one', map_one]
+
+/-- If `n` is coprime to the order of a group `G`, then the trivial homomorphism is the only one
+from `G` to a monoid in which every element has `n`-th power `1`. For an infinite group
+`Nat.card G = 0`, so the hypothesis forces `n = 1`. -/
+@[to_additive
+/-- If `n` is coprime to the order of an additive group `G`, then the zero homomorphism is the only
+one from `G` to an additive monoid in which every element is annihilated by `n`. For an infinite
+group `Nat.card G = 0`, so the hypothesis forces `n = 1`. -/]
+theorem Nat.Coprime.subsingleton_monoidHom {G H : Type*} [Group G] [Monoid H] {n : ℕ}
+    (hn : n.Coprime (Nat.card G)) (hH : ∀ h : H, h ^ n = 1) : Subsingleton (G →* H) := by
+  refine subsingleton_of_forall_eq 1 fun φ ↦ MonoidHom.ext fun g ↦ ?_
+  rw [MonoidHom.one_apply]
+  exact (pow_eq_one_iff_of_coprime hn).1 ⟨hH _, by rw [← map_pow, pow_card_eq_one', map_one]⟩
 
 namespace SemiconjBy
 

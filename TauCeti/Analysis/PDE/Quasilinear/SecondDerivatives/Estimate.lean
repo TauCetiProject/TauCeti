@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.PDE.Quasilinear.GradientEstimate
+import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
@@ -39,6 +40,16 @@ element `v` of `C^{2,α}(Ω)` such that `v - φ` vanishes on `∂Ω` and `‖v�
 depends only on `Ω`, `α`, `λ`, `Λ`, `M`, `K_x`, `L`, `K` and `D`, and not on `A`, `f`, `G`, `φ`, `g`
 or `u` otherwise. For zero boundary values, `u ∈ H¹₀(Ω)`, the element `v` vanishes on `∂Ω`
 (`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear`).
+
+The estimate is also stated normalized by the ellipticity constant: if `Λ ≤ ratio · λ`, the
+constants `K_x, L, K` of `A` are replaced by `K_x λ, L λ, K λ` and the bounds and Hölder constants
+of `f` and `d` by `D λ`, then the constant depends on `ratio` in place of `λ, Λ`, and holds for
+every `λ > 0` (in the `TauCeti.PDE` namespace,
+`exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul`
+and its zero-boundary-value form
+`exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul`).
+Dividing `A`, `f` and `G` by `λ` does not change the weak solutions, and reduces these to the
+estimates at the ellipticity constants `1, ratio`.
 
 So only the constants of `A` on the range of the solution enter. This makes the qualitative
 theorem
@@ -382,6 +393,167 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_q
       hbdry hα hα1 lam Lam hM Kx L K D
   refine ⟨C, hC0, fun {u A f d G} hA hAx hAs hAC hdAM hdA hfM hf hG hdM hd huD huM hu => ?_⟩
   obtain ⟨v, hv, huv, hvC⟩ := H (g := 0) (φ := 0) hA hAx hAs hAC hdAM hdA hfM hf hG hdM hd
+    (by simp) (by
+      rw [CkHolderSpaceOn.extend_zero]
+      exact W1p.value_zero_ae)
+    (by simp) (by rwa [sub_zero]) huM hu
+  exact ⟨v, by simpa using hv, huv, hvC⟩
+
+/-! ### The estimates normalized by the ellipticity constant -/
+
+/-- **The global `C^{2,α}` estimate for quasilinear equations with boundary values, normalized by
+the ellipticity constant.** Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}`
+boundary, and fix `ratio`, a range bound `M ≥ 0`, constants `K_x, L, K` and a bound `D`. There is a
+constant `C ≥ 0`, depending only on `Ω`, `α`, `ratio`, `M`, `K_x`, `L`, `K` and `D`, such that the
+following holds for every `λ > 0`.
+
+Let `A(x, s)` be, for `s ∈ [-M, M]`, uniformly elliptic with constants `λ, Λ` on `closure Ω`, where
+`Λ ≤ ratio · λ`, `α`-Hölder in `x ∈ closure Ω` with constant `K_x λ` and Lipschitz in
+`s ∈ [-M, M]` with constant `L λ`. Let the entries of `A` be `C¹` in `(x, s)` on `Ω × ℝ`, with
+derivatives bounded by `K λ` and `α`-Hölder with constant `K λ` on `Ω × [-M, M]`. Let `f` be
+bounded by `D λ` and `α`-Hölder with constant `D λ` on `Ω`, and let the vector field `G` have a weak
+divergence `d` on `Ω` bounded by `D λ` and `α`-Hölder with constant `D λ` there. Let
+`φ ∈ C^{2,α}(Ω)` with `‖φ‖_{C^{2,α}(Ω)} ≤ D` be represented by `g ∈ H¹(Ω)`, and let `u ∈ H¹(Ω)`
+with `‖u - g‖_{H¹(Ω)} ≤ D` and `|u| ≤ M` almost everywhere on `Ω` be a weak solution of
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`.
+
+Then `u` agrees almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` such that `v - φ`
+vanishes on `∂Ω` and `‖v‖_{C^{2,α}(Ω)} ≤ C`.
+
+Dividing `A`, `f` and `G` by `λ` does not change the weak solutions, so the ellipticity constants
+enter only through their ratio, while the constants of `A` and the data are measured relative to
+`λ`. The bounds on `φ` and `u` are not divided, since they concern the solution. Compare the
+estimate for fixed `λ, Λ` (in the `TauCeti.PDE` namespace,
+`exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear`), whose
+constant depends on `λ` and `Λ` separately. -/
+theorem
+exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) (ratio : ℝ) {M : ℝ} (hM : 0 ≤ M) (Kx L K D : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ≥0} {Lam : ℝ} {u g : W1p volume Ω 2}
+      {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {f d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {φ : CkHolderSpaceOn 2 α Ω ℝ}, Lam ≤ ratio * lam →
+      (∀ s ∈ Icc (-M) M, UniformlyEllipticOn
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) (fun x => A x s) lam Lam) →
+      (∀ s ∈ Icc (-M) M, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
+      (∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) →
+      (∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+        ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ)) →
+      (∀ i j, ∀ p ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M,
+        ‖fderiv ℝ (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j) p‖ ≤ K * lam) →
+      (∀ i j, HolderOnWith (K * lam) α
+        (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+        ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M)) →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |f x| ≤ D * lam) →
+      HolderOnWith (D * lam) α f Ω → HasWeakDivergenceOn volume Ω G d →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |d x| ≤ D * lam) →
+      HolderOnWith (D * lam) α d Ω →
+      ‖φ‖ ≤ D → W1p.value g =ᵐ[volume.restrict Ω] φ.extend →
+      u - g ∈ w1p0Submodule volume Ω 2 → ‖u - g‖ ≤ D →
+      (∀ᵐ x ∂volume.restrict Ω, |W1p.value u x| ≤ M) →
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+          (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) →
+      ∃ v : CkHolderSpaceOn 2 α Ω ℝ,
+        v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+        W1p.value u =ᵐ[volume.restrict Ω] v.extend ∧ ‖v‖ ≤ C := by
+  obtain ⟨C, hC, H⟩ :=
+    exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear hb
+      hbdry hα hα1 1 ratio hM Kx L K D
+  refine ⟨C, hC, fun {lam Lam u g A f d G φ} hratio hA hAx hAs hAC hdAM hdA hfM hf hG hdM hd hφD
+    hg hug hugD huM hu => ?_⟩
+  have hlam : (0 : ℝ) < lam := (hA 0 ⟨neg_nonpos.2 hM, hM⟩).pos
+  -- Divide `A`, `f`, `d` and `G` by `λ`.
+  obtain ⟨hA', hAx', hAs'⟩ :=
+    uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul hratio hA hAx hAs
+  have hentry : ∀ i j, (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => ((lam : ℝ)⁻¹ • A p.1 p.2) i j)
+      = (lam : ℝ)⁻¹ • fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j :=
+    fun i j => funext fun p => by simp
+  have : Invertible ((lam : ℝ)⁻¹) := invertibleOfNonzero (inv_ne_zero hlam.ne')
+  have hderiv : ∀ i j,
+      (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => ((lam : ℝ)⁻¹ • A p.1 p.2) i j) =
+        (lam : ℝ)⁻¹ • fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j :=
+    fun i j => funext fun p => by rw [hentry]; exact fderiv_const_smul_of_invertible _
+  -- Dividing a constant `N λ` by `λ` gives `N`.
+  have hK : ∀ N : ℝ≥0, N * lam * ‖(lam : ℝ)⁻¹‖₊ ≤ N := fun N => NNReal.coe_le_coe.1 (by
+    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (X := N * lam) (s := 1) (M := N) hlam (by simp))
+  have hscale : ∀ {h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |h x| ≤ D * lam) →
+      ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |((lam : ℝ)⁻¹ • h) x| ≤ D :=
+    fun hh x hx => by
+      rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 hlam)]
+      exact (inv_mul_le_iff₀' hlam).2 (hh x hx)
+  refine H (A := fun x s => (lam : ℝ)⁻¹ • A x s) (f := (lam : ℝ)⁻¹ • f) (d := (lam : ℝ)⁻¹ • d)
+    (G := (lam : ℝ)⁻¹ • G) hA' hAx' hAs'
+    (fun i j => by rw [hentry]; exact (hAC i j).const_smul (lam : ℝ)⁻¹) (fun i j p hp => ?_)
+    (fun i j => by rw [hderiv]; exact ((hdA i j).smul (lam : ℝ)⁻¹).mono_const (hK K))
+    (hscale hfM) ((hf.smul _).mono_const (hK D)) (hG.const_smul _) (hscale hdM)
+    ((hd.smul _).mono_const (hK D)) hφD hg hug hugD huM fun ψ => ?_
+  · rw [hderiv, Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+    exact (inv_mul_le_iff₀' hlam).2 (hdAM i j p hp)
+  · have hψ := energyFormH1_smul_coefficients_eq_of_eq (lam : ℝ)⁻¹ (hu ψ)
+    simp only [smul_zero] at hψ
+    exact hψ
+
+/-- **The global `C^{2,α}` estimate for quasilinear equations, normalized by the ellipticity
+constant.** Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and fix
+`ratio`, a range bound `M ≥ 0`, constants `K_x, L, K` and a bound `D`. There is a constant `C ≥ 0`,
+depending only on `Ω`, `α`, `ratio`, `M`, `K_x`, `L`, `K` and `D`, such that the following holds
+for every `λ > 0`.
+
+Let `A`, `f`, `G` and `d` be as in the estimate with boundary values (in the `TauCeti.PDE`
+namespace,
+`exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul`),
+with ellipticity constants `λ, Λ ≤ ratio · λ` and with constants of `A`, `f` and `d` measured
+relative to `λ`. Let `u ∈ H¹₀(Ω)` with `‖u‖_{H¹(Ω)} ≤ D` and `|u| ≤ M` almost everywhere on `Ω` be
+a weak solution of `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`. Then `u` agrees almost
+everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` vanishing on `∂Ω` with
+`‖v‖_{C^{2,α}(Ω)} ≤ C`. This is the case `φ = 0` of the estimate with boundary values. -/
+theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) (ratio : ℝ) {M : ℝ} (hM : 0 ≤ M) (Kx L K D : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ≥0} {Lam : ℝ} {u : W1p0 volume Ω 2}
+      {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {f d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}, Lam ≤ ratio * lam →
+      (∀ s ∈ Icc (-M) M, UniformlyEllipticOn
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) (fun x => A x s) lam Lam) →
+      (∀ s ∈ Icc (-M) M, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
+      (∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) →
+      (∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+        ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ)) →
+      (∀ i j, ∀ p ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M,
+        ‖fderiv ℝ (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j) p‖ ≤ K * lam) →
+      (∀ i j, HolderOnWith (K * lam) α
+        (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+        ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M)) →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |f x| ≤ D * lam) →
+      HolderOnWith (D * lam) α f Ω → HasWeakDivergenceOn volume Ω G d →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |d x| ≤ D * lam) →
+      HolderOnWith (D * lam) α d Ω →
+      ‖u‖ ≤ D → (∀ᵐ x ∂volume.restrict Ω, |W1p.value (u : W1p volume Ω 2) x| ≤ M) →
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value (u : W1p volume Ω 2) x)) 0 0
+          (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) →
+      ∃ v ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ,
+        W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend ∧ ‖v‖ ≤ C := by
+  obtain ⟨C, hC0, H⟩ :=
+    exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul
+      hb hbdry hα hα1 ratio hM Kx L K D
+  refine ⟨C, hC0, fun {lam Lam u A f d G} hratio hA hAx hAs hAC hdAM hdA hfM hf hG hdM hd huD huM
+    hu => ?_⟩
+  obtain ⟨v, hv, huv, hvC⟩ := H (g := 0) (φ := 0) hratio hA hAx hAs hAC hdAM hdA hfM hf hG hdM hd
     (by simp) (by
       rw [CkHolderSpaceOn.extend_zero]
       exact W1p.value_zero_ae)

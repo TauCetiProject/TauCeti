@@ -182,15 +182,15 @@ theorem cechComplexBaseChangeIso_hom_f_π [Finite ι] (U : ι → X.Opens) (M : 
     rw [← h, ← HomologicalComplex.comp_f_assoc, E.inv_hom_id, HomologicalComplex.id_f]
     exact Category.id_comp _
   -- `cechComplexBaseChangeIso` is the composite of three isomorphisms of complexes.
-  simp only [cechComplexBaseChangeIso, Iso.trans_hom, Iso.symm_hom, asIso_hom,
-    HomologicalComplex.comp_f]
+  simp only [cechComplexBaseChangeIso, Iso.trans_hom, Iso.symm_hom, asIso_hom, Iso.app_hom,
+    HomologicalComplex.comp_f, cechComplexFunctorMapIso_hom]
   refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans ?_)
   rw [hE]
   -- The middle factor is the component of `sectionsPullbackExtend` at `∏ U (a j)`, and the first
   -- is extension of scalars applied to the projection.
   exact (congrArg (_ ≫ ·) ((cechComplexFunctor_map_f_π_assoc U _ (sectionsPullbackExtend
     H.toCommSq M) n a (Q.map r)).trans (Category.assoc _ _ _))).trans <|
-      (Category.assoc _ _ _).symm.trans (cechComplexFunctorMapIso_hom_app_f_π_assoc U
+      (Category.assoc _ _ _).symm.trans (cechComplexFunctorMap_app_f_π_assoc U
         (ModuleCat.extendScalars (algebraMap R R')) ((sectionsBasePresheafFunctor R).obj M) n a _)
 
 /-- The degree-zero Čech augmentation commutes with base change: extending scalars in the

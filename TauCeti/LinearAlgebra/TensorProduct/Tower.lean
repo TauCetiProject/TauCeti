@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
 # Scalar extension along algebra maps
@@ -34,6 +36,9 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
   over a tensor product of three modules.
+* `TensorProduct.AlgebraTensorModule.tmulBaseChange`: the product
+  `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)` given by the inverse of `distribBaseChange`, as an
+  `A`-bilinear map.
 
 ## Main results
 
@@ -54,12 +59,26 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   comparison `(A ⊗[R] M) ⊗[A] (A ⊗[R] N) ≃ A ⊗[R] (M ⊗[R] N)` is natural in `M` and `N`, with
   its pure-tensor form
   `TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange`.
+* `TensorProduct.AlgebraTensorModule.baseChange_assoc_distribBaseChange_symm_tmul`,
+  `TensorProduct.AlgebraTensorModule.baseChange_lid_distribBaseChange_symm_one_tmul`,
+  `TensorProduct.AlgebraTensorModule.baseChange_rid_distribBaseChange_symm_tmul_one` and
+  `TensorProduct.AlgebraTensorModule.baseChange_comm_distribBaseChange_symm_tmul`: the product
+  `x y` given by the inverse of the same comparison is associative, unital with unit `1 ⊗ 1`
+  and commutative along the scalar extensions of the associator, the unitors and the symmetry.
+  Mathlib's `Functor.Monoidal` instance on `ModuleCat.extendScalars` contains these identities in
+  bundled form; here they are elementwise, for an arbitrary `R`-algebra `A`. The symmetry is also
+  stated for `distribBaseChange` itself on pure tensors `b ⊗ z`, as
+  `TensorProduct.AlgebraTensorModule.comm_distribBaseChange` in
+  `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip`: the same
   comparison carries the scalar extension of `m ↦ m ⊗ n` to `v ↦ v ⊗ (1 ⊗ n)`.
 * `AlgHom.distribBaseChange_symm_rTensor_tmul`: the same comparison is natural in the scalar
   algebra, along an algebra map `f : A →ₐ[R] B`.
 * `TensorProduct.tmul_eq_one_tmul_smul_of_mem`: in `R ⊗[B] M`, for a subring `B` of `R` and
   `r ∈ B`, `r ⊗ m = 1 ⊗ r • m`.
+* `TensorProduct.inv_natCast_mul_tmul_nsmul`, `TensorProduct.inv_natCast_tmul_nsmul`: a natural
+  number `n` invertible in a division semiring `A` cancels across the tensor sign of `A ⊗[R] M`,
+  as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
 * `Submodule.map_cancelBaseChange_baseChange_baseChange`: along a tower `R → K → A`, cancelling
@@ -229,6 +248,22 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseCh
       simp only [LinearMap.comp_apply, tmul_add, map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
     | tmul b n => simp
 
+open TensorProduct.AlgebraTensorModule in
+/-- Distributing scalar extension over a tensor product commutes with linear maps in
+both tensor factors. -/
+theorem LinearMap.distribBaseChange_comp_baseChange_map
+    {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (f : M →ₗ[R] P) (g : N →ₗ[R] Q) :
+    (distribBaseChange R A P Q).toLinearMap ∘ₗ (TensorProduct.map f g).baseChange A =
+      TensorProduct.map (f.baseChange A) (g.baseChange A) ∘ₗ
+        (distribBaseChange R A M N).toLinearMap := by
+  refine LinearMap.ext fun x ↦ (distribBaseChange R A P Q).symm.injective ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+    using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
+      (distribBaseChange R A M N x)).symm
+
 /-- Pure-tensor form of `distribBaseChange_symm_comp_map_baseChange`. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange
     {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -238,6 +273,82 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul
     (distribBaseChange R A P Q).symm (f.baseChange A x ⊗ₜ[A] g.baseChange A y) =
       (TensorProduct.map f g).baseChange A ((distribBaseChange R A M N).symm (x ⊗ₜ[A] y)) :=
   LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g) (x ⊗ₜ[A] y)
+
+namespace TensorProduct.AlgebraTensorModule
+
+variable {R A M N P : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+
+variable (R A M N) in
+/-- The `A`-bilinear product `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)`, sending `x` and `y` to the
+inverse of `distribBaseChange` at `x ⊗ y`; on pure tensors `a ⊗ m` and `b ⊗ n` it is
+`a b ⊗ (m ⊗ n)`. See `tmulBaseChange_apply` and `tmulBaseChange_eq`. -/
+noncomputable def tmulBaseChange : A ⊗[R] M →ₗ[A] A ⊗[R] N →ₗ[A] A ⊗[R] (M ⊗[R] N) :=
+  TensorProduct.curry (distribBaseChange R A M N).symm.toLinearMap
+
+@[simp]
+theorem tmulBaseChange_apply (x : A ⊗[R] M) (y : A ⊗[R] N) :
+    tmulBaseChange R A M N x y = (distribBaseChange R A M N).symm (x ⊗ₜ[A] y) := (rfl)
+
+variable (R A M N) in
+/-- The product `tmulBaseChange` is the tensor product map followed by the inverse of
+`distribBaseChange`. -/
+theorem tmulBaseChange_eq :
+    tmulBaseChange R A M N =
+      (TensorProduct.mk A (A ⊗[R] M) (A ⊗[R] N)).compr₂
+        (distribBaseChange R A M N).symm.toLinearMap := (rfl)
+
+/-- The product `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)` given by the inverse of
+`distribBaseChange` is associative along the scalar extension of the associator. -/
+theorem baseChange_assoc_distribBaseChange_symm_tmul (x : A ⊗[R] M) (y : A ⊗[R] N)
+    (z : A ⊗[R] P) :
+    (TensorProduct.assoc R M N P).toLinearMap.baseChange A
+        ((distribBaseChange R A (M ⊗[R] N) P).symm
+          ((distribBaseChange R A M N).symm (x ⊗ₜ[A] y) ⊗ₜ[A] z)) =
+      (distribBaseChange R A M (N ⊗[R] P)).symm
+        (x ⊗ₜ[A] (distribBaseChange R A N P).symm (y ⊗ₜ[A] z)) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ h₁ h₂ => simp only [add_tmul, map_add, h₁, h₂]
+  | tmul a m =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ h₁ h₂ => simp only [tmul_add, add_tmul, map_add, h₁, h₂]
+    | tmul b n =>
+      induction z using TensorProduct.inductionOn with
+      | add z₁ z₂ h₁ h₂ => simp only [tmul_add, map_add, h₁, h₂]
+      | tmul d p => simp [mul_assoc]
+
+/-- `1 ⊗ 1` is a left unit for the product given by the inverse of `distribBaseChange`, along
+the scalar extension of the left unitor. -/
+theorem baseChange_lid_distribBaseChange_symm_one_tmul (x : A ⊗[R] M) :
+    (TensorProduct.lid R M).toLinearMap.baseChange A
+        ((distribBaseChange R A R M).symm (((1 : A) ⊗ₜ[R] (1 : R)) ⊗ₜ[A] x)) = x := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ h₁ h₂ => simp only [tmul_add, map_add, h₁, h₂]
+  | tmul a m => simp
+
+/-- `1 ⊗ 1` is a right unit for the product given by the inverse of `distribBaseChange`, along
+the scalar extension of the right unitor. -/
+theorem baseChange_rid_distribBaseChange_symm_tmul_one (x : A ⊗[R] M) :
+    (TensorProduct.rid R M).toLinearMap.baseChange A
+        ((distribBaseChange R A M R).symm (x ⊗ₜ[A] ((1 : A) ⊗ₜ[R] (1 : R)))) = x := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ h₁ h₂ => simp only [add_tmul, map_add, h₁, h₂]
+  | tmul a m => simp
+
+/-- The product given by the inverse of `distribBaseChange` is commutative along the scalar
+extension of the symmetry `M ⊗ N ≃ N ⊗ M`. -/
+theorem baseChange_comm_distribBaseChange_symm_tmul (x : A ⊗[R] M) (y : A ⊗[R] N) :
+    (TensorProduct.comm R M N).toLinearMap.baseChange A
+        ((distribBaseChange R A M N).symm (x ⊗ₜ[A] y)) =
+      (distribBaseChange R A N M).symm (y ⊗ₜ[A] x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ h₁ h₂ => simp only [add_tmul, tmul_add, map_add, h₁, h₂]
+  | tmul a m =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ h₁ h₂ => simp only [tmul_add, add_tmul, map_add, h₁, h₂]
+    | tmul b n => simp [mul_comm]
+
+end TensorProduct.AlgebraTensorModule
 
 /-- Scalar extension of `m ↦ m ⊗ n`, followed by the distributivity equivalence, is
 `v ↦ v ⊗ (1 ⊗ n)`. For `n = 1` in a bialgebra this says that base change carries the trivial
@@ -288,6 +399,25 @@ theorem natCast_smul_one_tmul_eq_of_nsmul_eq {a b : ℕ} {x y : T} (h : a • x 
   rw [← one_tmul_nsmul, ← one_tmul_nsmul, h]
 
 end NSMul
+
+section DivisionSemiring
+
+variable {R A : Type*} [CommSemiring R] [DivisionSemiring A] [Algebra R A]
+  {T : Type*} [AddCommMonoid T] [Module R T]
+
+/-- A natural number invertible in `A` cancels across the tensor sign:
+`(n q)⁻¹ ⊗ n • x = q⁻¹ ⊗ x`. -/
+theorem inv_natCast_mul_tmul_nsmul {n : ℕ} (hn : (n : A) ≠ 0) (q : A) (x : T) :
+    ((n : A) * q)⁻¹ ⊗ₜ[R] (n • x) = q⁻¹ ⊗ₜ[R] x := by
+  rw [← Nat.cast_smul_eq_nsmul R, ← smul_tmul, Nat.cast_smul_eq_nsmul, nsmul_eq_mul', mul_inv_rev,
+    inv_mul_cancel_right₀ hn]
+
+/-- A natural number invertible in `A` cancels across the tensor sign: `n⁻¹ ⊗ n • x = 1 ⊗ x`. -/
+theorem inv_natCast_tmul_nsmul {n : ℕ} (hn : (n : A) ≠ 0) (x : T) :
+    (n : A)⁻¹ ⊗ₜ[R] (n • x) = 1 ⊗ₜ[R] x := by
+  simpa using inv_natCast_mul_tmul_nsmul (R := R) hn 1 x
+
+end DivisionSemiring
 
 end TensorProduct
 
@@ -550,6 +680,27 @@ theorem AddMonoidHom.apply_liftBaseChangeSemilinear (f : X →+ V) (σ : S →+*
   LinearMap.apply_liftBaseChangeSemilinear _ F φ hF z
 
 end AddMonoidHomSemilinear
+
+/-- When the coefficient homomorphism `F → K` is surjective, restricting a linear map
+to `F` does not affect injectivity of its scalar extension to `E`. -/
+theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type*}
+    [CommSemiring F] [CommSemiring K] [CommSemiring E] [Algebra F K] [Algebra F E]
+    [Algebra K E] [IsScalarTower F K E] [AddCommMonoid D] [Module F D] [Module K D]
+    [IsScalarTower F K D] [AddCommMonoid W] [Module F W] [Module K W] [Module E W]
+    [IsScalarTower F K W] [IsScalarTower F E W] [IsScalarTower K E W]
+    (l : D →ₗ[K] W) (hq : Function.Surjective (algebraMap F K)) :
+    Function.Injective ((l.restrictScalars F).liftBaseChange E) ↔
+      Function.Injective (l.liftBaseChange E) := by
+  have : TensorProduct.CompatibleSMul F K E D := .of_algebraMap_surjective E D hq
+  let e := equivOfCompatibleSMul F K E E D
+  let i := (l.restrictScalars F).liftBaseChange E
+  have he : i.comp e.toLinearMap = l.liftBaseChange E := by
+    apply AlgebraTensorModule.ext
+    intro a x
+    exact (congrArg i (mapOfCompatibleSMul_tmul F K E E D a x)).trans
+      (LinearMap.liftBaseChange_tmul ..)
+  rw [← he, LinearMap.coe_comp]
+  exact (Function.Injective.of_comp_iff' i e.bijective).symm
 
 namespace TauCeti
 

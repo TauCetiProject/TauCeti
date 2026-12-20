@@ -27,9 +27,9 @@ A function `g` on a subset `t` extends to the whole type along `Subtype.val`, fo
 zero. Restricting `g` to a smaller subset `s` before extending does not change the extension at
 the points which lie in `s` as soon as they lie in `t`.
 
-A dependent function on the range of an injection `f` extends to the whole index type, for
-instance by a fallback function, so restriction `g ↦ fun i ↦ g (f i)` of dependent functions
-along `f` is surjective.
+A dependent function on the range of an injection `f` extends to the whole index type by a
+fallback function off the range (`Function.Injective.piExtend`), so restriction
+`g ↦ fun i ↦ g (f i)` of dependent functions along `f` is surjective.
 
 Extensions by zero along postcomposition vanish on functions having a value outside the
 range of the postcomposed map.
@@ -70,6 +70,18 @@ theorem extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonemp
   classical
   have h' : ∃ a, e a = j := Set.mem_range.1 h
   simp [Function.extend_def, Function.invFun, h']
+
+/-- An extension takes values in the prescribed sets if both the original function and
+the fallback do so at their respective indices. -/
+theorem extend_mem {α β : Sort*} {γ : Type*} (f : α → β) {u : α → γ} {v : β → γ}
+    {S : β → Set γ} (hu : ∀ a, u a ∈ S (f a)) (hv : ∀ b, v b ∈ S b) (b : β) :
+    extend f u v b ∈ S b := by
+  classical
+  rw [extend_def]
+  split
+  · rename_i h
+    simpa only [h.choose_spec] using hu h.choose
+  · exact hv b
 
 /-- The extension of a function on `ℕ` along the cast to `ℤ` agrees with the fallback at
 negative integers. -/
@@ -201,18 +213,34 @@ theorem FactorsThrough.apply_extend_eq_apply {ι κ α β γ : Type*} {p : κ �
   hF <| Set.forall_mem_image.2 fun k hk => by
     rw [hV.extend_apply f k, Set.mem_singleton_iff.1 hk]
 
+/-- The dependent extension of a family `k : ∀ i, G (f i)` along an injective map `f`, equal to `k`
+on the range of `f` (`Function.Injective.piExtend_apply`) and to a fallback `g₀` off it
+(`Function.Injective.piExtend_apply_of_notMem`). This is a dependent version of Mathlib's
+`Function.extend`. -/
+noncomputable def Injective.piExtend {σ τ : Type*} {G : τ → Sort*} {f : σ → τ} (hf : Injective f)
+    (k : ∀ i, G (f i)) (g₀ : ∀ j, G j) : ∀ j, G j := by
+  classical
+  exact fun j ↦ if hj : j ∈ Set.range f then
+    Equiv.piCongrLeft (fun j : Set.range f ↦ G j) (Equiv.ofInjective f hf) k ⟨j, hj⟩ else g₀ j
+
+@[simp]
+theorem Injective.piExtend_apply {σ τ : Type*} {G : τ → Sort*} {f : σ → τ} (hf : Injective f)
+    (k : ∀ i, G (f i)) (g₀ : ∀ j, G j) (i : σ) : hf.piExtend k g₀ (f i) = k i := by
+  simp only [piExtend, Set.mem_range_self, ↓reduceDIte]
+  exact Equiv.piCongrLeft_apply_apply (fun j : Set.range f ↦ G j) (Equiv.ofInjective f hf) k i
+
+theorem Injective.piExtend_apply_of_notMem {σ τ : Type*} {G : τ → Sort*} {f : σ → τ}
+    (hf : Injective f) (k : ∀ i, G (f i)) (g₀ : ∀ j, G j) {j : τ} (hj : j ∉ Set.range f) :
+    hf.piExtend k g₀ j = g₀ j := by
+  simp only [piExtend, hj, ↓reduceDIte]
+
 /-- Restriction `g ↦ fun i ↦ g (f i)` of dependent functions along an injective map `f` is
 surjective: extend by a fallback `g₀` off the range of `f`. This is the dependent version of
 Mathlib's `Function.Injective.surjective_comp_right'`; Mathlib's `Subtype.surjective_restrict` is
 the case of `Subtype.val`. -/
 theorem Injective.surjective_pi_comp_right {σ τ : Type*} {G : τ → Sort*} {f : σ → τ}
-    (hf : Injective f) (g₀ : ∀ j, G j) : Surjective fun (g : ∀ j, G j) i ↦ g (f i) := fun k ↦ by
-  classical
-  let e := Equiv.ofInjective f hf
-  refine ⟨fun j ↦ if hj : j ∈ Set.range f then
-    Equiv.piCongrLeft (fun j : Set.range f ↦ G j) e k ⟨j, hj⟩ else g₀ j, funext fun i ↦ ?_⟩
-  simp only [Set.mem_range_self, ↓reduceDIte]
-  exact Equiv.piCongrLeft_apply_apply (fun j : Set.range f ↦ G j) e k i
+    (hf : Injective f) (g₀ : ∀ j, G j) : Surjective fun (g : ∀ j, G j) i ↦ g (f i) := fun k ↦
+  ⟨hf.piExtend k g₀, funext (hf.piExtend_apply k g₀)⟩
 
 end Function
 

@@ -61,7 +61,10 @@ local data on the preimage cover.
   `AlgebraicGeometry.Scheme.Modules.pseudofunctor_right_unitality_app`: the coherence conditions
   of the pullback pseudofunctor, on components;
 * `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq`: the comparison `t^* r^* ≅ l^* b^*`
-  of composite pullbacks around a commutative square, and
+  of composite pullbacks around a commutative square, compatible with pasting squares
+  (`AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_vert_comp_hom_app`,
+  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_horiz_comp_hom_app`) and coherent
+  around a cube (`AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_cube_comm`), and
   `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId`: `f^* g^* ≅ 𝟭` for a section `f` of `g`,
   with `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId_inv_app_comp_pullback_map_eq`
   computing the pullback of a morphism along a composite section in two steps;
@@ -275,6 +278,16 @@ lemma pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app (f : X ⟶ Y)
   subst p
   simp [pullbackCongr]
 
+/-- The composition isomorphism of pullback is compatible with replacing the second morphism by
+an equal one, in the direction from `f^* a^* M` to `(f ≫ b)^* M`. -/
+@[reassoc]
+lemma pullback_map_pullbackCongr_hom_app_comp_pullbackComp_hom_app (f : X ⟶ Y) {a b : Y ⟶ Z}
+    (p : a = b) (M : Z.Modules) :
+    (pullback f).map ((pullbackCongr p).hom.app M) ≫ (pullbackComp f b).hom.app M =
+      (pullbackComp f a).hom.app M ≫ eqToHom (by rw [p]) := by
+  subst p
+  simp [pullbackCongr]
+
 /-- The comparison `t^* r^* ≅ l^* b^*` of composite pullbacks around a commutative square
 `t ≫ r = l ≫ b` of schemes, through `(t ≫ r)^* = (l ≫ b)^*`. -/
 def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
@@ -297,6 +310,158 @@ lemma pullbackCompIsoOfCommSq_inv_app {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} 
         (pullbackComp t r).inv.app M :=
   (rfl)
 
+/-- **Pasting the comparisons of composite pullbacks.** For commutative squares
+`t ≫ r = l ≫ b` and `b ≫ r' = l' ≫ b'`, the comparison `t^* (r ≫ r')^* ≅ (l ≫ l')^* b'^*` of
+the vertically pasted square is, through the composition isomorphisms of pullback, the comparison
+`t^* r^* ≅ l^* b^*` of the first square followed by the pullback along `l` of that of the second
+square. -/
+@[reassoc]
+lemma pullbackCompIsoOfCommSq_vert_comp_hom_app {Z' W' : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W}
+    {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'} {b' : W' ⟶ Z'} (sq : CommSq t l r b)
+    (sq' : CommSq b l' r' b') (M : Z'.Modules) :
+    (pullback t).map ((pullbackComp r r').hom.app M) ≫
+        (pullbackCompIsoOfCommSq (sq.vert_comp sq')).hom.app M =
+      (pullbackCompIsoOfCommSq sq).hom.app ((pullback r').obj M) ≫
+        (pullback l).map ((pullbackCompIsoOfCommSq sq').hom.app M) ≫
+          (pullbackComp l l').hom.app ((pullback b').obj M) := by
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
+  -- Both sides start with `(pullbackComp t r).hom`; the associativity of the pullback
+  -- pseudofunctor then moves the remaining composition isomorphisms together, leaving `eqToHom`s.
+  rw [pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc, cancel_epi,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc, Iso.inv_hom_id_app,
+    Category.comp_id, pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp [pullbackCongr]
+
+/-- The comparisons `pullbackCompIsoOfCommSq` are compatible with stacking squares. Given
+commutative squares `a₁ ≫ t₁ = s₁ ≫ f` and `a₀ ≫ t₀ = s₀ ≫ f`, factorizations `ι' ≫ s₁ = s₀` and
+`ι ≫ t₁ = t₀`, and a square `ι' ≫ a₁ = a₀ ≫ ι` joining them, the two composite isomorphisms
+`ι'^* a₁^* t₁^* M ≅ s₀^* f^* M`, through the upper square or through the joining and lower squares,
+agree. -/
+lemma pullback_map_pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp_hom_app
+    {X₀ X₁ Y₀ Y₁ : Scheme.{u}} (f : X ⟶ Y) {ι' : X₀ ⟶ X₁} {s₁ : X₁ ⟶ X} {s₀ : X₀ ⟶ X}
+    (hs : ι' ≫ s₁ = s₀) {ι : Y₀ ⟶ Y₁} {t₁ : Y₁ ⟶ Y} {t₀ : Y₀ ⟶ Y} (ht : ι ≫ t₁ = t₀)
+    {a₁ : X₁ ⟶ Y₁} {a₀ : X₀ ⟶ Y₀} (ha : CommSq ι' a₀ a₁ ι) (h₁ : CommSq a₁ s₁ t₁ f)
+    (h₀ : CommSq a₀ s₀ t₀ f) (M : Y.Modules) :
+    (pullback ι').map ((pullbackCompIsoOfCommSq h₁).hom.app M) ≫
+        (pullbackComp ι' s₁).hom.app ((pullback f).obj M) ≫
+          (pullbackCongr hs).hom.app ((pullback f).obj M) =
+      (pullbackCompIsoOfCommSq ha).hom.app ((pullback t₁).obj M) ≫
+        (pullback a₀).map ((pullbackComp ι t₁).hom.app M ≫ (pullbackCongr ht).hom.app M) ≫
+          (pullbackCompIsoOfCommSq h₀).hom.app M := by
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
+  -- Route the left side through `(ι' ≫ s₁ ≫ f)^* M`, so that both sides end in `(s₀ ≫ f)^*`.
+  rw [← pullbackComp_hom_app_comp_pullbackCongr_hom_app_comp_pullbackComp_inv_app]
+  subst hs ht
+  -- Both sides are now composites of composition isomorphisms, up to `eqToHom`.
+  simp [pullback_map_pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc,
+    pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc,
+    pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp [pullbackCongr]
+
+/-- Flipping the square inverts the pullback comparison. -/
+lemma pullbackCompIsoOfCommSq_inv_app_eq_flip {a : X ⟶ Y} {b : Y ⟶ Z}
+    {c : X ⟶ W} {d : W ⟶ Z} (h : CommSq a c b d) (M : Z.Modules) :
+    (pullbackCompIsoOfCommSq h).inv.app M = (pullbackCompIsoOfCommSq h.flip).hom.app M := by
+  simp only [pullbackCompIsoOfCommSq_inv_app, pullbackCompIsoOfCommSq_hom_app, pullbackCongr,
+    eqToIso.inv, eqToIso.hom]
+
+/-- The comparison for horizontally pasted squares is the composite of the two face comparisons,
+with the pullbacks along the top and bottom composites identified by `pullbackComp`. -/
+@[reassoc]
+lemma pullbackCompIsoOfCommSq_horiz_comp_hom_app
+    {A B C D E F : Scheme.{u}} {f : A ⟶ B} {f' : B ⟶ C} {g : A ⟶ D} {h : B ⟶ E}
+    {h' : C ⟶ F} {i : D ⟶ E} {i' : E ⟶ F}
+    (sq₁ : CommSq f g h i) (sq₂ : CommSq f' h h' i') (M : F.Modules) :
+    (pullbackCompIsoOfCommSq (sq₁.horiz_comp sq₂)).hom.app M ≫
+        (pullback g).map ((pullbackComp i i').inv.app M) =
+      (pullbackComp f f').inv.app ((pullback h').obj M) ≫
+        (pullback f).map ((pullbackCompIsoOfCommSq sq₂).hom.app M) ≫
+          (pullbackCompIsoOfCommSq sq₁).hom.app ((pullback i').obj M) := by
+  -- Collapse the three pullbacks along the bottom route on both sides.
+  apply (cancel_mono ((pullbackComp g i).hom.app ((pullback i').obj M) ≫
+    (pullbackComp (g ≫ i) i').hom.app M)).1
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
+  rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
+  simp only [Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, Category.comp_id]
+  rw [pullbackCongr_hom_app_comp_pullbackComp_hom_app, Iso.inv_hom_id_app_assoc]
+  simp only [pullbackCongr, eqToIso.hom, eqToHom_app, eqToHom_trans]
+
+/-- The comparison for vertically pasted squares is the composite of the two face comparisons,
+with the pullbacks along the left and right composites identified by `pullbackComp`; a
+rearrangement of `pullbackCompIsoOfCommSq_vert_comp_hom_app` used for the cube. -/
+@[reassoc]
+private lemma pullbackCompIsoOfCommSq_vert_comp_hom_app_comp_pullbackComp_inv_app
+    {A B C D E F : Scheme.{u}} {f : A ⟶ B} {g : A ⟶ C} {g' : C ⟶ D} {h : B ⟶ E}
+    {h' : E ⟶ F} {i : C ⟶ E} {i' : D ⟶ F}
+    (sq₁ : CommSq f g h i) (sq₂ : CommSq i g' h' i') (M : F.Modules) :
+    (pullbackCompIsoOfCommSq (sq₁.vert_comp sq₂)).hom.app M ≫
+        (pullbackComp g g').inv.app ((pullback i').obj M) =
+      (pullback f).map ((pullbackComp h h').inv.app M) ≫
+        (pullbackCompIsoOfCommSq sq₁).hom.app ((pullback h').obj M) ≫
+          (pullback g).map ((pullbackCompIsoOfCommSq sq₂).hom.app M) := by
+  rw [← cancel_epi ((pullback f).map ((pullbackComp h h').hom.app M)),
+    pullbackCompIsoOfCommSq_vert_comp_hom_app_assoc sq₁ sq₂ M]
+  rw [← Functor.map_comp_assoc, Iso.hom_inv_id_app]
+  simp
+
+/-- The two composites of face comparisons in a commutative cube of schemes agree on every
+module over its base. -/
+@[reassoc]
+lemma pullbackCompIsoOfCommSq_cube_comm {S X U V W U' V' W' : Scheme.{u}}
+    {i : X ⟶ S} {f : U ⟶ S} {g : V ⟶ S} {a : W ⟶ U} {b : W ⟶ V}
+    {f' : U' ⟶ X} {g' : V' ⟶ X} {a' : W' ⟶ U'} {b' : W' ⟶ V'}
+    {p : U' ⟶ U} {q : V' ⟶ V} {r : W' ⟶ W}
+    (h : CommSq a b f g) (h' : CommSq a' b' f' g')
+    (hU : CommSq p f' f i) (hV : CommSq q g' g i)
+    (hA : CommSq r a' a p) (hB : CommSq r b' b q) (M : S.Modules) :
+    (pullbackCompIsoOfCommSq h').hom.app ((pullback i).obj M) ≫
+      (pullback b').map ((pullbackCompIsoOfCommSq hV).inv.app M) =
+    (pullback a').map ((pullbackCompIsoOfCommSq hU).inv.app M) ≫
+      (pullbackCompIsoOfCommSq hA).inv.app ((pullback f).obj M) ≫
+        (pullback r).map ((pullbackCompIsoOfCommSq h).hom.app M) ≫
+          (pullbackCompIsoOfCommSq hB).hom.app ((pullback g).obj M) := by
+  -- After pasting the two pairs of side faces, both routes transport along the same diagonal.
+  have hdiag : (pullbackCompIsoOfCommSq (hA.vert_comp hU)).hom.app M ≫
+        (pullbackComp a' f').inv.app ((pullback i).obj M) ≫
+        (pullbackCompIsoOfCommSq h').hom.app ((pullback i).obj M) =
+      (pullback r).map ((pullbackCongr h.w).hom.app M) ≫
+        (pullbackCompIsoOfCommSq (hB.vert_comp hV)).hom.app M ≫
+        (pullbackComp b' g').inv.app ((pullback i).obj M) := by
+    apply (cancel_epi ((pullbackComp r (a ≫ f)).inv.app M)).1
+    apply (cancel_mono ((pullbackComp b' g').hom.app ((pullback i).obj M) ≫
+      (pullbackComp (b' ≫ g') i).hom.app M)).1
+    simp only [pullbackCompIsoOfCommSq_hom_app, Category.assoc]
+    rw [pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc]
+    simp only [Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, Category.comp_id]
+    rw [pullbackCongr_hom_app_comp_pullbackComp_hom_app, Iso.inv_hom_id_app_assoc]
+    simp only [pullbackCongr, eqToIso.hom, eqToHom_app, eqToHom_trans]
+  have hbase : (pullback r).map ((pullbackComp a f).inv.app M) ≫
+        (pullback r).map ((pullbackCompIsoOfCommSq h).hom.app M) =
+      (pullback r).map ((pullbackCongr h.w).hom.app M) ≫
+        (pullback r).map ((pullbackComp b g).inv.app M) := by
+    simp only [← Functor.map_comp, pullbackCompIsoOfCommSq_hom_app, Iso.inv_hom_id_app_assoc]
+  let A := (pullbackCompIsoOfCommSq hA).app ((pullback f).obj M)
+  let F := (pullback a').mapIso ((pullbackCompIsoOfCommSq hU).app M)
+  let G := (pullback b').mapIso ((pullbackCompIsoOfCommSq hV).app M)
+  -- Cancel the side isomorphisms and apply the two vertical pasting laws.
+  apply (cancel_epi ((pullback r).map ((pullbackComp a f).inv.app M) ≫ A.hom ≫ F.hom)).1
+  apply (cancel_mono G.hom).1
+  simp only [Category.assoc]
+  -- Use the bundled face isomorphisms so the inverse pairs cancel directly.
+  change _ ≫ A.hom ≫ F.hom ≫ _ ≫ G.inv ≫ G.hom =
+    _ ≫ A.hom ≫ F.hom ≫ F.inv ≫ A.inv ≫ _ ≫ _ ≫ G.hom
+  simp only [Iso.inv_hom_id, Category.comp_id, Iso.hom_inv_id_assoc]
+  dsimp only [A, F, G, Functor.mapIso_hom, Iso.app_hom]
+  rw [reassoc_of% hbase,
+    ← pullbackCompIsoOfCommSq_vert_comp_hom_app_comp_pullbackComp_inv_app_assoc hA hU M,
+    ← pullbackCompIsoOfCommSq_vert_comp_hom_app_comp_pullbackComp_inv_app hB hV M]
+  exact hdiag
+
 /-- For a section `f` of `g`, i.e. `f ≫ g = 𝟙 X`, pulling back along `g` and then along `f` is
 the identity: `f^* g^* ≅ (f ≫ g)^* = (𝟙 X)^* ≅ 𝟭`. Along an isomorphism `g`, with `f = inv g`,
 this identifies `(inv g)^* g^*` with the identity. -/
@@ -315,6 +480,66 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
     (pullbackCompIsoId h).inv.app M =
       (pullbackId X).inv.app M ≫ (pullbackCongr h).inv.app M ≫ (pullbackComp f g).inv.app M :=
   (rfl)
+
+/-- For a section `a` of `t`, the identification of `a^* t^* f^* M` with `f^* M` agrees
+with the comparison induced by `a ≫ t ≫ f = f`. -/
+@[reassoc]
+lemma pullbackComp_inv_app_comp_pullbackCompIsoId_hom_app
+    {a : X ⟶ Y} {t : Y ⟶ X} (ha : a ≫ t = 𝟙 X) (f : X ⟶ Z) (M : Z.Modules) :
+    (pullbackComp a (t ≫ f)).inv.app M ≫
+        (pullback a).map ((pullbackComp t f).inv.app M) ≫
+          (pullbackCompIsoId ha).hom.app ((pullback f).obj M) =
+      (pullbackCongr ((reassoc_of% ha) f)).hom.app M := by
+  have h := pullbackComp_hom_app_comp_pullbackCongr_hom_app_comp_pullbackComp_inv_app a t f ha M
+  simp only [pullbackCompIsoId_hom_app]
+  rw [← reassoc_of% h, Iso.inv_hom_id_app_assoc, pseudofunctor_right_unitality_app]
+  simp [pullbackCongr]
+
+/-- For a section `a` of `t`, the inverse identification of the iterated pullback of `M`
+is the composite of the inverse pullback comparisons for `a ≫ t ≫ f = f`. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app
+    {a : X ⟶ Y} {t : Y ⟶ X} {f : X ⟶ Z}
+    (ha : a ≫ t = 𝟙 X) (M : Z.Modules) :
+    (pullbackCongr ((reassoc_of% ha) f)).inv.app M ≫ (pullbackComp a (t ≫ f)).inv.app M ≫
+      (pullback a).map ((pullbackComp t f).inv.app M) =
+      (pullbackCompIsoId ha).inv.app ((pullback f).obj M) := by
+  rw [← cancel_mono ((pullbackCompIsoId ha).hom.app ((pullback f).obj M)),
+    Category.assoc, Category.assoc,
+    pullbackComp_inv_app_comp_pullbackCompIsoId_hom_app ha f M]
+  simp only [Iso.inv_hom_id_app, Functor.id_obj]
+
+/-- Composing the pullback comparison of a square with a section of its left map agrees with
+the pullback composition comparison along the composite section and the right map. -/
+theorem pullbackCompIsoOfCommSq_section_hom_app {W X Y Z : Scheme.{u}}
+    {i : W ⟶ X} {j : W ⟶ Y} {k : X ⟶ Y} {p : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (hj : j = i ≫ k) (w : CommSq k p r b) (hi : i ≫ p = 𝟙 W)
+    (h : j ≫ r = b) (M : Z.Modules) :
+    (pullbackCongr hj).hom.app ((pullback r).obj M) ≫
+        (pullbackComp i k).inv.app ((pullback r).obj M) ≫
+        (pullback i).map ((pullbackCompIsoOfCommSq w).hom.app M) ≫
+        (pullbackCompIsoId hi).hom.app ((pullback b).obj M) =
+      (pullbackComp j r).hom.app M ≫ (pullbackCongr h).hom.app M := by
+  have hunit (a : W ⟶ W) (ha : a = 𝟙 W) :
+      (pullbackComp a b).inv.app M ≫
+        (pullbackCongr ha).hom.app ((pullback b).obj M) ≫
+          (pullbackId W).hom.app ((pullback b).obj M) = eqToHom (by rw [ha]; simp) := by
+    subst a
+    have hcongr : (pullbackCongr (rfl : (𝟙 W : W ⟶ W) = 𝟙 W)).hom.app
+        ((pullback b).obj M) = 𝟙 _ :=
+      (eqToHom_app (congrArg pullback (rfl : (𝟙 W : W ⟶ W) = 𝟙 W)) _).trans (eqToHom_refl _ _)
+    rw [hcongr]
+    exact (congrArg ((pullbackComp (𝟙 W) b).inv.app M ≫ ·)
+      (Category.id_comp ((pullbackId W).hom.app ((pullback b).obj M)))).trans
+      (pseudofunctor_right_unitality_app b M)
+  simp only [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoId_hom_app, Functor.map_comp,
+    Category.assoc, pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc,
+    Iso.inv_hom_id_app_assoc, hunit (i ≫ p) hi,
+    pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp only [eqToHom_trans]
+  exact congrArg ((pullbackComp j r).hom.app M ≫ ·) (eqToHom_app (congrArg pullback h) M).symm
 
 /-- For equal sections `s = s'` of `p`, the identifications `M ≅ s^* p^* M` and `M ≅ s'^* p^* M`
 agree through `s^* = s'^*`. -/
@@ -352,6 +577,32 @@ lemma pullbackCompIsoId_inv_app_comp_pullback_map_eq {T P Q : Scheme.{u}} {r : T
     Category.comp_id, Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, h3]
   subst hm
   simp [pullbackCongr, pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc]
+
+/-- Under the pullback–pushforward adjunctions, the pullback composition isomorphism
+corresponds to the inverse of the pushforward composition isomorphism. -/
+lemma conjugateEquiv_pullbackComp_hom (f : X ⟶ Y) (g : Y ⟶ Z) :
+    conjugateEquiv (pullbackPushforwardAdjunction (f ≫ g))
+      ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
+      (pullbackComp f g).hom = (pushforwardComp f g).inv := by
+  apply (cancel_mono (pushforwardComp f g).hom).mp
+  have h := conjugateEquiv_comm (pullbackPushforwardAdjunction (f ≫ g))
+    ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
+    (pullbackComp f g).inv_hom_id
+  rw [conjugateEquiv_pullbackComp_inv] at h
+  exact h.trans (pushforwardComp f g).inv_hom_id.symm
+
+/-- The inverse transport between pullbacks along equal morphisms corresponds under the
+adjunctions to the forward transport between their pushforwards. -/
+lemma conjugateEquiv_pullbackCongr_inv {f g : X ⟶ Y} (h : f = g) :
+    conjugateEquiv (pullbackPushforwardAdjunction f) (pullbackPushforwardAdjunction g)
+      (pullbackCongr h).inv = (pushforwardCongr h).hom := by
+  subst g
+  rw [pullbackCongr, eqToIso_refl, Iso.refl_inv, conjugateEquiv_id]
+  apply NatTrans.ext
+  funext M
+  apply Scheme.Modules.hom_ext
+  intro U
+  simp
 
 end Coherence
 
@@ -500,13 +751,18 @@ lemma pullbackObjUnitIso_inv_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
   rw [← pullbackObjUnitIso_comp]
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id_map_assoc, Iso.inv_hom_id_app]
 
+/-- The pullback comparison for a reflexive equality is the identity isomorphism. -/
+@[simp]
+lemma pullbackCongr_refl (f : X ⟶ Y) : pullbackCongr (rfl : f = f) = Iso.refl _ :=
+  (rfl)
+
 /-- The canonical identification of a pulled-back structure sheaf is unchanged when the
 scheme morphism is replaced by an equal morphism. -/
 lemma pullbackObjUnitIso_congr {f g : X ⟶ Y} (hf : f = g) :
     (pullbackCongr hf).hom.app (𝟙_ Y.Modules) ≫ (pullbackObjUnitIso g).hom =
       (pullbackObjUnitIso f).hom := by
   subst g
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
+  simp only [pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
     Category.id_comp]
 
 /-- The inverse identification of a pulled-back structure sheaf is compatible with the
@@ -519,6 +775,37 @@ lemma pullbackObjUnitIso_inv_comp_congr (f : X ⟶ Y) (g : Y ⟶ Z) {h : X ⟶ Z
       (pullbackObjUnitIso h).inv := by
   subst w
   simpa [pullbackCongr] using pullbackObjUnitIso_inv_comp f g
+
+/-- The composition comparison on the unit followed by transport along `a ≫ b = q` and the
+unit comparison for `q` agrees with the two successive unit comparisons. -/
+lemma pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso_self
+    {A B C : Scheme.{u}} (a : A ⟶ B) (b : B ⟶ C)
+    (q : A ⟶ C) (h : a ≫ b = q) :
+    (Scheme.Modules.pullbackComp a b).hom.app (𝟙_ C.Modules) ≫
+        (Scheme.Modules.pullbackCongr h).hom.app (𝟙_ C.Modules) ≫
+        (Scheme.Modules.pullbackObjUnitIso q).hom =
+      (Scheme.Modules.pullback a).map (Scheme.Modules.pullbackObjUnitIso b).hom ≫
+        (Scheme.Modules.pullbackObjUnitIso a).hom := by
+  rw [Scheme.Modules.pullbackObjUnitIso_congr, ← Scheme.Modules.pullbackObjUnitIso_comp a b,
+    Iso.hom_inv_id_app_assoc]
+
+/-- Comparing pullbacks of the unit along two factorizations of `q` preserves their
+trivializations. -/
+lemma pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso {W A B Z : Scheme.{u}} (q : W ⟶ Z)
+    (r : A ⟶ Z) (s : B ⟶ Z) (a : W ⟶ A) (b : W ⟶ B)
+    (ha : a ≫ r = q) (hb : b ≫ s = q) :
+    ((Scheme.Modules.pullbackComp a r).hom.app (𝟙_ Z.Modules) ≫
+        (Scheme.Modules.pullbackCongr ha).hom.app (𝟙_ Z.Modules)) ≫
+      ((Scheme.Modules.pullbackCongr hb).inv.app (𝟙_ Z.Modules) ≫
+        (Scheme.Modules.pullbackComp b s).inv.app (𝟙_ Z.Modules)) ≫
+      (Scheme.Modules.pullback b).map (Scheme.Modules.pullbackObjUnitIso s).hom ≫
+      (Scheme.Modules.pullbackObjUnitIso b).hom =
+    (Scheme.Modules.pullback a).map (Scheme.Modules.pullbackObjUnitIso r).hom ≫
+      (Scheme.Modules.pullbackObjUnitIso a).hom := by
+  simp only [Category.assoc]
+  rw [Scheme.Modules.pullbackObjUnitIso_comp b s,
+    ← Scheme.Modules.pullbackObjUnitIso_congr hb, Iso.inv_hom_id_app_assoc,
+    pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso_self a r q ha]
 
 /-- Pulling back along `f : X ⟶ Y` a function `a ≫ b` on `Y`, factored through `g^* M`, is the
 composite of the pulled-back factors, after the identifications `f^* 𝒪_Y ≅ 𝒪_X` and
@@ -563,9 +850,7 @@ lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app 
     ((pullbackPushforwardAdjunction f').homEquiv _ _).symm (x ≫ (pushforwardCongr e).hom.app N) =
       (pullbackCongr e).inv.app M ≫ ((pullbackPushforwardAdjunction f).homEquiv _ _).symm x := by
   subst e
-  have : (pushforwardCongr (rfl : f = f)).hom.app N = 𝟙 _ :=
-    Scheme.Modules.hom_ext _ _ fun U ↦ by simp
-  simp [this, pullbackCongr]
+  simp [pullbackCongr]
 
 variable {W : Scheme.{u}} in
 /-- **Transposing across a commutative square.** Let `t ≫ r = l ≫ b`. A morphism

@@ -220,7 +220,7 @@ private theorem IsDistributionFrameOn.exists_map_fderiv_ker_snd_eq {n : ℕ∞}
       hasFDerivAt_prodMk_left p.1 p.2
     exact ((hd.hasFDerivAt (x := p)).comp p.1 hinl).unique (he₀slice p hp'.1)
   rw [hecoe, (hVf _ hp'.2).2, graphDistribution_def, LinearMap.graph_eq_range_prod,
-    ← LinearMap.range_inl, ← LinearMap.range_comp]
+    LinearMap.ker_snd, ← LinearMap.range_inl, ← LinearMap.range_comp]
   exact congrArg LinearMap.range (LinearMap.ext fun v ↦ DFunLike.congr_fun hslice v)
 
 /-- **The local Frobenius theorem in product coordinates.** Let `D` be a family of subspaces of

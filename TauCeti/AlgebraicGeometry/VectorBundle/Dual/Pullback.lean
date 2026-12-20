@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Evaluation
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Bidual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
@@ -41,15 +42,38 @@ noncomputable section
 
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
 
+/-- The internal dual comparison on the underlying module sheaves of a vector bundle. -/
+def pullbackInternalDualIso :
+    (Scheme.Modules.pullback f).obj ((ihom E.obj).obj (𝟙_ Y.Modules)) ≅
+      (ihom ((Scheme.Modules.pullback f).obj E.obj)).obj (𝟙_ X.Modules) :=
+  (pullbackIhomIso E f).app (𝟙_ Y.Modules) ≪≫
+    (ihom ((Scheme.Modules.pullback f).obj E.obj)).mapIso (Scheme.Modules.pullbackObjUnitIso f)
+
+/-- The underlying isomorphism uses the canonical pullback comparison for functionals. -/
+@[reassoc]
+theorem pullbackInternalDualIso_hom :
+    (pullbackInternalDualIso f E).hom = f.pullbackInternalDualComparison E.obj := by
+  simp only [pullbackInternalDualIso, Scheme.Hom.pullbackInternalDualComparison_def,
+    Iso.trans_hom, Iso.app_hom, pullbackIhomIso_hom, Functor.mapIso_hom]
+
+/-- Pullback preserves the internal dual of a finite locally free sheaf. -/
+instance isIso_pullbackInternalDualComparison : IsIso (f.pullbackInternalDualComparison E.obj) := by
+  rw [← pullbackInternalDualIso_hom]
+  infer_instance
+
+/-- The internal dual comparison is invertible on the pullback of a vector bundle. -/
+instance isIso_pullbackInternalDualComparison_pullback_obj (g : Z ⟶ X) :
+    IsIso (g.pullbackInternalDualComparison ((Scheme.Modules.pullback f).obj E.obj)) := by
+  rw [← pullback_obj_obj f E]
+  infer_instance
+
 /-- Pulling back a finite locally free sheaf's dual is canonically isomorphic to the dual
 of its pullback. -/
 def pullbackDualIso :
     (pullback f).obj (dual E) ≅ dual ((pullback f).obj E) :=
   ObjectProperty.isoMk _
     (eqToIso (pullback_obj_obj f (dual E)) ≪≫
-      (pullbackIhomIso E f).app (𝟙_ Y.Modules) ≪≫
-      (ihom ((Scheme.Modules.pullback f).obj E.obj)).mapIso
-        (Scheme.Modules.pullbackObjUnitIso f) ≪≫
+      pullbackInternalDualIso f E ≪≫
       eqToIso (congrArg (fun M : X.Modules ↦ (ihom M).obj (𝟙_ X.Modules))
         (pullback_obj_obj f E).symm))
 
@@ -65,8 +89,8 @@ theorem pullbackDualIso_hom_hom :
               eqToHom (congrArg (fun M : X.Modules ↦ (ihom M).obj (𝟙_ X.Modules))
                 (pullback_obj_obj f E).symm) := by
   simp only [pullbackDualIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-    Iso.trans_hom, Iso.app_hom, pullbackIhomIso_hom, Functor.mapIso_hom,
-    eqToIso.hom]
+    Iso.trans_hom, pullbackInternalDualIso_hom, Scheme.Hom.pullbackInternalDualComparison_def,
+    eqToIso.hom, Category.assoc]
 
 variable {E} in
 /-- The dual pullback comparison is natural in maps of finite locally free sheaves. -/
@@ -178,3 +202,18 @@ theorem pullbackDualIso_hom_comp (g : Y ⟶ Z) (E : FiniteLocallyFreeSheaf Z) :
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- Pullback preserves the internal dual of a line bundle. -/
+instance isIso_pullbackInternalDualComparison {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (L : InvertibleSheaf Y) : IsIso (f.pullbackInternalDualComparison L.obj) := by
+  have hL : ((toFiniteLocallyFree Y).obj L).obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ _
+  rw [← hL]
+  infer_instance
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

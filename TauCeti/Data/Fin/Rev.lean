@@ -27,7 +27,9 @@ The transposition of an index `a` and its reverse commutes with the reversal:
 `Fin.rev_swap_rev_apply`.
 
 The reversal of `Fin (p + q)` exchanges its two blocks, each reversed:
-`Fin.rev_castAdd_eq_cast_natAdd`, `Fin.rev_natAdd_eq_cast_castAdd`.
+`Fin.rev_castAdd_eq_cast_natAdd`, `Fin.rev_natAdd_eq_cast_castAdd`. On values, `rev k` is at least
+`q` exactly when `k` is less than `p` (`Fin.le_val_rev_iff`), and less than `q` exactly when `k` is
+at least `p` (`Fin.val_rev_lt_iff`).
 
 `Fin.neg_one_pow_rev_add_rev_add_one` shows that reversing both indices preserves the sign
 `(-1) ^ (i + j + 1)`. This is the parity identity used by signed graph automorphisms.
@@ -35,8 +37,13 @@ The reversal of `Fin (p + q)` exchanges its two blocks, each reversed:
 reversal signs `(-1) ^ n.choose 2` and `(-1) ^ (n + 1).choose 2`, as needed to commute a
 reversal of vertices with a simplicial differential.
 
-`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`, and
-`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even.
+`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
+`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
+`Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
+`Fin (2 * ϱ + 1)`.
+
+Reading a tuple reversed, through a map `f`, turns the update of an entry `k` into the update of
+the entry `rev k`: `Fin.comp_update_comp_rev`.
 -/
 
 public section
@@ -110,6 +117,18 @@ theorem rev_natAdd_eq_cast_castAdd {p q : ℕ} (j : Fin q) :
   simp only [val_rev, val_natAdd, val_cast, val_castAdd]
   omega
 
+/-- Reversal sends the first `p` indices of `Fin (p + q)` to its last `p` indices: `rev k` is at
+least `q` exactly when `k` is less than `p`. -/
+theorem le_val_rev_iff {p q : ℕ} (k : Fin (p + q)) : q ≤ (k.rev : ℕ) ↔ (k : ℕ) < p := by
+  rw [val_rev]
+  omega
+
+/-- Reversal sends the last `q` indices of `Fin (p + q)` to its first `q` indices: `rev k` is less
+than `q` exactly when `k` is at least `p`. -/
+theorem val_rev_lt_iff {p q : ℕ} (k : Fin (p + q)) : (k.rev : ℕ) < q ↔ p ≤ (k : ℕ) := by
+  rw [val_rev]
+  omega
+
 /-- At most one index in `Fin n` is fixed by `Fin.rev`. -/
 theorem eq_of_eq_rev_of_eq_rev {n : ℕ} {a b : Fin n} (ha : a = a.rev) (hb : b = b.rev) :
     a = b :=
@@ -128,5 +147,24 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
+
+/-- Reading a tuple reversed through a map `f` turns the update of the entry `k` into the update of
+the entry `rev k`. -/
+theorem comp_update_comp_rev {α β : Sort*} {n : ℕ} [DecidableEq (Fin n)] (f : α → β)
+    (c : Fin n → α) (k : Fin n) (z : α) :
+    (fun l => f (Function.update c k z l.rev)) =
+      Function.update (fun l => f (c l.rev)) k.rev (f z) := by
+  funext l
+  simp only [Function.update_apply, rev_eq_iff, apply_ite f]
+
+/-- The middle index `ϱ` of `Fin (2 * ϱ + 1)` is fixed by reversal. -/
+@[simp] theorem rev_mid {ϱ : ℕ} : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+  Fin.ext (by simp [Fin.val_rev]; omega)
+
+/-- On an odd-sized index set `Fin (2 * ϱ + 1)`, reversal fixes an index if and only if it is
+the middle index `ϱ`. -/
+theorem rev_eq_self_iff_eq_mid {ϱ : ℕ} (b : Fin (2 * ϱ + 1)) :
+    b.rev = b ↔ b = ⟨ϱ, by omega⟩ :=
+  ⟨fun h ↦ eq_of_eq_rev_of_eq_rev h.symm rev_mid.symm, fun h ↦ by rw [h, rev_mid]⟩
 
 end Fin

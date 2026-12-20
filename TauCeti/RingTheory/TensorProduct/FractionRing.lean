@@ -45,6 +45,9 @@ using `Subalgebra.LinearDisjoint.include_range` and transport along the fraction
 
 ## Main declarations
 
+* `TauCeti.compositumTensorProductAlgebra`: a field `F'` receiving `F` and `k'` over `k`, as an
+  algebra over `F ⊗[k] k'` by multiplication, with its value on pure tensors
+  (`TauCeti.algebraMap_compositumTensorProductAlgebra_tmul`) and its two scalar towers.
 * `TauCeti.adjoin_range_right_eq_top_of_isFractionRing_tensorProduct`: the two factors generate
   the fraction field of `F ⊗[k] K`.
 * `TauCeti.linearDisjoint_of_isFractionRing_tensorProduct`: the images of `F` and `K` in a
@@ -82,6 +85,43 @@ namespace TauCeti
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
   Algebra.TensorProduct.right_isScalarTower
+
+section Compositum
+
+variable {k F k' F' : Type*} [Field k] [Field F] [Field k'] [Field F']
+  [Algebra k F] [Algebra k k'] [Algebra k F'] [Algebra F F'] [Algebra k' F']
+  [IsScalarTower k F F'] [IsScalarTower k k' F']
+
+variable (k F k' F') in
+/-- A field `F'` containing `F` and `k'` over `k`, as an algebra over `F ⊗[k] k'` by
+multiplication `a ⊗ c ↦ a * c`. -/
+noncomputable abbrev compositumTensorProductAlgebra : Algebra (F ⊗[k] k') F' :=
+  (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F F')
+    (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
+
+/-- `TauCeti.compositumTensorProductAlgebra` sends `a ⊗ c` to the product of the images of `a`
+and `c` in `F'`. -/
+@[simp]
+theorem algebraMap_compositumTensorProductAlgebra_tmul (a : F) (c : k') :
+    letI := compositumTensorProductAlgebra k F k' F'
+    algebraMap (F ⊗[k] k') F' (a ⊗ₜ c) = algebraMap F F' a * algebraMap k' F' c := by
+  simp [RingHom.algebraMap_toAlgebra]
+
+/-- Left scalar tower for `TauCeti.compositumTensorProductAlgebra`. -/
+theorem isScalarTower_left_compositumTensorProductAlgebra :
+    letI := compositumTensorProductAlgebra k F k' F'
+    IsScalarTower F (F ⊗[k] k') F' :=
+  letI := compositumTensorProductAlgebra k F k' F'
+  .of_algebraMap_eq fun _ ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
+
+/-- Right scalar tower for `TauCeti.compositumTensorProductAlgebra`. -/
+theorem isScalarTower_right_compositumTensorProductAlgebra :
+    letI := compositumTensorProductAlgebra k F k' F'
+    IsScalarTower k' (F ⊗[k] k') F' :=
+  letI := compositumTensorProductAlgebra k F k' F'
+  .of_algebraMap_eq fun _ ↦ by simp [Algebra.TensorProduct.right_algebraMap_apply]
+
+end Compositum
 
 section Generation
 

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Moments
+public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Sample
 import Mathlib.Basic.Sign.Basic
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Defs
 
@@ -55,22 +55,19 @@ open TauCeti.SignDetermination
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- The sign sum of a product is the sum of the products of its pointwise signs. -/
-private theorem signSum_prod {J : Type*} [Fintype J] (Z : Finset R) (Q : J → R[X]) :
-    signSum Z (∏ j, Q j) = ∑ x : Z, ∏ j, (sign ((Q j).eval x.val) : ℤ) := by
-  rw [signSum_eq_sum_subtype]
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [eval_prod]
-  exact map_prod (SignType.castHom.comp signHom) (fun j => (Q j).eval x.val) Finset.univ
+omit [IsStrictOrderedRing R] in
+/-- A sign sum, cast to a commutative ring, is the sum of the cast pointwise signs. -/
+theorem cast_signSum {K : Type*} [CommRing K] (Z : Finset R) (p : R[X]) :
+    (signSum Z p : K) = ∑ x : Z, (sign (p.eval x.val) : K) := by
+  simp only [signSum_eq_sum_subtype, Int.cast_sum, SignType.intCast_cast]
 
 /-- After casting to a commutative ring, a sign sum of powers is a sum of sign products. -/
 theorem signSum_prod_pow {K : Type*} [CommRing K] {J : Type*} [Fintype J]
     (Z : Finset R) (Q : J → R[X]) (e : J → ℕ) :
     (signSum Z (∏ j, Q j ^ e j) : K) =
       ∑ x : Z, ∏ j, (sign ((Q j).eval x.val) : K) ^ e j := by
-  simp only [signSum_prod, eval_pow, sign_pow, SignType.coe_pow,
-    Int.cast_sum, Int.cast_prod, Int.cast_pow, SignType.intCast_cast]
+  rw [cast_signSum]
+  exact sum_sign_prod_pow (fun x : Z => (evalRingHom x.val).toMonoidHom) Q e
 
 /-- The polynomial moment identity for injective candidate columns covering every
 sample point, and any selected exponent rows. Exponents need not be bounded by two. -/
@@ -82,11 +79,9 @@ theorem mulVec_signCount {K : Type*} [CommRing K] {J C I : Type*} [Fintype J]
     (Matrix.of fun i c => ∏ j, (columns c j : K) ^ rows i j) *ᵥ
         (fun c => (signCount Z Q (columns c) : K)) =
       fun i => (signSum Z (∏ j, Q j ^ rows i j) : K) := by
-  classical
-  simp_rw [signSum_prod_pow]
-  simpa only [signCount_eq_occCount] using
-    Function.mulVec_occCount _ columns hinj (fun x : Z => cover x.val x.property)
-      (fun i σ => ∏ j, (σ j : K) ^ rows i j)
+  simp_rw [cast_signSum (K := K), signCount_eq_occCount]
+  exact mulVec_occCount_sign (fun x : Z => (evalRingHom x.val).toMonoidHom) Q columns rows hinj
+    fun x => cover x.val x.property
 
 /-- A left inverse recovers polynomial sign counts for candidate columns
 covering every sample point. Coverage is a separate hypothesis from the matrix identity. -/

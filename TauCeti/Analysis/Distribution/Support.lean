@@ -69,8 +69,12 @@ near the support.
   `Distribution.isCompact_dsupport_comp_evalCLM_comp_toBoundedContinuousFunctionCLM`: support under
   smooth multiples and cutoffs, open/regularity restriction, existence of a test cutoff equal to
   one near the support, and compactness of point-evaluation support.
+* `Distribution.comp_monoCLM_eq_zero_of_disjoint`,
+  `Distribution.notMem_dsupport_of_comp_monoCLM_eq_zero`: a continuous linear map on test
+  functions restricts to zero on an open set disjoint from its support, and is not supported on an
+  open set to which it restricts as zero.
 * `Distribution.exists_cutoff_abs_le_one`: a cutoff equal to one near the support of `T` can be
-  replaced by one with `|ψ| ≤ 1` and the same germ along the support of `T`.
+  replaced by one with `|ψ| ≤ 1` and the same germ, supported in any neighbourhood of that support.
 * `Distribution.augmentation`: the pairing `T (χ • c)` with a cutoff `χ` equal to one near the
   support; `Distribution.augmentation_eq` is its independence of the cutoff.
 * `Distribution.augmentation_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional `E`
@@ -370,23 +374,38 @@ end SmoothMultiple
 
 section Cutoff
 
-variable [FiniteDimensional ℝ E] [Zero V]
+variable [Zero V]
 
-/-- A cutoff equal to one near the support of `T` can be replaced by one `ψ` with `|ψ| ≤ 1`, equal
-to one near the support of `T` and supported in the support of the original cutoff. The two
-cutoffs have the same germ along the support of `T`. -/
+/-- If a test function equals `1` on a neighbourhood of `dsupport f`, then `dsupport f` is a
+compact subset of `Ω`. -/
+theorem isCompact_dsupport_and_subset_of_eventually_eq_one {β : Type*} [Zero β] [FunLike 𝓕 E β]
+    {f : 𝓕 → V} {χ : 𝓓^{n}(Ω, ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ (dsupport f), χ x = 1) :
+    IsCompact (dsupport f) ∧ dsupport f ⊆ Ω := by
+  have hsub : dsupport f ⊆ tsupport χ := fun x hx ↦
+    subset_tsupport _ (by simp [hχ.self_of_nhdsSet x hx])
+  exact ⟨χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport hsub,
+    hsub.trans χ.tsupport_subset⟩
+
+/-- A cutoff `χ` equal to one near the support of `T` can be replaced by a cutoff `ψ` with
+`|ψ| ≤ 1` and the same germ there. Its support lies both in the support of `χ` and in any
+prescribed neighbourhood `W` of the support of `T`. -/
 theorem exists_cutoff_abs_le_one {β : Type*} [Zero β] [FunLike 𝓕 E β] {T : 𝓕 → V}
-    {χ : 𝓓^{n}(Ω, ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) :
+    {χ : 𝓓^{n}(Ω, ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1)
+    {W : Set E} (hW : W ∈ 𝓝ˢ (dsupport T)) :
     ∃ ψ : 𝓓^{n}(Ω, ℝ), (∀ᶠ x in 𝓝ˢ (dsupport T), ψ x = 1) ∧ (∀ x, |ψ x| ≤ 1) ∧
-      tsupport ψ ⊆ tsupport χ ∧ (χ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)] ψ := by
-  have hW : interior {x | χ x = 1} ⊆ tsupport χ := fun x hx ↦ by
-    have h : χ x = 1 := interior_subset hx
-    exact subset_tsupport _ (by simp [h])
-  have hTW : dsupport T ⊆ interior {x | χ x = 1} := subset_interior_iff_mem_nhdsSet.2 hχ
-  obtain ⟨ψ, hψ01, hψ1, hψW⟩ := TestFunction.exists_cutoff_tsupport_subset (n := n)
-    (χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport (hTW.trans hW)) isOpen_interior
-    hTW (hW.trans χ.tsupport_subset)
-  exact ⟨ψ, hψ1, fun x ↦ abs_le.2 ⟨by linarith [(hψ01 x).1], (hψ01 x).2⟩, hψW.trans hW,
+      tsupport ψ ⊆ tsupport χ ∧ tsupport ψ ⊆ W ∧ (χ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)] ψ := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · -- In infinite dimension the original cutoff is already zero.
+    have h0 := TestFunction.eq_zero_of_not_finiteDimensional χ hE
+    exact ⟨χ, hχ, by simp [h0], subset_rfl, by simp [h0], .rfl⟩
+  obtain ⟨hK, hKΩ⟩ := isCompact_dsupport_and_subset_of_eventually_eq_one hχ
+  have hχs : tsupport χ ∈ 𝓝ˢ (dsupport T) :=
+    hχ.mono fun x hx ↦ subset_tsupport _ (by simp [hx])
+  obtain ⟨ψ, hψ01, hψ1, hψW⟩ :=
+    TestFunction.exists_cutoff_tsupport_subset (n := n) hK (inter_mem hχs hW) hKΩ
+  exact ⟨ψ, hψ1, fun x ↦ (abs_of_nonneg (hψ01 x).1).le.trans (hψ01 x).2,
+    hψW.trans inter_subset_left, hψW.trans inter_subset_right,
     (hχ.and hψ1).mono fun x hx ↦ hx.1.trans hx.2.symm⟩
 
 end Cutoff
@@ -463,16 +482,6 @@ theorem augmentation_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional 
     exact (congrArg f (TestFunction.eq_zero_of_not_finiteDimensional _ hE)).trans (hs 0 (by simp))
   · rfl
 
-/-- If a test function equals `1` on a neighbourhood of `dsupport f`, then `dsupport f` is a
-compact subset of `Ω`. -/
-theorem isCompact_dsupport_and_subset_of_eventually_eq_one {β : Type*} [Zero β] [FunLike 𝓕 E β]
-    {f : 𝓕 → V} {χ : 𝓓^{n}(Ω, ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ (dsupport f), χ x = 1) :
-    IsCompact (dsupport f) ∧ dsupport f ⊆ Ω := by
-  have hsub : dsupport f ⊆ tsupport χ := fun x hx ↦
-    subset_tsupport _ (by simp [hχ.self_of_nhdsSet x hx])
-  exact ⟨χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport hsub,
-    hsub.trans χ.tsupport_subset⟩
-
 /-- A test function on `Ω` equals `1` on a neighbourhood of `dsupport f` if and only if
 `dsupport f` is a compact subset of `Ω`. -/
 theorem exists_eventually_eq_one_nhdsSet_dsupport_iff [FiniteDimensional ℝ E]
@@ -510,6 +519,32 @@ theorem dsupport_comp_extDerivCLM_subset {k : ℕ} (f : 𝓓(Ω, E [⋀^Fin (k +
   dsupport_comp_subset_of_tsupport_subset f TestFunction.tsupport_extDerivCLM_subset
 
 end Augmentation
+
+section Restriction
+
+variable [AddCommMonoid V] [Module ℝ V] [TopologicalSpace V] {T : 𝓓^{n}(Ω, F) →L[ℝ] V}
+  {U : Opens E}
+
+/-- The restriction of a continuous linear map on test functions to an open set `U ≤ Ω` disjoint
+from its support vanishes. -/
+theorem comp_monoCLM_eq_zero_of_disjoint (hU : U ≤ Ω) (h : Disjoint (U : Set E) (dsupport T)) :
+    T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(U, F) →L[ℝ] 𝓓^{n}(Ω, F)) = 0 := by
+  ext φ
+  rw [ContinuousLinearMap.comp_apply, zero_apply]
+  refine map_eq_zero_of_disjoint_dsupport T (h.mono_left ?_)
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hU]
+  exact φ.tsupport_subset
+
+/-- A continuous linear map on test functions whose restriction to an open neighbourhood `U ≤ Ω`
+of `x` vanishes is not supported at `x`. -/
+theorem notMem_dsupport_of_comp_monoCLM_eq_zero (hU : U ≤ Ω)
+    (hT : T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(U, F) →L[ℝ] 𝓓^{n}(Ω, F)) = 0) {x : E}
+    (hx : x ∈ U) : x ∉ dsupport T := by
+  refine (notMem_dsupport_iff x).2 ⟨U, fun φ hφ ↦ ?_, U.isOpen, hx⟩
+  obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ hU hφ
+  exact DFunLike.congr_fun hT ψ
+
+end Restriction
 
 section AugmentationConst
 
@@ -782,12 +817,13 @@ theorem subset_dsupport_ofFun_const {c : F} (hc : c ≠ 0) :
     (Ω : Set E) ⊆ dsupport (ofFun Ω (fun _ ↦ c) μ n) := by
   intro x hx
   refine (mem_dsupport_iff_forall_exists_ne x).2 fun s hxs hs ↦ ?_
-  obtain ⟨u, hus, hu, hud, hu01, hux⟩ := exists_contDiff_tsupport_subset (n := n)
-    ((hs.inter Ω.isOpen).mem_nhds ⟨hxs, hx⟩)
-  refine ⟨⟨u, hud, hu, hus.trans inter_subset_right⟩, hus.trans inter_subset_left, ?_⟩
+  obtain ⟨u, hu01, hu1, hus⟩ := TestFunction.exists_cutoff_tsupport_subset (n := n)
+    (isCompact_singleton (x := x)) (by rw [nhdsSet_singleton]; exact hs.mem_nhds hxs)
+    (singleton_subset_iff.2 hx)
+  refine ⟨u, hus, ?_⟩
   have hpos : 0 < ∫ y, u y ∂μ :=
-    hud.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hu
-      (x := x) (fun y ↦ (hu01 (mem_range_self y)).1) (by simp [hux])
+    u.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero u.hasCompactSupport
+      (x := x) (fun y ↦ (hu01 y).1) (by simp [hu1.self_of_nhdsSet x rfl])
   rw [ofFun_apply ((locallyIntegrable_const c).locallyIntegrableOn _), integral_smul_const]
   exact smul_ne_zero hpos.ne' hc
 

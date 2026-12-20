@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Function
 public import Mathlib.Logic.Function.Iterate
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Filter.AtTopBot.Basic
 
 /-!
 # The forward orbit of a point under a self-map
@@ -24,6 +25,8 @@ set-theoretic API for these arguments.
 
 ## Main results
 
+* `Function.frequently_iterate_mem_iff` says that removal of an initial segment of an orbit
+  preserves infinitely frequent visits.
 * `Function.mem_forwardOrbit`: `y` lies in the forward orbit of `x` iff `f^[n] x = y` for
   some `n`.
 * `Function.mem_forwardOrbit_iff_exists_lt_ncard`: if the forward orbit of `x` is finite, every
@@ -58,6 +61,13 @@ open Set
 namespace Function
 
 variable {α β : Type*} {f : α → α} {x y : α}
+
+open Filter in
+/-- An orbit visits `s` infinitely often if and only if its tail after `k` steps does. -/
+theorem frequently_iterate_mem_iff {s : Set α} (k : ℕ) :
+    (∃ᶠ n in atTop, f^[n] (f^[k] x) ∈ s) ↔ ∃ᶠ n in atTop, f^[n] x ∈ s := by
+  conv_rhs => rw [← map_add_atTop_eq_nat k, frequently_map]
+  simp only [iterate_add_apply]
 
 /-- The forward orbit `{f^[n] x | n : ℕ}` of a point `x` under a self-map `f`. It contains `x`
 itself, as `f^[0] x`. -/

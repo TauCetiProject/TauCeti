@@ -102,6 +102,31 @@ open scoped AlgebraicGeometry Manifold ContDiff
 
 namespace TauCeti.NodalGluing
 
+section MemMapQuotientMk
+
+universe u
+
+variable {ι Flag : Type u} {X : ι → Type u} [∀ i, TopologicalSpace (X i)]
+  (d : FlagPairData ι Flag X)
+
+/-- The first point of a flag pair lies in the preimage of an open set of the glued curve exactly
+when its node lies in the open set. -/
+theorem fstPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve d))}
+    {f : Flag} :
+    fstPoint d f ∈ (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W ↔
+      nodeOfFlag d f ∈ W := by
+  rw [Opens.mem_map, TauCeti.TopCat.quotientMk_apply, mk_fstPoint]
+
+/-- The second point of a flag pair lies in the preimage of an open set of the glued curve exactly
+when its node lies in the open set. -/
+theorem sndPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve d))}
+    {f : Flag} :
+    sndPoint d f ∈ (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W ↔
+      nodeOfFlag d f ∈ W := by
+  rw [Opens.mem_map, TauCeti.TopCat.quotientMk_apply, mk_sndPoint]
+
+end MemMapQuotientMk
+
 variable {ι Flag : Type} {X : ι → Type} [∀ i, TopologicalSpace (X i)] (d : FlagPairData ι Flag X)
 
 /-! ### The values at the nodes -/
@@ -155,20 +180,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {H : Type*} [Top
   {T : Flag → Type} [∀ f, AddCommGroup (T f)] [∀ f, Module ℂ (T f)]
   (ev₀ : ∀ f, V (fstPoint d f) →ₗ[ℂ] T f) (ev₁ : ∀ f, V (sndPoint d f) →ₗ[ℂ] T f)
 
-/-- The first point of a flag pair lies over every open set of the glued curve containing its
-node. -/
-theorem fstPoint_mem_map_quotientMk {U : Opens (TopCat.of (GluedCurve d))} {f : Flag}
-    (hf : nodeOfFlag d f ∈ U) :
-    fstPoint d f ∈ (Opens.map (TopCat.quotientMk (gluedRelSetoid d))).obj U := by
-  rwa [Opens.mem_map, TopCat.quotientMk_apply, mk_fstPoint]
-
-/-- The second point of a flag pair lies over every open set of the glued curve containing its
-node. -/
-theorem sndPoint_mem_map_quotientMk {U : Opens (TopCat.of (GluedCurve d))} {f : Flag}
-    (hf : nodeOfFlag d f ∈ U) :
-    sndPoint d f ∈ (Opens.map (TopCat.quotientMk (gluedRelSetoid d))).obj U := by
-  rwa [Opens.mem_map, TopCat.quotientMk_apply, mk_sndPoint]
-
 /-- **The node differences.** The morphism from the direct image `ν_* 𝒱` of the sheaf of
 holomorphic sections of `V` on the normalization to the values at the nodes, sending a section `s`
 over the preimage of `U` to the differences `ev₀ f (s (fstPoint d f)) - ev₁ f (s (sndPoint d f))` at
@@ -177,8 +188,9 @@ def nodeDifference :
     TopCat.quotientMk (gluedRelSetoid d) _* (holomorphicSectionSheaf I F V).obj ⟶
       nodeValuePresheaf d T where
   app U := ModuleCat.ofHom
-    { toFun s f := ev₀ f.val (s ⟨fstPoint d f.val, fstPoint_mem_map_quotientMk d f.property⟩) -
-        ev₁ f.val (s ⟨sndPoint d f.val, sndPoint_mem_map_quotientMk d f.property⟩)
+    { toFun s f :=
+        ev₀ f.val (s ⟨fstPoint d f.val, (fstPoint_mem_map_quotientMk_iff d).2 f.property⟩) -
+          ev₁ f.val (s ⟨sndPoint d f.val, (sndPoint_mem_map_quotientMk_iff d).2 f.property⟩)
       map_add' s t := funext fun f ↦ by
         simp only [holomorphicSectionSheaf.add_apply, map_add, Pi.add_apply]
         abel
@@ -198,8 +210,8 @@ theorem nodeDifference_app_apply (U : (Opens (TopCat.of (GluedCurve d)))ᵒᵖ)
       (op ((Opens.map (TopCat.quotientMk (gluedRelSetoid d))).obj (unop U))))
     (f : {f // nodeOfFlag d f ∈ unop U}) :
     (nodeDifference d I F V ev₀ ev₁).app U s f =
-      ev₀ f.val (s ⟨fstPoint d f.val, fstPoint_mem_map_quotientMk d f.property⟩) -
-        ev₁ f.val (s ⟨sndPoint d f.val, sndPoint_mem_map_quotientMk d f.property⟩) := (rfl)
+      ev₀ f.val (s ⟨fstPoint d f.val, (fstPoint_mem_map_quotientMk_iff d).2 f.property⟩) -
+        ev₁ f.val (s ⟨sndPoint d f.val, (sndPoint_mem_map_quotientMk_iff d).2 f.property⟩) := (rfl)
 
 /-- The presheaf of nodal sections of `V`: over `U`, the holomorphic sections of `V` over the
 preimage of `U` in the normalization whose values at the two branches of every node of `U` agree
@@ -240,8 +252,8 @@ theorem mem_ker_nodeDifference_app_iff {U : (Opens (TopCat.of (GluedCurve d)))�
       (op ((Opens.map (TopCat.quotientMk (gluedRelSetoid d))).obj (unop U)))} :
     s ∈ LinearMap.ker ((nodeDifference d I F V ev₀ ev₁).app U).hom ↔
       ∀ (f : Flag) (hf : nodeOfFlag d f ∈ unop U),
-        ev₀ f (s ⟨fstPoint d f, fstPoint_mem_map_quotientMk d hf⟩) =
-          ev₁ f (s ⟨sndPoint d f, sndPoint_mem_map_quotientMk d hf⟩) := by
+        ev₀ f (s ⟨fstPoint d f, (fstPoint_mem_map_quotientMk_iff d).2 hf⟩) =
+          ev₁ f (s ⟨sndPoint d f, (sndPoint_mem_map_quotientMk_iff d).2 hf⟩) := by
   rw [LinearMap.mem_ker]
   refine ⟨fun h f hf ↦ sub_eq_zero.1 (congrFun h ⟨f, hf⟩), fun h ↦ funext fun f ↦ ?_⟩
   exact sub_eq_zero.2 (h f.val f.property)
@@ -442,22 +454,6 @@ namespace TauCeti.NodalGluing
 
 variable {R : Type u} [Ring R] {ι Flag : Type u} {X : ι → Type u} [∀ i, TopologicalSpace (X i)]
   (d : FlagPairData ι Flag X)
-
-/-- The first point of a flag pair lies in the preimage of an open set of the glued curve exactly
-when its node lies in the open set. -/
-theorem fstPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve d))}
-    {f : Flag} :
-    fstPoint d f ∈ (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W ↔
-      nodeOfFlag d f ∈ W := by
-  rw [Opens.mem_map, TauCeti.TopCat.quotientMk_apply, mk_fstPoint]
-
-/-- The second point of a flag pair lies in the preimage of an open set of the glued curve exactly
-when its node lies in the open set. -/
-theorem sndPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve d))}
-    {f : Flag} :
-    sndPoint d f ∈ (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W ↔
-      nodeOfFlag d f ∈ W := by
-  rw [Opens.mem_map, TauCeti.TopCat.quotientMk_apply, mk_sndPoint]
 
 variable (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) (_root_.TopCat.of (Σ i, X i)))
   {T : Flag → ModuleCat.{u} R} (e₁ : ∀ f, G.stalk (fstPoint d f) ⟶ T f)

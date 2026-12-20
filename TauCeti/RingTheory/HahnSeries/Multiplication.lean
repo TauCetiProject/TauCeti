@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.HahnSeries.Multiplication
+import Mathlib.Algebra.CharP.Algebra
 
 /-!
 # Powers of Hahn series and compatibility with coefficient scalars
@@ -65,7 +67,9 @@ of nonnegative exponent, and in particular the constant `1`, have nonnegative or
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
 each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
 characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
-is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`.
+is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
+same way Hahn series inherit the characteristic exponent of their coefficients
+(`HahnSeries.expChar`).
 -/
 
 public section
@@ -336,5 +340,10 @@ equal to Mathlib's `HahnSeries.powerSeriesAlgebra`. -/
 theorem charZero [NonAssocSemiring R] [CharZero R] : CharZero (HahnSeries Γ R) :=
   ⟨fun m n h ↦ Nat.cast_injective (R := R) <| C_injective (Γ := Γ) <| by
     rwa [map_natCast, map_natCast]⟩
+
+/-- Hahn series over coefficients of characteristic exponent `p` have characteristic exponent `p`,
+since the constant series `C` embed the coefficients. -/
+instance expChar [NonAssocSemiring R] (p : ℕ) [ExpChar R p] : ExpChar (HahnSeries Γ R) p :=
+  expChar_of_injective_ringHom (f := C) C_injective p
 
 end HahnSeries

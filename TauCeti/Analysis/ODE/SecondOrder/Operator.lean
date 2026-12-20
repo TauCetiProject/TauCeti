@@ -15,8 +15,11 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 # The second-order boundary value operator
 
 The real scalar operator `TauCeti.bvpOperator ε a b u` is `ε u'' + a u' + b u`.
-This file gives its linearity, constant and exponential evaluation rules, and exponential
-change of variable, used in comparison principles and boundary-layer estimates.
+This file gives its linearity, constant and exponential evaluation rules, its invariance under
+local equality of the solution (`Filter.EventuallyEq.bvpOperator_eq`), exponential
+change of variable, and the derivative of `u''` for a solution of `ε u'' + a u' + b u = f`
+(`TauCeti.hasDerivAt_iteratedDeriv_two_of_bvpOperator_eventuallyEq`), used in comparison
+principles and boundary-layer estimates.
 -/
 
 public section
@@ -43,6 +46,31 @@ theorem bvpOperator_eq_of_hasDerivAt {u' : ℝ → ℝ} {u'' : ℝ}
     bvpOperator ε a b u x = ε * u'' + a x * u' x + b x * u x := by
   have h : deriv u =ᶠ[𝓝 x] u' := hu.mono fun y hy ↦ hy.deriv
   rw [bvpOperator_def, iteratedDeriv_succ, iteratedDeriv_one, h.deriv_eq, hu'.deriv, h.self_of_nhds]
+
+/-- `bvpOperator` at `x` only depends on the solution near `x`. -/
+theorem _root_.Filter.EventuallyEq.bvpOperator_eq (h : u =ᶠ[𝓝 x] v) :
+    bvpOperator ε a b u x = bvpOperator ε a b v x := by
+  rw [bvpOperator_def, bvpOperator_def, h.iteratedDeriv_eq, h.deriv_eq, h.eq_of_nhds]
+
+/-- **The differentiated equation.** If `ε u'' + a u' + b u = f` near `x` with `ε ≠ 0`, and `a`,
+`b`, `f`, `u` and `u'` are differentiable at `x`, then so is `u''`, and its derivative is
+`(f' - a' u' - a u'' - b' u - b u') / ε`. -/
+theorem hasDerivAt_iteratedDeriv_two_of_bvpOperator_eventuallyEq {f : ℝ → ℝ} (hε : ε ≠ 0)
+    (h : bvpOperator ε a b u =ᶠ[𝓝 x] f) (ha : DifferentiableAt ℝ a x)
+    (hb : DifferentiableAt ℝ b x) (hf : DifferentiableAt ℝ f x) (hu : DifferentiableAt ℝ u x)
+    (hu' : DifferentiableAt ℝ (deriv u) x) :
+    HasDerivAt (iteratedDeriv 2 u) ((deriv f x - deriv a x * deriv u x -
+      a x * iteratedDeriv 2 u x - deriv b x * u x - b x * deriv u x) / ε) x := by
+  have hu₂ : HasDerivAt (deriv u) (iteratedDeriv 2 u x) x := by
+    rw [iteratedDeriv_succ, iteratedDeriv_one]
+    exact hu'.hasDerivAt
+  have hd := ((hf.hasDerivAt.sub (ha.hasDerivAt.mul hu₂)).sub
+    (hb.hasDerivAt.mul hu.hasDerivAt)).div_const ε
+  refine (hd.congr_of_eventuallyEq ?_).congr_deriv (by ring)
+  filter_upwards [h] with y hy
+  simp only [Pi.sub_apply, Pi.mul_apply, ← hy, bvpOperator_def]
+  field_simp
+  ring
 
 /-- `bvpOperator` is additive on functions that are `C²` at `x`. -/
 theorem bvpOperator_add (hu : ContDiffAt ℝ 2 u x) (hv : ContDiffAt ℝ 2 v x) :
