@@ -35,6 +35,8 @@ multiplies the Arakelov degree by `[L : K]`.
 ## Main results
 
 * `TauCeti.ArakelovDivisor.baseChange_principal`: `(f)_L = (f)` in `L`.
+* `TauCeti.ArakelovDivisor.baseChange_baseChange`,
+  `TauCeti.ArakelovPicardGroup.baseChange_baseChange`: `(D_L)_M = D_M` for a tower `M / L / K`.
 * `TauCeti.ArakelovDivisor.relNorm_baseChange`, `TauCeti.ArakelovPicardGroup.relNorm_baseChange`:
   `N_{L/K} (D_L) = [L : K] D`.
 * `TauCeti.ArakelovDivisor.degree_baseChange`, `TauCeti.ArakelovPicardGroup.degree_baseChange`:
@@ -91,6 +93,26 @@ def baseChange : ArakelovDivisor K →+ ArakelovDivisor L where
       w.mult * (D.infinitePart (w.comap (algebraMap K L)) / (w.comap (algebraMap K L)).mult) :=
   (rfl)
 
+/-- The base change of a divisor `(𝔞, 0)` with no archimedean part is `(𝔞 𝓞 L, 0)`. -/
+@[simp] theorem baseChange_ofFinitePart (𝔞 : Additive (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    baseChange L (ofFinitePart K 𝔞) = ofFinitePart L (Additive.ofMul (Units.map
+      (extendedHom L (𝓞 L) : FractionalIdeal (𝓞 K)⁰ K →+* FractionalIdeal (𝓞 L)⁰ L).toMonoidHom
+        𝔞.toMul)) := by
+  ext1
+  · simp
+  · ext w
+    simp
+
+/-- The base change of a divisor `(𝓞 K, λ)` supported at infinity is
+`(𝓞 L, w ↦ mult(w) λ_{w|_K} / mult(w|_K))`. -/
+@[simp] theorem baseChange_ofInfinitePart (l : InfinitePlace K → ℝ) :
+    baseChange L (ofInfinitePart K l) = ofInfinitePart L fun w ↦
+      w.mult * (l (w.comap (algebraMap K L)) / (w.comap (algebraMap K L)).mult) := by
+  ext1
+  · simp
+  · ext w
+    simp
+
 /-- **Base change of a principal divisor is principal**: `(f)_L` is the principal divisor of the
 image of `f ∈ Kˣ` in `L`. The extension of `f 𝓞 K` is `f 𝓞 L`, and `|f|_w = |f|_{w|_K}`. -/
 @[simp] theorem baseChange_principal (f : Additive Kˣ) :
@@ -108,10 +130,9 @@ image of `f ∈ Kˣ` in `L`. The extension of `f 𝓞 K` is `f 𝓞 L`, and `|f|
       coe_toPrincipalIdeal, extendedHom_spanSingleton, hmap]
     simp
   · ext w
-    have hv := (w.comap (algebraMap K L)).mult_ne_zero
-    simp only [infinitePart_baseChange, infinitePart_principal, comap_apply]
-    field_simp
-    rfl
+    rw [infinitePart_baseChange, infinitePart_principal_div_mult, infinitePart_principal,
+      toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass, ← comap_apply]
+    ring
 
 /-- **Norm after base change is multiplication by the degree**: `N_{L/K} (D_L) = [L : K] D`. The
 norm of the extension of a fractional ideal is its `[L : K]`-th power, and the multiplicities of the
@@ -144,6 +165,41 @@ infinite places of `L` above a place `v` of `K` add up to `[L : K] mult(v)`. -/
 @[simp] theorem degree_baseChange (D : ArakelovDivisor K) :
     degree L (baseChange L D) = Module.finrank K L * degree K D := by
   rw [← degree_relNorm (K := K), relNorm_baseChange, map_nsmul, nsmul_eq_mul]
+
+/-- **Transitivity of base change** in a tower of number fields `M / L / K`: `(D_L)_M = D_M`. On
+finite parts this is the transitivity of the extension of fractional ideals, and at an infinite
+place `w` of `M` both sides keep the normalized coefficient of `D` at the place of `K` below `w`. -/
+@[simp] theorem baseChange_baseChange {M : Type*} [Field M] [NumberField M] [Algebra L M]
+    [Algebra K M] [IsScalarTower K L M] (D : ArakelovDivisor K) :
+    baseChange M (baseChange L D) = baseChange M D := by
+  ext1
+  · refine Units.ext ?_
+    simp only [finitePart_baseChange, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass]
+    rw [extendedHom'_apply, extendedHom'_apply, extendedHom'_apply, extended_extended]
+    -- The two extensions are along `𝓞 K → 𝓞 L → 𝓞 M` and `𝓞 K → 𝓞 M`.
+    congr 1
+    exact (IsScalarTower.algebraMap_eq _ _ _).symm
+  · ext w
+    have hu := (w.comap (algebraMap L M)).mult_ne_zero
+    rw [infinitePart_baseChange, infinitePart_baseChange, infinitePart_baseChange,
+      ← comap_comp, ← IsScalarTower.algebraMap_eq K L M]
+    field_simp
+
+/-- Base change along the trivial extension `K / K` is the identity. -/
+@[simp] theorem baseChange_self (D : ArakelovDivisor K) : baseChange K D = D := by
+  ext1
+  · refine Units.ext ?_
+    simp only [finitePart_baseChange, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass]
+    rw [← coeToSubmodule_inj, coeToSubmodule_extendedHom_eq_span, Algebra.algebraMap_self,
+      RingHom.coe_id, Set.image_id]
+    -- `span_eq` applies once the `𝓞 K`-module structure that `K / K` puts on `K` is unfolded.
+    exact Submodule.span_eq _
+  · ext w
+    have hw := w.mult_ne_zero
+    rw [infinitePart_baseChange, Algebra.algebraMap_self, comap_id]
+    field_simp
 
 end ArakelovDivisor
 
@@ -178,6 +234,20 @@ Arakelov divisors. -/
     degree L (baseChange L P) = Module.finrank K L * degree K P := by
   obtain ⟨D, rfl⟩ := mk_surjective P
   rw [baseChange_mk, degree_mk, degree_mk, ArakelovDivisor.degree_baseChange]
+
+/-- **Transitivity of base change** of classes of Arakelov divisors in a tower of number fields
+`M / L / K`. -/
+@[simp] theorem baseChange_baseChange {M : Type*} [Field M] [NumberField M] [Algebra L M]
+    [Algebra K M] [IsScalarTower K L M] (P : ArakelovPicardGroup K) :
+    baseChange M (baseChange L P) = baseChange M P := by
+  obtain ⟨D, rfl⟩ := mk_surjective P
+  rw [baseChange_mk, baseChange_mk, baseChange_mk, ArakelovDivisor.baseChange_baseChange]
+
+/-- Base change of classes of Arakelov divisors along the trivial extension `K / K` is the
+identity. -/
+@[simp] theorem baseChange_self (P : ArakelovPicardGroup K) : baseChange K P = P := by
+  obtain ⟨D, rfl⟩ := mk_surjective P
+  rw [baseChange_mk, ArakelovDivisor.baseChange_self]
 
 /-- Base change of a class of Arakelov divisors lies over the extension of ideal classes: the
 ideal class of `D_L` is the extension to `𝓞 L` of the ideal class of `D`. -/
