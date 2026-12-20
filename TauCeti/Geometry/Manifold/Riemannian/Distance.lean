@@ -51,6 +51,8 @@ is the special case that matters downstream.
   `x` to `y` is finite if and only if `y` lies in the connected component of `x`.
 * `TauCeti.Manifold.riemannianEDist_ne_top`: on a preconnected manifold the Riemannian distance is
   never `∞`.
+* `TauCeti.Manifold.preconnectedSpace_of_isRiemannianManifold`: a manifold whose ordinary
+  distance is Riemannian is preconnected.
 * `TauCeti.PseudoMetricSpace.ofRiemannianMetric` and `TauCeti.MetricSpace.ofRiemannianMetric`: the
   (pseudo)metric space structures of a preconnected Riemannian manifold, refining
   `PseudoEMetricSpace.ofRiemannianMetric` and `EMetricSpace.ofRiemannianMetric`; both satisfy
@@ -369,6 +371,18 @@ theorem riemannianEDist_pos [T3Space M] {x y : M} : 0 < riemannianEDist I x y �
   pos_iff_ne_zero.trans riemannianEDist_eq_zero.not
 
 end Finiteness
+
+/-- A manifold whose ambient pseudometric agrees with Riemannian distance is preconnected,
+since every pair of points has finite Riemannian distance. -/
+theorem preconnectedSpace_of_isRiemannianManifold (I : ModelWithCorners ℝ E H)
+    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] :
+    PreconnectedSpace M := by
+  refine preconnectedSpace_iff_connectedComponent.2 fun x ↦ Set.eq_univ_of_forall fun y ↦ ?_
+  apply pathComponent_subset_component x
+  apply joined_of_riemannianEDist_lt_top (I := I)
+  rw [← IsRiemannianManifold.out (I := I)]
+  exact edist_lt_top x y
 
 section TailLength
 
