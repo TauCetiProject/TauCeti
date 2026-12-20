@@ -81,7 +81,8 @@ local notation "K" => padicCyclotomicField p (PadicAlgCl p)
 `‖ρ (m + 1) - 1‖ ^ (p ^ (m + 1) (p - 1)) = p⁻¹`. -/
 theorem norm_compatibleCyclotomicRoot_succ_sub_one_pow (m : ℕ) :
     ‖compatibleCyclotomicRoot p Ω (m + 1) - 1‖ ^ (p ^ (m + 1) * (p - 1)) = (p : ℝ)⁻¹ := by
-  have hζ := isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)
+  have hζ : IsPrimitiveRoot (compatibleCyclotomicRoot p Ω (m + 1)) (p ^ (m + 2)) :=
+    isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)
   simpa only [Padic.norm_p] using hζ.norm'_sub_one_pow_prime_pow_mul_sub_one ℚ_[p]
 
 /-- **The one-step estimate for the normalized trace.** On `ℚ_p(ρ (m + 1))` the normalized trace
