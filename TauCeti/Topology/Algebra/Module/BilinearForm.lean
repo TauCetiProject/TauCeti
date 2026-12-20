@@ -87,6 +87,8 @@ use.
   `ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm`: in finite dimensions, a map
   into the dual is invertible exactly when its bilinear form is left-separating, respectively
   nondegenerate.
+* `ContinuousLinearMap.nondegenerate_toBilinForm_of_forall_apply_eq_zero`: in finite dimensions,
+  a map into the dual whose kernel is trivial has nondegenerate bilinear form.
 * `ContinuousLinearMap.isVonNBounded_setOf_lt_one_of_pos`: in finite dimensions, positivity on
   nonzero diagonal vectors already implies the bounded-unit-set condition.
 * `TauCeti.isOpen_setOf_forall_bilinear_apply_self_pos`: strict diagonal positivity is open
@@ -282,6 +284,14 @@ theorem _root_.ContinuousLinearMap.nondegenerate_toBilinForm_iff_injective
     (L : E →L[𝕜] E →L[𝕜] 𝕜) : L.toBilinForm.Nondegenerate ↔ Function.Injective L :=
   ⟨fun h ↦ L.separatingLeft_toBilinForm_iff_injective.1 h.1, fun h ↦
     .ofSeparatingLeft (L.separatingLeft_toBilinForm_iff_injective.2 h)⟩
+
+omit [CompleteSpace 𝕜] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E] in
+/-- In finite dimensions, the bilinear form of a continuous linear map `L` into the dual is
+nondegenerate as soon as `L u z = 0` for every `z` forces `u = 0`. -/
+theorem _root_.ContinuousLinearMap.nondegenerate_toBilinForm_of_forall_apply_eq_zero
+    (h : ∀ u, (∀ z, L u z = 0) → u = 0) : L.toBilinForm.Nondegenerate :=
+  L.nondegenerate_toBilinForm_iff_injective.2
+    ((injective_iff_map_eq_zero L).2 fun u hu ↦ h u fun z ↦ by simp [hu])
 
 /-- Contraction with a bilinear form on a finite-dimensional space is an invertible
 continuous linear map to the continuous dual exactly when the form is left-separating. -/

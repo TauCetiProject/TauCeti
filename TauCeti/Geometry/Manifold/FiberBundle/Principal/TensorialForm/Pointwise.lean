@@ -52,6 +52,7 @@ are needed to test tensorial forms against each other.
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.baseFormSMul c ξ`: the tensorial form `(π^* c) ξ`.
+* `TauCeti.PrincipalBundle.baseFormSMulₗ`: the product `(π^* c) ξ` as a bilinear map.
 * `TauCeti.PrincipalBundle.evalAdTensorialForms x₀`: evaluation of sections of `ad P` at `x₀`.
 
 ## Main results
@@ -175,26 +176,6 @@ theorem baseFormSMul_smul_left (a : ℝ) (c : SmoothForm IB B ℝ l)
     simp only [baseFormSMul_apply, Submodule.coe_smul, Pi.smul_apply,
       smul_apply, smul_eq_mul, mul_smul]
 
-/-- The product `(π^* c) ξ` commutes with subtraction in the form `c`. -/
-theorem baseFormSMul_sub_left (c c' : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
-    baseFormSMul (c - c') ξ = baseFormSMul c ξ - baseFormSMul c' ξ :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_sub, Pi.sub_apply,
-      sub_apply, sub_smul]
-
-/-- The product `(π^* c) ξ` vanishes for the zero form `c`. -/
-@[simp]
-theorem baseFormSMul_zero_left (ξ : adTensorialForms G P IB IG 0) :
-    baseFormSMul (0 : SmoothForm IB B ℝ l) ξ = 0 :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_zero, Pi.zero_apply, zero_apply, zero_smul]
-
-/-- The product `(π^* c) ξ` commutes with negation in the form `c`. -/
-theorem baseFormSMul_neg_left (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
-    baseFormSMul (-c) ξ = -baseFormSMul c ξ :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_neg, Pi.neg_apply, neg_apply, neg_smul]
-
 /-- The product `(π^* c) ξ` is additive in the section `ξ`. -/
 theorem baseFormSMul_add_right (c : SmoothForm IB B ℝ l) (ξ ξ' : adTensorialForms G P IB IG 0) :
     baseFormSMul c (ξ + ξ') = baseFormSMul c ξ + baseFormSMul c ξ' :=
@@ -210,24 +191,19 @@ theorem baseFormSMul_smul_right (c : SmoothForm IB B ℝ l) (a : ℝ)
     simp only [baseFormSMul_apply, Submodule.coe_smul, Pi.smul_apply,
       smul_apply, smul_comm a]
 
-/-- The product `(π^* c) ξ` vanishes for the zero section `ξ`. -/
+/-- The product `(π^* c) ξ` as a bilinear map in the form `c` on the base and the section `ξ` of
+the adjoint bundle; `map_zero`, `map_neg` and `map_sub` give its compatibility with zero, negation
+and subtraction in each argument. -/
+def baseFormSMulₗ :
+    SmoothForm IB B ℝ l →ₗ[ℝ] adTensorialForms G P IB IG 0 →ₗ[ℝ] adTensorialForms G P IB IG l :=
+  LinearMap.mk₂ ℝ baseFormSMul baseFormSMul_add_left baseFormSMul_smul_left
+    baseFormSMul_add_right fun a c ξ ↦ baseFormSMul_smul_right c a ξ
+
+/-- The bilinear map `baseFormSMulₗ` evaluates as the product `(π^* c) ξ`. -/
 @[simp]
-theorem baseFormSMul_zero_right (c : SmoothForm IB B ℝ l) :
-    baseFormSMul c (0 : adTensorialForms G P IB IG 0) = 0 :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_zero, Pi.zero_apply, zero_apply, smul_zero]
-
-/-- The product `(π^* c) ξ` commutes with negation in the section `ξ`. -/
-theorem baseFormSMul_neg_right (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
-    baseFormSMul c (-ξ) = -baseFormSMul c ξ :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_neg, Pi.neg_apply, neg_apply, smul_neg]
-
-/-- The product `(π^* c) ξ` commutes with subtraction in the section `ξ`. -/
-theorem baseFormSMul_sub_right (c : SmoothForm IB B ℝ l) (ξ ξ' : adTensorialForms G P IB IG 0) :
-    baseFormSMul c (ξ - ξ') = baseFormSMul c ξ - baseFormSMul c ξ' :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_sub, Pi.sub_apply, sub_apply, smul_sub]
+theorem baseFormSMulₗ_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMulₗ c ξ = baseFormSMul c ξ :=
+  (rfl)
 
 /-! ### Sections of the adjoint bundle with a prescribed value -/
 

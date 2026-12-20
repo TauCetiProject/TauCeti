@@ -308,6 +308,7 @@ theorem mem_adTensorialForms {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G
   Iff.rfl
 
 /-- Two tensorial forms with the same values are equal. -/
+@[ext]
 theorem adTensorialForms_ext {η η' : adTensorialForms G P IB IG k}
     (h : ∀ x v, (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
       (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v) : η = η' :=

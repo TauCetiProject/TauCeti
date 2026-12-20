@@ -106,12 +106,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- A bilinear form `κ` with `κ(u, ·) = 0` only for `u = 0` is nondegenerate. -/
-private theorem nondegenerate_toBilinForm (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) :
-    κ.toBilinForm.Nondegenerate :=
-  κ.nondegenerate_toBilinForm_iff_injective.2
-    ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
-
 /-- A **parallel chart** of a connection form `A`: an open set `U` of the base diffeomorphic to
 the model space, with a frame `v ↦ ζ_v` of the adjoint bundle whose sections are parallel at every
 point over `U`. -/
@@ -174,15 +168,12 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ
     (C.U.isOpen.mem_nhds (C.Φ 0).property)
   set θ' : SmoothForm IB B ℝ 2 := θ.val
   -- The functional `v ↦ λ [(π^* θ) ζ_v]` is `κ(w, ·)` for some `w`.
-  let φ : Module.Dual ℝ EG :=
-    { toFun := fun v ↦ l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v)))
-      map_add' := fun v v' ↦ by rw [map_add, baseFormSMul_add_right, map_add, map_add]
-      map_smul' := fun c v ↦ by
-        rw [map_smul, baseFormSMul_smul_right, map_smul, map_smul, RingHom.id_apply] }
-  have hN := nondegenerate_toBilinForm hκ'
+  let φ : Module.Dual ℝ EG := l ∘ₗ adCohomologyTwo.mk hβ hA ∘ₗ baseFormSMulₗ θ' ∘ₗ C.Z
+  have hN := κ.nondegenerate_toBilinForm_of_forall_apply_eq_zero hκ'
   set w := (κ.toBilinForm.toDual hN).symm φ
-  have hw (v : EG) : κ w v = l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v))) :=
-    (ContinuousLinearMap.toBilinForm_apply κ w v).symm.trans
+  have hw (v : EG) : κ w v = l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v))) := by
+    rw [← baseFormSMulₗ_apply]
+    exact (ContinuousLinearMap.toBilinForm_apply κ w v).symm.trans
       (LinearMap.BilinForm.apply_toDual_symm_apply (B := κ.toBilinForm) φ v)
   refine ⟨w, fun v f hfU ↦ ?_⟩
   -- The form `f - (∫ f) θ` has integral zero, so its product with `ζ_v` is exact.
@@ -195,7 +186,8 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ
         SmoothForm.integralTopFormₗ_apply, hθ, smul_eq_mul, mul_one, sub_self])
   obtain ⟨b, hb⟩ := hex
   have hmk := (adCohomologyTwo.mk_eq_zero_iff hβ hA _).2 ⟨b, hb⟩
-  rw [baseFormSMul_sub_left, baseFormSMul_smul_left, map_sub, map_smul, sub_eq_zero] at hmk
+  rw [← baseFormSMulₗ_apply, LinearMap.map_sub₂, LinearMap.map_smul₂, baseFormSMulₗ_apply,
+    baseFormSMulₗ_apply, map_sub, map_smul, sub_eq_zero] at hmk
   rw [hmk, map_smul, hw, smul_eq_mul]
 
 omit [CompactSpace B] in
@@ -469,7 +461,7 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
   -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
   let e := Module.finBasis ℝ EG
-  have hN := nondegenerate_toBilinForm hκ'
+  have hN := κ.nondegenerate_toBilinForm_of_forall_apply_eq_zero hκ'
   let e' := κ.toBilinForm.dualBasis hN e
   have he' (j : Fin (finrank ℝ EG)) (z : EG) : κ (e' j) z = e.coord j z := by
     have h : κ.toBilinForm (e' j) = e.coord j := e.ext fun k ↦ by
