@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
+import TauCeti.Algebra.Module.Torsion.Domain
+import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Span.FiniteRange
 
@@ -57,7 +59,7 @@ noncomputable def orbitAddSubmonoidOfEquiv {V W : Type*} [AddCommMonoid V] [Modu
       -- The group supplied by the module retains the original additive monoid on V.
       rfl)
 
-theorem mem_orbitAddSubmonoidOfEquiv_iff {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
+@[simp] theorem mem_orbitAddSubmonoidOfEquiv_iff {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
     [AddCommGroup W] (T : Module.End 𝕜 V) (e : V ≃+ W) (w : W) :
     w ∈ orbitAddSubmonoidOfEquiv T e ↔
       Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] (e.symm w))) :=
@@ -103,15 +105,12 @@ theorem finite_span_range_iterate_iff_mem_torsion {V : Type*} [AddCommMonoid V] 
     (T : Module.End 𝕜 V) (v : V) :
     Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)) ↔
       Module.AEval'.of T v ∈ Submodule.torsion 𝕜[X] (Module.AEval' T) := by
-  rw [finite_span_range_iterate_iff_exists_aeval_eq_zero, Submodule.mem_torsion_iff]
+  rw [finite_span_range_iterate_iff_exists_aeval_eq_zero, ← Ideal.torsionOf_ne_bot_iff_mem_torsion,
+    Submodule.ne_bot_iff]
   have hz (p : 𝕜[X]) : p • Module.AEval'.of T v = 0 ↔ Polynomial.aeval T p v = 0 := by
     rw [Module.AEval'.of, ← Module.AEval.of_aeval_smul, Module.End.smul_def,
       LinearEquiv.map_eq_zero_iff]
-  constructor
-  · rintro ⟨p, hp, hv⟩
-    exact ⟨⟨p, mem_nonZeroDivisors_of_ne_zero hp⟩, (hz p).mpr hv⟩
-  · rintro ⟨p, hp⟩
-    exact ⟨p, nonZeroDivisors.ne_zero p.property, (hz p).mp hp⟩
+  simp only [Ideal.mem_torsionOf_iff, hz, and_comm]
 
 section Noetherian
 
@@ -126,11 +125,9 @@ theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMon
     (hv : Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v))) :
     Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v))) := by
   have hiter (n : ℕ) : U^[n] (g v) = c ^ n • g (T^[n] v) := by
-    have hc : U.comp g = g.comp (c • T) := by
-      ext w
-      rw [LinearMap.comp_apply, hg, LinearMap.comp_apply, LinearMap.smul_apply, map_smul]
-    simpa only [LinearMap.comp_apply, smul_pow, LinearMap.smul_apply, map_smul,
-      pow_apply_eq_iterate] using LinearMap.congr_fun (commute_pow_left_of_commute hc n) v
+    have hc : U.comp g = c • g.comp T := LinearMap.ext hg
+    simpa only [LinearMap.comp_apply, LinearMap.smul_apply, pow_apply_eq_iterate] using
+      LinearMap.congr_fun (g.pow_comp_eq_smul_comp_pow hc n) v
   have hle : Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v)) ≤
       Submodule.map g (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) :=
     Submodule.span_le.mpr fun _ ⟨n, hn⟩ ↦ by

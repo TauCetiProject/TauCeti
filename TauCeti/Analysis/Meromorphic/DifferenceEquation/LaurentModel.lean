@@ -218,7 +218,9 @@ theorem mem_finiteOrbitSubmodule_iff_exists_aeval_eq_zero
   Module.End.finite_span_range_iterate_iff_exists_aeval_eq_zero (orbitOp M r a)
     ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v)
 
-private theorem mem_finiteOrbitSubmodule_of_intertwining
+/-- A semilinear map fixing the base field preserves finite orbits if it intertwines the
+two orbit operators up to multiplication by a scalar from the base field. -/
+theorem mem_finiteOrbitSubmodule_of_intertwining
     (M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ)
     {σ : K →+* K} (f : M.carrier →ₛₗ[σ] N.carrier)
     (hf : ∀ c, σ (algebraMap 𝕜 K c) = algebraMap 𝕜 K c)
