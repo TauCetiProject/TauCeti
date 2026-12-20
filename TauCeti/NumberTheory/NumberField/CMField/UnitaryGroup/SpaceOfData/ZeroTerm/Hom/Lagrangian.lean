@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
-import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Zero terms along Lagrangians
@@ -38,8 +37,6 @@ probability measure.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.range_homSource_k_le`: the span of the frame `k_H` induced on
-  `Hom(V, T)` grows with the span of the frame `k` of `V`, for splittings over any cores.
 * `Matrix.CompleteSplitting.mixedValue_apply`: the value at `X` is the value at `0` of the
   translate `ϱ(X · P.kCoord · x) f`.
 * `Matrix.CompleteSplitting.mixedValue_zero_apply`: the value at `0` is the mean along `k_H`.
@@ -64,7 +61,7 @@ public section
 noncomputable section
 
 open Matrix MeasureTheory NumberField
-open scoped Kronecker NumberField.AdeleRing
+open scoped NumberField.AdeleRing
 
 open TauCeti TauCeti.ReproducingModel TauCeti.WeilData TauCeti.FramedHermitianSpace
 
@@ -72,28 +69,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p q : Type*} [
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype p] [DecidableEq p] [Fintype q]
   [DecidableEq q] {s : n → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
   (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
-
-namespace TauCeti.IsotropicSplitting
-
-/-- **The induced frame grows with the frame**: for splittings `D` and `D'` of `V` over any cores
-`V₀` and `V₀'`, along `p` and `q`, if the span of the frame `k'` of `D'` lies in the span of the
-frame `k` of `D`, the span of the frame induced by `D'` on `Hom(V, T)` lies in the span of the frame
-induced by `D`. -/
-theorem range_homSource_k_le {n₀ n₀' : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype n₀']
-    [DecidableEq n₀'] {s₀ : n₀ → ℤˣ} {s₀' : n₀' → ℤˣ} {V₀ : FramedHermitianSpace E s₀}
-    {V₀' : FramedHermitianSpace E s₀'} {D : IsotropicSplitting V.gram V₀.gram p}
-    {D' : IsotropicSplitting V.gram V₀'.gram q}
-    (h : LinearMap.range D'.k.mulVecLin ≤ LinearMap.range D.k.mulVecLin) :
-    LinearMap.range (D'.homSource T).k.mulVecLin ≤ LinearMap.range (D.homSource T).k.mulVecLin := by
-  obtain ⟨C, hC⟩ := exists_mul_eq_of_range_le fun j ↦ h (col_mem_range_mulVecLin D'.k j)
-  -- `k_H' = (J_T⁻¹ ⊗ (Cᴴ kᴴ J)ᵀ) = k_H (1 ⊗ Cᴴᵀ)`.
-  have hk : (D'.homSource T).k = (D.homSource T).k * (1 ⊗ₖ (Cᴴ)ᵀ) := by
-    rw [homSource_k, homSource_k, ← mul_kronecker_mul, Matrix.mul_one, ← transpose_mul,
-      lCoord_def, lCoord_def, ← Matrix.mul_assoc, ← conjTranspose_mul, hC]
-  rw [hk, mulVecLin_mul]
-  exact LinearMap.range_comp_le_range _ _
-
-end TauCeti.IsotropicSplitting
 
 namespace Matrix.CompleteSplitting
 
@@ -158,9 +133,12 @@ theorem mixedValue_zero_eq_of_lagrangian_eq [IsProbabilityMeasure μ] [μ.IsAddR
     rw [IsotropicSplitting.copy_k, IsotropicSplitting.copy_k, ← P.lagrangian_def,
       ← P'.lagrangian_def, h]
   have hH : LinearMap.range ((P'.copy rfl gram_standard).homSource T).k.mulVecLin =
-      LinearMap.range ((P.copy rfl gram_standard).homSource T).k.mulVecLin :=
-    le_antisymm (IsotropicSplitting.range_homSource_k_le T hk.le)
-      (IsotropicSplitting.range_homSource_k_le T hk.ge)
+      LinearMap.range ((P.copy rfl gram_standard).homSource T).k.mulVecLin := by
+    rw [IsotropicSplitting.homSource_k, IsotropicSplitting.homSource_k,
+      ← IsotropicSplitting.kroneckerSource_k _ T.isHermitian_gram T.isUnit_gram,
+      ← IsotropicSplitting.kroneckerSource_k _ T.isHermitian_gram T.isUnit_gram]
+    exact le_antisymm (IsotropicSplitting.range_kroneckerSource_k_le _ _ _ hk.le)
+      (IsotropicSplitting.range_kroneckerSource_k_le _ _ _ hk.ge)
   ext1 f
   rw [P.mixedValue_zero_apply T W μ hθ, P'.mixedValue_zero_apply T W μ' hθ,
     ← IsotropicSplitting.kMean_apply _ W μ hθ, ← IsotropicSplitting.kMean_apply _ W μ' hθ,
