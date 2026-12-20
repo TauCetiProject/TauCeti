@@ -24,7 +24,7 @@ of `SLₙ(k)`, and it equals all of `PGLₙ(k)` precisely when the projective ma
   all of `SLₙ(k)`, the generated projective subgroup is the image of `SLₙ(k)`.
 * `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff`: if the elementary subgroup is
   all of `SLₙ(k)` and the finite index is nonempty, projective generation is equivalent to every
-  unit being a power of the matrix size.
+  unit being the `Fintype.card n`-th power of a unit.
 * `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff_isSquare`: in size two, if the
   elementary subgroup is all of `SL₂(k)`, projective generation is equivalent to squares of units.
 -/
@@ -54,7 +54,7 @@ theorem closure_toPGL_transvection_eq_range
   rw [closure_toPGL_transvection_eq_map_elementary, h, MonoidHom.range_eq_map]
 
 /-- If transvections generate the special linear group, their projective classes generate
-all projective matrices exactly when every unit is a power of the matrix size. -/
+all projective matrices exactly when every unit is the `Fintype.card n`-th power of a unit. -/
 theorem closure_toPGL_transvection_eq_top_iff [Nonempty n]
     (h : SpecialLinearGroup.elementary n k = ⊤) :
     Subgroup.closure (Set.range fun t : TransvectionStruct n k ↦
