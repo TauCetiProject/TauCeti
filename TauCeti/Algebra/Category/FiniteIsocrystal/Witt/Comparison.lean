@@ -96,6 +96,7 @@ variable (V) in
 @[simp]
 theorem toWitt_ofWitt :
     toWitt σ hσ (ofWitt σ hσ V) = (inferInstance : WittVector.Isocrystal p k V) := by
+  -- Both carriers have the original module structure. Expose the sole Frobenius field.
   change WittVector.Isocrystal.mk (toWitt σ hσ (ofWitt σ hσ V)).frob =
      WittVector.Isocrystal.mk
     (WittVector.Isocrystal.frobenius p k (V := V))
@@ -256,11 +257,11 @@ theorem isoEquivWittEquiv_apply_hom {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ 
     letI := toWitt σ hσ D'
     (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.toLinearMap = i.hom.hom := by
   ext x
-  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
+  simp only [isoEquivWittEquiv, Iso.isoCongr, Equiv.symm_mk,
     Equiv.trans_apply, Equiv.coe_fn_mk, LinearEquiv.coe_toLinearMap,
     toLinearEquiv_toWittEquiv_apply, Iso.trans_hom, Iso.symm_hom, hom_comp, LinearMap.coe_comp,
     Function.comp_apply]
-  erw [isoMk_hom_hom, isoMk_inv_hom]
+  rw [hom_hom_ofWittToWittIso, hom_inv_ofWittToWittIso]
   rfl
 
 @[simp]
@@ -270,12 +271,8 @@ theorem isoEquivWittEquiv_symm_apply_hom {D D' : FiniteIsocrystal.{u} σ} :
     ∀ e : D ≃ᶠⁱ[p, k] D', ((isoEquivWittEquiv σ hσ D D').symm e).hom.hom =
       e.toLinearEquiv.toLinearMap := by
   intro e
-  ext x
-  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
-    Equiv.symm_trans, Equiv.trans_apply, Equiv.coe_fn_mk, Iso.trans_hom, Iso.symm_hom, hom_comp,
-    hom_hom_ofWittIso, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
-  erw [isoMk_hom_hom, isoMk_inv_hom]
-  rfl
+  simpa only [Equiv.apply_symm_apply] using
+    (isoEquivWittEquiv_apply_hom σ hσ ((isoEquivWittEquiv σ hσ D D').symm e)).symm
 
 @[simp]
 theorem isoEquivWittEquiv_apply_inv {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ D') :
@@ -283,11 +280,11 @@ theorem isoEquivWittEquiv_apply_inv {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ 
     letI := toWitt σ hσ D'
     (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.symm.toLinearMap = i.inv.hom := by
   ext x
-  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
+  simp only [isoEquivWittEquiv, Iso.isoCongr, Equiv.symm_mk,
     Equiv.trans_apply, Equiv.coe_fn_mk, LinearEquiv.coe_toLinearMap,
     toLinearEquiv_symm_toWittEquiv_apply, Iso.trans_inv, Iso.symm_inv, Category.assoc, hom_comp,
     LinearMap.coe_comp, Function.comp_apply]
-  erw [isoMk_hom_hom, isoMk_inv_hom]
+  rw [hom_hom_ofWittToWittIso, hom_inv_ofWittToWittIso]
   rfl
 
 @[simp]
@@ -297,12 +294,7 @@ theorem isoEquivWittEquiv_symm_apply_inv {D D' : FiniteIsocrystal.{u} σ} :
     ∀ e : D ≃ᶠⁱ[p, k] D', ((isoEquivWittEquiv σ hσ D D').symm e).inv.hom =
       e.toLinearEquiv.symm.toLinearMap := by
   intro e
-  ext x
-  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
-    Equiv.symm_trans, Equiv.trans_apply, Equiv.coe_fn_mk, Iso.trans_inv, Iso.symm_inv,
-    Category.assoc, hom_comp, hom_inv_ofWittIso, LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, Function.comp_apply]
-  erw [isoMk_hom_hom, isoMk_inv_hom]
-  rfl
+  simpa only [Equiv.apply_symm_apply] using
+    (isoEquivWittEquiv_apply_inv σ hσ ((isoEquivWittEquiv σ hσ D D').symm e)).symm
 
 end TauCeti.FiniteIsocrystal
