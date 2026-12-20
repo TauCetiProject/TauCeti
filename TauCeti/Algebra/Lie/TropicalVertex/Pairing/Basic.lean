@@ -73,6 +73,17 @@ theorem ofSpatialEquiv_characterMap_apply (T : PositiveDegreeMap d e) (S : Λ �
     (h : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n)) {U : Submodule R (Λ →+ R)} (m : U) (v : Λ') :
     (ofSpatialEquiv T S h U).characterMap m v = m.val (S.symm v) := (rfl)
 
+/-- A spatial equivalence transports characters into any compatible target submodule. -/
+theorem ofSpatialEquiv_characterMap_mem (T : PositiveDegreeMap d e) (S : Λ ≃+ Λ')
+    (h : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n)) {U : Submodule R (Λ →+ R)}
+    {V : Submodule R (Λ' →+ R)} (hUV : ∀ m ∈ U, m.comp S.symm.toAddMonoidHom ∈ V)
+    (m : U) : (ofSpatialEquiv T S h U).characterMap m ∈ V := by
+  have he : (ofSpatialEquiv T S h U).characterMap m = m.val.comp S.symm.toAddMonoidHom := by
+    ext
+    simp
+  rw [he]
+  exact hUV m.val m.property
+
 end TropicalPairing
 
 end TauCeti
