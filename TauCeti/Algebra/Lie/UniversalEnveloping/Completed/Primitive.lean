@@ -160,7 +160,7 @@ theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : 
       ∀ k, ∃ y : L, IsNilpotent.exp (Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y)) =
         (𝓕).projection k u := by
   -- The counit makes `R` a rational algebra, as it is a ring retraction of `U`.
-  let _ : Algebra ℚ R := ((Bialgebra.counitAlgHom R U : U →+* R).comp (algebraMap ℚ U)).toAlgebra
+  let _ : Algebra ℚ R := algebraRatOfCounit R L
   constructor
   · intro hu k
     have hsub := sub_one_mem_completionIdeal_one_of_isCompletedGroupLike ℒ _ _
