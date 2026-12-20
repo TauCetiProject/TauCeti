@@ -19,8 +19,8 @@ Let `M` and `N` be comodules over a coalgebra `C` that is flat over a commutativ
 coefficients `c(φ, m)` and `c(ψ, n)` are equal, then the pair `(m, n)` lies in a subcomodule `B`
 of the product comodule `M × N` on which `φ ∘ fst` and `ψ ∘ snd` agree. This subcomodule is the
 kernel of the matrix-coefficient morphism of the functional `φ ∘ fst - ψ ∘ snd`. The statements
-do not need finiteness. A second statement adds finiteness of `B` when `R` is noetherian and `M`
-and `N` are finite.
+do not need finiteness. A second statement adds finiteness of `B` when `M` and `N` are noetherian
+modules.
 
 ## Main results
 
@@ -31,7 +31,7 @@ and `N` are finite.
 * `TauCeti.Comodule.exists_subcomodule_prod_of_matrixCoefficient_eq`: equal coefficients give a
   subcomodule of `M × N` that contains the pair and on which the two functionals agree.
 * `TauCeti.Comodule.exists_finite_subcomodule_prod_of_matrixCoefficient_eq`: the same
-  subcomodule is finite over a noetherian ring when `M` and `N` are finite.
+  subcomodule is finite when `M` and `N` are noetherian modules.
 
 ## References
 
@@ -49,7 +49,7 @@ universe u v w x
 attribute [local instance] Prod
 
 variable {R : Type u} {C : Type v} {M : Type w} {N : Type x}
-variable [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+variable [CommRing R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
 variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable [AddCommMonoid N] [Module R N] [Comodule R C N]
 
@@ -60,10 +60,10 @@ theorem mem_ker_matrixCoefficientHom_coprod_neg_iff (φ : Module.Dual R M) (ψ :
     (m : M) (n : N) :
     (m, n) ∈ Hom.ker (matrixCoefficientHom (C := C) (φ.coprod (-ψ))) ↔
       matrixCoefficient (C := C) φ m = matrixCoefficient (C := C) ψ n := by
-  have hneg : matrixCoefficient (C := C) (-ψ) n = -matrixCoefficient (C := C) ψ n := by
-    rw [← neg_one_smul R ψ, matrixCoefficient_smul_functional, neg_one_smul]
+  -- A module over a ring is a group, so `c(-ψ, n)` is the negative of `c(ψ, n)`.
+  let := Module.addCommMonoidToAddCommGroup R (M := C)
   rw [Hom.mem_ker, matrixCoefficientHom_apply, matrixCoefficient_prod]
-  simp [hneg, add_neg_eq_zero]
+  simp [add_neg_eq_zero]
 
 /-- On the kernel of the matrix-coefficient morphism of `φ ∘ fst - ψ ∘ snd`, the functionals
 `φ ∘ fst` and `ψ ∘ snd` agree, because the counit of `c(ξ, z)` is `ξ z`. -/
@@ -84,18 +84,19 @@ theorem exists_subcomodule_prod_of_matrixCoefficient_eq (φ : Module.Dual R M)
     (mem_ker_matrixCoefficientHom_coprod_neg_iff φ ψ m n).2 h,
     fun _ hz => apply_fst_eq_apply_snd_of_mem_ker_matrixCoefficientHom_coprod_neg φ ψ hz⟩
 
-/-- Over a noetherian ring and for finite `M` and `N`, the subcomodule of
+/-- For noetherian modules `M` and `N`, the subcomodule of
 `exists_subcomodule_prod_of_matrixCoefficient_eq` is finite. -/
-theorem exists_finite_subcomodule_prod_of_matrixCoefficient_eq [IsNoetherianRing R]
-    [Module.Finite R M] [Module.Finite R N] (φ : Module.Dual R M) (ψ : Module.Dual R N)
+theorem exists_finite_subcomodule_prod_of_matrixCoefficient_eq [IsNoetherian R M]
+    [IsNoetherian R N] (φ : Module.Dual R M) (ψ : Module.Dual R N)
     {m : M} {n : N} (h : matrixCoefficient (C := C) φ m = matrixCoefficient (C := C) ψ n) :
     ∃ B : Subcomodule R C (M × N), Module.Finite R B.toSubmodule ∧ (m, n) ∈ B ∧
-      ∀ z ∈ B, φ z.1 = ψ z.2 :=
-  -- The noetherian instance asks for a group, and a module over a ring is one.
+      ∀ z ∈ B, φ z.1 = ψ z.2 := by
+  -- The instance for the product needs groups, and a module over a ring is a group.
   have : IsNoetherian R (M × N) :=
-    letI := Module.addCommMonoidToAddCommGroup R (M := M × N)
-    isNoetherian_of_isNoetherianRing_of_finite R (M × N)
-  ⟨Hom.ker (matrixCoefficientHom (C := C) (φ.coprod (-ψ))), Hom.ker_finite _,
+    let := Module.addCommMonoidToAddCommGroup R (M := M)
+    let := Module.addCommMonoidToAddCommGroup R (M := N)
+    isNoetherian_prod
+  exact ⟨Hom.ker (matrixCoefficientHom (C := C) (φ.coprod (-ψ))), Hom.ker_finite _,
     (mem_ker_matrixCoefficientHom_coprod_neg_iff φ ψ m n).2 h,
     fun _ hz => apply_fst_eq_apply_snd_of_mem_ker_matrixCoefficientHom_coprod_neg φ ψ hz⟩
 
