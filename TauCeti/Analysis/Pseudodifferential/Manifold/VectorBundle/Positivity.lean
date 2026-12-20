@@ -62,11 +62,13 @@ realization
 (`TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization`,
 `TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization`):
 on smooth sections `A` is `P`, and its quadratic form at the class of `u` is `∫ ⟪P u, u⟫_ℂ dμ`. In
-this form the positivity is the hypothesis on the principal symbol under which the chart symbols of
-`P` expand around parameter-elliptic models
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`), and
-under which the resolvent parametrices describe the negative powers of `A`
-(`TauCeti.exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add_sum_sub`).
+this Hermitian form the positivity is the hypothesis on the principal symbol under which the
+resolvent parametrices describe the negative powers of `A`
+(`TauCeti.exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add_sum_sub`). The
+expansion of the chart symbols of `P` around parameter-elliptic models
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`)
+takes it in the real form instead, for the real inner products underlying the Hermitian metrics
+(`InnerProductSpace.rclikeToReal`).
 
 ## The argument
 
@@ -221,7 +223,7 @@ theorem IsSectionClassicalEllipticAt.inner_sectionClassicalPrincipalSymbol_pos {
   -- The quadratic form of a positive endomorphism is positive outside its kernel, which is zero.
   simpa using (isPositive_sectionClassicalPrincipalSymbol_of_isFormalAdjoint (m := m) hμ hE hPP hU
     hpos hx ξ).re_inner_pos_left_of_apply_ne_zero
-      (((isSectionClassicalEllipticAt_iff.1 hPx ξ hξ).1.ne_iff' (map_zero _)).2 hv)
+      (hPx.sectionClassicalPrincipalSymbol_apply_ne_zero hξ hv)
 
 /-- **A positive formally self-adjoint elliptic operator on a bundle has strictly positive
 principal symbols.** Let `μ` be a measure on `M`, finite on compact sets, with a smooth positive
@@ -318,8 +320,7 @@ theorem re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_integral_inner_eq
   -- The principal symbol is positive, and injective at `ξ`.
   (isPositive_sectionClassicalPrincipalSymbol_of_forall_integral_inner_eq hμ hG hPP hpos x
     ξ).re_inner_pos_left_of_apply_ne_zero <|
-      ((isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ).1.ne_iff'
-        (map_zero _)).2 hv
+      (isSectionClassicalElliptic_iff.1 hPe x).sectionClassicalPrincipalSymbol_apply_ne_zero hξ hv
 
 /-! ### Realizations in `L²` -/
 
@@ -387,8 +388,7 @@ theorem re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevReali
   -- The principal symbol is positive, and injective at `ξ`.
   (isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization hμ hG hm hP hA hpos
     x ξ).re_inner_pos_left_of_apply_ne_zero <|
-      ((isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ).1.ne_iff'
-        (map_zero _)).2 hv
+      (isSectionClassicalElliptic_iff.1 hPe x).sectionClassicalPrincipalSymbol_apply_ne_zero hξ hv
 
 end Hermitian
 
