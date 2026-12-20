@@ -79,8 +79,7 @@ theorem integral_integral_sub_smul_swap
   have hzero (t : Ω) (ht : t ∉ s) (x : G) : ρ (x - t) • g x = 0 :=
     sub_smul_eq_zero_of_notMem_cthickening hρs ht x
   have hρc : HasCompactSupport ρ :=
-    HasCompactSupport.intro (isCompact_closedBall 0 δ) fun x hx ↦
-      notMem_support.1 fun h ↦ hx (ball_subset_closedBall (hρs h))
+    .of_support_subset_isCompact (isCompact_closedBall 0 δ) (hρs.trans ball_subset_closedBall)
   obtain ⟨M, hM⟩ := hρ.bounded_above_of_compact_support hρc
   have hint : Integrable (uncurry fun x (t : Ω) ↦ ρ (x - t) • g x) (μ.prod (ν.restrict s)) := by
     refine Integrable.mono' (((hg.integrable_of_hasCompactSupport hgc).norm.const_mul M).comp_fst
@@ -145,8 +144,7 @@ theorem tendsto_integral_integral_sub_smul {Ω : TopologicalSpace.Opens G}
   · filter_upwards [hρc, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hi hsupp
     refine ((HasCompactSupport.continuous_convolution_left (lsmul ℝ ℝ) ?_ (hi.comp continuous_neg)
       hg.locallyIntegrable).comp continuous_subtypeVal).continuousOn
-    refine HasCompactSupport.intro (isCompact_closedBall 0 δ) fun x hx ↦
-      notMem_support.1 fun h ↦ hx (ball_subset_closedBall ?_)
-    simpa using hsupp h
+    exact .of_support_subset_isCompact (isCompact_closedBall 0 δ) fun z hz ↦
+      ball_subset_closedBall (by simpa using hsupp hz)
 
 end TauCeti

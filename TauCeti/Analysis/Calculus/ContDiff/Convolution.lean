@@ -630,8 +630,8 @@ theorem contDiffAt_convolution_left_of_locallyIntegrableOn [ProperSpace G] {n : 
   have hgK : LocallyIntegrable (K.indicator g) μ :=
     ((integrable_indicator_iff hK.measurableSet).2
       (hg.integrableOn_compact_subset hδU hK)).locallyIntegrable
-  have hc : HasCompactSupport ρ := HasCompactSupport.intro (isCompact_closedBall 0 r)
-    fun y hy ↦ Function.notMem_support.1 fun h ↦ hy (ball_subset_closedBall (hρs h))
+  have hc : HasCompactSupport ρ :=
+    .of_support_subset_isCompact (isCompact_closedBall 0 r) (hρs.trans ball_subset_closedBall)
   refine (hc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hgK).contDiffAt.congr_of_eventuallyEq ?_
   -- For `y` near `x` and `t` in the support of `ρ`, the point `y - t` lies in `K`.
   filter_upwards [ball_mem_nhds x hδ] with y hy
