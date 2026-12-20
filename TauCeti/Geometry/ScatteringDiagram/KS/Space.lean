@@ -184,7 +184,8 @@ theorem finite (s : KSSpace h) [HasUniqueDiv N] : Module.Finite ℤ N := by
   have hinj : Function.Injective ev := (injective_iff_map_eq_zero ev).mpr fun n hn => by
     apply s.normal_eq_zero_iff.mp
     rw [s.normal_eq_realCharacter]
-    have hev : AddMonoidHom.eval n = 0 := AddMonoidHom.ext fun m => LinearMap.congr_fun hn m
+    have hev : AddMonoidHom.eval n = 0 :=
+      AddMonoidHom.ext fun m => by simpa [ev] using LinearMap.congr_fun hn m
     rw [hev, map_zero]
   exact Module.Finite.equiv (LinearEquiv.ofInjective ev hinj).symm
 
