@@ -129,12 +129,14 @@ theorem IsUnitLaw.unique {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsPro
     _ = ν := hleft
 
 /-- The Rademacher law, the symmetric law on `{-1, 1}`, is a unit law. -/
+@[simp]
 theorem isUnitLaw_rademacherMeasure : IsUnitLaw rademacherMeasure where
   ae_norm_eq_one := (show HasLaw id rademacherMeasure rademacherMeasure from
     ⟨aemeasurable_id, Measure.map_id⟩).ae_norm_eq_one_of_rademacherMeasure
   symmetricLaw := symmetricLaw_real_iff.2 ⟨aemeasurable_id, by rw [Measure.map_id]; infer_instance⟩
 
 /-- The uniform phase law is a unit law. -/
+@[simp]
 theorem isUnitLaw_phaseLaw : IsUnitLaw phaseLaw :=
   isUnitLaw_iff.2 ⟨ae_norm_eq_one_phaseLaw, fun _ ha ↦ phaseLaw_map_const_mul ha⟩
 
@@ -230,6 +232,7 @@ theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStan
     norm_num
 
 /-- The real standard normal law is a standard Gaussian law. -/
+@[simp]
 theorem isStandardGaussianLaw_gaussianReal : IsStandardGaussianLaw (gaussianReal 0 1) := by
   intro a
   simp only [RCLike.re_to_real, RCLike.I_to_real, nnNorm_zero, add_zero, div_one]
@@ -240,6 +243,7 @@ theorem isStandardGaussianLaw_gaussianReal : IsStandardGaussianLaw (gaussianReal
 
 /-- The circular complex Gaussian law with second absolute moment one is a standard Gaussian
 law. -/
+@[simp]
 theorem isStandardGaussianLaw_properComplexGaussianScalar :
     IsStandardGaussianLaw properComplexGaussianScalar := by
   intro a
