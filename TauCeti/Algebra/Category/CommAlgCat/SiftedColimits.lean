@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Limits.Creates
 public import TauCeti.Algebra.Category.AlgCat.SiftedColimits
 public import TauCeti.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.CategoryTheory.Limits.Sifted
 
 import TauCeti.Algebra.Category.AlgCat.Colimits
-import TauCeti.CategoryTheory.Limits.Sifted
 
 /-!
 # Sifted colimits of commutative algebras are computed on underlying modules

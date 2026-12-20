@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Limits.Creates
 public import Mathlib.CategoryTheory.Limits.Sifted
 import Mathlib.CategoryTheory.ConcreteCategory.ReflectsIso
 import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
+import TauCeti.CategoryTheory.Limits.Sifted
 
 /-!
 # Sifted colimits of algebras
