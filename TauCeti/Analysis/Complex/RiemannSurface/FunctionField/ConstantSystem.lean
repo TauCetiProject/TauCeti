@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.MultiplicativeTheta
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.JordanChevalley
 public import TauCeti.RingTheory.Nilpotent.Log
@@ -13,15 +12,12 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Exponential.Block
 import TauCeti.LinearAlgebra.Matrix.Exponential.JordanChevalley
 import TauCeti.LinearAlgebra.Matrix.Exponential.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Exponential.Transpose
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Meromorphic fundamental solutions of constant q-difference systems
@@ -116,11 +112,6 @@ private theorem isUnit_qCharOrZero_of_hasEigenvalue (C : GL n ℂ) {μ : ℂ}
   rw [qCharOrZero, dite_eq_right hμ₀]
   exact (qCharFun_ne_zero q hq (Units.mk0 μ hμ₀)).isUnit
 
-private theorem eq_zero_of_mem_maxGenEigenspace_zero {M : Matrix n n ℂ}
-    (hM : IsUnit M) {v : n → ℂ} (hv : v ∈ maxGenEigenspace M.mulVecLin 0) : v = 0 := by
-  rwa [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit hM),
-    Submodule.mem_bot] at hv
-
 private theorem isNilpotent_mapped_log (C : GL n ℂ) :
     IsNilpotent ((IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)) :=
   (IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)).map
@@ -179,7 +170,7 @@ theorem eq_constantSemisimpleSolution_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
   · intro h μ v hv
     by_cases hμ : μ = 0
     · subst hμ
-      have hv := eq_zero_of_mem_maxGenEigenspace_zero C.isUnit hv
+      have hv := Matrix.eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit C.isUnit hv
       subst hv
       ext i
       simp
@@ -512,16 +503,15 @@ theorem constantUnipotentSolution_kroneckerHom (C : GL m ℂ) (D : GL n ℂ) :
   have hD := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one D
   have hlogC := isNilpotent_log_unipotentPart_map q hq C
   have hlogD := isNilpotent_log_unipotentPart_map q hq D
-  have hdist (L : Matrix m m 𝓜) (R : Matrix n n 𝓜) :
-      qLogFun q hq • (L ⊗ₖ (1 : Matrix n n 𝓜) + (1 : Matrix m m 𝓜) ⊗ₖ R) =
-        (qLogFun q hq • L) ⊗ₖ (1 : Matrix n n 𝓜) + (1 : Matrix m m 𝓜) ⊗ₖ (qLogFun q hq • R) :=
-    Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ by
-      simp [Matrix.kroneckerMap_apply, mul_add, mul_left_comm, mul_assoc]
+  have hdist {K : Type} [Field K] (z : K) (L : Matrix m m K) (R : Matrix n n K) :
+      z • (L ⊗ₖ (1 : Matrix n n K) + (1 : Matrix m m K) ⊗ₖ R) =
+        (z • L) ⊗ₖ (1 : Matrix n n K) + (1 : Matrix m m K) ⊗ₖ (z • R) := by
+    rw [smul_add, Matrix.smul_kronecker, Matrix.kronecker_smul]
   rw [coe_constantUnipotentSolution, GeneralLinearGroup.unipotentPart_kroneckerHom,
     GeneralLinearGroup.coe_kroneckerHom, Matrix.nilpotentLog_kronecker hC hD,
     Matrix.map_add _ (map_add _)]
   simp only [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _),
-    hdist, Matrix.nilpotentExp_kronecker_one_add_one_kronecker hlogC hlogD,
+    hdist (qLogFun q hq), Matrix.nilpotentExp_kronecker_one_add_one_kronecker hlogC hlogD,
     GeneralLinearGroup.coe_kroneckerHom, coe_constantUnipotentSolution]
 
 /-- The elliptic comparison matrix relating `E_C ⊗ₖ E_D` and `E_{C ⊗ₖ D}`. -/
@@ -552,22 +542,15 @@ theorem coe_constantTensorEllipticFactor_mulVec_of_mem_maxGenEigenspace
     C.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hv
   have hw_s : (D.semisimplePart : Matrix n n ℂ) *ᵥ w = (d : ℂ) • w :=
     D.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hw
-  have hkr : ((constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)) :
-      Matrix (m × n) (m × n) 𝓜)) *ᵥ (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
-        qCharFun q hq (c * d) • fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
-    rw [coe_constantSemisimpleSolution, GeneralLinearGroup.semisimplePart_kroneckerHom,
-      GeneralLinearGroup.coe_kroneckerHom, ← qCharOrZero_coe q hq (c * d), Units.val_mul]
-    exact Matrix.scalarOn_kronecker_mulVec (iSup_maxGenEigenspace_eq_top _) _ hv_s hw_s
   have hinv : (((constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)))⁻¹ :
       GL (m × n) 𝓜) : Matrix (m × n) (m × n) 𝓜) *ᵥ
         (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
           (qCharFun q hq (c * d))⁻¹ • fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
-    have h := congrArg (fun u ↦ (qCharFun q hq (c * d))⁻¹ •
-      ((((constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)))⁻¹ :
-        GL (m × n) 𝓜) : Matrix (m × n) (m × n) 𝓜) *ᵥ u)) hkr
-    simpa only [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec,
-      mulVec_smul, smul_smul, inv_mul_cancel₀ (qCharFun_ne_zero q hq (c * d)), one_smul]
-      using h.symm
+    rw [constantSemisimpleSolution, Matrix.coe_inv_scalarOnGL,
+      GeneralLinearGroup.semisimplePart_kroneckerHom, GeneralLinearGroup.coe_kroneckerHom,
+      ← qCharOrZero_coe q hq (c * d), Units.val_mul, ← Ring.inverse_eq_inv]
+    exact Matrix.scalarOn_kronecker_mulVec (iSup_maxGenEigenspace_eq_top _)
+      (fun μ ↦ Ring.inverse (qCharOrZero q hq μ)) hv_s hw_s
   rw [constantTensorEllipticFactor_def, Units.val_mul, ← mulVec_mulVec, hinv, mulVec_smul,
     GeneralLinearGroup.coe_kroneckerHom, coe_constantSemisimpleSolution,
     coe_constantSemisimpleSolution,
@@ -590,24 +573,11 @@ theorem eq_constantTensorEllipticFactor_iff (C : GL m ℂ) (D : GL n ℂ)
               fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
   refine ⟨fun h c d v w hv hw ↦ h ▸
     coe_constantTensorEllipticFactor_mulVec_of_mem_maxGenEigenspace q hq C D hv hw, fun h ↦ ?_⟩
-  refine Matrix.eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top
-    (iSup_maxGenEigenspace_eq_top (C : Matrix m m ℂ).mulVecLin)
-    (iSup_maxGenEigenspace_eq_top (D : Matrix n n ℂ).mulVecLin) fun μ ν v hv w hw ↦ ?_
-  by_cases hμ : μ = 0
-  · subst hμ
-    have hv := eq_zero_of_mem_maxGenEigenspace_zero C.isUnit hv
-    subst hv
-    funext p
-    simp [mulVec, dotProduct]
-  by_cases hν : ν = 0
-  · subst hν
-    have hw := eq_zero_of_mem_maxGenEigenspace_zero D.isUnit hw
-    subst hw
-    funext p
-    simp [mulVec, dotProduct]
-  exact (h (Units.mk0 μ hμ) (Units.mk0 ν hν) v w hv hw).trans
+  refine Matrix.eq_of_mulVec_kronecker_eq_of_isUnit C.isUnit D.isUnit
+    (iSup_maxGenEigenspace_eq_top _) (iSup_maxGenEigenspace_eq_top _) fun c d v hv w hw ↦ ?_
+  exact (h c d v w hv hw).trans
     (coe_constantTensorEllipticFactor_mulVec_of_mem_maxGenEigenspace q hq C D
-      (c := Units.mk0 μ hμ) (d := Units.mk0 ν hν) hv hw).symm
+      (c := c) (d := d) hv hw).symm
 
 private theorem commute_kronecker_constantSemisimpleSolution (C : GL m ℂ) (D : GL n ℂ) :
     Commute
@@ -644,10 +614,10 @@ private theorem commute_unipotent_constantTensorEllipticFactor (C : GL m ℂ) (D
       (constantUnipotentSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)))
       (GeneralLinearGroup.kroneckerHom (constantSemisimpleSolution q hq C,
         constantSemisimpleSolution q hq D)) := by
-    rw [constantUnipotentSolution_kroneckerHom, Commute, SemiconjBy, ← map_mul, ← map_mul,
-      Prod.mk_mul_mk, Prod.mk_mul_mk,
-      (commute_constantSemisimpleSolution_constantUnipotentSolution q hq C).symm.eq,
-      (commute_constantSemisimpleSolution_constantUnipotentSolution q hq D).symm.eq]
+    rw [constantUnipotentSolution_kroneckerHom]
+    apply Commute.map
+    exact Prod.ext (commute_constantSemisimpleSolution_constantUnipotentSolution q hq C).symm.eq
+      (commute_constantSemisimpleSolution_constantUnipotentSolution q hq D).symm.eq
   exact h2.mul_right
     (commute_constantSemisimpleSolution_constantUnipotentSolution q hq _).symm.inv_right
 
@@ -687,10 +657,6 @@ theorem kroneckerHom_constantFundamentalSolution (C : GL m ℂ) (D : GL n ℂ) :
           constantTensorEllipticFactor q hq C D := by
           rw [mul_assoc, hcomm_u.symm.eq, ← mul_assoc, constantFundamentalSolution_def]
 
-private theorem fixed_right_factor {G : Type*} [Group G] (φ : G →* G) {A Y F : G}
-    (hY : φ Y = A * Y) (hF : φ (Y * F) = A * (Y * F)) : φ F = F := by
-  simpa only [inv_mul_cancel_left] using φ.map_inv_mul_eq_self_of_map_eq_mul hY hF
-
 /-- The tensor elliptic comparison factor is fixed by `rescale q`. -/
 @[simp]
 theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
@@ -703,11 +669,10 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
-    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_kroneckerHom, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
   rw [kroneckerHom_constantFundamentalSolution] at h2
-  exact fixed_right_factor (G := GL (m × n) 𝓜)
+  exact MonoidHom.map_right_factor_eq_self_of_map_mul_eq_mul (G := GL (m × n) 𝓜)
     (GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)) h1 h2
 
 /-- The tensor elliptic comparison factor descends to the elliptic quotient
@@ -785,17 +750,10 @@ theorem eq_constantDualEllipticFactor_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
             qCharEllipticFactorFun q hq c c⁻¹ • (algebraMap ℂ 𝓜 ∘ w) := by
   refine ⟨fun h c w hw ↦ h ▸
     coe_constantDualEllipticFactor_mulVec_of_mem_maxGenEigenspace q hq C hw, fun h ↦ ?_⟩
-  refine Matrix.eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top
-    (iSup_maxGenEigenspace_eq_top (C : Matrix n n ℂ)ᵀ.mulVecLin) fun μ w hw ↦ ?_
-  by_cases hμ : μ = 0
-  · subst hμ
-    have hw := eq_zero_of_mem_maxGenEigenspace_zero ((Matrix.isUnit_transpose _).mpr C.isUnit) hw
-    subst hw
-    funext i
-    simp [mulVec, dotProduct]
-  exact (h (Units.mk0 μ hμ) w hw).trans
-    (coe_constantDualEllipticFactor_mulVec_of_mem_maxGenEigenspace q hq C
-      (c := Units.mk0 μ hμ) hw).symm
+  refine Matrix.eq_of_mulVec_comp_eq_of_isUnit ((Matrix.isUnit_transpose _).mpr C.isUnit)
+    (iSup_maxGenEigenspace_eq_top _) fun c w hw ↦ ?_
+  exact (h c w hw).trans
+    (coe_constantDualEllipticFactor_mulVec_of_mem_maxGenEigenspace q hq C (c := c) hw).symm
 
 private theorem commute_unipotent_constantDualEllipticFactor (C : GL n ℂ) :
     Commute (constantUnipotentSolution q hq (GeneralLinearGroup.inverseTranspose C))
@@ -861,11 +819,11 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
-    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_inverseTranspose_apply,
+      map_rescale_constantFundamentalSolution,
       map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
-  exact fixed_right_factor (G := GL n 𝓜)
+  exact MonoidHom.map_right_factor_eq_self_of_map_mul_eq_mul (G := GL n 𝓜)
     (GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)) h2 h1
 
 /-- The dual elliptic comparison factor descends to the elliptic quotient

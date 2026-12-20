@@ -83,6 +83,13 @@ theorem MonoidHom.map_inv_mul_eq_self_of_map_eq_mul {G : Type*} [Group G] (φ : 
     φ (y⁻¹ * y') = y⁻¹ * y' := by
   rw [map_mul, map_inv, hy, hy', mul_inv_rev, mul_assoc, inv_mul_cancel_left]
 
+/-- If a group endomorphism acts by the same left multiplier on `Y` and `Y * F`,
+it fixes the right factor `F`. -/
+theorem MonoidHom.map_right_factor_eq_self_of_map_mul_eq_mul
+    {G : Type*} [Group G] (φ : G →* G) {A Y F : G}
+    (hY : φ Y = A * Y) (hF : φ (Y * F) = A * (Y * F)) : φ F = F := by
+  simpa only [inv_mul_cancel_left] using φ.map_inv_mul_eq_self_of_map_eq_mul hY hF
+
 /-- Given `φ y = a * y` for a group endomorphism `φ`, another element `y'` satisfies
 `φ y' = a * y'` if and only if `y' = y * p` for a unique `φ`-fixed element `p`. -/
 @[to_additive

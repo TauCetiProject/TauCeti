@@ -144,6 +144,13 @@ theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
       inverseTranspose (Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g) := by
   apply Units.ext
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
+/-- Change of coefficients preserves the inverse transpose. -/
+@[simp]
+theorem map_inverseTranspose_apply {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (g : GL n R) :
+    map f (inverseTranspose g) = inverseTranspose (map f g) := by
+  simp only [map_eq_unitsMap, map_inverseTranspose]
+
 
 /-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
 inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/

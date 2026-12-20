@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -147,3 +148,15 @@ theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A 
   Units.ext <| by simp [map_kronecker]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+/-- Change of coefficients preserves the Kronecker product of invertible matrices. -/
+@[simp]
+theorem map_kroneckerHom {A B m n : Type*} [CommRing A] [CommRing B]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (f : A →+* B)
+    (g : GL m A × GL n A) :
+    map f (kroneckerHom g) = kroneckerHom (map f g.1, map f g.2) := by
+  simp only [map_eq_unitsMap, RingHom.map_kroneckerHom]
+
+end Matrix.GeneralLinearGroup

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -362,6 +363,51 @@ theorem eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top
       map_mul] using hi
   exact congrFun (eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦
     congrFun (h1 μ v hv) b) a
+
+/-- An invertible matrix has trivial generalized zero eigenspace. -/
+theorem eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit {A : Matrix n n K}
+    (hA : IsUnit A) {v : n → K} (hv : v ∈ maxGenEigenspace A.mulVecLin 0) : v = 0 := by
+  rwa [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit hA),
+    Submodule.mem_bot] at hv
+
+omit [Fintype m] in
+/-- For an invertible matrix it suffices to test equality on the generalized eigenvectors
+with unit eigenvalues, provided the generalized eigenspaces span. -/
+theorem eq_of_mulVec_comp_eq_of_isUnit {A : Matrix n n K} (ha : IsUnit A)
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) {M N : Matrix m n R}
+    (h : ∀ μ : Kˣ, ∀ v ∈ maxGenEigenspace A.mulVecLin (μ : K),
+      M *ᵥ (algebraMap K R ∘ v) = N *ᵥ (algebraMap K R ∘ v)) : M = N := by
+  refine eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦ ?_
+  by_cases hμ : μ = 0
+  · subst hμ
+    rw [eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit ha hv]
+    ext i
+    simp [mulVec, dotProduct]
+  exact h (Units.mk0 μ hμ) v hv
+
+/-- Tensor products of generalized eigenvectors with unit eigenvalues test equality
+when the two matrices are invertible and their generalized eigenspaces span. -/
+theorem eq_of_mulVec_kronecker_eq_of_isUnit [DecidableEq m] {p : Type*}
+    {A : Matrix m m K} {B : Matrix n n K} (ha : IsUnit A) (hb : IsUnit B)
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
+    (hB : ⨆ ν, maxGenEigenspace B.mulVecLin ν = ⊤)
+    {M N : Matrix p (m × n) R}
+    (h : ∀ μ ν : Kˣ, ∀ v ∈ maxGenEigenspace A.mulVecLin (μ : K),
+      ∀ w ∈ maxGenEigenspace B.mulVecLin (ν : K),
+      M *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2)) =
+        N *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2))) : M = N := by
+  refine eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top hA hB fun μ ν v hv w hw ↦ ?_
+  by_cases hμ : μ = 0
+  · subst hμ
+    rw [eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit ha hv]
+    ext i
+    simp [mulVec, dotProduct]
+  by_cases hν : ν = 0
+  · subst hν
+    rw [eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit hb hw]
+    ext i
+    simp [mulVec, dotProduct]
+  exact h (Units.mk0 μ hμ) (Units.mk0 ν hν) v hv w hw
 
 omit [DecidableEq n] in
 /-- A generalized `μ`-eigenvector of `A` and a generalized `ν`-eigenvector of `Aᵀ` are orthogonal
