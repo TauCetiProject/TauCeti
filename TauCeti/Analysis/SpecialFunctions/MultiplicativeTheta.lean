@@ -188,10 +188,11 @@ theorem multTheta_mul_left {q z : 𝕜} (hq₀ : q ≠ 0) (hz : z ≠ 0) :
   simpa using multTheta_zpow_mul hq₀ hz 1
 
 /-- Rescaling the theta argument separates the character and coordinate powers. -/
-theorem multTheta_mul_left_div_zpow_neg {q : 𝕜ˣ} {c : 𝕜ˣ} {z : 𝕜} (hz0 : z ≠ 0) (k : ℤ) :
-    multTheta (q : 𝕜) ((q : 𝕜) * z / c) ^ (-k) =
-      (c : 𝕜) ^ (-k) * z ^ k * multTheta (q : 𝕜) (z / c) ^ (-k) := by
-  rw [mul_div_assoc, multTheta_mul_left (Units.ne_zero q) (div_ne_zero hz0 (Units.ne_zero c)),
+theorem multTheta_mul_left_div_zpow_neg {q c z : 𝕜} (hq : q ≠ 0) (hc : c ≠ 0)
+    (hz0 : z ≠ 0) (k : ℤ) :
+    multTheta q (q * z / c) ^ (-k) =
+      c ^ (-k) * z ^ k * multTheta q (z / c) ^ (-k) := by
+  rw [mul_div_assoc, multTheta_mul_left hq (div_ne_zero hz0 hc),
     inv_div]
   simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
 

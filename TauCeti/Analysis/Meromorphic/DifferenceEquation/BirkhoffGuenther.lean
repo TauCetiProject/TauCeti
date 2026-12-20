@@ -1127,7 +1127,8 @@ theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedFie
       meromorphicGerms.scaleRowsBySlope μ C i j := by
   apply Subtype.ext
   rw [meromorphicGerms.coe_mk, meromorphicGerms.scaleRowsBySlope_apply]
-  exact (meromorphicGerms.coe_smul_coordinate_zpow (C i j) (-μ i)).symm
+  simpa only [sub_zero, scaleRowsBySlopeEval_apply] using
+    (meromorphicGerms.coe_smul_coordinate_zpow (a := 0) (C i j) (-μ i)).symm
 
 /-- Graded model entries are differentiable off zero. -/
 theorem differentiableOn_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -1146,11 +1147,13 @@ theorem differentiableOn_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormed
   · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_lt _ _ _ h]
     apply Subtype.ext; rw [meromorphicGerms.coe_mk]
     rw [meromorphicGerms.coe_sum_smul_coordinate_zpow (u i j) (fun r ↦ (r : ℤ) - μ j) Finset.univ]
+    simp only [sub_zero]
     exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
       birkhoffGuentherEval_apply_of_lt μ C u z h)
   · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_eq _ _ _ h,
       meromorphicGerms.scaleRowsBySlope_apply]
     apply Subtype.ext; rw [meromorphicGerms.coe_mk, meromorphicGerms.coe_smul_coordinate_zpow]
+    simp only [sub_zero]
     exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
       birkhoffGuentherEval_apply_of_eq μ C u z h)
   · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_gt _ _ _ h]

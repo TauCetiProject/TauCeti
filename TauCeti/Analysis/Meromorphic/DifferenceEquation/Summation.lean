@@ -100,7 +100,7 @@ private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m 
   have hθ := multTheta_div_ne_zero_of_mem_admissibleDomain hz
   ext i k; simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, thetaConjSystem, Matrix.of_apply]
   by_cases h : μ i ≤ μ k
-  · rw [ite_eq_left h, multTheta_mul_left_div_zpow_neg hz0 (μ i)]
+  · rw [ite_eq_left h, multTheta_mul_left_div_zpow_neg q.ne_zero c.ne_zero hz0 (μ i)]
     have hθ_eq : multTheta (q : ℂ) (z / c) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ μ k =
         multTheta (q : ℂ) (z / c) ^ (μ k - μ i).toNat := by
       rw [← zpow_add₀ hθ, ← zpow_natCast]; congr 1; omega
@@ -116,7 +116,7 @@ private theorem diagonal_theta_inv_rescale_mul_zpow {q : ℂˣ} {μ : m → ℤ}
   ext i j; by_cases h : i = j
   · subst h
     simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq,
-      multTheta_mul_left_div_zpow_neg hz0]
+      multTheta_mul_left_div_zpow_neg q.ne_zero c.ne_zero hz0]
     have hzz := zpow_neg_mul_zpow_self (μ i) hz0
     linear_combination (c : ℂ) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ (-μ i) * hzz
   · simp [h]
