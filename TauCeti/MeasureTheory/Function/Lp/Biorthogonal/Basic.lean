@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Biorthogonal tests and linear independence in `Lᵖ`
@@ -96,20 +97,12 @@ private theorem eq_zero_of_forall_sum_mul_integral_mul_indicator_eq_zero [Fintyp
   rw [Lp.eq_zero_iff_ae_eq_zero]
   refine ae_eq_zero_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s _ hs ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hs.ne) fun s hs hμs ↦ ?_
-  have hs₁ : MemLp (s.indicator fun _ ↦ (1 : 𝕜)) p.conjExponent μ :=
-    memLp_indicator_const _ hs.nullMeasurableSet 1 (.inr hμs.ne)
-  -- Pairing with the indicator of `s` is a continuous linear functional on `Lᵖ`.
-  let ℓ := ((ContinuousLinearMap.mul 𝕜 𝕜).lpPairing μ p p.conjExponent).flip (hs₁.toLp _)
-  have hset : ∀ F : Lp 𝕜 p μ, ∫ ω in s, F ω ∂μ = ℓ F := by
-    intro F
-    rw [ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.lpPairing_mul_toLp_right_eq_integral, ← integral_indicator hs]
-    refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-    by_cases hω : ω ∈ s <;> simp [hω]
-  rw [hset, map_sum, ← hc s hs hμs]
+  -- Integration over `s` is a continuous linear functional on `Lᵖ`.
+  rw [← Set.setIntegralLp_apply (𝕜 := 𝕜) s hμs, map_sum, ← hc s hs hμs]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, smul_eq_mul, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.lpPairing_mul_toLp_toLp_eq_integral]
+  rw [map_smul, smul_eq_mul, Set.setIntegralLp_apply, ← integral_indicator hs]
+  refine congrArg _ (integral_congr_ae ((ha i).coeFn_toLp.mono fun ω hω ↦ ?_))
+  by_cases hωs : ω ∈ s <;> simp [hω, hωs]
 
 /-- On a σ-finite measure space, a finite family of linearly independent `Lᵖ` classes admits
 essentially bounded biorthogonal tests at the conjugate exponent. -/
