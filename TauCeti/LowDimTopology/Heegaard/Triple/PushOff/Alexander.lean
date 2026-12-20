@@ -185,14 +185,13 @@ theorem sub_le_of_coeff_minusTriangleMap_pushOffTriple_withBasepoints_ne_zero
   simpa using hA'.sub_le_add_of_coeff_minusTriangleMap_withBasepoints_ne_zero (b := 0) hc (d := d)
     (fun _ j _ => by simp) h
 
-/-- **The associated graded of the minus push-off triangle map.** When the counts are finite, on
-chains of `(α, β)` in Alexander level at most `a`, paired with any chain of `(β, γ)`, the minus
-triangle map of the push-off triple pointed at `w` and its minus knot triangle map agree up to a
-chain in levels below `a`. -/
+/-- **The associated graded of the minus push-off triangle map.** On chains of `(α, β)` in
+Alexander level at most `a`, paired with any chain of `(β, γ)`, the minus triangle map of the
+push-off triple pointed at `w` and its minus knot triangle map agree up to a chain in levels
+below `a`. -/
 theorem sub_lt_of_coeff_minusTriangleMap_pushOffTriple_sub_knotMinusTriangleMap_ne_zero
     (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
-      A x - A y = D (H.basepoint z) - D (H.basepoint w))
-    (hfin : ∀ x y v, ((H.pushOffTriple p hp).minusTriangleDomains χ x y v).Finite) {a : ℤ}
+      A x - A y = D (H.basepoint z) - D (H.basepoint w)) {a : ℤ}
     {c : (H.pushOffTriple p hp).alphaBeta.Generator →₀ (ZMod 2)[X]}
     (hc : ∀ x (i : ℕ), (c x).coeff i ≠ 0 → A (pushOffAlphaBetaGeneratorEquiv x) - i ≤ a)
     (d : (H.pushOffTriple p hp).betaGamma.Generator →₀ (ZMod 2)[X])
@@ -203,7 +202,7 @@ theorem sub_lt_of_coeff_minusTriangleMap_pushOffTriple_sub_knotMinusTriangleMap_
     A (pushOffAlphaGammaGeneratorEquiv v) - k < a := by
   have hA' := isKnotAlexanderFunction_pushOffTriple (p := p) (hp := hp) hA
   simpa using
-    hA'.sub_lt_add_of_coeff_minusTriangleMap_withBasepoints_sub_knotMinusTriangleMap_ne_zero hfin
+    hA'.sub_lt_add_of_coeff_minusTriangleMap_withBasepoints_sub_knotMinusTriangleMap_ne_zero
       (b := 0) hc (d := d) (fun _ j _ => by simp) h
 
 end KnotMinus
