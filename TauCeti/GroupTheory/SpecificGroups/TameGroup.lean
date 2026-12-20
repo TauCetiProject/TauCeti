@@ -132,7 +132,7 @@ variable (H) (q) in
 applies: the value at `F` acts by conjugation. -/
 private def homEquivTransporterPairs :
     (TameGroup q →* H) ≃
-      {z : H × ConjAct H // z.2 • z.1 = MulDistribMulAction.powHom (ConjAct H) H q z.1} :=
+      {z : H × ConjAct H // z.2 • z.1 = (MulActionHom.id (ConjAct H) (X := H) ^ q) z.1} :=
   (homEquiv q H).trans <|
     ((Equiv.refl H).prodCongr ConjAct.toConjAct.toEquiv).subtypeEquiv fun p ↦ by
       simp [ConjAct.toConjAct_smul]
@@ -149,7 +149,7 @@ one of the value at `τ`. The element depends on choices: for a fixed value `x` 
 noncomputable def homEquivConjClasses :
     (TameGroup q →* H) ≃ {C : ConjClasses H // C ^ q = C} × H :=
   (homEquivTransporterPairs q H).trans
-    ((MulDistribMulAction.powHom (ConjAct H) H q).transporterPairsEquiv.trans
+    ((MulActionHom.id (ConjAct H) (X := H) ^ q).transporterPairsEquiv.trans
     ((ConjAct.fixedOrbitsEquivConjClasses H q).prodCongr ConjAct.ofConjAct.toEquiv))
 
 /-- The conjugacy class of a homomorphism `f` from the tame group is the class of `f τ`. -/

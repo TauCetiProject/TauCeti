@@ -19,8 +19,9 @@ conjugacy classes.
 
 ## Main declarations
 
-* `MulDistribMulAction.powHom`: the power map as an equivariant map.
-* `ConjAct.orbitsEquivConjClasses_orbitRelQuotientMap_powHom`: the induced map on conjugacy
+* `MulActionHom.coe_pow`: the powers of an equivariant map are the pointwise powers. So
+  `MulActionHom.id M ^ n` is the power map `x ↦ x ^ n`.
+* `ConjAct.orbitsEquivConjClasses_orbitRelQuotientMap_id_pow`: the induced map on conjugacy
   classes is the power map.
 * `ConjAct.fixedOrbitsEquivConjClasses`: the orbits that the power map fixes are the conjugacy
   classes `C` with `C ^ n = C`.
@@ -28,28 +29,28 @@ conjugacy classes.
 
 public section
 
-/-- The power map of a monoid is equivariant for an action by endomorphisms of the monoid. -/
-def MulDistribMulAction.powHom (M A : Type*) [Monoid M] [Monoid A] [MulDistribMulAction M A]
-    (n : ℕ) : A →[M] A where
-  toFun x := x ^ n
-  map_smul' g x := (smul_pow' g x n).symm
+namespace MulActionHom
 
-@[simp]
-theorem MulDistribMulAction.powHom_apply (M : Type*) {A : Type*} [Monoid M] [Monoid A]
-    [MulDistribMulAction M A] (n : ℕ) (x : A) : powHom M A n x = x ^ n :=
-  (rfl)
+variable {M N X Y : Type*} [SMul M X] [Monoid N] [Monoid Y] [MulDistribMulAction N Y] {σ : M → N}
+
+/-- The powers of an equivariant map into a monoid are the pointwise powers. -/
+@[simp, norm_cast]
+theorem coe_pow (f : X →ₑ[σ] Y) (n : ℕ) : ⇑(f ^ n) = ⇑f ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, coe_one]
+  | succ n h => rw [pow_succ, pow_succ, coe_mul, h]
+
+end MulActionHom
 
 namespace ConjAct
-
-open MulDistribMulAction
 
 variable (G : Type*) [Group G] (n : ℕ)
 
 /-- The map that `x ↦ x ^ n` induces on conjugacy classes is `C ↦ C ^ n`. -/
 @[simp]
-theorem orbitsEquivConjClasses_orbitRelQuotientMap_powHom
+theorem orbitsEquivConjClasses_orbitRelQuotientMap_id_pow
     (ω : MulAction.orbitRel.Quotient (ConjAct G) G) :
-    orbitsEquivConjClasses G ((powHom (ConjAct G) G n).orbitRelQuotientMap ω) =
+    orbitsEquivConjClasses G ((MulActionHom.id (ConjAct G) (X := G) ^ n).orbitRelQuotientMap ω) =
       orbitsEquivConjClasses G ω ^ n := by
   induction ω using Quotient.inductionOn with
   | h x => simp [ConjClasses.mk_pow]
@@ -58,16 +59,16 @@ theorem orbitsEquivConjClasses_orbitRelQuotientMap_powHom
 `C` with `C ^ n = C`. -/
 def fixedOrbitsEquivConjClasses :
     {ω : MulAction.orbitRel.Quotient (ConjAct G) G //
-        (powHom (ConjAct G) G n).orbitRelQuotientMap ω = ω} ≃
+        (MulActionHom.id (ConjAct G) (X := G) ^ n).orbitRelQuotientMap ω = ω} ≃
       {C : ConjClasses G // C ^ n = C} :=
   (orbitsEquivConjClasses G).subtypeEquiv fun ω ↦ by
     rw [← (orbitsEquivConjClasses G).apply_eq_iff_eq,
-      orbitsEquivConjClasses_orbitRelQuotientMap_powHom]
+      orbitsEquivConjClasses_orbitRelQuotientMap_id_pow]
 
 @[simp]
 theorem coe_fixedOrbitsEquivConjClasses_apply
     (ω : {ω : MulAction.orbitRel.Quotient (ConjAct G) G //
-      (powHom (ConjAct G) G n).orbitRelQuotientMap ω = ω}) :
+      (MulActionHom.id (ConjAct G) (X := G) ^ n).orbitRelQuotientMap ω = ω}) :
     (fixedOrbitsEquivConjClasses G n ω : ConjClasses G) = orbitsEquivConjClasses G ω :=
   (rfl)
 
