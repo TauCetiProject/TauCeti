@@ -53,8 +53,9 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
   difference one.
 * `TauCeti.TwistingCocycle.augmentedMatrix_mul_self`: the augmented matrix squares to zero.
 * `TauCeti.TwistingCocycle.sum_m_mul_m_of_trivialGrading`,
-  `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over the ground ring, a twisting
-  cocycle squares to zero and a continuation cocycle intertwines the two cocycles.
+  `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over a trivially graded algebra a
+  twisting cocycle squares to zero, and over the ground ring a continuation cocycle intertwines the
+  two cocycles.
 * `TauCeti.TwistingCocycle.d_twistedCochainComplexGenerator_eq_zero_iff`: over the ground ring, a
   generator `x` of the complex `R ⊗ ⟨P⟩` is a cycle exactly when every entry `m x y` vanishes.
 
@@ -245,26 +246,41 @@ end TwistingCocycle
 
 /-! ### Cocycles with scalar entries
 
-Over the ground ring with its trivial grading and zero differential, a twisting cocycle has entries
-only from a generator to one of index one less, and squares to zero; a continuation cocycle has
-entries only between generators of equal index, and intertwines the two cocycles. These are the
-cocycles of the classical complexes `R ⊗ ⟨P⟩`. -/
+Over an algebra with its trivial grading and zero differential, such as the ground ring or a
+group ring, a twisting cocycle has entries only from a generator to one of index one less, and
+squares to zero. Over the ground ring a continuation cocycle has entries only between generators of
+equal index, and intertwines the two cocycles. These are the cocycles of the classical complexes
+`R ⊗ ⟨P⟩`. -/
 
 namespace TwistingCocycle
 
-variable (m : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
+section TrivialGrading
 
-/-- A twisting cocycle with scalar entries has entries only from a generator to one of index one
-less: `TauCeti.TwistingCocycle.augmentedMatrix_eq_zero` for the identity augmentation. -/
+variable (m : TwistingCocycle (trivialGrading R A) (0 : A →ₗ[R] A) P ind)
+
+/-- A twisting cocycle over a trivially graded algebra has entries only from a generator to one of
+index one less, where they have degree zero. -/
 theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠ ind x) :
-    m.m x y = 0 := by
-  simpa using m.augmentedMatrix_eq_zero (DGAlgHom.id _) hxy
+    m.m x y = 0 :=
+  ((mem_trivialGrading_iff R A).1 (m.mem_graded x y)).resolve_left (by omega)
 
-/-- **A twisting cocycle with scalar entries squares to zero**:
-`TauCeti.TwistingCocycle.augmentedMatrix_mul_self` for the identity augmentation. -/
+/-- **A twisting cocycle over a trivially graded algebra squares to zero**: in the twisting
+equation, whose left side vanishes with the differential, only the terms of index difference one
+survive, each with the sign `-1`. -/
 theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
-  simpa [Matrix.mul_apply] using
-    congrFun (congrFun (m.augmentedMatrix_mul_self (DGAlgHom.id _)) x) y
+  have htw := m.twisting x y
+  have hterm (z : P) :
+      (ind x - ind z).negOnePow • (m.m x z * m.m z y) = -(m.m x z * m.m z y) := by
+    by_cases hz : ind z + 1 = ind x
+    · rw [show ind x - ind z = 1 by omega, Int.negOnePow_one, Units.neg_smul, one_smul]
+    · rw [m.m_eq_zero_of_add_one_ne_of_trivialGrading hz]
+      simp
+  simp_rw [hterm, Finset.sum_neg_distrib, LinearMap.zero_apply] at htw
+  exact neg_eq_zero.1 htw.symm
+
+end TrivialGrading
+
+variable (m : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
 
 /-- **A generator of `R ⊗ ⟨P⟩` is a cycle exactly when its row vanishes.** For a twisting cocycle
 with scalar entries, the differential of the generator `x` of its twisted complex
