@@ -195,8 +195,8 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
   · apply (PowerSeries.hasNaturalCoefficients_iff_coeff C).2
     intro n
     have heq : PowerSeries.coeff n C = PowerSeries.coeff n (finiteEulerInverse R b n) := by
-      apply ((PowerSeries.coeff_prefix_mul_eq_iff_of_isUnit n
-        (isUnit_finiteEulerDenominator R b n)).mp ?_) n le_rfl
+      apply PowerSeries.coeff_eq_of_coeff_mul_eq_of_isUnit n
+        (isUnit_finiteEulerDenominator R b n)
       intro k hk
       rw [hC n k hk, finiteEulerInverse_mul_finiteEulerDenominator, PowerSeries.coeff_one]
     rw [heq]

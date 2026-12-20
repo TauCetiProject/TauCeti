@@ -43,8 +43,21 @@ recursion produces integers, this proves the necklace congruence: `m` divides
 `∑_{d ∣ m} μ(d) x ^ (m / d)` for every integer `x`. The resulting factorization of `1 - x X` is
 the cyclotomic identity of Metropolis and Rota.
 
+For a positive weight `m` and natural exponent `d`, the factor
+`expand m ((1 - X)^(-d))` over any commutative ring has coefficient
+`Nat.multichoose d (n / m)` at multiples of `m`, and zero elsewhere; hence it has natural
+coefficients. In the coefficientwise topology, this factor also equals its multichoose series.
+
 ## Main results
 
+* `PowerSeries.coeff_expand_invOneSubPow_zpow_natCast`: for a positive weight `m`, the
+  coefficient of degree `n` in `expand m _ ↑(invOneSubPow R 1 ^ (d : ℤ))` is
+  `Nat.multichoose d (n / m)` when `m ∣ n`, and zero otherwise, over any commutative ring.
+* `PowerSeries.one_add_tsum_eq_expand_invOneSubPow_zpow_natCast`: the same factor equals
+  its multichoose series in the coefficientwise topology, for a commutative ring with
+  a Hausdorff topology.
+* `PowerSeries.hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast`: the positive-weight
+  factor with natural exponent `d` has natural coefficients over any commutative ring.
 * `PowerSeries.expand_invOneSubPow_zpow_neg_natCast`,
   `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`: the factor
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.

@@ -44,8 +44,6 @@ This file collects facts used to compare power series to a finite order `m`:
   equality of the product coefficients in degree `n`.
 * `PowerSeries.coeff_eq_of_coeff_mul_eq_of_isUnit`: cancel a unit denominator from equality
   of product coefficients through degree `n`.
-* `PowerSeries.coeff_prefix_mul_eq_iff_of_isUnit`: multiplication by a unit preserves and
-  reflects equality of every coefficient through degree `n`.
 * `PowerSeries.trunc_mul_eq_of_trunc_eq`, `PowerSeries.trunc_pow_eq_of_trunc_eq`,
   `PowerSeries.trunc_prod_eq_of_trunc_eq`: the `m`-th truncation of a product, power, or finite
   product depends only on `trunc m` of the factors.
@@ -537,17 +535,6 @@ theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommSemiring R]
 
 
 
-
-/-- Multiplication by a unit preserves and reflects equality of every coefficient in a prefix. -/
-theorem coeff_prefix_mul_eq_iff_of_isUnit {R : Type*} [CommSemiring R]
-    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D) :
-    (∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) ↔
-      ∀ k ≤ n, coeff k C = coeff k I := by
-  constructor
-  · intro h k hk
-    exact coeff_eq_of_coeff_mul_eq_of_isUnit k hD (fun l hl ↦ h l (hl.trans hk))
-  · intro h k hk
-    exact coeff_mul_eq_of_coeff_eq k (fun l hl ↦ h l (hl.trans hk))
 
 end PowerSeries
 
