@@ -5,8 +5,11 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 public import TauCeti.Algebra.PositiveDegrees.Map
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Basic
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Group
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 
 /-!
 # Coordinate changes of directed wall spaces
@@ -34,6 +37,11 @@ Leung, Ma and Young, *Refined scattering diagrams and theta functions from asymp
 analysis of Maurer-Cartan equations*, Definition 1.2.
 
 Source: https://github.com/yuma-mizuno-lean/Mei/tree/3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca/Mei/Geometry/ScatteringDiagram/WallSpace
+
+The graded Lie map, supported-ray equivalence, finite-order ray preservation, and completed BCH
+and wall-group isomorphisms are adapted from commit `89e818a8131530bb5a695081c1a5b01653ff6fea`
+(Apache 2.0), following Leung–Ma–Young ([arXiv:2208.05750](https://arxiv.org/abs/2208.05750))
+and T. Mandel ([arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2).
 -/
 
 public section
@@ -285,6 +293,227 @@ theorem ofTangentEquiv_tangentEquiv (d : PositiveDegrees Γ) (H : DirectedWallSp
 theorem ofTangentEquiv_lieEquiv (d : PositiveDegrees Γ) (H : DirectedWallSpaces ρ ℒ)
     (T : Λ ≃+ Λ') : (ofTangentEquiv d H T).lieEquiv = LieEquiv.refl := (rfl)
 
+variable {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {p : PositiveDegrees Γ''}
+  {H : DirectedWallSpaces ρ ℒ} {H' : DirectedWallSpaces ρ' ℳ} {H'' : DirectedWallSpaces ρ'' ℋ}
+
+/-- The graded Lie homomorphism associated to a coordinate change, with its cutoff modulus. -/
+noncomputable def gradedLieHom (E : CoordinateChange d e H H') : GradedLieHom E.degreeMap ℒ ℳ where
+  toLieHom := E.lieEquiv.toLieHom
+  map_mem hx := by
+    simpa only [degreeMap_apply, LieEquiv.coe_toLieHom] using (E.piece_mem_iff _ _).mpr hx
+@[simp] theorem gradedLieHom_apply (E : CoordinateChange d e H H') (x : L) :
+    E.gradedLieHom x = E.lieEquiv x := (rfl)
+
+/-- Restrict the coefficient scalars of a coordinate change along a compatibly acting ring `S`. -/
+def restrictScalars (E : CoordinateChange d e H H') (S : Type*) [CommRing S] [SMul S R]
+    [LieAlgebra S L] [IsScalarTower S R L] [LieAlgebra S L'] [IsScalarTower S R L'] :
+    CoordinateChange d e (H.restrictScalars S) (H'.restrictScalars S) where
+  degreeEquiv := E.degreeEquiv
+  tangentEquiv := E.tangentEquiv
+  lieEquiv :=
+    { toFun := E.lieEquiv, invFun := E.lieEquiv.symm, left_inv := E.lieEquiv.left_inv,
+      right_inv := E.lieEquiv.right_inv, map_add' := E.lieEquiv.map_add,
+      map_smul' := fun s x => by
+        simpa only [LieHom.coe_toLinearMap, LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom,
+          RingHom.id_apply] using (E.lieEquiv.toLieHom.restrictScalars S).map_smul s x
+      map_lie' := fun {x y} => E.lieEquiv.map_lie x y }
+  monoid_mem_iff := E.monoid_mem_iff
+  map_direction := E.map_direction
+  piece_mem_iff := E.piece_mem_iff
+  wall_mem_iff n m x := by
+    simp only [restrictScalars_wall, Submodule.restrictScalars_mem]; exact E.wall_mem_iff n m x
+
+section RestrictScalars
+variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R L]
+  [LieAlgebra S L'] [IsScalarTower S R L'] [LieAlgebra S L''] [IsScalarTower S R L'']
+@[simp] theorem restrictScalars_tangentEquiv (E : CoordinateChange d e H H') :
+    (E.restrictScalars S).tangentEquiv = E.tangentEquiv := (rfl)
+@[simp] theorem restrictScalars_lieEquiv_apply (E : CoordinateChange d e H H') (x : L) :
+    (E.restrictScalars S).lieEquiv x = E.lieEquiv x := (rfl)
+@[simp] theorem restrictScalars_refl :
+    (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by apply ext <;> ext x <;> rfl
+@[simp] theorem restrictScalars_symm (E : CoordinateChange d e H H') :
+    E.symm.restrictScalars S = (E.restrictScalars S).symm := by apply ext <;> ext x <;> rfl
+@[simp] theorem restrictScalars_trans (E : CoordinateChange d e H H')
+    (F : CoordinateChange e p H' H'') :
+    (E.trans F).restrictScalars S = (E.restrictScalars S).trans (F.restrictScalars S) := by
+  apply ext <;> ext x <;> rfl
+end RestrictScalars
+
+section Completed
+variable [DecidableEq Γ] [DecidableEq Γ'] [DecidableEq Γ''] [SMul ℚ R]
+  [LieAlgebra ℚ L] [IsScalarTower ℚ R L] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  [LieAlgebra ℚ L''] [IsScalarTower ℚ R L''] [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
+  [GradedLieAlgebra ℋ] [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ] [IsPositiveGrading p ℋ]
+
+private theorem completedMap_symm_comp (E : CoordinateChange d e H H') :
+    E.symm.gradedLieHom.completedMap.comp E.gradedLieHom.completedMap =
+      MonoidHom.id (d.completedBCHGroup ℒ) := by
+  rw [← GradedLieHom.completedMap_comp]
+  exact (GradedLieHom.completedMap_congr _ (GradedLieHom.id ℒ) fun _ => by simp).trans
+    GradedLieHom.completedMap_id
+
+/-- The isomorphism of completed BCH groups induced by a coordinate change. -/
+noncomputable def completedEquiv (E : CoordinateChange d e H H') :
+    d.completedBCHGroup ℒ ≃* e.completedBCHGroup ℳ :=
+  E.gradedLieHom.completedMap.toMulEquiv E.symm.gradedLieHom.completedMap E.completedMap_symm_comp
+    (by have h := E.symm.completedMap_symm_comp; rwa [symm_symm] at h)
+
+@[simp] theorem completedEquiv_apply (E : CoordinateChange d e H H') (g : d.completedBCHGroup ℒ) :
+    E.completedEquiv g = E.gradedLieHom.completedMap g := (rfl)
+@[simp] theorem completedEquiv_symm_apply (E : CoordinateChange d e H H')
+    (g : e.completedBCHGroup ℳ) : E.completedEquiv.symm g = E.symm.gradedLieHom.completedMap g :=
+  (rfl)
+private theorem completedEquiv_eq_refl {ρ' : Γ →+ Λ'} {H' : DirectedWallSpaces ρ' ℒ}
+    (E : CoordinateChange d d H H') (hL : ∀ x, E.lieEquiv x = x) :
+    E.completedEquiv = MulEquiv.refl (d.completedBCHGroup ℒ) := by
+  ext g : 1; exact DFunLike.congr_fun ((GradedLieHom.completedMap_congr _ (GradedLieHom.id ℒ)
+    fun _ => by simp [hL]).trans GradedLieHom.completedMap_id) g
+@[simp] theorem completedEquiv_refl :
+    (refl d H).completedEquiv = MulEquiv.refl (d.completedBCHGroup ℒ) :=
+  completedEquiv_eq_refl _ fun _ => rfl
+@[simp] theorem completedEquiv_symm (E : CoordinateChange d e H H') :
+    E.symm.completedEquiv = E.completedEquiv.symm := by ext g : 1; rfl
+@[simp] theorem completedEquiv_trans (E : CoordinateChange d e H H')
+    (F : CoordinateChange e p H' H'') :
+    (E.trans F).completedEquiv = E.completedEquiv.trans F.completedEquiv := by
+  ext g : 1; exact DFunLike.congr_fun ((GradedLieHom.completedMap_congr (E.trans F).gradedLieHom
+    (F.gradedLieHom.comp E.gradedLieHom) fun _ => by simp).trans
+      (GradedLieHom.completedMap_comp _ _)) g
+@[simp] theorem completedEquiv_ofTangentEquiv (T : Λ ≃+ Λ') :
+    (ofTangentEquiv d H T).completedEquiv = MulEquiv.refl (d.completedBCHGroup ℒ) :=
+  completedEquiv_eq_refl _ fun _ => rfl
+@[simp] theorem completedEquiv_restrictScalars_ofTangentEquiv (T : Λ ≃+ Λ') :
+    ((ofTangentEquiv d H T).restrictScalars ℚ).completedEquiv =
+      MulEquiv.refl (d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)) :=
+  completedEquiv_eq_refl _ fun _ => rfl
+end Completed
 end CoordinateChange
+
+section Ray
+variable {Γ Γ' Γ'' Λ Λ' Λ'' R L L' L'' : Type*} [AddCommGroup Γ] [AddCommGroup Γ']
+  [AddCommGroup Γ''] [AddCommMonoid Λ] [AddCommMonoid Λ'] [AddCommMonoid Λ''] [CommRing R]
+  [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] [LieRing L''] [LieAlgebra R L'']
+  {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'} {ρ'' : Γ'' →+ Λ''} {ℒ : Γ → Submodule R L}
+  {ℳ : Γ' → Submodule R L'} {ℋ : Γ'' → Submodule R L''} {d : PositiveDegrees Γ}
+  {e : PositiveDegrees Γ'} {p : PositiveDegrees Γ''} {H : DirectedWallSpaces ρ ℒ}
+  {H' : DirectedWallSpaces ρ' ℳ} {H'' : DirectedWallSpaces ρ'' ℋ}
+namespace CoordinateChange
+
+private def mapRay (E : CoordinateChange d e H H') (w : SupportedRay d) : SupportedRay e where
+  generator := E.degreeEquiv w.generator
+  isPrimitive := E.degreeEquiv.toIntLinearEquiv.isPrimitive_iff.mpr w.isPrimitive
+  supported := let ⟨a, ha, haw⟩ := w.supported;
+    ⟨a, ha, by simpa only [← map_zsmul] using (E.monoid_mem_iff _).mpr haw⟩
+
+/-- The equivalence of supported rays induced by the degree equivalence of a coordinate change. -/
+def rayEquiv (E : CoordinateChange d e H H') : SupportedRay d ≃ SupportedRay e where
+  toFun := E.mapRay
+  invFun := E.symm.mapRay
+  left_inv w := SupportedRay.ext (E.degreeEquiv.symm_apply_apply w.generator)
+  right_inv w := SupportedRay.ext (E.degreeEquiv.apply_symm_apply w.generator)
+@[simp] theorem rayEquiv_generator (E : CoordinateChange d e H H') (w : SupportedRay d) :
+    (E.rayEquiv w).generator = E.degreeEquiv w.generator := (rfl)
+@[simp] theorem mem_rayDegrees_rayEquiv (E : CoordinateChange d e H H') (w : SupportedRay d)
+    (n : Γ) : E.degreeEquiv n ∈ (E.rayEquiv w).rayDegrees ↔ n ∈ w.rayDegrees := by
+  simp only [SupportedRay.mem_rayDegrees, E.monoid_mem_iff, rayEquiv_generator, ← map_zsmul,
+    E.degreeEquiv.injective.eq_iff]
+@[simp] theorem rayEquiv_refl : (refl d H).rayEquiv = Equiv.refl (SupportedRay d) := by ext w; rfl
+@[simp] theorem rayEquiv_symm (E : CoordinateChange d e H H') :
+    E.symm.rayEquiv = E.rayEquiv.symm := by ext w; rfl
+@[simp] theorem rayEquiv_trans (E : CoordinateChange d e H H') (F : CoordinateChange e p H' H'') :
+    (E.trans F).rayEquiv = E.rayEquiv.trans F.rayEquiv := by ext w; rfl
+@[simp] theorem restrictScalars_rayEquiv (S : Type*) [CommRing S] [SMul S R]
+    [LieAlgebra S L] [IsScalarTower S R L] [LieAlgebra S L'] [IsScalarTower S R L']
+    (E : CoordinateChange d e H H') : (E.restrictScalars S).rayEquiv = E.rayEquiv := by ext w; rfl
+
+/-- A coordinate change carries each supported-ray wall sum into the transported one. -/
+theorem map_mem_raySubmodule (E : CoordinateChange d e H H') (w : SupportedRay d) (m : Λ →+ ℤ)
+    {x : L} (hx : x ∈ H.raySubmodule w m) :
+    E.gradedLieHom x ∈ H'.raySubmodule (E.rayEquiv w) (m.comp E.tangentEquiv.symm) :=
+  H.map_mem_raySubmodule H' E.gradedLieHom E.degreeEquiv
+    (fun n hn => (E.mem_rayDegrees_rayEquiv w n).mpr hn)
+    (fun n _ _ h => (E.wall_mem_iff n m _).mpr h) hx
+
+variable [DecidableEq Γ] [DecidableEq Γ'] [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
+  [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ]
+
+/-- At finite order, a coordinate change preserves truncated supported-ray wall sums. -/
+theorem truncatedMap_mem_raySubmodule (E : CoordinateChange d e H H') (w : SupportedRay d)
+    (m : Λ →+ ℤ) {a k : ℕ} (ha : E.degreeMap.modulus k ≤ a)
+    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).raySubmodule w m) :
+    E.gradedLieHom.truncatedMap k ha x ∈
+      (H'.truncated e k).raySubmodule (E.rayEquiv w) (m.comp E.tangentEquiv.symm) := by
+  rw [H.truncated_raySubmodule] at hx; obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
+  have hmk : E.gradedLieHom.truncatedMap k ha ((d.degreeIdeal ℒ a).mkQ y) =
+      (e.degreeIdeal ℳ k).mkQ (E.gradedLieHom y) := by
+    simpa only [LieIdeal.mkQ_apply] using E.gradedLieHom.truncatedMap_mk k ha y
+  rw [LieHom.coe_toLinearMap, hmk]
+  exact H'.mkQ_mem_truncated_raySubmodule e k (E.map_mem_raySubmodule w m hy)
+
+/-- At finite order, a coordinate change preserves truncated wall ray Lie subalgebras. -/
+theorem truncatedMap_mem_wallRayLieSubalgebra (E : CoordinateChange d e H H') (w : SupportedRay d)
+    (m : Λ →+ ℤ) {a k : ℕ} (ha : E.degreeMap.modulus k ≤ a)
+    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).wallRayLieSubalgebra w m) :
+    E.gradedLieHom.truncatedMap k ha x ∈
+      (H'.truncated e k).wallRayLieSubalgebra (E.rayEquiv w) (m.comp E.tangentEquiv.symm) :=
+  (mem_wallRayLieSubalgebra _ _ _ _).mpr <|
+    E.truncatedMap_mem_raySubmodule w m ha ((mem_wallRayLieSubalgebra _ _ _ _).mp hx)
+end CoordinateChange
+end Ray
+
+section WallGroup
+variable {Γ Γ' Γ'' Λ Λ' Λ'' L L' L'' : Type*} [AddCommGroup Γ] [AddCommGroup Γ']
+  [AddCommGroup Γ''] [DecidableEq Γ] [DecidableEq Γ'] [DecidableEq Γ''] [AddCommMonoid Λ]
+  [AddCommMonoid Λ'] [AddCommMonoid Λ''] [LieRing L] [LieAlgebra ℚ L] [LieRing L'] [LieAlgebra ℚ L']
+  [LieRing L''] [LieAlgebra ℚ L''] {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'} {ρ'' : Γ'' →+ Λ''}
+  {ℒ : Γ → Submodule ℚ L} {ℳ : Γ' → Submodule ℚ L'} {ℋ : Γ'' → Submodule ℚ L''}
+  [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ] [GradedLieAlgebra ℋ] {d : PositiveDegrees Γ}
+  {e : PositiveDegrees Γ'} {p : PositiveDegrees Γ''} [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ]
+  [IsPositiveGrading p ℋ] {H : DirectedWallSpaces ρ ℒ} {H' : DirectedWallSpaces ρ' ℳ}
+  {H'' : DirectedWallSpaces ρ'' ℋ}
+namespace CoordinateChange
+
+/-- Coordinate changes preserve and reflect membership in completed wall groups. -/
+theorem completedMap_mem_wallGroup_iff (E : CoordinateChange d e H H') (w : SupportedRay d)
+    (m : Λ →+ ℤ) (g : d.completedBCHGroup ℒ) :
+    E.gradedLieHom.completedMap g ∈ H'.wallGroup e (E.rayEquiv w) (m.comp E.tangentEquiv.symm) ↔
+      g ∈ H.wallGroup d w m := by
+  refine ⟨fun hg => ?_,
+    fun hg => completedMap_mem_wallGroup E.gradedLieHom (fun _ => E.map_mem_raySubmodule w m) hg⟩
+  have h := completedMap_mem_wallGroup E.symm.gradedLieHom
+    (fun _ => E.symm.map_mem_raySubmodule (E.rayEquiv w) (m.comp E.tangentEquiv.symm)) hg
+  have hinv := DFunLike.congr_fun E.completedMap_symm_comp g
+  simp only [MonoidHom.comp_apply, MonoidHom.id_apply] at hinv
+  rw [hinv] at h; simpa [AddMonoidHom.comp_assoc] using h
+
+@[simp] theorem map_wallGroup (E : CoordinateChange d e H H') (w : SupportedRay d) (m : Λ →+ ℤ) :
+    (H.wallGroup d w m).map E.completedEquiv =
+      H'.wallGroup e (E.rayEquiv w) (m.comp E.tangentEquiv.symm) := by
+  ext g; rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv]
+  simpa only [← completedEquiv_apply, MulEquiv.apply_symm_apply] using
+    (E.completedMap_mem_wallGroup_iff w m (E.completedEquiv.symm g)).symm
+
+/-- The isomorphism of completed wall groups induced by a coordinate change. -/
+noncomputable def wallGroupEquiv (E : CoordinateChange d e H H') (w : SupportedRay d) (m : Λ →+ ℤ) :
+    H.wallGroup d w m ≃* H'.wallGroup e (E.rayEquiv w) (m.comp E.tangentEquiv.symm) :=
+  (E.completedEquiv.subgroupMap (H.wallGroup d w m)).trans
+    (MulEquiv.subgroupCongr (E.map_wallGroup w m))
+@[simp] theorem coe_wallGroupEquiv_apply (E : CoordinateChange d e H H') (w : SupportedRay d)
+    (m : Λ →+ ℤ) (g : H.wallGroup d w m) :
+    (E.wallGroupEquiv w m g : e.completedBCHGroup ℳ) = E.completedEquiv g := (rfl)
+@[simp] theorem coe_wallGroupEquiv_symm_apply (E : CoordinateChange d e H H') (w : SupportedRay d)
+    (m : Λ →+ ℤ) (g : H'.wallGroup e (E.rayEquiv w) (m.comp E.tangentEquiv.symm)) :
+    ((E.wallGroupEquiv w m).symm g : d.completedBCHGroup ℒ) = E.completedEquiv.symm g := by
+  apply E.completedEquiv.injective
+  rw [← coe_wallGroupEquiv_apply, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
+theorem coe_wallGroupEquiv_trans (E : CoordinateChange d e H H') (F : CoordinateChange e p H' H'')
+    (w : SupportedRay d) (m : Λ →+ ℤ) (g : H.wallGroup d w m) :
+    ((E.trans F).wallGroupEquiv w m g : p.completedBCHGroup ℋ) =
+      (F.wallGroupEquiv (E.rayEquiv w) (m.comp E.tangentEquiv.symm)
+        (E.wallGroupEquiv w m g) : p.completedBCHGroup ℋ) := by
+  simp only [coe_wallGroupEquiv_apply, completedEquiv_trans, MulEquiv.trans_apply]
+end CoordinateChange
+end WallGroup
 
 end TauCeti.DirectedWallSpaces
