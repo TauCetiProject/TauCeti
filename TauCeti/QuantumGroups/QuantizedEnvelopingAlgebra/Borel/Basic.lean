@@ -31,8 +31,8 @@ involution exchanges them.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isHopfSubalgebra_positiveBorel`,
   `isHopfSubalgebra_negativeBorel`: `B₊` and `B₋` are Hopf subalgebras.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_positiveBorel`: the Chevalley
-  involution maps `B₊` onto `B₋`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_positiveBorel`,
+  `map_chevalleyInvolution_negativeBorel`: the Chevalley involution exchanges `B₊` and `B₋`.
 
 ## References
 
@@ -65,46 +65,63 @@ def positiveBorel : Subalgebra K U :=
 def negativeBorel : Subalgebra K U :=
   Algebra.adjoin K (Set.range (f D q) ∪ Set.range (k D q))
 
+/-- The defining generating set of the positive Borel subalgebra. -/
+theorem positiveBorel_def :
+    positiveBorel D q = Algebra.adjoin K (Set.range (e D q) ∪ Set.range (k D q)) := by
+  rw [positiveBorel]
+
+/-- The defining generating set of the negative Borel subalgebra. -/
+theorem negativeBorel_def :
+    negativeBorel D q = Algebra.adjoin K (Set.range (f D q) ∪ Set.range (k D q)) := by
+  rw [negativeBorel]
+
+/-- A subalgebra contains `B₊` if and only if it contains all `Eᵢ` and `K_y`. -/
+theorem positiveBorel_le_iff {S : Subalgebra K U} :
+    positiveBorel D q ≤ S ↔ (∀ i, e D q i ∈ S) ∧ ∀ y, k D q y ∈ S := by
+  rw [positiveBorel_def, Algebra.adjoin_le_iff, Set.union_subset_iff,
+    Set.range_subset_iff, Set.range_subset_iff]
+  rfl
+
+/-- A subalgebra contains `B₋` if and only if it contains all `Fᵢ` and `K_y`. -/
+theorem negativeBorel_le_iff {S : Subalgebra K U} :
+    negativeBorel D q ≤ S ↔ (∀ i, f D q i ∈ S) ∧ ∀ y, k D q y ∈ S := by
+  rw [negativeBorel_def, Algebra.adjoin_le_iff, Set.union_subset_iff,
+    Set.range_subset_iff, Set.range_subset_iff]
+  rfl
+
+@[simp]
 theorem e_mem_positiveBorel (i : ι) : e D q i ∈ positiveBorel D q :=
   Algebra.subset_adjoin (Or.inl ⟨i, rfl⟩)
 
+@[simp]
 theorem k_mem_positiveBorel (y : Y) : k D q y ∈ positiveBorel D q :=
   Algebra.subset_adjoin (Or.inr ⟨y, rfl⟩)
 
+@[simp]
 theorem f_mem_negativeBorel (i : ι) : f D q i ∈ negativeBorel D q :=
   Algebra.subset_adjoin (Or.inl ⟨i, rfl⟩)
 
+@[simp]
 theorem k_mem_negativeBorel (y : Y) : k D q y ∈ negativeBorel D q :=
   Algebra.subset_adjoin (Or.inr ⟨y, rfl⟩)
 
 /-- The positive half lies in the positive Borel subalgebra. -/
+@[simp]
 theorem positiveHalf_mem_positiveBorel
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     positiveHalf D q x ∈ positiveBorel D q := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
-  rw [positiveHalf_halfMk]
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp
-  | grade1 i => simpa using e_mem_positiveBorel D q i
-  | add a b ha hb => simpa using add_mem ha hb
-  | mul a b ha hb => simpa using mul_mem ha hb
+  rw [positiveBorel_def]
+  exact Algebra.adjoin_mono Set.subset_union_left
+    (range_positiveHalf D q ▸ AlgHom.mem_range_self _ x)
 
 /-- The negative half lies in the negative Borel subalgebra. -/
+@[simp]
 theorem negativeHalf_mem_negativeBorel
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     negativeHalf D q x ∈ negativeBorel D q := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
-  rw [negativeHalf_halfMk]
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp
-  | grade1 i => simpa using f_mem_negativeBorel D q i
-  | add a b ha hb => simpa using add_mem ha hb
-  | mul a b ha hb => simpa using mul_mem ha hb
-
-/-- A pure tensor of elements of a subalgebra lies in the image of its tensor square. -/
-private theorem tmul_mem_range {A : Subalgebra K U} {a b : U} (ha : a ∈ A) (hb : b ∈ A) :
-    a ⊗ₜ[K] b ∈ (Algebra.TensorProduct.map A.val A.val).range :=
-  ⟨⟨a, ha⟩ ⊗ₜ ⟨b, hb⟩, rfl⟩
+  rw [negativeBorel_def]
+  exact Algebra.adjoin_mono Set.subset_union_left
+    (range_negativeHalf D q ▸ AlgHom.mem_range_self _ x)
 
 /-- **The positive Borel subalgebra is a Hopf subalgebra.** -/
 theorem isHopfSubalgebra_positiveBorel : (positiveBorel D q).IsHopfSubalgebra := by
@@ -113,10 +130,10 @@ theorem isHopfSubalgebra_positiveBorel : (positiveBorel D q).IsHopfSubalgebra :=
   refine Subalgebra.IsHopfSubalgebra.adjoin ?_ ?_
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_e]
-      exact add_mem (tmul_mem_range D q (he i) (one_mem _))
-        (tmul_mem_range D q (simpleK_def D q i ▸ hk _) (he i))
+      exact add_mem (Subalgebra.tmul_mem_range_map_val (he i) (one_mem _))
+        (Subalgebra.tmul_mem_range_map_val (simpleK_def D q i ▸ hk _) (he i))
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_k]
-      exact tmul_mem_range D q (hk y) (hk y)
+      exact Subalgebra.tmul_mem_range_map_val (hk y) (hk y)
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap, antipodeLinearEquiv_e]
       exact neg_mem (mul_mem (simpleKInv_def D q i ▸ hk _) (he i))
@@ -130,10 +147,10 @@ theorem isHopfSubalgebra_negativeBorel : (negativeBorel D q).IsHopfSubalgebra :=
   refine Subalgebra.IsHopfSubalgebra.adjoin ?_ ?_
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_f]
-      exact add_mem (tmul_mem_range D q (hf i) (simpleKInv_def D q i ▸ hk _))
-        (tmul_mem_range D q (one_mem _) (hf i))
+      exact add_mem (Subalgebra.tmul_mem_range_map_val (hf i) (simpleKInv_def D q i ▸ hk _))
+        (Subalgebra.tmul_mem_range_map_val (one_mem _) (hf i))
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_k]
-      exact tmul_mem_range D q (hk y) (hk y)
+      exact Subalgebra.tmul_mem_range_map_val (hk y) (hk y)
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap, antipodeLinearEquiv_f]
       exact neg_mem (mul_mem (hf i) (simpleK_def D q i ▸ hk _))
@@ -148,10 +165,10 @@ noncomputable instance instHopfAlgebraPositiveBorel : HopfAlgebra K (positiveBor
 noncomputable instance instHopfAlgebraNegativeBorel : HopfAlgebra K (negativeBorel D q) :=
   (isHopfSubalgebra_negativeBorel D q).hopfAlgebra
 
-/-- **The Chevalley involution exchanges the Borel subalgebras.** -/
+/-- **The Chevalley involution maps the positive Borel subalgebra onto the negative one.** -/
 theorem map_chevalleyInvolution_positiveBorel :
     (positiveBorel D q).map (chevalleyInvolution D q).toAlgHom = negativeBorel D q := by
-  rw [positiveBorel, negativeBorel, AlgHom.map_adjoin, Set.image_union]
+  rw [positiveBorel_def, negativeBorel_def, AlgHom.map_adjoin, Set.image_union]
   congr 2
   · ext; simp
   · ext u
@@ -161,6 +178,13 @@ theorem map_chevalleyInvolution_positiveBorel :
       exact ⟨-y, by simp⟩
     · rintro ⟨y, rfl⟩
       exact ⟨k D q (-y), ⟨-y, rfl⟩, by simp⟩
+
+/-- **The Chevalley involution maps the negative Borel subalgebra onto the positive one.** -/
+theorem map_chevalleyInvolution_negativeBorel :
+    (negativeBorel D q).map (chevalleyInvolution D q).toAlgHom = positiveBorel D q := by
+  rw [← map_chevalleyInvolution_positiveBorel, Subalgebra.map_map]
+  convert Subalgebra.map_id (positiveBorel D q)
+  ext <;> simp
 
 end QuantizedEnvelopingAlgebra
 

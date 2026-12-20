@@ -21,6 +21,8 @@ of the opposite subalgebra under the antipode, an algebra map to the opposite al
 
 ## Main results
 
+* `Subalgebra.tmul_mem_range_map_val`: a pure tensor of elements of two subalgebras lies in the
+  range of the tensor product of their inclusions.
 * `Subalgebra.IsHopfSubalgebra.adjoin`: the Hopf subalgebra criterion on generators.
 -/
 
@@ -28,7 +30,17 @@ public section
 
 open scoped TensorProduct
 
-namespace Subalgebra.IsHopfSubalgebra
+namespace Subalgebra
+
+/-- A pure tensor of elements of two subalgebras lies in the range of the tensor product of their
+inclusions. -/
+theorem tmul_mem_range_map_val {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] {S : Subalgebra R A} {T : Subalgebra R B} {a : A} {b : B}
+    (ha : a ∈ S) (hb : b ∈ T) :
+    a ⊗ₜ[R] b ∈ (Algebra.TensorProduct.map S.val T.val).range :=
+  ⟨⟨a, ha⟩ ⊗ₜ ⟨b, hb⟩, rfl⟩
+
+namespace IsHopfSubalgebra
 
 variable {R H : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 
@@ -47,4 +59,6 @@ theorem adjoin {s : Set H}
       (Algebra.adjoin R s).op) (fun y hy ↦ by simpa [Subalgebra.mem_op] using hantipode y hy) hx
     simpa [Subalgebra.mem_op] using this
 
-end Subalgebra.IsHopfSubalgebra
+end IsHopfSubalgebra
+
+end Subalgebra
