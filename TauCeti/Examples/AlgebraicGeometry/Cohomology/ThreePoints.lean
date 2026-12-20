@@ -172,15 +172,13 @@ theorem vanishingSections_X (R : Type u) [CommRing R] :
   rw [vanishingSections, LinearMap.ker_comp_of_ker_eq_bot _
     (ker_evaluation_eq_bot isRegular_X.left), LinearEquiv.ker]
 
-/-- After base change along evaluation at zero, no function from the specialized global
-kernel to the kernel on the fibre is surjective. -/
+/-- For any `R[X]`-algebra structure on `R`, no function from the base change of the global
+kernel to the kernel on the fibre at zero is surjective. -/
 theorem not_surjective_tensor_vanishingSections_X_vanishingSections_zero
-    (R : Type u) [CommRing R] [Nontrivial R] :
-    letI := (evalRingHom (0 : R)).toAlgebra
-    ∀ f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R),
-      ¬ Function.Surjective f := by
-  let := (evalRingHom (0 : R)).toAlgebra
-  intro f hf
+    (R : Type u) [CommRing R] [Nontrivial R] [Algebra R[X] R]
+    (f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R)) :
+    ¬ Function.Surjective f := by
+  intro hf
   have : Subsingleton (vanishingSections (X : R[X])) := by
     rw [vanishingSections_X]
     infer_instance
