@@ -63,7 +63,7 @@ is a line element of `A`, it follows that `Ω[-X] = Σₙ (-1)ⁿ eₙ` in `Λ̂
   `Λ̂_A`, when `1` is a line element of `A`.
 * `TauCeti.CompletedSymmetricFunction.plethysticExp_zero`,
   `TauCeti.CompletedSymmetricFunction.plethysticExp_add`: `Ω[0] = 1` and `Ω[g + h] = Ω[g] Ω[h]`.
-* `TauCeti.CompletedSymmetricFunction.plethysticExp_neg_mul`,
+* `TauCeti.CompletedSymmetricFunction.plethysticExp_neg_mul_plethysticExp`,
   `TauCeti.CompletedSymmetricFunction.isUnit_plethysticExp`: `Ω[-g] Ω[g] = 1`, so `Ω[g]` is a unit.
 * `TauCeti.CompletedSymmetricFunction.plethysticExp_neg_stablePsum_one`: `Ω[-X] = Σₙ (-1)ⁿ eₙ`
   in `Λ̂_A`, when `1` is a line element of `A`.
@@ -74,7 +74,7 @@ is a line element of `A`, it follows that `Ω[-X] = Σₙ (-1)ⁿ eₙ` in `Λ̂
   Section 8, Example 6: plethysm with an element of the completion without constant term.
 * N. A. Loehr and J. B. Remmel, *A computational and combinatorial exposé of plethystic
   calculus*, Section 2: the plethystic exponential.
-* `TauCeti.CompletedSymmetricFunction.plethysticExp_neg_mul` and
+* `TauCeti.CompletedSymmetricFunction.plethysticExp_neg_mul_plethysticExp` and
   `TauCeti.CompletedSymmetricFunction.isUnit_plethysticExp` follow the proofs of
   `TauCeti.gradedCompletion.exp_mul_exp_neg` and `TauCeti.gradedCompletion.isUnit_exp`.
 -/
@@ -251,8 +251,7 @@ theorem plethysticExp_zero :
     plethysticExp hΛ (0 : gradedCompletion ℬ) (by rw [ZeroMemClass.coe_zero, map_zero]) = 1 :=
   Subtype.ext <| PowerSeries.ext fun d => by
     rw [coeff_plethysticExp, Finset.sum_eq_single_of_mem 0 (Finset.mem_range.2 d.succ_pos)
-      fun n _ hn => by rw [SymmetricFunction.plethysm_zero_apply,
-        SymmetricFunction.counit_of_ne_zero R hn, map_zero, ZeroMemClass.coe_zero, map_zero]]
+      fun n _ hn => by simp [hn]]
     rw [SymmetricFunction.of_stableHsymm_zero, map_one]
 
 /-- **The plethystic exponential turns sums into products**: `Ω[g + h] = Ω[g] Ω[h]`. -/
@@ -282,7 +281,8 @@ theorem plethysticExp_add {g h : gradedCompletion ℬ} (hg : coeff 0 (g : PowerS
   exact (sub_eq_zero.1 (by rw [← map_sub]; exact hN m hm)).symm
 
 /-- **`Ω[-g] Ω[g] = 1`.** -/
-theorem plethysticExp_neg_mul {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0) :
+theorem plethysticExp_neg_mul_plethysticExp {g : gradedCompletion ℬ}
+    (hg : coeff 0 (g : PowerSeries B) = 0) :
     plethysticExp hΛ (-g) (by rw [NegMemClass.coe_neg, map_neg, hg, neg_zero]) *
       plethysticExp hΛ g hg = 1 := by
   rw [← plethysticExp_add, ← plethysticExp_zero hΛ]
@@ -291,7 +291,7 @@ theorem plethysticExp_neg_mul {g : gradedCompletion ℬ} (hg : coeff 0 (g : Powe
 /-- **The plethystic exponential is a unit.** -/
 theorem isUnit_plethysticExp {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0) :
     IsUnit (plethysticExp hΛ g hg) :=
-  .of_mul_eq_one_right _ (plethysticExp_neg_mul hΛ hg)
+  .of_mul_eq_one_right _ (plethysticExp_neg_mul_plethysticExp hΛ hg)
 
 end GradedCompletion
 
@@ -333,7 +333,7 @@ theorem plethysticExp_neg_stablePsum_one (h : Λ.IsLine 1) :
       mk (fun n => (-1 : A) ^ n • stableEsymm A n) := by
   refine left_inv_eq_right_inv ?_ hsymmSum_mul_mk_neg_one_pow_smul_stableEsymm
   rw [← plethysticExp_stablePsum_one h]
-  exact plethysticExp_neg_mul _ _
+  exact plethysticExp_neg_mul_plethysticExp _ _
 
 end CompletedSymmetricFunction
 
