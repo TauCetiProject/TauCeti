@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -37,9 +37,10 @@ structure frozen at that point
 (`exists_pos_forall_exists_isBubbleTree_and_setIntegral_add_sum_le_plumbedPerturbation`, in the
 same namespace). On `Ω`, the solutions solve the Floer equation of `S` and, on `Ω'`, read through
 `ψ_{Lₖ}`, that of `S'`, for every neck length at least `2R + 2`; so the trees at the bubbling points
-of each piece are those of a sequence of Floer pairs of pants with fixed data, built one point at a
-time on discs about the bubbling points
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`). This is
+of each piece are those of a sequence of Floer pairs of pants with fixed data on part of a
+truncation
+(`exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree`). This is
 the plumbed counterpart of the bubble trees of Floer pairs of pants
 (`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical`).
 
@@ -71,63 +72,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Ha Hb : Puncture → ℝ → M → ℝ}
-
-/-- **Bubble trees of Floer pairs of pants on part of a truncation.** Let `wₙ` be smooth Floer
-pairs of pants of period-one `C³` Hamiltonians `H` on an open subset `Ω` of a truncation `S_R`, for
-structures `J` tamed by `ω` and uniformly tame with respect to `e` over `S_R`, with every frozen
-structure `J(z, ·)` smooth, and with integrable energy densities on `Ω`. If the energies of `wₙ`
-over small discs about the points of a finite set `Z ⊆ Ω` converge to positive masses `m z` plus
-the integrals of an integrable function `f`, then a subsequence carries a bubble tree of mass `m z`
-at every `z ∈ Z`. -/
-private theorem exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
-    (hω : ω.IsNondegenerate) {H : Puncture → ℝ → M → ℝ} (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) {R : ℝ}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x,
-      (hω.symplecticFormAt x).Tames (J z x))
-    {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c B : ℝ}
-    (hc : 0 < c)
-    (hJc : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x v,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
-    (hB : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B)
-    (hJ₀ : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R,
-      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
-    {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation R)
-    {w : ℕ → ℝ × ℝ → M} (hw : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (w n) Ω)
-    (hfl : ∀ n, ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (w n y))
-      (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
-        (w n) y).toLinearMap)
-    (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (w n)) Ω)
-    {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ Ω) {m f : ℝ × ℝ → ℝ} (hf : IntegrableOn f (Ω \ ↑Z))
-    (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (w n) y) atTop
-      (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
-    (hm₀ : ∀ z ∈ Z, 0 < m z) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M,
-      (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0, IsBubbleTree ω
-        (fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) J₀ e η
-        (w ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
-  have hΩS := hΩT.trans (preimage_truncation_subset_thricePuncturedSphereReal R)
-  exact exists_strictMono_forall_mem_exists_isBubbleTree hω he he_inj hΩ
-    (fun α ↦ (hJ α).mono (prod_mono hΩS subset_rfl))
-    (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1
-      α).mono (prod_mono hΩS subset_rfl))
-    (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs
-      Complex.I α).mono (prod_mono hΩS subset_rfl))
-    (fun z hz ↦ hJt z (hΩT hz)) (fun _ _ hD ↦ ⟨c, hc, fun z hz ↦ hJc z (hΩT (hD hz))⟩)
-    (fun _ _ hD ↦ ⟨B, fun z hz ↦ hB z (hΩT (hD hz))⟩) hw hfl hint hZ
-    (fun z hz ↦ hJ₀ z (hΩT (hZ hz))) hf hm hm₀
 
 /-- **Plumbed four-punctured spheres in a closed manifold converge on both pieces, with a bubble
 tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let
