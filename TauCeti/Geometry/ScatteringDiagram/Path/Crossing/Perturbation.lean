@@ -12,7 +12,7 @@ import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
-# Stability of signed wall crossings
+# Stability of signed wall crossings and transfer of loop consistency
 
 Small perturbations of the endpoints of an admissible segment preserve its ordered
 signed crossing events. Crossed walls retain a transverse intersection in their
@@ -22,6 +22,10 @@ affine span. A polygonal path consequently retains its event list and wall produ
 under sufficiently small perturbations of all its vertices, including its endpoints.
 For paths through a finite polyhedral complex, this also preserves the free-group
 crossing word.
+
+Stability of the product and density of admissible interior vertices transfer the identity
+product for loops along a prefunctor preserving vertex positions. Restriction and refinement
+use `wallPathProduct_eq_one_of_mapPath` to transfer consistency.
 
 ## Attribution
 
@@ -369,8 +373,9 @@ theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
 
 
 /-- If every loop based at a lift of `x` maps to a loop of product one, the same holds at
-`x` whenever the prefunctor preserves vertex values. Perturb the interior vertices in the
-source complement while keeping both endpoints fixed. -/
+`x` whenever the prefunctor preserves vertex values. The source walls form a finite family
+of codimension-one polyhedra. The target walls are closed and their directions contain the
+kernels of the corresponding normals. -/
 theorem wallPathProduct_eq_one_of_mapPath {G κ : Type*} [Group G] [Finite κ]
     {W' : κ → Set V} (p : AdmissiblePLPath x x)
     (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
