@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
-public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
 
 /-!
 # Right-factor gauge shifts of matrix difference systems
