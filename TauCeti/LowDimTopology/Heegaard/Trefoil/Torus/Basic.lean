@@ -280,8 +280,7 @@ theorem trefoilBetaMap_mem_straightCircle_iff {θ : UnitAddCircle} :
       ∃ a, θ = (trefoilCrossing a : UnitAddCircle) := by
   induction θ using QuotientAddGroup.induction_on with | H t => ?_
   -- Replace `t` by its representative `Int.fract t` in `[0, 1)`.
-  have hfract : ((t : ℝ) : UnitAddCircle) = (Int.fract t : ℝ) :=
-    UnitAddCircle.coe_eq_coe_iff.2 ⟨⌊t⌋, Int.self_sub_fract t⟩
+  have hfract := (AddCircle.coe_fract t).symm
   have hmem : Int.fract t ∈ Ico (0 : ℝ) 1 := ⟨Int.fract_nonneg t, Int.fract_lt_one t⟩
   simp only [hfract, trefoilBetaMap_coe_mem_straightCircle_iff,
     exists_add_circleTimesSphereHeight_neg_quarter_eq_int_iff hmem,
