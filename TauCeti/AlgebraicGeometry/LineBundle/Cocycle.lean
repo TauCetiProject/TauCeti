@@ -49,6 +49,8 @@ opens, which come from a finite stage, and they glue there.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.twist`: the twist of a quasi-coherent descent datum.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.pull` and `UnitCocycle.pullFunctorObjTwistIso`: pulling
   back unit cocycles, compatibly with twisting.
+* `UnitCocycle.pullbackTwistOfTrivial`: pulling back a quasi-coherent trivialization with prescribed
+  transition functions.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.ofIso` and `UnitCocycle.isoTwistOfIso`: the unit cocycle
   by which two descent data with invertible objects differ.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.exists_isInvertible_iso_twist`: unit cocycles on fpqc
@@ -239,6 +241,77 @@ def pullFunctorObjTwistIso (c : UnitCocycle f) (D : qcohPseudofunctor.DescentDat
     erw [Iso.refl_hom, Iso.refl_hom, CategoryTheory.Functor.map_id,
       CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
     exact e.symm
+
+/-- The forward components of the pullback-twist comparison are identities. -/
+@[simp]
+lemma pullFunctorObjTwistIso_hom_hom (c : UnitCocycle f)
+    (D : qcohPseudofunctor.DescentData f) (i : ι') :
+    (c.pullFunctorObjTwistIso w D).hom.hom i = 𝟙 _ := (rfl)
+
+/-- The inverse components of the pullback-twist comparison are identities. -/
+@[simp]
+lemma pullFunctorObjTwistIso_inv_hom (c : UnitCocycle f)
+    (D : qcohPseudofunctor.DescentData f) (i : ι') :
+    (c.pullFunctorObjTwistIso w D).inv.hom i = 𝟙 _ := (rfl)
+
+/-- Pull a twisted trivialization back along a morphism of families. A cocycle equality can
+identify the pulled-back cocycle with the transition functions on the target family. -/
+def pullbackTwistOfTrivial (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) :
+    (qcohPseudofunctor.toDescentData f').obj ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj N) ≅
+      d.twist ((qcohPseudofunctor.toDescentData f').obj (𝟙_ (QuasicoherentSheaf S'))) := by
+  subst d
+  let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+  let P := DescentData.pullFunctor qcohPseudofunctor w
+  let D := (qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S))
+  let eUnit := (qcohPseudofunctor.toDescentData f').mapIso (qcohPseudofunctorPullbackUnitIso p)
+  exact (e.app N).symm ≪≫ P.mapIso eN ≪≫ c.pullFunctorObjTwistIso w D ≪≫
+    (c.pull w).twistIso ((e.app _).trans eUnit)
+
+/-- The component of the pulled-back trivialization is the pullback of the original component
+between the descent comparisons, followed by the tensor-unit comparison. -/
+@[simp]
+lemma pullbackTwistOfTrivial_hom_hom (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) (i : ι') :
+    let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+    (pullbackTwistOfTrivial w c d hd eN).hom.hom i =
+      (e.app N).inv.hom i ≫
+        (qcohPseudofunctor.map (p' i).op.toLoc).toFunctor.map (eN.hom.hom (α i)) ≫
+        (e.app (𝟙_ (QuasicoherentSheaf S))).hom.hom i ≫
+        (qcohPseudofunctor.map (f' i).op.toLoc).toFunctor.map
+          (qcohPseudofunctorPullbackUnitIso p).hom := by
+  subst d
+  simp only [pullbackTwistOfTrivial, Iso.trans_hom, Functor.mapIso_hom,
+    twistIso_hom_hom, DescentData.isoApp_hom, DescentData.comp_hom,
+    pullFunctorObjTwistIso_hom_hom, DescentData.pullFunctor_map_hom, Iso.symm_hom]
+  erw [Category.id_comp, Functor.mapIso_hom, Pseudofunctor.toDescentData_map_hom]
+  rfl
+
+/-- The inverse component applies the inverse tensor-unit and descent comparisons before the
+pullback of the inverse trivialization. -/
+@[simp]
+lemma pullbackTwistOfTrivial_inv_hom (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) (i : ι') :
+    let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+    (pullbackTwistOfTrivial w c d hd eN).inv.hom i =
+      (qcohPseudofunctor.map (f' i).op.toLoc).toFunctor.map
+          (qcohPseudofunctorPullbackUnitIso p).inv ≫
+        (e.app (𝟙_ (QuasicoherentSheaf S))).inv.hom i ≫
+        (qcohPseudofunctor.map (p' i).op.toLoc).toFunctor.map (eN.inv.hom (α i)) ≫
+        (e.app N).hom.hom i := by
+  subst d
+  simp only [pullbackTwistOfTrivial, Iso.trans_inv, Functor.mapIso_inv,
+    twistIso_inv_hom, DescentData.isoApp_inv, DescentData.comp_hom,
+    pullFunctorObjTwistIso_inv_hom, DescentData.pullFunctor_map_hom, Iso.symm_inv,
+    Category.assoc]
+  erw [Category.id_comp, Functor.mapIso_inv, Pseudofunctor.toDescentData_map_hom]
+  rfl
 
 end Pull
 
