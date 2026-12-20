@@ -427,7 +427,6 @@ theorem floorPairIncl_injective (a : Fin ϱ) : Injective (a.floorPairIncl (μ :=
   · exact congrArg _ (congrArg _ (Subsingleton.elim x y))
 
 /-- The indices in the range of `a.floorPairIncl` are those of the basis vectors of `V_a`. -/
-@[simp]
 theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
     i ∈ Set.range a.floorPairIncl ↔ (a : ℕ) ≤ splitFloor i := by
   rcases i with c | j | c <;> simp [floorPairIncl, Fin.ext_iff] <;> omega
