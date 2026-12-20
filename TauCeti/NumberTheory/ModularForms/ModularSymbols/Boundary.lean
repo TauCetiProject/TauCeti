@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
@@ -209,12 +210,12 @@ variable (R w) in
 `R`-divisors on the cusps. -/
 private noncomputable def divisorEval :
     R[OnePoint ℚ] →ₗ[R] homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
-  Finsupp.linearCombination R (evalCusp R w) ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
+  (MonoidAlgebra.basis _ R).constr R (evalCusp R w)
 
 @[simp]
 private theorem divisorEval_single (α : OnePoint ℚ) (r : R) :
     divisorEval R w (single α r) = r • evalCusp R w α := by
-  simp [divisorEval]
+  rw [divisorEval, basis_constr_single]
 
 private theorem divisorEval_divisorRep (hw : Even w) (g : SL(2, ℤ)) (D : R[OnePoint ℚ])
     (P : homogeneousSubmodule (Fin 2) R w) :
@@ -259,8 +260,8 @@ noncomputable def boundaryEval (hw : Even w) : ModularSymbols R Γ w →ₗ[R] R
 theorem boundaryEval_mk (hw : Even w) (D : degreeZero R) (P : homogeneousSubmodule (Fin 2) R w) :
     boundaryEval Γ hw (Coinvariants.mk _ (D ⊗ₜ[R] P)) =
       Finsupp.linearCombination R (fun α ↦ evalCusp R w α P) (MonoidAlgebra.coeff D.val) := by
-  simp [boundaryEval, divisorEval, Finsupp.linearCombination_apply, Finsupp.sum,
-    LinearMap.sum_apply]
+  simp [boundaryEval, divisorEval, Module.Basis.constr_apply, Finsupp.linearCombination_apply,
+    Finsupp.sum, LinearMap.sum_apply]
 
 /-- The functional `boundaryEval` sends `{α, β} ⊗ P` to `P(v_α) - P(v_β)`. -/
 theorem boundaryEval_symbol (hw : Even w) (α β : OnePoint ℚ)
