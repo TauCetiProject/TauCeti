@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.DetLine.St
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.DetLine
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing.DetLine
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
@@ -180,17 +180,10 @@ private theorem surjective_jetOperator_endModelRotation_comp_floerJetCoeff_copro
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ)).comp
             (CylinderSobolev.H1 V).subtypeL).coprod
-        (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)) := fun y ↦ by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
-    hv hvB
-  -- Multiplication by the inverse rotation followed by the rotation is the identity.
-  have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
-    hRot' hRot (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
-  obtain ⟨ξ, hξ⟩ := hDv (Lp.operatorMultiplication 2 (hRot'.toLp _) y)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hξ
-  refine ⟨(ξ, ()), ?_⟩
-  simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
-    DFunLike.congr_fun hinv y
+        (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)) := by
+  simp only [endModelRotation_eq]
+  exact ω.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero hHv hJq hv
+    (continuous_endUnitTangent q) (fst_endUnitTangent_sq_add_snd_sq q) hvB hDv
 
 /-- If `D_v` is onto, so is the operator of its coefficient field. -/
 private theorem surjective_jetOperator_floerJetCoeff (ω : SymplecticForm V)

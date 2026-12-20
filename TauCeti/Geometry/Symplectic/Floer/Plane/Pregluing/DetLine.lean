@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Kernel
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.DetLine
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing.DetLine
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -129,16 +129,11 @@ theorem surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ)).comp
             (CylinderSobolev.H1 V).subtypeL).coprod
-        (0 : Unit →L[ℝ] Lp V 2 stripMeasure)) := fun y ↦ by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
-  -- Multiplication by the inverse rotation followed by the rotation is the identity.
-  have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
-    hRot' hRot (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _)
-  obtain ⟨ξ, hξ⟩ := hDv (Lp.operatorMultiplication 2 (hRot'.toLp _) y)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hξ
-  refine ⟨(ξ, ()), ?_⟩
-  simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
-    DFunLike.congr_fun hinv y
+        (0 : Unit →L[ℝ] Lp V 2 stripMeasure)) := by
+  simp only [endRotation_def]
+  exact ω.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero hHv hJe hv
+    (c := fun ζ ↦ (Real.cos (2 * Real.pi * ζ.2), Real.sin (2 * Real.pi * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB hDv
 
 section Stabilizer
 

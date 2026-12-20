@@ -29,21 +29,22 @@ the centers (for the weight `TauCeti.Floer.movingEndsWeight`), `D_v : W^{1,2}(�
 the end datum `H_i(t) dt` along `v`, and `D_w` along a map `w` glued from `u` and `v` at the input
 end, such as the pre-glued map `w_R = preglueAffineEnd c_i a_i 0 x u v R`
 (`TauCeti.Floer.preglueAffineEnd`). For regular pieces it is
-`TauCeti.SymplecticForm.movingEndsInputDetLineEquiv`, for the band chart of the input end `i`
-(`TauCeti.Floer.movingEndBandChart` at the end `some i`) and its far-end transfer
-(`TauCeti.Floer.movingEndFarTransfer`). It takes as a hypothesis that the pregluing of the kernels
-followed by the projection `p ↦ p - Q (D_w p)` along a right inverse `Q` of `D_w` is a bijection
-`ker D_u × ker D_v ≃ ker D_w`, as it is along `w_R` for long necks and right inverses of bounded
-norm (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_`
+`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`, for the band chart of the input end `i`
+(`TauCeti.Floer.movingEndBandChart` at the end `some i`), its far-end transfer
+(`TauCeti.Floer.movingEndFarTransfer`) and the unit tangent of the input end
+(`TauCeti.Floer.movingEndsInputUnitTangent`). It takes as a hypothesis that the pregluing of the
+kernels followed by the projection `p ↦ p - Q (D_w p)` along a right inverse `Q` of `D_w` is a
+bijection `ker D_u × ker D_v ≃ ker D_w`, as it is along `w_R` for long necks and right inverses of
+bounded norm (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_`
 `associativity`).
 
 This file proves that for long necks this glued orientation is well defined
-(`eventually_forall_exists_pos_movingEndsInputDetLineEquiv_apply_eq_smul_of_associativity`, in the
-namespace `TauCeti.SymplecticForm`): for every bound `C₁` and every large `R`, the isomorphisms
+(`eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_associativity`, in
+the namespace `TauCeti.SymplecticForm`): for every bound `C₁` and every large `R`, the isomorphisms
 built from any two right inverses of `D_{w_R}` of norm at most `C₁` differ by a positive factor.
 It is the independence along a sphere with moving input ends pre-glued at an input end,
-`eventually_forall_exists_pos_movingEndsInputDetLineEquiv_apply_eq_smul_of_movingEnds` in the same
-namespace, for the configuration at `τ`:
+`eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds` in the
+same namespace, for the configuration at `τ`:
 
 * the configuration has nonzero scales, disjoint input discs and centers in the disc
   `|w| ≤ 2 exp (2π)`
@@ -58,9 +59,9 @@ a symplectic vector space.
 
 ## Main results
 
-* `eventually_forall_exists_pos_movingEndsInputDetLineEquiv_apply_eq_smul_of_associativity`, in the
-  namespace `TauCeti.SymplecticForm`: for long necks the glued orientation along the associativity
-  family pre-glued at an input end does not depend on the right inverse.
+* `eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_associativity`, in
+  the namespace `TauCeti.SymplecticForm`: for long necks the glued orientation along the
+  associativity family pre-glued at an input end does not depend on the right inverse.
 
 ## References
 
@@ -99,14 +100,15 @@ regular pieces. Fix a bound `C₁`. For every large gluing parameter `R` and any
 `Q` and `Q'` of the linearized operator `D_{w_R}` of `K_τ` along
 `w_R = preglueAffineEnd c_i a_i 0 x u v R` with `‖Q‖ ≤ C₁` and `‖Q'‖ ≤ C₁`, the gluing
 isomorphisms `det D_u ⊗ det D_v ≃ det D_{w_R}` built from `Q` and from `Q'`
-(`TauCeti.SymplecticForm.movingEndsInputDetLineEquiv` for the band chart and the far-end transfer
-of the input end `i` of the configuration at `τ`) differ by a positive factor, so they carry an
-orientation of `det D_u ⊗ det D_v` to the same orientation of `det D_{w_R}`. Here `h` and `h'` are
-the bijectivity of the kernel gluing maps along `Q` and `Q'`, which hold for every large `R`
+(`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv` for the band chart, the far-end transfer
+and the unit tangent of the input end `i` of the configuration at `τ`) differ by a positive factor,
+so they carry an orientation of `det D_u ⊗ det D_v` to the same orientation of `det D_{w_R}`. Here
+`h` and `h'` are the bijectivity of the kernel gluing maps along `Q` and `Q'`, which hold for every
+large `R`
 (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_associativity`).
 -/
 theorem
-    eventually_forall_exists_pos_movingEndsInputDetLineEquiv_apply_eq_smul_of_associativity
+    eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_associativity
     (ω : SymplecticForm V) (hL : 4 < L) (τ : ℝ) (i : Fin 3) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContDiff ℝ 2 (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ 2 (uncurry G))
@@ -226,10 +228,12 @@ theorem
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c' : ℝ, 0 < c' ∧ ∀ t,
-            movingEndsInputDetLineEquiv ω (Hv := fun p ↦ H i p.2)
+            rotationEndGluingDetLineEquiv ω (Hv := fun p ↦ H i p.2)
                 ((hHs i).comp (contDiff_fst.snd.prodMk contDiff_snd)) hJi
-                ((associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
-                  (L := L) (by linarith) τ).1 i)
+                (continuous_movingEndsInputUnitTangent _)
+                (fst_movingEndsInputUnitTangent_sq_add_snd_sq
+                  ((associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
+                    (L := L) (by linarith) τ).1 i))
                 (movingEndBandChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
                   (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) fun j _ ↦
                     (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
@@ -243,10 +247,12 @@ theorem
                     (L := L) (by linarith) τ).2.2 (some i))
                 hv hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ' h' t =
-              c' • movingEndsInputDetLineEquiv ω (Hv := fun p ↦ H i p.2)
+              c' • rotationEndGluingDetLineEquiv ω (Hv := fun p ↦ H i p.2)
                 ((hHs i).comp (contDiff_fst.snd.prodMk contDiff_snd)) hJi
-                ((associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
-                  (L := L) (by linarith) τ).1 i)
+                (continuous_movingEndsInputUnitTangent _)
+                (fst_movingEndsInputUnitTangent_sq_add_snd_sq
+                  ((associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
+                    (L := L) (by linarith) τ).1 i))
                 (movingEndBandChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
                   (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) fun j _ ↦
                     (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
@@ -265,7 +271,7 @@ theorem
       (by linarith) τ
   -- Beyond the height `max R₁ 2` of the input end `i` the family reads as `H_i(t) dt`, with the
   -- structures `J_i(t)`.
-  exact eventually_forall_exists_pos_movingEndsInputDetLineEquiv_apply_eq_smul_of_movingEnds
+  exact eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds
     ω ha hsep hout i (T₀ := max R₁ 2) (by positivity)
     (fun _ y hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (by linarith) τ
       (hH i) ((le_max_right R₁ 2).trans hw) y)
