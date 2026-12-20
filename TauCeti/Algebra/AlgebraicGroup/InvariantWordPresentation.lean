@@ -150,8 +150,7 @@ namespace InvariantWordAlgebra
 variable {m n : ℕ} {q : Γ →* Q}
 
 /-- The quotient map of the presentation. The type `InvariantWordAlgebra` is this quotient by
-definition. Only the lemmas `mk_surjective`, `mk_eq_mk` and `lift_mk` below use this, to apply the
-lemmas on `Ideal.Quotient.mkₐ`. -/
+definition. The map is private: it defines `ι` and proves the lemmas on `ι` and `lift`. -/
 private def mk (q : Γ →* Q) :
     MvPolynomial (Generator N φ hφ Γ) k →ₐ[k] InvariantWordAlgebra N φ hφ q :=
   Ideal.Quotient.mkₐ k (relIdeal N φ hφ q)
@@ -232,8 +231,8 @@ def substitute (t : Fin m → FreeGroup (Fin n)) :
     invariants N φ hφ m →ₐ[k] invariants N φ hφ n where
   toFun f := ⟨fun R x ↦ f.val R (FreeGroup.lift x ∘ t),
     fun a x ↦ (f.property.1 a _).trans <| congrArg (f.val _) <| funext fun i ↦
-      FreeGroup.map_lift ((points N φ hφ).map a).hom x (t i),
-    fun R g x ↦ (congrArg (f.val R) <| funext fun i ↦ (FreeGroup.map_lift
+      FreeGroup.hom_map_lift ((points N φ hφ).map a).hom x (t i),
+    fun R g x ↦ (congrArg (f.val R) <| funext fun i ↦ (FreeGroup.hom_map_lift
       (MulAut.conj (SemidirectProduct.inl g)).toMonoidHom x (t i)).symm).trans
         (f.property.2 R g _)⟩
   map_one' := rfl

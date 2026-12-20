@@ -74,9 +74,9 @@ theorem IsResiduallyFree.lift_eq_one_of_realize_noSolutionSentence
     (hw : FreeGroup (Fin 2) ⊨ group.noSolutionSentence S {w}) : FreeGroup.lift X w = 1 := by
   by_contra hne
   obtain ⟨φ, hφ⟩ := isResiduallyFree_iff_fin_two.1 h _ hne
-  exact hφ <| (FreeGroup.map_lift φ X w).trans <|
+  exact hφ <| (FreeGroup.hom_map_lift φ X w).trans <|
     (group.realize_noSolutionSentence_singleton S w).1 hw _
-      fun s hs => by rw [← FreeGroup.map_lift, hS s hs, map_one]
+      fun s hs => by rw [← FreeGroup.hom_map_lift, hS s hs, map_one]
 
 /-- **Triviality of a word as a universal sentence.** Let `X` be a tuple of a residually free
 group `G` whose relations are exactly the consequences of a finite set `S` of words, that
