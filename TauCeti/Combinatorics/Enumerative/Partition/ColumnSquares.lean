@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import Mathlib.Data.Fintype.Fin
+import TauCeti.Algebra.BigOperators.Finset.LayerCake
 
 /-!
 # Powers of column lengths of partitions
@@ -15,6 +17,9 @@ partition `μ` of `n` expresses `∑ⱼ (μ'ⱼ)²` as `n` plus twice the number
 distinct cells in a common column. The first `m` columns contain all such pairs exactly when
 at most one part exceeds `m`
 (`Nat.Partition.sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff`).
+Counting the cells of a common column by pairs of rows instead gives
+`∑ⱼ (μ'ⱼ)² = ∑_{i, i'} min μᵢ μ_{i'}`, a sum over ordered pairs of parts
+(`Nat.Partition.sum_map_sum_map_min_eq_sum_sq_conjugate_parts`).
 
 The power sums of the parts in `TauCeti.Combinatorics.Enumerative.Partition.Basic` give the
 following results for column lengths.
@@ -68,6 +73,28 @@ theorem sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff (m : ℕ) :
     apply Nat.choose_eq_zero_of_lt
     exact Nat.lt_succ_of_le ((Multiset.card_le_card
       (μ.parts.monotone_filter_right fun _ hi => lt_of_le_of_lt (Nat.le_add_right m k) hi)).trans h)
+
+/-- **Column squares as a sum of pairwise minima.** The sum of the squared column lengths of a
+partition `μ` is `∑_{i, i'} min μᵢ μ_{i'}`, summed over ordered pairs of parts: both sides count
+the triples of a column and two cells in it, one in row `i` and one in row `i'`. -/
+theorem sum_map_sum_map_min_eq_sum_sq_conjugate_parts :
+    (μ.parts.map fun i ↦ (μ.parts.map (min i)).sum).sum =
+      (μ.conjugate.parts.map (· ^ 2)).sum := by
+  have hbound : ∀ i ∈ μ.parts, i ≤ n := fun _ hi ↦ μ.le_of_mem_parts hi
+  rw [μ.sum_map_conjugate_parts (· ^ 2) (by simp) hbound]
+  -- Index the parts by the positions of a list, and count by layers.
+  obtain ⟨l, hl⟩ : ∃ l : List ℕ, μ.parts = l := ⟨_, (Multiset.coe_toList _).symm⟩
+  rw [hl] at hbound ⊢
+  simp only [Multiset.map_coe, Multiset.sum_coe, Multiset.filter_coe, Multiset.coe_card,
+    ← List.countP_eq_length_filter]
+  rw [← Fin.sum_univ_fun_getElem]
+  simp only [← Fin.sum_univ_fun_getElem l (min _)]
+  rw [sum_sum_min_eq_sum_sq_card_filter univ (fun i : Fin l.length ↦ l[(i : ℕ)]) n
+    fun i _ ↦ hbound _ (Multiset.mem_coe.2 (List.getElem_mem _))]
+  refine sum_congr rfl fun a _ ↦ ?_
+  have h := List.countP_ofFn (fun i : Fin l.length ↦ l[(i : ℕ)]) (fun b ↦ decide (a < b))
+  rw [List.ofFn_getElem] at h
+  simp only [h, decide_eq_true_eq]
 
 /-- **The regular Jordan type.** For every exponent `k ≠ 1`, the sum of the `k`-th powers of the
 parts of the conjugate partition equals `n` exactly for the one-row partition `(n)`. -/

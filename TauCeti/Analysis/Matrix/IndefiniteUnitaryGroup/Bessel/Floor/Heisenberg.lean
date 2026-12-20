@@ -16,6 +16,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.Complex
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.Logic.Function.Extend
@@ -512,20 +513,9 @@ theorem mul_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
       (mem_floorFixingSubgroup ϱ T).1 hs i (.inl a) (by simp)
   have hs_vec : M *ᵥ Function.extend Subtype.val p.1 0 =
       Function.extend Subtype.val
-        (M.toBlock (a + 1 ≤ splitFloor ·) (a + 1 ≤ splitFloor ·) *ᵥ p.1) 0 := by
-    rw [Matrix.mulVec_extend_zero Subtype.val_injective]
-    have hcomp : (M.submatrix id Subtype.val *ᵥ p.1) ∘ Subtype.val =
-        M.toBlock (a + 1 ≤ splitFloor ·) (a + 1 ≤ splitFloor ·) *ᵥ p.1 := by
-      ext i
-      rw [Function.comp_apply, ← Matrix.submatrix_mulVec_apply, Matrix.toBlock]
-    rw [← hcomp]
-    refine (Function.extend_comp_eq_of_forall_notMem_range fun i hi ↦ ?_).symm
-    have hni : ¬ a + 1 ≤ splitFloor i := fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
-    rw [Matrix.mulVec_apply_eq_sum]
-    exact Finset.sum_eq_zero fun j _ ↦ by
-      rw [Matrix.submatrix_apply, id_eq]
-      dsimp only [M]
-      rw [apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le hs hni j.property, zero_mul]
+        (M.toBlock (a + 1 ≤ splitFloor ·) (a + 1 ≤ splitFloor ·) *ᵥ p.1) 0 :=
+    mulVec_extend_val_zero_of_apply_eq_zero (M := M)
+      (fun i j hi hj ↦ apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le hs hi hj) p.1
   rw [floorHeisenbergParam, hT.mul_floorHeisenbergElement P.τ_add_star a hs_ea]
   congr 1
   exact floorHeisenbergElement_congr hT P.τ_add_star a _ _ _ _ hs_vec rfl
@@ -815,7 +805,7 @@ theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
       splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0) =
       star (Function.extend Subtype.val p.1 0) ⬝ᵥ
         splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0 :=
-    (isHermitian_splitGram hT).star_dotProduct_mulVec_comm _ _
+    (isHermitian_hyperbolicGram hT).star_dotProduct_mulVec_comm _ _
   have hstar_half : star (2 : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by norm_num
   simp only [AddSubgroup.coe_add, AddSubgroup.coe_neg, Prod.snd_neg,
     HermitianPlace.coe_imaginaryAxisEquiv, HermitianPlace.coe_floorSkewPairing,

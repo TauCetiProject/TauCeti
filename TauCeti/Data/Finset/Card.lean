@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Density
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Rat.Cast.Order
 
 /-!
@@ -18,7 +21,10 @@ import Mathlib.Data.Rat.Cast.Order
 
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
-
+* `Finset.card_compl_of_card_eq`: in a finite type with `m + n` elements, the complement of an
+  `m`-element finset has `n` elements.
+* `Equiv.card_image_comp_inl`: the left block of a bijection `e : α ⊕ β ≃ γ` occupies
+  `Fintype.card α` elements of `γ`.
 * `Finset.card_filter_eq_of_forall_ne`: two maps on a finite type whose fibers over every value
   other than `c` have equal cardinalities also have fibers of equal cardinality over `c`.
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
@@ -59,11 +65,19 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
+  contains `b` has even size.
+* `Finset.even_card_filter_image_erase_eq` and `Finset.odd_card_filter_image_erase_eq_iff`:
+  a self-map of a finite type has an odd number of points whose removal leaves exactly the values
+  other than `b` exactly when it is injective. This is the door count of Sperner's lemma.
 * `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
   `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
   meeting `f a`.
 * `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
   are disjoint pairs of points misses both points of some pair.
+* `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
+  `I : α ↪ β` of finite types, the complement of the image of `I` consists of the
+  `Fintype.card β - Fintype.card α` elements off the range of `I`.
 -/
 
 public section
@@ -77,6 +91,17 @@ theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
     (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
   rw [← nnratCast_dens]
   exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
+
+/-- In a finite type with `m + n` elements, the complement of an `m`-element finset has `n`
+elements. -/
+theorem card_compl_of_card_eq {α : Type*} [Fintype α] [DecidableEq α] {m n : ℕ} {s : Finset α}
+    (hα : Fintype.card α = m + n) (h : #s = m) : #sᶜ = n := by
+  rw [card_compl, hα, h, Nat.add_sub_cancel_left]
+
+/-- The left block of a bijection `e : α ⊕ β ≃ γ` occupies `Fintype.card α` elements of `γ`. -/
+theorem _root_.Equiv.card_image_comp_inl {α β γ : Type*} [Fintype α] [DecidableEq γ]
+    (e : α ⊕ β ≃ γ) : #(univ.image (e ∘ Sum.inl)) = Fintype.card α := by
+  rw [card_image_of_injective _ (e.injective.comp Sum.inl_injective), card_univ]
 
 /-- If two maps on a finite type take every value other than `c` equally often, then they also
 take the value `c` equally often. -/
@@ -289,6 +314,63 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
 
+/-- A subset of a pair `{a, b}` of distinct elements that contains `a` exactly when it contains `b`
+has even size: it is empty or the whole pair. -/
+theorem even_card_of_subset_pair {α : Type*} [DecidableEq α] {a b : α} {D : Finset α}
+    (hab : a ≠ b) (hD : D ⊆ {a, b}) (h : a ∈ D ↔ b ∈ D) : Even #D := by
+  by_cases ha : a ∈ D
+  · rw [Subset.antisymm hD (insert_subset ha (singleton_subset_iff.2 (h.1 ha))), card_pair hab]
+    exact even_two
+  · rw [eq_empty_of_forall_notMem (s := D) fun x hx => by
+      rcases mem_insert.1 (hD hx) with rfl | hx'
+      · exact ha hx
+      · exact ha (h.2 (mem_singleton.1 hx' ▸ hx))]
+    simp
+
+/-- A self-map of a finite type that is not injective has an even number of points whose removal
+leaves exactly the values other than `b`: none, or the two points of its only collision. -/
+theorem even_card_filter_image_erase_eq {α : Type*} [Fintype α] [DecidableEq α] {f : α → α}
+    {b : α} (hinj : ¬Function.Injective f) :
+    Even #{t | (univ.erase t).image f = univ.erase b} := by
+  obtain ⟨x, y, hfxy, hxy⟩ : ∃ x y, f x = f y ∧ x ≠ y := by
+    simpa [Function.Injective] using hinj
+  -- removing a point of a colliding pair does not change the image
+  have himg (x y : α) (hxy : x ≠ y) (hf : f x = f y) :
+      (univ.erase x).image f = univ.image f := by
+    refine (image_subset_image (erase_subset _ _)).antisymm fun z hz => ?_
+    obtain ⟨w, -, rfl⟩ := mem_image.1 hz
+    by_cases hw : w = x
+    · subst hw
+      exact mem_image.2 ⟨y, mem_erase.2 ⟨hxy.symm, mem_univ _⟩, hf.symm⟩
+    · exact mem_image_of_mem f (mem_erase.2 ⟨hw, mem_univ _⟩)
+  set D : Finset α := {t | (univ.erase t).image f = univ.erase b}
+  -- removing any other point leaves a collision, so too few values
+  have hD : D ⊆ {x, y} := fun t ht => by
+    simp only [D, mem_filter, mem_univ, true_and] at ht
+    by_contra htxy
+    simp only [mem_insert, mem_singleton, not_or] at htxy
+    have hcard := congrArg card ht
+    rw [card_erase_of_mem (mem_univ _), ← card_erase_of_mem (mem_univ t)] at hcard
+    exact hxy (card_image_iff.1 hcard (by simp [Ne.symm htxy.1]) (by simp [Ne.symm htxy.2]) hfxy)
+  have hxyD : x ∈ D ↔ y ∈ D := by
+    simp only [D, mem_filter, mem_univ, true_and, himg x y hxy hfxy, himg y x hxy.symm hfxy.symm]
+  exact even_card_of_subset_pair hxy hD hxyD
+
+/-- A self-map of a finite type has an odd number of points whose removal leaves exactly the values
+other than `b` exactly when it is injective; it then has one, the point mapped to `b`. -/
+theorem odd_card_filter_image_erase_eq_iff {α : Type*} [Fintype α] [DecidableEq α] (f : α → α)
+    (b : α) : Odd #{t | (univ.erase t).image f = univ.erase b} ↔ Function.Injective f := by
+  refine ⟨fun hodd => by_contra fun hinj =>
+    Nat.not_odd_iff_even.2 (even_card_filter_image_erase_eq hinj) hodd, fun hinj => ?_⟩
+  have hsurj := Finite.injective_iff_surjective.1 hinj
+  obtain ⟨a, ha⟩ := hsurj b
+  rw [card_eq_one.2 ⟨a, ?_⟩]
+  · exact odd_one
+  ext t
+  simp only [mem_filter, mem_univ, true_and, mem_singleton, image_erase hinj,
+    image_univ_of_surjective hsurj, erase_inj _ (mem_univ _)]
+  exact ⟨fun h => hinj (h.trans ha.symm), fun h => h ▸ ha⟩
+
 /-- If every element of `f a` lies in `f b` for at most `t` elements `b` of `s`, and `a ∈ s`, then
 at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b` meeting `f a`. -/
 theorem card_filter_ne_and_not_disjoint_le {α β : Type*} [DecidableEq α] [DecidableEq β]
@@ -356,6 +438,22 @@ theorem two_mul_card_filter_eq_true (c : V → Bool) (f : V ≃ V) (h : ∀ v, c
   simp
 
 end BoolFibres
+
+section ComplMapUniv
+
+variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+
+/-- The elements off the image of `I` are the complement of the image of `I`. -/
+theorem mem_compl_map_univ_iff {I : α ↪ β} {m : β} :
+    m ∈ (univ.map I)ᶜ ↔ m ∉ Set.range I := by
+  simp
+
+/-- There are `Fintype.card β - Fintype.card α` elements off the image of `I`. -/
+theorem card_compl_map_univ (I : α ↪ β) :
+    #(univ.map I)ᶜ = Fintype.card β - Fintype.card α := by
+  rw [card_compl, card_map, card_univ]
+
+end ComplMapUniv
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq β] {f : ι → β}
 

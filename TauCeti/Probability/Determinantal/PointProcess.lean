@@ -48,6 +48,8 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 * `TauCeti.IsDeterminantal.ae_re_apply_self_nonneg`: with one index, the diagonal `K x x` has
   nonnegative real part at almost every point.
 * `TauCeti.IsDeterminantal.map`: the law of a determinantal point process is determinantal.
+* `TauCeti.isDeterminantal_map_iff`: a measurable point process is determinantal exactly when its
+  law is.
 * `TauCeti.IsDeterminantal.lintegral_count`: the expected count of a bounded window is
   `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.integral_count`: the expected count in real form.
@@ -282,6 +284,23 @@ theorem map (h : IsDeterminantal P N K μ) : IsDeterminantal (P.map N) id K μ w
   lintegral_factorialCountMoment B c hB hBc hd := by
     rw [← h.lintegral_factorialCountMoment B c hB hBc hd]
     exact lintegral_map (PointMeasure.measurable_factorialCountMoment hB c) h.measurable
+
+end IsDeterminantal
+
+/-- **Determinantality is a property of the law.** A measurable point process `N` is determinantal
+with kernel `K` with respect to `μ` exactly when its law, as a measure on point measures, is
+determinantal for the identity with the same kernel. -/
+theorem isDeterminantal_map_iff {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜}
+    {μ : Measure S} (hN : Measurable N) :
+    IsDeterminantal (P.map N) id K μ ↔ IsDeterminantal P N K μ := by
+  refine ⟨fun h ↦ ⟨hN, h.measurable_kernel, h.ae_det_nonneg, fun B c hB hBc hd ↦ ?_⟩,
+    fun h ↦ h.map⟩
+  rw [← h.lintegral_factorialCountMoment B c hB hBc hd]
+  exact (lintegral_map (PointMeasure.measurable_factorialCountMoment hB c) hN).symm
+
+namespace IsDeterminantal
+
+variable {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
 
 /-- A determinantal point process with kernel `K` is determinantal with every measurable kernel
 `K'` whose kernel determinants agree with those of `K` at almost every tuple. -/

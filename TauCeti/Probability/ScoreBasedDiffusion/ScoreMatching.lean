@@ -63,9 +63,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ₀ : Measure (EuclideanS
 
 /-- **Time-integrated denoising score matching.** Let `X` have law `μ₀`, let `Z` be a standard
 Gaussian vector independent of `X`, both measurable, and let `Y_t = c t • X + s t • Z` for
-measurable signal and noise levels `c s : T → ℝ`. For every measure `ν` of times, every measurable
-weight `w` and every measurable score model `F`, the weighted denoising objective
-`∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) + (s t)⁻¹ • Z‖ₑ² ∂P ∂ν` is the weighted explicit objective
+measurable signal and noise levels `c s : T → ℝ`. For every measure `ν` of times, every almost
+everywhere measurable weight `w` and every measurable score model `F`, the weighted denoising
+objective `∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) + (s t)⁻¹ • Z‖ₑ² ∂P ∂ν` is the weighted explicit objective
 `∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) - ∇ log p_t (Y_t)‖ₑ² ∂P ∂ν` plus the weighted constant
 `∫⁻ t, w t * (d / (s t)² - E ‖∇ log p_t (Y_t)‖²) ∂ν`, where `d` is the dimension and
 `∇ log p_t` is `TauCeti.Probability.noisyScore μ₀ (c t) (s t)`, the score of the Gaussian-smoothed
@@ -77,7 +77,7 @@ equally to both objectives and nothing to the constant, by the conventions `0⁻
 theorem _root_.ProbabilityTheory.HasLaw.weighted_dsm_eq_weighted_esm_add (hX : HasLaw X μ₀ P)
     (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
     (hZm : Measurable Z) (ν : Measure T) {c s : T → ℝ} (hc : Measurable c) (hs : Measurable s)
-    {w : T → ℝ≥0∞} (hw : Measurable w)
+    {w : T → ℝ≥0∞} (hw : AEMeasurable w ν)
     {F : T × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hF : Measurable F) :
     ∫⁻ t, w t * ∫⁻ ω, ‖F (t, c t • X ω + s t • Z ω) + (s t)⁻¹ • Z ω‖ₑ ^ 2 ∂P ∂ν =
       ∫⁻ t, w t * ∫⁻ ω, ‖F (t, c t • X ω + s t • Z ω) -
@@ -86,13 +86,16 @@ theorem _root_.ProbabilityTheory.HasLaw.weighted_dsm_eq_weighted_esm_add (hX : H
         ∫ ω, ‖noisyScore μ₀ (c t) (s t) (c t • X ω + s t • Z ω)‖ ^ 2 ∂P) ∂ν := by
   have := hZ.isProbabilityMeasure
   have : IsFiniteMeasure μ₀ := hX.isFiniteMeasure_iff.1 inferInstance
-  rw [← lintegral_add_left]
-  · refine lintegral_congr fun t ↦ ?_
-    rw [← mul_add]
-    exact congrArg (w t * ·) (hX.lintegral_dsm_eq_lintegral_esm_add (f := fun y ↦ F (t, y)) hZ
-      hXZ hXm hZm (hF.comp measurable_prodMk_left))
-  · exact hw.mul (Measurable.lintegral_prod_right' (f := fun q : T × Ω ↦
+  have hesm : AEMeasurable (fun t ↦ w t * ∫⁻ ω, ‖F (t, c t • X ω + s t • Z ω) -
+      noisyScore μ₀ (c t) (s t) (c t • X ω + s t • Z ω)‖ₑ ^ 2 ∂P) ν :=
+    hw.mul (Measurable.lintegral_prod_right' (f := fun q : T × Ω ↦
       ‖F (q.1, c q.1 • X q.2 + s q.1 • Z q.2) -
-        noisyScore μ₀ (c q.1) (s q.1) (c q.1 • X q.2 + s q.1 • Z q.2)‖ₑ ^ 2) (by fun_prop))
+        noisyScore μ₀ (c q.1) (s q.1) (c q.1 • X q.2 + s q.1 • Z q.2)‖ₑ ^ 2)
+      (by fun_prop)).aemeasurable
+  rw [← lintegral_add_left' hesm]
+  refine lintegral_congr fun t ↦ ?_
+  rw [← mul_add]
+  exact congrArg (w t * ·) (hX.lintegral_dsm_eq_lintegral_esm_add (f := fun y ↦ F (t, y)) hZ
+    hXZ hXm hZm (hF.comp measurable_prodMk_left))
 
 end TauCeti.Probability

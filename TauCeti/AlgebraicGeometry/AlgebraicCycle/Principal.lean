@@ -130,7 +130,7 @@ lemma map_height_div_of_isIso {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetheri
   ext x
   obtain ⟨w, rfl⟩ := f.surjective x
   rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, div_apply, div_apply, Units.coe_map]
-  refine Eq.trans ?_ (Scheme.ord_functionFieldMap (inv f) _ _).symm
+  refine Eq.trans ?_ ((inv f).ord_functionFieldMap_of_isIso_stalkMap _).symm
   exact congrArg _ (Scheme.hom_inv_apply (asIso f) w).symm
 
 /-- On a Noetherian integral scheme, the principal cycle of a rational function is the principal

@@ -239,7 +239,7 @@ theorem ae_forall_lt_hittingAfter_of_ae_cycleOccupation {p : α → Prop}
   refine (ae_restrict_iff'
     (measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi)).mp ?_
   refine ae_of_ae_map (measurable_pi_apply n).aemeasurable ?_
-  rw [cycleOccupation_def] at hp
+  rw [cycleOccupation_eq_occupationMeasure, Measure.occupationMeasure_def] at hp
   exact ae_mono (Measure.le_sum _ n) hp
 
 /-- Functions that agree almost everywhere for the cycle occupation measure at `x` have almost
@@ -315,7 +315,8 @@ theorem IsRecurrent.integral_cycleSum (hx : κ.IsRecurrent x) {h : α → E}
   set P := markovChainLaw (Measure.dirac x) κ
   set A : ℕ → Set (ℕ → α) := fun n => {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}
   set ν : ℕ → Measure α := fun n => (P.restrict (A n)).map fun w => w n
-  have hcyc : κ.cycleOccupation x = Measure.sum ν := cycleOccupation_def κ x
+  have hcyc : κ.cycleOccupation x = Measure.sum ν :=
+    (cycleOccupation_eq_occupationMeasure κ x).trans (Measure.occupationMeasure_def _ _ _)
   have hA : ∀ n, MeasurableSet (A n) := fun n =>
     measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi
   have hhν : ∀ n, AEStronglyMeasurable h (ν n) := fun n =>
