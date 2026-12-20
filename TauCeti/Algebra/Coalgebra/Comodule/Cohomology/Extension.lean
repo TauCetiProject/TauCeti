@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Functor
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Homology.Ext.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # The cohomology class of an extension of comodules
@@ -27,12 +26,10 @@ example in Donkin's criterion for good filtrations.
 
 ## Main definitions
 
-* `TauCeti.ComoduleCat.linearHomFunctor`: the functor `V ↦ Hom_R(W, V)`.
 * `TauCeti.Comodule.Cohomology.extensionClass`: the cohomology class of an extension.
 
 ## Main results
 
-* `TauCeti.ComoduleCat.shortExact_map_linearHomFunctor`: the functor `Hom_R(W, -)` is exact.
 * `TauCeti.Comodule.Cohomology.extensionClass_eq_zero_iff`: an extension splits if and only if its
   class is zero.
 * `TauCeti.Comodule.Cohomology.nonempty_splitting_of_isZero_cohomology`: every extension of `W` by
@@ -58,84 +55,11 @@ namespace TauCeti
 
 attribute [local instance] Comodule.linearHom
 
-namespace ComoduleCat
-
-variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
-
-/-- The functor `V ↦ Hom_R(W, V)` on comodules over a commutative Hopf algebra, for a comodule `W`
-that is finite and projective over the base. -/
--- Expose the carrier, because the statements below speak about linear maps `W → V`.
-@[expose, implicit_reducible]
-noncomputable def linearHomFunctor (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W]
-    [Module.Projective R W] : ComoduleCat.{u, v, x} R H ⥤ ComoduleCat.{u, v, max w x} R H where
-  obj V := of R H (W →ₗ[R] V)
-  map f := ofHom (R := R) (C := H) (Comodule.Hom.linearHomPostcomp (M := W) f)
-  map_id _ := Comodule.Hom.linearHomPostcomp_id
-  map_comp f g := Comodule.Hom.linearHomPostcomp_comp f g
-
-variable (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W] [Module.Projective R W]
-
-/-- The functor `V ↦ Hom_R(W, V)` acts by postcomposition. -/
-theorem linearHomFunctor_map_apply {V V' : ComoduleCat.{u, v, x} R H} (f : V ⟶ V')
-    (q : W →ₗ[R] V) : (linearHomFunctor W).map f q = f.toLinearMap ∘ₗ q :=
-  Comodule.Hom.linearHomPostcomp_apply (M := W) f q
-
-private theorem linearHomFunctor_map_apply_apply {V V' : ComoduleCat.{u, v, x} R H} (f : V ⟶ V')
-    (q : W →ₗ[R] V) (w : W) : (show W →ₗ[R] V' from (linearHomFunctor W).map f q) w = f (q w) :=
-  LinearMap.congr_fun (linearHomFunctor_map_apply W f q) w
-
-instance : (linearHomFunctor.{u, v, w, x} W).Additive where
-  map_add {V V' f g} := by
-    apply Comodule.Hom.ext
-    intro q
-    refine LinearMap.ext fun w ↦ (linearHomFunctor_map_apply_apply W (f + g) q w).trans ?_
-    exact (congrArg₂ (· + ·) (linearHomFunctor_map_apply_apply W f q w)
-      (linearHomFunctor_map_apply_apply W g q w)).symm
-
-/-- The functor `V ↦ Hom_R(W, V)` is exact if `W` is finite and projective over the base. -/
-theorem shortExact_map_linearHomFunctor [Module.Flat R H]
-    {S : ShortComplex (ComoduleCat.{u, v, x} R H)} (hS : S.ShortExact) :
-    (S.map (linearHomFunctor W)).ShortExact := by
-  have hf := hS.comoduleCat_injective_f
-  have hfg := S.comoduleCat_exact_iff_function_exact.mp hS.exact
-  refine shortComplex_shortExact _ (fun q ↦ ⟨fun hq ↦ ?_, ?_⟩) (fun q q' hq ↦ ?_)
-    (Comodule.Hom.linearHomPostcomp_surjective (M := W) S.g hS.comoduleCat_surjective_g)
-  · -- A linear map killed by `g` factors through the injective map `f`.
-    let q₂ : W →ₗ[R] S.X₂ := q
-    have hq' (w : W) : q₂ w ∈ LinearMap.range S.f.toLinearMap :=
-      (hfg _).mp ((linearHomFunctor_map_apply_apply W S.g q₂ w).symm.trans
-        (LinearMap.congr_fun (f := show W →ₗ[R] S.X₃ from (linearHomFunctor W).map S.g q₂) hq w))
-    refine ⟨LinearMap.codRestrictOfInjective q₂ S.f.toLinearMap hf hq', LinearMap.ext fun w ↦ ?_⟩
-    exact (linearHomFunctor_map_apply_apply W S.f _ w).trans
-      (LinearMap.codRestrictOfInjective_comp_apply ..)
-  · rintro ⟨q₁, rfl⟩
-    refine LinearMap.ext fun w ↦ (linearHomFunctor_map_apply_apply W S.g _ w).trans ?_
-    exact (congrArg S.g (linearHomFunctor_map_apply_apply W S.f q₁ w)).trans ((hfg _).mpr ⟨_, rfl⟩)
-  · refine LinearMap.ext fun w ↦ hf ?_
-    exact (linearHomFunctor_map_apply_apply W S.f q w).symm.trans
-      ((LinearMap.congr_fun (f := show W →ₗ[R] S.X₂ from (linearHomFunctor W).map S.f q) hq w).trans
-        (linearHomFunctor_map_apply_apply W S.f q' w))
-
-end ComoduleCat
-
 namespace Comodule.Cohomology
 
 variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
 variable {S : ShortComplex (ComoduleCat.{u, v, max v w} R H)} (hS : S.ShortExact)
 variable [Module.Finite R S.X₃] [Module.Projective R S.X₃]
-
-omit [Module.Flat R H] in
-/-- The identity of `W`, as an invariant vector of `Hom_R(W, W)`. -/
-noncomputable def fixedId (W : ComoduleCat.{u, v, max v w} R H) [Module.Finite R W]
-    [Module.Projective R W] : fixedSubcomodule R H ((ComoduleCat.linearHomFunctor W).obj W) :=
-  (fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := W)).symm (Hom.id R H W)
-
-omit [Module.Flat R H] in
-/-- The invariant vector `fixedId W` is the identity map of `W`. -/
-@[simp]
-theorem coe_fixedId (W : ComoduleCat.{u, v, max v w} R H) [Module.Finite R W]
-    [Module.Projective R W] : (fixedId W).val = (LinearMap.id : W →ₗ[R] W) :=
-  (fixedLinearHomEquiv_symm_coe (Hom.id R H W)).trans (Hom.id_toLinearMap ..)
 
 /-- The **cohomology class of an extension** `0 → V → M → W → 0` of comodules, with `W` finite and
 projective over the base. It is the image of the identity of `W` under the connecting map
@@ -146,29 +70,56 @@ noncomputable def extensionClass :
     ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
       (fixedId S.X₃))
 
+/-- The class of an extension is the connecting image of the identity. -/
+theorem extensionClass_def :
+    extensionClass hS = (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
+      ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
+        (fixedId S.X₃)) :=
+  (rfl)
+
+omit [Module.Finite R S.X₃] [Module.Projective R S.X₃] in
+/-- The connecting image of a morphism from a finite projective comodule is zero precisely
+when the morphism lifts through the surjection. -/
+theorem δ_fixedLinearHomEquiv_symm_eq_zero_iff (W : ComoduleCat.{u, v, max v w} R H)
+    [Module.Finite R W] [Module.Projective R W] (c : W ⟶ S.X₃) :
+    (δ (ComoduleCat.shortExact_map_linearHomFunctor W hS) 0 1 rfl).hom
+      ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor W).obj S.X₃)).inv.hom
+        ((fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c)) = 0 ↔
+      ∃ b : W ⟶ S.X₂, b ≫ S.g = c := by
+  refine (δ_zero_eq_zero_iff (ComoduleCat.shortExact_map_linearHomFunctor W hS)
+    ((fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c)).trans ?_
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₂) y, ?_⟩
+    have he : S.g.toLinearMap ∘ₗ (y.val : W →ₗ[R] S.X₂) = c.toLinearMap := by
+      calc
+        _ = _ := (ComoduleCat.linearHomFunctor_map_apply W S.g y.val).symm
+        _ = _ := (Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor W)).g y).symm
+        _ = _ := congrArg Subtype.val hy
+        _ = _ := fixedLinearHomEquiv_symm_coe c
+    apply ComoduleCat.hom_ext R H
+    intro w
+    rw [ComoduleCat.comp_apply]
+    have hb := LinearMap.congr_fun (fixedLinearHomEquiv_toLinearMap y) w
+    exact (congrArg S.g hb).trans (LinearMap.congr_fun he w)
+  · rintro ⟨b, rfl⟩
+    refine ⟨(fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₂)).symm b,
+      Subtype.ext ?_⟩
+    calc
+      _ = _ := Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor W)).g _
+      _ = _ := congrArg ((ComoduleCat.linearHomFunctor W).map S.g)
+        (fixedLinearHomEquiv_symm_coe b)
+      _ = _ := ComoduleCat.linearHomFunctor_map_apply W S.g b.toLinearMap
+      _ = (b ≫ S.g).toLinearMap := LinearMap.ext fun w ↦
+        (ComoduleCat.comp_apply R H b S.g w).symm
+      _ = _ := (fixedLinearHomEquiv_symm_coe (b ≫ S.g)).symm
+
 /-- **An extension of comodules splits if and only if its cohomology class is zero.** -/
 theorem extensionClass_eq_zero_iff : extensionClass hS = 0 ↔ Nonempty S.Splitting := by
-  refine (δ_zero_eq_zero_iff (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS)
-    (fixedId S.X₃)).trans ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨s⟩ ↦ ?_⟩
-  · -- An invariant linear map `W → M` over the identity is an equivariant section.
-    let s : S.X₃ ⟶ S.X₂ := fixedLinearHomEquiv (R := R) (H := H) (M := S.X₃) (N := S.X₂) y
-    refine ⟨ShortComplex.Splitting.ofExactOfSection S hS.exact s (Comodule.Hom.ext fun w ↦ ?_)
-      hS.mono_f⟩
-    have h : S.g.toLinearMap ∘ₗ (show S.X₃ →ₗ[R] S.X₂ from y.val) = LinearMap.id :=
-      (ComoduleCat.linearHomFunctor_map_apply S.X₃ S.g y.val).symm.trans
-        ((Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor S.X₃)).g y).symm.trans
-          ((congrArg Subtype.val hy).trans (coe_fixedId S.X₃)))
-    have hs : s.toLinearMap = y.val := fixedLinearHomEquiv_toLinearMap y
-    exact (congrArg S.g (LinearMap.congr_fun hs w)).trans (LinearMap.congr_fun h w)
-  · have h : S.g.toLinearMap ∘ₗ s.s.toLinearMap = LinearMap.id :=
-      LinearMap.ext fun w ↦ congrArg (fun g : S.X₃ ⟶ S.X₃ ↦ g w) s.s_g
-    refine ⟨(fixedLinearHomEquiv (R := R) (H := H) (M := S.X₃) (N := S.X₂)).symm s.s,
-      Subtype.ext ?_⟩
-    refine (Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor S.X₃)).g _).trans ?_
-    refine (congrArg ((ComoduleCat.linearHomFunctor S.X₃).map S.g)
-      (fixedLinearHomEquiv_symm_coe s.s)).trans ?_
-    exact (ComoduleCat.linearHomFunctor_map_apply S.X₃ S.g s.s.toLinearMap).trans
-      (h.trans (coe_fixedId S.X₃).symm)
+  rw [extensionClass_def, fixedId_def]
+  refine (δ_fixedLinearHomEquiv_symm_eq_zero_iff hS S.X₃ (𝟙 S.X₃)).trans ?_
+  exact ⟨fun ⟨s, hs⟩ ↦ ⟨ShortComplex.Splitting.ofExactOfSection S hS.exact s hs hS.mono_f⟩,
+    fun ⟨s⟩ ↦ ⟨s.s, s.s_g⟩⟩
 
 include hS in
 /-- If `H¹(H, Hom_R(W, V)) = 0`, then every extension of `W` by `V` splits. -/
@@ -185,19 +136,9 @@ to a morphism `W → M`. -/
 theorem exists_comp_eq_of_isZero_cohomology (W : ComoduleCat.{u, v, max v w} R H)
     [Module.Finite R W] [Module.Projective R W]
     (h : IsZero (cohomology.{u, v, max v w} R H ((ComoduleCat.linearHomFunctor W).obj S.X₁) 1))
-    (c : W ⟶ S.X₃) : ∃ b : W ⟶ S.X₂, b ≫ S.g = c := by
-  let z : fixedSubcomodule R H ((ComoduleCat.linearHomFunctor W).obj S.X₃) :=
-    (fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c
-  obtain ⟨y, hy⟩ := (δ_zero_eq_zero_iff (ComoduleCat.shortExact_map_linearHomFunctor W hS) z).mp
+    (c : W ⟶ S.X₃) : ∃ b : W ⟶ S.X₂, b ≫ S.g = c :=
+  (δ_fixedLinearHomEquiv_symm_eq_zero_iff hS W c).mp
     ((ModuleCat.isZero_iff_subsingleton.mp h).elim _ _)
-  let b : W ⟶ S.X₂ := fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₂) y
-  have hb : b.toLinearMap = y.val := fixedLinearHomEquiv_toLinearMap y
-  have hg : S.g.toLinearMap ∘ₗ (show W →ₗ[R] S.X₂ from y.val) = c.toLinearMap :=
-    (ComoduleCat.linearHomFunctor_map_apply W S.g y.val).symm.trans
-      ((Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor W)).g y).symm.trans
-        ((congrArg Subtype.val hy).trans (fixedLinearHomEquiv_symm_coe c)))
-  exact ⟨b, Comodule.Hom.ext fun w ↦
-    (congrArg S.g (LinearMap.congr_fun hb w)).trans (LinearMap.congr_fun hg w)⟩
 
 open Abelian in
 /-- **If `H¹(H, Hom_R(W, V)) = 0`, then `Ext¹(W, V) = 0`** in the category of comodules. -/
@@ -210,10 +151,8 @@ theorem subsingleton_ext_one_of_isZero_cohomology (V W : ComoduleCat.{u, v, max 
   have hT := injectiveCokernelSequence_shortExact V
   have : Injective (injectiveCokernelSequence V).X₂ :=
     inferInstanceAs (Injective (Injective.under V))
-  obtain ⟨c, hc⟩ := Ext.covariant_sequence_exact₁ W hT α (Ext.eq_zero_of_injective _) (zero_add 1)
-  obtain ⟨c, rfl⟩ := Ext.homEquiv₀.symm.surjective c
+  obtain ⟨c, rfl⟩ := hT.exists_mk₀_comp_extClass_eq α
   obtain ⟨b, hb⟩ := exists_comp_eq_of_isZero_cohomology.{u, v, max u w} hT W h c
-  rw [← hc]
   exact (hT.mk₀_comp_extClass_eq_zero_iff c).mpr ⟨b, hb⟩
 
 end Comodule.Cohomology
