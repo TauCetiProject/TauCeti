@@ -71,8 +71,8 @@ Fredholm together
 (`TauCeti.StripSobolev.isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator`)
 with the same index
 (`TauCeti.StripSobolev.index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator`). Slicing
-is onto at transverse Lagrangian boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`,
-in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Slice`).
+is onto at Lagrangian boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`, in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Slice`).
 
 The coefficient field of `D` enters only through its values on almost every slice, so the
 hypotheses on it are stated slice by slice.
@@ -303,8 +303,8 @@ theorem isClosed_range_jetOperator_comp_subtypeL_of_isClosed_range (hMb : MemLp 
 
 /-- **Slicing as an isomorphism of Banach spaces.** When slicing is onto, it is an isomorphism
 `W^{1,2}_F(ℝ × [0, 1], X) ≃ L²(ℝ, H1 F₀ F₁) ∩ W^{1,2}(ℝ, L²((0, 1], X))`, sending a section to the
-path of its slices (`TauCeti.StripSobolev.sliceH1L`). Slicing is onto at transverse Lagrangian
-boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`). -/
+path of its slices (`TauCeti.StripSobolev.sliceH1L`). Slicing is onto at Lagrangian boundary
+conditions (`TauCeti.StripSobolev.surjective_sliceH1L`). -/
 def sliceH1Equiv (hsurj : Function.Surjective (sliceH1L F₀ F₁)) :
     H1 F₀ F₁ ≃L[ℝ] WeakDerivStep volume ⊤ 2 ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀) :=
   ContinuousLinearEquiv.ofBijective (sliceH1L F₀ F₁) (LinearMap.ker_eq_bot.2 injective_sliceH1L)

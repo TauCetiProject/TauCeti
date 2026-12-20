@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The velocity field of a diffeotopy
@@ -309,7 +309,7 @@ fields: `dψ_t (X_(ψ⁻¹ φ) x) = X_φ (ψ_t x) - X_ψ (ψ_t x)`. -/
 theorem mfderiv_timeSlice_velocity_trans_symm (hn : 1 ≤ n) (Ψ : Diffeotopy J n M) (t : I)
     (x : M) : mfderiv J J (Ψ.timeSlice t) x ((Φ.trans Ψ.symm).velocity t x) =
       Φ.velocity t (Ψ.timeSlice t x) - Ψ.velocity t (Ψ.timeSlice t x) := by
-  obtain ⟨w, rfl⟩ : ∃ w, Ψ.symm (t, w) = x := ⟨Ψ (t, x), Ψ.symm_apply_apply_mk t x⟩
+  obtain ⟨w, rfl⟩ : ∃ w, Ψ.symm (t, w) = x := ⟨Ψ (t, x), Ψ.symm_apply_mk_apply t x⟩
   -- By the product velocity identity, the field at `ψ_t⁻¹ w` is `X_(ψ⁻¹) + (ψ_t⁻¹)_* X_φ`.
   have hvt := Φ.velocity_trans hn Ψ.symm t w
   rw [timeSlice_apply] at hvt

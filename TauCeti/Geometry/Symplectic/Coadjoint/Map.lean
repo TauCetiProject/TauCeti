@@ -112,12 +112,6 @@ private theorem comp_groupLieAlgebraMap_eq_zero (hE : Subsingleton E) :
     ν.comp (φ.groupLieAlgebraMap J I).toLinearMap = 0 := by
   rw [Subsingleton.elim ν 0, LinearMap.zero_comp]
 
-/-- The Kirillov–Kostant–Souriau form of a functional equal to zero vanishes. -/
-private theorem coadjointOrbitForm_eq_zero {μ : Dual ℝ (GroupLieAlgebra I G)} (hμ : μ = 0) :
-    μ.coadjointOrbitForm = 0 := by
-  subst hμ
-  exact Dual.coadjointOrbitForm_zero
-
 /-- **The induced map of coadjoint orbits is smooth.** A surjective differential at the identity
 suffices: `φ` need not be smooth or surjective. -/
 theorem contMDiff_coadjointOrbitQuotientMap :
@@ -148,8 +142,8 @@ theorem mpullback_coadjointOrbitQuotientMap_coadjointOrbitForm :
       Dual.coadjointOrbitForm (ν.comp (φ.groupLieAlgebraMap J I).toLinearMap) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- If `𝔤 = 0`, then `ν = 0` and `ν ∘ dφ = 0`, whose KKS forms vanish.
-    rw [coadjointOrbitForm_eq_zero (Subsingleton.elim ν 0), map_zero,
-      coadjointOrbitForm_eq_zero (comp_groupLieAlgebraMap_eq_zero φ ν hE)]
+    rw [Subsingleton.elim ν 0, Dual.coadjointOrbitForm_zero, map_zero, LinearMap.zero_comp,
+      Dual.coadjointOrbitForm_zero]
   -- If `𝔤 ≠ 0`, then `φ` is smooth, and pulled back to `K` both sides are `φ^* σ_ν = σ_{ν ∘ dφ}`.
   have hφ := contMDiff_of_surjective_groupLieAlgebraMap hdφ
   have hπK := (Dual.isSubmersion_quotientMk_stabilizer_coadjointRepresentation

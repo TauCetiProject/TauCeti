@@ -29,7 +29,8 @@ function is not measurable by itself. The equivalence permits signed Jacobians i
 change of variables for arbitrary rough-form coefficients.
 
 An integrable function weights singletons summably by the norms of its values
-(`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), and a measure carrying an
+(`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), so the singleton masses of a finite
+measure are summable (`MeasureTheory.summable_measureReal_singleton`), and a measure carrying an
 integrable function whose norm is almost everywhere at least one is finite
 (`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`); in particular, if `‖f‖ ^ ν` is
 integrable for a measure of infinite total mass, then `ν ≠ 0`
@@ -200,6 +201,13 @@ theorem summable_measureReal_mul_norm_of_integrable {X E : Type*} [MeasurableSpa
           (fun x _ ↦ hf.norm.integrableOn)]
     _ ≤ ∫ y, ‖f y‖ ∂ν :=
         setIntegral_le_integral hf.norm (Filter.Eventually.of_forall fun y ↦ norm_nonneg _)
+
+/-- The singleton masses of a finite measure on a type with measurable singletons are
+summable. -/
+theorem summable_measureReal_singleton {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {ν : Measure X} [IsFiniteMeasure ν] :
+    Summable fun x : X ↦ ν.real {x} := by
+  simpa using summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := ν)
 
 /-- An integrable function whose norm is almost everywhere at least one can only be carried by a
 finite measure. -/

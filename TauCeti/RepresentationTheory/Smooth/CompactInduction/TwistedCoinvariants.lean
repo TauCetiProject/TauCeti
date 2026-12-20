@@ -85,7 +85,7 @@ namespace TauCeti
 
 section Span
 
-variable {k G : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {k G : Type*} [CommRing k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   {H : Subgroup G} (θ : H →* kˣ)
 
 /-- The subrepresentation of the right regular representation on `C_c^∞(G, k)` spanned by the
@@ -105,17 +105,17 @@ def twistedCoinvariantsKer : Subrepresentation (compactlySupportedRightRep k G k
 private theorem charTwist_compactlySupportedRep_sub_eq_smul (h : H)
     (f : compactlySupported k G k) :
     charTwist θ ((compactlySupportedRep k G G k).comp H.subtype) h f - f =
-      (θ h : k) • (compactlySupportedRep k G G k (h : G) f - (θ h : k)⁻¹ • f) := by
-  simp [smul_sub, smul_smul, (θ h).ne_zero]
+      (θ h : k) • (compactlySupportedRep k G G k (h : G) f - (↑(θ h)⁻¹ : k) • f) := by
+  simp [smul_sub, smul_smul, Units.mul_inv]
 
 /-- Translating on the left by `h ∈ H` multiplies by `θ(h)⁻¹` modulo
 `TauCeti.twistedCoinvariantsKer θ`: `f(h⁻¹ x) - θ(h)⁻¹ f(x)` lies in it. -/
 theorem compactlySupportedRep_sub_smul_mem_twistedCoinvariantsKer (h : H)
     (f : compactlySupported k G k) :
-    compactlySupportedRep k G G k (h : G) f - (θ h : k)⁻¹ • f ∈
+    compactlySupportedRep k G G k (h : G) f - (↑(θ h)⁻¹ : k) • f ∈
       (twistedCoinvariantsKer θ).toSubmodule := by
-  have e := congrArg ((θ h : k)⁻¹ • ·) (charTwist_compactlySupportedRep_sub_eq_smul θ h f)
-  rw [smul_smul, inv_mul_cancel₀ (θ h).ne_zero, one_smul] at e
+  have e := congrArg ((↑(θ h)⁻¹ : k) • ·) (charTwist_compactlySupportedRep_sub_eq_smul θ h f)
+  rw [smul_smul, Units.inv_mul, one_smul] at e
   rw [← e]
   exact Submodule.smul_mem _ _ (Coinvariants.sub_mem_ker _ _)
 
@@ -241,7 +241,7 @@ private theorem cosetFun_single_smul_sub_mem (h : H) (q : G ⧸ (K : Subgroup G)
     cosetFun K hK (Finsupp.single ((h : G) • q) c) -
       (θ h : k)⁻¹ • cosetFun K hK (Finsupp.single q c) ∈
       (twistedCoinvariantsKer θ).toSubmodule := by
-  rw [← compactlySupportedRep_cosetFun_single]
+  rw [← compactlySupportedRep_cosetFun_single, ← Units.val_inv_eq_inv_val]
   exact compactlySupportedRep_sub_smul_mem_twistedCoinvariantsKer θ h _
 
 variable (θ) in

@@ -198,6 +198,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
+  with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
@@ -963,6 +965,15 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **A product measure with a zero factor is zero.** If one factor `μ k` of a finite product
+measure vanishes, then so does `Measure.pi μ`, for arbitrary factors. -/
+theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} {k : ι} (hk : μ k = 0) :
+    Measure.pi μ = 0 := by
+  rw [← measure_univ_eq_zero, ← Set.pi_univ univ]
+  refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
+  exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the

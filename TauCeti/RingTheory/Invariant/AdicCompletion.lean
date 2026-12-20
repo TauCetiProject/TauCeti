@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-public import TauCeti.RingTheory.AdicCompletion.Localization
+public import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 public import TauCeti.RingTheory.Ideal.Pointwise
 public import TauCeti.RingTheory.Invariant.Basic
 

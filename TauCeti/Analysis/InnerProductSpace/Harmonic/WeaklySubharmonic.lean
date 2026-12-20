@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # Weakly subharmonic functions and their Riesz measures
@@ -29,11 +30,16 @@ subharmonic function is a measure, its **Riesz measure**: there is exactly one r
 `ν` on `Ω` with `∫ Δφ * u ∂μ = ∫ φ dν` for every test function `φ`
 (`TauCeti.WeaklySubharmonicOn.existsUnique_regular`), and conversely a locally integrable function
 whose distributional Laplacian is a positive measure is weakly subharmonic
-(`TauCeti.weaklySubharmonicOn_iff_exists_regular`). Testing against a cutoff bounds the mass of
-the Riesz measure on a compact set by an `L¹` norm of `u`: if `0 ≤ ψ`, `ψ ≥ 1` on `K` and
+(`TauCeti.weaklySubharmonicOn_iff_exists_regular`). The measure is named
+`TauCeti.rieszMeasure μ Ω u`
+(`TauCeti.WeaklySubharmonicOn.integral_laplacian_mul_eq_integral_rieszMeasure`,
+`TauCeti.WeaklySubharmonicOn.rieszMeasure_eq`); it depends only on the almost-everywhere class of
+`u` on `Ω` and vanishes for weakly harmonic `u`. Testing against a cutoff bounds the mass of the
+Riesz measure on a compact set by an `L¹` norm of `u`: if `0 ≤ ψ`, `ψ ≥ 1` on `K` and
 `|Δψ| ≤ C`, then `ν(K) ≤ ∫ ψ dν = ∫ Δψ * u ∂μ ≤ C ∫_{tsupport ψ} |u| ∂μ`
 (`TestFunction.measureReal_le_integral`,
-`TauCeti.integral_laplacian_mul_le_mul_setIntegral_abs`). This is the bound through which
+`TauCeti.integral_laplacian_mul_le_mul_setIntegral_abs`,
+`TauCeti.WeaklySubharmonicOn.measureReal_rieszMeasure_le`). This is the bound through which
 `L¹_loc` bounds on families of subharmonic functions become bounds on their Riesz measures.
 
 For a function of class `C²` on `Ω`, weak subharmonicity is the classical condition `0 ≤ Δu` on
@@ -182,6 +188,123 @@ theorem WeaklySubharmonicOn.existsUnique_regular (h : WeaklySubharmonicOn μ Ω 
   obtain ⟨ν, hν, hνu⟩ := (weaklySubharmonicOn_iff_exists_regular h.locallyIntegrableOn).1 h
   exact ⟨ν, ⟨hν, hνu⟩, fun ν' ⟨_, hν'u⟩ ↦
     Measure.ext_of_integral_eq_on_testFunction fun φ ↦ (hν'u φ).symm.trans (hνu φ)⟩
+
+open Classical in
+/-- The **Riesz measure** of `u` on `Ω`. When `u` is weakly subharmonic on `Ω` it is the
+distributional Laplacian of `u`, the unique regular measure `ν` on `Ω` with
+`∫ Δφ * u ∂μ = ∫ φ dν` for every test function `φ`
+(`TauCeti.WeaklySubharmonicOn.integral_laplacian_mul_eq_integral_rieszMeasure`,
+`TauCeti.WeaklySubharmonicOn.rieszMeasure_eq`). Otherwise it is the zero measure. -/
+noncomputable def rieszMeasure (μ : Measure E) (Ω : Opens E) (u : E → ℝ) : Measure Ω :=
+  if h : WeaklySubharmonicOn μ Ω u then h.existsUnique_regular.exists.choose else 0
+
+/-- The Riesz measure of a weakly subharmonic function is regular and represents its distributional
+Laplacian. -/
+private theorem WeaklySubharmonicOn.regular_rieszMeasure_and (h : WeaklySubharmonicOn μ Ω u) :
+    (rieszMeasure μ Ω u).Regular ∧
+      ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x * u x ∂μ = ∫ x, φ x ∂rieszMeasure μ Ω u := by
+  rw [rieszMeasure, dite_eq_left h]
+  exact h.existsUnique_regular.exists.choose_spec
+
+/-- The Riesz measure is a regular measure. -/
+instance regular_rieszMeasure : (rieszMeasure μ Ω u).Regular := by
+  by_cases h : WeaklySubharmonicOn μ Ω u
+  · exact h.regular_rieszMeasure_and.1
+  · rw [rieszMeasure, dite_eq_right h]
+    infer_instance
+
+/-- The Riesz measure of a function that is not weakly subharmonic is zero, by convention. -/
+@[simp]
+theorem rieszMeasure_of_not_weaklySubharmonicOn (h : ¬ WeaklySubharmonicOn μ Ω u) :
+    rieszMeasure μ Ω u = 0 := by
+  rw [rieszMeasure, dite_eq_right h]
+
+/-- **The Riesz measure is the distributional Laplacian.** For `u` weakly subharmonic on `Ω`,
+`∫ Δφ * u ∂μ = ∫ φ dν` for every test function `φ`, where `ν = rieszMeasure μ Ω u`. -/
+theorem WeaklySubharmonicOn.integral_laplacian_mul_eq_integral_rieszMeasure
+    (h : WeaklySubharmonicOn μ Ω u) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x, Δ (φ : E → ℝ) x * u x ∂μ = ∫ x, φ x ∂rieszMeasure μ Ω u :=
+  h.regular_rieszMeasure_and.2 φ
+
+/-- **Uniqueness of the Riesz measure.** A regular measure on `Ω` representing the distributional
+Laplacian of a weakly subharmonic function `u` is its Riesz measure. -/
+theorem WeaklySubharmonicOn.rieszMeasure_eq (h : WeaklySubharmonicOn μ Ω u) {ν : Measure Ω}
+    [ν.Regular] (hν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x * u x ∂μ = ∫ x, φ x ∂ν) :
+    rieszMeasure μ Ω u = ν :=
+  Measure.ext_of_integral_eq_on_testFunction fun φ ↦
+    (h.integral_laplacian_mul_eq_integral_rieszMeasure φ).symm.trans (hν φ)
+
+/-- **Identifying the Riesz measure from a distributional identity.** If `u` is locally integrable
+on `Ω` and a regular measure `ν` on `Ω` represents its distributional Laplacian, then `u` is
+weakly subharmonic on `Ω` and `ν` is its Riesz measure. -/
+theorem rieszMeasure_eq_of_locallyIntegrableOn (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
+    [ν.Regular] (hν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x * u x ∂μ = ∫ x, φ x ∂ν) :
+    rieszMeasure μ Ω u = ν :=
+  ((weaklySubharmonicOn_iff_exists_regular hu).2 ⟨ν, inferInstance, hν⟩).rieszMeasure_eq hν
+
+/-- The Riesz measure of a weakly harmonic function is zero. -/
+@[simp]
+theorem WeaklyHarmonicOn.rieszMeasure_eq_zero (h : WeaklyHarmonicOn μ Ω u) :
+    rieszMeasure μ Ω u = 0 :=
+  h.weaklySubharmonicOn.rieszMeasure_eq fun φ ↦ by
+    simpa using h.integral_laplacian_smul_eq_zero φ
+
+/-- The Riesz measure of the zero function is zero. -/
+theorem rieszMeasure_zero : rieszMeasure μ Ω 0 = 0 :=
+  weaklyHarmonicOn_zero.rieszMeasure_eq_zero
+
+/-- The Riesz measure only depends on the almost-everywhere class of `u` on `Ω`. -/
+theorem rieszMeasure_congr_ae (huv : u =ᵐ[μ.restrict Ω] v) :
+    rieszMeasure μ Ω u = rieszMeasure μ Ω v := by
+  by_cases h : WeaklySubharmonicOn μ Ω u
+  · refine ((h.congr_ae huv).rieszMeasure_eq fun φ ↦ ?_).symm
+    rw [← h.integral_laplacian_mul_eq_integral_rieszMeasure φ]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_imp_of_ae_restrict huv] with x hx
+    by_cases hxΩ : x ∈ (Ω : Set E)
+    · rw [hx hxΩ]
+    · rw [image_eq_zero_of_notMem_tsupport fun h' ↦
+        hxΩ (φ.tsupport_subset (tsupport_laplacian_subset _ h')), zero_mul, zero_mul]
+  · rw [rieszMeasure_of_not_weaklySubharmonicOn h, rieszMeasure_of_not_weaklySubharmonicOn
+      fun h' ↦ h (h'.congr_ae huv.symm)]
+
+/-- The Riesz measure is additive on weakly subharmonic functions. -/
+theorem WeaklySubharmonicOn.rieszMeasure_add (hu : WeaklySubharmonicOn μ Ω u)
+    (hv : WeaklySubharmonicOn μ Ω v) :
+    rieszMeasure μ Ω (u + v) = rieszMeasure μ Ω u + rieszMeasure μ Ω v :=
+  (hu.add hv).rieszMeasure_eq fun φ ↦ by
+    have hiu : Integrable (fun x ↦ Δ (φ : E → ℝ) x * u x) μ :=
+      φ.integrable_laplacian_smul le_top hu.locallyIntegrableOn
+    have hiv : Integrable (fun x ↦ Δ (φ : E → ℝ) x * v x) μ :=
+      φ.integrable_laplacian_smul le_top hv.locallyIntegrableOn
+    simp only [Pi.add_apply, mul_add]
+    rw [integral_add hiu hiv, integral_add_measure φ.integrable_subtype φ.integrable_subtype,
+      hu.integral_laplacian_mul_eq_integral_rieszMeasure,
+      hv.integral_laplacian_mul_eq_integral_rieszMeasure]
+
+/-- The Riesz measure of `c • u` is `c` times the Riesz measure of `u`, for `u` weakly
+subharmonic and `0 ≤ c`. -/
+theorem WeaklySubharmonicOn.rieszMeasure_const_smul (h : WeaklySubharmonicOn μ Ω u) {c : ℝ}
+    (hc : 0 ≤ c) : rieszMeasure μ Ω (c • u) = ENNReal.ofReal c • rieszMeasure μ Ω u := by
+  have := Measure.Regular.smul (μ := rieszMeasure μ Ω u) (ENNReal.ofReal_ne_top (r := c))
+  refine (h.const_smul hc).rieszMeasure_eq fun φ ↦ ?_
+  simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+  rw [integral_smul_measure, ENNReal.toReal_ofReal hc, smul_eq_mul,
+    h.integral_laplacian_mul_eq_integral_rieszMeasure]
+
+/-- **The mass bound of the Riesz measure.** Let `u` be weakly subharmonic on `Ω`, let `ψ` be a
+nonnegative test function on `Ω` that is at least one on `K`, and let `|Δψ| ≤ C`. Then the Riesz
+measure of `u` gives `K` mass at most `C ∫_{tsupport ψ} |u| ∂μ`. -/
+theorem WeaklySubharmonicOn.measureReal_rieszMeasure_le (h : WeaklySubharmonicOn μ Ω u)
+    {ψ : 𝓓(Ω, ℝ)} (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) {C : ℝ}
+    (hC : ∀ x, |Δ (ψ : E → ℝ) x| ≤ C) :
+    (rieszMeasure μ Ω u).real (((↑) : Ω → E) ⁻¹' K) ≤ C * ∫ x in tsupport ψ, |u x| ∂μ := by
+  calc (rieszMeasure μ Ω u).real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, ψ x ∂rieszMeasure μ Ω u :=
+        TestFunction.measureReal_le_integral _ hψ hK
+    _ = ∫ x, Δ (ψ : E → ℝ) x * u x ∂μ :=
+        (h.integral_laplacian_mul_eq_integral_rieszMeasure ψ).symm
+    _ ≤ C * ∫ x in tsupport ψ, |u x| ∂μ :=
+        integral_laplacian_mul_le_mul_setIntegral_abs h.locallyIntegrableOn ψ hC
 
 variable [μ.IsAddHaarMeasure]
 

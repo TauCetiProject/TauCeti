@@ -382,13 +382,13 @@ variable {G H J : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 group homomorphism. -/
 noncomputable def trivialF2Map (φ : H →ₜ* G) (n : ℕ) :
     continuousCohomology n (trivialF2 G) ⟶ continuousCohomology n (trivialF2 H) :=
-  _root_.ContinuousCohomology.map φ (eqToHom (res_trivialF2_hom φ.toMonoidHom)) n
+  _root_.ContinuousCohomology.resMap φ (eqToHom (res_trivialF2_hom φ.toMonoidHom)) n
 
 /-- The trivial-coefficient map is Mathlib's compatible-pair map with the canonical coefficient
 identification. -/
 theorem trivialF2Map_def (φ : H →ₜ* G) (n : ℕ) :
     trivialF2Map φ n =
-      _root_.ContinuousCohomology.map φ (eqToHom (res_trivialF2_hom φ.toMonoidHom)) n :=
+      _root_.ContinuousCohomology.resMap φ (eqToHom (res_trivialF2_hom φ.toMonoidHom)) n :=
   (rfl)
 
 /-- Pullback along a subgroup inclusion is the named restriction map. -/
@@ -404,9 +404,9 @@ theorem trivialF2Map_subgroupSubtype (G : Type u) [Group G] [TopologicalSpace G]
   have hres : eqToHom (congrArg (continuousCohomology n) (res_trivialF2_hom S.subtype)) =
       𝟙 (continuousCohomology n (trivialF2 S)) := eqToHom_refl _ _
   have hcomparison :
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
         (𝟙 (trivialF2 S)) n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
         (𝟙 (TopRep.res (S.subtype : S →* G) (trivialF2 G))) n := by
     have hmaps : HEq (𝟙 (trivialF2 S))
         (𝟙 (TopRep.res (S.subtype : S →* G) (trivialF2 G))) := by
@@ -415,10 +415,10 @@ theorem trivialF2Map_subgroupSubtype (G : Type u) [Group G] [TopologicalSpace G]
     exact TauCeti.ContinuousCohomology.map_congr rfl hmaps n
   calc
     trivialF2Map (ContinuousMonoidHom.subgroupSubtype S) n =
-        _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+        _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 (trivialF2 S)) n := by
       rw [trivialF2Map_def, hmap]
-    _ = _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+    _ = _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 (TopRep.res (S.subtype : S →* G) (trivialF2 G))) n ≫
           𝟙 (continuousCohomology n (trivialF2 S)) :=
       hcomparison.trans (Category.comp_id _).symm
@@ -432,7 +432,7 @@ theorem trivialF2Map_id (n : ℕ) :
   have h : eqToHom (res_trivialF2_hom (ContinuousMonoidHom.id G).toMonoidHom) =
       𝟙 (trivialF2 G) := eqToHom_refl _ _
   simpa only [trivialF2Map, h] using
-    (_root_.ContinuousCohomology.map_id (trivialF2 G) n)
+    (_root_.ContinuousCohomology.resMap_id (trivialF2 G) n)
 
 /-- Trivial-coefficient maps compose contravariantly. -/
 @[simp]
@@ -443,7 +443,7 @@ theorem trivialF2Map_comp (φ : H →ₜ* G) (ψ : J →ₜ* H) (n : ℕ) :
   have hcomp : eqToHom (res_trivialF2_hom (φ.comp ψ).toMonoidHom) =
       𝟙 (trivialF2 J) := eqToHom_refl _ _
   unfold trivialF2Map
-  rw [← _root_.ContinuousCohomology.map_comp]
+  rw [← _root_.ContinuousCohomology.resMap_comp]
   exact TauCeti.ContinuousCohomology.map_congr rfl
     (heq_of_eq (by simpa only [hφ, hψ, hcomp, Functor.map_id,
       Category.id_comp] :
@@ -524,15 +524,16 @@ theorem eqToHom_comp_trivialF2Map (φ : H →ₜ* G)
       trivialF2Equiv H ((eqToHom hN).hom (f m)) = trivialF2Equiv G ((eqToHom hM).hom m))
     (n : ℕ) :
     eqToHom (congrArg (continuousCohomology n) hM) ≫ trivialF2Map φ n =
-      _root_.ContinuousCohomology.map φ (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n ≫
+      _root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n ≫
         eqToHom (congrArg (continuousCohomology n) hN) := by
   -- Generalize both trivial objects, so that their identifications with the discrete models can
   -- be substituted away; the claim is then that the coefficient morphism is the compatible pair.
   have key : ∀ (T : TopRep ℤ G) (hT : ofDiscreteModule ℤ G M = T) (S : TopRep ℤ H)
       (hS : ofDiscreteModule ℤ H N = S) (g : TopRep.res (φ : H →* G) T ⟶ S),
       (∀ m : M, g.hom ((eqToHom hT).hom m) = (eqToHom hS).hom (f m)) →
-      eqToHom (congrArg (continuousCohomology n) hT) ≫ _root_.ContinuousCohomology.map φ g n =
-        _root_.ContinuousCohomology.map φ
+      eqToHom (congrArg (continuousCohomology n) hT) ≫ _root_.ContinuousCohomology.resMap φ g n =
+        _root_.ContinuousCohomology.resMap φ
             (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n ≫
           eqToHom (congrArg (continuousCohomology n) hS) := by
     rintro T rfl S rfl g hg

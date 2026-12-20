@@ -44,7 +44,8 @@ The second needs `2 ≠ 0` in `k`, to recover `α³` and `β³` from `α³ ± β
 checked to commute with `σ` and `τ`, which generate `S₃`. In the class order identity,
 transposition, `3`-cycle, the characters are computed in
 `TauCeti/RepresentationTheory/Symmetric/Three/Character.lean` over every commutative ring, without
-a cube root of unity. Over fields that file also compares the characters with the dihedral table.
+a cube root of unity. Over the same rings, the trivial, sign and standard characters give the rows
+of the dihedral table in the class order identity, `3`-cycle, transposition.
 
 ## Main definitions
 

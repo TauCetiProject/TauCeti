@@ -24,7 +24,8 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
-at every time, and under sampling along a monotone time map. They pull back along
+at every time, under sampling along a monotone time map, and on a linear time order under
+stopping at a constant time (`TauCeti.MartingaleOnCover.min_const`). They pull back along
 measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
 martingale on a cover stays one after adjoining an independent probability factor to the
 underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
@@ -86,6 +87,12 @@ theorem martingaleOnCover_zero (ℱ : Filtration ι m) (μ : Measure Ω) :
   ⟨stronglyAdapted_zero E ℱ, fun _ _ _ ↦ (integrable_zero Ω E μ).sigmaIntegrable,
     fun _ _ _ ↦ isRelativeCondExp_zero⟩
 
+/-- A function that is strongly measurable and σ-integrable at every level is a martingale on a
+cover when held constant in time. -/
+theorem martingaleOnCover_const_fun {x : Ω → E} (hx : ∀ i, StronglyMeasurable[ℱ i] x)
+    (hxi : ∀ i, SigmaIntegrable (ℱ i) x μ) : MartingaleOnCover (fun _ ↦ x) ℱ μ :=
+  ⟨hx, fun i _ _ ↦ hxi i, fun i _ _ ↦ (hxi i).isRelativeCondExp_self (hx i).aestronglyMeasurable⟩
+
 namespace MartingaleOnCover
 
 /-- The difference between any two levels of a martingale on a cover is almost everywhere
@@ -110,8 +117,7 @@ theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
 filtration, and σ-integrable at every level is a constant martingale on a cover. -/
 theorem const {c : Ω → E} (hc : StronglyMeasurable[⨅ i, ℱ i] c)
     (hcσ : ∀ i, SigmaIntegrable (ℱ i) c μ) : MartingaleOnCover (fun _ : ι ↦ c) ℱ μ :=
-  ⟨fun i ↦ hc.mono (iInf_le _ i), fun i _ _ ↦ hcσ i,
-    fun i _ _ ↦ (hcσ i).isRelativeCondExp_self (hc.mono (iInf_le _ i)).aestronglyMeasurable⟩
+  martingaleOnCover_const_fun (fun i ↦ hc.mono (iInf_le _ i)) hcσ
 
 /-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
 theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -170,6 +176,20 @@ theorem sigmaIntegrable_of_linearOrder {κ : Type*} [LinearOrder κ] {ℱ : Filt
   rcases le_total i j with hij | hji
   · exact hf.sigmaIntegrable hij
   · exact (hf.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
+
+/-- On a linearly ordered time set, a martingale on a cover stopped at a constant time `c`,
+`n ↦ f (min n c)`, is a martingale on a cover. -/
+theorem min_const {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m} {f : κ → Ω → E}
+    (hf : MartingaleOnCover f ℱ μ) (c : κ) :
+    MartingaleOnCover (fun n ↦ f (min n c)) ℱ μ := by
+  refine ⟨fun n ↦ (hf.stronglyAdapted _).mono (ℱ.mono (min_le_left n c)),
+    fun i j _ ↦ hf.sigmaIntegrable_of_linearOrder i _, fun i j hij ↦ ?_⟩
+  rcases le_total i c with hic | hci
+  · rw [min_eq_left hic]
+    exact hf.isRelativeCondExp (le_min hij hic)
+  · rw [min_eq_right hci, min_eq_right (hci.trans hij)]
+    exact (hf.sigmaIntegrable_of_linearOrder i c).isRelativeCondExp_self
+      ((hf.stronglyAdapted c).mono (ℱ.mono hci)).aestronglyMeasurable
 
 end MartingaleOnCover
 

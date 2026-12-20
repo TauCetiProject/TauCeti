@@ -17,6 +17,7 @@ The projections may act on the input or output space, so either Hilbert transfor
 is sufficient. Integrating operator-valued derivatives then controls localized symbols
 uniformly over independently translated and dilated frequency intervals. The constants
 do not depend on the number of symbols or on overlap between the intervals.
+Differentiability may fail on a countable set inside each reference interval.
 
 ## References
 
@@ -151,17 +152,18 @@ theorem eLpNorm_sum_fourierInv_integral_operator_intervalProjection_le
 
 /-- The endpoint Rademacher bound plus the integral of a common derivative Rademacher
 bound controls independently affine copies of operator-valued localized symbols.
-The derivative bound is required only almost everywhere. Either the input or output
-Hilbert bound suffices. The slopes may have either sign and the bands may overlap. -/
+Differentiability may fail on a countable set, and the derivative bound is required only
+almost everywhere. Either the input or output Hilbert bound suffices. The slopes may have
+either sign and the bands may overlap. -/
 theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
       FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {a b : ℝ}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {a b : ℝ} {s : Set ℝ} (hs : s.Countable)
     (m : ι → ℝ → X →L[ℂ] Y)
     (hm : ∀ i, ContinuousOn (m i) (Icc a b))
-    (hd : ∀ i t, t ∈ Ioo a b → DifferentiableAt ℝ (m i) t)
+    (hd : ∀ i t, t ∈ Ioo a b \ s → DifferentiableAt ℝ (m i) t)
     {M : ℝ≥0} (hM : RadBound p.toReal (range (fun i ↦ m i b)) M)
     (B : ℝ → ℝ≥0) (hB : IntegrableOn (fun t ↦ (B t : ℝ)) (Icc a b))
     (hK : ∀ᵐ t ∂volume.restrict (Icc a b),
@@ -194,7 +196,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
   have hproj := randomized_operator_interval_le (ν := ν) hH hp hp_top
     (fun i ↦ m i b) hM (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
   have hbound := eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds hp
-    countable_empty m (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht.1).hasDerivAt) hi
+    hs m (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht).hasDerivAt) hi
     c d hc g hg
     (by simpa only [htransport] using hproj)
     (by simpa only [htransport] using havg)
@@ -203,18 +205,20 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
   ring
 
 /-- A uniform derivative Rademacher bound gives the reference interval length times
-that bound in the randomized operator-valued localization estimate. Empty bands are allowed. -/
+that bound in the randomized operator-valued localization estimate. The derivative bound
+is only required almost everywhere. Empty bands are allowed. -/
 theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_radBound_deriv
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
       FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {a b : ℝ}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {a b : ℝ} {s : Set ℝ} (hs : s.Countable)
     (m : ι → ℝ → X →L[ℂ] Y)
     (hm : ∀ i, ContinuousOn (m i) (Icc a b))
-    (hd : ∀ i t, t ∈ Ioo a b → DifferentiableAt ℝ (m i) t)
+    (hd : ∀ i t, t ∈ Ioo a b \ s → DifferentiableAt ℝ (m i) t)
     {M K : ℝ≥0} (hM : RadBound p.toReal (range (fun i ↦ m i b)) M)
-    (hK : ∀ t ∈ Icc a b, RadBound p.toReal (range (fun i ↦ deriv (m i) t)) K)
+    (hK : ∀ᵐ t ∂volume.restrict (Icc a b),
+      RadBound p.toReal (range (fun i ↦ deriv (m i) t)) K)
     (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
     (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
     (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
@@ -231,8 +235,8 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_radBound_deriv
     rw [ENNReal.coe_mul]
     exact mul_comm _ _
   simpa only [hlength, ENNReal.coe_add, ENNReal.coe_mul] using
-    eLpNorm_sum_fourierInv_affine_operator_cutoff_le hH hp hp_top m hm hd hM
-      (fun _ ↦ K) (integrable_const _) ((ae_restrict_mem measurableSet_Icc).mono hK)
+    eLpNorm_sum_fourierInv_affine_operator_cutoff_le hH hp hp_top hs m hm hd hM
+      (fun _ ↦ K) (integrable_const _) hK
       c d hc g hg hgp
 
 end TauCeti

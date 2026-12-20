@@ -12,6 +12,8 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
+import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
@@ -35,6 +37,25 @@ compact operators, which holds when `p S q T p - p` and `q T p S q - q` are comp
 invertible and commutes with an idempotent `p` modulo compact operators, then `p T p` is Fredholm
 on the range of `p` (`ContinuousLinearMap.isFredholm_compress_self`), which is the abstract form of
 the Fredholm property of Toeplitz operators with invertible symbol.
+
+The same argument with small defects in place of compact ones inverts a compression outright.
+The compression of `S` inverts that of `T` up to the compressions of `p S q T p - p` and
+`q T p S q - q` (`ContinuousLinearMap.compress_comp_compress_sub_one`), so when both defects have
+norm less than one, `compress p q T` is invertible on a Banach space
+(`ContinuousLinearMap.isInvertible_compress`), with inverse of norm at most
+`‖p S q‖ / (1 - ‖p S q T p - p‖)` and within a corresponding distance of `compress q p S`
+(`ContinuousLinearMap.norm_inverse_compress_le`,
+`ContinuousLinearMap.norm_inverse_compress_sub_compress_le`). An invertible operator need not have
+an invertible compression: the coordinate swap of `𝕜 × 𝕜` compresses to zero on either factor.
+What is needed is control of the blocks that leave the range of `p`. For an invertible `T` with
+inverse `S`, the defects are `p S [p, T] p` and `p T [p, S] p`, so a compression `p T p` is
+invertible once the commutator `[p, T]` is small against `‖p‖² ‖S‖ (1 + ‖T‖ ‖S‖)`
+(`ContinuousLinearMap.isInvertible_compress_self`). Invertibility of compressions is also stable:
+when `compress q p R` inverts `compress p q T` exactly, the compressions of every `T'` by
+idempotents `p'` and `q'` close to `T`, `p` and `q` are invertible, with uniformly bounded
+inverses (`ContinuousLinearMap.eventually_isInvertible_compress_and_norm_inverse_le`). This is
+how the compression of an operator to the moving ranges of a family of idempotents, such as the
+complements of the kernels of a family of Fredholm operators, is inverted with uniform bounds.
 
 ## Main definitions
 
@@ -65,6 +86,17 @@ the Fredholm property of Toeplitz operators with invertible symbol.
 * `ContinuousLinearMap.compress_prodMap`, `ContinuousLinearMap.index_compress_prodMap`,
   `ContinuousLinearMap.index_compress_withLpProdMap`: compressions of products and block sums are
   the products of the compressions, and their indices add.
+* `ContinuousLinearMap.compress_comp_compress_sub_one`: the defect of a compressed left inverse.
+* `ContinuousLinearMap.isInvertible_compress`, `ContinuousLinearMap.norm_inverse_compress_le`,
+  `ContinuousLinearMap.norm_inverse_compress_sub_compress_le`: a compression is invertible when
+  the compression of `S` inverts it up to defects of norm less than one, with bounds on the
+  inverse.
+* `ContinuousLinearMap.isInvertible_compress_self`,
+  `ContinuousLinearMap.norm_inverse_compress_self_le`: the compression of an invertible operator
+  by an idempotent nearly commuting with it is invertible.
+* `ContinuousLinearMap.eventually_isInvertible_compress_and_norm_inverse_le`: invertible
+  compressions stay invertible, with bounded inverses, when the idempotents and the operator
+  move.
 
 ## References
 
@@ -186,6 +218,16 @@ theorem compress_sub (p q S T : M →L[R] M) :
     compress p q (S - T) = compress p q S - compress p q T := by
   ext x
   simp
+
+/-- **The defect of a compressed left inverse.** For an idempotent `p`, composing the compression
+of `T` by `p` and `q` with the compression of `S` by `q` and `p` differs from the identity of the
+range of `p` by the compression of `p S q T p - p`. -/
+theorem compress_comp_compress_sub_one {p : M →L[R] M} (hp : IsIdempotentElem p)
+    (q S T : M →L[R] M) :
+    compress q p S ∘L compress p q T - 1 = compress p p (p * S * q * T * p - p) := by
+  have hpp (y : M) : p (p y) = p y := congr($hp.eq y)
+  ext x
+  simp [hpp, IsIdempotentElem.apply_coe_range hp x]
 
 /-- The compression of a compact operator, with values in a closed range, is compact. -/
 theorem _root_.IsCompactOperator.compress [T1Space M] {T : M →L[R] M} (hT : IsCompactOperator T)
@@ -351,11 +393,7 @@ omit [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜] [CompleteSpace E] in
 private theorem isCompactOperator_compress_comp_compress_sub_one (hp : IsIdempotentElem p)
     {S T : E →L[𝕜] E} (h : IsCompactOperator (p * S * q * T * p - p)) :
     IsCompactOperator (compress q p S ∘L compress p q T - 1 : p.range →L[𝕜] p.range) := by
-  have hpp (y : E) : p (p y) = p y := congr($hp.eq y)
-  have heq : compress q p S ∘L compress p q T - 1 = compress p p (p * S * q * T * p - p) := by
-    ext x
-    simp [hpp, IsIdempotentElem.apply_coe_range hp x]
-  rw [heq]
+  rw [compress_comp_compress_sub_one hp]
   exact h.compress p hp
 
 /-- **Atkinson's criterion for compressions.** Let `p` and `q` be idempotents of a Banach space.
@@ -379,10 +417,7 @@ theorem isFredholm_compress_self (hp : IsIdempotentElem p) {S T : E →L[𝕜] E
     (compress p p T).IsFredholm := by
   -- `[S, p] = S [p, T] S` is compact as well.
   have hS : IsCompactOperator (p * S - S * p) := by
-    have heq : S * p - p * S = S * (p * T - T * p) * S :=
-      calc S * p - p * S = S * p * (T * S) - S * T * p * S := by rw [hST, hTS, one_mul, mul_one]
-        _ = S * (p * T - T * p) * S := by noncomm_ring
-    rw [isCompactOperator_sub_comm, heq]
+    rw [isCompactOperator_sub_comm, TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one hST hTS]
     exact (hT.mul_left S).mul_right S
   refine isFredholm_compress hp hp (S := S) ?_ ?_
   · rw [mul_inv_mul_compress_sub_eq hp hST]
@@ -424,5 +459,156 @@ theorem index_compress_mul (hp : IsIdempotentElem p) {S T : E →L[𝕜] E}
   exact index_comp hS hT
 
 end Fredholm
+
+section Invertible
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {p q : E →L[𝕜] E}
+
+/-- The norm of the compression of `T` by `p` and `q` is at most the norm of `q T`. -/
+theorem norm_compress_le (p q T : E →L[𝕜] E) : ‖compress p q T‖ ≤ ‖q * T‖ :=
+  opNorm_le_bound _ (norm_nonneg _) fun x ↦ (q * T).le_opNorm x
+
+/-- The norm of the compression of `T` by an idempotent `p` and by `q` is at most the norm of
+`q T p`. -/
+theorem norm_compress_le_of_isIdempotentElem (hp : IsIdempotentElem p) (q T : E →L[𝕜] E) :
+    ‖compress p q T‖ ≤ ‖q * T * p‖ := by
+  rw [← compress_mul_self hp, mul_assoc]
+  exact norm_compress_le p q (T * p)
+
+/-- The compression of `S` inverts that of `T` on the left up to an operator of norm at most
+`‖p S q T p - p‖`. -/
+private theorem norm_one_sub_compress_comp_compress_le (hp : IsIdempotentElem p)
+    (S T : E →L[𝕜] E) :
+    ‖(1 : p.range →L[𝕜] p.range) - compress q p S ∘L compress p q T‖ ≤
+      ‖p * S * q * T * p - p‖ := by
+  have h : p * (p * S * q * T * p - p) = p * S * q * T * p - p := by
+    simp only [mul_sub, ← mul_assoc, hp.eq]
+  rw [norm_sub_rev, compress_comp_compress_sub_one hp]
+  simpa only [h] using norm_compress_le p p (p * S * q * T * p - p)
+
+/-- **Invertibility of compressions from approximate inverses.** Let `p` and `q` be idempotents of
+a Banach space. If `p S q T p - p` and `q T p S q - q` have norm less than one, then the
+compression of `T`, from the range of `p` to the range of `q`, is invertible: the compression of
+`S` inverts it up to these defects. This is the norm analogue of Atkinson's criterion
+`ContinuousLinearMap.isFredholm_compress`, with compact defects replaced by small ones. -/
+theorem isInvertible_compress [CompleteSpace E] (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) {S T : E →L[𝕜] E} (hpq : ‖p * S * q * T * p - p‖ < 1)
+    (hqp : ‖q * T * p * S * q - q‖ < 1) :
+    (compress p q T).IsInvertible := by
+  have := IsIdempotentElem.completeSpace_range hp
+  have := IsIdempotentElem.completeSpace_range hq
+  refine isInvertible_of_norm_one_sub_comp_lt_one (R := compress q p S) ?_ ?_
+  · exact (norm_one_sub_compress_comp_compress_le hp S T).trans_lt hpq
+  · exact (norm_one_sub_compress_comp_compress_le hq T S).trans_lt hqp
+
+/-- **The inverse of an invertible compression is bounded by an approximate inverse.** If the
+compression of `T` by an idempotent `p` and an idempotent `q` is invertible and
+`‖p S q T p - p‖ < 1`, its inverse has norm at most `‖p S q‖ / (1 - ‖p S q T p - p‖)`. -/
+theorem norm_inverse_compress_le (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
+    {S T : E →L[𝕜] E} (hT : (compress p q T).IsInvertible) (hpq : ‖p * S * q * T * p - p‖ < 1) :
+    ‖(compress p q T).inverse‖ ≤ ‖p * S * q‖ / (1 - ‖p * S * q * T * p - p‖) := by
+  have hd := norm_one_sub_compress_comp_compress_le (q := q) hp S T
+  refine (norm_inverse_le_of_norm_one_sub_comp_lt_one hT _ (hd.trans_lt hpq)).trans ?_
+  exact div_le_div₀ (norm_nonneg _) (norm_compress_le_of_isIdempotentElem hq p S)
+    (sub_pos.2 hpq) (sub_le_sub_left hd 1)
+
+/-- **The compression of an approximate inverse approximates the inverse of a compression.** If
+the compression of `T` by an idempotent `p` and an idempotent `q` is invertible and
+`‖p S q T p - p‖ < 1`, its inverse is within `‖p S q T p - p‖ ‖p S q‖ / (1 - ‖p S q T p - p‖)` of
+the compression of `S` by `q` and `p`. -/
+theorem norm_inverse_compress_sub_compress_le (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
+    {S T : E →L[𝕜] E} (hT : (compress p q T).IsInvertible) (hpq : ‖p * S * q * T * p - p‖ < 1) :
+    ‖(compress p q T).inverse - compress q p S‖ ≤
+      ‖p * S * q * T * p - p‖ * ‖p * S * q‖ / (1 - ‖p * S * q * T * p - p‖) := by
+  have hd := norm_one_sub_compress_comp_compress_le (q := q) hp S T
+  refine (norm_inverse_sub_le_of_norm_one_sub_comp_lt_one hT _ (hd.trans_lt hpq)).trans ?_
+  exact div_le_div₀ (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+    (mul_le_mul hd (norm_compress_le_of_isIdempotentElem hq p S) (norm_nonneg _)
+      (norm_nonneg _)) (sub_pos.2 hpq) (sub_le_sub_left hd 1)
+
+/-- For a left inverse `S` of `T` and an idempotent `p`, the defect `p S p T p - p` has norm at
+most `‖p‖² ‖S‖ ‖p T - T p‖`. -/
+private theorem norm_mul_inv_mul_compress_sub_le (hp : IsIdempotentElem p) {S T : E →L[𝕜] E}
+    (hST : S * T = 1) : ‖p * S * p * T * p - p‖ ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by
+  rw [mul_inv_mul_compress_sub_eq hp hST]
+  calc ‖p * S * (p * T - T * p) * p‖ ≤ ‖p‖ * ‖S‖ * ‖p * T - T * p‖ * ‖p‖ := by
+        grw [norm_mul_le, norm_mul_le, norm_mul_le]
+    _ = ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by ring
+
+variable [CompleteSpace E]
+
+/-- **Compressions of operators nearly commuting with an idempotent.** Let `T` be invertible, with
+inverse `S`, and let `p` be an idempotent. If the commutator `[p, T]` is so small that
+`‖p‖² ‖S‖ (1 + ‖T‖ ‖S‖) ‖p T - T p‖ < 1`, then the compression `p T p` of `T` to the range of `p`
+is invertible. This is the norm analogue of `ContinuousLinearMap.isFredholm_compress_self`; with no
+bound on the commutator it fails, as for the coordinate swap of `𝕜 × 𝕜`, whose compression to
+either factor is zero. -/
+theorem isInvertible_compress_self (hp : IsIdempotentElem p) {S T : E →L[𝕜] E} (hST : S * T = 1)
+    (hTS : T * S = 1) (h : ‖p‖ ^ 2 * ‖S‖ * (1 + ‖T‖ * ‖S‖) * ‖p * T - T * p‖ < 1) :
+    (compress p p T).IsInvertible := by
+  refine isInvertible_compress hp hp (S := S) (lt_of_le_of_lt ?_ h) (lt_of_le_of_lt ?_ h)
+  · refine (norm_mul_inv_mul_compress_sub_le hp hST).trans ?_
+    have : 0 ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ * (‖T‖ * ‖S‖) := by positivity
+    nlinarith
+  · -- `‖[p, S]‖ = ‖S [p, T] S‖`.
+    refine (norm_mul_inv_mul_compress_sub_le hp hTS).trans ?_
+    rw [norm_sub_rev (p * S), TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one hST hTS]
+    calc ‖p‖ ^ 2 * ‖T‖ * ‖S * (p * T - T * p) * S‖ ≤
+          ‖p‖ ^ 2 * ‖T‖ * (‖S‖ * ‖p * T - T * p‖ * ‖S‖) := by
+          grw [norm_mul_le, norm_mul_le]
+      _ ≤ ‖p‖ ^ 2 * ‖S‖ * (1 + ‖T‖ * ‖S‖) * ‖p * T - T * p‖ := by
+          have : 0 ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by positivity
+          nlinarith
+
+omit [CompleteSpace E] in
+/-- **The inverse of the compression of an operator nearly commuting with an idempotent.** If `S`
+is a left inverse of `T`, the compression `p T p` of `T` to the range of an idempotent `p` is
+invertible, and `‖p‖² ‖S‖ ‖p T - T p‖ < 1`, then the inverse of the compression has norm at most
+`‖p‖² ‖S‖ / (1 - ‖p‖² ‖S‖ ‖p T - T p‖)`. -/
+theorem norm_inverse_compress_self_le (hp : IsIdempotentElem p) {S T : E →L[𝕜] E}
+    (hST : S * T = 1) (hT : (compress p p T).IsInvertible)
+    (h : ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ < 1) :
+    ‖(compress p p T).inverse‖ ≤ ‖p‖ ^ 2 * ‖S‖ / (1 - ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖) := by
+  have hd := norm_mul_inv_mul_compress_sub_le hp hST
+  refine (norm_inverse_compress_le hp hp hT (hd.trans_lt h)).trans ?_
+  refine div_le_div₀ (by positivity) ?_ (sub_pos.2 h) (sub_le_sub_left hd 1)
+  calc ‖p * S * p‖ ≤ ‖p‖ * ‖S‖ * ‖p‖ := by grw [norm_mul_le, norm_mul_le]
+    _ = ‖p‖ ^ 2 * ‖S‖ := by ring
+
+open Filter Topology in
+/-- **Invertible compressions persist when the idempotents and the operator move.** Let
+`p R q T p = p` and `q T p R q = q`; for idempotents `p` and `q`, this says that the compression
+of `R` inverts the compression of `T`. Then for all idempotents `p'` and `q'` and operators `T'`
+close enough to `p`, `q` and `T`, the compression of `T'`, from the range of `p'` to the range of
+`q'`, is invertible, with inverse of norm at most `2 (‖p R q‖ + 1)`. -/
+theorem eventually_isInvertible_compress_and_norm_inverse_le {R T : E →L[𝕜] E}
+    (hpq : p * R * q * T * p = p) (hqp : q * T * p * R * q = q) :
+    ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
+      IsIdempotentElem x.1 → IsIdempotentElem x.2.1 →
+        (compress x.1 x.2.1 x.2.2).IsInvertible ∧
+          ‖(compress x.1 x.2.1 x.2.2).inverse‖ ≤ 2 * (‖p * R * q‖ + 1) := by
+  -- The two defects vanish at `(p, q, T)` and depend continuously on the data.
+  have hsmall {f : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) → E →L[𝕜] E} (hf : Continuous f)
+      (h0 : f (p, q, T) = 0) : ∀ᶠ x in 𝓝 (p, q, T), ‖f x‖ < 1 / 2 := by
+    have := (hf.tendsto (p, q, T)).norm
+    rw [h0, norm_zero] at this
+    exact this.eventually (gt_mem_nhds (by norm_num))
+  have h₁ := hsmall (f := fun x ↦ x.1 * R * x.2.1 * x.2.2 * x.1 - x.1) (by fun_prop)
+    (by simp [hpq])
+  have h₂ := hsmall (f := fun x ↦ x.2.1 * x.2.2 * x.1 * R * x.2.1 - x.2.1) (by fun_prop)
+    (by simp [hqp])
+  have h₃ : ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
+      ‖x.1 * R * x.2.1‖ < ‖p * R * q‖ + 1 := by
+    have hc : Continuous fun x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) ↦
+        ‖x.1 * R * x.2.1‖ := by fun_prop
+    exact (hc.tendsto (p, q, T)).eventually (gt_mem_nhds (lt_add_one _))
+  filter_upwards [h₁, h₂, h₃] with x h₁ h₂ h₃ hp' hq'
+  have hT := isInvertible_compress hp' hq' (h₁.trans (by norm_num)) (h₂.trans (by norm_num))
+  refine ⟨hT, (norm_inverse_compress_le hp' hq' hT (h₁.trans (by norm_num))).trans ?_⟩
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith [norm_nonneg (x.1 * R * x.2.1), norm_nonneg (p * R * q)]
+
+end Invertible
 
 end ContinuousLinearMap

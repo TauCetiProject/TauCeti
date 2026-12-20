@@ -59,13 +59,13 @@ theorem equivPlace_mapOfIsOpenImmersion_isoOfAlgEquiv (e : F ≃ₐ[k] F')
   have hq : CodimensionOnePoint.mapOfIsOpenImmersion f p = q :=
     Subtype.ext (CodimensionOnePoint.coe_mapOfIsOpenImmersion f p)
   rw [hq, equivPlace_apply, equivPlace_apply,
-    f.toPlace_eq_map_functionFieldEquiv (k := k) p, Place.map_map, Place.map_map]
+    f.toPlace_eq_map_functionFieldAlgEquiv (k := k) p, Place.map_map, Place.map_map]
   congr 1
   apply AlgEquiv.symm_bijective.injective
   ext z
   apply (functionFieldEquiv hx't).injective
-  simp only [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, AlgEquiv.ofCommutes_apply,
-    Scheme.Hom.functionFieldEquiv_apply, f, isoOfAlgEquiv_hom,
+  simp only [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, Scheme.Hom.functionFieldAlgEquiv_apply,
+    f, isoOfAlgEquiv_hom,
     functionFieldEquiv_functionFieldMap_homOfAlgHom, AlgEquiv.toAlgHom_apply,
     AlgEquiv.apply_symm_apply]
 

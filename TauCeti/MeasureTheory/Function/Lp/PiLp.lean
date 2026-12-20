@@ -32,6 +32,10 @@ on its coordinates (`MeasureTheory.Lp.norm_le_sqrt_card_mul_of_ae_norm_apply_le`
 `PiLp`-valued function whose coordinates are essentially bounded is in `L∞`
 (`MeasureTheory.memLp_top_of_exists_ae_norm_apply_le`).
 
+The scalar synthesis transfer
+`MeasureTheory.eLpNorm_sum_smul_piLp_one_le_of_scalar_bound` extends a scalar `Lᵖ`
+estimate to finite scalar `ℓ¹`, with a dimension-dependent factor.
+
 Coordinatewise a.e. strong measurability suffices for a finite `PiLp`-valued function
 (`MeasureTheory.AEStronglyMeasurable.of_eval_piLp`), without second countability.
 
@@ -367,3 +371,53 @@ theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [Normed
   simpa using hreal
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- A scalar synthesis bound into `Lᵖ` extends to finite scalar `ℓ¹` with a factor
+`(card κ) ^ (1 - 1 / p)`. The measure and coefficient functions are arbitrary. -/
+theorem eLpNorm_sum_smul_piLp_one_le_of_scalar_bound
+    {Ω ι κ 𝕜 : Type*} [MeasurableSpace Ω] [Fintype ι] [Fintype κ]
+    [NormedField 𝕜] {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (r : ι → Ω → 𝕜) (hr : ∀ i, AEStronglyMeasurable (r i) μ)
+    (h : ∀ a : ι → 𝕜, eLpNorm (fun ω ↦ ∑ i, r i ω * a i) p μ ≤
+      ‖WithLp.toLp p a‖ₑ) (x : ι → PiLp 1 (fun _ : κ ↦ 𝕜)) :
+    eLpNorm (fun ω ↦ ∑ i, r i ω • x i) p μ ≤
+      ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p.toReal)) *
+        ‖WithLp.toLp p x‖ₑ := by
+  classical
+  let : MeasurableSpace ι := ⊤
+  let : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  let : MeasurableSpace κ := ⊤
+  let : MeasurableSingletonClass κ := ⟨fun _ ↦ trivial⟩
+  let y (ω : Ω) : PiLp p (fun _ : κ ↦ 𝕜) :=
+    WithLp.toLp p (fun j ↦ ∑ i, r i ω * x i j)
+  have hnorm (ω : Ω) : ‖∑ i, r i ω • x i‖ ≤
+      (Fintype.card κ : ℝ) ^ (1 - 1 / p.toReal) * ‖y ω‖ := by
+    simpa [y, PiLp.norm_eq_of_L1, PiLp.smul_apply, smul_eq_mul] using
+      (y ω).norm_toLp_ofLp_le_card_rpow_mul_norm one_ne_zero (Fact.out : 1 ≤ p)
+        (fun j ↦ norm_nonneg _)
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (Finset.aestronglyMeasurable_fun_sum _ (fun i _ ↦ (hr i).smul_const _))
+    (.of_forall hnorm) _).trans ?_
+  gcongr
+  rw [← eLpNorm_count_eLpNorm_eval_piLp y]
+  let z (j : κ) := Equiv.lpPiLp.symm (WithLp.toLp p (fun i ↦ x i j))
+  calc
+    _ ≤ eLpNorm (fun j ↦ eLpNorm (z j) p Measure.count) p Measure.count := by
+      refine eLpNorm_mono_eNorm .of_discrete fun j ↦ ?_
+      simp only [eNorm_eq_self, lp.eLpNorm_count, ← ofReal_norm, ← equiv_lpPiLp_norm]
+      simpa only [z, Equiv.apply_symm_apply, y, ofReal_norm] using h (fun i ↦ x i j)
+    _ = eLpNorm (fun i ↦ WithLp.toLp p (fun j ↦ x i j)) p Measure.count := by
+      simp only [z, coe_equiv_lpPiLp_symm]
+      exact eLpNorm_count_eLpNorm_eval_piLp
+        (fun i ↦ WithLp.toLp p (fun j ↦ x i j))
+    _ ≤ eLpNorm x p Measure.count := eLpNorm_mono_ae .of_discrete (.of_forall fun i ↦
+      (PiLp.norm_toLp_ofLp_le_of_le (x i) one_ne_zero (Fact.out : 1 ≤ p)))
+    _ = _ := by
+      let a := Equiv.lpPiLp.symm (WithLp.toLp p x)
+      have ha := lp.eLpNorm_count a
+      rw [← ofReal_norm, ← equiv_lpPiLp_norm a, Equiv.apply_symm_apply, ofReal_norm] at ha
+      simpa only [a, coe_equiv_lpPiLp_symm] using ha
+
+end MeasureTheory

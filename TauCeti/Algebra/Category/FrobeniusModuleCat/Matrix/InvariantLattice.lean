@@ -147,8 +147,19 @@ end Matrix
 
 section Operations
 
-variable [IsPrincipalIdealRing R] [IsFractionRing R K] {ρ : R ≃+* R}
+variable [IsFractionRing R K] {ρ : R ≃+* R}
   (hρ : Semiconj (algebraMap R K) ρ τ)
+
+include hρ in
+/-- The tensor unit has an invariant lattice in its standard basis. -/
+theorem HasInvariantLattice.tensorUnit :
+    (𝟙_ (FrobeniusModuleCat (τ : K →+* K))).HasInvariantLattice R := by
+  refine hasInvariantLattice_of_systemMatrix_eq_map hρ
+    (Module.Basis.singleton Unit K) (1 : GL Unit _) ?_
+  rw [map_one]
+  exact systemMatrix_tensorUnit (σ := (τ : K →+* K))
+
+variable [IsPrincipalIdealRing R]
 
 include hρ in
 /-- An invariant lattice provides integral coordinates indexed by the dimension of the module. -/

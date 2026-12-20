@@ -441,6 +441,24 @@ theorem epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_ze
   obtain ⟨x, hx⟩ := (EquivLike.comp_surjective _ _).1 h y
   exact ⟨_, hx⟩
 
+/-- Under surjective zeroth cohomology base change, some global section has nonzero
+pullback if the base-changed module has nontrivial zeroth cohomology. -/
+theorem exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules)
+    (h : Function.Surjective (cohomologyBaseChange H M 0))
+    [Nontrivial (Cohomology ((Scheme.Modules.pullback g).obj M) 0)] :
+    ∃ s : Γ(M, ⊤), g.pullbackSections M ⊤ s ≠ 0 := by
+  by_contra! hn
+  have hpb (x : Cohomology M 0) : g.cohomologyPullback M 0 x = 0 := by
+    apply (cohomologyZeroEquiv _).injective
+    rw [map_zero, g.cohomologyZeroEquiv_cohomologyPullback]
+    exact hn (cohomologyZeroEquiv M x)
+  have htop := LinearMap.range_eq_top.mpr h
+  rw [range_cohomologyBaseChange] at htop
+  have hbot : Submodule.span R' (Set.range (g.cohomologyPullback M 0)) = ⊥ :=
+    Submodule.span_eq_bot.mpr (by rintro _ ⟨x, rfl⟩; exact hpb x)
+  exact top_ne_bot (htop.symm.trans hbot)
+
 section Opens
 
 variable (M : X.Modules)

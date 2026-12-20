@@ -89,6 +89,7 @@ the stabilizer `L_ν`, the kernel of the alternating form `ν.kirillovForm`.
 
 ## Main results
 
+* `Module.Dual.lie_apply_eq_apply_lie`: the coadjoint action is `⁅ξ, ν⁆ η = ν ⁅η, ξ⁆`.
 * `Module.Dual.ker_kirillovForm`: the kernel of the Kirillov form is the stabilizer `L_ν`.
 * `Module.Dual.forall_kirillovForm_add_eq_zero_iff`: when `π : L → P` maps `L_ν` onto `P` and
   `β` has trivial left radical, the left radical of the Marle–Guillemin–Sternberg tensor
@@ -151,6 +152,11 @@ theorem isAlt_kirillovForm : ν.kirillovForm.IsAlt := fun ξ ↦ by
 /-- The Kirillov form of `ν` pairs `ξ` with `η` to `-⁅ξ, ν⁆ η`. -/
 theorem kirillovForm_eq_neg_lie_apply (ξ η : L) : ν.kirillovForm ξ η = -(⁅ξ, ν⁆ : Dual R L) η := by
   rw [kirillovForm_apply, Dual.lie_apply, neg_neg]
+
+/-- **The coadjoint action with the bracket reversed.** The coadjoint action
+`⁅ξ, ν⁆ η = - ν ⁅ξ, η⁆` is `ν ⁅η, ξ⁆`. -/
+theorem lie_apply_eq_apply_lie (ξ η : L) : (⁅ξ, ν⁆ : Dual R L) η = ν ⁅η, ξ⁆ := by
+  rw [Dual.lie_apply, ← lie_skew, map_neg, neg_neg]
 
 /-- The kernel of the Kirillov form `ν ⁅ξ, η⁆` is the coadjoint stabilizer `L_ν` of `ν`. -/
 theorem ker_kirillovForm :

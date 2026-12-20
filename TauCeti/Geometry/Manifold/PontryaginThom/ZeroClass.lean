@@ -94,6 +94,9 @@ The resulting formula for the Euler class is
 
 ## Main results
 
+* `TauCeti.exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass`: a class
+  `θ` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the
+  complex orientation, the class taken as a hypothesis by the zero class lemmas below.
 * `TauCeti.IsFramedTube.exists_isOpen_forall_pontryaginThomCollapse_eq`: near the core, the
   collapse is the normal coordinate followed by the inclusion `V → V⁺`.
 * `TauCeti.IsFramedTube.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl`:
@@ -138,6 +141,16 @@ open CategoryTheory Limits MonoidalCategory AlgebraicTopology Set Topology
 universe w
 
 namespace TauCeti
+
+/-- **A Thom class of `ℂ⁺`.** There is a class `θ` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator
+of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, by excision onto the finite part of
+`ℂ⁺` (`TauCeti.exists_singularCohomologyMap_onePointThomPairIncl_eq`). -/
+theorem exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass :
+    ∃ θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) 2,
+      TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
+        Complex.orientation.localCohomologyClass Complex.finrank_real_complex :=
+  exists_singularCohomologyMap_onePointThomPairIncl_eq ℂ _
 
 namespace IsFramedTube
 
@@ -350,11 +363,7 @@ theorem singularCap_singularCohomologyπ_singularCohomologyMap_ofSubsetMap (h : 
       ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularKronecker k (p + 1) γ o : k) •
         ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
           (TopCat.ofHom ⟨f, h.continuous⟩) x := by
-  have := isIso_singularCohomologyMap_onePointThomPairIncl (R := R) (k := k)
-    (N := 𝟙_ (ModuleCat.{w} k)) V (p + 1)
-  obtain ⟨u, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    (TopPair.singularCohomologyMap (R := R) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
-      (onePointThomPairIncl V) (p + 1))).2 γ
+  obtain ⟨u, rfl⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq V γ
   rw [h.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl g hg₀ hg,
     h.singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap]
   exact h.singularCap_pontryaginThomCollapse u o x z hz

@@ -49,7 +49,8 @@ direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
-  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`.
+  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
@@ -186,6 +187,57 @@ theorem f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M l
   intro y
   rw [← mul_smul, k_mul_f, smul_assoc, mul_smul, hm y, smul_comm (f D q i), smul_smul]
   simp [zpow_sub₀ hq, div_eq_mul_inv, mul_comm]
+
+/-- `Eᵢⁿ` raises weights by `nαᵢ`. -/
+theorem e_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι)
+    (n : ℕ) : e D q i ^ n • m ∈ weightSpace D q M (lam + n • D.root i) := by
+  induction n with
+  | zero => simpa using hm
+  | succ n ih =>
+    rw [pow_succ', mul_smul, succ_nsmul, ← add_assoc]
+    exact e_smul_mem_weightSpace ih i
+
+/-- `Fᵢⁿ` lowers weights by `nαᵢ`. -/
+theorem f_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι)
+    (n : ℕ) : f D q i ^ n • m ∈ weightSpace D q M (lam - n • D.root i) := by
+  induction n with
+  | zero => simpa using hm
+  | succ n ih =>
+    rw [pow_succ', mul_smul, succ_nsmul, ← sub_sub]
+    exact f_smul_mem_weightSpace ih i
+
+/-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/
+theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (i : ι) : simpleK D q i • m = (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) • m := by
+  rw [simpleK_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_nsmul, nsmul_eq_mul,
+    ← zpow_natCast, ← zpow_mul]
+
+/-- `Kᵢ⁻¹` acts on `M_λ` by `qᵢ^(-⟨λ, hᵢ⟩)`. -/
+theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (i : ι) :
+    simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
+  rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
+    ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- **The commutation of `Eᵢ` with `Fᵢⁿ⁺¹`** on `M_λ`, `p = ⟨λ, hᵢ⟩`:
+`Eᵢ Fᵢⁿ⁺¹ m = Fᵢⁿ⁺¹ Eᵢ m + [n + 1][p - n] Fᵢⁿ m`. -/
+theorem e_smul_f_pow_succ_smul {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι)
+    (n : ℕ) :
+    e D q i • f D q i ^ (n + 1) • m =
+      f D q i ^ (n + 1) • e D q i • m +
+        (quantumInteger (q ^ D.symmetrizer i) (n + 1) *
+          quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - n)) •
+          f D q i ^ n • m := by
+  have h := congrArg (· • m) (e_mul_f_pow_succ_sub (D := D) (q := q) i n)
+  simp only [sub_smul, mul_smul, smul_assoc, smul_sub, simpleK_smul_of_mem_weightSpace hm,
+    simpleKInv_smul_of_mem_weightSpace hm] at h
+  rw [← sub_eq_iff_eq_add', h]
+  simp only [smul_comm (f D q i ^ n) (_ : K), smul_smul, ← sub_smul]
+  congr 1
+  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with ht | ht
+  · simp [ht, quantumInteger_def]
+  rw [quantumInteger_def _ (_ - _), ← zpow_add₀ ht, ← zpow_add₀ ht, div_eq_mul_inv]
+  ring_nf
 
 omit [DecidableEq ι] in
 /-- For a generic parameter `q`, distinct weights give distinct characters `y ↦ q^⟨λ, y⟩` of `Y`,

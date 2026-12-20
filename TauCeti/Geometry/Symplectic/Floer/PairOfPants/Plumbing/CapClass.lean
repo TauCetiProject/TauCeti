@@ -54,9 +54,6 @@ The right-hand side does not change when one of the cap classes is recapped.
   the classes of the broken compositions between given capped orbits behind the support of their
   counts.
 
-The energy identity of the plumbed sphere is stated for an analytic atlas on the target
-(`IsManifold I (⊤ : WithTop ℕ∞) M`), and the results of this file inherit this hypothesis.
-
 ## References
 
 * S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
@@ -178,7 +175,7 @@ open Floer CategoryTheory AlgebraicTopology HomotopyGroup
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I (⊤ : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
   {ω : SmoothTwoForm I M} {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}

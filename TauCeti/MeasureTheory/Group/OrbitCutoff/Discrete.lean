@@ -36,7 +36,10 @@ of the action of `Γ`, the integral over `Γ \ G` of an invariant function is it
 mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`). If the
 covolume is finite, `μ` is also right invariant
 (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
-some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`).
+some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`); then
+continuous left `Γ`-invariant functions are integrable over `Γ \ G`
+(`Subgroup.integrable_cutoffMeasure_of_isCompact`), and closed subgroups containing `Γ`
+are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
 
 Finally, the integral over a quotient by a countable group acting diagonally on a product of a
 subgroup `R ⊂ G` and `G` may be taken over either factor
@@ -297,6 +300,48 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
     _ = σ.prod count E := (prod_apply (hC.measurableSet.preimage (by fun_prop))).symm
     _ ≤ μ C := measurePreserving_cutoffMeasure.measure_preimage_le C
     _ < ∞ := hC.measure_lt_top
+
+/-- **Continuous invariant functions are integrable over a cocompact quotient**: if `Γ C = G` for a
+compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/
+theorem integrable_cutoffMeasure_of_isCompact {F : Type*} [NormedAddCommGroup F] {C : Set G}
+    (hC : IsCompact C) (hΓC : (Γ : Set G) * C = univ) {f : G → F} (hf : Continuous f)
+    (hinv : ∀ γ ∈ Γ, ∀ x, f (γ * x) = f x) : Integrable f (Γ.cutoffMeasure μ) := by
+  have := Γ.isFiniteMeasure_cutoffMeasure_of_isCompact (μ := μ) hC hΓC
+  obtain ⟨B, hB⟩ := hC.exists_bound_of_continuousOn hf.continuousOn
+  refine .of_bound hf.aestronglyMeasurable B (.of_forall fun x ↦ ?_)
+  -- Every value of `f` is a value on `C`.
+  obtain ⟨γ, hγ, y, hy, rfl⟩ : x ∈ (Γ : Set G) * C := hΓC ▸ mem_univ x
+  rw [hinv γ hγ y]
+  exact hB y hy
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+  [MeasurableSpace G] [BorelSpace G] [DiscreteTopology Γ] in
+/-- **Cocompactness passes to closed subgroups**: if `Γ C = G` for a compact set `C` and `H ⊇ Γ`
+is a closed subgroup, then `(Γ ∩ H) C' = H` for a compact set `C' ⊆ H`. -/
+theorem exists_isCompact_subgroupOf_mul_eq_univ {H : Subgroup G} (hH : IsClosed (H : Set G))
+    (hΓH : Γ ≤ H) {C : Set G} (hC : IsCompact C) (hΓC : (Γ : Set G) * C = univ) :
+    ∃ C' : Set H, IsCompact C' ∧ (Γ.subgroupOf H : Set H) * C' = univ := by
+  refine ⟨Subtype.val ⁻¹' C, hH.isClosedEmbedding_subtypeVal.isCompact_preimage hC,
+    eq_univ_of_forall fun h ↦ ?_⟩
+  obtain ⟨γ, hγ, c, hc, hγc⟩ := hΓC.ge (mem_univ (h : G))
+  replace hγc : γ * c = h := hγc
+  -- `c = γ⁻¹ h` lies in `H`, as `γ` and `h` do.
+  have hc' : c ∈ H := by
+    rw [← inv_mul_cancel_left γ c, hγc]
+    exact H.mul_mem (H.inv_mem (hΓH hγ)) h.property
+  exact ⟨⟨γ, hΓH hγ⟩, hγ, ⟨c, hc'⟩, hc, Subtype.ext hγc⟩
+
+/-- **Closed subgroups containing a cocompact discrete subgroup are unimodular**: if `Γ C = G` for
+a compact set `C` and `H ⊇ Γ` is a closed subgroup, every left Haar measure on `H` is right
+invariant. -/
+theorem isMulRightInvariant_of_le_of_isCompact {H : Subgroup G} (hH : IsClosed (H : Set G))
+    (hΓH : Γ ≤ H) {C : Set G} (hC : IsCompact C) (hΓC : (Γ : Set G) * C = univ) (ν : Measure H)
+    [ν.IsHaarMeasure] : ν.IsMulRightInvariant := by
+  have : LocallyCompactSpace H := hH.locallyCompactSpace
+  have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology _
+  obtain ⟨C', hC', hΓC'⟩ := Γ.exists_isCompact_subgroupOf_mul_eq_univ hH hΓH hC hΓC
+  have := (Γ.subgroupOf H).isFiniteMeasure_cutoffMeasure_of_isCompact (μ := ν) hC' hΓC'
+  exact (Γ.subgroupOf H).isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
 
 end Subgroup
 

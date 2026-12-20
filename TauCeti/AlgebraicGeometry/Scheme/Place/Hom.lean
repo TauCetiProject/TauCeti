@@ -31,7 +31,7 @@ point every rational function is regular.
   pullback of the germ of a section over an open neighbourhood of `f x` is regular at `x`.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_algebraMap_mem_toPlace_integers`: the pullback of
   a rational function regular at `f x` is regular at `x`.
-* `AlgebraicGeometry.Scheme.Hom.toPlace_eq_map_functionFieldEquiv`: a dominant morphism inducing
+* `AlgebraicGeometry.Scheme.Hom.toPlace_eq_map_functionFieldAlgEquiv`: a dominant morphism inducing
   an isomorphism of function fields transports the places of points with DVR stalks.
 * `AlgebraicGeometry.Scheme.Hom.ne_genericPoint_of_functionFieldMap_notMem_toPlace_integers`: if
   some rational function pulls back to one with a pole at `x`, then `f x` is not the generic
@@ -82,17 +82,14 @@ theorem functionFieldMap_algebraMap_mem_toPlace_integers (f : X ⟶ Y) [IsDomina
 /-- If a dominant morphism over `k` induces an isomorphism of function fields, the place of
 `f x` is the place of `x` transported along the inverse pullback, whenever both stalks are
 discrete valuation rings. In particular, this applies to isomorphisms of integral schemes. -/
-theorem toPlace_eq_map_functionFieldEquiv [IsIntegral Y] [Y.Over (Spec (.of k))]
+theorem toPlace_eq_map_functionFieldAlgEquiv [IsIntegral Y] [Y.Over (Spec (.of k))]
     (f : X ⟶ Y) [IsDominant f] [f.IsOver (Spec (.of k))] [IsIso f.functionFieldMap]
     (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)]
     [IsDiscreteValuationRing (Y.presheaf.stalk (f x))] :
-    Y.toPlace (k := k) (f x) = (X.toPlace (k := k) x).map
-      (AlgEquiv.ofCommutes (e := f.functionFieldEquiv)
-        (by simpa only [functionFieldEquiv_apply] using f.functionFieldMap_algebraMap k)).symm := by
+    Y.toPlace (k := k) (f x) = (X.toPlace (k := k) x).map (f.functionFieldAlgEquiv k).symm := by
   apply TauCeti.Place.eq_of_integers_le
   intro z hz
-  rw [TauCeti.Place.mem_integers_map_iff, AlgEquiv.symm_symm,
-    AlgEquiv.ofCommutes_apply, functionFieldEquiv_apply]
+  rw [TauCeti.Place.mem_integers_map_iff, AlgEquiv.symm_symm, functionFieldAlgEquiv_apply]
   obtain ⟨a, rfl⟩ := (Y.mem_toPlace_integers_iff_exists_stalk (f x) z).mp hz
   exact f.functionFieldMap_algebraMap_mem_toPlace_integers x a
 

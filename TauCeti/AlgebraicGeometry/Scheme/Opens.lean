@@ -756,6 +756,26 @@ instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U 
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+/-- The maps on sections induced by `f` and its section `s` compose to the identity
+on any pair of opens on which both maps restrict. -/
+lemma Scheme.Hom.appLE_comp_appLE_eq_id_of_comp_eq_id {S : Scheme.{u}} (s : S ⟶ X)
+    {f : X ⟶ S} (hs : s ≫ f = 𝟙 S)
+    {W : S.Opens} {V : X.Opens} (e : V ≤ f ⁻¹ᵁ W) (hsV : W ≤ s ⁻¹ᵁ V) :
+    f.appLE W V e ≫ s.appLE V W hsV = 𝟙 _ := by
+  rw [Scheme.Hom.appLE_comp_appLE]
+  exact appLE_eq_id_of_eq_id hs _ _
+
+/-- If a function pulls back to one, its basic open pulls back to the whole inverse image of
+the open on which it is defined. -/
+lemma Scheme.Hom.preimage_basicOpen_eq_of_appLE_eq_one {S : Scheme.{u}} (s : S ⟶ X)
+    {W : S.Opens} {V : X.Opens}
+    (hsV : s ⁻¹ᵁ V = W) {r : Γ(X, V)} (hr : s.appLE V W hsV.ge r = 1) :
+    s ⁻¹ᵁ X.basicOpen r = W := by
+  have he := Scheme.basicOpen_appLE s W V hsV.ge r
+  rw [hr, S.basicOpen_of_isUnit isUnit_one] at he
+  exact le_antisymm ((s.preimage_mono (X.basicOpen_le r)).trans_eq hsV)
+    (he.le.trans inf_le_right)
+
 /-- On principal opens, the section map of `Spec.map f` sends a numerator `x` to `f x`.
 The section rings use the native structure-sheaf presentation, so their canonical localization
 algebra structures agree with those used by `StructureSheaf.comap_basicOpen`. -/

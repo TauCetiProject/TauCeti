@@ -70,7 +70,7 @@ open scoped ENNReal
 namespace TauCeti.SymplecticForm
 
 open Floer CylinderSobolev ThricePuncturedSphere.Puncture
-open StripSobolev (stripMeasure jet gluedStabilizer gluingKerMap)
+open StripSobolev (stripMeasure jet gluedStabilizer projGluingKerMap)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {Hb : ThricePuncturedSphere.Puncture → ℝ → V → ℝ} {L : ℝ}
@@ -144,7 +144,8 @@ coefficient field and `Q'` of the stabilized operator along `w_R`, both of norm 
 kernel of the realization `D_{w_R}` along the pre-glued map, for the capped data translated by
 `-R`, is the line spanned by the glued translation of `u`: the vector obtained from `(k_u, 0)` by
 the gluing map `TauCeti.StripSobolev.gluingKerMap` of `Q`, followed by the projection
-`ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`. -/
+`ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`
+(`TauCeti.StripSobolev.projGluingKerMap`). -/
 theorem exists_eventually_ker_floerSobolevOperator_preglue_cappedCylinderComponent_eq_span_singleton
     (ω : SymplecticForm V) (hq : q ≠ ∞) (hHb : Periodic (Hb inf) 1)
     (hHs : ContDiff ℝ 2 (uncurry (Hb inf))) (hL : 2 ≤ L) (hJs : ContDiff ℝ 1 (uncurry Jm))
@@ -196,12 +197,7 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_cappedCylinderCompone
               (fun z ↦ cappedCylinderComponent Hb L 1 (z - (R, 0)))
               (fun z ↦ cappedCylinderComponent Hb L Complex.I (z - (R, 0)))
               (preglue x u v R)).ker =
-            ℝ ∙ (((ω.floerSobolevOperator q (fun z ↦ J (z - (R, 0)))
-                (fun z ↦ cappedCylinderComponent Hb L 1 (z - (R, 0)))
-                (fun z ↦ cappedCylinderComponent Hb L Complex.I (z - (R, 0)))
-                (preglue x u v R)).coprod (gluedStabilizer 0 0 R)).projKerOfRightInverse Q' hQ'
-                  (gluingKerMap hQ (ku, 0) : W1p V q × (Unit × Unit)) :
-                  W1p V q × (Unit × Unit)).1 :=
+            ℝ ∙ (projGluingKerMap hQ hQ' (ku, 0) : W1p V q × (Unit × Unit)).1 :=
   exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_comp_sub ω hq hJs hHs hJp hHb
     hx hxp hu hv huper hFu hux hdux hvx hdvx (eventually_cappedCylinderComponent_eq hHb hL hJm) hMu
     hMv hju hneu hQu hQv hiu hDv C
@@ -272,7 +268,8 @@ coefficient field and `Q'` of the stabilized operator along `w_R`, both of norm 
 kernel of the realization `D_{w_R}` along the pre-glued map, for the capped data translated by `R`,
 is the line spanned by the glued translation of `v`: the vector obtained from `(0, k_v)` by the
 gluing map `TauCeti.StripSobolev.gluingKerMap` of `Q`, followed by the projection
-`ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`. -/
+`ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`
+(`TauCeti.StripSobolev.projGluingKerMap`). -/
 theorem exists_eventually_ker_preglue_cappedCylinderComponent_eq_span_singleton_comp_add
     (ω : SymplecticForm V) (hq : q ≠ ∞) (hHb : Periodic (Hb zero) 1)
     (hHs : ContDiff ℝ 2 (uncurry (Hb zero))) (hL : 2 ≤ L) (hJs : ContDiff ℝ 1 (uncurry Jm))
@@ -325,12 +322,7 @@ theorem exists_eventually_ker_preglue_cappedCylinderComponent_eq_span_singleton_
               (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R, 0)))
               (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R, 0)))
               (preglue x u v R)).ker =
-            ℝ ∙ (((ω.floerSobolevOperator q (fun z ↦ J (z + (R, 0)))
-                (fun z ↦ cappedCylinderComponent Hb L 1 (z + (R, 0)))
-                (fun z ↦ cappedCylinderComponent Hb L Complex.I (z + (R, 0)))
-                (preglue x u v R)).coprod (gluedStabilizer 0 0 R)).projKerOfRightInverse Q' hQ'
-                  (gluingKerMap hQ (0, kv) : W1p V q × (Unit × Unit)) :
-                  W1p V q × (Unit × Unit)).1 :=
+            ℝ ∙ (projGluingKerMap hQ hQ' (0, kv) : W1p V q × (Unit × Unit)).1 :=
   exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_comp_add ω hq hJs hHs hJp hHb
     hx hxp hu hv hvper hFv hux hdux hvx hdvx
     (eventually_atTop_cappedCylinderComponent_eq hHb hL hJm) hMu hMv hjv hnev hQu hQv hDu hiv C
