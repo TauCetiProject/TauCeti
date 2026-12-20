@@ -77,7 +77,7 @@ end Submodule
 
 namespace Subalgebra
 
-variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S] (A : ι → Type*)
+variable {R S ι : Type*} [CommRing R] [Ring S] [Algebra R S] (A : ι → Type*)
   [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)] [∀ i, Module.Flat R (A i)]
 
 /-- Equality of `R`-subalgebras of `S` is detected by a jointly faithful family of flat scalar
