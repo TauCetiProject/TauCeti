@@ -11,6 +11,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -192,7 +193,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_continuationHomo
     (fun _ ↦ hper _) (fun k ↦ (hend (φ k)).1) (fun k ↦ (hend (φ k)).2.1)
     (fun k ↦ (hend (φ k)).2.2) htop (fun i ↦ let ⟨_, _, _, _, hconv, _⟩ := hlev i; hconv)
     fun i ↦ let ⟨_, _, _, _, _, _, _, _, hends⟩ := hlev i; hends
-  choose Z' v' μ hZ' using fun i ↦ hlev' i (Finset.mem_univ i)
+  choose Z' v' μ hZ' using hlev'
   exact ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
     fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun _ h n ↦ h (ψ n), γ, Z', v', μ,
@@ -306,7 +307,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_neg_continuation
     (fun k ↦ (hend (φ k)).1) (fun k ↦ (hend (φ k)).2.1) (fun k ↦ (hend (φ k)).2.2.1) htop
     (fun i ↦ let ⟨_, _, _, _, hconv, _⟩ := hlev i; hconv)
     fun i ↦ let ⟨_, _, _, _, _, _, _, _, hends⟩ := hlev i; hends
-  choose Z' v' μ hZ' using fun i ↦ hlev' i (Finset.mem_univ i)
+  choose Z' v' μ hZ' using hlev'
   exact ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
     fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun _ h n ↦ h (ψ n), γ, Z', v', μ,

@@ -85,53 +85,6 @@ public section
 open Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
 
-namespace TauCeti
-
-/-- **A chain of levels starts at the end orbit of a limit.** Let the base orbit `γ₀` of a chain of
-levels along the positive end of maps `wₙ` be pinned by every map `g` approximated by the `wₙ` at
-`t = 0` far out along the end, as in
-`exists_pos_forall_exists_strictMono_levels_continuationHomotopy` (in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`): `γ₀ = x` whenever `x` satisfies `P` and the loops of `g`
-converge at `t = 0` to `x 0` through `e`. If the `wₙ` converge pointwise to `v` off the translates
-`Z + (0, n)` of a finite set `Z`, and the loops of `v` converge at `t = 0` to `y 0` as `s → ∞`,
-with `P y`, then `γ₀ = y`. -/
-theorem eq_of_forall_fract_snd_notMem_tendsto {X F : Type*} [TopologicalSpace X]
-    [TopologicalSpace F] {e : X → F} (he : Continuous e) {P : (ℝ → X) → Prop} {γ₀ y : ℝ → X}
-    {w : ℕ → ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → X}
-    (hbase : ∀ ⦃g : ℝ × ℝ → X⦄,
-      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (s, 0))) atTop (𝓝 (e (g (s, 0))))) →
-      ∀ ⦃x : ℝ → X⦄, P x → Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x)
-    (hw : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z)))
-    (hy : P y) (hvy : Tendsto (fun s ↦ v (s, 0)) atTop (𝓝 (y 0))) : γ₀ = y :=
-  hbase ((eventually_tendsto_of_forall_fract_snd_notMem hw fun _ ↦ eventually_ne_atTop _).mono
-    fun _ h ↦ (he.tendsto _).comp h) hy ((he.tendsto _).comp hvy)
-
-/-- **A chain of levels along the reflected negative end starts at the reversed end orbit of a
-limit.** The form of `eq_of_forall_fract_snd_notMem_tendsto` for the negative end read in the
-reflected coordinates `w ↦ -w`, as in
-`exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy` (in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`): if the loops of the limit `v` converge at `t = 0` to
-`y 0` as `s → -∞`, and the reversed orbit `t ↦ y (-t)` satisfies `P`, then the chain starts at
-`t ↦ y (-t)`. -/
-theorem eq_comp_neg_of_forall_fract_snd_notMem_tendsto {X F : Type*} [TopologicalSpace X]
-    [TopologicalSpace F] {e : X → F} (he : Continuous e) {P : (ℝ → X) → Prop} {γ₀ y : ℝ → X}
-    {w : ℕ → ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → X}
-    (hbase : ∀ ⦃g : ℝ × ℝ → X⦄,
-      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (-(s, 0)))) atTop (𝓝 (e (g (s, 0))))) →
-      ∀ ⦃x : ℝ → X⦄, P x → Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x)
-    (hw : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z)))
-    (hy : P fun t ↦ y (-t)) (hvy : Tendsto (fun s ↦ v (s, 0)) atBot (𝓝 (y 0))) :
-    γ₀ = fun t ↦ y (-t) :=
-  hbase (g := fun w ↦ v (-w))
-    ((tendsto_neg_atTop_atBot.eventually
-      ((eventually_tendsto_of_forall_fract_snd_notMem hw fun _ ↦ eventually_ne_atBot _).mono
-        fun _ h ↦ (he.tendsto _).comp h)).mono fun s hs ↦ by
-      simpa only [Prod.neg_mk, neg_zero, comp_def] using hs) hy
-    (by simpa only [Prod.neg_mk, neg_zero, comp_def] using
-      (he.tendsto _).comp (hvy.comp tendsto_neg_atTop_atBot))
-
-end TauCeti
-
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
