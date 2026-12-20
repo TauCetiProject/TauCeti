@@ -337,17 +337,42 @@ theorem IsLocallyCollared.continuous (h : IsLocallyCollared f) : Continuous f :=
   obtain ⟨U, hU, hxU, c, hc, -⟩ := h x
   exact (continuousOn_iff_continuous_domRestrict.2 hc.continuous).continuousAt (hU.mem_nhds hxU)
 
-namespace IsLocallyCollared
-
-/-- Precomposing a locally collared map with an open embedding keeps it locally collared. -/
-theorem comp_isOpenEmbedding (h : IsLocallyCollared f) {e : P → N} (he : IsOpenEmbedding e) :
-    IsLocallyCollared (f ∘ e) := by
-  intro x
-  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h (e x)
+/-- **A local collar at one point survives precomposition with an open embedding.** Let
+`e : P → N` be an open embedding. If `f` has a local collar near `e x` in the sense of
+`TauCeti.IsLocallyCollared`, an open neighbourhood of `e x` on which `f` has a collar meeting the
+image of `f` only at depth `0`, then `f ∘ e` has one near `x`. -/
+theorem exists_isCollar_comp_isOpenEmbedding {e : P → N} (he : IsOpenEmbedding e) {x : P}
+    (h : ∃ U : Set N, IsOpen U ∧ e x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
+    ∃ U : Set P, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+      IsCollar ((f ∘ e) ∘ ((↑) : U → P)) c ∧ ∀ p, c p ∈ range (f ∘ e) → (p.2 : ℝ) = 0 := by
+  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
   -- The image of `f ∘ e` lies in the image of `f`, so the old local collar condition applies.
   exact ⟨e ⁻¹' U, hU.preimage he.continuous, hxU, _,
     hc.comp_isOpenEmbedding (U.restrictPreimage_isOpenEmbedding he),
     fun p ⟨y, hy⟩ => hc0 _ ⟨e y, hy⟩⟩
+
+/-- **A local collar at one point is carried along by an open embedding of the ambient space.**
+Let `g : M → P` be an open embedding. If `f` has a local collar near `x` in the sense of
+`TauCeti.IsLocallyCollared`, an open neighbourhood of `x` on which `f` has a collar meeting the
+image of `f` only at depth `0`, then `g ∘ f` has one near `x`, the image of that collar under
+`g`. -/
+theorem exists_isCollar_isOpenEmbedding_comp {g : M → P} (hg : IsOpenEmbedding g) {x : N}
+    (h : ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
+    ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → P,
+      IsCollar ((g ∘ f) ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range (g ∘ f) → (p.2 : ℝ) = 0 := by
+  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
+  -- `g` is injective, so `g (c p) = g (f y)` forces `c p = f y`.
+  exact ⟨U, hU, hxU, g ∘ c, hc.isOpenEmbedding_comp hg,
+    fun p ⟨y, hy⟩ => hc0 p ⟨y, hg.injective hy⟩⟩
+
+namespace IsLocallyCollared
+
+/-- Precomposing a locally collared map with an open embedding keeps it locally collared. -/
+theorem comp_isOpenEmbedding (h : IsLocallyCollared f) {e : P → N} (he : IsOpenEmbedding e) :
+    IsLocallyCollared (f ∘ e) :=
+  fun x => exists_isCollar_comp_isOpenEmbedding he (h (e x))
 
 /-- Local collaring is inherited by the restriction to an open subset of the domain. -/
 theorem restrict (h : IsLocallyCollared f) {U : Set N} (hU : IsOpen U) :
@@ -361,36 +386,9 @@ theorem comp_homeomorph (h : IsLocallyCollared f) (e : P ≃ₜ N) :
 
 /-- Local collars are carried along by open embeddings of the ambient space. -/
 theorem isOpenEmbedding_comp {g : M → P} (h : IsLocallyCollared f) (hg : IsOpenEmbedding g) :
-    IsLocallyCollared (g ∘ f) := by
-  intro x
-  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h x
-  -- `g` is injective, so `g (c p) = g (f y)` forces `c p = f y`.
-  exact ⟨U, hU, hxU, g ∘ c, hc.isOpenEmbedding_comp hg,
-    fun p ⟨y, hy⟩ => hc0 p ⟨y, hg.injective hy⟩⟩
+    IsLocallyCollared (g ∘ f) :=
+  fun x => exists_isCollar_isOpenEmbedding_comp hg (h x)
 
 end IsLocallyCollared
-
-/-- **Local collars are carried along by homeomorphisms.** Let a homeomorphism `e : N ≃ₜ P` and
-an open embedding `g : M → M'` intertwine `f : N → M` with `f' : P → M'`, in that
-`f' ∘ e = g ∘ f`. If `f` has a local collar near `x` in the sense of `TauCeti.IsLocallyCollared`,
-an open neighbourhood `U` of `x` on which `f` has a collar meeting the image of `f` only at
-depth `0`, then `f'` has one near `e x`, the image of that collar under `g`. -/
-theorem exists_isCollar_of_homeomorph {M' : Type*} [TopologicalSpace M'] {f' : P → M'}
-    (e : N ≃ₜ P) {g : M → M'} (hg : IsOpenEmbedding g) (hfg : ∀ y, f' (e y) = g (f y)) {x : N}
-    (h : ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
-      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
-    ∃ U : Set P, IsOpen U ∧ e x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M',
-      IsCollar (f' ∘ ((↑) : U → P)) c ∧ ∀ p, c p ∈ range f' → (p.2 : ℝ) = 0 := by
-  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
-  -- The image `e '' U = e.symm ⁻¹' U` is homeomorphic to `U` through `e.symm`.
-  let k : (e.symm ⁻¹' U : Set P) ≃ₜ U := e.symm.subtype fun _ ↦ Iff.rfl
-  have hfk : g ∘ ((f ∘ ((↑) : U → N)) ∘ k) = f' ∘ ((↑) : (e.symm ⁻¹' U : Set P) → P) := by
-    funext y
-    simp [k, ← hfg]
-  refine ⟨e.symm ⁻¹' U, hU.preimage e.symm.continuous, by simpa using hxU, g ∘ c ∘ Prod.map k id,
-    hfk ▸ (hc.comp_homeomorph k).isOpenEmbedding_comp hg,
-    fun p ⟨y, hy⟩ ↦ hc0 (Prod.map k id p) ⟨e.symm y, hg.injective ?_⟩⟩
-  rw [← hfg, Homeomorph.apply_symm_apply, hy]
-  rfl
 
 end TauCeti

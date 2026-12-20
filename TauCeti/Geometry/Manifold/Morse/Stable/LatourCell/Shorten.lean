@@ -383,10 +383,9 @@ theorem
   let Θ := (h.isHomeomorph_morseLatourCellShorten hf hc x t).homeomorph
   let e : hX.morseLatourCellBoundary c x ≃ₜ hX.morseLatourCellBoundary c x :=
     Θ.subtype fun _ ↦ morseLatourCellShorten_mem_morseLatourCellBoundary_iff.symm
-  have hew : e.symm ⟨_, morseLatourCellShorten_mem_morseLatourCellBoundary_iff.2 hw⟩ = ⟨w, hw⟩ :=
-    e.symm_apply_apply ⟨w, hw⟩
-  exact hew ▸ exists_isCollar_of_homeomorph e.symm Θ.symm.isOpenEmbedding (fun _ ↦ rfl)
-    ⟨U, hU, ht, hcol⟩
+  have hΘe : (Θ.symm ∘ Subtype.val) ∘ e = Subtype.val := funext fun y ↦ Θ.symm_apply_apply y.val
+  exact hΘe ▸ exists_isCollar_comp_isOpenEmbedding (x := ⟨w, hw⟩) e.isOpenEmbedding
+    (exists_isCollar_isOpenEmbedding_comp Θ.symm.isOpenEmbedding ⟨U, hU, ht, hcol⟩)
 
 end IsMorseSmale
 
