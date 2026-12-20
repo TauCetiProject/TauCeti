@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Pontryagin.ClosedSubgroup
-public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Borel
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
 

@@ -70,22 +70,6 @@ open Bundle
 
 namespace TauCeti.PrincipalBundle
 
-section Nonvanishing
-
-variable {G X : Type*} [Group G] [MulAction G X] {χ : G →* Circle} {F : X → ℂ}
-
-/-- The invariant set `{F ≠ 0}` of a function `F` of weight `χ`, as a `SubMulAction`. -/
-private def nonvanishingSubMulAction
-    (hFχ : ∀ (g : G) (x : X), F (g • x) = χ g * F x) : SubMulAction G X where
-  carrier := {x | F x ≠ 0}
-  smul_mem' g x hx := by simpa [hFχ] using hx
-
-private theorem mem_nonvanishingSubMulAction (hFχ : ∀ (g : G) (x : X), F (g • x) = χ g * F x)
-    {x : X} : x ∈ nonvanishingSubMulAction hFχ ↔ F x ≠ 0 :=
-  Iff.rfl
-
-end Nonvanishing
-
 variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace B]
   (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
@@ -110,8 +94,7 @@ theorem singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_z
   let U (j : ι) : SubMulAction G X :=
     if hj : j ∈ l then nonvanishingSubMulAction (χ := χ j) (hFχ j hj) else ⊤
   have hU (j : ι) (hj : j ∈ l) : (U j : Set X) = {x | F j x ≠ 0} := by
-    ext x
-    simp [U, hj, mem_nonvanishingSubMulAction]
+    simp [U, hj, coe_nonvanishingSubMulAction]
   refine AssociatedBundle.singularCohomologyAlgHom_projHom_list_prod_eq_zero
     (F' := fun j ↦ U j) (fun j ↦ (U j).subtype) (fun j hj ↦ ?_) (fun x ↦ ?_) (fun j hj ↦ ?_)
   · -- Each piece is an open subset.
