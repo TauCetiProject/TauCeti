@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Exact
 public import Mathlib.RingTheory.Regular.IsSMulRegular
-import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Exactness after the inversion of a scalar and modulo the scalar
@@ -21,8 +21,10 @@ the degree: the test modulo `r` is in the degree before the degree of the conclu
 
 Conversely, if `r` acts injectively on `M₀`, then exactness at `M₂` and `M₁` implies the two tests,
 by `IsLocalizedModule.map_exact` and
-`QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last`. The case of a complex with
-two terms is the criterion for isomorphisms `TauCeti.bijective_iff_injective_quotSMulTop_map`.
+`QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last`. For a complex with two
+nonzero terms `M₂ → M₁`, the theorem gives only the surjectivity of this map. The theorem
+`TauCeti.bijective_iff_injective_quotSMulTop_map` is a related criterion for bijectivity. It
+assumes that `r` is regular on both modules and that the map is bijective after the localization.
 
 Over the ring `ℤ_ℓ` and for `r = ℓ`, these are the tests on the generic fibre and on the special
 fibre.
@@ -41,8 +43,10 @@ fibre.
 
 public section
 
-variable {R M₀ M₁ M₂ M₃ : Type*} [CommRing R] [AddCommGroup M₀] [Module R M₀] [AddCommGroup M₁]
-  [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+section Elements
+
+variable {R M₀ M₁ M₂ M₃ : Type*} [Semiring R] [AddCommMonoid M₀] [Module R M₀] [AddCommMonoid M₁]
+  [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃]
   {e : M₃ →ₗ[R] M₂} {f : M₂ →ₗ[R] M₁} {g : M₁ →ₗ[R] M₀} {r : R}
 
 /-- **Exactness from the two fibres, in terms of elements.** Let `r` act injectively on `M₁`.
@@ -54,17 +58,21 @@ theorem Function.Exact.of_exists_pow_smul_mem_of_forall_mem (hef : f ∘ₗ e = 
     (hspec : ∀ y x, f y = r • x → ∃ z w, y = e z + r • w) : Function.Exact f g := by
   refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
   · obtain ⟨n, hn⟩ := hgen x hx
-    clear hx
-    induction n with
-    | zero => simpa using hn
-    | succ n ih =>
-      obtain ⟨y, hy⟩ := hn
-      rw [pow_succ', mul_smul] at hy
-      obtain ⟨z, w, rfl⟩ := hspec y _ hy
-      refine ih ⟨w, hr ?_⟩
-      simpa [← LinearMap.comp_apply, hef] using hy
+    refine (Submodule.forall_pow_smul_mem_iff_forall_smul_mem (LinearMap.range f) r).mpr ?_ n x hn
+    rintro x ⟨y, hy⟩
+    obtain ⟨z, w, rfl⟩ := hspec y x hy
+    refine ⟨w, hr ?_⟩
+    simpa [← LinearMap.comp_apply, hef] using hy
   · rintro ⟨y, rfl⟩
     exact LinearMap.congr_fun hfg y
+
+end Elements
+
+section Localization
+
+variable {R M₀ M₁ M₂ M₃ : Type*} [CommRing R] [AddCommGroup M₀] [Module R M₀] [AddCommGroup M₁]
+  [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+  {e : M₃ →ₗ[R] M₂} {f : M₂ →ₗ[R] M₁} {g : M₁ →ₗ[R] M₀} {r : R}
 
 /-- **Exactness from the two fibres.** Let `r` act injectively on `M₁`. If the complex is exact at
 `M₁` after the inversion of `r`, and exact at `M₂` modulo `r`, then it is exact at `M₁`. -/
@@ -93,3 +101,5 @@ theorem Function.Exact.of_isLocalizedModule_of_quotSMulTop {N₀ N₁ N₂ : Typ
     rw [QuotSMulTop.map_apply_mk, Submodule.Quotient.eq, Submodule.mem_smul_top_iff_exists] at hz
     obtain ⟨w, hw⟩ := hz
     exact ⟨z, -w, by rw [smul_neg, hw]; abel⟩
+
+end Localization
