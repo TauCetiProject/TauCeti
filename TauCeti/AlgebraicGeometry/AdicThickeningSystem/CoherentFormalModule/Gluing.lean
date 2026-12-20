@@ -439,12 +439,13 @@ theorem existsUnique_pullback_map_eq
     (Descent.existsUnique_pullback_map_eq_of_locallyDirected (𝒰.levelCover n)
       (fun i ↦ (φ i).app n) (hφ' n)).exists
   have hfaithful := jointlyFaithful_pullback_of_isOpenCover_opensRange 𝒰.f
-    𝒰.isOpenCover_opensRange_f_app
+    fun n ↦ (𝒰.levelCover n).isOpenCover_opensRange
   refine ⟨⟨ψ, fun n ↦ ?_⟩, fun i ↦ hom_ext fun n ↦ hψ n i, fun ψ' hψ' ↦
     hfaithful.map_injective fun i ↦ (hψ' i).trans (hom_ext fun n ↦ (hψ n i).symm)⟩
   -- The naturality of the glued morphism is checked on the cover, where it is that of `φ i`.
-  refine (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange _
-    (𝒰.isOpenCover_opensRange_f_app n)).map_injective fun i ↦ ?_
+  refine (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange
+    (fun i : 𝒰.I₀ ↦ (𝒰.f i).app n)
+    (𝒰.levelCover n).isOpenCover_opensRange).map_injective fun i ↦ ?_
   rw [← cancel_epi ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨(𝒰.f i).naturality n⟩).hom.app
     (M.obj (n + 1))), Functor.map_comp, Functor.map_comp]
   have key := (Scheme.Modules.pullbackCompIsoOfCommSq ⟨(𝒰.f i).naturality n⟩).hom.naturality

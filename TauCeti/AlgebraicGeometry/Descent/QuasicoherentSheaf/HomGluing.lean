@@ -98,68 +98,24 @@ section LocallyDirected
 variable (𝒰 : X.OpenCover)
   (φ : ∀ i, (Scheme.Modules.pullback (𝒰.f i)).obj M ⟶ (Scheme.Modules.pullback (𝒰.f i)).obj N)
 
-/-- The restriction of `φ i` along `a : Y ⟶ 𝒰.X i`, read as a morphism `q^* M ⟶ q^* N` for
-`q = a ≫ 𝒰.f i`. -/
-private noncomputable def restr {Y : Scheme.{u}} (q : Y ⟶ X) {i : 𝒰.I₀} (a : Y ⟶ 𝒰.X i)
-    (ha : a ≫ 𝒰.f i = q) :
-    (Scheme.Modules.pullback q).obj M ⟶ (Scheme.Modules.pullback q).obj N :=
-  (pullbackCongr ha).inv.app M ≫ (pullbackComp a (𝒰.f i)).inv.app M ≫
-    (Scheme.Modules.pullback a).map (φ i) ≫ (pullbackComp a (𝒰.f i)).hom.app N ≫
-      (pullbackCongr ha).hom.app N
-
-/-- `restr` depends on the morphism `a` only through its value. -/
-private lemma restr_congr {Y : Scheme.{u}} (q : Y ⟶ X) {i : 𝒰.I₀} {a a' : Y ⟶ 𝒰.X i}
-    (e : a = a') (ha : a ≫ 𝒰.f i = q) :
-    restr 𝒰 φ q a ha = restr 𝒰 φ q a' (e ▸ ha) := by
-  subst e
-  rfl
-
-/-- Restricting along a further morphism `r` is pulling back along `r`. -/
-private lemma pullback_map_restr {Y Y' : Scheme.{u}} (r : Y' ⟶ Y) (q : Y ⟶ X) {i : 𝒰.I₀}
-    (a : Y ⟶ 𝒰.X i) (ha : a ≫ 𝒰.f i = q) :
-    (Scheme.Modules.pullback r).map (restr 𝒰 φ q a ha) =
-      (pullbackComp r q).hom.app M ≫
-        restr 𝒰 φ (r ≫ q) (r ≫ a) (by rw [Category.assoc, ha]) ≫
-          (pullbackComp r q).inv.app N := by
-  subst ha
-  have hM : (pullbackComp r (a ≫ 𝒰.f i)).hom.app M ≫
-      (pullbackCongr (Category.assoc r a (𝒰.f i))).inv.app M ≫
-        (pullbackComp (r ≫ a) (𝒰.f i)).inv.app M =
-      (Scheme.Modules.pullback r).map ((pullbackComp a (𝒰.f i)).inv.app M) ≫
-        (pullbackComp r a).hom.app _ := by
-    rw [← cancel_epi ((Scheme.Modules.pullback r).map ((pullbackComp a (𝒰.f i)).hom.app M)),
-      pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc,
-      ← Functor.map_comp_assoc, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id,
-      Category.id_comp]
-    simp [pullbackCongr]
-  have hN : (pullbackComp r a).hom.app _ ≫ (pullbackComp (r ≫ a) (𝒰.f i)).hom.app N ≫
-      (pullbackCongr (Category.assoc r a (𝒰.f i))).hom.app N ≫
-        (pullbackComp r (a ≫ 𝒰.f i)).inv.app N =
-      (Scheme.Modules.pullback r).map ((pullbackComp a (𝒰.f i)).hom.app N) := by
-    rw [← cancel_epi ((pullbackComp r a).inv.app _), Iso.inv_hom_id_app_assoc,
-      pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app]
-    simp [pullbackCongr]
-  simp only [restr, pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id, Functor.map_comp, Category.assoc]
-  rw [reassoc_of% hM, ← NatTrans.naturality_assoc, hN, CategoryTheory.Functor.comp_map]
-
-/-- Along a transition map, the restriction of `φ j` is `φ i`. -/
-private lemma restr_trans [Category* 𝒰.I₀] [𝒰.LocallyDirected]
+/-- If the restriction of `φ j` along every transition map is `φ i`, then restricting `φ j` along
+`a` and then along `b` gives `φ k` whenever `b ≫ a` is a transition map `𝒰.X k ⟶ 𝒰.X j`. -/
+private lemma modulesPullHom_modulesPullHom_eq [Category* 𝒰.I₀] [𝒰.LocallyDirected]
     (hφ : ∀ {i j : 𝒰.I₀} (h : i ⟶ j),
-      (Scheme.Modules.pullback (𝒰.trans h)).map (φ j) ≫
-          (pullbackComp (𝒰.trans h) (𝒰.f j)).hom.app N ≫
-            (pullbackCongr (𝒰.trans_map h)).hom.app N =
-        (pullbackComp (𝒰.trans h) (𝒰.f j)).hom.app M ≫
-          (pullbackCongr (𝒰.trans_map h)).hom.app M ≫ φ i)
-    {i j : 𝒰.I₀} (h : i ⟶ j) (q : 𝒰.X i ⟶ X) (e : 𝒰.f i = q)
-    (ha : 𝒰.trans h ≫ 𝒰.f j = q) :
-    restr 𝒰 φ q (𝒰.trans h) ha =
-      (pullbackCongr e).inv.app M ≫ φ i ≫ (pullbackCongr e).hom.app N := by
-  subst e
-  simp only [restr, pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id]
-  rw [hφ h]
-  simp [pullbackCongr]
+      modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i)
+    {j k : 𝒰.I₀} (h : k ⟶ j) {Y : Scheme.{u}} (a : Y ⟶ 𝒰.X j) (b : 𝒰.X k ⟶ Y) (q : Y ⟶ X)
+    (ha : a ≫ 𝒰.f j = q) (hb : b ≫ q = 𝒰.f k) (hab : b ≫ a = 𝒰.trans h) :
+    modulesPullHom (modulesPullHom (φ j) a q q ha ha) b (𝒰.f k) (𝒰.f k) hb hb = φ k := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom,
+    Pseudofunctor.LocallyDiscreteOpToCat.pullHom_pullHom (F := modulesPseudofunctor) (φ j) a q q b
+      (𝒰.f k) (𝒰.f k) ha ha hb hb]
+  have key (c : 𝒰.X k ⟶ 𝒰.X j) (hc : c = 𝒰.trans h) (h₁ h₂ : c ≫ 𝒰.f j = 𝒰.f k) :
+      Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) (φ j) c (𝒰.f k)
+        (𝒰.f k) h₁ h₂ = φ k := by
+    subst hc
+    rw [← modulesPullHom_eq_pullHom]
+    exact hφ h
+  exact key _ hab _ _
 
 /-- **Morphisms of quasi-coherent modules glue along a locally directed open cover.** Let `𝒰` be
 a locally directed open cover of `X` and `M`, `N` quasi-coherent modules on `X`. Morphisms
@@ -175,12 +131,18 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [M.IsQuasicoherent] [N.I
         (pullbackComp (𝒰.trans h) (𝒰.f j)).hom.app M ≫
           (pullbackCongr (𝒰.trans_map h)).hom.app M ≫ φ i) :
     ∃! ψ : M ⟶ N, ∀ i, (Scheme.Modules.pullback (𝒰.f i)).map ψ = φ i := by
+  -- `hφ` says that the restriction `pullHom` of `φ j` along a transition map is `φ i`.
+  have hφ' {i j : 𝒰.I₀} (h : i ⟶ j) :
+      modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i := by
+    rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, hφ h]
+    simp
   refine existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology 𝒰.f
     (Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology) φ fun i j ↦ ?_
   -- The restrictions of `φ i` and `φ j` to `𝒰.X i ×_X 𝒰.X j` agree on its cover by the `𝒰.X k`
   -- mapping to both, where both are `φ k`.
-  have key : restr 𝒰 φ (pullback.fst (𝒰.f i) (𝒰.f j) ≫ 𝒰.f i) (pullback.fst _ _) rfl =
-      restr 𝒰 φ _ (pullback.snd (𝒰.f i) (𝒰.f j)) pullback.condition.symm := by
+  have key : modulesPullHom (φ i) (pullback.fst (𝒰.f i) (𝒰.f j)) _ _ rfl rfl =
+      modulesPullHom (φ j) (pullback.snd (𝒰.f i) (𝒰.f j)) _ _ pullback.condition.symm
+        pullback.condition.symm := by
     -- The cover `Scheme.Cover.intersectionOfLocallyDirected` of the fibre product by the `𝒰.X l`
     -- mapping to both `𝒰.X i` and `𝒰.X j`, written with its maps unfolded.
     let c (k : Σ l : 𝒰.I₀, (l ⟶ i) × (l ⟶ j)) : 𝒰.X k.1 ⟶ pullback (𝒰.f i) (𝒰.f j) :=
@@ -190,12 +152,24 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [M.IsQuasicoherent] [N.I
     refine (jointlyFaithful_pullback_of_isOpenCover_opensRange c
       (Scheme.OpenCover.isOpenCover_opensRange
         (𝒰.intersectionOfLocallyDirected i j))).map_injective fun k ↦ ?_
-    have e : 𝒰.f k.1 = c k ≫ pullback.fst (𝒰.f i) (𝒰.f j) ≫ 𝒰.f i := by
+    have e : c k ≫ pullback.fst (𝒰.f i) (𝒰.f j) ≫ 𝒰.f i = 𝒰.f k.1 := by
       rw [pullback.lift_fst_assoc, 𝒰.trans_map]
-    rw [pullback_map_restr, pullback_map_restr, restr_congr 𝒰 φ _ (pullback.lift_fst _ _ _),
-      restr_congr 𝒰 φ _ (pullback.lift_snd _ _ _), restr_trans 𝒰 φ hφ k.2.1 _ e,
-      restr_trans 𝒰 φ hφ k.2.2 _ e]
-  simp only [restr, pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    -- Pulling back along `c k` is the restriction `pullHom` along `c k`, up to isomorphism.
+    have hc (ψ : (Scheme.Modules.pullback (pullback.fst (𝒰.f i) (𝒰.f j) ≫ 𝒰.f i)).obj M ⟶
+        (Scheme.Modules.pullback (pullback.fst (𝒰.f i) (𝒰.f j) ≫ 𝒰.f i)).obj N) :
+        (Scheme.Modules.pullback (c k)).map ψ =
+          (pullbackComp (c k) _).hom.app M ≫ (pullbackCongr e).hom.app M ≫
+            modulesPullHom ψ (c k) _ _ e e ≫ (pullbackCongr e).inv.app N ≫
+              (pullbackComp (c k) _).inv.app N := by
+      rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom]
+      simp
+    rw [hc, hc,
+      modulesPullHom_modulesPullHom_eq 𝒰 φ hφ' k.2.1 _ _ _ rfl e (pullback.lift_fst _ _ _),
+      modulesPullHom_modulesPullHom_eq 𝒰 φ hφ' k.2.2 _ _ _ pullback.condition.symm e
+        (pullback.lift_snd _ _ _)]
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
+    modulesPseudofunctor_pullHom] at key
+  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
     Category.id_comp, Category.comp_id] at key
   rw [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app,
     ← cancel_epi ((pullbackComp (pullback.fst (𝒰.f i) (𝒰.f j)) (𝒰.f i)).inv.app M)]
