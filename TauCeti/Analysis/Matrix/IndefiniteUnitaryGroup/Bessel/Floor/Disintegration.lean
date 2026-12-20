@@ -14,7 +14,8 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 Let `A` be a place (`TauCeti.HermitianPlace`), `h = splitGram ϱ T` the split form on
 `A^{SplitIndex ϱ μ}`, and `V_b` the span of the basis vectors of floor at least `b`, with the Haar
-measure `TauCeti.floorVolume A ϱ μ b`. For a hyperbolic basis `F` of the middle block the quadric
+measure `TauCeti.floorVolume A ϱ μ b`. Suppose that `det T` is a unit `u` of modulus
+`distribHaarChar A u = 1`. Then for a hyperbolic basis `F` of the middle block the quadric
 measures `TauCeti.HyperbolicBasis.floorQuadricMeasure` of floor `b ≤ ϱ` disintegrate this Haar
 measure along `h`. As disintegrations are unique, a matrix that preserves `h` and the Haar measure
 of `V_b` preserves each of the quadric measures of floor `b`; such matrices are given by
@@ -22,10 +23,11 @@ of `V_b` preserves each of the quadric measures of floor `b`; such matrices are 
 
 ## Main results
 
-* `TauCeti.HyperbolicBasis.isDisintegration_floorQuadricMeasure`: the quadric measures of floor `b`
-  disintegrate the Haar measure of `V_b`.
-* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: a left-invertible matrix that preserves
-  the form and the Haar measure of `V_b` preserves the quadric measures of floor `b`.
+* `TauCeti.HyperbolicBasis.isDisintegration_floorQuadricMeasure`: when `det T` is a unit of
+  modulus `1`, the quadric measures of floor `b` disintegrate the Haar measure of `V_b`.
+* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: when `det T` is a unit of modulus `1`,
+  a left-invertible matrix that preserves the form and the Haar measure of `V_b` preserves the
+  quadric measures of floor `b`.
 
 ## Attribution
 
@@ -75,7 +77,7 @@ theorem isDisintegration_floorQuadricMeasure (hb : b ≤ ϱ) (hu : T.det = u)
   have h := (P.isDisintegration_quadricMeasure (isHermitian_hyperbolicGram
     (κ := FloorPairs ϱ b m) (isHermitian_one (n := ι) (α := A)))).map P (F.gram_floorBasis b) h_left
   rw [← F.map_floorBasis_volume b P hb hu h_mod]
-  rw [show F.floorQuadricMeasure P ϱ b = _ from funext (F.floorQuadricMeasure_def P ϱ b)]
+  rw [funext (F.floorQuadricMeasure_def P ϱ b)]
   exact h
 
 /-- A matrix `M` with a left inverse that preserves the split form and the Haar measure of `V_b`,

@@ -108,6 +108,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `SemidirectProduct.mulEquivSubgroup_symm_eq_inl_mul_inr`, and
   `SemidirectProduct.rightHom_comp_mulEquivSubgroup_symm`: projections and quotient description
   of `(SemidirectProduct.mulEquivSubgroup h).symm`.
+* `SemidirectProduct.congrHom`: the coordinatewise action on `N ⋊[φ] Q` of a monoid that acts
+  compatibly on `N` and `Q`.
 * `MonoidHom.secondFactorAction` and `MonoidHom.prodActionMulEquiv`: for a product action
   `φ : P × E →* MulAut Γ`, the second factor acts on `Γ ⋊ P` through `Γ`, and the iterated
   semidirect product `(Γ ⋊ P) ⋊ E` is isomorphic to `Γ ⋊[φ] (P × E)` in the original
@@ -622,6 +624,29 @@ theorem ker_monoidHomSubgroup_le_ker_lift_iff :
     rw [MonoidHom.mem_ker, lift_apply, hleft, map_inv, heq, inv_mul_cancel]
 
 end MonoidHomSubgroup
+
+section CongrHom
+
+variable {Γ N Q : Type*} [Monoid Γ] [Group N] [Group Q] (φ : Q →* MulAut N)
+  (αN : Γ →* MulAut N) (αQ : Γ →* MulAut Q)
+  (hφ : ∀ (γ : Γ) (q : Q) (n : N), αN γ (φ q n) = φ (αQ γ q) (αN γ n))
+
+include hφ in
+/-- The action of a monoid `Γ` on `N ⋊[φ] Q` by `γ • ⟨n, q⟩ = ⟨αN γ n, αQ γ q⟩`, for actions `αN`
+and `αQ` of `Γ` that are compatible with `φ`. -/
+def congrHom : Γ →* MulAut (N ⋊[φ] Q) where
+  toFun γ := SemidirectProduct.congr (αN γ) (αQ γ) fun q ↦ by
+    ext n
+    exact hφ γ q n
+  map_one' := by ext x <;> simp
+  map_mul' γ δ := by ext x <;> simp
+
+@[simp]
+theorem congrHom_apply (γ : Γ) (x : N ⋊[φ] Q) :
+    congrHom φ αN αQ hφ γ x = ⟨αN γ x.left, αQ γ x.right⟩ :=
+  (rfl)
+
+end CongrHom
 
 end SemidirectProduct
 

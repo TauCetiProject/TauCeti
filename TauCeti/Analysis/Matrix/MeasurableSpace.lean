@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import TauCeti.Analysis.Matrix.RowMajor
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
@@ -32,6 +33,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_matrix_vec` — vectorization is measurable.
 * `TauCeti.matrixVecMeasurableEquiv` — vectorization as a measurable equivalence.
 * `TauCeti.matrixRowMajorMeasurableEquiv` — row-major flattening as a measurable equivalence.
+* `TauCeti.coe_matrixRowMajorMeasurableEquiv_two_symm` — for `p = 2` its inverse is the
+  reshaping `EuclideanSpace.toMatrix`.
 * `TauCeti.instMeasurableAddMatrix` — entrywise addition of matrices is measurable.
 * `TauCeti.instOpensMeasurableSpaceMatrix` — open sets of matrices are measurable when open
   sets of the second-countable entry space are.
@@ -110,6 +113,13 @@ theorem matrixRowMajorMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpa
     (p : ENNReal) (x : WithLp p (m × n → α)) :
     (matrixRowMajorMeasurableEquiv p).symm x = Matrix.of fun i j => x.ofLp (i, j) :=
   (rfl)
+
+/-- For `p = 2`, the inverse of the row-major flattening is the reshaping
+`EuclideanSpace.toMatrix` of Euclidean vectors into matrices. -/
+theorem coe_matrixRowMajorMeasurableEquiv_two_symm {m n α : Type*} [MeasurableSpace α] :
+    ⇑(matrixRowMajorMeasurableEquiv (m := m) (n := n) (α := α) 2).symm =
+      EuclideanSpace.toMatrix :=
+  funext fun x => Matrix.ext fun i j => by simp
 
 section Triangular
 

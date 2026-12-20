@@ -14,6 +14,9 @@ import Mathlib.Data.Quot
 This file contains elementary lemmas about images of sets under composed functions and preimages
 under an injective function. A function whose range is contained in the range of an injection
 factors uniquely through it (`Function.Injective.existsUnique_comp_eq_of_range_subset`).
+The complement of the range of the inclusion `Subtype.val : sᶜ → α` is `s`
+(`Set.compl_range_subtypeVal_compl`): this is how a closed boundary `s` of a space is recovered
+from the inclusion of the open part `sᶜ`.
 The file also describes the smallest set stable under an involution containing a given set.
 A set disjoint from its
 preimage under an involution extends to a set that meets every two-element orbit exactly once
@@ -43,6 +46,15 @@ lemma image_image_inter_eq_inter_image {α β γ δ : Type*} {A s : Set α} {B :
   grind [MapsTo]
 
 end TauCeti
+
+namespace Set
+
+/-- The complement of the range of the inclusion of `sᶜ` is `s`. -/
+theorem compl_range_subtypeVal_compl {α : Type*} {s : Set α} :
+    (range (Subtype.val : ↥sᶜ → α))ᶜ = s := by
+  rw [Subtype.range_coe, compl_compl]
+
+end Set
 
 namespace Function.Injective
 

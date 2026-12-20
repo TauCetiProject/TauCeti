@@ -42,6 +42,9 @@ half-cylinder `ε s > a` and the datum is `H(t) dt` from `ε s = 2` on.
   `det (dφ)` times `‖F(w)‖²` is at most `((1 + ‖J_e‖) ‖F'‖)²` for the Floer operator `F'` read in
   end coordinates
   (`TauCeti.SymplecticForm.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift`).
+  Where the structures of the positive plane are a continuous family `J_e(t)` read in the end lift,
+  the Floer operator of a `C¹` map for `C¹` data is continuous
+  (`TauCeti.Floer.PSSPlane.continuousOn_floerOperator_of_contDiff`).
 * **The operator in end coordinates.** On the part `ε s ≥ 2` of the end, the linearized operator
   along `u ∘ φ` in the direction `ξ ∘ φ`, for the cylindrical datum `K_s = 0`, `K_t = H(t)` and the
   structures `J(φ(·), ·)`, is `a D_u ξ - b J D_u ξ` at `φ(s, t)`, where `a + i b` is the complex
@@ -997,6 +1000,33 @@ end TauCeti.SymplecticForm
 namespace TauCeti.Floer.PSSPlane
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **The Floer operator is continuous on the end.** On the part `‖w‖ > exp (2π r)` of the plane,
+where the structures `J` are the continuous family `J_e(t)` read in the end lift, the Floer
+operator of a `C¹` map for perturbation data `(P_s, P_t)` which are `C¹` on the whole plane is
+continuous. -/
+theorem continuousOn_floerOperator_of_contDiff [FiniteDimensional ℝ V] (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    {Ps Pt : ℝ × ℝ → V → ℝ} (hPs : ContDiff ℝ 1 (uncurry Ps)) (hPt : ContDiff ℝ 1 (uncurry Pt))
+    {w : ℝ × ℝ → V} (hw : ContDiff ℝ 1 w) :
+    ContinuousOn (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)
+      {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖} := by
+  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
+  have hd := hw.continuous_fderiv one_ne_zero
+  have hXs := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hPs).continuous
+  have hXt := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hPt).continuous
+  -- On the end, `J` is continuous jointly in the domain and the target point.
+  have hJz : ContinuousAt (fun z ↦ (J z (w z)).toLinearMap.toContinuousLinearMap) z :=
+    ((contDiffAt_of_comp_realChart_cylindricalEndLift_eq positive (n := 0)
+      (contDiff_zero.2 hJe) (fun ζ hζ ↦ hJeq ζ (by simpa using hζ)) hz (w z)).continuousAt).comp
+      (f := fun z ↦ (z, w z)) (continuous_id.prodMk hw.continuous).continuousAt
+  rw [funext (ω.floerOperator_def (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)]
+  exact ((hd.clm_apply continuous_const).sub
+    (hXs.comp (continuous_id.prodMk hw.continuous))).continuousAt.add
+    (hJz.clm_apply ((hd.clm_apply continuous_const).sub
+      (hXt.comp (continuous_id.prodMk hw.continuous))).continuousAt)
 
 /-- If `J` is `C¹` along `u` and `u` is `C¹`, a `C¹` covector field `η` with compact support in the
 part `‖w‖ > exp (2π R)` of the end has integrable `W^{1,2}` energy density over `ℝ × [0, 1]` when
