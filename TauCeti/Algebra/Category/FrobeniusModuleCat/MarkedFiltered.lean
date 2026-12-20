@@ -18,6 +18,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.FiniteExact
 public import TauCeti.CategoryTheory.GrothendieckGroup.Presentation
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import Mathlib.Logic.Small.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
@@ -390,7 +391,7 @@ theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp
   let Y := P ⟨k, hk⟩
   let e := extendScalarsSplitStepIso (P := P) f hf k (Nat.le_of_succ_le hk)
   have hcomp : F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ (F.mapBiprod X Y).hom = biprod.inl := by
-    apply biprod.hom_ext <;> simp
+    rw [Functor.mapBiprod_hom, Functor.map_biprod_inl_comp_biprod_lift_map]
   have h : (F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ (F.mapBiprod X Y).hom) ≫
       biprod.map e.hom (𝟙 (F.obj Y)) = e.hom ≫ biprod.inl := by
     rw [hcomp, biprod.inl_map]
@@ -546,13 +547,6 @@ instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective 
     (fun i ih ↦ by
       have := ih
       exact Module.Projective.of_equiv (stepCarrierIsoProd M i).toLinearEquiv.symm)
-
-/-- A marked filtered module with finite projective graded pieces has finite projective top
-object. -/
-theorem isFiniteProjective_top (M : MarkedFilteredModule P)
-    [∀ i, Module.Finite R (P i).carrier] [∀ i, Module.Projective R (P i).carrier] :
-    isFiniteProjective σ M.top :=
-  isFiniteProjective_iff.mpr ⟨inferInstance, inferInstance⟩
 
 /-! ### Base change along commuting ring homomorphisms -/
 
@@ -805,8 +799,8 @@ instance essentiallySmall [∀ i, Module.Projective R (P i).carrier] :
   refine small_of_surjective
     (f := fun x : FixedCarrierMarked P ↦ toSkeleton x.toMarkedFilteredModule) ?_
   intro y
-  obtain ⟨x, ⟨e⟩⟩ := exists_fixedCarrierMarked_iso ((fromSkeleton _).obj y)
-  exact ⟨x, (toSkeleton_eq_toSkeleton_iff.mpr ⟨e⟩).trans (toSkeleton_fromSkeleton_obj y)⟩
+  obtain ⟨x, hx⟩ := exists_fixedCarrierMarked_iso ((fromSkeleton _).obj y)
+  exact ⟨x, toSkeleton_eq_iff.mpr hx⟩
 
 end AbelianBase
 
