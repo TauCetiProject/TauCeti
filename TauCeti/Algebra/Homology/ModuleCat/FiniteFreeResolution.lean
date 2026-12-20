@@ -18,7 +18,7 @@ import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 import Mathlib.RingTheory.Finiteness.Prod
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+import TauCeti.Algebra.Module.Projective.FreeComplement
 
 /-!
 # Finite free resolutions of complexes
@@ -325,6 +325,14 @@ theorem exists_quasiIso_finite_free [IsNoetherianRing R] (K : CochainComplex (Mo
 
 namespace FiniteFreeReplacement
 
+/-- `Module.Projective.exists_prod_linearEquiv_fin`, with the complement bundled as a module and
+the finite free module forgotten. -/
+private theorem exists_free_prod (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] :
+    ∃ N : ModuleCat.{u} R, Module.Finite R N ∧ Module.Projective R N ∧ Module.Free R (M × N) := by
+  obtain ⟨N, _, _, _, _, n, ⟨e⟩⟩ := Module.Projective.exists_prod_linearEquiv_fin R M
+  exact ⟨.of R N, ‹_›, ‹_›, .of_equiv e.symm⟩
+
 variable (P : CochainComplex (ModuleCat.{u} R) ℤ) (b : ℤ)
   (hP : ∀ i, Module.Finite R (P.X i) ∧ Module.Projective R (P.X i))
 
@@ -339,7 +347,7 @@ private noncomputable def complement :
     have := (hP (b - k)).right
     have := (complement k).property.left
     have := (complement k).property.right
-    let h := ModuleCat.exists_free_prod (.of R (P.X (b - k) × (complement k).val))
+    let h := exists_free_prod (R := R) (P.X (b - k) × (complement k).val)
     ⟨h.choose, h.choose_spec.left, h.choose_spec.right.left⟩
 
 private theorem free_prod_complement (k : ℕ) :
@@ -350,8 +358,8 @@ private theorem free_prod_complement (k : ℕ) :
   have := (complement P b hP k).property.left
   have := (complement P b hP k).property.right
   rw [complement]
-  let h := ModuleCat.exists_free_prod (.of R (P.X (b - k) × (complement P b hP k).val))
-  exact h.choose_spec.right.right
+  exact (exists_free_prod (R := R) (P.X (b - k) × (complement P b hP k).val)).choose_spec.right
+    |>.right
 
 /-- The complex with zero differential whose term in degree `i` is the complement
 `complement P b hP (b + 1 - i)`, which vanishes in degrees `i > b`. -/
