@@ -297,12 +297,13 @@ theorem lineTerm_eq_slice_comp_zeroTerm
       rw [comp_ι, homPlane_ι, removeHyperbolic_ι, ← removePlanes_ι (q × p)
         (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram),
         kroneckerPlane_ι_mul_removePlanes_ι,
-        ← A.comp_kroneckerTarget_ι X T'.isHermitian_gram T'.isUnit_gram, comp_ι, comp_ι,
-        homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι])
+        ← A.kroneckerSource_comp_kroneckerTarget_ι X T'.isHermitian_gram T'.isUnit_gram,
+        comp_ι, comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι])
     (by
-      have h := A.comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k X
-        (by rw [← gram_hom]; exact (S.hom T).isHermitian_gram)
-        (by rw [← gram_hom]; exact (S.hom T).isUnit_gram) T'.isHermitian_gram T'.isUnit_gram
+      have h :=
+        A.kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero X
+          (by rw [← gram_hom]; exact (S.hom T).isHermitian_gram)
+          (by rw [← gram_hom]; exact (S.hom T).isUnit_gram) T'.isHermitian_gram T'.isUnit_gram
       simp only [comp_k, kroneckerSource_k, kroneckerSource_ι, kroneckerTarget_k,
         removePlanes_k] at h
       simpa [gram_hom] using h)
@@ -338,12 +339,14 @@ theorem dualLineTerm_eq_slice_comp_zeroTerm
     (by
       rw [comp_ι, homPlane_ι, swap_ι, removeHyperbolic_ι, ← removePlanes_ι (q × p)
         (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram),
-        kroneckerPlane_ι_mul_removePlanes_ι, ← A.kroneckerTarget_comp_ι X, comp_ι, comp_ι,
-        homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι])
+        kroneckerPlane_ι_mul_removePlanes_ι, ← A.kroneckerTarget_comp_kroneckerSource_ι X,
+        comp_ι, comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι])
     (by
-      have h := A.kroneckerTarget_comp_k_gram_kroneckerPlane_comp_swap_removePlanes_k X
-        (by rw [← gram_hom]; exact (S.hom T).isHermitian_gram)
-        (by rw [← gram_hom]; exact (S.hom T).isUnit_gram)
+      have h :=
+        kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero
+          A X
+          (by rw [← gram_hom]; exact (S.hom T).isHermitian_gram)
+          (by rw [← gram_hom]; exact (S.hom T).isUnit_gram)
       simp only [comp_k, kroneckerSource_k, kroneckerTarget_k, kroneckerTarget_ι, swap_k,
         removePlanes_l] at h
       simpa [gram_hom] using h)

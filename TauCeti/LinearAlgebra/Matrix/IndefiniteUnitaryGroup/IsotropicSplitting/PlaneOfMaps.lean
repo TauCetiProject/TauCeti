@@ -31,8 +31,9 @@ whose orthogonal complement in the span of the remaining frame vectors is the sp
   `TauCeti.IsotropicSplitting.kroneckerPlane_ι_mul_removePlanes_ι`: followed by the splitting that
   removes the planes, the frames are `k' ⊗ kCoordᵀ` and `l' ⊗ lCoordᵀ` and the core embedding is
   `ι' ⊗ ιCoordᵀ`.
-* `TauCeti.IsotropicSplitting.comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k`,
-  `TauCeti.IsotropicSplitting.kroneckerTarget_comp_k_gram_kroneckerPlane_comp_swap_removePlanes_k`:
+* In `TauCeti.IsotropicSplitting`,
+  `kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero`,
+  `kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero`:
   with the planes removed with `k` the second copy, the frame `k` is orthogonal to the frame `k`
   of the splitting by `D` followed by `D'`; with `k` the first copy, to the frame `k` of the
   splitting by `D'` followed by `D`. The core embeddings of all four composites are
@@ -169,7 +170,7 @@ variable [DecidableEq m] (hB : B.IsHermitian) (uB : IsUnit B)
 
 /-- The splitting of the maps out of `A` by `D` followed by the splitting of their targets by
 `D'` has core embedding `ι' ⊗ ιCoordᵀ`. -/
-theorem comp_kroneckerTarget_ι :
+theorem kroneckerSource_comp_kroneckerTarget_ι :
     ((D.kroneckerSource hB uB).comp
       (D'.kroneckerTarget D.isHermitian_core D.isUnit_core)).ι = D'.ι ⊗ₖ D.ιCoordᵀ := by
   simp [← mul_kronecker_mul]
@@ -177,14 +178,14 @@ theorem comp_kroneckerTarget_ι :
 omit [DecidableEq m] in
 /-- The splitting of the maps into `B` by `D'` followed by the splitting of their sources by `D`
 has core embedding `ι' ⊗ ιCoordᵀ`. -/
-theorem kroneckerTarget_comp_ι :
+theorem kroneckerTarget_comp_kroneckerSource_ι :
     ((D'.kroneckerTarget D.isHermitian D.isUnit).comp
       (D.kroneckerSource D'.isHermitian_core D'.isUnit_core)).ι = D'.ι ⊗ₖ D.ιCoordᵀ := by
   simp [← mul_kronecker_mul]
 
 /-- The frame `k` of the splitting over the plane followed by the splitting that removes the
 planes is orthogonal to the frame `k` of the splitting by `D` followed by `D'`. -/
-theorem comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k :
+theorem kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero :
     ((D.kroneckerSource hB uB).comp
         (D'.kroneckerTarget D.isHermitian_core D.isUnit_core)).kᴴ * (B ⊗ₖ A⁻¹ᵀ) *
       ((D.kroneckerPlane D').comp (removePlanes (q × p) hB₀ uB₀)).k = 0 := by
@@ -202,7 +203,8 @@ omit [DecidableEq m] in
 /-- The frame `k` of the splitting over the plane followed by the splitting that removes the
 planes with its frames exchanged is orthogonal to the frame `k` of the splitting by `D'` followed
 by `D`. -/
-theorem kroneckerTarget_comp_k_gram_kroneckerPlane_comp_swap_removePlanes_k :
+theorem
+    kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero :
     ((D'.kroneckerTarget D.isHermitian D.isUnit).comp
         (D.kroneckerSource D'.isHermitian_core D'.isUnit_core)).kᴴ * (B ⊗ₖ A⁻¹ᵀ) *
       ((D.kroneckerPlane D').comp (removePlanes (q × p) hB₀ uB₀).swap).k = 0 := by
