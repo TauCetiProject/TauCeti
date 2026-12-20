@@ -82,6 +82,8 @@ homological degree `μ`, so the coefficient is `(-1)^μ`; for `G` the output gen
   right evaluation of `V`.
 * `TauCeti.Floer.negativePlaneReadout_hom_f_apply` and
   `TauCeti.Floer.positivePlaneReadout_hom_f_apply`: the vector readouts on pure tensors.
+* `TauCeti.Floer.negativePlaneOperator_whiskerRight_comp`: the negative-plane operator is natural
+  in the input.
 * `TauCeti.Floer.linearDualXEquiv_negativePlaneOperator_f_apply` and
   `TauCeti.Floer.linearDualXEquiv_positivePlaneOperator_f_apply`: the operator coefficients
   `(-1)^p` of count functionals.
@@ -296,6 +298,22 @@ theorem negativePlaneOperator_def (F : U ⊗ ((L' ⊗ linearDual R O) ⊗ linear
       linearHomComplexTensorDualHomEquiv R (U ⊗ linearDual R L) O
         ((negativePlaneReadout P hV U O).inv ≫ F) :=
   (rfl)
+
+/-- **Naturality of the negative-plane operator in the input.** Precomposing a count functional
+on `U' ⊗ C⁻ ⊗ V∨` with a chain map `T : U ⟶ U'` on the first factor precomposes its operator with
+`T ▷ λ∨ : U ⊗ λ∨ ⟶ U' ⊗ λ∨`. -/
+theorem negativePlaneOperator_whiskerRight_comp {U' : CochainComplex (ModuleCat.{v} R) ℤ}
+    (T : U ⟶ U') (F : U' ⊗ ((L' ⊗ linearDual R O) ⊗ linearDual R V) ⟶ 𝟙_ _) :
+    negativePlaneOperator P hV (T ▷ _ ≫ F) = T ▷ linearDual R L ≫ negativePlaneOperator P hV F := by
+  rw [negativePlaneOperator_def, negativePlaneOperator_def,
+    ← linearHomComplexTensorDualHomEquiv_whiskerRight_comp]
+  congr 1
+  rw [← Category.assoc, ← Category.assoc]
+  congr 1
+  -- The readout acts on the factors after the input, so it commutes with `T`.
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, negativePlaneReadout_hom,
+    negativePlaneReadout_hom, ← whisker_exchange_assoc, Category.assoc,
+    associator_inv_naturality_left]
 
 /-- **The coefficient of the negative-plane operator.** For `u`, `e'` and `ψ` of degrees `a`,
 `c` and `w` in `U`, `λ'` and `V∨`, with `w` even, and a form `φ` of degree `-p` on `o`, where
