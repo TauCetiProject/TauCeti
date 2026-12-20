@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Triangular
 
 /-!
 # Subrepresentations of a semisimple representation
@@ -62,6 +64,8 @@ modules over the group algebra, carried across the supremum by
   semisimple exactly when it is the sum of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
   representation has an equivariant projection onto it.
+* `Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation`: a semisimple representation that
+  preserves the weight filtration of a basis is graded for a second basis with the same filtration.
 * `MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset` and
   `MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`: restriction along a homomorphism that
   does not shrink the image of the representation, for instance a surjective one, preserves and
@@ -183,6 +187,72 @@ theorem exists_equivariant_projection [ρ.IsSemisimpleRepresentation] (S : Subre
   · have he : e (ρ g w) = S.toRepresentation.prod C.toRepresentation g (e w) :=
       LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) w
     simp [he, toRepresentation_apply]
+
+/-! ### Representations that preserve the weight filtration of a basis -/
+
+section Basis
+
+open Submodule
+
+variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+
+/-- A semisimple representation that preserves the weight filtration of a basis is graded for a
+second basis inducing the same weight filtration. -/
+theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation
+    {α : Type*} [LinearOrder α] [Finite ι]
+    (b : Module.Basis ι k V) (w : ι → α) (ρ : Representation k G V)
+    [ρ.IsSemisimpleRepresentation]
+    (h : ∀ g i j, w i < w j → b.repr (ρ g (b j)) i = 0) :
+    ∃ b' : Module.Basis ι k V, (∀ i j, w i < w j → b.repr (b' j) i = 0) ∧
+      ∀ g i j, w i ≠ w j → b'.repr (ρ g (b' j)) i = 0 := by
+  classical
+  have := Fintype.ofFinite ι
+  -- `F m` is the span of the basis vectors of weight above `m`.
+  let F (m : α) : Subrepresentation ρ := ⟨span k (b '' {i | m < w i}), fun g _ hv ↦
+    (b.map_span_image_le_iff (ρ g)).2
+      (fun j hj i hi ↦ h g i j ((not_lt.1 hi).trans_lt hj)) (mem_map_of_mem hv)⟩
+  choose C hC using fun m ↦ exists_isCompl (F m)
+  -- Project onto the complement of the higher-weight space along that space.
+  let q (m : α) : V →ₗ[k] V := (C m).toSubmodule.projection (F m).toSubmodule
+    (isCompl_toSubmodule.2 (hC m).symm)
+  have hq (m : α) (g : G) (v : V) : q m (ρ g v) = ρ g (q m v) := by
+    have he := (Subrepresentation.isIntertwiningMap_projectionOnto (hC m).symm).isIntertwining g v
+    simpa [q, ← Submodule.coe_projectionOnto_apply, toRepresentation_apply] using
+      congrArg (fun x : (C m).toSubmodule ↦ (x : V)) he
+  have hq0 (m : α) (v : V) (hv : v ∈ span k (b '' {i | m < w i})) : q m v = 0 :=
+    (Submodule.projection_apply_eq_zero_iff (isCompl_toSubmodule.2 (hC m).symm)).2 hv
+  have hqs (m : α) (v : V) : v - q m v ∈ span k (b '' {i | m < w i}) :=
+    Submodule.sub_projection_mem (isCompl_toSubmodule.2 (hC m).symm) v
+  have hdet : b.det (fun j ↦ q (w j) (b j)) = 1 := by
+    rw [b.det_eq_prod_of_sub_smul_mem_span_image_apply_lt
+      (OrderDual.toDual ∘ w) (c := 1) fun j ↦ ?_]
+    · simp
+    · simpa using neg_mem (hqs (w j) (b j))
+  obtain ⟨hli, hsp⟩ := b.is_basis_iff_det.2 (hdet ▸ isUnit_one)
+  let b' := Module.Basis.mk hli hsp.ge
+  have hb' (j : ι) : b' j = q (w j) (b j) := Module.Basis.mk_apply hli hsp.ge j
+  refine ⟨b', fun i j hij ↦ ?_, fun g i j hij ↦ ?_⟩
+  · have h1 := b.mem_span_image_iff_repr_eq_zero.1 (hqs (w j) (b j)) i hij.not_gt
+    have hne : i ≠ j := fun h2 ↦ hij.ne (congrArg w h2)
+    rw [map_sub, _root_.sub_apply, b.repr_self, Finsupp.single_eq_of_ne hne, zero_sub,
+      neg_eq_zero] at h1
+    rw [hb', h1]
+  · suffices hmem : ρ g (b' j) ∈ span k (b' '' {l | w l = w j}) from
+      b'.mem_span_image_iff_repr_eq_zero.1 hmem i hij
+    rw [hb', ← hq, ← b.sum_repr (ρ g (b j)), map_sum]
+    refine sum_mem fun l _ ↦ ?_
+    rw [map_smul]
+    rcases lt_trichotomy (w l) (w j) with hl | hl | hl
+    · rw [h g l j hl, zero_smul]
+      exact zero_mem _
+    · have hl' : q (w j) (b l) = b' l := by rw [hb', hl]
+      rw [hl']
+      exact smul_mem _ _ (subset_span ⟨l, hl, rfl⟩)
+    · rw [hq0 (w j) (b l) (subset_span ⟨l, hl, rfl⟩), smul_zero]
+      exact zero_mem _
+
+end Basis
+
 
 end Subrepresentation
 
