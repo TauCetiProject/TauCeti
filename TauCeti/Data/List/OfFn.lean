@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Take
-import Mathlib.Data.Fin.SuccPred
+import TauCeti.Data.Fin.Mk
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
 
@@ -250,18 +250,18 @@ theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) :
 theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (v : Fin (n + 1) → α)
     (j : Fin (n + 1)) :
     (List.ofFn v).eraseIdx j.val = List.ofFn (v ∘ j.succAbove) := by
-  have h : (List.ofFn v).eraseIdx j.val =
-      List.ofFn (fun i : Fin n => if i.val < j.val then v i.castSucc else v i.succ) := by
-    apply List.ext_getElem
-    · rw [List.length_eraseIdx_of_lt (by simp)]
-      simp
-    · intro i hi hj
-      rw [List.getElem_eraseIdx, List.getElem_ofFn]
-      split <;> simp_all
-  rw [h]
-  congr 1
-  funext i
-  simp [Fin.succAbove, Fin.lt_def, Function.comp_apply]
-  split <;> simp_all
+  rcases j with ⟨j, hj⟩
+  apply List.ext_getElem
+  · rw [List.length_eraseIdx_of_lt (by simpa using hj)]
+    simp
+  · intro i hi hi'
+    rw [List.getElem_eraseIdx, List.getElem_ofFn]
+    split
+    · next h =>
+        rw [List.getElem_ofFn]
+        simp only [Function.comp_apply, Fin.succAbove_mk_of_lt hj (by simpa using hi') h]
+    · next h =>
+        simp only [List.getElem_ofFn, Function.comp_apply]
+        rw [Fin.succAbove_mk_of_le hj (by simpa using hi') (Nat.le_of_not_gt h)]
 
 end List

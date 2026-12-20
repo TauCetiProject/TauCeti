@@ -9,11 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.Data.List.OfFn
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Data.List.OfFn
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fin.SuccPred
-import Mathlib.Tactic.Abel
 
 /-!
 # Bounded CAR vacuum representations and the all-n Wick Pfaffian
@@ -66,17 +61,17 @@ theorem polarizedCovariance_restrict {n k : ℕ} (v : Fin n → H × H)
     (e : Fin k → Fin n) (he : StrictMono e) (i j : Fin k) :
     polarizedCovariance (𝕜 := 𝕜) v (e i) (e j) =
       polarizedCovariance (𝕜 := 𝕜) (v ∘ e) i j := by
-  rcases lt_trichotomy i j with hij | hij | hji
-  · rw [polarizedCovariance_upper (𝕜 := 𝕜) v (he hij),
-      polarizedCovariance_upper (𝕜 := 𝕜) (v ∘ e) hij]
-    rfl
-  · subst j
-    rw [polarizedCovariance_diagonal, polarizedCovariance_diagonal]
-  · rw [polarizedCovariance_skew (𝕜 := 𝕜) v (e j) (e i),
-      polarizedCovariance_skew (𝕜 := 𝕜) (v ∘ e) j i,
-      polarizedCovariance_upper (𝕜 := 𝕜) v (he hji),
-      polarizedCovariance_upper (𝕜 := 𝕜) (v ∘ e) hji]
-    rfl
+  have h : (polarizedCovariance (𝕜 := 𝕜) v).submatrix e e =
+      polarizedCovariance (𝕜 := 𝕜) (v ∘ e) := by
+    apply Matrix.ext_of_lt_of_transpose_eq_neg
+      (Matrix.transpose_submatrix_of_transpose_eq_neg
+        (Matrix.transpose_ofStrictUpper _) e) (Matrix.transpose_ofStrictUpper _)
+      (fun a => polarizedCovariance_diagonal v (e a))
+      (fun a => polarizedCovariance_diagonal (v ∘ e) a)
+    intro a b hab
+    exact (polarizedCovariance_upper v (he hab)).trans
+      (polarizedCovariance_upper (v ∘ e) hab).symm
+  exact congrFun (congrFun h i) j
 
 
 end PositionalCovariance
