@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Cardinal.Arithmetic
+public import Mathlib.SetTheory.Cardinal.Ordinal
 
 /-!
 # Cardinal arithmetic
@@ -46,5 +47,14 @@ theorem Cardinal.mk_Iic_le_max_aleph0_mk_Iio {α : Type u} [PartialOrder α] (a 
   rw [← insert_Iio]
   refine mk_insert_le.trans ((add_le_max _ _).trans_eq ?_)
   rw [max_assoc, max_eq_right one_le_aleph0, max_comm]
+
+/-- Through an injection into the initial ordinal of `κ`, every element of `N` has fewer than
+`κ` predecessors. -/
+theorem Cardinal.mk_preimage_Iio_ord_lt {κ : Cardinal.{u}} {N : Type u} (e : N ↪ κ.ord.ToType) (n : N) :
+    #{m | e m < e n} < κ :=
+  calc #{m | e m < e n} ≤ #(Set.Iio (e n)) :=
+        Cardinal.mk_preimage_of_injective e (Set.Iio (e n)) e.injective
+    _ < #κ.ord.ToType := Cardinal.mk_Iio_lt _ (by simp)
+    _ = κ := Cardinal.mk_ord_toType κ
 
 end

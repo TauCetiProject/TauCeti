@@ -211,6 +211,53 @@ theorem Sentence.realize_ex_bdEqual_self_iff {L : Language} {M : Type*} [L.Struc
     (t : L.Term (Empty ⊕ Fin 1)) : M ⊨ (∃' (t =' t) : L.Sentence) ↔ Nonempty M := by
   simp [Sentence.Realize, Formula.Realize]
 
+section FormulaAgreement
+
+variable {L : Language} {M N : Type*} [L.Structure M] [L.Structure N]
+
+/-- Agreement of a map `g` with the inclusion of `S` on all formulas follows from agreement on
+sets containing each finite part of `S`. -/
+theorem Formula.realize_iff_of_forall_finset_subset {S : Set N} {g : N → M}
+    (h : ∀ s : Finset S, ∃ T : Set N, (∀ x ∈ s, (x : N) ∈ T) ∧
+      ∀ φ : L.Formula T, φ.Realize ((↑) : T → N) ↔ φ.Realize (g ∘ (↑)))
+    (φ : L.Formula S) : φ.Realize ((↑) : S → N) ↔ φ.Realize (g ∘ (↑)) := by
+  refine Formula.realize_iff_of_forall_finset (fun s ψ => ?_) φ
+  obtain ⟨T, hsT, hT⟩ := h s
+  let f : s → T := fun x => ⟨x.val.val, hsT x.val x.property⟩
+  exact (Formula.realize_relabel (g := f)).symm.trans
+    ((hT (ψ.relabel f)).trans (Formula.realize_relabel (g := f)))
+
+/-- Over no parameters, every map agrees with the inclusion on all formulas, by elementary
+equivalence. -/
+theorem ElementarilyEquivalent.realize_formula_iff_of_empty (hNM : N ≅[L] M) (g : N → M)
+    (φ : L.Formula (∅ : Set N)) : φ.Realize ((↑) : (∅ : Set N) → N) ↔ φ.Realize (g ∘ (↑)) := by
+  have := hNM.realize_sentence (φ.relabel (isEmptyElim : (∅ : Set N) → Empty))
+  simp only [Sentence.Realize, Formula.realize_relabel] at this
+  convert this using 2 <;> exact Subsingleton.elim _ _
+
+/-- Agreement over `S` together with one more element `n` gives agreement over every set
+contained in `S ∪ {n}`. -/
+theorem Formula.realize_iff_of_subset_insert {S T : Set N} {n : N} {g : N → M}
+    (hT : ∀ x ∈ T, x ∈ S ∨ x = n)
+    (h : ∀ φ : L.Formula (S ⊕ Unit), φ.Realize (Sum.elim (↑) fun _ => n) ↔
+      φ.Realize (Sum.elim (g ∘ (↑)) fun _ => g n))
+    (φ : L.Formula T) : φ.Realize ((↑) : T → N) ↔ φ.Realize (g ∘ (↑)) := by
+  classical
+  let f : T → S ⊕ Unit := fun x =>
+    if hx : x.val ∈ S then Sum.inl ⟨x.val, hx⟩ else Sum.inr ()
+  have hf : ∀ x, Sum.elim ((↑) : S → N) (fun _ => n) (f x) = x.val := fun x => by
+    by_cases hx : x.val ∈ S
+    · simp [f, hx]
+    · simp [f, hx, ((hT x.val x.property).resolve_left hx).symm]
+  have hgf : Sum.elim (g ∘ ((↑) : S → N)) (fun _ : Unit => g n) =
+      g ∘ Sum.elim (↑) fun _ : Unit => n := by
+    funext x; cases x <;> rfl
+  have := h (φ.relabel f)
+  rw [Formula.realize_relabel, Formula.realize_relabel, hgf] at this
+  convert this using 2 <;> funext x <;> simp [hf]
+
+end FormulaAgreement
+
 end Language
 
 end FirstOrder

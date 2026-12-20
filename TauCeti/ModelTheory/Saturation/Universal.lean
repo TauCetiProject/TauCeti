@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.Saturation.FiniteTypes
 public import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.Data.Finset.Max
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Universality of saturated structures
@@ -35,61 +36,11 @@ namespace FirstOrder.Language
 
 universe w w'
 
-variable {L : Language} {M N : Type*} [L.Structure M] [L.Structure N]
+variable {L : Language} {M : Type*} [L.Structure M]
 
 namespace IsSaturated
 
-/-- Agreement of a map `g` with the inclusion of `S` on all formulas follows from agreement on
-sets containing each finite part of `S`. -/
-private theorem realize_iff_of_forall_finset_subset {S : Set N} {g : N → M}
-    (h : ∀ s : Finset S, ∃ T : Set N, (∀ x ∈ s, (x : N) ∈ T) ∧
-      ∀ φ : L.Formula T, φ.Realize ((↑) : T → N) ↔ φ.Realize (g ∘ (↑)))
-    (φ : L.Formula S) : φ.Realize ((↑) : S → N) ↔ φ.Realize (g ∘ (↑)) := by
-  refine Formula.realize_iff_of_forall_finset (fun s ψ => ?_) φ
-  obtain ⟨T, hsT, hT⟩ := h s
-  let f : s → T := fun x => ⟨x.val.val, hsT x.val x.property⟩
-  exact (Formula.realize_relabel (g := f)).symm.trans
-    ((hT (ψ.relabel f)).trans (Formula.realize_relabel (g := f)))
-
-/-- Over no parameters, every map agrees with the inclusion on all formulas, by elementary
-equivalence. -/
-private theorem realize_iff_of_empty (hNM : N ≅[L] M) (g : N → M)
-    (φ : L.Formula (∅ : Set N)) : φ.Realize ((↑) : (∅ : Set N) → N) ↔ φ.Realize (g ∘ (↑)) := by
-  have := hNM.realize_sentence (φ.relabel (isEmptyElim : (∅ : Set N) → Empty))
-  simp only [Sentence.Realize, Formula.realize_relabel] at this
-  convert this using 2 <;> exact Subsingleton.elim _ _
-
-/-- Agreement over `S` together with one more element `n` gives agreement over every set
-contained in `S ∪ {n}`. -/
-private theorem realize_iff_of_subset_insert {S T : Set N} {n : N} {g : N → M}
-    (hT : ∀ x ∈ T, x ∈ S ∨ x = n)
-    (h : ∀ φ : L.Formula (S ⊕ Unit), φ.Realize (Sum.elim (↑) fun _ => n) ↔
-      φ.Realize (Sum.elim (g ∘ (↑)) fun _ => g n))
-    (φ : L.Formula T) : φ.Realize ((↑) : T → N) ↔ φ.Realize (g ∘ (↑)) := by
-  classical
-  let f : T → S ⊕ Unit := fun x =>
-    if hx : x.val ∈ S then Sum.inl ⟨x.val, hx⟩ else Sum.inr ()
-  have hf : ∀ x, Sum.elim ((↑) : S → N) (fun _ => n) (f x) = x.val := fun x => by
-    by_cases hx : x.val ∈ S
-    · simp [f, hx]
-    · simp [f, hx, ((hT x.val x.property).resolve_left hx).symm]
-  have hgf : Sum.elim (g ∘ ((↑) : S → N)) (fun _ : Unit => g n) =
-      g ∘ Sum.elim (↑) fun _ : Unit => n := by
-    funext x; cases x <;> rfl
-  have := h (φ.relabel f)
-  rw [Formula.realize_relabel, Formula.realize_relabel, hgf] at this
-  convert this using 2 <;> funext x <;> simp [hf]
-
 variable {κ : Cardinal.{w}}
-
-/-- Through an injection into the initial ordinal of `κ`, every element of `N` has fewer than
-`κ` predecessors. -/
-private theorem mk_setOf_lt_lt {N : Type w} (e : N ↪ κ.ord.ToType) (n : N) :
-    #{m | e m < e n} < κ :=
-  calc #{m | e m < e n} ≤ #(Set.Iio (e n)) :=
-        Cardinal.mk_preimage_of_injective e (Set.Iio (e n)) e.injective
-    _ < #κ.ord.ToType := Cardinal.mk_Iio_lt _ (by simp)
-    _ = κ := Cardinal.mk_ord_toType κ
 
 /-- `exists_elementaryEmbedding` for `N` in the universe of `κ`. -/
 private theorem exists_elementaryEmbedding_aux {N : Type w} [L.Structure N]
@@ -115,17 +66,17 @@ private theorem exists_elementaryEmbedding_aux {N : Type w} [L.Structure N]
     ∀ φ : L.Formula S, φ.Realize ((↑) : S → N) ↔ φ.Realize (g ∘ (↑))
   -- A finite part of a set is bounded by its largest element, or is empty.
   have hfin (S : Set N) (hS : ∀ m ∈ S, Agree {x | e x ≤ e m}) : Agree S :=
-    realize_iff_of_forall_finset_subset fun s => by
+    Formula.realize_iff_of_forall_finset_subset fun s => by
       rcases s.eq_empty_or_nonempty with rfl | hs
-      · exact ⟨∅, by simp, realize_iff_of_empty hNM g⟩
+      · exact ⟨∅, by simp, hNM.realize_formula_iff_of_empty g⟩
       · obtain ⟨m, -, hmax⟩ := s.exists_max_image (fun x => e x.val) hs
         exact ⟨{x | e x ≤ e m.val}, hmax, hS m.val m.property⟩
   have hJ (n : N) : Agree {m | e m ≤ e n} := by
     refine hwf.induction (C := fun n => Agree {m | e m ≤ e n}) n fun n ih => ?_
     have hIn : Agree (I n) := hfin _ fun m hm => ih m hm
     have : Nonempty M := hNM.nonempty (Mn := ⟨n⟩)
-    obtain ⟨y, hy⟩ := h.exists_realize_formula_iff_sum_unit (mk_setOf_lt_lt e n) hIn n
-    refine realize_iff_of_subset_insert (S := I n)
+    obtain ⟨y, hy⟩ := h.exists_realize_formula_iff_sum_unit (Cardinal.mk_preimage_Iio_ord_lt e n) hIn n
+    refine Formula.realize_iff_of_subset_insert (S := I n)
       (fun x (hx : e x ≤ e n) => Or.imp_right (fun hx => e.injective hx) hx.lt_or_eq) ?_
     rw [hg n]
     -- After `hg n`, the valuation `fun m => g m.val` in `step` is `g ∘ (↑)` by definition.
