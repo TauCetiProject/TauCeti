@@ -163,10 +163,10 @@ theorem adjFactorSwap_fromBlocks {i : Fin (d - 1)}
   funext k
   unfold adjFactorSwap
   rw [factorSwap_fromBlocks h]
-  symm
-  exact (Function.apply_update₂ (fun _ A B ↦ fromBlocks A 0 0 B) _ _ _ _ _ k).trans
-    (congrArg (fun Z ↦ Function.update Z (strand i) _ k)
-      (funext fun j ↦ Function.apply_update₂ (fun _ A B ↦ fromBlocks A 0 0 B) _ _ _ _ _ j))
+  rcases strand_cases i k with rfl | rfl | ⟨h₁, h₂⟩
+  · simp
+  · simp [(strand_ne_strandSucc i).symm]
+  · simp [h₁, h₂]
 
 end Blocks
 
