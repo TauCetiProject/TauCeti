@@ -145,7 +145,8 @@ theorem euclideanAbelTransform_eq_integral_Ioi {r x : ℝ} (hr : 0 ≤ r) (hrx :
     (Ioi_subset_Ioi hrx) fun s ⟨hrs, hsx⟩ ↦ ?_]
   · congr 1
     refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
-    rw [← neg_div, ← Real.inv_sqrt_eq_rpow, smul_smul, mul_comm]
+    rw [← neg_div, ← Real.inv_sqrt_eq_rpow]
+    module
   · rw [Real.sqrt_eq_zero_of_nonpos (sub_nonpos.2 (pow_le_pow_left₀ (hr.trans (le_of_lt hrs))
       (not_lt.1 hsx) 2)), inv_zero, zero_smul]
 

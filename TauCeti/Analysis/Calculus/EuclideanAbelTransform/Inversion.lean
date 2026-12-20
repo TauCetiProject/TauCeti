@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.EuclideanAbelTransform
+public import TauCeti.Analysis.Calculus.EuclideanAbelTransform.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
@@ -71,11 +71,12 @@ theorem integral_Ioo_div_sqrt_mul_sqrt {r s : ℝ} (hr : 0 ≤ r) (hrs : r < s) 
   have h := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
     (fun x _ ↦ (hasDerivAt_pow 2 x).hasDerivWithinAt) (hmono.injOn.mono Ioo_subset_Icc_self)
     (fun v : ℝ ↦ (v - r ^ 2) ^ ((1 / 2 : ℝ) - 1) * (s ^ 2 - v) ^ ((1 / 2 : ℝ) - 1))
+  -- the Beta integral over `(r², s²)` carries the factor `(s² - r²)^0`, which is `1`
   rw [ContinuousOn.image_Ioo_of_strictMonoOn hrs.le (by fun_prop) hmono,
     integral_Ioo_sub_rpow_mul_sub_rpow (by norm_num) (by norm_num) (pow_lt_pow_left₀ hrs hr
-      two_ne_zero), ProbabilityTheory.beta_one_half_one_half, add_halves, sub_self,
-    Real.rpow_zero, mul_one] at h
-  rw [h, ← integral_div]
+      two_ne_zero), ProbabilityTheory.beta_one_half_one_half,
+    show (s ^ 2 - r ^ 2) ^ ((1 / 2 : ℝ) + 1 / 2 - 1) = 1 by norm_num] at h
+  rw [← mul_one π, h, ← integral_div]
   refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
   have hx0 : 0 < x := hr.trans_lt hx.1
   -- both powers are `(·)^(-1/2)`, that is `(√·)⁻¹`
@@ -130,17 +131,14 @@ theorem integral_Ioi_div_sqrt_smul_euclideanAbelTransform {r : ℝ} (hr : 0 ≤ 
         rw [euclideanAbelTransform_eq_integral_Ioi hr (le_of_lt hx), smul_comm, ← integral_smul]
         congr 1
         refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
-        rw [smul_smul, hK]
-        beta_reduce
-        rw [div_mul_eq_div_div, div_eq_mul_inv (x / _)]
+        simp only [hK]
+        module
     _ = (2 : ℝ) • ∫ s in Ioi r, (∫ x in Ioi r, K x s) • (s • f s) := by
         rw [integral_smul, integral_integral_swap hint]
         simp only [integral_smul_const]
     _ = π • ∫ s in Ioi r, s • f s := by
-        rw [setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by rw [hKint s hs], integral_smul,
-          smul_smul]
-        congr 1
-        ring
+        rw [setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by rw [hKint s hs], integral_smul]
+        module
 
 /-! ### Inversion almost everywhere -/
 
@@ -167,7 +165,8 @@ theorem ae_hasDerivAt_euclideanAbelTransform_inversion [CompleteSpace E] {f : �
       (hf.mono_set (Ioi_subset_Ioi hρ.le)), ← intervalIntegral.integral_Ioi_sub_Ioi
       hgi.integrableOn hρ.le, sub_sub_cancel, hgρ]
   refine (((hr 0).const_sub _).const_smul π).congr_of_eventuallyEq heq |>.congr_deriv ?_
-  rw [hg, indicator_of_mem (mem_Ioi.2 hr0), smul_neg, smul_smul, neg_smul]
+  rw [hg, indicator_of_mem (mem_Ioi.2 hr0)]
+  module
 
 /-! ### The derivative form -/
 
@@ -226,7 +225,7 @@ theorem hasDerivAt_euclideanAbelTransform {f : ℝ → E} (hf : ContDiff ℝ 1 f
   refine (h.const_smul (2 : ℝ)).congr_deriv ?_
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
-  rw [smul_smul, div_eq_mul_inv]
+  module
 
 /-- **The derivative form of Abel inversion**: for `f` of class `C¹` with compact support and
 `r ≥ 0`, `f(r) = -π⁻¹ ∫_r^∞ (𝒜f)'(x) (x² - r²)^(-1/2) dx`. -/
@@ -244,9 +243,13 @@ theorem euclideanAbelTransform_inversion_deriv [CompleteSpace E] {f : ℝ → E}
   rw [setIntegral_congr_fun measurableSet_Ioi hsh, integral_Ioi_of_hasDerivAt_of_tendsto
     hf.continuous.continuousWithinAt (fun s _ ↦ (hf.differentiable one_ne_zero s).hasDerivAt)
     hdi.integrableOn (hc.is_zero_at_infty.mono_left atTop_le_cocompact), zero_sub] at key
-  rw [setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ by
-    rw [(hasDerivAt_euclideanAbelTransform hf hc (hr.trans_lt hx).ne').deriv, smul_smul,
-      inv_mul_eq_div], key, smul_smul, neg_mul, inv_mul_cancel₀ Real.pi_ne_zero, neg_smul, one_smul,
-    neg_neg]
+  -- `(x² - r²)^(-1/2) (𝒜f)'(x)` is the integrand of the integrated formula
+  have hint : ∀ x ∈ Ioi r, (√(x ^ 2 - r ^ 2))⁻¹ • deriv (euclideanAbelTransform f) x =
+      (x / √(x ^ 2 - r ^ 2)) • euclideanAbelTransform (fun ρ ↦ ρ⁻¹ • deriv f ρ) x := fun x hx ↦ by
+    rw [(hasDerivAt_euclideanAbelTransform hf hc (hr.trans_lt hx).ne').deriv]
+    module
+  rw [setIntegral_congr_fun measurableSet_Ioi hint, key]
+  match_scalars
+  field_simp
 
 end TauCeti
