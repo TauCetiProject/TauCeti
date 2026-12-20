@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Remainder
 public import TauCeti.Analysis.RoughPath.RoughIntegral
-import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Composition of controlled paths with smooth functions
@@ -23,8 +22,8 @@ gives the usual statement for `φ ∈ C_b²`.
 
 ## Main results
 
-* `TauCeti.IsControlled.comp_of_lipschitzWith`: `(φ ∘ Y, Dφ(Y) ∘ Y')` is controlled by `X` when `φ`
-  is differentiable with a Lipschitz derivative.
+* `TauCeti.IsControlled.comp_of_lipschitzWith_fderiv`: `(φ ∘ Y, Dφ(Y) ∘ Y')` is controlled by `X`
+  when `φ` is differentiable with a Lipschitz derivative.
 * `TauCeti.IsControlled.comp`: the same for a twice differentiable `φ` whose second derivative is
   bounded.
 
@@ -50,7 +49,7 @@ variable {d : ℕ} {W U : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 is controlled by an `α`-Hölder path `X` on `[0, T]`, `α ≥ 0`, and `φ` is differentiable with a
 Lipschitz derivative, then `φ ∘ Y` is controlled by `X` with Gubinelli derivative
 `s ↦ Dφ(Y s) ∘ Y' s`. -/
-theorem IsControlled.comp_of_lipschitzWith {α T : ℝ} (hα : 0 ≤ α) {X : ℝ → Vec d}
+theorem IsControlled.comp_of_lipschitzWith_fderiv {α T : ℝ} (hα : 0 ≤ α) {X : ℝ → Vec d}
     {Y : ℝ → W} {Y' : ℝ → Vec d →L[ℝ] W} (hY : IsControlled α T X Y Y')
     (hX : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α)
     {φ : W → U} {K : ℝ≥0} (hφ : Differentiable ℝ φ) (hK : LipschitzWith K (fderiv ℝ φ)) :
@@ -114,11 +113,8 @@ theorem IsControlled.comp {α T M : ℝ} (hα : 0 ≤ α) {X : ℝ → Vec d} {Y
     (hX : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α)
     {φ : W → U} (hφ : Differentiable ℝ φ) (hφ' : Differentiable ℝ (fderiv ℝ φ))
     (hφb : ∀ y, ‖iteratedFDeriv ℝ 2 φ y‖ ≤ M) :
-    IsControlled α T X (fun t ↦ φ (Y t)) fun s ↦ (fderiv ℝ φ (Y s)).comp (Y' s) := by
-  refine hY.comp_of_lipschitzWith hα hX hφ (K := M.toNNReal)
-    (lipschitzWith_of_nnNorm_fderiv_le hφ' fun y ↦ ?_)
-  -- The second derivative `D(Dφ)` and `iteratedFDeriv ℝ 2 φ` have the same norm.
-  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-  exact (hφb y).trans (Real.le_coe_toNNReal M)
+    IsControlled α T X (fun t ↦ φ (Y t)) fun s ↦ (fderiv ℝ φ (Y s)).comp (Y' s) :=
+  hY.comp_of_lipschitzWith_fderiv hα hX hφ
+    (lipschitzWith_fderiv_of_norm_iteratedFDeriv_le hφ' hφb)
 
 end TauCeti
