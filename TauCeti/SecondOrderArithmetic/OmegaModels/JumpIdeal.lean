@@ -73,12 +73,8 @@ variable {S : Set (Set ℕ)} (hS : IsJumpIdeal S)
 include hS
 
 /-- Every jump ideal is closed under all finite iterated jumps `Set.jump^[n] X`. -/
-theorem iterate_jump_mem {X : Set ℕ} (hX : X ∈ S) (n : ℕ) : Set.jump^[n] X ∈ S := by
-  induction n with
-  | zero => simpa using hX
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact hS.jump_mem ih
+theorem iterate_jump_mem {X : Set ℕ} (hX : X ∈ S) (n : ℕ) : Set.jump^[n] X ∈ S :=
+  Set.MapsTo.iterate (f := Set.jump) (s := S) (fun _ hx => hS.jump_mem hx) n hX
 
 /-- Every jump ideal is a Scott set, by Kleene's basis theorem for the leftmost branch of an
 infinite binary tree [DM, 2.8.17, 5.6.3]. -/

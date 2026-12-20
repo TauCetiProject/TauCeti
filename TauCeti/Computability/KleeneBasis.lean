@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.SetTheory.Descriptive.Tree.LeftmostBranch
+import Mathlib.Data.List.GetD
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.List
@@ -81,14 +82,14 @@ private theorem infinite_subAt_iff_forall_exists_getD (T : tree Bool) (σ : List
       List.length_take_of_le (Nat.le_of_not_lt (by simpa using hlen))
     obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.1 (hsec.2 hlen_take)
     refine ⟨k, hk, σ ++ τ.take n, (mem_subAt T σ _).1 htake, ?_⟩
-    simp [List.getD_eq_getElem?_getD, hk, hget]
+    rw [List.getD_eq_getElem _ _ hk, hget]
   · intro h
     let τ (n : ℕ) : List Bool :=
       ((List.replicate n [false, true]).sections).getD (h n).choose []
     have hτ_len (n : ℕ) : (τ n).length = n := by
       have hk := (h n).choose_spec.1
       dsimp [τ]
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
+      rw [List.getD_eq_getElem _ _ hk]
       exact hsec.1 (List.getElem_mem hk)
     refine Set.infinite_of_injective_forall_mem (f := τ) (fun m n hmn => ?_) fun n => ?_
     · simpa [hτ_len m, hτ_len n] using congrArg List.length hmn
@@ -105,8 +106,7 @@ theorem isPi_one_infinite_subAt (T : tree Bool) :
     Primrec.list_sections.comp
       (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
   have hgetD : Primrec₂ fun n k : ℕ => (binLists n).getD k [] :=
-    (Primrec.option_getD.comp (Primrec.list_getElem?.comp (hbin.comp Primrec.fst) Primrec.snd)
-      (Primrec.const [])).to₂.of_eq fun n k => List.getD_eq_getElem?_getD
+    ((Primrec.list_getD ([] : List Bool)).comp (hbin.comp Primrec.fst) Primrec.snd).to₂
   have hmem : ArithmeticalHierarchy.IsSigma (encode '' (T : Set (List Bool))) 0
       fun p : (List Bool × ℕ) × ℕ =>
         encode (p.1.1 ++ (binLists p.1.2).getD p.2 []) ∈ encode '' (T : Set (List Bool)) := by
