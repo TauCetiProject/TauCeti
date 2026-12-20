@@ -81,6 +81,8 @@ and is additive on continuous forms with coarse-compact support
   the arrows out of each point of the support of `ω` sum to `N`, then `∫ φ • ω = N ∫ c • ω`.
 * `TauCeti.Quiver.integralTopForm_smul_eq_of_isCutoff`: the integral of `c • ω` does not depend on
   the continuous cutoff function `c`.
+* `TauCeti.Quiver.weightedIntegral_eq_of_forall_isCutoff`: if the integrals of `c • ω` agree for
+  all continuous cutoff functions `c`, the weighted integral is their common value.
 * `TauCeti.Quiver.weightedIntegral_eq`: the weighted integral is the integral of `c • ω` for every
   continuous cutoff function `c`.
 * `TauCeti.Quiver.integralTopForm_smul_eq_inv_natCard_mul_integralTopForm_mpullback`,
@@ -131,6 +133,16 @@ theorem weightedIntegral_of_not_exists (h : ¬∃ c : C → ℝ, IsCutoff c ∧ 
     (o : Manifold.Orientation I C (Fin k)) (ω : RoughForm I C ℝ k) :
     weightedIntegral o ω = 0 := by
   rw [weightedIntegral, dite_eq_right h]
+
+omit [IsManifold I 1 C] in
+/-- If the integral of `c • ω` takes the same value `r` for every continuous cutoff function `c`,
+and there is one, then the weighted integral of `ω` is `r`. -/
+theorem weightedIntegral_eq_of_forall_isCutoff (o : Manifold.Orientation I C (Fin k))
+    {ω : RoughForm I C ℝ k} {r : ℝ} (hcut : ∃ c : C → ℝ, IsCutoff c ∧ Continuous c)
+    (h : ∀ c : C → ℝ, IsCutoff c → Continuous c → integralTopForm o (fun x ↦ c x • ω x) = r) :
+    weightedIntegral o ω = r := by
+  rw [weightedIntegral, dite_eq_left hcut]
+  exact h _ hcut.choose_spec.1 hcut.choose_spec.2
 
 variable [T2Space C] [T2Space (Quiver.Total C)] {n : WithTop ℕ∞}
 
@@ -216,7 +228,6 @@ theorem integralTopForm_smul_eq_of_isCutoff
     (hc.isCompact_tsupport_smul ht.contMDiff.continuous hK hωK) (fun y _ ↦ hc.finsum_eq_one y) hc'
     hcc', one_mul]
 
-open Classical in
 /-- **Characterization of the weighted integral.** Under the hypotheses of
 `TauCeti.Quiver.integralTopForm_smul_eq_of_isCutoff`, the weighted integral of `ω` is the integral
 of `c • ω` for every continuous cutoff function `c`. -/
@@ -232,12 +243,9 @@ theorem weightedIntegral_eq
     (hωK : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ω ⊆
       Quiver.Total.right '' (Quiver.Total.left ⁻¹' K))
     {c : C → ℝ} (hc : IsCutoff c) (hcc : Continuous c) :
-    weightedIntegral o ω = integralTopForm o (fun x ↦ c x • ω x) := by
-  rw [weightedIntegral]
-  split_ifs with h
-  · exact integralTopForm_smul_eq_of_isCutoff hs ht hn hos hot hω hωinv hK hωK h.choose_spec.1
-      h.choose_spec.2 hc hcc
-  · exact absurd ⟨c, hc, hcc⟩ h
+    weightedIntegral o ω = integralTopForm o (fun x ↦ c x • ω x) :=
+  weightedIntegral_eq_of_forall_isCutoff o ⟨c, hc, hcc⟩ fun _ hc' hcc' ↦
+    integralTopForm_smul_eq_of_isCutoff hs ht hn hos hot hω hωinv hK hωK hc' hcc' hc hcc
 
 omit [FiniteDimensional ℝ E'] [IsManifold I 1 C] [T2Space C] [T2Space (Quiver.Total C)] in
 /-- The weighted integral commutes with multiplication by a constant. -/

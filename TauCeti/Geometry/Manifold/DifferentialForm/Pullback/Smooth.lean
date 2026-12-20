@@ -755,11 +755,11 @@ theorem mpullback_iterate_eq_self {f : M → M} (hf : ContMDiff I I ∞ f) {β :
   induction n with
   | zero => exact LinearMap.congr_fun mpullback_id β
   | succ n ih =>
-    -- `f^[n + 1]` is `f^[n] ∘ f` by definition of `Nat.iterate`.
+    -- `f^[n + 1]` is `f ∘ f^[n]` by definition of `Nat.iterate`.
     calc mpullback f^[n + 1] (hf.iterate (n + 1)) β
-        = mpullback f hf (mpullback f^[n] (hf.iterate n) β) :=
-          (mpullback_mpullback f f^[n] hf (hf.iterate n) β).symm
-      _ = β := by rw [ih, hβ]
+        = mpullback f^[n] (hf.iterate n) (mpullback f hf β) :=
+          (mpullback_mpullback f^[n] f (hf.iterate n) hf β).symm
+      _ = β := by rw [hβ, ih]
 
 /-- Pullback along a composite of diffeomorphisms is the composite of the pullbacks. -/
 theorem mpullback_trans (φ : M ≃ₘ⟮I, I'⟯ M') (ψ : M' ≃ₘ⟮I', I''⟯ M'')
