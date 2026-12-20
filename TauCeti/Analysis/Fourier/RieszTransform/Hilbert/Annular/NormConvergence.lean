@@ -57,29 +57,27 @@ private theorem eventually_eLpNorm_hilbertKernel_fourierInv_sub_le
   have hH := fourierMultiplierBound_hilbert_two_mul_of_randomBound hA hB ENNReal.ofReal_ne_top
   have hHa := hH.memLp_and_eLpNorm_le ha haq
   simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] at hHa
-  filter_upwards [prod_mem_prod (Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1))
-    (eventually_ge_atTop (1 : ℝ))] with u hu
-  have ht := memLp_and_eLpNorm_integral_hilbertKernel_le_of_randomBound hA hB
-    ENNReal.ofReal_ne_top hu.1.1 (hu.1.2.le.trans hu.2) (haq.toLp (𝓕⁻ a))
-  have heq₁ := hilbertAnnularIntegralLp_ae_eq (.ofReal q) (R := u.2) hu.1.1 haq
-  have heq₂ := hilbertAnnularIntegralLp_ae_eq (.ofReal q) (R := u.2) hu.1.1
-    (Lp.memLp (haq.toLp (𝓕⁻ a)))
-  simp only [Lp.toLp_coeFn] at heq₂
-  have heq := heq₁.symm.trans heq₂
-  rw [← eLpNorm_congr_ae heq, eLpNorm_congr_ae haq.coeFn_toLp] at ht
-  exact (eLpNorm_sub_le hq1).trans ((add_le_add ht.2 hHa.2).trans_eq (add_mul _ _ _).symm)
+  filter_upwards [tendsto_fst.eventually self_mem_nhdsWithin] with u hu
+  have ht := (hilbertAnnularIntegralLp (.ofReal q) u.1 u.2).le_of_opENorm_le
+    (by
+      simpa only [ofReal_norm] using ENNReal.ofReal_le_ofReal
+        (norm_hilbertAnnularIntegralLp_le_of_randomBound (.ofReal q) hA hB
+          ENNReal.ofReal_ne_top)) (haq.toLp (𝓕⁻ a))
+  rw [Lp.eNorm_toLp, Lp.eNorm_def,
+    eLpNorm_congr_ae (hilbertAnnularIntegralLp_ae_eq (.ofReal q) hu haq)] at ht
+  exact (eLpNorm_sub_le hq1).trans ((add_le_add ht hHa.2).trans_eq (add_mul _ _ _).symm)
 
 /-- On inverse Fourier tests belonging to `L^q`, a real-sign UMD bound at `q` gives
-norm convergence of the independently truncated Hilbert integrals at every finite `p > q`.
+norm convergence of the independently truncated Hilbert integrals at every `p > q`, including `∞`.
 No separate `Lᵖ` hypothesis on the inverse Fourier transform is required. -/
 theorem tendsto_eLpNorm_integral_hilbertKernel_fourierInv_sub
-    {q p : ℝ} (hq : 1 ≤ q) (hqp : q < p) {C : ℝ≥0}
+    {q : ℝ} {p : ℝ≥0∞} (hq : 1 ≤ q) (hqp : ENNReal.ofReal q < p) {C : ℝ≥0}
     (hC : UMD.CubeBound ℝ X (.ofReal q) C) {a : ℝ → X} (ha : Integrable a)
     (haq : MemLp (𝓕⁻ a) (.ofReal q) volume) :
     Tendsto (fun u : ℝ × ℝ ↦ eLpNorm
       ((fun x ↦ ∫ t in {t : ℝ | u.1 ≤ |t| ∧ |t| ≤ u.2},
         (Real.pi * t)⁻¹ • 𝓕⁻ a (x - t)) -
-        𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ)) (.ofReal p) volume)
+        𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ)) p volume)
       (𝓝[>] 0 ×ˢ atTop) (𝓝 0) := by
   let H := 𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ)
   let T (u : ℝ × ℝ) (x : ℝ) := ∫ t in {t : ℝ | u.1 ≤ |t| ∧ |t| ≤ u.2},
@@ -99,10 +97,12 @@ theorem tendsto_eLpNorm_integral_hilbertKernel_fourierInv_sub
         (by simpa only [Measure.restrict_univ] using hm)
         (by simpa only [Measure.restrict_univ] using hH.continuous_fourierInv.aestronglyMeasurable)
         (tendstoUniformly_integral_hilbertKernel_fourierInv ha).tendstoUniformlyOn
+  by_cases hp : p = ∞
+  · subst p
+    exact htop
   obtain ⟨θ, hθ, hexp⟩ := exists_inv_eq_of_mem_Ioo
     (ENNReal.ofReal_pos.mpr (by linarith : 0 < q)).ne'
-    (show ENNReal.ofReal p ∈ Ioo (ENNReal.ofReal q) ∞ from
-      ⟨(ENNReal.ofReal_lt_ofReal_iff (by linarith : 0 < p)).2 hqp, ENNReal.ofReal_lt_top⟩)
+    (show p ∈ Ioo (ENNReal.ofReal q) ∞ from ⟨hqp, lt_top_iff_ne_top.mpr hp⟩)
   exact tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm
     ⟨hθ.1, hθ.2.le⟩ hexp (by finiteness) hb htop
 
@@ -117,10 +117,13 @@ private theorem tendsto_hilbertAnnularIntegralLp_schwartz
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hF : 𝓕⁻ (𝓕 (f : ℝ → X)) = f := by
     rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq]
-  have ht := tendsto_eLpNorm_integral_hilbertKernel_fourierInv_sub hq hqp hC
+  have hqp' : ENNReal.ofReal q < p := by
+    rw [← ENNReal.ofReal_toReal hp_top]
+    exact (ENNReal.ofReal_lt_ofReal_iff (by linarith : 0 < p.toReal)).2 hqp
+  have ht := tendsto_eLpNorm_integral_hilbertKernel_fourierInv_sub hq hqp' hC
     (a := 𝓕 (f : ℝ → X)) (by simpa only [← SchwartzMap.fourier_coe] using (𝓕 f).integrable)
     (by rw [hF]; exact f.memLp _ (ENNReal.ofReal_pos.mpr (by linarith)).ne' volume)
-  rw [ENNReal.ofReal_toReal hp_top, hF] at ht
+  rw [hF] at ht
   apply (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).2
   apply ht.congr'
   filter_upwards [tendsto_fst.eventually self_mem_nhdsWithin] with u hu

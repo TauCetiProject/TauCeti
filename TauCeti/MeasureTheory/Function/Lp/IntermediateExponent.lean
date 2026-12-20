@@ -379,11 +379,10 @@ theorem tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm {ι : Type*} {l : Fi
     {C : ℝ≥0∞} (hC : C ≠ ∞) (hb : ∀ᶠ i in l, eLpNorm (f i) p₀ μ ≤ C)
     (ht : Filter.Tendsto (fun i ↦ eLpNorm (f i) p₁ μ) l (nhds 0)) :
     Filter.Tendsto (fun i ↦ eLpNorm (f i) p μ) l (nhds 0) := by
-  have hlim := ht.ennrpow_const θ
-  rw [ENNReal.zero_rpow_of_pos hθ.1] at hlim
   have hfin : C ^ (1 - θ) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith [hθ.2]) hC
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.const_mul hlim (.inr hfin)) (.of_forall fun _ ↦ zero_le) ?_
+    ((ENNReal.tendsto_const_mul_rpow_nhds_zero_of_pos hfin hθ.1).comp ht)
+    (.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hb] with i hi
   exact (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow ⟨hθ.1.le, hθ.2⟩ hp).trans
     (mul_le_mul' (ENNReal.rpow_le_rpow hi (by linarith [hθ.2])) le_rfl)
