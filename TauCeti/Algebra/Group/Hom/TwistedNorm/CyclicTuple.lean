@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Logic.Equiv.Fin.Rotate
 public import TauCeti.GroupTheory.FixedSubgroup
 
@@ -95,10 +96,6 @@ theorem twistedProd_const (n : ℕ) (x : M) :
     ← List.map_coe_finRange_eq_range, List.map_map]
   rfl
 
-private theorem comp_finRotate_eq_snoc {α : Type*} {n : ℕ} (g : Fin (n + 1) → α) :
-    g ∘ finRotate (n + 1) = Fin.snoc (Fin.tail g) (g 0) :=
-  funext fun i ↦ by rw [Function.comp_apply, Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
-
 /-- The **norm-one tuples** `(g₀, …, g_{n-1})` of an endomorphism `Θ`: those with
 `g₀ * Θ g₁ * ⋯ * Θ ^ (n-1) g_{n-1} = 1`. -/
 structure NormOneTuple (n : ℕ) where
@@ -117,19 +114,15 @@ variable {G : Type*} [Group G] (Θ : G →* G)
 `h * P * (Θ ^ n h)⁻¹`. -/
 theorem twistedProd_mul_mul_inv {n : ℕ} (h : G) (g : Fin n → G) :
     Θ.twistedProd (fun i ↦ h * g i * (Θ h)⁻¹) = h * Θ.twistedProd g * ((⇑Θ)^[n] h)⁻¹ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have ht : Fin.tail (fun i ↦ h * g i * (Θ h)⁻¹) = fun i ↦ h * Fin.tail g i * (Θ h)⁻¹ := rfl
-    rw [twistedProd_succ, twistedProd_succ, ht, ih, map_mul, map_mul, map_inv,
-      ← Function.iterate_succ_apply' (⇑Θ)]
-    simp [mul_assoc]
+  simpa only [twistedProd, iterate_map_mul, iterate_map_inv, Fin.val_castSucc, Fin.val_succ,
+    Fin.val_zero, Fin.val_last, Function.iterate_succ_apply, Function.iterate_zero_apply] using
+    List.prod_ofFn_mul_mul_inv (fun j ↦ (⇑Θ)^[j.val] h) fun i ↦ (⇑Θ)^[i.val] (g i)
 
 /-- The twisted product of a rotated tuple. -/
 theorem map_twistedProd_comp_finRotate {n : ℕ} (g : Fin (n + 1) → G) :
     Θ (Θ.twistedProd (g ∘ finRotate (n + 1))) =
       (g 0)⁻¹ * Θ.twistedProd g * (⇑Θ)^[n + 1] (g 0) := by
-  rw [comp_finRotate_eq_snoc, twistedProd_snoc, map_mul, ← Function.iterate_succ_apply' (⇑Θ),
+  rw [Fin.comp_finRotate_eq_snoc, twistedProd_snoc, map_mul, ← Function.iterate_succ_apply' (⇑Θ),
     twistedProd_succ, inv_mul_cancel_left]
 
 end Group
@@ -157,10 +150,8 @@ theorem coe_mk (g : Fin n → M) (hg : Θ.twistedProd g = 1) : ⇑(mk g hg) = g 
 /-- The constant norm-one tuple `1`. -/
 instance : One (NormOneTuple Θ n) where
   one := mk (fun _ ↦ 1) (by
-    rw [twistedProd_const]
-    induction n with
-    | zero => exact twistedNorm_zero Θ 1
-    | succ n ih => rw [twistedNorm_succ, ih, map_one, mul_one])
+    simp only [twistedProd_const, twistedNorm_eq_list_prod_iterate, iterate_map_one,
+      List.prod_map_one])
 
 @[simp]
 theorem one_apply (i : Fin n) : (1 : NormOneTuple Θ n) i = 1 :=
@@ -174,11 +165,11 @@ variable {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M] {Θ : M →* M} {n : 
 include hΘ in
 private theorem twistedProd_comp_finRotate (x : NormOneTuple Θ (n + 1)) :
     Θ.twistedProd (x ∘ finRotate (n + 1)) = 1 := by
-  have hinj : Function.Injective Θ := fun a b h ↦ by
-    rw [← hΘ a, ← hΘ b, Function.iterate_succ_apply, Function.iterate_succ_apply, h]
+  -- The iterate `Θ^[n + 1]` is `Θ^[n] ∘ Θ` by definition.
+  have hinj : Function.Injective Θ := (show Function.LeftInverse (⇑Θ)^[n] Θ from hΘ).injective
   apply hinj
-  rw [comp_finRotate_eq_snoc, twistedProd_snoc, map_mul, ← Function.iterate_succ_apply' (⇑Θ), hΘ,
-    map_one, mul_eq_one_comm]
+  rw [Fin.comp_finRotate_eq_snoc, twistedProd_snoc, map_mul, ← Function.iterate_succ_apply' (⇑Θ),
+    hΘ, map_one, mul_eq_one_comm]
   exact (twistedProd_succ Θ x).symm.trans x.twistedProd_coe
 
 /-- The rotation `(g_i) ↦ (g_{i+1})` of the norm-one tuples, where the index `i + 1` is taken
