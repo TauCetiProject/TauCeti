@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.OqSL2.Star
 public import TauCeti.QuantumGroups.UqSl2.FundamentalRep
 public import TauCeti.QuantumGroups.UqSl2.Hopf
+import TauCeti.QuantumGroups.UqSl2.Channel.Native
 import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import Mathlib.RingTheory.MatrixAlgebra
@@ -64,14 +65,18 @@ fundamental matrix (`TauCeti.UqSl2.eq_hopfPairing`).
 ## Implementation notes
 
 The pairing is built as an algebra map from `O_q(SL₂)` into the convolution algebra of linear
-functionals on `U_q(sl₂)`, sending `u_ij` to the coefficient functional `x ↦ ρ(x)_ij`. The defining
-relations of `O_q(SL₂)` hold for these functionals because the vector `v₀ ⊗ v₁ - q v₁ ⊗ v₀` of
-`ℂ² ⊗ ℂ²` and the functional with the same coordinates are invariant under `(ρ ⊗ ρ) ∘ Δ`: the
-products of two coefficient functionals are the entries of `(ρ ⊗ ρ)(Δ x)`, and the two invariance
-statements, read entry by entry, are four relations each, which together give the seven relations
-of `O_q(SL₂)`. The equations on the `U_q(sl₂)` side then hold on the generators of `O_q(SL₂)` by
-multiplicativity of `ρ` and its antipode formula, and extend because both sides are algebra maps
-(respectively anti-multiplicative) in `f`.
+functionals on `U_q(sl₂)`, sending `u_ij` to the coefficient functional `x ↦ ρ(x)_ij`. The
+defining relations of `O_q(SL₂)` hold for these functionals because the vector `v₀ ⊗ v₁ - q v₁
+⊗ v₀` of `ℂ² ⊗ ℂ²` and the functional with the same coordinates are invariant under `(ρ ⊗ ρ) ∘
+Δ`. The vector's coordinates are taken from `ladderTensorSquareCup` via
+`ladderTensorSquareBasis_repr_ladderTensorSquareCup`. The products of two coefficient functionals
+are the
+entries of
+`(ρ ⊗ ρ)(Δ x)`, and the two invariance statements, read entry by entry, are four relations
+each, which together give the seven relations of `O_q(SL₂)`. The equations on the `U_q(sl₂)`
+side then hold on the generators of `O_q(SL₂)` by multiplicativity of `ρ` and its antipode
+formula, and extend because both sides are algebra maps (respectively anti-multiplicative) in
+`f`.
 
 ## References
 
@@ -116,19 +121,18 @@ private theorem tensorRep_apply (x : UqSl2 q) (i k j l : Fin 2) :
   | tmul y z => simp [coeff_apply]
   | add s t hs ht => simp_all
 
-/-- The coordinates of the invariant vector `v₀ ⊗ v₁ - q v₁ ⊗ v₀` of `ℂ² ⊗ ℂ²`. -/
-private def cup (q : ℂ) : Fin 2 × Fin 2 → ℂ := fun p => !![0, 1; -q, 0] p.1 p.2
-
 /-- `v₀ ⊗ v₁ - q v₁ ⊗ v₀` is an invariant vector of the tensor square. -/
 private theorem tensorRep_mulVec_cup (x : UqSl2 q) :
-    tensorRep hq β x *ᵥ cup q = Coalgebra.counit (R := ℂ) x • cup q := by
+    tensorRep hq β x *ᵥ (⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q))) =
+      Coalgebra.counit (R := ℂ) x •
+        (⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q))) := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec]
   | generator g =>
     have hq0 : q ≠ 0 := Fact.out
     cases g <;> ext ⟨i, k⟩ <;> fin_cases i <;> fin_cases k <;>
-      simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply, cup,
-        hq0, mul_comm]
+      simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply,
+        ladderTensorSquareBasis_repr_ladderTensorSquareCup, hq0, mul_comm]
   | mul x y hx hy =>
     rw [map_mul, ← Matrix.mulVec_mulVec, hy, Matrix.mulVec_smul, hx, smul_smul,
       Bialgebra.counit_mul,
@@ -138,14 +142,16 @@ private theorem tensorRep_mulVec_cup (x : UqSl2 q) :
 /-- The functional with the coordinates of `v₀ ⊗ v₁ - q v₁ ⊗ v₀` is invariant for the tensor
 square. -/
 private theorem cup_vecMul_tensorRep (x : UqSl2 q) :
-    cup q ᵥ* tensorRep hq β x = Coalgebra.counit (R := ℂ) x • cup q := by
+    (⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q))) ᵥ* tensorRep hq β x =
+      Coalgebra.counit (R := ℂ) x •
+        (⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q))) := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [Algebra.algebraMap_eq_smul_one, Matrix.vecMul_smul]
   | generator g =>
     have hq0 : q ≠ 0 := Fact.out
     cases g <;> ext ⟨i, k⟩ <;> fin_cases i <;> fin_cases k <;>
-      simp [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply, cup,
-        hq0, mul_comm]
+      simp [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply,
+        ladderTensorSquareBasis_repr_ladderTensorSquareCup, hq0, mul_comm]
   | mul x y hx hy =>
     rw [map_mul, ← Matrix.vecMul_vecMul, hx, Matrix.smul_vecMul, hy, smul_smul,
       Bialgebra.counit_mul]
@@ -154,26 +160,28 @@ private theorem cup_vecMul_tensorRep (x : UqSl2 q) :
 /-- Invariance of the vector, as relations among coefficient functionals. -/
 private theorem coeff_relation_of_cup (i k : Fin 2) :
     coeff hq β i 0 * coeff hq β k 1 - q • (coeff hq β i 1 * coeff hq β k 0) =
-      algebraMap ℂ _ (cup q (i, k)) := by
+      algebraMap ℂ _ ((⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q))) (i, k)) := by
   ext x
   have h := congrFun (tensorRep_mulVec_cup hq β x) (i, k)
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two, cup,
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
+    ladderTensorSquareBasis_repr_ladderTensorSquareCup,
     tensorRep_apply] at h
   simp only [WithConv.ofConv_sub, WithConv.ofConv_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.convAlgebraMap_apply, cup]
-  fin_cases i <;> fin_cases k <;> simp [cup] at h ⊢ <;> linear_combination h
+    LinearMap.convAlgebraMap_apply, ladderTensorSquareBasis_repr_ladderTensorSquareCup]
+  fin_cases i <;> fin_cases k <;> simp at h ⊢ <;> linear_combination h
 
 /-- Invariance of the functional, as relations among coefficient functionals. -/
 private theorem coeff_relation_of_cap (j l : Fin 2) :
     coeff hq β 0 j * coeff hq β 1 l - q • (coeff hq β 1 j * coeff hq β 0 l) =
-      algebraMap ℂ _ (cup q (j, l)) := by
+      algebraMap ℂ _ ((⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q))) (j, l)) := by
   ext x
   have h := congrFun (cup_vecMul_tensorRep hq β x) (j, l)
-  simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two, cup,
+  simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
+    ladderTensorSquareBasis_repr_ladderTensorSquareCup,
     tensorRep_apply] at h
   simp only [WithConv.ofConv_sub, WithConv.ofConv_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.convAlgebraMap_apply, cup]
-  fin_cases j <;> fin_cases l <;> simp [cup] at h ⊢ <;> linear_combination h
+    LinearMap.convAlgebraMap_apply, ladderTensorSquareBasis_repr_ladderTensorSquareCup]
+  fin_cases j <;> fin_cases l <;> simp at h ⊢ <;> linear_combination h
 
 /-- The coefficient functionals of `b` and `c` commute. -/
 private theorem coeff_b_mul_coeff_c :
@@ -188,20 +196,31 @@ private noncomputable def pairingTuple : OqSL2.GeneratorTuple q (WithConv (UqSl2
   b := coeff hq β 0 1
   c := coeff hq β 1 0
   d := coeff hq β 1 1
-  a_mul_b := sub_eq_zero.mp (by simpa [cup] using coeff_relation_of_cup hq β 0 0)
-  a_mul_c := sub_eq_zero.mp (by simpa [cup] using coeff_relation_of_cap hq β 0 0)
-  b_mul_d := sub_eq_zero.mp (by simpa [cup] using coeff_relation_of_cap hq β 1 1)
-  c_mul_d := sub_eq_zero.mp (by simpa [cup] using coeff_relation_of_cup hq β 1 1)
+  a_mul_b := sub_eq_zero.mp (by
+    simpa [ladderTensorSquareBasis_repr_ladderTensorSquareCup] using
+      coeff_relation_of_cup hq β 0 0)
+  a_mul_c := sub_eq_zero.mp (by
+    simpa [ladderTensorSquareBasis_repr_ladderTensorSquareCup] using
+      coeff_relation_of_cap hq β 0 0)
+  b_mul_d := sub_eq_zero.mp (by
+    simpa [ladderTensorSquareBasis_repr_ladderTensorSquareCup] using
+      coeff_relation_of_cap hq β 1 1)
+  c_mul_d := sub_eq_zero.mp (by
+    simpa [ladderTensorSquareBasis_repr_ladderTensorSquareCup] using
+      coeff_relation_of_cup hq β 1 1)
   b_mul_c := coeff_b_mul_coeff_c hq β
   a_mul_d_sub_d_mul_a := by
     have hq0 : q ≠ 0 := Fact.out
     have h₁ := coeff_relation_of_cup hq β 0 1
     have h₂ := coeff_relation_of_cup hq β 1 0
     rw [← coeff_b_mul_coeff_c] at h₂
-    simp [cup, Algebra.algebraMap_eq_smul_one] at h₁ h₂
+    simp [ladderTensorSquareBasis_repr_ladderTensorSquareCup,
+      Algebra.algebraMap_eq_smul_one] at h₁ h₂
     linear_combination (norm := skip) h₁ + q⁻¹ • h₂
     match_scalars <;> field_simp <;> ring
-  a_mul_d_sub_b_mul_c := by simpa [cup] using coeff_relation_of_cup hq β 0 1
+  a_mul_d_sub_b_mul_c := by
+    simpa [ladderTensorSquareBasis_repr_ladderTensorSquareCup] using
+      coeff_relation_of_cup hq β 0 1
 
 /-- The algebra map `f ↦ ⟨·, f⟩` from `O_q(SL₂)` to the convolution algebra of functionals on
 `U_q(sl₂)`. -/
