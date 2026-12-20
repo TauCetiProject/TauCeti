@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Normed.Operator.IdempotentRange
+import TauCeti.Algebra.Algebra.Resolvent
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
 # Continuity of Riesz idempotents
@@ -43,6 +45,8 @@ this corollary is proved in `TauCeti.Analysis.Normed.Operator.Compact.SpectralPr
   resolvent.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`: continuity of the Riesz idempotent
   of the part of the spectrum inside a fixed circle.
+* `TauCeti.exists_eventually_norm_rieszIdempotent_sub_mul_le`: on an element `p` commuting with
+  `a`, the two idempotents differ by at most a constant times `‖(a - b) * p‖`.
 * `TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens`
   and `TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq`: for operators,
   the ranges of these idempotents are isomorphic for all nearby operators.
@@ -88,6 +92,18 @@ theorem mem_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
 theorem spectrumBallClopens_eq_bot_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
     (h : ¬Disjoint (sphere μ r) (spectrum ℂ a)) : spectrumBallClopens a μ r = ⊥ := by
   rw [spectrumBallClopens, dite_eq_right h]
+
+/-- For a negative radius the disc is empty, and so is the part of the spectrum inside it. -/
+theorem spectrumBallClopens_of_neg (a : A) (μ : ℂ) {r : ℝ} (hr : r < 0) :
+    spectrumBallClopens a μ r = ⊥ := by
+  have hd : Disjoint (sphere μ r) (spectrum ℂ a) := by
+    rw [sphere_eq_empty_of_neg hr]
+    exact Set.empty_disjoint _
+  refine Clopens.ext ?_
+  rw [Clopens.coe_bot]
+  refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
+  have := (mem_spectrumBallClopens hd).1 hx
+  linarith [dist_nonneg (x := (x : ℂ)) (y := μ)]
 
 /-- When the circle `sphere μ r` misses the spectrum of `a`, the part of the spectrum inside it,
 viewed in `ℂ`, is the set of spectral values in the open disc `ball μ r`. -/
@@ -284,17 +300,7 @@ theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r :
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
     ContinuousAt (fun b ↦ rieszIdempotent b (spectrumBallClopens b μ r)) a := by
   rcases lt_or_ge r 0 with hr | hr
-  · -- For a negative radius the disc is empty, and so is the part of every spectrum inside it.
-    have hbot : ∀ b : A, spectrumBallClopens b μ r = ⊥ := fun b ↦ by
-      have hd : Disjoint (sphere μ r) (spectrum ℂ b) := by
-        rw [sphere_eq_empty_of_neg hr]
-        exact Set.empty_disjoint _
-      refine Clopens.ext ?_
-      rw [Clopens.coe_bot]
-      refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
-      have := (mem_spectrumBallClopens hd).1 hx
-      linarith [dist_nonneg (x := (x : ℂ)) (y := μ)]
-    simp_rw [hbot, rieszIdempotent_bot]
+  · simp_rw [spectrumBallClopens_of_neg _ μ hr, rieszIdempotent_bot]
     exact continuousAt_const
   have hsub : sphere μ r ⊆ resolventSet ℂ a := fun z hz ↦
     spectrum.notMem_iff.1 (h.notMem_of_mem_left hz)
@@ -312,6 +318,67 @@ theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r :
   refine hint.congr' ?_
   filter_upwards [hev] with b hb
   exact (rieszIdempotent_spectrumBallClopens hr hb).symm
+
+/-- On an element `p` commuting with `a`, the difference of the Riesz idempotents for the disc is
+the circle integral of `R_b(z) (a - b) p R_a(z)`, which gives the bound by the suprema of the
+resolvents on the circle. -/
+private theorem norm_rieszIdempotent_sub_mul_le {a b p : A} {μ : ℂ} {r C D : ℝ} (hr : 0 ≤ r)
+    (ha : Disjoint (sphere μ r) (spectrum ℂ a)) (hb : Disjoint (sphere μ r) (spectrum ℂ b))
+    (hp : Commute a p) (hC : ∀ z ∈ sphere μ r, ‖resolvent a z‖ ≤ C)
+    (hD : ∀ z ∈ sphere μ r, ‖resolvent b z‖ ≤ D) :
+    ‖(rieszIdempotent a (spectrumBallClopens a μ r) -
+        rieszIdempotent b (spectrumBallClopens b μ r)) * p‖ ≤ r * (D * C) * ‖(a - b) * p‖ := by
+  have hcont {c : A} (hc : Disjoint (sphere μ r) (spectrum ℂ c)) :
+      CircleIntegrable (resolvent c) μ r :=
+    ((spectrum.differentiableOn_resolvent c).continuousOn.mono fun z hz ↦
+      spectrum.notMem_iff.1 (hc.notMem_of_mem_left hz)).circleIntegrable hr
+  have hint := (hcont ha).sub (hcont hb)
+  have hmul : (∮ z in C(μ, r), (resolvent a z - resolvent b z)) * p =
+      ∮ z in C(μ, r), (resolvent a z - resolvent b z) * p := by
+    simpa [sub_mul] using
+      (((ContinuousLinearMap.mul ℂ A).flip p).circleIntegral_comp_comm hint).symm
+  rw [rieszIdempotent_spectrumBallClopens hr ha, rieszIdempotent_spectrumBallClopens hr hb,
+    ← smul_sub, ← circleIntegral.integral_sub (hcont ha) (hcont hb), smul_mul_assoc, hmul,
+    mul_assoc r]
+  refine circleIntegral.norm_two_pi_i_inv_smul_integral_le_of_norm_le_const hr fun z hz ↦ ?_
+  have haz := spectrum.notMem_iff.1 (ha.notMem_of_mem_left hz)
+  have hbz := spectrum.notMem_iff.1 (hb.notMem_of_mem_left hz)
+  have hres : (resolvent a z - resolvent b z) * p =
+      resolvent b z * ((a - b) * p) * resolvent a z := by
+    rw [← neg_sub, spectrum.resolvent_sub_resolvent hbz haz, ← neg_sub a b]
+    simp only [mul_neg, neg_mul, neg_neg, mul_assoc, (hp.symm.resolvent_right z).eq]
+  calc ‖(resolvent a z - resolvent b z) * p‖
+      ≤ ‖resolvent b z‖ * ‖(a - b) * p‖ * ‖resolvent a z‖ := hres ▸ norm_mul₃_le
+    _ ≤ D * ‖(a - b) * p‖ * C := by
+      have := (norm_nonneg _).trans (hD z hz)
+      gcongr
+      exacts [hD z hz, hC z hz]
+    _ = D * C * ‖(a - b) * p‖ := by ring
+
+/-- **First-order bound for Riesz idempotents.** Let the circle `sphere μ r` miss the spectrum of
+`a`, and let `P a` be the Riesz idempotent of the part of the spectrum of `a` inside the circle.
+There is a constant `c` such that for every `b` near `a` and every `p` commuting with `a`,
+`‖(P a - P b) * p‖ ≤ c * ‖(a - b) * p‖`. For `p = 1` this is a Lipschitz bound at `a`. For `p = P a`
+only the values of `a - b` on the spectral subspace enter. -/
+theorem exists_eventually_norm_rieszIdempotent_sub_mul_le {a : A} {μ : ℂ} {r : ℝ}
+    (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
+    ∃ c : ℝ, ∀ᶠ b in 𝓝 a, ∀ p : A, Commute a p →
+      ‖(rieszIdempotent a (spectrumBallClopens a μ r) -
+        rieszIdempotent b (spectrumBallClopens b μ r)) * p‖ ≤ c * ‖(a - b) * p‖ := by
+  rcases lt_or_ge r 0 with hr | hr
+  · exact ⟨0, .of_forall fun b p _ ↦ by simp [spectrumBallClopens_of_neg _ μ hr]⟩
+  have hsub : sphere μ r ⊆ resolventSet ℂ a := fun z hz ↦
+    spectrum.notMem_iff.1 (h.notMem_of_mem_left hz)
+  obtain ⟨C, hC⟩ := (isCompact_sphere μ r).exists_bound_of_continuousOn
+    ((spectrum.differentiableOn_resolvent a).continuousOn.mono hsub)
+  refine ⟨r * ((C + 1) * C), ?_⟩
+  filter_upwards [spectrum.eventually_disjoint_of_isClosed isClosed_sphere h,
+    Metric.tendstoUniformlyOn_iff.1
+      (IsCompact.tendstoUniformlyOn_resolvent (isCompact_sphere μ r) hsub) 1 one_pos] with b hb hab
+  refine fun p hp ↦ norm_rieszIdempotent_sub_mul_le hr h hb hp hC fun z hz ↦ ?_
+  have hlt := hab z hz
+  rw [dist_comm, dist_eq_norm] at hlt
+  linarith [hC z hz, norm_le_norm_add_norm_sub' (resolvent b z) (resolvent a z)]
 
 end Algebra
 

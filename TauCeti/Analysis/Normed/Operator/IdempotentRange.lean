@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Analysis.Normed.Module.Submodule.DistanceGap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
@@ -31,6 +32,8 @@ No compactness, separation or finite-dimensionality is assumed of the base or th
   a continuous family are isomorphic.
 * `TauCeti.isLocallyConstant_finrank_range`: the rank of a continuous family of projections is
   locally constant.
+* `ContinuousLinearMap.IsIdempotentElem.eventually_gap_range_le`: the gap between the ranges of an
+  idempotent `P` and a nearby idempotent `Q` is at most `2 ‖(P - Q) P‖`.
 
 ## References
 
@@ -87,3 +90,40 @@ theorem isLocallyConstant_finrank_range (hp : Continuous p)
       e.toLinearEquiv.finrank_eq.symm
 
 end TauCeti
+
+open TauCeti
+
+/-- **The gap between the ranges of nearby projections.** For an idempotent operator `P` on a
+Banach space and every idempotent `Q` near `P`, the gap between the ranges of `P` and `Q` is at most
+`2 ‖(P - Q) P‖`. Only the difference of `P` and `Q` on the range of `P` enters. -/
+theorem ContinuousLinearMap.IsIdempotentElem.eventually_gap_range_le {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    {P : F →L[𝕜] F} (hP : IsIdempotentElem P) :
+    ∀ᶠ Q in 𝓝 P, IsIdempotentElem Q → Submodule.gap P.range Q.range ≤ 2 * ‖(P - Q) * P‖ := by
+  filter_upwards [(isOpen_setOf_isUnit_intertwiner continuous_id P).mem_nhds
+    hP.isUnit_intertwiner_self, Metric.closedBall_mem_nhds P one_half_pos] with Q
+    (hu : IsUnit (intertwiner P Q)) hPQ hQ
+  rw [mem_closedBall_iff_norm'] at hPQ
+  have hfix {w : F} (hw : w ∈ P.range) : P w = w :=
+    ContinuousLinearMap.IsIdempotentElem.apply_coe_range hP ⟨w, hw⟩
+  -- Each `w` in the range of `P` is close to `Q w`.
+  have hle {w : F} (hw : w ∈ P.range) : ‖w - Q w‖ ≤ ‖(P - Q) * P‖ * ‖w‖ := by
+    simpa [hfix hw] using ((P - Q) * P).le_opNorm w
+  refine (Submodule.gap_le_iff _ _).2 ⟨Submodule.directedGap_le (by positivity) fun w hw hw₁ ↦ ?_,
+    Submodule.directedGap_le (by positivity) fun y hy hy₁ ↦ ?_⟩
+  · refine (Metric.infDist_le_dist_of_mem (Q.mem_range_self w)).trans ?_
+    rw [dist_eq_norm]
+    refine (hle hw).trans ?_
+    rw [hw₁, mul_one]
+    exact le_mul_of_one_le_left (norm_nonneg _) one_le_two
+  · -- Each `y` in the range of `Q` is `Q w` for some `w` in the range of `P` with `‖w‖ ≤ 2 ‖y‖`.
+    obtain ⟨⟨w, hw⟩, hwy⟩ := (rangeEquiv hP hQ hu).surjective ⟨y, hy⟩
+    have hy' : Q w = y := by
+      simpa [intertwiner_def, hfix hw] using congr(($hwy : F))
+    have hw2 : ‖w‖ ≤ 2 := by
+      have h1 : ‖w - Q w‖ ≤ 1 / 2 * ‖w‖ := by
+        simpa [hfix hw] using (P - Q).le_of_opNorm_le hPQ w
+      linarith [norm_le_norm_add_norm_sub' w (Q w), hy' ▸ hy₁]
+    refine (Metric.infDist_le_dist_of_mem hw).trans ?_
+    rw [dist_comm, dist_eq_norm, ← hy', mul_comm 2]
+    exact (hle hw).trans (by gcongr)
