@@ -23,8 +23,10 @@ A complement `Γ ≅ ℤ_p²` of `Δ` in `G`
 gives `G ≃ₜ* Δ × (ℤ_p × ℤ_p)`, and the coordinate
 `TauCeti.completedGroupAlgebra.prodPowerSeriesCoordinateProd` of `O[[Δ × (ℤ_p × ℤ_p)]]`,
 transported along it, sends each element `δ` of the group ring to `δ` and the two variables to
-`γ₀ - 1` and `γ₁ - 1`, for the topological generators `γ₀, γ₁` of `Γ`
+`γ₀ - 1` and `γ₁ - 1` for elements `γ₀, γ₁` of `G`
 (`TauCeti.ClassFieldTheory.exists_algEquiv_mvPowerSeries_completedGroupAlgebra_rayTowerField`).
+In the construction these are the images of `1` in the two `ℤ_p` factors, but the theorem records
+only that they are elements of `G`.
 The isomorphism depends on the choice of `Γ`. Through it, `R_O` is a domain exactly when `Δ` is
 trivial, for every domain `O` of this kind
 (`TauCeti.ClassFieldTheory.isDomain_completedGroupAlgebra_rayTowerField_iff`).
