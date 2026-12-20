@@ -138,6 +138,8 @@ theorem finrank_quotient_range_evaluation [DecidableEq K] (t : K) :
 def vanishingSections (t : R) : Submodule R H₀(R) :=
   LinearMap.ker ((evaluation t).comp (coeffEquiv R).toLinearMap)
 
+-- `LinearMap.ker_comp` holds by `rfl`, so the membership test and `ofSubmodule'` below
+-- use `vanishingSections t` directly as the comap of the evaluation kernel along `coeffEquiv R`.
 /-- A section vanishes on the three points precisely when its coefficients are in the
 evaluation kernel. -/
 @[simp]
@@ -170,14 +172,15 @@ theorem vanishingSections_X (R : Type u) [CommRing R] :
   rw [vanishingSections, LinearMap.ker_comp_of_ker_eq_bot _
     (ker_evaluation_eq_bot isRegular_X.left), LinearEquiv.ker]
 
-/-- At the origin even an arbitrary map from the scalar extension of the global kernel
-cannot surject onto the fibre kernel. In particular this rules out surjectivity of the
-comparison induced by specializing coefficients. -/
+/-- After base change along evaluation at zero, no function from the specialized global
+kernel to the kernel on the fibre is surjective. -/
 theorem not_surjective_tensor_vanishingSections_X_vanishingSections_zero
-    (R : Type u) [CommRing R] [Nontrivial R] [Module R[X] R]
-    (f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R)) :
-    ¬ Function.Surjective f := by
-  intro hf
+    (R : Type u) [CommRing R] [Nontrivial R] :
+    letI := (evalRingHom (0 : R)).toAlgebra
+    ∀ f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R),
+      ¬ Function.Surjective f := by
+  let := (evalRingHom (0 : R)).toAlgebra
+  intro f hf
   have : Subsingleton (vanishingSections (X : R[X])) := by
     rw [vanishingSections_X]
     infer_instance
