@@ -57,8 +57,15 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
   `(D f) y = dM (f y) + Σ_x op (m x y) • f x`.
 * `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in the algebra itself,
   in degree `0` and with zero differential, `(D v) y = Σ_x v x * m x y`; it squares to zero when
-  `m` does (`TauCeti.twistedDifferential_twistedDifferential_trivialGrading_zero`).
-* `TauCeti.twistedDifferential_mem_twistedTotalGrading`: `D` raises the total degree by one.
+  `m` does (`TauCeti.twistedDifferential_twistedDifferential_trivialGrading_zero`), and
+  `TauCeti.twistedDifferential_trivialGrading_single_one_of_forall_le`: a generator of minimal
+  index is a cycle when `m` has entries only from a generator to one of index one less.
+* `TauCeti.koszulTwist_twistedTotalGrading_trivialGrading_apply`: for coefficients concentrated in
+  degree `0`, the Koszul twist of the total grading is the sign `(-1) ^ ind x` on the
+  `x`-component.
+* `TauCeti.twistedDifferential_mem_twistedTotalGrading`: `D` raises the total degree by one, and
+  `TauCeti.isHomogeneous_twistedDifferential_trivialGrading` for a matrix over a trivially graded
+  algebra, with entries only from a generator to one of index one less.
 * `TauCeti.twistedDifferential_sq_zero`: `D ∘ D = 0` under the twisting equation, and
   `TauCeti.TwistingCocycle.twistedDifferential_sq_zero` for a twisting cocycle.
 * `TauCeti.twistedCochainComplex_d_eq_zero_iff`,
@@ -295,6 +302,31 @@ theorem twistedDifferential_trivialGrading_apply (f : P → M) (y : P) :
     twistedDifferential m (trivialGrading R M) dM f y = dM (f y) + ∑ x, op (m x y) • f x := by
   simp [twistedDifferential_apply]
 
+/-- **The Koszul sign of the total grading for coefficients in degree zero.** For coefficients
+concentrated in degree `0`, the generator `x` has total degree `-ind x`, so the Koszul twist of
+parameter one of the total grading multiplies the `x`-component by `(-1) ^ ind x`. -/
+@[simp]
+theorem koszulTwist_twistedTotalGrading_trivialGrading_apply {P : Type uP} [Finite P]
+    {ind : P → ℤ} (f : P → M) (x : P) :
+    (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R M) ind)).koszulTwist 1
+      f x = (ind x).negOnePow • f x := by
+  classical
+  have := Fintype.ofFinite P
+  have hmem : ∀ y, (Pi.single y (f y) : P → M) ∈
+      twistedTotalGrading (trivialGrading R M) ind (-ind y) := fun y ↦ by
+    rw [mem_twistedTotalGrading_iff]
+    intro x
+    by_cases hx : x = y
+    · subst hx
+      simp
+    · simp [hx]
+  conv_lhs => rw [← Finset.univ_sum_single f]
+  rw [map_sum, Finset.sum_apply, Finset.sum_eq_single x (fun y _ hy ↦ ?_) (by simp)]
+  · rw [koszulTwist_one_eq_negOnePow_smul (R := R) (hmem x), Int.negOnePow_neg]
+    simp
+  · rw [koszulTwist_one_eq_negOnePow_smul (R := R) (hmem y)]
+    simp [Ne.symm hy]
+
 end Differential
 
 section AlgebraCoefficients
@@ -358,6 +390,43 @@ theorem twistedDifferential_mem_twistedTotalGrading
     ring
 
 end Homogeneity
+
+section TrivialGrading
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {P : Type uP} [Fintype P] {ind : P → ℤ}
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the generator
+`q` of minimal index is a cycle of the twisted differential of a matrix with entries only from a
+generator to one of index one less. -/
+theorem twistedDifferential_trivialGrading_single_one_of_forall_le [DecidableEq P]
+    {m : P → P → A} (hm : ∀ x y, ind y + 1 ≠ ind x → m x y = 0) {q : P}
+    (hq : ∀ x, ind q ≤ ind x) :
+    twistedDifferential m (trivialGrading R A) 0 (Pi.single q 1) = 0 := by
+  funext y
+  simp only [twistedDifferential_trivialGrading_zero_apply, Pi.single_apply, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.zero_apply]
+  exact hm q y fun h ↦ by have := hq y; omega
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
+differential of a matrix with entries only from a generator to one of index one less raises the
+total degree by one. -/
+theorem isHomogeneous_twistedDifferential_trivialGrading {m : P → P → A}
+    (hm : ∀ x y, ind y + 1 ≠ ind x → m x y = 0) :
+    LinearMap.IsHomogeneous (twistedDifferential m (trivialGrading R A) 0)
+      (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R A) ind)).piece
+      (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R A) ind)).piece 1 := by
+  rw [LinearMap.isHomogeneous_def]
+  intro n v hv
+  rw [InternalGrading.ofDecomposition_piece] at hv ⊢
+  refine twistedDifferential_mem_twistedTotalGrading (𝒜 := trivialGrading R A) m 0
+    (fun x y ↦ ?_) (LinearMap.isHomogeneous_zero _ _ _) hv
+  rw [mem_trivialGrading_iff]
+  by_cases hxy : ind y + 1 = ind x
+  · exact Or.inl (by omega)
+  · exact Or.inr (hm x y hxy)
+
+end TrivialGrading
 
 variable {R : Type uR} {A : Type uA} {M : Type uM}
   [CommRing R] [Ring A] [Algebra R A]
