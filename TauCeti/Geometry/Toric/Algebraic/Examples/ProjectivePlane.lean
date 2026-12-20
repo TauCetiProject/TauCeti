@@ -140,17 +140,17 @@ theorem projectivePlane_three_centers_check :
     · rw [projectivePlane_classDegree_rayDivisorClass]
       obtain ⟨c, rfl⟩ := (ZMod.finEquiv 3).surjective c
       fin_cases c <;> simp +decide [Finset.sum_filter, Fin.sum_univ_three, j, x]
-  refine ⟨hmono, hx, hinv, ?_, ?_⟩
-  · rw [hinv, blowupIntersectionForm_apply, classIntersectionForm_rayDivisorClass_self,
+  have hsq : projectivePlane.blowupIntersectionForm (Module.finrank_fin_fun ℤ) (Fin 3)
+      p.val p.val = -2 := by
+    rw [hinv, blowupIntersectionForm_apply, classIntersectionForm_rayDivisorClass_self,
       projectivePlane_wallCoeff]
     simp [Fin.sum_univ_three]
-  · have hpx : (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j p : Fin 3 → ℤ) = x :=
-      congrArg Subtype.val
-        ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).apply_symm_apply ⟨x, hx⟩)
-    rw [← hpx,
-      projectivePlane.orderedForm_toricCoordEquiv_self (Module.finrank_fin_fun ℤ) j 2 hmono p,
-      hinv, blowupIntersectionForm_apply, classIntersectionForm_rayDivisorClass_self,
-      projectivePlane_wallCoeff]
-    simp [Fin.sum_univ_three]
+  refine ⟨hmono, hx, hinv, hsq, ?_⟩
+  have hpx : (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j p : Fin 3 → ℤ) = x :=
+    congrArg Subtype.val
+      ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).apply_symm_apply ⟨x, hx⟩)
+  rw [← hpx,
+    projectivePlane.orderedForm_toricCoordEquiv_self (Module.finrank_fin_fun ℤ) j 2 hmono p, hsq]
+  norm_num
 
 end TauCeti.Toric.RayCycle

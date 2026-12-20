@@ -429,9 +429,7 @@ theorem orderedForm_toricCoordEquiv_self (u : RayCycle ω n ι) [Fintype ι] [De
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [hfib a, hfib c]
     simp only [e, TauCeti.zmodTorsorClockwiseEquiv_apply, Function.comp_apply, smul_eq_mul,
-      MultilinearMap.toBilinMap_apply]
-    -- Evaluating ω.toMultilinearMap unfolds to evaluating ω on the same pair of rays.
-    rfl
+      MultilinearMap.toBilinMap_apply, AlternatingMap.coe_multilinearMap]
   rw [harea, u.clockwiseAreaSum_classDegree hN i₀ p.val.1, coe_toricCoordEquiv_apply,
     blowupIntersectionForm_apply]
   simp only [Pi.neg_apply, neg_mul_neg]
