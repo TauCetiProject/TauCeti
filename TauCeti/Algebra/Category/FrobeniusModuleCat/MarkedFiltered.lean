@@ -534,7 +534,8 @@ instance finite_step (M : MarkedFilteredModule P) [∀ i, Module.Finite R (P i).
 private def stepCarrierIsoProd (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] :
     (M.step i.succ).carrier ≅ ModuleCat.of R ((M.step i.castSucc).carrier × (P i).carrier) :=
-  ((M.shortExact i).splittingForgetOfProjective (hp := inferInstance)).isoBinaryBiproduct ≪≫
+  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective
+    (hp := inferInstance)).isoBinaryBiproduct ≪≫
     ModuleCat.biprodIsoProd _ _
 
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
@@ -888,12 +889,20 @@ def mapGrading (e : ∀ i, P i ≅ Q i) :
 
 @[simp] theorem mapGrading_refl (x : MarkedFormalTypeClasses P) :
     mapGrading (fun i ↦ Iso.refl (P i)) x = x := by
-  induction x using induction with | h M => simp
+  unfold mapGrading map
+  rw [TauCeti.ObjectCode.map_congr (G := 𝟭 _)
+    (fun M ↦ ⟨eqToIso (MarkedFilteredModule.mapGrading_refl_obj M)⟩)]
+  exact TauCeti.ObjectCode.map_id x
 
 theorem mapGrading_trans (e₁ : ∀ i, P i ≅ Q i) (e₂ : ∀ i, Q i ≅ W i)
     (x : MarkedFormalTypeClasses P) :
     mapGrading (fun i ↦ e₁ i ≪≫ e₂ i) x = mapGrading e₂ (mapGrading e₁ x) := by
-  induction x using induction with | h M => simp [MarkedFilteredModule.mapGrading_trans_obj]
+  unfold mapGrading map
+  exact (congrFun (TauCeti.ObjectCode.map_congr
+    (F := MarkedFilteredModule.mapGrading (fun i ↦ e₁ i ≪≫ e₂ i))
+    (G := MarkedFilteredModule.mapGrading e₁ ⋙ MarkedFilteredModule.mapGrading e₂)
+    fun M ↦ ⟨eqToIso (MarkedFilteredModule.mapGrading_trans_obj e₁ e₂ M)⟩) x).trans
+    (TauCeti.ObjectCode.map_comp _ _ x)
 
 /-- Change of marking acts on isomorphism classes of marked filtered modules. -/
 instance : SMul ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) where
@@ -1024,10 +1033,31 @@ def ofShortExact (h : (ShortComplex.mk i p w).ShortExact) :
         (IsIso.id P₀)).shortExact
     | ⟨1, _⟩ => h
 
+@[simp] theorem ofShortExact_step_zero (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).step 0 = 0 := (rfl)
+
+@[simp] theorem ofShortExact_step_one (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).step 1 = P₀ := (rfl)
+
+@[simp] theorem ofShortExact_step_two (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).step 2 = E := (rfl)
+
+@[simp] theorem ofShortExact_incl_zero (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).incl 0 = 0 := (rfl)
+
+@[simp] theorem ofShortExact_incl_one (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).incl 1 = i := (rfl)
+
+@[simp] theorem ofShortExact_proj_zero (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).proj 0 = 𝟙 P₀ := (rfl)
+
+@[simp] theorem ofShortExact_proj_one (h : (ShortComplex.mk i p w).ShortExact) :
+    (ofShortExact h).proj 1 = p := (rfl)
+
 /-- A section of a short exact sequence splits its marked filtration. -/
 def splitIsoOfShortExactSection [Balanced (FrobeniusModuleCat σ)]
     (h : (ShortComplex.mk i p w).ShortExact) (s : P₁ ⟶ E) (hs : s ≫ p = 𝟙 P₁) :
-    split ![P₀, P₁] ≅ ofShortExact h := by
+    split ![P₀, P₁] ≅ ofShortExact h :=
   have hdesc (L : FrobeniusModuleCat σ) :
       biprod.desc ((biprod.snd : L ⊞ P₀ ⟶ P₀) ≫
       i) s ≫ p = biprod.snd := by
@@ -1047,7 +1077,15 @@ def splitIsoOfShortExactSection [Balanced (FrobeniusModuleCat σ)]
         fin_cases i
         · exact Category.comp_id _
         · exact hdesc 0 }
-  exact asIso f
+  asIso f
+
+@[simp] theorem splitIsoOfShortExactSection_hom_stepMap_one [Balanced (FrobeniusModuleCat σ)]
+    (h : (ShortComplex.mk i p w).ShortExact) (s : P₁ ⟶ E) (hs : s ≫ p = 𝟙 P₁) :
+    (splitIsoOfShortExactSection h s hs).hom.stepMap 1 = biprod.snd := (rfl)
+
+@[simp] theorem splitIsoOfShortExactSection_hom_stepMap_two [Balanced (FrobeniusModuleCat σ)]
+    (h : (ShortComplex.mk i p w).ShortExact) (s : P₁ ⟶ E) (hs : s ≫ p = 𝟙 P₁) :
+    (splitIsoOfShortExactSection h s hs).hom.stepMap 2 = biprod.desc (biprod.snd ≫ i) s := (rfl)
 
 /-- Marked isomorphisms correspond to isomorphisms fixing both endpoints. -/
 theorem nonempty_iso_ofShortExact_iff {E' : FrobeniusModuleCat σ}
@@ -1104,28 +1142,35 @@ def MarkedFilteredModule.ofCocycle (c : P₁.carrier →ₗ[R] P₀.carrier) :
 namespace MarkedFilteredModule
 
 @[simp] theorem ofCocycle_step_zero (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).step 0 = 0 := (rfl)
+    (ofCocycle P₀ P₁ c).step 0 = 0 :=
+  ofShortExact_step_zero (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 @[simp] theorem ofCocycle_step_one (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).step 1 = P₀ := (rfl)
+    (ofCocycle P₀ P₁ c).step 1 = P₀ :=
+  ofShortExact_step_one (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 @[simp] theorem ofCocycle_step_two (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).step 2 = cocycleExtension P₀ P₁ c := (rfl)
+    (ofCocycle P₀ P₁ c).step 2 = cocycleExtension P₀ P₁ c :=
+  ofShortExact_step_two (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 @[simp] theorem ofCocycle_incl_zero (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).incl 0 = 0 := (rfl)
+    (ofCocycle P₀ P₁ c).incl 0 = 0 :=
+  ofShortExact_incl_zero (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 @[simp] theorem ofCocycle_top (c : P₁.carrier →ₗ[R] P₀.carrier) :
     (ofCocycle P₀ P₁ c).top = cocycleExtension P₀ P₁ c := (rfl)
 
 @[simp] theorem ofCocycle_incl_one (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).incl 1 = cocycleExtensionInl P₀ P₁ c := (rfl)
+    (ofCocycle P₀ P₁ c).incl 1 = cocycleExtensionInl P₀ P₁ c :=
+  ofShortExact_incl_one (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 @[simp] theorem ofCocycle_proj_zero (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).proj 0 = 𝟙 P₀ := (rfl)
+    (ofCocycle P₀ P₁ c).proj 0 = 𝟙 P₀ :=
+  ofShortExact_proj_zero (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 @[simp] theorem ofCocycle_proj_one (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    (ofCocycle P₀ P₁ c).proj 1 = cocycleExtensionSnd P₀ P₁ c := (rfl)
+    (ofCocycle P₀ P₁ c).proj 1 = cocycleExtensionSnd P₀ P₁ c :=
+  ofShortExact_proj_one (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 /-- The zero cocycle represents the split marked filtration. -/
 theorem nonempty_ofCocycle_zero_iso_split :
@@ -1141,7 +1186,8 @@ end MarkedFilteredModule
 
 /-- Two cocycle-extension marked filtered modules are isomorphic iff their cocycles differ by a
 coboundary `homFrobeniusSubOne P₁ P₀`. -/
-theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrier →ₗ[R] P₀.carrier) :
+@[simp] theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff
+    (c₁ c₂ : P₁.carrier →ₗ[R] P₀.carrier) :
     Nonempty (MarkedFilteredModule.ofCocycle P₀ P₁ c₁ ≅
         MarkedFilteredModule.ofCocycle P₀ P₁ c₂) ↔
       c₁ - c₂ ∈ LinearMap.range (homFrobeniusSubOne P₁ P₀) := by
@@ -1151,8 +1197,7 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
     (cocycleExtensionShortComplex_shortExact P₀ P₁ c₂)
 
 /-- Two cocycle-extension marked classes coincide iff their cocycles differ by a coboundary
-`homFrobeniusSubOne P₁ P₀`. In particular, non-coboundary cocycles yield nontrivial marked
-classes distinct from the split basepoint. -/
+`homFrobeniusSubOne P₁ P₀`. -/
 theorem MarkedFormalTypeClasses.mk_ofCocycle_eq_iff
     [Module.Projective R P₀.carrier] [Module.Projective R P₁.carrier]
     (c₁ c₂ : P₁.carrier →ₗ[R] P₀.carrier) :

@@ -127,6 +127,23 @@ noncomputable def ObjectCode.map (F : C ⥤ D) (x : ObjectCode.{w} C) : ObjectCo
   rw [ObjectCode.map, objectCode, Equiv.symm_apply_apply, Functor.mapSkeleton_obj_toSkeleton,
     objectCode]
 
+@[simp] theorem ObjectCode.map_id (x : ObjectCode.{w} C) :
+    ObjectCode.map.{w,w} (𝟭 C) x = x := by
+  obtain ⟨X, rfl⟩ := objectCode_surjective x
+  rw [map_objectCode, Functor.id_obj]
+
+theorem ObjectCode.map_comp {E : Type u''} [Category.{v''} E] [EssentiallySmall.{w''} E]
+    (F : C ⥤ D) (G : D ⥤ E) (x : ObjectCode.{w} C) :
+    ObjectCode.map.{w,w''} (F ⋙ G) x = ObjectCode.map.{w',w''} G (ObjectCode.map F x) := by
+  obtain ⟨X, rfl⟩ := objectCode_surjective x
+  rw [map_objectCode, map_objectCode, map_objectCode, Functor.comp_obj]
+
+theorem ObjectCode.map_congr {F G : C ⥤ D} (h : ∀ X, Nonempty (F.obj X ≅ G.obj X)) :
+    ObjectCode.map.{w,w'} F = ObjectCode.map G := by
+  funext x
+  obtain ⟨X, rfl⟩ := objectCode_surjective x
+  rw [map_objectCode, map_objectCode, objectCode_eq_objectCode_iff]
+  exact h X
 
 end ObjectCode
 
