@@ -9,7 +9,6 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Jacobson.Ideal
-public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -37,10 +36,6 @@ differences of the remaining columns.
 For a difference system `σY = AY` and an invertible matrix `G`, the substitution `Z = GY`
 changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is multiplied by
 `σ (det G) / det G`, so the determinant system undergoes a rank-one gauge change.
-
-## Main definitions
-
-* `TauCeti.planeDetForm` is the alternating determinant bilinear form on `Fin 2 → R`.
 
 ## Main results
 
@@ -175,32 +170,6 @@ theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
 theorem detRowAlternating_fin_two (a b : Fin 2 → R) :
     detRowAlternating ![a, b] = a 0 * b 1 - a 1 * b 0 :=
   det_fin_two (of ![a, b])
-
-end Matrix
-
-namespace TauCeti
-
-variable {R : Type*} [CommRing R]
-
-/-- The determinant bilinear form on `Fin 2 → R` sends `(a, b)` to `a₀ b₁ - a₁ b₀`. -/
-def planeDetForm : LinearMap.BilinForm R (Fin 2 → R) :=
-  (Matrix.detRowAlternating (R := R) (n := Fin 2)).toMultilinearMap.toBilinMap
-
-/-- Evaluation of the determinant bilinear form on two vectors of length two. -/
-@[simp]
-theorem planeDetForm_apply (a b : Fin 2 → R) :
-    planeDetForm a b = a 0 * b 1 - a 1 * b 0 :=
-  (MultilinearMap.toBilinMap_apply _ a b).trans (Matrix.detRowAlternating_fin_two a b)
-
-/-- The determinant bilinear form is alternating. -/
-theorem isAlt_planeDetForm : (planeDetForm (R := R)).IsAlt :=
-  Matrix.detRowAlternating.isAlt_toBilinMap
-
-end TauCeti
-
-namespace Matrix
-
-variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- If the column `0` of `M` is zero below the row `0`, then the determinant of `M` is `M 0 0`
 times the determinant of the minor `M.submatrix Fin.succ Fin.succ`. -/

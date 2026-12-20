@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 
 /-!
 # Ordered bilinear forms for finite sequences of vectors

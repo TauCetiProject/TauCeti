@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Dynkin
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Roots
-public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -37,8 +37,8 @@ by `1 ⊗ₜ d`. The quotient
 
 This file defines `TauCeti.IntegralLattice.MultiplicativeBoundaryType` with its combinatorial
 fan, multiplicity, and weight data and computes an explicit `ℤ`-basis of `t.quotientLattice`
-with Gram matrix `t.targetGram`. These Gram matrices are Cartan matrices for the root-lattice
-types. This file identifies the ten lattices with
+with Gram matrix `t.targetGram`. The first five Gram matrices are Cartan matrices of
+irreducible root systems. This file identifies the ten lattices with
 
 * `Q(E₈)`, `Q(E₇)`, `Q(E₆)`, `Q(D₅)`, `Q(A₄)`, `Q(A₂) ⊕ Q(A₁)`,
 * the rank-two lattice with Gram matrix `!![2, -1; -1, 4]`,
@@ -143,12 +143,12 @@ instance instNeZeroComponentCount (t : MultiplicativeBoundaryType) : NeZero t.co
   ⟨by cases t <;> decide⟩
 
 /-- Number of interior blow-up centres `m = 12 - n` in the toric model. -/
-abbrev rayCount : MultiplicativeBoundaryType → ℕ
+abbrev centerCount : MultiplicativeBoundaryType → ℕ
   | .a0Star => 11 | .a1 => 10 | .a2 => 9 | .a3 => 8 | .a4 => 7
   | .a5 => 6 | .a6 => 5 | .a7 | .a7Prime => 4 | .a8 => 3
 
 /-- Every multiplicative boundary type has a nonzero number of interior blow-up centres. -/
-instance instNeZeroRayCount (t : MultiplicativeBoundaryType) : NeZero t.rayCount :=
+instance instNeZeroCenterCount (t : MultiplicativeBoundaryType) : NeZero t.centerCount :=
   ⟨by cases t <;> decide⟩
 
 /-- Rank `r = 9 - n` of the reduced orthogonal complement `R = D^⊥ / ℤδ`. -/
@@ -156,8 +156,8 @@ abbrev rank : MultiplicativeBoundaryType → ℕ
   | .a0Star => 8 | .a1 => 7 | .a2 => 6 | .a3 => 5 | .a4 => 4
   | .a5 => 3 | .a6 => 2 | .a7 | .a7Prime => 1 | .a8 => 0
 
-theorem rayCount_add_componentCount (t : MultiplicativeBoundaryType) :
-    t.rayCount + t.componentCount = 12 := by cases t <;> decide
+theorem centerCount_add_componentCount (t : MultiplicativeBoundaryType) :
+    t.centerCount + t.componentCount = 12 := by cases t <;> decide
 
 theorem rank_add_componentCount (t : MultiplicativeBoundaryType) :
     t.rank + t.componentCount = 9 := by cases t <;> decide
@@ -221,7 +221,7 @@ theorem planeDetForm_fanRay_succ_mod_eq_one (t : MultiplicativeBoundaryType)
 
 /-- Map assigning each of the `m` interior blow-up centres to its toric boundary ray. -/
 @[expose]
-def componentOfRay : (t : MultiplicativeBoundaryType) → Fin t.rayCount → Fin t.fanRayCount
+def fanRayOfCenter : (t : MultiplicativeBoundaryType) → Fin t.centerCount → Fin t.fanRayCount
   | .a0Star => ![0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 3]
   | .a1 => ![0, 0, 0, 0, 1, 2, 2, 3, 3, 3]
   | .a2 => ![0, 0, 0, 1, 2, 2, 2, 3, 3]
@@ -234,8 +234,8 @@ def componentOfRay : (t : MultiplicativeBoundaryType) → Fin t.rayCount → Fin
   | .a8 => ![0, 3, 6]
 
 /-- The interior blow-up centres are listed in monotone clockwise boundary order. -/
-theorem monotone_componentOfRay (t : MultiplicativeBoundaryType) :
-    Monotone t.componentOfRay := by
+theorem monotone_fanRayOfCenter (t : MultiplicativeBoundaryType) :
+    Monotone t.fanRayOfCenter := by
   cases t <;> decide
 
 /-- Pullback multiplicities `wⱼ` of the square-zero boundary class `δ` along the corner
@@ -248,27 +248,29 @@ def boundaryWeight : (t : MultiplicativeBoundaryType) → Fin t.fanRayCount → 
   | _ => fun _ ↦ 1
 
 /-- Repeated ray sequence `v₁, …, vₘ` in clockwise order. -/
-def raySeq (t : MultiplicativeBoundaryType) : Fin t.rayCount → (Fin 2 → ℤ) :=
-  fun i ↦ t.fanRay (t.componentOfRay i)
+def raySeq (t : MultiplicativeBoundaryType) : Fin t.centerCount → (Fin 2 → ℤ) :=
+  fun i ↦ t.fanRay (t.fanRayOfCenter i)
 
 /-- Unfolding formula for `raySeq`. -/
-theorem raySeq_apply (t : MultiplicativeBoundaryType) (i : Fin t.rayCount) :
-    t.raySeq i = t.fanRay (t.componentOfRay i) := (rfl)
+theorem raySeq_apply (t : MultiplicativeBoundaryType) (i : Fin t.centerCount) :
+    t.raySeq i = t.fanRay (t.fanRayOfCenter i) := (rfl)
 
 /-- Null-class weight vector `d ∈ ℤᵐ` with `dᵢ = w_{j(i)}`. -/
-def nullWeight (t : MultiplicativeBoundaryType) : Fin t.rayCount → ℤ :=
-  fun i ↦ t.boundaryWeight (t.componentOfRay i)
+def nullWeight (t : MultiplicativeBoundaryType) : Fin t.centerCount → ℤ :=
+  fun i ↦ t.boundaryWeight (t.fanRayOfCenter i)
 
 /-- Unfolding formula for `nullWeight`. -/
-theorem nullWeight_apply (t : MultiplicativeBoundaryType) (i : Fin t.rayCount) :
-    t.nullWeight i = t.boundaryWeight (t.componentOfRay i) := (rfl)
+theorem nullWeight_apply (t : MultiplicativeBoundaryType) (i : Fin t.centerCount) :
+    t.nullWeight i = t.boundaryWeight (t.fanRayOfCenter i) := (rfl)
 
 /-! ## Explicit basis data and finite checks -/
 
-/-- Explicit `ℤ`-basis vectors in `ker V` (with first coordinate `0`), ordered to match the
-standard Cartan matrices for the first six types. -/
+/-- Vectors in `ker V` with first coordinate `0` that form a `ℤ`-basis of `ker V` together with
+`nullWeight`. Their images form `quotientBasis`, with Gram matrix `targetGram`. For the first five
+types this is an irreducible Cartan matrix, and for `A₅⁽¹⁾` it is the Gram matrix of
+`Q(A₂) ⊕ Q(A₁)` in its simple root bases. -/
 @[expose]
-def kernelBasisVec : (t : MultiplicativeBoundaryType) → Fin t.rank → (Fin t.rayCount → ℤ)
+def kernelBasisVec : (t : MultiplicativeBoundaryType) → Fin t.rank → (Fin t.centerCount → ℤ)
   | .a0Star =>
     ![![0, 0, 0, 0, 0, 0, 0, 1, -1, 0, 0], ![0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
       ![0, 0, 0, 0, 0, 0, 0, 0, 1, -1, 0], ![0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0],
@@ -297,7 +299,7 @@ def kernelBasisVec : (t : MultiplicativeBoundaryType) → Fin t.rank → (Fin t.
 
 /-- Dual coordinate matrix supported on the free indices (complementary to `0` and the two
 eliminated indices), satisfying `dualCoord * kernelBasisVecᵀ = 1`. -/
-private def dualCoord : (t : MultiplicativeBoundaryType) → Matrix (Fin t.rank) (Fin t.rayCount) ℤ
+private def dualCoord : (t : MultiplicativeBoundaryType) → Matrix (Fin t.rank) (Fin t.centerCount) ℤ
   | .a0Star =>
     ![![0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
       ![0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], ![0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0],
@@ -325,7 +327,7 @@ private def dualCoord : (t : MultiplicativeBoundaryType) → Matrix (Fin t.rank)
   | .a8 => fun i _ ↦ i.elim0
 
 /-- The pair of eliminated ray indices (0-based) whose rays are linearly independent over `ℚ`. -/
-private def elimIndices : (t : MultiplicativeBoundaryType) → Fin t.rayCount × Fin t.rayCount
+private def elimIndices : (t : MultiplicativeBoundaryType) → Fin t.centerCount × Fin t.centerCount
   | .a0Star => (1, 6)
   | .a1 => (1, 4)
   | .a2 => (1, 3)
@@ -346,8 +348,16 @@ def targetGram : (t : MultiplicativeBoundaryType) → Matrix (Fin t.rank) (Fin t
   | .a7Prime => !![2]
   | .a8 => fun i _ ↦ i.elim0
 
+/-- The Gram matrix for `A₅⁽¹⁾` is the block diagonal sum of the Cartan matrices of
+`A₂` and `A₁`, with the two blocks indexed consecutively. -/
+theorem targetGram_a5 :
+    a5.targetGram = (fromBlocks (CartanMatrix.A 2) 0 0 (CartanMatrix.A 1)).submatrix
+      finSumFinEquiv.symm finSumFinEquiv.symm := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> rfl
+
 private theorem orderedForm_raySeq_eq_list_sum (t : MultiplicativeBoundaryType)
-    (x y : Fin t.rayCount → ℤ) :
+    (x y : Fin t.centerCount → ℤ) :
     planeDetForm.orderedForm t.raySeq x y =
       (List.ofFn fun i ↦ x i * y i).sum +
         (List.ofFn fun i ↦
@@ -382,7 +392,7 @@ theorem kernelBasisVec_mem_ker (t : MultiplicativeBoundaryType) (k : Fin t.rank)
   cases t <;> fin_cases k <;> fin_cases c <;> decide
 
 private theorem kernelBasisVec_dot_dualCoord_free (t : MultiplicativeBoundaryType)
-    (j j' : Fin t.rayCount) (h0 : j ≠ 0) (he1 : j ≠ (t.elimIndices).1)
+    (j j' : Fin t.centerCount) (h0 : j ≠ 0) (he1 : j ≠ (t.elimIndices).1)
     (he2 : j ≠ (t.elimIndices).2) :
     (∑ k, t.dualCoord k j' * t.kernelBasisVec k j) = if j = j' then 1 else 0 := by
   rw [← List.sum_ofFn]
@@ -398,7 +408,7 @@ private theorem det_elimIndices_ne_zero (t : MultiplicativeBoundaryType) :
   rw [planeDetForm_apply]
   cases t <;> decide
 
-private theorem raySeq_not_two_dvd (t : MultiplicativeBoundaryType) (i : Fin t.rayCount) :
+private theorem raySeq_not_two_dvd (t : MultiplicativeBoundaryType) (i : Fin t.centerCount) :
     ¬ ∃ w : Fin 2 → ℤ, 2 • w = t.raySeq i := by
   have hodd : t.raySeq i 0 % 2 ≠ 0 ∨ t.raySeq i 1 % 2 ≠ 0 := by
     cases t <;> fin_cases i <;> decide
@@ -429,21 +439,6 @@ private theorem targetGram_isSymm (t : MultiplicativeBoundaryType) : t.targetGra
   rw [Matrix.transpose_apply, ← orderedForm_kernelBasisVec, ← orderedForm_kernelBasisVec]
   exact LinearMap.BilinForm.orderedForm_comm_of_mem_ker_left isAlt_planeDetForm _
     (t.kernelBasisVec_mem_ker j) _
-
-private theorem posDef_targetGram_a5 :
-    (a5.targetGram.map (Int.cast : ℤ → ℚ)).PosDef := by
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨by ext i j; fin_cases i <;> fin_cases j <;> norm_num [targetGram], fun x hx ↦ ?_⟩
-  have hval : star x ⬝ᵥ (a5.targetGram.map (Int.cast : ℤ → ℚ) *ᵥ x) =
-      (x 0 - x 1) ^ 2 + x 0 ^ 2 + x 1 ^ 2 + 2 * x 2 ^ 2 := by
-    simp [targetGram, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-    ring
-  rw [hval]
-  by_contra hle; push Not at hle
-  have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0 - x 1), sq_nonneg (x 1), sq_nonneg (x 2)]
-  have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0 - x 1), sq_nonneg (x 0), sq_nonneg (x 2)]
-  have h2 : x 2 = 0 := by nlinarith [sq_nonneg (x 0 - x 1), sq_nonneg (x 0), sq_nonneg (x 1)]
-  exact hx (funext fun i ↦ by fin_cases i <;> assumption)
 
 private theorem posDef_targetGram_a6 :
     (a6.targetGram.map (Int.cast : ℤ → ℚ)).PosDef := by
@@ -477,7 +472,14 @@ private theorem targetGram_posDef (t : MultiplicativeBoundaryType) :
   | a4 =>
     simpa [targetGram, DynkinType.cartanMatrix_A] using
       (DynkinType.isSimplyLaced_A 4).posDef_map_intCast_cartanMatrix
-  | a5 => exact posDef_targetGram_a5
+  | a5 =>
+    rw [TauCeti.Matrix.posDef_map_intCast_iff, targetGram_a5, Matrix.posDef_submatrix_equiv,
+      Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff]
+    constructor <;> apply TauCeti.Matrix.posDef_map_intCast_iff.mp
+    · simpa only [DynkinType.cartanMatrix_A, DynkinType.rank_A] using
+        (DynkinType.isSimplyLaced_A 2).posDef_map_intCast_cartanMatrix
+    · simpa only [DynkinType.cartanMatrix_A, DynkinType.rank_A] using
+        (DynkinType.isSimplyLaced_A 1).posDef_map_intCast_cartanMatrix
   | a6 => exact posDef_targetGram_a6
   | a7 | a7Prime => rw [targetGram, Matrix.posDef_fin_one_iff]; decide
   | a8 => exact Matrix.PosDef.of_isEmpty _
@@ -491,6 +493,12 @@ ordered form attached to `planeDetForm`. -/
 noncomputable def orderedLattice (t : MultiplicativeBoundaryType) :
     IntegralLattice (ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ t.raySeq)) :=
   planeDetForm.orderedFormLattice isAlt_planeDetForm t.raySeq
+
+/-- The rational form of `t.orderedLattice` is the base change of the ordered form on the kernel. -/
+@[simp] theorem orderedLattice_form (t : MultiplicativeBoundaryType) :
+    t.orderedLattice.form = ((planeDetForm.orderedForm t.raySeq).restrict
+      (LinearMap.ker (Fintype.linearCombination ℤ t.raySeq))).baseChange ℚ :=
+  LinearMap.BilinForm.orderedFormLattice_form _ _ _
 
 /-- The image of the ordered lattice in the quotient by its rational radical. -/
 -- The codomain of radicalQuotientMap occurs in quotientBasis_apply.
@@ -513,12 +521,12 @@ private theorem ker_eq_sum_kernelBasisVec_of_zero_eq_zero (t : MultiplicativeBou
     x' = ∑ k : Fin t.rank, (∑ j, t.dualCoord k j * x'.val j) • t.basisKernelVec k := by
   let coeff (k : Fin t.rank) : ℤ := ∑ j, t.dualCoord k j * x'.val j
   let y := x' - ∑ k : Fin t.rank, coeff k • t.basisKernelVec k
-  have hy_free (j : Fin t.rayCount) (h0 : j ≠ 0) (he1 : j ≠ (t.elimIndices).1)
+  have hy_free (j : Fin t.centerCount) (h0 : j ≠ 0) (he1 : j ≠ (t.elimIndices).1)
       (he2 : j ≠ (t.elimIndices).2) : y.val j = 0 := by
     have hsum : (∑ k : Fin t.rank, coeff k * t.kernelBasisVec k j) = x'.val j := by
       simp_rw [coeff, Finset.sum_mul]
       rw [Finset.sum_comm]
-      have hswap : ∀ j' : Fin t.rayCount,
+      have hswap : ∀ j' : Fin t.centerCount,
           (∑ k : Fin t.rank, t.dualCoord k j' * x'.val j' * t.kernelBasisVec k j) =
             x'.val j' * (if j = j' then 1 else 0) := fun j' ↦ by
         rw [← t.kernelBasisVec_dot_dualCoord_free j j' h0 he1 he2, Finset.mul_sum]
@@ -585,8 +593,7 @@ private theorem nullKernelVec_mem_radical (t : MultiplicativeBoundaryType) :
   intro w
   induction w using TensorProduct.inductionOn with
   | tmul q y =>
-    rw [orderedLattice, LinearMap.BilinForm.orderedFormLattice_form,
-      LinearMap.BilinForm.baseChange_tmul]
+    rw [orderedLattice_form, LinearMap.BilinForm.baseChange_tmul]
     simp [nullKernelVec, hpair y]
   | add u v hu hv => rw [map_add, hu, hv, add_zero]
 
@@ -637,8 +644,7 @@ theorem radical_orderedLattice (t : MultiplicativeBoundaryType) :
   obtain ⟨q, c, rfl⟩ := t.exists_decomp_tensor_ker w
   have horth (l : Fin t.rank) : (t.targetGram.map (Int.cast : ℤ → ℚ) *ᵥ c) l = 0 := by
     have h := (t.orderedLattice.mem_radical_iff _).mp hw ((1 : ℚ) ⊗ₜ[ℤ] t.basisKernelVec l)
-    rw [orderedLattice, LinearMap.BilinForm.orderedFormLattice_form, map_add, map_sum,
-      LinearMap.add_apply, LinearMap.sum_apply] at h
+    rw [orderedLattice_form, map_add, map_sum, LinearMap.add_apply, LinearMap.sum_apply] at h
     have hd0 : ((planeDetForm.orderedForm t.raySeq).restrict _).baseChange ℚ
         ((1 : ℚ) ⊗ₜ[ℤ] t.nullKernelVec) ((1 : ℚ) ⊗ₜ[ℤ] t.basisKernelVec l) = 0 := by
       simp [LinearMap.BilinForm.baseChange_tmul, nullKernelVec, basisKernelVec,
@@ -704,7 +710,7 @@ private theorem span_quotientBasisVec (t : MultiplicativeBoundaryType) :
   exact hmem
 
 /-- An explicit `ℤ`-basis of `t.quotientLattice` with Gram matrix `t.targetGram`,
-which is the Cartan matrix for the root-lattice types. -/
+which is an irreducible Cartan matrix for the first five types. -/
 noncomputable def quotientBasis (t : MultiplicativeBoundaryType) :
     Module.Basis (Fin t.rank) ℤ t.quotientLattice :=
   Module.Basis.mk t.linearIndependent_quotientBasisVec t.span_quotientBasisVec.ge
@@ -817,15 +823,14 @@ noncomputable def a5QuotientIsometry :
     (a5.quotientBasis.reindex (finSumFinEquiv (m := 2) (n := 1)).symm)
     (orthogonalSumBasis _ _ b₂ b₁) ?_
   rw [gramMatrix_reindex, gramMatrix_quotientBasis, gramMatrix_orthogonalSum]
-  ext i j
   have h2 : ((DynkinType.A 2).rootLattice (DynkinType.isSimplyLaced_A 2)).gramMatrix b₂ =
       CartanMatrix.A 2 :=
     ((DynkinType.A 2).gramMatrix_simpleRootBasis _).trans (DynkinType.cartanMatrix_A 2)
   have h1 : ((DynkinType.A 1).rootLattice (DynkinType.isSimplyLaced_A 1)).gramMatrix b₁ =
       CartanMatrix.A 1 :=
     ((DynkinType.A 1).gramMatrix_simpleRootBasis _).trans (DynkinType.cartanMatrix_A 1)
-  rw [h2, h1]
-  rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;> decide
+  rw [h2, h1, targetGram_a5, Matrix.submatrix_submatrix, Equiv.symm_symm, Equiv.symm_comp_self,
+    Matrix.submatrix_id_id]
 
 /-- For `A₇⁽¹⁾`, `quotientLattice` is isometric to the rank-one lattice `⟨8⟩`. -/
 noncomputable def a7QuotientIsometry : Isometry a7.quotientLattice (rankOne 8) := by
@@ -880,23 +885,11 @@ theorem vectorsOfNorm_quotientLattice_two_a6 :
   · rintro (rfl | rfl) <;> simp [c, map_neg]
 
 private theorem representationNumber_a7_two : a7.quotientLattice.representationNumber 2 = 0 := by
-  rw [representationNumber_def, Set.ncard_eq_zero
-    (a7.isPosDef_quotientLattice.finite_vectorsOfNorm 2)]
-  ext v
-  simp only [mem_vectorsOfNorm, Set.mem_empty_iff_false, iff_false]
-  intro h
-  set k := a7.quotientBasis.repr v 0
-  have hv : v = k • a7.quotientBasis 0 := by
-    simpa only [Fin.sum_univ_one] using (a7.quotientBasis.sum_repr v).symm
-  have hgram : a7.quotientLattice.integralForm (a7.quotientBasis 0) (a7.quotientBasis 0) = 8 := by
-    rw [← gramMatrix_apply, gramMatrix_quotientBasis]; rfl
-  have hnorm : a7.quotientLattice.integralNorm v = 8 * k ^ 2 := by
-    rw [hv, integralNorm_apply, map_zsmul, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
-      smul_eq_mul, hgram]
-    ring
-  have h8 : 8 * k ^ 2 = 2 := by
-    rw [← hnorm]; exact_mod_cast (integralNorm_cast a7.quotientLattice v).trans h
-  omega
+  have hempty : (rankOne 8).vectorsOfNorm 2 = ∅ := by
+    simpa only [Int.cast_ofNat] using
+      vectorsOfNorm_rankOne_intCast_eq_empty (a := 8) (n := 2) (by intro k; omega)
+  rw [a7QuotientIsometry.representationNumber_eq, representationNumber_def, hempty,
+    Set.ncard_empty]
 
 private theorem representationNumber_a7Prime_two :
     a7Prime.quotientLattice.representationNumber 2 = 2 := by
