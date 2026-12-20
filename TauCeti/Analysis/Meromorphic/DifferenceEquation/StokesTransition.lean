@@ -12,8 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 /-!
 # Stokes transitions on overlaps of admissible domains
 
-Given two pole-bounded gauges from a common model to the same system, the transition
-`F⁻¹ * G` is holomorphic, block upper unitriangular and horizontal for the model.
+Given two pole-bounded gauges from a common model to the same system, for contracting `q` (‖q‖ < 1),
+the transition `F⁻¹ * G` is holomorphic, block upper unitriangular and horizontal for the model.
 On a triple overlap the transitions satisfy the cocycle identity. These statements
 take the gauges as inputs and do not require a choice of summation procedure.
 
@@ -22,6 +22,8 @@ take the gauges as inputs and do not require a choice of summation procedure.
 * J. Sauloy, *Classification analytique locale des équations aux q-différences de pentes
   arbitraires*, Ann. Fac. Sci. Toulouse **33** (2024), 647–679, after Corollary 3.4.
   https://doi.org/10.5802/afst.1784
+* J.-P. Ramis, J. Sauloy, C. Zhang, *Local analytic classification of q-difference equations*,
+  Astérisque **355** (2013), §4.4.
 -/
 
 public section
@@ -91,12 +93,12 @@ theorem stokesTransition_mul_left {P : ℂ → Matrix ι ι ℂ} (hP : IsUnit (P
   simp only [stokesTransition_apply, Matrix.mul_inv_rev, Matrix.mul_assoc,
     Matrix.nonsing_inv_mul_cancel_left _ _ hP]
 
-theorem stokesTransition_blockUnitriangular {α : Type*} [LinearOrder α] {ν : ι → α}
+theorem blockUnitriangular_stokesTransition {α : Type*} [LinearOrder α] {ν : ι → α}
     (hF : (F z).BlockUnitriangular ν) (hG : (G z).BlockUnitriangular ν) :
     (stokesTransition F G z).BlockUnitriangular ν :=
   hF.inv.mul hG
 
-theorem stokesTransition_analyticOnNhd {s : Set ℂ}
+theorem analyticOnNhd_stokesTransition {s : Set ℂ}
     (hF : ∀ a b, AnalyticOnNhd ℂ (fun z ↦ F z a b) s)
     (hG : ∀ a b, AnalyticOnNhd ℂ (fun z ↦ G z a b) s)
     (hdet : ∀ z ∈ s, (F z).det ≠ 0) (i j : ι) :
@@ -130,14 +132,16 @@ theorem blockUnitriangular_stokesTransition (hF : HasSlopePoleBound q μ c F)
     (hG : HasSlopePoleBound q μ d G) {z : ℂ}
     (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ) ∩ admissibleDomain (q : ℂ) (d : ℂ)) :
     (stokesTransition F G z).BlockUnitriangular μ :=
-  stokesTransition_blockUnitriangular (hF.blockUnitriangular hz.1) (hG.blockUnitriangular hz.2)
+  TauCeti.blockUnitriangular_stokesTransition
+    (hF.blockUnitriangular hz.1) (hG.blockUnitriangular hz.2)
 
 /-- For contracting `q`, the transition is holomorphic on the overlap. -/
 theorem analyticOnNhd_stokesTransition (hq : ‖(q : ℂ)‖ < 1)
     (hF : HasSlopePoleBound q μ c F) (hG : HasSlopePoleBound q μ d G) (i j : ι) :
     AnalyticOnNhd ℂ (fun z ↦ (stokesTransition F G z) i j)
       (admissibleDomain (q : ℂ) (c : ℂ) ∩ admissibleDomain (q : ℂ) (d : ℂ)) :=
-  stokesTransition_analyticOnNhd (fun a b ↦ (hF.analyticOnNhd hq a b).mono Set.inter_subset_left)
+  TauCeti.analyticOnNhd_stokesTransition
+    (fun a b ↦ (hF.analyticOnNhd hq a b).mono Set.inter_subset_left)
     (fun a b ↦ (hG.analyticOnNhd hq a b).mono Set.inter_subset_right)
     (fun _ hz ↦ (hF.blockUnitriangular hz.1).isUnit_det.ne_zero) i j
 
