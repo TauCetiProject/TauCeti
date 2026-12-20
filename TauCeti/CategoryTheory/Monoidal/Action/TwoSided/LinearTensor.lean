@@ -113,14 +113,16 @@ instance (P : LinearTensor k C Cᴹᵒᵖ) :
     ((twoSidedLinearTensorFunctor k C).obj P).Additive where
   map_add := by
     intro Z Z' f g
-    simp only [twoSidedLinearTensorFunctor_obj_map, MonoidalPreadditive.add_whiskerRight, MonoidalPreadditive.whiskerLeft_add]
+    simp only [twoSidedLinearTensorFunctor_obj_map, MonoidalPreadditive.add_whiskerRight,
+      MonoidalPreadditive.whiskerLeft_add]
 
 /-- Each two-sided tensor summand is scalar-linear in the acted-on object. -/
 instance (P : LinearTensor k C Cᴹᵒᵖ) :
     ((twoSidedLinearTensorFunctor k C).obj P).Linear k where
   map_smul := by
     intro Z Z' f a
-    simp only [twoSidedLinearTensorFunctor_obj_map, MonoidalLinear.smul_whiskerRight, MonoidalLinear.whiskerLeft_smul]
+    simp only [twoSidedLinearTensorFunctor_obj_map, MonoidalLinear.smul_whiskerRight,
+      MonoidalLinear.whiskerLeft_smul]
 
 /-- The total action of pure tensor morphisms is the corresponding threefold tensor. -/
 theorem twoSidedLinearTensorFunctor_actionHom_tmul
