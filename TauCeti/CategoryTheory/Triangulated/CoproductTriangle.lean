@@ -7,17 +7,21 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 import Mathlib.Algebra.FiveLemma
+import TauCeti.CategoryTheory.Preadditive.Coproduct
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Coproducts of distinguished triangles
 
-Mathlib proves that a product of distinguished triangles is distinguished. This file proves a
-stronger form of the dual statement, for families of any size. Let the coproducts of the first and
-of the second objects of a family of distinguished triangles exist. Then the third objects have a
-coproduct too, and it is a cone of the coproduct of the first morphisms. So the coproduct of the
-triangles is distinguished.
+A coproduct of distinguished triangles is distinguished. We derive existence of the coproduct
+of the third objects from the coproducts of the first and second objects. We do not assume that
+the shifted first objects have a coproduct.
+
+The construction dualizes Mathlib's `productTriangle`, `productTriangle.π`, `productTriangle.fan`,
+`productTriangle.lift` and `productTriangle.isLimitFan` in
+`Mathlib/CategoryTheory/Triangulated/Basic.lean`. The component formulas and the proof of the
+universal property follow those declarations.
 
 As a result, a class of objects `P` that is closed under coproducts gives a class of morphisms
 `P.trW` that is closed under all coproducts that exist. Here `P.trW` is the class of the morphisms
@@ -44,8 +48,6 @@ morphisms is again a localization morphism.
 
 ## References
 
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  Section VIII.5](https://arxiv.org/abs/2102.13459)
 * A. Neeman, *Triangulated categories*, Proposition 1.2.1
 -/
 
@@ -143,14 +145,6 @@ end Definition
 variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {J : Type*}
 
-omit [HasZeroObject C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] in
-/-- A morphism from a coproduct is the same as a family of morphisms from the members. -/
-private theorem bijective_leftComp_of_isColimit {X : J → C} {P : C} {i : ∀ j, X j ⟶ P}
-    (h : IsColimit (Cofan.mk P i)) (A : C) :
-    Function.Bijective (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A (i j)) :=
-  ⟨fun _ _ hfg ↦ Cofan.IsColimit.hom_ext h _ _ (congr_fun hfg),
-    fun f ↦ ⟨Cofan.IsColimit.desc h f, funext (Cofan.IsColimit.fac h f)⟩⟩
-
 /-- Let `Z` be a cone of the coproduct of the first morphisms, and let the morphisms `c j` complete
 the inclusions to morphisms of triangles. Then `Z` is the coproduct of the third objects. The proof
 applies the five lemma to the long exact sequences of the morphisms to an object `A`. -/
@@ -191,9 +185,10 @@ private theorem nonempty_isColimit_cofan_obj₃ {T : J → Triangle C} (hT : ∀
       (Function.Exact.piMap fun j ↦ Triangle.exact_leftComp (rot_of_distTriang _ (hr' j)) A)
       (Function.Exact.piMap fun j ↦ Triangle.exact_leftComp (hr' j) A)
       (Function.Exact.piMap fun j ↦ Triangle.exact_leftComp (hT j) A)
-      (bijective_leftComp_of_isColimit s₂ A).surjective (bijective_leftComp_of_isColimit s₁ A)
-      (bijective_leftComp_of_isColimit (coproductIsCoproduct _) A)
-      (bijective_leftComp_of_isColimit (coproductIsCoproduct _) A).injective
+      (Preadditive.bijective_leftComp_of_isColimit s₂ A).surjective
+      (Preadditive.bijective_leftComp_of_isColimit s₁ A)
+      (Preadditive.bijective_leftComp_of_isColimit (coproductIsCoproduct _) A)
+      (Preadditive.bijective_leftComp_of_isColimit (coproductIsCoproduct _) A).injective
     · ext f j
       simp [Preadditive.leftComp, reassoc_of% (h₁ j)]
     · ext f j
@@ -227,6 +222,13 @@ theorem exists_distinguished_isColimit_obj₃ {T : J → Triangle C} (hT : ∀ j
   choose c h₂ h₃ using H
   exact ⟨Z, f₂, f₃, c, hT', h₂, h₃, nonempty_isColimit_cofan_obj₃ hT hT' c h₂ h₃⟩
 
+/-- The third objects have a coproduct if the first and second objects do. -/
+theorem hasCoproduct_obj₃ {T : J → Triangle C} (hT : ∀ j, T j ∈ distTriang C)
+    [HasCoproduct fun j ↦ (T j).obj₁] [HasCoproduct fun j ↦ (T j).obj₂] :
+    HasCoproduct fun j ↦ (T j).obj₃ := by
+  obtain ⟨Z, _, _, c, -, -, -, ⟨hc⟩⟩ := exists_distinguished_isColimit_obj₃ hT
+  exact ⟨⟨⟨Cofan.mk Z c, hc⟩⟩⟩
+
 /-- **A coproduct of distinguished triangles is distinguished.** -/
 theorem coproductTriangle_distinguished {T : J → Triangle C} (hT : ∀ j, T j ∈ distTriang C)
     [HasCoproduct fun j ↦ (T j).obj₁] [HasCoproduct fun j ↦ (T j).obj₂]
@@ -251,7 +253,7 @@ variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditi
 
 /-- If `P` is closed under the coproducts with index type `J`, then the morphisms with a cone in `P`
 are closed under these coproducts. The category need not have all coproducts with index type `J`. -/
-theorem trW_isStableUnderCoproductsOfShape (P : ObjectProperty C) (J : Type*)
+instance trW_isStableUnderCoproductsOfShape (P : ObjectProperty C) (J : Type*)
     [P.IsClosedUnderColimitsOfShape (Discrete J)] :
     P.trW.IsStableUnderCoproductsOfShape J := by
   have : P.trW.RespectsIso := inferInstance
