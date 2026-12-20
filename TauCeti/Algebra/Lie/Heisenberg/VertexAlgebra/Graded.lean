@@ -48,7 +48,7 @@ private theorem hasWeight_bosonField (b : Module.Basis ι R H) (B : LinearMap.Bi
   apply hasWeight_def.mpr
   intro q n p hp
   rw [ncoeff_bosonField, show q + 1 - n - 1 = q - n by ring]
-  exact modeOperator_mem_signedWeightPiece b B n h hp
+  exact b.modeOperator_mem_signedWeightPiece B n h hp
 
 variable [HasUniqueDiv (HeisenbergFockSpace R H)]
 

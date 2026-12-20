@@ -392,7 +392,7 @@ theorem annihilation_mem_signedWeightPiece
 
 /-- Every integer Heisenberg mode lowers signed creation weight by its mode index.
 The form and the chosen basis need not be nondegenerate or finite. -/
-theorem modeOperator_mem_signedWeightPiece (b : Module.Basis ι R H)
+theorem _root_.Module.Basis.modeOperator_mem_signedWeightPiece (b : Module.Basis ι R H)
     (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) {p : HeisenbergFockSpace R H} {q : ℤ}
     (hp : p ∈ signedWeightPiece b q) :
     modeOperator B n h p ∈ signedWeightPiece b (q - n) := by
