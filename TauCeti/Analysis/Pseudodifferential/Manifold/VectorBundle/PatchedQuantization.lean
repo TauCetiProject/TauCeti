@@ -54,8 +54,8 @@ and nonnegative weights `ρᵢ` adding up to `1`, such that every classical pseu
 `P` of every order `m` is a sum of chart quantizations of classical symbols of order `m` modulo
 order `-∞`, the chart terms having principal symbols `ρᵢ σ_m(P)`
 (`TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
-Since the weights do not depend on `P`, they distribute the principal symbols of several operators,
-for instance of an operator and its formal adjoint, over the same charts with the same factors.
+Since the weights do not depend on `P`, they distribute the principal symbols of several operators
+from the sections of `E` to those of `F` over the same charts with the same factors.
 Consequently the classical pseudodifferential operators of order `m` between the bundles are
 exactly the operators spanned by chart quantizations of classical symbols of order `m`, up to
 operators of order `-∞`
@@ -609,8 +609,8 @@ property. Every classical pseudodifferential operator `P` of any order `m` from 
 to those of `F` differs from a sum `∑ₓ Op_{eₓ}(aₓ)` of chart quantizations of classical symbols
 `aₓ` of order `m` by an operator of order `-∞`, and each chart term has principal symbol
 `σ_m(Op_{eₓ}(aₓ))(y, ξ) = ρₓ(eₓ y) σ_m(P)(y, ξ)`. The charts, cutoffs and weights do not depend on
-`P`, so the same weights distribute the principal symbols of different operators, such as an
-operator and its formal adjoint, over the charts. -/
+`P`, so the same weights distribute the principal symbols of different operators from the sections
+of `E` to those of `F` over the charts. -/
 theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators :
     ∃ (s : Finset M) (e : M → OpenPartialHomeomorph M (CoordinateSpace n))
       (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
