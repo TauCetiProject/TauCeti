@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
-import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 
 /-!
 # Exterior differentiation and restriction of scalars
@@ -34,9 +33,10 @@ theorem DifferentiableWithinAt.extDerivWithin_restrictScalars
     (ι := Fin n) 𝕜).toContinuousLinearMap
   have hd := (R.hasFDerivAt.comp_hasFDerivWithinAt x (hω.hasFDerivWithinAt.restrictScalars 𝕜))
     |>.fderivWithin hs
-  rw [extDerivWithin, extDerivWithin]
-  change ContinuousAlternatingMap.alternatizeUncurryFin (fderivWithin 𝕜 (R ∘ ω) s x) = _
-  rw [hd]
+  have hR : R ∘ ω = fun y ↦ (ω y).restrictScalars 𝕜 := by
+    funext y
+    simp [R]
+  rw [← hR, extDerivWithin, extDerivWithin, hd]
   ext v
   simp [ContinuousAlternatingMap.alternatizeUncurryFin_apply, R]
 
