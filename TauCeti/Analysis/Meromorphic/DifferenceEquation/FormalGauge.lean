@@ -88,6 +88,13 @@ noncomputable def formalGauge (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (h
   LaurentSeries.formalGauge q hC (hA_tri.map (laurentSeries 0))
     (map_laurentSeries_apply_of_eq hA_diag)
 
+theorem formalGauge_def (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
+    {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
+    formalGauge q hC hA_tri hA_diag =
+      LaurentSeries.formalGauge q hC (hA_tri.map (laurentSeries 0))
+        (map_laurentSeries_apply_of_eq hA_diag) := (rfl)
+
 /-- The formal gauge is block upper unitriangular. -/
 theorem blockUnitriangular_formalGauge
     (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
@@ -124,7 +131,7 @@ theorem eq_formalGauge
 @[simp] theorem formalGauge_scaleRowsBySlope
     (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ) :
     formalGauge q hC (blockTriangular_scaleRowsBySlope μ hC) (fun _ _ _ ↦ rfl) = 1 := by
-  unfold formalGauge
+  simp only [formalGauge_def]
   convert LaurentSeries.formalGauge_scaleRowsBySlope q hC using 2
   exact map_laurentSeries_scaleRowsBySlope μ C.val
 
@@ -150,18 +157,6 @@ theorem map_laurentSeries_eq_formalGauge_mul_inv (q : 𝕜ˣ) {μ : ι → ℤ} 
     (hA₂_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA₂_diag)
     (hG.map (laurentSeries 0)) hmap_eq
 
-private theorem target_triangular_and_diagonal_of_gauge (q : 𝕜ˣ) {μ : ι → ℤ}
-    {A B G : Matrix ι ι K} (hA : A.BlockTriangular μ) (hG : G.BlockUnitriangular μ)
-    (he : G.map (rescale q) * A = B * G) :
-    B.BlockTriangular μ ∧ ∀ m, B.toSquareBlock μ m = A.toSquareBlock μ m := by
-  have hGmap := hG.map (rescale q)
-  have hb : B = (G.map (rescale q) * A) * G⁻¹ := by
-    rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG.isUnit_det, Matrix.mul_one]
-  refine ⟨hb ▸ (hGmap.blockTriangular.mul hA).mul hG.inv.blockTriangular, fun m ↦ ?_⟩
-  rw [hb, (hGmap.blockTriangular.mul hA).toSquareBlock_mul hG.inv.blockTriangular,
-    hGmap.blockTriangular.toSquareBlock_mul hA, hGmap.toSquareBlock_eq_one,
-    hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
-
 /-- From a block upper triangular source with the graded diagonal blocks of a triangular unit,
 there is at most one block upper unitriangular gauge to a fixed target for any unit dilation. -/
 theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
@@ -170,7 +165,8 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
     (hG₁ : G₁.BlockUnitriangular μ) (heq₁ : G₁.map (rescale q) * A₁ = A₂ * G₁)
     (hG₂ : G₂.BlockUnitriangular μ) (heq₂ : G₂.map (rescale q) * A₁ = A₂ * G₂) :
     G₁ = G₂ := by
-  obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
+  obtain ⟨hA₂_tri, hblocks⟩ :=
+    hG₁.triangular_and_diagonal_of_mul_eq_mul (hG₁.map (rescale q)) hA₁_tri heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
   have he := (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri
@@ -226,7 +222,7 @@ theorem exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenthe
     have hmap : (G.map (rescale q) * A₁).map (laurentSeries 0) =
         (A₂ * G).map (laurentSeries 0) := by
       rw [Matrix.map_mul, map_laurentSeries_map_rescale, Matrix.map_mul, hG]
-      unfold formalGauge
+      simp only [formalGauge_def]
       exact LaurentSeries.formalGauge_mul_inv_map_rescale_mul q hC_tri _ _ _ _
     have hG_eq : G.map (rescale q) * A₁ = A₂ * G :=
       Matrix.map_injective (laurentSeries_injective (a := 0)) hmap

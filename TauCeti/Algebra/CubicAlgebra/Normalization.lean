@@ -119,6 +119,19 @@ theorem algebraMap_repr_add_smul_add_smul {R A : Type*} [CommSemiring R] [Semiri
   conv_rhs => rw [← c.sum_repr x]
   rw [Fin.sum_univ_three, hc₀, Algebra.algebraMap_eq_smul_one]
 
+/-- `Module.Basis.algebraMap_repr_add_smul_add_smul` for a `ℤ`-basis, with integer casts and
+products in place of the algebra map and the scalar actions, the form `linear_combination` uses. -/
+theorem eq_intCast_add_mul {A : Type*} [Ring A] (c : Basis (Fin 3) ℤ A) (hc₀ : c 0 = 1) (x : A) :
+    x = (c.repr x 0 : A) + (c.repr x 1 : A) * c 1 + (c.repr x 2 : A) * c 2 := by
+  simpa [zsmul_eq_mul] using (c.algebraMap_repr_add_smul_add_smul hc₀ x).symm
+
+/-- In a basis with `c 0 = 1`, the coordinates of `r + x c 1 + y c 2` are `(r, x, y)`. -/
+theorem repr_algebraMap_add_smul_add_smul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (c : Basis (Fin 3) R A) (hc₀ : c 0 = 1) (r x y : R) (i : Fin 3) :
+    c.repr (algebraMap R A r + x • c 1 + y • c 2) i = ![r, x, y] i := by
+  simp only [map_add, map_smul, repr_algebraMap hc₀, repr_self]
+  fin_cases i <;> simp
+
 /-- A basis with `c 0 = 1` is the linearly independent family `1, c 1, c 2`. -/
 private theorem linearIndependent_one_cons {R A : Type*} [Semiring R] [AddCommMonoid A]
     [Module R A] [One A] (c : Basis (Fin 3) R A) (hc₀ : c 0 = 1) :

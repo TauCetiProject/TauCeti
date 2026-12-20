@@ -128,13 +128,12 @@ theorem blockTriangular_conj {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
     (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd))
 
 /-- A transported triangular basis change preserves block triangularity. -/
-theorem blockTriangular_map_conj {S : Type*} [CommRing S]
+theorem _root_.RingHom.blockTriangular_map_conj {S : Type*} [Semiring S]
     (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
     {A : Matrix m m S} (hA : A.BlockTriangular τ) :
     (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
-  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
-    using blockTriangular_conj (d := d.map f)
-      (mem_blockTriangularGroup_iff.mpr ((mem_blockTriangularGroup_iff.mp hd).map f)) hA
+  exact (((mem_blockTriangularGroup_iff.mp hd).map f).mul hA).mul
+    ((mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd)).map f)
 
 end BlockTriangular
 

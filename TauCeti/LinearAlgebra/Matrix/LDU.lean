@@ -543,6 +543,19 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
     eq_of_blockLDU_eq hL hD hD' hU hU_conj hD_conj hD'_conj hL_conj hDdet hconj_eq
   exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
 
+/-- Changing the source and target by block unitriangular matrices preserves
+block triangularity and the diagonal blocks. -/
+theorem BlockUnitriangular.triangular_and_diagonal_of_mul_eq_mul
+    {A B G H : Matrix m m R} (hG : G.BlockUnitriangular b) (hH : H.BlockUnitriangular b)
+    (hA : A.BlockTriangular b) (he : H * A = B * G) :
+    B.BlockTriangular b ∧ ∀ x, B.toSquareBlock b x = A.toSquareBlock b x := by
+  have hb : B = (H * A) * G⁻¹ := by
+    rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG.isUnit_det, Matrix.mul_one]
+  refine ⟨hb ▸ (hH.blockTriangular.mul hA).mul hG.inv.blockTriangular, fun x ↦ ?_⟩
+  rw [hb, (hH.blockTriangular.mul hA).toSquareBlock_mul hG.inv.blockTriangular,
+    hH.blockTriangular.toSquareBlock_mul hA, hH.toSquareBlock_eq_one,
+    hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
+
 end CommRing
 
 section CornerBlock
