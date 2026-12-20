@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Analysis.Complex.Inner
 
 /-!
 # Rank-one Chern–Weil for principal bundles through a complex plane representation
@@ -52,8 +53,9 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
 
   `∫_N g^* c_L(A) = -2π ⟨e(V), g_*[N]⟩`
 
-  (`TauCeti.AssociatedBundle.integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul`), by the
-  rank-one Chern–Weil formula for Hermitian lines
+  (`TauCeti.AssociatedBundle.`
+  `integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass`),
+  by the rank-one Chern–Weil formula for Hermitian lines
   (`CovariantDerivative.IsHermitianLine.`
   `integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass`).
   So the periods of `c_L(A) / 2π` on closed surfaces mapped into `B` are integers, and do not
@@ -86,63 +88,9 @@ open scoped ContDiff InnerProductSpace Manifold Topology Real
 
 namespace TauCeti
 
-section Representation
-
-variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Nontrivial F]
-  [DistribMulAction G F] [SMulCommClass G ℝ F] [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
-  {J₀ : F →L[ℝ] F} {L : EG →L[ℝ] ℝ}
-
-/-- **A scalar infinitesimal action is invariant under the adjoint action.** Let `G` act linearly
-on `F`, commuting with a complex structure `J₀`, and suppose that the infinitesimal action is
-`ξ_F = L(ξ) J₀` for a linear form `L` on the Lie algebra. Then `L ∘ Ad_g = L` for every `g ∈ G`:
-the action of `g` intertwines `ξ_F` with `(Ad_g ξ)_F` and commutes with `J₀`, which is injective. -/
-theorem apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul
-    (hJ₀ : ∀ (g : G) v, J₀ (g • v) = g • J₀ v) (hsq : ∀ a : F, J₀ (J₀ a) = -a)
-    (hLJ : ∀ (ξ : EG) (v : F), fundamentalLinearMap IG G F ξ v = L ξ • J₀ v)
-    (g : G) (ξ : EG) : L (Lie.adjointContinuousLinearMap (I := IG) g ξ) = L ξ := by
-  have : LieGroup IG 1 G := LieGroup.of_le ENat.LEInfty.out
-  obtain ⟨v, hv⟩ := exists_ne (0 : F)
-  have hJ : J₀ (g • v) ≠ 0 := fun h ↦ by
-    have h' := hsq (g • v)
-    rw [h, map_zero, eq_comm, neg_eq_zero, smul_eq_zero_iff_eq] at h'
-    exact hv h'
-  have h := smul_fundamentalLinearMap (I := IG) g ξ v
-  rw [hLJ ξ v, smul_comm, ← hJ₀] at h
-  exact (smul_left_injective ℝ hJ
-    (h.trans (hLJ (Lie.adjointContinuousLinearMap (I := IG) g ξ) (g • v)))).symm
-
-end Representation
-
 namespace AssociatedBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- The derivative of the bundle projection undoes the derivative of a section. -/
-private theorem mfderiv_proj_mfderiv_homeomorph_mk {B F : Type*} {E : B → Type*}
-    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-    [TopologicalSpace B] [ChartedSpace HB B]
-    {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
-    {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
-    [TopologicalSpace F] [ChartedSpace HF F] [TopologicalSpace (TotalSpace F E)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
-    {s : ∀ y, E y} {x : B}
-    (hs : MDifferentiableAt IB (IB.prod IF)
-      (fun y ↦ ManifoldTotalSpace.homeomorph F E ⟨y, s y⟩) x) (v : TangentSpace IB x) :
-    mfderiv (IB.prod IF) IB (ManifoldTotalSpace.proj F E)
-        (ManifoldTotalSpace.homeomorph F E ⟨x, s x⟩)
-        (mfderiv IB (IB.prod IF) (fun y ↦ ManifoldTotalSpace.homeomorph F E ⟨y, s y⟩) x v) =
-      v := by
-  have hcomp := mfderiv_comp x (ManifoldTotalSpace.mdifferentiableAt_proj (IB := IB) (IF := IF) _)
-    hs
-  have hid : ManifoldTotalSpace.proj F E ∘ (fun y ↦ ManifoldTotalSpace.homeomorph F E ⟨y, s y⟩) =
-      id :=
-    funext fun y ↦ ManifoldTotalSpace.proj_homeomorph F y _
-  rw [hid, mfderiv_id] at hcomp
-  exact (congrArg (fun T ↦ T v) hcomp).symm
 
 section Plane
 
@@ -215,7 +163,8 @@ theorem curvatureTensor_covariantDerivative_eq_smul
   refine (hpt _ (ManifoldTotalSpace.proj_homeomorph G x _) _).trans ?_
   congr 1
   funext i
-  fin_cases i <;> simpa using mfderiv_proj_mfderiv_homeomorph_mk (hs.mdifferentiableAt (by simp)) _
+  fin_cases i <;> simpa using
+    ManifoldTotalSpace.mfderiv_proj_mfderiv_homeomorph_mk (hs.mdifferentiableAt (by simp)) _
 
 end Curvature
 
@@ -308,7 +257,8 @@ oriented by `oN`, the central curvature form `c_L(A)` satisfies
 `∫_N g^* c_L(A) = -2π ⟨e(V), g_*[N]⟩`,
 
 where `e(V)` is the Euler class of `V`, the first Chern class of the complex line `(V, J)`. -/
-theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul (hF : finrank ℝ F = 2)
+theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
+    (hF : finrank ℝ F = 2)
     (hskew : ∀ a b : F, ⟪J₀ a, b⟫_ℝ = -⟪a, J₀ b⟫_ℝ) (hsq : ∀ a : F, J₀ (J₀ a) = -a)
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
     (hLJ : ∀ (ξ : EG) (v : F), fundamentalLinearMap IG G F ξ v = L ξ • J₀ v)
@@ -330,10 +280,11 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul (hF : finra
 
 /-- **A plane bundle associated to a flat bundle has Euler number zero on every closed surface.**
 Under the hypotheses of
-`TauCeti.AssociatedBundle.integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul`, if the
-connection form `A` is flat, `F_A = 0`, then `⟨e(V), g_*[N]⟩ = 0` for every smooth map `g` from a
-closed oriented surface. In particular, over a closed oriented surface `B`, with `g` the identity:
-if `V` has nonzero degree `⟨e(V), [B]⟩`, then `P` admits no flat connection. -/
+`TauCeti.AssociatedBundle.`
+`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass`,
+if the connection form `A` is flat, `F_A = 0`, then `⟨e(V), g_*[N]⟩ = 0` for every smooth map `g`
+from a closed oriented surface. In particular, over a closed oriented surface `B`, with `g` the
+identity: if `V` has nonzero degree `⟨e(V), [B]⟩`, then `P` admits no flat connection. -/
 theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero (hF : finrank ℝ F = 2)
     (hskew : ∀ a b : F, ⟪J₀ a, b⟫_ℝ = -⟪a, J₀ b⟫_ℝ) (hsq : ∀ a : F, J₀ (J₀ a) = -a)
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
@@ -347,14 +298,11 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero (hF : 
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass hF) = 0 := by
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
-  have h := integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul hJ₀ hF hskew hsq hβ hA
-    hLJ hX oN o hJo g
-  have h0 : mpullback 𝓘(ℝ, X) IB g (0 : SmoothForm IB B ℝ 2).val = 0 := by
-    funext y
-    ext v
-    simp
+  have h :=
+    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
+    hJ₀ hF hskew hsq hβ hA hLJ hX oN o hJo g
   rw [PrincipalBundle.IsConnectionForm.curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero hA hflat,
-    h0, integralTopForm_zero, eq_comm, neg_eq_zero, mul_eq_zero] at h
+    ZeroMemClass.coe_zero, map_zero, integralTopForm_zero, eq_comm, neg_eq_zero, mul_eq_zero] at h
   refine ULift.ext ?_
   exact_mod_cast h.resolve_left (by positivity)
 
@@ -405,12 +353,9 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle
     Complex.finrank_real_complex (fun a b ↦ ?_) (fun a ↦ ?_) hβ hA hflat
     (L := LinearMap.toContinuousLinearMap imCircleLieAlgebra) (fun ξ v ↦ ?_) hX oN o
     (fun x ↦ ?_) g
-  · simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, Complex.inner, map_mul,
-      Complex.conj_I, Complex.mul_re, Complex.mul_im, Complex.neg_re, Complex.neg_im,
-      Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im]
-    ring
-  · rw [ContinuousLinearMap.lsmul_apply, ContinuousLinearMap.lsmul_apply, smul_smul,
-      Complex.I_mul_I, neg_one_smul]
+  · simpa only [ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
+      Complex.real_inner_I_mul_left a b
+  · simpa only [ContinuousLinearMap.lsmul_apply, smul_eq_mul] using Complex.I_mul_I_mul a
   · rw [fundamentalLinearMap_circle_apply (ξ := (ξ : GroupLieAlgebra (𝓡 1) Circle))]
     -- The right side unfolds to `imCircleLieAlgebra ξ • (i • v)`, by the definitions of
     -- `LinearMap.toContinuousLinearMap` and `ContinuousLinearMap.lsmul`.
