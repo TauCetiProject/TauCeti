@@ -74,7 +74,7 @@ every `θ i` are trivial on units, then `ξ` is trivial on the integral unit dia
 theorem apply_unitDiag_eq_one_of_eq_normalizedTorusChar
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
-      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ =
+      ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ =
         TauCeti.normalizedTorusChar δ θ t)
     (hδ_one : ∀ u : Kˣ, Valued.v (u : K) = 1 → δ u = 1)
     (hθ_one : ∀ u : Kˣ, Valued.v (u : K) = 1 → ∀ i, θ i u = 1)
@@ -84,7 +84,8 @@ theorem apply_unitDiag_eq_one_of_eq_normalizedTorusChar
   have hv_unit (i : m) : Valued.v ((Units.map (algebraMap 𝒪 K : 𝒪 →* K) (d i) : Kˣ) : K) = 1 :=
     (Valuation.isEquiv_valuation_valuationSubring _).eq_one_iff_eq_one.mpr
       (𝒪.valuation_unit (d i))
-  have hd : 𝒪.unitDiag d = ⟨TauCeti.diagGL fun i ↦ Units.map (algebraMap 𝒪 K : 𝒪 →* K) (d i),
+  have hd : 𝒪.unitDiag d = ⟨GeneralLinearGroup.diagonal fun i ↦ Units.map (algebraMap 𝒪 K : 𝒪 →*
+      K) (d i),
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun _ _ _ ↦ by simp⟩ :=
     Subtype.ext (𝒪.unitDiag_coe d)
   rw [hd, hξ _ fun _ _ _ ↦ by simp, TauCeti.normalizedTorusChar_apply]
@@ -114,7 +115,7 @@ theorem IsExponent.eq_zero_of_forall_mem_invariants_eq_zero
       (GeneralLinearGroup.map (algebraMap _ K)))]
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
-      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ =
+      ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ =
         TauCeti.normalizedTorusChar δ θ t)
     (hϖ : Valued.v (ϖ : K) = exp (-1))
     (hq : 1 < ‖(Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) : R)‖)
@@ -149,8 +150,9 @@ theorem IsExponent.eq_zero_of_forall_mem_invariants_eq_zero
   have hϖ_max (y : K) (hy : 𝒪.valuation y < 1) : 𝒪.valuation y ≤ 𝒪.valuation (ϖ : K) :=
     heq.le_iff_le.mp <| by
       rw [hϖ]; exact TauCeti.lt_one_iff_le_exp_neg_one.mp (heq.lt_one_iff_lt_one.mpr hy)
-  -- The shift operator at `a` is `diagGL (Pi.mulSingle a ϖ⁻¹)`, with constants `θ i ϖ`.
-  let T (a : m) : V → V := ρ (TauCeti.diagGL (Pi.mulSingle a ϖ⁻¹))
+  -- The shift operator at `a` is `GeneralLinearGroup.diagonal (Pi.mulSingle a ϖ⁻¹)`, with constants
+  -- `θ i ϖ`.
+  let T (a : m) : V → V := ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a ϖ⁻¹))
   refine map_eq_zero_of_iwahori_invariants_of_antitone_norm (ρ.comp ι) ℓ (T := T)
     (c := fun i ↦ (θ i ϖ : R)) hq (fun _ _ _ ↦ Units.ne_zero _) hθ_anti
     (fun k hk z ↦ hℓ.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one hξ_unit ⟨k, hk, rfl⟩ z)

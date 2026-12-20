@@ -9,13 +9,15 @@ public import Mathlib.Algebra.Homology.ExactSequence
 public import Mathlib.AlgebraicTopology.EilenbergSteenrod
 
 /-!
-# Maps and vanishing for homology pretheories
+# Maps, exactness and vanishing for homology pretheories
 
 Mathlib supplies the exactness, additivity and dimension axioms for homology
 pretheories. This file proves naturality of the ambient-to-relative map, its
-compatibility with morphisms of pretheories, and vanishing of relative homology
-of a pair `(X, A)` whose inclusion `A ⟶ X` is an isomorphism (for instance a diagonal pair
-`(A, A)`) under the pair-sequence axiom.
+compatibility with morphisms of pretheories, and consequences of the pair-sequence axiom.
+For any adjacent degrees, `TopPair.HomologyPretheory.exact_pair_sequence` gives the five-term
+exact sequence centred on the relative homology of a pair `(X, A)`. In a preadditive category,
+relative homology vanishes if the inclusion `A ⟶ X` is an isomorphism, for instance on a
+diagonal pair `(A, A)`.
 
 ## References
 
@@ -51,6 +53,14 @@ lemma Hom.hFstToHₚ_comm {HP' : HomologyPretheory.{u} C c} (f : HP ⟶ HP') (i 
     (X : TopPair.{u}) :
     HP.hFstToHₚ i X ≫ (f.homₚ i).app X = (f.hom i).app X.fst ≫ HP'.hFstToHₚ i X := by
   simp [Hom.iso_comm_app_assoc]
+
+open ComposableArrows in
+/-- For a pretheory with exact pair sequences and adjacent degrees `i` and `j`, the sequence
+`Hᵢ(A) ⟶ Hᵢ(X) ⟶ Hᵢ(X, A) ⟶ Hⱼ(A) ⟶ Hⱼ(X)` is exact. -/
+lemma exact_pair_sequence [HP.HasPairSequence] (P : TopPair.{u}) (i j : ι) (hij : c.Rel i j) :
+    (mk₄ ((HP.H i).map P.map) (HP.hFstToHₚ i P) ((HP.δ i j).app P) ((HP.H j).map P.map)).Exact :=
+  exact_of_δ₀ (HP.exact_fst P i)
+    (exact_of_δ₀ (HP.exact_pair P i j hij) (HP.exact_snd P i j hij))
 
 /-- When `i` has no successor in the complex shape, the map `Hᵢ(X) ⟶ Hᵢ(X, A)` of a pretheory
 with the long exact sequence of pairs is an epimorphism. -/

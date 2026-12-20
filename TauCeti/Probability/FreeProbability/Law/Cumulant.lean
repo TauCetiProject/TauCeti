@@ -8,7 +8,11 @@ module
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Semicircular.Law
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.FreeProbability.Cumulant.Exponential
+import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Bounded
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
@@ -35,8 +39,14 @@ variance, form a semigroup:
 
 ## Main results
 
+* `MeasureTheory.Measure.coeff_rSeries_eq_freeCumulant`: the free cumulants `κ_{n+1}(μ)` are the
+  coefficients of the R-series of `μ`.
 * `MeasureTheory.Measure.integral_pow_card_eq_sum_prod_freeCumulant`: the moment–cumulant
   formula `m_n(μ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_{|B|}(μ)`.
+* `MeasureTheory.Measure.freeCumulant_eq_sum_mu_mul_prod_integral_pow`: its inversion
+  `κ_n(μ) = ∑_{π ∈ NC(n)} μ(π, 1_n) ∏_{B ∈ π} m_{|B|}(μ)`.
+* `MeasureTheory.Measure.abs_freeCumulant_le`: the free cumulants of a probability measure
+  concentrated on `[-r, r]` satisfy `|κ_n(μ)| ≤ (16 r) ^ n`.
 * `PositiveLinearMap.ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
 * `MeasureTheory.Measure.ext_of_forall_freeCumulant_eq`: compactly supported probability
   measures with the same free cumulants are equal.
@@ -89,6 +99,19 @@ theorem coeff_freeCumulantSeries_eq_freeCumulant (n : ℕ) :
     coeff n (freeCumulantSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X) = μ.freeCumulant n := by
   rw [coeff_freeCumulantSeries, freeCumulant]
 
+/-- The free cumulants `κ_{n+1}(μ)` of `μ` are the coefficients of the R-series of `x` for the
+moment functional of `μ`. -/
+theorem coeff_rSeries_eq_freeCumulant (n : ℕ) :
+    coeff n (rSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X) = μ.freeCumulant (n + 1) := by
+  rw [coeff_rSeries, freeCumulant]
+
+/-- The moment series of `x` for the moment functional of `μ` has the moments `∫ xⁿ dμ` of `μ` as
+coefficients. -/
+theorem momentSeries_eq_mk :
+    momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X = PowerSeries.mk fun n => ∫ x, x ^ n ∂μ := by
+  ext n
+  simp [coeff_momentSeries]
+
 /-- The free cumulant of the constant word `(x, …, x)` along a finite set `s` of positions, for
 the moment functional of `μ`, is `κ_{#s}(μ)`. -/
 theorem freeCumulant_const_X {α : Type*} [LinearOrder α] (s : Finset α) :
@@ -120,6 +143,25 @@ theorem integral_pow_card_eq_sum_prod_freeCumulant {α : Type*} [LinearOrder α]
   simpa only [eval_pow, eval_X, freeCumulant_const_X] using
     apply_pow_card_eq_sum_prod_freeCumulant (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X hs
 
+/-- **Free cumulants in terms of moments.** The free cumulant `κ_n(μ)` is the sum over the
+noncrossing partitions `π` of `{0, …, n - 1}` of the Möbius function `μ(π, 1_n)` of the lattice of
+noncrossing partitions times the product of the moments `∫ x ^ #B dμ` over the blocks `B` of `π`.
+In particular `κ_n(μ)` is a polynomial in the moments of `μ` of order at most `n`. -/
+theorem freeCumulant_eq_sum_mu_mul_prod_integral_pow (n : ℕ) :
+    μ.freeCumulant n = ∑ π : NoncrossingPartition (univ : Finset (Fin n)),
+      IncidenceAlgebra.mu ℝ π ⊤ * ∏ B ∈ π.val.parts, ∫ x, x ^ #B ∂μ := by
+  rw [freeCumulant, freeCumulant_eq_sum_mu_mul_partitionMoment]
+  simp only [partitionMoment_const, eval_pow, eval_X]
+
+/-- **Growth of free cumulants.** The free cumulants of a probability measure concentrated on
+`[-r, r]` satisfy `|κ_n(μ)| ≤ (16 r) ^ n`. -/
+theorem abs_freeCumulant_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ r) (n : ℕ) : |μ.freeCumulant n| ≤ (16 * r) ^ n := by
+  have h := norm_freeCumulant_const_le_pow (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X
+    (s := (univ : Finset (Fin n))) (nonneg_of_ae_abs_le hμ) fun k _ _ ↦ by
+      simpa using abs_integral_pow_le hμ k
+  rwa [freeCumulant_const_X, card_univ, Fintype.card_fin, Real.norm_eq_abs] at h
+
 /-- **Free cumulants determine compactly supported laws.** Two compactly supported probability
 measures on `ℝ` with the same free cumulants `κ_n` for `n ≥ 1` are equal. -/
 theorem ext_of_forall_freeCumulant_eq {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
@@ -139,19 +181,23 @@ theorem ext_of_forall_freeCumulant_eq {μ ν : Measure ℝ} [IsProbabilityMeasur
         h #B (π.val.nonempty_of_mem_parts hB).card_ne_zero).trans
         (integral_pow_card_eq_sum_prod_freeCumulant ν hs).symm)
 
+/-- The moment functional of the point mass `δ_c` gives `x` the moments of the scalar `c` for
+evaluation at `c`. -/
+theorem momentSeries_dirac (c : ℝ) :
+    momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂dirac c) X =
+      momentSeries (leval c) (algebraMap ℝ ℝ[X] c) := by
+  ext k
+  simp
+
 /-- The free cumulants of the point mass `δ_c` are `κ₁(δ_c) = c` and `κ_n(δ_c) = 0` for
 `n ≥ 2`. -/
 @[simp]
 theorem freeCumulant_dirac (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
     (dirac c).freeCumulant n = if n = 1 then c else 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  -- The moment functional of `δ_c` gives `x` the moments of the scalar `c`.
-  have hmom : momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂dirac c) X =
-      momentSeries (leval c) (algebraMap ℝ ℝ[X] c) := by
-    ext k
-    simp
-  rw [← coeff_freeCumulantSeries_eq_freeCumulant, coeff_succ_freeCumulantSeries, rSeries_congr _ _
-    hmom, rSeries_algebraMap (by simp), PowerSeries.coeff_C]
+  rw [← coeff_freeCumulantSeries_eq_freeCumulant, coeff_succ_freeCumulantSeries,
+    rSeries_congr _ _ fun k _ => congrArg (coeff k) (momentSeries_dirac c),
+    rSeries_algebraMap (by simp), PowerSeries.coeff_C]
   simp
 
 /-- **Free cumulants under dilations.** Dilating a measure by `r` multiplies its `n`-th free
@@ -167,16 +213,22 @@ theorem freeCumulant_map_const_mul (r : ℝ) (n : ℕ) :
       momentSeries ψ (r • (X : ℝ[X])) := by
     ext k
     rw [coeff_momentSeries, coeff_momentSeries, _root_.smul_pow, map_smul, hψ, smul_eq_mul,
-      integral_map (measurable_const_mul r).aemeasurable (by fun_prop)]
-    simp [mul_pow, integral_const_mul]
+      ← integral_pow_map_const_mul]
+    simp
   have h2 : momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X = momentSeries ψ X := by
     ext k
     rw [coeff_momentSeries, coeff_momentSeries, hψ]
     simp
   rw [← coeff_freeCumulantSeries_eq_freeCumulant, ← coeff_freeCumulantSeries_eq_freeCumulant,
-    freeCumulantSeries_congr _ _ h1, freeCumulantSeries_congr _ _ h2, coeff_freeCumulantSeries,
+    freeCumulantSeries_congr _ _ fun k _ => congrArg (coeff k) h1,
+    freeCumulantSeries_congr _ _ fun k _ => congrArg (coeff k) h2, coeff_freeCumulantSeries,
     coeff_freeCumulantSeries, freeCumulant_smul ψ (fun _ => r) (fun _ => X)]
   simp
+
+/-- The free cumulants `κ_n` of the zero measure vanish for `n ≥ 1`. -/
+@[simp]
+theorem freeCumulant_zero_measure {n : ℕ} (hn : n ≠ 0) : (0 : Measure ℝ).freeCumulant n = 0 := by
+  simpa [zero_pow hn] using freeCumulant_map_const_mul (0 : Measure ℝ) 0 n
 
 end MeasureTheory.Measure
 

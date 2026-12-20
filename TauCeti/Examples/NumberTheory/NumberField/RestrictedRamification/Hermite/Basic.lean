@@ -42,7 +42,7 @@ theorem infinite_setOf_unramifiedOutside_two [IsSepClosed Ω] :
         Algebra.IsUnramifiedIn (𝓞 L) v.asIdeal}.Infinite := by
   choose ζ hζ using fun k : ℕ ↦ HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω (2 ^ (k + 1))
   have hfin (k : ℕ) : FiniteDimensional ℚ ℚ⟮ζ k⟯ :=
-    adjoin.finiteDimensional ((hζ k).isIntegral (by positivity)).tower_top
+    adjoin.finiteDimensional ((hζ k).isIntegral (A := ℚ) (by positivity))
   refine Set.infinite_of_injective_forall_mem (f := fun k ↦ ℚ⟮ζ k⟯) (fun k l hkl ↦ ?_)
     fun k ↦ have := hfin k; ⟨this, le_maxUnramifiedOutside_iff.1
       (adjoin_simple_le_iff.2 (mem_maxUnramifiedOutside_two_of_pow_two_pow_eq_one _

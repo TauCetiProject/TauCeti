@@ -47,6 +47,7 @@ theorem isCentralIsogeny_iff_geometricCharacterMap_injective_and_finite_quotient
     ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
       ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
         ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH)))
+    linearIndep_groupLikeVal
     ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
       ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
         ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))

@@ -123,7 +123,7 @@ theorem isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn (hα0 : 0 < α) (hα1
   rw [BundleDistribution.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn
     (contMDiffOn_baseSetChart _ _) (contMDiffOn_baseSetChart_symm _ _)
     (baseSetChart_source_subset _ _) (fun y _ ↦ by rw [coe_baseSetChart]) hα0 hα1 hs
-    (A.closure_dom_subset_baseSetChart_source i hx), hcx, A.localRep_center]
+    (A.closure_dom_subset_dualDensityCenterChart_source i hx), hcx, A.localRep_center]
 
 end FiniteBundleAtlas
 

@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
+import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -35,8 +37,14 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
 * `TauCeti.apply_globalFlow_eq_sub`: a function `f` with `df(v) = -1` on a band decreases at unit
   speed along the flow while the flow stays in the band;
   `TauCeti.apply_globalFlow_eq_sub_of_forall_mem`: the same forward or backward up to a time `s`,
-  along a flow line staying where `df(v) = -1` between `0` and `s`.
-* `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit.
+  along a flow line staying where `df(v) = -1` between `0` and `s`;
+  `TauCeti.globalFlow_mem_and_apply_eq_sub`: the flow stays in a closed relative band
+  while the translated value belongs to its defining interval;
+  `TauCeti.eventually_apply_globalFlow_eq_sub`: the same descent law holds for nearby
+  initial points if the orbit segment stays in the open region where `df(v) = -1`.
+* `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit;
+  `TauCeti.eqOn_globalFlow_of_isMIntegralCurveOn`: an integral curve on a preconnected set of
+  times containing `0` agrees there with the orbit through its value at `0`.
 * `TauCeti.forall_globalFlow_eq_self_iff`, `TauCeti.exists_globalFlow_ne_self`: a point is fixed at
   all times exactly when the field vanishes there.
 * `TauCeti.contMDiff_globalFlow_uncurry`: for a complete `C^n` field, the flow is jointly `C^n` in
@@ -122,37 +130,6 @@ theorem hasDerivAt_apply_globalFlow_add {f : M → ℝ} {U : Set M}
   have h' := h.add (hasDerivAt_id' u)
   rwa [neg_add_cancel] at h'
 
-/-- **Unit-speed descent along a flow.** Let `v` be a complete `C¹` vector field with
-`df(v) = -1` on an open set `U` containing the band `a ≤ f ≤ b`. If `f x ≤ b`, then `f` decreases
-at unit speed along the flow line of `x` until it reaches the level `a`. -/
-theorem apply_globalFlow_eq_sub {f : M → ℝ} {a b : ℝ} (hf : Continuous f) {U : Set M}
-    (hU : IsOpen U) (hvU : ∀ y ∈ U, mvfderiv I f y (v y) = -1)
-    (hband : ∀ y, a ≤ f y → f y ≤ b → y ∈ U)
-    {x : M} {t : ℝ} (ht : 0 ≤ t) (hxt : a ≤ f x - t) (hxb : f x ≤ b) :
-    f (globalFlow v hv hcomplete t x) = f x - t := by
-  set γ : ℝ → M := fun u ↦ globalFlow v hv hcomplete u x
-  have hγ : Continuous γ := (globalFlow v hv hcomplete).continuous continuous_id continuous_const
-  -- The set of times at which the unit-speed identity holds is closed and contains `0`; near any
-  -- such time before `t` the flow line stays in `U`, where `f ∘ γ + id` has zero derivative.
-  let S := {u : ℝ | f (γ u) = f x - u}
-  have hS : IsClosed S := isClosed_eq (hf.comp hγ) (continuous_const.sub continuous_id)
-  suffices Icc 0 t ⊆ S from this ⟨ht, le_rfl⟩
-  refine (hS.inter isClosed_Icc).Icc_subset_of_forall_mem_nhdsWithin ?_ ?_
-  · simp only [S, γ, mem_ofPred_eq, Flow.map_zero_apply, sub_zero]
-  rintro u ⟨hu, hu0, hut⟩
-  have hu' : f (γ u) = f x - u := hu
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (hU.preimage hγ) u
-    (hband _ (by rw [hu']; linarith) (by rw [hu']; linarith))
-  have hderiv : ∀ s ∈ Metric.ball u ε, HasDerivAt (fun w ↦ f (γ w) + w) 0 s := fun s hs ↦
-    hasDerivAt_apply_globalFlow_add hv hcomplete hvU (hball hs)
-  have hconst : ∀ s ∈ Metric.ball u ε, f (γ s) + s = f (γ u) + u := fun s hs ↦
-    Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball u ε).isPreconnected
-      (fun w hw ↦ (hderiv w hw).differentiableAt.differentiableWithinAt)
-      (fun w hw ↦ (hderiv w hw).deriv) hs (Metric.mem_ball_self hε)
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds u hε)] with s hs
-  simp only [S, mem_ofPred_eq]
-  linarith [hconst s hs]
-
 /-- **Unit-speed descent between two times.** Let `v` be a complete `C¹` vector field with
 `df(v) = -1` on a set `U`. If the flow line of `x` stays in `U` at all times between `0` and `s`,
 then `f (ψ_s x) = f x - s`, for `s` of either sign. -/
@@ -174,11 +151,98 @@ theorem apply_globalFlow_eq_sub_of_forall_mem {f : M → ℝ} {U : Set M}
   rw [Flow.map_zero_apply, add_zero] at hconst
   linarith
 
+/-- Unit-speed descent stays on a closed relative band until the predicted value reaches an
+endpoint, even if the same values occur outside the open set defining the band. -/
+theorem globalFlow_mem_and_apply_eq_sub {f : M → ℝ} {U W : Set M}
+    (hU : IsOpen U) (hW : IsOpen W) {a b : ℝ}
+    (hclosed : IsClosed (U ∩ f ⁻¹' Icc a b)) (hKW : U ∩ f ⁻¹' Icc a b ⊆ W)
+    (hvW : ∀ y ∈ W, mvfderiv I f y (v y) = -1)
+    {x : M} (hx : x ∈ U ∩ f ⁻¹' Icc a b) {t : ℝ} (ht : f x - t ∈ Icc a b) :
+    ∀ s ∈ uIcc 0 t, globalFlow v hv hcomplete s x ∈ U ∩ f ⁻¹' Icc a b ∧
+      f (globalFlow v hv hcomplete s x) = f x - s := by
+  let γ := fun s : ℝ ↦ globalFlow v hv hcomplete s x
+  have hγ : Continuous γ := (globalFlow v hv hcomplete).continuous continuous_id continuous_const
+  let S := {s | γ s ∈ U ∩ f ⁻¹' Icc a b ∧ f (γ s) = f x - s}
+  have hf : ContinuousOn f (U ∩ f ⁻¹' Icc a b) := fun y hy ↦ by
+    have hmd : MDifferentiableAt I 𝓘(ℝ) f y :=
+      mdifferentiableAt_of_mvfderiv_apply_ne_zero (by rw [hvW y (hKW hy)]; norm_num)
+    exact hmd.continuousAt.continuousWithinAt
+  have hS : IsClosed S := (hclosed.preimage hγ).isClosed_eq
+    (hf.comp hγ.continuousOn fun _ hs ↦ hs) (continuous_const.sub continuous_id).continuousOn
+  have hzero : 0 ∈ S := by
+    simp only [S, γ, mem_ofPred_eq, Flow.map_zero_apply, sub_zero, and_true, eq_self]
+    exact hx
+  have hnear : ∀ u ∈ uIcc 0 t, u ∈ S → S ∈ 𝓝[uIcc 0 t] u := by
+    intro u _ huS
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 ((hU.inter hW).preimage hγ) u
+      ⟨huS.1.1, hKW huS.1⟩
+    have hd (s : ℝ) (hs : s ∈ Metric.ball u ε) :
+        HasDerivAt (fun w ↦ f (γ w) + w) 0 s :=
+      hasDerivAt_apply_globalFlow_add hv hcomplete hvW (hball hs).2
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds u hε), self_mem_nhdsWithin]
+      with s hs hs'
+    have hconst := Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball u ε).isPreconnected
+      (fun w hw ↦ (hd w hw).differentiableAt.differentiableWithinAt)
+      (fun w hw ↦ (hd w hw).deriv) hs (Metric.mem_ball_self hε)
+    have heq : f (γ s) = f x - s := by linarith [huS.2]
+    have hmem : f x - s ∈ Icc a b := by
+      rcases mem_uIcc.1 hs' with ⟨hs0, hst⟩ | ⟨hts, hs0⟩ <;>
+        exact ⟨by linarith [hx.2.1, ht.1], by linarith [hx.2.2, ht.2]⟩
+    exact ⟨⟨(hball hs).1, by simpa only [mem_preimage, heq] using hmem⟩, heq⟩
+  let S' : Set (uIcc 0 t) := Subtype.val ⁻¹' S
+  have hS' : IsClopen S' := ⟨hS.preimage continuous_subtypeVal, isOpen_iff_mem_nhds.2 fun u hu ↦ by
+    have h := hnear u u.property hu
+    rwa [nhdsWithin_eq_map_subtypeVal u.property] at h⟩
+  let : PreconnectedSpace (uIcc 0 t) := isPreconnected_iff_preconnectedSpace.1
+    (convex_uIcc (0 : ℝ) t).isPreconnected
+  have hfull := hS'.eq_univ ⟨⟨0, left_mem_uIcc⟩, hzero⟩
+  intro s hs
+  have h : (⟨s, hs⟩ : uIcc 0 t) ∈ S' := hfull ▸ mem_univ _
+  simpa only [S', S, γ, mem_preimage, mem_ofPred_eq] using h
+
+/-- **Unit-speed descent along a flow.** Let `v` be a complete `C¹` vector field with
+`df(v) = -1` on an open set `U` containing the band `a ≤ f ≤ b`. If `f x ≤ b`, then `f` decreases
+at unit speed along the flow line of `x` until it reaches the level `a`. -/
+theorem apply_globalFlow_eq_sub {f : M → ℝ} {a b : ℝ} (hf : Continuous f) {U : Set M}
+    (hU : IsOpen U) (hvU : ∀ y ∈ U, mvfderiv I f y (v y) = -1)
+    (hband : ∀ y, a ≤ f y → f y ≤ b → y ∈ U)
+    {x : M} {t : ℝ} (ht : 0 ≤ t) (hxt : a ≤ f x - t) (hxb : f x ≤ b) :
+    f (globalFlow v hv hcomplete t x) = f x - t := by
+  have hclosed : IsClosed (Set.univ ∩ f ⁻¹' Icc a b) := isClosed_univ.inter
+    (isClosed_Icc.preimage hf)
+  have hKW : Set.univ ∩ f ⁻¹' Icc a b ⊆ U := fun y hy ↦ hband y hy.2.1 hy.2.2
+  have hx : x ∈ Set.univ ∩ f ⁻¹' Icc a b := ⟨mem_univ _, ⟨by linarith, hxb⟩⟩
+  have ht' : f x - t ∈ Icc a b := ⟨hxt, by linarith⟩
+  exact (globalFlow_mem_and_apply_eq_sub hv hcomplete isOpen_univ hU hclosed hKW hvU hx ht'
+    t right_mem_uIcc).2
+
+/-- If an orbit segment is contained in an open set on which `df(v) = -1`, the time map lowers
+nearby initial values by the same amount. -/
+theorem eventually_apply_globalFlow_eq_sub {f : M → ℝ} {W : Set M}
+    (hW : IsOpen W) (hvW : ∀ y ∈ W, mvfderiv I f y (v y) = -1)
+    {x : M} {t : ℝ} (htraj : ∀ s ∈ uIcc 0 t, globalFlow v hv hcomplete s x ∈ W) :
+    ∀ᶠ y in 𝓝 x, f (globalFlow v hv hcomplete t y) = f y - t := by
+  have h := eventually_mem_flowDomain_and_mapsTo_flowOf hv hW
+    (hcomplete.mem_flowDomain t x) (by
+      rw [flowOf_eq_globalFlow hv hcomplete]
+      exact fun s hs ↦ htraj s hs)
+  rw [flowOf_eq_globalFlow hv hcomplete] at h
+  filter_upwards [h] with y hy
+  exact apply_globalFlow_eq_sub_of_forall_mem hv hcomplete hvW fun s hs ↦ hy.2 hs
+
 /-- Every integral curve of the field is an orbit of the flow. -/
 theorem globalFlow_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
     globalFlow v hv hcomplete t (γ 0) = γ t := by
   rw [← flowOf_eq_globalFlow hv hcomplete]
   exact flowOf_eq_of_isMIntegralCurve hv hγ t
+
+/-- An integral curve of the field on a preconnected set `s` of times containing `0` agrees on `s`
+with the orbit of the flow through its value at `0`. -/
+theorem eqOn_globalFlow_of_isMIntegralCurveOn {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s) (h0 : 0 ∈ s) :
+    EqOn γ (fun t ↦ globalFlow v hv hcomplete t (γ 0)) s :=
+  hγ.eqOn_of_isPreconnected ((isMIntegralCurve_globalFlow hv hcomplete (γ 0)).isMIntegralCurveOn s)
+    hs h0 (fun t _ ↦ hv (γ t)) (Flow.map_zero_apply _ _).symm
 
 /-- A point is stationary under the complete flow exactly when the vector field vanishes there.
 

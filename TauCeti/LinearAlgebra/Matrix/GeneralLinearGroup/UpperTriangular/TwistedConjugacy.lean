@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- `DoubleCoset.doubleCoset` states membership in the double coset `I₁ * diagGL t * I₁`.
+-- `DoubleCoset.doubleCoset` states membership in the double coset
+-- `I₁ * GeneralLinearGroup.diagonal t * I₁`.
 public import Mathlib.GroupTheory.DoubleCoset
 -- `MulArchimedean` forces off-diagonal entries bounded by all integer powers to vanish.
 public import Mathlib.Algebra.Order.Archimedean.Basic
@@ -96,18 +97,20 @@ private abbrev I1 (K : Type*) [Field K] {Γ₀ : Type*} [LinearOrderedCommGroupW
 
 /-- The conjugated subgroup `diag(t)⁻ʲ I₁ diag(t)ʲ`. -/
 private abbrev conjI1 (t : m → Kˣ) (j : ℤ) : Subgroup (GL m K) :=
-  (I1 K m).comap (MulAut.conj (diagGL t) ^ j).toMonoidHom
+  (I1 K m).comap (MulAut.conj (GeneralLinearGroup.diagonal t) ^ j).toMonoidHom
 
 /-- The shifted twisted conjugate `diag(t)⁻¹ * (k⁻¹ * g * σ(k))`. -/
 private abbrev twistedConj (t : m → Kˣ) (g : GL m K) (σ : K →+* K) (k : I1 K m) : GL m K :=
-  (diagGL t)⁻¹ * ((k : GL m K)⁻¹ * g * GeneralLinearGroup.map σ (k : GL m K))
+  (GeneralLinearGroup.diagonal t)⁻¹ * ((k : GL m K)⁻¹ * g * GeneralLinearGroup.map σ (k : GL m K))
 
 private lemma conjI1_mem_iff {t : m → Kˣ} {j : ℤ} {x : GL m K} :
-    x ∈ conjI1 t j ↔ diagGL (t ^ j) * x * (diagGL (t ^ j))⁻¹ ∈ I1 K m := by
+    x ∈ conjI1 t j ↔ GeneralLinearGroup.diagonal (t ^ j) * x *
+        (GeneralLinearGroup.diagonal (t ^ j))⁻¹ ∈ I1 K m := by
   rw [conjI1, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, ← map_zpow, MulAut.conj_apply, map_zpow]
 
 private lemma conjI1_add_one_iff {t : m → Kˣ} {j : ℤ} {x : GL m K} :
-    x ∈ conjI1 t (j + 1) ↔ diagGL t * x * (diagGL t)⁻¹ ∈ conjI1 t j := by
+    x ∈ conjI1 t (j + 1) ↔ GeneralLinearGroup.diagonal t * x *
+        (GeneralLinearGroup.diagonal t)⁻¹ ∈ conjI1 t j := by
   simp only [conjI1_mem_iff, _root_.zpow_add, zpow_one, MonoidHom.map_mul, _root_.mul_inv_rev,
     mul_assoc]
 
@@ -139,7 +142,8 @@ private lemma widen_twistedConj {t : m → Kˣ}
   have hx0 : twistedConj t g σ k ∈ I1 K m := by simpa using hk 0 le_rfl (by omega)
   obtain ⟨u, l, hcl, hu_conj, hl_conj⟩ := (valSubring K).exists_map_iwahoriOne_split hx0
   have hl_eq : l = u⁻¹ * twistedConj t g σ k := (inv_mul_eq_iff_eq_mul.mpr hcl).symm
-  have hl_low : (diagGL t)⁻¹ * l * diagGL t ∈ I1 K m := hl_conj t htA
+  have hl_low : (GeneralLinearGroup.diagonal t)⁻¹ * l * GeneralLinearGroup.diagonal t ∈ I1 K m :=
+      hl_conj t htA
   obtain ⟨z, hz⟩ := hσ_surj l
   have hu_mem (j : ℕ) : u ∈ conjI1 t j := by
     have htpow : Monotone fun i : m ↦ (valSubring K).valuation ((t ^ j) i : K) := fun _ _ hle ↦ by
@@ -156,12 +160,14 @@ private lemma widen_twistedConj {t : m → Kˣ}
   let z' : I1 K m := ⟨z, by simpa using hz_mem 1 (by omega)⟩
   refine ⟨k * z'⁻¹, fun j hj₀ hj ↦ ?_⟩
   lift j to ℕ using hj₀
-  have hmul : twistedConj t g σ (k * z'⁻¹) = ((diagGL t)⁻¹ * z * diagGL t) * u := by
+  have hmul : twistedConj t g σ (k * z'⁻¹) = ((GeneralLinearGroup.diagonal t)⁻¹ * z *
+      GeneralLinearGroup.diagonal t) * u := by
     simp only [twistedConj, z', Subgroup.coe_mul, Subgroup.coe_inv, _root_.mul_inv_rev,
       MonoidHom.map_mul, MonoidHom.map_inv, hz, hl_eq]
     group
   rw [hmul]
-  have hz' : (diagGL t)⁻¹ * z * diagGL t ∈ conjI1 t j := by
+  have hz' : (GeneralLinearGroup.diagonal t)⁻¹ * z * GeneralLinearGroup.diagonal t ∈ conjI1 t j :=
+      by
     rw [← sub_add_cancel (j : ℤ) 1, conjI1_add_one_iff]
     simpa [mul_assoc] using hz_mem j (by omega)
   exact (conjI1 t j).mul_mem hz' (hu_mem j)
@@ -172,7 +178,7 @@ private lemma shift_twistedConj {t : m → Kˣ} {σ : K →+* K}
     ∃ k' : I1 K m, ∀ j : ℤ, -((a + 1 : ℕ) : ℤ) ≤ j → j ≤ b →
       twistedConj t g σ k' ∈ conjI1 t j := by
   let y : I1 K m :=
-    ⟨diagGL t * twistedConj t g σ k * (diagGL t)⁻¹, by
+    ⟨GeneralLinearGroup.diagonal t * twistedConj t g σ k * (GeneralLinearGroup.diagonal t)⁻¹, by
       simpa [conjI1_mem_iff] using hk 1 (by omega) (by omega)⟩
   refine ⟨k * y, fun j hj₀ hj ↦ ?_⟩
   have hy : (y : GL m K) ∈ conjI1 t j :=
@@ -186,7 +192,8 @@ private lemma exists_twistedConj_mem_conjI1 {t : m → Kˣ}
     (ht : Monotone fun i : m ↦ Valued.v (t i : K))
     {σ : K →+* K} (hσ : ∀ x : K, Valued.v (σ x) = Valued.v x)
     (hσ_surj : Function.Surjective σ)
-    {g : GL m K} (hg : g ∈ DoubleCoset.doubleCoset (diagGL t) (I1 K m) (I1 K m))
+    {g : GL m K} (hg : g ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal t) (I1 K m) (I1
+        K m))
     (a b : ℕ) :
     ∃ k : I1 K m, ∀ j : ℤ, -(a : ℤ) ≤ j → j ≤ b → twistedConj t g σ k ∈ conjI1 t j := by
   have htA : Monotone fun i : m ↦ (valSubring K).valuation (t i : K) := fun i j hij ↦
@@ -244,7 +251,7 @@ theorem exists_inv_mul_mul_map_eq_diagGL_mul [MulArchimedean Γ₀ˣ]
     {t : m → Kˣ} (ht : StrictMono fun i : m ↦ Valued.v (t i : K))
     (σ : K →+* K) (hσ : ∀ x : K, Valued.v (σ x) = Valued.v x) (hσ_surj : Function.Surjective σ)
     {g : GL m K}
-    (hg : g ∈ DoubleCoset.doubleCoset (diagGL t)
+    (hg : g ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal t)
       ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
       ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
@@ -252,9 +259,9 @@ theorem exists_inv_mul_mul_map_eq_diagGL_mul [MulArchimedean Γ₀ˣ]
     ∃ k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)),
       ∃ d : m → Kˣ,
-        diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        GeneralLinearGroup.diagonal d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K)) ∧
-        k⁻¹ * g * GeneralLinearGroup.map σ k = diagGL (t * d) := by
+        k⁻¹ * g * GeneralLinearGroup.map σ k = GeneralLinearGroup.diagonal (t * d) := by
   have : CompactSpace (I1 K m) := isCompact_iff_compactSpace.mp isCompact_map_iwahoriOne
   choose f hf using exists_twistedConj_mem_conjI1 ht.monotone hσ hσ_surj hg
   obtain ⟨k, hk⟩ : ∃ k : I1 K m, ClusterPt k (atTop.map fun n ↦ f n n) :=
@@ -263,13 +270,15 @@ theorem exists_inv_mul_mul_map_eq_diagGL_mul [MulArchimedean Γ₀ˣ]
     Continuous.generalLinearGroup_map (Valued.continuous_of_valuation_eq hσ)
   have h_all (j : ℤ) : twistedConj t g σ k ∈ conjI1 t j := by
     have h_cont : Continuous fun x : I1 K m ↦
-        diagGL (t ^ j) * twistedConj t g σ x * (diagGL (t ^ j))⁻¹ := by
+        GeneralLinearGroup.diagonal (t ^ j) * twistedConj t g σ x *
+            (GeneralLinearGroup.diagonal (t ^ j))⁻¹ := by
       refine ((continuous_const.mul ?_).mul continuous_const)
       exact continuous_const.mul ((continuous_subtypeVal.inv.mul continuous_const).mul
         (hmap.comp continuous_subtypeVal))
     have h_closed : IsClosed (twistedConj t g σ ⁻¹' conjI1 t j) := by
       have hpre : twistedConj t g σ ⁻¹' conjI1 t j =
-          (fun x : I1 K m ↦ diagGL (t ^ j) * twistedConj t g σ x * (diagGL (t ^ j))⁻¹) ⁻¹'
+          (fun x : I1 K m ↦ GeneralLinearGroup.diagonal (t ^ j) * twistedConj t g σ x *
+              (GeneralLinearGroup.diagonal (t ^ j))⁻¹) ⁻¹'
             (I1 K m : Set (GL m K)) := by
         ext x; exact conjI1_mem_iff
       rw [hpre]
@@ -283,9 +292,9 @@ theorem exists_inv_mul_mul_map_eq_diagGL_mul [MulArchimedean Γ₀ˣ]
     have hlt := hX_diag i
     simp [h0] at hlt
   let d (i : m) : Kˣ := Units.mk0 ((twistedConj t g σ k : Matrix m m K) i i) (h_unit i)
-  have hX : diagGL d = twistedConj t g σ k := by
+  have hX : GeneralLinearGroup.diagonal d = twistedConj t g σ k := by
     apply Units.ext
-    rw [diagGL_coe]
+    rw [GeneralLinearGroup.coe_diagonal_apply]
     exact (isDiag_of_forall_mem_conjI1 ht.injective h_all).diagonal_diag
   refine ⟨k, k.prop, d, ?_, ?_⟩
   · rw [diagGL_mem_map_iwahoriOne_iff]
@@ -301,18 +310,20 @@ theorem exists_twisted_conj_diagGL_and_twistedNorm_conj {K Γ₀ m : Type*} [Fie
     [CompactSpace (Valued.v (R := K)).valuationSubring] [Fintype m] [LinearOrder m]
     {σ : K →+* K} {p : ℕ} (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) (hσ : σ ^ p = 1)
     (hp : 0 < p) {t : m → Kˣ} (ht_mono : StrictMono fun i : m ↦ Valued.v (t i : K))
-    {δ : GL m K} (hδ : δ ∈ DoubleCoset.doubleCoset (diagGL t)
+    {δ : GL m K} (hδ : δ ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal t)
       ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
       ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))) :
     ∃ k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)),
-      ∃ d : m → Kˣ, diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      ∃ d : m → Kˣ, GeneralLinearGroup.diagonal d ∈ (iwahoriOne m (Valued.v
+          (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K)) ∧
-        k⁻¹ * δ * GeneralLinearGroup.map σ k = diagGL (t * d) ∧
+        k⁻¹ * δ * GeneralLinearGroup.map σ k = GeneralLinearGroup.diagonal (t * d) ∧
         k⁻¹ * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p δ * k =
-          MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL (t * d)) := by
+          MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p
+              (GeneralLinearGroup.diagonal (t * d)) := by
   have hσ_surj : Function.Surjective σ := Function.RightInverse.surjective (g := ⇑(σ ^ (p - 1)))
     fun y ↦ by
       rw [← RingHom.comp_apply, ← RingHom.mul_def, ← pow_succ', Nat.sub_add_cancel hp, hσ,

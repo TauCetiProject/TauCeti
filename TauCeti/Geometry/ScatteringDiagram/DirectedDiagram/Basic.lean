@@ -22,7 +22,9 @@ Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 The label mask comes from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Uniqueness.lean`
-at the same commit (original copyright 2026 Mei contributors).
+at the same commit (original copyright 2026 Mei contributors). The disjoint union
+`DirectedDiagram.sum` follows the append construction of
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean` at the same commit.
 -/
 
 public section
@@ -114,6 +116,24 @@ def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
 theorem ofFinite_wall [Finite ι] (wall : ι → DirectedWall (d := d) h H) (j : ι) :
     (ofFinite wall).wall j = wall j := (rfl)
 
+/-- The disjoint union of two directed diagrams. -/
+def sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) : DirectedDiagram (d := d) h H (ι ⊕ κ) where
+  wall := Sum.elim D.wall E.wall
+  finite_active k := finite_preimage_inl_and_inr.mp ⟨D.finite_active k, E.finite_active k⟩
+
+/-- Left indices of the disjoint union keep the first diagram's walls. -/
+@[simp]
+theorem sum_wall_inl {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (j : ι) :
+    (D.sum E).wall (Sum.inl j) = D.wall j := (rfl)
+
+/-- Right indices of the disjoint union keep the second diagram's walls. -/
+@[simp]
+theorem sum_wall_inr {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (j : κ) :
+    (D.sum E).wall (Sum.inr j) = E.wall j := (rfl)
+
 /-- The indices whose labels are nonidentity at order `k`. -/
 def active (k : ℕ) : Set ι :=
   Function.mulSupport (fun j => projection k (D.wall j).label)
@@ -175,6 +195,12 @@ theorem active_mono : Monotone D.active := by
 
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
+
+/-- The affine span of each active support is a proper subspace. -/
+theorem affineSpan_levelSupport_ne_top (k : ℕ) (j : D.active k) :
+    affineSpan ℝ (D.levelSupport k j) ≠ ⊤ :=
+  (affineSpan ℝ (D.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
+    (D.wall j).finrank_direction_add_one
 
 /-- The real conormal of an active wall at a given cutoff. -/
 abbrev levelNormal (k : ℕ) (j : D.active k) : V →ₗ[ℝ] ℝ :=
@@ -348,11 +374,24 @@ private theorem exists_levelPathProduct_eq_one_of_ball (k : ℕ) {a : V} {r : �
     (fun j => (D.wall j).isConvexPolyhedron) (fun j => (D.wall j).finrank_direction_add_one)
     Metric.isOpen_ball (fun z hz j _ => hoff z hz j) ((convex_ball a r).segment_subset hx hy)
 
-private theorem exists_levelTransportShift {κ μ : Type*}
-    (E : DirectedDiagram (d := d) h H κ) (F : DirectedDiagram (d := d) h H μ)
+/-- Equal diagrams give equal finite transport on paths with the same vertex values. -/
+theorem levelPathProduct_eq_of_map_vertices_eq {A B : DirectedDiagram (d := d) h H ι}
+    (hAB : A = B) {k : ℕ}
+    {u v : WallComplement (A.levelSupport k)} {u' v' : WallComplement (B.levelSupport k)}
+    (q : AdmissiblePLPath u v) (r : AdmissiblePLPath u' v')
+    (hqr : q.vertices.map WallComplement.val = r.vertices.map WallComplement.val) :
+    A.levelPathProduct k q = B.levelPathProduct k r := by
+  subst hAB; rw [levelPathProduct_def, levelPathProduct_def]
+  exact Quiver.Path.wallPathProduct_eq_of_map_vertices_eq _ _ _ q r hqr
+
+/-- Two coincident endpoints can be moved off any finite family of proper affine spans
+while preserving both finite-order transports. -/
+theorem exists_levelTransportShift {κ μ : Type*} [Finite κ]
+    (W : κ → Set V) (hne : ∀ j, affineSpan ℝ (W j) ≠ ⊤)
+    (F : DirectedDiagram (d := d) h H μ)
     (k : ℕ) (x : WallComplement (D.levelSupport k)) (x' : WallComplement (F.levelSupport k))
     (hx : x.val = x'.val) :
-    ∃ (z : WallComplement (E.levelSupport k)) (u : WallComplement (D.levelSupport k))
+    ∃ (z : WallComplement W) (u : WallComplement (D.levelSupport k))
       (v : WallComplement (F.levelSupport k))
       (p : AdmissiblePLPath x u) (q : AdmissiblePLPath x' v),
       u.val = z.val ∧ z.val = v.val ∧ D.levelPathProduct k p = 1 ∧ F.levelPathProduct k q = 1 := by
@@ -365,9 +404,7 @@ private theorem exists_levelTransportShift {κ μ : Type*}
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x.val hxU
   let := h.finiteDimensional
   obtain ⟨z, hz, hzE⟩ := AffineSubspace.exists_dist_lt_genericLocus
-    (fun j => affineSpan ℝ (E.levelSupport k j))
-    (fun j => (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-      (E.wall j).finrank_direction_add_one) x.val hr
+    (fun j => affineSpan ℝ (W j)) hne x.val hr
   have hD (a : V) (ha : a ∈ Metric.ball x.val r) (j : D.active k) :
       a ∉ D.levelSupport k j := mem_iInter.mp (hball ha).1 j
   have hF (a : V) (ha : a ∈ Metric.ball x.val r) (j : F.active k) :
@@ -389,8 +426,11 @@ theorem LevelTransportEquiv.trans {κ μ : Type*} {k : ℕ}
     D.LevelTransportEquiv F k := by
   apply (D.levelTransportEquiv_iff F k).mpr
   intro x y x' y' p q hx hy
-  obtain ⟨a, _, _, pa, qa, hDa, hFa, hpa, hqa⟩ := D.exists_levelTransportShift E F k x x' hx
-  obtain ⟨b, _, _, pb, qb, hDb, hFb, hpb, hqb⟩ := D.exists_levelTransportShift E F k y y' hy
+  have hne := E.affineSpan_levelSupport_ne_top k
+  obtain ⟨a, _, _, pa, qa, hDa, hFa, hpa, hqa⟩ :=
+    D.exists_levelTransportShift (E.levelSupport k) hne F k x x' hx
+  obtain ⟨b, _, _, pb, qb, hDb, hFb, hpb, hqb⟩ :=
+    D.exists_levelTransportShift (E.levelSupport k) hne F k y y' hy
   obtain ⟨r⟩ := E.exists_levelPath k a b
   have hleft := (D.levelTransportEquiv_iff E k).mp hDE ((pa.reverse.comp p).comp pb) r hDa hDb
   have hright := (E.levelTransportEquiv_iff F k).mp hEF r ((qa.reverse.comp q).comp qb) hFa hFb

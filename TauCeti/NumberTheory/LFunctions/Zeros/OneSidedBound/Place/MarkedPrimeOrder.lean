@@ -28,6 +28,7 @@ public section
 
 open NumberField
 open scoped NumberField
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -59,7 +60,7 @@ theorem inertiaDeg_baseField_eq_two_of_legendreSym_eq_neg_one (P : Parameters) {
   have hp := P.prime_of_legendreSym_eq_neg_one hinert
   let : Fact p.Prime := ⟨hp⟩
   have hχ : Multiquadratic.fundamentalDiscriminantChar (NumberField.discr P.baseField)
-      (Multiquadratic.isFundamentalDiscr_discr P.finrank_baseField) p = -1 := by
+      (@isFundamentalDiscr_discr P.baseField _ _ ⟨P.finrank_baseField⟩) p = -1 := by
     simpa only [Int.cast_natCast] using
       (P.fundamentalDiscriminantChar_discr_baseField_eq_legendreSym p).trans hinert
   rw [← Multiquadratic.span_natCast_eq_of_fundamentalDiscriminantChar_discr_eq_neg_one

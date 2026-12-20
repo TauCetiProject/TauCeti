@@ -45,6 +45,7 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 ## Main definitions
 
 * `TauCeti.IsWeilNumber q n α`: `α` is a Weil `q`-number of weight `n`.
+* `TauCeti.weilWeight q α`: the weight of a Weil `q`-number, `0` on other elements.
 
 ## Main results
 
@@ -69,8 +70,16 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
 * `TauCeti.isWeilNumber_pow_iff`: `α` is a Weil `q`-number of weight `n` if and only if `α ^ r`
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
+* `TauCeti.IsWeilNumber.weilWeight_eq`: a Weil number of weight `n` has weight `n`;
+  `TauCeti.weilWeight_inv`, `TauCeti.weilWeight_mul`, `TauCeti.weilWeight_pow`: the weight is
+  negated by inverses, additive on products of Weil numbers, and unchanged by passing from `α`
+  and `q` to `α ^ r` and `q ^ r`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
+* `TauCeti.norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero`: for `0 ≤ q` and `|t| = q + 1`, every
+  complex root of `X² - t X + q` has modulus `1` or `q`.
+* `TauCeti.exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt`: for `1 < q` and
+  `2 √q < |t| < q + 1`, the same quadratic has a real root `z` with `√q < |z| < q`.
 * `TauCeti.norm_eq_sqrt_of_im_add_div_eq_zero`: for `0 ≤ q` and `z ≠ 0`, if `z + q / z` is a real
   number in `[-2 √q, 2 √q]`, then `‖z‖ = √q`.
 * `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
@@ -368,6 +377,86 @@ theorem isWeilNumber_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   · exact iff_of_false (fun h ↦ hα (IsIntegral.of_pow (Nat.pos_of_ne_zero hr) h.isIntegral))
       fun h ↦ hα h.isIntegral
 
+/-! ### The weight of a Weil number -/
+
+section WeilWeight
+
+open Classical in
+/-- The *weight* of a Weil `q`-number `α`: the unique integer `n` such that `α` is a Weil
+`q`-number of weight `n` (`TauCeti.IsWeilNumber.unique`). It is `0` when `α` is not a Weil
+`q`-number of any weight. -/
+noncomputable def weilWeight (q : ℝ) (α : K) : ℤ :=
+  if h : ∃ n : ℤ, IsWeilNumber q n α then h.choose else 0
+
+/-- A Weil `q`-number of weight `n` has weight `n`. -/
+theorem IsWeilNumber.weilWeight_eq (h : IsWeilNumber q n α) : weilWeight q α = n := by
+  have h' : ∃ m : ℤ, IsWeilNumber q m α := ⟨n, h⟩
+  rw [weilWeight]
+  split_ifs
+  exact h'.choose_spec.unique h
+
+/-- An element that is not a Weil `q`-number of any weight has weight `0`. -/
+theorem weilWeight_eq_zero_of_not_exists (h : ¬∃ n : ℤ, IsWeilNumber q n α) :
+    weilWeight q α = 0 := by
+  rw [weilWeight]
+  split_ifs
+  rfl
+
+/-- An element is a Weil `q`-number of its weight exactly when it is a Weil `q`-number of some
+weight. -/
+theorem isWeilNumber_weilWeight_iff :
+    IsWeilNumber q (weilWeight q α) α ↔ ∃ n : ℤ, IsWeilNumber q n α :=
+  ⟨fun h ↦ ⟨_, h⟩, fun ⟨_, h⟩ ↦ h.weilWeight_eq ▸ h⟩
+
+/-- For an element that is a Weil `q`-number of some weight, being a Weil `q`-number of weight
+`n` means having weight `n`. -/
+theorem isWeilNumber_iff_weilWeight_eq (h : ∃ m : ℤ, IsWeilNumber q m α) :
+    IsWeilNumber q n α ↔ weilWeight q α = n :=
+  ⟨IsWeilNumber.weilWeight_eq, fun h' ↦ h' ▸ isWeilNumber_weilWeight_iff.mpr h⟩
+
+/-- The weight is invariant under field homomorphisms. -/
+@[simp]
+theorem weilWeight_map {F : Type*} [FunLike F K L] [RingHomClass F K L] (f : F) :
+    weilWeight q (f α) = weilWeight q α := by
+  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
+  · obtain ⟨n, hn⟩ := h
+    rw [hn.weilWeight_eq, ((isWeilNumber_map_iff f).mpr hn).weilWeight_eq]
+  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists]
+    simpa only [isWeilNumber_map_iff] using h
+
+/-- Relative to `q ≤ 1` there are no Weil `q`-numbers, so every weight is `0`. -/
+theorem weilWeight_of_le_one (hq : q ≤ 1) (α : K) : weilWeight q α = 0 :=
+  weilWeight_eq_zero_of_not_exists fun ⟨_, h⟩ ↦ hq.not_gt h.one_lt
+
+/-- The weight of `α⁻¹` is the negative of the weight of `α`. -/
+@[simp]
+theorem weilWeight_inv (α : K) : weilWeight q α⁻¹ = -weilWeight q α := by
+  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
+  · obtain ⟨n, hn⟩ := h
+    rw [hn.weilWeight_eq, hn.inv.weilWeight_eq]
+  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists, neg_zero]
+    rintro ⟨n, hn⟩
+    exact h ⟨-n, isWeilNumber_inv_iff.mp hn⟩
+
+/-- The weight of a product of Weil `q`-numbers is the sum of their weights. -/
+theorem weilWeight_mul (hα : ∃ n : ℤ, IsWeilNumber q n α) (hβ : ∃ n : ℤ, IsWeilNumber q n β) :
+    weilWeight q (α * β) = weilWeight q α + weilWeight q β := by
+  obtain ⟨n, hn⟩ := hα
+  obtain ⟨m, hm⟩ := hβ
+  rw [hn.weilWeight_eq, hm.weilWeight_eq, (hn.mul hm).weilWeight_eq]
+
+/-- The weight of `α ^ r` relative to `q ^ r` is the weight of `α` relative to `q`, for `r ≠ 0`
+and `0 ≤ q`. -/
+theorem weilWeight_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) (α : K) :
+    weilWeight (q ^ r) (α ^ r) = weilWeight q α := by
+  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
+  · obtain ⟨n, hn⟩ := h
+    rw [hn.weilWeight_eq, ((isWeilNumber_pow_iff hr hq).mpr hn).weilWeight_eq]
+  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists]
+    simpa only [isWeilNumber_pow_iff hr hq] using h
+
+end WeilWeight
+
 /-- A complex root of `X² - t X + q` with `t` real and `t² ≤ 4 q` has absolute value `√q`. -/
 theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 ≤ 4 * q)
     (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = √q := by
@@ -387,6 +476,36 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 �
       subst hx
       linear_combination -hre
   rw [Complex.norm_def, hnorm]
+
+/-- A complex root of `X² - t X + q` with `0 ≤ q` and `|t| = q + 1` has absolute value `1`
+or `q`. -/
+theorem norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero (hq : 0 ≤ q) {z : ℂ} {t : ℝ}
+    (ht : |t| = q + 1) (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = 1 ∨ ‖z‖ = q := by
+  -- `X² ∓ (q + 1) X + q = (X ∓ 1) (X ∓ q)`
+  rcases eq_or_eq_neg_of_abs_eq ht with rfl | rfl
+  · have h : (z - 1) * (z - q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h <;> simp [sub_eq_zero.1 h, abs_of_nonneg hq]
+  · have h : (z + 1) * (z + q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h <;> simp [eq_neg_of_add_eq_zero_left h, abs_of_nonneg hq]
+
+/-- If `1 < q` and `2 √q < |t| < q + 1`, then `X² - t X + q` has a real root `z` with
+`√q < |z| < q`. -/
+theorem exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt (hq : 1 < q) {t : ℝ}
+    (hlo : 2 * √q < |t|) (hhi : |t| < q + 1) :
+    ∃ z : ℝ, z ^ 2 - t * z + q = 0 ∧ √q < |z| ∧ |z| < q := by
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  -- the larger root `(|t| + √(t² - 4 q)) / 2` of `X² - |t| X + q` lies in `(√q, q)`
+  obtain ⟨z, hz, hlo', hhi'⟩ : ∃ z : ℝ, z ^ 2 - |t| * z + q = 0 ∧ √q < z ∧ z < q := by
+    have hd := Real.sq_sqrt (by nlinarith [Real.sq_sqrt hq0.le, Real.sqrt_nonneg q] :
+      0 ≤ |t| ^ 2 - 4 * q)
+    have hlt : √(|t| ^ 2 - 4 * q) < 2 * q - |t| :=
+      (Real.sqrt_lt' (by linarith)).2 (by nlinarith [mul_pos hq0 (sub_pos.2 hhi)])
+    exact ⟨(|t| + √(|t| ^ 2 - 4 * q)) / 2, by linear_combination hd / 4,
+      by linarith [Real.sqrt_nonneg (|t| ^ 2 - 4 * q)], by linarith⟩
+  have hz0 : |z| = z := abs_of_pos ((Real.sqrt_nonneg q).trans_lt hlo')
+  rcases abs_choice t with ht | ht
+  · refine ⟨z, by rwa [ht] at hz, ?_, ?_⟩ <;> rwa [hz0]
+  · refine ⟨-z, by rw [ht] at hz; linear_combination hz, ?_, ?_⟩ <;> rwa [abs_neg, hz0]
 
 /-- A nonzero complex number `z` such that `z + q / z` is a real number in `[-2 √q, 2 √q]` has
 absolute value `√q`, for `0 ≤ q`. -/

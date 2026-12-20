@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.Commute
 -- is what turns a centralizer order into a class size, and
 -- `ConjClasses.ncard_carrier_mk_of_mem_center` is what does it for a central element.
 public import TauCeti.Algebra.Group.Conj
--- `TauCeti.diagGL` and `TauCeti.diagonalTorus` occur in the statements below.
+-- `Matrix.GeneralLinearGroup.diagonal` and `TauCeti.diagonalTorus` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.GL2NonSplitTorus` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
@@ -166,7 +166,7 @@ semisimple element of `GL₂`**: a diagonal matrix with distinct entries is then
 `TauCeti.diagonalTorus k 2` is the split maximal torus, and the theorem says that the centralizer
 of the element is the maximal torus containing it. -/
 theorem centralizer_diagGL (ht : t 0 ≠ t 1) :
-    Subgroup.centralizer {diagGL t} = diagonalTorus k 2 := by
+    Subgroup.centralizer {GeneralLinearGroup.diagonal t} = diagonalTorus k 2 := by
   apply centralizer_diagGL_of_injective
   intro i j hij
   fin_cases i <;> fin_cases j <;> simp_all
@@ -179,7 +179,7 @@ variable {F : Type*} [Field F] {t : Fin 2 → Fˣ}
 elements the split torus has `(q - 1)²` elements, one invertible scalar per diagonal entry.  No
 finiteness is assumed: over an infinite field both sides vanish. -/
 theorem natCard_centralizer_diagGL (ht : t 0 ≠ t 1) :
-    Nat.card (Subgroup.centralizer {diagGL t}) = (Nat.card F - 1) ^ 2 := by
+    Nat.card (Subgroup.centralizer {GeneralLinearGroup.diagonal t}) = (Nat.card F - 1) ^ 2 := by
   rw [centralizer_diagGL ht, natCard_diagonalTorus]
 
 end SplitTorus
@@ -206,7 +206,8 @@ private theorem card_sub_one_mul_card_pos : 0 < (Fintype.card F - 1) * Fintype.c
 /-- **The size of a split regular semisimple conjugacy class of `GL₂(𝔽_q)`**: it is
 `q (q + 1) = [GL₂(𝔽_q) : T]` for the split torus `T`. -/
 theorem ncard_carrier_mk_diagGL {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
-    (ConjClasses.mk (diagGL t)).carrier.ncard = Fintype.card F * (Fintype.card F + 1) := by
+    (ConjClasses.mk (GeneralLinearGroup.diagonal t)).carrier.ncard = Fintype.card F *
+        (Fintype.card F + 1) := by
   rw [ConjClasses.ncard_carrier_mk]
   refine index_eq_of_natCard_eq_mul card_sub_one_sq_pos ?_
     ((natCard_GL_fin_two F).trans (by rw [Nat.card_eq_fintype_card]))

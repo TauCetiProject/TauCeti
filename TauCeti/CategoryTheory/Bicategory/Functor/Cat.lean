@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import TauCeti.CategoryTheory.Center.Basic
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Components of the comparison isomorphisms of `Cat`-valued pseudofunctors
@@ -34,6 +35,8 @@ cell component at the image of the point, up to boundary equalities.
   arbitrary `fg` equal to `f ≫ 𝟙 _`.
 * `CategoryTheory.Pseudofunctor.map_map_eq_catCenter_app`: if `F.map fg` sends an endomorphism to
   the component of a central element, so does `F.map f` followed by `F.map g`.
+* `CategoryTheory.PrelaxFunctor.map₂_inv_toNatTrans_heq`: heterogeneous equality transport for
+  the inverse of a `2`-isomorphism under a `Cat`-valued prelax functor.
 -/
 
 public section
@@ -113,3 +116,28 @@ theorem map₂_whiskerLeft_app_heq (F : StrictPseudofunctor B Cat.{v', u'})
   rfl
 
 end CategoryTheory.StrictPseudofunctor
+
+namespace CategoryTheory.PrelaxFunctor
+
+open Bicategory
+
+variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- For a `Cat`-valued prelax functor `Φ`, if the image of a `2`-isomorphism's forward morphism
+(identified heterogeneously with `τ`) agrees heterogeneously with `e.hom` across endpoint
+functor equalities, then the image of its inverse agrees heterogeneously with `e.inv`. -/
+theorem map₂_inv_toNatTrans_heq
+    (Φ : PrelaxFunctor B Cat.{v', u'})
+    {X Y : B} {a b a' b' : X ⟶ Y}
+    (ha : a = a') (hb : b = b') (c : a ≅ b) (τ : a' ⟶ b') (hτ : HEq c.hom τ)
+    {F₁ F₂ : Φ.obj X ⥤ Φ.obj Y}
+    (hF₁ : (Φ.map a').toFunctor = F₁) (hF₂ : (Φ.map b').toFunctor = F₂)
+    (e : F₁ ≅ F₂) (hf : HEq (Φ.map₂ τ).toNatTrans e.hom) :
+    HEq (Φ.map₂ c.inv).toNatTrans e.inv := by
+  subst ha hb
+  obtain rfl := eq_of_heq hτ
+  exact Iso.inv_heq_of_hom_heq (I := Unit) (D := fun _ => Φ.obj X ⥤ Φ.obj Y)
+    (i := ()) (j := ())
+    (Cat.Hom.toNatIso (Φ.map₂Iso c)) e rfl (heq_of_eq hF₁) (heq_of_eq hF₂) hf
+
+end CategoryTheory.PrelaxFunctor

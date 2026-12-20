@@ -23,14 +23,17 @@ state space preserves the hitting time of a singleton. In discrete time, a proce
 target at time `m` hits it after time `m` exactly when it hits it after time `m + 1`
 (`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
 (`MeasureTheory.hittingBtwn_succ_of_notMem`). The event `MeasureTheory.firstCrossingSet` that a
-process indexed by `ℕ` first reaches a height at a given time is measurable at that time for an
-adapted process, and these events are pairwise disjoint and cover the event that the height is
-reached by a given time (`MeasureTheory.biUnion_firstCrossingSet`). The hitting time
+process first reaches a height at a given time is measurable at that time for an adapted process
+with countable time, and on linearly ordered time these events are pairwise disjoint. On `ℕ` they
+cover the event that the height is reached by a given time
+(`MeasureTheory.biUnion_firstCrossingSet`). The hitting time
 `Function.hittingBtwn` of a set between two times depends only on the path at the times in
-between (`MeasureTheory.hittingBtwn_congr`). Stopping a process at its hitting time after time
-`n` of the set where its extended norm exceeds a level `a` (the infimum of the crossing times, which
-need not be attained in a general order) keeps the norm of the stopped value at each time `j`
-with `n ≤ j ≤ k` at most `a` or at most that of the stopped value at `k`
+between (`MeasureTheory.hittingBtwn_congr`). At a time `i ∈ [n, m]` at which the process lies in
+the target, the hitting time between `n` and `m` is `i` exactly when the process avoids the target
+at the times in `[n, i)` (`MeasureTheory.hittingBtwn_eq_iff_of_mem`). Stopping a process at its
+hitting time after time `n` of the set where its extended norm exceeds a level `a` (the infimum of
+the crossing times, which need not be attained in a general order) keeps the norm of the stopped
+value at each time `j` with `n ≤ j ≤ k` at most `a` or at most that of the stopped value at `k`
 (`MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`).
 
 Mathlib's attainment and stopping-time lemmas for `Function.hittingAfter` assume well-founded
@@ -61,6 +64,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   time.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
+* `MeasureTheory.hittingBtwn_eq_iff_of_mem`: the hitting time between `n` and `m` is a time
+  `i ∈ [n, m]` at which the process lies in the target exactly when it avoids the target before.
 * `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: at times `j` with `n ≤ j ≤ k`,
   the process stopped at its hitting time after `n` of norms above `a` is bounded in norm by the
   maximum of `a` and its stopped value at `k`.
@@ -69,6 +74,16 @@ It is a stopping time once the entrance events after `n` are measurable at their
 public section
 
 open scoped ENNReal
+
+/-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
+theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
+    [ConditionallyCompleteLattice ι] {x : ι → α} {B : Set α} {m n : ι}
+    (hmn : m ≤ n) (h : (n : WithTop ι) ≤ hittingAfter x B m) :
+    hittingAfter x B n = hittingAfter x B m := by
+  refine le_antisymm (le_hittingAfter ?_) (hittingAfter_start_monotone x B hmn)
+  intro t ht htB
+  have hnt := h.trans (hittingAfter_le_of_mem ht htB)
+  exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
 
 namespace MeasureTheory
 
@@ -112,6 +127,23 @@ theorem hittingBtwn_congr {u v : ι → Ω → β} {s : Set β} {n m : ι} {ω :
 
 end Congruence
 
+section ExactHit
+
+variable {ι Ω β : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι] {u : ι → Ω → β}
+  {s : Set β} {n m i : ι} {ω : Ω}
+
+/-- At a time `i ∈ [n, m]` at which the process lies in `s`, the hitting time of `s` between `n`
+and `m` is `i` exactly when the process avoids `s` at every time in `[n, i)`. -/
+theorem hittingBtwn_eq_iff_of_mem (hni : n ≤ i) (him : i ≤ m) (his : u i ω ∈ s) :
+    Function.hittingBtwn (u · ω) s n m = i ↔ ∀ j, n ≤ j → j < i → u j ω ∉ s := by
+  refine ⟨fun h j hnj hji ↦ Function.notMem_of_lt_hittingBtwn (f := (u · ω)) hnj (h ▸ hji),
+    fun h ↦ ?_⟩
+  refine le_antisymm (Function.hittingBtwn_le_of_mem' hni him his) (not_lt.1 fun hlt ↦ ?_)
+  exact h _ (Function.start_le_hittingBtwn (hni.trans him)) hlt
+    (Function.hittingBtwn_mem (f := (u · ω)) ⟨i, ⟨hni, him⟩, his⟩)
+
+end ExactHit
+
 section DiscreteTime
 
 variable {Ω β : Type*} {u : ℕ → Ω → β} {s : Set β} {m : ℕ} {ω : Ω}
@@ -150,19 +182,20 @@ end DiscreteTime
 
 section FirstCrossingSet
 
-variable {Ω β : Type*} {mΩ : MeasurableSpace Ω}
+variable {Ω ι β : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- The event that the process `X` reaches the height `ε` for the first time at time `j`. -/
-def firstCrossingSet [Preorder β] (X : ℕ → Ω → β) (ε : β) (j : ℕ) : Set Ω :=
+def firstCrossingSet [Preorder ι] [Preorder β] (X : ι → Ω → β) (ε : β) (j : ι) : Set Ω :=
   {ω | ε ≤ X j ω ∧ ∀ i < j, X i ω < ε}
 
 @[simp]
-theorem mem_firstCrossingSet [Preorder β] {X : ℕ → Ω → β} {ε : β} {j : ℕ} {ω : Ω} :
+theorem mem_firstCrossingSet [Preorder ι] [Preorder β] {X : ι → Ω → β} {ε : β} {j : ι} {ω : Ω} :
     ω ∈ firstCrossingSet X ε j ↔ ε ≤ X j ω ∧ ∀ i < j, X i ω < ε :=
   Iff.rfl
 
 /-- The first-crossing events at different times are disjoint. -/
-theorem pairwise_disjoint_firstCrossingSet [Preorder β] (X : ℕ → Ω → β) (ε : β) :
+theorem pairwise_disjoint_firstCrossingSet [LinearOrder ι] [Preorder β] (X : ι → Ω → β)
+    (ε : β) :
     Pairwise (Function.onFun Disjoint (firstCrossingSet X ε)) := by
   intro i j hij
   refine Set.disjoint_left.2 fun ω hi hj ↦ ?_
@@ -186,11 +219,11 @@ theorem biUnion_firstCrossingSet [LinearOrder β] (X : ℕ → Ω → β) (ε : 
     exact ⟨Nat.find hex, Nat.lt_succ_of_le ((Nat.find_min' hex h).trans hi), Nat.find_spec hex,
       fun i' hi' ↦ not_le.1 (Nat.find_min hex hi')⟩
 
-/-- For an adapted process, the event that it first reaches `ε` at time `j` is
-`ℱ j`-measurable. -/
-theorem Adapted.measurableSet_firstCrossingSet [LinearOrder β] [TopologicalSpace β]
-    [OrderClosedTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
-    {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → β} (hX : Adapted ℱ X) (ε : β) (j : ℕ) :
+/-- For an adapted process with countable time, the event that it first reaches `ε` at time `j`
+is `ℱ j`-measurable. -/
+theorem Adapted.measurableSet_firstCrossingSet [Preorder ι] [Countable ι] [LinearOrder β]
+    [TopologicalSpace β] [ClosedIciTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {ℱ : Filtration ι mΩ} {X : ι → Ω → β} (hX : Adapted ℱ X) (ε : β) (j : ι) :
     MeasurableSet[ℱ j] (firstCrossingSet X ε j) := by
   simp only [firstCrossingSet, Set.ofPred_and, Set.ofPred_forall]
   exact (hX j measurableSet_Ici).inter <| MeasurableSet.iInter fun i ↦

@@ -49,6 +49,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
 
 * `Matrix.degreeOf_det_le_sum`: the partial degree of a determinant is bounded by
   the sum of the column-wise partial-degree bounds.
+* `Matrix.isHomogeneous_det`: the determinant of a matrix with entries homogeneous of degree `k`
+  is homogeneous of degree `Fintype.card n * k`.
 * `Matrix.isHomogeneous_det_mvPolynomialX`, `Matrix.totalDegree_det_mvPolynomialX` and
   `Matrix.totalDegree_det_mvPolynomialX_sub_one`: the generic determinant is homogeneous of
   degree `Fintype.card n`, and over a nontrivial ring both it and, for `n` nonempty, `det - 1`
@@ -57,7 +59,14 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   matrix is nonzero for `n` nonempty.
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
+* `Matrix.eval_mvPolynomialX_pow_apply`: the entries of `Z ^ k` are evaluations of the entries
+  of the `k`-th power of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
+* `Matrix.map_rename_sigmaMk_submatrix_mvPolynomialX`: renaming a submatrix of `mvPolynomialX`
+  into the `τ`-th place of a multi-place polynomial ring yields the matrix of entries
+  `X ⟨τ, r i, c j⟩`.
+* `AlgHom.map_det_map_C_mul`: applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S`
+  to `det (ξ.map C * Y)` yields `det (ξ.map (algebraMap R S) * Y.map φ)`.
 * `Matrix.det_submatrix_mvPolynomialX_eq_sum_monomial`: the monomial expansion of a generic minor.
   For the full determinant, each support exponent comes from a column permutation, so the support
   has at most factorial size.
@@ -99,18 +108,22 @@ theorem degreeOf_det_le_sum (A : Matrix n n (MvPolynomial σ R)) (i : σ) (e : n
     _ ≤ ∑ l, (A (p l) l).degreeOf i := degreeOf_prod_le i univ _
     _ ≤ ∑ l, e l := Finset.sum_le_sum fun l _ ↦ hA (p l) l
 
+/-- The determinant of a matrix with entries homogeneous of degree `k` is homogeneous of
+degree `Fintype.card n * k`. -/
+theorem isHomogeneous_det {k : ℕ} (M : Matrix n n (MvPolynomial σ R))
+    (hM : ∀ i j, (M i j).IsHomogeneous k) :
+    M.det.IsHomogeneous (Fintype.card n * k) := by
+  rw [det_apply']
+  apply IsHomogeneous.sum
+  intro s _
+  have hp := IsHomogeneous.prod Finset.univ (fun i ↦ M (s i) i) (fun _ ↦ k)
+    (fun i _ ↦ hM (s i) i)
+  simpa using hp.C_mul ((Equiv.Perm.sign s : ℤ) : R)
+
 /-- The generic determinant of an `n × n` matrix is homogeneous of degree `Fintype.card n`. -/
 theorem isHomogeneous_det_mvPolynomialX :
     (mvPolynomialX n n R).det.IsHomogeneous (Fintype.card n) := by
-  rw [det_apply]
-  refine IsHomogeneous.sum _ _ _ fun σ _ ↦ ?_
-  have h : (∏ i, mvPolynomialX n n R (σ i) i).IsHomogeneous (Fintype.card n) := by
-    simpa using IsHomogeneous.prod univ (fun i ↦ mvPolynomialX n n R (σ i) i) (fun _ ↦ 1)
-      fun i _ ↦ isHomogeneous_X R (σ i, i)
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hσ | hσ
-  · rwa [hσ, one_smul]
-  · rw [hσ, Units.neg_smul, one_smul]
-    exact h.neg
+  simpa using isHomogeneous_det (mvPolynomialX n n R) (k := 1) fun i j ↦ isHomogeneous_X R (i, j)
 
 /-- Over a nontrivial ring, the generic determinant of an `n × n` matrix has total degree
 `Fintype.card n`. -/
@@ -186,6 +199,15 @@ theorem aeval_det_submatrix_pow_mvPolynomialX [Fintype n] [DecidableEq n] (Z : M
     (mvPolynomialX_mapMatrix_aeval R Z)
 
 end Minors
+
+/-- Evaluating the entries of a power of the generic matrix `Matrix.mvPolynomialX n n R` at a
+matrix `Z` gives the entries of the same power of `Z`. -/
+@[simp]
+theorem eval_mvPolynomialX_pow_apply {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (Z : Matrix n n R) (k : ℕ) (a b : n) :
+    eval (fun p ↦ Z p.1 p.2) ((mvPolynomialX n n R ^ k) a b) = (Z ^ k) a b := by
+  rw [← map_apply (f := eval _), ← RingHom.mapMatrix_apply, map_pow,
+    mvPolynomialX_mapMatrix_eval]
 
 section Leibniz
 
@@ -272,13 +294,13 @@ private theorem toLex_sum_single_lt {r : ι → m} {c : ι → n} (hr : StrictMo
     · simp [Prod.Lex.toLex_le_toLex, hr hi]
   rw [Finsupp.Lex.lt_iff]
   refine ⟨toLex (r j₀, c j₀), fun w hw ↦ ?_, ?_⟩
-  · simp only [ofLex_toLex, Finset.sum_apply']
+  · simp only [ofLex_toLex, sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     by_cases hi : i < j₀
     · rw [hfix i hi]
     · obtain ⟨h₁, h₂⟩ := hge i (not_lt.1 hi)
       rw [Finsupp.single_eq_of_ne (hw.trans_le h₁).ne, Finsupp.single_eq_of_ne (hw.trans_le h₂).ne]
-  · simp only [ofLex_toLex, Finset.sum_apply']
+  · simp only [ofLex_toLex, sum_apply]
     -- The variable `(r j₀, c j₀)` occurs on the diagonal but not in the term of `σ`.
     rw [Finset.sum_eq_zero fun i _ ↦ Finsupp.single_eq_of_ne fun h ↦ ?_]
     · exact (Finset.single_le_sum (f := fun i ↦ Finsupp.single (toLex (r i, c i)) 1 _)
@@ -300,7 +322,7 @@ private theorem coeff_rename_toLex_det_submatrix_mvPolynomialX {r : ι → m} {c
         ∑ i, Finsupp.single (toLex (r i, c i)) 1 :=
       fun h ↦ (toLex_sum_single_lt hr hc hσ).ne (congrArg toLex h)
     rw [AddMonoidAlgebra.coeff_smul_apply, coeff_monomial]
-    simp [h]
+    simp [h.symm]
   · simp
 
 variable [WellFoundedGT (m ×ₗ n)]
@@ -316,7 +338,7 @@ private theorem le_of_mem_support_rename_toLex_det_submatrix_mvPolynomialX {r : 
   rw [AddMonoidAlgebra.coeff_smul_apply, coeff_monomial] at hσ
   obtain rfl : ∑ i, Finsupp.single (toLex (r i, c (σ i))) 1 = a := by
     by_contra h
-    simp [h] at hσ
+    simp [Ne.symm h] at hσ
   rw [lex_le_iff]
   rcases eq_or_ne σ 1 with rfl | hσ₁
   · simp
@@ -361,4 +383,29 @@ theorem leadingTerm_rename_toLex_det_submatrix_mvPolynomialX {r : ι → m} {c :
 
 end LeadingTerm
 
+/-- Renaming a submatrix of the generic matrix `mvPolynomialX (m τ) (n τ) R` into the `τ`-th place
+of a multi-place polynomial ring gives the matrix with entries `X ⟨τ, r i, c j⟩`. -/
+@[simp]
+theorem map_rename_sigmaMk_submatrix_mvPolynomialX {R Φ : Type*} [CommSemiring R]
+    {m n : Φ → Type*} {k l : Type*} {τ : Φ} (r : l → m τ) (c : k → n τ) :
+    ((mvPolynomialX (m τ) (n τ) R).submatrix r c).map
+        (rename (Sigma.mk (β := fun τ ↦ m τ × n τ) τ)) =
+      Matrix.of fun i j ↦ (X ⟨τ, r i, c j⟩ : MvPolynomial (Σ τ, m τ × n τ) R) := by
+  ext i j
+  simp [mvPolynomialX_apply]
+
 end Matrix
+
+/-- Applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S` to the determinant of
+`ξ.map C * Y` yields the determinant of `ξ.map (algebraMap R S) * Y.map φ`. -/
+@[simp]
+theorem AlgHom.map_det_map_C_mul {R S σ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {m p : Type*} [Fintype m] [Fintype p] [DecidableEq p]
+    (φ : MvPolynomial σ R →ₐ[R] S) (ξ : Matrix p m R) (Y : Matrix m p (MvPolynomial σ R)) :
+    φ (ξ.map MvPolynomial.C * Y).det = (ξ.map (algebraMap R S) * Y.map φ).det := by
+  rw [AlgHom.map_det]
+  congr 1
+  simp only [AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map]
+  congr 1
+  ext i j
+  simp

@@ -9,22 +9,28 @@ public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.WeightedGeometricMean
 
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # The weighted geometric mean of matrices
 
 For a positive definite first argument and a positive semidefinite second argument, the
-determinant of the weighted geometric mean is the weighted product of the determinants.
+determinant of the weighted geometric mean is the weighted product of the determinants. On the
+commuting tensor pair `1 ⊗ₖ B`, `A ⊗ₖ 1`, the weighted geometric mean is the Kronecker product
+of real powers `A ^ p ⊗ₖ B ^ (1 - p)`.
 
 ## Main results
 
 * `Matrix.PosDef.wgm_eq_rpow_mul_rpow`: the usual product formula for commuting arguments.
 * `Matrix.PosDef.det_wgm`: determinant of the weighted geometric mean.
+* `Matrix.PosDef.wgm_one_kronecker_kronecker_one`: the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` of
+  positive definite matrices has weighted geometric mean `A ^ p ⊗ₖ B ^ (1 - p)`.
 -/
 
 public section
@@ -111,5 +117,20 @@ theorem PosDef.det_wgm (hA : A.PosDef) (hB : B.PosSemidef) (t : ℝ) :
     hA.posSemidef.det_sqrt_mul_mul_sqrt, hXpos.det_rpow, hXr, ← hAr, ← RCLike.ofReal_mul]
   simp only [RCLike.ofReal_re]
   exact_mod_cast Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t hAd
+
+open scoped Kronecker in
+/-- **The commuting perspective at a tensor pair.** For positive definite `A` and `B`, the
+weighted geometric mean of the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` is
+`A ^ p ⊗ₖ B ^ (1 - p)`. -/
+theorem PosDef.wgm_one_kronecker_kronecker_one {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] {A : Matrix ι ι 𝕜} {B : Matrix κ κ 𝕜} (hA : A.PosDef)
+    (hB : B.PosDef) (p : ℝ) :
+    wgm p ((1 : Matrix ι ι 𝕜) ⊗ₖ B) (A ⊗ₖ (1 : Matrix κ κ 𝕜)) =
+      cfc (fun x : ℝ ↦ x ^ p) A ⊗ₖ cfc (fun x : ℝ ↦ x ^ (1 - p)) B := by
+  have hD : ((1 : Matrix ι ι 𝕜) ⊗ₖ B).PosDef := PosDef.one.kronecker hB
+  have hC : (A ⊗ₖ (1 : Matrix κ κ 𝕜)).PosSemidef := (hA.kronecker PosDef.one).posSemidef
+  rw [hD.wgm_eq_rpow_mul_rpow hC (commute_kronecker_one_one_kronecker A B).symm p,
+    CFC.rpow_eq_cfc_real hD.posSemidef.nonneg, CFC.rpow_eq_cfc_real hC.nonneg, cfc_one_kronecker,
+    cfc_kronecker_one, ← mul_kronecker_mul, one_mul, mul_one]
 
 end Matrix

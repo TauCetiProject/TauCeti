@@ -74,7 +74,7 @@ theorem singularValue_le_of_pairwise_inner_eq_zero
   have hV : Module.rank 𝕜 V ≤ n :=
     (rank_span_finset_le _).trans (by exact_mod_cast Finset.card_image_le.trans hs)
   refine (T.singularValue_le_nnnorm_comp_orthogonal hV).trans ?_
-  refine NNReal.coe_le_coe.mp (ContinuousLinearMap.opNorm_le_bound _ c.property fun x ↦ ?_)
+  refine NNReal.coe_le_coe.mp (ContinuousLinearMap.opNorm_le_bound _ c.val_nonneg fun x ↦ ?_)
   -- The coordinates of `x ∈ (span {bᵢ | i ∈ s})ᗮ` vanish on `s`.
   have hx : ∀ i ∈ (s : Set ι), ⟪b i, (x : E)⟫_𝕜 = 0 := fun i hi ↦
     (Submodule.mem_orthogonal _ _).mp x.property _

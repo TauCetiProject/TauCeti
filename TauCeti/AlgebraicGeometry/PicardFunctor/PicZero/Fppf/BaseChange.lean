@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import Mathlib.CategoryTheory.Sites.CoverLifting
 public import Mathlib.CategoryTheory.Sites.Over
 
@@ -18,7 +18,9 @@ Picard fppf sheaf commutes with arbitrary base change. The comparison is the she
 of `relativePicardDegreeZeroFunctorBaseChangeIso`. Restriction along `Over.map` commutes with
 sheafification because this functor is both continuous and cocontinuous.
 
-The comparison respects the canonical maps from degree-zero Picard classes. If an `S`-scheme
+The comparison respects the canonical maps from degree-zero Picard classes. Under the inclusions
+into the full Picard fppf sheaf it agrees with `relativePicardFppfSheafBaseChangeIso`.
+If an `S`-scheme
 represents the degree-zero Picard fppf sheaf, its base change represents the sheaf of the
 base-changed family. This does not assume a section of the family or construct a representing
 scheme.
@@ -181,5 +183,65 @@ theorem relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv
       (relativePicardDegreeZeroFppfSheafBaseChangeIso f g)) _ _
 
 end
+
+section Inclusion
+
+variable {S S' : Scheme.{u}} {X : Over S}
+  [IsProper X.hom] [SmoothOfRelativeDimension 1 X.hom] [GeometricallyConnected X.hom]
+
+private theorem relativePicardDegreeZeroAddPresheafBaseChangeIso_hom_comp_ι (g : S' ⟶ S) :
+    (relativePicardDegreeZeroAddPresheafBaseChangeIso X.hom g).hom ≫
+        Functor.whiskerLeft (Over.map g).op (relativePicardDegreeZeroAddPresheafι X.hom) =
+      relativePicardDegreeZeroAddPresheafι (pullback.fst g X.hom) ≫
+        (relativePicardAddPresheafBaseChangeIso X.hom g).hom := by
+  refine NatTrans.ext (funext fun T ↦ ?_)
+  have h := NatTrans.congr_app
+    (congrArg (fun α ↦ Functor.whiskerRight α CommGrpCat.toAddCommGrp)
+      (relativePicardDegreeZeroFunctorBaseChangeIso_hom_comp_ι X.hom g)) T
+  simp only [Functor.whiskerRight_comp, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app] at h
+  simp only [relativePicardDegreeZeroAddPresheafBaseChangeIso,
+    relativePicardAddPresheafBaseChangeIso_hom_def, relativePicardDegreeZeroAddPresheafι_def,
+    Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, eqToIso.hom, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_hom_app, eqToHom_app, Category.assoc,
+    Category.id_comp, eqToHom_trans_assoc, eqToHom_refl]
+  rw [reassoc_of% h]
+
+/-- The degree-zero base-change comparison agrees with the full comparison under inclusion. -/
+@[reassoc]
+theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_comp_ι (g : S' ⟶ S) :
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso X.hom g).hom ≫
+        ((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+          (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+          (relativePicardDegreeZeroFppfSheafι X.hom) =
+      relativePicardDegreeZeroFppfSheafι (pullback.fst g X.hom) ≫
+        (relativePicardFppfSheafBaseChangeIso X.hom g).hom := by
+  apply (relativePicardDegreeZeroFppfSheafHomEquiv (pullback.fst g X.hom) _).injective
+  simp only [relativePicardDegreeZeroFppfSheafHomEquiv_apply,
+    ObjectProperty.FullSubcategory.comp_hom]
+  refine NatTrans.ext (funext fun T ↦ ?_)
+  have hzero := NatTrans.congr_app
+    (relativePicardDegreeZeroToFppfSheaf_comp_baseChangeIso_hom X.hom g) T
+  have hfull := NatTrans.congr_app
+    (relativePicardToFppfSheaf_comp_baseChangeIso_hom X.hom g) T
+  have hsource := NatTrans.congr_app
+    (relativePicardDegreeZeroToFppfSheaf_comp_relativePicardDegreeZeroFppfSheafι_hom
+      (pullback.fst g X.hom)) T
+  have htarget := NatTrans.congr_app
+    (relativePicardDegreeZeroToFppfSheaf_comp_relativePicardDegreeZeroFppfSheafι_hom X.hom)
+    ((Over.map g).op.obj T)
+  have hsquare := NatTrans.congr_app
+    (relativePicardDegreeZeroAddPresheafBaseChangeIso_hom_comp_ι (X := X) g) T
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.op_obj]
+    at hzero hfull hsource htarget hsquare
+  simp only [NatTrans.comp_app, Functor.sheafPushforwardContinuous_map_hom_app]
+  -- Apply the two sheafification unit laws around the presheaf inclusion square.
+  refine ((reassoc_of% hzero) _).trans ((congrArg (_ ≫ ·) htarget).trans ?_)
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hsquare).trans ?_)
+  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hfull.symm).trans ?_)
+  exact ((reassoc_of% hsource) _).symm
+
+end Inclusion
 
 end TauCeti.AlgebraicGeometry

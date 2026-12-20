@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
-import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Order.Interval.Set.Inclusion
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -34,6 +34,13 @@ ring `R`, whose algebraic structure Mathlib provides in
 
 * `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
   closed interval is injective in its unit-interval parameter.
+* `unitInterval.coe_mul_mem_Icc`: for `t` in the unit interval and `0 ≤ d`, `t d ∈ [0, d]`.
+* `unitInterval.mul_coe_pow_mem_Icc` bounds `a * t ^ n` in `[0, a]` for `0 ≤ a`, `t ∈ I` and
+  `n : ℕ`.
+* `unitInterval.eq_or_of_sub_eq_intCast`: two points of the unit interval differing by an integer
+  are equal or are its two endpoints.
+* `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
+  at distance `s * dist x y` from `x`.
 
 * `TauCeti.iccTent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on `Set.Icc (0 : R) 1`.
 * `TauCeti.coe_iccTent`, `TauCeti.continuous_iccTent`, `TauCeti.iccTent_zero`,
@@ -71,6 +78,40 @@ theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
   apply AffineMap.lineMap_injective ℝ hxy
   simpa only [AffineMap.lineMap_apply_ring, Icc.coe_convexComb] using
     congrArg (fun z : Icc a b => (z : ℝ)) huv
+
+/-- Scaling a nonnegative length `d` by a point `t` of the unit interval stays in `[0, d]`. -/
+theorem unitInterval.coe_mul_mem_Icc (t : I) {d : ℝ} (hd : 0 ≤ d) : (t : ℝ) * d ∈ Icc 0 d :=
+  ⟨mul_nonneg t.property.1 hd, mul_le_of_le_one_left hd t.property.2⟩
+
+/-- Multiplying a nonnegative real number by any natural power of a unit interval parameter
+keeps it between zero and its original value. -/
+theorem unitInterval.mul_coe_pow_mem_Icc (t : I) {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
+    a * (t : ℝ) ^ n ∈ Icc 0 a := by
+  rw [mul_comm, ← Set.Icc.coe_pow]
+  exact unitInterval.coe_mul_mem_Icc (t ^ n) ha
+
+/-- Two points of the unit interval whose difference is an integer are equal, or they are the two
+endpoints `0` and `1`, in either order. -/
+theorem unitInterval.eq_or_of_sub_eq_intCast {a a' : I} {n : ℤ} (h : (a' : ℝ) - a = n) :
+    a' = a ∨ a = 0 ∧ a' = 1 ∨ a = 1 ∧ a' = 0 := by
+  obtain ⟨ha₀, ha₁⟩ := a.property
+  obtain ⟨ha₀', ha₁'⟩ := a'.property
+  have hn₁ : n ≤ 1 := by exact_mod_cast (show (n : ℝ) ≤ 1 by linarith)
+  have hn₂ : -1 ≤ n := by exact_mod_cast (show (-1 : ℝ) ≤ n by linarith)
+  obtain rfl | rfl | rfl : n = -1 ∨ n = 0 ∨ n = 1 := by omega
+  all_goals push_cast at h
+  · exact Or.inr <| Or.inr ⟨Subtype.ext (by rw [Icc.coe_one]; linarith),
+      Subtype.ext (by rw [Icc.coe_zero]; linarith)⟩
+  · exact Or.inl (Subtype.ext (by linarith))
+  · exact Or.inr <| Or.inl ⟨Subtype.ext (by rw [Icc.coe_zero]; linarith),
+      Subtype.ext (by rw [Icc.coe_one]; linarith)⟩
+
+/-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
+at distance `s * dist x y` from `x`. -/
+theorem Set.Icc.dist_convexComb_left {a b : ℝ} (x y : Icc a b) (s : I) :
+    dist (Icc.convexComb x y s) x = s * dist x y := by
+  rw [Subtype.dist_eq, Subtype.dist_eq, Icc.coe_convexComb, ← AffineMap.lineMap_apply_ring,
+    dist_lineMap_left, Real.norm_eq_abs, abs_of_nonneg s.property.1]
 
 namespace TauCeti
 

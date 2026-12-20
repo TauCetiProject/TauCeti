@@ -143,6 +143,6 @@ theorem jimboWeightedTrace_one_parameter (b : BraidGroup n) :
         w ∘ ⇑(BraidGroup.permHom n b)⁻¹ = w).card : R) := by
   classical
   rw [jimboWeightedTrace_eq_sum]
-  simp [single_apply, Finset.sum_boole]
+  simp [single_apply, Finset.sum_boole, eq_comm]
 
 end TauCeti.KnotTheory
