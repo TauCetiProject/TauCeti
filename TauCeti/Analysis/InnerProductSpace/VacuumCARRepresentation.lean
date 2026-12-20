@@ -16,10 +16,16 @@ import TauCeti.Data.List.OfFn
 The covariance is derived from actual bounded operators and a unit vacuum vector.
 No Gaussian moments or Pfaffian formula are assumed. The abstract representation
 makes the all-n Pfaffian formula independent of a particular Fock construction.
-DMS (1997), §6.4, pp.168–170, supplies the CAR and NS normalization; pp.54–55
-provide the fermionic pairing-sign convention. The bounded inner-product theorem here
-is derived, not quoted as a theorem stated in DMS. No unbounded field or lattice
-limit is constructed.
+Di Francesco, Mathieu and Sénéchal, Conformal Field Theory (1997), §6.4.1,
+pp.168–170, supplies the CAR and NS normalization; pp.54–55 provide the fermionic
+pairing-sign convention. The bounded inner-product theorem here is derived, not
+quoted as a theorem stated in Di Francesco, Mathieu and Sénéchal. No unbounded
+field or lattice limit is constructed.
+
+## References
+
+* P. Di Francesco, P. Mathieu, D. Sénéchal, *Conformal Field Theory*, Springer
+  (1997), §6.4.1, p.168, eq. (6.100), and pp.54–55, eqs. (2.225)–(2.226).
 -/
 
 public section
@@ -38,12 +44,12 @@ def polarizedCovariance {n : ℕ} (v : Fin n → H × H) : Matrix (Fin n) (Fin n
   Matrix.ofStrictUpper (fun p => ⟪(v p.val.1).1, (v p.val.2).2⟫_𝕜)
 
 /-- The positional covariance has zero diagonal, including for repeated vectors. -/
-@[simp] theorem polarizedCovariance_diagonal {n : ℕ} (v : Fin n → H × H) (i : Fin n) :
+@[simp] theorem polarizedCovariance_apply_diag {n : ℕ} (v : Fin n → H × H) (i : Fin n) :
     polarizedCovariance (𝕜 := 𝕜) v i i = 0 :=
   Matrix.ofStrictUpper_apply_diag _ i
 
 /-- The upper triangle is exactly the ordered two-point pairing. -/
-@[simp] theorem polarizedCovariance_upper {n : ℕ} (v : Fin n → H × H)
+@[simp] theorem polarizedCovariance_apply_of_lt {n : ℕ} (v : Fin n → H × H)
     {i j : Fin n} (hij : i < j) :
     polarizedCovariance (𝕜 := 𝕜) v i j = ⟪(v i).1, (v j).2⟫_𝕜 :=
   Matrix.ofStrictUpper_apply_of_lt _ ⟨(i, j), hij⟩
@@ -61,7 +67,7 @@ theorem polarizedCovariance_skew {n : ℕ} (v : Fin n → H × H) (i j : Fin n) 
 
 /-- An increasing injective position map preserves the positional covariance.
 Injectivity is essential here: individual fields may have nonzero self-contractions. -/
-theorem polarizedCovariance_restrict {n k : ℕ} (v : Fin n → H × H)
+theorem submatrix_polarizedCovariance {n k : ℕ} (v : Fin n → H × H)
     (e : Fin k → Fin n) (he : StrictMono e) :
     (polarizedCovariance (𝕜 := 𝕜) v).submatrix e e =
       polarizedCovariance (𝕜 := 𝕜) (v ∘ e) := by
@@ -69,11 +75,11 @@ theorem polarizedCovariance_restrict {n k : ℕ} (v : Fin n → H × H)
     (Matrix.transpose_submatrix_of_transpose_eq_neg
       (transpose_polarizedCovariance (𝕜 := 𝕜) v) e)
     (transpose_polarizedCovariance (𝕜 := 𝕜) (v ∘ e))
-    (fun a => polarizedCovariance_diagonal v (e a))
-    (fun a => polarizedCovariance_diagonal (v ∘ e) a)
+    (fun a => polarizedCovariance_apply_diag v (e a))
+    (fun a => polarizedCovariance_apply_diag (v ∘ e) a)
   intro a b hab
-  exact (polarizedCovariance_upper v (he hab)).trans
-    (polarizedCovariance_upper (v ∘ e) hab).symm
+  exact (polarizedCovariance_apply_of_lt v (he hab)).trans
+    (polarizedCovariance_apply_of_lt (v ∘ e) hab).symm
 
 
 
@@ -336,8 +342,8 @@ theorem polarizedVacuumMoment_ofFn_eq_pfaffian {n : ℕ} (v : Fin n → H × H) 
           simpa [e] using Fin.strictMono_succAbove j hik
         have hupper : polarizedCovariance (𝕜 := 𝕜) v 0 j.succ =
             ⟪(v 0).1, (v j.succ).2⟫_𝕜 :=
-          polarizedCovariance_upper (𝕜 := 𝕜) v (Fin.succ_pos j)
-        rw [hupper, polarizedCovariance_restrict v e he]
+          polarizedCovariance_apply_of_lt (𝕜 := 𝕜) v (Fin.succ_pos j)
+        rw [hupper, submatrix_polarizedCovariance v e he]
         exact congrArg (fun x : 𝕜 => (-1 : 𝕜) ^ j.val *
             ⟪(v 0).1, (v j.succ).2⟫_𝕜 * x)
           (ih n (by omega) (v ∘ e))
