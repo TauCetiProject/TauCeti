@@ -352,7 +352,7 @@ def loopMap : LocallyFiniteMap (Fin 2) where
   α_free := by decide
   σ_periodic d := ⟨2, by decide, by rw [pow_two, Perm.mul_apply, swap_apply_self]⟩
 
-/-- The unique face of `loopMap` is simple of degree `1`. -/
+/-- The face of dart `0` in `loopMap` is simple of degree `1`. -/
 theorem isSimpleFace_loopMap : loopMap.IsSimpleFace 0 1 := by
   have hφ : loopMap.facePerm = 1 := by
     ext d
