@@ -1,0 +1,385 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
+public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
+
+/-!
+# Gauge covariance of the holonomy of flat connections
+
+Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
+(`TauCeti.PrincipalBundle.gaugeGroup`), acting on the total space by `Φ_u(x) = x · u(x)` and on
+forms by `u • A = (Φ_{u⁻¹})^* A`. This file proves that the holonomy representation
+`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on homotopy classes of continuous loops
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`), is gauge covariant, and descends
+it to the moduli spaces of flat connections.
+
+**The leaf topologies.** A gauge transformation `Φ_u` sends the horizontal local sections of `A`
+to those of `u • A` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.gaugeMap_comp`). Hence it is a
+homeomorphism between the total space with the leaf topology of `A` and with the leaf topology of
+`u • A` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.gaugeHomeomorph`), commuting with the
+projections to the base and with the right action of `G`. So it carries lifts of paths for `A` to
+lifts of paths for `u • A`.
+
+**Gauge covariance.** Consequently the holonomy of `u • A` based at `Φ_u(x₀)` is that of `A` based
+at `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap`). Since
+`Φ_u(x₀) = x₀ · u(x₀)`, the change of the point of the fibre
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`) turns this into
+
+`hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`
+
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`). For `C²` loops this is the
+gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap` of the
+holonomy of horizontal lifts; here it holds for all homotopy classes of continuous loops.
+
+**The moduli spaces.** Fix a point `x₀` over `b`. The holonomy of flat connection forms at `x₀`
+(`TauCeti.PrincipalBundle.flatHolonomy`) is invariant under the based gauge group of the gauge
+functions with `u(x₀) = 1`, so it descends to the framed moduli space
+(`TauCeti.PrincipalBundle.framedFlatModuliHolonomy`):
+
+`framedFlatModuli x₀ → Hom(π₁(B, b), G)`.
+
+It intertwines the residual action of `𝒢 / 𝒢_{x₀}` with conjugation by the values `u(x₀)`
+(`TauCeti.PrincipalBundle.framedFlatModuliHolonomy_smul`). Taking conjugacy classes, the holonomy
+descends to the unbased moduli space (`TauCeti.PrincipalBundle.flatModuliHolonomy`):
+
+`flatModuli → Hom(π₁(B, b), G) / G`,
+
+the conjugacy class of the framed holonomy of any framed lift
+(`TauCeti.PrincipalBundle.flatModuliHolonomy_framedFlatModuliQuotientEquiv`). This map does not
+depend on the point `x₀` of the fibre over `b`
+(`TauCeti.PrincipalBundle.flatModuliHolonomy_op_smul`). These are the holonomy maps of the flat
+moduli spaces whose images are compared with `Hom(π₁Σ, K)/K` in Huebschmann's description of the
+moduli of flat connections; their injectivity, image and topology are not treated here.
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.gaugeHomeomorph`: a gauge transformation as
+  a homeomorphism between leaf topologies.
+* `TauCeti.PrincipalBundle.flatHolonomy`: the holonomy representation of a flat connection form.
+* `TauCeti.PrincipalBundle.framedFlatModuliHolonomy`: the holonomy map of the framed moduli space.
+* `TauCeti.PrincipalBundle.flatModuliHolonomy`: the holonomy map of the unbased moduli space, to
+  conjugacy classes of representations.
+
+## Main results
+
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap`: the holonomy of `u • A`
+  at `Φ_u(x₀)` is the holonomy of `A` at `x₀`.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`: gauge covariance,
+  `hol^{u • A}_(x₀) = u(x₀) hol^A_(x₀) u(x₀)⁻¹`.
+* `TauCeti.PrincipalBundle.framedFlatModuliHolonomy_smul`: the framed holonomy map intertwines the
+  residual action with conjugation.
+
+## References
+
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
+  Chapter II, §9 (flat connections and their holonomy representations).
+* M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
+  Roy. Soc. London Ser. A 308 (1983), 523–615, Section 6 (flat connections modulo gauge and
+  representations of the fundamental group modulo conjugation).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. II. The
+  stratification*, Math. Z. 221 (1996), 83–92, arXiv:dg-ga/9411007v1, Theorem 2.3 and Lemma 2.4
+  (the framed and unbased moduli spaces of flat connections and their holonomy).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Manifold MulOpposite Set Topology TopologicalSpace
+open scoped ContDiff Manifold Topology unitInterval
+
+namespace TauCeti.PrincipalBundle
+
+variable {B G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+
+/-! ### Gauge transformations of horizontal local sections -/
+
+namespace IsHorizontalSectionOn
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+  {s : B → ManifoldTotalSpace G P} {U : Set B}
+
+/-- **Gauge transformations of horizontal local sections.** If `s` is a horizontal local section
+of `A` over an open set `U`, then `Φ_u ∘ s` is a horizontal local section of the gauge transform
+`u • A` over `U`. -/
+theorem gaugeMap_comp (hs : IsHorizontalSectionOn A s U) (hU : IsOpen U)
+    (u : gaugeGroup G P IB IG) :
+    IsHorizontalSectionOn (u • A) (gaugeMap (u : ManifoldTotalSpace G P → G) ∘ s) U := by
+  have h : A = SmoothForm.mpullback (gaugeMap (u : ManifoldTotalSpace G P → G))
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) (u • A) := by
+    rw [← inv_smul_eq_mpullback, inv_smul_smul]
+  rw [h] at hs
+  exact hs.comp_of_mpullback _ (proj_gaugeMap _) hU
+
+end IsHorizontalSectionOn
+
+/-! ### Gauge transformations of the leaf topologies -/
+
+namespace WithHorizontalLeafTopology
+
+variable {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- **Gauge transformations are continuous for the leaf topologies.** For a gauge function `u` and
+`A' = u • A`, the gauge transformation `Φ_u` is continuous from the leaf topology of `A` to the
+leaf topology of `A'`: the preimage of the image of a horizontal local section `t` of `A'` is the
+image of the horizontal local section `Φ_{u⁻¹} ∘ t` of `A`. -/
+theorem continuous_mk_gaugeMap (u : gaugeGroup G P IB IG) (h : u • A = A') :
+    Continuous fun x : WithHorizontalLeafTopology A ↦
+      (⟨gaugeMap (u : ManifoldTotalSpace G P → G) x.toTotalSpace⟩ :
+        WithHorizontalLeafTopology A') := by
+  refine continuous_generateFrom_iff.2 ?_
+  rintro _ ⟨t, V, hV, ht, rfl⟩
+  have ht' : IsHorizontalSectionOn A
+      (gaugeMap ((u⁻¹ : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) ∘ t) V := by
+    have := ht.gaugeMap_comp hV u⁻¹
+    rwa [← h, inv_smul_smul] at this
+  convert isOpen_image_mk ht' hV using 1
+  ext ⟨x⟩
+  simp only [mem_preimage, mem_image, comp_apply, WithHorizontalLeafTopology.mk.injEq]
+  refine exists_congr fun b ↦ and_congr_right fun _ ↦ ⟨fun hb ↦ ?_, fun hb ↦ ?_⟩
+  · rw [hb]
+    exact gaugeMap_inv_gaugeMap u x
+  · rw [← hb]
+    exact (gaugeMap_gaugeMap_inv u (t b)).symm
+
+variable (A) in
+/-- **A gauge transformation as a homeomorphism of leaf topologies**: `Φ_u : x ↦ x · u(x)` from
+the total space with the leaf topology of `A` to the total space with the leaf topology of the gauge
+transform `u • A`, with inverse `Φ_{u⁻¹}`. -/
+def gaugeHomeomorph (u : gaugeGroup G P IB IG) :
+    WithHorizontalLeafTopology A ≃ₜ WithHorizontalLeafTopology (u • A) where
+  toFun x := ⟨gaugeMap (u : ManifoldTotalSpace G P → G) x.toTotalSpace⟩
+  invFun y := ⟨gaugeMap ((u⁻¹ : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y.toTotalSpace⟩
+  left_inv x := WithHorizontalLeafTopology.ext (gaugeMap_inv_gaugeMap u x.toTotalSpace)
+  right_inv y := WithHorizontalLeafTopology.ext (gaugeMap_gaugeMap_inv u y.toTotalSpace)
+  continuous_toFun := continuous_mk_gaugeMap u rfl
+  continuous_invFun := continuous_mk_gaugeMap u⁻¹ (inv_smul_smul u A)
+
+@[simp]
+theorem toTotalSpace_gaugeHomeomorph (u : gaugeGroup G P IB IG) (x : WithHorizontalLeafTopology A) :
+    (gaugeHomeomorph A u x).toTotalSpace =
+      gaugeMap (u : ManifoldTotalSpace G P → G) x.toTotalSpace :=
+  (rfl)
+
+@[simp]
+theorem gaugeHomeomorph_mk (u : gaugeGroup G P IB IG) (x : ManifoldTotalSpace G P) :
+    gaugeHomeomorph A u ⟨x⟩ = ⟨gaugeMap (u : ManifoldTotalSpace G P → G) x⟩ :=
+  (rfl)
+
+@[simp]
+theorem toTotalSpace_gaugeHomeomorph_symm (u : gaugeGroup G P IB IG)
+    (y : WithHorizontalLeafTopology (u • A)) :
+    ((gaugeHomeomorph A u).symm y).toTotalSpace =
+      gaugeMap ((u⁻¹ : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y.toTotalSpace :=
+  (rfl)
+
+/-- The gauge homeomorphism covers the identity of the base. -/
+@[simp]
+theorem proj_gaugeHomeomorph (u : gaugeGroup G P IB IG) (x : WithHorizontalLeafTopology A) :
+    proj (gaugeHomeomorph A u x) = proj x := by
+  rw [proj_def, proj_def, toTotalSpace_gaugeHomeomorph, proj_gaugeMap]
+
+/-- The gauge homeomorphism commutes with the right action of the structure group. -/
+theorem gaugeHomeomorph_smul (u : gaugeGroup G P IB IG) (g : Gᵐᵒᵖ)
+    (x : WithHorizontalLeafTopology A) :
+    gaugeHomeomorph A u (g • x) = g • gaugeHomeomorph A u x := by
+  ext
+  rw [toTotalSpace_gaugeHomeomorph, toTotalSpace_smul, toTotalSpace_smul,
+    toTotalSpace_gaugeHomeomorph]
+  exact gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup u.property) g.unop x.toTotalSpace
+
+/-! ### Gauge covariance of the holonomy representation -/
+
+/-- **The holonomy of a gauge transform, at the transformed point.** The holonomy representation of
+`u • A` based at `Φ_u(x₀) = x₀ · u(x₀)` is the holonomy representation of `A` based at `x₀`:
+the gauge homeomorphism carries lifts of loops for `A` to lifts of loops for `u • A`. -/
+theorem holonomy_gaugeMap
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
+    (u : gaugeGroup G P IB IG)
+    (hp' : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology (u • A) → B) Gᵐᵒᵖ)
+    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    holonomy hp' (gaugeMap (u : ManifoldTotalSpace G P → G) x₀)
+        ((proj_gaugeMap _ x₀).trans hx₀) =
+      holonomy hp x₀ hx₀ := by
+  ext γ
+  rw [holonomy_eq_iff_coe_monodromyPerm_eq, IsCoveringMap.coe_monodromyPerm]
+  have h := IsCoveringMap.fiberMap_monodromy hp.isCoveringMap hp'.isCoveringMap
+    (gaugeHomeomorph A u).toContinuousMap (funext (proj_gaugeHomeomorph u)) γ.asHom
+    ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩
+  have he : Function.fiberMap (gaugeHomeomorph A u).toContinuousMap
+      (funext (proj_gaugeHomeomorph u)) b ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ =
+        ⟨⟨gaugeMap (u : ManifoldTotalSpace G P → G) x₀⟩,
+          (proj_mk _).trans ((proj_gaugeMap _ x₀).trans hx₀)⟩ :=
+    Subtype.ext (Function.fiberMap_apply_coe _ _ _ _)
+  have h₁ := coe_monodromyPerm_eq_op_holonomy_smul hp x₀ hx₀ γ
+  rw [IsCoveringMap.coe_monodromyPerm] at h₁
+  rw [he, Subtype.ext_iff, Function.fiberMap_apply_coe, h₁] at h
+  rw [← h, ← smul_mk]
+  exact (gaugeHomeomorph_smul u _ _).trans (by rw [gaugeHomeomorph_mk, smul_mk])
+
+/-- **Gauge covariance of the holonomy representation.** For a gauge function `u`, the holonomy
+representation of the gauge transform `u • A` based at `x₀` is the conjugate of that of `A` by
+`u(x₀)`: `hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`. -/
+theorem holonomy_smul
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
+    (u : gaugeGroup G P IB IG)
+    (hp' : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology (u • A) → B) Gᵐᵒᵖ)
+    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (γ : FundamentalGroup B b) :
+    holonomy hp' x₀ hx₀ γ =
+      (u : ManifoldTotalSpace G P → G) x₀ * holonomy hp x₀ hx₀ γ *
+        ((u : ManifoldTotalSpace G P → G) x₀)⁻¹ := by
+  have h := congrArg (· γ) (holonomy_gaugeMap hp u hp' hx₀)
+  simp only [gaugeMap_apply] at h
+  rw [holonomy_op_smul hp' hx₀] at h
+  rw [← h]
+  group
+
+end WithHorizontalLeafTopology
+
+/-! ### The holonomy maps of the moduli spaces of flat connections -/
+
+section Moduli
+
+variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-- The **holonomy representation of a flat connection form** `A`, based at a point `x₀` over
+`b`: the homomorphism `π₁(B, b) →* G` read off from the covering of the base by the total space with
+the leaf topology of `A` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`). Here `β`
+is the bracket of `𝔤`, through which flatness is defined. -/
+def flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (A : flatConnectionForms G P IB IG hβ) : FundamentalGroup B b →* G :=
+  WithHorizontalLeafTopology.holonomy
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ
+      ((mem_flatConnectionForms_iff hβ).1 A.property).1
+      ((mem_flatConnectionForms_iff hβ).1 A.property).2) x₀ hx₀
+
+/-- The holonomy representation of a flat connection form is the holonomy representation of its
+leaf covering, for any proof that the projection is a covering. -/
+theorem flatHolonomy_eq_holonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (A : flatConnectionForms G P IB IG hβ)
+    (hp : IsQuotientCoveringMap
+      (WithHorizontalLeafTopology.proj :
+        WithHorizontalLeafTopology (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) →
+          B) Gᵐᵒᵖ) :
+    flatHolonomy hβ x₀ hx₀ A = WithHorizontalLeafTopology.holonomy hp x₀ hx₀ :=
+  (rfl)
+
+/-- **Gauge covariance of the holonomy of flat connections**: the holonomy representation of
+`u • A` at `x₀` is that of `A` conjugated by `u(x₀)`. -/
+theorem flatHolonomy_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (u : gaugeGroup G P IB IG) (A : flatConnectionForms G P IB IG hβ) :
+    flatHolonomy hβ x₀ hx₀ (u • A) =
+      ConjAct.toConjAct ((u : ManifoldTotalSpace G P → G) x₀) • flatHolonomy hβ x₀ hx₀ A := by
+  ext γ
+  rw [MonoidHom.conjAct_smul_def, ConjAct.ofConjAct_toConjAct, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+  exact WithHorizontalLeafTopology.holonomy_smul _ u _ hx₀ γ
+
+variable (IB IG) in
+/-- The **holonomy map of the framed moduli space** of flat connections at `x₀`: the holonomy
+representation `π₁(B, b) →* G` based at `x₀`, which is invariant under the based gauge group of the
+gauge functions with `u(x₀) = 1`. -/
+def framedFlatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    framedFlatModuli IB IG hβ x₀ → (FundamentalGroup B b →* G) :=
+  MulAction.orbitRelQuotientLift (flatHolonomy hβ x₀ hx₀) fun u A ↦ by
+    rw [Subgroup.smul_def, flatHolonomy_smul, mem_basedGaugeGroup_iff.1 u.property, map_one,
+      one_smul]
+
+/-- The holonomy map of the framed moduli space sends the class of `A` to the holonomy of `A`. -/
+@[simp]
+theorem framedFlatModuliHolonomy_mk (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (A : flatConnectionForms G P IB IG hβ) :
+    framedFlatModuliHolonomy IB IG hβ x₀ hx₀ (Quotient.mk'' A : framedFlatModuli IB IG hβ x₀) =
+      flatHolonomy hβ x₀ hx₀ A :=
+  MulAction.orbitRelQuotientLift_mk A
+
+/-- **The framed holonomy map intertwines the residual action with conjugation.** The class `q` of
+a gauge function `u` modulo the based gauge group acts on the framed moduli space, and the holonomy
+changes by conjugation with `u(x₀)`, the value of `q` under
+`TauCeti.PrincipalBundle.quotientBasedGaugeGroupEquivRange`. -/
+theorem framedFlatModuliHolonomy_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (q : gaugeGroup G P IB IG ⧸ basedGaugeGroup IB IG x₀) (c : framedFlatModuli IB IG hβ x₀) :
+    framedFlatModuliHolonomy IB IG hβ x₀ hx₀ (q • c) =
+      ConjAct.toConjAct (quotientBasedGaugeGroupEquivRange IB IG x₀ q : G) •
+        framedFlatModuliHolonomy IB IG hβ x₀ hx₀ c := by
+  induction q using QuotientGroup.induction_on with | H u =>
+  obtain ⟨A, rfl⟩ := Quotient.mk''_surjective c
+  rw [MulAction.orbitRel.Quotient.mk_smul_mk, framedFlatModuliHolonomy_mk,
+    framedFlatModuliHolonomy_mk, quotientBasedGaugeGroupEquivRange_mk, flatHolonomy_smul]
+
+variable (IB IG) in
+/-- The **holonomy map of the moduli space** of flat connections: the conjugacy class of the
+holonomy representation `π₁(B, b) →* G` based at a point `x₀` over `b`, which is invariant under
+the gauge group by gauge covariance. It does not depend on the choice of `x₀` in the fibre over `b`
+(`TauCeti.PrincipalBundle.flatModuliHolonomy_op_smul`). -/
+def flatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    flatModuli G P IB IG hβ → MonoidHom.ConjugacyClass (FundamentalGroup B b) G :=
+  MulAction.orbitRelQuotientLift (fun A ↦ (flatHolonomy hβ x₀ hx₀ A).conjugacyClass) fun u A ↦ by
+    rw [flatHolonomy_smul, ← MonoidHom.quotient_mk_eq_conjugacyClass,
+      ← MonoidHom.quotient_mk_eq_conjugacyClass]
+    exact Quotient.sound (MulAction.mem_orbit _ _)
+
+/-- The holonomy map of the moduli space sends the class of `A` to the conjugacy class of the
+holonomy of `A`. -/
+@[simp]
+theorem flatModuliHolonomy_mk (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (A : flatConnectionForms G P IB IG hβ) :
+    flatModuliHolonomy IB IG hβ x₀ hx₀ (Quotient.mk'' A : flatModuli G P IB IG hβ) =
+      (flatHolonomy hβ x₀ hx₀ A).conjugacyClass :=
+  MulAction.orbitRelQuotientLift_mk A
+
+/-- **The unbased holonomy is the class of the framed holonomy**: the holonomy map of the moduli
+space, applied to the image of a framed class `c`, is the conjugacy class of the framed holonomy
+of `c`. -/
+theorem flatModuliHolonomy_framedFlatModuliQuotientEquiv
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (c : framedFlatModuli IB IG hβ x₀) :
+    flatModuliHolonomy IB IG hβ x₀ hx₀
+        (framedFlatModuliQuotientEquiv IB IG hβ x₀ (Quotient.mk'' c)) =
+      (framedFlatModuliHolonomy IB IG hβ x₀ hx₀ c).conjugacyClass := by
+  obtain ⟨A, rfl⟩ := Quotient.mk''_surjective c
+  rw [framedFlatModuliQuotientEquiv_mk, flatModuliHolonomy_mk, framedFlatModuliHolonomy_mk]
+
+/-- **The unbased holonomy does not depend on the point of the fibre**: replacing `x₀` by `x₀ · g`
+conjugates the holonomy representation by `g`, which does not change its conjugacy class. -/
+theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) (g : G) :
+    flatModuliHolonomy IB IG hβ (op g • x₀) ((ManifoldTotalSpace.proj_smul _ x₀).trans hx₀) =
+      flatModuliHolonomy IB IG hβ x₀ hx₀ := by
+  funext c
+  obtain ⟨A, rfl⟩ := Quotient.mk''_surjective c
+  rw [flatModuliHolonomy_mk, flatModuliHolonomy_mk, MonoidHom.conjugacyClass_eq_iff]
+  refine ⟨g⁻¹, MonoidHom.ext fun γ ↦ ?_⟩
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
+  exact WithHorizontalLeafTopology.holonomy_op_smul _ hx₀ g γ
+
+end Moduli
+
+end TauCeti.PrincipalBundle
