@@ -124,6 +124,19 @@ theorem coe_expNeg_tsum {ι : Type*} (a : ι → ℝ≥0∞) :
   exact tendsto_nhds_unique h (multipliable_of_le_one
     (fun i ↦ coe_le_one_iff.mpr (expNeg_le_one (a i)))).hasProd
 
+/-- The inequality `x e^{-x} ≤ 1 - e^{-x}`; at `x = ∞` the left side is `0` and the right side
+is `1`. -/
+theorem mul_expNeg_le_one_sub_expNeg (x : ℝ≥0∞) :
+    x * (expNeg x : ℝ≥0∞) ≤ 1 - (expNeg x : ℝ≥0∞) := by
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp
+  rw [← ofReal_toReal hx, coe_expNeg_ofReal toReal_nonneg, ← ofReal_one,
+    ← ofReal_sub _ (Real.exp_nonneg _), ← ofReal_mul toReal_nonneg]
+  refine ofReal_le_ofReal ?_
+  have h := mul_le_mul_of_nonneg_right (Real.add_one_le_exp x.toReal) (Real.exp_nonneg (-x.toReal))
+  rw [← Real.exp_add, add_neg_cancel, Real.exp_zero] at h
+  linarith
+
 /-- Measurability of the extended negative exponential. -/
 @[fun_prop] theorem measurable_expNeg : Measurable expNeg := continuous_expNeg.measurable
 
