@@ -20,7 +20,9 @@ Let `ϕ` be a flow on a real normed space whose time maps are differentiable. A 
 `Dϕ_t(x)` carries the tangent space of `S` at `x`, the span of its tangent cone, onto its tangent
 space at `ϕ t x`. In particular, the transversality of two invariant sets, the condition that
 their tangent spaces together span the whole space, holds at one point of an orbit if and only if
-it holds at every point of that orbit.
+it holds at every point of that orbit. The same holds for the transversality of a map to an
+invariant set: a linear map `A` spans `E` together with the tangent space of `S` at `x` if and only
+if `Dϕ_t(x) ∘ A` spans `E` together with the tangent space of `S` at `ϕ t x`.
 
 ## Main results
 
@@ -28,6 +30,8 @@ it holds at every point of that orbit.
   `x` onto its tangent space at `ϕ t x`.
 * `Flow.span_tangentConeAt_sup_span_tangentConeAt_apply_eq_top_iff`: two invariant sets are
   transverse at `ϕ t x` if and only if they are transverse at `x`.
+* `Flow.range_comp_sup_span_tangentConeAt_apply_eq_top_iff`: a linear map `A` is transverse to an
+  invariant set at `x` if and only if `Dϕ_t(x) ∘ A` is transverse to it at `ϕ t x`.
 -/
 
 public section
