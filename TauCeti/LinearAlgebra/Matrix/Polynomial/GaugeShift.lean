@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -15,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 Given a matrix polynomial factorization `A(z) = M(z) (z I - B)` over a field `K` (for example
 `M(z) = L D(z)`), the normalized gauge `R(z) = I - z⁻¹ B` (`Matrix.rightFactorGauge` pointwise,
 `Matrix.rightFactorGaugeRat` and `Matrix.rightFactorGaugeGL` over `K(X)`) satisfies
-`R(q z) A(z) R(z)⁻¹ = (z I - q⁻¹ B) M(z)`.
+`R(q X) A(X) R(X)⁻¹ = (X I - q⁻¹ B) M(X)` over `K(X)` for `q ∈ Kˣ`.
+Pointwise, for `z ≠ 0`, we have `R(q z) A(z) = (z I - q⁻¹ B) M(z) R(z)` without cancellation.
 
 At zero the shifted matrix specializes to `q⁻¹ B A(0) B⁻¹` when `B` is invertible.
 
@@ -28,15 +30,6 @@ At zero the shifted matrix specializes to `q⁻¹ B A(0) B⁻¹` when `B` is inv
 public noncomputable section
 
 open Polynomial TauCeti
-
-namespace TauCeti
-
-/-- A homomorphism preserving zero and one preserves each entry of the identity matrix. -/
-theorem apply_one_apply {R S F n : Type*} [Zero R] [One R] [Zero S] [One S]
-    [DecidableEq n] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
-    (f : F) (i j : n) : f ((1 : Matrix n n R) i j) = (1 : Matrix n n S) i j := by
-  simp only [Matrix.one_apply, apply_ite f, map_one, map_zero]
-end TauCeti
 
 namespace Matrix
 
@@ -161,7 +154,7 @@ theorem det_map_mul_charmatrix_ne_zero [Fintype n] (B : Matrix n n K) {M : Matri
 /-- The rational characteristic matrix `X I - B` is invertible over `K(X)`. -/
 theorem isUnit_charmatrix_map_ratFunc [Fintype n] (B : Matrix n n K) :
     IsUnit ((charmatrix B).map (algebraMap K[X] (RatFunc K))) := by
-  rw [isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  rw [isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← Matrix.charpoly]
   exact (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero).isUnit
 
 /-- The rational gauge `I - X⁻¹ B` is invertible over `K(X)`. -/
@@ -175,19 +168,14 @@ def rightFactorGaugeGL [Fintype n] (B : Matrix n n K) : GL n (RatFunc K) :=
 
 /-- The underlying matrix of `rightFactorGaugeGL B` is `rightFactorGaugeRat B`. -/
 @[simp] theorem coe_rightFactorGaugeGL [Fintype n] (B : Matrix n n K) :
-    (rightFactorGaugeGL B : Matrix n n (RatFunc K)) = rightFactorGaugeRat B := (rfl)
+    (rightFactorGaugeGL B : Matrix n n (RatFunc K)) = rightFactorGaugeRat B :=
+  (isUnit_rightFactorGaugeRat B).unit_spec
 
 /-- The inverse of `I - X⁻¹ B` is `X (X I - B)⁻¹`. -/
 theorem inv_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :
     (rightFactorGaugeRat B)⁻¹ =
       (RatFunc.X : RatFunc K) • ((charmatrix B).map (algebraMap K[X] (RatFunc K)))⁻¹ := by
   rw [rightFactorGaugeRat_eq_inv_X_smul_charmatrix, Matrix.nonsing_inv_smul, inv_inv]
-
-/-- The inverse of `rightFactorGaugeGL B` has underlying matrix `X (X I - B)⁻¹`. -/
-theorem coe_inv_rightFactorGaugeGL [Fintype n] (B : Matrix n n K) :
-    (((rightFactorGaugeGL B)⁻¹ : GL n (RatFunc K)) : Matrix n n (RatFunc K)) =
-      (RatFunc.X : RatFunc K) • ((charmatrix B).map (algebraMap K[X] (RatFunc K)))⁻¹ := by
-  rw [Matrix.coe_units_inv, coe_rightFactorGaugeGL, inv_rightFactorGaugeRat]
 
 /-- Rational horizontal equation for the right-factor gauge shift before cancellation. -/
 theorem rightFactorGaugeRat_rescale_mul_eq [Fintype n] (q : Kˣ) (M : Matrix n n K[X])

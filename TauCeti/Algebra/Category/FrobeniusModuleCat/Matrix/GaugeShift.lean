@@ -40,7 +40,7 @@ theorem matrix_gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) 
       (charmatrix ((q : K)⁻¹ • B) * M).map (algebraMap K[X] (RatFunc K)) := by
   have hinv : (((rightFactorGaugeGL B)⁻¹ : GL (Fin m) (RatFunc K)) :
       Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRat B)⁻¹ :=
-    (coe_inv_rightFactorGaugeGL B).trans (inv_rightFactorGaugeRat B).symm
+    by rw [Matrix.coe_units_inv, coe_rightFactorGaugeGL]
   -- The twisted map uses Units.map on mapMatrix and the matrix size projects from mk.
   -- Matching Units.val_mul and val_map_apply needs both definitional reductions.
   erw [MatrixDifferenceSystem.gauge_matrix, Units.val_mul, Units.val_mul,

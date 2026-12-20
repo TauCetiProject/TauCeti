@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Matrix.Defs
 public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
@@ -239,19 +240,12 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
   let P₀ : Place K (RatFunc K) := Place.adicOfIrreducible (irreducible_X (R := K))
   have hX_unif : P₀.valuation.IsUniformizer (RatFunc.X : RatFunc K) :=
     P₀.isUniformizer_iff_ord_eq_one.mpr Place.ord_adicOfIrreducible_X_self
-  have hX_mem : (RatFunc.X : RatFunc K) ∈ P₀.integers :=
-    P₀.mem_integers_iff_ord_nonneg.mpr
-      (by rw [Place.ord_adicOfIrreducible_X_self]; exact zero_le_one)
   obtain ⟨ϖ, π, hϖ, hπ, hπX⟩ := P₀.exists_irreducible_unit_of_isUniformizer hX_unif
   let C : GL (Fin n) (RatFunc K) := (isUnit_charmatrix_map_ratFunc B).unit
   have hC_zero : C.cartanExponents P₀.integers = 0 := by
     refine cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero P₀ C (fun i j ↦ ?_) ?_
     · rw [IsUnit.unit_spec, Matrix.map_apply]
-      by_cases hij : i = j
-      · subst hij; rw [charmatrix_apply_eq, map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
-        exact sub_mem hX_mem (P₀.algebraMap_mem_integers _)
-      · rw [charmatrix_apply_ne B i j hij, map_neg, RatFunc.algebraMap_C]
-        exact neg_mem (P₀.algebraMap_mem_integers _)
+      exact Place.algebraMap_mem_integers_adicOfIrreducible irreducible_X _
     · rw [IsUnit.unit_spec, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← Matrix.charpoly]
       exact Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd _
         (not_X_dvd_charpoly_of_isUnit hB)

@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Canonical Cartan exponents of `GLₙ` over a discretely valued field
@@ -58,16 +58,6 @@ namespace Matrix.GeneralLinearGroup
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R} {π : Kˣ} {n : ℕ}
 
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-private theorem algebraMap_ne_zero_of_irreducible (hϖ : Irreducible ϖ) :
-    algebraMap R K ϖ ≠ 0 :=
-  (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
-
-private theorem exists_irreducible_unit_image (R K : Type*) [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] :
-    ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ algebraMap R K ϖ = π := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  exact ⟨ϖ, Units.mk0 _ (algebraMap_ne_zero_of_irreducible hϖ), hϖ, rfl⟩
 omit [IsFractionRing R K] in
 private theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ}
     (hϖ₁ : Irreducible ϖ₁) (hϖ₂ : Irreducible ϖ₂)
@@ -97,7 +87,7 @@ noncomputable def cartanExponents (g : GL (Fin n) K) (R : Type*)
     Fin n → ℤ :=
   let h := IsDiscreteValuationRing.exists_irreducible R
   let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-    (algebraMap_ne_zero_of_irreducible h.choose_spec)
+    (h.choose_spec.algebraMap_ne_zero_of_isFractionRing)
   (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
     (Units.val_mk0 _).symm g).choose
 
@@ -105,7 +95,7 @@ private theorem cartanExponents_spec (g : GL (Fin n) K) (R : Type*)
     [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
     let h := IsDiscreteValuationRing.exists_irreducible R
     let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-      (algebraMap_ne_zero_of_irreducible h.choose_spec)
+      (h.choose_spec.algebraMap_ne_zero_of_isFractionRing)
     Monotone (g.cartanExponents R) ∧
       g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₀ ^ g.cartanExponents R i)
         (map (n := Fin n) (algebraMap R K)).range
@@ -145,7 +135,7 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
 private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
       g.cartanExponents R := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
   set a := g.cartanExponents R with ha_def
   obtain ⟨x, hx, y, hy, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
@@ -172,7 +162,7 @@ theorem cartanExponents_diagonal_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
   simpa [map_one] using cartanExponents_diagonal_zpow (n := n) hϖ hπ (a := 0) monotone_const
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
@@ -195,7 +185,7 @@ theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap
 /-- The Cartan exponents of `g` are all zero if and only if `g` lies in the image of `GLₙ(R)`. -/
 theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
     g.cartanExponents R = 0 ↔ g ∈ (map (n := Fin n) (algebraMap R K)).range := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
   rw [cartanExponents_eq_iff hϖ hπ]
   have h1 : (GeneralLinearGroup.diagonal fun _ : Fin n ↦ (1 : Kˣ)) = 1 := map_one _
   simp only [Pi.zero_apply, zpow_zero, h1]
@@ -210,48 +200,12 @@ theorem cartanExponents_map (u : GL (Fin n) R) :
     (map (algebraMap R K) u).cartanExponents R = 0 :=
   (cartanExponents_eq_zero_iff _).mpr ⟨u, rfl⟩
 
-/-- If integral changes of basis carry a diagonal of uniformizer powers to an integral
-matrix, every exponent is nonnegative. -/
-private theorem nonneg_of_diagonal_zpow_of_mem_range {R K ι : Type*} [CommRing R] [Field K]
-    [Algebra R K] [IsFractionRing R K] [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
-    (hent : ∀ i j, (g : Matrix ι ι K) i j ∈ Set.range (algebraMap R K))
-    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {x y : GL ι R}
-    (hg : g = map (algebraMap R K) x * GeneralLinearGroup.diagonal (fun k ↦ π ^ a k) *
-      map (algebraMap R K) y) (i : ι) :
-    0 ≤ a i := by
-  by_contra hi; push Not at hi
-  let m : ℕ := (-a i).toNat
-  have hmpos : 0 < m := by omega
-  have hma : a i = -(m : ℤ) := by omega
-  let hmat : Matrix ι ι K :=
-    ((x⁻¹ : GL ι R) : Matrix ι ι R).map (algebraMap R K) *
-      (g : Matrix ι ι K) *
-      ((y⁻¹ : GL ι R) : Matrix ι ι R).map (algebraMap R K)
-  have hdiag : hmat = ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL ι K) :
-      Matrix ι ι K) := by
-    have hGL : map (algebraMap R K) x⁻¹ * g * map (algebraMap R K) y⁻¹ =
-        GeneralLinearGroup.diagonal fun k ↦ π ^ a k := by rw [hg, map_inv, map_inv]; group
-    simpa only [hmat, Units.val_mul, val_map_apply, RingHom.mapMatrix_apply] using
-      congrArg (fun u : GL ι K ↦ (u : Matrix ι ι K)) hGL
-  let hS := (algebraMap R K).range
-  have hmem : hmat i i ∈ hS := by
-    simpa only [hmat, Matrix.mul_apply, Matrix.map_apply] using hS.sum_mem fun k _ ↦ hS.mul_mem
-      (hS.sum_mem fun l _ ↦ hS.mul_mem (RingHom.mem_range_self _ _) (hent l k))
-      (RingHom.mem_range_self _ _)
-  obtain ⟨r, hr⟩ := hmem
-  rw [hdiag, coe_diagonal_apply, Matrix.diagonal_apply_eq, hma, Units.val_zpow_eq_zpow_val,
-    _root_.zpow_neg, zpow_natCast] at hr
-  have hmul : algebraMap R K (ϖ ^ m * r) = algebraMap R K 1 := by
-    rw [map_mul, map_one, hr, map_pow, hπ, mul_inv_cancel₀ (pow_ne_zero m π.ne_zero)]
-  exact hϖ.not_isUnit ((isUnit_pow_iff hmpos.ne').mp
-    (isUnit_iff_exists_inv.mpr ⟨r, IsFractionRing.injective R K hmul⟩))
-
 /-- The Cartan exponents of `g` are all nonnegative if and only if every entry of `g` lies in the
 image of `R`. -/
 theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
     (∀ i, 0 ≤ g.cartanExponents R i) ↔
       ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K) := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
   set a := g.cartanExponents R with ha_def
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
@@ -270,7 +224,7 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
 /-- Inversion negates and reverses the Cartan exponents. -/
 theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
     g⁻¹.cartanExponents R i = -g.cartanExponents R (Fin.rev i) := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
   set a := g.cartanExponents R with ha_def
   have hvec : g⁻¹.cartanExponents R = fun j ↦ -a (Fin.rev j) := by
     obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp

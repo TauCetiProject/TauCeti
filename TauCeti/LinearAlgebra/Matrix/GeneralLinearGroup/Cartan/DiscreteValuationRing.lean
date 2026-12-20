@@ -250,7 +250,3 @@ theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
     _ = _ := by group
 
 end TauCeti
-
-namespace Matrix.GeneralLinearGroup
-
-end Matrix.GeneralLinearGroup

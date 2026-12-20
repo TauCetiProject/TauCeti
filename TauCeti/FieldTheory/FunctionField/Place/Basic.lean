@@ -473,6 +473,14 @@ theorem irreducible_of_isUniformizer {t : P.integers}
     (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t :=
   (P.valuation.irreducible_iff_isUniformizer t).2 ht
 
+/-- A uniformizer yields an irreducible integer and a compatible unit of the field. -/
+theorem exists_irreducible_unit_of_isUniformizer
+    {t : F}
+    (ht : P.valuation.IsUniformizer t) :
+    ∃ (ϖ : P.integers) (π : Fˣ), Irreducible ϖ ∧ algebraMap P.integers F ϖ = π ∧ (π : F) = t := by
+  exact ⟨⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩, Units.mk0 t ht.ne_zero,
+    P.irreducible_of_isUniformizer ht, rfl, rfl⟩
+
 theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation (x : F) = 1 :=
   Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.valuationSubring.integers P.valuation)
 

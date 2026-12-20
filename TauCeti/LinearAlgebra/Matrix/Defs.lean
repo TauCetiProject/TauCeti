@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Diagonal
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Data.Int.Cast.Lemmas
 
@@ -63,3 +64,9 @@ theorem map_map_intCastRingHom {R S : Type*} [NonAssocRing R] [NonAssocRing S] (
     RingHom.ext_int (φ.comp (Int.castRingHom R)) (Int.castRingHom S)]
 
 end Matrix
+
+/-- A homomorphism preserving zero and one preserves each entry of the identity matrix. -/
+theorem TauCeti.apply_one_apply {R S F n : Type*} [Zero R] [One R] [Zero S] [One S]
+    [DecidableEq n] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
+    (f : F) (i j : n) : f ((1 : Matrix n n R) i j) = (1 : Matrix n n S) i j := by
+  simp only [Matrix.one_apply, apply_ite f, map_one, map_zero]
