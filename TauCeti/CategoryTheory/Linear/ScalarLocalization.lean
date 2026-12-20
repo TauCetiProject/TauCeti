@@ -22,38 +22,34 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti
 
-variable {R : Type*} [CommSemiring R] (C : Type*) [Category* C] [Preadditive C] [Linear R C]
+variable {R : Type*} [Semiring R] (C : Type*) [Category* C] [Preadditive C] [Linear R C]
 variable (r : R)
 
-/-- The scalar powers on individual objects, including the identity. -/
-inductive ScalarPower : ∀ {X Y : C}, (X ⟶ Y) → Prop
-  | mk (X : C) (n : ℕ) : ScalarPower (r ^ n • 𝟙 X)
-
 /-- The denominators for localization away from `r`. -/
-def scalarPowers : MorphismProperty C := fun _ _ f ↦ ScalarPower C r f
+def scalarPowers : MorphismProperty C :=
+  MorphismProperty.ofHoms (X := Prod.fst) (Y := Prod.fst) (fun p : C × ℕ ↦ r ^ p.2 • 𝟙 p.1)
 
-/-- Centrality of scalar multiplication supplies the commutative squares for fractions. -/
+/-- Each scalar power is a denominator. -/
+@[simp]
+theorem scalarPowers_smul_id (X : C) (n : ℕ) : scalarPowers C r (r ^ n • 𝟙 X) :=
+  MorphismProperty.ofHoms.mk (X, n)
+
+/-- Scalar multiplication commutes with composition on either side. -/
 instance : (scalarPowers C r).HasLeftCalculusOfFractions where
-  id_mem X := by
-    simpa [scalarPowers] using (ScalarPower.mk (C := C) (r := r) X 0 : ScalarPower C r _)
+  id_mem X := by simpa using scalarPowers_smul_id C r X 0
   comp_mem {X Y Z} f g hf hg := by
-    cases hf with
-    | mk n =>
-      cases hg with
-      | mk m =>
-        rw [Linear.smul_comp, Category.id_comp, smul_smul, ← pow_add]
-        exact ScalarPower.mk _ (n + m)
+    obtain ⟨⟨X, n⟩⟩ := hf
+    obtain ⟨⟨_, m⟩⟩ := hg
+    rw [Linear.smul_comp, Category.id_comp, smul_smul, ← pow_add]
+    exact scalarPowers_smul_id C r _ (n + m)
   exists_leftFraction {X Y} φ := by
-    obtain ⟨s, hs, f⟩ := φ
-    cases hs with
-    | mk n =>
-      refine ⟨⟨f, _, ScalarPower.mk Y n⟩, ?_⟩
-      simp only [Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp]
+    obtain ⟨s, ⟨⟨_, n⟩⟩, f⟩ := φ
+    refine ⟨⟨f, r ^ n • 𝟙 _, scalarPowers_smul_id C r _ n⟩, ?_⟩
+    simp only [Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp]
   ext X' X Y f g s hs he := by
-    cases hs with
-    | mk n =>
-      refine ⟨Y, _, ScalarPower.mk Y n, ?_⟩
-      simpa only [Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp] using he
+    obtain ⟨⟨_, n⟩⟩ := hs
+    refine ⟨_, r ^ n • 𝟙 _, scalarPowers_smul_id C r _ n, ?_⟩
+    simpa only [Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp] using he
 
 variable {C}
 
@@ -64,10 +60,10 @@ theorem scalarPowers_map_eq_iff {X Y : C} (f g : X ⟶ Y) :
   rw [MorphismProperty.map_eq_iff_postcomp _ (scalarPowers C r)]
   constructor
   · rintro ⟨Z, s, hs, he⟩
-    cases hs with
-    | mk n => exact ⟨n, by simpa only [Linear.comp_smul, Category.comp_id] using he⟩
+    obtain ⟨⟨_, n⟩⟩ := hs
+    exact ⟨n, by simpa only [Linear.comp_smul, Category.comp_id] using he⟩
   · rintro ⟨n, he⟩
-    exact ⟨Y, _, ScalarPower.mk Y n, by
+    exact ⟨Y, _, scalarPowers_smul_id C r Y n, by
       simpa only [Linear.comp_smul, Category.comp_id] using he⟩
 
 /-- Scalar localization kills exactly the objects whose identity is scalar torsion. -/
