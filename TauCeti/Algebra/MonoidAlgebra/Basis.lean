@@ -70,23 +70,24 @@ section Constr
 
 namespace MonoidAlgebra
 
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid N] [Module R N]
+variable {R M N : Type*} [Semiring R] [AddCommMonoid N] [Module R N]
+  {S : Type*} [Semiring S] [Module S N] [SMulCommClass R S N]
 
 /-- The linear extension of a function `τ : M → N` to `R[M]` along the standard basis takes
 `single g r` to `r • τ g`. -/
 @[simp]
 theorem basis_constr_single (τ : M → N) (g : M) (r : R) :
-    (basis M R).constr R τ (single g r) = r • τ g := by
+    (basis M R).constr S τ (single g r) = r • τ g := by
   rw [LinearMap.map_monoidAlgebra_single, ← basis_apply R g, Module.Basis.constr_basis]
 
 /-- The linear extension of a function `τ : M → N` to `R[M]` takes `single g 1` to `τ g`. -/
 theorem basis_constr_single_one (τ : M → N) (g : M) :
-    (basis M R).constr R τ (single g 1) = τ g := by
+    (basis M R).constr S τ (single g 1) = τ g := by
   rw [basis_constr_single, one_smul]
 
 /-- The linear extension of a function `τ : M → N` takes the identity of `R[M]` to `τ 1`. -/
 @[simp]
-theorem basis_constr_one [One M] (τ : M → N) : (basis M R).constr R τ 1 = τ 1 := by
+theorem basis_constr_one [One M] (τ : M → N) : (basis M R).constr S τ 1 = τ 1 := by
   rw [one_def, basis_constr_single_one]
 
 end MonoidAlgebra

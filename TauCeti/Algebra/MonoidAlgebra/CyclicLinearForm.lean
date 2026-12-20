@@ -67,20 +67,15 @@ bijections between the linear maps `R[M] →ₗ[R] N` with `T (a * b) = T (b * a
 `τ : M → N` with `τ (x * y) = τ (y * x)`. -/
 def cyclicLinearMapEquiv :
     {T : MonoidAlgebra R M →ₗ[R] N // ∀ a b, T (a * b) = T (b * a)} ≃
-      {τ : M → N // ∀ x y, τ (x * y) = τ (y * x)} where
-  toFun T := ⟨fun g => T.val (single g 1),
-    fun x y => (LinearMap.forall_map_mul_comm_monoidAlgebra_iff T.val).1 T.property x y⟩
-  invFun τ := ⟨(basis M R).constr R τ.val,
-    (LinearMap.forall_map_mul_comm_monoidAlgebra_iff _).2 fun x y => by
-      rw [basis_constr_single_one, basis_constr_single_one, τ.property x y]⟩
-  left_inv T := Subtype.ext ((basis M R).constr_eq R fun g => by rw [basis_apply])
-  right_inv τ := Subtype.ext (funext fun g => basis_constr_single_one τ.val g)
+      {τ : M → N // ∀ x y, τ (x * y) = τ (y * x)} :=
+  ((basis M R).constr R).symm.toEquiv.subtypeEquiv fun T =>
+    T.forall_map_mul_comm_monoidAlgebra_iff.trans (by simp)
 
 @[simp]
 theorem cyclicLinearMapEquiv_apply_val (T : {T : MonoidAlgebra R M →ₗ[R] N //
     ∀ a b, T (a * b) = T (b * a)}) (g : M) :
-    (cyclicLinearMapEquiv R M N T).val g = T.val (single g 1) :=
-  (rfl)
+    (cyclicLinearMapEquiv R M N T).val g = T.val (single g 1) := by
+  simp [cyclicLinearMapEquiv]
 
 /-- The inverse of `cyclicLinearMapEquiv` is the linear extension along the standard basis. -/
 @[simp]
