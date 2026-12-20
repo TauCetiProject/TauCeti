@@ -46,11 +46,9 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 theorem natCard_range_restrict_quotient_comap
     (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap)
     (hB : Function.Injective (B.restrict S)) :
-    let X : Submodule R (Module.Dual R S) := (B.restrict S).range
-    letI : HasQuotient ↥X (Submodule R ↥X) := Submodule.hasQuotient (R := R) (M := ↥X)
-    Nat.card (X ⧸
-      (((B.restrict M).range.comap (Submodule.inclusion hMS).dualMap).submoduleOf X)) =
-      Nat.card (S ⧸ M.submoduleOf S) := by
+    Nat.card (HasQuotient.Quotient ↥(B.restrict S).range (self := Submodule.hasQuotient (R := R))
+      (((B.restrict M).range.comap (Submodule.inclusion hMS).dualMap).submoduleOf
+        (B.restrict S).range)) = Nat.card (S ⧸ M.submoduleOf S) := by
   let g := (B.restrict S).rangeRestrict
   have hginj : Function.Injective g := fun _ _ hxy ↦
     hB (congrArg Subtype.val hxy)
