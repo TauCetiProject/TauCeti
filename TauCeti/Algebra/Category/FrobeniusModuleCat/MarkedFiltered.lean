@@ -375,7 +375,7 @@ theorem extendScalarsSplitStepIso_succ (f : R →+* S) (hf : f.comp σ = τ.comp
         biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk))
           (Iso.refl _) := (rfl)
 
-@[reassoc, simp]
+@[simp]
 theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (k : ℕ) (hk : k + 1 ≤ n) :
     (FrobeniusModuleCat.extendScalars f hf).map
@@ -395,7 +395,7 @@ theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp
     rw [hcomp, biprod.inl_map]
   exact (Category.assoc _ _ _).symm.trans h
 
-@[reassoc, simp]
+@[simp]
 theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (k : ℕ) (hk : k + 1 ≤ n) :
     (extendScalarsSplitStepIso f hf (k + 1) hk).hom ≫
@@ -414,6 +414,32 @@ theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp
       F.map (biprod.snd : X ⊞ Y ⟶ Y) := by
     rw [biprod.map_snd, Category.comp_id, CategoryTheory.Functor.mapBiprod_hom, biprod.lift_snd]
   exact (Category.assoc _ _ _).trans h
+
+@[simp]
+theorem extendScalarsSplitStepIso_incl_assoc (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (k : ℕ) (hk : k + 1 ≤ n) {Z : FrobeniusModuleCat τ}
+    (g : splitStepAux (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i))
+      (k + 1) hk ⟶ Z) :
+    (FrobeniusModuleCat.extendScalars f hf).map
+        (biprod.inl : splitStepAux P k (Nat.le_of_succ_le hk) ⟶
+          splitStepAux P k (Nat.le_of_succ_le hk) ⊞ P ⟨k, hk⟩) ≫
+      (extendScalarsSplitStepIso f hf (k + 1) hk).hom ≫ g =
+      (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk)).hom ≫ biprod.inl ≫ g := by
+  erw [← Category.assoc, extendScalarsSplitStepIso_incl, Category.assoc]
+
+@[simp]
+theorem extendScalarsSplitStepIso_proj_assoc (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (k : ℕ) (hk : k + 1 ≤ n) {Z : FrobeniusModuleCat τ}
+    (g : (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩) ⟶ Z) :
+    (extendScalarsSplitStepIso f hf (k + 1) hk).hom ≫
+        (biprod.snd :
+          splitStepAux (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i)) k
+              (Nat.le_of_succ_le hk) ⊞
+            (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩) ⟶
+            (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩)) ≫ g =
+      (FrobeniusModuleCat.extendScalars f hf).map biprod.snd ≫ g := by
+  erw [← Category.assoc, extendScalarsSplitStepIso_proj]
+  rfl
 
 end SplitBaseChange
 
