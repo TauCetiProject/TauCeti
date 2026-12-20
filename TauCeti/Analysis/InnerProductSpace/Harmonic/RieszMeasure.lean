@@ -38,16 +38,17 @@ measure `ν` on `Ω`, the **Riesz measure** of `u`: `∫ Δφ • u ∂μ = ∫ 
 `φ`. A nonnegative cutoff `ψ` equal to one on a compact `K ⊆ Ω` bounds its mass on `K`,
 `ν K ≤ ∫ Δψ • u ∂μ ≤ ‖Δψ‖_∞ ∫_{tsupport ψ} |u| ∂μ`.
 
-Under `z ↦ x + c • z`, the distributional Laplacian of `u` on `Ω` pulls back to that of
-`z ↦ u (x + c • z)`, scaled by `c² |c|⁻ⁿ`: the factor `c²` comes from the chain rule for `Δ` and
-`|c|⁻ⁿ` from the change of variables. This is the normalization between a ball `B(a, R)` and the
-unit ball for Riesz measures.
-
 The hypothesis is the sub-mean-value inequality of subharmonic functions, in the form that holds
 for continuous ones and, once they are known to be locally integrable and finite almost everywhere,
 for the upper semicontinuous ones with values in `[-∞, ∞)` that are not identically `-∞` on a
 connected `Ω` (Demailly, Chapter I, §4). It is stated almost everywhere so that the null set where
 the latter are `-∞` does not matter.
+
+The file also records how a Laplacian given by a measure transforms under `z ↦ x + c • z`. This
+needs no sub-mean-value hypothesis: for any `u` whose distributional Laplacian on `Ω` is a measure
+`ν`, the distributional Laplacian of `z ↦ u (x + c • z)` is the pullback of `ν`, scaled by
+`c² |c|⁻ⁿ`. The factor `c²` comes from the chain rule for `Δ` and `|c|⁻ⁿ` from the change of
+variables. This is the normalization between a ball `B(a, R)` and the unit ball for Riesz measures.
 
 ## The argument
 
