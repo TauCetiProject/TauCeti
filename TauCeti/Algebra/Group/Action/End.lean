@@ -24,7 +24,7 @@ homomorphisms `M →* A` to a commutative monoid.
 
 ## Main definitions
 
-* `MulAut.dualAction`: the action on `M →* A` that is dual to an action on `M`.
+* `MonoidHom.dualAction`: the action on `M →* A` that is dual to an action on `M`.
 
 ## Main results
 
@@ -37,7 +37,7 @@ homomorphisms `M →* A` to a commutative monoid.
 
 public section
 
-namespace MulAut
+namespace MonoidHom
 
 variable {Γ M : Type*} [Monoid Γ] [Monoid M]
 
@@ -51,10 +51,10 @@ def dualAction (β : Γ →* MulAut M) (A : Type*) [CommMonoid A] : Γ →* MulA
 
 @[simp]
 theorem dualAction_apply (β : Γ →* MulAut M) {A : Type*} [CommMonoid A] (γ : Γ) (χ : M →* A)
-    (m : M) : dualAction β A γ χ m = χ ((β γ).symm m) := by
+    (m : M) : β.dualAction A γ χ m = χ ((β γ).symm m) := by
   simp [dualAction]
 
-end MulAut
+end MonoidHom
 
 namespace TauCeti
 

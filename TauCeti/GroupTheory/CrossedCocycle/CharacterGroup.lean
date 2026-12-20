@@ -18,7 +18,7 @@ Let a monoid `Γ` act by automorphisms on a commutative group `M`, and let `D(M)
 diagonalizable group with character group `M`, whose points in a commutative algebra `R` are the
 homomorphisms `M →* Rˣ`. (The construction uses only that `M` is a monoid.) The monoid `Γ` acts on
 these points by `(γ • χ)(m) = χ(γ⁻¹ • m)`, where `γ⁻¹ •` is the inverse of the automorphism `γ •`
-(`MulAut.dualAction`). This file shows that the functor of crossed cocycles of `Γ` with values in
+(`MonoidHom.dualAction`). This file shows that the functor of crossed cocycles of `Γ` with values in
 `D(M)` is corepresented by the group algebra `k[X]` of an explicit commutative group `X`. So its
 scheme is the underlying scheme of `D(X)`. The statement is a natural bijection of sets: this file
 defines no group structure on the crossed cocycles.
@@ -114,11 +114,11 @@ theorem hom_ext {A : Type*} [Group A] {f g : CharacterGroup β →* A}
   exact DFunLike.congr_fun (h γ) m
 
 /-- The generators form a crossed cocycle, the universal one. -/
-def universal : CrossedCocycle (MulAut.dualAction β (CharacterGroup β)) where
+def universal : CrossedCocycle (β.dualAction (CharacterGroup β)) where
   toFun := mk β
   map_mul' γ δ := by
     ext m
-    rw [MonoidHom.mul_apply, MulAut.dualAction_apply, mk_mul]
+    rw [MonoidHom.mul_apply, MonoidHom.dualAction_apply, mk_mul]
 
 @[simp]
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
@@ -127,21 +127,21 @@ theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
 variable {β}
 
 /-- The homomorphism from the character group that belongs to a crossed cocycle. -/
-def lift (c : CrossedCocycle (MulAut.dualAction β A)) : CharacterGroup β →* A :=
+def lift (c : CrossedCocycle (β.dualAction A)) : CharacterGroup β →* A :=
   Group.Abelianization.lift (PresentedGroup.toGroup (f := fun x : Γ × M ↦ c x.1 x.2) (by
     rintro _ (⟨γ, m, n⟩ | ⟨γ, δ, m⟩)
     · simp
     · simp [c.apply_mul]))
 
 @[simp]
-theorem lift_mk (c : CrossedCocycle (MulAut.dualAction β A)) (γ : Γ) (m : M) :
+theorem lift_mk (c : CrossedCocycle (β.dualAction A)) (γ : Γ) (m : M) :
     lift c (mk β γ m) = c γ m :=
   (Group.Abelianization.lift_apply_of _ _).trans (PresentedGroup.toGroup.of _)
 
 variable (A β) in
 /-- **The crossed cocycles with values in `Hom(M, A)` are the homomorphisms from the character group
 to `A`.** -/
-def homEquiv : (CharacterGroup β →* A) ≃ CrossedCocycle (MulAut.dualAction β A) where
+def homEquiv : (CharacterGroup β →* A) ≃ CrossedCocycle (β.dualAction A) where
   toFun f :=
     { toFun γ := f.comp (mk β γ)
       map_mul' γ δ := by ext m; simp [mk_mul] }
@@ -159,9 +159,19 @@ theorem homEquiv_apply (f : CharacterGroup β →* A) (γ : Γ) :
   (rfl)
 
 @[simp]
-theorem homEquiv_symm_apply (c : CrossedCocycle (MulAut.dualAction β A)) :
+theorem homEquiv_symm_apply (c : CrossedCocycle (β.dualAction A)) :
     (homEquiv A β).symm c = lift c :=
   (rfl)
+
+/-- The crossed cocycle of the homomorphism that belongs to `c` is `c`. -/
+@[simp]
+theorem homEquiv_lift (c : CrossedCocycle (β.dualAction A)) : homEquiv A β (lift c) = c :=
+  (homEquiv A β).apply_symm_apply c
+
+/-- The homomorphism that belongs to the crossed cocycle of `f` is `f`. -/
+@[simp]
+theorem lift_homEquiv (f : CharacterGroup β →* A) : lift (homEquiv A β f) = f :=
+  (homEquiv A β).symm_apply_apply f
 
 /-- The bijection is natural in the group of values. -/
 theorem homEquiv_comp (g : A →* B) (f : CharacterGroup β →* A) (γ : Γ) :
@@ -178,7 +188,7 @@ variable (k R β) in
 diagonalizable group.** For a commutative group `M`, the homomorphisms `M →* Rˣ` are the points of
 the diagonalizable group with character group `M`. The bijection is a bijection of sets. -/
 noncomputable def algHomEquiv :
-    (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (MulAut.dualAction β Rˣ) :=
+    (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (β.dualAction Rˣ) :=
   DiagonalizableGroup.pointEquiv.trans (homEquiv Rˣ β)
 
 /-- The crossed cocycle of an algebra map has the values of the map at the generators. -/
@@ -189,7 +199,7 @@ theorem algHomEquiv_apply_apply (f : MonoidAlgebra k (CharacterGroup β) →ₐ[
 
 /-- The algebra map of a crossed cocycle `c` sends the generator at `(γ, m)` to `c γ m`. -/
 @[simp]
-theorem algHomEquiv_symm_apply_single (c : CrossedCocycle (MulAut.dualAction β Rˣ)) (γ : Γ)
+theorem algHomEquiv_symm_apply_single (c : CrossedCocycle (β.dualAction Rˣ)) (γ : Γ)
     (m : M) : (algHomEquiv β k R).symm c (MonoidAlgebra.single (mk β γ m) 1) = c γ m := by
   rw [← algHomEquiv_apply_apply, Equiv.apply_symm_apply]
 
