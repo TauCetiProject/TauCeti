@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
 
@@ -18,7 +19,9 @@ The adjunction is characterized by pasting with the extension and restriction ce
 unit and counit can be used without unfolding the chosen companions or conjoints.
 `extensionRestrictionHomEquiv` composes `slideExtensionEquiv` and `slideRestrictionEquiv`,
 and `extensionRestrictionAdjunction` assembles it using `Adjunction.mkOfHomEquiv`.
-Restriction and extension along identity frames are naturally isomorphic to the identity functor.
+Restriction and extension along identity frames are naturally isomorphic to the identity functor,
+and restriction and extension along composite pairs of tight arrows are naturally isomorphic to
+the iterated functors (`restrictFunctorCompIso`, `extendFunctorCompIso`).
 
 ## References
 
@@ -258,5 +261,85 @@ theorem extendFunctorIdIso_inv_app (m : LooseHom a b) :
   erw [extendFunctorIdIso, NatIso.ofComponents_inv_app _ _ m, GlobularIso.toIso_inv,
     Extension.toGlobularIso_inv, Extension.ofIsOpcartesianCell_desc]
   rfl
+
+section Comp
+
+/-- Restriction along a composite pair of tight arrows is naturally isomorphic to
+iterated restriction, with the composite pair supplied explicitly. -/
+noncomputable def restrictFunctorCompIso {A B C : D × D} (f : A ⟶ B) (g : B ⟶ C)
+    (fg : A ⟶ C) (h : f ≫ g = fg) :
+    restrictFunctor fg.1 fg.2 ≅ restrictFunctor g.1 g.2 ⋙ restrictFunctor f.1 f.2 := by
+  subst fg
+  rcases A with ⟨a, b⟩
+  rcases B with ⟨c, d⟩
+  rcases C with ⟨e, z⟩
+  rcases f with ⟨f, f'⟩
+  rcases g with ⟨g, g'⟩
+  exact NatIso.ofComponents (fun n ↦ (restrictCompIso f g n f' g').toIso)
+    (by
+      intro n n' α
+      -- Component endpoints are restriction functor objects; reduce them before
+      -- rewriting hom-category compositions as globular compositions.
+      erw [GlobularIso.toIso_hom, GlobularIso.toIso_hom, Functor.comp_map,
+        restrictFunctor_map, restrictFunctor_map, restrictFunctor_map,
+        LooseHom.comp_def, LooseHom.comp_def]
+      erw [← Globular.comp_def, ← Globular.comp_def]
+      exact restrictCompIso_naturality f g f' g' α)
+
+/-- Forward component of `restrictFunctorCompIso` at a direct composite. -/
+theorem restrictFunctorCompIso_hom_app {A B C : D × D} (f : A ⟶ B) (g : B ⟶ C)
+    (n : LooseHom C.1 C.2) :
+    (restrictFunctorCompIso f g (f ≫ g) rfl).hom.app n =
+      (restrictCompIso f.1 g.1 n f.2 g.2).hom := by
+  -- Match the component through the pair-destructured functor-object types.
+  erw [restrictFunctorCompIso, NatIso.ofComponents_hom_app _ _, GlobularIso.toIso_hom]
+
+/-- Inverse component of `restrictFunctorCompIso` at a direct composite. -/
+theorem restrictFunctorCompIso_inv_app {A B C : D × D} (f : A ⟶ B) (g : B ⟶ C)
+    (n : LooseHom C.1 C.2) :
+    (restrictFunctorCompIso f g (f ≫ g) rfl).inv.app n =
+      (restrictCompIso f.1 g.1 n f.2 g.2).inv := by
+  -- Match the component through the pair-destructured functor-object types.
+  erw [restrictFunctorCompIso, NatIso.ofComponents_inv_app _ _, GlobularIso.toIso_inv]
+
+/-- Extension along a composite pair of tight arrows is naturally isomorphic to
+iterated extension, with the composite pair supplied explicitly. -/
+noncomputable def extendFunctorCompIso {A B C : D × D} (f : A ⟶ B) (g : B ⟶ C)
+    (fg : A ⟶ C) (h : f ≫ g = fg) :
+    extendFunctor fg.1 fg.2 ≅ extendFunctor f.1 f.2 ⋙ extendFunctor g.1 g.2 := by
+  subst fg
+  rcases A with ⟨a, b⟩
+  rcases B with ⟨c, d⟩
+  rcases C with ⟨e, z⟩
+  rcases f with ⟨f, f'⟩
+  rcases g with ⟨g, g'⟩
+  exact NatIso.ofComponents (fun m ↦ (extendCompIso f g m f' g').toIso)
+    (by
+      intro m m' α
+      -- Component endpoints are extension functor objects; reduce them before
+      -- rewriting hom-category compositions as globular compositions.
+      erw [GlobularIso.toIso_hom, GlobularIso.toIso_hom, Functor.comp_map,
+        extendFunctor_map, extendFunctor_map, extendFunctor_map,
+        LooseHom.comp_def, LooseHom.comp_def]
+      erw [← Globular.comp_def, ← Globular.comp_def]
+      exact extendCompIso_naturality f g f' g' α)
+
+/-- Forward component of `extendFunctorCompIso` at a direct composite. -/
+theorem extendFunctorCompIso_hom_app {A B C : D × D} (f : A ⟶ B) (g : B ⟶ C)
+    (m : LooseHom A.1 A.2) :
+    (extendFunctorCompIso f g (f ≫ g) rfl).hom.app m =
+      (extendCompIso f.1 g.1 m f.2 g.2).hom := by
+  -- Match the component through the pair-destructured functor-object types.
+  erw [extendFunctorCompIso, NatIso.ofComponents_hom_app _ _, GlobularIso.toIso_hom]
+
+/-- Inverse component of `extendFunctorCompIso` at a direct composite. -/
+theorem extendFunctorCompIso_inv_app {A B C : D × D} (f : A ⟶ B) (g : B ⟶ C)
+    (m : LooseHom A.1 A.2) :
+    (extendFunctorCompIso f g (f ≫ g) rfl).inv.app m =
+      (extendCompIso f.1 g.1 m f.2 g.2).inv := by
+  -- Match the component through the pair-destructured functor-object types.
+  erw [extendFunctorCompIso, NatIso.ofComponents_inv_app _ _, GlobularIso.toIso_inv]
+
+end Comp
 
 end TauCeti.IsEquipment
