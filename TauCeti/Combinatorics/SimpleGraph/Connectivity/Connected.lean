@@ -468,7 +468,7 @@ theorem nonempty_iso_of_edgeSet_eq_empty {V W : Type*} {G : SimpleGraph V} {H : 
     Nonempty (G ≃g H) := by
   have := hG.preconnected.subsingleton_of_edgeSet_eq_empty h
   have := hH.preconnected.subsingleton_of_edgeSet_eq_empty h'
-  refine ⟨{ toEquiv := Equiv.equivOfSubsingletonOfSubsingleton (fun _ => hH.nonempty.some)
+  refine ⟨{ toEquiv := equivOfSubsingletonOfSubsingleton (fun _ => hH.nonempty.some)
     (fun _ => hG.nonempty.some), map_rel_iff' := ?_ }⟩
   obtain rfl := edgeSet_eq_empty.1 h
   obtain rfl := edgeSet_eq_empty.1 h'
