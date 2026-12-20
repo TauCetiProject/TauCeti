@@ -48,8 +48,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 
 * `RatFunc.finite_setOf_notMem_regularSubring`: a rational function has finitely many poles.
 * `RatFunc.eq_zero_of_infinite_eval_eq_zero` and `RatFunc.eq_of_infinite_eval_eq`: vanishing and
-  equality of rational functions follow from the corresponding identities at infinitely many
-  regular evaluation points.
+  equality of rational functions follow from the corresponding identities of total evaluations
+  on any infinite set, which may contain poles.
 * `TauCeti.RationalSpecialization.mem_regularSubring_iff`: `f ∈ Rₜ` exactly when the reduced
   denominator of `f` does not vanish at `t`.
 * `TauCeti.RationalSpecialization.algebraMap_regularEval`: `regularEval t` is the residue map of

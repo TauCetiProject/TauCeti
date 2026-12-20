@@ -24,8 +24,9 @@ evaluates to an invertible matrix.
 
 ## Main results
 
-* `Matrix.map_eval_add_of_isRegularMatrixAt`, `Matrix.map_eval_sub_of_isRegularMatrixAt`, and
-  `Matrix.map_eval_mul_of_isRegularMatrixAt` give the evaluation laws for regular matrices.
+* `Matrix.map_eval_add_of_mem_matrix_regularSubring`,
+  `Matrix.map_eval_sub_of_mem_matrix_regularSubring`, and
+  `Matrix.map_eval_mul_of_mem_matrix_regularSubring` give the evaluation laws for regular matrices.
 * `Matrix.GeneralLinearGroup.finite_singularSupport` proves finiteness of the singular support.
 * `Matrix.GeneralLinearGroup.exists_forall_zpow_mul_notMem_union_singularSupport` and its
   family versions choose framing points whose full rescaling orbits avoid the singular supports.
@@ -43,7 +44,7 @@ variable {K : Type*} [Field K]
 
 /-- A rescaled matrix `M.map (rescale q)` is regular at `t` iff `M` is regular at `q * t`. -/
 @[simp]
-theorem isRegularMatrixAt_map_rescale_iff {m n : Type*} (q : Kˣ) (t : K)
+theorem map_rescale_mem_matrix_regularSubring_iff {m n : Type*} (q : Kˣ) (t : K)
     (M : Matrix m n (RatFunc K)) :
     (M.map (TauCeti.RatFunc.rescale q)) ∈ (regularSubring t : Set _).matrix ↔
       M ∈ (regularSubring ((q : K) * t) : Set _).matrix := by
@@ -61,7 +62,7 @@ theorem map_eval_map_rescale {m n : Type*} (q : Kˣ) (t : K)
   rw [Matrix.map_map, TauCeti.RatFunc.eval_comp_rescale]
 
 /-- Entrywise evaluation is additive on matrices regular at `t`. -/
-theorem map_eval_add_of_isRegularMatrixAt {m n : Type*} {t : K}
+theorem map_eval_add_of_mem_matrix_regularSubring {m n : Type*} {t : K}
     {M N : Matrix m n (RatFunc K)}
     (hM : M ∈ (regularSubring t : Set _).matrix) (hN : N ∈ (regularSubring t : Set _).matrix) :
     (M + N).map (_root_.RatFunc.eval (RingHom.id K) t) =
@@ -73,7 +74,7 @@ theorem map_eval_add_of_isRegularMatrixAt {m n : Type*} {t : K}
   simpa only [Matrix.map_apply, Matrix.add_apply] using h
 
 /-- Entrywise evaluation is subtractive on matrices regular at `t`. -/
-theorem map_eval_sub_of_isRegularMatrixAt {m n : Type*} {t : K}
+theorem map_eval_sub_of_mem_matrix_regularSubring {m n : Type*} {t : K}
     {M N : Matrix m n (RatFunc K)}
     (hM : M ∈ (regularSubring t : Set _).matrix) (hN : N ∈ (regularSubring t : Set _).matrix) :
     (M - N).map (_root_.RatFunc.eval (RingHom.id K) t) =
@@ -85,7 +86,7 @@ theorem map_eval_sub_of_isRegularMatrixAt {m n : Type*} {t : K}
   simpa only [Matrix.map_apply, Matrix.sub_apply] using h
 
 /-- Entrywise evaluation is multiplicative on matrices regular at `t`. -/
-theorem map_eval_mul_of_isRegularMatrixAt {m k n : Type*} [Fintype k] {t : K}
+theorem map_eval_mul_of_mem_matrix_regularSubring {m k n : Type*} [Fintype k] {t : K}
     {M : Matrix m k (RatFunc K)} {N : Matrix k n (RatFunc K)}
     (hM : M ∈ (regularSubring t : Set _).matrix) (hN : N ∈ (regularSubring t : Set _).matrix) :
     (M * N).map (_root_.RatFunc.eval (RingHom.id K) t) =
@@ -107,7 +108,7 @@ theorem map_eval_mul_of_isRegularMatrixAt {m k n : Type*} [Fintype k] {t : K}
   exact Matrix.map_mul (f := regularEval t)
 
 /-- A finite matrix over `RatFunc K` fails to be regular at only finitely many points. -/
-theorem finite_setOf_not_isRegularMatrixAt {m n : Type*} [Finite m] [Finite n]
+theorem finite_setOf_notMem_matrix_regularSubring {m n : Type*} [Finite m] [Finite n]
     (M : Matrix m n (RatFunc K)) :
     {t : K | ¬ M ∈ (regularSubring t : Set _).matrix}.Finite := by
   have heq : {t : K | ¬ M ∈ (regularSubring t : Set _).matrix} =
@@ -175,8 +176,8 @@ theorem notMem_singularSupport_iff_isUnit_map_eval {n : Type*} [Fintype n] [Deci
 /-- The singular support of an invertible rational matrix is finite. -/
 theorem finite_singularSupport {n : Type*} [Fintype n] [DecidableEq n]
     (A : GL n (RatFunc K)) : (singularSupport A).Finite :=
-  (finite_setOf_not_isRegularMatrixAt A.val).union
-    (finite_setOf_not_isRegularMatrixAt (A⁻¹ : GL n (RatFunc K)).val)
+  (finite_setOf_notMem_matrix_regularSubring A.val).union
+    (finite_setOf_notMem_matrix_regularSubring (A⁻¹ : GL n (RatFunc K)).val)
 
 /-- When `Kˣ ⧸ Subgroup.zpowers q` is infinite, there is a basepoint whose full `q^ℤ`-orbit
 avoids the singular supports of any two invertible rational systems. -/

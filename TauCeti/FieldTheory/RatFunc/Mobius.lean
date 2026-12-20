@@ -477,6 +477,7 @@ theorem rescale_C (q : Kˣ) (c : K) : rescale q (C c) = C c :=
   (rescale q).commutes c
 
 /-- Rescaling a polynomial inside `RatFunc K` substitutes `q * X` for `X`. -/
+@[simp]
 theorem rescale_algebraMap (q : Kˣ) (p : K[X]) :
     rescale q (algebraMap K[X] (RatFunc K) p) =
       algebraMap K[X] (RatFunc K) (p.comp (Polynomial.C (q : K) * Polynomial.X)) := by
