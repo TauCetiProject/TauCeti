@@ -364,12 +364,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
       (contDiffOn_preglueAffineEnd (ha i) hx hxp hv hvp hk (isOpen_movingEndsDomain c) hUc hu)
   obtain ⟨hΦU, M, hM⟩ := movingEndBandChart_mem_and_exists_bound ha hsep hout (some i)
   have hΦ := movingEndBandChart_chart (c := c) (some i) fun j _ ↦ ha j
-  -- The chart of the input end `i` is the end chart at `0` moved by `A_i`.
-  have hψ : TauCeti.Complex.realChart (fun w ↦ c i + a i * w) ∘ positiveEndChart zero =
-      movingEndChart c a (some i) :=
-    funext fun ζ ↦ by
-      rw [comp_apply, movingEndChart_some]
-      exact realChart_add_mul_positiveEndChart_zero (c i) (a i) ζ
   refine eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_movingEnds ha hsep hout
     (some i) hp hκ hu hw hfc ?_ hwu hdwu ?_ fun e he ↦ ⟨y e, huy e he, hwy e he⟩
   · -- Below the height `R_k - 1` of the input end `i`, the pre-glued map is `u`.
@@ -383,7 +377,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
       (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, movingEndCoord_movingEndChart fun j _ ↦ ha j])
       hΦU hM hκ hR (hx.differentiable one_ne_zero) hu (hv.differentiable one_ne_zero) hw hfc
       ((hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ by
-        rw [hΦ, ← hψ]
+        -- The chart of the input end `i` is the end chart at `0` moved by `A_i`.
+        rw [hΦ, movingEndChart_some, ← realChart_add_mul_comp_positiveEndChart_zero]
         exact preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart (ha i) hxp hvp hk)
       hwu hdwu hwv hdwv hux hvx hvxp hwx hwxp
 
