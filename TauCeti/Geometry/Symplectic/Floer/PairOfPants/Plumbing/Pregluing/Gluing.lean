@@ -53,8 +53,8 @@ inputs, uniform in `R`, are all available:
 `C^(ℓ+1)`, the weak solutions are classical: for every large `R` a map of class `C^ℓ` on the plumbed
 sphere solves the Floer equation of `K_R` and `J_R` at every point of it and lies within
 `C' e^{-κ R}` of `w_R` at every point. The plumbed perturbation is then of class `C^(ℓ+1)` on the
-plumbed sphere (`TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`), and so is `w_R`
-(`TauCeti.Floer.contDiffOn_preglueComposition`).
+plumbed sphere (`TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`), and `w_R` is of class
+`C^ℓ` there (`TauCeti.Floer.contDiffOn_preglueComposition`).
 
 ## Main results
 
@@ -99,7 +99,7 @@ output of `u'` carry the same Hamiltonian `H_b(q) = H_a(∞)` and converge in `C
 out on these ends. Let `J_R` be structures on the plumbed sphere of neck length `2R` which are
 `J_b` on the receiving part and pull back to `J_a` on the inserted part. Let `2 < p < ∞`, and let
 the data `(J_R, K_R)` with the plumbed perturbation `K_R` satisfy the bounds of the Newton iteration
-uniformly in `R`.
+for every large `R`, with constants independent of `R`.
 
 Suppose that for every large `R` the linearized operator
 `D_{w_R} : W^{1,p}_0 → Lᵖ(ρ_R ds dt)` along the pre-glued composition
@@ -151,10 +151,11 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
     (hu'B : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ → ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
-    (hJc : ∀ R, ContinuousOn (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+    (hJc : ∀ᶠ R in atTop,
+      ContinuousOn (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
-    (hGc : ∀ R, ContinuousOn (uncurry (ω.floerConformalZerothOrder
+    (hGc : ∀ᶠ R in atTop, ContinuousOn (uncurry (ω.floerConformalZerothOrder
       (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
@@ -162,27 +163,29 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
         Complex.I)))
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
-    (hJ'c : ∀ R, ContinuousOn (uncurry (J' R))
+    (hJ'c : ∀ᶠ R in atTop, ContinuousOn (uncurry (J' R))
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
-    (hG'c : ∀ R, ContinuousOn (uncurry (G' R))
+    (hG'c : ∀ᶠ R in atTop, ContinuousOn (uncurry (G' R))
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
     {CJ : ℝ} {K L M N : ℝ≥0}
-    (hJC : ∀ R z y, ‖(J R z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
-    (hJ : ∀ R z y,
+    (hJC : ∀ᶠ R in atTop, ∀ z y, ‖(J R z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ᶠ R in atTop, ∀ z y,
       HasFDerivAt (fun y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (J' R z y) y)
-    (hJ'K : ∀ R z y, ‖J' R z y‖ ≤ K) (hJ'L : ∀ R z, LipschitzWith M (J' R z))
-    (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder
+    (hJ'K : ∀ᶠ R in atTop, ∀ z y, ‖J' R z y‖ ≤ K)
+    (hJ'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith M (J' R z))
+    (hG : ∀ᶠ R in atTop, ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder
       (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I) z) (G' R z y) y)
-    (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+    (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
+    (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
+    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
-    (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+    (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
     {C₁ : ℝ}
@@ -256,21 +259,20 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
-    (.of_forall fun _ ↦ hE _) hw hB' hF (.of_forall hJc) (.of_forall hGc) (.of_forall hJ'c)
-    (.of_forall hG'c) (.of_forall hJC) (.of_forall hJ) (.of_forall hJ'K) (.of_forall hJ'L)
-    (.of_forall hG) (.of_forall hG'K) (.of_forall hG'L) (.of_forall hKs) (.of_forall hKt) hQ
+    (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG
+    hG'K hG'L hKs hKt hQ
 
 /-- **Gluing two Floer pairs of pants broken at an orbit gives classical solutions.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_add`, with `1 ≤ ℓ ≤ ∞`, let
 moreover the Hamiltonians `H_a(p)` and `H_b(p)` of all ends be of class `C^(ℓ+1)` and of period one,
-the pairs of pants `u` and `u'` of class `C^ℓ` on `S`, and the structures `J_R` of class `C^ℓ` on
-the plumbed sphere times `V`. Suppose that for every large `R` the linearized operator `D_{w_R}`
-along the pre-glued composition `w_R = preglueComposition q x u u' R` has a right inverse of norm at
-most `C₁`. Then for every large `R` there is a map `w`, of class `C^ℓ` on the plumbed sphere
-`ℂ ∖ {c_q, ψ(1), c_r}` of neck length `2R`, which solves the Floer equation of `J_R` and the plumbed
-perturbation `K_R` at every point of it and lies within `C' e^{-κ R}` of `w_R` at every point of
-the plane. -/
+the pairs of pants `u` and `u'` of class `C^ℓ` on `S`, and, for every large `R`, the structures
+`J_R` of class `C^ℓ` on the plumbed sphere times `V`. Suppose that for every large `R` the
+linearized operator `D_{w_R}` along the pre-glued composition `w_R = preglueComposition q x u u' R`
+has a right inverse of norm at most `C₁`. Then for every large `R` there is a map `w`, of class
+`C^ℓ` on the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` of neck length `2R`, which solves the Floer
+equation of `J_R` and the plumbed perturbation `K_R` at every point of it and lies within
+`C' e^{-κ R}` of `w_R` at every point of the plane. -/
 theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
     (hab : Hb q = Ha inf) (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
@@ -316,30 +318,33 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     (hu'B : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ → ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
-    (hJℓ : ∀ R, ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+    (hJℓ : ∀ᶠ R in atTop,
+      ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
-    (hJ'c : ∀ R, ContinuousOn (uncurry (J' R))
+    (hJ'c : ∀ᶠ R in atTop, ContinuousOn (uncurry (J' R))
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
-    (hG'c : ∀ R, ContinuousOn (uncurry (G' R))
+    (hG'c : ∀ᶠ R in atTop, ContinuousOn (uncurry (G' R))
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
     {CJ : ℝ} {K L M N : ℝ≥0}
-    (hJC : ∀ R z y, ‖(J R z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
-    (hJ : ∀ R z y,
+    (hJC : ∀ᶠ R in atTop, ∀ z y, ‖(J R z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ᶠ R in atTop, ∀ z y,
       HasFDerivAt (fun y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (J' R z y) y)
-    (hJ'K : ∀ R z y, ‖J' R z y‖ ≤ K) (hJ'L : ∀ R z, LipschitzWith M (J' R z))
-    (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder
+    (hJ'K : ∀ᶠ R in atTop, ∀ z y, ‖J' R z y‖ ≤ K)
+    (hJ'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith M (J' R z))
+    (hG : ∀ᶠ R in atTop, ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder
       (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I) z) (G' R z y) y)
-    (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+    (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
+    (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
+    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
-    (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+    (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
     {C₁ : ℝ}
@@ -408,8 +413,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hℓ hκ hp hpt
-    (.of_forall fun _ ↦ hE _) hw hB' hF (.of_forall hJℓ) (hK 1) (hK Complex.I) (.of_forall hJ'c)
-    (.of_forall hG'c) (.of_forall hJC) (.of_forall hJ) (.of_forall hJ'K) (.of_forall hJ'L)
-    (.of_forall hG) (.of_forall hG'K) (.of_forall hG'L) (.of_forall hKs) (.of_forall hKt) hQ
+    (.of_forall fun _ ↦ hE _) hw hB' hF hJℓ (hK 1) (hK Complex.I) hJ'c hG'c hJC
+    hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 end TauCeti.SymplecticForm
