@@ -37,6 +37,7 @@ a larger constant.
   `b > 0`, is nonpositive.
 * `TauCeti.mul_exp_neg_mul_le_mul_exp_neg_mul`: `C exp (-κ D) ≤ C' exp (-κ' D)` for a larger
   nonnegative constant `C'`, a slower rate `κ'` and `D ≥ 0`.
+* `TauCeti.mul_exp_mul_le_mul_exp_mul`: the same, `C exp (κ D) ≤ C' exp (κ' D)`, for `D ≤ 0`.
 * `TauCeti.mul_exp_neg_mul_sub_le`: `C exp (-κ' (d - T)) ≤ C' exp (-κ d)` for a slower rate
   `κ ≤ κ'`, `d ≥ 0` and `C' ≥ max C 0 · exp (κ' T)`, so a bound past a height `T` becomes a bound
   from `0` at the cost of the constant.
@@ -103,6 +104,13 @@ theorem mul_exp_neg_mul_le_mul_exp_neg_mul {C C' κ κ' D : ℝ} (hC : C ≤ C')
     (hκ : κ' ≤ κ) (hD : 0 ≤ D) : C * Real.exp (-(κ * D)) ≤ C' * Real.exp (-(κ' * D)) :=
   mul_le_mul hC (Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hD)))
     (Real.exp_pos _).le hC'
+
+/-- The form of `mul_exp_neg_mul_le_mul_exp_neg_mul` for bounds decaying as `D → -∞`:
+`C exp (κ D) ≤ C' exp (κ' D)` for `C ≤ C'`, `0 ≤ C'`, `κ' ≤ κ` and `D ≤ 0`. -/
+theorem mul_exp_mul_le_mul_exp_mul {C C' κ κ' D : ℝ} (hC : C ≤ C') (hC' : 0 ≤ C')
+    (hκ : κ' ≤ κ) (hD : D ≤ 0) : C * Real.exp (κ * D) ≤ C' * Real.exp (κ' * D) := by
+  simpa only [mul_neg, neg_neg] using
+    mul_exp_neg_mul_le_mul_exp_neg_mul (D := -D) hC hC' hκ (neg_nonneg.2 hD)
 
 /-- A bound `C exp (-κ' (d - T))` with `d ≥ 0` is at most `C' exp (-κ d)` for every smaller rate
 `κ ≤ κ'` and every constant `C' ≥ max C 0 · exp (κ' T)`. -/
