@@ -6,21 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.FieldTheory.Finite.ProdXSubC
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # The fixed points of the `q`-power map over a finite field
 
-For a finite field `K` with `q` elements and any commutative domain `L` that is a `K`-algebra, an
-element of `L` is fixed by the `q`-power map exactly when it comes from `K`:
+For a finite field `K` with `q` elements and any commutative `K`-algebra `L` with connected prime
+spectrum, for example a domain, an element of `L` is fixed by the `q`-power map exactly when it
+comes from `K`:
 
 `a ^ q = a ↔ a ∈ Set.range (algebraMap K L)`.
 
-So an element outside `K` is moved by the map, and for any such domain `L` it stays outside `K`.
+So an element outside `K` is moved by the map, and for a domain `L` it stays outside `K`.
 For higher powers, an element of a reduced `K`-algebra is fixed by the `q ^ n`-power map exactly
 when the irreducible factors of its minimal polynomial have degrees dividing `n`. So in a
 quadratic extension, and more generally in any reduced `K`-algebra of dimension at most two, the
@@ -82,7 +86,12 @@ Mathlib has the easy direction (`FiniteField.pow_card`) but not the equivalence.
 being fixed, but it needs `[FiniteDimensional F E]` and quantifies over the whole Galois group
 rather than the single `q`-power map.
 
-`L` need not be a field: a commutative domain is enough, which covers polynomial rings over `K`,
+`L` need not be a field or a domain. For the criterion itself it is enough that `Spec L` is
+connected: for an element `a` with `a ^ q = a`, each `a - c` with `c` in `K` is zero or a unit, and
+the product of all `a - c` is `a ^ q - a = 0`. In this form the criterion is the input to Drinfeld's
+lemma for the partial Frobenius (V. Lafforgue, *Chtoucas pour les groupes réductifs et
+paramétrisation de Langlands globale*, J. Amer. Math. Soc. 31 (2018), Section 8). The case of a
+domain covers polynomial rings over `K`,
 and the coordinate ring of an integral affine curve such as a Weierstrass curve, as well as field
 extensions. Nor need `L` be algebraically closed, which is the only case the source states.
 
@@ -96,13 +105,12 @@ Ported from the AINTLIB `HasseWeil` project (`github.com/CBirkbeck/AINTLIB`, Apa
 `HasseWeil/Curves/FrobeniusFixedLocus.lean`, declaration `frobenius_fixed_iff_mem_baseField`.
 
 Changes from the source. It is stated there only for `L = AlgebraicClosure K`; here `L` is an
-arbitrary commutative domain over `K`, since nothing in the argument uses algebraic closedness or
-inverses. The source builds the root-set transport by hand, through a separability argument and a
-finset count; here it is Mathlib's `Polynomial.Splits.mem_range_of_isRoot` (a root in `L` of a
-nonzero polynomial that splits over `K` comes from `K`), applied to `X ^ q - X`, which splits
-over `K` by `FiniteField.isSplittingField_sub`. And the source's other public theorem is stated
-in terms of its own `private` finsets, so it cannot be applied from outside; it is not
-reproduced. Nine declarations become one.
+arbitrary commutative `K`-algebra with connected spectrum, since nothing in the argument uses
+algebraic closedness or inverses. The source builds the root-set transport by hand, through a
+separability argument and a finset count; here it is the factorization of `X ^ q - X` into the
+linear factors `X - c` (`TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`). And the source's
+other public theorem is stated in terms of its own `private` finsets, so it cannot be applied from
+outside; it is not reproduced. Nine declarations become one.
 
 `splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
 `splits_iff_forall_aeval_eq_zero_pow_natCard_eq` are adapted from
@@ -128,29 +136,36 @@ namespace TauCeti
 
 namespace FiniteField
 
-/-- **An element of a domain over a finite field is fixed by the `q`-power map exactly when it
-comes from the base field**, where `q` is the cardinality of the base. -/
+/-- **An element of an algebra with connected prime spectrum over a finite field is fixed by the
+`q`-power map exactly when it comes from the base field**, where `q` is the cardinality of the base.
+The algebra can have zero divisors; a domain has connected spectrum. -/
 @[simp]
 theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Fintype K]
-    [CommRing L] [IsDomain L] [Algebra K L] (a : L) :
+    [CommRing L] [PreconnectedSpace (PrimeSpectrum L)] [Algebra K L] (a : L) :
     a ^ Fintype.card K = a ↔ a ∈ Set.range (algebraMap K L) := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · -- `a` is a root of `X ^ q - X`, which splits over `K`, so `a` comes from `K`
-    -- (`Splits.mem_range_of_isRoot`)
-    have hsplits : (X ^ Fintype.card K - X : K[X]).Splits := by
-      -- `K` is a splitting field of `X ^ q - X` over itself
-      have := IsSplittingField.splits (L := K) (X ^ Fintype.card K - X : K[X])
-      rwa [Algebra.algebraMap_self, Polynomial.map_id] at this
-    have hroot : ((X ^ Fintype.card K - X : K[X]).map (algebraMap K L)).IsRoot a := by
-      simp [h]
-    rw [← RingHom.coe_range]
-    exact hsplits.mem_range_of_isRoot (X_pow_sub_X_ne_zero Fintype.one_lt_card) hroot
+  · cases subsingleton_or_nontrivial L
+    · exact ⟨0, Subsingleton.elim _ _⟩
+    by_contra hne
+    -- If `a` is not in `K`, each `a - c` is a unit, because `(a - c) ^ q = a - c` and `a ≠ c`.
+    have hu (c : K) : IsUnit (a - algebraMap K L c) := by
+      refine (eq_zero_or_isUnit_of_pow_eq_self (Fintype.one_lt_card (α := K)) ?_).resolve_left
+        fun h0 ↦ hne ⟨c, (sub_eq_zero.mp h0).symm⟩
+      have h1 := map_sub (_root_.FiniteField.frobeniusAlgHom K L) a (algebraMap K L c)
+      simpa only [AlgHom.commutes, _root_.FiniteField.coe_frobeniusAlgHom, h] using h1
+    -- The product of these units is `a ^ q - a = 0`.
+    have hprod : ∏ c : K, (a - algebraMap K L c) = 0 := by
+      have h1 := congrArg (aeval a) (prod_X_sub_C_eq_X_pow_card_sub_X K)
+      simpa [map_prod, h] using h1
+    have hunit := IsUnit.prod_univ_iff.mpr hu
+    rw [hprod] at hunit
+    exact not_isUnit_zero hunit
   · rintro ⟨c, rfl⟩
     rw [← map_pow, _root_.FiniteField.pow_card]
 
 section Finite
 
-variable {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K L]
+variable {K L : Type*} [Field K] [Finite K] [CommRing L] [Algebra K L]
 
 /-- **The `Nat.card` spelling of
 `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`**, for a base field given as
@@ -158,7 +173,8 @@ variable {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K
 
 This is deliberately not a simp lemma: after synthesizing a `Fintype K` instance, simp rewrites
 `Nat.card K` to `Fintype.card K` and applies the preceding criterion, making this rule redundant. -/
-theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
+theorem pow_natCard_eq_self_iff_mem_range_algebraMap [PreconnectedSpace (PrimeSpectrum L)]
+    (a : L) :
     a ^ Nat.card K = a ↔ a ∈ Set.range (algebraMap K L) := by
   let _ := Fintype.ofFinite K
   rw [Nat.card_eq_fintype_card]
@@ -166,7 +182,8 @@ theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
 
 /-- Over a field of size `q`, the power `a ^ m` belongs to the image of the base field if the
 multiplicative order of `a` divides `m * (q - 1)`. -/
-theorem pow_mem_range_algebraMap_of_orderOf_dvd {a : L} {m : ℕ}
+theorem pow_mem_range_algebraMap_of_orderOf_dvd [PreconnectedSpace (PrimeSpectrum L)]
+    {a : L} {m : ℕ}
     (h : orderOf a ∣ m * (Nat.card K - 1)) : a ^ m ∈ Set.range (algebraMap K L) := by
   have hone : (a ^ m) ^ (Nat.card K - 1) = 1 := by
     rw [← pow_mul]
@@ -174,6 +191,8 @@ theorem pow_mem_range_algebraMap_of_orderOf_dvd {a : L} {m : ℕ}
   apply (pow_natCard_eq_self_iff_mem_range_algebraMap (a ^ m)).mp
   rw [← pow_sub_one_mul (Nat.card_pos (α := K)).ne']
   simp [hone]
+
+variable [IsDomain L]
 
 /-- **The `q`-th power of an element outside the base field is again outside it**, for any
 commutative domain `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L`
