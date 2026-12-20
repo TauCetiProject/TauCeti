@@ -25,6 +25,8 @@ import Mathlib.Basic.ENNReal.BigOperators
 * `ENNReal.le_and_eq_two_pow_sub_of_natCast_mul_inv_two_pow_eq`: if `N * 2⁻¹ ^ b = 2⁻¹ ^ a` for a
   natural number `N`, then `a ≤ b` and `N = 2 ^ (b - a)`. This counts the cells of a dyadic
   partition that make up a cell of a coarser one.
+* `ENNReal.natCast_add_one_lt_of_le_one_sub_div`: if `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then
+  `n + 1 < q`. These are the exponent conditions of the `C^{1,β}` estimates with an `L^q` datum.
 * `Set.finite_of_forall_finset_card_mul_le`: a set all of whose finite subsets `T` satisfy
   `#T * δ ≤ E` in `ℝ≥0∞`, for `δ ≠ 0` and `E ≠ ∞`, is finite. This is how a set of points each
   carrying a fixed quantum `δ` of a total energy `E` is shown to be finite.
@@ -81,6 +83,17 @@ theorem le_and_eq_two_pow_sub_of_natCast_mul_inv_two_pow_eq {N a b : ℕ}
   have hab : a ≤ b := (Nat.pow_dvd_pow_iff_le_right (by norm_num)).1 (Dvd.intro _ h')
   refine ⟨hab, Nat.eq_of_mul_eq_mul_left (Nat.two_pow_pos a) ?_⟩
   rw [h', ← pow_add, Nat.add_sub_cancel' hab]
+
+/-- If `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then `n + 1 < q`, where `(n + 1) / ∞ = 0`. These are
+the exponent conditions of the `C^{1,β}` estimates with a datum in `L^q` in dimension `n + 1`. -/
+theorem natCast_add_one_lt_of_le_one_sub_div (n : ℕ) {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞}
+    (hq : q ≠ 0) (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
+  rcases eq_or_ne q ⊤ with rfl | hqt
+  · simp
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
+    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
+    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
+    exact (div_lt_one hq0).1 (by linarith)
 
 end ENNReal
 

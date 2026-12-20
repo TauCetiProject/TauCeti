@@ -40,8 +40,8 @@ This is the one-dimensional case of the divergence-form Schauder estimate, where
 in `L^q` for every `q > n = 1`, with the exponent `min α (1 - 1 / q)`. The estimates of
 `TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled` are interior estimates on balls,
 in every dimension `d`, for data in `L^q` with `q > d`. On balls of the Euclidean line,
-`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line` derives the scaled interior estimate
-with a bound for `|u|` from the one here for every `q ≥ 1`. This file gives
+`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Basic` derives the scaled interior
+estimate with a bound for `|u|` from the one here for every `q ≥ 1`. This file gives
 the version up to the boundary of a real interval, with the endpoint values `|ū x₀| + |ū x₁|` in
 place of a norm of `u`.
 

@@ -29,8 +29,9 @@ on the ball of diameter `4r` the Hölder exponents of `a`, `G` and `Φ` can all 
 `r^{1+β} (4r)^{α-β} K_G = 4^{α-β} r^{1+α} K_G` and
 `r^{1+β} (4r)^{1-1/q-β} ‖f‖_q = 4^{1-1/q-β} r^{2-1/q} ‖f‖_q`.
 
-This reduces the scaled divergence-form Schauder estimate on the line, for data in `L^q` with
-`1 ≤ q < 2`, to its case with no datum; see
+The scaled divergence-form Schauder estimate on the line goes through this reduction for every
+admissible `q`, that is `q > 1`, since a positive `β` with `β ≤ 1 - 1/q` needs it: the reduced
+equation has no datum, and the estimate with a bounded datum applies to it; see
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le`.
 
 ## Main declarations

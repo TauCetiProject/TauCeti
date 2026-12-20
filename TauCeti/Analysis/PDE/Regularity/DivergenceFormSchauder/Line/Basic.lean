@@ -35,7 +35,7 @@ with `C` depending only on `α`, `β`, `q`, `λ`, `Λ` and `M`.
 
 The estimates of `TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled` hold in every
 dimension `d` for `0 < β < 1` with `β ≤ 1 - d/q`, on the line through
-`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.LinePrimitive`. The estimate here, with a
+`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive`. The estimate here, with a
 bound for `|u|`, also covers `β = 0`, hence `q = 1`, and needs no bound `β < 1`.
 
 ## The argument
