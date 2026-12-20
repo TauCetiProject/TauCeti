@@ -56,7 +56,7 @@ identity `TauCeti.identDistrib_complexGaussianSum_real` identifies the limit wit
 Gaussian sum. Kahane's inequality for phases
 `TauCeti.IndependentPhases.eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul`, together with the exact
 second moment of phase sums in a Hilbert space, gives the uniform moment bound needed by
-`MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound`. The realization
+`MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound`. The realization
 identity `TauCeti.IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment` transfers the
 result to Steinhaus moments and to every other realization of the phases. The argument follows
 the real-sign version in `TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit`.
@@ -222,13 +222,6 @@ variable {ι : Type*}
 private abbrev phaseArray (ι : Type*) : Measure (ℕ → ι → AddCircle (1 : ℝ)) :=
   Measure.infinitePi fun _ ↦ Measure.infinitePi fun _ ↦ (volume : Measure (AddCircle (1 : ℝ)))
 
-private theorem map_eval_phaseArray (l : ℕ) (i : ι) :
-    (phaseArray ι).map (fun ω ↦ ω l i) = (volume : Measure (AddCircle (1 : ℝ))) :=
-  calc (phaseArray ι).map (fun ω ↦ ω l i)
-      = ((phaseArray ι).map fun ω ↦ ω l).map fun u ↦ u i :=
-        (Measure.map_map (measurable_pi_apply i) (measurable_pi_apply l)).symm
-    _ = volume := by rw [Measure.infinitePi_map_eval, Measure.infinitePi_map_eval]
-
 /-- The entries of the array, as points of `Circle`, are independent phases. -/
 private theorem independentPhases_phaseArray :
     IndependentPhases (phaseArray ι) (fun (j : ι × ℕ) ω ↦ (ω j.2 j.1).toCircle) where
@@ -236,17 +229,12 @@ private theorem independentPhases_phaseArray :
   independent := (iIndepFun_uncurry_infinitePi'
     (X := fun (_ : ℕ) (_ : ι) (z : AddCircle (1 : ℝ)) ↦ z.toCircle)
     (fun _ _ ↦ volume) fun _ _ ↦ by fun_prop).precomp Prod.swap_injective
-  map_mul j a :=
-    calc (phaseArray ι).map (fun ω ↦ a * (ω j.2 j.1).toCircle)
-        = ((phaseArray ι).map fun ω ↦ ω j.2 j.1).map (fun z ↦ a * z.toCircle) :=
-          (Measure.map_map (g := fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle)
-            (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)).symm
-      _ = ((phaseArray ι).map fun ω ↦ ω j.2 j.1).map AddCircle.toCircle := by
-          rw [map_eval_phaseArray, UnitAddCircle.volume_eq_haarAddCircle,
-            UnitAddCircle.map_mul_toCircle_haarAddCircle]
-      _ = (phaseArray ι).map (fun ω ↦ (ω j.2 j.1).toCircle) :=
-          Measure.map_map (g := AddCircle.toCircle)
-            (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)
+  map_mul j a := by
+    have hi := measurePreserving_eval_infinitePi
+      (fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))) j.1
+    have hl := measurePreserving_eval_infinitePi
+      (fun _ : ℕ ↦ Measure.infinitePi fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))) j.2
+    exact (hi.comp hl).map_mul_toCircle a
 
 /-- Restrict an independent phase array to a finite block of its second index. -/
 private theorem IndependentPhases.block {r : ι × ℕ → Ω → Circle}
@@ -341,8 +329,8 @@ private theorem tendsto_eLpNorm_rowSum (x : ι → E) {p : ℝ} (hp : 0 < p) :
       (𝓝 (eLpNorm (gaussianSumCLM (circularRealFamily x)) (.ofReal p)
         (stdGaussian (EuclideanSpace ℝ (ι ⊕ ι))))) := by
   simpa only [Function.comp_def, id] using
-    tendstoInDistribution_rowSum.tendsto_eLpNorm_comp_of_two_mul_bound
-      (gaussianSumCLM (circularRealFamily x)).continuous hp
+    tendstoInDistribution_rowSum.tendsto_eLpNorm_comp_of_bound
+      (gaussianSumCLM (circularRealFamily x)).continuous hp (q := 2 * p) (by linarith)
       (Eventually.of_forall fun n ↦ eLpNorm_rowSum_le x n (2 * p))
 
 end Array

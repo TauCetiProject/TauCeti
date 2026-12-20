@@ -111,20 +111,9 @@ theorem independentPhases_addCircle [Fintype ι] :
   independent :=
     iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
       (by fun_prop : Measurable _).aemeasurable
-  map_mul i a := by
-    have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
-    have he : (volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i) = volume :=
-      (measurePreserving_eval (fun _ : ι => (volume : Measure (AddCircle (1 : ℝ)))) i).map_eq
-    calc (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => a * (ω i).toCircle)
-        = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
-            (fun z => a * z.toCircle) :=
-          (Measure.map_map ((measurable_const_mul a).comp hm) (measurable_pi_apply i)).symm
-      _ = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
-            AddCircle.toCircle := by
-          rw [he, UnitAddCircle.volume_eq_haarAddCircle,
-            UnitAddCircle.map_mul_toCircle_haarAddCircle]
-      _ = (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => (ω i).toCircle) := by
-          rw [Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
+  map_mul i a :=
+    (measurePreserving_eval
+      (fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))) i).map_mul_toCircle a
 
 /-- Rotating independent phases coordinatewise by fixed points of the circle does not change
 their joint law. -/
@@ -173,12 +162,14 @@ section OnePhase
 
 variable {κ : Type*} {μ : Measure Ω} {r : κ → Ω → Circle}
 
-/-- A continuous real function of one phase is in every `Lᵖ`. -/
+/-- A continuous function of one phase into a normed group is in every `Lᵖ`. -/
 theorem IndependentPhases.memLp_comp (hr : IndependentPhases μ r) (k : κ)
-    {f : Circle → ℝ} (hf : Continuous f) (q : ℝ≥0∞) : MemLp (fun ω ↦ f (r k ω)) q μ := by
+    {F : Type*} [NormedAddCommGroup F] {f : Circle → F}
+    (hf : Continuous f) (q : ℝ≥0∞) : MemLp (fun ω ↦ f (r k ω)) q μ := by
   have := hr.independent.isProbabilityMeasure
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hf.continuousOn
-  exact MemLp.of_bound (hf.measurable.comp (hr.measurable k)).aestronglyMeasurable C
+  exact MemLp.of_bound
+    (hf.stronglyMeasurable.comp_measurable (hr.measurable k)).aestronglyMeasurable C
     (.of_forall fun ω ↦ hC _ (Set.mem_univ _))
 
 /-- Rotating one phase by the quarter turn, multiplication by `I`, does not change the integral of

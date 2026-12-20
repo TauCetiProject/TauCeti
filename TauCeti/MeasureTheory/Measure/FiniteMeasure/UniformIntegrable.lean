@@ -39,9 +39,9 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   weakly convergent family give convergence of the integrals;
 * `TauCeti.tendsto_lintegral_of_rpow_bound` — an eventual uniform bound on `∫⁻ g ^ p` for some
   `p > 1`, such as a second-moment bound, gives convergence of the integrals;
-* `TauCeti.tendsto_eLpNorm_of_two_mul_bound` — an eventual uniform bound on the `2p`-th
-  moment of a continuous function gives convergence of its `Lᵖ` seminorms;
-  `MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound` is the same
+* `TauCeti.tendsto_eLpNorm_of_bound` — an eventual uniform bound on a moment of order `q > p`
+  of a continuous function gives convergence of its `Lᵖ` seminorms;
+  `MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound` is the same
   statement for a continuous function of random variables converging in distribution;
 * `TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound` — on `ℝ`, an eventual uniform bound on the
   exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
@@ -222,12 +222,12 @@ theorem tendsto_lintegral_of_rpow_bound (hg : Continuous g)
       simpa only [ENNReal.coe_mul] using (ENNReal.coe_le_coe.mpr hCR)
     _ ≤ ε := hδε.le
 
-/-- Along weakly convergent finite measures, an eventual uniform bound on the `2p`-th moment
+/-- Along weakly convergent finite measures, an eventual uniform bound on a moment of order `q > p`
 of a continuous function gives convergence of its `Lᵖ` seminorms, for `0 < p`. -/
-theorem tendsto_eLpNorm_of_two_mul_bound {E : Type*} [NormedAddCommGroup E]
+theorem tendsto_eLpNorm_of_bound {E : Type*} [SeminormedAddCommGroup E]
     [SecondCountableTopologyEither Ω E] {G : Ω → E}
-    (hG : Continuous G) (h : Tendsto μs L (𝓝 μ)) {p : ℝ} (hp : 0 < p) {M : ℝ≥0}
-    (hM : ∀ᶠ i in L, eLpNorm G (.ofReal (2 * p)) (μs i : Measure Ω) ≤ M) :
+    (hG : Continuous G) (h : Tendsto μs L (𝓝 μ)) {p q : ℝ} (hp : 0 < p) (hpq : p < q) {M : ℝ≥0}
+    (hM : ∀ᶠ i in L, eLpNorm G (.ofReal q) (μs i : Measure Ω) ≤ M) :
     Tendsto (fun i ↦ eLpNorm G (.ofReal p) (μs i : Measure Ω)) L
       (𝓝 (eLpNorm G (.ofReal p) (μ : Measure Ω))) := by
   let g : Ω → ℝ≥0 := fun v ↦ ‖G v‖₊ ^ p
@@ -238,11 +238,12 @@ theorem tendsto_eLpNorm_of_two_mul_bound {E : Type*} [NormedAddCommGroup E]
       ∫⁻ v, ‖G v‖ₑ ^ q ∂ν = eLpNorm G (.ofReal q) ν ^ q := by
     simpa only [ENNReal.toReal_ofReal hq.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
       (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
-  have key := tendsto_lintegral_of_rpow_bound hg h one_lt_two (C := M ^ (2 * p))
+  have key := tendsto_lintegral_of_rpow_bound hg h ((lt_div_iff₀ hp).2 (by simpa using hpq))
+    (C := M ^ q)
     (hM.mono fun i hi ↦ by
-      simp_rw [hgp, ← ENNReal.rpow_mul, mul_comm p 2]
-      rw [hlint _ (by positivity), ENNReal.coe_rpow_of_nonneg _ (by positivity)]
-      exact ENNReal.rpow_le_rpow hi (by positivity))
+      simp_rw [hgp, ← ENNReal.rpow_mul, mul_div_cancel₀ _ hp.ne']
+      rw [hlint _ (hp.trans hpq), ENNReal.coe_rpow_of_nonneg _ (hp.trans hpq).le]
+      exact ENNReal.rpow_le_rpow hi (hp.trans hpq).le)
   have hconv : Tendsto (fun i ↦ eLpNorm G (.ofReal p) (μs i : Measure Ω) ^ p) L
       (𝓝 (∫⁻ v, ‖G v‖ₑ ^ p ∂(μ : Measure Ω))) := by
     simpa only [hgp, hlint _ hp] using key
@@ -252,19 +253,21 @@ theorem tendsto_eLpNorm_of_two_mul_bound {E : Type*} [NormedAddCommGroup E]
   exact ENNReal.rpow_rpow_inv hp.ne' _
 
 /-- Along random variables `X i` converging in distribution to `Z`, an eventual uniform bound on
-the `2p`-th moment of `G ∘ X i`, for a continuous `G`, gives convergence of the `Lᵖ` seminorms of
-`G ∘ X i` to that of `G ∘ Z`, for `0 < p`. -/
-theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound
+a moment of order `q > p` of `G ∘ X i`, for a continuous `G`, gives convergence of the `Lᵖ`
+seminorms of `G ∘ X i` to that of `G ∘ Z`, for `0 < p`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound
     {ι Ω' E : Type*} {S : ι → Type*} {mS : ∀ i, MeasurableSpace (S i)} {P : ∀ i, Measure (S i)}
     [∀ i, IsProbabilityMeasure (P i)] {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
     [IsProbabilityMeasure P'] {l : Filter ι} {X : ∀ i, S i → Ω} {Z : Ω' → Ω}
-    (h : TendstoInDistribution X l Z P P') [NormedAddCommGroup E]
-    [SecondCountableTopologyEither Ω E] {G : Ω → E} (hG : Continuous G) {p : ℝ} (hp : 0 < p)
-    {M : ℝ≥0} (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal (2 * p)) (P i) ≤ M) :
+    (h : TendstoInDistribution X l Z P P') [SeminormedAddCommGroup E]
+    [SecondCountableTopologyEither Ω E] {G : Ω → E} (hG : Continuous G)
+    {p q : ℝ} (hp : 0 < p) (hpq : p < q) {M : ℝ≥0}
+    (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal q) (P i) ≤ M) :
     Tendsto (fun i ↦ eLpNorm (G ∘ X i) (.ofReal p) (P i)) l
       (𝓝 (eLpNorm (G ∘ Z) (.ofReal p) P')) := by
-  have hlim := tendsto_eLpNorm_of_two_mul_bound hG
-    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp (M := M)
+  have hlim := tendsto_eLpNorm_of_bound hG
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto)
+    hp hpq (M := M)
     (hM.mono fun i hi ↦ by
       rwa [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
         Measure.coe_toProbabilityMeasure,

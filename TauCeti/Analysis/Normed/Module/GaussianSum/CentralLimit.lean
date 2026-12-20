@@ -59,7 +59,7 @@ multivariate central limit theorem, in the form
 the normalized row sums. The realization identity
 `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_ofReal_rademacherMoment` identifies their moments
 with `TauCeti.rademacherMoment`, and
-`MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound` turns the uniform
+`MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound` turns the uniform
 moment bound from Kahane's inequality `TauCeti.rademacherMoment_le_kahaneConst_mul` into
 convergence of moments. The circular case reduces to the real one through the identity in law
 `TauCeti.identDistrib_complexGaussianSum_real` with the real Gaussian sum of
@@ -204,8 +204,9 @@ theorem tendsto_ofReal_rademacherMoment_inv_sqrt_smul [DecidableEq ι] (x : ι �
         ENNReal.ofReal (rademacherMoment p fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1)) atTop
       (𝓝 (eLpNorm (gaussianSumCLM x) (.ofReal p) (stdGaussian (EuclideanSpace ℝ ι)))) := by
   set M : ℝ≥0 := kahaneConst 2 (2 * p) * (‖gaussianSumCLM x‖₊ * NNReal.sqrt (Fintype.card ι))
-  have hlim := tendstoInDistribution_rowSum.tendsto_eLpNorm_comp_of_two_mul_bound
-    (gaussianSumCLM x).continuous hp (M := M) (Eventually.of_forall fun n ↦ by
+  have hlim := tendstoInDistribution_rowSum.tendsto_eLpNorm_comp_of_bound
+    (gaussianSumCLM x).continuous hp (q := 2 * p) (by linarith) (M := M)
+    (Eventually.of_forall fun n ↦ by
       rw [Function.comp_def, eLpNorm_rowSum x n (by positivity)]
       refine ENNReal.ofReal_le_of_le_toReal ?_
       simpa [M] using rademacherMoment_block_le x n (q := 2 * p) (by positivity))
