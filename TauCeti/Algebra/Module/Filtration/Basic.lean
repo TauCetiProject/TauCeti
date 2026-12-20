@@ -19,11 +19,10 @@ This file records two basic notions of the theory of filtered modules, in the co
 Deligne and Saito.
 
 * `TauCeti.GradedPiece F p` is the graded piece `gr^F_p M = F_p M / F_{p-1} M`, the subquotient
-  `Submodule.Subquotient (F p) (F (p - 1))`, and
-  `TauCeti.GradedPiece.mapOfLE u h h'` is the map `gr^F_p M → gr^G_q N` induced by a linear map
-  `u` sending `F_p M` into `G_q N` and `F_{p-1} M` into `G_{q-1} N`, with its injectivity and
-  surjectivity criteria; `TauCeti.GradedPiece.map u hu p` is its special case
-  `gr^F_p M → gr^G_p N` for a filtered linear map `u`.
+  `Submodule.Subquotient (F p) (F (p - 1))`. The map `Submodule.Subquotient.map u h h'`
+  sends this graded piece to `gr^G_q N` when `u` sends `F_p M` into `G_q N` and `F_{p-1} M`
+  into `G_{q-1} N`. For a filtered linear map `u`, `TauCeti.GradedPiece.map u hu p` gives
+  the map `gr^F_p M → gr^G_p N` at each index `p`.
 * `LinearMap.IsStrict u F G` says that a linear map `u : M → N` is *strict*:
   `u (F_p M) = u M ∩ G_p N` for every `p`. This is the image condition of Deligne
   (*Théorie de Hodge II*, §1.1.5) and Saito (*Modules de Hodge polarisables*, §1.1), used in
@@ -56,51 +55,18 @@ abbrev GradedPiece (F : ℤ → Submodule R M) (p : ℤ) : Type _ :=
 variable {N : Type*} [AddCommGroup N] [Module R N] {F : ℤ → Submodule R M}
   {G : ℤ → Submodule R N}
 
-section mapOfLE
-
-variable (u : M →ₗ[R] N) {p q : ℤ}
-
-/-- The map `gr^F_p M → gr^G_q N` induced by a linear map `u` sending `F_p M` into `G_q N` and
-`F_{p-1} M` into `G_{q-1} N`. -/
-noncomputable def GradedPiece.mapOfLE (h : F p ≤ (G q).comap u)
-    (h' : F (p - 1) ≤ (G (q - 1)).comap u) : GradedPiece F p →ₗ[R] GradedPiece G q :=
-  Submodule.Subquotient.map u h h'
-
-variable (h : F p ≤ (G q).comap u) (h' : F (p - 1) ≤ (G (q - 1)).comap u)
-
-/-- The induced map sends the class of `x` to the class of `u x`. -/
-@[simp]
-theorem GradedPiece.mapOfLE_mk (x : F p) :
-    GradedPiece.mapOfLE u h h' (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨u x, h x.property⟩ :=
-  Submodule.Subquotient.map_mk u h h' x
-
-/-- The induced map on graded pieces is injective exactly when every element of `F_p M` sent by
-`u` into `G_{q-1} N` already lies in `F_{p-1} M`. -/
-theorem GradedPiece.mapOfLE_injective_iff :
-    Function.Injective (GradedPiece.mapOfLE u h h') ↔ F p ⊓ (G (q - 1)).comap u ≤ F (p - 1) :=
-  Submodule.Subquotient.map_injective_iff u h h'
-
-/-- The induced map on graded pieces is surjective exactly when `G_q N` is contained in the image
-of `F_p M` plus `G_{q-1} N`. -/
-theorem GradedPiece.mapOfLE_surjective_iff :
-    Function.Surjective (GradedPiece.mapOfLE u h h') ↔ G q ≤ (F p).map u ⊔ G (q - 1) :=
-  Submodule.Subquotient.map_surjective_iff u h h'
-
-end mapOfLE
-
 /-- The map `gr^F_p M → gr^G_p N` induced on graded pieces by a linear map `u` sending each
 `F_p M` into `G_p N`. -/
 noncomputable def GradedPiece.map (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) :
     GradedPiece F p →ₗ[R] GradedPiece G p :=
-  GradedPiece.mapOfLE u (hu p) (hu (p - 1))
+  Submodule.Subquotient.map u (hu p) (hu (p - 1))
 
 /-- The induced map on graded pieces sends the class of an element to the class of its image. -/
 @[simp]
 theorem GradedPiece.map_mk (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) (x : F p) :
     GradedPiece.map u hu p (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨u x, hu p x.property⟩ :=
-  GradedPiece.mapOfLE_mk u (hu p) (hu (p - 1)) x
+  Submodule.Subquotient.map_mk u (hu p) (hu (p - 1)) x
 
 /-- The identity induces the identity on graded pieces. -/
 @[simp]
