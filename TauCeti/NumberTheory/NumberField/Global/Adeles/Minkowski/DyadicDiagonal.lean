@@ -25,6 +25,8 @@ homomorphism from `ℤ^p` (`TauCeti.dyadicDiagonal_zero`, `TauCeti.dyadicDiagona
 
 ## Main results
 
+* `TauCeti.coe_dyadicDiagonal_fst`, `TauCeti.dyadicDiagonal_snd`: `δ_x` has entries `2 ^ x i` at
+  the infinite places and is `1` at the finite places.
 * `TauCeti.dyadicDiagonal_add`: `δ_{x + y} = δ_x δ_y`.
 
 ## Provenance
@@ -59,6 +61,22 @@ theorem dyadicDiagonal_def (x : p → ℤ) :
     dyadicDiagonal E x = GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i) :=
   (rfl)
+
+/-- The archimedean component of `δ_x` is the diagonal matrix with entries `2 ^ x i`. -/
+@[simp]
+theorem coe_dyadicDiagonal_fst (x : p → ℤ) :
+    ((dyadicDiagonal E x).1 : Matrix p p (InfiniteAdeleRing E)) =
+      diagonal fun i ↦ algebraMap E (InfiniteAdeleRing E) (2 ^ x i) := by
+  ext i j
+  by_cases h : i = j <;> simp [dyadicDiagonal_def, h]
+
+/-- The finite component of `δ_x` is `1`. -/
+@[simp]
+theorem dyadicDiagonal_snd (x : p → ℤ) : (dyadicDiagonal E x).2 = 1 := by
+  refine Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  rcases eq_or_ne i j with rfl | h
+  · simp [dyadicDiagonal_def]
+  · simp [dyadicDiagonal_def, h]
 
 /-- `δ_0 = 1`. -/
 @[simp]
