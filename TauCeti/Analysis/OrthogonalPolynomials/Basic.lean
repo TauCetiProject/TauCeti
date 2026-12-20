@@ -471,39 +471,6 @@ theorem pairing_monic_eq_zero {n : ℕ} (hq : q.natDegree < n) : pairing μ (mon
   rw [pairing_C_mul_right,
     pairing_monic_X_pow_eq_zero hint ((Finset.mem_range_succ_iff.1 hi).trans_lt hq), mul_zero]
 
-/-- If `μ` has finite moments and `q` has degree at most `n`, then
-`⟨monic μ n, q⟩ = q.coeff n * ⟨monic μ n, monic μ n⟩`. -/
-theorem pairing_monic_of_natDegree_le {n : ℕ} (hq : q.natDegree ≤ n) :
-    pairing μ (monic μ n) q = q.coeff n * pairing μ (monic μ n) (monic μ n) := by
-  set r := q - C (q.coeff n) * monic μ n
-  have hr : pairing μ (monic μ n) r = 0 := by
-    by_cases hr0 : r = 0
-    · rw [hr0, pairing_zero_right]
-    · refine pairing_monic_eq_zero hint (natDegree_lt_iff_degree_lt hr0 |>.2
-        (degree_lt_iff_coeff_zero _ _ |>.2 fun k hk ↦ ?_))
-      simp only [r, coeff_sub, coeff_C_mul]
-      rcases hk.eq_or_lt with rfl | hgt
-      · have h1 : (monic μ n).coeff n = 1 := by
-          simpa [natDegree_monic] using (monic_monic μ n).coeff_natDegree
-        rw [h1, mul_one, sub_self]
-      · simp [coeff_eq_zero_of_natDegree_lt (hq.trans_lt hgt),
-          coeff_eq_zero_of_natDegree_lt ((natDegree_monic μ n).symm ▸ hgt)]
-  have hqeq : q = C (q.coeff n) * monic μ n + r := by dsimp [r]; ring
-  conv_lhs => rw [hqeq]
-  rw [pairing_add_right hint, hr, add_zero, pairing_C_mul_right]
-
-/-- If `μ` has finite moments, its support has at least `d` points, and a polynomial `q` of
-degree less than `d` is orthogonal to `monic μ i` for every `i < d`, then `q = 0`. -/
-theorem eq_zero_of_natDegree_lt_of_pairing_monic_eq_zero {d : ℕ}
-    (hd : (d : ℕ∞) ≤ μ.support.encard) (hq : q.natDegree < d)
-    (horth : ∀ i < d, pairing μ (monic μ i) q = 0) : q = 0 := by
-  by_contra hq0
-  have hpos : 0 < pairing μ (monic μ q.natDegree) (monic μ q.natDegree) :=
-    pairing_monic_self_pos hint ((Nat.cast_lt.2 hq).trans_le hd)
-  have h0 := horth q.natDegree hq
-  rw [pairing_monic_of_natDegree_le hint le_rfl, mul_eq_zero] at h0
-  exact h0.elim (leadingCoeff_ne_zero.2 hq0) hpos.ne'
-
 /-- **Uniqueness.** If the support of `μ` has at least `n` points, then a monic polynomial of
 degree `n` orthogonal to every polynomial of lower degree is `monic μ n`. -/
 theorem eq_monic {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (hp : p.Monic)

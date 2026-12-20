@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
+public import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Probability.Process.EmpiricalMeasure
@@ -51,6 +52,8 @@ For a `k`-regular graph and `i, j ≤ D`, `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(i
 * `SimpleGraph.predistancePolynomial_zero`: `p_0 = 1` on a nonempty graph.
 * `SimpleGraph.predistancePolynomial_spec`: **the predistance polynomials** of a `k`-regular
   graph.
+* `SimpleGraph.sum_predistancePolynomial_eq_kernelPolynomial`: the partial sum of the first
+  `n + 1` predistance polynomials equals the `n`-th kernel polynomial of `G.adjSpectralMeasure`.
 * `SimpleGraph.sum_predistancePolynomial_eq_of_pairing`: a polynomial `L` of degree at most `D`
   with `⟨L, r_i⟩ = r_i(k)` for all `i ≤ D` equals `p_0 + ⋯ + p_D`.
 * `SimpleGraph.sum_predistancePolynomial_eq_hoffmanPolynomial`: **the Hoffman polynomial**,
@@ -243,6 +246,13 @@ theorem predistancePolynomial_spec {k : ℕ} (hk : G.IsRegularOfDegree k)
     exact G.pairing_predistancePolynomial_self _ _
   · exact G.pairing_predistancePolynomial_eq_zero_of_ne _ hij
 
+/-- The partial sum of the first `n + 1` predistance polynomials equals the `n`-th kernel
+polynomial of `G.adjSpectralMeasure` at `k`. -/
+theorem sum_predistancePolynomial_eq_kernelPolynomial (k : ℝ) (n : ℕ) :
+    ∑ i ∈ range (n + 1), G.predistancePolynomial k i =
+      kernelPolynomial G.adjSpectralMeasure (monic G.adjSpectralMeasure) k n := by
+  simp [predistancePolynomial_def, kernelPolynomial_def, normSq_def]
+
 /-- Let `D + 1` be the number of distinct adjacency eigenvalues. If a polynomial `L` of degree at
 most `D` satisfies `⟨L, r_i⟩ = r_i(k)` for every `i ≤ D`, then `L = p_0 + ⋯ + p_D`. -/
 theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
@@ -251,30 +261,12 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
       pairing G.adjSpectralMeasure L (monic G.adjSpectralMeasure i) =
         (monic G.adjSpectralMeasure i).eval k) :
     ∑ i ∈ range #G.adjSpectrum.toFinset, G.predistancePolynomial k i = L := by
-  set m := #G.adjSpectrum.toFinset
-  have hsum_deg : (∑ i ∈ range m, G.predistancePolynomial k i).natDegree < m := by
-    by_cases hm : m = 0
-    · omega
-    · exact (natDegree_sum_le_of_forall_le (range m) (G.predistancePolynomial k) fun i hi ↦
-        Nat.le_pred_of_lt ((G.natDegree_predistancePolynomial_le k i).trans_lt
-          (Finset.mem_range.1 hi))).trans_lt (Nat.sub_lt (Nat.pos_of_ne_zero hm) one_pos)
-  have hdiff_deg : (∑ i ∈ range m, G.predistancePolynomial k i - L).natDegree < m :=
-    (natDegree_sub_le _ _).trans_lt (max_lt hsum_deg hdeg)
-  have hm_encard : (m : ℕ∞) ≤ G.adjSpectralMeasure.support.encard := by
-    rw [encard_support_adjSpectralMeasure]
-  refine sub_eq_zero.1 (eq_zero_of_natDegree_lt_of_pairing_monic_eq_zero
-    G.integrable_pow_adjSpectralMeasure hm_encard hdiff_deg fun d hd ↦ ?_)
-  rw [pairing_sub_right G.integrable_pow_adjSpectralMeasure,
-    pairing_sum_right G.integrable_pow_adjSpectralMeasure, pairing_comm G.adjSpectralMeasure _ L,
-    hL d hd, sub_eq_zero]
-  have hN : pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure d)
-      (monic G.adjSpectralMeasure d) ≠ 0 :=
-    (G.pairing_monic_self_pos_adjSpectralMeasure hd).ne'
-  rw [Finset.sum_eq_single_of_mem d (Finset.mem_range.2 hd) fun i _ hid ↦ by
-    rw [predistancePolynomial_def, pairing_C_mul_right,
-      (isOrthogonal_monic G.integrable_pow_adjSpectralMeasure).pairing_eq_zero d i hid.symm,
-      mul_zero]]
-  simp [predistancePolynomial_def, pairing_C_mul_right, hN]
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : #G.adjSpectrum.toFinset ≠ 0)
+  rw [hn, sum_predistancePolynomial_eq_kernelPolynomial]
+  exact (eq_kernelPolynomial_of_pairing G.integrable_pow_adjSpectralMeasure
+    (isOrthogonal_monic G.integrable_pow_adjSpectralMeasure) (by omega)
+    (by rw [encard_support_adjSpectralMeasure]; exact_mod_cast hdeg)
+    fun i hi ↦ hL i (by omega)).symm
 
 /-- **The Hoffman polynomial.** For a connected `k`-regular graph with `D + 1` distinct
 adjacency eigenvalues, the predistance polynomials sum to the Hoffman polynomial:
