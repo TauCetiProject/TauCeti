@@ -40,12 +40,12 @@ theorem hasDensity_gaussianReal (m : ℝ) (hv : v ≠ 0) :
   rw [gaussianReal_of_var_ne_zero _ hv, gaussianPDF_def]
 
 /-- The location score of a single Gaussian observation. -/
-theorem likelihoodScore_gaussianReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+@[simp] theorem likelihoodScore_gaussianReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
     likelihoodScore (fun t ↦ gaussianPDFReal t v) m x = (x - m) / v := by
   rw [likelihoodScore_def, (Probability.hasDerivAt_log_gaussianPDFReal m v x).deriv]
 
 /-- At positive variance the location information is the Gaussian precision. -/
-theorem fisherInformation_gaussianReal (m : ℝ) (v : ℝ≥0) :
+@[simp] theorem fisherInformation_gaussianReal (m : ℝ) (v : ℝ≥0) :
     fisherInformation (fun t ↦ gaussianReal t v) (fun t ↦ gaussianPDFReal t v) m =
       (v : ℝ)⁻¹ := by
   have h := variance_fun_id_gaussianReal (μ := m) (v := v)
@@ -57,7 +57,7 @@ theorem fisherInformation_gaussianReal (m : ℝ) (v : ℝ≥0) :
 variable {ι : Type*} [Fintype ι]
 
 /-- The joint location score is proportional to the centred sample mean. -/
-theorem likelihoodScore_gaussianSample (m : ℝ) (v : ℝ≥0) (x : ι → ℝ) :
+@[simp] theorem likelihoodScore_gaussianSample (m : ℝ) (v : ℝ≥0) (x : ι → ℝ) :
     likelihoodScore (fun t y ↦ ∏ i, gaussianPDFReal t v (y i)) m x =
       (Fintype.card ι / (v : ℝ)) * (finiteMean ℝ x - m) := by
   rw [likelihoodScore_def]
@@ -73,21 +73,21 @@ theorem likelihoodScore_gaussianSample (m : ℝ) (v : ℝ≥0) (x : ι → ℝ) 
 variable (ι)
 
 /-- The mean of a nonempty Gaussian sample is unbiased for the common mean. -/
-theorem integral_finiteMean_gaussianSample [Nonempty ι] (m : ℝ) (v : ℝ≥0) :
+@[simp] theorem integral_finiteMean_gaussianSample [Nonempty ι] (m : ℝ) (v : ℝ≥0) :
     ∫ x, finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) = m := by
   simpa only [id_eq, integral_id_gaussianReal] using
     integral_finiteMean_pi (ι := ι) ((memLp_id_gaussianReal' (μ := m) (v := v) 2
       (by simp)).integrable (by norm_num))
 
 /-- The variance of the Gaussian sample mean is the common variance divided by sample size. -/
-theorem variance_finiteMean_gaussianSample (m : ℝ) (v : ℝ≥0) :
+@[simp] theorem variance_finiteMean_gaussianSample (m : ℝ) (v : ℝ≥0) :
     variance (finiteMean ℝ) (Measure.pi fun _ : ι ↦ gaussianReal m v) =
       (Fintype.card ι : ℝ)⁻¹ * v := by
   simpa only [id_eq, variance_id_gaussianReal] using
     variance_finiteMean_pi (ι := ι) (memLp_id_gaussianReal' (μ := m) (v := v) 2 (by simp))
 
 /-- The Fisher information for Gaussian location grows linearly with the sample size. -/
-theorem fisherInformation_gaussianSample (m : ℝ) (v : ℝ≥0) :
+@[simp] theorem fisherInformation_gaussianSample (m : ℝ) (v : ℝ≥0) :
     fisherInformation (fun t ↦ Measure.pi fun _ : ι ↦ gaussianReal t v)
       (fun t x ↦ ∏ i, gaussianPDFReal t v (x i)) m = Fintype.card ι / (v : ℝ) := by
   rcases isEmpty_or_nonempty ι with hι | hι
