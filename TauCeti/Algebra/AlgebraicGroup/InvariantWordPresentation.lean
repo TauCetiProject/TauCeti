@@ -146,49 +146,39 @@ namespace InvariantWordAlgebra
 
 variable {m n : ℕ} {q : Γ →* Q}
 
-/-- The class map into the quotient of the polynomial algebra. It is the body of `ι`. -/
-private def ιQuot (q : Γ →* Q) (γ : Fin n → Γ) :
-    invariants N φ hφ n →ₐ[k] MvPolynomial (Generator N φ hφ Γ) k ⧸ relIdeal N φ hφ q where
-  toFun f := Ideal.Quotient.mk _ (X ⟨n, γ, f⟩)
-  map_mul' f h := by
-    rw [← map_mul]
-    exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.mul γ f h))
-  map_add' f h := by
-    rw [← map_add]
-    exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.add γ f h))
-  map_zero' := by
-    rw [← map_zero (Ideal.Quotient.mk (relIdeal N φ hφ q))]
-    exact Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
-      simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (0 : k)
-  map_one' := by
-    rw [← map_one (Ideal.Quotient.mk (relIdeal N φ hφ q))]
-    exact Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
-      simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (1 : k)
-  commutes' a := by
-    rw [← Ideal.Quotient.mk_algebraMap, MvPolynomial.algebraMap_eq]
-    exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.scalar γ a))
-
-/-- The quotient map of the presentation. The lemmas `ι_apply`, `mk_eq_mk`, `mk_surjective` and
-`lift_mk` below are the only places that unfold `ι` and `lift`. -/
+/-- The quotient map of the presentation. The type `InvariantWordAlgebra` is this quotient by
+definition. Only the lemmas `mk_surjective`, `mk_eq_mk` and `lift_mk` below use this, to apply the
+lemmas on `Ideal.Quotient.mkₐ`. -/
 private def mk (q : Γ →* Q) :
     MvPolynomial (Generator N φ hφ Γ) k →ₐ[k] InvariantWordAlgebra N φ hφ q :=
   Ideal.Quotient.mkₐ k (relIdeal N φ hφ q)
 
 private theorem mk_surjective (q : Γ →* Q) : Function.Surjective (mk N φ hφ q) :=
-  Ideal.Quotient.mk_surjective
+  Ideal.Quotient.mkₐ_surjective k (relIdeal N φ hφ q)
 
 private theorem mk_eq_mk {p p' : MvPolynomial (Generator N φ hφ Γ) k}
     (h : Relation N φ hφ q (p - p')) : mk N φ hφ q p = mk N φ hφ q p' :=
-  Ideal.Quotient.eq.mpr (Ideal.subset_span h)
+  have e := congrFun (Ideal.Quotient.mkₐ_eq_mk k (relIdeal N φ hφ q))
+  (e p).trans ((Ideal.Quotient.eq.mpr (Ideal.subset_span h)).trans (e p').symm)
 
 /-- The algebra homomorphism sending an invariant function to its class at a tuple. -/
 def ι (q : Γ →* Q) (γ : Fin n → Γ) :
     invariants N φ hφ n →ₐ[k] InvariantWordAlgebra N φ hφ q :=
-  ιQuot N φ hφ q γ
+  AlgHom.ofLinearMap
+    { toFun f := mk N φ hφ q (X ⟨n, γ, f⟩)
+      map_add' f h := (mk_eq_mk N φ hφ (Relation.add γ f h)).trans (map_add _ _ _)
+      map_smul' a f := by
+        rw [RingHom.id_apply, Algebra.smul_def, mk_eq_mk N φ hφ (Relation.mul γ _ f), map_mul,
+          mk_eq_mk N φ hφ (Relation.scalar γ a), ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
+          ← Algebra.smul_def] }
+    (by
+      have h := mk_eq_mk N φ hφ (Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ 1)
+      rwa [map_one, map_one, map_one] at h)
+    fun f h ↦ (mk_eq_mk N φ hφ (Relation.mul γ f h)).trans (map_mul _ _ _)
 
 private theorem ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ n) :
-    ι N φ hφ q γ f = mk N φ hφ q (X ⟨n, γ, f⟩) :=
-  rfl
+    ι N φ hφ q γ f = mk N φ hφ q (X ⟨n, γ, f⟩) := by
+  rw [ι, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk]
 
 variable {N φ hφ} in
 /-- Compatible substitution of words preserves generator classes. -/
@@ -211,28 +201,56 @@ theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
   simpa [Function.comp_def] using ι_freeGroupLift_comp_eq (q := q) γ (FreeGroup.of ∘ g) f h
     (by intro R x hx; simpa [Function.comp_def] using pull R x hx)
 
+/-- The pullback of an invariant function along a reindexing of the coordinates. -/
+private def reindex (g : Fin m → Fin n) (f : invariants N φ hφ m) : invariants N φ hφ n :=
+  ⟨fun R x ↦ f.val R (x ∘ g), fun a x ↦ f.property.1 a (x ∘ g),
+    fun R y x ↦ f.property.2 R y (x ∘ g)⟩
+
+private theorem ι_reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m) :
+    ι N φ hφ q γ (reindex N φ hφ g f) = ι N φ hφ q (γ ∘ g) f :=
+  (ι_comp_eq γ g f _ fun _ _ _ ↦ rfl).symm
+
+/-- Two classes have the form `ι γ f` and `ι γ f'` with one common tuple `γ`. -/
+private theorem exists_ι_eq_ι {n₁ n₂ : ℕ} (γ₁ : Fin n₁ → Γ) (γ₂ : Fin n₂ → Γ)
+    (f₁ : invariants N φ hφ n₁) (f₂ : invariants N φ hφ n₂) :
+    ∃ (γ : Fin (n₁ + n₂) → Γ) (f f' : invariants N φ hφ (n₁ + n₂)),
+      ι N φ hφ q γ f = ι N φ hφ q γ₁ f₁ ∧ ι N φ hφ q γ f' = ι N φ hφ q γ₂ f₂ := by
+  refine ⟨Fin.append γ₁ γ₂, reindex N φ hφ (Fin.castAdd n₂) f₁,
+    reindex N φ hφ (Fin.natAdd n₁) f₂, ?_, ?_⟩
+  · rw [ι_reindex, show Fin.append γ₁ γ₂ ∘ Fin.castAdd n₂ = γ₁ from
+      funext (Fin.append_left γ₁ γ₂)]
+  · rw [ι_reindex, show Fin.append γ₁ γ₂ ∘ Fin.natAdd n₁ = γ₂ from
+      funext (Fin.append_right γ₁ γ₂)]
+
 variable {N φ hφ} in
-/-- Induction on the elements of the presentation: a property that holds for the scalars and for the
-classes `ι γ f`, and that is stable under sums and products, holds for all elements. -/
-@[elab_as_elim]
-theorem induction_on {motive : InvariantWordAlgebra N φ hφ q → Prop}
-    (x : InvariantWordAlgebra N φ hφ q) (algebraMap : ∀ a : k, motive (algebraMap k _ a))
-    (ι : ∀ {n : ℕ} (γ : Fin n → Γ) (f : invariants N φ hφ n), motive (ι N φ hφ q γ f))
-    (add : ∀ x y, motive x → motive y → motive (x + y))
-    (mul : ∀ x y, motive x → motive y → motive (x * y)) : motive x := by
+/-- Each element of the presentation is the class of one invariant function at one tuple. -/
+theorem exists_ι_eq (x : InvariantWordAlgebra N φ hφ q) :
+    ∃ (n : ℕ) (γ : Fin n → Γ) (f : invariants N φ hφ n), ι N φ hφ q γ f = x := by
   obtain ⟨p, rfl⟩ := mk_surjective N φ hφ q x
   induction p using MvPolynomial.induction_on with
   | C a =>
-    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
-    exact algebraMap a
+    refine ⟨0, Fin.elim0, algebraMap k _ a, ?_⟩
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes]
   | add p p' hp hp' =>
-    rw [map_add]
-    exact add _ _ hp hp'
+    obtain ⟨_, γ₁, f₁, h₁⟩ := hp
+    obtain ⟨_, γ₂, f₂, h₂⟩ := hp'
+    obtain ⟨γ, f, f', h, h'⟩ := exists_ι_eq_ι N φ hφ (q := q) γ₁ γ₂ f₁ f₂
+    exact ⟨_, γ, f + f', by rw [map_add, map_add, h, h', h₁, h₂]⟩
   | mul_X p i hp =>
-    rw [map_mul]
-    have hi := ι i.2.1 i.2.2
-    rw [ι_apply] at hi
-    exact mul _ _ hp hi
+    obtain ⟨_, γ₁, f₁, h₁⟩ := hp
+    obtain ⟨γ, f, f', h, h'⟩ := exists_ι_eq_ι N φ hφ (q := q) γ₁ i.2.1 f₁ i.2.2
+    exact ⟨_, γ, f * f', by rw [map_mul, map_mul, h, h', h₁, ι_apply]⟩
+
+variable {N φ hφ} in
+/-- Induction on the elements of the presentation: a property that holds for the classes `ι γ f`
+holds for all elements. -/
+@[elab_as_elim]
+theorem induction_on {motive : InvariantWordAlgebra N φ hφ q → Prop}
+    (x : InvariantWordAlgebra N φ hφ q)
+    (ι : ∀ {n : ℕ} (γ : Fin n → Γ) (f : invariants N φ hφ n), motive (ι N φ hφ q γ f)) :
+    motive x := by
+  obtain ⟨_, γ, f, rfl⟩ := exists_ι_eq x
+  exact ι γ f
 
 /-- The classes `ι γ f` generate the presentation as an algebra. -/
 @[simp]
@@ -240,10 +258,7 @@ theorem adjoin_range_ι (q : Γ →* Q) :
     Algebra.adjoin k (⋃ (n : ℕ) (γ : Fin n → Γ), Set.range (ι N φ hφ q γ)) = ⊤ := by
   refine Algebra.eq_top_iff.mpr fun x ↦ ?_
   induction x using induction_on with
-  | algebraMap a => exact Subalgebra.algebraMap_mem _ a
   | ι γ f => exact Algebra.subset_adjoin (Set.mem_iUnion₂.mpr ⟨_, γ, f, rfl⟩)
-  | add x y hx hy => exact add_mem hx hy
-  | mul x y hx hy => exact mul_mem hx hy
 
 /-- The evaluation of the polynomial variables kills all algebra and word relations. -/
 private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
@@ -287,7 +302,10 @@ private theorem lift_mk {B : Type*} [CommSemiring B] [Algebra k B]
     (p : MvPolynomial (Generator N φ hφ Γ) k) :
     lift q F compat (mk N φ hφ q p) =
       aeval (R := k) (fun p : Generator N φ hφ Γ => F p.2.1 p.2.2) p :=
-  rfl
+  have e := Ideal.Quotient.liftₐ_comp (relIdeal N φ hφ q)
+    (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2)
+    fun _ hp => RingHom.mem_ker.mp (span_relation_le_ker N φ hφ F compat hp)
+  (AlgHom.comp_apply _ _ p).symm.trans (AlgHom.congr_fun e p)
 
 variable {N φ hφ} in
 /-- The induced homomorphism takes each generator class to its prescribed value. -/
