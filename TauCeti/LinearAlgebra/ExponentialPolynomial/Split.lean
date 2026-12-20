@@ -109,12 +109,11 @@ theorem exists_basis_of_dilation (hf : IsRegularMatrixFamily F)
     refine Submodule.sum_mem _ fun r hr ↦ Submodule.subset_span ?_
     refine ⟨r, hs r hr, fun t ↦ ?_⟩
     rw [Matrix.mulVec_mulVec, coefficient_mul hs ha hm r hr, Matrix.smul_mulVec]
-  have hi : LinearIndepOn ℝ id (∅ : Set (ι → ℝ)) := linearIndepOn_empty ℝ _
-  let b := Basis.extendLe hi (empty_subset S) hspan
+  let b := Basis.ofSpan hspan
   let b' := b.reindex (b.indexEquiv (Pi.basisFun ℝ ι))
   have hb : range b' ⊆ S := by
     rw [show b' = b.reindex _ from rfl, Basis.range_reindex]
-    exact Basis.extendLe_subset hi (empty_subset S) hspan
+    exact Basis.ofSpan_subset hspan
   choose d hd he' using fun i ↦ (show b' i ∈ S from hb (mem_range_self i))
   exact ⟨b', d, hd, fun t i ↦ he' i t⟩
 

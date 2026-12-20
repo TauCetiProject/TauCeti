@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.RealPath
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
 
 /-!
 # The elliptic factor
@@ -26,11 +27,11 @@ namespace TauCeti.ExponentialPolynomial
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private theorem norm_phase_pow (a : ℂˣ) (n : ℤ) : ‖((phase ^ n).1 a : ℂ)‖ = 1 := by
-  change ‖((phase.1 ^ n) a : ℂ)‖ = 1
+  rw [Prod.pow_fst]
   rw [MonoidHom.zpow_apply, Units.val_zpow_eq_zpow_val, norm_zpow, norm_phase_fst_apply, one_zpow]
 
 private theorem phase_pow_snd (n : ℤ) : (phase ^ n).2.toAdd = 0 := by
-  change (phase.2 ^ n).toAdd = 0
+  rw [Prod.pow_snd]
   simp [phase_snd]
 
 private theorem Regular.bounded_phase {f : Point → ℂ} (hf : Regular f) :
@@ -44,23 +45,6 @@ private theorem Regular.bounded_phase {f : Point → ℂ} (hf : Regular f) :
     obtain ⟨b, hb⟩ := jh
     exact ⟨a + b, fun n ↦ (norm_add_le _ _).trans (add_le_add (ha n) (hb n))⟩
 
-/-- An entrywise bound on integer powers gives compact containment in
-the unit group, since it also bounds the inverse matrices. -/
-theorem exists_compact_of_bounded_entries {x : GeneralLinearGroup ι ℝ}
-    (h : ∀ i j, ∃ C : ℝ, ∀ n : ℤ, ‖(x ^ n).val i j‖ ≤ C) :
-    ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
-  choose C hc using h
-  let K := {A : Matrix ι ι ℝ | ∀ i j, A i j ∈ Icc (-(C i j)) (C i j)}
-  have hk : IsCompact K := isCompact_pi_infinite fun i ↦
-    isCompact_pi_infinite fun j ↦ isCompact_Icc
-  have hm (n : ℤ) : (x ^ n).val ∈ K := fun i j ↦ abs_le.mp (hc i j n)
-  have he := Units.isClosedEmbedding_embedProduct (α := Matrix ι ι ℝ)
-  refine ⟨_, he.isCompact_preimage (hk.prod (hk.image MulOpposite.continuous_op)), fun n ↦ ?_⟩
-  refine ⟨hm n, mem_image_of_mem MulOpposite.op ?_⟩
-  change ((x ^ n)⁻¹).val ∈ K
-  rw [← zpow_neg]
-  exact hm _
-
 /-- A real unit representing the phase has relatively compact powers. -/
 theorem exists_compact_of_phase {F : Point →* Matrix ι ι ℂ} (hf : IsRegularMatrixFamily F)
     {x : GeneralLinearGroup ι ℝ} (hx : Complex.ofRealHom.mapMatrix x.val = F phase) :
@@ -71,7 +55,7 @@ theorem exists_compact_of_phase {F : Point →* Matrix ι ι ℂ} (hf : IsRegula
     have h := congrArg (fun a ↦ a ^ n) hm
     rw [← map_zpow, ← map_zpow] at h
     exact congrArg Units.val h
-  apply exists_compact_of_bounded_entries
+  apply GeneralLinearGroup.exists_compact_of_bounded_entries
   intro i j
   obtain ⟨C, hc⟩ := ((isRegularMatrixFamily_iff.mp hf) i j).bounded_phase
   refine ⟨C, fun n ↦ ?_⟩

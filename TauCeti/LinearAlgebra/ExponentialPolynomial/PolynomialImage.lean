@@ -49,7 +49,7 @@ private theorem pow {r : ℝ} (hr : 0 < r) : PositiveSamples (fun n ↦ r ^ n) :
   let z := Units.mk0 (r : ℂ) (Complex.ofReal_ne_zero.mpr hr.ne')
   refine ⟨_, Regular.atom z 1, fun n ↦ ?_, ?_⟩
   · rw [generator_pow_fst, Polynomial.eval_one, mul_one, Complex.ofReal_pow]
-    rfl
+    simp only [z, Units.val_mk0]
   · simp [z, abs_of_pos hr]
 
 private theorem sum {κ : Type*} (s : Finset κ) {a : κ → ℕ → ℝ}
@@ -127,9 +127,7 @@ theorem exists_positive_basis_of_polynomial_powers
     have hs := PositiveSamples.eval (a := fun n ↦ Function.uncurry (s ^ n).val)
       (fun ij ↦ PositiveSamples.matrix_pow b hd hb ij.1 ij.2) p
     refine hs.eq_dilation ((isRegularMatrixFamily_iff.mp hf) i j) fun n ↦ ?_
-    rw [map_pow F generator, ht, ← map_pow Complex.ofRealHom.mapMatrix,
-      RingHom.mapMatrix_apply, Matrix.map_apply, Complex.ofRealHom_eq_coe, ← hp',
-      Units.val_pow_eq_pow_val]
+    rw [map_generator_pow_apply ht, ← hp']
   obtain ⟨b', d', hd', hb'⟩ := exists_basis_of_dilation hf he h0 hm
   exact ⟨b', d', hd', fun i ↦ by simpa [hu] using hb' 1 i⟩
 

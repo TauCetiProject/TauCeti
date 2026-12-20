@@ -16,6 +16,11 @@ Every real invertible matrix is a product of commuting elliptic,
 hyperbolic, and unipotent factors. The last two come with continuous
 paths from the identity. Every algebraic set containing all natural
 powers contains all three factors and both paths.
+
+## References
+
+* D. W. Morris, *Ratner's Theorems on Unipotent Flows*, §4.3, Proposition 4.3.3
+  and Theorem 4.3.4, [arXiv:math/0310402](https://arxiv.org/abs/math/0310402).
 -/
 
 public section
@@ -35,20 +40,16 @@ structure RealJordanDecomposition (g : GeneralLinearGroup ι ℝ) where
   hyperbolic : ℝ → GeneralLinearGroup ι ℝ
   /-- The path of unipotent matrices. -/
   unipotent : ℝ → GeneralLinearGroup ι ℝ
-  /-- A common real eigenbasis of the hyperbolic path. -/
-  basis : Basis ι ℝ (ι → ℝ)
-  /-- Eigenvalues at time one, with repetitions. -/
-  eigenvalue : ι → ℝ
+  /-- A common basis diagonalizes the path with positive real eigenvalues at time one. -/
+  exists_basis : ∃ (b : Basis ι ℝ (ι → ℝ)) (r : ι → ℝ), (∀ i, 0 < r i) ∧
+    ∀ t i, (hyperbolic t).val *ᵥ b i = (r i ^ t) • b i
   /-- The product of the three factors is `g`. -/
   eq_mul : g = elliptic * (hyperbolic 1 * unipotent 1)
   /-- The integer powers of the elliptic factor stay in a compact set. -/
-  compact : ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, elliptic ^ n ∈ K
-  /-- The eigenvalues are positive. -/
-  eigenvalue_pos : ∀ i, 0 < eigenvalue i
-  /-- The hyperbolic path acts by real powers on the eigenbasis. -/
-  mulVec_basis : ∀ t i, (hyperbolic t).val *ᵥ basis i = (eigenvalue i ^ t) • basis i
+  exists_isCompact_zpow_mem :
+    ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, elliptic ^ n ∈ K
   /-- Subtracting the identity on the unipotent path gives a nilpotent matrix. -/
-  nilpotent : ∀ t, IsNilpotent ((unipotent t).val - 1)
+  isNilpotent_unipotent_sub_one : ∀ t, IsNilpotent ((unipotent t).val - 1)
   /-- The hyperbolic path is continuous. -/
   continuous_hyperbolic : Continuous hyperbolic
   /-- The unipotent path is continuous. -/
@@ -62,15 +63,17 @@ structure RealJordanDecomposition (g : GeneralLinearGroup ι ℝ) where
   /-- The unipotent path is a one-parameter group. -/
   unipotent_add : ∀ t s, unipotent (t + s) = unipotent t * unipotent s
   /-- The elliptic factor commutes with the hyperbolic path. -/
-  commute_eh : ∀ t, Commute elliptic (hyperbolic t)
+  commute_elliptic_hyperbolic : ∀ t, Commute elliptic (hyperbolic t)
   /-- The elliptic factor commutes with the unipotent path. -/
-  commute_eu : ∀ t, Commute elliptic (unipotent t)
+  commute_elliptic_unipotent : ∀ t, Commute elliptic (unipotent t)
   /-- The two paths commute. -/
-  commute_hu : ∀ t s, Commute (hyperbolic t) (unipotent s)
+  commute_hyperbolic_unipotent : ∀ t s, Commute (hyperbolic t) (unipotent s)
   /-- The factors and paths satisfy all polynomial equations of the natural powers. -/
-  algebraic : ∀ T : Set (GeneralLinearGroup ι ℝ),
+  mem_of_isAlgebraicSet : ∀ T : Set (GeneralLinearGroup ι ℝ),
     IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) T → (∀ n : ℕ, g ^ n ∈ T) →
       elliptic ∈ T ∧ ∀ t, hyperbolic t ∈ T ∧ unipotent t ∈ T
+
+attribute [simp] RealJordanDecomposition.hyperbolic_zero RealJordanDecomposition.unipotent_zero
 
 open ExponentialPolynomial
 
@@ -105,27 +108,24 @@ theorem nonempty_realJordanDecomposition (g : GeneralLinearGroup ι ℝ) :
     elliptic := e
     hyperbolic := h
     unipotent := u
-    basis := b
-    eigenvalue := d
+    exists_basis := ⟨b, d, hd, hb⟩
     eq_mul := hprod.symm
-    compact := exists_compact_of_phase hf ee
-    eigenvalue_pos := hd
-    mulVec_basis := hb
-    nilpotent := fun t ↦ isNilpotent_of_translation hf (ue t)
+    exists_isCompact_zpow_mem := exists_compact_of_phase hf ee
+    isNilpotent_unipotent_sub_one := fun t ↦ isNilpotent_of_translation hf (ue t)
     continuous_hyperbolic := hc
     continuous_unipotent := uc
     hyperbolic_zero := h0
     unipotent_zero := u0
     hyperbolic_add := hm
     unipotent_add := um
-    commute_eh := fun t ↦ commute_of_complexify_eq ee (he t)
-    commute_eu := fun t ↦ commute_of_complexify_eq ee (ue t)
-    commute_hu := fun t s ↦ commute_of_complexify_eq (he t) (ue s)
-    algebraic := ?_ }⟩
+    commute_elliptic_hyperbolic := fun t ↦ commute_of_complexify_eq ee (he t)
+    commute_elliptic_unipotent := fun t ↦ commute_of_complexify_eq ee (ue t)
+    commute_hyperbolic_unipotent := fun t s ↦ commute_of_complexify_eq (he t) (ue s)
+    mem_of_isAlgebraicSet := ?_ }⟩
   intro T ht hp
   have hmem {x : GeneralLinearGroup ι ℝ} {z : Point}
       (hx : Complex.ofRealHom.mapMatrix x.val = F z) : x ∈ T :=
-    mem_algebraicSet_of_complexify_eq hf hg ht hp hx
+    mem_of_isAlgebraicSet_of_mapMatrix_ofReal_eq hf hg ht hp hx
   exact ⟨hmem ee, fun t ↦ ⟨hmem (he t), hmem (ue t)⟩⟩
 
 namespace RealJordanDecomposition
@@ -134,6 +134,39 @@ variable {g : GeneralLinearGroup ι ℝ} (d : RealJordanDecomposition g)
   {H : Subgroup (GeneralLinearGroup ι ℝ)}
   (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) (H : Set (GeneralLinearGroup ι ℝ)))
   (hg : g ∈ H)
+
+/-- The two paths determine all the factors. -/
+@[ext] theorem ext {p q : RealJordanDecomposition g} (hh : p.hyperbolic = q.hyperbolic)
+    (hu : p.unipotent = q.unipotent) : p = q := by
+  have he : p.elliptic = q.elliptic := by
+    apply mul_right_cancel (b := q.hyperbolic 1 * q.unipotent 1)
+    rw [← q.eq_mul, ← hh, ← hu, ← p.eq_mul]
+  cases p
+  cases q
+  simp only at he hh hu
+  subst_vars
+  rfl
+
+/-- The matrix commutes with every point of the hyperbolic path. -/
+theorem commute_hyperbolic (t : ℝ) : Commute g (d.hyperbolic t) := by
+  have h : Commute (d.hyperbolic 1) (d.hyperbolic t) := by
+    rw [Commute, SemiconjBy, ← d.hyperbolic_add, add_comm, d.hyperbolic_add]
+  rw (occs := .pos [1]) [d.eq_mul]
+  exact (d.commute_elliptic_hyperbolic t).mul_left
+    (h.mul_left (d.commute_hyperbolic_unipotent t 1).symm)
+
+/-- The matrix commutes with every point of the unipotent path. -/
+theorem commute_unipotent (t : ℝ) : Commute g (d.unipotent t) := by
+  have h : Commute (d.unipotent 1) (d.unipotent t) := by
+    rw [Commute, SemiconjBy, ← d.unipotent_add, add_comm, d.unipotent_add]
+  rw (occs := .pos [1]) [d.eq_mul]
+  exact (d.commute_elliptic_unipotent t).mul_left ((d.commute_hyperbolic_unipotent 1 t).mul_left h)
+
+/-- The matrix commutes with its elliptic factor. -/
+theorem commute_elliptic : Commute g d.elliptic := by
+  rw (occs := .pos [1]) [d.eq_mul]
+  exact (Commute.refl _).mul_left
+    ((d.commute_elliptic_hyperbolic 1).symm.mul_left (d.commute_elliptic_unipotent 1).symm)
 
 private theorem component_of_path {u : ℝ → GeneralLinearGroup ι ℝ} (hc : Continuous u)
     (h0 : u 0 = 1) (hu : ∀ t, u t ∈ H) (t : ℝ) :
@@ -144,13 +177,13 @@ private theorem component_of_path {u : ℝ → GeneralLinearGroup ι ℝ} (hc : 
 include hH hg
 
 theorem elliptic_mem : d.elliptic ∈ H :=
-  (d.algebraic _ hH (H.pow_mem hg)).1
+  (d.mem_of_isAlgebraicSet _ hH (H.pow_mem hg)).1
 
 theorem hyperbolic_mem (t : ℝ) : d.hyperbolic t ∈ H :=
-  ((d.algebraic _ hH (H.pow_mem hg)).2 t).1
+  ((d.mem_of_isAlgebraicSet _ hH (H.pow_mem hg)).2 t).1
 
 theorem unipotent_mem (t : ℝ) : d.unipotent t ∈ H :=
-  ((d.algebraic _ hH (H.pow_mem hg)).2 t).2
+  ((d.mem_of_isAlgebraicSet _ hH (H.pow_mem hg)).2 t).2
 
 theorem hyperbolic_mem_connectedComponent (t : ℝ) :
     (⟨d.hyperbolic t, d.hyperbolic_mem hH hg t⟩ : H) ∈ connectedComponent 1 :=

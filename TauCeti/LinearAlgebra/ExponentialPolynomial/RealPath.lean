@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.ExponentialPolynomial.Characters
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.MatrixFamily
-public import TauCeti.Analysis.Polynomial.Matrix.Flow
 public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 
 /-!
@@ -30,6 +29,19 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {g : GeneralLinearGroup ι ℝ} {F : Point →* Matrix ι ι ℂ}
   (hf : IsRegularMatrixFamily F) (hg : F generator = Complex.ofRealHom.mapMatrix g.val)
 
+include hg in
+/-- A matrix family that represents the generator also represents each natural power. -/
+theorem map_generator_pow (n : ℕ) :
+    F (generator ^ n) = Complex.ofRealHom.mapMatrix (g ^ n).val := by
+  rw [map_pow F generator, hg, Units.val_pow_eq_pow_val, map_pow]
+
+include hg in
+/-- Each entry on a power of the generator is the corresponding real entry
+of the matrix power, viewed as a complex number. -/
+theorem map_generator_pow_apply (n : ℕ) (i j : ι) :
+    F (generator ^ n) i j = ((g ^ n).val i j : ℂ) := by
+  rw [map_generator_pow hg, RingHom.mapMatrix_apply, Matrix.map_apply, Complex.ofRealHom_eq_coe]
+
 include hf hg in
 /-- A real one-parameter family of characters with continuous regular
 coordinates gives a continuous one-parameter family of real units. -/
@@ -44,8 +56,7 @@ theorem exists_real_path {p : ℝ → Point} (hp : ∀ t, IsRealPoint (p t))
     refine Matrix.ext fun i j ↦
       ((isRegularMatrixFamily_iff.mp hf) i j).coe_re_eq_of_isRealPoint ?_ (hp t)
     intro n
-    rw [map_pow F generator, hg, ← map_pow Complex.ofRealHom.mapMatrix,
-      RingHom.mapMatrix_apply, Matrix.map_apply, Complex.ofRealHom_eq_coe, Complex.conj_ofReal]
+    rw [map_generator_pow_apply hg, Complex.conj_ofReal]
   have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
     Matrix.map_injective Complex.ofReal_injective
   have hA0 : A 0 = 1 := by
@@ -74,7 +85,7 @@ private theorem eval_complexify (A : GeneralLinearGroup ι ℝ) :
 include hf hg in
 /-- Any real member of the family belongs to each algebraic set
 containing the natural powers of the original matrix. -/
-theorem mem_algebraicSet_of_complexify_eq {T : Set (GeneralLinearGroup ι ℝ)}
+theorem mem_of_isAlgebraicSet_of_mapMatrix_ofReal_eq {T : Set (GeneralLinearGroup ι ℝ)}
     (ht : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) T)
     (hp : ∀ n : ℕ, g ^ n ∈ T) {x : GeneralLinearGroup ι ℝ} {z : Point}
     (hx : Complex.ofRealHom.mapMatrix x.val = F z) : x ∈ T := by
@@ -83,9 +94,7 @@ theorem mem_algebraicSet_of_complexify_eq {T : Set (GeneralLinearGroup ι ℝ)}
   have hz : eval₂Hom Complex.ofRealHom (Function.uncurry (F z)) p = 0 := by
     refine hf.eval₂Hom_eq_zero_of_forall_generator_pow (p := p) (φ := Complex.ofRealHom) ?_ z
     intro n
-    have heq : F (generator ^ n) = Complex.ofRealHom.mapMatrix (g ^ n).val := by
-      rw [map_pow F generator, hg, Units.val_pow_eq_pow_val, map_pow]
-    rw [heq, eval_complexify, RingHom.comp_apply, he _ (hp n), map_zero]
+    rw [map_generator_pow hg, eval_complexify, RingHom.comp_apply, he _ (hp n), map_zero]
   rw [← hx, eval_complexify, RingHom.comp_apply] at hz
   exact Complex.ofReal_eq_zero.mp hz
 
