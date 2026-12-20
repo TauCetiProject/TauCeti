@@ -38,7 +38,8 @@ convolution form. If `‖k y‖ₑ ≤ ρ ‖y‖` almost everywhere, then
 `∫⁻ y, ‖k y‖ₑ * ‖f (x - y)‖ₑ ∂μ ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * M f x`. This also holds, with the same
 constant, for every dilation `k_ε y = ε⁻ⁿ k (ε⁻¹ • y)`, `ε > 0`, where `n` is the dimension:
 `k_ε` is dominated by the dilated profile, which has the same mass. Consequently, the convolution
-`(k_ε ⋆ f) x` exists wherever the kernel profile has finite mass and `M f x < ∞`, and its norm is
+`(k_ε ⋆ f) x` exists wherever the kernel profile has finite mass and `M f x < ∞`, provided `k`
+and `f` are almost everywhere strongly measurable, and its norm is
 at most `(∫⁻ y, ρ ‖y‖ ∂μ) * M f x`, uniformly in `ε`. Since `M f ≤ M_u f` for the uncentred
 maximal function `TauCeti.uncenteredMaximalFunction`, all bounds also hold with `M_u f`.
 
@@ -47,8 +48,9 @@ decreasing integrable majorants, such as the Gauss–Weierstrass and Poisson ker
 
 The least radially decreasing majorant of a kernel `k` is its radial envelope
 `TauCeti.radialEnvelope μ k`, the essential supremum of `‖k‖ₑ` outside centred balls. Hence the
-optimal constant obtained this way is the mass `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ`: if it is finite,
-then `(k ⋆ f) x` exists wherever `M f x < ∞`, with `‖(k ⋆ f) x‖ₑ` at most this mass times `M f x`.
+optimal constant obtained this way is the mass `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ`: if it is finite
+and `k` and `f` are almost everywhere strongly measurable, then `(k ⋆ f) x` exists wherever
+`M f x < ∞`, with `‖(k ⋆ f) x‖ₑ` at most this mass times `M f x`.
 
 ## Main declarations
 
@@ -309,16 +311,16 @@ theorem convolutionExistsAt_dilation_of_maximalFunction_ne_top (hρ : AntitoneOn
 /-- **Convolution with a kernel is bounded by the mass of its radial envelope.** At every point
 `x`, `‖(k ⋆ f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`. -/
 theorem eNorm_convolution_le_lintegral_radialEnvelope_mul_maximalFunction [NormedSpace ℝ V]
-    (k : E → 𝕜) (hf : AEStronglyMeasurable f μ) (x : E) :
+    (k : E → 𝕜) (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
     ‖(k ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x := by
   rw [convolution_def]
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
   simpa only [lsmul_apply, eNorm_smul] using
-    lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf.eNorm x
+    lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf x
 
 /-- **Convolution with a kernel of finite envelope mass exists where the maximal function is
-finite.** If `k` is almost everywhere strongly measurable and its radial envelope has finite mass,
-then `(k ⋆ f) x` exists at every point `x` with `M f x < ∞`. -/
+finite.** If `k` and `f` are almost everywhere strongly measurable and the radial envelope of `k`
+has finite mass, then `(k ⋆ f) x` exists at every point `x` with `M f x < ∞`. -/
 theorem convolutionExistsAt_of_lintegral_radialEnvelope_ne_top (hk : AEStronglyMeasurable k μ)
     (hmass : ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ ≠ ∞) (hf : AEStronglyMeasurable f μ) {x : E}
     (hMf : maximalFunction μ f x ≠ ∞) : ConvolutionExistsAt k f x (lsmul 𝕜 𝕜) μ := by

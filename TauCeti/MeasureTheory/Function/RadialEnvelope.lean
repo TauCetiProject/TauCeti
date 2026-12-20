@@ -70,6 +70,25 @@ noncomputable def radialEnvelope (μ : Measure E) (k : E → G) (r : ℝ) : ℝ�
 theorem radialEnvelope_def (μ : Measure E) (k : E → G) (r : ℝ) :
     radialEnvelope μ k r = essSup (fun y ↦ ‖k y‖ₑ) (μ.restrict {y | r ≤ ‖y‖}) := (rfl)
 
+/-- Kernels whose extended norms agree almost everywhere have the same radial envelope. -/
+theorem radialEnvelope_congr_ae {H : Type*} [ENorm H] {k' : E → H}
+    (h : (fun y ↦ ‖k y‖ₑ) =ᵐ[μ] (fun y ↦ ‖k' y‖ₑ)) :
+    radialEnvelope μ k = radialEnvelope μ k' := by
+  funext r
+  exact essSup_congr_ae (ae_restrict_of_ae h)
+
+/-- The radial envelope with respect to the zero measure is zero. -/
+@[simp]
+theorem radialEnvelope_zero_measure (k : E → G) (r : ℝ) :
+    radialEnvelope (0 : Measure E) k r = 0 := by
+  simp [radialEnvelope_def]
+
+/-- The radial envelope of the zero kernel is zero. -/
+@[simp]
+theorem radialEnvelope_zero {H : Type*} [TopologicalSpace H] [ESeminormedAddMonoid H]
+    (μ : Measure E) (r : ℝ) : radialEnvelope μ (0 : E → H) r = 0 := by
+  simp [radialEnvelope_def, ← bot_eq_zero', essSup_const_bot]
+
 /-- The radial envelope is antitone: a larger radius leaves a smaller region. -/
 theorem radialEnvelope_antitone : Antitone (radialEnvelope μ k) := fun _ _ hrs ↦
   essSup_mono_measure' (Measure.restrict_mono (fun _ hy ↦ hrs.trans hy) le_rfl)
