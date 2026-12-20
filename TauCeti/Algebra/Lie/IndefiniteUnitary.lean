@@ -194,7 +194,7 @@ private theorem sigma_apply (Z : Matrix (p ⊕ q) (p ⊕ q) ℂ) :
 private theorem sub_sigma_mem (Z : Matrix (p ⊕ q) (p ⊕ q) ℂ) :
     Z - sigma Z ∈ indefiniteUnitaryLieAlgebra p q := by
   simp only [mem_indefiniteUnitaryLieAlgebra_iff, sigma_apply, conjTranspose_sub,
-    conjTranspose_mul, conjTranspose_conjTranspose, isHermitian_indefiniteDiagonal.eq,
+    conjTranspose_mul, conjTranspose_conjTranspose, (isHermitian_indefiniteDiagonal (R := ℂ)).eq,
     Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc, indefiniteDiagonal_mul_indefiniteDiagonal,
     indefiniteDiagonal_mul_indefiniteDiagonal_mul, Matrix.mul_one, neg_sub]
 

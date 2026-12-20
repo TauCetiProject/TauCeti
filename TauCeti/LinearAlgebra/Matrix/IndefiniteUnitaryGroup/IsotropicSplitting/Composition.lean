@@ -235,7 +235,7 @@ def removePlanes (q : Type*) [Fintype q] [DecidableEq q] (hA₀ : A₀.IsHermiti
   l := fromRows (fromRows 1 0) 0
   ι := fromRows 0 1
   isHermitian := by
-    rw [IsHermitian, fromBlocks_conjTranspose, isHermitian_JD.eq, hA₀.eq]
+    rw [IsHermitian, fromBlocks_conjTranspose, IsHermitian.eq isHermitian_JD, hA₀.eq]
     simp
   isUnit_core := hu
   gram_kk := by
