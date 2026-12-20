@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Geometry.Toric.Algebraic.IntegralAffine.PlaneSwap
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Basic
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.CoordinateChange
 
@@ -13,8 +14,8 @@ public import TauCeti.Geometry.ScatteringDiagram.WallSpace.CoordinateChange
 
 Compatible integral affine equivalences and algebraic coordinate changes transport directed affine
 walls: supports move by `e`, normals by `m ∘ T_Λ⁻¹`, primitive rays by `T_Γ`, and labels by the
-induced completed BCH group isomorphism. Velocities transform by the linear part, preserving
-incomingness and outgoingness.
+induced completed BCH group isomorphism. Signed velocities transform by the linear part.
+The equivalence preserves and reflects both incoming and outgoing walls.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedWall/AffineTransport.lean` at Mei commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0), following T. Mandel
@@ -149,6 +150,33 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
     simp [AddMonoidHom.ext_iff, Set.image_image, Toric.IntegralAffineEquiv.trans_toAffineEquiv]
 @[simp] theorem image_symm_image : (W.image e E hE).image e.symm E.symm (by simp [hE]) = W := by
   rw [image_image]; simp
+
+end DirectedWall
+
+namespace DirectedWall
+variable {Γ R L : Type*} [AddCommGroup Γ] [DecidableEq Γ] [CommRing R] [Algebra ℚ R]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  {ρ : Γ →+ ℤ × ℤ} {ℒ : Γ → Submodule R L} {d : PositiveDegrees Γ}
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {H : DirectedWallSpaces ρ ℒ}
+open Toric
+local notation "h₂" => isIntegralLattice_castAddHom.prod isIntegralLattice_castAddHom
+
+/-- The determinant `-1` swap carries `{x = 0}` with normal `e₁*` to `{y = 0}` with normal `e₂*`,
+preserving its ray and label without inversion. -/
+theorem swap_ofAffineHyperplane_fst (w : SupportedRay d)
+    (hw : AddMonoidHom.fst ℤ ℤ (ρ w.generator) = 0)
+    (g : (H.restrictScalars ℚ).wallGroup d w (AddMonoidHom.fst ℤ ℤ)) :
+    let W := (DirectedWall.ofAffineHyperplane h₂ H (AddMonoidHom.fst ℤ ℤ)
+      (by intro hz; exact one_ne_zero (DFunLike.congr_fun hz (1, 0) : (1 : ℤ) = 0)) 0 w hw g).image
+      planeSwapEquiv (DirectedWallSpaces.CoordinateChange.ofTangentEquiv d H AddEquiv.prodComm)
+      (by simp)
+    W.normal = AddMonoidHom.snd ℤ ℤ ∧ W.support = {x | x.2 = 0} ∧ W.ray = w ∧ W.label = g := by
+  refine ⟨by ext x; simp, ?_, by apply SupportedRay.ext; simp, by simp⟩
+  ext x
+  simp only [DirectedWall.image_support, DirectedWall.ofAffineHyperplane_support,
+    (h₂).realCharacter_fst, LinearMap.fst_apply,
+    Set.mem_image, Set.mem_ofPred_eq, planeSwapEquiv_apply]
+  exact ⟨by rintro ⟨u, hu, rfl⟩; exact hu, fun hx => ⟨x.swap, hx, Prod.swap_swap x⟩⟩
 
 end DirectedWall
 end TauCeti

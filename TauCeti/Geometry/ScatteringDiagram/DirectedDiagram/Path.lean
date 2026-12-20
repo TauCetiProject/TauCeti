@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 Mei contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex, Claude Code
+-/
+module
+
+import TauCeti.Combinatorics.Quiver.Symmetric
+public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
+public import TauCeti.Geometry.ScatteringDiagram.Path.Common
+
+/-!
+# All-order admissible paths in a directed scattering diagram
+
+Adapted from Mei at commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+See `DirectedDiagram/AffineTransport.lean` for the source paths.
+-/
+
+public noncomputable section
+open CategoryTheory Set TauCeti.CompletedGroup TauCeti.WallComplement
+namespace TauCeti.DirectedDiagram
+
+section AllOrder
+variable {Γ Λ R V L ι : Type*} [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
+  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
+  {d : PositiveDegrees Γ} [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+  {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
+  (D : DirectedDiagram (d := d) h H ι)
+
+/-- Points avoiding every wall active at any cutoff. -/
+abbrev Point := CommonWallComplement D.levelSupport
+def castPoint {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂) :
+    D₁.Point ⥤q D₂.Point := hD ▸ Prefunctor.id D₁.Point
+theorem castPoint_obj_val {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂)
+    (x : D₁.Point) : ((castPoint hD).obj x).val = x.val := by subst hD; rfl
+private theorem project_path_restrict {x y : D.Point} (p : Quiver.Path x y) {k l : ℕ}
+    (hkl : k ≤ l) :
+    (restrictPrefunctor (D.levelSupport l) (Set.inclusion (D.active_mono hkl))).mapPath
+        ((CommonWallComplement.projectPrefunctor l).mapPath p) =
+      (CommonWallComplement.projectPrefunctor k).mapPath p := by
+  rw [← Prefunctor.mapPath_comp_apply]
+  rfl
+
+/-- The completed path product along an all-order admissible path. -/
+def pathProduct {x y : D.Point} (p : Quiver.Path x y) :
+    d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ) :=
+  ⟨fun k => D.levelPathProduct k ((CommonWallComplement.projectPrefunctor k).mapPath p),
+    (mem_completedGroup_iff _ _).mpr fun k l hkl => by
+      have hp := D.truncationMap_levelPathProduct hkl
+        ((CommonWallComplement.projectPrefunctor l).mapPath p)
+      rwa [D.project_path_restrict p hkl] at hp⟩
+@[simp] theorem projection_pathProduct (k : ℕ) {x y : D.Point} (p : Quiver.Path x y) :
+    projection k (D.pathProduct p) =
+      D.levelPathProduct k ((CommonWallComplement.projectPrefunctor k).mapPath p) := by
+  rw [projection_apply]; rfl
+
+@[simp] theorem pathProduct_nil (x : D.Point) :
+    D.pathProduct (Quiver.Path.nil : Quiver.Path x x) = 1 := by
+  apply CompletedGroup.ext
+  intro k
+  simp
+
+@[simp] theorem pathProduct_comp {x y z : D.Point} (p : Quiver.Path x y) (q : Quiver.Path y z) :
+    D.pathProduct (p.comp q) = D.pathProduct q * D.pathProduct p := by
+  apply CompletedGroup.ext
+  intro k
+  simp
+
+@[simp] theorem pathProduct_reverse {x y : D.Point} (p : Quiver.Path x y) :
+    D.pathProduct p.reverse = (D.pathProduct p)⁻¹ := by
+  apply CompletedGroup.ext
+  intro k
+  simp [Prefunctor.mapPath_reverse]
+
+end AllOrder
+end TauCeti.DirectedDiagram

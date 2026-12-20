@@ -7,25 +7,24 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
-public import TauCeti.Geometry.ScatteringDiagram.Path.Affine
-public import TauCeti.Geometry.ScatteringDiagram.Path.Common
+public import TauCeti.Geometry.ScatteringDiagram.Path.AffineProduct
+public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Path
 -- Expose `DirectedWall.image.support` privately so transported level supports compute.
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
-import TauCeti.Combinatorics.Network.Walk
-import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Uniqueness
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
-import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Affine transport of directed scattering diagrams
 
 Compatible spatial and algebraic coordinate changes transport directed diagrams, preserving finite
 activity, incomingness and outgoingness. Target-active walls at order `k` lie in those active at
-any source cutoff `a ≥ E.degreeMap.modulus k` (with equality when the degree functions match).
-Finite-order and all-order paths transport compatibly, path products commute with the induced BCH
-maps, and consistency, transport equivalence and outgoing completions are preserved and reflected.
-As a check, the determinant `-1` plane swap `(x, y) ↦ (y, x)` preserves labels and path products.
+any source cutoff `a ≥ E.degreeMap.modulus k`. Matching degrees give equality for `a = k`.
+Finite-order and all-order path products commute with the induced BCH maps.
+At cutoffs covering one another, consistency and transport equivalence are preserved
+and reflected. Matching degrees suffice at equal cutoffs. The all-order results need no
+degree equality and include outgoing completions and uniqueness up to transport equivalence.
+As a check, the determinant `-1` plane swap preserves labels and path products.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/AffineTransport/{Basic,Swap}.lean`,
 `DirectedDiagram/Pushforward/{Basic,Consistency,Completion}.lean` and
@@ -40,124 +39,7 @@ noncomputable section
 open CategoryTheory Opposite Set TauCeti.CompletedGroup TauCeti.WallComplement
 namespace TauCeti
 
-section PathHelpers
-variable {V V' ι G K : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup V'] [NormedSpace ℝ V']
-
-private theorem wallPathProduct_affineMap [Finite ι] [Group G] [Group K] {W : ι → Set V}
-    (e : V ≃ᴬ[ℝ] V') (ν : ι → V →ₗ[ℝ] ℝ) (ν' : ι → V' →ₗ[ℝ] ℝ)
-    (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i)
-    (label : ι → G) (label' : ι → K)
-    (hc : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j))
-    (hc' : ∀ i j, affineSpan ℝ (e '' W i) = affineSpan ℝ (e '' W j) →
-      Commute (label' i) (label' j))
-    (f : G →* K) (hl : ∀ i, label' i = f (label i)) {x y : WallComplement W}
-    (p : AdmissiblePLPath x y) :
-    (e.wallComplementPrefunctor.mapPath p).wallPathProduct ν' label' hc' =
-      f (p.wallPathProduct ν label hc) := by
-  have hev : (e.wallComplementPrefunctor.mapPath p).signedCrossingEvents ν' =
-      p.signedCrossingEvents ν := by
-    induction p with
-    | nil => simp
-    | @cons u v p a ih =>
-      rw [Prefunctor.mapPath_cons, Quiver.Path.signedCrossingEvents_cons,
-        Quiver.Path.signedCrossingEvents_cons, ih, segmentCrossingEvents_def,
-        segmentCrossingEvents_def]
-      have hord : orderedCrossingTimes (e.wallComplementPrefunctor.map a) =
-          orderedCrossingTimes a :=
-        (pairwise_orderedCrossingTimes _).eq_of_mem_iff (pairwise_orderedCrossingTimes a)
-          fun _ => by
-            simp only [mem_orderedCrossingTimes, crossings_map]
-      rw [hord]
-      congr 1
-      exact List.map_congr_left fun t _ => by
-        ext ⟨i, s⟩
-        have hv : ν' i (e v.val - e u.val) = ν i (v.val - u.val) := by
-          have hsub := e.toAffineEquiv.toAffineMap.linear_apply_vsub v.val u.val
-          simp only [AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap,
-            LinearEquiv.coe_toLinearMap, vsub_eq_sub] at hsub
-          rw [← ContinuousAffineEquiv.coe_coe, ← hsub]; exact LinearMap.congr_fun (hν i) _
-        simp only [mem_signedCrossingEvent, crossings_map, hv]
-  rw [Quiver.Path.map_wallPathProduct, Quiver.Path.wallPathProduct_eq_prod_signedCrossingEvents,
-    Quiver.Path.wallPathProduct_eq_prod_signedCrossingEvents, hev]
-  simp only [hl]
-
-private theorem isConsistent_congr [Finite ι] [Group G] {W₁ W₂ : ι → Set V} (hW : W₁ = W₂)
-    {ν : ι → V →ₗ[ℝ] ℝ} {label : ι → G}
-    {hc₁ : ∀ i j, affineSpan ℝ (W₁ i) = affineSpan ℝ (W₁ j) → Commute (label i) (label j)}
-    {hc₂ : ∀ i j, affineSpan ℝ (W₂ i) = affineSpan ℝ (W₂ j) → Commute (label i) (label j)}
-    (h : WallComplement.IsConsistent ν label hc₁) : WallComplement.IsConsistent ν label hc₂ := by
-  subst hW; exact h
-
-private theorem isConsistent_affineMap [Finite ι] [Group G] {W : ι → Set V} (e : V ≃ᴬ[ℝ] V')
-    {ν : ι → V →ₗ[ℝ] ℝ} {ν' : ι → V' →ₗ[ℝ] ℝ}
-    (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i) {label label' : ι → G}
-    {hc : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j)}
-    (hc' : ∀ i j, affineSpan ℝ (e '' W i) = affineSpan ℝ (e '' W j) →
-      Commute (label' i) (label' j))
-    (hl : ∀ i, label' i = label i) (h : WallComplement.IsConsistent ν label hc) :
-    WallComplement.IsConsistent ν' label' hc' := by
-  have hW : W = fun i => e.symm '' (e '' W i) := funext fun i => (e.toEquiv.symm_image_image _).symm
-  have hν' (i : ι) : (ν i).comp e.symm.toAffineEquiv.linear.toLinearMap = ν' i := by
-    rw [← hν i]; ext v; simp
-  have hc'' : ∀ i j, affineSpan ℝ (e.symm '' (e '' W i)) = affineSpan ℝ (e.symm '' (e '' W j)) →
-      Commute (label i) (label j) := fun i j hij =>
-    hc i j (by rw [congrFun hW i, congrFun hW j]; exact hij)
-  have h' : WallComplement.IsConsistent (W := fun i => e.symm '' (e '' W i)) ν label hc'' :=
-    isConsistent_congr hW h
-  refine (WallComplement.isConsistent_iff _ _ _).mpr fun x y p q => ?_
-  have hmap (r : AdmissiblePLPath x y) :
-      r.wallPathProduct ν' label' hc' =
-        (e.symm.wallComplementPrefunctor.mapPath r).wallPathProduct ν label hc'' :=
-    (wallPathProduct_affineMap e.symm ν' ν hν' label' label hc' hc'' (MonoidHom.id G)
-      (fun i => (hl i).symm) r).symm
-  rw [hmap p, hmap q]; exact h'.wallPathProduct_eq _ _
-
-end PathHelpers
-
 namespace DirectedDiagram
-
-section AllOrder
-variable {Γ Λ R V L ι : Type*} [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
-  {d : PositiveDegrees Γ} [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
-  {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
-  (D : DirectedDiagram (d := d) h H ι)
-
-/-- Points avoiding every wall active at any cutoff. -/
-abbrev Point := CommonWallComplement D.levelSupport
-private def castPoint {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂) :
-    D₁.Point ⥤q D₂.Point := hD ▸ Prefunctor.id D₁.Point
-private theorem castPoint_obj_val {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂)
-    (x : D₁.Point) : ((castPoint hD).obj x).val = x.val := by subst hD; rfl
-private theorem project_path_restrict {x y : D.Point} (p : Quiver.Path x y) {k l : ℕ}
-    (hkl : k ≤ l) :
-    (restrictPrefunctor (D.levelSupport l) (Set.inclusion (D.active_mono hkl))).mapPath
-        ((CommonWallComplement.projectPrefunctor l).mapPath p) =
-      (CommonWallComplement.projectPrefunctor k).mapPath p := by
-  rw [← Prefunctor.mapPath_comp_apply]
-  rfl
-
-/-- The completed path product along an all-order admissible path. -/
-def pathProduct {x y : D.Point} (p : Quiver.Path x y) :
-    d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ) :=
-  ⟨fun k => D.levelPathProduct k ((CommonWallComplement.projectPrefunctor k).mapPath p),
-    (mem_completedGroup_iff _ _).mpr fun k l hkl => by
-      have hp := D.truncationMap_levelPathProduct hkl
-        ((CommonWallComplement.projectPrefunctor l).mapPath p)
-      rwa [D.project_path_restrict p hkl] at hp⟩
-@[simp] theorem projection_pathProduct (k : ℕ) {x y : D.Point} (p : Quiver.Path x y) :
-    projection k (D.pathProduct p) =
-      D.levelPathProduct k ((CommonWallComplement.projectPrefunctor k).mapPath p) := by
-  rw [projection_apply]; rfl
-end AllOrder
-
-private theorem symm_degree_comp {Γ Γ' : Type*} [AddCommGroup Γ] [AddCommGroup Γ']
-    {d : PositiveDegrees Γ} {d' : PositiveDegrees Γ'} {T : Γ ≃+ Γ'}
-    (hdeg : d'.degree.comp (T : Γ →+ Γ') = d.degree) :
-    d.degree.comp (T.symm : Γ' →+ Γ) = d'.degree :=
-  AddMonoidHom.ext fun n => by simpa using (DFunLike.congr_fun hdeg (T.symm n)).symm
 
 section Transport
 variable {Γ Γ' Λ Λ' R V V' L L' ι κ : Type*} [AddCommGroup Γ] [AddCommGroup Γ']
@@ -213,12 +95,7 @@ theorem projection_image_wall (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k �
     projection k ((D.image e E hE).wall j).label =
       BCHGroup.map ((E.gradedLieHom.restrictScalars ℚ).truncatedMap k ha)
         (projection a (D.wall j).label) := by
-  have hcongr : (E.restrictScalars ℚ).gradedLieHom.completedMap =
-      (E.gradedLieHom.restrictScalars ℚ).completedMap :=
-    GradedLieHom.completedMap_congr _ _ fun _ => by simp
-  rw [image_wall, DirectedWall.image_label,
-    DirectedWallSpaces.CoordinateChange.completedEquiv_apply, hcongr,
-    GradedLieHom.projection_completedMap_of_le _ ha, LieHom.restrictScalars_self]
+  rw [image_wall, DirectedWall.image_label, E.projection_restrictScalars_completedEquiv k ha]
 
 /-- Any wall active at target order `k` was active at every source cutoff covering the modulus. -/
 theorem active_image_subset (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k ≤ a) :
@@ -227,17 +104,22 @@ theorem active_image_subset (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k ≤ 
   rw [D.projection_image_wall e E hE k ha j] at hne
   exact (D.mem_active a j).mpr fun he => hne (he ▸ map_one _)
 
+/-- Cutoffs that cover each other have the same active walls. -/
+theorem active_image_eq_of_modulus_le {a k : ℕ}
+    (ha : E.degreeMap.modulus k ≤ a) (hk : E.symm.degreeMap.modulus a ≤ k) :
+    (D.image e E hE).active k = D.active a := by
+  refine Subset.antisymm (D.active_image_subset e E hE k ha) ?_
+  have hrev := (D.image e E hE).active_image_subset e.symm E.symm (by simp [hE]) a hk
+  simpa only [image_symm_image] using hrev
+
 /-- When the degree functions match under `E.degreeEquiv`, active wall sets coincide. -/
 theorem active_image_eq_of_degree_comp
     (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
     (D.image e E hE).active k = D.active k := by
-  refine Subset.antisymm
-    (D.active_image_subset e E hE k (E.degreeMap_modulus_le_of_degree_comp hdeg k)) ?_
-  have hrev := (D.image e E hE).active_image_subset e.symm E.symm (by simp [hE]) k
-    (E.symm.degreeMap_modulus_le_of_degree_comp
+  exact D.active_image_eq_of_modulus_le e E hE
+    (E.degreeMap_modulus_le_of_degree_comp hdeg k) (E.symm.degreeMap_modulus_le_of_degree_comp
       (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
-        symm_degree_comp hdeg) k)
-  simpa only [image_symm_image] using hrev
+        PositiveDegreeMap.symm_degree_comp hdeg) k)
 
 /-- Transport an order-`a` admissible path to target order `k`, for `a ≥ E.degreeMap.modulus k`. -/
 def imageLevelPath (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k ≤ a) :
@@ -301,7 +183,7 @@ def imagePoint (x : D.Point) : (D.image e E hE).Point :=
       (x.project (E.degreeMap.modulus k))).notMem j
     simpa only [imageLevelPath_obj_val, CommonWallComplement.project_val] using hx⟩
 @[simp] theorem imagePoint_val (x : D.Point) : (D.imagePoint e E hE x).val = e x.val := (rfl)
-private theorem project_imagePoint (k : ℕ) (x : D.Point) :
+theorem project_imagePoint (k : ℕ) (x : D.Point) :
     (D.imagePoint e E hE x).project k =
       (D.imageLevelPath e E hE k le_rfl).obj (x.project (E.degreeMap.modulus k)) :=
   WallComplement.ext (by simp)
@@ -314,6 +196,20 @@ def imagePath : D.Point ⥤q (D.image e E hE).Point where
       ((CommonWallComplement.projectPrefunctor (E.degreeMap.modulus k)).map a)).down⟩
 @[simp] theorem imagePath_obj (x : D.Point) :
     (D.imagePath e E hE).obj x = D.imagePoint e E hE x := (rfl)
+
+instance imageLevelPath_mapReverse (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k ≤ a) :
+    (D.imageLevelPath e E hE k ha).MapReverse where
+  map_reverse' _ := Subsingleton.elim _ _
+
+instance imagePath_mapReverse : (D.imagePath e E hE).MapReverse where
+  map_reverse' _ := Subsingleton.elim _ _
+
+theorem imagePath_comp_projectPrefunctor (k : ℕ) :
+    D.imagePath e E hE ⋙q CommonWallComplement.projectPrefunctor k =
+      CommonWallComplement.projectPrefunctor (E.degreeMap.modulus k) ⋙q
+        D.imageLevelPath e E hE k le_rfl :=
+    Prefunctor.ext (D.project_imagePoint e E hE k) fun _ _ _ => PLift.ext (Subsingleton.elim _ _)
+
 private def invImagePath : (D.image e E hE).Point ⥤q D.Point :=
   (D.image e E hE).imagePath e.symm E.symm (by simp [hE]) ⋙q castPoint (D.image_symm_image e E hE)
 private theorem invImagePath_obj_val (u : (D.image e E hE).Point) :
@@ -346,23 +242,19 @@ def imagePathEquiv (x y : D.Point) :
     exact Prefunctor.cast_mapPath_mapPath (D.invImagePath e E hE) (D.imagePath e E hE)
       (D.imagePointEquiv e E hE).apply_symm_apply (fun _ => Subsingleton.elim _ _) q
 
+@[simp] theorem imagePathEquiv_apply {x y : D.Point} (p : Quiver.Path x y) :
+    D.imagePathEquiv e E hE x y p = (D.imagePath e E hE).mapPath p := (rfl)
+
 /-- Completed path products commute with coordinate changes. -/
 @[simp] theorem pathProduct_image {x y : D.Point} (p : Quiver.Path x y) :
     (D.image e E hE).pathProduct ((D.imagePath e E hE).mapPath p) =
       (E.restrictScalars ℚ).completedEquiv (D.pathProduct p) := by
   refine CompletedGroup.ext fun k => ?_
-  have hcongr : (E.restrictScalars ℚ).gradedLieHom.completedMap =
-      (E.gradedLieHom.restrictScalars ℚ).completedMap :=
-    GradedLieHom.completedMap_congr _ _ fun _ => by simp
-  have hcomp : D.imagePath e E hE ⋙q CommonWallComplement.projectPrefunctor k =
-      CommonWallComplement.projectPrefunctor (E.degreeMap.modulus k) ⋙q
-        D.imageLevelPath e E hE k le_rfl :=
-    Prefunctor.ext (D.project_imagePoint e E hE k) fun _ _ _ => PLift.ext (Subsingleton.elim _ _)
   have hp := congrArg (fun F : D.Point ⥤q WallComplement ((D.image e E hE).levelSupport k) =>
-    (D.image e E hE).levelPathProduct k (F.mapPath p)) hcomp
+    (D.image e E hE).levelPathProduct k (F.mapPath p)) (D.imagePath_comp_projectPrefunctor e E hE k)
   simp only [Prefunctor.mapPath_comp_apply] at hp
-  rw [projection_pathProduct, DirectedWallSpaces.CoordinateChange.completedEquiv_apply, hcongr,
-    GradedLieHom.projection_completedMap, LieHom.restrictScalars_self, projection_pathProduct]
+  rw [projection_pathProduct, E.projection_restrictScalars_completedEquiv k le_rfl,
+    projection_pathProduct]
   exact hp.trans (D.levelPathProduct_image e E hE k le_rfl
     ((CommonWallComplement.projectPrefunctor (E.degreeMap.modulus k)).mapPath p))
 
@@ -394,15 +286,22 @@ theorem IsConsistent.image (hD : D.IsConsistent) : (D.image e E hE).IsConsistent
 @[simp] theorem isConsistent_image_iff : (D.image e E hE).IsConsistent ↔ D.IsConsistent :=
   ⟨fun h => by simpa only [image_symm_image] using h.image e.symm E.symm (by simp [hE]),
     fun h => h.image e E hE⟩
+
+/-- Two cutoffs covering each other give equivalent IsLevelConsistent conditions. -/
+theorem isLevelConsistent_image_iff_of_modulus_le {a k : ℕ}
+    (ha : E.degreeMap.modulus k ≤ a) (hk : E.symm.degreeMap.modulus a ≤ k) :
+    (D.image e E hE).IsLevelConsistent k ↔ D.IsLevelConsistent a :=
+  ⟨fun h => by
+    have h' := IsLevelConsistent.image e.symm E.symm (by simp [hE]) hk h
+    simpa only [image_symm_image] using h',
+    fun h => h.image e E hE ha⟩
+
 theorem isLevelConsistent_image_iff (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree)
     (k : ℕ) : (D.image e E hE).IsLevelConsistent k ↔ D.IsLevelConsistent k :=
-  ⟨fun h => by
-    have h' := IsLevelConsistent.image e.symm E.symm (by simp [hE])
-      (E.symm.degreeMap_modulus_le_of_degree_comp
-        (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
-          symm_degree_comp hdeg) k) h
-    simpa only [image_symm_image] using h',
-    fun h => h.image e E hE (E.degreeMap_modulus_le_of_degree_comp hdeg k)⟩
+  isLevelConsistent_image_iff_of_modulus_le e E hE
+    (E.degreeMap_modulus_le_of_degree_comp hdeg k) (E.symm.degreeMap_modulus_le_of_degree_comp
+      (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
+        PositiveDegreeMap.symm_degree_comp hdeg) k)
 
 private theorem exists_levelShift (F : DirectedDiagram (d := d) h H κ) (k : ℕ) {a : ℕ}
     (ha : E.degreeMap.modulus k ≤ a) (x : WallComplement ((D.image e E hE).levelSupport k))
@@ -421,11 +320,11 @@ private theorem exists_levelShift (F : DirectedDiagram (d := d) h H κ) (k : ℕ
         (DirectedWall.finrank_direction_add_one _)
   obtain ⟨z, u', v', p, q, hu, hv, hp, hq⟩ := D'.exists_levelTransportShift S hne F' k x x' hx
   let u : WallComplement (D.levelSupport a) := ⟨e.symm z.val, fun j hzj => z.notMem (.inl j) (by
-    change z.val ∈ (D'.wall j).support
+    simp only [S, Sum.elim_inl]
     rw [image_wall, DirectedWall.image_support]
     exact ⟨e.symm z.val, hzj, by simp [Toric.IntegralAffineEquiv.symm_toAffineEquiv]⟩)⟩
   let v : WallComplement (F.levelSupport a) := ⟨e.symm z.val, fun j hzj => z.notMem (.inr j) (by
-    change z.val ∈ (F'.wall j).support
+    simp only [S, Sum.elim_inr]
     rw [image_wall, DirectedWall.image_support]
     exact ⟨e.symm z.val, hzj, by simp [Toric.IntegralAffineEquiv.symm_toAffineEquiv]⟩)⟩
   have hu' : u' = (D.imageLevelPath e E hE k ha).obj u := WallComplement.ext (by
@@ -464,16 +363,24 @@ theorem TransportEquiv.image {F : DirectedDiagram (d := d) h H κ} (hDF : D.Tran
     (D.image e E hE).TransportEquiv (F.image e E hE) ↔ D.TransportEquiv F :=
   ⟨fun h => by simpa only [image_symm_image] using h.image e.symm E.symm (by simp [hE]),
     fun h => h.image e E hE⟩
+
+/-- Two cutoffs covering each other give equivalent LevelTransportEquiv conditions. -/
+theorem levelTransportEquiv_image_iff_of_modulus_le {F : DirectedDiagram (d := d) h H κ}
+    {a k : ℕ}
+    (ha : E.degreeMap.modulus k ≤ a) (hk : E.symm.degreeMap.modulus a ≤ k) :
+    (D.image e E hE).LevelTransportEquiv (F.image e E hE) k ↔ D.LevelTransportEquiv F a :=
+  ⟨fun h => by
+    have h' := LevelTransportEquiv.image e.symm E.symm (by simp [hE]) hk h
+    simpa only [image_symm_image] using h',
+    fun h => h.image e E hE ha⟩
+
 theorem levelTransportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ}
     (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
     (D.image e E hE).LevelTransportEquiv (F.image e E hE) k ↔ D.LevelTransportEquiv F k :=
-  ⟨fun h => by
-    have h' := LevelTransportEquiv.image e.symm E.symm (by simp [hE])
-      (E.symm.degreeMap_modulus_le_of_degree_comp
-        (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
-          symm_degree_comp hdeg) k) h
-    simpa only [image_symm_image] using h',
-    fun h => h.image e E hE (E.degreeMap_modulus_le_of_degree_comp hdeg k)⟩
+  levelTransportEquiv_image_iff_of_modulus_le e E hE
+    (E.degreeMap_modulus_le_of_degree_comp hdeg k) (E.symm.degreeMap_modulus_le_of_degree_comp
+      (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
+        PositiveDegreeMap.symm_degree_comp hdeg) k)
 
 theorem IsOutgoingCompletion.image {F : DirectedDiagram (d := d) h H (ι ⊕ κ)}
     (hF : D.IsOutgoingCompletion F) :
@@ -500,51 +407,15 @@ variable {Γ R L ι : Type*} [AddCommGroup Γ] [DecidableEq Γ] [CommRing R] [Al
   [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {ρ : Γ →+ ℤ × ℤ} {ℒ : Γ → Submodule R L} {d : PositiveDegrees Γ}
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {H : DirectedWallSpaces ρ ℒ}
-  {h : Toric.IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))}
-
-/-- The coordinate swap `(x, y) ↦ (y, x)` on `ℤ² ⊆ ℝ²` as an integral affine equivalence. -/
-def planeSwapEquiv (h : Toric.IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
-    Toric.IntegralAffineEquiv h h :=
-  Toric.IntegralAffineEquiv.ofLatticeEquiv h h AddEquiv.prodComm
-@[simp] theorem planeSwapEquiv_apply (x : ℝ × ℝ) : planeSwapEquiv h x = x.swap := by
-  have hext : (LinearMap.snd ℝ ℝ ℝ).prod (LinearMap.fst ℝ ℝ ℝ) =
-      h.extend ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ)) AddEquiv.prodComm.toAddMonoidHom :=
-    h.eq_extend (g := (LinearMap.snd ℝ ℝ ℝ).prod (LinearMap.fst ℝ ℝ ℝ)) fun _ => Prod.ext rfl rfl
-  simpa [planeSwapEquiv, Prod.swap] using
-    (congrArg (fun g : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ => g x) hext).symm
-@[simp] theorem planeSwapEquiv_latticeEquiv : (planeSwapEquiv h).latticeEquiv = AddEquiv.prodComm :=
-  by simp [planeSwapEquiv]
-
-/-- The plane coordinate swap reverses orientation: its linear part has determinant `-1`. -/
-theorem det_planeSwapEquiv :
-    LinearMap.det ((planeSwapEquiv h).toAffineEquiv.linear : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = -1 := by
-  rw [LinearMap.det_finTwoProd]
-  have hlin (x : ℝ × ℝ) : (planeSwapEquiv h).toAffineEquiv.linear x = x.swap := by
-    simpa using ((planeSwapEquiv h).toAffineEquiv.map_vadd 0 x).symm.trans (planeSwapEquiv_apply _)
-  simp [hlin]
-
-/-- The determinant `-1` swap carries `{x = 0}` with normal `e₁*` to `{y = 0}` with normal `e₂*`,
-preserving its ray and label without inversion. -/
-theorem swap_ofAffineHyperplane_fst (hm : AddMonoidHom.fst ℤ ℤ ≠ 0) (w : SupportedRay d)
-    (hw : AddMonoidHom.fst ℤ ℤ (ρ w.generator) = 0)
-    (g : (H.restrictScalars ℚ).wallGroup d w (AddMonoidHom.fst ℤ ℤ)) :
-    let W := (DirectedWall.ofAffineHyperplane h H (AddMonoidHom.fst ℤ ℤ) hm 0 w hw g).image
-      (planeSwapEquiv h) (DirectedWallSpaces.CoordinateChange.ofTangentEquiv d H AddEquiv.prodComm)
-      (by simp)
-    W.normal = AddMonoidHom.snd ℤ ℤ ∧ W.support = {x | x.2 = 0} ∧ W.ray = w ∧ W.label = g := by
-  refine ⟨by ext x; simp, ?_, by apply SupportedRay.ext; simp, by simp⟩
-  ext x
-  simp only [DirectedWall.image_support, DirectedWall.ofAffineHyperplane_support,
-    h.realCharacter_fst, LinearMap.fst_apply,
-    Set.mem_image, Set.mem_ofPred_eq, planeSwapEquiv_apply]
-  exact ⟨by rintro ⟨u, hu, rfl⟩; exact hu, fun hx => ⟨x.swap, hx, Prod.swap_swap x⟩⟩
+open Toric
+local notation "h₂" => isIntegralLattice_castAddHom.prod isIntegralLattice_castAddHom
 
 /-- Despite having determinant `-1`, the plane coordinate swap leaves path products unchanged. -/
-theorem pathProduct_planeSwap (D : DirectedDiagram (d := d) h H ι) {x y : D.Point}
+example (D : DirectedDiagram (d := d) h₂ H ι) {x y : D.Point}
     (p : Quiver.Path x y) :
     let E := DirectedWallSpaces.CoordinateChange.ofTangentEquiv d H AddEquiv.prodComm
-    (D.image (planeSwapEquiv h) E (by simp [E])).pathProduct
-        ((D.imagePath (planeSwapEquiv h) E (by simp [E])).mapPath p) = D.pathProduct p := by simp
+    (D.image planeSwapEquiv E (by simp [E])).pathProduct
+        ((D.imagePath planeSwapEquiv E (by simp [E])).mapPath p) = D.pathProduct p := by simp
 end Swap
 
 end DirectedDiagram
