@@ -34,6 +34,8 @@ the finite places.
   of `Ôⁱ` under a matrix `A` exactly when every coordinate of `A *ᵥ a` is integral.
 * `IsDedekindDomain.FiniteAdeleRing.toAddSubgroup_range_compLeft_algebraLinearMap`: `Ôⁱ` is the
   image of the `Ô`-module `ι → Ô`.
+* `IsDedekindDomain.FiniteAdeleRing.units_smul_mem_piIntegralAdeles_iff`: multiplying by a unit
+  of `Ô` keeps `Ôⁱ`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegralAdeles`: `Ôⁱ` is open for finite `ι`.
 -/
 
@@ -78,6 +80,18 @@ theorem mem_comap_piIntegralAdeles {m : Type*} [Fintype ι]
       ∀ i, (A *ᵥ a) i ∈ integralAdeles R K := by
   simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
     mem_piIntegralAdeles]
+
+/-- Multiplying by a unit of `Ô` keeps `Ôⁱ`: `u x ∈ Ôⁱ` exactly when `x ∈ Ôⁱ`. -/
+theorem units_smul_mem_piIntegralAdeles_iff (u : (integralAdeles R K)ˣ)
+    (x : ι → FiniteAdeleRing R K) :
+    u • x ∈ piIntegralAdeles R K ι ↔ x ∈ piIntegralAdeles R K ι := by
+  -- Multiplying by an element of `Ô` keeps `Ôⁱ`; apply this to `u` and to `u⁻¹`.
+  have h (v : (integralAdeles R K)ˣ) {y : ι → FiniteAdeleRing R K}
+      (hy : y ∈ piIntegralAdeles R K ι) : v • y ∈ piIntegralAdeles R K ι := by
+    simp only [mem_piIntegralAdeles, Units.smul_def, Pi.smul_apply, Subalgebra.smul_def,
+      smul_eq_mul] at hy ⊢
+    exact fun i ↦ mul_mem (v : integralAdeles R K).property (hy i)
+  exact ⟨fun hx ↦ inv_smul_smul u x ▸ h u⁻¹ hx, h u⟩
 
 variable (R K ι)
 

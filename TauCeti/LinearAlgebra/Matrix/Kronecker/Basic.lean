@@ -332,6 +332,12 @@ theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
   obtain ⟨i, j⟩ := p
   simp
 
+/-- Negating the column signs negates the pair signs. -/
+@[simp]
+theorem pairSigns_neg_right (ε : R → ℤˣ) (ε' : C → ℤˣ) : pairSigns ε (-ε') = -pairSigns ε ε' := by
+  ext1 ⟨i, j⟩
+  rw [pairSigns_apply, Pi.neg_apply, Pi.neg_apply, pairSigns_apply, mul_neg]
+
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/
 theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [DecidableEq C]
