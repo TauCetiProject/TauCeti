@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQua
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # The principal symbols of the product-chart approximations of `P ⊗ 1` and `1 ⊗ Q`
@@ -54,8 +55,10 @@ formed here. For nonnegative cutoffs and chart terms that localize the principal
 each term is a nonnegative multiple of `σ_m(P)(x, ξ) ⊗ 1`, so an external product block
 `[[P ⊗ 1, -(1 ⊗ Q*)], [1 ⊗ Q, P* ⊗ 1]]` approximated in this way has a principal symbol of the
 form `[[c₁ σ_P ⊗ 1, -c₂ (1 ⊗ σ_Q*)], [c₂ (1 ⊗ σ_Q), c₁ σ_P* ⊗ 1]]` with scalars `c₁, c₂ ≥ 0`. Such
-blocks are positive relative to Atiyah and Singer's block wherever one of the scalars is positive
-on an invertible factor (`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply`).
+a block is positive relative to Atiyah and Singer's block wherever one scalar is positive on a
+factor that is injective together with its adjoint and the other scalar is nonnegative
+(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`,
+`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right`).
 
 The proof reads the principal symbol of a chart quantization between bundles off its chart
 principal symbol
@@ -64,8 +67,9 @@ lifted principal symbol (`TauCeti.ClassicalSymbol.principal_conicLift`,
 `TauCeti.ClassicalSymbol.coefficient_principal_rTensor`), and identifies the blocks of the
 frequency of `ζ` in the product chart with the frequencies of `ξ` and `η` in `e` and `e'`
 (`TauCeti.finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean`), so that the norm
-of the former is `|ξ|ₑ² + |η|ₑ'²`. The product frames read `v ⊗ w` as `t₀ v ⊗ τ w`
-(`Bundle.Trivialization.continuousLinearMapAt_externalTensor_tmul`).
+of the former is `|ξ|ₑ² + |η|ₑ'²`. Read in the product frames, `σ(a) ⊗ 1` sends `v ⊗ w` to
+`t₁⁻¹ (σ(a) (t₀ v)) ⊗ w`
+(`Bundle.Trivialization.externalTensor_symm_mapL_rTensor_continuousLinearMapAt_tmul`).
 
 ## Main results
 
@@ -179,10 +183,11 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
   have hF := finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean he₁ he₁' hp ζ
   have hN := norm_toDual_symm_comp_inverse_mvfderiv_prodEuclidean_sq he₁ he₁' hp ζ
   refine ExternalTensor.linearMap_ext fun u w ↦ ?_
-  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _ _
-    hp, LinearMap.smul_apply, sectionLiftFstCotangentSymbol_tmul,
-    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _ _
-    hp'.1]
+  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization
+      (t := t₀.externalTensor ℂ τ) (t' := t₁.externalTensor ℂ τ) (hx := hp),
+    LinearMap.smul_apply, sectionLiftFstCotangentSymbol_tmul,
+    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization (t := t₀)
+      (t' := t₁) (hx := hp'.1)]
   -- The point and the frequency of `ζ` in the product chart have the blocks `(e x, e' y)` and the
   -- frequencies of `ξ` and `η`, so the lifted principal symbol is the cut-off `σ(a)(e x, ξₑ) ⊗ 1`.
   simp only [ClassicalSymbol.principal_conicLift, HomogeneousSymbol.coefficient_conicLift,
@@ -197,21 +202,12 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     rcases h0 with (h | h) | (h | h) <;> simp [h]
   -- Where the cutoffs do not vanish, `x` and `y` lie in the base sets of the frames.
   simp only [mul_eq_zero, not_or] at h0
-  have hx₁ : p.1 ∈ t₁.baseSet := by
-    simpa [e.left_inv hp'.1] using hφ ⟨_, subset_tsupport _ h0.1.1, rfl⟩
-  have hx₀ : p.1 ∈ t₀.baseSet := by
-    simpa [e.left_inv hp'.1] using hψ ⟨_, subset_tsupport _ h0.2.1, rfl⟩
-  have hy : p.2 ∈ τ.baseSet := by
-    simpa [e'.left_inv hp'.2] using hθ ⟨_, subset_tsupport _ h0.1.2, rfl⟩
-  have hp₁ : p ∈ (t₁.externalTensor ℂ τ).baseSet := by
-    rw [Trivialization.baseSet_externalTensor]; exact ⟨hx₁, hy⟩
-  -- In the product frames `v ⊗ w` is read as `t₀ v ⊗ τ w`, and `(σ(a) ⊗ 1)` acts on the first
-  -- factor only.
-  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hx₀, hy⟩, smul_apply,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    ← Trivialization.symmL_apply (R := ℂ) _ hp₁, ← Complex.coe_smul, map_smul,
-    Trivialization.symmL_apply (R := ℂ) _ hp₁, Trivialization.externalTensor_symm_apply_tmul
-      ⟨hx₁, hy⟩, ← Trivialization.symmL_apply (R := ℂ) τ hy, τ.symmL_continuousLinearMapAt hy,
+  have hx₁ := e.mem_of_symm_image_tsupport_subset hφ hp'.1 h0.1.1
+  have hx₀ := e.mem_of_symm_image_tsupport_subset hψ hp'.1 h0.2.1
+  have hy := e'.mem_of_symm_image_tsupport_subset hθ hp'.2 h0.1.2
+  -- In the product frames `(σ(a) ⊗ 1)` reads `u ⊗ w` as `t₁⁻¹ (σ(a) (t₀ u)) ⊗ w`.
+  rw [smul_apply, ← Complex.coe_smul, Trivialization.symm_apply_smul _ (by simp [hx₁, hy]),
+    Trivialization.externalTensor_symm_mapL_rTensor_continuousLinearMapAt_tmul ⟨hx₀, hy⟩ hx₁,
     smul_smul, ← Complex.ofReal_mul]
   congr 2
   ring
@@ -362,10 +358,11 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
   have hF := finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean he₁ he₁' hp ζ
   have hN := norm_toDual_symm_comp_inverse_mvfderiv_prodEuclidean_sq he₁ he₁' hp ζ
   refine ExternalTensor.linearMap_ext fun u w ↦ ?_
-  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _ _
-    hp, LinearMap.smul_apply, sectionLiftSndCotangentSymbol_tmul,
-    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _ _
-    hp'.2]
+  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization
+      (t := t.externalTensor ℂ τ₀) (t' := t.externalTensor ℂ τ₁) (hx := hp),
+    LinearMap.smul_apply, sectionLiftSndCotangentSymbol_tmul,
+    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization (t := τ₀)
+      (t' := τ₁) (hx := hp'.2)]
   -- The point and the frequency of `ζ` in the product chart have the blocks `(e x, e' y)` and the
   -- frequencies of `ξ` and `η`, so the lifted principal symbol is the cut-off
   -- `1 ⊗ σ(b)(e' y, ηₑ')`.
@@ -381,21 +378,12 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     rcases h0 with (h | h) | (h | h) <;> simp [h]
   -- Where the cutoffs do not vanish, `x` and `y` lie in the base sets of the frames.
   simp only [mul_eq_zero, not_or] at h0
-  have hx : p.1 ∈ t.baseSet := by
-    simpa [e.left_inv hp'.1] using hθ ⟨_, subset_tsupport _ h0.1.1, rfl⟩
-  have hy₁ : p.2 ∈ τ₁.baseSet := by
-    simpa [e'.left_inv hp'.2] using hφ ⟨_, subset_tsupport _ h0.1.2, rfl⟩
-  have hy₀ : p.2 ∈ τ₀.baseSet := by
-    simpa [e'.left_inv hp'.2] using hψ ⟨_, subset_tsupport _ h0.2.2, rfl⟩
-  have hp₁ : p ∈ (t.externalTensor ℂ τ₁).baseSet := by
-    rw [Trivialization.baseSet_externalTensor]; exact ⟨hx, hy₁⟩
-  -- In the product frames `v ⊗ w` is read as `t v ⊗ τ₀ w`, and `(1 ⊗ σ(b))` acts on the second
-  -- factor only.
-  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hx, hy₀⟩, smul_apply,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    ← Trivialization.symmL_apply (R := ℂ) _ hp₁, ← Complex.coe_smul, map_smul,
-    Trivialization.symmL_apply (R := ℂ) _ hp₁, Trivialization.externalTensor_symm_apply_tmul
-      ⟨hx, hy₁⟩, ← Trivialization.symmL_apply (R := ℂ) t hx, t.symmL_continuousLinearMapAt hx,
+  have hx := e.mem_of_symm_image_tsupport_subset hθ hp'.1 h0.1.1
+  have hy₁ := e'.mem_of_symm_image_tsupport_subset hφ hp'.2 h0.1.2
+  have hy₀ := e'.mem_of_symm_image_tsupport_subset hψ hp'.2 h0.2.2
+  -- In the product frames `(1 ⊗ σ(b))` reads `u ⊗ w` as `u ⊗ τ₁⁻¹ (σ(b) (τ₀ w))`.
+  rw [smul_apply, ← Complex.coe_smul, Trivialization.symm_apply_smul _ (by simp [hx, hy₁]),
+    Trivialization.externalTensor_symm_mapL_lTensor_continuousLinearMapAt_tmul ⟨hx, hy₀⟩ hy₁,
     ExternalTensor.tmul_smul, smul_smul, ← Complex.ofReal_mul]
   congr 2
   ring

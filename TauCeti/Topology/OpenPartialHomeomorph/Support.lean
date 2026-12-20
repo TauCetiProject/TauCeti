@@ -19,6 +19,9 @@ stated:
 
 * `OpenPartialHomeomorph.eq_indicator_comp_of_support_subset`: a function supported in the source
   that is `g` read in `e` on the target is this extension;
+* `OpenPartialHomeomorph.mem_of_symm_image_tsupport_subset`: a point of the source at whose image
+  `g` does not vanish lies in every set containing the image under `e⁻¹` of the closed support
+  of `g`;
 * `OpenPartialHomeomorph.notMem_tsupport_indicator_comp`: a point of the source at whose image `g`
   vanishes nearby lies outside the closed support of the extension;
 * `OpenPartialHomeomorph.tsupport_indicator_comp_mono`: the closed support of the extension shrinks
@@ -58,6 +61,12 @@ theorem eq_indicator_comp_of_support_subset {u : M → β} {g : H → β} (hu : 
   · rw [indicator_of_mem hx, comp_apply, ← hug _ (e.map_source hx), e.left_inv hx]
   · rw [indicator_of_notMem hx]
     exact notMem_support.1 fun h ↦ hx (hu h)
+
+/-- If the image under `e⁻¹` of the closed support of `g` lies in `s`, then every point `x` of the
+source of `e` at whose image `g` does not vanish lies in `s`. -/
+theorem mem_of_symm_image_tsupport_subset {g : H → β} {s : Set M} (hg : e.symm '' tsupport g ⊆ s)
+    {x : M} (hx : x ∈ e.source) (hgx : g (e x) ≠ 0) : x ∈ s :=
+  e.left_inv hx ▸ hg ⟨e x, subset_tsupport _ hgx, rfl⟩
 
 /-- If `g` vanishes near `e x` for a point `x` of the source of `e`, then `g` read in `e` and
 extended by `0` vanishes near `x`, so `x` lies outside its closed support. -/
