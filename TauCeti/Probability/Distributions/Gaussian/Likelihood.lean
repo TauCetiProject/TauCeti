@@ -20,6 +20,10 @@ residual sum of squares `r` of `n` observations it has the unique maximum `v = r
 maximum likelihood estimator of the means and the variance minimizes the residual sum of squares
 first and then takes the mean of the squared residuals as the variance.
 
+For a nonempty sample of size `n` with common mean `u` and fixed variance `v`, the likelihood
+as a function of `u` is proportional to a Gaussian density centred at the sample mean with
+variance `v / n`.
+
 ## Main results
 
 * `TauCeti.Probability.gaussianPDFReal_lt_of_coe_eq_sq`,
@@ -28,6 +32,10 @@ first and then takes the mean of the squared residuals as the variance.
   density of `N(μ, v)` at a point `x ≠ μ` has its maximum at `v = (x - μ) ^ 2`, and only there.
 * `TauCeti.Probability.prod_gaussianPDFReal`, `TauCeti.Probability.prod_gaussianPDFReal_eq_pow`:
   the likelihood in terms of the residual sum of squares, and as the `n`-th power of one density.
+* `TauCeti.Probability.prod_gaussianPDFReal_eq_mul_gaussianPDFReal` gives the explicit
+  factorization of the location likelihood, and
+  `TauCeti.Probability.exists_pos_prod_gaussianPDFReal_eq_mul_gaussianPDFReal` shows that it
+  is a positive multiple of `gaussianPDFReal (finiteMean ℝ x) (v / n) u`.
 * `TauCeti.Probability.prod_gaussianPDFReal_le`,
   `TauCeti.Probability.prod_gaussianPDFReal_eq_iff`: means `m₀` of least positive residual sum of
   squares and the variance `v₀` equal to the mean of the squared residuals maximize the
