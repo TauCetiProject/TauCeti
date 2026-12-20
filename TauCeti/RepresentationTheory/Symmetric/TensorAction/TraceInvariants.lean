@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
-import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
@@ -325,16 +324,20 @@ namespace Matrix
 
 variable {n : ℕ} {H : Type*}
 
-/-- Let `σ` be a ring endomorphism that conjugates the matrices `ρ (of i)` by `c`. If homomorphisms
-from `F` are determined by their values on the elements `of i`, then `σ` conjugates each `ρ x`. -/
-private theorem map_eq_conj_of_forall_of {A F I : Type*} [CommRing A] [Monoid F] (of : I → F)
+/-- Let `σ` be a ring endomorphism that conjugates the matrices `ρ (of i)` by the image of an
+invertible matrix `g` under `ι`. If homomorphisms from `F` are determined by their values on the
+elements `of i`, then `σ` conjugates each `ρ x` by this image. -/
+private theorem map_eq_conj_of_forall_of {K A F I : Type*} [CommRing K] [CommRing A] [Monoid F]
+    (of : I → F)
     (hof : ∀ f f' : F →* Matrix (Fin n) (Fin n) A, (∀ i, f (of i) = f' (of i)) → f = f')
-    (ρ : F →* Matrix (Fin n) (Fin n) A) (σ : A →+* A) (c : GL (Fin n) A)
-    (h : ∀ i, (ρ (of i)).map σ = (c⁻¹).val * ρ (of i) * c.val) (x : F) :
-    (ρ x).map σ = (c⁻¹).val * ρ x * c.val := by
-  have e : (σ.mapMatrix (m := Fin n)).toMonoidHom.comp ρ = ρ.conj c⁻¹ := hof _ _ fun i ↦
-    (h i).trans (ρ.conj_inv_apply c (of i)).symm
-  exact (DFunLike.congr_fun e x).trans (ρ.conj_inv_apply c x)
+    (ρ : F →* Matrix (Fin n) (Fin n) A) (σ : A →+* A) (ι : K →+* A) (g : GL (Fin n) K)
+    (h : ∀ i, (ρ (of i)).map σ = (g⁻¹).val.map ι * ρ (of i) * g.val.map ι) (x : F) :
+    (ρ x).map σ = (g⁻¹).val.map ι * ρ x * g.val.map ι := by
+  simp only [← GeneralLinearGroup.val_map_apply, map_inv] at h ⊢
+  have e : (σ.mapMatrix (m := Fin n)).toMonoidHom.comp ρ =
+      ρ.conj (GeneralLinearGroup.map ι g)⁻¹ := hof _ _ fun i ↦
+    (h i).trans (ρ.conj_inv_apply _ (of i)).symm
+  exact (DFunLike.congr_fun e x).trans (ρ.conj_inv_apply _ x)
 
 /-- **The first fundamental theorem for matrix invariants.** Let `Y h` be matrices
 over a commutative `R`-algebra `A`, where `R` is a commutative `ℚ`-algebra. For each invertible
@@ -352,11 +355,9 @@ theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Alge
   -- The products of the `Y h` are a multiplicative family, indexed by the free monoid.
   refine TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
     (map_mul _) φ (fun g w ↦ ?_) _ (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
-  · rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv]
-    refine map_eq_conj_of_forall_of FreeMonoid.of (fun _ _ h ↦ FreeMonoid.hom_eq h)
-      (FreeMonoid.lift Y) (φ g) _ (fun h ↦ ?_) w
-    rw [FreeMonoid.lift_eval_of, ← map_inv, GeneralLinearGroup.val_map_apply,
-      GeneralLinearGroup.val_map_apply]
+  · refine map_eq_conj_of_forall_of FreeMonoid.of (fun _ _ h ↦ FreeMonoid.hom_eq h)
+      (FreeMonoid.lift Y) (φ g) (algebraMap ℚ A) g (fun h ↦ ?_) w
+    rw [FreeMonoid.lift_eval_of]
     exact hφ g h
   · exact Algebra.subset_adjoin ⟨w.toList, congrArg trace (FreeMonoid.lift_apply Y w)⟩
   · rintro _ ⟨h, i, j, rfl⟩
@@ -416,11 +417,9 @@ theorem mem_adjoin_trace_freeGroup_of_smul_eq {k A I : Type*} [CommRing k] [Alge
     f ∈ Algebra.adjoin k (Set.range fun w : FreeGroup I ↦ trace (FreeGroup.lift X w).val) := by
   refine mem_adjoin_trace_monoidHom_of_smul_eq ((Units.coeHom _).comp (FreeGroup.lift X))
     (fun g w ↦ ?_) (Algebra.adjoin_mono ?_ hf) hfix
-  · rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv]
-    refine map_eq_conj_of_forall_of FreeGroup.of FreeGroup.ext_hom _
-      (MulSemiringAction.toRingHom (GL (Fin n) k) A g) _ (fun i ↦ ?_) w
-    rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply, ← map_inv,
-      GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
+  · refine map_eq_conj_of_forall_of FreeGroup.of FreeGroup.ext_hom _
+      (MulSemiringAction.toRingHom (GL (Fin n) k) A g) (algebraMap k A) g (fun i ↦ ?_) w
+    rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply]
     exact hX g i
   · rintro _ (⟨l, i, j, rfl⟩ | ⟨l, i, j, rfl⟩)
     · exact ⟨FreeGroup.of l, i, j, by simp⟩
