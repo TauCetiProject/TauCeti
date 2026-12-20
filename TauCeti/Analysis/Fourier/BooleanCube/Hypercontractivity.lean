@@ -54,10 +54,10 @@ The sign of `ρ` plays no role, as the two-point inequality only involves `ρ ^ 
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Section 10.1, the Hypercontractivity Theorem and the Two-Function
-  Hypercontractivity Theorem.
+  (arXiv:2105.10386), Sections 9.5 and 10.1, Theorems 9.21 and 9.22, the Level-k Inequalities,
+  the Hypercontractivity Theorem and the Two-Function Hypercontractivity Theorem.
 * R. de Wolf, *A Brief Introduction to Fourier Analysis on the Boolean Cube*, Theory of
-  Computing Library Graduate Surveys 1 (2008), Theorem 4.1.
+  Computing Library Graduate Surveys 1 (2008), Theorem 4.1 and Corollary 4.2.
 * A. Bonami, *Étude des coefficients de Fourier des fonctions de `L^p(G)`*, Annales de
   l'Institut Fourier 20 (1970).
 -/
@@ -284,11 +284,11 @@ theorem cubeNorm_le_of_degree_le {q : ℝ} (hq : 2 ≤ q) (k : ℕ) {f : (ι →
     rw [inv_pow, hσ, inv_mul_cancel₀ hq1.ne']
     norm_num
   have hsq : cubeNorm 2 (noise σ f) ^ 2 ≤ ((q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f) ^ 2 := by
-    -- Write both sides, by Parseval, as sums of squared Walsh coefficients.
-    rw [mul_pow, rpow_div_two_sq hq1.le, rpow_natCast, cubeNorm_two_sq, cubeNorm_two_sq,
-      expect_sq_eq_sum_sq_walshCoeff, expect_sq_eq_sum_sq_walshCoeff, mul_sum]
+    -- Noise stability gives the weighted Walsh sum on the left. Use Parseval on the right.
+    rw [← noiseStability_eq_cubeNorm_sq hσ, noiseStability_eq_sum]
+    rw [mul_pow, rpow_div_two_sq hq1.le, rpow_natCast, cubeNorm_two_sq,
+      expect_sq_eq_sum_sq_walshCoeff, mul_sum]
     refine sum_le_sum fun S _ ↦ ?_
-    rw [walshCoeff_noise, mul_pow, ← pow_mul, mul_comm #S, pow_mul, hσ]
     rcases le_or_gt #S k with hS | hS
     · exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith) hS) (sq_nonneg _)
     · simp [hf S hS]
