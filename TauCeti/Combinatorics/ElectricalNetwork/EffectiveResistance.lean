@@ -58,6 +58,8 @@ disconnected network, even between two vertices of one component.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.isUnit_det_laplacian_submatrix`: a principal submatrix of the
+  Laplacian is invertible when every vertex can reach one of the deleted vertices.
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
   exactly when the network is connected.
 * `TauCeti.ElectricalNetwork.voltage_apply_comm`: reciprocity, the voltage at `x` of a unit current
@@ -185,6 +187,33 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
       weight_def, ← Finset.mul_sum, mul_sub]
   · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
 
+/-! ### Principal submatrices of the Laplacian -/
+
+/-- The principal submatrix of the Laplacian on the vertices satisfying `p` acts on a function on
+those vertices as the Laplacian acts on its extension by `0` to the other vertices. -/
+theorem laplacian_submatrix_mulVec_apply (p : V → Prop) [DecidablePred p] (g : {x // p x} → ℝ)
+    (x : {x // p x}) :
+    (N.laplacian.submatrix Subtype.val Subtype.val *ᵥ g) x =
+      (N.laplacian *ᵥ Function.extend Subtype.val g 0) x :=
+  (dotProduct_extend_zero Subtype.val_injective (fun y => N.laplacian x y) g).symm
+
+/-- The principal submatrix of the Laplacian on the vertices satisfying `p` is invertible when every
+vertex can reach a vertex outside `p`: a potential vanishing outside `p` and harmonic on `p`
+vanishes by the maximum principle. -/
+theorem isUnit_det_laplacian_submatrix {p : V → Prop} [DecidablePred p]
+    (hp : ∀ v, ∃ b, ¬p b ∧ N.graph.Reachable v b) :
+    IsUnit (N.laplacian.submatrix (Subtype.val : {x // p x} → V) Subtype.val).det := by
+  rw [isUnit_iff_ne_zero, Ne, ← exists_mulVec_eq_zero_iff]
+  rintro ⟨g, hg0, hg⟩
+  have hext : Function.extend Subtype.val g 0 = 0 :=
+    N.eq_of_eqOn_of_harmonicAt (B := {x | ¬p x})
+      (fun x hx => Function.extend_val_apply' (p := p) hx)
+      (fun x hx => by
+        rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
+          ← N.laplacian_submatrix_mulVec_apply p g ⟨x, not_not.1 hx⟩, hg, Pi.zero_apply])
+      (fun x _ => N.harmonicAt_const 0 x) fun x => (hp x).imp fun _ hb => hb
+  exact hg0 (funext fun x => by simpa [Function.extend_val_apply x.property] using congrFun hext x)
+
 /-! ### The grounded Laplacian -/
 
 /-- The grounded Laplacian at `z`: the Laplacian with the row and the column of `z` deleted. -/
@@ -205,25 +234,11 @@ theorem groundedLaplacian_apply (z : V) (x y : {x // x ≠ z}) :
 theorem isSymm_groundedLaplacian (z : V) : (N.groundedLaplacian z).IsSymm :=
   N.isSymm_laplacian.submatrix _
 
-/-- The grounded Laplacian acts on a function on the vertices other than `z` as the Laplacian acts
-on its extension by `0` at `z`. -/
-private theorem groundedLaplacian_mulVec_apply (z : V) (g : {x // x ≠ z} → ℝ) (x : {x // x ≠ z}) :
-    (N.groundedLaplacian z *ᵥ g) x = (N.laplacian *ᵥ Function.extend Subtype.val g 0) x :=
-  (dotProduct_extend_zero Subtype.val_injective (fun y => N.laplacian x y) g).symm
-
 /-- On a preconnected network the grounded Laplacian at any vertex is invertible: a potential
 vanishing at the grounded vertex and harmonic elsewhere vanishes by the maximum principle. -/
 theorem isUnit_det_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
-    IsUnit (N.groundedLaplacian z).det := by
-  rw [isUnit_iff_ne_zero, Ne, ← exists_mulVec_eq_zero_iff]
-  rintro ⟨g, hg0, hg⟩
-  have hext : Function.extend Subtype.val g 0 = 0 :=
-    N.eq_of_eqOn_of_harmonicAt (B := {z}) (by simp)
-      (fun x hx => by
-        rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
-          ← N.groundedLaplacian_mulVec_apply z g ⟨x, hx⟩, hg, Pi.zero_apply])
-      (fun x _ => N.harmonicAt_const 0 x) fun x => ⟨z, rfl, hN x z⟩
-  exact hg0 (funext fun x => by simpa [Function.extend_val_apply x.property] using congrFun hext x)
+    IsUnit (N.groundedLaplacian z).det :=
+  N.isUnit_det_laplacian_submatrix (p := (· ≠ z)) fun x => ⟨z, fun h => h rfl, hN x z⟩
 
 /-- On a disconnected network the grounded Laplacian at any vertex is singular: the indicator of
 a component not containing the grounded vertex lies in its kernel. -/
@@ -245,7 +260,8 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
     · exact Function.extend_val_apply (p := (· ≠ z)) hx
   rw [← exists_mulVec_eq_zero_iff]
   refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
-  rw [N.groundedLaplacian_mulVec_apply, hext, laplacian_mulVec_apply, Pi.zero_apply]
+  rw [groundedLaplacian_def, N.laplacian_submatrix_mulVec_apply, hext, laplacian_mulVec_apply,
+    Pi.zero_apply]
   refine Finset.sum_eq_zero fun y _ => ?_
   rcases (N.nonneg x y).eq_or_lt with hc | hc
   · simp [← hc]
@@ -324,7 +340,8 @@ theorem laplacian_mulVec_voltage_apply (hN : N.graph.Preconnected) (hx : x ≠ z
     (N.laplacian *ᵥ N.voltage a z) x = if x = a then 1 else 0 := by
   rcases eq_or_ne a z with rfl | ha
   · simp [hx]
-  rw [N.voltage_eq_extend ha, ← N.groundedLaplacian_mulVec_apply z _ ⟨x, hx⟩]
+  rw [N.voltage_eq_extend ha, ← N.laplacian_submatrix_mulVec_apply (· ≠ z) _ ⟨x, hx⟩,
+    ← groundedLaplacian_def]
   have h := congrFun (congrFun (mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z))
     ⟨x, hx⟩) ⟨a, ha⟩
   rw [Matrix.mul_apply, Matrix.one_apply] at h
@@ -501,8 +518,9 @@ theorem laplacian_mulVec_extend_inv_groundedLaplacian_mulVec (hN : N.graph.Preco
     N.laplacian *ᵥ Function.extend Subtype.val
       ((N.groundedLaplacian z)⁻¹ *ᵥ (f ∘ (Subtype.val : {x // x ≠ z} → V))) 0 = f := by
   refine N.laplacian_mulVec_eq_of_forall_ne z (fun x hx => ?_) hf
-  rw [← N.groundedLaplacian_mulVec_apply z _ ⟨x, hx⟩, mulVec_mulVec,
-    mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z), one_mulVec, Function.comp_apply]
+  rw [← N.laplacian_submatrix_mulVec_apply (· ≠ z) _ ⟨x, hx⟩, ← groundedLaplacian_def,
+    mulVec_mulVec, mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z), one_mulVec,
+    Function.comp_apply]
 
 /-- **Effective resistance through any grounding.** For all vertices `z`, `x`, `y`, let `b` be
 `δ_x - δ_y` with the coordinate `z` deleted, and let `L_z` be the grounded Laplacian at `z`. Then
