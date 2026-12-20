@@ -28,8 +28,6 @@ the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, a
 * `Ideal.extendScalars_mk_map_eq_zero_iff`: a linear map reduces to zero along `R → R ⧸ J`
   exactly when its range lies in `J` times its target.
 * `Ideal.extendScalars_mk_map_smul_eq_zero`: for `r ∈ J`, the multiples of `r` reduce to zero.
-* `Ideal.exists_extendScalars_mk_map_eq`: for a projective source, each morphism between the
-  reductions modulo `J` lifts.
 * `Ideal.exists_eq_smul_of_extendScalars_mk_map_eq_zero`: a morphism from a projective module that
   reduces to zero modulo `r` is a multiple of `r`.
 * `Ideal.oneTmul_mk_surjective`, `Ideal.oneTmul_mk_eq_zero_iff` and
@@ -157,16 +155,6 @@ theorem oneTmul_mk_mem_map_smul_top {I : Ideal R} {m : M'} (hm : m ∈ (I • �
     exact add_mem hm hm'
 
 end OneTmul
-
-variable {J} in
-/-- Each morphism between extensions of scalars along `R → R ⧸ J` lifts to a morphism of
-`R`-modules if the source is projective. -/
-theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projective R N]
-    (g : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj N ⟶
-      (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj P) :
-    ∃ g' : N ⟶ P, (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map g' = g := by
-  exact ModuleCat.exists_extendScalars_map_eq (Ideal.Quotient.mk J)
-    Ideal.Quotient.mk_surjective g
 
 /-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
 theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.{v} R}

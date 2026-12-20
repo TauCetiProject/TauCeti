@@ -231,7 +231,7 @@ variable [Limits.HasZeroMorphisms D] (F : C ⥤ D) (K : CochainComplex D ℤ) (X
   (hker : ∀ i (g : X i ⟶ X (i + 2)), F.map g = 0 → ∃ h, g = f • h)
 
 /-- The differential chosen by surjectivity reduces to the given differential. -/
-theorem map_chosen_d (i j : ℤ) (h : i + 1 = j) :
+private theorem map_chosen_d (i j : ℤ) (h : i + 1 = j) :
     F.map (CochainComplex.of.d X
       (fun n ↦ (hsurj n ((e n).inv ≫ K.d n (n + 1) ≫ (e (n + 1)).hom)).choose) i j) =
       (e i).inv ≫ K.d i j ≫ (e j).hom := by
@@ -246,12 +246,12 @@ morphism of degree two with reduction zero is a multiple of `f`. Its reduction i
 noncomputable def ofReduced : HypersurfaceLift C f :=
   let d₁ (i : ℤ) := (hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)).choose
   let d := CochainComplex.of.d X d₁
-  have hd (i j : ℤ) (h : i + 1 = j) :
-      F.map (d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom :=
-    map_chosen_d F K X e hsurj i j h
   have ht (i k : ℤ) : ∃ t : X i ⟶ X k,
       (∀ j, i + 1 = j → j + 1 = k → d i j ≫ d j k = f • t) ∧
         (i + 2 ≠ k → t = 0) := by
+    have hd (i j : ℤ) (h : i + 1 = j) :
+        F.map (d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom :=
+      map_chosen_d F K X e hsurj i j h
     by_cases hik : i + 2 = k
     · subst hik
       obtain ⟨t, ht⟩ := hker i (d i (i + 1) ≫ d (i + 1) (i + 2)) (by
@@ -329,7 +329,7 @@ theorem nonempty_homotopy_comp_operator_extendScalars [∀ i, Module.Projective 
     (fun i ↦ (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL (i + 3)).linearMap)
     (fun i ↦ (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL' (i + 3)).linearMap)
     (fun i ↦ (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL' (i + 2)).linearMap)
-    (fun _ g ↦ Ideal.exists_extendScalars_mk_map_eq g)
+    (fun _ g ↦ ModuleCat.exists_extendScalars_map_eq _ Ideal.Quotient.mk_surjective g)
     (fun _ g ↦ Ideal.exists_eq_smul_of_extendScalars_mk_map_eq_zero g) α
 
 end Module
