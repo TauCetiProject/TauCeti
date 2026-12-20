@@ -38,7 +38,9 @@ open CategoryTheory Limits
 
 universe u₁ u₂ t w v
 
-namespace CategoryTheory.Sheaf
+namespace CategoryTheory.GrothendieckTopology
+
+open Sheaf
 
 variable {C : Type w} [Category.{v} C] (J : GrothendieckTopology C)
 
@@ -63,7 +65,7 @@ lemma restrictCoextendScalarsAdj_unit_app_hom
     (F : Sheaf J (ModuleCat.{max u₂ t} S)) :
     ((restrictCoextendScalarsAdj J f).unit.app F).hom =
       ((ModuleCat.restrictCoextendScalarsAdj f).whiskerRight Cᵒᵖ).unit.app F.obj := by
-  change (sheafToPresheaf J _).map ((restrictCoextendScalarsAdj J f).unit.app F) = _
+  rw [← ObjectProperty.ι_map]
   rw [restrictCoextendScalarsAdj, Adjunction.map_restrictFullyFaithful_unit_app]
   simp
 
@@ -76,7 +78,7 @@ lemma restrictCoextendScalarsAdj_counit_app_hom
     (F : Sheaf J (ModuleCat.{max u₂ t} R)) :
     ((restrictCoextendScalarsAdj J f).counit.app F).hom =
       ((ModuleCat.restrictCoextendScalarsAdj f).whiskerRight Cᵒᵖ).counit.app F.obj := by
-  change (sheafToPresheaf J _).map ((restrictCoextendScalarsAdj J f).counit.app F) = _
+  rw [← ObjectProperty.ι_map]
   rw [restrictCoextendScalarsAdj, Adjunction.map_restrictFullyFaithful_counit_app]
   simp
 
@@ -90,7 +92,7 @@ noncomputable instance isLeftAdjoint_sheafCompose_restrictScalars
     hasSheafCompose_of_preservesLimitsOfSize _
   exact (restrictCoextendScalarsAdj J f).isLeftAdjoint
 
-end CategoryTheory.Sheaf
+end CategoryTheory.GrothendieckTopology
 
 namespace RingHom
 
