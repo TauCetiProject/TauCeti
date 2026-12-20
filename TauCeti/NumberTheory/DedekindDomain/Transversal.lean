@@ -58,20 +58,18 @@ theorem exists_transversal_family (σ : R ≃+* R) (S : Finset (IsDedekindDomain
   classical
   have hinj : Set.InjOn IsDedekindDomain.HeightOneSpectrum.asIdeal
       (S : Set (IsDedekindDomain.HeightOneSpectrum R)) :=
-    fun p _ q _ h ↦ IsDedekindDomain.HeightOneSpectrum.ext h
+    IsDedekindDomain.HeightOneSpectrum.asIdeal_injective.injOn
   have hmap (p : IsDedekindDomain.HeightOneSpectrum R) : Ideal.map (σ : R →+* R) p.asIdeal =
       (IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p).asIdeal :=
     (IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv σ p).symm
   have hn := TauCeti.ncard_setOf_mul_map_eq_prod (σ := (σ : R →+* R))
     (S := S.image IsDedekindDomain.HeightOneSpectrum.asIdeal)
-    (by simp only [Finset.mem_image]; rintro _ ⟨p, -, rfl⟩; exact p.isPrime)
-    (by simp only [Finset.mem_image]; rintro _ ⟨p, -, rfl⟩; exact p.ne_bot)
-    (by simp only [Finset.mem_image]; rintro _ ⟨p, hp, rfl⟩; exact ⟨_, hinv p hp, (hmap p).symm⟩)
-    (by simp only [Finset.mem_image]; rintro _ ⟨p, hp, rfl⟩; rw [hmap, hmap, hinvol p hp])
-    (by
-      simp only [Finset.mem_image]
-      rintro _ ⟨p, hp, rfl⟩ h
-      exact hfree p hp (IsDedekindDomain.HeightOneSpectrum.ext (by rw [← hmap]; exact h)))
+    (Finset.forall_mem_image.mpr fun p _ ↦ p.isPrime)
+    (Finset.forall_mem_image.mpr fun p _ ↦ p.ne_bot)
+    (Finset.forall_mem_image.mpr fun p hp ↦ Finset.mem_image.mpr ⟨_, hinv p hp, (hmap p).symm⟩)
+    (Finset.forall_mem_image.mpr fun p hp ↦ by rw [hmap, hmap, hinvol p hp])
+    (Finset.forall_mem_image.mpr fun p hp h ↦
+      hfree p hp (IsDedekindDomain.HeightOneSpectrum.ext (by rw [← hmap]; exact h)))
   rw [Finset.prod_image hinj, Finset.card_image_of_injOn hinj] at hn
   have hfin : {A : Ideal R | A * Ideal.map (σ : R →+* R) A = ∏ p ∈ S, p.asIdeal}.Finite :=
     Set.finite_of_ncard_ne_zero (by rw [hn]; positivity)
