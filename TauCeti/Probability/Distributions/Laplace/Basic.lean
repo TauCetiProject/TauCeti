@@ -49,10 +49,13 @@ hypothesis.
 * `isProbabilityMeasure_laplaceMeasure` — it is a probability measure when `0 < b`;
 * `laplacePDF_le_exp_mul_laplacePDF` — moving the location by `δ` changes the density by at most
   the factor `exp (|δ| / b)`;
+* `laplaceMeasure_le_smul` — the same comparison for the laws themselves;
 * `hasPDF_of_hasLaw_laplaceMeasure`, `pdf_eq_laplacePDF_of_hasLaw_laplaceMeasure` and
   `rnDeriv_laplaceMeasure` — the `HasPDF` bridge, the density, and the Radon–Nikodym derivative;
 * `cdf_laplaceMeasure_eq` — the cdf is `exp ((x - μ) / b) / 2` below the location and
   `1 - exp (-(x - μ) / b) / 2` above it;
+* `measureReal_lt_abs_sub_laplaceMeasure` — a deviation of more than `t ≥ 0` from the location has
+  probability `exp (-t / b)`;
 * `integral_pow_abs_sub_laplaceMeasure` — the absolute central moments are `n ! * b ^ n`;
 * `integral_id_laplaceMeasure` — the mean is `μ`;
 * `variance_id_laplaceMeasure` — the variance is `2 * b ^ 2`;
@@ -227,6 +230,14 @@ theorem laplaceMeasure_eq_withDensity (μ b : ℝ) :
     laplaceMeasure μ b = volume.withDensity (laplacePDF μ b) := by
   rw [laplaceMeasure]
 
+/-- Moving the location of a Laplace law from `μ'` to `μ` multiplies it by at most
+`exp (|μ - μ'| / b)`, as a measure. For `b ≤ 0` both measures are zero. -/
+theorem laplaceMeasure_le_smul (μ μ' b : ℝ) :
+    laplaceMeasure μ b ≤ ENNReal.ofReal (Real.exp (|μ - μ'| / b)) • laplaceMeasure μ' b := by
+  rw [laplaceMeasure_eq_withDensity, laplaceMeasure_eq_withDensity,
+    ← withDensity_smul _ (measurable_laplacePDF μ' b)]
+  exact withDensity_mono (ae_of_all _ fun x ↦ laplacePDF_le_exp_mul_laplacePDF μ μ' b x)
+
 /-- Outside the valid parameter range the Laplace law is the zero measure. -/
 @[simp]
 theorem laplaceMeasure_of_nonpos (hb : b ≤ 0) (μ : ℝ) : laplaceMeasure μ b = 0 := by
@@ -386,6 +397,26 @@ theorem measureReal_Iic_laplaceMeasure_of_le (hb : 0 < b) (hx : x ≤ μ) :
     (laplaceMeasure μ b).real (Iic x) = Real.exp ((x - μ) / b) / 2 := by
   rw [measureReal_laplaceMeasure measurableSet_Iic,
     integral_laplacePDFReal_Iic hb hx]
+
+/-- **The two-sided tail of a Laplace law**: a deviation of more than `t ≥ 0` from the location has
+probability `exp (-t / b)`. -/
+theorem measureReal_lt_abs_sub_laplaceMeasure (hb : 0 < b) (μ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    (laplaceMeasure μ b).real {x | t < |x - μ|} = Real.exp (-t / b) := by
+  have := isProbabilityMeasure_laplaceMeasure hb μ
+  have hset : {x | t < |x - μ|} = Iio (μ - t) ∪ Ioi (μ + t) := by
+    ext x
+    simp only [mem_ofPred_eq, lt_abs, mem_union, mem_Iio, mem_Ioi]
+    grind
+  have hIio : (laplaceMeasure μ b).real (Iio (μ - t)) =
+      (laplaceMeasure μ b).real (Iic (μ - t)) := by
+    rw [laplaceMeasure_eq_withDensity]
+    exact measureReal_congr Iio_ae_eq_Iic
+  have hdisj : Disjoint (Iio (μ - t)) (Ioi (μ + t)) :=
+    (Iio_disjoint_Ici (by linarith)).mono_right Ioi_subset_Ici_self
+  rw [hset, measureReal_union hdisj measurableSet_Ioi, hIio,
+    measureReal_Iic_laplaceMeasure_of_le hb (by linarith),
+    measureReal_Ioi_laplaceMeasure hb (by linarith), sub_sub_cancel_left, add_sub_cancel_left,
+    add_halves]
 
 /-- **The cumulative distribution function of the Laplace law.** -/
 theorem cdf_laplaceMeasure_eq (hb : 0 < b) (μ x : ℝ) :
