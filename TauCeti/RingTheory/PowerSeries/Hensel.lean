@@ -89,7 +89,8 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   for its leading coefficient `c` and a series `ω = t + O(t²)`.
 * `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a commutative ring `R` in which `2`
   is a unit, a unit of `R⟦X⟧` is a square if and only if its constant unit is a square.
-  The monic simple-root lifting theorem above applies because the derivative `2c` is a unit.
+  `Polynomial.existsUnique_isRoot_constantCoeff_eq` applies to the square-root polynomial
+  because its derivative `2c` is a unit.
 * `TauCeti.isUnit_two_of_isSquare_powerSeries_one_add_X`: over any commutative ring,
   a square root of `1 + X` forces `2` to be a unit, by its degree-one coefficient.
 * `TauCeti.forall_isSquare_powerSeries_units_iff`: over any commutative ring `R`, every unit
