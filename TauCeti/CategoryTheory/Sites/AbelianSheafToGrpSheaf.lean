@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
+public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
@@ -25,7 +26,8 @@ sheaves only; torsors under abelian sheaves are in
 
 * `CategoryTheory.abelianSheafToGrpSheaf J`: an abelian sheaf as a sheaf of groups, with
   `CategoryTheory.abelianSheafToGrpSheafObjEquiv` identifying its sections, and
-  `CategoryTheory.abelianSheafToGrpSheafPushforwardIso` commuting it with pushforward.
+  `CategoryTheory.abelianSheafToGrpSheafPushforwardIso` and
+  `CategoryTheory.abelianSheafToGrpSheafUliftIso` commuting it with pushforward and universe lifts.
 * `CategoryTheory.Sheaf.constIntHomMulEquivSections F`: morphisms from the constant integer
   presheaf to `F` are its global sections.
 * `CategoryTheory.ShortComplex.Exact.abelianSheafToGrpSheaf_range_eq_ker`: a monic exact
@@ -36,7 +38,7 @@ public noncomputable section
 
 open CategoryTheory Opposite
 
-universe w v v' u u'
+universe w w' v v' u u'
 
 namespace CategoryTheory
 
@@ -142,6 +144,118 @@ lemma abelianSheafToGrpSheafPushforwardIso_hom_app_hom_app (G : Sheaf K AddCommG
   (rfl)
 
 end Pushforward
+
+section Ulift
+
+private def abelianSheafToGrpSheafUliftObjEquiv (F : Sheaf J AddCommGrpCat.{w}) (U : Cᵒᵖ) :
+    ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj
+      ((abelianSheafToGrpSheaf J).obj F)).obj.obj U ≃*
+    ((abelianSheafToGrpSheaf J).obj
+      ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F)).obj.obj U :=
+  MulEquiv.ulift.trans ((abelianSheafToGrpSheafObjEquiv F U).symm.trans
+    (AddEquiv.ulift.symm.toMultiplicative.trans
+      (abelianSheafToGrpSheafObjEquiv
+        ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F) U)))
+
+private lemma abelianSheafToGrpSheafUliftObjEquiv_apply (F : Sheaf J AddCommGrpCat.{w})
+    (U : Cᵒᵖ) (a : Multiplicative (F.obj.obj U)) :
+    abelianSheafToGrpSheafUliftObjEquiv.{_, w', _, _} F U
+      (ULift.up (abelianSheafToGrpSheafObjEquiv F U a)) =
+        abelianSheafToGrpSheafObjEquiv
+          ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F) U
+          (.ofAdd (ULift.up a.toAdd)) := by
+  simp only [abelianSheafToGrpSheafUliftObjEquiv]
+  -- The first equivalence forgets the outer universe lift.
+  change abelianSheafToGrpSheafObjEquiv
+    ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F) U
+    ((AddEquiv.ulift.symm.toMultiplicative)
+      ((abelianSheafToGrpSheafObjEquiv F U).symm (abelianSheafToGrpSheafObjEquiv F U a))) = _
+  rw [MulEquiv.symm_apply_apply]
+  -- Lifting the additive section and then tagging it multiplicatively is the remaining map.
+  rfl
+
+private lemma abelianSheafToGrpSheafUliftObjEquiv_naturality
+    (F : Sheaf J AddCommGrpCat.{w}) {U V : Cᵒᵖ} (f : U ⟶ V) :
+    ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj
+      ((abelianSheafToGrpSheaf J).obj F)).obj.map f ≫
+        (abelianSheafToGrpSheafUliftObjEquiv F V).toGrpIso.hom =
+      (abelianSheafToGrpSheafUliftObjEquiv F U).toGrpIso.hom ≫
+        ((abelianSheafToGrpSheaf J).obj
+          ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F)).obj.map f := by
+  ext ⟨a⟩
+  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv F _).surjective a
+  -- The lifted restriction applies the original restriction inside `ULift.up`, and
+  -- the group isomorphism acts by its defining equivalence.
+  change abelianSheafToGrpSheafUliftObjEquiv.{_, w', _, _} F V
+    (ULift.up (((abelianSheafToGrpSheaf J).obj F).obj.map f
+      (abelianSheafToGrpSheafObjEquiv F U a))) =
+        ((abelianSheafToGrpSheaf J).obj
+          ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F)).obj.map f
+          (abelianSheafToGrpSheafUliftObjEquiv.{_, w', _, _} F U
+            (ULift.up (abelianSheafToGrpSheafObjEquiv F U a)))
+  rw [abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv,
+    abelianSheafToGrpSheafUliftObjEquiv_apply, abelianSheafToGrpSheafUliftObjEquiv_apply,
+    abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv]
+  -- The lifted additive restriction sends `ULift.up x` to `ULift.up (F.obj.map f x)`.
+  rfl
+
+private def abelianSheafToGrpSheafUliftIsoApp (F : Sheaf J AddCommGrpCat.{w}) :
+    (sheafCompose J GrpCat.uliftFunctor.{w', w}).obj ((abelianSheafToGrpSheaf J).obj F) ≅
+      (abelianSheafToGrpSheaf J).obj ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F) :=
+  (fullyFaithfulSheafToPresheaf J _).preimageIso
+    (NatIso.ofComponents (fun U ↦ (abelianSheafToGrpSheafUliftObjEquiv F U).toGrpIso)
+      (abelianSheafToGrpSheafUliftObjEquiv_naturality F))
+
+/-- Lifting the coefficients of an abelian sheaf commutes with writing its group law
+multiplicatively. -/
+def abelianSheafToGrpSheafUliftIso (J : GrothendieckTopology C) :
+    abelianSheafToGrpSheaf J ⋙ sheafCompose J GrpCat.uliftFunctor.{w', w} ≅
+      sheafCompose J AddCommGrpCat.uliftFunctor.{w', w} ⋙ abelianSheafToGrpSheaf J :=
+  NatIso.ofComponents (fun F ↦ abelianSheafToGrpSheafUliftIsoApp F) (fun φ ↦ by
+    ext U ⟨a⟩
+    obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv _ U).surjective a
+    -- The preimage isomorphism has the same section maps as the presheaf isomorphism.
+    -- Both composites apply φ to the original additive section and then lift it.
+    rfl)
+
+/-- The comparison sends a lifted multiplicative section to the multiplicative presentation
+of the same lifted section. -/
+@[simp]
+lemma abelianSheafToGrpSheafUliftIso_hom_app_hom_app (F : Sheaf J AddCommGrpCat.{w})
+    (U : Cᵒᵖ) (a : Multiplicative (F.obj.obj U)) :
+    -- Use the normal form of the section map's source and target for simp matching.
+    (show GrpCat.uliftFunctor.{w', w}.obj (((abelianSheafToGrpSheaf J).obj F).obj.obj U) →*
+      ((abelianSheafToGrpSheaf J).obj
+        ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F)).obj.obj U from
+      (((abelianSheafToGrpSheafUliftIso.{_, w', _, _} J).hom.app F).hom.app U).hom)
+        (ULift.up (abelianSheafToGrpSheafObjEquiv F U a)) =
+      abelianSheafToGrpSheafObjEquiv
+        ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F) U (.ofAdd (ULift.up a.toAdd)) :=
+  -- The preimage isomorphism has the section maps of the defining presheaf isomorphism.
+  abelianSheafToGrpSheafUliftObjEquiv_apply F U a
+
+/-- The inverse comparison recovers the lifted section of the original underlying group. -/
+@[simp]
+lemma abelianSheafToGrpSheafUliftIso_inv_app_hom_app (F : Sheaf J AddCommGrpCat.{w})
+    (U : Cᵒᵖ) (a : Multiplicative (F.obj.obj U)) :
+    -- Use the normal form of the section map's source and target for simp matching.
+    (show ((abelianSheafToGrpSheaf J).obj
+      ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F)).obj.obj U →*
+      GrpCat.uliftFunctor.{w', w}.obj (((abelianSheafToGrpSheaf J).obj F).obj.obj U) from
+      (((abelianSheafToGrpSheafUliftIso.{_, w', _, _} J).inv.app F).hom.app U).hom)
+        -- The equivalence's domain must likewise use the pointwise lifted object.
+        ((show Multiplicative (AddCommGrpCat.uliftFunctor.{w', w}.obj (F.obj.obj U)) ≃*
+          ((abelianSheafToGrpSheaf J).obj
+            ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F)).obj.obj U from
+          abelianSheafToGrpSheafObjEquiv
+            ((sheafCompose J AddCommGrpCat.uliftFunctor.{w', w}).obj F) U)
+          (.ofAdd (ULift.up a.toAdd))) =
+      ULift.up (abelianSheafToGrpSheafObjEquiv F U a) :=
+  -- The inverse section map is the inverse of the defining equivalence.
+  (abelianSheafToGrpSheafUliftObjEquiv.{_, w', _, _} F U).symm_apply_eq.mpr
+    (abelianSheafToGrpSheafUliftObjEquiv_apply F U a)
+
+end Ulift
 
 namespace Sheaf
 

@@ -307,7 +307,7 @@ theorem map_aeval_j_modularPolynomial (τ : ℍ) :
   ext k
   rw [coeff_map, RingHom.coe_coe, modularPolynomial, finsetSum_coeff]
   simp only [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hk
   · exact (exists_int_poly_aeval_j_eq_coeff_cyclicIsogenyPolynomial n k).choose_spec τ
   · rw [map_zero, eq_comm]

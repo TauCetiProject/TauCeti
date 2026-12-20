@@ -265,7 +265,6 @@ theorem map_ksTwoSample_pi_eq_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure
       ((Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).prod
         (Measure.pi fun _ : κ' ↦ volume.restrict (Ioo (0 : ℝ) 1))).map
         (fun z ↦ ksTwoSample z.1 z.2) := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have hQ : Measurable fun (u : κ → ℝ) (i : κ) ↦ P.quantile (u i) := by fun_prop
   have hQ' : Measurable fun (u : κ' → ℝ) (i : κ') ↦ P.quantile (u i) := by fun_prop
   rw [← map_pi_quantile_volume_Ioo P κ, ← map_pi_quantile_volume_Ioo P κ',

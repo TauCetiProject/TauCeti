@@ -361,7 +361,7 @@ theorem mapDomain_orbitRel_mk_coeff_popaZagierElement [DivisionRing k] (h12 : (1
   have hm : 0 < m := pos_of_mul_pos_right (pos_of_mul_pos_right (h ▸ hn) hd₀.le) hd₀.le
   rw [(exchangeRelations_popaZagierElement k n).mapDomain_orbitRel_mk_coeff_smul_op_smul h2' h3',
     popaZagierElement_eq_inv_smul_ofWeight, coeff_smul, Finsupp.mapDomain_smul,
-    Finsupp.smul_apply, mapDomain_orbitRel_mk_coeff_ofWeight hn.ne',
+    _root_.smul_apply, mapDomain_orbitRel_mk_coeff_ofWeight hn.ne',
     finsum_mem_orbit_mk_diagonal_weight hd₀ hm h, smul_eq_mul, mul_neg, inv_mul_cancel₀ h12]
 
 end TraceFormulaMatrixModule

@@ -121,7 +121,7 @@ theorem integral_id_hypoexponentialMeasure (hr : ∀ i, 0 < r i) :
   have hint (i : ι) : Integrable (fun x : ι → ℝ ↦ x i)
       (Measure.pi fun i ↦ expMeasure (r i)) :=
     integrable_eval (by
-      simpa only [Function.id_def, pow_one] using integrable_pow_expMeasure (hr i) 1)
+      simpa only [Function.id_def, pow_one] using integrable_pow_expMeasure 1)
   rw [MeasureTheory.integral_finsetSum _ (fun i _ ↦ hint i)]
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [integral_eval, integral_id_expMeasure (hr i)]

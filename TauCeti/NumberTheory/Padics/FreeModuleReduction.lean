@@ -88,7 +88,7 @@ theorem mem_range_finsupp_mapRange_intCast_of_smul_mem {v : X →₀ ℤ_[p]}
     have := DFunLike.congr_fun hw x
     simp only [Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_apply,
       Int.coe_castAddHom] at this
-    rw [this, Finsupp.smul_apply, zsmul_eq_mul, Int.cast_natCast]
+    rw [this, smul_apply, zsmul_eq_mul, Int.cast_natCast]
   obtain ⟨m, hm⟩ := (PadicInt.norm_int_lt_one_iff_dvd (w x)).mp <|
     (PadicInt.norm_lt_one_iff_dvd _).mpr ⟨v x, hx.symm⟩
   have hp : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero

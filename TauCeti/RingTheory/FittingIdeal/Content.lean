@@ -165,7 +165,7 @@ theorem le_minorsIdeal_one_smul_top (N : Submodule A M) : N ≤ N.minorsIdeal 1 
   intro x hx
   rw [← hs x, Finsupp.linearCombination_apply, Finsupp.sum]
   exact sum_mem fun m _ ↦
-    smul_mem_smul (((Finsupp.lapply m).comp s).apply_mem_minorsIdeal_one hx) mem_top
+    smul_mem_smul (((FunLike.evalLinearMap _ _ m).comp s).apply_mem_minorsIdeal_one hx) mem_top
 
 /-- For projective `M`, an `A`-linear map to a possibly noncommutative `A`-algebra carries `N`
 into the extension of the content of `N`. -/

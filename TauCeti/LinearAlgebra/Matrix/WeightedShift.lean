@@ -51,14 +51,14 @@ theorem weightedShift_eq_toMatrix {R : Type*} [CommRing R] [Nontrivial R]
   rcases hj.lt_or_eq with h | h
   · rw [AdjoinRoot.basisXPowSubC_repr_root_pow _ _ ⟨j + 1, h⟩, Finsupp.single_apply]
     by_cases hi : (i : ℕ) = j + 1
-    · have h1 : (⟨j + 1, h⟩ : Fin s) = i := Fin.ext hi.symm
+    · have h1 : i = (⟨j + 1, h⟩ : Fin s) := Fin.ext hi
       simp only [weightedShift, Matrix.of_apply, ite_eq_left hi, ite_eq_left h1]
-    · have h1 : (⟨j + 1, h⟩ : Fin s) ≠ i := fun h' => hi (congrArg Fin.val h').symm
+    · have h1 : i ≠ (⟨j + 1, h⟩ : Fin s) := fun h' => hi (congrArg Fin.val h')
       simp [weightedShift, h1, hi, h.ne]
   · rw [h, AdjoinRoot.basisXPowSubC_repr_root_pow_self, Finsupp.single_apply]
     rcases eq_or_ne i 0 with rfl | hi
     · simp [weightedShift, h, (NeZero.ne s).symm]
-    · simp [weightedShift, h, hi, hi.symm, i.isLt.ne]
+    · simp [weightedShift, h, hi, i.isLt.ne]
 
 /-- The weighted shift advances a supported column before wrapping. -/
 theorem weightedShift_mul_single {A : Type*} [Semiring A] (s : ℕ)

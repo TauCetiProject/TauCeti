@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
 # Multiplication tables and weighted Hermite matrices
@@ -39,6 +41,9 @@ alone.
 * `TauCeti.weightedHermiteMatrix_eq_toMatrix`: the weighted Hermite matrix is the matrix of
   `(traceForm K A).compl₂ (lmul K A h)`.
 * `TauCeti.weightedHermiteMatrix_mul_basis_toMatrix`: the change-of-basis law `Pᵀ H P`.
+* `TauCeti.weightedHermiteMatrix_baseChange`: after extension of scalars to `T`, the weighted
+  Hermite matrix of `1 ⊗ h` in the extended basis is the image of that of `h` under
+  `K → T`.
 * `TauCeti.MultiplicationTable.mulCoords_eq_repr_mul`: on a represented table the coordinate
   product is the multiplication of `A`.
 * `TauCeti.MultiplicationTable.iterate_mulCoords_unit`: iterated coordinate multiplication on
@@ -129,6 +134,18 @@ theorem weightedHermiteMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι'] [De
     (b.toMatrix c)ᵀ * weightedHermiteMatrix b h * b.toMatrix c = weightedHermiteMatrix c h := by
   rw [weightedHermiteMatrix_eq_toMatrix, weightedHermiteMatrix_eq_toMatrix,
     LinearMap.BilinForm.toMatrix_mul_basis_toMatrix]
+
+open scoped TensorProduct in
+/-- Extension of scalars: for a commutative `K`-algebra `T`, the weighted Hermite matrix of
+`1 ⊗ h` in the extended basis `1 ⊗ b` of `T ⊗[K] A` over `T` is the weighted Hermite matrix of `h`
+in `b` with its entries mapped by `algebraMap K T`. -/
+theorem weightedHermiteMatrix_baseChange (T : Type*) [CommRing T] [Algebra K T]
+    (b : Module.Basis ι K A) (h : A) :
+    weightedHermiteMatrix (Algebra.TensorProduct.basis T b) ((1 : T) ⊗ₜ[K] h) =
+      (weightedHermiteMatrix b h).map (algebraMap K T) := by
+  have := Module.Free.of_basis b
+  ext i j
+  simp [Algebra.TensorProduct.basis_apply, Algebra.TensorProduct.tmul_mul_tmul]
 
 end WeightedHermiteMatrix
 
@@ -224,8 +241,8 @@ theorem mulCoords_eq_repr_mul (t : MultiplicationTable K n) (b : Module.Basis (F
     (ht : t.Represents b) (x y : A) (k : Fin n) :
     t.mulCoords (fun i => b.repr x i) (fun j => b.repr y j) k = b.repr (x * y) k := by
   conv_rhs => rw [← b.sum_repr x, ← b.sum_repr y, Finset.sum_mul_sum]
-  simp only [smul_mul_smul_comm, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, smul_eq_mul, mulCoords_apply, ht.product_eq]
+  simp only [smul_mul_smul_comm, map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    _root_.smul_apply, smul_eq_mul, mulCoords_apply, ht.product_eq]
 
 /-- On a represented table, iterating the coordinate multiplication by `x` on the unit vector
 gives the coordinates of the powers of `x`. -/
@@ -245,8 +262,8 @@ theorem leftMulMatrix_eq (t : MultiplicationTable K n) (b : Module.Basis (Fin n)
   ext k j
   rw [Algebra.leftMulMatrix_eq_repr_mul]
   conv_rhs => rw [← b.sum_repr h, Finset.sum_mul]
-  simp only [leftMulMatrix_apply, smul_mul_assoc, map_sum, map_smul, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul, ht.product_eq]
+  simp only [leftMulMatrix_apply, smul_mul_assoc, map_sum, map_smul, FunLike.coe_sum,
+    Finset.sum_apply, _root_.smul_apply, smul_eq_mul, ht.product_eq]
 
 end Algebra
 

@@ -96,13 +96,13 @@ theorem poincarePair_energy_eq_zero_iff (u : L2 𝕜) :
   constructor
   · intro h n hn
     have h' := congrArg (fun v : L2 𝕜 ↦ v n) h
-    simp only [sub_j_apply, lp.coeFn_zero, Pi.zero_apply] at h'
+    simp only [sub_j_apply, FunLike.coe_zero, Pi.zero_apply] at h'
     have hn1 : ((n : 𝕜) + 1) ≠ 0 := by exact_mod_cast n.succ_ne_zero
     have hn0 : (n : 𝕜) ≠ 0 := by exact_mod_cast hn
     simpa [hn0, hn1] using h'
   · intro h
     ext n
-    rw [sub_j_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [sub_j_apply, FunLike.coe_zero, Pi.zero_apply]
     rcases eq_or_ne n 0 with rfl | hn
     · simp
     · simp [h n hn]
