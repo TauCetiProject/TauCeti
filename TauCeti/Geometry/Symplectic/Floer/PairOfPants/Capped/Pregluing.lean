@@ -267,27 +267,23 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le
   have hend (q : Puncture) := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
     (q := q) (hx q) (hxp q) hu (hv q) (hvp q) hκ huB (hvB q) (hux q) (hdux q) (hvx q)
   choose B' hB' using hend
-  refine ⟨max B 0 + ∑ q, max (B' q) 0, ?_⟩
+  refine ⟨∑ q, max (B' q) 0, ?_⟩
   filter_upwards [eventually_all.2 hB', eventually_gt_atTop 1] with R hR hR1 z hz
-  have hsum (q : Puncture) : max (B' q) 0 ≤ ∑ q, max (B' q) 0 :=
-    Finset.single_le_sum (fun q _ ↦ le_max_right (B' q) 0) (Finset.mem_univ q)
+  have hsum (q : Puncture) : B' q ≤ ∑ q, max (B' q) 0 :=
+    (le_max_left _ _).trans <|
+      Finset.single_le_sum (fun q _ ↦ le_max_right (B' q) 0) (Finset.mem_univ q)
   by_cases hq : ∃ q, 0 < (positiveEndCoord q z).1
   · -- Beyond the height `0` of the end `q`, use the bound for the map pre-glued at `q`.
     obtain ⟨q, hq⟩ := hq
     rw [(preglueEnds_eventuallyEq_preglueEnd hz hq hR1).fderiv_eq]
-    exact (hR q z hz).trans ((le_max_left _ _).trans ((hsum q).trans
-      (le_add_of_nonneg_left (le_max_right B 0))))
-  · -- Below the height `0` of every end, the pre-glued map is `u` near `z`.
+    exact (hR q z hz).trans (hsum q)
+  · -- Below the height `0` of every end, the pre-glued map is `u` near `z`, as is the map
+    -- pre-glued at the end `zero`.
     push Not at hq
-    rw [(preglueEnds_eventuallyEq_of_forall_lt hz fun q ↦ by linarith [hq q]).fderiv_eq]
-    have h01 : ‖((0 : ℝ), (1 : ℝ))‖ = 1 := by simp
-    calc ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z (0, 1)‖
-        = ‖((√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) (0, 1)‖ :=
-          congrArg norm (smul_apply _ _ _).symm
-      _ ≤ ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ * ‖((0 : ℝ), (1 : ℝ))‖ := le_opNorm _ _
-      _ ≤ max B 0 := by rw [h01, mul_one]; exact (huB z hz).trans (le_max_left B 0)
-      _ ≤ max B 0 + ∑ q, max (B' q) 0 :=
-        le_add_of_nonneg_right (Finset.sum_nonneg fun q _ ↦ le_max_right (B' q) 0)
+    rw [((preglueEnds_eventuallyEq_of_forall_lt hz fun q ↦ by linarith [hq q]).trans
+      (preglueEnd_eventuallyEq_of_lt (ne_endCenter hz zero)
+        (by linarith [hq zero])).symm).fderiv_eq]
+    exact (hR zero z hz).trans (hsum zero)
 
 end Floer
 
