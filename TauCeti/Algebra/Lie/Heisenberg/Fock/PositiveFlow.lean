@@ -6,26 +6,21 @@ Authors: jcguu95
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
-public import TauCeti.RingTheory.Derivation.Flow
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
 /-!
 # Exponential actions of finite positive Fock currents
 
-Over a commutative ring, a finite positive current acts by an algebra
-automorphism of the actual Fock carrier. It translates each creation generator
-by its scalar contraction with the current. Current addition composes these
-actual all-state automorphisms. Over a rational algebra its action is the finite
-Taylor exponential of the combined annihilation derivation. No basis, finite rank, symmetry or
-nondegeneracy
-is assumed.
+A finitely supported positive current acts on the Fock space by translating each
+creation generator by its scalar contraction with the current. These algebra automorphisms
+compose under current addition and parameter addition. Over a rational algebra the action
+is the finite Taylor exponential of the combined annihilation derivation. No basis, finite
+rank, symmetry or nondegeneracy is assumed.
 
-This supplies the finite-current algebraic action underlying the positive
-exponential in the lattice charge field of E. Frenkel, arXiv:math/0007054v4,
-§3.3, printed page 875-13. Over a rational algebra the action is exp(+rD),
-where D is the sum of c(j) acting by the positive mode j+1. The source uses
-the coefficient −λ/n for its mode n>0; set n=j+1 to match that normalization.
-The charged carrier, cocycle, Laurent coefficient action and locality remain
-separate.
+This is the finite-current algebraic action underlying the positive exponential in the
+lattice charge field of E. Frenkel, arXiv:math/0007054v4, §3.3, printed page 875-13.
+The action is exp(+rD), where D is the sum of c(j) acting by positive mode j+1.
+The source coefficient is −λ/n for mode n>0; setting n=j+1 matches that normalization.
 -/
 
 public section
@@ -35,27 +30,35 @@ namespace TauCeti.HeisenbergFockSpace
 
 variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
-/-- The finite positive-current action, translating the actual creation generators. -/
+/-- The contraction form of a finite positive current: on a generator `v` it has value
+`Σ j, (j+1) B(c j, v j)`. Its directional derivative is the combined annihilation derivation. -/
+def positiveCurrentContraction (B : LinearMap.BilinForm R H) :
+    (ℕ →₀ H) →ₗ[R] (ℕ →₀ H) →ₗ[R] R :=
+  Finsupp.lsum R fun j => ((j : R) + 1) •
+    (LinearMap.lcomp R R (FunLike.evalLinearMap R (ℕ →₀ H) j)).comp B
+
+/-- The contraction form evaluates by summing the positive-mode scalar contractions. -/
+@[simp]
+theorem positiveCurrentContraction_apply (B : LinearMap.BilinForm R H)
+    (c v : ℕ →₀ H) :
+    positiveCurrentContraction B c v = c.sum (fun j h => ((j : R) + 1) * B h (v j)) := by
+  simp [positiveCurrentContraction, Finsupp.sum]
+
+/-- The combined annihilation derivation is the directional derivative of the contraction form. -/
+theorem pderiv_positiveCurrentContraction (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) :
+    SymmetricAlgebra.pderiv (positiveCurrentContraction B c) =
+      c.sum (fun j h => annihilation B j h) := by
+  apply SymmetricAlgebra.derivation_ext
+  intro v
+  simp [Finsupp.sum, annihilation_ι]
+
+/-- Translate each creation generator by
+`ι v ↦ ι v + r · Σ j, (j+1) B(c j, v j)`.
+Over a rational algebra this is `exp(r D)`, where `D` is the sum of the positive modes
+`c(j)(j+1)`; see `positiveCurrentFlow_apply_eq_sum` for the finite Taylor formula. -/
 def positiveCurrentFlow (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r : R) :
-    HeisenbergFockSpace R H ≃ₐ[R] HeisenbergFockSpace R H := by
-  let C : (ℕ →₀ H) →ₗ[R] R :=
-    c.sum fun j h => ((j : R) + 1) • (B h).comp (FunLike.evalLinearMap R (ℕ →₀ H) j)
-  let f (t : R) : HeisenbergFockSpace R H →ₐ[R] HeisenbergFockSpace R H :=
-    SymmetricAlgebra.lift
-      (SymmetricAlgebra.ι R (ℕ →₀ H) + t • (Algebra.linearMap R _).comp C)
-  have hf (t : R) (v : ℕ →₀ H) :
-      f t (SymmetricAlgebra.ι R (ℕ →₀ H) v) =
-        SymmetricAlgebra.ι R (ℕ →₀ H) v + algebraMap R _ (t * C v) := by
-    simp [f, Algebra.smul_def]
-  have hinv (t : R) : (f t).comp (f (-t)) = AlgHom.id R _ := by
-    apply SymmetricAlgebra.algHom_ext
-    apply LinearMap.ext
-    intro v
-    change f t (f (-t) (SymmetricAlgebra.ι R (ℕ →₀ H) v)) =
-      SymmetricAlgebra.ι R (ℕ →₀ H) v
-    rw [hf, map_add, AlgHom.commutes, hf]
-    simp [map_mul, add_assoc]
-  exact AlgEquiv.ofAlgHom (f r) (f (-r)) (hinv r) (by simpa using hinv (-r))
+    HeisenbergFockSpace R H ≃ₐ[R] HeisenbergFockSpace R H :=
+  SymmetricAlgebra.translation (r • positiveCurrentContraction B c)
 
 /-- A finite positive-current action translates a creation generator by its contraction. -/
 @[simp]
@@ -65,63 +68,58 @@ theorem positiveCurrentFlow_ι (B : LinearMap.BilinForm R H) (c : ℕ →₀ H)
       SymmetricAlgebra.ι R (ℕ →₀ H) v +
         algebraMap R (HeisenbergFockSpace R H)
           (r * c.sum (fun j h => ((j : R) + 1) * B h (v j))) := by
-  simp [positiveCurrentFlow, Finsupp.sum, Algebra.smul_def, Finset.mul_sum]
+  simp [positiveCurrentFlow]
 
-/-- Adding finite positive currents composes their exponential actions on all Fock states. -/
+/-- Adding finite positive currents composes their actions on all Fock states. -/
 theorem positiveCurrentFlow_add (B : LinearMap.BilinForm R H) (c d : ℕ →₀ H) (r : R) :
     positiveCurrentFlow B (c + d) r =
       (positiveCurrentFlow B c r).trans (positiveCurrentFlow B d r) := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply SymmetricAlgebra.algHom_ext
-  apply LinearMap.ext
-  intro v
-  change positiveCurrentFlow B (c + d) r (SymmetricAlgebra.ι R (ℕ →₀ H) v) =
-    positiveCurrentFlow B d r
-      (positiveCurrentFlow B c r (SymmetricAlgebra.ι R (ℕ →₀ H) v))
-  simp only [positiveCurrentFlow_ι, map_add, AlgEquiv.commutes]
-  rw [Finsupp.sum_add_index] <;> simp [mul_add, add_assoc, add_comm]
+  simp [positiveCurrentFlow, smul_add]
 
-section Rational
+/-- The inverse current action has the negative parameter. -/
+@[simp]
+theorem positiveCurrentFlow_symm (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r : R) :
+    (positiveCurrentFlow B c r).symm = positiveCurrentFlow B c (-r) := by
+  exact (SymmetricAlgebra.translation_symm (r • positiveCurrentContraction B c)).trans
+    (congrArg SymmetricAlgebra.translation (neg_smul r (positiveCurrentContraction B c)).symm)
 
-variable [Algebra ℚ R]
+/-- The zero current acts as the identity. -/
+@[simp]
+theorem positiveCurrentFlow_zero_left (B : LinearMap.BilinForm R H) (r : R) :
+    positiveCurrentFlow B 0 r = AlgEquiv.refl := by
+  simp [positiveCurrentFlow]
 
-/-- The rational scalar action on the Fock algebra is induced by the scalar tower. -/
-local instance : Algebra ℚ (HeisenbergFockSpace R H) :=
-  ((algebraMap R (HeisenbergFockSpace R H)).comp (algebraMap ℚ R)).toAlgebra
+/-- The zero parameter acts as the identity. -/
+@[simp]
+theorem positiveCurrentFlow_zero_right (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) :
+    positiveCurrentFlow B c 0 = AlgEquiv.refl := by
+  simp [positiveCurrentFlow]
+
+/-- Adding parameters composes the actions of a fixed current. -/
+theorem positiveCurrentFlow_add_param (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r s : R) :
+    positiveCurrentFlow B c (r + s) =
+      (positiveCurrentFlow B c r).trans (positiveCurrentFlow B c s) := by
+  simp [positiveCurrentFlow, add_smul]
+
+/-- The parameter can be absorbed into the current. -/
+theorem positiveCurrentFlow_smul (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r : R) :
+    positiveCurrentFlow B (r • c) 1 = positiveCurrentFlow B c r := by
+  simp [positiveCurrentFlow]
 
 /-- Over a rational algebra, any killing iterate gives the finite Taylor formula for the
-positive-current action on the state. -/
-theorem positiveCurrentFlow_apply_eq_sum (B : LinearMap.BilinForm R H) (c : ℕ →₀ H)
-    (r : R) {p : HeisenbergFockSpace R H} {n : ℕ}
+positive-current action. Its coefficients lie in `R`, so the statement needs no rational
+scalar-action instance on the Fock space. -/
+theorem positiveCurrentFlow_apply_eq_sum [Algebra ℚ R]
+    (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r : R)
+    {p : HeisenbergFockSpace R H} {n : ℕ}
     (hn : (c.sum (fun j h => annihilation B j h) :
       Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H))^[n] p = 0) :
     positiveCurrentFlow B c r p =
-      ∑ i ∈ Finset.range n, (i.factorial : ℚ)⁻¹ •
-        (r ^ i • (c.sum (fun j h => annihilation B j h) :
-          Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H))^[i] p) := by
-  let D : Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H) :=
-    c.sum fun j h => annihilation B j h
-  have hD : ∀ a, ∃ k, D^[k] a = 0 :=
-    D.exists_iterate_eq_zero_of_adjoin_eq_top
-      (SymmetricAlgebra.adjoin_range_ι R (ℕ →₀ H)) (by
-        rintro _ ⟨v, rfl⟩
-        refine ⟨2, ?_⟩
-        simp [Function.iterate_succ_apply, D, Finsupp.sum, annihilation_ι])
-  have heq : (positiveCurrentFlow B c r : _ →ₐ[R] _) = D.taylorExpAt hD r := by
-    apply SymmetricAlgebra.algHom_ext
-    apply LinearMap.ext
-    intro v
-    change positiveCurrentFlow B c r (SymmetricAlgebra.ι R (ℕ →₀ H) v) =
-      D.taylorExpAt hD r (SymmetricAlgebra.ι R (ℕ →₀ H) v)
-    rw [positiveCurrentFlow_ι, D.taylorExpAt_apply_eq_sum hD r (n := 2) (by
-      simp [Function.iterate_succ_apply, D, Finsupp.sum, annihilation_ι])]
-    simp [D, Finset.sum_range_succ, Finsupp.sum, annihilation_ι, Algebra.smul_def,
-      map_mul, Finset.mul_sum]
-  change (positiveCurrentFlow B c r :
-    HeisenbergFockSpace R H →ₐ[R] HeisenbergFockSpace R H) p = _
-  rw [heq]
-  exact D.taylorExpAt_apply_eq_sum hD r hn
-
-end Rational
+      ∑ i ∈ Finset.range n, (algebraMap ℚ R (i.factorial : ℚ)⁻¹ * r ^ i) •
+        (c.sum (fun j h => annihilation B j h) :
+          Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H))^[i] p := by
+  simpa only [positiveCurrentFlow, pderiv_positiveCurrentContraction] using
+    SymmetricAlgebra.translation_apply_eq_sum (positiveCurrentContraction B c) r
+      (by simpa only [pderiv_positiveCurrentContraction] using hn)
 
 end TauCeti.HeisenbergFockSpace
