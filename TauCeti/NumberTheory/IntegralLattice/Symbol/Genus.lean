@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Symbol.JordanSplitting
 public import TauCeti.NumberTheory.IntegralLattice.JordanSplitting
-public import TauCeti.NumberTheory.IntegralLattice.Symbol.OddPrime
+public import TauCeti.NumberTheory.IntegralLattice.Symbol.Excess
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Squares
@@ -46,6 +47,8 @@ different `3`-adic symbols, and `⟨1⟩` and `⟨4⟩` the same one.
 
 * `TauCeti.IntegralLattice.oddPadicSymbol`: the `p`-adic symbol of an integral lattice at an odd
   prime `p`.
+* `TauCeti.IntegralLattice.oddPadicExcess`: its excess modulo eight, the odd-prime contribution
+  to the oddity formula.
 
 ## Main results
 
@@ -59,6 +62,8 @@ different `3`-adic symbols, and `⟨1⟩` and `⟨4⟩` the same one.
   rank-one lattice.
 * `TauCeti.IntegralLattice.sameGenus_iff_oddPadicSymbol_eq_and_eqvGen_move`: the genus symbol
   determines the genus.
+* `TauCeti.IntegralLattice.oddPadicExcess_eq_zero_of_not_dvd_determinant`: only primes dividing
+  the determinant can contribute to the excess.
 
 ## References
 
@@ -99,6 +104,20 @@ theorem oddPadicSymbol_eq {L : IntegralLattice V} (hp : p ≠ 2)
     (L.isSymm_localIntegralForm p) (PadicInt.isUnit_two hp) PadicInt.irreducible_p.ne_zero
     PadicInt.irreducible_p.not_isUnit (.refl _)
 
+/-- The ranks recorded by the chosen symbol are the ranks of any Jordan splitting.
+Unlike its signs, this statement also holds at two. -/
+theorem oddPadicSymbol_ranks_eq (L : IntegralLattice V)
+    {N : ℕ → Submodule ℤ_[p] (L.LocalCarrier p)}
+    (hN : (L.localIntegralForm p).IsJordanSplitting (p : ℤ_[p]) N) :
+    (L.oddPadicSymbol p).ranks = hN.ranks := by
+  have h : ∃ N, (L.localIntegralForm p).IsJordanSplitting (p : ℤ_[p]) N := ⟨N, hN⟩
+  rw [oddPadicSymbol, dite_eq_left h,
+    LinearMap.BilinForm.IsJordanSplitting.oddPadicSymbol_ranks]
+  ext i
+  simp only [LinearMap.BilinForm.IsJordanSplitting.ranks_apply]
+  exact h.choose_spec.finrank_eq hN PadicInt.irreducible_p.ne_zero
+    PadicInt.irreducible_p.not_isUnit i
+
 /-- **The `p`-adic symbol is a local invariant.** At an odd prime, lattices with isometric
 localizations have the same `p`-adic symbol. -/
 theorem oddPadicSymbol_eq_of_equivalent {L : IntegralLattice V} {M : IntegralLattice W}
@@ -135,6 +154,41 @@ theorem SameGenus.oddPadicSymbol_eq {L : IntegralLattice V} {M : IntegralLattice
     (hp : p ≠ 2) (h : L.SameGenus M) : L.oddPadicSymbol p = M.oddPadicSymbol p :=
   oddPadicSymbol_eq_of_equivalent hp (h.localIntegralForm_equivalent p)
 
+/-- The excess modulo eight of the `p`-adic symbol of a lattice at an odd prime `p`.
+It is the contribution of `p` to the global oddity formula. As with `oddPadicSymbol`,
+the value at `p = 2` is not asserted to be an invariant. -/
+noncomputable def oddPadicExcess (L : IntegralLattice V) (p : ℕ) [Fact p.Prime] : ZMod 8 :=
+  (L.oddPadicSymbol p).excess p
+
+/-- The excess is computed from the local symbol. -/
+theorem oddPadicExcess_def (L : IntegralLattice V) (p : ℕ) [Fact p.Prime] :
+    L.oddPadicExcess p = (L.oddPadicSymbol p).excess p :=
+  (rfl)
+
+/-- The excess at an odd prime is invariant under local integral isometry. -/
+theorem oddPadicExcess_eq_of_equivalent {L : IntegralLattice V} {M : IntegralLattice W}
+    (hp : p ≠ 2) (h : (L.localIntegralForm p).Equivalent (M.localIntegralForm p)) :
+    L.oddPadicExcess p = M.oddPadicExcess p := by
+  rw [oddPadicExcess_def, oddPadicExcess_def, oddPadicSymbol_eq_of_equivalent hp h]
+
+/-- Lattices in one genus have the same excess at every odd prime. -/
+theorem SameGenus.oddPadicExcess_eq {L : IntegralLattice V} {M : IntegralLattice W}
+    (hp : p ≠ 2) (h : L.SameGenus M) : L.oddPadicExcess p = M.oddPadicExcess p :=
+  oddPadicExcess_eq_of_equivalent hp (h.localIntegralForm_equivalent p)
+
+/-- At a prime not dividing the determinant the only constituent is unimodular, so the
+excess computed from the symbol is zero. In particular, only the odd prime divisors of
+a nonzero determinant contribute to the oddity formula. -/
+theorem oddPadicExcess_eq_zero_of_not_dvd_determinant (L : IntegralLattice V)
+    (hdet : ¬(p : ℤ) ∣ L.determinant) : L.oddPadicExcess p = 0 := by
+  have hmod : (L.localIntegralForm p).IsModular ((p : ℤ_[p]) ^ 0) := by
+    simpa using L.isModular_one_localIntegralForm_of_isUnit_determinant p
+      (PadicInt.isUnit_intCast_iff.mpr hdet)
+  have hr := L.oddPadicSymbol_ranks_eq hmod.isJordanSplitting
+  rw [hmod.ranks_isJordanSplitting] at hr
+  rw [oddPadicExcess_def, OddPadicSymbol.excess_eq_of_ranks_eq_single hr]
+  simp
+
 /-- **The `p`-adic symbol of `⟨p ^ i * u⟩`.** At an odd prime `p`, the rank-one lattice
 `⟨p ^ i * u⟩` with `p ∤ u` has a single constituent, of rank one and scale `p ^ i`. -/
 theorem oddPadicSymbol_rankOne_pow_mul_ranks (hp : p ≠ 2) (i : ℕ) {u : ℤ}
@@ -166,6 +220,31 @@ theorem oddPadicSymbol_rankOne_pow_mul_sign_eq_true_iff (hp : p ≠ 2) (i : ℕ)
     hmod.oddPadicSymbol_sign_eq_true_iff (mem_nonZeroDivisors_of_ne_zero
       PadicInt.irreducible_p.ne_zero) hC b, hdet, PadicInt.isSquare_iff_isSquare_toZMod hp hu',
     legendreSym.eq_neg_one_iff, map_intCast]
+
+/-- The excess of a rank-one lattice `⟨p ^ i * u⟩` at an odd prime `p` with `p ∤ u`.
+The extra four occurs precisely at nonsquare scale and negative Legendre sign. -/
+theorem oddPadicExcess_rankOne_pow_mul (hp : p ≠ 2) (i : ℕ) {u : ℤ}
+    (hu : ¬(p : ℤ) ∣ u) :
+    (rankOne ((p : ℤ) ^ i * u)).oddPadicExcess p = (p : ZMod 8) ^ i - 1 +
+      if Odd i ∧ legendreSym p u = -1 then 4 else 0 := by
+  rw [oddPadicExcess_def, OddPadicSymbol.excess_eq_of_ranks_eq_single
+    (oddPadicSymbol_rankOne_pow_mul_ranks hp i hu)]
+  simp only [Nat.cast_one, one_mul,
+    oddPadicSymbol_rankOne_pow_mul_sign_eq_true_iff hp i hu, true_and]
+
+/-- The `3`-excess of `⟨3⟩` is two. -/
+theorem oddPadicExcess_rankOne_three : (rankOne 3).oddPadicExcess 3 = 2 := by
+  have h := oddPadicExcess_rankOne_pow_mul (p := 3) (by decide) 1 (u := 1) (by norm_num)
+  norm_num at h
+  exact h
+
+/-- The `3`-excess of `⟨6⟩` is six: its scale-three constituent has negative sign,
+and contributes the correction of four. -/
+theorem oddPadicExcess_rankOne_six_at_three : (rankOne 6).oddPadicExcess 3 = 6 := by
+  have h := oddPadicExcess_rankOne_pow_mul (p := 3) (by decide) 1 (u := 2) (by norm_num)
+  rw [legendreSym.at_two (by decide), ZMod.χ₈_nat_eq_if_mod_eight] at h
+  norm_num at h
+  exact h
 
 /-- **The genus symbol determines the genus.** Let `L` and `M` be integral lattices of the same
 nonzero determinant, and let `N` and `N'` be Jordan splittings of their dyadic localizations. Then

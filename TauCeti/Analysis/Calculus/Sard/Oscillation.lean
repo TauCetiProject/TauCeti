@@ -51,7 +51,7 @@ theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarM
   borelize E
   rcases Nat.eq_zero_or_pos r with rfl | hr0
   · have : Subsingleton E := Module.finrank_zero_iff.mp (by simpa using hr)
-    exact (Set.Subsingleton.image (fun a _ b _ ↦ Subsingleton.elim a b) f).measure_zero ν
+    exact (Set.Subsingleton.image f (fun a _ b _ ↦ Subsingleton.elim a b)).measure_zero ν
   apply Measure.absolutelyContinuous_isAddHaarMeasure ν (μH[finrank ℝ F] : Measure F)
   obtain ⟨R, -, hAR⟩ := hA.exists_pos_norm_le
   let B : Set E := Metric.closedBall 0 R

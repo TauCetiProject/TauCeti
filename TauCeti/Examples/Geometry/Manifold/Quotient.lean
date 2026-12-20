@@ -7,7 +7,7 @@ module
 
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.Covering.Quotient
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Instances.Quotient
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.GroupAction.Quotient
