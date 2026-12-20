@@ -6,21 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Ball
+public import TauCeti.Analysis.PDE.GreenFunction.Rescaled
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.GreenFunction.DistributionalLaplacian
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
 /-!
-# Green's representation of `C²` functions on the unit ball
+# Green's representation of `C²` functions on balls
 
 Let `B` be the unit ball of `ℝⁿ`, `n = 1` or `n ≥ 3`, with sphere `S`, Green kernel
 `G = TauCeti.ballGreenKernel n` and Poisson integral `P = TauCeti.ballPoissonIntegral`. A function
@@ -36,6 +42,21 @@ Laplacian is a nonnegative density, and the formula writes `v` as a harmonic fun
 Green potential of this density; it is the smooth case of the Riesz representation of subharmonic
 functions on balls. In the plane the counterpart, on discs of any centre and radius with the
 logarithmic kernel, is `TauCeti.eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`.
+
+Both formulas hold on every ball `B(c, R)`, with the Poisson integral
+`P_{c,R} = TauCeti.rescaledBallPoissonIntegral c R` and the Green kernel
+`G_{c,R} = TauCeti.rescaledBallGreenKernel n c R` of that ball:
+
+`v(x) = P_{c,R}[v](x) - ∫_{B(c,R)} G_{c,R}(x, y) Δv(y) dy` for `x ∈ B(c, R)`
+
+(`TauCeti.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian`,
+and `TauCeti.eq_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian` for a harmonic `h`). They
+are the unit-ball formulas read through `z ↦ c + R • z`: the Laplacian of `z ↦ v (c + R • z)` is
+`R² Δv(c + R • z)`, and the Green potential of `ball c R` is `R²` times the unit-ball Green
+potential of the rescaled density (`TauCeti.setIntegral_rescaledBallGreenKernel_mul_eq`), since
+`G_{c,R}(x, c + R • z) = R^{2-n} G(R⁻¹ • (x - c), z)` and the substitution has Jacobian `Rⁿ`. This
+is the form in which the formula applies to the mollifications of a subharmonic function on a
+neighbourhood of an arbitrary closed ball.
 
 ## The argument
 
@@ -244,5 +265,121 @@ theorem eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian (hn
     (fun y hy ↦ huv ⟨y, hy⟩) (ball_subset_closedBall hx), huP hx]
 
 end Representation
+
+/-! ### Balls of any centre and radius -/
+
+section Rescaled
+
+variable {c : EuclideanSpace ℝ (Fin n)} {R : ℝ} {v : EuclideanSpace ℝ (Fin n) → ℝ}
+
+/-- **The Green potential of `ball c R` in the coordinates of the unit ball.** For `0 ≤ R`, the
+substitution `y = c + R • z` turns the Green potential of `g` on `ball c R` into `R²` times the
+Green potential on the unit ball `B` of `z ↦ g (c + R • z)`:
+
+`∫_{B(c,R)} G_{c,R}(x, y) g(y) dy = R² ∫_B G(R⁻¹ • (x - c), z) g(c + R • z) dz`,
+
+where `G_{c,R} = TauCeti.rescaledBallGreenKernel n c R` and `G = TauCeti.ballGreenKernel n`. No
+integrability of `g` is needed. -/
+theorem setIntegral_rescaledBallGreenKernel_mul_eq (hR : 0 ≤ R)
+    (g : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    ∫ y in ball c R, rescaledBallGreenKernel n c R x y * g y =
+      R ^ 2 * ∫ z in ball 0 1, ballGreenKernel n (R⁻¹ • (x - c)) z * g (c + R • z) := by
+  rcases hR.eq_or_lt with rfl | hR
+  · simp
+  set F : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ rescaledBallGreenKernel n c R x y * g y
+  have hsub : ∫ z in ball 0 1, F (c + R • z) = (R ^ n)⁻¹ • ∫ y in ball c R, F y := by
+    rw [Measure.setIntegral_comp_smul_of_pos volume (fun w ↦ F (c + w)) _ hR,
+      smul_unitBall_of_pos hR, finrank_euclideanSpace_fin]
+    have htr := setIntegral_ball_comp_add_right (μ := volume) F 0 c R
+    simp only [add_comm _ c] at htr
+    rw [htr, add_zero]
+  have hF (z : EuclideanSpace ℝ (Fin n)) : F (c + R • z) =
+      R ^ (2 - (n : ℝ)) * (ballGreenKernel n (R⁻¹ • (x - c)) z * g (c + R • z)) := by
+    simp only [F, rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, add_sub_cancel_left,
+      inv_smul_smul₀ hR.ne', mul_assoc]
+  simp only [hF, integral_const_mul, smul_eq_mul] at hsub
+  have hRn : (R ^ n : ℝ) ≠ 0 := pow_ne_zero n hR.ne'
+  rw [eq_inv_mul_iff_mul_eq₀ hRn] at hsub
+  rw [← hsub, ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add hR, add_sub_cancel,
+    Real.rpow_two]
+
+/-- The Green potential of the Laplacian of `v` on `ball c R`, read on the unit ball through
+`z ↦ c + R • z`. -/
+private theorem setIntegral_ballGreenKernel_mul_laplacian_comp_const_add_smul (hR : 0 < R)
+    (v : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    ∫ z in ball 0 1, ballGreenKernel n (R⁻¹ • (x - c)) z * Δ (fun z ↦ v (c + R • z)) z =
+      ∫ y in ball c R, rescaledBallGreenKernel n c R x y * Δ v y := by
+  -- The Laplacian of `z ↦ v (c + R • z)` is `R² Δv(c + R • z)`: scaling, then translation.
+  have hΔ := laplacian_comp_smul_right R (fun y ↦ v (y + c))
+  rw [laplacian_comp_add_right v c] at hΔ
+  simp only [add_comm _ c] at hΔ
+  simp only [hΔ, setIntegral_rescaledBallGreenKernel_mul_eq hR.le, smul_eq_mul,
+    mul_left_comm _ (R ^ 2), integral_const_mul]
+
+/-- `z ↦ v (c + R • z)` is `C²` near the closed unit ball when `v` is `C²` near `closedBall c R`. -/
+private theorem contDiffAt_comp_const_add_smul (hR : 0 < R)
+    (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x) :
+    ∀ z ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1,
+      ContDiffAt ℝ 2 (fun z ↦ v (c + R • z)) z := fun z hz ↦
+  (hv _ (by simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR.le hz)).comp z
+    (by fun_prop)
+
+/-- **Green's representation formula on a ball of any centre and radius.** Let `n = 1` or `n ≥ 3`,
+let `v` be `C²` on a neighbourhood of `closedBall c R` in `ℝⁿ`, and let `h` be harmonic in
+`ball c R`, continuous on `closedBall c R` and equal to `v` on `sphere c R`. Then at every point
+`x` of the closed ball
+
+`v(x) = h(x) - ∫_{B(c,R)} G_{c,R}(x, y) Δv(y) dy`,
+
+where `G_{c,R} = TauCeti.rescaledBallGreenKernel n c R` is the Green kernel of `ball c R`. -/
+theorem eq_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian (hn : n ≠ 2) (hn0 : n ≠ 0)
+    (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x)
+    {h : EuclideanSpace ℝ (Fin n) → ℝ} (hh : HarmonicOnNhd h (ball c R))
+    (hhc : ContinuousOn h (closedBall c R)) (hhv : EqOn h v (sphere c R))
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closedBall c R) :
+    v x = h x - ∫ y in ball c R, rescaledBallGreenKernel n c R x y * Δ v y := by
+  rcases lt_trichotomy R 0 with hR | rfl | hR
+  · exact absurd hx (by simp [closedBall_eq_empty.2 hR])
+  · -- The closed ball of radius `0` is `{c}`, which is also the sphere, and the ball is empty.
+    rw [closedBall_zero, mem_singleton_iff] at hx
+    subst hx
+    simpa using (hhv (by simp)).symm
+  -- Rescale: `z ↦ v (c + R • z)` and `z ↦ h (c + R • z)` satisfy the unit-ball hypotheses.
+  have hhR : HarmonicOnNhd (fun z ↦ h (c + R • z)) (ball 0 1) :=
+    (harmonicOnNhd_comp_const_add_smul_ball_iff c hR).2 hh
+  have hhcR : ContinuousOn (fun z ↦ h (c + R • z)) (closedBall 0 1) :=
+    hhc.comp (by fun_prop) fun z hz ↦ by
+      simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR.le hz
+  have hhvR : EqOn (fun z ↦ h (c + R • z)) (fun z ↦ v (c + R • z)) (sphere 0 1) := fun z hz ↦
+    hhv (add_smul_mem_sphere_one hR.le hz)
+  have hz : R⁻¹ • (x - c) ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 :=
+    (inv_smul_sub_mem_closedBall_zero_iff hR).2 (by rwa [mul_one])
+  have key := eq_sub_setIntegral_ballGreenKernel_mul_laplacian hn hn0
+    (contDiffAt_comp_const_add_smul hR hv) hhR hhcR hhvR hz
+  rwa [setIntegral_ballGreenKernel_mul_laplacian_comp_const_add_smul hR, smul_inv_smul₀ hR.ne',
+    add_sub_cancel] at key
+
+/-- **Green's representation formula on a ball of any centre and radius, through the Poisson
+integral.** Let `n = 1` or `n ≥ 3` and let `v` be `C²` on a neighbourhood of `closedBall c R` in
+`ℝⁿ`. Then at every point `x` of `ball c R`
+
+`v(x) = P_{c,R}[v](x) - ∫_{B(c,R)} G_{c,R}(x, y) Δv(y) dy`,
+
+where `P_{c,R} = TauCeti.rescaledBallPoissonIntegral c R` is the Poisson integral of `ball c R`,
+which reads only the values of `v` on `sphere c R`, and
+`G_{c,R} = TauCeti.rescaledBallGreenKernel n c R` its Green kernel: `v` is the harmonic extension
+of its boundary values minus the Green potential of its Laplacian. -/
+theorem eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian
+    (hn : n ≠ 2) (hn0 : n ≠ 0) (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ ball c R) :
+    v x = rescaledBallPoissonIntegral c R v x -
+      ∫ y in ball c R, rescaledBallGreenKernel n c R x y * Δ v y := by
+  have hR : 0 < R := pos_of_mem_ball hx
+  have key := eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian hn hn0
+    (contDiffAt_comp_const_add_smul hR hv) (inv_smul_sub_mem_ball_zero_one hx)
+  rwa [setIntegral_ballGreenKernel_mul_laplacian_comp_const_add_smul hR, smul_inv_smul₀ hR.ne',
+    add_sub_cancel, ← rescaledBallPoissonIntegral_def] at key
+
+end Rescaled
 
 end TauCeti
