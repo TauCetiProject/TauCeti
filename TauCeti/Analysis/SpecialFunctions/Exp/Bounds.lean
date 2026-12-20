@@ -64,6 +64,9 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
+* `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
+  every natural `n`.
 * `TauCeti.pow_mul_factorial_rpow_mul_pow_le_exp`: `A^N (N!)^s r^N ≤ exp (-N)` for `0 ≤ s`,
   `A, r ≥ 0` and `N^s e A r ≤ 1`, the optimal-truncation estimate for Gevrey series.
 * `TauCeti.exp_neg_mul_le_factorial_rpow_mul`:
@@ -393,6 +396,23 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
     exp (-y) ≤ n ! / y ^ n := by
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
+
+/-- `nⁿ ≤ n! eⁿ` for every natural `n`: the term `nⁿ / n!` of the exponential series of
+`exp n` is at most `exp n`. -/
+theorem pow_le_factorial_mul_exp_one_pow (n : ℕ) : (n : ℝ) ^ n ≤ n ! * exp 1 ^ n := by
+  have h := pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
+  rwa [div_le_iff₀ (by positivity), ← exp_one_pow, mul_comm] at h
+
+/-- `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for every natural `n`, from `(2n - 1)ⁿ ≤ 2ⁿ nⁿ` and `nⁿ ≤ n! eⁿ`. -/
+theorem two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow (n : ℕ) :
+    (2 * n - 1 : ℝ) ^ n ≤ n ! * (2 * exp 1) ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  calc (2 * n - 1 : ℝ) ^ n ≤ (2 * n : ℝ) ^ n := by gcongr <;> linarith
+    _ = 2 ^ n * (n : ℝ) ^ n := mul_pow _ _ _
+    _ ≤ 2 ^ n * (n ! * exp 1 ^ n) := by grw [pow_le_factorial_mul_exp_one_pow n]
+    _ = n ! * (2 * exp 1) ^ n := by ring
 
 /-- **The optimal-truncation estimate**: for `s ≥ 0`, `A, r ≥ 0` and `N` with
 `N^s · e A r ≤ 1`, `A^N (N!)^s r^N ≤ e^(−N)`, because `(N!)^s ≤ (N^s)^N` and `A N^s r ≤ 1/e`. -/
