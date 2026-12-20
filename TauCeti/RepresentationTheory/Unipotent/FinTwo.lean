@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Invariants
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import TauCeti.Algebra.CharP.LinearMaps
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Unipotent.Quotient
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
@@ -179,8 +180,7 @@ theorem sylow_normal_iff_exists_stable_line [Fact p.Prime] [CharP k p]
   constructor
   · intro hN
     have hne : ρ.comp (P : Subgroup G).subtype ≠ trivial k P V := by
-      rw [ne_eq, trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype,
-        ρ.ker_eq_bot hinj, le_bot_iff]
+      rw [ne_eq, ρ.comp_subtype_eq_trivial_iff, ρ.ker_eq_bot hinj, le_bot_iff]
       exact hP
     obtain ⟨L, ⟨hL, hs⟩, -⟩ :=
       ρ.existsUnique_stable_line_normalizer_of_isPGroup hd P.isPGroup hne

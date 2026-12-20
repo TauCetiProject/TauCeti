@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 -- Non-public: `Module.End.isNilpotent_sub_one_of_pow_expChar_pow_eq_one` is the characteristic-`p`
 -- dictionary between `p`-power order and unipotence, applied here to the operators `ρ g`.
 import TauCeti.Algebra.CharP.LinearMaps
+import TauCeti.RepresentationTheory.Basic
 -- Non-public: Kolchin's theorem, in both its vector and its line form, is what the fixed-vector
 -- statements below specialize.
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Kolchin
@@ -181,8 +182,7 @@ theorem le_ker_of_finrank_eq_one_of_isPGroup (ρ : Representation k G V)
   have := Module.finite_of_finrank_eq_succ hd
   let σ : Representation k P V := ρ.comp P.subtype
   have he := (σ.isIrreducible_of_finrank_eq_one hd).eq_trivial_of_isPGroup hP
-  rw [trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype] at he
-  exact he
+  exact (ρ.comp_subtype_eq_trivial_iff P).mp he
 
 end Invariants
 
