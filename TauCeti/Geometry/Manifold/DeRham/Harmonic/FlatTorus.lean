@@ -44,7 +44,11 @@ constant `a, b`, so `b₁(T²) = 2`, and on the flat circle `ℝ / ℤ` they are
 since their Hodge Laplacian vanishes by `TauCeti.FlatTorus.hodgeLaplacian_funVolumeForm`
 (`TauCeti.FlatTorus.funVolumeForm_const_mem_harmonicForms`), and each is its own harmonic
 projection (`TauCeti.FlatTorus.harmonicProjectionTop_funVolumeForm_const`), for the harmonic
-projection of `TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree`.
+projection of `TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree`. In every dimension the
+constant multiples `c dxᵢ` of a coordinate one-form (`TauCeti.FlatTorus.funDx` of a constant
+function) are constant forms (`TauCeti.FlatTorus.funDx_const`), and so harmonic
+(`TauCeti.FlatTorus.funDx_const_mem_harmonicForms`); likewise `TauCeti.FlatTorus.funCoord` of a
+constant function is a constant `0`-form (`TauCeti.FlatTorus.funCoord_const`).
 
 ## Main definitions
 
@@ -183,6 +187,35 @@ theorem harmonicProjectionTop_funVolumeForm_const (c : ℝ) :
         SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2) ℝ 2) =
       funVolumeForm (fun _ ↦ c) contDiff_const (fun _ ↦ rfl) :=
   coe_harmonicProjectionTop_of_mem _ _ (funVolumeForm_const_mem_harmonicForms c)
+
+/-! ### Constant coordinate one-forms -/
+
+/-- The function `g(xᵢ)` of a constant function `c` is the constant `0`-form with value `c`. -/
+theorem funCoord_const {n : ℕ} (i : Fin n) (c : ℝ) :
+    funCoord i (fun _ ↦ c) contDiff_const (fun _ ↦ rfl) =
+      constForm (ContinuousAlternatingMap.constOfIsEmpty ℝ (ℝ^n) (Fin 0) c) := by
+  refine mpullback_mk_injective (Subtype.ext (funext fun x ↦ ?_))
+  ext v
+  rw [mpullback_mk_constForm, SmoothForm.coe_mpullback _ contMDiff_mk, SmoothForm.const_apply]
+  exact (mpullback_mk_funCoord_apply i _ _ x v).trans (by simp)
+
+/-- `g(xᵢ) dxᵢ` for a constant function `c` is the constant one-form `c dxᵢ`, whose value is `c`
+times the coordinate covector `dxᵢ = ⟪eᵢ, ·⟫`. -/
+theorem funDx_const {n : ℕ} (i : Fin n) (c : ℝ) :
+    funDx i (fun _ ↦ c) contDiff_const (fun _ ↦ rfl) =
+      constForm (c • ContinuousAlternatingMap.ofSubsingleton ℝ (ℝ^n) ℝ 0
+        (EuclideanSpace.proj i)) := by
+  refine mpullback_mk_injective (Subtype.ext (funext fun x ↦ ?_))
+  ext v
+  rw [mpullback_mk_constForm, SmoothForm.coe_mpullback _ contMDiff_mk, SmoothForm.const_apply]
+  -- The tangent spaces of `ℝⁿ` are `ℝⁿ`, and `fromTangentSpace` is the identity.
+  exact mpullback_mk_funDx_apply i _ _ x v
+
+/-- `c dxᵢ` is harmonic on the flat torus `ℝⁿ / ℤⁿ`, being a constant form
+(`TauCeti.FlatTorus.funDx_const`). -/
+theorem funDx_const_mem_harmonicForms {n l : ℕ} (i : Fin n) (hl : 1 + l = n) (c : ℝ) :
+    funDx i (fun _ ↦ c) contDiff_const (fun _ ↦ rfl) ∈ harmonicForms (orientation n) hl :=
+  funDx_const i c ▸ constForm_mem_harmonicForms hl _
 
 end FlatTorus
 

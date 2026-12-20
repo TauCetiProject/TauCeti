@@ -6,16 +6,19 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Sums of extended nonnegative series
@@ -68,6 +71,9 @@ plus the sum of its increments.
 Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
 `u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
 
+Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
+closed interval counts every integer at most twice.
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -109,6 +115,8 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 * `ENNReal.tsum_iSup_of_monotone`: sums commute with suprema of monotone families.
+* `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
+  representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 
 ## Provenance
 
@@ -631,3 +639,24 @@ theorem ENNReal.tsum_iSup_of_monotone {α ι : Type*} [Preorder ι] [IsDirectedO
     ∑' a, ⨆ i, f a i = ⨆ i, ∑' a, f a i := by
   simp_rw [tsum_eq_iSup_sum, ENNReal.finsetSum_iSup_of_monotone hf]
   exact iSup_comm
+
+namespace TauCeti
+
+/-- Summing residue-class sums in `ℝ≥0∞` over the closed interval `[a, a + M]` for a positive
+`M` counts every integer at most twice. -/
+theorem sum_Icc_tsum_add_mul_le (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [NeZero M] :
+    ∑ k ∈ Finset.Icc a (a + M), ∑' q : ℤ, f (k + q * M) ≤ 2 * ∑' n, f n := by
+  have hM : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_neZero M
+  have hIco : ∑ k ∈ Finset.Ico a (a + M), ∑' q : ℤ, f (k + q * M) = ∑' n, f n := by
+    rw [← (Equiv.addLeft a).tsum_eq f,
+      tsum_int_eq_sum_fin_tsum (M := M) fun _ ↦ CompleteLattice.summable,
+      Finset.sum_Ico_int_add_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun r _ ↦ tsum_congr fun q ↦ ?_
+    simp only [Equiv.coe_addLeft]
+    ring_nf
+  rw [Finset.Icc_eq_cons_Ico (by omega), Finset.sum_cons, hIco, two_mul]
+  refine add_le_add_left (tsum_comp_le_tsum_of_injective
+    (f := fun q : ℤ ↦ a + M + q * M) (fun q r hqr ↦ ?_) f) _
+  simpa [NeZero.ne M] using hqr
+
+end TauCeti

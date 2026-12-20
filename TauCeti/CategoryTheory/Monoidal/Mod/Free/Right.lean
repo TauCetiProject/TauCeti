@@ -1,0 +1,70 @@
+/-
+Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jin-Cheng Guu
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Monad
+public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
+
+/-!
+# Free right-module adjunction
+
+Transport the free left-module adjunction from the monoidal opposite. Its
+underlying monad sends X to X tensor A, with the native monoid unit and
+multiplication. No action adjunction, braiding or rigidity is required.
+-/
+public section
+noncomputable section
+open CategoryTheory MonoidalCategory MonoidalOpposite MonObj
+namespace TauCeti
+universe v u
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (A : C) [MonObj A]
+
+/-- The free right-module adjunction over an arbitrary internal monoid. -/
+def freeRightModAdjunction :
+    mopFunctor C ⋙ freeMod (mop A) ⊣ Mod.forget (mop A) ⋙ unmopFunctor C :=
+  (MonoidalOpposite.mopEquiv C).toAdjunction.comp (freeModAdjunction (mop A))
+
+/-- The underlying free right-module monad tensors on the right by A. -/
+@[simp] theorem freeRightModAdjunction_toMonad_obj (X : C) :
+    (freeRightModAdjunction A).toMonad.obj X = X ⊗ A := rfl
+
+/-- The underlying monad map tensors a generator map on the right by A. -/
+@[simp] theorem freeRightModAdjunction_toMonad_map {X Y : C} (f : X ⟶ Y) :
+    (freeRightModAdjunction A).toMonad.map f = f ▷ A := rfl
+
+/-- The transported unit inserts the monoid unit after the inverse right unitor. -/
+@[simp] theorem freeRightModAdjunction_unit_app (X : C) :
+    (freeRightModAdjunction A).unit.app X = (ρ_ X).inv ≫ X ◁ η[A] := by
+  rw [freeRightModAdjunction, Adjunction.comp_unit_app]
+  -- The mop equivalence has identity unit; its inverse functor unmops the free unit.
+  change 𝟙 X ≫ ((freeModAdjunction (mop A)).unit.app (mop X)).unmop = _
+  rw [Category.id_comp, freeModAdjunction_unit_app_eq]
+  -- The opposite left unitor and left unit insertion are the right-handed maps in C.
+  rfl
+
+/-- The transported counit has the underlying native right-module action. -/
+@[simp] theorem freeRightModAdjunction_counit_app_hom (N : Mod Cᴹᵒᵖ (mop A)) :
+    ((freeRightModAdjunction A).counit.app N).hom.unmop = N.mod.smul.unmop := by
+  rw [freeRightModAdjunction, Adjunction.comp_counit_app]
+  have hid : (MonoidalOpposite.mopEquiv C).toAdjunction.counit.app ((Mod.forget (mop A)).obj N) =
+      𝟙 N.X := rfl
+  erw [hid, Functor.map_id, Category.id_comp]
+  -- The equivalence counit is identity, leaving the original free-module counit.
+  change ((freeModAdjunction (mop A)).counit.app N).hom.unmop = _
+  exact congrArg Quiver.Hom.unmop (freeModAdjunction_comparison_obj_a (mop A) N)
+
+/-- The transported monad multiplication is the native free right-module action. -/
+-- Reduce the native component before the general adjunction monad unfolds its counit.
+@[simp↓] theorem freeRightModAdjunction_toMonad_μ_app (X : C) :
+    (freeRightModAdjunction A).toMonad.μ.app X =
+      (α_ X A A).hom ≫ X ◁ μ[A] := by
+  -- The adjunction monad multiplication is the forgotten counit at the free module.
+  change ((freeRightModAdjunction A).counit.app ((freeMod (mop A)).obj (mop X))).hom.unmop = _
+  rw [freeRightModAdjunction_counit_app_hom, freeMod_smul]
+  -- Unmopping the opposite associator and multiplication gives this right-module formula.
+  rfl
+
+end TauCeti

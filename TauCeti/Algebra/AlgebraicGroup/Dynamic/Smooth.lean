@@ -82,14 +82,8 @@ private theorem twistedPoint_coeff_conjugationAlgHom (F : WithConv (H →ₐ[R] 
     (laurentEval (R := LaurentPolynomial C) (LaurentPolynomial.genericUnit C)⁻¹).restrictScalars R
   have hψ : AlgHom.mapValue ψ (conjugate (LaurentPolynomial C) l (ofPolyPoint C F)) =
       twistedPoint l F := by
-    have hu : Units.map ψ.toMonoidHom (LaurentPolynomial.genericUnit (LaurentPolynomial C)) =
-        (LaurentPolynomial.genericUnit C)⁻¹ :=
-      Units.ext (by simp [ψ])
-    have hc : ψ.comp (IsScalarTower.toAlgHom R (LaurentPolynomial C)
-        (LaurentPolynomial (LaurentPolynomial C))) = AlgHom.id R _ :=
-      AlgHom.ext fun p ↦ by simp [ψ]
-    rw [mapValue_conjugate, hu, hc, AlgHom.mapValue_id, MonoidHom.id_apply, map_inv, inv_inv,
-      ← genericPoint_eq_pointsHom, twistedPoint]
+    rw [l.mapValue_laurentEval_conjugate (LaurentPolynomial.genericUnit C)⁻¹,
+      map_inv, inv_inv, ← genericPoint_eq_pointsHom, twistedPoint]
   rw [← hψ, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
     conjugate_ofConv_coeff_conjugationAlgHom, map_mul]
   simp only [ψ, ofPolyPoint_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,

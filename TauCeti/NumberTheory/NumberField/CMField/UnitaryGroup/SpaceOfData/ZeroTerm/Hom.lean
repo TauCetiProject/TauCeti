@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.HomTarget
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Levi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
@@ -15,8 +15,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Determinant
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
@@ -46,6 +45,7 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
 * `TauCeti.IsotropicSplitting.homSlice_eq_slice_adelicMulVec`: the matrix slice at `X` is the
   slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
   induced splitting of a base-adapted `D` is adapted.
+* `TauCeti.IsotropicSplitting.homSlice_zero`: the matrix slice at `0` is the zero term.
 * `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
   `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
@@ -158,6 +158,12 @@ theorem homSlice_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
           X.2 * (D.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _)))) f) := by
   rw [homSlice_def, slice_apply, homSource_lVec]
 
+/-- The matrix slice at `0` is the zero term of the induced splitting of `Hom(V, T)`. -/
+@[simp]
+theorem homSlice_zero : D.homSlice T W μ θ θ₀ 0 = (D.homSource T).zeroTerm W μ θ θ₀ := by
+  rw [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.mul_zero,
+    Prod.mk_zero_zero, map_zero, slice_zero]
+
 /-- The matrix slice at `x_T⁻¹ ξ`, for a rational matrix `ξ`, is the slice of the induced
 splitting at the rational vector of `ξ`. -/
 theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
@@ -189,15 +195,8 @@ theorem hasSum_apply_homSlice (f : W.spaceOfData (pairSigns s' s)) :
     HasSum (fun ξ : Matrix n' p E ↦ θ₀ (D.homSlice T W μ θ θ₀
       (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
         ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) (θ f) := by
-  -- Wiener's bound for the slices of the induced splitting makes the theta values summable.
-  have h_sum : Summable fun η : n' × p → E ↦ θ₀ ((D.homSource T).slice W μ θ θ₀
-      ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) f) :=
-    ((((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).summable_norm_rationalVectors W h₄ h₇
-      f).mul_left ‖θ₀‖).of_norm_bounded fun _ ↦ θ₀.le_opNorm _
-  -- Reindex the expansion over `n′ × p → E` by the bijection `ξ ↦ vec ξᵀ`.
-  simp only [homSlice_inv_frame_mul_map]
-  exact (Equiv.ofBijective _ (vec_bijective.comp (transposeAddEquiv n' p E).bijective)).hasSum_iff
-    |>.2 ((D.homSource T).hasSum_apply_slice W μ hθ h₄ h₇ hθ₀ h_sum)
+  simpa only [homSlice_def, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul] using
+    (D.homSource T).hasSum_apply_slice_adelicUncurry_map W μ hθ h₄ h₇ hθ₀ f
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Exchanging the frames commutes with inducing the splitting**: the zero term of `Hom(V, T)`
