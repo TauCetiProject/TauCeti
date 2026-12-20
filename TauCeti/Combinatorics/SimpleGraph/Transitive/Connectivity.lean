@@ -12,22 +12,22 @@ import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 /-!
 # Connectivity of vertex-transitive graphs
 
-This file proves basic vertex-connectivity bounds for connected finite vertex-transitive graphs:
-they have no cut vertices (hence are `2`-vertex-connected on at least three vertices and have
-minimum degree at least two), and when their degree is at least three they have no `2`-vertex
-cut. The absence of `2`-vertex cuts is proved by the fragment/atom method of Mader (1970) and
-Watkins (1970), following Godsil and Royle, Sections 3.3–3.4.
+This file proves basic vertex-connectivity bounds for finite vertex-transitive graphs: they have
+no cut vertices (hence when connected on at least three vertices they are `2`-vertex-connected and
+have minimum degree at least two), and when connected with degree at least three they are
+`3`-vertex-connected. Three-connectivity is proved by the fragment/atom method of Mader (1970)
+and Watkins (1970), following Godsil and Royle, Sections 3.3–3.4.
 
 ## Main results
 
-* `SimpleGraph.IsVertexTransitive.not_isCutVertex`: a connected finite vertex-transitive graph has
-  no cut vertex.
+* `SimpleGraph.IsVertexTransitive.not_isCutVertex`: a finite vertex-transitive graph has no cut
+  vertex.
 * `SimpleGraph.IsVertexTransitive.isVertexConnected_two`: a connected finite vertex-transitive
   graph on at least three vertices is `2`-vertex-connected.
 * `SimpleGraph.IsVertexTransitive.two_le_degree`: a connected finite vertex-transitive graph on
   at least three vertices has minimum degree at least two.
-* `SimpleGraph.IsVertexTransitive.exists_walk_avoiding_pair`: a connected finite
-  vertex-transitive graph of degree at least three has no `2`-vertex cut.
+* `SimpleGraph.IsVertexTransitive.isVertexConnected_three`: a connected finite vertex-transitive
+  graph of degree at least three is `3`-vertex-connected.
 
 ## References
 
@@ -47,21 +47,21 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-! ### Two-connectivity and minimum degree -/
 
-/-- A connected finite vertex-transitive graph has no cut vertex. -/
-theorem IsVertexTransitive.not_isCutVertex [Finite V] (hvt : G.IsVertexTransitive)
-    (hG : G.Connected) (w : V) : ¬G.IsCutVertex w := by
-  have := hG.nonempty
+/-- A finite vertex-transitive graph has no cut vertex. -/
+theorem IsVertexTransitive.not_isCutVertex [Finite V] (hvt : G.IsVertexTransitive) (w : V) :
+    ¬G.IsCutVertex w := by
+  have : Nonempty V := ⟨w⟩
   obtain ⟨u, v, p, hp, hmax⟩ := exists_isPath_forall_length_le (G := G)
   obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.1 hvt u w
   rw [← hφ]
-  exact fun hw ↦ not_isCutVertex_of_forall_length_le (p := p) hG hp hmax (φ.isCutVertex_iff.1 hw)
+  exact fun hw ↦ not_isCutVertex_of_forall_length_le (p := p) hp hmax (φ.isCutVertex_iff.1 hw)
 
 /-- A connected finite vertex-transitive graph on at least three vertices is
 `2`-vertex-connected. -/
 theorem IsVertexTransitive.isVertexConnected_two [Fintype V] (hvt : G.IsVertexTransitive)
     (hG : G.Connected) (hV : 3 ≤ Fintype.card V) : G.IsVertexConnected 2 := by
   rw [isVertexConnected_two_iff]
-  refine ⟨?_, hG, hvt.not_isCutVertex hG⟩
+  refine ⟨?_, hG, hvt.not_isCutVertex⟩
   rw [ENat.card_eq_coe_fintype_card]
   exact_mod_cast hV
 
@@ -70,37 +70,9 @@ least two. -/
 theorem IsVertexTransitive.two_le_degree [Fintype V] [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) (hV : 3 ≤ Fintype.card V) (v : V) :
     2 ≤ G.degree v := by
-  classical
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨w₀, hw₀⟩ : ∃ w, w ≠ v := Fintype.exists_ne_of_one_lt_card (by omega) v
-  have hpos : 0 < G.degree v := (G.degree_pos_iff_exists_adj v).2 (by
-    obtain ⟨q, -⟩ := (hG.preconnected v w₀).exists_isPath
-    have hqnil : ¬q.Nil := Walk.not_nil_of_ne hw₀.symm
-    exact ⟨_, q.adj_snd hqnil⟩)
-  have hdeg : G.degree v = 1 := by omega
-  obtain ⟨w, hw, huniq⟩ := (degree_eq_one_iff_existsUnique_adj).1 hdeg
-  obtain ⟨z, hzv, hzw⟩ : ∃ z, z ≠ v ∧ z ≠ w := by
-    by_contra h
-    push Not at h
-    have hsub : (univ : Finset V) ⊆ {v, w} := fun a _ ↦ by
-      simp only [mem_insert, mem_singleton]
-      by_cases hav : a = v
-      · exact .inl hav
-      · exact .inr (h a hav)
-    have := card_le_card hsub
-    have h2 : #({v, w} : Finset V) ≤ 2 := (card_insert_le _ _).trans (by simp)
-    rw [card_univ] at this
-    omega
-  refine hvt.not_isCutVertex hG w ?_
-  rw [isCutVertex_iff_exists_forall_walk_mem_support]
-  refine ⟨v, z, hw.ne, hzw, hG.preconnected v z, fun q ↦ ?_⟩
-  have hqnil : ¬q.Nil := Walk.not_nil_of_ne hzv.symm
-  have : q.snd = w := huniq _ (q.adj_snd hqnil)
-  rw [← this]
-  cases q with
-  | nil => exact (hqnil Walk.Nil.nil).elim
-  | cons h q => simp
+  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
+  have h : (2 : ℕ∞) ≤ G.degree v := (hvt.isVertexConnected_two hG hV).isEdgeConnected.le_degree
+  exact_mod_cast h
 
 /-! ### Three-connectivity for degree at least three -/
 
@@ -127,7 +99,7 @@ private lemma two_le_card_vertexBoundary [Fintype V] [DecidableEq V] [DecidableR
     have hbc : b ≠ c := fun h ↦ by
       have hcB : c ∈ G.vertexBoundary S := by rw [hc]; exact mem_singleton_self c
       exact hbB (h ▸ hcB)
-    refine hvt.not_isCutVertex hG c ?_
+    refine hvt.not_isCutVertex c ?_
     rw [isCutVertex_iff_exists_forall_walk_mem_support]
     refine ⟨a, b, hac, hbc, hG.preconnected a b, fun p ↦ ?_⟩
     obtain ⟨w, hw, hwb⟩ := exists_mem_vertexBoundary_of_walk p ha hbS
@@ -489,11 +461,8 @@ private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [Decid
   · exact hwAB (hnbr_B t htB ((mem_neighborFinset G t w).2 htw))
 
 /-- In a connected finite vertex-transitive graph of degree at least three, no pair of vertices
-separates the graph.
-
-Proved via the fragment/atom method of Mader (1970) and Watkins (1970); see Godsil and Royle,
-*Algebraic Graph Theory*, Sections 3.3–3.4. -/
-theorem IsVertexTransitive.exists_walk_avoiding_pair [Fintype V] [DecidableRel G.Adj]
+separates the graph. -/
+private lemma exists_walk_avoiding_pair [Fintype V] [DecidableRel G.Adj]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v) {u v x y : V}
     (hxu : x ≠ u) (hxv : x ≠ v) (hyu : y ≠ u) (hyv : y ≠ v) :
     ∃ q : G.Walk x y, ∀ w ∈ q.support, w ≠ u ∧ w ≠ v := by
@@ -544,6 +513,54 @@ theorem IsVertexTransitive.exists_walk_avoiding_pair [Fintype V] [DecidableRel G
   have hTA2 : #T_A ≤ 2 := hA.2.1
   have hB_eq_TA : B = T_A := Finset.eq_of_subset_of_card_le hB_sub_TA (by omega)
   exact false_of_atom_eq_vertexBoundary hvt hG hdeg hA hAeq2 φ hAB_disj hB_eq_TA
+
+/-- A connected finite vertex-transitive graph of degree at least three is `3`-vertex-connected.
+
+Proved via the fragment/atom method of Mader (1970) and Watkins (1970); see Godsil and Royle,
+*Algebraic Graph Theory*, Sections 3.3–3.4. -/
+theorem IsVertexTransitive.isVertexConnected_three [Finite V] [G.LocallyFinite]
+    (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v) :
+    G.IsVertexConnected 3 := by
+  classical
+  have : Fintype V := Fintype.ofFinite V
+  obtain ⟨v₀⟩ := hG.nonempty
+  have hlt : G.degree v₀ < Fintype.card V := by
+    convert G.degree_lt_card_verts v₀
+  have hcard : 3 + 1 ≤ Fintype.card V := by
+    have := hdeg v₀
+    omega
+  rw [isVertexConnected_iff]
+  refine ⟨?_, fun s hs ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_⟩
+  · rw [ENat.card_eq_coe_fintype_card]
+    exact_mod_cast hcard
+  · rw [reachable_induce_iff]
+    simp only [Set.mem_compl_iff] at hx hy ⊢
+    have hs_card : s.toFinset.card < 3 := by
+      have h1 : (s.toFinset.card : ℕ∞) = s.encard := by
+        rw [← Set.encard_coe_eq_coe_finsetCard, Set.coe_toFinset]
+      exact_mod_cast h1.trans_lt hs
+    rcases (by omega : s.toFinset.card = 0 ∨ s.toFinset.card = 1 ∨ s.toFinset.card = 2) with
+      h0 | h1 | h2
+    · have hs0 : s = ∅ := Set.toFinset_eq_empty.1 (Finset.card_eq_zero.1 h0)
+      subst hs0
+      obtain ⟨q⟩ := hG.preconnected x y
+      exact ⟨q, fun _ _ ↦ Set.notMem_empty _⟩
+    · obtain ⟨u, hu⟩ := Finset.card_eq_one.1 h1
+      have hsu : ∀ w, w ∈ s ↔ w = u := fun w ↦ by
+        rw [← Set.mem_toFinset, hu, mem_singleton]
+      have hxu : x ≠ u := fun h ↦ hx ((hsu x).2 h)
+      have hyu : y ≠ u := fun h ↦ hy ((hsu y).2 h)
+      obtain ⟨q, hq⟩ := exists_walk_avoiding_pair hvt hG (fun w ↦ by convert hdeg w) hxu hxu hyu hyu
+      exact ⟨q, fun w hw hws ↦ (hq w hw).1 ((hsu w).1 hws)⟩
+    · obtain ⟨u, v, -, huv⟩ := Finset.card_eq_two.1 h2
+      have hsuv : ∀ w, w ∈ s ↔ w = u ∨ w = v := fun w ↦ by
+        rw [← Set.mem_toFinset, huv, mem_insert, mem_singleton]
+      have hxu : x ≠ u := fun h ↦ hx ((hsuv x).2 (.inl h))
+      have hxv : x ≠ v := fun h ↦ hx ((hsuv x).2 (.inr h))
+      have hyu : y ≠ u := fun h ↦ hy ((hsuv y).2 (.inl h))
+      have hyv : y ≠ v := fun h ↦ hy ((hsuv y).2 (.inr h))
+      obtain ⟨q, hq⟩ := exists_walk_avoiding_pair hvt hG (fun w ↦ by convert hdeg w) hxu hxv hyu hyv
+      exact ⟨q, fun w hw hws ↦ ((hsuv w).1 hws).elim (hq w hw).1 (hq w hw).2⟩
 
 end ThreeConnected
 

@@ -19,8 +19,8 @@ cycles meet in exactly two vertices then those two vertices separate the graph.
 ## Main results
 
 * `SimpleGraph.exists_isPath_forall_length_le`: a nonempty finite graph has a longest path.
-* `SimpleGraph.not_isCutVertex_of_forall_length_le`: in a connected graph, the start of a longest
-  path is not a cut vertex.
+* `SimpleGraph.not_isCutVertex_of_forall_length_le`: the start of a longest path is not a cut
+  vertex.
 * `SimpleGraph.exists_isCycle_forall_length_le`: a finite graph containing a cycle has a longest
   cycle.
 * `SimpleGraph.exists_two_disjoint_paths_between_cycles`: any two cycles in a
@@ -33,6 +33,8 @@ cycles meet in exactly two vertices then those two vertices separate the graph.
   share at least two vertices).
 * `SimpleGraph.exists_forall_walk_mem_of_longest_cycles_inter_two`: if two longest cycles meet in
   exactly two vertices, those two vertices separate the graph.
+* `SimpleGraph.three_le_card_inter_of_longest_cycles`: any two longest cycles in a
+  `3`-vertex-connected finite graph share at least three vertices.
 
 ## References
 
@@ -63,27 +65,30 @@ theorem exists_isPath_forall_length_le [Finite V] [Nonempty V] :
   rw [hlen]
   exact Nat.le_findGreatest hq.length_lt_natCard.le ⟨a, b, q, hq, rfl⟩
 
-/-- In a connected graph, the first vertex of a longest path is not a cut vertex. -/
-theorem not_isCutVertex_of_forall_length_le (hG : G.Connected) {u v : V} {p : G.Walk u v}
+/-- The first vertex of a longest path is not a cut vertex. -/
+theorem not_isCutVertex_of_forall_length_le {u v : V} {p : G.Walk u v}
     (hp : p.IsPath)
     (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) :
     ¬G.IsCutVertex u := by
   classical
   rw [isCutVertex_iff_exists_forall_walk_mem_support]
-  rintro ⟨x, y, hxu, hyu, -, hall⟩
+  rintro ⟨x, y, hxu, hyu, ⟨r₀⟩, hall⟩
+  have hru : u ∈ r₀.support := hall r₀
+  have hrx : G.Reachable x u := ⟨r₀.takeUntil u hru⟩
+  have hry : G.Reachable y u := ⟨(r₀.dropUntil u hru).reverse⟩
   -- Every neighbour of `u` lies on `p`.
   have hnbr : ∀ z, G.Adj z u → z ∈ p.support :=
     fun _ hz ↦ hp.mem_support_of_adj_start hmax hz
   by_cases hnil : p.Nil
-  · obtain ⟨q, hq⟩ := (hG.preconnected x u).exists_isPath
+  · obtain ⟨q, hq⟩ := hrx.exists_isPath
     have hq' := hmax _ _ q hq
     have hp0 : p.length = 0 := hnil.length_eq_zero
     rw [hp0] at hq'
     exact hxu (Walk.eq_of_length_eq_zero (Nat.le_zero.1 hq'))
-  · -- Every vertex other than `u` reaches `v` without passing through `u`.
-    have hreach : ∀ z, z ≠ u → ∃ q : G.Walk z v, u ∉ q.support := by
-      intro z hzu
-      obtain ⟨r, hr⟩ := (hG.preconnected z u).exists_isPath
+  · -- Any vertex other than `u` that reaches `u` reaches `v` without passing through `u`.
+    have hreach : ∀ z, z ≠ u → G.Reachable z u → ∃ q : G.Walk z v, u ∉ q.support := by
+      intro z hzu hrz
+      obtain ⟨r, hr⟩ := hrz.exists_isPath
       have hrnil : ¬r.Nil := Walk.not_nil_of_ne hzu
       have hend : G.Adj r.penultimate u := r.adj_penultimate hrnil
       have hmem : r.penultimate ∈ p.support := hnbr _ hend
@@ -101,8 +106,8 @@ theorem not_isCutVertex_of_forall_length_le (hG : G.Connected) {u v : V} {p : G.
       rintro (h | h)
       · exact hu_not h
       · exact hu_drop h
-    obtain ⟨qx, hqx⟩ := hreach x hxu
-    obtain ⟨qy, hqy⟩ := hreach y hyu
+    obtain ⟨qx, hqx⟩ := hreach x hxu hrx
+    obtain ⟨qy, hqy⟩ := hreach y hyu hry
     have := hall (qx.append qy.reverse)
     rw [Walk.mem_support_append_iff] at this
     rcases this with h | h
@@ -567,5 +572,52 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two
   · exact false_of_bridge_other_cycle hQ hP hS hR hp hx hy hPQ.symm hQS hQR
       hPS hRS.symm
       (fun w hw h ↦ hpclean w hw (by tauto)) (by omega) (by omega) (by omega) (by omega) hmax
+
+/-- **Godsil–Royle, Chapter 3, Exercise 19.** Any two longest cycles in a `3`-vertex-connected
+finite graph share at least three vertices. -/
+theorem three_le_card_inter_of_longest_cycles [Finite V] [DecidableEq V]
+    (hG : G.IsVertexConnected 3) {u v : V} {c : G.Walk u u} {d : G.Walk v v}
+    (hc : c.IsCycle) (hd : d.IsCycle)
+    (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
+    (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length) :
+    3 ≤ #(c.support.toFinset ∩ d.support.toFinset) := by
+  have h2conn : G.IsVertexConnected 2 := hG.anti (by exact_mod_cast (by omega : 2 ≤ 3))
+  set I := c.support.toFinset ∩ d.support.toFinset
+  by_contra hlt
+  push Not at hlt
+  rcases (by omega : #I = 0 ∨ #I = 1 ∨ #I = 2) with h0 | h1 | h2
+  · exact not_disjoint_of_longest_cycles h2conn hc hd hmax hmax'
+      (List.disjoint_left.2 fun z hzc hzd ↦ by
+        have : z ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 hzc, List.mem_toFinset.2 hzd⟩
+        rw [Finset.card_eq_zero.1 h0] at this
+        exact notMem_empty z this)
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.1 h1
+    have hxI : x ∈ I := by rw [hx]; exact mem_singleton_self x
+    have hxc : x ∈ c.support := List.mem_toFinset.1 (mem_inter.1 hxI).1
+    have hxd : x ∈ d.support := List.mem_toFinset.1 (mem_inter.1 hxI).2
+    refine not_inter_eq_singleton_of_longest_cycles h2conn (hc.rotate hxc) (hd.rotate hxd)
+      (fun w e he ↦ by simpa [Walk.length_rotate] using hmax w e he)
+      (fun w e he ↦ by simpa [Walk.length_rotate] using hmax' w e he) fun z hzc hzd ↦ ?_
+    have hzI : z ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 (by simpa [Walk.mem_support_rotate_iff]
+      using hzc), List.mem_toFinset.2 (by simpa [Walk.mem_support_rotate_iff] using hzd)⟩
+    rw [hx, mem_singleton] at hzI
+    exact hzI
+  · obtain ⟨x, y, hxy, hI⟩ := Finset.card_eq_two.1 h2
+    have hxI : x ∈ I := by rw [hI]; simp
+    have hyI : y ∈ I := by rw [hI]; simp
+    obtain ⟨a, b, ⟨hax, hay⟩, ⟨hbx, hby⟩, hsep⟩ :=
+      exists_forall_walk_mem_of_longest_cycles_inter_two hc hd hmax hmax'
+        ⟨List.mem_toFinset.1 (mem_inter.1 hxI).1, List.mem_toFinset.1 (mem_inter.1 hxI).2⟩
+        ⟨List.mem_toFinset.1 (mem_inter.1 hyI).1, List.mem_toFinset.1 (mem_inter.1 hyI).2⟩
+        hxy fun w hwc hwd ↦ by
+          have hwI : w ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 hwc, List.mem_toFinset.2 hwd⟩
+          rw [hI] at hwI
+          simpa using hwI
+    obtain ⟨q, hq⟩ := isVertexReachable_iff_exists_walk.1 (hG.isVertexReachable a b)
+      (s := {x, y}) (by rw [Set.encard_pair hxy]; exact_mod_cast (by omega : 2 < 3))
+      (by simp [hax, hay])
+      (by simp [hbx, hby])
+    obtain ⟨w, hw, hwxy⟩ := hsep q
+    exact hq w hw (by simpa using hwxy)
 
 end SimpleGraph
