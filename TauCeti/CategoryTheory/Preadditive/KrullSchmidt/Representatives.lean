@@ -125,12 +125,6 @@ theorem exists_isBasicObject_retract (X : C) :
       (fun i ↦ hP i.val)]
     exact ((Set.range_domRestrict f p).trans he).ge
 
-/-- Every object has a basic representative generating the same additive closure. -/
-theorem exists_isBasicObject (X : C) :
-    ∃ Y : C, IsBasicObject Y ∧ additiveClosure X = additiveClosure Y := by
-  obtain ⟨Y, hY, -, h⟩ := exists_isBasicObject_retract X
-  exact ⟨Y, hY, h⟩
-
 /-- **Uniqueness of basic representatives.** In a Krull-Schmidt category, two basic objects
 generating the same additive closure are isomorphic. -/
 theorem IsBasicObject.nonempty_iso_of_additiveClosure_eq (hX : IsBasicObject X)
@@ -161,7 +155,7 @@ theorem _root_.CategoryTheory.ObjectProperty.bijOn_additiveClosure_of_isBasicObj
     obtain ⟨e⟩ := hX.1.nonempty_iso_of_additiveClosure_eq hY.1 h
     simpa only [toSkeleton_fromSkeleton_obj] using congr_toSkeleton_of_iso e
   · rintro _ ⟨X, hX, rfl⟩
-    obtain ⟨Y, hY, h⟩ := exists_isBasicObject X
+    obtain ⟨Y, hY, -, h⟩ := exists_isBasicObject_retract X
     let e := fromSkeletonToSkeletonIso Y
     have he := h.trans e.symm.additiveClosure_eq
     exact ⟨toSkeleton Y, ⟨hY.of_iso e.symm, hP hX he⟩, he.symm⟩
