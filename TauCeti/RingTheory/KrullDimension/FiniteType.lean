@@ -247,13 +247,14 @@ theorem ringKrullDim_tensorProduct_field_of_finiteType (K A : Type*) [Field K] [
   rw [ringKrullDim_tensorProduct_of_isNoetherianRing_of_finiteType, ringKrullDim_eq_zero_of_field,
     zero_add]
 
-/-- Let `B` be a finitely generated `A`-algebra and `p` a prime ideal of `A`. The fibre of `B` over
-`p` has the same Krull dimension after each extension `K` of the residue field of `p`. -/
-theorem ringKrullDim_tensorProduct_eq_ringKrullDim_fiber {A : Type*} [CommRing A] (p : Ideal A)
-    [p.IsPrime] (K B : Type*) [Field K] [Algebra p.ResidueField K] [Algebra A K]
-    [IsScalarTower A p.ResidueField K] [CommRing B] [Algebra A B] [Algebra.FiniteType A B] :
+/-- Let `B` be an `A`-algebra and `p` a prime ideal of `A`, such that the fibre of `B` over `p` is
+finitely generated over the residue field of `p`. This fibre has the same Krull dimension after each
+extension `K` of the residue field. -/
+theorem _root_.Ideal.ringKrullDim_tensorProduct_eq_ringKrullDim_fiber {A : Type*} [CommRing A]
+    (p : Ideal A) [p.IsPrime] (K B : Type*) [Field K] [Algebra p.ResidueField K] [Algebra A K]
+    [IsScalarTower A p.ResidueField K] [CommRing B] [Algebra A B]
+    [Algebra.FiniteType p.ResidueField (p.Fiber B)] :
     ringKrullDim (K ⊗[A] B) = ringKrullDim (p.Fiber B) := by
-  have : Algebra.FiniteType p.ResidueField (p.Fiber B) := .baseChange p.ResidueField
   rw [← ringKrullDim_tensorProduct_field_of_finiteType (k := p.ResidueField) K (p.Fiber B)]
   exact ringKrullDim_eq_of_ringEquiv
     (Algebra.TensorProduct.cancelBaseChange A p.ResidueField K K B).symm.toRingEquiv

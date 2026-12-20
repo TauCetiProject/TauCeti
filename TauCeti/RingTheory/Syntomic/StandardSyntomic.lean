@@ -172,7 +172,8 @@ theorem ringKrullDim_tensorProduct_of_field (K : Type w) [Field K] [Algebra R K]
   let p := RingHom.ker (algebraMap R K)
   have : p.IsPrime := RingHom.ker_isPrime _
   obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := K) p rfl
-  have hdim := ringKrullDim_tensorProduct_eq_ringKrullDim_fiber p K S
+  have : Algebra.FiniteType p.ResidueField (p.Fiber S) := .baseChange p.ResidueField
+  have hdim := p.ringKrullDim_tensorProduct_eq_ringKrullDim_fiber K S
   cases subsingleton_or_nontrivial (p.Fiber S) with
   | inl hF =>
     rw [ringKrullDim_eq_bot_of_subsingleton (R := p.Fiber S), ringKrullDim_eq_bot_iff_subsingleton]

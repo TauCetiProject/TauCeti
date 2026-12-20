@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Fibers.Dimension
+public import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.Data.ENat.Lattice
 import TauCeti.Topology.Sober
 

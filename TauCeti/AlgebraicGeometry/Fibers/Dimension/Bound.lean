@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
-public import Mathlib.RingTheory.Spectrum.Prime.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.AlgebraicGeometry.Group.Affine
-import Mathlib.RingTheory.FiniteStability
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.KrullDimension.FiniteType
@@ -93,9 +91,9 @@ theorem ringKrullDim_le_of_forall_exists_le_fiber
   · exact (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim (B i)).trans_le (hB i)
 
 /-- **Dimension bound from geometric points.** Let `A` and `B i` be algebras of finite type over a
-field, with homomorphisms `A → B i`. Let `E` be the algebraic closure of
-the residue field of a prime ideal of `A`. If for each minimal prime ideal some `E ⊗[A] B i` has
-dimension at least `d i`, and `B i` has dimension at most `n + d i`, then `A` has dimension at most
+field, with homomorphisms `A → B i`. Suppose that for each minimal
+prime ideal `p` of `A`, with `E` the algebraic closure of its residue field, some `E ⊗[A] B i` has
+dimension at least `d i`. If `B i` has dimension at most `n + d i`, then `A` has dimension at most
 `n`. -/
 theorem ringKrullDim_le_of_forall_exists_le_tensorProduct
     (hf : ∀ (p : Ideal A) [p.IsPrime], p ∈ minimalPrimes A →
@@ -104,6 +102,7 @@ theorem ringKrullDim_le_of_forall_exists_le_tensorProduct
   refine ringKrullDim_le_of_forall_exists_le_fiber k B d (fun p _ hp ↦ ?_) hB
   obtain ⟨i, hi⟩ := hf p hp
   have : Algebra.FiniteType A (B i) := .of_restrictScalars_finiteType k A (B i)
-  exact ⟨i, hi.trans_eq (ringKrullDim_tensorProduct_eq_ringKrullDim_fiber p _ (B i))⟩
+  have : Algebra.FiniteType p.ResidueField (p.Fiber (B i)) := .baseChange p.ResidueField
+  exact ⟨i, hi.trans_eq (p.ringKrullDim_tensorProduct_eq_ringKrullDim_fiber _ (B i))⟩
 
 end TauCeti
