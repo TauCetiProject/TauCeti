@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Exposed
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -25,8 +26,12 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 A *tessellation* (or mosaic) of `ℝ^d` is a locally finite set of compact convex cells with nonempty
 interiors that cover the space and have pairwise disjoint interiors. The cells are nonempty compact
 sets. The `k`-faces of a convex set are its nonempty exposed subsets whose affine hull has dimension
-`k`, and the `k`-faces of a tessellation are those of its cells. The definitions make sense in every
-real topological vector space, and are stated there; `d` becomes the dimension of the space.
+`k`, and the `k`-faces of a tessellation are those of its cells.
+
+Tessellations and the face-to-face condition are defined in every real topological vector space, and
+cells are shown to be polytopes in every real normed space. The notions that count dimensions
+(`k`-faces, incidence numbers and normal tessellations) are defined in `ℝ^d`, where the dimension
+of every affine hull is finite.
 
 The main theorem is that the cells are polytopes. A cell `K` meets only finitely many other cells
 near `K`. Each of them is separated from `K` by a hyperplane, and these hyperplanes cut out `K`: the
@@ -45,11 +50,10 @@ open polyhedron on the side of `K` is connected, and near `K` it is covered by `
 * `TauCeti.IsTessellation.eq_of_mem_interior`: an interior point of a cell lies in no other cell.
 * `TauCeti.IsTessellation.isConvexPolyhedron`, `TauCeti.IsTessellation.exists_finset_eq_convexHull`:
   every cell is a convex polyhedron, and it is the convex hull of finitely many points.
-* `TauCeti.mem_faces_finrank_iff`, `TauCeti.IsTessellation.tessFaces_finrank`: a compact convex set
-  with nonempty interior is its only face of full dimension, so the full-dimensional faces of a
-  tessellation are its cells.
-* `TauCeti.IsTessellation.incidence_finrank`, `TauCeti.IsTessellation.isNormal_iff`: for a face `F`
-  of a tessellation, `incidence T F d` is the number of cells containing `F`.
+* `TauCeti.mem_faces_iff_eq`, `TauCeti.IsTessellation.tessFaces_eq_self`: a compact set with
+  nonempty interior in `ℝ^d` is its only `d`-face, so the `d`-faces of a tessellation are its cells.
+* `TauCeti.IsTessellation.incidence_eq_encard`, `TauCeti.IsTessellation.isNormal_iff`: for a face
+  `F` of a tessellation of `ℝ^d`, `incidence T F d` is the number of cells containing `F`.
 * `TauCeti.IsTessellation.image_shift`: the translate of a tessellation by a vector, through
   `TopologicalSpace.NonemptyCompacts.shift`, is a tessellation.
 
@@ -69,7 +73,7 @@ namespace TauCeti
 section Definitions
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  {T : Set (NonemptyCompacts E)} {F K L : NonemptyCompacts E} {S : Set E} {k : ℕ} {x y : E}
+  {T : Set (NonemptyCompacts E)} {K L : NonemptyCompacts E}
 
 /-- A **tessellation**: a locally finite set of compact convex cells with nonempty interiors that
 cover the space and have pairwise disjoint interiors. -/
@@ -119,25 +123,6 @@ theorem finite_inter_nonempty (hT : IsTessellation T) {C : Set E} (hC : IsCompac
 
 end IsTessellation
 
-/-- The **`k`-faces** of a set `S`, in particular of a convex set: its nonempty compact exposed
-subsets whose affine hull has dimension `k`. -/
-def faces (S : Set E) (k : ℕ) : Set (NonemptyCompacts E) :=
-  {F | IsExposed ℝ S (F : Set E) ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k}
-
-/-- A nonempty compact set is a `k`-face of `S` exactly when it is an exposed subset of `S` whose
-affine hull has dimension `k`. -/
-@[simp]
-theorem mem_faces :
-    F ∈ faces S k ↔ IsExposed ℝ S (F : Set E) ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k := Iff.rfl
-
-/-- The **`k`-faces** of a tessellation: the `k`-faces of its cells. -/
-def tessFaces (T : Set (NonemptyCompacts E)) (k : ℕ) : Set (NonemptyCompacts E) :=
-  {F | ∃ K ∈ T, F ∈ faces (K : Set E) k}
-
-/-- A nonempty compact set is a `k`-face of `T` exactly when it is a `k`-face of a cell of `T`. -/
-@[simp]
-theorem mem_tessFaces : F ∈ tessFaces T k ↔ ∃ K ∈ T, F ∈ faces (K : Set E) k := Iff.rfl
-
 /-- A set of cells is **face-to-face** when two cells meet, if at all, in a common face. -/
 def IsFaceToFace (T : Set (NonemptyCompacts E)) : Prop :=
   ∀ K ∈ T, ∀ L ∈ T, ((K : Set E) ∩ L).Nonempty →
@@ -151,64 +136,17 @@ theorem isFaceToFace_iff :
   ⟨fun h K hK L hL hne ↦ (h K hK L hL hne).1 hne,
     fun h K hK L hL _ ↦ ⟨h K hK L hL, inter_comm (L : Set E) K ▸ h L hL K hK⟩⟩
 
-/-- The number of `k`-faces of `T` incident with `F`: those containing `F` or contained in `F`. -/
-noncomputable def incidence (T : Set (NonemptyCompacts E)) (F : NonemptyCompacts E) (k : ℕ) : ℕ∞ :=
-  {G | G ∈ tessFaces T k ∧ ((G : Set E) ⊆ F ∨ (F : Set E) ⊆ G)}.encard
-
-/-- The defining formula of the incidence number. -/
-theorem incidence_def (T : Set (NonemptyCompacts E)) (F : NonemptyCompacts E) (k : ℕ) :
-    incidence T F k = {G | G ∈ tessFaces T k ∧ ((G : Set E) ⊆ F ∨ (F : Set E) ⊆ G)}.encard :=
-  (rfl)
-
-/-- A set of cells in a space of dimension `d` is **normal** when it is face-to-face and, for every
-`k ≤ d`, every `k`-face is incident with exactly `d - k + 1` faces of dimension `d`. For a
-tessellation these are the cells containing the `k`-face, see
-`TauCeti.IsTessellation.isNormal_iff`. -/
-def IsNormal (T : Set (NonemptyCompacts E)) : Prop :=
-  IsFaceToFace T ∧
-    ∀ k ≤ finrank ℝ E, ∀ F ∈ tessFaces T k,
-      incidence T F (finrank ℝ E) = (finrank ℝ E - k + 1 : ℕ)
-
-/-- The conditions that define a normal set of cells. -/
-theorem isNormal_def :
-    IsNormal T ↔ IsFaceToFace T ∧
-      ∀ k ≤ finrank ℝ E, ∀ F ∈ tessFaces T k,
-        incidence T F (finrank ℝ E) = (finrank ℝ E - k + 1 : ℕ) := Iff.rfl
-
-/-- A normal set of cells is face-to-face. -/
-theorem IsNormal.isFaceToFace (hT : IsNormal T) : IsFaceToFace T :=
-  (isNormal_def.1 hT).1
-
 end Definitions
 
 section VectorSpace
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  {T : Set (NonemptyCompacts E)} {F K L : NonemptyCompacts E} {k : ℕ} {x : E}
-
-/-- The faces of a translate are the translates of the faces. -/
-theorem shift_mem_faces_iff :
-    NonemptyCompacts.shift (x, F) ∈ faces (x +ᵥ (K : Set E)) k ↔ F ∈ faces (K : Set E) k := by
-  have h (v : E) {A B : Set E} (hAB : IsExposed ℝ A B) : IsExposed ℝ (v +ᵥ A) (v +ᵥ B) :=
-    hAB.image_continuousAffineEquiv (ContinuousAffineEquiv.constVAdd ℝ E v)
-  have hspan :
-      vectorSpan ℝ (NonemptyCompacts.shift (x, F) : Set E) = vectorSpan ℝ (F : Set E) := by
-    rw [NonemptyCompacts.coe_shift_eq_vadd, vectorSpan_vadd]
-  rw [mem_faces, mem_faces, hspan, NonemptyCompacts.coe_shift_eq_vadd]
-  refine and_congr_left fun _ ↦ ⟨fun hF ↦ ?_, h x⟩
-  simpa only [neg_vadd_vadd] using h (-x) hF
-
-/-- Translating all cells preserves membership of the correspondingly translated face. -/
-theorem shift_mem_tessFaces_iff :
-    NonemptyCompacts.shift (x, F) ∈ tessFaces ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) k ↔
-      F ∈ tessFaces T k := by
-  simp only [mem_tessFaces, Set.exists_mem_image, NonemptyCompacts.coe_shift_eq_vadd,
-    shift_mem_faces_iff]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  {T : Set (NonemptyCompacts E)} {K L : NonemptyCompacts E} {x : E}
 
 namespace IsTessellation
 
 /-- The translates of the cells of a tessellation by a fixed vector form a tessellation. -/
-theorem image_shift (hT : IsTessellation T) (x : E) :
+theorem image_shift [ContinuousAdd E] (hT : IsTessellation T) (x : E) :
     IsTessellation ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) := by
   refine isTessellation_iff.2 ⟨?_, ?_, ?_, fun C hC ↦ ?_⟩
   · rintro _ ⟨K, hK, rfl⟩
@@ -226,7 +164,7 @@ theorem image_shift (hT : IsTessellation T) (x : E) :
     refine mem_image_of_mem _ ⟨hK, y - x, NonemptyCompacts.mem_shift.1 hy, ?_⟩
     exact ⟨y, hyC, by simp [neg_add_eq_sub]⟩
 
-variable [ContinuousSMul ℝ E]
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
 
 /-- An interior point of a cell of a tessellation lies in no other cell. -/
 theorem eq_of_mem_interior (hT : IsTessellation T) (hK : K ∈ T) (hL : L ∈ T)
@@ -314,7 +252,7 @@ end VectorSpace
 section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {T : Set (NonemptyCompacts E)} {F K : NonemptyCompacts E} {k : ℕ}
+  {T : Set (NonemptyCompacts E)} {K : NonemptyCompacts E}
 
 /-- **Cells are polytopes.** Every cell of a tessellation of a real normed space, which is then
 finite-dimensional, is the convex hull of finitely many points. -/
@@ -325,14 +263,93 @@ theorem IsTessellation.exists_finset_eq_convexHull (hT : IsTessellation T) (hK :
   exact isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
 
-/-- A nonempty compact set with nonempty interior is its only face of full dimension. -/
-theorem mem_faces_finrank_iff (hK : (interior (K : Set E)).Nonempty) :
-    F ∈ faces (K : Set E) (finrank ℝ E) ↔ F = K := by
-  have := FiniteDimensional.of_isCompact_of_nonempty_interior ℝ K.isCompact hK
-  have hdim : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
-    rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ E E
+end NormedSpace
+
+/-! ### Faces, incidence and normal tessellations in `ℝ^d` -/
+
+section Euclidean
+
+variable {d : ℕ}
+
+local notation "𝔼 " d:max => EuclideanSpace ℝ (Fin d)
+
+variable {T : Set (NonemptyCompacts (𝔼 d))} {F K : NonemptyCompacts (𝔼 d)} {S : Set (𝔼 d)} {k : ℕ}
+  {x : 𝔼 d}
+
+/-- The **`k`-faces** of a set `S`, in particular of a convex set: its nonempty compact exposed
+subsets whose affine hull has dimension `k`. -/
+def faces (S : Set (𝔼 d)) (k : ℕ) : Set (NonemptyCompacts (𝔼 d)) :=
+  {F | IsExposed ℝ S (F : Set (𝔼 d)) ∧ finrank ℝ (vectorSpan ℝ (F : Set (𝔼 d))) = k}
+
+/-- A nonempty compact set is a `k`-face of `S` exactly when it is an exposed subset of `S` whose
+affine hull has dimension `k`. -/
+@[simp]
+theorem mem_faces :
+    F ∈ faces S k ↔
+      IsExposed ℝ S (F : Set (𝔼 d)) ∧ finrank ℝ (vectorSpan ℝ (F : Set (𝔼 d))) = k := Iff.rfl
+
+/-- The **`k`-faces** of a tessellation: the `k`-faces of its cells. -/
+def tessFaces (T : Set (NonemptyCompacts (𝔼 d))) (k : ℕ) : Set (NonemptyCompacts (𝔼 d)) :=
+  {F | ∃ K ∈ T, F ∈ faces (K : Set (𝔼 d)) k}
+
+/-- A nonempty compact set is a `k`-face of `T` exactly when it is a `k`-face of a cell of `T`. -/
+@[simp]
+theorem mem_tessFaces : F ∈ tessFaces T k ↔ ∃ K ∈ T, F ∈ faces (K : Set (𝔼 d)) k := Iff.rfl
+
+/-- The number of `k`-faces of `T` incident with `F`: those containing `F` or contained in `F`. -/
+noncomputable def incidence (T : Set (NonemptyCompacts (𝔼 d))) (F : NonemptyCompacts (𝔼 d))
+    (k : ℕ) : ℕ∞ :=
+  {G | G ∈ tessFaces T k ∧ ((G : Set (𝔼 d)) ⊆ F ∨ (F : Set (𝔼 d)) ⊆ G)}.encard
+
+/-- The defining formula of the incidence number. -/
+theorem incidence_def (T : Set (NonemptyCompacts (𝔼 d))) (F : NonemptyCompacts (𝔼 d)) (k : ℕ) :
+    incidence T F k =
+      {G | G ∈ tessFaces T k ∧ ((G : Set (𝔼 d)) ⊆ F ∨ (F : Set (𝔼 d)) ⊆ G)}.encard :=
+  (rfl)
+
+/-- A set of cells in `ℝ^d` is **normal** when it is face-to-face and, for every `k ≤ d`, every
+`k`-face is incident with exactly `d - k + 1` faces of dimension `d`. For a tessellation these are
+the cells containing the `k`-face, see `TauCeti.IsTessellation.isNormal_iff`. -/
+def IsNormal (T : Set (NonemptyCompacts (𝔼 d))) : Prop :=
+  IsFaceToFace T ∧
+    ∀ k ≤ d, ∀ F ∈ tessFaces T k, incidence T F d = (d - k + 1 : ℕ)
+
+/-- The conditions that define a normal set of cells. -/
+theorem isNormal_def :
+    IsNormal T ↔ IsFaceToFace T ∧
+      ∀ k ≤ d, ∀ F ∈ tessFaces T k, incidence T F d = (d - k + 1 : ℕ) := Iff.rfl
+
+/-- A normal set of cells is face-to-face. -/
+theorem IsNormal.isFaceToFace (hT : IsNormal T) : IsFaceToFace T :=
+  (isNormal_def.1 hT).1
+
+/-- The faces of a translate are the translates of the faces. -/
+theorem shift_mem_faces_iff :
+    NonemptyCompacts.shift (x, F) ∈ faces (x +ᵥ (K : Set (𝔼 d))) k ↔
+      F ∈ faces (K : Set (𝔼 d)) k := by
+  have h (v : 𝔼 d) {A B : Set (𝔼 d)} (hAB : IsExposed ℝ A B) : IsExposed ℝ (v +ᵥ A) (v +ᵥ B) :=
+    hAB.image_continuousAffineEquiv (ContinuousAffineEquiv.constVAdd ℝ _ v)
+  have hspan :
+      vectorSpan ℝ (NonemptyCompacts.shift (x, F) : Set (𝔼 d)) = vectorSpan ℝ (F : Set (𝔼 d)) := by
+    rw [NonemptyCompacts.coe_shift_eq_vadd, vectorSpan_vadd]
+  rw [mem_faces, mem_faces, hspan, NonemptyCompacts.coe_shift_eq_vadd]
+  refine and_congr_left fun _ ↦ ⟨fun hF ↦ ?_, h x⟩
+  simpa only [neg_vadd_vadd] using h (-x) hF
+
+/-- Translating all cells preserves membership of the correspondingly translated face. -/
+theorem shift_mem_tessFaces_iff :
+    NonemptyCompacts.shift (x, F) ∈ tessFaces ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) k ↔
+      F ∈ tessFaces T k := by
+  simp only [mem_tessFaces, Set.exists_mem_image, NonemptyCompacts.coe_shift_eq_vadd,
+    shift_mem_faces_iff]
+
+/-- A nonempty compact set with nonempty interior in `ℝ^d` is its only `d`-face. -/
+theorem mem_faces_iff_eq (hK : (interior (K : Set (𝔼 d))).Nonempty) :
+    F ∈ faces (K : Set (𝔼 d)) d ↔ F = K := by
+  have hdim : finrank ℝ (vectorSpan ℝ (K : Set (𝔼 d))) = d := by
+    rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ _ _
       (affineSpan_eq_top_of_nonempty_interior (hK.mono (interior_mono (subset_convexHull ℝ _)))),
-      finrank_top]
+      finrank_top, finrank_euclideanSpace_fin]
   refine ⟨fun hF ↦ ?_, by rintro rfl; exact mem_faces.2 ⟨.refl _, hdim⟩⟩
   rw [mem_faces] at hF
   exact NonemptyCompacts.ext
@@ -340,21 +357,21 @@ theorem mem_faces_finrank_iff (hK : (interior (K : Set E)).Nonempty) :
 
 namespace IsTessellation
 
-/-- The full-dimensional faces of a tessellation are its cells. -/
-theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces T (finrank ℝ E) = T := by
+/-- The `d`-faces of a tessellation of `ℝ^d` are its cells. -/
+theorem tessFaces_eq_self (hT : IsTessellation T) : tessFaces T d = T := by
   ext F
   rw [mem_tessFaces]
   constructor
   · rintro ⟨K, hK, hF⟩
-    exact (mem_faces_finrank_iff (hT.nonempty_interior hK)).1 hF ▸ hK
-  · exact fun hF ↦ ⟨F, hF, (mem_faces_finrank_iff (hT.nonempty_interior hF)).2 rfl⟩
+    exact (mem_faces_iff_eq (hT.nonempty_interior hK)).1 hF ▸ hK
+  · exact fun hF ↦ ⟨F, hF, (mem_faces_iff_eq (hT.nonempty_interior hF)).2 rfl⟩
 
-/-- For a face `F` of a tessellation, the number of incident full-dimensional faces is the number of
+/-- For a face `F` of a tessellation of `ℝ^d`, the number of incident `d`-faces is the number of
 cells containing `F`. -/
-theorem incidence_finrank (hT : IsTessellation T) (hF : F ∈ tessFaces T k) :
-    incidence T F (finrank ℝ E) = {K ∈ T | (F : Set E) ⊆ K}.encard := by
+theorem incidence_eq_encard (hT : IsTessellation T) (hF : F ∈ tessFaces T k) :
+    incidence T F d = {K ∈ T | (F : Set (𝔼 d)) ⊆ K}.encard := by
   obtain ⟨K, hK, hFK⟩ := mem_tessFaces.1 hF
-  rw [incidence_def, hT.tessFaces_finrank]
+  rw [incidence_def, hT.tessFaces_eq_self]
   congr 1
   ext L
   refine and_congr_right fun hL ↦ ⟨fun h ↦ h.elim (fun hLF ↦ ?_) id, Or.inr⟩
@@ -362,18 +379,18 @@ theorem incidence_finrank (hT : IsTessellation T) (hF : F ∈ tessFaces T k) :
   have hFK' := (mem_faces.1 hFK).1.subset
   exact hT.eq_of_subset hL hK (hLF.trans hFK') ▸ hFK'
 
-/-- A tessellation of a space of dimension `d` is normal exactly when it is face-to-face and, for
-every `k ≤ d`, every `k`-face lies in exactly `d - k + 1` cells. -/
+/-- A tessellation of `ℝ^d` is normal exactly when it is face-to-face and, for every
+`k ≤ d`, every `k`-face lies in exactly `d - k + 1` cells. -/
 theorem isNormal_iff (hT : IsTessellation T) :
     IsNormal T ↔ IsFaceToFace T ∧
-      ∀ k ≤ finrank ℝ E, ∀ F ∈ tessFaces T k,
-        {K ∈ T | (F : Set E) ⊆ K}.encard = (finrank ℝ E - k + 1 : ℕ) := by
+      ∀ k ≤ d, ∀ F ∈ tessFaces T k,
+        {K ∈ T | (F : Set (𝔼 d)) ⊆ K}.encard = (d - k + 1 : ℕ) := by
   rw [isNormal_def]
   refine and_congr_right fun _ ↦ forall₄_congr fun k _ F hF ↦ ?_
-  rw [hT.incidence_finrank hF]
+  rw [hT.incidence_eq_encard hF]
 
 end IsTessellation
 
-end NormedSpace
+end Euclidean
 
 end TauCeti
