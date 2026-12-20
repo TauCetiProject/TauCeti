@@ -93,8 +93,10 @@ every Sobolev index
   sections unfolds to that of the realization, read through the regularity square.
 * `TauCeti.SeibergWitten.asdDeformationSmoothOrientation_eq_asdDeformationSmoothOrientation`: the
   canonical orientation on smooth sections does not depend on the Sobolev index.
-* `TauCeti.SeibergWitten.canonicalHomologyOrientation_eq_canonicalHomologyOrientation`: nor does
-  `h_can`.
+* `TauCeti.SeibergWitten.`
+  `asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation`,
+  `TauCeti.SeibergWitten.canonicalHomologyOrientation_eq_canonicalHomologyOrientation`: nor do the
+  canonical orientation on smooth forms and `h_can`.
 * `TauCeti.SeibergWitten.canonicalHomologyOrientation_eq_rayOfNeZero`: `h_can` is the ray of the
   image of any vector of the canonical orientation.
 * `TauCeti.SeibergWitten.canonicalHomologyOrientation_eq_map_abelianDeformationDeRhamDetLineEquiv`:
@@ -344,7 +346,8 @@ on smooth sections through the regularity square of the realization
 (`TauCeti.SeibergWitten.asdDeformationSmoothOrientation`) and carried to that of `δ₀` on smooth
 forms (`TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv`). It does not depend on the
 Sobolev index `s`
-(`TauCeti.SeibergWitten.asdDeformationSmoothOrientation_eq_asdDeformationSmoothOrientation`); its
+(`TauCeti.SeibergWitten.`
+`asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation`); its
 independence of the chart, trivialization, basis and cutoff data of the Sobolev spaces, which makes
 it Taubes's canonical orientation of `δ₀`, is not proved here. -/
 def asdDeformationFormCanonicalOrientation (s : ℝ) :
@@ -361,6 +364,17 @@ theorem asdDeformationFormCanonicalOrientation_def (s : ℝ) :
         (asdDeformationSmoothOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ
           s) :=
   (rfl)
+
+/-- **The canonical orientation of `δ₀` on smooth forms does not depend on the Sobolev index.** -/
+theorem asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation
+    (s u : ℝ) :
+    asdDeformationFormCanonicalOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ
+        hχφ s =
+      asdDeformationFormCanonicalOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ
+        hχφ u := by
+  rw [asdDeformationFormCanonicalOrientation_def, asdDeformationFormCanonicalOrientation_def,
+    asdDeformationSmoothOrientation_eq_asdDeformationSmoothOrientation o J hJo he ψ τ ρ hρ b hb he'
+      φ τ' χ hχ b' hb' hψ hρψ hφ hχφ s u]
 
 /-- **The canonical homology orientation `h_can`**: the canonical orientation of the
 determinant line of `δ₀` (`TauCeti.SeibergWitten.asdDeformationFormCanonicalOrientation`), the
@@ -393,9 +407,8 @@ theorem canonicalHomologyOrientation_eq_canonicalHomologyOrientation (s u : ℝ)
       canonicalHomologyOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ
         u := by
   rw [canonicalHomologyOrientation_def, canonicalHomologyOrientation_def,
-    asdDeformationFormCanonicalOrientation_def, asdDeformationFormCanonicalOrientation_def,
-    asdDeformationSmoothOrientation_eq_asdDeformationSmoothOrientation o J hJo he ψ τ ρ hρ b hb he'
-      φ τ' χ hχ b' hb' hψ hρψ hφ hχφ s u]
+    asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation o J hJo he ψ τ
+      ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ s u]
 
 /-- **`h_can` from a vector of the canonical orientation.** If a nonzero `z` in the determinant
 line of `δ₀` on smooth forms spans the canonical orientation, then `h_can` is the ray of its image

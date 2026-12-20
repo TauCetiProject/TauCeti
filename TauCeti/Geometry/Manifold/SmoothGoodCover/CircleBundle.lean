@@ -106,7 +106,10 @@ circle bundles up to smooth equivariant isomorphism
 (`TauCeti.circleBundleTransitionClass_eq_iff_exists_equivariant`). Every class of `H²(M; ℤ)` is
 the transition class of a smooth circle-valued cocycle on any given good cover
 (`TauCeti.SmoothGoodCover.`
-`cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_bijective`), and pulling a
+`cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_bijective`). Restricting a
+cocycle to a refining good cover does not change its class
+(`TauCeti.SmoothGoodCover.`
+`cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine`), and pulling a
 cocycle back along a smooth map pulls its class back in singular cohomology
 (`TauCeti.SmoothGoodCover.`
 `cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine_comap`).
@@ -556,6 +559,22 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
     (HomologicalComplex.homologyMap_comp p₃ (CategoryTheory.cechComplexMap _ φ) 1) _).symm
 
 /-! ### Transition classes in singular cohomology -/
+
+variable {C} in
+/-- **Transition classes in singular cohomology commute with refinement.** For a refinement `φ` of
+a smooth good cover `C` by a smooth good cover `C'`, the singular class in `H²(M; ℤ)` of the
+transition class of a cocycle on `C` is that of its restriction to `C'`. -/
+theorem cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine
+    {C' : SmoothGoodCover IM (M := M)}
+    (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _ C.openSet)
+    (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    (C'.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom
+        (C'.transitionClass (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) x)) =
+      (C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom (C.transitionClass x) := by
+  rw [transitionClass_refine φ x]
+  exact ConcreteCategory.congr_hom
+    (homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom φ ℤ 2)
+    (C.transitionClass x)
 
 variable {C} in
 /-- **Transition classes in singular cohomology are natural under smooth pullback.** Let
