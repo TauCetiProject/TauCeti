@@ -17,7 +17,7 @@ The source action on coefficients is the pullback of the target action along `v`
 ## Main results
 
 * `MonoidHom.wordMap_comp` proves contravariant functoriality.
-* `MonoidHom.wordMap_smul` proves compatibility with gauge transformations.
+* `MonoidHom.wordMap_freeGroupEquiv_smul` proves compatibility with gauge transformations.
 * `MonoidHom.wordMap_comp_left` proves compatibility with equivariant coefficient maps.
 
 ## References
@@ -74,7 +74,8 @@ theorem wordMap_freeGroupEquiv (v : FreeGroup J →* FreeGroup I) (c : CrossedCo
   rw [wordMap, ofFreeGroup_freeGroupEquiv]
 
 /-- Word substitution intertwines the gauge actions. -/
-theorem wordMap_smul (v : FreeGroup J →* FreeGroup I) (h : H) (c : CrossedCocycle α) :
+theorem wordMap_freeGroupEquiv_smul (v : FreeGroup J →* FreeGroup I) (h : H)
+    (c : CrossedCocycle α) :
     wordMap α v (freeGroupEquiv (h • c)) = freeGroupEquiv (h • c.comap v) := by
   rw [wordMap_freeGroupEquiv, comap_smul]
 
