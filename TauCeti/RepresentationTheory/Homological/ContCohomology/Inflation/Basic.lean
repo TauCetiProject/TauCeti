@@ -246,7 +246,7 @@ theorem explicitRes1_comp_explicitInfl1 :
   refine AddMonoidHom.ext fun x => ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.comp_apply, explicitInfl1_mk, explicitRes1_mk, AddMonoidHom.zero_apply,
+    rw [AddMonoidHom.comp_apply, explicitInfl1_mk, explicitRes1_mk, zero_apply,
       H1pi_eq_zero_iff, mem_B1_iff]
     refine ⟨0, fun n => ?_⟩
     rw [cocyclesMap1_apply, cocyclesMap1_apply]
@@ -445,7 +445,7 @@ theorem explicitRes2_comp_explicitInfl2 :
   refine AddMonoidHom.ext fun x => ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.comp_apply, explicitInfl2_mk, explicitRes2_mk, AddMonoidHom.zero_apply,
+    rw [AddMonoidHom.comp_apply, explicitInfl2_mk, explicitRes2_mk, zero_apply,
       H2pi_eq_zero_iff, mem_B2_iff']
     set m₀ : FixedPoints.addSubgroup N M :=
       (c : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (1, 1) with hm₀

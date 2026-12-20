@@ -71,7 +71,7 @@ theorem sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub (w : D.levelPrimePlac
   have hz : z.val ^ (D.N - 1) ∈ K :=
     (D.integralScalar_scalingGenerator_pow_mem_rowUnitaryLevel_iff i w _).mpr dvd_rfl
   have hT : T ^ (D.N - 1) = 1 := by
-    simpa only [MonoidHom.one_apply, one_smul] using
+    simpa only [one_apply, one_smul] using
       V.algebraicModularFormsOfLevelCentralizerAction_pow_eq_smul ρ 1 z hz
   have hrange := Module.End.range_one_sub_eq_ker_geom_sum (M := ↥F) T hn hT
   rw [← LinearMap.mem_ker, ← hrange, LinearMap.mem_range]

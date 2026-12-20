@@ -281,8 +281,8 @@ def equivMonoidHom : CrossedCocycle (1 : Γ →* MulAut H) ≃ (Γ →* H) where
   toFun c :=
     { toFun := c
       map_one' := c.apply_one
-      map_mul' γ δ := by rw [c.apply_mul, MonoidHom.one_apply, MulAut.one_apply] }
-  invFun f := ⟨f, fun γ δ ↦ by rw [map_mul, MonoidHom.one_apply, MulAut.one_apply]⟩
+      map_mul' γ δ := by rw [c.apply_mul, _root_.one_apply, MulAut.one_apply] }
+  invFun f := ⟨f, fun γ δ ↦ by rw [map_mul, _root_.one_apply, MulAut.one_apply]⟩
   left_inv c := ext fun _ ↦ by simp only [coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
   right_inv f := MonoidHom.ext fun _ ↦ by simp only [coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
 

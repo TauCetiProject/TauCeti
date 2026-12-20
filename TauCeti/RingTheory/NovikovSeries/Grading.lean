@@ -522,12 +522,12 @@ theorem forall_finite_image_support_iff [IsAddTorsionFree ι] :
   refine or_congr_right ⟨fun hδ => AddMonoidHom.ext fun C => ?_, fun hδ => ?_⟩
   · -- A class `C` of nonzero degree has the infinitely many distinct multiples `n δ(C)` as degrees.
     by_contra hC
-    rw [AddMonoidHom.zero_apply] at hC
+    rw [_root_.zero_apply] at hC
     refine (infinite_range_of_injective (IsAddTorsionFree.nsmul_left_injective hC)).mono ?_ hδ
     rintro _ ⟨n, rfl⟩
     exact ⟨n • C, map_nsmul δ n C⟩
   · subst hδ
-    exact (finite_singleton 0).subset (by simp [subset_def])
+    exact (finite_singleton 0).subset (by simp)
 
 /-- **Criterion for an internally graded Novikov ring.** For an additive degree with values in a
 torsion-free cancellative monoid and nontrivial coefficients, the Novikov series form the internal

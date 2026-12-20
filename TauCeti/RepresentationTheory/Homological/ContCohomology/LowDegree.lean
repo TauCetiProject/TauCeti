@@ -300,7 +300,7 @@ theorem d1_comp_d0 : (d1 G M).comp (d0 G M) = 0 := by
   refine AddMonoidHom.ext fun m => funext fun q => ?_
   obtain ⟨g, h⟩ := q
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, d1_apply, d0_apply,
-    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, ← smul_assoc, smul_eq_mul]
+    zero_apply, Pi.zero_apply, smul_sub, ← smul_assoc, smul_eq_mul]
   abel
 
 variable {G M}
@@ -324,7 +324,7 @@ theorem d2_comp_d1 : (d2 G M).comp (d1 G M) = 0 := by
   refine AddMonoidHom.ext fun f => funext fun q => ?_
   obtain ⟨g, h, j⟩ := q
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, d2_apply, d1_apply,
-    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, smul_add, ← smul_assoc, smul_eq_mul,
+    zero_apply, Pi.zero_apply, smul_sub, smul_add, ← smul_assoc, smul_eq_mul,
     mul_assoc]
   abel
 
