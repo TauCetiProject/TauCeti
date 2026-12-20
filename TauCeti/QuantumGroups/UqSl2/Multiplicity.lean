@@ -74,7 +74,7 @@ noncomputable def linearMapEquivPiLinearMapLadderModule (hq : IsGenericQuantumPa
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
   have (p : ℕ × ℤˣ) :=
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
   linearMapEquivPiLinearMap ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
@@ -101,7 +101,7 @@ theorem linearMapEquivPiLinearMapLadderModule_symm_apply_apply (hq : IsGenericQu
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
   have (p : ℕ × ℤˣ) :=
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
   exact linearMapEquivPiLinearMap_symm_apply_apply ℂ
     (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
@@ -156,7 +156,7 @@ theorem nonempty_end_algEquiv_pi_matrix_ladderModule (hq : IsGenericQuantumParam
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
   have (p : ℕ × ℤˣ) :=
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
   exact nonempty_end_algEquiv_pi_matrix ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
@@ -176,7 +176,7 @@ theorem finrank_linearMap_eq_finsum_ladderModule (hq : IsGenericQuantumParameter
   have := isSemisimpleModule_of_finiteDimensional hq (V := V)
   have (p : ℕ × ℤˣ) :=
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
   exact finrank_linearMap_eq_finsum ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))

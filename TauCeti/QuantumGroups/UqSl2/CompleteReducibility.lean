@@ -125,7 +125,7 @@ private theorem isSemisimpleModule_of_casimirBlock_casimirScalar_eq_top :
       (f_pow_smul_eq_zero_of_e_smul_eq_zero hq w.property (hE w w.property)))
   have : IsSimpleModule (UqSl2 q) (LadderModule q m ε) :=
     LadderModule.isSimpleModule
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
   refine isSemisimpleModule_of_isSemisimpleModule_submodule'
     (p := L) (fun w => IsSemisimpleModule.range _) ?_
   exact eq_top_of_genWeightSpace_le_of_casimirBlock_eq_top hq hc fun w hw =>

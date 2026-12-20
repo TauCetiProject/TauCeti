@@ -332,13 +332,6 @@ theorem quantumInteger_ne_zero {q : K} (hq : IsGenericQuantumParameter q) {r : �
   rw [ne_eq, quantumInteger_eq_zero_iff hq.ne_zero]
   exact fun h => hr (by have := hq.zpow_injective (h.trans (zpow_zero q).symm); omega)
 
-/-- Genericity supplies the finite quantum-integer nonvanishing condition in every degree. -/
-theorem IsGenericQuantumParameter.quantumInteger_ne_zero_of_le {q : K}
-    (hq : IsGenericQuantumParameter q) (m : ℕ) :
-    ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0 := by
-  intro r hr _
-  exact quantumInteger_ne_zero hq (ne_of_gt hr)
-
 section Map
 
 variable {L F : Type*} [Field L] [FunLike F K L] [RingHomClass F K L]

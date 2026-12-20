@@ -371,9 +371,9 @@ private theorem vec_mem_of_smul_mem {N : Submodule (UqSl2 q) (LadderModule q m �
     (hc : c ≠ 0) {j : ℤ} (h : c • vec q m ε j ∈ N) : vec q m ε j ∈ N :=
   (Submodule.smul_mem_iff (N.restrictScalars ℂ) hc).mp h
 
-/-- If `[1]_q` through `[m]_q` are nonzero, every nonzero vector of `L_m^ε` generates it. -/
+/-- If `quantumFactorial q m ≠ 0`, every nonzero vector of `L_m^ε` generates it. -/
 private theorem span_singleton_eq_top
-    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+    (hq : quantumFactorial q m ≠ 0)
     {x : LadderModule q m ε} (hx : x ≠ 0) : Submodule.span (UqSl2 q) {x} = ⊤ := by
   set N := Submodule.span (UqSl2 q) {x}
   -- Let `j₀` be the largest index of a nonzero coordinate of `x`.
@@ -381,6 +381,7 @@ private theorem span_singleton_eq_top
     rw [Finsupp.support_nonempty_iff, Ne, LinearEquiv.map_eq_zero_iff]
     exact hx
   set j₀ := ((basis q m ε).repr x).support.max' hs
+  have hj₀ : (j₀ : ℕ) ≤ m := Nat.le_of_lt_succ j₀.isLt
   -- Then `E ^ j₀ • x` is a nonzero multiple of `v₀`.
   have hv₀ : vec q m ε 0 ∈ N := by
     have hmem : e q ^ (j₀ : ℕ) • x ∈ N := N.smul_mem _ (Submodule.mem_span_singleton_self x)
@@ -392,7 +393,10 @@ private theorem span_singleton_eq_top
       · apply Finset.prod_ne_zero_iff.mpr
         intro i hi
         have hi := Finset.mem_range.mp hi
-        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero) (hq _ (by omega) (by omega))
+        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero) (by
+          simpa only [Nat.cast_add, Nat.cast_sub hj₀] using
+            quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero
+              (quantumFactorial_ne_zero_of_le (m := m - (j₀ : ℕ) + i + 1) (by omega) hq))
     · intro i _ hi
       by_cases his : i ∈ ((basis q m ε).repr x).support
       · have hlt : i < j₀ := lt_of_le_of_ne (Finset.le_max' _ i his) hi
@@ -405,15 +409,16 @@ private theorem span_singleton_eq_top
     have hmem : f q ^ (i : ℕ) • vec q m ε 0 ∈ N := N.smul_mem _ hv₀
     rw [f_pow_smul_vec, zero_add] at hmem
     rw [← vec_coe]
-    exact vec_mem_of_smul_mem (Finset.prod_ne_zero_iff.mpr fun l hl =>
-      hq _ (by omega) (by have hlt := Finset.mem_range.mp hl; omega)) hmem
+    simp only [zero_add] at hmem
+    rw [← quantumFactorial_def] at hmem
+    exact vec_mem_of_smul_mem (quantumFactorial_ne_zero_of_le (by omega) hq) hmem
   rw [Submodule.eq_top_iff']
   intro z
   rw [← (basis q m ε).sum_repr z]
   exact N.sum_mem fun i _ => N.smul_of_tower_mem _ (hbasis i)
 
-/-- If `[1]_q` through `[m]_q` are nonzero, the signed ladder module `L_m^ε` is simple. -/
-theorem isSimpleModule (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) :
+/-- If `quantumFactorial q m ≠ 0`, the signed ladder module `L_m^ε` is simple. -/
+theorem isSimpleModule (hq : quantumFactorial q m ≠ 0) :
     IsSimpleModule (UqSl2 q) (LadderModule q m ε) := by
   have : Nontrivial (LadderModule q m ε) := nontrivial_of_ne _ _ ((basis q m ε).ne_zero 0)
   refine isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨this, fun x hx z => ?_⟩
@@ -422,9 +427,9 @@ theorem isSimpleModule (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q
     exact Submodule.mem_top
   exact Submodule.mem_span_singleton.mp hz
 
-/-- If `[1]_q` through `[m]_q` are nonzero, a module map out of `L_m^ε` is determined by
+/-- If `quantumFactorial q m ≠ 0`, a module map out of `L_m^ε` is determined by
 its value at the highest vector `v₀`. -/
-theorem hom_ext (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+theorem hom_ext (hq : quantumFactorial q m ≠ 0)
     {V : Type*} [AddCommMonoid V]
     [Module (UqSl2 q) V] {φ ψ : LadderModule q m ε →ₗ[UqSl2 q] V}
     (h : φ (vec q m ε 0) = ψ (vec q m ε 0)) : φ = ψ := by
@@ -565,20 +570,24 @@ private theorem e_coordinate (x : LadderModule q m ε) (i : Fin (m + 1)) (hi : i
     simp only [ite_eq_right h, mul_zero]
   · simp
 
-/-- Under finite quantum-integer nonvanishing, the kernel of E is the highest-weight line. -/
+/-- Under quantum-factorial nonvanishing, the kernel of E is the highest-weight line. -/
 theorem e_smul_eq_zero_iff
-    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+    (hq : quantumFactorial q m ≠ 0)
     (x : LadderModule q m ε) :
     e q • x = 0 ↔ x = (basis q m ε).repr x 0 • basis q m ε 0 := by
   constructor
   · intro he
     have hz (i : Fin (m + 1)) (hi : i ≠ 0) : (basis q m ε).repr x i = 0 := by
       have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      have him : (i : ℕ) ≤ m := Nat.le_of_lt_succ i.isLt
       have h := e_coordinate x i hi
       rw [he, map_zero] at h
       simp only [FunLike.coe_zero, Pi.zero_apply] at h
       exact (mul_eq_zero.mp h.symm).resolve_right
-        (mul_ne_zero (by exact_mod_cast ε.ne_zero) (hq _ (by omega) (by omega)))
+        (mul_ne_zero (by exact_mod_cast ε.ne_zero) (by
+          simpa only [Nat.cast_sub him] using
+            quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero
+              (quantumFactorial_ne_zero_of_le (m := m - (i : ℕ) + 1) (by omega) hq)))
     apply (basis q m ε).repr.injective
     ext i
     by_cases hi : i = 0
@@ -625,7 +634,7 @@ include hq in
 /-- The map induced by a nonzero vector is injective. -/
 theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :=
   have := isSimpleModule (m := m) (ε := ε)
-    (hq.quantumInteger_ne_zero_of_le _)
+    (quantumFactorial_ne_zero hq _)
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 
@@ -650,10 +659,10 @@ theorem apply_eq_basis_repr_zero_smul
 
 /-! ### Schur's lemma and pairwise non-isomorphism -/
 
-/-- If `[1]_q` through `[m]_q` are nonzero, every `UqSl2 q`-endomorphism of `L_m^ε`
+/-- If `quantumFactorial q m ≠ 0`, every `UqSl2 q`-endomorphism of `L_m^ε`
 is multiplication by a unique complex scalar. -/
 theorem algebraMap_end_bijective
-    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) :
+    (hq : quantumFactorial q m ≠ 0) :
     Function.Bijective (algebraMap ℂ (Module.End (UqSl2 q) (LadderModule q m ε))) :=
   have := isSimpleModule (m := m) (ε := ε) hq
   IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ

@@ -204,8 +204,8 @@ theorem clebschGordanInclusion_projection_naturality (hq : IsGenericQuantumParam
 /-- If the quantum integers through each ladder degree are nonzero, the tensor product of
 endomorphisms of two signed ladders acts by the product of their Schur scalars. -/
 theorem tensorMap_apply_eq_schurScalar_smul
-    (hqm : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
-    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (hqm : quantumFactorial q m ≠ 0)
+    (hqn : quantumFactorial q n ≠ 0)
     (f : Module.End (UqSl2 q) (LadderModule q m ε))
     (g : Module.End (UqSl2 q) (LadderModule q n δ))
     (x : Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) :
@@ -248,8 +248,8 @@ theorem tensorMap_clebschGordanInclusion_vec (hq : IsGenericQuantumParameter q)
   rcases eq_and_eq_or_tensorMap_eq_zero hq f g with ⟨⟨rfl, rfl⟩, rfl, rfl⟩ | ⟨h0, hs0⟩
   · obtain rfl := Fin.ext hj
     exact tensorMap_apply_eq_schurScalar_smul
-      (hq.quantumInteger_ne_zero_of_le _)
-      (hq.quantumInteger_ne_zero_of_le _) f g _
+      (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _) f g _
   · simp [h0, hs0]
 
 /-- Naturality of the channel spectral projections
@@ -283,8 +283,8 @@ theorem clebschGordanProjection_tensorMap_inclusion_vec (hq : IsGenericQuantumPa
       (if (j : ℕ) = (j' : ℕ) then schurScalar f * schurScalar g else 0) • vec q _ _ l := by
   rcases eq_and_eq_or_tensorMap_eq_zero hq f g with ⟨⟨rfl, rfl⟩, rfl, rfl⟩ | ⟨h0, hs0⟩
   · rw [tensorMap_apply_eq_schurScalar_smul
-      (hq.quantumInteger_ne_zero_of_le _)
-      (hq.quantumInteger_ne_zero_of_le _) f g,
+      (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _) f g,
       LinearMap.map_smul_of_tower]
     by_cases hj : j = j'
     · subst hj; simp

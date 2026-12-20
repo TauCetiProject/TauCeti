@@ -150,7 +150,7 @@ noncomputable def ladderModuleTensorHomEquiv (hq : IsGenericQuantumParameter q)
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
   have (p : ℕ × ℤˣ) :=
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
   directSumIsotypicTensorEquiv ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))

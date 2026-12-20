@@ -107,8 +107,8 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_vec (hq : IsGenericQuantumPara
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) y := by
   rw [dualEquiv_ladderTensorDualEquiv_inclusion,
-    apply_vec_eq_schurScalar_smul (hq.quantumInteger_ne_zero_of_le _)
-      (hq.quantumInteger_ne_zero_of_le _),
+    apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _),
     map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 
@@ -143,8 +143,8 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_projection
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) (clebschGordanProjection hq j y) := by
   rw [dualEquiv_ladderTensorDualEquiv_inclusion_eq_projection hq i j hij,
-    apply_vec_eq_schurScalar_smul (hq.quantumInteger_ne_zero_of_le _)
-      (hq.quantumInteger_ne_zero_of_le _),
+    apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _),
       map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 

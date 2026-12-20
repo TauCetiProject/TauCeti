@@ -46,9 +46,9 @@ highest weights or signs vanishes. -/
 theorem hom_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ n ∨ ε ≠ δ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : f = 0 := by
   have := isSimpleModule (m := m) (ε := ε)
-    (hq.quantumInteger_ne_zero_of_le m)
+    (quantumFactorial_ne_zero hq m)
   have := isSimpleModule (m := n) (ε := δ)
-    (hq.quantumInteger_ne_zero_of_le n)
+    (quantumFactorial_ne_zero hq n)
   exact hom_eq_zero_of_isEmpty_linearEquiv (isEmpty_linearEquiv_of_ne hq h) f
 
 /-- The scalar attached to a `UqSl2 q`-linear map `L_m^ε → L_n^δ`, extracted as the `v₀`
@@ -58,18 +58,12 @@ def schurScalar (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : 
 
 /-- A finite nonvanishing condition on the target determines the image of the highest vector. -/
 theorem apply_vec_zero_eq_schurScalar_smul
-    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (hqn : quantumFactorial q n ≠ 0)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
     f (vec q m ε 0) = schurScalar f • vec q n δ 0 := by
   have h0 := (e_smul_eq_zero_iff hqn (f (vec q m ε 0))).mp (by rw [← f.map_smul]; simp)
   rw [← vec_coe (0 : Fin (n + 1))] at h0
   simpa only [Fin.val_zero, Nat.cast_zero, schurScalar] using h0
-
-/-- The Schur scalar is the highest coordinate of the image of the highest vector. -/
-theorem schurScalar_eq_repr_apply_vec_zero
-    (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
-    schurScalar f = (basis q n δ).repr (f (vec q m ε 0)) 0 :=
-  (rfl)
 
 /-- The zero intertwiner has Schur scalar zero. -/
 @[simp] theorem schurScalar_zero :
@@ -121,10 +115,10 @@ theorem schurScalar_eq_of_apply_vec_zero
   (schurScalar_eq_of_apply_vec_zero
     ((endAlgEquivSelfOfIsSimpleModule_smul f (vec q m ε 0)).symm)).symm
 
-/-- With nonvanishing quantum integers through the degree, every endomorphism acts by its
+/-- With a nonzero quantum factorial through the degree, every endomorphism acts by its
 Schur scalar. -/
 theorem apply_eq_schurScalar_smul
-    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+    (hq : quantumFactorial q m ≠ 0)
     (f : Module.End (UqSl2 q) (LadderModule q m ε)) (x : LadderModule q m ε) :
     f x = schurScalar f • x := by
   have := isSimpleModule (m := m) (ε := ε) hq
@@ -135,11 +129,11 @@ theorem schurScalar_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ 
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : schurScalar f = 0 := by
   rw [hom_eq_zero_of_ne hq h f, schurScalar_zero]
 
-/-- With nonvanishing quantum integers through both degrees, an intertwiner preserves every
+/-- With nonzero quantum factorials through both degrees, an intertwiner preserves every
 normalized ladder vector up to its Schur scalar. -/
 theorem apply_vec_eq_schurScalar_smul
-    (hqm : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
-    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (hqm : quantumFactorial q m ≠ 0)
+    (hqn : quantumFactorial q n ≠ 0)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) (j : ℤ) :
     f (vec q m ε j) = schurScalar f • vec q n δ j := by
   have h0 := apply_vec_zero_eq_schurScalar_smul hqn f
@@ -152,22 +146,17 @@ theorem apply_vec_eq_schurScalar_smul
   | ofNat j =>
       simp only [Int.ofNat_eq_natCast]
       by_cases hj : j ≤ max m n
-      · have hP : (∏ i ∈ Finset.range j, quantumInteger q ((i : ℤ) + 1)) ≠ 0 := by
-          apply Finset.prod_ne_zero_iff.mpr
-          intro i hi
-          have hi' := Finset.mem_range.mp hi
-          by_cases him : (i : ℤ) + 1 ≤ m
-          · exact hqm _ (by omega) him
-          · exact hqn _ (by omega) (by omega)
+      · have hP : quantumFactorial q j ≠ 0 :=
+          (le_max_iff.mp hj).elim (fun h => quantumFactorial_ne_zero_of_le h hqm)
+            (fun h => quantumFactorial_ne_zero_of_le h hqn)
         have h := f.map_smul (TauCeti.UqSl2.f q ^ j) (vec q m ε 0)
-        rw [f_pow_smul_vec, zero_add, f.map_smul_of_tower, h0,
-          smul_comm (TauCeti.UqSl2.f q ^ j), f_pow_smul_vec, zero_add,
-          smul_smul, mul_comm, ← smul_smul] at h
+        rw [f_pow_smul_vec] at h
         simp only [zero_add] at h
-        have h' := congrArg
-          (fun x : LadderModule q n δ =>
-            (∏ i ∈ Finset.range j, quantumInteger q ((i : ℤ) + 1))⁻¹ • x) h
-        simpa only [smul_smul, ← mul_assoc, inv_mul_cancel₀ hP, one_mul, one_smul] using h'
+        rw [← quantumFactorial_def, f.map_smul_of_tower, h0,
+          smul_comm (TauCeti.UqSl2.f q ^ j), f_pow_smul_vec] at h
+        simp only [zero_add] at h
+        rw [← quantumFactorial_def, smul_comm (schurScalar f)] at h
+        exact smul_right_injective _ hP h
       · have hjm : m < j := lt_of_le_of_lt (le_max_left m n) (Nat.lt_of_not_ge hj)
         have hjn : n < j := lt_of_le_of_lt (le_max_right m n) (Nat.lt_of_not_ge hj)
         rw [vec_eq_zero_of_lt (q := q) (m := m) (ε := ε) (j := (j : ℤ))
@@ -175,16 +164,16 @@ theorem apply_vec_eq_schurScalar_smul
           vec_eq_zero_of_lt (q := q) (m := n) (ε := δ) (j := (j : ℤ))
             (by exact_mod_cast hjn), smul_zero]
 
-/-- With nonvanishing quantum integers through the middle degree, `schurScalar` is
+/-- With a nonzero quantum factorial through the middle degree, `schurScalar` is
 multiplicative under composition of signed ladder intertwiners. -/
 @[simp] theorem schurScalar_comp {p : ℕ} {ζ : ℤˣ}
-    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (hqn : quantumFactorial q n ≠ 0)
     (g : LadderModule q n δ →ₗ[UqSl2 q] LadderModule q p ζ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
     schurScalar (g.comp f) = schurScalar g * schurScalar f := by
-  rw [schurScalar_eq_repr_apply_vec_zero, LinearMap.comp_apply,
-    apply_vec_zero_eq_schurScalar_smul hqn f, g.map_smul_of_tower,
-    map_smul, smul_apply, smul_eq_mul, ← schurScalar_eq_repr_apply_vec_zero]
-  exact mul_comm _ _
+  conv_lhs => simp only [schurScalar, LinearMap.comp_apply]
+  rw [apply_vec_zero_eq_schurScalar_smul hqn f, g.map_smul_of_tower,
+    map_smul, smul_apply, smul_eq_mul]
+  exact mul_comm (schurScalar f) (schurScalar g)
 
 end TauCeti.UqSl2.LadderModule

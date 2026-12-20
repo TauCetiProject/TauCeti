@@ -312,11 +312,11 @@ theorem finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub
   obtain ⟨n, m', ε', ⟨e''⟩⟩ := exists_linearEquiv_pi_ladderModule hq (V := V)
   have :=
     LadderModule.isSimpleModule
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
       (q := q) (m := m) (ε := ε)
   have (i : Fin n) :=
     LadderModule.isSimpleModule
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
       (q := q) (m := m' i) (ε := ε' i)
   rw [finrank_linearMap_eq_natCard_of_linearEquiv_pi (k := ℂ) e'', formalCharacter_congr e'',
     formalCharacter_pi, MonoidAlgebra.coeff_sum, sum_apply, sum_apply,
@@ -338,7 +338,7 @@ theorem nonempty_linearEquiv_iff_formalCharacter_eq (hq : IsGenericQuantumParame
     exact_mod_cast hV
   have (p : ℕ × ℤˣ) :=
     LadderModule.isSimpleModule
-      (hq.quantumInteger_ne_zero_of_le _)
+      (quantumFactorial_ne_zero hq _)
       (q := q) (m := p.1) (ε := p.2)
   -- A space of `UqSl2 q`-linear maps embeds in the finite-dimensional space of linear maps.
   have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
