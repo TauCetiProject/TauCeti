@@ -14,8 +14,9 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 # The cohomology class of an extension of comodules
 
 Let `H` be a commutative Hopf algebra over `R`, flat over `R`, for example the coordinate ring of
-an affine group scheme `G`. Let `0 → V → M → W → 0` be a short exact sequence of `H`-comodules, with
-`W` finite and projective over `R`. The functor `Hom_R(W, -)` is exact, so the sequence
+a flat affine group scheme `G` over `R`. Let `0 → V → M → W → 0` be a short exact sequence of
+`H`-comodules with `W` finite and projective over `R`. The functor `Hom_R(W, -)` is exact,
+so the sequence
 `0 → Hom_R(W, V) → Hom_R(W, M) → Hom_R(W, W) → 0` of comodules is exact. The image of the identity
 of `W` under the connecting map is a class in `H¹(H, Hom_R(W, V))`. This file proves that the
 extension splits if and only if this class is zero.

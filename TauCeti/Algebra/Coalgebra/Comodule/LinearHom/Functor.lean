@@ -54,7 +54,7 @@ noncomputable def linearHomFunctor (W : ComoduleCat.{u, v, w} R H) [Module.Finit
 
 variable (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W] [Module.Projective R W]
 
-/-- The carrier of the internal Hom functor. -/
+/-- The carrier of the linear Hom functor. -/
 @[simp]
 theorem linearHomFunctor_obj (V : ComoduleCat.{u, v, x} R H) :
     (linearHomFunctor W).obj V = of R H (W →ₗ[R] V) := (rfl)
