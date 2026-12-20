@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
-public import TauCeti.AlgebraicGeometry.Sites.Etale.GaloisDescent
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Descent
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Whiskering
 import TauCeti.RingTheory.Etale.Torsor.Basic
