@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
-public import Mathlib.Algebra.Module.LinearMap.Index
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Three points in the projective plane becoming collinear
@@ -39,17 +39,22 @@ def coeffEquiv (R : Type u) [CommRing R] : H₀(R) ≃ₗ[R] (Fin 3 → R) :=
   (cohomologyZeroTwistingSheafLinearEquiv 1 (Pi.basisFun R (Fin 3))).trans
     (homogeneousSubmoduleOneEquiv R (Fin 3 → R))
 
-@[simp]
 theorem coeffEquiv_apply (x : H₀(R)) :
     coeffEquiv R x = homogeneousSubmoduleOneEquiv R (Fin 3 → R)
       (cohomologyZeroTwistingSheafLinearEquiv 1 (Pi.basisFun R (Fin 3)) x) :=
   LinearEquiv.trans_apply _
 
-@[simp]
 theorem coeffEquiv_symm_apply (x : Fin 3 → R) :
     (coeffEquiv R).symm x = (cohomologyZeroTwistingSheafLinearEquiv 1
       (Pi.basisFun R (Fin 3))).symm ((homogeneousSubmoduleOneEquiv R (Fin 3 → R)).symm x) := by
   rw [coeffEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply]
+
+/-- The coefficients recover the degree-one form corresponding to the section. -/
+@[simp]
+theorem ι_coeffEquiv_apply (x : H₀(R)) :
+    SymmetricAlgebra.ι R (Fin 3 → R) (coeffEquiv R x) =
+      (cohomologyZeroTwistingSheafLinearEquiv 1 (Pi.basisFun R (Fin 3)) x).val := by
+  rw [coeffEquiv_apply, ι_homogeneousSubmoduleOneEquiv_apply]
 
 /-- Evaluation of a linear form at `(1,0,0)`, `(0,1,0)` and `(1,1,t)`. -/
 def evaluation (t : R) : (Fin 3 → R) →ₗ[R] (Fin 3 → R) where
@@ -69,9 +74,7 @@ theorem evaluation_apply (t : R) (x : Fin 3 → R) :
 @[simp high]
 theorem mem_ker_evaluation_iff (t : R) (x : Fin 3 → R) :
     x ∈ LinearMap.ker (evaluation t) ↔ x 0 = 0 ∧ x 1 = 0 ∧ t * x 2 = 0 := by
-  rw [LinearMap.mem_ker, evaluation_apply, funext_iff, Fin.forall_fin_succ]
-  simp [Fin.forall_fin_succ]
-  grind
+  simp +contextual [LinearMap.mem_ker, funext_iff, Fin.forall_fin_succ]
 
 /-- The obstruction to interpolation is the discrepancy of the third value modulo `t`. -/
 theorem mem_range_evaluation_iff (t : R) (y : Fin 3 → R) :
@@ -125,14 +128,11 @@ theorem finrank_ker_evaluation [DecidableEq K] (t : K) :
     rw [(kerEvaluationZeroEquiv K).finrank_eq, Module.finrank_self]
   · rw [ker_evaluation_eq_bot (IsRegular.of_ne_zero ht).left, finrank_bot]
 
-/-- The two-term evaluation complex has Euler characteristic zero on every fibre. -/
-theorem finrank_quotient_range_evaluation_eq_finrank_ker (t : K) :
+/-- The cokernel jumps in dimension at the same parameter as the kernel. -/
+theorem finrank_quotient_range_evaluation [DecidableEq K] (t : K) :
     Module.finrank K ((Fin 3 → K) ⧸ LinearMap.range (evaluation t)) =
-      Module.finrank K (LinearMap.ker (evaluation t)) := by
-  have h : (evaluation t).index = 0 := by
-    rw [LinearMap.index_eq_of_finiteDimensional, sub_self]
-  rw [LinearMap.index_eq_finrank_sub, sub_eq_zero, Nat.cast_inj] at h
-  exact h.symm
+      if t = 0 then 1 else 0 := by
+  rw [LinearMap.finrank_quotient_range_eq_finrank_ker, finrank_ker_evaluation]
 
 /-- The submodule of global sections of `𝒪(1)` whose forms vanish on all three points. -/
 def vanishingSections (t : R) : Submodule R H₀(R) :=
@@ -147,23 +147,17 @@ theorem mem_vanishingSections_iff (t : R) (x : H₀(R)) :
 /-- Passing to coefficients identifies the vanishing sections with the evaluation kernel. -/
 def vanishingSectionsEquiv (t : R) :
     vanishingSections t ≃ₗ[R] LinearMap.ker (evaluation t) :=
-  Submodule.comap_equiv_self_of_inj_of_le (p := LinearMap.ker (evaluation t))
-    (f := (coeffEquiv R).toLinearMap)
-    (coeffEquiv R).injective (by rw [LinearEquiv.range]; exact le_top)
+  (coeffEquiv R).ofSubmodule' (LinearMap.ker (evaluation t))
 
 @[simp]
 theorem vanishingSectionsEquiv_apply (t : R) (x : vanishingSections t) :
-    (vanishingSectionsEquiv t x).val = coeffEquiv R x.val := by
-  -- The comap equivalence uses LinearEquiv.ofBijective on the codomain restriction
-  -- of the coefficient map composed with the subtype inclusion, so taking val forgets both.
-  rfl
+    (vanishingSectionsEquiv t x).val = coeffEquiv R x.val :=
+  LinearEquiv.ofSubmodule'_apply _ _ _
 
 @[simp]
 theorem vanishingSectionsEquiv_symm_apply (t : R) (x : LinearMap.ker (evaluation t)) :
-    ((vanishingSectionsEquiv t).symm x).val = (coeffEquiv R).symm x.val := by
-  apply (coeffEquiv R).injective
-  rw [← vanishingSectionsEquiv_apply t, LinearEquiv.apply_symm_apply,
-    LinearEquiv.apply_symm_apply]
+    ((vanishingSectionsEquiv t).symm x).val = (coeffEquiv R).symm x.val :=
+  LinearEquiv.ofSubmodule'_symm_apply _ _ _
 
 /-- The dimension of the global sections satisfying all three conditions on a field fibre. -/
 theorem finrank_vanishingSections [DecidableEq K] (t : K) :
@@ -180,12 +174,10 @@ theorem vanishingSections_X (R : Type u) [CommRing R] :
 cannot surject onto the fibre kernel. In particular this rules out surjectivity of the
 comparison induced by specializing coefficients. -/
 theorem not_surjective_tensor_vanishingSections_X_vanishingSections_zero
-    (R : Type u) [CommRing R] [Nontrivial R] :
-    letI := (evalRingHom (0 : R)).toAlgebra
-    ∀ f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R),
-      ¬ Function.Surjective f := by
-  let := (evalRingHom (0 : R)).toAlgebra
-  intro f hf
+    (R : Type u) [CommRing R] [Nontrivial R] [Module R[X] R]
+    (f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R)) :
+    ¬ Function.Surjective f := by
+  intro hf
   have : Subsingleton (vanishingSections (X : R[X])) := by
     rw [vanishingSections_X]
     infer_instance
