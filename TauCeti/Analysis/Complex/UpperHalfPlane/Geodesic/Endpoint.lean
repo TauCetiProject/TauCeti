@@ -159,10 +159,6 @@ theorem pslS_mul_dilation_mul_pslS (s : ℝ) :
 
 /-! ### The endpoints of a representative -/
 
-private theorem det_mk (A : SL(2, ℝ)) : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 1 := by
-  rw [← Matrix.det_fin_two]
-  exact A.det_coe
-
 /-! ### The ideal arc on the left of a geodesic line -/
 
 /-- The open arc of ideal points to the left of `geodesicLine g`: the `g`-translate of the
@@ -256,7 +252,7 @@ theorem sideForm_eq_of_smul_zero_eq_infty {g : PSL(2, ℝ)} {e : ℝ}
   induction g using QuotientGroup.induction_on with | H A => ?_
   rw [mk_smul_zero_eq_infty_iff] at h₀
   obtain ⟨-, ha⟩ := mk_smul_infty_eq_coe_iff.1 h₁
-  have hdet := det_mk A
+  have hdet := A.fin_two_mul_sub_mul_eq_one
   rw [sideForm_mk, h₀, ha]
   rw [h₀, ha] at hdet
   linear_combination (e - z.re) * hdet
@@ -269,7 +265,7 @@ theorem sideForm_eq_of_smul_infty_eq_infty {g : PSL(2, ℝ)} {e : ℝ}
   induction g using QuotientGroup.induction_on with | H A => ?_
   rw [mk_smul_infty_eq_infty_iff] at h₁
   obtain ⟨-, hb⟩ := mk_smul_zero_eq_coe_iff.1 h₀
-  have hdet := det_mk A
+  have hdet := A.fin_two_mul_sub_mul_eq_one
   rw [sideForm_mk, h₁, hb]
   rw [h₁, hb] at hdet
   linear_combination (z.re - e) * hdet
@@ -284,7 +280,7 @@ theorem exists_sideForm_eq_of_smul_zero_of_smul_infty {g : PSL(2, ℝ)} {e₀ e�
   induction g using QuotientGroup.induction_on with | H A => ?_
   obtain ⟨hd, hb⟩ := mk_smul_zero_eq_coe_iff.1 h₀
   obtain ⟨hc, ha⟩ := mk_smul_infty_eq_coe_iff.1 h₁
-  have hdet := det_mk A
+  have hdet := A.fin_two_mul_sub_mul_eq_one
   rw [ha, hb] at hdet
   refine ⟨(A 1 0 * A 1 1) ^ 2, by positivity, fun z ↦ ?_⟩
   rw [sideForm_mk, ha, hb, Complex.normSq_apply, Complex.normSq_apply]
@@ -300,7 +296,7 @@ theorem infty_mem_boundaryLeftHalfPlane_iff {g : PSL(2, ℝ)} {e₀ e₁ : ℝ}
   induction g using QuotientGroup.induction_on with | H A => ?_
   obtain ⟨-, hb⟩ := mk_smul_zero_eq_coe_iff.1 h₀
   obtain ⟨hc, ha⟩ := mk_smul_infty_eq_coe_iff.1 h₁
-  have hdet := det_mk A
+  have hdet := A.fin_two_mul_sub_mul_eq_one
   rw [ha, hb] at hdet
   rw [boundaryLeftHalfPlane, Set.mem_smul_set_iff_inv_smul_mem, ← QuotientGroup.mk_inv,
     OnePoint.pslMk_smul, OnePoint.smul_infty_eq_ite]
@@ -432,7 +428,7 @@ theorem exists_eq_dilation_of_smul_zero_of_smul_infty {k : PSL(2, ℝ)}
   induction k using QuotientGroup.induction_on with | H A => ?_
   rw [mk_smul_infty_eq_infty_iff] at h₁
   have h₀₁ : A 0 1 = 0 := by simpa using (mk_smul_zero_eq_coe_iff.1 h₀).2
-  have hdet := det_mk A
+  have hdet := A.fin_two_mul_sub_mul_eq_one
   rw [h₁, h₀₁] at hdet
   have h₀₀ : A 0 0 ≠ 0 := by
     rintro h
@@ -495,7 +491,7 @@ theorem exists_eq_dilation_or_antidiag_of_conj_dilation {s : ℝ} (hs : s ≠ 0)
   rcases Matrix.SpecialLinearGroup.diag_or_antidiag_of_conj_dilation hs hoff.1 hoff.2 with
     ⟨h₀₁, h₁₀⟩ | ⟨h₀₀, h₁₁⟩
   · -- a diagonal matrix fixes `0` and `∞`
-    have hdet := det_mk X
+    have hdet := X.fin_two_mul_sub_mul_eq_one
     rw [h₀₁, h₁₀, mul_zero, sub_zero] at hdet
     exact Or.inl (exists_eq_dilation_of_smul_zero_of_smul_infty
       (mk_smul_zero_eq_coe_iff.2 ⟨right_ne_zero_of_mul_eq_one hdet, by simp [h₀₁]⟩)

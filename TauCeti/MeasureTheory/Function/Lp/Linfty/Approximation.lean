@@ -40,6 +40,8 @@ the exponent `∞`.
   `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`). In a representation
   `f = ∑ₙ 𝟙_{Aₙ} xₙ` the values on sets of positive measure are bounded by `‖f‖`, and the others
   can be replaced by zero (`Pairwise.exists_norm_le_ae_hasSum_indicator`).
+* With values in a proper space, simple functions approximate every `Lᵖ` function, including at
+  `p = ∞` (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_properSpace`).
 * In native `L∞`, simple functions approximate locally in measure: on a set of finite measure and
   outside a set of arbitrarily small measure, a simple function of finite-measure support bounded
   by `‖f‖` is uniformly close to `f`
@@ -271,3 +273,26 @@ theorem simpleFunc.dense_top_iff [LocallyCompactSpace 𝕜] {A : ℕ → Set α}
 end NotDense
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.MemLp
+
+/-- **Simple approximation at every exponent.** An `Lᵖ` function with values in a proper space is
+within any positive `Lᵖ` distance of a simple function, including at `p = ∞`, where this is
+uniform approximation off a null set. For `p < ∞` no properness is needed
+(`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt`). -/
+theorem exists_simpleFunc_eLpNorm_sub_lt_of_properSpace [ProperSpace E]
+    {p : ℝ≥0∞} {f : α → E} (hf : MemLp f p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ g : SimpleFunc α E, eLpNorm (f - ⇑g) p μ < ε := by
+  rcases ne_or_eq p ∞ with hp | rfl
+  · obtain ⟨g, hg, -⟩ := hf.exists_simpleFunc_eLpNorm_sub_lt hp hε
+    exact ⟨g, hg⟩
+  -- the density of simple functions in `L∞` is stated for a linear map; the scalars `ℤ`, which
+  -- act boundedly on every normed group, avoid assuming any module structure on `E`
+  have : IsBoundedSMul ℤ E := .of_norm_smul_le norm_zsmul_le
+  obtain ⟨_, ⟨g, rfl⟩, hg⟩ := EMetric.mem_closure_iff.1
+    ((SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := ℤ)) (hf.toLp f)) ε (pos_iff_ne_zero.2 hε)
+  refine ⟨g, (eLpNorm_congr_ae ?_).trans_lt ((Lp.edist_def _ _).symm.trans_lt hg)⟩
+  filter_upwards [hf.coeFn_toLp, SimpleFunc.coeFn_toLpTop (μ := μ) (𝕜 := ℤ) g] with x h₁ h₂
+  simp [h₁, h₂]
+
+end MeasureTheory.MemLp

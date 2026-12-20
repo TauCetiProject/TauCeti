@@ -34,10 +34,12 @@ equivariant classical pseudodifferential operator of order `m ≥ 0` with princi
 equivariant index `[ker P] - [coker P]` (`TauCeti.sectionChartSobolevEquivariantIndex`) is defined,
 since `P` is elliptic
 (`TauCeti.isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol`).
-This file proves that it does not depend on the auxiliary cutoff `χ`, the equivariant form of
+This file proves that it does not depend on the auxiliary cutoff `χ`, the equivariant form of the
+cutoff independence in
 `TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`: for two
-conic cutoffs `χ₀` and `χ₁`, the straight line from `A_{χ₀}` to `A_{χ₁}` consists of cut-off
-external products (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and
+conic cutoffs `χ₀` and `χ₁`, the straight line from `A_{χ₀}` to `A_{χ₁}` consists of symbols
+bijective at nonzero covectors
+(`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and
 the equivariant index is constant along such a segment of elliptic symbols
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`).
 
@@ -213,8 +215,11 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangen
   rw [hPA p ζ hζ, hRA p ζ hζ]
   have h := (HermitianSum.toProd (𝕜 := ℂ) (E₁ := ExternalTensor ℂ E₁ F₀)
     (E₂ := ExternalTensor ℂ E₀ F₁) p).symm.bijective.comp
-    ((bijective_smul_add_smul_sectionExternalProductCotangentSymbol q₁ q₂ χ₀ χ₁ hq₁0 hq₂0 hq₁pos
-      hq₂pos ha ha' hb hb' hτ hζ).comp
+    ((bijective_smul_add_smul_sectionExternalProductCotangentSymbol χ₀ q₁ q₂ χ₁ q₁ q₂ hq₁0 hq₂0
+      hq₁pos hq₂pos hq₁0 hq₂0 hq₁pos hq₂pos hq₁pos hq₂pos ha ha' hb hb' (c := a) (c' := a')
+      (d := b) (d' := b') (r₁ := 1) (r₂ := 1) (fun _ _ _ ↦ one_pos) (fun _ _ _ ↦ one_pos)
+      (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) hτ
+      hζ).comp
         (HermitianSum.toProd (𝕜 := ℂ) (E₁ := ExternalTensor ℂ E₀ F₀)
           (E₂ := ExternalTensor ℂ E₁ F₁) p).bijective)
   convert h using 1
