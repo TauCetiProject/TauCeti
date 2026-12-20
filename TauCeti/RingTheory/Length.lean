@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Pi.Detection
 -- no statement in this file mentions it.
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Data.ENat.BigOperators
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
@@ -112,6 +113,10 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.length_quotient_lsmul_le_of_forall_fg`: the finite-generation reduction for `M ⧸ aM`.
 * `TauCeti.isFiniteLength_quotient_of_nonZeroDivisor_mem`: over a noetherian ring `A` of dimension
   at most one, `A ⧸ I` has finite length when `I` contains a non-zero-divisor.
+* `TauCeti.isFiniteLength_of_mem_annihilator`: over a noetherian ring of dimension at most one, a
+  finitely generated module killed by an element lying in no minimal prime has finite length, as
+  the quotient by such an element is Artinian
+  (`TauCeti.isArtinianRing_quotient_span_singleton_of_notMem_minimalPrimes`).
 * `TauCeti.isFiniteLength_of_nonZeroDivisor_mem_annihilator`: over a noetherian ring of dimension
   at most one, a finitely generated module killed by a non-zero-divisor has finite length; in
   particular a finitely generated torsion module does (`Module.IsTorsion.isFiniteLength`), such as
@@ -660,15 +665,31 @@ theorem isFiniteLength_quotient_of_nonZeroDivisor_mem [IsNoetherianRing A] [Ring
   exact (isFiniteLength_quotient_span_singleton A hx).of_surjective
     (f := Submodule.factor hle) (Submodule.factor_surjective hle)
 
+/-- In a Noetherian ring of Krull dimension at most one, the quotient by an element lying in no
+minimal prime is an Artinian ring: every prime containing the element is maximal. -/
+theorem isArtinianRing_quotient_span_singleton_of_notMem_minimalPrimes [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] {x : A} (hx : ∀ p ∈ minimalPrimes A, x ∉ p) :
+    IsArtinianRing (A ⧸ Ideal.span {x}) := by
+  have : Ring.KrullDimLE 0 (A ⧸ Ideal.span {x}) :=
+    Ideal.krullDimLE_zero_quotient_iff_forall_minimalPrimes_isMaximal.mpr fun J hJ ↦
+      ((Ring.krullDimLE_one_iff.mp inferInstance) J hJ.1.1).resolve_left fun h ↦
+        hx J h (hJ.1.2 (Ideal.mem_span_singleton_self x))
+  exact IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
+
 /-- In a Noetherian ring of Krull dimension at most one, a finitely generated module whose
-annihilator contains a non-zero-divisor has finite length. -/
-theorem isFiniteLength_of_nonZeroDivisor_mem_annihilator [IsNoetherianRing A]
-    [Ring.KrullDimLE 1 A] [Module.Finite A M] {x : A} (hxM : x ∈ Module.annihilator A M)
-    (hx : x ∈ nonZeroDivisors A) : IsFiniteLength A M := by
-  -- `M` is a finitely generated module over the Artinian ring `A ⧸ Ann(M)`.
+annihilator contains an element lying in no minimal prime has finite length. -/
+theorem isFiniteLength_of_mem_annihilator [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
+    [Module.Finite A M] {x : A} (hxM : x ∈ Module.annihilator A M)
+    (hx : ∀ p ∈ minimalPrimes A, x ∉ p) : IsFiniteLength A M := by
+  -- `M` is a finitely generated module over the Artinian ring `A ⧸ Ann(M)`, a quotient of the
+  -- Artinian ring `A ⧸ (x)`.
+  have := isArtinianRing_quotient_span_singleton_of_notMem_minimalPrimes hx
+  have hle : Ideal.span {x} ≤ Module.annihilator A M := (Ideal.span_singleton_le_iff_mem _).mpr hxM
+  have : IsArtinian A (A ⧸ Ideal.span {x}) :=
+    isArtinian_of_surjective_algebraMap (Ideal.Quotient.mk_surjective (I := Ideal.span {x}))
+  have : IsArtinian A (A ⧸ Module.annihilator A M) :=
+    isArtinian_of_surjective _ (Submodule.factor hle) (Submodule.factor_surjective hle)
   let _ := Module.quotientAnnihilator (R := A) (M := M)
-  obtain ⟨-, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp
-    (isFiniteLength_quotient_of_nonZeroDivisor_mem (Module.annihilator A M) hxM hx)
   have : IsArtinianRing (A ⧸ Module.annihilator A M) := isArtinian_of_tower A inferInstance
   have : Module.Finite (A ⧸ Module.annihilator A M) M :=
     Module.Finite.of_restrictScalars_finite A _ M
@@ -676,6 +697,14 @@ theorem isFiniteLength_of_nonZeroDivisor_mem_annihilator [IsNoetherianRing A]
     isArtinian_of_surjective_algebraMap (R := A ⧸ Module.annihilator A M)
       Ideal.Quotient.mk_surjective
   exact isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, this⟩
+
+/-- In a Noetherian ring of Krull dimension at most one, a finitely generated module whose
+annihilator contains a non-zero-divisor has finite length. -/
+theorem isFiniteLength_of_nonZeroDivisor_mem_annihilator [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] [Module.Finite A M] {x : A} (hxM : x ∈ Module.annihilator A M)
+    (hx : x ∈ nonZeroDivisors A) : IsFiniteLength A M :=
+  isFiniteLength_of_mem_annihilator hxM fun _ hp hxp ↦
+    notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp hx
 
 /-- In a Noetherian ring of Krull dimension at most one, a finitely generated torsion module has
 finite length. -/

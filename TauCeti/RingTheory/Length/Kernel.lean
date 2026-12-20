@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.QuotSMulTop
+import Mathlib.Algebra.Module.SnakeLemma
 import TauCeti.RingTheory.Length
 
 /-!
@@ -18,8 +19,13 @@ and the intersection of its image with the kernel of the second. Iterating the r
 length bound controls power torsion by the first torsion layer, even when the ambient module
 has infinite length. For a scalar `r` on a module of finite length, the kernel `M[r]` and the
 cokernel `M ⧸ rM` of multiplication by `r` have the same length
-(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Two comparisons of quotient lengths along a
-linear map are also recorded: by a preimage, and modulo torsion along a surjection.
+(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Along a short exact sequence
+`0 → N₁ → N₂ → N₃ → 0` the snake lemma for multiplication by `r` gives the six-term exact sequence
+`0 → N₁[r] → N₂[r] → N₃[r] → N₁ ⧸ rN₁ → N₂ ⧸ rN₂ → N₃ ⧸ rN₃ → 0`, whence the additivity of
+`ℓ(N ⧸ rN) - ℓ(N[r])` whenever these lengths are finite
+(`TauCeti.length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq_of_exact`). Two
+comparisons of quotient lengths along a linear map are also recorded: by a preimage, and modulo
+torsion along a surjection.
 
 The scalar-power estimate is used in the length argument for the minus part of the wild
 kernel in Levent Alpöge's Riemann hypothesis formalization (`UpperTheory.V.Odd.StickBound`,
@@ -126,5 +132,80 @@ theorem length_quotSMulTop_eq_length_torsionBy {R M : Type*} [CommRing R] [AddCo
     simp [mem_torsionBy_iff]
   rw [← (quotEquivOfEq _ _ hrange).length_eq,
     LinearMap.length_quotient_range_eq_length_ker _ hM, hker]
+
+section Snake
+
+variable {R : Type*} [CommRing R] (r : R)
+
+/-- `M[r]` is the kernel of multiplication by `r`. -/
+private lemma exact_subtype_torsionBy_lsmul (M : Type*) [AddCommGroup M] [Module R M] :
+    Function.Exact (torsionBy R M r).subtype (LinearMap.lsmul R M r) := fun x ↦ by
+  simp [mem_torsionBy_iff]
+
+/-- `r M` is the image of multiplication by `r`. -/
+private lemma exact_lsmul_mkQ (M : Type*) [AddCommGroup M] [Module R M] :
+    Function.Exact (LinearMap.lsmul R M r) (r • ⊤ : Submodule R M).mkQ := by
+  refine LinearMap.exact_iff.mpr ?_
+  rw [ker_mkQ, range_lsmul_eq_smul_top]
+
+private lemma comp_lsmul {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (φ : M →ₗ[R] N) : φ ∘ₗ LinearMap.lsmul R M r = LinearMap.lsmul R N r ∘ₗ φ := by
+  ext x
+  simp
+
+private lemma map_mem_torsionBy {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] (φ : M →ₗ[R] N) (x : M) (hx : x ∈ torsionBy R M r) : φ x ∈ torsionBy R N r := by
+  rw [mem_torsionBy_iff] at hx ⊢
+  rw [← map_smul, hx, map_zero]
+
+/-- The length of the `r`-torsion `M[r]` is invariant under linear equivalence. -/
+theorem length_torsionBy_congr {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] (e : M ≃ₗ[R] N) :
+    Module.length R (torsionBy R M r) = Module.length R (torsionBy R N r) := by
+  refine (e.ofSubmodules _ _ ?_).length_eq
+  ext y
+  rw [mem_map_equiv, mem_torsionBy_iff, mem_torsionBy_iff, ← map_smul,
+    LinearEquiv.map_eq_zero_iff]
+
+/-- **Lengths along the snake sequence of a scalar.** For a short exact sequence
+`0 → N₁ → N₂ → N₃ → 0` and a scalar `r`, the snake lemma gives the exact sequence
+`0 → N₁[r] → N₂[r] → N₃[r] → N₁ ⧸ rN₁ → N₂ ⧸ rN₂ → N₃ ⧸ rN₃ → 0`, so that
+`ℓ(N₁[r]) + ℓ(N₃[r]) + ℓ(N₂ ⧸ rN₂) = ℓ(N₂[r]) + ℓ(N₁ ⧸ rN₁) + ℓ(N₃ ⧸ rN₃)`. When the lengths are
+finite, this is the additivity of `ℓ(N ⧸ rN) - ℓ(N[r])` in short exact sequences. -/
+theorem length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq_of_exact
+    {N₁ N₂ N₃ : Type*} [AddCommGroup N₁] [Module R N₁] [AddCommGroup N₂] [Module R N₂]
+    [AddCommGroup N₃] [Module R N₃] {f : N₁ →ₗ[R] N₂} {g : N₂ →ₗ[R] N₃}
+    (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
+    Module.length R (torsionBy R N₁ r) + Module.length R (torsionBy R N₃ r) +
+        Module.length R (QuotSMulTop r N₂) =
+      Module.length R (torsionBy R N₂ r) + Module.length R (QuotSMulTop r N₁) +
+        Module.length R (QuotSMulTop r N₃) := by
+  -- The connecting map `N₃[r] → N₁ ⧸ rN₁` of the snake lemma.
+  let δ := SnakeLemma.δ' (LinearMap.lsmul R N₁ r) (LinearMap.lsmul R N₂ r)
+    (LinearMap.lsmul R N₃ r) f g hfg f g hfg (comp_lsmul r f) (comp_lsmul r g)
+    (torsionBy R N₃ r).subtype (exact_subtype_torsionBy_lsmul r N₃)
+    (r • ⊤ : Submodule R N₁).mkQ (exact_lsmul_mkQ r N₁) hg hf
+  refine length_add_length_add_length_eq_of_exact (f₀ := f.restrict (map_mem_torsionBy r f))
+    (g₀ := g.restrict (map_mem_torsionBy r g)) (δ := δ) (f₁ := QuotSMulTop.map r f)
+    (g₁ := QuotSMulTop.map r g) (fun x y h ↦ Subtype.ext (hf (congrArg Subtype.val h))) ?_ ?_ ?_
+    (QuotSMulTop.map_exact r hfg hg) (QuotSMulTop.map_surjective r hg)
+  · -- Exactness at `N₂[r]`: a preimage in `N₁` of an `r`-torsion element is `r`-torsion.
+    refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
+    · obtain ⟨y, hy⟩ := (hfg x).mp (congrArg Subtype.val hx)
+      refine ⟨⟨y, ?_⟩, Subtype.ext hy⟩
+      rw [mem_torsionBy_iff]
+      apply hf
+      rw [map_smul, hy, map_zero, ← mem_torsionBy_iff]
+      exact x.property
+    · rintro ⟨y, rfl⟩
+      exact Subtype.ext (hfg.apply_apply_eq_zero y.val)
+  · exact SnakeLemma.exact_δ'_right _ _ _ _ _ hfg _ _ hfg _ _ _
+      (exact_subtype_torsionBy_lsmul r N₂) _ (exact_subtype_torsionBy_lsmul r N₃) _
+      (exact_lsmul_mkQ r N₁) hg hf _ rfl (torsionBy R N₃ r).injective_subtype
+  · exact SnakeLemma.exact_δ'_left _ _ _ _ _ hfg _ _ hfg _ _ _
+      (exact_subtype_torsionBy_lsmul r N₃) _ (exact_lsmul_mkQ r N₁) _ (exact_lsmul_mkQ r N₂) hg hf
+      (QuotSMulTop.map r f) (QuotSMulTop.map_comp_mkQ r f) (mkQ_surjective _)
+
+end Snake
 
 end TauCeti
