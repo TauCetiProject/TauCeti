@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Extension of scalars of a linear category
@@ -165,22 +164,26 @@ theorem tmul_add {X Y : C} (a : E) (f g : X ⟶ Y) :
 @[simp]
 theorem neg_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
     tmul (φ := φ) (-a) f = -tmul a f := by
-  rw [eq_neg_iff_add_eq_zero, ← add_tmul, neg_add_cancel, zero_tmul]
+  let := φ.toAlgebra
+  exact TensorProduct.neg_tmul (R := k) a f
 
 @[simp]
 theorem tmul_neg {X Y : C} (a : E) (f : X ⟶ Y) :
     tmul (φ := φ) a (-f) = -tmul a f := by
-  rw [eq_neg_iff_add_eq_zero, ← tmul_add, neg_add_cancel, tmul_zero]
+  let := φ.toAlgebra
+  exact TensorProduct.tmul_neg (R := k) a f
 
 @[simp]
 theorem sub_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
     tmul (φ := φ) (a - b) f = tmul a f - tmul b f := by
-  rw [sub_eq_add_neg, add_tmul, neg_tmul, sub_eq_add_neg]
+  let := φ.toAlgebra
+  exact TensorProduct.sub_tmul (R := k) a b f
 
 @[simp]
 theorem tmul_sub {X Y : C} (a : E) (f g : X ⟶ Y) :
     tmul (φ := φ) a (f - g) = tmul a f - tmul a g := by
-  rw [sub_eq_add_neg, tmul_add, tmul_neg, sub_eq_add_neg]
+  let := φ.toAlgebra
+  exact TensorProduct.tmul_sub (R := k) a f g
 
 theorem sum_tmul {X Y : C} {ι : Type*} (s : Finset ι) (a : ι → E) (f : X ⟶ Y) :
     tmul (φ := φ) (∑ i ∈ s, a i) f = ∑ i ∈ s, tmul (a i) f :=
@@ -240,15 +243,13 @@ theorem smul_tmul' {X Y : C} (a b : E) (f : X ⟶ Y) :
   letI := φ.toAlgebra
   TensorProduct.smul_tmul' a b f
 
-/-- A scalar of `k` acts on the second factor through the structure map `φ`. -/
+/-- Multiplication of the second factor by `r` equals multiplication of the tensor by `φ r`. -/
 @[simp]
 theorem tmul_smul {X Y : C} (r : k) (a : E) (f : X ⟶ Y) :
     tmul (φ := φ) a (r • f) = φ r • tmul a f := by
   let := φ.toAlgebra
   rw [smul_tmul']
-  exact (LinearTensor.tmul_smul (X := SingleObj.star E) (X' := SingleObj.star E) r a f).trans
-    ((LinearTensor.smul_tmul (X := SingleObj.star E) (X' := SingleObj.star E) r a f).symm.trans
-      (congrArg (fun b : E ↦ tmul (φ := φ) b f) (Algebra.smul_def r a)))
+  exact (TensorProduct.smul_tmul (R := k) r a f).symm
 
 /-- Induction on a pair of composable morphisms: a property which holds for pure tensors and is
 stable under addition in each argument holds for all pairs. -/
@@ -351,29 +352,38 @@ private theorem map_comp_of_tmul
   | add_left t₁ t₂ t' h₁ h₂ => simp only [Preadditive.add_comp, map_add, h₁, h₂]
   | add_right t t₁ t₂ h₁ h₂ => simp only [Preadditive.comp_add, map_add, h₁, h₂]
 
+/-- The extension of the semilinear map on each morphism module. -/
+def liftHom (X Y : C) :
+    ((mk X : LinearScalarExtension φ C) ⟶ mk Y) →ₗ[E] (F.obj X ⟶ F.obj Y) :=
+  letI := φ.toAlgebra
+  let l : (X ⟶ Y) →ₛₗ[(RingHom.id E).comp (algebraMap k E)] (F.obj X ⟶ F.obj Y) :=
+    { toFun := F.map
+      map_add' := fun _ _ ↦ F.map_add
+      map_smul' := fun r f ↦ by
+        simpa only [RingHom.comp_apply, RingHom.id_apply, RingHom.algebraMap_toAlgebra]
+          using hF r f }
+  l.liftBaseChangeSemilinear.comp (homEquiv (mk X) (mk Y)).toLinearMap
+
+/-- The extension of a morphism map sends a pure tensor to the scaled image. -/
+@[simp]
+theorem liftHom_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
+    liftHom F hF X Y (tmul a f) = a • F.map f := by
+  let := φ.toAlgebra
+  simp only [liftHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [homEquiv_tmul (φ := φ) a f, LinearMap.liftBaseChangeSemilinear_tmul]
+  rfl
+
 /-- **The extension of a semilinear functor.** An additive functor `F` from `C` to an `E`-linear
 category which is semilinear along `φ` extends to the extension of scalars, with
 `a ⊗ f ↦ a • F f`. -/
 @[expose] def lift : LinearScalarExtension φ C ⥤ D :=
-  letI := φ.toAlgebra
-  let ψ (X Y : C) : ((mk X : LinearScalarExtension φ C) ⟶ mk Y) →+ (F.obj X ⟶ F.obj Y) :=
-    (TensorProduct.liftAddHom ((AddMonoidHom.compHom' F.mapAddHom).comp (smulAddHom E _))
-      -- `show` evaluates the composite of bundled homomorphisms. Their types contain `(mk X).obj`
-      -- in place of `X`, so `simp` with the lemmas on the composites makes no progress.
-      fun r a f ↦ show (r • a) • F.map f = a • F.map (r • f) by
-        rw [hF, Algebra.smul_def, mul_smul, smul_comm, RingHom.algebraMap_toAlgebra]).comp
-      (homEquiv (mk X) (mk Y)).toAddMonoidHom
-  have hψ {X Y : C} (a : E) (f : X ⟶ Y) : ψ X Y (tmul a f) = a • F.map f := by
-    -- `homEquiv` is the identity, and `liftAddHom` is computed on pure tensors by definition. The
-    -- lemmas `homEquiv_tmul` and `liftAddHom_tmul` do not apply, because `ψ` has `F.obj X` in place
-    -- of `F.obj (mk X).obj`.
-    exact rfl
-  -- an object `X` is `mk X.obj` by definition, see `mk_obj`
+  let ψ (X Y : C) := (liftHom F hF X Y).toAddMonoidHom
+  -- An object `X` is `mk X.obj` by definition, see `mk_obj`.
   { obj X := F.obj X.obj
     map {X Y} t := ψ X.obj Y.obj t
-    map_id X := by exact map_id_of_tmul F ψ hψ X.obj
+    map_id X := by exact map_id_of_tmul F ψ (liftHom_tmul F hF) X.obj
     map_comp {X Y Z} t t' := by
-      exact map_comp_of_tmul F ψ hψ (X := X.obj) (Y := Y.obj) (Z := Z.obj) t t' }
+      exact map_comp_of_tmul F ψ (liftHom_tmul F hF) (X := X.obj) (Y := Y.obj) (Z := Z.obj) t t' }
 
 @[simp]
 theorem lift_obj (X : LinearScalarExtension φ C) : (lift F hF).obj X = F.obj X.obj :=
@@ -382,20 +392,15 @@ theorem lift_obj (X : LinearScalarExtension φ C) : (lift F hF).obj X = F.obj X.
 @[simp]
 theorem lift_map_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
     (lift F hF).map (tmul a f) = a • F.map f :=
-  (rfl)
+  liftHom_tmul F hF a f
 
 instance : (lift F hF).Additive where
   -- on the morphisms from `X` to `Y`, `lift F hF` is an additive homomorphism by definition
   map_add {_ _} t t' := by exact AddMonoidHom.map_add _ t t'
 
 private theorem lift_map_smul {X Y : C} (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (a : E) :
-    (lift F hF).map (a • t) = a • (lift F hF).map t := by
-  induction t using hom_induction_on with
-  | add t₁ t₂ h₁ h₂ => simp only [smul_add, Functor.map_add, h₁, h₂]
-  | tmul b f =>
-    rw [smul_tmul']
-    exact (lift_map_tmul F hF (a * b) f).trans <| (mul_smul a b (F.map f)).trans <|
-      congrArg (a • ·) (lift_map_tmul F hF b f).symm
+    (lift F hF).map (a • t) = a • (lift F hF).map t :=
+  (liftHom F hF X Y).map_smul a t
 
 instance : (lift F hF).Linear E where
   -- an object `X` is `mk X.obj` by definition, see `mk_obj`
@@ -434,14 +439,17 @@ private theorem naturality_mk (α : incl φ C ⋙ G ⟶ incl φ C ⋙ G') {X Y :
     (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (αX : G.obj (mk X) ⟶ G'.obj (mk X))
     (αY : G.obj (mk Y) ⟶ G'.obj (mk Y)) (hX : α.app X = αX) (hY : α.app Y = αY) :
     G.map t ≫ αY = αX ≫ G'.map t := by
-  induction t using hom_induction_on with
-  | add t₁ t₂ h₁ h₂ =>
-    simp only [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add, h₁, h₂]
-  | tmul a f =>
-    have h : G.map (tmul 1 f) ≫ αY = αX ≫ G'.map (tmul 1 f) := by
-      subst hX hY
-      exact α.naturality f
-    rw [← mul_one a, ← smul_tmul', G.map_smul, G'.map_smul, Linear.smul_comp, Linear.comp_smul, h]
+  let := φ.toAlgebra
+  let A := (Linear.rightComp E (G.obj (mk X)) αY).comp (G.mapLinearMap E)
+  let B := (Linear.leftComp E (G'.obj (mk Y)) αX).comp (G'.mapLinearMap E)
+  let e := (homEquiv (φ := φ) (mk X) (mk Y)).symm
+  have h : A.comp e.toLinearMap = B.comp e.toLinearMap := by
+    apply LinearMap.ext_one_tmul
+    intro f
+    simp only [A, B, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    subst hX hY
+    exact α.naturality f
+  simpa [A, B, e] using DFunLike.congr_fun h (homEquiv (mk X) (mk Y) t)
 
 /-- A natural transformation between the restrictions to `C` of two `E`-linear functors is natural
 on the extension of scalars. -/
