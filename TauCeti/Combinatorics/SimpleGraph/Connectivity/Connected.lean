@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Connectedness and connected components
@@ -39,7 +40,7 @@ components.
 A preconnected graph with no edges has at most one vertex. Small connected graphs are pinned down
 up to isomorphism by their edges: connected graphs without edges are isomorphic, as are
 preconnected graphs with a unique edge, and a preconnected graph whose edges are the three sides
-of a triangle is a triangle. Such isomorphisms are built by `SimpleGraph.isoOfFin` from
+of a triangle is a triangle. Such isomorphisms are built by `SimpleGraph.Iso.ofCommonIndex` from
 adjacency-preserving bijective enumerations by `Fin n`.
 
 ## Main results
@@ -510,27 +511,6 @@ theorem nonempty_iso_of_edgeSet_eq_empty {V W : Type*} {G : SimpleGraph V} {H : 
   intro a b
   simp [bot_adj]
 
-/-- Build a graph isomorphism `G ≃g H` from bijective `Fin n`-enumerations `f` of `V` and `g` of
-`W` that preserve adjacency. -/
-noncomputable def isoOfFin {n : ℕ} {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (f : Fin n → V) (g : Fin n → W)
-    (hf : Function.Bijective f) (hg : Function.Bijective g)
-    (hadj : ∀ i j : Fin n, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) : G ≃g H where
-  toEquiv := (Equiv.ofBijective f hf).symm.trans (Equiv.ofBijective g hg)
-  map_rel_iff' {x y} := by
-    obtain ⟨i, rfl⟩ := hf.2 x
-    obtain ⟨j, rfl⟩ := hf.2 y
-    simpa using hadj i j
-
-/-- `isoOfFin f g` sends `f i` to `g i`. -/
-@[simp]
-theorem isoOfFin_apply {n : ℕ} {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (f : Fin n → V) (g : Fin n → W)
-    (hf : Function.Bijective f) (hg : Function.Bijective g)
-    (hadj : ∀ i j : Fin n, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) (i : Fin n) :
-    isoOfFin f g hf hg hadj (f i) = g i := by
-  simp [isoOfFin]
-
 /-- A preconnected graph whose edges are exactly the three sides of a triangle is isomorphic to
 `K₃`. -/
 theorem nonempty_iso_top_of_triangle {W : Type*} {H : SimpleGraph W} (hH : H.Preconnected)
@@ -566,7 +546,7 @@ theorem nonempty_iso_top_of_triangle {W : Type*} {H : SimpleGraph W} (hH : H.Pre
        · exact ⟨0, rfl⟩
        · exact ⟨1, rfl⟩
        · exact ⟨2, rfl⟩⟩
-  exact ⟨isoOfFin ![a, b, c] id hf Function.bijective_id fun i j => by
+  exact ⟨Iso.ofCommonIndex ![a, b, c] id hf Function.bijective_id fun i j => by
     simp [top_adj, hadj, hf.1.eq_iff]⟩
 
 /-- In a preconnected graph with a unique edge `s(a, b)`, every vertex is `a` or `b` and adjacency
@@ -608,7 +588,7 @@ theorem nonempty_iso_of_edgeSet_nonempty_subsingleton {V W : Type*} {G : SimpleG
   have hg : Function.Bijective ![p, q] :=
     ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
      fun x => (hvertsH x).elim (fun h => ⟨0, h.symm⟩) (fun h => ⟨1, h.symm⟩)⟩
-  refine ⟨isoOfFin ![a, b] ![p, q] hf hg fun i j => ?_⟩
+  refine ⟨Iso.ofCommonIndex ![a, b] ![p, q] hf hg fun i j => ?_⟩
   rw [hadjG, hadjH]
   fin_cases i <;> fin_cases j <;> simp [hab, hab.symm, hpq, hpq.symm]
 

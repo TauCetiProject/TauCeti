@@ -237,10 +237,11 @@ theorem Preconnected.forall_eq_of_incidenceSetEdges_endpoints (hG : G.Preconnect
 /-- In a preconnected graph with two distinct edges, equal incidence-edge sets have equal
 centres. -/
 theorem Preconnected.eq_of_incidenceSetEdges_eq (hG : G.Preconnected)
-    (hE : ∃ e f : G.edgeSet, e ≠ f) {a b : V}
+    (hE : G.edgeSet.Nontrivial) {a b : V}
     (hstar : G.incidenceSetEdges a = G.incidenceSetEdges b) : a = b := by
   by_contra hab
-  obtain ⟨e₀, f₀, hef⟩ := hE
+  have := hE.coe_sort
+  obtain ⟨e₀, f₀, hef⟩ := exists_pair_ne G.edgeSet
   obtain ⟨g, hg⟩ := hG.incidenceSetEdges_nonempty ⟨e₀, e₀.property⟩ a
   have hgb : g ∈ G.incidenceSetEdges b := hstar ▸ hg
   have hg_eq : (g : Sym2 V) = s(a, b) :=

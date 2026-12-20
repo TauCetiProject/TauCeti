@@ -65,6 +65,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   corresponding range subtype vertex;
 * `SimpleGraph.Embedding.isoInduceImage` — the graph induced on a subset is isomorphic to the
   graph induced on its image under an embedding;
+* `SimpleGraph.Iso.ofCommonIndex` — the isomorphism matching two adjacency-compatible bijective
+  parametrisations by a common index type, with `SimpleGraph.Iso.ofCommonIndex_apply`;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
 * `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
@@ -291,6 +293,25 @@ theorem apply_isoInduceImage_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G
 end Embedding
 
 namespace Iso
+
+/-- Build a graph isomorphism `G ≃g H` from bijective parametrisations `f` of `V` and `g` of `W`
+by a common index type `ι` that match adjacency. -/
+noncomputable def ofCommonIndex {ι : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (f : ι → V) (g : ι → W) (hf : Function.Bijective f) (hg : Function.Bijective g)
+    (hadj : ∀ i j, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) : G ≃g H where
+  toEquiv := (Equiv.ofBijective f hf).symm.trans (Equiv.ofBijective g hg)
+  map_rel_iff' {x y} := by
+    obtain ⟨i, rfl⟩ := hf.2 x
+    obtain ⟨j, rfl⟩ := hf.2 y
+    simpa using hadj i j
+
+/-- `Iso.ofCommonIndex f g` sends `f i` to `g i`. -/
+@[simp]
+theorem ofCommonIndex_apply {ι : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (f : ι → V) (g : ι → W) (hf : Function.Bijective f) (hg : Function.Bijective g)
+    (hadj : ∀ i j, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) (i : ι) :
+    ofCommonIndex f g hf hg hadj (f i) = g i := by
+  simp [ofCommonIndex]
 
 /-- Relabelling the dart from a vertex to a neighbor gives the dart to the relabelled neighbor. -/
 theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)

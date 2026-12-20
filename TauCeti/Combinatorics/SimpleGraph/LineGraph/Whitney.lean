@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
 
 /-!
@@ -127,7 +128,7 @@ private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) 
       · exact ⟨1, rfl⟩
       · exact ⟨2, rfl⟩
       · exact ⟨3, rfl⟩⟩
-  refine ⟨isoOfFin ![v, A₀, A₁, A₂] ![Sum.inl 0, Sum.inr 0, Sum.inr 1, Sum.inr 2] hf hg
+  refine ⟨Iso.ofCommonIndex ![v, A₀, A₁, A₂] ![Sum.inl 0, Sum.inr 0, Sum.inr 1, Sum.inr 2] hf hg
     fun i j => ?_⟩
   rw [adj_iff_of_three_star hA₀ hA₁ hA₂ hcover]
   fin_cases i <;> fin_cases j <;>
@@ -475,7 +476,7 @@ private theorem nonempty_iso_of_chord_case_of_first {v A₀ A₁ A₂ : V} {a b 
   have hg1 : b = g 1 := rfl
   have hg2 : c = g 2 := rfl
   have hg3 : t = g 3 := rfl
-  refine ⟨isoOfFin f g hf hg fun i j => ?_⟩
+  refine ⟨Iso.ofCommonIndex f g hf hg fun i j => ?_⟩
   rw [← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, hg0, hg1, hg2, hg3, hf0, hf1, hf2, hf3]
   simp only [hgsym, hfsym, hP01, true_and]
   tauto
@@ -801,15 +802,23 @@ private theorem exists_image_incidenceSetEdges_eq_of_nontrivial
   rintro ⟨e, he, rfl⟩
   exact hw e he
 
+/-- A line-graph isomorphism transports nontriviality of the edge set. -/
+private theorem edgeSet_nontrivial_of_lineGraph_iso (φ : G.lineGraph ≃g H.lineGraph)
+    (hE : G.edgeSet.Nontrivial) : H.edgeSet.Nontrivial := by
+  obtain ⟨e, he, f, hf, hef⟩ := hE
+  exact ⟨_, (φ ⟨e, he⟩).property, _, (φ ⟨f, hf⟩).property,
+    fun h => hef (congrArg Subtype.val (φ.injective (Subtype.ext h)))⟩
+
 /-- If `φ` and `φ.symm` are `StarPreserving`, `G` is preconnected with two distinct edges, and
 `G.incidenceSetEdges v` is not nontrivial, then `φ '' G.incidenceSetEdges v = H.incidenceSetEdges w`
 for some `w`. -/
 private theorem exists_image_incidenceSetEdges_eq_of_not_nontrivial (hG : G.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
-    (hE : ∃ e f : G.edgeSet, e ≠ f) {v : V} (hv : ¬(G.incidenceSetEdges v).Nontrivial) :
+    (hE : G.edgeSet.Nontrivial) {v : V} (hv : ¬(G.incidenceSetEdges v).Nontrivial) :
     ∃ w : W, (⇑φ) '' (G.incidenceSetEdges v) = H.incidenceSetEdges w := by
   classical
-  obtain ⟨e₀, f₀, hef₀⟩ := hE
+  have := hE.coe_sort
+  obtain ⟨e₀, f₀, hef₀⟩ := exists_pair_ne G.edgeSet
   obtain ⟨e, he⟩ := hG.incidenceSetEdges_nonempty ⟨e₀, e₀.property⟩ v
   have hsingle : ∀ f ∈ G.incidenceSetEdges v, f = e :=
     fun f hf => (Set.not_nontrivial_iff.1 hv) hf he
@@ -852,14 +861,13 @@ every vertex of `G` has a unique corresponding vertex of `H` whose incidence-edg
 under `φ`. -/
 theorem existsUnique_image_incidenceSetEdges_eq (hG : G.Preconnected) (hH : H.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
-    (hE : ∃ e f : G.edgeSet, e ≠ f) (v : V) :
+    (hE : G.edgeSet.Nontrivial) (v : V) :
     ∃! w : W, (⇑φ) '' (G.incidenceSetEdges v) = H.incidenceSetEdges w := by
-  obtain ⟨e₀, f₀, hef₀⟩ := hE
-  have hEH : ∃ e f : H.edgeSet, e ≠ f := ⟨φ e₀, φ f₀, fun h => hef₀ (φ.injective h)⟩
+  have hEH := edgeSet_nontrivial_of_lineGraph_iso φ hE
   have hex : ∃ w : W, (⇑φ) '' (G.incidenceSetEdges v) = H.incidenceSetEdges w := by
     by_cases hv : (G.incidenceSetEdges v).Nontrivial
     · exact exists_image_incidenceSetEdges_eq_of_nontrivial φ hφ hφs hv
-    · exact exists_image_incidenceSetEdges_eq_of_not_nontrivial hG φ hφ hφs ⟨e₀, f₀, hef₀⟩ hv
+    · exact exists_image_incidenceSetEdges_eq_of_not_nontrivial hG φ hφ hφs hE hv
   obtain ⟨w, hw⟩ := hex
   exact ⟨w, hw, fun w' hw' => hH.eq_of_incidenceSetEdges_eq hEH (hw'.symm.trans hw)⟩
 
@@ -879,9 +887,8 @@ inverse is also star-preserving, when `G` and `H` are preconnected and `G` has t
 edges. -/
 noncomputable def Iso.ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
-    (hE : ∃ e f : G.edgeSet, e ≠ f) : G ≃g H :=
-  have hEH : ∃ e f : H.edgeSet, e ≠ f :=
-    ⟨φ hE.choose, φ hE.choose_spec.choose, fun h => hE.choose_spec.choose_spec (φ.injective h)⟩
+    (hE : G.edgeSet.Nontrivial) : G ≃g H :=
+  have hEH := edgeSet_nontrivial_of_lineGraph_iso φ hE
   let ψ : V → W := fun v =>
     (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose
   let hψ : ∀ v, (⇑φ) '' G.incidenceSetEdges v = H.incidenceSetEdges (ψ v) := fun v =>
@@ -921,7 +928,7 @@ noncomputable def Iso.ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnecte
 @[simp]
 theorem incidenceSetEdges_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
-    (hE : ∃ e f : G.edgeSet, e ≠ f) (v : V) :
+    (hE : G.edgeSet.Nontrivial) (v : V) :
     H.incidenceSetEdges (Iso.ofStarPreserving hG hH φ hφ hφs hE v) =
       (⇑φ) '' G.incidenceSetEdges v :=
   (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose_spec.symm
@@ -931,7 +938,7 @@ the endpoints of `φ e`. -/
 @[simp]
 theorem sym2Map_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
-    (hE : ∃ e f : G.edgeSet, e ≠ f) (e : G.edgeSet) :
+    (hE : G.edgeSet.Nontrivial) (e : G.edgeSet) :
     Sym2.map (Iso.ofStarPreserving hG hH φ hφ hφs hE) (e : Sym2 V) = (φ e : Sym2 W) := by
   set ψ := Iso.ofStarPreserving hG hH φ hφ hφs hE
   obtain ⟨e, he⟩ := e
@@ -966,7 +973,7 @@ theorem nonempty_iso_of_lineGraph_iso (hG : G.Connected) (hH : H.Connected)
       Set.eq_empty_iff_forall_notMem.1 hempty _ (φ.symm ⟨f, hf⟩).property
     exact nonempty_iso_of_edgeSet_eq_empty hG hH hempty hHempty
   · have hGne : G.edgeSet.Nonempty := Set.ne_empty_iff_nonempty.1 hempty
-    by_cases hdist : ∃ e f : G.edgeSet, e ≠ f
+    by_cases hdist : G.edgeSet.Nontrivial
     · by_cases hstar : StarPreserving φ
       · by_cases hstars : StarPreserving φ.symm
         · exact ⟨Iso.ofStarPreserving hG.preconnected hH.preconnected φ hstar hstars hdist⟩
@@ -980,9 +987,7 @@ theorem nonempty_iso_of_lineGraph_iso (hG : G.Connected) (hH : H.Connected)
         rcases iso_or_triangle_of_not_star hG hH φ hv with h | h
         · exact absurd ⟨h.2, h.1⟩ hexc.2
         · exact h
-    · have hGsub : G.edgeSet.Subsingleton := fun e₁ he₁ e₂ he₂ => by
-        by_contra hne
-        exact hdist ⟨⟨e₁, he₁⟩, ⟨e₂, he₂⟩, fun h => hne (congrArg Subtype.val h)⟩
+    · have hGsub : G.edgeSet.Subsingleton := Set.not_nontrivial_iff.1 hdist
       obtain ⟨e0, he0⟩ := hGne
       have hHne : H.edgeSet.Nonempty := ⟨(φ ⟨e0, he0⟩ : Sym2 W), (φ ⟨e0, he0⟩).property⟩
       have hHsub : H.edgeSet.Subsingleton := fun f₁ hf₁ f₂ hf₂ => by
