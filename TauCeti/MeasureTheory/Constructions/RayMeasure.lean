@@ -300,9 +300,8 @@ private def prefixAddress (n : ℕ) (w : Finset.Iic n → ℕ) : List ℕ :=
   List.ofFn fun i : Fin (n + 1) ↦ w ⟨i, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 i.isLt)⟩ + 1
 
 private theorem prefixAddress_frestrictLe (r : ℕ → ℕ) (n : ℕ) :
-    prefixAddress n (Preorder.frestrictLe (π := fun _ ↦ ℕ) n r) = rayAddress r (n + 1) :=
-  -- `frestrictLe` only restricts the domain, so both lists have the letters `r i + 1`.
-  rfl
+    prefixAddress n (Preorder.frestrictLe (π := fun _ ↦ ℕ) n r) = rayAddress r (n + 1) := by
+  simp [prefixAddress, rayAddress, Preorder.frestrictLe_apply]
 
 private theorem prefixAddress_injective (n : ℕ) : Function.Injective (prefixAddress n) := by
   intro w w' h
@@ -315,8 +314,7 @@ private theorem prefixAddress_succ (n : ℕ) (w : Finset.Iic (n + 1) → ℕ) :
       prefixAddress n (Preorder.frestrictLe₂ (π := fun _ ↦ ℕ) n.le_succ w) ++
       [w ⟨n + 1, Finset.mem_Iic.2 le_rfl⟩ + 1] := by
   rw [prefixAddress, prefixAddress, List.ofFn_succ', List.concat_eq_append]
-  -- `frestrictLe₂` only restricts the domain, so the first `n + 1` letters agree.
-  rfl
+  simp [Preorder.frestrictLe₂_apply]
 
 /-- The unnormalized law of the prefix through time `n`: each prefix carries the mass of its
 address. -/
