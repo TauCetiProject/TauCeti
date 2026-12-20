@@ -113,10 +113,11 @@ theorem circleAverage_poissonKernel_smul_of_tendsto_circleMap (hR : 0 < R)
       circleAverage (fun z ↦ poissonKernel c w z • f (c + (r / R : ℂ) * (z - c))) c R =
         f (c + (r / R : ℂ) * (w - c)) := by
     have hmem (z : ℂ) (hz : z ∈ closedBall c R) : c + (r / R : ℂ) * (z - c) ∈ ball c R := by
-      rw [mem_ball_iff_norm, add_sub_cancel_left, norm_mul, ← ofReal_div, norm_real,
-        Real.norm_eq_abs, abs_of_pos (div_pos hr.1 hR)]
-      calc r / R * ‖z - c‖ ≤ r / R * R :=
-            mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hz) (div_pos hr.1 hR).le
+      have hz' := mem_closedBall_iff_norm.1 hz
+      rw [mem_ball_iff_norm, add_sub_cancel_left]
+      simp only [norm_mul, norm_div, norm_real, Real.norm_eq_abs, abs_of_pos hr.1,
+        abs_of_pos hR]
+      calc r / R * ‖z - c‖ ≤ r / R * R := mul_le_mul_of_nonneg_left hz' (div_pos hr.1 hR).le
         _ = r := div_mul_cancel₀ _ hR.ne'
         _ < R := hr.2
     have hdiff : DiffContOnCl ℂ (fun z ↦ f (c + (r / R : ℂ) * (z - c))) (ball c R) := by
@@ -133,26 +134,22 @@ theorem circleAverage_poissonKernel_smul_of_tendsto_circleMap (hR : 0 < R)
   exact tendsto_nhds_unique hav ((hf.continuousOn.continuousAt (isOpen_ball.mem_nhds hw)).tendsto
     |>.comp hv |>.congr' (hevent.mono fun r hr ↦ (hformula hr).symm))
 
-/-- A bounded holomorphic function on a disc satisfies the Poisson formula if it is continuous
-from within the closed disc at all but countably many boundary points. Values at those
+/-- A bounded holomorphic function on a disc satisfies the Poisson formula if, at all but
+countably many boundary points, it is continuous from within the open disc. Values at those
 exceptional points are unrestricted. -/
-theorem circleAverage_poissonKernel_smul_of_countable (hR : 0 < R)
+theorem circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (ball c R)) (hS : ∀ z ∈ ball c R, ‖f z‖ ≤ S)
     {s : Set ℂ} (hs : s.Countable)
-    (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (closedBall c R) z)
+    (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (ball c R) z)
     {w : ℂ} (hw : w ∈ ball c R) :
     circleAverage (poissonKernel c w • f) c R = f w := by
   apply circleAverage_poissonKernel_smul_of_tendsto_circleMap hR hf hS _ hw
-  have hae : ∀ᵐ θ : ℝ, circleMap c R θ ∉ s := by
-    filter_upwards [compl_mem_ae_iff.mpr ((hs.preimage_circleMap c hR.ne').measure_zero volume)]
-      with θ hθ
-    simpa only [mem_compl_iff, mem_preimage] using hθ
-  filter_upwards [hae] with θ hθ
+  filter_upwards [(hs.preimage_circleMap c hR.ne').ae_notMem volume] with θ hθ
   apply (hcont _ ⟨circleMap_mem_sphere c hR.le θ, hθ⟩).tendsto.comp
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · exact (show Continuous (fun r : ℝ ↦ circleMap c r θ) by fun_prop [circleMap]).tendsto R
       |>.mono_left nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsLT hR] with r hr
-    exact ball_subset_closedBall (sphere_abs_subset_ball hr (circleMap_mem_sphere' c r θ))
+    exact sphere_abs_subset_ball hr (circleMap_mem_sphere' c r θ)
 
 end TauCeti
