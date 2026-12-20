@@ -76,13 +76,14 @@ theorem _root_.Quiver.Path.wallPathProduct_affineMap [Finite ι] [Group G] [Grou
   simp only [hl]
 
 /-- Compatible normals and unchanged labels carry consistency to the image family. -/
-theorem isConsistent_affineMap [Finite ι] [Group G] {W : ι → Set V} (e : V ≃ᴬ[ℝ] V')
-    {ν : ι → V →ₗ[ℝ] ℝ} {ν' : ι → V' →ₗ[ℝ] ℝ}
-    (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i) {label label' : ι → G}
+theorem WallComplement.IsConsistent.affineMap [Finite ι] [Group G] {W : ι → Set V}
+    {ν : ι → V →ₗ[ℝ] ℝ} {ν' : ι → V' →ₗ[ℝ] ℝ} {label label' : ι → G}
     {hc : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j)}
+    (h : WallComplement.IsConsistent ν label hc) (e : V ≃ᴬ[ℝ] V')
+    (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i)
     (hc' : ∀ i j, affineSpan ℝ (e '' W i) = affineSpan ℝ (e '' W j) →
       Commute (label' i) (label' j))
-    (hl : ∀ i, label' i = label i) (h : WallComplement.IsConsistent ν label hc) :
+    (hl : ∀ i, label' i = label i) :
     WallComplement.IsConsistent ν' label' hc' := by
   have hW : W = fun i => e.symm '' (e '' W i) := funext fun i => (e.toEquiv.symm_image_image _).symm
   have hν' (i : ι) : (ν i).comp e.symm.toAffineEquiv.linear.toLinearMap = ν' i := by

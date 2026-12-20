@@ -45,12 +45,14 @@ def castPoint {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂) :
 @[simp] theorem castPoint_obj_val {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂)
     (x : D₁.Point) : ((castPoint hD).obj x).val = x.val := by subst hD; rfl
 
-@[simp] theorem project_path_restrict {x y : D.Point} (p : Quiver.Path x y) {k l : ℕ}
-    (hkl : k ≤ l) :
+/-- Projecting a path at order `l` and restricting to `k ≤ l` agrees with projecting at `k`. -/
+@[simp] theorem mapPath_restrictPrefunctor_projectPrefunctor {x y : D.Point}
+    (p : Quiver.Path x y) {k l : ℕ} (hkl : k ≤ l) :
     (restrictPrefunctor (D.levelSupport l) (Set.inclusion (D.active_mono hkl))).mapPath
         ((CommonWallComplement.projectPrefunctor l).mapPath p) =
       (CommonWallComplement.projectPrefunctor k).mapPath p := by
   rw [← Prefunctor.mapPath_comp_apply]
+  -- Restricting the walls after projection at `l` is definitionally projection at `k`.
   rfl
 
 /-- The completed path product along an all-order admissible path. -/
@@ -60,7 +62,7 @@ def pathProduct {x y : D.Point} (p : Quiver.Path x y) :
     (mem_completedGroup_iff _ _).mpr fun k l hkl => by
       have hp := D.truncationMap_levelPathProduct hkl
         ((CommonWallComplement.projectPrefunctor l).mapPath p)
-      rwa [D.project_path_restrict p hkl] at hp⟩
+      rwa [D.mapPath_restrictPrefunctor_projectPrefunctor p hkl] at hp⟩
 /-- Projection to order `k` computes the product of the projected path. -/
 @[simp] theorem projection_pathProduct (k : ℕ) {x y : D.Point} (p : Quiver.Path x y) :
     projection k (D.pathProduct p) =

@@ -480,21 +480,6 @@ theorem map_mem_raySubmodule (E : CoordinateChange d e H H') (w : SupportedRay d
 
 end CoordinateChange
 
-variable [DecidableEq Γ] [DecidableEq Γ'] [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
-  [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ]
-
-namespace CoordinateChange
-
-/-- At finite order, a coordinate change preserves truncated supported-ray wall sums. -/
-theorem truncatedMap_mem_raySubmodule (E : CoordinateChange d e H H') (w : SupportedRay d)
-    (m : Λ →+ ℤ) {a k : ℕ} (ha : E.degreeMap.modulus k ≤ a)
-    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).raySubmodule w m) :
-    E.gradedLieHom.truncatedMap k ha x ∈
-      (H'.truncated e k).raySubmodule (E.rayEquiv w) (m.comp E.tangentEquiv.symm) := by
-  exact DirectedWallSpaces.truncatedMap_mem_raySubmodule E.gradedLieHom
-    (fun _ => E.map_mem_raySubmodule w m) ha hx
-
-end CoordinateChange
 end Ray
 
 section WallGroup

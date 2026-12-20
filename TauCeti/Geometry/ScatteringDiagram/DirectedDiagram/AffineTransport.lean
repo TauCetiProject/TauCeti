@@ -15,6 +15,7 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Path
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Uniqueness
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
+import TauCeti.Geometry.Toric.Algebraic.IntegralAffine.PlaneSwap
 
 /-!
 # Affine transport of directed scattering diagrams
@@ -278,10 +279,10 @@ theorem IsLevelConsistent.image {k a : ℕ} (ha : E.degreeMap.modulus k ≤ a)
     (D.eq_one_of_notMem_range_active_image e E hE k ha) (fun j => (D.wall j).isConvexPolyhedron)
     (fun j => (D.wall j).finrank_direction_add_one)
     (fun j => (D.wall (incl j)).direction_support.ge)
-  have haff := isConsistent_affineMap e.toContinuousAffineEquiv
+  have haff := hr.affineMap e.toContinuousAffineEquiv
     (D.realCharacter_comp_continuousLinear e E hE k ha)
     ((D.image e E hE).commute_projection_of_affineSpan_eq k)
-    (fun j => D.projection_image_wall e E hE k ha j.val) hr
+    (fun j => D.projection_image_wall e E hE k ha j.val)
   refine ((D.image e E hE).isLevelConsistent_iff k).mpr fun _ _ p q => ?_
   rw [levelPathProduct_def, levelPathProduct_def]; exact haff.wallPathProduct_eq p q
 
