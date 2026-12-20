@@ -18,9 +18,7 @@ affine Grassmannian is its sheafification.
 
 This file proves that the presheaf quotient is separated: for an injective map `R → S`, the map
 `LG(R) / L⁺G(R) → LG(S) / L⁺G(S)` is injective. Faithfully flat maps are injective, so the
-presheaf quotient embeds in its sheafification for the topologies that they define. The proof
-reads positivity on coefficients: a loop `g` is positive exactly when no Laurent series `g(h)` has
-a polar part, and the vanishing of a coefficient can be tested after an injective map.
+presheaf quotient embeds in its sheafification for the topologies that they define.
 
 ## Main declarations
 

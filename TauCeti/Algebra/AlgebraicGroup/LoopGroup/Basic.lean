@@ -166,13 +166,17 @@ theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
   refine h1.trans ((AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective).trans ?_)
   exact forall_congr' fun h ↦ LaurentSeries.mem_range_ofPowerSeries_iff
 
-/-- The coefficients of the image of a loop under a map of the coefficient algebras. -/
-private theorem coeff_mapValue_mapAlgHom {R S : Type*} [CommRing R] [Algebra k R] [CommRing S]
-    [Algebra k S] (f : R →ₐ[k] S) (g : WithConv (H →ₐ[k] R⸨X⸩)) (h : H) (n : ℤ) :
-    ((AlgHom.mapValue (HahnSeries.mapAlgHom f) g).ofConv h).coeff n =
-      f ((g.ofConv h).coeff n) := by
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, HahnSeries.mapAlgHom_apply]
-  exact HahnSeries.map_coeff _ _ _
+/-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to each coefficient of the Laurent
+series `g(h)`. This is not a `simp` lemma, because `simp` unfolds `loopGroup` first. -/
+theorem coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S) (g : (loopGroup k H).obj R)
+    (h : H) (n : ℤ) :
+    (((loopGroup k H).map f g).ofConv h).coeff n = f.hom ((g.ofConv h).coeff n) := by
+  have h1 (g : WithConv (H →ₐ[k] R⸨X⸩)) :
+      (AlgHom.mapValue (HahnSeries.mapAlgHom f.hom) g).ofConv h =
+        HahnSeries.mapAlgHom f.hom (g.ofConv h) := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  rw [loopGroup_map_apply]
+  exact (congrArg (HahnSeries.coeff · n) (h1 g)).trans (HahnSeries.coeff_mapAlgHom _ _ _)
 
 /-- **Positivity of a loop descends along injective maps.** If `R → S` is injective, then a loop
 over `R` is positive exactly when its image over `S` is positive. -/
@@ -183,10 +187,7 @@ theorem map_mem_range_positiveLoopToLoop_app_iff {R S : CommAlgCat.{w} k} {f : R
   refine mem_range_positiveLoopToLoop_app_iff.trans
     (Iff.trans ?_ mem_range_positiveLoopToLoop_app_iff.symm)
   refine forall₃_congr fun h n _ ↦ ?_
-  have hc : (((loopGroup k H).map f g).ofConv h).coeff n = f.hom ((g.ofConv h).coeff n) := by
-    rw [loopGroup_map_apply]
-    exact coeff_mapValue_mapAlgHom f.hom g h n
-  rw [hc, map_eq_zero_iff f.hom hf]
+  rw [coeff_loopGroup_map_apply, map_eq_zero_iff f.hom hf]
 
 end LoopGroups
 
