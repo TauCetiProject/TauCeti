@@ -121,18 +121,11 @@ theorem exists_isSemisimpleGraded {V : Type u} [AddCommGroup V] [Module k V]
   by_cases hρ : ρ.IsSemisimpleRepresentation
   · exact ⟨Module.finBasisOfFinrankEq k V hn, 0, ρ, ⟨hρ, fun g i j hij ↦ absurd hij (lt_irrefl _),
       fun g ↦ by ext i j; simp [Matrix.blockDiagonalPart_apply]⟩⟩
-  · obtain ⟨U, hU⟩ : ∃ U : Subrepresentation ρ, ¬ ∃ U', IsCompl U U' := by
-      by_contra h
-      push Not at h
-      exact hρ ⟨h⟩
-    have hbot : U.toSubmodule ≠ ⊥ := fun h ↦ hU ⟨⊤, by
-      rw [← Subrepresentation.toSubmodule_bot (ρ := ρ), Subrepresentation.toSubmodule_inj] at h
-      rw [h]
-      exact isCompl_bot_top⟩
-    have htop : U.toSubmodule ≠ ⊤ := fun h ↦ hU ⟨⊥, by
-      rw [← Subrepresentation.toSubmodule_top (ρ := ρ), Subrepresentation.toSubmodule_inj] at h
-      rw [h]
-      exact isCompl_top_bot⟩
+  · obtain ⟨U, hU⟩ := not_forall.mp ((complementedLattice_iff (Subrepresentation ρ)).not.mp hρ)
+    have hbot : U.toSubmodule ≠ ⊥ := fun h ↦ hU <|
+      (Subrepresentation.toSubmodule_injective h : U = ⊥) ▸ isComplemented_bot
+    have htop : U.toSubmodule ≠ ⊤ := fun h ↦ hU <|
+      (Subrepresentation.toSubmodule_injective h : U = ⊤) ▸ isComplemented_top
     have hadd := U.toSubmodule.finrank_quotient_add_finrank
     have h1 : 0 < Module.finrank k U.toSubmodule := Submodule.one_le_finrank_iff.mpr hbot
     have h2 := Submodule.finrank_lt htop
