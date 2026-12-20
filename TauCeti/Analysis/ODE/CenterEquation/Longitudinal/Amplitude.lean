@@ -162,7 +162,7 @@ theorem eLpNorm_sqrt_tailWeight_smul_smul_le (hab : a + 1 ≤ b) (hb : 0 < b)
     eLpNorm (fun s ↦ √(tailWeight v c a s) • (α s • v s)) q (volume.restrict (Ioi b)) ≤
       ENNReal.ofReal K * eLpNorm (fun s ↦ s⁻¹ * α s) q (volume.restrict (Ioi b)) := by
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-    (((continuousOn_sqrt_tailWeight hab hv hne).aestronglyMeasurable measurableSet_Ioi).smul
+    (((continuousOn_tailWeight hab hv hne).sqrt.aestronglyMeasurable measurableSet_Ioi).smul
       (hα.smul (hv.aestronglyMeasurable measurableSet_Ioi)))
     (ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : b < s) ↦ ?_) q
   simp only [Pi.smul_apply']
