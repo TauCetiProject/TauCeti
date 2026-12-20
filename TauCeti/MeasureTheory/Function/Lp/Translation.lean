@@ -92,6 +92,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   `x`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.eLpNorm_comp_add_right_restrict_le_of_mapsTo`: on restricted domains, translation
+  by `h` does not increase the `Lᵖ` seminorm from `s` to any `t ⊇ s + h`.
 * `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
   `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
@@ -542,6 +544,21 @@ theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     {p : ℝ≥0∞} (f : E → ε) (h : E) :
     eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
   simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
+
+/-- Translation on a restricted domain does not increase the `Lᵖ` seminorm, for a right-invariant
+measure: if `s + h ⊆ t`, then the `Lᵖ` seminorm of `f (· + h)` on `s` is at most that of `f` on `t`,
+for every function `f` and every exponent `p`. -/
+theorem eLpNorm_comp_add_right_restrict_le_of_mapsTo {E ε : Type*} [AddGroup E]
+    [MeasurableSpace E] [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant]
+    [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞} (f : E → ε) {s t : Set E} {h : E}
+    (hst : Set.MapsTo (· + h) s t) :
+    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict s) ≤ eLpNorm f p (mu.restrict t) := by
+  have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p)
+    (μ := mu.restrict ((· + h) ⁻¹' t))
+  rw [((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) t).map_eq] at hmap
+  exact (eLpNorm_mono_measure _ (Measure.restrict_mono_set mu hst.subset_preimage)).trans_eq
+    hmap.symm
 
 /-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
 `‖f (· + h)‖_q = ‖f‖_q`. -/
