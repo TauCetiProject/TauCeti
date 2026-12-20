@@ -203,6 +203,7 @@ variable [Normal K L]
 
 variable [CompleteSpace K]
 
+omit [CharZero K] in
 private theorem pairwise_norm_primitiveRoot_succ_smul_pow_ne
     {n : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ (n + 2)))
     (b : ℕ → K⟮ζ ^ p⟯) (s : Finset ℕ) (hs : ∀ i ∈ s, i < p ∧ b i ≠ 0) :
