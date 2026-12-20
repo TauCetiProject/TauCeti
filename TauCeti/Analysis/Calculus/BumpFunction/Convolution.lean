@@ -14,12 +14,11 @@ import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Measure
 import TauCeti.Analysis.Convolution.Holder
-import TauCeti.Analysis.Normed.Group.Pointwise
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Uniform approximation by normalized bumps
@@ -64,8 +63,8 @@ tube, vanishes outside `K × G` for a compact set `K` of finite measure
 (`ContDiffBump.tendsto_integral_prod_normed_smul`).
 
 The file also bounds the topological support of `ρ.normed μ ⋆ g` by the Minkowski sum
-`closedBall 0 ρ.rOut + tsupport g`, which for compactly supported `g` is the closed
-`ρ.rOut`-thickening of `tsupport g` (`ContDiffBump.tsupport_normed_convolution_subset_cthickening`),
+`closedBall 0 ρ.rOut + tsupport g` and by the closed `ρ.rOut`-thickening of `tsupport g`
+(`ContDiffBump.tsupport_normed_convolution_subset_cthickening`),
 and provides the standard shrinking sequence of bumps
 `ContDiffBump.shrinking`, of radii `R / (n + 1)` and `R / (2 * (n + 1))`. These bumps are all
 rescalings of the first one (`ContDiffBump.shrinking_apply_eq`), so integrals against their
@@ -133,14 +132,6 @@ theorem tendsto_rOut_shrinking (hR : 0 < R) :
   simp only [rOut_shrinking]
   exact tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
 
-/-- Subtracting a point of the support of a normalized bump centred at `0` moves a point by at most
-`ρ.rOut`, so a point of `s` stays in the closed `ρ.rOut`-thickening of `s`. -/
-theorem sub_mem_cthickening_of_mem_tsupport_normed {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [HasContDiffBump G] [MeasurableSpace G] {μ : Measure G}
-    (ρ : ContDiffBump (0 : G)) {s : Set G} {x t : G} (hx : x ∈ s)
-    (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ cthickening ρ.rOut s :=
-  TauCeti.sub_mem_cthickening hx (ρ.tsupport_normed_subset μ ht)
-
 /-- Given a neighbourhood `Ω` of a compact set `K`, there is a shrinking sequence of bumps
 with `x - tsupport ((φ n).normed μ)` inside `Ω` for every `x ∈ K` and every `n`. -/
 theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -152,7 +143,8 @@ theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [Norme
   obtain ⟨δ, hδ, hδΩ⟩ := (hasBasis_nhdsSet_cthickening hK).mem_iff.1 hΩ
   refine ⟨shrinking hδ, tendsto_rOut_shrinking hδ, fun n x hx y hy ↦ ?_⟩
   exact hδΩ (cthickening_mono (rOut_shrinking_le hδ n) _
-    ((shrinking hδ n).sub_mem_cthickening_of_mem_tsupport_normed hx hy))
+    (TauCeti.sub_mem_cthickening_of_mem_tsupport ((shrinking hδ n).support_normed_subset μ) hx
+      hy))
 
 /-- `ContDiffBump.shrinking hR n` is `ContDiffBump.shrinking hR 0` rescaled by the factor `n + 1`,
 so all the bumps of the sequence are rescalings of one kernel. -/
@@ -231,13 +223,11 @@ theorem tsupport_normed_convolution_subset (ρ : ContDiffBump (0 : G)) :
       (Set.add_subset_add ((ρ.support_normed_subset μ).trans ball_subset_closedBall) subset_closure)
   · exact (isClosed_tsupport g).add_left_of_isCompact (isCompact_closedBall _ _)
 
-/-- For `g` with compact support, the support of a normalized-bump convolution `ρ.normed μ ⋆ g`
-lies in the closed `ρ.rOut`-thickening of the support of `g`. -/
-theorem tsupport_normed_convolution_subset_cthickening (ρ : ContDiffBump (0 : G))
-    (hg : HasCompactSupport g) :
-    tsupport (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ cthickening ρ.rOut (tsupport g) := by
-  have := ρ.tsupport_normed_convolution_subset (μ := μ) (g := g)
-  rwa [hg.isCompact.closedBall_add ρ.rOut_pos.le, zero_vadd] at this
+/-- The support of a normalized-bump convolution `ρ.normed μ ⋆ g` lies in the closed
+`ρ.rOut`-thickening of the support of `g`. -/
+theorem tsupport_normed_convolution_subset_cthickening (ρ : ContDiffBump (0 : G)) :
+    tsupport (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ cthickening ρ.rOut (tsupport g) :=
+  tsupport_convolution_subset_cthickening _ (ρ.support_normed_subset μ)
 
 /-- Shrinking normalized-bump convolutions and the original function have a common compact
 support inside any neighbourhood of the original support, for every measure. -/
@@ -247,7 +237,7 @@ theorem _root_.HasCompactSupport.exists_shrinking_normed_convolution_tsupport_su
       ∀ n : ℕ, tsupport ((shrinking (c := (0 : G)) hδ n).normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ K := by
   obtain ⟨δ, hδ, hδU⟩ := (hasBasis_nhdsSet_cthickening hg.isCompact).mem_iff.1 hU
   refine ⟨δ, hδ, _, hg.isCompact.cthickening, hδU, self_subset_cthickening _, fun n ↦ ?_⟩
-  exact ((shrinking hδ n).tsupport_normed_convolution_subset_cthickening hg).trans
+  exact (shrinking hδ n).tsupport_normed_convolution_subset_cthickening.trans
     (cthickening_mono (rOut_shrinking_le hδ n) _)
 
 /-- Every available Fréchet derivative of a `C^N` function commutes with normalized-bump
@@ -290,16 +280,12 @@ theorem contDiffAt_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump
     {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
     (hx : closedBall x ρ.rOut ⊆ U) {n : ℕ∞} :
     ContDiffAt ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU ρ.rOut_pos.le hx
-  have hgK : Integrable ((closedBall x (δ + ρ.rOut)).indicator g) μ :=
-    (hg.integrableOn_compact_subset hδU (isCompact_closedBall _ _)).integrable_indicator
-      measurableSet_closedBall
-  refine (ρ.contDiff_normed_convolution hgK.locallyIntegrable).contDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ball_mem_nhds x hδ] with y hy
-  refine ρ.normed_convolution_eq_of_eqOn fun z hz ↦ (Set.indicator_of_mem ?_ g).symm
-  rw [mem_ball] at hy
-  exact ball_subset_closedBall <|
-    ball_subset_ball' (by linarith : ρ.rOut + dist y x ≤ δ + ρ.rOut) hz
+  have hxU (t : G) (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ U :=
+    hx (by simpa [dist_eq_norm] using ρ.tsupport_normed_subset μ ht)
+  obtain ⟨δ, hw, heq⟩ :=
+    (ρ.hasCompactSupport_normed' μ).exists_convolution_eventuallyEq_indicator_cthickening
+      (lsmul ℝ ℝ) hU hg hxU
+  exact (ρ.contDiff_normed_convolution hw).contDiffAt.congr_of_eventuallyEq heq
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in
