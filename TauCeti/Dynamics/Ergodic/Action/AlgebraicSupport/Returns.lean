@@ -53,7 +53,9 @@ theorem exists_forall_mem_nhds_exists_return_notMem {Q : Set X} (hq : ν Q ≠ 0
     filter_upwards [mem_ae_iff.mpr hs,
       measure_eq_zero_iff_ae_notMem.mp hn] with _ hz hx'
     obtain ⟨b, rfl⟩ := hz
-    exact fun h ↦ hx' ⟨b.val, ⟨b.property, h⟩, (Subgroup.smul_def b x).symm⟩
+    exact fun h ↦ hx' ⟨b.val, ⟨b.property,
+      by simpa only [Set.mem_preimage, π, Subgroup.smul_def] using h⟩,
+      (Subgroup.smul_def b x).symm⟩
   obtain ⟨a, h⟩ := essentialLifts_nonempty π ν M (HereditarilyLindelofSpace.isLindelof _) hp
   obtain ⟨⟨haH, haQ⟩, h⟩ := (mem_essentialLifts_iff π ν M).mp h
   refine ⟨a • x, ⟨haQ, ⟨⟨a, haH⟩, Subgroup.smul_def _ _⟩⟩, fun V hv S hS hn ↦ ?_⟩

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Basic
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.DirectedOpenCover
 public import TauCeti.AlgebraicGeometry.Modules.Gluing
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.HomGluing
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
@@ -40,6 +41,16 @@ reduction isomorphisms of the glued module are glued from the transposes of thos
 the datum, and are isomorphisms since isomorphisms of modules are local on an open cover. Every
 level is finitely presented, finite presentation being local.
 
+Morphisms glue as well (`CoherentFormalModule.existsUnique_pullback_map_eq`): morphisms between the
+restrictions of two coherent formal modules to the members of the cover which are compatible with
+the restrictions along the transition morphisms are the restrictions of a unique morphism. At every
+level this is the gluing of morphisms of quasi-coherent modules along the locally directed open
+cover `DirectedOpenCover.levelCover`
+(`TauCeti.AlgebraicGeometry.Descent.existsUnique_pullback_map_eq_of_locallyDirected`), and the
+glued components are compatible with the reduction isomorphisms because they are so on the cover.
+Together with the gluing of objects, this is what glues kernels from the formal completions of the
+affine opens of a noetherian scheme.
+
 ## Main definitions
 
 * `CoherentFormalModule.GlueData`: a gluing datum of coherent formal modules along a locally
@@ -49,6 +60,8 @@ level is finitely presented, finite presentation being local.
 
 * `CoherentFormalModule.GlueData.exists_pullback_iso`: every gluing datum of coherent formal
   modules is effective.
+* `CoherentFormalModule.existsUnique_pullback_map_eq`: morphisms of coherent formal modules glue
+  along a locally directed open cover.
 
 ## References
 
@@ -388,6 +401,68 @@ theorem GlueData.exists_pullback_iso (D : GlueData 𝒰) :
       ∀ {i j : 𝒰.I₀} (h : i ≤ j), (pullback (𝒰.trans h)).map (e j).hom ≫ (D.iso h).hom =
         (pullbackComp (𝒰.trans h) (𝒰.f j)).hom.app M ≫ eqToHom (by rw [𝒰.trans_f]) ≫ (e i).hom :=
   ⟨D.glued, D.restrictGluedIso, fun h ↦ D.pullback_map_restrictGluedIso_hom_comp h⟩
+
+
+section Hom
+
+variable {M N : CoherentFormalModule 𝔛}
+
+/-- **Morphisms of coherent formal modules glue along a locally directed open cover.** Let `𝒰` be
+a locally directed open cover of an adic thickening system `𝔛` and `M`, `N` coherent formal
+modules on `𝔛`. Morphisms `φ i` between the restrictions of `M` and `N` to the members `X i` of
+the cover such that, for `i ≤ j`, the restriction of `φ j` to `X i` is `φ i`, are the restrictions
+of a unique morphism `M ⟶ N`. -/
+theorem existsUnique_pullback_map_eq
+    (φ : ∀ i, (pullback (𝒰.f i)).obj M ⟶ (pullback (𝒰.f i)).obj N)
+    (hφ : ∀ {i j : 𝒰.I₀} (h : i ≤ j), (pullback (𝒰.trans h)).map (φ j) ≫
+        (pullbackComp (𝒰.trans h) (𝒰.f j)).hom.app N ≫ eqToHom (by rw [𝒰.trans_f]) =
+      (pullbackComp (𝒰.trans h) (𝒰.f j)).hom.app M ≫ eqToHom (by rw [𝒰.trans_f]) ≫ φ i) :
+    ∃! ψ : M ⟶ N, ∀ i, (pullback (𝒰.f i)).map ψ = φ i := by
+  -- At every level, the components of `φ` glue to a morphism of modules.
+  have hφ' (n : ℕ) {i j : (𝒰.levelCover n).I₀} (h : i ⟶ j) :
+      (Scheme.Modules.pullback ((𝒰.levelCover n).trans h)).map ((φ j).app n) ≫
+          (Scheme.Modules.pullbackComp ((𝒰.levelCover n).trans h)
+            ((𝒰.levelCover n).f j)).hom.app (N.obj n) ≫
+            (Scheme.Modules.pullbackCongr ((𝒰.levelCover n).trans_map h)).hom.app (N.obj n) =
+        (Scheme.Modules.pullbackComp ((𝒰.levelCover n).trans h)
+            ((𝒰.levelCover n).f j)).hom.app (M.obj n) ≫
+          (Scheme.Modules.pullbackCongr ((𝒰.levelCover n).trans_map h)).hom.app (M.obj n) ≫
+            (φ i).app n := by
+    have := congrArg (fun f ↦ Hom.app f n) (hφ h.le)
+    simp only [comp_app, pullback_map_app, pullbackComp_hom_app_app, eqToHom_app] at this
+    simp only [Scheme.Modules.pullbackCongr, eqToIso.hom, CategoryTheory.eqToHom_app]
+    -- The members and transition maps of `𝒰.levelCover n` are the levels of those of `𝒰`
+    -- (`DirectedOpenCover.levelCover_f`, `DirectedOpenCover.levelCover_trans`, both `rfl`); they
+    -- occur in the types of the modules here, so `rw` and `simp` cannot replace them.
+    exact this
+  choose ψ hψ using fun n ↦
+    (Descent.existsUnique_pullback_map_eq_of_locallyDirected (𝒰.levelCover n)
+      (fun i ↦ (φ i).app n) (hφ' n)).exists
+  have hfaithful := jointlyFaithful_pullback_of_isOpenCover_opensRange 𝒰.f
+    fun n ↦ (𝒰.levelCover n).isOpenCover_opensRange
+  refine ⟨⟨ψ, fun n ↦ ?_⟩, fun i ↦ hom_ext fun n ↦ hψ n i, fun ψ' hψ' ↦
+    hfaithful.map_injective fun i ↦ (hψ' i).trans (hom_ext fun n ↦ (hψ n i).symm)⟩
+  -- The naturality of the glued morphism is checked on the cover, where it is that of `φ i`.
+  refine (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange
+    (fun i : 𝒰.I₀ ↦ (𝒰.f i).app n)
+    (𝒰.levelCover n).isOpenCover_opensRange).map_injective fun i ↦ ?_
+  rw [← cancel_epi ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨(𝒰.f i).naturality n⟩).hom.app
+    (M.obj (n + 1))), Functor.map_comp, Functor.map_comp]
+  have key := (Scheme.Modules.pullbackCompIsoOfCommSq ⟨(𝒰.f i).naturality n⟩).hom.naturality
+    (ψ (n + 1))
+  simp only [Functor.comp_map] at key
+  -- `(𝒰.levelCover n).f i` is `(𝒰.f i).app n` (`DirectedOpenCover.levelCover_f`, `rfl`), which
+  -- cannot be rewritten in `hψ` as it occurs in the types of both sides.
+  have hψ₀ : (Scheme.Modules.pullback ((𝒰.f i).app n)).map (ψ n) = (φ i).app n := hψ n i
+  have hψ₁ : (Scheme.Modules.pullback ((𝒰.f i).app (n + 1))).map (ψ (n + 1)) =
+      (φ i).app (n + 1) := hψ (n + 1) i
+  rw [← reassoc_of% key, hψ₁, hψ₀, ← pullback_obj_transitionIso_hom]
+  -- The goal is the naturality of `φ i`, with the reduction isomorphism of the restriction of `M`
+  -- unfolded by `pullback_obj_transitionIso_hom`, which `rw` cannot fold back because the levels
+  -- of the restriction of `M` are only definitionally the pullbacks of the levels of `M`.
+  exact ((φ i).naturality n).trans (Category.assoc _ _ _)
+
+end Hom
 
 end CoherentFormalModule
 

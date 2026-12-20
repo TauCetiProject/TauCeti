@@ -101,6 +101,21 @@ theorem volume_eq_haarAddCircle :
     (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle := by
   rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
 
+/-- A measure-preserving coordinate in the unit additive circle gives a circle-valued variable
+whose law is unchanged by rotation. -/
+theorem _root_.MeasureTheory.MeasurePreserving.map_mul_toCircle
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {u : Ω → AddCircle (1 : ℝ)}
+    (hu : MeasurePreserving u μ volume) (a : Circle) :
+    μ.map (fun ω ↦ a * (u ω).toCircle) = μ.map (fun ω ↦ (u ω).toCircle) := by
+  have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
+  calc μ.map (fun ω ↦ a * (u ω).toCircle)
+      = (μ.map u).map (fun z ↦ a * z.toCircle) :=
+        (Measure.map_map (g := fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle)
+          ((measurable_const_mul a).comp hm) hu.measurable).symm
+    _ = (μ.map u).map AddCircle.toCircle := by
+        rw [hu.map_eq, volume_eq_haarAddCircle, map_mul_toCircle_haarAddCircle]
+    _ = μ.map (fun ω ↦ (u ω).toCircle) := Measure.map_map hm hu.measurable
+
 /-- The covering map `ℝ → ℝ / ℤ` carries Lebesgue measure on the fundamental domain `[0, 1]` to
 the Haar probability measure. -/
 theorem measurePreserving_coe_Icc :

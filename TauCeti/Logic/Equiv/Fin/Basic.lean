@@ -228,9 +228,7 @@ theorem apply_comp_finCycle {α β : Type*} {n : ℕ} {a : (Fin (n + 1) → α) 
     (r : Fin (n + 1)) (w : Fin (n + 1) → α) :
     a (w ∘ finCycle r) = f^[r.val] (a w) := by
   have h1 (v : Fin (n + 1) → α) : a (v ∘ finRotate (n + 1)) = f (a v) := by
-    have hv : v ∘ finRotate (n + 1) = Fin.snoc (Fin.tail v) (v 0) :=
-      funext fun i ↦ by rw [Function.comp_apply, Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
-    rw [hv, hrot, Fin.cons_self_tail]
+    rw [Fin.comp_finRotate_eq_snoc, hrot, Fin.cons_self_tail]
   have hiter : ∀ (m : ℕ) (v : Fin (n + 1) → α), a (v ∘ (finRotate (n + 1))^[m]) = f^[m] (a v) := by
     intro m
     induction m with
