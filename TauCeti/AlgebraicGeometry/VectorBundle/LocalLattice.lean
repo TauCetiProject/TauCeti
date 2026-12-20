@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
 public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -177,6 +176,35 @@ theorem map_localLattice_eq_of_iso {E F : FiniteLocallyFreeSheaf X} (e : E ≅ F
   exact ⟨fun _ ↦ genericFiber_map_mem_localLattice e.hom x,
     fun _ ↦ genericFiber_map_mem_localLattice e.inv x⟩
 
+/-- Generators of the sections on an affine neighbourhood span the local lattice. -/
+theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : X.Opens}
+    [Nonempty U] (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) {I : Type*}
+    (e : I → Γ(E.obj, U)) (he : Submodule.span Γ(X, U) (Set.range e) = ⊤) :
+    localLattice E x =
+      Submodule.span (X.stalkSubring x)
+        (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) := by
+  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
+  · rintro _ ⟨m, rfl⟩
+    obtain ⟨t, u, -, hrm⟩ := E.exists_unit_smul_stalkToGenericFiber hU hx m
+    have ht : t ∈ Submodule.span Γ(X, U) (Set.range e) := he.symm ▸ Submodule.mem_top
+    have hmem : sectionsToGenericFiber E U t ∈ Submodule.span (X.stalkSubring x)
+        (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) := by
+      clear hrm
+      induction ht using Submodule.span_induction with
+      | mem _ hv =>
+        obtain ⟨i, rfl⟩ := hv
+        exact Submodule.subset_span ⟨i, rfl⟩
+      | zero => rw [map_zero]; exact Submodule.zero_mem _
+      | add _ _ _ _ h₁ h₂ => rw [map_add]; exact Submodule.add_mem _ h₁ h₂
+      | smul a _ _ h =>
+        rw [LinearMap.map_smulₛₗ]
+        exact Submodule.smul_mem _ (⟨_, Scheme.germToFunctionField_mem_stalkSubring hx a⟩ :
+          X.stalkSubring x) h
+    rw [← hrm] at hmem
+    exact (Submodule.smul_mem_iff' _ (u.map (X.stalkSubringEquiv x).toMonoidHom)).mp hmem
+  · rintro _ ⟨i, rfl⟩
+    exact sectionsToGenericFiber_mem_localLattice E hx (e i)
+
 /-- On a nonempty affine open `U ∋ x`, a `Γ(X, U)`-basis of `Γ(E, U)` maps to a spanning set of
 `localLattice E x` over `X.stalkSubring x`. -/
 theorem localLattice_eq_span_of_basis (E : FiniteLocallyFreeSheaf X) {U : X.Opens}
@@ -184,16 +212,8 @@ theorem localLattice_eq_span_of_basis (E : FiniteLocallyFreeSheaf X) {U : X.Open
     (e : Module.Basis I Γ(X, U) Γ(E.obj, U)) :
     localLattice E x =
       Submodule.span (X.stalkSubring x)
-        (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) := by
-  let y : U := ⟨x, hx⟩
-  let := X.presheaf.algebra_section_stalk y; let := E.obj.moduleSectionStalk y
-  let := E.obj.isScalarTower_sectionStalk y
-  let ex := (E.obj.isBaseChange_germₗ y hU).basis e
-  rw [localLattice, ex.range_eq_span_comp (stalkToGenericFiber E x)]
-  congr 2
-  funext i
-  rw [Function.comp_apply, (E.obj.isBaseChange_germₗ y hU).basis_apply e i,
-    Scheme.Modules.germₗ_apply, stalkToGenericFiber_germ]
+        (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) :=
+  localLattice_eq_span_of_span_eq_top E hU hx e e.span_eq
 
 /-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
 theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
@@ -241,14 +261,6 @@ private lemma exists_section_of_forall_maps_localLattice {E F : FiniteLocallyFre
   -- State the gluing identity on the underlying presheaf so rw matches its restriction map.
   exact ⟨tU, by rw [← sectionsToGenericFiber_restrict F (homOfLE (hVU x)) tU,
     show F.obj.presheaf.map (homOfLE (hVU x)).op tU = t x from htU x, ht x]⟩
-
-private lemma section_ext_of_genericFiber (F : FiniteLocallyFreeSheaf X) (U : X.Opens)
-    {s t : Γ(F.obj, U)}
-    (h : ∀ _ : Nonempty U, sectionsToGenericFiber F U s = sectionsToGenericFiber F U t) :
-    s = t := by
-  rcases isEmpty_or_nonempty U with hU | hU
-  · exact Scheme.Modules.section_ext_of_isEmpty _ _
-  exact sectionsToGenericFiber_injective F U (h hU)
 
 private lemma exists_hom_of_genericFiberMap {E F : FiniteLocallyFreeSheaf X}
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
@@ -379,13 +391,11 @@ theorem localLattice_pullback_eq_span {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶
     localLattice ((pullback g).obj E) y = Submodule.span (Y.stalkSubring y)
       (pullbackGenericSemilinear g E '' (localLattice E (g y) : Set _)) := by
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · rintro _ ⟨m, rfl⟩
-    obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := g y) (U := ⊤) trivial
+  · obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := g y) (U := ⊤) trivial
     obtain ⟨V, hV, hyV, hVU⟩ := exists_isAffineOpen_mem_and_subset (x := y) (U := g ⁻¹ᵁ U) hyU
     have : Nonempty U := ⟨⟨g y, hyU⟩⟩
     have : Nonempty V := ⟨⟨y, hyV⟩⟩
     let F := (pullback g).obj E
-    obtain ⟨t, u, -, hrm⟩ := F.exists_unit_smul_stalkToGenericFiber hV hyV m
     let α := eqToHom (pullback_obj_obj g E).symm
     let := (g.appLE U V hVU).hom.toAlgebra
     let := Module.compHom Γ(F.obj, V) (algebraMap Γ(X, U) Γ(Y, V))
@@ -394,25 +404,13 @@ theorem localLattice_pullback_eq_span {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶
     have hbc : IsBaseChange Γ(Y, V) φ :=
       g.isBaseChange_app_pullbackSectionsLE_of_isIso E.obj α hU hV hVU
         (fun _ ↦ rfl) φ (g.appPullbackSectionsLEₗ_apply E.obj α hVU _)
-    have ht : t ∈ Submodule.span Γ(Y, V) (Set.range φ) := by
-      rw [hbc.span_range_eq_top]; exact Submodule.mem_top
-    have hmem : sectionsToGenericFiber F V t ∈ Submodule.span (Y.stalkSubring y)
-        (pullbackGenericSemilinear g E '' (localLattice E (g y) : Set _)) := by
-      clear hrm
-      induction ht using Submodule.span_induction with
-      | mem x hx =>
-        obtain ⟨s, rfl⟩ := hx
-        rw [g.appPullbackSectionsLEₗ_apply E.obj α hVU _ s]
-        exact Submodule.subset_span ⟨_, sectionsToGenericFiber_mem_localLattice E hyU s,
-          (sectionsToGenericFiber_pullbackSectionsLE g E hVU s).symm⟩
-      | zero => rw [map_zero]; exact Submodule.zero_mem _
-      | add _ _ _ _ h₁ h₂ => rw [map_add]; exact Submodule.add_mem _ h₁ h₂
-      | smul a _ _ h =>
-        rw [LinearMap.map_smulₛₗ]
-        exact Submodule.smul_mem _ (⟨_, Scheme.germToFunctionField_mem_stalkSubring hyV a⟩ :
-          Y.stalkSubring y) h
-    rw [← hrm] at hmem
-    exact (Submodule.smul_mem_iff' _ (u.map (Y.stalkSubringEquiv y).toMonoidHom)).mp hmem
+    rw [localLattice_eq_span_of_span_eq_top F hV hyV φ hbc.span_range_eq_top]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨s, rfl⟩
+    dsimp only [φ]
+    rw [g.appPullbackSectionsLEₗ_apply E.obj α hVU _ s]
+    exact Submodule.subset_span ⟨_, sectionsToGenericFiber_mem_localLattice E hyU s,
+      (sectionsToGenericFiber_pullbackSectionsLE g E hVU s).symm⟩
   · rintro _ ⟨_, hv, rfl⟩
     exact pullbackGenericSemilinear_mem_localLattice g E y hv
 

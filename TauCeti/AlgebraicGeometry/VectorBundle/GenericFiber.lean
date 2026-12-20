@@ -448,6 +448,15 @@ theorem sectionsToGenericFiber_injective (E : FiniteLocallyFreeSheaf X)
   rw [sectionsToGenericFiber_restrict E (homOfLE hVU),
     sectionsToGenericFiber_restrict E (homOfLE hVU), hst]
 
+/-- Sections agree when they agree at the generic point whenever the open is nonempty. -/
+lemma section_ext_of_genericFiber (F : FiniteLocallyFreeSheaf X) (U : X.Opens)
+    {s t : Γ(F.obj, U)}
+    (h : ∀ _ : Nonempty U, sectionsToGenericFiber F U s = sectionsToGenericFiber F U t) :
+    s = t := by
+  rcases isEmpty_or_nonempty U with hU | hU
+  · exact Scheme.Modules.section_ext_of_isEmpty _ _
+  exact sectionsToGenericFiber_injective F U (h hU)
+
 /-- The images of sections over a nonempty affine open span the generic fiber. -/
 theorem span_range_sectionsToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X)
     (U : X.Opens) [Nonempty U] (hU : IsAffineOpen U) :
