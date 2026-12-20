@@ -51,7 +51,7 @@ kernel is symmetric and `|G(x, y)| ≤ |Φ(x - y)| + C` on the ball
 (`TauCeti.integrable_rescaledBallGreenKernel_mul`).
 
 For `c = 0` and `R = 1` these are the statements of
-`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball` for `TauCeti.ballGreenKernel`
+`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
 (`TauCeti.rescaledBallGreenKernel_zero_one`).
 
 ## References

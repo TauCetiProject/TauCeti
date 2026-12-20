@@ -85,6 +85,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `|a|`.
 * `TauCeti.fderiv_comp_add_smul`: `fderiv 𝕜` of `w ↦ f (c + a • w)` at `w` is `a` times
   `fderiv 𝕜 f (c + a • w)`, for every `f`.
+* `TauCeti.fderivWithin_comp_add_smul`: the same identity for derivatives within sets, when
+  `w ↦ c + a • w` maps `s` into `t` and `f` is differentiable within `t` at `c + a • w`.
 * `TauCeti.fderiv_comp_neg`: the derivative of the reflection `w ↦ f (-w)` at `z` is minus the
   derivative of `f` at `-z`, for every `f`.
 * `TauCeti.fderiv_comp_smul_apply`: `fderiv 𝕜 (fun w ↦ f (c • w)) x v` equals
@@ -277,6 +279,20 @@ theorem norm_fderiv_comp_smul_sub {E F : Type*} [NormedAddCommGroup E] [NormedSp
 theorem fderiv_comp_add_smul (f : E → F) (c : E) (a : 𝕜) (w : E) :
     fderiv 𝕜 (fun w ↦ f (c + a • w)) w = a • fderiv 𝕜 f (c + a • w) := by
   rw [_root_.fderiv_comp_smul (f := fun y ↦ f (c + y)), fderiv_comp_add_left]
+
+/-- **The chain rule for an affine change of variables within a set.** If `w ↦ c + a • w` maps
+`s` into `t`, `s` has unique derivatives at `w` and `f` is differentiable within `t` at
+`c + a • w`, then the derivative within `s` of `w ↦ f (c + a • w)` at `w` is `a` times the
+derivative within `t` of `f` at `c + a • w`. -/
+theorem fderivWithin_comp_add_smul {f : E → F} {s t : Set E} {c : E} {a : 𝕜} {w : E}
+    (hf : DifferentiableWithinAt 𝕜 f t (c + a • w)) (hs : Set.MapsTo (fun w ↦ c + a • w) s t)
+    (hw : UniqueDiffWithinAt 𝕜 s w) :
+    fderivWithin 𝕜 (fun w ↦ f (c + a • w)) s w = a • fderivWithin 𝕜 f t (c + a • w) := by
+  have hg : HasFDerivAt (fun w : E ↦ c + a • w) (a • ContinuousLinearMap.id 𝕜 E) w :=
+    ((hasFDerivAt_id w).const_smul a).const_add c
+  refine (fderivWithin_comp w hf hg.differentiableAt.differentiableWithinAt hs hw).trans ?_
+  rw [hg.hasFDerivWithinAt.fderivWithin hw, ContinuousLinearMap.comp_smul,
+    ContinuousLinearMap.comp_id]
 
 /-- The derivative of the reflection `w ↦ f (-w)` at `z` is minus the derivative of `f` at `-z`.
 Like `fderiv_comp_smul`, this holds for every `f`. -/

@@ -51,6 +51,8 @@ smooth differential forms:
   `SmoothAlmostComplexStructure.alternatingFormEquiv_symm_neg_realAlternatingDerivation_two`:
   fibrewise bivector formulas for `J.kahlerTwoForm` and
   `-J.toEndomorphism.realAlternatingDerivation`.
+* `TauCeti.SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt`:
+  fibrewise orthogonality of `J.almostComplexStructureAt x` for an orthogonal `J`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame` and
   `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply`: fibrewise
   unitary frames and orthogonality for metric- and orientation-compatible smooth almost complex
@@ -77,6 +79,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
+omit [FiniteDimensional ℝ E] in
+/-- A fibrewise orthogonal smooth almost complex structure `J`, restated for the fibrewise
+`AlmostComplexStructure` `J.almostComplexStructureAt x`. -/
+theorem inner_almostComplexStructureAt_almostComplexStructureAt
+    {J : SmoothAlmostComplexStructure I M}
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (x : M)
+    (u w : TangentSpace I x) :
+    ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
+  simpa only [almostComplexStructureAt_apply] using hJ x u w
+
 /-- When `J` is fibrewise orthogonal, `J.covectorComplexStructure` corresponds under the Riesz
 isomorphism on `T_x M` to `J_x`. -/
 theorem rieszDual_covectorComplexStructure {J : SmoothAlmostComplexStructure I M}
@@ -87,9 +99,7 @@ theorem rieszDual_covectorComplexStructure {J : SmoothAlmostComplexStructure I M
       J x (Riemannian.Tensor.rieszDual (I := I) x (SmoothForm.degreeOneEquiv a x)) := by
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJ' : ∀ u w : TangentSpace I x,
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x
+  have hJ' := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   symm
   rw [Riemannian.Tensor.eq_rieszDual_iff_inner_eq]
   intro w
@@ -139,9 +149,7 @@ theorem alternatingFormEquiv_symm_neg_realAlternatingDerivation_two
          ((alternatingFormEquiv (TangentSpace I x) 2).symm (η.val x))) := by
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJ' : ∀ u w : TangentSpace I x,
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x
+  have hJ' := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   have hskew := AlmostComplexStructure.inner_apply_left hJ'
   refine ext_inner_ιMulti_two fun u w ↦ ?_
   rw [inner_alternatingFormEquiv_symm_ιMulti, inner_lieMap_left hskew,
@@ -189,9 +197,7 @@ theorem isSmoothForm_kahlerForm (J : SmoothAlmostComplexStructure I M)
           Riemannian.Tensor.chartLocalFrame (I := I) x j y⟫ := by
     let _ : FiniteDimensional ℝ (TangentSpace I y) :=
       VectorBundle.finiteDimensional ℝ E (TangentSpace I) y
-    have hJ' : ∀ u w : TangentSpace I y,
-        ⟪J.almostComplexStructureAt y u, J.almostComplexStructureAt y w⟫ = ⟪u, w⟫ := by
-      simpa only [almostComplexStructureAt_apply] using hJ y
+    have hJ' := inner_almostComplexStructureAt_almostComplexStructureAt hJ y
     have hv : e.symmL ℝ y ∘ v = ![e.symmL ℝ y (v 0), e.symmL ℝ y (v 1)] :=
       funext fun k ↦ by fin_cases k <;> rfl
     have hJy (w : TangentSpace I y) : J y w = J.toEndomorphism y w := rfl
@@ -255,9 +261,7 @@ theorem kahlerTwoForm_apply_two (J : SmoothAlmostComplexStructure I M)
     (J.kahlerTwoForm hJ).val x ![u, w] = ⟪J x u, w⟫ := by
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJ' : ∀ u' w' : TangentSpace I x,
-      ⟪J.almostComplexStructureAt x u', J.almostComplexStructureAt x w'⟫ = ⟪u', w'⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x
+  have hJ' := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   rw [kahlerTwoForm_apply, alternatingFormEquiv_apply,
     AlmostComplexStructure.inner_kahlerForm_ιMulti hJ', almostComplexStructureAt_apply]
 

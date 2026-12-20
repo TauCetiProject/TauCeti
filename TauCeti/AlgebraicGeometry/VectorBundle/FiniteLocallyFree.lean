@@ -234,6 +234,12 @@ lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :
   (rfl)
 
 variable {X} in
+/-- Pullback of finite locally free sheaves is an additive functor. -/
+instance pullback_additive {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).Additive := by
+  rw [pullback_def]
+  infer_instance
+
+variable {X} in
 /-- Pullback acts on a morphism of finite locally free sheaves by the underlying pullback of
 modules. -/
 @[simp]

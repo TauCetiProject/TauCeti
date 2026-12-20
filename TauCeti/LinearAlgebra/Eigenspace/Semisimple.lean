@@ -8,9 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.FieldTheory.Separable
+import Mathlib.LinearAlgebra.Projection
 
 /-!
-# Diagonalizable endomorphisms are semisimple
+# Semisimple endomorphisms, diagonalization and invariant submodules
 
 Mathlib records that a semisimple endomorphism of a finite-dimensional vector space over an
 algebraically closed field is diagonalizable
@@ -25,8 +26,12 @@ For a semisimple endomorphism of a finite-dimensional space, each generalized ei
 eigenspace, so the multiplicity of `μ` as a root of the characteristic polynomial is the dimension
 of the `μ`-eigenspace.
 
+For each invariant submodule of a semisimple endomorphism there is a retraction
+onto the submodule that commutes with the endomorphism.
+
 ## Main results
 
+* `Module.End.IsSemisimple.exists_equivariant_retraction` gives this retraction.
 * `TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`: an endomorphism of a semisimple module whose
   eigenspaces span the module is semisimple.
 * `TauCeti.isSemisimple_lmul`: multiplication by a fixed vector on `ι → K`, a diagonal operator,
@@ -112,6 +117,22 @@ theorem isSemisimple_of_pow_three_eq_smul {K M : Type*} [Field K] [NeZero (2 : K
 end TauCeti
 
 namespace Module.End
+
+/-- A semisimple endomorphism admits a commuting projection onto every invariant
+submodule. Restricting the codomain gives an equivariant retraction. -/
+theorem IsSemisimple.exists_equivariant_retraction {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {F : End R M} (hf : F.IsSemisimple)
+    {D : Submodule R M} (hd : D ∈ F.invtSubmodule) :
+    ∃ π : M →ₗ[R] D, π.comp D.subtype = LinearMap.id ∧
+      ∀ x, (π (F x) : M) = F (π x) := by
+  obtain ⟨q, hq, h⟩ := isSemisimple_iff.mp hf D hd
+  have hc : Commute (D.projection q h) F :=
+    (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection h)).mpr
+      ⟨by rwa [Submodule.range_projection], by rwa [Submodule.ker_projection]⟩
+  exact ⟨D.projectionOnto q h, LinearMap.ext (Submodule.projectionOnto_apply_left h),
+    fun x ↦ by
+      simpa only [mul_apply_eq_comp, Submodule.coe_projectionOnto_apply] using
+        LinearMap.congr_fun hc.eq x⟩
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its
