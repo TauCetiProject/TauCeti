@@ -296,7 +296,7 @@ theorem exists_bounded_biorthogonalAt_of_linearIndependent [Finite ι] [SigmaFin
     simpa [l] using LinearMap.congr_fun hc
       ⟨_, fun q ↦ memLp_indicator_const q hs.nullMeasurableSet (1 : 𝕜) (.inr hμs.ne)⟩
   choose h hh using fun j ↦ hl.pi_surjective (Pi.single j 1)
-  refine ⟨fun j ω ↦ conj ((h j : Ω → 𝕜) ω), fun j ↦ ((h j).property ∞).star,
+  refine ⟨fun j ↦ star (h j : Ω → 𝕜), fun j ↦ ((h j).property ∞).star,
     ⟨ha, fun j ↦ ((h j).property _).star, fun i ↦ ?_, fun i j hij ↦ ?_⟩⟩
   · simpa [l] using congrFun (hh i) i
   · simpa [l, Pi.single_apply, hij] using congrFun (hh j) i
