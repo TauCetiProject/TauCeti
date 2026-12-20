@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
-import TauCeti.LinearAlgebra.LinearEquiv.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
@@ -166,23 +166,12 @@ theorem genericFiber_map_mem_localLattice {E F : FiniteLocallyFreeSheaf X} (φ :
     ((genericFiber X).map φ).hom v ∈ localLattice F x := by
   obtain ⟨m, rfl⟩ := hv; exact ⟨φ.hom.stalkₗ x m, stalkToGenericFiber_naturality φ x m⟩
 
-/-- A generic isomorphism identifies two submodules exactly when it and its inverse
-preserve membership in the respective submodules. -/
-theorem map_submodule_genericFiber_eq_iff {E F : FiniteLocallyFreeSheaf X}
-    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) (x : X)
-    (L : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj)
-    (M : Submodule (X.stalkSubring x) ((genericFiber X).obj F).obj) :
-    L.map (e.hom.hom.hom.restrictScalars (X.stalkSubring x)) = M ↔
-      (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) := by
-  let u := ((finiteProjectiveModules X.functionField).ι.mapIso e).toLinearEquiv
-  exact (u.restrictScalars (X.stalkSubring x)).map_submodule_eq_iff L M
-
 /-- An isomorphism maps each local lattice onto the target local lattice. -/
 theorem map_localLattice_eq_of_iso {E F : FiniteLocallyFreeSheaf X} (e : E ≅ F) (x : X) :
     (localLattice E x).map
         (((genericFiber X).map e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
       localLattice F x := by
-  apply (map_submodule_genericFiber_eq_iff ((genericFiber X).mapIso e) x _ _).mpr
+  apply (ModuleCat.fullSubcategory_map_submodule_eq_iff ((genericFiber X).mapIso e) _ _).mpr
   rw [Functor.mapIso_hom, Functor.mapIso_inv]
   exact ⟨fun _ ↦ genericFiber_map_mem_localLattice e.hom x,
     fun _ ↦ genericFiber_map_mem_localLattice e.inv x⟩
@@ -211,12 +200,12 @@ theorem localLattice_eq_span_of_basis (E : FiniteLocallyFreeSheaf X) {U : X.Open
 /-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
 theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
     (hx : Order.coheight x = 0) : localLattice E x = ⊤ := by
-  refine eq_top_iff.mpr fun v _ ↦ ?_
-  have hmem : v ∈ Submodule.span X.functionField (Set.range (stalkToGenericFiber E x)) :=
-    span_range_stalkToGenericFiber E x ▸ Submodule.mem_top
-  exact Submodule.span_induction (fun _ ⟨m, hm⟩ ↦ hm ▸ ⟨m, rfl⟩) (Submodule.zero_mem _)
-    (fun _ _ _ _ ↦ Submodule.add_mem _) (fun a _ _ hx' ↦ (localLattice E x).smul_mem
-      (⟨a, X.stalkSubring_eq_top_of_coheight_eq_zero hx ▸ trivial⟩ : X.stalkSubring x) hx') hmem
+  have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
+    fun a ↦ ⟨⟨a, X.stalkSubring_eq_top_of_coheight_eq_zero hx ▸ trivial⟩, rfl⟩
+  rw [← Submodule.span_eq (localLattice E x)]
+  change Submodule.span (X.stalkSubring x) (Set.range (stalkToGenericFiber E x)) = ⊤
+  rw [← Submodule.restrictScalars_span _ _ hsur, span_range_stalkToGenericFiber,
+    Submodule.restrictScalars_top]
 
 /-! ### Regular extension and isomorphism criteria -/
 
@@ -343,7 +332,7 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_point {E F : FiniteLocall
         (localLattice E x).map (e.hom.hom.hom.restrictScalars (X.stalkSubring x)) =
           localLattice F x := by
   refine ⟨fun ⟨φ, hφ, _⟩ x ↦ hφ ▸ map_localLattice_eq_of_iso φ x, fun he ↦ ?_⟩
-  have h x := (map_submodule_genericFiber_eq_iff e x _ _).mp (he x)
+  have h x := (ModuleCat.fullSubcategory_map_submodule_eq_iff e _ _).mp (he x)
   have hhom := fun x ↦ (h x).1
   have hinv := fun x ↦ (h x).2
   obtain ⟨φ, hφ, -⟩ := (existsUnique_map_genericFiber_eq_iff_forall_point e.hom).mpr hhom
@@ -368,7 +357,7 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint
   · exact h ⟨x, h1⟩
   · rw [localLattice_eq_top_of_coheight_eq_zero E (Order.lt_one_iff.mp h0),
       localLattice_eq_top_of_coheight_eq_zero F (Order.lt_one_iff.mp h0)]
-    rw [map_submodule_genericFiber_eq_iff]
+    rw [ModuleCat.fullSubcategory_map_submodule_eq_iff]
     simp
 
 /-! ### Pullback of local lattices -/

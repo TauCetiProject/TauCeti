@@ -57,18 +57,6 @@ def genericFiber :
 
 variable {X}
 
-/-- Inverse generic-fiber maps cancel on vectors. -/
-@[simp] theorem genericFiber_hom_inv_id_apply {E F : FiniteLocallyFreeSheaf X}
-    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F)
-    (v : ((genericFiber X).obj E).obj) : e.inv.hom (e.hom.hom v) = v :=
-  ConcreteCategory.congr_hom (congrArg (·.hom) e.hom_inv_id) v
-
-/-- Generic-fiber maps cancel their inverses on vectors. -/
-@[simp] theorem genericFiber_inv_hom_id_apply {E F : FiniteLocallyFreeSheaf X}
-    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F)
-    (v : ((genericFiber X).obj F).obj) : e.hom.hom (e.inv.hom v) = v :=
-  genericFiber_hom_inv_id_apply e.symm v
-
 /-- The underlying `k(X)`-module of the generic fiber of `E` is `Γ(Spec k(X), η^* E)`. -/
 @[simp]
 theorem genericFiber_obj_obj (E : FiniteLocallyFreeSheaf X) :
@@ -537,8 +525,10 @@ private theorem genericFiberPullbackIso_one_tmul_section {Y : Scheme.{u}} [IsInt
       (congrArg _ (sectionsToGenericFiber_eq_symm E U s))
   -- Combine the target transports, then move them through evaluation on global sections.
   refine (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans ?_
-  refine (Scheme.Modules.moduleSpecΓAddEquiv_pullback_eqToHom jY
-    (pullback_obj_obj g E).symm _).trans (congrArg _ ?_)
+  refine (Scheme.Modules.moduleSpecΓAddEquiv_eqToHom
+    (congrArg (Scheme.Modules.pullback jY).obj (pullback_obj_obj g E).symm) _).trans ?_
+  rw [← eqToHom_map]
+  refine congrArg _ ?_
   -- Naturality reduces the comparison square to the image of the pure tensor.
   refine ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans (congrArg _ ?_)
   refine (congrArg _ (congrArg _ hstep1)).trans ?_

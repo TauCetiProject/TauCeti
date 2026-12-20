@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
-import TauCeti.AlgebraicGeometry.Scheme.Regular
 
 /-!
 # Local rings of an integral scheme as subrings of the function field
@@ -103,15 +102,6 @@ theorem stalkSubring_eq_top_of_coheight_eq_zero {x : X} (hx : Order.coheight x =
   by
     rw [TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp hx)]
     exact Hom.stalkSubringOver_genericPoint (𝟙 X)
-
-/-- A rational function is regular on a nonempty open `U` iff it lies in `X.stalkSubring y` for all
-`y ∈ U`. -/
-theorem exists_germToFunctionField_eq_iff_forall_mem_stalkSubring {U : X.Opens} [Nonempty U]
-    (f : X.functionField) :
-    (∃ a : Γ(X, U), X.germToFunctionField U a = f) ↔ ∀ y ∈ U, f ∈ X.stalkSubring y :=
-  ⟨fun ⟨a, ha⟩ _ hy ↦ ha ▸ germToFunctionField_mem_stalkSubring hy a,
-    fun h ↦ TauCeti.AlgebraicGeometry.Scheme.exists_germToFunctionField_eq_of_forall_mem_range
-      fun x hx ↦ (mem_stalkSubring_iff x _).mp (h x hx)⟩
 
 /-- A dominant map pulls rational functions regular at the image back to regular functions. -/
 theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IsIntegral Y]

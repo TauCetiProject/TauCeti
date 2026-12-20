@@ -463,6 +463,60 @@ def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
 
+/-- Test a rationalized morphism on its generic fiber. -/
+theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}
+    (φ : E ⟶ F) (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (toWithRationalHom σ).map φ = f ↔
+      (genericFiber X).map φ.hom.hom = WithRationalHom.fiberMap f := by
+  constructor
+  · rintro rfl
+    exact (toWithRationalHom_map_fiberMap φ).symm
+  · intro h
+    apply WithRationalHom.hom_ext
+    rwa [toWithRationalHom_map_fiberMap]
+
+theorem existsUnique_toWithRationalHom_map_eq_iff_bundle
+    {E F : RationalDifferenceConnection σ}
+    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
+      ∃! ψ : E.bundle ⟶ F.bundle, (genericFiber X).map ψ = WithRationalHom.fiberMap f := by
+  constructor
+  · rintro ⟨φ, hφ, _⟩
+    have h := (toWithRationalHom_map_eq_iff φ f).mp hφ
+    exact ⟨φ.hom.hom, h, fun ψ hψ ↦ (genericFiber X).map_injective (hψ.trans h.symm)⟩
+  rintro ⟨ψ, hψ, _⟩
+  let φ : E ⟶ F := homMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ)
+  have hmap : (toWithRationalHom σ).map φ = f := by
+    rw [toWithRationalHom_map_eq_iff, show φ.hom.hom = ψ from homMk_hom_hom _ _]
+    exact hψ
+  exact ⟨_, hmap, fun φ' hφ' ↦ (toWithRationalHom σ).map_injective (hφ'.trans hmap.symm)⟩
+
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_bundle
+    {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
+      ∃! ψ : E.bundle ≅ F.bundle, (genericFiber X).mapIso ψ = WithRationalHom.fiberIso e := by
+  constructor
+  · rintro ⟨φ, hφ, _⟩
+    have he := congrArg Iso.hom hφ
+    rw [Functor.mapIso_hom, toWithRationalHom_map_eq_iff] at he
+    have h : (genericFiber X).mapIso ((forgetBundle σ).mapIso φ) = WithRationalHom.fiberIso e := by
+      apply Iso.ext
+      rw [Functor.mapIso_hom, Functor.mapIso_hom, forgetBundle_map, WithRationalHom.fiberIso_hom]
+      exact he
+    refine ⟨_, h, fun ψ hψ ↦ ?_⟩
+    apply Iso.ext
+    apply (genericFiber X).map_injective
+    exact congrArg Iso.hom (hψ.trans h.symm)
+  rintro ⟨ψ, hψ, _⟩
+  have h1 := (congrArg Iso.hom hψ).trans (WithRationalHom.fiberIso_hom e)
+  let φ : E ≅ F := isoMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) e.hom h1)
+  have hφ : (toWithRationalHom σ).mapIso φ = e := Iso.ext <| WithRationalHom.hom_ext <| by
+    rw [Functor.mapIso_hom]
+    rw [toWithRationalHom_map_fiberMap, isoMk_hom_hom_hom]; exact h1
+  exact ⟨φ, hφ, fun φ' hφ' ↦ Iso.ext <| (toWithRationalHom σ).map_injective
+    (congrArg Iso.hom (hφ'.trans hφ.symm))⟩
+
 end WithRationalHom
 
 section Equivalence
