@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Recoupling
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.QuantumGroups.UqSl2.ClebschGordan.WeightOne
 
 /-!
 # Quantum 6j change-of-decomposition matrices
@@ -466,15 +467,6 @@ private theorem spinHalf_clebschGordanVector_one [Fact (q ≠ 0)]
   simpa [quantumInteger_one hq.sub_inv_ne_zero] using
     clebschGordanVector_one (q := q) 1 ε₁ 1 ε₂
 
-private theorem spinHalfSym_vec_one [Fact (q ≠ 0)]
-    (hq : IsGenericQuantumParameter q) (ε₁ ε₂ : ℤˣ) :
-    clebschGordanInclusion (m := 1) (n := 1) (ε := ε₁) (δ := ε₂) hq 0 (vec q 2 (ε₁ * ε₂) 1) =
-      ((ε₂ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (vec q 1 ε₁ 1) (vec q 1 ε₂ 0) +
-        tmul ℂ (UqSl2 q) (vec q 1 ε₁ 0) (vec q 1 ε₂ 1) := by
-  refine (clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε₁) (δ := ε₂) hq 0 1).trans ?_
-  rw [quantumFactorial_one, clebschGordanVector_def, Fin.val_zero, Finset.sum_range_one]
-  simp [quantumInteger_one hq.sub_inv_ne_zero, f_smul_tmul, f_smul_vec, kInv_smul_vec]
-
 private theorem rightVecZero_coords [Fact (q ≠ 0)]
     (hq : IsGenericQuantumParameter q) (ε δ ζ : ℤˣ) :
     tripleRightCoord ε δ ζ 0 0 1 (rightVecZero hq ε δ ζ) = 1 ∧
@@ -497,11 +489,15 @@ private theorem rightVecTwo_coords [Fact (q ≠ 0)]
       clebschGordanVector_one (q := q) 1 ε 2 (δ * ζ)
   have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0 (vec q 2 (δ * ζ) 0) =
       tmul ℂ (UqSl2 q) (vec q 1 δ 0) (vec q 1 ζ 0) := by
-    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0
+    simpa only [← vec_coe, Fin.val_zero, Nat.cast_zero] using
+      clebschGordanInclusion_one_one_basis_zero_zero q δ ζ hq
   rw [rightVecTwo, clebschGordanRightInclusion_vec_zero]
   simp only [Fin.val_zero, hin, map_add, LinearMap.map_smul_of_tower, tensorMap_tmul,
     LinearMap.id_apply]
-  rw [spinHalfSym_vec_one, h00]
+  have h01 := clebschGordanInclusion_one_one_basis_zero_one q δ ζ hq
+  simp only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
+    add_comm] at h01
+  rw [h01, h00]
   simp only [tmul_add, tmul_smul, map_add, map_smul, tripleRightCoord_tmul, smul_eq_mul]
   constructor <;> norm_num
 
@@ -538,11 +534,15 @@ private theorem spinHalf_two_eq [Fact (q ≠ 0)]
       clebschGordanVector_one (q := q) 2 (ε * δ) 1 ζ
   have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (vec q 2 (ε * δ) 0) =
       tmul ℂ (UqSl2 q) (vec q 1 ε 0) (vec q 1 δ 0) := by
-    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
+    simpa only [← vec_coe, Fin.val_zero, Nat.cast_zero] using
+      clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq
   rw [clebschGordanLeftInclusion_vec_zero] at hexp
   simp only [Fin.val_zero, mul_zero, tsub_zero, hin, map_add,
     LinearMap.map_smul_of_tower, tensorMap_tmul, LinearMap.id_apply] at hexp
-  rw [h00, spinHalfSym_vec_one] at hexp
+  have h01 := clebschGordanInclusion_one_one_basis_zero_one q ε δ hq
+  simp only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
+    add_comm] at h01
+  rw [h00, h01] at hexp
   simpa only [add_tmul, ← smul_tmul', map_add, LinearMapClass.map_smul_of_tower (S := UqSl2 q),
     assoc_tmul] using hexp
 

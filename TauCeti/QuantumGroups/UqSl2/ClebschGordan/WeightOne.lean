@@ -75,15 +75,12 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
       (basis q 2 (ε * δ) 1) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
           ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
-  have h := (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0).map_smul
-    (f q) (basis q 2 (ε * δ) 0)
-  rw [f_smul_basis] at h
-  norm_num only [Fin.val_zero, Fin.val_one] at h
-  simp only [quantumInteger_one hq.sub_inv_ne_zero, one_smul] at h
-  have hzero := clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq
-  rw [hzero] at h
-  simpa [← vec_coe, smul_tmul', tmul_smul,
-    quantumInteger_one hq.sub_inv_ne_zero, zpow_neg, add_comm] using h
+  have h := clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 1
+  simp only [Fin.val_zero] at h
+  rw [quantumFactorial_one, quantumInteger_one hq.sub_inv_ne_zero, pow_one, inv_one,
+    one_smul, clebschGordanVector_zero] at h
+  simpa [← vec_coe, f_smul_tmul, f_smul_vec, kInv_smul_vec,
+    quantumInteger_one hq.sub_inv_ne_zero, add_comm] using h
 
 /-- The bottom vector of the highest-weight-two channel retains the second sign. -/
 @[simp] theorem clebschGordanInclusion_one_one_basis_zero_two (hq : IsGenericQuantumParameter q) :
@@ -91,27 +88,31 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
       (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
       (basis q 2 (ε * δ) 2) =
         (δ : ℂ) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1) := by
-  have h := (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0).map_smul
-    (f q) (basis q 2 (ε * δ) 1)
-  rw [f_smul_basis] at h
-  norm_num only [Fin.val_zero, Fin.val_one] at h
-  have hfirst := clebschGordanInclusion_one_one_basis_zero_one q ε δ hq
-  rw [hfirst] at h
+  have h := clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 2
+  have hfirst := clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 1
+  simp only [Fin.val_zero] at h hfirst
+  rw [quantumFactorial_one, quantumInteger_one hq.sub_inv_ne_zero, pow_one, inv_one,
+    one_smul] at hfirst
+  have hfirstImage : f q • clebschGordanVector q 1 ε 1 δ 0 =
+      tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
+        ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
+    rw [← hfirst]
+    simpa only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one] using
+      clebschGordanInclusion_one_one_basis_zero_one q ε δ hq
   have haction : f q •
       (tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
         ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0)) =
       quantumInteger q 2 • ((δ : ℂ) •
         tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1)) := by
     simp [smul_add, smul_comm (f q), quantumInteger_one hq.sub_inv_ne_zero,
-      ← vec_coe,
-      smul_tmul', tmul_smul, quantumInteger_two hq.sub_inv_ne_zero, add_smul, zpow_neg,
-      smul_smul, mul_comm]
-  rw [haction, LinearMapClass.map_smul_of_tower] at h
+      ← vec_coe, smul_tmul', tmul_smul, quantumInteger_two hq.sub_inv_ne_zero,
+      add_smul, zpow_neg, smul_smul, mul_comm]
+  rw [pow_two, mul_smul, hfirstImage,
+    haction, quantumFactorial_succ, quantumFactorial_one,
+    quantumInteger_one hq.sub_inv_ne_zero, one_mul] at h
   have hne : quantumInteger q 2 ≠ 0 := quantumInteger_ne_zero hq (by norm_num)
-  have hh := congrArg (fun z => (quantumInteger q 2)⁻¹ • z) h
-  norm_num only [← vec_coe, smul_smul, ← mul_assoc,
-    inv_mul_cancel₀ hne, one_mul, one_smul] at hh ⊢
-  exact hh
+  norm_num only [← vec_coe, smul_smul, ← mul_assoc, inv_mul_cancel₀ hne, one_mul] at h ⊢
+  exact h
 
 end GenericLowering
 
