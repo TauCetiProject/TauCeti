@@ -206,7 +206,7 @@ def highestVector (lam : X) : IrreducibleIntegrable D q lam :=
 
 theorem highestVector_def (lam : X) : highestVector D q lam = Submodule.Quotient.mk 1 := (rfl)
 
-@[simp] theorem mk_one_eq_highestVector (lam : X) :
+theorem mk_one_eq_highestVector (lam : X) :
     (Submodule.Quotient.mk 1 : IrreducibleIntegrable D q lam) = highestVector D q lam := (rfl)
 
 variable {D q} {lam : X}
@@ -217,7 +217,7 @@ private theorem borelRelations_subset_span :
   fun _ h => Submodule.subset_span (Or.inl h)
 
 /-- The class of `u ∈ U` in `V(λ)` is `u u_λ`. -/
-theorem mk_eq_smul_highestVector (u : QuantizedEnvelopingAlgebra D q) :
+@[simp] theorem mk_eq_smul_highestVector (u : QuantizedEnvelopingAlgebra D q) :
     (Submodule.Quotient.mk u : IrreducibleIntegrable D q lam) = u • highestVector D q lam :=
   Submodule.Quotient.mk_eq_smul_mk_one _ u
 

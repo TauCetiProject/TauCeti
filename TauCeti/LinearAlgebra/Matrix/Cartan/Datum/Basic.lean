@@ -418,6 +418,21 @@ lemma coweight_def (lam : X) (i : ι) : D.coweight lam i = D.pairing lam (D.coro
 @[simp] lemma coweight_root (i j : ι) : D.coweight (D.root j) i = D.cartan i j := by
   rw [coweight_def, pairing_root_coroot]
 
+@[simp] lemma coweight_neg (lam : X) (i : ι) : D.coweight (-lam) i = -D.coweight lam i := by
+  simp only [coweight_def, map_neg, LinearMap.neg_apply]
+
+@[simp] lemma coweight_sub (lam mu : X) (i : ι) :
+    D.coweight (lam - mu) i = D.coweight lam i - D.coweight mu i := by
+  simp only [coweight_def, map_sub, LinearMap.sub_apply]
+
+@[simp] lemma coweight_nsmul (n : ℕ) (lam : X) (i : ι) :
+    D.coweight (n • lam) i = n • D.coweight lam i := by
+  simp only [coweight_def, map_nsmul, LinearMap.smul_apply]
+
+@[simp] lemma coweight_zsmul (n : ℤ) (lam : X) (i : ι) :
+    D.coweight (n • lam) i = n • D.coweight lam i := by
+  simp only [coweight_def, map_zsmul, LinearMap.smul_apply]
+
 /-- A weight `λ ∈ X` is **dominant** if `⟨λ, hᵢ⟩ ≥ 0` for every simple coroot `hᵢ`. -/
 def IsDominant (lam : X) : Prop := ∀ i, 0 ≤ D.coweight lam i
 
@@ -428,6 +443,20 @@ theorem isDominant_iff {lam : X} : D.IsDominant lam ↔ ∀ i, 0 ≤ D.coweight 
 /-- The zero weight is dominant. -/
 @[simp] theorem isDominant_zero : D.IsDominant 0 := fun _ => by
   rw [coweight_zero]
+
+variable {D} in
+/-- A sum of dominant weights is dominant. -/
+theorem IsDominant.add {lam mu : X} (hlam : D.IsDominant lam) (hmu : D.IsDominant mu) :
+    D.IsDominant (lam + mu) := fun i => by
+  rw [coweight_add]
+  exact add_nonneg (hlam i) (hmu i)
+
+variable {D} in
+/-- A natural multiple of a dominant weight is dominant. -/
+theorem IsDominant.nsmul {lam : X} (hlam : D.IsDominant lam) (n : ℕ) :
+    D.IsDominant (n • lam) := fun i => by
+  rw [coweight_nsmul]
+  exact nsmul_nonneg (hlam i) n
 
 /-- A sum of simple roots along a nonempty word is nonzero, as the simple roots are linearly
 independent. -/
