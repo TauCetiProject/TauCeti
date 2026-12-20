@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
-public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Colength
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
-import TauCeti.RingTheory.FittingIdeal.ExteriorPower
-import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.RingTheory.FittingIdeal.Length
 import Mathlib.AlgebraicGeometry.Noetherian
 
 /-!
@@ -18,9 +19,9 @@ import Mathlib.AlgebraicGeometry.Noetherian
 
 For a map of vector bundles of equal rank at a point where it is injective, passing to
 the top exterior power preserves the length of the cokernel stalk whenever the local ring is
-a Noetherian domain of dimension at most one. The equality of zeroth Fitting ideals on stalks
-computes both lengths as the colength of the same ideal. This works at singular points as well
-as regular ones.
+a Noetherian domain of dimension at most one. This transports the algebraic comparison
+`LinearMap.length_quotient_range_exteriorPower_top` along the stalk descriptions of cokernels and
+exterior powers. This works at singular points as well as regular ones.
 
 For a monomorphism on a scheme of dimension at most one over a field whose local rings are
 domains and whose cokernel has finite support, the two cokernels have the same Euler
@@ -43,10 +44,6 @@ universe u
 
 noncomputable section
 
-local notation "fit₀(" M ")" =>
-  Scheme.Modules.fittingIdeal M
-    (fun U ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ U.val U.property) 0
-
 variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {n : ℕ}
 
 /-- Passing to the top exterior power preserves the length of a cokernel stalk of an injective
@@ -59,12 +56,7 @@ theorem length_stalk_cokernel_exteriorPower_top (f : E ⟶ F)
     Module.length (X.presheaf.stalk x)
         ((cokernel ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom).presheaf.stalk x) =
       Module.length (X.presheaf.stalk x) ((cokernel f.hom).presheaf.stalk x) := by
-  let E' := (FiniteLocallyFreeSheaf.exteriorPower X n).obj E
-  let F' := (FiniteLocallyFreeSheaf.exteriorPower X n).obj F
-  let f' : E'.obj ⟶ F'.obj := ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom
-  have hr : E.rank x = F.rank x := hE.trans hF.symm
-  have hr' : E'.rank x = F'.rank x := by
-    simp only [E', F', FiniteLocallyFreeSheaf.rank_exteriorPower_apply, hE, hF]
+  let f' := ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom
   let E₀ : X.Modules := (SheafOfModules.exteriorPower X.sheaf n).obj E.obj
   let F₀ : X.Modules := (SheafOfModules.exteriorPower X.sheaf n).obj F.obj
   let eE : E₀.presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
@@ -85,12 +77,8 @@ theorem length_stalk_cokernel_exteriorPower_top (f : E ⟶ F)
   let e := Submodule.Quotient.equiv (R := X.presheaf.stalk x) (LinearMap.range (Hom.stalkₗ g x))
     (LinearMap.range (exteriorPower.map n (f.hom.stalkₗ x))) eF (by
       rw [← LinearMap.range_comp, hnat, eE.range_comp])
-  have : (cokernel (C := X.Modules) g).IsQuasicoherent := isQuasicoherent_cokernel _
-  have : (cokernel (C := X.Modules) g).IsFiniteType := isFiniteType_cokernel _
-  have htransport : fit₀(cokernel f') = fit₀(cokernel (C := X.Modules) g) := by
-    refine fittingIdeal_cokernel_congr
-      (eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n E))
-      (eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n F)) ?_ 0
+  have hcomm : f' ≫ (eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n F)).hom =
+      (eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n E)).hom ≫ g := by
     -- Normalize the transports in `X.Modules`: the generic exterior power uses
     -- the definitionally equal category of modules over the ring sheaf of `X.sheaf`.
     change f' ≫ eqToHom (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n F) =
@@ -98,17 +86,15 @@ theorem length_stalk_cokernel_exteriorPower_top (f : E ⟶ F)
     dsimp only [f', g]
     erw [FiniteLocallyFreeSheaf.exteriorPower_map_hom]
     erw [Category.assoc, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  have hfit : fit₀(cokernel f').stalkIdeal x = fit₀(cokernel f.hom).stalkIdeal x := by
-    rw [htransport, stalkIdeal_fittingIdeal, stalkIdeal_fittingIdeal,
-      ← TauCeti.fittingIdeal_congr (Hom.cokernelStalkLinearEquiv g x) 0,
-      TauCeti.fittingIdeal_congr e 0, ← TauCeti.fittingIdeal_congr
-        (f.hom.cokernelStalkLinearEquiv x) 0]
-    exact (f.hom.stalkₗ x).fittingIdeal_coker_zero_exteriorPower_top
-      (E.finrank_stalk x |>.trans hE) (F.finrank_stalk x |>.trans hF)
-  have hne := (f.hom.stalkIdeal_fittingIdeal_cokernel_ne_bot_iff x hr).mpr hf
-  have hne' : fit₀(cokernel f').stalkIdeal x ≠ ⊥ := hfit ▸ hne
-  rw [f'.length_stalk_cokernel_eq_length_quotient_fittingIdeal x hr' hne', hfit,
-    f.hom.length_stalk_cokernel_eq_length_quotient_fittingIdeal x hr hne]
+  -- Transport both cokernel stalks to quotients of free stalk modules.
+  let c : cokernel f' ≅ cokernel (C := X.Modules) g := cokernel.mapIso f' g _ _ hcomm
+  have hc : Module.length (X.presheaf.stalk x) ((cokernel f').presheaf.stalk x) =
+      Module.length (X.presheaf.stalk x) ((cokernel (C := X.Modules) g).presheaf.stalk x) :=
+    (PresheafOfModules.stalkLinearEquivCommRing x ((toPresheafOfModules X).mapIso c)).length_eq
+  rw [hc, ← (Hom.cokernelStalkLinearEquiv g x).length_eq, e.length_eq,
+    ← (f.hom.cokernelStalkLinearEquiv x).length_eq]
+  exact (f.hom.stalkₗ x).length_quotient_range_exteriorPower_top
+    (E.finrank_stalk x |>.trans hE) (F.finrank_stalk x |>.trans hF) hf
 
 /-- On a scheme of dimension at most one locally of finite type over a field whose local rings
 are domains, the cokernels of a monomorphism between vector bundles of equal constant rank and

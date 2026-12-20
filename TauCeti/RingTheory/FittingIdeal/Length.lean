@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Length
 public import TauCeti.RingTheory.FittingIdeal.Determinant
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.FittingIdeal.ValuationRing
 
@@ -20,7 +22,9 @@ the cokernel length is the colength of its nonzero zeroth Fitting ideal
 (`LinearMap.length_quotient_range_eq_length_quotient_fittingIdeal_zero`). This follows from
 the determinant formula for cokernel length, and applies also over singular domains. Thus
 equal zeroth Fitting ideals of such presentations give equal cokernel lengths, even when
-the presentations have different sizes.
+the presentations have different sizes. In particular, passing to the top exterior power
+preserves the cokernel length of an injective map between free modules of equal rank
+(`LinearMap.length_quotient_range_exteriorPower_top`).
 
 Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, and `R` an
 `O`-algebra. This file compares the minors ideals (`Submodule.minorsIdeal`) of `R`-submodules with
@@ -40,6 +44,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
 
 * `LinearMap.length_quotient_range_eq_length_quotient_fittingIdeal_zero`: the colength formula
   for square finite free presentations over a Noetherian domain of dimension at most one.
+* `LinearMap.length_quotient_range_exteriorPower_top`: the top exterior power of an injective
+  map between free modules of equal rank has a cokernel of the same length.
 * `Submodule.pow_mul_mem_minorsIdeal_of_length_map_mkQ_le`: if the image of `P` in `F ⧸ N` has
   length at most `n`, then `ϖ ^ n` multiplies the minors of `N ⊔ span R P` into those of `N`.
 * `Submodule.exists_mem_minorsIdeal_addVal_eq_length`: some maximal minor `F` of `N ⊆ R^ι` has
@@ -86,6 +92,20 @@ theorem length_quotient_range_eq_length_quotient_fittingIdeal_zero (f : M →ₗ
     Matrix.length_quotient_range_mulVecLin_eq_ord_det _ (by
       rwa [LinearMap.det_toMatrix]), LinearMap.det_toMatrix]
   rfl
+
+/-- Passing to the top exterior power preserves the cokernel length of an injective map between
+finite free modules of the same rank over a Noetherian domain of dimension at most one. Both
+lengths are the colength of the same nonzero zeroth Fitting ideal, so the ring may be singular. -/
+theorem length_quotient_range_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
+    (hM : Module.finrank R M = n) (hN : Module.finrank R N = n) (hf : Function.Injective f) :
+    Module.length R (⋀[R]^n N ⧸ range (exteriorPower.map n f)) =
+      Module.length R (N ⧸ range f) := by
+  have hr : Module.finrank R M = Module.finrank R N := hM.trans hN.symm
+  have hfit := f.fittingIdeal_coker_zero_exteriorPower_top hM hN
+  have hne := (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
+  rw [(exteriorPower.map n f).length_quotient_range_eq_length_quotient_fittingIdeal_zero
+      (by rw [exteriorPower.finrank_eq, exteriorPower.finrank_eq, hr]) (hfit ▸ hne), hfit,
+    f.length_quotient_range_eq_length_quotient_fittingIdeal_zero hr hne]
 
 end LinearMap
 
