@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Terms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalFramePeriod
-import TauCeti.Algebra.Ring.Invertible
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
@@ -32,19 +31,19 @@ matrix `β`, and when `β` is invertible these form one orbit of the rational un
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicCenter_mul`:
   `θ_ξ(f; z_D(M) g, h) = ψ(tr(-j ξ* J_T ξ M)) θ_ξ(f; g, h)`.
 * `TauCeti.IsotropicSplitting.HasIntegrableTerms.adelicCenter_mul`: integrability of the terms is
   preserved by `g ↦ z_D(M) g`.
 * `TauCeti.IsotropicSplitting.integral_mul_adelicCenter_mul_eq_tsum`: for data with integrable
-  terms, `F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) ∫ θ_ξ(f; g, h) y(h) dν(h)`.
-* `TauCeti.IsotropicSplitting.centerCoeff_integral_eq_tsum`: the coefficient of `F` at `j β` is
-  `∑_{ξ* J_T ξ = β} ∫ θ_ξ(f; g, h) y(h) dν(h)`.
-* `TauCeti.IsotropicSplitting.centerCoeff_eq_integral_rationalFrameStabilizer`: for `y` left
-  invariant under `Γ_T`, `ν` the measure of `[T]` and `ξ* J_T ξ` invertible, the term of `ξ` times
-  `y` is integrable over `Stab(ξ)(E) \ G(s′)`, and the coefficient at `j ξ* J_T ξ` is its integral
-  there.
+  terms against an a.e. strongly measurable weight `y`,
+  `F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) ∫ θ_ξ(f; g, h) y(h) dν(h)`.
+* `TauCeti.IsotropicSplitting.centerCoeff_integral_eq_tsum`: for such data and weight, the
+  coefficient of `F` at `j β` is `∑_{ξ* J_T ξ = β} ∫ θ_ξ(f; g, h) y(h) dν(h)`.
+* `TauCeti.IsotropicSplitting.centerCoeff_eq_integral_rationalFrameStabilizer`: for `y` measurable
+  and left invariant under `Γ_T`, `ν` the measure of `[T]` and `ξ* J_T ξ` invertible, the term of
+  `ξ` times `y` is integrable over `Stab(ξ)(E) \ G(s′)`, and the coefficient at `j ξ* J_T ξ` is its
+  integral there.
 
 ## References
 
@@ -91,32 +90,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
 
-/-- The central element `z_D(M)`, the shear by `M - M*`, is the unipotent element `n(0, -2 j M)`
-for every `j ∈ Eˣ` with `j* = -j`: only the hermitian part of the second parameter of `n`
-matters. -/
-theorem adelicCenter_eq_adelicUnipotent_smul {j : Eˣ} (hj : star (j : E) = -j)
-    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-    D.adelicCenter M = D.adelicUnipotent hj 0
-      (algebraMap E (InfiniteAdeleRing E) (-(2 * j)) • M.1,
-        algebraMap E 𝔸ᶠ[E] (-(2 * j)) • M.2) := by
-  have hc : D.adelicCenter M = D.adelicUnipotent hj 0
-      (-(algebraMap E (InfiniteAdeleRing E) j • (M.1 - M.1ᴴ)),
-        -(algebraMap E 𝔸ᶠ[E] j • (M.2 - M.2ᴴ))) := by
-    refine Subtype.ext (Prod.ext ?_ ?_)
-    · rw [adelicCenter_fst, adelicUnipotent_fst,
-        shear_eq_unipotent _ (Units.star_coe_map_eq_neg algebraMap_star_comm hj)]
-      simp only [Units.coe_map, MonoidHom.coe_ofClass, Prod.fst_zero]
-    · rw [adelicCenter_snd, adelicUnipotent_snd,
-        shear_eq_unipotent _ (Units.star_coe_map_eq_neg algebraMap_star_comm hj)]
-      simp only [Units.coe_map, MonoidHom.coe_ofClass, Prod.snd_zero]
-  rw [hc, adelicUnipotent_eq_adelicUnipotent_iff]
-  refine ⟨rfl, ?_, ?_⟩ <;>
-    simp only [conjTranspose_smul, conjTranspose_neg, conjTranspose_sub,
-      conjTranspose_conjTranspose, ← algebraMap_star_comm, star_neg, star_mul, hj, star_ofNat,
-      map_neg, map_mul, map_ofNat] <;>
-    module
-
-omit [IsCMField E] [DecidableEq p] in
+omit [NumberField E] [IsCMField E] [DecidableEq p] in
 /-- Half the trace of `(-2 j N) β` is the trace of `(-j β) N`, in any commutative algebra over `E`
 in which `2` is invertible. -/
 private theorem invOf_two_mul_trace_smul_mul_map {R : Type*} [CommRing R] [Algebra E R]
@@ -127,9 +101,10 @@ private theorem invOf_two_mul_trace_smul_mul_map {R : Type*} [CommRing R] [Algeb
     ext
     simp only [Matrix.map_apply, Matrix.smul_apply, Matrix.neg_apply, smul_eq_mul, map_neg,
       map_mul, neg_mul]
-  rw [hmap, Matrix.smul_mul, Matrix.smul_mul, trace_smul, trace_smul, smul_eq_mul, smul_eq_mul,
-    trace_mul_comm N, ← mul_assoc, invOf_eq_right_inv (two_mul_map_invOf_two (algebraMap E R)),
-    ← map_mul, mul_neg, ← mul_assoc, invOf_mul_self, one_mul]
+  simp only [hmap, Matrix.smul_mul, trace_smul, smul_eq_mul, map_neg, map_mul, map_ofNat,
+    trace_mul_comm N]
+  linear_combination (-(algebraMap E R j * (β.map (algebraMap E R) * N).trace)) *
+    invOf_mul_self (2 : R)
 
 section Law
 
@@ -170,8 +145,8 @@ theorem thetaTerm_adelicCenter_mul (M : Matrix p p (InfiniteAdeleRing E) × Matr
   -- Back from the zero term to the slice at `0`, where `homSlice_zero_dataHeisenbergRep_unipotent`
   -- applies with core parameter `0`, so that its Heisenberg factor is trivial.
   have hzero : (D.homSource T).zeroTerm W μ θ θ₀ = D.homSlice T W μ θ θ₀ 0 := by
-    rw [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.mul_zero,
-      Prod.mk_zero_zero, map_zero, slice_zero]
+    simp only [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Prod.mk_zero_zero,
+      map_zero, slice_zero]
   have hH := D.homSlice_zero_dataHeisenbergRep_unipotent T W μ hθ hθ₀
     (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
       ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) 0 z
@@ -215,8 +190,8 @@ variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
   [MeasurableSpace (adelicUnitaryGroup E s')] [OpensMeasurableSpace (adelicUnitaryGroup E s')]
 
 include hθ hθ₀ in
-/-- **The theta lift at a central translate.** If `f` has integrable terms at `g` against a weight
-`y`, then
+/-- **The theta lift at a central translate.** If `f` has integrable terms at `g` against an a.e.
+strongly measurable weight `y`, then
 `∫ θ(ω_{a,b}(z_D(M) g, h) f) y(h) dν(h) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) ∫ θ_ξ(f; g, h) y(h) dν(h)`,
 the sum running over the rational `n′ × p` matrices `ξ`. The hypotheses on `θ`, `θ₀` and `μ` are
 those of `TauCeti.IsotropicSplitting.hasSum_thetaTerm`. -/
@@ -235,7 +210,8 @@ theorem integral_mul_adelicCenter_mul_eq_tsum {ν : Measure (adelicUnitaryGroup 
 
 include hθ hθ₀ in
 /-- **Fourier coefficients of theta lifts along the centre as sums over a Gram fibre.** Let `f`
-have integrable terms at `g` against a weight `y` on `G(s′)`, for a measure `ν`. Then for every
+have integrable terms at `g` against an a.e. strongly measurable weight `y` on `G(s′)`, for a
+measure `ν`. Then for every
 `β ∈ M_p(E)`, the Fourier coefficient at `j β` of the theta lift
 `k ↦ ∫ θ(ω_{a,b}(k, h) f) y(h) dν(h)`, at `g`, is the sum, over the rational `n′ × p` matrices `ξ`
 with `ξ* J_T ξ = β`, of `∫ θ_ξ(f; g, h) y(h) dν(h)`. Here `j` is the imaginary unit of the Weil

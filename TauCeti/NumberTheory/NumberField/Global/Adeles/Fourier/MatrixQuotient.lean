@@ -192,19 +192,21 @@ theorem quotientMean_inv_mul_tsum_adeleAddChar_trace_mul {ι : Type*} (T : ι �
   let pair (L : Matrix n m K) (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) : 𝔸[K] :=
     ((L.map (algebraMap K _) * M.1).trace, (L.map (algebraMap K _) * M.2).trace)
   -- The characters of the quotient, through the quotient of the matrices over `𝔸`.
+  have hsymm (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+      (Matrix.prodAddEquiv m n _ _).symm.toAddMonoidHom M = (Matrix.prodEquiv m n _ _).symm M := by
+    rw [AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, ← Matrix.toEquiv_prodAddEquiv,
+      AddEquiv.coe_toEquiv_symm]
   let e : (Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸
       principalMatrixProdSubgroup K m n →+ Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n :=
     QuotientAddGroup.map _ _ (Matrix.prodAddEquiv m n _ _).symm.toAddMonoidHom fun M hM ↦ by
       obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup K).mp hM
       refine (mem_principalMatrixSubgroup K).mpr ⟨q, ?_⟩
-      rw [AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, ← prodEquiv_map_algebraMap,
-        ← Matrix.toEquiv_prodAddEquiv, AddEquiv.coe_toEquiv, AddEquiv.symm_apply_apply]
+      rw [hsymm, ← prodEquiv_map_algebraMap, Equiv.symm_apply_apply]
   let χ (L : Matrix n m K) := (adeleMatrixQuotientChar L).compAddMonoidHom e
   have hχ (L : Matrix n m K) (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
       χ L M = adeleAddChar K (pair L M) := by
     rw [AddChar.compAddMonoidHom_apply, QuotientAddGroup.map_mk, adeleMatrixQuotientChar_mk,
-      trace_map_mul_eq_prodEquiv, AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-      ← Matrix.toEquiv_prodAddEquiv, AddEquiv.coe_toEquiv, AddEquiv.apply_symm_apply]
+      trace_map_mul_eq_prodEquiv, hsymm, Equiv.apply_symm_apply]
   have h_cont (L : Matrix n m K) : Continuous (χ L) := by
     refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
     simp only [Function.comp_def, hχ, pair]
