@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Hom
+public import Mathlib.RingTheory.Coalgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 
 /-!
@@ -270,37 +270,5 @@ theorem toComoduleHom_apply (f : C →ₗc[R] D) (c : C) :
     letI : Comodule R D C := Comodule.Corestrict f
     f.toComoduleHom c = f c :=
   (rfl)
-
-end CoalgHom
-
-open scoped TensorProduct
-
-namespace CoalgHom
-
-section
-
-open TauCeti.Comodule
-
-variable {R C D W : Type*} [CommSemiring R]
-variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
-variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
-variable [AddCommMonoid W] [Module R W]
-
-/-- The map `(f ⊗ g) ∘ Δ` commutes with the two coaction maps. When `D` is a
-coalgebra, this makes it a morphism of left `D`-comodules. -/
-theorem lTensor_mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
-    (mapComul f g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
-      TensorProduct.assoc R D D W
-        ((Coalgebra.comul (R := R) (A := D)).rTensor W (mapComul f g c)) := by
-  have h := lTensor_map_comp_comul_rTensor_coact (C := C) f.toLinearMap
-    f.toLinearMap g c
-  have he := LinearMap.congr_fun (LinearMap.rTensor_comp_lTensor C f.toLinearMap g)
-    (Coalgebra.comul c)
-  rw [LinearMap.comp_apply] at he
-  rw [instSelf_coact, f.map_comp_comul, LinearMap.rTensor_comp_apply, he] at h
-  rw [mapComul_def]
-  exact h
-
-end
 
 end CoalgHom

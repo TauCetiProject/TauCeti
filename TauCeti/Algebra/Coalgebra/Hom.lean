@@ -82,6 +82,18 @@ theorem mapComul_apply (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
     mapComul f g c = TensorProduct.map (f : C →ₗ[R] D) g (Coalgebra.comul (R := R) c) :=
   (rfl)
 
+/-- The map `(f ⊗ g) ∘ Δ` commutes with the two coaction maps. When `D` is a
+coalgebra, this makes it a morphism of left `D`-comodules. -/
+theorem lTensor_mapComul {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+    (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
+    (mapComul f g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
+      TensorProduct.assoc R D D W
+        ((Coalgebra.comul (R := R) (A := D)).rTensor W (mapComul f g c)) := by
+  rw [mapComul_apply, LinearMap.rTensor_map, ← CoalgHomClass.map_comp_comul,
+    ← LinearMap.map_rTensor, ← TensorProduct.map_map_assoc, Coalgebra.coassoc_apply]
+  rw [mapComul_def, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
+    LinearMap.map_lTensor]
+
 end
 
 section
