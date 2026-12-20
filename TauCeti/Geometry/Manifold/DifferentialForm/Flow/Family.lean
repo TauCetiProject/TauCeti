@@ -296,9 +296,7 @@ the velocities of the slices of `α` (`TauCeti.SmoothForm.hasDerivAt_mpullback_p
 def SmoothForm.timeDeriv (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F k) :
     SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F k :=
   ⟨mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) α.val, SmoothForm.mlieDerivForm_mem_smoothBundleForms
-      α
-    (contMDiff_const_prod_field 1 (X := 0)
-      ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd))⟩
+      α contMDiff_unitTimeField⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- The underlying form of the time derivative is the Lie derivative along `∂_t`. -/
@@ -496,12 +494,9 @@ theorem mpullback_prodMk_mlieDerivForm_timeDependentSuspensionField (t : ℝ) (x
   have hsplit : timeDependentSuspensionField X = V + W :=
     funext fun p ↦ Prod.ext ((timeDependentSuspensionField_fst X p).trans (add_zero 1).symm)
       ((timeDependentSuspensionField_snd X p).trans (zero_add _).symm)
-  have h0 : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
-      (fun p : ℝ × M ↦ (⟨p.2, (0 : ℝ → (x : M) → TangentSpace I x) p.1 p.2⟩ : TangentBundle I M)) :=
-    (contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd
   have hV : MDifferentiableAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent
       (fun p ↦ (V p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) (t, x) :=
-    (contMDiff_const_prod_field 1 h0).mdifferentiableAt (by norm_num)
+    (contMDiff_unitTimeField (n := 1)).mdifferentiableAt one_ne_zero
   have hW : MDifferentiableAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent
       (fun p ↦ (W p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) (t, x) :=
     (contMDiff_const_prod_field 0 hX).mdifferentiableAt (by norm_num)
