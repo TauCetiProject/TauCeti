@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.AlgebraicGeometry.Restrict
@@ -143,6 +144,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `TauCeti.AlgebraicGeometry.Spec.bijective_awayMap_appTop_pullback_fst_ι`: for a quasi-compact
   quasi-separated scheme `Y` over `Spec R` and `D(r)` inside a quasi-compact open `U`, restriction
   of functions from `Y` to its part over `U` becomes bijective after inverting `r`.
+* `AlgebraicGeometry.Scheme.Hom.bijective_awayMap_appTop_of_basicOpen_le`: for a quasi-compact
+  open `W` of an affine scheme `U` and a basic open `D(b) ⊆ W`, restriction `Γ(U) → Γ(W)` becomes
+  bijective after inverting `b`.
 * `TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom`: a commutative square of commutative rings
   gives a commutative square of their spectra.
 * `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for a morphism `f : T' ⟶ T` of affine
@@ -170,6 +174,34 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
     (q : PrimeSpectrum Γ(X, U)) (hq : hU.fromSpec q ∈ U) :
     hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
+
+open IsLocalRing in
+/-- Pulling the maximal ideal back to an affine open gives the prime ideal of the
+image `l (closedPoint R)` of the closed point. -/
+theorem IsAffineOpen.comap_maximalIdeal_germ_stalkClosedPointTo {Y : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (l : Spec R ⟶ Y)
+    {U : Y.Opens} (hU : IsAffineOpen U) (hy : l (closedPoint R) ∈ U) :
+    (maximalIdeal R).comap (Y.presheaf.germ U _ hy ≫ Scheme.stalkClosedPointTo l).hom =
+      (hU.primeIdealOf ⟨_, hy⟩).asIdeal := by
+  let := Y.presheaf.algebra_section_stalk ⟨_, hy⟩
+  have := hU.isLocalization_stalk ⟨_, hy⟩
+  rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
+  exact IsLocalization.AtPrime.under_maximalIdeal (Y.presheaf.stalk (l (closedPoint R))) _
+
+/-- On an affine open, a germ is a fraction with denominator outside the point's prime. -/
+theorem IsAffineOpen.exists_mul_germ_eq_germ
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
+    {y : X} (hy : y ∈ U) (g : X.presheaf.stalk y) :
+    ∃ x s : Γ(X, U), s ∉ (hU.primeIdealOf ⟨y, hy⟩).asIdeal ∧
+      IsUnit (X.presheaf.germ U y hy s) ∧
+      g * X.presheaf.germ U y hy s = X.presheaf.germ U y hy x := by
+  let _ := X.presheaf.algebra_section_stalk (U := U) ⟨y, hy⟩
+  have := hU.isLocalization_stalk ⟨y, hy⟩
+  obtain ⟨⟨x, ⟨s, hs⟩⟩, h⟩ := IsLocalization.surj (hU.primeIdealOf ⟨y, hy⟩).asIdeal.primeCompl g
+  refine ⟨x, s, hs, ?_, ?_⟩
+  · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using
+      IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
+  · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using h
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :
@@ -784,7 +816,63 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
         congrArg (j.appIso (j ⁻¹ᵁ U)).hom congr($(key).hom x)
     _ = _ := (j.appIso (j ⁻¹ᵁ U)).inv_hom_id_apply _
 
+/-- Let `ι : W ⟶ U` be a quasi-compact open of an affine scheme and `D(b) ⊆ U` a basic open
+contained in `W`. Then restriction of functions `Γ(U) → Γ(W)` becomes bijective after inverting
+`b`: both sides are the functions on `D(b)`. -/
+lemma Scheme.Hom.bijective_awayMap_appTop_of_basicOpen_le {W U : Scheme.{u}} [IsAffine U]
+    (ι : W ⟶ U) [IsOpenImmersion ι] [CompactSpace W] (b : Γ(U, ⊤))
+    (hb : U.basicOpen b ≤ ι.opensRange) :
+    Function.Bijective (Localization.awayMap ι.appTop.hom b) := by
+  have : QuasiSeparatedSpace W := quasiSeparatedSpace_of_quasiSeparated ι
+  let L := Γ(W, W.basicOpen (ι.appTop b))
+  let : Algebra Γ(W, ⊤) L := (W.presheaf.map (homOfLE le_top).op).hom.toAlgebra
+  have : IsLocalization.Away (ι.appTop b) L :=
+    isLocalization_basicOpen_of_qcqs isCompact_univ isQuasiSeparated_univ _
+  let : Algebra Γ(U, ⊤) L := ((algebraMap Γ(W, ⊤) L).comp ι.appTop.hom).toAlgebra
+  refine (IsLocalization.Away.bijective_awayMap_iff (L := L) ι.appTop.hom b rfl).mpr ?_
+  have hpre : ι ⁻¹ᵁ U.basicOpen b = W.basicOpen (ι.appTop b) := Scheme.preimage_basicOpen_top ι b
+  have : IsIso (ι.app (U.basicOpen b)) := ι.isIso_app _ hb
+  let e : Γ(U, U.basicOpen b) ≅ L :=
+    asIso (ι.app (U.basicOpen b)) ≪≫ W.presheaf.mapIso (eqToIso hpre.symm).op
+  let : Algebra Γ(U, ⊤) Γ(U, U.basicOpen b) :=
+    (U.presheaf.map (homOfLE le_top).op).hom.toAlgebra
+  have : IsLocalization.Away b Γ(U, U.basicOpen b) :=
+    (isAffineOpen_top U).isLocalization_basicOpen b
+  -- `e` is compatible with the restrictions from `Γ(U)`, by naturality of `ι.app`.
+  have he : U.presheaf.map (homOfLE le_top).op ≫ e.hom =
+      ι.appTop ≫ W.presheaf.map (homOfLE le_top).op := by
+    simp only [e, Iso.trans_hom, asIso_hom, Functor.mapIso_hom, Iso.op_hom, eqToIso.hom,
+      ι.naturality_assoc, ← Functor.map_comp]
+    -- The two restrictions `W ⟶ W.basicOpen (ι.appTop b)` agree, as `W.Opens` is a preorder.
+    congr 1
+  refine IsLocalization.isLocalization_of_algEquiv (.powers b)
+    (AlgEquiv.ofCommutes e.commRingCatIsoToRingEquiv fun x ↦ ?_)
+  simpa [RingHom.algebraMap_toAlgebra, ← Iso.commRingCatIsoToRingEquiv_toRingHom] using
+    congr($he x)
+
 end AlgebraicGeometry
+
+open AlgebraicGeometry
+
+namespace CommRingCat
+
+/-- A natural number is a unit in the global sections of an affine spectrum exactly when it is
+a unit in the defining ring. -/
+@[simp]
+theorem isUnit_natCast_ΓSpec_iff (R : CommRingCat.{u}) (n : ℕ) :
+    IsUnit (n : Γ(Spec R, ⊤)) ↔ IsUnit (n : R) := by
+  simpa only [map_natCast] using
+    (MulEquiv.isUnit_map (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.symm (x := (n : R)))
+
+/-- An integer is a unit in the global sections of an affine spectrum exactly when it is a unit
+in the defining ring. -/
+@[simp]
+theorem isUnit_intCast_ΓSpec_iff (R : CommRingCat.{u}) (m : ℤ) :
+    IsUnit (m : Γ(Spec R, ⊤)) ↔ IsUnit (m : R) := by
+  simpa only [map_intCast] using
+    (MulEquiv.isUnit_map (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.symm (x := (m : R)))
+
+end CommRingCat
 
 namespace TauCeti.AlgebraicGeometry
 

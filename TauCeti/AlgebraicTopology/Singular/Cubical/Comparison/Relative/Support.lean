@@ -28,12 +28,19 @@ classes coming from a subcomplex
 along the natural comparison isomorphism. The last form is the one in which statements about the
 filtrations of cubical chains by supports meet results proved in singular homology.
 
+For a relative class the same reading holds modulo a larger subspace. If a chain `c` of `Y`
+represents a class `μ` of the relative cubical homology `H_n^□(Y, S)`, then for `S ⊆ S'` the image
+of the singular class of `μ` in `Hₙ(Y, S')` vanishes exactly when `c - ∂v` is supported in `S'` for
+some `v` (`TopPair.singularHomologyMap_ofSubsetMap_singularCubicalHomologyIso_inv_eq_zero_iff`).
+
 ## Main results
 
 * `TauCeti.exists_sub_boundary_mem_supportedIn_iff_homologyπ_mem_range`: a cycle is homologous to
   a chain supported in `S` exactly when its cubical class comes from `S`.
 * `TauCeti.exists_sub_boundary_mem_supportedIn_iff_singularCubicalHomologyIso_inv_mem_range`: the
   same with its singular class.
+* `TopPair.singularHomologyMap_ofSubsetMap_singularCubicalHomologyIso_inv_eq_zero_iff`: a relative
+  class vanishes modulo a larger subspace exactly when a representative bounds modulo it.
 
 ## References
 
@@ -100,3 +107,40 @@ theorem exists_sub_boundary_mem_supportedIn_iff_singularCubicalHomologyIso_inv_m
   exact (Iff.of_eq (congrArg (_ ∈ ·) hrange)).trans (ModuleCat.mem_range_comp_iso_hom _ _ _)
 
 end TauCeti
+
+namespace TopPair
+
+open TauCeti
+
+variable {k : Type u} [Ring k]
+
+/-- **A relative class vanishes modulo a larger subspace exactly when a representative bounds
+modulo it.** For subsets `S ⊆ S'` of `X` and a normalized cubical `n`-chain `c` of `X` representing
+the class `μ` of the relative cubical homology `Hₙ(X, S)`, the singular class of `μ` maps to zero
+in `Hₙ(X, S')` exactly when `c - ∂v` is supported in `S'` for some cubical `(n + 1)`-chain `v` of
+`X`. -/
+theorem singularHomologyMap_ofSubsetMap_singularCubicalHomologyIso_inv_eq_zero_iff {X : Type u}
+    [TopologicalSpace X] {S S' : Set X} (h : S ⊆ S') {n : ℕ}
+    {c : ((normalizedCubicalChainComplex k).obj (TopCat.of X)).X n}
+    {μ : ((TopPair.ofSubset (X := TopCat.of X) S).cubicalChainComplex k).homology n}
+    (hc : (TopPair.ofSubset (X := TopCat.of X) S).IsCubicalRepresentative k c μ) :
+    ((TopPair.ofSubset (X := TopCat.of X) S).singularHomologyMap
+        (TopPair.ofSubsetMap (𝟙 (TopCat.of X)) h) (ModuleCat.of k k) n).hom
+        ((singularCubicalHomologyIso k _ n).inv.hom μ) = 0 ↔
+      ∃ v : NormalizedCubicalChain X k (n + 1),
+        normalizedCubicalChainComplexXEquiv _ n c - NormalizedCubicalChain.boundary X k n v ∈
+          NormalizedCubicalChain.supportedIn k S' n := by
+  -- The chain `c` also represents the image of `μ` relative to `S'`: its push-forward along the
+  -- identity is `c` itself.
+  have hc' := hc.map (TopPair.ofSubsetMap (𝟙 (TopCat.of X)) h)
+  have hid : NormalizedCubicalChain.map k (Hom.fst (TopPair.ofSubsetMap (𝟙 (TopCat.of X)) h)).hom
+      n c = c := by
+    rw [ofSubsetMap_fst (𝟙 (TopCat.of X)) h]
+    exact LinearMap.congr_fun (NormalizedCubicalChain.map_id (R := k) (X := X) n) c
+  rw [hid] at hc'
+  rw [← ModuleCat.comp_apply, ← singularCubicalHomologyIso_inv_naturality, ModuleCat.comp_apply,
+    ← map_zero (singularCubicalHomologyIso k _ n).inv.hom,
+    ((ModuleCat.mono_iff_injective _).1 inferInstance).eq_iff, hc'.eq_zero_iff]
+  exact exists_congr fun v ↦ sub_d_mem_range_ofSubset_map_f_iff c v
+
+end TopPair

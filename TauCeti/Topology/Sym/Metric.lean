@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 public import TauCeti.Topology.Sym.Basic
+import TauCeti.Data.Sym.Pair
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Maps.OpenQuotient
@@ -27,7 +28,8 @@ This is the form in which convergence of zero divisors is proved: by counting ze
 multiplicity, in small discs around the points of the limit divisor. The two descriptions agree
 because `Sym.ofFn` is an open quotient map, so the images of the balls of `Fin n → α` form a basis
 of neighbourhoods, and an unordered tuple is in the image of the `ε`-ball about `f` exactly when it
-is `ε`-matched to `ofFn f` (`Sym.rel_coe_ofFn_iff`).
+is `ε`-matched to `ofFn f` (`Sym.rel_coe_ofFn_iff`). An unordered pair with one point near each of
+`a` and `b` is matched to `{a, b}` (`Sym.rel_dist_lt_pair_of_mem`).
 
 A continuous family of unordered pairs over a preconnected set, whose points all lie near one of
 two far-apart centres, has one point near each centre as soon as some member has a point near the
@@ -68,6 +70,14 @@ theorem tendsto_nhds_iff_rel_dist_lt {ι : Type*} {l : Filter ι} {t : ι → Sy
     Tendsto t l (𝓝 s) ↔
       ∀ ε > 0, ∀ᶠ i in l, Multiset.Rel (fun a b ↦ dist a b < ε) (s : Multiset α) (t i) :=
   (nhds_basis_rel_dist_lt s).tendsto_right_iff
+
+/-- **Matching an unordered pair.** If an unordered pair `s` contains two distinct points, one
+within `ε` of `a` and the other within `ε` of `b`, then the pair `{a, b}` is `ε`-matched to `s`. -/
+theorem rel_dist_lt_pair_of_mem {s : Sym α 2} {a b x y : α} {ε : ℝ} (hx : x ∈ s) (hy : y ∈ s)
+    (hxy : x ≠ y) (hax : dist a x < ε) (hby : dist b y < ε) :
+    Multiset.Rel (fun c d ↦ dist c d < ε) {a, b} (s : Multiset α) := by
+  rw [(mem_and_mem_iff hxy).1 ⟨hx, hy⟩]
+  exact .cons (r := fun c d ↦ dist c d < ε) hax (.cons hby .zero)
 
 end Sym
 

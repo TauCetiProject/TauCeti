@@ -46,13 +46,16 @@ between different fibers. This form supports decompositions such as deletion of 
 
 Adjacency in Mathlib's complete bipartite graph `completeBipartiteGraph V W` is decidable by
 `SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj`, so its degrees and adjacency matrix are
-defined without further instances. The supremum of the two graphs is the join of `G` and `H`.
+defined without further instances, and `SimpleGraph.Iso.completeBipartiteGraphComm` exchanges its
+two sides. The supremum of the two graphs is the join of `G` and `H`.
 
 ## Main results
 
 * `TauCeti.instDecidableRelSumAdj` — adjacency in a disjoint sum is decidable;
 * `SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj` — adjacency in a complete bipartite graph
   is decidable;
+* `SimpleGraph.Iso.completeBipartiteGraphComm` — exchanging the sides of a complete bipartite
+  graph is an isomorphism;
 * `SimpleGraph.sum_le_iff` — a graph contains a disjoint sum exactly when its two sides contain the
   summands;
 * `TauCeti.sum_bot_bot` — a disjoint sum of edgeless graphs is edgeless;
@@ -66,6 +69,8 @@ defined without further instances. The supremum of the two graphs is the join of
   `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
   vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
   have no other neighbours splits off as a copy of `K₂`.
+* `SimpleGraph.Preconnected.nonempty_iso_top_fin_two_of_adj` — a preconnected graph with an edge
+  whose ends have no other neighbours is `K₂`.
 -/
 
 public section
@@ -134,6 +139,14 @@ end TauCeti
 namespace SimpleGraph
 
 variable {V W : Type*}
+
+/-- The complete bipartite graph is symmetric in its two sides up to isomorphism: exchanging the
+sides is an isomorphism `completeBipartiteGraph V W ≃g completeBipartiteGraph W V`. -/
+@[expose, simps!]
+def Iso.completeBipartiteGraphComm :
+    completeBipartiteGraph V W ≃g completeBipartiteGraph W V where
+  toEquiv := Equiv.sumComm V W
+  map_rel_iff' := by rintro (u | u) (v | v) <;> simp
 
 /-- Subgraphs of the disjoint sum `G ⊕g H` correspond to pairs of subgraphs of `G` and `H`: a
 subgraph is sent to its preimages along the two inclusions, and a pair to the union of its
@@ -294,5 +307,16 @@ theorem nonempty_iso_top_sum_induce_of_adj {G : SimpleGraph V} {a b : V} (hab : 
       intro i j
       fin_cases i <;> fin_cases j <;> simp [f, hab, hab.symm]⟩
   exact ⟨e.symm.trans (g.symm.sumCongr .refl)⟩
+
+/-- A preconnected graph with two adjacent vertices that have no other neighbours is `K₂`: it is
+the disjoint union of `K₂` and the graph on the other vertices, and that union is preconnected
+only when there are no other vertices. -/
+theorem Preconnected.nonempty_iso_top_fin_two_of_adj {G : SimpleGraph V} (hG : G.Preconnected)
+    {a b : V} (hab : G.Adj a b) (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
+    Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2))) := by
+  obtain ⟨e⟩ := nonempty_iso_top_sum_induce_of_adj hab ha hb
+  have : IsEmpty ({a, b}ᶜ : Set V) :=
+    not_nonempty_iff.1 fun _ ↦ not_preconnected_sum ((Iso.preconnected_iff e).1 hG)
+  exact ⟨e.trans (Iso.sumEmpty _ _)⟩
 
 end SimpleGraph

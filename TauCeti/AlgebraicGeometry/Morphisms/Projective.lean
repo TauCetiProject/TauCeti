@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
+import TauCeti.AlgebraicGeometry.RelativeProj.ProjectiveBundle
 import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 
 /-!
@@ -121,10 +122,7 @@ theorem _root_.CategoryTheory.CommMon.isProjective_relativeProjToBase_of_isGener
     ⟨A, (isGradedQuasicoherentAlgebra_iff A).mpr inferInstance⟩
   let F := degreeOne.obj B
   have hF : F.obj.IsFiniteType := degree_obj_obj B 1 ▸ inferInstance
-  let φ := (gradedSymmetricAlgebraLift (𝟙 F)).hom
-  let hφ := irrelevant_le_map_gradedSymmetricAlgebraLift B h
-  exact ⟨⟨F, hF, CommMon.relativeProjMap φ hφ,
-    isClosedImmersion_relativeProjMap_gradedSymmetricAlgebraLift B h,
-    CommMon.relativeProjMap_relativeProjToBase φ hφ⟩⟩
+  exact ⟨⟨F, hF, B.relativeProjToProjectiveBundle h, inferInstance,
+    B.relativeProjToProjectiveBundle_projection h⟩⟩
 
 end TauCeti.AlgebraicGeometry
