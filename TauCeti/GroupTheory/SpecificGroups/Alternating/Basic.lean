@@ -11,9 +11,9 @@ import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import Mathlib.GroupTheory.Index
 
 /-!
-# Basic cardinality and stabilizer properties of alternating groups
+# Basic cardinality, stabilizer and parity properties of alternating groups
 
-This file records five general facts about `alternatingGroup α` for a finite type `α`:
+This file records seven general facts about `alternatingGroup α` for a finite type `α`:
 
 * `TauCeti.alternatingGroup_eq_bot_iff`: `alternatingGroup α = ⊥` if and only if
   `Fintype.card α ≤ 2`.
@@ -26,6 +26,9 @@ This file records five general facts about `alternatingGroup α` for a finite ty
 * `Equiv.Perm.sq_mem_alternatingGroup`: the square of every permutation of `α` is even.
 * `Equiv.Perm.sign_eq_one_iff_of_card_le_two`: when `Nat.card α ≤ 2`, a permutation of `α` has
   sign `1` exactly when it is the identity.
+* `Equiv.Perm.swap_notMem_alternatingGroup`: a transposition of two distinct points is odd.
+* `Equiv.Perm.mul_swap_mem_alternatingGroup_of_notMem`: an odd permutation times a transposition
+  of two distinct points is even.
 -/
 
 public section
