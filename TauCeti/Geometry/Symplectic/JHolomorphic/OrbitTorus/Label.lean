@@ -10,6 +10,7 @@ import TauCeti.Algebra.Module.SignTwisted
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Classification
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Parity
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.Complex.Wirtinger.Coefficients
 import TauCeti.Analysis.ODE.DysonSeries.SymmetricLoop
 import TauCeti.Geometry.Manifold.Algebra.Quotient
 import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Hyperbolic
@@ -30,7 +31,8 @@ trivialization of its normal line the normal operator of `C` is `∂s + i ∂t +
 `d`-periodic loop `S` of symmetric real-linear maps of `ℂ`, that is the operator
 `2 (∂bar + ν + μ conj)` with `S (Im z) w = 2 (ν z w + μ z conj w)`; every smooth periodic loop has
 such smooth coefficients on `ℂ ⧸ Λ` (`TauCeti.exists_contMDiff_apply_im_eq_two_mul`), and they are
-unique. The linearized return map of `γ` is `P = Ψ(d)`, for the propagator `Ψ` of `w' = i S(t) w`.
+unique (`TauCeti.eq_and_eq_of_apply_im_eq_two_mul`). The linearized return map of `γ` is
+`P = Ψ(d)`, for the propagator `Ψ` of `w' = i S(t) w`.
 Taubes's label `(σ, i)` of `C` is read off the four determinant signs of the normal operator twisted
 by the sign characters of `Λ` (`TauCeti.torusTwistSign`); Ionel and Parker read it off the signs of
 `det (1 ∓ P)` (`TauCeti.orbitTorusTwistSign`). This file proves that the two agree for every such
@@ -45,18 +47,19 @@ loop:
   twisted signs satisfies `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`: it is the local factor of
   the orbit in the zeta function of the return map.
 
-Before, the identification was known for the model loops only: the constant loops and the
-constant loops read in a rotating frame
-(`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`), one for every Conley–Zehnder
-index (`TauCeti.exists_orbitTorusRotatingLoop_conleyZehnderIndex_eq`), and the identification
-propagates along continuous families of loops whose return maps stay nondegenerate
+The proof uses the model loops, the constant loops and the constant loops read in a rotating frame,
+which carry the signs of their return maps
+(`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`) and have every Conley–Zehnder
+index (`TauCeti.exists_orbitTorusRotatingLoop_conleyZehnderIndex_eq`), and the propagation of the
+identification along continuous families of loops whose return maps stay nondegenerate
 (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected_of_continuous`).
 
 **The proof for the trivial character.** Let `det (1 - P) ≠ 0`. Read in the basis `(1, i)`, the
-propagator `t ↦ Ψ(t d)` is a path of symplectic `2 × 2` matrices from the identity, whose
-Conley–Zehnder index is an integer `m`; let `S_m` be a nondegenerate model loop of index `m`. By the
-Conley–Zehnder classification (`TauCeti.GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq`),
-the propagators of `S_m` and of `S` are joined by a homotopy of paths from the identity whose
+propagator `t ↦ Ψ(t d)` is a path of symplectic `2 × 2` matrices from the identity
+(`TauCeti.exists_path_followsPropagator`), whose Conley–Zehnder index is an integer `m`; let `S_m`
+be a nondegenerate model loop of index `m`. By the Conley–Zehnder classification
+(`TauCeti.GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq`), the propagators of `S_m` and of
+`S` are joined by a homotopy of paths from the identity whose
 endpoints stay nondegenerate. It is realized by a continuous family of smooth periodic symmetric
 loops `S'_s` whose propagators are uniformly close to the paths of the homotopy
 (`TauCeti.exists_continuous_loops_dysonSeriesLeft_eq_of_continuous`). Close enough, the
@@ -98,64 +101,52 @@ namespace TauCeti
 
 section Coefficients
 
-variable {S : ℝ → ℂ →L[ℝ] ℂ} {ℓ d : ℝ} {Λ : AddSubgroup ℂ} {e : ℤ × ℤ ≃+ Λ}
+variable {S : ℝ → ℂ →L[ℝ] ℂ} {d : ℝ} {Λ : AddSubgroup ℂ}
+
+/-- A real-linear map of `ℂ` written `w ↦ 2 (ν w + μ conj w)` is `wirtingerPartsCLM (2 ν) (2 μ)`. -/
+private theorem eq_wirtingerPartsCLM_two_mul {f : ℂ →L[ℝ] ℂ} {ν μ : ℂ}
+    (h : ∀ w, f w = 2 * (ν * w + μ * conj w)) : f = wirtingerPartsCLM (2 * ν) (2 * μ) :=
+  ContinuousLinearMap.ext fun w ↦ by
+    rw [h, wirtingerPartsCLM_apply, smul_eq_mul, smul_eq_mul]
+    ring
+
+/-- The coefficients of `w ↦ 2 (ν w + μ conj w)` are determined by the map
+(`TauCeti.wirtingerPartsCLM_inj`). -/
+private theorem coeff_eq_of_two_mul_eq {f : ℂ →L[ℝ] ℂ} {ν μ ν' μ' : ℂ}
+    (h : ∀ w, f w = 2 * (ν * w + μ * conj w)) (h' : ∀ w, f w = 2 * (ν' * w + μ' * conj w)) :
+    ν = ν' ∧ μ = μ' := by
+  obtain ⟨hν, hμ⟩ := wirtingerPartsCLM_inj.1
+    ((eq_wirtingerPartsCLM_two_mul h).symm.trans (eq_wirtingerPartsCLM_two_mul h'))
+  exact ⟨mul_left_cancel₀ two_ne_zero hν, mul_left_cancel₀ two_ne_zero hμ⟩
 
 /-- On the orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, the imaginary part of
 every period is an integer multiple of `d`. -/
-private theorem exists_im_eq_intCast_mul (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
-    (g : Λ) : ∃ n : ℤ, (g : ℂ).im = n * d := by
+private theorem exists_im_eq_intCast_mul {ℓ : ℝ} {e : ℤ × ℤ ≃+ Λ} (he₁ : (e (1, 0) : ℂ) = ℓ)
+    (he₂ : (e (0, 1) : ℂ) = d * I) (g : Λ) : ∃ m : ℤ, (g : ℂ).im = m * d := by
   obtain ⟨⟨m, n⟩, rfl⟩ := e.surjective g
   refine ⟨n, ?_⟩
-  have h := Λ.subtype.apply_addEquiv_prod_int e m n
-  rw [AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, he₁,
-    he₂] at h
-  simp [h]
-
-/-- A real-linear map of `ℂ` is `w ↦ 2 (ν w + μ conj w)` for `ν = (f 1 - i f i) / 4` and
-`μ = (f 1 + i f i) / 4`. -/
-private theorem apply_eq_two_mul_coeff (f : ℂ →L[ℝ] ℂ) (w : ℂ) :
-    f w = 2 * ((f 1 - I * f I) / 4 * w + (f 1 + I * f I) / 4 * conj w) := by
-  have hw : f w = w.re * f 1 + w.im * f I := by
-    have hw' : w = (w.re : ℝ) • (1 : ℂ) + (w.im : ℝ) • I := by
-      rw [Complex.real_smul, Complex.real_smul, mul_one, Complex.re_add_im]
-    conv_lhs => rw [hw']
-    rw [map_add, map_smul, map_smul, Complex.real_smul, Complex.real_smul]
-  rw [hw]
-  conv_rhs => rw [← Complex.re_add_im w]
-  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
-  ring_nf
-  rw [Complex.I_sq]
-  ring
-
-/-- The coefficients of `w ↦ 2 (ν w + μ conj w)` are determined by the map. -/
-private theorem coeff_eq_of_two_mul_eq {ν μ ν' μ' : ℂ}
-    (h : ∀ w : ℂ, 2 * (ν * w + μ * conj w) = 2 * (ν' * w + μ' * conj w)) : ν = ν' ∧ μ = μ' := by
-  have h₁ := h 1
-  have h₂ := h I
-  simp only [map_one, mul_one, Complex.conj_I] at h₁ h₂
-  constructor
-  · linear_combination (h₁ - I * h₂) / 4 + (ν - ν' + μ' - μ) / 2 * Complex.I_sq
-  · linear_combination (h₁ + I * h₂) / 4 + (μ + ν' - μ' - ν) / 2 * Complex.I_sq
+  rw [im_coe_addEquiv (q := 1) (n := 1) (a := 0) (by rw [he₁, Nat.cast_one, one_mul])
+    (by rw [he₂]; push_cast; ring), Nat.cast_one, mul_one]
 
 variable [DiscreteTopology Λ]
 
-/-- **The coefficients of a periodic loop.** Let `e` be a basis of the lattice `Λ` with
-`e (1, 0) = ℓ` and `e (0, 1) = d i`, so that `ℂ ⧸ Λ` is an orbit torus of period `d`. Every
-`Cⁿ`, `d`-periodic loop `S` of real-linear maps of `ℂ` is written
-`S (Im z) w = 2 (ν z w + μ z conj w)` with `Cⁿ` coefficients `ν`, `μ` on `ℂ ⧸ Λ`: the normal
-operator `∂s + i ∂t + S(t)` of the orbit torus is the operator `2 (∂bar + ν + μ conj)` of
-`TauCeti.torusTwistSign`. -/
-theorem exists_contMDiff_apply_im_eq_two_mul {n : ℕ∞ω} (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I) (hS : ContDiff ℝ n S) (hper : Periodic S d) :
+/-- **The coefficients of a periodic loop.** Let `Λ` be a lattice whose periods have imaginary
+parts in `d ℤ`, such as the orbit torus with periods `ℓ` and `d i` or its covers
+(`TauCeti.im_coe_addEquiv`). Every `Cⁿ`, `d`-periodic loop `S` of real-linear maps of `ℂ` is
+written `S (Im z) w = 2 (ν z w + μ z conj w)` with `Cⁿ` coefficients `ν`, `μ` on `ℂ ⧸ Λ`, half the
+Wirtinger coefficients of `S (Im z)`: the normal operator `∂s + i ∂t + S(t)` of the orbit torus is
+the operator `2 (∂bar + ν + μ conj)` of `TauCeti.torusTwistSign`. -/
+theorem exists_contMDiff_apply_im_eq_two_mul {n : ℕ∞ω}
+    (hΛ : ∀ g : Λ, ∃ m : ℤ, (g : ℂ).im = m * d) (hS : ContDiff ℝ n S) (hper : Periodic S d) :
     ∃ ν μ : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n ν ∧ ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n μ ∧
       ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w) := by
   -- The coefficients on `ℂ`, which are `Λ`-periodic because `S` is `d`-periodic.
-  set ν₀ : ℂ → ℂ := fun z ↦ (S z.im 1 - I * S z.im I) / 4
-  set μ₀ : ℂ → ℂ := fun z ↦ (S z.im 1 + I * S z.im I) / 4
+  set ν₀ : ℂ → ℂ := fun z ↦ (S z.im : ℂ →ₗ[ℝ] ℂ).complexCoeff / 2
+  set μ₀ : ℂ → ℂ := fun z ↦ (S z.im : ℂ →ₗ[ℝ] ℂ).conjCoeff / 2
   have hper' (g : Λ) (z : ℂ) : S (z + Λ.subtype g).im = S z.im := by
-    obtain ⟨n, hn⟩ := exists_im_eq_intCast_mul he₁ he₂ g
-    rw [AddSubgroup.subtype_apply, Complex.add_im, hn]
-    exact hper.int_mul n z.im
+    obtain ⟨m, hm⟩ := hΛ g
+    rw [AddSubgroup.subtype_apply, Complex.add_im, hm]
+    exact hper.int_mul m z.im
   have hν₀ : ν₀ ∈ signTwisted ℝ Λ.subtype 0 :=
     mem_signTwisted_zero.2 fun g z ↦ by simp only [ν₀, hper' g z]
   have hμ₀ : μ₀ ∈ signTwisted ℝ Λ.subtype 0 :=
@@ -170,147 +161,64 @@ theorem exists_contMDiff_apply_im_eq_two_mul {n : ℕ∞ω} (he₁ : (e (1, 0) :
   refine ⟨ν, μ, ?_, ?_, fun z w ↦ ?_⟩
   · refine (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top ν).2 ?_
     rw [Function.comp_def, hνc]
-    exact contMDiff_iff_contDiff.2 (((hSim 1).sub (contDiff_const.mul (hSim I))).div_const 4)
+    simp only [ν₀, LinearMap.complexCoeff_def, ContinuousLinearMap.coe_coe]
+    exact contMDiff_iff_contDiff.2
+      ((((hSim 1).sub (contDiff_const.mul (hSim I))).div_const 2).div_const 2)
   · refine (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top μ).2 ?_
     rw [Function.comp_def, hμc]
-    exact contMDiff_iff_contDiff.2 (((hSim 1).add (contDiff_const.mul (hSim I))).div_const 4)
+    simp only [μ₀, LinearMap.conjCoeff_def, ContinuousLinearMap.coe_coe]
+    exact contMDiff_iff_contDiff.2
+      ((((hSim 1).add (contDiff_const.mul (hSim I))).div_const 2).div_const 2)
   · rw [congrFun hνc z, congrFun hμc z]
-    exact apply_eq_two_mul_coeff (S z.im) w
+    have h := DFunLike.congr_fun (LinearMap.eq_wirtingerPartsCLM (S z.im : ℂ →ₗ[ℝ] ℂ)) w
+    rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
+      smul_eq_mul, smul_eq_mul] at h
+    rw [h]
+    ring
 
 omit [DiscreteTopology Λ] in
-/-- The coefficients `ν`, `μ` with `S (Im z) w = 2 (ν z w + μ z conj w)` are determined by `S`. -/
-private theorem coeff_eq_of_apply_im_eq {ν μ ν' μ' : ℂ ⧸ Λ → ℂ}
+/-- **The coefficients of a loop are unique.** The coefficients `ν`, `μ` with
+`S (Im z) w = 2 (ν z w + μ z conj w)` are determined by `S`. -/
+theorem eq_and_eq_of_apply_im_eq_two_mul {ν μ ν' μ' : ℂ ⧸ Λ → ℂ}
     (h : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
     (h' : ∀ (z : ℂ) w, S z.im w = 2 * (ν' z * w + μ' z * conj w)) : ν = ν' ∧ μ = μ' := by
-  have key (z : ℂ) := coeff_eq_of_two_mul_eq fun w ↦ (h z w).symm.trans (h' z w)
+  have key (z : ℂ) := coeff_eq_of_two_mul_eq (h z) (h' z)
   refine ⟨funext fun x ↦ ?_, funext fun x ↦ ?_⟩ <;>
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
   · exact (key z).1
   · exact (key z).2
 
+/-- A loop with smooth coefficients `S (Im z) w = 2 (ν z w + μ z conj w)` on `ℂ ⧸ Λ` is smooth. -/
+private theorem contDiff_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ}
+    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) : ContDiff ℝ ∞ S := by
+  have hc {f : ℂ ⧸ Λ → ℂ} (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f) :
+      ContDiff ℝ ∞ fun t : ℝ ↦ 2 * f (t * I : ℂ) :=
+    contDiff_const.mul ((contMDiff_iff_contDiff.1
+      ((Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top f).1 hf)).comp
+        (Complex.ofRealCLM.contDiff.mul contDiff_const))
+  have hS : S = fun t : ℝ ↦ (2 * ν (t * I : ℂ)) • ContinuousLinearMap.id ℝ ℂ +
+      (2 * μ (t * I : ℂ)) • (Complex.conjCLE : ℂ →L[ℝ] ℂ) := by
+    funext t
+    refine ContinuousLinearMap.ext fun w ↦ ?_
+    have h := hνμ (t * I) w
+    rw [Complex.mul_I_im, Complex.ofReal_re] at h
+    simp only [h, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
+      ContinuousLinearEquiv.coe_coe, Pi.add_apply, Pi.smul_apply, id_eq, Complex.conjCLE_apply,
+      smul_eq_mul]
+    ring
+  rw [hS]
+  exact ((hc hν).smul contDiff_const).add ((hc hμ).smul contDiff_const)
+
 end Coefficients
-
-/-! ### Propagators as paths of symplectic matrices -/
-
-section Propagator
-
-/-- A real-linear map of `ℂ` as a matrix indexed by `Fin 1 ⊕ Fin 1`: its matrix in the basis
-`(1, i)`, reindexed from `Fin 2`. -/
-private def toSumMatrix (f : ℂ →L[ℝ] ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
-  reindex finSumFinEquiv.symm finSumFinEquiv.symm
-    (LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ))
-
-private theorem reindex_toSumMatrix (f : ℂ →L[ℝ] ℂ) :
-    reindex finSumFinEquiv finSumFinEquiv (toSumMatrix f) =
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) := by
-  simp [toSumMatrix]
-
-private theorem det_toSumMatrix (f : ℂ →L[ℝ] ℂ) : (toSumMatrix f).det = f.det := by
-  rw [toSumMatrix, det_reindex_self, LinearMap.det_toMatrix]
-
-private theorem continuous_toSumMatrix : Continuous toSumMatrix := by
-  let L : (ℂ →L[ℝ] ℂ) →ₗ[ℝ] Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
-    (reindexLinearEquiv ℝ ℝ finSumFinEquiv.symm finSumFinEquiv.symm).toLinearMap ∘ₗ
-      (LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ ContinuousLinearMap.coeLM ℝ
-  exact L.continuous_of_finiteDimensional.congr fun f ↦ by simp [L, toSumMatrix]
-
-/-- A matrix indexed by `Fin 1 ⊕ Fin 1` as a real-linear map of `ℂ`, read in the basis `(1, i)`
-after reindexing to `Fin 2`. -/
-private def ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) : ℂ →L[ℝ] ℂ :=
-  LinearMap.toContinuousLinearMap
-    (Matrix.toLin basisOneI basisOneI (reindex finSumFinEquiv finSumFinEquiv M))
-
-private theorem toMatrix_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    LinearMap.toMatrix basisOneI basisOneI ((ofSumMatrix M : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
-      reindex finSumFinEquiv finSumFinEquiv M := by
-  simp [ofSumMatrix]
-
-private theorem ofSumMatrix_eq_of_reindex_eq {M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ}
-    {f : ℂ →L[ℝ] ℂ}
-    (h : reindex finSumFinEquiv finSumFinEquiv M =
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ)) : ofSumMatrix M = f := by
-  refine ContinuousLinearMap.coe_injective ?_
-  rw [ofSumMatrix, LinearMap.coe_toContinuousLinearMap, h, Matrix.toLin_toMatrix]
-
-private theorem det_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    (ofSumMatrix M).det = M.det := by
-  rw [ContinuousLinearMap.det, ofSumMatrix, LinearMap.coe_toContinuousLinearMap,
-    LinearMap.det_toLin, det_reindex_self]
-
-private theorem ofSumMatrix_one : ofSumMatrix 1 = 1 :=
-  ofSumMatrix_eq_of_reindex_eq (by
-    rw [reindex_apply, submatrix_one_equiv, ContinuousLinearMap.one_def,
-      ContinuousLinearMap.coe_id, LinearMap.toMatrix_id])
-
-private theorem continuous_ofSumMatrix : Continuous ofSumMatrix := by
-  let L : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ →ₗ[ℝ] ℂ →L[ℝ] ℂ :=
-    (LinearMap.toContinuousLinearMap : (ℂ →ₗ[ℝ] ℂ) ≃ₗ[ℝ] ℂ →L[ℝ] ℂ).toLinearMap ∘ₗ
-      (Matrix.toLin basisOneI basisOneI).toLinearMap ∘ₗ
-        (reindexLinearEquiv ℝ ℝ finSumFinEquiv finSumFinEquiv).toLinearMap
-  exact L.continuous_of_finiteDimensional.congr fun M ↦ by simp [L, ofSumMatrix]
-
-/-- A determinant-one real-linear map of `ℂ` as a symplectic `2 × 2` matrix, with inverse its
-adjugate. -/
-private def toGLSymplectic (f : ℂ →L[ℝ] ℂ) (hf : f.det = 1) : GLSymplectic (Fin 1) ℝ :=
-  ⟨⟨toSumMatrix f, adjugate (toSumMatrix f),
-    by rw [mul_adjugate, det_toSumMatrix, hf, one_smul],
-    by rw [adjugate_mul, det_toSumMatrix, hf, one_smul]⟩,
-    by
-      rw [GLSymplectic.mem_iff_mem_symplecticGroup, mem_symplecticGroup_iff_det_eq_one]
-      exact (det_toSumMatrix f).trans hf⟩
-
-private theorem coe_toGLSymplectic (f : ℂ →L[ℝ] ℂ) (hf : f.det = 1) :
-    ((toGLSymplectic f hf : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
-      toSumMatrix f :=
-  rfl
-
-variable {S : ℝ → ℂ →L[ℝ] ℂ} {d : ℝ}
-
-/-- The propagator `Ψ = dysonSeriesLeft (i S)` of the loop equation `w' = i S(t) w`. -/
-private abbrev prop (S : ℝ → ℂ →L[ℝ] ℂ) : ℝ → ℂ →L[ℝ] ℂ :=
-  dysonSeriesLeft fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t
-
-/-- **The propagator of a symmetric loop as a path of symplectic matrices.** For a continuous
-loop `S` of symmetric maps, `t ↦ Ψ(t d)`, read in the basis `(1, i)`, is a path of symplectic
-`2 × 2` matrices from the identity, which follows the propagator of `S`. -/
-private def propagatorPath (hS : Continuous S) (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫)
-    (d : ℝ) :
-    Path (1 : GLSymplectic (Fin 1) ℝ)
-      (toGLSymplectic (prop S d) (det_dysonSeriesLeft_eq_one hS hsym d)) where
-  toFun t := toGLSymplectic (prop S (t * d)) (det_dysonSeriesLeft_eq_one hS hsym _)
-  continuous_toFun := by
-    have hP : Continuous fun t : unitInterval ↦ toSumMatrix (prop S (t * d)) :=
-      continuous_toSumMatrix.comp ((continuous_dysonSeriesLeft (continuous_const.clm_comp hS)).comp
-        (continuous_subtypeVal.mul continuous_const))
-    refine Continuous.subtype_mk (Units.continuous_iff.2 ⟨hP, ?_⟩) _
-    exact hP.matrix_adjugate
-  source' := by
-    refine Subtype.ext (Units.ext ?_)
-    simp only [Set.Icc.coe_zero, zero_mul, dysonSeriesLeft_zero, coe_toGLSymplectic,
-      OneMemClass.coe_one, Units.val_one]
-    rw [toSumMatrix, ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id,
-      LinearMap.toMatrix_id, reindex_apply, submatrix_one_equiv]
-  target' := by
-    refine Subtype.ext (Units.ext ?_)
-    simp only [Set.Icc.coe_one, one_mul, coe_toGLSymplectic]
-
-private theorem followsPropagator_propagatorPath (hS : Continuous S)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (d : ℝ) :
-    FollowsPropagator S d (propagatorPath hS hsym d) :=
-  followsPropagator_iff.2 fun _ ↦ reindex_toSumMatrix _
-
-/-- A path following the propagator of `S` is the propagator, read as real-linear maps. -/
-private theorem ofSumMatrix_eq_of_followsPropagator {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
-    {γ : Path A B} (hγ : FollowsPropagator S d γ) (t : unitInterval) :
-    ofSumMatrix ((γ t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
-      prop S (t * d) :=
-  ofSumMatrix_eq_of_reindex_eq (followsPropagator_iff.1 hγ t)
-
-end Propagator
 
 /-! ### Auxiliary facts on loops -/
 
 section Loops
+
+/-- The propagator `Ψ = dysonSeriesLeft (i S)` of the loop equation `w' = i S(t) w`. -/
+private abbrev prop (S : ℝ → ℂ →L[ℝ] ℂ) : ℝ → ℂ →L[ℝ] ℂ :=
+  dysonSeriesLeft fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t
 
 /-- Near the values on `[0, d]` of a continuous path of determinant-one maps of `ℂ`, all maps are
 invertible, uniformly: there is `δ > 0` such that every map within `δ` of one of these values is a
@@ -413,26 +321,24 @@ private theorem unrotateLoop_apply_im {ν μ : ℂ → ℂ}
     simp
   have hsq : cexp (-(θ * z.im * I)) * cexp (-(θ * z.im * I)) = cexp (-(2 * θ * z.im * I)) := by
     rw [← Complex.exp_add]
-    ring_nf
+    congr 1
+    ring
   rw [unrotateLoop_apply, hνμ, map_mul, hconj]
   have h := cexp_mul_cexp_neg θ z.im
   push_cast
   linear_combination (2 * ν z * w) * h + (2 * μ z * conj w) * hsq
 
 /-- Read in the frame rotating by `e^(-π t i / d)`, the return map at time `d` changes sign. -/
-private theorem prop_eq_neg_prop_unrotateLoop (hS : Continuous S) (hd : d ≠ 0) :
+private theorem prop_eq_neg_prop_unrotateLoop (hS : ContDiff ℝ ∞ S) (hd : d ≠ 0) :
     dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d =
       -dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L unrotateLoop S (Real.pi / d) t)
         d := by
-  have hU : Continuous (unrotateLoop S (Real.pi / d)) := by
-    have hl : Continuous fun t : ℝ ↦ ((Real.pi / d : ℝ) : ℂ) * t * I := by fun_prop
-    exact ((((Complex.continuous_exp.comp hl.neg).smul continuous_const).clm_comp
-      (hS.clm_comp ((Complex.continuous_exp.comp hl).smul continuous_const))).sub continuous_const)
+  have hU : Continuous (unrotateLoop S (Real.pi / d)) := (contDiff_unrotateLoop hS _).continuous
   refine ContinuousLinearMap.ext fun v ↦ ?_
   have h := dysonSeriesLeft_apply_of_rotate
     (M := fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L unrotateLoop S (Real.pi / d) t)
     (M' := fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) (continuous_const.clm_comp hU)
-    (continuous_const.clm_comp hS) (θ := Real.pi / d) (fun t w ↦ by
+    (continuous_const.clm_comp hS.continuous) (θ := Real.pi / d) (fun t w ↦ by
       simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
         ContinuousLinearMap.id_apply, smul_eq_mul, unrotateLoop_apply]
       have h := cexp_mul_cexp_neg (Real.pi / d) t
@@ -476,9 +382,9 @@ private theorem torusTwistSign_eq_of_preconnectedSpace {X : Type*} [TopologicalS
     torusTwistSign A hν hμ hp hp_top χ = orbitTorusTwistSign (LinearMap.toMatrix
       basisOneI basisOneI ((prop (Sf x) d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
   choose ν' μ' hν' hμ' hνμ' using fun y ↦
-    exists_contMDiff_apply_im_eq_two_mul he₁ he₂ (hsmooth y) (hper y)
-  obtain ⟨rfl, rfl⟩ := coeff_eq_of_apply_im_eq hνμ₀ (hνμ' x₀)
-  obtain ⟨rfl, rfl⟩ := coeff_eq_of_apply_im_eq hνμ (hνμ' x)
+    exists_contMDiff_apply_im_eq_two_mul (exists_im_eq_intCast_mul he₁ he₂) (hsmooth y) (hper y)
+  obtain ⟨rfl, rfl⟩ := eq_and_eq_of_apply_im_eq_two_mul hνμ₀ (hνμ' x₀)
+  obtain ⟨rfl, rfl⟩ := eq_and_eq_of_apply_im_eq_two_mul hνμ (hνμ' x)
   have key := torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected_of_continuous A hν' hμ' hp
     hp_top hℓ hd hsym (fun y ↦ (hsmooth y).of_le (by simp)) hper hνμ' hcont one_pos one_pos 0 e
     (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) χ isPreconnected_univ
@@ -506,8 +412,7 @@ private theorem torusTwistSign_orbitTorusRotatingLoop (hp : 1 < p) (hp_top : p �
     torusTwistSign A hν hμ hp hp_top χ = orbitTorusTwistSign (LinearMap.toMatrix basisOneI
       basisOneI ((prop (orbitTorusRotatingLoop k a b d) d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ))
       (χ.comp e.toAddMonoidHom) := by
-  have hc (z : ℂ) := coeff_eq_of_two_mul_eq fun w ↦
-    (hνμ z w).symm.trans (orbitTorusRotatingLoop_apply k a b d z.im w)
+  have hc (z : ℂ) := coeff_eq_of_two_mul_eq (hνμ z) (orbitTorusRotatingLoop_apply k a b d z.im)
   obtain rfl : ν = fun _ ↦ ((a + k * Real.pi / (2 * d) : ℝ) : ℂ) := funext fun x ↦ by
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     exact (hc z).1
@@ -560,16 +465,18 @@ private theorem exists_homotopy_prop_orbitTorusRotatingLoop {S : ℝ → ℂ →
       ∀ s, (1 - LinearMap.toMatrix basisOneI basisOneI
         ((G (s, 1) : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det ≠ 0 := by
   -- The propagator of `S` as a path of symplectic matrices, and a model loop of the same index.
-  have hB : (1 - ((toGLSymplectic (prop S d) (det_dysonSeriesLeft_eq_one hS hsym d) :
-      GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det ≠ 0 := by
-    rwa [coe_toGLSymplectic, ← det_one_sub_reindex finSumFinEquiv, reindex_toSumMatrix]
-  obtain ⟨m, hm, -⟩ :=
-    GLSymplectic.exists_int_conleyZehnderIndex_eq_of_one (propagatorPath hS hsym d) hB
+  obtain ⟨B, γ, hγ⟩ := exists_path_followsPropagator hS hsym d
+  have hB :
+      (1 - ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det ≠ 0 := by
+    have h := followsPropagator_iff.1 hγ 1
+    rw [γ.target, Set.Icc.coe_one, one_mul] at h
+    rwa [← det_one_sub_reindex finSumFinEquiv, h]
+  obtain ⟨m, hm, -⟩ := GLSymplectic.exists_int_conleyZehnderIndex_eq_of_one γ hB
   obtain ⟨a, b, k, Bm, γm, hγm, hBm, hidx⟩ :=
     exists_orbitTorusRotatingLoop_conleyZehnderIndex_eq hd m
   -- The homotopy of the Conley–Zehnder classification, read as real-linear maps of `ℂ`.
   obtain ⟨F, hF0, hF1, hFs0, hFs1⟩ :=
-    GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq γm _ hBm hB (hidx.trans hm.symm)
+    GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq γm γ hBm hB (hidx.trans hm.symm)
   refine ⟨a, b, k, fun q ↦
     ofSumMatrix ((F q : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ),
     continuous_ofSumMatrix.comp
@@ -580,9 +487,9 @@ private theorem exists_homotopy_prop_orbitTorusRotatingLoop {S : ℝ → ℂ →
       (GLSymplectic.mem_iff_mem_symplecticGroup.1 (F q).property)
   · simp only [hFs0, OneMemClass.coe_one, Units.val_one, ofSumMatrix_one]
   · simp only [hF0]
-    exact ofSumMatrix_eq_of_followsPropagator hγm t
+    exact hγm.ofSumMatrix_eq t
   · simp only [hF1]
-    exact ofSumMatrix_eq_of_followsPropagator (followsPropagator_propagatorPath hS hsym d) t
+    exact hγ.ofSumMatrix_eq t
   · rw [toMatrix_ofSumMatrix, det_one_sub_reindex]
     exact hFs1 s
 
@@ -605,7 +512,7 @@ private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p �
     exists_homotopy_prop_orbitTorusRotatingLoop hS.continuous hsym hd hdet
   set Sm := orbitTorusRotatingLoop k a b d
   have hSm : ContDiff ℝ ∞ Sm := contDiff_orbitTorusRotatingLoop k a b d
-  have hSmper : Periodic Sm d := periodic_orbitTorusRotatingLoop k a b hd.ne'
+  have hSmper : Periodic Sm d := periodic_orbitTorusRotatingLoop k a b d
   have hSmsym : ∀ t v w, ⟪Sm t v, w⟫ = ⟪v, Sm t w⟫ := inner_orbitTorusRotatingLoop k a b d
   have hSmne : (1 - LinearMap.toMatrix basisOneI basisOneI
       ((prop Sm d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det ≠ 0 := by
@@ -625,9 +532,10 @@ private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p �
   have hclose (s : unitInterval) (t) (ht : t ∈ Icc 0 d) :
       ‖prop (Sf s) t - G (s, projIcc 0 1 zero_le_one (t / d))‖ < min δm δS := hSfclose s t ht
   -- The model, with its coefficients, carries the signs of its return map.
-  obtain ⟨νm, μm, hνm, hμm, hνμm⟩ := exists_contMDiff_apply_im_eq_two_mul he₁ he₂ hSm hSmper
+  have hΛ := exists_im_eq_intCast_mul he₁ he₂
+  obtain ⟨νm, μm, hνm, hμm, hνμm⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ hSm hSmper
   -- Step 1: from the model to `Sf 0`, by loops with the return map of the model.
-  obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ := exists_contMDiff_apply_im_eq_two_mul he₁ he₂ (hSfs 0) (hSfp 0)
+  obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ (hSfs 0) (hSfp 0)
   have h₁ := torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd he₁ he₂ 0 hSm (hSfs 0) hSmper
     (hSfp 0) hSmsym (hSfsym' 0) (by simp only [prop, hSfret 0]; rw [hGm, Set.Icc.coe_one, one_mul])
     (fun τ hτ t ht ↦ hδmU t ht _ ((norm_add_smul_sub_sub_self_le hτ).trans_lt
@@ -635,11 +543,10 @@ private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p �
     (orbitTorusTwistSign_comp_zero_ne_zero hSmne) hνm hμm hνμm hν₁ hμ₁ hνμ₁
     (torusTwistSign_orbitTorusRotatingLoop A hp hp_top hℓ hd he₁ he₂ hνm hμm hνμm 0)
   -- Step 2: along the loops realizing the homotopy, whose return maps stay nondegenerate.
-  obtain ⟨ν₂, μ₂, hν₂, hμ₂, hνμ₂⟩ := exists_contMDiff_apply_im_eq_two_mul he₁ he₂ (hSfs 1) (hSfp 1)
+  obtain ⟨ν₂, μ₂, hν₂, hμ₂, hνμ₂⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ (hSfs 1) (hSfp 1)
   have h₂ := torusTwistSign_eq_of_preconnectedSpace A hp hp_top hℓ hd he₁ he₂ 0 hSfc hSfs hSfp
     hSfsym' (fun s ↦ orbitTorusTwistSign_comp_zero_ne_zero (by
-      simp only [prop, hSfret s]; exact hGne s)) (x₀ := 0)
-    (x := 1) hν₁ hμ₁ hνμ₁ hν₂ hμ₂ hνμ₂ h₁
+      simp only [prop, hSfret s]; exact hGne s)) (x₀ := 0) (x := 1) hν₁ hμ₁ hνμ₁ hν₂ hμ₂ hνμ₂ h₁
   -- Step 3: from `Sf 1` to `S`, by loops with the return map of `S`.
   exact torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd he₁ he₂ 0 (hSfs 1) hS (hSfp 1) hper
     (hSfsym' 1) hsym (by simp only [prop, hSfret 1]; rw [hGS, Set.Icc.coe_one, one_mul])
@@ -678,10 +585,11 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
   have hS₁ : ContDiff ℝ ∞ S₁ := contDiff_unrotateLoop hS _
   have hS₁per : Periodic S₁ d := periodic_unrotateLoop hper hd.ne'
   have hS₁sym : ∀ t v w, ⟪S₁ t v, w⟫ = ⟪v, S₁ t w⟫ := inner_unrotateLoop hsym _
-  obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ := exists_contMDiff_apply_im_eq_two_mul he₁ he₂ hS₁ hS₁per
-  have hc (z : ℂ) := coeff_eq_of_two_mul_eq fun w ↦ (hνμ₁ z w).symm.trans
-    (unrotateLoop_apply_im (ν := fun z : ℂ ↦ ν z) (μ := fun z : ℂ ↦ μ z) hνμ (Real.pi / d) z w)
-  have hP := prop_eq_neg_prop_unrotateLoop hS.continuous hd.ne'
+  obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ :=
+    exists_contMDiff_apply_im_eq_two_mul (exists_im_eq_intCast_mul he₁ he₂) hS₁ hS₁per
+  have hc (z : ℂ) := coeff_eq_of_two_mul_eq (hνμ₁ z)
+    (unrotateLoop_apply_im (ν := fun z : ℂ ↦ ν z) (μ := fun z : ℂ ↦ μ z) hνμ (Real.pi / d) z)
+  have hP := prop_eq_neg_prop_unrotateLoop hS hd.ne'
   have hdet : (1 - LinearMap.toMatrix basisOneI basisOneI
       ((prop S₁ d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det ≠ 0 := by
     have h := hχ
@@ -707,15 +615,16 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
   · rw [(hc z).1]
     push_cast
     ring
-  · rw [(hc z).2, mul_assoc, ← Complex.exp_add]
-    push_cast
-    ring_nf
-    rw [Complex.exp_zero, mul_one]
+  · rw [(hc z).2, mul_assoc, ← Complex.exp_add,
+      show -(2 * ((Real.pi / d : ℝ) : ℂ) * z.im * I) + 2 * ((1 : ℤ) : ℂ) * Real.pi * I * z.im / d =
+        0 by push_cast; ring,
+      Complex.exp_zero, mul_one]
 
 /-- **The twisted signs of an orbit torus are the signs of its return map.** Let `ℂ ⧸ Λ` be the
 orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let its normal operator
-`∂bar + ν + μ conj`, with smooth coefficients, be the orbit-torus operator of a smooth `d`-periodic
-loop `S` of symmetric real-linear maps of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`. Let `P` be
+`∂bar + ν + μ conj`, with smooth coefficients, be the orbit-torus operator of a `d`-periodic
+loop `S` of symmetric real-linear maps of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`, so that `S`
+is smooth. Let `P` be
 the matrix in the basis `(1, i)` of the return map `Ψ(d)` of the loop equation `w' = i S(t) w`.
 For every sign character `χ` whose sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed by
 the return map is nonzero, the determinant sign of the operator twisted by `χ` is that sign:
@@ -723,11 +632,10 @@ the return map is nonzero, the determinant sign of the operator twisted by `χ` 
 `sgn det (1 + P)` for the character nontrivial on the orbit only.
 
 So when `P` has neither `1` nor `-1` as an eigenvalue, the label of the orbit torus is the one its
-return map prescribes, for every loop and not only for the model loops of
-`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`. -/
+return map prescribes, for every such loop. -/
 theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
     (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
-    {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ContDiff ℝ ∞ S) (hper : Periodic S d)
+    {S : ℝ → ℂ →L[ℝ] ℂ} (hper : Periodic S d)
     (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) {χ : Λ →+ ZMod 2}
@@ -738,6 +646,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
+  have hS := contDiff_of_apply_im_eq_two_mul hν hμ hνμ
   have he₁' : (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ := by rw [he₁, Nat.cast_one, one_mul]
   have he₂' : (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
     rw [he₂]
@@ -769,7 +678,7 @@ the twist label of the four signs, satisfies
 theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
     (hrank : Module.finrank ℤ Λ = 2) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
     (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
-    {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ContDiff ℝ ∞ S) (hper : Periodic S d)
+    {S : ℝ → ℂ →L[ℝ] ℂ} (hper : Periodic S d)
     (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
@@ -795,8 +704,8 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
   -- All four twisted signs are the signs of the return map, read through the basis `e`.
   have hs : torusTwistSign A hν hμ hp hp_top =
       orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hS
-      hper hsym hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _)]
+    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hper
+      hsym hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _)]
     congr 1
   have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
       twistLabel (by simp) (orbitTorusTwistSign P) :=
@@ -805,7 +714,7 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
     rw [hs, Function.comp_apply, map_zero]
   have hdet : P.det = 1 := by
     rw [LinearMap.det_toMatrix]
-    exact det_dysonSeriesLeft_eq_one hS.continuous hsym d
+    exact det_dysonSeriesLeft_eq_one (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d
   rw [hlabel, h₀]
   exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
 

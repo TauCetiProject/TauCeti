@@ -504,16 +504,18 @@ theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
   exact continuous_const.add (hf.smul continuous_const)
 
 /-- The rotating model loop is smooth. -/
-theorem contDiff_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
-    ContDiff ℝ ∞ (orbitTorusRotatingLoop k a c d) := by
-  have hf : ContDiff ℝ ∞ fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) :=
+theorem contDiff_orbitTorusRotatingLoop {n : WithTop ℕ∞} (k : ℤ) (a c d : ℝ) :
+    ContDiff ℝ n (orbitTorusRotatingLoop k a c d) := by
+  have hf : ContDiff ℝ n fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) :=
     contDiff_const.mul (Complex.contDiff_exp.comp
       ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _))
   exact contDiff_const.add (hf.smul contDiff_const)
 
 /-- The rotating model loop is `d`-periodic. -/
-theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c : ℝ) {d : ℝ} (hd : d ≠ 0) :
+theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
     Function.Periodic (orbitTorusRotatingLoop k a c d) d := fun t ↦ by
+  rcases eq_or_ne d 0 with rfl | hd
+  · rw [add_zero]
   have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
   have h : cexp (2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d) =
       cexp (2 * k * Real.pi * I * t / d) := by

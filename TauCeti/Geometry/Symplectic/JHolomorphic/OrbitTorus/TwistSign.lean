@@ -674,7 +674,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear (hμ₀ : ∀ x, 
 omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- On the cover with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit torus, the
 period `e (m, n')` has imaginary part `n' n d`. -/
-private theorem im_coe_addEquiv {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
+theorem im_coe_addEquiv {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
     (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (m n' : ℤ) :
     ((e (m, n') : Λ) : ℂ).im = n' * n * d := by
   have h := Λ.subtype.apply_addEquiv_prod_int e m n'
