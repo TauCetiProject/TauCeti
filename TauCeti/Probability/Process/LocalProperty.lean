@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.Stopping
 
@@ -47,6 +48,27 @@ transports to the larger filtration, while monotonicity and divergence are uncha
 An absolutely continuous change of measure also preserves localizing sequences, since their
 stopping-time conditions do not involve the measure and their path conditions hold almost surely.
 This does not assert preservation of the martingale property of stopped processes.
+
+The following localization lemmas hold on every conditionally complete linear order with a
+bottom element and the order topology, such as `ℕ`, `ℝ≥0`, closed intervals and finite
+chains, with no density of the time set and no absence of a greatest element. On a
+right-continuous filtration, the decreasing envelope of a pre-localizing sequence is localizing
+(`ProbabilityTheory.IsPreLocalizingSequence.isLocalizingSequence_biInf'`), so a stable property
+holding along a pre-localizing sequence holds locally
+(`ProbabilityTheory.IsStable.locally_of_isPreLocalizingSequence'`). For an s-finite measure and a
+second-countable time set, localizing sequences admit a diagonal extraction
+(`ProbabilityTheory.IsLocalizingSequence.isPrelocalizingSequence_inf_extraction'`), hence
+localizing a stable property twice is localizing it once
+(`ProbabilityTheory.IsStable.locally_locally_iff'`), with the induction principles
+`ProbabilityTheory.IsStable.locally_induction'` and
+`ProbabilityTheory.IsStable.locally_induction₂'`.
+These generalize the unprimed Mathlib lemmas, which assume a densely ordered time set without a
+greatest element and, for the last four, a finite measure.
+
+## Provenance
+
+The proofs of the general-index localization lemmas adapt those of the corresponding lemmas of
+Mathlib's `Mathlib.Probability.Process.LocalProperty`, by Rémy Degenne and Kexing Ying.
 
 ## References
 
@@ -240,6 +262,168 @@ theorem locally_and_iff_of_prop
   exact ⟨τ, hτ, fun n ↦ ⟨hpτ n, hq X hqX (τ n) (hτ.isStoppingTime n)⟩⟩
 
 end ProbabilityTheory.IsStable
+
+/-! ### Localization at a general time index
+
+The primed lemmas below need neither a densely ordered time set nor the absence of a greatest
+element, and only an s-finite measure. -/
+
+namespace ProbabilityTheory
+
+open MeasureTheory Filter Set
+open scoped ENNReal Topology
+
+variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
+  {X : ι → Ω → E} {p q : (ι → Ω → E) → Prop}
+
+/-- On a right-continuous filtration, the decreasing envelope `i ↦ ⨅ j ≥ i, τ j` of a
+pre-localizing sequence is a localizing sequence. Unlike Mathlib's
+`ProbabilityTheory.IsPreLocalizingSequence.isLocalizingSequence_biInf`, the time set need not be
+densely ordered nor without a greatest element. -/
+theorem IsPreLocalizingSequence.isLocalizingSequence_biInf' [FirstCountableTopology ι]
+    [ℱ.IsRightContinuous] {τ : ℕ → Ω → WithTop ι} (hτ : IsPreLocalizingSequence ℱ τ P) :
+    IsLocalizingSequence ℱ (fun i ω ↦ ⨅ j ≥ i, τ j ω) P where
+  isStoppingTime n := IsStoppingTime.biInf' (to_countable {j | j ≥ n})
+    fun j _ ↦ hτ.isStoppingTime j
+  mono := ae_of_all _ fun _ n m hnm ↦
+    iInf_le_iInf_of_subset (s := {j | j ≥ m}) (t := {j | j ≥ n}) fun _ hk ↦ hnm.trans hk
+  tendsto_top := by
+    filter_upwards [hτ.tendsto_top] with ω hω
+    rw [← hω.liminf_eq, liminf_eq_iSup_iInf_of_nat]
+    exact tendsto_atTop_iSup fun n m hnm ↦
+      iInf_le_iInf_of_subset (s := {j | j ≥ m}) (t := {j | j ≥ n}) fun _ hk ↦ hnm.trans hk
+
+/-- On a right-continuous filtration, a process satisfies a stable property `p` locally as soon
+as `p` holds for its stopped processes along a pre-localizing sequence. Unlike Mathlib's
+`ProbabilityTheory.IsStable.locally_of_isPreLocalizingSequence`, the time set need not be
+densely ordered nor without a greatest element. -/
+theorem IsStable.locally_of_isPreLocalizingSequence' [Zero E] [FirstCountableTopology ι]
+    [ℱ.IsRightContinuous] {τ : ℕ → Ω → WithTop ι} (hp : IsStable ℱ p)
+    (hτ : IsPreLocalizingSequence ℱ τ P)
+    (hpτ : ∀ n, p (stoppedProcess (fun i ↦ {ω | ⊥ < τ n ω}.indicator (X i)) (τ n))) :
+    Locally p ℱ X P := by
+  refine ⟨_, hτ.isLocalizingSequence_biInf', fun n ↦ ?_⟩
+  rw [stoppedProcess_indicator_comm', ← stoppedProcess_stoppedProcess_of_le_right
+    (τ := fun ω ↦ τ n ω) (fun _ ↦ (iInf_le _ n).trans <| iInf_le _ le_rfl),
+    ← stoppedProcess_indicator_comm']
+  convert hp _ (hpτ n) (fun ω ↦ ⨅ j ≥ n, τ j ω)
+    (hτ.isLocalizingSequence_biInf'.isStoppingTime n) using 2
+  ext i ω
+  rw [stoppedProcess_indicator_comm', indicator_indicator]
+  congr with ω
+  exact ⟨fun h ↦ ⟨h, h.trans_le <| (iInf_le _ n).trans (iInf_le _ le_rfl)⟩, fun h ↦ h.1⟩
+
+/-- Diagonal extraction of localizing sequences under a finite measure, given times `T n`
+tending to `⊤` such that every time close enough to `⊤` is at least `T n`: the `n`-th time of
+the extracted sequence is at least `τ n ⊓ T n` outside an event of probability at most `2⁻ⁿ`,
+and the Borel–Cantelli lemma concludes. -/
+private theorem IsLocalizingSequence.isPrelocalizingSequence_inf_extraction_of_isFiniteMeasure
+    [SecondCountableTopology ι] [IsFiniteMeasure P] {τ : ℕ → Ω → WithTop ι}
+    {σ : ℕ → ℕ → Ω → WithTop ι}
+    (hτ : IsLocalizingSequence ℱ τ P) (hσ : ∀ n, IsLocalizingSequence ℱ (σ n) P)
+    {T : ℕ → WithTop ι} (hT : Tendsto T atTop (𝓝 ⊤)) (hTle : ∀ n, ∀ᶠ x in 𝓝 ⊤, T n ≤ x) :
+    ∃ nk : ℕ → ℕ, StrictMono nk ∧
+      IsPreLocalizingSequence ℱ (fun i ω ↦ τ i ω ⊓ σ i (nk i) ω) P := by
+  -- `A n k` is the event where the `k`-th time of the `n`-th sequence comes too early.
+  let A : ℕ → ℕ → Set Ω := fun n k ↦ {ω | σ n k ω < τ n ω ⊓ T n}
+  have hsmall (n : ℕ) : ∀ᶠ k in atTop, P (A n k) ≤ (1 / 2) ^ n := by
+    have hAmeas (k : ℕ) : NullMeasurableSet (A n k) P := by
+      simp_rw [A, lt_inf_iff, ofPred_and]
+      exact (measurableSet_lt ((hσ n).isStoppingTime k).measurable'
+        (hτ.isStoppingTime n).measurable').inter
+        (measurableSet_lt ((hσ n).isStoppingTime k).measurable' measurable_const)
+        |>.nullMeasurableSet
+    have hanti : ∀ᵐ ω ∂P, Antitone fun k ↦ ω ∈ A n k := by
+      filter_upwards [(hσ n).mono] with ω hω k l hkl hl
+      exact (hω hkl).trans_lt hl
+    have hinf : ⨅ k, P (A n k) = 0 := by
+      rw [← measure_iInter_of_ae_antitone hanti hAmeas ⟨0, measure_ne_top P _⟩,
+        measure_eq_zero_iff_ae_notMem]
+      filter_upwards [(hσ n).tendsto_top] with ω hω hmem
+      obtain ⟨k, hk⟩ := (hω.eventually (hTle n)).exists
+      exact (mem_iInter.1 hmem k).not_ge (inf_le_right.trans hk)
+    have hlt : ⨅ k, P (A n k) < (1 / 2) ^ n := by
+      rw [hinf]
+      exact ENNReal.pow_pos (by norm_num) n
+    obtain ⟨k, hk⟩ := iInf_lt_iff.1 hlt
+    filter_upwards [eventually_ge_atTop k] with l hkl
+    refine (measure_mono_ae ?_).trans hk.le
+    filter_upwards [hanti] with ω hω using hω hkl
+  obtain ⟨nk, hnk, hP⟩ := extraction_forall_of_eventually hsmall
+  refine ⟨nk, hnk, fun n ↦ (hτ.isStoppingTime n).min ((hσ n).isStoppingTime _), ?_⟩
+  have hsum : ∑' n, P (A n (nk n)) ≠ ∞ :=
+    ((tsum_le_tsum hP).trans_lt (tsum_geometric_lt_top.2 (by norm_num))).ne
+  filter_upwards [ae_eventually_notMem hsum, hτ.tendsto_top] with ω hω hωτ
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hωτ.min hT) tendsto_const_nhds ?_
+    (.of_forall fun _ ↦ le_top)
+  filter_upwards [hω] with n hn
+  exact le_inf inf_le_left (not_lt.1 hn)
+
+/-- Diagonal extraction of localizing sequences: for a localizing sequence `τ` and localizing
+sequences `σ n`, there is a strictly increasing `nk` such that `n ↦ τ n ⊓ σ n (nk n)` is a
+pre-localizing sequence. Unlike Mathlib's
+`ProbabilityTheory.IsLocalizingSequence.isPrelocalizingSequence_inf_extraction`, the time set
+may have a greatest element and the measure need only be s-finite. -/
+theorem IsLocalizingSequence.isPrelocalizingSequence_inf_extraction' [SecondCountableTopology ι]
+    [SFinite P] {τ : ℕ → Ω → WithTop ι} {σ : ℕ → ℕ → Ω → WithTop ι}
+    (hτ : IsLocalizingSequence ℱ τ P) (hσ : ∀ n, IsLocalizingSequence ℱ (σ n) P) :
+    ∃ nk : ℕ → ℕ, StrictMono nk ∧
+      IsPreLocalizingSequence ℱ (fun i ω ↦ τ i ω ⊓ σ i (nk i) ω) P := by
+  -- Localizing sequences only depend on the null sets, which `P.toFinite` shares with `P`.
+  obtain ⟨T, hT, hTle⟩ := WithTop.exists_seq_tendsto_top_eventually_le (ι := ι)
+  obtain ⟨nk, hnk, h⟩ :=
+    (hτ.mono_ac (toFinite_absolutelyContinuous P))
+      |>.isPrelocalizingSequence_inf_extraction_of_isFiniteMeasure
+      (fun n ↦ (hσ n).mono_ac (toFinite_absolutelyContinuous P)) hT hTle
+  exact ⟨nk, hnk, h.mono_ac (absolutelyContinuous_toFinite P)⟩
+
+section Induction
+
+variable [SecondCountableTopology ι] [SFinite P] [Zero E] [ℱ.IsRightContinuous]
+
+/-- On a right-continuous filtration, localizing a stable property twice is the same as
+localizing it once. Unlike Mathlib's `ProbabilityTheory.IsStable.locally_locally_iff`, the time
+set need not be densely ordered nor without a greatest element, and the measure need only be
+s-finite. -/
+@[simp]
+theorem IsStable.locally_locally_iff' (hp : IsStable ℱ p) :
+    Locally (fun Y ↦ Locally p ℱ Y P) ℱ X P ↔ Locally p ℱ X P := by
+  refine ⟨fun hL ↦ ?_, fun hL ↦ ⟨hL.localSeq, hL.isLocalizingSequence_localSeq,
+    fun n ↦ .of_prop <| hL.stoppedProcess_localSeq n⟩⟩
+  choose τ hτ₁ hτ₂ using hL.stoppedProcess_localSeq
+  obtain ⟨nk, -, hpre⟩ :=
+    hL.isLocalizingSequence_localSeq.isPrelocalizingSequence_inf_extraction' hτ₁
+  refine hp.locally_of_isPreLocalizingSequence' hpre fun n ↦ ?_
+  convert hτ₂ n (nk n) using 1
+  ext i ω
+  rw [stoppedProcess_indicator_comm', stoppedProcess_indicator_comm',
+    stoppedProcess_stoppedProcess, stoppedProcess_indicator_comm']
+  simp only [lt_inf_iff, indicator_indicator]
+  congr 1
+  · ext; grind
+  · rw [inf_comm, Pi.inf_def]
+
+/-- On a right-continuous filtration, if `q` is stable and `p` implies `q` locally, then `p`
+locally implies `q` locally. This is the general-index form of Mathlib's
+`ProbabilityTheory.IsStable.locally_induction`. -/
+theorem IsStable.locally_induction' (hq : IsStable ℱ q) (hpq : ∀ Y, p Y → Locally q ℱ Y P)
+    (hpX : Locally p ℱ X P) : Locally q ℱ X P :=
+  hq.locally_locally_iff'.1 <| hpX.mono hpq
+
+/-- On a right-continuous filtration, if `p`, `q` and `r` are stable and `r` and `p` together
+imply `q` locally, then `r` locally and `p` locally imply `q` locally. This is the general-index
+form of Mathlib's `ProbabilityTheory.IsStable.locally_induction₂`. -/
+theorem IsStable.locally_induction₂' {r : (ι → Ω → E) → Prop}
+    (hrpq : ∀ Y, r Y → p Y → Locally q ℱ Y P) (hr : IsStable ℱ r) (hp : IsStable ℱ p)
+    (hq : IsStable ℱ q) (hrX : Locally r ℱ X P) (hpX : Locally p ℱ X P) :
+    Locally q ℱ X P :=
+  hq.locally_induction' (p := fun Y ↦ r Y ∧ p Y) (and_imp.2 <| hrpq ·) <|
+    (hr.locally_and_iff hp).2 ⟨hrX, hpX⟩
+
+end Induction
+
+end ProbabilityTheory
 
 namespace MeasureTheory.Filtration
 
