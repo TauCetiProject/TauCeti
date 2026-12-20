@@ -38,9 +38,8 @@ group-theoretic source of the corresponding identities for those Bessel function
   `TauCeti.T3.hasSum_millerAction_zpow`, the same identity read as `A(g) f_k = ∑_l A_{lk}(g) f_l`.
 * `TauCeti.T3.hasSum_millerMatrix_mul`: the addition theorem
   `A_{lk}(g h) = ∑_j A_{lj}(g) A_{jk}(h)` (Miller (3.10)).
-* `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun_of_le`,
-  `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun_of_ge`: Miller's `₀F₁` form (3.12) of the
-  matrix elements.
+* `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun`: Miller's `₀F₁` form (3.12) of the matrix
+  elements, in one expression for all pairs of indices.
 * `TauCeti.T3.millerMatrix_one`: `A_{lk}(1) = δ_{lk}`.
 
 The same targets are formalized, under the same names up to the `T3` namespace, in lean-SFVK
@@ -135,28 +134,18 @@ theorem millerMatrix_eq_exp_mul_expLaurentCoeff (ω m₀ : ℂ) (l k : ℤ) (g :
       exp ((k + m₀) * g.τ) * expLaurentCoeff (ω * g.b) (ω * g.c) (l - k) := by
   rw [millerMatrix, expLaurentCoeff_def, neg_sub]
 
-/-- Miller's `₀F₁` form of the matrix elements on and above the diagonal (Miller (3.12)): for
-`l ≤ k`, `A_{lk}(g) = e^{(k + m₀) τ} (ω c) ^ (k - l) ₀F₁(; k - l + 1; ω² b c) / (k - l)!`,
+/-- Miller's `₀F₁` form of the matrix elements in one expression for all integers `l`, `k`
+(Miller (3.12)):
+`A_{lk}(g) = e^{(k + m₀) τ} (ω b)^{(l - k)⁺} (ω c)^{(k - l)⁺}
+  ₀F₁(; |l - k| + 1; ω² b c) / |l - k|!`,
 with Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
-theorem millerMatrix_eq_mul_regularizedHGFun_of_le (ω m₀ : ℂ) {l k : ℤ} (h : l ≤ k) (g : T3) :
-    millerMatrix ω m₀ l k g = exp ((k + m₀) * g.τ) * (ω * g.c) ^ (k - l).toNat *
-      regularizedHGFun 0 {((k - l).toNat : ℂ) + 1} (ω ^ 2 * g.b * g.c) := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, k - l = n := ⟨(k - l).toNat, (Int.toNat_of_nonneg (by omega)).symm⟩
-  rw [millerMatrix_eq_exp_mul_expLaurentCoeff, show l - k = -(n : ℤ) by omega, hn,
-    Int.toNat_natCast, expLaurentCoeff_neg_natCast,
-    show ω * g.b * (ω * g.c) = ω ^ 2 * g.b * g.c by ring]
-  ring
-
-/-- Miller's `₀F₁` form of the matrix elements on and below the diagonal (Miller (3.12)): for
-`k ≤ l`, `A_{lk}(g) = e^{(k + m₀) τ} (ω b) ^ (l - k) ₀F₁(; l - k + 1; ω² b c) / (l - k)!`,
-with Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
-theorem millerMatrix_eq_mul_regularizedHGFun_of_ge (ω m₀ : ℂ) {l k : ℤ} (h : k ≤ l) (g : T3) :
-    millerMatrix ω m₀ l k g = exp ((k + m₀) * g.τ) * (ω * g.b) ^ (l - k).toNat *
-      regularizedHGFun 0 {((l - k).toNat : ℂ) + 1} (ω ^ 2 * g.b * g.c) := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, l - k = n := ⟨(l - k).toNat, (Int.toNat_of_nonneg (by omega)).symm⟩
-  rw [millerMatrix_eq_exp_mul_expLaurentCoeff, hn, Int.toNat_natCast, expLaurentCoeff_natCast,
-    show ω * g.b * (ω * g.c) = ω ^ 2 * g.b * g.c by ring]
-  ring
+theorem millerMatrix_eq_mul_regularizedHGFun (ω m₀ : ℂ) (l k : ℤ) (g : T3) :
+    millerMatrix ω m₀ l k g = exp ((k + m₀) * g.τ) *
+      ((ω * g.b) ^ (l - k).toNat * (ω * g.c) ^ (k - l).toNat *
+        regularizedHGFun 0 {((l - k).natAbs : ℂ) + 1} (ω ^ 2 * g.b * g.c)) := by
+  have harg : ω * g.b * (ω * g.c) = ω ^ 2 * g.b * g.c := by ring
+  rw [millerMatrix_eq_exp_mul_expLaurentCoeff, expLaurentCoeff_eq_mul_regularizedHGFun, neg_sub,
+    harg]
 
 /-- **Representation law of Miller's model** (Miller (3.7)): `A(g h) = A(g) A(h)` on all
 functions. -/

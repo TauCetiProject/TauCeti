@@ -84,6 +84,8 @@ continuous by `TauCeti.holderOnWith_iteratedFDeriv_sum_smul_const`, is the `k`-t
   `u ∈ W^{2,p}(Ω)`, `n < 2 p`, is continuous on `Ω`.
 * `TauCeti.Wkp.abs_preciseRepresentative_le`: an almost-everywhere bound `|u| ≤ M` on an open
   subset of `Ω` holds at every point for the precise representative.
+* `TauCeti.Wkp.le_preciseRepresentative`, `TauCeti.Wkp.le_preciseRepresentative_of_wkpLoc`: the
+  same for an almost-everywhere lower bound `M ≤ u`, also for functions only locally in `W^{2,p}`.
 * `TauCeti.Wkp.exists_holderOnWith_preciseRepresentative_of_isCompact_of_lt_finrank`: it is
   `(2 - n / p)`-Hölder continuous on every compact subset of `Ω`, when `n < 2 p` and `p < n`.
 * `TauCeti.Wkp.exists_holderOnWith_preciseRepresentative_of_isCompact`: it is
@@ -201,6 +203,15 @@ private theorem Wkp.exists_w1p_value_ae_eq_of_lt_two_mul (hp : (finrank ℝ E : 
       Wkp.exists_w1p_value_ae_eq_of_isCompact_closure_of_lt_finrank hpn u hVc hVΩ
     exact ⟨_, inferInstance, (exponent_facts_of_lt (ENNReal.natCast_ne_top _) hp hpn).1, w, hw⟩
 
+/-- In dimension `n ≥ 1`, the exponent `n` exceeds half the dimension of `EuclideanSpace ℝ ι`: the
+hypothesis `n < 2 p` of `TauCeti.Wkp.continuousOn_preciseRepresentative` holds for `W^{2,n}`. -/
+theorem finrank_euclideanSpace_lt_two_mul_card {ι : Type*} [Fintype ι]
+    [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] :
+    (finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) < 2 * Fintype.card ι := by
+  have h : 1 ≤ Fintype.card ι := by exact_mod_cast (Fact.out : (1 : ℝ≥0∞) ≤ Fintype.card ι)
+  rw [finrank_euclideanSpace]
+  exact_mod_cast (by omega : Fintype.card ι < 2 * Fintype.card ι)
+
 /-- **Continuity of `W^{2,p}` functions for `p` above half the dimension.** If `n < 2 p`, where `n`
 is the dimension, the precise representative of any `u ∈ W^{2,p}(Ω)`, which agrees with `u` almost
 everywhere on `Ω` (`TauCeti.Wkp.ae_eq_preciseRepresentative`), is continuous on `Ω`. -/
@@ -230,6 +241,38 @@ theorem Wkp.abs_preciseRepresentative_le (hp : (finrank ℝ E : ℝ≥0∞) < 2 
   filter_upwards [hM, ae_restrict_of_ae_restrict_of_subset hUΩ
     (Wkp.ae_eq_preciseRepresentative 2 u)] with y hy hyū
   rwa [← hyū]
+
+/-- **Pointwise lower bounds on the continuous representative.** If `n < 2 p`, where `n` is the
+dimension, and `u ∈ W^{2,p}(Ω)` satisfies `M ≤ u` almost everywhere on an open set `U ⊆ Ω`, then
+its precise representative is at least `M` at every point of `U`. -/
+theorem Wkp.le_preciseRepresentative (hp : (finrank ℝ E : ℝ≥0∞) < 2 * p)
+    (u : Wkp mu Omega p 2) {U : Set E} (hU : IsOpen U) (hUΩ : U ⊆ Omega) {M : ℝ}
+    (hM : ∀ᵐ x ∂mu.restrict U, M ≤ Wkp.value 2 u x) {x : E} (hx : x ∈ U) :
+    M ≤ preciseRepresentative mu (Wkp.value 2 u) x := by
+  refine ContinuousOn.le_of_ae_le (μ := mu) hU continuousOn_const
+    ((Wkp.continuousOn_preciseRepresentative hp u).mono hUΩ) ?_ x hx
+  filter_upwards [hM, ae_restrict_of_ae_restrict_of_subset hUΩ
+    (Wkp.ae_eq_preciseRepresentative 2 u)] with y hy hyū
+  rwa [← hyū]
+
+/-- **Lower bounds for locally `W^{2,p}` functions.** Let `n < 2 p`, where `n` is the dimension,
+and let `u` agree, near every compact subset of an open set `Ω`, with an element of `W^{2,p}`. If
+`M ≤ u` almost everywhere on `Ω`, then the precise representative of `u` is at least `M` at every
+point of `Ω`. -/
+theorem Wkp.le_preciseRepresentative_of_wkpLoc (hp : (finrank ℝ E : ℝ≥0∞) < 2 * p)
+    {Ω : Set E} (hΩ : IsOpen Ω) {u : E → ℝ}
+    (hloc : ∀ K ⊆ Ω, IsCompact K → ∃ (V : Opens E) (v : Wkp mu V p 2), K ⊆ V ∧
+      (Wkp.value 2 v : E → ℝ) =ᵐ[mu.restrict V] u)
+    {M : ℝ} (hM : ∀ᵐ x ∂mu.restrict Ω, M ≤ u x) {z : E} (hz : z ∈ Ω) :
+    M ≤ preciseRepresentative mu u z := by
+  obtain ⟨V, v, hzV, hvu⟩ := hloc {z} (singleton_subset_iff.2 hz) isCompact_singleton
+  have hzV : z ∈ V := singleton_subset_iff.1 hzV
+  -- Near `z`, the precise representative of `u` is that of `v`.
+  rw [← preciseRepresentative_congr_ae_nhds (V.isOpen.mem_nhds hzV) hvu]
+  refine Wkp.le_preciseRepresentative hp v (V.isOpen.inter hΩ) inter_subset_left ?_ ⟨hzV, hz⟩
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left hvu,
+    ae_restrict_of_ae_restrict_of_subset inter_subset_right hM] with x hx hx0
+  rwa [hx]
 
 /-- Hölder continuity on a compact set transfers from a `W^{1,q}(V)` function to an element of
 `W^{2,p}(Ω)` agreeing with it almost everywhere on an open `V ⊇ K`. -/

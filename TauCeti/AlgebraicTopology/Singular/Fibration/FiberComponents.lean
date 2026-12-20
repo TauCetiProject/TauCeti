@@ -180,18 +180,6 @@ section Skeleton
 
 variable {R : Type u} [Ring R] [T2Space B] (C : Set B) {D : Set B} [RelCWComplex C D]
 
-/-- The inclusion of a subset of `B` into `B`, the map along which `serreFiberLocalSystemOn`
-restricts the local system of fibre homology. -/
-private abbrev valMap (S : Set B) : C(_root_.TopCat.of S, B) :=
-  ⟨Subtype.val, continuous_subtypeVal⟩
-
-/-- The map from `p⁻¹(Xⁿ)` to `B` through the skeleton, along which the coefficients of the
-cellular chains of `C` are pulled back to `p⁻¹(Xⁿ)`. -/
-private abbrev skeletonBaseMap (n : ℕ) : (preimageSkeletonPair p C n).fst ⟶ B :=
-  _root_.TopCat.ofHom (((valMap C).comp
-    (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).comp
-      (TopPair.Hom.fst (preimageSkeletonPairProj p C n)).hom)
-
 include hp in
 variable (p R) in
 /-- **The classes of the points in the fibres, over the skeletal pairs.** The flat section
@@ -204,16 +192,18 @@ def serreSkeletonFiberClassSection (n : ℕ) :
       (LocalCoefficientSystem.pullback (TopPair.Hom.fst (preimageSkeletonPairProj p C n)).hom).obj
         (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) :=
   serreFiberClassSection hp (ModuleCat.of R R)
-      (φ := _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (g := skeletonBaseMap C n)
+      (φ := _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
+      (g := preimageSkeletonBaseMap p C n)
       rfl ≫
     ((LocalCoefficientSystem.pullbackCompIso (Y := skeletonObj C (n + 1))
       (TopPair.Hom.fst (preimageSkeletonPairProj p C n)).hom
-      ((valMap C).comp (ContinuousMap.inclusion
+      ((ContinuousMap.subtypeVal C).comp (ContinuousMap.inclusion
         (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex))).app _).hom ≫
     (LocalCoefficientSystem.pullback _).map
       ((LocalCoefficientSystem.pullbackCompIso (X := skeletonObj C (n + 1))
         (Y := _root_.TopCat.of C) (ContinuousMap.inclusion
-          (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex) (valMap C)).hom.app
+          (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)
+          (ContinuousMap.subtypeVal C)).hom.app
             (serreFiberLocalSystem hp (ModuleCat.of R R) 0))
 
 include hp in

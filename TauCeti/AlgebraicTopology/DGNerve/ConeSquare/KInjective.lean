@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGNerve.ConeSquare.Basic
 public import TauCeti.AlgebraicTopology.DGNerve.FullSubcategory
 public import TauCeti.CategoryTheory.DG.CochainComplex.KInjective
 public import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
+public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Fiber
 
 /-!
 # Cone squares in the dg nerve of K-injective complexes
@@ -21,7 +22,13 @@ inclusion with `TauCeti.DGFullSubcategory.liftDGNerve`, so their images under th
 the ambient squares.
 
 This is the candidate-diagram construction for the K-injective enhancement of
-Lurie's *Higher Algebra*, Definition 1.3.5.8. Universal properties are separate results.
+Lurie's *Higher Algebra*, Definition 1.3.5.8. The corner `(0, 1)` of both squares, the zero
+complex, is a zero vertex of the dg nerve of K-injective complexes, so the cone square is a
+cofibre square exactly when it is a pushout square
+(`TauCeti.KInjectiveDGCategory.isCofiberSquare_mappingConeSquare_iff`), and the cocone square is
+a fibre square exactly when it is a pullback square
+(`TauCeti.KInjectiveDGCategory.isFiberSquare_mappingCoconeSquare_iff`). The universal properties
+themselves are separate results.
 -/
 
 public section
@@ -239,5 +246,73 @@ lemma ι_one_mappingCoconeSquare :
   DGFullSubcategory.comp_liftDGNerve_eq_yonedaEquiv_symm _
     (mapDGNerveSimplex_inclusion_mappingCoconeTriangle R f)
     (dgNerve.ι_one_mappingCoconeSquare R f)
+
+/-! ### The zero corners -/
+
+variable {R} in
+/-- A square in the dg nerve of K-injective complexes whose left edge, from `(0, 0)` to `(0, 1)`, is
+a zero morphism into the zero complex has a zero vertex at `(0, 1)`. -/
+private lemma isZeroVertex_vertex_zero_one {A : CochainComplex C ℤ}
+    {τ : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (KInjectiveDGCategory C)}
+    (hτ : CartesianMonoidalCategory.lift (stdSimplex.σ 0 ≫ stdSimplex.δ 1) (𝟙 Δ[1]) ≫ τ ≫
+        (DGFullSubcategory.inclusion (R := R)).mapDGNerve =
+      SSet.yonedaEquiv.symm (DGNerve.Simplex.edge (0 : dgCycles R A (0 : CochainComplex C ℤ)))) :
+    (dgNerve R (KInjectiveDGCategory C)).IsZeroVertex (square.vertex τ 0 1) := by
+  -- The vertex `(0, 1)` is the target of the left edge.
+  have hl : (CartesianMonoidalCategory.lift (stdSimplex.δ 1) (stdSimplex.δ 0) :
+      Δ[0] ⟶ (Δ[1] ⊗ Δ[1] : SSet.{max u v})) = stdSimplex.δ 0 ≫
+        CartesianMonoidalCategory.lift (stdSimplex.σ 0 ≫ stdSimplex.δ 1) (𝟙 Δ[1]) := by
+    rw [CartesianMonoidalCategory.comp_lift, Category.comp_id, ← Category.assoc,
+      stdSimplex.isTerminalObj₀.hom_ext (stdSimplex.δ 0 ≫ stdSimplex.σ 0) (𝟙 _),
+      Category.id_comp]
+  have he : (dgNerve R (CochainComplex C ℤ)).δ 0
+      (DGNerve.Simplex.edge (0 : dgCycles R A (0 : CochainComplex C ℤ))) =
+        (dgNerveEquiv R (CochainComplex C ℤ)).symm 0 := by
+    rw [← dgNerve.edgeMk_edge]
+    exact (dgNerve.edgeMk R (CochainComplex C ℤ) (0 : dgCycles R A 0)).tgt_eq
+  have hv : (DGFullSubcategory.inclusion (R := R)).mapDGNerve.app _ (square.vertex τ 0 1) =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm 0 := by
+    rw [square.vertex_def, ← SSet.yonedaEquiv_comp]
+    -- `Fin.rev` exchanges the two vertices of `Δ[1]`.
+    rw [show (Fin.rev 0 : Fin 2) = 1 from rfl, show (Fin.rev 1 : Fin 2) = 0 from rfl, hl,
+      Category.assoc, Category.assoc,
+      stdSimplex.yonedaEquiv_δ_comp, hτ]
+    exact (congrArg ((dgNerve R (CochainComplex C ℤ)).δ 0) (Equiv.apply_symm_apply _ _)).trans he
+  have hv' : (dgNerveEquiv R _ (square.vertex τ 0 1)).obj = 0 := by
+    have h := congrArg (dgNerveEquiv R (CochainComplex C ℤ)) hv
+    rwa [EnrichedFunctor.mapDGNerve_app, EnrichedFunctor.dgNerveEquiv_mapDGNerveSimplex,
+      Equiv.apply_symm_apply, DGFullSubcategory.inclusion_obj] at h
+  rw [← (dgNerveEquiv R _).symm_apply_apply (square.vertex τ 0 1), isZeroVertex_iff_acyclic, hv']
+  exact HomologicalComplex.acyclic_of_isZero _ (isZero_zero _)
+
+/-- The vertex `(0, 1)` of the K-injective cone square, the zero complex, is a zero vertex. -/
+lemma isZeroVertex_vertex_mappingConeSquare :
+    (dgNerve R (KInjectiveDGCategory C)).IsZeroVertex
+      (square.vertex (mappingConeSquare R f) 0 1) :=
+  isZeroVertex_vertex_zero_one (by
+    rw [mappingConeSquare_comp_inclusion, dgNerve.mappingConeSquare_left])
+
+/-- The vertex `(0, 1)` of the K-injective cocone square, the zero complex, is a zero vertex. -/
+lemma isZeroVertex_vertex_mappingCoconeSquare :
+    (dgNerve R (KInjectiveDGCategory C)).IsZeroVertex
+      (square.vertex (mappingCoconeSquare R f) 0 1) :=
+  isZeroVertex_vertex_zero_one (by
+    rw [mappingCoconeSquare_comp_inclusion, dgNerve.mappingCoconeSquare_left])
+
+/-- The K-injective cone square is a cofibre square of its edge from `(0, 0)` to `(1, 0)` exactly
+when it is a pushout square: its corner `(0, 1)` is a zero vertex. -/
+theorem isCofiberSquare_mappingConeSquare_iff :
+    IsCofiberSquare (square.edgeFst (mappingConeSquare R f) 0) (mappingConeSquare R f) ↔
+      IsPushoutSquare (mappingConeSquare R f) :=
+  ⟨IsCofiberSquare.isPushoutSquare,
+    fun h ↦ ⟨rfl, isZeroVertex_vertex_mappingConeSquare R f, h⟩⟩
+
+/-- The K-injective cocone square is a fibre square of its edge from `(1, 0)` to `(1, 1)` exactly
+when it is a pullback square: its corner `(0, 1)` is a zero vertex. -/
+theorem isFiberSquare_mappingCoconeSquare_iff :
+    IsFiberSquare (square.edgeSnd (mappingCoconeSquare R f) 1) (mappingCoconeSquare R f) ↔
+      IsPullbackSquare (mappingCoconeSquare R f) :=
+  ⟨IsFiberSquare.isPullbackSquare,
+    fun h ↦ ⟨rfl, isZeroVertex_vertex_mappingCoconeSquare R f, h⟩⟩
 
 end TauCeti.KInjectiveDGCategory

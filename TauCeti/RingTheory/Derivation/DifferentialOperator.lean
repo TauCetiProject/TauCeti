@@ -37,6 +37,9 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   unity changes an operator only by double commutators. When `2` is invertible in `R`, `D` minus
   the operator `x ↦ ∑ᵢ aᵢ • D (aᵢ • x)` is `⅟2 • ∑ᵢ [[D, aᵢ], aᵢ]`
   (`sub_sum_smul_comp_lsmul_eq`).
+* `differentialOperatorsZeroEquiv`: the operators of order at most `0` are the `A`-linear maps,
+  as an `A`-linear equivalence for the `A`-module structure `(g • D) x = g • D x` on
+  `differentialOperators R A M N m`.
 * `differentialOperators_mono` and `comp_mem_differentialOperators`: the orders are increasing
   and add under composition, so the operators on `M` form a filtered ring
   (`SetLike.GradedMonoid`).
@@ -68,6 +71,9 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   multiplication by each `b` with multiplication by some `a` preserves the order, since the
   commutator of `σ ∘ D ∘ ρ` with `b` is `σ ∘ [D, a] ∘ ρ` (`smulCommutator_comp_comp`). This reads
   operators on a manifold in a chart through cutoffs.
+* `differentialOperators.restrictOfAlgebra`: precomposition with an `A`-linear map `M → M'`
+  sends operators of order at most `m` over an `A`-algebra `B` to operators of order at most `m`
+  over `A` (`comp_restrictScalars_mem_differentialOperators`).
 * `restrictScalars_mem_differentialOperators`: for a tower `R → S → A`, restricting the scalars
   of an `S`-linear operator to `R` preserves its order over `A`.
 * `smulCommutator_pow_comp_of_mem`: the top iterated commutators of a composition multiply,
@@ -81,6 +87,12 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   (`Derivation.pow_succ_mem_differentialOperators_iff`).
 * `derivative_comp_derivative_notMem_differentialOperators_one`: the second derivative on
   `R[X]` does not have order one when `2 ≠ 0` in `R`, since `[[∂², X], X] = 2`.
+
+## Implementation notes
+
+The `A`-module structure on `differentialOperators R A M N m`, `differentialOperatorsZeroEquiv`
+and `differentialOperators.restrictOfAlgebra` are adapted from the Tau Ceti pull request #43231
+(closed without being merged), by another contributor.
 
 ## References
 
@@ -343,6 +355,60 @@ theorem smul_mem_differentialOperators (g : A) {D : M →ₗ[R] N} {m : ℕ}
     intro a
     rw [smulCommutator_apply_smul]
     exact ih (hD a)
+
+/-- The operators of order at most `m` are closed under negation, also when `R` is only a
+semiring. -/
+theorem neg_mem_differentialOperators {D : M →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A M N m) : -D ∈ differentialOperators R A M N m := by
+  induction m generalizing D with
+  | zero =>
+    rw [mem_differentialOperators_zero_iff] at hD ⊢
+    simp [hD]
+  | succ m ih =>
+    rw [mem_differentialOperators_succ_iff] at hD ⊢
+    intro a
+    rw [map_neg]
+    exact ih (hD a)
+
+/-- The operators of order at most `m` form an `A`-module, with `(g • D) x = g • D x`. -/
+instance (m : ℕ) : SMul A (differentialOperators R A M N m) where
+  smul g D := ⟨g • D.val, smul_mem_differentialOperators g D.property⟩
+
+@[simp, norm_cast]
+theorem differentialOperators.coe_smul (g : A) {m : ℕ} (D : differentialOperators R A M N m) :
+    ((g • D : differentialOperators R A M N m) : M →ₗ[R] N) = g • (D : M →ₗ[R] N) :=
+  rfl
+
+instance (m : ℕ) : Module A (differentialOperators R A M N m) :=
+  Subtype.coe_injective.module A (differentialOperators R A M N m).subtype.toAddMonoidHom
+    fun _ _ ↦ rfl
+
+instance (m : ℕ) : IsScalarTower R A (differentialOperators R A M N m) where
+  smul_assoc r a D := Subtype.ext <| smul_assoc r a (D : M →ₗ[R] N)
+
+variable (R A M N) in
+/-- The differential operators `M → N` of order at most `0` are the `A`-linear maps `M →ₗ[A] N`,
+as an `A`-linear equivalence. -/
+def differentialOperatorsZeroEquiv : differentialOperators R A M N 0 ≃ₗ[A] M →ₗ[A] N where
+  toFun D :=
+    { toFun := D.val
+      map_add' := map_add D.val
+      map_smul' := mem_differentialOperators_zero_iff.1 D.property }
+  invFun f := ⟨f.restrictScalars R, f.restrictScalars_mem_differentialOperators_zero⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem differentialOperatorsZeroEquiv_apply_apply (D : differentialOperators R A M N 0) (x : M) :
+    differentialOperatorsZeroEquiv R A M N D x = (D : M →ₗ[R] N) x :=
+  (rfl)
+
+@[simp]
+theorem coe_differentialOperatorsZeroEquiv_symm (f : M →ₗ[A] N) :
+    ((differentialOperatorsZeroEquiv R A M N).symm f : M →ₗ[R] N) = f.restrictScalars R :=
+  (rfl)
 
 /-- A differential operator has order at most `m` exactly when all its `(m + 1)`-fold iterated
 commutators with multiplication by elements of `A` vanish. -/
@@ -611,6 +677,56 @@ theorem comp_comp_mem_differentialOperators
     exact ih (smulCommutator_mem_differentialOperators hD a)
 
 end Sandwich
+
+/-! ### Restriction along an algebra map -/
+
+section RestrictOfAlgebra
+
+variable {R A B M M' N : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+  [Algebra R A] [Algebra R B] [Algebra A B]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid M'] [Module A M'] [Module B M'] [Module R M'] [IsScalarTower A B M']
+  [IsScalarTower R B M']
+  [AddCommGroup N] [Module A N] [Module B N] [Module R N] [IsScalarTower A B N]
+  [IsScalarTower R A N] [IsScalarTower R B N]
+
+/-- Precomposing a differential operator `E` of order at most `m` over a commutative `A`-algebra
+`B` with an `A`-linear map `f` gives a differential operator of order at most `m` over `A`. -/
+theorem comp_restrictScalars_mem_differentialOperators [IsScalarTower R A M']
+    {E : M' →ₗ[R] N} {m : ℕ} (hE : E ∈ differentialOperators R B M' N m) (f : M →ₗ[A] M') :
+    E ∘ₗ f.restrictScalars R ∈ differentialOperators R A M N m := by
+  simpa using comp_comp_mem_differentialOperators (σ := LinearMap.id)
+    (fun a ↦ ⟨algebraMap A B a, fun x ↦ by simp [algebraMap_smul], fun y ↦ algebraMap_smul B a y⟩)
+    hE
+
+variable (B) in
+/-- Precomposition with an `A`-linear map `f : M →ₗ[A] M'` sends the differential operators of
+order at most `m` over the `A`-algebra `B` to those over `A`, as an `R`-linear map. -/
+def differentialOperators.restrictOfAlgebra [IsScalarTower R A B] (f : M →ₗ[A] M') (m : ℕ) :
+    differentialOperators R B M' N m →ₗ[R] differentialOperators R A M N m :=
+  have := IsScalarTower.to₁₂₄ R A B M'
+  { toFun E := ⟨(E : M' →ₗ[R] N) ∘ₗ f.restrictScalars R,
+      comp_restrictScalars_mem_differentialOperators E.property f⟩
+    map_add' _ _ := rfl
+    map_smul' _ _ := rfl }
+
+@[simp]
+theorem differentialOperators.restrictOfAlgebra_apply_apply [IsScalarTower R A B]
+    (f : M →ₗ[A] M') {m : ℕ} (E : differentialOperators R B M' N m) (x : M) :
+    (differentialOperators.restrictOfAlgebra B f m E : M →ₗ[R] N) x = (E : M' →ₗ[R] N) (f x) :=
+  (rfl)
+
+/-- Restriction along `A → B` turns multiplication by the image of `a : A` into multiplication
+by `a`. -/
+@[simp]
+theorem differentialOperators.restrictOfAlgebra_algebraMap_smul [IsScalarTower R A B]
+    (f : M →ₗ[A] M') {m : ℕ} (a : A) (E : differentialOperators R B M' N m) :
+    differentialOperators.restrictOfAlgebra B f m (algebraMap A B a • E) =
+      a • differentialOperators.restrictOfAlgebra B f m E := by
+  ext x
+  simp [algebraMap_smul]
+
+end RestrictOfAlgebra
 
 /-! ### Restriction of scalars -/
 

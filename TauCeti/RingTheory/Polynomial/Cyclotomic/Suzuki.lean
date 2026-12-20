@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
-import TauCeti.Algebra.Polynomial.CompNegX
+import TauCeti.Algebra.Polynomial.Comp.NegX
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.CompNegX
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Schur
