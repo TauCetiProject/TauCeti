@@ -436,7 +436,7 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleTensorIso q hq B C hB hC).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_hom_fiberMap _ _ x
+  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_hom_fiberMap_apply _ _ x
     ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreTensorIso_hom_fiberMap
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
       (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
@@ -450,7 +450,7 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleTensorIso q hq B C hB hC).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_inv_fiberMap _ _ x
+  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_inv_fiberMap_apply _ _ x
     ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreTensorIso_inv_fiberMap
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
       (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
@@ -463,7 +463,7 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDualIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_hom_fiberMap _ _ x
+  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_hom_fiberMap_apply _ _ x
     ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDualIso_hom_fiberMap
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
       (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
@@ -475,7 +475,7 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDualIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_inv_fiberMap _ _ x
+  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_inv_fiberMap_apply _ _ x
     ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDualIso_inv_fiberMap
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
       (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
@@ -487,7 +487,7 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDetIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_hom_fiberMap _ _ x
+  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_hom_fiberMap_apply _ _ x
     ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDetIso_hom_fiberMap
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
       (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
@@ -499,7 +499,7 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDetIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_inv_fiberMap _ _ x
+  exact ContMDiffFiniteRankBundleCore.trans_eqToIso_inv_fiberMap_apply _ _ x
     ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDetIso_inv_fiberMap
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
       (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
