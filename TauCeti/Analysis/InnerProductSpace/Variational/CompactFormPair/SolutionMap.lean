@@ -52,6 +52,8 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 * `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply` and
   `TauCeti.CompactFormPair.IsSolutionMap.form_sub_apply_sub_apply`: `⟪f, j (S g)⟫ = a(S f, S g)`
   and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
+* `TauCeti.CompactFormPair.IsSolutionMap.eq_apply_of_mem`: the solution map agrees with any
+  solution of the tested coercive variational equation in the trial subspace.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
@@ -161,6 +163,33 @@ theorem IsSolutionMap.inner_inclusion_apply {P : CompactFormPair ℝ V H} {L : S
     {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f g : H) :
     ⟪f, P.inclusion (S g)⟫_ℝ = P.form (S f) (S g) :=
   (h.form_apply f (h.apply_mem g)).symm
+
+/-- A vector in the trial subspace that satisfies the coercive variational problem is the
+value of the solution map at its forcing. -/
+theorem IsSolutionMap.eq_apply_of_mem {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u) {u : V} (hu : u ∈ L) {f : H}
+    (heq : ∀ v ∈ L, P.form u v = ⟪f, P.inclusion v⟫_ℝ) : u = S f := by
+  refine ContinuousLinearMap.eq_of_forall_apply_eq_of_coercive
+    (a := P.form) (ℓ := (innerSL ℝ f).comp P.inclusion) hα
+    (by simpa only [energy_def] using hcoer) ?_ ?_ (L.sub_mem hu (h.apply_mem f))
+  · intro v hv
+    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using h.form_apply f hv
+  · intro v hv
+    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using heq v hv
+
+/-- The inverse formulation of the tested evolution equation on the trial subspace.
+If the pivot velocity is `z` and the forcing is `f`, then `Tₕ z + j u = Tₕ f`. -/
+theorem IsSolutionMap.inclusion_comp_add_eq_of_equation {P : CompactFormPair ℝ V H}
+    {S : Submodule ℝ V} {U : H →L[ℝ] V} (hU : P.IsSolutionMap S U) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ w ∈ S, α * ‖w‖ ^ 2 ≤ P.energy w) {u : V} (hu : u ∈ S) {z f : H}
+    (heq : ∀ v ∈ S, ⟪z, P.inclusion v⟫_ℝ + P.form u v = ⟪f, P.inclusion v⟫_ℝ) :
+    P.inclusion.comp U z + P.inclusion u = P.inclusion.comp U f := by
+  have h := hU.eq_apply_of_mem hα hcoer hu (f := f - z) fun v hv ↦ by
+    rw [inner_sub_left]
+    linarith only [heq v hv]
+  simp only [ContinuousLinearMap.comp_apply, h, map_sub]
+  abel
 
 /-- For the solution maps `S₀` on `V` and `S` on a subspace, the form of the errors is the
 inner product `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`. -/
