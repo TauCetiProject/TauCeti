@@ -135,7 +135,7 @@ theorem hardy_eLpNorm_Ioi_inv_smul_sub_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
   have hp₀ : 0 < p.toReal := zero_lt_one.trans hp₁
   have hpne : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hFc := continuousOn_Ioi_of_absolutelyContinuousOnInterval hF
+  have hFc := (continuousOn_Ici_of_absolutelyContinuousOnInterval hF).mono Ioi_subset_Ici_self
   have hm : AEStronglyMeasurable (fun x ↦ x⁻¹ • (F x - F b)) (volume.restrict (Ioi b)) :=
     ((continuousOn_inv₀.mono (show Ioi b ⊆ {0}ᶜ from fun x (hx : b < x) ↦
       mem_compl_singleton_iff.2 (hb.trans_lt hx).ne')).smul
