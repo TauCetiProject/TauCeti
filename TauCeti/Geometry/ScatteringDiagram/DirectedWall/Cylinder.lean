@@ -78,7 +78,8 @@ def cylinder : DirectedWall (d := d) (h.prod h') H where
     apply isRationalNormalPolyhedron_iff.mpr
     refine ⟨P.preimage f hf, (P.carrier_preimage f hf).trans ?_⟩
     rw [hP, Set.prod_univ]
-    rfl
+    ext x
+    simp [f]
   direction_support := by
     rw [Set.prod_univ]
     rw [← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst)]

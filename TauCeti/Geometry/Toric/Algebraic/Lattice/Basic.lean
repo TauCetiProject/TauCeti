@@ -781,11 +781,13 @@ theorem isIntegralLattice_intCast (n : ℕ) :
   isIntegralLattice_intCast_compLeft (Fin n)
 
 /-- The identity character on the integer lattice extends to the identity. -/
+@[simp]
 theorem realCharacter_castAddHom_id :
     isIntegralLattice_castAddHom.realCharacter (AddMonoidHom.id ℤ) = LinearMap.id :=
   (isIntegralLattice_castAddHom.eq_realCharacter fun n => by simp).symm
 
 /-- The first coordinate character on the standard plane is the first projection. -/
+@[simp]
 theorem IsIntegralLattice.realCharacter_fst
     (h : IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
     h.realCharacter (AddMonoidHom.fst ℤ ℤ) = LinearMap.fst ℝ ℝ ℝ := by
@@ -795,6 +797,7 @@ theorem IsIntegralLattice.realCharacter_fst
   exact hc
 
 /-- The second coordinate character on the standard plane is the second projection. -/
+@[simp]
 theorem IsIntegralLattice.realCharacter_snd
     (h : IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
     h.realCharacter (AddMonoidHom.snd ℤ ℤ) = LinearMap.snd ℝ ℝ ℝ := by

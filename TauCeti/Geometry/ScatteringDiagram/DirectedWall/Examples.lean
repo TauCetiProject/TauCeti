@@ -113,7 +113,7 @@ def horizontalAxis :
 /-- The horizontal axis is the set of points with vanishing second coordinate. -/
 @[simp]
 theorem horizontalAxis_support : (horizontalAxis g).support = {x | x.2 = 0} := by
-  simp [horizontalAxis, IsIntegralLattice.realCharacter_snd]
+  simp [horizontalAxis]
 
 /-- The half-line `{(t, 0) | a ≤ t}` of the horizontal axis, as a wall on the ray `e₁` with
 normal `e₂*`: the horizontal axis cut by the half-plane `{a ≤ x}`. -/
@@ -121,7 +121,7 @@ def horizontalHalfLine (a : ℝ) :
     DirectedWall (d := ℕ²)
       (isIntegralLattice_castAddHom.prod isIntegralLattice_castAddHom) H :=
   (horizontalAxis g).cutHalfspace (AddMonoidHom.fst ℤ ℤ) a
-    ⟨(a + 1, 0), by simp [horizontalAxis_support], by simp [IsIntegralLattice.realCharacter_fst]⟩
+    ⟨(a + 1, 0), by simp [horizontalAxis_support], by simp⟩
 
 /-- The ray of `horizontalHalfLine`. -/
 @[simp] theorem horizontalHalfLine_ray (a : ℝ) :
@@ -215,7 +215,7 @@ def pointWall : DirectedWall (d := ℕ²) isIntegralLattice_castAddHom H :=
 @[simp]
 theorem pointWall_support : (pointWall g c).support = {c} := by
   ext x
-  simp [pointWall, realCharacter_castAddHom_id]
+  simp [pointWall]
 
 /-- The point wall is incoming, because its degree `(0, 1)` has zero geometric direction. -/
 theorem incoming_pointWall : (pointWall g c).Incoming :=
