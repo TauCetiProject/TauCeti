@@ -60,6 +60,13 @@ unique because the power sums are free polynomial generators of `Λ_R` over the 
 noncomputable def psumScale (c : ℕ → R) : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
   liftPsum R fun r => c (r + 1) • DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)
 
+/-- `psumScale c` is the lift `TauCeti.SymmetricFunction.liftPsum` of the scaled power sums
+`p_(r+1) ↦ c(r + 1) p_(r+1)`. -/
+theorem psumScale_def (c : ℕ → R) :
+    psumScale c =
+      liftPsum R fun r => c (r + 1) • DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero) :=
+  (rfl)
+
 /-- **The value on `pᵣ`**: `psumScale c` sends `pᵣ` to `c(r) pᵣ` for `r ≠ 0`. -/
 @[simp]
 theorem psumScale_of_stablePsum (c : ℕ → R) {r : ℕ} (hr : r ≠ 0) :
@@ -89,12 +96,14 @@ theorem psumScale_psumPartBasis (c : ℕ → R) (μ : Σ n : ℕ, n.Partition) :
 
 /-- **Scalings compose by multiplying the weights**: scaling by `c'` and then by `c` is scaling by
 `c * c'`. -/
+@[simp]
 theorem psumScale_comp_psumScale (c c' : ℕ → R) :
     (psumScale c).comp (psumScale c') = psumScale (c * c') :=
   algHom_ext_of_stablePsum fun r => by
     simpa [mul_smul] using smul_comm (c' (r + 1)) (c (r + 1)) _
 
 /-- **Scalings compose by multiplying the weights**, applied to an element. -/
+@[simp]
 theorem psumScale_psumScale (c c' : ℕ → R) (x : SymmetricFunction R) :
     psumScale c (psumScale c' x) = psumScale (c * c') x :=
   DFunLike.congr_fun (psumScale_comp_psumScale c c') x

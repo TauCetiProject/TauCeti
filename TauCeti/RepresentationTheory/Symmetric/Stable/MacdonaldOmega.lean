@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Macdonald's automorphism `ω_(q,t)`
@@ -124,7 +125,7 @@ theorem macdonaldOmega_comp_macdonaldOmega {q t : F} (hq : ∀ r, 0 < r → q ^ 
   refine psumScale_congr fun r hr => ?_
   have hq' : 1 - q ^ r ≠ 0 := sub_ne_zero.mpr (hq r hr).symm
   have ht' : 1 - t ^ r ≠ 0 := sub_ne_zero.mpr (ht r hr).symm
-  rw [Pi.mul_apply, mul_mul_mul_comm, ← pow_add, Even.neg_one_pow ⟨r + 1, rfl⟩, one_mul]
+  rw [Pi.mul_apply, mul_mul_mul_comm, neg_one_pow_mul_neg_one_pow, one_mul]
   field_simp
 
 /-- **`ω_(t,q)` inverts `ω_(q,t)`**, applied to an element: `ω_(t,q)(ω_(q,t) x) = x` when
@@ -136,24 +137,17 @@ theorem macdonaldOmega_macdonaldOmega {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠
 
 /-- **`ω_(q,t)` carries the `(q, t)`-scalar product to the `(t, q)`-scalar product**:
 `⟨ω_(q,t) x, ω_(q,t) y⟩_(t,q) = ⟨x, y⟩_(q,t)`, for all `q` and `t`. -/
+@[simp]
 theorem macdonaldHallInner_macdonaldOmega_macdonaldOmega (q t : F) (x y : SymmetricFunction F) :
     macdonaldHallInner F t q (macdonaldOmega F q t x) (macdonaldOmega F q t y) =
       macdonaldHallInner F q t x y := by
   rw [macdonaldHallInner_def, macdonaldHallInner_def, macdonaldOmega_eq_psumScale,
     weightedHallInner_psumScale_left, weightedHallInner_psumScale_right]
   refine LinearMap.congr_fun₂ (weightedHallInner_congr fun r _ => ?_) x y
-  -- `c² c' = c` for `c = (1 - qʳ)/(1 - tʳ)` and `c' = (1 - tʳ)/(1 - qʳ)`, also when `c = 0`
+  -- the signs cancel, and `c⁻¹ c c = c` for `c = (1 - qʳ)/(1 - tʳ)`, also when `c = 0`
   simp only [Pi.mul_apply]
-  rcases eq_or_ne (1 - q ^ r) 0 with hq | hq
-  · simp [hq]
-  rcases eq_or_ne (1 - t ^ r) 0 with ht | ht
-  · simp [ht]
-  have hε : ((-1 : F) ^ (r + 1)) * (-1) ^ (r + 1) = 1 := by
-    rw [← pow_add, Even.neg_one_pow ⟨r + 1, rfl⟩]
-  have hc : (1 - t ^ r) / (1 - q ^ r) * ((1 - q ^ r) / (1 - t ^ r)) = 1 := by
-    field_simp
-  linear_combination ((-1) ^ (r + 1)) ^ 2 * ((1 - q ^ r) / (1 - t ^ r)) * hc +
-    (1 - q ^ r) / (1 - t ^ r) * hε
+  rw [mul_assoc, mul_mul_mul_comm, neg_one_pow_mul_neg_one_pow, one_mul, ← mul_assoc, ← inv_div]
+  exact inv_mul_mul_self _
 
 /-- **`ω_(q,t)` is adjoint to `ω` between the `(t, q)`-scalar product and the Hall inner product**:
 `⟨ω_(q,t) x, y⟩_(t,q) = ⟨ω x, y⟩` when neither `q` nor `t` is a root of unity. -/
