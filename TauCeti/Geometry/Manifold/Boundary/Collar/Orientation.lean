@@ -72,6 +72,20 @@ theorem orientationAt_normalIioOrientation (t : normalIioOpens 1) :
 variable {n : ℕ} {k : WithTop ℕ∞} {M : Type*} [TopologicalSpace M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [IsManifold (𝓡∂ (n + 1)) 1 M]
 
+variable (M) in
+/-- An orientation of `M`, read on its interior with its charts in `ℝⁿ⁺¹`. -/
+def interiorOrientation (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
+    Manifold.Orientation (𝓡 (n + 1)) ((𝓡∂ (n + 1)).interior M) (Fin (n + 1)) :=
+  o.pullback (𝓡∂ (n + 1)).contMDiff_subtypeVal_interior
+    (fun x ↦ ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (n := 1) x).isInvertible_mfderiv
+      one_ne_zero) (by simp)
+
+/-- The inclusion of the interior preserves orientations from `interiorOrientation`. -/
+theorem isOrientationPreservingAt_interiorOrientation
+    (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) (x : (𝓡∂ (n + 1)).interior M) :
+    IsOrientationPreservingAt (interiorOrientation M o) o Subtype.val x :=
+  isOrientationPreservingAt_pullback _ _ _ _ x
+
 namespace SmoothCollar
 
 local instance : IsManifold (𝓡 n) 1 ((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M

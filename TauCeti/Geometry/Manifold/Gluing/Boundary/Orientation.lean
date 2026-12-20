@@ -71,24 +71,6 @@ open _root_.TauCeti.EuclideanHalfSpace Manifold.Orientation
 
 /-! ### The depth coordinate -/
 
-/-- The derivative of the normal ray at a positive parameter is the identification of `ℝ` with
-`EuclideanSpace ℝ (Fin 1)`. -/
-theorem mfderiv_normalRay {r : ℝ} (hr : 0 < r) :
-    mfderiv 𝓘(ℝ) (𝓡∂ 1) normalRay r =
-      ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) := by
-  set L : ℝ ≃L[ℝ] EuclideanSpace ℝ (Fin 1) := (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm
-  have hL : writtenInExtChartAt 𝓘(ℝ) (𝓡∂ 1) r normalRay =ᶠ[𝓝 r] L := by
-    filter_upwards [Ioi_mem_nhds hr] with u hu
-    have : (normalRay u).val = L u := by
-      ext i
-      rw [Subsingleton.elim i 0]
-      simp [L, max_eq_left (le_of_lt hu)]
-    simpa [writtenInExtChartAt] using this
-  refine HasMFDerivAt.mfderiv ⟨continuous_normalRay.continuousAt, ?_⟩
-  simp only [modelWithCornersSelf_coe, range_id, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_coe, id_eq, hasFDerivWithinAt_univ]
-  exact (L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)).hasFDerivAt.congr_of_eventuallyEq hL
-
 namespace BoundaryPushout
 
 /-- The standard orientation of the signed depths `(-1, 1)`, in which the positive direction of
@@ -112,6 +94,8 @@ theorem isOrientationPreservingAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)
   refine (isOrientationPreservingAt_iff_of_coe_eq _ _ _ _
     (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm (mfderiv_normalRay ht).symm).2 ?_
   rw [orientationAt_model, orientationAt_model]
+  -- The tangent spaces are the model spaces, and the orientation of `ℝ` is the one of its unit
+  -- basis; `change` restates the goal with those types.
   change _root_.Orientation.map (Fin 1)
       ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toLinearEquiv :
         ℝ ≃ₗ[ℝ] EuclideanSpace ℝ (Fin 1)) (Module.Basis.singleton (Fin 1) ℝ).orientation = _
@@ -142,15 +126,21 @@ theorem isOrientationReversingAt_depthNeg {t : signedDepth} (ht : (t : ℝ) < 0)
         one_ne_zero).hasMFDerivAt
     refine (hr.comp (t : ℝ) hneg).mfderiv.trans ?_
     ext
+    -- The maps act on tangent spaces, which are `ℝ` and `EuclideanSpace ℝ (Fin 1)` only up to
+    -- unfolding `TangentSpace`, so `rw [ContinuousLinearMap.comp_apply]` does not typecheck;
+    -- `change` restates the goal in the model spaces.
     change L ((1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ) 1) = L (-1)
     simp
   refine (isOrientationReversingAt_iff_of_coe_eq _ _ _ _
     ((ContinuousLinearEquiv.neg ℝ).trans L) hd.symm).2 ?_
   rw [orientationAt_model, orientationAt_model]
+  -- The tangent spaces are the model spaces, and the orientation of `ℝ` is the one of its unit
+  -- basis; `change` restates the goal with those types.
   change _root_.Orientation.map (Fin 1)
       (((ContinuousLinearEquiv.neg ℝ).trans L).toLinearEquiv :
         ℝ ≃ₗ[ℝ] EuclideanSpace ℝ (Fin 1)) (Module.Basis.singleton (Fin 1) ℝ).orientation = _
   rw [← Module.Basis.orientation_map]
+  -- The target orientation is the opposite of the unit orientation, read in the model space.
   change _ = -((EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation :
     _root_.Orientation ℝ (EuclideanSpace ℝ (Fin 1)) (Fin 1))
   rw [← Module.Basis.orientation_neg_single _ 0]
@@ -181,6 +171,23 @@ def seamOrientation : Manifold.Orientation ((𝓡 n).prod 𝓘(ℝ))
   if Even n then -(boundaryOrientation o₁).prod signedDepthOrientation
   else (boundaryOrientation o₁).prod signedDepthOrientation
 
+/-- A map preserves orientations from the seam orientation when it does from the product
+orientation into `o`, negated in even boundary dimension, the sign of the collar lemma. -/
+private theorem isOrientationPreservingAt_seamOrientation_of_ite {X : Type u}
+    [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X]
+    [IsManifold (𝓡∂ (n + 1)) 1 X] {o : Manifold.Orientation (𝓡∂ (n + 1)) X (Fin (n + 1))}
+    {f : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth → X}
+    {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (h : IsOrientationPreservingAt ((boundaryOrientation o₁).prod signedDepthOrientation)
+      (if Even n then -o else o) f p) :
+    IsOrientationPreservingAt (seamOrientation o₁) o f p := by
+  rw [seamOrientation]
+  split_ifs with hn
+  · simp only [hn, ↓reduceIte, isOrientationPreservingAt_neg_right] at h
+    exact (isOrientationPreservingAt_neg_left _ _ _ _).2 h
+  · simp only [hn, ↓reduceIte] at h
+    exact h
+
 include hk in
 /-- At a positive depth, the collar of `M` read on the seam cylinder preserves orientations from
 the seam orientation to `o₁`. -/
@@ -191,12 +198,7 @@ theorem isOrientationPreservingAt_seamOrientation_collar
     (p.1, depthPos p.2)).comp (f := Prod.map id depthPos) (x := p)
     ((isOrientationPreservingAt_id (boundaryOrientation o₁) p.1).prodMap
       (isOrientationPreservingAt_depthPos hp))
-  rw [seamOrientation]
-  split_ifs with hn
-  · simp only [hn, ↓reduceIte, isOrientationPreservingAt_neg_right] at h
-    exact (isOrientationPreservingAt_neg_left _ _ _ _).2 h
-  · simp only [hn, ↓reduceIte] at h
-    exact h
+  exact isOrientationPreservingAt_seamOrientation_of_ite (h := h)
 
 include hk in
 /-- At a negative depth, the collar of `N` read on the seam cylinder through `e` preserves
@@ -209,30 +211,9 @@ theorem isOrientationPreservingAt_seamOrientation_collar_of_reversing
   have h := (d.isOrientationPreservingAt_boundaryOrientation_prod_ite hk o₂
     (e p.1, depthNeg p.2)).comp (f := Prod.map e depthNeg) (x := p)
     ((he p.1).prodMap (isOrientationReversingAt_depthNeg hp))
-  rw [seamOrientation]
-  split_ifs with hn
-  · simp only [hn, ↓reduceIte, isOrientationPreservingAt_neg_right] at h
-    exact (isOrientationPreservingAt_neg_left _ _ _ _).2 h
-  · simp only [hn, ↓reduceIte] at h
-    exact h
+  exact isOrientationPreservingAt_seamOrientation_of_ite (h := h)
 
 /-! ### The orientation of the glued manifold -/
-
-omit [IsManifold (𝓡∂ (n + 1)) 1 N] in
-variable (M) in
-/-- An orientation of `M`, read on its interior with its charts in `ℝⁿ⁺¹`. -/
-def interiorOrientation (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
-    Manifold.Orientation (𝓡 (n + 1)) ((𝓡∂ (n + 1)).interior M) (Fin (n + 1)) :=
-  o.pullback (𝓡∂ (n + 1)).contMDiff_subtypeVal_interior
-    (fun x ↦ ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (n := 1) x).isInvertible_mfderiv
-      one_ne_zero) (by simp)
-
-omit [IsManifold (𝓡∂ (n + 1)) 1 N] in
-/-- The inclusion of the interior preserves orientations from `interiorOrientation`. -/
-theorem isOrientationPreservingAt_interiorOrientation
-    (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) (x : (𝓡∂ (n + 1)).interior M) :
-    IsOrientationPreservingAt (interiorOrientation M o) o Subtype.val x :=
-  isOrientationPreservingAt_pullback _ _ _ _ x
 
 /-- The orientation of the disjoint union of the interiors of `M` and `N`. -/
 private def interiorsOrientation :
@@ -290,6 +271,114 @@ private theorem range_interiorsMap_union_range_seamCollar :
   · exact .inl ⟨.inl ⟨x, hx⟩, rfl⟩
   · exact .inl ⟨.inr ⟨y, hy⟩, rfl⟩
 
+/-- A map into the interior of `X` preserves orientations from `interiorOrientation` when its
+composite with the inclusion does. -/
+private theorem isOrientationPreservingAt_interiorOrientation_of_val {X : Type u}
+    [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X]
+    [IsManifold (𝓡∂ (n + 1)) 1 X] {oX : Manifold.Orientation (𝓡∂ (n + 1)) X (Fin (n + 1))}
+    {U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth)}
+    {ψ : U → (𝓡∂ (n + 1)).interior X} {q : U}
+    (hval : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) oX (Subtype.val ∘ ψ) q) :
+    IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (interiorOrientation X oX) ψ q :=
+  (isOrientationPreservingAt_interiorOrientation oX _).of_comp hval
+    (((𝓡∂ (n + 1)).hasMFDerivAt_subtypeVal_comp_iff).1
+      (mdifferentiableAt_of_isInvertible_mfderiv hval.isInvertible_mfderiv).hasMFDerivAt
+      ).mdifferentiableAt
+
+include hk in
+/-- The overlap compatibility of the interior of `M` with the seam cylinder. -/
+private theorem map_orientationAt_interiorsMap_inl_eq :
+    letI := chartedSpace c d e
+    haveI := (isManifold c d e).of_le hk
+    ∀ (x : (𝓡∂ (n + 1)).interior M) p, interiorsMap e (.inl x) = seamCollar c d e p →
+      _root_.Orientation.map (Fin (n + 1))
+          ((isLocalDiffeomorph_interiorsMap c d e hk (.inl x)).mfderivToContinuousLinearEquiv
+            one_ne_zero).toLinearEquiv ((interiorsOrientation o₁ o₂).orientationAt (.inl x)) =
+        _root_.Orientation.map (Fin (n + 1))
+          ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk p
+            ).mfderivToContinuousLinearEquiv
+            one_ne_zero).toLinearEquiv ((seamOrientation o₁).orientationAt p) := by
+  let := chartedSpace c d e
+  have := (isManifold c d e).of_le hk
+  have hcont : Continuous fun q : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth ↦ (q.2 : ℝ) :=
+    continuous_subtypeVal.comp continuous_snd
+  intro x p hap
+  have hp : 0 < (p.2 : ℝ) := pos_of_seamCollar_eq_inl c d e (x := x) hap.symm
+  let U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
+    ⟨{q | 0 < (q.2 : ℝ)}, isOpen_lt continuous_const hcont⟩
+  let ψ : U → (𝓡∂ (n + 1)).interior M := fun q ↦ ⟨c (q.val.1, depthPos q.val.2), by
+    rw [c.apply_mem_interior_iff, coe_depthPos, normalRay_coe_apply, max_eq_left q.property.le]
+    exact q.property.ne'⟩
+  have hx : ψ ⟨p, hp⟩ = x := Subtype.ext ((isClosedEmbedding_inl e.toHomeomorph).injective
+    ((seamCollar_eq_inl_depthPos c d e hp.le).symm.trans hap.symm))
+  subst hx
+  have hval : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) o₁
+      (Subtype.val ∘ ψ) ⟨p, hp⟩ :=
+    (isOrientationPreservingAt_seamOrientation_collar c hk o₁ hp).comp
+      (f := (Subtype.val : U → _)) (x := ⟨p, hp⟩) (isOrientationPreservingAt_restrict _ U _)
+  have hρ : interiorsMap e ∘ (Sum.inl ∘ ψ) =ᶠ[𝓝 ⟨p, hp⟩] seamCollar c d e ∘ Subtype.val :=
+    Eventually.of_forall fun q ↦ (seamCollar_eq_inl_depthPos c d e q.property.le).symm
+  have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
+      (interiorsOrientation o₁ o₂) (Sum.inl ∘ ψ) ⟨p, hp⟩ :=
+    (isOrientationPreservingAt_glue_left _ _ _ _ _ _ _).comp
+      (isOrientationPreservingAt_interiorOrientation_of_val (hval := hval))
+  have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
+      Subtype.val ⟨p, hp⟩ :=
+    isOrientationPreservingAt_restrict _ U _
+  -- Elaborated without the expected type: unifying it with the goal first times out.
+  have key := map_orientationAt_eq_of_comp_eventuallyEq
+    (isLocalDiffeomorph_interiorsMap c d e hk)
+    (IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk) hρ₁ hρ₂ hρ
+  exact key
+
+include hk in
+/-- The overlap compatibility of the interior of `N` with the seam cylinder. -/
+private theorem map_orientationAt_interiorsMap_inr_eq
+    (he : ∀ x, IsOrientationReversingAt (boundaryOrientation o₁) (boundaryOrientation o₂) e x) :
+    letI := chartedSpace c d e
+    haveI := (isManifold c d e).of_le hk
+    ∀ (y : (𝓡∂ (n + 1)).interior N) p, interiorsMap e (.inr y) = seamCollar c d e p →
+      _root_.Orientation.map (Fin (n + 1))
+          ((isLocalDiffeomorph_interiorsMap c d e hk (.inr y)).mfderivToContinuousLinearEquiv
+            one_ne_zero).toLinearEquiv ((interiorsOrientation o₁ o₂).orientationAt (.inr y)) =
+        _root_.Orientation.map (Fin (n + 1))
+          ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk p
+            ).mfderivToContinuousLinearEquiv
+            one_ne_zero).toLinearEquiv ((seamOrientation o₁).orientationAt p) := by
+  let := chartedSpace c d e
+  have := (isManifold c d e).of_le hk
+  have hcont : Continuous fun q : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth ↦ (q.2 : ℝ) :=
+    continuous_subtypeVal.comp continuous_snd
+  intro y p hap
+  have hp : (p.2 : ℝ) < 0 := neg_of_seamCollar_eq_inr c d e (y := y) hap.symm
+  let U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
+    ⟨{q | (q.2 : ℝ) < 0}, isOpen_lt hcont continuous_const⟩
+  let ψ : U → (𝓡∂ (n + 1)).interior N := fun q ↦ ⟨d (e q.val.1, depthNeg q.val.2), by
+    rw [d.apply_mem_interior_iff, coe_depthNeg, normalRay_coe_apply,
+      max_eq_left (neg_nonneg.2 (le_of_lt q.property))]
+    exact (neg_pos.2 q.property).ne'⟩
+  have hy : ψ ⟨p, hp⟩ = y := Subtype.ext ((isClosedEmbedding_inr e.toHomeomorph).injective
+    ((seamCollar_eq_inr_depthNeg c d e hp.le).symm.trans hap.symm))
+  subst hy
+  have hval : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) o₂
+      (Subtype.val ∘ ψ) ⟨p, hp⟩ :=
+    (isOrientationPreservingAt_seamOrientation_collar_of_reversing d e hk o₁ o₂ he hp).comp
+      (f := (Subtype.val : U → _)) (x := ⟨p, hp⟩) (isOrientationPreservingAt_restrict _ U _)
+  have hρ : interiorsMap e ∘ (Sum.inr ∘ ψ) =ᶠ[𝓝 ⟨p, hp⟩] seamCollar c d e ∘ Subtype.val :=
+    Eventually.of_forall fun q ↦ (seamCollar_eq_inr_depthNeg c d e (le_of_lt q.property)).symm
+  have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
+      (interiorsOrientation o₁ o₂) (Sum.inr ∘ ψ) ⟨p, hp⟩ :=
+    (isOrientationPreservingAt_glue_right _ _ _ _ _ _ _).comp
+      (isOrientationPreservingAt_interiorOrientation_of_val (hval := hval))
+  have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
+      Subtype.val ⟨p, hp⟩ :=
+    isOrientationPreservingAt_restrict _ U _
+  -- Elaborated without the expected type: unifying it with the goal first times out.
+  have key := map_orientationAt_eq_of_comp_eventuallyEq
+    (isLocalDiffeomorph_interiorsMap c d e hk)
+    (IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk) hρ₁ hρ₂ hρ
+  exact key
+
 include hk in
 private theorem map_orientationAt_interiorsMap_eq
     (he : ∀ x, IsOrientationReversingAt (boundaryOrientation o₁) (boundaryOrientation o₂) e x) :
@@ -303,76 +392,9 @@ private theorem map_orientationAt_interiorsMap_eq
           ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk p
             ).mfderivToContinuousLinearEquiv
             one_ne_zero).toLinearEquiv ((seamOrientation o₁).orientationAt p) := by
-  let := chartedSpace c d e
-  have := (isManifold c d e).of_le hk
-  have hcont : Continuous fun q : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth ↦ (q.2 : ℝ) :=
-    continuous_subtypeVal.comp continuous_snd
   rintro (x | y) p hap
-  · have hp : 0 < (p.2 : ℝ) := pos_of_seamCollar_eq_inl c d e (x := x) hap.symm
-    let U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
-      ⟨{q | 0 < (q.2 : ℝ)}, isOpen_lt continuous_const hcont⟩
-    let ψ : U → (𝓡∂ (n + 1)).interior M := fun q ↦ ⟨c (q.val.1, depthPos q.val.2), by
-      rw [c.apply_mem_interior_iff, coe_depthPos, normalRay_coe_apply, max_eq_left q.property.le]
-      exact q.property.ne'⟩
-    have hx : ψ ⟨p, hp⟩ = x := Subtype.ext ((isClosedEmbedding_inl e.toHomeomorph).injective
-      ((seamCollar_eq_inl_depthPos c d e hp.le).symm.trans hap.symm))
-    subst hx
-    have hval : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) o₁
-        (Subtype.val ∘ ψ) ⟨p, hp⟩ :=
-      (isOrientationPreservingAt_seamOrientation_collar c hk o₁ hp).comp
-        (f := (Subtype.val : U → _)) (x := ⟨p, hp⟩) (isOrientationPreservingAt_restrict _ U _)
-    have hψ' : MDifferentiableAt ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) ψ ⟨p, hp⟩ :=
-      (((𝓡∂ (n + 1)).hasMFDerivAt_subtypeVal_comp_iff).1
-        (mdifferentiableAt_of_isInvertible_mfderiv hval.isInvertible_mfderiv).hasMFDerivAt
-        ).mdifferentiableAt
-    have hψ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
-        (interiorOrientation M o₁) ψ ⟨p, hp⟩ :=
-      (isOrientationPreservingAt_interiorOrientation o₁ _).of_comp hval hψ'
-    have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
-        (interiorsOrientation o₁ o₂) (Sum.inl ∘ ψ) ⟨p, hp⟩ :=
-      (isOrientationPreservingAt_glue_left _ _ _ _ _ _ _).comp hψ
-    have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
-        Subtype.val ⟨p, hp⟩ :=
-      isOrientationPreservingAt_restrict _ U _
-    have hρ : interiorsMap e ∘ (Sum.inl ∘ ψ) =ᶠ[𝓝 ⟨p, hp⟩] seamCollar c d e ∘ Subtype.val :=
-      Eventually.of_forall fun q ↦ (seamCollar_eq_inl_depthPos c d e q.property.le).symm
-    have key := map_orientationAt_eq_of_comp_eventuallyEq
-      (isLocalDiffeomorph_interiorsMap c d e hk)
-      (IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk) hρ₁ hρ₂ hρ
-    exact key
-  · have hp : (p.2 : ℝ) < 0 := neg_of_seamCollar_eq_inr c d e (y := y) hap.symm
-    let U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
-      ⟨{q | (q.2 : ℝ) < 0}, isOpen_lt hcont continuous_const⟩
-    let ψ : U → (𝓡∂ (n + 1)).interior N := fun q ↦ ⟨d (e q.val.1, depthNeg q.val.2), by
-      rw [d.apply_mem_interior_iff, coe_depthNeg, normalRay_coe_apply,
-        max_eq_left (neg_nonneg.2 (le_of_lt q.property))]
-      exact (neg_pos.2 q.property).ne'⟩
-    have hy : ψ ⟨p, hp⟩ = y := Subtype.ext ((isClosedEmbedding_inr e.toHomeomorph).injective
-      ((seamCollar_eq_inr_depthNeg c d e hp.le).symm.trans hap.symm))
-    subst hy
-    have hval : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) o₂
-        (Subtype.val ∘ ψ) ⟨p, hp⟩ :=
-      (isOrientationPreservingAt_seamOrientation_collar_of_reversing d e hk o₁ o₂ he hp).comp
-        (f := (Subtype.val : U → _)) (x := ⟨p, hp⟩) (isOrientationPreservingAt_restrict _ U _)
-    have hψ' : MDifferentiableAt ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) ψ ⟨p, hp⟩ :=
-      (((𝓡∂ (n + 1)).hasMFDerivAt_subtypeVal_comp_iff).1
-        (mdifferentiableAt_of_isInvertible_mfderiv hval.isInvertible_mfderiv).hasMFDerivAt
-        ).mdifferentiableAt
-    have hψ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
-        (interiorOrientation N o₂) ψ ⟨p, hp⟩ :=
-      (isOrientationPreservingAt_interiorOrientation o₂ _).of_comp hval hψ'
-    have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
-        (interiorsOrientation o₁ o₂) (Sum.inr ∘ ψ) ⟨p, hp⟩ :=
-      (isOrientationPreservingAt_glue_right _ _ _ _ _ _ _).comp hψ
-    have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
-        Subtype.val ⟨p, hp⟩ :=
-      isOrientationPreservingAt_restrict _ U _
-    have hρ : interiorsMap e ∘ (Sum.inr ∘ ψ) =ᶠ[𝓝 ⟨p, hp⟩] seamCollar c d e ∘ Subtype.val :=
-      Eventually.of_forall fun q ↦ (seamCollar_eq_inr_depthNeg c d e (le_of_lt q.property)).symm
-    have key := map_orientationAt_eq_of_comp_eventuallyEq
-      (isLocalDiffeomorph_interiorsMap c d e hk)
-      (IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk) hρ₁ hρ₂ hρ
-    exact key
+  · exact map_orientationAt_interiorsMap_inl_eq c d e hk o₁ o₂ x p hap
+  · exact map_orientationAt_interiorsMap_inr_eq c d e hk o₁ o₂ he y p hap
 
 /-- **The orientation of a manifold glued along the boundary.** Let `o₁` and `o₂` orient `M`
 and `N`, and let the diffeomorphism `e : ∂M ≃ ∂N` reverse the induced boundary orientations. Then
