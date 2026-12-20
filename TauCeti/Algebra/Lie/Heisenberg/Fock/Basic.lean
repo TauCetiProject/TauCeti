@@ -345,6 +345,36 @@ theorem eq_top_of_one_mem (W : Submodule R (HeisenbergFockSpace R H)) (h1 : 1 �
     | add a b ha hb => exact fun p hp ↦ by simpa [add_mul] using W.add_mem (ha p hp) (hb p hp)
   exact eq_top_iff.mpr fun p _ ↦ by simpa using hmul p 1 h1
 
+/-- Fock endomorphisms agree if they agree on the vacuum and have the same commutators
+with every negative creation mode. -/
+theorem eq_of_apply_one_eq_of_creation_commutator_eq (B : LinearMap.BilinForm R H)
+    (f g : Module.End R (HeisenbergFockSpace R H)) (h1 : f 1 = g 1)
+    (hc : ∀ n < 0, ∀ h : H,
+      f * modeOperator B n h - modeOperator B n h * f =
+        g * modeOperator B n h - modeOperator B n h * g) : f = g := by
+  let D := f - g
+  have hcomm (n : ℤ) (hn : n < 0) (h : H) :
+      D * modeOperator B n h = modeOperator B n h * D := by
+    apply sub_eq_zero.mp
+    calc
+      D * modeOperator B n h - modeOperator B n h * D =
+          (f * modeOperator B n h - modeOperator B n h * f) -
+            (g * modeOperator B n h - modeOperator B n h * g) := by
+        dsimp only [D]
+        rw [sub_mul, mul_sub]
+        abel
+      _ = 0 := by rw [hc n hn h, sub_self]
+  have hker : (1 : HeisenbergFockSpace R H) ∈ D.ker := by
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, h1, sub_self]
+  have hstable (n : ℤ) (hn : n < 0) (h : H) (p : HeisenbergFockSpace R H)
+      (hp : p ∈ D.ker) : modeOperator B n h p ∈ D.ker := by
+    apply LinearMap.mem_ker.mpr
+    have heq := LinearMap.congr_fun (hcomm n hn h) p
+    rw [mul_apply_eq_comp, mul_apply_eq_comp] at heq
+    rw [heq, LinearMap.mem_ker.mp hp, map_zero]
+  have hz := LinearMap.ker_eq_top.mp (eq_top_of_one_mem B D.ker hker hstable)
+  exact sub_eq_zero.mp hz
+
 /-- **Smoothness of the Fock space**: every state is killed by all sufficiently high modes. -/
 theorem exists_forall_modeOperator_eq_zero (p : HeisenbergFockSpace R H) :
     ∃ N : ℕ, ∀ n : ℤ, N < n → ∀ h : H, modeOperator B n h p = 0 := by
