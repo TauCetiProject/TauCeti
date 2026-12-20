@@ -21,6 +21,8 @@ those results can be read for `volume`.
 ## Main results
 
 * An instance stating that the volume on the unit circle `UnitAddCircle` is a probability measure.
+* `TauCeti.UnitAddCircle.map_mul_toCircle_haarAddCircle`: rotating the circle-valued variable
+  `z ↦ z.toCircle` of Haar probability by a fixed point of the circle preserves its law.
 * `TauCeti.UnitAddCircle.haarAddCircle_eq_volume`: on the unit circle the Haar probability
   measure is the volume.
 * `TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle`: the volume on the unit torus is the product of
