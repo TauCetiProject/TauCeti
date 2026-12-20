@@ -29,8 +29,6 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 
 * `TauCeti.ConstantGroup.coaction`: the coaction on the coordinate ring.
 * `TauCeti.ConstantGroup.action`: the action of the constant group scheme.
-* `TauCeti.ConstantGroup.semidirectProductCoordinateHopfAlgebra`:
-  the coordinate Hopf algebra of the semidirect product.
 * `TauCeti.ConstantGroup.semidirectProductAlgEquiv`: its coordinate algebra is the algebra of
   functions from `Γ` to `H`.
 
@@ -206,15 +204,10 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
   rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
     pointAct_eval]
 
-/-- The coordinate Hopf algebra of the semidirect product of the affine group scheme of `H` with a
-finite constant group scheme. -/
-abbrev semidirectProductCoordinateHopfAlgebra (ρ : Γ →* Aut H) : _root_.CommHopfAlgCat.{u} R :=
-  (action ρ).coordinateHopfAlgebra
-
 /-- The coordinate algebra of the semidirect product with a finite constant group is the algebra of
 functions from the group to `H`. -/
 def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
-    semidirectProductCoordinateHopfAlgebra ρ ≃ₐ[R] (Γ → H) :=
+    (action ρ).coordinateHopfAlgebra ≃ₐ[R] (Γ → H) :=
   (action ρ).coordinateAlgEquiv.trans (tensorCoordinateRingAlgEquiv R R H Γ)
 
 /-- On a pure tensor, the function of `semidirectProductAlgEquiv` is a product of values. -/
@@ -229,7 +222,7 @@ theorem semidirectProductAlgEquiv_coordinateAlgEquiv_symm_tmul (ρ : Γ →* Aut
 `γ`-component. -/
 theorem lift_ofId_comp_eval_coordinateAlgEquiv (ρ : Γ →* Aut H) {A : Type*} [CommSemiring A]
     [Algebra R A]
-    (n : H →ₐ[R] A) (γ : Γ) (x : semidirectProductCoordinateHopfAlgebra ρ) :
+    (n : H →ₐ[R] A) (γ : Γ) (x : (action ρ).coordinateHopfAlgebra) :
     Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ)) (fun _ _ ↦ .all _ _)
       ((action ρ).coordinateAlgEquiv x) = n (semidirectProductAlgEquiv ρ x γ) := by
   rw [lift_ofId_comp_eval]
