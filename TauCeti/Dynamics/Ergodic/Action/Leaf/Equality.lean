@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.AverageInvariant
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.Invariance
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+
+/-!
+# Entropy and Haar measure on contracting leaves
+
+This is the leaf entropy comparison of Margulis and Tomanov (1994), §9.
+The expanding map `A.T` is the inverse of the contracting transformation.
+The factor is the Haar modulus of its action on the leaf group.
+
+Equality of the conditional fine labels makes the average Haar law
+stationary. The coupling on contracting orbits identifies this law with
+the original probability. Uniqueness of disintegration gives the Haar
+conditionals. Translation within each atom then gives global invariance.
+-/
+
+public section
+
+open MeasureTheory MulAction
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
+  [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
+  [StandardBorelSpace X] [Nonempty X]
+  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V] [T2Space V]
+  [LocallyCompactSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
+  [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y]
+  {μ : Measure X} [IsProbabilityMeasure μ]
+  (A : ExpandingAction μ V) (m : Measure V) [m.IsHaarMeasure]
+  (η : SubordinatePartition G μ V Y)
+  [∀ x : X, DiscreteTopology (stabilizer V x)]
+
+omit [LocallyCompactSpace X] in
+include A in
+/-- The conditional measures are Haar exactly when the full leaf group
+preserves the probability. The partition need not be increasing here. -/
+theorem haarConditionals_iff_smulInvariantMeasure :
+    HasHaarConditionals m η ↔ SMulInvariantMeasure V X μ := by
+  have := A.right_invariant m
+  constructor
+  · intro h
+    exact smulInvariantMeasure_of_leafAverage_eq η A m (h.leafAverage_eq m η)
+  · intro h
+    have := Measure.isInvInvariant_of_isMulRightInvariant m
+    exact hasHaarConditionals_of_leafAverage_eq m η
+      (leafAverage_eq_of_invariant m η.measurable_label (η.ae_leafVolume_ne_zero m)
+        (η.ae_leafVolume_ne_top m A.ae_free))
+
+/-- **Leaf entropy bound and equality.** The entropy of the translated
+partition given the current one is at most the logarithm of the expanding
+Haar modulus. Equality holds precisely for Haar conditional probabilities,
+or equivalently for probabilities invariant under the leaf group. -/
+theorem leaf_entropy_bound_and_equality [Nonempty Y] (hinc : η.Increasing A.T) :
+    conditionalLabelEntropy μ (η.label ∘ A.T) η.label ≤ ENNReal.ofReal (Real.log A.factor.toReal) ∧
+    (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
+      ENNReal.ofReal (Real.log A.factor.toReal) ↔ HasHaarConditionals m η) ∧
+    (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
+      ENNReal.ofReal (Real.log A.factor.toReal) ↔ SMulInvariantMeasure V X μ) := by
+  obtain ⟨hle, he⟩ := entropy_bound_and_equality_fine A m η hinc
+  have hfull : SameFineLaw A m η ↔ HasHaarConditionals m η := by
+    have := A.right_invariant m
+    exact ⟨fun h ↦ hasHaarConditionals_of_leafAverage_eq m η
+      (leafAverage_eq_of_sameFineLaw A m η hinc h), fun h ↦ h.sameFineLaw m η A⟩
+  exact ⟨hle, he.trans hfull, (he.trans hfull).trans
+    (haarConditionals_iff_smulInvariantMeasure A m η)⟩
+
+end TauCeti
