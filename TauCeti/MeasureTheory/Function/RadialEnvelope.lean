@@ -34,12 +34,12 @@ the essential supremum of `‖k‖ₑ` outside the open ball of radius `r` about
 
 Consequently, when the open sets are measurable, `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ` is the smallest
 mass of a radially decreasing majorant of `k` (`TauCeti.lintegral_radialEnvelope_le`). It
-dominates `∫⁻ ‖k‖ₑ` and equals it when `‖k‖ₑ` is itself radially nonincreasing
-(`TauCeti.lintegral_radialEnvelope_eq_lintegral_eNorm`). Kernels for which this mass is finite
-are exactly those with an integrable radially decreasing majorant. For an additive Haar measure
-`μ` on a proper normed additive group, convolution of such a kernel with a function `f`
-whose extended norm `‖f‖ₑ` is almost everywhere measurable is controlled by the maximal function
-of `f` (see
+dominates `∫⁻ ‖k‖ₑ` and equals it when `‖k‖ₑ` is almost everywhere a radially nonincreasing
+function of `‖y‖` (`TauCeti.lintegral_radialEnvelope_eq_lintegral_eNorm`). Kernels for which
+this mass is finite are exactly those with an integrable radially decreasing majorant. For an
+additive Haar measure `μ` on a proper normed additive group, convolution of such a kernel with a
+function `f` whose extended norm `‖f‖ₑ` is almost everywhere measurable is controlled by the
+maximal function of `f` (see
 `TauCeti.lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction`).
 
 The domination almost everywhere uses no measurability of `k`. For each fixed `k`, it is the case
@@ -150,15 +150,13 @@ theorem lintegral_radialEnvelope_le {ψ : ℝ → ℝ≥0∞} (hψ : AntitoneOn 
     ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ ≤ ∫⁻ y, ψ ‖y‖ ∂μ :=
   lintegral_mono fun y ↦ radialEnvelope_le_of_ae_le hψ hk (norm_nonneg y)
 
-/-- If `‖k‖ₑ` is radially nonincreasing, then the radial envelope of `k` has the mass of `‖k‖ₑ`. -/
-theorem lintegral_radialEnvelope_eq_lintegral_eNorm
-    (hk : ∀ y z : E, ‖y‖ ≤ ‖z‖ → ‖k z‖ₑ ≤ ‖k y‖ₑ) :
-    ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ = ∫⁻ y, ‖k y‖ₑ ∂μ := by
-  refine le_antisymm (lintegral_mono fun y ↦ essSup_le_of_ae_le _ ?_)
-    lintegral_eNorm_le_lintegral_radialEnvelope
-  filter_upwards [ae_restrict_mem (measurableSet_le measurable_const
-    continuous_norm.measurable)] with z hz
-  exact hk y z hz
+/-- If `‖k‖ₑ` agrees almost everywhere with `ψ ‖·‖` for a profile `ψ` that is antitone on
+`[0, ∞)`, then the radial envelope of `k` has the mass of `‖k‖ₑ`. -/
+theorem lintegral_radialEnvelope_eq_lintegral_eNorm {ψ : ℝ → ℝ≥0∞} (hψ : AntitoneOn ψ (Ici 0))
+    (hk : ∀ᵐ y ∂μ, ‖k y‖ₑ = ψ ‖y‖) :
+    ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ = ∫⁻ y, ‖k y‖ₑ ∂μ :=
+  le_antisymm ((lintegral_radialEnvelope_le hψ (hk.mono fun _ h ↦ h.le)).trans_eq
+    (lintegral_congr_ae (hk.mono fun _ h ↦ h.symm))) lintegral_eNorm_le_lintegral_radialEnvelope
 
 end SeminormedAddGroup
 

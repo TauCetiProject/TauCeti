@@ -53,8 +53,9 @@ decreasing integrable majorants, such as the Gauss–Weierstrass and Poisson ker
 The least radially decreasing majorant of a kernel `k` is its radial envelope
 `TauCeti.radialEnvelope μ k`, the essential supremum of `‖k‖ₑ` outside centred balls. Hence the
 optimal constant obtained this way is the mass `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ`: if it is finite
-and `k` and `f` are almost everywhere strongly measurable, then `(k ⋆ f) x` exists wherever
-`M f x < ∞`, with `‖(k ⋆ f) x‖ₑ` at most this mass times `M f x`.
+and `k` and `f` are almost everywhere strongly measurable, then `(k ⋆[L] f) x` exists wherever
+`M f x < ∞`, for every continuous bilinear map `L`, with `‖(k ⋆[L] f) x‖ₑ` at most `‖L‖ₑ` times
+this mass times `M f x`.
 
 ## Main declarations
 
@@ -72,9 +73,11 @@ and `k` and `f` are almost everywhere strongly measurable, then `(k ⋆ f) x` ex
   `TauCeti.eNorm_convolution_dilation_le_lintegral_mul_maximalFunction`: existence and the uniform
   norm bound of the dilated convolutions.
 * `TauCeti.lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction`,
+  `TauCeti.eNorm_convolution_le_eNorm_mul_lintegral_radialEnvelope_mul_maximalFunction`,
   `TauCeti.eNorm_convolution_le_lintegral_radialEnvelope_mul_maximalFunction` and
   `TauCeti.convolutionExistsAt_of_lintegral_radialEnvelope_ne_top`: the same bounds with the
-  radial envelope of the kernel as its majorant.
+  radial envelope of the kernel as its majorant, for convolutions along any continuous bilinear
+  map `L` (with the factor `‖L‖ₑ`) and in the scalar case.
 
 ## References
 
@@ -319,25 +322,40 @@ end RCLike
 
 section NontriviallyNormedField
 
-variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-  {k : E → 𝕜} {f : E → V}
+variable {𝕜 E' V W : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  (L : E' →L[𝕜] V →L[𝕜] W) {f : E → V}
 
-/-- **Convolution with a kernel is bounded by the mass of its radial envelope.** At every point
-`x`, `‖(k ⋆ f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`. -/
+/-- **Convolution with a kernel is bounded by the mass of its radial envelope**, for a continuous
+bilinear map `L`. At every point `x`,
+`‖(k ⋆[L] f) x‖ₑ ≤ ‖L‖ₑ * (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`. -/
+theorem eNorm_convolution_le_eNorm_mul_lintegral_radialEnvelope_mul_maximalFunction
+    [NormedSpace ℝ W] (k : E → E') (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
+    ‖(k ⋆[L, μ] f) x‖ₑ ≤
+      ‖L‖ₑ * (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x := by
+  rw [mul_assoc]
+  exact (enorm_convolution_le_lintegral L μ x).trans <| mul_le_mul_right
+    (lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf x) _
+
+/-- **Convolution with a scalar kernel is bounded by the mass of its radial envelope.** At every
+point `x`, `‖(k ⋆ f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`. -/
 theorem eNorm_convolution_le_lintegral_radialEnvelope_mul_maximalFunction [NormedSpace ℝ V]
     (k : E → 𝕜) (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
-    ‖(k ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x :=
-  (enorm_convolution_le_lintegral (lsmul 𝕜 𝕜) μ x).trans <|
-    (mul_le_of_le_one_left' opENorm_lsmul_le).trans
-      (lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf x)
+    ‖(k ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x := by
+  refine (eNorm_convolution_le_eNorm_mul_lintegral_radialEnvelope_mul_maximalFunction
+    (lsmul 𝕜 𝕜) k hf x).trans ?_
+  rw [mul_assoc]
+  exact mul_le_of_le_one_left' opENorm_lsmul_le
 
 /-- **Convolution with a kernel of finite envelope mass exists where the maximal function is
 finite.** If `k` and `f` are almost everywhere strongly measurable and the radial envelope of `k`
-has finite mass, then `(k ⋆ f) x` exists at every point `x` with `M f x < ∞`. -/
-theorem convolutionExistsAt_of_lintegral_radialEnvelope_ne_top (hk : AEStronglyMeasurable k μ)
-    (hmass : ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ ≠ ∞) (hf : AEStronglyMeasurable f μ) {x : E}
-    (hMf : maximalFunction μ f x ≠ ∞) : ConvolutionExistsAt k f x (lsmul 𝕜 𝕜) μ :=
-  convolutionExistsAt_of_lintegral_lt_top _ hk hf <|
+has finite mass, then `(k ⋆[L] f) x` exists, for every continuous bilinear map `L`, at every
+point `x` with `M f x < ∞`. -/
+theorem convolutionExistsAt_of_lintegral_radialEnvelope_ne_top {k : E → E'}
+    (hk : AEStronglyMeasurable k μ) (hmass : ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ ≠ ∞)
+    (hf : AEStronglyMeasurable f μ) {x : E} (hMf : maximalFunction μ f x ≠ ∞) :
+    ConvolutionExistsAt k f x L μ :=
+  convolutionExistsAt_of_lintegral_lt_top L hk hf <|
     (lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf.eNorm
       x).trans_lt (ENNReal.mul_lt_top hmass.lt_top hMf.lt_top)
 
