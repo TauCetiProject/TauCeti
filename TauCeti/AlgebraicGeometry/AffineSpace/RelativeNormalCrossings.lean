@@ -42,10 +42,6 @@ noncomputable abbrev modelSNCData (n r : ℕ) (hr : r ≤ n) :
       ofIdealSpec (R := .of (MvPolynomial (Fin n) K)) (Ideal.span {X (Fin.castLE hr i.down)}) :=
   rfl
 
-theorem card_modelSNCData (n r : ℕ) (hr : r ≤ n) :
-    Fintype.card (modelSNCData K n r hr).ι = r := by
-  simp [modelSNCData]
-
 /-- The divisor of the polynomial model is cut out by the product of its coordinates. -/
 theorem divisor_modelSNCData (n r : ℕ) (hr : r ≤ n) :
     (modelSNCData K n r hr).divisor = ofIdealTop

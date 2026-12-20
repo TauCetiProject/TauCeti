@@ -45,11 +45,9 @@ private noncomputable def originIsoStratum (c : Fin 2 ↪ (modelSNCData K 2 2 le
     Spec (CommRingCat.of K) ≅
       ((modelSNCData K 2 2 le_rfl).stratum (Finset.univ.map c)).subscheme := by
   have huniv : Finset.univ.map c = Finset.univ := by
-    refine Finset.eq_univ_iff_forall.mpr fun j ↦ ?_
-    have hcard : Fintype.card (Fin 2) = Fintype.card (modelSNCData K 2 2 le_rfl).ι := by
-      rw [AffineSpace.card_modelSNCData, Fintype.card_fin]
-    obtain ⟨i, rfl⟩ := ((Fintype.bijective_iff_injective_and_card c).mpr ⟨c.injective, hcard⟩).2 j
-    exact Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩
+    apply Finset.eq_univ_of_card
+    rw [Finset.card_map, Finset.card_univ]
+    exact (Fintype.card_ulift (Fin 2)).symm
   let f := Spec.map (CommRingCat.ofHom (MvPolynomial.constantCoeff (σ := Fin 2) (R := K)))
   haveI : IsClosedImmersion f := IsClosedImmersion.spec_of_surjective _ fun (y : K) ↦
     ⟨MvPolynomial.C y, MvPolynomial.constantCoeff_C (σ := Fin 2) y⟩
