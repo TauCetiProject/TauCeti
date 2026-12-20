@@ -30,23 +30,19 @@ def transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
   grading p := (A.grading p).map e.toLinearMap
   isInternal_grading := A.isInternal_grading.map_linearEquiv e
   grading_zero := by
-    rw [A.grading_zero, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
-      FormalVertexAxioms.transport_vacuum]
+    simpa only [← Submodule.span_image, Set.image_singleton,
+      LinearEquiv.coe_toLinearMap, FormalVertexAxioms.transport_vacuum]
+      using congrArg (Submodule.map e.toLinearMap) A.grading_zero
   ncoeff_field_apply_mem_grading := by
     intro p q r n a b ha hb hr
-    obtain ⟨v, hv, rfl⟩ := ha
-    obtain ⟨w, hw, rfl⟩ := hb
-    simp only [FormalVertexAxioms.ncoeff_transport_field_apply,
-      LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
-    exact ⟨_, A.ncoeff_field_apply_mem_grading hv hw hr, rfl⟩
+    rw [Submodule.mem_map_equiv] at ha hb ⊢
+    simpa only [FormalVertexAxioms.ncoeff_transport_field_apply, e.symm_apply_apply]
+      using A.ncoeff_field_apply_mem_grading ha hb hr
   ncoeff_field_apply_eq_zero := by
     intro p q n a b ha hb hn
-    obtain ⟨v, hv, rfl⟩ := ha
-    obtain ⟨w, hw, rfl⟩ := hb
-    simp only [FormalVertexAxioms.ncoeff_transport_field_apply,
-      LinearEquiv.coe_toLinearMap, e.symm_apply_apply,
-      A.ncoeff_field_apply_eq_zero hv hw hn, map_zero]
+    rw [Submodule.mem_map_equiv] at ha hb
+    simpa only [FormalVertexAxioms.ncoeff_transport_field_apply, map_zero]
+      using congrArg e (A.ncoeff_field_apply_eq_zero ha hb hn)
 
 /-- The graded construction retains its transported formal parent. -/
 @[simp] theorem transport_toFormalVertexAxioms (A : GradedFormalVertexAxioms R V)

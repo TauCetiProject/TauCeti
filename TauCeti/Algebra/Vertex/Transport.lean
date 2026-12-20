@@ -66,7 +66,12 @@ def transport (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
 /-- Translation on every transported state is conjugated original translation. -/
 @[simp] theorem transport_translation_apply (A : TauCeti.FormalVertexAxioms R V)
     (e : V ≃ₗ[R] W) (w : W) :
-    (A.transport e).translation w = e (A.translation (e.symm w)) := (rfl)
+    (A.transport e).translation w = e (A.translation (e.symm w)) := by
+  calc
+    (A.transport e).translation w = (e.conjAlgEquiv R A.translation) w := rfl
+    _ = e (A.translation (e.symm w)) := by
+      simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap]
 
 -- The simp normal form uses transport_field and the lower ncoeff transport API.
 /-- The complete state-field dictionary retains all states and integer modes. -/

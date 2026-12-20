@@ -29,20 +29,22 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
   finiteDimensional_grading d := by
     let := A.finiteDimensional_grading d
     infer_instance
-  vacuum_mem_grading_zero :=
-    ⟨A.vacuum, A.vacuum_mem_grading_zero,
-      (FormalVertexAxioms.transport_vacuum A.toFormalVertexAxioms e).symm⟩
+  vacuum_mem_grading_zero := by
+    rw [FormalVertexAxioms.transport_vacuum, Submodule.mem_map_equiv, e.symm_apply_apply]
+    exact A.vacuum_mem_grading_zero
   hasWeight_field := by
     intro d v hv
-    obtain ⟨a, ha, rfl⟩ := hv
+    rw [Submodule.mem_map_equiv] at hv
     rw [VertexOperator.hasWeight_def]
     intro q n w hw
-    obtain ⟨b, hb, rfl⟩ := hw
-    simp only [FormalVertexAxioms.ncoeff_transport_field_apply,
-      LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
-    exact ⟨_, (A.hasWeight_field ha).map_mem n hb, rfl⟩
+    rw [Submodule.mem_map_equiv] at hw
+    simp only [FormalVertexAxioms.ncoeff_transport_field_apply, Submodule.mem_map_equiv,
+      e.symm_apply_apply]
+    exact (A.hasWeight_field hv).map_mem n hw
   conformalVector := e A.conformalVector
-  conformalVector_mem_grading_two := ⟨_, A.conformalVector_mem_grading_two, rfl⟩
+  conformalVector_mem_grading_two := by
+    rw [Submodule.mem_map_equiv, e.symm_apply_apply]
+    exact A.conformalVector_mem_grading_two
   centralCharge := A.centralCharge
   centralCharge_eq_zero_of_subsingleton hW := by
     exact A.centralCharge_eq_zero_of_subsingleton (e.toEquiv.subsingleton_congr.mpr hW)
@@ -54,10 +56,9 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
       map_sub, map_mul, map_add, map_smul, map_one, map_zero, apply_ite] using h
   ncoeff_one_field_conformalVector_apply := by
     intro d v hv
-    obtain ⟨a, ha, rfl⟩ := hv
-    simp only [FormalVertexAxioms.ncoeff_transport_field_apply,
-      LinearEquiv.coe_toLinearMap, e.symm_apply_apply,
-      A.ncoeff_one_field_conformalVector_apply ha, map_smul]
+    rw [Submodule.mem_map_equiv] at hv
+    simp only [FormalVertexAxioms.ncoeff_transport_field_apply, e.symm_apply_apply,
+      A.ncoeff_one_field_conformalVector_apply hv, map_smul, e.apply_symm_apply]
   field_ncoeff_zero_field_conformalVector_apply v := by
     have h := congrArg (e.conjVertexOperator)
       (A.field_ncoeff_zero_field_conformalVector_apply (e.symm v))
