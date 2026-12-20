@@ -16,6 +16,12 @@ Inverting any nonzero constant of norm less than one gives the bounded Robba rin
 from the integral Robba ring and the Amice ring from its integral subring.
 The same power clears the denominators of all coefficients. No discreteness of
 the value group is required.
+
+## References
+
+* K. S. Kedlaya, *Local monodromy of p-adic differential equations: an overview*, Int. J. Number
+  Theory 1 (2005), Definition 3.5.1.
+* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), §2.3.
 -/
 
 public section
