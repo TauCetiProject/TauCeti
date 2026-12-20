@@ -32,8 +32,6 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.points`: the functor of points of the semidirect product.
 * `TauCeti.InvariantWordAlgebra.invariants`: the algebra of natural invariant functions.
 * `TauCeti.InvariantWordAlgebra.mem_invariants`: the two conditions on an invariant function.
-* `TauCeti.InvariantWordAlgebra.Generator`: the polynomial variable index type.
-* `TauCeti.InvariantWordAlgebra.Relation`: the algebra and word relations.
 * `TauCeti.InvariantWordAlgebra`: the presented quotient algebra, with its `CommRing` and
   `Algebra k` instances.
 * `TauCeti.InvariantWordAlgebra.ι`: the algebra homomorphism at a tuple.
@@ -101,10 +99,10 @@ theorem mem_invariants {n : ℕ}
   Iff.rfl
 
 /-- A tuple in the group together with an invariant function on tuples of that length. -/
-abbrev Generator (Γ : Type w) := Σ n : ℕ, (Fin n → Γ) × invariants N φ hφ n
+private abbrev Generator (Γ : Type w) := Σ n : ℕ, (Fin n → Γ) × invariants N φ hφ n
 
 /-- Algebra relations and word substitution relations on the prescribed quotient component. -/
-inductive Relation (q : Γ →* Q) : MvPolynomial (Generator N φ hφ Γ) k → Prop
+private inductive Relation (q : Γ →* Q) : MvPolynomial (Generator N φ hφ Γ) k → Prop
   | scalar {n : ℕ} (γ : Fin n → Γ) (a : k) :
       Relation q (X ⟨n, γ, algebraMap k _ a⟩ - C a)
   | add {n : ℕ} (γ : Fin n → Γ) (f h : invariants N φ hφ n) :
@@ -124,11 +122,11 @@ def InvariantWordAlgebra (q : Γ →* Q) : Type _ :=
   MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
     Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}
 
-instance (q : Γ →* Q) : CommRing (InvariantWordAlgebra N φ hφ q) :=
+@[no_expose] instance (q : Γ →* Q) : CommRing (InvariantWordAlgebra N φ hφ q) :=
   inferInstanceAs (CommRing (MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
     Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}))
 
-instance (q : Γ →* Q) : Algebra k (InvariantWordAlgebra N φ hφ q) :=
+@[no_expose] instance (q : Γ →* Q) : Algebra k (InvariantWordAlgebra N φ hφ q) :=
   inferInstanceAs (Algebra k (MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
     Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}))
 
