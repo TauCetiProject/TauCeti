@@ -17,29 +17,31 @@ import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 A line of `Kⁿ` is an affine subspace of `σ → K` whose direction has dimension one, and the zero
 set of a polynomial `P` is Mathlib's `MvPolynomial.zeroLocus K (Ideal.span {P})`. A polynomial of
 total degree `d` that vanishes at `d + 1` points of a line vanishes on the whole line. This turns
-vanishing on lines into finitely many linear conditions, and so gives the two basic facts about
-surfaces of low degree through given lines, over every field:
+vanishing on lines into finitely many linear conditions, and so gives two basic facts about zero
+sets of polynomials of low degree containing given lines, over every field:
 
 * finitely many lines lie in the zero set of a nonzero polynomial of total degree at most `b` as
   soon as `b + 1` times their number is less than `(b + n choose n)`, the dimension of the space of
-  polynomials of total degree at most `b`; in particular any three lines of `Kⁿ`, `n ≥ 3`, lie on
-  a surface of degree at most two;
+  polynomials of total degree at most `b`; in particular any three lines of `Kⁿ`, `n ≥ 3`, lie in
+  the zero set of a nonzero polynomial of total degree at most two;
 * a polynomial that vanishes on more pairwise disjoint sets than its total degree vanishes on
-  every line meeting all of them; in particular a surface of degree at most two through three
-  pairwise disjoint lines contains every line that meets all three.
+  every line meeting all of them; in particular a polynomial of total degree at most two that
+  vanishes on three pairwise disjoint lines vanishes on every line that meets all three.
 
-Three pairwise skew lines of `K³` thus lie on a quadric that contains all of their common
-transversals, the regulus they span; this is how quadrics are recognised among ruled surfaces, for
-instance in Guth and Katz's work on the Erdős distinct distances problem.
+Together, three pairwise disjoint lines of `Kⁿ`, `n ≥ 3`, lie in the zero set of a nonzero
+polynomial of total degree at most two, and that zero set contains every line meeting all three.
+Informally, over `ℝ` this is the quadric through three skew lines that is used, for instance, in
+Guth and Katz's work on the Erdős distinct distances problem; nothing here proves that the zero set
+is a surface.
 
 ## Main results
 
 * `MvPolynomial.line_subset_zeroLocus_of_totalDegree_lt_card`: a polynomial vanishing at more
   points of a line than its total degree vanishes on the line.
-* `MvPolynomial.exists_ne_zero_totalDegree_le_lines_subset_zeroLocus`: finitely many lines lie in
+* `TauCeti.exists_ne_zero_totalDegree_le_lines_subset_zeroLocus`: finitely many lines lie in
   the zero set of a nonzero polynomial of total degree at most `b` when
   `(number of lines) * (b + 1) < (b + n choose n)`.
-* `MvPolynomial.exists_ne_zero_totalDegree_le_two_lines_subset_zeroLocus`: for `n ≥ 3`, any three
+* `TauCeti.exists_ne_zero_totalDegree_le_two_lines_subset_zeroLocus`: for `n ≥ 3`, any three
   lines of `Kⁿ` lie in the zero set of a nonzero polynomial of total degree at most `2`.
 * `MvPolynomial.line_subset_zeroLocus_of_pairwise_disjoint`: a polynomial vanishing on pairwise
   disjoint sets, more of them than its total degree, vanishes on every line meeting all of them.
@@ -66,24 +68,29 @@ theorem line_subset_zeroLocus_of_totalDegree_lt_card (P : MvPolynomial σ K)
     (hS : P.totalDegree < #S) : (ℓ : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P}) := by
   classical
   obtain ⟨p, v, hv, rfl⟩ := AffineSubspace.exists_eq_mk'_span_singleton hℓ
-  have hmem : ∀ x ∈ AffineSubspace.mk' p (K ∙ v), ∃ t : K, p + t • v = x := by
-    intro x hx
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 (AffineSubspace.mem_mk'.1 hx)
-    exact ⟨t, by rw [ht, vsub_eq_sub, add_sub_cancel]⟩
-  have hinj : Function.Injective fun t : K ↦ p + t • v :=
-    fun s t h ↦ smul_left_injective K hv (add_left_cancel h)
-  -- The parameters of the points of `S` on the line `t ↦ p + t • v`.
-  set T := S.preimage (fun t : K ↦ p + t • v) hinj.injOn
+  -- The parameters of the points of `S` on the line `t ↦ t • v +ᵥ p`.
+  set T := S.preimage (fun t : K ↦ t • v +ᵥ p) (TauCeti.injective_smul_vadd hv p).injOn
   have hT : #S ≤ #T := by
-    refine (card_le_card fun x hx ↦ ?_).trans (card_image_le (f := fun t : K ↦ p + t • v))
-    obtain ⟨t, rfl⟩ := hmem x (hSℓ hx)
+    refine (card_le_card fun x hx ↦ ?_).trans (card_image_le (f := fun t : K ↦ t • v +ᵥ p))
+    obtain ⟨t, rfl⟩ := AffineSubspace.mem_mk'_span_singleton_iff.1 (hSℓ hx)
     exact mem_image_of_mem _ (mem_preimage.2 hx)
   simp only [zeroLocus_span, Set.subset_def, Set.mem_singleton_iff, forall_eq,
     Set.mem_ofPred_eq, aeval_eq_eval, SetLike.mem_coe] at hSP ⊢
   intro x hx
-  obtain ⟨t, rfl⟩ := hmem x hx
-  exact eval_eq_zero_of_eval_eq_zero_on_line P p v T (hS.trans_le hT)
-    (fun s hs ↦ hSP _ ((mem_preimage (f := fun t : K ↦ p + t • v)).1 hs)) t
+  obtain ⟨t, rfl⟩ := AffineSubspace.mem_mk'_span_singleton_iff.1 hx
+  -- `eval_eq_zero_of_eval_eq_zero_on_line` parametrises the line as `p + t • v`.
+  rw [vadd_eq_add, add_comm]
+  refine eval_eq_zero_of_eval_eq_zero_on_line P p v T (hS.trans_le hT) (fun s hs ↦ ?_) t
+  rw [add_comm, ← vadd_eq_add]
+  exact hSP _ ((mem_preimage (f := fun t : K ↦ t • v +ᵥ p)).1 hs)
+
+end MvPolynomial
+
+namespace TauCeti
+
+open MvPolynomial
+
+variable {σ K : Type*} [Field K]
 
 /-- Finitely many lines of `Kⁿ`, where `n = card σ`, lie in the zero set of a nonzero polynomial of
 total degree at most `b` as soon as `b + 1` times their number is less than `(b + n choose n)`,
@@ -108,12 +115,12 @@ theorem exists_ne_zero_totalDegree_le_lines_subset_zeroLocus [Fintype σ] {ι : 
       exact h ⟨T, hT⟩
   choose p v hv hpv using fun i ↦ AffineSubspace.exists_eq_mk'_span_singleton (hℓ i)
   -- On each line, the points with parameter in `T`.
-  let S : ι → Finset (σ → K) := fun i ↦ T.image fun t ↦ p i + t • v i
+  let S : ι → Finset (σ → K) := fun i ↦ T.image fun t ↦ t • v i +ᵥ p i
   have hSℓ (i : ι) : (S i : Set (σ → K)) ⊆ ℓ i := by
     intro x hx
     obtain ⟨t, -, rfl⟩ := mem_image.1 hx
-    rw [hpv i, SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, add_sub_cancel_left]
-    exact Submodule.smul_mem _ t (Submodule.mem_span_singleton_self _)
+    rw [hpv i]
+    exact AffineSubspace.mem_mk'_span_singleton_iff.2 ⟨t, rfl⟩
   obtain ⟨Q, hQ, hQb, hQS⟩ := exists_ne_zero_totalDegree_le_eval_eq_zero (univ.biUnion S) b
     (lt_of_le_of_lt (card_biUnion_le_card_mul _ _ _ fun i _ ↦ card_image_le.trans hTb) hcard)
   have hQS' (i : ι) : (S i : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {Q}) := by
@@ -122,19 +129,17 @@ theorem exists_ne_zero_totalDegree_le_lines_subset_zeroLocus [Fintype σ] {ι : 
   refine ⟨Q, hQ, hQb, fun i ↦ ?_⟩
   rcases hT with hT | hT
   · refine line_subset_zeroLocus_of_totalDegree_lt_card Q (hℓ i) (hSℓ i) (hQS' i) ?_
-    rw [card_image_of_injective _ fun s t h ↦ smul_left_injective K (hv i) (add_left_cancel h),
-      hT]
+    rw [card_image_of_injective _ (injective_smul_vadd (hv i) (p i)), hT]
     omega
   · -- Every point of the line has its parameter in `T = K`.
     intro x hx
-    rw [hpv i, SetLike.mem_coe, AffineSubspace.mem_mk', Submodule.mem_span_singleton] at hx
-    obtain ⟨t, ht⟩ := hx
-    refine hQS' i (mem_image.2 ⟨t, hT t, ?_⟩)
-    rw [ht, vsub_eq_sub, add_sub_cancel]
+    rw [hpv i] at hx
+    obtain ⟨t, rfl⟩ := AffineSubspace.mem_mk'_span_singleton_iff.1 hx
+    exact hQS' i (mem_image_of_mem _ (hT t))
 
 /-- For `n = card σ ≥ 3`, any three lines of `Kⁿ` lie in the zero set of a nonzero polynomial of
-total degree at most `2`: vanishing at three points of each line imposes nine linear conditions
-on the space of polynomials of total degree at most `2`, of dimension `(n + 2 choose 2) ≥ 10`. -/
+total degree at most `2`. This is the case of three lines and degree two of
+`TauCeti.exists_ne_zero_totalDegree_le_lines_subset_zeroLocus`, as `3 * 3 < (n + 2 choose 2)`. -/
 theorem exists_ne_zero_totalDegree_le_two_lines_subset_zeroLocus [Fintype σ]
     (hσ : 3 ≤ Fintype.card σ) {ℓ₁ ℓ₂ ℓ₃ : AffineSubspace K (σ → K)}
     (h₁ : Module.finrank K ℓ₁.direction = 1) (h₂ : Module.finrank K ℓ₂.direction = 1)
@@ -150,6 +155,12 @@ theorem exists_ne_zero_totalDegree_le_two_lines_subset_zeroLocus [Fintype σ]
   obtain ⟨Q, hQ, hQ2, hQℓ⟩ := exists_ne_zero_totalDegree_le_lines_subset_zeroLocus ![ℓ₁, ℓ₂, ℓ₃]
     (fun i ↦ by fin_cases i <;> assumption) 2 hcard
   exact ⟨Q, hQ, hQ2, hQℓ 0, hQℓ 1, hQℓ 2⟩
+
+end TauCeti
+
+namespace MvPolynomial
+
+variable {σ K : Type*} [Field K]
 
 /-- A polynomial that vanishes on pairwise disjoint sets `s i`, more of them than its total degree,
 vanishes on every line that meets all of them. In particular a polynomial of total degree at most

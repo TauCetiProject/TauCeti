@@ -16,7 +16,9 @@ Adding one or two points to an affine subspace preserves properness when its
 codimension exceeds the number of added points. The ambient affine space is over
 an arbitrary division ring; no topology is needed. An affine subspace whose direction has
 dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` in a nonzero
-direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`).
+direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
+`t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
+(`TauCeti.injective_smul_vadd`).
 
 `TauCeti.exists_affineBasis_range_eq_insert` extends a translated affine basis of the kernel of a
 linear functional by a transverse point to an affine basis of the ambient space.
@@ -70,11 +72,28 @@ theorem exists_eq_mk'_span_singleton {s : AffineSubspace k P}
   obtain ⟨p, hp⟩ := (nonempty_iff_ne_bot s).2 fun h ↦ hne (h ▸ direction_bot k V P)
   exact ⟨p, v, hv0, by rw [← eq_span_singleton_of_mem_of_finrank_eq_one hs hv hv0, mk'_eq hp]⟩
 
+/-- The points of the line `mk' p (k ∙ v)` are the points `t • v +ᵥ p`. -/
+theorem mem_mk'_span_singleton_iff {p q : P} {v : V} :
+    q ∈ mk' p (k ∙ v) ↔ ∃ t : k, t • v +ᵥ p = q := by
+  rw [mem_mk', Submodule.mem_span_singleton]
+  exact exists_congr fun t ↦ by rw [eq_comm, ← eq_vadd_iff_vsub_eq, eq_comm]
+
 end AffineSubspace
 
 namespace TauCeti
 
 open Module
+
+section Line
+
+variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineSpace V P]
+
+/-- Along a nonzero direction `v`, the parametrisation `t ↦ t • v +ᵥ p` of a line is injective. -/
+theorem injective_smul_vadd {v : V} (hv : v ≠ 0) (p : P) :
+    Function.Injective fun t : k ↦ t • v +ᵥ p :=
+  (vadd_right_injective p).comp (smul_left_injective k hv)
+
+end Line
 
 variable {k E : Type*} [DivisionRing k] [AddCommGroup E] [Module k E]
 
