@@ -151,8 +151,8 @@ theorem H1.evalCoinvariants_inv_eq_zero_iff (g : G) (x : H1 G M) :
 /-- **Restriction vanishes iff coinvariant evaluation at a detecting element vanishes.** If `γ ∈ U`
 and every cocycle representing `x` that vanishes at `γ` vanishes throughout `U`, then
 `explicitRes1 G M U x = 0` if and only if `H1.evalCoinvariants γ x = 0`. -/
-theorem H1.explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero (U : Subgroup G) {γ : G} (hγ : γ ∈ U)
-    {x : H1 G M}
+theorem _root_.Subgroup.explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero (U : Subgroup G) {γ : G}
+    (hγ : γ ∈ U) {x : H1 G M}
     (hvan : ∀ z : Z1 G M, (z : H1 G M) = x → (z : G → M) γ = 0 → ∀ g ∈ U, (z : G → M) g = 0) :
     explicitRes1 G M U x = 0 ↔ H1.evalCoinvariants γ x = 0 := by
   rw [H1.evalCoinvariants_eq_zero_iff]

@@ -9,10 +9,8 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.Ideal.Prime
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Data.Int.GCD
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Zify
+import TauCeti.Algebra.Group.Coprime
 
 /-!
 # Ring homomorphisms from characteristic `p` into a quotient ring
@@ -51,20 +49,4 @@ theorem Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero {R : Type*} [
   have hp : (ringChar (R ⧸ P)).Prime := CharP.prime_ringChar (R ⧸ P)
   have hcop : Nat.Coprime (k ^ r) (ringChar (R ⧸ P)) :=
     (hp.coprime_iff_not_dvd.mpr ((Ideal.ringChar_quotient_dvd_iff k).not.mpr hk)).symm.pow_left r
-  have hbez : (1 : ℤ) = (k ^ r : ℕ) * Nat.gcdA (k ^ r) (ringChar (R ⧸ P)) +
-      (ringChar (R ⧸ P) : ℕ) * Nat.gcdB (k ^ r) (ringChar (R ⧸ P)) := by
-    simpa [hcop.gcd_eq_one] using Nat.gcd_eq_gcd_ab (k ^ r) (ringChar (R ⧸ P))
-  set u := Nat.gcdA (k ^ r) (ringChar (R ⧸ P))
-  set v := Nat.gcdB (k ^ r) (ringChar (R ⧸ P))
-  have hu : u = (u.toNat : ℤ) - ((-u).toNat : ℤ) := by omega
-  have hv : v = (v.toNat : ℤ) - ((-v).toNat : ℤ) := by omega
-  have hnat : k ^ r * u.toNat + ringChar (R ⧸ P) * v.toNat =
-      k ^ r * (-u).toNat + ringChar (R ⧸ P) * (-v).toNat + 1 := by
-    zify
-    rw [hu, hv] at hbez
-    push_cast at hbez
-    linarith
-  have hzero := congrArg (· • x) hnat
-  simp only [add_nsmul, one_nsmul, mul_comm (k ^ r), mul_comm (ringChar (R ⧸ P)), mul_nsmul',
-    hx, hpx, smul_zero, add_zero, zero_add] at hzero
-  exact hzero.symm
+  exact TauCeti.eq_of_nsmul_eq_of_nsmul_eq_zero hcop (by simpa using hx) hpx (by simp)

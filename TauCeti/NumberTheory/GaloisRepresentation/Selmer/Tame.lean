@@ -160,7 +160,7 @@ theorem explicitRes1_inertiaGroup_eq_zero_iff_evalCoinvariants_eq_zero {M : Type
       (hcont.isOpen_preimage {y} (isOpen_discrete {y})).mem_nhds (one_smul _ y)
     filter_upwards [hnhds] with g hg _
     exact hg
-  refine H1.explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero (inertiaGroup E Q) hγI
+  refine (inertiaGroup E Q).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero hγI
     fun z _ hzγ g hg ↦ ?_
   have hzprop := mem_Z1_iff.mp z.property
   exact apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt hM hm hexp hopen hzprop.2
@@ -272,18 +272,18 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
   rcases hv with rfl | rfl
   · exact ⟨true, Q, inferInstance, inferInstance, hgen, fun x ↦
       evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_at_place hgen hM (hI Q) x⟩
-  · set cO := integralClosureRingEquiv c
+  · set cO := c.integralClosureRingEquiv
     set Q' := Q.map cO.toRingHom
     have hQ'prime : Q'.IsPrime := Ideal.map_isPrime_of_equiv cO
     have hQ'over : Q'.LiesOver P.conjPlace.asIdeal := by
       refine (Ideal.liesOver_iff Q' P.conjPlace.asIdeal).mpr ?_
-      rw [under_map_integralClosureRingEquiv (τ := (complexConj E).toRingEquiv) hc Q,
+      rw [RingEquiv.under_map_integralClosureRingEquiv (τ := (complexConj E).toRingEquiv) hc Q,
         ← Ideal.over_def Q P.asIdeal, ← HeightOneSpectrum.asIdeal_equivOfRingEquiv,
         HeightOneSpectrum.coe_equivOfRingEquiv_complexConj]
     have hAQ' : Q'.valuationSubringAtPrime (AlgebraicClosure E) =
         c • Q.valuationSubringAtPrime (AlgebraicClosure E) :=
       (Ideal.isCenteredAt_valuationSubringAtPrime.ringEquiv_smul (c := c) (τ := cO)
-        (fun x ↦ (coe_integralClosureRingEquiv c x).symm)).eq_valuationSubringAtPrime.symm
+        (fun x ↦ (c.coe_integralClosureRingEquiv x).symm)).eq_valuationSubringAtPrime.symm
     have hgen' : (Q'.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt P.conjPlace
         ((complexConj E).toRingEquiv.algAutCongr c hc γ) := by
       rw [hAQ']

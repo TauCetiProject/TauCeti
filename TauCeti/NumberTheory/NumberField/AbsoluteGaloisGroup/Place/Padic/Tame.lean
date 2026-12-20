@@ -10,14 +10,13 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
-import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.LocalField.Teichmuller
 import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.RootsOfUnity.LocalRing
 import TauCeti.RingTheory.RootsOfUnity.TateModule
 import TauCeti.Topology.Algebra.Valued.Integer
 
@@ -61,22 +60,6 @@ open scoped Topology ValuativeRel
 namespace TauCeti.PadicAlgCl
 
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
-
-/-- Two `n`-th roots of unity in `PadicAlgCl p` with `p ∤ n` that are within norm `< 1` agree. -/
-private theorem eq_of_pow_eq_one_of_norm_sub_lt_one {p : ℕ} [hp : Fact p.Prime] {n : ℕ}
-    (hndvd : ¬ p ∣ n) {a b : PadicAlgCl p} (ha : a ^ n = 1) (hb : b ^ n = 1)
-    (hsub : ‖a - b‖ < 1) : a = b := by
-  have hn0 : n ≠ 0 := fun h ↦ hndvd (h ▸ dvd_zero p)
-  have hnorm {z : PadicAlgCl p} (hz : z ^ n = 1) : ‖z‖ ≤ 1 :=
-    ((pow_eq_one_iff_of_nonneg (norm_nonneg z) hn0).mp (by rw [← norm_pow, hz, norm_one])).le
-  let za : Valued.integer (PadicAlgCl p) := ⟨a, Valued.integer.mem_iff_norm_le_one.mpr (hnorm ha)⟩
-  let zb : Valued.integer (PadicAlgCl p) := ⟨b, Valued.integer.mem_iff_norm_le_one.mpr (hnorm hb)⟩
-  have hnu : IsUnit (n : Valued.integer (PadicAlgCl p)) :=
-    IsLocalRing.isUnit_natCast_iff_not_dvd.mpr (by rwa [ringChar.eq _ p])
-  have hres : IsLocalRing.residue _ za = IsLocalRing.residue _ zb :=
-    Valued.integer.residue_eq_residue_iff_norm_sub_lt_one.mpr hsub
-  exact congrArg Subtype.val
-    (TauCeti.eq_of_residue_eq_of_pow_eq_one hnu (Subtype.ext ha) (Subtype.ext hb) hres)
 
 section Polymorphic
 
@@ -211,11 +194,11 @@ private theorem wildInertiaSubgroup_compHom_smul_eq_self {M : Type*}
   let : MulAction (Field.absoluteGaloisGroup Kᵥ) M := MulAction.compHom M j.toMonoidHom
   intro u hu x
   refine TauCeti.wildInertiaSubgroup_smul_eq_self (K := Kᵥ) (by rwa [ringChar.eq 𝓀[Kᵥ] p])
-    (fun i hi y ↦ ?_) ?_ hu
+    (fun i hi ↦ ?_) ?_ hu
   · have hi' :=
       (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e i).mp hi
     rw [MulAction.compHom_smul_def, map_pow]
-    exact hexp (j i) hi' y
+    exact hexp (j i) hi' x
   · have hj1 : j 1 = 1 := map_one j
     have hpull : ∀ᶠ w : Field.absoluteGaloisGroup Kᵥ in 𝓝 1,
         j w ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K → j w • x = x :=

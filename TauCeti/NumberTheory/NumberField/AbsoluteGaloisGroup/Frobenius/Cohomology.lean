@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.IntegralClosure
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
 
@@ -29,6 +30,9 @@ This file establishes the class-level continuous `H¹` criteria for `I_Q` and `D
   `TauCeti.GaloisRep.explicitRes1_decompositionGroup_eq_zero_iff_of_under_eq`: for a perfect field
   `E`, vanishing of the restriction of `x ∈ H¹(G_E, M)` to `I_Q` or `D_Q` depends only on the
   underlying prime `Q.under (𝓞 E)`.
+* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.algAutCongr`: an arithmetic Frobenius at `Q`
+  transports along a ring automorphism `c` of `E^alg` restricting to `τ : E ≃+* E` to an arithmetic
+  Frobenius at `Q.map c.integralClosureRingEquiv.toRingHom`.
 * `TauCeti.GaloisRep.dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime`: the image of an
   arithmetic Frobenius `φ` at `Q` topologically generates the quotient `D_Q ⧸ I_Q`.
 * `TauCeti.GaloisRep.existsUnique_explicitInfl1_eq_explicitRes1_decompositionGroup`: for any `T1`
@@ -88,6 +92,41 @@ end Independence
 section FrobeniusCriteria
 
 variable {E : Type*} [Field E]
+
+/-- **Arithmetic Frobenius transports along a ring automorphism.** Let `c` be a ring automorphism of
+`E^alg` restricting to `τ : E ≃+* E`, `Q` an ideal of `integralClosure (𝓞 E) E^alg`, and `Q'` the
+image of `Q` under `c`. Then `τ.algAutCongr c hc φ` is an arithmetic Frobenius at `Q'` whenever
+`φ` is an arithmetic Frobenius at `Q`. -/
+theorem IsArithFrobAtIntegralPrime.algAutCongr
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
+      algebraMap E (AlgebraicClosure E) (τ x))
+    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
+    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
+    IsArithFrobAtIntegralPrime (τ.algAutCongr c hc φ)
+      (Q.map c.integralClosureRingEquiv.toRingHom) := by
+  set cO := c.integralClosureRingEquiv
+  set Q' := Q.map cO.toRingHom
+  have hcard : Nat.card (𝓞 E ⧸ Q'.under (𝓞 E)) = Nat.card (𝓞 E ⧸ Q.under (𝓞 E)) := by
+    rw [RingEquiv.under_map_integralClosureRingEquiv hc Q]
+    exact Nat.card_congr
+      (Ideal.quotientEquiv (Q.under (𝓞 E)) _ (RingOfIntegers.mapRingEquiv τ) rfl).symm.toEquiv
+  let φe : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E := φ
+  intro y
+  obtain ⟨x, rfl⟩ := cO.surjective y
+  have hsmul : MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+      (τ.algAutCongr c hc φe) (cO x) = cO (MulSemiringAction.toAlgHom (𝓞 E)
+        (integralClosure (𝓞 E) (AlgebraicClosure E)) φe x) := by
+    apply Subtype.ext
+    simp only [cO, MulSemiringAction.toAlgHom_apply, integralClosure.coe_smul, AlgEquiv.smul_def,
+      RingEquiv.coe_integralClosureRingEquiv]
+    exact (τ.semiconj_algAutCongr c hc φe x.val).symm
+  rw [hcard]
+  have hmem : cO (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+      φe x - x ^ Nat.card (𝓞 E ⧸ Q.under (𝓞 E))) ∈ Q' :=
+    Ideal.mem_map_of_mem cO.toRingHom (hφ x)
+  rw [map_sub, map_pow, ← hsmul] at hmem
+  exact hmem
 
 /-- **The image of an arithmetic Frobenius topologically generates `D_Q ⧸ I_Q`.** -/
 theorem dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime
@@ -190,7 +229,7 @@ theorem explicitRes1_decompositionGroup_eq_zero_iff_evalCoinvariants_eq_zero
     (hunram : explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0) :
     explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0 ↔
       H1.evalCoinvariants φ x = 0 := by
-  refine H1.explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero (decompositionGroup E Q)
+  refine (decompositionGroup E Q).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero
     hφ.mem_stabilizer fun z hz hzφ g hg ↦ ?_
   have hzI : ∀ i ∈ inertiaGroup E Q, (z : Field.absoluteGaloisGroup E → M) i = 0 := fun i hi ↦
     ((inertiaGroup E Q).explicitRes1_mk_eq_zero_iff_of_smul_eq_self
