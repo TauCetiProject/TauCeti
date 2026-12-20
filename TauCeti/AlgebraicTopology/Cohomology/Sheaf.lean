@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
-public import Mathlib.AlgebraicTopology.SingularHomology.Basic
-public import TauCeti.Algebra.Homology.LinearYoneda
+public import TauCeti.AlgebraicTopology.Cohomology.Basic
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
@@ -23,7 +22,9 @@ degree is a split monomorphism. Thus each term of the presheaf complex is flasqu
 
 We construct the complex of presheaves from the singular chain functor and the existing
 linear Yoneda cochain functor, and its degreewise sheafification with the canonical cochain
-map from the presheaf complex. For ordinary abelian group coefficients, take the chain
+map from the presheaf complex. For abelian coefficient categories, evaluation on each open
+is the canonical `TopCat.singularCochainComplex`, and restrictions are the components of
+`TopCat.singularCochainComplexMap`. For ordinary abelian group coefficients, take the chain
 coefficient object `ℤ` and the cochain value object the specified abelian group in the
 category of `ℤ`-modules. These complexes supply the presheaf and sheafification used in
 the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
@@ -60,7 +61,6 @@ def singularCochainPresheafComplex : CochainComplex (X.Presheaf (ModuleCat.{w} k
     TauCeti.ChainComplex.linearYonedaFunctor k M).asHomologicalComplex
 
 /-- The sections of the presheaf over an open set are the singular cochains of that set. -/
-@[simp]
 theorem singularCochainPresheafComplex_X_obj (U : Opens X) (n : ℕ) :
     ((X.singularCochainPresheafComplex R k M).X n).obj (op U) =
       ((TauCeti.ChainComplex.linearYonedaFunctor k M).obj
@@ -92,6 +92,7 @@ theorem singularCochainPresheafComplex_X_map_apply {U V : Opens X} (i : U ⟶ V)
         (((X.singularCochainPresheafComplex R k M).X n).map i.op g) =
       (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map i)) R).f n ≫
         (X.singularCochainPresheafSectionEquiv R k M V n) g := (rfl)
+
 
 section Sheafification
 
@@ -175,5 +176,34 @@ instance singularCochainPresheafComplex_X_isFlasque (n : ℕ) :
     (X.singularCochainPresheafComplex_X_map_surjective R k M i.unop n)
 
 end Preadditive
+
+section Abelian
+
+variable [Abelian C] [Linear k C] (M : C)
+
+/-- Evaluation on an open set gives its canonical singular cochain complex. -/
+@[simp]
+theorem singularCochainPresheafComplex_evaluation_obj (U : Opens X) :
+    (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op U)).mapHomologicalComplex
+      (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M) =
+      ((Opens.toTopCat X).obj U).singularCochainComplex R k M := by rfl
+
+/-- Degreewise sections are the terms of the canonical singular cochain complex. -/
+@[simp]
+theorem singularCochainPresheafComplex_X_obj_eq (U : Opens X) (n : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).X n).obj (op U) =
+      (((Opens.toTopCat X).obj U).singularCochainComplex R k M).X n := by rfl
+
+/-- Restrictions are the components of the canonical singular cochain map. -/
+@[simp]
+theorem singularCochainPresheafComplex_X_map {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).X n).map i.op =
+      eqToHom (X.singularCochainPresheafComplex_X_obj_eq R k M V n) ≫
+      (singularCochainComplexMap (R := R) (k := k) (M := M)
+        ((Opens.toTopCat X).map i)).f n ≫
+      eqToHom (X.singularCochainPresheafComplex_X_obj_eq R k M U n).symm := by
+  rfl
+
+end Abelian
 
 end TopCat
