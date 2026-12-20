@@ -118,6 +118,29 @@ theorem blockTriangularGroup_const (a : α) : blockTriangularGroup R (fun _ : m 
     rw [mem_blockTriangularGroup_iff, Matrix.BlockTriangular]
     exact fun _ _ h ↦ (lt_irrefl _ h).elim
 
+variable {R} {τ : m → α}
+
+/-- Conjugating by a block triangular unit preserves block triangularity. -/
+theorem blockTriangular_conj {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
+    {A : Matrix m m R} (hA : A.BlockTriangular τ) :
+    (d.val * A * d⁻¹.val).BlockTriangular τ :=
+  ((mem_blockTriangularGroup_iff.mp hd).mul hA).mul
+    (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd))
+
+/-- A ring homomorphism preserves membership in the block triangular group. -/
+theorem map_mem_blockTriangularGroup {S : Type*} [CommRing S]
+    (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ) :
+    d.map f ∈ blockTriangularGroup S τ :=
+  mem_blockTriangularGroup_iff.mpr ((mem_blockTriangularGroup_iff.mp hd).map _)
+
+/-- A transported triangular basis change preserves block triangularity. -/
+theorem blockTriangular_map_conj {S : Type*} [CommRing S]
+    (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
+    {A : Matrix m m S} (hA : A.BlockTriangular τ) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
+  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
+    using blockTriangular_conj (map_mem_blockTriangularGroup f hd) hA
+
 end BlockTriangular
 
 variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]

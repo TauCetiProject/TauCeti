@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.Analysis.Meromorphic.Pullback
@@ -95,6 +96,13 @@ theorem laurentSeries_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
   rw [laurentSeries_eq (analyticAt_const.mul hhq) hp, laurentSeries_eq hh hrep,
     taylorSeries_mul analyticAt_const hhq, taylorSeries_comp_mul_left hc]
   simp [-single_zero_mul_eq_smul, ← mul_assoc, single_mul_single]
+
+/-- Entrywise Laurent expansion at zero intertwines analytic and formal rescaling of matrices. -/
+theorem map_laurentSeries_map_rescale {ι : Type*}
+    (q : 𝕜ˣ) (M : Matrix ι ι (meromorphicGerms 𝕜 0)) :
+    (M.map (rescale q)).map (laurentSeries 0) =
+      (M.map (laurentSeries 0)).map (LaurentSeries.rescale q) :=
+  Matrix.ext fun i j ↦ laurentSeries_rescale q (M i j)
 
 /-- Rescaling preserves the meromorphic order, including for the zero germ. -/
 @[simp]

@@ -188,6 +188,14 @@ theorem blockUnitriangular_conj {d : GL n R} (hd : d ∈ blockTriangularGroup R 
   have h := conj_mem_unitriangularSubgroup ((blockTriangularGroup R lev).inv_mem hd) hm
   rwa [inv_inv, mem_unitriangularSubgroup, Units.val_mul, Units.val_mul, IsUnit.unit_spec] at h
 
+/-- A transported triangular basis change preserves block unitriangularity. -/
+theorem blockUnitriangular_map_conj {S : Type*} [CommRing S]
+    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
+    {A : Matrix n n S} (hA : A.BlockUnitriangular lev) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockUnitriangular lev := by
+  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
+    using blockUnitriangular_conj (map_mem_blockTriangularGroup f hd) hA
+
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
 in the sense that `f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R`
@@ -302,39 +310,6 @@ variable {τ} in
 theorem blockTriangular_of_mem_leviSubgroup [LinearOrder α] {g : GL n R}
     (hg : g ∈ leviSubgroup τ R) : g.val.BlockTriangular τ :=
   mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hg)
-
-variable {τ} in
-/-- Conjugating by a block triangular unit preserves block triangularity. -/
-theorem blockTriangular_conj [LinearOrder α] {d : GL n R} (hd : d ∈ blockTriangularGroup R τ)
-    {A : Matrix n n R} (hA : A.BlockTriangular τ) :
-    (d.val * A * d⁻¹.val).BlockTriangular τ :=
-  ((mem_blockTriangularGroup_iff.mp hd).mul hA).mul
-    (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd))
-
-variable {τ} in
-/-- A ring homomorphism preserves membership in the block triangular group. -/
-theorem map_mem_blockTriangularGroup {S : Type*} [CommRing S] [LinearOrder α]
-    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R τ) :
-    d.map f ∈ blockTriangularGroup S τ :=
-  mem_blockTriangularGroup_iff.mpr ((mem_blockTriangularGroup_iff.mp hd).map _)
-
-variable {τ} in
-/-- A transported triangular basis change preserves block triangularity. -/
-theorem blockTriangular_map_conj {S : Type*} [CommRing S] [LinearOrder α]
-    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R τ)
-    {A : Matrix n n S} (hA : A.BlockTriangular τ) :
-    (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
-  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
-    using blockTriangular_conj (map_mem_blockTriangularGroup f hd) hA
-
-variable {τ} in
-/-- A transported triangular basis change preserves block unitriangularity. -/
-theorem blockUnitriangular_map_conj {S : Type*} [CommRing S] [LinearOrder α]
-    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R τ)
-    {A : Matrix n n S} (hA : A.BlockUnitriangular τ) :
-    (d.val.map f * A * d⁻¹.val.map f).BlockUnitriangular τ := by
-  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
-    using blockUnitriangular_conj (map_mem_blockTriangularGroup f hd) hA
 
 variable {τ} in
 /-- Taking the block diagonal part fixes a Levi element. -/

@@ -27,13 +27,6 @@ open scoped Matrix
 
 namespace TauCeti.meromorphicGerms
 
-/-- Entrywise Laurent expansion at zero intertwines analytic and formal rescaling of matrices. -/
-theorem map_laurentSeries_map_rescale {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
-    (q : 𝕜ˣ) (M : Matrix ι ι (meromorphicGerms 𝕜 0)) :
-    (M.map (rescale q)).map (laurentSeries 0) =
-      (M.map (laurentSeries 0)).map (LaurentSeries.rescale q) :=
-  Matrix.ext fun i j ↦ laurentSeries_rescale q (M i j)
-
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
 
 local notation "K" => meromorphicGerms 𝕜 0
