@@ -51,16 +51,32 @@ namespace TauCeti.ConstantDifferenceSystem
 open meromorphicGerms
 open MatrixDifferenceSystem (ofConstant realization)
 
-private theorem matrixOfLaurentCoeffs_horizontal {m n : ℕ} {q : ℂˣ}
-    (A : GL (Fin m) ℂ) (B : GL (Fin n) ℂ) (F : ℤ →₀ Matrix (Fin n) (Fin m) ℂ)
-    (hF : ∀ k : ℤ, ((q ^ k : ℂˣ) : ℂ) • (F k * A.val) = B.val * F k) :
-    (matrixOfLaurentCoeffs F).map (meromorphicGerms.rescale q) * A.val.map (algebraMap ℂ _) =
-      B.val.map (algebraMap ℂ _) * matrixOfLaurentCoeffs F :=
-  (horizontal_iff_forall_meromorphicLaurentCoeff q A.val B.val _).mpr fun k ↦ by
-    rw [meromorphicLaurentCoeff_matrixOfLaurentCoeffs, ← Units.val_zpow_eq_zpow_val]
-    exact hF k
+section LaurentHom
 
--- The dependent type of the map projection below reduces to a linear map on finite tuples.
+variable {q : ℂˣ} {A B C : ConstantDifferenceSystem q}
+
+/-- Interpret a Laurent intertwiner as a morphism of matrix difference systems. -/
+def laurentHom (f : A ⟶ B) : ofConstant q A.matrix ⟶ ofConstant q B.matrix :=
+  MatrixDifferenceSystem.homMk (matrixOfLaurentCoeffs f.val)
+    ((mem_horizontalSubmodule q A.matrix.val B.matrix.val _).mp
+      (matrixOfLaurentCoeffs_mem_horizontalSubmodule f.property))
+
+@[simp] theorem laurentHom_val (f : A ⟶ B) : (laurentHom f).val = matrixOfLaurentCoeffs f.val :=
+  MatrixDifferenceSystem.homMk_val _ _
+
+@[simp] theorem laurentHom_id (A : ConstantDifferenceSystem q) :
+    laurentHom (𝟙 A) = 𝟙 (ofConstant q A.matrix) :=
+  MatrixDifferenceSystem.hom_ext <| (laurentHom_val _).trans <|
+    (congrArg matrixOfLaurentCoeffs (id_val A)).trans matrixOfLaurentCoeffs_single_zero_one
+
+@[simp] theorem laurentHom_comp (f : A ⟶ B) (g : B ⟶ C) :
+    laurentHom (f ≫ g) = laurentHom f ≫ laurentHom g :=
+  MatrixDifferenceSystem.hom_ext <| (laurentHom_val _).trans <|
+    (matrixOfLaurentCoeffs_laurentMatrixMul g.val f.val).trans <| congrArg₂ (· * ·)
+      (laurentHom_val g).symm (laurentHom_val f).symm
+
+end LaurentHom
+
 /-- The realization functor from constant `q`-difference systems with Laurent morphisms to the
 full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
 @[expose] def toRegularSingular (q : ℂˣ) :
@@ -68,36 +84,18 @@ full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
   obj A := ⟨(ofConstant q A.matrix).toFrobeniusModule,
     FrobeniusModuleCat.isRegularSingular_iff.mpr
       (MatrixDifferenceSystem.isRegularSingular_ofConstant q A.matrix)⟩
-  map {A B} f := ObjectProperty.homMk
-    ((realization (rescale q).toRingEquiv.toRingHom).map
-      (MatrixDifferenceSystem.homMk (A := ofConstant q A.matrix) (B := ofConstant q B.matrix)
-        (matrixOfLaurentCoeffs f.val)
-        (by exact matrixOfLaurentCoeffs_horizontal A.matrix B.matrix f.val f.property)))
-  map_id A := ObjectProperty.hom_ext _ <| by
-    have h : MatrixDifferenceSystem.homMk (A := ofConstant q A.matrix) (B := ofConstant q A.matrix)
-        (matrixOfLaurentCoeffs (𝟙 A : A ⟶ A).val)
-        (matrixOfLaurentCoeffs_horizontal A.matrix A.matrix (Subtype.val (𝟙 A))
-          (Subtype.property (𝟙 A))) = 𝟙 (ofConstant q A.matrix) :=
-      MatrixDifferenceSystem.hom_ext <| (MatrixDifferenceSystem.homMk_val _ _).trans <|
-        (congrArg matrixOfLaurentCoeffs (id_val A)).trans matrixOfLaurentCoeffs_single_zero_one
-    exact (congrArg (realization (rescale q).toRingEquiv.toRingHom).map h).trans
+  map f := ObjectProperty.homMk
+    ((realization (rescale q).toRingEquiv.toRingHom).map (laurentHom f))
+  map_id A := ObjectProperty.hom_ext _ <|
+    (congrArg (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom_id A)).trans
       ((realization (rescale q).toRingEquiv.toRingHom).map_id (ofConstant q A.matrix))
-  map_comp {A B C} f g := ObjectProperty.hom_ext _ <| by
-    let φ := MatrixDifferenceSystem.homMk (A := ofConstant q A.matrix) (B := ofConstant q B.matrix)
-      (matrixOfLaurentCoeffs f.val) (matrixOfLaurentCoeffs_horizontal _ _ f.val f.property)
-    let ψ := MatrixDifferenceSystem.homMk (A := ofConstant q B.matrix) (B := ofConstant q C.matrix)
-      (matrixOfLaurentCoeffs g.val) (matrixOfLaurentCoeffs_horizontal _ _ g.val g.property)
-    have h : MatrixDifferenceSystem.homMk (A := ofConstant q A.matrix) (B := ofConstant q C.matrix)
-        (matrixOfLaurentCoeffs (f ≫ g).val)
-        (matrixOfLaurentCoeffs_horizontal _ _ (f ≫ g).val (f ≫ g).property) = φ ≫ ψ :=
-      MatrixDifferenceSystem.hom_ext <| (MatrixDifferenceSystem.homMk_val _ _).trans <|
-        (matrixOfLaurentCoeffs_laurentMatrixMul g.val f.val).trans <| congrArg₂ (· * ·)
-          (MatrixDifferenceSystem.homMk_val (A := ofConstant q B.matrix)
-            (B := ofConstant q C.matrix) (matrixOfLaurentCoeffs g.val) _).symm
-          (MatrixDifferenceSystem.homMk_val (A := ofConstant q A.matrix)
-            (B := ofConstant q B.matrix) (matrixOfLaurentCoeffs f.val) _).symm
-    exact (congrArg (realization (rescale q).toRingEquiv.toRingHom).map h).trans
-      ((realization (rescale q).toRingEquiv.toRingHom).map_comp φ ψ)
+  map_comp f g := ObjectProperty.hom_ext _ <|
+    (congrArg (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom_comp f g)).trans
+      ((realization (rescale q).toRingEquiv.toRingHom).map_comp (laurentHom f) (laurentHom g))
+
+theorem toRegularSingular_map {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
+    ((toRegularSingular q).map f).hom =
+      (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom f) := (rfl)
 
 @[simp] theorem toRegularSingular_obj_obj (q : ℂˣ) (A : ConstantDifferenceSystem q) :
     ((toRegularSingular q).obj A).obj =
@@ -107,13 +105,8 @@ full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
     {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
     ((toRegularSingular q).map f).hom.hom.f.hom =
       (matrixOfLaurentCoeffs f.val).mulVecLin :=
-  (MatrixDifferenceSystem.realization_map_hom_f_hom
-    (MatrixDifferenceSystem.homMk
-      (A := MatrixDifferenceSystem.ofConstant q A.matrix)
-      (B := MatrixDifferenceSystem.ofConstant q B.matrix)
-      (matrixOfLaurentCoeffs f.val)
-      (matrixOfLaurentCoeffs_horizontal A.matrix B.matrix f.val f.property))).trans
-    (congrArg Matrix.mulVecLin (MatrixDifferenceSystem.homMk_val _ _))
+  (MatrixDifferenceSystem.realization_map_hom_f_hom (laurentHom f)).trans
+    (congrArg Matrix.mulVecLin (laurentHom_val f))
 
 instance (q : ℂˣ) : (toRegularSingular q).Additive where
   map_add {A B f g} := by
@@ -139,7 +132,7 @@ instance (q : ℂˣ) : (toRegularSingular q).Faithful where
     exact hom_ext (matrixOfLaurentCoeffs_injective hm)
 
 /-- When `q` has infinite multiplicative order, `toRegularSingular q` is full. -/
-theorem toRegularSingular_full (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
+theorem full_toRegularSingular (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
     (toRegularSingular q).Full where
   map_surjective {A B} g := by
     let e := MatrixDifferenceSystem.realizationHomEquiv
@@ -150,27 +143,19 @@ theorem toRegularSingular_full (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
         B.matrix.val.map (algebraMap ℂ _) * H := (e g.hom).property
     let F := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
       ⟨H, (mem_horizontalSubmodule q A.matrix.val B.matrix.val H).mpr hH⟩
-    have hFlaw : ∀ k : ℤ, ((q ^ k : ℂˣ) : ℂ) • (F.val k * A.matrix.val) = B.matrix.val * F.val k :=
-      fun k ↦ by
-        rw [Units.val_zpow_eq_zpow_val]
-        exact (mem_horizontalLaurentSubmodule q A.matrix.val B.matrix.val F.val).mp F.property k
-    refine ⟨homMk F.val hFlaw, ObjectProperty.hom_ext _ ?_⟩
-    have hmat : MatrixDifferenceSystem.homMk
-        (A := ofConstant q A.matrix) (B := ofConstant q B.matrix)
-        (matrixOfLaurentCoeffs (homMk F.val hFlaw).val)
-        (matrixOfLaurentCoeffs_horizontal _ _ (homMk F.val hFlaw).val
-          (homMk F.val hFlaw).property) = e g.hom := by
+    refine ⟨homMk F.val F.property, ObjectProperty.hom_ext _ ?_⟩
+    have hmat : laurentHom (homMk (A := A) (B := B) F.val F.property) = e g.hom := by
       let eqv := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
       have hs := horizontalLaurentEquiv_symm_val q hq A.matrix.val A.matrix.isUnit B.matrix.val F
-      exact MatrixDifferenceSystem.hom_ext <| (MatrixDifferenceSystem.homMk_val _ _).trans <|
-        (congrArg matrixOfLaurentCoeffs (homMk_val F.val hFlaw)).trans <| hs.symm.trans <|
+      exact MatrixDifferenceSystem.hom_ext <| (laurentHom_val _).trans <|
+        (congrArg matrixOfLaurentCoeffs (homMk_val F.val F.property)).trans <| hs.symm.trans <|
           congrArg Subtype.val (eqv.symm_apply_apply ⟨H, (mem_horizontalSubmodule q _ _ H).mpr hH⟩)
     exact (congrArg
       (MatrixDifferenceSystem.realization (meromorphicGerms.rescale q).toRingEquiv.toRingHom).map
       hmat).trans (e.symm_apply_apply g.hom)
 
 /-- For `‖q‖ < 1`, `toRegularSingular q` is essentially surjective by constant reduction. -/
-theorem toRegularSingular_essSurj (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
+theorem essSurj_toRegularSingular (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     (toRegularSingular q).EssSurj where
   mem_essImage M := by
     obtain ⟨n, C, _, ⟨e⟩⟩ := FrobeniusModuleCat.exists_iso_ofConstant_of_isRegularSingular hq
@@ -178,17 +163,17 @@ theorem toRegularSingular_essSurj (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     exact ⟨⟨n, C⟩, ⟨ObjectProperty.isoMk _ e.symm⟩⟩
 
 /-- For `‖q‖ < 1`, the realization functor `toRegularSingular q` is an equivalence. -/
-theorem toRegularSingular_isEquivalence (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
+theorem isEquivalence_toRegularSingular (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     (toRegularSingular q).IsEquivalence :=
-  haveI := toRegularSingular_full q (Units.not_isOfFinOrder_of_norm_ne_one hq.ne)
-  haveI := toRegularSingular_essSurj q hq
+  haveI := full_toRegularSingular q (Units.not_isOfFinOrder_of_norm_ne_one hq.ne)
+  haveI := essSurj_toRegularSingular q hq
   {}
 
 /-- The equivalence between constant `q`-difference systems with Laurent morphisms and regular
 singular `q`-difference modules over `ℂ({z})` for `‖q‖ < 1`. -/
 def regularSingularEquivalence (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     ConstantDifferenceSystem q ≌ (FrobeniusModuleCat.isRegularSingular q).FullSubcategory :=
-  letI := toRegularSingular_isEquivalence q hq
+  letI := isEquivalence_toRegularSingular q hq
   (toRegularSingular q).asEquivalence
 
 @[simp] theorem regularSingularEquivalence_functor (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
@@ -198,7 +183,7 @@ def regularSingularEquivalence (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
 `q`-difference modules when `‖q‖ < 1`. -/
 @[instance_reducible] def abelianOfNormLtOne (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     Abelian (ConstantDifferenceSystem q) := by
-  letI := toRegularSingular_isEquivalence q hq
+  letI := isEquivalence_toRegularSingular q hq
   haveI : HasFiniteProducts (ConstantDifferenceSystem q) :=
     ⟨fun _ ↦ Adjunction.hasLimitsOfShape_of_equivalence (toRegularSingular q)⟩
   exact abelianOfEquivalence (toRegularSingular q)
@@ -209,7 +194,7 @@ theorem shortExact_map_toRegularSingular_iff (q : ℂˣ) (hq : ‖(q : ℂ)‖ <
     letI := abelianOfNormLtOne q hq
     (S.map (toRegularSingular q)).ShortExact ↔ S.ShortExact := by
   let := abelianOfNormLtOne q hq
-  let := toRegularSingular_isEquivalence q hq
+  let := isEquivalence_toRegularSingular q hq
   exact ShortExact.shortExact_map_iff (toRegularSingular q)
 
 /-- Realizing constant systems as `q`-difference modules preserves and reflects short exact
@@ -220,7 +205,7 @@ theorem shortExact_map_toRegularSingular_comp_ι_iff (q : ℂˣ) (hq : ‖(q : �
     (S.map (toRegularSingular q ⋙ (FrobeniusModuleCat.isRegularSingular q).ι)).ShortExact ↔
       S.ShortExact := by
   let := abelianOfNormLtOne q hq
-  let := toRegularSingular_isEquivalence q hq
+  let := isEquivalence_toRegularSingular q hq
   exact ShortExact.shortExact_map_iff
     (toRegularSingular q ⋙ (FrobeniusModuleCat.isRegularSingular q).ι)
 

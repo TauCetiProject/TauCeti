@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Finsupp.SMulWithZero
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Convolution of finitely supported Laurent families
@@ -109,6 +111,23 @@ theorem laurentConv_assoc {M' N' : Type*} [AddCommMonoid M'] [AddCommMonoid N']
       | zero => simp
       | add H₁ H₂ h₁ h₂ => simp only [laurentConv_add, h₁, h₂]
       | single k c => simp [h, add_assoc]
+
+/-- A scalar can be pulled out of the first input of a compatible convolution. -/
+theorem smul_laurentConv {α : Type*} [Monoid α] [DistribMulAction α M] [DistribMulAction α P]
+    (f : M →+ N →+ P) (c : α) (h : ∀ a b, f (c • a) b = c • f a b)
+    (F : ℤ →₀ M) (G : ℤ →₀ N) : laurentConv f (c • F) G = c • laurentConv f F G := by
+  ext k
+  rw [laurentConv_apply, smul_apply, laurentConv_apply, Finset.smul_sum]
+  refine (Finset.sum_subset support_smul fun d _ hd ↦ ?_).trans ?_
+  · rw [notMem_support_iff.mp hd, map_zero, AddMonoidHom.zero_apply]
+  · exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_apply, h]
+
+/-- A scalar can be pulled out of the second input of a compatible convolution. -/
+theorem laurentConv_smul {α : Type*} [Monoid α] [DistribMulAction α N] [DistribMulAction α P]
+    (f : M →+ N →+ P) (c : α) (h : ∀ a b, f a (c • b) = c • f a b)
+    (F : ℤ →₀ M) (G : ℤ →₀ N) : laurentConv f F (c • G) = c • laurentConv f F G := by
+  ext k
+  simp only [laurentConv_apply, smul_apply, Finset.smul_sum, h]
 
 end Conv
 

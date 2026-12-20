@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.SMulWithZero
+public import Mathlib.Data.Finsupp.SMul
+public import Mathlib.LinearAlgebra.Matrix.Module
+public import Mathlib.Algebra.Module.Submodule.Defs
 public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
 
@@ -99,20 +102,41 @@ theorem smul_laurentMatrixMul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintyp
     [Monoid α] [DistribMulAction α R] [IsScalarTower α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
     (c • F).laurentMatrixMul G = c • F.laurentMatrixMul G := by
-  ext k i j
-  simp only [laurentMatrixMul_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
-    Finset.smul_sum]
-  refine (Finset.sum_subset Finsupp.support_smul fun d _ hd₂ ↦ ?_).trans ?_
-  · rw [← smul_apply, Finsupp.notMem_support_iff.mp hd₂, Matrix.zero_mul, Matrix.zero_apply]
-  · exact Finset.sum_congr rfl fun d _ ↦ by simp [Matrix.smul_mul]
+  rw [laurentMatrixMul_eq_laurentConv, laurentMatrixMul_eq_laurentConv]
+  exact smul_laurentConv _ c (fun a b ↦ by simp only [Matrix.mulAddMonoidHom_apply,
+    Matrix.smul_mul]) F G
 
 /-- Right scalar multiplication commutes with Laurent matrix convolution. -/
 theorem laurentMatrixMul_smul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
     [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
     F.laurentMatrixMul (c • G) = c • F.laurentMatrixMul G := by
-  ext k i j
-  simp only [laurentMatrixMul_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
-    Finset.smul_sum, Matrix.mul_smul]
+  rw [laurentMatrixMul_eq_laurentConv, laurentMatrixMul_eq_laurentConv]
+  exact laurentConv_smul _ c (fun a b ↦ by simp only [Matrix.mulAddMonoidHom_apply,
+    Matrix.mul_smul]) F G
 
 end Finsupp
+
+namespace TauCeti
+
+variable {K m n : Type*} [CommSemiring K] [Fintype m] [Fintype n]
+
+/-- The submodule of finitely supported coefficients that intertwine the constant systems
+`A` and `B` in each degree. -/
+@[expose] def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
+    Submodule K (ℤ →₀ Matrix m n K) where
+  carrier := {F | ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A) = B * F k}
+  zero_mem' := by simp
+  add_mem' {F G} hF hG k := by
+    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
+  smul_mem' c F hF k := by
+    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
+      smul_comm (((q ^ k : Kˣ) : K)) c, hF k]
+
+/-- Membership in the Laurent submodule is the intertwining equation in every degree. -/
+@[simp] theorem mem_horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K)
+    (F : ℤ →₀ Matrix m n K) :
+    F ∈ horizontalLaurentSubmodule q A B ↔
+      ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A) = B * F k := (Iff.rfl)
+
+end TauCeti

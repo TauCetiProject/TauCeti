@@ -10,8 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Fin
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.LaurentReindex
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Basic
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Reindex
 import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
@@ -55,33 +55,17 @@ namespace ConstantDifferenceSystem
 
 variable {K : Type u} [CommRing K] {q : Kˣ}
 
-open Matrix.Laurent
+open Finsupp
 
 section Category
 
 /-- The `K`-submodule of finitely supported Laurent intertwiners from `A` to `B`. -/
--- The additive and linear instances use the submodule structure on the intertwiner subtype.
-@[expose] def homSubmodule (A B : ConstantDifferenceSystem q) :
-    Submodule K (ℤ →₀ Matrix (Fin B.size) (Fin A.size) K) where
-  carrier := {F | ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A.matrix.val) = B.matrix.val * F k}
-  zero_mem' := by simp
-  add_mem' {F G} hF hG k := by
-    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
-  smul_mem' c F hF k := by
-    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
-      smul_comm ((q ^ k : Kˣ) : K) c, hF k]
-
-
-@[simp]
-theorem mem_homSubmodule {A B : ConstantDifferenceSystem q}
-    {F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) K} :
-    F ∈ homSubmodule A B ↔
-      ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A.matrix.val) = B.matrix.val * F k := Iff.rfl
+abbrev homSubmodule (A B : ConstantDifferenceSystem q) :=
+  horizontalLaurentSubmodule q A.matrix.val B.matrix.val
 
 /-- Laurent polynomial intertwiners from `A` to `B`. -/
 abbrev Hom (A B : ConstantDifferenceSystem q) :=
-  {F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) K //
-    ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A.matrix.val) = B.matrix.val * F k}
+  ↥(homSubmodule A B)
 
 instance : Category (ConstantDifferenceSystem q) where
   Hom := Hom
@@ -172,10 +156,11 @@ def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size
     (h : B.matrix = GeneralLinearGroup.reindex K e A.matrix) : A ≅ B where
   hom := ofConstHom ((1 : Matrix (Fin A.size) (Fin A.size) K).submatrix e.symm id) (by
     rw [h, GeneralLinearGroup.reindex_apply]
-    exact perm_mul_eq_reindex_mul_perm e e A.matrix.val)
+    exact submatrix_one_mul_eq_reindex_mul_submatrix_one e e A.matrix.val)
   inv := ofConstHom ((1 : Matrix (Fin B.size) (Fin B.size) K).submatrix e id) (by
     rw [h, GeneralLinearGroup.reindex_apply]
-    have h1 := perm_mul_eq_reindex_mul_perm e.symm e.symm (Matrix.reindex e e A.matrix.val)
+    have h1 := submatrix_one_mul_eq_reindex_mul_submatrix_one e.symm e.symm
+      (Matrix.reindex e e A.matrix.val)
     simpa [Matrix.reindex_apply] using h1)
   hom_inv_id := by rw [ofConstHom_comp]; exact hom_ext (by simp)
   inv_hom_id := by rw [ofConstHom_comp]; exact hom_ext (by simp)
@@ -316,23 +301,23 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
 
 private theorem tensorHom_id_id (A B : ConstantDifferenceSystem q) :
     tensorHom (𝟙 A) (𝟙 B) = 𝟙 (tensorObj A B) :=
-  hom_ext (mapRange_reindex_single_one A.size B.size)
+  hom_ext (mapFlat_single_one_laurentKronecker_single_one A.size B.size)
 
 private theorem perm_comm_sq (m n : ℕ) :
     (perm (K := K) (finMulCommEquiv : Fin (n * m) ≃ Fin (m * n))).laurentMatrixMul
       (perm (K := K) (finMulCommEquiv : Fin (m * n) ≃ Fin (n * m))) =
       Finsupp.single (0 : ℤ) (1 : Matrix (Fin (m * n)) (Fin (m * n)) K) := by
-  rw [perm_single_mul, perm]
+  rw [perm_laurentMatrixMul_perm, perm]
   refine congrArg (Finsupp.single 0) (Matrix.ext fun i j ↦ ?_)
   obtain ⟨⟨a, b⟩, rfl⟩ := finProdFinEquiv.surjective i
   simp [Matrix.submatrix_apply, Matrix.one_apply,
     TauCeti.finMulCommEquiv_symm, Fin.finMulCommEquiv_finProdFinEquiv]
 
 private theorem triangle_aux (a b : ℕ) :
-    (perm (K := K) (flatProd (Equiv.refl (Fin a)) (finCongr (Nat.one_mul b)))).laurentMatrixMul
+    (perm (K := K) (Fin.flatProd (Equiv.refl (Fin a)) (finCongr (Nat.one_mul b)))).laurentMatrixMul
       (perm (K := K) (finCongr (Nat.mul_assoc a 1 b))) =
-      perm (flatProd (finCongr (Nat.mul_one a)) (Equiv.refl (Fin b))) := by
-  rw [perm_single_mul]
+      perm (Fin.flatProd (finCongr (Nat.mul_one a)) (Equiv.refl (Fin b))) := by
+  rw [perm_laurentMatrixMul_perm]
   refine congrArg perm (Equiv.ext fun x ↦ ?_)
   obtain ⟨⟨p, q⟩, rfl⟩ := finProdFinEquiv.surjective x
   obtain ⟨⟨p', u⟩, rfl⟩ := finProdFinEquiv.surjective p
@@ -341,65 +326,78 @@ private theorem triangle_aux (a b : ℕ) :
     ext; simp [finProdFinEquiv_apply_val]
   have h2 : Fin.cast (Nat.mul_one a) (finProdFinEquiv (p', (0 : Fin 1))) = p' := by
     ext; simp [finProdFinEquiv_apply_val]
-  simp [flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv, h1, h2]
+  simp [Fin.flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv, h1, h2]
 
 private theorem pentagon_aux (w x y z : ℕ) :
     let a1 : Fin (w * x * y * z) ≃ Fin (w * (x * y) * z) :=
-      flatProd (finCongr (Nat.mul_assoc w x y)) (Equiv.refl (Fin z))
+      Fin.flatProd (finCongr (Nat.mul_assoc w x y)) (Equiv.refl (Fin z))
     let a2 : Fin (w * (x * y) * z) ≃ Fin (w * (x * y * z)) :=
       finCongr (Nat.mul_assoc w (x * y) z)
     let a3 : Fin (w * (x * y * z)) ≃ Fin (w * (x * (y * z))) :=
-      flatProd (Equiv.refl (Fin w)) (finCongr (Nat.mul_assoc x y z))
+      Fin.flatProd (Equiv.refl (Fin w)) (finCongr (Nat.mul_assoc x y z))
     ((perm (K := K) a3).laurentMatrixMul (perm a2)).laurentMatrixMul (perm a1) =
       (perm (K := K) (finCongr (Nat.mul_assoc w x (y * z)))).laurentMatrixMul
         (perm (finCongr (Nat.mul_assoc (w * x) y z))) := by
-  intro a1 a2 a3; rw [perm_single_mul, perm_single_mul, perm_single_mul]
+  intro a1 a2 a3
+  rw [perm_laurentMatrixMul_perm, perm_laurentMatrixMul_perm, perm_laurentMatrixMul_perm]
   refine congrArg perm (Equiv.ext fun t ↦ ?_)
   obtain ⟨⟨wxy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
   obtain ⟨⟨wx, y'⟩, rfl⟩ := finProdFinEquiv.surjective wxy
   obtain ⟨⟨w', x'⟩, rfl⟩ := finProdFinEquiv.surjective wx
-  simp [a1, a2, a3, flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv]
+  simp [a1, a2, a3, Fin.flatProd, Equiv.trans_apply, finCongr_apply,
+    Fin.cast_mul_assoc_finProdFinEquiv]
 
 private theorem hexagon_forward_aux (x y z : ℕ) :
     let b1 : Fin (x * y * z) ≃ Fin (y * x * z) :=
-      flatProd (finMulCommEquiv : Fin (x * y) ≃ Fin (y * x)) (Equiv.refl (Fin z))
+      Fin.flatProd (finMulCommEquiv : Fin (x * y) ≃ Fin (y * x)) (Equiv.refl (Fin z))
     let b2 : Fin (y * (x * z)) ≃ Fin (y * (z * x)) :=
-      flatProd (Equiv.refl (Fin y)) (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x))
+      Fin.flatProd (Equiv.refl (Fin y)) (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x))
     ((perm (K := K) (finCongr (Nat.mul_assoc y z x))).laurentMatrixMul
         (perm (finMulCommEquiv : Fin (x * (y * z)) ≃ Fin (y * z * x)))).laurentMatrixMul
       (perm (finCongr (Nat.mul_assoc x y z))) =
       ((perm (K := K) b2).laurentMatrixMul
           (perm (finCongr (Nat.mul_assoc y x z)))).laurentMatrixMul (perm b1) := by
-  intro b1 b2; rw [perm_single_mul, perm_single_mul, perm_single_mul, perm_single_mul]
+  intro b1 b2
+  rw [perm_laurentMatrixMul_perm, perm_laurentMatrixMul_perm,
+    perm_laurentMatrixMul_perm, perm_laurentMatrixMul_perm]
   refine congrArg perm (Equiv.ext fun t ↦ ?_)
   obtain ⟨⟨xy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
   obtain ⟨⟨x', y'⟩, rfl⟩ := finProdFinEquiv.surjective xy
-  simp [b1, b2, flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv,
+  simp [b1, b2, Fin.flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv,
     Fin.finMulCommEquiv_finProdFinEquiv]
 
 private theorem hexagon_reverse_aux (x y z : ℕ) :
     let c1 : Fin (x * (y * z)) ≃ Fin (x * (z * y)) :=
-      flatProd (Equiv.refl (Fin x)) (finMulCommEquiv : Fin (y * z) ≃ Fin (z * y))
+      Fin.flatProd (Equiv.refl (Fin x)) (finMulCommEquiv : Fin (y * z) ≃ Fin (z * y))
     let c2 : Fin (x * z * y) ≃ Fin (z * x * y) :=
-      flatProd (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x)) (Equiv.refl (Fin y))
+      Fin.flatProd (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x)) (Equiv.refl (Fin y))
     ((perm (K := K) (finCongr (Nat.mul_assoc z x y)).symm).laurentMatrixMul
         (perm (finMulCommEquiv : Fin (x * y * z) ≃ Fin (z * (x * y))))).laurentMatrixMul
       (perm (finCongr (Nat.mul_assoc x y z)).symm) =
       ((perm (K := K) c2).laurentMatrixMul
           (perm (finCongr (Nat.mul_assoc x z y)).symm)).laurentMatrixMul (perm c1) := by
-  intro c1 c2; rw [perm_single_mul, perm_single_mul, perm_single_mul, perm_single_mul]
+  intro c1 c2
+  rw [perm_laurentMatrixMul_perm, perm_laurentMatrixMul_perm,
+    perm_laurentMatrixMul_perm, perm_laurentMatrixMul_perm]
   refine congrArg perm (Equiv.ext fun t ↦ ?_)
   obtain ⟨⟨x', yz⟩, rfl⟩ := finProdFinEquiv.surjective t
   obtain ⟨⟨y', z'⟩, rfl⟩ := finProdFinEquiv.surjective yz
-  simp [c1, c2, flatProd, Equiv.trans_apply, finCongr_apply,
+  simp [c1, c2, Fin.flatProd, Equiv.trans_apply, finCongr_apply,
     Fin.cast_mul_assoc_symm_finProdFinEquiv, Fin.finMulCommEquiv_finProdFinEquiv]
+
+theorem whiskerRight_eq_tensorHom {A B : ConstantDifferenceSystem q} (f : A ⟶ B)
+    (C : ConstantDifferenceSystem q) : f ▷ C = tensorHom f (𝟙 C) := (rfl)
+
+theorem whiskerLeft_eq_tensorHom (A : ConstantDifferenceSystem q)
+    {B C : ConstantDifferenceSystem q} (g : B ⟶ C) : A ◁ g = tensorHom (𝟙 A) g := (rfl)
+
+theorem tensorHom_eq {A B C D : ConstantDifferenceSystem q} (f : A ⟶ B) (g : C ⟶ D) :
+    f ⊗ₘ g = tensorHom f g := (rfl)
 
 instance : MonoidalCategory (ConstantDifferenceSystem q) where
   tensorHom_def _ _ := by
-    rw [show ∀ {X₁ Y₁ X₂ Y₂ : ConstantDifferenceSystem q} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂),
-      (f ▷ X₂) ≫ (Y₁ ◁ g) = tensorHom f (𝟙 X₂) ≫ tensorHom (𝟙 Y₁) g from fun _ _ ↦ rfl,
-      tensorHom_comp_eq, Category.comp_id, Category.id_comp]
-    rfl
+    rw [whiskerRight_eq_tensorHom, whiskerLeft_eq_tensorHom, tensorHom_comp_eq,
+      Category.comp_id, Category.id_comp, tensorHom_eq]
   id_tensorHom_id _ _ := by exact tensorHom_id_id _ _
   tensorHom_comp_tensorHom _ _ _ _ := by exact tensorHom_comp_eq _ _ _ _
   whiskerLeft_id _ _ := by exact tensorHom_id_id _ _
@@ -424,17 +422,17 @@ instance : MonoidalCategory (ConstantDifferenceSystem q) where
       (mapRange_reindex_single_kronecker_right f.val)
   triangle A B := by
     apply hom_ext
-    have hL := reindex_single_perm_kronecker (K := K) (Equiv.refl (Fin A.size))
+    have hL := mapFlat_perm_laurentKronecker_perm (K := K) (Equiv.refl (Fin A.size))
       (finCongr (Nat.one_mul B.size))
-    have hR := reindex_single_perm_kronecker (K := K) (finCongr (Nat.mul_one A.size))
+    have hR := mapFlat_perm_laurentKronecker_perm (K := K) (finCongr (Nat.mul_one A.size))
       (Equiv.refl (Fin B.size))
     exact (congrArg (fun F ↦ F.laurentMatrixMul (perm (finCongr (Nat.mul_assoc A.size 1 B.size))))
       hL).trans ((triangle_aux A.size B.size).trans hR.symm)
   pentagon W X Y Z := by
     apply hom_ext
-    have h1 := reindex_single_perm_kronecker (K := K)
+    have h1 := mapFlat_perm_laurentKronecker_perm (K := K)
       (finCongr (Nat.mul_assoc W.size X.size Y.size)) (Equiv.refl (Fin Z.size))
-    have h2 := reindex_single_perm_kronecker (K := K) (Equiv.refl (Fin W.size))
+    have h2 := mapFlat_perm_laurentKronecker_perm (K := K) (Equiv.refl (Fin W.size))
       (finCongr (Nat.mul_assoc X.size Y.size Z.size))
     let hM := perm (K := K) (finCongr (Nat.mul_assoc W.size (X.size * Y.size) Z.size))
     exact (congrArg₂ Finsupp.laurentMatrixMul
@@ -456,18 +454,18 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
       (mapRange_reindex_kronecker_comm f.val (Subtype.val (𝟙 Y)))
   hexagon_forward X Y Z := by
     apply hom_ext
-    have h1 := reindex_single_perm_kronecker (K := K)
+    have h1 := mapFlat_perm_laurentKronecker_perm (K := K)
       (finMulCommEquiv : Fin (X.size * Y.size) ≃ Fin (Y.size * X.size)) (Equiv.refl (Fin Z.size))
-    have h2 := reindex_single_perm_kronecker (K := K) (Equiv.refl (Fin Y.size))
+    have h2 := mapFlat_perm_laurentKronecker_perm (K := K) (Equiv.refl (Fin Y.size))
       (finMulCommEquiv : Fin (X.size * Z.size) ≃ Fin (Z.size * X.size))
     let hM := perm (K := K) (finCongr (Nat.mul_assoc Y.size X.size Z.size))
     exact (hexagon_forward_aux X.size Y.size Z.size).trans
       (congrArg₂ Finsupp.laurentMatrixMul (congrArg (fun F ↦ F.laurentMatrixMul hM) h2) h1).symm
   hexagon_reverse X Y Z := by
     apply hom_ext
-    have h1 := reindex_single_perm_kronecker (K := K) (Equiv.refl (Fin X.size))
+    have h1 := mapFlat_perm_laurentKronecker_perm (K := K) (Equiv.refl (Fin X.size))
       (finMulCommEquiv : Fin (Y.size * Z.size) ≃ Fin (Z.size * Y.size))
-    have h2 := reindex_single_perm_kronecker (K := K)
+    have h2 := mapFlat_perm_laurentKronecker_perm (K := K)
       (finMulCommEquiv : Fin (X.size * Z.size) ≃ Fin (Z.size * X.size)) (Equiv.refl (Fin Y.size))
     let hM := perm (K := K) (finCongr (Nat.mul_assoc X.size Z.size Y.size)).symm
     exact (hexagon_reverse_aux X.size Y.size Z.size).trans
@@ -477,6 +475,11 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
     (β_ A B).hom.val = Finsupp.single (0 : ℤ)
       ((1 : Matrix (Fin (A.size * B.size)) (Fin (A.size * B.size)) K).submatrix
         (finMulCommEquiv : Fin (A.size * B.size) ≃ Fin (B.size * A.size)).symm id) := (rfl)
+
+@[simp] theorem braiding_inv_val (A B : ConstantDifferenceSystem q) :
+    (β_ A B).inv.val = Finsupp.single (0 : ℤ)
+      ((1 : Matrix (Fin (B.size * A.size)) (Fin (B.size * A.size)) K).submatrix
+        (finMulCommEquiv : Fin (A.size * B.size) ≃ Fin (B.size * A.size)) id) := (rfl)
 
 instance : SymmetricCategory (ConstantDifferenceSystem q) where
   symmetry A B := by exact hom_ext (perm_comm_sq A.size B.size)

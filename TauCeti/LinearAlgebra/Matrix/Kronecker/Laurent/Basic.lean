@@ -81,24 +81,21 @@ theorem smul_laurentKronecker {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
     [Monoid α] [DistribMulAction α R] [IsScalarTower α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
     (c • F).laurentKronecker G = c • F.laurentKronecker G := by
-  ext k ⟨i, i'⟩ ⟨j, j'⟩
-  simp only [laurentKronecker_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
-    Finset.smul_sum]
-  refine (Finset.sum_subset Finsupp.support_smul fun d _ hd₂ ↦ ?_).trans ?_
-  · rw [← smul_apply, Finsupp.notMem_support_iff.mp hd₂, Matrix.zero_kronecker, Matrix.zero_apply]
-  · exact Finset.sum_congr rfl fun d _ ↦ by simp [smul_mul_assoc]
+  rw [laurentKronecker_eq_laurentConv, laurentKronecker_eq_laurentConv]
+  exact smul_laurentConv _ c (fun a b ↦ by simp only [Matrix.kroneckerAddMonoidHom_apply,
+    Matrix.smul_kronecker]) F G
 
 /-- Right scalar multiplication commutes with the Laurent Kronecker product. -/
 theorem laurentKronecker_smul {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
     [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
     F.laurentKronecker (c • G) = c • F.laurentKronecker G := by
-  ext k ⟨i, i'⟩ ⟨j, j'⟩
-  simp only [laurentKronecker_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
-    Finset.smul_sum, Matrix.kronecker_smul]
+  rw [laurentKronecker_eq_laurentConv, laurentKronecker_eq_laurentConv]
+  exact laurentConv_smul _ c (fun a b ↦ by simp only [Matrix.kroneckerAddMonoidHom_apply,
+    Matrix.kronecker_smul]) F G
 
 /-- Mixed-product law for Laurent matrix convolution and Laurent Kronecker product. -/
-theorem laurentMatrixMul_kronecker_laurentMatrixMul {m' n' l l' : Type*}
+theorem laurentMatrixMul_laurentKronecker_laurentMatrixMul {m' n' l l' : Type*}
     [CommSemiring R] [Fintype n] [Fintype n']
     (F₁ : ℤ →₀ Matrix m n R) (G₁ : ℤ →₀ Matrix m' n' R)
     (F₂ : ℤ →₀ Matrix n l R) (G₂ : ℤ →₀ Matrix n' l' R) :
