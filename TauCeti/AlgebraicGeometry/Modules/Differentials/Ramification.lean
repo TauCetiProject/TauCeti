@@ -623,19 +623,19 @@ end RiemannHurwitz
 
 /-! ### The stalks of the ramification ideal sheaf -/
 
-/-- **The stalk of the ramification ideal sheaf is the local Kähler different.** For `f : X ⟶ Y`
-locally of finite type over `Spec R` and a point `y` specified to equal `f x`, the stalk at `x` of
-`ramificationIdealSheaf R f` is the zeroth Fitting ideal of `Ω[𝒪_{X,x}⁄𝒪_{Y,y}]`, for the algebra
-structure `AlgebraicGeometry.Scheme.Hom.stalkAlgebraOfApplyEq` given by the stalk map. -/
-theorem stalkIdeal_ramificationIdealSheaf (R : Type u) [CommRing R] {X Y : Scheme.{u}}
-    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
-    [LocallyOfFiniteType f] {x : X} {y : Y} (h : f x = y) :
+/-- Produce the finiteness witness together with the stalk formula, so both public results
+share the same affine localization argument. -/
+private theorem exists_finite_stalkKaehlerDifferential_and_ramificationIdeal
+    (R : Type u) [CommRing R]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] [(cokernel (cotangentMap R f)).IsFiniteType]
+    {x : X} {y : Y} (h : f x = y) :
     letI := f.stalkAlgebraOfApplyEq h
-    haveI := f.essFiniteType_stalkAlgebraOfApplyEq x h
-    (ramificationIdealSheaf R f).stalkIdeal x =
-      fittingIdeal (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y] 0 := by
+    ∃ hfin : Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y],
+      letI := hfin
+      (ramificationIdealSheaf R f).stalkIdeal x =
+        fittingIdeal (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y] 0 := by
   let _ := f.stalkAlgebraOfApplyEq h
-  have := f.essFiniteType_stalkAlgebraOfApplyEq x h
   -- Affine neighbourhoods `V ∋ y` and `U ∋ x` with `U ≤ f⁻¹ V`, where the ramification ideal is
   -- `Fitt₀(Ω[Γ(X, U)⁄Γ(Y, V)])`.
   obtain ⟨V, hV, hyV, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
@@ -663,7 +663,10 @@ theorem stalkIdeal_ramificationIdealSheaf (R : Type u) [CommRing R] {X Y : Schem
     have := Scheme.Modules.finite_sections_of_isAffineOpen (cokernel (cotangentMap R f)) U hU
     Module.Finite.equiv (cotangentCokernelSectionsEquiv R f ⟨V, hV⟩ ⟨U, hU⟩ hUV).symm
   have : Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄A] :=
-    .equiv (KaehlerDifferential.equivOfFormallyUnramifiedBase A (Y.presheaf.stalk y) _).symm
+    .equiv (KaehlerDifferential.isBaseChange_of_formallyEtale A B (X.presheaf.stalk x)).equiv
+  have : Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y] :=
+    .equiv (KaehlerDifferential.equivOfFormallyUnramifiedBase A (Y.presheaf.stalk y) _)
+  refine ⟨inferInstance, ?_⟩
   -- Localize at `x`, then replace the base `Γ(Y, V)` by its localization `𝒪_{Y,y}`.
   rw [Scheme.IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
     ramificationIdealSheaf_ideal_eq_fittingIdeal_kaehlerDifferential R f ⟨V, hV⟩ ⟨U, hU⟩ hUV,
@@ -673,6 +676,29 @@ theorem stalkIdeal_ramificationIdealSheaf (R : Type u) [CommRing R] {X Y : Schem
       (X.presheaf.stalk x)).fittingIdeal_eq_map 0]
   -- The algebra `B → 𝒪_{X,x}` is the germ map (`TopCat.Presheaf.stalk_open_algebraMap`).
   rfl
+
+/-- A finite-type cotangent cokernel gives finite Kähler differentials on the local rings,
+with the algebra structure induced by the stalk map. -/
+theorem finite_kaehlerDifferential_stalkAlgebraOfApplyEq (R : Type u) [CommRing R]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] [(cokernel (cotangentMap R f)).IsFiniteType]
+    {x : X} {y : Y} (h : f x = y) :
+    letI := f.stalkAlgebraOfApplyEq h
+    Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y] :=
+  (exists_finite_stalkKaehlerDifferential_and_ramificationIdeal R f h).choose
+
+/-- **The stalk of the ramification ideal sheaf is the local Kähler different.** For `f : X ⟶ Y`
+over `Spec R` with finite-type cotangent cokernel and a point `y = f x`, the stalk at `x` of
+`ramificationIdealSheaf R f` is the zeroth Fitting ideal of `Ω[𝒪_{X,x}⁄𝒪_{Y,y}]`, for the algebra
+structure `AlgebraicGeometry.Scheme.Hom.stalkAlgebraOfApplyEq` given by the stalk map. -/
+theorem stalkIdeal_ramificationIdealSheaf (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] {x : X} {y : Y} (h : f x = y) :
+    letI := f.stalkAlgebraOfApplyEq h
+    haveI := finite_kaehlerDifferential_stalkAlgebraOfApplyEq R f h
+    (ramificationIdealSheaf R f).stalkIdeal x =
+      fittingIdeal (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y] 0 :=
+  (exists_finite_stalkKaehlerDifferential_and_ramificationIdeal R f h).choose_spec
 
 end TauCeti.AlgebraicGeometry
 

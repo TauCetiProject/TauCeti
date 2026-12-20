@@ -64,7 +64,7 @@ compatible ring isomorphisms of the bases and of the algebras.
   `B = S ⊗[R] A`.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv`: `Fitt_k(Ω[B⁄R]) = e (Fitt_k(Ω[A⁄R]))`
   for an `R`-algebra isomorphism `e : A ≃ₐ[R] B`.
-* `TauCeti.fittingIdeal_kaehlerDifferential_eq_map_ringEquiv`:
+* `RingEquiv.fittingIdeal_kaehlerDifferential_eq_map`:
   `Fitt_k(Ω[B'⁄A']) = e_B (Fitt_k(Ω[B⁄A]))` for ring isomorphisms `e_A : A ≃+* A'` and
   `e_B : B ≃+* B'` compatible with the algebra maps.
 
@@ -350,7 +350,7 @@ omit [Algebra R A] [Algebra R B] [Module.Finite A Ω[A⁄R]] [Module.Finite B Ω
 /-- **Fitting ideals of Kähler differentials are invariant under isomorphism of pairs**: ring
 isomorphisms `e_A : A ≃+* A'` and `e_B : B ≃+* B'` compatible with the algebra maps carry
 `Fitt_k(Ω[B⁄A])` to `Fitt_k(Ω[B'⁄A'])`. -/
-theorem fittingIdeal_kaehlerDifferential_eq_map_ringEquiv {A' B' : Type*} [CommRing A']
+theorem _root_.RingEquiv.fittingIdeal_kaehlerDifferential_eq_map {A' B' : Type*} [CommRing A']
     [CommRing B'] [Algebra A B] [Algebra A' B'] [Module.Finite B Ω[B⁄A]]
     [Module.Finite B' Ω[B'⁄A']] (eA : A ≃+* A') (eB : B ≃+* B')
     (h : ∀ a, eB (algebraMap A B a) = algebraMap A' B' (eA a)) (k : ℕ) :

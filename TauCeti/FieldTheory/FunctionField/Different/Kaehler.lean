@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.FieldTheory.FunctionField.Different.Completion
 public import TauCeti.RingTheory.FittingIdeal.Basic
-import TauCeti.FieldTheory.FunctionField.Different.Tame
 import TauCeti.RingTheory.DedekindDomain.Different.Kaehler
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 
@@ -38,8 +36,6 @@ localization of the trace-dual different
 
 ## Main results
 
-* `TauCeti.Place.essFiniteType_integers`: `𝒪_{P'}` is essentially of finite type over `𝒪_P`; in
-  particular `Ω[𝒪_{P'}⁄𝒪_P]` is a finite `𝒪_{P'}`-module.
 * `TauCeti.Place.fittingIdeal_kaehlerDifferential_integers_eq_maximalIdeal_pow`:
   `Fitt₀(Ω[𝒪_{P'}⁄𝒪_P]) = 𝔪_{P'} ^ d(P' ∣ P)` when the residue extension is separable.
 * `TauCeti.Place.fittingIdeal_kaehlerDifferential_completionIntegers_eq_maximalIdeal_pow`:
@@ -65,24 +61,7 @@ variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
 section Local
 
 attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
-
-/-- **The valuation ring of `P'` is essentially of finite type over that of `P`**: it is the
-localization at the centre of `P'` of the integral closure `𝒪'_P` of `𝒪_P` in `F'`, which is
-module-finite over `𝒪_P`. In particular `Ω[𝒪_{P'}⁄𝒪_P]` is a finite `𝒪_{P'}`-module. -/
-instance essFiniteType_integers (P' : Place k' F') :
-    Algebra.EssFiniteType (P'.restrict k F).integers P'.integers := by
-  let O := (P'.restrict k F).integers
-  let B := integralClosure O F'
-  have hB := algebraMap_mem_integers_of_mem_integralClosure k F P'
-  let _ := P'.integersAlgebra hB
-  have := P'.isScalarTower_integers hB
-  have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
-    rw [centerIntegralClosure_def]
-    exact P'.isLocalization_integers_center hB
-  have : Algebra.EssFiniteType B P'.integers :=
-    .of_isLocalization P'.integers (centerIntegralClosure k F P').asIdeal.primeCompl
-  exact .comp O B P'.integers
+attribute [local instance] algebraIntegralClosureIntegers isScalarTower_integralClosure_integers
 
 /-- **The local Kähler different at a place with separable residue field.** If the residue
 extension at `P'` over `P = P'.restrict k F` is separable, the zeroth Fitting ideal of the
@@ -95,13 +74,11 @@ theorem fittingIdeal_kaehlerDifferential_integers_eq_maximalIdeal_pow (P' : Plac
   let O := (P'.restrict k F).integers
   let B := integralClosure O F'
   let q := centerIntegralClosure k F P'
-  have hB := algebraMap_mem_integers_of_mem_integralClosure k F P'
-  let _ := P'.integersAlgebra hB
-  have := P'.isScalarTower_integers hB
   have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
   have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
     rw [centerIntegralClosure_def]
-    exact P'.isLocalization_integers_center hB
+    exact P'.isLocalization_integers_center
+      (algebraMap_mem_integers_of_mem_integralClosure k F P')
   have : q.asIdeal.IsMaximal := q.isPrime.isMaximal q.ne_bot
   have : Algebra.IsSeparable (O ⧸ maximalIdeal O) (B ⧸ q.asIdeal) :=
     (isSeparable_quotient_centerIntegralClosure_iff k F P').mpr ‹_›

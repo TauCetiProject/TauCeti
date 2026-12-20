@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.EssentialFiniteness
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Extension
 
 -- Proof-only: the scalar tower `k → 𝒪_P → 𝒪_{P'}` of valuation rings.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
+import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 
 /-!
 # The different exponent of a place
@@ -49,6 +51,11 @@ fields, and nothing needs `k` perfect.
 
 ## Main results
 
+* `TauCeti.Place.essFiniteType_integers`: the extension of valuation rings is essentially of
+  finite type whenever the local integral closure is module-finite, including inseparable
+  extensions with that property.
+* `TauCeti.Place.isSeparable_quotient_centerIntegralClosure_iff`: residue separability on the
+  local model agrees with residue separability of the places.
 * `TauCeti.Place.centerIntegralClosure_liesOver_maximalIdeal`: the centre of `P'` on the local
   model lies over the maximal ideal of `𝒪_P` (identified with the centre of `P` on `𝒪_P` by
   `TauCeti.Place.center_integers_asIdeal`), so the residue extension the different exponent reads
@@ -170,6 +177,40 @@ variable (k F) (P' : Place k' F')
 
 attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
 
+/-- The local integral closure acts on the valuation ring of `P'` through its inclusion in
+`F'`. Install this algebra locally together with
+`TauCeti.Place.isScalarTower_integralClosure_integers`. -/
+@[instance_reducible]
+noncomputable def algebraIntegralClosureIntegers :
+    Algebra (integralClosure (P'.restrict k F).integers F') P'.integers :=
+  P'.integersAlgebra (algebraMap_mem_integers_of_mem_integralClosure k F P')
+
+/-- The local integral closure action on the valuation ring is compatible with its inclusion
+into `F'`. -/
+theorem isScalarTower_integralClosure_integers :
+    letI := algebraIntegralClosureIntegers k F P'
+    IsScalarTower (integralClosure (P'.restrict k F).integers F') P'.integers F' :=
+  P'.isScalarTower_integers (algebraMap_mem_integers_of_mem_integralClosure k F P')
+
+attribute [local instance] algebraIntegralClosureIntegers isScalarTower_integralClosure_integers
+
+/-- **The valuation ring of `P'` is essentially of finite type over that of `P`** when the
+integral closure of `𝒪_P` in `F'` is module-finite over `𝒪_P`: it is the localization of that
+integral closure at the centre of `P'`. In particular `Ω[𝒪_{P'}⁄𝒪_P]` is finite. -/
+instance essFiniteType_integers
+    [Module.Finite (P'.restrict k F).integers (integralClosure (P'.restrict k F).integers F')] :
+    Algebra.EssFiniteType (P'.restrict k F).integers P'.integers := by
+  let O := (P'.restrict k F).integers
+  let B := integralClosure O F'
+  have : IsDedekindDomain B := TauCeti.integralClosure.isDedekindDomain O F F'
+  have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
+  let q := P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have : IsLocalization.AtPrime P'.integers q.asIdeal :=
+    P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have : Algebra.EssFiniteType B P'.integers :=
+    .of_isLocalization P'.integers q.asIdeal.primeCompl
+  exact .comp O B P'.integers
+
 variable [Algebra.IsSeparable F F']
 
 /-- **The centre of `P'` on the local model `𝒪'_P`**: the height one prime of the integral closure
@@ -188,6 +229,45 @@ instance centerIntegralClosure_liesOver_maximalIdeal :
       (IsLocalRing.maximalIdeal ((P'.restrict k F).integers)) := by
   rw [← (P'.restrict k F).center_integers_asIdeal fun c ↦ c.property, centerIntegralClosure_def]
   exact center_liesOver k F P' _
+
+/-- **The residue extension of the local model is the residue extension of the places**: the
+extension `(𝒪'_P ⧸ 𝔓') / (𝒪_P ⧸ 𝔪_P)` of residue rings of the local model at the centre `𝔓'` of
+`P'` is separable exactly when the residue extension `F'_{P'} / F_P` of the two places is. -/
+theorem isSeparable_quotient_centerIntegralClosure_iff :
+    Algebra.IsSeparable
+        (((P'.restrict k F).integers) ⧸ IsLocalRing.maximalIdeal ((P'.restrict k F).integers))
+        (integralClosure ((P'.restrict k F).integers) F' ⧸
+          (centerIntegralClosure k F P').asIdeal) ↔
+      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
+  have hS := algebraMap_mem_integers_of_mem_integralClosure k F P'
+  have : (centerIntegralClosure k F P').asIdeal.IsMaximal :=
+    (centerIntegralClosure k F P').isPrime.isMaximal (centerIntegralClosure k F P').ne_bot
+  let _ : Field ((P'.restrict k F).integers ⧸
+      IsLocalRing.maximalIdeal (P'.restrict k F).integers) := Ideal.Quotient.field _
+  let _ : Field (integralClosure (P'.restrict k F).integers F' ⧸
+      (centerIntegralClosure k F P').asIdeal) := Ideal.Quotient.field _
+  -- The residue ring of `𝒪_P` is by definition the residue field of `P`.
+  let e₀ : ((P'.restrict k F).integers ⧸ IsLocalRing.maximalIdeal (P'.restrict k F).integers) ≃+*
+      (P'.restrict k F).ResidueField := RingEquiv.refl _
+  let e : (integralClosure (P'.restrict k F).integers F' ⧸
+      (centerIntegralClosure k F P').asIdeal) ≃+* P'.ResidueField :=
+    (Ideal.quotEquivOfEq (by rw [centerIntegralClosure_def])).trans
+      (P'.quotientRingEquivResidueField hS)
+  have he : (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).comp e₀.toRingHom =
+      e.toRingHom.comp (algebraMap ((P'.restrict k F).integers ⧸
+        IsLocalRing.maximalIdeal (P'.restrict k F).integers) _) := by
+    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
+    simp only [RingHom.comp_apply, Ideal.Quotient.algebraMap_mk_of_liesOver,
+      e, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply,
+      Ideal.quotEquivOfEq_mk, quotientRingEquivResidueField_mk, residueRingHom_apply]
+    -- `e₀` is the identity and `Ideal.Quotient.mk` of the maximal ideal is the residue map, but
+    -- only after unfolding `IsLocalRing.ResidueField` to the quotient: `e₀` expects an argument
+    -- of the quotient type, so rewriting with `IsLocalRing.residue_def` under it gives an
+    -- ill-typed motive. `change` restates the left side at the residue-field type instead.
+    change algebraMap _ _ (IsLocalRing.residue _ r) = _
+    rw [IsLocalRing.ResidueField.algebraMap_residue]
+    exact congrArg _ (Subtype.ext (by simp [IsScalarTower.algebraMap_apply _ F F']))
+  exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
 
 /-- **The different exponent `d(P' ∣ P)`** of a place `P'` of `F' / k'` over the place
 `P = P'.restrict k F` of `F / k` (Stichtenoth, Definition 3.4.3), for `F' / F` finite and

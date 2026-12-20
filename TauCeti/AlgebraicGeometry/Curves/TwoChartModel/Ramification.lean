@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Proper
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 public import TauCeti.FieldTheory.FunctionField.Different.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.FieldTheory.FunctionField.Different.Kaehler
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 
@@ -41,11 +40,6 @@ models are the valuation rings of the corresponding places
 `𝔪_{P'} ^ d(P' ∣ P)` when the residue extension is separable
 (`TauCeti.Place.fittingIdeal_kaehlerDifferential_integers_eq_maximalIdeal_pow`).
 
-## Main definitions
-
-* `TauCeti.AlgebraicGeometry.twoChartModel.stalkEquivIntegers`: the local ring of the two-chart
-  model at the point of a place `P` is the valuation ring of `P`.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.twoChartModel.stalkIdeal_ramificationIdealSheaf_homOfAlgHom`: the
@@ -71,57 +65,11 @@ namespace TauCeti.AlgebraicGeometry.twoChartModel
 
 universe u
 
-section Stalk
-
-variable {k F : Type u} [Field k] [Field F] [Algebra k F] {hF : IsFunctionField k F} {x : F}
-  {hx : x ≠ 0}
-
-/-- **The local ring at the point of a place is its valuation ring**: for `x` transcendental over
-`k`, the germs at the point of the place `P` of `F` are the functions regular at `P`, through the
-identification `k(X) ≃ₐ[k] F`. This is `AlgebraicGeometry.Scheme.stalkToPlaceIntegersAlgEquiv`
-transported along that identification. -/
-noncomputable def stalkEquivIntegers (hxt : Transcendental k x) (P : Place k F) :
-    (twoChartModel hF hx).presheaf.stalk ((equivPlace hxt).symm P : twoChartModel hF hx) ≃+*
-      P.integers :=
-  ((twoChartModel hF hx).stalkToPlaceIntegersAlgEquiv (k := k) _).toRingEquiv.trans <|
-    (Place.integersEquivMap (functionFieldEquiv hxt) _).trans <|
-      RingEquiv.subringCongr <| congrArg (fun Q : Place k F ↦ Q.integers.toSubring) <| by
-        rw [← equivPlace_apply, Equiv.apply_symm_apply]
-
-/-- `TauCeti.AlgebraicGeometry.twoChartModel.stalkEquivIntegers` is the image of a germ in the
-function field, read in `F`. -/
-@[simp]
-theorem coe_stalkEquivIntegers_apply (hxt : Transcendental k x) (P : Place k F)
-    (a : (twoChartModel hF hx).presheaf.stalk ((equivPlace hxt).symm P : twoChartModel hF hx)) :
-    (stalkEquivIntegers hxt P a : F) =
-      functionFieldEquiv hxt (algebraMap _ (twoChartModel hF hx).functionField a) := by
-  simp only [stalkEquivIntegers, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv]
-  rw [RingEquiv.coe_subringCongr_apply, Place.coe_integersEquivMap,
-    Scheme.coe_stalkToPlaceIntegersAlgEquiv]
-
-end Stalk
-
 variable {k F F' : Type u} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
   [Algebra F F'] [IsScalarTower k F F'] [FiniteDimensional F F']
   (hF : IsFunctionField k F) (hF' : IsFunctionField k F') {x : F} (hx : x ≠ 0) {x' : F'}
   (hx' : x' ≠ 0) {hxt : Transcendental k x} {hx't : Transcendental k x'}
 
-/-- Under `stalkEquivIntegers`, the stalk map of `homOfAlgHom` at the point of `P'` is the
-inclusion `𝒪_P ⊆ 𝒪_{P'}` of the valuation ring of `P = P'.restrict k F`. -/
-private theorem stalkEquivIntegers_algebraMap (P' : Place k F') :
-    letI := (homOfAlgHom hF hF' hx hx' hxt hx't
-      (IsScalarTower.toAlgHom k F F')).stalkAlgebraOfApplyEq
-        (homOfAlgHom_equivPlace_symm hF hF' hx hx' P')
-    ∀ a, stalkEquivIntegers hx't P' (algebraMap _ _ a) =
-      algebraMap (P'.restrict k F).integers P'.integers (stalkEquivIntegers hxt _ a) := by
-  intro a
-  apply Subtype.ext
-  rw [coe_stalkEquivIntegers_apply, Place.coe_algebraMap_integers, coe_stalkEquivIntegers_apply,
-    Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq, CommRingCat.hom_comp, RingHom.comp_apply,
-    ← Scheme.Hom.functionFieldMap_algebraMap_stalk, Scheme.algebraMap_stalkSpecializes]
-  -- Read in `F` and `F'`, the pullback of rational functions along `homOfAlgHom` is `F → F'`.
-  simpa using functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx' (hxt := hxt)
-    (hx't := hx't) (IsScalarTower.toAlgHom k F F') (functionFieldEquiv hxt (algebraMap _ _ a))
 
 variable [Algebra.IsSeparable F F']
 
@@ -143,7 +91,7 @@ theorem stalkIdeal_ramificationIdealSheaf_homOfAlgHom (P' : Place k F')
   have := f.essFiniteType_stalkAlgebraOfApplyEq _ h
   let eB := stalkEquivIntegers (hF := hF') (hx := hx') hx't P'
   -- Transport the local Kähler different of `𝒪_{P'} / 𝒪_P` to the local rings of the models.
-  have key := fittingIdeal_kaehlerDifferential_eq_map_ringEquiv (stalkEquivIntegers hxt _) eB
+  have key := (stalkEquivIntegers hxt _).fittingIdeal_kaehlerDifferential_eq_map eB
     (stalkEquivIntegers_algebraMap hF hF' hx hx' P') 0
   rw [Place.fittingIdeal_kaehlerDifferential_integers_eq_maximalIdeal_pow] at key
   rw [stalkIdeal_ramificationIdealSheaf k f h]

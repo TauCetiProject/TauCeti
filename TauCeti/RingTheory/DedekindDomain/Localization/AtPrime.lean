@@ -237,17 +237,12 @@ theorem _root_.Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity {R : Type*}
     [IsDedekindDomain R] {q I : Ideal R} [q.IsPrime] (hq : q ≠ ⊥) (hI : I ≠ ⊥) (T : Type*)
     [CommRing T] [Algebra R T] [IsLocalization.AtPrime T q] [IsLocalRing T] :
     I.map (algebraMap R T) = maximalIdeal T ^ multiplicity q I := by
-  set n := multiplicity q I
-  -- Write `I = q ^ n * J` with `J` not contained in `q`; then `J` becomes the unit ideal.
-  obtain ⟨J, hJ⟩ := pow_multiplicity_dvd q I
   have hfin : FiniteMultiplicity q I :=
     FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime hq ‹_›) hI
-  have hJq : ¬ J ≤ q := by
-    rw [← Ideal.dvd_iff_le]
-    rintro ⟨K, rfl⟩
-    exact hfin.not_pow_dvd_of_multiplicity_lt (Nat.lt_succ_self n)
-      ⟨K, by rw [pow_succ, mul_assoc, ← hJ]⟩
-  rw [hJ, Ideal.map_mul, Ideal.map_pow, IsLocalization.AtPrime.map_eq_maximalIdeal,
+  obtain ⟨J, hJ, hJq⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  rw [Ideal.dvd_iff_le] at hJq
+  conv_lhs => rw [hJ]
+  rw [Ideal.map_mul, Ideal.map_pow, IsLocalization.AtPrime.map_eq_maximalIdeal,
     IsLocalization.AtPrime.map_eq_top_of_not_le T hJq, Ideal.mul_top]
 
 end IsDedekindDomain.HeightOneSpectrum
