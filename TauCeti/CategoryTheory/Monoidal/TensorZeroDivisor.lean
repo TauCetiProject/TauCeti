@@ -23,9 +23,9 @@ relates this phenomenon for objects to the corresponding question for morphisms.
 
 public section
 
-namespace CategoryTheory
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 
-open Limits MonoidalCategory
+namespace TauCeti
 
 variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
 
@@ -46,6 +46,38 @@ def NoTensorZeroDivisorsHom (C : Type*) [Category* C] [MonoidalCategory C]
     [HasZeroMorphisms C] : Prop :=
   ∀ ⦃X Y : C⦄ (f : X ⟶ Y), ¬ IsTensorZeroDivisorHom f
 
+/-- Witnesses for an object to be a tensor zero-divisor. -/
+theorem isTensorZeroDivisor_iff {X : C} :
+    IsTensorZeroDivisor X ↔ ¬ IsZero X ∧ ∃ Y : C, ¬ IsZero Y ∧ IsZero (X ⊗ Y) :=
+  Iff.rfl
+
+/-- Witnesses for a morphism to be a tensor zero-divisor. -/
+theorem isTensorZeroDivisorHom_iff [HasZeroMorphisms C] {X Y : C} {f : X ⟶ Y} :
+    IsTensorZeroDivisorHom f ↔ f ≠ 0 ∧ ∃ (Z W : C) (g : Z ⟶ W), g ≠ 0 ∧ f ⊗ₘ g = 0 :=
+  Iff.rfl
+
+/-- A zero tensor product of objects must have a zero factor precisely when there
+are no tensor zero-divisors on objects. -/
+theorem noTensorZeroDivisors_iff :
+    NoTensorZeroDivisors C ↔ ∀ X Y : C, IsZero (X ⊗ Y) → IsZero X ∨ IsZero Y := by
+  constructor
+  · intro h X Y hxy
+    exact or_iff_not_imp_left.mpr fun hx =>
+      Classical.byContradiction fun hy => h X ⟨hx, Y, hy, hxy⟩
+  · rintro h X ⟨hx, Y, hy, hxy⟩
+    exact hy ((h X Y hxy).resolve_left hx)
+
+/-- The zero-product criterion for tensor products of morphisms. -/
+theorem noTensorZeroDivisorsHom_iff [HasZeroMorphisms C] :
+    NoTensorZeroDivisorsHom C ↔ ∀ {X Y Z W : C} (f : X ⟶ Y) (g : Z ⟶ W),
+      f ⊗ₘ g = 0 → f = 0 ∨ g = 0 := by
+  constructor
+  · intro h X Y Z W f g hfg
+    exact or_iff_not_imp_left.mpr fun hf =>
+      Classical.byContradiction fun hg => h f ⟨hf, Z, W, g, hg, hfg⟩
+  · rintro h X Y f ⟨hf, Z, W, g, hg, hfg⟩
+    exact hg ((h f g hfg).resolve_left hf)
+
 /-- The identity of a tensor zero-divisor is a tensor zero-divisor. -/
 theorem IsTensorZeroDivisor.id [HasZeroMorphisms C] {X : C} (h : IsTensorZeroDivisor X) :
     IsTensorZeroDivisorHom (𝟙 X) := by
@@ -60,14 +92,30 @@ theorem NoTensorZeroDivisorsHom.toObj [HasZeroMorphisms C] (h : NoTensorZeroDivi
     NoTensorZeroDivisors C :=
   fun X hx => h (𝟙 X) hx.id
 
-/-- Absence of tensor zero-divisors descends along a strong monoidal functor preserving
-zero morphisms and reflecting zero objects. -/
-theorem NoTensorZeroDivisors.of_map [HasZeroMorphisms C] [HasZeroMorphisms D]
-    (F : C ⥤ D) [F.Monoidal] [F.PreservesZeroMorphisms]
-    (hF : ∀ X, IsZero (F.obj X) → IsZero X) (h : NoTensorZeroDivisors D) :
-    NoTensorZeroDivisors C := by
-  rintro X ⟨hx, Y, hy, hxy⟩
-  exact h (F.obj X) ⟨mt (hF X) hx, F.obj Y, mt (hF Y) hy,
+/-- A strong monoidal functor preserving zero morphisms and reflecting zero objects
+carries each tensor zero-divisor to a tensor zero-divisor. -/
+theorem IsTensorZeroDivisor.map [HasZeroMorphisms C] [HasZeroMorphisms D]
+    {X : C} (h : IsTensorZeroDivisor X) (F : C ⥤ D) [F.Monoidal] [F.PreservesZeroMorphisms]
+    (hF : ∀ X, IsZero (F.obj X) → IsZero X) :
+    IsTensorZeroDivisor (F.obj X) := by
+  obtain ⟨hx, Y, hy, hxy⟩ := h
+  exact ⟨mt (hF X) hx, F.obj Y, mt (hF Y) hy,
     (F.map_isZero hxy).of_iso (Functor.Monoidal.μIso F X Y)⟩
 
-end CategoryTheory
+end TauCeti
+
+open TauCeti
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+
+/-- Absence of tensor zero-divisors descends along a strong monoidal functor preserving
+zero morphisms and reflecting zero objects. -/
+theorem noTensorZeroDivisors [HasZeroMorphisms C] [HasZeroMorphisms D]
+    (F : C ⥤ D) [F.Monoidal] [F.PreservesZeroMorphisms]
+    (hF : ∀ X, IsZero (F.obj X) → IsZero X) (h : NoTensorZeroDivisors D) :
+    NoTensorZeroDivisors C :=
+  fun X hx => h (F.obj X) (hx.map F hF)
+
+end CategoryTheory.Functor
