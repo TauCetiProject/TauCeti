@@ -49,10 +49,10 @@ fields of `V_u` vanish along `i(Q)`, so the time maps of their flow are partial 
 fixing `i(Q)` and preserving `D`
 (`exists_partialDiffeomorph_map_mfderiv_eq_of_contactVectorField_eq_zero`, in the namespace
 `TauCeti.IsContactDistribution`).
-Near `i q`, `D` is the kernel of a one-form `α` on `M` which is a contact form there
-(`TauCeti.IsContactDistribution.exists_smoothForm_ker_eq_isContactFormAt`); on that open set its
-restriction `γ` is a contact form with the critical Hessians above, through the second-order chain
-rule (`TauCeti.criticalHessian_comp_apply`). There the differentials `dφ_{s,u}(i q)` preserve
+Near `i q`, `D` is the kernel of a one-form `α` on `M` whose restriction `γ` to an open
+neighbourhood is a contact form (`TauCeti.IsContactDistribution.exists_opens_isContactForm`); there
+`γ` has the critical Hessians above, through the second-order chain rule
+(`TauCeti.criticalHessian_comp_apply`). There the differentials `dφ_{s,u}(i q)` preserve
 `γ_{i q}` (`apply_mfderiv_timeDependentFlowOf_contactVectorField_of_opens`), so they induce the
 identity on the contact line, and they solve the variational equation whose velocity is
 determined by the Hessian of `γ(V_u)`
@@ -118,26 +118,18 @@ private theorem exists_opens_isContactForm_criticalHessian (hD : IsContactDistri
       ∀ u v, ∀ w ∈ γ.kerDistribution ⟨x, hx⟩,
         mextDeriv γ.val ⟨x, hx⟩ ![L u v, w] =
           -criticalHessian I (fun z : U ↦ γ.val z ![(V u z : TangentSpace I z)]) ⟨x, hx⟩ v w := by
-  obtain ⟨W, hW, hxW, α, hα⟩ := hD.exists_smoothForm_ker_eq_isContactFormAt x
-  set U : Opens M := ⟨W, hW⟩
-  set γ := SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal α
-  have hγD (y : U) :
-      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap := by
-    rw [SmoothForm.kerDistribution_mpullback, SmoothForm.kerDistribution_eq_ker,
-      (hα y y.property).1]
+  obtain ⟨U, hxW, γ, hγ, hγD, α, hα, hγα⟩ := hD.exists_opens_isContactForm x
   have hker (y : U) : γ.kerDistribution y = D y := by
     rw [hγD, Submodule.comap_mfderiv_subtype_val]
   -- On `U` the functions `γ(V_u)` are the restrictions of the functions `α(V_u)` on `M`.
   have hfun (u : ℝ) : (fun z : U ↦ γ.val z ![(V u z : TangentSpace I z)]) =
       (fun y ↦ α.val y ![V u y]) ∘ Subtype.val :=
     funext fun z ↦ by
-      rw [comp_apply, SmoothForm.coe_mpullback_subtype_val_apply]
+      rw [comp_apply, hγα, SmoothForm.coe_mpullback_subtype_val_apply]
       -- The vector `V u z` is read in `T_z U` on one side and in `T_z M` on the other.
       exact rfl
-  have hαx (u : ℝ) := hVH u α (eventually_of_mem (hW.mem_nhds hxW) fun z hz ↦ (hα z hz).1)
-  refine ⟨U, hxW, γ, SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun y ↦
-      (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α y).2 (hα y y.property).2,
-    hγD, fun u ↦ ⟨?_, ?_⟩, fun u v w hw ↦ ?_⟩
+  have hαx (u : ℝ) := hVH u α (eventually_of_mem (U.isOpen.mem_nhds hxW) hα)
+  refine ⟨U, hxW, γ, hγ, hγD, fun u ↦ ⟨?_, ?_⟩, fun u v w hw ↦ ?_⟩
   · exact (SmoothForm.degreeOneEquiv_apply_apply_vec γ ⟨x, hxW⟩ (V u x)).symm.trans
       (by rw [hV0 u]; exact map_zero _)
   · rw [hfun, Manifold.mvfderiv_comp_subtype_val]
@@ -159,7 +151,7 @@ private theorem exists_opens_isContactForm_criticalHessian (hD : IsContactDistri
   rw [hv, hw', (hαx u).2 v w hwD] at h
   rw [hfun]
   refine Eq.trans ?_ (congrArg Neg.neg h).symm
-  rw [neg_neg]
+  rw [neg_neg, hγα]
   exact (SmoothForm.mextDeriv_mpullback_apply_two Subtype.val contMDiff_subtypeVal α ⟨x, hxW⟩
     (L u v) w).trans (by rw [hv, hw'])
 
