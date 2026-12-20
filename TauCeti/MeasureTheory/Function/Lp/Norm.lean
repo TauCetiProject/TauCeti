@@ -674,18 +674,26 @@ theorem MemLp.inner_toLp_indicator_self {X 𝕜 F : Type*} [MeasurableSpace X] [
   · simp only [Set.indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero]
 
 
+/-- The integral of a nonnegative power of the pointwise norm of an a.e. strongly measurable
+function is the real part of the lower integral of the corresponding extended norm power. -/
+theorem integral_norm_rpow_eq_toReal_lintegral_enorm {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SeminormedAddGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
+    {r : ℝ} (hr : 0 ≤ r) : (∫ x, ‖f x‖ ^ r ∂μ) = (∫⁻ x, ‖f x‖ₑ ^ r ∂μ).toReal := by
+  rw [← integral_toReal (hf.eNorm.pow_const _)
+    (.of_forall fun _ ↦ ENNReal.rpow_lt_top_of_nonneg hr eNorm_ne_top)]
+  simp only [← ENNReal.toReal_rpow, toReal_eNorm]
+
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 square of the real part of its `L²` seminorm. Both sides vanish when the function is not square
 integrable. -/
 theorem integral_norm_sq_eq_toReal_eLpNorm_sq {alpha F : Type*} [MeasurableSpace alpha]
     {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F} (hf : AEStronglyMeasurable f m) :
     ∫ x, ‖f x‖ ^ 2 ∂m = (eLpNorm f 2 m).toReal ^ 2 := by
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _)
-      ((continuous_norm.comp_aestronglyMeasurable hf).pow 2),
-    ← ENNReal.toReal_pow, TauCeti.eLpNorm_two_sq_eq_lintegral hf]
-  congr 1
-  refine lintegral_congr fun x ↦ ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  calc
+    _ = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+      simpa only [Real.rpow_two, ENNReal.rpow_two] using
+        integral_norm_rpow_eq_toReal_lintegral_enorm hf (r := 2) (by norm_num)
+    _ = _ := by rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf, ENNReal.toReal_pow]
 
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 real part of the lower integral of its squared extended norm. -/
