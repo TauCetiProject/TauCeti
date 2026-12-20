@@ -43,8 +43,10 @@ maxima as an upper bound for this rank.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
-* `TauCeti.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the grade
-  increases by one at each step.
+* `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
+  grade increases by one at each step.
+* `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
+  grade difference between its endpoints.
 -/
 
 public section
@@ -220,6 +222,10 @@ theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ
   exact Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (x i).isLt
 
 
+end TauCeti
+
+namespace RelSeries
+
 /-- In an `ℕ`-graded preorder, the grade increases by one at each step of a saturated chain. -/
 theorem grade_apply_of_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
     (s : RelSeries {(a, b) : α × α | a ⋖ b}) (i : Fin (s.length + 1)) :
@@ -236,4 +242,13 @@ theorem grade_apply_of_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
   rw [← hi, ← h0]
   exact TauCeti.grade_eq_add_of_forall_covBy hcov
 
-end TauCeti
+/-- In an `ℕ`-graded preorder, the length of a saturated chain equals the grade difference between
+its endpoints. -/
+theorem length_eq_grade_last_sub_grade_head {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    (s : RelSeries {(a, b) : α × α | a ⋖ b}) :
+    s.length = grade ℕ s.last - grade ℕ s.head := by
+  have h := s.grade_apply_of_covBy (Fin.last _)
+  rw [RelSeries.apply_last, Fin.val_last] at h
+  omega
+
+end RelSeries

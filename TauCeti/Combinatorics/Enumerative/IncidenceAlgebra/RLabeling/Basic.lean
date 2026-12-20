@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Order.Grade
 public import Mathlib.Order.RelSeries
@@ -43,7 +42,7 @@ public section
 
 namespace TauCeti
 
-open Finset IncidenceAlgebra
+open Finset
 
 /-- The **label word** of a finite sequence `c`, for a labeling `lab` of pairs: its `i`-th letter
 is the label of the pair of consecutive entries `(c i, c (i + 1))`. -/
@@ -57,8 +56,7 @@ theorem chainLabels_apply {α L : Type*} {m : ℕ} (lab : α → α → L) (c : 
 
 section FlagVectors
 
-variable (P : Type*) [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFiniteOrder P]
-  [BoundedOrder P] [GradeMinOrder ℕ P]
+variable (P : Type*) [PartialOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
 
 /-- The **flag f-vector** of `P`: `flagF P S` is the number of chains of `P` whose set of grades
 is `S`. -/
@@ -69,17 +67,17 @@ noncomputable def flagF (S : Finset ℕ) : ℕ :=
 noncomputable def flagH (S : Finset ℕ) : ℤ :=
   ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ)
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+omit [BoundedOrder P] in
 theorem flagH_def (S : Finset ℕ) :
     flagH P S = ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ) := by rw [flagH]
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+omit [BoundedOrder P] in
 /-- The flag f-vector counts the chains whose set of grades is `S`. -/
 theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
   rw [flagF]
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+omit [BoundedOrder P] in
 /-- The empty chain is the unique chain of `P` with empty grade set. -/
 @[simp]
 theorem flagF_empty : flagF P ∅ = 1 := by
@@ -89,7 +87,7 @@ theorem flagF_empty : flagF P ∅ = 1 := by
   have hB : B.val = ∅ := Finset.image_eq_empty.1 B.property.2
   rw [hA, hB]
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+omit [BoundedOrder P] in
 /-- The flag h-vector at the empty set of grades is `1`. -/
 @[simp]
 theorem flagH_empty : flagH P ∅ = 1 := by
@@ -102,7 +100,7 @@ def IsRLabeling (lab : P → P → ℤ) : Prop :=
   ∀ s t : P, s ≤ t → ∃! c : RelSeries {(a, b) : P × P | a ⋖ b},
     c.head = s ∧ c.last = t ∧ Monotone (chainLabels lab c)
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] [GradeMinOrder ℕ P] in
+omit [BoundedOrder P] [GradeMinOrder ℕ P] in
 /-- Characterization of an R-labeling: every interval `[s, t]` has a unique saturated chain
 with weakly increasing labels. -/
 theorem isRLabeling_iff (lab : P → P → ℤ) :
@@ -118,7 +116,7 @@ noncomputable def numChainsWithDescents (lab : P → P → ℤ) (S : Finset ℕ)
   Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
     c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _)
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [GradeMinOrder ℕ P] in
+omit [GradeMinOrder ℕ P] in
 /-- `numChainsWithDescents P lab S` counts maximal chains with shifted descent set `S`. -/
 theorem numChainsWithDescents_eq_natCard (lab : P → P → ℤ) (S : Finset ℕ) :
     numChainsWithDescents P lab S =
@@ -177,15 +175,13 @@ theorem eq_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
 theorem grade_rChain [GradeOrder ℕ P] (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
     (i : Fin ((rChain hlab hst).length + 1)) :
     grade ℕ (rChain hlab hst i) = grade ℕ s + i := by
-  rw [grade_apply_of_covBy, rChain_head]
+  rw [(rChain hlab hst).grade_apply_of_covBy, rChain_head]
 
 /-- The length of the increasing chain from `s` to `t` is `grade t - grade s`. -/
 @[simp]
 theorem rChain_length [GradeOrder ℕ P] (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
     (rChain hlab hst).length = grade ℕ t - grade ℕ s := by
-  have h := grade_rChain hlab hst (Fin.last _)
-  rw [RelSeries.apply_last, rChain_last, Fin.val_last] at h
-  omega
+  rw [(rChain hlab hst).length_eq_grade_last_sub_grade_head, rChain_last, rChain_head]
 
 end RLabeling
 

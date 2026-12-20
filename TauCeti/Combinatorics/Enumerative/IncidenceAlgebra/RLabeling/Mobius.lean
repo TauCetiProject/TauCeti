@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine
