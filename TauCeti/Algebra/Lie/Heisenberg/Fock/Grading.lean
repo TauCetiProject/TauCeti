@@ -288,6 +288,31 @@ theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
   · rintro _ ⟨h, rfl⟩
     exact ι_single_mem_weightPiece b 0 h
 
+/-- Creation at index zero identifies the full weight-one piece with the generator module. -/
+def weightPieceOneEquiv (b : Module.Basis ι R H) : weightPiece b 1 ≃ₗ[R] H :=
+  ((LinearEquiv.ofInjective
+      (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0)
+      ((SymmetricAlgebra.ι_injective R (ℕ →₀ H)).comp (Finsupp.single_injective 0))).trans
+    (LinearEquiv.ofEq _ _ (weightPiece_one_eq_range b).symm)).symm
+
+/-- The inverse equivalence is the actual creation state h(-1)|0⟩. -/
+@[simp]
+theorem coe_weightPieceOneEquiv_symm_apply (b : Module.Basis ι R H) (h : H) :
+    ((weightPieceOneEquiv b).symm h : HeisenbergFockSpace R H) =
+      SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single 0 h) := by
+  simp only [weightPieceOneEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply, LinearMap.comp_apply,
+    Finsupp.lsingle_apply]
+
+/-- An infinite generator basis prevents finite generation of the weight-one piece. -/
+theorem not_moduleFinite_weightPiece_one [StrongRankCondition R] [Infinite ι]
+    (b : Module.Basis ι R H) : ¬Module.Finite R (weightPiece b 1) := by
+  intro h
+  let := (Module.Finite.equiv_iff (weightPieceOneEquiv b)).mp h
+  have : Finite ι := b.finite_index_of_rank_lt_aleph0 (Module.rank_lt_aleph0 R H)
+  exact not_finite ι
+
+
 /-- A linear map on the current module preserves creation-weight pieces of Fock space. -/
 theorem map_mem_weightPiece {H' κ : Type*}
     [AddCommGroup H'] [Module R H'] (b : Module.Basis ι R H) (b' : Module.Basis κ R H')
