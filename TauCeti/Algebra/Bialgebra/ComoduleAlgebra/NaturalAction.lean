@@ -95,7 +95,8 @@ theorem _root_.AlgHom.comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g 
     φ.comp (p.pointAct g) = (φ.comp p).pointAct (AlgHom.mapValue φ g) := by
   rw [AlgHom.pointAct_def, AlgHom.pointAct_def, ← AlgHom.comp_assoc, AlgHom.mapValue_apply,
     ofConv_toConv]
-  exact congrArg (AlgHom.comp · _) (Algebra.TensorProduct.comp_productMap p g.ofConv φ)
+  congr 1
+  exact Algebra.TensorProduct.ext' fun a x ↦ by simp
 
 /-- The convolution unit fixes every point. -/
 @[simp]
