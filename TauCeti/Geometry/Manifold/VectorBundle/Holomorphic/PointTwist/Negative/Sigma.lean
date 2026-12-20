@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.TensorSections
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
+import TauCeti.AlgebraicGeometry.WeilDivisor.Sigma
 import Mathlib.Data.Finsupp.Multiset
 
 /-!
 # Negative tensor twists with varying rank
 
-A bundle on a disjoint union of curves can have a different model fibre on each summand.
-Its global sections are families of sections on the summands. For an effective Weil divisor
-of positive degree on each summand, sufficiently high negative twists have only the zero
-family. The bound is independent of the order in which the divisor points are listed.
+On a disjoint union of preconnected curves, a bundle can have a different model fibre on
+each summand. Suppose its holomorphic section space on each summand is finite-dimensional.
+For an effective Weil divisor of positive degree on each summand, sufficiently high negative
+twists then have only the zero family of holomorphic sections. The bound is independent of
+the order in which the divisor points are listed.
 -/
 
 public section
@@ -27,8 +29,9 @@ namespace TauCeti
 
 open AlgebraicGeometry WeilDivisor
 
-/-- On a disjoint union of preconnected curves, high negative twists by an effective divisor
-of positive degree on each summand have zero holomorphic section space. The ranks may vary.
+/-- Suppose each bundle on a disjoint union of preconnected curves has a finite-dimensional
+space of holomorphic sections on its summand. Then high negative twists by an effective
+divisor of positive degree on every summand have only the zero section. The ranks may vary.
 For compact Hausdorff curves and holomorphic bundles, finite-dimensionality of the section
 spaces follows from `ContMDiffSection.instFiniteDimensionalHolomorphic`. -/
 theorem eventually_subsingleton_negDivisorTwist_sigma
@@ -54,23 +57,15 @@ theorem eventually_subsingleton_negDivisorTwist_sigma
   have hr (i : ι) : 0 ≤ R i := by
     exact (map_zero (pullback (f := Sigma.mk i) sigma_mk_injective)).symm.le.trans
       (pullback_mono sigma_mk_injective hD)
-  have hit (i : ι) : ∃ z, 0 < coeff (R i) z := by
-    apply exists_pos_coeff_of_ne_zero (hr i)
-    intro he
-    have hp : 0 < degree (R i) := hpos i
-    simp [he] at hp
-  have : Finite ι := by
-    apply Finite.of_surjective (fun p : D.support ↦ p.val.fst)
-    intro i
-    obtain ⟨z, hz⟩ := hit i
-    exact ⟨⟨⟨i, z⟩, (mem_support_pullback sigma_mk_injective).mp
-      (mem_support_iff.mpr hz.ne')⟩, rfl⟩
+  have hne (i : ι) : R i ≠ 0 := fun he ↦
+    (hpos i).ne' ((congrArg degree he).trans (map_zero _))
+  have : Finite ι := finite_index_of_pullback_sigmaMk_ne_zero (D := D) hne
   let M (i : ι) := Finsupp.toMultiset (nonnegEquivFinsupp ⟨R i, hr i⟩)
   have count (i : ι) (z : X i) : ((M i).count z : ℤ) = coeff (R i) z := by
     simp only [M, Finsupp.count_toMultiset, nonnegEquivFinsupp_apply,
       Int.toNat_of_nonneg (coeff_nonneg (hr i) z)]
   have meets (i : ι) (x : X i) : ∃ z ∈ connectedComponent x, z ∈ M i := by
-    obtain ⟨z, hz⟩ := hit i
+    obtain ⟨z, hz⟩ := exists_pos_coeff_of_ne_zero (hr i) (hne i)
     rw [← count] at hz
     exact ⟨z, by simp [PreconnectedSpace.connectedComponent_eq_univ],
       Multiset.count_pos.mp (by exact_mod_cast hz)⟩
