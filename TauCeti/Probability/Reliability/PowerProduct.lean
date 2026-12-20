@@ -31,8 +31,10 @@ for the one-component family `{∅}`, which works exactly when the component fai
 
 Both are proved by induction on the set of coordinates of `p` (and `q`) that are not `0` or `1`.
 On `{0, 1}^ι` the reliability function is the structure function
-(`TauCeti.Reliability.reliability_indicator_one`), and the inequalities reduce to `c ^ α = c` and
-`c ≤ c * c'` for values `c, c'` in `{0, 1}`. The induction step is the pivotal decomposition
+(`TauCeti.Reliability.reliability_indicator_one`). There the power inequality reduces to
+`c ^ α = c` for `c` in `{0, 1}`, and the product inequality, for `p = 1_s` and `q = 1_t`, reduces
+to `h (1_{s ∩ t}) ≤ h (1_s) * h (1_t)`, which holds because `s ∩ t ∈ W` forces `s, t ∈ W` when
+`W` is closed upwards. The induction step is the pivotal decomposition
 `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, with
 `h (update p i 0) ≤ h (update p i 1)` by closure upwards, followed by an inequality for two
 numbers: for the power inequality,
