@@ -38,6 +38,9 @@ Levi factor `M` of a parabolic subgroup `P = M ⋉ N`, taking `G = P`.
 * `TauCeti.SmoothRep.quotientToCoinvariantsMkQ_hom_hom_apply`,
   `TauCeti.SmoothRep.quotientToCoinvariantsMkQ_naturality`: the projection sends `v` to its class
   and is natural in `V`.
+* `TauCeti.SmoothRep.quotientToCoinvariantsDesc`: the universal property of the projection. A
+  morphism from `V` to the restriction of a representation of `G ⧸ N` factors through `V_N`.
+* `TauCeti.SmoothRep.quotientToCoinvariantsFunctor_hom_ext`: the factorization is unique.
 
 ## References
 
@@ -81,6 +84,8 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 /-- **Coinvariants as a functor of smooth representations.** For a normal subgroup `N`, the functor
 sending a smooth representation `V` of `G` to its `N`-coinvariants `V_N`, a smooth representation
 of `G ⧸ N`. It lifts Mathlib's `Rep.quotientToCoinvariantsFunctor`. -/
+-- The definition is exposed because the statements below need it: the class `Coinvariants.mk _ v`
+-- has the type of a vector of `(quotientToCoinvariantsFunctor A N).obj V` only after unfolding.
 @[expose] noncomputable def quotientToCoinvariantsFunctor :
     SmoothRep.{w} A G ⥤ SmoothRep.{w} A (G ⧸ N) :=
   ObjectProperty.lift _ (ι A G ⋙ Rep.quotientToCoinvariantsFunctor A N)
@@ -131,6 +136,63 @@ theorem quotientToCoinvariantsMkQ_naturality {V W : SmoothRep.{w} A G} (f : V �
         (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map
           ((quotientToCoinvariantsFunctor A N).map f) :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun _ ↦ rfl
+
+variable {A N}
+
+/-- Two morphisms out of the coinvariants `V_N` are equal if they agree after the projection
+`V ⟶ V_N`. -/
+@[ext]
+theorem quotientToCoinvariantsFunctor_hom_ext {V : SmoothRep.{w} A G}
+    {W : SmoothRep.{w} A (G ⧸ N)} {f g : (quotientToCoinvariantsFunctor A N).obj V ⟶ W}
+    (h : quotientToCoinvariantsMkQ A N V ≫
+        (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map f =
+      quotientToCoinvariantsMkQ A N V ≫
+        (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map g) : f = g :=
+  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <|
+    LinearMap.ext fun v ↦ congrArg (fun φ ↦ φ.hom.hom v) h
+
+omit [SeparatelyContinuousMul G] in
+/-- A morphism from `V` to the restriction of a representation `W` of `G ⧸ N` is constant on the
+orbits of `N`. -/
+private theorem hom_hom_ρ_apply_of_mem {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
+    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj W) (n : N)
+    (v : V.obj) : f.hom.hom (V.obj.ρ n v) = f.hom.hom v := by
+  have h : W.obj.ρ (QuotientGroup.mk' N n) (f.hom.hom v) = f.hom.hom v := by
+    have h1 : QuotientGroup.mk' N (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).2 n.property
+    exact (DFunLike.congr_fun ((congrArg W.obj.ρ h1).trans (map_one W.obj.ρ)) _).trans
+      (one_apply_eq_self _)
+  exact (Rep.hom_comm_apply f.hom (n : G) v).trans h
+
+/-- **The universal property of the coinvariants.** A morphism from `V` to the restriction of a
+smooth representation `W` of `G ⧸ N` factors through the projection `V ⟶ V_N`. -/
+noncomputable def quotientToCoinvariantsDesc {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
+    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj W) :
+    (quotientToCoinvariantsFunctor A N).obj V ⟶ W :=
+  ObjectProperty.homMk <| Rep.ofHom
+    { Coinvariants.lift (V.obj.ρ.comp N.subtype) f.hom.hom.toLinearMap
+        fun n ↦ LinearMap.ext fun v ↦ hom_hom_ρ_apply_of_mem f n v with
+      isIntertwining' := fun q ↦ QuotientGroup.induction_on q fun g ↦
+        Coinvariants.hom_ext <| LinearMap.ext fun v ↦ Rep.hom_comm_apply f.hom g v }
+
+/-- The morphism out of the coinvariants induced by `f` sends the class of `v` to `f v`. -/
+@[simp]
+theorem quotientToCoinvariantsDesc_hom_hom_apply_mk {V : SmoothRep.{w} A G}
+    {W : SmoothRep.{w} A (G ⧸ N)}
+    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj W) (v : V.obj) :
+    (quotientToCoinvariantsDesc f).hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
+      f.hom.hom v :=
+  (rfl)
+
+/-- The projection `V ⟶ V_N` followed by the morphism induced by `f` is `f`. Together with
+`quotientToCoinvariantsFunctor_hom_ext`, this characterizes the induced morphism. -/
+@[reassoc (attr := simp)]
+theorem quotientToCoinvariantsMkQ_desc {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
+    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj W) :
+    quotientToCoinvariantsMkQ A N V ≫
+      (resFunctor.{w} A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map
+        (quotientToCoinvariantsDesc f) = f :=
+  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
+    quotientToCoinvariantsDesc_hom_hom_apply_mk f v
 
 end SmoothRep
 
