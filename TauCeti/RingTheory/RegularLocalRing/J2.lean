@@ -36,6 +36,8 @@ for instance `ℚ[x, y] ⧸ (y ^ 2 - x ^ 3)`, has open regular locus.
 * `TauCeti.Excellence.IsJ2.of_essFiniteType`: an algebra essentially of finite type over a J-2
   ring is J-2. Quotients, localizations and polynomial rings in finitely many variables over J-2
   rings are J-2.
+* `TauCeti.Excellence.isJ2_iff_of_span_eq_top` checks the J-2 condition on a principal open
+  cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsJ2.of_perfectField`: a perfect field is J-2.
 
 ## Implementation notes

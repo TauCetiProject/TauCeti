@@ -40,6 +40,8 @@ localization of a quotient of a polynomial ring over `R` in finitely many variab
   type over a universally catenary ring is universally catenary; in particular so are quotients,
   localizations and polynomial rings in finitely many variables (Stacks, Lemma 10.105.4 (00NJ)
   and Lemma 10.105.7 (00NK)).
+* `TauCeti.Excellence.isUniversallyCatenary_iff_of_span_eq_top` checks universal catenarity
+  on a principal open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.isUniversallyCatenary_iff_forall_isMaximal`: a Noetherian ring is
   universally catenary if and only if its localizations at all maximal ideals are; equivalently,
   its localizations at all prime ideals are

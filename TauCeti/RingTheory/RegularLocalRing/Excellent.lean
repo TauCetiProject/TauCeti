@@ -33,6 +33,9 @@ regular, hence universally catenary.
 * `Submonoid.isQuasiExcellentRing_of_isLocalization`, `Submonoid.isExcellentRing_of_isLocalization`:
   localizations of quasi-excellent, respectively excellent, rings are quasi-excellent, respectively
   excellent.
+* `TauCeti.Excellence.isQuasiExcellentRing_iff_of_span_eq_top` and
+  `TauCeti.Excellence.isExcellentRing_iff_of_span_eq_top` let us check quasi-excellence and
+  excellence on a principal open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsExcellentRing.of_perfectField`: a perfect field is excellent.
 
 ## References

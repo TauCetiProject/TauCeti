@@ -31,6 +31,8 @@ G-ring is the first half of quasi-excellence; the second is the J-2 condition on
   fibres are geometrically regular; flatness of the completions is automatic.
 * `TauCeti.Excellence.IsGRing.of_ringEquiv`: being a G-ring is invariant under ring isomorphisms.
 * `TauCeti.Excellence.IsGRing.of_isLocalization`: a localization of a G-ring is a G-ring.
+* `TauCeti.Excellence.isGRing_iff_of_span_eq_top` checks the G-ring property on a principal
+  open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsGRing.of_isArtinianRing`: an Artinian ring is a G-ring, as each of its
   local rings is its own completion. This covers fields, the zero ring and the dual numbers.
 * `TauCeti.Excellence.IsGRing.of_isAdicComplete`: a complete Noetherian local ring of dimension at
