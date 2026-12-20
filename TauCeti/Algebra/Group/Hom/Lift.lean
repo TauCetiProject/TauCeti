@@ -13,8 +13,8 @@ public import Mathlib.Data.Set.Operations
 # Lifting homomorphisms through injections and surjections
 
 A multiplicative or additive homomorphism lifts through an injective homomorphism if and only if
-its values lie in the range of that homomorphism, and the lift is then unique. The lift is
-`MonoidHom.codRestrictOfInjective`. This gives
+its values lie in the range of that homomorphism, and the lift is then unique. For groups, the lift
+is `MonoidHom.codRestrictOfInjective`. This gives
 coefficient descent whenever the coefficient map is injective and the values of a character
 already lie in its image.
 
@@ -46,35 +46,23 @@ theorem existsUnique_comp_eq_iff_of_injective (χ : M →* P) (f : N →* P)
   have hψ' : f.comp ψ' = χ := MonoidHom.ext hψ
   exact ⟨ψ', hψ', fun _ h => (MonoidHom.cancel_left hf).mp (h.trans hψ'.symm)⟩
 
-/-- A homomorphism `χ : M →* P` whose values lie in the range of an injective homomorphism
-`f : N →* P`, as a homomorphism `M →* N`. -/
-@[to_additive /-- An additive homomorphism `χ : M →+ P` whose values lie in the range of an
-injective additive homomorphism `f : N →+ P`, as an additive homomorphism `M →+ N`. -/]
-noncomputable def codRestrictOfInjective (χ : M →* P) (f : N →* P) (hf : Function.Injective f)
-    (h : ∀ g, χ g ∈ Set.range f) : M →* N :=
-  ((existsUnique_comp_eq_iff_of_injective χ f hf).2 h).choose
-
-/-- The homomorphism `MonoidHom.codRestrictOfInjective` is a lift of `χ` through `f`. -/
-@[to_additive (attr := simp) /-- The homomorphism `AddMonoidHom.codRestrictOfInjective` is a lift of
-`χ` through `f`. -/]
-theorem comp_codRestrictOfInjective (χ : M →* P) (f : N →* P) (hf : Function.Injective f)
-    (h : ∀ g, χ g ∈ Set.range f) : f.comp (χ.codRestrictOfInjective f hf h) = χ :=
-  ((existsUnique_comp_eq_iff_of_injective χ f hf).2 h).choose_spec.1
-
-/-- The value of `MonoidHom.codRestrictOfInjective` at `g` is the preimage of `χ g` under `f`. -/
-@[to_additive (attr := simp) /-- The value of `AddMonoidHom.codRestrictOfInjective` at `g` is the
-preimage of `χ g` under `f`. -/]
-theorem apply_codRestrictOfInjective (χ : M →* P) (f : N →* P) (hf : Function.Injective f)
-    (h : ∀ g, χ g ∈ Set.range f) (g : M) : f (χ.codRestrictOfInjective f hf h g) = χ g :=
-  DFunLike.congr_fun (χ.comp_codRestrictOfInjective f hf h) g
+/-- A homomorphism `χ : M →* H` whose values lie in the range of an injective group homomorphism
+`f : G →* H`, as a homomorphism `M →* G`. -/
+@[to_additive /-- An additive homomorphism `χ : M →+ H` whose values lie in the range of an
+injective homomorphism `f : G →+ H` of additive groups, as an additive homomorphism `M →+ G`. -/]
+noncomputable def codRestrictOfInjective {M G H : Type*} [MulOneClass M] [Group G] [Group H]
+    (χ : M →* H) (f : G →* H) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f) : M →* G :=
+  (ofInjective hf).symm.toMonoidHom.comp (χ.codRestrict f.range fun g ↦ mem_range.2 (h g))
 
 /-- The value of `MonoidHom.codRestrictOfInjective` at `g` is `x` exactly when `f x = χ g`. -/
 @[to_additive /-- The value of `AddMonoidHom.codRestrictOfInjective` at `g` is `x` exactly when
 `f x = χ g`. -/]
-theorem codRestrictOfInjective_apply_eq_iff (χ : M →* P) (f : N →* P) (hf : Function.Injective f)
-    (h : ∀ g, χ g ∈ Set.range f) {g : M} {x : N} :
-    χ.codRestrictOfInjective f hf h g = x ↔ f x = χ g := by
-  rw [← hf.eq_iff, apply_codRestrictOfInjective, eq_comm]
+theorem codRestrictOfInjective_apply_eq_iff {M G H : Type*} [MulOneClass M] [Group G] [Group H]
+    (χ : M →* H) (f : G →* H) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
+    {g : M} {x : G} : χ.codRestrictOfInjective f hf h g = x ↔ f x = χ g := by
+  -- By definition, the value is the preimage of `χ g` under `ofInjective hf`.
+  have e : f (χ.codRestrictOfInjective f hf h g) = χ g := apply_ofInjective_symm hf _
+  rw [← hf.eq_iff, e, eq_comm]
 
 /-- A homomorphism out of a group factors uniquely through a surjective group homomorphism if and
 only if it kills the kernel of that surjection. The target may be any monoid. -/
