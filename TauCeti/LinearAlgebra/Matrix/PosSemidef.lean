@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 
@@ -94,8 +95,9 @@ is used in the affine Dynkin classification.
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
 * `Matrix.PosSemidef.nonneg_of_mulVec_eq_smul` and `Matrix.PosSemidef.nonneg_of_mul_eq_smul`:
-  over a linearly ordered ring with trivial star, an eigenvalue of a positive-semidefinite matrix
-  with a nonzero eigenvector, or with `M * E = c • E` for a nonzero matrix `E`, is nonnegative.
+  over a linearly ordered commutative ring with trivial star, an eigenvalue of a
+  positive-semidefinite matrix with a nonzero eigenvector, or with `M * E = c • E` for a nonzero
+  matrix `E`, is nonnegative.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
 * `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
@@ -661,9 +663,7 @@ theorem nonneg_of_mulVec_eq_smul (hM : M.PosSemidef) {v : n → R} (hv : v ≠ 0
     (h : M *ᵥ v = c • v) : 0 ≤ c := by
   have h1 := hM.dotProduct_mulVec_nonneg v
   rw [h, star_trivial, dotProduct_smul, smul_eq_mul] at h1
-  have h2 : 0 < v ⬝ᵥ v := lt_of_le_of_ne (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (v i))
-    (Ne.symm (dotProduct_self_eq_zero.not.mpr hv))
-  exact (mul_nonneg_iff_of_pos_right h2).mp h1
+  exact (mul_nonneg_iff_of_pos_right (dotProduct_self_pos_iff.2 hv)).1 h1
 
 /-- If `M * E = c • E` for a positive semidefinite matrix `M` and a nonzero matrix `E`, then
 `0 ≤ c`: every nonzero column of `E` is an eigenvector of `M` with eigenvalue `c`. -/
@@ -672,8 +672,8 @@ theorem nonneg_of_mul_eq_smul (hM : M.PosSemidef)
   obtain ⟨i, j, hij⟩ : ∃ i j, E i j ≠ 0 := by
     by_contra! hE'
     exact hE (Matrix.ext hE')
-  refine hM.nonneg_of_mulVec_eq_smul (v := fun i ↦ E i j) (fun hv ↦ hij (congrFun hv i)) ?_
-  funext i'
-  simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun (congrFun h i') j
+  refine hM.nonneg_of_mulVec_eq_smul (v := E.col j) (fun hv ↦ hij ?_) ?_
+  · simpa only [col_apply, Pi.zero_apply] using congrFun hv i
+  · rw [← col_mul_eq_mulVec_col, h, col_smul, Pi.smul_apply]
 
 end Matrix.PosSemidef

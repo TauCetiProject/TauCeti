@@ -20,9 +20,8 @@ edgeless, with restricted eigenvalues `r = srgEigenvalueR k ℓ μ > s = srgEige
 
 Each of the spectral idempotents `E_r`, `E_s` is a nonzero combination `E = p I + q A + t J` of
 the identity, the adjacency matrix and the all-ones matrix, with `A E = θ E` and `J E = 0` for
-`θ = r`, `θ = s`. For such a matrix `E * E = (p + qθ) E` with `p + qθ ≠ 0`, so a multiple of `E`
-is a symmetric idempotent, hence positive semidefinite, and so is its Hadamard square by the Schur
-product theorem. The Hadamard square of `E` is `(p² + 2pt) I + (q² + 2qt) A + t² J`, and
+`θ = r`, `θ = s`. As a symmetric idempotent, `E` is positive semidefinite, and so is its Hadamard
+square by the Schur product theorem. This square is `(p² + 2pt) I + (q² + 2qt) A + t² J`, and
 multiplying it by `E` gives `(p² + 2pt + (q² + 2qt) θ) E`, so this coefficient is nonnegative.
 For `E_r`, after clearing denominators with `r s = μ - k` and `n μ = (k - r)(k - s)`, this is the
 first condition; for `E_s` it is the second. The route is direct: the Krein parameters of
@@ -32,7 +31,7 @@ association schemes are not used.
 
 * `SimpleGraph.hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one`: the Hadamard square
   of `p I + q A + t J`.
-* `SimpleGraph.krein_nonneg_of_mul_eq_smul`: for a nonzero `E = p I + q A + t J` with
+* `SimpleGraph.krein_nonneg_of_mul_eq_smul`: for a nonzero idempotent `E = p I + q A + t J` with
   `A E = θ E` and `J E = 0`, `0 ≤ p² + 2pt + (q² + 2qt) θ`.
 * `SimpleGraph.IsSRGWith.krein_conditions`: the two Krein conditions.
 
@@ -72,41 +71,30 @@ theorem hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one {R : Type*} [C
       ring
     · simp [one_apply_ne hxy, ha, sq]
 
-/-- **The Krein inequality for one idempotent.** If `E = p I + q A + t J` is nonzero, with
-`A E = θ E` and `J E = 0`, then `0 ≤ p² + 2pt + (q² + 2qt) θ`. Here `E * E = λ E` with
-`λ = p + qθ ≠ 0`, so `λ⁻¹ E` is a symmetric idempotent, hence positive semidefinite; by the Schur
-product theorem so is its Hadamard square `λ⁻² (E ∘ E)`, and `(E ∘ E) E` is the number above
-times `E`. -/
+/-- If `A E = θ E` and `J E = 0`, then `(p I + q A + t J) E = (p + qθ) E`. -/
+private theorem smul_one_add_smul_adjMatrix_add_smul_of_one_mul {E : Matrix V V ℝ} {θ : ℝ}
+    (hA : G.adjMatrix ℝ * E = θ • E) (hJ : (of fun _ _ ↦ (1 : ℝ)) * E = 0) (p q t : ℝ) :
+    (p • 1 + q • G.adjMatrix ℝ + t • of fun _ _ ↦ 1) * E = (p + q * θ) • E := by
+  simp only [add_mul, smul_mul_assoc, one_mul, hA, hJ, smul_zero, add_zero, smul_smul, add_smul]
+
+/-- **The Krein inequality for one idempotent.** If `E = p I + q A + t J` is a nonzero idempotent
+with `A E = θ E` and `J E = 0`, then `0 ≤ p² + 2pt + (q² + 2qt) θ`, the eigenvalue of the Hadamard
+square `E ∘ E` on the columns of `E`. -/
 theorem krein_nonneg_of_mul_eq_smul {E : Matrix V V ℝ} {p q t θ : ℝ}
-    (hE : E = p • 1 + q • G.adjMatrix ℝ + t • of fun _ _ ↦ 1) (hne : E ≠ 0)
-    (hA : G.adjMatrix ℝ * E = θ • E) (hJ : (of fun _ _ ↦ (1 : ℝ)) * E = 0) :
+    (hE : E = p • 1 + q • G.adjMatrix ℝ + t • of fun _ _ ↦ 1) (hEE : IsIdempotentElem E)
+    (hne : E ≠ 0) (hA : G.adjMatrix ℝ * E = θ • E) (hJ : (of fun _ _ ↦ (1 : ℝ)) * E = 0) :
     0 ≤ p ^ 2 + 2 * p * t + (q ^ 2 + 2 * q * t) * θ := by
-  have hEE : E * E = (p + q * θ) • E := by
-    conv_lhs => arg 1; rw [hE]
-    rw [add_mul, add_mul, smul_mul_assoc, smul_mul_assoc, smul_mul_assoc, one_mul, hA, hJ,
-      smul_zero, add_zero, smul_smul, ← add_smul]
   have hT : Eᵀ = E := by
-    rw [hE, transpose_add, transpose_add, transpose_smul, transpose_smul, transpose_smul,
-      transpose_one, transpose_adjMatrix]
-    rfl
-  have hc0 : p + q * θ ≠ 0 := fun h0 ↦ hne <| conjTranspose_mul_self_eq_zero.1 <| by
-    rw [conjTranspose_eq_transpose_of_trivial, hT, hEE, h0, zero_smul]
-  -- `F = λ⁻¹ E` is a symmetric idempotent, hence positive semidefinite.
-  set F := (p + q * θ)⁻¹ • E
-  have hF : F.PosSemidef := by
-    have hFF : Fᴴ * F = F := by
-      rw [conjTranspose_eq_transpose_of_trivial, transpose_smul, hT, smul_mul_smul_comm, hEE,
-        smul_smul, mul_assoc, inv_mul_cancel₀ hc0, mul_one]
-    simpa only [hFF] using posSemidef_conjTranspose_mul_self F
-  refine nonneg_of_mul_nonneg_right ?_ (inv_pos.2 (sq_pos_of_ne_zero hc0))
-  rw [mul_comm]
-  refine (hF.hadamard hF).nonneg_of_mul_eq_smul hne ?_
-  simp only [F, smul_hadamard, hadamard_smul, smul_smul, smul_mul_assoc]
-  conv_lhs => rw [hE, hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one, ← hE]
-  rw [add_mul, add_mul, smul_mul_assoc, smul_mul_assoc, smul_mul_assoc, one_mul, hA, hJ,
-    smul_zero, add_zero, smul_smul, ← add_smul, smul_smul]
-  congr 1
-  field_simp
+    simp only [hE, transpose_add, transpose_smul, transpose_one, transpose_adjMatrix, transpose_of,
+      Function.swap_def]
+  have hpsd : E.PosSemidef := by
+    simpa only [conjTranspose_eq_transpose_of_trivial, hT, hEE.eq] using
+      posSemidef_conjTranspose_mul_self E
+  refine (hpsd.hadamard hpsd).nonneg_of_mul_eq_smul hne ?_
+  have hH : E ⊙ E = (p ^ 2 + 2 * p * t) • 1 + (q ^ 2 + 2 * q * t) • G.adjMatrix ℝ +
+      t ^ 2 • of fun _ _ ↦ (1 : ℝ) := by
+    rw [hE, hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one]
+  rw [hH, smul_one_add_smul_adjMatrix_add_smul_of_one_mul hA hJ]
 
 /-- `E_r = -(s / (r - s)) I + (r - s)⁻¹ A - (r - s)⁻¹ (k - s) n⁻¹ J`. -/
 private theorem idempotentR_eq_smul_one_add (k ℓ μ : ℕ) :
@@ -119,23 +107,27 @@ private theorem idempotentR_eq_smul_one_add (k ℓ μ : ℕ) :
   rw [idempotentR_def]
   module
 
-/-- `E_s = (r / (r - s)) I - (r - s)⁻¹ A + (r - s)⁻¹ (k - r) n⁻¹ J`. -/
+/-- `E_s = -(r / (s - r)) I + (s - r)⁻¹ A - (s - r)⁻¹ (k - r) n⁻¹ J`, the formula for `E_r` with
+`r` and `s` exchanged. -/
 private theorem idempotentS_eq_smul_one_add (k ℓ μ : ℕ) :
     G.idempotentS k ℓ μ =
-      (srgEigenvalueR k ℓ μ / (srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ)) • 1 +
-        (-(srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ)⁻¹) • G.adjMatrix ℝ +
-          ((srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ)⁻¹ *
-            (((k : ℝ) - srgEigenvalueR k ℓ μ) * (Fintype.card V : ℝ)⁻¹)) •
+      (-(srgEigenvalueR k ℓ μ / (srgEigenvalueS k ℓ μ - srgEigenvalueR k ℓ μ))) • 1 +
+        (srgEigenvalueS k ℓ μ - srgEigenvalueR k ℓ μ)⁻¹ • G.adjMatrix ℝ +
+          (-((srgEigenvalueS k ℓ μ - srgEigenvalueR k ℓ μ)⁻¹ *
+            (((k : ℝ) - srgEigenvalueR k ℓ μ) * (Fintype.card V : ℝ)⁻¹))) •
             of fun _ _ ↦ 1 := by
-  rw [idempotentS_def]
+  rw [idempotentS_def, div_eq_mul_inv,
+    ← neg_sub (srgEigenvalueR k ℓ μ) (srgEigenvalueS k ℓ μ), inv_neg]
   module
 
 omit [DecidableEq V] in
 /-- `J E = 0` follows from `(J / n) E = 0`. -/
-private theorem of_one_mul_eq_zero {E : Matrix V V ℝ} (hn : (Fintype.card V : ℝ) ≠ 0)
+private theorem of_one_mul_eq_zero {E : Matrix V V ℝ}
     (h : ((Fintype.card V : ℝ)⁻¹ • of fun _ _ ↦ (1 : ℝ)) * E = 0) :
     (of fun _ _ ↦ (1 : ℝ)) * E = 0 := by
-  rwa [smul_mul_assoc, smul_eq_zero_iff_right (inv_ne_zero hn)] at h
+  cases isEmpty_or_nonempty V
+  · exact Subsingleton.elim _ _
+  · rwa [smul_mul_assoc, smul_eq_zero_iff_right (by simp)] at h
 
 omit [DecidableEq V] in
 /-- The parameter relations used in the Krein conditions: `r - s > 0`, `n > 0`, `r s = μ - k`,
@@ -159,89 +151,26 @@ private theorem IsSRGWith.krein_params (h : G.IsSRGWith n k ℓ μ) (htop : G �
   · by_contra! hks
     nlinarith [Nat.cast_nonneg (α := ℝ) ℓ]
 
-omit [DecidableEq V] in
-/-- **The first Krein condition**, from the positive semidefiniteness of `E_r ∘ E_r`. -/
-private theorem IsSRGWith.krein_conditionR (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤)
-    (hbot : G ≠ ⊥) :
-    (srgEigenvalueR k ℓ μ + 1) *
-        (k + srgEigenvalueR k ℓ μ + 2 * srgEigenvalueR k ℓ μ * srgEigenvalueS k ℓ μ) ≤
-      (k + srgEigenvalueR k ℓ μ) * (srgEigenvalueS k ℓ μ + 1) ^ 2 := by
-  classical
-  obtain ⟨hc, hN, hprod, hNμ, hsk⟩ := h.krein_params htop hbot
-  have key := krein_nonneg_of_mul_eq_smul (idempotentR_eq_smul_one_add k ℓ μ)
-    (h.idempotentR_ne_zero htop hbot)
-    h.adjMatrix_mul_idempotentR (of_one_mul_eq_zero hN.ne'
-      ((h.completeOrthogonalIdempotents htop hbot).ortho (i := 0) (j := 1) (by decide)))
-  set r := srgEigenvalueR k ℓ μ
-  set s := srgEigenvalueS k ℓ μ
-  set N := (Fintype.card V : ℝ)
-  -- Clear the denominators `(r - s)² n` of the Krein coefficient.
-  have hY : 0 ≤ N * s ^ 2 + N * r + 2 * (k - s) * (s - r) := by
-    have hYeq : N * s ^ 2 + N * r + 2 * (k - s) * (s - r) =
-        ((r - s) ^ 2 * N) * ((-(s / (r - s))) ^ 2 + 2 * (-(s / (r - s))) *
-          (-((r - s)⁻¹ * (((k : ℝ) - s) * N⁻¹))) + (((r - s)⁻¹) ^ 2 + 2 * (r - s)⁻¹ *
-            (-((r - s)⁻¹ * (((k : ℝ) - s) * N⁻¹)))) * r) := by
-      field_simp
-      ring
-    rw [hYeq]
-    exact mul_nonneg (by positivity) key
-  have hT : ((k : ℝ) - s) * ((k + r) * (s + 1) ^ 2 - (r + 1) * (k + r + 2 * r * s)) =
-      μ * (N * s ^ 2 + N * r + 2 * (k - s) * (s - r)) := by
-    linear_combination (-r - s ^ 2) * hNμ - (2 * k * r - 2 * k * s - 2 * r * s + 2 * s ^ 2) * hprod
-  have := (mul_nonneg_iff_of_pos_left (sub_pos.2 hsk)).mp
-    (hT ▸ mul_nonneg (Nat.cast_nonneg μ) hY)
-  linarith
-
-omit [DecidableEq V] in
-/-- **The second Krein condition**, from the positive semidefiniteness of `E_s ∘ E_s`. -/
-private theorem IsSRGWith.krein_conditionS (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤)
-    (hbot : G ≠ ⊥) :
-    (srgEigenvalueS k ℓ μ + 1) *
-        (k + srgEigenvalueS k ℓ μ + 2 * srgEigenvalueR k ℓ μ * srgEigenvalueS k ℓ μ) ≤
-      (k + srgEigenvalueS k ℓ μ) * (srgEigenvalueR k ℓ μ + 1) ^ 2 := by
-  classical
-  obtain ⟨hc, hN, hprod, hNμ, hsk⟩ := h.krein_params htop hbot
-  have key := krein_nonneg_of_mul_eq_smul (idempotentS_eq_smul_one_add k ℓ μ)
-    (h.idempotentS_ne_zero htop hbot)
-    h.adjMatrix_mul_idempotentS (of_one_mul_eq_zero hN.ne'
-      ((h.completeOrthogonalIdempotents htop hbot).ortho (i := 0) (j := 2) (by decide)))
-  have hℓk : (ℓ : ℝ) + 1 ≤ k := by exact_mod_cast h.lt_of_ne_bot hbot
-  rcases Nat.eq_zero_or_pos μ with hμ | hμ
-  · -- For `μ = 0`, `r = k` and `s = -1`.
-    subst hμ
-    set r := srgEigenvalueR k ℓ 0
-    set s := srgEigenvalueS k ℓ 0
-    have hr : r = k := by
-      have : ((k : ℝ) - r) * (k - s) = 0 := by rw [← hNμ]; simp
-      rcases mul_eq_zero.1 this with h0 | h0 <;> linarith
-    have hs : s = -1 := by
-      rw [hr] at hprod
-      have hk : (0 : ℝ) < k := by linarith [Nat.cast_nonneg (α := ℝ) ℓ]
-      refine mul_left_cancel₀ hk.ne' ?_
-      push_cast at hprod
-      linarith
-    rw [hr, hs]
-    nlinarith [Nat.cast_nonneg (α := ℝ) ℓ]
-  have hrk := h.srgEigenvalueR_lt hμ hbot
-  set r := srgEigenvalueR k ℓ μ
-  set s := srgEigenvalueS k ℓ μ
-  set N := (Fintype.card V : ℝ)
-  -- Clear the denominators `(r - s)² n` of the Krein coefficient.
-  have hY : 0 ≤ N * r ^ 2 + N * s + 2 * (k - r) * (r - s) := by
-    have hYeq : N * r ^ 2 + N * s + 2 * (k - r) * (r - s) =
-        ((r - s) ^ 2 * N) * ((r / (r - s)) ^ 2 + 2 * (r / (r - s)) *
-          ((r - s)⁻¹ * (((k : ℝ) - r) * N⁻¹)) + ((-(r - s)⁻¹) ^ 2 + 2 * (-(r - s)⁻¹) *
-            ((r - s)⁻¹ * (((k : ℝ) - r) * N⁻¹))) * s) := by
-      field_simp
-      ring
-    rw [hYeq]
-    exact mul_nonneg (by positivity) key
-  have hT : ((k : ℝ) - r) * ((k + s) * (r + 1) ^ 2 - (s + 1) * (k + s + 2 * r * s)) =
-      μ * (N * r ^ 2 + N * s + 2 * (k - r) * (r - s)) := by
-    linear_combination (-r ^ 2 - s) * hNμ - (-2 * k * r + 2 * k * s + 2 * r ^ 2 - 2 * r * s) * hprod
-  have := (mul_nonneg_iff_of_pos_left (sub_pos.2 hrk)).mp
-    (hT ▸ mul_nonneg (Nat.cast_nonneg μ) hY)
-  linarith
+/-- **From the Krein coefficient to the Krein condition.** Let `θ ≠ θ'` satisfy `θ θ' = μ - k`,
+`N μ = (k - θ)(k - θ')` and `θ' < k`, with `N > 0` and `μ ≥ 0`. If the coefficient
+`p² + 2pt + (q² + 2qt) θ` is nonnegative for `p = -θ' / (θ - θ')`, `q = (θ - θ')⁻¹` and
+`t = -(θ - θ')⁻¹ (k - θ') N⁻¹`, then `(θ + 1)(k + θ + 2θθ') ≤ (k + θ)(θ' + 1)²`. -/
+private theorem krein_le_of_coeff_nonneg {θ θ' k μ N : ℝ} (hθ : θ - θ' ≠ 0) (hN : 0 < N)
+    (hμ : 0 ≤ μ) (hprod : θ * θ' = μ - k) (hNμ : N * μ = (k - θ) * (k - θ')) (hk : θ' < k)
+    (key : 0 ≤ (-(θ' / (θ - θ'))) ^ 2 +
+      2 * (-(θ' / (θ - θ'))) * (-((θ - θ')⁻¹ * ((k - θ') * N⁻¹))) +
+        (((θ - θ')⁻¹) ^ 2 + 2 * (θ - θ')⁻¹ * (-((θ - θ')⁻¹ * ((k - θ') * N⁻¹)))) * θ) :
+    (θ + 1) * (k + θ + 2 * θ * θ') ≤ (k + θ) * (θ' + 1) ^ 2 := by
+  -- Clear the denominators `(θ - θ')² N` of the coefficient.
+  have hY : 0 ≤ N * θ' ^ 2 + N * θ + 2 * (k - θ') * (θ' - θ) := by
+    convert mul_nonneg (mul_nonneg (sq_nonneg (θ - θ')) hN.le) key using 1
+    field_simp
+    ring
+  have hT : (k - θ') * ((k + θ) * (θ' + 1) ^ 2 - (θ + 1) * (k + θ + 2 * θ * θ')) =
+      μ * (N * θ' ^ 2 + N * θ + 2 * (k - θ') * (θ' - θ)) := by
+    linear_combination (-θ - θ' ^ 2) * hNμ -
+      (2 * k * θ - 2 * k * θ' - 2 * θ * θ' + 2 * θ' ^ 2) * hprod
+  exact sub_nonneg.1 <| (mul_nonneg_iff_of_pos_left (sub_pos.2 hk)).1 (hT ▸ mul_nonneg hμ hY)
 
 omit [DecidableEq V] in
 /-- **The Krein conditions.** A strongly regular graph with parameters `(n, k, ℓ, μ)` that is
@@ -254,7 +183,32 @@ theorem IsSRGWith.krein_conditions (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ �
       (k + srgEigenvalueR k ℓ μ) * (srgEigenvalueS k ℓ μ + 1) ^ 2 ∧
     (srgEigenvalueS k ℓ μ + 1) *
         (k + srgEigenvalueS k ℓ μ + 2 * srgEigenvalueR k ℓ μ * srgEigenvalueS k ℓ μ) ≤
-      (k + srgEigenvalueS k ℓ μ) * (srgEigenvalueR k ℓ μ + 1) ^ 2 :=
-  ⟨h.krein_conditionR htop hbot, h.krein_conditionS htop hbot⟩
+      (k + srgEigenvalueS k ℓ μ) * (srgEigenvalueR k ℓ μ + 1) ^ 2 := by
+  classical
+  obtain ⟨hrs, hN, hprod, hNμ, hsk⟩ := h.krein_params htop hbot
+  have hE := h.completeOrthogonalIdempotents htop hbot
+  constructor
+  · -- The first condition comes from `E_r ∘ E_r`.
+    exact krein_le_of_coeff_nonneg hrs.ne' hN μ.cast_nonneg hprod hNμ hsk <|
+      krein_nonneg_of_mul_eq_smul (idempotentR_eq_smul_one_add k ℓ μ) (hE.idem 1)
+        (h.idempotentR_ne_zero htop hbot) h.adjMatrix_mul_idempotentR
+        (of_one_mul_eq_zero (hE.ortho (i := 0) (j := 1) (by decide)))
+  rcases Nat.eq_zero_or_pos μ with rfl | hμ
+  · -- For `μ = 0`, `r = k` and `s = -1`.
+    have hk : (1 : ℝ) ≤ k := by
+      exact_mod_cast (Nat.le_add_left 1 ℓ).trans (h.lt_of_ne_bot hbot)
+    rw [Nat.cast_zero, mul_zero, zero_eq_mul, or_iff_left (sub_pos.2 hsk).ne', sub_eq_zero] at hNμ
+    rw [← hNμ, Nat.cast_zero, zero_sub] at hprod
+    have hs : srgEigenvalueS k ℓ 0 = -1 :=
+      mul_left_cancel₀ (zero_lt_one.trans_le hk).ne' (by rw [hprod, mul_neg_one])
+    rw [← hNμ, hs]
+    nlinarith
+  · -- For `μ > 0` it comes from `E_s ∘ E_s`, with `r` and `s` exchanged.
+    rw [mul_right_comm 2]
+    exact krein_le_of_coeff_nonneg (sub_ne_zero.2 (sub_pos.1 hrs).ne) hN μ.cast_nonneg
+      (by rw [mul_comm, hprod]) (by rw [hNμ, mul_comm]) (h.srgEigenvalueR_lt hμ hbot) <|
+      krein_nonneg_of_mul_eq_smul (idempotentS_eq_smul_one_add k ℓ μ) (hE.idem 2)
+        (h.idempotentS_ne_zero htop hbot) h.adjMatrix_mul_idempotentS
+        (of_one_mul_eq_zero (hE.ortho (i := 0) (j := 2) (by decide)))
 
 end SimpleGraph
