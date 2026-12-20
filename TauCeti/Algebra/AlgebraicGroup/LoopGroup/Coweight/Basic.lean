@@ -228,8 +228,9 @@ theorem loopPoint_injective [Nontrivial R] :
 
 /-- The character `m` takes on a positive loop of `D(M)`, viewed as a loop, the image in `R⸨t⸩` of
 its value on the positive loop. -/
-theorem pointsMulEquiv_mapValue_ofPowerSeriesAlg (p : WithConv (MonoidAlgebra k M →ₐ[k] R⟦X⟧))
-    (m : M) :
+theorem pointsMulEquiv_mapValue_ofPowerSeriesAlg {k : Type u} {M : Type w} [CommSemiring k]
+    [CommGroup M] (R : Type x) [CommSemiring R] [Algebra k R]
+    (p : WithConv (MonoidAlgebra k M →ₐ[k] R⟦X⟧)) (m : M) :
     pointsMulEquiv (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p) m =
       Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) (pointsMulEquiv p m) :=
   DFunLike.congr_fun (pointsMulEquiv_mapValue _ p) m

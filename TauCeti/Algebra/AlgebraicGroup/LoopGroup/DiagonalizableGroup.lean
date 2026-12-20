@@ -60,11 +60,10 @@ namespace TauCeti
 
 namespace DiagonalizableGroup
 
-variable (k : Type u) [CommRing k] (M : Type v) [CommGroup M]
+section Order
 
-section Points
-
-variable (R : Type w) [CommRing R] [IsDomain R] [Algebra k R]
+variable (k : Type u) [CommSemiring k] (M : Type v) [CommGroup M]
+variable (R : Type w) [CommSemiring R] [NoZeroDivisors R] [Algebra k R]
 
 /-- The **order of a loop** in the diagonalizable group with character group `M`: the cocharacter
 which sends a character `m` to the order of the Laurent series `g(m)`. -/
@@ -81,6 +80,41 @@ theorem loopOrder_apply (g : WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩)) (m
       Multiplicative.ofAdd (pointsMulEquiv (R := k) g m : R⸨X⸩).order :=
   LaurentSeries.unitOrderHom_apply _
 
+end Order
+
+variable {k : Type u} {M : Type v} [CommGroup M]
+
+section Points
+
+variable {R : Type w} [CommRing R] [IsDomain R]
+
+/-- A loop has order zero exactly when it extends to the formal disc. -/
+theorem ker_loopOrder [CommSemiring k] [Algebra k R] :
+    (loopOrder k M R).ker =
+      (AlgHom.mapValue (H := MonoidAlgebra k M)
+        (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)).range := by
+  ext g
+  rw [MonoidHom.mem_ker]
+  constructor
+  · intro h
+    rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+      AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective]
+    intro x
+    rw [MonoidAlgebra.lift_unique g.ofConv x, Finsupp.sum]
+    refine Subalgebra.sum_mem _ fun m _ ↦ Subalgebra.smul_mem _ ?_ _
+    have hg : (g.ofConv (MonoidAlgebra.single m 1)).order = 0 := by
+      simpa using DFunLike.congr_fun h m
+    exact LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order.2 hg.ge
+  · rintro ⟨p, rfl⟩
+    ext m
+    have h : (pointsMulEquiv (R := k) p m : R⟦X⟧).order = 0 :=
+      PowerSeries.order_zero_of_isUnit (Units.isUnit _)
+    rw [loopOrder_apply, pointsMulEquiv_mapValue_ofPowerSeriesAlg, Units.coe_map]
+    rw [MonoidHom.coe_ofClass, PowerSeries.order_coe, h]
+    simp
+
+variable [CommRing k] [Algebra k R]
+
 /-- The order of the loop `t^ψ` of a cocharacter `ψ` is `ψ`. -/
 @[simp]
 theorem loopOrder_loopPoint (ψ : M →* Multiplicative ℤ) :
@@ -92,39 +126,6 @@ theorem loopOrder_loopPoint (ψ : M →* Multiplicative ℤ) :
 /-- Each cocharacter is the order of a loop. -/
 theorem loopOrder_surjective : Function.Surjective (loopOrder k M R) :=
   fun ψ ↦ ⟨_, loopOrder_loopPoint ψ⟩
-
-/-- A loop has order zero exactly when it extends to the formal disc. -/
-theorem ker_loopOrder :
-    (loopOrder k M R).ker =
-      (AlgHom.mapValue (H := MonoidAlgebra k M)
-        (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)).range := by
-  ext g
-  rw [MonoidHom.mem_ker]
-  constructor
-  · intro h
-    have hg (m : M) : (pointsMulEquiv (R := k) g m : R⸨X⸩).order = 0 := by
-      simpa using DFunLike.congr_fun h m
-    have hinj : Function.Injective
-        (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)) :=
-      Units.map_injective HahnSeries.ofPowerSeries_injective
-    have hrange (m : M) : pointsMulEquiv (R := k) g m ∈
-        (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range := by
-      obtain ⟨v, hv⟩ := LaurentSeries.exists_eq_unitX_zpow_mul (pointsMulEquiv (R := k) g m)
-      rw [hg, zpow_zero, one_mul] at hv
-      exact ⟨v, hv.symm⟩
-    refine ⟨(pointsMulEquiv (R := k)).symm ((MonoidHom.ofInjective hinj).symm.toMonoidHom.comp
-      ((pointsMulEquiv (R := k) g).codRestrict _ hrange)), ?_⟩
-    refine (pointsMulEquiv (R := k)).injective (MonoidHom.ext fun m ↦ Units.ext ?_)
-    rw [pointsMulEquiv_mapValue_ofPowerSeriesAlg, MulEquiv.apply_symm_apply]
-    exact congrArg (fun x ↦ ((x : R⸨X⸩ˣ) : R⸨X⸩))
-      (MonoidHom.apply_ofInjective_symm hinj ⟨_, hrange m⟩)
-  · rintro ⟨p, rfl⟩
-    ext m
-    have h : (pointsMulEquiv (R := k) p m : R⟦X⟧).order = 0 :=
-      PowerSeries.order_zero_of_isUnit (Units.isUnit _)
-    rw [loopOrder_apply, pointsMulEquiv_mapValue_ofPowerSeriesAlg, Units.coe_map]
-    rw [MonoidHom.coe_ofClass, PowerSeries.order_coe, h]
-    simp
 
 /-- **Loops of a diagonalizable group over a domain.** Every loop is `t^ψ g` for a cocharacter `ψ`
 and a positive loop `g`. -/
@@ -141,16 +142,7 @@ theorem exists_eq_loopPoint_mul (g : WithConv (MonoidAlgebra k M →ₐ[k] R⸨X
 
 end Points
 
-variable (R : CommAlgCat.{w} k)
-
-/-- The positive loops are a normal subgroup of the loops, since the group `D(M)` is
-commutative. -/
-instance normal_range_positiveLoopToLoop :
-    ((positiveLoopToLoop k (MonoidAlgebra k M)).app R).hom.range.Normal where
-  conj_mem n hn g := by
-    have h : g * n * g⁻¹ = n :=
-      mul_inv_cancel_comm (G := WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩)) g n
-    rwa [h]
+variable (k M) [CommRing k] (R : CommAlgCat.{w} k)
 
 variable [IsDomain R]
 

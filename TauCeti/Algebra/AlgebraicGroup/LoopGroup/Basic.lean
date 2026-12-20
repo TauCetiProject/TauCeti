@@ -141,6 +141,13 @@ lemma positiveLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
     ((positiveLoopToLoop k H).app R).hom = AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) := by
   rw [positiveLoopToLoop_def, whiskerRight_pointsFunctor_app_hom, CommAlgCat.ofPowerSeries_app_hom]
 
+/-- The positive loops of a commutative group are a normal subgroup of the loops. -/
+instance normal_range_positiveLoopToLoop [Coalgebra.IsCocomm k H] (R : CommAlgCat.{w} k) :
+    ((positiveLoopToLoop k H).app R).hom.range.Normal where
+  conj_mem n hn g := by
+    have h : g * n * g⁻¹ = n := mul_inv_cancel_comm (G := WithConv (H →ₐ[k] LaurentSeries R)) g n
+    rwa [h]
+
 /-- A positive loop is determined by the loop it defines. -/
 theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
     Function.Injective ((positiveLoopToLoop k H).app R) :=
