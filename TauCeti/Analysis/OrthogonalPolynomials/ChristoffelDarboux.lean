@@ -49,8 +49,9 @@ to `p_0, …, p_n` (DLMF 18.2.12_5). Both follow from
   and for an orthogonality measure, and `p'_{n+1} p_n - p'_n p_{n+1} > 0` when
   `k_n / k_{n+1} > 0`.
 * `integral_mul_cdKernel`: the integral of a function against the kernel.
-* `integral_mul_cdKernel_of_natDegree_le_of_lt_encard`,
-  `integral_mul_cdKernel_of_natDegree_le`: the kernel reproduces polynomials of degree at most
+* `integral_mul_cdKernel_of_natDegree_le_of_lt_encard`: for a measure with finite moments, the
+  kernel reproduces polynomials of degree at most `n` and less than the support cardinality.
+* `integral_mul_cdKernel_of_natDegree_le`: the kernel reproduces polynomials of degree at most
   `n`.
 * `integral_mul_cdKernel_of_orthogonal`: the kernel annihilates the square-integrable functions
   orthogonal to `p_0, …, p_n`.
