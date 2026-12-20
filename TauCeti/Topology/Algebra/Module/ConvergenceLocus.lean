@@ -24,6 +24,23 @@ public section
 
 open Module Filter Topology
 
+/-- Functions that converge along a fixed filter form a submodule. -/
+def Filter.convergentSubmodule {ι : Type*} (l : Filter ι) (K : Type*) [Semiring K]
+    [TopologicalSpace K] [ContinuousAdd K] [ContinuousConstSMul K K] :
+    Submodule K (ι → K) where
+  carrier := {g | ∃ a, Tendsto g l (𝓝 a)}
+  zero_mem' := ⟨0, tendsto_const_nhds⟩
+  add_mem' := by
+    rintro _ _ ⟨a, ha⟩ ⟨b, hb⟩
+    exact ⟨_, ha.add hb⟩
+  smul_mem' := by
+    rintro c _ ⟨a, ha⟩
+    exact ⟨_, ha.const_smul c⟩
+
+@[simp] theorem Filter.mem_convergentSubmodule {ι K : Type*} [Semiring K]
+    [TopologicalSpace K] [ContinuousAdd K] [ContinuousConstSMul K K] {l : Filter ι} {g : ι → K} :
+    g ∈ l.convergentSubmodule K ↔ ∃ a, Tendsto g l (𝓝 a) := Iff.rfl
+
 /-- A subspace of the original vector space detects convergence of all linear tests
 on a family of vectors. A test converges exactly when it vanishes on this subspace. -/
 theorem Filter.exists_submodule_tendsto_iff_forall_eq_zero
@@ -31,15 +48,7 @@ theorem Filter.exists_submodule_tendsto_iff_forall_eq_zero
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] (l : Filter ι) (f : ι → V) :
     ∃ W : Submodule K V, ∀ φ : Dual K V,
       (∃ a, Tendsto (fun i ↦ φ (f i)) l (𝓝 a)) ↔ ∀ v ∈ W, φ v = 0 := by
-  let U : Submodule K (Dual K V) :=
-    { carrier := {φ | ∃ a, Tendsto (fun i ↦ φ (f i)) l (𝓝 a)}
-      zero_mem' := ⟨0, tendsto_const_nhds⟩
-      add_mem' := by
-        rintro φ ψ ⟨a, ha⟩ ⟨b, hb⟩
-        exact ⟨a + b, ha.add hb⟩
-      smul_mem' := by
-        rintro c φ ⟨a, ha⟩
-        exact ⟨c • a, ha.const_smul c⟩ }
+  let U := (l.convergentSubmodule K).comap (LinearMap.pi fun i ↦ Dual.eval K V (f i))
   refine ⟨U.dualCoannihilator, fun φ ↦ ?_⟩
   rw [← Submodule.mem_dualAnnihilator, Subspace.dualCoannihilator_dualAnnihilator_eq]
   rfl

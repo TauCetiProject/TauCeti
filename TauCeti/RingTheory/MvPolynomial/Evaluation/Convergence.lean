@@ -16,6 +16,9 @@ The points where a family of polynomial tests converges form a common
 zero set. It suffices to test polynomials with the original degree bound.
 The test space must be finite dimensional. Finitely many coordinates suffice.
 The coordinate map need not separate points.
+
+Margulis and Tomanov (1994), §10.5, Step 2, motivate this criterion for
+polynomial tests on a conjugation orbit.
 -/
 
 public section
@@ -37,12 +40,13 @@ theorem Filter.tendsto_iff_forall_eval_eq_zero_of_mem_polynomialsDegLEVia
   let F (i : ι) : V := ⟨f i, h i⟩
   let ev (y : X) : Dual K V := (LinearMap.proj y).comp V.subtype
   obtain ⟨W, hW⟩ := l.exists_submodule_tendsto_iff_forall_eq_zero (K := K) F
-  apply (hW (ev x)).mpr
+  have hw (y : X) := hW (ev y)
+  simp only [ev, F, LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply] at hw
+  apply (hw x).mpr
   intro p hp
   obtain ⟨q, hd, hq⟩ := mem_polynomialsDegLEVia_iff.mp p.property
-  change p.val x = 0
   rw [← hq]
   apply hx q hd
   intro y hy
   rw [hq]
-  exact (hW (ev y)).mp hy p hp
+  exact (hw y).mp hy p hp
