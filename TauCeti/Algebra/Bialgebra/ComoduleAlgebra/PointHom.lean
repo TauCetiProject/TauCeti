@@ -134,14 +134,20 @@ variable [Semiring H] [Bialgebra R H] [CommSemiring A] [Algebra R A] [ComoduleAl
 
 variable (R H A S) in
 /-- The identity arrow of a point: the identity of `S` and the unit of the monoid of points. -/
-@[expose, simps]
 noncomputable def refl : PointHom R H A S S where
   toAlgHom := AlgHom.id R S
   point := (1 : WithConv (H →ₐ[R] S)).ofConv
   toAlgHom_algebraMap a := (productMap_one_coact (IsScalarTower.toAlgHom R A S) a).symm
 
+@[simp]
+theorem refl_toAlgHom : (refl R H A S).toAlgHom = AlgHom.id R S :=
+  (rfl)
+
+@[simp]
+theorem refl_point : (refl R H A S).point = (1 : WithConv (H →ₐ[R] S)).ofConv :=
+  (rfl)
+
 /-- The composite of two arrows: `(φ, g)` followed by `(ψ, k)` is `(ψ ∘ φ, k * (ψ ∘ g))`. -/
-@[expose, simps]
 noncomputable def trans (x : PointHom R H A S T) (y : PointHom R H A T U) : PointHom R H A S U where
   toAlgHom := y.toAlgHom.comp x.toAlgHom
   point := (toConv y.point * toConv (y.toAlgHom.comp x.point)).ofConv
@@ -152,6 +158,18 @@ noncomputable def trans (x : PointHom R H A S T) (y : PointHom R H A T U) : Poin
       AlgHom.ext fun a ↦ by simp
     rw [← h, ← AlgHom.comp_apply]
     exact DFunLike.congr_fun (Algebra.TensorProduct.ext' fun a h ↦ by simp) _
+
+omit [IsScalarTower R A S] in
+@[simp]
+theorem trans_toAlgHom (x : PointHom R H A S T) (y : PointHom R H A T U) :
+    (x.trans y).toAlgHom = y.toAlgHom.comp x.toAlgHom :=
+  (rfl)
+
+omit [IsScalarTower R A S] in
+@[simp]
+theorem trans_point (x : PointHom R H A S T) (y : PointHom R H A T U) :
+    (x.trans y).point = (toConv y.point * toConv (y.toAlgHom.comp x.point)).ofConv :=
+  (rfl)
 
 /-- The identity is a left unit for the composition of arrows. -/
 @[simp]
@@ -180,7 +198,6 @@ theorem trans_assoc {V : Type*} [CommSemiring V] [Algebra R V] [Algebra A V] [Is
 variable (R H A) in
 /-- The universal arrow, from the point `id : A → A` to the point `a ↦ a ⊗ 1` of `A ⊗[R] H`. Its
 algebra morphism is the coaction, and its point of `G` is `h ↦ 1 ⊗ h`. -/
-@[expose, simps]
 noncomputable def universal {H : Type*} [CommSemiring H] [Bialgebra R H] [ComoduleAlgebra R H A] :
     PointHom R H A A (A ⊗[R] H) where
   toAlgHom := coactAlgHom R H A
@@ -189,6 +206,16 @@ noncomputable def universal {H : Type*} [CommSemiring H] [Bialgebra R H] [Comodu
     have h : productMap (IsScalarTower.toAlgHom R A (A ⊗[R] H)) includeRight =
         AlgHom.id R (A ⊗[R] H) := Algebra.TensorProduct.ext' fun a h ↦ by simp
     simp [h]
+
+@[simp]
+theorem universal_toAlgHom {H : Type*} [CommSemiring H] [Bialgebra R H] [ComoduleAlgebra R H A] :
+    (universal R A (H := H)).toAlgHom = coactAlgHom R H A :=
+  (rfl)
+
+@[simp]
+theorem universal_point {H : Type*} [CommSemiring H] [Bialgebra R H] [ComoduleAlgebra R H A] :
+    (universal R A (H := H)).point = includeRight :=
+  (rfl)
 
 end Bialgebra
 
@@ -200,7 +227,6 @@ variable [Semiring H] [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [Comodule
 
 /-- The inverse of an arrow `(φ, g)` with a bijective `φ`: it is `(φ⁻¹, φ⁻¹ ∘ g⁻¹)` for the inverse
 `g⁻¹ = g ∘ antipode` of `g` in the group of points of `H`. -/
-@[expose, simps]
 noncomputable def symm (x : PointHom R H A S T) (hx : Function.Bijective x.toAlgHom) :
     PointHom R H A T S where
   toAlgHom := (AlgEquiv.ofBijective x.toAlgHom hx).symm
@@ -218,6 +244,17 @@ noncomputable def symm (x : PointHom R H A S T) (hx : Function.Bijective x.toAlg
     refine hx.injective (((AlgEquiv.ofBijective x.toAlgHom hx).apply_symm_apply _).trans ?_)
     rw [← AlgHom.comp_apply, h, productMap_productMap_comp_coact, toConv_ofConv, mul_inv_cancel,
       productMap_one_coact, IsScalarTower.toAlgHom_apply]
+
+@[simp]
+theorem symm_toAlgHom (x : PointHom R H A S T) (hx : Function.Bijective x.toAlgHom) :
+    (x.symm hx).toAlgHom = (AlgEquiv.ofBijective x.toAlgHom hx).symm :=
+  (rfl)
+
+@[simp]
+theorem symm_point (x : PointHom R H A S T) (hx : Function.Bijective x.toAlgHom) :
+    (x.symm hx).point = ((AlgEquiv.ofBijective x.toAlgHom hx).symm : T →ₐ[R] S).comp
+      (toConv x.point)⁻¹.ofConv :=
+  (rfl)
 
 /-- An arrow followed by its inverse is the identity. -/
 @[simp]
