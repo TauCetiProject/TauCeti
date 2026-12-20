@@ -458,23 +458,34 @@ theorem measurePreserving_resample (k : ℤ) :
   exact ⟨measurable_resample A hy k, h.map_eq.symm.trans (Measure.map_fst_prod.trans (by simp))⟩
 
 include hy hlaw in
+/-- A function supported in the cell `i`, evaluated at the sample of that cell on the event that
+the point lies in the cell, is almost surely the function evaluated at the resampled point of
+the level of `i`. -/
+theorem indicator_resample_ae_eq {F : Type*} [Zero F] {φ : Ω → F} {i : ι}
+    (hsupp : Function.support φ ⊆ A.cell i) :
+    (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) =ᵐ[μ.prod ν]
+      fun w ↦ φ (y (A.cellIndex (A.level i) w.1) w.2) := by
+  filter_upwards [ae_resample_mem A hy hlaw (A.level i)] with w hw
+  by_cases hx : w.1 ∈ A.cell i
+  · rw [indicator_of_mem hx, A.cellIndex_eq_of_mem rfl hx]
+  · have hne : A.cellIndex (A.level i) w.1 ≠ i := fun h ↦ hx (h ▸ A.mem_cell_cellIndex _ w.1)
+    have hnot : y (A.cellIndex (A.level i) w.1) w.2 ∉ A.cell i :=
+      (A.disjoint_cell (A.level_cellIndex _ w.1) hne).notMem_of_mem_left hw
+    rw [indicator_of_notMem hx, Function.notMem_support.1 fun h ↦ hnot (hsupp h)]
+
+include hy hlaw in
 omit [NormedSpace ℝ E] in
 /-- The resampled level sum is the level sum at the resampled point. -/
 theorem resampledLevelSum_ae_eq (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
     (k : ℤ) :
     resampledLevelSum A y s ψ k =ᵐ[μ.prod ν]
       fun w ↦ levelSum A s ψ k (y (A.cellIndex k w.1) w.2) := by
-  filter_upwards [ae_resample_mem A hy hlaw k] with w hw
+  have h := (Filter.eventually_all_finset {i ∈ s | A.level i = k}).2 fun i hi ↦
+    A.indicator_resample_ae_eq hy hlaw (hsupp i (Finset.mem_filter.1 hi).1)
+  filter_upwards [h] with w hw
   rw [resampledLevelSum_def, levelSum_def]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have hik := (Finset.mem_filter.1 hi).2
-  by_cases hx : w.1 ∈ A.cell i
-  · rw [indicator_of_mem hx, A.cellIndex_eq_of_mem hik hx]
-  · have hne : A.cellIndex k w.1 ≠ i := fun h ↦ hx (h ▸ A.mem_cell_cellIndex k w.1)
-    have hnot : y (A.cellIndex k w.1) w.2 ∉ A.cell i :=
-      (A.disjoint_cell ((A.level_cellIndex k w.1).trans hik.symm) hne).notMem_of_mem_left hw
-    rw [indicator_of_notMem hx,
-      Function.notMem_support.1 fun h ↦ hnot (hsupp i (Finset.mem_filter.1 hi).1 h)]
+  refine Finset.sum_congr rfl fun i hi ↦ (hw i hi).trans ?_
+  rw [(Finset.mem_filter.1 hi).2]
 
 variable (s) (k₀ : ℤ)
 
@@ -642,25 +653,9 @@ end Martingale
 
 section Single
 
-variable [Countable ι] {E : Type*} [Zero E] [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
+variable [Countable ι] {E : Type*} [Zero E] [TopologicalSpace E] [ContinuousENorm E]
+  [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
   (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
-
-include hy hlaw in
-/-- A function supported in the cell `i`, evaluated at the sample of that cell on the event that
-the point lies in the cell, is almost surely the function evaluated at the resampled point of
-the level of `i`. -/
-theorem indicator_resample_ae_eq {φ : Ω → E} {i : ι} (hsupp : Function.support φ ⊆ A.cell i) :
-    (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) =ᵐ[μ.prod ν]
-      fun w ↦ φ (y (A.cellIndex (A.level i) w.1) w.2) := by
-  filter_upwards [ae_resample_mem A hy hlaw (A.level i)] with w hw
-  by_cases hx : w.1 ∈ A.cell i
-  · rw [indicator_of_mem hx, A.cellIndex_eq_of_mem rfl hx]
-  · have hne : A.cellIndex (A.level i) w.1 ≠ i := fun h ↦ hx (h ▸ A.mem_cell_cellIndex _ w.1)
-    have hnot : y (A.cellIndex (A.level i) w.1) w.2 ∉ A.cell i :=
-      (A.disjoint_cell (A.level_cellIndex _ w.1) hne).notMem_of_mem_left hw
-    rw [indicator_of_notMem hx, Function.notMem_support.1 fun h ↦ hnot (hsupp h)]
-
-variable [TopologicalSpace E] [ContinuousENorm E]
 
 include hy hlaw in
 /-- Evaluating a function supported in the cell `i` at the sample of that cell, on the event that

@@ -219,24 +219,6 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
 
 variable [Fact (1 ≤ p)]
 
-/-- An `eLpNorm` bound between representatives of two `Lᵖ` classes is the norm bound between the
-classes. -/
-private theorem norm_le_mul_norm_of_eLpNorm_le {α β F G : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] [NormedAddCommGroup F] [NormedAddCommGroup G] {μ' : Measure α}
-    {ν' : Measure β} {q : ℝ≥0∞} {U : Lp F q μ'} {V : Lp G q ν'} {u : α → F} {v : β → G}
-    (hU : U =ᵐ[μ'] u) (hV : v =ᵐ[ν'] V) {B : ℝ≥0} (h : eLpNorm u q μ' ≤ B * eLpNorm v q ν') :
-    ‖U‖ ≤ B * ‖V‖ := by
-  have hu : MemLp u q μ' := (Lp.memLp U).ae_eq hU
-  rw [← Lp.ext (hu.coeFn_toLp.trans hU.symm)]
-  exact hu.norm_toLp_le_of_eLpNorm_le hV h
-
-omit [Countable ι] [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ p)] in
-/-- The `Lᵖ` class of a finite sum of the terms is represented by their pointwise sum. -/
-private theorem coeFn_sum_toLp (hφ : ∀ i, MemLp (φ i) p μ) (s : Finset ι) :
-    ⇑(∑ i ∈ s, (hφ i).toLp (φ i)) =ᵐ[μ] fun x ↦ ∑ i ∈ s, φ i x := by
-  rw [← MemLp.toLp_finsetSum (memLp_finsetSum s fun i _ ↦ hφ i) hφ]
-  exact MemLp.coeFn_toLp _
-
 omit [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ p)] in
 /-- The `Lᵖ` class of a finite combination of the resampled terms is represented by the pointwise
 combination. -/
@@ -258,8 +240,9 @@ private theorem norm_sum_smul_toLp_indicator_resample_le (hC : CubeBound 𝕜 E 
     {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) (s : Finset ι) :
     ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ ≤
       C * ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ :=
-  norm_le_mul_norm_of_eLpNorm_le (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
-    (coeFn_sum_toLp hφ s).symm
+  Lp.norm_le_mul_norm_of_eLpNorm_le
+    (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
+    (Lp.coeFn_finsetSum_toLp hφ).symm
     (hC.eLpNorm_sum_indicator_resample_le A Fact.out hptop hy hind hlaw s
       (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
       (fun i _ ↦ hc i))
@@ -273,7 +256,7 @@ private theorem norm_sum_toLp_le_indicator_resample (hC : CubeBound 𝕜 E p C)
     {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ = 1) (s : Finset ι) :
     ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ ≤
       C * ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ :=
-  norm_le_mul_norm_of_eLpNorm_le (coeFn_sum_toLp hφ s)
+  Lp.norm_le_mul_norm_of_eLpNorm_le (Lp.coeFn_finsetSum_toLp hφ)
     (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s).symm
     (hC.eLpNorm_sum_le_indicator_resample A Fact.out hptop hy hind hlaw s
       (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
