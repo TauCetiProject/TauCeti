@@ -96,6 +96,8 @@ theorem baseChangeEvaluation_endOfPoint_tmul (g : H →ₐ[R] A)
 
 /-- The value of a point on a matrix coefficient is the scalar-extended functional applied to the
 point action on `1 ⊗ m`. -/
+-- Prefer the characteristic evaluation formula before `endOfPoint_tmul` expands the inner action.
+@[simp↓]
 theorem baseChange_endOfPoint_one_tmul (g : H →ₐ[R] A) (φ : Module.Dual R M) (m : M) :
     Module.Dual.baseChange A φ (endOfPoint M g (1 ⊗ₜ[R] m)) =
       g (matrixCoefficient (R := R) (C := H) φ m) := by
