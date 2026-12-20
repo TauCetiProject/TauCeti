@@ -340,33 +340,6 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {G : Type w} [Monoid G] [TopologicalSpace G]
   {ρbar : G →* GL n k} {T : Type y} {A B : ArtinLocalAlg Λ k}
 
-/-- Passing from an Artinian coefficient algebra to its complete-coefficient object does not
-change its strict kernel. -/
-def ArtinLocalAlg.strictKernelEquivComplete (A : ArtinLocalAlg Λ k) :
-    A.strictKernel n ≃* ((toCompleteLocalAlg Λ k).obj A).strictKernel n where
-  toFun a := ⟨(a : GL n A.obj.left), by
-    -- The inclusion preserves the coefficient carrier.
-    erw [CompleteLocalAlg.mem_strictKernel_iff, augmentation_toCompleteLocalAlg_obj]
-    exact (ArtinLocalAlg.mem_strictKernel_iff.mp a.property)⟩
-  invFun a := ⟨(a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left), by
-    -- The inclusion preserves the coefficient carrier.
-    erw [ArtinLocalAlg.mem_strictKernel_iff, ← augmentation_toCompleteLocalAlg_obj]
-    exact (CompleteLocalAlg.mem_strictKernel_iff.mp a.property)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-
-@[simp]
-theorem ArtinLocalAlg.coe_strictKernelEquivComplete (a : A.strictKernel n) :
-    (strictKernelEquivComplete A a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left) =
-      (a : GL n A.obj.left) := (rfl)
-
-@[simp]
-theorem ArtinLocalAlg.coe_strictKernelEquivComplete_symm
-    (a : ((toCompleteLocalAlg Λ k).obj A).strictKernel n) :
-    ((strictKernelEquivComplete A).symm a : GL n A.obj.left) =
-      (a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left) := (rfl)
-
 namespace FramedLift
 
 /-- A framed lift over Artinian coefficients is the same as a continuous framed lift over the
@@ -493,5 +466,24 @@ def framedStrictClassFunctorIsoContinuous (Λ : Type u) [CommRing Λ] [Algebra �
   NatIso.ofComponents (fun _ ↦ FramedStrictClass.equivContinuousFramedStrictClass.toIso) fun f ↦ by
     ext c : 3
     exact FramedStrictClass.equivContinuousFramedStrictClass_map f c
+
+/-- The forward components of the Artinian comparison are the framed-class equivalences. -/
+@[simp]
+theorem framedStrictClassFunctorIsoContinuous_hom_app_apply
+    (c : FramedStrictClass ρbar T A) :
+    ConcreteCategory.hom (X := (framedStrictClassFunctor Λ ρbar T).obj A)
+        (Y := (continuousFramedStrictClassFunctor Λ ρbar T).obj ((toCompleteLocalAlg Λ k).obj A))
+        ((framedStrictClassFunctorIsoContinuous Λ ρbar T).hom.app A) c =
+      FramedStrictClass.equivContinuousFramedStrictClass c := (rfl)
+
+/-- The inverse components of the Artinian comparison are the inverse framed-class equivalences. -/
+@[simp]
+theorem framedStrictClassFunctorIsoContinuous_inv_app_apply
+    (c : ContinuousFramedStrictClass ρbar T ((toCompleteLocalAlg Λ k).obj A)) :
+    ConcreteCategory.hom
+        (X := (continuousFramedStrictClassFunctor Λ ρbar T).obj ((toCompleteLocalAlg Λ k).obj A))
+        (Y := (framedStrictClassFunctor Λ ρbar T).obj A)
+        ((framedStrictClassFunctorIsoContinuous Λ ρbar T).inv.app A) c =
+      FramedStrictClass.equivContinuousFramedStrictClass.symm c := (rfl)
 
 end TauCeti.Deformation

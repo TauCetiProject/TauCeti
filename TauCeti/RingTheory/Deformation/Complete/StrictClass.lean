@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Deformation.Problem.Complete
-public import TauCeti.RingTheory.Deformation.Restriction
 
 /-!
 # Strict classes over complete coefficient rings
@@ -98,6 +97,39 @@ theorem coe_strictKernelTruncation {A : CompleteLocalAlg Λ k} (a : A.strictKern
   (rfl)
 
 end CompleteLocalAlg
+
+namespace ArtinLocalAlg
+
+variable {A : ArtinLocalAlg Λ k}
+
+/-- Passing from an Artinian coefficient algebra to its complete-coefficient object does not
+change its strict kernel. -/
+def strictKernelEquivComplete (A : ArtinLocalAlg Λ k) :
+    A.strictKernel n ≃* ((toCompleteLocalAlg Λ k).obj A).strictKernel n where
+  toFun a := ⟨(a : GL n A.obj.left), by
+    -- The inclusion preserves the coefficient carrier.
+    erw [CompleteLocalAlg.mem_strictKernel_iff, augmentation_toCompleteLocalAlg_obj]
+    exact (ArtinLocalAlg.mem_strictKernel_iff.mp a.property)⟩
+  invFun a := ⟨(a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left), by
+    -- The inclusion preserves the coefficient carrier.
+    erw [ArtinLocalAlg.mem_strictKernel_iff, ← augmentation_toCompleteLocalAlg_obj]
+    exact (CompleteLocalAlg.mem_strictKernel_iff.mp a.property)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem coe_strictKernelEquivComplete (a : A.strictKernel n) :
+    (strictKernelEquivComplete A a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left) =
+      (a : GL n A.obj.left) := (rfl)
+
+@[simp]
+theorem coe_strictKernelEquivComplete_symm
+    (a : ((toCompleteLocalAlg Λ k).obj A).strictKernel n) :
+    ((strictKernelEquivComplete A).symm a : GL n A.obj.left) =
+      (a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left) := (rfl)
+
+end ArtinLocalAlg
 
 variable {G : Type w} [Monoid G] [TopologicalSpace G]
   {H : Type w'} [Monoid H] [TopologicalSpace H]

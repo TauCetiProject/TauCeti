@@ -15,8 +15,8 @@ A deformation problem cuts out continuous framed classes by imposing its extensi
 coefficients on the underlying lift. This gives the complete-coefficient framed deformation
 functor of a global deformation type. Its local representatives satisfy the specified local
 problems and are natural in the coefficients. With no frames, forgetting frames is an isomorphism.
-On Artinian coefficients the construction recovers the existing framed subfunctor, including its
-unique residual point.
+On Artinian coefficients the construction recovers the existing framed subfunctor. There is at
+most one residual point, and exactly one when `IsLocallyConstant ρbar`.
 
 Membership in a global type is characterized by the determinant equation over the complete ring
 itself and the extended local conditions. The determinant equation is detected on all Artinian
