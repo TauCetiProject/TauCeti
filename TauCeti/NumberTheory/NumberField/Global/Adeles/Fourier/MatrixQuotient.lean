@@ -163,19 +163,6 @@ theorem integral_inv_mul_integral_tsum_adeleMatrixQuotientChar_mul {ι X : Type*
 
 omit [MeasurableSpace (Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n)]
   [BorelSpace (Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n)] in
-/-- The trace pairing of a rational `n × m` matrix `L` with an adelic `m × n` matrix `x` has
-archimedean and finite components `tr(L x_∞)` and `tr(L x_f)`. -/
-theorem trace_map_mul_eq_prodEquiv (L : Matrix n m K) (x : Matrix m n 𝔸[K]) :
-    (L.map (algebraMap K 𝔸[K]) * x).trace =
-      ((L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).1).trace,
-        (L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).2).trace) :=
-  Prod.ext (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.fst_sum, AdeleRing.fst_mul,
-      AdeleRing.algebraMap_fst_def])
-    (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.snd_sum, AdeleRing.snd_mul,
-      AdeleRing.algebraMap_snd_def])
-
-omit [MeasurableSpace (Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n)]
-  [BorelSpace (Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n)] in
 /-- **Fourier extraction on the quotient of adelic matrices given by their components.** Let the
 adelic `m × n` matrices `M` be written by their archimedean and finite components `M_∞`, `M_f`,
 and let `ψ(tr(T M)) = ψ((tr(T M_∞), tr(T M_f)))` for a rational `n × m` matrix `T`. For an
@@ -223,23 +210,26 @@ theorem quotientMean_inv_mul_tsum_adeleAddChar_trace_mul {ι : Type*} (T : ι �
       simp only [hχ, h0, pair, Matrix.map_zero _ (map_zero _), Matrix.zero_mul, trace_zero,
         one_apply]
       exact AddChar.map_zero_eq_one _
-  rw [AddSubgroup.quotientMean_def]
+  -- The integrand at `M` is the series of the characters `χ (T i - B)` at the coset of `M`.
+  have hF (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+      (adeleAddChar K (pair B M) : ℂ)⁻¹ * ∑' i, (adeleAddChar K (pair (T i) M) : ℂ) * c i =
+        ∑' i, (χ (T i - B) M : ℂ) • c i := by
+    simp only [hχ, smul_eq_mul, ← tsum_mul_left]
+    refine tsum_congr fun i ↦ ?_
+    rw [← mul_assoc, ← Circle.coe_inv, ← Circle.coe_mul, ← AddChar.map_neg_eq_inv,
+      ← AddChar.map_add_eq_mul]
+    congr 3
+    refine Prod.ext ?_ ?_ <;>
+      simp only [pair, Matrix.map_sub _ (map_sub _), Matrix.sub_mul, trace_sub, AdeleRing.fst_sub,
+        AdeleRing.snd_sub, neg_add_eq_sub]
   let : MeasurableSpace ((Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸
     principalMatrixProdSubgroup K m n) := borel _
   have : BorelSpace ((Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸
     principalMatrixProdSubgroup K m n) := ⟨rfl⟩
-  rw [AddChar.tsum_eq_integral_tsum_smul (Measure.addHaarMeasure ⊤)
-    (fun i ↦ (Circle.measurable_coe.comp (h_cont _).measurable).aestronglyMeasurable) hc hS]
-  -- At a coset `q`, the integrand is the series of the characters `χ (T i - B)` at `q`.
-  refine integral_congr_ae (Filter.Eventually.of_forall fun q ↦ ?_)
-  simp only [← tsum_mul_left, smul_eq_mul]
-  refine tsum_congr fun i ↦ ?_
-  rw [← mul_assoc, ← Circle.coe_inv, ← Circle.coe_mul, ← AddChar.map_neg_eq_inv,
-    ← AddChar.map_add_eq_mul, show χ (T i - B) q = χ (T i - B) (q.out : _) by
-      rw [QuotientAddGroup.out_eq'], hχ]
-  congr 3
-  refine Prod.ext ?_ ?_ <;>
-    simp only [pair, Matrix.map_sub _ (map_sub _), Matrix.sub_mul, trace_sub, AdeleRing.fst_sub,
-      AdeleRing.snd_sub, neg_add_eq_sub]
+  refine (congrArg _ (funext hF)).trans <|
+    (AddSubgroup.quotientMean_comp_mk _ (Measure.addHaarMeasure ⊤)
+      (fun q ↦ ∑' i, (χ (T i - B) q : ℂ) • c i)).trans ?_
+  exact (AddChar.tsum_eq_integral_tsum_smul (Measure.addHaarMeasure ⊤)
+    (fun i ↦ (Circle.measurable_coe.comp (h_cont _).measurable).aestronglyMeasurable) hc hS).symm
 
 end TauCeti.GlobalNumberFields
