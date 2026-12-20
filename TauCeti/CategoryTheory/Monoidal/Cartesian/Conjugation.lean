@@ -16,8 +16,7 @@ morphism `(g, x) ↦ g * x * g⁻¹` of `CategoryTheory.GrpObj.conj`. This file 
 module object. The space on which `G` acts is a copy `TauCeti.ConjSpace G` of `G`. The copy is
 necessary because the generalized points of `G` also act on themselves by left multiplication.
 
-A morphism that commutes with conjugation on generalized points is equivariant. In particular the
-power maps `x ↦ x ^ n` are equivariant.
+The power maps `x ↦ x ^ n` are equivariant.
 
 The stabilizer of a global point `x` is its centralizer: a generalized point of `G` stabilizes `x`
 exactly when it commutes with `x`. The fiber of the orbit morphism of `x` over a global point `y` is
@@ -64,16 +63,11 @@ variable [CartesianMonoidalCategory C] (G : C) [GrpObj G]
 instance : ModObj G (ConjSpace G) where
   smul := G ◁ (iso G).hom ≫ GrpObj.conj G ≫ (iso G).inv
   one_smul := by
-    have h : fst (𝟙_ C) (ConjSpace G) ≫ η[G] = 1 := by
-      rw [Hom.one_def, toUnit_unique (fst _ _) (toUnit _)]
     rw [← cancel_mono (iso G).hom]
-    simp [GrpObj.conj, comp_mul, GrpObj.comp_inv, h, leftUnitor_hom]
+    simp [GrpObj.conj, comp_mul, GrpObj.comp_inv, one_eq_one, comp_one, leftUnitor_hom]
   mul_smul := by
-    have h : fst (G ⊗ G) (ConjSpace G) ≫ μ[G] =
-        (fst (G ⊗ G) (ConjSpace G) ≫ fst G G) * (fst (G ⊗ G) (ConjSpace G) ≫ snd G G) := by
-      rw [← comp_mul, Hom.mul_def, lift_fst_snd, Category.id_comp]
     rw [← cancel_mono (iso G).hom]
-    simp [GrpObj.conj, comp_mul, GrpObj.comp_inv, h, _root_.mul_assoc]
+    simp [GrpObj.conj, comp_mul, GrpObj.comp_inv, mul_eq_mul, _root_.mul_assoc]
 
 variable {G}
 
@@ -86,15 +80,6 @@ theorem smul_iso_hom {T : C} (g : T ⟶ G) (x : T ⟶ ConjSpace G) :
   change lift g x ≫ (G ◁ (iso G).hom ≫ GrpObj.conj G ≫ (iso G).inv) ≫ (iso G).hom = _
   simp
 
-/-- A morphism of the space is equivariant if it commutes with conjugation on generalized points. -/
-theorem isModHom_of_comp (f : ConjSpace G ⟶ ConjSpace G)
-    (hf : ∀ {T : C} (g : T ⟶ G) (x : T ⟶ ConjSpace G), (g • x) ≫ f = g • (x ≫ f)) :
-    IsModHom G f where
-  smul_hom := by
-    have h : lift (fst G (ConjSpace G)) (snd G (ConjSpace G) ≫ f) = G ◁ f :=
-      CartesianMonoidalCategory.hom_ext _ _ (by simp) (by simp)
-    simpa [Hom.smul_def, h] using hf (fst G (ConjSpace G)) (snd G (ConjSpace G))
-
 variable (G) in
 /-- The power map `x ↦ x ^ n` on the space of the conjugation action. -/
 def pow (n : ℕ) : ConjSpace G ⟶ ConjSpace G :=
@@ -106,7 +91,7 @@ theorem pow_iso_hom (n : ℕ) : pow G n ≫ (iso G).hom = (iso G).hom ^ n := by
 
 /-- **The power maps are equivariant for conjugation.** -/
 instance isModHom_pow (n : ℕ) : IsModHom G (pow G n) :=
-  isModHom_of_comp _ fun g x ↦ by
+  (isModHom_iff_map_smul _).2 fun _ g x ↦ by
     rw [← cancel_mono (iso G).hom, smul_iso_hom, Category.assoc, Category.assoc, pow_iso_hom,
       comp_pow, comp_pow, smul_iso_hom, conj_pow]
 
