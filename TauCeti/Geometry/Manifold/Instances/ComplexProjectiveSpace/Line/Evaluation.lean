@@ -42,8 +42,10 @@ the class of a line, which enters the quantum relation `x^(n+2) = q^L` of `CPⁿ
   `TauCeti.finiteGrassmannian.contMDiffAt_of_eventually_eq_frameSpan`, and its three points are
   the evaluation of marked lines `TauCeti.markedLineEval`. Since the inclusion of the compact
   manifold into `Gr(2, n + 2) × (CPⁿ⁺¹)³` is an analytic embedding, these give analyticity into the
-  compact manifold. The chain rule then factors the derivative of the evaluation of marked lines
-  through the derivative of the evaluation of the compact manifold.
+  compact manifold (`TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLineLift`). The chain rule
+  then factors the derivative of the evaluation of marked lines through the derivative of the
+  evaluation of the compact manifold
+  (`TauCeti.ComplexProjectiveSpace.mfderiv_pointedLineEval_comp_mfderiv_markedLineLift`).
 * **Transversality.** So the range of the derivative of the evaluation contains that of the
   evaluation of marked lines, which with `T_h H × 0 × 0` spans the tangent space of
   `ℙⁿ⁺¹ × ℙⁿ⁺¹ × ℙⁿ⁺¹` (`TauCeti.range_mfderiv_markedLineEval_sup_eq_top`): the evaluation of the
@@ -69,6 +71,8 @@ As in `TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation`, the ta
 
 * `TauCeti.ComplexProjectiveSpace.pointedLineEval`: the evaluation of pointed lines at their three
   points.
+* `TauCeti.ComplexProjectiveSpace.markedLineLift`: the inclusion of three-pointed lines into the
+  compact manifold, extended to all of `ℙ²ⁿ⁺³`.
 * `TauCeti.ComplexProjectiveSpace.pointedLineEvalNormalEquiv`: the isomorphism, induced by the
   derivative of the evaluation, from the tangent space at the point over `H × {p} × {q}` onto the
   normal space of `H × {p} × {q}`.
@@ -78,6 +82,8 @@ As in `TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation`, the ta
 * `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineEval`: the evaluation is analytic.
 * `TauCeti.ComplexProjectiveSpace.existsUnique_pointedLineEval_mem`: it sends exactly one point
   into `H × {p} × {q}`.
+* `TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLineLift`: three-pointed lines are analytic
+  points of the compact manifold.
 * `TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineEval_sup_eq_top`,
   `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`: it is transverse to
   `H × {p} × {q}` there.
@@ -154,26 +160,43 @@ theorem existsUnique_pointedLineEval_mem {φ : Dual ℂ (Fin (n + 1 + 1) → ℂ
 
 /-! ### Three-pointed lines in the compact manifold -/
 
-open scoped Classical in
-/-- A point of `ℙ²ⁿ⁺³` read in the compact manifold of pointed lines: a three-pointed line goes to
-its point `TauCeti.ComplexProjectiveSpace.markedLinePoint`, and every other point to `y₀`. -/
-private noncomputable def markedLineLift (y₀ : pointedLineIncidence n (Fin 3))
-    (x : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)) : pointedLineIncidence n (Fin 3) :=
-  if h : x ∈ markedLineSpace ℂ (n + 1) then
-    ⟨markedLinePoint ⟨x, h⟩, markedLinePoint_mem_pointedLineIncidence _⟩
-  else y₀
+/-- There are three-pointed lines: the linear map `ℂ² → ℂⁿ⁺²` onto the first two coordinates is
+injective. -/
+private theorem nonempty_markedLineSpace : (markedLineSpace ℂ (n + 1)).Nonempty := by
+  set A := Fintype.linearCombination ℂ fun i : Fin 2 ↦
+    Pi.basisFun ℂ (Fin (n + 2)) (Fin.castLE (by omega) i)
+  have hA : Injective A :=
+    ((Pi.basisFun ℂ (Fin (n + 2))).linearIndependent.comp _
+      (Fin.castLE_injective _)).fintypeLinearCombination_injective
+  have hv : (markedLineCoords ℂ (n + 1)).symm A ≠ 0 :=
+    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.ne_zero_of_injective hA)
+  exact ⟨_, (mk_mem_markedLineSpace_iff hv).2 (by rwa [LinearEquiv.apply_symm_apply])⟩
 
-private theorem markedLineLift_of_mem (y₀ : pointedLineIncidence n (Fin 3))
-    {x : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (h : x ∈ markedLineSpace ℂ (n + 1)) :
-    markedLineLift y₀ x = ⟨markedLinePoint ⟨x, h⟩, markedLinePoint_mem_pointedLineIncidence _⟩ := by
+open scoped Classical in
+variable (n) in
+/-- **A point of `ℙ²ⁿ⁺³` read in the compact manifold of pointed lines.** A three-pointed line goes
+to its point `TauCeti.ComplexProjectiveSpace.markedLinePoint`
+(`TauCeti.ComplexProjectiveSpace.markedLineLift_of_mem`). This extends the inclusion of
+three-pointed lines to all of `ℙ²ⁿ⁺³`, as `TauCeti.markedLineEval` is defined on all of it; its
+value at the other points is unspecified. -/
+noncomputable def markedLineLift (x : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)) :
+    pointedLineIncidence n (Fin 3) :=
+  ⟨markedLinePoint (if h : x ∈ markedLineSpace ℂ (n + 1) then ⟨x, h⟩
+    else ⟨_, nonempty_markedLineSpace.some_mem⟩), markedLinePoint_mem_pointedLineIncidence _⟩
+
+/-- On three-pointed lines, `TauCeti.ComplexProjectiveSpace.markedLineLift` is the point of the
+line in the compact manifold of pointed lines. -/
+theorem markedLineLift_of_mem {x : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)}
+    (h : x ∈ markedLineSpace ℂ (n + 1)) :
+    markedLineLift n x = ⟨markedLinePoint ⟨x, h⟩, markedLinePoint_mem_pointedLineIncidence _⟩ := by
   simp only [markedLineLift, h, ↓reduceDIte]
 
 /-- Near a three-pointed line, the plane of the line is the span of the columns of `C^r` local
 homogeneous coordinates, so it depends analytically on the line. -/
-private theorem contMDiffAt_markedLineLift_plane (y₀ : pointedLineIncidence n (Fin 3)) (r : ℕ∞ω)
+private theorem contMDiffAt_markedLineLift_plane (r : ℕ∞ω)
     {x₀ : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hx₀ : x₀ ∈ markedLineSpace ℂ (n + 1)) :
     ContMDiffAt 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) 𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ) r
-      (fun x ↦ (markedLineLift y₀ x).val.1) x₀ := by
+      (fun x ↦ (markedLineLift n x).val.1) x₀ := by
   obtain ⟨G, hG, hGx⟩ := exists_contMDiffAt_eventually_eq_mk (f := id) (x := x₀) (r := r)
     contMDiffAt_id
   -- The columns of the linear map with homogeneous coordinates `v` are blocks of `v`.
@@ -193,18 +216,17 @@ private theorem contMDiffAt_markedLineLift_plane (y₀ : pointedLineIncidence n 
     ext i : 1
     rw [finiteFullRankFrame.coe_ofInjective_apply]
   refine ⟨hF ▸ (finiteFullRankFrame.ofInjective _ hinj).property, Subtype.ext ?_⟩
-  have hlift : markedLineLift y₀ x = markedLineLift y₀ (Projectivization.mk ℂ (G x) hGx) :=
+  have hlift : markedLineLift n x = markedLineLift n (Projectivization.mk ℂ (G x) hGx) :=
     congrArg _ hxG'
-  simp only [hF, hlift, markedLineLift_of_mem y₀ hx', markedLinePoint_fst]
+  simp only [hF, hlift, markedLineLift_of_mem hx', markedLinePoint_fst]
   rw [coe_markedLinePlane_mk hGx hx', finiteGrassmannian.coe_frameSpan_ofInjective]
 
 /-- Near a three-pointed line, its three points are its evaluation at the marked points, so they
 depend analytically on the line. -/
-private theorem contMDiffAt_markedLineLift_points (y₀ : pointedLineIncidence n (Fin 3))
-    (r : ℕ∞ω) {x₀ : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hx₀ : x₀ ∈ markedLineSpace ℂ (n + 1))
-    (i : Fin 3) :
+private theorem contMDiffAt_markedLineLift_points (r : ℕ∞ω)
+    {x₀ : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hx₀ : x₀ ∈ markedLineSpace ℂ (n + 1)) (i : Fin 3) :
     ContMDiffAt 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) r
-      (fun x ↦ (markedLineLift y₀ x).val.2 i) x₀ := by
+      (fun x ↦ (markedLineLift n x).val.2 i) x₀ := by
   have hev := (contMDiffOn_markedLineEval (𝕜 := ℂ) (n := n + 1) r).contMDiffAt
     (isOpen_markedLineSpace.mem_nhds hx₀)
   have hsymm {y} := (contMDiff_homeomorphProjectivization_symm (n := n + 1) r).contMDiffAt (x := y)
@@ -215,39 +237,47 @@ private theorem contMDiffAt_markedLineLift_points (y₀ : pointedLineIncidence n
     · exact hsymm.comp x₀ (contMDiffAt_fst.comp x₀ (contMDiffAt_snd.comp x₀ hev))
     · exact hsymm.comp x₀ (contMDiffAt_snd.comp x₀ (contMDiffAt_snd.comp x₀ hev))
   filter_upwards [isOpen_markedLineSpace.mem_nhds hx₀] with x hx
-  rw [markedLineLift_of_mem y₀ hx, eq_comm, Homeomorph.symm_apply_eq]
+  rw [markedLineLift_of_mem hx, eq_comm, Homeomorph.symm_apply_eq]
   fin_cases i <;> simp
 
 /-- **Three-pointed lines are analytic points of the compact manifold.** Near a three-pointed line,
 sending a point of `ℙ²ⁿ⁺³` to its point in the compact manifold of pointed lines is `C^r`. -/
-private theorem contMDiffAt_markedLineLift (y₀ : pointedLineIncidence n (Fin 3)) (r : ℕ∞ω)
+theorem contMDiffAt_markedLineLift (r : ℕ∞ω)
     {x₀ : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hx₀ : x₀ ∈ markedLineSpace ℂ (n + 1)) :
     ContMDiffAt 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) r
-      (markedLineLift y₀) x₀ := by
+      (markedLineLift n) x₀ := by
   rw [(isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) r).contMDiffAt_iff_comp,
     contMDiffAt_prod_iff]
-  exact ⟨contMDiffAt_markedLineLift_plane y₀ r hx₀,
-    contMDiffAt_pi_iff.2 (contMDiffAt_markedLineLift_points y₀ r hx₀)⟩
+  exact ⟨contMDiffAt_markedLineLift_plane r hx₀,
+    contMDiffAt_pi_iff.2 (contMDiffAt_markedLineLift_points r hx₀)⟩
+
+variable (n) in
+/-- **The inclusion of three-pointed lines into the compact manifold of pointed lines is
+analytic**: `TauCeti.ComplexProjectiveSpace.markedLineLift` is `C^r` on the space of three-pointed
+lines, for every `r`. -/
+theorem contMDiffOn_markedLineLift (r : ℕ∞ω) :
+    ContMDiffOn 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) r
+      (markedLineLift n) (markedLineSpace ℂ (n + 1)) :=
+  fun _ hx ↦ (contMDiffAt_markedLineLift r hx).contMDiffWithinAt
 
 /-- **The chain rule at a three-pointed line.** The derivative of the evaluation of the compact
 manifold, composed with the derivative of the inclusion of three-pointed lines, is the derivative
 of the evaluation of three-pointed lines on `ℙ²ⁿ⁺³`. -/
-private theorem mfderiv_pointedLineEval_comp_mfderiv_markedLineLift
-    (y₀ : pointedLineIncidence n (Fin 3)) {x₀ : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)}
-    (hx₀ : x₀ ∈ markedLineSpace ℂ (n + 1)) :
+theorem mfderiv_pointedLineEval_comp_mfderiv_markedLineLift
+    {x₀ : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hx₀ : x₀ ∈ markedLineSpace ℂ (n + 1)) :
     (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
         (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
-        (pointedLineEval n) (markedLineLift y₀ x₀)).comp
+        (pointedLineEval n) (markedLineLift n x₀)).comp
       (mfderiv 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-        (markedLineLift y₀) x₀) =
+        (markedLineLift n) x₀) =
       mfderiv 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ)
         (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
         (markedLineEval ℂ (n + 1)) x₀ := by
-  have hev : pointedLineEval n ∘ markedLineLift y₀ =ᶠ[𝓝 x₀] markedLineEval ℂ (n + 1) := by
+  have hev : pointedLineEval n ∘ markedLineLift n =ᶠ[𝓝 x₀] markedLineEval ℂ (n + 1) := by
     filter_upwards [isOpen_markedLineSpace.mem_nhds hx₀] with x hx
-    rw [comp_apply, markedLineLift_of_mem y₀ hx, pointedLineEval_markedLinePoint]
+    rw [comp_apply, markedLineLift_of_mem hx, pointedLineEval_markedLinePoint]
   exact ((((contMDiff_pointedLineEval n 1).mdifferentiableAt one_ne_zero).hasMFDerivAt.comp x₀
-    ((contMDiffAt_markedLineLift y₀ 1 hx₀).mdifferentiableAt one_ne_zero).hasMFDerivAt)
+    ((contMDiffAt_markedLineLift 1 hx₀).mdifferentiableAt one_ne_zero).hasMFDerivAt)
       |>.congr_of_eventuallyEq_abuse hev.symm).mfderiv.symm
 
 /-! ### Transversality and sign -/
@@ -263,7 +293,7 @@ private theorem exists_eq_markedLineLift (hpq : p ≠ q)
     ∃ (v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ) (hv₀ : v₀ ≠ 0),
       markedLineCoords ℂ (n + 1) v₀ = markedLine φ p.rep q.rep ∧
       Projectivization.mk ℂ v₀ hv₀ ∈ markedLineSpace ℂ (n + 1) ∧
-        x = markedLineLift x (Projectivization.mk ℂ v₀ hv₀) := by
+        x = markedLineLift n (Projectivization.mk ℂ v₀ hv₀) := by
   have hv₀ : (markedLineCoords ℂ (n + 1)).symm (markedLine φ p.rep q.rep) ≠ 0 :=
     (LinearEquiv.map_ne_zero_iff _).2
       (LinearMap.ne_zero_of_injective (markedLine_rep_injective hpq hp hq))
@@ -272,7 +302,7 @@ private theorem exists_eq_markedLineLift (hpq : p ≠ q)
   obtain ⟨hx₀, hev₀⟩ := hS.ge (mem_singleton _)
   refine ⟨_, hv₀, LinearEquiv.apply_symm_apply _ _, hx₀,
     (existsUnique_pointedLineEval_mem hpq hp hq).unique hx ?_⟩
-  rw [markedLineLift_of_mem x hx₀, pointedLineEval_markedLinePoint]
+  rw [markedLineLift_of_mem hx₀, pointedLineEval_markedLinePoint]
   exact hev₀
 
 /-- **The evaluation of the compact manifold of pointed lines is transverse to `H × {p} × {q}`.**
@@ -296,36 +326,7 @@ theorem range_mfderiv_pointedLineEval_sup_eq_top (hpq : p ≠ q)
   refine top_le_iff.1 ((range_mfderiv_markedLineEval_sup_eq_top
     (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀).ge.trans (sup_le_sup_right ?_ _))
   rintro _ ⟨X, rfl⟩
-  exact ⟨_, DFunLike.congr_fun (mfderiv_pointedLineEval_comp_mfderiv_markedLineLift x hx₀) X⟩
-
-/-- The derivative of the evaluation of the compact manifold at the point over `H × {p} × {q}`
-induces an isomorphism from the quotient of the tangent space by the vectors sent into
-`T_h H × 0 × 0` onto the normal space `(T_h ℙⁿ⁺¹ ⧸ T_h H) × T_p ℙⁿ⁺¹ × T_q ℙⁿ⁺¹`. -/
-private noncomputable def pointedLineEvalQuotientEquiv (hpq : p ≠ q)
-    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
-    {x : pointedLineIncidence n (Fin 3)}
-    (hx : pointedLineEval n x ∈ ((LinearMap.ker φ).projectivization : Set _) ×ˢ {p} ×ˢ {q}) :
-    ((Fin (2 * n + Fintype.card (Fin 3)) → ℂ) ⧸
-        (((LinearMap.ker φ).map
-          (mfderivMk (markedLine φ p.rep q.rep (Pi.single 1 1))).toLinearMap).prod ⊥).comap
-          (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
-            (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-            (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
-            (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-              (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
-              (pointedLineEval n) x))) ≃ₗ[ℂ]
-      ((Fin (n + 1) → ℂ) ⧸
-        (LinearMap.ker φ).map (mfderivMk (markedLine φ p.rep q.rep (Pi.single 1 1))).toLinearMap) ×
-        (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) :=
-  (LinearMap.quotientComapEquivOfSupEqTop
-    (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
-      (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-      (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
-      (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-        (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
-        (pointedLineEval n) x)) _
-    (range_mfderiv_pointedLineEval_sup_eq_top hpq hp hq hx)).trans <|
-    (quotientProdEquiv _ ⊥).trans <| .prodCongr (.refl ℂ _) (quotEquivOfEqBot ⊥ rfl)
+  exact ⟨_, DFunLike.congr_fun (mfderiv_pointedLineEval_comp_mfderiv_markedLineLift hx₀) X⟩
 
 /-- **The derivative of the evaluation of the compact manifold meets `T_h H × 0 × 0` only in
 zero.** At the point `x` of the compact manifold of pointed lines that the evaluation sends to
@@ -342,7 +343,14 @@ theorem comap_mfderiv_pointedLineEval_eq_bot (hpq : p ≠ q)
           (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
           (pointedLineEval n) x).toLinearMap = ⊥ := by
   obtain ⟨v₀, hv₀, h₀, -, -⟩ := exists_eq_markedLineLift hpq hp hq hx
-  have hquot := (pointedLineEvalQuotientEquiv hpq hp hq hx).finrank_eq
+  have hquot := (LinearMap.quotientComapProdBotEquivOfSupEqTop _
+    (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
+      (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
+      (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
+      (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
+        (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
+        (pointedLineEval n) x))
+    (range_mfderiv_pointedLineEval_sup_eq_top hpq hp hq hx)).finrank_eq
   rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
   -- The normal space has the dimension `2 n + 3` of the space of marked lines, which is also the
   -- dimension of the compact manifold, so the quotient is by the zero subspace.
@@ -381,9 +389,15 @@ noncomputable def pointedLineEvalNormalEquiv (hpq : p ≠ q)
   -- The tangent spaces are their model spaces, so the derivative of the evaluation is read as a
   -- linear map between the model spaces. The kernel is elaborated last (`by exact`), so that it is
   -- stated on the model spaces too.
-  (quotEquivOfEqBot _
-    (by exact comap_mfderiv_pointedLineEval_eq_bot hpq hp hq hx)).symm.trans
-    (pointedLineEvalQuotientEquiv hpq hp hq hx)
+  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot _
+    (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
+      (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
+      (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
+      (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
+        (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
+        (pointedLineEval n) x))
+    (range_mfderiv_pointedLineEval_sup_eq_top hpq hp hq hx)
+    (by exact comap_mfderiv_pointedLineEval_eq_bot hpq hp hq hx)
 
 /-- The normal derivative of the evaluation sends a tangent vector `X` at `x` to the class of the
 first component of the derivative of the evaluation along `X`, and to its other two components. -/
@@ -400,11 +414,9 @@ theorem pointedLineEvalNormalEquiv_apply (hpq : p ≠ q)
         (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
         (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
         (pointedLineEval n) x X).2) := by
-  simp only [pointedLineEvalNormalEquiv, pointedLineEvalQuotientEquiv, LinearEquiv.trans_apply]
-  -- `erw`: the tangent spaces of the derivative are its model spaces only up to unfolding.
-  erw [quotEquivOfEqBot_symm_apply, LinearMap.quotientComapEquivOfSupEqTop_mk,
-    quotientProdEquiv_apply_mk, ContinuousLinearMap.coe_coe]
-  simp only [LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, quotEquivOfEqBot_apply_mk]
+  -- The tangent spaces of the derivative are its model spaces only up to unfolding, so the
+  -- computation rule is applied up to definitional unfolding.
+  exact LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot_apply _ _ _ _ X
 
 /-- **In the compact manifold of pointed lines, the line through two points meets `H × {p} × {q}`
 with sign `+1`.** At the point `x` of the compact manifold of pointed lines of `CPⁿ⁺¹` that the
