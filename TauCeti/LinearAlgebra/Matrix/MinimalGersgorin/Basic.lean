@@ -30,11 +30,17 @@ sense for entries in any seminormed additive commutative group.
   irreducible matrix lies in its Brualdi set.
 * `Matrix.spectrum_subset_minimalGersgorinSet` shows that every eigenvalue of a square matrix over
   a normed field lies in its minimal Geršgorin set.
+* For an entrywise nonnegative real matrix, every nonnegative upper bound on the spectral
+  radius also bounds the modulus of every point in the complex minimal Geršgorin set
+  (`Matrix.minimalGersgorinSet_map_ofReal_subset_closedBall`). On a nonempty index type the
+  Perron root lies on the frontier of this set, even when the spectral radius is zero
+  (`Matrix.ofReal_mem_frontier_minimalGersgorinSet`).
 
 ## References
 
 * R. S. Varga, *Minimal Gerschgorin sets*, Pacific J. Math. 15 (1965), 719–729,
   equation (4) and Theorem 1 (the irreducible case).
+  Corollary 3 gives the boundary result for irreducible matrices.
 * R. S. Varga, *Geršgorin-type eigenvalue inclusion theorems and their sharpness*,
   Electron. Trans. Numer. Anal. 12 (2001), 113–133, Theorem 1, (3.1).
 -/
@@ -233,5 +239,42 @@ theorem spectrum_subset_minimalGersgorinSet (A : Matrix n n K) :
   exact mt (fun h ↦ funext fun i ↦ norm_eq_zero.mp (congrFun h i)) hx0
 
 end NormedField
+
+section Nonnegative
+
+variable [Fintype n] {A : Matrix n n ℝ}
+
+/-- If `r ≥ 0` bounds the spectral radius of an entrywise nonnegative matrix, the complex
+minimal Geršgorin set lies in the closed disc of radius `r` about zero. -/
+theorem minimalGersgorinSet_map_ofReal_subset_closedBall (hA : ∀ i j, 0 ≤ A i j) {r : ℝ}
+    (hr : 0 ≤ r) (hρ : spectralRadius ℂ (A.map ((↑) : ℝ → ℂ)) ≤ ENNReal.ofReal r) :
+    (A.map ((↑) : ℝ → ℂ)).minimalGersgorinSet ⊆ closedBall 0 r := by
+  intro z hz
+  obtain ⟨v, hv, hv₀, h⟩ := mem_minimalGersgorinSet_iff_exists_nonneg.mp hz
+  rw [mem_closedBall_zero_iff, ← ENNReal.ofReal_le_ofReal_iff hr]
+  refine le_trans (ofReal_le_spectralRadius_of_smul_le_mulVec hA hv hv₀ fun i ↦ ?_) hρ
+  rw [Pi.smul_apply, smul_eq_mul, mulVec_apply_eq_sum, ← add_sum_erase _ _ (mem_univ i)]
+  refine (mul_le_mul_of_nonneg_right (norm_le_norm_add_norm_sub' z (A i i : ℂ)) (hv i)).trans ?_
+  rw [add_mul, Complex.norm_of_nonneg (hA i i), add_le_add_iff_left]
+  simpa only [map_apply, Complex.norm_of_nonneg, hA] using h i
+
+/-- If an entrywise nonnegative real matrix on a nonempty index type has spectral radius
+`r ≥ 0`, then `r` lies on the frontier of its complex minimal Geršgorin set. This also holds
+for reducible matrices. -/
+theorem ofReal_mem_frontier_minimalGersgorinSet [Nonempty n] (hA : ∀ i j, 0 ≤ A i j) {r : ℝ}
+    (hr : 0 ≤ r) (hρ : spectralRadius ℂ (A.map ((↑) : ℝ → ℂ)) = ENNReal.ofReal r) :
+    (r : ℂ) ∈ frontier (A.map ((↑) : ℝ → ℂ)).minimalGersgorinSet := by
+  obtain ⟨s, hs, hρs, v, -, hv₀, hAv⟩ := exists_mulVec_eq_smul_of_nonneg hA
+  obtain rfl := (ENNReal.ofReal_eq_ofReal_iff hr hs).mp (hρ.symm.trans hρs)
+  refine (mem_frontier_iff_notMem_interior (spectrum_subset_minimalGersgorinSet _ ?_)).mpr ?_
+  · rw [← Complex.coe_algebraMap, algebraMap_mem_spectrum_map_iff,
+      mem_spectrum_iff_exists_mulVec_eq_smul]
+    exact ⟨v, hv₀, hAv⟩
+  · apply Set.notMem_subset (interior_mono
+      (minimalGersgorinSet_map_ofReal_subset_closedBall hA hr hρ.le))
+    rw [interior_closedBall', mem_ball_zero_iff, Complex.norm_of_nonneg hr]
+    exact lt_irrefl _
+
+end Nonnegative
 
 end Matrix
