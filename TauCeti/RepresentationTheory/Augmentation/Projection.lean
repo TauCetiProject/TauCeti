@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Augmentation.Basic
-public import TauCeti.LinearAlgebra.Dual.Line
+public import TauCeti.LinearAlgebra.Unimodular.Basis
 
 /-!
 # A module splitting of augmentation
@@ -25,46 +25,52 @@ namespace TauCeti
 
 variable (R : Type*) [Ring R] (G X : Type*) [Monoid G] [MulAction G X]
 
+private theorem isCompl_augmentation_single (x₀ : X) :
+    IsCompl (augmentationSubrepresentation R G X).toSubmodule
+      (Submodule.span R {MonoidAlgebra.single x₀ 1}) := by
+  rw [toSubmodule_augmentationSubrepresentation]
+  exact (LinearMap.isCompl_span_singleton_ker (by simp)).symm
+
 /-- Project onto the sum-zero permutation module by subtracting the coefficient sum at `x₀`.
 This is a module map, not in general an equivariant map: the chosen index need not be fixed. -/
 def augmentationProjection (x₀ : X) : MonoidAlgebra R X →ₗ[R]
     (augmentationSubrepresentation R G X).toSubmodule :=
-  (LinearEquiv.ofEq _ _ (toSubmodule_augmentationSubrepresentation R G X).symm).toLinearMap ∘ₗ
-    Module.Dual.projKer (MonoidAlgebra.basis X R).sumCoords
-      (b := MonoidAlgebra.single x₀ 1) (by simp)
+  Submodule.projectionOnto _ _ (isCompl_augmentation_single R G X x₀)
 
 /-- The projection subtracts the coefficient sum times the basis vector at the chosen index. -/
 @[simp]
 theorem coe_augmentationProjection (x₀ : X) (v : MonoidAlgebra R X) :
     (augmentationProjection R G X x₀ v : MonoidAlgebra R X) =
-      v - (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1 :=
-  Module.Dual.coe_projKer (MonoidAlgebra.basis X R).sumCoords
-    (b := MonoidAlgebra.single x₀ 1) (by simp) v
+      v - (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1 := by
+  let z : MonoidAlgebra R X := (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1
+  have hz : z ∈ Submodule.span R {MonoidAlgebra.single x₀ (1 : R)} :=
+    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  have hv : v - z ∈ (augmentationSubrepresentation R G X).toSubmodule := by
+    rw [toSubmodule_augmentationSubrepresentation, LinearMap.mem_ker, map_sub]
+    simp only [z, map_smul]
+    simp
+  have h := Submodule.projectionOnto_apply_of_mem_left (isCompl_augmentation_single R G X x₀) hv
+  rw [map_sub, Submodule.projectionOnto_apply_of_mem_right _ hz, sub_zero] at h
+  simpa only [augmentationProjection, z] using congrArg Subtype.val h
 
 /-- The sum-zero projection is a retraction of the augmentation inclusion. -/
 @[simp]
 theorem augmentationProjection_coe (x₀ : X)
     (v : (augmentationSubrepresentation R G X).toSubmodule) :
-    augmentationProjection R G X x₀ v = v := by
-  let e := LinearEquiv.ofEq _ _ (toSubmodule_augmentationSubrepresentation R G X).symm
-  exact (congrArg e (Module.Dual.projKer_coe (MonoidAlgebra.basis X R).sumCoords
-      (b := MonoidAlgebra.single x₀ 1) (by simp) (e.symm v))).trans (e.apply_symm_apply v)
+    augmentationProjection R G X x₀ v = v :=
+  Submodule.projectionOnto_apply_left (isCompl_augmentation_single R G X x₀) v
 
 /-- The kernel of the sum-zero projection consists of the multiples of the chosen basis vector. -/
 theorem exact_toSpanSingleton_augmentationProjection (x₀ : X) :
     Function.Exact (LinearMap.toSpanSingleton R _ (MonoidAlgebra.single x₀ 1))
-      (augmentationProjection R G X x₀) :=
-  fun x ↦ ((LinearEquiv.ofEq _ _
-    (toSubmodule_augmentationSubrepresentation R G X).symm).map_eq_zero_iff).trans
-      (Module.Dual.exact_toSpanSingleton_projKer (MonoidAlgebra.basis X R).sumCoords
-        (b := MonoidAlgebra.single x₀ 1) (by simp) x)
+      (augmentationProjection R G X x₀) := by
+  rw [LinearMap.exact_iff, augmentationProjection, Submodule.ker_projectionOnto,
+    LinearMap.range_toSpanSingleton]
 
 /-- Every sum-zero vector is in the image of the projection. -/
 theorem augmentationProjection_surjective (x₀ : X) :
     Function.Surjective (augmentationProjection R G X x₀) :=
-  (LinearEquiv.ofEq _ _ (toSubmodule_augmentationSubrepresentation R G X).symm).surjective.comp
-    (Module.Dual.projKer_surjective (MonoidAlgebra.basis X R).sumCoords
-      (b := MonoidAlgebra.single x₀ 1) (by simp))
+  Submodule.projectionOnto_surjective (isCompl_augmentation_single R G X x₀)
 
 variable {G X} in
 /-- Every linear form on the augmentation subrepresentation extends to `R[X]`, over any
