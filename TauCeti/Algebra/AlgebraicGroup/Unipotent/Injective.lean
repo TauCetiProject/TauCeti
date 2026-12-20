@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-public import Mathlib.Algebra.Category.ModuleCat.Injective
-public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+public import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
+public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 
 /-!
 # The first cohomology of a unipotent group detects injective representations
@@ -72,7 +72,7 @@ theorem cofreeLift_injective {M : Type*} [AddCommGroup M] [Module k M] [Comodule
   refine hH.injective_of_forall_mem_fixedSubcomodule _ fun m hm h ↦ ?_
   have h' : cofreeFixedEquiv k H (fixedSubcomodule k H M) ⟨m, hm⟩ = 0 := Subtype.ext <|
     (cofreeFixedEquiv_apply _).trans
-      (by rw [← hr ⟨m, hm⟩, ← LinearMap.cofreeLift_apply_of_mem_fixedSubcomodule r hm]; exact h)
+      (by rw [← hr ⟨m, hm⟩, ← Hom.cofreeLift_apply_of_mem_fixedSubcomodule r hm]; exact h)
   exact congrArg Subtype.val ((LinearEquiv.map_eq_zero_iff _).mp h')
 
 variable {V : ComoduleCat.{u, v, max v w} k H}
@@ -98,7 +98,7 @@ theorem cofreeLift_bijective_of_isZero_cohomology_one
     obtain ⟨n, rfl⟩ := (cofreeFixedEquiv k H (fixedSubcomodule k H V)).surjective y
     refine Subtype.ext ((Hom.fixedMap_apply _ _).trans ?_)
     have hn : Hom.cofreeLift (C := H) r n = n ⊗ₜ[k] (1 : H) := by
-      rw [LinearMap.cofreeLift_apply_of_mem_fixedSubcomodule r n.property, hr]
+      rw [Hom.cofreeLift_apply_of_mem_fixedSubcomodule r n.property, hr]
     refine (congrArg S.g ((cofreeFixedEquiv_apply n).trans hn.symm)).trans ?_
     exact (S.comoduleCat_exact_iff_function_exact.mp hS.exact).apply_apply_eq_zero n
   have hsub : Subsingleton S.X₃ := by
@@ -123,8 +123,9 @@ theorem exists_iso_cofree_of_isZero_cohomology_one
     (LinearEquiv.ofBijective φ.toLinearMap
       (hH.cofreeLift_bijective_of_isZero_cohomology_one h r hr')) φ.map_coact,
     fun m ↦ by
+      -- Unwrap the bundled map and identify the fixed subtype with its underlying element.
       erw [ComoduleCat.isoOfLinearEquiv_hom_apply, LinearEquiv.ofBijective_apply]
-      exact (LinearMap.cofreeLift_apply_of_mem_fixedSubcomodule r m.property).trans
+      exact (Hom.cofreeLift_apply_of_mem_fixedSubcomodule r m.property).trans
         (by rw [hr']; rfl)⟩
 
 /-- **A representation `V` of a unipotent group `U` is injective if and only if `H¹(U, V) = 0`.** -/
@@ -132,11 +133,11 @@ theorem injective_iff_isZero_cohomology_one :
     Injective V ↔ IsZero (cohomology.{u, v, max v w} k H V 1) := by
   refine ⟨fun _ ↦ Cohomology.isZero_cohomology_succ_of_injective k H V 0, fun h ↦ ?_⟩
   obtain ⟨e, -⟩ := hH.exists_iso_cofree_of_isZero_cohomology_one h
-  let N := ModuleCat.of k (fixedSubcomodule k H V)
-  have : Module.Injective k N := Module.injective_of_isSemisimpleRing k N
-  have : Injective N := Module.injective_object_of_injective_module k N
+  -- Infer injectivity before substituting the fixed submodule to avoid a typeclass timeout.
   exact Injective.of_iso e.symm
-    (Injective.injective_of_adjoint (ComoduleCat.cofreeAdjunction k H) N)
+    ((fun (N : ModuleCat.{max v w} k) ↦
+      (inferInstance : Injective (ComoduleCat.cofree k H N)))
+      (ModuleCat.of k (fixedSubcomodule k H V)))
 
 /-- If `H¹(U, V) = 0` for a representation `V` of a unipotent group `U`, then `Hⁿ(U, V) = 0` for all
 `n > 0`. -/
@@ -157,6 +158,7 @@ private theorem scalar_eq_of_tmul_one [Comodule k H k] {S : Subcomodule k H k} {
     (hm : (m : k) = 1) (h : n ⊗ₜ[k] (1 : H) = m ⊗ₜ[k] z) :
     algebraMap k H (n : k) = z := by
   have hz := congrArg (fun t ↦ TensorProduct.lid k H (S.toSubmodule.subtype.rTensor H t)) h
+  -- On pure tensors the subtype inclusion followed by the left unitor is scalar multiplication.
   change (n : k) • (1 : H) = (m : k) • z at hz
   simpa [hm, Algebra.smul_def] using hz
 
