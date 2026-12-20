@@ -61,7 +61,6 @@ namespace TauCeti
 
 variable {k n : ℕ} {S W : Type*}
   [TopologicalSpace S] [ChartedSpace (EuclideanHalfSpace (k + 1)) S]
-  [IsManifold (𝓡∂ (k + 1)) ∞ S]
   [TopologicalSpace W] [ChartedSpace (EuclideanHalfSpace (n + 1)) W]
   {f : S → W}
 
@@ -92,8 +91,8 @@ private theorem mvfderiv_normal_codChart_comp_ne_zero (hf : IsNeatEmbedding k n 
     exact congr($hw 0)
   -- By neatness `ν` is positive at the image of an interior point of the domain chart.
   have hν : ν ≠ 0 := by
-    obtain ⟨y, hyφ, hyint⟩ := (ModelWithCorners.dense_interior (I := 𝓡∂ (k + 1)) (M := S)
-      (n := ∞) (by simp)).inter_open_nonempty h.domChart.source h.domChart.open_source
+    obtain ⟨y, hyφ, hyint⟩ := (ModelWithCorners.dense_interior_of_finiteDimensional
+      (I := 𝓡∂ (k + 1)) (M := S)).inter_open_nonempty h.domChart.source h.domChart.open_source
       ⟨x, hxφ⟩
     intro h0
     have hpos : 0 < (h.codChart (f y)).val 0 :=
@@ -135,13 +134,28 @@ theorem mvfderiv_normal_comp_ne_zero (hf : IsNeatEmbedding k n f) {x : S}
 /-- **Transversality to the boundary** in the preferred extended chart: at a boundary point `x`
 of the source, the boundary-defining coordinate of the preferred extended chart of the target at
 `f x`, pulled back along a neat embedding `f`, has nonzero derivative at `x`. -/
-theorem mfderiv_boundaryCoord_ne_zero [IsManifold (𝓡∂ (n + 1)) ∞ W] (hf : IsNeatEmbedding k n f)
-    {x : S} (hx : x ∈ (𝓡∂ (k + 1)).boundary S) :
+theorem mfderiv_boundaryCoord_ne_zero (hf : IsNeatEmbedding k n f) {x : S}
+    (hx : x ∈ (𝓡∂ (k + 1)).boundary S) :
     mfderiv (𝓡∂ (k + 1)) 𝓘(ℝ, ℝ)
       (fun y ↦ (extChartAt (𝓡∂ (n + 1)) (f x) (f y) : EuclideanSpace ℝ (Fin (n + 1))) 0) x ≠ 0 := by
+  -- The preferred chart need not lie in the maximal atlas, so compare it directly with the chart
+  -- of the immersion normal form: at the boundary point `f x` the normal coordinate of the latter
+  -- has a local minimum, so its differential is a positive multiple of that of the former.
+  have h := (hf.isImmersion.isImmersionAt x).isImmersionAtOfComplement_complement
+  have hψ₁ : h.codChart ∈ IsManifold.maximalAtlas (𝓡∂ (n + 1)) 1 W :=
+    IsManifold.maximalAtlas_subset_of_le (by simp) h.codChart_mem_maximalAtlas
+  have hfx : f x ∈ (𝓡∂ (n + 1)).boundary W := hf.mem_boundary_iff.2 hx
+  obtain ⟨a, ha, hea⟩ := exists_pos_mvfderiv_eq_smul_chartAt_of_isLocalMin hfx
+    (Eventually.of_forall (normal_le_of_mem_boundary hfx h.mem_codChart_source))
+    (mvfderiv_normal_ne_zero hψ₁ h.mem_codChart_source)
+  have hfd : MDifferentiableAt (𝓡∂ (k + 1)) (𝓡∂ (n + 1)) f x :=
+    hf.contMDiff.mdifferentiableAt (by simp)
+  have hne := hf.mvfderiv_normal_comp_ne_zero hx hψ₁ h.mem_codChart_source
+  rw [mvfderiv_comp x (mdifferentiableAt_normal hψ₁ h.mem_codChart_source) hfd, hea,
+    ContinuousLinearMap.smul_comp, ← mvfderiv_comp x (mdifferentiableAt_chartAt_normal (f x)) hfd,
+    smul_ne_zero_iff_right ha.ne'] at hne
   intro h0
-  apply hf.mvfderiv_normal_comp_ne_zero hx (IsManifold.chart_mem_maximalAtlas (f x))
-    (mem_chart_source _ (f x))
+  apply hne
   -- The normal coordinate of the preferred chart is the zeroth coordinate of the extended chart.
   have hfun : (fun z ↦ (chartAt (EuclideanHalfSpace (n + 1)) (f x) z).val 0) ∘ f =
       fun y ↦ (extChartAt (𝓡∂ (n + 1)) (f x) (f y) : EuclideanSpace ℝ (Fin (n + 1))) 0 := by
