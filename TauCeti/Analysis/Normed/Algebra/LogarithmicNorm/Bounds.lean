@@ -103,6 +103,7 @@ theorem logNorm_le_iff_norm_exp_le (a : A) (w : ℝ) :
     refine ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun n hn => ?_⟩)
     have hn0 : (n : ℝ) ≠ 0 := by positivity
     have hsplit : exp ((t : 𝕜) • a) = exp (((t / n : ℝ) : 𝕜) • a) ^ n := by
+      -- Restrict scalars from `𝕜` to supply the rational algebra required by `exp_nsmul`.
       let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕜 A
       rw [← exp_nsmul, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
       congr 2
@@ -129,8 +130,7 @@ variable [HasSummableGeomSeries A]
 
 /-- **Resolvent bound from one difference quotient.** If `τ > 0`, `σ > 0` and
 `τ q < 1` for the difference quotient `q = (‖1 + σ a‖ - 1) / σ`, then `1 - τ a` is a unit and
-`‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ q)`: writing `1 - τ a = λ (1 - x)` with `λ = (σ + τ) / σ` and
-`x = τ / (σ + τ) (1 + σ a)`, the Neumann series inverts `1 - x`. -/
+`‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ q)`. -/
 theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 < τ) (hσ : 0 < σ)
     (h : τ * ((‖1 + (σ : 𝕜) • a‖ - 1) / σ) < 1) :
     IsUnit (1 - (τ : 𝕜) • a) ∧
@@ -148,31 +148,22 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 <
     exact hlt
   -- `1 - τ a = λ (1 - x)` with `λ = (σ + τ) / σ`
   have hid : 1 - (τ : 𝕜) • a = (((σ + τ) / σ : ℝ) : 𝕜) • (1 - x) := by
-    have h1 : (σ + τ) / σ - (σ + τ) / σ * (τ / (σ + τ)) = 1 := by
-      field_simp
-      ring
-    have h2 : (σ + τ) / σ * (τ / (σ + τ)) * σ = τ := by
-      field_simp
-    rw [smul_sub, smul_smul, smul_add, smul_smul, ← RCLike.ofReal_mul, ← RCLike.ofReal_mul, h2,
-      ← sub_sub, ← sub_smul, ← RCLike.ofReal_sub, h1, RCLike.ofReal_one, one_smul]
+    unfold x
+    match_scalars <;> norm_cast <;> field_simp
+    ring
   set u := Units.oneSub x hx1
-  have hc : ((σ + τ) / σ : ℝ) * (σ / (σ + τ)) = 1 := by
-    field_simp
-  -- the inverse of `1 - τ a` is `λ⁻¹ (1 - x)⁻¹`
-  let v : Aˣ := ⟨1 - (τ : 𝕜) • a, ((σ / (σ + τ) : ℝ) : 𝕜) • ↑u⁻¹, by
-    rw [hid, smul_mul_smul_comm, ← RCLike.ofReal_mul, hc, RCLike.ofReal_one, one_smul,
-      ← Units.val_oneSub x hx1, Units.mul_inv], by
-    rw [hid, smul_mul_smul_comm, ← RCLike.ofReal_mul, mul_comm, hc, RCLike.ofReal_one, one_smul,
-      ← Units.val_oneSub x hx1, Units.inv_mul]⟩
+  -- Scale the Neumann unit by λ, so its inverse is scaled by λ⁻¹.
+  let c := Units.mk0 (((σ + τ) / σ : ℝ) : 𝕜) (RCLike.ofReal_ne_zero.mpr (div_pos hst hσ).ne')
+  let v : Aˣ := c • u
+  rw [hid]
   refine ⟨v.isUnit, ?_⟩
   have hinv : ‖(↑u⁻¹ : A)‖ ≤ (1 - ‖x‖)⁻¹ := by
     have := NormedRing.norm_inverse_one_sub_le hx1
     rwa [NormedRing.inverse_one_sub x hx1, norm_one, sub_self, zero_add] at this
-  -- `v` is the unit built above, with value `1 - τ a` and inverse `λ⁻¹ (1 - x)⁻¹`
-  have hv : Ring.inverse (1 - (τ : 𝕜) • a) = ((σ / (σ + τ) : ℝ) : 𝕜) • ↑u⁻¹ :=
-    Ring.inverse_unit v
-  calc ‖Ring.inverse (1 - (τ : 𝕜) • a)‖ = σ / (σ + τ) * ‖(↑u⁻¹ : A)‖ := by
-        rw [hv, norm_smul, RCLike.norm_ofReal, abs_of_pos (div_pos hσ hst)]
+  calc ‖Ring.inverse (v : A)‖ = σ / (σ + τ) * ‖(↑u⁻¹ : A)‖ := by
+        rw [Ring.inverse_unit]
+        change ‖(((σ + τ) / σ : ℝ) : 𝕜)⁻¹ • (↑u⁻¹ : A)‖ = _
+        rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos (div_pos hst hσ), inv_div]
     _ ≤ σ / (σ + τ) * (1 - ‖x‖)⁻¹ := by gcongr
     _ = 1 / (1 - τ * ((n - 1) / σ)) := by
       have h1 : 1 - τ / (σ + τ) * n = (σ + τ - τ * n) / (σ + τ) := by field_simp
@@ -203,8 +194,9 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le_of_logNorm_le (a : A) {w τ : �
     exact (isUnit_one_sub_smul_and_norm_inverse_le a hτ h2 h1).2
   · exact one_div_le_one_div_of_le (by linarith) (by nlinarith)
 
-/-- **Resolvent bound.** In a normed algebra with `‖1‖ = 1`, `μ(a) ≤ w` exactly when for
-every `τ > 0` with `τ w < 1` the element `1 - τ a` is a unit with
+/-- **Resolvent bound.** In a normed algebra with `‖1‖ = 1` where geometric series converge
+for elements of norm less than one, `μ(a) ≤ w` exactly when for every `τ > 0` with `τ w < 1`
+the element `1 - τ a` is a unit with
 `‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ w)`. -/
 theorem logNorm_le_iff_norm_resolvent_le (a : A) (w : ℝ) :
     logNorm 𝕜 a ≤ w ↔ ∀ τ : ℝ, 0 < τ → τ * w < 1 →
