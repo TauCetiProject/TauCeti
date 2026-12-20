@@ -165,22 +165,16 @@ theorem gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero
     {x : ManifoldTotalSpace G P}
     (h : ∀ w ∈ horizontalDistribution A x,
       mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x w = 0) :
-    (gaugeCovariantDeriv β A ξ).val x = 0 := by
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  have hv : v = ![v 0] := by
-    ext i
-    fin_cases i
-    rfl
-  rw [hv]
-  set w := v 0
-  set ζ : GroupLieAlgebra IG G := A.val x ![w]
-  have hhor : w - rightFundamentalVectorField (IB.prod IG) ζ x ∈ horizontalDistribution A x :=
-    mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x w)
-  have hvert := (isAdTensorialForm_one_iff.1 (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ)).1 x ζ
-  have hh := (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution (β := β)
-    hhor).trans (h _ hhor)
-  rw [ContinuousAlternatingMap.map_vecCons_sub, hvert, sub_zero] at hh
-  exact hh.trans rfl
+    (gaugeCovariantDeriv β A ξ).val x = 0 :=
+  hA.smoothForm_val_ext (ψ := 0)
+    (fun w hw ↦ by
+      -- On a horizontal vector `d_A ξ` is the derivative of `ξ`, which vanishes.
+      rw [SmoothBundleForm.val_zero_apply]
+      exact (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hw).trans (h w hw))
+    fun ζ ↦ by
+      -- The tensorial one-form `d_A ξ` vanishes on vertical vectors.
+      rw [SmoothBundleForm.val_zero_apply]
+      exact (isAdTensorialForm_one_iff.1 (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ)).1 x ζ
 
 /-- **The parallel sections of the adjoint bundle are the horizontally constant ones**: for a
 connection form `A`, a tensorial zero-form `ξ` has `d_A ξ = 0` exactly when its derivative vanishes

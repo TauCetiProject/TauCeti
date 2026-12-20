@@ -57,6 +57,10 @@ are needed to test tensorial forms against each other.
 ## Main results
 
 * `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
+* `TauCeti.PrincipalBundle.baseFormSMul_add_left`,
+  `TauCeti.PrincipalBundle.baseFormSMul_smul_left`,
+  `TauCeti.PrincipalBundle.baseFormSMul_add_right`,
+  `TauCeti.PrincipalBundle.baseFormSMul_smul_right`: `(π^* c) ξ` is bilinear in `c` and `ξ`.
 * `TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`: a section of the adjoint
   bundle with a prescribed value at a point and compact support on the base.
 * `TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`: sections of
@@ -156,6 +160,43 @@ theorem baseFormSMul_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G 
   rw [coe_baseFormSMul, SmoothForm.wedgeWith_apply_zero_right, SmoothForm.mpullback_apply,
     ContinuousLinearMap.lsmul_apply]
 
+/-- The product `(π^* c) ξ` is additive in the form `c`. -/
+theorem baseFormSMul_add_left (c c' : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul (c + c') ξ = baseFormSMul c ξ + baseFormSMul c' ξ :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_add, Pi.add_apply,
+      add_apply, add_smul]
+
+/-- The product `(π^* c) ξ` is homogeneous in the form `c`. -/
+theorem baseFormSMul_smul_left (a : ℝ) (c : SmoothForm IB B ℝ l)
+    (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul (a • c) ξ = a • baseFormSMul c ξ :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_smul, Pi.smul_apply,
+      smul_apply, smul_eq_mul, mul_smul]
+
+/-- The product `(π^* c) ξ` commutes with subtraction in the form `c`. -/
+theorem baseFormSMul_sub_left (c c' : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul (c - c') ξ = baseFormSMul c ξ - baseFormSMul c' ξ :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_sub, Pi.sub_apply,
+      sub_apply, sub_smul]
+
+/-- The product `(π^* c) ξ` is additive in the section `ξ`. -/
+theorem baseFormSMul_add_right (c : SmoothForm IB B ℝ l) (ξ ξ' : adTensorialForms G P IB IG 0) :
+    baseFormSMul c (ξ + ξ') = baseFormSMul c ξ + baseFormSMul c ξ' :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_add, Pi.add_apply,
+      add_apply, smul_add]
+
+/-- The product `(π^* c) ξ` is homogeneous in the section `ξ`. -/
+theorem baseFormSMul_smul_right (c : SmoothForm IB B ℝ l) (a : ℝ)
+    (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul c (a • ξ) = a • baseFormSMul c ξ :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_smul, Pi.smul_apply,
+      smul_apply, smul_comm a]
+
 /-! ### Sections of the adjoint bundle with a prescribed value -/
 
 section BumpSection
@@ -254,6 +295,31 @@ private theorem bumpForm_apply (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
       bumpSection IG b₀ ψ z x :=
   ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ x v
 
+variable (IG) in
+/-- The section `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)` is additive in `z`. -/
+private theorem bumpForm_add (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet) {z' z'' : B → EG}
+    (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b)
+    (hz' : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z' b)
+    (hz'' : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z'' b) (h : z'' = z + z') :
+    bumpForm IG hψ hψU hz'' = bumpForm IG hψ hψU hz + bumpForm IG hψ hψU hz' := by
+  subst h
+  refine adTensorialForms_ext fun x v ↦ ?_
+  simp only [Submodule.coe_add, Pi.add_apply, add_apply, bumpForm_apply,
+    bumpSection_add]
+
+variable (IG) in
+/-- The section `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)` is homogeneous in `z`. -/
+private theorem bumpForm_smul (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet) (c : ℝ) {z' : B → EG}
+    (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b)
+    (hz' : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z' b) (h : z' = c • z) :
+    bumpForm IG hψ hψU hz' = c • bumpForm IG hψ hψU hz := by
+  subst h
+  refine adTensorialForms_ext fun x v ↦ ?_
+  simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply,
+    bumpForm_apply, bumpSection_smul]
+
 end BumpSection
 
 /-- **Sections of the adjoint bundle take every value.** For every point `x₀` of the total space
@@ -304,6 +370,7 @@ theorem exists_linearMap_adTensorialForms_zero_apply_op_smul_eq [FiniteDimension
       (fun b ↦ adEnd IG (fiberCoord G P b₀ (s b)) v) b := fun b hb ↦
     ((Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp b
       ((contMDiffAt_fiberCoord (by
+        -- `((homeomorph G P).symm (s b)).proj` is `proj G P (s b)` by definition.
         change proj G P (s b) ∈ _
         rw [hsp b (hχVT hb).1]
         exact (hχVT hb).2)).comp b (hs.contMDiffAt (hV.mem_nhds (hχVT hb).1)))).clm_apply
@@ -311,28 +378,13 @@ theorem exists_linearMap_adTensorialForms_zero_apply_op_smul_eq [FiniteDimension
   have hχT : tsupport χ ⊆ (trivializationAt G P b₀).baseSet := fun b hb ↦ (hχVT hb).2
   let Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0 :=
     { toFun v := bumpForm IG χ.contMDiff hχT (hz v)
-      map_add' v w := Subtype.ext <| Subtype.ext <| funext fun x ↦
-        ContinuousAlternatingMap.ext fun u ↦ by
-          change _ = (bumpForm IG χ.contMDiff hχT (hz v) :
-              SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u +
-            (bumpForm IG χ.contMDiff hχT (hz w) :
-              SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u
-          simp only [bumpForm_apply IG]
-          rw [← bumpSection_add]
-          simp only [map_add]
-          rfl
-      map_smul' c v := Subtype.ext <| Subtype.ext <| funext fun x ↦
-        ContinuousAlternatingMap.ext fun u ↦ by
-          change _ = c • (bumpForm IG χ.contMDiff hχT (hz v) :
-              SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u
-          simp only [bumpForm_apply IG]
-          rw [← bumpSection_smul]
-          simp only [map_smul]
-          rfl }
+      map_add' v w := bumpForm_add IG χ.contMDiff hχT (hz v) (hz w) (hz (v + w))
+        (funext fun _ ↦ map_add _ v w)
+      map_smul' c v := bumpForm_smul IG χ.contMDiff hχT c (hz v) (hz (c • v))
+        (funext fun _ ↦ map_smul _ c v) }
   refine ⟨U, isOpen_interior, mem_interior_iff_mem_nhds.2 χ.eventuallyEq_one,
     fun b hb ↦ (hUV b hb).1, Z, fun v b hb g ↦ ?_⟩
-  change (bumpForm IG χ.contMDiff hχT (hz v) :
-    SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val (op g • s b) 0 = _
+  simp only [Z, LinearMap.coe_mk, AddHom.coe_mk]
   rw [bumpForm_apply IG, bumpSection_op_smul hχT, bumpSection, hsp b (hUV b hb).1, hUχ b hb,
     one_smul]
   exact congrArg (adEnd IG g⁻¹)

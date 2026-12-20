@@ -157,6 +157,22 @@ section EuclideanNeighbourhood
 variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I n N]
 
+/-- In the Euclidean coordinates `toEuclidean ∘ extChartAt I x` at an interior point `x`, a ball
+about the image of `x` lies in the target of the chart and is mapped into a given neighbourhood `s`
+of `x` by the inverse chart. -/
+private theorem exists_ball_subset_extChartAt_target {x : N} (hx : I.IsInteriorPoint x)
+    {s : Set N} (hs : s ∈ 𝓝 x) :
+    ∃ r > 0, ball (toEuclidean (E := E) (extChartAt I x x)) r ⊆ (toEuclidean (E := E)).symm ⁻¹'
+      ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' s) := by
+  have htarget : (extChartAt I x).target ∈ 𝓝 (extChartAt I x x) :=
+    mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hx)
+  refine Metric.mem_nhds_iff.mp
+    ((toEuclidean (E := E)).symm.continuous.continuousAt.preimage_mem_nhds ?_)
+  rw [ContinuousLinearEquiv.symm_apply_apply]
+  refine Filter.inter_mem htarget (((continuousOn_extChartAt_symm x).continuousAt
+    htarget).preimage_mem_nhds ?_)
+  rwa [extChartAt_to_inv]
+
 /-- **Euclidean neighbourhoods inside a neighbourhood.** An interior point `x` of a
 finite-dimensional real `C^n` manifold with corners, for `n ≤ ∞`, has an open neighbourhood inside
 any given neighbourhood of `x` which is `C^n`-diffeomorphic to the Euclidean space of the same
@@ -168,18 +184,11 @@ theorem exists_opens_subset_diffeomorph_euclideanSpace {x : N} (hx : I.IsInterio
         EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := by
   -- The extended chart at `x`, followed by a linear equivalence with Euclidean space, maps a
   -- neighbourhood of `x` inside `s` onto a ball, which `univBall` identifies with the whole space.
-  let L := toEuclidean (E := E)
-  set c := extChartAt I x
-  have htarget : c.target ∈ 𝓝 (c x) := mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hx)
   -- A ball about `L (c x)` whose preimage under `L` lies in the target of the chart and is mapped
   -- into `s` by the inverse chart.
-  have hT : L.symm ⁻¹' (c.target ∩ c.symm ⁻¹' s) ∈ 𝓝 (L (c x)) := by
-    refine L.symm.continuous.continuousAt.preimage_mem_nhds ?_
-    rw [ContinuousLinearEquiv.symm_apply_apply]
-    refine Filter.inter_mem htarget (((continuousOn_extChartAt_symm x).continuousAt
-      htarget).preimage_mem_nhds ?_)
-    rwa [extChartAt_to_inv]
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hT
+  obtain ⟨r, hr, hball⟩ := exists_ball_subset_extChartAt_target hx hs
+  set L := toEuclidean (E := E)
+  set c := extChartAt I x
   let b := OpenPartialHomeomorph.univBall (L (c x)) r
   have hb (v : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : b v ∈ ball (L (c x)) r := by
     rw [← OpenPartialHomeomorph.univBall_target _ hr]

@@ -12,23 +12,26 @@ import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 
 /-!
-# Duality `H²_A ≃ (H⁰_A)*` for a flat connection over a closed surface
+# Duality `H²_A ≃ (H⁰_A)*` for a flat connection over a closed connected surface
 
 Let `P → Σ` be a smooth principal `G`-bundle over a closed oriented surface, `κ` a symmetric
 nondegenerate bilinear form on the Lie algebra `𝔤` invariant under the adjoint action, and `A` a
 flat connection form. The second cohomology `H²_A(Σ; ad P) = Ω²(Σ; ad P) / im d_A` of the
 deformation complex (`TauCeti.PrincipalBundle.adCohomologyTwo`) pairs with the parallel sections
 `H⁰_A(Σ; ad P) = ker d_A` by `([c], ξ) ↦ ∫_Σ κ(c, ξ)`
-(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing`). This file proves that the pairing is
-perfect, with no hypothesis on the structure group
-(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_gaugeCurvature_eq_zero`).
+(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing`). This file proves that the map
+`H²_A → (H⁰_A)*` of the pairing is injective, and bijective when `Σ` is connected, with no
+hypothesis on the structure group
+(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_injective_of_gaugeCurvature_eq_zero`,
+`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_gaugeCurvature_eq_zero`).
 This is twisted Poincaré duality in top degree for the flat local system `ad P`; for a commutative
 structure group it is
 `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`.
 
-Surjectivity holds for every connection (`adCohomologyTwo.poincarePairing_surjective`). Injectivity
-follows from a representation theorem: **every linear functional `λ` on `H²_A` is integration
-against a parallel section**, `λ [c] = ∫_Σ κ(c, ξ)` for some `ξ ∈ H⁰_A`
+Surjectivity holds for every connection once `H⁰_A` is finite-dimensional, as it is over a
+connected base (`adCohomologyTwo.poincarePairing_surjective`). Injectivity follows from a
+representation theorem: **every linear functional `λ` on `H²_A` is integration against a parallel
+section**, `λ [c] = ∫_Σ κ(c, ξ)` for some `ξ ∈ H⁰_A`
 (`TauCeti.PrincipalBundle.adCohomologyTwo.exists_mem_ker_forall_apply_mk_eq`). So a class pairing
 to zero with every parallel section is killed by every functional, and is zero. The proof uses the
 local parallel frames of `ad P` (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame`),
@@ -102,14 +105,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-omit [PrincipalBundle G P] [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB]
-  [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
-/-- Two tensorial forms with the same values are equal. -/
-private theorem adTensorialForms_ext {k : ℕ} {η η' : adTensorialForms G P IB IG k}
-    (h : ∀ x v, (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
-      (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v) : η = η' :=
-  Subtype.ext (Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext (h x)))
-
 /-- A **parallel chart** of a connection form `A`: an open set `U` of the base diffeomorphic to
 the model space, with a frame `v ↦ ζ_v` of the adjoint bundle whose sections are parallel at every
 point over `U`. -/
@@ -128,15 +123,6 @@ private structure ParallelChart (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace
     (gaugeCovariantDeriv β A (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val
       x = 0
 
-
-omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-  [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
-  [FiniteDimensional ℝ EG] in
-/-- A symmetric form `κ` with trivial left radical is nondegenerate. -/
-private theorem toBilinForm_nondegenerate (hκs : ∀ u v, κ u v = κ v u)
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) : κ.toBilinForm.Nondegenerate :=
-  ⟨fun u hu ↦ hκ' u hu, fun u hu ↦ hκ' u fun z ↦ (hκs u z).trans (hu z)⟩
-
 /-! ### Parallel charts -/
 
 omit [CompactSpace B] in
@@ -151,34 +137,6 @@ private theorem exists_parallelChart (hA : IsConnectionForm A) (hF : gaugeCurvat
     (BoundarylessManifold.isInteriorPoint (I := IB) (x := b)) (hU.mem_nhds hbU)
   exact ⟨⟨W, (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm, Z,
     fun x hx ↦ hframe x (hWU hx), fun v x hx ↦ hpar v x (hWU hx)⟩, hbW, hWU.trans hUN⟩
-
-omit [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
-  [FiniteDimensional ℝ EG] in
-/-- The product with a form on the base is linear in the form. -/
-private theorem baseFormSMul_sub_smul (f θ : SmoothForm IB B ℝ 2) (c : ℝ)
-    (ζ : adTensorialForms G P IB IG 0) :
-    baseFormSMul (f - c • θ) ζ = baseFormSMul f ζ - c • baseFormSMul θ ζ :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_sub, Submodule.coe_smul, Pi.sub_apply,
-      Pi.smul_apply, sub_apply, smul_apply, sub_smul, smul_assoc]
-
-omit [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
-  [FiniteDimensional ℝ EG] in
-/-- The product with a form on the base is linear in the section. -/
-private theorem baseFormSMul_add_right (f : SmoothForm IB B ℝ 2)
-    (ζ ζ' : adTensorialForms G P IB IG 0) :
-    baseFormSMul f (ζ + ζ') = baseFormSMul f ζ + baseFormSMul f ζ' :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_add, Pi.add_apply, add_apply, smul_add]
-
-omit [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
-  [FiniteDimensional ℝ EG] in
-/-- The product with a form on the base is linear in the section. -/
-private theorem baseFormSMul_smul_right (f : SmoothForm IB B ℝ 2) (c : ℝ)
-    (ζ : adTensorialForms G P IB IG 0) :
-    baseFormSMul f (c • ζ) = c • baseFormSMul f ζ :=
-  adTensorialForms_ext fun x v ↦ by
-    simp only [baseFormSMul_apply, Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_comm c]
 
 namespace ParallelChart
 
@@ -198,8 +156,7 @@ private theorem baseFormSMul_mem_range (hA : IsConnectionForm A) (C : ParallelCh
 /-- **The local form of a functional on `H²_A`.** Over a parallel chart, a linear functional `λ` on
 `H²_A` sends the class of `(π^* f) ζ_v`, for a real two-form `f` supported in the chart, to
 `(∫ f) κ(w, v)`, for a vector `w` of the Lie algebra depending only on `λ` and the chart. -/
-private theorem exists_forall_apply_mk_baseFormSMul_eq (hκs : ∀ u v, κ u v = κ v u)
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
+private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hA : IsConnectionForm A) (C : ParallelChart A β) (l : Module.Dual ℝ (adCohomologyTwo hβ hA)) :
     ∃ w : EG, ∀ (v : EG) (f : SmoothForm IB B ℝ 2),
       tsupport (α := EB [⋀^Fin 2]→L[ℝ] ℝ) f.val ⊆ C.U →
@@ -214,10 +171,11 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκs : ∀ u v, κ u v =
     { toFun := fun v ↦ l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v)))
       map_add' := fun v v' ↦ by rw [map_add, baseFormSMul_add_right, map_add, map_add]
       map_smul' := fun c v ↦ by
-        rw [map_smul, baseFormSMul_smul_right, map_smul, map_smul]
-        rfl }
-  set w := (κ.toBilinForm.toDual (toBilinForm_nondegenerate hκs hκ')).symm φ
-  have hw (v : EG) : κ w v = φ v :=
+        rw [map_smul, baseFormSMul_smul_right, map_smul, map_smul, RingHom.id_apply] }
+  have hN : κ.toBilinForm.Nondegenerate := κ.nondegenerate_toBilinForm_iff_injective.2
+    ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
+  set w := (κ.toBilinForm.toDual hN).symm φ
+  have hw (v : EG) : κ w v = l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v))) :=
     (ContinuousLinearMap.toBilinForm_apply κ w v).symm.trans
       (LinearMap.BilinForm.apply_toDual_symm_apply (B := κ.toBilinForm) φ v)
   refine ⟨w, fun v f hfU ↦ ?_⟩
@@ -231,9 +189,8 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκs : ∀ u v, κ u v =
         SmoothForm.integralTopFormₗ_apply, hθ, smul_eq_mul, mul_one, sub_self])
   obtain ⟨b, hb⟩ := hex
   have hmk := (adCohomologyTwo.mk_eq_zero_iff hβ hA _).2 ⟨b, hb⟩
-  rw [baseFormSMul_sub_smul, map_sub, map_smul, sub_eq_zero] at hmk
+  rw [baseFormSMul_sub_left, baseFormSMul_smul_left, map_sub, map_smul, sub_eq_zero] at hmk
   rw [hmk, map_smul, hw, smul_eq_mul]
-  rfl
 
 omit [CompactSpace B] in
 include hκ in
@@ -291,6 +248,8 @@ private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA
       · have h0 : θ.val.val (proj G P x')
             (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x' (v' i)) = 0 := by
           rw [image_eq_zero_of_notMem_tsupport h]
+          -- The zero map at `π x'` is applied to images of tangent vectors at `x'`, through the
+          -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
           rfl
         rw [h0, zero_smul, zero_smul]
   have h := (hw v θ.val fun b hb ↦ (hθU hb).2.1).symm.trans
@@ -398,8 +357,8 @@ private theorem exists_mem_ker_forall_apply_eq (hA : IsConnectionForm A) {ι : T
     exact hloc i y hy
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [gaugeCovariantDeriv_val, mextDeriv_congr_of_eventuallyEq hev, hev.self_of_nhds,
-    ← gaugeCovariantDeriv_val, (C i).parallel (w i) x hi]
-  rfl
+    ← gaugeCovariantDeriv_val, (C i).parallel (w i) x hi, SmoothBundleForm.val_zero_apply,
+    zero_apply]
 
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
 include hκ in
@@ -418,6 +377,7 @@ private theorem eq_sum_sum_baseFormSMul (hκs : ∀ u v, κ u v = κ v u) {ι : 
     { toFun := fun η ↦ (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
+  -- The right side is `ev` applied to the sum, by definition of `ev`.
   change _ = ev _
   simp only [map_sum]
   have hsum : ∑ i, ρ i (proj G P x) = 1 := by
@@ -463,6 +423,7 @@ private theorem adPairing_eq_sum_sum {ι : Type*}
     { toFun := fun φ ↦ φ.val (proj G P x) fun k ↦ mfderiv (IB.prod IG) IB (proj G P) x (v k)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
+  -- Both sides are `ev` applied to a form, by definition of `ev`.
   change ev _ = ev _
   set y := (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v
   have hp (ζ : adTensorialForms G P IB IG 0) : ev (adPairing κ hκ c ζ : SmoothForm IB B ℝ 2) =
@@ -515,13 +476,14 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
     (fun i : t ↦ ((C i).U : Set B)) (fun i ↦ (C i).U.isOpen)
     (fun b _ ↦ mem_iUnion.2 (hcover b))
   -- The local forms of `l`, and the parallel section they glue to.
-  choose w hw using fun i : t ↦ (C i).exists_forall_apply_mk_baseFormSMul_eq o hβ hκs hκ' hA l
+  choose w hw using fun i : t ↦ (C i).exists_forall_apply_mk_baseFormSMul_eq o hβ hκ' hA l
   obtain ⟨ξ, hξ, hξU⟩ := exists_mem_ker_forall_apply_eq hβ hA (fun i : t ↦ C i) hcover ρ hρ w
     fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hβ hκ' hA hF (C j) l (hw i) (hw j) hi hj
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
   -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
   let e := Module.finBasis ℝ EG
-  have hN := toBilinForm_nondegenerate hκs hκ'
+  have hN : κ.toBilinForm.Nondegenerate := κ.nondegenerate_toBilinForm_iff_injective.2
+    ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
   let e' := κ.toBilinForm.dualBasis hN e
   have he' (j : Fin (finrank ℝ EG)) (z : EG) : κ (e' j) z = e.coord j z := by
     have h : κ.toBilinForm (e' j) = e.coord j := e.ext fun k ↦ by
@@ -543,8 +505,7 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
           hw i (e j) _ ((SmoothForm.tsupport_funSMulₗ_subset_left _ _).trans (hρ i))
     _ = integralTopForm o (adPairing κ hκ c ξ).val := by
         rw [← SmoothForm.integralTopFormₗ_apply, hpair]
-        simp only [map_sum, map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm]
-        rfl
+        simp only [map_sum, map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm, e']
 
 /-- **Injectivity of the pairing for a flat connection.** For a flat connection form over a closed
 oriented surface and a symmetric nondegenerate invariant `κ`, a class of `H²_A(Σ; ad P)` pairing to

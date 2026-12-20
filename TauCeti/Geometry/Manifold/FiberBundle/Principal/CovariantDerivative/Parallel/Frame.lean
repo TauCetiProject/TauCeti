@@ -24,7 +24,8 @@ and computes `d_A` of the product of a parallel section with a form on the base.
 * **Horizontally constant functions.** A function on the total space that is constant along a
   horizontal local section `s` near `b` has zero derivative on the horizontal vectors at `s b`,
   since such a vector is the image under `ds` of its projection
-  (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`). A
+  (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`, in
+  `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Section`). A
   section `ξ` of `ad P` whose derivative vanishes on the horizontal vectors at a point is parallel
   there
   (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero`).
@@ -56,8 +57,6 @@ real forms, in `TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`.
 
 All in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
 
-* `mfderiv_apply_eq_zero_of_isHorizontalSectionOn`: a function constant along a horizontal local
-  section has zero derivative on horizontal vectors.
 * `eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero`: a locally parallel section vanishing
   at one point vanishes near it.
 * `adCovariantExtDeriv_baseFormSMul`: `d_A ((π^* b) ζ) = (π^* db) ζ` when `ζ` is parallel over the
@@ -131,6 +130,8 @@ theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
       ← gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution (β := β)
         (hs.mfderiv_mem b (hOVW hb).1 u),
       hd _ (by rw [hs.proj_apply b (hOVW hb).1]; exact (hOVW hb).2)]
+    -- Both sides are zero: the zero alternating map applied to `![u]`, and the zero linear map
+    -- applied to `u`, with values in the tangent space of `𝔤`, which is `𝔤` itself.
     rfl
   have hconst (b : B) (hb : b ∈ O) : ξ.val (s b) 0 = ξ.val (s (proj G P x₀)) 0 :=
     MDifferentiableOn.apply_eq_of_mfderiv_eq_zero
@@ -143,8 +144,6 @@ theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
     ((hs.proj_apply b (hOVW hb).1).trans hxb.symm)
   rw [hξ.apply_op_smul_zero, hconst b hb, hsx₀, h0]
   exact (Lie.adjointContinuousLinearMap (I := IG) g⁻¹).map_zero
-
-
 
 omit [FiniteDimensional ℝ EB] in
 /-- **The covariant derivative of a product with a form on the base.** If a section `ζ` of `ad P`
@@ -185,39 +184,11 @@ theorem adCovariantExtDeriv_baseFormSMul (b : SmoothForm IB B ℝ 1)
   · have h0 (u : TangentSpace (IB.prod IG) x) :
         (SmoothForm.mpullback (proj G P) hπ b).val x ![u] = 0 := by
       rw [SmoothForm.mpullback_apply, image_eq_zero_of_notMem_tsupport hx]
+      -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
+      -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
       rfl
     rw [h0, h0]
     simp
-
-omit hβ [FiniteDimensional ℝ EG] [IG.Boundaryless] [IB.Boundaryless] [FiniteDimensional ℝ EB] in
-/-- **Functions constant along a horizontal section are horizontally constant.** If a
-differentiable function `F` on the total space is constant along a horizontal local section `s`
-near `b`, then its derivative at `s b` vanishes on every horizontal vector: such a vector is the
-image under `ds` of its projection to the base. -/
-theorem mfderiv_apply_eq_zero_of_isHorizontalSectionOn {s : B → ManifoldTotalSpace G P}
-    {V : Set B} (hs : IsHorizontalSectionOn A s V) (hV : IsOpen V) {b : B} (hb : b ∈ V)
-    {F : ManifoldTotalSpace G P → EG} (hF : MDifferentiableAt (IB.prod IG) 𝓘(ℝ, EG) F (s b))
-    {c : EG} (hc : (fun b' ↦ F (s b')) =ᶠ[𝓝 b] fun _ ↦ c) {w : TangentSpace (IB.prod IG) (s b)}
-    (hw : w ∈ horizontalDistribution A (s b)) :
-    mfderiv (IB.prod IG) 𝓘(ℝ, EG) F (s b) w = 0 := by
-  have hsd := hs.mdifferentiableAt hV hb
-  -- The horizontal vector `w` is tangent to `s`.
-  have hprojs : mfderiv (IB.prod IG) IB (proj G P) (s b)
-      (mfderiv IB (IB.prod IG) s b (mfderiv (IB.prod IG) IB (proj G P) (s b) w)) =
-      mfderiv (IB.prod IG) IB (proj G P) (s b) w := by
-    have hid : (proj G P ∘ s) =ᶠ[𝓝 b] id := by
-      filter_upwards [hV.mem_nhds hb] with b' hb'
-      exact hs.proj_apply b' hb'
-    have hcomp := mfderiv_comp_apply b (ManifoldTotalSpace.mdifferentiableAt_proj _) hsd
-      (mfderiv (IB.prod IG) IB (proj G P) (s b) w)
-    rw [← hcomp, hid.mfderiv_eq, mfderiv_id]
-    rfl
-  have hcomp := mfderiv_comp_apply b hF hsd (mfderiv (IB.prod IG) IB (proj G P) (s b) w)
-  rw [hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hw (hs.mfderiv_mem b hb _)
-    hprojs.symm, ← hcomp]
-  change mfderiv IB 𝓘(ℝ, EG) (fun b' ↦ F (s b')) b _ = 0
-  rw [((hasMFDerivAt_const (I := IB) (I' := 𝓘(ℝ, EG)) c b).congr_of_eventuallyEq hc).mfderiv]
-  rfl
 
 /-- **Local parallel frames of the adjoint bundle of a flat connection.** Every point `b₀` of the
 base has arbitrarily small open neighbourhoods `U` with a linear map `v ↦ ζ_v` from the Lie algebra
