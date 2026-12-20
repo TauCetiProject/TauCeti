@@ -112,8 +112,6 @@ theorem shortExact_map_extendScalars_of_projective
     [Module.Projective R S₀.X₃.carrier] :
     (S₀.map (extendScalars f h)).ShortExact := by
   have : (extendScalars f h).Additive := additive_extendScalars f h
-  have : Mono S₀.f := hS.mono_f
-  have : Epi S₀.g := hS.epi_g
   let hsplit := hS.splittingForgetOfProjective
   let e : (S₀.map (extendScalars f h)).map (forget τ) ≅
       (S₀.map (forget σ)).map (ModuleCat.extendScalars f) :=

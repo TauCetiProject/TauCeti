@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Extension
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.FiniteExact
+public import TauCeti.CategoryTheory.GrothendieckGroup.Presentation
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.Logic.Small.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -541,7 +542,7 @@ instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective 
   Fin.induction
     (by
       have := M.subsingleton_step_zero
-      exact Module.Projective.of_equiv (LinearEquiv.ofSubsingleton (PUnit.{u + 1}) _))
+      infer_instance)
     (fun i ih ↦ by
       have := ih
       exact Module.Projective.of_equiv (stepCarrierIsoProd M i).toLinearEquiv.symm)
@@ -726,58 +727,54 @@ end BaseChange
 
 /-! ### Fixed-carrier model and smallness of isomorphism classes -/
 
-private def splitCarrierAux (P : Fin n → FrobeniusModuleCat σ) :
-    ∀ (k : ℕ), k ≤ n → ModuleCat.{u} R
-  | 0, _ => ModuleCat.of R PUnit.{u + 1}
-  | k + 1, hk => ModuleCat.of R (splitCarrierAux P k (Nat.le_of_succ_le hk) × (P ⟨k, hk⟩).carrier)
-
 private structure FixedCarrierMarked (P : Fin n → FrobeniusModuleCat σ) : Type u where
   linearization (k : Fin (n + 1)) :
-    (ModuleCat.extendScalars σ).obj (splitCarrierAux P k.val (Nat.le_of_lt_succ k.isLt)) ≅
-      splitCarrierAux P k.val (Nat.le_of_lt_succ k.isLt)
+    (ModuleCat.extendScalars σ).obj ((splitStepAux P k.val (Nat.le_of_lt_succ k.isLt)).carrier) ≅
+      (splitStepAux P k.val (Nat.le_of_lt_succ k.isLt)).carrier
   incl (i : Fin n) :
-    (⟨splitCarrierAux P i.castSucc.val (Nat.le_of_lt_succ i.castSucc.isLt),
+    (⟨(splitStepAux P i.castSucc.val (Nat.le_of_lt_succ i.castSucc.isLt)).carrier,
       linearization i.castSucc⟩ : FrobeniusModuleCat σ) ⟶
-    ⟨splitCarrierAux P i.succ.val (Nat.le_of_lt_succ i.succ.isLt), linearization i.succ⟩
+    ⟨(splitStepAux P i.succ.val (Nat.le_of_lt_succ i.succ.isLt)).carrier, linearization i.succ⟩
   proj (i : Fin n) :
-    (⟨splitCarrierAux P i.succ.val (Nat.le_of_lt_succ i.succ.isLt),
+    (⟨(splitStepAux P i.succ.val (Nat.le_of_lt_succ i.succ.isLt)).carrier,
       linearization i.succ⟩ : FrobeniusModuleCat σ) ⟶ P i
   incl_proj (i : Fin n) : incl i ≫ proj i = 0
   shortExact (i : Fin n) : (ShortComplex.mk (incl i) (proj i) (incl_proj i)).ShortExact
 
 private def FixedCarrierMarked.toMarkedFilteredModule (x : FixedCarrierMarked P) :
     MarkedFilteredModule P where
-  step k := ⟨splitCarrierAux P k.val (Nat.le_of_lt_succ k.isLt), x.linearization k⟩
+  step k := ⟨(splitStepAux P k.val (Nat.le_of_lt_succ k.isLt)).carrier, x.linearization k⟩
   isZero_zero :=
     (forget σ).isZero_of_isZero_obj
-      (ModuleCat.isZero_of_subsingleton (ModuleCat.of R PUnit.{u + 1}))
+      (by have h := (forget σ).map_isZero (split P).isZero_zero; exact h)
   incl := x.incl
   proj := x.proj
   incl_proj := x.incl_proj
   shortExact := x.shortExact
 
-private theorem exists_iso_splitCarrierAux (M : MarkedFilteredModule P)
+private theorem exists_iso_splitStepCarrier (M : MarkedFilteredModule P)
     [∀ i, Module.Projective R (P i).carrier] :
     ∀ (k : ℕ) (hk : k ≤ n),
-      Nonempty ((M.step ⟨k, Nat.lt_succ_of_le hk⟩).carrier ≅ splitCarrierAux P k hk)
+      Nonempty ((M.step ⟨k, Nat.lt_succ_of_le hk⟩).carrier ≅ (splitStepAux P k hk).carrier)
   | 0, _ =>
     ⟨((forget σ).map_isZero M.isZero_zero).iso
-      (ModuleCat.isZero_of_subsingleton (ModuleCat.of R PUnit.{u + 1}))⟩
+      ((forget σ).map_isZero (split P).isZero_zero)⟩
   | k + 1, hk => by
-    obtain ⟨ek⟩ := exists_iso_splitCarrierAux M k (Nat.le_of_succ_le hk)
+    obtain ⟨ek⟩ := exists_iso_splitStepCarrier M k (Nat.le_of_succ_le hk)
     let i : Fin n := ⟨k, hk⟩
     exact ⟨stepCarrierIsoProd M i ≪≫
-      (ek.toLinearEquiv.prodCongr (LinearEquiv.refl R (P i).carrier)).toModuleIso⟩
+      (ek.toLinearEquiv.prodCongr (LinearEquiv.refl R (P i).carrier)).toModuleIso ≪≫
+      (stepCarrierIsoProd (split P) i).symm⟩
 
 private theorem exists_fixedCarrierMarked_iso (M : MarkedFilteredModule P)
     [∀ i, Module.Projective R (P i).carrier] :
     ∃ x : FixedCarrierMarked P, Nonempty (x.toMarkedFilteredModule ≅ M) := by
   let e (k : Fin (n + 1)) :=
-    (exists_iso_splitCarrierAux M k.val (Nat.le_of_lt_succ k.isLt)).some
+    (exists_iso_splitStepCarrier M k.val (Nat.le_of_lt_succ k.isLt)).some
   let lin (k : Fin (n + 1)) :=
     (ModuleCat.extendScalars σ).mapIso (e k).symm ≪≫ (M.step k).linearization ≪≫ e k
   let step' (k : Fin (n + 1)) : FrobeniusModuleCat σ :=
-    ⟨splitCarrierAux P k.val (Nat.le_of_lt_succ k.isLt), lin k⟩
+    ⟨(splitStepAux P k.val (Nat.le_of_lt_succ k.isLt)).carrier, lin k⟩
   let φ (k : Fin (n + 1)) : step' k ≅ M.step k :=
     FrobeniusModuleCat.isoMk (e k).symm (by
       simp only [step', lin, Iso.trans_hom, Category.assoc, Iso.hom_inv_id, Category.comp_id,
@@ -801,15 +798,15 @@ private theorem exists_fixedCarrierMarked_iso (M : MarkedFilteredModule P)
   exact ⟨x, ⟨isoMk φ (fun i ↦ by simp [x, FixedCarrierMarked.toMarkedFilteredModule])
     (fun i ↦ by simp [x, FixedCarrierMarked.toMarkedFilteredModule])⟩⟩
 
-/-- The type of isomorphism classes of marked filtered modules with projective graded pieces
-is `u`-small. -/
-instance small_quotient_isIsomorphic [∀ i, Module.Projective R (P i).carrier] :
-    Small.{u} (Quotient (isIsomorphicSetoid (MarkedFilteredModule P))) :=
-  small_of_surjective
-    (f := fun x : FixedCarrierMarked P ↦ Quotient.mk _ x.toMarkedFilteredModule)
-    fun q ↦ Quotient.inductionOn q fun M ↦ by
-      obtain ⟨x, ⟨e⟩⟩ := exists_fixedCarrierMarked_iso M
-      exact ⟨x, Quotient.sound ⟨e⟩⟩
+/-- The projective graded pieces give a small skeleton via the split filtration carriers. -/
+instance essentiallySmall [∀ i, Module.Projective R (P i).carrier] :
+    EssentiallySmall.{u} (MarkedFilteredModule P) := by
+  refine (essentiallySmall_iff _).mpr ⟨?_, inferInstance⟩
+  refine small_of_surjective
+    (f := fun x : FixedCarrierMarked P ↦ toSkeleton x.toMarkedFilteredModule) ?_
+  intro y
+  obtain ⟨x, ⟨e⟩⟩ := exists_fixedCarrierMarked_iso ((fromSkeleton _).obj y)
+  exact ⟨x, (toSkeleton_eq_toSkeleton_iff.mpr ⟨e⟩).trans (toSkeleton_fromSkeleton_obj y)⟩
 
 end AbelianBase
 
@@ -819,7 +816,7 @@ end MarkedFilteredModule
 def MarkedFormalTypeClasses (P : Fin n → FrobeniusModuleCat σ)
     [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
     [∀ i, Module.Projective R (P i).carrier] : Type u :=
-  Shrink.{u} (Quotient (isIsomorphicSetoid (MarkedFilteredModule P)))
+  TauCeti.ObjectCode.{u} (MarkedFilteredModule P)
 
 namespace MarkedFormalTypeClasses
 
@@ -831,17 +828,13 @@ variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
 
 /-- The isomorphism class of a marked filtered module. -/
 def mk (M : MarkedFilteredModule P) : MarkedFormalTypeClasses P :=
-  equivShrink _ (Quotient.mk _ M)
+  TauCeti.objectCode M
 
 /-- Two marked filtered modules have the same class iff they are isomorphic. -/
 @[simp]
 theorem mk_eq_mk_iff {M N : MarkedFilteredModule P} :
-    mk M = mk N ↔ Nonempty (M ≅ N) := by
-  -- Unfold `mk` to `equivShrink` on the quotient so `Equiv.apply_eq_iff_eq` applies.
-  change equivShrink (Quotient (isIsomorphicSetoid (MarkedFilteredModule P))) (Quotient.mk _ M) =
-      equivShrink (Quotient (isIsomorphicSetoid (MarkedFilteredModule P))) (Quotient.mk _ N) ↔ _
-  rw [Equiv.apply_eq_iff_eq, Quotient.eq]
-  exact Iff.rfl
+    mk M = mk N ↔ Nonempty (M ≅ N) :=
+  TauCeti.objectCode_eq_objectCode_iff
 
 /-- Since `MarkedFilteredModule P` is a groupoid, two modules have the same class iff there is a
 marked morphism between them. -/
@@ -849,25 +842,29 @@ theorem mk_eq_mk_iff_nonempty_hom {M N : MarkedFilteredModule P} :
     mk M = mk N ↔ Nonempty (M ⟶ N) :=
   mk_eq_mk_iff.trans Groupoid.isIsomorphic_iff_nonempty_hom
 
+theorem mk_surjective : Function.Surjective (mk (P := P)) :=
+  TauCeti.objectCode_surjective
+
 /-- Induction principle for `MarkedFormalTypeClasses`. -/
 @[elab_as_elim]
 theorem induction {motive : MarkedFormalTypeClasses P → Prop}
     (h : ∀ M : MarkedFilteredModule P, motive (mk M)) (x : MarkedFormalTypeClasses P) :
-    motive x :=
-  Shrink.rec (F := motive) (fun q ↦ Quotient.inductionOn q h) x
+    motive x := by
+  obtain ⟨M, rfl⟩ := mk_surjective x
+  exact h M
 
 /-- Lift a function on marked filtered modules that is constant on isomorphism classes. -/
 def lift {α : Sort*} (f : MarkedFilteredModule P → α)
-    (hf : ∀ M N : MarkedFilteredModule P, Nonempty (M ≅ N) → f M = f N) :
+    (_hf : ∀ M N : MarkedFilteredModule P, Nonempty (M ≅ N) → f M = f N) :
     MarkedFormalTypeClasses P → α :=
-  fun x ↦ Quotient.lift f hf ((equivShrink _).symm x)
+  fun x ↦ f (Function.surjInv mk_surjective x)
 
 @[simp]
 theorem lift_mk {α : Sort*} (f : MarkedFilteredModule P → α)
     (hf : ∀ M N : MarkedFilteredModule P, Nonempty (M ≅ N) → f M = f N)
     (M : MarkedFilteredModule P) :
     lift f hf (mk M) = f M := by
-  dsimp [lift, mk]; rw [Equiv.symm_apply_apply]; rfl
+  exact hf _ _ (mk_eq_mk_iff.mp (Function.surjInv_eq mk_surjective (mk M)))
 
 /-- The distinguished basepoint given by the split marked filtered module. -/
 def basepoint (P : Fin n → FrobeniusModuleCat σ) [∀ i, Module.Projective R (P i).carrier] :
@@ -883,20 +880,17 @@ def basepoint (P : Fin n → FrobeniusModuleCat σ) [∀ i, Module.Projective R 
 /-- The action of a functor between marked filtrations on their small class types. -/
 def map {S : Type u} [CommRing S] {τ : S →+* S}
     [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
-    {U : Fin n → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
+    {m : ℕ} {U : Fin m → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
     (F : MarkedFilteredModule P ⥤ MarkedFilteredModule U) :
     MarkedFormalTypeClasses P → MarkedFormalTypeClasses U :=
-  fun x ↦ equivShrink _ (isomorphismClasses.map F.toCatHom
-    ((equivShrink (Quotient (isIsomorphicSetoid (MarkedFilteredModule P)))).symm x))
+  lift (fun M ↦ mk (F.obj M)) fun _ _ h ↦ mk_eq_mk_iff.mpr (h.map F.mapIso)
 
 @[simp] theorem map_mk {S : Type u} [CommRing S] {τ : S →+* S}
     [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
-    {U : Fin n → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
+    {m : ℕ} {U : Fin m → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
     (F : MarkedFilteredModule P ⥤ MarkedFilteredModule U) (M : MarkedFilteredModule P) :
-    map F (mk M) = mk (F.obj M) := by
-  dsimp only [map, mk]
-  rw [Equiv.symm_apply_apply]
-  rfl
+    map F (mk M) = mk (F.obj M) :=
+  lift_mk _ _ M
 
 /-- Transport isomorphism classes along graded isomorphisms `e i : P i ≅ Q i`. -/
 def mapGrading (e : ∀ i, P i ≅ Q i) :
@@ -930,9 +924,6 @@ theorem smul_def (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses P)
 @[simp] theorem smul_mk (h : (i : Fin n) → Aut (P i)) (M : MarkedFilteredModule P) :
     h • mk M = mk (h • M) := mapGrading_mk _ M
 
-theorem mk_surjective : Function.Surjective (mk (P := P)) := by
-  intro x
-  induction x using induction with | h M => exact ⟨M, rfl⟩
 
 instance : MulAction ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) :=
   mk_surjective.mulAction mk fun h M ↦ (smul_mk h M).symm

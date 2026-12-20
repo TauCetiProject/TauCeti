@@ -94,6 +94,4 @@ noncomputable def CategoryTheory.ShortComplex.ShortExact.splittingForgetOfProjec
     [hp : Module.Projective R S₀.X₃.carrier] :
     (S₀.map (FrobeniusModuleCat.forget σ)).Splitting := by
   have : Module.Projective R ((S₀.map (FrobeniusModuleCat.forget σ)).X₃) := hp
-  have : Mono S₀.f := hS.mono_f
-  have : Epi S₀.g := hS.epi_g
-  exact (hS.map (FrobeniusModuleCat.forget σ)).splittingOfProjective
+  exact (hS.map_of_exact (FrobeniusModuleCat.forget σ)).splittingOfProjective
