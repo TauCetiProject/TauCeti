@@ -235,9 +235,9 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 /-- A diagonal matrix constant on each block commutes with the Levi subgroup. -/
 theorem commute_diagonal_of_mem_leviSubgroup {μ : n → α} {C : GL n R}
     (hC : C ∈ leviSubgroup μ R) (f : α → R) :
-    diagonal (fun i ↦ f (μ i)) * C.val = C.val * diagonal (fun i ↦ f (μ i)) :=
-  (commute_diagonal_of_apply_eq_zero (t := fun i ↦ f (μ i)) fun i j hij ↦
-    (mem_leviSubgroup μ).mp hC i j fun h ↦ hij (congrArg f h)).eq
+    Commute (diagonal fun i ↦ f (μ i)) C.val :=
+  commute_diagonal_of_apply_eq_zero (t := fun i ↦ f (μ i)) fun i j hij ↦
+    (mem_leviSubgroup μ).mp hC i j fun h ↦ hij (congrArg f h)
 
 variable {τ} in
 /-- The Levi subgroup is closed under transposition. -/
@@ -294,6 +294,11 @@ variable {τ} in
 theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
     leviSubgroup τ R ≤ blockTriangularGroup R τ :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
+
+/-- The underlying matrix of a Levi element is block triangular. -/
+theorem blockTriangular_val_of_mem_leviSubgroup [LinearOrder α] {μ : n → α} {C : GL n R}
+    (hC : C ∈ leviSubgroup μ R) : C.val.BlockTriangular μ :=
+  mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
 
 variable {τ} in
 /-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in

@@ -261,7 +261,7 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     ite_eq_left le_rfl, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
     sub_self, Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul,
     leviDiagBlock_val_apply]
-  have hzz := zpow_mul_zpow_neg₀ hz a
+  have hzz := zpow_neg_mul_zpow_self a hz
   linear_combination (c : ℂ) ^ (-a) * C.val i.val j.val * hzz
 
 private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ}
@@ -273,7 +273,7 @@ private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m 
   have hθ := multTheta_div_ne_zero_of_mem_admissibleDomain hz
   ext i k; simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, thetaConjSystem, Matrix.of_apply]
   by_cases h : μ i ≤ μ k
-  · rw [ite_eq_left h, multTheta_shift_zpow hz0 (μ i)]
+  · rw [ite_eq_left h, multTheta_mul_left_div_zpow_neg hz0 (μ i)]
     have hθ_eq : multTheta (q : ℂ) (z / c) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ μ k =
         multTheta (q : ℂ) (z / c) ^ (μ k - μ i).toNat := by
       rw [← zpow_add₀ hθ, ← zpow_natCast]; congr 1; omega
@@ -288,16 +288,11 @@ private theorem diagonal_theta_inv_rescale_mul_zpow {q : ℂˣ} {μ : m → ℤ}
         diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i)) := by
   ext i j; by_cases h : i = j
   · subst h
-    simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq, multTheta_shift_zpow hz0]
-    have hzz := zpow_mul_zpow_neg₀ hz0 (μ i)
+    simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq,
+      multTheta_mul_left_div_zpow_neg hz0]
+    have hzz := zpow_neg_mul_zpow_self (μ i) hz0
     linear_combination (c : ℂ) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ (-μ i) * hzz
   · simp [h]
-
-private theorem eq_diagonal_mul_mul_diagonal_neg_of_intertwine {μ : m → ℤ}
-    {x : ℂ} (hx : x ≠ 0) {H F : Matrix m m ℂ}
-    (h : diagonal (fun i ↦ x ^ μ i) * H = F * diagonal (fun i ↦ x ^ μ i)) :
-    F = diagonal (fun i ↦ x ^ μ i) * H * diagonal (fun i ↦ x ^ (-μ i)) := by
-  rw [h, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ hx, Matrix.mul_one]
 
 private theorem thetaConj_gauge_lhs {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) {F H : ℂ → Matrix m m ℂ} {z : ℂ}
@@ -314,7 +309,7 @@ private theorem thetaConj_gauge_lhs {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
   have hF : F ((q : ℂ) * z) =
       diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ μ i) * H ((q : ℂ) * z) *
         diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-μ i)) :=
-    eq_diagonal_mul_mul_diagonal_neg_of_intertwine hθq hHqz
+    eq_diagonal_mul_mul_diagonal_neg_of_intertwine (fun _ ↦ hθq) hHqz
   have hc1 := commute_diagonal_of_mem_leviSubgroup hC (fun a ↦ multTheta (q : ℂ) (z / c) ^ (-a))
   have hc2 := commute_diagonal_of_mem_leviSubgroup hC (fun a ↦ (c : ℂ) ^ (-a))
   rw [hF, scaleRowsBySlopeEval_eq_diagonal_mul]
@@ -322,7 +317,7 @@ private theorem thetaConj_gauge_lhs {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
   rw [← Matrix.mul_assoc (diagonal fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-μ i)),
     diagonal_theta_inv_rescale_mul_zpow hz0]
   simp only [Matrix.mul_assoc]
-  rw [hc1, ← Matrix.mul_assoc (diagonal fun i ↦ (c : ℂ) ^ (-μ i)), hc2]
+  rw [hc1.eq, ← Matrix.mul_assoc (diagonal fun i ↦ (c : ℂ) ^ (-μ i)), hc2.eq]
   simp only [Matrix.mul_assoc]
 
 private theorem thetaConj_gauge_iff {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C : GL m ℂ}
@@ -351,7 +346,7 @@ private theorem thetaConj_gauge_iff {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
     thetaConj_gauge_lhs hC hz hHqz
   have hRHS : A z * F z = Dθ ((q : ℂ) * z) * (thetaConjSystem q μ c A z * H z) * Dθi z := by
     have hFz : F z = Dθ z * H z * Dθi z :=
-      eq_diagonal_mul_mul_diagonal_neg_of_intertwine hθ hHz
+      eq_diagonal_mul_mul_diagonal_neg_of_intertwine (fun _ ↦ hθ) hHz
     calc
       A z * F z = (Dθ ((q : ℂ) * z) * Dθi ((q : ℂ) * z)) * A z * (Dθ z * H z * Dθi z) := by
         rw [diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ hθq, Matrix.one_mul, hFz]
@@ -402,7 +397,7 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
     ext p t; by_cases h : p = t
     · subst h; simp [p.property]
     · simp [h, Subtype.coe_ne_coe.mpr h]
-  have hC_bt := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
+  have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
   rw [Matrix.toBlock_sub, hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
@@ -415,6 +410,18 @@ private theorem isUnit_zpow_smul_leviDiagBlock (c : ℂˣ) {μ : m → ℤ} {C :
   rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul]
   exact ((isUnit_iff_ne_zero.mpr (zpow_ne_zero d (Units.ne_zero c))).pow _).mul
     ((Matrix.isUnit_iff_isUnit_det _).mp (leviDiagBlock hC a).isUnit)
+
+private theorem diff_matrix_mul {I J K : Type*} [Fintype J]
+    {M : ℂ → Matrix I J ℂ} {N : ℂ → Matrix J K ℂ}
+    (hM : ∀ i j, DifferentiableOn ℂ (fun z ↦ M z i j) {0}ᶜ)
+    (hN : ∀ j k, DifferentiableOn ℂ (fun z ↦ N z j k) {0}ᶜ) (i : I) (k : K) :
+    DifferentiableOn ℂ (fun z ↦ (M z * N z) i k) {0}ᶜ :=
+  DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+private theorem diff_matrix_rescale {I J : Type*} {M : ℂ → Matrix I J ℂ}
+    (q : ℂˣ) (hM : ∀ i j, DifferentiableOn ℂ (fun z ↦ M z i j) {0}ᶜ) (i : I) (j : J) :
+    DifferentiableOn ℂ (fun z ↦ M ((q : ℂ) * z) i j) {0}ᶜ :=
+  (hM i j).comp (differentiableOn_id.const_mul _) (fun _ hz ↦ mul_ne_zero (Units.ne_zero q) hz)
 
 private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ} {μ : m → ℤ}
     {C : GL m ℂ} (hC : C ∈ leviSubgroup μ ℂ)
@@ -431,7 +438,7 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
     ∀ N : ℕ, ∀ z ≠ 0, ∀ i j, μ j - μ i ≤ N → H₁ z i j = H₂ z i j := by
   intro N z hz i j hij
   suffices ∀ z ≠ 0, H₁ z i j = H₂ z i j from this z hz
-  refine slope_gap_induction μ (fun i j ↦ ∀ z ≠ 0, H₁ z i j = H₂ z i j) ?_ ?_ N i j hij
+  refine induction_of_forall_sub_le μ (fun i j ↦ ∀ z ≠ 0, H₁ z i j = H₂ z i j) ?_ ?_ N i j hij
   · intro i j hij z _
     rw [blockUnitriangular_iff_forall_le.mp (hH₁_bu z) i j (by omega),
       blockUnitriangular_iff_forall_le.mp (hH₂_bu z) i j (by omega)]
@@ -449,10 +456,10 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
         (f := fun u ↦
           (X ((q : ℂ) * u) * (leviDiagBlock hC b).val -
             ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X u) r s) ?_ ?_ w hw
-      · exact (DifferentiableOn.fun_sum fun t _ ↦ ((hX_diff r t).comp
-          (differentiableOn_id.const_mul _) (fun _ hu ↦ mul_ne_zero (Units.ne_zero q) hu)).mul
-          (differentiableOn_const _)).sub
-          (DifferentiableOn.fun_sum fun t _ ↦ (differentiableOn_const _).mul (hX_diff t s))
+      · exact (diff_matrix_mul (N := fun _ ↦ (leviDiagBlock hC b).val)
+          (diff_matrix_rescale q hX_diff) (fun _ _ ↦ differentiableOn_const _) r s).sub
+          (diff_matrix_mul (M := fun _ ↦ (c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val)
+            (fun _ _ ↦ differentiableOn_const _) hX_diff r s)
       · intro u hu
         have hu0 := (ne_zero_of_mem_admissibleDomain hu)
         have hblk := toBlock_thetaConj_diff q (c := c) hC hu0 (hA_diag u hu)
@@ -520,7 +527,7 @@ private theorem add_gradeBlock_eq_of_le (q : ℂˣ) {c : ℂˣ} {μ : m → ℤ}
       (thetaConjSystem q μ c A z * H z * diagonal (fun k ↦ (c : ℂ) ^ μ k)) i j) :
     ((H ((q : ℂ) * z) + ΔH ((q : ℂ) * z)) * C.val) i j =
       (thetaConjSystem q μ c A z * (H z + ΔH z) * diagonal (fun k ↦ (c : ℂ) ^ μ k)) i j := by
-  have hC_tri := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
+  have hC_tri := blockTriangular_val_of_mem_leviSubgroup hC
   have hΔr (w : ℂ) : RaisesDegree (fun p ↦ -μ p) (N + 1) (ΔH w) :=
     raisesDegree_neg_of_apply_eq_zero (hΔ_zero w)
   have hCr : RaisesDegree (fun p ↦ -μ p) 0 C.val :=
@@ -556,10 +563,10 @@ private theorem step_holomorphic_thetaConj_upto {q : ℂˣ} (hq : ‖(q : ℂ)�
     H ((q : ℂ) * z) * C.val
   have hB_diff := differentiableOn_thetaConjSystem hq μ c hA_diff
   have hR_diff (i j : m) : DifferentiableOn ℂ (fun z ↦ R z i j) {0}ᶜ :=
-    (DifferentiableOn.fun_sum fun k _ ↦ (DifferentiableOn.fun_sum fun l _ ↦
-      (hB_diff i l).mul (hH_diff l k)).mul (differentiableOn_const _)).sub
-    (DifferentiableOn.fun_sum fun k _ ↦ ((hH_diff i k).comp (differentiableOn_id.const_mul _)
-      (fun _ hw ↦ mul_ne_zero (Units.ne_zero q) hw)).mul (differentiableOn_const _))
+    (diff_matrix_mul (N := fun _ ↦ diagonal fun k ↦ (c : ℂ) ^ μ k)
+      (diff_matrix_mul hB_diff hH_diff) (fun _ _ ↦ differentiableOn_const _) i j).sub
+      (diff_matrix_mul (N := fun _ ↦ C.val) (diff_matrix_rescale q hH_diff)
+        (fun _ _ ↦ differentiableOn_const _) i j)
   choose X hX_diff hX_eq using fun a : ℤ ↦
     exists_differentiableOn_rescale_mul_sub_mul_eq hq
       (isUnit_zpow_smul_leviDiagBlock c hC (a + (N + 1 : ℤ) - a) a)
@@ -604,7 +611,7 @@ private theorem exists_holomorphic_thetaConj_upto {q : ℂˣ} (hq : ‖(q : ℂ)
           (thetaConjSystem q μ c A z * H z * diagonal (fun k ↦ (c : ℂ) ^ μ k)) i j := by
   induction N with
   | zero =>
-    have hC_tri := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
+    have hC_tri := blockTriangular_val_of_mem_leviSubgroup hC
     refine ⟨fun _ ↦ 1, fun _ ↦ blockUnitriangular_one, fun _ _ ↦ differentiableOn_const _,
       fun z hz i j hij ↦ ?_⟩
     rw [Matrix.one_mul, Matrix.mul_one]
@@ -616,8 +623,7 @@ private theorem exists_holomorphic_thetaConj_upto {q : ℂˣ} (hq : ‖(q : ℂ)
       rw [Matrix.toSquareBlock_def, Matrix.toBlock_apply, Matrix.smul_apply, smul_eq_mul,
         leviDiagBlock_val_apply] at hsq
       simp only [Matrix.mul_diagonal, hsq, ← h]
-      rw [mul_right_comm, mul_comm ((c : ℂ) ^ (-μ i)), zpow_mul_zpow_neg₀ (Units.ne_zero c),
-        one_mul]
+      rw [mul_right_comm, zpow_neg_mul_zpow_self _ (Units.ne_zero c), one_mul]
   | succ N ih =>
     obtain ⟨H, hH_bu, hH_diff, hH_eq⟩ := ih
     exact step_holomorphic_thetaConj_upto hq hC hc hA_diff hA_diag N hH_bu hH_diff hH_eq
@@ -680,6 +686,12 @@ def summationGauge : ℂ → Matrix m m ℂ :=
       (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose z
     else 1
 
+/-- On the admissible domain the gauge agrees with the chosen solution. -/
+theorem summationGauge_of_mem {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
+    summationGauge hq c hC hc hA_diff hA_tri hA_diag z =
+      (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose z := by
+  simp [summationGauge, hz]
+
 /-- The canonical extension is the identity off the admissible domain. -/
 @[simp] theorem summationGauge_of_notMem {z : ℂ}
     (hz : z ∉ admissibleDomain (q : ℂ) (c : ℂ)) :
@@ -690,7 +702,7 @@ def summationGauge : ℂ → Matrix m m ℂ :=
 theorem hasSlopePoleBound_summationGauge :
     HasSlopePoleBound q μ c (summationGauge hq c hC hc hA_diff hA_tri hA_diag) :=
   (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.1.congr
-    fun _ hz ↦ by simp [summationGauge, hz]
+    fun _ hz ↦ (summationGauge_of_mem hq c hC hc hA_diff hA_tri hA_diag hz).symm
 
 /-- `summationGauge` satisfies `F_c(qz) * scaleRowsBySlopeEval μ C.val z = A(z) * F_c(z)`
 on `admissibleDomain q c`. -/
@@ -699,7 +711,9 @@ theorem summationGauge_rescale_mul {z : ℂ} (hz : z ∈ admissibleDomain (q : �
         scaleRowsBySlopeEval μ C.val z =
       A z * summationGauge hq c hC hc hA_diff hA_tri hA_diag z :=
   by
-    simpa only [summationGauge, ite_eq_left hz, ite_eq_left (mul_mem_admissibleDomain hz)] using
+    rw [summationGauge_of_mem _ _ _ _ _ _ _ (mul_mem_admissibleDomain hz),
+      summationGauge_of_mem _ _ _ _ _ _ _ hz]
+    exact
       (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.2 z hz
 
 /-- Uniqueness characterization of `summationGauge` on `admissibleDomain q c`. -/
@@ -730,7 +744,7 @@ theorem eq_summationGauge {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q
     (summationGauge (A := scaleRowsBySlopeEval μ C.val) hq c hC hc
         (differentiableOn_scaleRowsBySlopeEval μ C.val)
         (fun z _ ↦ blockTriangular_scaleRowsBySlopeEval μ
-          (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)) z)
+          (blockTriangular_val_of_mem_leviSubgroup hC) z)
         (fun _ _ _ _ _ ↦ rfl))
       = (fun _ ↦ 1) :=
   (eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)
@@ -830,6 +844,16 @@ def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam �
   summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
     (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
     (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_of_eq μ C.val u z h)
+
+/-- The normal form gauge is the general summation gauge of its evaluated matrix. -/
+theorem birkhoffGuentherSummationGauge_eq_summationGauge
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+    birkhoffGuentherSummationGauge hq c hC hc u =
+      summationGauge (A := birkhoffGuentherEval μ C.val u) hq c hC hc
+        (differentiableOn_birkhoffGuentherEval μ C.val u)
+        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
+        (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
+          (scaleRowsBySlopeEval_apply μ C.val z i j).symm) := (rfl)
 
 /-- The canonical Birkhoff–Guenther summation gauge satisfies `HasSlopePoleBound`. -/
 theorem hasSlopePoleBound_birkhoffGuentherSummationGauge

@@ -289,7 +289,7 @@ end NormedField
 section Complex
 
 /-- Rescaling the theta argument separates the character and coordinate powers. -/
-theorem multTheta_shift_zpow {q : ℂˣ} {c : ℂˣ} {z : ℂ} (hz0 : z ≠ 0) (k : ℤ) :
+theorem multTheta_mul_left_div_zpow_neg {q : ℂˣ} {c : ℂˣ} {z : ℂ} (hz0 : z ≠ 0) (k : ℤ) :
     multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-k) =
       (c : ℂ) ^ (-k) * z ^ k * multTheta (q : ℂ) (z / c) ^ (-k) := by
   rw [mul_div_assoc, multTheta_mul_left (Units.ne_zero q) (div_ne_zero hz0 (Units.ne_zero c)),

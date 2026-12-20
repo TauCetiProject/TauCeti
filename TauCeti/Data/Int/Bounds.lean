@@ -23,14 +23,14 @@ public theorem exists_forall_sub_le {ι : Type*} [Finite ι] (μ : ι → ℤ) :
   exact ⟨N, fun i j ↦ (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))⟩
 
 /-- Induction on an upper bound for the difference between two integer values. -/
-public theorem slope_gap_induction {ι : Type*} (μ : ι → ℤ) (P : ι → ι → Prop)
-    (base : ∀ i j, μ j - μ i ≤ (↑(0 : ℕ) : ℤ) → P i j)
+public theorem induction_of_forall_sub_le {ι : Type*} (μ : ι → ℤ) (P : ι → ι → Prop)
+    (base : ∀ i j, μ j - μ i ≤ 0 → P i j)
     (step : ∀ n : ℕ, (∀ i j, μ j - μ i ≤ n → P i j) →
       ∀ i j, μ j - μ i = (n + 1 : ℤ) → P i j) :
     ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → P i j := by
   intro n
   induction n with
-  | zero => exact base
+  | zero => simpa using base
   | succ n ih =>
     intro i j hij
     rcases (by omega : μ j - μ i ≤ n ∨ μ j - μ i = (n : ℤ) + 1) with h | h

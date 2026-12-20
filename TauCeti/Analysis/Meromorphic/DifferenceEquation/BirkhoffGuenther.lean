@@ -387,7 +387,7 @@ local notation "K" => meromorphicGerms 𝕜 0
 private theorem blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) : (scaleRowsBySlope μ C.val).BlockTriangular μ :=
   blockTriangular_scaleRowsBySlope μ
-    (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
+    (blockTriangular_val_of_mem_leviSubgroup hC)
 
 private theorem blockTriangular_scaleRowsBySlope_add {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) {U : Matrix ι ι K} (hU : U.StrictBlockTriangular μ) :
@@ -665,7 +665,7 @@ private theorem eq_of_birkhoffGuenther_upto (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hG₂ : G₂.BlockUnitriangular μ) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (heq₂ : G₂.map (rescale q) * A = A₂ * G₂) (N : ℕ) :
     ∀ i j, μ j - μ i ≤ N → G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j := by
-  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j) ?_ ?_ N
+  refine induction_of_forall_sub_le μ (fun i j ↦ G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j) ?_ ?_ N
   · intro i j hij
     refine ⟨?_, ?_⟩
     · rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
@@ -804,7 +804,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
     Matrix.ext fun i j ↦ h N i j (hN i j)
-  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_
+  refine induction_of_forall_sub_le μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_
   · intro i j h
     rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
       (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]

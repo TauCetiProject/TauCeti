@@ -134,9 +134,4 @@ theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} 
   · simpa [hp, h.1 hp] using habcd hp
   · simp [hp, mt h.2 hp]
 
-/-- An integer power of a nonzero element cancels its opposite power. -/
-theorem zpow_mul_zpow_neg₀ {G : Type*} [GroupWithZero G] {x : G} (hx : x ≠ 0) (n : ℤ) :
-    x ^ n * x ^ (-n) = 1 := by
-  rw [← zpow_add₀ hx, add_neg_cancel, zpow_zero]
-
 end TauCeti

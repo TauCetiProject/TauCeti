@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -97,12 +96,21 @@ theorem diagonal_zpow_mul_diagonal_neg_zpow (f : m → K) (μ : m → ℤ) (h : 
     diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
   rw [Matrix.diagonal_mul_diagonal]
   convert Matrix.diagonal_one with i
-  exact TauCeti.zpow_mul_zpow_neg₀ (h i) (μ i)
+  simpa only [neg_neg] using zpow_neg_mul_zpow_self (-μ i) (h i)
 
 /-- The same cancellation with the negative powers on the left. -/
 theorem diagonal_neg_zpow_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
     diagonal (fun i ↦ f i ^ (-μ i)) * diagonal (fun i ↦ f i ^ μ i) = 1 := by
-  simpa only [Pi.neg_apply, neg_neg] using diagonal_zpow_mul_diagonal_neg_zpow f (-μ) h
+  rw [Matrix.diagonal_mul_diagonal]
+  convert Matrix.diagonal_one with i
+  exact zpow_neg_mul_zpow_self _ (h i)
+
+/-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
+theorem eq_diagonal_mul_mul_diagonal_neg_of_intertwine {μ : m → ℤ}
+    {f : m → K} (hf : ∀ i, f i ≠ 0) {H F : Matrix m m K}
+    (h : diagonal (fun i ↦ f i ^ μ i) * H = F * diagonal (fun i ↦ f i ^ μ i)) :
+    F = diagonal (fun i ↦ f i ^ μ i) * H * diagonal (fun i ↦ f i ^ (-μ i)) := by
+  rw [h, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_neg_zpow _ _ hf, Matrix.mul_one]
 
 end
 
