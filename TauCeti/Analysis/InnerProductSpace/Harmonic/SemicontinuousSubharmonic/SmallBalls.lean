@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
-import Mathlib.Topology.TietzeExtension
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
@@ -81,40 +80,10 @@ theorem mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd {x : E} {r :
     (hcomp : ∀ h : E → ℝ, HarmonicOnNhd h (ball x r) → ContinuousOn h (closedBall x r) →
       (∀ y ∈ sphere x r, u y ≤ h y) → u x ≤ h x) :
     ((volume : Measure E).toSphere.real univ : EReal) * u x ≤
-      erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) := by
-  rcases subsingleton_or_nontrivial E with _ | _
-  · -- In the trivial space the unit sphere is empty, and both sides vanish.
-    simp [Measure.eq_zero_of_isEmpty]
-  have hmem (θ : sphere (0 : E) 1) : x + r • (θ : E) ∈ sphere x r := by
-    simp [norm_smul, abs_of_pos hr]
-  have hf : UpperSemicontinuous fun θ : sphere (0 : E) 1 ↦ u (x + r • (θ : E)) :=
-    upperSemicontinuousOn_univ_iff.1 (hu.comp (by fun_prop) fun θ _ ↦ hmem θ)
-  -- The integral over the sphere is the infimum of the integrals of the continuous majorants `g`.
-  rw [hf.erealIntegral_eq_iInf_integral fun θ ↦ htop _ (hmem θ)]
-  refine le_iInf₂ fun g hg ↦ ?_
-  -- Let `h` be harmonic in the ball, with the values of `g` on the sphere.
-  obtain ⟨G, hG⟩ := ContinuousMap.exists_restrict_eq isClosed_sphere g
-  obtain ⟨h, hh, hhc, hhs⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
-    (c := x) (r := r) (g := fun z ↦ G (r⁻¹ • (z - x))) (by fun_prop)
-  have hhθ (θ : sphere (0 : E) 1) : h (x + r • (θ : E)) = g θ := by
-    simp only [hhs (hmem θ), add_sub_cancel_left, inv_smul_smul₀ hr.ne', ← hG,
-      ContinuousMap.restrict_apply]
-  -- Since `u ≤ h` on the sphere, `u x ≤ h x`, and `σ h x` is the integral of `g`.
-  have hux : u x ≤ h x := by
-    refine hcomp h hh hhc fun z hz ↦ ?_
-    have hθ : r⁻¹ • (z - x) ∈ sphere (0 : E) 1 := by
-      simp [norm_smul, abs_of_pos hr, ← dist_eq_norm, mem_sphere.1 hz, hr.ne']
-    have hz : x + r • (r⁻¹ • (z - x)) = z := by rw [smul_inv_smul₀ hr.ne', add_sub_cancel]
-    have h₁ := hhθ ⟨_, hθ⟩
-    have h₂ := hg ⟨_, hθ⟩
-    simp only [hz] at h₁ h₂
-    rwa [h₁]
-  calc ((volume : Measure E).toSphere.real univ : EReal) * u x
-      ≤ ((volume : Measure E).toSphere.real univ : EReal) * (h x : EReal) :=
-        mul_le_mul_of_nonneg_left hux (EReal.coe_nonneg.2 measureReal_nonneg)
-    _ = ((∫ θ, g θ ∂(volume : Measure E).toSphere : ℝ) : EReal) := by
-        rw [← EReal.coe_mul, ← smul_eq_mul, ← hh.integral_toSphere_eq_of_continuousOn hhc hr]
-        simp_rw [hhθ]
+      erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) :=
+  le_erealIntegral_toSphere_of_forall_harmonicOnNhd hr hu htop fun h hh hhc hle ↦ by
+    rw [EReal.coe_mul]
+    exact mul_le_mul_of_nonneg_left (hcomp h hh hhc hle) (EReal.coe_nonneg.2 measureReal_nonneg)
 
 /-- A function lying below `h - ε ‖· - c‖²` on `ball z₀ ρ`, with `h` harmonic and `ε > 0`, and
 equal to it at `z₀`, violates the sub-mean-value inequality on that ball: the quadratic term has
