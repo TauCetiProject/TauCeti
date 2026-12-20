@@ -5,135 +5,47 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
+public import TauCeti.Combinatorics.Enumerative.Partition.Colored
+public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
 public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.MvPowerSeries.Inverse
+public import TauCeti.RingTheory.PowerSeries.PiTopology
+public import Mathlib.Topology.Instances.Int
 
 /-!
-# The all-degree character of the native Heisenberg Fock carrier
+# The character of the Heisenberg Fock grading
 
-Color the actual Sigma oscillator multiplicities by native positive partitions.
-The existing weightPieceEquiv gives a true partition-indexed basis in every degree,
-and the full dimension series is the corresponding power of the native partition series.
-Its convergent inverse Euler product has no finite cutoff. The series and product
-formulas need no finite-index assumption; for infinite bases positive pieces have
-infinite monomial bases and finrank zero. The coefficient topology needs no separation.
-These underlying graded-space
-statements use no bilinear form, so include degenerate forms and zero levels.
-This supplies the Fock clause of VertexOperatorAlgebrasAndTensorCategories 0.3d
-and AffineLieAlgebras A7.1;
-no affine PBW independence, lattice shell identity, or conformal structure is claimed.
-Contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
+The colored partitions of a fixed total size index a basis of each Fock weight piece.
+Its monomial coordinates are recovered by the existing symmetric-algebra equivalence.
+The finrank series is a power of the partition generating series and a convergent
+inverse Euler product. No bilinear form on `H` is involved; these results depend only
+on the basis `b`.
+
+For a nontrivial coefficient ring and an infinite basis index, positive pieces have finrank zero
+by Mathlib's
+convention, so the finrank series is `1`. The coefficient target of the Euler product
+needs only a commutative ring and a topology.
+
+## Main definitions
+
+* `TauCeti.HeisenbergFockSpace.coloredFockBasis`: the partition-indexed weight-piece basis.
+* `TauCeti.HeisenbergFockSpace.dimensionSeries`: the series of weight-piece finranks.
+
+## Main results
+
+* `TauCeti.HeisenbergFockSpace.equivMvPolynomial_coloredFockBasis`: monomial coordinates.
+* `TauCeti.HeisenbergFockSpace.finrank_weightPiece_eq_sum_prod_card_partition`: dimensions.
+* `TauCeti.HeisenbergFockSpace.map_dimensionSeries_eq_genFun_pow`: the partition-series power.
+* `TauCeti.HeisenbergFockSpace.hasProd_dimensionSeries`: the full inverse Euler product.
 -/
 public section
 noncomputable section
 namespace TauCeti.HeisenbergFockSpace
-open _root_.Nat.Partition
+open _root_.Nat.Partition TauCeti.Partition
 variable {I : Type*} [Fintype I]
 
-/-- Sort the existing Sigma creation coordinates by color, preserving multiplicities. -/
-def colorExponentEquiv : ((Σ _ : ℕ, I) →₀ ℕ) ≃+ (I → ℕ →₀ ℕ) :=
-  (Finsupp.domCongr ((Equiv.sigmaEquivProd ℕ I).trans
-    ((Equiv.prodComm ℕ I).trans (Equiv.sigmaEquivProd I ℕ).symm))).trans
-    Finsupp.sigmaFinsuppAddEquivPiFinsupp
-
-/-- The color slice records the actual original oscillator multiplicity. -/
-theorem colorExponentEquiv_apply (d : (Σ _ : ℕ, I) →₀ ℕ) (i : I) (j : ℕ) :
-    colorExponentEquiv d i j = d ⟨j, i⟩ := by
-  simp only [colorExponentEquiv, AddEquiv.trans_apply, Finsupp.sigmaFinsuppAddEquivPiFinsupp_apply,
-    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]
-  rfl
-
-open Classical in
-/-- A single oscillator has its original multiplicity in exactly its own color. -/
-theorem colorExponentEquiv_single (j : ℕ) (i : I) (v : ℕ) :
-    colorExponentEquiv (Finsupp.single ⟨j, i⟩ v) = Pi.single i (Finsupp.single j v) := by
-  ext a b
-  simp only [colorExponentEquiv_apply, Finsupp.single_apply, Pi.single_apply]
-  split_ifs <;> simp_all
-
-/-- Total creation weight is the sum of the actual color-slice weights. -/
-theorem weight_eq_sum_color_weight (d : (Σ _ : ℕ, I) →₀ ℕ) :
-    Finsupp.weight (fun p : Σ _ : ℕ, I => p.1 + 1) d =
-      ∑ i : I, Finsupp.weight (fun j : ℕ => j + 1) (colorExponentEquiv d i) := by
-  classical
-  induction d using Finsupp.induction_linear with
-  | zero => simp
-  | add d e hd he => simp only [map_add, Pi.add_apply, Finset.sum_add_distrib, hd, he]
-  | single p v =>
-    rcases p with ⟨j, i⟩
-    simp only [colorExponentEquiv_single, Finsupp.weight_single]
-    simp only [Pi.single_apply]
-    simp_rw [apply_ite (Finsupp.weight (fun j : ℕ => j + 1)), map_zero, Finsupp.weight_single]
-    simp
-
-/-- Native positive partitions for every color, with their actual individual sizes. -/
-def coloredPartitionEquiv : ((Σ _ : ℕ, I) →₀ ℕ) ≃ (I → Σ n : ℕ, Nat.Partition n) :=
-  colorExponentEquiv.toEquiv.trans
-    (Equiv.piCongrRight fun _ => TauCeti.sigmaPartitionEquivFinsupp.symm)
-
-/-- The profile's total size is the original monomial's positive creation weight. -/
-theorem coloredPartitionEquiv_size (d : (Σ _ : ℕ, I) →₀ ℕ) :
-    (∑ i : I, (coloredPartitionEquiv d i).1) =
-      Finsupp.weight (fun p : Σ _ : ℕ, I => p.1 + 1) d :=
-by
-  simpa only [coloredPartitionEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply,
-    Pi.map_apply, TauCeti.sigmaPartitionEquivFinsupp_symm_fst, AddEquiv.toEquiv_eq_coe,
-    AddEquiv.coe_toEquiv] using (weight_eq_sum_color_weight d).symm
-
-/-- Every degree has a true bijection between monomial exponents and native colored profiles. -/
-def coloredFiberEquiv (n : ℕ) :
-    {d : (Σ _ : ℕ, I) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = n} ≃
-      {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} :=
-  coloredPartitionEquiv.subtypeEquiv fun d => by rw [coloredPartitionEquiv_size]
-
-
-/-- All-degree colored profiles have a finite index set in every creation weight. -/
-theorem finite_colored_profiles (n : ℕ) :
-    Finite {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} := by
-  classical
-  have hs : {p : Σ _ : ℕ, I | p.1 + 1 ≤ n}.Finite :=
-    (Set.finite_range fun q : Fin n × I => (⟨q.1.val, q.2⟩ : Σ _ : ℕ, I)).subset
-      fun p hp => ⟨(⟨p.1, Nat.lt_of_succ_le hp⟩, p.2), by cases p; rfl⟩
-  have : Finite {d : (Σ _ : ℕ, I) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = n} :=
-    (Finsupp.finite_of_nat_weight_eq_of_finite_le (fun p : Σ _ : ℕ, I => p.1 + 1)
-      (fun p => Nat.succ_ne_zero p.1) n hs).to_subtype
-  exact Finite.of_equiv _ (coloredFiberEquiv n)
-
-section PolynomialBasis
-variable (R : Type*) [CommSemiring R]
-
-/-- A true monomial basis in every degree, indexed by native colored partitions of that size. -/
-def coloredPolynomialBasis (n : ℕ) :
-    Module.Basis {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} R
-      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, I => p.1 + 1) n) :=
-  ((MvPolynomial.basisRestrictSupport R {d : (Σ _ : ℕ, I) →₀ ℕ |
-      Finsupp.weight (fun p => p.1 + 1) d = n}).map
-    (LinearEquiv.ofEq _ _
-      (MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported R _ _).symm)).reindex
-      (coloredFiberEquiv n)
-
-/-- Each indexed basis vector is the actual monomial recovered from its colored partitions. -/
-theorem coloredPolynomialBasis_apply (n : ℕ)
-    (p : {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n}) :
-    (coloredPolynomialBasis R n p : MvPolynomial (Σ _ : ℕ, I) R) =
-      MvPolynomial.monomial ((coloredFiberEquiv n).symm p).val 1 := by
-  classical
-  simp only [coloredPolynomialBasis, Module.Basis.reindex_apply, Module.Basis.map_apply]
-  change ((AddMonoidAlgebra.supportedEquivFinsupp (R := R) (S := R)
-    {d : (Σ _ : ℕ, I) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = n}).symm
-    (Finsupp.single ((coloredFiberEquiv n).symm p) (1 : R))).val = _
-  simp only [AddMonoidAlgebra.supportedEquivFinsupp, LinearEquiv.symm_trans_apply]
-  change AddMonoidAlgebra.ofCoeff
-    ((Finsupp.supportedEquivFinsupp (R := R)
-      {d : (Σ _ : ℕ, I) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = n}).symm
-        (Finsupp.single ((coloredFiberEquiv n).symm p) (1 : R))).val = _
-  rw [Finsupp.supportedEquivFinsupp_symm_single]
-  rfl
-
-end PolynomialBasis
 section FockBasis
 variable (R : Type*) [CommRing R]
 
@@ -144,8 +56,9 @@ def coloredFockBasis {H : Type*} [AddCommGroup H] [Module R H]
       (TauCeti.HeisenbergFockSpace.weightPiece b n) :=
   (coloredPolynomialBasis R n).map (TauCeti.HeisenbergFockSpace.weightPieceEquiv b n).symm
 
-/-- The actual Fock coordinates of a profile basis vector are its recovered oscillator monomial. -/
-theorem coloredFockBasis_coordinates {H : Type*} [AddCommGroup H] [Module R H]
+/-- The monomial coordinates of a Fock basis vector are recovered from its colored partitions. -/
+@[simp]
+theorem equivMvPolynomial_coloredFockBasis {H : Type*} [AddCommGroup H] [Module R H]
     (b : Module.Basis I R H) (n : ℕ)
     (p : {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n}) :
     SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
@@ -156,7 +69,7 @@ theorem coloredFockBasis_coordinates {H : Type*} [AddCommGroup H] [Module R H]
   exact coloredPolynomialBasis_apply R n p
 
 /-- For every n, the Fock weight-piece dimension is the exact native colored profile count. -/
-theorem finrank_weightPiece_eq_colored_profiles [Nontrivial R]
+theorem finrank_weightPiece_eq_natCard [Nontrivial R]
     {H : Type*} [AddCommGroup H] [Module R H] (b : Module.Basis I R H) (n : ℕ) :
     Module.finrank R (TauCeti.HeisenbergFockSpace.weightPiece b n) =
       Nat.card {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} :=
@@ -166,48 +79,28 @@ end FockBasis
 section Counts
 variable [DecidableEq I]
 
-/-- Separate the existing colored profiles into their native size tuple and partitions. -/
-def coloredProfilesSizeEquiv (n : ℕ) :
-    {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} ≃
-      Σ s : {s : I → ℕ // s ∈ Finset.piAntidiag Finset.univ n},
-        (i : I) → Nat.Partition (s.val i) where
-  toFun p := ⟨⟨fun i => (p.val i).1, by simpa using p.property⟩, fun i => (p.val i).2⟩
-  invFun p := ⟨fun i => ⟨p.1.val i, p.2 i⟩, (Finset.mem_piAntidiag.mp p.1.property).1⟩
-  left_inv p := by
-    apply Subtype.ext
-    funext i
-    exact Sigma.eta (p.val i)
-  right_inv p := by
-    rcases p with ⟨⟨s, hs⟩, q⟩
-    rfl
-
-/-- Every coefficient is the finite convolution of the native partition counts by color size. -/
-theorem colored_profiles_count (n : ℕ) :
-    Nat.card {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} =
-      ∑ s : {s : I → ℕ // s ∈ Finset.piAntidiag Finset.univ n},
-        ∏ i : I, Nat.card (Nat.Partition (s.val i)) := by
-  rw [Nat.card_congr (coloredProfilesSizeEquiv n), Nat.card_sigma]
-  simp_rw [Nat.card_pi]
-
 /-- The actual Fock piece has the finite native partition-convolution dimension in every degree. -/
-theorem finrank_weightPiece_partition_convolution (R : Type*) [CommRing R] [Nontrivial R]
+theorem finrank_weightPiece_eq_sum_prod_card_partition (R : Type*) [CommRing R] [Nontrivial R]
     {H : Type*} [AddCommGroup H] [Module R H] (b : Module.Basis I R H) (n : ℕ) :
     Module.finrank R (TauCeti.HeisenbergFockSpace.weightPiece b n) =
       ∑ s : {s : I → ℕ // s ∈ Finset.piAntidiag Finset.univ n},
         ∏ i : I, Nat.card (Nat.Partition (s.val i)) := by
-  rw [finrank_weightPiece_eq_colored_profiles, colored_profiles_count]
+  rw [finrank_weightPiece_eq_natCard, natCard_coloredProfiles_eq_sum_prod]
 
 end Counts
 section Series
 variable {H : Type*} (R : Type*) [CommRing R] [AddCommGroup H] [Module R H]
 
 omit [Fintype I] in
-/-- The dimension series of the actual native Fock creation-weight pieces. -/
+/-- The finrank series of the Fock creation-weight pieces.
+For nontrivial `R` and infinite `I`, positive pieces
+have finrank zero by Mathlib's convention, so this series is `1`. -/
 def dimensionSeries (b : Module.Basis I R H) : PowerSeries ℕ :=
   PowerSeries.mk fun n => Module.finrank R (TauCeti.HeisenbergFockSpace.weightPiece b n)
 
 omit [Fintype I] in
-/-- Every coefficient is the exact dimension of its actual Fock weight piece. -/
+/-- Every coefficient is the finrank of its Fock weight piece. -/
+@[simp]
 theorem coeff_dimensionSeries (b : Module.Basis I R H) (n : ℕ) :
     PowerSeries.coeff n (dimensionSeries R b) =
       Module.finrank R (TauCeti.HeisenbergFockSpace.weightPiece b n) := by
@@ -215,40 +108,6 @@ theorem coeff_dimensionSeries (b : Module.Basis I R H) (n : ℕ) :
 
 variable [Nontrivial R]
 
-omit [Fintype I] [Nontrivial R] in
-/-- The zero piece has genuine finrank one for every basis index type. -/
-private theorem finrank_piece_zero (b : Module.Basis I R H) :
-    Module.finrank R (weightPiece b 0) = 1 := by
-  rcases subsingleton_or_nontrivial R with h | h
-  · let _ := h
-    exact Module.finrank_subsingleton
-  · let _ := h
-    classical
-    let _ := Finsupp.nonTorsionWeight_of ℕ (fun p : Σ _ : ℕ, I => p.1 + 1)
-      (fun p => Nat.succ_ne_zero p.1)
-    rw [finrank_weightPiece]
-    apply Nat.card_eq_one_iff_unique.mpr
-    refine ⟨⟨fun d e => Subtype.ext ?_⟩, ⟨⟨0, by simp⟩⟩⟩
-    exact (Finsupp.weight_eq_zero_iff_eq_zero _).mp d.property |>.trans
-      ((Finsupp.weight_eq_zero_iff_eq_zero _).mp e.property).symm
-omit [Fintype I] in
-/-- Every positive piece contains an infinite family of distinct creation monomials. -/
-private theorem infinite_positive_exponents [Infinite I] (n : ℕ) (hn : n ≠ 0) :
-    Infinite {d : (Σ _ : ℕ, I) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = n} := by
-  classical
-  let f (i : I) : {d : (Σ _ : ℕ, I) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = n} :=
-    ⟨Finsupp.single ⟨0, i⟩ n, by simp [Finsupp.weight_single]⟩
-  apply Infinite.of_injective f
-  intro i j h
-  exact congrArg (fun p : Σ _ : ℕ, I => p.2)
-    (Finsupp.single_left_injective hn (congrArg Subtype.val h))
-omit [Fintype I] in
-/-- Its finrank is zero because its actual monomial basis has infinite index. -/
-private theorem finrank_piece_positive (b : Module.Basis I R H) [Infinite I] (n : ℕ) (hn : n ≠ 0) :
-    Module.finrank R (weightPiece b n) = 0 := by
-  let _ := infinite_positive_exponents (I := I) n hn
-  rw [finrank_weightPiece]
-  exact Nat.card_eq_zero_of_infinite
 omit [Fintype I] in
 /-- The finrank series of an infinite-basis carrier is the vacuum series. -/
 private theorem dimensionSeries_of_infinite (b : Module.Basis I R H) [Infinite I] :
@@ -257,12 +116,12 @@ private theorem dimensionSeries_of_infinite (b : Module.Basis I R H) [Infinite I
   rw [coeff_dimensionSeries]
   by_cases hn : n = 0
   · subst n
-    simp [finrank_piece_zero]
-  · simp [finrank_piece_positive R b n hn, hn]
+    simp [finrank_weightPiece_zero]
+  · simp [finrank_weightPiece_of_infinite b n hn, hn]
 
 omit [Fintype I] in
 /-- The all-degree dimension series maps to the power of the given native partition series. -/
-theorem map_dimensionSeries_eq_partition_power
+theorem map_dimensionSeries_eq_genFun_pow
     (b : Module.Basis I R H) {A : Type*} [CommSemiring A] :
     (dimensionSeries R b).map (Nat.castRingHom A) =
       Nat.Partition.genFun (fun _ _ => (1 : A)) ^ Module.finrank R H := by
@@ -276,20 +135,15 @@ theorem map_dimensionSeries_eq_partition_power
       intro n
       simp [P, Nat.Partition.coeff_genFun, Nat.card_eq_fintype_card]
     ext n
-    simp only [PowerSeries.coeff_map, coeff_dimensionSeries]
-    change (Module.finrank R (TauCeti.HeisenbergFockSpace.weightPiece b n) : A) = _
-    rw [finrank_weightPiece_partition_convolution]
+    simp only [PowerSeries.coeff_map, coeff_dimensionSeries, Nat.coe_castRingHom]
+    rw [finrank_weightPiece_eq_sum_prod_card_partition]
     simp only [Nat.cast_sum, Nat.cast_prod]
     calc
       _ = PowerSeries.coeff n (∏ _i : I, P) := by
         rw [PowerSeries.coeff_prod]
         simp_rw [hP]
-        simp only [Finset.finsuppAntidiag, Finset.sum_map, Finset.attach_eq_univ]
-        apply Finset.sum_congr rfl
-        intro x _
-        apply Finset.prod_congr rfl
-        intro i _
-        rfl
+        exact Finset.sum_piAntidiag_eq_sum_finsuppAntidiag n
+          (fun s => ∏ i : I, (Nat.card (Nat.Partition (s i)) : A))
       _ = PowerSeries.coeff n (P ^ Fintype.card I) := by simp
   · let _ := h
     simp [dimensionSeries_of_infinite, b.linearIndependent.finrank_eq_zero_of_infinite]
@@ -303,37 +157,17 @@ omit [Fintype I] in
 private theorem hasProd_dimensionSeries_int {H : Type*} (R : Type*)
     [CommRing R] [Nontrivial R] [AddCommGroup H] [Module R H]
     (b : Module.Basis I R H) :
-    let _ : TopologicalSpace ℤ := ⊥;
     HasProd (fun m : ℕ => ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) ^
         Module.finrank R H) ((dimensionSeries R b).map (Nat.castRingHom ℤ)) := by
-  let : TopologicalSpace ℤ := ⊥
-  let : DiscreteTopology ℤ := ⟨rfl⟩
-  rw [map_dimensionSeries_eq_partition_power R b]
+  rw [map_dimensionSeries_eq_genFun_pow R b]
   have h := (Nat.Partition.hasProd_genFun (fun _ _ => (1 : ℤ))).pow (Module.finrank R H)
   have hFactor (m : ℕ) :
       (1 : PowerSeries ℤ) + ∑' j : ℕ, PowerSeries.X ^ ((m + 1) * (j + 1)) =
         (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1 := by
     have h0 : (PowerSeries.X ^ (m + 1) : PowerSeries ℤ).constantCoeff = 0 := by simp
-    have hs := PowerSeries.WithPiTopology.summable_pow_of_constantCoeff_eq_zero h0
-    have hsplit := hs.sum_add_tsum_nat_add 1
-    have hg : (1 : PowerSeries ℤ) + ∑' j : ℕ, PowerSeries.X ^ ((m + 1) * (j + 1)) =
-        ∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j := by
-      simpa [pow_mul] using hsplit
-    rw [hg]
-    have hc : (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).constantCoeff = (1 : ℤˣ) := by
-      simp
-    calc
-      _ = (∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j) * 1 := (mul_one _).symm
-      _ = (∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j) *
-          ((1 - PowerSeries.X ^ (m + 1)) *
-            (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) :=
-        congrArg _ (PowerSeries.mul_invOfUnit _ 1 hc).symm
-      _ = ((∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j) *
-          (1 - PowerSeries.X ^ (m + 1))) *
-            (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1 :=
-        (mul_assoc _ _ _).symm
-      _ = _ := by
-        rw [PowerSeries.WithPiTopology.tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h0, one_mul]
+    simp_rw [pow_mul]
+    have hs := PowerSeries.WithPiTopology.hasSum_pow_succ_invOfUnit_one_sub h0
+    simpa only [add_comm] using (eq_sub_iff_add_eq.mp hs.tsum_eq)
   convert h using 1
   funext m
   apply congrArg (fun p : PowerSeries ℤ => p ^ Module.finrank R H)
@@ -350,17 +184,9 @@ theorem hasProd_dimensionSeries {H : Type*} (R : Type*)
     (b : Module.Basis I R H) :
     HasProd (fun m : ℕ => ((1 - PowerSeries.X ^ (m + 1) : PowerSeries A).invOfUnit 1) ^
         Module.finrank R H) ((dimensionSeries R b).map (Nat.castRingHom A)) := by
-  let : TopologicalSpace ℤ := ⊥
-  let : DiscreteTopology ℤ := ⟨rfl⟩
   let f : PowerSeries ℤ →+* PowerSeries A := PowerSeries.map (Int.castRingHom A)
-  have hc : Continuous f := by
-    rw [continuous_iff_continuousAt]
-    intro p
-    rw [ContinuousAt, PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto]
-    intro n
-    simpa only [f, PowerSeries.coeff_map, Function.comp_def] using
-      ((continuous_of_discreteTopology : Continuous (Int.castRingHom A)).comp
-        (PowerSeries.WithPiTopology.continuous_coeff ℤ n)).tendsto p
+  have hc : Continuous f :=
+    PowerSeries.WithPiTopology.continuous_map continuous_of_discreteTopology
   have hi (m : ℕ) :
       f ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) =
       (1 - PowerSeries.X ^ (m + 1) : PowerSeries A).invOfUnit 1 := by

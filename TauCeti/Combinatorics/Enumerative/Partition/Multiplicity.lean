@@ -57,8 +57,8 @@ theorem parts_sigmaPartitionEquivFinsupp_symm (s : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm s).2.parts = (Finsupp.toMultiset s).map (· + 1) := by
   simp [sigmaPartitionEquivFinsupp, Multiset.filter_eq_self.mpr]
 
-/-- The size of the partition with multiplicity vector `d` is its positive oscillator weight. -/
-theorem sigmaPartitionEquivFinsupp_symm_fst (d : ℕ →₀ ℕ) :
+/-- The size of the partition with multiplicity vector `d` is ∑ r, (r + 1) * d r. -/
+theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm d).1 = Finsupp.weight (· + 1) d := by
   rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,
     parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset]

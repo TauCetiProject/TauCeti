@@ -42,6 +42,24 @@ theorem card_finsuppAntidiag_le_pow {σ : Type*} [DecidableEq σ] (s : Finset σ
   rw [card_finsuppAntidiag_nat_eq_multichoose]
   exact Nat.multichoose_le_pow (#s) n
 
+open Classical in
+/-- Reindex the finite function antidiagonal by its finitely supported form, preserving any
+additive summand. This identifies the indices in power-series product coefficient formulas. -/
+theorem sum_piAntidiag_eq_sum_finsuppAntidiag
+    {I A : Type*} [Fintype I] [AddCommMonoid A] (n : ℕ) (F : (I → ℕ) → A) :
+    (∑ s : {s : I → ℕ // s ∈ Finset.piAntidiag Finset.univ n}, F s.val) =
+      ∑ s ∈ Finset.finsuppAntidiag Finset.univ n, F s := by
+  classical
+  have h := Finset.sum_equiv
+    (Finsupp.equivFunOnFinite.symm : (I → ℕ) ≃ (I →₀ ℕ))
+    (s := Finset.piAntidiag Finset.univ n)
+    (t := Finset.finsuppAntidiag Finset.univ n) (f := F) (g := fun s => F s)
+    (by intro s; simp [Finset.mem_piAntidiag, Finset.mem_finsuppAntidiag])
+    (by intro s hs; simp)
+  rw [← Finset.sum_attach] at h
+  simpa only [Finset.attach_eq_univ] using h
+
+
 end Finset
 
 open Finset
