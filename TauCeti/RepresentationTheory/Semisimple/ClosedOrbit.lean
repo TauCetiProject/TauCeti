@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.Matrix.ConjugationOrbit
 public import TauCeti.RingTheory.Semisimple.Criteria
 import TauCeti.Algebra.MonoidAlgebra.BlockDiagonal
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
 /-!
 # Closed conjugation orbits of matrix representations
@@ -22,19 +22,19 @@ The matrix entries of the operators `ρ g` form a point of the affine space with
 over an infinite field the orbit `ρ.conjugationOrbit b` is Zariski closed exactly
 when `ρ` is semisimple.
 
-The closure is `zeroLocus k (vanishingIdeal k _)`, the common zeros of all polynomials in the matrix
+The closure `zariskiClosure k` consists of the common zeros of all polynomials in the matrix
 entries that vanish on the orbit. Each polynomial involves finitely many elements of `G`, so no
 finiteness of `G` is needed.
 
 ## Main results
 
-* `Representation.exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit`: a point of the orbit
+* `Representation.exists_of_mem_zariskiClosure_conjugationOrbit`: a point of the orbit
   closure is a representation that satisfies every linear relation between the operators `ρ g` and
   has the same characteristic polynomials.
-* `Representation.familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit`:
+* `Representation.familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit`:
   over an infinite field, if `p` is a projection onto an invariant subspace, then the block diagonal
   part of `ρ` with respect to `p` lies in the orbit closure.
-* `Representation.zeroLocus_vanishingIdeal_conjugationOrbit_eq_iff`: the orbit is closed if and only
+* `Representation.zariskiClosure_isClosed_conjugationOrbit_iff`: the orbit is closed if and only
   if `ρ` is semisimple.
 
 ## References
@@ -66,12 +66,13 @@ local notation "Xₘ" g:max => Matrix.map (Matrix.mvPolynomialX ι ι k) (rename
 /-- A point of the closure of the conjugation orbit of `ρ` is a representation. Every element of the
 monoid algebra that acts by zero through `ρ` acts by zero through it, and it has the same
 characteristic polynomials as `ρ`. -/
-theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimensional k V]
+theorem exists_of_mem_zariskiClosure_conjugationOrbit [FiniteDimensional k V]
     {x : G × ι × ι → k}
-    (hx : x ∈ zeroLocus k (vanishingIdeal k (ρ.conjugationOrbit b))) :
+    (hx : x ∈ zariskiClosure k (ρ.conjugationOrbit b)) :
     ∃ σ : Representation k G V, b.familyCoordinates σ = x ∧
       (∀ a : k[G], ρ.asAlgebraHom a = 0 → σ.asAlgebraHom a = 0) ∧
       ∀ g, (ρ g).charpoly = (σ g).charpoly := by
+  rw [zariskiClosure_apply] at hx
   obtain ⟨y, rfl⟩ := b.familyCoordinates.surjective x
   let c (e : V ≃ₗ[k] V) : Representation k G V := (e.conjAlgEquiv k : _ →* _).comp ρ
   have key (P : Matrix ι ι (MvPolynomial (G × ι × ι) k))
@@ -122,10 +123,11 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
 
 /-- Let `p` be a projection onto an invariant subspace, over an infinite field. The block diagonal
 part `g ↦ ρ g - p * ρ g + ρ g * p` of `ρ` lies in the closure of the conjugation orbit. -/
-theorem familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit
+theorem familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit
     [Infinite k] {p : Module.End k V} (hp : p * p = p) (h : ∀ g, p * ρ g * p = ρ g * p) :
     (b.familyCoordinates fun g ↦ ρ g - p * ρ g + ρ g * p) ∈
-      zeroLocus k (vanishingIdeal k (ρ.conjugationOrbit b)) := by
+      zariskiClosure k (ρ.conjugationOrbit b) := by
+  rw [zariskiClosure_apply]
   let D (g : G) : Module.End k V := p * ρ g - ρ g * p
   -- The point is the value at `t = 0` of a line whose value at `t ≠ 0` is the conjugate of `ρ` by
   -- the scaling `d t` of the range of `p` by `t`.
@@ -152,8 +154,8 @@ theorem familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugati
     Pi.smul_apply, Matrix.add_apply, Matrix.smul_apply]
 
 /-- Over an infinite field, a representation with closed conjugation orbit is semisimple. -/
-theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
-    (hρ : zeroLocus k (vanishingIdeal k (ρ.conjugationOrbit b)) = ρ.conjugationOrbit b) :
+theorem isSemisimpleRepresentation_of_zariskiClosure_isClosed [Infinite k]
+    (hρ : (zariskiClosure k).IsClosed (ρ.conjugationOrbit b)) :
     ρ.IsSemisimpleRepresentation := by
   rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
   have : FiniteDimensional k V := .of_basis b
@@ -173,9 +175,9 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
     ⟨Submodule.projection_apply_mem hW, fun _ ↦ Submodule.projection_apply_of_mem_left hW⟩
   have hpρ (g : G) : p * ρ g * p = ρ g * p :=
     (mul_assoc _ _ _).trans (hp.mem_invtSubmodule_iff.mp (hU g))
-  have hmem := ρ.familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit b
+  have hmem := ρ.familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit b
     hp.isIdempotentElem.eq hpρ
-  rw [hρ] at hmem
+  rw [hρ.closure_eq] at hmem
   obtain ⟨e, he⟩ := (ρ.mem_conjugationOrbit b).mp hmem
   have he (g : G) (v : V) : e (ρ g v) = ρ g (e v) - p (ρ g (e v)) + ρ g (p (e v)) := by
     simpa using
@@ -190,12 +192,12 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
     exact he g (E v)
 
 /-- The conjugation orbit of a semisimple representation is closed, over any field. -/
-theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq [ρ.IsSemisimpleRepresentation] :
-    zeroLocus k (vanishingIdeal k (ρ.conjugationOrbit b)) = ρ.conjugationOrbit b := by
-  refine (zeroLocus_vanishingIdeal_le _).antisymm' fun x hx ↦ ?_
+theorem zariskiClosure_isClosed_conjugationOrbit [ρ.IsSemisimpleRepresentation] :
+    (zariskiClosure k).IsClosed (ρ.conjugationOrbit b) := by
+  refine ClosureOperator.isClosed_iff_closure_le.mpr fun x hx ↦ ?_
   have : FiniteDimensional k V := .of_basis b
   obtain ⟨σ, rfl, hker, hchar⟩ :=
-    ρ.exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit b hx
+    ρ.exists_of_mem_zariskiClosure_conjugationOrbit b hx
   have hs := ρ.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule.mp ‹_›
   have : Module.Finite (Module.End k[G] ρ.asModule) ρ.asModule :=
     .of_restrictScalars_finite k _ _
@@ -209,10 +211,10 @@ theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq [ρ.IsSemisimpleRepresentat
 /-- **Closed orbits are the semisimple representations.** Over an infinite field, the conjugation
 orbit of a finite-dimensional representation is Zariski closed exactly when the representation is
 semisimple. -/
-theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq_iff [Infinite k] :
-    zeroLocus k (vanishingIdeal k (ρ.conjugationOrbit b)) = ρ.conjugationOrbit b ↔
+theorem zariskiClosure_isClosed_conjugationOrbit_iff [Infinite k] :
+    (zariskiClosure k).IsClosed (ρ.conjugationOrbit b) ↔
       ρ.IsSemisimpleRepresentation :=
-  ⟨ρ.isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq b,
-    fun _ ↦ ρ.zeroLocus_vanishingIdeal_conjugationOrbit_eq b⟩
+  ⟨ρ.isSemisimpleRepresentation_of_zariskiClosure_isClosed b,
+    fun _ ↦ ρ.zariskiClosure_isClosed_conjugationOrbit b⟩
 
 end Representation
