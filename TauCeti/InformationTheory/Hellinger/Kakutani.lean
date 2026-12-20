@@ -10,7 +10,6 @@ public import TauCeti.InformationTheory.Hellinger.Basic
 import Mathlib.MeasureTheory.Constructions.ProjectiveFamilyContent
 import Mathlib.MeasureTheory.Measure.MeasuredSets
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
-import TauCeti.InformationTheory.Hellinger.DataProcessing
 import TauCeti.InformationTheory.Hellinger.Pi
 import TauCeti.InformationTheory.Hellinger.TotalVariation
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
@@ -33,8 +32,6 @@ directions, gives equivalent products.
 
 ## Main results
 
-* `TauCeti.hellingerAffinity_infinitePi_le_prod`: the affinity of two infinite products is at
-  most the product of the affinities of the factors over any finite set of coordinates.
 * `TauCeti.infinitePi_mutuallySingular_of_not_summable_sqHellinger`: the divergent half.
 * `TauCeti.infinitePi_absolutelyContinuous_of_summable_sqHellinger`: the convergent half.
 * `TauCeti.infinitePi_kakutani`: **Kakutani's dichotomy**, both halves.
@@ -42,7 +39,8 @@ directions, gives equivalent products.
 ## Proof
 
 For the divergent half, the affinity of the products is at most `∏ n < N, ρₙ` by data processing
-along the restriction to the first `N` coordinates, and `∏ n < N, ρₙ ≤ exp (-∑ n < N, (1 - ρₙ))`
+along the restriction to the first `N` coordinates
+(`TauCeti.hellingerAffinity_infinitePi_le_prod`), and `∏ n < N, ρₙ ≤ exp (-∑ n < N, (1 - ρₙ))`
 tends to `0`; an affinity `0` means mutual singularity.
 
 For the convergent half, let `νᴺ` be the product taking the first `N` factors from `ν` and the
@@ -70,34 +68,6 @@ open MeasureTheory Measure Filter Finset Topology
 open scoped ENNReal symmDiff
 
 namespace TauCeti
-
-/-- The Hellinger affinity of two infinite products is at most the product of the affinities of
-the factors over any finite set `I` of coordinates. -/
-theorem hellingerAffinity_infinitePi_le_prod {ι : Type*} {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (P Q : ∀ i, Measure (X i)) (I : Finset ι) :
-    hellingerAffinity (infinitePi P) (infinitePi Q) ≤ ∏ i ∈ I, hellingerAffinity (P i) (Q i) := by
-  -- Unless all factors are probability measures, one of the products is `0`.
-  have h0 (R : Measure (∀ i, X i)) : hellingerAffinity 0 R = 0 := by
-    rw [hellingerAffinity_def, zero_add]
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [Measure.rnDeriv_zero R] with x hx
-    simp [hx]
-  have hprod := prod_nonneg fun i (_ : i ∈ I) ↦ hellingerAffinity_nonneg (P i) (Q i)
-  by_cases hP : ∀ i, IsProbabilityMeasure (P i)
-  swap
-  · rwa [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hP, h0]
-  by_cases hQ : ∀ i, IsProbabilityMeasure (Q i)
-  swap
-  · rwa [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hQ, hellingerAffinity_comm,
-      h0]
-  have h : hellingerIntegral (1 / 2) (infinitePi P) (infinitePi Q) ≤
-      hellingerIntegral (1 / 2) ((infinitePi P).map I.restrict) ((infinitePi Q).map I.restrict) :=
-    hellingerIntegral_le_hellingerIntegral_map (by norm_num) (by norm_num)
-      (measurable_restrict I).aemeasurable (measurable_restrict I).aemeasurable
-  rw [infinitePi_map_restrict, infinitePi_map_restrict] at h
-  rw [hellingerAffinity_eq_toReal_hellingerIntegral, ← Finset.prod_coe_sort I,
-    ← hellingerAffinity_pi, hellingerAffinity_eq_toReal_hellingerIntegral]
-  exact ENNReal.toReal_mono (hellingerIntegral_lt_top (by norm_num) (by norm_num)).ne h
 
 variable {Xs : ℕ → Type*} [∀ n, MeasurableSpace (Xs n)] {μ ν : ∀ n, Measure (Xs n)}
   [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)]
@@ -134,17 +104,30 @@ theorem infinitePi_mutuallySingular_of_not_summable_sqHellinger
 private noncomputable def mixPi (μ ν : ∀ n, Measure (Xs n)) (N : ℕ) : ∀ n, Measure (Xs n) :=
   fun n ↦ if n < N then ν n else μ n
 
+omit [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)] in
+/-- Below `N` the factors of the mixed product are those of `ν`. -/
+private theorem mixPi_of_lt {N n : ℕ} (h : n < N) : mixPi μ ν N n = ν n :=
+  ite_eq_left h
+
+omit [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)] in
+/-- From `N` on the factors of the mixed product are those of `μ`. -/
+private theorem mixPi_of_le {N n : ℕ} (h : N ≤ n) : mixPi μ ν N n = μ n :=
+  ite_eq_right h.not_gt
+
 private instance (N n : ℕ) : IsProbabilityMeasure (mixPi μ ν N n) := by
-  unfold mixPi
-  split_ifs <;> infer_instance
+  rcases lt_or_ge n N with h | h
+  · rw [mixPi_of_lt h]
+    infer_instance
+  · rw [mixPi_of_le h]
+    infer_instance
 
 omit [∀ n, IsProbabilityMeasure (ν n)] in
 /-- Each mixed product is absolutely continuous with respect to the product of the `μ n`. -/
 private theorem infinitePi_mixPi_absolutelyContinuous (hac : ∀ n, ν n ≪ μ n) (N : ℕ) :
     infinitePi (mixPi μ ν N) ≪ infinitePi μ :=
   infinitePi_absolutelyContinuous_infinitePi _ _ (range N)
-    (fun n hn ↦ ite_eq_right (by simpa using hn)) fun n hn ↦ by
-      rw [mixPi, ite_eq_left (by simpa using hn)]
+    (fun n hn ↦ mixPi_of_le (by simpa using hn)) fun n hn ↦ by
+      rw [mixPi_of_lt (by simpa using hn)]
       exact hac n
 
 /-- Two mixed products are close in total variation, up to the squared Hellinger distances of the
@@ -159,13 +142,13 @@ private theorem abs_measureReal_mixPi_sub_le {N M : ℕ} (hNM : N ≤ M) (C : Se
     rw [hellingerAffinity_infinitePi _ _ (Ico N M)]
     · refine prod_congr rfl fun n hn ↦ ?_
       rw [mem_Ico] at hn
-      rw [mixPi, mixPi, ite_eq_right hn.1.not_gt, ite_eq_left hn.2, sqHellinger_def]
+      rw [mixPi_of_le hn.1, mixPi_of_lt hn.2, sqHellinger_def]
       ring
     · intro n hn
       rw [mem_Ico, not_and_or, not_le, not_lt] at hn
       rcases hn with hn | hn
-      · rw [mixPi, mixPi, ite_eq_left hn, ite_eq_left (hn.trans_le hNM)]
-      · rw [mixPi, mixPi, ite_eq_right (hn.trans' hNM).not_gt, ite_eq_right hn.not_gt]
+      · rw [mixPi_of_lt hn, mixPi_of_lt (by omega)]
+      · rw [mixPi_of_le (by omega), mixPi_of_le hn]
   have hh : h ≤ ∑ n ∈ Ico N M, sqHellinger (μ n) (ν n) := by
     have hW := one_sub_sum_le_prod (Ico N M) (fun n ↦ sqHellinger (μ n) (ν n) / 2)
       (fun n _ ↦ by have := sqHellinger_nonneg (μ n) (ν n); positivity)
@@ -216,7 +199,7 @@ private theorem infinitePi_le_of_measure_eq_zero (hac : ∀ n, ν n ≪ μ n) {A
   have hνK : infinitePi ν (cylinder s S) = infinitePi (mixPi μ ν K) (cylinder s S) := by
     rw [infinitePi_cylinder _ hS, infinitePi_cylinder _ hS]
     congr 2
-    exact funext fun i ↦ (ite_eq_left (hK i i.property)).symm
+    exact funext fun i ↦ (mixPi_of_lt (hK i i.property)).symm
   have hNA : infinitePi (mixPi μ ν N) B = 0 := infinitePi_mixPi_absolutelyContinuous hac N hB0
   calc infinitePi ν B ≤ infinitePi ν (cylinder s S ∆ B) + infinitePi ν (cylinder s S) :=
         (measure_mono (le_symmDiff_sup_left _ _)).trans (measure_union_le _ _)
