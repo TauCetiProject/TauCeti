@@ -55,6 +55,9 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential_single`: the formula on a homogeneous elementary tensor.
 * `TauCeti.twistedDifferential_trivialGrading_apply`: for coefficients concentrated in degree `0`,
   `(D f) y = dM (f y) + Σ_x op (m x y) • f x`.
+* `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in `A` itself and zero
+  differential, `(D v) y = Σ_x v x * m x y`; `TauCeti.twistedDifferential_trivialGrading_sq_zero`:
+  then `D ∘ D = 0` when `m` squares to zero.
 * `TauCeti.koszulTwist_twistedTotalGrading_trivialGrading_apply`: for coefficients concentrated in
   degree `0`, the Koszul twist of the total grading is the sign `(-1) ^ ind x` on the
   `x`-component.
@@ -300,6 +303,7 @@ theorem twistedDifferential_trivialGrading_apply (f : P → M) (y : P) :
 /-- **The Koszul sign of the total grading for coefficients in degree zero.** For coefficients
 concentrated in degree `0`, the generator `x` has total degree `-ind x`, so the Koszul twist of
 parameter one of the total grading multiplies the `x`-component by `(-1) ^ ind x`. -/
+@[simp]
 theorem koszulTwist_twistedTotalGrading_trivialGrading_apply {P : Type uP} [Finite P]
     {ind : P → ℤ} (f : P → M) (x : P) :
     (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R M) ind)).koszulTwist 1
@@ -364,6 +368,23 @@ section TrivialGrading
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {P : Type uP} [Fintype P] {ind : P → ℤ}
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
+differential of a matrix is right multiplication by it: `(D v) y = Σ_x v x * m x y`. -/
+theorem twistedDifferential_trivialGrading_zero_apply (m : P → P → A) (v : P → A) (y : P) :
+    twistedDifferential m (trivialGrading R A) 0 v y = ∑ x, v x * m x y := by
+  simp
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
+differential of a matrix that squares to zero squares to zero. -/
+theorem twistedDifferential_trivialGrading_sq_zero {m : P → P → A}
+    (hsq : ∀ x z, ∑ y, m x y * m y z = 0) (v : P → A) :
+    twistedDifferential m (trivialGrading R A) 0 (twistedDifferential m (trivialGrading R A) 0 v) =
+      0 := by
+  funext z
+  simp only [twistedDifferential_trivialGrading_zero_apply, Finset.sum_mul, Pi.zero_apply]
+  rw [Finset.sum_comm]
+  simp only [mul_assoc, ← Finset.mul_sum, hsq, mul_zero, Finset.sum_const_zero]
 
 /-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
 differential of a matrix with entries only from a generator to one of index one less raises the

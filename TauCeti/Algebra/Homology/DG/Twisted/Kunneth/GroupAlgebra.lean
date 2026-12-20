@@ -133,7 +133,7 @@ theorem twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv (ind : P →
   refine TensorProduct.ext' fun v w ↦ funext fun ⟨x', y'⟩ ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.rTensor_tmul, map_tmul,
     map_add, Pi.add_apply, LinearEquiv.coe_toLinearMap, piTensorEquiv_tmul,
-    twistedDifferential_trivialGrading_apply, LinearMap.zero_apply, zero_add, op_smul_eq_mul,
+    twistedDifferential_trivialGrading_zero_apply,
     koszulTwist_twistedTotalGrading_trivialGrading_apply,
     Fintype.sum_prod_type, monoidAlgebraTensorMatrix_apply, mul_add, Finset.sum_add_distrib,
     mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]

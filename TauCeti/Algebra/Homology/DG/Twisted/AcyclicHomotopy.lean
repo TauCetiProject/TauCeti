@@ -44,12 +44,6 @@ namespace TauCeti
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {P : Type*} [Fintype P]
 
-/-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
-differential of a matrix is right multiplication by it. -/
-private theorem twistedDifferential_trivialGrading_zero_apply (a : P → P → A) (v : P → A) (y : P) :
-    twistedDifferential a (trivialGrading R A) 0 v y = ∑ x, v x * a x y := by
-  simp
-
 /-- The projection of `P → A` onto the families supported in index `k`. -/
 private def indexProj (ind : P → ℤ) (k : ℤ) : (P → A) →ₗ[R] (P → A) :=
   LinearMap.pi fun x ↦ if ind x = k then LinearMap.proj x else 0
@@ -100,15 +94,6 @@ private theorem twistedDifferential_indexProj (hgr : ∀ x y, ind y + 1 ≠ ind 
     split_ifs with hx
     · rw [hgr x y (by omega), mul_zero]
     · rfl
-
-private theorem twistedDifferential_twistedDifferential (hsq : ∀ x z, ∑ y, a x y * a y z = 0)
-    (v : P → A) :
-    twistedDifferential a (trivialGrading R A) 0 (twistedDifferential a (trivialGrading R A) 0 v) =
-      0 := by
-  funext z
-  simp only [twistedDifferential_trivialGrading_zero_apply, Finset.sum_mul, Pi.zero_apply]
-  rw [Finset.sum_comm]
-  simp only [mul_assoc, ← Finset.mul_sum, hsq, mul_zero, Finset.sum_const_zero]
 
 omit [Fintype P] in
 private theorem indexProj_eq_zero_of_lt {q : P} (hq : ∀ x, ind q ≤ ind x) {k : ℤ} (hk : k < ind q)
@@ -166,7 +151,7 @@ private theorem IsPartialHomotopy.exists_twistedDifferential_eq {ε : A →ₐ[R
     simp [D, hm]
   -- `D (h (D (p n v))) = D (p n v)`, by the homotopy equation in index `n - 1`.
   have hhD := hh.2 (n - 1) (by omega) (D v)
-  rw [twistedDifferential_indexProj hgr (n - 1), twistedDifferential_twistedDifferential hsq,
+  rw [twistedDifferential_indexProj hgr (n - 1), twistedDifferential_trivialGrading_sq_zero hsq,
     ← twistedDifferential_indexProj hgr, hεD] at hhD
   simp only [map_zero, add_zero, zero_smul, sub_zero] at hhD
   refine hres _ ?_ ?_
