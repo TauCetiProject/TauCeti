@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.LinearAlgebra.Unimodular.Basis
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # A module splitting of augmentation
@@ -46,9 +47,10 @@ theorem coe_augmentationProjection (x₀ : X) (v : MonoidAlgebra R X) :
   generalize_proofs h
   revert h
   rw [toSubmodule_augmentationSubrepresentation]
-  intro _
-  exact LinearMap.projectionOnto_ker_apply (f := (MonoidAlgebra.basis X R).sumCoords)
-    (v := MonoidAlgebra.single x₀ 1) (by simp) v
+  intro h
+  rw [Submodule.coe_projectionOnto_apply]
+  exact Submodule.projection_ker_span_singleton_apply
+    (f := (MonoidAlgebra.basis X R).sumCoords) (v := MonoidAlgebra.single x₀ 1) (by simp) h v
 
 /-- The sum-zero projection is a retraction of the augmentation inclusion. -/
 @[simp]

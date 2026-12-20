@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.LocalRing.Module
-public import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
@@ -88,17 +88,6 @@ theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f
   simp [hf] at hker
   simp [hker]
 
-/-- Projection onto the kernel of a normalized functional subtracts the component along `v`. -/
-theorem LinearMap.projectionOnto_ker_apply {f : M →ₗ[R] R} {v : M} (hf : f v = 1) (x : M) :
-    (Submodule.projectionOnto _ _ (LinearMap.isCompl_span_singleton_ker hf).symm x : M) =
-      x - f x • v := by
-  have hz : f x • v ∈ R ∙ v := Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  have hx : x - f x • v ∈ LinearMap.ker f := by simp [hf]
-  have h := Submodule.projectionOnto_apply_of_mem_left
-    (LinearMap.isCompl_span_singleton_ker hf).symm hx
-  rw [map_sub, Submodule.projectionOnto_apply_of_mem_right _ hz, sub_zero] at h
-  exact congrArg Subtype.val h
-
 /-- If a linear functional `f` takes the value one at `v`, then the quotient `M ⧸ R ∙ v` is
 isomorphic to the kernel of `f`: the class of `x` corresponds to `x - f x • v`, and the inverse is
 induced by the inclusion of the kernel. -/
@@ -117,7 +106,7 @@ theorem LinearMap.mk_quotientSpanSingletonEquivKer_apply {f : M →ₗ[R] R} {v 
 theorem LinearMap.quotientSpanSingletonEquivKer_apply_mk {f : M →ₗ[R] R} {v : M} (hf : f v = 1)
     (x : M) : (quotientSpanSingletonEquivKer hf (Submodule.Quotient.mk x) : M) = x - f x • v := by
   rw [quotientSpanSingletonEquivKer, Submodule.quotientEquivOfIsCompl_apply_mk,
-    LinearMap.projectionOnto_ker_apply hf]
+    Submodule.coe_projectionOnto_apply, Submodule.projection_ker_span_singleton_apply hf]
 
 /-- The inverse of `LinearMap.quotientSpanSingletonEquivKer` sends a vector of `ker f` to its class
 in `M ⧸ R ∙ v`. -/
