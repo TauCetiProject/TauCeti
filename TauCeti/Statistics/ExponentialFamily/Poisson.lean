@@ -56,7 +56,7 @@ variable {r : ℝ≥0} {η t : ℝ}
     (integrableExpSet_id_map_cast_poissonMeasure r)
 
 /-- Tilting a real Poisson count by `η` multiplies its rate by `exp η`. -/
-theorem exponentialFamilyMeasure_map_cast_poissonMeasure (r : ℝ≥0) (η : ℝ) :
+@[simp] theorem exponentialFamilyMeasure_map_cast_poissonMeasure (r : ℝ≥0) (η : ℝ) :
     exponentialFamilyMeasure Po(ℝ, r) id η = Po(ℝ, r * (exp η).toNNReal) := by
   rw [← map_exponentialFamilyMeasure (by fun_prop)]
   simp [exponentialFamilyMeasure_def, mul_comm _ η, poissonMeasure_tilted_mul]
