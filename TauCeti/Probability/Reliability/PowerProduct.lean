@@ -80,6 +80,14 @@ private theorem update_mem_Icc_and_eq_zero_or_eq_one [DecidableEq ι] {p : ι �
   · rw [update_of_ne hik]
     exact hS i (by simp [hik, hi])
 
+/-- On a finite type, a vector with coordinates in `{0, 1}` is the indicator vector of a
+`Finset`. -/
+private theorem exists_finset_eq_indicator_one [Finite ι] {p : ι → ℝ}
+    (h : ∀ i, p i = 0 ∨ p i = 1) : ∃ s : Finset ι, p = (s : Set ι).indicator 1 :=
+  ⟨(Set.toFinite _).toFinset, by
+    rw [Set.Finite.coe_toFinset]
+    exact Set.eq_indicator_one_of_eq_zero_or_eq_one h⟩
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The product inequality on `{0, 1}^ι`: for a system closed upwards, if `s ∩ t` works then so do
@@ -109,10 +117,7 @@ theorem rpow_reliability_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (
   induction S using Finset.induction_on with
   | empty =>
     intro p _ h01
-    obtain ⟨s, rfl⟩ : ∃ s : Finset ι, p = (s : Set ι).indicator 1 :=
-      ⟨(Set.toFinite _).toFinset, by
-        rw [Set.Finite.coe_toFinset]
-        exact Set.eq_indicator_one_of_eq_zero_or_eq_one fun i ↦ h01 i (Finset.notMem_empty i)⟩
+    obtain ⟨s, rfl⟩ := exists_finset_eq_indicator_one fun i ↦ h01 i (Finset.notMem_empty i)
     have hpow : (fun i ↦ (s : Set ι).indicator (1 : ι → ℝ) i ^ α) = (s : Set ι).indicator 1 :=
       funext fun i ↦ by
         by_cases hi : i ∈ s
@@ -158,14 +163,8 @@ theorem reliability_mul_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (F
   induction S using Finset.induction_on with
   | empty =>
     intro p q _ _ hp01 hq01
-    obtain ⟨s, rfl⟩ : ∃ s : Finset ι, p = (s : Set ι).indicator 1 :=
-      ⟨(Set.toFinite _).toFinset, by
-        rw [Set.Finite.coe_toFinset]
-        exact Set.eq_indicator_one_of_eq_zero_or_eq_one fun i ↦ hp01 i (Finset.notMem_empty i)⟩
-    obtain ⟨t, rfl⟩ : ∃ t : Finset ι, q = (t : Set ι).indicator 1 :=
-      ⟨(Set.toFinite _).toFinset, by
-        rw [Set.Finite.coe_toFinset]
-        exact Set.eq_indicator_one_of_eq_zero_or_eq_one fun i ↦ hq01 i (Finset.notMem_empty i)⟩
+    obtain ⟨s, rfl⟩ := exists_finset_eq_indicator_one fun i ↦ hp01 i (Finset.notMem_empty i)
+    obtain ⟨t, rfl⟩ := exists_finset_eq_indicator_one fun i ↦ hq01 i (Finset.notMem_empty i)
     rw [← Set.inter_indicator_one, ← Finset.coe_inter]
     exact reliability_indicator_inter_le hW s t
   | insert k S _ ih =>
