@@ -508,19 +508,45 @@ lemma coversTop_glue (hf : Sieve.ofArrows X f ∈ J S)
   · simpa only [Sieve.generate_sieve] using!
       (mem_over_iff _ _).mp (hD i (Over.mk (𝟙 (X i))))
 
+/-- To check compatibility of maps from the restrictions of a sheaf to a descent datum,
+it suffices to check the square on each slice object, using restriction along the identity
+of its underlying object to compare the two iterated pullbacks. -/
+lemma toDescentData_comm_of_app {A : Type*} [Category* A] {M : Sheaf (J.over S) A}
+    {E : (J.pseudofunctorOver A).DescentData f}
+    (e : ∀ i, ((J.pseudofunctorOver A).map (f i).op.toLoc).toFunctor.obj M ⟶ E.obj i)
+    {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
+    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
+    (h : ∀ W : Over Y, (e i₁).hom.app (op ((Over.map f₁).obj W)) ≫
+      (E.hom q f₁ f₂ hf₁ hf₂).hom.app (op W) =
+        M.obj.map (Over.homMk (𝟙 W.left) (by simp [hf₁, hf₂]) :
+          (Over.map (f i₂)).obj ((Over.map f₂).obj W) ⟶
+            (Over.map (f i₁)).obj ((Over.map f₁).obj W)).op ≫
+          (e i₂).hom.app (op ((Over.map f₂).obj W))) :
+    ((J.pseudofunctorOver A).map f₁.op.toLoc).toFunctor.map (e i₁) ≫ E.hom q f₁ f₂ hf₁ hf₂ =
+      (((J.pseudofunctorOver A).toDescentData f).obj M).hom q f₁ f₂ hf₁ hf₂ ≫
+        ((J.pseudofunctorOver A).map f₂.op.toLoc).toFunctor.map (e i₂) := by
+  apply ObjectProperty.hom_ext
+  ext W : 2
+  -- Unfold the slice pseudofunctor to recognize composition in the sheaf category.
+  erw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, NatTrans.comp_app,
+    pseudofunctorOver_toDescentData_obj_hom_hom_app f _ q f₁ f₂ hf₁ hf₂ W.unop]
+  exact h W.unop
+
 -- The shared calculation below is adapted from roed-math, TauCetiProject/TauCeti PR #48796.
 /-- The gluing morphisms of `D` carry the value at the identity of a glued section over the
 image of `W` along `f₁` to the value at the identity of its restriction to the image of `W` along
 `f₂`. -/
-lemma GlueSection.hom_app_val_id {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁)
+lemma GlueSection.hom_app_restrictEquiv {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁)
     (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) (W : Over Y)
     (s : GlueSection D ((Over.map (f i₁)).obj ((Over.map f₁).obj W))) :
-    (D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W) (s.val i₁ ((Over.map f₁).obj W) (𝟙 _) (by simp)) =
-      (s.restrict (Over.homMk (𝟙 W.left) (by simp [hf₁, hf₂]) :
-        (Over.map (f i₂)).obj ((Over.map f₂).obj W) ⟶
-          (Over.map (f i₁)).obj ((Over.map f₁).obj W))).val i₂ ((Over.map f₂).obj W)
-        (𝟙 W.left) (by simp) := by
-  rw [GlueSection.restrict_val]
+    (D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)
+        (restrictEquiv D i₁ ((Over.map f₁).obj W) s) =
+      restrictEquiv D i₂ ((Over.map f₂).obj W)
+        (s.restrict (Over.homMk (𝟙 W.left) (by simp [hf₁, hf₂]) :
+          (Over.map (f i₂)).obj ((Over.map f₂).obj W) ⟶
+            (Over.map (f i₁)).obj ((Over.map f₁).obj W))) := by
+  rw [restrictEquiv_apply, restrictEquiv_apply, GlueSection.restrict_val]
   exact (s.hom_val q f₁ f₂ hf₁ hf₂ W (𝟙 _) (by simp [hf₁])).trans (s.val_congr (by simp) _)
 
 variable (D) in
@@ -528,13 +554,10 @@ variable (D) in
 def toDescentDataGlueIso :
     ((J.pseudofunctorOver _).toDescentData f).obj ((glue J f).obj D) ≅ D :=
   DescentData.isoMk (fun i ↦ glueRestrictIso D i) (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
-    apply ObjectProperty.hom_ext
-    ext W s
-    refine (s.hom_app_val_id q f₁ f₂ hf₁ hf₂ W.unop).trans ?_
-    exact congrArg (fun z : GlueSection D ((Over.map (f i₂)).obj ((Over.map f₂).obj W.unop)) ↦
-      z.val i₂ ((Over.map f₂).obj W.unop) (𝟙 W.unop.left) (by simp))
-      (congrArg (fun k ↦ k s) (pseudofunctorOver_toDescentData_obj_hom_hom_app f
-        ((glue J f).obj D) q f₁ f₂ hf₁ hf₂ W.unop)).symm)
+    refine toDescentData_comm_of_app (E := D) (fun i ↦ (glueRestrictIso D i).hom)
+      q f₁ f₂ hf₁ hf₂ fun W ↦ ?_
+    ext s
+    exact s.hom_app_restrictEquiv q f₁ f₂ hf₁ hf₂ W)
 
 @[simp]
 lemma toDescentDataGlueIso_hom_hom (i : ι) :
