@@ -44,6 +44,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 
 * `Module.Grassmannian.ofSurjective`: the kernel of a surjection onto a finite projective module
   of constant rank `k`, as a point of `G(k, M; R)`.
+* `Module.Grassmannian.ofFinrankQuotient`: a subspace of finite codimension `k` over a field
+  gives a point of `G(k, V; K)`, even if `V` is infinite-dimensional.
 * `Module.Grassmannian.uniqueZero`: `G(0, M; R)` has unique point `⊤`.
 * `Module.Grassmannian.uniqueOfRankAtStalkEq`: for finite projective `M` of constant rank `n`,
   `G(n, M; R)` has unique point `⊥`.
@@ -235,6 +237,20 @@ end Subbundle
 section Field
 
 variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
+
+/-- A subspace with finite-dimensional quotient of dimension `k` defines a point of the
+Grassmannian of rank-`k` quotients. The ambient space may be infinite-dimensional. -/
+noncomputable def ofFinrankQuotient (W : Submodule K V) [Module.Finite K (V ⧸ W)]
+    (h : Module.finrank K (V ⧸ W) = k) : G(k, V; K) :=
+  ofSurjective W.mkQ W.mkQ_surjective fun q ↦
+    (congrFun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := V ⧸ W)) q).trans h
+
+/-- The submodule of the point defined by a finite-codimensional subspace is that subspace. -/
+@[simp]
+theorem toSubmodule_ofFinrankQuotient (W : Submodule K V) [Module.Finite K (V ⧸ W)]
+    (h : Module.finrank K (V ⧸ W) = k) :
+    (ofFinrankQuotient W h).toSubmodule = W := by
+  rw [ofFinrankQuotient, toSubmodule_ofSurjective, Submodule.ker_mkQ]
 
 /-- Over a field `K`, the quotient of a point `N ∈ G(k, V; K)` has dimension `k`. -/
 @[simp]

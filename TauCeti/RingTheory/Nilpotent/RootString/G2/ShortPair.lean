@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.ShortPair
 public import TauCeti.RingTheory.Nilpotent.BaseChangeAction
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The exponential relation for the short pair in type `G₂`
@@ -77,45 +78,12 @@ theorem integralDividedPower_mul_integralDividedPower_of_g2_short_pair
     Associative.dividedPower_mul_dividedPower_of_g2_short_pair
       hxy hxz hzy hxw hxs hys m n
 
-/-- Reindex the short-pair straightening region by the five ordered root exponents. -/
-private theorem sum_g2ShortPairIndex_diag_flip {B : Type*} [AddCommMonoid B]
-    (F : ℕ × ℕ × ℕ × ℕ × ℕ → B) (N : ℕ) :
-    ∑ p ∈ (range N ×ˢ range N).sigma (fun mn => Associative.g2ShortPairIndex mn.1 mn.2),
-        F (p.1.2 - p.2.1 - p.2.2.1 - 2 * p.2.2.2, p.2.1, p.2.2.1, p.2.2.2,
-          p.1.1 - p.2.1 - 2 * p.2.2.1 - p.2.2.2) =
-      ∑ p ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        p.1 + p.2.1 + p.2.2.1 + 2 * p.2.2.2.1 < N ∧
-          p.2.2.2.2 + p.2.1 + 2 * p.2.2.1 + p.2.2.2.1 < N, F p := by
-  refine Finset.sum_nbij'
-    (fun p => (p.1.2 - p.2.1 - p.2.2.1 - 2 * p.2.2.2, p.2.1, p.2.2.1, p.2.2.2,
-      p.1.1 - p.2.1 - 2 * p.2.2.1 - p.2.2.2))
-    (fun p => ⟨(p.2.2.2.2 + p.2.1 + 2 * p.2.2.1 + p.2.2.2.1,
-      p.1 + p.2.1 + p.2.2.1 + 2 * p.2.2.2.1), (p.2.1, p.2.2.1, p.2.2.2.1)⟩)
-    ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨m, n⟩, b, c, d⟩ hp
-    simp only [mem_sigma, mem_product, mem_range, Associative.mem_g2ShortPairIndex] at hp
-    simp only [mem_filter, mem_product, mem_range]
-    omega
-  · rintro ⟨a, b, c, d, q⟩ hp
-    simp only [mem_filter, mem_product, mem_range] at hp
-    simp only [mem_sigma, mem_product, mem_range, Associative.mem_g2ShortPairIndex]
-    omega
-  · rintro ⟨⟨m, n⟩, b, c, d⟩ hp
-    have hp' : b + c + 2 * d ≤ n ∧ b + 2 * c + d ≤ m :=
-      Associative.mem_g2ShortPairIndex.mp (mem_sigma.mp hp).2
-    have hn : n - b - c - 2 * d + b + c + 2 * d = n := by omega
-    have hm : m - b - 2 * c - d + b + 2 * c + d = m := by omega
-    simp [hn, hm]
-  · rintro ⟨a, b, c, d, q⟩ _
-    have hn : a + b + c + 2 * d - b - c - 2 * d = a := by omega
-    have hm : q + b + 2 * c + d - b - 2 * c - d = q := by omega
-    simp [hn, hm]
-  · rintro ⟨⟨m, n⟩, b, c, d⟩ _
-    rfl
-
-/-- The finite generating-function identity for the short-pair straightening rule. -/
-private theorem sum_smul_mul_sum_smul_of_g2ShortPair {R : Type*} [CommRing R]
-    {B : Type*} [Ring B] [Algebra R B] (Dx Dy Dz Dw Ds : ℕ → B) (N : ℕ)
+/-- The finite generating-function identity for the `g2ShortPairIndex` straightening rule.
+The coefficients `2^b 3^(c+d)` become the factors `2, 3, 3` in the three middle parameters. -/
+private theorem sum_smul_mul_sum_smul_of_g2ShortPair {R : Type*} [CommSemiring R]
+    {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
+    [IsScalarTower R B B] [SMulCommClass R B B]
+    (Dx Dy Dz Dw Ds : ℕ → B) (N : ℕ)
     (hno : ∀ m n, Dx m * Dy n = ∑ p ∈ Associative.g2ShortPairIndex m n,
       ((2 : ℕ) ^ p.1 * 3 ^ (p.2.1 + p.2.2)) •
         (Dy (n - p.1 - p.2.1 - 2 * p.2.2) * Dz p.1 * Dw p.2.1 * Ds p.2.2 *
@@ -128,50 +96,22 @@ private theorem sum_smul_mul_sum_smul_of_g2ShortPair {R : Type*} [CommRing R]
         (∑ c ∈ range N, (3 * t ^ 2 * u) ^ c • Dw c) *
         (∑ d ∈ range N, (3 * t * u ^ 2) ^ d • Ds d) *
         (∑ q ∈ range N, t ^ q • Dx q) := by
-  classical
-  let G : ℕ × ℕ × ℕ × ℕ × ℕ → B := fun p =>
-    (u ^ p.1 * (2 * t * u) ^ p.2.1 * (3 * t ^ 2 * u) ^ p.2.2.1 *
-      (3 * t * u ^ 2) ^ p.2.2.2.1 * t ^ p.2.2.2.2) •
-      (Dy p.1 * Dz p.2.1 * Dw p.2.2.1 * Ds p.2.2.2.1 * Dx p.2.2.2.2)
-  -- Expand the ordered product over the full box of exponents.
-  have hbox : ∑ p ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N, G p =
-      (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (2 * t * u) ^ b • Dz b) *
-        (∑ c ∈ range N, (3 * t ^ 2 * u) ^ c • Dw c) *
-        (∑ d ∈ range N, (3 * t * u ^ 2) ^ d • Ds d) *
-        (∑ q ∈ range N, t ^ q • Dx q) := by
-    simp only [mul_assoc]
-    simp only [sum_mul_sum]
-    simp only [G, sum_product, mul_sum, smul_mul_smul_comm, mul_assoc]
-  -- Expand the original product and reindex its straightened terms.
-  have hsrc : ∑ p ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.g2ShortPairIndex mn.1 mn.2),
-        (t ^ p.1.1 * u ^ p.1.2) • (((2 : ℕ) ^ p.2.1 * 3 ^ (p.2.2.1 + p.2.2.2)) •
-          (Dy (p.1.2 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) * Dz p.2.1 * Dw p.2.2.1 *
-            Ds p.2.2.2 * Dx (p.1.1 - p.2.1 - 2 * p.2.2.1 - p.2.2.2))) =
-      (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) := by
-    rw [sum_sigma, sum_mul_sum]
-    simp only [sum_product, smul_mul_smul_comm, hno, smul_sum]
-  rw [← hsrc, ← hbox]
-  trans ∑ p ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-      p.1 + p.2.1 + p.2.2.1 + 2 * p.2.2.2.1 < N ∧
-        p.2.2.2.2 + p.2.1 + 2 * p.2.2.1 + p.2.2.2.1 < N, G p
-  · rw [← sum_g2ShortPairIndex_diag_flip G N]
-    refine sum_congr rfl ?_
-    rintro ⟨⟨m, n⟩, b, c, d⟩ hp
-    simp only [mem_sigma, mem_product, mem_range, Associative.mem_g2ShortPairIndex] at hp
-    obtain ⟨a, rfl⟩ : ∃ a, n = a + (b + c + 2 * d) := ⟨n - b - c - 2 * d, by omega⟩
-    obtain ⟨q, rfl⟩ : ∃ q, m = q + (b + 2 * c + d) := ⟨m - b - 2 * c - d, by omega⟩
-    have hn : a + (b + c + 2 * d) - b - c - 2 * d = a := by omega
-    have hm : q + (b + 2 * c + d) - b - 2 * c - d = q := by omega
-    simp only [G, hn, hm, ← Nat.cast_smul_eq_nsmul R, smul_smul]
-    congr 1
+  rw [sum_mul_sum]
+  simp only [smul_mul_smul_comm, hno, smul_sum]
+  rw [sum_range_weighted_diag_flip_of_eq_zero (range N ×ˢ range N ×ˢ range N)
+    (fun ⟨b, c, d⟩ => b + 2 * c + d) (fun ⟨b, c, d⟩ => b + c + 2 * d)]
+  · conv_rhs => simp only [sum_mul_sum, ← sum_product']
+    simp only [sum_product, smul_mul_smul_comm, Nat.sub_sub, Nat.add_sub_cancel]
+    simp only [← Nat.cast_smul_eq_nsmul R, smul_smul]
     push_cast
     simp only [mul_pow, pow_add, pow_mul]
-    ring
-  · -- Outside the reindexed slice one factor is zero by the truncation hypothesis.
-    exact sum_filter_of_ne fun p _ hne => by
-      by_contra h
-      exact hne (by simp [G, hzero p.1 p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2 (by omega)])
+    simp only [mul_assoc, mul_left_comm, mul_comm]
+  · rintro m hm n hn ⟨b, c, d⟩
+    simp only [Associative.mem_g2ShortPairIndex, mem_product, mem_range]
+    omega
+  · rintro a _ ⟨b, c, d⟩ _ q _ h
+    dsimp only at h
+    simp only [Nat.sub_sub, Nat.add_sub_cancel, hzero a b c d q (by omega), smul_zero]
 
 section Exponential
 
