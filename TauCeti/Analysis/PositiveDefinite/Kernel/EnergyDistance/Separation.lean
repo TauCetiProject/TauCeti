@@ -78,7 +78,8 @@ private theorem integrableOn_and_integral_gaussianMixtureWeight {s : ℝ} (hs : 
   exact ⟨hi, he⟩
 
 /-- **Gaussian mixture representation of a mean.** For a nonnegative integrable function `g`, the
-averages `∫ u⁻² (1 - exp (-(g u)²)) dρ` are integrable over `u > 0`, with integral `C * ∫ g dρ`. -/
+averages `∫ u⁻² (1 - exp (-(g(z) u)²)) dρ(z)` are integrable over `u > 0`, with integral
+`C * ∫ g dρ`. -/
 private theorem integrableOn_and_integral_integral_gaussianMixtureWeight {Z : Type*}
     [MeasurableSpace Z] {ρ : Measure Z} [SFinite ρ] {g : Z → ℝ} (hg : Integrable g ρ)
     (hg0 : ∀ z, 0 ≤ g z) :
