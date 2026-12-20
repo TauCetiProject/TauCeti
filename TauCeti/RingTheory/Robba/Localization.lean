@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Robba.Amice.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Inverting a small constant in integral Laurent series
@@ -23,46 +22,11 @@ public section
 
 namespace TauCeti
 
-open IsConvolutionRing Filter Topology
+open IsConvolutionRing
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
-/-- A Laurent family has bounded coefficients exactly when one power of a fixed
-nonzero small scalar brings all its coefficients into the closed unit ball. -/
-theorem IsConvolutionRing.bddAbove_iff_exists_mul_pow_mem_integral
-    {S : Submodule K (ℤ → K)} [IsConvolutionRing S] {π : K} (hπ : π ≠ 0)
-    (hlt : ‖π‖ < 1) (f : S) :
-    BddAbove (Set.range fun n ↦ ‖(f : ℤ → K) n‖) ↔ ∃ m : ℕ, f * monomial 0 π ^ m ∈ integral S := by
-  simp only [monomial_zero_left, ← map_pow, mul_comm f, ← Algebra.smul_def]
-  simp only [mem_integral, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, norm_pow]
-  constructor
-  · rintro ⟨C, hC⟩
-    have ht := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg π) hlt).mul_const C
-    obtain ⟨m, hm⟩ := (ht.eventually (gt_mem_nhds (by simp : 0 * C < 1))).exists
-    exact ⟨m, fun n ↦ (mul_le_mul_of_nonneg_left (hC (Set.mem_range_self n))
-      (by positivity)).trans hm.le⟩
-  · rintro ⟨m, hm⟩
-    refine ⟨1 / ‖π‖ ^ m, Set.forall_mem_range.mpr fun n ↦ ?_⟩
-    rw [le_div_iff₀ (pow_pos (norm_pos_iff.mpr hπ) m), mul_comm]
-    exact hm n
-
 namespace RobbaRing
-
-section Inclusion
-
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] [NormOneClass R]
-
-/-- The integral Robba ring acts on the bounded Robba ring by the natural inclusion. -/
-noncomputable instance : Algebra (integral (robbaCoeff R)) (bounded R) :=
-  (Subring.inclusion integral_le_bounded).toAlgebra
-
-/-- The inclusion into the bounded ring preserves the underlying Robba series. -/
-@[simp]
-theorem coe_algebraMap_integral (x : integral (robbaCoeff R)) :
-    (algebraMap (integral (robbaCoeff R)) (bounded R) x : RobbaRing R) = x.val :=
-  (rfl)
-
-end Inclusion
 
 variable [CompleteSpace K]
 
