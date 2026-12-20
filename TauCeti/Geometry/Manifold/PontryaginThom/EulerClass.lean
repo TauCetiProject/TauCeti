@@ -48,7 +48,10 @@ image of the zero cycle: there are fundamental classes `[S i]` of the cores with
 `[B] ⌢ e(E) = ∑ i, m i • (f i)_*[S i]`
 
 (`TauCeti.VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul`),
-in the integral coefficients `ULift ℤ` of Euler classes and fundamental classes.
+in the integral coefficients `ULift ℤ` of Euler classes and fundamental classes. The underlying
+statement about the Thom classes of the tubes holds for any integer weights `w i`:
+`[B] ⌢ ∑ i, w i • c i^* θ = ∑ i, w i • (f i)_*[S i]`
+(`TauCeti.exists_isFundamentalClass_singularCap_sum_zsmul_pontryaginThomCollapse`).
 
 **The orientations of the zero cycle.** The fundamental classes `[S i]` are those that `[B]`
 induces by the convention "core followed by fibre", the fibre `ℂ` of each tube carrying its complex
@@ -107,6 +110,9 @@ of the tube is the identity at the core
 * `TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`: the Euler class
   of a plane bundle is the sum, with the orders of vanishing of a section, of the classes pulled
   back by the collapses of framed tubes around the components of its zero set.
+* `TauCeti.exists_isFundamentalClass_singularCap_sum_zsmul_pontryaginThomCollapse`: a fundamental
+  class of `B` caps a sum of the Thom classes of framed tubes, with integer weights, to the cycle of
+  their cores with the same weights.
 * `TauCeti.VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul`:
   a fundamental class of `B` caps the Euler class to the zero cycle `∑ i, m i • (f i)_*[S i]`, for
   the fundamental classes `[S i]` of the cores that it induces by the convention "core followed by
@@ -286,8 +292,8 @@ private theorem singularKronecker_coefficientChange_eq_one
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- Reading a class of `(ℂ⁺, ℂ⁺ ∖ 0)` in the integral coefficients `ULift ℤ` commutes with the
 weighted sum of its pull-backs along the collapses of framed tubes. -/
-private theorem sum_nsmul_singularCohomologyMap_coefficientChange
-    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ)
+private theorem sum_zsmul_singularCohomologyMap_coefficientChange
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℤ)
     (t : (onePointThomPair ℂ).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2) :
     ∑ i, m i • TopCat.singularCohomologyMap
@@ -303,7 +309,7 @@ private theorem sum_nsmul_singularCohomologyMap_coefficientChange
           (∑ i, m i • TopCat.singularCohomologyMap
             (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
             ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 t))) := by
-  simp only [map_sum, map_nsmul]
+  simp only [map_sum, map_zsmul]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg (m i • ·) ?_
   set c := TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)
   -- Changing the cochain values commutes with the pull-back along the collapse `c`.
@@ -345,8 +351,8 @@ attribute [local instance 1100] ModuleCat.instLinear in
 coefficients `ULift ℤ`. If capping a class `z ∈ H_n(B; ℤ)` with the pull-back `c i^* t` along the
 collapse of each tube gives `(f i)_* x i`, then capping `z` with `∑ i, m i • c i^* θ` gives
 `∑ i, m i • (f i)_* x i`. -/
-private theorem singularCap_sum_nsmul_eq_of_singularCap_eq
-    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ) {d : ℕ}
+private theorem singularCap_sum_zsmul_eq_of_singularCap_eq
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℤ) {d : ℕ}
     (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (1 + d + 1)).obj
       (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of B))
     (t : (onePointThomPair ℂ).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
@@ -385,7 +391,7 @@ private theorem singularCap_sum_nsmul_eq_of_singularCap_eq
     2 d (1 + d + 1) (by omega) (∑ i, m i • TopCat.singularCohomologyMap
       (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
       ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 t))
-  rw [sum_nsmul_singularCohomologyMap_coefficientChange h m t, hc,
+  rw [sum_zsmul_singularCohomologyMap_coefficientChange h m t, hc,
     CategoryTheory.Functor.map_id, NatTrans.id_app, Category.comp_id, ConcreteCategory.comp_apply]
   -- Capping the fixed class is additive in the cohomology class.
   have hadd := fun α ↦ (TopCat.singularCapAddHom_apply ℤ
@@ -395,7 +401,7 @@ private theorem singularCap_sum_nsmul_eq_of_singularCap_eq
       (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv).app (TopCat.of B) z) α).symm
   rw [hadd, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_nsmul, TopCat.singularCapAddHom_apply]
+  rw [map_zsmul, TopCat.singularCapAddHom_apply]
   exact congrArg (m i • ·) (hx i)
 
 attribute [local instance 1100] ModuleCat.instLinear in
@@ -411,9 +417,9 @@ It is stated for every presentation `L` of the `ℤ`-linear structure of `Module
 formula
 `TauCeti.IsFramedTube.exists_isFundamentalClass_singularHomologyToLocalHomology_eq_and_singularCap`
 is stated with `ModuleCat.instLinear`, Euler classes with the synthesized structure. -/
-private theorem exists_singularKronecker_eq_one_and_singularCap_sum_nsmul
+private theorem exists_singularKronecker_eq_one_and_singularCap_sum_zsmul
     (L : Linear ℤ (ModuleCat.{0} ℤ)) [MonoidalLinear ℤ (ModuleCat.{0} ℤ)]
-    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ) {d n : ℕ} (hn : 2 + d = n)
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℤ) {d n : ℕ} (hn : 2 + d = n)
     {z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
       (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of B)} (hz : IsFundamentalClass z) :
     ∃ θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
@@ -458,9 +464,59 @@ private theorem exists_singularKronecker_eq_one_and_singularCap_sum_nsmul
         complexUnitLocalOrientation = 1 :=
     ht
   refine ⟨_, singularKronecker_coefficientChange_eq_one t ht, x, fun i ↦ (hx i).1,
-    fun i ↦ (hx i).2.1, singularCap_sum_nsmul_eq_of_singularCap_eq h m z t x fun i ↦ ?_⟩
+    fun i ↦ (hx i).2.1, singularCap_sum_zsmul_eq_of_singularCap_eq h m z t x fun i ↦ ?_⟩
   -- The sign `(-1) ^ (2 d)` of the convention "core followed by fibre" is `1`.
   rw [(hx i).2.2, ht', mul_one, Even.neg_one_pow (n := (1 + 1) * d) ⟨d, by ring⟩, one_smul]
+
+attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
+/-- **A fundamental class caps a weighted sum of Thom classes of framed tubes to the weighted sum
+of the cores.** Let `τ i` be framed tubes around compact cores `f i` with Pontryagin–Thom collapses
+`c i`, let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)`
+selected by the complex orientation, and let `w i` be integers. There are fundamental classes
+`[S i] ∈ H_d(S i; ℤ)`, `2 + d = n`, such that capping a fundamental class `[B] ∈ H_n(B; ℤ)` with
+`∑ i, w i • c i^* θ` gives
+
+`[B] ⌢ ∑ i, w i • c i^* θ = ∑ i, w i • (f i)_*[S i]`.
+
+The fundamental classes of the cores are those that `[B]` induces by the convention "core followed
+by fibre", the fibre `ℂ` of each tube carrying its complex orientation: at every point `x` of
+`S i`, the local class of `[B]` at `f i x` is the image under the tube of the local class of
+`[S i]` at `x` times the complex local orientation `TauCeti.complexUnitLocalOrientation`. The
+coefficients and the cap product are those of
+`TauCeti.VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul`. -/
+theorem _root_.TauCeti.exists_isFundamentalClass_singularCap_sum_zsmul_pontryaginThomCollapse
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (w : ι → ℤ)
+    {θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hθ : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
+      Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
+    {d n : ℕ} (hn : 2 + d = n)
+    {z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of B)} (hz : IsFundamentalClass z) :
+    ∃ x : ∀ i, ((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of (S i)),
+      (∀ i, IsFundamentalClass (x i)) ∧
+      (∀ i (s : S i), singularHomologyToLocalHomology
+          (𝟙_ (ModuleCat.{0} ℤ) ⊗ ModuleCat.of ℤ (ULift.{0} ℤ)) (f i s) n
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
+            (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv).app (TopCat.of B) z) =
+        ((h i).localCross (ModuleCat.of ℤ (ULift.{0} ℤ)) s d 2 n (by omega)).hom
+          (singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) s d (x i) ⊗ₜ
+            complexUnitLocalOrientation)) ∧
+        ((TopCat.of B).singularCap ℤ (ρ_ _).inv (ρ_ _).hom 2 d n hn
+            (∑ i, w i • TopCat.singularCohomologyMap
+              (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
+              ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ))) z =
+          ∑ i, w i • (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
+            (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (h i).continuous⟩))
+              (x i) := by
+  obtain ⟨θ', hθ', hcap⟩ :=
+    exists_singularKronecker_eq_one_and_singularCap_sum_zsmul Linear.preadditiveIntLinear h w hn hz
+  -- The class `θ` is determined by its restriction to `(ℂ, ℂ ∖ {0})`, by excision onto the finite
+  -- part of `ℂ⁺`.
+  obtain rfl : θ' = θ := singularCohomologyMap_onePointThomPairIncl_injective ℂ 2
+    (((Orientation.eq_localCohomologyClass_iff _ _ _).2 hθ').trans hθ.symm)
+  exact hcap
 
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **The cap formula for the Thom classes of framed tubes, for oriented cores.** There is a class
@@ -472,11 +528,11 @@ class of `y i` times the complex local orientation of the fibre. Then `z` caps
 `∑ i, m i • c i^* θ` to `∑ i, m i • (f i)_* y i`.
 
 It is stated for every presentation `L` of the `ℤ`-linear structure of `ModuleCat ℤ`, as
-`exists_singularKronecker_eq_one_and_singularCap_sum_nsmul` is. -/
+`exists_singularKronecker_eq_one_and_singularCap_sum_zsmul` is. -/
 private theorem
-    exists_singularKronecker_eq_one_and_singularCap_sum_nsmul_of_singularHomologyToLocalHomology_eq
+    exists_singularKronecker_eq_one_and_singularCap_sum_zsmul_of_singularHomologyToLocalHomology_eq
     (L : Linear ℤ (ModuleCat.{0} ℤ)) [MonoidalLinear ℤ (ModuleCat.{0} ℤ)]
-    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ) {F : ι → Type}
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℤ) {F : ι → Type}
     [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)] [∀ i, FiniteDimensional ℝ (F i)]
     [∀ i, ChartedSpace (F i) (S i)] {d n : ℕ} (hF : ∀ i, Module.finrank ℝ (F i) = d)
     (hn : 2 + d = n)
@@ -507,14 +563,14 @@ private theorem
   obtain rfl : n = 1 + d + 1 := by omega
   obtain ⟨t, ht⟩ := exists_singularKronecker_onePointThomPairIncl_eq_one (V := ℂ) (k := ℤ)
     Complex.finrank_real_complex span_complexUnitLocalOrientation
-  -- As in `exists_singularKronecker_eq_one_and_singularCap_sum_nsmul`, `ht` restates at degree
+  -- As in `exists_singularKronecker_eq_one_and_singularCap_sum_zsmul`, `ht` restates at degree
   -- `1 + 1` by `rfl`.
   have ht' : (TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularKronecker ℤ (1 + 1)
       (TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) (1 + 1) t)
         complexUnitLocalOrientation = 1 :=
     ht
   refine ⟨_, singularKronecker_coefficientChange_eq_one t ht,
-    singularCap_sum_nsmul_eq_of_singularCap_eq h m z t y fun i ↦ ?_⟩
+    singularCap_sum_zsmul_eq_of_singularCap_eq h m z t y fun i ↦ ?_⟩
   -- The cap formula in the convention "core followed by fibre", whose sign `(-1) ^ (2 d)` is `1`.
   rw [(h i).singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq
       (ModuleCat.of ℤ (ULift.{0} ℤ)) Complex.finrank_real_complex (hF i)
@@ -577,8 +633,9 @@ theorem exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul
           ∑ i, m i • (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
             (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (h i).continuous⟩))
               (x i) := by
-  obtain ⟨θ, hθ, x, hx, hloc, hcap⟩ :=
-    exists_singularKronecker_eq_one_and_singularCap_sum_nsmul Linear.preadditiveIntLinear h m hn hz
+  obtain ⟨θ, hθ, x, hx, hloc, hcap⟩ := exists_singularKronecker_eq_one_and_singularCap_sum_zsmul
+    Linear.preadditiveIntLinear h (fun i ↦ (m i : ℤ)) hn hz
+  simp only [natCast_zsmul] at hcap
   refine ⟨x, hx, hloc, ?_⟩
   rw [o.eulerClass_eq_sum_nsmul_pontryaginThomCollapse hs h hZd hZ hW hZW hWZ e hWe ho u g hu
     hg m hsug hgτ θ ((Orientation.eq_localCohomologyClass_iff _ _ _).2 hθ), hcap]
@@ -632,8 +689,9 @@ theorem singularCap_eulerClass_eq_sum_nsmul_of_singularHomologyToLocalHomology_e
       ∑ i, m i • (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
         (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (h i).continuous⟩)) (y i) := by
   obtain ⟨θ, hθ, hcap⟩ :=
-    exists_singularKronecker_eq_one_and_singularCap_sum_nsmul_of_singularHomologyToLocalHomology_eq
-      Linear.preadditiveIntLinear h m hF hn z y hy
+    exists_singularKronecker_eq_one_and_singularCap_sum_zsmul_of_singularHomologyToLocalHomology_eq
+      Linear.preadditiveIntLinear h (fun i ↦ (m i : ℤ)) hF hn z y hy
+  simp only [natCast_zsmul] at hcap
   rw [o.eulerClass_eq_sum_nsmul_pontryaginThomCollapse hs h hZd hZ hW hZW hWZ e hWe ho u g hu
     hg m hsug hgτ θ ((Orientation.eq_localCohomologyClass_iff _ _ _).2 hθ), hcap]
 

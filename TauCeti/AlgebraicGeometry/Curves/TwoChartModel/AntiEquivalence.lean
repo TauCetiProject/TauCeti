@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Category
+public import TauCeti.AlgebraicGeometry.Curves.Projectivity
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
-public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding
 import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!

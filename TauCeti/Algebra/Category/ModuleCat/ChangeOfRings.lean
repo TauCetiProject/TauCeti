@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -19,6 +20,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Change of rings
@@ -428,6 +430,25 @@ instance free_extendScalars_obj (M : ModuleCat.{w} R) [Module.Free R M] :
   let _ : Algebra R S := f.toAlgebra
   exact Module.Free.of_equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
 
+/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] (p : PrimeSpectrum S) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
+      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
+  let := f.toAlgebra
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv
+    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
+      (Module.rankAtStalk_baseChange p)
+
+/-- Extension of scalars preserves equality of local rank functions. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] [Module.Finite R N] [Module.Flat R N]
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
+      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
+  ext p
+  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
+
 end FiniteProjective
 
 section Flat
@@ -739,29 +760,17 @@ scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
 noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
     (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
     (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
-  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
-  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`.
   letI := f.toAlgebra
-  let σR : S →ₛₗ[σ] S :=
-    { toFun := σ'
-      map_add' := map_add σ'
-      map_smul' r s := by
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
-        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
-  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
-    { TensorProduct.map σR g with
-      map_smul' s x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul t m => simp [σR, TensorProduct.smul_tmul']
-        | add x y hx hy => simp_all }
-  φ
+  LinearMap.baseChangeₛₗ (A := S) (B := S) (τ := σ') g fun r ↦ RingHom.congr_fun h r
 
 variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
     ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
-  (rfl)
+  letI := f.toAlgebra
+  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S) (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :
