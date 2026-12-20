@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Relatio
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
 import TauCeti.Algebra.CharP.Quotient
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame
@@ -152,14 +153,9 @@ theorem explicitRes1_inertiaGroup_eq_zero_iff_evalCoinvariants_eq_zero {M : Type
     rw [inertiaGroup_eq_map_inertiaSubgroup Q]
     exact hgen.mem_inertia
   have hopen : ∀ y : M, ∀ᶠ g : Field.absoluteGaloisGroup E in 𝓝 1,
-      g ∈ inertiaGroup E Q → g • y = y := fun y ↦ by
-    have hcont : Continuous (fun g : Field.absoluteGaloisGroup E ↦ g • y) :=
-      continuous_id.smul continuous_const
-    have hnhds : {g : Field.absoluteGaloisGroup E | g • y = y} ∈
-        𝓝 (1 : Field.absoluteGaloisGroup E) :=
-      (hcont.isOpen_preimage {y} (isOpen_discrete {y})).mem_nhds (one_smul _ y)
-    filter_upwards [hnhds] with g hg _
-    exact hg
+      g ∈ inertiaGroup E Q → g • y = y := fun y ↦
+    Filter.Eventually.mono ((stabilizer_isOpen (Field.absoluteGaloisGroup E) y).mem_nhds
+      (MulAction.stabilizer _ y).one_mem) fun _ hg _ ↦ hg
   refine (inertiaGroup E Q).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero hγI
     fun z _ hzγ g hg ↦ ?_
   have hzprop := mem_Z1_iff.mp z.property
@@ -272,7 +268,7 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
   rcases hv with rfl | rfl
   · exact ⟨true, Q, inferInstance, inferInstance, hgen, fun x ↦
       evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_at_place hgen hM (hI Q) x⟩
-  · set cO := c.integralClosureRingEquiv
+  · set cO := c.integralClosureRingEquiv E
     set Q' := Q.map cO.toRingHom
     have hQ'prime : Q'.IsPrime := Ideal.map_isPrime_of_equiv cO
     have hQ'over : Q'.LiesOver P.conjPlace.asIdeal := by
@@ -283,7 +279,7 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
     have hAQ' : Q'.valuationSubringAtPrime (AlgebraicClosure E) =
         c • Q.valuationSubringAtPrime (AlgebraicClosure E) :=
       (Ideal.isCenteredAt_valuationSubringAtPrime.ringEquiv_smul (c := c) (τ := cO)
-        (fun x ↦ (c.coe_integralClosureRingEquiv x).symm)).eq_valuationSubringAtPrime.symm
+        (fun x ↦ (c.coe_integralClosureRingEquiv E x).symm)).eq_valuationSubringAtPrime.symm
     have hgen' : (Q'.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt P.conjPlace
         ((complexConj E).toRingEquiv.algAutCongr c hc γ) := by
       rw [hAQ']

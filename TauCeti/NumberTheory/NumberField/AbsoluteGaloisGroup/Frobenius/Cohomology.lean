@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-public import TauCeti.NumberTheory.NumberField.IntegralClosure
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
 
@@ -30,11 +29,6 @@ This file establishes the class-level continuous `H¹` criteria for `I_Q` and `D
   `TauCeti.GaloisRep.explicitRes1_decompositionGroup_eq_zero_iff_of_under_eq`: for a perfect field
   `E`, vanishing of the restriction of `x ∈ H¹(G_E, M)` to `I_Q` or `D_Q` depends only on the
   underlying prime `Q.under (𝓞 E)`.
-* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.algAutCongr`: an arithmetic Frobenius at `Q`
-  transports along a ring automorphism `c` of `E^alg` restricting to `τ : E ≃+* E` to an arithmetic
-  Frobenius at `Q.map c.integralClosureRingEquiv.toRingHom`.
-* `TauCeti.GaloisRep.dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime`: the image of an
-  arithmetic Frobenius `φ` at `Q` topologically generates the quotient `D_Q ⧸ I_Q`.
 * `TauCeti.GaloisRep.existsUnique_explicitInfl1_eq_explicitRes1_decompositionGroup`: for any `T1`
   `G_E`-module `M` and any class `x ∈ H¹(G_E, M)` unramified at `Q`, the restriction of `x` to
   `D_Q` descends uniquely along inflation to a class `y ∈ H¹(D_Q ⧸ I_Q, M^{I_Q})`, and vanishes
@@ -91,86 +85,8 @@ end Independence
 
 section FrobeniusCriteria
 
-variable {E : Type*} [Field E]
-
-/-- **Arithmetic Frobenius transports along a ring automorphism.** Let `c` be a ring automorphism of
-`E^alg` restricting to `τ : E ≃+* E`, `Q` an ideal of `integralClosure (𝓞 E) E^alg`, and `Q'` the
-image of `Q` under `c`. Then `τ.algAutCongr c hc φ` is an arithmetic Frobenius at `Q'` whenever
-`φ` is an arithmetic Frobenius at `Q`. -/
-theorem IsArithFrobAtIntegralPrime.algAutCongr
-    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
-    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
-      algebraMap E (AlgebraicClosure E) (τ x))
-    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
-    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
-    IsArithFrobAtIntegralPrime (τ.algAutCongr c hc φ)
-      (Q.map c.integralClosureRingEquiv.toRingHom) := by
-  set cO := c.integralClosureRingEquiv
-  set Q' := Q.map cO.toRingHom
-  have hcard : Nat.card (𝓞 E ⧸ Q'.under (𝓞 E)) = Nat.card (𝓞 E ⧸ Q.under (𝓞 E)) := by
-    rw [RingEquiv.under_map_integralClosureRingEquiv hc Q]
-    exact Nat.card_congr
-      (Ideal.quotientEquiv (Q.under (𝓞 E)) _ (RingOfIntegers.mapRingEquiv τ) rfl).symm.toEquiv
-  let φe : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E := φ
-  intro y
-  obtain ⟨x, rfl⟩ := cO.surjective y
-  have hsmul : MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
-      (τ.algAutCongr c hc φe) (cO x) = cO (MulSemiringAction.toAlgHom (𝓞 E)
-        (integralClosure (𝓞 E) (AlgebraicClosure E)) φe x) := by
-    apply Subtype.ext
-    simp only [cO, MulSemiringAction.toAlgHom_apply, integralClosure.coe_smul, AlgEquiv.smul_def,
-      RingEquiv.coe_integralClosureRingEquiv]
-    exact (τ.semiconj_algAutCongr c hc φe x.val).symm
-  rw [hcard]
-  have hmem : cO (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
-      φe x - x ^ Nat.card (𝓞 E ⧸ Q.under (𝓞 E))) ∈ Q' :=
-    Ideal.mem_map_of_mem cO.toRingHom (hφ x)
-  rw [map_sub, map_pow, ← hsmul] at hmem
-  exact hmem
-
-/-- **The image of an arithmetic Frobenius topologically generates `D_Q ⧸ I_Q`.** -/
-theorem dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime
-    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
-    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
-    Dense (Subgroup.zpowers
-      (QuotientGroup.mk (s := (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))
-        ⟨φ, hφ.mem_stabilizer⟩) :
-      Set (decompositionGroup E Q ⧸ (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))) := by
-  set D := decompositionGroup E Q
-  set I := (inertiaGroup E Q).subgroupOf D
-  set φD : D := ⟨φ, hφ.mem_stabilizer⟩
-  intro q
-  obtain ⟨d, rfl⟩ := QuotientGroup.mk_surjective q
-  have hd : (d : Field.absoluteGaloisGroup E) ∈
-      ((Subgroup.zpowers φ).topologicalClosure : Set (Field.absoluteGaloisGroup E)) *
-        (inertiaGroup E Q : Set (Field.absoluteGaloisGroup E)) := by
-    rw [topologicalClosure_zpowers_mul_inertiaGroup_eq_decompositionGroup hφ]
-    exact d.property
-  obtain ⟨s, hs, i, hi, hsi⟩ := hd
-  have hiD : i ∈ D := Ideal.inertia_le_stabilizer Q hi
-  have hsD : s ∈ D := by
-    have : s = (d : Field.absoluteGaloisGroup E) * i⁻¹ := by rw [← hsi, mul_inv_cancel_right]
-    rw [this]
-    exact mul_mem d.property (inv_mem hiD)
-  have hs_cl : (⟨s, hsD⟩ : D) ∈ closure (Subgroup.zpowers φD : Set D) := by
-    rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage]
-    refine closure_mono ?_ (Subgroup.topologicalClosure_coe (s := Subgroup.zpowers φ) ▸ hs)
-    rintro _ ⟨n, rfl⟩
-    exact ⟨φD ^ n, ⟨n, rfl⟩, rfl⟩
-  have hmk : QuotientGroup.mk (s := I) ⟨s, hsD⟩ = QuotientGroup.mk (s := I) d := by
-    rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, ← hsi,
-      inv_mul_cancel_left]
-    exact hi
-  have himg_mk : QuotientGroup.mk (s := I) '' (Subgroup.zpowers φD : Set D) ⊆
-      (Subgroup.zpowers (QuotientGroup.mk (s := I) φD) : Set (D ⧸ I)) := by
-    rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
-    exact ⟨n, by rw [QuotientGroup.mk_zpow]⟩
-  rw [← hmk]
-  exact closure_mono himg_mk
-    (image_closure_subset_closure_image QuotientGroup.continuous_mk ⟨⟨s, hsD⟩, hs_cl, rfl⟩)
-
-variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [T1Space M]
-  [DistribMulAction (Field.absoluteGaloisGroup E) M]
+variable {E : Type*} [Field E] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [T1Space M] [DistribMulAction (Field.absoluteGaloisGroup E) M]
   [ContinuousSMul (Field.absoluteGaloisGroup E) M]
 
 /-- **Inflation-restriction Frobenius criterion for vanishing on `D_Q`.** Let `M` be a `T1`

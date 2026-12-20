@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.NumberTheory.NumberField.Basic
-public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.RingTheory.Frobenius
 public import TauCeti.RingTheory.Ideal.WildInertia
 

@@ -630,8 +630,7 @@ theorem wildInertiaSubgroup_smul_eq_self {M : Type*} [MulAction (Field.absoluteG
     ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.mpr hm).pow_left k
   obtain ⟨a, b, hab⟩ :=
     TauCeti.exists_zpow_mul_zpow_eq_of_coprime (G := Field.absoluteGaloisGroup K) hcop
-  change g ∈ MulAction.stabilizer (Field.absoluteGaloisGroup K) x
-  rw [← hab g]
+  rw [← MulAction.mem_stabilizer_iff, ← hab g]
   exact mul_mem (zpow_mem hpk a) (zpow_mem hm_mem b)
 
 /-- **Wild inertia is the pro-`p` Sylow subgroup of inertia**: `P_K`, viewed as a subgroup of the

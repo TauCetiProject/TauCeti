@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.ClassNumber.AdmissibleAbs
 public import Mathlib.NumberTheory.ClassNumber.Finite
 public import Mathlib.NumberTheory.NumberField.ClassNumber
@@ -50,10 +49,6 @@ invariants are `𝓞 K`.
   `NumberField.isInvariant_integralClosure` : for an algebraic extension `L`, the integral closure
   has fraction field `L`, is a Prüfer domain, and has invariants `𝓞 K` under a group with fixed
   field `K`.
-* `RingEquiv.map_mem_integralClosure`, `RingEquiv.integralClosureRingEquiv` and
-  `RingEquiv.under_map_integralClosureRingEquiv` : a ring automorphism of `E^alg` preserves
-  `integralClosure (𝓞 E) E^alg`, restricts to a ring automorphism of it, and transports prime
-  contractions along `RingOfIntegers.mapRingEquiv`.
 
 ## References
 
@@ -156,87 +151,5 @@ instance NumberField.preValuationRing_atPrime_integralClosure (Q : Ideal (integr
   IsIntegralClosure.preValuationRing_atPrime (𝓞 K) K L Q
 
 end Algebraic
-
-section RingEquiv
-
-/-- A ring automorphism of `E^alg` preserves membership in `integralClosure (𝓞 E) E^alg`. -/
-theorem _root_.RingEquiv.map_mem_integralClosure {E : Type*} [Field E]
-    (e : AlgebraicClosure E ≃+* AlgebraicClosure E) {x : AlgebraicClosure E}
-    (hx : x ∈ integralClosure (𝓞 E) (AlgebraicClosure E)) :
-    e x ∈ integralClosure (𝓞 E) (AlgebraicClosure E) := by
-  rw [mem_integralClosure_iff] at hx ⊢
-  exact ((isIntegral_trans (R := ℤ) _ hx).map e.toRingHom.toIntAlgHom).tower_top
-
-/-- A ring automorphism `c` of `E^alg` restricts to a ring automorphism of the integral closure of
-`𝓞 E` in `E^alg`. -/
-noncomputable def _root_.RingEquiv.integralClosureRingEquiv {E : Type*} [Field E]
-    (c : AlgebraicClosure E ≃+* AlgebraicClosure E) :
-    integralClosure (𝓞 E) (AlgebraicClosure E) ≃+*
-      integralClosure (𝓞 E) (AlgebraicClosure E) :=
-  c.restrict (integralClosure (𝓞 E) (AlgebraicClosure E))
-    (integralClosure (𝓞 E) (AlgebraicClosure E)) fun x ↦
-    ⟨c.map_mem_integralClosure, fun hx ↦ by
-      simpa only [RingEquiv.symm_apply_apply] using c.symm.map_mem_integralClosure hx⟩
-
-/-- `c.integralClosureRingEquiv` acts on `integralClosure (𝓞 E) E^alg` as `c` acts on `E^alg`. -/
-@[simp]
-theorem _root_.RingEquiv.coe_integralClosureRingEquiv {E : Type*} [Field E]
-    (c : AlgebraicClosure E ≃+* AlgebraicClosure E)
-    (x : integralClosure (𝓞 E) (AlgebraicClosure E)) :
-    ((c.integralClosureRingEquiv x : integralClosure (𝓞 E) (AlgebraicClosure E)) :
-      AlgebraicClosure E) = c x :=
-  RingEquiv.restrict_apply_coe c _ _ _ x
-
-/-- The inverse of `c.integralClosureRingEquiv` is `c.symm.integralClosureRingEquiv`. -/
-@[simp]
-theorem _root_.RingEquiv.integralClosureRingEquiv_symm {E : Type*} [Field E]
-    (c : AlgebraicClosure E ≃+* AlgebraicClosure E) :
-    c.integralClosureRingEquiv.symm = c.symm.integralClosureRingEquiv := by
-  ext x
-  apply c.injective
-  rw [← c.coe_integralClosureRingEquiv, RingEquiv.apply_symm_apply,
-    c.symm.coe_integralClosureRingEquiv, RingEquiv.apply_symm_apply]
-
-/-- `RingEquiv.integralClosureRingEquiv` sends the identity automorphism to the identity. -/
-@[simp]
-theorem _root_.RingEquiv.integralClosureRingEquiv_refl (E : Type*) [Field E] :
-    (RingEquiv.refl (AlgebraicClosure E)).integralClosureRingEquiv = RingEquiv.refl _ := by
-  ext x
-  exact (RingEquiv.refl (AlgebraicClosure E)).coe_integralClosureRingEquiv x
-
-/-- `RingEquiv.integralClosureRingEquiv` respects composition of ring automorphisms. -/
-@[simp]
-theorem _root_.RingEquiv.integralClosureRingEquiv_trans {E : Type*} [Field E]
-    (c₁ c₂ : AlgebraicClosure E ≃+* AlgebraicClosure E) :
-    (c₁.trans c₂).integralClosureRingEquiv =
-      c₁.integralClosureRingEquiv.trans c₂.integralClosureRingEquiv := by
-  ext x
-  simp
-
-/-- Pulling back `Q.map c.integralClosureRingEquiv.toRingHom` to `𝓞 E` gives the image of
-`Q.under (𝓞 E)` under `RingOfIntegers.mapRingEquiv τ`. -/
-theorem _root_.RingEquiv.under_map_integralClosureRingEquiv {E : Type*} [Field E]
-    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
-    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
-      algebraMap E (AlgebraicClosure E) (τ x))
-    (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) :
-    (Q.map c.integralClosureRingEquiv.toRingHom).under (𝓞 E) =
-      (Q.under (𝓞 E)).map (RingOfIntegers.mapRingEquiv τ : 𝓞 E →+* 𝓞 E) := by
-  set cO := c.integralClosureRingEquiv
-  have hc_int (b : 𝓞 E) :
-      cO (algebraMap (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E)) b) =
-        algebraMap (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
-          (RingOfIntegers.mapRingEquiv τ b) := by
-    apply Subtype.ext
-    simp only [cO, RingEquiv.coe_integralClosureRingEquiv, Subalgebra.coe_algebraMap,
-      IsScalarTower.algebraMap_apply (𝓞 E) E (AlgebraicClosure E),
-      ← RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.mapRingEquiv_apply]
-    exact hc b
-  ext y
-  obtain ⟨x, rfl⟩ := (RingOfIntegers.mapRingEquiv τ).surjective y
-  rw [Ideal.apply_mem_of_equiv_iff, Ideal.mem_under, Ideal.mem_under, ← hc_int,
-    RingEquiv.toRingHom_eq_coe, Ideal.apply_mem_of_equiv_iff]
-
-end RingEquiv
 
 end
