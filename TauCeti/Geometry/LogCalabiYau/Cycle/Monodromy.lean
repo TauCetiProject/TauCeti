@@ -105,10 +105,21 @@ end Matrices
 
 section Developing
 
-/-- The developing matrix at step `r : ℕ`, equal to `∏_{m < r} stepMatrix (affineWeight d m)`. -/
-def devMatrix {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ)
+/-- Product of the first steps of a cycle in traversal order. -/
+def devProduct {M : Type*} [Monoid M] (step : ℤ → M) {n : ℕ} (d : ZMod n → ℤ) : ℕ → M
   | 0 => 1
-  | r + 1 => devMatrix d r * stepMatrix (affineWeight d r)
+  | r + 1 => devProduct step d r * step (affineWeight d r)
+
+@[simp] theorem devProduct_zero {M : Type*} [Monoid M] (step : ℤ → M)
+    {n : ℕ} (d : ZMod n → ℤ) : devProduct step d 0 = 1 := (rfl)
+
+@[simp] theorem devProduct_succ {M : Type*} [Monoid M] (step : ℤ → M)
+    {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
+    devProduct step d (r + 1) = devProduct step d r * step (affineWeight d r) := (rfl)
+
+/-- The developing matrix at step `r : ℕ`, equal to `∏_{m < r} stepMatrix (affineWeight d m)`. -/
+def devMatrix {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ) :=
+  devProduct stepMatrix d
 
 @[simp] theorem devMatrix_zero {n : ℕ} (d : ZMod n → ℤ) : devMatrix d 0 = 1 := (rfl)
 @[simp] theorem devMatrix_succ {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
@@ -124,42 +135,62 @@ theorem affineWeight_shift {n : ℕ} (d : ZMod n → ℤ) (a m : ZMod n) :
     affineWeight (fun i ↦ d (i + a)) m = affineWeight d (a + m) := by
   simp only [affineWeight, add_comm m a]
 
-/-- Multiplicativity of `devMatrix` under addition of step counts. -/
-theorem devMatrix_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
-    devMatrix d (a + b) = devMatrix d a * devMatrix (fun i => d (i + (a : ZMod n))) b := by
+/-- Multiplicativity of `devProduct step` under addition of step counts. -/
+theorem devProduct_add {M : Type*} [Monoid M] (step : ℤ → M)
+    {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
+    devProduct step d (a + b) =
+      devProduct step d a * devProduct step (fun i => d (i + (a : ZMod n))) b := by
   induction b with
   | zero => simp
   | succ b ih =>
-    rw [← Nat.add_assoc, devMatrix_succ, ih, devMatrix_succ, affineWeight_shift, Nat.cast_add,
+    rw [← Nat.add_assoc, devProduct_succ, ih, devProduct_succ, affineWeight_shift, Nat.cast_add,
       mul_assoc]
 
-/-- Congruence of `devMatrix` on initial segments where `affineWeight` agrees. -/
-theorem devMatrix_congr {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
-    (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) : devMatrix d₁ r = devMatrix d₂ r := by
+/-- Congruence of `devProduct step` on initial segments where `affineWeight` agrees. -/
+theorem devProduct_congr {M : Type*} [Monoid M] (step : ℤ → M)
+    {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
+    (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) :
+    devProduct step d₁ r = devProduct step d₂ r := by
   induction r with
   | zero => rfl
   | succ r ih =>
-    simp [devMatrix, ih (fun m hm => h m (Nat.lt_succ_of_lt hm)), h r (Nat.lt_succ_self r)]
+    simp [devProduct_succ, ih (fun m hm => h m (Nat.lt_succ_of_lt hm)), h r (Nat.lt_succ_self r)]
 
-/-- Rotating the cycle by one step conjugates the monodromy by `stepMatrix (affineWeight d 0)`. -/
-theorem monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
-    monodromy (fun i => d (i + 1)) =
-      (stepMatrix (affineWeight d 0))⁻¹ * monodromy d * stepMatrix (affineWeight d 0) := by
+/-- Rotating the cycle by one step conjugates the monodromy by `step (affineWeight d 0)`. -/
+theorem devProduct_rotate {M : Type*} [Group M] (step : ℤ → M) {n : ℕ} (d : ZMod n → ℤ) :
+    devProduct step (fun i => d (i + 1)) n =
+      (step (affineWeight d 0))⁻¹ * devProduct step d n * step (affineWeight d 0) := by
   rcases n.eq_zero_or_pos with rfl | hn
-  · simp [monodromy, devMatrix]
+  · simp
   · have : NeZero n := ⟨Nat.ne_of_gt hn⟩
-    have h1 : monodromy d = stepMatrix (affineWeight d 0) *
-        devMatrix (fun i => d (i + 1)) (n - 1) := by
-      rw [monodromy, congrArg (devMatrix d) (by omega : n = 1 + (n - 1)), devMatrix_add,
-        devMatrix_succ, devMatrix_zero, one_mul]; simp
-    have h2 : monodromy (fun i => d (i + 1)) =
-        devMatrix (fun i => d (i + 1)) (n - 1) * stepMatrix (affineWeight d 0) := by
-      rw [monodromy, congrArg (devMatrix (fun i => d (i + 1))) (Nat.sub_add_cancel hn).symm,
-        devMatrix_succ]; congr 2
+    have h1 : devProduct step d n = step (affineWeight d 0) *
+        devProduct step (fun i => d (i + 1)) (n - 1) := by
+      rw [congrArg (devProduct step d) (by omega : n = 1 + (n - 1)), devProduct_add,
+        devProduct_succ, devProduct_zero, one_mul]; simp
+    have h2 : devProduct step (fun i => d (i + 1)) n =
+        devProduct step (fun i => d (i + 1)) (n - 1) * step (affineWeight d 0) := by
+      rw [congrArg (devProduct step (fun i => d (i + 1))) (Nat.sub_add_cancel hn).symm,
+        devProduct_succ]; congr 2
       by_cases hn1 : n = 1
       · subst hn1; simp [Subsingleton.elim (1 : ZMod 1) 0]
       · simp [affineWeight_of_ne_one hn1, ZMod.natCast_sub_one_add_one hn]
     rw [h1, h2]; simp only [inv_mul_cancel_left]
+
+/-- Multiplicativity of `devMatrix` under addition of step counts. -/
+theorem devMatrix_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
+    devMatrix d (a + b) = devMatrix d a * devMatrix (fun i => d (i + (a : ZMod n))) b :=
+  devProduct_add stepMatrix d a b
+
+/-- Congruence of `devMatrix` on initial segments where `affineWeight` agrees. -/
+theorem devMatrix_congr {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
+    (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) : devMatrix d₁ r = devMatrix d₂ r :=
+  devProduct_congr stepMatrix r h
+
+/-- Rotating the cycle by one step conjugates the monodromy by `stepMatrix (affineWeight d 0)`. -/
+theorem monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
+    monodromy (fun i => d (i + 1)) =
+      (stepMatrix (affineWeight d 0))⁻¹ * monodromy d * stepMatrix (affineWeight d 0) :=
+  devProduct_rotate stepMatrix d
 
 /-- Rotating a cycle preserves `monodromy` up to conjugacy in `SL(2, ℤ)`. -/
 theorem isConj_monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
@@ -198,6 +229,16 @@ theorem monodromy_update_sub_one {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
   rw [hsplit d', hleft, hright, hwk, stepMatrix_sub_one, hsplit d,
     ← mul_symplecticTransvection_mul_inv]
   simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- A nonempty cycle with trivial monodromy has at least three components. -/
+theorem three_le_of_monodromy_eq_one {n : ℕ} (hn : 1 ≤ n) {d : ZMod n → ℤ}
+    (hd : monodromy d = 1) : 3 ≤ n := by
+  by_contra hlt
+  rcases (show n = 1 ∨ n = 2 by omega) with rfl | rfl
+  · have h := congrArg (fun M : SL(2, ℤ) ↦ M 0 0) hd
+    simp [monodromy_def, devMatrix_succ, devMatrix_zero] at h
+  · have h := congrArg (fun M : SL(2, ℤ) ↦ M 0 0) hd
+    simp [monodromy_def, devMatrix_succ, devMatrix_zero, Matrix.mul_apply, Fin.sum_univ_two] at h
 
 end Developing
 
@@ -382,45 +423,54 @@ theorem cornerBlowup_natCast_of_gt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
     (by rw [Nat.mod_eq_of_lt (show k.val + 2 < n + 1 by omega)]; omega),
     cornerShiftDown_of_gt k (by omega), hval]
 
-/-- Corner blow-up at a non-final index `k` preserves `monodromy` literally. -/
-theorem monodromy_cornerBlowup_of_lt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
-    (hk : k.val + 1 < n) : monodromy (cornerBlowup d k) = monodromy d := by
+/-- Corner blow-up at a non-final index `k` preserves the step product. -/
+theorem devProduct_cornerBlowup_of_lt {M : Type*} [Monoid M] (step : ℤ → M)
+    (hstep : ∀ a b, step (a - 1) * step (-1) * step (b - 1) = step a * step b)
+    {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
+    (hk : k.val + 1 < n) : devProduct step (cornerBlowup d k) (n + 1) = devProduct step d n := by
   have hn : 2 ≤ n := by omega
   have hwt (f : ZMod n → ℤ) (i : ZMod n) : affineWeight f i = f i :=
     affineWeight_of_ne_one (by omega) f i
   have hwt' (j : ZMod (n + 1)) : affineWeight (cornerBlowup d k) j = cornerBlowup d k j :=
     affineWeight_of_ne_one (by omega) _ j
-  have hleft : devMatrix (cornerBlowup d k) k.val = devMatrix d k.val :=
-    devMatrix_congr k.val fun m hm => by rw [hwt', hwt]; exact cornerBlowup_natCast_of_lt d hk hm
+  have hleft : devProduct step (cornerBlowup d k) k.val = devProduct step d k.val :=
+    devProduct_congr step k.val fun m hm => by
+      rw [hwt', hwt]; exact cornerBlowup_natCast_of_lt d hk hm
   have htail :
-      devMatrix (fun j => cornerBlowup d k (j + ((k.val + 3 : ℕ) : ZMod (n + 1))))
+      devProduct step (fun j => cornerBlowup d k (j + ((k.val + 3 : ℕ) : ZMod (n + 1))))
           (n - (k.val + 2)) =
-        devMatrix (fun i => d (i + ((k.val + 2 : ℕ) : ZMod n))) (n - (k.val + 2)) := by
-    refine devMatrix_congr (n - (k.val + 2)) fun m hm => ?_
+        devProduct step (fun i => d (i + ((k.val + 2 : ℕ) : ZMod n))) (n - (k.val + 2)) := by
+    refine devProduct_congr step (n - (k.val + 2)) fun m hm => ?_
     rw [affineWeight_shift, affineWeight_shift, hwt', hwt]
     have hsub : k.val + 3 + m - 1 = k.val + 2 + m := by omega
     simpa [Nat.cast_add, hsub] using
       cornerBlowup_natCast_of_gt d (m := k.val + 3 + m) (by omega) (by omega)
   have hk1 : ((k.val + 1 : ℕ) : ZMod n) = (k.val : ZMod n) + 1 := by norm_cast
   have hk2 : ((k.val + 2 : ℕ) : ZMod (n + 1)) = (k.val : ZMod (n + 1)) + 2 := by norm_cast
-  calc monodromy (cornerBlowup d k)
-      = devMatrix (cornerBlowup d k) (k.val + 3 + (n - (k.val + 2))) :=
-        (monodromy_def _).trans (congrArg (devMatrix _) (by omega))
-    _ = devMatrix d k.val * (stepMatrix (d k.val - 1) * stepMatrix (-1) *
-          stepMatrix (d ((k.val : ZMod n) + 1) - 1)) *
-          devMatrix (fun i => d (i + ((k.val + 2 : ℕ) : ZMod n))) (n - (k.val + 2)) := by
-        rw [devMatrix_add, htail, show k.val + 3 = (k.val + 2) + 1 by omega, devMatrix_succ,
-          show k.val + 2 = (k.val + 1) + 1 by omega, devMatrix_succ, devMatrix_succ, hleft]
+  calc devProduct step (cornerBlowup d k) (n + 1)
+      = devProduct step (cornerBlowup d k) (k.val + 3 + (n - (k.val + 2))) :=
+        congrArg (devProduct step (cornerBlowup d k)) (by omega)
+    _ = devProduct step d k.val * (step (d k.val - 1) * step (-1) *
+          step (d ((k.val : ZMod n) + 1) - 1)) *
+          devProduct step (fun i => d (i + ((k.val + 2 : ℕ) : ZMod n))) (n - (k.val + 2)) := by
+        rw [devProduct_add, htail, show k.val + 3 = (k.val + 2) + 1 by omega, devProduct_succ,
+          show k.val + 2 = (k.val + 1) + 1 by omega, devProduct_succ, devProduct_succ, hleft]
         simp only [hwt', Nat.cast_add, Nat.cast_one, cornerBlowup_apply_self hn,
           cornerBlowup_apply_add_one hn, hk2, cornerBlowup_apply_add_two hn, mul_assoc]
-    _ = devMatrix d k.val * (stepMatrix (d k.val) * stepMatrix (d ((k.val : ZMod n) + 1))) *
-          devMatrix (fun i => d (i + ((k.val + 2 : ℕ) : ZMod n))) (n - (k.val + 2)) := by
-        rw [stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one]
-    _ = monodromy d := by
-        rw [(monodromy_def _).trans
-          (congrArg (devMatrix d) (by omega : n = k.val + 2 + (n - (k.val + 2)))),
-          devMatrix_add, show k.val + 2 = (k.val + 1) + 1 by omega, devMatrix_succ, devMatrix_succ]
+    _ = devProduct step d k.val * (step (d k.val) * step (d ((k.val : ZMod n) + 1))) *
+          devProduct step (fun i => d (i + ((k.val + 2 : ℕ) : ZMod n))) (n - (k.val + 2)) := by
+        rw [hstep]
+    _ = devProduct step d n := by
+        rw [congrArg (devProduct step d) (by omega : n = k.val + 2 + (n - (k.val + 2))),
+          devProduct_add, show k.val + 2 = (k.val + 1) + 1 by omega,
+          devProduct_succ, devProduct_succ]
         simp only [hwt, mul_assoc, hk1]
+
+/-- Corner blow-up at a non-final index `k` preserves `monodromy` literally. -/
+theorem monodromy_cornerBlowup_of_lt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
+    (hk : k.val + 1 < n) : monodromy (cornerBlowup d k) = monodromy d :=
+  devProduct_cornerBlowup_of_lt stepMatrix
+    stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one d hk
 
 private lemma cornerBlowup_add_one_last_lt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) (k : Fin n)
     (hk : k.val = n - 1) {j : ZMod (n + 1)} (hlt : j.val < n - 2) :
@@ -548,6 +598,13 @@ theorem exists_three_le {n : ℕ} (hn : 1 ≤ n) (d : ZMod n → ℤ) :
   | 2, _, d => exact ⟨3, _, le_rfl, ⟨.step (.refl d) 0⟩⟩
   | n + 3, _, d => exact ⟨n + 3, d, by omega, ⟨.refl d⟩⟩
 
+/-- No chain of corner blow-ups of a cycle of length `1` or `2` has trivial monodromy. -/
+theorem monodromy_ne_one_of_le_two {n n' : ℕ} (hn1 : 1 ≤ n) (hn2 : n ≤ 2)
+    {d : ZMod n → ℤ} {d' : ZMod n' → ℤ} (c : CornerBlowupChain d d') : monodromy d' ≠ 1 :=
+  fun hd' ↦ by
+    have hd : monodromy d = 1 := isConj_one_right.mp (hd' ▸ c.isConj_monodromy)
+    have := three_le_of_monodromy_eq_one hn1 hd; omega
+
 end CornerBlowupChain
 
 end CornerBlowup
@@ -654,6 +711,18 @@ theorem monodromy_nodalCubic :
   · funext j
     fin_cases j <;> decide
   · exact (((CornerBlowupChain.refl _).step 0).step 0 |>.step 2).isConj_monodromy
+
+/-- The double cycle `(1, 1, 1, 1, 1, 1)` has trivial monodromy. -/
+theorem monodromy_const_one_six : monodromy (fun _ : ZMod 6 ↦ (1 : ℤ)) = 1 := by
+  have h3 : devMatrix (fun _ : ZMod 6 ↦ (1 : ℤ)) 3 = 1 :=
+    (devMatrix_congr (d₂ := fun _ : ZMod 3 ↦ (1 : ℤ)) 3 fun _ _ ↦ by simp).trans
+      ((monodromy_def (fun _ : ZMod 3 ↦ (1 : ℤ))).symm.trans monodromy_projectivePlane)
+  rw [monodromy_def, show (6 : ℕ) = 3 + 3 by rfl, devMatrix_add, h3, one_mul]
+
+/-- No chain of corner blow-ups of `(ℙ², nodal cubic)` has trivial monodromy. -/
+theorem monodromy_ne_one_of_cornerBlowupChain_nodalCubic {n' : ℕ} {d' : ZMod n' → ℤ}
+    (c : CornerBlowupChain (fun _ : ZMod 1 ↦ (9 : ℤ)) d') : monodromy d' ≠ 1 :=
+  c.monodromy_ne_one_of_le_two le_rfl (by decide)
 
 end Checks
 
