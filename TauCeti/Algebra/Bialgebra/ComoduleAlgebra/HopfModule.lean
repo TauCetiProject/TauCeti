@@ -119,18 +119,17 @@ theorem IsRelativeHopfModule.tensor (V : Type*) [IsRelativeHopfModule R H A N]
     induction x with
     | add x y hx hy => simp only [smul_add, map_add, TensorProduct.tmul_add, hx, hy]
     | tmul n v =>
-      simp only [TensorProduct.smul_tmul', Comodule.tensor_coact, Comodule.tensorCoact_tmul,
-        IsRelativeHopfModule.coact_smul]
-      induction Comodule.coact (R := R) (C := H) a with
-      | add a a' ha ha' => simp only [TensorProduct.add_tmul, map_add, ha, ha']
-      | tmul a h =>
-        induction Comodule.coact (R := R) (C := H) n with
-        | add n n' hn hn' =>
-          simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hn, hn']
-        | tmul n h' =>
-          induction Comodule.coact (R := R) (C := H) v with
-          | add v v' hv hv' => simp only [TensorProduct.tmul_add, map_add, hv, hv']
-          | tmul v h'' => simp [TensorProduct.smul_tmul', mul_assoc]
+      have h := LinearMap.congr_fun (Comodule.tensorCombine_natural (C := H)
+        (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap) (LinearMap.id : V →ₗ[R] V))
+        (Comodule.tensorCombine (Comodule.coact (R := R) (C := H) a ⊗ₜ[R]
+          Comodule.coact (R := R) (C := H) n) ⊗ₜ[R] Comodule.coact (R := R) (C := H) v)
+      have e : TensorProduct.map (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap)
+          (LinearMap.id : V →ₗ[R] V) ∘ₗ (TensorProduct.assoc R A N V).symm.toLinearMap =
+          TensorProduct.lift (Algebra.lsmul R R (N ⊗[R] V)).toLinearMap :=
+        TensorProduct.ext_threefold' fun a n v ↦ by simp [TensorProduct.smul_tmul']
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Comodule.tensorCombine_assoc_symm,
+        ← LinearMap.comp_apply, ← TensorProduct.map_comp, e] at h
+      simpa [TensorProduct.smul_tmul', Comodule.tensorCoact_tmul, LinearMap.rTensor] using h.symm
 
 end Defs
 

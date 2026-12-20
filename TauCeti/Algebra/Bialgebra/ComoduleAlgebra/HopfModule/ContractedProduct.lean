@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Flat.ProjectiveDimension
 
@@ -23,9 +25,9 @@ coinvariants `(A ⊗[R] V)^{co H}` are the `B`-module of the **contracted produc
 If `Q` is a `G`-torsor, that is, if `A` is faithfully flat over `B` and the Galois map of `A` is
 bijective, then the contracted product is a form of `V`: after the base change to `A` it becomes
 `A ⊗[R] V` (`TauCeti.ComoduleAlgebra.baseChangeContractedProductEquiv`). By faithfully flat descent
-the contracted product of a finite projective comodule is finite projective, and the contracted
-product is an exact functor on the short exact sequences that stay exact after tensoring with `A`,
-for instance on those with a projective quotient.
+the contracted product of a finite comodule is finite, and that of a finite projective comodule is
+finite projective. The contracted product is an exact functor on the short exact sequences that stay
+exact after tensoring with `A`, for instance on those with a projective quotient.
 
 ## Main definitions
 
@@ -38,7 +40,7 @@ for instance on those with a projective quotient.
 
 * `TauCeti.ComoduleAlgebra.finite_contractedProduct` and
   `TauCeti.ComoduleAlgebra.projective_contractedProduct`: the contracted product of a torsor with a
-  finite projective comodule is finite projective.
+  finite comodule is finite, and with a finite projective comodule it is finite projective.
 * `TauCeti.ComoduleAlgebra.contractedProductMap_injective`,
   `TauCeti.ComoduleAlgebra.exact_contractedProductMap` and
   `TauCeti.ComoduleAlgebra.contractedProductMap_surjective`: exactness of the contracted product.
@@ -135,8 +137,9 @@ theorem contractedProductMap_comp (g : Comodule.Hom R H W X) (f : Comodule.Hom R
 instance when `A` is flat over `R` or `f` has a linear retraction. -/
 theorem contractedProductMap_injective {f : Comodule.Hom R H V W}
     (hf : Function.Injective (f.toLinearMap.lTensor A)) :
-    Function.Injective (contractedProductMap hB f) := fun x y hxy ↦
-  Subtype.ext <| hf <| by simpa using congrArg Subtype.val hxy
+    Function.Injective (contractedProductMap hB f) :=
+  LinearMap.injective_restrict (f := TensorProduct.AlgebraTensorModule.lTensor B A f.toLinearMap) hf
+    fun _ hx ↦ lTensor_mem_contractedProduct hB f hx
 
 end Semiring
 
@@ -192,34 +195,28 @@ end Flat
 
 variable [Module.FaithfullyFlat B A]
 
-/-- The contracted product of a torsor with a finite projective comodule is a finitely presented
-module. -/
-private theorem finitePresentation_contractedProduct [Module.Finite R V] [Module.Projective R V]
-    (hβ : Function.Bijective (galoisMap B hB)) :
-    Module.FinitePresentation B (contractedProduct B V hB) := by
-  -- The descent lemmas need an additive group.
+/-- The contracted product of a torsor with a finite comodule is a finite module. -/
+theorem finite_contractedProduct [Module.Finite R V] (hβ : Function.Bijective (galoisMap B hB)) :
+    Module.Finite B (contractedProduct B V hB) := by
+  -- The descent lemma needs an additive group.
   let _ : AddCommGroup (contractedProduct B V hB) := Module.addCommMonoidToAddCommGroup B
-  let _ : AddCommGroup (A ⊗[R] V) := Module.addCommMonoidToAddCommGroup A
-  have : Module.FinitePresentation A (A ⊗[R] V) := Module.finitePresentation_of_projective _ _
-  have : Module.FinitePresentation A (A ⊗[B] contractedProduct B V hB) :=
-    Module.FinitePresentation.of_equiv (baseChangeContractedProductEquiv V hβ).symm
-  exact Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat A
-
-/-- The contracted product of a torsor with a finite projective comodule is a finite module. -/
-theorem finite_contractedProduct [Module.Finite R V] [Module.Projective R V]
-    (hβ : Function.Bijective (galoisMap B hB)) : Module.Finite B (contractedProduct B V hB) :=
-  have := finitePresentation_contractedProduct (V := V) hβ
-  inferInstance
+  have : Module.Finite A (A ⊗[B] contractedProduct B V hB) :=
+    .equiv (baseChangeContractedProductEquiv V hβ).symm
+  exact .of_finite_tensorProduct_of_faithfullyFlat A
 
 /-- The contracted product of a torsor with a finite projective comodule is a projective module. -/
 theorem projective_contractedProduct [Module.Finite R V] [Module.Projective R V]
     (hβ : Function.Bijective (galoisMap B hB)) :
     Module.Projective B (contractedProduct B V hB) := by
-  -- The descent lemmas need an additive group.
+  -- The descent lemmas need additive groups.
   let _ : AddCommGroup (contractedProduct B V hB) := Module.addCommMonoidToAddCommGroup B
-  have := finitePresentation_contractedProduct (V := V) hβ
-  have : Module.Projective A (A ⊗[B] contractedProduct B V hB) :=
-    .of_equiv (baseChangeContractedProductEquiv V hβ).symm
+  let _ : AddCommGroup (A ⊗[R] V) := Module.addCommMonoidToAddCommGroup A
+  let e := baseChangeContractedProductEquiv V hβ
+  have : Module.FinitePresentation A (A ⊗[R] V) := Module.finitePresentation_of_projective _ _
+  have : Module.FinitePresentation A (A ⊗[B] contractedProduct B V hB) := .of_equiv e.symm
+  have : Module.FinitePresentation B (contractedProduct B V hB) :=
+    .of_finitePresentation_tensorProduct_of_faithfullyFlat A
+  have : Module.Projective A (A ⊗[B] contractedProduct B V hB) := .of_equiv e.symm
   exact Module.Projective.of_projective_tensorProduct B _ A
 
 /-- The contracted product with a torsor preserves the surjectivity of `f` when tensoring with `A`
