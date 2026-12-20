@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Elimination
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Spanning
+public import TauCeti.KnotTheory.Foam.CircleAlgebra.Specialization
 public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.PerfectPairing
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Transport
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.FullColumns
@@ -35,6 +36,7 @@ noncomputable section
 namespace TauCeti.CircleAlgebra
 
 open MvPolynomial
+open scoped Polynomial TensorProduct
 
 variable (R : Type*) [CommRing R] (N : ℕ)
 
@@ -142,6 +144,111 @@ theorem singleLabelPolynomial_coeff (i : ℕ) (hi : i ≤ N) :
       (chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)).coeff (N - i) :=
   partialPolynomial_coeff R N N i hi
 
+/-- The coefficient of `X ^ (N - (i + 1))` in `singleLabelPolynomial R N` is
+`(-1) ^ (i + 1) * e_{i+1}`. -/
+@[simp] theorem singleLabelPolynomial_coeff_sub (i : Fin N) :
+    (singleLabelPolynomial R N).coeff (N - (i.val + 1)) =
+      (-1) ^ (i.val + 1) * MvPolynomial.X i := by
+  rw [singleLabelPolynomial_coeff R N (N - (i.val + 1)) (Nat.sub_le _ _)]
+  have hsub : N - (N - (i.val + 1)) = i.val + 1 := by omega
+  rw [hsub, chernPolynomial_coeff_succ]
+
+/-- The degree-`N` coefficient of `singleLabelPolynomial R N` is `1`. -/
+@[simp] theorem singleLabelPolynomial_coeff_self :
+    (singleLabelPolynomial R N).coeff N = 1 := by
+  rw [singleLabelPolynomial_coeff R N N le_rfl, Nat.sub_self, pow_zero, one_mul,
+    chernPolynomial_coeff_zero]
+
+/-- All coefficients of `singleLabelPolynomial R N` above degree `N` vanish. -/
+theorem singleLabelPolynomial_coeff_of_gt {i : ℕ} (hi : N < i) :
+    (singleLabelPolynomial R N).coeff i = 0 := by
+  nontriviality R
+  exact Polynomial.coeff_eq_zero_of_natDegree_lt
+    (by rwa [singleLabelPolynomial_natDegree R N])
+
+/-- Mapping `singleLabelPolynomial R N` along a ring homomorphism `φ` yields `Q` whenever `Q`
+has coefficient `1` in degree `N`, vanishes above degree `N`, and satisfies
+`φ (X i) = (-1) ^ (i + 1) * Q.coeff (N - (i + 1))` for all `i : Fin N`. -/
+theorem map_singleLabelPolynomial_eq {S : Type*} [CommRing S]
+    (φ : MvPolynomial (Fin N) R →+* S) {Q : S[X]}
+    (h1 : Q.coeff N = 1) (h0 : ∀ k, N < k → Q.coeff k = 0)
+    (h : ∀ i : Fin N, φ (MvPolynomial.X i) = (-1) ^ (i.val + 1) * Q.coeff (N - (i.val + 1))) :
+    (singleLabelPolynomial R N).map φ = Q := by
+  ext k
+  rw [Polynomial.coeff_map]
+  by_cases hk : k < N
+  · let j : Fin N := ⟨N - 1 - k, by omega⟩
+    have hj : N - (j.val + 1) = k := by dsimp [j]; omega
+    rw [← hj, singleLabelPolynomial_coeff_sub, map_mul, map_pow, map_neg, map_one, h j,
+      ← mul_assoc, ← mul_pow]
+    simp
+  · by_cases hkn : k = N
+    · subst hkn; rw [singleLabelPolynomial_coeff_self, map_one, h1]
+    · rw [singleLabelPolynomial_coeff_of_gt R N (by omega), map_zero, h0 k (by omega)]
+
+/-- The universal circle polynomial as a `Polynomial.MonicDegreeEq`. -/
+def singleLabelMonic : Polynomial.MonicDegreeEq (MvPolynomial (Fin N) R) N :=
+  ⟨singleLabelPolynomial R N, singleLabelPolynomial_coeff_self R N,
+    fun _ hi ↦ singleLabelPolynomial_coeff_of_gt R N hi⟩
+
+/-- The underlying polynomial of `singleLabelMonic` is `singleLabelPolynomial`. -/
+@[simp] theorem singleLabelMonic_val :
+    (singleLabelMonic R N).val = singleLabelPolynomial R N := (rfl)
+
+/-- The explicit sum presentation `X^N + ∑ i : Fin N, (-1)^(i+1) e_{i+1} X^(N-(i+1))` of the
+universal circle polynomial `singleLabelPolynomial R N`. -/
+theorem singleLabelPolynomial_eq_sum :
+    singleLabelPolynomial R N =
+      Polynomial.X ^ N +
+        ∑ i : Fin N, Polynomial.C ((-1) ^ (i.val + 1) * MvPolynomial.X i) *
+          Polynomial.X ^ (N - (i.val + 1)) := by
+  rw [← @Polynomial.map_id _ _ (singleLabelPolynomial R N)]
+  refine map_singleLabelPolynomial_eq R N (RingHom.id _) ?_ ?_ ?_
+  · rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_left rfl, Polynomial.finsetSum_coeff,
+      Finset.sum_eq_zero fun i _ ↦ by
+        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero],
+      add_zero]
+  · intro k hk
+    rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_right hk.ne', zero_add,
+      Polynomial.finsetSum_coeff, Finset.sum_eq_zero fun i _ ↦ by
+        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero]]
+  · intro i
+    rw [RingHom.id_apply, Polynomial.coeff_add, Polynomial.coeff_X_pow,
+      ite_eq_right (by omega : N - (i.val + 1) ≠ N), zero_add, Polynomial.finsetSum_coeff,
+      Finset.sum_eq_single i]
+    · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_left rfl, mul_one,
+        ← mul_assoc, ← mul_pow]
+      simp
+    · intro j _ hji
+      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+        ite_eq_right (fun h ↦ hji (Fin.ext (by omega))), mul_zero]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+
+/-- Mapping coefficients of the universal circle polynomial along `MvPolynomial.map f` yields the
+universal circle polynomial over the target ring. -/
+@[simp] theorem map_map_singleLabelPolynomial {S : Type*} [CommRing S] (f : R →+* S) :
+    (singleLabelPolynomial R N).map (MvPolynomial.map f) = singleLabelPolynomial S N := by
+  simp only [singleLabelPolynomial_eq_sum, Polynomial.map_add, Polynomial.map_pow,
+    Polynomial.map_X, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
+    Polynomial.map_neg, Polynomial.map_one, map_mul, map_pow, map_neg, map_one,
+    MvPolynomial.map_X]
+
+/-- At rank `N = 1`, the universal circle polynomial is `X - e₁`. -/
+theorem singleLabelPolynomial_one :
+    singleLabelPolynomial R 1 = Polynomial.X - Polynomial.C (MvPolynomial.X 0) := by
+  rw [singleLabelPolynomial_eq_sum]
+  simp [sub_eq_add_neg]
+
+/-- At rank `N = 2`, the universal circle polynomial is `X^2 - e₁ X + e₂`. -/
+theorem singleLabelPolynomial_two :
+    singleLabelPolynomial R 2 =
+      Polynomial.X ^ 2 - Polynomial.C (MvPolynomial.X 0) * Polynomial.X +
+        Polynomial.C (MvPolynomial.X 1) := by
+  rw [singleLabelPolynomial_eq_sum, Fin.sum_univ_two]
+  simp only [Fin.val_zero, Fin.val_one, Nat.reduceAdd, Nat.reduceSub, pow_one, neg_one_sq,
+    one_mul, neg_mul, map_neg]
+  ring
+
 private theorem unique_decorationRelation (hN : 0 < N) :
     uniqueAlgEquiv (MvPolynomial (Fin N) R) (Fin 1) (decorationRelation R N 1 0) =
       Polynomial.C ((-1) ^ (N + 1)) * singleLabelPolynomial R N := by
@@ -209,6 +316,50 @@ def singleLabelEquiv (hN : 0 < N) :
 @[simp] theorem singleLabelEquiv_symm_root (hN : 0 < N) :
     (singleLabelEquiv R N hN).symm (AdjoinRoot.root (singleLabelPolynomial R N)) = c 0 := by
   apply (singleLabelEquiv R N hN).injective
+  simp
+
+/-- For `N > 0`, the specialized `1`-labelled circle algebra is canonically isomorphic to
+`AdjoinRoot` of the specialized circle polynomial, sending `c 0` to `AdjoinRoot.root`. -/
+def Specialization.singleLabelEquiv (S : Type*) [CommRing S] (hN : 0 < N)
+    [Algebra (MvPolynomial (Fin N) R) S] :
+    Specialization 1
+        (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (MvPolynomial.X i)) ≃ₐ[S]
+      AdjoinRoot ((singleLabelPolynomial R N).map (algebraMap (MvPolynomial (Fin N) R) S)) :=
+  (baseChangeEquiv (R := R) (S := S) (N := N) (a := 1)).symm.trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl (CircleAlgebra.singleLabelEquiv R N hN)).trans <|
+      AdjoinRoot.algebraTensorAlgEquiv S (singleLabelPolynomial R N)
+
+/-- `Specialization.singleLabelEquiv` sends the Chern class `c 0` to the root of the specialized
+circle polynomial. -/
+@[simp] theorem Specialization.singleLabelEquiv_c (S : Type*) [CommRing S] (hN : 0 < N)
+    [Algebra (MvPolynomial (Fin N) R) S] :
+    Specialization.singleLabelEquiv R N S hN
+        (Specialization.c 1
+          (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (MvPolynomial.X i)) 0) =
+      AdjoinRoot.root
+        ((singleLabelPolynomial R N).map (algebraMap (MvPolynomial (Fin N) R) S)) := by
+  rw [← baseChangeEquiv_tmul_c (R := R) (S := S) (N := N) (a := 1) 0,
+    Specialization.singleLabelEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    AlgEquiv.symm_apply_apply]
+  simp only [Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq, CircleAlgebra.singleLabelEquiv_c,
+    AdjoinRoot.algebraTensorAlgEquiv_one_tmul_root]
+
+/-- At rank `N = 1`, the universal `1`-labelled circle algebra is canonically isomorphic to the
+coefficient ring `Λ₁ = R[e₁]`, sending `c 0` to `e₁`. -/
+def rankOneEquiv :
+    CircleAlgebra R 1 1 ≃ₐ[MvPolynomial (Fin 1) R] MvPolynomial (Fin 1) R :=
+  (Algebra.TensorProduct.lid (MvPolynomial (Fin 1) R) (CircleAlgebra R 1 1)).symm.trans <|
+    (baseChangeEquiv (R := R) (S := MvPolynomial (Fin 1) R) (N := 1) (a := 1)).trans
+      (Specialization.rankOneEquiv
+        (fun i : Fin 1 ↦ algebraMap (MvPolynomial (Fin 1) R) (MvPolynomial (Fin 1) R) (X i)))
+
+/-- `rankOneEquiv` sends `c 0` to `e₁`. -/
+@[simp] theorem rankOneEquiv_c :
+    rankOneEquiv R (c 0) = MvPolynomial.X 0 := by
+  rw [rankOneEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.lid_symm_apply, baseChangeEquiv_tmul_c,
+    Specialization.rankOneEquiv_c]
   simp
 
 private def singleLabelPowerBasis [Nontrivial R] (hN : 0 < N) :

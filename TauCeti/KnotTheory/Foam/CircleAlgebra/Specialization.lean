@@ -260,6 +260,31 @@ def homEquiv (T : Type*) [CommRing T] [Algebra S T] :
 @[simp] theorem homEquiv_symm_apply {T : Type*} [CommRing T] [Algebra S T] (p) :
     (homEquiv a e T).symm p = lift a e p.val.1 p.val.2 p.property := (rfl)
 
+/-- At rank `N = 1`, every specialization has circle algebra isomorphic to the coefficient ring `S`,
+sending `c 0` to the specialized parameter `e 0`. -/
+def rankOneEquiv (e : Fin 1 → S) : Specialization 1 e ≃ₐ[S] S :=
+  AlgEquiv.ofAlgHom
+    (lift 1 e (fun _ : Fin 1 ↦ e 0) (fun j : Fin 0 ↦ j.elim0) (fun r ↦ by
+      have hr : r = 0 := Subsingleton.elim r 0
+      subst hr
+      rw [chernPolynomial_fin_zero, mul_one]
+      exact chernPolynomial_coeff_succ (fun _ : Fin 1 ↦ e 0) 0))
+    (Algebra.ofId S (Specialization 1 e))
+    (by ext)
+    (by
+      refine hom_ext 1 e (fun i ↦ ?_) (fun j ↦ j.elim0)
+      have hi : i = 0 := Subsingleton.elim i 0
+      subst hi
+      have hrel := coeff_mul_chernPolynomial 1 e 0
+      have h0 : chernPolynomial (b 1 e) = 1 := chernPolynomial_fin_zero _
+      rw [h0, mul_one, chernPolynomial_coeff_succ] at hrel
+      simpa using hrel.symm)
+
+/-- `Specialization.rankOneEquiv` sends `c 0` to `e 0`. -/
+@[simp] theorem rankOneEquiv_c (e : Fin 1 → S) :
+    rankOneEquiv e (c 1 e 0) = e 0 := by
+  simp [rankOneEquiv]
+
 /-- Changing coefficients specializes the parameters and preserves all Chern relations. -/
 def map {T : Type*} [CommRing T] (f : S →+* T) :
     Specialization a e →+* Specialization a (fun i ↦ f (e i)) :=

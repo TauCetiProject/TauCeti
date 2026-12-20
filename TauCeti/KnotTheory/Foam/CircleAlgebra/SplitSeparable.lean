@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Idempotents
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 
@@ -35,6 +38,8 @@ a complete system of orthogonal idempotents `e i` of `R[x]/(P)`, and `x * e i = 
 * `TauCeti.IsSplitSeparable.completeOrthogonalIdempotents_idempotent`: the idempotents at the
   roots are a complete system of orthogonal idempotents.
 * `TauCeti.IsSplitSeparable.root_mul_idempotent`: `x * e i = roots i • e i`.
+* `TauCeti.isSplitSeparable_X_pow_sub_one`: `X^N - 1` is split separable over any domain
+  containing a primitive `N`-th root of unity in which `N` is a unit.
 
 ## References
 
@@ -140,5 +145,61 @@ theorem root_mul_idempotent (h : IsSplitSeparable N P roots) (i : Fin N) :
   rw [idempotent, AlgEquiv.mul_symm_single_one, equivPi_root, Algebra.smul_def]
 
 end IsSplitSeparable
+
+/-- If `X^N - 1 = ∏ i : Fin N, (X - C (ζ^i))` in `R[X]` and `N` is a unit in `R`, then `X^N - 1`
+is split separable with roots `ζ^i`. -/
+theorem isSplitSeparable_X_pow_sub_one_of_eq_prod {N : ℕ} {ζ : R}
+    (hprod : (X ^ N - 1 : R[X]) = ∏ i : Fin N, (X - C (ζ ^ i.val)))
+    (hu : IsUnit (N : R)) :
+    IsSplitSeparable N (X ^ N - 1) (fun i : Fin N ↦ ζ ^ i.val) where
+  eq_prod := hprod
+  isUnit_sub i j hij := by
+    have hζN : ζ ^ N = 1 := by
+      rcases eq_or_ne N 1 with rfl | hN1
+      · exact absurd (Subsingleton.elim i j) hij
+      · have hlt : 1 < N := by have := i.isLt; omega
+        have h1 := congrArg (eval ζ) hprod
+        have hzero : (∏ k : Fin N, (ζ - ζ ^ k.val)) = 0 :=
+          Finset.prod_eq_zero (Finset.mem_univ (⟨1, hlt⟩ : Fin N)) (by simp)
+        simp only [eval_sub, eval_pow, eval_X, eval_one, eval_prod, eval_C, hzero] at h1
+        exact sub_eq_zero.mp h1
+    have hζunit : IsUnit ζ := by
+      have hNpos : 0 < N := Fin.pos i
+      refine IsUnit.of_mul_eq_one (ζ ^ (N - 1)) ?_
+      rw [← pow_succ', Nat.sub_add_cancel hNpos, hζN]
+    have hd := congrArg (fun p ↦ p.derivative.eval (ζ ^ i.val)) hprod
+    have hnodal : eval (ζ ^ i.val)
+        (derivative (∏ k : Fin N, (X - C (ζ ^ k.val)))) =
+        ∏ k ∈ Finset.univ.erase i, (ζ ^ i.val - ζ ^ k.val) := by
+      have h := Lagrange.eval_nodal_derivative_eval_node_eq (s := Finset.univ)
+        (v := fun k : Fin N ↦ ζ ^ k.val) (Finset.mem_univ i)
+      rw [Lagrange.eval_nodal] at h
+      exact h
+    rw [hnodal] at hd
+    simp only [derivative_sub, derivative_X_pow, derivative_one, sub_zero, eval_mul, eval_C,
+      eval_pow, eval_X] at hd
+    have hunit_prod : IsUnit (∏ k ∈ Finset.univ.erase i, (ζ ^ i.val - ζ ^ k.val)) := by
+      rw [← hd]
+      exact hu.mul ((hζunit.pow i.val).pow (N - 1))
+    exact (IsUnit.prod_iff.mp hunit_prod) j (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩)
+
+/-- Over any domain containing a primitive `N`-th root of unity `ζ` in which `N` is a unit,
+`X^N - 1` is split separable with roots `ζ^i`. -/
+theorem isSplitSeparable_X_pow_sub_one [IsDomain R] {N : ℕ} (hN : 0 < N) {ζ : R}
+    (hζ : IsPrimitiveRoot ζ N) (hu : IsUnit (N : R)) :
+    IsSplitSeparable N (X ^ N - 1) (fun i : Fin N ↦ ζ ^ i.val) := by
+  classical
+  refine isSplitSeparable_X_pow_sub_one_of_eq_prod ?_ hu
+  rw [X_pow_sub_one_eq_prod hN hζ]
+  have hinj : Function.Injective (fun i : Fin N ↦ ζ ^ i.val) := fun a b hab ↦
+    Fin.ext (hζ.injOn_pow (Finset.mem_range.mpr a.isLt) (Finset.mem_range.mpr b.isLt) hab)
+  have himg : (Finset.univ : Finset (Fin N)).image (fun i : Fin N ↦ ζ ^ i.val) =
+      nthRootsFinset N (1 : R) := by
+    apply Finset.eq_of_subset_of_card_le
+    · intro x hx
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+      rw [mem_nthRootsFinset hN, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
+    · rw [hζ.card_nthRootsFinset, Finset.card_image_of_injective _ hinj, Finset.card_fin]
+  rw [← himg, Finset.prod_image fun _ _ _ _ hab ↦ hinj hab]
 
 end TauCeti
