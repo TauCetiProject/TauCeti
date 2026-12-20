@@ -56,6 +56,26 @@ theorem mapCocycle_apply {ρ : Θ →* Aut H} (c : CrossedCocycle (pointsAction 
     mapCocycle c A θ = AlgHom.mapValue (Algebra.ofId R A) (c θ) :=
   CrossedCocycle.map_apply _ _ c θ
 
+/-- Extending a cocycle to the base ring leaves it unchanged. -/
+@[simp]
+theorem mapCocycle_self {ρ : Θ →* Aut H} (c : CrossedCocycle (pointsAction ρ R)) :
+    mapCocycle c R = c := by
+  ext θ x
+  simp
+
+/-- Extending the trivial cocycle gives the trivial cocycle. -/
+@[simp]
+theorem mapCocycle_one {ρ : Θ →* Aut H} (A : Type w') [CommRing A] [Algebra R A] :
+    mapCocycle (1 : CrossedCocycle (pointsAction ρ R)) A = 1 := by
+  rw [mapCocycle, CrossedCocycle.map_one]
+
+/-- Extending the coefficients commutes with the gauge action. -/
+@[simp]
+theorem mapCocycle_smul {ρ : Θ →* Aut H} (g : WithConv (H →ₐ[R] R))
+    (c : CrossedCocycle (pointsAction ρ R)) (A : Type w') [CommRing A] [Algebra R A] :
+    mapCocycle (g • c) A = AlgHom.mapValue (Algebra.ofId R A) g • mapCocycle c A := by
+  rw [mapCocycle, CrossedCocycle.map_smul, mapCocycle]
+
 /-- The twisted action on points is the action `θ ⋆ x = c(θ) θ(x) c(θ)⁻¹`, which is the twist of the
 action on points by the cocycle with values in `G(A)`. -/
 @[simp]
