@@ -172,7 +172,7 @@ private theorem meromorphicOrderAt_finitePartCoe_ne_top {f : MeromorphicFunction
     (hf : f ≠ 0) (u : ℂ) : _root_.meromorphicOrderAt (finitePartCoe f) u ≠ ⊤ := fun h ↦ by
   obtain ⟨y, hy⟩ := (((OnePoint.tendsto_coe_nhdsNE u).eventually
     (eventually_finitePart_ne_zero hf (u : OnePoint ℂ))).and
-    (meromorphicOrderAt_eq_top_iff.1 h)).exists
+    (_root_.meromorphicOrderAt_eq_top_iff.1 h)).exists
   exact hy.1 hy.2
 
 /-- At a point `y` outside a finite set `s`, the product of the `(y - u) ^ n u` over `u ∈ s` does

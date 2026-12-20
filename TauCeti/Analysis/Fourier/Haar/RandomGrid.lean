@@ -81,6 +81,20 @@ theorem randomDyadicOffset_add_one (ω : ℤ → Fin 2) (k : ℤ) :
   rw [h]
   ring
 
+/-- The grids are nested: a coarser offset differs from a finer one by a natural multiple of
+the finer cell length. -/
+theorem exists_randomDyadicOffset_add_natCast (ω : ℤ → Fin 2) (k : ℤ) (ℓ : ℕ) :
+    ∃ M : ℕ, randomDyadicOffset ω (k + ℓ) = randomDyadicOffset ω k + (2 : ℝ) ^ k * M := by
+  induction ℓ with
+  | zero => exact ⟨0, by simp⟩
+  | succ ℓ ih =>
+    obtain ⟨M, hM⟩ := ih
+    refine ⟨M + 2 ^ ℓ * (ω (k + ℓ) : ℕ), ?_⟩
+    rw [Nat.cast_succ, ← add_assoc, randomDyadicOffset_add_one, hM,
+      zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0), zpow_natCast]
+    push_cast
+    ring
+
 /-- The cell with index `j` in the generation of length `2 ^ k`. -/
 def randomDyadicCell (ω : ℤ → Fin 2) (k j : ℤ) : Set ℝ :=
   Ico (randomDyadicOffset ω k + (2 : ℝ) ^ k * j)

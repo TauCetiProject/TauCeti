@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
+import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
@@ -114,6 +115,17 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `Real.rpow_intCast`.
 * `Padic.norm_ratCast_le_zpow_neg_iff`: a rational number `q` satisfies `‖q‖ ≤ p ^ (-N)` exactly
   when `q = 0` or `N ≤ v_p(q)`.
+* `Padic.norm_ratCast_lt_norm_ratCast_iff`: for rational numbers, `‖q‖ < ‖r‖` exactly when
+  `r ≠ 0` and either `q = 0` or `v_p(r) < v_p(q)`.
+* `PadicInt.norm_intCast_le_zpow_neg_iff`, `PadicInt.norm_intCast_lt_norm_intCast_iff`: the
+  same comparisons for integers in `ℤ_[p]`, read off from `padicValInt`.
+* `PadicInt.norm_coe_sub_intCast`: the distance in `ℚ_[p]` from `x : ℤ_[p]` to an integer is its
+  distance in `ℤ_[p]`.
+* `PadicInt.aeval_coe_map`: evaluating an integer polynomial, with coefficients cast to `ℚ`, at
+  `x : ℤ_[p]` in `ℚ_[p]` is the evaluation in `ℤ_[p]`.
+* `PadicInt.aeval_coe_minpoly_eq_zero_iff`: for `x` integral over `ℤ`, an element of `ℤ_[p]` is a
+  root of the rational minimal polynomial of `x` in `ℚ_[p]` exactly when it is a root of the
+  integral one in `ℤ_[p]`.
 * `Padic.zpow_neg_le_norm_natCast_iff`: `p ^ (-k) ≤ ‖m‖` exactly when `p ^ (k + 1) ∤ m`.
 * `Padic.exists_forall_norm_pow_mul_le_one`: a single power of `p` carries a finite family of
   `p`-adic numbers into `ℤ_[p]`.
@@ -585,6 +597,21 @@ theorem norm_ratCast_le_zpow_neg_iff {q : ℚ} {N : ℤ} :
     zpow_le_zpow_iff_right₀ (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt), neg_le_neg_iff]
   simp [hq]
 
+/-- For rational numbers `q` and `r`, `‖q‖ < ‖r‖` in `ℚ_[p]` exactly when `r ≠ 0` and either
+`q = 0` or `v_p(r) < v_p(q)`. The case `q = 0` is separate because Mathlib's totalized
+`padicValRat p 0` is `0`. -/
+theorem norm_ratCast_lt_norm_ratCast_iff {q r : ℚ} :
+    ‖(q : ℚ_[p])‖ < ‖(r : ℚ_[p])‖ ↔ r ≠ 0 ∧ (q = 0 ∨ padicValRat p r < padicValRat p q) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simpa using norm_nonneg (q : ℚ_[p])
+  rcases eq_or_ne q 0 with rfl | hq
+  · simpa [hr] using norm_pos_iff.mpr (Rat.cast_ne_zero.mpr hr : (r : ℚ_[p]) ≠ 0)
+  rw [Padic.norm_eq_zpow_neg_valuation (Rat.cast_ne_zero.mpr hq),
+    Padic.norm_eq_zpow_neg_valuation (Rat.cast_ne_zero.mpr hr), Padic.valuation_ratCast,
+    Padic.valuation_ratCast,
+    zpow_lt_zpow_iff_right₀ (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt), neg_lt_neg_iff]
+  simp [hq, hr]
+
 /-- The `p`-adic norm of a natural number `m` is at least `p ^ (-k)` exactly when `p ^ (k + 1)`
 does not divide `m`. -/
 theorem zpow_neg_le_norm_natCast_iff {m k : ℕ} :
@@ -609,6 +636,49 @@ theorem exists_forall_norm_pow_mul_le_one {ι : Type*} [Finite ι] (x : ι → �
   exact (Finset.single_le_sum (fun j _ ↦ norm_nonneg (x j)) (Finset.mem_univ i)).trans hk.le
 
 end Padic
+
+namespace PadicInt
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- An integer `m` lies in the closed ball of radius `p ^ (-N)` about `0` in `ℤ_[p]` exactly when
+`m = 0` or `N ≤ v_p(m)`. -/
+theorem norm_intCast_le_zpow_neg_iff {m N : ℤ} :
+    ‖(m : ℤ_[p])‖ ≤ (p : ℝ) ^ (-N) ↔ m = 0 ∨ N ≤ padicValInt p m := by
+  rw [norm_intCast_eq_padic_norm, ← Rat.cast_intCast, Padic.norm_ratCast_le_zpow_neg_iff,
+    padicValRat.of_int, Int.cast_eq_zero]
+
+/-- For integers `m` and `n`, `‖m‖ < ‖n‖` in `ℤ_[p]` exactly when `n ≠ 0` and either `m = 0` or
+`v_p(n) < v_p(m)`. -/
+theorem norm_intCast_lt_norm_intCast_iff {m n : ℤ} :
+    ‖(m : ℤ_[p])‖ < ‖(n : ℤ_[p])‖ ↔ n ≠ 0 ∧ (m = 0 ∨ padicValInt p n < padicValInt p m) := by
+  rw [norm_intCast_eq_padic_norm, norm_intCast_eq_padic_norm, ← Rat.cast_intCast (n := m),
+    ← Rat.cast_intCast (n := n), Padic.norm_ratCast_lt_norm_ratCast_iff]
+  simp only [padicValRat.of_int, ne_eq, Int.cast_eq_zero, Nat.cast_lt]
+
+/-- The distance in `ℚ_[p]` from an element of `ℤ_[p]` to an integer is its distance in
+`ℤ_[p]`. -/
+theorem norm_coe_sub_intCast (x : ℤ_[p]) (a : ℤ) : ‖(x : ℚ_[p]) - a‖ = ‖x - a‖ := by
+  rw [← PadicInt.coe_intCast, ← PadicInt.coe_sub, ← PadicInt.norm_def]
+
+open Polynomial in
+/-- Evaluating an integer polynomial, with coefficients cast to `ℚ`, at an element of `ℤ_[p]`
+viewed in `ℚ_[p]` is the evaluation in `ℤ_[p]` viewed in `ℚ_[p]`. -/
+theorem aeval_coe_map (F : ℤ[X]) (x : ℤ_[p]) :
+    aeval (x : ℚ_[p]) (F.map (algebraMap ℤ ℚ)) = (aeval x F : ℚ_[p]) := by
+  rw [aeval_map_algebraMap, ← PadicInt.algebraMap_apply, aeval_algebraMap_apply,
+    PadicInt.algebraMap_apply]
+
+open Polynomial in
+/-- For `x` integral over `ℤ` in a `ℚ`-algebra domain, an element of `ℤ_[p]` is a root in `ℚ_[p]`
+of the rational minimal polynomial of `x` exactly when it is a root in `ℤ_[p]` of the integral one,
+since the rational minimal polynomial is the integral one with coefficients cast to `ℚ`. -/
+theorem aeval_coe_minpoly_eq_zero_iff {A : Type*} [CommRing A] [IsDomain A] [Algebra ℚ A] {x : A}
+    (hx : IsIntegral ℤ x) (z : ℤ_[p]) :
+    aeval (z : ℚ_[p]) (minpoly ℚ x) = 0 ↔ aeval z (minpoly ℤ x) = 0 := by
+  rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, aeval_coe_map, PadicInt.coe_eq_zero]
+
+end PadicInt
 
 namespace TauCeti.IsProfiniteRing
 

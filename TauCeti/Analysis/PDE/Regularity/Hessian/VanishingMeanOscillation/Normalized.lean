@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
 import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
+import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -18,8 +19,10 @@ The interior, whole-space and shifted `W^{2,p}` estimates for the non-divergence
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` on `ℝ^{n+1}`, `1 < p < ∞`,
 
-with coefficients `a` of vanishing mean oscillation are proved in
-`TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic` and
+with coefficients `a` of vanishing mean oscillation, and their counterparts near a flat boundary
+portion and on a half-space for `u` vanishing on the boundary hyperplane, are proved in
+`TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic`,
+`TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation` and
 `TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift` with constants chosen after the
 ellipticity constants `λ` and `Λ` are fixed. This file states them with constants that depend on
 `λ` and `Λ` only through a bound `ratio` for `Λ / λ`, uniformly over all `λ > 0`.
@@ -53,6 +56,17 @@ In the `TauCeti.PDE` namespace:
   `exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`
   `exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_add_inner_add_mul_sub_mul_eq`
   `exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO`
+* `exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le_of_le_mul` and
+  `exists_lpNorm_iteratedGradient_inter_ball_le_of_memVMO_of_le_mul`: the estimate near a flat
+  boundary portion, `‖D²u‖_{Lᵖ(Ω ∩ B_{R/2})} ≤ C (‖f‖ / λ + R⁻¹ ‖∇u‖ + R⁻² ‖u‖)` with the norms
+  on the right over `Ω ∩ B_R`;
+* `exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt_of_le_mul` and
+  `exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt_of_le_mul`: the half-space estimate
+  `‖D²u‖_{Lᵖ(H)} ≤ C (‖f‖_{Lᵖ(H)} / λ + r₀⁻² ‖u‖_{Lᵖ(H)})`;
+* Krylov's estimate with a zero-order shift on a half-space, and its form for a field of
+  vanishing mean oscillation:
+  `exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_vmoModulus_le_of_inner_lt`
+  `exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_memVMO_of_inner_lt`
 
 ## References
 
@@ -73,7 +87,7 @@ namespace PDE
 open MeasureTheory TopologicalSpace Metric Set
 open Matrix (toEuclideanCLM_smul_apply locallyIntegrable_toEuclideanCLM_smul
   vmoModulus_toEuclideanCLM_inv_smul_le)
-open scoped ENNReal NNReal InnerProductSpace
+open scoped ENNReal NNReal InnerProductSpace ContDiff
 
 variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -534,6 +548,274 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_m
     H hvmo.memBMO.locallyIntegrable hell hratio hr₀ hη⟩
 
 end WholeSpace
+
+section HalfSpace
+
+local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
+
+/-- **The `W^{2,p}` estimate near a flat boundary portion for coefficients of vanishing mean
+oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are
+constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
+Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric
+nor continuous in general, whose operators `a(x)` are locally integrable, uniformly elliptic with
+the constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`. Let
+`H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `Ω` be open with `Ω ∩ B_R = H ∩ B_R`, where
+`B_R = B(x₀, R)`. Then every `u ∈ W^{2,p}(Ω)` vanishing on this flat boundary portion, in the
+sense that `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` with compact support in `B_R`, with
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `Ω ∩ B_R` satisfies
+
+`‖D²u‖_{Lᵖ(Ω ∩ B_{R/2})} ≤
+  C (‖f‖_{Lᵖ(Ω ∩ B_R)} / λ + R⁻¹ ‖∇u‖_{Lᵖ(Ω ∩ B_R)} + R⁻² ‖u‖_{Lᵖ(Ω ∩ B_R)})`.
+
+This is `TauCeti.PDE.exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le` with constants
+uniform in `λ`. -/
+theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {x₀ : E} {R : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
+          ENNReal.ofReal (lam * δ) →
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ {Omega : Opens E}, (Omega : Set E) ∩ ball x₀ R = (H : Set E) ∩ ball x₀ R →
+      ∀ (u : Wkp volume Omega p 2),
+        (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ ball x₀ R →
+          ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
+            =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * Wkp.value 2 u x) →
+      ∀ (f : E → ℝ),
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ ball x₀ R),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = f x) →
+        lpNorm (Wkp.iteratedGradient 1 u) p
+            (volume.restrict ((Omega : Set E) ∩ ball x₀ (R / 2))) ≤
+          C * (lpNorm f p (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) / lam +
+            R⁻¹ * lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+              (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) +
+            (R ^ 2)⁻¹ * lpNorm (Wkp.value 2 u) p
+              (volume.restrict ((Omega : Set E) ∩ ball x₀ R))) := by
+  obtain ⟨C, δ, hδ, hC⟩ :=
+    exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {lam Lam a x₀ R} hloc hell hratio hη {H ν c₀} hν hH {Omega} hΩH u hu0 f
+    heq => ?_⟩
+  have hlam : 0 < lam := hell.pos
+  have h := hC (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
+    (hell.inv_smul_of_le_mul hratio) (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) hν hH hΩH u
+    hu0 (lam⁻¹ • f) (heq.mono fun x hx => by
+      rw [sum_inv_smul_mul_eq, hx, Pi.smul_apply, smul_eq_mul])
+  rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
+
+/-- **The `W^{2,p}` estimate near a flat boundary portion for coefficients of vanishing mean
+oscillation, below a radius `r₀`, normalized by the ellipticity constant.** Let `1 < p < ∞` and
+`ratio ∈ ℝ`. There is a constant `C`, depending only on `n`, `p` and `ratio`, with the following
+property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly
+elliptic with the constants `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then
+there is a radius `r₀ > 0` such that for every ball `B_R = B(x₀, R)` with `R ≤ r₀` and every open
+`Ω` with `Ω ∩ B_R = H ∩ B_R` for a half-space `H = {x | c₀ < ⟪x, ν⟫}`, every `u ∈ W^{2,p}(Ω)`
+vanishing on the flat boundary portion, in the sense that `ψ u ∈ W^{1,p}_0(Ω)` for every smooth
+`ψ` with compact support in `B_R`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `Ω ∩ B_R`
+satisfies
+
+`‖D²u‖_{Lᵖ(Ω ∩ B_{R/2})} ≤
+  C (‖f‖_{Lᵖ(Ω ∩ B_R)} / λ + R⁻¹ ‖∇u‖_{Lᵖ(Ω ∩ B_R)} + R⁻² ‖u‖_{Lᵖ(Ω ∩ B_R)})`.
+
+This is `TauCeti.PDE.exists_lpNorm_iteratedGradient_inter_ball_le_of_memVMO` with a constant
+uniform in `λ`; the radius `r₀` depends on `a`. -/
+theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_memVMO_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ {x₀ : E} {R : ℝ}, R ≤ r₀ →
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ {Omega : Opens E}, (Omega : Set E) ∩ ball x₀ R = (H : Set E) ∩ ball x₀ R →
+      ∀ (u : Wkp volume Omega p 2),
+        (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ ball x₀ R →
+          ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
+            =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * Wkp.value 2 u x) →
+      ∀ (f : E → ℝ),
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ ball x₀ R),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = f x) →
+        lpNorm (Wkp.iteratedGradient 1 u) p
+            (volume.restrict ((Omega : Set E) ∩ ball x₀ (R / 2))) ≤
+          C * (lpNorm f p (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) / lam +
+            R⁻¹ * lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+              (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) +
+            (R ^ 2)⁻¹ * lpNorm (Wkp.value 2 u) p
+              (volume.restrict ((Omega : Set E) ∩ ball x₀ R))) := by
+  obtain ⟨C, hC⟩ :=
+    exists_lpNorm_iteratedGradient_inter_ball_le_of_memVMO (n := n) hp hp_top 1 ratio
+  refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
+  have hlam : 0 < lam := hell.pos
+  obtain ⟨r₀, hr₀, hr⟩ := hC (a := lam⁻¹ • a)
+    (by rw [toEuclideanCLM_smul_apply]; exact hvmo.const_smul _) (hell.inv_smul_of_le_mul hratio)
+  refine ⟨r₀, hr₀, fun {x₀ R} hRr {H ν c₀} hν hH {Omega} hΩH u hu0 f heq => ?_⟩
+  have h := hr hRr hν hH hΩH u hu0 (lam⁻¹ • f) (heq.mono fun x hx => by
+    rw [sum_inv_smul_mul_eq, hx, Pi.smul_apply, smul_eq_mul])
+  rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
+
+/-- **The Calderón–Zygmund estimate on a half-space, explicit in the VMO modulus and normalized by
+the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p` and `ratio`, with the following property. Let `0 < λ ≤ Λ ≤ ratio · λ`,
+let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose
+operators `a(x)` are locally integrable and uniformly elliptic with the constants `λ, Λ`, and let
+`r₀ > 0` be a radius with `η_a(16 r₀) ≤ λ δ`. Then for every half-space `H = {x | c₀ < ⟪x, ν⟫}`
+with `ν ≠ 0`, every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense that its
+first-order part lies in `W^{1,p}_0(H)`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f ∈ Lᵖ(H)` almost everywhere on `H`
+satisfies
+
+`‖D²u‖_{Lᵖ(H)} ≤ C (‖f‖_{Lᵖ(H)} / λ + r₀⁻² ‖u‖_{Lᵖ(H)})`.
+
+This is `TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt` with constants
+uniform in `λ`, and the half-space counterpart of
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul`. -/
+theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal (lam * δ) →
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ u : Wkp volume H p 2, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+      ∀ f : Lp ℝ p (volume.restrict (H : Set E)),
+        (∀ᵐ x ∂volume.restrict (H : Set E),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = f x) →
+        ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ / lam + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 u‖) := by
+  obtain ⟨C, δ, hδ, hC⟩ :=
+    exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη {H ν c₀} hν hH u hu f heq => ?_⟩
+  have hlam : 0 < lam := hell.pos
+  have h := hC (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
+    (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) hν hH u
+    hu (lam⁻¹ • f) (by
+      filter_upwards [heq, Lp.coeFn_smul lam⁻¹ f] with x hx h
+      rw [h, sum_inv_smul_mul_eq, Pi.smul_apply, smul_eq_mul, ← hx])
+  rwa [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
+
+/-- **The Calderón–Zygmund estimate on a half-space for coefficients of vanishing mean
+oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There is
+a constant `C`, depending only on `n`, `p` and `ratio`, with the following property. Let
+`0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
+the constants `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there is a
+radius `r₀ > 0` such that for every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, every
+`u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense that its first-order part lies
+in `W^{1,p}_0(H)`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f ∈ Lᵖ(H)` almost everywhere on `H` satisfies
+
+`‖D²u‖_{Lᵖ(H)} ≤ C (‖f‖_{Lᵖ(H)} / λ + r₀⁻² ‖u‖_{Lᵖ(H)})`.
+
+The radius `r₀` depends on `a` and not on `H`; any radius with `η_a(16 r₀) ≤ λ δ` works in
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt_of_le_mul`. -/
+theorem exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ u : Wkp volume H p 2, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+      ∀ f : Lp ℝ p (volume.restrict (H : Set E)),
+        (∀ᵐ x ∂volume.restrict (H : Set E),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = f x) →
+        ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ / lam + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 u‖) := by
+  obtain ⟨C, δ, hδ, hC⟩ :=
+    exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt_of_le_mul (n := n) hp hp_top
+      ratio
+  refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
+    (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ)) (by norm_num : (0 : ℝ) < 16)
+  exact ⟨r₀, hr₀, hC hvmo.memBMO.locallyIntegrable hell hratio hr₀ hη⟩
+
+/-- **Krylov's `W^{2,p}` estimate on a half-space with a zero-order shift, explicit in the VMO
+modulus and normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are
+constants `C`, `K > 0` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following
+property. Let `0 < λ ≤ Λ ≤ ratio · λ`, let `a` be a coefficient matrix on `ℝ^{n+1}`, neither
+symmetric nor continuous in general, whose operators `a(x)` are locally integrable and uniformly
+elliptic with constants `λ, Λ`, and let `r₀ > 0` be a radius with `η_a(16 r₀) ≤ λ δ`. Then for
+every `μ ≥ K λ r₀⁻²`, every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and every
+`u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense that its first-order part lies
+in `W^{1,p}_0(H)`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ(H)` almost everywhere on `H`,
+
+`μ ‖u‖_{Lᵖ(H)} + √(λ μ) ‖∇u‖_{Lᵖ(H)} + λ ‖D²u‖_{Lᵖ(H)} ≤ C ‖f‖_{Lᵖ(H)}`.
+
+In the `TauCeti.PDE` namespace this is
+`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt` with constants uniform
+in `λ`, and the half-space counterpart of
+`exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`. -/
+theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_vmoModulus_le_of_inner_lt
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal (lam * δ) →
+      ∀ μ : ℝ, K * lam * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ u : Wkp volume H p 2, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+      ∀ f : Lp ℝ p (volume.restrict (H : Set E)),
+        (∀ᵐ x ∂volume.restrict (H : Set E),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
+        μ * ‖Wkp.value 2 u‖ + √(lam * μ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
+          lam * ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
+  obtain ⟨C, K, δ, hK, hδ, hC⟩ :=
+    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt (n := n) hp hp_top
+      1 ratio
+  refine ⟨C, K, δ, hK, hδ,
+    fun {lam Lam a r₀} hloc hell hratio hr₀ hη μ hμ {H ν c₀} hν hH u hu f heq => ?_⟩
+  have hlam : 0 < lam := hell.pos
+  have h := hC (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
+    (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
+    (lam⁻¹ * μ) ((le_inv_mul_iff₀ hlam).2 (by linarith)) hν hH u hu (lam⁻¹ • f) (by
+      filter_upwards [heq, Lp.coeFn_smul lam⁻¹ f] with x hx h
+      rw [h, sum_inv_smul_mul_eq, Pi.smul_apply, smul_eq_mul, ← hx]
+      ring)
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)] at h
+  exact mul_add_sqrt_mul_add_mul_le_of_le hlam h
+
+/-- **Krylov's `W^{2,p}` estimate on a half-space with a zero-order shift, for coefficients of
+vanishing mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞` and
+`ratio ∈ ℝ`. There is a constant `C`, depending only on `n`, `p` and `ratio`, with the following
+property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly
+elliptic with constants `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there
+is `λ₀ > 0` such that for every `μ ≥ λ₀`, every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`,
+and every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense that its first-order
+part lies in `W^{1,p}_0(H)`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ(H)` almost everywhere on `H`,
+
+`μ ‖u‖_{Lᵖ(H)} + √(λ μ) ‖∇u‖_{Lᵖ(H)} + λ ‖D²u‖_{Lᵖ(H)} ≤ C ‖f‖_{Lᵖ(H)}`.
+
+The threshold `λ₀` depends on `a` and not on `H`. The estimate in terms of the VMO modulus is
+`TauCeti.PDE.exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_vmoModulus_le_of_inner_lt`. -/
+theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_memVMO_of_inner_lt (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ u : Wkp volume H p 2, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+      ∀ f : Lp ℝ p (volume.restrict (H : Set E)),
+        (∀ᵐ x ∂volume.restrict (H : Set E),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
+        μ * ‖Wkp.value 2 u‖ + √(lam * μ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
+          lam * ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
+  obtain ⟨C, K, δ, hK, hδ, hC⟩ :=
+    exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_vmoModulus_le_of_inner_lt (n := n) hp
+      hp_top ratio
+  refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
+  have hlam : 0 < lam := hell.pos
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
+    (ENNReal.ofReal_pos.2 (mul_pos hlam hδ)) (by norm_num : (0 : ℝ) < 16)
+  exact ⟨K * lam * (r₀ ^ 2)⁻¹, by positivity,
+    hC hvmo.memBMO.locallyIntegrable hell hratio hr₀ hη⟩
+
+end HalfSpace
 
 end PDE
 

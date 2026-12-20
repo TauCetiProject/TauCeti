@@ -659,8 +659,8 @@ theorem single_nearAppend_single {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
 
 /-- A point of `Fin (m + n + 1)` is a boundary of the near-concatenation of two nonempty
 compositions exactly when it is a boundary of their concatenation other than `m`. -/
-theorem mem_boundaries_nearAppend_iff (α : Composition m) (β : Composition n) (hm : m ≠ 0)
-    (hn : n ≠ 0) {j : Fin (m + n + 1)} :
+theorem mem_boundaries_nearAppend_iff_of_ne_zero (α : Composition m) (β : Composition n)
+    (hm : m ≠ 0) (hn : n ≠ 0) {j : Fin (m + n + 1)} :
     j ∈ (α.nearAppend β).boundaries ↔ j ∈ (α.append β).boundaries ∧ (j : ℕ) ≠ m := by
   rw [boundaries_nearAppend α β hm hn, Finset.mem_erase, Ne, Fin.ext_iff, and_comm]
 
@@ -820,7 +820,7 @@ theorem restrictLeft_nearAppend_restrictRight (ε : Composition (m + n)) (hm : m
     (hn : n ≠ 0) (h : (⟨m, by omega⟩ : Fin (m + n + 1)) ∉ ε.boundaries) :
     (restrictLeft ε).nearAppend (restrictRight ε) = ε := by
   refine boundaries_injective <| Finset.ext fun j => ?_
-  rw [mem_boundaries_nearAppend_iff _ _ hm hn,
+  rw [mem_boundaries_nearAppend_iff_of_ne_zero _ _ hm hn,
     mem_boundaries_restrictLeft_append_restrictRight_iff]
   refine ⟨fun ⟨hj, hjm⟩ => hj.resolve_right hjm, fun hj => ⟨Or.inl hj, fun hjm => h ?_⟩⟩
   exact (Fin.ext hjm : j = ⟨m, by omega⟩) ▸ hj
@@ -835,7 +835,7 @@ theorem restrictLeft_nearAppend (γ : Composition m) (δ : Composition n) :
   · rw [nearAppend_of_right_zero, restrictLeft_append]
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictLeft_append γ δ)
   rw [mem_boundaries_restrictLeft_iff, mem_boundaries_restrictLeft_iff,
-    mem_boundaries_nearAppend_iff _ _ hm hn]
+    mem_boundaries_nearAppend_iff_of_ne_zero _ _ hm hn]
   simp only
   tauto
 
@@ -849,7 +849,7 @@ theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition n) :
   · rw [nearAppend_of_right_zero, restrictRight_append]
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictRight_append γ δ)
   rw [mem_boundaries_restrictRight_iff, mem_boundaries_restrictRight_iff,
-    mem_boundaries_nearAppend_iff _ _ hm hn]
+    mem_boundaries_nearAppend_iff_of_ne_zero _ _ hm hn]
   simp only
   grind
 
