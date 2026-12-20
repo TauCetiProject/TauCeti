@@ -47,9 +47,11 @@ Lemma 59.100.1 identifies `a_X⁻¹ F` with `π_X⁻¹ F` once `π_X⁻¹ F` is 
   `AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`: compatibility with base change.
 * `AlgebraicGeometry.Scheme.piXPullbackRestrictIso`, `AlgebraicGeometry.Scheme.piXPullbackObjIso`:
   the sections of `π_X⁻¹ F` over an `X`-scheme `f : T ⟶ X` are the sections of `f⁻¹ F` over `T`.
-  `AlgebraicGeometry.Scheme.piXPullbackObjIso_hom` relates the two, and the identification is
-  natural in `F` (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_naturality`) and compatible with
-  restriction to étale `T`-schemes (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_comp_map`).
+  `AlgebraicGeometry.Scheme.unit_piXPullbackRestrictIso_inv` characterizes the former through the
+  adjunction units, `AlgebraicGeometry.Scheme.piXPullbackObjIso_hom` relates the two, and the
+  identification is natural in `F` (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_naturality`)
+  and compatible with restriction to étale `T`-schemes
+  (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_comp_map`).
 
 ## References
 
@@ -203,6 +205,19 @@ noncomputable def piXPullbackRestrictIso :
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (f.smallEtalePullback A) (asIso (piXAdjunction T A).unit).symm ≪≫
     Functor.rightUnitor _
+
+/-- `piXPullbackRestrictIso` is characterized by the units of the adjunctions: pushed forward
+along `f`, its inverse carries the unit `F ⟶ f_* f⁻¹ F` to the unit `F ⟶ π_{X,*} π_X⁻¹ F` followed
+by the unit of the big étale adjunction along `f` and `piXPushforwardBaseChangeIso`. -/
+@[reassoc]
+theorem unit_piXPullbackRestrictIso_inv (F : Sheaf (smallEtaleTopology X) A) :
+    (f.smallEtaleAdjunction A).unit.app F ≫
+        (f.smallEtalePushforward A).map ((piXPullbackRestrictIso A f).inv.app F) =
+      (piXAdjunction X A).unit.app F ≫
+        (piXPushforward X A).map
+          ((f.bigAdjunction etaleTopology A).unit.app ((piXPullback X A).obj F)) ≫
+        (piXPushforwardBaseChangeIso A f).hom.app _ := by
+  simpa [piXPullbackRestrictIso] using NatTrans.congr_app (unit_piXPullbackBaseChangeIso_hom A f) F
 
 /-- **Sections of `π_X⁻¹ F`.** For an étale sheaf `F` on `X` and an `X`-scheme `f : T ⟶ X`, the
 sections of the big étale sheaf `π_X⁻¹ F` over `T` are the global sections of the small étale
