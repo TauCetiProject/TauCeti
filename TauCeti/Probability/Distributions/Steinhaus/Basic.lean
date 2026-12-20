@@ -46,6 +46,7 @@ independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
 * `TauCeti.IndependentPhases.map_mul_eq`: rotating independent phases coordinatewise preserves
   their joint law.
 * `TauCeti.IndependentPhases.map_units_smul_eq`: so does changing their signs coordinatewise.
+* `TauCeti.IndependentPhases.precomp`: independent phases along an injective reindexing.
 * `TauCeti.eLpNorm_sum_mul_smul_eq_of_map_mul_eq`,
   `TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_eq`: unimodular coefficients preserve the `Lᵖ`
   norm of a phase sum.
@@ -160,6 +161,14 @@ theorem IndependentPhases.map_units_smul_eq [Finite ι] {μ : Measure Ω} {r : �
         simp_rw [Function.comp_def, ha]
     _ = μ.map (fun ω i => (r i ω : ℂ)) := by
         rw [hr.map_mul_eq a, Measure.map_map hcoe hr', Function.comp_def]
+
+/-- Independent phases stay independent phases along an injective reindexing. -/
+theorem IndependentPhases.precomp {κ : Type*} {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) {g : κ → ι} (hg : Function.Injective g) :
+    IndependentPhases μ (fun k => r (g k)) where
+  measurable k := hr.measurable (g k)
+  independent := hr.independent.precomp hg
+  map_mul k := hr.map_mul (g k)
 
 variable [Fintype ι] [NormedAddCommGroup X] [NormedSpace ℂ X]
 
