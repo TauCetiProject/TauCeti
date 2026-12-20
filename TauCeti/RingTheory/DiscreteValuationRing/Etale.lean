@@ -17,12 +17,12 @@ import TauCeti.RingTheory.Spectrum.Prime.Finite
 /-!
 # Étale extensions of a discrete valuation ring with prescribed residue field
 
-Let `R` be a discrete valuation ring with uniformizer `π` and residue field `k`. A flat local
-homomorphism `R → S` to a Noetherian local domain under which `π` generates the maximal ideal of
-`S` makes `S` a discrete valuation ring with uniformizer `π`. This applies to finite étale local
-extensions of `R`, which therefore realise every finite separable extension `l / k` as the residue
-field extension of a finite étale extension of discrete valuation rings `R → R'` in which `π`
-remains a uniformizer.
+Let `R` be a discrete valuation ring with uniformizer `π` and residue field `k`. Every finite
+separable extension of `k` arises as the residue field extension of a finite étale extension
+of discrete valuation rings `R → R'` in which `π` remains a uniformizer. To show that a local
+étale extension is a discrete valuation ring, we apply the flatness criterion
+`TauCeti.IsDiscreteValuationRing.of_flat_of_map_maximalIdeal_eq` from
+`TauCeti.RingTheory.DiscreteValuationRing.Flat`.
 
 Such extensions are the base changes in étale-local statements over a discrete valuation ring:
 they enlarge the residue field, for instance to make a closed point of the special fibre of a

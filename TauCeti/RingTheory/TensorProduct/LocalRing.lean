@@ -69,10 +69,12 @@ theorem algebraMap_quotient_map_maximalIdeal_surjective :
     rw [IsScalarTower.algebraMap_eq R (ResidueField R), ResidueField.algebraMap_eq]
     exact hres.comp residue_surjective
   let e := tensorQuotientEquiv (R := R) A B A (maximalIdeal B)
-  -- The left inclusion is the A-algebra map and the quotient uses the right inclusion.
   have hA : Function.Surjective (algebraMap A (A ⊗[R] (B ⧸ maximalIdeal B))) :=
     includeLeft_surjective A A h
-  simpa only [Function.comp_def, e.commutes] using! e.surjective.comp hA
+  have hright : algebraMap B (A ⊗[R] B) = includeRightRingHom :=
+    RingHom.ext fun b ↦ by rw [right_algebraMap_apply, includeRightRingHom_apply]
+  rw [hright]
+  simpa only [Function.comp_def, e.commutes] using e.surjective.comp hA
 
 include hres in
 /-- When `B/R` has trivial residue extension, the extended maximal ideals together
