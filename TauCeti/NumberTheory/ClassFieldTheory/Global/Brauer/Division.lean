@@ -10,6 +10,7 @@ import Mathlib.Algebra.Field.Shrink
 import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Exactness
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Splitting
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
@@ -61,12 +62,7 @@ theorem isSplittingField_of_forall_infiniteInvAt_eq_zero
     have hsplit : brBaseChange K L x = 0 := by
       refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L (addOrderOf_nsmul_eq_zero x)
         (fun u hu ↦ (hloc _ hu u).symm.dvd) ?_
-      intro u
-      let v := u.comap (algebraMap K L)
-      let := AbsoluteValue.Completion.algebraOfLiesOver v.val u.val
-      rw [infiniteInvAt_eq_zero_iff, brBaseChange_brBaseChange,
-        ← brBaseChange_brBaseChange K v.Completion, (infiniteInvAt_eq_zero_iff K v x).1 (hinf v),
-        map_zero]
+      exact fun u ↦ infiniteInvAt_brBaseChange_eq_zero K L u (hinf _)
     rw [← hx, brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff] at hsplit
     exact Algebra.IsSplittingField.of_isScalarTower K D L hsplit _
   · have : IsAlgClosed w.Completion :=
