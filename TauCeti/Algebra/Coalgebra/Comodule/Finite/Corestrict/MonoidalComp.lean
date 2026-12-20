@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Monoidal coherence of corestriction
@@ -24,12 +24,14 @@ use these comparisons in the definition of the Hecke action.
 
 ## Main definitions
 
-* `BialgHom.corestrictId`: corestriction along the identity is the identity functor.
+* `TauCeti.FGComoduleCat.corestrictBialgHomId`: corestriction along the identity is the identity
+  functor.
 * `BialgHom.corestrictCompIso`: corestriction along a composite is successive corestriction.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.isMonoidal_corestrictCongr_hom`, `BialgHom.isMonoidal_corestrictId_hom`,
+* `TauCeti.FGComoduleCat.isMonoidal_corestrictCongr_hom`,
+  `TauCeti.FGComoduleCat.isMonoidal_corestrictBialgHomId_hom`,
   `BialgHom.isMonoidal_corestrictCompIso_hom`: the comparison isomorphisms are monoidal.
 
 ## References
@@ -56,25 +58,41 @@ instance isMonoidal_corestrictCongr_hom {f g : C →ₐc[R] D} (h : f = g) :
   subst h
   exact inferInstanceAs (NatTrans.IsMonoidal (𝟙 (corestrict.{u, v, w, u} f.toCoalgHom)))
 
+variable (R C) in
+/-- Corestriction along the identity homomorphism of a bialgebra is the identity functor. -/
+def corestrictBialgHomId :
+    corestrict.{u, v, v, u} (BialgHom.id R C).toCoalgHom ≅ 𝟭 (FGComoduleCat.{u, v, u} R C) :=
+  corestrictId R C
+
+variable (R C) in
+/-- The comparison for the identity homomorphism of a bialgebra is the comparison for the identity
+homomorphism of the underlying coalgebra. -/
+theorem corestrictBialgHomId_def :
+    corestrictBialgHomId.{u, v} R C = corestrictId.{u, v, u} R C :=
+  (rfl)
+
+@[simp]
+theorem corestrictBialgHomId_hom_app_toLinearMap (V : FGComoduleCat.{u, v, u} R C) :
+    ((corestrictBialgHomId R C).hom.app V).hom.toLinearMap = LinearMap.id :=
+  corestrictId_hom_app_toLinearMap V
+
+@[simp]
+theorem corestrictBialgHomId_inv_app_toLinearMap (V : FGComoduleCat.{u, v, u} R C) :
+    ((corestrictBialgHomId R C).inv.app V).hom.toLinearMap = LinearMap.id :=
+  corestrictId_inv_app_toLinearMap V
+
+/-- The comparison of corestriction along the identity with the identity functor is monoidal. -/
+instance isMonoidal_corestrictBialgHomId_hom :
+    NatTrans.IsMonoidal (corestrictBialgHomId.{u, v} R C).hom :=
+  .of_tensor _ fun X Y ↦ hom_ext_toLinearMap <| by
+    simp only [toLinearMap_comp, corestrict_μ_toLinearMap, corestrictBialgHomId_hom_app_toLinearMap,
+      tensorHom_toLinearMap, id_μ, toLinearMap_id]
+    -- The carriers of the bundled objects agree only by unfolding, so `map_id` is given as a term.
+    exact TensorProduct.map_id.symm
+
 end TauCeti.FGComoduleCat
 
 namespace BialgHom
-
-variable (R C) in
-/-- Corestriction along the identity homomorphism of a bialgebra is the identity functor. -/
-def corestrictId :
-    corestrict.{u, v, v, u} (BialgHom.id R C).toCoalgHom ≅ 𝟭 (FGComoduleCat.{u, v, u} R C) :=
-  FGComoduleCat.corestrictId R C
-
-@[simp]
-theorem corestrictId_hom_app_toLinearMap (V : FGComoduleCat.{u, v, u} R C) :
-    ((corestrictId R C).hom.app V).hom.toLinearMap = LinearMap.id :=
-  (rfl)
-
-@[simp]
-theorem corestrictId_inv_app_toLinearMap (V : FGComoduleCat.{u, v, u} R C) :
-    ((corestrictId R C).inv.app V).hom.toLinearMap = LinearMap.id :=
-  (rfl)
 
 /-- Corestriction along a composite of homomorphisms of bialgebras is successive corestriction. -/
 def corestrictCompIso (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
@@ -82,35 +100,31 @@ def corestrictCompIso (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
       corestrict f.toCoalgHom ⋙ corestrict g.toCoalgHom :=
   CoalgHom.corestrictCompIso f.toCoalgHom g.toCoalgHom
 
+/-- The comparison for a composite of homomorphisms of bialgebras is the comparison for the
+composite of the underlying homomorphisms of coalgebras. -/
+theorem corestrictCompIso_def (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
+    f.corestrictCompIso g = f.toCoalgHom.corestrictCompIso g.toCoalgHom :=
+  (rfl)
+
 @[simp]
 theorem corestrictCompIso_hom_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     (V : FGComoduleCat.{u, v, u} R C) :
     ((f.corestrictCompIso g).hom.app V).hom.toLinearMap = LinearMap.id :=
-  (rfl)
+  f.toCoalgHom.corestrictCompIso_hom_app_toLinearMap g.toCoalgHom V
 
 @[simp]
 theorem corestrictCompIso_inv_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     (V : FGComoduleCat.{u, v, u} R C) :
     ((f.corestrictCompIso g).inv.app V).hom.toLinearMap = LinearMap.id :=
-  (rfl)
-
-/-- The comparison of corestriction along the identity with the identity functor is monoidal. -/
-instance isMonoidal_corestrictId_hom : NatTrans.IsMonoidal (corestrictId R C).hom where
-  unit := hom_ext_toLinearMap <| by
-    simp only [toLinearMap_comp]
-    rfl
-  tensor X Y := hom_ext_toLinearMap <| by
-    simp only [toLinearMap_comp]
-    exact TensorProduct.ext' fun _ _ ↦ rfl
+  f.toCoalgHom.corestrictCompIso_inv_app_toLinearMap g.toCoalgHom V
 
 /-- The comparison of corestriction along a composite with successive corestriction is monoidal. -/
 instance isMonoidal_corestrictCompIso_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
-    NatTrans.IsMonoidal (f.corestrictCompIso g).hom where
-  unit := hom_ext_toLinearMap <| by
-    simp only [toLinearMap_comp]
-    rfl
-  tensor X Y := hom_ext_toLinearMap <| by
-    simp only [toLinearMap_comp]
-    exact TensorProduct.ext' fun _ _ ↦ rfl
+    NatTrans.IsMonoidal (f.corestrictCompIso g).hom :=
+  .of_tensor _ fun X Y ↦ hom_ext_toLinearMap <| by
+    simp only [toLinearMap_comp, corestrict_μ_toLinearMap, corestrictCompIso_hom_app_toLinearMap,
+      tensorHom_toLinearMap, comp_μ, corestrict_map_toLinearMap]
+    -- The carriers of the bundled objects agree only by unfolding, so `map_id` is given as a term.
+    exact TensorProduct.map_id.symm
 
 end BialgHom
