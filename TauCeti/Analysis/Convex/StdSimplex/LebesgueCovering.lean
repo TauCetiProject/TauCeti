@@ -19,18 +19,18 @@ This file proves two theorems on closed covers of the standard simplex
 `{x | x.weights i = 0}`.
 
 * **The lemma of Knaster, Kuratowski and Mazurkiewicz on the simplex**
-  (`Convexity.StdSimplex.exists_forall_mem_of_isClosed`): let `C i` be closed sets such that every
+  (`TauCeti.stdSimplex_exists_forall_mem_of_isClosed`): let `C i` be closed sets such that every
   point `x` lies in some `C i` with `x.weights i ≠ 0`. Then the sets `C i` have a common point.
   The hypothesis says that the face spanned by any set `S` of vertices is covered by the sets
   `C i` with `i ∈ S`.
-* **Lebesgue's covering theorem** (`Convexity.StdSimplex.exists_le_ncard_setOf_mem`): let a finite
+* **Lebesgue's covering theorem** (`TauCeti.stdSimplex_exists_le_ncard_setOf_mem`): let a finite
   family of closed sets cover the simplex, each disjoint from one of the facets. Then some point
   lies in at least `Nat.card ι` members of the family, that is, in `n + 1` members for the
   `n`-dimensional simplex.
 
 The covering theorem is the topological input of the lower bound on the asymptotic dimension of a
-finite-dimensional real normed space: a cover of a large simplex by sets of small diameter, none
-of which meets all the facets, has a point of multiplicity `n + 1`.
+finite-dimensional real normed space: a finite closed cover of a large simplex by sets of small
+diameter, none of which meets all the facets, has a point of multiplicity `n + 1`.
 
 The first theorem is the lemma of Knaster, Kuratowski and Mazurkiewicz for points of a normed
 space, `TauCeti.knaster_kuratowski_mazurkiewicz`, applied to the vertices `Pi.single i 1` of the
@@ -45,9 +45,9 @@ Examples showing that closedness, finiteness and the hypothesis on facets are ne
 
 ## Main results
 
-* `Convexity.StdSimplex.exists_forall_mem_of_isClosed`: the lemma of Knaster, Kuratowski and
+* `TauCeti.stdSimplex_exists_forall_mem_of_isClosed`: the lemma of Knaster, Kuratowski and
   Mazurkiewicz on the standard simplex.
-* `Convexity.StdSimplex.exists_le_ncard_setOf_mem`: Lebesgue's covering theorem for the standard
+* `TauCeti.stdSimplex_exists_le_ncard_setOf_mem`: Lebesgue's covering theorem for the standard
   simplex.
 
 ## References
@@ -64,7 +64,9 @@ public section
 
 open Set
 
-namespace Convexity.StdSimplex
+namespace TauCeti
+
+open Convexity
 
 variable {ι : Type*} [Finite ι] [Nonempty ι]
 
@@ -74,12 +76,12 @@ for `i : ι`, be closed subsets of the standard simplex such that every point `x
 
 Equivalently, for every set `S` of indices, the face of the simplex spanned by the vertices in
 `S` is covered by the sets `C i` with `i ∈ S`. -/
-theorem exists_forall_mem_of_isClosed {C : ι → Set (StdSimplex ℝ ι)} (hC : ∀ i, IsClosed (C i))
-    (h : ∀ x, ∃ i, x.weights i ≠ 0 ∧ x ∈ C i) : ∃ x, ∀ i, x ∈ C i := by
+theorem stdSimplex_exists_forall_mem_of_isClosed {C : ι → Set (StdSimplex ℝ ι)}
+    (hC : ∀ i, IsClosed (C i)) (h : ∀ x, ∃ i, x.weights i ≠ 0 ∧ x ∈ C i) : ∃ x, ∀ i, x ∈ C i := by
   classical
   have := Fintype.ofFinite ι
   let w : StdSimplex ℝ ι → ι → ℝ := fun t ↦ t.weights
-  have hw := isClosedEmbedding_toFun_comp_weights ℝ ι
+  have hw := StdSimplex.isClosedEmbedding_toFun_comp_weights ℝ ι
   -- Apply the lemma for points of `ι → ℝ` to the vertices `Pi.single i 1` and the closed images
   -- `w '' C i`; the face spanned by `S` consists of the weight vectors vanishing off `S`.
   obtain ⟨y, -, hy⟩ := TauCeti.knaster_kuratowski_mazurkiewicz
@@ -98,13 +100,14 @@ theorem exists_forall_mem_of_isClosed {C : ι → Set (StdSimplex ℝ ι)} (hC :
 subsets cover the standard simplex `StdSimplex ℝ ι`, each member disjoint from one of the facets
 `{x | x.weights i = 0}`. Then some point lies in at least `Nat.card ι` members of `𝒜`; for the
 `n`-dimensional simplex, `ι = Fin (n + 1)`, this is `n + 1` members. -/
-theorem exists_le_ncard_setOf_mem {𝒜 : Set (Set (StdSimplex ℝ ι))} (h𝒜 : 𝒜.Finite)
+theorem stdSimplex_exists_le_ncard_setOf_mem {𝒜 : Set (Set (StdSimplex ℝ ι))} (h𝒜 : 𝒜.Finite)
     (hclosed : ∀ A ∈ 𝒜, IsClosed A) (hcover : ⋃₀ 𝒜 = univ)
     (hfacet : ∀ A ∈ 𝒜, ∃ i, Disjoint A {x | x.weights i = 0}) :
     ∃ x, Nat.card ι ≤ {A ∈ 𝒜 | x ∈ A}.ncard := by
   -- Label each member by a facet it misses, and unite the members with a common label.
   choose! ℓ hℓ using hfacet
-  obtain ⟨x, hx⟩ := exists_forall_mem_of_isClosed (C := fun i ↦ ⋃₀ {A ∈ 𝒜 | ℓ A = i})
+  obtain ⟨x, hx⟩ := stdSimplex_exists_forall_mem_of_isClosed
+    (C := fun i ↦ ⋃₀ {A ∈ 𝒜 | ℓ A = i})
     (fun i ↦ (h𝒜.subset (sep_subset _ _)).isClosed_sUnion fun A hA ↦ hclosed A hA.1) fun x ↦ by
       obtain ⟨A, hA, hxA⟩ := mem_sUnion.1 (hcover ▸ mem_univ x)
       exact ⟨ℓ A, fun h0 ↦ (hℓ A hA).notMem_of_mem_left hxA h0, A, ⟨hA, rfl⟩, hxA⟩
@@ -117,4 +120,4 @@ theorem exists_le_ncard_setOf_mem {𝒜 : Set (Set (StdSimplex ℝ ι))} (h𝒜 
   exact ncard_le_ncard (range_subset_iff.2 fun i ↦ ⟨(hA i).1.1, (hA i).2⟩)
     (h𝒜.subset (sep_subset _ _))
 
-end Convexity.StdSimplex
+end TauCeti

@@ -13,7 +13,7 @@ import Mathlib.Tactic.Linarith
 # Examples: the hypotheses of Lebesgue's covering theorem are needed
 
 Lebesgue's covering theorem for the standard simplex
-(`Convexity.StdSimplex.exists_le_ncard_setOf_mem`) fails on the segment
+(`TauCeti.stdSimplex_exists_le_ncard_setOf_mem`) fails on the segment
 `Convexity.StdSimplex ℝ (Fin 2)`, the `1`-dimensional simplex, when one of its hypotheses is
 dropped; in each example below, every point lies in only one member of the cover.
 
