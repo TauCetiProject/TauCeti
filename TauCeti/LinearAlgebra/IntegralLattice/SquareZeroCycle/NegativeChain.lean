@@ -261,11 +261,9 @@ theorem saturationIndex_ofNegativeChain_eq_two {M : IntegralLattice W} {n : ℕ}
     (hnsat : ¬ (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed
       (Submodule.span ℤ (Set.range β))) :
     (ofNegativeChain hβ).saturationIndex = 2 := by
-  let C := ofNegativeChain hβ
-  have hne1 : C.saturationIndex ≠ 1 := mt (saturationIndex_ofNegativeChain_eq_one_iff hβ).mp hnsat
-  have hle := C.saturationIndex_le_two_of_lt_nine hn
-  have hpos := C.saturationIndex_pos
-  change C.saturationIndex = 2
+  have hne1 := mt (saturationIndex_ofNegativeChain_eq_one_iff hβ).mp hnsat
+  have hle := (ofNegativeChain hβ).saturationIndex_le_two_of_lt_nine hn
+  have hpos := (ofNegativeChain hβ).saturationIndex_pos
   omega
 
 end TauCeti.IntegralLattice.SquareZeroCycle

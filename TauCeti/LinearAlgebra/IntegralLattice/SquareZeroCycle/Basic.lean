@@ -570,6 +570,8 @@ theorem discriminant_cycleQuotientLattice : C.cycleQuotientLattice.discriminant 
   have hn : 1 ≤ n := NeZero.one_le
   omega
 
+/-- A linear map on a submodule containing the null class `δ` that vanishes at `δ` also vanishes
+on its integral span inside that submodule. -/
 theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
     {S : Submodule ℤ L} (hδ : C.nullClass ∈ S) (f : S →ₗ[ℤ] W)
     (hf : f ⟨C.nullClass, hδ⟩ = 0) : (ℤ ∙ C.nullClass).submoduleOf S ≤ LinearMap.ker f := by

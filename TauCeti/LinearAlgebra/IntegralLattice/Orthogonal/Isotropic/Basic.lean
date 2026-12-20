@@ -15,9 +15,11 @@ import TauCeti.LinearAlgebra.BilinearForm.Modular
 # Splitting a unimodular lattice at an isotropic vector
 
 Let `L` be a unimodular integral lattice whose rational form is isotropic. Clearing denominators
-and dividing by the content gives a primitive isotropic vector `v ∈ L`, and unimodularity gives a
-partner `w ∈ L` with `B(v, w) = 1`. The plane spanned by `v` and `w` has Gram matrix
-`!![0, 1; 1, B(w, w)]` of determinant `-1`, so it splits off orthogonally. From this:
+and dividing by the content gives a primitive isotropic vector `v ∈ L`. Replacing a nonzero
+isotropic vector by its primitive representative preserves its orthogonal complement. For any
+partner `w` with `B(v, w) ≠ 0`, the plane spanned by `v` and `w` has signature `(1, 0, 1)`.
+Unimodularity gives a partner with `B(v, w) = 1`, so the plane has Gram matrix
+`!![0, 1; 1, B(w, w)]` of determinant `-1` and splits off orthogonally. From this:
 
 * if `L` is even, `w` can be corrected to an isotropic vector, the plane is the hyperbolic plane
   `U`, and `L ≅ U ⊕ Y` with `Y` even and unimodular;
@@ -29,15 +31,12 @@ These are the integral steps of the classification of indefinite unimodular latt
 isotropic vector itself comes from the Hasse–Minkowski theorem, which is not used here. Neither
 nondegeneracy beyond unimodularity nor any definiteness is assumed.
 
-A nonzero pairing suffices for the signature of the plane. Passing to the primitive
-representative of an isotropic vector preserves its orthogonal complement.
-
 ## Main results
 
-* `TauCeti.IntegralLattice.signature_restrict_span_pair` gives signature `(1, 0, 1)`.
-* `TauCeti.IntegralLattice.exists_isPrimitive_isotropic_orthogonal_eq` gives a primitive
-  representative with the same orthogonal complement.
-
+* `TauCeti.IntegralLattice.signature_restrict_span_pair`: the plane spanned by an isotropic
+  vector `v` and any `w` with `B(v, w) ≠ 0` has signature `(1, 0, 1)`.
+* `TauCeti.IntegralLattice.exists_isPrimitive_isotropic_orthogonal_eq`: a nonzero isotropic
+  vector has a primitive isotropic representative with the same orthogonal complement.
 * `TauCeti.IntegralLattice.exists_isPrimitive_integralNorm_eq_zero`: an isotropic rational form
   has a primitive isotropic lattice vector.
 * `TauCeti.IntegralLattice.bijective_restrict_span_pair`: perfectness on the plane spanned
@@ -168,10 +167,10 @@ theorem gramMatrix_spanPairBasis :
         (spanPairBasis L hv hvw) = !![0, L.integralForm v w;
           L.integralForm v w, L.integralForm w w] := by
   ext i j
-  rw [gramMatrix_apply, spanPairBasis, Basis.map_apply, Basis.map_apply,
-    ofIntegralForm.integralForm_carrierEquiv, LinearMap.BilinForm.restrict_apply,
-    Basis.span_apply, Basis.span_apply]
-  exact L.integralForm_pair hv i j
+  apply Int.cast_injective (α := ℚ)
+  simp only [gramMatrix_apply, integralForm_cast, coe_spanPairBasis, ofIntegralForm_form,
+    LinearMap.BilinForm.baseChange_one_tmul_one_tmul, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, algebraMap_int_eq, Int.coe_castRingHom, L.integralForm_pair hv i j]
 
 end NonorthogonalPair
 

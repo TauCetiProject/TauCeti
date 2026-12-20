@@ -279,9 +279,11 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
   have hU : L.IsUnimodular := (isUnimodular_orthogonalSum_iff _ _).mpr
     ⟨isUnimodular_hyperbolicPlane, (isUnimodular_neg_iff _).mpr (isUnimodular_unitLattice _)⟩
   have hsig : L.signature = (1, 0, 9) := by
-    have hU' := hyperbolicPlane_signature; have hI' := unitLattice_signature (Fin 8)
-    have hIn := signature_neg (unitLattice (Fin 8)); simp only [signature, Prod.mk.injEq] at *
-    simp [L, hU', hI', hIn]
+    have hU' := hyperbolicPlane_signature
+    have hI' := unitLattice_signature (Fin 8)
+    have hIn := signature_neg (unitLattice (Fin 8))
+    simp only [signature, Prod.mk.injEq] at hU' hI' hIn
+    simp [L, signature_orthogonalSum, hU', hI', hIn]
   have hrank : Module.finrank ℤ L = 10 := by
     simp [L, finrank_carrier]
   let β : Fin 3 → unitLattice (Fin 8) :=

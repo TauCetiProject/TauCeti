@@ -44,7 +44,8 @@ private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNonde
   have hd := L.form_nondegenerate
   have hn : L.form.IsNull (δ : V) := LinearMap.BilinForm.isNull_iff.mpr
     ⟨by rw [← L.integralForm_cast, h0, Int.cast_zero], Submodule.coe_eq_zero.not.mpr hδ⟩
-  have hξ : L.form (δ : V) ≠ 0 := fun h ↦ hn.ne_zero (hd.1 _ (fun x ↦ by rw [h]; rfl))
+  have hξ : L.form (δ : V) ≠ 0 := fun h ↦ hn.ne_zero (hd.1 _ fun x ↦ by
+    simpa only [LinearMap.zero_apply] using LinearMap.congr_fun h x)
   have hs := LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_null hd L.isSymm
     (ξ := L.form.toDual hd δ) hξ (by
       rw [LinearEquiv.symm_apply_apply]
@@ -57,7 +58,9 @@ private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNonde
   have hQ : (Q.restrict W).comp (L.restrictMap S).rangeRestrict =
       (L.restrict S).form.toQuadraticMap := by
     ext x
-    exact L.form_restrictMap S x x
+    simp only [QuadraticMap.comp_apply, QuadraticMap.restrict_apply, Q,
+      LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.rangeRestrict, LinearMap.codRestrict_apply,
+      L.form_restrictMap]
   unfold isotropicQuotient
   rw [sigPos_radicalQuotient, sigNeg_radicalQuotient]
   dsimp only [sigPos, sigNeg]
