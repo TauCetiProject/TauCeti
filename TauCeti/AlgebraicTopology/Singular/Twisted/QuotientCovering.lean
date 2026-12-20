@@ -111,31 +111,18 @@ theorem coinvariantsTensorMkChainMap_comp_coinvariantsTensorSingularChainsRepIso
         (twistedChainComplexConstantIso B (ModuleCat.of k k)).hom =
       (singularChainsRepForget₂Iso k E G).hom ≫ (singularChains k).map p := by
   have := hG.toContinuousConstSMul
+  rw [← hG.singularChainsRepCoinvariantsTensorIso_hom_eq_twisted k]
   ext n : 1
   simp only [HomologicalComplex.comp_f, singularChainsRepForget₂Iso_hom_f]
-  refine ModuleCat.hom_ext (singularChains_linearMap_ext fun τ ↦ ?_)
-  -- Follow the chain `[τ]` through the four maps on the left, one evaluation at a time. These are
-  -- `Eq.trans` steps, checked up to definitional equality: `simplexChain τ 1` is a chain of
-  -- `singularChains k`, while the composite starts at the chains of `singularChainsRep` with the
-  -- action forgotten, which agree only up to unfolding. So `rw` and `simp only` with
-  -- `LinearMap.comp_apply` and the evaluation lemmas below find no instance of their patterns,
-  -- and `LinearMap.comp_apply` leaves bare `ModuleCat.Hom.hom'` projections that the later
-  -- evaluation lemmas, stated with `ModuleCat.Hom.hom`, do not match.
-  refine (LinearMap.comp_apply _ _ _).trans ?_
-  refine (congrArg _ (HomologicalComplex.coinvariantsTensorMkChainMap_f_hom_apply
-    (singularChainsRep k E G) n (simplexChain τ 1))).trans ?_
-  refine (LinearMap.comp_apply _ _ _).trans ?_
-  refine (congrArg _ (coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk hG k n 1 τ)).trans ?_
-  refine (LinearMap.comp_apply _ _ _).trans ?_
-  refine (congrArg _ (twistedChainComplexCoefficientMap_f_ι_apply _ n _ _)).trans ?_
-  -- the class of `1 ⊗ [τ]` in the fibre over the initial vertex of `p ∘ τ` is `1`
-  refine (congrArg (fun v ↦ ((twistedChainComplexConstantIso B (ModuleCat.of k k)).hom.f n).hom
-    ((ιTwistedChainComplex ((constantFunctor B).obj (ModuleCat.of k k)) n _).hom v))
-    ((associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk hG k k (initialSheet τ) 1
-      1).trans (one_smul k (1 : k)))).trans ?_
-  refine (ModuleCat.comp_apply _ _ _).symm.trans ?_
-  rw [ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f]
-  exact (singularChains_map_f_simplexChain (k := k) p τ 1).symm
+  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
+  -- `c` lies in `((singularChains k).obj E).X n`, which agrees with the carrier of
+  -- `(singularChainsRep k E G).X n` only up to unfolding, so chain the evaluations with `Eq.trans`.
+  exact (LinearMap.comp_apply _ _ _).trans
+    ((congrArg ((hG.singularChainsRepCoinvariantsTensorIso k).hom.f n).hom
+      (HomologicalComplex.coinvariantsTensorMkChainMap_f_hom_apply
+        (singularChainsRep k E G) n c)).trans
+      ((hG.singularChainsRepCoinvariantsTensorIso_hom_f_coinvariantsTensorMk k n 1 c).trans
+        (one_smul k _)))
 
 end IsQuotientCoveringMap
 

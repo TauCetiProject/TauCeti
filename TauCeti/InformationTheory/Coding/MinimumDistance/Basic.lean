@@ -137,7 +137,7 @@ theorem hammingMinDist_eq_infsep :
     (hammingMinDist C : ℝ) = (Hamming.toHamming '' C).infsep := by
   rcases C.subsingleton_or_nontrivial with hs | hC
   · rw [hammingMinDist_eq_zero_of_subsingleton hs, Nat.cast_zero, (hs.image _).infsep_zero]
-  · have himage := hC.image Hamming.toHamming.injective
+  · have himage := hC.image Hamming.toHamming.injective.injOn
     apply le_antisymm
     · apply himage.le_infsep
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy

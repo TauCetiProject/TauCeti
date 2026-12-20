@@ -61,7 +61,7 @@ theorem hasDerivWithinAt_sq (s : Set ℝ) (r : ℝ) :
 /-- The second derivative `r ↦ 2 r` is `2`-Lipschitz. -/
 theorem lipschitzOnWith_two_mul (s : Set ℝ) : LipschitzOnWith 2 (fun r : ℝ ↦ 2 * r) s := by
   refine (LipschitzWith.of_dist_le_mul fun x z ↦ ?_).lipschitzOnWith
-  simp [Real.dist_eq, ← mul_sub, abs_mul]
+  simp [Real.dist_eq]
 
 /-- The defect of Heun's method for `y' = t²` along `t ↦ t³ / 3` at `t = 0` is `-h³ / 6`. -/
 theorem heun_defect_sqField (h : ℝ) :
