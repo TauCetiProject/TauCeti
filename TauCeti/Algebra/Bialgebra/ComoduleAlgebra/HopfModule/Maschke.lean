@@ -26,9 +26,7 @@ The averaging operator is the composite of the coaction of `N`, the map `f ⊗ H
 Suppose that `R` is a commutative ring and that `A` is commutative. Then the affine group scheme
 `G = Spec H` acts on `X = Spec A`, and relative Hopf modules are `G`-equivariant quasi-coherent
 modules on `X`. If `G` is linearly reductive over a field, `φ` exists, and an equivariant vector
-bundle is a direct summand of each equivariant module that maps onto it. With the surjections from
-the modules `A ⊗ V`, for a representation `V` of `G`, this is the generation of equivariant vector
-bundles by representations in characteristic zero.
+bundle is a direct summand of each equivariant module that maps onto it.
 
 ## Main definitions
 
