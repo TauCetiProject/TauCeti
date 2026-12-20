@@ -18,7 +18,9 @@ Green-kernel boundary derivative formula.
 
 The file also collects elementary pointwise facts about the kernel: continuity away from the pole,
 nonnegativity when the pole is no farther from the center than the evaluation point (so for poles
-in the disk and evaluation points on its boundary circle), the far-field bound on the circle
+in the disk and evaluation points on its boundary circle), Harnack's positive lower bound
+`(‖z - c‖ - ‖w - c‖) / (‖z - c‖ + ‖w - c‖)` in that situation
+(`TauCeti.sub_div_add_le_poissonKernel`), the far-field bound on the circle
 that drives recovery of boundary values by the Poisson integral, and, on the unit circle, its
 expression `(1 - w * conj z)⁻¹ + (1 - conj w * z)⁻¹ - 1` through Cauchy–Szegő kernels,
 together with positivity of the real part of the Herglotz–Riesz kernel integral of nonnegative
@@ -70,6 +72,25 @@ theorem poissonKernel_le_of_le_dist {c w y : ℂ} {R d : ℝ}
   rw [← sq_abs R]
   gcongr
   exact mem_closedBall_iff_norm.1 hw
+
+/-- **Harnack's lower bound for the Poisson kernel.** If the pole `w` is no farther from the center
+`c` than the evaluation point `z`, then the Poisson kernel at `z` is at least
+`(‖z - c‖ - ‖w - c‖) / (‖z - c‖ + ‖w - c‖)`. For `z` on the circle of radius `R` about `c` and `w`
+in the open disk, this is a positive lower bound independent of `z`. -/
+theorem sub_div_add_le_poissonKernel {c w z : ℂ} (h : ‖w - c‖ ≤ ‖z - c‖) :
+    (‖z - c‖ - ‖w - c‖) / (‖z - c‖ + ‖w - c‖) ≤ poissonKernel c w z := by
+  rw [poissonKernel_def]
+  have hzw : ‖(z - c) - (w - c)‖ ≤ ‖z - c‖ + ‖w - c‖ := norm_sub_le _ _
+  rcases (norm_nonneg ((z - c) - (w - c))).eq_or_lt with h0 | h0
+  · -- The evaluation point is the pole, so both sides vanish.
+    obtain rfl : z = w := by simpa [sub_eq_zero] using h0.symm
+    simp
+  · have hab : 0 < ‖z - c‖ + ‖w - c‖ := h0.trans_le hzw
+    calc (‖z - c‖ - ‖w - c‖) / (‖z - c‖ + ‖w - c‖)
+        = (‖z - c‖ ^ 2 - ‖w - c‖ ^ 2) / (‖z - c‖ + ‖w - c‖) ^ 2 := by
+          field_simp
+          ring
+      _ ≤ _ := div_le_div_of_nonneg_left (sub_nonneg.2 (by gcongr)) (by positivity) (by gcongr)
 
 open scoped ComplexConjugate in
 /-- On the unit circle the Poisson kernel of the unit disk is twice the real part of the
