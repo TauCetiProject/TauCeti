@@ -16,9 +16,9 @@ compensated summation to retain the low part of a sum.
 
 The only possible obstruction is an inexact subtraction of the first summand from
 the rounded sum. The exponent constraints on the sum reduce this to equal input
-exponents with room for a carry. In units of the common quantum, every integer
-lies within one unit of a multiple of the radix. Thus rounding changes the sum by at
-most one unit, and the reconstructed summand still fits, possibly as a radix power.
+exponents with room for a carry. In radix two or three, every integer lies
+within one unit of a multiple of the radix. Thus rounding changes the sum by at most
+one common quantum, and the reconstructed summand still fits, possibly as a radix power.
 
 ## References
 
@@ -119,7 +119,8 @@ private theorem sub_mem_of_abs_sub_le_quantum {s : ℝ} (ha : a ∈ F.numbers)
   have := F.one_lt_significand_bound
   nlinarith [show (2 : ℤ) ≤ F.radix by exact_mod_cast F.two_le_radix]
 
-/-- The first subtraction in Fast2Sum is exact for radix at most three, even when
+/-- In radix two or three, the first subtraction in Fast2Sum is exact for representable
+inputs `a` and `b` when `b = 0` or `F.exponent b ≤ F.exponent a`. This holds even when
 the rounded sum saturates at a finite endpoint. -/
 theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
@@ -149,8 +150,9 @@ theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix �
 
 end IsRoundToNearest
 
-/-- **Fast2Sum** recovers the exact sum in radix two or three with arbitrary nearest
-tie breaking. Outside the finite range this uses saturation at the endpoints. -/
+/-- In radix two or three, **Fast2Sum** recovers the exact sum of representable inputs
+`a` and `b` when `b = 0` or `F.exponent b ≤ F.exponent a`. Rounding to nearest may break
+ties arbitrarily and saturates at the endpoints outside the finite range. -/
 theorem fastTwoSum_add (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
     (he : b = 0 ∨ F.exponent b ≤ F.exponent a) :
