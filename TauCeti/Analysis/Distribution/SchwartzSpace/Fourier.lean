@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -59,8 +60,13 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 `y ↦ exp(i ⟪y, ξ⟫) φ(ε y) v` is a Schwartz function whose Fourier transform
 `|ε|⁻ⁿ 𝓕 φ (ε⁻¹ (ζ - ξ / 2π)) v` concentrates at the frequency `ξ / 2π` as `ε → 0`.
 
+Inverse transforms of compactly supported Schwartz frequency data are dense in Bochner `Lᵖ`
+at every finite exponent at least one, providing test inputs for sharp frequency cutoffs.
+
 ## Main declarations
 
+* `SchwartzMap.dense_image_fourierInv_toLp_hasCompactSupport`: density of inverse transforms
+  of compactly supported Schwartz frequency data in finite-exponent Bochner `Lᵖ`.
 * `SchwartzMap.integral_fourierInv_eq_apply_zero`: the integral of the inverse transform is the
   value at the origin for a complex Banach target.
 * `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
@@ -144,6 +150,27 @@ open scoped FourierTransform SchwartzMap RealInnerProductSpace Real Laplacian Li
 open FourierTransform MeasureTheory
 
 namespace SchwartzMap
+
+section CompactFrequencyDensity
+
+open scoped ENNReal
+
+variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Inverse transforms of compactly supported Schwartz frequency data form a dense subset
+of Bochner `Lᵖ` at every finite exponent at least one. -/
+theorem dense_image_fourierInv_toLp_hasCompactSupport (hp : p ≠ ∞) :
+    Dense ((fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) ''
+      {φ : 𝓢(V, X) | HasCompactSupport (φ : V → X)}) := by
+  have hd : DenseRange (fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) :=
+    (denseRange_toLpCLM (F := X) hp).comp
+      (fourierCLE ℂ 𝓢(V, X)).symm.surjective.denseRange (toLpCLM ℝ X p volume).continuous
+  exact hd.dense_image (by fun_prop) dense_hasCompactSupport
+
+end CompactFrequencyDensity
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]

@@ -59,7 +59,7 @@ theorem dyadicFrequencyCubeProjectionSymbol_apply (k : ℤ) (ξ : EuclideanSpace
 
 /-- Half-open cube symbols agree almost everywhere with the corresponding open rectangle
 symbols, including in dimension zero. -/
-theorem dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangle (k : ℤ) :
+theorem dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol (k : ℤ) :
     dyadicFrequencyCubeProjectionSymbol X k =ᵐ[volume]
       rectangleProjectionSymbol X (fun _ : d ↦ -(2 : ℝ) ^ k) (fun _ ↦ (2 : ℝ) ^ k) := by
   have hface (i : d) : ∀ᵐ ξ : EuclideanSpace ℝ d ∂volume, ξ i ≠ -(2 : ℝ) ^ k := by
@@ -93,43 +93,34 @@ omit [Fintype d] in
 theorem dyadicFrequencyShellProjectionSymbol_eq_sub (k : ℤ) :
     dyadicFrequencyShellProjectionSymbol (d := d) X k =
       dyadicFrequencyCubeProjectionSymbol X (k + 1) - dyadicFrequencyCubeProjectionSymbol X k := by
-  classical
-  funext ξ
-  have hsub := dyadicFrequencyCube_mono (ι := d) (show k ≤ k + 1 by omega)
-  have hmem : WithLp.ofLp ξ ∈ dyadicFrequencyShell k ↔
-      WithLp.ofLp ξ ∈ dyadicFrequencyCube (k + 1) ∧
-        WithLp.ofLp ξ ∉ dyadicFrequencyCube k := by
-    simp only [mem_dyadicFrequencyShell, mem_dyadicFrequencyCube,
-      not_forall, not_and_or, not_le, not_lt]
-  simp only [dyadicFrequencyShellProjectionSymbol_apply, hmem,
-    Pi.sub_apply, dyadicFrequencyCubeProjectionSymbol_apply]
-  by_cases hin : WithLp.ofLp ξ ∈ dyadicFrequencyCube k
-  · simp [hin, hsub hin]
-  · simp [hin]
+  simp only [dyadicFrequencyShellProjectionSymbol, dyadicFrequencyShell_eq_sdiff,
+    Set.preimage_sdiff, dyadicFrequencyCubeProjectionSymbol]
+  exact Set.indicator_sdiff
+    (Set.preimage_mono (dyadicFrequencyCube_mono (by omega : k ≤ k + 1))) _
 
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A line Hilbert bound controls every central dyadic cube projection with its
 dimension-th power. -/
-theorem FourierMultiplierBound.dyadicFrequencyCubeProjection
+theorem FourierMultiplierBound.dyadicFrequencyCubeProjection_of_hilbert
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) (k : ℤ) :
     FourierMultiplierBound p (dyadicFrequencyCubeProjectionSymbol (d := d) X k)
       (C ^ Fintype.card d) :=
   (h.rectangleProjection_of_hilbert hp _ _).congr
-    (dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangle k).symm
+    (dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol k).symm
 
 /-- A line Hilbert bound controls every sharp cubic shell projection by `2 C^d`. -/
-theorem FourierMultiplierBound.dyadicFrequencyShellProjection
+theorem FourierMultiplierBound.dyadicFrequencyShellProjection_of_hilbert
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) (k : ℤ) :
     FourierMultiplierBound p (dyadicFrequencyShellProjectionSymbol (d := d) X k)
       (2 * C ^ Fintype.card d) := by
   rw [dyadicFrequencyShellProjectionSymbol_eq_sub, two_mul]
-  exact (h.dyadicFrequencyCubeProjection hp (k + 1)).sub
-    (h.dyadicFrequencyCubeProjection hp k) hp
+  exact (h.dyadicFrequencyCubeProjection_of_hilbert hp (k + 1)).sub
+    (h.dyadicFrequencyCubeProjection_of_hilbert hp k) hp
 
 variable [Fact (1 ≤ p)]
 
@@ -146,7 +137,7 @@ theorem tendsto_dyadicFrequencyCubeProjections
         𝓕⁻ (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ)))
     (f : Lp X p (volume : Measure (EuclideanSpace ℝ d))) :
     Tendsto (fun k ↦ P k f) atTop (𝓝 f) := by
-  apply ContinuousLinearMap.tendsto_apply_of_fourier_eventuallyEq_on_isCompact
+  apply ContinuousLinearMap.tendsto_apply_of_fourier_eventually_eqOn_isCompact
     (T₀ := ContinuousLinearMap.id ℂ _) (m₀ := fun _ ↦ ContinuousLinearMap.id ℂ X)
     hp (.of_forall hbound) hP
   · intro a _ hap
@@ -164,9 +155,10 @@ theorem tendsto_dyadicFrequencyCubeProjections
     have hi : |ξ i| < (2 : ℝ) ^ k := hnorm.trans_lt ((hR ξ hξ).trans_lt hk)
     exact ⟨(abs_lt.mp hi).1.le, (abs_lt.mp hi).2⟩
 
-/-- Starting at any integer scale, the low cube and the successive sharp cubic shells
-reconstruct every finite-exponent Bochner `Lᵖ` input in norm. -/
-private theorem tendsto_dyadicFrequencyShell_sum_add_low
+/-- For any uniformly bounded realization family of the cube symbols, the low cube and
+successive cube differences reconstruct every finite-exponent Bochner `Lᵖ` input in norm,
+starting at any integer scale. -/
+theorem tendsto_dyadicFrequencyShell_sum_add_low
     (hp : p ≠ ∞)
     {P : ℤ → Lp X p (volume : Measure (EuclideanSpace ℝ d)) →L[ℂ]
       Lp X p (volume : Measure (EuclideanSpace ℝ d))}
@@ -205,7 +197,7 @@ theorem exists_sharp_dyadic_reconstruction
       ∀ (f : Lp X p (volume : Measure (EuclideanSpace ℝ d))) (k : ℤ),
         Tendsto (fun N : ℕ ↦ P k f + ∑ n ∈ Finset.range N, D (k + n) f)
           atTop (𝓝 f) := by
-  have hb (k : ℤ) := h.dyadicFrequencyCubeProjection (d := d) Fact.out k
+  have hb (k : ℤ) := h.dyadicFrequencyCubeProjection_of_hilbert (d := d) Fact.out k
   have he (k : ℤ) := exists_fourierMultiplier_extension hp
     (fun _ ha _ ↦ (hb k).isFourierSymbol.integrable_apply ha)
     (fun _ ha hap ↦ ((hb k).memLp_and_eLpNorm_le ha hap).2)

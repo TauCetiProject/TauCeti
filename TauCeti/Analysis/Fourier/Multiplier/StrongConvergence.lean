@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Normed.Operator.Dense
-import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
 # Strong convergence from agreement on compact frequency sets
@@ -29,25 +29,6 @@ public noncomputable section
 open Filter MeasureTheory Set FourierTransform
 open scoped ENNReal FourierTransform SchwartzMap Topology
 
-namespace SchwartzMap
-
-variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Inverse transforms of compactly supported Schwartz frequency data form a dense subset
-of Bochner `Lᵖ` at every finite exponent at least one. -/
-theorem dense_image_fourierInv_toLp_hasCompactSupport (hp : p ≠ ∞) :
-    Dense ((fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) ''
-      {φ : 𝓢(V, X) | HasCompactSupport (φ : V → X)}) := by
-  have hd : DenseRange (fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) :=
-    (denseRange_toLpCLM (F := X) hp).comp
-      (fourierCLE ℂ 𝓢(V, X)).symm.surjective.denseRange (toLpCLM ℝ X p volume).continuous
-  exact hd.dense_image (by fun_prop) dense_hasCompactSupport
-
-end SchwartzMap
-
 namespace ContinuousLinearMap
 
 variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -59,7 +40,7 @@ variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 /-- Uniformly bounded full-core Fourier multiplier realizations converge strongly when
 their symbols eventually agree with the limit symbol on every compact frequency set.
 The parameter may tend along any filter. -/
-theorem tendsto_apply_of_fourier_eventuallyEq_on_isCompact {ι : Type*} {l : Filter ι}
+theorem tendsto_apply_of_fourier_eventually_eqOn_isCompact {ι : Type*} {l : Filter ι}
     {m : ι → V → X →L[ℂ] Y} {m₀ : V → X →L[ℂ] Y}
     {T : ι → Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
     {T₀ : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
@@ -74,15 +55,6 @@ theorem tendsto_apply_of_fourier_eventuallyEq_on_isCompact {ι : Type*} {l : Fil
   refine tendsto_apply_of_dense
     (SchwartzMap.dense_image_fourierInv_toLp_hasCompactSupport hp) hbound ?_ f
   rintro _ ⟨φ, hφ, rfl⟩
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hφp : MemLp (𝓕⁻ (φ : V → X)) p volume := by
-    rw [← SchwartzMap.fourierInv_coe]
-    exact (𝓕⁻ φ).memLp p hp0 volume
-  have hinput : hφp.toLp (𝓕⁻ (φ : V → X)) = (𝓕⁻ φ).toLp p volume := by
-    apply Lp.ext
-    exact hφp.coeFn_toLp.trans (by
-      rw [← SchwartzMap.fourierInv_coe]
-      exact ((𝓕⁻ φ).coeFn_toLp hp0 volume).symm)
   apply tendsto_const_nhds.congr'
   filter_upwards [hm (tsupport (φ : V → X)) hφ] with i hi
   have heq : (fun ξ ↦ m i ξ (φ ξ)) = fun ξ ↦ m₀ ξ (φ ξ) := by
@@ -92,7 +64,9 @@ theorem tendsto_apply_of_fourier_eventuallyEq_on_isCompact {ι : Type*} {l : Fil
     · simp [image_eq_zero_of_notMem_tsupport hξ]
   apply Eq.symm
   apply Lp.ext
-  rw [← hinput]
-  exact (hT i φ φ.integrable hφp).trans (heq ▸ (hT₀ φ φ.integrable hφp).symm)
+  have hTi := TauCeti.fourierMultiplier_apply_schwartz_of_frequency (hT i) (𝓕⁻ φ)
+  have hTzero := TauCeti.fourierMultiplier_apply_schwartz_of_frequency hT₀ (𝓕⁻ φ)
+  rw [← SchwartzMap.fourier_coe, fourier_fourierInv_eq] at hTi hTzero
+  exact hTi.trans (heq ▸ hTzero.symm)
 
 end ContinuousLinearMap
