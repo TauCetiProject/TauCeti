@@ -14,7 +14,8 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart
 
 Let `σ` be a closed two-form on a manifold `M` and let `φ : U ≃ V` be a chart from an open set `U`
 of `M × M` to an open set `V` of `T*M` pulling the canonical form `ω = -dλ` back to
-`pr₂^* σ - pr₁^* σ`, such as the Weinstein chart of the diagonal of a compact symplectic manifold
+`pr₂^* σ - pr₁^* σ`, such as the Weinstein chart of the diagonal of a Hausdorff, second-countable
+symplectic manifold, which need not be compact
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`). For a closed
 one-form `θ` whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, suppose that the images of
 these graphs are the graphs of a diffeotopy `h_t` of `M`, parametrized by a second diffeotopy
