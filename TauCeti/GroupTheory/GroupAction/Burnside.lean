@@ -272,7 +272,7 @@ private noncomputable def transporterPairsEquivSigmaFixedBy (p : X →ₑ[σ] X)
     _ ≃ Σ x : p.movedInOrbit, stabilizer G x :=
         Equiv.sigmaCongrRight fun x ↦
           (stabilizerEquivTransporter (mem_movedInOrbit_iff.mp x.property).choose_spec).symm.trans
-            (Equiv.subtypeEquivRight fun g ↦ by simp [mem_stabilizer_iff, Subtype.ext_iff])
+            (MulEquiv.subgroupCongr (SubMulAction.stabilizer_of_subMul x).symm).toEquiv
     _ ≃ Σ g : G, fixedBy p.movedInOrbit g :=
         -- Both sides are the pairs `(x, g)` with `g • x = x`, sorted by `x` and by `g`.
         (Equiv.subtypeProdEquivSigmaSubtype fun (x : p.movedInOrbit) (g : G) ↦ g • x = x).symm.trans
