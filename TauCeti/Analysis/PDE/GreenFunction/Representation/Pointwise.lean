@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmo
 public import TauCeti.Analysis.PDE.GreenFunction.Greenian.Disk
 public import TauCeti.Analysis.PDE.GreenFunction.Potential
 public import TauCeti.Analysis.PDE.GreenFunction.Superharmonic
-import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
+import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
 /-!
 # The Riesz representation on a ball at every point
