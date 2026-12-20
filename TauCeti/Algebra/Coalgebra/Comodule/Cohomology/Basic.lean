@@ -49,6 +49,9 @@ That comparison, which needs the acyclicity of cofree comodules, is not part of 
 
 ## Main results
 
+* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_iff`: vanishing is equivalent to every
+  positive-degree cocycle being a coboundary.
+
 * `TauCeti.Comodule.Cohomology.hochschildDifferential_comp_cochainsMap`: the maps induced on
   cochains by a comodule morphism commute with the differential.
 * `TauCeti.Comodule.Cohomology.homologyMap_comp_cohomologyZeroIso_hom`: the identification of
@@ -386,5 +389,22 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
   exact hx
 
 end Functoriality
+
+section Vanishing
+
+variable {R H M}
+
+/-- The cohomology in degree `n + 1` vanishes if and only if each cocycle of degree `n + 1` is a
+coboundary. -/
+theorem isZero_cohomology_succ_iff (n : ℕ) :
+    Limits.IsZero (cohomology.{u, v, w} R H M (n + 1)) ↔
+      ∀ z : hochschildCochains.{u, v, max v w} R H M (n + 1),
+        hochschildDifferential R H M (n + 1) z = 0 →
+          ∃ c : hochschildCochains.{u, v, max v w} R H M n, hochschildDifferential R H M n c = z :=
+  (HomologicalComplex.exactAt_iff_isZero_homology _ _).symm.trans
+    (exactAt_hochschildComplex_succ_iff R H M n)
+
+
+end Vanishing
 
 end TauCeti.Comodule.Cohomology

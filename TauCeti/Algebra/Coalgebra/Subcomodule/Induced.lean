@@ -26,6 +26,7 @@ coaction has a unique lift to `N ⊗ C`.
 * `TauCeti.Subcomodule.subtype`: the inclusion as a comodule morphism, which is injective by
   `TauCeti.Subcomodule.subtype_injective`.
 * `TauCeti.Subcomodule.inclusion`: the comodule morphism between nested subcomodules.
+* `TauCeti.Subcomodule.coe_inclusion_apply`: inclusion preserves the ambient element.
 * `TauCeti.Comodule.Hom.codRestrict`: a comodule morphism corestricted to a
   subcomodule containing its image.
 
@@ -241,6 +242,12 @@ theorem inclusion_toLinearMap (h : N ≤ P) :
 theorem inclusion_apply (h : N ≤ P) (n : N) :
     inclusion h n = Submodule.inclusion h n :=
   DFunLike.congr_fun (inclusion_toLinearMap h) n
+
+/-- A subcomodule inclusion preserves the ambient element. -/
+theorem coe_inclusion_apply (h : N ≤ P) (m : N) :
+    (inclusion h m : M) = m :=
+  congrArg Subtype.val (Subcomodule.inclusion_apply h m)
+
 
 /-- Following an inclusion of subcomodules by the ambient subtype gives the original subtype. -/
 theorem subtype_comp_inclusion (h : N ≤ P) :

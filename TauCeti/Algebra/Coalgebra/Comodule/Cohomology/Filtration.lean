@@ -50,23 +50,6 @@ universe u v w
 
 variable {R : Type u} [CommRing R] {H : Type v}
 
-section Vanishing
-
-variable [Semiring H] [Bialgebra R H] {M : Type (max v w)} [AddCommGroup M] [Module R M]
-  [Comodule R H M]
-
-/-- The cohomology in degree `n + 1` vanishes if and only if each cocycle of degree `n + 1` is a
-coboundary. -/
-private theorem isZero_cohomology_succ_iff (n : ℕ) :
-    Limits.IsZero (cohomology.{u, v, w} R H M (n + 1)) ↔
-      ∀ z : hochschildCochains.{u, v, max v w} R H M (n + 1),
-        hochschildDifferential R H M (n + 1) z = 0 →
-          ∃ c : hochschildCochains.{u, v, max v w} R H M n, hochschildDifferential R H M n c = z :=
-  (HomologicalComplex.exactAt_iff_isZero_homology _ _).symm.trans
-    (exactAt_hochschildComplex_succ_iff R H M n)
-
-end Vanishing
-
 section DirectSum
 
 variable [Semiring H] [Bialgebra R H] {ι : Type w}
@@ -101,6 +84,38 @@ private theorem exists_sum_cochainsMap_eq (j : ∀ i, Hom R H (N i) M) (p : ∀ 
       refine ⟨s, fun t ht ↦ ?_⟩
       exact (TensorProduct.sum_tmul t _ x).symm.trans (congrArg (· ⊗ₜ[R] x) (hs t ht))
 
+/-- The projections and inclusions of a direct sum reconstruct each element by a finite sum. -/
+private theorem exists_directSum_projections [DecidableEq ι] :
+    letI := directSum (R := R) (C := H) N
+    ∃ p : ∀ i, Hom R H (⨁ i, N i) (N i), ∀ m : ⨁ i, N i,
+      ∃ s : Finset ι, ∀ t, s ⊆ t →
+        ∑ i ∈ t, directSumLof (R := R) (C := H) N i (p i m) = m := by
+  classical
+  let := directSum (R := R) (C := H) N
+  let p (i : ι) : Hom R H (⨁ i, N i) (N i) := directSumDesc N fun k ↦
+    if hk : k = i then hk ▸ Hom.id R H (N k) else 0
+  refine ⟨p, fun m ↦ ?_⟩
+  induction m using DirectSum.induction_on with
+  | zero => exact ⟨∅, fun t _ ↦ by simp only [map_zero, Finset.sum_const_zero]⟩
+  | of k x =>
+    refine ⟨{k}, fun t ht ↦ ?_⟩
+    have hk (i : ι) : p i (DirectSum.lof R ι N k x) =
+        (if hk : k = i then hk ▸ Hom.id R H (N k) else 0 : Hom R H (N k) (N i)) x :=
+      directSumDesc_lof N _ k x
+    rw [← DirectSum.lof_eq_of R, Finset.sum_eq_single k]
+    · rw [hk, dite_eq_left rfl, directSumLof_apply]
+      exact congrArg (DirectSum.lof R ι N k) (Hom.id_apply R H (N k) x)
+    · intro i _ hi
+      rw [hk, dite_eq_right hi.symm]
+      rw [Hom.zero_apply, map_zero]
+    · exact fun hk ↦ absurd (ht (Finset.mem_singleton_self k)) hk
+  | add m m' hm hm' =>
+    obtain ⟨s, hs⟩ := hm
+    obtain ⟨s', hs'⟩ := hm'
+    refine ⟨s ∪ s', fun t ht ↦ ?_⟩
+    simp only [map_add, Finset.sum_add_distrib]
+    rw [hs t (Finset.union_subset_left ht), hs' t (Finset.union_subset_right ht)]
+
 /-- **A direct sum of comodules without cohomology in degree `n + 1` has no cohomology in this
 degree.** -/
 theorem isZero_cohomology_succ_directSum [DecidableEq ι] (n : ℕ)
@@ -108,30 +123,7 @@ theorem isZero_cohomology_succ_directSum [DecidableEq ι] (n : ℕ)
     letI := directSum (R := R) (C := H) N
     Limits.IsZero (cohomology.{u, v, w} R H (⨁ i, N i) (n + 1)) := by
   let := directSum (R := R) (C := H) N
-  let p (i : ι) : Hom R H (⨁ i, N i) (N i) := directSumDesc N fun k ↦
-    if hk : k = i then hk ▸ Hom.id R H (N k) else 0
-  have hp (m : ⨁ i, N i) : ∃ s : Finset ι, ∀ t, s ⊆ t →
-      ∑ i ∈ t, directSumLof (R := R) (C := H) N i (p i m) = m := by
-    induction m using DirectSum.induction_on with
-    | zero => exact ⟨∅, fun t _ ↦ by simp only [map_zero, Finset.sum_const_zero]⟩
-    | of k x =>
-      refine ⟨{k}, fun t ht ↦ ?_⟩
-      have hk (i : ι) : p i (DirectSum.lof R ι N k x) =
-          (if hk : k = i then hk ▸ Hom.id R H (N k) else 0 : Hom R H (N k) (N i)) x :=
-        directSumDesc_lof N _ k x
-      rw [← DirectSum.lof_eq_of R, Finset.sum_eq_single k]
-      · rw [hk, dite_eq_left rfl, directSumLof_apply]
-        rfl
-      · intro i _ hi
-        rw [hk, dite_eq_right hi.symm]
-        exact map_zero _
-      · exact fun hk ↦ absurd (ht (Finset.mem_singleton_self k)) hk
-    | add m m' hm hm' =>
-      obtain ⟨s, hs⟩ := hm
-      obtain ⟨s', hs'⟩ := hm'
-      refine ⟨s ∪ s', fun t ht ↦ ?_⟩
-      simp only [map_add, Finset.sum_add_distrib]
-      rw [hs t (Finset.union_subset_left ht), hs' t (Finset.union_subset_right ht)]
+  obtain ⟨p, hp⟩ := exists_directSum_projections (R := R) (H := H) N
   refine (isZero_cohomology_succ_iff n).mpr fun z hz ↦ ?_
   obtain ⟨s, hs⟩ := exists_sum_cochainsMap_eq (directSumLof (R := R) (C := H) N) p hp (n + 1) z
   have hc (i : ι) : ∃ c : hochschildCochains.{u, v, max v w} R H (N i) n,
@@ -179,10 +171,6 @@ theorem isZero_cohomology_succ_of_exact {M₁ M₂ M₃ : Type (max v w)}
 
 variable {M : Type (max v w)} [AddCommGroup M] [Module R M] [Comodule R H M]
 
-private theorem coe_inclusion_apply {N P : Subcomodule R H M} (h : N ≤ P) (m : N) :
-    (Subcomodule.inclusion h m : M) = m :=
-  congrArg Subtype.val (Subcomodule.inclusion_apply h m)
-
 /-- A Hochschild cochain of a directed union of subcomodules is a cochain of one of them. -/
 private theorem exists_cochainsMap_subtype_eq {ι : Type*} (F : ι → Subcomodule R H M)
     (hF : Directed (· ≤ ·) F) (hM : ∀ m : M, ∃ i, m ∈ F i) (n : ℕ)
@@ -208,7 +196,7 @@ private theorem exists_cochainsMap_subtype_eq {ι : Type*} (F : ι → Subcomodu
         rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← cochainsMap_comp]
         exact congrArg (fun f ↦ (cochainsMap.{u, v, w} f n).rTensor H x)
           (Hom.ext fun m ↦ ((F k).subtype_apply _).trans
-            ((coe_inclusion_apply hl m).trans ((F l).subtype_apply m).symm))
+            ((Subcomodule.coe_inclusion_apply hl m).trans ((F l).subtype_apply m).symm))
       refine ⟨k, (cochainsMap.{u, v, w} (Subcomodule.inclusion hik) n).rTensor H c' +
         (cochainsMap.{u, v, w} (Subcomodule.inclusion hjk) n).rTensor H d', ?_⟩
       rw [map_add, key, key, hc', hd']
@@ -254,7 +242,7 @@ theorem isZero_cohomology_succ_of_filtration (F : ℕ → Subcomodule R H M) (hF
     exact (hs (n + 1)).elim _ _
   | succ i ih =>
     let f : Hom R H (F i) (F (i + 1)) := Subcomodule.inclusion (hF i.le_succ)
-    have hf (m : F i) : (f m : M) = m := coe_inclusion_apply _ m
+    have hf (m : F i) : (f m : M) = m := Subcomodule.coe_inclusion_apply _ m
     have hfq : Function.Exact f (q i) := fun m ↦ (hker i m).trans
       ⟨fun hm ↦ ⟨⟨m, hm⟩, Subtype.ext (hf _)⟩, by rintro ⟨x, rfl⟩; exact (hf x).symm ▸ x.property⟩
     exact isZero_cohomology_succ_of_exact (f := f) (g := q i)
