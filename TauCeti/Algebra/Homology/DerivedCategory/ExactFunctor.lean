@@ -125,18 +125,6 @@ noncomputable def mapDerivedCategoryPlusCompι :
       DerivedCategory.Plus.ι ⋙ F.mapDerivedCategory :=
   (DerivedCategory.TStructure.t (C := C₂)).plus.liftCompιIso _ _
 
-/-- Inclusion identifies the object action with the unbounded derived functor. -/
-@[simp]
-lemma ι_obj_mapDerivedCategoryPlus_obj (K : DerivedCategory.Plus C₁) :
-    DerivedCategory.Plus.ι.obj (F.mapDerivedCategoryPlus.obj K) =
-      F.mapDerivedCategory.obj (DerivedCategory.Plus.ι.obj K) := rfl
-
-/-- Inclusion identifies the map action with the unbounded derived functor. -/
-@[simp]
-lemma ι_map_mapDerivedCategoryPlus_map {K L : DerivedCategory.Plus C₁} (f : K ⟶ L) :
-    DerivedCategory.Plus.ι.map (F.mapDerivedCategoryPlus.map f) =
-      F.mapDerivedCategory.map (DerivedCategory.Plus.ι.map f) := rfl
-
 /-- The inclusion comparison has identity forward components. -/
 @[simp]
 lemma mapDerivedCategoryPlusCompι_hom_app (K : DerivedCategory.Plus C₁) :
@@ -159,69 +147,37 @@ noncomputable def mapDerivedCategoryPlusFactorsh :
   ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
     (isoWhiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh)
 
-/-- Inclusion identifies the hom component of the bounded below localization comparison. -/
-@[simp]
-lemma ι_map_mapDerivedCategoryPlusFactorsh_hom_app (K : HomotopyCategory.Plus C₁) :
-    (F.mapDerivedCategoryPlusFactorsh.hom.app K).hom =
-      F.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.Plus.ι C₁).obj K) := by
-  have h : whiskerRight F.mapDerivedCategoryPlusFactorsh.hom DerivedCategory.Plus.ι =
-      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.hom := by
-    unfold mapDerivedCategoryPlusFactorsh
-    change ((Functor.whiskeringRight (HomotopyCategory.Plus C₁) (DerivedCategory.Plus C₂)
-      (DerivedCategory C₂)).obj DerivedCategory.Plus.ι).map
-      (((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
-        _) = _
-    rw [Functor.FullyFaithful.map_preimage]
-    rfl
-  exact NatTrans.congr_app h K
-
-/-- Inclusion identifies the inv component of the bounded below localization comparison. -/
-@[simp]
-lemma ι_map_mapDerivedCategoryPlusFactorsh_inv_app (K : HomotopyCategory.Plus C₁) :
-    (F.mapDerivedCategoryPlusFactorsh.inv.app K).hom =
-      F.mapDerivedCategoryFactorsh.inv.app ((HomotopyCategory.Plus.ι C₁).obj K) := by
-  have h : whiskerRight F.mapDerivedCategoryPlusFactorsh.inv DerivedCategory.Plus.ι =
-      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.inv := by
-    unfold mapDerivedCategoryPlusFactorsh
-    change ((Functor.whiskeringRight (HomotopyCategory.Plus C₁) (DerivedCategory.Plus C₂)
-      (DerivedCategory C₂)).obj DerivedCategory.Plus.ι).map
-      (((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
-        _) = _
-    rw [Functor.FullyFaithful.map_preimage]
-    rfl
-  exact NatTrans.congr_app h K
-
-/-- The bounded below localization comparison is the original comparison after inclusion. -/
-@[reassoc]
-lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom_ι :
+/-- Inclusion sends the localization comparison to its unbounded counterpart. -/
+lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom :
     whiskerRight F.mapDerivedCategoryPlusFactorsh.hom DerivedCategory.Plus.ι =
-      (associator _ _ _ ≪≫
-      isoWhiskerLeft _ F.mapDerivedCategoryPlusCompι ≪≫
-      (associator _ _ _).symm ≪≫
-      isoWhiskerRight (DerivedCategory.Plus.QhCompιIsoιCompQh C₁) _ ≪≫
-      associator _ _ _ ≪≫ isoWhiskerLeft _ F.mapDerivedCategoryFactorsh ≪≫
-      (associator _ _ _).symm ≪≫
-      isoWhiskerRight F.mapHomotopyCategoryPlusCompι.symm _ ≪≫
-      associator _ _ _ ≪≫
-      isoWhiskerLeft _ (DerivedCategory.Plus.QhCompιIsoιCompQh C₂).symm ≪≫
-      (associator _ _ _).symm).hom := by
+      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.hom := by
   unfold mapDerivedCategoryPlusFactorsh
-  -- Whiskering right is the map on transformations of the fully faithful inclusion.
-  change ((Functor.whiskeringRight (HomotopyCategory.Plus C₁) (DerivedCategory.Plus C₂)
-    (DerivedCategory C₂)).obj DerivedCategory.Plus.ι).map
-    (((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
-      _) = _
-  rw [Functor.FullyFaithful.map_preimage]
-  ext K
-  simp only [whiskeringRight_obj_obj, comp_obj, ObjectProperty.ι_obj, isoWhiskerLeft_hom,
-    whiskerLeft_app, Iso.trans_hom, Iso.symm_hom, isoWhiskerRight_hom, NatTrans.comp_app,
-    associator_hom_app, associator_inv_app, whiskerRight_app, mapHomotopyCategory_obj,
-    Category.comp_id, Category.id_comp, mapDerivedCategoryPlusCompι, mapDerivedCategoryPlus,
-    DerivedCategory.Plus.QhCompιIsoιCompQh, Functor.mapHomotopyCategoryPlusCompι,
-    ObjectProperty.liftCompιIso, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app]
-  -- These identities have definitionally equal but syntactically different objects;
-  -- erw matches through the inclusion comparisons where rw cannot.
-  erw [Functor.map_id, Category.id_comp, Functor.map_id, Category.comp_id, Category.comp_id]
+  rw [← Functor.whiskeringRight_obj_map, Functor.FullyFaithful.preimageIso,
+    Functor.FullyFaithful.map_preimage]
+  rfl
+
+/-- Inclusion sends the inverse localization comparison to its unbounded counterpart. -/
+lemma whiskerRight_mapDerivedCategoryPlusFactorsh_inv :
+    whiskerRight F.mapDerivedCategoryPlusFactorsh.inv DerivedCategory.Plus.ι =
+      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.inv := by
+  unfold mapDerivedCategoryPlusFactorsh
+  rw [← Functor.whiskeringRight_obj_map, Functor.FullyFaithful.preimageIso,
+    Functor.FullyFaithful.map_preimage]
+  rfl
+
+/-- The underlying hom component is the unbounded localization comparison. -/
+@[simp]
+lemma mapDerivedCategoryPlusFactorsh_hom_app_hom (K : HomotopyCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusFactorsh.hom.app K).hom =
+      F.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.Plus.ι C₁).obj K) :=
+  NatTrans.congr_app F.whiskerRight_mapDerivedCategoryPlusFactorsh_hom K
+
+/-- The underlying inverse component is the inverse unbounded localization comparison. -/
+@[simp]
+lemma mapDerivedCategoryPlusFactorsh_inv_app_hom (K : HomotopyCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusFactorsh.inv.app K).hom =
+      F.mapDerivedCategoryFactorsh.inv.app ((HomotopyCategory.Plus.ι C₁).obj K) :=
+  NatTrans.congr_app F.whiskerRight_mapDerivedCategoryPlusFactorsh_inv K
 
 /-- An exact functor induces an additive functor on bounded below derived categories. -/
 instance : F.mapDerivedCategoryPlus.Additive := by
