@@ -53,7 +53,7 @@ theorem cyclotomic_expand_eq_cyclotomic_of_primeFactors_subset (R : Type*) [Comm
   | zero => exact (hm rfl).elim
   | one => simp
   | prime p hp =>
-    exact cyclotomic_expand_eq_cyclotomic hp
+    exact expand_cyclotomic_of_dvd
       (Nat.dvd_of_mem_primeFactors (h hp.mem_primeFactors_self)) R
   | mul a b ha hb =>
     have ha₀ : a ≠ 0 := fun e ↦ hm (by simp [e])

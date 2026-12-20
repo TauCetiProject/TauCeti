@@ -102,7 +102,7 @@ private lemma classIntersectionNumber_eq_zero_of_numericallyTrivial
     simp only [f, AddMonoidHom.coe_comp, Function.comp_apply,
       Scheme.CartierDivisor.weilToLineBundleClassHom_single, map_zsmul,
       LinearMap.toAddMonoidHom_coe, classIntersectionForm_apply, toMul_ofMul, hprime η, smul_zero,
-      AddMonoidHom.zero_apply]
+      zero_apply]
   obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
     (X := X) (Additive.ofMul c)
   simpa [f, hD] using DFunLike.congr_fun hf D

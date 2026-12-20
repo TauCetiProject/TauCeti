@@ -107,7 +107,7 @@ theorem le_measure_of_Ioc_le (m : OuterMeasure ℝ) (ν : Measure ℝ)
     rw [← hF]
     exact (measure_mono fun x hx ↦ hab ⟨hx, notMem_botSet_of_lt (sub_one_lt x)⟩).trans (h a b)
   have hcar : (inferInstance : MeasurableSpace ℝ) ≤ F.outer.caratheodory := by
-    rw [BorelSpace.measurable_eq (α := ℝ)]
+    rw [BorelSpace.measurable_eq (X := ℝ)]
     exact F.borel_le_measurable
   have hFν : F.outer.toMeasure hcar = ν := by
     refine Measure.ext_of_Ioc' _ _ (fun a b _ ↦ ?_) fun a b _ ↦ ?_ <;>

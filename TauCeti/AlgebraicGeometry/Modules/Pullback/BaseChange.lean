@@ -614,7 +614,7 @@ private theorem isBaseChange_pullbackSections_top
   rcases hX with hX | ⟨_, _, _⟩
   · exact g.isBaseChange_pullbackSections M ⊤ H (isAffineOpen_top X)
   · exact g.isBaseChange_pullbackSections_of_isQuasiSeparated M H
-      (by simpa using isCompact_univ (X := X)) (by simpa using isQuasiSeparated_univ (α := X))
+      (by simpa using isCompact_univ (X := X)) (by simpa using isQuasiSeparated_univ (X := X))
 
 end AlgebraicGeometry.Scheme.Hom
 

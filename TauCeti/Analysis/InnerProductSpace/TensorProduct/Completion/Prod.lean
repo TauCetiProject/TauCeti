@@ -138,10 +138,10 @@ private def evenOddInclusion :
 
 private theorem denseRange_evenOddInclusion : DenseRange (evenOddInclusion 𝕜 V₀ V₁ W₀ W₁) := by
   have h := DenseRange.withLpMap_prodMap (p := 2)
-    ((Completion.denseRange_coe (α := V₀ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
-      (Completion.denseRange_coe (α := V₁ ⊗[𝕜] W₁)))
-    ((Completion.denseRange_coe (α := V₁ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
-      (Completion.denseRange_coe (α := V₀ ⊗[𝕜] W₁)))
+    ((Completion.denseRange_coe (X := V₀ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
+      (Completion.denseRange_coe (X := V₁ ⊗[𝕜] W₁)))
+    ((Completion.denseRange_coe (X := V₁ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
+      (Completion.denseRange_coe (X := V₀ ⊗[𝕜] W₁)))
   convert h using 1
   funext x
   simp [evenOddInclusion, LinearIsometry.withLpProdMap_apply, WithLp.map, Prod.ext_iff]
