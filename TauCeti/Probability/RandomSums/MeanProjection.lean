@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Steinhaus.Projection
 public import TauCeti.Probability.RandomSums.Symmetry
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # Mean absolute projections of circular random variables
@@ -41,8 +42,7 @@ theorem SymmetricLaw.integral_abs_re_mul {Ω : Type*} [MeasurableSpace Ω]
     (hZ : Integrable Z P) (a : ℂ) :
     ∫ ω, |(a * Z ω).re| ∂P = (2 / π) * ‖a‖ * ∫ ω, ‖Z ω‖ ∂P := by
   have hphase : Integrable (id : ℂ → ℂ) Probability.phaseLaw :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop)
-      (Probability.ae_norm_eq_one_phaseLaw.mono fun z hz ↦ hz.le)
+    memLp_one_iff_integrable.mp (Measure.isUnitLaw_phaseLaw.memLp_id 1)
   have hint := ((hphase.const_mul a).mul_prod hZ).re.abs
   have hrot (z : ℂ) (hz : ‖z‖ = 1) :
       ∫ ω, |((a * z) * Z ω).re| ∂P = ∫ ω, |(a * Z ω).re| ∂P := by

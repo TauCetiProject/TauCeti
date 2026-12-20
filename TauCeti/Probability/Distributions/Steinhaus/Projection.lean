@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
-import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
+import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
+import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
 /-!
 # Mean absolute projections of uniform phases
@@ -29,47 +30,32 @@ open scoped Real
 
 namespace TauCeti.Probability
 
-private theorem integral_abs_re_phaseLaw :
-    ∫ z : ℂ, |z.re| ∂phaseLaw = 2 / π := by
-  rw [phaseLaw_def, integral_map (by fun_prop) (by fun_prop),
-    UnitAddCircle.haarAddCircle_eq_volume,
-    ← AddCircle.intervalIntegral_preimage 1 0]
-  have hfourier (t : ℝ) :
-      (AddCircle.fourier 1 (t : AddCircle (1 : ℝ))).re = Real.cos (2 * π * t) := by
-    rw [AddCircle.fourier_coe_apply]
-    simp only [Int.cast_one, Complex.ofReal_one, mul_one, div_one]
-    have hexp : 2 * (π : ℂ) * Complex.I * t =
-        ((2 * π * t : ℝ) : ℂ) * Complex.I := by push_cast; ring
-    rw [hexp, Complex.exp_ofReal_mul_I_re]
-  simp only [zero_add, hfourier]
-  simp_rw [← Real.sin_add_pi_div_two]
-  rw [intervalIntegral.integral_comp_mul_left (fun t ↦ |Real.sin (t + π / 2)|)
-      Real.two_pi_pos.ne', mul_zero, mul_one,
-    intervalIntegral.integral_comp_add_right (fun t ↦ |Real.sin t|), zero_add,
-    add_comm (2 * π) (π / 2), integral_abs_sin_add_two_pi, smul_eq_mul]
-  field_simp
-  norm_num
-
 /-- The mean absolute real projection of a uniform complex phase multiplied by `a` is
 `(2 / π) * ‖a‖`, including `a = 0`. -/
 theorem integral_abs_re_mul_phaseLaw (a : ℂ) :
     ∫ z : ℂ, |(a * z).re| ∂phaseLaw = (2 / π) * ‖a‖ := by
-  obtain ⟨c, hc, hca⟩ := RCLike.exists_norm_mul_eq_self a
-  have hrot : ∫ z : ℂ, |(c * z).re| ∂phaseLaw = 2 / π := by
-    calc
-      _ = ∫ z : ℂ, |z.re| ∂phaseLaw.map (c * ·) :=
-        (integral_map (by fun_prop) (by fun_prop)).symm
-      _ = _ := by rw [phaseLaw_map_const_mul hc, integral_abs_re_phaseLaw]
-  calc
-    _ = ∫ z : ℂ, ‖a‖ * |(c * z).re| ∂phaseLaw := by
-      apply integral_congr_ae
-      exact .of_forall fun z ↦ by
-        dsimp only
-        have hfactor : a * z = (‖a‖ : ℂ) * (c * z) :=
-          calc
-            a * z = (c * (‖a‖ : ℂ)) * z := congrArg (· * z) hca.symm
-            _ = _ := by ring
-        rw [hfactor, Complex.re_ofReal_mul, abs_mul, abs_of_nonneg (norm_nonneg a)]
-    _ = _ := by rw [integral_const_mul, hrot]; ring
+  -- Package the circle values as sphere points so measure rewrites use the same subtype.
+  let f : AddCircle (1 : ℝ) → Metric.sphere (0 : ℂ) 1 :=
+    fun t ↦ ⟨t.toCircle, t.toCircle.property⟩
+  let ν := (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map f
+  have hm : Measurable f := by fun_prop
+  have : IsProbabilityMeasure ν :=
+    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
+  have : Measure.IsMulLeftInvariant ν := ⟨fun c ↦ by
+    dsimp only [ν]
+    rw [Measure.map_map (measurable_const_mul c) hm]
+    exact UnitAddCircle.map_mul_toCircle_haarAddCircle c⟩
+  have : Measure.IsHaarMeasure ν :=
+    Measure.isHaarMeasure_of_isCompact_nonempty_interior _ Set.univ isCompact_univ
+      (by simp) (by simp) (by simp)
+  have hν : ν = uniformSphereMeasure ℂ :=
+    Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
+  have h := integral_abs_inner_uniformSphereMeasure (starRingEnd ℂ a)
+  rw [← hν] at h
+  rw [integral_map hm.aemeasurable (by fun_prop)] at h
+  dsimp only [f] at h
+  rw [phaseLaw_def, integral_map (by fun_prop) (by fun_prop)]
+  simpa only [Complex.inner, Complex.conj_conj, mul_comm, AddCircle.fourier_one,
+    Complex.finrank_real_complex, sphereAbsMean_two, Complex.norm_conj] using h
 
 end TauCeti.Probability
