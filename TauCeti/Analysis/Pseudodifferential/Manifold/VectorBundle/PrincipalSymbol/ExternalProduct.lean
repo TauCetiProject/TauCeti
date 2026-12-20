@@ -65,6 +65,13 @@ representative of the external product of the symbols of `P` and `Q`.
   `TauCeti.sectionExternalProductCotangentSymbol_adjoint_of_ge` on the other cone), which in
   finite dimensions is invertible
   (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`).
+* **Changing the cutoff.** `A_χ` is affine in `χ`: for the convex combination
+  `χ_s = (1 - s) χ₀ + s χ₁` of two conic cutoffs (`TauCeti.ConicCutoff.lineMap`),
+  `A_{χ_s} = (1 - s) A_{χ₀} + s A_{χ₁}`
+  (`TauCeti.sectionExternalProductCotangentSymbol_conicCutoffLineMap`). So for normalized factors
+  the segment from `A_{χ₀}` to `A_{χ₁}` consists of bijective symbols at nonzero covectors
+  (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and the index of a
+  quantization of `A_χ` does not depend on `χ`.
 * **Invariance.** Let `h₁`, `h₂` be diffeomorphisms of `M₁`, `M₂`, read on the fibres of the
   four bundles through linear maps `Aᵢ`, `Bᵢ` over `h₁` and `Cᵢ`, `Dᵢ` over `h₂` with
   `Aᵢ ∘ Bᵢ = 1` and `Cᵢ ∘ Dᵢ = 1`. If `q₁`, `q₂` and the four factors are invariant, then so is
@@ -103,6 +110,10 @@ scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChar
   normalized factors, `A_χ(a', a, -b, -b') A_χ(a, a', b, b')` is a scalar.
 * `TauCeti.bijective_sectionExternalProductCotangentSymbol`: for normalized factors, `A_χ` is
   bijective at nonzero covectors.
+* `TauCeti.sectionExternalProductCotangentSymbol_conicCutoffLineMap`: `A_χ` is affine in `χ`.
+* `TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`: for normalized factors,
+  the segment between the cut-off external products for two conic cutoffs is bijective at
+  nonzero covectors.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol`: on a
   compact product, `A_χ` is the principal symbol of an elliptic operator.
 * `TauCeti.map_sectionExternalProductCotangentSymbol_map_prodCongrProdEuclidean`: `A_χ` is
@@ -320,6 +331,63 @@ theorem bijective_sectionExternalProductCotangentSymbol
   have hs := χ.add_le_two_mul hnn₁ hnn₂
   exact LinearMap.bijective_of_comp_eq_smul
     (Complex.ofReal_ne_zero.2 (ne_of_gt (by linarith))).isUnit hNM hMN
+
+/-! ### Changing the cutoff -/
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- **The cut-off external product is affine in the cutoff.** For the convex combination
+`χ_s = (1 - s) χ₀ + s χ₁` of two conic cutoffs (`TauCeti.ConicCutoff.lineMap`),
+`A_{χ_s} = (1 - s) A_{χ₀} + s A_{χ₁}`, since each entry of `A_χ` is a cutoff value times a map
+that does not depend on `χ`. -/
+theorem sectionExternalProductCotangentSymbol_conicCutoffLineMap (χ₀ χ₁ : ConicCutoff)
+    (s : unitInterval)
+    (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
+    (a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x)
+    (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
+    (b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    sectionExternalProductCotangentSymbol (χ₀.lineMap χ₁ s) q₁ q₂ a a' b b' p ζ =
+      (1 - ((s : ℝ) : ℂ)) • sectionExternalProductCotangentSymbol χ₀ q₁ q₂ a a' b b' p ζ +
+        ((s : ℝ) : ℂ) • sectionExternalProductCotangentSymbol χ₁ q₁ q₂ a a' b b' p ζ := by
+  refine LinearMap.ext fun w ↦ Prod.ext ?_ ?_ <;>
+    simp only [sectionExternalProductCotangentSymbol_apply, LinearMap.add_apply,
+      LinearMap.smul_apply, sectionConicCutoffFstCotangentSymbol_conicCutoffLineMap,
+      sectionConicCutoffSndCotangentSymbol_conicCutoffLineMap, Prod.fst_add, Prod.snd_add,
+      Prod.smul_fst, Prod.smul_snd] <;>
+    module
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- **The segment between two cut-off external products is elliptic.** Suppose `q₁` and `q₂`
+vanish at the zero covector and are positive at nonzero covectors, and that `a' a = a a' = q₁` and
+`b' b = b b' = q₂` at nonzero covectors. Then for every `τ ∈ [0, 1]` and two conic cutoffs `χ₀`,
+`χ₁`, the combination `(1 - τ) A_{χ₀} + τ A_{χ₁}` is bijective at every nonzero covector of
+`M₁ × M₂`: it is the cut-off external product for the conic cutoff `(1 - τ) χ₀ + τ χ₁`. This is
+the hypothesis of the homotopy invariance of the index along a segment
+(`TauCeti.index_sectionChartSobolevExtension_eq_of_segment`). -/
+theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+    (χ₀ χ₁ : ConicCutoff) (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id) {τ : ℝ}
+    (hτ : τ ∈ Icc 0 1) {p : M₁ × M₂} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ}
+    (hζ : ζ ≠ 0) :
+    Function.Bijective ((1 - τ : ℂ) • sectionExternalProductCotangentSymbol χ₀ q₁ q₂ a a' b b' p ζ +
+      (τ : ℂ) • sectionExternalProductCotangentSymbol χ₁ q₁ q₂ a a' b b' p ζ) := by
+  have h := sectionExternalProductCotangentSymbol_conicCutoffLineMap q₁ q₂ χ₀ χ₁ ⟨τ, hτ⟩ a a' b b'
+    p ζ
+  rw [Subtype.coe_mk] at h
+  rw [← h]
+  exact bijective_sectionExternalProductCotangentSymbol _ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb
+    hb' hζ
 
 section Invariance
 
