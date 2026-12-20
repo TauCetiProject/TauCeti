@@ -21,6 +21,9 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 /-!
 # Maps determined by their value on a primitive root
 
+A power `ζ ^ i` of a primitive `k`-th root of unity, with `i ∈ ℤ` and `0 < k`, is again primitive
+exactly when `i` is prime to `k`.
+
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
 automorphism fixes the chosen primitive root, and it takes the value `-1` exactly when the
@@ -162,6 +165,28 @@ theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionComm
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
+
+/-- **The primitive integral powers of a primitive root.** For a primitive `k`-th root of unity `ζ`
+with `0 < k`, the power `ζ ^ i` is again a primitive `k`-th root of unity exactly when `i` is prime
+to `k`. This is the integral-exponent form of `IsPrimitiveRoot.pow_iff_coprime`; the reverse
+implication is `IsPrimitiveRoot.zpow_of_gcd_eq_one`. -/
+theorem _root_.IsPrimitiveRoot.zpow_iff_gcd_eq_one {G : Type*} [DivisionCommMonoid G] {ζ : G}
+    {k : ℕ} (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) (i : ℤ) :
+    IsPrimitiveRoot (ζ ^ i) k ↔ i.gcd k = 1 := by
+  refine ⟨fun hi ↦ ?_, h.zpow_of_gcd_eq_one i⟩
+  -- With `g = gcd(i, k)`, `i = g a` and `k = g b`, the power `(ζ ^ i) ^ b = (ζ ^ k) ^ a` is `1`,
+  -- so `k = g b` divides `b`, which forces `g = 1`.
+  obtain ⟨a, ha⟩ : ((i.gcd k : ℕ) : ℤ) ∣ i := Int.gcd_dvd_left ..
+  obtain ⟨b, hb⟩ : ((i.gcd k : ℕ) : ℤ) ∣ k := Int.gcd_dvd_right ..
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    exact h0.ne' (by exact_mod_cast hb.trans (mul_zero _))
+  obtain ⟨c, hc⟩ : (k : ℤ) ∣ b := by
+    have hib : i * b = k * a := by linear_combination b * ha - a * hb
+    rw [← hi.zpow_eq_one_iff_dvd, ← zpow_mul, hib, zpow_mul, h.zpow_eq_one, one_zpow]
+  have hgc : ((i.gcd k : ℕ) : ℤ) * c = 1 :=
+    mul_left_cancel₀ hb0 (by linear_combination (-1 : ℤ) * hc - c * hb)
+  exact_mod_cast Int.eq_one_of_mul_eq_one_right (Int.natCast_nonneg _) hgc
 
 /-- A primitive root of unity of order greater than two in a field of characteristic zero is not
 rational: a rational root of unity has order at most two. -/
