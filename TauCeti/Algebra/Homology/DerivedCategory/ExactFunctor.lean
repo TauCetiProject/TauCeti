@@ -110,7 +110,7 @@ instance tExact_mapDerivedCategory : F.mapDerivedCategory.TExact TStructure.t TS
     F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isGE 0 _ hi)
 
 /-- An exact functor induces a functor between bounded below derived categories. -/
-noncomputable def mapDerivedCategoryPlus : DerivedCategory.Plus C₁ ⥤ DerivedCategory.Plus C₂ :=
+noncomputable abbrev mapDerivedCategoryPlus : DerivedCategory.Plus C₁ ⥤ DerivedCategory.Plus C₂ :=
   (DerivedCategory.TStructure.t (C := C₂)).plus.lift
     (DerivedCategory.Plus.ι ⋙ F.mapDerivedCategory) (by
       intro K
@@ -120,10 +120,34 @@ noncomputable def mapDerivedCategoryPlus : DerivedCategory.Plus C₁ ⥤ Derived
         DerivedCategory.TStructure.t _ n⟩)
 
 /-- After inclusion, the bounded below functor agrees with the original derived functor. -/
-noncomputable def mapDerivedCategoryPlusCompιIso :
+noncomputable def mapDerivedCategoryPlusCompι :
     F.mapDerivedCategoryPlus ⋙ DerivedCategory.Plus.ι ≅
       DerivedCategory.Plus.ι ⋙ F.mapDerivedCategory :=
   (DerivedCategory.TStructure.t (C := C₂)).plus.liftCompιIso _ _
+
+/-- Inclusion identifies the object action with the unbounded derived functor. -/
+@[simp]
+lemma ι_obj_mapDerivedCategoryPlus_obj (K : DerivedCategory.Plus C₁) :
+    DerivedCategory.Plus.ι.obj (F.mapDerivedCategoryPlus.obj K) =
+      F.mapDerivedCategory.obj (DerivedCategory.Plus.ι.obj K) := rfl
+
+/-- Inclusion identifies the map action with the unbounded derived functor. -/
+@[simp]
+lemma ι_map_mapDerivedCategoryPlus_map {K L : DerivedCategory.Plus C₁} (f : K ⟶ L) :
+    DerivedCategory.Plus.ι.map (F.mapDerivedCategoryPlus.map f) =
+      F.mapDerivedCategory.map (DerivedCategory.Plus.ι.map f) := rfl
+
+/-- The inclusion comparison has identity forward components. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompι_hom_app (K : DerivedCategory.Plus C₁) :
+    F.mapDerivedCategoryPlusCompι.hom.app K = 𝟙 _ := by
+  simp [mapDerivedCategoryPlusCompι, ObjectProperty.liftCompιIso]
+
+/-- The inclusion comparison has identity inverse components. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompι_inv_app (K : DerivedCategory.Plus C₁) :
+    F.mapDerivedCategoryPlusCompι.inv.app K = 𝟙 _ := by
+  simp [mapDerivedCategoryPlusCompι, ObjectProperty.liftCompιIso]
 
 /-- The functor induced by an exact functor on bounded below derived categories
 agrees with the map of bounded below homotopy categories after localization. -/
@@ -140,7 +164,7 @@ noncomputable def mapDerivedCategoryPlusFactorsh :
 lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom_ι :
     whiskerRight F.mapDerivedCategoryPlusFactorsh.hom DerivedCategory.Plus.ι =
       (associator _ _ _ ≪≫
-      isoWhiskerLeft _ F.mapDerivedCategoryPlusCompιIso ≪≫
+      isoWhiskerLeft _ F.mapDerivedCategoryPlusCompι ≪≫
       (associator _ _ _).symm ≪≫
       isoWhiskerRight (DerivedCategory.Plus.QhCompιIsoιCompQh C₁) _ ≪≫
       associator _ _ _ ≪≫ isoWhiskerLeft _ F.mapDerivedCategoryFactorsh ≪≫
@@ -160,7 +184,7 @@ lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom_ι :
   simp only [whiskeringRight_obj_obj, comp_obj, ObjectProperty.ι_obj, isoWhiskerLeft_hom,
     whiskerLeft_app, Iso.trans_hom, Iso.symm_hom, isoWhiskerRight_hom, NatTrans.comp_app,
     associator_hom_app, associator_inv_app, whiskerRight_app, mapHomotopyCategory_obj,
-    Category.comp_id, Category.id_comp, mapDerivedCategoryPlusCompιIso, mapDerivedCategoryPlus,
+    Category.comp_id, Category.id_comp, mapDerivedCategoryPlusCompι, mapDerivedCategoryPlus,
     DerivedCategory.Plus.QhCompιIsoιCompQh, Functor.mapHomotopyCategoryPlusCompι,
     ObjectProperty.liftCompιIso, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app]
   -- These identities have definitionally equal but syntactically different objects;
