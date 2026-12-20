@@ -122,7 +122,7 @@ noncomputable def fixedExternalTensorEquiv :
 
 /-- The equivalence is the canonical map of the tensor product of the two submodules. -/
 @[simp]
-theorem coe_fixedExternalTensorEquiv
+theorem coe_fixedExternalTensorEquiv_apply
     (z : (fixedSubcomodule k B M).toSubmodule ⊗[k] (fixedSubcomodule k C N).toSubmodule) :
     (fixedExternalTensorEquiv z : M ⊗[k] N) = TensorProduct.mapIncl _ _ z := by
   simp [fixedExternalTensorEquiv]
