@@ -42,7 +42,7 @@ proper.
 * `TauCeti.AlgebraicGeometry.comap_flagIncidence_le`: forgetting steps preserves the incidence
   equations.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv_comp_flagSchemeForget`: on points the forgetful
-  morphism restricts a flag to the steps indexed by `e`.
+  morphism selects the steps indexed by `e` via `GrassmannianFlag.restrict`.
 * `TauCeti.AlgebraicGeometry.flagSchemeForget_comp` and
   `IsBaseChange.flagSchemeHom_comp_flagSchemeForget` describe how forgetting steps commutes
   with composition and base change.
@@ -192,14 +192,14 @@ theorem flagSchemeForget_comp {l : ℕ} {e : Fin m → Fin n} (he : Monotone e) 
 
 variable {R M q}
 
+-- Simplify the composite before `Algebra.algebraMap_self` changes the domain over the identity.
 /-- **The forgetful morphism on points.** On affine points, the forgetful morphism along `e`
 restricts a flag `N` to the flag `N ∘ e`. -/
-@[simp]
+@[simp↓]
 theorem flagSchemeHomEquiv_comp_flagSchemeForget {e : Fin m → Fin n} (he : Monotone e)
-    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q)
-    (i : Fin m) :
-    (flagSchemeHomEquiv (g ≫ flagSchemeForget R M q he)).val i =
-      (flagSchemeHomEquiv g).val (e i) := by
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q) :
+    flagSchemeHomEquiv (g ≫ flagSchemeForget R M q he) = (flagSchemeHomEquiv g).restrict he := by
+  refine Subtype.ext (funext fun i ↦ ?_)
   apply toSchemeHom_injective
   simp
 
