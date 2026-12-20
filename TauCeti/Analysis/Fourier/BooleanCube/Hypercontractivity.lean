@@ -284,6 +284,7 @@ theorem cubeNorm_le_of_degree_le {q : ℝ} (hq : 2 ≤ q) (k : ℕ) {f : (ι →
     rw [inv_pow, hσ, inv_mul_cancel₀ hq1.ne']
     norm_num
   have hsq : cubeNorm 2 (noise σ f) ^ 2 ≤ ((q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f) ^ 2 := by
+    -- Write both sides, by Parseval, as sums of squared Walsh coefficients.
     rw [mul_pow, rpow_div_two_sq hq1.le, rpow_natCast, cubeNorm_two_sq, cubeNorm_two_sq,
       expect_sq_eq_sum_sq_walshCoeff, expect_sq_eq_sum_sq_walshCoeff, mul_sum]
     refine sum_le_sum fun S _ ↦ ?_
@@ -418,11 +419,14 @@ theorem sum_filter_card_le_sq_walshCoeff_le {f : (ι → ZMod 2) → ℝ} (hf : 
     have hρk : 2 * ρ * log α⁻¹ = k := by
       rw [mul_comm 2 ρ, mul_assoc]
       exact div_mul_cancel₀ _ (mul_pos two_pos hlog).ne'
+    -- The choice of `ρ` makes `α ^ (-(2 * ρ))` equal to `exp k`.
+    have hexp : α ^ (-(2 * ρ)) = exp k := by
+      rw [rpow_def_of_pos hα, ← hρk, log_inv]
+      congr 1
+      ring
     refine (rpow_le_rpow_of_exponent_ge hα hα1 h).trans_eq ?_
-    rw [rpow_sub hα, rpow_two, div_eq_mul_inv, mul_comm, ← rpow_neg hα.le, rpow_def_of_pos hα,
-      ← hρk, log_inv]
-    congr 2
-    ring
+    rw [rpow_sub hα, rpow_two, div_eq_mul_inv, ← rpow_neg hα.le, hexp]
+    exact mul_comm _ _
   have h := (hstab.trans (noiseStability_le_rpow hρ.le hρ₁ hf)).trans hpow
   rw [← le_inv_mul_iff₀ (pow_pos hρ k), ← inv_pow] at h
   refine h.trans_eq ?_
