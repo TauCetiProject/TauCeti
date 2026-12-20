@@ -49,12 +49,6 @@ local notation "hΔ" => degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.de
 local notation "hε" => counit_eq_zero_of_mem_degreeFiltration_one ℒ d.degree hneg
 local notation "G" => AlgFiltration.completedGroupLikeSubgroup R (F) hΔ hε
 
-/-- Retract the rational scalar map of the enveloping algebra along its counit. -/
-private noncomputable abbrev counitRatAlgebra (R L : Type*) [CommRing R] [LieRing L]
-    [LieAlgebra R L] [Algebra ℚ (_root_.UniversalEnvelopingAlgebra R L)] : Algebra ℚ R :=
-  ((Bialgebra.counitAlgHom R (_root_.UniversalEnvelopingAlgebra R L) : _ →+* R).comp
-    (algebraMap ℚ (_root_.UniversalEnvelopingAlgebra R L))).toAlgebra
-
 open scoped Pointwise in
 private theorem range_truncatedLieToU_pow_subset_zero (k : ℕ) :
     Set.range (truncatedLieToU d ℒ k).toRatLieHom ^ (k + 1) ⊆ {0} := by
@@ -69,11 +63,6 @@ private theorem range_truncatedLieToU_pow_subset_zero (k : ℕ) :
         (ι_mem_degreeFiltration_one ℒ d.degree hpos b), by simp [map_mul, LieIdeal.mkQ_apply]⟩
   intro u hu; obtain ⟨a, ha, rfl⟩ := hrep (k + 1) u hu
   exact Set.mem_singleton_iff.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr ha)
-
-omit [SMul ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] [Algebra ℚ U] in
-private theorem isNilpotent_truncatedLieToU (k : ℕ) (x : d.truncatedLie ℒ k) :
-    IsNilpotent (truncatedLieToU d ℒ k x) :=
-  ⟨k + 1, truncatedLieToU_pow_eq_zero d ℒ k x⟩
 
 /-- Integrate `truncatedLieToU` to a group homomorphism from the truncated BCH group into the units
 of the corresponding finite enveloping quotient. -/
@@ -174,7 +163,7 @@ theorem completedBCHToGroupLike_unique (f : d.completedBCHGroup ℒ →* G)
 
 /-- `completedBCHToGroupLike` is injective without any freeness assumption on `L`. -/
 theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := counitRatAlgebra R L
+  let _ : Algebra ℚ R := algebraRatOfCounit R L
   intro g h hgh
   apply (d.completedBCHExp ℒ).symm.injective; apply completedLieToU_injective d ℒ
   have hlog := congrArg (fun u : G => (F).completedLog ⟨u.val, groupLike_sub_one_mem d ℒ u⟩) hgh
@@ -183,7 +172,7 @@ theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGr
 /-- Every completed group-like unit lies in the image of `completedBCHToGroupLike`. -/
 theorem completedBCHToGroupLike_surjective :
     Function.Surjective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := counitRatAlgebra R L
+  let _ : Algebra ℚ R := algebraRatOfCounit R L
   intro u
   have hsub := groupLike_sub_one_mem d ℒ u
   have hprim := ((F).isCompletedPrimitive_completedLog_iff R hΔ hε ⟨u.val, hsub⟩).mpr

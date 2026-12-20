@@ -83,6 +83,11 @@ theorem truncatedLieToU_pow_eq_zero (k : ℕ) (x : d.truncatedLie ℒ k) :
   simpa only [LieIdeal.mkQ_apply, truncatedLieToU_mk] using (F).mk_pow_eq_zero_of_mem_ideal_one
     (ι_mem_degreeFiltration_one ℒ d.degree (fun n hn => d.eq_bot_of_degree_nonpos ℒ n hn) a) (k + 1)
 
+/-- The canonical image of each truncated Lie element is nilpotent. -/
+theorem isNilpotent_truncatedLieToU (k : ℕ) (x : d.truncatedLie ℒ k) :
+    IsNilpotent (truncatedLieToU d ℒ k x) :=
+  ⟨k + 1, truncatedLieToU_pow_eq_zero d ℒ k x⟩
+
 /-- The finite canonical Lie maps commute with lowering the degree cutoff. -/
 theorem factor_truncatedLieToU {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :
     Ideal.Quotient.factor ((F).antitone (Nat.add_le_add_right h 1))

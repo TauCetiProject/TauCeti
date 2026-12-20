@@ -201,6 +201,13 @@ theorem comul_ι_pow (x : L) (n : ℕ) :
           (_root_.UniversalEnvelopingAlgebra.ι R x ^ mn.2)) :=
   TauCeti.Bialgebra.comul_pow_of_primitive _ (comul_ι R L x) n
 
+/-- Retract the rational scalar map of the enveloping algebra along its counit. -/
+@[instance_reducible]
+noncomputable def algebraRatOfCounit (R L : Type*) [CommRing R] [LieRing L]
+    [LieAlgebra R L] [Algebra ℚ (_root_.UniversalEnvelopingAlgebra R L)] : Algebra ℚ R :=
+  ((Bialgebra.counitAlgHom R (_root_.UniversalEnvelopingAlgebra R L) : _ →+* R).comp
+    (algebraMap ℚ (_root_.UniversalEnvelopingAlgebra R L))).toAlgebra
+
 section Rational
 
 variable (L : Type v) [LieRing L] [LieAlgebra ℚ L]
