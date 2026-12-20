@@ -25,7 +25,8 @@ multiplication by the index `[G : S]`. This is the identity behind the normaliza
 Because the index is finite, induction `Ind_S^G` is identified with coinduction
 (`Rep.indCoindIso`), and the same identity holds for the unit `A ⟶ Ind_S^G(Res_S A)` of
 restriction–induction followed by the counit `Ind_S^G(Res_S A) ⟶ A` of induction–restriction. That
-form is behind the normalization of the transfer in group homology.
+form is behind the normalization of the transfer in group homology. If `[G : S]` is a unit
+in `k`, dividing the unit of restriction–induction by the index splits the counit naturally.
 
 ## Main results
 
@@ -36,6 +37,8 @@ form is behind the normalization of the transfer in group homology.
   the unit and the trace is `[G : S] • 𝟙 A`.
 * `Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
   with coinduction replaced by induction, through Mathlib's identification `Rep.indCoindIso`.
+* `Subgroup.indResAdjunctionCounitSplitEpi`: if `[G : S]` is a unit in `k`, the counit
+  `Ind_S^G ∘ Res_S ⟶ 𝟭` has a natural section, the restriction–induction unit divided by the index.
 * `Rep.coinvariantsMk_coindToInd_unit`: in the `G`-coinvariants of `Ind_S^G(Res_S A)`, the
   unit `A ⟶ Ind_S^G(Res_S A)` sends `a` to the class of `1 ⊗ ∑_{q ∈ G ⧸ S} q⁻¹ • a`, the relative
   transfer `Representation.relTransfer`.
@@ -75,7 +78,7 @@ theorem ρ_inv_coind_val_eq_of_rightRel {A : Rep.{w} k G} (F : coind S.subtype (
   congr 2
   group
 
-open Classical in
+variable [DecidableRel (QuotientGroup.rightRel S)] in
 /-- **The trace as a sum over right cosets.** For a finite-index subgroup `S ≤ G`, the counit
 `Coind_S^G(Res_S A) ⟶ A` of coinduction–restriction sends `f` to `∑ g⁻¹ • f g`, the sum over the
 representatives `g = q.out` of the right cosets `q = S g`. -/
@@ -176,11 +179,11 @@ namespace Subgroup
 
 open Rep
 
-variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G)
+  [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
-open Classical in
 /-- **Unit followed by trace is the index.** For a finite-index subgroup `S ≤ G`, the unit
 `A ⟶ Coind_S^G(Res_S A)` of restriction–coinduction followed by the counit
 `Coind_S^G(Res_S A) ⟶ A` of coinduction–restriction is multiplication by `[G : S]`. -/
@@ -206,7 +209,6 @@ theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
     -- morphism acts as the identity by definition.
     rfl
 
-open Classical in
 /-- **Unit followed by counit is the index, for induction.** For a finite-index subgroup `S ≤ G`,
 the unit `A ⟶ Ind_S^G(Res_S A)` of restriction–induction followed by the counit
 `Ind_S^G(Res_S A) ⟶ A` of induction–restriction is multiplication by `[G : S]`. -/
@@ -219,7 +221,6 @@ theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app
   exact resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
     S A
 
-open Classical in
 /-- The induction counit has a natural section when the subgroup index is a unit.
 It is the restriction–induction unit divided by the index. -/
 noncomputable def indResAdjunctionCounitSplitEpi (h : IsUnit (S.index : k)) :
@@ -233,7 +234,6 @@ noncomputable def indResAdjunctionCounitSplitEpi (h : IsUnit (S.index : k)) :
       ← Nat.cast_smul_eq_nsmul k]
     exact inv_smul_smul h.unit (𝟙 A)⟩
 
-open Classical in
 /-- At each representation the section is the normalized unit. -/
 @[simp]
 theorem indResAdjunctionCounitSplitEpi_section_app (h : IsUnit (S.index : k))
