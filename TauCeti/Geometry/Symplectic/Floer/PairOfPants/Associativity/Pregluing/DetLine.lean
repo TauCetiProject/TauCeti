@@ -9,10 +9,6 @@ public import TauCeti.Analysis.Calculus.ContDiff.Prod
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.DetLine
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing.DetLine
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 
 /-!
 # The determinant line along the associativity family pre-glued at its output end
@@ -62,9 +58,9 @@ namespace, for the configuration at `τ`:
   (`TauCeti.Floer.positiveEndHamiltonian_single_inf`).
 
 The isomorphisms are stated for the end Hamiltonian `H'` itself, as are the kernel and the right
-inverses along the family, rather than for its form `positiveEndHamiltonian (Pi.single ∞ Hout) ∞`
-in the moving-ends statements. The target is a symplectic vector space, and the input ends are not
-treated here.
+inverses along the family; the moving-ends statement takes the end Hamiltonian in any form equal to
+`positiveEndHamiltonian (Pi.single ∞ Hout) ∞`. The target is a symplectic vector space, and the
+input ends are not treated here.
 
 ## References
 
@@ -248,53 +244,19 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_ass
                 (rightInverse_of_comp hQv).surjective R hQ h t := by
   have hcfg := associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
     (by linarith) τ
-  -- The end Hamiltonian of the output end in the positive end chart is `H'(t, y) = -Hout(-t, y)`.
-  have hE := positiveEndHamiltonian_single_inf Hout
-  have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) (y : V) ↦ -Hout (-p.2) y) :=
-    hHouts.uncurry_neg_comp_neg.uncurry_comp_snd
-  -- The coefficient fields of `D_{w_R}` are glued from those of `D_u` and of the cylinder piece.
-  obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
-    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds ω
-      (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout
-      (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hcfg.2.2 i)) (fun z hz ↦ hJ z hz)
-      (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
-      (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
-        hG's hL hz y 1)
-      (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
-        hG's hL hz y Complex.I)
-      (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
-        (by linarith))
-      (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp
-      (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
-      (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM
-  simp only [hE] at hN hMG hNG hglued
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff
-    {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
-    (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) ω
-    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
-    (fun z y ↦
-      associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) u
-  have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω inf
-    hHv hJout hv hvB
-  -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
-  obtain ⟨⟨_, hQ₁⟩, _, hQ₂⟩ :=
-    exists_comp_eq_id_coprod_zero_of_comp_eq_id ω inf hHv hJout hv hvB hQu hQv
-  -- The independence of the right inverse at the output end, for the coefficient fields of `D_u`,
-  -- of the cylinder piece and of `D_{w_R}`.
-  obtain ⟨δ, hδ, R₀, hR₀⟩ :=
-    exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_movingEnds hcfg.1
-      hcfg.2.1 hcfg.2.2 none hM hN
-      (by simpa only [movingEndChart_none, transferCoeff_movingEndBandChart_none] using hMG)
-      hNG (T := 0) (fun σ ↦ ae_zero_apply_eq_zero σ) (fun σ ↦ ae_zero_apply_eq_zero σ) hQ₁ hQ₂ B C₁
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
-  intro Q Q' hQ hQ' hQn hQ'n h h'
-  exact exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv ω inf _ _ _ hJout
-    hv hvB _ _ R hQ hQ' (hR₀ R hR _ hM' hMB (by simpa only [movingEndCoord_none] using hcore)
-      (by simpa only [movingEndChart_none, transferCoeff_movingEndBandChart_none] using hend) _ _
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω _ R hQ)
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω _ R hQ')
-      (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])) h h'
+  -- The end Hamiltonian of the output end in the positive end chart is `H'(t, y) = -Hout(-t, y)`
+  -- (`positiveEndHamiltonian_single_inf`).
+  exact eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_movingEnds ω
+    (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout hcfg.1
+    hcfg.2.1 hcfg.2.2 (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num)
+    (fun ζ hζ ↦ hJoutq ζ (by linarith))
+    (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
+      hG's hL hz y 1)
+    (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
+      hG's hL hz y Complex.I)
+    (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+      (by linarith))
+    (positiveEndHamiltonian_single_inf Hout) hx hxp hu (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp hvF
+    hvB hκ hux' hdux' hvx' hdvx' hM hQu hQv C₁
 
 end TauCeti.SymplecticForm
