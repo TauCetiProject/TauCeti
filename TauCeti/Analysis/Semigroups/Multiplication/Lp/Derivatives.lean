@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Basic
-public import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -32,16 +31,6 @@ open scoped NNReal ENNReal Topology
 namespace TauCeti.Semigroups.ContractionSemigroup
 
 variable {ι : Type*} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- At nonnegative real times, the orbit of the ℓᵖ multiplication semigroup is the coordinatewise
-exponential. -/
-@[simp]
-theorem ofLpMultiplication_realOperator_apply (hp : p ≠ ∞) (m : ι → ℝ≥0)
-    {t : ℝ} (ht : 0 ≤ t) (x : lp (fun _ : ι ↦ ℝ) p) (i : ι) :
-    (ofLpMultiplication hp m).toStronglyContinuousSemigroup.realOperator t x i =
-      Real.exp (-(t * m i)) * x i := by
-  simp only [toStronglyContinuousSemigroup_realOperator_apply,
-    ofLpMultiplication_apply_apply_apply, Real.coe_toNNReal t ht]
 
 /-- At positive time, every iterated derivative of a real ℓᵖ multiplication semigroup orbit
 is differentiable. Its derivative acts by multiplication by `(-m)^(n+1) exp (-tm)`. -/
@@ -96,6 +85,7 @@ theorem exists_hasDerivAt_ofLpMultiplication_iteratedDeriv (hp : p ≠ ∞) (m :
 
 /-- The `n`th positive-time derivative of the ℓᵖ multiplication semigroup orbit multiplies
 each coordinate by `(-m)^n exp (-tm)`, including the orbit itself for `n = 0`. -/
+@[simp]
 theorem ofLpMultiplication_iteratedDeriv_apply (hp : p ≠ ∞) (m : ι → ℝ≥0)
     (x : lp (fun _ : ι ↦ ℝ) p) (n : ℕ) {t : ℝ} (ht : 0 < t) (i : ι) :
     iteratedDeriv n (fun s ↦ (ofLpMultiplication hp m).toStronglyContinuousSemigroup.realOperator

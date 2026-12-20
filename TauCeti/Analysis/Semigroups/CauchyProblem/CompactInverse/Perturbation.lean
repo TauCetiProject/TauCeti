@@ -139,13 +139,13 @@ theorem abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero [CompleteSpa
     hUc hU hyc hyd hey
   have hleft := abs_inner_sub_inner_midpoint_le hU.isSymmetric ht hxc hxd hyd
     (fun s hs ↦ by simpa only [iteratedDeriv_one] using (hsy 1 hs).1) hex hey
-    (fun _ hs ↦ norm_le_of_apply_deriv_add_eq_zero hTc hT hxc hxd hex hs)
+    (fun _ hs ↦ norm_le_of_apply_deriv_add_eq_zero hT hxc hxd hex hs)
     (fun s hs ↦ by simpa [iteratedDeriv_one, div_eq_inv_mul] using (hsy 1 hs).2)
     (fun s hs ↦ by
       simpa [iteratedDeriv_succ, div_mul_eq_mul_div, mul_comm ‖y 0‖] using (hsy 2 hs).2)
   have hright := abs_inner_sub_inner_midpoint_le hT.isSymmetric ht hyc hyd hxd
     (fun s hs ↦ by simpa only [iteratedDeriv_one] using (hsx 1 hs).1) hey hex
-    (fun _ hs ↦ norm_le_of_apply_deriv_add_eq_zero hUc hU hyc hyd hey hs)
+    (fun _ hs ↦ norm_le_of_apply_deriv_add_eq_zero hU hyc hyd hey hs)
     (fun s hs ↦ by simpa [iteratedDeriv_one, div_eq_inv_mul] using (hsx 1 hs).2)
     (fun s hs ↦ by
       simpa [iteratedDeriv_succ, div_mul_eq_mul_div, mul_comm ‖x 0‖] using (hsx 2 hs).2)

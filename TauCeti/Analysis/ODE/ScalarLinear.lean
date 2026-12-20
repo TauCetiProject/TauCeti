@@ -169,37 +169,30 @@ theorem eq_exp_smul_of_hasDerivWithinAt_smul {v : ℝ → V} {c s t : ℝ}
     left_mem_uIcc right_mem_uIcc
   rwa [intervalIntegral.integral_const, smul_eq_mul, mul_comm] at h
 
-/-- A scalar solution of `μ f' + f = 0` at positive times, continuous at zero from the right,
-equals its initial value multiplied by `exp (-t / μ)` for every positive time. If `μ = 0`,
+/-- A solution of `μ • f' + f = 0` at positive times, continuous from the right at zero,
+equals its initial value scaled by `exp (-t / μ)` for every positive time. If `μ = 0`,
 the equation forces the whole nonnegative-time curve to vanish. -/
-theorem eq_exp_mul_of_mul_deriv_add_eq_zero {f : ℝ → ℝ}
+theorem eq_exp_smul_of_smul_deriv_add_eq_zero {f : ℝ → V}
     (hc : ContinuousOn f (Ici 0)) (hd : ∀ s > 0, DifferentiableAt ℝ f s)
-    {μ t : ℝ} (ht : 0 < t) (he : ∀ s > 0, μ * deriv f s + f s = 0) :
-    f t = Real.exp (-(t * μ⁻¹)) * f 0 := by
-  have hder (s : ℝ) (hs : 0 < s) : HasDerivAt f (-(μ⁻¹) * f s) s := by
+    {μ t : ℝ} (ht : 0 < t) (he : ∀ s > 0, μ • deriv f s + f s = 0) :
+    f t = Real.exp (-(t * μ⁻¹)) • f 0 := by
+  have hder (s : ℝ) (hs : 0 < s) : HasDerivAt f (-(μ⁻¹) • f s) s := by
     apply (hd s hs).hasDerivAt.congr_deriv
     by_cases hμ : μ = 0
     · have hev : f =ᶠ[𝓝 s] (fun _ ↦ 0) := by
         filter_upwards [Ioi_mem_nhds hs] with r hr
-        simpa only [hμ, zero_mul, zero_add] using he r hr
+        simpa only [hμ, zero_smul, zero_add] using he r hr
       rw [hev.deriv_eq]
       simp [hμ]
-    · apply (mul_left_cancel₀ hμ)
-      rw [← mul_assoc, mul_neg, mul_inv_cancel₀ hμ, neg_one_mul]
-      exact eq_neg_of_add_eq_zero_left (he s hs)
-  have hf (s : ℝ) (hs : 0 < s) : f t = Real.exp (-(μ⁻¹) * (t - s)) * f s := by
-    simpa only [smul_eq_mul] using
-      eq_exp_smul_of_hasDerivWithinAt_smul (c := -(μ⁻¹)) (s := s) (t := t)
-        (fun r hr ↦ (hder r (lt_min hs ht |>.trans_le hr.1)).hasDerivWithinAt)
-  have hce : ContinuousAt (fun s : ℝ ↦ Real.exp (-(μ⁻¹) * (t - s))) 0 := by fun_prop
-  have hlim : Tendsto (fun s ↦ Real.exp (-(μ⁻¹) * (t - s)) * f s) (𝓝[>] 0)
-      (𝓝 (Real.exp (-(μ⁻¹) * (t - 0)) * f 0)) :=
-    hce.continuousWithinAt.tendsto.mul ((hc 0 (by simp)).mono Ioi_subset_Ici_self)
-  have hconst : Tendsto (fun s ↦ Real.exp (-(μ⁻¹) * (t - s)) * f s) (𝓝[>] 0) (𝓝 (f t)) :=
-    tendsto_const_nhds.congr' <| by
-      filter_upwards [self_mem_nhdsWithin] with s hs
-      exact hf s hs
-  simpa only [sub_zero, neg_mul, mul_comm μ⁻¹ t] using tendsto_nhds_unique hconst hlim
+    · have h := congrArg (fun v ↦ μ⁻¹ • v) (eq_neg_of_add_eq_zero_left (he s hs))
+      simpa only [smul_neg, smul_smul, inv_mul_cancel₀ hμ, one_smul, neg_smul] using h
+  have hf : EqOn (fun _ ↦ f t) (fun s ↦ Real.exp (-(μ⁻¹) * (t - s)) • f s) (Ioi 0) :=
+    fun s hs ↦ eq_exp_smul_of_hasDerivWithinAt_smul
+      (fun r hr ↦ (hder r ((lt_min hs ht).trans_le hr.1)).hasDerivWithinAt)
+  have hce : Continuous (fun s : ℝ ↦ Real.exp (-(μ⁻¹) * (t - s))) := by fun_prop
+  have hzero := hf.of_subset_closure continuousOn_const (hce.continuousOn.smul hc)
+    Ioi_subset_Ici_self (by rw [closure_Ioi]) (show (0 : ℝ) ∈ Ici 0 from le_rfl)
+  simpa only [sub_zero, neg_mul, mul_comm μ⁻¹ t] using hzero
 
 /-- **Constant-coefficient solutions on a closed left half-line.** If `v' = c • v` within `Iic a`
 at every time `τ ≤ a`, then `v τ = exp (c (τ - a)) • v a` for every `τ ≤ a`. Only a left

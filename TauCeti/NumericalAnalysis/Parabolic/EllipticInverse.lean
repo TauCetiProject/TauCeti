@@ -96,16 +96,13 @@ theorem exists_norm_sub_ellipticInverse_le [NeZero d]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
   obtain ⟨z, hz, w, hw, hseminorm⟩ :=
     hasAdjointH2Regularity_iff.1 (hreg.mono (le_max_left Creg 0)) f
-  obtain ⟨α, hα, hac⟩ := isCoercive_dirichletFormH1L0 hΩ
   have hzU : z = U f := by
-    refine hU.eq_apply_of_mem hα (fun v _ ↦ ?_) Submodule.mem_top (f := f) fun v _ ↦ ?_
-    · simpa only [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real,
-        pow_two, mul_assoc] using hac v
-    · have hz' : IsWeakSolutionDirichlet (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0 f z := by
-        simpa only [Matrix.transpose_one] using hz
-      rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion,
-        dirichletFormH1L0_apply, W1p0.valueL_apply]
-      exact (isWeakSolutionDirichlet_iff_inner f z).mp hz' v
+    refine hU.eq_apply_of_mem Submodule.mem_top (f := f) fun v _ ↦ ?_
+    have hz' : IsWeakSolutionDirichlet (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0 f z := by
+      simpa only [Matrix.transpose_one] using hz
+    rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion,
+      dirichletFormH1L0_apply, W1p0.valueL_apply]
+    exact (isWeakSolutionDirichlet_iff_inner f z).mp hz' v
   have hRitz : IsRitzProjection (dirichletFormH1L0 Ω) (S h) (U f) (Uh f) := by
     refine ⟨hUh.apply_mem f, fun v hv ↦ ?_⟩
     simpa only [dirichletLaplacianFormPair_form] using

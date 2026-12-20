@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.ODE.ScalarLinear
 
@@ -32,13 +35,14 @@ public section
 open Filter Module.End Set TauCeti TauCeti.Semigroups
 open scoped InnerProductSpace NNReal Topology
 
-namespace ContinuousLinearMap
+namespace HilbertBasis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {T : H →L[ℝ] H} {x : ℝ → H}
 
-private theorem repr_apply_deriv_add_eq_zero {ι : Type*} (b : HilbertBasis ι ℝ H)
-    (hT : (T : H →ₗ[ℝ] H).IsSymmetric) {μ : ι → ℝ}
+/-- If `T` is diagonal in the supplied Hilbert basis, each coefficient of a solution of
+`T x' + x = 0` satisfies the scalar equation with the corresponding eigenvalue. -/
+theorem repr_apply_deriv_add_eq_zero {ι : Type*} (b : HilbertBasis ι ℝ H) {μ : ι → ℝ}
     (hb : ∀ i, T (b i) = μ i • b i)
     (hx : ∀ s > 0, DifferentiableAt ℝ x s)
     (he : ∀ s > 0, T (deriv x s) + x s = 0) (i : ι) :
@@ -48,10 +52,14 @@ private theorem repr_apply_deriv_add_eq_zero {ι : Type*} (b : HilbertBasis ι �
   simp only [Function.comp_def, innerSL_apply_apply] at hd
   simp only [HilbertBasis.repr_apply_apply, hd]
   have h := congrArg (fun z ↦ ⟪b i, z⟫_ℝ) (he s hs)
-  rw [inner_add_right, inner_zero_right,
-    ← (by simpa only [ContinuousLinearMap.coe_coe] using hT (b i) (deriv x s) :
-      ⟪T (b i), deriv x s⟫_ℝ = ⟪b i, T (deriv x s)⟫_ℝ)] at h
-  simpa only [hb, real_inner_smul_left] using h
+  simpa only [inner_add_right, inner_zero_right, b.inner_apply_of_apply_eq_smul hb] using h
+
+end HilbertBasis
+
+namespace ContinuousLinearMap
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {T : H →L[ℝ] H} {x : ℝ → H}
 
 /-- The coefficients of a continuous curve on nonnegative times satisfying `T x' + x = 0`
 at positive times evolve by the ℓ² multiplication semigroup in a Hilbert eigenbasis of a
@@ -67,9 +75,8 @@ theorem exists_hilbertBasis_eq_multiplication_of_apply_deriv_add_eq_zero [Comple
   have hTμ (i : s) : T (b i) = μ i • b i := by
     have hi := mem_eigenspace_iff.mp (hev i).1
     simpa only [hb, ContinuousLinearMap.coe_coe] using hi
-  have hμ (i : s) : 0 ≤ μ i := by
-    simpa only [hTμ, real_inner_smul_left, real_inner_self_eq_norm_sq, b.orthonormal.1,
-      one_pow, mul_one] using hT.inner_nonneg_left (b i)
+  have hμ (i : s) : 0 ≤ μ i :=
+    eigenvalue_nonneg_of_nonneg (hasEigenvalue_of_hasEigenvector (hev i)) hT.re_inner_nonneg_right
   let m : s → ℝ≥0 := fun i ↦ NNReal.mk (μ i)⁻¹ (inv_nonneg.mpr (hμ i))
   refine ⟨s, b, m, fun i ↦ ?_, fun t ht ↦ ?_⟩
   · simpa only [m, NNReal.coe_mk, inv_inv] using hTμ i
@@ -81,8 +88,8 @@ theorem exists_hilbertBasis_eq_multiplication_of_apply_deriv_add_eq_zero [Comple
     have hco : ContinuousOn (fun a ↦ b.repr (x a) i) (Ici 0) := by
       simpa only [HilbertBasis.repr_apply_apply, Function.comp_def, innerSL_apply_apply] using
         (innerSL ℝ (b i)).continuous.comp_continuousOn hc
-    simpa only [m, NNReal.coe_mk] using eq_exp_mul_of_mul_deriv_add_eq_zero hco hd ht
-      (repr_apply_deriv_add_eq_zero b hT.isSymmetric hTμ hx he i)
+    simpa only [m, NNReal.coe_mk, smul_eq_mul] using eq_exp_smul_of_smul_deriv_add_eq_zero hco hd ht
+      (by simpa only [smul_eq_mul] using b.repr_apply_deriv_add_eq_zero hTμ hx he i)
 
 /-- Positive-time smoothing for a continuous curve on nonnegative times solving
 `T x' + x = 0` with symmetric positive semidefinite compact `T`. At every positive time
@@ -99,42 +106,49 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
   have hp : (2 : ENNReal) ≠ ⊤ := by norm_num
   let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
   let f := fun r ↦ M.realOperator r (b.repr (x 0))
-  let L := b.repr.symm.toContinuousLinearEquiv.toContinuousLinearMap
+  let L := b.repr.symm.toContinuousLinearEquiv
   have hderiv {k : ℕ} {r : ℝ} (hr : 0 < r) :
       HasDerivAt (L ∘ iteratedDeriv k f) (L (iteratedDeriv (k + 1) f r)) r := by
     obtain ⟨z, hz, -⟩ := ContractionSemigroup.exists_hasDerivAt_ofLpMultiplication_iteratedDeriv
       hp m (b.repr (x 0)) k hr
     rw [iteratedDeriv_succ, hz.deriv]
-    exact L.hasFDerivAt.comp_hasDerivAt r hz
-  have htransfer (k : ℕ) : EqOn (iteratedDeriv k x) (L ∘ iteratedDeriv k f) (Ioi 0) := by
-    induction k with
-    | zero =>
-      intro r hr
-      simp only [iteratedDeriv_zero, Function.comp_apply, L, f, M,
-        ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-      rw [← h r hr, LinearIsometryEquiv.symm_apply_apply]
-    | succ k ih =>
-      intro r hr
-      have heq := ih.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hr)
-      rw [iteratedDeriv_succ, heq.deriv_eq, (hderiv hr).deriv, Function.comp_apply]
+    exact L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt r hz
+  have horbit : EqOn x (L ∘ f) (Ioi 0) := by
+    intro r hr
+    simp only [Function.comp_apply, L, f, M, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    rw [← h r hr, LinearIsometryEquiv.symm_apply_apply]
+  have htransfer : EqOn (iteratedDeriv n x) (L ∘ iteratedDeriv n f) (Ioi 0) := by
+    intro r hr
+    have heq := horbit.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hr)
+    rw [(heq.iteratedDeriv n).eq_of_nhds]
+    simp only [Function.comp_apply, iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left]
+    rfl
   have hc' := (hderiv ht).congr_of_eventuallyEq
-    ((htransfer n).eventuallyEq_of_mem (Ioi_mem_nhds ht))
+    (htransfer.eventuallyEq_of_mem (Ioi_mem_nhds ht))
   refine ⟨hc'.differentiableAt, ?_⟩
-  rw [htransfer n ht, Function.comp_apply]
+  rw [htransfer ht, Function.comp_apply]
   simpa only [L, f, M, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using
     ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le hp m (b.repr (x 0)) n ht
 
-/-- A continuous solution of `T x' + x = 0` for a symmetric positive semidefinite compact
-operator `T` is bounded in norm at nonnegative times by its initial norm. -/
-theorem norm_le_of_apply_deriv_add_eq_zero [CompleteSpace H]
-    (hTc : IsCompactOperator T) (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
+/-- A continuous solution of `T x' + x = 0` for a positive semidefinite operator `T` is bounded
+in norm at nonnegative times by its initial norm. -/
+theorem norm_le_of_apply_deriv_add_eq_zero
+    (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
     {t : ℝ} (ht : 0 ≤ t) : ‖x t‖ ≤ ‖x 0‖ := by
-  rcases ht.eq_or_lt with rfl | ht
-  · exact le_rfl
-  · simpa using
-      (differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
-        hTc hT hc hx he 0 ht).2
+  have hanti : AntitoneOn (fun s ↦ ‖x s‖ ^ 2) (Ici 0) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ici _) (hc.norm.pow 2)
+    · intro s hs
+      rw [interior_Ici] at hs
+      exact ((hx s hs).hasDerivAt.norm_sq.differentiableAt).differentiableWithinAt
+    · intro s hs
+      rw [interior_Ici] at hs
+      change deriv (fun r ↦ ‖x r‖ ^ 2) s ≤ 0
+      rw [(hx s hs).hasDerivAt.norm_sq.deriv, eq_neg_of_add_eq_zero_right (he s hs),
+        inner_neg_left]
+      exact mul_nonpos_of_nonneg_of_nonpos (by norm_num)
+        (neg_nonpos.mpr (hT.inner_nonneg_left _))
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (hanti le_rfl ht ht)
 
 end ContinuousLinearMap

@@ -221,6 +221,24 @@ theorem norm_le_of_isPivotProjection (h : IsPivotProjection ι S g p) : ‖ι p�
   have := real_inner_le_norm g (ι p)
   nlinarith [norm_nonneg (ι p), norm_nonneg g]
 
+/-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
+defect of `g` is bounded by the operator difference `T - Th`. -/
+theorem IsPivotProjection.abs_inner_defect_le (hp : IsPivotProjection ι S g p)
+    (T Th : H →L[ℝ] H) {u : H}
+    (horth : ∃ z ∈ S, Th u = ι z) :
+    |⟪T u, ι p - g⟫_ℝ| ≤ ‖T - Th‖ * ‖u‖ * (2 * ‖g‖) := by
+  obtain ⟨z, hz, hzEq⟩ := horth
+  have he : ⟪Th u, ι p - g⟫_ℝ = 0 := by
+    rw [hzEq, real_inner_comm (ι p - g) (ι z)]
+    exact hp.inner_sub_eq_zero hz
+  have hn : ‖ι p - g‖ ≤ 2 * ‖g‖ := by
+    rw [two_mul]
+    exact (norm_sub_le _ _).trans (add_le_add_left (norm_le_of_isPivotProjection hp) _)
+  rw [← sub_zero ⟪T u, ι p - g⟫_ℝ, ← he, ← inner_sub_left]
+  change |⟪(T - Th) u, ι p - g⟫_ℝ| ≤ _
+  exact (abs_real_inner_le_norm _ _).trans
+    (mul_le_mul ((T - Th).le_opNorm _) hn (norm_nonneg _) (by positivity))
+
 /-- Pivot projections are unique when `ι` is injective on `S`. -/
 theorem IsPivotProjection.unique (hι : ∀ χ ∈ S, ι χ = 0 → χ = 0)
     (h : IsPivotProjection ι S g p) (h' : IsPivotProjection ι S g p') : p = p' := by

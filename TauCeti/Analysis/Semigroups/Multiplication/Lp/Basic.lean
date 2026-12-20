@@ -123,6 +123,16 @@ theorem ContractionSemigroup.ofLpMultiplication_apply_apply_apply (hp : p ≠ �
     ofLpMultiplication hp m t x i = Real.exp (-((t : ℝ) * m i)) * x i :=
   lpMultiplicationOperator_apply m t x i
 
+/-- At nonnegative real times, the orbit of the ℓᵖ multiplication semigroup is the coordinatewise
+exponential. -/
+@[simp]
+theorem ContractionSemigroup.ofLpMultiplication_realOperator_apply (hp : p ≠ ∞) (m : ι → ℝ≥0)
+    {t : ℝ} (ht : 0 ≤ t) (x : lp (fun _ : ι ↦ ℝ) p) (i : ι) :
+    (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup.realOperator t x i =
+      Real.exp (-(t * m i)) * x i := by
+  simp only [toStronglyContinuousSemigroup_realOperator_apply,
+    ContractionSemigroup.ofLpMultiplication_apply_apply_apply, Real.coe_toNNReal t ht]
+
 /-- The Laplace resolvent acts coordinatewise by multiplication with `(λ + m i)⁻¹`. -/
 @[simp]
 theorem ContractionSemigroup.ofLpMultiplication_resolvent_apply_apply (hp : p ≠ ∞)
