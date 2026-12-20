@@ -228,6 +228,7 @@ def kunnethEquiv (n : ℕ) :
     (((prodEquivOfIsPushout A B C D).symm.exteriorPower n).restrictScalars A)
 
 /-- On the summand of bidegree `(i, n - i)`, the Künneth equivalence is the Künneth map. -/
+@[simp]
 theorem kunnethEquiv_lof (n : ℕ) (i : Fin (n + 1)) (t : Forms A B i ⊗[A] Forms A C (n - i)) :
     kunnethEquiv A B C D n (DirectSum.lof A _ _ i t) =
       kunnethMap A B C D i (n - i) n (by omega) t := by

@@ -154,6 +154,7 @@ variable {R S A B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
 `KaehlerDifferential.tensorKaehlerEquiv : B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends `b ⊗ ω` to `b` times the
 image of `ω` under `KaehlerDifferential.map R S A B`. This extends Mathlib's
 `KaehlerDifferential.tensorKaehlerEquiv_tmul_D` from exact forms to all forms. -/
+@[simp]
 theorem tensorKaehlerEquiv_tmul (b : B) (ω : Ω[A⁄R]) :
     tensorKaehlerEquiv R S A B (b ⊗ₜ ω) = b • map R S A B ω := by
   suffices h : (tensorKaehlerEquiv R S A B).toLinearMap.restrictScalars A ∘ₗ
