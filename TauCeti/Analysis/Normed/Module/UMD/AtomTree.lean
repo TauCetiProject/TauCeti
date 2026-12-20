@@ -242,7 +242,7 @@ private theorem norm_sum_smul_toLp_indicator_resample_le (hC : CubeBound 𝕜 E 
       C * ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ :=
   Lp.norm_le_mul_norm_of_eLpNorm_le
     (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
-    (Lp.coeFn_finsetSum_toLp hφ).symm
+    (Lp.coeFn_finsetSum_toLp hφ)
     (hC.eLpNorm_sum_indicator_resample_le A Fact.out hptop hy hind hlaw s
       (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
       (fun i _ ↦ hc i))
@@ -257,7 +257,7 @@ private theorem norm_sum_toLp_le_indicator_resample (hC : CubeBound 𝕜 E p C)
     ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ ≤
       C * ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ :=
   Lp.norm_le_mul_norm_of_eLpNorm_le (Lp.coeFn_finsetSum_toLp hφ)
-    (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s).symm
+    (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
     (hC.eLpNorm_sum_le_indicator_resample A Fact.out hptop hy hind hlaw s
       (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
       (fun i _ ↦ hc i))
