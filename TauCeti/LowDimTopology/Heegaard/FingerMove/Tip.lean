@@ -165,6 +165,7 @@ theorem fingerMoveTipGenerator_inj {k l : Fin 2} :
   simpa using h'
 
 /-- A generator using a new point is not an old generator. -/
+@[simp]
 theorem fingerMoveGenerator_ne_fingerMoveTipGenerator (x : H.Generator) (k : Fin 2) :
     H.fingerMoveGenerator hP x ≠ H.fingerMoveTipGenerator hP y hy k := by
   intro h
