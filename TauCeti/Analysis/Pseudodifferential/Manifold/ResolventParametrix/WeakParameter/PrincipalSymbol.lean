@@ -22,10 +22,10 @@ positive and with compact resolvent. Suppose that the chart symbols `aᵢ` of `P
 `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K`
 
 for every `K ≥ 1` as in
-`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. By
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion`
-and `..._posPow_of_expansion`, every real power `A^z` is then a classical pseudodifferential
-operator of order `d z` on smooth functions. This file computes its principal symbol: at every
+`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. Every real power `A^z`
+is a classical pseudodifferential operator of order `d z` on smooth functions
+(`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow` and
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`). This file computes its principal symbol: at every
 covector `ξ ∈ T*ₓM` where the principal symbol `σ_d(P)(x, ξ)` is a positive real number `r`,
 
 `σ_{-d σ}(A^{-σ})(x, ξ) = r ^ (-σ)` and `σ_{d σ}(A^σ)(x, ξ) = r ^ σ` for every real `σ ≥ 0`.
@@ -300,7 +300,7 @@ expansions.** Let `P` and `A` be as in
 `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`, and
 `ξ ∈ T*ₓM` a covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real
 `σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there, as in
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion`,
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`,
 has principal symbol `r ^ σ` of order `d σ` at `ξ`. -/
 theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion
     [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
