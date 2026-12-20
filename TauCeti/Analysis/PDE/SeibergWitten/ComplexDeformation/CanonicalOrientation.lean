@@ -62,6 +62,12 @@ real Sobolev spaces of the two bundles.
   segment from the realization of `δ_ω` to that of `δ₀` are realizations of `δ_t` themselves. These
   are the inputs for showing that the canonical orientation, read on smooth sections, does not
   depend on `s`.
+* **Across chart data.** The isomorphisms between the real Sobolev spaces of two choices of chart,
+  trivialization, basis and cutoff data (`TauCeti.sectionChartRealSobolevSpaceCongr`) commute with
+  the realizations of every `δ_t`
+  (`TauCeti.SeibergWitten.deformationHomotopyRealSobolev_sectionChartRealSobolevSpaceCongr`), the
+  input for showing that the canonical orientation, read on smooth sections, does not depend on
+  these choices either.
 
 The path `δ_t` is read here on the section spaces of the model `ℝⁿ`
 (`TauCeti.SeibergWitten.deformationHomotopyCoordSection`), the spaces on which the Sobolev
@@ -94,6 +100,8 @@ spaces of sections are built.
   `TauCeti.SeibergWitten.`
   `exists_sectionChartRealSobolevInclusion_eq_of_deformationHomotopyRealSobolev_eq`: the
   realizations of `δ_t` at two Sobolev orders and the inclusions form regularity squares.
+* `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_sectionChartRealSobolevSpaceCongr`: the
+  realizations of `δ_t` for two choices of chart data commute with the isomorphisms between them.
 
 ## References
 
@@ -324,6 +332,57 @@ theorem deformationHomotopyRealSobolev_sectionChartRealSobolevInclusion (t : ℝ
   sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb he' φ τ' χ hχ
     b' hb' (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ hsu
     (by linarith) le_rfl le_rfl x
+
+
+section ChartChange
+
+variable {ι₂ κ₂ ι₂' κ₂' : Type*} [Fintype ι₂] [Fintype κ₂] [Fintype ι₂'] [Fintype κ₂']
+  {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ))
+  (τ₂ : ι₂ → Trivialization (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)
+    (π (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x)))
+  [∀ i, MemTrivializationAtlas (τ₂ i)] (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (τ₂ i).complexification.baseSet)
+  (b₂ : Module.Basis κ₂ ℂ (Complexification (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)))
+  (hb₂ : ∀ k, Complexification.conj _ (b₂ k) = b₂ k)
+  {e₂' : ι₂' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ))
+  (τ₂' : ι₂' → Trivialization ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))
+    (π ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))
+      ((fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
+        (fun x ↦ selfDualSubspace o x))))
+  [∀ j, MemTrivializationAtlas (τ₂' j)] (χ₂ : ι₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (τ₂' j).complexification.baseSet)
+  (b₂' : Module.Basis κ₂' ℂ
+    (Complexification ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))))
+  (hb₂' : ∀ k, Complexification.conj _ (b₂' k) = b₂' k)
+  (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+  (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1)
+  (hφ₂ : ∀ x, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 x = 1)
+  (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1)
+
+/-- **The realizations of `δ_t` commute with changes of the chart data**: the isomorphisms between
+the real Sobolev spaces `H^s(M; Λ¹ T*M)` and `H^(s - 1)(M; Λ⁰ T*M ⊕ Λ⁺)` of two choices of chart,
+trivialization, basis and cutoff data (`TauCeti.sectionChartRealSobolevSpaceCongr`) intertwine the
+realizations of `δ_t` for the two choices. -/
+theorem deformationHomotopyRealSobolev_sectionChartRealSobolevSpaceCongr (t s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s) :
+    deformationHomotopyRealSobolev o J hJo he₂ ψ₂ τ₂ ρ₂ hρ₂ b₂ hb₂ he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hψ₂
+        hρψ₂ t s
+        (sectionChartRealSobolevSpaceCongr he ψ τ ρ hρ b hb he₂ ψ₂ τ₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+          s x) =
+      sectionChartRealSobolevSpaceCongr he' φ τ' χ hχ b' hb' he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂
+        hχφ₂ (s - 1)
+        (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s
+          x) :=
+  sectionChartRealSobolevExtension_sectionChartRealSobolevSpaceCongr he ψ τ ρ hρ b hb he₂ ψ₂ τ₂ ρ₂
+    hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ he' φ τ' χ hχ b' hb' he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂ hχφ₂
+    (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) le_rfl x
+
+end ChartChange
 
 variable [CompactSpace M]
 
