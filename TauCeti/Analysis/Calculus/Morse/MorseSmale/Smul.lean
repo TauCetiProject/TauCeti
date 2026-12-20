@@ -46,26 +46,22 @@ rescaling exchanges the stable and the unstable sets, and the Morse–Smale cond
 `(p, q)` becomes the condition for `(q, p)`. -/
 theorem isMorseSmale_const_smul_iff (hc : c ≠ 0) (hf : LipschitzWith K (∇ f))
     (hcf : LipschitzWith K' (∇ (c • f))) : IsMorseSmale (c • f) hcf ↔ IsMorseSmale f hf := by
-  have hnd := fun {z : E} ↦ isNondegenerateCriticalPoint_const_smul_iff (f := f) (x := z) hc
-  have hφ := negativeGradientFlow_const_smul c hf hcf
+  -- Restate `IsMorseSmale` through its introduction and elimination rules, so that the stable and
+  -- unstable sets inside it can be rewritten.
+  have key {g : E → ℝ} {L : ℝ≥0} (hg : LipschitzWith L (∇ g)) : IsMorseSmale g hg ↔
+      ∀ ⦃p q y : E⦄, IsNondegenerateCriticalPoint g p → IsNondegenerateCriticalPoint g q →
+        y ∈ Flow.unstableSet (negativeGradientFlow g hg) p ∩
+          Flow.stableSet (negativeGradientFlow g hg) q →
+        Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow g hg) p) y) ⊔
+          Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow g hg) q) y) = ⊤ :=
+    ⟨fun h _ _ _ hp hq hy ↦ h.transverse_at hp hq hy, .of_forall⟩
+  rw [key, key, negativeGradientFlow_const_smul c hf hcf]
+  simp only [isNondegenerateCriticalPoint_const_smul_iff hc]
   rcases hc.lt_or_gt with hc | hc
-  · have hs := hφ ▸ Flow.stableSet_timeChange_of_neg (negativeGradientFlow f hf) hc
-    have hu := hφ ▸ Flow.unstableSet_timeChange_of_neg (negativeGradientFlow f hf) hc
-    refine ⟨fun h ↦ .of_forall fun p q y hp hq hy ↦ ?_,
-      fun h ↦ .of_forall fun p q y hp hq hy ↦ ?_⟩
-    · rw [← hs, ← hu] at hy ⊢
-      rw [sup_comm]
-      exact h.transverse_at (hnd.2 hq) (hnd.2 hp) ⟨hy.2, hy.1⟩
-    · rw [hs, hu] at hy ⊢
-      rw [sup_comm]
-      exact h.transverse_at (hnd.1 hq) (hnd.1 hp) ⟨hy.2, hy.1⟩
-  · have hs := hφ ▸ Flow.stableSet_timeChange (negativeGradientFlow f hf) hc
-    have hu := hφ ▸ Flow.unstableSet_timeChange (negativeGradientFlow f hf) hc
-    refine ⟨fun h ↦ .of_forall fun p q y hp hq hy ↦ ?_,
-      fun h ↦ .of_forall fun p q y hp hq hy ↦ ?_⟩
-    · rw [← hs, ← hu] at hy ⊢
-      exact h.transverse_at (hnd.2 hp) (hnd.2 hq) hy
-    · rw [hs, hu] at hy ⊢
-      exact h.transverse_at (hnd.1 hp) (hnd.1 hq) hy
+  · -- A negative time change exchanges the stable and unstable sets, hence the roles of `p`, `q`.
+    simp only [Flow.stableSet_timeChange_of_neg _ hc, Flow.unstableSet_timeChange_of_neg _ hc]
+    constructor <;>
+      exact fun h p q y hp hq hy ↦ (sup_comm _ _).trans (h hq hp ⟨hy.2, hy.1⟩)
+  · simp only [Flow.stableSet_timeChange _ hc, Flow.unstableSet_timeChange _ hc]
 
 end TauCeti

@@ -73,7 +73,8 @@ theorem saddle_apply (z : WithLp 2 (ℝ × ℝ)) : saddle z = z.fst ^ 2 - z.snd 
 /-- The saddle is twice the split quadratic model `(x² - y²) / 2`. -/
 theorem saddle_eq_two_smul_splitQuadratic : saddle = (2 : ℝ) • splitQuadratic := by
   funext z
-  simp [splitQuadratic_apply, sq_abs]
+  simp only [Pi.smul_apply, smul_eq_mul, saddle_apply, splitQuadratic_apply, Real.norm_eq_abs,
+    sq_abs]
   ring
 
 /-- The gradient of the saddle is `(2x, -2y)`, so `-∇f = (-2x, 2y)`. -/
