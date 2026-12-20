@@ -44,9 +44,9 @@ height `1`.
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
 * **The ends.** Beyond the height `1` of an end, the `Lᵖ(S)` norm of an orthonormal jet is bounded
   by the `Lᵖ` norm on the strip of the jet read in the end chart
-  (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le`). On the two ends other than `q` the
-  pre-glued pair of pants is `u`, and both `w_k` and `u` are exponentially close to the end loop
-  of `u`. On the glued end the pre-glued pair of pants read in `φ'_q` is the pre-glued cylinder
+  (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). On the two ends other than
+  `q` the pre-glued pair of pants is `u`, and both `w_k` and `u` are exponentially close to the end
+  loop of `u`. On the glued end the pre-glued pair of pants read in `φ'_q` is the pre-glued cylinder
   `TauCeti.Floer.preglue x (u ∘ φ'_q) v R_k` translated by `R_k`, and the pointwise bounds of the
   cylinder case (`TauCeti.Floer.norm_jet_sub_preglue_le_of_neck` and its companions) bound the jet
   of the difference at `(s, t)` by `δ (e^{-κ |s| / 2} + e^{-κ |s - 2R_k| / 2})` for large `k`. The

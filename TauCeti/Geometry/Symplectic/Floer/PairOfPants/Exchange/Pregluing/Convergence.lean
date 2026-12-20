@@ -51,7 +51,7 @@ The proof splits `S` into the truncation `S₂` and the parts of the three ends 
   the recentred output end. There the conformal factor `r √ρ` of the cylindrical metric read in the
   translated band chart of `ψ` lies between `π` and `13π`, so the `Lᵖ(S)` norm of an orthonormal
   jet is at most `13π (13π + 2)` times the `Lᵖ` norm on the strip of the jet read in `ψ`
-  (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add`). In `ψ` the
+  (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). In `ψ` the
   pre-glued map is the pre-glued cylinder `TauCeti.Floer.preglue x (u ∘ ψ) v R_k` translated by
   `R_k`, and the jets of the differences tend to zero in `Lᵖ` of the strip as on a glued end of the
   pair of pants (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`). The two steps are
@@ -66,8 +66,6 @@ half-cylinders of small energy near a nondegenerate orbit. The target is a norme
 * `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd`: the
   orthonormal jets of `w_k - w_{R_k}` at the recentred output end eventually lie in
   `Lᵖ(S, ρ ds dt)`, and their norms tend to zero.
-* `TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add`: `Lᵖ` norms of
-  orthonormal jets far out on the recentred output end, from the strip.
 
 ## References
 
@@ -106,39 +104,6 @@ private theorem one_lt_fst_positiveEndCoord_inf_sub {c : ℝ} (hc : |c| ≤ 1) {
     (ζ := endBandCoord inf z) (by rw [endBandCoord_apply]; linarith)
   rw [positiveEndChart_endBandCoord inf hz0] at h
   rwa [h, add_sub_cancel_right, fst_positiveEndCoord_positiveEndChart]
-
-/-! ### `Lᵖ` norms on the recentred output end -/
-
-/-- **`Lᵖ` norms on the recentred output end, from the strip.** For `0 ≤ c ≤ 1`, far out on the
-output end recentred at `c`, beyond the height `T ≥ 0` of the chart `ψ(ζ) = φ'_∞(ζ) + (c, 0)`, the
-`Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at most `13π (13π + 2)` times the `Lᵖ` norm
-on the strip of the jet of `f ∘ ψ` beyond the same height, for `1 ≤ p < ∞`. -/
-theorem eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add {c : ℝ} (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {T : ℝ} (hT : 0 ≤ T) {f : ℝ × ℝ → V}
-    (hfm : AEStronglyMeasurable (orthonormalJet cylindricalWeight f)
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-    (hf : ∀ ζ : ℝ × ℝ, T < ζ.1 → DifferentiableAt ℝ f (positiveEndChart inf ζ + (c, 0))) :
-    eLpNorm ({z | T < (positiveEndCoord inf (z - (c, 0))).1}.indicator
-        (orthonormalJet cylindricalWeight f)) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight) ≤
-      ENNReal.ofReal (13 * π * (13 * π + 2)) *
-        eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator
-          (jet fun ζ ↦ f (positiveEndChart inf ζ + (c, 0)))) p stripMeasure := by
-  have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
-  have hΦ := positiveEndBandChart_translate_chart inf (c, 0)
-  have h := ((positiveEndBandChart inf).translate (c, 0)).eLpNorm_indicator_orthonormalJet_le
-    isWeight_cylindricalWeight hp (E := {z | T < (positiveEndCoord inf (z - (c, 0))).1})
-    (measurableSet_lt measurable_const
-      ((measurable_positiveEndCoord inf).comp (measurable_id.sub_const _)).fst)
-    (fun ζ ↦ by simp only [hΦ, mem_ofPred_eq, add_sub_cancel_right,
-      fst_positiveEndCoord_positiveEndChart])
-    (fun ζ hζ ↦ ⟨(by linarith [two_le_pi] : (1 : ℝ) ≤ π).trans
-        (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight hc
-          (hT.trans (le_of_lt hζ))),
-      positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi hc₀ hc₁
-        (hT.trans (le_of_lt hζ))⟩)
-    hfm (fun ζ hζ ↦ by rw [hΦ]; exact hf ζ hζ)
-  rwa [hΦ] at h
 
 /-! ### The orthonormal jets near a broken member -/
 
