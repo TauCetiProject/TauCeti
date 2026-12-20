@@ -171,9 +171,9 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk
     exact ⟨b, hb, congrArg _ (Subtype.ext ((hts b hb).trans hbz))⟩
   rw [← himage]
   refine SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV
-    (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp))
     (fun b hb ↦ ((hπ _).comp b (hemb.contMDiffAt_iff_comp.2 (ht b hb))).mdifferentiableAt
-      (by simp) |>.mdifferentiableWithinAt) ?_ fun b hb ↦ ?_
+      (by simp) |>.mdifferentiableWithinAt) ?_ hV.measurableSet subset_rfl
+    (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp)) (fun b hb ↦ ?_)
   · -- Two points of the slice with the same class lie in one `G`-orbit.
     intro b hb b' hb' hbb'
     obtain ⟨g, hg⟩ := (h.quotientMk_eq_quotientMk_iff_levelSubMulAction (t b) (t b')).1 hbb'
