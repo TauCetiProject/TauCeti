@@ -173,8 +173,8 @@ theorem velocity_eq_eulerianField (hn : 1 ≤ n) {φ : ℝ → M ≃ M}
   rw [velocity_def, hy, eulerianField_def, Manifold.curveVelocity_apply]
   have hΦ := Φ.contMDiff_cylinderMap.mdifferentiableAt (x := (y, t))
     (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
-  refine (hΦ.mfderiv_uncurry_apply_zero_mk (f := Function.curry Φ.cylinderMap) 1).trans ?_
-  rw [htraj]
+  rw [← Function.uncurry_curry Φ.cylinderMap] at hΦ ⊢
+  rw [hΦ.mfderiv_uncurry_apply_zero_mk, htraj]
   exact (mfderiv_comp_apply (t : I) hd hval (1 : TangentSpace (𝓡∂ 1) t)).trans
     (congrArg _ (mfderiv_subtypeVal_Icc_one t))
 
@@ -223,17 +223,18 @@ theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
     {x : M} (hX : ∀ t, Φ.velocity t x = 0) (t : I) : Φ (t, x) = x := by
   have hn₀ : n ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
   have hΦ (s : I) := Φ.symm.contMDiff_cylinderMap.mdifferentiableAt (x := (x, s)) hn₀
-  have hd : MDifferentiable (𝓡∂ 1) J (fun s ↦ Φ.symm.cylinderMap (x, s)) :=
-    fun s ↦ (hΦ s).curry_right (f := Function.curry Φ.symm.cylinderMap)
-  have hz (s : I) : mfderiv (𝓡∂ 1) J (fun u ↦ Φ.symm.cylinderMap (x, u)) s 1 = 0 := by
+  rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hΦ
+  have hd : MDifferentiable (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) :=
+    fun s ↦ (hΦ s).curry_right
+  have hz (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s 1 = 0 := by
     -- The differential of the time slice sends the inverse velocity to `-X_s x`.
     have h := Φ.mfderiv_timeSlice_mfderiv_cylinderMap_symm hn s x
     rw [hX, neg_zero] at h
     have hv := ((Φ.timeSlice s).isInvertible_mfderiv hn₀ (x := Φ.symm (s, x))).injective
       (h.trans (map_zero _).symm)
-    exact ((hΦ s).mfderiv_uncurry_apply_zero_mk
-      (f := Function.curry Φ.symm.cylinderMap) 1).symm.trans hv
-  have hzero (s : I) : mfderiv (𝓡∂ 1) J (fun u ↦ Φ.symm.cylinderMap (x, u)) s = 0 := by
+    rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hv
+    exact ((hΦ s).mfderiv_uncurry_apply_zero_mk 1).symm.trans hv
+  have hzero (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s = 0 := by
     -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
     have h1 : (1 : TangentSpace (𝓡∂ 1) s) ≠ 0 := by
       intro h
@@ -243,9 +244,9 @@ theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
     have hr : Module.finrank ℝ (TangentSpace (𝓡∂ 1) s) = 1 := finrank_euclideanSpace_fin
     refine ContinuousLinearMap.ext fun w ↦ ?_
     obtain ⟨r, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).1 hr w
-    simp [hz]
+    simp [hz, -Function.curry_apply]
   have h := hd.apply_eq_of_mfderiv_eq_zero hzero t 0
-  simpa only [cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h
+  simpa only [Function.curry_apply, cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h
 
 /-- **The product velocity identity.** The velocity field of the pointwise composite
 `t ↦ ψ_t ∘ φ_t` of two diffeotopies (`TauCeti.Diffeotopy.trans`) is `X_ψ + (ψ_t)_* X_φ`: at the
