@@ -43,6 +43,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 * `MeasureTheory.erealIntegral_coe`: for an integrable real function it is the Bochner integral.
 * `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
+* `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless the latter
+  is `⊥`.
 * `MeasureTheory.erealIntegral_iInf`: the monotone convergence theorem for a decreasing sequence
   whose first term has a positive part of finite lower integral.
 * `UpperSemicontinuous.erealIntegral_eq_iInf_integral`: on a compact space, the integral of an
@@ -114,6 +116,18 @@ theorem erealIntegral_mono (h : ∀ x, f x ≤ g x) :
 
 theorem erealIntegral_congr_ae (h : f =ᵐ[μ] g) : erealIntegral μ f = erealIntegral μ g :=
   (erealIntegral_mono_ae h.le).antisymm (erealIntegral_mono_ae h.symm.le)
+
+/-- The integral of `-f` is minus the integral of `f`, provided the integral of `f` is not `⊥`,
+that is, its negative part has finite lower integral. The hypothesis is needed: if both parts of
+`f` have infinite lower integral, then the integrals of `f` and `-f` are both `⊥`, because
+`⊤ - ⊤ = ⊥` in `EReal`. -/
+theorem erealIntegral_neg (h : erealIntegral μ f ≠ ⊥) :
+    erealIntegral μ (-f) = -erealIntegral μ f := by
+  have hfin : ((∫⁻ x, (-f x).toENNReal ∂μ : ℝ≥0∞) : EReal) ≠ ⊤ :=
+    EReal.coe_ennreal_eq_top_iff.not.2 (erealIntegral_eq_bot_iff.not.1 h)
+  rw [erealIntegral_def, erealIntegral_def,
+    EReal.neg_sub (Or.inl (EReal.coe_ennreal_ne_bot _)) (Or.inr hfin)]
+  simp [sub_eq_add_neg, add_comm]
 
 /-- For an integrable real function, the integral of its coercion to `EReal` is the Bochner
 integral. -/
