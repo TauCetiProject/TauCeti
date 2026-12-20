@@ -70,6 +70,7 @@ theorem algebraMap_quotient_surjective_of_map_maximalIdeal_le {I : Ideal (A ⊗[
     have hs := hres.comp (residue_surjective (R := R))
     simp only [Function.comp_def, ResidueField.algebraMap_residue, residue_def (R := B),
       Ideal.Quotient.mk_algebraMap] at hs
+    -- Expose `ResidueField B` as `B ⧸ maximalIdeal B` to match the source of `tensorQuotientEquiv`.
     unfold ResidueField at hs
     exact hs
   let e := tensorQuotientEquiv (R := R) A B A (maximalIdeal B)
@@ -135,6 +136,8 @@ theorem algebraMap_residueField_surjective [IsLocalRing (A ⊗[R] B)]
   apply Function.Surjective.of_comp (g := residue A)
   simp only [Function.comp_def, ResidueField.algebraMap_residue,
     residue_def (R := A ⊗[R] B), Ideal.Quotient.mk_algebraMap]
+  -- Write the target residue field as the quotient by the maximal ideal so the
+  -- scalar surjectivity lemma applies with that ideal.
   unfold ResidueField
   exact algebraMap_quotient_surjective_of_map_maximalIdeal_le hres (map_maximalIdeal_le _)
 

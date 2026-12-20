@@ -59,7 +59,7 @@ variable [IsLocalRing R] [IsLocalRing A] [IsDomain B] [IsDiscreteValuationRing B
   (hm : (maximalIdeal R).map (algebraMap R A) = maximalIdeal A)
 include hres hm
 
-/-- **Total ramification survives flat base change preserving the maximal ideal.**
+/-- **The tensor product `A ⊗[R] B` is a discrete valuation ring.**
 For a finite local algebra `B/R` with `B` a DVR and residue field unchanged, the base change
 to a flat Noetherian local algebra `A` with `𝔪_R A = 𝔪_A` is a DVR. -/
 theorem exists_isDiscreteValuationRing_tensorProduct [Module.Finite R B]
