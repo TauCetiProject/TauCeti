@@ -61,9 +61,13 @@ the first Chern number of the class.
   and `two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq`). For families starting at the
   identity and ending at maps without the eigenvalue `1`, as the linearized flows along
   nondegenerate orbits do, the indices are the gradings `μ` of the cap classes, and the left-hand
-  sides are the integers `2 c₁(A) + μ(q₂) - μ(q₁)` and `2 c₁(A) + μ(q₁) + μ(q₂) - μ(q₀)`
+  sides are the integers `2 c₁(A) + μ(q₂) - μ(q₁)` for `A = glue w q₂ -ᵥ q₁` and
+  `2 c₁(A) + μ(q₁) + μ(q₂) - μ(q₀)` for `A = pantsGlue P q₁ q₂ -ᵥ q₀`
   (`two_mul_chern_glue_add_grading_sub_eq`, `two_mul_chern_pantsGlue_add_grading_add_sub_eq`, in
-  the same namespace).
+  the same namespace). These classes `A` are minus the classes
+  `cylinderClass (SphericalCapClass.glue w) q₂ q₁ = q₁ -ᵥ glue w q₂` and
+  `productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀ = q₀ -ᵥ pantsGlue P q₁ q₂` of
+  `TauCeti/Geometry/Symplectic/Floer/Cap/RelativeChern/CapClass.lean`.
 
 Both are proved by choosing, in the frame-independent combination, the frames which extend over
 the caps. Relative to them the relative first Chern number is the first Chern number of the class
@@ -839,10 +843,10 @@ theorem two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq
 /-- **The index invariant of a cylinder between nondegenerate loops, in gradings.** Under the
 hypotheses of `TauCeti.Floer.SphericalCapClass.two_mul_chern_glue_add_conleyZehnderIndex_sub_eq`,
 if `Φ₁` and `Φ₂` start at the identity and end at maps fixing no nonzero vector, as the linearized
-flows along nondegenerate periodic orbits do, then `2 c₁(A) + μ(q₂) - μ(q₁)`, for the class `A`
-of the capped cylinder and the gradings `μ` of the cap classes, is twice the relative first Chern
-number of `(TM, J)` along `κ` relative to `ρ₁` and `ρ₂`, plus the index of `Φ₂` read in `ρ₂`
-minus that of `Φ₁` read in `ρ₁`. -/
+flows along nondegenerate periodic orbits do, then `2 c₁(A) + μ(q₂) - μ(q₁)`, for
+`A = glue w q₂ -ᵥ q₁` (minus `cylinderClass (SphericalCapClass.glue w) q₂ q₁`) and the gradings
+`μ` of the cap classes, is twice the relative first Chern number of `(TM, J)` along `κ` relative to
+`ρ₁` and `ρ₂`, plus the index of `Φ₂` read in `ρ₂` minus that of `Φ₁` read in `ρ₁`. -/
 theorem two_mul_chern_glue_add_grading_sub_eq
     (h : σ.IsNondegenerate) (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
     (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
@@ -884,9 +888,10 @@ hypotheses of
 `TauCeti.Floer.SphericalCapClass.two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq`, if
 `Φ₀`, `Φ₁` and `Φ₂` start at the identity and end at maps fixing no nonzero vector, as the
 linearized flows along nondegenerate periodic orbits do, then `2 c₁(A) + μ(q₁) + μ(q₂) - μ(q₀)`,
-for the class `A` of the capped pair of pants and the gradings `μ` of the cap classes, is twice the
-relative first Chern number of `(TM, J)` along `κ` relative to `ρ₀` and `ρ`, plus the indices of
-`Φ₁` and `Φ₂` read in `ρ₁` and `ρ₂` minus that of `Φ₀` read in `ρ₀`. -/
+for `A = pantsGlue P q₁ q₂ -ᵥ q₀` (minus `productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀`)
+and the gradings `μ` of the cap classes, is twice the relative first Chern number of `(TM, J)`
+along `κ` relative to `ρ₀` and `ρ`, plus the indices of `Φ₁` and `Φ₂` read in `ρ₁` and `ρ₂` minus
+that of `Φ₀` read in `ρ₀`. -/
 theorem two_mul_chern_pantsGlue_add_grading_add_sub_eq
     (h : σ.IsNondegenerate) (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
     (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w)
