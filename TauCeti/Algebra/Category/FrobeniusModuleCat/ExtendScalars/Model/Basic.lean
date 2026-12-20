@@ -66,6 +66,10 @@ def comparison (x : ScalarExtensionModel f hf) :
     (extendScalarsFiniteProjective f hf).obj x.fst ≅ x.snd :=
   x.iso
 
+/-- The comparison isomorphism is the underlying categorical pullback isomorphism. -/
+theorem comparison_eq_iso (x : ScalarExtensionModel f hf) : x.comparison = x.iso :=
+  (rfl)
+
 /-- The source of a constructed model is the given source module. -/
 @[simp]
 theorem mk_fst (N : (isFiniteProjective σ).FullSubcategory)
