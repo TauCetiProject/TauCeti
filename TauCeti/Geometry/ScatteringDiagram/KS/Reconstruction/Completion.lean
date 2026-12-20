@@ -110,4 +110,19 @@ theorem transport_reconstruct (g : d.completedBCHGroup ℒ) :
     simpa only [CompletedDiagram.negDegreePoint_val, map_neg, AddMonoidHom.neg_apply, neg_lt_zero,
       KSSpace.normal_apply] using s.normal_degreePoint_pos d hn hne
 
+private theorem label_eq_of_cast_eq {k : ℕ} {C₁ C₂ : FinitePolyhedralComplex h} (hC : C₁ = C₂)
+    {D₁ : KSComplex s d ℒ C₁ k} {D₂ : KSComplex s d ℒ C₂ k}
+    (hD : cast (congrArg (fun C => KSComplex s d ℒ C k) hC) D₁ = D₂)
+    (P : C₁.walls) : D₁.label P = D₂.label ⟨P.val, hC ▸ P.property⟩ := by
+  subst hC; cases hD; rfl
+
+/-- The label of a reconstructed level is its finite label after identifying the complexes. -/
+@[simp]
+theorem reconstruct_level_label (g : d.completedBCHGroup ℒ) (k : ℕ)
+    (P : ((d.reconstruct s ℒ g).complex k).walls) :
+    ((d.reconstruct s ℒ g).level k).label P =
+      (d.reconstructFinite s ℒ (projection k g)).label
+        ⟨P.val, d.reconstruct_complex s ℒ g k ▸ P.property⟩ :=
+  label_eq_of_cast_eq s d ℒ (d.reconstruct_complex s ℒ g k) (d.reconstruct_level s ℒ g k) P
+
 end TauCeti.PositiveDegrees
