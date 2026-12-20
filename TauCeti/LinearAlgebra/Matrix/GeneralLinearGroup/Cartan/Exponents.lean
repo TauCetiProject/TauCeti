@@ -45,7 +45,7 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.cartanExponents_inv`: inversion negates and reverses the exponents.
 * `Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents`: the determinant
   is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`.
-* `Matrix.GeneralLinearGroup.cartanExponents_eq_single_last_of_nonneg_of_sum_eq_one`: a matrix
+* `Matrix.GeneralLinearGroup.cartanExponents_eq_ite_of_nonneg_of_sum_eq_one`: a matrix
   with nonnegative exponents summing to `1` has exponents `(0, …, 0, 1)`.
 -/
 
@@ -273,7 +273,7 @@ theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
 
 /-- A matrix whose Cartan exponents are all nonnegative and sum to `1` has exponents
 `(0, …, 0, 1)`. -/
-theorem cartanExponents_eq_single_last_of_nonneg_of_sum_eq_one {g : GL (Fin n) K}
+theorem cartanExponents_eq_ite_of_nonneg_of_sum_eq_one {g : GL (Fin n) K}
     (hnonneg : ∀ i, 0 ≤ g.cartanExponents R i) (hsum : ∑ i, g.cartanExponents R i = 1) :
     g.cartanExponents R = fun i ↦ if i.val + 1 = n then 1 else 0 := by
   cases n with

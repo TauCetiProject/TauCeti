@@ -275,7 +275,7 @@ theorem cartanExponents_adicOfIrreducible_rightFactorGaugeGL_of_multiplicity_eq_
     rw [P.sum_cartanExponents_eq_ord_det, coe_rightFactorGaugeGL,
       ord_adicOfIrreducible_det_rightFactorGaugeRatFunc B hp hX, hmult]
     simp
-  exact Matrix.GeneralLinearGroup.cartanExponents_eq_single_last_of_nonneg_of_sum_eq_one hnn hsum
+  exact Matrix.GeneralLinearGroup.cartanExponents_eq_ite_of_nonneg_of_sum_eq_one hnn hsum
 
 /-- At any finite place other than `0` whose irreducible polynomial does not divide `B.charpoly`,
 the Smith exponents of `rightFactorGaugeGL B` are all `0`. -/
