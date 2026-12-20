@@ -57,7 +57,7 @@ def IsPrestandardlyStratified : Prop :=
     (ModuleCat.of R (standardKernel D.P i))
 
 /-- The higher standard flag condition on each trace kernel. -/
-theorem isPrestandardlyStratified_iff_kernel_flags :
+theorem isPrestandardlyStratified_def :
     IsPrestandardlyStratified D ↔
       ∀ i, (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P (Set.Ioi i))
         (ModuleCat.of R (standardKernel D.P i)) :=
@@ -66,21 +66,14 @@ theorem isPrestandardlyStratified_iff_kernel_flags :
 variable {D}
 
 /-- The projective at `i` has a flag by standards at labels at least `i`. -/
-theorem IsPrestandardlyStratified.projectiveFlag (h : IsPrestandardlyStratified D) (i : I) :
+theorem IsPrestandardlyStratified.hasFiniteFlag_projective
+    (h : IsPrestandardlyStratified D) (i : I) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P (Set.Ici i)) (D.P i) :=
   hasFiniteFlag_of_standardKernel D.P Set.self_mem_Ici
     ((ExactStructure.abelian _).hasFiniteFlag_monotone
       (standardObjects_mono D.P Set.Ioi_subset_Ici_self) _ (h i))
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
-
-/-- Nonzero first extensions of standards strictly increase the label, even when
-the preorder has several labels in a single stratum. -/
-theorem IsPrestandardlyStratified.lt_of_ext_ne_zero (h : IsPrestandardlyStratified D)
-    {i j : I} {x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1}
-    (hx : x ≠ 0) : i < j := by
-  by_contra hij
-  exact hx (ext_eq_zero_of_standardKernel_flag D.P (h i) hij x)
 
 variable (D)
 
@@ -94,11 +87,11 @@ theorem isPrestandardlyStratified_iff :
   constructor
   · intro h
     exact ⟨fun i ↦ (ExactStructure.abelian _).hasFiniteFlag_monotone
-      (standardObjects_mono D.P (Set.subset_univ _)) _ (h.projectiveFlag i),
-      fun i _ hij ↦ ext_eq_zero_of_standardKernel_flag D.P (h i) hij⟩
+      (standardObjects_mono D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_projective i),
+      fun i _ hij ↦ ext_eq_zero_of_hasFiniteFlag D.P (h i) hij⟩
   · rintro ⟨hp, he⟩ i
-    exact standardKernel_flag_of_ext_eq_zero D.P i
-      (((hasFiniteFlag_projective_iff D i).mp (hp i)).2) he
+    exact hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero D.P i
+      (((hasFiniteFlag_P_iff D i).mp (hp i)).2) he
 
 end Preorder
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 import Mathlib.Order.Fin.Tuple
 import TauCeti.Algebra.Category.ModuleCat.Quotient
-import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 
 /-!
 # Strict chains detected by extensions of standards
@@ -32,33 +31,14 @@ namespace TauCeti.StratifiedAlgebras
 universe t u v w
 
 variable {R : Type u} [Ring R] {I : Type w} [HasExt.{t} (ModuleCat.{v} R)]
-  {M N : ModuleCat.{v} R} {n : ℕ}
-
-/-- A nonzero extension from a standard-filtered object is detected, in the same
-degree, by some allowed standard. This includes degree zero. -/
-theorem exists_standard_ext_ne_zero [LE I] {P : I → ModuleCat.{v} R} {s : Set I}
-    (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
-    {x : Ext.{t} M N n} (hx : x ≠ 0) :
-    ∃ i ∈ s, ∃ y : Ext.{t} (standardQuotient P i) N n, y ≠ 0 := by
-  by_contra! h
-  let Q := ObjectProperty.singleton N
-  have hle : standardObjects P s ≤ Q.extLeftOrthogonal n := by
-    intro X hX
-    obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp hX
-    rw [ObjectProperty.extLeftOrthogonal_iff]
-    intro Y hY
-    obtain rfl := (ObjectProperty.singleton_iff N Y).mp hY
-    exact ext_eq_zero_of_iso e (h i hi)
-  have ho := ExactStructure.hasFiniteFlag_le (Q.isExtensionClosed_extLeftOrthogonal n) hle M hM
-  exact hx (ObjectProperty.extLeftOrthogonal_iff.mp ho
-    ((ObjectProperty.singleton_iff N N).mpr rfl) x)
+  {N : ModuleCat.{v} R} {n : ℕ}
 
 variable [Preorder I] {D : LabelledCovers.{u, v} R I} {i j : I}
 
 namespace IsPrestandardlyStratified
 
-/-- Dimension shifting along a standard presentation, followed by detection on
-one of its strictly higher factors. -/
+/-- A nonzero degree-`n + 1` extension from the standard at `i` yields a nonzero
+degree-`n` extension from a strictly higher standard to the same target. -/
 theorem exists_gt_ext_ne_zero (h : IsPrestandardlyStratified D)
     {x : Ext.{t} (standardQuotient D.P i) N (n + 1)} (hx : x ≠ 0) :
     ∃ j, i < j ∧ ∃ y : Ext.{t} (standardQuotient D.P j) N n, y ≠ 0 := by
@@ -67,7 +47,7 @@ theorem exists_gt_ext_ne_zero (h : IsPrestandardlyStratified D)
     inferInstanceAs (Projective (D.P i))
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hS N x
     (Ext.eq_zero_of_projective _) (add_comm 1 n)
-  have hK := (isPrestandardlyStratified_iff_kernel_flags D).mp h i
+  have hK := (isPrestandardlyStratified_def D).mp h i
   apply exists_standard_ext_ne_zero hK (x := y)
   intro hzero
   rw [hzero, Ext.comp_zero] at hy

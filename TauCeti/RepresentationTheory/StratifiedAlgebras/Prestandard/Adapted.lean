@@ -35,7 +35,7 @@ variable {R : Type u} [Ring R] {I : Type w} [r : Preorder I]
 
 /-- At a label with strictly higher kernel flag, the trace of the strictly higher
 projectives already contains the full standard kernel. -/
-theorem isIso_pseudostandardComparison_of_standardKernel_flag
+theorem isIso_pseudostandardComparison_of_hasFiniteFlag
     (P : I → ModuleCat.{v} R) (i : I) (hp : ∀ j, i < j → Projective (P j))
     (h : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
       (ModuleCat.of R (standardKernel P i))) :
@@ -51,7 +51,8 @@ theorem isIso_pseudostandardComparison_of_standardKernel_flag
     exact (comp_eq_zero_iff_of_epi (standardQuotientπ P j ≫ e.inv)).mp
       (hom_pseudostandardQuotient_eq_zero P i j hj _)
   intro x hx
-  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hz) (⟨x, hx⟩ : standardKernel P i)
+  simpa [ModuleCat.hom_comp, LinearMap.mem_ker] using
+    DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hz) (⟨x, hx⟩ : standardKernel P i)
 
 variable {D : LabelledCovers.{u, v} R I}
 
@@ -59,25 +60,26 @@ variable {D : LabelledCovers.{u, v} R I}
 theorem IsPrestandardlyStratified.isAdapted (h : IsPrestandardlyStratified D) :
     IsAdapted D :=
   isAdapted_iff_isIso_pseudostandardComparison.mpr fun i ↦
-    isIso_pseudostandardComparison_of_standardKernel_flag D.P i (fun _ _ ↦ inferInstance)
-      ((isPrestandardlyStratified_iff_kernel_flags D).mp h i)
+    isIso_pseudostandardComparison_of_hasFiniteFlag D.P i (fun _ _ ↦ inferInstance)
+      ((isPrestandardlyStratified_def D).mp h i)
 
 /-- A refinement that keeps strict comparisons strict preserves the given
 prestandard stratification. The kernel stays fixed and the allowed labels grow. -/
-theorem IsPrestandardlyStratified.refine (h : IsPrestandardlyStratified D)
+theorem IsPrestandardlyStratified.mono (h : IsPrestandardlyStratified D)
     (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) :
     @IsPrestandardlyStratified R _ I s D := by
-  apply (@isPrestandardlyStratified_iff_kernel_flags R _ I s D).mpr
+  apply (@isPrestandardlyStratified_def R _ I s D).mpr
   intro i
   rw [@IsAdapted.standardKernel_eq_of_le_of_lt_le R _ I r D
     (@IsPrestandardlyStratified.isAdapted R _ I r D h) s hle hlt i]
-  have hK := (@isPrestandardlyStratified_iff_kernel_flags R _ I r D).mp h i
+  have hK := (@isPrestandardlyStratified_def R _ I r D).mp h i
   refine (ExactStructure.abelian _).hasFiniteFlag_monotone ?_ _ hK
   intro M hM
   obtain ⟨j, hj, ⟨e⟩⟩ := (@standardObjects_iff R _ I r.toLE D.P _ _).mp hM
-  apply (@standardObjects_iff R _ I s.toLE D.P _ _).mpr
-  exact ⟨j, hlt i j hj,
-    ⟨e ≪≫ (@IsAdapted.standardQuotientPreorderRefinementIso R _ I r D
-      (@IsPrestandardlyStratified.isAdapted R _ I r D h) s hle hlt j).symm⟩⟩
+  have e' := @IsAdapted.standardQuotientPreorderRefinementIso R _ I r D
+    (@IsPrestandardlyStratified.isAdapted R _ I r D h) s hle hlt j
+  let _ := s
+  exact (standardObjects D.P (Set.Ioi i)).prop_of_iso (e' ≪≫ e.symm)
+    (standardObjects_standardQuotient D.P (hlt i j hj))
 
 end TauCeti.StratifiedAlgebras

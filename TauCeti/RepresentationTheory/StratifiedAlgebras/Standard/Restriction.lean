@@ -30,21 +30,17 @@ section Restrict
 variable {R : Type u} [Ring R] {I : Type w} [LE I] (P : I → ModuleCat.{v} R)
   [HasExt.{t} (ModuleCat.{v} R)] {s : Set I} {M : ModuleCat.{v} R}
 
-/-- Restricting the factors needs only the indicated first extension vanishing.
+/-- A standard-filtered module with no nonzero maps to standards outside `s` has a flag
+by standards in `s` if first extensions from standards in `s` to those outside vanish.
 Neither upward closure nor projectivity is required in this direction. -/
-theorem standardFlag_of_hom_eq_zero
+theorem hasFiniteFlag_standardObjects_of_hom_eq_zero
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P Set.univ) M)
     (he : ∀ i ∈ s, ∀ j ∉ s, ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1,
       x = 0)
     (hh : ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M := by
-  have h : standardObjects P Set.univ ≤ standardObjects P s ⊔ standardObjects P sᶜ := by
-    intro X hX
-    obtain ⟨i, -, e⟩ := (standardObjects_iff _).mp hX
-    by_cases hi : i ∈ s
-    · exact Or.inl ((standardObjects_iff _).mpr ⟨i, hi, e⟩)
-    · exact Or.inr ((standardObjects_iff _).mpr ⟨i, hi, e⟩)
-  refine ((ExactStructure.abelian _).hasFiniteFlag_monotone h M hM).of_leftOrthogonal ?_ ?_
+  rw [standardObjects_univ P s] at hM
+  refine hM.of_leftOrthogonal ?_ ?_
   · intro Y f hY
     obtain ⟨j, hj, ⟨e⟩⟩ := (standardObjects_iff _).mp hY
     exact (comp_eq_zero_iff_of_mono e.hom).mp (hh j hj _)
@@ -62,27 +58,28 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v
 
 /-- If first extensions across the cut vanish, the standards in the upper set
 generate exactly the standard-filtered objects left orthogonal to the other standards. -/
-theorem standardFlag_iff_hom_eq_zero (hs : IsUpperSet s)
+theorem hasFiniteFlag_standardObjects_iff_hom_eq_zero (hs : IsUpperSet s)
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P Set.univ) M)
     (hp : ∀ i ∈ s, Projective (P i))
     (he : ∀ i ∈ s, ∀ j ∉ s,
       ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M ↔
       ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0 :=
-  ⟨fun h _ hj ↦ hom_eq_zero_of_standardFlag P h hp
+  ⟨fun h _ hj ↦ hom_eq_zero_of_hasFiniteFlag_standardObjects P h hp
       (fun _ hi hij ↦ hj (hs hij hi)),
-    standardFlag_of_hom_eq_zero P hM he⟩
+    hasFiniteFlag_standardObjects_of_hom_eq_zero P hM he⟩
 
 /-- If the kernel is standard-filtered, directed first extensions force all its
 factors to lie strictly above the label. -/
-theorem standardKernel_flag_of_ext_eq_zero [∀ i, Projective (P i)] (i : I)
+theorem hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero
+    [∀ i, Projective (P i)] (i : I)
     (hK : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P Set.univ)
       (ModuleCat.of R (standardKernel P i)))
     (he : ∀ i j, ¬ i < j →
       ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
       (ModuleCat.of R (standardKernel P i)) :=
-  (standardFlag_iff_hom_eq_zero P (IsUpperSet.Ioi i) hK (fun _ _ ↦ inferInstance)
+  (hasFiniteFlag_standardObjects_iff_hom_eq_zero P (IsUpperSet.Ioi i) hK (fun _ _ ↦ inferInstance)
     (fun k hk j hj ↦ he k j fun hkj ↦ hj (lt_trans hk hkj))).mpr fun j hj ↦
     (ext_standardQuotient_eq_zero_iff P hj).mp (he i j hj)
 

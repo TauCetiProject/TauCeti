@@ -18,6 +18,13 @@ starting at a label bounds the projective dimension of its standard. A uniform
 bound works for all standard-filtered objects. In particular, if there are `s`
 strata then every standard-filtered object has projective dimension strictly
 less than `s`, regardless of the number of labels in each stratum.
+
+## References
+
+* O. Mendoza, C. Sáenz and C. Xi, [Homological systems in module categories over
+  pre-ordered sets](https://doi.org/10.1093/qmath/han003), Lemma 5.1(b), p. 96.
+  Here the relative projectives are projective modules. The proof detects strict
+  chains using Ext instead of constructing relative resolutions.
 -/
 
 public section
@@ -45,7 +52,7 @@ theorem hasProjectiveDimensionLT_standardQuotient (h : IsPrestandardlyStratified
 
 /-- A common chain bound at the allowed labels bounds every object filtered by
 the corresponding standards. -/
-theorem hasProjectiveDimensionLT_of_standardFlag (h : IsPrestandardlyStratified D)
+theorem hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects (h : IsPrestandardlyStratified D)
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M)
     {d : ℕ} (hb : ∀ {n : ℕ} (c : Fin (n + 1) → I), StrictMono c → c 0 ∈ s → n < d) :
     HasProjectiveDimensionLT M d := by
@@ -67,7 +74,7 @@ theorem hasProjectiveDimensionLT_card_strata (h : IsPrestandardlyStratified D)
   have : Finite (Antisymmetrization I (· ≤ ·)) :=
     Finite.of_surjective (toAntisymmetrization (α := I) (· ≤ ·))
       (fun x ↦ ⟨_, toAntisymmetrization_ofAntisymmetrization _ x⟩)
-  apply h.hasProjectiveDimensionLT_of_standardFlag hM
+  apply h.hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects hM
   intro n c hc _
   have hs : StrictMono (toAntisymmetrization (α := I) (· ≤ ·) ∘ c) :=
     fun _ _ hab ↦ toAntisymmetrization_lt_toAntisymmetrization_iff.mpr (hc hab)

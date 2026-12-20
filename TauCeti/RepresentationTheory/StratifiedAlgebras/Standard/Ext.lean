@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Flag
 public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 
 /-!
 # First extensions between standard quotients
@@ -29,6 +30,32 @@ namespace TauCeti.StratifiedAlgebras
 
 universe t u v w
 
+section
+
+variable {R : Type u} [Ring R] {I : Type w} [HasExt.{t} (ModuleCat.{v} R)]
+  {M N : ModuleCat.{v} R} {n : ℕ}
+
+/-- A nonzero extension from a standard-filtered object is detected, in the same
+degree, by some allowed standard. This includes degree zero. -/
+theorem exists_standard_ext_ne_zero [LE I] {P : I → ModuleCat.{v} R} {s : Set I}
+    (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
+    {x : Ext.{t} M N n} (hx : x ≠ 0) :
+    ∃ i ∈ s, ∃ y : Ext.{t} (standardQuotient P i) N n, y ≠ 0 := by
+  by_contra! h
+  let Q := ObjectProperty.singleton N
+  have hle : standardObjects P s ≤ Q.extLeftOrthogonal n := by
+    intro X hX
+    obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp hX
+    rw [ObjectProperty.extLeftOrthogonal_iff]
+    intro Y hY
+    obtain rfl := (ObjectProperty.singleton_iff N Y).mp hY
+    exact ext_eq_zero_of_iso e (h i hi)
+  have ho := ExactStructure.hasFiniteFlag_le (Q.isExtensionClosed_extLeftOrthogonal n) hle M hM
+  exact hx (ObjectProperty.extLeftOrthogonal_iff.mp ho
+    ((ObjectProperty.singleton_iff N N).mpr rfl) x)
+
+end
+
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
   [∀ i, Projective (P i)] {i j : I}
 
@@ -46,8 +73,8 @@ theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
-/-- The connecting homomorphism in degree zero has trivial kernel for a target
-standard outside the strict upper set. -/
+/-- When `¬ i < j`, first extensions from the standard at `i` to the standard at `j`
+vanish iff every map from the standard kernel at `i` to the standard at `j` vanishes. -/
 theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
     (∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) ↔
       ∀ f : ModuleCat.of R (standardKernel P i) ⟶ standardQuotient P j, f = 0 := by
@@ -56,8 +83,10 @@ theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
   · intro h f
     obtain ⟨g, hg⟩ := hS.exists_f_comp_eq_of_ext_eq_zero h f
     rw [← hg]
-    exact ModuleCat.hom_ext (LinearMap.ext fun x ↦
-      standardKernel_le_ker_of_not_lt P hij g x.property)
+    apply ModuleCat.hom_ext
+    refine LinearMap.ext fun x ↦ ?_
+    simpa [ModuleCat.hom_comp, LinearMap.mem_ker, Submodule.quotientShortComplex] using
+      standardKernel_le_ker_of_not_lt P hij g x.property
   · intro h x
     have hp : Projective (standardKernel P i).quotientShortComplex.X₂ :=
       inferInstanceAs (Projective (P i))
@@ -65,12 +94,12 @@ theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
 
 /-- A strictly higher standard flag on the kernel forces the first extensions
 out of the corresponding standard to be strictly directed. -/
-theorem ext_eq_zero_of_standardKernel_flag
+theorem ext_eq_zero_of_hasFiniteFlag
     (hi : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
       (ModuleCat.of R (standardKernel P i))) (hij : ¬ i < j)
     (x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1) : x = 0 :=
   (ext_standardQuotient_eq_zero_iff P hij).mpr
-    (hom_eq_zero_of_standardFlag P hi (fun _ _ ↦ inferInstance)
+    (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi (fun _ _ ↦ inferInstance)
       (fun _ hik hkj ↦ hij (lt_of_lt_of_le hik hkj))) x
 
 end TauCeti.StratifiedAlgebras

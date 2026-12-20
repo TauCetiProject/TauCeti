@@ -46,7 +46,7 @@ theorem eq_and_exists_iso_of_epi_standardQuotient {j : I} (hj : j ≤ j)
 
 /-- A standard flag on a labelled cover contains its own label and restricts to a
 flag on the standard kernel with the same set of allowed labels. -/
-theorem hasFiniteFlag_projective_iff {s : Set I} :
+theorem hasFiniteFlag_P_iff {s : Set I} :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) (D.P i) ↔
       i ∈ s ∧ (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s)
         (ModuleCat.of R (standardKernel D.P i)) := by

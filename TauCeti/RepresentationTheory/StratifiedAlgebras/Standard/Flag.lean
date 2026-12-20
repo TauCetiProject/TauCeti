@@ -37,6 +37,29 @@ def standardObjects (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=
 theorem standardObjects_iff {s : Set I} {M : ModuleCat.{v} R} :
     standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) := Iff.rfl
 
+/-- Each allowed standard belongs to the family. -/
+theorem standardObjects_standardQuotient {s : Set I} {j : I} (hj : j ∈ s) :
+    standardObjects P s (standardQuotient P j) :=
+  ⟨j, hj, ⟨Iso.refl _⟩⟩
+
+/-- Standards over a union are exactly those in either family. -/
+theorem standardObjects_union (s t : Set I) :
+    standardObjects P (s ∪ t) = standardObjects P s ⊔ standardObjects P t := by
+  funext M
+  apply propext
+  constructor
+  · rintro ⟨i, hi | hi, e⟩
+    · exact Or.inl ⟨i, hi, e⟩
+    · exact Or.inr ⟨i, hi, e⟩
+  · rintro (⟨i, hi, e⟩ | ⟨i, hi, e⟩)
+    · exact ⟨i, Or.inl hi, e⟩
+    · exact ⟨i, Or.inr hi, e⟩
+
+/-- Split the standard family into the labels in a set and those outside it. -/
+theorem standardObjects_univ (s : Set I) :
+    standardObjects P Set.univ = standardObjects P s ⊔ standardObjects P sᶜ := by
+  rw [← standardObjects_union, Set.union_compl_self]
+
 instance (s : Set I) : (standardObjects P s).IsClosedUnderIsomorphisms where
   of_iso e := by
     rintro ⟨j, hj, ⟨f⟩⟩
@@ -49,7 +72,7 @@ theorem standardObjects_mono : Monotone (standardObjects P) := by
 
 /-- A flag by standards from `s` has no maps to a standard whose label lies
 above none of the labels in `s`. -/
-theorem hom_eq_zero_of_standardFlag {s : Set I} {M : ModuleCat.{v} R}
+theorem hom_eq_zero_of_hasFiniteFlag_standardObjects {s : Set I} {M : ModuleCat.{v} R}
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
     (hp : ∀ i ∈ s, Projective (P i)) {j : I} (hj : ∀ i ∈ s, ¬ i ≤ j)
     (f : M ⟶ standardQuotient P j) : f = 0 := by
@@ -68,6 +91,7 @@ theorem hasFiniteFlag_of_standardKernel {s : Set I} {i : I} (hi : i ∈ s)
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) (P i) := by
   apply ObjectProperty.prop_X₂_of_shortExact _
     (standardKernel P i).shortExact_quotientShortComplex h
-  exact (ExactStructure.abelian _).le_hasFiniteFlag _ _ ⟨i, hi, ⟨Iso.refl _⟩⟩
+  exact (ExactStructure.abelian _).le_hasFiniteFlag _ _
+    (standardObjects_standardQuotient P hi)
 
 end TauCeti.StratifiedAlgebras
