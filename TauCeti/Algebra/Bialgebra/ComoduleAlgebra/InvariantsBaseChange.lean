@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.DedekindInvariants
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
 
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.LinearAlgebra.Exact
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -40,8 +39,8 @@ for `H : Type v`.
   extension as a kernel.
 * `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq`: the canonical map is surjective onto the
   invariants if the cokernel is flat.
-* `TauCeti.ComoduleAlgebra.map_val_coinvariants_injective`: the canonical map is injective over a
-  Dedekind domain, for flat `H` and `A`.
+* `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension_injective`: injectivity over a Dedekind
+  domain, for flat `H` and `A`.
 * `TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfIsTorsionFree`: over a Dedekind domain
   the invariants commute with every change of coefficients, for flat `H` and `A` with torsion-free
   `H¹`.
@@ -85,20 +84,6 @@ theorem ker_coactSubInclude :
     LinearMap.ker (coactSubInclude R H A) = Subalgebra.toSubmodule (coinvariants R H A) := by
   ext a
   simp [mem_coinvariants, sub_eq_zero]
-
-/-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
-then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
-theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
-    [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A] : Function.Injective
-    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val) := by
-  let d := coactSubInclude R H A
-  -- The image of `d` is flat, because it is a submodule of a flat module over a Dedekind domain.
-  rw [Subalgebra.coe_lTensor_val_eq_lTensor_subtype]
-  have hinj := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
-    d.surjective_rangeRestrict _ (LinearMap.ker d).subtype_injective
-    d.exact_subtype_rangeRestrict S
-  rw [show LinearMap.ker d = _ from ker_coactSubInclude R H A] at hinj
-  exact hinj
 
 variable (S : Type x) [CommRing S] [Algebra R S]
 
@@ -164,8 +149,12 @@ noncomputable def coinvariantsScalarExtensionEquivOfIsTorsionFree :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   letI := scalarExtension (R := R) (H := H) (A := A) S
-  AlgHom.equivOfRangeEq _ (map_val_coinvariants_injective R H A S)
-    (range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S)
+  AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
+    ⟨coinvariantsScalarExtension_injective R H A S, by
+      rintro ⟨y, hy⟩
+      rw [← range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S] at hy
+      obtain ⟨x, hx⟩ := hy
+      exact ⟨x, Subtype.ext ((coe_coinvariantsScalarExtension S x).trans hx)⟩⟩
 
 /-- The isomorphism is the canonical map induced by the inclusion of the invariants. -/
 @[simp]
@@ -173,7 +162,7 @@ theorem coe_coinvariantsScalarExtensionEquivOfIsTorsionFree (z : S ⊗[R] coinva
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (coinvariantsScalarExtensionEquivOfIsTorsionFree.{u, v, w} R H A S z : S ⊗[R] A) =
       Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
-  AlgHom.coe_equivOfRangeEq_apply _ _ _ z
+  coe_coinvariantsScalarExtension S z
 
 /-- The isomorphism for torsion-free first cohomology agrees with the canonical map. -/
 theorem coinvariantsScalarExtensionEquivOfIsTorsionFree_apply

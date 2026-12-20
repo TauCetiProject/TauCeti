@@ -40,7 +40,7 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
-variable (R H A : Type*) [CommRing R] [IsDedekindDomain R] [Ring H] [Bialgebra R H]
+variable (R H A : Type*) [CommRing R] [IsDedekindDomain R] [Semiring H] [Bialgebra R H]
   [Ring A] [Algebra R A] [Module.Flat R A] [ComoduleAlgebra R H A]
 
 /-- **Invariants and change of coefficients.** For a flat bialgebra `H` and a flat comodule algebra
@@ -48,6 +48,7 @@ variable (R H A : Type*) [CommRing R] [IsDedekindDomain R] [Ring H] [Bialgebra R
 invariants of the scalar extension is injective for every coefficient algebra. -/
 theorem coinvariantsScalarExtension_injective [Module.Flat R H] (S : Type*) [CommRing S]
     [Algebra R S] : Function.Injective (coinvariantsScalarExtension R H A S) := by
+  let : Ring H := Algebra.semiringToRing R
   let := scalarExtension (R := R) (H := H) (A := A) S
   have hinj : Function.Injective
       ((Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S) := by
