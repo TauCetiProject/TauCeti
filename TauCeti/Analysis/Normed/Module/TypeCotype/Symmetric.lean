@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Symmetric
-import TauCeti.MeasureTheory.Constructions.PiLp
+import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Type and cotype for a symmetric coefficient law

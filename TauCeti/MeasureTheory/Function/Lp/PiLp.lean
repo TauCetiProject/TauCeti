@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -46,6 +48,12 @@ norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
 (`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
 including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`).
+
+For scalar coordinates with a common marginal law,
+`MeasureTheory.Measure.eLpNorm_ofReal_norm_toLp_smul` computes the `Lᵖ` seminorm of the finite
+`ℓᵖ` norm of `(ξ i • x i)` as `‖ξ‖ₚ ‖x‖ₚ`, including the essential supremum. The finite positive
+moment form is `MeasureTheory.Measure.lintegral_ofReal_norm_toLp_smul_rpow`. Neither identity
+requires normalization or independence of the joint law.
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
@@ -421,3 +429,74 @@ theorem eLpNorm_sum_smul_piLp_one_le_of_scalar_bound
       simpa only [a, coe_equiv_lpPiLp_symm] using ha
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+  {ν : Measure 𝕜} {ρ : Measure (ι → 𝕜)}
+
+/-- The `p`-th moment of the finite `ℓᵖ` norm of `(ξ i • x i)`, for coordinates `ξ i`
+with common marginal law `ν`, is the `p`-th moment of `ν` times the `p`-th power of the `ℓᵖ` norm of
+`x`, for `0 < p < ∞`. No normalization or independence of the joint law is needed. -/
+theorem lintegral_ofReal_norm_toLp_smul_rpow
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) {p : ℝ≥0∞}
+    (hp₀ : p ≠ 0) (hp : p ≠ ∞) (x : ι → E) :
+    ∫⁻ z, ENNReal.ofReal ‖WithLp.toLp p (z • x)‖ ^ p.toReal ∂ρ =
+      eLpNorm id p ν ^ p.toReal * ENNReal.ofReal ‖WithLp.toLp p x‖ ^ p.toReal := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  have hsum (y : ι → E) : ENNReal.ofReal ‖WithLp.toLp p y‖ ^ p.toReal =
+      ∑ i, ‖y i‖ₑ ^ p.toReal := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (PiLp.norm_nonneg' (WithLp.toLp p y)) hp'.le,
+      PiLp.norm_rpow_eq_sum hp', ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg (y i)) hp'.le, ofReal_norm]
+  simp_rw [hsum, Pi.smul_apply', eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp'.le,
+    Finset.mul_sum]
+  rw [lintegral_finsetSum _ fun i _ ↦ by fun_prop]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [lintegral_mul_const _ (by fun_prop), (hρ i).lintegral_comp
+      (f := fun c : 𝕜 ↦ ‖c‖ₑ ^ p.toReal) (by fun_prop)]
+  exact congrArg (· * ‖x i‖ₑ ^ p.toReal)
+    (lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp aestronglyMeasurable_id)
+
+/-- The essential-supremum case of the common-marginal moment identity, using the
+finite-sum `Lᵖ` identity at the essential-supremum endpoint. -/
+private theorem eLpNorm_ofReal_norm_toLp_smul_top
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp ∞ (z • x)‖) ∞ ρ =
+      eLpNorm id ∞ ν * ENNReal.ofReal ‖WithLp.toLp ∞ x‖ := by
+  let : MeasurableSpace ι := ⊤
+  have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i • x i) ∞ ρ =
+      eLpNorm id ∞ ν * ‖x i‖ₑ := by
+    rw [((measurable_pi_apply i).aestronglyMeasurable).eLpNorm_smul_const]
+    exact congrArg (· * ‖x i‖ₑ)
+      (eLpNorm_comp_measurePreserving aestronglyMeasurable_id (hρ i))
+  simp_rw [ofReal_norm]
+  rw [eLpNorm_eNorm _ (by fun_prop),
+    ← eLpNorm_count_eLpNorm_eval_piLp (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z • x))]
+  simp only [Pi.smul_apply', hcoord]
+  rw [eLpNorm_const_mul_ennreal (.of_discrete : AEStronglyMeasurable (fun i ↦ ‖x i‖ₑ) _),
+    eLpNorm_eNorm _ .of_discrete, eLpNorm_count_eq_enorm_toLp]
+
+/-- The `Lᵖ` norm of the finite `ℓᵖ` norm of `(ξ i • x i)`, for coordinates `ξ i` of
+a common marginal law `ν`, is the `Lᵖ` norm of `ν` times the `ℓᵖ` norm of `x`. This holds for every
+exponent, including `p = ∞`, where both sides are essential suprema. -/
+theorem eLpNorm_ofReal_norm_toLp_smul
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (p : ℝ≥0∞) (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp p (z • x)‖) p ρ =
+      eLpNorm id p ν * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
+  have hm := measurable_ofReal_norm_toLp_smul (𝕜 := 𝕜) p x
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · rw [eLpNorm_exponent_zero hm.aestronglyMeasurable,
+      eLpNorm_exponent_zero aestronglyMeasurable_id, zero_mul]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact eLpNorm_ofReal_norm_toLp_smul_top hρ x
+  have hpr : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  refine ENNReal.rpow_left_injective hpr.ne' ?_
+  simp only
+  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp hm.aestronglyMeasurable,
+    ENNReal.mul_rpow_of_nonneg _ _ hpr.le, ← lintegral_ofReal_norm_toLp_smul_rpow hρ hp₀ hp]
+  simp only [eNorm_eq_self]
+
+end MeasureTheory.Measure
