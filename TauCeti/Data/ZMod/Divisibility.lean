@@ -6,7 +6,8 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Units
-import TauCeti.Data.ZMod.Torsion
+import TauCeti.Algebra.Module.Injective.SelfInjective
+import TauCeti.Algebra.Module.ZMod.Injective
 
 /-!
 # Divisibility read off congruences modulo `n`
@@ -150,14 +151,9 @@ every annihilator of `d` also annihilates `x`. -/
 theorem dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero {n : ℕ} [NeZero n] {d x : ZMod n} :
     d ∣ x ↔ ∀ r : ZMod n, r * d = 0 → r * x = 0 := by
   refine ⟨by rintro ⟨c, rfl⟩ r hr; rw [← mul_assoc, hr, zero_mul], fun h ↦ ?_⟩
-  set g := Nat.gcd d.val n
-  obtain ⟨m, hm⟩ : g ∣ n := Nat.gcd_dvd_right _ _
-  have hmg : m * g = n := mul_comm m g ▸ hm.symm
-  have hgx : g ∣ x.val :=
-    (dvd_val_iff_natCast_mul_eq_zero hmg x).mpr <|
-      h m ((dvd_val_iff_natCast_mul_eq_zero hmg d).mp (Nat.gcd_dvd_left _ _))
-  calc d ∣ (g : ZMod n) := ⟨d⁻¹, (mul_inv_eq_gcd d).symm⟩
-    _ ∣ (x.val : ZMod n) := Nat.cast_dvd_cast hgx
-    _ = x := natCast_zmod_val x
+  have : Module.Injective (ZMod n) (ZMod n) := (Module.Baer.zmod_self n).injective
+  obtain ⟨c, hc⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := fun _ : Unit ↦ d)
+    fun r hr ↦ h r (hr ())
+  exact ⟨c (), by simpa only [Fintype.sum_unique] using hc⟩
 
 end ZMod
