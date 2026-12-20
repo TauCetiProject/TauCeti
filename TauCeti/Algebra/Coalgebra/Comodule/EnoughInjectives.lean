@@ -19,6 +19,11 @@ Consequently a cofree comodule on an injective module is injective, and an injec
 presentation of the underlying module lifts to one of the comodule. No flatness or
 finiteness condition is imposed on the coefficient module.
 
+An injective comodule admits a comodule retraction of its coaction over any commutative ring.
+Conversely, a retraction gives injectivity if the coalgebra is flat and the underlying module
+is injective. Over a commutative semisimple ring, `injective_iff_exists_retraction` combines
+these directions without extra hypotheses.
+
 This is the construction in Jantzen, *Representations of Algebraic Groups*, Part I,
 §3.9. The categorical transfer uses Mathlib's `EnoughInjectives.of_adjunction`.
 -/
@@ -76,7 +81,8 @@ theorem injective_of_exists_retraction [Module.Flat k C]
   have hη (x : V) : η x = Comodule.coact (R := k) (C := C) x :=
     LinearMap.congr_fun (cofreeAdjunction_unit_app_toLinearMap k C V) x
   have : Injective (cofree k C (ModuleCat.of k V)) :=
-    Injective.injective_of_adjoint (cofreeAdjunction k C) (ModuleCat.of k V)
+    (fun (N : ModuleCat.{max v w} k) (_ : Injective N) ↦
+      (inferInstance : Injective (cofree k C N))) (ModuleCat.of k V) inferInstance
   exact Retract.injective
       { i := η
         r := ofHom (R := k) (C := C) r
