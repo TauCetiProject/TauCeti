@@ -33,20 +33,6 @@ open scoped Topology
 
 namespace TauCeti.IsMinimalAlgebraicSupport
 
-/-- Suppose the stabilizer of `x` is discrete and `T` is quasi-measure-preserving.
-For almost every `z`, right translation between two lifts of `T z` in the
-minimal support preserves that support. -/
-theorem ae_mul_inv_mul_mem_of_quasiMeasurePreserving {R G X Y ι : Type*}
-    [CommSemiring R] [Group G] [TopologicalSpace G] [SecondCountableTopology G]
-    [MeasurableSpace X] [MeasurableSpace Y] [MulAction G X] {ν : Measure X} {μ : Measure Y}
-    {x : X} [DiscreteTopology (stabilizer G x)] {c : G → ι → R} {M : Set G}
-    (hM : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c)
-    {T : Y → X} (ht : QuasiMeasurePreserving T μ ν) :
-    ∀ᵐ z ∂μ, ∀ a ∈ M, a • x = T z → ∀ b ∈ M, b • x = T z →
-      ∀ y ∈ M, y * (a⁻¹ * b) ∈ M := by
-  have : Countable (stabilizer G x) := countable_of_Lindelof_of_discrete
-  exact ht.ae (hM.ae_mul_inv_mul_mem ha)
-
 variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [TopologicalSpace X] [T2Space X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
@@ -75,6 +61,7 @@ private theorem mul_inv_mul_flow_mul_mem [ConnectedSpace U] (u : AddChar ℝ G)
     (fun _ hV ↦ (hπ.measurableSet_image_of_isLocallyClosed
       (hclosed.isLocallyClosed.inter hV.isLocallyClosed)).nullMeasurableSet)
     ht.conservative
+  have : Countable (stabilizer G x) := countable_of_Lindelof_of_discrete
   have hg := ae_all_iff.mpr fun n : ℕ ↦
     hM.ae_mul_inv_mul_mem_of_quasiMeasurePreserving ha (ht.iterate n).quasiMeasurePreserving
   apply mem_of_ae_of_mem_essentialLifts π ν M

@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.RightInvariant
 public import TauCeti.Dynamics.Ergodic.Action.ErgodicIntersection
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 import TauCeti.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Compactness.Lindelof
 
 /-!
 # Ergodicity relates essential lifts
@@ -61,6 +62,7 @@ private theorem mul_inv_mul_mem_of_essential {a b y : G}
   obtain ⟨u, hu⟩ := exists_measure_inter_preimage_smul_ne_zero U hA hB
     (hπ.measurableSet_image_of_isLocallyClosed
       (hclosed.isLocallyClosed.inter isOpen_interior.isLocallyClosed)).nullMeasurableSet
+  have : Countable (stabilizer G x) := countable_of_Lindelof_of_discrete
   have hg := hM.ae_mul_inv_mul_mem_of_quasiMeasurePreserving ha
     (measurePreserving_smul u ν).quasiMeasurePreserving
   obtain ⟨z, ⟨⟨v, ⟨hvM, hvV⟩, hvz⟩, ⟨w, ⟨hwM, hwW⟩, hwz⟩⟩, he, hright⟩ :=
