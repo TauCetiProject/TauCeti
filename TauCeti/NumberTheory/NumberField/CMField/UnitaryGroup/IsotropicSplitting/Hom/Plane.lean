@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.PlaneOfMaps
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.HomTarget
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target
 
 /-!
 # The splitting of a space of maps over a hyperbolic plane space
@@ -33,6 +33,11 @@ hyperbolic planes in `Hom(S′, T′)`, and `Hom(S′, T′)` splits over the or
 * `TauCeti.IsotropicSplitting.homSource_comp_homTarget_ι`,
   `TauCeti.IsotropicSplitting.homTarget_comp_homSource_ι`: the splittings of `Hom(S′, T′)` induced
   by `A` and then `X`, or by `X` and then `A`, have the same core embedding `ι_X ⊗ ιCoord_Aᵀ`.
+* `homSource_comp_homTarget_k_gram_homPlane_comp_removeHyperbolic_k_eq_zero`,
+  `homTarget_comp_homSource_k_gram_homPlane_comp_swap_removeHyperbolic_k_eq_zero`:
+  with the planes removed with `k` the second copy of `q × p`, the frame `k` is orthogonal to the
+  frame `k` of the splittings induced by `A` and then `X`; with `k` the first copy, to the frame `k`
+  of the splittings induced by `X` and then `A`.
 * `TauCeti.IsotropicSplitting.homPlane_coreVec_removeHyperbolic_lVec`,
   `TauCeti.IsotropicSplitting.homPlane_coreVec_removeHyperbolic_kVec`: the vectors of the planes,
   carried into `Hom(S′, T′)`, are the vectors `k_X α kCoord_A` and `l_X α lCoord_A` of the
@@ -132,6 +137,29 @@ theorem homTarget_comp_homSource_ι :
     ((X.homTarget S').comp (A.homSource T)).ι = X.ι ⊗ₖ A.ιCoordᵀ := by
   simpa only [comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι] using
     A.kroneckerTarget_comp_kroneckerSource_ι X
+
+/-- The frame `k` of `homPlane` followed by the splitting that removes the planes is orthogonal to
+the frame `k` of the splitting induced by `A` followed by the splitting induced by `X`. -/
+theorem homSource_comp_homTarget_k_gram_homPlane_comp_removeHyperbolic_k_eq_zero :
+    ((A.homSource T').comp (X.homTarget S)).kᴴ * (S'.hom T').gram *
+      ((A.homPlane X hc hε).comp (removeHyperbolic hc hε (S.hom T) (q × p))).k = 0 := by
+  simpa only [comp_k, homSource_k, homSource_ι, homTarget_k, kroneckerSource_k, kroneckerSource_ι,
+    kroneckerTarget_k, homPlane_k, homPlane_ι, removeHyperbolic_k, removePlanes_k, gram_hom] using
+    A.kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero X
+      (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)
+      T'.isHermitian_gram T'.isUnit_gram
+
+/-- The frame `k` of `homPlane` followed by the splitting that removes the planes with its frames
+exchanged is orthogonal to the frame `k` of the splitting induced by `X` followed by the splitting
+induced by `A`. -/
+theorem homTarget_comp_homSource_k_gram_homPlane_comp_swap_removeHyperbolic_k_eq_zero :
+    ((X.homTarget S').comp (A.homSource T)).kᴴ * (S'.hom T').gram *
+      ((A.homPlane X hc hε).comp (removeHyperbolic hc hε (S.hom T) (q × p)).swap).k = 0 := by
+  simpa only [comp_k, homSource_k, homTarget_k, homTarget_ι, kroneckerSource_k, kroneckerTarget_k,
+    kroneckerTarget_ι, homPlane_k, homPlane_ι, swap_k, removeHyperbolic_l, removePlanes_l,
+    gram_hom] using
+    kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero A X
+      (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)
 
 end Plane
 

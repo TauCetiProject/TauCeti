@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.HomPlane
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Plane
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
@@ -210,14 +210,7 @@ theorem lineTerm_eq_slice_comp_zeroTerm
     (X.homTarget S) (A.homPlane X hc hε) (removeHyperbolic hc hε (S.hom T) (q × p))
     (by
       rw [comp_ι, homPlane_ι_mul_removeHyperbolic_ι, homSource_comp_homTarget_ι])
-    (by
-      have h :=
-        A.kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero X
-          (by rw [← gram_hom]; exact (S.hom T).isHermitian_gram)
-          (by rw [← gram_hom]; exact (S.hom T).isUnit_gram) T'.isHermitian_gram T'.isUnit_gram
-      simp only [comp_k, kroneckerSource_k, kroneckerSource_ι, kroneckerTarget_k,
-        removePlanes_k] at h
-      simpa [gram_hom] using h)
+    (A.homSource_comp_homTarget_k_gram_homPlane_comp_removeHyperbolic_k_eq_zero X hc hε)
     (homPlane_coreVec_removeHyperbolic_lVec A X hc hε α)
 
 section Dual
@@ -249,15 +242,7 @@ theorem dualLineTerm_eq_slice_comp_zeroTerm
     (A.homSource T) (A.homPlane X hc hε) (removeHyperbolic hc hε (S.hom T) (q × p)).swap
     (by
       rw [comp_ι, swap_ι, homPlane_ι_mul_removeHyperbolic_ι, homTarget_comp_homSource_ι])
-    (by
-      have h :=
-        kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero
-          A X
-          (by rw [← gram_hom]; exact (S.hom T).isHermitian_gram)
-          (by rw [← gram_hom]; exact (S.hom T).isUnit_gram)
-      simp only [comp_k, kroneckerSource_k, kroneckerTarget_k, kroneckerTarget_ι, swap_k,
-        removePlanes_l] at h
-      simpa [gram_hom] using h)
+    (A.homTarget_comp_homSource_k_gram_homPlane_comp_swap_removeHyperbolic_k_eq_zero X hc hε)
     (by rw [swap_lVec, homPlane_coreVec_removeHyperbolic_kVec])
 
 end Dual
