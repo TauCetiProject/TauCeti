@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.Divisible.Extension
 /-!
 # The homomorphism `x ↦ F x / x ^ q` for an endomorphism of finite order
 
-Let `F` be an endomorphism of a commutative group `G` with `F ^ m = 1`, and let `q` be an integer
+Let `F` be an endomorphism of a commutative group `G` with `F^[m] = id`, and let `q` be an integer
 with `q ^ m ≠ 1`. The homomorphism `F / zpowGroupHom q : x ↦ F x / x ^ q` is injective if `G` is
 torsion-free, and its cokernel is finite if `G` is finitely generated. Both facts come from one
 computation: if `F` acts on `x` as the power `q`, then `x ^ (q ^ m - 1) = 1`.
@@ -43,7 +43,7 @@ namespace MonoidHom
 
 variable {G : Type*} [CommGroup G] (F : G →* G) {m : ℕ} {q : ℤ}
 
-/-- On a torsion-free group, `x ↦ F x / x ^ q` is injective if `F ^ m = 1` and `q ^ m ≠ 1`. -/
+/-- On a torsion-free group, `x ↦ F x / x ^ q` is injective if `F^[m] = id` and `q ^ m ≠ 1`. -/
 theorem injective_div_zpowGroupHom [IsMulTorsionFree G] (hF : ∀ x, F^[m] x = x)
     (hq : q ^ m ≠ 1) : Function.Injective (F / zpowGroupHom q : G →* G) := by
   refine (injective_iff_map_eq_one _).mpr fun x hx ↦ ?_
@@ -56,7 +56,7 @@ theorem injective_div_zpowGroupHom [IsMulTorsionFree G] (hF : ∀ x, F^[m] x = x
       (F := F) (t := fun z : G ↦ z) (q := q) (m := m) (x := x) hm (hF x)
   exact (IsMulTorsionFree.zpow_eq_one_iff_left (sub_ne_zero.mpr hq)).mp h1
 
-/-- For a finitely generated group, the cokernel of `x ↦ F x / x ^ q` is finite if `F ^ m = 1` and
+/-- For a finitely generated group, the cokernel of `x ↦ F x / x ^ q` is finite if `F^[m] = id` and
 `q ^ m ≠ 1`. -/
 theorem finite_quotient_range_div_zpowGroupHom [Group.FG G] (hF : ∀ x, F^[m] x = x)
     (hq : q ^ m ≠ 1) : Finite (G ⧸ (F / zpowGroupHom q : G →* G).range) := by
