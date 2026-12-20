@@ -118,14 +118,12 @@ theorem zpow_natDenominator_mul_zpow_house_le_norm {z : K} {w : ℂ} (hz0 : z �
   have h := inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet hz0 hw
   set d := (minpoly ℚ z).natDegree
   have hd1 : 1 ≤ d := minpoly.natDegree_pos hint
-  have hpow : (0 : ℝ) < (Algebra.natDenominator z : ℝ) ^ d * house z ^ (d - 1) :=
-    (inv_pos.2 (norm_pos_iff.2 hw0)).trans_le h
   have hzpow : (Algebra.natDenominator z : ℝ) ^ (-(d : ℤ)) * house z ^ (1 - (d : ℤ)) =
       ((Algebra.natDenominator z : ℝ) ^ d * house z ^ (d - 1))⁻¹ := by
     have h2 : (1 : ℤ) - (d : ℤ) = -(((d - 1 : ℕ)) : ℤ) := by omega
     rw [h2, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, mul_inv]
   rw [hzpow]
-  exact (inv_le_comm₀ (norm_pos_iff.2 hw0) hpow).1 h
+  exact inv_le_of_inv_le₀ (norm_pos_iff.2 hw0) h
 
 /-- **The bound for algebraic integers.** A nonzero algebraic integer `z` of degree `d` in a field
 of characteristic zero satisfies `house(z) ^ (d - 1) * ‖w‖ ≥ 1` for every complex conjugate `w`
