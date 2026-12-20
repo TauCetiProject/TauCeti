@@ -67,59 +67,49 @@ end ZPowers
 
 variable {G E 𝕜 : Type*} [Monoid G] [MulAction G E] [NontriviallyNormedField 𝕜]
 
+private noncomputable def tensorHom {r s : ℕ} :
+    ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ × ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ →*
+      ((Fin (r * s) → 𝕜) →L[𝕜] Fin (r * s) → 𝕜) where
+  toFun u := u.1.val.kronecker u.2.val
+  map_one' := by simp [ContinuousLinearMap.one_def, ContinuousLinearMap.id_kronecker_id]
+  map_mul' u v := by
+    simp [ContinuousLinearMap.mul_def, ContinuousLinearMap.kronecker_comp_kronecker]
+
 /-- Kronecker product of two matrix automorphy factors. -/
 noncomputable def tensor {r s : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) :
     AutomorphyFactor G E ((Fin (r * s) → 𝕜) →L[𝕜] Fin (r * s) → 𝕜)ˣ where
-  toFun g y :=
-    { val := (J g y).val.kronecker (K g y).val
-      inv := (J g y)⁻¹.val.kronecker (K g y)⁻¹.val
-      val_inv := by
-        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.kronecker_comp_kronecker,
-          ← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def,
-          ← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def,
-          ContinuousLinearMap.id_kronecker_id,
-          ContinuousLinearMap.one_def]
-      inv_val := by
-        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.kronecker_comp_kronecker,
-          ← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def,
-          ← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def,
-          ContinuousLinearMap.id_kronecker_id,
-          ContinuousLinearMap.one_def] }
-  map_one' y := Units.ext (by
-    simp [ContinuousLinearMap.one_def, ContinuousLinearMap.id_kronecker_id])
-  map_mul' g h y := Units.ext (by
-    simp [ContinuousLinearMap.mul_def, ContinuousLinearMap.kronecker_comp_kronecker])
+  toFun g y := tensorHom.toHomUnits (J g y, K g y)
+  map_one' y := by rw [J.map_one, K.map_one]; exact map_one _
+  map_mul' g h y := by
+    rw [J.map_mul, K.map_mul]
+    exact map_mul tensorHom.toHomUnits (J g (h • y), K g (h • y)) (J h y, K h y)
 
 @[simp] theorem tensor_val {r s : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) (g : G) (y : E) :
     (J.tensor K g y).val = (J g y).val.kronecker (K g y).val := (rfl)
 
+private noncomputable def dualHom [CompleteSpace 𝕜] {r : ℕ} :
+    ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ →* ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) where
+  toFun u := u⁻¹.val.piTranspose
+  map_one' := by simp [ContinuousLinearMap.one_def]
+  map_mul' u v := by
+    simp only [mul_inv_rev, Units.val_mul, ContinuousLinearMap.mul_def,
+      ContinuousLinearMap.piTranspose_comp]
+
 /-- Contragredient (inverse-transpose) of a matrix automorphy factor. -/
 noncomputable def dual [CompleteSpace 𝕜] {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) :
-    AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ where
-  toFun g y :=
-    { val := (J g y)⁻¹.val.piTranspose
-      inv := (J g y).val.piTranspose
-      val_inv := by
-        rw [ContinuousLinearMap.mul_def, ← ContinuousLinearMap.piTranspose_comp,
-          ← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def,
-          ContinuousLinearMap.piTranspose_id]
-      inv_val := by
-        rw [ContinuousLinearMap.mul_def, ← ContinuousLinearMap.piTranspose_comp,
-          ← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def,
-          ContinuousLinearMap.piTranspose_id] }
-  map_one' y := Units.ext <| by simp [ContinuousLinearMap.one_def]
-  map_mul' g h y := Units.ext <| by
-    simp only [AutomorphyFactor.map_mul, mul_inv_rev, Units.val_mul,
-      ContinuousLinearMap.mul_def, ContinuousLinearMap.piTranspose_comp]
+    AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ :=
+  J.map dualHom.toHomUnits
 
 @[simp] theorem dual_val [CompleteSpace 𝕜] {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) (g : G) (y : E) :
-    (J.dual g y).val = (J g y)⁻¹.val.piTranspose := (rfl)
+    (J.dual g y).val = (J g y)⁻¹.val.piTranspose := by
+  rw [dual, map_apply, MonoidHom.coe_toHomUnits]
+  rfl
 
 private noncomputable def detHom {r : ℕ} :
     ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →* ((Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) :=

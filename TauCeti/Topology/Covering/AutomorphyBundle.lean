@@ -541,7 +541,7 @@ variable {r s : ℕ}
   (hK : ∀ g, Continuous fun y ↦ (K g y).val)
 
 /-- Switching the chosen lift and `y` in the deck transformation inverts its factor. -/
-theorem automorphy_surjInv_eq_inv (y : E) :
+private theorem automorphy_surjInv_eq_inv (y : E) :
     J (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y)) =
       (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y)⁻¹ := by

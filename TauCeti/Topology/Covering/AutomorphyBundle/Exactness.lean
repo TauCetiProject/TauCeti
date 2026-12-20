@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Covering.AutomorphyBundle
+import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Fibrewise exactness of automorphy bundles
@@ -71,32 +72,19 @@ theorem range_fiberMap_eq_ker_iff_automorphyHomEquiv
     rw [← hp.automorphyHomEquiv_apply_fiberMap J hJ K hK a x,
       ← hp.automorphyHomEquiv_apply_fiberMap K hK L hL b x]
     exact h _⟩
-  let uJ := J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y
-  let uK := K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
-    (Function.surjInv hp.surjective (p y))
-  let uL := L (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
-    (Function.surjInv hp.surjective (p y))
-  ext v
-  simp only [LinearMap.mem_range, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    hp.automorphyHomEquiv_apply, ContinuousLinearMap.comp_apply,
-    ((congrArg Inv.inv (hp.automorphy_surjInv_eq_inv K y)).trans (inv_inv _)).symm]
-  constructor
-  · rintro ⟨w, hw⟩
-    have hm : b.fiberMap (p y) (a.fiberMap (p y) (uJ.val w)) = 0 := by
-      have hmem : a.fiberMap (p y) (uJ.val w) ∈ LinearMap.range (a.fiberMap (p y)).toLinearMap :=
-        ⟨uJ.val w, rfl⟩
-      rw [h (p y)] at hmem; exact hmem
-    have hK1 : uK⁻¹.val (uK.val (a.fiberMap (p y) (uJ.val w))) = a.fiberMap (p y) (uJ.val w) :=
-      DFunLike.congr_fun (Units.inv_mul uK) (a.fiberMap (p y) (uJ.val w))
-    rw [← hw, hK1, hm, map_zero]
-  · intro hv
-    obtain ⟨w, hw⟩ : uK⁻¹.val v ∈ LinearMap.range (a.fiberMap (p y)).toLinearMap :=
-      (h (p y)).symm ▸ (ContinuousLinearEquiv.unitsEquiv 𝕜 _ uL).bijective.1 (by simpa using hv)
-    refine ⟨uJ⁻¹.val w, ?_⟩
-    have hJ1 : uJ.val (uJ⁻¹.val w) = w := DFunLike.congr_fun (Units.mul_inv uJ) w
-    have hK1 : uK.val (uK⁻¹.val v) = v := DFunLike.congr_fun (Units.mul_inv uK) v
-    simp only [ContinuousLinearMap.coe_coe] at hw
-    rw [hJ1, hw, hK1]
+  let z := Function.surjInv hp.surjective (p y)
+  let g := hp.deckChange z y (p y)
+  have ha := (hp.automorphyHomEquiv J hJ K hK a).property.2 g z
+  have hb := (hp.automorphyHomEquiv K hK L hL b).property.2 g z
+  dsimp only [g, z] at ha hb
+  rw [hp.deckChange_surjInv_left_smul_surjInv y, hp.automorphyHomEquiv_apply_fiberMap] at ha hb
+  refine (LinearMap.exact_iff.mp (Function.Exact.of_ladder_linearEquiv_of_exact
+    (e₁ := (ContinuousLinearEquiv.unitsEquiv 𝕜 _ (J g z)).toLinearEquiv)
+    (e₂ := (ContinuousLinearEquiv.unitsEquiv 𝕜 _ (K g z)).toLinearEquiv)
+    (e₃ := (ContinuousLinearEquiv.unitsEquiv 𝕜 _ (L g z)).toLinearEquiv)
+    ?_ ?_ (LinearMap.exact_iff.mpr (h (p y)).symm))).symm
+  · exact congrArg ContinuousLinearMap.toLinearMap ha
+  · exact congrArg ContinuousLinearMap.toLinearMap hb
 
 end Exactness
 

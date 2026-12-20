@@ -61,10 +61,6 @@ private theorem automorphyContMDiffCore_eq {r : ℕ}
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk hK := by
   subst hJK; rfl
 
-instance : ContMDiffConstSMul 𝓘(ℂ) ω (Subgroup.zpowers q) ℂˣ :=
-    (isQuotientCoveringMap_quotientMk q).contMDiffConstSMul
-      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-
 /-- The holomorphic finite-rank vector bundle `V_B` on `ℂˣ ⧸ Subgroup.zpowers q` attached to `B`. -/
 @[expose]
 noncomputable def qBundle (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -392,13 +388,11 @@ private noncomputable def automorphyPullback_subgroupEq {S₁ S₂ : Subgroup �
   have := AutomorphyFactor.ext hJ; subst this; have := Subsingleton.elim hp₁ hp₂; subst this
   have hf_id : (f : ℂˣ ⧸ S₁ → ℂˣ ⧸ S₁) = id :=
     funext fun x ↦ by obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective x; exact hf z
-  refine ContMDiffFiniteRankBundleCore.constIso
-    (fun i ↦ by simp [VectorBundleCore.baseSet_at, hf_id,
-      hp₁.automorphyFiniteRankCore_localTriv_baseSet])
-    (FiniteRankBundleCore.rankCongr ℂ (by simp))
-    fun i j x _ _ ↦ by
-      refine FiniteRankBundleCore.rankCongr_comp_eq_comp_rankCongr_of_heq _ _ _ (by
-        simp only [FiniteRankBundleCore.coordChange_pullback, hf_id]; rfl)
+  have he : (⟨f, f.continuous⟩ : C(ℂˣ ⧸ S₁, ℂˣ ⧸ S₁)) = ContinuousMap.id _ :=
+    ContinuousMap.ext (congrFun hf_id)
+  refine eqToIso (ContMDiffFiniteRankBundleCore.ext ?_)
+  dsimp only
+  rw [he, FiniteRankBundleCore.pullback_id]
 
 /-- Replacing `q` by `q⁻¹` pulls back `V_B` to `V_{z ↦ (B (q⁻¹ * z))⁻¹}`. -/
 noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
