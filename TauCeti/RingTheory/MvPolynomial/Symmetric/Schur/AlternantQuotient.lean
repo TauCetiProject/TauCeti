@@ -77,7 +77,7 @@ theorem exists_alternant_eq_sum_zsmul_msymm_mul {lam : n.Partition} (hlam : lam.
     exact fun hdl ↦ absurd ((hβlam hdl).symm ▸ (strictAnti_betaNumber _ N).injective) hinj
   -- Sort the shifted exponents into the beta-numbers of a partition `ν`.
   have hsum : ∑ j, d j = n := by
-    rw [← Equiv.sum_comp e d, ← sum_fin_rowLen_ofPartition_of_card_le hlam]
+    rw [← Equiv.sum_comp e d, ← sum_fin_rowLen_ofPartition hlam]
     exact sum_congr rfl fun i _ ↦ congrFun hd i
   obtain ⟨ν, w, hνN, hβν⟩ := Nat.Partition.exists_betaNumber_eq_of_injective hsum hinj
   have hbeta : β ∘ w = fun j : Fin N ↦ (ofPartition ν).betaNumber N j :=

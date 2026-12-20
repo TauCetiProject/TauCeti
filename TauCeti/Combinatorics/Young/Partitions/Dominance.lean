@@ -21,7 +21,6 @@ prefix sums of vectors, such as those for largest subset sums and majorization, 
 
 ## Main results
 
-* `YoungDiagram.sum_fin_rowLen_ofPartition_of_card_le`: the first `N` rows hold all the cells.
 * `YoungDiagram.prefixSum_rowLen_ofPartition`: the prefix sums of the row lengths on `Fin N` are
   the partial sums of the sorted parts.
 * `Nat.Partition.dominates_iff_dominates_rowLen`: for partitions with at most `N` parts, `λ`
@@ -35,13 +34,6 @@ open Finset
 namespace YoungDiagram
 
 variable {n N : ℕ}
-
-/-- For a partition `ν` of `n` with at most `N` parts, the first `N` rows of its Young diagram
-have `n` cells in all. -/
-theorem sum_fin_rowLen_ofPartition_of_card_le {ν : n.Partition} (hν : ν.parts.card ≤ N) :
-    ∑ i : Fin N, (ofPartition ν).rowLen i = n := by
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ (ofPartition ν).rowLen i),
-    ← card_eq_sum_range_rowLen _ ((colLen_zero_ofPartition ν).trans_le hν), card_ofPartition]
 
 /-- For a partition `ν` with at most `N` parts, the prefix sums of the row lengths of its Young
 diagram on `Fin N` are the partial sums of its parts sorted in decreasing order. -/
@@ -70,8 +62,7 @@ theorem dominates_iff_dominates_rowLen {lam μ : n.Partition} (hlam : lam.parts.
     lam.Dominates μ ↔ TauCeti.Dominates (fun i : Fin N ↦ (ofPartition μ).rowLen i)
       fun i : Fin N ↦ (ofPartition lam).rowLen i := by
   rw [dominates_iff, TauCeti.dominates_iff_forall_prefixSum_le]
-  simp only [sum_fin_rowLen_ofPartition_of_card_le hlam,
-    sum_fin_rowLen_ofPartition_of_card_le hμ, prefixSum_rowLen_ofPartition hlam,
-    prefixSum_rowLen_ofPartition hμ, true_and]
+  simp only [sum_fin_rowLen_ofPartition hlam, sum_fin_rowLen_ofPartition hμ,
+    prefixSum_rowLen_ofPartition hlam, prefixSum_rowLen_ofPartition hμ, true_and]
 
 end Nat.Partition
