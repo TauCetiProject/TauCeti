@@ -51,8 +51,8 @@ intended throughout.
   `NontriviallyNormedField`, without completeness or separation assumptions.
 * `ContinuousLinearMap.IsFredholm.isInvertible_of_injective_of_index_eq_zero`: an injective
   Fredholm operator of index zero is invertible.
-* `ContinuousLinearMap.finrank_ker_eq_one_of_forall_eq_smul`: a Fredholm operator of index zero
-  that is not surjective, with kernel contained in a line, has a kernel of dimension one.
+* `ContinuousLinearMap.IsFredholm.finrank_ker_eq_one_of_forall_eq_smul`: a Fredholm operator of
+  index zero that is not surjective, with kernel contained in a line, has a kernel of dimension one.
 * `ContinuousLinearMap.index_comp`: the index of a composition of Fredholm operators is the sum
   of their indices.
 * `ContinuousLinearMap.isFredholm_iff_of_comp_eq`: operators conjugate under continuous linear
@@ -231,7 +231,7 @@ lemma IsFredholm.isInvertible_of_injective_of_index_eq_zero {T : E →L[𝕜] F}
 
 /-- **A one-dimensional kernel.** Let `T` be Fredholm of index `0` and not surjective, with kernel
 contained in the line spanned by `w₀`. Then the kernel of `T` has dimension one. -/
-theorem finrank_ker_eq_one_of_forall_eq_smul {T : E →L[𝕜] F} (hT : T.IsFredholm)
+theorem IsFredholm.finrank_ker_eq_one_of_forall_eq_smul {T : E →L[𝕜] F} (hT : T.IsFredholm)
     (hind : T.index = 0) {w₀ : E}
     (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[𝕜] F), ∃ y : 𝕜, v = y • w₀)
     (hs : ¬ Function.Surjective T) :

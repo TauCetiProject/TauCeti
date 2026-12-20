@@ -461,7 +461,7 @@ theorem torusTwistSign_eq_update_neg_of_crossing [DecidableEq (Λ →+ ZMod 2)] 
       (hμc.add_mul_sub hμc' (t₀ : ℂ)) p hp hp_top
     have hind := index_torusCauchyRiemannSobolevL_eq_zero A (hνc.add_mul_sub hνc' (t₀ : ℂ))
       (hμc.add_mul_sub hμc' (t₀ : ℂ)) hp hp_top
-    have hk := ContinuousLinearMap.finrank_ker_eq_one_of_forall_eq_smul hF hind hker
+    have hk := hF.finrank_ker_eq_one_of_forall_eq_smul hind hker
       fun hs ↦ hw₀ (LinearMap.mem_range.2 (hs _))
     rw [Function.update_self, torusTwistSign_eq_neg_one_pow_mul_of_crossing A hν hμ hν' hμ' hp
       hp_top c hc hνc hμc hνc' hμc' hνc_eq hμc_eq hνc'_eq hμc'_eq ht₀
