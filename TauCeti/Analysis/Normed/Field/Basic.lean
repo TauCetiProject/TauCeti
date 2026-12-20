@@ -38,9 +38,6 @@ which that Gauss norm equals `‖c‖`.
 A normed field whose norm takes every positive real value is densely normed
 (`DenselyNormedField.ofForallExistsNormEq`).
 
-In a ring with a multiplicative norm, `TauCeti.pow_eq_self_iff_of_norm_ne_one` says that
-`c ^ n = c` if and only if `n = 1`, for `c ≠ 0` with `‖c‖ ≠ 1`.
-
 Finally, `NormedField.iSup_eNorm_eq_top` records that the extended norms of a nontrivially normed
 field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
 ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
@@ -60,14 +57,6 @@ public section
 theorem TauCeti.norm_inv_lt_one_of_one_lt_norm {K : Type*} [NormedDivisionRing K]
     {j : K} (hj : 1 < ‖j‖) : ‖j⁻¹‖ < 1 := by
   simpa only [norm_inv] using inv_lt_one_of_one_lt₀ hj
-
-/-- In a ring with a multiplicative norm, a nonzero element `c` with `‖c‖ ≠ 1` satisfies
-`c ^ n = c` if and only if `n = 1`. -/
-theorem TauCeti.pow_eq_self_iff_of_norm_ne_one {K : Type*} [NormedRing K] [NormOneClass K]
-    [NormMulClass K] {c : K} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) {n : ℕ} : c ^ n = c ↔ n = 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, pow_one]⟩
-  have h' : ‖c‖ ^ n = ‖c‖ ^ 1 := by rw [pow_one, ← norm_pow, h]
-  exact (pow_right_inj₀ (norm_pos_iff.2 h0) h1).1 h'
 
 /-- A power of an element of norm at most one, divided by `a`, has norm at most `‖a⁻¹‖`. -/
 theorem TauCeti.norm_pow_div_le_norm_inv {K : Type*} [NormedDivisionRing K] {z : K}

@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.PowerSeries.Order
-import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Rescaling power series
@@ -34,10 +35,10 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 `q ≠ 1`, write `q = 1 + X ^ n W` with `n ≥ 1` and `W(0) ≠ 0`; the coefficient of `X ^ n` is
 `ω ^ n W(0)` on the left and `N W(0)` on the right.
 
-A series `f` satisfies the eigen-equation `f(c X) = c f(X)` exactly when `c ^ n = c` for each index
-`n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a normed field
-with `c ≠ 0` and `‖c‖ ≠ 1` only the index `n = 1` remains, so `f` is a multiple of `X`. Only
-natural exponents are covered, not fractional exponents.
+A series `f` satisfies the eigen-equation `f(c X) = a f(X)` exactly when `c ^ n = a` for each
+index `n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a normed
+field with `a = c`, `c ≠ 0` and `‖c‖ ≠ 1` only the index `n = 1` remains, so `f` is a multiple of
+`X`. Only natural exponents are covered, not fractional exponents.
 
 ## Main results
 
@@ -60,9 +61,9 @@ natural exponents are covered, not fractional exponents.
   cancel, a series `q` with `q(0) = 1` and `q(ω X) = q(X) ^ N` is `1` when `ω ^ n ≠ N` for every
   `n ≠ 0`.
 * `PowerSeries.rescale_eq_smul_iff`: over a commutative semiring in which nonzero elements
-  cancel, `f(c X) = c • f(X)` if and only if `c ^ n = c` whenever `coeff n f ≠ 0`.
-* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_iff`: over a commutative semiring
-  in which nonzero elements cancel, if `c ^ n = c` holds only for `n = 1`, then
+  cancel, `f(c X) = a • f(X)` if and only if `c ^ n = a` whenever `coeff n f ≠ 0`.
+* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp`: over a commutative
+  semiring in which nonzero elements cancel, if `c ^ n = c` holds only for `n = 1`, then
   `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`.
 * `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`: in a normed field, with `c ≠ 0` and `‖c‖ ≠ 1`,
   `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`, by
@@ -226,10 +227,10 @@ theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R
   exact hω n hn (h_coeff.resolve_right hW)
 
 /-- Over a commutative semiring in which nonzero elements cancel, rescaling the variable of `f`
-by `c` equals multiplying `f` by `c` if and only if `c ^ n = c` for each index `n` at which the
+by `c` equals multiplying `f` by `a` if and only if `c ^ n = a` for each index `n` at which the
 coefficient of `f` is nonzero. Only natural exponents occur. -/
-theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f : R⟦X⟧) (c : R) :
-    rescale c f = c • f ↔ ∀ n, coeff n f ≠ 0 → c ^ n = c := by
+theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f : R⟦X⟧)
+    (c a : R) : rescale c f = a • f ↔ ∀ n, coeff n f ≠ 0 → c ^ n = a := by
   rw [PowerSeries.ext_iff]
   refine forall_congr' fun n ↦ ?_
   simp only [coeff_rescale, coeff_smul, smul_eq_mul]
@@ -241,8 +242,8 @@ theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f 
 /-- Over a commutative semiring in which nonzero elements cancel, if `c ^ n = c` holds only for
 `n = 1`, then rescaling the variable of `f` by `c` equals multiplying `f` by `c` if and only if
 `f` is a multiple `a X` of `X`, namely with `a` the coefficient of `X`. -/
-theorem rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_iff {R : Type*} [CommSemiring R]
-    [IsCancelMulZero R] (f : R⟦X⟧) {c : R} (hc : ∀ n : ℕ, c ^ n = c ↔ n = 1) :
+theorem rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp {R : Type*} [CommSemiring R]
+    [IsCancelMulZero R] (f : R⟦X⟧) {c : R} (hc : ∀ n : ℕ, c ^ n = c → n = 1) :
     rescale c f = c • f ↔ f = C (coeff 1 f) * X := by
   rw [rescale_eq_smul_iff]
   constructor
@@ -253,20 +254,21 @@ theorem rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_iff {R : Type*} [CommSem
     · simp [hn]
     · have hf : coeff n f = 0 := by
         by_contra hne
-        exact hn ((hc n).1 (h n hne))
+        exact hn (hc n (h n hne))
       simp [hn, hf]
   · intro h n hn
     rw [h, coeff_C_mul, coeff_X] at hn
-    refine (hc n).2 ?_
-    by_contra hn1
-    exact hn (by simp [hn1])
+    have hn1 : n = 1 := by
+      by_contra hn1
+      exact hn (by simp [hn1])
+    rw [hn1, pow_one]
 
 /-- Over a normed field, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling the variable of `f` by `c` equals
 multiplying `f` by `c` if and only if `f` is a multiple `a X` of `X`, namely with `a` the
 coefficient of `X`. Only natural exponents occur. -/
 theorem rescale_eq_smul_iff_eq_C_mul_X {K : Type*} [NormedField K] (f : K⟦X⟧) {c : K}
     (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) : rescale c f = c • f ↔ f = C (coeff 1 f) * X :=
-  rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_iff f fun _ ↦
-    TauCeti.pow_eq_self_iff_of_norm_ne_one h0 h1
+  rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp f fun _ ↦
+    (TauCeti.pow_eq_self_iff_of_norm_ne_one h0 h1).1
 
 end PowerSeries
