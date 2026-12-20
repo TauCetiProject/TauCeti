@@ -198,20 +198,6 @@ end Table
 
 /-! ## Steinberg's relations under the special substitution -/
 
-private theorem pairing_b2RootIndex (ht : (B 2).Valid) (a b : Fin 8) :
-    ((B 2).simplyConnectedRootDatum ht).pairing (b2RootIndex a) (b2RootIndex b) =
-      b2Root a ⬝ᵥ b2Coroot b := by
-  -- Unfold the rank and number of roots to align the assembled and coordinate datum types.
-  simp +instances only [b2RootIndex_def, simplyConnectedRootDatum_B, rank, numRoots,
-    pairing_b2Index]
-
-private theorem chainBotCoeff_b2RootIndex_eq_zero (ht : (B 2).Valid) {a b : Fin 8}
-    (h : ∀ e, b2Root e ≠ b2Root b - b2Root a) :
-    ((B 2).simplyConnectedRootDatum ht).chainBotCoeff (b2RootIndex a) (b2RootIndex b) = 0 :=
-  RootPairing.chainBotCoeff_eq_zero_iff.2 (Or.inr (by
-    rw [root_b2RootIndex, root_b2RootIndex]
-    exact (mem_range_root_B_two_iff ht).not.2 (not_exists.2 h)))
-
 namespace ChevalleyDatum
 
 section Relators
@@ -260,7 +246,7 @@ private theorem commutatorElement_b2Image_eq_one {a b : Fin 8}
 
 /-- Steinberg's word `W_γ(s)`, with every letter `X_δ(u)` replaced by `x_{δ'}(u ^ q(δ))`, is
 Steinberg's element `n_{γ'}(s ^ q(γ))`. -/
-theorem lift_b2Special_steinbergWeylWord (γ : Fin (B 2).numRoots) (s : Aˣ) :
+private theorem lift_b2Special_steinbergWeylWord (γ : Fin (B 2).numRoots) (s : Aˣ) :
     FreeGroup.lift (fun p : Fin (B 2).numRoots × A => D.rootSubgroupPoints
         (b2SpecialRootPerm p.1) A (ofAdd (p.2 ^ b2SpecialRootExponent p.1)))
         (steinbergWeylWord ht γ s) =

@@ -70,16 +70,6 @@ theorem b2SpecialRootExponent_b2RootIndex (a : Fin 8) :
   rw [b2SpecialRootExponent_def, b2SpecialRootPerm_b2RootIndex, b2RootIndex_def]
   exact congrArg Int.toNat (b2SpecialIsogenyExponent_b2Index _)
 
-private theorem reflectionPerm_b2RootIndex_self (ht : (B 2).Valid) (a : Fin 8) :
-    ((B 2).simplyConnectedRootDatum ht).reflectionPerm (b2RootIndex a) (b2RootIndex a) =
-      b2RootIndex (a + 4) :=
-  ((B 2).simplyConnectedRootDatum ht).root.injective (by
-    rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, root_b2RootIndex,
-      root_b2RootIndex, b2Root_add_four]
-    -- Negation on both presentations of the rank-two lattice is pointwise.
-    ext i
-    rfl)
-
 /-- The special permutation is an involution. This is not a `simp` lemma: `simp` rewrites the
 index type `Fin (B 2).numRoots` with `TauCeti.DynkinType.numRoots_B`, so the left-hand side is not
 in normal form. -/

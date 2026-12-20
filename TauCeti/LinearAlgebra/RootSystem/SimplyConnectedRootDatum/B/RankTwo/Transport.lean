@@ -36,12 +36,40 @@ theorem root_b2RootIndex (ht : (B 2).Valid) (a : Fin 8) :
   -- Unfold rank and numRoots to align the assembled lattice and index types with the table.
   simp +instances only [b2RootIndex, simplyConnectedRootDatum_B, rank, numRoots, root_b2Index]
 
+/-- The pairing of assembled roots is the dot product of their root and coroot coordinates. -/
+theorem pairing_b2RootIndex (ht : (B 2).Valid) (a b : Fin 8) :
+    ((B 2).simplyConnectedRootDatum ht).pairing (b2RootIndex a) (b2RootIndex b) =
+      b2Root a ⬝ᵥ b2Coroot b := by
+  -- Unfold the rank and number of roots to align the assembled and coordinate datum types.
+  simp +instances only [b2RootIndex_def, simplyConnectedRootDatum_B, rank, numRoots,
+    pairing_b2Index]
+
+/-- Reflecting a tabulated root in itself advances its index by four, giving its negative. -/
+theorem reflectionPerm_b2RootIndex_self (ht : (B 2).Valid) (a : Fin 8) :
+    ((B 2).simplyConnectedRootDatum ht).reflectionPerm (b2RootIndex a) (b2RootIndex a) =
+      b2RootIndex (a + 4) :=
+  ((B 2).simplyConnectedRootDatum ht).root.injective (by
+    rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, root_b2RootIndex,
+      root_b2RootIndex, b2Root_add_four]
+    -- Negation on both presentations of the rank-two lattice is pointwise.
+    ext i
+    rfl)
+
 /-- Membership in the assembled root range can be checked on the eight-root table. -/
 theorem mem_range_root_B_two_iff (ht : (B 2).Valid) {v : Fin 2 → ℤ} :
     v ∈ Set.range ((B 2).simplyConnectedRootDatum ht).root ↔ ∃ e, b2Root e = v := by
   -- The dispatcher uses Fin (B 2).rank and Fin (B 2).numRoots; the table uses Fin 2 and Fin 8.
   simp +instances only [simplyConnectedRootDatum_B, rank, numRoots,
     range_root_typeBSimplyConnectedRootDatum_two, Set.mem_range]
+
+/-- A tabulated root with no preceding root has chain-bottom coefficient zero in the
+assembled datum. -/
+theorem chainBotCoeff_b2RootIndex_eq_zero (ht : (B 2).Valid) {a b : Fin 8}
+    (h : ∀ e, b2Root e ≠ b2Root b - b2Root a) :
+    ((B 2).simplyConnectedRootDatum ht).chainBotCoeff (b2RootIndex a) (b2RootIndex b) = 0 :=
+  RootPairing.chainBotCoeff_eq_zero_iff.2 (Or.inr (by
+    rw [root_b2RootIndex, root_b2RootIndex]
+    exact (mem_range_root_B_two_iff ht).not.2 (not_exists.2 h)))
 
 /-- A linear combination equation between assembled roots is an equation in the coordinate table. -/
 theorem root_b2RootIndex_eq_nsmul_add_nsmul_iff (ht : (B 2).Valid) (a b c : Fin 8) (m n : ℕ) :
