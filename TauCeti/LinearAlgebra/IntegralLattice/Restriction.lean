@@ -42,8 +42,6 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 
 * `TauCeti.IntegralLattice.integralForm_restrict_injective` embeds a nondegenerate restriction
   into its dual via the integral pairing.
-* `TauCeti.IntegralLattice.dualMap_inclusion_integralForm_restrict` identifies pairing on a
-  sublattice with restriction of the pairing on a larger lattice.
 * `TauCeti.IntegralLattice.restrict`: restriction in the submodule's own rational ambient space.
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.exists_ne_zero_smul_restrictMap_eq`: clearing denominators in the
@@ -376,14 +374,6 @@ theorem integralForm_restrict_injective
   obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
   rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
   exact LinearMap.congr_fun hxy t
-
-/-- Restricting the character of a vector from the larger lattice gives its character
-on the smaller lattice. -/
-theorem dualMap_inclusion_integralForm_restrict {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'} (hMS : M ≤ S) (u : M) :
-    (Submodule.inclusion hMS).dualMap
-      (E'.integralForm.restrict S (Submodule.inclusion hMS u)) =
-        E'.integralForm.restrict M u := (rfl)
 
 /-- Full restriction of a nondegenerate lattice is nondegenerate, since the form is unchanged. -/
 instance instIsNondegenerateRestrictFull (L : IntegralLattice V) [L.IsNondegenerate]

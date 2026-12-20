@@ -23,8 +23,9 @@ by `c(w) = ∑ i, i * (Dbar_i · w)`, the restriction map `E →ₗ[ℤ] R^*` gi
 and the map `b : R →ₗ[ℤ] R^*` given by `b(η)(κ) = -(κ · η)`.
 
 The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. When `L` is nondegenerate, the image of
-`Mbar^sat` under `c` is `(n / s)ℤ / nℤ`. When `L` is unimodular, `E → R^*` is surjective, the image
-of `E` under `c` is `sℤ / nℤ`, and `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
+`Mbar^sat` under `c` is `(n / s)ℤ / nℤ`. If `E` is also unimodular, `E → R^*` is surjective and
+the image of `E` under `c` is `sℤ / nℤ`.
+`w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)` of cardinality `n / s ^ 2`.
 
 ## References
@@ -255,10 +256,9 @@ theorem ker_dualProdWeightedPairing :
     C.isotropicQuotientSaturation_inf_ker_weightedPairing]
 
 
-/-- When `L` is unimodular, `E → R^*` is surjective. -/
-theorem negPairingOnOrthogonal_surjective (hL : L.IsUnimodular) :
+/-- When `E` is unimodular, `E → R^*` is surjective. -/
+theorem negPairingOnOrthogonal_surjective (hE : (E).IsUnimodular) :
     Function.Surjective C.negPairingOnOrthogonal := by
-  have hE : (E).IsUnimodular := L.isUnimodular_isotropicQuotient hL C.integralForm_nullClass_self
   have hsat : Module.IsTorsionFree ℤ (E ⧸ C.isotropicQuotientOrthogonal) :=
     by rw [C.isotropicQuotientOrthogonal_eq_orthogonal]; infer_instance
   intro f
@@ -305,11 +305,10 @@ theorem weightedPairing_eq_comp_dualMap :
   -- is definitionally the cycle subtype. Thus both characters evaluate on the same vector.
   exact LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing (LinearMap.ext fun _ ↦ rfl)
 
-/-- When `L` is unimodular, the image of `E` under `weightedPairing` has cardinality `n / s`. -/
-theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
+/-- For nondegenerate `L` and unimodular `E`, the image has cardinality `n / s`. -/
+theorem natCard_range_weightedPairing [L.IsNondegenerate]
+    (hE : (E).IsUnimodular) :
     Nat.card (LinearMap.range C.weightedPairing) = n / C.saturationIndex := by
-  have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  have hE : (E).IsUnimodular := L.isUnimodular_isotropicQuotient hL C.integralForm_nullClass_self
   have hcard := natCard_range_comp_dualMap E
     C.isotropicQuotientCycle_le_isotropicQuotientSaturation
     (fun s ↦ (C.mem_isotropicQuotientSaturation_iff s).mp)
@@ -329,19 +328,21 @@ theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
   refine Eq.trans ?_ (congrArg (· / C.saturationIndex) hk.symm)
   rw [sq, mul_assoc, Nat.mul_div_cancel_left _ C.saturationIndex_pos, mul_comm]
 
-/-- When `L` is unimodular, the image of `E` under `weightedPairing` is `sℤ / nℤ`. -/
-theorem range_weightedPairing_toAddSubgroup_eq_zmultiples (hL : L.IsUnimodular) :
+/-- For nondegenerate `L` and unimodular `E`, the image is `sℤ / nℤ`. -/
+theorem range_weightedPairing_toAddSubgroup_eq_zmultiples [L.IsNondegenerate]
+    (hE : (E).IsUnimodular) :
     (LinearMap.range C.weightedPairing).toAddSubgroup =
       AddSubgroup.zmultiples ((C.saturationIndex : ℕ) : ZMod n) := by
   have h := AddSubgroup.eq_zmultiples_of_natCard_zmod
     (LinearMap.range C.weightedPairing).toAddSubgroup
-    (C.natCard_range_weightedPairing hL)
+    (C.natCard_range_weightedPairing hE)
   rw [Nat.div_div_self C.saturationIndex_dvd (NeZero.ne n)] at h
   exact h
 
-/-- When `L` is unimodular, the homomorphism `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
+/-- If the negative pairing is surjective, the map `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)`. -/
-noncomputable def dualModNegToDualEquiv (hL : L.IsUnimodular) :
+noncomputable def dualModNegToDualEquiv
+    (hs : Function.Surjective C.negPairingOnOrthogonal) :
     (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) ≃ₗ[ℤ]
       (LinearMap.range C.weightedPairing ⧸
         (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
@@ -352,7 +353,7 @@ noncomputable def dualModNegToDualEquiv (hL : L.IsUnimodular) :
       (LinearMap.range C.weightedPairing)).mkQ.comp C.weightedPairing.rangeRestrict)
     (by
       intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
-      obtain ⟨w, rfl⟩ := C.negPairingOnOrthogonal_surjective hL f; exact ⟨w, rfl⟩)
+      obtain ⟨w, rfl⟩ := hs f; exact ⟨w, rfl⟩)
     (by
       intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
       obtain ⟨w, rfl⟩ := LinearMap.surjective_rangeRestrict C.weightedPairing f; exact ⟨w, rfl⟩)
@@ -367,17 +368,18 @@ noncomputable def dualModNegToDualEquiv (hL : L.IsUnimodular) :
 
 /-- For `w ∈ E`, `dualModNegToDualEquiv` sends the class of `-(w · -)|_R` to the class of
 `c(w)`. -/
-theorem dualModNegToDualEquiv_mk (hL : L.IsUnimodular) (w : E) :
-    C.dualModNegToDualEquiv hL (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
+theorem dualModNegToDualEquiv_mk
+    (hs : Function.Surjective C.negPairingOnOrthogonal) (w : E) :
+    C.dualModNegToDualEquiv hs (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
       Submodule.Quotient.mk ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ := by
   exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ w
 
-/-- When `L` is unimodular, `[R^* : b(R)] = n / s ^ 2`. -/
-theorem natCard_dual_quotient_range_negToDual (hL : L.IsUnimodular) :
+/-- For nondegenerate `L` and unimodular `E`, `[R^* : b(R)] = n / s ^ 2`. -/
+theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
+    (hE : (E).IsUnimodular) :
     Nat.card (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) =
       n / C.saturationIndex ^ 2 := by
-  have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  rw [Nat.card_congr (C.dualModNegToDualEquiv hL).toEquiv]
+  rw [Nat.card_congr (C.dualModNegToDualEquiv (C.negPairingOnOrthogonal_surjective hE)).toEquiv]
   have hle : C.isotropicQuotientSaturation.map C.weightedPairing ≤
       LinearMap.range C.weightedPairing := fun _ ⟨w, _, hw⟩ ↦ ⟨w, hw⟩
   have hcard_mul := Submodule.card_eq_card_quotient_mul_card
@@ -390,7 +392,7 @@ theorem natCard_dual_quotient_range_negToDual (hL : L.IsUnimodular) :
   have hmul : Nat.card (LinearMap.range C.weightedPairing ⧸
         (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
           (LinearMap.range C.weightedPairing)) * C.saturationIndex = n / C.saturationIndex := by
-    rw [C.natCard_range_weightedPairing hL, hsub_card, mul_comm] at hcard_mul
+    rw [C.natCard_range_weightedPairing hE, hsub_card, mul_comm] at hcard_mul
     exact hcard_mul.symm
   rw [sq, ← Nat.div_div_eq_div_mul, ← hmul, Nat.mul_div_cancel _ C.saturationIndex_pos]
 

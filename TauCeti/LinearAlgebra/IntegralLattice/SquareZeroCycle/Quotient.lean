@@ -88,15 +88,13 @@ theorem isotropicQuotientComp_def (i : ZMod n) :
 theorem integralForm_isotropicQuotientComp_sum (a : ZMod n → ℤ) (j : ZMod n) :
     (E).integralForm (C.isotropicQuotientComp j) (∑ k, a k • C.isotropicQuotientComp k) =
       a (j - 1) - 2 * a j + a (j + 1) := by
+  apply Int.cast_injective (α := ℚ)
   rw [map_sum]
-  simp only [map_zsmul, smul_eq_mul, C.integralForm_isotropicQuotientComp, C.integralForm_comp]
-  have hterm (k : ZMod n) :
-      a k * (-2 * (if j = k then 1 else 0) + (if k = j + 1 then 1 else 0) +
-        (if k = j - 1 then 1 else 0)) =
-      (if j = k then -2 * a k else 0) + (if k = j + 1 then a k else 0) +
-        (if k = j - 1 then a k else 0) := by split_ifs <;> ring
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte]
+  simp only [map_zsmul, C.integralForm_isotropicQuotientComp, smul_eq_mul]
+  push_cast
+  have h := C.form_comp_sum_smul_comp (fun i ↦ (a i : ℚ)) j
+  simp only [map_sum, map_smul, smul_eq_mul, ← L.integralForm_cast] at h
+  rw [h]
   ring
 
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/

@@ -32,6 +32,44 @@ open Module
 
 namespace LinearMap.BilinForm
 
+section Restriction
+
+variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+  (B : LinearMap.BilinForm R A) {M S : Submodule R A}
+
+/-- Restriction of the character of a vector agrees with the smaller pairing. -/
+theorem dualMap_inclusion_restrict (hMS : M ≤ S) (u : M) :
+    (Submodule.inclusion hMS).dualMap (B.restrict S (Submodule.inclusion hMS u)) =
+      B.restrict M u := (rfl)
+
+/-- The pairing identifies a submodule index with the corresponding dual image index. -/
+theorem natCard_range_restrict_quotient_comap
+    (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap)
+    (hB : Function.Injective (B.restrict S)) :
+    Nat.card (_root_.Quotient (Submodule.quotientRel (R := R) (M := ↥(B.restrict S).range)
+      (((LinearMap.range (B.restrict M)).comap
+        (Submodule.inclusion hMS).dualMap).submoduleOf
+        (LinearMap.range (B.restrict S))))) =
+      Nat.card (S ⧸ M.submoduleOf S) := by
+  let g := (B.restrict S).rangeRestrict
+  have hginj : Function.Injective g := fun _ _ hxy ↦
+    hB (congrArg Subtype.val hxy)
+  let eg := LinearEquiv.ofBijective g ⟨hginj, LinearMap.surjective_rangeRestrict _⟩
+  have hmap : (M.submoduleOf S).map eg.toLinearMap =
+      ((LinearMap.range (B.restrict M)).comap
+        (Submodule.inclusion hMS).dualMap).submoduleOf
+        (LinearMap.range (B.restrict S)) := by
+    ext ⟨f, hf⟩; simp only [Submodule.mem_map, Submodule.mem_submoduleOf, Submodule.mem_comap]
+    refine ⟨fun ⟨x, hxM, hxf⟩ ↦ ⟨⟨x.val, hxM⟩, LinearMap.ext fun y ↦
+      LinearMap.congr_fun (congrArg Subtype.val hxf) (Submodule.inclusion hMS y)⟩, ?_⟩
+    rintro ⟨⟨u, huM⟩, hu⟩
+    refine ⟨⟨u, hMS huM⟩, huM, Subtype.ext (hinj ?_)⟩
+    exact (B.dualMap_inclusion_restrict hMS ⟨u, huM⟩).trans hu
+  exact (Nat.card_congr
+    (Submodule.Quotient.equiv (M.submoduleOf S) _ eg hmap).toEquiv).symm
+
+end Restriction
+
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] (B : LinearMap.BilinForm ℚ V)
   (hB : B.Nondegenerate) (N : Submodule ℤ V) [N.IsFullLattice ℚ]
 

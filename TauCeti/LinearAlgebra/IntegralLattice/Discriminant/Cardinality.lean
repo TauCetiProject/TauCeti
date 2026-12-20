@@ -40,9 +40,6 @@ of `M`.
 
 ## Main results
 
-* `TauCeti.IntegralLattice.natCard_range_integralForm_quotient_comap`: the pairing
-  identifies the index of the preimage of the smaller pairing range in the larger range
-  with the sublattice index.
 * `TauCeti.IntegralLattice.natCard_range_comp_dualMap`: for such a homomorphism the
   restricted image has order `disc(S) · [S : M]`.
 
@@ -275,32 +272,6 @@ theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGr
   rw [← Nat.card_congr (Submodule.Quotient.equiv _ _ e.dualMap hm).toEquiv,
     natCard_dual_quotient_range_integralForm]
 
-/-- The pairing identifies a sublattice index with the corresponding dual image index. -/
-theorem natCard_range_integralForm_quotient_comap {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'}
-    (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap)
-    [(E'.restrict S).IsNondegenerate] :
-    Nat.card (LinearMap.range (E'.integralForm.restrict S) ⧸
-      ((LinearMap.range (E'.integralForm.restrict M)).comap
-        (Submodule.inclusion hMS).dualMap).submoduleOf
-        (LinearMap.range (E'.integralForm.restrict S))) =
-      Nat.card (S ⧸ M.submoduleOf S) := by
-  let g := (E'.integralForm.restrict S).rangeRestrict
-  have hginj : Function.Injective g := fun _ _ hxy ↦
-    E'.integralForm_restrict_injective S (congrArg Subtype.val hxy)
-  let eg := LinearEquiv.ofBijective g ⟨hginj, LinearMap.surjective_rangeRestrict _⟩
-  have hmap : (M.submoduleOf S).map eg.toLinearMap =
-      ((LinearMap.range (E'.integralForm.restrict M)).comap
-        (Submodule.inclusion hMS).dualMap).submoduleOf
-        (LinearMap.range (E'.integralForm.restrict S)) := by
-    ext ⟨f, hf⟩; simp only [Submodule.mem_map, Submodule.mem_submoduleOf, Submodule.mem_comap]
-    refine ⟨fun ⟨x, hxM, hxf⟩ ↦ ⟨⟨x.val, hxM⟩, LinearMap.ext fun y ↦
-      LinearMap.congr_fun (congrArg Subtype.val hxf) (Submodule.inclusion hMS y)⟩, ?_⟩
-    rintro ⟨⟨u, huM⟩, hu⟩
-    refine ⟨⟨u, hMS huM⟩, huM, Subtype.ext (hinj ?_)⟩
-    exact (dualMap_inclusion_integralForm_restrict E' hMS ⟨u, huM⟩).trans hu
-  exact (Nat.card_congr (Submodule.Quotient.equiv _ _ eg hmap).toEquiv).symm
-
 /-- For a homomorphism `dw : M^* → G` with kernel the pairing image of `M`, the image of `E'`
 has order `disc(S) · [S : M]` when `S / M` is torsion and the pairing
 `E' → S^*` is surjective. -/
@@ -327,7 +298,7 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     intro f hf
     obtain ⟨⟨u, huM⟩, hu⟩ := hf
     exact ⟨⟨u, hMS huM⟩,
-      hinj ((dualMap_inclusion_integralForm_restrict E' hMS ⟨u, huM⟩).trans hu)⟩
+      hinj ((E'.integralForm.dualMap_inclusion_restrict hMS ⟨u, huM⟩).trans hu)⟩
   have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) =
       LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
         (E'.integralForm.compl₂ S.subtype))) := by
@@ -344,7 +315,9 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   refine (congrArg (· * _) (natCard_dual_quotient_range_integralForm_restrict E' S)).trans ?_
   by_cases h : (E'.restrict S).form.Nondegenerate
   · have : (E'.restrict S).IsNondegenerate := ⟨h⟩
-    exact congrArg (_ * ·) (natCard_range_integralForm_quotient_comap E' hMS hinj)
+    exact congrArg (_ * ·)
+      (E'.integralForm.natCard_range_restrict_quotient_comap hMS hinj
+        (E'.integralForm_restrict_injective S))
   · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr h, zero_mul, zero_mul]
 
 end TauCeti.IntegralLattice
