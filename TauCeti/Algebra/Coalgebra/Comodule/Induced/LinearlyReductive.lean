@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Mono
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
-public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Injective
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 
 /-!
@@ -54,18 +53,15 @@ open TauCeti TauCeti.ComoduleCat TauCeti.Comodule.Cohomology
 
 namespace CoalgHom
 
-/-- Induction preserves injectives by adjunction to corestriction. -/
-theorem injective_inducedFunctor_obj {R : Type u} [CommRing R]
-    {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
-    {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
-    (f : C →ₗc[R] D) (V : ComoduleCat.{u, w, max v y} R D) [Injective V] :
-    Injective ((inducedFunctor f).obj V) :=
-  Injective.injective_of_adjoint (inducedAdjunction f) V
+local instance flatOverField {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] :
+    Module.Flat k C := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  exact Module.Flat.of_projective
 
 section Induced
 
 variable {k : Type u} [Field k]
-variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C] [Module.Flat k C]
+variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 variable {D : Type w} [AddCommMonoid D] [Module k D] [Coalgebra k D] (f : C →ₗc[k] D)
 
 /-- Induction from a linearly reductive group preserves epimorphisms. -/
@@ -87,7 +83,7 @@ theorem injective_inducedFunctor_obj_of_isLinearlyReductive
 
 end Induced
 
-variable {k : Type u} [Field k] {C : Type v} [Semiring C] [Bialgebra k C] [Module.Flat k C]
+variable {k : Type u} [Field k] {C : Type v} [Semiring C] [Bialgebra k C]
 variable {D : Type w} [AddCommMonoid D] [Module k D] [Coalgebra k D] (f : C →ₗc[k] D)
 
 /-- **Modules induced from a linearly reductive group are acyclic.** -/

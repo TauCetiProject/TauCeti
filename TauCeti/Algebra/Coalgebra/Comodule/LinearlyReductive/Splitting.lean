@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -36,8 +35,9 @@ variable {k : Type su} [CommRing k] {D : Type sw} [AddCommMonoid D] [Module k D]
 theorem isSplitMono_of_isCompletelyReducible {M N : ComoduleCat.{su, sw, sy} k D}
     (hM : Comodule.IsCompletelyReducible k D M) (i : N ⟶ M) [Mono i] : IsSplitMono i := by
   let : AddCommGroup D := Module.addCommMonoidToAddCommGroup k
-  have hi : Function.Injective i :=
-    (ModuleCat.mono_iff_injective _).1 ((forget₂ _ (ModuleCat.{sy} k)).map_mono i)
+  have hi := (ModuleCat.mono_iff_injective _).mp ((forget₂ _ (ModuleCat.{sy} k)).map_mono i)
+  change Function.Injective ((forget₂ _ (ModuleCat k)).map i).hom at hi
+  rw [forget₂_moduleCat_map] at hi
   obtain ⟨P, hP⟩ := Comodule.isCompletelyReducible_iff_forall_exists_hom.mp hM
     (Comodule.Hom.range (ComoduleCat.hom k D i))
   let r : M ⟶ N := ofHom (R := k) (C := D)
@@ -49,12 +49,19 @@ theorem isSplitMono_of_isCompletelyReducible {M N : ComoduleCat.{su, sw, sy} k D
   exact (Comodule.Hom.codRestrictOfInjective_comp_apply P (ComoduleCat.hom k D i) hi _ (i n)).trans
     (hP.map_id (i n) (Comodule.Hom.mem_range_self (ComoduleCat.hom k D i) n))
 
+/-- An epimorphism from a completely reducible comodule has a section. -/
+theorem isSplitEpi_of_isCompletelyReducible {V W : ComoduleCat.{su, sw, sy} k D}
+    (hV : Comodule.IsCompletelyReducible k D V) (g : V ⟶ W) [Epi g] : IsSplitEpi g := by
+  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup k
+  exact (TauCeti.kernelSequence_shortExact g).isSplitMono_f_iff_isSplitEpi_g.mp
+    (isSplitMono_of_isCompletelyReducible hV (kernel.ι g))
+
 end Split
 
 section LinearlyReductive
 
 variable {k : Type su} [Field k] {D : Type sw} [AddCommMonoid D] [Module k D]
-  [Coalgebra k D] [Module.Flat k D]
+  [Coalgebra k D]
 
 /-- Every comodule over a linearly reductive coalgebra is injective. -/
 theorem injective_of_isLinearlyReductive (hD : Coalgebra.IsLinearlyReductive.{su, sw, su} k D)
@@ -67,8 +74,7 @@ theorem injective_of_isLinearlyReductive (hD : Coalgebra.IsLinearlyReductive.{su
 theorem isSplitEpi_of_isLinearlyReductive (hD : Coalgebra.IsLinearlyReductive.{su, sw, su} k D)
     {V W : ComoduleCat.{su, sw, sy} k D} (g : V ⟶ W) [Epi g] : IsSplitEpi g := by
   let : AddCommGroup D := Module.addCommMonoidToAddCommGroup k
-  exact (TauCeti.kernelSequence_shortExact g).isSplitMono_f_iff_isSplitEpi_g.mp
-    (isSplitMono_of_isCompletelyReducible hD.isCompletelyReducible (kernel.ι g))
+  exact isSplitEpi_of_isCompletelyReducible hD.isCompletelyReducible g
 
 end LinearlyReductive
 

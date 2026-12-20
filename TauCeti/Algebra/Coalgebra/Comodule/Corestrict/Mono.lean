@@ -27,7 +27,13 @@ variable {R : Type a} [CommRing R] {C : Type b} [AddCommMonoid C] [Module R C]
 
 /-- Corestriction along a coalgebra map from a flat coalgebra preserves monomorphisms. -/
 instance (f : C →ₗc[R] D) : (corestrict.{a, b, c, d} f).PreservesMonomorphisms where
-  preserves g _ := (forget₂ _ (ModuleCat.{d} R)).mono_of_mono_map
-    ((forget₂ _ (ModuleCat.{d} R)).map_mono g)
+  preserves g _ := by
+    apply (forget₂ _ (ModuleCat.{d} R)).mono_of_mono_map
+    have hg := (ModuleCat.mono_iff_injective _).mp ((forget₂ _ (ModuleCat.{d} R)).map_mono g)
+    rw [ModuleCat.mono_iff_injective]
+    change Function.Injective ((forget₂ _ (ModuleCat R)).map ((corestrict f).map g)).hom
+    rw [forget₂_moduleCat_map, corestrict_map_toLinearMap]
+    change Function.Injective ((forget₂ _ (ModuleCat R)).map g).hom at hg
+    rwa [forget₂_moduleCat_map] at hg
 
 end TauCeti.ComoduleCat
