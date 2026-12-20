@@ -357,19 +357,12 @@ section Comparison
 
 variable {r : ℕ} {a b : ℝ} {f : ℝ → F}
 
-/-- A difference with a step `0 < h ≤ t`, on any set, is bounded by the modulus on `ℝ` at `t`. -/
-private theorem eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness (g : ℝ → F) {h t : ℝ}
-    (hh : h ∈ Ioc 0 t) (s : Set ℝ) :
-    eLpNorm (Δ_[h]^[r] g) p (volume.restrict s) ≤ volume.modulusOfSmoothness p r g t :=
-  (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-    (Measure.eLpNorm_fwdDiff_iter_le_modulusOfSmoothness
-      ((Real.norm_of_nonneg hh.1.le).trans_le hh.2))
-
 /-- The modulus on `[a, b]` is bounded by the modulus of `f` on `ℝ`:
 `ω_r(f, t)_{p,[a,b]} ≤ ω_r(f, t)_p`. -/
 theorem intervalModulus_le_modulusOfSmoothness (t : ℝ) :
     intervalModulus p r a b f t ≤ volume.modulusOfSmoothness p r f t :=
-  intervalModulus_le_iff.2 fun _ hh ↦ eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness f hh _
+  intervalModulus_le_iff.2 fun _ hh ↦ Measure.eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness
+    ((Real.norm_of_nonneg hh.1.le).trans_le hh.2) _
 
 /-- The modulus on `[a, b]` is bounded by the modulus on `ℝ` of the extension of `f` by zero
 outside `[a, b]`: `ω_r(f, t)_{p,[a,b]} ≤ ω_r(1_{[a,b]} f, t)_p`. -/
@@ -387,7 +380,8 @@ theorem intervalModulus_le_modulusOfSmoothness_indicator (t : ℝ) :
     rw [nsmul_eq_mul]
     constructor <;> nlinarith [hx.1, hx.2, hh.1]
   rw [eLpNorm_congr_ae heq]
-  exact eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness _ hh _
+  exact Measure.eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness
+    ((Real.norm_of_nonneg hh.1.le).trans_le hh.2) _
 
 /-- **The modulus tends to zero**: for `p < ∞`, `f ∈ Lᵖ[a, b]` and an order `r ≠ 0`,
 `ω_r(f, t)_{p,[a,b]} → 0` as `t → 0`. -/
