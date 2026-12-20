@@ -5,29 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Submonoid.BigOperators
-public import Mathlib.Algebra.Group.Submonoid.Operations
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
 public import Mathlib.Data.Rat.Defs
 
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Group.Submonoid.Operations
 import Mathlib.Algebra.Ring.Rat
 import Mathlib.Data.Int.Cast.Lemmas
+import TauCeti.Algebra.Group.Submonoid.BigOperators
 
 /-!
-# Sums of multisets whose multiples by the multiplicities lie in a submonoid
+# Integrality of sums of multisets of rationals
 
-If `a ^ s.count a` lies in a submonoid `S` for each `a ∈ s`, then the product of the multiset `s`
-lies in `S`. In additive form, if `s.count a • a` lies in an additive submonoid `S` for each `a ∈
-s`, then the sum of `s` lies in `S`. For multisets of rationals and the submonoid of integers, this
-says that `s.sum` is an integer when each `s.count q * q` is. The hypothesis cannot be dropped: the
-multiset `{1/2}` has sum `1/2`, whereas `{1/2, 1/2}` has sum `1`. Such multisets occur as the slope
-multisets of isocrystals, where the sum of the slopes is the degree.
+For a multiset `s` of rationals, `s.sum` is an integer when `s.count q * q` is an integer for each
+`q ∈ s`. The hypothesis cannot be dropped: the multiset `{1/2}` has sum `1/2`, whereas `{1/2, 1/2}`
+has sum `1`. Such multisets occur as the slope multisets of isocrystals, where the sum of the slopes
+is the degree.
 
 ## Main results
 
-* `SubmonoidClass.multiset_prod_mem_of_count_pow_mem`: if `a ^ s.count a ∈ S` for every `a ∈ s`,
-  then `s.prod ∈ S`. The additive form is
-  `AddSubmonoidClass.multiset_sum_mem_of_count_nsmul_mem`.
 * `Multiset.exists_sum_eq_intCast_of_count_mul_eq_intCast`: for a multiset `s` of rationals, if
   each `s.count q * q` is an integer, then `s.sum` is an integer.
 
@@ -39,19 +34,6 @@ multisets of isocrystals, where the sum of the slopes is the degree.
 -/
 
 public section
-
-open Multiset
-
-/-- **The product of a multiset lies in a submonoid** if each power `a ^ s.count a` of an element
-of `s` by its multiplicity does. -/
-@[to_additive
-/-- **The sum of a multiset lies in an additive submonoid** if each multiple `s.count a • a`
-of an element of `s` by its multiplicity does. -/]
-theorem SubmonoidClass.multiset_prod_mem_of_count_pow_mem {B M : Type*} [CommMonoid M]
-    [DecidableEq M] [SetLike B M] [SubmonoidClass B M] {S : B} (s : Multiset M)
-    (h : ∀ a ∈ s, a ^ s.count a ∈ S) : s.prod ∈ S := by
-  rw [Finset.prod_multiset_count]
-  exact prod_mem fun a ha => h a (Multiset.mem_toFinset.mp ha)
 
 namespace Multiset
 
@@ -66,5 +48,3 @@ theorem exists_sum_eq_intCast_of_count_mul_eq_intCast (s : Multiset ℚ)
   exact ⟨z, hz.symm⟩
 
 end Multiset
-
-end
