@@ -179,6 +179,7 @@ variable {W : B → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
   [VectorBundle ℝ FV W]
 
 /-- Fibre scaling by `s` carries the graph of a section to the graph of its multiple by `s`. -/
+@[simp]
 theorem vectorBundleFiberSMul_comp_toContMDiffMap (s : ℝ) (σ : Cₛ^n⟮IB; FV, W⟯) :
     (vectorBundleFiberSMul s).comp σ.toContMDiffMap = (s • σ).toContMDiffMap :=
   ContMDiffMap.ext fun x ↦ by
