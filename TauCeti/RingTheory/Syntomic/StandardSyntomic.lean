@@ -152,14 +152,11 @@ theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_rin
     norm_cast at hheight
     omega
   have : _root_.Algebra.FinitePresentation k B := P.finitePresentation_of_isFinite
-  refine P.isStandardSyntomicOfRelativeDimension (by
+  refine P.isStandardSyntomicOfRelativeDimension_of_fiber_le (by
     rw [_root_.Algebra.Presentation.dimension] at hPdim
     omega) fun p _ _ ↦ ?_
   rw [ringKrullDim_tensorProduct_field_of_finiteType]
-  refine le_antisymm hdim ?_
-  have h₁ := P.dimension_le_height_of_isMaximal m
-  rw [hPdim] at h₁
-  exact (WithBot.coe_le_coe.mpr h₁).trans Ideal.height_le_ringKrullDim_of_isPrime
+  exact hdim
 
 namespace IsStandardSyntomicOfRelativeDimension
 
