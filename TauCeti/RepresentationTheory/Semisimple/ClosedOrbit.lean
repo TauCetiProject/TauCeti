@@ -103,6 +103,7 @@ theorem mem_conjugationOrbit {x : G × ι × ι → k} :
   Iff.rfl
 
 /-- A representation is in its own conjugation orbit. -/
+@[simp]
 theorem familyCoordinates_mem_conjugationOrbit :
     b.familyCoordinates ρ ∈ ρ.conjugationOrbit b :=
   ⟨.refl k V, congrArg b.familyCoordinates <| funext fun g ↦ LinearMap.ext fun v ↦ by
@@ -112,6 +113,7 @@ variable {ρ σ}
 
 /-- A representation on `V` lies in the conjugation orbit of `ρ` exactly when it is equivalent
 to `ρ`. -/
+@[simp]
 theorem familyCoordinates_mem_conjugationOrbit_iff :
     b.familyCoordinates σ ∈ ρ.conjugationOrbit b ↔ Nonempty (ρ.Equiv σ) := by
   refine ⟨fun ⟨e, he⟩ ↦ ⟨.mk e fun g ↦ ?_⟩, fun ⟨e⟩ ↦ ⟨e.toLinearEquiv, ?_⟩⟩
