@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -46,8 +47,7 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
   along `R → R ⧸ J`; `congruenceCotangentHom_surjective_of_formallySmooth` supplies the lifting
   for formally smooth `H` and `J`-adically complete `R`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, the isomorphism
-  `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`, so that `G(R)_I` is abelian
-  (`TauCeti.HopfAlgebra.isMulCommutative_congruenceSubgroup`).
+  `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`.
 * `TauCeti.HopfAlgebra.congruenceQuotientEquiv`: the resulting isomorphism
   `G(R)_I / G(R)_J ≃* Hom_k(ker ε / (ker ε)², I / J)`.
 * `TauCeti.HopfAlgebra.natCard_quotient_congruenceSubgroup_pow_succ`: over a complete discrete
@@ -69,50 +69,6 @@ open Coalgebra WithConv IsLocalRing TauCeti.Bialgebra
 namespace TauCeti
 
 namespace HopfAlgebra
-
-section MulApply
-
-variable {k H R : Type*} [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H]
-  [CommRing R] [Algebra k R] {I : Ideal R}
-
-/-- Convolving two points of `G(R)_I` adds their displacements from the identity, up to an error
-in `I * I`. -/
-private theorem mul_apply_sub_mem {x y : WithConv (H →ₐ[k] R)}
-    (hx : x ∈ congruenceSubgroup k H I) (hy : y ∈ congruenceSubgroup k H I) (h : H) :
-    (x * y).ofConv h - (x.ofConv h + y.ofConv h - algebraMap k R (counit h)) ∈ I * I := by
-  -- Write `x = 1 + D` and `y = 1 + D'` in the convolution algebra of linear maps.
-  set D : WithConv (H →ₗ[k] R) := toConv x.ofConv.toLinearMap - 1 with hD_def
-  set D' : WithConv (H →ₗ[k] R) := toConv y.ofConv.toLinearMap - 1 with hD'_def
-  have hD : ∀ h, D h ∈ I := fun h ↦ by simpa [hD_def] using mem_congruenceSubgroup_iff.1 hx h
-  have hD' : ∀ h, D' h ∈ I := fun h ↦ by simpa [hD'_def] using mem_congruenceSubgroup_iff.1 hy h
-  have hxD : toConv x.ofConv.toLinearMap = D + 1 := by simp [hD_def]
-  have hyD : toConv y.ofConv.toLinearMap = D' + 1 := by simp [hD'_def]
-  have hprod : toConv (x * y).ofConv.toLinearMap = D * D' + D + D' + 1 := by
-    rw [AlgHom.toLinearMap_convMul, hxD, hyD]
-    noncomm_ring
-  have hval := congrArg (fun f : WithConv (H →ₗ[k] R) ↦ f h) hprod
-  simp only [AlgHom.toLinearMap_apply, ofConv_add, LinearMap.add_apply,
-    LinearMap.convOne_apply] at hval
-  have hDh : D h = x.ofConv h - algebraMap k R (counit h) := by simp [hD_def]
-  have hD'h : D' h = y.ofConv h - algebraMap k R (counit h) := by simp [hD'_def]
-  -- The convolution bound lands in the product of `I` with itself as `k`-submodules.
-  have hmem := LinearMap.convMul_apply_mem_mul (M := I.restrictScalars k)
-    (N := I.restrictScalars k) hD hD' h
-  rw [← Ideal.restrictScalars_mul, Submodule.restrictScalars_mem] at hmem
-  convert hmem using 1
-  rw [hval, hDh, hD'h]
-  ring
-
-/-- For `I * I = ⊥`, the kernel of `G(R) → G(R ⧸ I)` is abelian. -/
-theorem isMulCommutative_congruenceSubgroup (hI : I * I ≤ ⊥) :
-    IsMulCommutative (congruenceSubgroup k H I) := by
-  refine ⟨⟨fun x y ↦ Subtype.ext (WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_))⟩⟩
-  have hxy := hI (mul_apply_sub_mem x.property y.property h)
-  have hyx := hI (mul_apply_sub_mem y.property x.property h)
-  rw [Ideal.mem_bot, sub_eq_zero] at hxy hyx
-  exact hxy.trans ((congrArg (· - _) (add_comm _ _)).trans hyx.symm)
-
-end MulApply
 
 variable {k H R : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
   [CommRing R] [Algebra k R] {I J : Ideal R}

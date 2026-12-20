@@ -89,8 +89,6 @@ Left scalar multiplication on a residue class is multiplication of representativ
 (`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
 kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
 
-An algebra isomorphism induces a linear equivalence between an ideal and its image
-(`AlgEquiv.idealMap`).
 -/
 
 public section
@@ -490,29 +488,3 @@ theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring
   rfl
 
 end Ideal.Quotient
-
-/-- An algebra isomorphism restricts to a linear isomorphism from an ideal to its image. -/
-noncomputable def AlgEquiv.idealMap {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
-    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) : I ≃ₗ[k] I.map (e : R →+* S) :=
-  e.toLinearEquiv.ofSubmodules (I.restrictScalars k)
-    ((I.map (e : R →+* S)).restrictScalars k) <|
-      SetLike.coe_injective (Ideal.map_eq_image_of_surjective (I := I) (e : R →+* S)
-        e.surjective).symm
-
-/-- The restriction acts on an element of the ideal by the algebra isomorphism. -/
-@[simp]
-theorem AlgEquiv.coe_idealMap_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
-    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (r : I) :
-    (e.idealMap I r : S) = e r := by
-  unfold AlgEquiv.idealMap
-  exact e.toLinearEquiv.ofSubmodules_apply (p := I.restrictScalars k)
-    (q := (I.map (e : R →+* S)).restrictScalars k) _ r
-
-/-- The inverse restriction acts on the image ideal by the inverse algebra isomorphism. -/
-@[simp]
-theorem AlgEquiv.coe_idealMap_symm_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
-    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (s : I.map (e : R →+* S)) :
-    ((e.idealMap I).symm s : R) = e.symm s := by
-  unfold AlgEquiv.idealMap
-  exact e.toLinearEquiv.ofSubmodules_symm_apply (p := I.restrictScalars k)
-    (q := (I.map (e : R →+* S)).restrictScalars k) _ s

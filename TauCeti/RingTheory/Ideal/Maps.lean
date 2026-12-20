@@ -560,3 +560,29 @@ theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSem
     rcases hf y x with h | h
     · exact .inl (hsq hmul h)
     · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)
+
+/-- An algebra isomorphism restricts to a linear isomorphism from an ideal to its image. -/
+noncomputable def AlgEquiv.idealMap {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) : I ≃ₗ[k] I.map (e : R →+* S) :=
+  e.toLinearEquiv.ofSubmodules (I.restrictScalars k)
+    ((I.map (e : R →+* S)).restrictScalars k) <|
+      SetLike.coe_injective (Ideal.map_eq_image_of_surjective (I := I) (e : R →+* S)
+        e.surjective).symm
+
+/-- The restriction acts on an element of the ideal by the algebra isomorphism. -/
+@[simp]
+theorem AlgEquiv.coe_idealMap_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (r : I) :
+    (e.idealMap I r : S) = e r := by
+  unfold AlgEquiv.idealMap
+  exact e.toLinearEquiv.ofSubmodules_apply (p := I.restrictScalars k)
+    (q := (I.map (e : R →+* S)).restrictScalars k) _ r
+
+/-- The inverse restriction acts on the image ideal by the inverse algebra isomorphism. -/
+@[simp]
+theorem AlgEquiv.coe_idealMap_symm_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (s : I.map (e : R →+* S)) :
+    ((e.idealMap I).symm s : R) = e.symm s := by
+  unfold AlgEquiv.idealMap
+  exact e.toLinearEquiv.ofSubmodules_symm_apply (p := I.restrictScalars k)
+    (q := (I.map (e : R →+* S)).restrictScalars k) _ s
