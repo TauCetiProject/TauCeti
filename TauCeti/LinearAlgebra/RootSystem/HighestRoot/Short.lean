@@ -162,7 +162,9 @@ theorem coroot'_le_coroot'_highestShortRoot [Preorder R] [IsOrderedAddMonoid R] 
     (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) (j : ι) :
     P.coroot' j y ≤ P.coroot' b.highestShortRoot y := by
   have := P.flip_isReduced
-  exact root'_le_root'_highestRoot (b := b.flip) (fun i hi ↦ hy i (by rwa [flip_support] at hi)) j
+  have h := root'_le_root'_highestRoot (b := b.flip) (x := y)
+    (fun i hi ↦ by rw [flip_root']; exact hy i (by rwa [flip_support] at hi)) j
+  rwa [flip_root', flip_root', ← highestShortRoot_def] at h
 
 end Order
 
