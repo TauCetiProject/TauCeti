@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Galois groups under faithfully flat base change
@@ -38,27 +39,23 @@ theorem TauCeti.Algebra.IsInvariant.baseChange [SMulCommClass G R B] [Module.Fla
     Algebra.IsInvariant S (S ⊗[R] B) G := by
   let ρ := Representation.ofDistribMulAction R G B
   refine ⟨fun z hz ↦ ?_⟩
+  have hbot (b : B) : b ∈ (⊥ : Subalgebra R B).toSubmodule ↔ ∀ g, ρ g b = b := by
+    rw [Subalgebra.mem_toSubmodule, Algebra.mem_bot]
+    refine ⟨?_, Algebra.IsInvariant.isInvariant b⟩
+    rintro ⟨r, rfl⟩ g
+    exact smul_algebraMap g r
   have hfix (g : G) : ρ.baseChange S g z = z := by
-    suffices ∀ y : S ⊗[R] B, ρ.baseChange S g y = g • y from (this z).trans (hz g)
-    intro y
-    induction y with
-    | tmul s b => simp [ρ]
-    | add x y hx hy => rw [map_add, smul_add, hx, hy]
-  obtain ⟨x, rfl⟩ := (ρ.mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg
-    ρ.invariants (Representation.mem_invariants ρ)).2 hfix
-  clear hz hfix
-  induction x with
-  | add x y hx hy =>
-    obtain ⟨s, hs⟩ := hx
-    obtain ⟨t, ht⟩ := hy
-    exact ⟨s + t, by rw [map_add, hs, ht, map_add]⟩
-  | tmul s b =>
-    obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) b.val
-      ((Representation.mem_invariants ρ _).1 b.property)
-    refine ⟨r • s, ?_⟩
-    rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, ← hr,
-      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      Algebra.algebraMap_eq_smul_one, smul_tmul]
+    have hg := hz g
+    rw [Algebra.TensorProduct.rightMulSemiringAction_smul_def,
+      AlgHom.coe_tensorProduct_map_id] at hg
+    rw [Representation.baseChange_apply]
+    -- Both linear maps on B are the original action of g.
+    exact hg
+  have h := (ρ.mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg _ hbot).2 hfix
+  apply Algebra.mem_bot.mp
+  rw [← Subalgebra.baseChange_bot (R := R), ← Subalgebra.mem_toSubmodule,
+    Subalgebra.toSubmodule_baseChange]
+  simpa only [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor] using h
 
 attribute [local instance] IsGaloisGroup.commutes in
 /-- For the action through the second factor, faithfully flat extension of scalars preserves
