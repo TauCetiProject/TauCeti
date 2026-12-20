@@ -30,16 +30,14 @@ open TauCeti.HeisenbergFockSpace
 variable {R H I : Type*} [Field R] [AddCommGroup H] [Module R H]
 
 /-- The finite quadratic state is the existing intrinsic Gram state whenever two is invertible. -/
-theorem finiteQuadraticState_eq_quadraticState
+theorem finiteQuadraticState_eq_quadraticState [Module.Finite R H]
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
     (h2 : (2 : R) ≠ 0) :
-    have : Module.Finite R H := LinearMap.BilinForm.moduleFinite_of_contraction B s c a b hc
     finiteQuadraticState s c a b =
       quadraticState B (LinearMap.BilinForm.nondegenerate_of_contraction B hB s c a b hc) := by
   classical
-  have : Module.Finite R H := LinearMap.BilinForm.moduleFinite_of_contraction B s c a b hc
   let basis := Module.finBasis R H
   let hn := LinearMap.BilinForm.nondegenerate_of_contraction B hB s c a b hc
   let g : H →ₗ[R] HeisenbergFockSpace R H := ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0
@@ -50,8 +48,6 @@ theorem finiteQuadraticState_eq_quadraticState
   have ht := sum_symmetric_bilinear_of_contraction B hn basis f hf s c a b hc
   simp only [f, g, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
     LinearMap.comp_apply, Finsupp.lsingle_apply] at ht
-  -- The statement-level finite-module instance is supplied by the contraction above.
-  change finiteQuadraticState s c a b = quadraticState B hn
   rw [← finiteQuadraticState_def] at ht
   rw [quadraticState_eq_sum B hn basis, ht, smul_smul, inv_mul_cancel₀ h2, one_smul]
 end TauCeti.HeisenbergFockSpace

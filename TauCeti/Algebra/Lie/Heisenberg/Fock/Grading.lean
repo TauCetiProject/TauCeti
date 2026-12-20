@@ -406,14 +406,8 @@ open _root_.SymmetricAlgebra _root_.TauCeti.SymmetricAlgebra Module
 variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
 /-- The oscillator degree operator before extending by the Leibniz rule. -/
-def creationDegree : Module.End R (ℕ →₀ H) :=
+private def creationDegree : Module.End R (ℕ →₀ H) :=
   Finsupp.lsum R fun j ↦ ((j : R) + 1) • Finsupp.lsingle j
-
-/-- The degree operator scales each oscillator generator by its creation weight. -/
-@[simp]
-theorem creationDegree_single (j : ℕ) (h : H) :
-    creationDegree (R := R) (Finsupp.single j h) = ((j : R) + 1) • Finsupp.single j h := by
-  rw [creationDegree, Finsupp.lsum_single, LinearMap.smul_apply, Finsupp.lsingle_apply]
 
 /-- The native Fock Euler derivation for creation weight, independent of a basis or a form. -/
 def degreeDerivation : Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H) :=
@@ -424,7 +418,8 @@ def degreeDerivation : Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpa
 theorem degreeDerivation_ι_single (j : ℕ) (h : H) :
     degreeDerivation (ι R (ℕ →₀ H) (Finsupp.single j h)) =
       ((j : R) + 1) • ι R (ℕ →₀ H) (Finsupp.single j h) := by
-  rw [degreeDerivation, derivationOfEnd_ι, creationDegree_single, map_smul]
+  rw [degreeDerivation, derivationOfEnd_ι, creationDegree, Finsupp.lsum_single,
+    LinearMap.smul_apply, Finsupp.lsingle_apply, map_smul]
 
 /-- Polynomial coordinates identify the native degree derivation on every Fock state. -/
 theorem equivMvPolynomial_degreeDerivation (b : Module.Basis I R H)

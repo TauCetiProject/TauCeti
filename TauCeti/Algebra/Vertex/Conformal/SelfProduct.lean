@@ -49,7 +49,7 @@ private theorem choose_three_half_mul (m : ℤ) (c : R) :
     _ = _ := by rw [hc]
 
 /-- Borcherds reduces the specified self OPE to its three surviving commutator terms. -/
-theorem lie_ncoeff_conformal_eq_terms (A : FormalVertexAxioms R V) (w : V) (c : R)
+private theorem lie_ncoeff_conformal_eq_terms (A : FormalVertexAxioms R V) (w : V) (c : R)
     (h0 : ((A.field w)[[0]]) w = A.translation w)
     (h1 : ((A.field w)[[1]]) w = (2 : R) • w)
     (h2 : ((A.field w)[[2]]) w = 0)

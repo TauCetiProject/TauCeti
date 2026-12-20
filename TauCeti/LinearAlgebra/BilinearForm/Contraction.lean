@@ -16,9 +16,10 @@ public import Mathlib.RingTheory.Finiteness.Basic
 
 A finite identity contraction spans the generator module and entails finite
 generation. For a symmetric form it also implies nondegeneracy. Over a field,
-it forces every basis to have a finite index type and relates symmetric bilinear
-sums to the existing basis/dual-basis contraction. When two is invertible,
-one half of the symmetric basis/dual-basis contraction is the identity.
+it relates symmetric bilinear sums to the existing basis/dual-basis contraction.
+For a symmetric form with `2 ≠ 0`, the weighted contraction sum equals half the
+finrank of the generator module. Under the same conditions, one half of the
+symmetric basis/dual-basis contraction is the identity.
 -/
 
 public section

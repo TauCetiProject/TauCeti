@@ -45,14 +45,12 @@ variable {R H I J : Type*} [Field R] [CharZero R] [AddCommGroup H] [Module R H]
 /-- The CFT-type vertex operator algebra on Fock space with the finite quadratic state
 of an identity contraction as conformal vector, central charge `finrank R H`, and
 signed creation-weight grading. -/
-def finiteContractionCFT (basis : Module.Basis I R H)
-    (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
+def finiteContractionCFT (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset J) (c : J → R) (a b : J → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h) :
     CFTTypeVertexOperatorAlgebraAxioms R (HeisenbergFockSpace R H) := by
   letI := moduleFinite_of_contraction B s c a b hc
-  letI := Module.Finite.finite_basis basis
-  letI := Module.Free.of_basis basis
+  let basis := Module.finBasis R H
   have hF := gradedFormalVertexAxioms_toFormalVertexAxioms basis B hB
   have hf := congrArg FormalVertexAxioms.field hF
   have ht := congrArg FormalVertexAxioms.translation hF
@@ -74,37 +72,37 @@ def finiteContractionCFT (basis : Module.Basis I R H)
       basis B hB s c a b hc hp
 
 /-- The native conformal construction keeps all actual reconstructed state fields. -/
-@[simp] theorem finiteContractionCFT_toFormalVertexAxioms (basis : Module.Basis I R H)
+@[simp] theorem finiteContractionCFT_toFormalVertexAxioms
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (s : Finset J)
     (c : J → R) (a b : J → H) (hc) :
-    (finiteContractionCFT basis B hB s c a b hc).toFormalVertexAxioms =
+    (finiteContractionCFT B hB s c a b hc).toFormalVertexAxioms =
       formalVertexAxioms B hB := by
   unfold finiteContractionCFT
   rw [ofGraded_toFormalVertexAxioms, gradedFormalVertexAxioms_toFormalVertexAxioms]
 
 /-- The actual conformal vector is the finite quadratic Fock state. -/
-@[simp] theorem finiteContractionCFT_conformalVector (basis : Module.Basis I R H)
+@[simp] theorem finiteContractionCFT_conformalVector
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (s : Finset J)
     (c : J → R) (a b : J → H) (hc) :
-    (finiteContractionCFT basis B hB s c a b hc).conformalVector =
+    (finiteContractionCFT B hB s c a b hc).conformalVector =
       finiteQuadraticState s c a b := by
   unfold finiteContractionCFT
   exact ofGraded_conformalVector ..
 
 /-- A nontrivial native Fock carrier has central charge equal to the generator rank. -/
 @[simp] theorem finiteContractionCFT_centralCharge
-    (basis : Module.Basis I R H) (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
+    (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset J) (c : J → R) (a b : J → H) (hc) :
-    (finiteContractionCFT basis B hB s c a b hc).centralCharge =
+    (finiteContractionCFT B hB s c a b hc).centralCharge =
       (Module.finrank R H : R) := by
   unfold finiteContractionCFT
   exact ofGraded_centralCharge_of_nontrivial ..
 
 /-- A nonzero generator space gives a nonzero finite-contraction conformal state. -/
 theorem finiteContractionCFT_conformalVector_ne_zero [Nontrivial H]
-    (basis : Module.Basis I R H) (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
+    (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset J) (c : J → R) (a b : J → H) (hc) :
-    (finiteContractionCFT basis B hB s c a b hc).conformalVector ≠ 0 := by
+    (finiteContractionCFT B hB s c a b hc).conformalVector ≠ 0 := by
   let := moduleFinite_of_contraction B s c a b hc
   intro hz
   rw [finiteContractionCFT_conformalVector] at hz
@@ -120,9 +118,15 @@ theorem finiteContractionCFT_conformalVector_ne_zero [Nontrivial H]
 @[simp] theorem finiteContractionCFT_grading (basis : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (s : Finset J)
     (c : J → R) (a b : J → H) (hc) (d : ℤ) :
-    (finiteContractionCFT basis B hB s c a b hc).grading d = signedWeightPiece basis d := by
+    (finiteContractionCFT B hB s c a b hc).grading d = signedWeightPiece basis d := by
+  let := moduleFinite_of_contraction B s c a b hc
   unfold finiteContractionCFT
-  exact ofGraded_grading ..
+  rw [ofGraded_grading]
+  by_cases hd : d < 0
+  · rw [signedWeightPiece_eq_bot_of_neg _ hd, signedWeightPiece_eq_bot_of_neg _ hd]
+  · lift d to ℕ using le_of_not_gt hd
+    rw [signedWeightPiece_natCast, signedWeightPiece_natCast]
+    exact weightPiece_eq_weightPiece _ _ d
 
 end TauCeti.HeisenbergFockSpace
 
@@ -135,32 +139,30 @@ variable [FiniteDimensional R H]
 variable [CharZero R]
 
 /-- A symmetric nondegenerate Gram form supplies the genuine intrinsic Fock CFT. -/
-def cftTypeVertexAxioms (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+def cftTypeVertexAxioms (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) :
     CFTTypeVertexOperatorAlgebraAxioms R (HeisenbergFockSpace R H) := by
   classical
-  have : Finite I := Module.Finite.finite_basis basis
-  let : Fintype I := Fintype.ofFinite I
-  exact finiteContractionCFT basis B hB Finset.univ (fun _ ↦ (2 : R)⁻¹)
+  let basis := Module.finBasis R H
+  exact finiteContractionCFT B hB Finset.univ (fun _ ↦ (2 : R)⁻¹)
     basis (B.dualBasis hn basis) (sum_inv_two_smul_basis_dualBasis_add_eq_self B hB hn basis (by
       norm_num))
 
 /-- The intrinsic CFT retains all native reconstructed state fields. -/
 @[simp] theorem cftTypeVertexAxioms_toFormalVertexAxioms
-    (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+    (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) :
-    (cftTypeVertexAxioms basis B hB hn).toFormalVertexAxioms = formalVertexAxioms B hB := by
+    (cftTypeVertexAxioms B hB hn).toFormalVertexAxioms = formalVertexAxioms B hB := by
   unfold cftTypeVertexAxioms
   exact finiteContractionCFT_toFormalVertexAxioms ..
 
 /-- The intrinsic CFT uses the existing basis-independent Gram conformal state. -/
 @[simp] theorem cftTypeVertexAxioms_conformalVector
-    (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+    (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) :
-    (cftTypeVertexAxioms basis B hB hn).conformalVector = quadraticState B hn := by
+    (cftTypeVertexAxioms B hB hn).conformalVector = quadraticState B hn := by
   classical
-  have : Finite I := Module.Finite.finite_basis basis
-  let : Fintype I := Fintype.ofFinite I
+  let basis := Module.finBasis R H
   unfold cftTypeVertexAxioms
   rw [finiteContractionCFT_conformalVector]
   exact finiteQuadraticState_eq_quadraticState B hB Finset.univ
@@ -169,48 +171,36 @@ def cftTypeVertexAxioms (basis : Basis I R H) (B : LinearMap.BilinForm R H)
 
 /-- The intrinsic CFT has central charge equal to the generator rank. -/
 @[simp] theorem cftTypeVertexAxioms_centralCharge
-    (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+    (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) :
-    (cftTypeVertexAxioms basis B hB hn).centralCharge = (Module.finrank R H : R) := by
+    (cftTypeVertexAxioms B hB hn).centralCharge = (Module.finrank R H : R) := by
   unfold cftTypeVertexAxioms
   exact finiteContractionCFT_centralCharge ..
 
 /-- The intrinsic Fock conformal vector is nonzero when the generator space is nonzero. -/
 theorem cftTypeVertexAxioms_conformalVector_ne_zero [Nontrivial H]
-    (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+    (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) :
-    (cftTypeVertexAxioms basis B hB hn).conformalVector ≠ 0 := by
+    (cftTypeVertexAxioms B hB hn).conformalVector ≠ 0 := by
   unfold cftTypeVertexAxioms
-  exact finiteContractionCFT_conformalVector_ne_zero basis B hB _ _ _ _ _
+  exact finiteContractionCFT_conformalVector_ne_zero B hB _ _ _ _ _
 
 /-- Every integer coefficient of the intrinsic conformal field is the actual Gram-state field. -/
-theorem cftTypeVertexAxioms_field_conformalVector (basis : Basis I R H)
-    (B : LinearMap.BilinForm R H)
+theorem cftTypeVertexAxioms_field_conformalVector (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) (n : ℤ) (v : HeisenbergFockSpace R H) :
-    (((cftTypeVertexAxioms basis B hB hn).field
-      (cftTypeVertexAxioms basis B hB hn).conformalVector)[[n]]) v =
+    (((cftTypeVertexAxioms B hB hn).field
+      (cftTypeVertexAxioms B hB hn).conformalVector)[[n]]) v =
       (((formalVertexAxioms B hB).field (quadraticState B hn))[[n]]) v := by
   rw [cftTypeVertexAxioms_conformalVector]
   have hp := congrArg FormalVertexAxioms.field
-    (cftTypeVertexAxioms_toFormalVertexAxioms basis B hB hn)
+    (cftTypeVertexAxioms_toFormalVertexAxioms B hB hn)
   rw [hp]
 /-- Every signed integer grading is the actual Fock creation-weight grading. -/
 @[simp] theorem cftTypeVertexAxioms_grading (basis : Basis I R H) (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) (d : ℤ) :
-    (cftTypeVertexAxioms basis B hB hn).grading d = signedWeightPiece basis d := by
+    (cftTypeVertexAxioms B hB hn).grading d = signedWeightPiece basis d := by
   unfold cftTypeVertexAxioms
-  exact finiteContractionCFT_grading ..
+  exact finiteContractionCFT_grading basis ..
 
-/-- Changing the basis yields the same normalized native VOA. -/
-theorem cftTypeVertexAxioms_basis_independent {J : Type*}
-    (basis : Basis I R H) (other : Basis J R H)
-    (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (hn : B.Nondegenerate) :
-    cftTypeVertexAxioms basis B hB hn = cftTypeVertexAxioms other B hB hn := by
-  apply CFTTypeVertexOperatorAlgebraAxioms.ext
-  apply VertexOperatorAlgebraAxioms.ext
-  · exact (cftTypeVertexAxioms_toFormalVertexAxioms basis B hB hn).trans
-      (cftTypeVertexAxioms_toFormalVertexAxioms other B hB hn).symm
-  · exact (cftTypeVertexAxioms_conformalVector basis B hB hn).trans
-      (cftTypeVertexAxioms_conformalVector other B hB hn).symm
 end TauCeti.HeisenbergFockSpace
 
