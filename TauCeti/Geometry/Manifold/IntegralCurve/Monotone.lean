@@ -54,7 +54,7 @@ field pointing out of a domain `{f ≤ c}` along its boundary are shown never to
 Finally, an integral curve along which the vector field vanishes does not move at all: it is a
 constant curve. By `IsMIntegralCurveOn.apply_eq_of_eq_zero`, it suffices that the field vanishes
 at one point of the curve and is `C¹` there. This holds for any preconnected set of times,
-including those with an endpoint such as `[0, ∞)`.
+including those with an endpoint such as `[0, ∞)`, without a Hausdorff assumption.
 
 Comparing with constant curves, a curve on a preconnected parameter set whose velocity vanishes
 whenever it lies in an open set `U` stays at the point where it first meets `U`
@@ -185,7 +185,7 @@ a preconnected real parameter set `s`, and let `U` be an open subset of `M`. Sup
 time of `s` at which `γ` lies in `U`, its velocity within `s` is zero. If `γ` lies in `U` at some
 time `t₀ ∈ s`, then `γ` stays at `γ t₀` throughout `s`. The times may be endpoints of `s`, and
 the curve may meet the boundary of `M`. -/
-theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [IsManifold I 1 M] [T2Space M]
+theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [IsManifold I 1 M]
     {s : Set ℝ} {U : Set M} {t₀ t : ℝ} (hs : IsPreconnected s) (hU : IsOpen U)
     (hγc : ContinuousOn γ s) (hγ : ∀ t ∈ s, γ t ∈ U → HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s t 0)
     (ht₀ : t₀ ∈ s) (hU₀ : γ t₀ ∈ U) (ht : t ∈ s) : γ t = γ t₀ := by
@@ -212,8 +212,9 @@ theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [IsManifold I 1 M] [T
         (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) rfl ⟨ht'.2, ht'.1⟩, htt]
     rw [nhds_subtype_eq_comap_nhdsWithin]
     exact Filter.preimage_mem_comap hmem
+  have : T1Space M := I.t1Space M
   have hall := IsClopen.eq_univ (s := {t : s | γ t = γ t₀})
-    ⟨isClosed_eq hγc.domRestrict continuous_const, hopen⟩ ⟨⟨t₀, ht₀⟩, rfl⟩
+    ⟨isClosed_singleton.preimage hγc.domRestrict, hopen⟩ ⟨⟨t₀, ht₀⟩, rfl⟩
   exact (Set.eq_univ_iff_forall.mp hall ⟨t, ht⟩ :)
 
 /-- **A chord avoids an open set in which its vector fields vanish.** Let `X_t` be time-dependent
@@ -221,7 +222,7 @@ vector fields vanishing on an open set `U`, and let `γ` be a curve with `γ'(t)
 `t ∈ [a, b]`, velocities taken within `[a, b]`. If `γ` starts in `L₀`, ends in `L₁`, and `L₀` and
 `L₁` have no common point in `U`, then `γ` never meets `U`: on entering `U` it would stop, so it
 would stay at one point of `U` common to `L₀` and `L₁`. -/
-theorem IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M] [T2Space M]
+theorem IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M]
     {U L₀ L₁ : Set M} {X : ℝ → (x : M) → TangentSpace I x} {a b t : ℝ} (hU : IsOpen U)
     (hL : ∀ x ∈ L₀, x ∈ L₁ → x ∉ U) (hX : ∀ t ∈ Icc a b, ∀ x ∈ U, X t x = 0)
     (hγ : ∀ t ∈ Icc a b,
