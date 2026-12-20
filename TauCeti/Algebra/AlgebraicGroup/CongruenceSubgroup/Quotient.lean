@@ -240,9 +240,10 @@ theorem congruenceCotangentHom_bijective (hI : I * I ≤ ⊥) :
     Function.Bijective (congruenceCotangentHom k H hI) := by
   refine ⟨(MonoidHom.ker_eq_bot_iff _).1 ?_, congruenceCotangentHom_surjective hI bot_le ?_⟩
   · rw [ker_congruenceCotangentHom, congruenceSubgroup_bot, Subgroup.bot_subgroupOf]
-  · -- Here arrowCongr precomposes with the identity and postcomposes with the quotient map,
-    -- since the inverse of quotientBot is definitionally the map to the quotient by zero.
-    exact (AlgEquiv.arrowCongr (.refl : H ≃ₐ[k] H) (AlgEquiv.quotientBot k R).symm).surjective
+  · intro f
+    refine ⟨(AlgEquiv.quotientBot k R).toAlgHom.comp f, ?_⟩
+    ext h
+    exact (AlgEquiv.quotientBot k R).symm_apply_apply (f h)
 
 variable (k H) in
 /-- **The kernel of reduction modulo an ideal of square zero.** For `I * I = ⊥`, the points of
@@ -259,8 +260,17 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
     (x : congruenceSubgroup k H I) (h : H) :
     ((congruenceSubgroupEquivCotangentHom k H hI x).toAdd (cotangentMap k H h) : R) =
       x.val.ofConv h - algebraMap k R (counit h) := by
+  let e := (AlgEquiv.quotientBot k R).symm.idealMapEquiv I
+  let z := cotangentMap k H h
+  have he : (congruenceSubgroupEquivCotangentHom k H hI x).toAdd z =
+      e.symm ((congruenceCotangentHom k H hI x).toAdd z) := by
+    -- ofBijective retains the original forward map. The additive and multiplicative
+    -- wrappers retain its values, and congrRight acts by postcomposition with e.symm.
+    exact congrArg (fun y : Multiplicative (CotangentSpace k H →ₗ[k] I) ↦ y.toAdd z)
+      (MulEquiv.trans_apply (MulEquiv.ofBijective _ (congruenceCotangentHom_bijective hI))
+        e.symm.congrRight.toAddEquiv.toMultiplicative x)
+  refine (congrArg (fun y : I ↦ (y : R)) he).trans ?_
   refine (AlgEquiv.coe_idealMapEquiv_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
-  -- The argument is the value of `congruenceCotangentHom`, by the definition of the isomorphism.
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)
 
