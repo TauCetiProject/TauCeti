@@ -37,6 +37,8 @@ probability measure.
 
 * `Matrix.CompleteSplitting.mixedValue_apply`: the value at `X` is the value at `0` of the
   translate `ϱ(X kCoord x) f`.
+* `Matrix.CompleteSplitting.isThetaFunctional_evalCLM_zero`: in rank zero, evaluation at the
+  point is a theta functional of `Hom(0, T)`.
 * `Matrix.CompleteSplitting.mixedValue_zero_apply`: the value at `0` is the mean along `k`.
 * `Matrix.CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq`: complete splittings with the
   same Lagrangian have the same value at `0`.
@@ -97,6 +99,23 @@ theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
   rw [mixedValue_def, mixedValue_def, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_apply,
     IsotropicSplitting.homSlice_zero, IsotropicSplitting.copy_kCoord]
+
+omit P in
+/-- In rank zero, evaluation at the point is a theta functional of `Hom(0, T)` for every
+probability measure. -/
+theorem isThetaFunctional_evalCLM_zero
+    (ν : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
+      ((standard E Empty).hom T).rationalVectors.range)) [IsProbabilityMeasure ν] :
+    IsThetaFunctional ((standard E Empty).hom T).rationalVectors ν
+      (evalCLM 0 : W.spaceOfData (pairSigns s' (1 : Empty → ℤˣ)) →L[ℂ] ℂ) where
+  isLatticeInvariant := isLatticeInvariant_iff.2 fun γ v ↦ by
+    rw [Subsingleton.elim (((standard E Empty).hom T).rationalVectors γ) 0,
+      HeisenbergDatum.Representation.zero_apply]
+  integral_norm_sq_eq_one := by
+    simp only [Subsingleton.elim (Quotient.out _) (0 : (n' × Empty → InfiniteAdeleRing E) ×
+      (n' × Empty → 𝔸ᶠ[E])), HeisenbergDatum.Representation.zero_apply, evalCLM_apply,
+      vacuum_apply, (W.isVacuum_adelicVacuum (1 : n' × Empty → ℤˣ)).apply_zero, norm_one,
+      one_pow, integral_const, probReal_univ, one_smul]
 
 variable [IsFiniteMeasure μ] {θ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
 
