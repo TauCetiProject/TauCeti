@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.FieldTheory.PrimitiveElement
@@ -97,22 +96,6 @@ theorem algebraMap_norm_eq_prod_embeddings (x : K) :
 end TauCeti.NumberField
 
 namespace RingHom
-
-section
-
-variable {K F : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K] [Field F] [CharZero F]
-
-/-- Restrict an embedding of an algebraic extension of `ℚ` to the relative algebraic closure. -/
-def codRestrictAlgebraicClosure (σ : K →+* F) : K →+* algebraicClosure ℚ F :=
-  σ.codRestrict (algebraicClosure ℚ F) fun x ↦
-    mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic x).algHom σ.toRatAlgHom)
-
-/-- Restriction to the relative algebraic closure preserves the value of the embedding. -/
-@[simp]
-theorem coe_codRestrictAlgebraicClosure_apply (σ : K →+* F) (x : K) :
-    (codRestrictAlgebraicClosure σ x : F) = σ x := by rfl
-
-end
 
 variable {K : Type*} [Field K] [NumberField K]
 

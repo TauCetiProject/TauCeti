@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
-import TauCeti.NumberTheory.NumberField.Embeddings
+import Mathlib.FieldTheory.AlgebraicClosure
 
 /-!
 # Parallel weights on units
@@ -37,7 +37,7 @@ def unitWeightCharacter [Fintype (F →+* K)] (m : (F →+* K) → ℤ) : (𝓞 
 
 /-- The underlying value of the unit weight character is the product of the embedding powers. -/
 @[simp]
-theorem coe_unitWeightCharacter [Fintype (F →+* K)] (m : (F →+* K) → ℤ) (u : (𝓞 F)ˣ) :
+theorem coe_unitWeightCharacter_apply [Fintype (F →+* K)] (m : (F →+* K) → ℤ) (u : (𝓞 F)ˣ) :
     (unitWeightCharacter m u : K) = ∏ σ : F →+* K, σ (((u : 𝓞 F) : F)) ^ m σ := by
   let := Fintype.ofEquiv _ (RingHom.equivIntAlgHom F K)
   rw [unitWeightCharacter, MonoidHom.comp_apply, coe_algebraicCharacter_apply]
@@ -77,10 +77,11 @@ theorem exists_equiv_unitWeightCharacter_ker
   classical
   let D := algebraicClosure ℚ K
   let ι : D →+* ℂ := (IsAlgClosed.lift : D →ₐ[ℚ] ℂ).toRingHom
-  let l : (F →+* K) → (F →+* D) := RingHom.codRestrictAlgebraicClosure
+  let l : (F →+* K) → (F →+* D) := fun σ ↦
+    σ.codRestrict D fun x ↦
+      mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic x).algHom σ.toRatAlgHom)
   let b : (F →+* K) → (F →+* ℂ) := fun σ ↦ ι.comp (l σ)
-  have hl (σ : F →+* K) (x : F) : (l σ x : K) = σ x :=
-    σ.coe_codRestrictAlgebraicClosure_apply x
+  have hl (σ : F →+* K) (x : F) : (l σ x : K) = σ x := rfl
   have hb : Function.Bijective b := by
     apply (Fintype.bijective_iff_injective_and_card b).2
     refine ⟨?_, ?_⟩
@@ -93,19 +94,15 @@ theorem exists_equiv_unitWeightCharacter_ker
   let μ : GlobalNumberFields.AlgebraicInfinityType F := m ∘ e.symm
   let χ := μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 F) F).toMonoidHom)
   have hval (u : (𝓞 F)ˣ) :
-      (χ u : ℂ) = ι (∏ σ : F →+* K, l σ (((u : 𝓞 F) : F)) ^ m σ) := by
-    -- Unfold the composite only at this unit to expose the embedding product.
-    rw [show (χ u : ℂ) = ∏ τ : F →+* ℂ, τ (((u : 𝓞 F) : F)) ^ μ τ from
-      coe_embeddingCharacter_apply μ _]
-    rw [map_prod]
-    refine (Fintype.prod_equiv e _ _ fun σ ↦ ?_).symm
-    simp [e, b, μ, map_zpow₀]
+      (χ u : ℂ) = ι (∏ σ : F →+* K, l σ (((u : 𝓞 F) : F)) ^ m σ) :=
+    coe_embeddingCharacter_comp_symm_of_equiv ι l e (fun _ ↦ rfl) m
+      (Units.map (algebraMap (𝓞 F) F).toMonoidHom u)
   refine ⟨e, ?_⟩
   ext u
   let j : D →+* K := algebraMap D K
   let z : D := ∏ σ : F →+* K, l σ (((u : 𝓞 F) : F)) ^ m σ
   have h : (unitWeightCharacter m u : K) = j z := by
-    rw [coe_unitWeightCharacter]
+    rw [coe_unitWeightCharacter_apply]
     unfold z
     rw [map_prod]
     simp only [j, map_zpow₀, IntermediateField.algebraMap_apply, hl]
