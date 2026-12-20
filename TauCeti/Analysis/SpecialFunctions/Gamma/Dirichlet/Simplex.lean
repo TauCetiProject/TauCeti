@@ -137,8 +137,8 @@ private theorem integrableOn_dirichletIntegrand {n : ℕ} {z : Fin (n + 1) → �
     (measurable_dirichletIntegrand z).aestronglyMeasurable
     ((ae_restrict_iff' (measurableSet_openSimplex n)).2
       (Filter.Eventually.of_forall fun t ht ↦ ?_))
-  rw [norm_dirichletIntegrand hz ht]
-  rfl
+  simp only [Function.comp_apply]
+  exact (norm_dirichletIntegrand hz ht).le
 
 /-- A point `(y, s)` lies in the open simplex exactly when `y` does and `0 < s < 1 − ∑ y`. -/
 private theorem snoc_mem_openSimplex_iff {n : ℕ} (y : Fin n → ℝ) (s : ℝ) :
@@ -273,7 +273,8 @@ theorem integrableOn_simplex_prod_cpow {n : ℕ} (z : Fin n → ℂ) (hz : ∀ i
 theorem integral_simplex_prod_cpow {n : ℕ} (z : Fin n → ℂ) (hz : ∀ i, 0 < (z i).re) :
     ∫ t in {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1}, ∏ i, (t i : ℂ) ^ (z i - 1) =
       (∏ i, Gamma (z i)) / Gamma (1 + ∑ i, z i) := by
-  simpa [Fin.prod_univ_castSucc, Fin.sum_univ_castSucc, add_comm] using
+  rw [add_comm 1 (∑ i, z i)]
+  simpa [Fin.prod_univ_castSucc, Fin.sum_univ_castSucc] using
     integral_simplex_dirichlet _ (re_snoc_one_pos hz)
 
 /-! ### Liouville's integral -/
