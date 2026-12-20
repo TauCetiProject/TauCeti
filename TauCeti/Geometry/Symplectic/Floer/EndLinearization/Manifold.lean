@@ -44,7 +44,9 @@ coordinate Floer operator on `(V, ω₀)` for `K' = H'_t dt` and `J'`
   `‖dφ (D_u ξ) - D_x Ξ‖ ≤ ε (‖∂_t Ξ‖ + ‖Ξ‖)`,
 
   where `D_x = ∂_s + J'_t(x) (∂_t - dX_{H'_t}(x))` is the stationary cylinder operator of `x`
-  (`TauCeti.Floer.stationaryCylinderOperator`).
+  (`TauCeti.Floer.stationaryCylinderOperator`). Both estimates use that the slice defect
+  `∂_t (φ ∘ u) - X_{H'_t}(φ ∘ u)` then tends uniformly to zero
+  (`IsNondegenerate.tendstoUniformlyOn_sliceDefect_comp_of_floerOperator_eq_zero`).
 * **The end estimate** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_mem_forall_setIntegral_le_mul_setIntegral_norm_floerLinearization_sub_smul_sq`, and
   `exists_mem_forall_setIntegral_le_mul_setIntegral_norm_floerLinearization_sq` without weight):
@@ -88,6 +90,41 @@ variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J : ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y} {H : ℝ → M → ℝ}
   {J' : ℝ → V → AlmostComplexStructure V} {H' : ℝ → V → ℝ} {B : Set M} {u : ℝ × ℝ → M}
   {l : Filter ℝ}
+
+/-- **The slice defect of a Floer solution on a manifold end, read in a chart.** Let `φ` be a
+smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its
+source, and let `u` solve the Floer equation for the cylindrical datum `K = H_t dt` on the slices
+`s` eventually along a filter `l`, being differentiable there with values in a set `B ⊆ φ.source`
+near whose points `H_t` is read in the chart as `H'_t`, differentiable at the image point, and at
+whose points `J_t` is read as `J'_t`, continuous in time and space. If along `l` the coordinate
+loops `φ ∘ u(s, ·)` converge uniformly on a compact set `T` of times to a loop `x` continuous on
+`T`, while `∂_s (φ ∘ u)` tends uniformly to zero on `T`, then so does the slice defect
+`∂_t (φ ∘ u) - X_{H'_t}(φ ∘ u)` of the coordinate map. -/
+theorem tendstoUniformlyOn_sliceDefect_comp_of_floerOperator_eq_zero (hω : ω.IsNondegenerate)
+    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
+    (hform : ∀ y ∈ φ.source, ∀ v w : TangentSpace I y,
+      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
+    (hBφ : B ⊆ φ.source)
+    (hJJ' : ∀ t, ∀ y ∈ B, ∀ v, mvfderiv I φ y (J t y v) = J' t (φ y) (mvfderiv I φ y v))
+    (hHH' : ∀ t, ∀ y ∈ B, H t =ᶠ[𝓝 y] H' t ∘ φ)
+    (hJ' : Continuous fun p : ℝ × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hH' : ∀ t, ∀ y ∈ B, DifferentiableAt ℝ (H' t) (φ y)) {T : Set ℝ}
+    (hu : ∀ᶠ s in l, ∀ t ∈ T, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, t))
+    (huB : ∀ᶠ s in l, ∀ t ∈ T, u (s, t) ∈ B)
+    (hF : ∀ᶠ s in l, ∀ t ∈ T,
+      ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) = 0)
+    (hT : IsCompact T) {x : ℝ → V} (hx : ContinuousOn x T)
+    (hux : TendstoUniformlyOn (fun s t ↦ φ (u (s, t))) x l T)
+    (hs : TendstoUniformlyOn (fun s t ↦ fderiv ℝ (φ ∘ u) (s, t) stdComplexLineReal) 0 l T) :
+    TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω₀.hamiltonianVectorField (H' t)) (φ ∘ u) (s, t)) 0 l T :=
+  ω₀.tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero hJ' hT hx hux
+    (by
+      filter_upwards [hu, huB, hF] with s hsu hsB hsF t ht
+      exact hω.floerOperator_comp_eq_zero_of_cylindrical
+        (Jt' := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) φ hform (hsu t ht)
+        (hBφ (hsB t ht)) (hJJ' t _ (hsB t ht)) (hHH' t _ (hsB t ht)) (hH' t _ (hsB t ht))
+        (hsF t ht)) hs
 
 /-- **The linearized operator on a manifold end converges to the stationary cylinder operator.**
 Let `φ` be a smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to
@@ -133,14 +170,10 @@ theorem eventually_norm_floerLinearization_sub_stationaryCylinderOperator_le
         ε * (‖fderiv ℝ Ξ (s, t) stdComplexLineImag‖ + ‖Ξ (s, t)‖) := by
   have hslice : ∀ t, ContDiff ℝ 2 (H' t) := fun t ↦ hH'.comp (contDiff_const.prodMk contDiff_id)
   -- The slice defect of the coordinate map tends to zero, since it solves the Floer equation.
-  have hδ := ω₀.tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero hJ'.continuous hT hx hux
-    (by
-      filter_upwards [hu, huB, hF] with s hsu hsB hsF t ht
-      exact hω.floerOperator_comp_eq_zero_of_cylindrical
-        (Jt' := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) φ hform
-        ((hsu t ht).mdifferentiableAt (by simp)) (hBφ (hsB t ht))
-        (hJJ' t _ (hsB t ht)).self_of_nhds (hHH' t _ (hsB t ht))
-        ((hslice t).differentiable (by norm_num) _) (hsF t ht)) hs
+  have hδ := hω.tendstoUniformlyOn_sliceDefect_comp_of_floerOperator_eq_zero φ hform hBφ
+    (fun t y hy ↦ (hJJ' t y hy).self_of_nhds) hHH' hJ'.continuous
+    (fun t _ _ ↦ (hslice t).differentiable (by norm_num) _)
+    (hu.mono fun _ h t ht ↦ (h t ht).mdifferentiableAt (by simp)) huB hF hT hx hux hs
   filter_upwards [ω₀.eventually_norm_floerLinearization_sub_stationaryCylinderOperator_le hJ' hH' hT
     hx hux hδ hε, hu, huB, hF] with s hs hsu hsB hsF t ht ξ Ξ hΞ hξ
   rw [hω.mvfderiv_floerLinearization_eq_of_cylindrical
@@ -202,15 +235,11 @@ theorem exists_mem_forall_setIntegral_le_mul_setIntegral_norm_floerLinearization
     have hsrc := hBφ (hsB t ht)
     exact (contMDiffAt_iff_contDiffAt.1 ((((φ.contMDiffOn _ hsrc).contMDiffAt
       (φ.open_source.mem_nhds hsrc)).of_le (by simp)).comp (s, t) (hsu t ht))).of_le one_le_two
-  have hδ := ω₀.tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero hJ'.continuous
-    isCompact_Icc hxc.continuousOn hux
-    (by
-      filter_upwards [hu, huB, hF] with s hsu hsB hsF t ht
-      exact hω.floerOperator_comp_eq_zero_of_cylindrical
-        (Jt' := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) φ hform
-        ((hsu t ht).mdifferentiableAt (by simp)) (hBφ (hsB t ht))
-        (hJJ' t _ (hsB t ht)).self_of_nhds (hHH' t _ (hsB t ht))
-        ((hslice t).differentiable (by norm_num) _) (hsF t ht)) hs
+  have hδ := hω.tendstoUniformlyOn_sliceDefect_comp_of_floerOperator_eq_zero φ hform hBφ
+    (fun t y hy ↦ (hJJ' t y hy).self_of_nhds) hHH' hJ'.continuous
+    (fun t _ _ ↦ (hslice t).differentiable (by norm_num) _)
+    (hu.mono fun _ h t ht ↦ (h t ht).mdifferentiableAt (by simp)) huB hF isCompact_Icc
+    hxc.continuousOn hux hs
   obtain ⟨C, hC, U, hU, hest⟩ :=
     ω₀.exists_mem_forall_setIntegral_le_mul_setIntegral_norm_floerLinearization_sub_smul_sq hH'
       hxc hJ' hJx hdet hφu hux hδ
