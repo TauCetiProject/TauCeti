@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.ElectricalNetwork.Basic
+public import TauCeti.Combinatorics.Tiling.Rectangle.Basic
+
+/-!
+# The Smith network of a rectangle tiling
+
+In a finite tiling of a rectangle by rectangles, regard each tile as a wire between the
+horizontal segments carrying its top and bottom sides. A segment consists of sides linked
+by a chain of meetings at the same height. Contact at a single endpoint counts as a meeting.
+The level drops by the tile's height from its top segment to its bottom segment.
+Thus no tile joins a segment to itself, and `TauCeti.RectTiling.smithCond_self` shows
+that the conductance from any segment to itself is zero.
+
+Each wire has conductance equal to the tile's width divided by its height.
+`TauCeti.RectTiling.smithNetwork` adds the conductances of parallel wires, so the bound in
+`TauCeti.RectTiling.div_le_smithNetwork_cond` can be strict. For example, two unit squares
+side by side give conductance two between their common top and bottom segments.
+`TauCeti.RectTiling.smithNetwork_adj_topOf_bottomOf` shows that every tile gives an edge.
+
+## References
+
+* R. L. Brooks, C. A. B. Smith, A. H. Stone and W. T. Tutte, *The dissection of rectangles
+  into squares*, Duke Math. J. 7 (1940), 312–340, §1.1 and the remark on rectangulations
+  on p. 315.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+namespace RectTiling
+
+variable {ι : Type*} (D : RectTiling ι) [Fintype ι]
+
+/-- Total conductance of the tiles with top on `p` and bottom on `q`. -/
+def downwardCond (p q : D.SmithVertex) : ℝ :=
+  ∑ i with D.topOf i = p ∧ D.bottomOf i = q, D.aspectRatio i
+
+/-- Downward conductance is the sum of the corresponding tile aspect ratios. -/
+theorem downwardCond_def (p q : D.SmithVertex) :
+    D.downwardCond p q = ∑ i with D.topOf i = p ∧ D.bottomOf i = q, D.aspectRatio i := (rfl)
+
+/-- The tiles in a given direction contribute nonnegative conductance. -/
+theorem downwardCond_nonneg (p q : D.SmithVertex) : 0 ≤ D.downwardCond p q := by
+  rw [downwardCond_def]
+  exact Finset.sum_nonneg fun i _ => (D.aspectRatio_pos i).le
+
+/-- The downward conductance vanishes on the diagonal since each tile joins distinct segments. -/
+@[simp] theorem downwardCond_self (p : D.SmithVertex) : D.downwardCond p p = 0 := by
+  rw [downwardCond_def, Finset.filter_false_of_mem ?_, Finset.sum_empty]
+  rintro i _ ⟨ht, hb⟩
+  exact D.topOf_ne_bottomOf i (ht.trans hb.symm)
+
+/-- The Smith conductance sums the contributions of tiles in both directions. -/
+def smithCond (p q : D.SmithVertex) : ℝ := D.downwardCond p q + D.downwardCond q p
+
+/-- The two orientations contribute additively to the Smith conductance. -/
+theorem smithCond_def (p q : D.SmithVertex) :
+    D.smithCond p q = D.downwardCond p q + D.downwardCond q p := (rfl)
+
+/-- Exchanging the two segments preserves the Smith conductance. -/
+theorem smithCond_comm (p q : D.SmithVertex) : D.smithCond p q = D.smithCond q p := by
+  rw [smithCond_def, smithCond_def, add_comm]
+
+/-- The Smith conductance between any two segments is nonnegative. -/
+theorem smithCond_nonneg (p q : D.SmithVertex) : 0 ≤ D.smithCond p q := by
+  rw [smithCond_def]
+  exact add_nonneg (D.downwardCond_nonneg p q) (D.downwardCond_nonneg q p)
+
+/-- The Smith network has no loops. -/
+@[simp] theorem smithCond_self (p : D.SmithVertex) : D.smithCond p p = 0 := by
+  simp [smithCond_def]
+
+/-- The Smith network, with one wire per tile and parallel conductances added. -/
+def smithNetwork : ElectricalNetwork D.SmithVertex where
+  cond := D.smithCond
+  symm := D.smithCond_comm
+  nonneg := D.smithCond_nonneg
+
+/-- The conductance of the Smith network between two segments. -/
+@[simp] theorem smithNetwork_cond (p q : D.SmithVertex) :
+    D.smithNetwork.cond p q = D.smithCond p q := (rfl)
+
+/-- A tile contributes its aspect ratio to the conductance between its two segments. -/
+theorem div_le_smithNetwork_cond (i : ι) :
+    D.a i / D.b i ≤ D.smithNetwork.cond (D.topOf i) (D.bottomOf i) := by
+  rw [← aspectRatio_apply, smithNetwork_cond, smithCond_def]
+  refine le_add_of_le_of_nonneg ?_ (D.downwardCond_nonneg _ _)
+  rw [downwardCond_def]
+  exact Finset.single_le_sum (fun j _ => (D.aspectRatio_pos j).le) (by simp)
+
+/-- Every tile gives an edge of the Smith network. -/
+theorem smithNetwork_adj_topOf_bottomOf (i : ι) :
+    D.smithNetwork.graph.Adj (D.topOf i) (D.bottomOf i) := by
+  refine D.smithNetwork.graph_adj.mpr ⟨D.topOf_ne_bottomOf i, ?_⟩
+  refine lt_of_lt_of_le ?_ (D.div_le_smithNetwork_cond i)
+  rw [← aspectRatio_apply]
+  exact D.aspectRatio_pos i
+
+end RectTiling
+
+end TauCeti
