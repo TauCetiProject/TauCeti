@@ -102,7 +102,7 @@ end IsExceptionalConductor
 /-- No natural number `N ≤ 2` is a `c`-exceptional conductor. -/
 theorem not_isExceptionalConductor_of_le_two {c : ℝ} {N : ℕ} (hN : N ≤ 2) :
     ¬ IsExceptionalConductor c N :=
-  fun h ↦ by have := h.three_le; omega
+  fun h ↦ Nat.not_succ_le_self 2 (h.three_le.trans hN)
 
 /-! ### Unconditional emptiness from uniform Landau–Siegel exclusion -/
 
@@ -131,9 +131,8 @@ theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N�
   by_contra! hle
   let p₁ : PrimitiveDirichletCharacter := ⟨⟨N₁, NeZero.pos N₁⟩, χ₁, hprim₁⟩
   let p₂ : PrimitiveDirichletCharacter := ⟨⟨N₂, NeZero.pos N₂⟩, χ₂, hprim₂⟩
-  have hp_ne : p₁ ≠ p₂ := fun he ↦ by
-    have : N₁ = N₂ := congrArg (fun p : PrimitiveDirichletCharacter ↦ (p.level : ℕ)) he
-    omega
+  have hp_ne : p₁ ≠ p₂ := fun he ↦
+    hN.ne (congrArg (fun p : PrimitiveDirichletCharacter ↦ (p.level : ℕ)) he)
   have hord₁ : 0 < meromorphicOrderAt χ₁.LFunction (β₁ : ℂ) :=
     χ₁.meromorphicOrderAt_LFunction_pos_iff.mpr ⟨hβ₁.LFunction_eq_zero, .inr hβ₁.ne_one⟩
   have hord₂ : 0 < meromorphicOrderAt χ₂.LFunction (β₂ : ℂ) :=
@@ -143,16 +142,16 @@ theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N�
   have h2 : (3 : ℝ) ≤ N₂ := by exact_mod_cast three_le_level_of_ne_one hβ₂.ne_one
   have h12 : (N₁ : ℝ) < N₂ := by exact_mod_cast hN
   have hle' : (N₂ : ℝ) ≤ (N₁ : ℝ) ^ 2 := by exact_mod_cast hle
-  have hcube₁ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₁ : ℝ) ^ 3 :=
-    calc (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₁ : ℝ) * (N₁ : ℝ) ^ 2 := by nlinarith
-      _ = (N₁ : ℝ) ^ 3 := by ring
+  have hprod : 1 < (N₁ : ℝ) * (N₂ : ℝ) := by nlinarith
+  have hcube₁ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₁ : ℝ) ^ 3 := by
+    rw [pow_succ' _ 2]
+    exact mul_le_mul_of_nonneg_left hle' (Nat.cast_nonneg _)
   have hcube₂ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₂ : ℝ) ^ 3 :=
-    calc (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₂ : ℝ) * (N₂ : ℝ) ^ 2 := by nlinarith
-      _ = (N₂ : ℝ) ^ 3 := by ring
+    hcube₁.trans (pow_le_pow_left₀ (Nat.cast_nonneg _) h12.le _)
   have hcut₁ : 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)) < β₁ :=
-    hβ₁.cutoff_lt_of_le_cube hc (by nlinarith) hcube₁
+    hβ₁.cutoff_lt_of_le_cube hc hprod hcube₁
   have hcut₂ : 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)) < β₂ :=
-    hβ₂.cutoff_lt_of_le_cube hc (by nlinarith) hcube₂
+    hβ₂.cutoff_lt_of_le_cube hc hprod hcube₂
   simp only [p₁, p₂, PNat.mk_coe] at hmin
   exact not_lt_of_ge (lt_min hcut₁ hcut₂).le hmin
 
