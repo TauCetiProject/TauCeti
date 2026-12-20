@@ -432,15 +432,23 @@ instance (q : 𝕜ˣ) (r : ℕ) (a : ℤ) : (laurentModelFunctor q r a).Additive
     apply FrobeniusModuleCat.hom_ext
     rw [FrobeniusModuleCat.add_hom_f]
     apply ModuleCat.hom_ext
+    rw [ModuleCat.hom_add]
     apply LinearMap.ext
     intro v
     apply Subtype.ext
-    change (((laurentModelFunctor q r a).map (f + g)).hom.f v).val =
-      (((laurentModelFunctor q r a).map f).hom.f v).val +
-        (((laurentModelFunctor q r a).map g).hom.f v).val
-    erw [laurentModelFunctor_map_val, laurentModelFunctor_map_val, laurentModelFunctor_map_val,
-      FrobeniusModuleCat.add_hom_f]
-    rfl
+    rw [LinearMap.add_apply]
+    let x : laurentModelSubmodule N r a := ((laurentModelFunctor q r a).map f).hom.f v
+    let y : laurentModelSubmodule N r a := ((laurentModelFunctor q r a).map g).hom.f v
+    have hx : x.val = f.hom.f v.val := laurentModelFunctor_map_val r a f v
+    have hy : y.val = g.hom.f v.val := laurentModelFunctor_map_val r a g v
+    have hadd : (f + g).hom.f v.val = f.hom.f v.val + g.hom.f v.val :=
+      (congrArg (fun k : M.carrier ⟶ N.carrier ↦ k v.val)
+        (FrobeniusModuleCat.add_hom_f f g)).trans <|
+        (LinearMap.congr_fun (ModuleCat.hom_add f.hom.f g.hom.f) v.val).trans
+          (LinearMap.add_apply _ _ _)
+    exact (laurentModelFunctor_map_val r a (f + g) v).trans <| hadd.trans <|
+      (congrArg₂ (fun m n : N.carrier ↦ m + n) hx.symm hy.symm).trans
+        (Submodule.coe_add x y).symm
 
 /-- The locally finite submodule included in the restriction of the original carrier. -/
 private def laurentModelInclusion (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -548,10 +556,8 @@ theorem laurentModelComparison_naturality (r : ℕ) (a : ℤ)
   let φr := (ModuleCat.restrictScalars f).map φ.hom.f
   have hnat : φr ≫ eN = eM ≫ G.hom.f := e.inv.naturality φ
   have hinc : F.hom.f ≫ iN = iM ≫ φr := by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
+    apply ConcreteCategory.ext_apply
     intro v
-    change (F.hom.f ≫ iN) v = (iM ≫ φr) v
     rw [ModuleCat.comp_apply, ModuleCat.comp_apply]
     have hiN := laurentModelInclusion_apply N r a (F.hom.f v)
     have hiM := laurentModelInclusion_apply M r a v

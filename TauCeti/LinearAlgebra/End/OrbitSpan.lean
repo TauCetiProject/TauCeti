@@ -153,8 +153,7 @@ theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMon
   rintro _ ⟨n, rfl⟩
   by_cases hn : n ≤ N
   · exact gen n hn
-  change U^[n] (g v) ∈ P
-  rw [hiter]
+  simp only [SetLike.mem_coe, hiter]
   have hmem : T^[n] v ∈ Submodule.span R (s : Set V) := by
     rw [← he]
     exact Submodule.subset_span ⟨n, rfl⟩
