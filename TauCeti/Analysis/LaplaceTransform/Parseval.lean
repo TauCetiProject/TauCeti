@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.LaplaceTransform.Fourier
 
 /-!
 # Parseval's formula for the Laplace transform
@@ -110,17 +111,7 @@ theorem integrable_norm_sq_and_integral_eq_of_hasLaplace {A : Set ℝ} {x : ℝ}
   have hg₂ : MemLp g 2 := by
     rw [memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable, hsq]
     exact (integrable_indicator_iff hA).mpr h
-  have hfourier : 𝓕 g = F := by
-    ext ξ
-    rw [← (hF ξ).integral_eq, Real.fourier_real_eq_integral_exp_smul, ← integral_indicator hA]
-    congr 1 with t
-    by_cases ht : t ∈ A
-    · simp only [g, indicator_of_mem ht]
-      rw [smul_smul, ← Complex.exp_add]
-      congr 2
-      push_cast
-      ring
-    · simp only [g, indicator_of_notMem ht, smul_zero]
+  have hfourier : 𝓕 g = F := funext fun ξ ↦ (hF ξ).fourier_indicator_eq hA.nullMeasurableSet
   have hF₂ := hg.memLp_fourier_two hg₂
   have hPlancherel := hg.integral_norm_fourier_sq_eq hg₂
   rw [hfourier] at hF₂ hPlancherel

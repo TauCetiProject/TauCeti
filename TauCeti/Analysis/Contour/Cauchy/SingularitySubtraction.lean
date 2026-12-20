@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -31,6 +32,8 @@ annulus.
 
 * `TauCeti.Contour.exists_continuousOn_differentiableOn_sub_sum_circleIntegral`: finite-disc
   singularity removal for functions valued in a complete complex normed space.
+* `TauCeti.Contour.eqOn_sum_circleIntegral_of_tendsto_cobounded`: a function holomorphic off a
+  finite set that tends to `0` at infinity is the sum of its exterior Cauchy integrals.
 
 ## References
 
@@ -40,7 +43,7 @@ annulus.
 
 public section
 
-open Complex Set Metric Filter
+open Bornology Complex Set Metric Filter
 open scoped Real Topology
 
 namespace TauCeti.Contour
@@ -220,5 +223,34 @@ theorem exists_continuousOn_differentiableOn_sub_sum_circleIntegral {D : Set ℂ
     fun z hz ↦ ?_⟩
   simp only [mem_compl_iff, mem_iUnion, not_exists] at hz
   exact gluedRegular_eq_out hz
+
+/-- **Cauchy's formula for the exterior of finitely many discs.** Let `f : ℂ → E` be complex
+differentiable off a finite set `P` whose closed discs `closedBall ρ r`, `r > 0`, are pairwise
+disjoint, and let `f` tend to `0` at infinity. Then
+`f z = ∑ ρ ∈ P, (2πi)⁻¹ • ∮ w in C(ρ, r), (z - w)⁻¹ • f w` for `z` outside these discs. Points of
+`P` may be essential singularities. -/
+theorem eqOn_sum_circleIntegral_of_tendsto_cobounded {r : ℝ} (hr : 0 < r) {P : Finset ℂ}
+    (hdisj : (P : Set ℂ).Pairwise fun ρ ρ' ↦ Disjoint (closedBall ρ r) (closedBall ρ' r))
+    {f : ℂ → E} (hd : DifferentiableOn ℂ f (↑P)ᶜ)
+    (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
+    EqOn f (fun z ↦ ∑ ρ ∈ P, (2 * π * I : ℂ)⁻¹ • ∮ w in C(ρ, r), (z - w)⁻¹ • f w)
+      (⋃ ρ ∈ P, closedBall ρ r)ᶜ := by
+  rw [compl_eq_univ_sdiff] at hd
+  obtain ⟨g, -, hg, hgf⟩ := exists_continuousOn_differentiableOn_sub_sum_circleIntegral (D := univ)
+    hr (by simp) hdisj hd.continuousOn (by rwa [interior_univ])
+  rw [interior_univ, differentiableOn_univ] at hg
+  have hsum : Tendsto (fun z ↦ ∑ ρ ∈ P, (2 * π * I : ℂ)⁻¹ • ∮ w in C(ρ, r), (z - w)⁻¹ • f w)
+      (cobounded ℂ) (𝓝 0) := by
+    simpa using tendsto_finsetSum P fun ρ _ ↦
+      (tendsto_circleIntegral_sub_inv_smul_left_cobounded f ρ r).const_smul (2 * π * I : ℂ)⁻¹
+  have hbdd : IsBounded (⋃ ρ ∈ P, closedBall ρ r) :=
+    (isBounded_biUnion_finset P).2 fun _ _ ↦ isBounded_closedBall
+  have hg0 : Tendsto g (cobounded ℂ) (𝓝 0) := by
+    rw [← sub_zero (0 : E)]
+    refine (hlim.sub hsum).congr' ?_
+    filter_upwards [isBounded_def.1 hbdd] with z hz using (hgf hz).symm
+  rw [Metric.cobounded_eq_cocompact] at hg0
+  intro z hz
+  exact sub_eq_zero.1 ((hgf hz).symm.trans (hg.apply_eq_of_tendsto_cocompact z hg0))
 
 end TauCeti.Contour

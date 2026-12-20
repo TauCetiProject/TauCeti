@@ -27,6 +27,9 @@ Mathlib's Fourier API, for instance its Fubini identity
 
 * `TauCeti.HasLaplace.fourierIntegral_probChar_eq`: if `f` has Laplace transform `z` at `s + i y`,
   then the Fourier integral of `t ↦ exp (-s t) • f t` at `y` is `z`.
+* `TauCeti.HasLaplace.fourier_indicator_eq`: if `f` has Laplace transform `z` over a set `A` of
+  times at `s + 2 π i ξ`, then Mathlib's Fourier transform `𝓕` of `t ↦ exp (-s t) • f t`, extended
+  by `0` outside `A`, is `z` at `ξ`.
 -/
 
 public section
@@ -34,6 +37,24 @@ public section
 open Complex MeasureTheory
 
 namespace TauCeti
+
+open scoped FourierTransform Real in
+/-- If `f` has Laplace transform `z` over a set `A` of times at `s + 2 π i ξ`, then the Fourier
+transform `𝓕` of the damped function `t ↦ exp (-s t) • f t`, extended by `0` outside `A`, has the
+value `z` at `ξ`. -/
+theorem HasLaplace.fourier_indicator_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {A : Set ℝ} (hA : NullMeasurableSet A) {s : ℂ} {z : E} {ξ : ℝ}
+    (hf : HasLaplace f (s + 2 * π * ξ * I) z (volume.restrict A)) :
+    𝓕 (A.indicator fun t ↦ cexp (-s * t) • f t) ξ = z := by
+  rw [← hf.integral_eq, Real.fourier_real_eq_integral_exp_smul, ← integral_indicator₀ hA]
+  congr 1 with t
+  by_cases ht : t ∈ A
+  · simp only [Set.indicator_of_mem ht]
+    rw [smul_smul, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  · simp only [Set.indicator_of_notMem ht, smul_zero]
 
 /-- **A Laplace transform on a vertical line is a Fourier integral.** If `f` has Laplace transform
 `z` at `s + i y` with respect to `μ`, then the Fourier integral of the damped function
