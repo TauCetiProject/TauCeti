@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
--- Use the kernel presentations of torsion and its base-change comparison in the proofs below.
+-- The restriction and its inclusion formula use the kernel presentations of torsion and torsionι.
 import all TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 
 /-!
@@ -92,17 +92,18 @@ theorem torsionBaseChangeIso_hom_comp_torsionToFactorisationDualKernel
         (kernelBaseChangeIso s (factorisationDual f hf).hom).hom ≫
         (kernelIsoOfEq (congrArg (fun k ↦ k.hom)
           (pullback_mapCommGrp_map_factorisationDual f s hf (hf.baseChange s)))).hom := by
-  unfold torsionBaseChangeIso torsionToFactorisationDualKernel
-  refine (Category.assoc _ _ _).trans ((Iso.eq_inv_comp _).mp ?_)
-  refine Eq.trans ?_ (kernelMap_comp_kernelBaseChangeIso_inv_assoc s
-    ((CommGrp.forget₂Grp (Over S)).map ((n : ℤ) : End A).asHom)
-    (factorisationDual f hf).hom f.hom (𝟙 _) _ _)
-  refine Eq.trans ?_ (_ ≫= (Iso.inv_hom_id_assoc _ _).symm)
   apply (cancel_mono (kernel.ι _)).mp
-  -- Both composites reduce to the pulled-back kernel inclusion followed by the pullback of f.
-  refine (Category.assoc _ _ _).trans ?_
-  refine ((_ ≫= kernel.lift_ι _ _ _).trans (kernelIsoOfEq_hom_comp_ι_assoc _ _)).trans ?_
-  exact ((Category.assoc _ _ _).trans
-    ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans (kernel.lift_ι _ _ _))).symm
+  -- The pullbacks in Grp and CommGrp have definitionally equal carriers, so reassociate
+  -- the kernel comparisons by terms before passing to the underlying maps.
+  rw [Category.assoc, Category.assoc]
+  refine Eq.trans ?_ (_ ≫= ((Category.assoc _ _ _).trans
+    ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans (kernelBaseChangeIso_hom_comp_ι s _))).symm)
+  apply Grp.hom_ext
+  refine (_ ≫= torsionToFactorisationDualKernel_ι ((Over.pullback s).mapCommGrp.map f)
+    (hf.baseChange s)).trans ?_
+  rw [torsionBaseChangeIso_hom_hom_hom_torsionι_assoc]
+  -- Both sides are the pullback of the restriction's inclusion formula.
+  simpa only [Functor.map_comp] using!
+    congrArg (Over.pullback s).map (torsionToFactorisationDualKernel_ι f hf).symm
 
 end TauCeti.GroupScheme
