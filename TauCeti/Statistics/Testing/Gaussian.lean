@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Quantile
+public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Testing.MonotoneLikelihoodRatio
+public import TauCeti.Statistics.Testing.Threshold
 public import TauCeti.Statistics.Testing.Unbiased
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.Tilted
 
@@ -33,24 +35,26 @@ public section
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
 
-namespace TauCeti
+open TauCeti TauCeti.Probability
 
-open Probability
+namespace Real
 
-variable {v : ℝ≥0} {α : ℝ}
+variable {v : ℝ≥0}
 
 /-- The upper Gaussian quantile gives exact size at the boundary of the one-sided null. -/
-theorem integral_thresholdTest_gaussianReal (m : ℝ) (hv : v ≠ 0) (hα : α ∈ Ioo 0 1) :
+theorem integral_thresholdTest_gaussianReal (m : ℝ) {α : ℝ} (hv : v ≠ 0)
+    (hα : α ∈ Ioo 0 1) :
     ∫ x, thresholdTest id ((gaussianReal m v).quantile (1 - α)) 0 x ∂gaussianReal m v = α := by
-  have hu : 1 - α ∈ Ioo (0 : ℝ) 1 := by constructor <;> linarith [hα.1, hα.2]
-  rw [integral_thresholdTest (measurableSet_Ioi.preimage measurable_id).nullMeasurableSet
-    ((measurableSet_singleton _).preimage measurable_id).nullMeasurableSet
-    (measure_ne_top _ _) (measure_ne_top _ _), preimage_id, zero_mul, add_zero,
-    Measure.measureReal_Ioi_eq_one_sub_cdf, cdf_quantile_gaussianReal _ hv hu, sub_sub_cancel]
+  have : NullSingletonClass ((gaussianReal m v).map id) := by
+    rw [Measure.map_id]
+    exact nullSingletonClass_gaussianReal hv
+  simpa only [Measure.map_id] using
+    (measurable_id.aemeasurable (μ := gaussianReal m v)).integral_thresholdTest_quantile hα
 
 /-- The upper one-sided z-test is uniformly most powerful for testing a mean at most
 `m` against a larger mean, with nondecreasing power throughout the location family. -/
-theorem isUniformlyMostPowerfulTest_gaussianReal (m : ℝ) (hv : v ≠ 0) (hα : α ∈ Ioo 0 1) :
+theorem isUniformlyMostPowerfulTest_gaussianReal (m : ℝ) {α : ℝ} (hv : v ≠ 0)
+    (hα : α ∈ Ioo 0 1) :
     let P := fun θ ↦ gaussianReal θ v
     let φ := thresholdTest id ((gaussianReal m v).quantile (1 - α)) 0
     IsUniformlyMostPowerfulTest P (Iic m) (Ioi m) α φ ∧ Monotone (testPower P φ) := by
@@ -73,27 +77,23 @@ theorem isUniformlyMostPowerfulTest_gaussianReal (m : ℝ) (hv : v ≠ 0) (hα :
       id_eq, gaussianPDFReal_mul_exp_div_mgf, hb]
 
 /-- The two-sided z-test has exact size at the null mean. -/
-theorem integral_thresholdTest_abs_sub_gaussianReal (m : ℝ) (hv : v ≠ 0)
+theorem integral_thresholdTest_abs_sub_gaussianReal (m : ℝ) {α : ℝ} (hv : v ≠ 0)
     (hα : α ∈ Ioo 0 1) :
     ∫ x, thresholdTest (fun y ↦ |y - m|) ((gaussianReal 0 v).quantile (1 - α / 2)) 0 x
       ∂gaussianReal m v = α := by
-  let q := (gaussianReal 0 v).quantile (1 - α / 2)
-  have hu : 1 - α / 2 ∈ Ioo (0 : ℝ) 1 := by constructor <;> linarith [hα.1, hα.2]
-  have hq : 0 ≤ q := by
-    apply (strictMono_cdf_gaussianReal 0 hv).le_iff_le.mp
-    rw [cdf_gaussianReal_self _ hv, cdf_quantile_gaussianReal _ hv hu]
-    linarith [hα.2]
   have hT : Measurable (fun y : ℝ ↦ |y - m|) := by fun_prop
   have hmap : (gaussianReal m v).map (fun y ↦ |y - m|) =
       (gaussianReal 0 v).map (|·|) := by
     rw [← Function.comp_def (|·|) (fun y : ℝ ↦ y - m),
       ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_sub_const, sub_self]
-  rw [integral_thresholdTest (measurableSet_Ioi.preimage hT).nullMeasurableSet
-    ((measurableSet_singleton _).preimage hT).nullMeasurableSet (measure_ne_top _ _)
-    (measure_ne_top _ _), zero_mul, add_zero, ← map_measureReal_apply hT measurableSet_Ioi,
-    hmap, Measure.measureReal_Ioi_eq_one_sub_cdf, Measure.cdf_map_abs_of_isNegInvariant _ hq,
-    cdf_quantile_gaussianReal _ hv hu]
-  ring
+  have : NullSingletonClass ((gaussianReal m v).map (fun y ↦ |y - m|)) := by
+    rw [hmap]
+    have := nullSingletonClass_gaussianReal (μ := 0) hv
+    exact Measure.nullSingletonClass_map_abs _
+  have h := (hT.aemeasurable (μ := gaussianReal m v)).integral_thresholdTest_quantile hα
+  rw [hmap, Measure.quantile_map_abs _ (sub_pos.mpr hα.2),
+    show (1 + (1 - α)) / 2 = 1 - α / 2 by ring] at h
+  exact h
 
 private theorem integral_mul_two_tail (m q : ℝ) (v : ℝ≥0) :
     let φ := thresholdTest (fun y ↦ |y - m|) q 0
@@ -117,7 +117,7 @@ private theorem integral_mul_two_tail (m q : ℝ) (v : ℝ≥0) :
 
 /-- The equal-tail z-test is uniformly most powerful among unbiased level-`α` tests
 of the point null `m` against all other Gaussian means of the same known variance. -/
-theorem isUniformlyMostPowerfulUnbiasedTest_gaussianReal (m : ℝ) (hv : v ≠ 0)
+theorem isUniformlyMostPowerfulUnbiasedTest_gaussianReal (m : ℝ) {α : ℝ} (hv : v ≠ 0)
     (hα : α ∈ Ioo 0 1) :
     IsUniformlyMostPowerfulUnbiasedTest (fun θ ↦ gaussianReal θ v) {m} {θ | θ ≠ m} α
       (thresholdTest (fun x ↦ |x - m|) ((gaussianReal 0 v).quantile (1 - α / 2)) 0) := by
@@ -152,4 +152,4 @@ theorem isUniformlyMostPowerfulUnbiasedTest_gaussianReal (m : ℝ) (hv : v ≠ 0
     e.surjective.forall, mem_singleton_iff, mem_ofPred_eq, ne_eq, heq, testPower_def, φ, q]
     using hopt
 
-end TauCeti
+end Real
