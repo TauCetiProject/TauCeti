@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Inequalities in ordered rings
@@ -55,6 +57,15 @@ do not have the sign opposite to that of a nonzero `b` do not have opposite sign
 This is the transitivity of not changing sign through a vertex where a function is nonzero, used
 for the nodal domains of graph eigenvectors.
 
+In an ordered commutative ring, mixing two ordered pairs `0 ≤ b ≤ a` and `0 ≤ b' ≤ a'` with
+weights `l, m ∈ [0, 1]` and multiplying gives at least the mixture of the products with weight
+`l m`: `l m a a' + (1 - l m) b b' ≤ (l a + (1 - l) b) (m a' + (1 - m) b')`. With the pivotal
+decomposition of a reliability function, this is the induction step of the product inequality.
+
+In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` whenever
+`(t - c) * a ≥ 0`: the multiplier `a` has the sign of `t - c`. This is the pointwise step of a
+Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -80,6 +91,10 @@ for the nodal domains of graph eigenvectors.
   its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
 * `TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg`: `0 ≤ a c` from `0 ≤ a b`, `0 ≤ b c` and
   `b ≠ 0`.
+* `TauCeti.mul_add_mul_le_mul`: `l m a a' + (1 - l m) b b'` is at most
+  `(l a + (1 - l) b) (m a' + (1 - m) b')` for `0 ≤ b ≤ a`, `0 ≤ b' ≤ a'` and `l, m ∈ [0, 1]`.
+* `Monotone.mul_le_mul_of_sub_mul_nonneg`: `f c * a ≤ f t * a` for monotone `f` when
+  `(t - c) * a ≥ 0`.
 -/
 
 public section
@@ -273,4 +288,36 @@ theorem mul_nonneg_of_mul_nonneg_of_mul_nonneg {α : Type*} [Semiring α] [Linea
       (nonpos_of_mul_nonneg_right hbc hb)
   · exact mul_nonneg (nonneg_of_mul_nonneg_left hab hb) (nonneg_of_mul_nonneg_right hbc hb)
 
+/-- Mixing two ordered pairs `0 ≤ b ≤ a` and `0 ≤ b' ≤ a'` with weights `l, m ∈ [0, 1]`: for
+`A = l a + (1 - l) b` and `A' = m a' + (1 - m) b'`, the product `A A'` is at least
+`l m a a' + (1 - l m) b b'`. The difference is `l (1 - m) b' (a - b) + (1 - l) m b (a' - b')`. -/
+theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    {a b a' b' l m : R} (hb : 0 ≤ b) (hba : b ≤ a) (hb' : 0 ≤ b') (hba' : b' ≤ a')
+    (hl : l ∈ Set.Icc 0 1) (hm : m ∈ Set.Icc 0 1) :
+    l * m * (a * a') + (1 - l * m) * (b * b') ≤
+      (l * a + (1 - l) * b) * (m * a' + (1 - m) * b') := by
+  have e : (l * a + (1 - l) * b) * (m * a' + (1 - m) * b') -
+      (l * m * (a * a') + (1 - l * m) * (b * b')) =
+      l * (1 - m) * b' * (a - b) + (1 - l) * m * b * (a' - b') := by ring
+  have h₁ : 0 ≤ l * (1 - m) * b' * (a - b) :=
+    mul_nonneg (mul_nonneg (mul_nonneg hl.1 (sub_nonneg.2 hm.2)) hb') (sub_nonneg.2 hba)
+  have h₂ : 0 ≤ (1 - l) * m * b * (a' - b') :=
+    mul_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 hl.2) hm.1) hb) (sub_nonneg.2 hba')
+  rw [← sub_nonneg, e]
+  exact add_nonneg h₁ h₂
+
 end TauCeti
+
+namespace Monotone
+
+/-- A monotone map respects the sign of a multiplier: if `(t - c) * a ≥ 0`, then
+`f c * a ≤ f t * a`. -/
+theorem mul_le_mul_of_sub_mul_nonneg {α : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
+    {f : α → α} (hf : Monotone f) {t c a : α} (h : 0 ≤ (t - c) * a) : f c * a ≤ f t * a := by
+  rcases lt_trichotomy c t with hct | rfl | hct
+  · exact mul_le_mul_of_nonneg_right (hf hct.le) (nonneg_of_mul_nonneg_right h (sub_pos.2 hct))
+  · exact le_rfl
+  · refine mul_le_mul_of_nonpos_right (hf hct.le) (le_of_not_gt fun ha ↦ ?_)
+    exact (mul_neg_of_neg_of_pos (sub_neg.2 hct) ha).not_ge h
+
+end Monotone

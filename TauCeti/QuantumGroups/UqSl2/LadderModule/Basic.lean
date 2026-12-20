@@ -117,6 +117,14 @@ theorem vec_coe (i : Fin (m + 1)) : vec q m ε i = basis q m ε i := by
   · congr
   · omega
 
+/-- The zeroth ladder vector is the zeroth basis vector. -/
+theorem vec_zero : vec q m ε 0 = basis q m ε 0 := by
+  simpa using (vec_coe (q := q) (m := m) (ε := ε) (0 : Fin (m + 1)))
+
+/-- The first ladder vector is the first basis vector when the ladder has positive weight. -/
+theorem vec_one : vec q (m + 1) ε 1 = basis q (m + 1) ε 1 := by
+  simpa using (vec_coe (q := q) (m := m + 1) (ε := ε) (1 : Fin (m + 2)))
+
 /-- The ladder vectors vanish exactly outside the range `0 ≤ j ≤ m`. -/
 @[simp]
 theorem vec_eq_zero_iff {j : ℤ} : vec q m ε j = 0 ↔ j < 0 ∨ (m : ℤ) < j := by
@@ -361,6 +369,17 @@ theorem f_pow_smul_vec (n : ℕ) (j : ℤ) :
       Nat.cast_succ, add_assoc]
 
 /-! ### Simplicity -/
+
+section DegreeZeroSimplicity
+
+variable (q ε)
+
+/-- Every signed degree-zero ladder is simple at every nonzero parameter. -/
+instance isSimpleModule_zero : IsSimpleModule (UqSl2 q) (LadderModule q 0 ε) := by
+  apply (isSimpleModule_iff (UqSl2 q) (LadderModule q 0 ε)).mpr
+  exact is_simple_module_of_finrank_eq_one (K := ℂ)
+    (by simp)
+end DegreeZeroSimplicity
 
 /-- A `UqSl2 q`-submodule of `L_m^ε` containing a nonzero complex multiple of `v_j` contains
 `v_j`. -/

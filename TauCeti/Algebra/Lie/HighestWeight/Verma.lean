@@ -447,6 +447,16 @@ noncomputable instance : LieModule K L (irreducibleQuotient b lam) :=
   inferInstanceAs
     (LieModule K L (VermaModule b lam ⧸ maximalSubmodule H (VermaModule b lam) lam))
 
+/-- `L(lam)` is a `U(L)`-module through the canonical structure
+`TauCeti.UniversalEnvelopingAlgebra.asModule` of a Lie module. For instance, the augmentation of the
+BGG complex onto `L(lam)` is a morphism of `U(L)`-modules. -/
+noncomputable instance : Module U (irreducibleQuotient b lam) :=
+  asModule K L _
+
+/-- The `U(L)`-module structure of `L(lam)` extends its `K`-module structure. -/
+instance : IsScalarTower K U (irreducibleQuotient b lam) :=
+  isScalarTower_asModule K L _
+
 /-- **The canonical projection** `M(lam) → L(lam)`, bundled as a Lie module homomorphism, so that
 its algebraic behaviour — `map_zero`, `map_add`, `map_smul`, `map_lie` — is available from the
 `LieModuleHom` API without unfolding the quotient. It is the analogue for `L(lam)` of

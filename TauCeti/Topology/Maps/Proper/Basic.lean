@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Topology.SeparatedMap
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Sequences
+import TauCeti.Data.Set.Prod
 
 /-!
-# Proper maps: compact domains, composition with homeomorphisms, products and pullbacks
+# Proper maps: compact domains, homeomorphisms, products, pullbacks and fiber maxima
 
 Composing with a homeomorphism on either side neither creates nor destroys properness, in the
 pattern of Mathlib's `Homeomorph.comp_isOpenMap_iff`.
@@ -27,6 +31,9 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 ## Main declarations
 
+* `IsProperMap.isOpen_setOf_isMaxOn_fiber`: for a proper, locally injective map and a continuous
+  height into a linear order with closed order relation that separates points in each fiber,
+  the points highest in their fiber form an open set.
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
 * `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
@@ -92,6 +99,46 @@ theorem comp_isProperMap_iff' (h : X ≃ₜ Y) {f : Y → Z} : IsProperMap (f �
 end Homeomorph
 
 variable {f : X → Y} {g : Z → W}
+
+section FiberMaximum
+
+open Set
+
+variable {H : Type*} [LinearOrder H] [TopologicalSpace H] [OrderClosedTopology H]
+  {h : X → H}
+
+/-- For a proper, locally injective map and a continuous height that separates points in
+each fiber, the points highest in their fiber form an open set. -/
+theorem IsProperMap.isOpen_setOf_isMaxOn_fiber (hproper : IsProperMap f)
+    (hinj : IsLocallyInjective f) (hh : Continuous h)
+    (hfh : Function.Injective (fun x ↦ (f x, h x))) :
+    IsOpen {x | IsMaxOn h (f ⁻¹' {f x}) x} := by
+  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
+  obtain ⟨N, hNo, hxN, hNinj⟩ := hinj x
+  -- Universal closedness excludes competing points outside the injectivity neighborhood.
+  let F : Set (X × X) := {p | p.1 ∉ N ∧ h p.2 ≤ h p.1}
+  have hF : IsClosed F := (hNo.isClosed_compl.preimage continuous_fst).inter
+    (isClosed_le (hh.comp continuous_snd) (hh.comp continuous_fst))
+  let W := (fun z ↦ (f z, z)) ⁻¹' kernImage (Prod.map f id) Fᶜ
+  have hWo : IsOpen W :=
+    (isClosedMap_iff_kernImage.mp (hproper.universally_closed X) hF.isOpen_compl).preimage
+      (hproper.continuous.prodMk continuous_id)
+  have memW (z : X) : z ∈ W ↔ ∀ y, f y = f z → y ∉ N → ¬ h z ≤ h y := by
+    simp only [W, mem_preimage, mk_mem_kernImage_prodMap_id, mem_compl_iff, F,
+      mem_ofPred_eq, not_and]
+  have hxW : x ∈ W := (memW x).mpr fun y hy hyN hxy ↦ by
+    have hyx : h y ≤ h x := isMaxOn_iff.mp hx y (mem_preimage.mpr (mem_singleton_iff.mpr hy))
+    have heq : y = x := hfh (Prod.ext hy (le_antisymm hyx hxy))
+    exact hyN (heq ▸ hxN)
+  refine mem_of_superset ((hNo.inter hWo).mem_nhds ⟨hxN, hxW⟩) ?_
+  rintro z ⟨hzN, hzW⟩
+  refine isMaxOn_iff.mpr fun y hy ↦ ?_
+  have hfy : f y = f z := mem_singleton_iff.mp (mem_preimage.mp hy)
+  by_cases hyN : y ∈ N
+  · exact (congrArg h (hNinj hyN hzN hfy)).le
+  · exact le_of_not_ge ((memW z).mp hzW y hfy hyN)
+
+end FiberMaximum
 
 /-- A sequence whose image under a proper map converges admits a convergent subsequence whose
 limit maps to the image limit, when the source is first-countable. -/

@@ -47,7 +47,7 @@ visible law of a machine with fewer, the monotonicity step of the universal appr
 * `TauCeti.RestrictedBoltzmannMachine.freeEnergy_addHidden`: the new unit subtracts
   `log (1 + exp (c + ∑ j, w j * v j))` from the free energy.
 * `TauCeti.RestrictedBoltzmannMachine.visibleLaw_addHidden`: the new visible law is a tilt of
-  the old one.
+  the old one; `visibleLaw_addHidden_real_singleton` gives its masses.
 * `TauCeti.RestrictedBoltzmannMachine.visibleLaw_addHidden_zero`: a unit with zero weights does
   not change the visible law.
 * `TauCeti.RestrictedBoltzmannMachine.exists_klDiv_addHidden_lt`: a target law that is not the
@@ -154,6 +154,24 @@ theorem visibleLaw_addHidden (θ : Params ι κ) (w : ι → ℝ) (c : ℝ) :
   simp only [Pi.add_apply]
   ring
 
+/-- **The masses of the visible law after adding a hidden unit**: the mass of `v` is reweighted by
+`1 + exp (c + ∑ j, w j * v j)` and the result is renormalised. -/
+theorem visibleLaw_addHidden_real_singleton [DecidableEq ι] (θ : Params ι κ) (w : ι → ℝ) (c : ℝ)
+    (v : ι → Bool) :
+    (visibleLaw (addHidden θ w c)).real {v} =
+      (visibleLaw θ).real {v} * (1 + exp (c + ∑ j, w j * bit v j)) /
+        ∑ v', (visibleLaw θ).real {v'} * (1 + exp (c + ∑ j, w j * bit v' j)) := by
+  have hF (v : ι → Bool) : exp (-(1 * freeEnergy (addHidden θ w c) v)) =
+      exp (-(1 * freeEnergy θ v)) * (1 + exp (c + ∑ j, w j * bit v j)) := by
+    rw [freeEnergy_addHidden]
+    simp [exp_sub, exp_neg, exp_log (by positivity : 0 < 1 + exp (c + ∑ j, w j * bit v j)),
+      div_eq_inv_mul]
+  have hZ : 0 < ∑ v', exp (-(1 * freeEnergy θ v')) := Finset.sum_pos (fun _ _ ↦ exp_pos _)
+    Finset.univ_nonempty
+  simp only [visibleLaw_eq_gibbs_freeEnergy, gibbs_real_singleton, hF, div_mul_eq_mul_div,
+    ← Finset.sum_div]
+  rw [div_div_div_cancel_right₀ hZ.ne']
+
 /-- A hidden unit with zero weights does not change the visible law. -/
 @[simp]
 theorem visibleLaw_addHidden_zero (θ : Params ι κ) (c : ℝ) :
@@ -186,7 +204,8 @@ theorem exists_klDiv_addHidden_lt (θ : Params ι κ) {q : Measure (ι → Bool)
   refine ⟨w, log t, ?_⟩
   -- The relative entropy to the visible law of `θ` is a finite sum of log-ratios.
   have hne : klDiv q (visibleLaw θ) ≠ ⊤ := by
-    rw [klDiv_eq_ofReal_sum_log_singleton fun v ↦ (visibleLaw_singleton_pos θ v).ne']
+    rw [klDiv_eq_ofReal_sum_log_singleton
+      (absolutelyContinuous_of_forall_singleton_ne_zero fun v ↦ (visibleLaw_singleton_pos θ v).ne')]
     exact ENNReal.ofReal_ne_top
   -- The new visible law is a tilt of the old one, so the Gibbs variational identity applies.
   rw [visibleLaw_addHidden, ← ENNReal.toReal_lt_toReal

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Fourier.MeanSquare
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
@@ -24,7 +25,8 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
 * `TauCeti.expTwoPiI α = e(α) = exp(2πiα)`, the additive character of `ℝ` trivial on `ℤ`. It is
   the coercion of Mathlib's `Real.fourierChar` to `ℂ` (`TauCeti.expTwoPiI_eq_fourierChar`); the
   file records its algebraic API (additivity, inverses, conjugation, powers, periodicity, the
-  kernel `ℤ`) in the form used by exponential sums.
+  kernel `ℤ`, and the chord bound `‖e(α) - 1‖ ≤ 2π|α|`, `TauCeti.norm_expTwoPiI_sub_one_le`) in
+  the form used by exponential sums.
 * `TauCeti.integral_expTwoPiI_intCast`: orthogonality, `∫₀¹ e(mα) dα = 1_{m = 0}` for `m : ℤ`.
   This is what turns a count of solutions of an additive equation into an integral over `[0, 1]`:
   `TauCeti.integral_sum_mul_expTwoPiI_pow_three_mul` writes the weighted count
@@ -178,6 +180,13 @@ theorem continuous_expTwoPiI : Continuous expTwoPiI :=
 theorem norm_expTwoPiI_sub_one (α : ℝ) : ‖expTwoPiI α - 1‖ = 2 * |Real.sin (π * α)| := by
   rw [norm_sub_rev, expTwoPiI_def, Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal, abs_mul,
     abs_two]
+
+/-- The chord bound `‖e(α) - 1‖ ≤ 2π |α|`. -/
+theorem norm_expTwoPiI_sub_one_le (α : ℝ) : ‖expTwoPiI α - 1‖ ≤ 2 * π * |α| := by
+  have harg : (2 * π * I * α : ℂ) = I * ↑(2 * π * α) := by push_cast; ring
+  rw [expTwoPiI_def, harg]
+  refine (Real.norm_exp_I_mul_ofReal_sub_one_le (x := 2 * π * α)).trans_eq ?_
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos Real.two_pi_pos]
 
 /-- **Orthogonality** on `ℝ / ℤ`: `∫₀¹ e(mα) dα = 1` if `m = 0` and `0` otherwise. -/
 theorem integral_expTwoPiI_intCast (m : ℤ) :

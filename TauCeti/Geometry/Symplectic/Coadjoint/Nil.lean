@@ -61,7 +61,11 @@ the orbit map are a diffeomorphism `Nil ⧸ Nil_ν ≃ ℝ × ℝ`
 (`TauCeti.Nil.coadjointOrbitPlaneDiffeomorph`), sending the coset of `g = (x, y, z)` to
 `(ν X + r y, ν Y - r x)` (`TauCeti.Nil.coadjointOrbitPlaneDiffeomorph_mk`), with inverse
 `(p, q) ↦ [((ν Y - q) / r, (p - ν X) / r, 0)]`. So the coset space, with its homogeneous smooth
-structure, is identified with the plane `r = r₀` of `𝔫*`, and not only as a set. In these
+structure, is identified with the plane `r = r₀` of `𝔫*`, and not only as a set. The action of
+`g = (x, y, z)` becomes the translation `(p, q) ↦ (p + r y, q - r x)`
+(`TauCeti.Nil.coadjointOrbitPlaneDiffeomorph_smul`), and the generator of `ξ = (s, t, u)` becomes
+the constant vector `(r t, -r s)`
+(`TauCeti.Nil.mvfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField`). In these
 coordinates the KKS form is the constant form `dp ∧ dq / r₀`: the diffeomorphism pulls
 `r⁻¹ (dp ∧ dq)` back to the KKS form
 (`TauCeti.Nil.mpullback_coadjointOrbitPlaneDiffeomorph_stdSymplecticForm`), and its inverse pulls
@@ -86,6 +90,9 @@ generators, which the formula `(t r, -s r)` for the generators compares.
 * `TauCeti.Nil.range_coadjointRepresentation_apply_of_ne_zero`,
   `TauCeti.Nil.range_coadjointRepresentation_apply_of_eq_zero`: the coadjoint orbits.
 * `TauCeti.Nil.eval₂_coadjointOrbitForm_fundamentalVectorField`: the KKS form on generators.
+* `TauCeti.Nil.coadjointOrbitPlaneDiffeomorph_smul`,
+  `TauCeti.Nil.mvfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField`: in the coordinates
+  `(p, q)`, `Nil` acts by translations and the generators are constant.
 * `TauCeti.Nil.mpullback_coadjointOrbitPlaneDiffeomorph_stdSymplecticForm`,
   `TauCeti.Nil.mpullback_coadjointOrbitPlaneDiffeomorph_symm_coadjointOrbitForm`: in the coordinates
   `(p, q)` the KKS form of the orbit through `ν` with `ν Z = r₀ ≠ 0` is `dp ∧ dq / r₀`.
@@ -267,6 +274,17 @@ theorem lie_eq_smul_lieAlgebraEquiv_symm_heisenbergZ (ξ ξ' : GroupLieAlgebra �
   rw [← lieAlgebraEquiv.symm_apply_apply ⁅ξ, ξ'⁆, LieEquiv.map_lie, lie_eq_smul_heisenbergZ,
     map_smul]
   simp [lieAlgebraEquiv_apply, mul_comm]
+
+/-- **A functional on the Lie algebra of Nil is determined by its coordinates**
+`(μ X, μ Y, μ Z)`: two functionals agree when they agree on the generators `X`, `Y`, `Z`. -/
+@[ext]
+theorem dual_ext {μ μ' : Dual ℝ (GroupLieAlgebra 𝓘(ℝ, R3) Nil)}
+    (hX : μ (lieAlgebraEquiv.symm (heisenbergX ℝ)) = μ' (lieAlgebraEquiv.symm (heisenbergX ℝ)))
+    (hY : μ (lieAlgebraEquiv.symm (heisenbergY ℝ)) = μ' (lieAlgebraEquiv.symm (heisenbergY ℝ)))
+    (hZ : μ (lieAlgebraEquiv.symm (heisenbergZ ℝ)) = μ' (lieAlgebraEquiv.symm (heisenbergZ ℝ))) :
+    μ = μ' :=
+  ((heisenbergBasis ℝ).map lieAlgebraEquiv.toLinearEquiv.symm).ext fun k ↦ by
+    fin_cases k <;> simpa
 
 /-! ### Adjoint and coadjoint actions through the Heisenberg Lie algebra -/
 
@@ -608,6 +626,44 @@ theorem coadjointOrbitPlaneDiffeomorph_mk (hν : ν (lieAlgebraEquiv.symm (heise
     coadjointRepresentation_apply_lieAlgebraEquiv_symm_heisenbergX,
     coadjointRepresentation_apply_lieAlgebraEquiv_symm_heisenbergY]
 
+/-- **Nil acts on the plane by translations.** For a functional `ν` with `r = ν Z ≠ 0`, the
+coordinates `(p, q)` of the coadjoint orbit `Nil ⧸ Nil_ν` carry the action of `g = (x, y, z)` to
+the translation `(p, q) ↦ (p + r y, q - r x)`. -/
+theorem coadjointOrbitPlaneDiffeomorph_smul (hν : ν (lieAlgebraEquiv.symm (heisenbergZ ℝ)) ≠ 0)
+    (g : Nil) (x : Nil ⧸ (Lie.coadjointRepresentation ℝ 𝓘(ℝ, R3) Nil).stabilizer ν) :
+    coadjointOrbitPlaneDiffeomorph hν (g • x) =
+      ((coadjointOrbitPlaneDiffeomorph hν x).1 + g.y * ν (lieAlgebraEquiv.symm (heisenbergZ ℝ)),
+        (coadjointOrbitPlaneDiffeomorph hν x).2 -
+          g.x * ν (lieAlgebraEquiv.symm (heisenbergZ ℝ))) := by
+  obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective x
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, coadjointOrbitPlaneDiffeomorph_mk,
+    coadjointOrbitPlaneDiffeomorph_mk, x_mul, y_mul]
+  ext <;> simp only <;> ring
+
+/-- **The generators of a coadjoint orbit of Nil in the plane coordinates.** For a functional `ν`
+with `r = ν Z ≠ 0`, the derivative of the coordinates `[g] ↦ (μ X, μ Y)` of the coadjoint orbit
+`Nil ⧸ Nil_ν` sends the generator of `ξ = (s, t, u)` to the constant vector `(r t, -r s)`. -/
+theorem mvfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField
+    (hν : ν (lieAlgebraEquiv.symm (heisenbergZ ℝ)) ≠ 0)
+    (x : Nil ⧸ (Lie.coadjointRepresentation ℝ 𝓘(ℝ, R3) Nil).stabilizer ν)
+    (ξ : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
+    mvfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace 𝓘(ℝ, R3)
+          ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, R3) Nil).stabilizer ν))
+        (coadjointOrbitPlaneDiffeomorph hν) x
+        (fundamentalVectorField 𝓘(ℝ, Subgroup.QuotientModelSpace 𝓘(ℝ, R3)
+          ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, R3) Nil).stabilizer ν)) ξ x) =
+      (ν (lieAlgebraEquiv.symm (heisenbergZ ℝ)) * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
+        -(ν (lieAlgebraEquiv.symm (heisenbergZ ℝ)) *
+          (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1)) := by
+  have hX := (ν.contMDiff_orbitMap_coadjointRepresentation_apply
+    (lieAlgebraEquiv.symm (heisenbergX ℝ))).mdifferentiableAt (x := x) (by simp)
+  have hY := (ν.contMDiff_orbitMap_coadjointRepresentation_apply
+    (lieAlgebraEquiv.symm (heisenbergY ℝ))).mdifferentiableAt (x := x) (by simp)
+  rw [funext (coadjointOrbitPlaneDiffeomorph_apply hν), hX.mvfderiv_prodMk_apply hY,
+    mvfderiv_orbitMap_coadjointRepresentation_apply_fundamentalVectorField,
+    mvfderiv_orbitMap_coadjointRepresentation_apply_fundamentalVectorField]
+  simp
+
 /-- **The KKS form of a coadjoint orbit of Nil is `dp ∧ dq / r`.** For a functional `ν` with
 `r = ν Z ≠ 0`, the diffeomorphism `[g] ↦ (μ X, μ Y)` of the coadjoint orbit `Nil ⧸ Nil_ν` onto the
 plane pulls the constant form `r⁻¹ (dp ∧ dq)` back to the Kirillov–Kostant–Souriau form, where
@@ -625,17 +681,11 @@ theorem mpullback_coadjointOrbitPlaneDiffeomorph_stdSymplecticForm
     (Lie.isClosed_stabilizer_coadjointRepresentation 𝓘(ℝ, R3) ν) x v
   obtain ⟨η, rfl⟩ := Subgroup.surjective_fundamentalVectorField
     (Lie.isClosed_stabilizer_coadjointRepresentation 𝓘(ℝ, R3) ν) x w
-  have hX := (ν.contMDiff_orbitMap_coadjointRepresentation_apply
-    (lieAlgebraEquiv.symm (heisenbergX ℝ))).mdifferentiableAt (x := x) (by simp)
-  have hY := (ν.contMDiff_orbitMap_coadjointRepresentation_apply
-    (lieAlgebraEquiv.symm (heisenbergY ℝ))).mdifferentiableAt (x := x) (by simp)
-  -- In the coordinates `(p, q)` the generator of `(s, t, u)` is `(t r, -s r)`.
   rw [map_smul, SmoothForm.eval₂_smul, SmoothForm.eval₂_mpullback,
-    SymplecticForm.eval₂_constSmooth_mfderiv_eq, funext (coadjointOrbitPlaneDiffeomorph_apply hν)]
-  simp only [hX.mvfderiv_prodMk_apply hY,
-    mvfderiv_orbitMap_coadjointRepresentation_apply_fundamentalVectorField,
-    eval₂_coadjointOrbitForm_fundamentalVectorField, stdSymplecticForm_apply]
-  simp [tangentSpaceCastModel_lieAlgebraEquiv_symm]
+    SymplecticForm.eval₂_constSmooth_mfderiv_eq,
+    mvfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField,
+    mvfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField,
+    eval₂_coadjointOrbitForm_fundamentalVectorField, stdSymplecticForm_real_apply, smul_eq_mul]
   field_simp
   ring
 

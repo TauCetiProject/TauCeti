@@ -69,7 +69,9 @@ inequality** `μ.toSphere(S) * f 0 ≤ ∫ θ ∈ S, f (R • θ) ∂μ.toSphere
 `μ (ball 0 R) * f 0 ≤ ∫ x in ball 0 R, f x ∂μ`. These hold for `f` of class `C²` on the open ball
 and continuous on its closure, with no regularity assumed on the boundary sphere. Monotonicity of
 `Φ` also bounds the integral over the ball by the last sphere integral,
-`μ.toSphere(S) * ∫ x in ball 0 R, f x ∂μ ≤ μ (ball 0 R) * Φ R`.
+`μ.toSphere(S) * ∫ x in ball 0 R, f x ∂μ ≤ μ (ball 0 R) * Φ R`, and the averages of `f` over
+the balls `ball 0 r` increase with `r`: below the radius `r` the weighted average of `Φ` is at
+most `Φ r`, and between `r` and `R` it is at least `Φ r`.
 
 The same identity bounds the growth of `Φ` from above by the mass of `Δ f`. The radial `χ`
 attached to a nonnegative `ψ` supported in `(a, R)` is bounded by `2 (∫ ψ) / a ^ (n - 1)`
@@ -99,6 +101,8 @@ tend to `r₁` gives the same bound with `r₁ ^ (n - 1)` in place of `a ^ (n - 
   function with nonnegative Laplacian increase with the radius.
 * `TauCeti.mul_setIntegral_ball_le_mul_integral_toSphere_of_laplacian_nonneg`: its average over a
   ball is at most its average over the boundary sphere.
+* `TauCeti.setAverage_ball_le_setAverage_ball_of_laplacian_nonneg`: its averages over concentric
+  balls increase with the radius.
 * `TauCeti.integral_toSphere_sub_integral_toSphere_le`: the increase of its sphere integrals
   between two radii is bounded by the integral of its Laplacian over a larger ball.
 
@@ -502,31 +506,17 @@ private lemma mul_setIntegral_ball_le_of_laplacian_nonneg_zero [Nontrivial E]
     (hΔ : ∀ x ∈ ball (0 : E) R, 0 ≤ Δ f x) :
     μ.toSphere.real univ * ∫ x in ball (0 : E) R, f x ∂μ ≤
       μ.real (ball (0 : E) R) * ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere := by
-  have hcont : ContinuousOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) *
-      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) (Icc 0 R) :=
-    (continuousOn_pow _).mul hfc.integral_toSphere_smul
-  have hpow : IntegrableOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) (Ioo 0 R) :=
-    (continuous_pow _).integrableOn_Icc.mono_set Ioo_subset_Icc_self
   -- In polar coordinates, every sphere integral below the radius `R` is at most the last one.
-  have hle : ∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1) *
-        ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere ≤
-      ∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1) *
-        ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere :=
-    setIntegral_mono_on ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self)
-      (hpow.mul_const _) measurableSet_Ioo fun s hs ↦ mul_le_mul_of_nonneg_left
-        (integral_toSphere_le_of_laplacian_nonneg_zero hf hfc hΔ hs.1.le hs.2.le)
-        (pow_nonneg hs.1.le _)
-  rw [integral_mul_const] at hle
-  rw [setIntegral_ball_zero_eq_integral_Ioo ((hfc.integrableOn_compact
-      (isCompact_closedBall _ _)).mono_set ball_subset_closedBall),
-    ← integral_Ioo_pow_mul_toSphere_real_univ]
-  simp only [smul_eq_mul]
-  calc μ.toSphere.real univ * ∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1) *
-        ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere
-      ≤ μ.toSphere.real univ * ((∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1)) *
-        ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere) :=
-        mul_le_mul_of_nonneg_left hle measureReal_nonneg
-    _ = _ := by ring
+  have h := setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le (μ := μ)
+    (c := (μ.toSphere.real univ)⁻¹ * ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere) hfc
+    fun s hs ↦ by
+      rw [mul_inv_cancel_left₀ μ.toSphere_real_univ_pos.ne']
+      exact integral_toSphere_le_of_laplacian_nonneg_zero hf hfc hΔ hs.1.le hs.2.le
+  calc μ.toSphere.real univ * ∫ x in ball (0 : E) R, f x ∂μ
+      ≤ μ.toSphere.real univ * (μ.real (ball (0 : E) R) * ((μ.toSphere.real univ)⁻¹ *
+        ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere)) :=
+        mul_le_mul_of_nonneg_left h measureReal_nonneg
+    _ = _ := by rw [mul_left_comm, mul_inv_cancel_left₀ μ.toSphere_real_univ_pos.ne']
 
 /-- **The integral over a ball is bounded by the sphere integral.** If `f` is `C²` on the ball
 `ball x₀ R`, continuous on its closure, and has nonnegative Laplacian on the ball, then the total
@@ -544,6 +534,93 @@ theorem mul_setIntegral_ball_le_mul_integral_toSphere_of_laplacian_nonneg {x₀ 
   have h := mul_setIntegral_ball_le_of_laplacian_nonneg_zero (μ := μ) hf' hfc' hΔ'
   rw [Measure.addHaar_real_ball_center, setIntegral_ball_eq_setIntegral_ball_zero_add]
   simpa [add_comm] using h
+
+/-- The averages of a subharmonic function over balls about the origin increase with the radius,
+in cross-multiplied form. In polar coordinates the ball integrals are `∫₀ᵗ sⁿ⁻¹ Φ s ds`, with `Φ`
+the nondecreasing sphere integrals, and the claim compares the averages of `Φ` against the weight
+`sⁿ⁻¹` on `(0, r)` and on `(0, R)`. -/
+private lemma mul_setIntegral_ball_le_mul_setIntegral_ball_of_laplacian_nonneg_zero
+    [Nontrivial E] (hf : ContDiffOn ℝ 2 f (ball (0 : E) R))
+    (hfc : ContinuousOn f (closedBall (0 : E) R)) (hΔ : ∀ x ∈ ball (0 : E) R, 0 ≤ Δ f x) {r : ℝ}
+    (hr : 0 ≤ r) (hrR : r ≤ R) :
+    μ.real (ball (0 : E) R) * ∫ x in ball (0 : E) r, f x ∂μ ≤
+      μ.real (ball (0 : E) r) * ∫ x in ball (0 : E) R, f x ∂μ := by
+  set Φ : ℝ → ℝ := fun s ↦ ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere
+  have hcont : ContinuousOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) * Φ s) (Icc 0 R) :=
+    (continuousOn_pow _).mul hfc.integral_toSphere_smul
+  have hint {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ R) :
+      IntervalIntegrable (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) * Φ s) volume a b :=
+    (hcont.mono (Icc_subset_Icc ha hb)).intervalIntegrable_of_Icc hab
+  have hpow (a b : ℝ) : IntervalIntegrable (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) volume a b :=
+    (continuous_pow _).intervalIntegrable a b
+  have hΦ {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (htR : t ≤ R) : Φ s ≤ Φ t :=
+    integral_toSphere_le_of_laplacian_nonneg_zero (hf.mono (ball_subset_ball htR))
+      (hfc.mono (closedBall_subset_closedBall htR)) (fun x hx ↦ hΔ x (ball_subset_ball htR hx)) hs
+      hst
+  -- Polar coordinates, with the radial integrals written as interval integrals.
+  have hpolar {t : ℝ} (ht : 0 ≤ t) (htR : t ≤ R) :
+      ∫ x in ball (0 : E) t, f x ∂μ = ∫ s in 0..t, s ^ (Module.finrank ℝ E - 1) * Φ s := by
+    rw [setIntegral_ball_zero_eq_integral_Ioo ((hfc.integrableOn_compact
+        (isCompact_closedBall _ _)).mono_set (ball_subset_closedBall.trans
+        (closedBall_subset_closedBall htR))), intervalIntegral.integral_of_le ht,
+      integral_Ioc_eq_integral_Ioo]
+    simp only [smul_eq_mul, Φ]
+  have hvol {t : ℝ} (ht : 0 ≤ t) : μ.real (ball (0 : E) t) =
+      (∫ s in 0..t, s ^ (Module.finrank ℝ E - 1)) * μ.toSphere.real univ := by
+    rw [← integral_Ioo_pow_mul_toSphere_real_univ, intervalIntegral.integral_of_le ht,
+      integral_Ioc_eq_integral_Ioo]
+  -- Below the radius `r` the sphere integrals are at most `Φ r`, and above it at least `Φ r`.
+  have h₁ : ∫ s in 0..r, s ^ (Module.finrank ℝ E - 1) * Φ s ≤
+      (∫ s in 0..r, s ^ (Module.finrank ℝ E - 1)) * Φ r := by
+    rw [← intervalIntegral.integral_mul_const]
+    exact intervalIntegral.integral_mono_on hr (hint le_rfl hr hrR) ((hpow 0 r).mul_const _)
+      fun s hs ↦ mul_le_mul_of_nonneg_left (hΦ hs.1 hs.2 hrR) (pow_nonneg hs.1 _)
+  have h₂ : (∫ s in r..R, s ^ (Module.finrank ℝ E - 1)) * Φ r ≤
+      ∫ s in r..R, s ^ (Module.finrank ℝ E - 1) * Φ s := by
+    rw [← intervalIntegral.integral_mul_const]
+    exact intervalIntegral.integral_mono_on hrR ((hpow r R).mul_const _) (hint hr hrR le_rfl)
+      fun s hs ↦ mul_le_mul_of_nonneg_left (hΦ hr hs.1 hs.2) (pow_nonneg (hr.trans hs.1) _)
+  have hV₁ : 0 ≤ ∫ s in 0..r, s ^ (Module.finrank ℝ E - 1) :=
+    intervalIntegral.integral_nonneg hr fun s hs ↦ pow_nonneg hs.1 _
+  have hV₂ : 0 ≤ ∫ s in r..R, s ^ (Module.finrank ℝ E - 1) :=
+    intervalIntegral.integral_nonneg hrR fun s hs ↦ pow_nonneg (hr.trans hs.1) _
+  rw [hpolar hr hrR, hpolar (hr.trans hrR) le_rfl, hvol hr, hvol (hr.trans hrR),
+    ← intervalIntegral.integral_add_adjacent_intervals (hint le_rfl hr hrR) (hint hr hrR le_rfl),
+    ← intervalIntegral.integral_add_adjacent_intervals (hpow 0 r) (hpow r R)]
+  generalize ∫ s in 0..r, s ^ (Module.finrank ℝ E - 1) * Φ s = I₁ at h₁ ⊢
+  generalize ∫ s in r..R, s ^ (Module.finrank ℝ E - 1) * Φ s = I₂ at h₂ ⊢
+  generalize ∫ s in 0..r, s ^ (Module.finrank ℝ E - 1) = V₁ at h₁ hV₁ ⊢
+  generalize ∫ s in r..R, s ^ (Module.finrank ℝ E - 1) = V₂ at h₂ hV₂ ⊢
+  -- `V₂ I₁ ≤ V₂ V₁ Φ r ≤ V₁ I₂`, which is the claim after cancelling the surface measure.
+  have key : V₂ * I₁ ≤ V₁ * I₂ := by
+    nlinarith [mul_le_mul_of_nonneg_left h₁ hV₂, mul_le_mul_of_nonneg_left h₂ hV₁]
+  nlinarith [mul_le_mul_of_nonneg_left key (measureReal_nonneg : 0 ≤ μ.toSphere.real univ)]
+
+/-- **The averages of a subharmonic function over concentric balls increase with the radius.** If
+`f` is `C²` on the ball `ball x₀ R`, continuous on its closure, and has nonnegative Laplacian on
+the ball, then its average over `ball x₀ r` is at most its average over `ball x₀ R`, for
+`0 < r ≤ R`. -/
+theorem setAverage_ball_le_setAverage_ball_of_laplacian_nonneg {x₀ : E}
+    (hf : ContDiffOn ℝ 2 f (ball x₀ R)) (hfc : ContinuousOn f (closedBall x₀ R))
+    (hΔ : ∀ x ∈ ball x₀ R, 0 ≤ Δ f x) {r : ℝ} (hr : 0 < r) (hrR : r ≤ R) :
+    ⨍ x in ball x₀ r, f x ∂μ ≤ ⨍ x in ball x₀ R, f x ∂μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In the trivial space both balls are the whole space.
+    have h {t : ℝ} (ht : 0 < t) : ball x₀ t = univ :=
+      eq_univ_of_forall fun y ↦ Subsingleton.elim x₀ y ▸ mem_ball_self ht
+    rw [h hr, h (hr.trans_le hrR)]
+  obtain ⟨hf', hfc', hΔ'⟩ := comp_add_right_of_laplacian_nonneg hf hfc hΔ
+  have h := mul_setIntegral_ball_le_mul_setIntegral_ball_of_laplacian_nonneg_zero (μ := μ) hf' hfc'
+    hΔ' hr.le hrR
+  have hpos {t : ℝ} (ht : 0 < t) : 0 < μ.real (ball (0 : E) t) := by
+    rw [measureReal_def]
+    exact ENNReal.toReal_pos (measure_ball_pos μ 0 ht).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul,
+    Measure.addHaar_real_ball_center μ x₀ r, Measure.addHaar_real_ball_center μ x₀ R,
+    setIntegral_ball_eq_setIntegral_ball_zero_add f x₀ r,
+    setIntegral_ball_eq_setIntegral_ball_zero_add f x₀ R, inv_mul_eq_div, inv_mul_eq_div,
+    div_le_div_iff₀ (hpos hr) (hpos (hr.trans_le hrR))]
+  linarith
 
 /-- For a nonnegative test function `ψ` on `(a, R)`, `a > 0`, the sphere integrals
 `Φ s = ∫ θ, f (s • θ) ∂μ.toSphere` of a subharmonic function about the origin satisfy

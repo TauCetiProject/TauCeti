@@ -69,6 +69,8 @@ isotropic orbit over `ℝ` and `ℂ`.
 * `Matrix.unitaryGroupOf.inv_reflection` and
   `Matrix.unitaryGroupOf.reflection_eq_one_of_dotProduct_self_eq_zero`: the reflection is an
   involution, and is the identity at isotropic vectors.
+* `Matrix.unitaryGroupOf.isHermitian_mul_val_reflection`: `A R` is Hermitian for the reflection
+  `R` in any `v`.
 * `Matrix.unitaryGroupOf.orbitSection_mulVec`: the orbit section sends `y` to every `x` of the
   same Hermitian norm with nonzero denominator.
 * `Matrix.unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero`: vectors of the same nonzero
@@ -365,14 +367,20 @@ theorem inv_reflection (hA : A.IsHermitian) (v : n → K) :
   congr 1
   rw [star_neg, star_div₀, star_ofNat, hA.star_dotProduct_mulVec_comm v v]
 
+/-- For a Hermitian Gram matrix `A`, the product `A R` of `A` with the reflection `R` in `v` is
+Hermitian. -/
+theorem isHermitian_mul_val_reflection (hA : A.IsHermitian) (v : n → K) :
+    (A * ((reflection hA v : GL n K) : Matrix n n K)).IsHermitian := by
+  -- `(A R)ᴴ = Rᴴ A = A R⁻¹ = A R`
+  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (reflection hA v).property
+  rw [← Subgroup.coe_inv, inv_reflection] at h
+  rw [IsHermitian, conjTranspose_mul, hA.eq, ← star_eq_conjTranspose, h]
+
 /-- For the identity Gram matrix, the matrix of a reflection is Hermitian. -/
 theorem conjTranspose_val_reflection_one (v : n → K) :
     ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K)ᴴ =
       ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) := by
-  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
-    (reflection (isHermitian_one (α := K)) v).property
-  simpa only [one_mul, mul_one, ← Subgroup.coe_inv, inv_reflection,
-    star_eq_conjTranspose] using h.symm
+  simpa only [one_mul] using (isHermitian_mul_val_reflection (isHermitian_one (α := K)) v).eq
 
 /-- Two consecutive reflections in the same direction cancel. -/
 @[simp]
