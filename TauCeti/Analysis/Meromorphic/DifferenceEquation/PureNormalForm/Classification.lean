@@ -149,7 +149,7 @@ theorem subsingleton_hom_ramifiedRankOne_of_notMem_zpowers (r : ℕ+) (p : 𝕜�
   rw [sub_self, zpow_zero, one_mul] at heq
   have hl : laurentSeries (0 : 𝕜) g = 0 := by
     ext k
-    exact coeff_eq_zero_of_rescale_eq_smul heq fun h ↦ hc ⟨k, h⟩
+    exact coeff_eq_zero_of_rescale_eq_smul heq fun h ↦ hc ⟨k, Units.ext h⟩
   exact (Ramified.ringEquivGerm 𝕜 r).map_eq_zero_iff.mp
     (laurentSeries_injective (a := 0) (hl.trans (map_zero _).symm))
 
@@ -276,7 +276,7 @@ def ramifiedRankOneHomAddEquiv (r : ℕ+) (p : 𝕜ˣ) (hp : ¬ IsOfFinOrder p) 
       · subst hmk
         simp [s, LaurentSeries.algebraMap_apply, HahnSeries.C_apply, laurentSeries_coordinate_zpow]
       · rw [coeff_eq_zero_of_rescale_eq_smul (k := m) heq
-          (fun h ↦ hmk (injective_zpow_iff_not_isOfFinOrder.mpr hp h))]
+          (fun h ↦ hmk (injective_zpow_iff_not_isOfFinOrder.mpr hp (Units.ext h)))]
         simp [LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
           laurentSeries_coordinate_zpow, hmk]
     apply (Ramified.ringEquivGerm 𝕜 r).injective

@@ -116,13 +116,13 @@ theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOr
     exact (rescale q).commutes c
 
 /-- A rescaling eigenvector has zero Laurent coefficients outside its eigencharacter. -/
-theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜 0} {u : 𝕜ˣ} {k : ℤ}
-    (h : rescale p g = (u : 𝕜) • g) (hne : p ^ k ≠ u) :
+theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜 0} {u : 𝕜} {k : ℤ}
+    (h : rescale p g = u • g) (hne : ↑(p ^ k) ≠ u) :
     (laurentSeries (0 : 𝕜) g).coeff k = 0 := by
-  apply LaurentSeries.coeff_eq_zero_of_rescale_eq_smul (p := p) (u := (u : 𝕜))
+  apply LaurentSeries.coeff_eq_zero_of_rescale_eq_smul (p := p) (u := u)
   · rw [← laurentSeries_rescale, h]
     ext n
     rw [coeff_laurentSeries_smul, HahnSeries.coeff_smul, smul_eq_mul]
-  · exact fun he ↦ hne (Units.ext he)
+  · exact hne
 
 end TauCeti.meromorphicGerms
