@@ -428,7 +428,6 @@ theorem reconstructFamilyMemberFromWindow_def (H : IsShiftedMeromorphicFamily w 
   simp only [reconstructFamilyMemberFromWindow]
 
 /-- Reconstruction from the complete coefficient key recovers the family member. -/
-@[simp]
 theorem reconstructFamilyMemberFromWindow_familyCoefficientWindowLinearMap
     (H : IsShiftedMeromorphicFamily w r E)
     (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
