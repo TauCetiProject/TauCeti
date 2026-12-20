@@ -145,18 +145,8 @@ theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
     ext m
     exact (congrArg (fun f : I →+ M ↦ f (S₁.proj m))
       (DiscreteShortExact.ofAddSubgroup_incl I hI)).symm
-  -- `Hⁱ(G, -)` is additive, so it sends `p • 𝟙` to `p • 𝟙`
-  have hmap : (continuousCohomologyFunctor _ _ (j + 1)).map
-      (p • 𝟙 (ofDiscreteModule ℤ G M)) = p • 𝟙 _ :=
-    (continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
-      (congrArg (p • ·) ((continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
-  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
-  have hcomp (x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :
-      p • x = (continuousCohomologyFunctor _ _ (j + 1)).map
-          (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant)
-          ((continuousCohomologyFunctor _ _ (j + 1)).map
-              (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) x) := by
-    exact (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
+  -- so multiplication by `p` on `Hʲ⁺¹(G, M)` is the composite of the two coefficient maps
+  have hcomp := ContinuousCohomology.nsmul_eq_coeffMap_coeffMap_of_nsmul_id_eq_comp hfac (j + 1)
   refine fun x y hxy ↦ hinj₁ (hinj₂ ?_)
   rw [← hcomp, ← hcomp]
   exact hxy

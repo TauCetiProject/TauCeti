@@ -180,6 +180,7 @@ theorem kummerH1CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
 
 omit [NeZero p] in
 /-- The inverse comparison recovers the class with the specified finite-level projections. -/
+@[simp↓]
 theorem coeffMap_kummerH1CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim) :
     (continuousCohomologyFunctor _ _ 1).map (limit.π (kummerCoeffTower p K) (op m))
@@ -216,6 +217,7 @@ theorem kummerH2CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
 
 omit [NeZero p] in
 /-- The inverse degree-two comparison recovers the prescribed coefficient projections. -/
+@[simp↓]
 theorem coeffMap_kummerH2CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 2).lim) :
     (continuousCohomologyFunctor _ _ 2).map (limit.π (kummerCoeffTower p K) (op m))

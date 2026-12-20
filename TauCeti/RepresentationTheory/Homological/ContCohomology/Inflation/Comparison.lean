@@ -127,6 +127,7 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
 /-- **Transport of inflation in degree zero.** The degree-zero comparison carries explicit
 inflation to canonical inflation, read through the dictionary morphism
 `ofDiscreteModuleQuotient`. -/
+@[simp↓]
 theorem explicitH0Iso_infl
     (x : H0 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
     (dsimp% only (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 0
@@ -145,6 +146,7 @@ variable [ContinuousSMul G M] [CompactSpace G]
 /-- **Transport of inflation in degree one.** The degree-one comparison carries explicit
 inflation to canonical inflation, read through the dictionary morphism
 `ofDiscreteModuleQuotient`. -/
+@[simp↓]
 theorem explicitIso_infl
     (x : DiscreteH1 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
     (dsimp% only (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 1
@@ -162,6 +164,7 @@ theorem explicitIso_infl
 /-- **Transport of inflation in degree two.** The degree-two comparison carries explicit
 inflation to canonical inflation, read through the dictionary morphism
 `ofDiscreteModuleQuotient`. -/
+@[simp↓]
 theorem explicitIso_infl2
     (x : DiscreteH2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
     (dsimp% only (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 2

@@ -77,7 +77,9 @@ natural transformation `inflNatTrans`, matching the shape of Mathlib's discrete
 * `TauCeti.ContinuousCohomology.range_map_le_range_infl`: restriction along a homomorphism that
   kills a normal subgroup `N` lands in the classes inflated from the quotient by `N`.
 * `TauCeti.ContinuousCohomology.cochainsResMap_id_eq`: at the identity of `G`, Mathlib's
-  compatible-pair cochain map is the action of `ContinuousCohomology.homogeneousCochainsFunctor`.
+  compatible-pair cochain map is the action of `ContinuousCohomology.homogeneousCochainsFunctor`;
+  `TauCeti.ContinuousCohomology.homologyMap_shortComplexFunctor_map`: the coefficient map is the
+  homology map of the induced map of cochain short complexes.
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
   `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_two_apply`: evaluation of mapped homogeneous
   cocycles in degrees one and two.
@@ -218,6 +220,12 @@ functor `ContinuousCohomology.homogeneousCochainsFunctor` on it. -/
 theorem cochainsResMap_id_eq {X Y : TopRep R G} (f : X ⟶ Y) :
     cochainsResMap (ContinuousMonoidHom.id G) f = (homogeneousCochainsFunctor R G).map f := by
   simp [cochainsResMap, homogeneousCochainsFunctor_obj]
+
+/-- The coefficient map is the homology map of the induced map of cochain short complexes. -/
+theorem homologyMap_shortComplexFunctor_map {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
+    ShortComplex.homologyMap ((HomologicalComplex.shortComplexFunctor _ _ n).map
+      ((homogeneousCochainsFunctor R G).map f)) = (continuousCohomologyFunctor R G n).map f :=
+  (rfl)
 
 end ResolutionMaps
 
@@ -383,12 +391,10 @@ theorem res_def (X : TopRep R G) (n : ℕ) :
 theorem coeffMap_comp_res {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor R G n).map f ≫ res S Y n =
       res S X n ≫
-        (continuousCohomologyFunctor R S n).map ((TopRep.resFunctor S.subtype).map f) := by
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-  exact (_root_.ContinuousCohomology.resMap_comp (X := X) (ContinuousMonoidHom.id G)
-        (ContinuousMonoidHom.subgroupSubtype S) f (𝟙 _) n).symm.trans
-    (_root_.ContinuousCohomology.resMap_comp (X := X) (ContinuousMonoidHom.subgroupSubtype S)
-      (ContinuousMonoidHom.id S) (𝟙 _) ((TopRep.resFunctor S.subtype).map f) n)
+        (continuousCohomologyFunctor R S n).map ((TopRep.resFunctor S.subtype).map f) :=
+  (map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype S) (𝟙 _) (𝟙 _) f
+    ((TopRep.resFunctor S.subtype).map f) ((Category.comp_id _).trans (Category.id_comp _).symm)
+    n).symm
 
 /-- Restricting to `S` and then to a subgroup `T` of `S` is restriction along the composite
 inclusion. -/
@@ -456,14 +462,11 @@ theorem coeffMap_comp_resLE (h : H ≤ S) {X Y : TopRep R G} (f : X ⟶ Y) (n : 
         resLE h Y n =
       resLE h X n ≫
         (continuousCohomologyFunctor R H n).map
-          ((TopRep.resFunctor (H.subtype : H →* G)).map f) := by
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-  exact (_root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
-        (ContinuousMonoidHom.id S) (ContinuousMonoidHom.subgroupInclusion h)
-        ((TopRep.resFunctor (S.subtype : S →* G)).map f) (𝟙 _) n).symm.trans
-    (_root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
-      (ContinuousMonoidHom.subgroupInclusion h) (ContinuousMonoidHom.id H) (𝟙 _)
-      ((TopRep.resFunctor (H.subtype : H →* G)).map f) n)
+          ((TopRep.resFunctor (H.subtype : H →* G)).map f) :=
+  (map_comp_coeffMap (ContinuousMonoidHom.subgroupInclusion h) (𝟙 _) (𝟙 _)
+    ((TopRep.resFunctor (S.subtype : S →* G)).map f)
+    ((TopRep.resFunctor (H.subtype : H →* G)).map f)
+    ((Category.comp_id _).trans (Category.id_comp _).symm) n).symm
 
 /-- Restricting to `S` and then to a subgroup `H ≤ S` is restriction to `H`. -/
 @[reassoc (attr := simp)]
@@ -533,24 +536,13 @@ theorem coeffMap_comp_infl {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
       -- Ascribed: otherwise an open `max v ?w` universe sends `=` into a slow coercion search.
       -- (This follows the ascription idiom of #8346.)
       (infl N X n ≫ (continuousCohomologyFunctor R G n).map f :) := by
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-  -- Ascribed so the chain elaborates before it is unified with the goal; otherwise the goal is
-  -- propagated into both `Eq.trans` and checked repeatedly (0.15 s).
-  refine ((_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
-      (Y := TopRep.quotientToInvariants Y N) (Z := Y) (ContinuousMonoidHom.id (G ⧸ N))
-      (Subgroup.quotientMkContinuousMonoidHom N) (TopRep.quotientToInvariantsMap f N)
-      (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
+  refine (map_comp_coeffMap (Subgroup.quotientMkContinuousMonoidHom N)
+    (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
+      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N)
+    (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
       (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι Y N)
-        n).symm.trans (Eq.trans ?_
-    (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N) (Y := X)
-      (Z := Y)
-      (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.id G)
-      (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) f n)) :)
-  -- Ascribed for the same reason (0.03 s).
-  apply map_congr rfl ?_ n
-  apply heq_of_eq
-  -- Make the restriction functor and its equality transports explicit after map_congr.
+    (TopRep.quotientToInvariantsMap f N) f ?_ n).symm
+  -- Make the restriction functor and its equality transports explicit in the square.
   -- This aligns the source and target objects with eqToHom_naturality_assoc; rewriting the
   -- original coerced map expression does not expose that naturality pattern.
   change (TopRep.resFunctor (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)).map

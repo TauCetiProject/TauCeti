@@ -187,6 +187,7 @@ def h2EquivZModOfMuNRepIso (hn : IsUnit (n : F)) {T : GalRep n F} (e : muNRep n 
 open CategoryTheory in
 /-- The transported invariant of the image of a roots-of-unity class under the coefficient
 isomorphism is its roots-of-unity invariant. -/
+@[simp↓]
 theorem h2EquivZModOfMuNRepIso_coeffMap (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (x : continuousCohomology 2 (muNRep n F)) :
     h2EquivZModOfMuNRepIso F hn e ((continuousCohomologyFunctor _ _ 2).map e.hom x) =

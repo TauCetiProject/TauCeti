@@ -79,17 +79,11 @@ private theorem CohomologicalDimensionLE.nsmul_eq_zero {n : ℕ}
     -- `ℕ`-action on morphisms is transported from `ContIntertwiningMap`, so this holds by `rfl`.
     ext m
     rfl
-  -- `Hⁱ(G, -)` is additive, so it sends `c • 𝟙` to `c • 𝟙`
-  have hmap : (continuousCohomologyFunctor ℤ G i).map
-      (c • 𝟙 (ofDiscreteModule ℤ G M)) = c • 𝟙 _ :=
-    (continuousCohomologyFunctor ℤ G i).map_nsmul.trans
-      (congrArg (c • ·) ((continuousCohomologyFunctor ℤ G i).map_id _))
-  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
-  have hx := congrArg (fun f ↦ (f : continuousCohomology i _ ⟶ _) x) hmap
-  simp only [ConcreteCategory.comp_apply] at hx
+  -- so multiplication by `c` on `Hⁱ(G, M)` factors through `Hⁱ(G, K) = 0`
+  have hx := ContinuousCohomology.nsmul_eq_coeffMap_coeffMap_of_nsmul_id_eq_comp hfac i x
   rw [Subsingleton.elim (α := continuousCohomology i (ofDiscreteModule ℤ G K))
     ((continuousCohomologyFunctor ℤ G i).map _ x) 0, map_zero] at hx
-  exact hx.symm
+  exact hx
 
 variable [CompactSpace G]
 
