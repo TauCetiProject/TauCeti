@@ -29,14 +29,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {g : GeneralLinearGroup ι ℝ} {F : Point →* Matrix ι ι ℂ}
   (hf : IsRegularMatrixFamily F) (hg : F generator = Complex.ofRealHom.mapMatrix g.val)
 
-/-- An invertible real matrix maps to the unit from a matrix family precisely when
-its complexification is the corresponding value of the family. -/
-theorem map_ofReal_eq_toHomUnits_iff {x : GeneralLinearGroup ι ℝ} {z : Point} :
-    GeneralLinearGroup.map Complex.ofRealHom x = F.toHomUnits z ↔
-      Complex.ofRealHom.mapMatrix x.val = F z := by
-  rw [Units.ext_iff, GeneralLinearGroup.val_map_apply, MonoidHom.coe_toHomUnits,
-    RingHom.mapMatrix_apply]
-
 include hg in
 /-- A matrix family that represents the generator also represents each natural power. -/
 theorem map_generator_pow (n : ℕ) :

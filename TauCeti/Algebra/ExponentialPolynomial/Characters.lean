@@ -152,11 +152,11 @@ theorem toAdd_snd_zpow (z : Point) (n : ℤ) : (z ^ n).2.toAdd = n • z.2.toAdd
   simp
 
 /-- Integer powers of the phase have zero additive coordinate. -/
-theorem phase_pow_snd (n : ℤ) : (phase ^ n).2.toAdd = 0 := by
+theorem phase_zpow_snd (n : ℤ) : (phase ^ n).2.toAdd = 0 := by
   rw [toAdd_snd_zpow, phase_snd, smul_zero]
 
 /-- Every integer power of the phase character has norm one at each input. -/
-theorem norm_phase_pow (a : ℂˣ) (n : ℤ) : ‖((phase ^ n).1 a : ℂ)‖ = 1 := by
+theorem norm_phase_zpow_fst_apply (a : ℂˣ) (n : ℤ) : ‖((phase ^ n).1 a : ℂ)‖ = 1 := by
   rw [Prod.pow_fst]
   rw [MonoidHom.zpow_apply, Units.val_zpow_eq_zpow_val, norm_zpow, norm_phase_fst_apply, one_zpow]
 

@@ -48,7 +48,7 @@ theorem RealJordanDecomposition.exists_isCompact_modulo (d : RealJordanDecomposi
 component of `H` contains an element `x` outside `U` with a real eigenbasis and positive
 eigenvalues. In the second case `x` commutes with `g` and belongs to every algebraic
 subgroup containing `g`. -/
-theorem exists_isCompact_modulo_or_positive_split
+theorem exists_isCompact_modulo_or_exists_hyperbolic
     (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) (H : Set (GeneralLinearGroup ι ℝ)))
     (hg : g ∈ H) (hU : ∀ x : H, x ∈ Subgroup.connectedComponentOfOne H →
       IsNilpotent (x.val.val - 1) → x.val ∈ U) :

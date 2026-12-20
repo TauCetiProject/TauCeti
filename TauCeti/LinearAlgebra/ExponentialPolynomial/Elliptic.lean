@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.RealPath
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The elliptic factor
@@ -18,6 +19,8 @@ general linear group.
 -/
 
 public section
+
+open Matrix.GeneralLinearGroup (map_eq_toHomUnits_iff)
 
 open Set Topology
 open Matrix (GeneralLinearGroup)
@@ -31,7 +34,7 @@ private theorem Regular.bounded_phase {f : Point → ℂ} (hf : Regular f) :
   induction hf with
   | atom a p =>
     refine ⟨‖p.eval 0‖, fun n ↦ ?_⟩
-    rw [norm_mul, norm_phase_pow, phase_pow_snd, one_mul]
+    rw [norm_mul, norm_phase_zpow_fst_apply, phase_zpow_snd, one_mul]
   | add _ _ ih jh =>
     obtain ⟨a, ha⟩ := ih
     obtain ⟨b, hb⟩ := jh
@@ -43,7 +46,8 @@ theorem exists_isCompact_forall_zpow_mem_of_phase {F : Point →* Matrix ι ι �
     {x : GeneralLinearGroup ι ℝ} (hx : Complex.ofRealHom.mapMatrix x.val = F phase) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
   have he (n : ℤ) : Complex.ofRealHom.mapMatrix (x ^ n).val = F (phase ^ n) := by
-    rw [← map_ofReal_eq_toHomUnits_iff, map_zpow, map_ofReal_eq_toHomUnits_iff.mpr hx]
+    rw [← (map_eq_toHomUnits_iff (M := Point) (F := F)), map_zpow,
+      (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr hx]
     exact (map_zpow (MonoidHom.toHomUnits (M := Matrix ι ι ℂ) F) phase n).symm
   apply GeneralLinearGroup.exists_isCompact_forall_zpow_mem_of_bounded_entries
   intro i j

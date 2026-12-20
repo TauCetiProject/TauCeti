@@ -28,6 +28,8 @@ powers contains all three factors and both paths.
 
 public section
 
+open Matrix.GeneralLinearGroup (map_eq_toHomUnits_iff)
+
 open Matrix Module Set MvPolynomial Multiplicative
 open TauCeti.ExponentialPolynomial
 
@@ -75,7 +77,8 @@ private theorem commute_of_mapMatrix_ofReal_eq {F : Point →* Matrix ι ι ℂ}
     (hy : Complex.ofRealHom.mapMatrix y.val = F w) : Commute x y := by
   apply Commute.of_map (GeneralLinearGroup.map_injective (f := Complex.ofRealHom)
     Complex.ofReal_injective)
-  rw [map_ofReal_eq_toHomUnits_iff.mpr hx, map_ofReal_eq_toHomUnits_iff.mpr hy]
+  rw [(map_eq_toHomUnits_iff (M := Point) (F := F)).mpr hx,
+    (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr hy]
   exact (Commute.all z w).map _
 
 /-- Every invertible real matrix has a real multiplicative Jordan decomposition. -/
@@ -93,11 +96,13 @@ theorem _root_.Matrix.GeneralLinearGroup.nonempty_realJordanDecomposition
   let e := g * (h (ofAdd 1) * u (ofAdd 1))⁻¹
   have hprod : e * (h (ofAdd 1) * u (ofAdd 1)) = g := inv_mul_cancel_right _ _
   have ee : Complex.ofRealHom.mapMatrix e.val = F phase := by
-    apply map_ofReal_eq_toHomUnits_iff.mp
+    apply (map_eq_toHomUnits_iff (M := Point) (F := F)).mp
     apply mul_right_cancel (b :=
       GeneralLinearGroup.map Complex.ofRealHom (h (ofAdd 1) * u (ofAdd 1)))
-    rw [← map_mul, hprod, map_ofReal_eq_toHomUnits_iff.mpr hg.symm, map_mul,
-      map_ofReal_eq_toHomUnits_iff.mpr (he 1), map_ofReal_eq_toHomUnits_iff.mpr (ue 1),
+    rw [← map_mul, hprod,
+      (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr hg.symm, map_mul,
+      (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (he 1),
+        (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (ue 1),
       ← map_mul, ← map_mul, phase_mul_dilation_one_mul_translation_one]
   refine ⟨{
     elliptic := e
@@ -154,12 +159,14 @@ instance : Subsingleton (RealJordanDecomposition g) where
       intro t
       obtain ⟨s, rfl⟩ := ofAdd.surjective t
       apply GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective
-      rw [map_ofReal_eq_toHomUnits_iff.mpr (hp s), map_ofReal_eq_toHomUnits_iff.mpr (hq s)]
+      rw [(map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (hp s),
+        (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (hq s)]
     · apply ContinuousMonoidHom.ext
       intro t
       obtain ⟨s, rfl⟩ := ofAdd.surjective t
       apply GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective
-      rw [map_ofReal_eq_toHomUnits_iff.mpr (up s), map_ofReal_eq_toHomUnits_iff.mpr (uq s)]
+      rw [(map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (up s),
+        (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (uq s)]
 
 /-- The matrix commutes with every point of the hyperbolic path. -/
 theorem commute_hyperbolic (t : ℝ) : Commute g (d.hyperbolic (ofAdd t)) := by

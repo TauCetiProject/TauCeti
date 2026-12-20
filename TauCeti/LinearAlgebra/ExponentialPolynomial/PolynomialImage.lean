@@ -19,6 +19,8 @@ generator and the dilation at time one have the same value.
 
 public section
 
+open Matrix.GeneralLinearGroup (map_eq_toHomUnits_iff)
+
 open Matrix Module
 
 namespace TauCeti.ExponentialPolynomial
@@ -120,7 +122,8 @@ theorem exists_basis_mulVec_eq_smul_of_polynomial_powers
     dilation_add (fun _ h ↦ h.continuous_dilation)
   have hu : u (Multiplicative.ofAdd 1) = t := by
     apply GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective
-    rw [map_ofReal_eq_toHomUnits_iff.mpr (he 1), map_ofReal_eq_toHomUnits_iff.mpr ht.symm]
+    rw [(map_eq_toHomUnits_iff (M := Point) (F := F)).mpr (he 1),
+      (map_eq_toHomUnits_iff (M := Point) (F := F)).mpr ht.symm]
     rw [Units.ext_iff, MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits]
     ext i j
     obtain ⟨p, hp'⟩ := hp i j
