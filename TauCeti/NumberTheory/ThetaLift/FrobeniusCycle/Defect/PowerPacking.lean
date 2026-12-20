@@ -99,6 +99,8 @@ theorem twistedAction_commute_expand [CharP K T.p] {m j : ℕ} (hm : m = T.q ^ j
     · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply, hfixed]
     · rw [T.letterMatrix_of_isEven hs, Matrix.map_apply, hfixed]
   refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
+  -- Unfold `Commute` / `AlgHom.mul_apply` to iterated application so `expand_X` and
+  -- `twistedAction_X` can rewrite the goal directly.
   change T.twistedAction g (expand m (X (c, s))) = expand m (T.twistedAction g (X (c, s)))
   rw [expand_X, map_pow, T.twistedAction_X, map_sum, hpow, sum_pow_char_pow]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
@@ -118,12 +120,19 @@ def residueExponent (a : Fin k) {m : ℕ} (u : Fin k × ZMod N → Fin m) : Fin 
   equivFunOnFinite.symm fun x : Fin k × ZMod N ↦
     (u x).val + m * if x.1 = a then k - (∑ b : Fin k, (u (b, x.2)).val) / m else 0
 
+/-- Entrywise evaluation of `residueExponent`. -/
+theorem residueExponent_apply (a : Fin k) {m : ℕ} (u : Fin k × ZMod N → Fin m)
+    (x : Fin k × ZMod N) :
+    residueExponent a u x =
+      (u x).val + m * if x.1 = a then k - (∑ b : Fin k, (u (b, x.2)).val) / m else 0 := by
+  rw [residueExponent, equivFunOnFinite_symm_apply_apply]
+
 /-- `residueExponent a u` represents the residue class `u` modulo `m`. -/
+@[simp]
 theorem residueExponent_mod (a : Fin k) {m : ℕ} (u : Fin k × ZMod N → Fin m)
     (x : Fin k × ZMod N) :
     residueExponent a u x % m = (u x).val := by
-  rw [residueExponent, equivFunOnFinite_symm_apply_apply, Nat.add_mul_mod_self_left,
-    Nat.mod_eq_of_lt (u x).isLt]
+  rw [residueExponent_apply, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (u x).isLt]
 
 /-- The degree of `residueExponent a u` in each letter `s` lies in `[m * k, m * k + m]`. -/
 theorem sum_residueExponent_mem_Icc (a : Fin k) {m : ℕ} (u : Fin k × ZMod N → Fin m)
@@ -142,31 +151,6 @@ theorem sum_residueExponent_mem_Icc (a : Fin k) {m : ℕ} (u : Fin k × ZMod N �
   rw [hsum, Set.mem_Icc]
   omega
 
-/-- Linear map turning a form of degree `n` in each letter into its polynomial. -/
-private def formToMvPolynomialLinear (n : ℕ) :
-    (Exponent N k n → K) →ₗ[K] MvPolynomial (Fin k × ZMod N) K where
-  toFun := formToMvPolynomial
-  map_add' F G := by
-    ext α
-    by_cases hα : ∀ s, ∑ b, α (b, s) = n
-    · let β : Exponent N k n := ⟨α, hα⟩
-      change (formToMvPolynomial (F + G)).coeff β.val =
-        (formToMvPolynomial F + formToMvPolynomial G).coeff β.val
-      rw [coeff_formToMvPolynomial, AddMonoidAlgebra.coeff_add, add_apply,
-        coeff_formToMvPolynomial, coeff_formToMvPolynomial, Pi.add_apply]
-    · rw [coeff_formToMvPolynomial_eq_zero _ hα, AddMonoidAlgebra.coeff_add, add_apply,
-        coeff_formToMvPolynomial_eq_zero _ hα, coeff_formToMvPolynomial_eq_zero _ hα, add_zero]
-  map_smul' c F := by
-    ext α
-    by_cases hα : ∀ s, ∑ b, α (b, s) = n
-    · let β : Exponent N k n := ⟨α, hα⟩
-      change (formToMvPolynomial (c • F)).coeff β.val =
-        (c • formToMvPolynomial F).coeff β.val
-      rw [coeff_formToMvPolynomial, smul_eq_C_mul, coeff_C_mul, coeff_formToMvPolynomial,
-        Pi.smul_apply, smul_eq_mul]
-    · rw [coeff_formToMvPolynomial_eq_zero _ hα, RingHom.id_apply, smul_eq_C_mul, coeff_C_mul,
-        coeff_formToMvPolynomial_eq_zero _ hα, mul_zero]
-
 /-- Packing of a family `F` of forms of degree `n` in each letter, indexed by residue classes
 `u : Fin k × ZMod N → Fin m`, into `∑ u, expand m (formToMvPolynomial (F u)) * x ^ γ u`. -/
 def powerPacking (a : Fin k) (n m : ℕ) :
@@ -179,27 +163,11 @@ theorem powerPacking_apply (a : Fin k) (n m : ℕ)
     (F : (Fin k × ZMod N → Fin m) → Exponent N k n → K) :
     powerPacking a n m F = ∑ u : Fin k × ZMod N → Fin m,
       expand m (formToMvPolynomial (F u)) * monomial (residueExponent a u) 1 := by
-  simp [powerPacking, formToMvPolynomialLinear]
-
-private theorem expand_formToMvPolynomial (n m : ℕ) (G : Exponent N k n → K) :
-    expand m (formToMvPolynomial G) = ∑ δ : Exponent N k n, monomial (m • δ.val) (G δ) := by
-  classical
-  have h1 : formToMvPolynomial G = ∑ δ : Exponent N k n, monomial δ.val (G δ) := by
-    ext α
-    by_cases hα : ∀ s, ∑ b, α (b, s) = n
-    · rw [coeff_formToMvPolynomial G ⟨α, hα⟩, coeff_sum]
-      rw [Finset.sum_eq_single (⟨α, hα⟩ : Exponent N k n)
-        (fun δ _ hδ ↦ by rw [coeff_monomial, ite_eq_right fun h ↦ hδ (Subtype.ext h.symm)])
-        (fun h ↦ absurd (Finset.mem_univ _) h)]
-      rw [coeff_monomial, ite_eq_left rfl]
-    · rw [coeff_formToMvPolynomial_eq_zero G hα, coeff_sum]
-      exact (Finset.sum_eq_zero fun δ _ ↦ by
-        rw [coeff_monomial, ite_eq_right fun h : α = δ.val ↦ hα (h.symm ▸ δ.property)]).symm
-  rw [h1, map_sum]
-  exact Finset.sum_congr rfl fun δ _ ↦ expand_monomial m δ.val (G δ)
+  simp [powerPacking]
 
 /-- The packed terms do not interfere: the coefficient at `m • β.val + residueExponent a u` is
 `F u β`. -/
+@[simp]
 theorem coeff_powerPacking {n m : ℕ} {a : Fin k}
     (F : (Fin k × ZMod N → Fin m) → Exponent N k n → K)
     (u : Fin k × ZMod N → Fin m) (β : Exponent N k n) :

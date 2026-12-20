@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
@@ -32,8 +33,9 @@ forms are two instances.
 
 * `TauCeti.FrobeniusCycle.twistedAction`: the twisted action of `GL_k(W)` on
   `MvPolynomial (Fin k × ZMod N) R`, as a monoid homomorphism to its algebra endomorphisms.
-* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.formToMvPolynomial`: the exponents
-  of degree `n` in each letter, and the polynomial of a form.
+* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.formToMvPolynomial`,
+  `TauCeti.FrobeniusCycle.formToMvPolynomialLinear`: the exponents of degree `n` in each letter,
+  and the polynomial of a form as a function and linear map.
 * `TauCeti.FrobeniusCycle.letterDegree`: the degree in each letter, as a weight with values in
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
@@ -56,8 +58,9 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup`: the two-block
   Levi action preserves homogeneity for the depth weight.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
-  `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`: the polynomials of
-  forms are exactly the polynomials of degree `n` in each letter.
+  `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`,
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial`: the polynomials of forms are exactly the
+  polynomials of degree `n` in each letter, and their expansion by `m`.
 * `TauCeti.FrobeniusCycle.twistedAction_formToMvPolynomial`: `letterRep n g` is the matrix of
   the twisted action on forms of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.map_twistedAction`, `TauCeti.FrobeniusCycle.map_letterRep`: changing
@@ -83,6 +86,10 @@ forms are two instances.
 * The parahoric depth test is used in
   `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
   `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
+* `TauCeti.FrobeniusCycle.formToMvPolynomialLinear` and
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are helper infrastructure adapted from
+  `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -332,6 +339,25 @@ theorem eq_formToMvPolynomial_of_isWeightedHomogeneous {φ : MvPolynomial (Fin k
 theorem formToMvPolynomial_injective :
     Function.Injective (formToMvPolynomial : (Exponent N k n → A) → _) := fun F G h ↦
   funext fun β ↦ by rw [← coeff_formToMvPolynomial F β, h, coeff_formToMvPolynomial]
+
+/-- Linear map turning a form of degree `n` in each letter into its polynomial. -/
+noncomputable def formToMvPolynomialLinear (n : ℕ) :
+    (Exponent N k n → A) →ₗ[A] MvPolynomial (Fin k × ZMod N) A where
+  toFun := formToMvPolynomial
+  map_add' F G := by
+    simp [formToMvPolynomial, map_add, Finset.sum_add_distrib]
+  map_smul' c F := by
+    simp [formToMvPolynomial, smul_monomial, Finset.smul_sum]
+
+/-- Evaluating `formToMvPolynomialLinear` gives `formToMvPolynomial`. -/
+@[simp]
+theorem formToMvPolynomialLinear_apply (n : ℕ) (F : Exponent N k n → A) :
+    formToMvPolynomialLinear (N := N) (k := k) (A := A) n F = formToMvPolynomial F := (rfl)
+
+/-- Expanding a form's polynomial by `m` scales every exponent by `m`. -/
+theorem expand_formToMvPolynomial (n m : ℕ) (G : Exponent N k n → A) :
+    expand m (formToMvPolynomial G) = ∑ δ : Exponent N k n, monomial (m • δ.val) (G δ) := by
+  simp only [formToMvPolynomial, map_sum, expand_monomial]
 
 end Semiring
 

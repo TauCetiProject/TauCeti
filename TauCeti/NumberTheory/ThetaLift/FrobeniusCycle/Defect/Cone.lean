@@ -57,8 +57,11 @@ slab.
   `New/UpperBound/ElementaryDivisors/DefectCount.lean` (Apache 2.0, Copyright 2026 Anthropic,
   PBC); the declarations here correspond to `New.FrobeniusCycle.defectCone`,
   `New.FrobeniusCycle.defectWeight_dotProduct_permStep`,
-  `New.FrobeniusCycle.permStep_mem_defectCone_iff` and
-  `New.FrobeniusCycle.prod_mul_volume_defectCone_inter_degreeSlab` there.
+  `New.FrobeniusCycle.permStep_mem_defectCone_iff`,
+  `New.FrobeniusCycle.prod_mul_volume_defectCone_inter_degreeSlab`,
+  `New.FrobeniusCycle.convex_defectCone_inter_degreeSlab`,
+  `New.FrobeniusCycle.exists_mem_defectCone_sum_le`, and
+  `New.FrobeniusCycle.smul_add_mem_defectCone_inter_degreeSlab` there.
 -/
 
 public section
@@ -226,11 +229,13 @@ theorem exists_mem_defectCone_sum_le (a : Fin k) :
       (∀ x : Fin k × ZMod N, ∃ z : ℤ, σ x = z) ∧
       ∀ s : ZMod N, ∑ b : Fin k, σ (b, s) ≤ ((T.P : ℝ) ^ (2 * (a.val + 1)) - 1) := by
   let := T.neZero
+  -- 1. Define the auxiliary weight `μ` and preimage `ν` for the step map.
   have hP1 : (1 : ℝ) ≤ T.P := by exact_mod_cast (lt_of_lt_of_le (by decide) T.five_le_P).le
   have hP_sq : (0 : ℝ) ≤ (T.P : ℝ) ^ 2 - 1 := sub_nonneg.mpr (one_le_pow₀ hP1)
   let μ (b : Fin k) : ℝ := if b ≤ a then ((T.P : ℝ) ^ 2) ^ (a.val - b.val) else 0
   let ν (x : Fin k × ZMod N) : ℝ := (if T.isEven x.2 then (1 : ℝ) else T.P) * μ x.1
   have hμ_nonneg (b : Fin k) : 0 ≤ μ b := ite_nonneg (by positivity) le_rfl
+  -- 2. Establish the geometric sum and adjacent recurrence for `μ`, and compute the image `σ`.
   have hμ_sum : ∑ b : Fin k, μ b = ∑ j ∈ Finset.range (a.val + 1), ((T.P : ℝ) ^ 2) ^ j := by
     simp only [μ, Fin.le_def]
     rw [Fin.sum_univ_eq_sum_range
@@ -259,6 +264,7 @@ theorem exists_mem_defectCone_sum_le (a : Fin k) :
       simp [pieriStepMap_apply, ν, hev, hev']
     · have hev' : T.isEven (i + 1) = false := by simpa [hev] using T.isEven_add_one i
       simp [pieriStepMap_apply, ν, hev, hev']; ring
+  -- 3. Verify defect-cone membership, nonnegativity, integrality, and the per-letter sum bound.
   refine ⟨pieriStepMap T.isEven (T.P : ℝ) 1 ν, fun i b b' hb ↦ ?_, fun ⟨b, i⟩ ↦ ?_,
     fun ⟨b, i⟩ ↦ ?_, fun s ↦ ?_⟩
   · have hne : b ≠ b' := fun h ↦ by simp [h] at hb
