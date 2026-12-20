@@ -11,21 +11,18 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Geometry.Manifold.Instances.Quotient
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
-import TauCeti.Topology.Homotopy.Homotopic.Translation
 
 /-!
-# The action on first homology of maps of complex tori with affine lifts
+# The action of holomorphic maps of complex tori on first homology
 
-For any continuous map of discrete-submodule quotients with a specified affine lift
-`z ↦ a * z + b`, the action on integral first homology is multiplication by `a` under the
-lattice equivalences. Translation on the target is homotopic to the identity, reducing the
-formula to naturality. For holomorphic maps from full-lattice tori, affine classification
-supplies the lift. A holomorphic self-map homotopic to the identity is then a translation.
+Affine classification gives a lift `z ↦ a * z + b` for a holomorphic map from a full-lattice
+torus to a discrete-submodule quotient of `ℂ`. Under the lattice equivalences, the induced map
+on integral first homology is multiplication by `a`, by
+`AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine`. A holomorphic
+self-map homotopic to the identity is therefore a translation.
 
 ## Main declarations
 
-* `ContinuousMap.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add`: the homology action of a
-  specified affine lift.
 * `ContMDiff.exists_singularHomologyMap_eq_mul`: the affine multiplier gives the induced map
   on lattice displacements.
 * `ContMDiff.exists_eq_add_of_homotopic_id`: a holomorphic self-map homotopic to the identity
@@ -47,36 +44,6 @@ public section
 open TauCeti
 open scoped Manifold ContDiff
 
-/-- The action on first homology of a continuous map with a specified affine lift is
-multiplication by the linear part of that lift, under the lattice equivalences. -/
-theorem ContinuousMap.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add
-    {L L' : Submodule ℤ ℂ} [DiscreteTopology L] [DiscreteTopology L']
-    (f : C(AddAction.orbitRel.Quotient L ℂ, AddAction.orbitRel.Quotient L' ℂ))
-    {a b : ℂ} (hf_mk : ∀ z, f (Quotient.mk _ z) =
-      Quotient.mk (AddAction.orbitRel L' ℂ) (a * z + b)) :
-    ∀ c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient L ℂ))).homology 1,
-      (L'.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-        (ContinuousMap.singularHomologyMap ℤ 1 f c) : ℂ) =
-      a * (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
-  let p : AddAction.orbitRel.Quotient L' ℂ := Quotient.mk _ (-b)
-  let g := (ContinuousMap.addRight p).comp f
-  have hg z : g (Quotient.mk _ z) =
-      Quotient.mk (AddAction.orbitRel L' ℂ) (a * z) := by
-    simp only [g, p, ContinuousMap.comp_apply, ContinuousMap.coe_addRight, hf_mk,
-      ← L'.orbitRelQuotient_mk_add, add_neg_cancel_right]
-  have htranslation := ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1
-    (PathConnectedSpace.joined 0 p).homotopic_id_addRight
-  have hgmap c : ContinuousMap.singularHomologyMap ℤ 1 g c =
-      ContinuousMap.singularHomologyMap ℤ 1 f c := by
-    dsimp only [g]
-    rw [ContinuousMap.singularHomologyMap_comp, ← htranslation,
-      ContinuousMap.singularHomologyMap_id]
-  intro c
-  rw [← hgmap]
-  simpa only [AddMonoidHom.coe_mulLeft] using
-    L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L'.toAddSubgroup
-      (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) g hg c
-
 /-- For a holomorphic map of lattice quotients of `ℂ`, its map on integral first homology
 acts under the lattice equivalences by multiplication by its affine multiplier. -/
 theorem ContMDiff.exists_singularHomologyMap_eq_mul
@@ -89,7 +56,10 @@ theorem ContMDiff.exists_singularHomologyMap_eq_mul
         (ContinuousMap.singularHomologyMap ℤ 1 f c) : ℂ) =
       a * (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
   obtain ⟨a, b, -, hf_mk⟩ := hf.exists_apply_mk_eq_mul_add hn
-  exact ⟨a, f.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add hf_mk⟩
+  refine ⟨a, fun c ↦ ?_⟩
+  simpa only [AddMonoidHom.coe_mulLeft] using
+    L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine L'.toAddSubgroup
+      (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) f b hf_mk c
 
 /-- A holomorphic self-map of a full-lattice complex torus which is homotopic to the identity
 is translation by a point of the torus. -/
@@ -104,10 +74,15 @@ theorem ContMDiff.exists_eq_add_of_homotopic_id
     simpa [hL] using (IsZLattice.span_top (K := ℝ) (L := L))
   obtain ⟨l, hl, hl0⟩ := L.ne_bot_iff.mp hL
   let e := L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-  have hmap := f.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add hfa (e.symm ⟨l, hl⟩)
+  have hmap := L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine
+    L.toAddSubgroup (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) f b hfa
+    (e.symm ⟨l, hl⟩)
   rw [← ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 h,
     ContinuousMap.singularHomologyMap_id] at hmap
-  have ha : a = 1 := mul_right_cancel₀ hl0 (by simpa [e] using hmap.symm)
+  have he : L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv (e.symm ⟨l, hl⟩) = ⟨l, hl⟩ :=
+    e.apply_symm_apply ⟨l, hl⟩
+  have ha : a = 1 := mul_right_cancel₀ hl0 (by
+    simpa only [AddMonoidHom.coe_mulLeft, one_mul, he] using hmap.symm)
   refine ⟨_root_.Quotient.mk _ b, fun x ↦ ?_⟩
   induction x using Quotient.inductionOn with | h z =>
     simpa only [ha, one_mul, L.orbitRelQuotient_mk_add] using hfa z

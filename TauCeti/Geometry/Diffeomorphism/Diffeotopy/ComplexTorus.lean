@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.Complex
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Torus
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Quotient
 
 /-!
 # The identity-isotopy kernel on a complex torus

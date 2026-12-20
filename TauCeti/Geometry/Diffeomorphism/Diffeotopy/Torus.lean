@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Family
-public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.MFDeriv.Pi
 
@@ -46,13 +44,6 @@ is the shear `(x, y) ↦ (x, y + [t g(x)])`. Its motion has derivative
 (`TauCeti.mfderiv_cylinderMap_torusShearDiffeotopy_apply`): its velocity is `g(x i) • v` and its
 spatial derivative is the shear `w ↦ w + (t g'(x i) w i) • v`.
 
-Translations also admit smooth diffeotopies on quotients of locally compact real normed spaces
-by arbitrary discrete `ℤ`-submodules (`Submodule.exists_diffeotopy_final_apply_eq_add`). Lifting
-the translating point to `b`, the smooth family translates by `[t • b]` at time `t`. Local
-compactness is needed for the canonical quotient charts and implies completeness for the general
-smooth-family construction. The explicit coordinate constructions below additionally record the
-motion and its derivatives for products of circles.
-
 ## Main definitions
 
 * `TauCeti.torusTranslationDiffeotopy p v`: the diffeotopy `t ↦ (x ↦ x + [t v])` of the torus.
@@ -61,8 +52,6 @@ motion and its derivatives for products of circles.
 
 ## Main results
 
-* `Submodule.exists_diffeotopy_final_apply_eq_add`: every translation of a discrete-submodule
-  quotient of a locally compact real normed space is smoothly isotopic to the identity.
 * `TauCeti.final_torusTranslationDiffeotopy_eq_refl_iff`: the translation diffeotopy is a loop
   exactly when `v` lies in the period lattice.
 * `TauCeti.fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff`: its final translation has
@@ -378,28 +367,3 @@ theorem mfderiv_cylinderMap_torusShearDiffeotopy_space (x : ∀ k, AddCircle (p 
 end Shear
 
 end TauCeti
-
-open TauCeti in
-/-- Every translation of a quotient by a discrete submodule of a locally compact real normed
-space is smoothly isotopic to the identity. -/
-theorem Submodule.exists_diffeotopy_final_apply_eq_add
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
-    (L : Submodule ℤ E) [DiscreteTopology L] (p : AddAction.orbitRel.Quotient L E) :
-    ∃ Φ : Diffeotopy 𝓘(ℝ, E) ∞ (AddAction.orbitRel.Quotient L E),
-      ∀ x, Φ.final x = x + p := by
-  have : ProperSpace E := .of_locallyCompactSpace ℝ
-  obtain ⟨b, rfl⟩ := _root_.Quotient.mk_surjective p
-  let f (z : E) : AddAction.orbitRel.Quotient L E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯
-      AddAction.orbitRel.Quotient L E := Diffeomorph.constVAdd 𝓘(ℝ, E) ∞
-    (_root_.Quotient.mk (AddAction.orbitRel L E) z)
-  have hf : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞
-      (fun q : E × AddAction.orbitRel.Quotient L E ↦ f q.1 q.2) := by
-    simp only [f, Diffeomorph.constVAdd_apply, vadd_eq_add]
-    apply ContMDiff.add
-    · exact TauCeti.isLocalDiffeomorph_addQuotientMk.contMDiff.comp contMDiff_fst
-    · exact contMDiff_snd
-  obtain ⟨Φ, hΦ⟩ := Diffeotopy.exists_apply_eq_of_contMDiff f hf (by simp)
-    (γ := fun t : unitInterval ↦ (t : ℝ) • b)
-    (contMDiff_subtypeVal_Icc.smul contMDiff_const) (fun x ↦ by
-      simp [f, L.orbitRelQuotient_mk_zero])
-  exact ⟨Φ, fun x ↦ by simpa [f, vadd_eq_add, add_comm] using hΦ (1, x)⟩
