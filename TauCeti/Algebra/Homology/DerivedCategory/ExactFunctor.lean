@@ -130,6 +130,8 @@ agrees with the map of bounded below homotopy categories after localization. -/
 noncomputable def mapDerivedCategoryPlusFactorsh :
     DerivedCategory.Plus.Qh ⋙ F.mapDerivedCategoryPlus ≅
       F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh :=
+  -- liftCompιIso, QhCompιIsoιCompQh and mapHomotopyCategoryPlusCompι are Iso.refl _,
+  -- so the whiskered comparison has the required type definitionally.
   ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
     (isoWhiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh)
 
@@ -161,6 +163,8 @@ lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom_ι :
     Category.comp_id, Category.id_comp, mapDerivedCategoryPlusCompιIso, mapDerivedCategoryPlus,
     DerivedCategory.Plus.QhCompιIsoιCompQh, Functor.mapHomotopyCategoryPlusCompι,
     ObjectProperty.liftCompιIso, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app]
+  -- These identities have definitionally equal but syntactically different objects;
+  -- erw matches through the inclusion comparisons where rw cannot.
   erw [Functor.map_id, Category.id_comp, Functor.map_id, Category.comp_id, Category.comp_id]
 
 /-- An exact functor induces an additive functor on bounded below derived categories. -/

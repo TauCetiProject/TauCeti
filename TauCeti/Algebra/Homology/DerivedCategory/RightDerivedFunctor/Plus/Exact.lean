@@ -100,6 +100,8 @@ instance [EnoughInjectives C] [F.PreservesInjectiveObjects]
     (fun K ↦ by
       rw [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
       let X := F.mapHomotopyCategoryPlus.obj ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K)
+      -- Unfolding mapHomotopyCategoryPlus and the homotopy-category quotient identifies
+      -- the terms of X with F applied to the corresponding injective objects of K.
       have : ∀ n : ℤ, Injective (X.obj.as.X n) := fun n ↦
         F.injective_obj_of_injective (K.obj.as.X n).property
       have : IsIso (G.rightDerivedFunctorPlusUnith.app X) := inferInstance
