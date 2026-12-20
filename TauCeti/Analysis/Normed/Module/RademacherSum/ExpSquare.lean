@@ -37,8 +37,8 @@ namespace TauCeti
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι]
   [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The expected `2k`-th power of a Rademacher sum is bounded by
-`(2k - 1)^k` times the `k`-th power of its second moment. At `k = 0` both sides are one. -/
+/-- For a Rademacher sum `S`, the even-moment bound is
+`𝔼 ‖S‖^(2k) ≤ (2k - 1)^k (𝔼 ‖S‖²)^k`. At `k = 0` both sides are one. -/
 theorem expect_norm_sum_units_smul_pow_le (x : ι → E) (k : ℕ) :
     (𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • x i‖ ^ (2 * k)) ≤
       (2 * (k : ℝ) - 1) ^ k * (rademacherSecondMoment x ^ 2) ^ k := by
