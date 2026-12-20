@@ -208,6 +208,17 @@ theorem sign_lineMap_eq_sign_right {a b t : k}
   · simp [sign_pos ha, hb] at h
   · rw [sign_pos hb, sign_pos (by nlinarith)]
 
+/-- An affine function with the same strict sign at both endpoints stays nonzero
+throughout the closed segment. -/
+theorem lineMap_ne_zero_of_mul_pos {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
+    (f : P →ᵃ[k] k) {v w : P} {t : k} (hvw : 0 < f v * f w) (ht : t ∈ Icc 0 1) :
+    f (lineMap v w t) ≠ 0 := by
+  rw [f.apply_lineMap, lineMap_apply_ring']
+  refine left_ne_zero_of_mul (b := f v) (ne_of_gt ?_)
+  rcases eq_or_lt_of_le ht.1 with rfl | ht0
+  · simp [mul_self_pos.mpr (left_ne_zero_of_mul hvw.ne')]
+  · nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (mul_self_nonneg (f v)), mul_pos ht0 hvw]
+
 /-- A segment which vanishes nowhere between the parameters `s ≤ t` has the same sign at both
 ends. -/
 theorem sign_lineMap_eq_of_forall_ne_zero {a b s t : k} (hst : s ≤ t)

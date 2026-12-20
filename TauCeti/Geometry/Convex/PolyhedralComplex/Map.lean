@@ -22,6 +22,12 @@ The induced bijection `C.walls ≃ (C.image e).walls` sends each wall to its ima
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
+
+The wall-image bijection and its use in path transport are adapted from
+`Mei/Geometry/Convex/PolyhedralComplex/AffineTransport.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
 public section

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.AffineSpace.Ordered
+
 public import TauCeti.Geometry.Convex.PolyhedralComplex.AmbientSubdivision
 public import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
@@ -45,16 +47,6 @@ private theorem ker_axisRow_true_ne :
     LinearMap.ker (axisRow true).toLinearMap ≠ LinearMap.ker (axisRow false).toLinearMap := by
   intro h; have h10 : ((1, 0) : ℝ × ℝ) ∈ LinearMap.ker (axisRow true).toLinearMap := by simp
   rw [h] at h10; simp at h10
-/-- A coordinate with the same strict sign at both endpoints stays nonzero on the segment. -/
-theorem axisRow_lineMap_ne_zero {j : Bool} {v w : ℝ × ℝ} {t : ℝ}
-    (hvw : 0 < axisRow j v * axisRow j w) (ht : t ∈ Icc (0 : ℝ) 1) :
-    axisRow j (AffineMap.lineMap v w t) ≠ 0 := by
-  have hl : axisRow j (AffineMap.lineMap v w t) = (1 - t) * axisRow j v + t * axisRow j w := by
-    simp [AffineMap.lineMap_apply_module']; ring
-  rw [hl]; refine left_ne_zero_of_mul (b := axisRow j v) (ne_of_gt ?_)
-  rcases eq_or_lt_of_le ht.1 with rfl | ht0
-  · simp [mul_self_pos.mpr (left_ne_zero_of_mul hvw.ne')]
-  · nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (mul_self_nonneg (axisRow j v)), mul_pos ht0 hvw]
 /-- A sufficiently small perturbation preserves the strict sign of a coordinate. -/
 theorem axisRow_mul_pos_of_dist_lt {j : Bool} {v θ : ℝ × ℝ}
     (hv : dist v θ < |axisRow j θ|) : 0 < axisRow j v * axisRow j θ := by
@@ -173,7 +165,9 @@ theorem admissibleSegment_coordinateAxesComplex_of_mul_pos
   refine (convex_segment x.val y.val).admissibleSegment_of_disjoint_singularSupport ?_
     (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
   rw [singularSupport_coordinateAxesComplex, disjoint_singleton_right, segment_eq_image_lineMap]
-  rintro ⟨t, ht, h0⟩; exact axisRow_lineMap_ne_zero hxy ht (by rw [h0, map_zero])
+  rintro ⟨t, ht, h0⟩
+  exact (axisRow j).toLinearMap.toAffineMap.lineMap_ne_zero_of_mul_pos hxy ht
+    (by rw [h0]; exact map_zero (axisRow j))
 
 /-- The top edge of the counterclockwise square. -/
 def coordinateAxesSquareTop :
@@ -211,7 +205,7 @@ def coordinateAxesSquareLoop :
     (coordinateAxesSquareBottom h)).cons (coordinateAxesSquareRight h)
 
 /-- The four edges of the square in traversal order. -/
-theorem coordinateAxesSquareLoop_eq :
+theorem coordinateAxesSquareLoop_def :
     coordinateAxesSquareLoop h =
       (((coordinateAxesSquareTop h).toPath.cons (coordinateAxesSquareLeft h)).cons
         (coordinateAxesSquareBottom h)).cons (coordinateAxesSquareRight h) := (rfl)
@@ -219,7 +213,7 @@ theorem coordinateAxesSquareLoop_eq :
 @[simp] theorem coordinateAxesSquareLoop_vertices :
     (coordinateAxesSquareLoop h).vertices.map WallComplement.val =
       [(1, 1), (-1, 1), (-1, -1), (1, -1), (1, 1)] := by
-  rw [coordinateAxesSquareLoop_eq, Quiver.Path.vertices_cons, Quiver.Path.vertices_cons,
+  rw [coordinateAxesSquareLoop_def, Quiver.Path.vertices_cons, Quiver.Path.vertices_cons,
     Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath]
   rfl
 @[simp] theorem offAxisPoint_val (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :

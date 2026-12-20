@@ -180,42 +180,33 @@ theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
 
 variable {D} (hD : D.IsConsistent)
 
-include hD in
-/-- Between off-wall points of a consistent complex there is a unique common path product. -/
-theorem IsConsistent.existsUnique_pathProduct
-    (x y : WallComplement (fun P : C.walls => (P : Set V))) :
-    ∃! a, ∀ p : AdmissiblePLPath x y, D.pathProduct p = a := by
-  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  exact ⟨D.pathProduct p, fun q => hD.pathProduct_eq q p, fun _ ha => (ha p).symm⟩
-
 /-- Transport between off-wall points of a consistent complex is their common path product. -/
 def IsConsistent.transport (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     BCHGroup (d.truncatedLie ℒ k) :=
-  (hD.existsUnique_pathProduct x y).exists.choose
+  FiniteWallDiagram.IsConsistent.transport (D := D.toFiniteWallDiagram) hD x y
+
+theorem IsConsistent.transport_eq (x y : WallComplement (fun P : C.walls => (P : Set V))) :
+    hD.transport x y = (D.isConsistent_iff_toFiniteWallDiagram.mp hD).transport x y := (rfl)
 
 /-- Every admissible path computes transport between its endpoints. -/
 theorem IsConsistent.pathProduct_eq_transport (p : AdmissiblePLPath x y) :
     D.pathProduct p = hD.transport x y :=
-  (hD.existsUnique_pathProduct x y).exists.choose_spec p
+  FiniteWallDiagram.IsConsistent.pathProduct_eq_transport (D := D.toFiniteWallDiagram) hD p
 
 /-- Transport from a point to itself is the identity. -/
 @[simp]
 theorem IsConsistent.transport_self : hD.transport x x = 1 :=
-  (hD.pathProduct_eq_transport Quiver.Path.nil).symm.trans D.pathProduct_nil
+  FiniteWallDiagram.IsConsistent.transport_self (D := D.toFiniteWallDiagram) hD
 
 /-- Successive transports compose with the later transport on the left. -/
 @[simp]
 theorem IsConsistent.transport_mul_transport :
-    hD.transport y z * hD.transport x y = hD.transport x z := by
-  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  obtain ⟨q⟩ := C.nonempty_admissiblePLPath y z
-  rw [← hD.pathProduct_eq_transport q, ← hD.pathProduct_eq_transport p,
-    ← D.pathProduct_comp, hD.pathProduct_eq_transport]
+    hD.transport y z * hD.transport x y = hD.transport x z :=
+  FiniteWallDiagram.IsConsistent.transport_mul_transport (D := D.toFiniteWallDiagram) hD
 
 /-- Reversing the endpoints inverts transport. -/
-theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹ := by
-  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  rw [← hD.pathProduct_eq_transport p.reverse, D.pathProduct_reverse, hD.pathProduct_eq_transport]
+theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹ :=
+  FiniteWallDiagram.IsConsistent.transport_symm (D := D.toFiniteWallDiagram) hD
 
 /-- Transport commutes with homomorphisms on labels. -/
 @[simp] theorem IsConsistent.transport_mapLabels

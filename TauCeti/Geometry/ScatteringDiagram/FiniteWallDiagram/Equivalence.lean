@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Coarsening
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
+import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
 # Equivalence and compatible refinement of finite wall diagrams
@@ -73,6 +74,59 @@ theorem Equivalent.pathProduct_eq (hDE : D.Equivalent E)
     (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
     D.pathProduct p = E.pathProduct q :=
   hDE p q hpq
+
+/-- Equivalence can be tested on single affine segments admissible for both diagrams. -/
+theorem equivalent_iff_pathProduct_toPath_eq :
+    D.Equivalent E ↔
+      ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
+        ⦃x' y' : WallComplement (fun P : C'.walls => (P : Set V))⦄
+        (e : x ⟶ y) (f : x' ⟶ y'), x.val = x'.val → y.val = y'.val →
+          D.pathProduct e.toPath = E.pathProduct f.toPath := by
+  constructor
+  · intro he x y x' y' e f hx hy
+    exact he.pathProduct_eq e.toPath f.toPath (by simp [hx, hy])
+  · intro hseg
+    rw [equivalent_iff]
+    intro x y x' y' p
+    induction p generalizing y' with
+    | nil =>
+      intro q hpq
+      cases q with
+      | nil => simp
+      | cons q f =>
+        have hl := congrArg List.length hpq
+        simp at hl
+    | @cons u v p e ih =>
+      intro q hpq
+      cases q with
+      | nil =>
+        have hl := congrArg List.length hpq
+        simp at hl
+      | @cons u' v' q f =>
+        simp only [Quiver.Path.vertices_cons, List.map_concat, List.concat_inj] at hpq
+        have hu : u.val = u'.val := by
+          have hlast := congrArg List.getLast? hpq.1
+          simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
+            List.getLast?_eq_some_getLast q.vertices_ne_nil] using hlast
+        rw [← Quiver.Path.comp_toPath_eq_cons, ← Quiver.Path.comp_toPath_eq_cons,
+          pathProduct_comp, pathProduct_comp, hseg e f hu hpq.2, ih q hpq.1]
+
+/-- Two consistent diagrams are equivalent exactly when their transports agree between
+any two ambient points allowed in both diagrams. -/
+theorem IsConsistent.equivalent_iff_transport_eq (hD : D.IsConsistent) (hE : E.IsConsistent) :
+    D.Equivalent E ↔
+      ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
+        ⦃x' y' : WallComplement (fun P : C'.walls => (P : Set V))⦄,
+        x.val = x'.val → y.val = y'.val → hD.transport x y = hE.transport x' y' := by
+  constructor
+  · intro he x y x' y' hx hy
+    obtain ⟨p, q, hpq⟩ := C.exists_admissiblePLPath_vertices_map_val_eq C' hx hy
+    rw [← hD.pathProduct_eq_transport p, ← hE.pathProduct_eq_transport q,
+      he.pathProduct_eq p q hpq]
+  · intro he
+    rw [equivalent_iff_pathProduct_toPath_eq]
+    intro x y x' y' e f hx hy
+    rw [hD.pathProduct_eq_transport, hE.pathProduct_eq_transport, he hx hy]
 
 /-- Equivalence of finite wall diagrams is symmetric. -/
 @[symm] theorem Equivalent.symm (hDE : D.Equivalent E) : E.Equivalent D :=

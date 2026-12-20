@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
 public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Equivalence
-import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
 # Equivalence of finite Kontsevich–Soibelman complexes
@@ -91,34 +90,9 @@ theorem equivalent_iff_pathProduct_toPath_eq :
         ⦃x' y' : WallComplement (fun P : E.walls => (P : Set V))⦄
         (e : x ⟶ y) (f : x' ⟶ y'), x.val = x'.val → y.val = y'.val →
           D.pathProduct e.toPath = D'.pathProduct f.toPath := by
-  constructor
-  · intro he x y x' y' e f hx hy
-    exact he.pathProduct_eq e.toPath f.toPath (by simp [hx, hy])
-  · intro hseg
-    apply Equivalent.of_pathProduct_eq
-    intro x y x' y' p
-    induction p generalizing y' with
-    | nil =>
-      intro q hpq
-      cases q with
-      | nil => simp
-      | cons q f =>
-        have hl := congrArg List.length hpq
-        simp at hl
-    | @cons u v p e ih =>
-      intro q hpq
-      cases q with
-      | nil =>
-        have hl := congrArg List.length hpq
-        simp at hl
-      | @cons u' v' q f =>
-        simp only [Quiver.Path.vertices_cons, List.map_concat, List.concat_inj] at hpq
-        have hu : u.val = u'.val := by
-          have hlast := congrArg List.getLast? hpq.1
-          simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-            List.getLast?_eq_some_getLast q.vertices_ne_nil] using hlast
-        rw [← Quiver.Path.comp_toPath_eq_cons, ← Quiver.Path.comp_toPath_eq_cons,
-          pathProduct_comp, pathProduct_comp, hseg e f hu hpq.2, ih q hpq.1]
+  simpa only [Equivalent, pathProduct_toFiniteWallDiagram] using
+    FiniteWallDiagram.equivalent_iff_pathProduct_toPath_eq
+      (D := D.toFiniteWallDiagram) (E := D'.toFiniteWallDiagram)
 
 variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
   {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
@@ -145,14 +119,8 @@ theorem IsConsistent.equivalent_iff_transport_eq (hD : D.IsConsistent) (hD' : D'
       ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
         ⦃x' y' : WallComplement (fun P : E.walls => (P : Set V))⦄,
         x.val = x'.val → y.val = y'.val → hD.transport x y = hD'.transport x' y' := by
-  constructor
-  · intro he x y x' y' hx hy
-    obtain ⟨p, q, hpq⟩ := C.exists_admissiblePLPath_vertices_map_val_eq E hx hy
-    rw [← hD.pathProduct_eq_transport p, ← hD'.pathProduct_eq_transport q,
-      he.pathProduct_eq p q hpq]
-  · intro he
-    rw [equivalent_iff_pathProduct_toPath_eq]
-    intro x y x' y' e f hx hy
-    rw [hD.pathProduct_eq_transport, hD'.pathProduct_eq_transport, he hx hy]
+  have h := FiniteWallDiagram.IsConsistent.equivalent_iff_transport_eq
+    (D.isConsistent_iff_toFiniteWallDiagram.mp hD) (D'.isConsistent_iff_toFiniteWallDiagram.mp hD')
+  simpa only [Equivalent, IsConsistent.transport_eq] using h
 
 end TauCeti.KSComplex

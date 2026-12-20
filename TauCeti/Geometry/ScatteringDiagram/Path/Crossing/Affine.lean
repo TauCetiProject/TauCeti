@@ -14,6 +14,12 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Affine
 
 An integral affine equivalence transports admissible paths between the wall complements
 of a polyhedral complex and its image. The induced bijection of walls relabels the crossing word.
+
+The wall-image bijection and its use in path transport are adapted from
+`Mei/Geometry/Convex/PolyhedralComplex/AffineTransport.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
 public noncomputable section
