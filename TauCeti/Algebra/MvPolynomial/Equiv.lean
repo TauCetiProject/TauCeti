@@ -287,13 +287,8 @@ theorem optionEquivLeft_map {σ : Type*} (φ : R →+* S) (f : MvPolynomial (Opt
 /-- Singling out a variable commutes with mapping the coefficients along `φ`. -/
 theorem finSuccEquiv'_map (φ : R →+* S) (p : Fin (n + 1)) (f : MvPolynomial (Fin (n + 1)) R) :
     finSuccEquiv' S p (map φ f) = (finSuccEquiv' R p f).map (map φ) := by
-  induction f using MvPolynomial.induction_on with
-  | C r => simp
-  | add f g hf hg => simp only [map_add, Polynomial.map_add, hf, hg]
-  | mul_X f i hf =>
-    simp only [map_mul, Polynomial.map_mul, hf, map_X]
-    congr 1
-    obtain rfl | ⟨i, rfl⟩ := Fin.eq_self_or_eq_succAbove p i <;> simp
+  simp only [finSuccEquiv', AlgEquiv.trans_apply, renameEquiv_apply]
+  rw [← map_rename, optionEquivLeft_map]
 
 /-- Mapping the coefficients along `φ` commutes with the inverse of `finSuccEquiv' R p`. -/
 theorem finSuccEquiv'_symm_map (φ : R →+* S) (p : Fin (n + 1))
