@@ -32,6 +32,8 @@ recorded once here rather than reconstructed at each use site.
 ## Main results
 
 * `NumberField.algebraMap_smul_eq_apply`: `algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z)`.
+* `NumberField.RingOfIntegers.int_smulCommClass`: the action on `𝓞 K` commutes with multiplication
+  by integers.
 * `NumberField.smul_ideal_eq_map_mapRingEquiv`: `σ • I` is the image of the ideal `I` of `𝓞 K`
   under the restriction `RingOfIntegers.mapRingEquiv σ`.
 * `NumberField.algebraMap_restrictNormal_smul`: mapping the action of a restricted automorphism
@@ -70,6 +72,12 @@ Not named `algebraMap_smul`: that is Mathlib's unrelated `algebraMap R A r • m
   -- `RingOfIntegers.val` is an `abbrev` for `algebraMap`, and `AlgEquiv.smul_def` is `rfl`.
   haveI : SMulCommClass (K ≃ₐ[R] K) ℤ K := ⟨fun σ n x ↦ map_zsmul σ n x⟩
   integralClosure.coe_smul σ z
+
+/-- The automorphisms of `K` act on `𝓞 K` by ring automorphisms, so their action commutes with
+multiplication by integers. Instance search does not find this through
+`AddGroup.int_smulCommClass'`. -/
+instance RingOfIntegers.int_smulCommClass : SMulCommClass (K ≃ₐ[R] K) ℤ (𝓞 K) :=
+  ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom (K ≃ₐ[R] K) (𝓞 K) σ) n x⟩
 
 /-- **An automorphism acts on the ideals of `𝓞 K` by extension along its restriction.** The
 pointwise action `σ • I` of `σ` on an ideal `I` of `𝓞 K` is the image of `I` under the restriction

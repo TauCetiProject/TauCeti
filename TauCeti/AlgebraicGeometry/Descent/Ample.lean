@@ -47,6 +47,12 @@ moreover surjective, `D` is effective as soon as the nonvanishing loci of arbitr
 of positive powers of the relatively ample class, each with a compatible descent datum, cover `X`
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum`).
 
+A datum on a single relatively ample invertible sheaf suffices: tensor powers inherit compatible
+data (`TauCeti.DescentDatum.ModuleDatum.tensorPow`), and over the affine base `S'`, ampleness
+gives a positive power whose global sections have nonvanishing loci covering `X`. Thus the
+covering and the data on the powers are consequences, rather than additional hypotheses
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`).
+
 Ampleness itself descends along faithfully flat base change
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`). Let
 `R → S` be faithfully flat, `X` a scheme over `R` and `g : Y = X ×_R S ⟶ X` the base change. If
@@ -75,6 +81,9 @@ ample over the algebraic closure of `k`.
   carrying a compatible descent datum, is effective.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`: ampleness
   descends along faithfully flat base change.
+* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`: along
+  a flat surjective morphism of affine schemes, a single relatively ample invertible sheaf with
+  compatible descent datum makes the scheme descent datum effective.
 
 ## References
 
@@ -175,6 +184,25 @@ theorem exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum [IsAffin
     (fun s ↦ s.2) (fun s ↦ ModuleDatum.mem_invariants_iff.mp s.2.property) ?_
   rw [iSup_sigma]
   simpa only [ModuleDatum.iSup_nonvanishingLocus_invariants_eq] using hcov
+
+/-- **Effective descent from a single relatively ample invertible sheaf.** Along a flat
+surjective morphism of affine schemes, a scheme carrying a relatively ample invertible sheaf
+with compatible descent datum descends. The datum on the powers and the covering by their
+invariant sections follow from the datum on the sheaf and ampleness. -/
+theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple [IsAffine S]
+    [IsAffine S'] [Surjective p] [Flat p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
+    (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
+    ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
+  obtain ⟨n, hn, hcov⟩ := L.exists_common_power_nonvanishing_cover
+    ((LineBundleClass.isRelativelyAmple_iff_isAmple _ _).mp hL)
+  refine D.exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum hL
+    (ι := Unit) (fun _ ↦ n) (fun _ ↦ hn) (fun _ ↦ L.objTensorPow n)
+    (fun _ ↦ LineBundleClass.mk_objTensorPow L n) (fun _ ↦ φ.tensorPow n) ?_
+  apply top_unique
+  intro x _
+  obtain ⟨s, hs, -⟩ := hcov x
+  exact TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨Unit.unit, TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hs⟩⟩
 
 end TauCeti.DescentDatum
 
