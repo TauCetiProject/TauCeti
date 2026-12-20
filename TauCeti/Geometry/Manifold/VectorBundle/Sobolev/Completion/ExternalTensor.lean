@@ -20,8 +20,8 @@ and `ℝᵐ`, and chart `M × N` on `ℝⁿ⁺ᵐ` by products of charts (`TauCe
 This file shows that the smooth sections of the external tensor product `V ⊠ W` with pure tensor
 values `(x, y) ↦ u x ⊗ v y` span a dense subspace of the Sobolev space `H^s(M × N; V ⊠ W)` of any
 chart and frame data, for every real `s`
-(`TauCeti.dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul`). So a continuous map on
-`H^s(M × N; V ⊠ W)` is determined by its values on these sections
+(`TauCeti.dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul`). So a continuous linear map
+on `H^s(M × N; V ⊠ W)` is determined by its values on these sections
 (`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`).
 
 This is how statements about operators on `M × N` that are first proved on pure tensors `u ⊠ v`
