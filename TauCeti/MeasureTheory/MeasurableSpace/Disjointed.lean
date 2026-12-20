@@ -15,8 +15,9 @@ Mathlib's `disjointed` turns a sequence of sets indexed by `ℕ` (or a locally f
 pairwise disjoint sets with the same union. This file does the same for a family `S z` indexed by
 an arbitrary countable set `T` of indices: order `T` by an injection into `ℕ` and keep from each
 `S z` the points outside the `S z'` of its predecessors. The pieces are measurable when the `S z`
-are, and whether a point lies in a piece depends only on which of the `S z'` contain it, so the
-pieces inherit every invariance that all the `S z'` share, such as invariance under a group action.
+are, and whether a point lies in a piece depends only on which of the `S z'` contain it. So a map
+`f` with `f ⁻¹' S z' = S z'` for every `z'` preserves each piece; in particular, the pieces are
+invariant under a group action leaving every `S z'` invariant.
 
 ## Main results
 
@@ -32,8 +33,9 @@ open Set
 /-- **Disjointing a countable family of measurable sets.** For a family `S z` of measurable sets
 indexed by a countable set `T`, there are measurable sets `A z ⊆ S z`, pairwise disjoint on `T`,
 whose union over `T` is that of the `S z`. Moreover, whether `x ∈ A z` depends only on which of the
-`S z'`, `z' ∈ T`, contain `x`, so every map or group action preserving all the `S z'` preserves all
-the `A z`. -/
+`S z'`, `z' ∈ T`, contain `x`. So every map `f` with `f ⁻¹' S z' = S z'` for all `z' ∈ T` satisfies
+`f ⁻¹' A z = A z` for every `z`; in particular, a group action leaves each `A z` invariant if it
+leaves every `S z'`, `z' ∈ T`, invariant. -/
 theorem Set.Countable.exists_measurableSet_pairwiseDisjoint_biUnion_eq {ι α : Type*}
     [MeasurableSpace α] {T : Set ι} (hT : T.Countable) {S : ι → Set α}
     (hS : ∀ z ∈ T, MeasurableSet (S z)) :

@@ -39,13 +39,7 @@ basis `B` of `𝔤*` dual to a basis of the period lattice, where `L (a, b) = �
 restriction to `W_z` means to the parameters `(a, b)` with `(∑ⱼ aⱼ Bⱼ, b) ∈ W_z`, and `J_z` is the
 fibre volume density of `s_z` (`TauCeti.SmoothTwoForm.fiberVolumeDensity`). At a value `c ∈ C`,
 the slices `b ↦ s_z (c, b)` over the sets `{b | (c, b) ∈ W_z}` together meet every free orbit of
-the level `μ⁻¹(c)` exactly once. For an open parameter set, the integral of `|J_z(c, ·)|` over
-such a slice is the reduced volume of its image in `μ⁻¹(c) / G`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk`).
-This file does not prove that identification for the Borel slices over `W_z`: doing so needs a
-Borel-set version of that theorem, and is the further step towards showing that the
-Duistermaat–Heckman density over a chamber of free regular values is `(2π)ⁿ` times the reduced
-volume.
+the level `μ⁻¹(c)` exactly once.
 
 ## Main results
 
