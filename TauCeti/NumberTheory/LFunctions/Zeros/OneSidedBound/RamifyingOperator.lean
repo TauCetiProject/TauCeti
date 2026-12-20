@@ -24,10 +24,9 @@ Each condition costs at most a fraction `1 / (N - 1)` of the source dimension. T
 bound for the product over any subset of places gives the dimension comparison needed to
 charge an index bound in terms of the dimension of the ramified space.
 
-The image and codimension statements are those of `New.Data.ramifiedSourceForms_eq_range`,
-`New.Data.finrank_ker_ramifyingOp_le` and `New.Data.le_finrank_ramifiedSourceForms` in
-`New/UpperBound/Size/ShortColumns.lean`, and the factor of two is used in
-`New/Reduction/ShortAndEnough.lean` of
+The image and kernel statements are those of `New.Data.ramifiedSourceForms_eq_range` and
+`New.Data.finrank_ker_ramifyingOp_le` in `New/UpperBound/Size/ShortColumns.lean`, and the
+factor of two is used in `New/Reduction/ShortAndEnough.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src).
 -/
 
@@ -157,15 +156,6 @@ theorem finrank_ker_ramifyingOperator_le (s : Finset D.levelPrimePlaces) :
   have h := congrArg (Nat.cast : ℕ → ℝ) (D.ramifyingOperator s).finrank_range_add_finrank_ker
   rw [Nat.cast_add] at h
   linarith only [h, D.le_finrank_range_ramifyingOperator s]
-
-/-- Ramified source forms retain at least the fraction `1 - f / (N - 1)` of the source
-dimension, where `f` is the number of infinite places of the host. -/
-theorem le_finrank_ramifiedSourceForms :
-    (1 - (Fintype.card (InfinitePlace E) : ℝ) / (D.N - 1)) * finrank ℂ D.sourceForms ≤
-      (finrank ℂ D.ramifiedSourceForms : ℝ) := by
-  rw [D.ramifiedSourceForms_eq_range]
-  simpa only [card_univ, Fintype.card_coe, D.card_levelPrimePlaces] using
-    D.le_finrank_range_ramifyingOperator univ
 
 /-- The source dimension is at most twice the ramified dimension. This converts a cost per
 source dimension to a cost per ramified dimension in the index bound. -/
