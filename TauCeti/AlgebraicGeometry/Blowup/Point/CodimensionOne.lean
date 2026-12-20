@@ -69,8 +69,8 @@ generic point.
 * `AlgebraicGeometry.Scheme.finite_preimage_singleton_subschemeι_comp_blowupToBase`: a prime
   divisor of the blowup other than the exceptional curve meets every fibre of the blowup in
   finitely many points.
-* `AlgebraicGeometry.Scheme.isFinite_subschemeMap_blowupToBase`: such a prime divisor, when
-  proper over a field, is finite over every closed subscheme of `X` containing its image.
+* `AlgebraicGeometry.Scheme.isFinite_subschemeMap_blowupToBase`: such a prime divisor is finite
+  over every closed subscheme of `X` containing its image.
 
 Here `IdealSheafData` is `AlgebraicGeometry.Scheme.IdealSheafData`.
 
@@ -413,27 +413,21 @@ theorem finite_preimage_singleton_subschemeι_comp_blowupToBase (hp : IsClosed (
         (mem_isoLocus_blowupToBase_ker_fromSpecResidueField hp hx) h₁ h₂
 
 /-- **Strict transforms are finite over their images.** Let `C′` be the reduced closure of a
-codimension-one point `y` of the blowup `π : Bl_p X ⟶ X` not lying over `p`, proper over a field
-`k`, and let `C` be a closed subscheme of `X`, separated over `k`, containing the image of `C′`.
-Then the morphism `C′ ⟶ C` induced by `π` is finite whenever it is defined over `k`. -/
-theorem isFinite_subschemeMap_blowupToBase {k : Type u} [Field k] (hp : IsClosed ({p} : Set X))
+codimension-one point `y` of the blowup `π : Bl_p X ⟶ X` not lying over `p`, and let `C` be a
+closed subscheme of `X` containing the image of `C′`. Then the morphism `C′ ⟶ C` induced by `π` is
+finite. -/
+theorem isFinite_subschemeMap_blowupToBase (hp : IsClosed ({p} : Set X))
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
     (y : CodimensionOnePoint (X.fromSpecResidueField p).ker.blowup)
     (hy : (X.fromSpecResidueField p).ker.blowupToBase y ≠ p) (J : X.IdealSheafData)
     (hle : J ≤ (vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
-      isClosed_closure⟩).map (X.fromSpecResidueField p).ker.blowupToBase)
-    [(vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
-      isClosed_closure⟩).subscheme.Over (Spec (.of k))] [J.subscheme.Over (Spec (.of k))]
-    [IsProper ((vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
-      isClosed_closure⟩).subscheme ↘ Spec (.of k))]
-    [IsSeparated (J.subscheme ↘ Spec (.of k))]
-    [(subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle).IsOver (Spec (.of k))] :
+      isClosed_closure⟩).map (X.fromSpecResidueField p).ker.blowupToBase) :
     IsFinite (subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle) := by
   -- The induced morphism is proper, and its fibres are finite.
   let g := subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle
-  have : IsProper (g ≫ J.subscheme ↘ Spec (.of k)) := by
-    rw [comp_over]; infer_instance
-  have : IsProper g := IsProper.of_comp g (J.subscheme ↘ Spec (.of k))
+  have : IsProper (g ≫ J.subschemeι) := by
+    rw [subschemeMap_subschemeι]; infer_instance
+  have : IsProper g := IsProper.of_comp g J.subschemeι
   have : LocallyQuasiFinite g := LocallyQuasiFinite.of_finite_preimage_singleton g fun z ↦
     (finite_preimage_singleton_subschemeι_comp_blowupToBase hp hdim y hy
       (J.subschemeι z)).subset fun w hw ↦ by

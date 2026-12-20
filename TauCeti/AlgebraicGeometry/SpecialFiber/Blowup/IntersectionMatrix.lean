@@ -203,8 +203,6 @@ theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper t
   have hX' := IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two hp hdim hX
   have hnotmax {Y : Scheme.{u}} (η : CodimensionOnePoint Y) : ¬ IsMax (η : Y) :=
     fun h ↦ one_ne_zero (η.property.symm.trans (coheight_eq_zero.mpr h))
-  have : IsProper (I.subscheme ↘ Spec (.of (ResidueField R))) :=
-    isProper_subschemeOverResidueField hI
   have : IsProper (J.subscheme ↘ Spec (.of (ResidueField R))) :=
     isProper_subschemeOverResidueField hJ
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of (ResidueField R))) :=
@@ -214,8 +212,7 @@ theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper t
   have := (π ≫ toBase).finiteDimensional_cohomology_zero_subscheme_closure_singleton hx'c
   have := (π ≫ toBase).finiteDimensional_cohomology_one_subscheme_closure_singleton hX' y hx'c
   -- `C′ ⟶ C` is finite, being proper with finite fibres, and birational, so of degree one.
-  have : IsFinite g := Scheme.isFinite_subschemeMap_blowupToBase hp hdim
-    (k := ResidueField R) y (hx' ▸ hne) J hle
+  have : IsFinite g := Scheme.isFinite_subschemeMap_blowupToBase hp hdim y (hx' ▸ hne) J hle
   rw [← LineBundleClass.intersectionNumber_pullback,
     LineBundleClass.intersectionNumber_pullback_eq_residueDegree_mul_of_isFinite _ π hx' hle,
     residueDegree_blowupToBase_ker_fromSpecResidueField_eq_one hp (hx' ▸ hne), Nat.cast_one,
