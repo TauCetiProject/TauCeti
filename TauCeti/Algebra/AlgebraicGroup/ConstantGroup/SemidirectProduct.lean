@@ -192,15 +192,10 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
           (toConv ((Algebra.ofId R A).comp (eval R Γ γ))))
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n)) =
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
-  have unop_point (K : _root_.CommHopfAlgCat.{u} R)
-      (p : HopfAlgebra.points (R := R) (H := K) A) :
-      ((CommHopfAlgCat.grpObjPointsMulEquiv K (op A)).symm p).unop.hom = p.ofConv := by
-    have h := (CommHopfAlgCat.grpObjPointsMulEquiv K (op A)).apply_symm_apply p
-    rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply] at h
-    simpa only [ofConv_toConv] using congrArg WithConv.ofConv h
   rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, BialgHom.mapDomain_apply,
-    GrpObj.Action.act_def, action_hom, unop_hom_lift_comp, unop_point, unop_point,
-    ofConv_toConv, pointAct_eval]
+    GrpObj.Action.act_def, action_hom, unop_hom_lift_comp,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom, ofConv_toConv, pointAct_eval]
 
 /-- The coordinate Hopf algebra of the semidirect product of the affine group scheme of `H` with a
 finite constant group scheme. -/

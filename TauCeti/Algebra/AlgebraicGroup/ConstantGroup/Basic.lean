@@ -339,6 +339,13 @@ universe w₁
 
 variable {R Γ : Type*} {A : Type w₁} [CommRing R]
 
+/-- Multiplication by a delta function retains only the value at its support. -/
+theorem mul_delta [Finite Γ] (x : coordinateRing R Γ) (γ : Γ) :
+    x * delta R Γ γ = algebraMap R _ (eval R Γ γ x) * delta R Γ γ := by
+  classical
+  have h := (functionAlgEquiv R Γ).mul_symm_single_one γ x
+  rwa [← functionAlgEquiv_delta, AlgEquiv.symm_apply_apply, ← eval_apply] at h
+
 /-- Images of the delta functions form a complete family of orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_comp_delta [Semiring A] [Algebra R A] [Fintype Γ]
     (g : coordinateRing R Γ →ₐ[R] A) :
@@ -359,17 +366,11 @@ theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →
       φ.comp g = (Algebra.ofId R B).comp (eval R Γ γ) → φ.comp f = φ.comp f') : f = f' := by
   classical
   have := Fintype.ofFinite Γ
-  have hmul (γ : Γ) (x : coordinateRing R Γ) :
-      (g x - algebraMap R A (eval R Γ γ x)) * g (delta R Γ γ) = 0 := by
-    rw [sub_mul, sub_eq_zero, ← g.commutes, ← map_mul, ← map_mul, eval_apply]
-    have h := (functionAlgEquiv R Γ).mul_symm_single_one γ x
-    rw [← functionAlgEquiv_delta, AlgEquiv.symm_apply_apply] at h
-    exact congrArg g h
   apply AlgHom.ext
   intro h
   apply (completeOrthogonalIdempotents_comp_delta g).bijective_pi.1
   funext γ
-  set I := Ideal.span {1 - g (delta R Γ γ)} with hI
+  let I := Ideal.span {1 - g (delta R Γ γ)}
   refine DFunLike.congr_fun (hf (A ⧸ I) (Ideal.Quotient.mkₐ R I) γ ?_) h
   ext x
   rw [AlgHom.comp_apply, AlgHom.comp_apply, Algebra.ofId_apply,
@@ -377,9 +378,11 @@ theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →
   apply Ideal.Quotient.eq.mpr
   have he : IsIdempotentElem (g (delta R Γ γ)) :=
     (completeOrthogonalIdempotents_comp_delta g).idem γ
-  rw [hI, ← he.ker_toSpanSingleton_eq_span, LinearMap.mem_ker,
+  dsimp only [I]
+  rw [← he.ker_toSpanSingleton_eq_span, LinearMap.mem_ker,
     LinearMap.toSpanSingleton_apply, smul_eq_mul]
-  exact hmul γ x
+  rw [sub_mul, sub_eq_zero]
+  simpa only [map_mul, AlgHom.commutes] using congrArg g (mul_delta x γ)
 
 end
 
