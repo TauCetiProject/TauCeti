@@ -145,20 +145,16 @@ theorem basepointIntersectionOrder_comp {g : ℂ → ℂ} (hg : AnalyticAt ℂ g
 of the curve at `w`. -/
 theorem basepointIntersectionOrder_congr {g : ℂ → Sym α n} (h : f =ᶠ[𝓝 w] g) :
     basepointIntersectionOrder z f w = basepointIntersectionOrder z g w := by
-  classical
-  -- The order of `f` is `E (f w) f`, where `E a f` reads `f` in the chosen chart at `a`.
-  let E (a : Sym α n) (f : ℂ → Sym α n) : ℕ∞ :=
-    if h : ∃ (ℓ : (Fin n → ℂ) →L[ℂ] ℂ) (b : ℂ), ℓ ≠ 0 ∧
-        ∀ s ∈ (symChartAt (K := ℂ) a).source,
-          s ∈ Sym.basepointDivisor z ↔ ℓ (symChartAt (K := ℂ) a s) = b then
-      analyticOrderAt (fun t => h.choose (symChartAt (K := ℂ) a (f t)) - h.choose_spec.choose) w
-    else 0
-  have hE : E (f w) f = E (f w) g := by
-    simp only [E]
-    split_ifs
-    · exact analyticOrderAt_congr (h.mono fun t ht => by simp only [ht])
-    · rfl
-  exact hE.trans (congrArg (E · g) h.eq_of_nhds)
+  rw [basepointIntersectionOrder, basepointIntersectionOrder]
+  -- The definition's auxiliary proof takes `f` and `w` separately; name it so that the rewrite of
+  -- `f w` reaches its type.
+  generalize_proofs hf
+  revert hf
+  rw [h.eq_of_nhds]
+  intro
+  split_ifs
+  · exact analyticOrderAt_congr (h.mono fun t ht => by simp only [ht])
+  · rfl
 
 variable [IsManifold 𝓘(ℂ) 1 α]
 
