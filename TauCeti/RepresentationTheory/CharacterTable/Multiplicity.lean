@@ -330,8 +330,8 @@ variable {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Finite 
 
 open scoped Classical in
 /-- An integer-coefficient irreducible remainder formula gives a corresponding formula for
-every irreducible multiplicity. Both multiplicities are nonnegative integers, and the
-distinguished coefficient contributes only at the specified irreducible character. -/
+every irreducible multiplicity `m`, with a nonnegative integer remainder coefficient `n`.
+The distinguished coefficient contributes only at the specified irreducible character. -/
 theorem exists_pairing_eq_ite_add_mul (V W : FDRep k G) {θ : G → k}
     (hθ : θ ∈ irreducibleCharacters k G) (a : ℤ) (d : ℕ)
     (h : V.character - (a : k) • θ = d • W.character) :
