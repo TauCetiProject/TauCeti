@@ -895,7 +895,8 @@ instance extractedEquivalenceMonoidal :
   CategoryTheory.Functor.Monoidal.transport
     (eqToIso (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS).symm)
 
-/-- The reconstruction equivalence's unit map is the native unit comparison. -/
+/-- The equivalence's unit map is the native unit comparison followed by the object cast
+along `equivalence_functor`. -/
 @[simp]
 theorem extractedEquivalenceMonoidal_ε :
     letI := extractedEquivalenceMonoidal S φ hS
@@ -908,7 +909,8 @@ theorem extractedEquivalenceMonoidal_ε :
   rw [CategoryTheory.Functor.Monoidal.transport_ε, extractedMonoidal_ε]
   simp only [eqToIso.hom, eqToHom_app]
 
-/-- The reconstruction equivalence's tensor map is the native general tensorator. -/
+/-- The equivalence's tensor map is the native tensorator conjugated by the object casts
+along `equivalence_functor`. -/
 @[simp]
 theorem extractedEquivalenceMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
     letI := extractedEquivalenceMonoidal S φ hS

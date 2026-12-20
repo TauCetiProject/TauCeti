@@ -85,9 +85,6 @@ functors and therefore their tensor-automorphism groups. The construction
 
 public section
 
--- Cancel native monoidal unit comparisons before recursively normalizing their components.
-attribute [simp↓] CategoryTheory.Functor.Monoidal.ε_η CategoryTheory.Functor.Monoidal.η_ε
-
 namespace CategoryTheory.Functor
 
 universe v₁ v₂ u₁ u₂
