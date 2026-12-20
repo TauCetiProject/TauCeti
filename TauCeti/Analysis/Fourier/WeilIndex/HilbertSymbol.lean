@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.WeilIndex.Signature
 public import TauCeti.NumberTheory.HilbertSymbol.Archimedean
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # The real Weil index and the Hilbert symbol
@@ -81,6 +82,12 @@ theorem normalizedWeilIndex_of_pos (c : ℝˣ) {a : ℝˣ} (ha : 0 < (a : ℝ)) 
     normalizedWeilIndex c a = 1 := by
   simp [normalizedWeilIndex_eq_ite, ha]
 
+/-- Negative arguments have normalized Weil index `-i sign(c)`. -/
+@[simp]
+theorem normalizedWeilIndex_of_neg (c : ℝˣ) {a : ℝˣ} (ha : (a : ℝ) < 0) :
+    normalizedWeilIndex c a = -(Real.sign (c : ℝ) : ℂ) * I := by
+  simp [normalizedWeilIndex_eq_ite, ha.not_gt]
+
 /-- The normalized real Weil index has modulus one. -/
 @[simp]
 theorem norm_normalizedWeilIndex (c a : ℝˣ) : ‖normalizedWeilIndex c a‖ = 1 := by
@@ -89,7 +96,7 @@ theorem norm_normalizedWeilIndex (c a : ℝˣ) : ‖normalizedWeilIndex c a‖ =
     (π * (Real.sign ((c * a : ℝˣ) : ℝ) - Real.sign (c : ℝ)) / 4)
 
 /-- **Hilbert-symbol multiplication law** for the normalized real Weil index. -/
-theorem normalizedWeilIndex_mul (c a b : ℝˣ) :
+theorem normalizedWeilIndex_mul_right (c a b : ℝˣ) :
     normalizedWeilIndex c (a * b) =
       (TauCeti.hilbertSymbol a b : ℤ) * normalizedWeilIndex c a * normalizedWeilIndex c b := by
   rcases a.ne_zero.lt_or_gt with ha | ha <;> rcases b.ne_zero.lt_or_gt with hb | hb <;>
@@ -119,12 +126,12 @@ theorem normalizedWeilIndex_pow_four (c a : ℝˣ) : normalizedWeilIndex c a ^ 4
   calc
     normalizedWeilIndex c a ^ 4 = (normalizedWeilIndex c a ^ 2) ^ 2 := by ring
     _ = 1 := by
-      rw [normalizedWeilIndex_sq, TauCeti.hilbertSymbol_real]
-      split_ifs <;> norm_num
+      rw [normalizedWeilIndex_sq, ← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
+      simp
 
 /-- The normalized index depends only on the square class of its argument. -/
 @[simp]
-theorem normalizedWeilIndex_mul_sq (c a b : ℝˣ) :
+theorem normalizedWeilIndex_mul_sq_right (c a b : ℝˣ) :
     normalizedWeilIndex c (a * b ^ 2) = normalizedWeilIndex c a := by
   rw [normalizedWeilIndex_eq_ite, normalizedWeilIndex_eq_ite]
   simp only [Units.val_mul, Units.val_pow_eq_pow_val,
@@ -143,22 +150,6 @@ theorem prod_normalizedWeilIndex {ι : Type*} [LinearOrder ι] (s : Finset ι)
   | empty => simp
   | insert k s hmax ih =>
     have hk : k ∉ s := fun h ↦ (lt_irrefl k) (hmax k h)
-    have htop : ∏ j ∈ s with k < j,
-        ((TauCeti.hilbertSymbol (a k) (a j) : ℤ) : ℂ) = 1 := by
-      apply Finset.prod_eq_one
-      intro j hj
-      exact False.elim ((hmax j (Finset.mem_filter.mp hj).1).not_gt
-        (Finset.mem_filter.mp hj).2)
-    have hpairs :
-        (∏ i ∈ insert k s, ∏ j ∈ insert k s with i < j,
-          ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ)) =
-        (∏ i ∈ s, ((TauCeti.hilbertSymbol (a i) (a k) : ℤ) : ℂ)) *
-          ∏ i ∈ s, ∏ j ∈ s with i < j,
-            ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ) := by
-      rw [Finset.prod_insert hk]
-      simp only [Finset.filter_insert, lt_irrefl, ↓reduceIte, htop, one_mul]
-      rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun i hi ↦ by simp [hmax i hi, hk]
     have hsymbol :
         ((TauCeti.hilbertSymbol (∏ i ∈ s, a i) (a k) : ℤ) : ℂ) =
           ∏ i ∈ s, ((TauCeti.hilbertSymbol (a i) (a k) : ℤ) : ℂ) := by
@@ -167,14 +158,15 @@ theorem prod_normalizedWeilIndex {ι : Type*} [LinearOrder ι] (s : Finset ι)
           map_one' := by simp
           map_mul' := fun x y ↦ by simp }
       exact_mod_cast map_prod f a s
-    rw [Finset.prod_insert hk, Finset.prod_insert hk, hpairs,
-      mul_comm (a k), normalizedWeilIndex_mul, hsymbol, ih]
+    rw [Finset.prod_insert hk, Finset.prod_insert hk,
+      Finset.prod_prod_filter_lt_insert_of_forall_lt hmax,
+      mul_comm (a k), normalizedWeilIndex_mul_right, hsymbol, ih]
     have hs : (∏ i ∈ s, ((TauCeti.hilbertSymbol (a i) (a k) : ℤ) : ℂ)) ^ 2 = 1 := by
       rw [← Finset.prod_pow]
       apply Finset.prod_eq_one
       intro i _
-      simp only [TauCeti.hilbertSymbol_real]
-      split_ifs <;> norm_num
+      rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
+      simp
     linear_combination -normalizedWeilIndex c (a k) *
       normalizedWeilIndex c (∏ i ∈ s, a i) *
       (∏ i ∈ s, ∏ j ∈ s with i < j,
@@ -190,19 +182,6 @@ theorem normalizedWeilIndex_mul_weilIndex (c a : ℝˣ) :
   rw [weilIndex_smul_proj_zero_zero c.ne_zero]
   exact Complex.exp_ne_zero _
 
-/-- The real Weil index of a diagonal form is the product of its one-dimensional indices. -/
-theorem weilIndex_weightedSumSquares_eq_prod {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (a : ι → ℝˣ) :
-    weilIndex (QuadraticMap.weightedSumSquares ℝ fun i ↦ (a i : ℝ)) =
-      ∏ i, weilIndex ((a i : ℝ) •
-        QuadraticMap.proj (R := ℝ) (A := ℝ) (0 : Fin 1) 0) := by
-  rw [weilIndex_weightedSumSquares (fun i ↦ (a i).ne_zero)]
-  simp_rw [weilIndex_smul_proj_zero_zero (a _).ne_zero]
-  rw [← Complex.exp_sum]
-  congr 1
-  push_cast
-  rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
-
 /-- **The real determinant–Hasse formula.** For the character `exp (2πi c t)`, the index
 of `∑ aᵢ xᵢ²` is the normalized index of `∏ aᵢ`, times the `dimension`-th power of the
 one-dimensional index, times the Hasse product `∏ᵢ<ⱼ (aᵢ,aⱼ)`. The determinant here is
@@ -215,7 +194,7 @@ theorem weilIndex_weightedSumSquares_eq_normalizedWeilIndex {ι : Type*}
           Fintype.card ι *
         ∏ i, ∏ j ∈ Finset.univ with i < j,
           ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ) := by
-  rw [weilIndex_weightedSumSquares_eq_prod]
+  rw [weilIndex_weightedSumSquares_eq_prod fun i ↦ (c * a i).ne_zero]
   simp_rw [← normalizedWeilIndex_mul_weilIndex c]
   rw [Finset.prod_mul_distrib, prod_normalizedWeilIndex]
   simp only [Finset.prod_const, Finset.card_univ]

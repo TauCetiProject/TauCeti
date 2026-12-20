@@ -46,6 +46,7 @@ The computation has two steps.
 
 * `Real.weilIndex_weightedSumSquares`: `γ(∑ aᵢ xᵢ²) = exp (πi (∑ sgn(aᵢ)) / 4)` when no `aᵢ` is
   zero.
+* `Real.weilIndex_weightedSumSquares_eq_prod`: `γ(∑ aᵢ xᵢ²) = ∏ γ(aᵢ x²)`.
 * `Real.weilIndex_comp_mulVecLin_of_mem_orthogonalGroup`: orthogonal invariance.
 * `Real.tendsto_integral_fourierChar_mul`: the damped integrals of a nondegenerate form converge,
   to `|det A|^{-1/2} γ(Q)`.
@@ -123,6 +124,18 @@ theorem weilIndex_weightedSumSquares {a : ι → ℝ} (ha : ∀ i, a i ≠ 0) :
     QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares, Finset.abs_prod,
     Real.sqrt_prod _ fun i _ ↦ abs_nonneg _, Complex.ofReal_prod, ← Finset.prod_mul_distrib]
   simp_rw [sqrt_abs_two_mul_mul_cpow (ha _)]
+  rw [← Complex.exp_sum]
+  congr 1
+  push_cast
+  rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
+
+/-- The real Weil index of a diagonal form with nonzero coefficients is the product of its
+one-dimensional indices: `γ(∑ aᵢ xᵢ²) = ∏ γ(aᵢ x²)`. -/
+theorem weilIndex_weightedSumSquares_eq_prod {a : ι → ℝ} (ha : ∀ i, a i ≠ 0) :
+    weilIndex (QuadraticMap.weightedSumSquares ℝ a) =
+      ∏ i, weilIndex (a i • QuadraticMap.proj (R := ℝ) (A := ℝ) (0 : Fin 1) 0) := by
+  rw [weilIndex_weightedSumSquares ha]
+  simp_rw [weilIndex_smul_proj_zero_zero (ha _)]
   rw [← Complex.exp_sum]
   congr 1
   push_cast
