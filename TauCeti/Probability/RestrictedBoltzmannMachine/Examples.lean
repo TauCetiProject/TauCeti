@@ -10,7 +10,9 @@ public import TauCeti.Probability.RestrictedBoltzmannMachine.ContrastiveDivergen
 
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.Data.Fintype.Pi
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -98,29 +100,6 @@ open MeasureTheory ProbabilityTheory InformationTheory Real Filter Topology
 
 namespace TauCeti.RestrictedBoltzmannMachine
 
-/-- A sum over the configurations of a single unit has two terms. -/
-private theorem sum_unit_bool {M : Type*} [AddCommMonoid M] (f : (Unit → Bool) → M) :
-    ∑ v, f v = f (fun _ ↦ false) + f (fun _ ↦ true) := by
-  rw [← (Equiv.funUnique Unit Bool).symm.sum_comp, Fintype.sum_bool, add_comm,
-    Equiv.funUnique_symm_apply, funext (uniqueElim_const (ι := Unit) false),
-    funext (uniqueElim_const (ι := Unit) true)]
-
-/-- On the configurations of a single unit, total variation distance is the sum of the absolute
-differences of the two point masses. -/
-private theorem tvDist_unit_bool (μ ν : Measure (Unit → Bool)) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] :
-    tvDist μ ν = |μ.real {fun _ ↦ false} - ν.real {fun _ ↦ false}| +
-      |μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}| := by
-  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, sum_unit_bool]
-
-/-- A probability measure on the configurations of a single unit gives `v = 0` the mass left by
-`v = 1`. -/
-private theorem measureReal_false_eq_one_sub (μ : Measure (Unit → Bool)) [IsProbabilityMeasure μ] :
-    μ.real {fun _ ↦ false} = 1 - μ.real {fun _ ↦ true} := by
-  have h := sum_unit_bool fun v ↦ μ.real {v}
-  rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ] at h
-  linarith
-
 /-! ### The standard example -/
 
 /-- The standard example of a restricted Boltzmann machine: one visible and one hidden unit,
@@ -162,21 +141,21 @@ theorem exp_neg_energy_standardExample (v h : Unit → Bool) :
 theorem jointLaw_standardExample_real_singleton (v h : Unit → Bool) :
     (jointLaw standardExample).real {(v, h)} = if v () && h () then 1 / 2 else 1 / 6 := by
   rw [jointLaw_real_singleton]
-  simp only [exp_neg_energy_standardExample, sum_unit_bool]
+  simp only [exp_neg_energy_standardExample, Fintype.sum_fun_of_unique, Fintype.sum_bool]
   cases hv : v () <;> cases hh : h () <;> norm_num [hv, hh]
 
 /-- The visible law of the standard example is `(1/3, 2/3)`. -/
 theorem visibleLaw_standardExample_real_singleton (v : Unit → Bool) :
     (visibleLaw standardExample).real {v} = if v () then 2 / 3 else 1 / 3 := by
   rw [visibleLaw_real_singleton]
-  simp only [exp_neg_energy_standardExample, sum_unit_bool]
+  simp only [exp_neg_energy_standardExample, Fintype.sum_fun_of_unique, Fintype.sum_bool]
   cases hv : v () <;> norm_num [hv]
 
 /-- The hidden law of the standard example is `(1/3, 2/3)`. -/
 theorem hiddenLaw_standardExample_real_singleton (h : Unit → Bool) :
     (hiddenLaw standardExample).real {h} = if h () then 2 / 3 else 1 / 3 := by
   rw [hiddenLaw_real_singleton]
-  simp only [exp_neg_energy_standardExample, sum_unit_bool]
+  simp only [exp_neg_energy_standardExample, Fintype.sum_fun_of_unique, Fintype.sum_bool]
   cases hh : h () <;> norm_num [hh]
 
 /-- The unnormalised visible masses `exp (-freeEnergy θ v)` of the standard example are `2` at
@@ -213,7 +192,8 @@ private theorem integral_condStat_standardExample_apply (μ : Measure (Unit → 
     (∫ v, condStat standardExample v ∂μ) a =
       μ.real {fun _ ↦ false} * condStat standardExample (fun _ ↦ false) a +
         μ.real {fun _ ↦ true} * condStat standardExample (fun _ ↦ true) a := by
-  rw [eval_integral_piLp (fun _ ↦ .of_finite), integral_fintype .of_finite, sum_unit_bool]
+  rw [eval_integral_piLp (fun _ ↦ .of_finite), integral_fintype .of_finite,
+    Fintype.sum_fun_of_unique, Fintype.sum_bool, add_comm]
   simp only [smul_eq_mul]
 
 /-- The gradient at the standard example of the log mass of `v = 1` is `1/4` in the weight, `1/3`
@@ -243,7 +223,7 @@ theorem visibleChain_standardExample_real_singleton (v v' : Unit → Bool) :
       if v () then (if v' () then 11 / 16 else 5 / 16) else (if v' () then 5 / 8 else 3 / 8) := by
   rw [measureReal_def, visibleChain_singleton, ENNReal.toReal_sum fun _ _ ↦
     ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)]
-  simp only [ENNReal.toReal_mul, ← measureReal_def, sum_unit_bool,
+  simp only [ENNReal.toReal_mul, ← measureReal_def, Fintype.sum_fun_of_unique, Fintype.sum_bool,
     hiddenKernel_standardExample_real_singleton, visibleKernel_standardExample_real_singleton]
   cases hv : v () <;> cases hv' : v' () <;> norm_num
 
@@ -257,11 +237,9 @@ theorem minorizationConst_standardExample : minorizationConst standardExample = 
 variation distance `2 * |μ {1} - 2/3|` from the visible law. -/
 theorem tvDist_visibleLaw_standardExample (μ : Measure (Unit → Bool)) [IsProbabilityMeasure μ] :
     tvDist μ (visibleLaw standardExample) = 2 * |μ.real {fun _ ↦ true} - 2 / 3| := by
-  rw [tvDist_unit_bool, measureReal_false_eq_one_sub, visibleLaw_standardExample_real_singleton,
+  rw [tvDist_eq_two_mul_abs_measureReal_const_true (by simp),
     visibleLaw_standardExample_real_singleton]
-  simp only [Bool.false_eq_true, ↓reduceIte]
-  rw [show 1 - μ.real {fun _ ↦ true} - 1 / 3 = -(μ.real {fun _ ↦ true} - 2 / 3) by ring, abs_neg]
-  ring
+  simp only [↓reduceIte]
 
 /-- One step of the visible chain of the standard example brings the mass of `v = 1` closer to its
 visible mass `2/3`, by the factor `1/16`. -/
@@ -270,11 +248,11 @@ private theorem measureReal_bind_visibleChain_standardExample (μ : Measure (Uni
     (μ.bind ⇑(visibleChain standardExample)).real {fun _ ↦ true} =
       2 / 3 + (μ.real {fun _ ↦ true} - 2 / 3) / 16 := by
   rw [measureReal_def, Measure.bind_apply (measurableSet_singleton _) (Kernel.aemeasurable _),
-    lintegral_fintype, sum_unit_bool, ENNReal.toReal_add
+    lintegral_fintype, Fintype.sum_fun_of_unique, Fintype.sum_bool, ENNReal.toReal_add
       (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))
       (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))]
   simp only [ENNReal.toReal_mul, ← measureReal_def, visibleChain_standardExample_real_singleton,
-    measureReal_false_eq_one_sub μ]
+    probReal_singleton_const_false_eq_one_sub (μ := μ)]
   simp only [Bool.false_eq_true, ↓reduceIte]
   ring
 
@@ -296,7 +274,7 @@ theorem measureReal_bind_visibleChain_pow_standardExample (μ : Measure (Unit �
 initial law, the total variation distance to the visible law is exactly `(1/16) ^ k` times the
 initial distance; `1/16` is the Dobrushin coefficient of the chain, whereas
 `tvDist_bind_visibleChain_pow_le` gives the factor `(1 - minorizationConst) ^ k = (1/2) ^ k`. For
-instance, one step from `v = 0` brings the distance `2/3` down to `1/24`. -/
+instance, one step from `v = 0` brings `tvDist` from `4/3` down to `1/12`. -/
 theorem tvDist_bind_visibleChain_pow_standardExample (μ : Measure (Unit → Bool))
     [IsProbabilityMeasure μ] (k : ℕ) :
     tvDist (μ.bind ⇑(visibleChain standardExample ^ k)) (visibleLaw standardExample) =
@@ -313,7 +291,7 @@ theorem dobrushinCoeff_visibleChain_standardExample :
   have hval (z : (Unit → Bool) × (Unit → Bool)) :
       tvDist (visibleChain standardExample z.1) (visibleChain standardExample z.2) / 2 =
         if z.1 () = z.2 () then 0 else 1 / 16 := by
-    rw [tvDist_unit_bool]
+    rw [tvDist_eq_two_mul_abs_measureReal_const_true (by simp)]
     simp only [visibleChain_standardExample_real_singleton]
     cases z.1 () <;> cases z.2 () <;> norm_num
   rw [Kernel.dobrushinCoeff, Kernel.tvBetweenStarts_def, pow_one]
@@ -340,7 +318,8 @@ theorem sub_cdGradient_standardExample (k : ℕ) :
   have hk := measureReal_bind_visibleChain_pow_standardExample (Measure.dirac fun _ ↦ true) k
   ext a
   rw [sub_cdGradient_eq, PiLp.sub_apply, integral_condStat_standardExample_apply,
-    integral_condStat_standardExample_apply, measureReal_false_eq_one_sub, hk, PiLp.smul_apply]
+    integral_condStat_standardExample_apply, probReal_singleton_const_false_eq_one_sub, hk,
+    PiLp.smul_apply]
   rcases a with ⟨⟨⟩, ⟨⟩⟩ | ⟨⟩ | ⟨⟩ <;>
     simp [visibleLaw_standardExample_real_singleton, sigmoid_log, sigmoid_zero] <;>
     ring
@@ -407,7 +386,7 @@ theorem klDiv_dirac_visibleLaw_of_isEmpty {κ : Type*} [Fintype κ] [IsEmpty κ]
       ENNReal.ofReal (-log (sigmoid (θ (Sum.inr (Sum.inl ()))))) := by
   rw [klDiv_eq_ofReal_sum_log_singleton
     (absolutelyContinuous_of_forall_singleton_ne_zero fun v ↦ (visibleLaw_singleton_pos θ v).ne')]
-  simp [sum_unit_bool, visibleLaw_real_singleton_of_isEmpty, funext_iff]
+  simp [Fintype.sum_fun_of_unique, visibleLaw_real_singleton_of_isEmpty, funext_iff]
 
 /-- **No hidden unit is needed on one visible unit**: the point mass at `v = 1` is the limit in
 relative entropy of the visible laws of machines with one visible unit, no hidden unit and
@@ -427,7 +406,7 @@ theorem visibleLaw_addHidden_log_two_real_singleton (v : Unit → Bool) :
     (visibleLaw (addHidden (0 : Params Unit Empty) (fun _ ↦ log 2) 0)).real {v} =
       if v () then 3 / 5 else 2 / 5 := by
   rw [visibleLaw_eq_gibbs_freeEnergy, gibbs_real_singleton]
-  simp only [freeEnergy_addHidden, sum_unit_bool]
+  simp only [freeEnergy_addHidden, Fintype.sum_fun_of_unique, Fintype.sum_bool]
   cases hv : v () <;> norm_num [freeEnergy_def, hv, exp_log]
 
 /-- **An added hidden unit strictly improves the approximation**: for a law `q` on one visible
@@ -439,30 +418,36 @@ theorem klDiv_visibleLaw_addHidden_lt_of_measureReal_eq {q : Measure (Unit → B
     klDiv q (visibleLaw (addHidden (0 : Params Unit Empty) (fun _ ↦ log 2) 0)) <
       klDiv q (visibleLaw (0 : Params Unit Empty)) := by
   have hq0 : q.real {fun _ ↦ false} = 1 / 4 := by
-    have h := sum_unit_bool fun v ↦ q.real {v}
-    rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ, hq] at h
-    linarith
-  have hnew : log (5 / 8) + 3 * log (5 / 4) = log (625 / 512) := by
+    rw [probReal_singleton_const_false_eq_one_sub, hq]
+    norm_num
+  -- The two relative entropies are `(log (5/8) + 3 log (5/4)) / 4` and
+  -- `(log (1/2) + 3 log (3/2)) / 4`.
+  have hnew : ∑ v, q.real {v} * log (q.real {v} /
+      (visibleLaw (addHidden (0 : Params Unit Empty) (fun _ ↦ log 2) 0)).real {v}) =
+        log (625 / 512) / 4 := by
     rw [show (625 / 512 : ℝ) = 5 / 8 * (5 / 4) ^ 3 by norm_num,
       log_mul (by norm_num) (by norm_num), log_pow]
-    norm_num
-  have hold : log (1 / 2) + 3 * log (3 / 2) = log (27 / 16) := by
+    simp only [Fintype.sum_fun_of_unique, Fintype.sum_bool, hq, hq0,
+      visibleLaw_addHidden_log_two_real_singleton, Bool.false_eq_true, ↓reduceIte]
+    rw [show (3 / 4 : ℝ) / (3 / 5) = 5 / 4 by norm_num,
+      show (1 / 4 : ℝ) / (2 / 5) = 5 / 8 by norm_num]
+    ring
+  have hold : ∑ v, q.real {v} * log (q.real {v} / (visibleLaw (0 : Params Unit Empty)).real {v}) =
+      log (27 / 16) / 4 := by
     rw [show (27 / 16 : ℝ) = 1 / 2 * (3 / 2) ^ 3 by norm_num,
       log_mul (by norm_num) (by norm_num), log_pow]
-    norm_num
-  have hlt : log (5 / 8) + 3 * log (5 / 4) < log (1 / 2) + 3 * log (3 / 2) := by
-    rw [hnew, hold]
-    exact log_lt_log (by norm_num) (by norm_num)
-  have hpos : 0 < log (1 / 2) + 3 * log (3 / 2) := hold ▸ log_pos (by norm_num)
+    simp only [Fintype.sum_fun_of_unique, Fintype.sum_bool, hq, hq0,
+      visibleLaw_real_singleton_of_isEmpty, Bool.false_eq_true, ↓reduceIte, PiLp.zero_apply,
+      neg_zero, sigmoid_zero]
+    rw [show (3 / 4 : ℝ) / 2⁻¹ = 3 / 2 by norm_num, show (1 / 4 : ℝ) / 2⁻¹ = 1 / 2 by norm_num]
+    ring
+  have hpos : 0 < log (27 / 16) / 4 := div_pos (log_pos (by norm_num)) four_pos
   rw [klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
       fun v ↦ (visibleLaw_singleton_pos _ v).ne'),
     klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
-      fun v ↦ (visibleLaw_singleton_pos _ v).ne'),
-    ENNReal.ofReal_lt_ofReal_iff (by simp [sum_unit_bool, hq, hq0,
-      visibleLaw_real_singleton_of_isEmpty, sigmoid_zero]; norm_num; linarith)]
-  simp [sum_unit_bool, hq, hq0, visibleLaw_real_singleton_of_isEmpty, sigmoid_zero,
-    visibleLaw_addHidden_log_two_real_singleton]
-  norm_num
-  linarith
+      fun v ↦ (visibleLaw_singleton_pos _ v).ne'), hnew, hold]
+  simp only [probReal_univ, add_sub_cancel_right]
+  rw [ENNReal.ofReal_lt_ofReal_iff hpos]
+  exact div_lt_div_of_pos_right (log_lt_log (by norm_num) (by norm_num)) four_pos
 
 end TauCeti.RestrictedBoltzmannMachine

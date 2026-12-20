@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
+import TauCeti.Data.Fintype.Pi
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -45,6 +46,8 @@ probability measures is at most two, not one.
   of every singleton mass gives convergence in total variation;
 * `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
   mass, the distance is twice the difference of the masses at `true`;
+* `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_const_true`: the same on the maps from a type
+  with one element to `Bool`, at the constant map `true`;
 * `MeasureTheory.iSup_measure_sub_eq_tsum_singleton`,
   `MeasureTheory.measure_setOf_lt_sub_eq_tsum_singleton`: event excess on countable spaces and
   its attainment on `{x | ν {x} < μ {x}}`;
@@ -161,6 +164,21 @@ theorem tvDist_eq_two_mul_abs_measureReal_true {μ ν : Measure Bool} [IsFiniteM
     measureReal_singleton_false (μ := μ), measureReal_singleton_false (μ := ν), huniv,
     show ν.real Set.univ - μ.real {true} - (ν.real Set.univ - ν.real {true}) =
       -(μ.real {true} - ν.real {true}) by ring,
+    abs_neg, two_mul]
+
+/-- On the maps from a type with one element to `Bool`, the total variation distance between two
+finite measures of the same total mass (e.g. two probability measures) is twice the absolute
+difference of their masses at the constant map `true`. -/
+theorem tvDist_eq_two_mul_abs_measureReal_const_true {ι : Type*} [Unique ι]
+    {μ ν : Measure (ι → Bool)} [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ) :
+    tvDist μ ν = 2 * |μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}| := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
+  have huniv : μ.real Set.univ = ν.real Set.univ := by simp only [measureReal_def, h]
+  classical
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, Fintype.sum_fun_of_unique, Fintype.sum_bool,
+    measureReal_singleton_const_false (μ := μ), measureReal_singleton_const_false (μ := ν), huniv,
+    show ν.real Set.univ - μ.real {fun _ ↦ true} - (ν.real Set.univ - ν.real {fun _ ↦ true}) =
+      -(μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}) by ring,
     abs_neg, two_mul]
 
 section Excess
