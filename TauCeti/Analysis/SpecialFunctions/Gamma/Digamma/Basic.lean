@@ -25,11 +25,15 @@ in particular on the right half-plane.
 * `Complex.exists_norm_digamma_add_natCast_le`: away from the poles, `ψ(a + k)` grows at most
   linearly in `k : ℕ`, which bounds the coefficients of series such as the logarithmic solutions
   of the hypergeometric equation.
+* `Complex.deriv_inv_Gamma`: `(1 / Γ)'(s) = -ψ(s) / Γ(s)` away from the poles, with
+  `Complex.deriv_inv_Gamma_natCast_add_one` for its values at the positive integers.
 * `Complex.mul_deriv_inv_Gamma`: the derivative of reciprocal Gamma multiplied by its argument,
   expressed through digamma.
 -/
 
 public section
+
+open scoped Nat
 
 namespace Complex
 
@@ -70,6 +74,21 @@ theorem exists_norm_digamma_add_natCast_le {a : ℂ} (ha : ∀ m : ℕ, a ≠ -(
         gcongr
         simpa [mul_comm] using Finset.sum_le_card_nsmul (Finset.range k) _ M fun j _ ↦ hM ⟨j, rfl⟩
 
+/-- Away from the poles of `Γ`, `(1 / Γ)'(s) = -ψ(s) / Γ(s)`. -/
+theorem deriv_inv_Gamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) :
+    deriv (fun w : ℂ => (Gamma w)⁻¹) s = -digamma s / Gamma s := by
+  have hG := Gamma_ne_zero hs
+  rw [deriv_fun_inv'' (differentiableAt_Gamma s hs) hG, digamma_def, logDeriv_apply]
+  field_simp
+
+/-- At a positive integer, `(1 / Γ)'(m + 1) = -ψ(m + 1) / m!`. -/
+theorem deriv_inv_Gamma_natCast_add_one (m : ℕ) :
+    deriv (fun w : ℂ => (Gamma w)⁻¹) (m + 1) = -digamma (m + 1) / m ! := by
+  have hre : 0 < ((m : ℂ) + 1).re := by
+    rw [add_re, natCast_re, one_re]
+    positivity
+  rw [deriv_inv_Gamma (ne_neg_natCast_of_re_pos hre), Gamma_nat_eq_factorial]
+
 /-- The derivative of the reciprocal Gamma function multiplied by `z`: if `z` is not a negative
 integer, then `z (1 / Γ)'(z) = (1 - z ψ(1 + z)) / Γ(z)`. At `z = 0` both sides
 vanish.
@@ -85,9 +104,7 @@ theorem mul_deriv_inv_Gamma {z : ℂ} (hz : ∀ m : ℕ, z ≠ -((m : ℂ) + 1))
     · rwa [Nat.cast_zero, neg_zero]
     · rw [Nat.cast_succ]
       exact hz m
-  have hG : Gamma z ≠ 0 := Gamma_ne_zero hs
-  rw [deriv_fun_inv'' (differentiableAt_Gamma z hs) hG, add_comm 1 z,
-    digamma_apply_add_one z hs, digamma_def, logDeriv_apply]
+  rw [deriv_inv_Gamma hs, add_comm 1 z, digamma_apply_add_one z hs]
   field_simp
   ring
 

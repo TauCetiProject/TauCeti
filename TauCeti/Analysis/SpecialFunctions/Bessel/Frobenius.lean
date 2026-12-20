@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -25,6 +27,9 @@ where `(1/Γ)′(−m) = (−1)ᵐ m!`, and give the finite sum with negative po
 logarithmic series DLMF 10.8.1 of `Y_n`, and at `n = 0`, with `ψ(k + 1) = Hₖ − γ`, the series
 10.8.2 of `Y₀`. The product formula 10.8.3 for `J_μ J_ν` is the Cauchy product of the two series
 (`Complex.hasSum_regularizedHGFun_zero_singleton_mul`).
+
+The termwise differentiation of `₀𝐅₁(; c; w) = ∑ₖ wᵏ / (k! Γ(c + k))` in its parameter is
+`Complex.hasSum_deriv_regularizedHGFun_zero_singleton_left`.
 
 All statements hold for every `z ≠ 0`, with the principal logarithm and powers of Mathlib's
 `Complex.besselJ`.
@@ -61,56 +66,6 @@ namespace Complex
 
 /-! ### Differentiation of `J_ν` in the order -/
 
-/-- The series `∑ₖ wᵏ/k! · 1/Γ(c + k)` of `₀𝐅₁(; c; w)` may be differentiated termwise in the
-parameter `c`. -/
-private theorem hasSum_deriv_regularizedHGFun_zero_singleton_left (w c₀ : ℂ) :
-    HasSum (fun k : ℕ => w ^ k / k ! * deriv (fun s => (Gamma s)⁻¹) (c₀ + k))
-      (deriv (fun c => regularizedHGFun 0 {c} w) c₀) := by
-  set T : ℕ → ℂ → ℂ := fun k c => w ^ k / k ! * (Gamma (c + k))⁻¹
-  have hT (k : ℕ) : Differentiable ℂ (T k) :=
-    (differentiable_const _).mul (differentiable_one_div_Gamma.comp (by fun_prop))
-  have hF : (fun c => regularizedHGFun 0 {c} w) = fun c => ∑' k, T k c := by
-    funext c
-    rw [regularizedHGFun_eq_tsum]
-    exact tsum_congr fun k => by simp only [regularizedHGFunCoeff_zero_singleton, T]; ring
-  -- a majorant on the unit ball around `c₀`: compactness for the first `N` terms, and the
-  -- factorial decay of `1/Γ(c + N + k)` for the others
-  obtain ⟨N, hN⟩ := exists_nat_ge (‖c₀‖ + 2)
-  have hK := isCompact_closedBall c₀ 1
-  choose B hB using fun k => hK.exists_bound_of_continuousOn (hT k).continuous.continuousOn
-  obtain ⟨B', hB'⟩ := hK.exists_bound_of_continuousOn
-    (f := fun c => (Gamma (c + N))⁻¹)
-    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous.continuousOn
-  set u : ℕ → ℝ := fun k => if k < N then B k else ‖w‖ ^ N * B' * (‖w‖ ^ (k - N) / (k - N)!)
-  have hu : Summable u := by
-    rw [← summable_nat_add_iff N]
-    refine ((Real.summable_pow_div_factorial ‖w‖).mul_left (‖w‖ ^ N * B')).congr fun k => ?_
-    simp [u]
-  rw [hF]
-  refine (hasSum_deriv_of_summable_norm hu (fun k => (hT k).differentiableOn) Metric.isOpen_ball
-    (fun k c hc => ?_) (Metric.mem_ball_self one_pos)).congr_fun fun k => ?_
-  · have hc' : c ∈ Metric.closedBall c₀ 1 := Metric.ball_subset_closedBall hc
-    by_cases hk : k < N
-    · simpa [u, hk] using hB k c hc'
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hk)
-    have hcN : ‖c‖ + 1 ≤ (N : ℝ) := by
-      have := norm_le_norm_add_norm_sub' c c₀
-      rw [Metric.mem_ball, dist_eq_norm] at hc
-      linarith
-    have hΓ := norm_inv_Gamma_add_natCast_le_of_norm_le hcN (hB' c hc') j
-    simp only [u, hk, ite_false, Nat.add_sub_cancel_left, T, norm_mul, norm_div, norm_pow,
-      norm_natCast]
-    rw [Nat.cast_add, ← add_assoc]
-    calc ‖w‖ ^ (N + j) / ((N + j)! : ℝ) * ‖(Gamma (c + N + j))⁻¹‖
-        ≤ ‖w‖ ^ (N + j) / 1 * (B' / j !) := by
-          gcongr
-          · exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
-      _ = ‖w‖ ^ N * B' * (‖w‖ ^ j / j !) := by ring
-  · simp only [T]
-    have hd : DifferentiableAt ℂ (fun c : ℂ => (Gamma (c + k))⁻¹) c₀ :=
-      (differentiable_one_div_Gamma.comp (f := fun c : ℂ => c + k) (by fun_prop)) c₀
-    rw [deriv_const_mul _ hd, deriv_comp_add_const (f := fun s : ℂ => (Gamma s)⁻¹)]
-
 /-- **The derivative of `J_ν` in the order**, as a series: for `z ≠ 0`,
 `∂_ν J_ν(z) = log(z/2) J_ν(z) + ∑ₖ (-1)ᵏ (z/2)^(2k+ν) (1/Γ)′(k + ν + 1) / k!`. -/
 theorem hasSum_deriv_besselJ_left (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
@@ -126,30 +81,14 @@ theorem hasSum_deriv_besselJ_left (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     have hd : DifferentiableAt ℂ (fun c => regularizedHGFun 0 {c} w) (ν + 1) :=
       differentiableAt_id.regularizedHGFun_zero_singleton (differentiableAt_const _)
     exact hd.hasDerivAt.comp_add_const ν 1
-  have hJ : (fun μ => besselJ μ z) = fun μ => (z / 2) ^ μ * regularizedHGFun 0 {μ + 1} w := rfl
-  rw [hJ, (h1.fun_mul h2).deriv,
-    show besselJ ν z = (z / 2) ^ ν * regularizedHGFun 0 {ν + 1} w from rfl]
+  simp only [besselJ_def]
+  rw [(h1.fun_mul h2).deriv]
   convert (hasSum_deriv_regularizedHGFun_zero_singleton_left w (ν + 1)).mul_left ((z / 2) ^ ν)
     using 1
   · funext k
-    rw [cpow_add _ _ hz2, show (2 : ℂ) * k = ((2 * k : ℕ) : ℂ) by push_cast; ring, cpow_natCast,
-      pow_mul, show ν + 1 + k = k + ν + 1 by ring]
-    simp only [w, neg_pow (_ ^ 2)]
+    rw [cpow_two_mul_natCast_add hz2, show ν + 1 + k = k + ν + 1 by ring, neg_pow ((z / 2) ^ 2)]
     ring
   · ring
-
-/-- `(1/Γ)′(m + 1) = -ψ(m + 1)/m!` at a positive integer. -/
-private theorem deriv_inv_Gamma_natCast_add_one (m : ℕ) :
-    deriv (fun s => (Gamma s)⁻¹) ((m : ℂ) + 1) = -digamma ((m : ℂ) + 1) / m ! := by
-  have hs : ∀ j : ℕ, (m : ℂ) + 1 ≠ -j := fun j h => by
-    have := congrArg re h
-    simp only [add_re, natCast_re, one_re, neg_re] at this
-    linarith [(j.cast_nonneg : (0 : ℝ) ≤ j), (m.cast_nonneg : (0 : ℝ) ≤ m)]
-  have hG := Gamma_ne_zero hs
-  rw [deriv_fun_inv'' (differentiableAt_Gamma _ hs) hG, digamma_def, logDeriv_apply,
-    Gamma_nat_eq_factorial]
-  have : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
-  field_simp
 
 /-! ### The logarithmic series of `Y_n` -/
 
@@ -182,13 +121,14 @@ theorem hasSum_besselY_natCast (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
       push_cast
       ring
     rw [show (k : ℂ) + -n + 1 = -((n - k - 1 : ℕ) : ℂ) by rw [hc]; ring,
-      (hasDerivAt_inv_Gamma_neg_nat _).deriv, cpow_add _ _ hz2, cpow_neg,
-      show (2 : ℂ) * k = ((2 * k : ℕ) : ℂ) by push_cast; ring, cpow_natCast, cpow_natCast]
+      (hasDerivAt_inv_Gamma_neg_nat _).deriv, cpow_two_mul_natCast_add hz2, cpow_neg,
+      cpow_natCast, ← pow_mul]
     have hsign : ((-1 : ℂ)) ^ n * ((-1) ^ k * (-1) ^ (n - k - 1)) = -1 := by
       rw [← pow_add, ← pow_add, show n + (k + (n - k - 1)) = 2 * (n - 1) + 1 by omega, pow_succ,
         pow_mul]
       norm_num
     linear_combination ((n - k - 1)! : ℂ) * (z / 2) ^ (2 * k) * ((z / 2) ^ n)⁻¹ / k ! * hsign
+  have hm : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
   convert hA.neg.sub (hB.mul_left ((-1) ^ n)) using 1
   · funext k
     have e₁ : (2 : ℂ) * k + n = ((2 * k + n : ℕ) : ℂ) := by push_cast; ring
@@ -197,12 +137,10 @@ theorem hasSum_besselY_natCast (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     have e₄ : ((k + n : ℕ) : ℂ) + -n + 1 = (k : ℂ) + 1 := by push_cast; ring
     rw [e₁, e₂, e₃, e₄, cpow_natCast, deriv_inv_Gamma_natCast_add_one,
       deriv_inv_Gamma_natCast_add_one, pow_add (-1 : ℂ) k n]
-    have hm : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
     push_cast
     linear_combination -((-1 : ℂ) ^ k * (z / 2) ^ (2 * k + n) * digamma ((k : ℂ) + 1) /
       (k ! * (k + n)!)) * hm
-  · have hm : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
-    rw [mul_sub, hfin, hY, hJ]
+  · rw [mul_sub, hfin, hY, hJ]
     linear_combination (-log (z / 2) * besselJ n z) * hm
 
 /-- **The logarithmic series of `Y₀`** (DLMF 10.8.2): for `z ≠ 0`, with the harmonic numbers
@@ -233,8 +171,8 @@ theorem hasSum_besselJ_mul_besselJ (μ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
   convert (hasSum_regularizedHGFun_zero_singleton_mul (μ + 1) (ν + 1) (-(z / 2) ^ 2)).mul_left
     ((z / 2) ^ (μ + ν)) using 1
   · funext k
-    rw [cpow_add _ _ hz2, show (2 : ℂ) * k = ((2 * k : ℕ) : ℂ) by push_cast; ring, cpow_natCast,
-      pow_mul, neg_pow ((z / 2) ^ 2), show μ + 1 + (ν + 1) + k - 1 = μ + ν + k + 1 by ring,
+    rw [cpow_two_mul_natCast_add hz2, neg_pow ((z / 2) ^ 2),
+      show μ + 1 + (ν + 1) + k - 1 = μ + ν + k + 1 by ring,
       show μ + 1 + k = k + μ + 1 by ring, show ν + 1 + k = k + ν + 1 by ring]
     ring
   · rw [cpow_add _ _ hz2]

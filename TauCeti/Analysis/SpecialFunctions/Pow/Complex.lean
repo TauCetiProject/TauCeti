@@ -137,6 +137,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
   limit at `∞` of `t ↦ -2 (t + x) ^ (1/2) (t + y)⁻¹`. Continuity holds for arbitrary `x` and
   `y ≠ 0`; the derivative needs `x, y ∈ slitPlane ∪ {0}`; the limit holds for arbitrary `x` and `y`.
+* `Complex.cpow_two_mul_natCast_add` -- `w ^ (2k + s) = (w ^ 2) ^ k * w ^ s` for `w ≠ 0`.
 * `Complex.cpow_sub_natCast_mul_sum_mul_pow` -- reversing a finite sum of powers:
   `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k` for `z ≠ 0`.
 * `Complex.norm_ofReal_cpow_le_add_of_re_mem_Icc` -- for a positive real base, the norm of a
@@ -1361,6 +1362,11 @@ theorem cpow_neg_sub_two_div_two_eq_inv_mul_conj_cpow {w : ℂ} (hw : ‖w‖ = 
     push_cast
     ring
   rw [hexp, cpow_add _ _ hw₀, cpow_neg_one, cpow_neg, inv_eq_conj hn]
+
+/-- For `w ≠ 0`, `w ^ (2k + s) = (w ^ 2) ^ k * w ^ s`. -/
+theorem cpow_two_mul_natCast_add {w : ℂ} (hw : w ≠ 0) (k : ℕ) (s : ℂ) :
+    w ^ (2 * k + s) = (w ^ 2) ^ k * w ^ s := by
+  rw [cpow_add _ _ hw, cpow_ofNat_mul, cpow_natCast, pow_right_comm]
 
 /-- Reversing a finite sum of powers: for `z ≠ 0`,
 `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k`. -/

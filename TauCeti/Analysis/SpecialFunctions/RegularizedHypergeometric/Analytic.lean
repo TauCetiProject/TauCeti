@@ -50,6 +50,8 @@ here; it makes `₀F₁` an entire function of its parameter, which is what make
   `Differentiable.regularizedHGFun_zero_singleton`: `₀F₁(; b; z)` is jointly analytic in
   `(b, z) ∈ ℂ × ℂ`, and so entire in the parameter `b`; composition with analytic or holomorphic
   maps on complex normed spaces.
+* `Complex.hasSum_deriv_regularizedHGFun_zero_singleton_left`: the series of `₀F₁(; c; w)` may be
+  differentiated termwise in the parameter `c`.
 * `Complex.continuous_regularizedHGFun_zero_singleton_ofReal_re`: for real `b` and `y`, the real
   part of `₀F₁(; b; y)` is jointly continuous in `(b, y)`.
 
@@ -243,6 +245,59 @@ theorem _root_.Differentiable.regularizedHGFun_zero_singleton (hb : Differentiab
   fun x => (hb x).regularizedHGFun_zero_singleton (hz x)
 
 end Comp
+
+/-- The series `∑ₖ wᵏ / (k! Γ(c + k))` of the regularized `₀F₁(; c; w)` may be differentiated
+termwise in the parameter `c`: its derivative at `c₀` is `∑ₖ wᵏ / k! (1/Γ)′(c₀ + k)`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMF/Bessel/WeberSeries.lean`
+(`hasSum_deriv_regularized0F1_param`). -/
+theorem hasSum_deriv_regularizedHGFun_zero_singleton_left (w c₀ : ℂ) :
+    HasSum (fun k : ℕ => w ^ k / k ! * deriv (fun s => (Gamma s)⁻¹) (c₀ + k))
+      (deriv (fun c => regularizedHGFun 0 {c} w) c₀) := by
+  set T : ℕ → ℂ → ℂ := fun k c => w ^ k / k ! * (Gamma (c + k))⁻¹
+  have hT (k : ℕ) : Differentiable ℂ (T k) :=
+    (differentiable_const _).mul (differentiable_one_div_Gamma.comp (by fun_prop))
+  have hF : (fun c => regularizedHGFun 0 {c} w) = fun c => ∑' k, T k c := by
+    funext c
+    rw [regularizedHGFun_eq_tsum]
+    exact tsum_congr fun k => by simp only [regularizedHGFunCoeff_zero_singleton, T]; ring
+  -- a majorant on the unit ball around `c₀`: compactness for the first `N` terms, and the
+  -- factorial decay of `1/Γ(c + N + k)` for the others
+  obtain ⟨N, hN⟩ := exists_nat_ge (‖c₀‖ + 2)
+  have hK := isCompact_closedBall c₀ 1
+  choose B hB using fun k => hK.exists_bound_of_continuousOn (hT k).continuous.continuousOn
+  obtain ⟨B', hB'⟩ := hK.exists_bound_of_continuousOn
+    (f := fun c => (Gamma (c + N))⁻¹)
+    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous.continuousOn
+  set u : ℕ → ℝ := fun k => if k < N then B k else ‖w‖ ^ N * B' * (‖w‖ ^ (k - N) / (k - N)!)
+  have hu : Summable u := by
+    rw [← summable_nat_add_iff N]
+    refine ((Real.summable_pow_div_factorial ‖w‖).mul_left (‖w‖ ^ N * B')).congr fun k => ?_
+    simp [u]
+  rw [hF]
+  refine (hasSum_deriv_of_summable_norm hu (fun k => (hT k).differentiableOn) Metric.isOpen_ball
+    (fun k c hc => ?_) (Metric.mem_ball_self one_pos)).congr_fun fun k => ?_
+  · have hc' : c ∈ Metric.closedBall c₀ 1 := Metric.ball_subset_closedBall hc
+    by_cases hk : k < N
+    · simpa [u, hk] using hB k c hc'
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hk)
+    have hcN : ‖c‖ + 1 ≤ (N : ℝ) := by
+      have := norm_le_norm_add_norm_sub' c c₀
+      rw [Metric.mem_ball, dist_eq_norm] at hc
+      linarith
+    have hΓ := norm_inv_Gamma_add_natCast_le_of_norm_le hcN (hB' c hc') j
+    simp only [u, hk, ite_false, Nat.add_sub_cancel_left, T, norm_mul, norm_div, norm_pow,
+      norm_natCast]
+    rw [Nat.cast_add, ← add_assoc]
+    calc ‖w‖ ^ (N + j) / ((N + j)! : ℝ) * ‖(Gamma (c + N + j))⁻¹‖
+        ≤ ‖w‖ ^ (N + j) / 1 * (B' / j !) := by
+          gcongr
+          · exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
+      _ = ‖w‖ ^ N * B' * (‖w‖ ^ j / j !) := by ring
+  · simp only [T]
+    have hd : DifferentiableAt ℂ (fun c : ℂ => (Gamma (c + k))⁻¹) c₀ :=
+      (differentiable_one_div_Gamma.comp (f := fun c : ℂ => c + k) (by fun_prop)) c₀
+    rw [deriv_const_mul _ hd, deriv_comp_add_const (f := fun s : ℂ => (Gamma s)⁻¹)]
 
 /-- The real part of `₀F₁(; b; y)` is jointly continuous in the real parameter `b` and the real
 argument `y`. -/
