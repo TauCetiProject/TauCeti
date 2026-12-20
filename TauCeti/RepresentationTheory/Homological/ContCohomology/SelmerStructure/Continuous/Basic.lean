@@ -18,7 +18,7 @@ diagram is formed with Mathlib's continuous cohomology `continuousCohomology 1 X
 Fix local groups `H i` with continuous homomorphisms `φ i : H i →ₜ* G` (in the arithmetic
 application, decomposition groups `G_{K_v} → G_{K,Σ}`). A Selmer structure on `X` consists of a
 local coefficient morphism `res (φ i) X ⟶ Y i` and an `R`-submodule of `H¹(H i, Y i)` for each
-`i`. Its localisation maps are the maps `ContinuousCohomology.map (φ i)` of these compatible
+`i`. Its localisation maps are the maps `ContinuousCohomology.resMap (φ i)` of these compatible
 pairs, and it gives Selmer data over `R` (`TauCeti.SelmerData`), whose operations (relaxed and
 strict conditions, the kernel description) then apply.
 
@@ -99,17 +99,17 @@ variable {φ X Y} (𝓕 : TopSelmerStructure φ X Y)
 /-- **The localisation map** `H¹(G, X) → H¹(H i, Y i)` of a Selmer structure: the map on
 continuous cohomology of the compatible pair `(φ i, 𝓕.coeffHom i)`. -/
 def localization (i : ι) : continuousCohomology 1 X →ₗ[R] continuousCohomology 1 (Y i) :=
-  (map (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap
+  (resMap (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap
 
 /-- `𝓕.localization i` is the linear map underlying the map of the compatible pair
 `(φ i, 𝓕.coeffHom i)`. -/
 theorem localization_def (i : ι) :
-    𝓕.localization i = (map (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap :=
+    𝓕.localization i = (resMap (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap :=
   (rfl)
 
 /-- `𝓕.localization i` is the map of the compatible pair `(φ i, 𝓕.coeffHom i)`. -/
 theorem localization_apply (i : ι) (c : continuousCohomology 1 X) :
-    𝓕.localization i c = map (φ i) (𝓕.coeffHom i) 1 c :=
+    𝓕.localization i c = resMap (φ i) (𝓕.coeffHom i) 1 c :=
   (rfl)
 
 /-- **The Selmer data over `R` of a Selmer structure**: its localisation maps and local

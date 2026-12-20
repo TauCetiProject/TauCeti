@@ -44,10 +44,11 @@ and the Laplace–Beltrami operator with the convention `Δ = div ∘ grad`.  Th
 trace formula makes the relationship between the Laplacian and the Hessian explicit, and
 `ModelWithCorners.laplaceBeltrami_eq_metricTrace_hessianForm` identifies the Laplacian with the
 metric trace of the Hessian as a continuous bilinear form `ModelWithCorners.hessianForm`, which is
-symmetric at points of `C²` regularity, homogeneous where the gradient is differentiable at the
-point, and additive when in addition both functions are differentiable near the point. The
-linearity laws of the Laplacian are the metric traces of those of the Hessian form, under the same
-hypotheses. The operator laws include the Leibniz rule and the chain rule
+symmetric at points of `C²` regularity (so the Hessian endomorphism `v ↦ ∇_v grad f` is symmetric,
+`TauCeti.Manifold.inner_leviCivitaConnection_mgradient_comm`), homogeneous where the gradient is
+differentiable at the point, and additive when in addition both functions are differentiable near
+the point. The linearity laws of the Laplacian are the metric traces of those of the Hessian form,
+under the same hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (h ∘ f) = h'(f) Δ f + h''(f) |grad f|²` for a real function `h`, with its special case
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
@@ -379,6 +380,17 @@ theorem hessian_symm [IsManifold I 2 M]
   -- The two directional-derivative equations now differ only by the torsion equation.
   rw [hessianVW, hessianWV]
   linarith [hbracket, htw_mvfderiv]
+
+/-- The Hessian endomorphism `v ↦ ∇_v grad f` of a twice continuously differentiable function is
+symmetric: `⟪∇_u grad f, w⟫ = ⟪u, ∇_w grad f⟫`, by the symmetry of the Hessian. -/
+theorem inner_leviCivitaConnection_mgradient_comm [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {f : M → ℝ} (x : M) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (u w : TangentSpace I x) :
+    inner ℝ (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x u) w =
+      inner ℝ u (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x w) := by
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient, hessian_symm x hf,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
 
 /-- The Hessian divided by a nonvanishing function `f`: for the Levi-Civita connection `D`,
 `(Y f / f) (X f / f) + X (Y f / f) - (D_X Y) f / f = Hess f(X,Y) / f` where `f` does not

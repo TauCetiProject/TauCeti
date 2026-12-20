@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.InvAdd
-import TauCeti.MeasureTheory.Measure.IntegerSlabs
+public import TauCeti.MeasureTheory.Measure.IntegerSlabs
 
 /-!
 # Hilbert's inequality for integrals and series
@@ -36,6 +36,12 @@ summability hypothesis is needed.
   (Hardy–Littlewood–Pólya, Theorem 317);
 * `TauCeti.hilbert_tsum_le`: Hilbert's inequality for series with denominator `m + n + 1`
   (Hardy–Littlewood–Pólya, Theorem 323);
+* `TauCeti.hilbert_tsum_lt`: the series form is strict for nonzero sequences with `∑ aₘ^p` and
+  `∑ bₙ^q` finite (Hardy–Littlewood–Pólya, Theorems 315 and 323);
+* `TauCeti.inv_natCast_add_add_one_lt_setLIntegral_Ioc`,
+  `TauCeti.lintegral_stepOfSeq_mul_div_eq_tsum`, `TauCeti.tsum_tsum_mul_setLIntegral_Ioc_le`: the
+  strict comparison of `1 / (m + n + 1)` with the integral of the kernel over a unit cell, and
+  the integral form for step functions as a double series over the cells;
 * `TauCeti.hilbert_tsum_rpow_le`: the Hilbert kernel with the same denominator has operator
   bound `π / sin (π / p)` at exponent `p`;
 * `TauCeti.hilbert_tsum_sharp`: the constant `π / sin (π / p)` of the series form is best
@@ -59,10 +65,10 @@ truncated slice estimate `CKMA.Hilbert.ofReal_pi_div_sin_le_lintegral_Ioo` in th
 `CKMA/Analysis/Inequalities/Hilbert/Kernel.lean` of the same project.
 
 For series (Hardy–Littlewood–Pólya, p. 234) the sequences become the step functions
-`TauCeti.stepOfSeq`, equal to `aₘ` on `(m, m + 1]`; convexity of `t ↦ 1 / t`, through its
-tangent line at the centre of a cell, gives
-`1 / (m + n + 1) ≤ ∫ₘ^(m+1) ∫ₙ^(n+1) dy dx / (x + y)`, so the series is at most the integral
-form for the step functions, whose norms are those of the sequences. Conversely, the integral form
+`TauCeti.stepOfSeq`, equal to `aₘ` on `(m, m + 1]`; strict convexity of `t ↦ 1 / t` gives
+`1 / (m + n + 1) < ∫ₘ^(m+1) ∫ₙ^(n+1) dy dx / (x + y)`, so the series is at most the integral
+form for the step functions, whose norms are those of the sequences, and strictly below it when
+some product `aₘ bₙ` is nonzero and the series is finite. Conversely, the integral form
 for the test functions `x^(-1/p)`, `y^(-1/q)` on `[1, K]` is at most the series for
 their values at the integers, whose norms raised to their exponents equal the harmonic number
 `H_K ≤ 1 + log K`, which gives the sharpness of the series form.
@@ -70,7 +76,7 @@ their values at the integers, whose norms raised to their exponents equal the ha
 ## References
 
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
-  Theorems 316, 317 and 323, pp. 226 and 234.
+  Theorems 315, 316, 317 and 323, pp. 226 and 234.
 * D. J. H. Garling, *Inequalities: A Journey into Linear Analysis*, Cambridge University Press,
   2007, §5.10 and Theorem 5.10.1, pp. 65–66.
 -/
@@ -345,40 +351,101 @@ theorem hilbert_lintegral_sharp {p q : ℝ} (hpq : p.HolderConjugate q) {c : ℝ
 
 /-! ### Hilbert's inequality for series -/
 
+/-- **The strict cell bound for the Hilbert kernel** (Hardy–Littlewood–Pólya, p. 234): by strict
+convexity of `t ↦ t⁻¹`, `(m + n + 1)⁻¹ < ∫ₘ^(m+1) ∫ₙ^(n+1) (x + y)⁻¹ dy dx` for all `m n : ℕ`. -/
+theorem inv_natCast_add_add_one_lt_setLIntegral_Ioc (m n : ℕ) :
+    ((m : ℝ≥0∞) + n + 1)⁻¹ < ∫⁻ x in Ioc (m : ℝ) (m + 1),
+      ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ := by
+  have hmn : (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (n + 2⁻¹ + m + 2⁻¹) :=
+    calc (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (m + n + 1) := by
+          exact_mod_cast (ENNReal.ofReal_natCast (m + n + 1)).symm
+      _ = _ := by ring_nf
+  rw [hmn]
+  refine (inv_ofReal_lt_setLIntegral_Ioc (by linarith [(m.cast_nonneg : (0 : ℝ) ≤ m),
+    (n.cast_nonneg : (0 : ℝ) ≤ n)])).trans_le
+    (setLIntegral_mono' measurableSet_Ioc fun x _ ↦ ?_)
+  calc (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹ = (ENNReal.ofReal (x + n + 2⁻¹))⁻¹ := by ring_nf
+    _ ≤ _ := inv_ofReal_le_setLIntegral_Ioc _ _
+
+/-- The bilinear form of Hilbert's kernel on the step functions `TauCeti.stepOfSeq a` and
+`TauCeti.stepOfSeq b` is the double series of `aₘ bₙ` times the integral of the kernel over the
+cell `(m, m + 1] × (n, n + 1]`. -/
+theorem lintegral_stepOfSeq_mul_div_eq_tsum (a b : ℕ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, stepOfSeq a x * stepOfSeq b y / ENNReal.ofReal (x + y) =
+      ∑' m : ℕ, ∑' n : ℕ, a m * b n * ∫⁻ x in Ioc (m : ℝ) (m + 1),
+        ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ := by
+  rw [setLIntegral_Ioi_eq_tsum_Ioc]
+  refine tsum_congr fun m ↦ ?_
+  have hK (n : ℕ) : Measurable fun x ↦ ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ :=
+    measurable_hilbertKernel.lintegral_prod_right'
+  calc _ = ∫⁻ x in Ioc (m : ℝ) (m + 1), ∑' n : ℕ,
+        a m * b n * ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ :=
+        setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ by
+          rw [setLIntegral_Ioi_eq_tsum_Ioc]
+          refine tsum_congr fun n ↦ ?_
+          rw [← lintegral_const_mul _ (by fun_prop)]
+          refine setLIntegral_congr_fun measurableSet_Ioc fun y hy ↦ ?_
+          rw [stepOfSeq_of_mem hx, stepOfSeq_of_mem hy, div_eq_mul_inv]
+    _ = ∑' n : ℕ, ∫⁻ x in Ioc (m : ℝ) (m + 1),
+        a m * b n * ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ :=
+        lintegral_tsum fun n ↦ ((hK n).const_mul _).aemeasurable
+    _ = _ := tsum_congr fun n ↦ lintegral_const_mul _ (hK n)
+
+/-- Hilbert's inequality for integrals, applied to step functions: for conjugate exponents `p`
+and `q`, the double series of `aₘ bₙ` times the integral of `(x + y)⁻¹` over the cell
+`(m, m + 1] × (n, n + 1]` is at most `π / sin (π / p) ‖a‖_p ‖b‖_q`. -/
+theorem tsum_tsum_mul_setLIntegral_Ioc_le {p q : ℝ} (hpq : p.HolderConjugate q)
+    (a b : ℕ → ℝ≥0∞) :
+    ∑' m : ℕ, ∑' n : ℕ, a m * b n * ∫⁻ x in Ioc (m : ℝ) (m + 1),
+        ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ ≤
+      ENNReal.ofReal (π / Real.sin (π / p)) * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
+  rw [← setLIntegral_Ioi_stepOfSeq a (· ^ p), ← setLIntegral_Ioi_stepOfSeq b (· ^ q),
+    ← lintegral_stepOfSeq_mul_div_eq_tsum]
+  exact hilbert_lintegral_le hpq (measurable_stepOfSeq a).aemeasurable
+    (measurable_stepOfSeq b).aemeasurable
+
+/-- Each term `aₘ bₙ / (m + n + 1)` of Hilbert's double series is at most `aₘ bₙ` times the
+integral of `(x + y)⁻¹` over the cell `(m, m + 1] × (n, n + 1]`. -/
+private theorem mul_div_natCast_add_add_one_le (a b : ℕ → ℝ≥0∞) (m n : ℕ) :
+    a m * b n / ((m : ℝ≥0∞) + n + 1) ≤ a m * b n * ∫⁻ x in Ioc (m : ℝ) (m + 1),
+      ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ := by
+  rw [div_eq_mul_inv]
+  exact mul_le_mul_right (inv_natCast_add_add_one_lt_setLIntegral_Ioc m n).le _
+
 /-- **Hilbert's inequality for series** (Hardy–Littlewood–Pólya, Theorem 323): for conjugate
 exponents `p` and `q`,
 `∑ₘ ∑ₙ aₘ bₙ / (m + n + 1) ≤ π / sin (π / p) ‖a‖_p ‖b‖_q`. -/
 theorem hilbert_tsum_le {p q : ℝ} (hpq : p.HolderConjugate q) (a b : ℕ → ℝ≥0∞) :
     ∑' m : ℕ, ∑' n : ℕ, a m * b n / ((m : ℝ≥0∞) + n + 1) ≤
+      ENNReal.ofReal (π / Real.sin (π / p)) * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ :=
+  (tsum_le_tsum fun m ↦ tsum_le_tsum fun n ↦ mul_div_natCast_add_add_one_le a b m n).trans
+    (tsum_tsum_mul_setLIntegral_Ioc_le hpq a b)
+
+/-- **Hilbert's inequality for series is strict** (Hardy–Littlewood–Pólya, Theorems 315 and
+323): for conjugate exponents `p` and `q` and nonzero sequences `a`, `b` with `∑ aₘ^p` and
+`∑ bₙ^q` finite,
+`∑ₘ ∑ₙ aₘ bₙ / (m + n + 1) < π / sin (π / p) ‖a‖_p ‖b‖_q`. -/
+theorem hilbert_tsum_lt {p q : ℝ} (hpq : p.HolderConjugate q) {a b : ℕ → ℝ≥0∞}
+    (ha : ∑' m, a m ^ p ≠ ⊤) (hb : ∑' n, b n ^ q ≠ ⊤) (ha0 : a ≠ 0) (hb0 : b ≠ 0) :
+    ∑' m : ℕ, ∑' n : ℕ, a m * b n / ((m : ℝ≥0∞) + n + 1) <
       ENNReal.ofReal (π / Real.sin (π / p)) * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
-  rw [← setLIntegral_Ioi_stepOfSeq a (· ^ p), ← setLIntegral_Ioi_stepOfSeq b (· ^ q)]
-  refine le_trans ?_ (hilbert_lintegral_le hpq (measurable_stepOfSeq a).aemeasurable
-    (measurable_stepOfSeq b).aemeasurable)
-  rw [setLIntegral_Ioi_eq_tsum_Ioc]
-  refine tsum_le_tsum fun m ↦ ?_
-  calc ∑' n, a m * b n / ((m : ℝ≥0∞) + n + 1)
-      ≤ ∑' n, ∫⁻ x in Ioc (m : ℝ) (m + 1), a m * b n * (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹ := by
-        refine tsum_le_tsum fun n ↦ ?_
-        have hmn : (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (n + 2⁻¹ + m + 2⁻¹) :=
-          calc (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (m + n + 1) := by
-                exact_mod_cast (ENNReal.ofReal_natCast (m + n + 1)).symm
-            _ = _ := by ring_nf
-        rw [lintegral_const_mul _ (by fun_prop), div_eq_mul_inv, hmn]
-        exact mul_le_mul_right (inv_ofReal_le_setLIntegral_Ioc _ _) _
-    _ = ∫⁻ x in Ioc (m : ℝ) (m + 1), ∑' n, a m * b n * (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹ :=
-        (lintegral_tsum fun n ↦ by fun_prop).symm
-    _ ≤ _ := setLIntegral_mono' measurableSet_Ioc fun x hx ↦ ?_
-  rw [setLIntegral_Ioi_eq_tsum_Ioc]
-  refine tsum_le_tsum fun n ↦ ?_
-  calc a m * b n * (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹
-      = a m * b n * (ENNReal.ofReal (x + n + 2⁻¹))⁻¹ := by ring_nf
-    _ ≤ a m * b n * ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ := by
-        gcongr
-        exact inv_ofReal_le_setLIntegral_Ioc _ _
-    _ = ∫⁻ y in Ioc (n : ℝ) (n + 1), a m * b n * (ENNReal.ofReal (x + y))⁻¹ :=
-        (lintegral_const_mul _ (by fun_prop)).symm
-    _ = _ := setLIntegral_congr_fun measurableSet_Ioc fun y hy ↦ by
-        rw [stepOfSeq_of_mem hx, stepOfSeq_of_mem hy, div_eq_mul_inv]
+  obtain ⟨m₀, hm₀⟩ := Function.ne_iff.1 ha0
+  obtain ⟨n₀, hn₀⟩ := Function.ne_iff.1 hb0
+  have ham : a m₀ ≠ ⊤ :=
+    (ENNReal.rpow_eq_top_iff_of_pos hpq.pos).not.1 (ne_top_of_tsum_ne_top ha m₀)
+  have hbn : b n₀ ≠ ⊤ :=
+    (ENNReal.rpow_eq_top_iff_of_pos hpq.symm.pos).not.1 (ne_top_of_tsum_ne_top hb n₀)
+  have hS := ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg hpq.inv_nonneg ha))
+    (ENNReal.rpow_ne_top_of_nonneg hpq.symm.inv_nonneg hb)) (hilbert_tsum_le hpq a b)
+  refine lt_of_lt_of_le ?_ (tsum_tsum_mul_setLIntegral_Ioc_le hpq a b)
+  refine ENNReal.tsum_lt_tsum (i := m₀) hS
+    (fun m ↦ tsum_le_tsum fun n ↦ mul_div_natCast_add_add_one_le a b m n) ?_
+  refine ENNReal.tsum_lt_tsum (i := n₀) (ne_top_of_tsum_ne_top hS m₀)
+    (fun n ↦ mul_div_natCast_add_add_one_le a b m₀ n) ?_
+  rw [div_eq_mul_inv]
+  exact ENNReal.mul_lt_mul_right (mul_ne_zero hm₀ hn₀) (ENNReal.mul_ne_top ham hbn)
+    (inv_natCast_add_add_one_lt_setLIntegral_Ioc m₀ n₀)
 
 /-- **The Hilbert series operator bound.** For `p > 1`, the sequence
 `n ↦ ∑' m, a m / (m + n + 1)` has its sum of `p`-th powers bounded by

@@ -177,7 +177,7 @@ the corresponding right dual iterate, without any finiteness hypothesis. -/
 def leftDualIterateOpIso (X : Arrow.{u}) :
     (k : ℕ) → (leftDual^[k] X.op).Iso (rightDual^[k] X).op
   | 0 => Iso.refl X.op
-  | k + 1 => (X.leftDualOpIso.leftDualIterate k).trans (leftDualIterateOpIso X.rightDual k)
+  | k + 1 => (leftDualIterateOpIso X k).leftDual.trans (rightDual^[k] X).leftDualOpIso
 
 @[simp]
 theorem leftDualIterateOpIso_zero : X.leftDualIterateOpIso 0 = Iso.refl X.op := (rfl)
@@ -185,7 +185,7 @@ theorem leftDualIterateOpIso_zero : X.leftDualIterateOpIso 0 = Iso.refl X.op := 
 @[simp]
 theorem leftDualIterateOpIso_succ (k : ℕ) :
     X.leftDualIterateOpIso (k + 1) =
-      (X.leftDualOpIso.leftDualIterate k).trans (X.rightDual.leftDualIterateOpIso k) := (rfl)
+      (X.leftDualIterateOpIso k).leftDual.trans (rightDual^[k] X).leftDualOpIso := (rfl)
 
 /-- Finite dualization is invariant under passing to the opposite arrow. -/
 @[simp]

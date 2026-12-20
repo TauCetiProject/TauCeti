@@ -58,11 +58,12 @@ equations. None of these hypotheses is used by the first-order calculus of this 
 * **Gradings.** If an endomorphism `γ` anticommutes with Clifford multiplication and `∇σ` lies in
   its `a`-eigenspace at a point, then `D σ` lies in its `-a`-eigenspace there
   (`apply_diracOperator_eq_neg_smul`).
-* **Naturality.** If `∇' τ = g ∘ ∇ σ` at `x` for an endomorphism `g` commuting with Clifford
-  multiplication, then `D' τ = g (D σ)` (`diracOperator_eq_apply_of_eq_comp`); this is the gauge
-  covariance of `D`. More generally, a fibrewise linear map `L : V → W` that intertwines the
-  Clifford multiplications and the connections intertwines the Dirac operators,
-  `D_W (L σ) = L (D_V σ)` (`diracOperator_linearMap_apply`). If `L` anticommutes with the Clifford
+* **Naturality.** If `∇' τ = g ∘ ∇ σ` at `x` for maps `g`, `g'` intertwining Clifford
+  multiplication, `g' c(v) = c(v) g`, then `D' τ = g' (D σ)`
+  (`diracOperator_eq_apply_of_eq_comp`); this is the gauge covariance of `D`. More generally, a
+  fibrewise linear map `L : V → W` that intertwines the Clifford multiplications and the
+  connections intertwines the Dirac operators, `D_W (L σ) = L (D_V σ)`
+  (`diracOperator_linearMap_apply`). If `L` anticommutes with the Clifford
   multiplications instead, then `D_W (L σ) = -L (D_V σ)`
   (`diracOperator_linearMap_apply_eq_neg`); for a parallel grading `γ` anticommuting with `c`,
   such as the chirality of an even-dimensional Clifford module, this gives `D γ = -γ D`.
@@ -73,7 +74,8 @@ equations. None of these hypotheses is used by the first-order calculus of this 
   (`diracOperator_addOneForm_of_forall_apply_eq`). For the spin connection of `A + a`, with `a`
   an imaginary one-form on the determinant line, `∇_{A + a} = ∇_A + a / 2`, so this is the law
   `D_{A + a} = D_A + c(a) / 2`. More generally, if `A_x(σ_x) = ⟪u, ·⟫ v`, the change is `c(u) v`
-  (`diracOperator_addOneForm_of_apply_eq_inner_smul`).
+  (`diracOperator_addOneForm_of_apply_eq_inner_smul`), and this holds for any second connection
+  with `∇'_w σ = ∇_w σ + ⟪u, w⟫ v` at `x` (`diracOperator_eq_add_of_forall_apply_eq`).
 
 ## References
 
@@ -265,6 +267,23 @@ theorem diracOperator_addOneForm (A : Π y : M, V y →L[ℝ] TangentSpace I y �
     addOneForm_apply, ContinuousLinearMap.toLinearMap_add, map_add,
     LinearMap.metricTraceCompl₂_apply _ (A x (σ x)).toLinearMap]
 
+/-- **Change of connection at a point.** If a second connection `∇'` differentiates `σ` at `x`
+as `∇'_w σ = ∇_w σ + ⟪u, w⟫ v` for every tangent vector `w`, then its Dirac operator at `x` is
+`D' σ = D σ + c(u) v`. The two connections need not differ by a global one-form. -/
+theorem diracOperator_eq_add_of_forall_apply_eq (cov' : _root_.CovariantDerivative I F V)
+    {x : M} {u : TangentSpace I x} {v : V x} (h : ∀ w, cov' σ x w = cov σ x w + ⟪u, w⟫ • v) :
+    cov'.diracOperator c σ x = cov.diracOperator c σ x + c x u v := by
+  -- The difference contracts `c x` against the rank-one map `w ↦ ⟪u, w⟫ • v`.
+  have h' : (cov' σ x).toLinearMap =
+      (cov σ x).toLinearMap + (innerₗ (TangentSpace I x) u).smulRight v :=
+    LinearMap.ext fun w ↦ by
+      rw [ContinuousLinearMap.coe_coe, h, LinearMap.add_apply, ContinuousLinearMap.coe_coe,
+        LinearMap.smulRight_apply, innerₗ_apply_apply]
+  rw [diracOperator_def, diracOperator_def, h', map_add,
+    LinearMap.metricTraceCompl₂_apply _ ((innerₗ (TangentSpace I x) u).smulRight v),
+    LinearMap.BilinMap.metricTrace_compl₂_innerₗ_smulRight,
+    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+
 /-- **Change of connection by an inner-product one-form.** If the one-form `A` acts on `σ` at `x`
 by `A_x(σ_x)(w) = ⟪u, w⟫ v`, then adding it to `∇` adds `c(u) v` to the Dirac operator at `x`.
 For `v = σ_x` this is the change `D_{∇ + u♭} = D_∇ + c(u)` under the addition of a real one-form;
@@ -273,14 +292,10 @@ connection, `v = (i / 2) σ_x`. -/
 theorem diracOperator_addOneForm_of_apply_eq_inner_smul
     (A : Π y : M, V y →L[ℝ] TangentSpace I y →L[ℝ] V y) {x : M} {u : TangentSpace I x}
     {v : V x} (hA : ∀ w, A x (σ x) w = ⟪u, w⟫ • v) :
-    (cov.addOneForm A).diracOperator c σ x = cov.diracOperator c σ x + c x u v := by
-  -- The correction contracts `c x` against the rank-one map `w ↦ ⟪u, w⟫ • v`.
-  have hA' : (A x (σ x)).toLinearMap = (innerₗ (TangentSpace I x) u).smulRight v :=
-    LinearMap.ext fun w ↦ by
-      rw [ContinuousLinearMap.coe_coe, hA, LinearMap.smulRight_apply, innerₗ_apply_apply]
-  rw [cov.diracOperator_addOneForm c A σ x, hA',
-    LinearMap.BilinMap.metricTrace_compl₂_innerₗ_smulRight,
-    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+    (cov.addOneForm A).diracOperator c σ x = cov.diracOperator c σ x + c x u v :=
+  cov.diracOperator_eq_add_of_forall_apply_eq c (cov.addOneForm A) fun w ↦ by
+    rw [addOneForm_apply]
+    exact congrArg (cov σ x w + ·) (hA w)
 
 /-- **Change of connection by a scalar one-form.** If the endomorphism-valued one-form `A` acts on
 `σ` at `x` as `A(w)(σ_x) = θ(w) v`, for a real covector `θ` and a vector `v` of the fibre, then
@@ -295,6 +310,24 @@ theorem diracOperator_addOneForm_of_forall_apply_eq [IsManifold I 1 M]
       cov.diracOperator c σ x + c x (Riemannian.Tensor.rieszDual x θ) v :=
   cov.diracOperator_addOneForm_of_apply_eq_inner_smul c A fun w ↦ by
     rw [hA, Riemannian.Tensor.inner_rieszDual]
+
+/-- **Naturality of the Dirac operator.** Let `g` and `g'` be linear maps of the fibres at `x` of
+`V` and of `V'` which intertwine Clifford multiplication, `g' c(v) = c(v) g`. If a second
+connection `∇'` differentiates `τ` at `x` as `g` applied to the covariant derivative of `σ`,
+`∇' τ = g ∘ ∇ σ`, then `D' τ = g' (D σ)` at `x`. For a gauge transformation `u` commuting with
+`c`, with `g = g' = u`, and the transformed connection `∇^u = u ∘ ∇ ∘ u⁻¹`, applied to `τ = u σ`,
+this is the gauge covariance `D_{∇^u} (u σ) = u (D_∇ σ)`. -/
+theorem diracOperator_eq_apply_of_eq_comp (cov' : _root_.CovariantDerivative I F V) {x : M}
+    (g : V x →L[ℝ] V x) (g' : V' x →L[ℝ] V' x) (hg : ∀ v, g' ∘L c x v = c x v ∘L g)
+    (h : cov' τ x = g ∘L cov σ x) :
+    cov'.diracOperator c τ x = g' (cov.diracOperator c σ x) := by
+  rw [diracOperator_def, diracOperator_def, h,
+    ContinuousLinearMap.toLinearMap_comp]
+  exact LinearMap.metricTraceCompl₂_comp (ContinuousLinearMap.toLinearMap₁₂ (c x))
+    (ContinuousLinearMap.toLinearMap₁₂ (c x)) (g : V x →ₗ[ℝ] V x) g' (fun u s ↦ by
+      simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+        ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
+        using (DFunLike.congr_fun (hg u) s).symm) _
 
 end Hom
 
@@ -316,23 +349,6 @@ theorem map_diracOperator_eq_sum {x : M} {U : Type*} [NormedAddCommGroup U]
     κ (cov.diracOperator c σ x) = ∑ i, c₀ (e i) (κ (cov σ x (τ.symm (e i)))) := by
   rw [diracOperator_eq_sum cov c σ x (e.map τ.symm), map_sum]
   simp [hκc]
-
-/-- **Naturality of the Dirac operator.** Let `g` be an endomorphism of the fibre at `x` which
-commutes with Clifford multiplication. If a second connection `∇'` differentiates `τ` at `x` as
-`g` applied to the covariant derivative of `σ`, `∇' τ = g ∘ ∇ σ`, then `D' τ = g (D σ)` at `x`.
-For a gauge transformation `u` commuting with `c` and the transformed connection
-`∇^u = u ∘ ∇ ∘ u⁻¹`, applied to `τ = u σ`, this is the gauge covariance
-`D_{∇^u} (u σ) = u (D_∇ σ)`. -/
-theorem diracOperator_eq_apply_of_eq_comp (cov' : _root_.CovariantDerivative I F V) {x : M}
-    (g : V x →L[ℝ] V x) (hg : ∀ v, g ∘L c x v = c x v ∘L g) (h : cov' τ x = g ∘L cov σ x) :
-    cov'.diracOperator c τ x = g (cov.diracOperator c σ x) := by
-  rw [diracOperator_def, diracOperator_def, h,
-    ContinuousLinearMap.toLinearMap_comp]
-  exact LinearMap.metricTraceCompl₂_comp (ContinuousLinearMap.toLinearMap₁₂ (c x))
-    (ContinuousLinearMap.toLinearMap₁₂ (c x)) (g : V x →ₗ[ℝ] V x) g (fun u s ↦ by
-      simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-        ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
-        using (DFunLike.congr_fun (hg u) s).symm) _
 
 /-! ### Gradings -/
 
