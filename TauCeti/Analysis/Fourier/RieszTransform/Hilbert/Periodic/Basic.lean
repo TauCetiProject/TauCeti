@@ -14,7 +14,9 @@ The periodic Hilbert transform of a vector-valued trigonometric polynomial multi
 coefficient at frequency `n` by `-i sign(n)`, and kills the constant coefficient. This file
 compares its bounds with uniform bounds for symmetric Fourier partial sums, on the full
 space of trigonometric polynomials with values in any complex Banach space, on a circle of
-any positive period with normalized Haar measure.
+any positive period with normalized Haar measure. The symbol `σ` is odd and purely imaginary,
+and satisfies Cotlar's identity `σ m σ n = 1 + σ (m + n) (σ m + σ n)` whenever `n ≠ 0`
+(`Int.periodicHilbertSymbol_mul_periodicHilbertSymbol`).
 
 A Hilbert bound `h` gives a partial-sum bound `h + 1`; a partial-sum bound `K` gives a
 Hilbert bound `2 * (K + 1)`. These finite tests are the inputs to bounded extension by density.
@@ -66,6 +68,33 @@ theorem periodicHilbertSymbol_mul (n r : ℤ) :
       simp [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, *]
   simp only [h, Int.sign_mul, Int.cast_mul]
   ring
+
+/-- The periodic Hilbert symbol is odd. -/
+@[simp]
+theorem periodicHilbertSymbol_neg (n : ℤ) :
+    periodicHilbertSymbol (-n) = -periodicHilbertSymbol n := by
+  simpa using periodicHilbertSymbol_mul n (-1)
+
+/-- The periodic Hilbert symbol is purely imaginary: its conjugate is its negative. -/
+@[simp]
+theorem conj_periodicHilbertSymbol (n : ℤ) :
+    starRingEnd ℂ (periodicHilbertSymbol n) = -periodicHilbertSymbol n := by
+  rcases lt_trichotomy n 0 with hn | rfl | hn <;> simp [*]
+
+/-- The symbol form of **Cotlar's identity**: for a nonzero frequency `n`,
+`σ m σ n = 1 + σ (m + n) (σ m + σ n)` for the periodic Hilbert symbol `σ`. -/
+theorem periodicHilbertSymbol_mul_periodicHilbertSymbol (m : ℤ) {n : ℤ} (hn : n ≠ 0) :
+    periodicHilbertSymbol m * periodicHilbertSymbol n =
+      1 + periodicHilbertSymbol (m + n) * (periodicHilbertSymbol m + periodicHilbertSymbol n) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · rcases hn.lt_or_gt with hn | hn <;>
+      simp [periodicHilbertSymbol_of_neg, periodicHilbertSymbol_of_pos, hn]
+  rcases hm.lt_or_gt with hm | hm <;> rcases hn.lt_or_gt with hn | hn <;>
+    rcases lt_trichotomy (m + n) 0 with hmn | hmn | hmn <;>
+    first
+    | omega
+    | simp [periodicHilbertSymbol_of_neg, periodicHilbertSymbol_of_pos, hm, hn, hmn,
+        Complex.ext_iff]
 
 end Int
 

@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.EulerProduct.Squarefree
+import TauCeti.NumberTheory.EulerProduct.Summable
 
 /-!
 # Divisor moments over reciprocal totients
@@ -94,31 +94,9 @@ private theorem divisorPowDiv_mul_le (j d l : ℕ) :
     divisorPowDiv j (d * l) ≤ divisorPowDiv j d * divisorPowDiv j l := by
   simpa only [divisorPowDiv_apply] using Nat.card_divisors_pow_div_mul_le (K := ℝ) j d l
 
-/-- The arithmetic function `d ↦ μ(d)² / φ(d)`, with the totient bundled as
-`ArithmeticFunction.jordanTotient 1`. -/
-private noncomputable def moebiusSqDivTotient : ArithmeticFunction ℝ :=
-  (((μ : ArithmeticFunction ℤ) : ArithmeticFunction ℝ).ppow 2).pdiv ↑(jordanTotient 1)
-
-private theorem moebiusSqDivTotient_apply (d : ℕ) :
-    moebiusSqDivTotient d = (μ d : ℝ) ^ 2 / d.totient := by
-  rw [moebiusSqDivTotient, pdiv_apply, ppow_apply two_pos, intCoe_apply, intCoe_apply,
-    jordanTotient_one_apply, Int.cast_natCast]
-
-private theorem isMultiplicative_moebiusSqDivTotient : moebiusSqDivTotient.IsMultiplicative :=
-  isMultiplicative_moebius.intCast.ppow.pdiv (isMultiplicative_jordanTotient 1).intCast
-
-private theorem moebiusSqDivTotient_nonneg (d : ℕ) : 0 ≤ moebiusSqDivTotient d := by
-  rw [moebiusSqDivTotient_apply]
-  positivity
-
-/-- `μ(p ^ k)² / φ(p ^ k) = 0` for a prime `p` and `k ≥ 2`. -/
-private theorem moebiusSqDivTotient_apply_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) :
-    moebiusSqDivTotient (p ^ k) = 0 := by
-  rw [moebiusSqDivTotient_apply, moebius_sq_apply_prime_pow hp, ite_eq_right (by omega), zero_div]
-
 /-- The weight `μ(d)² τ(d) ^ j / (d φ(d))` as a product of the two auxiliary functions. -/
 private theorem moebiusSqDivTotient_mul_divisorPowDiv (j d : ℕ) :
-    moebiusSqDivTotient d * divisorPowDiv j d =
+    moebiusSqDivTotient ℝ d * divisorPowDiv j d =
       (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
   rw [moebiusSqDivTotient_apply, divisorPowDiv_apply, div_mul_div_comm, mul_comm (d : ℝ)]
 
@@ -126,7 +104,7 @@ private theorem moebiusSqDivTotient_mul_divisorPowDiv (j d : ℕ) :
 converges, where `τ(d)` is the number of divisors of `d`. The term at `d = 0` is `0`. -/
 theorem summable_moebius_sq_mul_card_divisors_pow_div_mul_totient (j : ℕ) :
     Summable fun d : ℕ ↦ (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
-  have hmul : (moebiusSqDivTotient.pmul (divisorPowDiv j)).IsMultiplicative :=
+  have hmul : ((moebiusSqDivTotient ℝ).pmul (divisorPowDiv j)).IsMultiplicative :=
     isMultiplicative_moebiusSqDivTotient.pmul (isMultiplicative_divisorPowDiv j)
   simp_rw [← moebiusSqDivTotient_mul_divisorPowDiv]
   refine summable_of_summable_primes_of_squarefree
@@ -135,7 +113,8 @@ theorem summable_moebius_sq_mul_card_divisors_pow_div_mul_totient (j : ℕ) :
   · intro m n hmn
     simpa only [pmul_apply] using hmul.map_mul_of_coprime hmn
   · intro p k hp hk
-    rw [moebiusSqDivTotient_apply_prime_pow hp hk, zero_mul]
+    simp only [moebiusSqDivTotient_apply_prime_pow hp, show k ≠ 0 by omega, show k ≠ 1 by omega,
+      ↓reduceIte, zero_mul]
   · -- At a prime `p` the term is `2 ^ j / (p (p - 1)) ≤ 2 ^ (j + 1) / p ^ 2`.
     have hsum : Summable fun p : Nat.Primes ↦ (2 : ℝ) ^ (j + 1) * ((p : ℕ) : ℝ) ^ (-2 : ℝ) :=
       (Nat.Primes.summable_rpow.2 (by norm_num)).mul_left _
@@ -143,7 +122,7 @@ theorem summable_moebius_sq_mul_card_divisors_pow_div_mul_totient (j : ℕ) :
       (divisorPowDiv_nonneg j p)) fun p ↦ ?_
     have hp := p.prop
     have hp2 : (2 : ℝ) ≤ (p : ℕ) := mod_cast hp.two_le
-    have hval : moebiusSqDivTotient p * divisorPowDiv j p =
+    have hval : moebiusSqDivTotient ℝ p * divisorPowDiv j p =
         (2 : ℝ) ^ j / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) := by
       rw [moebiusSqDivTotient_mul_divisorPowDiv, moebius_apply_prime hp, Nat.totient_prime hp,
         hp.divisors, card_pair hp.one_lt.ne, Nat.cast_pred hp.pos]
@@ -167,17 +146,17 @@ theorem sum_Ioc_card_divisors_pow_div_totient_le_tsum_mul_sum (j N : ℕ) :
   have hw (d : ℕ) : 0 ≤ (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
     positivity
   calc ∑ q ∈ Ioc 0 N, (#q.divisors : ℝ) ^ j / q.totient
-      = ∑ q ∈ Ioc 0 N, (moebiusSqDivTotient * (ζ : ArithmeticFunction ℝ)) q •
+      = ∑ q ∈ Ioc 0 N, (moebiusSqDivTotient ℝ * (ζ : ArithmeticFunction ℝ)) q •
           divisorPowDiv j q := sum_congr rfl fun q hq ↦ by
         have hq0 : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (mem_Ioc.1 hq).1.ne'
         rw [coe_mul_zeta_apply, smul_eq_mul, divisorPowDiv_apply]
         simp only [moebiusSqDivTotient_apply]
         rw [← Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient (K := ℝ) q,
           div_mul_div_comm, mul_comm, mul_div_mul_right _ _ hq0]
-    _ = ∑ d ∈ Ioc 0 N, moebiusSqDivTotient d • ∑ l ∈ Ioc 0 (N / d),
+    _ = ∑ d ∈ Ioc 0 N, moebiusSqDivTotient ℝ d • ∑ l ∈ Ioc 0 (N / d),
           ((ζ : ArithmeticFunction ℝ) l) • divisorPowDiv j (d * l) :=
         sum_Ioc_mul_smul_eq_sum_sum _ _ _ N
-    _ ≤ ∑ d ∈ Ioc 0 N, (moebiusSqDivTotient d * divisorPowDiv j d) *
+    _ ≤ ∑ d ∈ Ioc 0 N, (moebiusSqDivTotient ℝ d * divisorPowDiv j d) *
           ∑ l ∈ Ioc 0 N, divisorPowDiv j l := sum_le_sum fun d _ ↦ by
         rw [smul_eq_mul, mul_assoc]
         refine mul_le_mul_of_nonneg_left ?_ (moebiusSqDivTotient_nonneg d)

@@ -25,6 +25,8 @@ variation to monotone (antitone) grid functions. Monotonicity on `I` is written,
 
 ## Main results
 
+* `TauCeti.IsTVDOn.iterate`: the iterates of a total variation diminishing operator that preserves
+  the admissible data are total variation diminishing.
 * `TauCeti.conservativeUpdate_mem_Icc_of_monotoneOn`: a conservative update monotone on the data
   with values in `[m, M]` maps such data to such data.
 * `TauCeti.isL1ContractiveOn_of_monotoneOn` (Crandall–Tartar): a conservative update with
@@ -74,6 +76,17 @@ def IsTVDOn (S : (ℤ → ℝ) → ℤ → ℝ) (I : Set ℝ) : Prop :=
 theorem isTVDOn_iff {S : (ℤ → ℝ) → ℤ → ℝ} {I : Set ℝ} :
     IsTVDOn S I ↔ ∀ v : ℤ → ℝ, (∀ j, v j ∈ I) → gridTV (S v) ≤ gridTV v :=
   Iff.rfl
+
+/-- If `S` is total variation diminishing on the data with values in `I` and maps such data to such
+data, then so are its iterates. -/
+theorem IsTVDOn.iterate {S : (ℤ → ℝ) → ℤ → ℝ} {I : Set ℝ} (hS : IsTVDOn S I)
+    (hI : MapsTo S (univ.pi fun _ ↦ I) (univ.pi fun _ ↦ I)) (n : ℕ) : IsTVDOn S^[n] I := by
+  refine isTVDOn_iff.2 fun v hv ↦ ?_
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact (isTVDOn_iff.1 hS _ fun j ↦ hI.iterate n (fun j _ ↦ hv j) j (mem_univ j)).trans ih
 
 /-- A grid operator preserves the monotonicity of data of finite variation with values
 in `I`. -/

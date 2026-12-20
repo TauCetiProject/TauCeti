@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
-import TauCeti.LinearAlgebra.End.Centralizer
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 import TauCeti.RingTheory.Jacobson.FiniteType
 
 /-!

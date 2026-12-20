@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 public import TauCeti.Analysis.Normed.Operator.ClosedRange
-import TauCeti.Topology.MetricSpace.Antilipschitz
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # A map with upper semi-Fredholm derivative is proper near the point

@@ -97,13 +97,6 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
 /-- The circle of the output end at the height `0` is the output circle `‖w‖ = 2`. -/
 private theorem endRadius_inf_zero : endRadius .inf 0 = 2 := by simp
 
-/-- Every positive radius is the radius of the circle of the end at some height. -/
-private theorem endRadius_neg_log_div (q : Puncture) {r : ℝ} (hr : 0 < r) :
-    endRadius q (-Real.log (r / ‖q.endScale‖) / (2 * π)) = r := by
-  have hb := norm_pos_iff.2 q.endScale_ne_zero
-  rw [endRadius_def, mul_div_cancel₀ _ Real.two_pi_pos.ne', neg_neg,
-    Real.exp_log (div_pos hr hb), mul_div_cancel₀ _ hb.ne']
-
 private theorem hasDerivAt_endRadius (q : Puncture) (x : ℝ) :
     HasDerivAt (endRadius q) (-(2 * π) * endRadius q x) x := by
   have h := ((hasDerivAt_id x).const_mul (-(2 * π))).exp.const_mul ‖q.endScale‖
@@ -285,7 +278,7 @@ private theorem equivRealProdCLM_circleMap_mem_of_mem_Icc {q : Puncture} {a b : 
     (hr : r ∈ Icc (endRadius q (max a b)) (endRadius q (min a b))) (θ : ℝ) :
     Complex.equivRealProdCLM (circleMap q.endCenter r θ) ∈ thricePuncturedSphereReal := by
   set x := -Real.log (r / ‖q.endScale‖) / (2 * π)
-  have hx := endRadius_neg_log_div q ((endRadius_pos q _).trans_le hr.1)
+  have hx := q.endRadius_neg_log_div ((endRadius_pos q _).trans_le hr.1)
   have hmem : x ∈ [[a, b]] :=
     ⟨(endRadius_le_endRadius_iff q).1 (by rw [hx]; exact hr.2),
       (endRadius_le_endRadius_iff q).1 (by rw [hx]; exact hr.1)⟩

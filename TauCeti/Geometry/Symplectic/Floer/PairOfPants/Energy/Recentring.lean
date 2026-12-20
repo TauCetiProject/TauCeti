@@ -74,7 +74,9 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
 * Let `K₁` and `K₀` be data with `K₁ = K₀` on the disc `|w| ≤ 3`, with `K₁` vanishing on the
   annulus `2 ≤ |w - c| ≤ 10` and `K₀` on the annulus `2 ≤ |w| ≤ 10`, and with `K₁(w + c) = K₀(w)`
   for `|w| ≥ 3/2`. Then the pullback of `K₁` along `Φ_c` is `K₀`
-  (`TauCeti.Floer.perturbationPullback_exchangeMap_of_eq`).
+  (`TauCeti.Floer.perturbationPullback_exchangeMap_of_eq`). A perturbation vanishing off a set of
+  the disc `|w| < 3` is its own pullback along `Φ_c`
+  (`TauCeti.Floer.perturbationPullback_exchangeMap_of_support`).
 * For such data which are `C¹` over `S`, and a map `u` into a manifold with a two-form, the energy
   density, the symplectic area density and the curvature are two-forms on the domain
   (`TauCeti.Geometry.Symplectic.Floer.Pullback`). So the energy, area and integrated curvature of
@@ -85,6 +87,7 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   transfers along `Φ_c` (`TauCeti.Floer.integrableOn_image_exchangeMap_iff`,
   `TauCeti.Floer.integrableOn_of_integrableOn_image_exchangeMap`,
   `TauCeti.SmoothTwoForm.floerEnergyDensity_comp_exchangeMap`,
+  `TauCeti.SmoothTwoForm.integrableOn_area_comp_exchangeMap`,
   `TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_image_exchangeMap`).
 
 The diffeomorphism is not holomorphic, so `u ∘ Φ_c` need not solve a Floer equation; only the
@@ -464,6 +467,24 @@ theorem perturbationPullback_exchangeMap_of_eq (hc : |c| ≤ 1)
       simp
     rw [he, hfar _ (by linarith)]
 
+/-- **`Φ_c` leaves a perturbation supported near the input ends unchanged.** For `|c| ≤ 1`, the
+pullback along `Φ_c` of a perturbation `δ = δ_s ds + δ_t dt` vanishing off a set `D` of the disc
+`|w| < 3` is `δ`: `Φ_c` is the identity near that disc, and off it sends no point into `D`. -/
+theorem perturbationPullback_exchangeMap_of_support (hc : |c| ≤ 1) {δs δt : ℝ × ℝ → M → ℝ}
+    {D : Set (ℝ × ℝ)} (hD : ∀ z ∈ D, ‖Complex.equivRealProdCLM.symm z‖ < 3)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) (v y : ℝ × ℝ) (x : M) :
+    perturbationPullback (exchangeMap c) δs δt v y x = v.1 * δs y x + v.2 * δt y x := by
+  rw [perturbationPullback_apply]
+  rcases lt_or_ge ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
+  · -- Near the disc `|w| < 3`, `Φ_c` is the identity.
+    rw [(exchangeMap_eventuallyEq_id h₃).fderiv_eq, exchangeMap_of_norm_le h₃.le]
+    simp
+  · -- Off it, neither `y` nor `Φ_c y` lies in `D`: a point of `D` is fixed by `Φ_c`.
+    have hy : y ∉ D := fun hy ↦ (hD y hy).not_ge h₃
+    have hΦy : exchangeMap c y ∉ D := fun hΦy ↦ hy <| by
+      rwa [injective_exchangeMap hc (exchangeMap_of_norm_le (c := c) (hD _ hΦy).le)] at hΦy
+    simp [hs _ hy, ht _ hy, hs _ hΦy, ht _ hΦy]
+
 /-- The pullback along `Φ_c` in the directions `∂_s` and `∂_t`, for data as in
 `TauCeti.Floer.perturbationPullback_exchangeMap_of_eq`. -/
 private theorem perturbationPullback_exchangeMap_stdComplexLine {K₁ K₀ : ℂ → M → ℂ →L[ℝ] ℝ}
@@ -838,7 +859,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 variable {K₁ K₀ : ℂ → M → ℂ →L[ℝ] ℝ}
 
-variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M}
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
 /-- **Pulling back along `Φ_c` multiplies the energy density by the Jacobian.** Let `K₁` be a
 datum which is `C¹` over `S` and whose pullback along `Φ_c` is `K₀`, as in
@@ -938,6 +959,24 @@ theorem integrableOn_area_image_exchangeMap_iff (ω : SmoothTwoForm I M) (hc : |
   integrableOn_image_exchangeMap_iff hc hs fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
     ((contDiff_exchangeMap c).differentiable two_ne_zero w)
     (mdifferentiableAt_exchangeMap hc hu (hsS hw))
+
+/-- **The symplectic area density stays integrable along `Φ_c`.** If the symplectic area density
+`ω(∂_s u, ∂_t u)` of a map `u` which is `C¹` on `S` is integrable over `S`, then so is that of
+`u ∘ Φ_c`. -/
+theorem integrableOn_area_comp_exchangeMap (ω : SmoothTwoForm I M) (hc : |c| ≤ 1)
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hA : IntegrableOn (fun z ↦ ω.val (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      thricePuncturedSphereReal) :
+    IntegrableOn (fun z ↦ ω.val ((u ∘ exchangeMap c) z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z (1, 0),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z (0, 1)])
+      thricePuncturedSphereReal := by
+  simpa only [eval₂_mfderiv_stdComplexLine ω] using
+    (ω.integrableOn_area_image_exchangeMap_iff hc hu
+      isOpen_thricePuncturedSphereReal.measurableSet subset_rfl).1
+      (by simpa only [eval₂_mfderiv_stdComplexLine ω,
+        image_exchangeMap_thricePuncturedSphereReal hc] using hA)
 
 /-- **Integrated curvature is invariant under `Φ_c`.** For a datum `K₁` which is `C¹` over `S`
 and whose pullback along `Φ_c` is `K₀`, the integrated curvature of `K₁` along `u` over the image

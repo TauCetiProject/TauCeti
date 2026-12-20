@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
-import Mathlib.RingTheory.PowerSeries.WellKnown
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.ForwardDiff
 
 /-!
@@ -20,7 +18,7 @@ A sequence `f : ℕ → R` is given by a polynomial of degree at most `d` if and
 forward difference of order `d + 1` vanishes. The last two conditions are equivalent over every
 ring, because the coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is
 `Δ^N f(n)`. The equivalence with the first needs division by `d!`, for the Newton series
-`f(n) = ∑_{j ≤ d} (n choose j) Δ^j f(0)`; it is proved over commutative `ℚ`-algebras.
+`f(n) = ∑_{j ≤ d} (n choose j) Δ^j f(0)`; it is proved over commutative rings where `d!` is a unit.
 
 The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of degree at most `d` has
 `P(1) = d! * [X ^ d] p`, over every commutative ring. If the additive group of `R` is torsion-free,
@@ -82,23 +80,25 @@ theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
     · rfl
     · simpa [Nat.sub_add_cancel (not_lt.1 hm)] using h (m - (d + 1))
 
-end Ring
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P` of degree at most `d`, then `P(1)` is the
 `d`-th forward difference of `f` at `0`. -/
 theorem eval_one_eq_fwdDiff_iter {f : ℕ → R} {d : ℕ} {P : R[X]} (hP : P.natDegree ≤ d)
     (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) : P.eval 1 = Δ_[1]^[d] f 0 := by
   -- `P(1)` is the sum of the coefficients of `P`, that is `[X ^ d] (P / (1 - X))`.
-  have hdiv : (1 - X : R⟦X⟧) ^ d * mk f = (P : R⟦X⟧) * mk 1 := by
-    rw [← h, pow_succ]
-    linear_combination -(1 - X : R⟦X⟧) ^ d * mk f * mk_one_mul_one_sub_eq_one R
-  rw [← coeff_add_one_sub_X_pow_mul_mk, zero_add, hdiv, coeff_mul,
+  have hinv : (mk 1 : R⟦X⟧) * (1 - X) = 1 := by
+    ext n
+    cases n <;> simp [mul_sub]
+  have hdiv : (1 - X : R⟦X⟧) ^ d * mk f = mk 1 * (P : R⟦X⟧) := by
+    rw [← h, pow_succ', ← mul_assoc, ← mul_assoc, hinv, one_mul]
+  rw [← coeff_add_one_sub_X_pow_mul_mk, zero_add, hdiv, coeff_mul, ← Nat.sum_antidiagonal_swap,
     Nat.sum_antidiagonal_eq_sum_range_succ_mk, eval_eq_sum_range' (Nat.lt_succ_iff.2 hP)]
   simp
+
+end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
 
 /-- **The numerator at `1`**: if `p` is a polynomial of degree at most `d` and
 `(1 - X) ^ (d + 1) * ∑ p(n) Xⁿ = P`, then `P(1)` is `d!` times the coefficient of `X ^ d` in `p`. -/
@@ -148,6 +148,22 @@ theorem degree_eq_iff_eval_one_ne_zero [HasUniqueDiv R] {p P : R[X]} {d : ℕ}
 
 end CommRing
 
+/-- **Polynomial sequences**: when `d!` is a unit in a commutative ring, the
+following are equivalent: `f` is given by a polynomial of degree at most `d`; the product
+`(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d`; the forward difference of
+order `d + 1` of `f` vanishes. -/
+theorem exists_eq_eval_iff_of_isUnit_factorial {R : Type*} [CommRing R] (f : ℕ → R) (d : ℕ)
+    (hd : IsUnit (d.factorial : R)) :
+    ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
+      ∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ∧
+    ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
+      ∀ n, Δ_[1]^[d + 1] f n = 0) := by
+  rw [exists_one_sub_X_pow_mul_mk_eq_iff, and_self]
+  refine ⟨?_, fun h ↦ exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero hd (funext h)⟩
+  rintro ⟨p, hp, hf⟩ n
+  rw [funext hf, fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp),
+    Pi.zero_apply]
+
 /-- **Polynomial sequences**: over a commutative `ℚ`-algebra, for a sequence `f` and `d : ℕ` the
 following are equivalent: `f` is given by a polynomial of degree at most `d`; the product
 `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d`; the forward difference of
@@ -156,11 +172,9 @@ theorem exists_eq_eval_iff {R : Type*} [CommRing R] [Algebra ℚ R] (f : ℕ →
     ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
       ∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ∧
     ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
-      ∀ n, Δ_[1]^[d + 1] f n = 0) := by
-  rw [exists_one_sub_X_pow_mul_mk_eq_iff, and_self]
-  refine ⟨?_, fun h ↦ exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero (funext h)⟩
-  rintro ⟨p, hp, hf⟩ n
-  rw [funext hf, fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp),
-    Pi.zero_apply]
+      ∀ n, Δ_[1]^[d + 1] f n = 0) :=
+  exists_eq_eval_iff_of_isUnit_factorial f d (by
+    simpa using (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr d.factorial_ne_zero :
+      (d.factorial : ℚ) ≠ 0)).map (algebraMap ℚ R))
 
 end PowerSeries

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -74,18 +75,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer CylinderSobolev
 open StripSobolev (stripMeasure jet)
-
-/-- A bound `C e^{-κ' (d - T)}` with `d ≥ 0` is at most `C' e^{-κ d}` for every smaller rate
-`κ ≤ κ'` and every constant `C' ≥ max C 0 · e^{κ' T}`. -/
-private theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * exp (κ' * T) ≤ C')
-    (hκ : κ ≤ κ') (hd : 0 ≤ d) : C * exp (-(κ' * (d - T))) ≤ C' * exp (-(κ * d)) :=
-  calc C * exp (-(κ' * (d - T))) ≤ max C 0 * exp (-(κ' * (d - T))) :=
-        mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
-    _ = max C 0 * exp (κ' * T) * exp (-(κ' * d)) := by
-        rw [mul_assoc, ← exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
-    _ ≤ C' * exp (-(κ * d)) :=
-        mul_le_mul hC (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hd)))
-          (exp_pos _).le ((mul_nonneg (le_max_right _ _) (exp_pos _).le).trans hC)
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
@@ -302,36 +291,37 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck {ι : Type*
       hK hKW hJt hx hx1 hnd hxm hxm1 hndm hxp hxp1 hndp hw hwper hwK hwF hneck hendm hendp
   -- One constant `C'` and one rate `κ' = min κ κ₀` for the neck, the ends and the levels.
   set C' := max (max C 0) (max C₀ 0)
-  have hle {C₁ κ₁ d : ℝ} (hC₁ : max C₁ 0 ≤ C') (hκ₁ : min κ κ₀ ≤ κ₁) (hd : 0 ≤ d) :
-      C₁ * exp (-(κ₁ * d)) ≤ C' * exp (-(min κ κ₀ * d)) := by
-    simpa only [sub_zero] using
-      mul_exp_neg_mul_sub_le (T := 0) (by rwa [mul_zero, exp_zero, mul_one]) hκ₁ hd
-  have hle' {C₁ κ₁ d : ℝ} (hC₁ : max C₁ 0 ≤ C') (hκ₁ : min κ κ₀ ≤ κ₁) (hd : d ≤ 0) :
-      C₁ * exp (κ₁ * d) ≤ C' * exp (min κ κ₀ * d) := by
-    simpa only [mul_neg, neg_neg] using hle (d := -d) hC₁ hκ₁ (neg_nonneg.2 hd)
-  have hC : max C 0 ≤ C' := le_max_left _ _
-  have hC₀ : max C₀ 0 ≤ C' := le_max_right _ _
+  have hC : C ≤ C' := (le_max_left _ _).trans (le_max_left _ _)
+  have hC₀ : C₀ ≤ C' := (le_max_left _ _).trans (le_max_right _ _)
+  have hC' : 0 ≤ C' := (le_max_right _ _).trans (le_max_left _ _)
   exact Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue (xm := xm) (xp := xp) p hp
     (lt_min hκ hκ₀) hR
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx) hu hv
     (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv
     (by filter_upwards [hux, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using (hs t ht).trans (hle hC₀ (min_le_right _ _) hs0))
+        simpa only [(hx t).deriv] using
+          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
     (by filter_upwards [hum, eventually_le_atBot 0] with s hs hs0 t ht
-        simpa only [(hxm t).deriv] using (hs t ht).trans (hle' hC₀ (min_le_right _ _) hs0))
+        simpa only [(hxm t).deriv] using
+          (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ hC' (min_le_right _ _) hs0))
     (by filter_upwards [hvx, eventually_le_atBot 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using (hs t ht).trans (hle' hC₀ (min_le_right _ _) hs0))
+        simpa only [(hx t).deriv] using
+          (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ hC' (min_le_right _ _) hs0))
     (by filter_upwards [hvxp, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hxp t).deriv] using (hs t ht).trans (hle hC₀ (min_le_right _ _) hs0))
+        simpa only [(hxp t).deriv] using
+          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
     (by filter_upwards [hwx] with k hk s hs t ht
         simpa only [(hx t).deriv] using
-          (hk s hs t ht).trans (hle hC (min_le_left _ _) (by linarith)))
+          (hk s hs t ht).trans
+            (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
     (by filter_upwards [hwm] with k hk s hs t ht
         simpa only [(hxm t).deriv] using
-          (hk s hs t ht).trans (hle' hC (min_le_left _ _) (by linarith)))
+          (hk s hs t ht).trans
+            (mul_exp_mul_le_mul_exp_mul hC hC' (min_le_left _ _) (by linarith)))
     (by filter_upwards [hwp] with k hk s hs t ht
         simpa only [(hxp t).deriv] using
-          (hk s hs t ht).trans (hle hC (min_le_left _ _) (by linarith)))
+          (hk s hs t ht).trans
+            (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
 
 /-- **The a priori estimate for Floer cylinders near a broken trajectory.** Under the hypotheses
 of `eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck`, let moreover `x` have period

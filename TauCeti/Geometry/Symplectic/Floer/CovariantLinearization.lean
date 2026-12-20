@@ -38,8 +38,10 @@ This is a pointwise formula, not a Sobolev or Fredholm assertion. The bundle dif
 result also allows arbitrary parameter-dependent coefficients, with regularity required only
 of their pullbacks along the map family.
 
-The linearization is a first-order operator with the symbol of `∂_s + J ∂_t`: for a scalar
-function `f`, `D_u (f ξ) = f D_u ξ + (∂_s f) ξ + (∂_t f) J ξ` (`floerLinearization_fun_smul`).
+The linearization at `z` depends only on the germ of the field at `z`
+(`floerLinearization_congr_of_eventuallyEq`). It is a first-order operator with the symbol of
+`∂_s + J ∂_t`: for a scalar function `f`, `D_u (f ξ) = f D_u ξ + (∂_s f) ξ + (∂_t f) J ξ`
+(`floerLinearization_fun_smul`).
 Read in a frame `Φ` along `u`, that is, on fields `Φ ζ` with coefficients `ζ` in the model fibre,
 it is a real Cauchy–Riemann operator:
 
@@ -233,6 +235,18 @@ variable (ω : SmoothTwoForm I M)
 @[simp]
 theorem floerLinearization_zero : ω.floerLinearization cov J Ks Kt u 0 z = 0 := by
   simp [floerLinearization_def]
+
+variable {ξ η z} in
+/-- The intrinsic linearization at `z` depends only on the germ of the direction at `z`. -/
+theorem floerLinearization_congr_of_eventuallyEq (h : ∀ᶠ w in 𝓝 z, ξ w = η w) :
+    ω.floerLinearization cov J Ks Kt u ξ z = ω.floerLinearization cov J Ks Kt u η z := by
+  have hs : Filter.Tendsto (fun s : ℝ ↦ (s, z.2)) (𝓝 z.1) (𝓝 z) :=
+    (continuous_id.prodMk continuous_const).tendsto' _ _ rfl
+  have ht : Filter.Tendsto (fun t : ℝ ↦ (z.1, t)) (𝓝 z.2) (𝓝 z) :=
+    (continuous_const.prodMk continuous_id).tendsto' _ _ rfl
+  simp only [floerLinearization_def, h.self_of_nhds,
+    alongCurve_congr cov (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2)) (hs.eventually h),
+    alongCurve_congr cov (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t)) (ht.eventually h)]
 
 /-- The intrinsic linearization commutes with constant real scaling. -/
 @[simp]

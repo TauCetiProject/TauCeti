@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.Combinatorics.Young.BenderKnuth
-public import TauCeti.Combinatorics.Young.SkewTableau
+public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
 /-!
 # Yamanouchi tableaux and Stembridge's involution

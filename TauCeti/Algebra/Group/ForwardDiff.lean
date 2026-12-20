@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -48,8 +47,8 @@ these natural numbers is zero.
 
 ## Main declarations
 
-* `TauCeti.fwdDiff_iter_comp_addMonoidHom`: iterated differences of `F ∘ φ` for an additive
-  homomorphism `φ`.
+* `TauCeti.fwdDiff_iter_comp_addMonoidHom`: the iterated difference of a function composed with
+  an additive homomorphism is the iterated difference with the image step, composed likewise.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -80,7 +79,7 @@ these natural numbers is zero.
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
 * `Polynomial.fwdDiff_iter_eval_natCast`: differences of the sequence of values of a polynomial at
   the natural numbers.
-* `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: over a commutative `ℚ`-algebra,
+* `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: when `d!` is a unit,
   a sequence with vanishing forward difference of order `d + 1` is polynomial of degree at most `d`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
@@ -94,11 +93,18 @@ namespace TauCeti
 
 variable {M G : Type*} [AddCommMonoid M] [AddCommGroup G]
 
-/-- Iterated forward differences along an additive homomorphism `φ`: the `n`-th difference of
-`x ↦ F (φ x)` with step `s` at `x` is the `n`-th difference of `F` with step `φ s` at `φ x`. -/
-theorem fwdDiff_iter_comp_addMonoidHom {N : Type*} [AddCommMonoid N] (F : M → G) (φ : N →+ M)
-    (n : ℕ) (s x : N) : Δ_[s]^[n] (fun y ↦ F (φ y)) x = Δ_[φ s]^[n] F (φ x) := by
-  simp [fwdDiff_iter_eq_sum_shift]
+/-- The iterated forward difference of `f ∘ φ`, for an additive homomorphism `φ`, with step `h`
+is the iterated forward difference of `f` with step `φ h`, evaluated at `φ x`. -/
+theorem fwdDiff_iter_comp_addMonoidHom {M' : Type*} [AddCommMonoid M'] (φ : M →+ M') (f : M' → G)
+    (h : M) (m : ℕ) (x : M) :
+    (Δ_[h]^[m] fun y ↦ f (φ y)) x = (Δ_[φ h]^[m] f) (φ x) := by
+  induction m generalizing f x with
+  | zero => simp only [Function.iterate_zero, id_eq]
+  | succ m ih =>
+    have hΔ : Δ_[h] (fun y ↦ f (φ y)) = fun y ↦ (Δ_[φ h] f) (φ y) := by
+      funext y
+      simp only [fwdDiff, map_add]
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hΔ, ih]
 
 /-- Differencing once advances the alternating iterated forward difference by one step. -/
 theorem neg_one_pow_smul_fwdDiff_iter_succ (n : ℕ) (F : M → G) (s : M) :
@@ -418,7 +424,7 @@ open scoped Polynomial
 the values of the iterated forward differences of `p` as a function on the ring. -/
 theorem fwdDiff_iter_eval_natCast {R : Type*} [Ring R] (p : R[X]) (k n : ℕ) :
     Δ_[1]^[k] (fun m : ℕ ↦ p.eval (m : R)) n = Δ_[1]^[k] p.eval (n : R) := by
-  simpa using TauCeti.fwdDiff_iter_comp_addMonoidHom p.eval (Nat.castAddMonoidHom R) k 1 n
+  simpa using TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom R) p.eval 1 k n
 
 /-- Forward differences of the sequence of polynomial values at natural numbers vanish
 above the natural degree. -/
@@ -429,29 +435,31 @@ theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [CommRing 
   simp only [fwdDiff_iter_eval_natCast, fwdDiff_iter_eq_zero_of_degree_lt hp, Pi.zero_apply]
 
 open Finset in
-/-- If the forward difference of order `d + 1` of `f` vanishes, then `f` is its Newton series, a
-polynomial of degree at most `d`. -/
-theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [CommRing R] [Algebra ℚ R]
-    {f : ℕ → R} {d : ℕ} (h : Δ_[1]^[d + 1] f = 0) :
+/-- If `d!` is a unit and the forward difference of order `d + 1` of `f` vanishes, then `f`
+agrees on the natural numbers with a polynomial of degree at most `d`. -/
+theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [CommRing R]
+    {f : ℕ → R} {d : ℕ} (hd : IsUnit (d.factorial : R)) (h : Δ_[1]^[d + 1] f = 0) :
     ∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R) := by
-  refine ⟨∑ j ∈ range (d + 1), C (algebraMap ℚ R (1 / j.factorial) * Δ_[1]^[j] f 0) *
+  refine ⟨∑ j ∈ range (d + 1), C (Ring.inverse (j.factorial : R) * Δ_[1]^[j] f 0) *
     descPochhammer R j, natDegree_sum_le_of_forall_le _ _ fun j hj ↦ ?_, fun n ↦ ?_⟩
   · refine (natDegree_C_mul_le _ _).trans ?_
     rw [← descPochhammer_map (Int.castRingHom R)]
     exact natDegree_map_le.trans ((descPochhammer_natDegree ℤ j).trans_le
       (Nat.lt_succ_iff.1 (mem_range.1 hj)))
-  · have hterm (j : ℕ) : (C (algebraMap ℚ R (1 / j.factorial) * Δ_[1]^[j] f 0) *
-        descPochhammer R j).eval (n : R) = n.choose j • Δ_[1]^[j] f 0 := by
+  · have hterm (j : ℕ) (hj : j ∈ range (d + 1)) :
+        (C (Ring.inverse (j.factorial : R) * Δ_[1]^[j] f 0) *
+          descPochhammer R j).eval (n : R) = n.choose j • Δ_[1]^[j] f 0 := by
       rw [eval_C_mul, descPochhammer_eval_eq_descFactorial,
         Nat.descFactorial_eq_factorial_mul_choose, nsmul_eq_mul, Nat.cast_mul]
       linear_combination (n.choose j : R) * Δ_[1]^[j] f 0 *
-        Nat.algebraMap_one_div_mul_natCast_factorial (K := ℚ) (A := R) j
+        Ring.inverse_mul_cancel _ (hd.natCast_factorial_of_le (by simpa using hj : j ≤ d))
     have hn := shift_eq_sum_fwdDiff_iter 1 f n 0
     rw [zero_add, smul_eq_mul, mul_one] at hn
     rw [eval_finsetSum, hn]
-    refine sum_congr_of_eq_on_inter (fun j _ hj ↦ ?_) (fun j _ hj ↦ ?_) fun j _ _ ↦ (hterm j).symm
+    refine sum_congr_of_eq_on_inter (fun j _ hj ↦ ?_) (fun j hj hn ↦ ?_)
+      fun j _ hj ↦ (hterm j hj).symm
     · rw [TauCeti.fwdDiff_iter_eq_zero_of_le h (by simpa using hj), Pi.zero_apply, smul_zero]
-    · rw [hterm, Nat.choose_eq_zero_of_lt (by simpa using hj), zero_smul]
+    · rw [hterm j hj, Nat.choose_eq_zero_of_lt (by simpa using hn), zero_smul]
 
 /-- **A polynomial vanishing at `0, 1, …, natDegree p` is zero**, over any commutative ring
 without additive torsion, for example any `ℚ`-algebra (`HasUniqueDiv.of_module_rat`). The

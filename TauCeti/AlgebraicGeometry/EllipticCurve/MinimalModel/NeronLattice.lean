@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Reduced
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GlobalExistence
 
@@ -35,6 +36,14 @@ least positive real period. With `x` that period and some `y > 0`, it is rectang
 `Λ_E = ℤ x ⊕ ℤ (x / 2 + y i)`, when it is negative; the sign of the discriminant is the same for
 every equation of `E`.
 
+The discriminant of a global minimal equation has absolute value `|Δ_min(E)|`, the norm of the
+minimal discriminant ideal. Since `‖Δ‖ covol⁶` is a homothety invariant of period lattices, for any
+`τ` in the upper half-plane with `j(τ) = j(E)` this gives
+`|Δ_min(E)| covol(Λ_E)⁶ = (2 π)¹² ‖Δ(τ)‖ (Im τ)⁶`, with `Δ(τ) = η(τ)²⁴`. The area `covol(Λ_E)` is
+the Faltings squared norm of the Néron differential, so in logarithms this identity is the period
+formula `12 h(E) = log |Δ_min(E)| - log (‖Δ(τ)‖ (Im τ)⁶) - 12 log (2 π)` for the Faltings height
+`h(E) = -½ log covol(Λ_E)` of `E`.
+
 ## Main definitions
 
 * `WeierstrassCurve.neronLattice E`: the period lattice of the reduced minimal model of an elliptic
@@ -58,6 +67,8 @@ every equation of `E`.
 * `WeierstrassCurve.conj_mem_neronLattice_iff`, `WeierstrassCurve.neronLattice_rectangular_of_pos`,
   `WeierstrassCurve.neronLattice_rhombic_of_neg`: the Néron lattice is stable under complex
   conjugation, rectangular for positive discriminant and rhombic for negative discriminant.
+* `WeierstrassCurve.absNorm_minimalDiscriminantIdeal_mul_covolume_neronLattice_pow`:
+  `|Δ_min(E)| covol(Λ_E)⁶ = (2 π)¹² ‖Δ(τ)‖ (Im τ)⁶` whenever `j(τ) = j(E)`.
 
 ## References
 
@@ -66,6 +77,8 @@ every equation of `E`.
   Mathematics 151, Springer, 1994, §V.2.
 * J. E. Cremona, *Algorithms for Modular Elliptic Curves*, 2nd ed., Cambridge University Press,
   1997: the period lattice of a curve over `ℚ`, computed from a minimal equation.
+* P. Deligne, *Preuve des conjectures de Tate et de Shafarevitch (d'après G. Faltings)*,
+  Séminaire Bourbaki 616 (1983/84), Exemple 1.4.
 -/
 
 public noncomputable section
@@ -240,5 +253,29 @@ theorem neronLattice_rhombic_of_neg (h : E.Δ < 0) :
   refine periodLattice_rhombic_of_neg _ ?_
   rw [map_Δ, hΔ, eq_ratCast]
   exact_mod_cast mul_neg_of_pos_of_neg hc h
+
+/-! ### The minimal discriminant and the covolume -/
+
+open scoped Real UpperHalfPlane in
+/-- **The minimal discriminant and the covolume of the Néron lattice**: for an elliptic curve `E`
+over `ℚ` and any `τ` in the upper half-plane with `j(τ) = j(E)`,
+`|Δ_min(E)| covol(Λ_E)⁶ = (2 π)¹² ‖Δ(τ)‖ (Im τ)⁶`. Here `|Δ_min(E)|` is the norm of the minimal
+discriminant ideal of `E` over `ℤ` and `Δ(τ)` is Mathlib's normalized discriminant `η(τ)²⁴`.
+Taking logarithms, `-6 log covol(Λ_E) = log |Δ_min(E)| - log φ(τ) - 12 log (2 π)` with
+`φ(τ) = ‖Δ(τ)‖ (Im τ)⁶`. -/
+theorem absNorm_minimalDiscriminantIdeal_mul_covolume_neronLattice_pow {τ : ℍ}
+    (h : (E.j : ℂ) = TauCeti.ModularForm.j τ) :
+    (Ideal.absNorm (minimalDiscriminantIdeal ℤ E) : ℝ) * ZLattice.covolume E.neronLattice ^ 6 =
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
+  have hj : ((reducedMinimalModel E).map (algebraMap ℚ ℂ)).j = TauCeti.ModularForm.j τ := by
+    obtain ⟨C, hC⟩ := exists_smul_eq_reducedMinimalModel E
+    -- `rw [← hC]` is not possible here: `j` also depends on the `IsElliptic` instance.
+    simp only [map_j, ← hC, variableChange_j, eq_ratCast, h]
+  have hΔ : (Ideal.absNorm (minimalDiscriminantIdeal ℤ E) : ℝ) =
+      ‖((reducedMinimalModel E).map (algebraMap ℚ ℂ)).Δ‖ := by
+    rw [map_Δ, eq_ratCast, norm_ratCast]
+    exact_mod_cast absNorm_minimalDiscriminantIdeal E
+  rw [hΔ, neronLattice_def]
+  exact norm_Δ_mul_covolume_periodLattice_pow_of_j_eq _ hj
 
 end WeierstrassCurve
