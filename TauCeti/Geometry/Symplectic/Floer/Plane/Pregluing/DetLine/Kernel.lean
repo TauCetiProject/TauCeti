@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.DetLine
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
-import TauCeti.LinearAlgebra.Determinant.Surjective
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # The glued orientation along the pre-glued PSS plane, read through the kernels
@@ -119,59 +117,19 @@ theorem detLineEquivOfSurjective_preglueEndDetLineEquiv (ω : SymplecticForm V)
             (LinearMap.detLineEquivOfSurjective hDv).symm b)) =
       (ConformalBandChart.endPreglueKerEquiv farEndTransfer R hQ h).detLineCongr
         (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)) := by
-  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
-  have :=
-    finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
+  have := finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-  have hQ' := rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
+  have hA₁ := surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu
   have hA₂ :=
     surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero ω hHv hJe hv hvB hDv
-  -- The operators of the coefficient fields of `D_u`, `D_{w_R}`, `D_v` and the rotated `D_v`.
-  have hDu' := hDu
-  have hQw := hQ
-  have hDv' := hDv
-  have hDv'' := hA₂
-  rw [floerConformalSobolevOperator_def] at hDu' hQw
-  rw [floerSobolevOperator_def] at hDv'
-  rw [coprod_zero_right, coe_comp] at hDv''
-  -- Read the gluing isomorphism on the kernels of the coefficient fields.
-  rw [preglueEndDetLineEquiv_apply ω hHv hJe hv hvB hDu hDv R hQ h hQ'
-      (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu) hA₂
-      (bijective_endGluingKerMap_preglueEnd ω hHv hJe hv hvB R hQ h),
-    floerCylinderEndGluingDetLineEquiv_apply,
-    LinearMap.detLineEquivOfSurjective_detLineCongrOfEq hQw.surjective hQ.surjective,
-    TensorProduct.congr_tmul, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
-    LinearEquiv.refl_apply, LinearMap.detLineCongrOfEq_detLineEquivOfSurjective_symm hDu hDu',
-    LinearEquiv.trans_apply, LinearMap.detLineCongrOfEq_detLineEquivOfSurjective_symm hDv hDv',
-    detLineJetOperatorCompEquiv_def,
-    LinearMap.detLineCongr_detLineEquivOfSurjective_symm hDv' hDv''.of_comp,
-    -- The gluing isomorphism of the kernels, read on the kernels of the coefficient fields.
-    ConformalBandChart.detLineEquivOfSurjective_endGluingDetLineEquiv _ hQw hQ' hDu' hDv''.of_comp
-      _ _ _
-      (((LinearEquiv.ofEq _ _ (by rw [floerConformalSobolevOperator_def])).prodCongr
-        (LinearEquiv.ofEq _ _ hker.symm)).symm ≪≫ₗ
-          (ConformalBandChart.endPreglueKerEquiv farEndTransfer R hQ h ≪≫ₗ
-          LinearEquiv.ofEq _ _ (by rw [floerConformalSobolevOperator_def])))
-      (fun k ↦ by
-        simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm,
-          LinearEquiv.prodCongr_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofEq_symm,
-          ConformalBandChart.endPreglueKerEquiv_apply, coe_projKerOfRightInverse_apply,
-          floerConformalSobolevOperator_def])]
-  -- Collect the transports of the factors into a transport of `det (ker D_u × ker D_v)`.
-  rw [← LinearEquiv.trans_apply b, ← LinearEquiv.detLineCongr_trans, ← TensorProduct.congr_tmul,
-    ← TauCeti.detLineCongr_prodCongr_detLineProdEquiv]
-  -- Merge the three successive transports into one, along the composite of the isomorphisms.
-  rw [← LinearEquiv.trans_apply (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)),
-    ← LinearEquiv.detLineCongr_trans,
-    ← LinearEquiv.trans_apply (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)),
-    ← LinearEquiv.detLineCongr_trans]
-  -- All the identifications of kernels are the identity on the underlying sections.
-  refine congrArg (LinearEquiv.detLineCongr · _) (LinearEquiv.ext fun k ↦ Subtype.ext ?_)
-  simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, LinearEquiv.prodCongr_symm,
-    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofEq_symm, LinearEquiv.ofSubmodules_apply,
-    LinearEquiv.refl_apply, ConformalBandChart.endPreglueKerEquiv_apply,
-    coe_projKerOfRightInverse_apply]
+  have hb := bijective_endGluingKerMap_preglueEnd ω hHv hJe hv hvB R hQ h
+  rw [preglueEndDetLineEquiv_apply ω hHv hJe hv hvB hDu hDv R hQ h _ hA₁ hA₂ hb,
+    floerCylinderEndGluingDetLineEquiv_apply, TensorProduct.congr_tmul, TensorProduct.congr_tmul,
+    LinearEquiv.refl_apply, LinearEquiv.refl_apply, LinearEquiv.trans_apply]
+  exact detLineEquivOfSurjective_endGluingDetLineEquiv_detLineJetOperatorCompEquiv ω
+    endLiftBandChart farEndTransfer hDu hDv R hQ h hRot hRot' hFv _ _ hA₁ hA₂ hb a b
 
 /-- **Gluing a rigid PSS plane to a cylinder.** Under the hypotheses of
 `TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv`, suppose that `D_u` has zero kernel, as for a rigid

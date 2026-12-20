@@ -870,13 +870,13 @@ theorem bijective_endGluingKerMap_preglueEnd (ω : SymplecticForm V)
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ))
       (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ)) := by
-  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
-  generalize rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ = hQ'
-  revert hQ' hQ h
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
-  exact fun hQ h hQ' ↦
-    (ConformalBandChart.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue
-      endLiftBandChart R hQ hQ').2 h
+  rw [show (fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp (ω.floerJetCoeff _ _ Hv v ζ)) =
+      fun ζ ↦ ((Je ζ.2 (v ζ)).rotation (Real.cos (2 * Real.pi * ζ.2),
+        Real.sin (2 * Real.pi * ζ.2))).comp (ω.floerJetCoeff _ _ Hv v ζ) from
+    funext fun ζ ↦ by rw [endRotation_def]]
+  exact ω.bijective_endGluingKerMap_rotation_comp_floerJetCoeff hHv hJe
+    (c := fun ζ ↦ (Real.cos (2 * Real.pi * ζ.2), Real.sin (2 * Real.pi * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) endLiftBandChart farEndTransfer hv hvB R hQ h
 
 /-- **The determinant-line isomorphism along the pre-glued PSS plane.** Let `D_u` be the
 linearized operator of a map `u` of the plane for the cylindrical weight, and `D_v` that of a
