@@ -63,6 +63,8 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   statistic in position `⌈n p⌉ - 1`;
 * `TauCeti.measurable_uncurry_empiricalCdf` and `TauCeti.measurable_uncurry_sampleQuantile` —
   joint measurability in the sample and the point or level;
+* `MeasureTheory.Measure.measurable_uncurry_empiricalCdf_sub_cdf` — joint measurability of
+  the difference between the empirical and population distribution functions;
 * `MeasureTheory.Measure.empiricalCdf_quantile_comp` — the empirical distribution function of a
   sample in `(0, 1)` transported by the quantile function of a law `P` is that of the sample
   evaluated along the distribution function of `P`.
@@ -448,6 +450,14 @@ namespace MeasureTheory.Measure
 open TauCeti
 
 variable {κ : Type*} [Fintype κ]
+
+/-- The difference between the empirical CDF and a fixed CDF is jointly measurable
+in the sample and the evaluation point. -/
+theorem measurable_uncurry_empiricalCdf_sub_cdf (P : Measure ℝ) :
+    Measurable (Function.uncurry fun x : κ → ℝ ↦ empiricalCdf x - ⇑(cdf P)) := by
+  simpa only [Function.uncurry_def, Pi.sub_apply] using
+    (measurable_uncurry_empiricalCdf (κ := κ)).fun_sub
+      ((monotone_cdf P).measurable.fun_comp measurable_snd)
 
 /-- The empirical distribution function of a sample in `(0, 1)` transported by the quantile
 function of `P` is the empirical distribution function of the sample, evaluated along the
