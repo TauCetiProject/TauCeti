@@ -51,6 +51,7 @@ theorem restrictPi_injective (hSup : Dense (↑(⨆ i, H i) : Set G)) :
   intro χ ψ he
   have hle : (⨆ i, H i) ≤ MonoidHom.eqLocus χ.toMonoidHom ψ.toMonoidHom := by
     refine iSup_le fun i x hx ↦ ?_
+    -- Membership in the equalizer subgroup is definitionally equality of character values.
     change χ x = ψ x
     simpa only [restrictPi_apply_apply] using
       DFunLike.congr_fun (congrFun he i) (⟨x, hx⟩ : H i)
@@ -126,6 +127,7 @@ theorem isInducing_restrictPi (hcompact : ∀ K : Set G, IsCompact K → ∃ i, 
   have hn := (tendsto_pi_nhds.mp ht i).eventually
     ((isOpen_setOfPred_mapsTo hL hV).mem_nhds hLχ)
   filter_upwards [hn] with ψ hψ x hx
+  -- The compact-open condition evaluates the underlying continuous map of the character.
   change ψ x ∈ V
   simpa only [restrictPi_apply_apply] using hψ (x := ⟨x, hi hx⟩) hx
 

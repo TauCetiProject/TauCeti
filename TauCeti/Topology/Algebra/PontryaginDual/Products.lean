@@ -77,14 +77,14 @@ theorem _root_.RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply
 theorem exists_finset_forall_eq_of_pi (χ : PontryaginDual (∀ i, G i)) :
     ∃ S : Finset ι, ∀ x y : ∀ i, G i, (∀ i ∈ S, x i = y i) → χ x = χ y := by
   classical
-  let ψ := piMulEquivRestrictedProduct χ
+  set ψ := piMulEquivRestrictedProduct χ with hψ
   have hf : {i | ψ i ≠ 1}.Finite :=
     mem_cofinite.mp (ψ.eventually.mono fun _ hi ↦ Subgroup.mem_bot.mp hi)
   refine ⟨hf.toFinset, fun x y hxy ↦ ?_⟩
   rw [← piMulEquivRestrictedProduct.symm_apply_apply χ,
     RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply,
     RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply]
-  change (∏ᶠ i, ψ i (x i)) = ∏ᶠ i, ψ i (y i)
+  rw [← hψ]
   apply finprod_congr
   intro i
   by_cases he : ψ i = 1
@@ -125,9 +125,9 @@ theorem piContinuousMulEquivRestrictedProduct_apply_apply [DecidableEq ι]
     (χ : PontryaginDual (∀ i, G i)) (h : ∀ᶠ i in cofinite, CompactSpace (G i))
     (i : ι) (x : G i) :
     piContinuousMulEquivRestrictedProduct h χ i x = χ (Pi.mulSingle i x) := by
-  change (piContinuousMulEquivRestrictedProduct h : PontryaginDual (∀ i, G i) ≃*
-    (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])) χ i x = _
-  rw [coe_piContinuousMulEquivRestrictedProduct, piMulEquivRestrictedProduct_apply_apply]
+  have he := DFunLike.congr_fun (coe_piContinuousMulEquivRestrictedProduct h) χ
+  rw [MulEquiv.coe_toMulEquiv] at he
+  rw [he, piMulEquivRestrictedProduct_apply_apply]
 
 /-- The inverse topological product-duality isomorphism is evaluation by a finite product. -/
 @[simp]
@@ -135,6 +135,8 @@ theorem _root_.RestrictedProduct.piContinuousMulEquivRestrictedProduct_symm_appl
     (ψ : Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])
     (h : ∀ᶠ i in cofinite, CompactSpace (G i)) (x : ∀ i, G i) :
     (piContinuousMulEquivRestrictedProduct h).symm ψ x = ∏ᶠ i, ψ i (x i) := by
+  -- Both inverse maps use the same inverse function of the underlying multiplicative
+  -- equivalence, so the algebraic coercion lemma also applies to this inverse evaluation.
   change (piContinuousMulEquivRestrictedProduct h : PontryaginDual (∀ i, G i) ≃*
     (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])).symm ψ x = _
   rw [coe_piContinuousMulEquivRestrictedProduct,
