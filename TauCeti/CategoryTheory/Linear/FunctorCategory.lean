@@ -65,21 +65,18 @@ instance Limits.biproductFunctor_linear {J C D : Type*}
   apply (Functor.linear_iff R _).2
   intro X r
   -- Scalar identities form a natural transformation even before linearity is known.
-  let α : (⨁ P) ⟶ (⨁ P) :=
-    { app := fun Y ↦ (⨁ P).map (r • 𝟙 Y)
-      naturality := by
-        intro Y Z f
-        simp only [← Functor.map_comp, Linear.smul_comp, Linear.comp_smul,
-          Category.id_comp, Category.comp_id] }
+  let α : (⨁ P) ⟶ (⨁ P) := Functor.whiskerRight (r • 𝟙 (𝟭 C)) (⨁ P)
   have h : α = r • 𝟙 (⨁ P) := by
     apply biproduct.hom_ext'
     intro j
     apply NatTrans.ext
     funext Y
-    simp only [α, NatTrans.comp_app, NatTrans.app_smul, NatTrans.id_app]
+    simp only [α, Functor.whiskerRight_app, NatTrans.comp_app,
+      NatTrans.app_smul, NatTrans.id_app, Functor.id_obj]
     rw [← (biproduct.ι P j).naturality, Functor.map_smul, Functor.map_id,
       Linear.smul_comp, Category.id_comp, Linear.comp_smul, Category.comp_id]
-  simpa only [NatTrans.app_smul, NatTrans.id_app] using
+  simpa only [α, Functor.whiskerRight_app, NatTrans.app_smul, NatTrans.id_app,
+    Functor.id_obj] using
     congrArg (fun β : (⨁ P) ⟶ (⨁ P) ↦ β.app X) h
 
 end CategoryTheory

@@ -60,6 +60,27 @@ theorem twoSidedTensorBifunctor_obj_obj_obj (X : C) (Y : Cᴹᵒᵖ) (Z : C) :
   exact congrArg (fun F : C ⥤ C ↦ F.obj Z) (twoSidedTensorBifunctor_obj_obj C X Y)
 
 omit [Preadditive C] [MonoidalPreadditive C] in
+/-- A morphism of the acted-on category is whiskered on both sides, with the object
+comparisons identifying its source and target. -/
+@[simp]
+theorem twoSidedTensorBifunctor_obj_obj_map (X : C) (Y : Cᴹᵒᵖ)
+    {Z Z' : C} (h : Z ⟶ Z') :
+    (((twoSidedTensorBifunctor C).obj X).obj Y).map h =
+      eqToHom (twoSidedTensorBifunctor_obj_obj_obj C X Y Z) ≫
+        X ◁ (h ▷ unmop Y) ≫ eqToHom (twoSidedTensorBifunctor_obj_obj_obj C X Y Z').symm := by
+  -- The defining carrier comparisons are identities.
+  change X ◁ (h ▷ unmop Y) = 𝟙 _ ≫ X ◁ (h ▷ unmop Y) ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
+
+instance (X : C) (Y : Cᴹᵒᵖ) : (((twoSidedTensorBifunctor C).obj X).obj Y).Additive := by
+  rw [twoSidedTensorBifunctor_obj_obj]
+  infer_instance
+
+instance (X : C) (Y : Cᴹᵒᵖ) : (((twoSidedTensorBifunctor C).obj X).obj Y).Linear k := by
+  rw [twoSidedTensorBifunctor_obj_obj]
+  infer_instance
+
+omit [Preadditive C] [MonoidalPreadditive C] in
 /-- The first-variable map is right whiskering, with the object comparisons identifying
 its source and target. -/
 @[simp]
@@ -84,14 +105,9 @@ theorem twoSidedTensorBifunctor_obj_map_app (X : C) {Y Y' : Cᴹᵒᵖ} (g : Y �
   change X ◁ (Z ◁ g.unmop) = 𝟙 _ ≫ X ◁ (Z ◁ g.unmop) ≫ 𝟙 _
   simp only [Category.id_comp, Category.comp_id]
 
-instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Additive where
-  map_add := by
-    intro Y Y' f g
-    apply NatTrans.ext
-    funext Z
-    -- Evaluate the curried component in C, where unmop and whiskering preserve addition.
-    change X ◁ (Z ◁ (f + g).unmop) = X ◁ (Z ◁ f.unmop) + X ◁ (Z ◁ g.unmop)
-    rw [unmop_add, MonoidalPreadditive.whiskerLeft_add, MonoidalPreadditive.whiskerLeft_add]
+instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Additive := by
+  let G := unmopFunctor C ⋙ (curriedTensor C).flip
+  exact inferInstanceAs (G ⋙ (Functor.whiskeringRight C C C).obj (tensorLeft X)).Additive
 
 instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Linear k where
   map_smul := by
@@ -102,16 +118,10 @@ instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Linear k where
     change X ◁ (Z ◁ (a • f).unmop) = a • X ◁ (Z ◁ f.unmop)
     rw [unmop_smul, MonoidalLinear.whiskerLeft_smul, MonoidalLinear.whiskerLeft_smul]
 
-instance : (twoSidedTensorBifunctor C).Additive where
-  map_add := by
-    intro X X' f g
-    apply NatTrans.ext
-    funext Y
-    apply NatTrans.ext
-    funext Z
-    -- The outer curried component is whiskering a generator map on the right.
-    change (f + g) ▷ (Z ⊗ unmop Y) = f ▷ (Z ⊗ unmop Y) + g ▷ (Z ⊗ unmop Y)
-    exact MonoidalPreadditive.add_whiskerRight _ _
+instance : (twoSidedTensorBifunctor C).Additive := by
+  let G := unmopFunctor C ⋙ (curriedTensor C).flip
+  exact inferInstanceAs (curriedTensor C ⋙ Functor.whiskeringRight C C C ⋙
+    (Functor.whiskeringLeft _ _ _).obj G).Additive
 
 instance : (twoSidedTensorBifunctor C).Linear k where
   map_smul := by
