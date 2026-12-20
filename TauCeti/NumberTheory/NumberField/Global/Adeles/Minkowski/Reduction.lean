@@ -47,6 +47,8 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   then `a 2_∞ ^ N b` is a nonzero element of `K` for some `b` in the closed unit box.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm`: the ideles in a compact set
   of adeles with idele norm at least `c > 0` form a compact set.
+* `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
+  ideles lying in a compact set of adeles.
 * `Matrix.GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det`: the same for invertible
   adelic matrices and the idele norm of the determinant.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
@@ -68,6 +70,10 @@ grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
 infinite part is an arbitrary matrix `r v` at each place of a CM field; here it is diagonal, over
 any number field.
+
+`TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact` is adapted from
+`New.SiegelWeil.exists_ideleAbs_le_of_isCompact` in
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of the same repository and commit.
 
 ## References
 
@@ -168,6 +174,16 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
   -- `embedProduct a = (a, op a⁻¹)`, with `a⁻¹ = t (b ξ⁻¹)`
   rw [mem_preimage, Units.embedProduct_apply, mem_prod, hainv]
   exact ⟨ha, mem_image_of_mem _ (mul_mem_mul hb (mem_image_of_mem _ hξ))⟩
+
+/-- **The idele norm is bounded on ideles in a compact set of adeles.** For a compact set `C` of
+adeles of a number field, there is `R : ℝ` such that `|a|_𝔸 ≤ R` for every idele `a ∈ C`. -/
+theorem exists_ideleNorm_le_of_isCompact {C : Set 𝔸[K]} (hC : IsCompact C) :
+    ∃ R : ℝ, ∀ a : 𝔸[K]ˣ, (a : 𝔸[K]) ∈ C → ((ideleNorm a : ℝ≥0) : ℝ) ≤ R := by
+  have hcomp := isCompact_setOf_mem_and_le_ideleNorm hC one_pos
+  obtain ⟨R, hR⟩ := (hcomp.image (NNReal.continuous_coe.comp
+    (Units.continuous_val.comp continuous_ideleNorm))).bddAbove
+  refine ⟨max R 1, fun a ha ↦ (le_total ((ideleNorm a : ℝ≥0) : ℝ) 1).elim
+    le_max_of_le_right fun hge ↦ le_max_of_le_left (hR ⟨a, ⟨ha, hge⟩, rfl⟩)⟩
 
 end TauCeti.GlobalNumberFields
 
