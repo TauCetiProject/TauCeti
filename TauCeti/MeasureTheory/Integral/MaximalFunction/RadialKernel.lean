@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
+public import TauCeti.MeasureTheory.Function.RadialEnvelope
 public import Mathlib.Analysis.Convolution
 -- Proof-only: the layer-cake formulas `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
 -- and `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le`.
@@ -44,6 +45,11 @@ maximal function `TauCeti.uncenteredMaximalFunction`, all bounds also hold with 
 These are the uniform bounds behind the convergence of approximate identities with radially
 decreasing integrable majorants, such as the Gauss–Weierstrass and Poisson kernels.
 
+The least radially decreasing majorant of a kernel `k` is its radial envelope
+`TauCeti.radialEnvelope μ k`, the essential supremum of `‖k‖ₑ` outside centred balls. Hence the
+optimal constant obtained this way is the mass `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ`: if it is finite,
+then `(k ⋆ f) x` exists wherever `M f x < ∞`, with `‖(k ⋆ f) x‖ₑ` at most this mass times `M f x`.
+
 ## Main declarations
 
 * `TauCeti.setLIntegral_closedBall_le_measure_mul_maximalFunction`: closed balls about `x`.
@@ -59,12 +65,18 @@ decreasing integrable majorants, such as the Gauss–Weierstrass and Poisson ker
 * `TauCeti.convolutionExistsAt_dilation_of_maximalFunction_ne_top` and
   `TauCeti.eNorm_convolution_dilation_le_lintegral_mul_maximalFunction`: existence and the uniform
   norm bound of the dilated convolutions.
+* `TauCeti.lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction`,
+  `TauCeti.eNorm_convolution_le_lintegral_radialEnvelope_mul_maximalFunction` and
+  `TauCeti.convolutionExistsAt_of_lintegral_radialEnvelope_ne_top`: the same bounds with the
+  radial envelope of the kernel as its majorant.
 
 ## References
 
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter III,
   §2.2, Theorem 2.
 * L. Grafakos, *Classical Fourier Analysis*, Theorem 2.1.10.
+* T. Hytönen, J. van Neerven, M. Veraar, L. Weis, *Analysis in Banach Spaces, Volume II*,
+  Section 8.2.a, pp. 184–185, for kernels dominated by their radial envelope.
 * T. Hytönen, J. van Neerven, M. Veraar, L. Weis, *Analysis in Banach Spaces, Volume I*,
   Section 2.3.
 -/
@@ -244,6 +256,18 @@ theorem lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction {G : Type*
   rw [← hmass]
   exact lintegral_eNorm_mul_eNorm_sub_le_lintegral_mul_maximalFunction hρε hkε hf x
 
+/-- **Kernels controlled by their radial envelope.** At every point `x`,
+
+`∫⁻ y, ‖k y‖ₑ * ‖f (x - y)‖ₑ ∂μ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`,
+
+where `radialEnvelope μ k` is the least radially decreasing majorant of `k`. -/
+theorem lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction
+    {G : Type*} [ENorm G] (k : E → G) (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : E) :
+    ∫⁻ y, ‖k y‖ₑ * ‖f (x - y)‖ₑ ∂μ ≤
+      (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x :=
+  lintegral_eNorm_mul_eNorm_sub_le_lintegral_mul_maximalFunction
+    (radialEnvelope_antitone.antitoneOn _) ae_eNorm_le_radialEnvelope hf x
+
 end ENorm
 
 variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] {k : E → 𝕜}
@@ -281,6 +305,27 @@ theorem convolutionExistsAt_dilation_of_maximalFunction_ne_top (hρ : AntitoneOn
   refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hmass.lt_top hMf.lt_top)
   simpa only [lsmul_apply, eNorm_smul] using
     lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction hρ hk hf.eNorm x hε
+
+/-- **Convolution with a kernel is bounded by the mass of its radial envelope.** At every point
+`x`, `‖(k ⋆ f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`. -/
+theorem eNorm_convolution_le_lintegral_radialEnvelope_mul_maximalFunction [NormedSpace ℝ V]
+    (k : E → 𝕜) (hf : AEStronglyMeasurable f μ) (x : E) :
+    ‖(k ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x := by
+  rw [convolution_def]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  simpa only [lsmul_apply, eNorm_smul] using
+    lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf.eNorm x
+
+/-- **Convolution with a kernel of finite envelope mass exists where the maximal function is
+finite.** If `k` is almost everywhere strongly measurable and its radial envelope has finite mass,
+then `(k ⋆ f) x` exists at every point `x` with `M f x < ∞`. -/
+theorem convolutionExistsAt_of_lintegral_radialEnvelope_ne_top (hk : AEStronglyMeasurable k μ)
+    (hmass : ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ ≠ ∞) (hf : AEStronglyMeasurable f μ) {x : E}
+    (hMf : maximalFunction μ f x ≠ ∞) : ConvolutionExistsAt k f x (lsmul 𝕜 𝕜) μ := by
+  refine ⟨hk.convolution_integrand_snd _ hf x, ?_⟩
+  refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hmass.lt_top hMf.lt_top)
+  simpa only [lsmul_apply, eNorm_smul] using
+    lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf.eNorm x
 
 end Haar
 
