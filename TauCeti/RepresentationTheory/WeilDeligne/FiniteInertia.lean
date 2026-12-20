@@ -127,8 +127,7 @@ theorem isFrobeniusSemisimple_iff_isSemisimple_r [CharZero E] [FiniteDimensional
       (Multiplicative.toAdd.injective (by simp [mul_comm]))
     have hu : (D.r.toHomUnits w ^ (deg Φ).toAdd) ^ n = (D.r.toHomUnits Φ ^ (deg w).toAdd) ^ n := by
       refine Units.ext ?_
-      rw [← map_zpow, ← map_zpow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val]
-      exact hpow
+      simpa only [← map_zpow, Units.val_pow_eq_pow_val, MonoidHom.coe_toHomUnits] using hpow
     have hs : LinearMap.GeneralLinearGroup.IsSemisimple (D.r.toHomUnits Φ) := by
       rwa [LinearMap.GeneralLinearGroup.isSemisimple_def, MonoidHom.coe_toHomUnits]
     have hw' := (hs.zpow (deg w).toAdd).pow n
