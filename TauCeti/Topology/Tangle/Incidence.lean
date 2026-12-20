@@ -100,7 +100,8 @@ def wires (e : S ≃ T) (C : Type) [Finite C] : TangleIncidence S T where
 
 /-- One coupon with straight attachments to its ordered boundary. For `m = n = 0`
 this is an isolated coupon. -/
-@[expose, simps Coupon Circle] def coupon (m n : ℕ) : TangleIncidence (Fin m) (Fin n) where
+@[expose, simps Coupon Circle inputs outputs]
+def coupon (m n : ℕ) : TangleIncidence (Fin m) (Fin n) where
   Coupon := Unit
   Circle := Empty
   inputs := fun _ => m
@@ -398,6 +399,39 @@ private theorem cut_glueEquiv_apply (x : D.Tail ⊕ E) :
     (D.cut E).glueEquiv (.inr x) = .inl (D.next x.val) := by
   rw [cut_glueEquiv_apply]
   simp
+
+-- Return to the boundary coordinates of the cut diagram. On constructors,
+-- sumAssoc simply moves the sum tags, leaving the ports unchanged.
+private theorem cut_next_of_glueEquiv_eq {x : D.Tail ⊕ E} {y : D.Head ⊕ E}
+    (h : (D.cut E).glueEquiv x = y) :
+    (D.cut E).next (Equiv.sumAssoc _ _ _ x) = Equiv.sumAssoc _ _ _ y := by
+  rw [glueEquiv_apply] at h
+  exact (Equiv.sumAssoc _ _ _).symm_apply_eq.mp h
+
+/-- A selected output port leads to the new boundary target of its cut. -/
+@[simp↓] theorem cut_next_inl_of_mem {p : Σ v, Fin (D.outputs v)} (hp : Sum.inl p ∈ E) :
+    (D.cut E).next (.inl p) = .inr (.inr ⟨_, hp⟩) :=
+  D.cut_next_of_glueEquiv_eq E (D.cut_glueEquiv_inl_of_mem E hp)
+
+/-- An uncut edge from an output port retains its old target. -/
+@[simp↓] theorem cut_next_inl_of_notMem {p : Σ v, Fin (D.outputs v)} (hp : Sum.inl p ∉ E) :
+    (D.cut E).next (.inl p) = Equiv.sumAssoc _ T E (.inl (D.next (.inl p))) :=
+  D.cut_next_of_glueEquiv_eq E (D.cut_glueEquiv_inl_of_notMem E hp)
+
+/-- A selected boundary source leads to the new boundary target of its cut. -/
+@[simp↓] theorem cut_next_inr_inl_of_mem {s : S} (hs : Sum.inr s ∈ E) :
+    (D.cut E).next (.inr (.inl s)) = .inr (.inr ⟨_, hs⟩) :=
+  D.cut_next_of_glueEquiv_eq E (D.cut_glueEquiv_inl_of_mem E hs)
+
+/-- An uncut edge from a boundary source retains its old target. -/
+@[simp↓] theorem cut_next_inr_inl_of_notMem {s : S} (hs : Sum.inr s ∉ E) :
+    (D.cut E).next (.inr (.inl s)) = Equiv.sumAssoc _ T E (.inl (D.next (.inr s))) :=
+  D.cut_next_of_glueEquiv_eq E (D.cut_glueEquiv_inl_of_notMem E hs)
+
+/-- The new boundary source leads to the original target of the cut interval. -/
+@[simp↓] theorem cut_next_inr_inr (x : E) :
+    (D.cut E).next (.inr (.inr x)) = Equiv.sumAssoc _ T E (.inl (D.next x.val)) :=
+  D.cut_next_of_glueEquiv_eq E (D.cut_glueEquiv_inr E x)
 
 /-- Suppressing the subdivisions recovers the wiring on every interval. -/
 @[simp high] theorem glue_cut_next : (D.cut E).glue.next = D.next := by
