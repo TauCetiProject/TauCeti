@@ -24,7 +24,7 @@ comes from `K`:
 
 `a ^ q = a ↔ a ∈ Set.range (algebraMap K L)`.
 
-So an element outside `K` is moved by the map, and for a domain `L` it stays outside `K`.
+So an element outside `K` is moved by the map, and for a reduced `L` it stays outside `K`.
 For higher powers, an element of a reduced `K`-algebra is fixed by the `q ^ n`-power map exactly
 when the irreducible factors of its minimal polynomial have degrees dividing `n`. So in a
 quadratic extension, and more generally in any reduced `K`-algebra of dimension at most two, the
@@ -192,25 +192,9 @@ theorem pow_mem_range_algebraMap_of_orderOf_dvd [PreconnectedSpace (PrimeSpectru
   rw [← pow_sub_one_mul (Nat.card_pos (α := K)).ne']
   simp [hone]
 
-variable [IsDomain L]
+section Connected
 
-/-- **The `q`-th power of an element outside the base field is again outside it**, for any
-commutative domain `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L`
-is needed. -/
-theorem pow_natCard_notMem_range_algebraMap {a : L}
-    (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat.card K ∉ Set.range (algebraMap K L) := by
-  -- If `a ^ q = c` came from `K` then `c ^ q = c`, so `(a ^ q) ^ q = a ^ q`; the `q`-power map,
-  -- a power of the Frobenius endomorphism, is injective.
-  intro hmem
-  have h1 := (pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr hmem
-  have : Fintype K := Fintype.ofFinite K
-  obtain ⟨p, _, n, hp, hn⟩ := _root_.FiniteField.card' K
-  have : Fact p.Prime := ⟨hp⟩
-  have : CharP L p := charP_of_injective_algebraMap' K p
-  have hinj : Function.Injective (fun x : L ↦ x ^ Nat.card K) := by
-    rw [Nat.card_eq_fintype_card, hn]
-    exact iterateFrobenius_inj L p n
-  exact ha ((pow_natCard_eq_self_iff_mem_range_algebraMap a).mp (hinj h1))
+variable [PreconnectedSpace (PrimeSpectrum L)]
 
 omit [Finite K] in
 /-- **An element outside the base field is not fixed by the `q`-power map.** (For an infinite base
@@ -221,6 +205,32 @@ theorem pow_natCard_ne {a : L} (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat
   · rw [not_finite_iff_infinite] at hK
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact fun h => ha ⟨1, by rw [map_one, h]⟩
+
+variable [IsReduced L]
+
+/-- **The `q`-th power of an element outside the base field is again outside it**, for any reduced
+commutative algebra `L` with connected spectrum over a finite field `K` with `q` elements; no
+quadratic hypothesis on `L` is needed. -/
+theorem pow_natCard_notMem_range_algebraMap {a : L}
+    (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat.card K ∉ Set.range (algebraMap K L) := by
+  -- If `a ^ q = c` came from `K` then `c ^ q = c`, so `(a ^ q) ^ q = a ^ q`; the `q`-power map,
+  -- a power of the Frobenius endomorphism, is injective.
+  intro hmem
+  cases subsingleton_or_nontrivial L
+  · exact ha ⟨0, Subsingleton.elim _ _⟩
+  have h1 := (pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr hmem
+  have : Fintype K := Fintype.ofFinite K
+  obtain ⟨p, _, n, hp, hn⟩ := _root_.FiniteField.card' K
+  have : Fact p.Prime := ⟨hp⟩
+  have : CharP L p := charP_of_injective_algebraMap' K p
+  have hinj : Function.Injective (fun x : L ↦ x ^ Nat.card K) := by
+    rw [Nat.card_eq_fintype_card, hn]
+    exact iterateFrobenius_inj L p n
+  exact ha ((pow_natCard_eq_self_iff_mem_range_algebraMap a).mp (hinj h1))
+
+end Connected
+
+variable [IsDomain L]
 
 /-- **A polynomial over a finite field `K` that splits over a domain `L` splits over `K` if every
 root in `L` is fixed by the `q`-power map.** -/
