@@ -356,13 +356,9 @@ theorem finrank_ratFunc_eq_of_isGeometricallyReduced [FiniteDimensional (RatFunc
     (h : constantCompositum F k' F' = ⊤)
     (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
       algebraMap (RatFunc k') F' RatFunc.X) :
-    Module.finrank (RatFunc k') F' = Module.finrank (RatFunc k) F := by
-  have H := linearDisjoint_of_isGeometricallyReduced_ratFunc hex hX
-  have : FiniteDimensional k⟮algebraMap (RatFunc k) F RatFunc.X⟯ F :=
-    Module.finite_of_finrank_pos
-      (finrank_adjoin_algebraMap_X (k := k) (F := F) ▸ Module.finrank_pos)
-  rw [← finrank_adjoin_algebraMap_X (k := k') (F := F'), ← hX,
-    finrank_over_adjoin_simple_eq_of_linearDisjoint H h, finrank_adjoin_algebraMap_X]
+    Module.finrank (RatFunc k') F' = Module.finrank (RatFunc k) F :=
+  finrank_ratFunc_eq_of_linearDisjoint (linearDisjoint_of_isGeometricallyReduced_ratFunc hex hX)
+    h hX
 
 end RatFunc
 
