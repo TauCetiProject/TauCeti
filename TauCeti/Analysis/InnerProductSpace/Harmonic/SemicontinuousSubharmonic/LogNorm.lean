@@ -140,13 +140,9 @@ theorem tendsto_erealIntegral_toSphere_log_eNorm_sub [Nontrivial E] (a : E) :
   have hlog : Tendsto (fun r : ℝ ↦ ENNReal.log ‖r‖ₑ) (𝓝 0) (𝓝 ⊥) := by
     have h := (ENNReal.continuous_log.comp continuous_eNorm).tendsto (0 : ℝ)
     rwa [Function.comp_apply, eNorm_zero, ENNReal.log_zero] at h
-  have hmul : ContinuousAt (fun t : EReal ↦ (σ : EReal) * t) ⊥ :=
-    (EReal.continuousAt_mul (p := ((σ : EReal), ⊥)) (.inl (EReal.coe_ne_zero.2 hσ.ne'))
-      (.inl (EReal.coe_ne_zero.2 hσ.ne')) (.inl (EReal.coe_ne_bot σ))
-      (.inl (EReal.coe_ne_top σ))).comp (by fun_prop)
   simp_rw [erealIntegral_toSphere_log_eNorm_sub]
   rw [← EReal.coe_mul_bot_of_pos hσ]
-  exact hmul.tendsto.comp hlog
+  exact EReal.Tendsto.const_mul hlog (.inl (EReal.coe_ne_bot σ)) (.inl (EReal.coe_ne_top σ))
 
 /-- **The extended-real integral of the logarithm of the norm is its Bochner integral.** In
 positive dimension, over every compact set `K` the extended-real integral of `x ↦ log ‖x - a‖ₑ` is
