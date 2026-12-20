@@ -102,7 +102,10 @@ zero by the real-mass convention. -/
 theorem measurable_massFunction (μ : Measure ℝ≥0) : Measurable (massFunction μ) := by
   have hm : Monotone (fun x : ℝ ↦ μ {p : ℝ≥0 | (p : ℝ) ≤ x}) :=
     fun _ _ hxy ↦ measure_mono (fun _ hp ↦ hp.trans hxy)
-  exact ENNReal.measurable_toReal.comp hm.measurable
+  have he : massFunction μ = fun x : ℝ ↦ (μ {p : ℝ≥0 | (p : ℝ) ≤ x}).toReal :=
+    funext fun x ↦ by rw [massFunction_def, measureReal_def]
+  rw [he]
+  exact hm.measurable.ennreal_toReal
 
 /-- The mass function is continuous from the right, including at atoms. -/
 theorem continuousWithinAt_massFunction (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ]
@@ -111,8 +114,9 @@ theorem continuousWithinAt_massFunction (μ : Measure ℝ≥0) [IsFiniteMeasureO
     (μ.map_coe_nnreal_Iic_ne_top)).right_continuous x).congr (fun y _ ↦ ?_) ?_ <;>
     rw [Measure.cumulativeStieltjes_apply, massFunction_eq_map_real_Iic]
 
-/-- An exponential upper bound for cumulative mass in terms of a Laplace transform. In
-particular, at `t = 1 / x` with `x > 0` the factor is the constant `exp 1`. -/
+/-- An exponential upper bound for cumulative mass in terms of a Laplace transform. At
+`t = x⁻¹` the factor is the constant `exp 1`; see
+`massFunction_le_exp_one_mul_laplaceTransform_inv`. -/
 theorem massFunction_le_exp_mul_laplaceTransform {μ : Measure ℝ≥0} {t : ℝ} (ht : 0 ≤ t)
     (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(t * (p : ℝ)))) μ) (x : ℝ) :
     massFunction μ x ≤ Real.exp (t * x) * laplaceTransform μ t := by
@@ -127,6 +131,23 @@ theorem massFunction_le_exp_mul_laplaceTransform {μ : Measure ℝ≥0} {t : ℝ
   have hscaled := mul_le_mul_of_nonneg_left hbound (Real.exp_pos (t * x)).le
   simpa only [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul,
     ← massFunction_def, ← laplaceTransform_apply] using hscaled
+
+/-- At parameter `x⁻¹`, cumulative mass up to `x` is at most `exp 1` times the Laplace
+transform. The bound is the case `t = x⁻¹` of `massFunction_le_exp_mul_laplaceTransform` for
+`x > 0`. No sign condition is needed: for `x < 0` the mass vanishes, and at `x = 0` the
+parameter is `0`, where the factor `exp 0 = 1` is below `exp 1`. -/
+theorem massFunction_le_exp_one_mul_laplaceTransform_inv {μ : Measure ℝ≥0} {x : ℝ}
+    (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(x⁻¹ * (p : ℝ)))) μ) :
+    massFunction μ x ≤ Real.exp 1 * laplaceTransform μ x⁻¹ := by
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · rw [massFunction_of_neg μ hx]
+    exact mul_nonneg (Real.exp_pos 1).le (laplaceTransform_nonneg μ _)
+  · refine (massFunction_le_exp_mul_laplaceTransform le_rfl (by simpa using hμ) 0).trans ?_
+    rw [mul_zero, Real.exp_zero, inv_zero]
+    exact mul_le_mul_of_nonneg_right (Real.one_le_exp zero_le_one)
+      (laplaceTransform_nonneg μ 0)
+  · simpa only [inv_mul_cancel₀ hx.ne'] using
+      massFunction_le_exp_mul_laplaceTransform (inv_nonneg.mpr hx.le) hμ x
 
 private theorem integral_massFunction_kernel {t : ℝ} (ht : 0 < t) (p : ℝ≥0) :
     ∫ v in Ioi (0 : ℝ), (Ici (p : ℝ)).indicator (fun v ↦ Real.exp (-(t * v))) v =
