@@ -161,9 +161,13 @@ theorem carrierEquiv_mul_apply
     (f * g).carrierEquiv x = f.carrierEquiv (g.carrierEquiv x) := by
   rw [mul_def, carrierEquiv_trans, LinearEquiv.trans_apply]
 
+/-- The identity isometry acts trivially on the carrier. -/
+@[simp] theorem carrierEquiv_one_apply (x : L) : (1 : Isometry L L).carrierEquiv x = x := by
+  rw [one_def, carrierEquiv_refl, LinearEquiv.refl_apply]
+
 /-- An isometry cancels its inverse on the carrier. -/
 @[simp]
-theorem carrierEquiv_mul_inv_apply
+theorem carrierEquiv_apply_carrierEquiv_inv_apply
     (g : Isometry L L)
     (x : L) :
     g.carrierEquiv (g⁻¹.carrierEquiv x) = x := by
@@ -172,7 +176,7 @@ theorem carrierEquiv_mul_inv_apply
 
 /-- The inverse cancels an isometry on the carrier. -/
 @[simp]
-theorem carrierEquiv_inv_mul_apply
+theorem carrierEquiv_inv_apply_carrierEquiv_apply
     (g : Isometry L L)
     (x : L) :
     g⁻¹.carrierEquiv (g.carrierEquiv x) = x := by
