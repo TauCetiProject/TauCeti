@@ -22,7 +22,7 @@ public section
 
 noncomputable section
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules Polynomial TensorProduct
+open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules TensorProduct
 open TauCeti.SymmetricAlgebra SymmetricAlgebra
 
 namespace TauCeti.AlgebraicGeometry.ThreePoints
@@ -172,18 +172,20 @@ theorem vanishingSections_eq_bot {t : R} (ht : IsLeftRegular t) :
   rw [vanishingSections, LinearMap.ker_comp_of_ker_eq_bot _
     (ker_evaluation_eq_bot ht), LinearEquiv.ker]
 
-/-- For any `R[X]`-algebra structure on `R`, no function from the base change of the global
-kernel to the kernel on the fibre at zero is surjective. -/
-theorem not_surjective_tensor_vanishingSections_X_vanishingSections_zero
-    (R : Type u) [CommRing R] [Nontrivial R] [Algebra R[X] R]
-    (f : R ⊗[R[X]] vanishingSections (X : R[X]) → vanishingSections (0 : R)) :
+/-- For a regular parameter, no function from the base change of the vanishing sections
+to the vanishing sections at zero over a nontrivial algebra is surjective.
+Taking the parameter to be `X` and the algebra map to be evaluation at zero gives the
+specialization at the origin of the polynomial family. -/
+theorem not_surjective_tensor_vanishingSections_vanishingSections_zero
+    {S : Type*} [CommRing S] [Nontrivial S] [Algebra R S] {t : R} (ht : IsLeftRegular t)
+    (f : S ⊗[R] vanishingSections t → vanishingSections (0 : S)) :
     ¬ Function.Surjective f := by
   intro hf
-  have : Subsingleton (vanishingSections (X : R[X])) := by
-    rw [vanishingSections_eq_bot isRegular_X.left]
+  have : Subsingleton (vanishingSections t) := by
+    rw [vanishingSections_eq_bot ht]
     infer_instance
   have := hf.subsingleton
-  exact not_subsingleton R
-    ((vanishingSectionsEquiv (0 : R)).trans (kerEvaluationZeroEquiv R)).surjective.subsingleton
+  exact not_subsingleton S
+    ((vanishingSectionsEquiv (0 : S)).trans (kerEvaluationZeroEquiv S)).surjective.subsingleton
 
 end TauCeti.AlgebraicGeometry.ThreePoints
