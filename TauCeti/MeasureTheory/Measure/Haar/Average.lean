@@ -27,7 +27,8 @@ volumes is explicit. This comparison is the basic step of stopping-time argument
   `s ^ dim E` times the measure of the open ball of radius `r`.
 * `TauCeti.setLAverage_ball_le`: the average over `B(x, ρ) ⊆ B(x₀, R)` is at most
   `(R / ρ) ^ dim E` times the average over `B(x₀, R)`.
-  For the Bochner average of an a.e. nonnegative real function the same bound is
+  For the Bochner average of a real function `f` that is integrable and a.e. nonnegative on
+  `B(x₀, R)`, the same bound (for `B(x, ρ) ⊆ B(x₀, R)` with `0 ≤ ρ`) is
   `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`.
 * `TauCeti.setIntegral_ball_le_of_setAverage_ball_le`: an averaged decay bound
   `⨍_{B(x, ρ)} f ≤ K (ρ / R) ⨍_{B(x₀, R)} g` gives the integrated one
