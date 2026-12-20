@@ -56,9 +56,12 @@ The results are in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`.
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `exists_twistedDifferential_barraudCorneaCocycle_prod_eq`: the twisted complex over the group
-  ring of the truncated cocycle of a product is acyclic away from the pair of minima.
+  ring of the truncated cocycle of a product is acyclic away from `(q₁, q₂)` as soon as those of
+  the factors are acyclic away from `q₁` and `q₂`, where `q₂` is a cycle into which every entry
+  of the cocycle of the second factor has augmentation zero.
 * `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod`: the Morse
-  fibration comparison over an aspherical product is a quasi-isomorphism.
+  fibration comparison over an aspherical product is a quasi-isomorphism as soon as the twisted
+  complexes of the factors over the group rings are acyclic away from their unique minima.
 
 ## References
 
@@ -127,14 +130,15 @@ variable {M N : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(
   (S : TwistingChainSystem ind ((hX.prod hY).morseBrokenTrajectorySpaceComp hc) R)
 
 include hXs hYs hind₁ hind₂ hind in
-/-- **The twisted complex over the group ring of a product is acyclic away from the pair of
-minima.** Let the chain systems `S₁`, `S₂` and `S` of `f`, `g` and the separated sum be graded by
-the Morse index and give each trajectory of index difference one its sign, for orientations `𝔬`
-and `𝔬'` of the unstable manifolds and the product orientations `𝔬.prod 𝔬'`. Suppose that the
-twisted complex over `R[π₁(Y₁, y₁)]` of the truncated cocycle of `f` is acyclic away from `q₁`,
-and that `q₂` is a cycle of the twisted complex over `R[π₁(Y₂, y₂)]` of the truncated cocycle of
-`g`, as a critical point of minimal index is, into which every entry of the cocycle of `g` has
-augmentation zero, and that this complex is acyclic away from `q₂`.
+/-- **The twisted complex over the group ring of a product is acyclic away from `(q₁, q₂)` when
+those of the factors are acyclic away from `q₁` and `q₂`.** Let the chain systems `S₁`, `S₂` and `S`
+of `f`, `g` and the separated sum be graded by the Morse index and give each trajectory of index
+difference one its sign, for orientations `𝔬` and `𝔬'` of the unstable manifolds and the product
+orientations `𝔬.prod 𝔬'`. Suppose that the twisted complex over `R[π₁(Y₁, y₁)]` of the truncated
+cocycle of `f` is acyclic away from `q₁`, and that `q₂` is a cycle of the twisted complex over
+`R[π₁(Y₂, y₂)]` of the truncated cocycle of `g`, as a critical point of minimal index is, into which
+every entry of the cocycle of `g` has augmentation zero, and that this complex is acyclic away from
+`q₂`.
 Then every cycle of the twisted complex over `R[π₁(Y₁ × Y₂, (y₁, y₂))]` of the truncated cocycle of
 the product whose coefficient at `(q₁, q₂)` has augmentation zero is a boundary. -/
 theorem exists_twistedDifferential_barraudCorneaCocycle_prod_eq
