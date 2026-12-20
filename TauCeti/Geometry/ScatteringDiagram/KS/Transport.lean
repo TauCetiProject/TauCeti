@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Graded.Sign.Completion
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Sign factorization of KS transport

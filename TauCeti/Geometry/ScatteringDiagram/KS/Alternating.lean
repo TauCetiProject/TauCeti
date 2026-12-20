@@ -9,7 +9,7 @@ import TauCeti.Combinatorics.Quiver.Vertices
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.HyperplanePair
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.LocalProduct
 
@@ -360,8 +360,10 @@ def alternating : CompletedDiagram s d ℒ where
     (alternating s d ℒ hb hb0 ha ha0 x hx).complex k = alternatingComplex s a b k := (rfl)
 
 /-- At cutoff `k` the parity of `k` selects the finite diagram. -/
-private theorem alternating_level (k : ℕ) :
+theorem alternating_level (k : ℕ) :
     (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
+      ((alternating_complex s d ℒ hb hb0 ha ha0 x hx k).trans
+        (alternatingComplex_def s a b k)).symm ▸
       stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k)) := (rfl)
 
 @[simp] theorem alternating_level_label_of_subset (k : ℕ)
