@@ -572,17 +572,6 @@ theorem sectionChartSobolevSpaceCongr_comp_sectionChartSobolevConj (s : ℝ) :
   rw [← toSectionChartSobolevSpace, sectionChartSobolevConj_toSectionChartSobolevSpace]
   simp
 
-/-- Changing the chart data of `H^s(M; ℂ ⊗ E)` and changing it back is the identity. -/
-private theorem sectionChartSobolevSpaceCongr_sectionChartSobolevSpaceCongr (s : ℝ)
-    (y : sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) :
-    sectionChartSobolevSpaceCongr he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂
-        he ψ (fun i ↦ (t i).complexification) ρ hρ b hψ₂ hρψ₂ hψ hρψ s
-        (sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
-          he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s y) = y := by
-  refine (LinearMap.denseRange_toRangeClosure _).induction_on y
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
-  simp
-
 /-- **The real Sobolev spaces of two choices of chart data are isomorphic.** The isomorphism
 `H^s(M; ℂ ⊗ E) ≃ H^s(M; ℂ ⊗ E)` between the Sobolev spaces of two choices of chart, frame and
 cutoff data (`TauCeti.sectionChartSobolevSpaceCongr`), which is the identity on smooth sections,
@@ -604,11 +593,15 @@ def sectionChartRealSobolevSpaceCongr (s : ℝ) :
       (sectionChartSobolevSpaceCongr_comp_sectionChartSobolevConj he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ he ψ t ρ
         hρ b hb hψ₂ hρψ₂ hψ hρψ s) 1)
     (ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by
-      simpa using sectionChartSobolevSpaceCongr_sectionChartSobolevSpaceCongr he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
-        he ψ t ρ hρ b hψ₂ hρψ₂ hψ hρψ s x.val)
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictEigenspace_apply,
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearMap.id_apply, sectionChartSobolevSpaceCongr]
+      rw [← LinearMap.rangeClosureCongr_symm, ContinuousLinearEquiv.symm_apply_apply])
     (ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by
-      simpa using sectionChartSobolevSpaceCongr_sectionChartSobolevSpaceCongr he ψ t ρ hρ b he₂ ψ₂
-        t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s x.val)
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictEigenspace_apply,
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearMap.id_apply, sectionChartSobolevSpaceCongr]
+      rw [← LinearMap.rangeClosureCongr_symm, ContinuousLinearEquiv.symm_apply_apply])
 
 /-- The isomorphism of the real Sobolev spaces of two choices of chart data acts as the
 isomorphism of the Sobolev spaces of the complexified bundle. -/

@@ -408,7 +408,8 @@ private theorem asdDeformationSmoothOrientation_eq_of_chartData (s : ℝ) :
     (sectionChartRealSobolevSpaceCongr_toSectionChartRealSobolevSpace he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂'
       he' φ τ' χ hχ b' hb' hφ₂ hχφ₂ hφ hχφ (s - 1))
 
-/-- **The canonical orientation of `δ₀` on smooth sections is intrinsic.** Reading the canonical
+/-- **The canonical orientation of `δ₀` on smooth sections depends neither on the Sobolev index
+nor on the chart data.** Reading the canonical
 orientation of the real Sobolev realization `H^s → H^(s - 1)` of `δ₀`
 (`TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`) on the determinant line of `δ₀` acting
 on smooth sections gives the same orientation for every Sobolev index and for every choice of the
@@ -437,7 +438,7 @@ forms (`TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv`). It does 
 Sobolev index `s` nor on the chart, trivialization, basis and cutoff data of the Sobolev spaces
 (`TauCeti.SeibergWitten.`
 `asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation`), so it is
-Taubes's canonical orientation of `δ₀`, intrinsic to `δ₀` on smooth forms. -/
+Taubes's canonical orientation of `δ₀` on smooth forms, determined by `(M, g, o, J)` alone. -/
 def asdDeformationFormCanonicalOrientation (s : ℝ) :
     Module.Ray ℝ (asdDeformationOperator o).detLine :=
   Module.Ray.map (asdDeformationCoordSectionDetLineEquiv o J hJo).symm
@@ -453,9 +454,10 @@ theorem asdDeformationFormCanonicalOrientation_def (s : ℝ) :
           s) :=
   (rfl)
 
-/-- **The canonical orientation of `δ₀` on smooth forms is intrinsic**: it is the same for every
-Sobolev index and every choice of the chart, trivialization, basis and cutoff data of the Sobolev
-spaces. -/ theorem asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation
+/-- **The canonical orientation of `δ₀` on smooth forms depends neither on the Sobolev index nor
+on the chart data**: it is the same for every Sobolev index and every choice of the chart,
+trivialization, basis and cutoff data of the Sobolev spaces. -/
+theorem asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation
     (s u : ℝ) :
     asdDeformationFormCanonicalOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ
         hχφ s =
