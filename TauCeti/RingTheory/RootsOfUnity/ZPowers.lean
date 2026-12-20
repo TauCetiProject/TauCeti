@@ -51,9 +51,7 @@ theorem exists_rootsOfUnity_zpow_of_pow_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ}
     rw [Subgroup.coe_zpow, ← zpow_mul, mul_comm, zpow_mul]
     exact hv _ (by rw [zpow_natCast]; exact ζ.property)
   rw [hηa]; dsimp only [ζ]
-  rw [zpow_neg, mul_comm c₂ c₁⁻¹, mul_assoc, mul_left_comm (p ^ k), ← mul_assoc c₁,
-    mul_inv_cancel]
-  simp
+  simp [zpow_neg, mul_left_comm, mul_assoc]
 
 /-- For an infinite-order generator the root of unity in the lift is unique. -/
 theorem rootsOfUnity_eq_of_coprime_of_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ} (hp : p ^ (r : ℕ) = q)
@@ -65,10 +63,7 @@ theorem rootsOfUnity_eq_of_coprime_of_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ} (hp 
   dsimp only at hk₁ hk₂
   have hrel : (η₂ : 𝕜ˣ) ^ a * ((η₁ : 𝕜ˣ) ^ a)⁻¹ = p ^ (k₁ - k₂) := by
     rw [zpow_sub, hk₁, hk₂]
-    simp only [mul_inv, inv_inv]
-    calc (η₂ : 𝕜ˣ) ^ a * ((η₁ : 𝕜ˣ) ^ a)⁻¹
-        = (c₂ * c₂⁻¹) * (c₁ * c₁⁻¹) * ((η₂ : 𝕜ˣ) ^ a * ((η₁ : 𝕜ˣ) ^ a)⁻¹) := by simp
-      _ = _ := by simp only [mul_assoc, mul_left_comm, mul_comm]
+    simp only [← div_eq_mul_inv, div_div_div_cancel_left, mul_div_mul_left_eq_div]
   have hpowr : q ^ (k₁ - k₂) = 1 := by
     have h1 := congrArg (· ^ (r : ℕ)) hrel
     rw [mul_pow, inv_pow, zpow_pow_eq_of_pow_eq hp,
