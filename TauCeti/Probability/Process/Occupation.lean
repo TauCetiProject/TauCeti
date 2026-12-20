@@ -16,6 +16,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 The expected occupation count is the sum of the individual visit probabilities.
 Deleting finitely many initial observations does not change a limiting visit frequency.
 This pathwise fact allows occupation limits to pass through a finite entrance time.
+A path visiting a state infinitely often has visit counts tending to infinity.
 The count `visitCount x y n` includes times zero through `n - 1`; shifting once gives the
 positive-time convention, counting times one through `n`.
 -/
@@ -64,6 +65,13 @@ theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : 
   | zero => rfl
   | succ k ih =>
     simpa only [Function.iterate_succ_apply'] using (hone ((shift α)^[k] x)).trans ih
+
+/-- A path visiting `y` infinitely often has visit counts tending to infinity. -/
+theorem tendsto_visitCount_atTop_of_infinite {x : ℕ → α} {y : α} (hx : {n | x n = y}.Infinite) :
+    Tendsto (visitCount x y) atTop atTop :=
+  tendsto_atTop_atTop.2 fun b => by
+    obtain ⟨n, -, hn⟩ := exists_visitCount_of_infinite hx b
+    exact ⟨n, fun m hnm => hn ▸ visitCount_monotone x y hnm⟩
 
 /-- The expected number of visits in the first `n` observations is the sum of their
 probabilities. The initial observation is included. A finite measure suffices. -/
