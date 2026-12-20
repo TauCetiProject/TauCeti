@@ -47,9 +47,10 @@ So the only configuration in the line class through two distinct points is the l
 with multiplicity one
 (`TauCeti.ComplexProjectiveSpace.pointConfigurations_homologyClass_lineCurve`), and an embedded
 curve in the line class through two points of a line is that line
-(`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). With the sign `1` of the
-line (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`), this is the
-classical count of one line through two points of the plane.
+(`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). The incidence sign of
+this line is `1` (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). The
+weighted count of these configurations is not evaluated here: no result yet ties the weight of a
+configuration in `TauCeti.pointConfigurationCount` to the incidence sign.
 
 ## Main definitions
 
@@ -207,21 +208,20 @@ private theorem sum_mul_ncard_inter_le_one (hA : Injective A) (hB : Injective B)
   obtain ⟨ε, hε, hD⟩ :=
     (lineCurve B hB).exists_forall_ncard_range_inter_range_le_mul_intersectionForm_homologyClass
       o hE
-  rw [embeddedCurveConfigurations_def, mem_compatibleConfigurations] at hl
-  obtain ⟨hsupp, -, hcls⟩ := hl
+  obtain ⟨hsupp, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
   set Q := o.intersectionForm hE rfl (lineCurve B hB).homologyClass
   -- Each component meets the line in at most `ε` times its intersection number with the line.
   have hle (T) (hT : T ∈ l.support) :
       ((range (line B hB) ∩ T).ncard : ℤ) ≤ ε * Q (embeddedCurveClass J₂ T) := by
-    obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (hsupp hT)
+    obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (hsupp T hT)
     rw [embeddedCurveClass_range]
     exact hD D fun h ↦ hBl (h ▸ hT)
   -- These intersection numbers add up to the self-intersection of the line class.
   have hsum : ∑ T ∈ l.support, (l T : ℤ) * Q (embeddedCurveClass J₂ T) =
       Q (lineCurve B hB).homologyClass := by
-    rw [homologyClass_lineCurve hB hA, ← hcls, Finsupp.linearCombination_apply, Finsupp.sum,
-      map_sum]
-    simp
+    rw [embeddedCurveConfigurations_def] at hl
+    rw [homologyClass_lineCurve hB hA]
+    exact (apply_eq_sum_of_mem_compatibleConfigurations' hl _).symm
   calc ∑ T ∈ l.support, (l T : ℤ) * (range (line B hB) ∩ T).ncard
       ≤ ∑ T ∈ l.support, (l T : ℤ) * (ε * Q (embeddedCurveClass J₂ T)) :=
         Finset.sum_le_sum fun T hT ↦ mul_le_mul_of_nonneg_left (hle T hT) (by positivity)
@@ -243,10 +243,10 @@ private theorem eq_of_mem_range_line_of_mem (hA : Injective A) (hB : Injective B
     (hTa : Ta ∈ l.support) (hTb : Tb ∈ l.support) (haT : a ∈ Ta) (hbT : b ∈ Tb) : a = b := by
   by_contra hab
   have hsum := sum_mul_ncard_inter_le_one hA hB hl hBl
-  rw [embeddedCurveConfigurations_def, mem_compatibleConfigurations] at hl
+  obtain ⟨hsupp, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
   -- The line meets each component in finitely many points.
   have hfin (T) (hT : T ∈ l.support) : (range (line B hB) ∩ T).Finite := by
-    obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (hl.1 hT)
+    obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (hsupp T hT)
     exact ((lineCurve B hB).finite_inter_range_or_range_eq D).resolve_right fun h ↦ hBl (h ▸ hT)
   have hw (T) (hT : T ∈ l.support) : (1 : ℤ) ≤ l T := by
     exact_mod_cast Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 hT)
@@ -281,12 +281,11 @@ private theorem eq_range_line_of_mem_support (hA : Injective A)
     (hL : range (line A hA) ∈ l.support) {z : ComplexProjectiveSpace 2}
     (hz : z ∈ range (line A hA)) {S : Set (ComplexProjectiveSpace 2)} (hS : S ∈ l.support) :
     S = range (line A hA) := by
-  have hl' := hl
-  rw [embeddedCurveConfigurations_def, mem_compatibleConfigurations] at hl'
+  obtain ⟨hsupp, hdisj', -⟩ := mem_embeddedCurveConfigurations.1 hl
   by_contra hSL
-  obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (hl'.1 hS)
+  obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (hsupp S hS)
   obtain ⟨y⟩ := D.connectedSpace.toNonempty
-  have hdisj : Disjoint (range D.toFun) (range (line A hA)) := hl'.2.1 hS hL hSL
+  have hdisj : Disjoint (range D.toFun) (range (line A hA)) := hdisj' hS hL hSL
   have hyz : D.toFun y ≠ z := fun h ↦ hdisj.ne_of_mem (mem_range_self y) hz h
   -- The line through `D y` and `z` is not a component, since it meets `L` without being `L`.
   obtain ⟨B, hB, hyB, hzB⟩ := exists_mem_range_line hyz
@@ -294,7 +293,7 @@ private theorem eq_range_line_of_mem_support (hA : Injective A)
     intro hBl
     have hBL : range (line B hB) ≠ range (line A hA) := fun h ↦
       hdisj.ne_of_mem (mem_range_self y) (h ▸ hyB) rfl
-    exact (hl'.2.1 hBl hL hBL).ne_of_mem hzB hz rfl
+    exact (hdisj' hBl hL hBL).ne_of_mem hzB hz rfl
   exact hyz (eq_of_mem_range_line_of_mem hA hB hl hBl hyB hzB hS hL (mem_range_self y) hz)
 
 open Classical in
@@ -302,8 +301,8 @@ open Classical in
 `CP²`, at least two of them distinct, lying on the line of an injective linear map
 `A : ℂ² → ℂ³`. The configurations of embedded pseudoholomorphic curves in the line class whose
 components pass through all the points consist of that line alone, with multiplicity one. So the
-count of curves in the line class through two distinct points has a single configuration: the line
-through them, which is counted with sign `1`
+set of configurations in the line class through two distinct points is the single line through
+them, with multiplicity one; the incidence sign of that line is `1`
 (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). -/
 theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type*} [Fintype P]
     {x : P → ComplexProjectiveSpace 2} (hx : ∃ i j, x i ≠ x j)
@@ -319,7 +318,6 @@ theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type
   · rintro ⟨hl, hcov⟩
     have hl' : l ∈ embeddedCurveConfigurations J₂ (lineCurve A hA).homologyClass := by
       rwa [embeddedCurveConfigurations_def]
-    rw [mem_compatibleConfigurations] at hl
     obtain ⟨i, j, hij⟩ := hx
     -- The line through the points is a component.
     have hL : range (line A hA) ∈ l.support := by
@@ -334,22 +332,16 @@ theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type
     -- The multiplicity is one, since the line class has self-intersection `±1`.
     obtain ⟨o⟩ := nonempty_homologicalOrientation 2
     have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by rw [finrank_real_of_complex, Module.finrank_fin_fun]
-    have hcls := hl.2.2
-    rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset l hsub _ (by simp),
-      Finset.sum_singleton, embeddedCurveClass_range_line hA hA] at hcls
-    have h := congrArg (o.intersectionForm hE rfl (lineCurve A hA).homologyClass) hcls
-    rw [map_nsmul, nsmul_eq_mul] at h
+    have h := o.intersectionForm_eq_mul_of_mem_embeddedCurveConfigurations hE rfl hl' hL
+    rw [embeddedCurveClass_range_line hA hA] at h
     rcases intersectionForm_homologyClass_lineCurve_self_eq_or_eq_neg o hE hA with h' | h' <;>
       rw [h'] at h <;> omega
   · rintro rfl
-    refine ⟨mem_compatibleConfigurations.2 ⟨?_, ?_, ?_⟩,
-      fun i ↦ ⟨range (line A hA), by simp, hxA i⟩⟩
-    · rw [Finsupp.support_single _ one_ne_zero, Finset.coe_singleton,
-        singleton_subset_iff]
-      exact isEmbeddedPseudoholomorphicImage_range_line hA
-    · rw [Finsupp.support_single _ one_ne_zero, Finset.coe_singleton]
-      exact pairwise_singleton _ _
-    · rw [Finsupp.linearCombination_single, one_smul, embeddedCurveClass_range_line hA hA]
+    refine ⟨?_, fun i ↦ ⟨range (line A hA), by simp, hxA i⟩⟩
+    rw [← embeddedCurveConfigurations_def]
+    exact (single_mem_embeddedCurveConfigurations_iff one_ne_zero).2
+      ⟨isEmbeddedPseudoholomorphicImage_range_line hA,
+        by rw [one_smul, embeddedCurveClass_range_line hA hA]⟩
 
 open Classical in
 /-- **An embedded curve in the line class through two points of a line is that line.** Let `C`
@@ -367,11 +359,11 @@ theorem range_eq_range_line_of_homologyClass_eq (C : EmbeddedPseudoholomorphicCu
   have hmem : Finsupp.single (range C.toFun) 1 ∈ pointConfigurations Disjoint
       (embeddedCurveClass J₂) (fun S ↦ Finset.univ.filter (![p, q] · ∈ S))
       {S | IsEmbeddedPseudoholomorphicImage J₂ S} (lineCurve A hA).homologyClass := by
-    rw [mem_pointConfigurations, mem_compatibleConfigurations,
-      Finsupp.support_single _ one_ne_zero, Finset.coe_singleton,
-      Finsupp.linearCombination_single, one_smul, embeddedCurveClass_range]
-    refine ⟨⟨singleton_subset_iff.2 C.isEmbeddedPseudoholomorphicImage, pairwise_singleton _ _,
-      hC⟩, fun i ↦ ⟨range C.toFun, Finset.mem_singleton_self _, ?_⟩⟩
+    rw [mem_pointConfigurations, ← embeddedCurveConfigurations_def,
+      single_mem_embeddedCurveConfigurations_iff one_ne_zero, one_smul, embeddedCurveClass_range,
+      Finsupp.support_single _ one_ne_zero]
+    refine ⟨⟨C.isEmbeddedPseudoholomorphicImage, hC⟩,
+      fun i ↦ ⟨range C.toFun, Finset.mem_singleton_self _, ?_⟩⟩
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ i, ?_⟩
     fin_cases i
