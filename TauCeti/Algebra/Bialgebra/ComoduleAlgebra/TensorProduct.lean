@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 
@@ -97,5 +98,71 @@ noncomputable def tensor : ComoduleAlgebra R H (A ⊗[R] B) where
   coact_mul := Comodule.isRightComoduleAlgebra_tensor.coact_mul
 
 end ComoduleAlgebra
+
+open scoped TensorProduct
+
+section ScalarExtensionProduct
+
+variable {R H A V W : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+  [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+  [AddCommMonoid W] [Module R W] [Comodule R H W]
+
+open Comodule (coact tensorCombine)
+open TensorProduct.AlgebraTensorModule
+attribute [local instance] Comodule.tensor
+
+variable (R A V W) in
+private noncomputable abbrev mulTensor :
+    (A ⊗[R] V) ⊗[R] (A ⊗[R] W) →ₗ[R] A ⊗[R] (V ⊗[R] W) :=
+  TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R)
+
+omit [ComoduleAlgebra R H A] [Comodule R H V] [Comodule R H W] in
+/-- The map `mulTensor` is compatible with the combination of coefficients. This uses that `H` is
+commutative. -/
+private theorem map_mulTensor_tensorCombine (p q : A ⊗[R] H) (r : V ⊗[R] H) (s : W ⊗[R] H) :
+    TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
+        LinearMap.id
+        (tensorCombine (tensorCombine (p ⊗ₜ[R] r) ⊗ₜ[R] tensorCombine (q ⊗ₜ[R] s))) =
+      tensorCombine ((p * q) ⊗ₜ[R] tensorCombine (r ⊗ₜ[R] s)) := by
+  induction p with
+  | add p p' hp hp' => simp only [TensorProduct.add_tmul, add_mul, map_add, hp, hp']
+  | tmul a h =>
+    induction q with
+    | add q q' hq hq' =>
+      simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, mul_add, map_add, hq, hq']
+    | tmul b h' =>
+      induction r with
+      | add r r' hr hr' =>
+        simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hr, hr']
+      | tmul v k =>
+        induction s with
+        | add s s' hs hs' => simp only [TensorProduct.tmul_add, map_add, hs, hs']
+        | tmul w k' =>
+          simp [tmulBaseChange_apply, distribBaseChange_symm_tmul, mul_mul_mul_comm]
+
+/-- Scalar-extension multiplication commutes with the diagonal coaction. -/
+theorem Comodule.coact_mulTensor_tmul (x : A ⊗[R] V) (y : A ⊗[R] W) :
+    coact (R := R) (C := H) (tmulBaseChange R A V W x y) =
+      TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
+        LinearMap.id
+        (tensorCombine (coact (R := R) (C := H) x ⊗ₜ[R] coact (R := R) (C := H) y)) := by
+  have hxy (a : A ⊗[R] V) (b : A ⊗[R] W) :
+      mulTensor R A V W (a ⊗ₜ b) = tmulBaseChange R A V W a b := rfl
+  rw [← hxy]
+  induction x with
+  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, hx, hx']
+  | tmul a v =>
+    induction y with
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
+    | tmul b w =>
+      have h : mulTensor R A V W ((a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)) = (a * b) ⊗ₜ (v ⊗ₜ w) := by
+        simp [mulTensor, ← map_mul_comp_tensorTensorTensorComm]
+      rw [h]
+      simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul, map_mulTensor_tensorCombine]
+      rw [← ComoduleAlgebra.coactAlgHom_apply, map_mul,
+        ComoduleAlgebra.coactAlgHom_apply, ComoduleAlgebra.coactAlgHom_apply]
+
+end ScalarExtensionProduct
 
 end TauCeti
