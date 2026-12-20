@@ -28,7 +28,6 @@ extension along the standard basis then identifies such maps with the functions 
 * `MonoidAlgebra.basis_constr_comp_mul_comm`: this extension is cyclic if `t` is cyclic.
 * `MonoidAlgebra.basis_constr_trace`: the linear extension of the traces of a matrix
   representation of `M` is the trace of the induced algebra map.
-* `MonoidAlgebra.basis_constr_trace_mul_comm`: this extension is cyclic.
 
 ## References
 
@@ -121,13 +120,6 @@ theorem basis_constr_trace (ρ : M →* Matrix n n R) :
       Matrix.traceLinearMap n R R ∘ₗ (lift R (Matrix n n R) M ρ).toLinearMap := by
   simpa only [Matrix.traceLinearMap_apply] using
     basis_constr_comp_lift ρ (Matrix.traceLinearMap n R R)
-
-/-- The linear extension of the traces of a matrix representation of `M` is cyclic. -/
-theorem basis_constr_trace_mul_comm (ρ : M →* Matrix n n R) (a b : MonoidAlgebra R M) :
-    (basis M R).constr R (fun g => (ρ g).trace) (a * b) =
-      (basis M R).constr R (fun g => (ρ g).trace) (b * a) := by
-  simpa only [Matrix.traceLinearMap_apply] using
-    basis_constr_comp_mul_comm ρ (t := Matrix.traceLinearMap n R R) Matrix.trace_mul_comm a b
 
 end Trace
 
