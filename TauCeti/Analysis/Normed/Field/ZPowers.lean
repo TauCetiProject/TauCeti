@@ -268,3 +268,9 @@ instance instDiscreteTopologyZPowersOfNormLtOne {K : Type*} [NormedDivisionRing 
   discreteTopology_zpowers_of_norm_ne_one hq.out.ne
 
 end TauCeti
+
+/-- Inverting the generator preserves discreteness of the cyclic subgroup. -/
+instance Subgroup.instDiscreteTopologyZPowersInv {G : Type*} [Group G] [TopologicalSpace G]
+    (q : G) [DiscreteTopology (Subgroup.zpowers q)] : DiscreteTopology (Subgroup.zpowers q⁻¹) := by
+  rw [Subgroup.zpowers_inv]
+  infer_instance

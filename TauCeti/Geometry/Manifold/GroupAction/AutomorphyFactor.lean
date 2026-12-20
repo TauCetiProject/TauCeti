@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
-public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
+public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Kronecker
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
@@ -15,8 +17,8 @@ import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 # Regularity of changes of frame and cyclic automorphy factors
 
 Changing frame preserves the regularity of an automorphy factor on a smooth group action. On a
-cyclic subgroup `Subgroup.zpowers q`, regularity of an automorphy factor and equivariance of an
-operator family both reduce to checking the generator `q`.
+cyclic subgroup `Subgroup.zpowers q`, regularity reduces to checking the generator `q`.
+The tensor, dual and determinant operations preserve regularity.
 -/
 
 public section
@@ -44,6 +46,35 @@ theorem contMDiff_changeFrame [ContMDiffConstSMul IE n G E]
       fun y ↦ (J.changeFrame u g y).val := fun g ↦
   (((hu.comp (contMDiff_const_smul g)).clm_comp (hJ g)).clm_comp hu.units_inv_pi).congr
     fun y ↦ by simp [AutomorphyFactor.changeFrame_apply, ContinuousLinearMap.mul_def]
+
+/-- Taking tensor products preserves componentwise `C^n` regularity. -/
+theorem contMDiff_tensor {r s : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (hK : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin s → 𝕜) →L[𝕜] Fin s → 𝕜) n fun y ↦ (K g y).val) :
+    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin (r * s) → 𝕜) →L[𝕜] Fin (r * s) → 𝕜) n
+      fun y ↦ (J.tensor K g y).val :=
+  fun g ↦ by simpa only [tensor_val] using (hJ g).clm_kronecker (hK g)
+
+/-- Taking duals preserves componentwise `C^n` regularity. -/
+theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
+    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J.dual g y).val := fun g ↦
+  ((ContinuousLinearMap.piTransposeL 𝕜 (Fin r) (Fin r)).contMDiff.comp (hJ g).units_inv_pi).congr
+    fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
+
+/-- Taking determinants preserves componentwise `C^n` regularity. -/
+theorem contMDiff_det [CompleteSpace 𝕜] {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
+    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) n fun y ↦ (J.det g y).val :=
+  fun g ↦ by
+    simp only [det_val]
+    exact (ContinuousLinearMap.contDiff_det.contMDiff.comp (hJ g)).smul
+      (contMDiff_const (c := ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜)))
+
 
 end Monoid
 

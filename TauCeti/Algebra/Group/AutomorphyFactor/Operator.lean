@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Analysis.Normed.Operator.PiTranspose
-public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import TauCeti.Analysis.Normed.Operator.Units
 public import Mathlib.LinearAlgebra.Determinant
 
 /-!
@@ -21,18 +21,6 @@ public section
 namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-
-/-- Intertwining invertible operators also intertwines their inverses. -/
-theorem _root_.ContinuousLinearMap.comp_units_inv_eq_of_comp_eq {U V : Type*}
-    [NormedAddCommGroup U] [NormedSpace 𝕜 U] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    {u : (U →L[𝕜] U)ˣ} {v : (V →L[𝕜] V)ˣ}
-    {H H' : U →L[𝕜] V} (h : H'.comp u.val = v.val.comp H) :
-    H.comp u⁻¹.val = v⁻¹.val.comp H' := by
-  have hu : u.val.comp u⁻¹.val = ContinuousLinearMap.id 𝕜 _ := Units.mul_inv u
-  have hv : v⁻¹.val.comp v.val = ContinuousLinearMap.id 𝕜 _ := Units.inv_mul v
-  rw [← ContinuousLinearMap.id_comp (H.comp _), ← hv, ContinuousLinearMap.comp_assoc,
-    ← ContinuousLinearMap.comp_assoc v.val, ← h, ContinuousLinearMap.comp_assoc, hu,
-    ContinuousLinearMap.comp_id]
 
 section ZPowers
 
@@ -109,7 +97,7 @@ noncomputable def dual [CompleteSpace 𝕜] {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) (g : G) (y : E) :
     (J.dual g y).val = (J g y)⁻¹.val.piTranspose := by
   rw [dual, map_apply, MonoidHom.coe_toHomUnits]
-  rfl
+  simp [dualHom]
 
 private noncomputable def detHom {r : ℕ} :
     ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →* ((Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) :=
@@ -127,6 +115,6 @@ noncomputable def det {r : ℕ}
     (J.det g y).val = LinearMap.det ((J g y).val : (Fin r → 𝕜) →ₗ[𝕜] Fin r → 𝕜) •
       ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜) := by
   rw [det, map_apply, Units.coe_map]
-  rfl
+  simp [detHom, Algebra.algebraMap_eq_smul_one, ContinuousLinearMap.one_def]
 
 end TauCeti.AutomorphicBundles.AutomorphyFactor

@@ -5,24 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
-public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+public import TauCeti.Geometry.Manifold.GroupAction.AutomorphyFactor
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Picard
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Dual
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.ExteriorPower
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Tensor
-import TauCeti.Geometry.Manifold.ContMDiff.Kronecker
-import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
 /-!
 # Operations for automorphy bundles
 
-For a `C^n` quotient covering `p : E → X` with deck group `G`, this file develops:
-
-* factor operations `tensor`, `dual`, and `det` on
-  `AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ` and their preservation of `C^n` regularity;
-* canonical `C^n` bundle isomorphisms identifying the tensor product, dual, and determinant of
-  automorphy bundles with the automorphy bundles of those factors.
+For a `C^n` quotient covering `p : E → X` with deck group `G`, this file constructs
+canonical `C^n` bundle isomorphisms identifying the tensor product, dual, and determinant of
+automorphy bundles with the bundles of the corresponding factors.
 -/
 
 public section
@@ -31,47 +25,6 @@ open Bundle CategoryTheory Set Topology
 open TauCeti (ContMDiffFiniteRankBundleCore FiniteRankBundleCore)
 open TauCeti.AutomorphicBundles (AutomorphyFactor)
 open scoped Manifold ContDiff MonoidalCategory
-
-namespace TauCeti.AutomorphicBundles.AutomorphyFactor
-
-variable {G E 𝕜 : Type*} [Monoid G] [MulAction G E] [NontriviallyNormedField 𝕜]
-
-section Regularity
-
-variable {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜 EE] {HE : Type*} [TopologicalSpace HE]
-  {IE : ModelWithCorners 𝕜 EE HE} [TopologicalSpace E] [ChartedSpace HE E] {n : ℕ∞ω}
-
-/-- Taking tensor products preserves componentwise `C^n` regularity. -/
-theorem contMDiff_tensor {r s : ℕ}
-    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
-    (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ)
-    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
-    (hK : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin s → 𝕜) →L[𝕜] Fin s → 𝕜) n fun y ↦ (K g y).val) :
-    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin (r * s) → 𝕜) →L[𝕜] Fin (r * s) → 𝕜) n
-      fun y ↦ (J.tensor K g y).val :=
-  fun g ↦ by simpa only [tensor_val] using (hJ g).clm_kronecker (hK g)
-
-/-- Taking duals preserves componentwise `C^n` regularity. -/
-theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
-    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
-    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
-    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J.dual g y).val := fun g ↦
-  ((ContinuousLinearMap.piTransposeL 𝕜 (Fin r) (Fin r)).contMDiff.comp (hJ g).units_inv_pi).congr
-    fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
-
-/-- Taking determinants preserves componentwise `C^n` regularity. -/
-theorem contMDiff_det [CompleteSpace 𝕜] {r : ℕ}
-    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
-    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
-    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) n fun y ↦ (J.det g y).val :=
-  fun g ↦ by
-    simp only [det_val]
-    exact (ContinuousLinearMap.contDiff_det.contMDiff.comp (hJ g)).smul
-      (contMDiff_const (c := ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜)))
-
-end Regularity
-
-end TauCeti.AutomorphicBundles.AutomorphyFactor
 
 namespace IsQuotientCoveringMap
 
@@ -111,7 +64,9 @@ noncomputable def automorphyContMDiffCoreTensorIso {r s : ℕ}
       fun i j x _ _ ↦
         FiniteRankBundleCore.rankCongr_comp_eq_comp_rankCongr_of_heq _ _ _ (by
         simp only [A, toCore_automorphyContMDiffCore, FiniteRankBundleCore.coordChange_tensorObj,
-          hp.automorphyFiniteRankCore_coordChange, AutomorphyFactor.tensor_val]; rfl)
+          hp.automorphyFiniteRankCore_coordChange, AutomorphyFactor.tensor_val]
+        -- The two ranks reduce to the same product inside the heterogeneous equality.
+        rfl)
 
 /-- The dual of a `C^n` automorphy bundle is canonically isomorphic to the automorphy bundle of the
 contragredient factor. -/
@@ -138,7 +93,9 @@ noncomputable def automorphyContMDiffCoreDualIso [CompleteSpace 𝕜] {r : ℕ}
         simp only [A, toCore_automorphyContMDiffCore, FiniteRankBundleCore.coordChange_dual,
           hp.automorphyFiniteRankCore_coordChange, AutomorphyFactor.dual_val]
         rw [hp.deckChange_symm (e i) (e j) x, ← hp.deckChange_smul_localInverseAt ⟨hi, hj⟩,
-          J.map_inv_smul]; rfl)
+          J.map_inv_smul]
+        -- The dual and the original core have definitionally equal rank.
+        rfl)
 
 /-- The determinant line of a `C^n` automorphy bundle is canonically isomorphic to the automorphy
 bundle of the determinant factor. -/
