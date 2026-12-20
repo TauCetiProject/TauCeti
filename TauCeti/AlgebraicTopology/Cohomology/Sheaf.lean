@@ -44,19 +44,19 @@ noncomputable section
 
 open CategoryTheory TopologicalSpace Opposite
 
-universe u v
+universe u v w r
 
 namespace TopCat
 
-variable {C : Type v} [Category.{u} C] [Limits.HasCoproducts.{u} C]
-  (X : TopCat.{u}) (R : C) (k : Type u) [Ring k]
+variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C]
+  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k]
 
 section Preadditive
 
 variable [Preadditive C] [Linear k C] (M : C)
 
 /-- The complex of presheaves on `X` whose sections are singular cochains on each open. -/
-def singularCochainPresheafComplex : CochainComplex (X.Presheaf (ModuleCat.{u} k)) ℕ :=
+def singularCochainPresheafComplex : CochainComplex (X.Presheaf (ModuleCat.{w} k)) ℕ :=
   ((Opens.toTopCat X).op ⋙ ((AlgebraicTopology.singularChainComplexFunctor C).obj R).op ⋙
     TauCeti.ChainComplex.linearYonedaFunctor k M).asHomologicalComplex
 
@@ -94,9 +94,13 @@ theorem singularCochainPresheafComplex_X_map_apply {U V : Opens X} (i : U ⟶ V)
       (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map i)) R).f n ≫
         (X.singularCochainPresheafSectionEquiv R k M V n) g := (rfl)
 
+section Sheafification
+
+variable [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
+
 /-- The degreewise sheafification of the singular cochain presheaf complex. -/
-def singularCochainSheafComplex : CochainComplex (X.Sheaf (ModuleCat.{u} k)) ℕ :=
-  ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k)).mapHomologicalComplex
+def singularCochainSheafComplex : CochainComplex (X.Sheaf (ModuleCat.{w} k)) ℕ :=
+  ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
     (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M)
 
 /-- The term of the sheaf complex in degree `n` is the sheafification of the corresponding
@@ -104,7 +108,7 @@ presheaf. -/
 @[simp]
 theorem singularCochainSheafComplex_X (n : ℕ) :
     (X.singularCochainSheafComplex R k M).X n =
-      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k)).obj
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).obj
         ((X.singularCochainPresheafComplex R k M).X n) := (rfl)
 
 /-- The differential of the sheaf complex is the sheafification of the presheaf differential. -/
@@ -112,16 +116,16 @@ theorem singularCochainSheafComplex_X (n : ℕ) :
 theorem singularCochainSheafComplex_d (i j : ℕ) :
     (X.singularCochainSheafComplex R k M).d i j =
       eqToHom (X.singularCochainSheafComplex_X R k M i) ≫
-        (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k)).map
+        (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
           ((X.singularCochainPresheafComplex R k M).d i j) ≫
         eqToHom (X.singularCochainSheafComplex_X R k M j).symm := (rfl)
 
 /-- The canonical map sending a cochain to the section of the sheaf represented by its germs. -/
 def singularCochainSheafificationUnit :
     X.singularCochainPresheafComplex R k M ⟶
-      ((sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k)).mapHomologicalComplex
+      ((sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
         (ComplexShape.up ℕ)).obj (X.singularCochainSheafComplex R k M) :=
-  ((sheafificationAdjunction (Opens.grothendieckTopology X) (ModuleCat.{u} k)).mapHomologicalComplex
+  ((sheafificationAdjunction (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
     (ComplexShape.up ℕ)).unit.app _
 
 /-- In each degree the canonical map is the usual sheafification unit. -/
@@ -134,6 +138,8 @@ theorem singularCochainSheafificationUnit_f (n : ℕ) :
           rfl) := by
   rw [singularCochainSheafificationUnit, Adjunction.mapHomologicalComplex_unit_app_f]
   rfl
+
+end Sheafification
 
 /-- A raw singular cochain on a smaller open extends to the larger open in each degree. -/
 theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
