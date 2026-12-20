@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Extreme
+public import TauCeti.GroupTheory.PositiveDefinite.PositiveType
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
@@ -18,15 +18,14 @@ import TauCeti.RepresentationTheory.Continuous.WithLpProd
 /-!
 # Pure positive-definite functions and irreducible unitary representations
 
-For a topological group `G`, `TauCeti.positiveTypeOne 𝕜 G` is the convex set `P₁(G)` of continuous
-functions `φ : G → 𝕜` of positive type (the kernel `(g, h) ↦ φ (g⁻¹ * h)` is positive
-semidefinite) normalized by `φ 1 = 1`, and `TauCeti.positiveTypeLeOne 𝕜 G` is the convex set
-`P≤1(G)` of those with `re (φ 1) ≤ 1`. The extreme points of `P₁(G)`, for real convex
-combinations, are the *pure* functions of positive type. They are exactly the coefficients of
-irreducible representations: a normalized continuous function of positive type is an extreme point
-of `P₁(G)` if and only if its GNS representation is topologically irreducible
-(`Matrix.PosSemidef.mem_extremePoints_positiveTypeOne_iff`). The extreme points of `P≤1(G)` are
-`0` and those of `P₁(G)` (`TauCeti.extremePoints_positiveTypeLeOne`).
+For a topological group `G`, the extreme points of the convex set `P₁(G)` of normalized continuous
+functions of positive type (`TauCeti.positiveTypeOne`), for real convex combinations, are the
+*pure* functions of positive type. They are exactly the coefficients of irreducible
+representations: a normalized continuous function of positive type is an extreme point of `P₁(G)`
+if and only if its GNS representation is topologically irreducible
+(`Matrix.PosSemidef.mem_extremePoints_positiveTypeOne_iff`). By
+`TauCeti.extremePoints_positiveTypeOne_subset_extremePoints_positiveTypeLeOne`, such coefficients
+are also extreme in `P≤1(G)`.
 
 The two directions of the characterization are proved for arbitrary unitary representations.
 
@@ -49,10 +48,6 @@ The two directions of the characterization are proved for arbitrary unitary repr
 
 ## Main declarations
 
-* `TauCeti.positiveTypeOne` and `TauCeti.positiveTypeLeOne`: the sets `P₁(G)` and `P≤1(G)`, with
-  `TauCeti.convex_positiveTypeOne` and `TauCeti.convex_positiveTypeLeOne`.
-* `TauCeti.extremePoints_positiveTypeLeOne`: the extreme points of `P≤1(G)` are `0` and the
-  extreme points of `P₁(G)`.
 * `ContRepresentation.IsUnitary.inner_map_mem_positiveTypeOne`: coefficients of unit vectors of
   unitary representations lie in `P₁(G)` when they are continuous.
 * `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_mem_extremePoints`: a unitary
@@ -66,159 +61,13 @@ The two directions of the characterization are proved for arbitrary unitary repr
 
 ## References
 
-* B. Bekka, P. de la Harpe and A. Valette, *Kazhdan's Property (T)*, Appendix C.5, Theorems C.5.2
-  and C.5.5.
+* B. Bekka, P. de la Harpe and A. Valette, *Kazhdan's Property (T)*, Appendix C.5, Theorem C.5.2.
 -/
 
 public section
 
 open InnerProductSpace
 open scoped ComplexOrder
-
-namespace TauCeti
-
-variable {𝕜 G : Type*} [RCLike 𝕜] [Group G]
-
-/-- Nonnegative real multiples of functions of positive type are of positive type. -/
-private theorem posSemidef_inv_mul_smul {φ : G → 𝕜}
-    (hφ : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef) {a : ℝ} (ha : 0 ≤ a) :
-    (Matrix.of fun g h : G ↦ (a • φ) (g⁻¹ * h)).PosSemidef := by
-  convert hφ.smul ha using 1
-  ext
-  simp
-
-/-- Sums of functions of positive type are of positive type. -/
-private theorem posSemidef_inv_mul_add {φ ψ : G → 𝕜}
-    (hφ : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
-    (hψ : (Matrix.of fun g h : G ↦ ψ (g⁻¹ * h)).PosSemidef) :
-    (Matrix.of fun g h : G ↦ (φ + ψ) (g⁻¹ * h)).PosSemidef := by
-  convert hφ.add hψ using 1
-  ext
-  simp
-
-/-- The value at `1` of a function of positive type is a nonnegative real number, and the function
-vanishes when this value does. -/
-private theorem re_apply_one_nonneg_and {φ : G → 𝕜}
-    (hp : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef) :
-    0 ≤ RCLike.re (φ 1) ∧ φ 1 = (RCLike.re (φ 1) : 𝕜) ∧ (RCLike.re (φ 1) = 0 → φ = 0) := by
-  have h0 : 0 ≤ φ 1 := by simpa using hp.diag_nonneg (i := 1)
-  obtain ⟨hre, him⟩ := RCLike.nonneg_iff.1 h0
-  have h1 : φ 1 = (RCLike.re (φ 1) : 𝕜) := RCLike.ext (by simp) (by simp [him])
-  refine ⟨hre, h1, fun hz ↦ funext fun g ↦ ?_⟩
-  have h10 : φ 1 = 0 := by rw [h1, hz, RCLike.ofReal_zero]
-  simpa using hp.eq_zero_of_apply_self_eq_zero_left (a := 1) (b := g) (by simpa using h10)
-
-/-- The real part of `(a • φ) 1` for a real scalar `a`. -/
-private theorem re_smul_apply_one (φ : G → 𝕜) (a : ℝ) :
-    RCLike.re ((a • φ) 1) = a * RCLike.re (φ 1) := by
-  simp [RCLike.smul_re]
-
-variable [TopologicalSpace G]
-
-variable (𝕜 G) in
-/-- The set `P₁(G)` of continuous functions `φ : G → 𝕜` of positive type normalized by `φ 1 = 1`:
-the kernel `(g, h) ↦ φ (g⁻¹ * h)` is positive semidefinite. -/
-def positiveTypeOne : Set (G → 𝕜) :=
-  {φ | Continuous φ ∧ (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef ∧ φ 1 = 1}
-
-/-- Membership in `P₁(G)`. -/
-@[simp]
-theorem mem_positiveTypeOne {φ : G → 𝕜} :
-    φ ∈ positiveTypeOne 𝕜 G ↔
-      Continuous φ ∧ (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef ∧ φ 1 = 1 :=
-  Iff.rfl
-
-/-- `P₁(G)` is convex. -/
-theorem convex_positiveTypeOne : Convex ℝ (positiveTypeOne 𝕜 G) := by
-  rintro φ ⟨hc, hp, h1⟩ ψ ⟨hc', hp', h1'⟩ a b ha hb hab
-  refine ⟨(hc.const_smul a).add (hc'.const_smul b),
-    posSemidef_inv_mul_add (posSemidef_inv_mul_smul hp ha) (posSemidef_inv_mul_smul hp' hb), ?_⟩
-  simp [h1, h1', ← add_smul, hab]
-
-variable (𝕜 G) in
-/-- The set `P≤1(G)` of continuous functions `φ : G → 𝕜` of positive type with
-`re (φ 1) ≤ 1`. -/
-def positiveTypeLeOne : Set (G → 𝕜) :=
-  {φ | Continuous φ ∧ (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef ∧ RCLike.re (φ 1) ≤ 1}
-
-/-- Membership in `P≤1(G)`. -/
-@[simp]
-theorem mem_positiveTypeLeOne {φ : G → 𝕜} :
-    φ ∈ positiveTypeLeOne 𝕜 G ↔
-      Continuous φ ∧ (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef ∧ RCLike.re (φ 1) ≤ 1 :=
-  Iff.rfl
-
-/-- `P≤1(G)` is convex. -/
-theorem convex_positiveTypeLeOne : Convex ℝ (positiveTypeLeOne 𝕜 G) := by
-  rintro φ ⟨hc, hp, h1⟩ ψ ⟨hc', hp', h1'⟩ a b ha hb hab
-  refine ⟨(hc.const_smul a).add (hc'.const_smul b),
-    posSemidef_inv_mul_add (posSemidef_inv_mul_smul hp ha) (posSemidef_inv_mul_smul hp' hb), ?_⟩
-  rw [Pi.add_apply, map_add, re_smul_apply_one, re_smul_apply_one]
-  nlinarith
-
-/-- `P₁(G)` is contained in `P≤1(G)`. -/
-theorem positiveTypeOne_subset_positiveTypeLeOne : positiveTypeOne 𝕜 G ⊆ positiveTypeLeOne 𝕜 G :=
-  fun _ ⟨hc, hp, h1⟩ ↦ ⟨hc, hp, by simp [h1]⟩
-
-/-- The zero function lies in `P≤1(G)`. -/
-theorem zero_mem_positiveTypeLeOne : (0 : G → 𝕜) ∈ positiveTypeLeOne 𝕜 G :=
-  ⟨continuous_const, Matrix.PosSemidef.zero, by simp⟩
-
-/-- `0` is an extreme point of `P≤1(G)`. -/
-theorem zero_mem_extremePoints_positiveTypeLeOne :
-    (0 : G → 𝕜) ∈ Set.extremePoints ℝ (positiveTypeLeOne 𝕜 G) := by
-  refine mem_extremePoints_iff_left.2 ⟨zero_mem_positiveTypeLeOne, ?_⟩
-  rintro φ₁ ⟨-, hp₁, -⟩ φ₂ ⟨-, hp₂, -⟩ ⟨a, b, ha, hb, -, hab⟩
-  have h := congrArg (fun ψ : G → 𝕜 ↦ RCLike.re (ψ 1)) hab
-  simp only [Pi.add_apply, map_add, re_smul_apply_one, Pi.zero_apply, map_zero] at h
-  have h₁ := (re_apply_one_nonneg_and hp₁).1
-  have h₂ := (re_apply_one_nonneg_and hp₂).1
-  exact (re_apply_one_nonneg_and hp₁).2.2 (by nlinarith)
-
-/-- The extreme points of `P₁(G)` are extreme points of `P≤1(G)`. -/
-theorem extremePoints_positiveTypeOne_subset_extremePoints_positiveTypeLeOne :
-    Set.extremePoints ℝ (positiveTypeOne 𝕜 G) ⊆ Set.extremePoints ℝ (positiveTypeLeOne 𝕜 G) := by
-  intro φ hφ
-  obtain ⟨⟨hc, hp, h1⟩, hext⟩ := mem_extremePoints_iff_left.1 hφ
-  refine mem_extremePoints_iff_left.2 ⟨positiveTypeOne_subset_positiveTypeLeOne ⟨hc, hp, h1⟩, ?_⟩
-  rintro φ₁ ⟨hc₁, hp₁, hle₁⟩ φ₂ ⟨hc₂, hp₂, hle₂⟩ ⟨a, b, ha, hb, hab1, hab⟩
-  -- Both endpoints have value `1` at `1`, so they lie in `P₁(G)`.
-  have h := congrArg (fun ψ : G → 𝕜 ↦ RCLike.re (ψ 1)) hab
-  simp only [Pi.add_apply, map_add, re_smul_apply_one, h1, RCLike.one_re] at h
-  have hone {ψ : G → 𝕜} (hp : (Matrix.of fun g h : G ↦ ψ (g⁻¹ * h)).PosSemidef)
-      (hψ : RCLike.re (ψ 1) = 1) : ψ 1 = 1 := by
-    rw [(re_apply_one_nonneg_and hp).2.1, hψ, RCLike.ofReal_one]
-  exact hext _ ⟨hc₁, hp₁, hone hp₁ (by nlinarith)⟩ _ ⟨hc₂, hp₂, hone hp₂ (by nlinarith)⟩
-    ⟨a, b, ha, hb, hab1, hab⟩
-
-/-- **Extreme points of `P≤1(G)`.** The extreme points of `P≤1(G)` are `0` and the extreme
-points of `P₁(G)`. -/
-theorem extremePoints_positiveTypeLeOne :
-    Set.extremePoints ℝ (positiveTypeLeOne 𝕜 G) =
-      insert 0 (Set.extremePoints ℝ (positiveTypeOne 𝕜 G)) := by
-  refine subset_antisymm (fun φ hφ ↦ ?_) (Set.insert_subset zero_mem_extremePoints_positiveTypeLeOne
-    extremePoints_positiveTypeOne_subset_extremePoints_positiveTypeLeOne)
-  obtain ⟨⟨hc, hp, hle⟩, hext⟩ := mem_extremePoints_iff_left.1 hφ
-  obtain ⟨hnn, h1, hzero⟩ := re_apply_one_nonneg_and hp
-  rcases hnn.eq_or_lt with h | hpos
-  · exact .inl (hzero h.symm)
-  -- If `0 < r = re (φ 1) < 1`, then `φ` lies strictly between `r⁻¹ • φ` and `0`.
-  have hr : RCLike.re (φ 1) = 1 := by
-    by_contra hne
-    have hlt : RCLike.re (φ 1) < 1 := lt_of_le_of_ne hle hne
-    have hmem : (RCLike.re (φ 1))⁻¹ • φ ∈ positiveTypeLeOne 𝕜 G :=
-      ⟨hc.const_smul _, posSemidef_inv_mul_smul hp (inv_nonneg.2 hnn),
-        by rw [re_smul_apply_one, inv_mul_cancel₀ hpos.ne']⟩
-    have := hext _ hmem 0 zero_mem_positiveTypeLeOne
-      ⟨RCLike.re (φ 1), 1 - RCLike.re (φ 1), hpos, by linarith, by ring,
-        by simp [smul_smul, hpos.ne']⟩
-    have := congrArg (fun ψ : G → 𝕜 ↦ RCLike.re (ψ 1)) this
-    simp only [re_smul_apply_one] at this
-    exact hne (by rw [← this, inv_mul_cancel₀ hpos.ne'])
-  refine .inr (inter_extremePoints_subset_extremePoints_of_subset
-    positiveTypeOne_subset_positiveTypeLeOne ⟨⟨hc, hp, by rw [h1, hr, RCLike.ofReal_one]⟩, hφ⟩)
-
-end TauCeti
 
 namespace ContRepresentation
 
@@ -246,37 +95,6 @@ theorem inner_map_mem_positiveTypeOne (hπ : π.IsUnitary) {ξ : V} (hξ : ‖ξ
     (fun g ↦ ⟪ξ, π g ξ⟫_𝕜) ∈ TauCeti.positiveTypeOne 𝕜 G := by
   simpa [hξ] using hπ.smul_inner_map_mem_positiveTypeOne (norm_ne_zero_iff.1 (by simp [hξ])) hcont
 
-omit [TopologicalSpace G] in
-/-- A closed invariant subspace containing a cyclic vector is the whole space. -/
-private theorem eq_top_of_cyclic_mem {ξ : V}
-    (hcyc : (Submodule.span 𝕜 (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤)
-    {W : Submodule 𝕜 V} (hW : IsClosed (W : Set V)) (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W)
-    (hξ : ξ ∈ W) : W = ⊤ := by
-  rw [eq_top_iff, ← hcyc]
-  exact Submodule.topologicalClosure_minimal _
-    (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
-
-omit [TopologicalSpace G] in
-/-- Two vectors with the same inner products against the orbit of a cyclic vector are equal. -/
-private theorem eq_of_forall_inner_map_eq {ξ : V}
-    (hcyc : (Submodule.span 𝕜 (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤) {u v : V}
-    (h : ∀ g, ⟪u, π g ξ⟫_𝕜 = ⟪v, π g ξ⟫_𝕜) : u = v := by
-  refine (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc).eq_of_inner_left 𝕜 fun w hw ↦ ?_
-  induction hw using Submodule.span_induction with
-  | mem _ hw => obtain ⟨g, rfl⟩ := hw; exact h g
-  | zero => simp
-  | add _ _ _ _ hx hy => rw [inner_add_right, inner_add_right, hx, hy]
-  | smul c _ _ hx => rw [inner_smul_right, inner_smul_right, hx]
-
-omit [TopologicalSpace G] in
-/-- For `u ∈ W` and `v ∈ Wᗮ`, with `W` invariant, the coefficient `⟪u, π g (u + v)⟫` only sees
-`u`. -/
-private theorem inner_map_add_of_mem_orthogonal (hπ : π.IsUnitary) {W : Submodule 𝕜 V}
-    (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W) {u v : V} (hu : u ∈ W) (hv : v ∈ Wᗮ) (g : G) :
-    ⟪u, π g (u + v)⟫_𝕜 = ⟪u, π g u⟫_𝕜 := by
-  rw [map_add, inner_add_right,
-    Submodule.inner_right_of_mem_orthogonal hu (hπ.apply_mem_orthogonal hinv g hv), add_zero]
-
 /-- If the coefficient of a cyclic vector `ξ` with continuous orbit is extreme in `P₁(G)`, then
 `ξ` lies in every closed invariant subspace `W` or in its orthogonal complement. -/
 private theorem mem_or_mem_orthogonal_of_mem_extremePoints [CompleteSpace V] (hπ : π.IsUnitary)
@@ -294,12 +112,12 @@ private theorem mem_or_mem_orthogonal_of_mem_extremePoints [CompleteSpace V] (h�
   have h₂ : ξ₂ ∈ Wᗮ := W.sub_starProjection_mem_orthogonal ξ
   have hξ : ξ₁ + ξ₂ = ξ := add_sub_cancel ξ₁ ξ
   have hc₁ (g : G) : ⟪ξ₁, π g ξ⟫_𝕜 = ⟪ξ₁, π g ξ₁⟫_𝕜 := by
-    rw [← hξ, inner_map_add_of_mem_orthogonal hπ hinv h₁ h₂]
+    rw [← hξ, hπ.inner_map_add_of_mem_orthogonal hinv h₁ h₂]
   have hc₂ (g : G) : ⟪ξ₂, π g ξ⟫_𝕜 = ⟪ξ₂, π g ξ₂⟫_𝕜 := by
     rw [← hξ, add_comm,
-      inner_map_add_of_mem_orthogonal hπ hinv' h₂ (W.le_orthogonal_orthogonal h₁)]
+      hπ.inner_map_add_of_mem_orthogonal hinv' h₂ (W.le_orthogonal_orthogonal h₁)]
   have hsplit (g : G) : ⟪ξ, π g ξ⟫_𝕜 = ⟪ξ₁, π g ξ₁⟫_𝕜 + ⟪ξ₂, π g ξ₂⟫_𝕜 := by
-    rw [← hc₁, ← hc₂, ← inner_add_left, hξ]
+    rw [← hπ.inner_add_map_add_of_mem_orthogonal hinv h₁ h₂, hξ]
   rcases eq_or_ne ξ₂ 0 with h | hξ₂
   · exact .inl (by rwa [← sub_eq_zero.1 h] at h₁)
   rcases eq_or_ne ξ₁ 0 with h | hξ₁
@@ -323,10 +141,13 @@ private theorem mem_or_mem_orthogonal_of_mem_extremePoints [CompleteSpace V] (h�
     ⟨_, _, hs, ht, hst, by ext g; simp [smul_smul, hs.ne', ht.ne', hsplit g]⟩
   have hs' : ((‖ξ₁‖ ^ 2 : ℝ) : 𝕜) ≠ 0 := by exact_mod_cast hs.ne'
   -- Since `ξ` is cyclic, `ξ₁ = ‖ξ₁‖ ^ 2 • ξ`, so `ξ ∈ W`.
-  have hmul : ξ₁ = ((‖ξ₁‖ ^ 2 : ℝ) : 𝕜) • ξ := eq_of_forall_inner_map_eq hcyc fun g ↦ by
-    have := congrFun heq g
-    simp only [Pi.smul_apply, ← hc₁, RCLike.real_smul_eq_coe_mul, RCLike.ofReal_inv] at this
-    rw [inner_smul_left, RCLike.conj_ofReal, ← this, ← mul_assoc, mul_inv_cancel₀ hs', one_mul]
+  have hmul : ξ₁ = ((‖ξ₁‖ ^ 2 : ℝ) : 𝕜) • ξ :=
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc).eq_of_inner_left_of_span
+      (Set.forall_mem_range.2 fun g ↦ by
+        have := congrFun heq g
+        simp only [Pi.smul_apply, ← hc₁, RCLike.real_smul_eq_coe_mul, RCLike.ofReal_inv] at this
+        rw [inner_smul_left, RCLike.conj_ofReal, ← this, ← mul_assoc, mul_inv_cancel₀ hs',
+          one_mul])
   rw [hmul] at h₁
   exact .inl ((W.smul_mem_iff hs').1 h₁)
 
