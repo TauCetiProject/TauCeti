@@ -3,8 +3,9 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
+public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Vertex.Graded
 public import TauCeti.Algebra.Vertex.Transport
 
@@ -26,13 +27,7 @@ def transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
     GradedFormalVertexAxioms R W where
   toFormalVertexAxioms := A.toFormalVertexAxioms.transport e
   grading p := (A.grading p).map e.toLinearMap
-  isInternal_grading := by
-    rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
-    refine ⟨?_, ?_⟩
-    · exact (iSupIndep_map_orderIso_iff (Submodule.orderIsoMapComap e)).mpr
-        A.isInternal_grading.submodule_iSupIndep
-    · rw [← Submodule.map_iSup, A.isInternal_grading.submodule_iSup_eq_top]
-      rw [Submodule.map_top, LinearMap.range_eq_top.mpr e.surjective]
+  isInternal_grading := A.isInternal_grading.map_linearEquiv e
   grading_zero := by
     rw [A.grading_zero, Submodule.map_span]
     simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
@@ -55,12 +50,10 @@ def transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
 /-- The graded construction retains its transported formal parent. -/
 @[simp] theorem transport_toFormalVertexAxioms (A : GradedFormalVertexAxioms R V)
     (e : V ≃ₗ[R] W) :
-    (A.transport e).toFormalVertexAxioms = A.toFormalVertexAxioms.transport e := by
-  simp only [transport]
+    (A.transport e).toFormalVertexAxioms = A.toFormalVertexAxioms.transport e := (rfl)
 
 /-- Every homogeneous space is the image of its original space. -/
 @[simp] theorem transport_grading (A : GradedFormalVertexAxioms R V)
     (e : V ≃ₗ[R] W) (p : ℕ) :
-    (A.transport e).grading p = (A.grading p).map e.toLinearMap := by
-  simp only [transport]
+    (A.transport e).grading p = (A.grading p).map e.toLinearMap := (rfl)
 end TauCeti.GradedFormalVertexAxioms

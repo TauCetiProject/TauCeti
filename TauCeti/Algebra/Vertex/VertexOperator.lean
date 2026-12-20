@@ -3,9 +3,12 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import Mathlib.Algebra.Vertex.VertexOperator
+public import TauCeti.RingTheory.LaurentSeries.Lattice
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
 
@@ -293,5 +296,37 @@ theorem eq_of_ncoeff_apply_vacuum_eq
   rw [hc] at e
   simpa only [map_sub, Pi.sub_apply, LinearMap.sub_apply, sub_eq_zero] using e
 
+
+section Transport
+
+variable {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- Conjugate a field by a linear equivalence, preserving all integer modes.
+The existing Hahn-series map preserves the support bound coefficientwise. -/
+def transport (e : V ≃ₗ[R] W) : VertexOperator R V →ₗ[R] VertexOperator R W :=
+  LinearMap.compRight R e.toLinearMap.hahnModuleMap.toLinearMap ∘ₗ
+    LinearMap.lcomp R (HahnModule ℤ R V) e.symm.toLinearMap
+
+/-- Every normalized coefficient is the conjugate endomorphism. -/
+@[simp] theorem ncoeff_transport (e : V ≃ₗ[R] W) (A : VertexOperator R V) (n : ℤ) :
+    (transport e A)[[n]] = e.conjAlgEquiv R (A[[n]]) := by
+  apply LinearMap.ext
+  intro w
+  simp only [ncoeff_apply, HVertexOperator.coeff_apply_apply, transport,
+    LinearMap.comp_apply, LinearMap.compRight_apply, LinearMap.lcomp_apply,
+    LinearEquiv.conjAlgEquiv_apply, LinearEquiv.coe_toLinearMap]
+  exact LinearMap.coeff_hahnModuleMap e.toLinearMap (A (e.symm w)) (-n - 1)
+
+/-- Conjugation preserves the exact locality order for all integer coefficients. -/
+theorem IsLocalOfOrder.transport {A B : VertexOperator R V} {N : ℕ}
+    (h : A.IsLocalOfOrder B N) (e : V ≃ₗ[R] W) :
+    (transport e A).IsLocalOfOrder (transport e B) N := by
+  rw [VertexOperator.isLocalOfOrder_iff]
+  intro m n
+  have hmap := congrArg (e.conjAlgEquiv R) ((VertexOperator.isLocalOfOrder_iff.mp h) m n)
+  simpa only [ncoeff_transport, map_sum, map_nsmul, map_zsmul, map_sub,
+    map_mul, map_zero] using hmap
+
+end Transport
 
 end VertexOperator

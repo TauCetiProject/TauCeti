@@ -3,6 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.VertexOperator
@@ -197,5 +198,18 @@ theorem iterate_derivative (h : A.IsLocalOfOrder B N) (k l : ℕ) :
   exact ((h.iterate_derivative_left k).symm.iterate_derivative_left l).symm
 
 end IsLocalOfOrder
+
+section Transport
+
+variable {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- Field transport commutes with formal differentiation. -/
+@[simp] theorem transport_derivative (e : V ≃ₗ[R] W) (A : VertexOperator R V) :
+    transport e (derivative A) = derivative (transport e A) := by
+  apply ext_ncoeff
+  intro n
+  simp only [ncoeff_transport, ncoeff_derivative, map_zsmul]
+
+end Transport
 
 end VertexOperator

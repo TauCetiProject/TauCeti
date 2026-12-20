@@ -7,6 +7,7 @@ Authors: jcguu95
 module
 public import TauCeti.Algebra.Vertex.Graded.Transport
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
+public import TauCeti.Algebra.DirectSum.Internal
 /-! # Transport of complete bounded-below vertex operator algebras
 
 A linear equivalence transports all integer weight spaces, their finite-dimensionality,
@@ -24,16 +25,13 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
     VertexOperatorAlgebraAxioms K W where
   toFormalVertexAxioms := A.toFormalVertexAxioms.transport e
   grading d := (A.grading d).map e.toLinearMap
-  isInternal_grading := by
-    rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
-    refine ⟨(iSupIndep_map_orderIso_iff (Submodule.orderIsoMapComap e)).mpr
-      A.isInternal_grading.submodule_iSupIndep, ?_⟩
-    rw [← Submodule.map_iSup, A.isInternal_grading.submodule_iSup_eq_top,
-      Submodule.map_top, LinearMap.range_eq_top.mpr e.surjective]
+  isInternal_grading := A.isInternal_grading.map_linearEquiv e
   finiteDimensional_grading d := by
     let := A.finiteDimensional_grading d
     exact (Submodule.equivMapOfInjective e.toLinearMap e.injective (A.grading d)).finiteDimensional
-  vacuum_mem_grading_zero := ⟨A.vacuum, A.vacuum_mem_grading_zero, rfl⟩
+  vacuum_mem_grading_zero :=
+    ⟨A.vacuum, A.vacuum_mem_grading_zero,
+      (FormalVertexAxioms.transport_vacuum A.toFormalVertexAxioms e).symm⟩
   hasWeight_field := by
     intro d v hv
     obtain ⟨a, ha, rfl⟩ := hv
@@ -52,7 +50,7 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
   virasoro m n := by
     have h := congrArg (e.conjAlgEquiv K) (A.virasoro m n)
     simpa only [FormalVertexAxioms.ncoeff_transport_field_apply,
-      FormalVertexAxioms.transport, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      FormalVertexAxioms.transport_field, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       e.symm_apply_apply, VertexOperator.ncoeff_transport, Ring.lie_def,
       map_sub, map_mul, map_add, map_smul, map_one, map_zero, apply_ite] using h
   ncoeff_one_field_conformalVector_apply := by
@@ -64,7 +62,7 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
   field_ncoeff_zero_field_conformalVector_apply v := by
     have h := congrArg (VertexOperator.transport e)
       (A.field_ncoeff_zero_field_conformalVector_apply (e.symm v))
-    simpa only [FormalVertexAxioms.transport, LinearMap.comp_apply,
+    simpa only [FormalVertexAxioms.transport_field, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, VertexOperator.ncoeff_transport,
       LinearEquiv.conjAlgEquiv_apply, e.symm_apply_apply,
       VertexOperator.transport_derivative] using h
@@ -74,20 +72,16 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
 /-- The full transported VOA retains its formal parent. -/
 @[simp] theorem transport_toFormalVertexAxioms (A : VertexOperatorAlgebraAxioms K V)
     (e : V ≃ₗ[K] W) :
-    (A.transport e).toFormalVertexAxioms = A.toFormalVertexAxioms.transport e := by
-  simp only [transport]
+    (A.transport e).toFormalVertexAxioms = A.toFormalVertexAxioms.transport e := (rfl)
 /-- Every signed homogeneous space is the image of its original space. -/
 @[simp] theorem transport_grading (A : VertexOperatorAlgebraAxioms K V)
-    (e : V ≃ₗ[K] W) (d : ℤ) : (A.transport e).grading d = (A.grading d).map e.toLinearMap := by
-  simp only [transport]
+    (e : V ≃ₗ[K] W) (d : ℤ) : (A.transport e).grading d = (A.grading d).map e.toLinearMap := (rfl)
 /-- The transported conformal state is its actual linear image. -/
 @[simp] theorem transport_conformalVector (A : VertexOperatorAlgebraAxioms K V)
-    (e : V ≃ₗ[K] W) : (A.transport e).conformalVector = e A.conformalVector := by
-  simp only [transport]
+    (e : V ≃ₗ[K] W) : (A.transport e).conformalVector = e A.conformalVector := (rfl)
 /-- The normalized central charge is retained without a nontriviality assumption. -/
 @[simp] theorem transport_centralCharge (A : VertexOperatorAlgebraAxioms K V)
-    (e : V ≃ₗ[K] W) : (A.transport e).centralCharge = A.centralCharge := by
-  simp only [transport]
+    (e : V ≃ₗ[K] W) : (A.transport e).centralCharge = A.centralCharge := (rfl)
 
 
 /-- Identity coordinates preserve all signed VOA weights and the normalized charge. -/
@@ -131,8 +125,7 @@ def transport (A : CFTTypeVertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
 @[simp] theorem transport_toVertexOperatorAlgebraAxioms
     (A : CFTTypeVertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
     (A.transport e).toVertexOperatorAlgebraAxioms =
-      A.toVertexOperatorAlgebraAxioms.transport e := by
-  simp only [transport]
+      A.toVertexOperatorAlgebraAxioms.transport e := (rfl)
 
 
 /-- Forgetting conformal data commutes with transport of the entire natural graded structure. -/
