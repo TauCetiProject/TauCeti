@@ -274,7 +274,7 @@ theorem fixedLinearHomEquiv_symm_coe (f : Hom R H M N) :
 
 /-- A comodule morphism lifts through `f` precisely when its invariant vector belongs to
 the image of postcomposition on fixed vectors. -/
-theorem Hom.exists_comp_eq_iff_mem_range_fixedMap {P : Type*} [AddCommMonoid P] [Module R P]
+theorem Hom.mem_range_fixedMap_iff_exists_comp_eq {P : Type*} [AddCommMonoid P] [Module R P]
     [Comodule R H P] (f : Hom R H N P) (c : Hom R H M P) :
     (fixedLinearHomEquiv (R := R) (H := H)).symm c ∈
       Set.range (f.linearHomPostcomp (M := M)).fixedMap ↔ ∃ b : Hom R H M N, f.comp b = c := by
@@ -294,7 +294,7 @@ theorem Hom.exists_rightInverse_of_linearHomPostcomp_fixedMap_surjective
     (f : Hom R H N M)
     (hfixed : Function.Surjective (f.linearHomPostcomp (M := M)).fixedMap) :
     ∃ s : Hom R H M N, f.comp s = Hom.id R H M := by
-  exact (f.exists_comp_eq_iff_mem_range_fixedMap (Hom.id R H M)).mp (hfixed _)
+  exact (f.mem_range_fixedMap_iff_exists_comp_eq (Hom.id R H M)).mp (hfixed _)
 
 end Fixed
 

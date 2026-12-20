@@ -37,7 +37,9 @@ attribute [local instance] Comodule.linearHom
 
 namespace ComoduleCat
 
-variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [HopfAlgebra R H]
+section
+
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [HopfAlgebra R H]
 
 /-- The functor `V ↦ Hom_R(W, V)` on comodules over a Hopf algebra, for a comodule `W`
 that is finite and projective over the base. -/
@@ -52,17 +54,33 @@ noncomputable def linearHomFunctor (W : ComoduleCat.{u, v, w} R H) [Module.Finit
 
 variable (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W] [Module.Projective R W]
 
-/-- The functor `V ↦ Hom_R(W, V)` acts by postcomposition. -/
+/-- The carrier of the internal Hom functor. -/
 @[simp]
+theorem linearHomFunctor_obj (V : ComoduleCat.{u, v, x} R H) :
+    (linearHomFunctor W).obj V = of R H (W →ₗ[R] V) := (rfl)
+
+/-- The bundled morphism induced by postcomposition. -/
+@[simp]
+theorem linearHomFunctor_map {V V' : ComoduleCat.{u, v, x} R H} (f : V ⟶ V') :
+    (linearHomFunctor W).map f =
+      ofHom (R := R) (C := H) (Comodule.Hom.linearHomPostcomp (M := W) f) := (rfl)
+
+/-- The functor `V ↦ Hom_R(W, V)` acts by postcomposition. -/
 theorem linearHomFunctor_map_apply {V V' : ComoduleCat.{u, v, x} R H} (f : V ⟶ V')
     (q : W →ₗ[R] V) :
     (hom R H ((linearHomFunctor W).map f)) q = f.toLinearMap ∘ₗ q :=
   Comodule.Hom.linearHomPostcomp_apply (M := W) f q
 
+end
+
+variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [HopfAlgebra R H]
+
+variable (W : ComoduleCat.{u, v, w} R H) [Module.Finite R W] [Module.Projective R W]
+
 instance : (linearHomFunctor.{u, v, w, x} W).Additive where
   map_add {V V' f g} := by
     ext q
-    simp [LinearMap.add_comp]
+    simp [linearHomFunctor_map_apply, LinearMap.add_comp, -linearHomFunctor_map]
 
 /-- The functor `V ↦ Hom_R(W, V)` is exact if `W` is finite and projective over the base. -/
 theorem shortExact_map_linearHomFunctor [Module.Flat R H]

@@ -26,15 +26,15 @@ example in Donkin's criterion for good filtrations.
 
 ## Main definitions
 
-* `TauCeti.Comodule.Cohomology.extensionClass`: the cohomology class of an extension.
+* `ShortComplex.ShortExact.extensionClass`: the cohomology class of an extension.
 
 ## Main results
 
-* `TauCeti.Comodule.Cohomology.extensionClass_eq_zero_iff`: an extension splits if and only if its
+* `ShortComplex.ShortExact.extensionClass_eq_zero_iff`: an extension splits if and only if its
   class is zero.
-* `TauCeti.Comodule.Cohomology.nonempty_splitting_of_isZero_cohomology`: every extension of `W` by
+* `ShortComplex.ShortExact.nonempty_splitting_of_isZero_cohomology`: every extension of `W` by
   `V` splits if `H¹(H, Hom_R(W, V)) = 0`.
-* `TauCeti.Comodule.Cohomology.exists_comp_eq_of_isZero_cohomology`: in this case morphisms out of
+* `ShortComplex.ShortExact.exists_comp_eq_of_isZero_cohomology`: in this case morphisms out of
   `W` lift along every surjection with kernel `V`.
 * `TauCeti.Comodule.Cohomology.subsingleton_ext_one_of_isZero_cohomology`: in this case
   `Ext¹(W, V) = 0` in the category of comodules.
@@ -51,13 +51,13 @@ open scoped TensorProduct
 
 universe u v w x
 
-namespace TauCeti
+open TauCeti TauCeti.Comodule TauCeti.Comodule.Cohomology
 
 attribute [local instance] Comodule.linearHom
 
-namespace Comodule.Cohomology
+namespace CategoryTheory.ShortComplex.ShortExact
 
-variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [HopfAlgebra R H] [Module.Flat R H]
 variable {S : ShortComplex (ComoduleCat.{u, v, max v w} R H)} (hS : S.ShortExact)
 variable [Module.Finite R S.X₃] [Module.Projective R S.X₃]
 
@@ -66,13 +66,14 @@ projective over the base. It is the image of the identity of `W` under the conne
 `Hom_R(W, W)ᴴ → H¹(H, Hom_R(W, V))`. -/
 noncomputable def extensionClass :
     cohomology.{u, v, max v w} R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₁) 1 :=
-  (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
+  (Cohomology.δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
     ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
       ((fixedLinearHomEquiv (R := R) (H := H) (M := S.X₃) (N := S.X₃)).symm (𝟙 S.X₃)))
 
 /-- The class of an extension is the connecting image of the identity. -/
 theorem extensionClass_def :
-    extensionClass hS = (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
+    extensionClass hS =
+      (Cohomology.δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
       ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
         ((fixedLinearHomEquiv (R := R) (H := H) (M := S.X₃) (N := S.X₃)).symm (𝟙 S.X₃))) :=
   (rfl)
@@ -82,13 +83,13 @@ omit [Module.Finite R S.X₃] [Module.Projective R S.X₃] in
 when the morphism lifts through the surjection. -/
 theorem δ_fixedLinearHomEquiv_symm_eq_zero_iff (W : ComoduleCat.{u, v, max v w} R H)
     [Module.Finite R W] [Module.Projective R W] (c : W ⟶ S.X₃) :
-    (δ (ComoduleCat.shortExact_map_linearHomFunctor W hS) 0 1 rfl).hom
+    (Cohomology.δ (ComoduleCat.shortExact_map_linearHomFunctor W hS) 0 1 rfl).hom
       ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor W).obj S.X₃)).inv.hom
         ((fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c)) = 0 ↔
       ∃ b : W ⟶ S.X₂, b ≫ S.g = c := by
   refine (δ_zero_eq_zero_iff (ComoduleCat.shortExact_map_linearHomFunctor W hS)
     ((fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c)).trans ?_
-  exact Hom.exists_comp_eq_iff_mem_range_fixedMap
+  exact Comodule.Hom.mem_range_fixedMap_iff_exists_comp_eq
     (ComoduleCat.hom R H S.g) (ComoduleCat.hom R H c)
 
 /-- **An extension of comodules splits if and only if its cohomology class is zero.** -/
@@ -117,6 +118,12 @@ theorem exists_comp_eq_of_isZero_cohomology (W : ComoduleCat.{u, v, max v w} R H
   (δ_fixedLinearHomEquiv_symm_eq_zero_iff hS W c).mp
     ((ModuleCat.isZero_iff_subsingleton.mp h).elim _ _)
 
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace TauCeti.Comodule.Cohomology
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [HopfAlgebra R H] [Module.Flat R H]
+
 open Abelian in
 /-- **If `H¹(H, Hom_R(W, V)) = 0`, then `Ext¹(W, V) = 0`** in the category of comodules. -/
 theorem subsingleton_ext_one_of_isZero_cohomology (V W : ComoduleCat.{u, v, max u v w} R H)
@@ -129,9 +136,9 @@ theorem subsingleton_ext_one_of_isZero_cohomology (V W : ComoduleCat.{u, v, max 
   have : Injective (injectiveCokernelSequence V).X₂ :=
     inferInstanceAs (Injective (Injective.under V))
   obtain ⟨c, rfl⟩ := hT.exists_mk₀_comp_extClass_eq α
-  obtain ⟨b, hb⟩ := exists_comp_eq_of_isZero_cohomology.{u, v, max u w} hT W h c
+  obtain ⟨b, hb⟩ :=
+    ShortComplex.ShortExact.exists_comp_eq_of_isZero_cohomology.{u, v, max u w}
+      hT W h c
   exact (hT.mk₀_comp_extClass_eq_zero_iff c).mpr ⟨b, hb⟩
 
-end Comodule.Cohomology
-
-end TauCeti
+end TauCeti.Comodule.Cohomology
