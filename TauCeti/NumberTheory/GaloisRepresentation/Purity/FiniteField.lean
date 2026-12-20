@@ -53,7 +53,8 @@ Frobenius eigenvalues algebraic, nor give them an integer weight:
 * `Representation.isIotaPureOutside_padicCharacter_iotaWeight`: that line is `ι`-pure of the
   `ι`-weight of `u`.
 * `Representation.exists_padicCharacter_not_isPureOutside`: some continuous `ℓ`-adic character of
-  `ℤ̂` is pure of no integer weight, while it is `ι`-pure of a real weight for every `ι`.
+  `ℤ̂`, with Frobenius eigenvalue transcendental over `ℚ`, is pure of no integer weight, while it
+  is `ι`-pure of a real weight for every `ι`.
 * `Representation.isPureOutside_padicCharacter_iff_of_coe_eq_ratCast`,
   `Representation.isIotaPureOutside_padicCharacter_of_coe_eq_ratCast`: the weights of a rational
   Frobenius eigenvalue `r`.
@@ -152,12 +153,13 @@ theorem not_isPureOutside_padicCharacter_of_transcendental {u : ℤ_[ℓ]ˣ}
 unit `u` of `ℤ_ℓ` transcendental over `ℚ`, whose line is pure of no integer weight, while it is
 `ι`-pure of the real weight `2 log_q ‖ι u‖` for every embedding `ι : ℚ_ℓ →+* ℂ`. -/
 theorem exists_padicCharacter_not_isPureOutside (hq : 1 < q) :
-    ∃ u : ℤ_[ℓ]ˣ, (∀ w : ℤ, ¬(ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsPureOutside
-      (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w) ∧
+    ∃ u : ℤ_[ℓ]ˣ, Transcendental ℚ ((u : ℤ_[ℓ]) : ℚ_[ℓ]) ∧
+      (∀ w : ℤ, ¬(ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsPureOutside
+        (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w) ∧
       ∀ ι : ℚ_[ℓ] →+* ℂ, (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside
         ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ (iotaWeight ι q ((u : ℤ_[ℓ]) : ℚ_[ℓ])) :=
   have ⟨u, hu⟩ := Padic.exists_units_transcendental ℓ
-  ⟨u, not_isPureOutside_padicCharacter_of_transcendental hu, fun ι ↦
+  ⟨u, hu, not_isPureOutside_padicCharacter_of_transcendental hu, fun ι ↦
     isIotaPureOutside_padicCharacter_iotaWeight ι u hq⟩
 
 /-! ### Rational Frobenius eigenvalues -/
