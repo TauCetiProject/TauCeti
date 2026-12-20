@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Units.Conjugation
+public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Algebra.Lie.Normalizer
@@ -45,10 +46,44 @@ namespace Subgroup
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
+/-- If all commutators of elements of `H` with `s` lie in `N`, the whole exponential line of
+each eigenvector of conjugation by `s` with eigenvalue other than one lies in `N` whenever
+it lies in `H`. Neither subgroup needs to be closed. -/
+theorem mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul
+    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+    {H N : Subgroup Aˣ} {s : Aˣ} {x : A} {r : ℝ}
+    (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N) (hx : x ∈ H.linearLieAlgebra)
+    (hr : r ≠ 1) (hw : Units.conjLinear ℝ s x = r • x) : x ∈ N.linearLieAlgebra := by
+  rw [mem_linearLieAlgebra_iff]
+  intro t
+  let a := t / (1 - r)
+  have ha : a + -a * r = t := by
+    rw [neg_mul, ← sub_eq_add_neg, ← mul_one_sub, div_mul_cancel₀ t (sub_ne_zero.mpr hr.symm)]
+  have he : s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹ = TauCeti.expUnit ((-a * r) • x) := by
+    rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_units_conj, ← neg_smul,
+      ← Units.inv_eq_val_inv, ← Units.conjLinear_apply ℝ, map_smul, hw, smul_smul]
+  have hm := hc _ (mem_linearLieAlgebra_iff.mp hx a)
+  rwa [mul_assoc, mul_assoc, ← mul_assoc s, he, ← TauCeti.expUnit_add_smul, ha] at hm
+
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
 
 local instance : CompleteSpace A := FiniteDimensional.completeSpace ℝ A
+
+/-- If the commutators of a closed subgroup `H` with `s` lie in `N`, every eigenvector
+in the Lie algebra of `H` for conjugation by `s` with eigenvalue other than one belongs
+to the Lie algebra of `N`. -/
+theorem mem_linearLieSubalgebra_of_commutator_mem_of_conjLinear_eq_smul
+    {s : Aˣ} {r : ℝ} (hH : IsClosed (H : Set Aˣ)) (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N)
+    (hx : x ∈ H.linearLieSubalgebra) (hr : r ≠ 1) (hw : Units.conjLinear ℝ s x = r • x) :
+    x ∈ N.linearLieSubalgebra := by
+  have h := mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul hc
+    ((mem_linearLieSubalgebra_iff hH).mp hx) hr hw
+  rw [mem_linearLieAlgebra_iff] at h
+  rw [mem_linearLieSubalgebra]
+  apply TauCeti.Lie.mem_lieSubalgebraOfSubgroup_of_forall
+  simpa only [map_smul] using
+    (TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff N x).mpr h
 
 /-- Each member of the normalizer induces an automorphism of the linear Lie algebra. -/
 noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set Aˣ)) :
