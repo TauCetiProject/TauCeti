@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Matrix.Countable
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
 
@@ -46,7 +47,6 @@ theorem integral_adeleMatrixQuotientChar_mul_eq_tsum_gramFiber
     (∫ M, (adeleMatrixQuotientChar (j • β) M : ℂ) * F M ∂μ) =
       ∑' X : ↑({X : Matrix ι p E | Xᴴ * V.gram * X = β} : Set _), ∫ a, k X a ∂ν := by
   classical
-  let : Countable (Matrix ι p E) := inferInstanceAs (Countable (ι → p → E))
   let T := fun X : Matrix ι p E ↦ -j • (Xᴴ * V.gram * X)
   have hphase (M) : F M =
       ∫ a, ∑' X, (adeleMatrixQuotientChar (T X) M : ℂ) * k X a ∂ν := by
