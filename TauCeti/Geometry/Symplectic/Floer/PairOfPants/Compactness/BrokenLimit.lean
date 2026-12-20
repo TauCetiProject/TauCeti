@@ -109,6 +109,16 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
+/-- One extraction serves the three ends: if every end `q` has a property `P q` of subsequences
+that holds along a further subsequence of every subsequence, and passes to further subsequences,
+then one subsequence has the properties of all three ends. -/
+private theorem exists_strictMono_forall_puncture {P : Puncture → (ℕ → ℕ) → Prop}
+    (h : ∀ q (ψ : ℕ → ℕ), StrictMono ψ → ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ P q (ψ ∘ ψ'))
+    (hP : ∀ q (ψ ψ' : ℕ → ℕ), StrictMono ψ' → P q ψ → P q (ψ ∘ ψ')) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ q, P q ψ :=
+  (TauCeti.extraction_forall_mem_finset (s := Finset.univ) (fun q _ ↦ h q)
+    fun q _ ↦ hP q).imp fun _ h ↦ ⟨h.1, fun q ↦ h.2 q (Finset.mem_univ q)⟩
+
 /-- **Floer solutions on the pair of pants converge to a chain of levels along each end, along one
 subsequence.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let every `H_q` be
 `C⁴` and of period one, with every one-periodic orbit of the end Hamiltonian `H'_q` of the positive
@@ -211,12 +221,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
     fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
   -- One extraction serves the three ends, since each end has its own further extraction and the
   -- properties of the chain along an end hold along every further subsequence.
-  have hfin {P : Puncture → (ℕ → ℕ) → Prop}
-      (h : ∀ q ψ, StrictMono ψ → ∃ ψ', StrictMono ψ' ∧ P q (ψ ∘ ψ'))
-      (hP : ∀ q ψ ψ', StrictMono ψ' → P q ψ → P q (ψ ∘ ψ')) : ∃ ψ, StrictMono ψ ∧ ∀ q, P q ψ :=
-    (TauCeti.extraction_forall_mem_finset (s := Finset.univ) (fun q _ ↦ h q)
-      fun q _ ↦ hP q).imp fun _ h ↦ ⟨h.1, fun q ↦ h.2 q (Finset.mem_univ q)⟩
-  refine hfin (fun q ψ _ ↦ ?_) fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
+  refine exists_strictMono_forall_puncture (fun q ψ _ ↦ ?_)
+    fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
   -- Along the end `q`, the subsequence `u ∘ ψ` has a chain of levels along a further subsequence.
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlevi, hbase⟩ :=
     hlev q (K := fun k ↦ K (ψ k)) (J := fun k ↦ J (ψ k)) (u := fun k ↦ u (ψ k))
@@ -563,12 +569,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
     fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
   -- One extraction serves the three ends, since each end has its own further extraction and the
   -- properties of the chain along an end hold along every further subsequence.
-  have hfin {P : Puncture → (ℕ → ℕ) → Prop}
-      (h : ∀ q ψ, StrictMono ψ → ∃ ψ', StrictMono ψ' ∧ P q (ψ ∘ ψ'))
-      (hP : ∀ q ψ ψ', StrictMono ψ' → P q ψ → P q (ψ ∘ ψ')) : ∃ ψ, StrictMono ψ ∧ ∀ q, P q ψ :=
-    (TauCeti.extraction_forall_mem_finset (s := Finset.univ) (fun q _ ↦ h q)
-      fun q _ ↦ hP q).imp fun _ h ↦ ⟨h.1, fun q ↦ h.2 q (Finset.mem_univ q)⟩
-  refine hfin (fun q ψ _ ↦ ?_) fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
+  refine exists_strictMono_forall_puncture (fun q ψ _ ↦ ?_)
+    fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
   -- The readings of the end `q` of the subsequence `u ∘ ψ` are Floer half-cylinders of the end
   -- data beyond `max T₀ 2 + 1`, smooth for `s > 0`, with energy at most `E₀` there.
   have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart hω
