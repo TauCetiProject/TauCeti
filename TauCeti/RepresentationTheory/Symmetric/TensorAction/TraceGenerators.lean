@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
+import TauCeti.Algebra.Group.Hom.Conj
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.TraceInvariants
 
 /-!
@@ -63,18 +65,16 @@ theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Alge
   -- The products of the `Y h` are a multiplicative family, indexed by the free monoid.
   refine TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
     (map_mul _) φ (fun g w ↦ ?_) _ (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
-  · have h1 : g.val.map (algebraMap ℚ A) * (g⁻¹).val.map (algebraMap ℚ A) = 1 := by
-      rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
-    have h2 : (g⁻¹).val.map (algebraMap ℚ A) * g.val.map (algebraMap ℚ A) = 1 := by
-      rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
-    rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply]
-    induction w using FreeMonoid.inductionOn with
-    | one => rw [map_one, map_one, mul_one, h2]
-    | of h => rw [FreeMonoid.lift_eval_of, AlgHom.mapMatrix_apply, hφ]
-    | mul v w hv hw =>
-      rw [map_mul, map_mul, hv, hw]
-      simp only [mul_assoc]
-      rw [← mul_assoc (g.val.map _) ((g⁻¹).val.map _), h1, one_mul]
+  · let c := GeneralLinearGroup.map (n := Fin n) (algebraMap ℚ A) g
+    have hc : (c⁻¹).val = (g⁻¹).val.map (algebraMap ℚ A) := by
+      rw [← map_inv]
+      rfl
+    have h : (φ g).mapMatrix.toRingHom.toMonoidHom.comp (FreeMonoid.lift Y) =
+        (FreeMonoid.lift Y).conj c⁻¹ := FreeMonoid.hom_eq fun h ↦ by
+      rw [MonoidHom.conj_inv_apply, hc, MonoidHom.comp_apply, FreeMonoid.lift_eval_of]
+      exact hφ g h
+    have hw := DFunLike.congr_fun h w
+    rwa [MonoidHom.conj_inv_apply, hc] at hw
   · exact Algebra.subset_adjoin ⟨w.toList, congrArg trace (FreeMonoid.lift_apply Y w)⟩
   · rintro _ ⟨h, i, j, rfl⟩
     exact ⟨(.of h, i, j), by simp⟩
@@ -94,9 +94,8 @@ theorem mem_adjoin_trace_of_smul_eq {k A : Type*} [CommRing k] [Algebra ℚ k] [
   let ψ := GeneralLinearGroup.map (n := Fin n) (algebraMap ℚ k)
   refine mem_adjoin_trace_of_map_eq Y (fun g ↦ MulSemiringAction.toAlgHom k A (ψ g))
     (fun g h ↦ ?_) hf fun g ↦ hfix (ψ g)
-  have e (g : GL (Fin n) ℚ) : (ψ g).val.map (algebraMap k A) = g.val.map (algebraMap ℚ A) := by
-    ext i j
-    rw [map_apply, map_apply, GeneralLinearGroup.map_apply, ← IsScalarTower.algebraMap_apply]
+  have e (g : GL (Fin n) ℚ) : (ψ g).val.map (algebraMap k A) = g.val.map (algebraMap ℚ A) :=
+    map_map_algebraMap (IsScalarTower.toAlgHom ℚ k A) g.val
   rw [← e, ← e, map_inv]
   exact hY (ψ g) h
 

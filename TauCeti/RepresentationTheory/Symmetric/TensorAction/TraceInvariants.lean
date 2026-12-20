@@ -10,9 +10,13 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
+import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.LinearAlgebra.Finsupp.Span
+import TauCeti.Algebra.Algebra.Pi
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
@@ -118,28 +122,14 @@ variable {R A H : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra ℚ A]
 /-- The coefficient `c • tr (B * ⨂ l, Y (w l))` of a rational matrix `B`, as a `ℚ`-linear map. The
 scalar `c` gives arbitrary coefficients in `R`. -/
 private def coeffFamily (Y : H → Matrix (Fin n) (Fin n) A) (c : R) (w : Fin d → H) :
-    M →ₗ[ℚ] A where
-  toFun B := c • trace ((algebraMap ℚ A).mapMatrix B * kroneckerPi fun l ↦ Y (w l))
-  map_add' B C := by simp only [map_add, Matrix.add_mul, trace_add, smul_add]
-  map_smul' q B := by
-    have e : (algebraMap ℚ A).mapMatrix (q • B) = q • (algebraMap ℚ A).mapMatrix B := by
-      ext i j
-      exact (map_mul (algebraMap ℚ A) q (B i j)).trans (Algebra.smul_def _ _).symm
-    rw [e, Matrix.smul_mul, trace_smul, RingHom.id_apply, Algebra.smul_def q,
-      Algebra.smul_def q, mul_smul_comm]
+    M →ₗ[ℚ] A :=
+  c • ((traceLinearMap _ ℚ A).comp (LinearMap.mulRight ℚ (kroneckerPi fun l ↦ Y (w l)))).comp
+    (Algebra.linearMap ℚ A).mapMatrix
 
 private theorem coeffFamily_apply (Y : H → Matrix (Fin n) (Fin n) A) (c : R) (w : Fin d → H)
     (B : M) : coeffFamily Y c w B =
       c • trace ((algebraMap ℚ A).mapMatrix B * kroneckerPi fun l ↦ Y (w l)) :=
   rfl
-
-/-- An algebra endomorphism fixes the image of a rational matrix. -/
-private theorem mapMatrix_mapMatrix_algebraMap {m : Type*} [Fintype m] [DecidableEq m]
-    (θ : A →ₐ[R] A) (B : Matrix m m ℚ) :
-    θ.mapMatrix ((algebraMap ℚ A).mapMatrix B) = (algebraMap ℚ A).mapMatrix B := by
-  ext i j
-  exact RingHom.congr_fun (RingHom.ext_rat ((θ : A →+* A).comp (algebraMap ℚ A))
-    (algebraMap ℚ A)) (B i j)
 
 variable (Y : H → Matrix (Fin n) (Fin n) A) (θ : GL (Fin n) ℚ → A →ₐ[R] A)
     (hθ : ∀ g h, (θ g).mapMatrix (Y h) = (algebraMap ℚ A).mapMatrix (g⁻¹).val * Y h *
@@ -149,16 +139,13 @@ include hθ in
 /-- Conjugation of the coefficient matrix corresponds to the endomorphism `θ g`. -/
 private theorem coeff_action (c : R) (w : Fin d → H) (g : GL (Fin n) ℚ) (B : M) :
     coeffFamily Y c w (conjugateTensor g B) = θ g (coeffFamily Y c w B) := by
-  have hK : (θ g).mapMatrix (kroneckerPi fun l ↦ Y (w l)) =
-      kroneckerPi fun l ↦ (θ g).mapMatrix (Y (w l)) := by
-    ext i j
-    simp [kroneckerPi_apply]
-  have htr (Z : Matrix (Fin d → Fin n) (Fin d → Fin n) A) :
-      θ g (trace Z) = trace ((θ g).mapMatrix Z) := by
-    simp [trace]
-  rw [coeffFamily_apply, coeffFamily_apply, map_smul, htr, map_mul, hK,
-    mapMatrix_mapMatrix_algebraMap]
-  simp only [conjugateTensor, hθ, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower,
+  have hB : ((algebraMap ℚ A).mapMatrix B).map (θ g) = (algebraMap ℚ A).mapMatrix B :=
+    map_map_algebraMap (θ g).toRingHom.toRatAlgHom B
+  have hY (h : H) : (Y h).map (θ g) = (algebraMap ℚ A).mapMatrix (g⁻¹).val * Y h *
+      (algebraMap ℚ A).mapMatrix g.val := hθ g h
+  rw [coeffFamily_apply, coeffFamily_apply, map_smul, AddMonoidHom.map_trace (θ g), Matrix.map_mul,
+    map_kroneckerPi, hB]
+  simp only [conjugateTensor, hY, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower,
     kroneckerPi_mul]
   simp only [kroneckerPower_eq_kroneckerPi]
   congr 1
@@ -174,12 +161,12 @@ private theorem entries_mem (f : A)
   let E := Set.range fun t : H × Fin n × Fin n ↦ Y t.1 t.2.1 t.2.2
   have prod (v : A) (hv : v ∈ Submonoid.closure E) :
       ∃ (d : ℕ) (w : Fin d → H) (i j : Fin d → Fin n), v = ∏ l, Y (w l) (i l) (j l) := by
-    induction hv using Submonoid.closure_induction_left with
-    | one => exact ⟨0, Fin.elim0, Fin.elim0, Fin.elim0, by simp⟩
-    | mul_left u hu v _ ih =>
-      obtain ⟨⟨a, i, j⟩, rfl⟩ := hu
-      rcases ih with ⟨d, w, p, q, rfl⟩
-      exact ⟨d + 1, Fin.cons a w, Fin.cons i p, Fin.cons j q, by simp [Fin.prod_univ_succ]⟩
+    rw [← FreeMonoid.mrange_lift] at hv
+    obtain ⟨l, rfl⟩ := hv
+    refine ⟨l.toList.length, fun a ↦ l.toList[a].1, fun a ↦ l.toList[a].2.1,
+      fun a ↦ l.toList[a].2.2, ?_⟩
+    rw [FreeMonoid.lift_apply]
+    exact (Fin.prod_univ_fun_getElem l.toList fun t ↦ Y t.1 t.2.1 t.2.2).symm
   have h : f ∈ Submodule.span R (Submonoid.closure E : Set A) := by
     rw [← Algebra.adjoin_eq_span]
     exact hf
@@ -304,14 +291,13 @@ theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq {k X H : Type*} [Field 
     (S : Subalgebra k (X → k)) (ht : ∀ a, (fun x => (Y a x).trace) ∈ S)
     (f : X → k) (hf : f ∈ Algebra.adjoin k (Set.range fun t : H × Fin n × Fin n =>
       fun x => Y t.1 x t.2.1 t.2.2)) (hfix : ∀ g, f ∘ act g = f) : f ∈ S := by
-  refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq
-    (fun h ↦ Matrix.of fun i j x ↦ Y h x i j) (fun a b ↦ ?_)
-    (fun g ↦ AlgHom.pi fun x ↦ Pi.evalAlgHom k (fun _ ↦ k) (act g x)) (fun g h ↦ ?_) S (fun a ↦ ?_)
-    f hf hfix
+  refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun h ↦ piRingEquiv.symm (Y h))
+    (fun a b ↦ ?_) (fun g ↦ AlgHom.funLeft k (fun _ ↦ k) (act g)) (fun g h ↦ ?_) S (fun a ↦ ?_)
+    f hf fun g ↦ funext fun x ↦ (AlgHom.funLeft_apply _ _ _).trans (congrFun (hfix g) x)
+  · rw [← map_mul]
+    exact congrArg _ (funext (hm a b))
   · ext i j x
-    simp [hm, Matrix.mul_apply, Finset.sum_apply]
-  · ext i j x
-    simp [hy, Matrix.mul_apply, Finset.sum_apply]
+    simpa [Matrix.mul_apply, Finset.sum_apply] using congr_fun₂ (hy g h x) i j
   · convert ht a using 1
     ext x
     simp [trace, Finset.sum_apply]

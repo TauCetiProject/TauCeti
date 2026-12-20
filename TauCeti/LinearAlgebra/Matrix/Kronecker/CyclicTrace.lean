@@ -185,13 +185,11 @@ theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem {H : Type*} [Mul H]
   classical
   -- A nonempty product of members of the family is again a member.
   have word (l : List H) (hl : l ≠ []) : ∃ a, (l.map Y).prod = Y a := by
-    induction l with
-    | nil => exact absurd rfl hl
-    | cons h t ih =>
-      rcases eq_or_ne t [] with rfl | ht'
-      · exact ⟨h, by simp⟩
-      · obtain ⟨a, ha⟩ := ih ht'
-        exact ⟨h * a, by rw [List.map_cons, List.prod_cons, ha, hm]⟩
+    refine List.prod_induction_nonempty (fun M ↦ ∃ a, M = Y a) ?_ (by simpa using hl) fun M hM ↦ ?_
+    · rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
+      exact ⟨a * b, (hm a b).symm⟩
+    · obtain ⟨a, -, rfl⟩ := List.mem_map.1 hM
+      exact ⟨a, rfl⟩
   -- The trace is a product over the orbits of `σ` of traces of products along each orbit.
   rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi]
   refine Subalgebra.prod_mem S fun ω _ ↦ ?_
