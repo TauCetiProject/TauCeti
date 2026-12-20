@@ -197,10 +197,8 @@ theorem exists_compatible_forall_isComplexLinearMap_fundamentalLinearMap [Finite
   -- The action as a continuous representation of `G` by continuous linear maps.
   have : ContinuousSMul G V := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) 1
   let π := (ContinuousRep.ofDistribMulAction G ℝ V).toContRepresentation
-  have hπ : Continuous π := continuous_clm_apply.2 fun v ↦ by
-    simp only [π, ContinuousRep.toContRepresentation_apply, ContinuousRep.ofDistribMulAction_apply]
-    fun_prop
-  obtain ⟨J, hJ, hπJ⟩ := exists_compatible_forall_isComplexLinearMap ω π hπ
+  obtain ⟨J, hJ, hπJ⟩ := exists_compatible_forall_isComplexLinearMap ω π
+    (ContinuousRep.ofDistribMulAction G ℝ V).continuous_toContRepresentation
     fun g u w ↦ by simpa [π] using hω g u w
   refine ⟨J, hJ, isComplexLinearMap_fundamentalLinearMap fun g v ↦ ?_⟩
   simpa [π] using ((isComplexLinearMap_iff_apply _ _ _).1 (hπJ g) v).symm

@@ -72,12 +72,13 @@ an open subset of `Y`, with `Φ p = [1, 0, 0]`, such that a point `x` with `Φ x
 The general normal form is stated for a splitting `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`, where `𝔮` carries the
 Kirillov form of `ν` and the linear normal form must be compatible with `ν ⁅j m, ζ⁆ = 0`; for a
 commutative group the coadjoint orbit of `ν` is a point, so `𝔮 = 0` and the bracket condition holds
-automatically. The linear normal form `e` is a hypothesis. It comes from the equivariant linear
-normal form at `p`
-(`exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), which gives a linear normal form on
-`(𝔪 × 𝔪*) × (𝔮 × V₀)` with `V₀` the symplectic slice as an algebraic representation of `K`, once
-`V₀` is given as a normed smooth `K`-representation and the zero summand `𝔮` is removed.
+automatically. The linear normal form `e` is a hypothesis here. With the actual symplectic slice
+at `p` as `V`, no such hypothesis remains:
+`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative` and
+`exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap`, in the namespace
+`TauCeti.CotangentBundle` and the module
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Torus`, give this normal form and
+its reading in weight coordinates.
 A compact torus acts properly on every Hausdorff manifold (`TauCeti.properSMul_of_compactSpace`), so
 this includes the local model of a compact torus action, the local model for the convexity and
 classification of torus actions.
@@ -98,7 +99,10 @@ commutative group becomes a slice model of the weight model:
   (`TauCeti.CotangentBundle.localModelMap_eq_add_weightMomentMap`), so that
   `μ_Y [g, a, z] = ν + a ∘ P + μ_{β ∘ R}(z)`, and the stabilizer of `[g, a, z]`, when `K` acts
   trivially on `𝔪*`, is the set of `k ∈ K` with `χⱼ(k) = 1` for every coordinate `zⱼ ≠ 0`
-  (`TauCeti.CotangentBundle.mem_stabilizer_mk_iff_of_isMulCommutative`).
+  (`TauCeti.CotangentBundle.mem_stabilizer_mk_iff_of_isMulCommutative`). On any slice `V`, read
+  through linear symplectic coordinates `L : V → ℂ^ι` intertwining the actions, the fibre map is
+  `f (a, v) = ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`
+  (`TauCeti.CotangentBundle.localModelMap_eq_add_weightMomentMap_of_continuousLinearMap`).
 * **Convexity charts and local cones.** Let `j : 𝔪 → 𝔤` satisfy `P ∘ j = id` and `R ∘ j = 0`, as
   for complements `𝔤 = 𝔨 ⊕ j(𝔪)`. Then the annihilator-type subspace `A = {a ∘ P}` of `𝔤*` meets
   the span of the weights `βⱼ ∘ R` trivially, and the model is the slice model of

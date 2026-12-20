@@ -159,9 +159,7 @@ theorem exists_continuousLinearEquiv_smul_eq_weightRotation {V G : Type*} [Norme
   -- finite-dimensional.
   obtain ⟨n, χ, L, hL, hLρ⟩ := exists_continuousLinearEquiv_weightRotation ω
     (ContinuousRep.ofDistribMulAction G ℝ V).toContRepresentation
-    (continuous_clm_apply.2 fun v ↦ by
-      simp only [ContinuousRep.toContRepresentation_apply, ContinuousRep.ofDistribMulAction_apply]
-      fun_prop)
+    (ContinuousRep.ofDistribMulAction G ℝ V).continuous_toContRepresentation
     (fun g u v ↦ by simpa using hω g u v)
   exact ⟨n, χ, L, hL, fun g v ↦ by simpa using hLρ g v⟩
 

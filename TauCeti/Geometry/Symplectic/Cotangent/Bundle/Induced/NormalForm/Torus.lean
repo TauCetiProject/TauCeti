@@ -130,14 +130,15 @@ theorem exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommu
     -- The general normal form asks for `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}` and a complement `𝔮` of `𝔤_{μ(p)}`;
     -- for commutative `G`, `𝔤_{μ(p)} = 𝔤` and `𝔮 = 0`.
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
+      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
     have h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
         𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule :=
-      h𝔪.sup_eq_top.trans (by rw [lieAnnihilator_eq_top, LieSubalgebra.top_toSubmodule])
+      h𝔪.sup_eq_top.trans h𝔤.symm
     have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
         (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
-          (stabilizer G p).subtype)).toSubmodule := by
-      rw [lieAnnihilator_eq_top, LieSubalgebra.top_toSubmodule]
-      exact isCompl_top_bot
+          (stabilizer G p).subtype)).toSubmodule :=
+      h𝔤 ▸ isCompl_top_bot
     haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
     letI := Lie.strongDualCoadjointAction 𝔪
     haveI := Lie.contMDiffSMul_strongDualCoadjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
@@ -176,7 +177,7 @@ theorem exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommu
               (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮)
               (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange) z : E →ₗ[ℝ] ℝ) ∧
             stabilizer G x = (stabilizer (stabilizer G p) z.2).map (stabilizer G p).subtype := by
-  intro h𝔪' h𝔮
+  intro h𝔤 h𝔪' h𝔮
   have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
   let := Lie.strongDualCoadjointAction 𝔪
   obtain ⟨Φ, hp, hΦp, hΦG, hΦσ, hΦμ⟩ :=
@@ -189,29 +190,21 @@ theorem exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommu
     exact (TauCeti.MulAction.stabilizer_eq_of_injOn Φ Φ.injOn (fun g ↦ (hΦG g x hx).1)
       fun g ↦ (hΦG g x hx).2).symm
 
-omit [IM.Boundaryless] [T2Space M] in
-/-- **The fibre of the local model of a proper torus action in weight coordinates.** In the setting
-of `exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`,
-the stabilizer `K = G_p` is a compact commutative Lie group. There are continuous characters
-`χⱼ : K → S¹` with real weights `βⱼ`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, and linear symplectic coordinates
-`L : V ≃ ℂⁿ` on the symplectic slice `V` at `p`, in which `k ∈ K` acts by `zⱼ ↦ χⱼ(k) zⱼ`, such
-that:
+omit h𝔪 [I.Boundaryless] [IM.Boundaryless] [T2Space M] in
+/-- **The fibre of the local model of a proper torus action in weight coordinates.** Let a
+commutative Lie group `G` act smoothly and properly on a manifold `M`, preserving a nondegenerate
+two-form `σ`, and let `p ∈ M`, as in
+`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`. The stabilizer
+`K = G_p` is a compact commutative Lie group. There are continuous characters `χⱼ : K → S¹` with
+real weights `βⱼ`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, and linear symplectic coordinates `L : V ≃ ℂⁿ` on
+the symplectic slice `V` at `p`, in which `k ∈ K` acts by `zⱼ ↦ χⱼ(k) zⱼ`, such that:
 
-* the fibre map of the local model is the slice model of the weight model,
-  `μ(p) + a ∘ P + μ_V(v) ∘ R = μ(p) + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`;
+* for all `ν`, `P` and `R`, the fibre map of the local model is the slice model of the weight
+  model, `ν + a ∘ P + μ_V(v) ∘ R = ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`; this applies to the
+  moment value `ν = μ(p)` and the slice projections `P` and `R` of the normal form;
 * `k ∈ K` fixes `v ∈ V` exactly when `χⱼ(k) = 1` for every coordinate `(L v)ⱼ ≠ 0`. -/
 theorem exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap :
-    -- The general normal form asks for `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}` and a complement `𝔮` of `𝔤_{μ(p)}`;
-    -- for commutative `G`, `𝔤_{μ(p)} = 𝔤` and `𝔮 = 0`.
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
-    have h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
-        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule :=
-      h𝔪.sup_eq_top.trans (by rw [lieAnnihilator_eq_top, LieSubalgebra.top_toSubmodule])
-    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
-        (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
-          (stabilizer G p).subtype)).toSubmodule := by
-      rw [lieAnnihilator_eq_top, LieSubalgebra.top_toSubmodule]
-      exact isCompl_top_bot
     haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
     ∃ (n : ℕ) (χ : Fin n → stabilizer G p →ₜ* Circle) (β : Fin n → StrongDual ℝ F)
       (L : SymplecticSliceModule I G hσ p ≃L[ℝ]
@@ -221,20 +214,16 @@ theorem exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentM
         L (k • v) = weightRotation (fun j ↦ Complex.arg (χ j k : ℂ)) (L v)) ∧
       (∀ j (ξ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)),
         χ j (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β j ξ)) ∧
-      (∀ a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule),
-        ∀ v : SymplecticSliceModule I G hσ p,
-        localModelMap (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p))
-            (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)
-            (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮)
-            (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange) (a, v) =
-          (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ) +
-            a.comp (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮) +
-            weightMomentMap
-              (fun j ↦ (β j).comp (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange)) (L v)) ∧
+      (∀ (ν : E →L[ℝ] ℝ) (P : E →L[ℝ] modelSubmodule (I := I) 𝔪.toSubmodule)
+        (R : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p))
+        (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
+        (v : SymplecticSliceModule I G hσ p),
+        localModelMap (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p)) ν P R
+            (a, v) =
+          ν + a.comp P + weightMomentMap (fun j ↦ (β j).comp R) (L v)) ∧
       ∀ (v : SymplecticSliceModule I G hσ p) (k : stabilizer G p),
         k ∈ stabilizer (stabilizer G p) v ↔
           ∀ j, ((L v).1 j ≠ 0 ∨ (L v).2 j ≠ 0) → χ j k = 1 := by
-  intro h𝔪' h𝔮
   have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
   -- The stabilizer is a compact commutative topological group acting continuously on `V`.
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
@@ -248,9 +237,9 @@ theorem exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentM
     (G := stabilizer G p) (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p))
     fun k u w ↦ SymplecticSliceModule.symplecticForm_smul_smul (I := I) hσ k u w
   choose β hβ using fun j ↦ (χ j).exists_apply_mulInvariantExp_eq_circleExp (I := 𝓘(ℝ, F))
-  refine ⟨n, χ, β, L, hL, hLχ, hβ, fun a v ↦ ?_, fun v k ↦ ?_⟩
+  refine ⟨n, χ, β, L, hL, hLχ, hβ, fun ν P R a v ↦ ?_, fun v k ↦ ?_⟩
   · exact localModelMap_eq_add_weightMomentMap_of_continuousLinearMap
-      (V := SymplecticSliceModule I G hσ p) _ _ _ L.toContinuousLinearMap hL hLχ hβ (a, v)
+      (V := SymplecticSliceModule I G hσ p) ν P R L.toContinuousLinearMap hL hLχ hβ (a, v)
   · rw [mem_stabilizer_iff, ← L.injective.eq_iff, hLχ, weightRotation_arg_apply_eq_self_iff]
 
 end TauCeti.CotangentBundle
