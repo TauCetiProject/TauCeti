@@ -65,12 +65,14 @@ product modulo the extension of the maximal ideal of `B`. For a scalar represent
 theorem algebraMap_quotient_map_maximalIdeal_surjective :
     Function.Surjective (algebraMap A ((A ⊗[R] B) ⧸
       (maximalIdeal B).map (algebraMap B (A ⊗[R] B)))) := by
-  have h : Function.Surjective (algebraMap R (ResidueField B)) := by
-    rw [IsScalarTower.algebraMap_eq R (ResidueField R), ResidueField.algebraMap_eq]
-    exact hres.comp residue_surjective
+  have h := hres.comp (residue_surjective (R := R))
+  simp only [Function.comp_def, ResidueField.algebraMap_residue] at h
+  simp only [residue_def, Ideal.Quotient.mk_algebraMap] at h
+  unfold ResidueField at h
   let e := tensorQuotientEquiv (R := R) A B A (maximalIdeal B)
-  have hA : Function.Surjective (algebraMap A (A ⊗[R] (B ⧸ maximalIdeal B))) :=
-    includeLeft_surjective A A h
+  have hA : Function.Surjective (algebraMap A (A ⊗[R] (B ⧸ maximalIdeal B))) := by
+    simpa only [Function.Surjective, includeLeft_apply, algebraMap_apply,
+      Algebra.algebraMap_self_apply] using includeLeft_surjective A A h
   have hright : algebraMap B (A ⊗[R] B) = includeRightRingHom :=
     RingHom.ext fun b ↦ by rw [right_algebraMap_apply, includeRightRingHom_apply]
   rw [hright]
@@ -85,8 +87,10 @@ theorem isMaximal_map_maximalIdeal_sup_map_maximalIdeal :
   -- The two algebra maps are the left and right inclusions used in the properness lemma.
   refine (Ideal.isMaximal_or_eq_top_of_surjective_algebraMap_quotient le_sup_left ?_).resolve_right
     (map_maximalIdeal_sup_map_maximalIdeal_ne_top (R := R) (A := A) (B := B))
-  exact (Ideal.Quotient.factor_surjective le_sup_right).comp
-    (algebraMap_quotient_map_maximalIdeal_surjective (A := A) hres)
+  intro x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.factor_surjective le_sup_right x
+  obtain ⟨a, rfl⟩ := algebraMap_quotient_map_maximalIdeal_surjective hres y
+  exact ⟨a, by simp only [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.factor_mk]⟩
 
 include hres in
 /-- An integral local algebra with trivial residue extension stays local after
@@ -126,7 +130,11 @@ theorem algebraMap_residueField_surjective [IsLocalRing (A ⊗[R] B)]
     Function.Surjective (algebraMap (ResidueField A) (ResidueField (A ⊗[R] B))) := by
   apply Function.Surjective.of_comp (g := residue A)
   simp only [Function.comp_def, ResidueField.algebraMap_residue]
-  exact (Ideal.Quotient.factor_surjective (map_maximalIdeal_le (algebraMap B (A ⊗[R] B)))).comp
-    (algebraMap_quotient_map_maximalIdeal_surjective (A := A) hres)
+  simp only [residue_def]
+  unfold ResidueField
+  intro x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.factor_surjective (map_maximalIdeal_le (algebraMap B _)) x
+  obtain ⟨a, rfl⟩ := algebraMap_quotient_map_maximalIdeal_surjective hres y
+  exact ⟨a, by simp only [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.factor_mk]⟩
 
 end Algebra.TensorProduct
