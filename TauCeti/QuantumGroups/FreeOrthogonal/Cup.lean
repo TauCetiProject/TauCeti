@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.CategoryTheory.Dagger.SignedCup
+public import TauCeti.CategoryTheory.Dagger.Standard
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
 
@@ -111,7 +112,7 @@ theorem inner_cupVector_map_left (F : Matrix n n 𝕜)
   rw [LinearEquiv.symm_apply_apply]
   nth_rw 2 [cupVector_def]
   simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
-    toEuclideanLin_single_apply, PiLp.single_apply, mul_ite, mul_one, mul_zero,
+    toEuclideanLin_apply_single_apply, PiLp.single_apply, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [Matrix.trace]
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
@@ -131,7 +132,8 @@ theorem inner_cupVector_map_right (F : Matrix n n 𝕜)
   rw [LinearEquiv.symm_apply_apply]
   nth_rw 2 [cupVector_def]
   simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
-    toEuclideanLin_single_apply, PiLp.single_apply, mul_ite, ite_mul, mul_one, mul_zero, zero_mul,
+    toEuclideanLin_apply_single_apply, PiLp.single_apply, mul_ite, ite_mul, mul_one, mul_zero,
+    zero_mul,
     Finset.sum_ite_irrel, Finset.sum_const_zero]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [Matrix.trace]
@@ -306,5 +308,53 @@ theorem norm_smul_cup_sq_eq_card_iff (F : Matrix n n 𝕜) {c : ℝ}
       ∃ r : 𝕜, ∃ U ∈ Matrix.unitaryGroup n 𝕜, F = r • U := by
   rw [norm_smul_cup_sq, div_eq_iff (abs_ne_zero.2 hc)]
   exact F.sum_norm_sq_eq_card_mul_abs_iff hF
+
+/-- A signed matrix cup is standard exactly when its two Gram operators agree,
+with the transpose forced by the convention used for `Matrix.cupVector`. -/
+theorem isStandard_iff_of_isSignedCup (F : Matrix n n 𝕜) {s : ℤˣ}
+    (hs : IsSignedCup s F.cup)
+    (P : ExactPairing (FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n))
+      (FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)))
+    (hη : @ExactPairing.coevaluation (FDHilbertCat 𝕜) _ _ _ _ P = F.cup) :
+    P.IsStandard ↔ (F.conjTranspose * F).transpose = F * F.conjTranspose := by
+  let X := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)
+  let : ExactPairing X X := P
+  have hε := (IsSignedCup.iff_evaluation_eq hη).mp hs
+  have hrhs (f : X ⟶ X) :
+      dagger (ε_ X X) ≫ X ◁ f ≫ ε_ X X = F.cup ≫ X ◁ f ≫ dagger F.cup := by
+    rw [hε]
+    simp only [dagger_zsmul, dagger_dagger, Preadditive.zsmul_comp,
+      Preadditive.comp_zsmul, smul_smul, Int.units_coe_mul_self, one_smul]
+  have htr (A : Matrix n n 𝕜) :
+      (F.conjTranspose * F * A.transpose).trace =
+        ((F.conjTranspose * F).transpose * A).trace := by
+    rw [← Matrix.trace_transpose, Matrix.transpose_mul, Matrix.transpose_transpose]
+    exact Matrix.trace_mul_comm _ _
+  constructor
+  · intro h
+    apply Matrix.ext_iff_trace_mul_right.mpr
+    intro A
+    let f := (Matrix.toEuclideanLin A).toContinuousLinearMap
+    have hc := (ExactPairing.isStandard_iff P).mp h (ObjectProperty.homMk f)
+    rw [hη, hrhs] at hc
+    have hv := congrArg (fun g : 𝟙_ (FDHilbertCat 𝕜) ⟶ 𝟙_ (FDHilbertCat 𝕜) =>
+      (InducedCategory.Hom.hom g : 𝕜 →L[𝕜] 𝕜) 1) hc
+    rw [cup_whiskerRight_dagger_cup_apply, cup_whiskerLeft_dagger_cup_apply,
+      inner_cupVector_map_left, inner_cupVector_map_right] at hv
+    simpa only [f, LinearMap.coe_toContinuousLinearMap, LinearEquiv.symm_apply_apply,
+      htr] using hv
+  · intro h
+    apply (ExactPairing.isStandard_iff P).mpr
+    intro f
+    rw [hη, hrhs]
+    ext
+    let g := (InducedCategory.Hom.hom f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)
+    have hf : (ObjectProperty.homMk g : X ⟶ X) = f := by
+      ext1
+      rfl
+    have hl := cup_whiskerRight_dagger_cup_apply F g
+    have hr := cup_whiskerLeft_dagger_cup_apply F g
+    rw [hf] at hl hr
+    rw [hl, hr, inner_cupVector_map_left, inner_cupVector_map_right, htr, h]
 
 end Matrix

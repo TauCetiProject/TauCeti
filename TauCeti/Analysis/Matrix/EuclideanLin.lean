@@ -225,7 +225,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq 
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The coordinates of a rectangular matrix operator on a scalar coordinate vector. -/
-@[simp] theorem toEuclideanLin_single_apply (A : Matrix κ ι 𝕜) (i : ι) (k : κ) (a : 𝕜) :
+@[simp] theorem toEuclideanLin_apply_single_apply (A : Matrix κ ι 𝕜) (i : ι) (k : κ) (a : 𝕜) :
     toEuclideanLin A (EuclideanSpace.single i a) k = A k i * a := by
   simp [toEuclideanLin, toLpLin_apply]
   ring
