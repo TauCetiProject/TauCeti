@@ -214,6 +214,7 @@ theorem dgApp_ofDGApp (η : ∀ X, DGHom R 0 (F.obj X) (G.obj X))
 
 /-- With components given by closed morphisms `f X`, the ordinary component of `ofDGApp` is
 `f X`. -/
+@[simp]
 theorem homOf_ofDGApp_dgClosedHom_app
     (f : ∀ X, ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (F.obj X) ⟶
       ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (G.obj X))
