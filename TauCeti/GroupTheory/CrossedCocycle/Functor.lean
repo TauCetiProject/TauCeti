@@ -63,8 +63,10 @@ variable {C : Type u} [Category.{v} C] {Γ : Type w} [Monoid Γ] (P : C ⥤ _roo
   obj X := CrossedCocycle (φ X)
   map f := ↾fun c ↦ c.map (P.map f).hom (hφ f)
   map_id X := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
-    CrossedCocycle.ext fun γ ↦
-      (CrossedCocycle.map_apply _ _ c γ).trans (ConcreteCategory.congr_hom (P.map_id X) (c γ))
+    CrossedCocycle.ext fun γ ↦ by
+      -- As in `map_comp`, the `have` states the goal without the `↾` wrapper.
+      have h : c.map (P.map (𝟙 X)).hom (hφ (𝟙 X)) γ = c γ := by simp
+      exact h
   map_comp {X Y Z} f g := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
     CrossedCocycle.ext fun γ ↦ by
       -- The goal is about `(crossedCocycleFunctor ..).map` applied through the `↾` wrapper. The
