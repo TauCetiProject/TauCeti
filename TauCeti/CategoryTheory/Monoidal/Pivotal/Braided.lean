@@ -96,11 +96,8 @@ theorem _root_.CategoryTheory.Iso.leftPartialTrace_braiding_comp_braiding_congr
     {X X' : C} (eX : X ≅ X') (Y : C) :
     leftPartialTrace ((β_ X' Y).hom ≫ (β_ Y X').hom) =
       leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) := by
-  have h : (β_ X' Y).hom ≫ (β_ Y X').hom =
-      eX.inv ▷ Y ≫ ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ eX.hom ▷ Y := by
-    rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc,
-      ← comp_whiskerRight, eX.inv_hom_id, id_whiskerRight, Category.comp_id]
-  rw [h, leftPartialTrace_conj_whiskerRight]
+  rw [← whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight Y eX.inv_hom_id,
+    leftPartialTrace_conj_whiskerRight]
 
 /-- The left partial trace of the double braiding with the tensor unit is the identity. -/
 theorem leftPartialTrace_braiding_unit_comp_braiding (Y : C) :
@@ -132,14 +129,9 @@ theorem leftPartialTrace_braiding_biprod_comp_braiding [Preadditive C] [Monoidal
     leftPartialTrace ((β_ (X₁ ⊞ X₂) Y).hom ≫ (β_ Y (X₁ ⊞ X₂)).hom) =
       leftPartialTrace ((β_ X₁ Y).hom ≫ (β_ Y X₁).hom) +
         leftPartialTrace ((β_ X₂ Y).hom ≫ (β_ Y X₂).hom) := by
-  rw [leftPartialTrace_biprod]
-  congr 1
-  · congr 1
-    rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc,
-      ← comp_whiskerRight, Limits.biprod.inl_fst, id_whiskerRight, Category.comp_id]
-  · congr 1
-    rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc,
-      ← comp_whiskerRight, Limits.biprod.inr_snd, id_whiskerRight, Category.comp_id]
+  rw [leftPartialTrace_biprod,
+    whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight Y Limits.biprod.inl_fst,
+    whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight Y Limits.biprod.inr_snd]
 
 end PartialTrace
 
