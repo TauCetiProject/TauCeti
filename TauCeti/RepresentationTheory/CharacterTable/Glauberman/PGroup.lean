@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Restriction
-import Mathlib.Algebra.BigOperators.Finprod
+import TauCeti.RepresentationTheory.CharacterTable.Multiplicity
 import Mathlib.GroupTheory.Nilpotent
 import TauCeti.GroupTheory.Solvable.Composition.Series
 
@@ -123,6 +123,20 @@ private theorem glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter
     simp only [f₀, Function.comp_apply, Pi.mul_apply, Pi.intCast_apply]
     linear_combination hx₀ + ((ε₀ : ℤ) : k) * hx₁
 
+/-- The restriction of a Glauberman lift is afforded by a finite-dimensional representation. -/
+private theorem exists_restrict_glaubermanLift_character
+    [Group.IsNilpotent S] (hcop : (Nat.card Γ).Coprime (Nat.card S))
+    {θ : FixedPoints.subgroup S Γ → k}
+    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
+    ∃ R : FDRep k (FixedPoints.subgroup S Γ),
+      R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
+  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
+    (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
+  refine ⟨(FixedPoints.subgroup S Γ).resFDRep V, ?_⟩
+  funext x
+  simpa only [Subgroup.resFDRep, FDRep.character_actionRes, Function.comp_apply,
+    Subgroup.subtype_apply] using congrFun hV (x : Γ)
+
 /-- **Glauberman's restriction formula for a `p`-group** (Glauberman 1968, Theorem 4 (a)).
 For any composition series of a finite `p`-group acting coprimely, the restriction of its
 Glauberman lift differs from a signed copy of the input irreducible character by `p` times
@@ -138,12 +152,7 @@ theorem glaubermanLift_exists_sub_smul_eq_nsmul_character
   obtain ⟨ε, f, hf, h⟩ :=
     s.glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter hS hcop hθ 0
   rw [glaubermanStage_zero] at h
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
-    (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
-  let R := FDRep.of (V.ρ.comp (FixedPoints.subgroup S Γ).subtype)
-  have hR : R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
-    simp only [R, FDRep.character_of, Representation.character_comp]
-    exact congrArg (fun f : Γ → k ↦ f ∘ (FixedPoints.subgroup S Γ).subtype) hV
+  obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
   obtain ⟨W, hW⟩ := R.exists_character_eq_of_sub_smul_eq_nsmul hθ hf
     (Fact.out : p.Prime).two_le ε (by rw [hR]; exact h)
   exact ⟨ε, W, by rwa [hW]⟩
@@ -162,51 +171,11 @@ theorem glaubermanLift_exists_restrict_pairing_eq_sign_add_mul
         (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
           ∑ᶠ t : FixedPoints.subgroup S Γ, s.glaubermanLift θ t * μ t⁻¹ = m ∧
         (m : ℤ) = (if μ = θ then (ε : ℤ) else 0) + p * n := by
-  classical
-  let C := FixedPoints.subgroup S Γ
-  let : Fintype C := Fintype.ofFinite C
-  let : Invertible (Nat.card C : k) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   obtain ⟨ε, W, hW⟩ := s.glaubermanLift_exists_sub_smul_eq_nsmul_character hS hcop hθ
   have := hS.isNilpotent
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
-    (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
-  let R := FDRep.of (V.ρ.comp C.subtype)
-  have hR : R.character = fun x : C ↦ s.glaubermanLift θ x := by
-    simp only [R, FDRep.character_of, Representation.character_comp]
-    exact congrArg (fun f : Γ → k ↦ f ∘ C.subtype) hV
-  obtain ⟨i, hi⟩ := exists_irreducibleCharacter_eq k hθ
-  have hCF : ClassFunction.ofFDRep R -
-      ((ε : ℤ) : k) • ClassFunction.ofCharacter (irreducibleRepresentation k i) =
-      (p : k) • ClassFunction.ofFDRep W := by
-    apply Subtype.ext
-    funext x
-    simp only [Submodule.coe_sub, Submodule.coe_smul, Pi.sub_apply, Pi.smul_apply,
-      ClassFunction.ofFDRep_apply, coe_ofCharacter_irreducibleRepresentation, hi, hR]
-    simpa only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, nsmul_eq_mul] using congrFun hW x
+  obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
   refine ⟨ε, ?_⟩
-  intro μ hμ
-  obtain ⟨j, rfl⟩ := exists_irreducibleCharacter_eq k hμ
-  let m := Module.finrank k (Representation.IntertwiningMap (irreducibleRepresentation k j) R.ρ)
-  let n := Module.finrank k (Representation.IntertwiningMap (irreducibleRepresentation k j) W.ρ)
-  have hm : ClassFunction.characterPairing (ClassFunction.ofFDRep R)
-      (ClassFunction.ofCharacter (irreducibleRepresentation k j)) = (m : k) := by
-    rw [ClassFunction.ofFDRep_eq_ofCharacter, ClassFunction.characterPairing_ofCharacter_eq_finrank]
-  have hn : ClassFunction.characterPairing (ClassFunction.ofFDRep W)
-      (ClassFunction.ofCharacter (irreducibleRepresentation k j)) = (n : k) := by
-    rw [ClassFunction.ofFDRep_eq_ofCharacter, ClassFunction.characterPairing_ofCharacter_eq_finrank]
-  refine ⟨m, n, ?_, ?_⟩
-  · simpa only [ClassFunction.characterPairing_apply, ClassFunction.ofFDRep_apply,
-      coe_ofCharacter_irreducibleRepresentation, hR, finsum_eq_sum_of_fintype] using hm
-  · have hpair := congrArg (fun f ↦ ClassFunction.characterPairing f
-      (ClassFunction.ofCharacter (irreducibleRepresentation k j))) hCF
-    simp only [map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, hm, hn,
-      characterPairing_ofCharacter_irreducibleRepresentation_orthonormal, smul_eq_mul] at hpair
-    have hij : (irreducibleCharacter k j = θ) ↔ i = j := by
-      rw [← hi, (irreducibleCharacter_injective (k := k)).eq_iff, eq_comm]
-    rw [hij]
-    split_ifs with h <;> simp_all only [↓reduceIte, mul_one, mul_zero, sub_zero]
-    all_goals exact Int.cast_injective (α := k) (by push_cast; linear_combination hpair)
+  simpa only [hR] using R.exists_pairing_eq_sign_add_mul W hθ ε p (by rwa [hR])
 
 /-- Among the irreducible constituents of the restriction of a `p`-group Glauberman lift,
 the input character is exactly the one with multiplicity prime to `p`. -/
@@ -225,16 +194,10 @@ theorem glaubermanLift_restrict_pairing_not_dvd_iff
   subst m'
   by_cases h : μ = θ
   · simp only [h, ↓reduceIte] at hn
-    have hunit : ¬ (p : ℤ) ∣ (ε : ℤ) := by
-      have hp1 : ¬ (p : ℤ) ∣ (1 : ℤ) := by
-        exact_mod_cast (Fact.out : p.Prime).not_dvd_one
-      rcases Int.units_eq_one_or ε with rfl | rfl <;> simpa using hp1
     have hnot : ¬ p ∣ m := by
-      intro hd
-      apply hunit
-      have hd' : (p : ℤ) ∣ (m : ℤ) := Int.natCast_dvd_natCast.2 hd
-      have := dvd_sub hd' (dvd_mul_right (p : ℤ) (n : ℤ))
-      rwa [hn, add_sub_cancel_right] at this
+      rw [← Int.natCast_dvd_natCast, hn,
+        dvd_add_left (dvd_mul_right (p : ℤ) (n : ℤ))]
+      exact (Nat.prime_iff_prime_int.mp (Fact.out : p.Prime)).irreducible.not_dvd_unit ε
     exact iff_of_true hnot h
   · simp only [h, ↓reduceIte, zero_add] at hn
     have hd : p ∣ m := Int.natCast_dvd_natCast.1 ⟨n, hn⟩
