@@ -31,6 +31,10 @@ map. On coordinate algebras it is the algebra map `(i ⊗ s) ∘ Δ : O(G) → O
 isomorphism of schemes only: the group law of `G` corresponds to a multiplication on `N × Q`
 twisted by the conjugation action of `Q` on `N` and by the factor set of the section.
 
+For restriction of injective comodules to `N` we also use the trivialization
+`Q × N → G`, `(q, n) ↦ s(q)⁻¹ n`. Its coordinate map is
+`((s ∘ S) ⊗ i) ∘ Δ : O(G) → O(Q) ⊗ O(N)`, where `S` is the antipode of `O(G)`.
+
 The proof is on points over every commutative `R`-algebra `A`, followed by the Yoneda lemma. If
 `n · s(g) = n' · s(g')`, applying `π` gives `g = g'`, and then `n = n'` because `N(A) → G(A)` is
 injective. Given `e ∈ G(A)`, the point `e · s(π(e))⁻¹` lies in the kernel of `π`, which is the
