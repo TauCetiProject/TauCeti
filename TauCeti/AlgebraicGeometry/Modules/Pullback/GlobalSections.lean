@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -173,10 +173,6 @@ lemma moduleSpecΓPullbackIso_hom (M : (Spec R).Modules) [M.IsQuasicoherent] :
     (moduleSpecΓPullbackIso φ M).hom = (moduleSpecΓPullback φ).app M :=
   (rfl)
 
-/-- At a module the adjunction unit is the canonical global-sections isomorphism. -/
-lemma tilde_unit_app (M : ModuleCat.{u} R) :
-    (tilde.adjunction (R := R)).unit.app M = (tilde.toTildeΓNatIso (R := R)).hom.app M := (rfl)
-
 /-- `tilde.toTildeΓNatIso` intertwines `extendScalars φ` with `tildeFunctorCompPullbackIso φ` and
 `moduleSpecΓPullback φ`. -/
 lemma extendScalars_toTildeΓ_comp_moduleSpecΓPullback (M : ModuleCat.{u} R) :
@@ -193,7 +189,7 @@ lemma extendScalars_toTildeΓ_comp_moduleSpecΓPullback (M : ModuleCat.{u} R) :
   dsimp only [Functor.id_map, Functor.comp_map, Functor.comp_obj] at hn1 hn2 hlt
   rw [reassoc_of% hn1, ← Functor.map_comp_assoc, hn2, Functor.map_comp_assoc,
     ← Functor.map_comp, ← (Scheme.Modules.pullback (Spec.map φ)).map_comp,
-    ← tilde_unit_app M, hlt]
+    ← tilde.adjunction_unit_app M, hlt]
   erw [(Scheme.Modules.pullback (Spec.map φ)).map_id ((tilde.functor R).obj M)]
   erw [moduleSpecΓFunctor.map_id ((Scheme.Modules.pullback (Spec.map φ)).obj
     ((tilde.functor R).obj M))]

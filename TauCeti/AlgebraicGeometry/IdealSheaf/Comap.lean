@@ -203,3 +203,18 @@ theorem comap_subschemeι_comp_comp {X' S S' : Scheme.{u}} (I : X.IdealSheafData
   rw [subschemeMap_subschemeι_assoc, w, Category.assoc]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme
+
+/-- The canonical isomorphism identifying the complement of the empty closed subscheme `V(⊤)`
+with `X`. -/
+noncomputable def topComplIso (X : Scheme.{u}) :
+    ((⊤ : X.IdealSheafData).support.compl : Scheme.{u}) ≅ X :=
+  X.isoOfEq (by ext x; simp [Scheme.IdealSheafData.support_top]) ≪≫ X.topIso
+
+@[simp]
+lemma topComplIso_hom (X : Scheme.{u}) :
+    (topComplIso X).hom = Scheme.Opens.ι (⊤ : X.IdealSheafData).support.compl := by
+  rw [topComplIso, Iso.trans_hom, Scheme.topIso_hom, Scheme.isoOfEq_hom_ι]
+
+end AlgebraicGeometry.Scheme

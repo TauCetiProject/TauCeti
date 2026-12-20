@@ -669,3 +669,11 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.tilde
+
+/-- At a module the adjunction unit is the canonical global-sections isomorphism. -/
+lemma adjunction_unit_app {R : CommRingCat.{u}} (M : ModuleCat.{u} R) :
+    (tilde.adjunction (R := R)).unit.app M = (tilde.toTildeΓNatIso (R := R)).hom.app M := (rfl)
+
+end AlgebraicGeometry.tilde
