@@ -108,10 +108,11 @@ theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ 
 
 /-- Homomorphisms from the character group are determined by their values on the generators. -/
 @[ext]
-theorem hom_ext {A : Type*} [Group A] {f g : CharacterGroup β →* A}
+theorem hom_ext {A : Type*} [Monoid A] {f g : CharacterGroup β →* A}
     (h : ∀ γ, f.comp (mk β γ) = g.comp (mk β γ)) : f = g := by
-  refine Group.Abelianization.hom_ext _ _ (PresentedGroup.ext fun ⟨γ, m⟩ ↦ ?_)
-  exact DFunLike.congr_fun (h γ) m
+  refine Group.Abelianization.hom_ext _ _ ?_
+  refine (MonoidHom.cancel_right (PresentedGroup.mk_surjective _)).1 (FreeGroup.ext_hom _ _ ?_)
+  exact fun ⟨γ, m⟩ ↦ DFunLike.congr_fun (h γ) m
 
 /-- The generators form a crossed cocycle, the universal one. -/
 def universal : CrossedCocycle (β.dualAction (CharacterGroup β)) where
@@ -142,21 +143,20 @@ variable (A β) in
 /-- **The crossed cocycles with values in `Hom(M, A)` are the homomorphisms from the character group
 to `A`.** -/
 def homEquiv : (CharacterGroup β →* A) ≃ CrossedCocycle (β.dualAction A) where
-  toFun f :=
-    { toFun γ := f.comp (mk β γ)
-      map_mul' γ δ := by ext m; simp [mk_mul] }
+  toFun f := (universal β).map (MonoidHom.compHom f) fun _ _ ↦ rfl
   invFun := lift
   left_inv f := by
     ext γ m
-    exact lift_mk _ γ m
+    exact (lift_mk (A := A) _ γ m).trans
+      (DFunLike.congr_fun (CrossedCocycle.map_apply _ _ _ γ) m)
   right_inv c := by
     ext γ m
-    exact lift_mk c γ m
+    exact (DFunLike.congr_fun (CrossedCocycle.map_apply _ _ _ γ) m).trans (lift_mk c γ m)
 
 @[simp]
 theorem homEquiv_apply (f : CharacterGroup β →* A) (γ : Γ) :
     homEquiv A β f γ = f.comp (mk β γ) :=
-  (rfl)
+  CrossedCocycle.map_apply _ _ _ γ
 
 @[simp]
 theorem homEquiv_symm_apply (c : CrossedCocycle (β.dualAction A)) :
@@ -175,8 +175,8 @@ theorem lift_homEquiv (f : CharacterGroup β →* A) : lift (homEquiv A β f) = 
 
 /-- The bijection is natural in the group of values. -/
 theorem homEquiv_comp (g : A →* B) (f : CharacterGroup β →* A) (γ : Γ) :
-    homEquiv B β (g.comp f) γ = g.comp (homEquiv A β f γ) :=
-  (rfl)
+    homEquiv B β (g.comp f) γ = g.comp (homEquiv A β f γ) := by
+  rw [homEquiv_apply, homEquiv_apply, MonoidHom.comp_assoc]
 
 section Algebra
 
@@ -194,8 +194,9 @@ noncomputable def algHomEquiv :
 /-- The crossed cocycle of an algebra map has the values of the map at the generators. -/
 @[simp]
 theorem algHomEquiv_apply_apply (f : MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) (γ : Γ) (m : M) :
-    (algHomEquiv β k R f γ m : R) = f (MonoidAlgebra.single (mk β γ m) 1) :=
-  DiagonalizableGroup.charOfPoint_apply_coe f (mk β γ m)
+    (algHomEquiv β k R f γ m : R) = f (MonoidAlgebra.single (mk β γ m) 1) := by
+  rw [algHomEquiv, Equiv.trans_apply, homEquiv_apply]
+  exact DiagonalizableGroup.charOfPoint_apply_coe f (mk β γ m)
 
 /-- The algebra map of a crossed cocycle `c` sends the generator at `(γ, m)` to `c γ m`. -/
 @[simp]
