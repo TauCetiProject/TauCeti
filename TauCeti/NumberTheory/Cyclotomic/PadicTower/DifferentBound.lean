@@ -89,7 +89,7 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
   have : IsGalois ℚ_[p] M :=
-    (IsScalarTower.toAlgHom ℚ_[p] L M).isGalois_of_fieldRange_sup_eq_top
+    IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom ℚ_[p] L M)
       (IsScalarTower.toAlgHom ℚ_[p] N M) hsup
   have := IsGalois.tower_top_of_isGalois ℚ_[p] L M
   obtain ⟨x, r, htrace, hr, hrd⟩ :=
