@@ -18,7 +18,9 @@ A torsor under `ZMod n` is finite exactly when `n ≠ 0`. Every point is reachab
 in either direction, so a function invariant under shifting by `1` is constant. Products and sums
 over a finite `ZMod n`-torsor can be reindexed along `i ↦ i +ᵥ i₀` to `Finset.range n`
 (`TauCeti.prod_eq_prod_range_zmod_vadd`, `TauCeti.sum_eq_sum_range_zmod_vadd`), and on a finite
-torsor, a family with sum zero admits a cyclic antiderivative.
+torsor, a family with sum zero admits a cyclic antiderivative. For integer sequences on `ZMod n`, a
+vanishing first moment
+modulo `n` lets one choose this antiderivative with zero sum as well.
 -/
 
 public section

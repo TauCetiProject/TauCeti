@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
-import TauCeti.LinearAlgebra.Submodule.Quotient
 public import Mathlib.Data.ZMod.Basic
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
@@ -33,9 +32,17 @@ gives a basis of the copy of `L` inside `Lᵛ`; the change-of-basis matrix betwe
 matrix of `b`: the coefficient of `b j` along the dual vector indexed by `i` is `B(b j, b i)`,
 which equals `B(b i, b j)` by symmetry.
 
+For a nondegenerate sublattice, the index of its pairing in the dual is its discriminant.
+For nested sublattices, the same computation gives the size of the image of a functional
+on the dual after restricting the pairing.
+
 ## Main results
 
-* `natCard_dual_quotient_range_integralForm_restrict`: the index of the restricted pairing
+* `TauCeti.IntegralLattice.natCard_range_integralForm_quotient_comap`: the relative index.
+* `TauCeti.IntegralLattice.natCard_range_of_comp_dualMap`: the resulting image size.
+
+* `TauCeti.IntegralLattice.natCard_dual_quotient_range_integralForm_restrict`: the index
+  of the restricted pairing
   in the dual of a nondegenerate sublattice equals its discriminant.
 
 * `TauCeti.IntegralLattice.dualCarrierBasis_toMatrix_carrierInDualBasis`: the associated
@@ -310,12 +317,11 @@ theorem natCard_range_of_comp_dualMap {n : ℕ} {W : Type*} [AddCommGroup W] [Mo
     (hR : ∀ x : E', (∀ m ∈ M, E'.integralForm m x = 0) → x ∈ R)
     (hsat : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ M)
     [(E'.restrict S).IsNondegenerate]
-    (dw : Module.Dual ℤ M →ₗ[ℤ] ZMod n) (c : E' →ₗ[ℤ] ZMod n)
+    (dw : Module.Dual ℤ M →ₗ[ℤ] ZMod n)
     (hker : LinearMap.ker dw = LinearMap.range (E'.integralForm.restrict M))
-    (hres : Function.Surjective (E'.integralForm.compl₂ S.subtype))
-    (hfac : c = dw.comp ((Submodule.inclusion hMS).dualMap.comp
-      (E'.integralForm.compl₂ S.subtype))) :
-    Nat.card (LinearMap.range c) =
+    (hres : Function.Surjective (E'.integralForm.compl₂ S.subtype)) :
+    Nat.card (LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
+      (E'.integralForm.compl₂ S.subtype)))) =
       (E'.restrict S).discriminant * Nat.card (S ⧸ M.submoduleOf S) := by
   -- Compute [Dual M : Q0] via Qsat. The two factors are disc(S) and [S : M].
   let Q0 := (LinearMap.range (E'.integralForm.restrict M)).comap
@@ -338,8 +344,10 @@ theorem natCard_range_of_comp_dualMap {n : ℕ} {W : Type*} [AddCommGroup W] [Mo
         rw [hsub, map_zsmul, smul_eq_mul]
       exact hLHS.trans (h1.trans hRHS)
     exact mul_left_cancel₀ hk h2
-  have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) = LinearMap.range c := by
-    rw [hfac, LinearMap.range_comp, LinearMap.range_comp, LinearMap.range_comp,
+  have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) =
+      LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
+        (E'.integralForm.compl₂ S.subtype))) := by
+    rw [LinearMap.range_comp, LinearMap.range_comp, LinearMap.range_comp,
       LinearMap.range_eq_top.mpr hres, Submodule.map_top]
   have h := (dw.comp (Submodule.inclusion hMS).dualMap).quotKerEquivRange
   rw [LinearMap.ker_comp, hker] at h
