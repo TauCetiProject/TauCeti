@@ -462,8 +462,9 @@ theorem localLattice_pullback {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
     localLattice ((pullback e.hom).obj E) y =
       (localLattice E (e.hom y)).map (pullbackGenericSemilinearStalk e E y) := by
   rw [localLattice_pullback_eq_span]
-  exact (Submodule.map_span (pullbackGenericSemilinearStalk e E y)
-    (localLattice E (e.hom y) : Set _)).symm.trans (by rw [Submodule.span_eq])
+  have he : ⇑(pullbackGenericSemilinear e.hom E) = ⇑(pullbackGenericSemilinearStalk e E y) :=
+    funext fun v ↦ (pullbackGenericSemilinearStalk_apply e E y v).symm
+  rw [he, ← Submodule.map_span, Submodule.span_eq]
 
 /-- Membership in `localLattice (e^* E) y` for an isomorphism `e : Y ≅ X`. -/
 theorem mem_localLattice_pullback_iff {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)

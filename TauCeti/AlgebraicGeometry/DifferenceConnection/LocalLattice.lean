@@ -33,23 +33,32 @@ universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X}
 
+/-- Test a rationalized morphism on its generic fiber. -/
+theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}
+    (φ : E ⟶ F) (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (toWithRationalHom σ).map φ = f ↔
+      (genericFiber X).map φ.hom.hom = WithRationalHom.fiberMap f := by
+  constructor
+  · rintro rfl
+    exact (toWithRationalHom_map_fiberMap φ).symm
+  · intro h
+    apply WithRationalHom.hom_ext
+    rwa [toWithRationalHom_map_fiberMap]
+
 private theorem existsUnique_toWithRationalHom_map_eq_iff_bundle
     {E F : RationalDifferenceConnection σ}
     (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
     (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
       ∃! ψ : E.bundle ⟶ F.bundle, (genericFiber X).map ψ = WithRationalHom.fiberMap f := by
-  refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ.hom.hom,
-      (toWithRationalHom_map_fiberMap φ).symm.trans (congrArg WithRationalHom.fiberMap hφ),
-    fun ψ hψ ↦ (genericFiber X).map_injective
-      (hψ.trans ((congrArg WithRationalHom.fiberMap hφ).symm.trans
-        (toWithRationalHom_map_fiberMap φ)))⟩, fun ⟨ψ, hψ, _⟩ ↦ ?_⟩
-  have hmap : (toWithRationalHom σ).map
-      (homMk (E := E) (F := F) ψ
-        (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ)) = f :=
-    WithRationalHom.hom_ext <| by
-      rw [toWithRationalHom_map_fiberMap]
-      exact (congrArg (genericFiber X).map (homMk_hom_hom (E := E) (F := F) ψ
-        (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ))).trans hψ
+  constructor
+  · rintro ⟨φ, hφ, _⟩
+    have h := (toWithRationalHom_map_eq_iff φ f).mp hφ
+    exact ⟨φ.hom.hom, h, fun ψ hψ ↦ (genericFiber X).map_injective (hψ.trans h.symm)⟩
+  rintro ⟨ψ, hψ, _⟩
+  let φ : E ⟶ F := homMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ)
+  have hmap : (toWithRationalHom σ).map φ = f := by
+    rw [toWithRationalHom_map_eq_iff, show φ.hom.hom = ψ from homMk_hom_hom _ _]
+    exact hψ
   exact ⟨_, hmap, fun φ' hφ' ↦ (toWithRationalHom σ).map_injective (hφ'.trans hmap.symm)⟩
 
 /-- A rational horizontal morphism extends (uniquely) to a regular horizontal morphism iff its
@@ -81,15 +90,19 @@ private theorem existsUnique_toWithRationalHom_mapIso_eq_iff_bundle
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
       ∃! ψ : E.bundle ≅ F.bundle, (genericFiber X).mapIso ψ = WithRationalHom.fiberIso e := by
-  -- The hom of mapIso is the mapped hom. On a regular morphism the forgetful
-  -- functor takes the bundle map, so both comparisons use its generic fiber.
-  refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨(forgetBundle σ).mapIso φ, Iso.ext <|
-      ((toWithRationalHom_map_fiberMap φ.hom).symm.trans (congrArg (fun α ↦
-        WithRationalHom.fiberMap α.hom) hφ)).trans (WithRationalHom.fiberIso_hom e).symm,
-    fun ψ hψ ↦ Iso.ext <| (genericFiber X).map_injective <| ((congrArg Iso.hom hψ).trans
-      (WithRationalHom.fiberIso_hom e)).trans <|
-      (congrArg (fun α : _ ≅ _ ↦ WithRationalHom.fiberMap α.hom) hφ).symm.trans
-        (toWithRationalHom_map_fiberMap φ.hom)⟩, fun ⟨ψ, hψ, _⟩ ↦ ?_⟩
+  constructor
+  · rintro ⟨φ, hφ, _⟩
+    have he := congrArg Iso.hom hφ
+    rw [Functor.mapIso_hom, toWithRationalHom_map_eq_iff] at he
+    have h : (genericFiber X).mapIso ((forgetBundle σ).mapIso φ) = WithRationalHom.fiberIso e := by
+      apply Iso.ext
+      rw [Functor.mapIso_hom, Functor.mapIso_hom, forgetBundle_map, WithRationalHom.fiberIso_hom]
+      exact he
+    refine ⟨_, h, fun ψ hψ ↦ ?_⟩
+    apply Iso.ext
+    apply (genericFiber X).map_injective
+    exact congrArg Iso.hom (hψ.trans h.symm)
+  rintro ⟨ψ, hψ, _⟩
   have h1 := (congrArg Iso.hom hψ).trans (WithRationalHom.fiberIso_hom e)
   let φ : E ≅ F := isoMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) e.hom h1)
   have hφ : (toWithRationalHom σ).mapIso φ = e := Iso.ext <| WithRationalHom.hom_ext <| by
@@ -172,6 +185,6 @@ theorem connectionIso_map_localLattice_eq_iff_frobenius
   rw [map_submodule_genericFiber_eq_iff, connectionIso_maps_localLattice_iff_frobenius,
     connectionIso_inv_maps_localLattice_iff_frobenius, Set.Subset.antisymm_iff,
     Set.image_subset_iff, and_comm]
-  rfl
+  simp only [Set.subset_def, Set.mem_preimage, Set.mem_image, SetLike.mem_coe]
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
