@@ -26,8 +26,8 @@ A Hochschild cochain `v ⊗ h₁ ⊗ ⋯ ⊗ hₙ` corresponds to the function
 middle cofaces are the comultiplication, which gives the products `gᵢ gᵢ₊₁`. The last coface adds
 the factor `1`, which forgets the last group element.
 
-As an application, the rational cohomology of a cyclic group with trivial coefficients in a ring
-where the order of the group is zero does not vanish in any degree.
+As an application, the rational cohomology of a finite cyclic group with trivial coefficients
+in a nontrivial ring where the order of the group is zero does not vanish in any degree.
 
 ## Main definitions
 
@@ -39,8 +39,9 @@ where the order of the group is zero does not vanish in any degree.
 
 * `TauCeti.ConstantGroup.evalCochains_hochschildDifferential`: the Hochschild differential is the
   inhomogeneous differential.
-* `TauCeti.ConstantGroup.not_isZero_cohomology_of_isCyclic`: the cohomology of a cyclic group does
-  not vanish in any degree.
+* `TauCeti.ConstantGroup.not_isZero_cohomology_of_isCyclic`: for a finite cyclic group, trivial
+  coefficients in a nontrivial ring in which its order vanishes give nonzero cohomology in
+  every degree.
 
 ## References
 
@@ -86,67 +87,12 @@ theorem evalCochains_succ_tmul (n : ℕ) (c : hochschildCochains.{u, max u v, ma
       (coordinateRing R G) V n) (h : coordinateRing R G) (g : Fin (n + 1) → G) :
     evalCochains.{u, v, w} R G V (n + 1) (c ⊗ₜ[R] h) g =
       functionAlgEquiv R G h (g (Fin.last n)) • evalCochains R G V n c (Fin.init g) := by
-  rw [functionAlgEquiv_apply, ← functionLinearEquiv_apply]
+  simp only [evalCochains, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+    TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
+    functionAlgEquiv_apply, ← functionLinearEquiv_apply]
   rfl
 
 end Cochains
-
-section Indicators
-
-variable (R : Type u) [CommRing R] (G : Type v) [Fintype G]
-
-/-- The sum of the coordinate indicators is the constant function one. -/
-private theorem sum_delta : ∑ g : G, delta R G g = 1 := by
-  classical
-  apply (functionAlgEquiv R G).injective
-  ext g
-  simp [Finset.sum_ite_eq]
-
-variable (V : Type (max u v w)) [AddCommGroup V] [Module R V]
-
-/-- The comodule of the trivial representation is the trivial comodule. -/
-theorem representationComodule_trivial [Group G] :
-    representationComodule R (Representation.trivial R G V) =
-      Comodule.trivial (R := R) (C := coordinateRing R G) (M := V) := by
-  classical
-  apply Comodule.ext
-  apply LinearMap.ext
-  intro v
-  rw [representationComodule_coact_apply, Comodule.trivial_coact_apply]
-  simp only [Representation.trivial_apply, ← TensorProduct.tmul_sum, sum_delta]
-
-end Indicators
-
-
-
-section Points
-
-variable (R : Type u) [CommRing R] (G : Type v) [Group G] [Fintype G]
-variable (V : Type w) [AddCommGroup V] [Module R V] [Comodule R (coordinateRing R G) V]
-
-/-- A comodule over the coordinate ring of a finite group is the comodule of its
-base-point representation. -/
-theorem representationComodule_basePointsRepresentation :
-    representationComodule R
-      ((Comodule.basePointsRepresentation (H := coordinateRing R G) V).comp (toPoints R G)) =
-      (inferInstance : Comodule R (coordinateRing R G) V) := by
-  classical
-  have hb (x : coordinateRing R G) : ∑ g, (eval R G g).toLinearMap x • delta R G g = x := by
-    apply (functionAlgEquiv R G).injective
-    ext g
-    simp [eval_apply, Finset.sum_ite_eq]
-  apply Comodule.ext
-  apply LinearMap.ext
-  intro m
-  rw [representationComodule_coact_apply]
-  refine (Finset.sum_congr rfl fun g _ ↦ ?_).trans
-    (LinearMap.sum_tensorComponent_tmul (delta R G) (fun g ↦ (eval R G g).toLinearMap) hb
-      (Comodule.coact (R := R) (C := coordinateRing R G) m))
-  congr 1
-  simpa only [MonoidHom.comp_apply, toPoints_apply] using
-    (Comodule.basePointsRepresentation_apply_eq_tensorComponent (toPoints R G g) m)
-
-end Points
 
 section Evaluation
 
@@ -202,9 +148,9 @@ theorem evalCochains_hochschildCoface_succ (n : ℕ) (j : Fin (n + 1))
           refine congrArg (· • _) ?_
           rw [← AlgHom.convMul_apply, ← eval_mul, eval_apply]
         | cast j =>
-          rw [Fin.succ_castSucc, hochschildCoface_succ_castSucc_castSucc, evalCochains_succ_tmul,
+          rw [Fin.succ_castSucc, hochschildCoface_succ_castSucc_castSucc,
+            LinearMap.rTensor_tmul, evalCochains_succ_tmul, evalCochains_succ_tmul,
             Fin.contractNth_castSucc_castSucc_apply_last, Fin.init_contractNth_castSucc]
-          refine (evalCochains_succ_tmul ..).trans ?_
           exact congrArg _ ((congrArg (evalCochains.{u, v, w} R G V (n + 1) · (Fin.init g))
             (by rw [Fin.succ_castSucc])).trans (ih c (Fin.init g) j))
 
@@ -240,6 +186,7 @@ theorem evalCochains_hochschildCoface_zero (n : ℕ)
     induction c using TensorProduct.inductionOn with
     | add c c' h h' => simp only [map_add, Pi.add_apply, h, h']
     | tmul c h =>
+      rw [LinearMap.rTensor_tmul]
       refine (evalCochains_succ_tmul ..).trans ?_
       refine (congrArg _ (ih c (Fin.init g))).trans ?_
       exact ((ρ (g 0)).map_smul _ _).symm.trans
@@ -299,6 +246,20 @@ section Comparison
 
 variable {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep.{u} R G)
 
+/-- The comparison has the same components for every presentation of the coaction. -/
+private def comparisonIso [s : Comodule R (coordinateRing R G) A.V]
+    (hs : representationComodule R A.ρ = s) :
+    hochschildComplex.{u, u, u} R (coordinateRing R G) A.V ≅
+      groupCohomology.inhomogeneousCochains A :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ (evalCochains.{u, u, u} R G A.V n).toModuleIso) (by
+      subst s
+      rintro i j ⟨rfl⟩
+      rw [hochschildComplex_d, groupCohomology.inhomogeneousCochains.d_def]
+      ext c g
+      exact ((evalCochains_hochschildDifferential R A.ρ i c g).trans
+        (_root_.inhomogeneousCochains.d_hom_apply A i _ g).symm).symm)
+
 /-- The Hochschild complex of a representation of a finite group `G`, as a comodule over the
 coordinate ring of the constant group, is the complex of inhomogeneous cochains of `G`. -/
 def hochschildComplexIso :
@@ -306,13 +267,7 @@ def hochschildComplexIso :
     hochschildComplex.{u, u, u} R (coordinateRing R G) A.V ≅
       groupCohomology.inhomogeneousCochains A :=
   letI := representationComodule R A.ρ
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (evalCochains.{u, u, u} R G A.V n).toModuleIso) (by
-      rintro i j ⟨rfl⟩
-      rw [hochschildComplex_d, groupCohomology.inhomogeneousCochains.d_def]
-      ext c g
-      exact ((evalCochains_hochschildDifferential R A.ρ i c g).trans
-        (_root_.inhomogeneousCochains.d_hom_apply A i _ g).symm).symm)
+  comparisonIso A rfl
 
 @[simp]
 theorem hochschildComplexIso_hom_f (n : ℕ) :
@@ -354,15 +309,10 @@ def hochschildComplexIsoOfComodule
       groupCohomology.inhomogeneousCochains
         (Rep.of ((Comodule.basePointsRepresentation (H := coordinateRing R G) V).comp
           (toPoints R G))) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (evalCochains.{u, u, u} R G V n).toModuleIso) (by
-      rintro i j ⟨rfl⟩
-      rw [hochschildComplex_d, groupCohomology.inhomogeneousCochains.d_def]
-      ext c g
-      exact ((evalCochains_hochschildDifferential_of_comodule R i c g).trans
-        (_root_.inhomogeneousCochains.d_hom_apply
-          (Rep.of ((Comodule.basePointsRepresentation (H := coordinateRing R G) V).comp
-            (toPoints R G))) i (evalCochains.{u, u, u} R G V i c) g).symm).symm)
+  letI := Fintype.ofFinite G
+  let A := Rep.of ((Comodule.basePointsRepresentation (H := coordinateRing R G) V).comp
+    (toPoints R G))
+  comparisonIso A (representationComodule_basePointsRepresentation R G V)
 
 /-- The cohomology comparison for an arbitrary comodule over a finite constant group. -/
 noncomputable def cohomologyIsoGroupCohomologyOfComodule
@@ -373,33 +323,56 @@ noncomputable def cohomologyIsoGroupCohomologyOfComodule
           (toPoints R G))) n :=
   HomologicalComplex.homologyMapIso (hochschildComplexIsoOfComodule (G := G) (R := R) V) n
 
+variable (V : Type u) [AddCommGroup V] [Module R V] [Comodule R (coordinateRing R G) V]
+
+@[simp]
+theorem hochschildComplexIsoOfComodule_hom_f (n : ℕ) :
+    (hochschildComplexIsoOfComodule (G := G) (R := R) V).hom.f n =
+      ModuleCat.ofHom (evalCochains.{u, u, u} R G V n).toLinearMap := (rfl)
+
+@[simp]
+theorem hochschildComplexIsoOfComodule_inv_f (n : ℕ) :
+    (hochschildComplexIsoOfComodule (G := G) (R := R) V).inv.f n =
+      ModuleCat.ofHom (evalCochains.{u, u, u} R G V n).symm.toLinearMap := (rfl)
+
+@[simp]
+theorem cohomologyIsoGroupCohomologyOfComodule_hom (n : ℕ) :
+    (cohomologyIsoGroupCohomologyOfComodule (G := G) (R := R) V n).hom =
+      HomologicalComplex.homologyMap
+        (hochschildComplexIsoOfComodule (G := G) (R := R) V).hom n := (rfl)
+
+@[simp]
+theorem cohomologyIsoGroupCohomologyOfComodule_inv (n : ℕ) :
+    (cohomologyIsoGroupCohomologyOfComodule (G := G) (R := R) V n).inv =
+      HomologicalComplex.homologyMap
+        (hochschildComplexIsoOfComodule (G := G) (R := R) V).inv n := (rfl)
+
 end ComoduleComparison
 
 section Cyclic
 
-variable {R G : Type u} [CommRing R] [Group G] [Fintype G] [IsCyclic G]
+variable {R G : Type u} [CommRing R] [Group G] [Finite G] [IsCyclic G]
 
 /-- The positive even cohomology of a finite cyclic group with trivial coefficients is
 nonzero if its order is not a unit in the coefficient ring. -/
 theorem not_isZero_cohomology_of_isCyclic_of_not_isUnit
     (hG : ¬ IsUnit (Nat.card G : R)) {i : ℕ} [NeZero i] (hi : Even i) :
-    letI := representationComodule R (Representation.trivial R G R)
+    letI := Comodule.trivial (R := R) (C := coordinateRing R G) (M := R)
     ¬ Limits.IsZero (cohomology.{u, u, u} R (coordinateRing R G) R i) := by
+  let := Fintype.ofFinite G
   let : CommGroup G := IsCyclic.commGroup
   intro h
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
-  let A : Rep.{u} R G := Rep.trivial R G R
-  have hA : Limits.IsZero (groupCohomology A i) :=
-    h.of_iso (cohomologyIsoGroupCohomology A i).symm
-  have h1 : (1 : R) ∈ LinearMap.ker (Rep.applyAsHom A g - 𝟙 A).hom.toLinearMap := by
-    simp [A, Rep.sub_hom, Rep.applyAsHom, Representation.trivial_apply]
-  have h0 := (Rep.FiniteCyclicGroup.groupCohomologyπEven_eq_zero_iff A g hg i hi ⟨1, h1⟩).mp
-    ((ModuleCat.subsingleton_of_isZero hA).elim _ _)
-  obtain ⟨y, hy⟩ := h0
-  have hy' : Representation.norm (Representation.trivial R G R) y = 1 := hy
-  simp only [Representation.norm, LinearMap.sum_apply, Representation.isTrivial_apply] at hy'
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card] at hy'
-  exact hG (IsUnit.of_mul_eq_one y hy')
+  have he := congrArg (fun s : Comodule R (coordinateRing R G) R ↦
+    letI := s
+    cohomology.{u, u, u} R (coordinateRing R G) R i)
+    (representationComodule_trivial R G R)
+  have hA : Limits.IsZero (groupCohomology (Rep.trivial R G R) i) :=
+    h.of_iso ((cohomologyIsoGroupCohomology (Rep.trivial R G R) i).symm ≪≫ eqToIso he)
+  have hq := (Rep.FiniteCyclicGroup.groupCohomologyTrivialLinearEquivEven R g hg R i hi).toEquiv
+    |>.subsingleton_congr.mp (ModuleCat.subsingleton_of_isZero hA)
+  obtain ⟨y, hy⟩ := QuotSMulTop.subsingleton_iff_smul_right_surjective.mp hq 1
+  exact hG (IsUnit.of_mul_eq_one y hy)
 
 end Cyclic
 

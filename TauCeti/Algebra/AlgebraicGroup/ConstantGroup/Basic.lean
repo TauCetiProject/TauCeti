@@ -142,6 +142,30 @@ theorem ofConv_delta_single [DecidableEq G] (g h : G) :
     (delta R G g).ofConv (MonoidAlgebra.single h 1) = if h = g then 1 else 0 := by
   simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, eq_comm]
 
+section Delta
+
+variable (R : Type u) [CommRing R] (G : Type v) [Fintype G]
+
+/-- Every function is the sum of its values times the coordinate indicators. -/
+theorem sum_eval_smul_delta (x : coordinateRing R G) :
+    ∑ g, (eval R G g).toLinearMap x • delta R G g = x := by
+  classical
+  have hd (g : G) : (delta R G g).ofConv = (MonoidAlgebra.basis G R).coord g := by
+    apply (MonoidAlgebra.basis G R).ext
+    intro h
+    rw [MonoidAlgebra.basis_apply, ofConv_delta_single, ← MonoidAlgebra.basis_apply]
+    simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+  apply WithConv.ofConv_injective
+  simpa only [WithConv.ofConv_sum, WithConv.ofConv_smul, AlgHom.toLinearMap_apply,
+    eval_apply, functionAlgEquiv_apply, MonoidAlgebra.basis_apply, hd] using
+     (MonoidAlgebra.basis G R).sum_dual_apply_smul_coord x.ofConv
+
+/-- The sum of the coordinate indicators is the constant function one. -/
+theorem sum_delta : ∑ g : G, delta R G g = 1 := by
+  simpa using sum_eval_smul_delta R G 1
+
+end Delta
+
 section Monoid
 
 variable [Monoid G]
