@@ -78,7 +78,8 @@ theorem multiplicities_eq_iff (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).is
 variable [EssentiallySmall.{w} C]
 
 /-- Expansion in exact `K₀` with the chosen natural multiplicities. -/
-theorem of_eq_linearCombination (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
+theorem exactK0_of_eq_linearCombination
+    (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     (ExactK0.of X : ExactK0 E) =
       Finsupp.linearCombination ℕ (fun i ↦ ExactK0.of (Θ i)) hX.multiplicities :=
   hX.obj_eq_linearCombination (G := ExactK0 E) ⟨ExactK0.of, fun _ ↦ ExactK0.of_conflation⟩
@@ -88,7 +89,7 @@ variable (h : LinearIndependent ℕ (fun i ↦ (ExactK0.of (Θ i) : ExactK0 E)))
 include h
 
 /-- Under independence the multiplicity vector is characterized by the class expansion. -/
-theorem multiplicities_eq_iff_of_eq
+theorem multiplicities_eq_iff_exactK0_of_eq
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) (c : ι →₀ ℕ) :
     hX.multiplicities = c ↔ (ExactK0.of X : ExactK0 E) =
       Finsupp.linearCombination ℕ (fun i ↦ ExactK0.of (Θ i)) c :=
@@ -100,7 +101,7 @@ theorem multiplicities_eq_of_isLabeling
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
     {F : FiniteFlag E P X n} {l : Fin n → ι} (hl : F.IsLabeling Θ l) :
     hX.multiplicities = ∑ k, Finsupp.single (l k) 1 :=
-  (hX.multiplicities_eq_iff_of_eq h _).2 hl.of_eq_linearCombination
+  (hX.multiplicities_eq_iff_exactK0_of_eq h _).2 hl.exactK0_of_eq_linearCombination
 
 /-- The entry at `i` counts exactly the steps labeled by `i`. -/
 theorem multiplicities_apply_eq_card [DecidableEq ι]
@@ -115,7 +116,7 @@ theorem multiplicities_eq_multiplicities_iff
     (hY : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure Y) :
     hX.multiplicities = hY.multiplicities ↔
       (ExactK0.of X : ExactK0 E) = ExactK0.of Y := by
-  rw [hX.multiplicities_eq_iff_of_eq h, ← hY.of_eq_linearCombination]
+  rw [hX.multiplicities_eq_iff_exactK0_of_eq h, ← hY.exactK0_of_eq_linearCombination]
 
 /-- Isomorphic objects have the same multiplicities. -/
 theorem multiplicities_eq_of_iso (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)

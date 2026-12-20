@@ -46,9 +46,9 @@ theorem multiplicities_eq_of_linearCombination
     (hc : (ExactK0.of X : ExactK0 E) =
       Finsupp.linearCombination ℕ (fun i ↦ ExactK0.of (Θ i)) c) :
     hX.multiplicities = Finsupp.linearCombination ℕ (fun i ↦ (hf i).multiplicities) c := by
-  rw [hX.multiplicities_eq_iff_of_eq h, hc, Finsupp.linearCombination_linearCombination]
+  rw [hX.multiplicities_eq_iff_exactK0_of_eq h, hc, Finsupp.linearCombination_linearCombination]
   exact congrArg (fun v ↦ Finsupp.linearCombination ℕ v c)
-    (funext fun i ↦ (hf i).of_eq_linearCombination)
+    (funext fun i ↦ (hf i).exactK0_of_eq_linearCombination)
 
 /-- The intrinsic count vector for a refinement is obtained by multiplying the outer
 counts by the matrix of inner multiplicities. -/
@@ -57,7 +57,7 @@ theorem multiplicities_of_factors
     (hf : ∀ i, E.hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure (Θ i)) :
     (hX.of_factors hf).multiplicities =
       Finsupp.linearCombination ℕ (fun i ↦ (hf i).multiplicities) hX.multiplicities :=
-  (hX.of_factors hf).multiplicities_eq_of_linearCombination h hf hX.of_eq_linearCombination
+  (hX.of_factors hf).multiplicities_eq_of_linearCombination h hf hX.exactK0_of_eq_linearCombination
 
 /-- Entrywise change of family, summed over just the labels occurring in the outer flag. -/
 theorem multiplicities_of_factors_apply
@@ -73,8 +73,8 @@ filtrations only for the factors actually occurring in the flag. -/
 theorem multiplicities_eq_sum_piece (F : FiniteFlag E P X n)
     (hf : ∀ i, E.hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure (F.piece i)) :
     (F.hasFiniteFlag_of_factors hf).multiplicities = ∑ i, (hf i).multiplicities := by
-  rw [multiplicities_eq_iff_of_eq h, F.of_eq_sum_piece, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ (hf i).of_eq_linearCombination
+  rw [multiplicities_eq_iff_exactK0_of_eq h, F.exactK0_of_eq_sum_piece, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ (hf i).exactK0_of_eq_linearCombination
 
 end hasFiniteFlag
 

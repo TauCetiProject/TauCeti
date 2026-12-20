@@ -9,7 +9,12 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 
 /-!
-# Labelings under concatenation and refinement
+# Labelings of finite flags
+
+A labeling by a family `Θ` records a representative of each successive quotient up
+to isomorphism. Every flag with factors in `(ObjectProperty.ofObj Θ).isoClosure`
+admits a labeling. Mapping the labels to isomorphism classes recovers the ordered
+factor list, so permutations of the labels induce permutations of the factors.
 
 A labeling survives transport of a flag along an isomorphism. For concatenation
 and refinement, concatenate the label sequences in the same order as the factors.

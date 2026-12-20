@@ -49,7 +49,7 @@ variable [EssentiallySmall.{w} C]
 
 /-- A permutation of factors preserves the class of the filtered object, regardless
 of whether the classes of the individual factors are independent. -/
-theorem of_eq_of_perm_factors (hp : F.factors.Perm G.factors) :
+theorem exactK0_of_eq_of_perm_factors (hp : F.factors.Perm G.factors) :
     (ExactK0.of X : ExactK0 E) = ExactK0.of Y :=
   obj_eq_of_perm_factors (A := ExactK0 E) ⟨ExactK0.of, fun _ ↦ ExactK0.of_conflation⟩ hp
 
@@ -69,11 +69,11 @@ theorem IsLabeling.perm_of_eq (hl : F.IsLabeling Θ l) (hr : G.IsLabeling Θ r)
 
 /-- For flags in an independent family, equality in `K₀` is equivalent to agreement
 of the factor classes up to permutation. -/
-theorem perm_factors_iff_of_eq
+theorem perm_factors_iff_exactK0_of_eq
     (F : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure X n)
     (G : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure Y m) :
     F.factors.Perm G.factors ↔ (ExactK0.of X : ExactK0 E) = ExactK0.of Y := by
-  refine ⟨of_eq_of_perm_factors, fun he ↦ ?_⟩
+  refine ⟨exactK0_of_eq_of_perm_factors, fun he ↦ ?_⟩
   obtain ⟨_, hl⟩ := F.exists_labeling
   obtain ⟨_, hr⟩ := G.exists_labeling
   exact hl.perm_factors hr (hl.perm_of_eq h hr he)
@@ -84,7 +84,7 @@ theorem perm_factors_of_iso
     (F : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure X n)
     (G : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure Y m) (e : X ≅ Y) :
     F.factors.Perm G.factors :=
-  (F.perm_factors_iff_of_eq h G).mpr (ExactK0.of_congr e)
+  (F.perm_factors_iff_exactK0_of_eq h G).mpr (ExactK0.of_congr e)
 
 end FiniteFlag
 

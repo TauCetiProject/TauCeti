@@ -33,7 +33,7 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryB
 theorem of_mem_span_of_hasFiniteFlag
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     (of X : ExactK0 E) ∈ Submodule.span ℤ (Set.range fun i ↦ (of (Θ i) : ExactK0 E)) := by
-  rw [hX.of_eq_linearCombination]
+  rw [hX.exactK0_of_eq_linearCombination]
   refine Submodule.linearCombination_mem _ ?_ _
   exact fun i ↦ Submodule.subset_span ⟨i, rfl⟩
 

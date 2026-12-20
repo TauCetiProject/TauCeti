@@ -70,12 +70,13 @@ theorem IsLabeling.obj_eq_linearCombination {F : FiniteFlag E P X n} {l : Fin n 
 variable [EssentiallySmall.{w} C]
 
 /-- The class of a filtered object is the sum of the classes of its successive factors. -/
-theorem of_eq_sum_piece (F : FiniteFlag E P X n) :
+theorem exactK0_of_eq_sum_piece (F : FiniteFlag E P X n) :
     (ExactK0.of X : ExactK0 E) = ∑ i, ExactK0.of (F.piece i) :=
   F.obj_eq_sum_piece (G := ExactK0 E) ⟨ExactK0.of, fun _ ↦ ExactK0.of_conflation⟩
 
 /-- Compute the class from the vector of label counts. -/
-theorem IsLabeling.of_eq_linearCombination {F : FiniteFlag E P X n} {l : Fin n → ι}
+theorem IsLabeling.exactK0_of_eq_linearCombination
+    {F : FiniteFlag E P X n} {l : Fin n → ι}
     (hl : F.IsLabeling Θ l) :
     (ExactK0.of X : ExactK0 E) =
       Finsupp.linearCombination ℕ (fun i ↦ (ExactK0.of (Θ i) : ExactK0 E))
