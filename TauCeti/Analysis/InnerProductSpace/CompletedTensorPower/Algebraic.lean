@@ -295,24 +295,31 @@ theorem rightSuccEquiv_algebraicEmbedding_tprod (n : ℕ) (f : Fin (n + 1) → H
     rightSuccEquiv 𝕜 H n (algebraicEmbedding 𝕜 H (n + 1) (⨂ₜ[𝕜] i, f i)) =
       ((algebraicEmbedding 𝕜 H n (⨂ₜ[𝕜] i, f i.castSucc) ⊗ₜ[𝕜] f (Fin.last n) :
         CompletedTensorPower 𝕜 H n ⊗[𝕜] H) : Completion _) := by
+  have firstSplit (m : ℕ) (g : Fin (m + 1) → H) :
+      algebraicEmbedding 𝕜 H (m + 1) (⨂ₜ[𝕜] i, g i) =
+        (succEquiv 𝕜 H m).symm
+          ((g 0 ⊗ₜ[𝕜] algebraicEmbedding 𝕜 H m (⨂ₜ[𝕜] i, g i.succ) :
+            H ⊗[𝕜] CompletedTensorPower 𝕜 H m) : Completion _) := by
+    apply (succEquiv 𝕜 H m).injective
+    rw [succEquiv_algebraicEmbedding_tprod, LinearIsometryEquiv.apply_symm_apply]
   induction n with
   | zero =>
     have he : (fun i : Fin 0 => f i.succ) = (fun i : Fin 0 => f i.castSucc) :=
       funext fun i => Fin.elim0 i
-    simp [rightSuccEquiv, succEquiv_algebraicEmbedding_tprod, he]
+    rw [firstSplit 0 f, rightSuccEquiv_zero_tmul]
+    simp only [he, Fin.last_zero]
   | succ n ih =>
-    suffices h : (succEquiv 𝕜 H n).symm
-        ((f 0 ⊗ₜ[𝕜] algebraicEmbedding 𝕜 H n (⨂ₜ[𝕜] i, f i.castSucc.succ) :
-          H ⊗[𝕜] CompletedTensorPower 𝕜 H n) : Completion _) =
-        algebraicEmbedding 𝕜 H (n + 1) (⨂ₜ[𝕜] i, f i.castSucc) by
-      simpa [rightSuccEquiv, succEquiv_algebraicEmbedding_tprod, ih,
-        TensorProduct.assocIsometryCompletion_symm_coe_tmul] using
-        congrArg (fun y : CompletedTensorPower 𝕜 H (n + 1) =>
-          ((y ⊗ₜ[𝕜] f (Fin.last (n + 1)) :
-            CompletedTensorPower 𝕜 H (n + 1) ⊗[𝕜] H) :
-            Completion (CompletedTensorPower 𝕜 H (n + 1) ⊗[𝕜] H))) h
-    apply (succEquiv 𝕜 H n).injective
-    simp only [LinearIsometryEquiv.apply_symm_apply,
-      succEquiv_algebraicEmbedding_tprod, Fin.castSucc_succ, Fin.castSucc_zero]
+    have ht : algebraicEmbedding 𝕜 H (n + 1) (⨂ₜ[𝕜] i, f i.succ) =
+        (rightSuccEquiv 𝕜 H n).symm
+          ((algebraicEmbedding 𝕜 H n (⨂ₜ[𝕜] i, f i.castSucc.succ) ⊗ₜ[𝕜]
+            f (Fin.last (n + 1)) : CompletedTensorPower 𝕜 H n ⊗[𝕜] H) : Completion _) := by
+      apply (rightSuccEquiv 𝕜 H n).injective
+      rw [LinearIsometryEquiv.apply_symm_apply]
+      simpa only [Fin.succ_last] using ih (fun i => f i.succ)
+    -- The step lemma handles the completed associator without unfolding its composite.
+    rw [firstSplit (n + 1) f, ht, rightSuccEquiv_succ_tmul]
+    have h := firstSplit n (fun i => f i.castSucc)
+    simp only [Fin.castSucc_succ, Fin.castSucc_zero] at h
+    rw [← h]
 
 end TauCeti.CompletedTensorPower

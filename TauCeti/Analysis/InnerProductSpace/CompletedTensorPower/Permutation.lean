@@ -118,12 +118,29 @@ theorem permutation_mul (n : ℕ) (σ τ : Equiv.Perm (Fin n))
   exact congrFun h x
 
 /-- The inverse completed permutation is the extension of the inverse algebraic permutation. -/
+@[simp]
 theorem permutation_symm (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     (permutation 𝕜 H n σ).symm = permutation 𝕜 H n σ⁻¹ := by
   ext x
   apply (permutation 𝕜 H n σ).injective
   rw [LinearIsometryEquiv.apply_symm_apply, ← permutation_mul]
   simp [permutation_one]
+
+/-- The completed permutation action bundled into the linear isometry group. -/
+def permutationHom (n : ℕ) : Equiv.Perm (Fin n) →*
+    (CompletedTensorPower 𝕜 H n ≃ₗᵢ[𝕜] CompletedTensorPower 𝕜 H n) where
+  toFun := permutation 𝕜 H n
+  map_one' := by
+    ext x
+    exact permutation_one 𝕜 H n x
+  map_mul' σ τ := by
+    ext x
+    exact permutation_mul 𝕜 H n σ τ x
+
+/-- The bundled action has the same characterized completed permutation value. -/
+@[simp]
+theorem permutationHom_apply (n : ℕ) (σ : Equiv.Perm (Fin n)) :
+    permutationHom 𝕜 H n σ = permutation 𝕜 H n σ := by rfl
 
 /-- In scalar degree zero every permutation acts as the identity. -/
 @[simp]
@@ -154,6 +171,7 @@ theorem permutation_two_swap (x : CompletedTensorPower 𝕜 H 2) :
       (twoEquiv 𝕜 H).continuous) (funext h)) x
 
 /-- The adjoint of the completed permutation is the completed inverse permutation. -/
+@[simp]
 theorem permutation_adjoint (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     ContinuousLinearMap.adjoint (permutation 𝕜 H n σ :
       CompletedTensorPower 𝕜 H n →L[𝕜] CompletedTensorPower 𝕜 H n) =
