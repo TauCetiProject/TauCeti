@@ -64,6 +64,9 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
   `TauCeti.AlgebraicGeometry.RelativeDimensionLE.isZariskiLocalAtTarget`: locality.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback`: for `f` locally of finite
   type, the fibres of a base change of `f` have the dimensions of the corresponding fibres of `f`.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_field` and
+  `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_field`: the fibres of a
+  scheme over a field, and of a projection of a product over a field.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.of_isPullback`: stability under base change of
   morphisms locally of finite type.
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`: over a field, the condition bounds
@@ -394,18 +397,30 @@ instance RelativeDimensionLE.comp (f : X ⟶ Y) (g : Y ⟶ Z) [LocallyOfFiniteTy
   gcongr
   exact topologicalKrullDim_fiber_le z
 
+/-- The fibre of a scheme over a field at a point of the spectrum of the field has the Krull
+dimension of the scheme. -/
+theorem topologicalKrullDim_fiber_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K))
+    (y : Spec (.of K)) : topologicalKrullDim (f.fiber y) = topologicalKrullDim X := by
+  have hy : f ⁻¹' {y} = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum K) _ _
+  rw [(f.fiberHomeo y).isHomeomorph.topologicalKrullDim_eq, hy]
+  exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
+
+/-- The fibres of the first projection of a product over a field have the Krull dimension of the
+second factor. -/
+theorem topologicalKrullDim_fiber_pullback_fst_of_field {K : Type u} [Field K]
+    (f : X ⟶ Spec (.of K)) (g : Y ⟶ Spec (.of K)) [LocallyOfFiniteType g] (x : X) :
+    topologicalKrullDim ((pullback.fst f g).fiber x) = topologicalKrullDim Y :=
+  (topologicalKrullDim_fiber_of_isPullback (IsPullback.of_hasPullback f g).flip x).trans
+    (topologicalKrullDim_fiber_of_field g (f x))
+
 /-- A scheme over a field has relative dimension at most `d` over it if and only if its Krull
 dimension is at most `d`. -/
 theorem relativeDimensionLE_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
     RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
-  have hpre (y : Spec (.of K)) : f ⁻¹' {y} = Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum K) _ _
-  have hdim (y : Spec (.of K)) : topologicalKrullDim (f ⁻¹' {y}) = topologicalKrullDim X := by
-    rw [hpre]
-    exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
-  simp_rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_le, hdim]
   obtain ⟨y⟩ : Nonempty (PrimeSpectrum K) := inferInstance
-  exact ⟨fun h ↦ h y, fun h _ ↦ h⟩
+  exact ⟨fun h ↦ topologicalKrullDim_fiber_of_field f y ▸ h.topologicalKrullDim_fiber_le y,
+    fun h ↦ ⟨fun y ↦ (topologicalKrullDim_fiber_of_field f y).trans_le h⟩⟩
 
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/
