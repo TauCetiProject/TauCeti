@@ -194,7 +194,8 @@ theorem blockUnitriangular_map_conj {S : Type*} [CommRing S]
     {A : Matrix n n S} (hA : A.BlockUnitriangular lev) :
     (d.val.map f * A * d⁻¹.val.map f).BlockUnitriangular lev := by
   simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
-    using blockUnitriangular_conj (map_mem_blockTriangularGroup f hd) hA
+    using blockUnitriangular_conj (d := d.map f)
+      (mem_blockTriangularGroup_iff.mpr ((mem_blockTriangularGroup_iff.mp hd).map f)) hA
 
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,

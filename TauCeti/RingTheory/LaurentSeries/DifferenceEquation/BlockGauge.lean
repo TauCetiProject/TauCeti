@@ -293,19 +293,13 @@ private theorem toBlock_map_rescale_mul_sub_mul (q : Kˣ) {μ : ι → ℤ} {C :
       blockDiffOp q m n (diagBlock μ m ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩).val
         (diagBlock μ n ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩).val
         (D.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) := by
-  have hsub : (D.map (rescale q) * A₁ - A₂ * D).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-      (D.map (rescale q) * A₁).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
-        (A₂ * D).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    Matrix.ext fun _ _ ↦ by simp
-  have hDmap : ∀ i j, μ j - μ i < n - m → D.map (rescale q) i j = 0 := fun i j h ↦ by
-    rw [Matrix.map_apply, hD i j h, map_zero]
-  rw [hsub, hA₁_tri.toBlock_mul_of_left_support m n hDmap,
+  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
+  simp only [← Matrix.toBlock_def]
+  rw [hA₁_tri.toBlock_map_mul_of_left_support (rescale q) (map_zero _) m n hD,
     hA₂_tri.toBlock_mul_of_right_support m n hD,
     toSquareBlock_eq_smul_of_apply_eq n hA₁_diag,
     toSquareBlock_eq_smul_of_apply_eq m hA₂_diag,
     blockDiffOp_apply, BlockTriangularGroup.coe_diagBlock, BlockTriangularGroup.coe_diagBlock]
-  -- Restricting the mapped matrix to a block maps the same entries as restricting first.
-  congr 2
 
 private theorem step_blockUnitriangular_upto (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
     (hC : C.val.BlockTriangular μ) {A₁ A₂ G : Matrix ι ι K⸨X⸩}

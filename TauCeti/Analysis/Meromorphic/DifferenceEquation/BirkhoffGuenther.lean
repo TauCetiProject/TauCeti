@@ -413,18 +413,6 @@ private theorem blockTriangular_scaleRowsBySlope_add {μ : ι → ℤ} {C : GL �
     fun _ _ h ↦ by rw [Matrix.add_apply, hU h.ge, add_zero]⟩
 
 omit [DecidableEq ι] in
-private theorem toBlock_map_rescale_mul_of_left_support (q : 𝕜ˣ) {μ : ι → ℤ}
-    {M A : Matrix ι ι K} (hA : A.BlockTriangular μ) (m n : ℤ)
-    (hM : ∀ a b, μ b - μ a < n - m → M a b = 0) :
-    (M.map (rescale q) * A).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
-      (M.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)).map (rescale q) *
-        A.toSquareBlock μ n := by
-  have hMmap (a b : ι) (h : μ b - μ a < n - m) : (M.map (rescale q)) a b = 0 := by
-    rw [Matrix.map_apply, hM a b h, map_zero]
-  rw [hA.toBlock_mul_of_left_support m n hMmap]
-  exact congrArg (· * _) (Matrix.submatrix_map _ _ _ _)
-
-omit [DecidableEq ι] in
 private theorem bg_step_expand (q : 𝕜ˣ) (A₀ A G U ΔG ΔU : Matrix ι ι K) (i j : ι) :
     ((G + ΔG).map (rescale q) * A) i j - ((A₀ + (U + ΔU)) * (G + ΔG)) i j =
       ((G.map (rescale q) * A) i j - ((A₀ + U) * G) i j) +
@@ -462,12 +450,9 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
         (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
           Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  have hsub (M N : Matrix ι ι K) :
-      (M - N).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-        M.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
-          N.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    Matrix.ext fun _ _ ↦ by simp
-  rw [hsub, hsub, toBlock_map_rescale_mul_of_left_support q hA m n hX,
+  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
+  simp only [← Matrix.toBlock_def]
+  rw [hA.toBlock_map_mul_of_left_support (rescale q) (map_zero _) m n hX,
     hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
     hG.toSquareBlock_eq_one, Matrix.mul_one, blockDiffOp_apply]

@@ -175,6 +175,19 @@ theorem BlockTriangular.toBlock_mul_of_left_support {row : κ → ℤ} {col : ν
   · rw [hD i k (by omega), zero_mul]
   · rw [hB (by omega : col j < col k), mul_zero]
 
+/-- Mapping entries by a zero-preserving function preserves the support condition needed to
+compute a block of a right product from the corresponding diagonal block. -/
+theorem BlockTriangular.toBlock_map_mul_of_left_support {S : Type*} [Zero S]
+    {row : κ → ℤ} {col : ν → ℤ} {D : Matrix κ ν S} {B : Matrix ν ν A}
+    (hB : B.BlockTriangular col) (f : S → A) (hf : f 0 = 0) (m n : ℤ)
+    (hD : ∀ i j, col j - row i < n - m → D i j = 0) :
+    (D.map f * B).toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) =
+      (D.toBlock (fun i ↦ row i = m) (fun j ↦ col j = n)).map f * B.toSquareBlock col n := by
+  have hmap (i j) (h : col j - row i < n - m) : D.map f i j = 0 := by
+    rw [Matrix.map_apply, hD i j h, hf]
+  rw [hB.toBlock_mul_of_left_support m n hmap]
+  exact congrArg (· * _) (Matrix.submatrix_map _ _ _ _)
+
 /-- On the block at grade gap `n - m`, left multiplication of a matrix vanishing below
 that gap by a block triangular matrix uses only the latter's diagonal block at `m`. -/
 theorem BlockTriangular.toBlock_mul_of_right_support {row : ν → ℤ} {col : ι → ℤ}
