@@ -418,12 +418,13 @@ theorem IsCompatible.mul_eq_sum_right {f : A →ₐ[R] C} {g : B →ₐ[R] C}
 /-- `a ⊗ b ↦ f(a) g(b)`. -/
 private noncomputable def convAB (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
     WithConv (A ⊗[R] B →ₗ[R] C) :=
-  toConv (TensorProduct.lift ((LinearMap.mul R C).compl₁₂ f.toLinearMap g.toLinearMap))
+  WithConv.mulTensor (toConv f.toLinearMap) (toConv g.toLinearMap)
 
 /-- `a ⊗ b ↦ g(b) f(a)`. -/
 private noncomputable def convBA (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
     WithConv (A ⊗[R] B →ₗ[R] C) :=
-  toConv (TensorProduct.lift ((LinearMap.mul R C).flip.compl₁₂ f.toLinearMap g.toLinearMap))
+  toConv ((WithConv.mulTensor (toConv g.toLinearMap) (toConv f.toLinearMap)).ofConv ∘ₗ
+    (TensorProduct.comm R A B).toLinearMap)
 
 private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) (b : B) :
     (φ.convPairingInv C * (convAB f g * φ.convPairing C)) (a ⊗ₜ[R] b) =
@@ -476,8 +477,7 @@ private theorem convAB_mul_convPairing_apply (f : A →ₐ[R] C) (g : B →ₐ[R
       φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
   rw [(ra.tmul rb).convMul_apply]
   simp only [convAB, convPairing_apply_tmul, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
-    Finset.sum_product, ofConv_toConv, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply,
-    LinearMap.mul_apply', AlgHom.toLinearMap_apply]
+    Finset.sum_product, WithConv.mulTensor_apply_tmul, AlgHom.toLinearMap_apply]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
     rw [Algebra.smul_def, Algebra.commutes]
 
@@ -621,7 +621,7 @@ theorem liftEquiv_apply (p : {p : (A →ₐ[R] C) × (B →ₐ[R] C) // φ.IsCom
   (rfl)
 
 @[simp]
-theorem liftEquiv_symm_apply_coe (F : Double φ →ₐ[R] C) :
+theorem coe_liftEquiv_symm_apply (F : Double φ →ₐ[R] C) :
     ((liftEquiv (φ := φ)).symm F).val = (F.comp includeA, F.comp includeB) :=
   (rfl)
 

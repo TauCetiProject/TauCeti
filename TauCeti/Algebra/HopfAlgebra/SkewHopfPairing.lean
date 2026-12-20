@@ -242,6 +242,22 @@ theorem comul_contractRight_action (b : B) (a : A) :
   rw [Comodule.instSelf_coact, ← hc] at h
   rw [contractRight_action_eq_convolutionAction, hφ, h]
 
+section Conv
+
+variable (C : Type*) [Semiring C] [Algebra R C]
+
+/-- The pairing as the element `a ⊗ b ↦ φ(a, b)` of the convolution algebra of linear maps
+`A ⊗ B → C`. -/
+noncomputable def convPairing : WithConv (A ⊗[R] B →ₗ[R] C) :=
+  WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift φ.toLinearMap)
+
+@[simp]
+theorem convPairing_apply_tmul (a : A) (b : B) :
+    φ.convPairing C (a ⊗ₜ[R] b) = algebraMap R C (φ a b) := by
+  simp [convPairing]
+
+end Conv
+
 end Bialgebra
 
 section Antipode
@@ -277,20 +293,10 @@ section Conv
 
 variable (C : Type*) [Semiring C] [Algebra R C]
 
-/-- The pairing as the element `a ⊗ b ↦ φ(a, b)` of the convolution algebra of linear maps
-`A ⊗ B → C`. -/
-noncomputable def convPairing : WithConv (A ⊗[R] B →ₗ[R] C) :=
-  WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift φ.toLinearMap)
-
 /-- The convolution inverse `a ⊗ b ↦ φ(a, S b)` of `SkewHopfPairing.convPairing`. -/
 noncomputable def convPairingInv : WithConv (A ⊗[R] B →ₗ[R] C) :=
   WithConv.toConv (Algebra.linearMap R C ∘ₗ
     TensorProduct.lift (φ.toLinearMap.compl₂ (HopfAlgebra.antipode R)))
-
-@[simp]
-theorem convPairing_apply_tmul (a : A) (b : B) :
-    φ.convPairing C (a ⊗ₜ[R] b) = algebraMap R C (φ a b) := by
-  simp [convPairing]
 
 @[simp]
 theorem convPairingInv_apply_tmul (a : A) (b : B) :

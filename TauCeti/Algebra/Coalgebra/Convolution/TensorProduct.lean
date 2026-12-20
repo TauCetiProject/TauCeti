@@ -24,8 +24,8 @@ open Coalgebra WithConv
 
 namespace LinearMap
 
-variable {R A B C : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A]
-  [AddCommMonoid B] [Module R B] [Coalgebra R B] [Semiring C] [Algebra R C]
+variable {R A B C : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
+  [AddCommMonoid B] [Module R B] [CoalgebraStruct R B] [Semiring C] [Algebra R C]
 
 /-- The convolution product of the forms `a ⊗ b ↦ P(a, b)` and `a ⊗ b ↦ Q(a, b)` with values in
 `C` is `a ⊗ b ↦ Σ P(a₁, b₁) Q(a₂, b₂)`, in any representations of `Δ a` and `Δ b`. -/
