@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LogarithmicNorm
 public import TauCeti.Analysis.Matrix.MaxAbsRowSum
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -80,16 +81,14 @@ theorem logNorm_toEuclideanCLM [Nonempty n] (A : Matrix n n 𝕜) :
   -- The quadratic form of `A + Aᴴ` is twice the real part of that of `A`.
   have hform (v : EuclideanSpace 𝕜 n) :
       RCLike.re (star v.ofLp ⬝ᵥ (A + Aᴴ) *ᵥ v.ofLp) = 2 * RCLike.re ⟪v, T v⟫_𝕜 := by
-    have hT : T v = toEuclideanLin A v := by
-      rw [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin]
+    have hT : T v = toEuclideanLin A v := toEuclideanCLM_apply A v
     have hstar : star v.ofLp ⬝ᵥ Aᴴ *ᵥ v.ofLp = star (star v.ofLp ⬝ᵥ A *ᵥ v.ofLp) := by
       rw [star_dotProduct, star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec]
     simp [add_mulVec, hstar, ← re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec,
       inner_re_symm, hT]
     ring
   have hnorm (v : EuclideanSpace 𝕜 n) : RCLike.re (star v.ofLp ⬝ᵥ v.ofLp) = ‖v‖ ^ 2 := by
-    rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), EuclideanSpace.inner_eq_star_dotProduct,
-      dotProduct_comm]
+    rw [EuclideanSpace.star_dotProduct_self_eq_norm_sq, RCLike.ofReal_re]
   have hray (v : EuclideanSpace 𝕜 n) :
       RCLike.re ⟪v, T v⟫_𝕜 ≤ hB.eigenvalues₀ i₀ / 2 * ‖v‖ ^ 2 := by
     have h := (hB.re_star_dotProduct_mulVec_mem_Icc v.ofLp).2
