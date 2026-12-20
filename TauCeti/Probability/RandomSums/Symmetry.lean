@@ -61,6 +61,15 @@ theorem SymmetricLaw.aemeasurable {Z : Ω → E} (h : SymmetricLaw 𝕜 Z P) :
     AEMeasurable Z P :=
   (h 1 norm_one).aemeasurable_snd
 
+/-- Independent random unit scalars preserve a field-symmetric law. -/
+theorem SymmetricLaw.map_prod_smul [MeasurableSpace 𝕜] [MeasurableSMul₂ 𝕜 E]
+    {μ : Measure 𝕜} {ν : Measure E} [IsProbabilityMeasure μ] [SFinite ν]
+    (hν : SymmetricLaw 𝕜 (id : E → E) ν) (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) :
+    (μ.prod ν).map (fun p ↦ p.1 • p.2) = ν := by
+  have hp := (MeasurePreserving.id μ).skew_product measurable_smul
+    (hμ.mono fun a ha ↦ by simpa using (hν a ha).map_eq)
+  simpa [Function.comp_def] using (measurePreserving_snd.comp hp).map_eq
+
 /-- Real field symmetry is precisely measurability up to null sets and invariance of the
 law under negation. This also applies to complex vectors with their real scalar action. -/
 @[simp] theorem symmetricLaw_real_iff {E : Type*} [AddCommGroup E] [Module ℝ E]
