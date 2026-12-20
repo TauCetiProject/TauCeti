@@ -70,9 +70,10 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
   product over such a base.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.of_isPullback`: stability under base change of
   morphisms locally of finite type.
-* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`: over a base with at most one point,
-  for example over a field, the condition bounds the Krull dimension of the source. Over a field it
-  hence bounds the coheight of every point
+* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_subsingleton`: over a base with at most one
+  point, the condition bounds the Krull dimension of the source. Over a field
+  (`TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`) it hence bounds
+  the coheight of every point
   (`TauCeti.AlgebraicGeometry.coheight_le_of_relativeDimensionLE_of_field`).
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_SpecMap_iff`: for `Spec S ⟶ Spec R`, the
   condition bounds the Krull dimensions of the fibre rings `κ(p) ⊗[R] S`.
@@ -418,13 +419,20 @@ theorem topologicalKrullDim_fiber_pullback_fst_of_subsingleton {S : Scheme.{u}} 
 
 /-- A scheme over a base with at most one point, for example a field, has relative dimension at most
 `d` over it if and only if its Krull dimension is at most `d`. -/
-theorem relativeDimensionLE_iff_of_field {S : Scheme.{u}} [Subsingleton S] (f : X ⟶ S) :
+theorem relativeDimensionLE_iff_of_subsingleton {S : Scheme.{u}} [Subsingleton S] (f : X ⟶ S) :
     RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
   refine ⟨fun h ↦ ?_,
     fun h ↦ ⟨fun y ↦ (topologicalKrullDim_fiber_of_subsingleton f y).trans_le h⟩⟩
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
   · exact (topologicalKrullDim_eq_bot_iff.mpr hX).trans_le bot_le
   · exact topologicalKrullDim_fiber_of_subsingleton f (f x) ▸ h.topologicalKrullDim_fiber_le (f x)
+
+/-- A scheme over a field has relative dimension at most `d` over it if and only if its Krull
+dimension is at most `d`. This is the case `S = Spec K` of
+`relativeDimensionLE_iff_of_subsingleton`. -/
+theorem relativeDimensionLE_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
+    RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d :=
+  relativeDimensionLE_iff_of_subsingleton f
 
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/
