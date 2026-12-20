@@ -397,7 +397,7 @@ instance RelativeDimensionLE.comp (f : X ⟶ Y) (g : Y ⟶ Z) [LocallyOfFiniteTy
   exact topologicalKrullDim_fiber_le z
 
 /-- The fibre over a point outside the range is empty, so its dimension is bottom. -/
-theorem topologicalKrullDim_fiber_eq_bot_of_not_mem_range (f : X ⟶ Y) {y : Y}
+theorem topologicalKrullDim_fiber_eq_bot_of_notMem_range (f : X ⟶ Y) {y : Y}
     (hy : y ∉ Set.range f) : topologicalKrullDim (f.fiber y) = ⊥ := by
   refine topologicalKrullDim_eq_bot_iff.mpr ((f.fiberHomeo y).toEquiv.isEmpty_congr.mpr ?_)
   exact Set.isEmpty_coe_sort.mpr (Set.preimage_singleton_eq_empty.mpr hy)

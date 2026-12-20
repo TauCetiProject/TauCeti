@@ -77,7 +77,7 @@ theorem topologicalKrullDim_fiber_orbitMap_le (y : X.left) :
     rw [topologicalKrullDim_fiber_orbitMap_eq_fiber_stabilizer,
       ((stabilizer G x).hom.fiberHomeo _).isHomeomorph.topologicalKrullDim_eq]
     exact topologicalKrullDim_subspace_le _ _
-  · refine (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_not_mem_range
+  · refine (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_notMem_range
       (orbitMap G x).left (y := y) ?_).trans_le bot_le
     exact fun h ↦ hy ((mem_orbit G x y).mpr h)
 

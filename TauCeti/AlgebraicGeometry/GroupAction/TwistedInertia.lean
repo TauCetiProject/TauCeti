@@ -15,7 +15,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 Let a group scheme `G` locally of finite type over a field act on a scheme `X` locally of finite
 type, and let `φ` be an endomorphism of `X`. The twisted inertia (`TauCeti.twistedInertia`) is the
-scheme of pairs `(g, x)` with `g • x = φ x`. This file bounds its dimension by the dimension of `G`.
+scheme of pairs `(g, x)` with `g • x = φ x`. Its dimension is at most that of `G` when the orbits
+of rational points cover the image of the projection `(g, x) ↦ x`.
 
 Both dimensions are computed point by point. For a morphism to `X`, the dimension of the source is
 the supremum of `height p + dim (fiber over p)` over the points `p` of `X`. Apply this to the
@@ -107,7 +108,7 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) {I : Type*}
     rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback hs g,
       TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback ho g]
     exact topologicalKrullDim_fiber_orbitMap_le G (x i) _
-  · rw [TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_not_mem_range
+  · rw [TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_notMem_range
       (twistedInertia.toSpace G φ).left hp, WithBot.add_bot]
     exact bot_le
 
