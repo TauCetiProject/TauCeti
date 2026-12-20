@@ -64,25 +64,34 @@ The proof is energy accounting followed by the isolation of nondegenerate orbits
 
 Both steps are local in `s`: the window estimate behind them
 (`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le`) only
-sees a Floer solution on `S × ℝ` for an open interval `S` of heights. So the neck and the negative
-end are thin for cylinders `w_k` that solve the Floer equation only on `(-∞, R_k - S₀) × ℝ`, such
-as cylinders with domain-dependent data translated by `-R_k` which are cylindrical for `s ≤ -S₀`
+sees a Floer solution on `S × ℝ` for an open interval `S` of heights. So the neck
+`[b_k + T, c_k - T]` between a level `u` reached at the offsets `b_k` and a level `v` reached at
+the offsets `c_k`, with `c_k - b_k → ∞`, is thin as soon as the maps solve the Floer equation on
+`(b_k + a₀, c_k - a₀) × ℝ`, with the convergence to the levels only asked for loop by loop, at
+`t = 0` and in action
 (`TauCeti.SymplecticForm.`
-`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Iio` and
+`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo`). This covers
+Floer half-cylinders `w_k` on `(a₀, ∞) × ℝ`, such as the readings of Floer solutions on a
+punctured surface in the chart of a cylindrical end, with `b_k = 0`
+(`TauCeti.SymplecticForm.`
+`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`), and the same
+accounting shows that every window `[c_k + T, b]` beyond the last level reached at offsets
+`c_k ≥ 0` is thin
+(`TauCeti.SymplecticForm.`
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`). It also
+covers cylinders `w_k` that solve the Floer equation only on `(-∞, R_k - S₀) × ℝ`, or only on
+`(R_k + S₀, ∞) × ℝ`, such as cylinders with domain-dependent data translated by `-R_k` which are
+cylindrical outside `[-S₀, S₀] × ℝ`: their neck and negative end, respectively their positive end,
+are thin
+(`TauCeti.SymplecticForm.`
+`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Iio`,
 `TauCeti.SymplecticForm.`
-`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd_of_Iio`;
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd_of_Iio` and
+`TauCeti.SymplecticForm.`
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi`;
 their uniform exponential bounds are in
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.ThinNeck`), and the statements for
-Floer cylinders above are their special case. The same
-accounting applies to Floer half-cylinders `w_k`, such as the readings of Floer solutions on a
-punctured surface in the chart of a cylindrical end, with the convergence to the levels only asked
-for loop by loop, at `t = 0` and in action: the neck `[T, c_k - T]` between a first level `u` and
-a level `v` reached at the offsets `c_k → ∞` is thin
-(`TauCeti.SymplecticForm.`
-`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`), and so is every
-window `[c_k + T, b]` beyond the last level reached at offsets `c_k ≥ 0`
-(`TauCeti.SymplecticForm.`
-`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`).
+Floer cylinders above are their special case.
 
 ## References
 
@@ -179,10 +188,86 @@ theorem exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le
 
 /-! ### Half-cylinders
 
-The energy accounting applies to Floer half-cylinders `w_k` on `(a₀, ∞) × ℝ`, such as the
-readings of Floer solutions on a punctured surface in the chart of a cylindrical end, with the
-convergence to the levels of the limit only asked for loop by loop: at the heights `s` near the
-first level `u`, and at the heights `s + c_k` near a level `v` broken off along the end. -/
+The energy accounting applies to maps that solve the Floer equation on `(b_k + a₀, c_k - a₀) × ℝ`
+between two levels reached at the offsets `b_k` and `c_k`, and so to Floer half-cylinders `w_k` on
+`(a₀, ∞) × ℝ`, such as the readings of Floer solutions on a punctured surface in the chart of a
+cylindrical end, with the convergence to the levels of the limit only asked for loop by loop: at
+the heights `s` near the first level `u`, and at the heights `s + c_k` near a level `v` broken off
+along the end. -/
+
+/-- **The neck between two levels reached at offsets is thin.** Let `H`, `J` and `K` be as in
+`exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, and let `x` be a
+one-periodic orbit in `K`. Let `u` and `v` be maps whose loops have actions tending to `A_H(x)` as
+`s → ∞`, respectively `s → -∞`, with `u(s, 0) → x(0)` as `s → ∞`. Let `b_k` and `c_k` be offsets
+with `c_k - b_k → ∞`, and `w_k` be `C³` solutions of the Floer equation on
+`(b_k + a₀, c_k - a₀) × ℝ` with loops of period one in `K` there, such that for all large `s` the
+loops `w_k(s + b_k, ·)` converge to `u(s, ·)` at `t = 0` and in action, and for all `s` near `-∞`
+the actions of the loops `w_k(s + c_k, ·)` converge to that of `v(s, ·)`.
+
+Then for every `δ > 0` and every large `T`, for all large `k`, `w_k` is `δ`-close to `x` and has
+energy at most `δ` on the neck `[b_k + T, c_k - T] × [0, 1]`. -/
+theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo
+    {ι : Type*} {l : Filter ι}
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {x : ℝ → V} (hxper : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxK : ∀ t, x t ∈ K)
+    {u v : ℝ × ℝ → V} (hux : Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (x 0)))
+    (hAu : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H x)))
+    (hAv : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ v (s, t))) atBot
+      (𝓝 (ω.hamiltonianAction H x)))
+    {w : ι → ℝ × ℝ → V} {a₀ : ℝ} {b c : ι → ℝ} (hbc : Tendsto (fun k ↦ c k - b k) l atTop)
+    (hw : ∀ k, ContDiffOn ℝ 3 (w k) (Ioo (b k + a₀) (c k - a₀) ×ˢ univ))
+    (hwper : ∀ k, ∀ s ∈ Ioo (b k + a₀) (c k - a₀), Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ s ∈ Ioo (b k + a₀) (c k - a₀), ∀ t, w k (s, t) ∈ K)
+    (hwF : ∀ k, ∀ z ∈ Ioo (b k + a₀) (c k - a₀) ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hwu : ∀ᶠ s in atTop, Tendsto (fun k ↦ w k (s + b k, 0)) l (𝓝 (u (s, 0))))
+    (hAwu : ∀ᶠ s in atTop, Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ w k (s + b k, t))) l
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ u (s, t)))))
+    (hAwv : ∀ᶠ s in atBot,
+      Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ w k (s + c k, t))) l
+        (𝓝 (ω.hamiltonianAction H (fun t ↦ v (s, t))))) :
+    ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l,
+      (∀ z ∈ Icc (b k + T) (c k - T) ×ˢ Icc 0 1, ‖w k z - x z.2‖ ≤ δ) ∧
+      ∫ z in Icc (b k + T) (c k - T) ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
+  intro δ hδ
+  obtain ⟨δ₁, hδ₁, ρ, -, η, hη, hwin⟩ :=
+    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
+      hJt hL hnd hxper hx hxK hδ
+  set A := ω.hamiltonianAction H x
+  have hsub : Tendsto (fun T : ℝ ↦ T - ρ) atTop atTop :=
+    tendsto_atTop_atTop.2 fun b ↦ ⟨b + ρ, fun T hT ↦ by linarith⟩
+  have hneg : Tendsto (fun T : ℝ ↦ ρ - T) atTop atBot :=
+    tendsto_atTop_atBot.2 fun b ↦ ⟨ρ - b, fun T hT ↦ by linarith⟩
+  -- For large `T`: the action of `u(T - ρ, ·)` is above `A_H(x) - δ₁ / 2`, that of `v(ρ - T, ·)`
+  -- below `A_H(x) + δ₁ / 2`, `u(T, 0)` is within `η / 2` of `x(0)`, and the loops converge there.
+  filter_upwards [hsub.eventually (hAu.eventually (lt_mem_nhds (show A - δ₁ / 2 < A by linarith))),
+    hneg.eventually (hAv.eventually (gt_mem_nhds (show A < A + δ₁ / 2 by linarith))),
+    hux.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hwu, hsub.eventually hAwu,
+    hneg.eventually hAwv, eventually_gt_atTop (a₀ + ρ)] with T hTu hTv hTx hwT hAwT hAvT hT
+  replace hTx : dist (u (T, 0)) (x 0) < η / 2 := Metric.mem_ball.1 hTx
+  filter_upwards [(hAvT.sub hAwT).eventually (gt_mem_nhds (show
+      ω.hamiltonianAction H (fun t ↦ v (ρ - T, t)) -
+        ω.hamiltonianAction H (fun t ↦ u (T - ρ, t)) < δ₁ by linarith)),
+    hwT.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hbc.eventually_ge_atTop (2 * T)]
+    with k hAk hxk hck
+  replace hxk : dist (w k (T + b k, 0)) (u (T, 0)) < η / 2 := Metric.mem_ball.1 hxk
+  -- The window `(T - ρ + b_k, ρ - T + c_k)`, at whose left inner edge `w_k` is within `η` of
+  -- `x(0)`.
+  exact hwin isOpen_Ioo ordConnected_Ioo (hw k) (hwper k) (hwK k) (hwF k) (a := T - ρ + b k)
+    (b := ρ - T + c k) (fun s hs ↦ ⟨by linarith [hs.1], by linarith [hs.2]⟩) (by linarith) hAk
+    (T + b k) ⟨by linarith, by linarith⟩
+    ((dist_triangle _ (u (T, 0)) _).trans_lt (by linarith)) (by linarith) (by linarith)
 
 /-- **The neck of Floer half-cylinders breaking along their end is thin.** Let `H`, `J` and `K` be
 as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, and let `x` be a
@@ -229,33 +314,15 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
       (∀ z ∈ Icc T (c k - T) ×ˢ Icc 0 1, ‖w k z - x z.2‖ ≤ δ) ∧
       ∫ z in Icc T (c k - T) ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
-  intro δ hδ
-  obtain ⟨δ₁, hδ₁, ρ, -, η, hη, hwin⟩ :=
-    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
-      hJt hL hnd hxper hx hxK hδ
-  set A := ω.hamiltonianAction H x
-  have hsub : Tendsto (fun T : ℝ ↦ T - ρ) atTop atTop :=
-    tendsto_atTop_atTop.2 fun b ↦ ⟨b + ρ, fun T hT ↦ by linarith⟩
-  have hneg : Tendsto (fun T : ℝ ↦ ρ - T) atTop atBot :=
-    tendsto_atTop_atBot.2 fun b ↦ ⟨ρ - b, fun T hT ↦ by linarith⟩
-  -- For large `T`: the action of `u(T - ρ, ·)` is above `A_H(x) - δ₁ / 2`, that of `v(ρ - T, ·)`
-  -- below `A_H(x) + δ₁ / 2`, `u(T, 0)` is within `η / 2` of `x(0)`, and the loops converge there.
-  filter_upwards [hsub.eventually (hAu.eventually (lt_mem_nhds (show A - δ₁ / 2 < A by linarith))),
-    hneg.eventually (hAv.eventually (gt_mem_nhds (show A < A + δ₁ / 2 by linarith))),
-    hux.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hwu, hsub.eventually hAwu,
-    hneg.eventually hAwv, eventually_gt_atTop (a₀ + ρ)] with T hTu hTv hTx hwT hAwT hAvT hT
-  replace hTx : dist (u (T, 0)) (x 0) < η / 2 := Metric.mem_ball.1 hTx
-  filter_upwards [(hAvT.sub hAwT).eventually (gt_mem_nhds (show
-      ω.hamiltonianAction H (fun t ↦ v (ρ - T, t)) -
-        ω.hamiltonianAction H (fun t ↦ u (T - ρ, t)) < δ₁ by linarith)),
-    hwT.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hc.eventually_ge_atTop (2 * T)]
-    with k hAk hxk hck
-  replace hxk : dist (w k (T, 0)) (u (T, 0)) < η / 2 := Metric.mem_ball.1 hxk
-  -- The window `(T - ρ, ρ - T + c_k)`, at whose left inner edge `w_k` is within `η` of `x(0)`.
-  exact hwin isOpen_Ioi ordConnected_Ioi (hw k) (hwper k) (hwK k) (hwF k) (a := T - ρ)
-    (b := ρ - T + c k) (fun s hs ↦ mem_Ioi.2 (by linarith [hs.1])) (by linarith) hAk T
-    ⟨by linarith, by linarith⟩
-    ((dist_triangle _ (u (T, 0)) _).trans_lt (by linarith)) (by linarith) (by linarith)
+  -- The case `b_k = 0`, on `(a₀, c_k - a₀) ⊆ (a₀, ∞)`.
+  have hU (k : ι) : Ioo (0 + a₀) (c k - a₀) ⊆ Ioi a₀ := fun s hs ↦ mem_Ioi.2 (by linarith [hs.1])
+  simpa only [zero_add] using
+    eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo hH hHper hW
+      hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAu hAv (b := fun _ ↦ 0)
+      (by simpa only [sub_zero] using hc) (fun k ↦ (hw k).mono (prod_mono (hU k) le_rfl))
+      (fun k s hs ↦ hwper k s (hU k hs)) (fun k s hs ↦ hwK k s (hU k hs))
+      (fun k z hz ↦ hwF k z ⟨hU k hz.1, hz.2⟩) (by simpa only [add_zero] using hwu)
+      (by simpa only [add_zero] using hAwu) hAwv
 
 /-- **The end of Floer half-cylinders beyond a broken-off level is thin.** Let `H`, `J` and `K` be
 as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, and let `y` be a
@@ -334,14 +401,16 @@ theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity
     ((dist_triangle _ (g (T, 0)) _).trans_lt (by linarith)) (by linarith)
     (by linarith [le_max_left b (c k + T)])
 
-/-! ### Cylinders solving the Floer equation of `H` up to the neck
+/-! ### Cylinders solving the Floer equation of `H` up to or beyond the neck
 
 Let `w_k` be cylinders that solve the Floer equation of `H_t dt` on `(-∞, R_k - S₀) × ℝ`, such as
 cylinders with domain-dependent data translated by `-R_k` which are `H_t dt` for `s ≤ -S₀`, at
 whose negative end a Floer cylinder `u` breaks off. Their neck and their negative end lie in that
 region, and the energy accounting of Floer cylinders applies there through the window estimate
 `exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le` on the open interval
-`(-∞, R_k - S₀)` of heights. -/
+`(-∞, R_k - S₀)` of heights. Likewise, if `w_k` solves the Floer equation of `H_t dt` on
+`(R_k + S₀, ∞) × ℝ`, its translate by `R_k` is a Floer half-cylinder on `(S₀, ∞) × ℝ`, so its
+positive end is thin by the half-cylinder end case. -/
 
 /-- **The neck of cylinders broken off the negative end of domain-dependent data is thin.** Let
 `H`, `J` and `K` be as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`,
@@ -387,47 +456,24 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
       ∫ z in Icc (-(R k - T)) (R k - T) ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
   intro δ hδ
-  obtain ⟨δ₁, hδ₁, ρ, -, η, hη, hwin⟩ :=
-    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
-      hJt hL hnd hxper hx hxK hδ
-  set A := ω.hamiltonianAction H x
   have hw1 (k : ι) : ContDiff ℝ 1 (w k) := (hw k).of_le (by norm_num)
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) = z + (-R k, 0) := by
     rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
-  have hT₁ : Tendsto (fun T : ℝ ↦ T - ρ) atTop atTop :=
-    tendsto_atTop_atTop.2 fun b ↦ ⟨b + ρ, fun T hT ↦ by linarith⟩
-  have hT₂ : Tendsto (fun T : ℝ ↦ ρ - T) atTop atBot :=
-    tendsto_atTop_atBot.2 fun b ↦ ⟨ρ - b, fun T hT ↦ by linarith⟩
-  -- For large `T`: the action of `u(T - ρ, ·)` is above `A_H(x) - δ₁ / 2`, that of `v(ρ - T, ·)`
-  -- below `A_H(x) + δ₁ / 2`, `u(T, 0)` is within `η / 2` of `x(0)`, and the window around the
-  -- neck stays where `w_k` solves the Floer equation of `H`.
-  filter_upwards [hT₁.eventually (hAu.eventually (lt_mem_nhds (show A - δ₁ / 2 < A by linarith))),
-    hT₂.eventually (hAv.eventually (gt_mem_nhds (show A < A + δ₁ / 2 by linarith))),
-    hux.eventually (Metric.ball_mem_nhds _ (half_pos hη)), eventually_gt_atTop (S₀ + ρ)]
-    with T hTu hTv hTx hT
-  replace hTx : dist (u (T, 0)) (x 0) < η / 2 := Metric.mem_ball.1 hTx
-  -- The actions of the loops of `w_k` at the two edges of the window converge to those of `u`
-  -- and `v`, and its loop at `T - R_k` converges to that of `u` at `T`.
-  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hu
-    (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu) (T - ρ)
-  have hAwv := ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv
-    (c := R) hwv hdwv (ρ - T)
-  have hwx : Tendsto (fun k ↦ w k ((T, 0) - (R k, 0))) l (𝓝 (u (T, 0))) :=
-    (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
-  filter_upwards [(hAwv.sub hAwu).eventually (gt_mem_nhds (show
-      ω.hamiltonianAction H (fun t ↦ v (ρ - T, t)) -
-        ω.hamiltonianAction H (fun t ↦ u (T - ρ, t)) < δ₁ by linarith)),
-    hwx.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hR.eventually_ge_atTop T]
-    with k hAk hxk hRk
-  replace hxk : dist (w k (T - R k, 0)) (u (T, 0)) < η / 2 := by
-    simpa only [Prod.mk_sub_mk, sub_zero] using Metric.mem_ball.1 hxk
-  -- The window `(T - ρ - R_k, ρ - T + R_k)`, at whose left inner edge `w_k` is within `η` of
-  -- `x(0)`.
-  refine hwin isOpen_Iio ordConnected_Iio (hw k).contDiffOn (fun s _ ↦ hwper k s) (hwK k)
-    (hwF k) (a := T - ρ + -R k) (b := ρ - T + R k)
-    (fun s hs ↦ mem_Iio.2 (by linarith [hs.2])) (by linarith) hAk (T - R k)
-    ⟨by linarith, by linarith⟩ ((dist_triangle _ (u (T, 0)) _).trans_lt (by linarith))
-    (by linarith) (by linarith)
+  -- The neck between the levels `u` and `v`, reached at the offsets `-R_k` and `R_k`, on
+  -- `(-R_k + S₀, R_k - S₀) ⊆ (-∞, R_k - S₀)`. The loops of `w_k` converge to those of `u` and `v`
+  -- there at `t = 0` and in action.
+  simpa only [neg_add_eq_sub, neg_sub] using
+    eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo hH hHper hW
+      hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAu hAv (a₀ := S₀) (b := fun k ↦ -R k) (c := R)
+      (by simpa only [sub_neg_eq_add] using hR.atTop_add_atTop hR) (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) (fun k s hs ↦ hwK k s hs.2) (fun k z hz ↦ hwF k z ⟨hz.1.2, hz.2⟩)
+      (.of_forall fun s ↦ by
+        simpa only [hsub, Prod.mk_add_mk, add_zero] using
+          (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
+      (.of_forall (ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hu
+        (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu)))
+      (.of_forall (ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv hwv
+        hdwv)) δ hδ
 
 /-- **The negative end of cylinders broken off the negative end of domain-dependent data is
 thin.** Let `H`, `J` and `K` be as in
@@ -524,13 +570,6 @@ theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity
     ((dist_triangle _ (u (-T, 0)) _).trans_lt (by linarith))
     (by linarith [min_le_left a (-(R k + T) - ρ)]) (by linarith)
 
-/-! ### Cylinders
-
-A Floer cylinder solves the Floer equation on `(-∞, R_k - S₀) × ℝ` for every `S₀`, so its neck and
-its negative end are thin by the previous section. Translated by `R_k`, it is a Floer half-cylinder
-whose loops converge to those of `v` at the offsets `0`, so its positive end is thin by the
-half-cylinder end case. -/
-
 /-- Closeness to an orbit `y` and an energy bound on a window `[a, b] × [0, 1]` for the translate
 `(s, t) ↦ w(s + c, t)` are the same bounds for `w` on the window `[a + c, b + c] × [0, 1]`. -/
 private theorem forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right
@@ -553,6 +592,84 @@ private theorem forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_ad
     rw [hpre] at htr
     simp only [floerEnergyDensity_constSmooth] at htr
     exact htr ▸ hE
+
+/-- **The positive end of cylinders broken off the negative end of domain-dependent data is
+thin.** Let `H`, `J` and `K` be as in
+`exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`. Let `x₊` be a
+one-periodic orbit in `K`, and `v` a `C¹` map whose loops have actions tending to `A_H(x₊)` as
+`s → ∞`, with `v(s, 0) → x₊(0)`. Let `w_k` be `C³` cylinders with loops of period one such that
+`w_k` solves the Floer equation of `H_t dt` and `J_t` on `(R_k + S₀, ∞) × ℝ`, with loops there in
+`K`, the loops of `w_k` have actions tending to `A_H(x₊)` as `s → ∞` for all large `k`, and the
+translates `w_k(s + R_k, t)` converge to `v` in `C¹`, locally uniformly.
+
+Then for every `δ > 0` and every large `T`, for all large `k` and every `b`, `w_k` is `δ`-close to
+`x₊` and has energy at most `δ` on the window `[R_k + T, b] × [0, 1]`. -/
+theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {xp : ℝ → V} (hxpper : Periodic xp 1)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (H t) (xp t)) t) (hxpK : ∀ t, xp t ∈ K)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    (hvp : Tendsto (fun s ↦ v (s, 0)) atTop (𝓝 (xp 0)))
+    (hAvp : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ v (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H xp)))
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {S₀ : ℝ}
+    (hw : ∀ k, ContDiff ℝ 3 (w k)) (hwper : ∀ k s, Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ s ∈ Ioi (R k + S₀), ∀ t, w k (s, t) ∈ K)
+    (hwF : ∀ k, ∀ z ∈ Ioi (R k + S₀) ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hAwp : ∀ᶠ k in l, Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ w k (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H xp)))
+    (hwv : TendstoLocallyUniformly (fun k z ↦ w k (z + (R k, 0))) v l)
+    (hdwv : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z + (R k, 0))) (fderiv ℝ v) l) :
+    ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
+      (∀ z ∈ Icc (R k + T) b ×ˢ Icc 0 1, ‖w k z - xp z.2‖ ≤ δ) ∧
+      ∫ z in Icc (R k + T) b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
+  intro δ hδ
+  have hw1 (k : ι) : ContDiff ℝ 1 (w k) := (hw k).of_le (by norm_num)
+  -- The translates `w_k(s + R_k, t)` are Floer half-cylinders on `(S₀, ∞) × ℝ` whose loops
+  -- converge to those of `v` at the offsets `0`.
+  filter_upwards [eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end
+    hH hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hvp hAvp
+    (w := fun k z ↦ w k (z + (R k, 0))) (a₀ := S₀) (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl)
+    (fun k ↦ ((hw k).comp (contDiff_id.add contDiff_const)).contDiffOn)
+    (fun k s _ ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwper k (s + R k))
+    (fun k s hs t ↦ by
+      simpa only [Prod.mk_add_mk, add_zero] using
+        hwK k (s + R k) (mem_Ioi.2 (by linarith [mem_Ioi.1 hs])) t)
+    (fun k z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right (R k) z
+      (hwF k _ ⟨mem_Ioi.2 (by simp only [Prod.fst_add]; linarith [mem_Ioi.1 hz.1]),
+        by simpa only [Prod.snd_add, add_zero] using hz.2⟩))
+    (hAwp.mono fun k hk ↦ by
+      simpa only [Prod.mk_add_mk, add_zero, comp_def, id] using
+        hk.comp (tendsto_atTop_add_const_right _ (R k) tendsto_id))
+    (.of_forall fun s ↦ by
+      simpa only [add_zero] using
+        (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
+    (.of_forall fun s ↦ by
+      simpa only [Prod.mk_add_mk, add_zero] using
+        ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv hwv hdwv s)
+    δ hδ] with T hT
+  filter_upwards [hT] with k hk b
+  have hk' := hk (b - R k)
+  simp only [zero_add] at hk'
+  -- Translate the window `[T, b - R_k]` back to `[R_k + T, b]`.
+  have h := forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right hk'
+  rwa [add_comm T, sub_add_cancel] at h
+
+/-! ### Cylinders
+
+A Floer cylinder solves the Floer equation on `(-∞, R_k - S₀) × ℝ` and on `(R_k + S₀, ∞) × ℝ` for
+every `S₀`, so its neck and its ends are thin by the previous section. -/
 
 /-- **The neck of Floer cylinders converging to a broken trajectory is thin.** Let `H` be a `C³`
 Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of period
@@ -692,34 +809,10 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
       ∫ z in Icc (R k + T) b ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
   intro δ hδ
-  have hw1 (k : ι) : ContDiff ℝ 1 (w k) := (hw k).of_le (by norm_num)
-  -- The translates `w_k(s + R_k, t)` are Floer half-cylinders, on `(0, ∞) × ℝ` say, whose loops
-  -- converge to those of `v` at the offsets `0`.
-  obtain ⟨T, hT⟩ := (eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end
-    hH hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hvp hAvp
-    (w := fun k z ↦ w k (z + (R k, 0))) (a₀ := 0) (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl)
-    (fun k ↦ ((hw k).comp (contDiff_id.add contDiff_const)).contDiffOn)
-    (fun k s _ ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwper k (s + R k))
-    (fun k s _ t ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwK k (s + R k) t)
-    (fun k z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right (R k) z
-      (hwF k _ ⟨mem_univ _, by simpa only [Prod.snd_add, add_zero] using hz.2⟩))
-    (hAwp.mono fun k hk ↦ by
-      simpa only [Prod.mk_add_mk, add_zero, comp_def, id] using
-        hk.comp (tendsto_atTop_add_const_right _ (R k) tendsto_id))
-    (.of_forall fun s ↦ by
-      simpa only [add_zero] using
-        (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
-    (.of_forall fun s ↦ by
-      simpa only [Prod.mk_add_mk, add_zero] using
-        ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv hwv hdwv s)
-    δ hδ).exists
-  refine ⟨T, ?_⟩
-  filter_upwards [hT] with k hk b
-  have hk' := hk (b - R k)
-  simp only [zero_add] at hk'
-  -- Translate the window `[T, b - R_k]` back to `[R_k + T, b]`.
-  have h := forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right hk'
-  rwa [add_comm T, sub_add_cancel] at h
+  exact (eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi
+    hH hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hv hvp hAvp (S₀ := 0) hw hwper
+    (fun k s _ t ↦ hwK k s t) (fun k z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) hAwp hwv hdwv δ
+    hδ).exists
 
 /-- **The a priori estimate for Floer cylinders converging to a broken trajectory.** Let `H` and
 `J` be as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, with every
