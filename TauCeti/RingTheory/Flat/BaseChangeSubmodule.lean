@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.RingTheory.Flat.Equalizer
+public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Support.BaseChange
+import TauCeti.RingTheory.TensorProduct.Maps
+
+/-!
+# Submodules are determined by a jointly faithful family of flat scalar extensions
+
+Let `R` be a commutative ring and `M` an `R`-module. Mathlib shows that a single faithfully flat
+`R`-algebra `A` reflects the order of submodules of `M` through `Submodule.baseChange A`. Here the
+single algebra is replaced by a family `A i` of flat `R`-algebras that is jointly faithful: every
+proper ideal `I` of `R` has a proper extension `I A i` for some `i`. No member needs to be
+faithfully flat over `R`. The result is used to compare two submodules, or two subalgebras, by
+comparing their scalar extensions locally. For the completions of a Dedekind domain this gives
+`TauCeti.le_iff_forall_baseChange_adicCompletionIntegers_le`.
+
+## Main results
+
+* `Submodule.mem_of_forall_one_tmul_mem_baseChange`: an element `x` lies in a submodule `p` as soon
+  as `1 ⊗ x` lies in `p.baseChange (A i)` for every `i`.
+* `Submodule.le_of_forall_baseChange_le`: containment of submodules is detected by the family.
+* `Submodule.eq_of_forall_baseChange_eq`: equality of submodules is detected by the family.
+* `Subalgebra.eq_of_forall_baseChange_eq`: equality of subalgebras is detected by the family.
+
+## References
+
+* N. Bourbaki, *Commutative Algebra, Chapters 1-7*, 1989, Chapter I, §2 and §3 (flat and
+  faithfully flat modules).
+-/
+
+public section
+
+open TensorProduct
+
+namespace Submodule
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] (A : ι → Type*)
+  [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)] [∀ i, Module.Flat R (A i)]
+
+/-- An element `x` of an `R`-module lies in a submodule `p` if `1 ⊗ x` lies in the scalar extension
+of `p` to `A i` for every `i`, where the flat `R`-algebras `A i` are such that every proper ideal
+of `R` has a proper extension to some `A i`. -/
+theorem mem_of_forall_one_tmul_mem_baseChange
+    (hA : ∀ I : Ideal R, I ≠ ⊤ → ∃ i, I.map (algebraMap R (A i)) ≠ ⊤)
+    {p : Submodule R M} {x : M} (h : ∀ i, (1 : A i) ⊗ₜ[R] x ∈ p.baseChange (A i)) : x ∈ p := by
+  -- The scalars `r` with `r • x ∈ p` form the colon ideal of the cyclic submodule `R ∙ x`.
+  by_contra hx
+  obtain ⟨i, hi⟩ := hA (p.colon (Submodule.span R {x} : Set M)) fun htop ↦ hx <| by
+    simpa using mem_colon.1 ((Ideal.eq_top_iff_one _).1 htop) x (mem_span_singleton_self x)
+  refine hi ((baseChange_le_iff_map_colon_eq_top (fg_span_singleton x)).1 ?_)
+  rw [baseChange_span, span_le, Set.image_singleton, Set.singleton_subset_iff]
+  exact h i
+
+/-- Containment of submodules is detected by a jointly faithful family of flat scalar extensions. -/
+theorem le_of_forall_baseChange_le
+    (hA : ∀ I : Ideal R, I ≠ ⊤ → ∃ i, I.map (algebraMap R (A i)) ≠ ⊤) {p q : Submodule R M}
+    (h : ∀ i, p.baseChange (A i) ≤ q.baseChange (A i)) : p ≤ q :=
+  fun _ hx ↦ mem_of_forall_one_tmul_mem_baseChange A hA fun i ↦
+    h i (tmul_mem_baseChange_of_mem 1 hx)
+
+/-- Equality of submodules is detected by a jointly faithful family of flat scalar extensions. -/
+theorem eq_of_forall_baseChange_eq
+    (hA : ∀ I : Ideal R, I ≠ ⊤ → ∃ i, I.map (algebraMap R (A i)) ≠ ⊤) {p q : Submodule R M}
+    (h : ∀ i, p.baseChange (A i) = q.baseChange (A i)) : p = q :=
+  le_antisymm (le_of_forall_baseChange_le A hA fun i ↦ (h i).le)
+    (le_of_forall_baseChange_le A hA fun i ↦ (h i).ge)
+
+end Submodule
+
+namespace Subalgebra
+
+variable {R S ι : Type*} [CommRing R] [Ring S] [Algebra R S] (A : ι → Type*)
+  [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)] [∀ i, Module.Flat R (A i)]
+
+/-- Equality of `R`-subalgebras of `S` is detected by a jointly faithful family of flat scalar
+extensions. -/
+theorem eq_of_forall_baseChange_eq
+    (hA : ∀ I : Ideal R, I ≠ ⊤ → ∃ i, I.map (algebraMap R (A i)) ≠ ⊤) {U V : Subalgebra R S}
+    (h : ∀ i, U.baseChange (A i) = V.baseChange (A i)) : U = V :=
+  Subalgebra.toSubmodule_injective <| Submodule.eq_of_forall_baseChange_eq A hA fun i ↦ by
+    rw [← toSubmodule_baseChange, ← toSubmodule_baseChange, h i]
+
+end Subalgebra
