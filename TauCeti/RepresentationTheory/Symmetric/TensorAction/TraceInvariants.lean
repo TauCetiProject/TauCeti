@@ -184,17 +184,14 @@ private theorem entries_mem (f : A)
     rw [← Algebra.adjoin_eq_span]
     exact hf
   clear hf
-  suffices ∀ c : R, c • f ∈ S by simpa using this 1
-  induction h using Submodule.span_induction with
-  | mem v hv =>
-    intro c
+  induction h using Submodule.closure_induction with
+  | zero => exact S.zero_mem
+  | add _ _ _ _ hv hu => exact S.add_mem hv hu
+  | smul_mem c v hv =>
     obtain ⟨d, w, i, j, rfl⟩ := prod v hv
     refine Submodule.mem_iSup_of_mem ⟨d, c, w⟩ ⟨single j i 1, ?_⟩
     simp [coeffFamily_apply, RingHom.mapMatrix_apply, Matrix.map_single, trace_single_mul,
       kroneckerPi_apply]
-  | zero => intro c; simp
-  | add v u _ _ hv hu => intro c; rw [smul_add]; exact S.add_mem (hv c) (hu c)
-  | smul a v _ hv => intro c; rw [smul_smul]; exact hv _
 
 include hθ in
 /-- The endomorphism `θ g` preserves each finite sum of coefficient spaces. -/
