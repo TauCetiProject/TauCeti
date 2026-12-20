@@ -105,15 +105,14 @@ theorem iteratedPerronSum_succ_eq_integral (a : ℕ → E) (j : ℕ) (x : ℝ) :
       refine Finset.sum_congr rfl fun n _ ↦ ?_
       simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul]
       exact (indicator_smul_apply _ (fun y ↦ (x - y) ^ j / (j.factorial : ℝ)) _ y).symm
-    rw [iteratedPerronSum_eq_weighted_sum, intervalIntegral.integral_congr hstep,
+    rw [iteratedPerronSum_eq_sum_indicator a (j + 1) right_mem_uIcc,
+      intervalIntegral.integral_congr hstep,
       intervalIntegral.integral_finsetSum fun n _ ↦
         intervalIntegrable_indicator (Continuous.intervalIntegrable (by fun_prop) 0 x)
           measurableSet_Ici]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
-    rw [indicator_smul_const, intervalIntegral.integral_smul_const,
-      intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le (Nat.cast_nonneg n),
-      indicator_of_mem (mem_Ici.mpr ((Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)).mp hnx))]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp only [indicator_smul_const, intervalIntegral.integral_smul_const,
+      intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le (Nat.cast_nonneg n)]
   · simp only [iteratedPerronSum_succ, _root_.intervalIntegral,
       integral_of_not_completeSpace hcomp, sub_self]
 
