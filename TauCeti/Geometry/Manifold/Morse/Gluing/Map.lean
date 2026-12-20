@@ -348,10 +348,14 @@ private theorem exists_homeomorph_Ico_of_prod (h : IsMorseSmaleMap hX₀ hX₁ �
       N ∈ 𝓝[insert (z, y) {v | v.2 ∈ hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet r ∧
         f₀ v.1.1 - f₁ v.1.2 = f₀ z.1 - f₁ z.2 ∧
         ∃ t, hX₀.flow t v.1.1 = v.2 ∧ hX₁.flow (-t) v.1.2 = φ v.2}] (z, y) := by
-  have hpr := hX₀.manifoldMorseIndex_prod_neg_add hX₁ hf₁ (d := (p, r))
-    (hX₀.mfderiv_eq_zero_of_mem_unstableSet hz₁.1) (hX₁.mfderiv_eq_zero_of_mem_stableSet hz₂.2)
-  have hab' := hX₀.manifoldMorseIndex_prod_neg_add hX₁ hf₁ (d := (a, b))
-    (hX₀.mfderiv_eq_zero_of_mem_stableSet hz₁.2) (hX₁.mfderiv_eq_zero_of_mem_unstableSet hz₂.1)
+  have hpr := manifoldMorseIndex_comp_fst_add_comp_snd_neg_add_chartedSpaceProd (p := (p, r))
+    (hf₀.contMDiff.contMDiffAt.of_le (by simp))
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (hX₁.mfderiv_eq_zero_of_mem_stableSet hz₂.2))
+  have hab' := manifoldMorseIndex_comp_fst_add_comp_snd_neg_add_chartedSpaceProd (p := (a, b))
+    (hf₀.contMDiff.contMDiffAt.of_le (by simp))
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (hX₁.mfderiv_eq_zero_of_mem_unstableSet hz₂.1))
   -- The graph of `φ`, flattened near `(y, φ y)` onto a copy of `E`, is transverse there to the
   -- unstable manifold `W^u_{X₀}(a) × W^s_{X₁}(b)` of the product field, of codimension `dim M`.
   obtain ⟨Z, L, χ, hχ, hZ, hyχ, hyZ, hZg, hZnhds, hspan⟩ :=

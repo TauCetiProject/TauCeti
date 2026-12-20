@@ -424,11 +424,14 @@ private theorem mem_of_tendsto_upperLevelPoint_prod_neg {a y : M} {b : M'}
       (𝓝 w)) :
     (w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧
       w.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r) ∧ f₀ w.1 - f₁ w.2 = c := by
-  have hpr := hX₀.manifoldMorseIndex_prod_neg_add hX₁ hf₁ (d := (p, r))
-    (hX₀.mfderiv_eq_zero_of_mem_unstableSet (hx 0).1)
-    (hX₁.mfderiv_eq_zero_of_mem_stableSet (hx 0).2)
-  have hab := hX₀.manifoldMorseIndex_prod_neg_add hX₁ hf₁ (d := (a, b))
-    (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2)
+  have hpr := manifoldMorseIndex_comp_fst_add_comp_snd_neg_add_chartedSpaceProd (p := (p, r))
+    (hf₀.contMDiff.contMDiffAt.of_le (by simp))
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (hX₁.mfderiv_eq_zero_of_mem_stableSet (hx 0).2))
+  have hab := manifoldMorseIndex_comp_fst_add_comp_snd_neg_add_chartedSpaceProd (p := (a, b))
+    (hf₀.contMDiff.contMDiffAt.of_le (by simp))
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2))
   obtain ⟨hmem, hwc⟩ := (h₀.prod (h₁.neg hf₁)).mem_of_tendsto_upperLevelPoint_of_mem_unstableSet
     (hf₀.comp_fst_add_comp_snd_chartedSpaceProd hf₁.neg) (p := (p, r)) (a := (a, b))
     (by dsimp only at hpr hab; omega) (by rw [hX₀.unstableSet_prod_neg hX₁ hf₁]; exact hy)

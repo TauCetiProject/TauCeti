@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Prod
-public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -47,9 +46,6 @@ along `modelWithCornersSelf_prod`.
   separated sum.
 * `TauCeti.IsAdaptedPseudoGradient.prod_chartedSpaceSelf`: the same on a product `E × E'` of normed
   spaces, with the charts of the normed space `E × E'`.
-* `TauCeti.IsAdaptedPseudoGradient.manifoldMorseIndex_prod_neg_add`: the Morse index of
-  `f ∘ Prod.fst + (-g) ∘ Prod.snd`, the function of the product field `(X, -Y)`, at a pair of
-  critical points.
 * `TauCeti.IsAdaptedPseudoGradient.flow_prod` and `TauCeti.IsAdaptedPseudoGradient.flow_prod_apply`:
   on compact Hausdorff manifolds, its flow is the product of the flows (`Flow.prod`).
 * `TauCeti.IsAdaptedPseudoGradient.stableSet_prod` and
@@ -60,8 +56,6 @@ along `modelWithCornersSelf_prod`.
   `TauCeti.IsAdaptedPseudoGradient.unstableSet_prod_neg`: the same for the product field
   `(X, -Y)`, adapted to `f ∘ Prod.fst + (-g) ∘ Prod.snd`
   (`TauCeti.comp_fst_add_comp_snd_neg_apply`), whose flow runs `Y` backwards.
-* `TauCeti.IsAdaptedPseudoGradient.exists_flow_upperLevelPoint_prod_neg_eq`: the point of an orbit
-  of `(X, -Y)` on a level is reached by flowing the two components for opposite times.
 
 ## References
 
@@ -149,24 +143,6 @@ theorem prod_chartedSpaceSelf {f : E → ℝ} {g : E' → ℝ} {X : (z : E) → 
     exact h
   exact key _ _ chartedSpaceSelf_prod (hX.prod hY)
 
-/-- **The Morse index of the function of the product field `(X, -Y)`** at a pair `d` of critical
-points of `f` and `g` is `ind d.1 + (dim N - ind d.2)`: the index of
-`f ∘ Prod.fst + (-g) ∘ Prod.snd` at `d`, plus the index of `g` at `d.2`, is the index of `f` at
-`d.1` plus the dimension of `E'`. -/
-theorem manifoldMorseIndex_prod_neg_add [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
-    (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient g Y)
-    (hg : IsMorse 𝓘(ℝ, E') g) {d : M × N} (hd₀ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f d.1 = 0)
-    (hd₁ : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) g d.2 = 0) :
-    manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + (-g) ∘ Prod.snd) d +
-        manifoldMorseIndex 𝓘(ℝ, E') g d.2 =
-      manifoldMorseIndex 𝓘(ℝ, E) f d.1 + Module.finrank ℝ E' := by
-  have hd₁' : ContMDiffAt 𝓘(ℝ, E') 𝓘(ℝ) 2 (-g) d.2 :=
-    (hY.contMDiffAt_of_mfderiv_eq_zero hd₁).neg.of_le (by simp)
-  rw [manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-    ((hX.contMDiffAt_of_mfderiv_eq_zero hd₀).of_le (by simp)) hd₁', add_assoc,
-    (hg.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-      hd₁).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
-
 /-! ### The flow, stable and unstable manifolds of a product -/
 
 section Flow
@@ -225,16 +201,6 @@ theorem stableSet_prod_neg (c : M × N) :
 theorem flow_prod_neg_apply (t : ℝ) (c : M × N) :
     (hX.prod (hY.neg hg)).flow t c = (hX.flow t c.1, hY.flow (-t) c.2) := by
   rw [hX.flow_prod_apply (hY.neg hg), hY.neg_flow hg, Flow.reverse_apply]
-
-/-- The orbit of `d` under `(X, -Y)` runs through its point on a level: the first component of
-that point flows to `d.1` under `X` in some time `t`, and its second to `d.2` under `Y` in time
-`-t`. -/
-theorem exists_flow_upperLevelPoint_prod_neg_eq (c : ℝ) (d : M × N) :
-    ∃ t, hX.flow t ((hX.prod (hY.neg hg)).upperLevelPoint c d).1 = d.1 ∧
-      hY.flow (-t) ((hX.prod (hY.neg hg)).upperLevelPoint c d).2 = d.2 := by
-  obtain ⟨t, ht⟩ := (hX.prod (hY.neg hg)).exists_flow_upperLevelPoint_eq c d
-  rw [hX.flow_prod_neg_apply hY hg] at ht
-  exact ⟨t, congrArg Prod.fst ht, congrArg Prod.snd ht⟩
 
 end Flow
 
