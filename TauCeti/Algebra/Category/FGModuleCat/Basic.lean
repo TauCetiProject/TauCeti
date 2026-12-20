@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 
+import Mathlib.Algebra.Category.ModuleCat.Abelian
+import Mathlib.CategoryTheory.Abelian.Subcategory
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
@@ -42,7 +44,7 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   add and scale pointwise, the companions of Mathlib's `FGModuleCat.hom_hom_comp` and
   `FGModuleCat.hom_hom_id`.
 * `FGModuleCat.mono_iff_injective`, `FGModuleCat.preservesMonomorphisms_ι`,
-  `FGModuleCat.epi_iff_surjective`, `FGModuleCat.preservesEpimorphisms_ι`, `FGModuleCat.balanced`:
+  `FGModuleCat.preservesEpimorphisms_ι`, `FGModuleCat.epi_iff_surjective`, `FGModuleCat.balanced`:
   monomorphisms and epimorphisms in `FGModuleCat R` are precisely the injective and surjective
   linear maps, so `FGModuleCat R` is a balanced category over any ring.
 * `FGModuleCat.biprodIsoProd`: the biproduct of two finitely generated modules is their product,
@@ -220,32 +222,17 @@ instance preservesMonomorphisms_ι (R : Type u) [Ring R] :
   preserves f _ :=
     (ModuleCat.mono_iff_injective _).2 ((FGModuleCat.mono_iff_injective f).1 inferInstance)
 
-/-- **Epimorphisms of finitely generated modules are the surjective linear maps**: the quotient
-by the range of an epimorphism is finitely generated and its quotient map vanishes, and conversely
-the faithful inclusion into `ModuleCat R` reflects epimorphisms. -/
-theorem epi_iff_surjective {X Y : FGModuleCat.{v} R} (f : X ⟶ Y) :
-    Epi f ↔ Function.Surjective f.hom.hom := by
-  refine ⟨fun _ ↦ ?_, fun hf ↦
-    (ModuleCat.isFG.{v} R).ι.epi_of_epi_map ((ModuleCat.epi_iff_surjective f.hom).2 hf)⟩
-  let q : Y ⟶ of R (Y ⧸ LinearMap.range f.hom.hom) :=
-    ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.range f.hom.hom).mkQ)
-  have hfq : f ≫ q = f ≫ 0 := by
-    rw [comp_zero]
-    apply hom_ext
-    ext x
-    simp [q]
-  have hq : q = 0 := (cancel_epi f).1 hfq
-  rw [← LinearMap.range_eq_top, eq_top_iff]
-  intro y _
-  rw [← Submodule.Quotient.mk_eq_zero]
-  exact congrArg (fun g : Y ⟶ of R (Y ⧸ LinearMap.range f.hom.hom) ↦ g.hom.hom y) hq
-
 /-- **An epimorphism of finitely generated modules is surjective**: the inclusion
 `FGModuleCat R ⥤ ModuleCat R` preserves epimorphisms, over any ring `R`. -/
 instance preservesEpimorphisms_ι (R : Type u) [Ring R] :
-    (ModuleCat.isFG.{v} R).ι.PreservesEpimorphisms where
-  preserves f _ :=
-    (ModuleCat.epi_iff_surjective _).2 ((FGModuleCat.epi_iff_surjective f).1 inferInstance)
+    (ModuleCat.isFG.{v} R).ι.PreservesEpimorphisms :=
+  (ModuleCat.isFG.{v} R).preservesEpimorphisms_ι_of_isNormalMonoCategory
+
+/-- **Epimorphisms of finitely generated modules are the surjective linear maps**: the inclusion
+into `ModuleCat R` preserves and reflects epimorphisms. -/
+theorem epi_iff_surjective {X Y : FGModuleCat.{v} R} (f : X ⟶ Y) :
+    Epi f ↔ Function.Surjective f.hom.hom :=
+  ((ModuleCat.isFG.{v} R).ι.epi_map_iff_epi f).symm.trans (ModuleCat.epi_iff_surjective f.hom)
 
 /-- **Finitely generated modules form a balanced category**: a morphism of finitely generated
 modules that is both a monomorphism and an epimorphism is an isomorphism, over any ring. -/
@@ -264,6 +251,15 @@ noncomputable def biprodIsoProd {R : Type u} [Ring R]
   letI : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
   F.preimageIso (F.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd X.obj Y.obj)
 
+private theorem forget₂_map_biprodIsoProd_inv {R : Type u} [Ring R] (X Y : FGModuleCat.{v} R) :
+    letI F := forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)
+    letI : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+    F.map (biprodIsoProd X Y).inv =
+      (ModuleCat.biprodIsoProd X.obj Y.obj).inv ≫ (F.mapBiprod X Y).inv := by
+  have := preservesBinaryBiproducts_of_preservesBiproducts
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R))
+  rw [biprodIsoProd, Functor.preimageIso_inv, Functor.map_preimage, Iso.trans_inv]
+
 /-- The inverse of `FGModuleCat.biprodIsoProd` followed by the first biproduct projection is the
 first product projection. -/
 @[simp, elementwise]
@@ -272,8 +268,8 @@ theorem biprodIsoProd_inv_comp_fst {R : Type u} [Ring R] (X Y : FGModuleCat.{v} 
   have := preservesBinaryBiproducts_of_preservesBiproducts
     (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R))
   apply (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map_injective
-  rw [Functor.map_comp, biprodIsoProd, Functor.preimageIso_inv, Functor.map_preimage,
-    Iso.trans_inv, Category.assoc, Functor.mapBiprod_inv_map_fst]
+  rw [Functor.map_comp, forget₂_map_biprodIsoProd_inv, Category.assoc,
+    Functor.mapBiprod_inv_map_fst]
   -- The forgetful functor sends `X` to `X.obj` and `FGModuleCat.ofHom f` to `ModuleCat.ofHom f`
   -- definitionally, so Mathlib's projection lemma closes the goal up to that unfolding.
   exact ModuleCat.biprodIsoProd_inv_comp_fst _ _
@@ -286,8 +282,8 @@ theorem biprodIsoProd_inv_comp_snd {R : Type u} [Ring R] (X Y : FGModuleCat.{v} 
   have := preservesBinaryBiproducts_of_preservesBiproducts
     (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R))
   apply (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map_injective
-  rw [Functor.map_comp, biprodIsoProd, Functor.preimageIso_inv, Functor.map_preimage,
-    Iso.trans_inv, Category.assoc, Functor.mapBiprod_inv_map_snd]
+  rw [Functor.map_comp, forget₂_map_biprodIsoProd_inv, Category.assoc,
+    Functor.mapBiprod_inv_map_snd]
   -- As for `biprodIsoProd_inv_comp_fst`.
   exact ModuleCat.biprodIsoProd_inv_comp_snd _ _
 
@@ -319,13 +315,9 @@ variable (k : Type w) [CommSemiring k] {R : Type u} [Ring R] [Algebra k R]
 /-- Category morphisms into `X : FGModuleCat R` identify with `R`-linear maps into `X`, respecting
 a given compatible `k`-action on `X` rather than the category's restricted scalar action. -/
 def homLinearEquivOfIsScalarTower (N X : FGModuleCat.{v} R) [Module k X] [IsScalarTower k R X] :
-    (N ⟶ X) ≃ₗ[k] (N →ₗ[R] X) where
-  toFun f := f.hom.hom
-  invFun f := ObjectProperty.homMk (ModuleCat.ofHom f)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' c f := hom_hom_smul c f
+    (N ⟶ X) ≃ₗ[k] (N →ₗ[R] X) :=
+  (InducedCategory.homAddEquiv.trans ModuleCat.homAddEquiv).toLinearEquiv
+    fun c f ↦ hom_hom_smul c f
 
 /-- The comparison preserves the underlying linear map. -/
 @[simp]
@@ -394,17 +386,17 @@ theorem tensorUnitHomLinearEquiv_symm_apply_hom_hom (W : FGModuleCat.{u} R) (w :
 of `f`. -/
 theorem tensorUnitHomLinearEquiv_comp_rightComp {V W : FGModuleCat.{u} R} (f : V ⟶ W) :
     (tensorUnitHomLinearEquiv W).toLinearMap ∘ₗ Linear.rightComp R (𝟙_ (FGModuleCat.{u} R)) f =
-      f.hom.hom ∘ₗ (tensorUnitHomLinearEquiv V).toLinearMap :=
-  LinearMap.ext fun _ ↦ rfl
+      f.hom.hom ∘ₗ (tensorUnitHomLinearEquiv V).toLinearMap := by
+  ext g
+  simp [tensorUnitHomLinearEquiv_apply, Linear.rightComp_apply]
 
 /-- Postcomposition on `𝟙_ (FGModuleCat R) ⟶ W` corresponds under `tensorUnitHomLinearEquiv` to the
 underlying linear map. -/
 theorem conj_tensorUnitHomLinearEquiv_rightComp {W : FGModuleCat.{u} R} (f : W ⟶ W) :
     (tensorUnitHomLinearEquiv W).conj (Linear.rightComp R (𝟙_ (FGModuleCat.{u} R)) f) =
       f.hom.hom := by
-  rw [LinearEquiv.conj_apply, tensorUnitHomLinearEquiv_comp_rightComp, LinearMap.comp_assoc,
-    LinearEquiv.comp_coe, LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap,
-    LinearMap.comp_id]
+  rw [LinearEquiv.conj_apply, tensorUnitHomLinearEquiv_comp_rightComp,
+    LinearEquiv.comp_symm_cancel_right]
 
 end CommRing
 

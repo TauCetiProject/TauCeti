@@ -42,9 +42,9 @@ The objects in the range of the inclusion are exactly those satisfying the prope
 * `CategoryTheory.ObjectProperty.ιOfLE_additive`: the inclusion of a smaller property into a
   larger one is additive.
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
-  `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory of a
-  preadditive category closed under binary (resp. finite) products has binary (resp. finite)
-  biproducts.
+  `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
+  under binary (resp. finite) products of a preadditive category with binary (resp. finite)
+  products has binary (resp. finite) biproducts.
 
 ## Successive restrictions
 
