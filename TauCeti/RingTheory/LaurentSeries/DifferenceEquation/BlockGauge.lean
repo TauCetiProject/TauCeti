@@ -531,15 +531,6 @@ theorem formalGauge_eq_mul_of_gauge (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
   exact Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq (rescale q)
     (formalGauge_map_rescale_mul q hC hA₁_tri hA₁_diag) heq
 
-attribute [local instance 1100] HahnSeries.instAlgebra in
-omit [DecidableEq ι] in
-private theorem map_rescale_map_C_mul_mul_map_C (q : Kˣ) (P : Matrix ι ι K)
-    (F : Matrix ι ι K⸨X⸩) (Q : Matrix ι ι K) :
-    (P.map HahnSeries.C * F * Q.map HahnSeries.C).map (rescale q) =
-      P.map HahnSeries.C * F.map (rescale q) * Q.map HahnSeries.C := by
-  simp only [HahnSeries.C_eq_algebraMap]
-  exact Matrix.map_map_algebraMap_mul_mul_map_algebraMap (rescale q).toLinearMap P F Q
-
 /-- Conjugating a system by a constant Levi element `D ∈ leviSubgroup μ K` conjugates its
 `formalGauge` by `D`. -/
 theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : GL ι K}
@@ -568,7 +559,11 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' := by
       dsimp only [D', Di']
       rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
-      exact map_rescale_map_C_mul_mul_map_C q D.val F D⁻¹.val
+      let _ : Algebra K K⸨X⸩ := HahnSeries.instAlgebra
+      have hrescale : ((rescale q).toLinearMap : K⸨X⸩ → K⸨X⸩) = ⇑(rescale q) :=
+        funext (rescale q).toLinearMap_apply
+      simpa only [← HahnSeries.C_eq_algebraMap, hrescale] using
+        Matrix.map_map_algebraMap_mul_mul_map_algebraMap (rescale q).toLinearMap D.val F D⁻¹.val
     have hmodel := conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD
     rw [← hD', ← hDi'] at hmodel
     rw [Units.val_mul, Units.val_mul,

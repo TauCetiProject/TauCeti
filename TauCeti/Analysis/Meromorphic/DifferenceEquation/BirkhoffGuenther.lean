@@ -503,11 +503,15 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
         (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
           Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  rw [Matrix.toBlock_sub]
-  rw [Matrix.toBlock_map_mul_sub_mul (rescale q) (map_zero _) m n hA hB hX,
-    hG.blockTriangular.toBlock_mul_of_left_support m n hY,
-    toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
-    hG.toSquareBlock_eq_one, Matrix.mul_one, blockDiffOp_apply]
+  calc
+    _ = (X.map (rescale q) * A - B * X).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
+          (Y * G).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
+      simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
+    _ = _ := by
+      rw [Matrix.toBlock_map_mul_sub_mul (rescale q) (map_zero _) m n hA hB hX,
+        hG.blockTriangular.toBlock_mul_of_left_support m n hY,
+        toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
+        hG.toSquareBlock_eq_one, Matrix.mul_one, blockDiffOp_apply]
 
 private theorem bg_step_le_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜)
     {A G U ΔG ΔU : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)

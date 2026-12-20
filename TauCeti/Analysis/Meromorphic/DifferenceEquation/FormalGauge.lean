@@ -148,7 +148,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨hA₂_tri, hblocks⟩ :=
     hG₁.blockTriangular_and_toSquareBlock_eq_of_mul_eq_mul (hG₁.map (rescale q)) hA₁_tri heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
-    (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
+    (Matrix.apply_eq_of_toSquareBlock_eq hblocks h).trans (hA₁_diag i j h)
   have he := (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri
     hA₂_diag hG₁ heq₁).trans
     (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag hG₂ heq₂).symm

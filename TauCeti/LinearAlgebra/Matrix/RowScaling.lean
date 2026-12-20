@@ -87,11 +87,14 @@ theorem map_mul_mul_map_apply_eq_scaleRowsByWeight [Fintype ι] (f : R →+* L) 
   have hoff {B : Matrix ι ι R} (hb : ∀ i j, μ i ≠ μ j → B i j = 0)
       (a b : ι) (hne : μ a ≠ μ b) : B.map f a b = 0 := by
     rw [map_apply, hb a b hne, map_zero]
-  have he := toSquareBlock_mul_mul_of_blockDiagonal (μ i) _ A _ (hoff hD) (hoff hE)
-  have hc := toSquareBlock_mul_mul_of_blockDiagonal (μ i) D C E hD hE
+  refine apply_eq_of_toSquareBlock_eq (fun a ↦ ?_) h
+  have he := toSquareBlock_mul_mul_of_blockDiagonal a _ A _ (hoff hD) (hoff hE)
+  have hc := toSquareBlock_mul_mul_of_blockDiagonal a D C E hD hE
   rw [toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ _ hA, Matrix.mul_smul, Matrix.smul_mul,
     map_toSquareBlock, map_toSquareBlock, ← Matrix.map_mul, ← Matrix.map_mul, ← hc] at he
-  exact congrFun (congrFun he ⟨i, rfl⟩) ⟨j, h.symm⟩
+  rw [toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ _
+    (fun _ _ _ ↦ rfl)]
+  exact he
 
 end BlockDiagonal
 

@@ -211,8 +211,9 @@ theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] 
     (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
       (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
         B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
-  rw [Matrix.toBlock_sub, hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
-    hB.toBlock_mul_of_right_support m n hD]
+  simpa only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply] using
+    congrArg₂ (· - ·) (hA.toBlock_map_mul_of_left_support ρ hρ m n hD)
+      (hB.toBlock_mul_of_right_support m n hD)
 
 end Mul
 

@@ -18,6 +18,7 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
@@ -546,27 +547,13 @@ theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι
     (A : Matrix ι ι S)
     (hD : ∀ i j, μ i ≠ μ j → D i j = 0) (hE : ∀ i j, μ i ≠ μ j → E i j = 0) :
     (D * A * E).blockDiagonalPart μ = D * A.blockDiagonalPart μ * E := by
-  ext i j
-  simp only [blockDiagonalPart_apply, Matrix.mul_apply]
-  split_ifs with h
-  · apply Finset.sum_congr rfl
-    intro k _
-    by_cases hkj : μ k = μ j
-    · congr 1
-      apply Finset.sum_congr rfl
-      intro l _
-      by_cases hil : μ i = μ l
-      · rw [ite_eq_left (hil.symm.trans (h.trans hkj.symm))]
-      · rw [hD i l hil, zero_mul, zero_mul]
-    · rw [hE k j hkj, mul_zero, mul_zero]
-  · symm
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    by_cases hkj : μ k = μ j
-    · refine mul_eq_zero_of_left (Finset.sum_eq_zero fun l _ ↦ ?_) _
-      by_cases hil : μ i = μ l
-      · rw [ite_eq_right (fun hlk ↦ h (hil.trans (hlk.trans hkj))), mul_zero]
-      · rw [hD i l hil, zero_mul]
-    · rw [hE k j hkj, mul_zero]
+  have hpart (M : Matrix ι ι S) : M.blockDiagonalPart μ = compactPart μ M := by
+    ext i j
+    simp only [blockDiagonalPart_apply, compactPart_apply]
+  have hD' : compactPart μ D = D := (hpart D).symm.trans (blockDiagonalPart_eq_self hD)
+  have hE' : compactPart μ E = E := (hpart E).symm.trans (blockDiagonalPart_eq_self hE)
+  rw [hpart, hpart, compactPart_mul_of_compactPart_eq_right hE',
+    compactPart_mul_of_compactPart_eq_left hD']
 
 variable [LinearOrder α]
 

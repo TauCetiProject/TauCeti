@@ -149,13 +149,6 @@ open OrderDual
 
 namespace Matrix
 
-/-- Taking a rectangular block commutes with subtraction. -/
-public theorem toBlock_sub {ι κ L : Type*} [Sub L] (P Q : Matrix ι κ L)
-    (p : ι → Prop) (q : κ → Prop) :
-    (P - Q).toBlock p q = P.toBlock p q - Q.toBlock p q := by
-  simp only [toBlock_def, submatrix_sub, Pi.sub_apply]
-
-
 -- Keep these bridges as explicit rewrite rules so block expressions retain their simp normal form.
 /-- The upper-left block is the submatrix along the left sum injections. -/
 public theorem toBlocks₁₁_eq_submatrix {m n p q α : Type*} (M : Matrix (m ⊕ n) (p ⊕ q) α) :

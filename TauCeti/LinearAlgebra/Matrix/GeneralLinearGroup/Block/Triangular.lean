@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -167,13 +168,12 @@ theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]
   refine Matrix.blockUnitriangular_iff.mpr ⟨f.blockTriangular_map_conj hd hA.blockTriangular, ?_⟩
   have h := (mem_blockTriangularGroup_iff.mp hd).map f
   have hi := (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R lev).inv_mem hd)).map f
-  intro i j hij
-  have he : (d.val.map f * A * d⁻¹.val.map f).toSquareBlock lev (lev i) =
-      (1 : Matrix n n S).toSquareBlock lev (lev i) := by
+  have he a : (d.val.map f * A * d⁻¹.val.map f).toSquareBlock lev a =
+      (1 : Matrix n n S).toSquareBlock lev a := by
     rw [(h.mul hA.blockTriangular).toSquareBlock_mul hi, h.toSquareBlock_mul hA.blockTriangular,
       hA.toSquareBlock_eq_one, Matrix.mul_one, ← h.toSquareBlock_mul hi,
       ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero f) (map_one f)]
-  exact congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, hij.symm⟩) he
+  exact fun _ _ hij ↦ Matrix.apply_eq_of_toSquareBlock_eq he hij
 
 /-- If `d` is block upper triangular and `u` is block upper unitriangular for `lev`, then
 `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
