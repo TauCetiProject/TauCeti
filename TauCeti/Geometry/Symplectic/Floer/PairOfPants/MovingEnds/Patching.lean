@@ -17,7 +17,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Compactness.Normed
-import TauCeti.Topology.Separation.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
@@ -81,14 +80,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ι : Type*} {c a : ι → ℂ}
 
 /-! ### Cutoffs on a sphere with moving input ends -/
-
-/-- The sphere with moving input ends, in real coordinates: the plane minus the centers. -/
-private noncomputable def movingEndsDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
-  {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-
-private theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) :
-    IsOpen (movingEndsDomain c) :=
-  isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
 
 /-- The truncation `Σ_T` of a sphere with moving input ends, in real coordinates. -/
 private noncomputable def movingEndsTruncation (c a : ι → ℂ) (T : ℝ) : Set (ℝ × ℝ) :=

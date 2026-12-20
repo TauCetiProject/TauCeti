@@ -194,6 +194,14 @@ def conj : G →* ContinuousAut G where
 theorem conj_apply (g x : G) : conj g x = g * x * g⁻¹ :=
   (rfl)
 
+/-- Iterating conjugation is conjugation by the corresponding power. -/
+@[simp] theorem iterate_conj (s g : G) (n : ℕ) : (conj s)^[n] g = s ^ n * g * (s ^ n)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, conj_apply, pow_succ', mul_inv_rev]
+    simp only [mul_assoc]
+
 @[simp]
 theorem conj_symm_apply (g x : G) : (conj g).symm x = g⁻¹ * x * g :=
   (rfl)

@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
+import TauCeti.Topology.Semicontinuity.Approximation
 
 /-!
 # Ball means by continuous minorants
@@ -34,6 +35,15 @@ On a compact closed ball one can use strict minorants. This allows a single memb
 directed family to dominate a test function throughout the ball, and allows translation of
 tests to nearby centres for Haar measure. These facts are used to pass mean inequalities to
 upper and lower envelopes.
+
+Among functions that are lower semicontinuous and never `⊥` on the closed ball, the mean depends
+only on the almost-everywhere class on the open ball (`TauCeti.ballMean_congr_ae`), and any
+function lying almost everywhere below such a `t` has mean at most that of `t`
+(`TauCeti.ballMean_mono_ae`), although minorants are tested at every point of the closed ball.
+The key step is that a continuous function lying below such a `t` almost everywhere has its
+average below the mean of `t` (`ContinuousMap.setAverage_le_ballMean_of_ae_le`); its proof
+approximates `min φ t` from below by continuous functions (`TauCeti.lscApproxAux`) and uses
+monotone convergence.
 -/
 
 public section
@@ -108,6 +118,24 @@ theorem _root_.ContinuousOn.ballMean_coe_eq_setAverage {f : E → ℝ}
       (ae_of_all μ fun y hy ↦ (hφ (ball_subset_closedBall hy)).symm)]
     exact φ.setAverage_le_ballMean fun y hy ↦ (congrArg Real.toEReal (hφ hy)).le
 
+/-- A real function integrable on the open ball and lying above `s` almost everywhere there
+bounds the ball mean of `s` by its usual average. The function `s` may take the value `⊤` on a
+null set, such as the pole of a kernel. -/
+theorem ballMean_le_coe_setAverage_of_ae_le {g : E → ℝ} (hg : IntegrableOn g (ball x r) μ)
+    (h : ∀ᵐ y ∂μ.restrict (ball x r), s y ≤ g y) :
+    ballMean s x r μ ≤ ((⨍ y in ball x r, g y ∂μ : ℝ) : EReal) :=
+  ballMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 <|
+    average_mono_ae φ.continuous.continuousOn.integrableOn_ball hg <| by
+      filter_upwards [h, ae_restrict_mem measurableSet_ball] with y hy hyB
+      exact EReal.coe_le_coe_iff.1 ((hφ y (ball_subset_closedBall hyB)).trans hy)
+
+/-- The ball mean of a real constant over a ball of positive radius is that constant. -/
+@[simp]
+theorem ballMean_const [μ.IsOpenPosMeasure] (c : ℝ) (hr : 0 < r) :
+    ballMean (fun _ ↦ (c : EReal)) x r μ = c := by
+  rw [continuousOn_const.ballMean_coe_eq_setAverage,
+    setAverage_const (measure_ball_pos μ x hr).ne' measure_ball_lt_top.ne]
+
 /-- Subtracting continuous real data translates the extended mean by the ordinary average.
 This applies even when the extended mean is infinite. -/
 theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn f (closedBall x r)) :
@@ -129,6 +157,16 @@ theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn 
     refine ballMean_mono fun y hy ↦ ?_
     rw [Pi.sub_apply, EReal.coe_sub]
     exact EReal.sub_le_sub (hφ y hy) le_rfl
+
+/-- Subtracting a real constant translates the extended mean by that constant. -/
+theorem ballMean_sub_const (h₀ : μ (ball x r) ≠ 0) (c : ℝ) :
+    ballMean (fun y ↦ s y - c) x r μ = ballMean s x r μ - c := by
+  rw [continuousOn_const.ballMean_sub_coe, setAverage_const h₀ measure_ball_lt_top.ne]
+
+/-- Adding a real constant translates the extended mean by that constant. -/
+theorem ballMean_add_const (h₀ : μ (ball x r) ≠ 0) (c : ℝ) :
+    ballMean (fun y ↦ s y + c) x r μ = ballMean s x r μ + c := by
+  simpa only [sub_eq_add_neg, EReal.coe_neg, neg_neg] using ballMean_sub_const (s := s) h₀ (-c)
 
 /-- The ball mean of an extended nonnegative function is at most its lower Lebesgue average over
 the open ball. No measurability is needed: every continuous minorant is integrable. -/
@@ -181,13 +219,10 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
   have hi : IntegrableOn g (ball x r) μ := by
     refine IntegrableOn.of_bound hfin.lt_top hg.aestronglyMeasurable (b - c) ?_
     exact ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le (hbound z)
-  have hint : 0 < ∫ z in ball x r, g z ∂μ :=
-    (setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun z ↦ le_max_left _ _) hi).2
-      ((hg.isOpen_support.inter isOpen_ball).measure_pos μ ⟨y, hpos.ne', hy⟩)
   have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
-  have havg : 0 < ⨍ z in ball x r, g z ∂μ := by
-    rw [setAverage_eq, smul_eq_mul]
-    exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ hfin)) hint
+  have havg := hg.continuousOn.setAverage_pos_of_mem_closure_interior hfin hi
+    (ae_of_all _ fun z ↦ le_max_left _ _) hy
+    (by rw [isOpen_ball.interior_eq]; exact subset_closure hy) hpos
   let φ : C(E, ℝ) := ⟨fun z ↦ c + g z, continuous_const.add hg⟩
   refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
   · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk, setAverage_const_add c hi hμ hfin]
@@ -198,6 +233,41 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
     · have hz' : ε - dist z y ≤ 0 := sub_nonpos.2 (not_lt.1 h)
       simpa only [φ, ContinuousMap.coe_mk, g, max_eq_left ((min_le_right _ _).trans hz'),
         add_zero] using hle z hz
+
+omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
+/-- A function bounded below by a real constant on the closed ball has mean `⊤` as soon as it
+equals `⊤` near some point of the open ball, however small that neighbourhood is. No
+semicontinuity is needed. -/
+theorem ballMean_eq_top_of_eventually_eq_top [μ.IsOpenPosMeasure] {c : ℝ} {y : E}
+    (hfin : μ (ball x r) ≠ ⊤) (hle : ∀ z ∈ closedBall x r, (c : EReal) ≤ s z)
+    (hy : y ∈ ball x r) (htop : ∀ᶠ z in 𝓝 y, s z = ⊤) : ballMean s x r μ = ⊤ := by
+  obtain ⟨ε, hε, hsub⟩ := Metric.eventually_nhds_iff_ball.1 htop
+  -- Tents of arbitrary height supported where the function is `⊤` are continuous minorants.
+  let g : E → ℝ := fun z ↦ max 0 (ε - dist z y)
+  have hg : Continuous g := by unfold g; fun_prop
+  have hi : IntegrableOn g (ball x r) μ := by
+    refine IntegrableOn.of_bound hfin.lt_top hg.aestronglyMeasurable ε ?_
+    refine ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le ?_
+    exact max_le hε.le (sub_le_self _ dist_nonneg)
+  have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
+  have havg := hg.continuousOn.setAverage_pos_of_mem_closure_interior hfin hi
+    (ae_of_all _ fun z ↦ le_max_left _ _) hy
+    (by rw [isOpen_ball.interior_eq]; exact subset_closure hy) (by simp [g, hε])
+  refine (EReal.eq_top_iff_forall_lt _).2 fun M ↦ ?_
+  -- A tent of height `k ε` above the constant `c`, with `k` chosen to make the average exceed `M`.
+  set k : ℝ := (|M - c| + 1) / ⨍ z in ball x r, g z ∂μ
+  let φ : C(E, ℝ) := ⟨fun z ↦ c + k * g z, by fun_prop⟩
+  have hφ : ⨍ z in ball x r, φ z ∂μ = c + (|M - c| + 1) := by
+    rw [ContinuousMap.coe_mk, setAverage_fun_add (integrableOn_const hfin) (hi.const_mul k),
+      setAverage_const hμ hfin, average_const_mul, div_mul_cancel₀ _ havg.ne']
+  refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
+  · rw [hφ, EReal.coe_lt_coe_iff]
+    linarith [le_abs_self (M - c)]
+  · by_cases h : z ∈ ball y ε
+    · rw [hsub z h]
+      exact le_top
+    · have hg0 : g z = 0 := max_eq_left (sub_nonpos.2 (not_lt.1 h))
+      simpa only [φ, ContinuousMap.coe_mk, hg0, mul_zero, add_zero] using hle z hz
 
 /-- A strict lower bound for the mean is witnessed by a *strict* continuous minorant. -/
 theorem lt_ballMean_iff :
@@ -321,15 +391,12 @@ theorem ballMean_le_of_ball_subset [μ.IsOpenPosMeasure] {y : E} {ρ c C : ℝ} 
     (hC : ballMean s x r μ ≤ C) :
     ballMean s y ρ μ ≤ ((c + μ.real (ball x r) / μ.real (ball y ρ) * (C - c) : ℝ) : EReal) := by
   have hy₀ : μ (ball y ρ) ≠ 0 := (measure_ball_pos μ y hρ).ne'
-  have hshift {z : E} {r' : ℝ} (h : μ (ball z r') ≠ 0) :
-      ballMean (fun w ↦ s w - c) z r' μ = ballMean s z r' μ - c := by
-    rw [continuousOn_const.ballMean_sub_coe, setAverage_const h measure_ball_lt_top.ne]
   have h := ballMean_le_of_ball_subset_of_nonneg (s := fun w ↦ s w - c) (y := y) (ρ := ρ)
     (C := C - c) (fun z hz ↦ (EReal.sub_nonneg (.inr (EReal.coe_ne_top _))
       (.inr (EReal.coe_ne_bot _))).2 (hs z hz)) hsub (by
-        rw [hshift fun h ↦ hy₀ (measure_mono_null hsub h), EReal.coe_sub]
+        rw [ballMean_sub_const fun h ↦ hy₀ (measure_mono_null hsub h), EReal.coe_sub]
         exact EReal.sub_le_sub hC le_rfl)
-  rw [hshift hy₀, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+  rw [ballMean_sub_const hy₀, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
     (.inl (EReal.coe_ne_top _))] at h
   rwa [EReal.coe_add, add_comm]
 
@@ -463,6 +530,98 @@ theorem _root_.LowerSemicontinuousOn.ballMean_eq_setAverage_toReal
   · have hcm := le_ballMean_of_forall_le h₀ measure_ball_lt_top.ne hc
     exact (EReal.coe_le_coe_iff.2 (havg h₀)).trans_eq
       (EReal.coe_toReal hmean (ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) hcm))
+
+/-- If `ENNReal.ofReal a` lies below the truncation at `0` of `e - c`, where `c ≤ e`, then
+`c + a ≤ e`. -/
+private theorem coe_add_le_of_ofReal_le_toENNReal_sub {a c : ℝ} {e : EReal}
+    (hc : (c : EReal) ≤ e) (h : ENNReal.ofReal a ≤ (e - c).toENNReal) :
+    ((c + a : ℝ) : EReal) ≤ e := by
+  induction e using EReal.rec with
+  | bot => exact absurd hc (EReal.coe_ne_bot c ∘ le_bot_iff.1)
+  | top => exact le_top
+  | coe e =>
+    rw [← EReal.coe_sub, EReal.real_coe_toENNReal, ENNReal.ofReal_le_ofReal_iff'] at h
+    rw [EReal.coe_le_coe_iff] at hc ⊢
+    rcases h with h | h <;> linarith
+
+/-- The approximation step of `ContinuousMap.setAverage_le_ballMean_of_ae_le`: the average of a
+continuous function `φ` is at most the mean of a function `m` that is lower semicontinuous and
+bounded below by a real constant on the closed ball, and equal to `φ` almost everywhere on the
+open ball. The minorants are `c` plus the inf-convolutions `lscApproxAux` of `m - c`, whose
+averages converge to that of `φ` by monotone convergence. -/
+private theorem setAverage_le_ballMean_of_ae_eq (φ : C(E, ℝ)) {m : E → EReal} {c : ℝ}
+    (hm : LowerSemicontinuousOn m (closedBall x r)) (hc : ∀ y ∈ closedBall x r, (c : EReal) ≤ m y)
+    (h : ∀ᵐ y ∂μ.restrict (ball x r), m y = φ y) :
+    ((⨍ y in ball x r, φ y ∂μ : ℝ) : EReal) ≤ ballMean m x r μ := by
+  set f : E → ℝ≥0∞ := fun y ↦ (m y - c).toENNReal with hf
+  have hg : Continuous fun e : EReal ↦ (e - c).toENNReal := by
+    have := EReal.continuous_toENNReal.comp (EReal.continuous_add_coe (-c))
+    simpa only [Function.comp_def, EReal.coe_neg, ← sub_eq_add_neg] using this
+  have hgm : Monotone fun e : EReal ↦ (e - c).toENNReal :=
+    fun _ _ he ↦ EReal.toENNReal_le_toENNReal (EReal.sub_le_sub he le_rfl)
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℕ → C(E, ℝ), ∀ n y, ψ n y = c + lscApproxAux f n y :=
+    ⟨fun n ↦ ⟨_, continuous_const.add (continuous_lscApproxAux f n)⟩, fun _ _ ↦ rfl⟩
+  have hψm (n : ℕ) : ∀ y ∈ closedBall x r, (ψ n y : EReal) ≤ m y := by
+    intro y hy
+    rw [hψ]
+    exact coe_add_le_of_ofReal_le_toENNReal_sub (hc y hy) (ofReal_lscApproxAux_le f n y)
+  have hlim : Tendsto (fun n ↦ ⨍ y in ball x r, ψ n y ∂μ) atTop
+      (𝓝 (⨍ y in ball x r, φ y ∂μ)) := by
+    simp_rw [setAverage_eq]
+    refine Tendsto.const_smul (integral_tendsto_of_tendsto_of_monotone
+      (fun n ↦ (ψ n).continuous.continuousOn.integrableOn_ball)
+      φ.continuous.continuousOn.integrableOn_ball
+      (ae_of_all _ fun y i j hij ↦ by
+        simp only [hψ]
+        exact (add_le_add_iff_left c).2 (monotone_lscApproxAux f y hij)) ?_) _
+    filter_upwards [h, ae_restrict_mem measurableSet_ball] with y hmy hyB
+    have hlsc : LowerSemicontinuousAt f y := by
+      refine hg.continuousAt.comp_lowerSemicontinuousAt (fun a ha ↦ ?_) hgm
+      simpa only [nhdsWithin_eq_nhds.2 (closedBall_mem_nhds_of_mem hyB)] using
+        hm y (ball_subset_closedBall hyB) a ha
+    have hcφ : c ≤ φ y := EReal.coe_le_coe_iff.1 (hmy ▸ hc y (ball_subset_closedBall hyB))
+    have hfy : f y = ENNReal.ofReal (φ y - c) := by
+      simp only [hf, hmy, ← EReal.coe_sub, EReal.real_coe_toENNReal]
+    have hconv := tendsto_lscApproxAux hlsc (hfy ▸ ENNReal.ofReal_ne_top)
+    rw [hfy, ENNReal.toReal_ofReal (sub_nonneg.2 hcφ)] at hconv
+    simpa only [hψ, add_sub_cancel] using hconv.const_add c
+  exact le_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp hlim)
+    fun n ↦ (ψ n).setAverage_le_ballMean (hψm n)
+
+/-- A continuous function lying almost everywhere on the open ball below a function `t` that is
+lower semicontinuous and never `⊥` on the closed ball has its average below the mean of `t`. The
+function need not be a minorant of `t` at every point of the closed ball. -/
+theorem _root_.ContinuousMap.setAverage_le_ballMean_of_ae_le (φ : C(E, ℝ))
+    (ht : LowerSemicontinuousOn t (closedBall x r)) (hbot : ∀ y ∈ closedBall x r, t y ≠ ⊥)
+    (h : ∀ᵐ y ∂μ.restrict (ball x r), (φ y : EReal) ≤ t y) :
+    ((⨍ y in ball x r, φ y ∂μ : ℝ) : EReal) ≤ ballMean t x r μ := by
+  -- The minimum `m` of `φ` and `t` is lower semicontinuous, equal to `φ` almost everywhere on
+  -- the open ball, and bounded below on the compact closed ball by a real constant.
+  set m : E → EReal := fun y ↦ min (φ y : EReal) (t y)
+  have hmc : LowerSemicontinuousOn m (closedBall x r) :=
+    (continuous_coe_real_ereal.comp φ.continuous).lowerSemicontinuous.lowerSemicontinuousOn _
+      |>.inf ht
+  obtain ⟨c, hc⟩ := hmc.exists_forall_coe_le (isCompact_closedBall x r) fun y hy ↦ by
+    simpa only [m, ne_eq, min_eq_bot, EReal.coe_ne_bot, false_or] using hbot y hy
+  exact (setAverage_le_ballMean_of_ae_eq φ hmc hc (h.mono fun _ hy ↦ min_eq_left hy)).trans
+    (ballMean_mono fun _ _ ↦ min_le_right _ _)
+
+/-- Ball means are monotone for the almost-everywhere order on the open ball, as soon as the
+larger function is lower semicontinuous and never `⊥` on the closed ball. -/
+theorem ballMean_mono_ae (ht : LowerSemicontinuousOn t (closedBall x r))
+    (hbot : ∀ y ∈ closedBall x r, t y ≠ ⊥) (h : s ≤ᵐ[μ.restrict (ball x r)] t) :
+    ballMean s x r μ ≤ ballMean t x r μ :=
+  ballMean_le fun φ hφ ↦ φ.setAverage_le_ballMean_of_ae_le ht hbot <| by
+    filter_upwards [h, ae_restrict_mem measurableSet_ball] with y hy hyB
+    exact (hφ y (ball_subset_closedBall hyB)).trans hy
+
+/-- Two functions that are lower semicontinuous and never `⊥` on the closed ball and agree
+almost everywhere on the open ball have the same ball mean. -/
+theorem ballMean_congr_ae (hs : LowerSemicontinuousOn s (closedBall x r))
+    (hsbot : ∀ y ∈ closedBall x r, s y ≠ ⊥) (ht : LowerSemicontinuousOn t (closedBall x r))
+    (htbot : ∀ y ∈ closedBall x r, t y ≠ ⊥) (h : s =ᵐ[μ.restrict (ball x r)] t) :
+    ballMean s x r μ = ballMean t x r μ :=
+  le_antisymm (ballMean_mono_ae ht htbot h.le) (ballMean_mono_ae hs hsbot h.symm.le)
 
 end Metric
 

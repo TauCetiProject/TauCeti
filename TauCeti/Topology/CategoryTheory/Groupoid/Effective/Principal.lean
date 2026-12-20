@@ -85,7 +85,7 @@ theorem image_objHomeomorph_setOf_ineffectiveKernel_eq_top :
       {y : EffectiveQuotient C | Subsingleton (Aut y)} := by
   rw [Homeomorph.image_eq_preimage_symm]
   exact Set.ext fun y ↦ by simpa using (ineffectiveKernel_eq_top_iff_subsingleton_aut hs
-    (x := (EffectiveQuotient.objHomeomorph C).symm y))
+    (x := (EffectiveQuotient.objEquiv C).symm y))
 
 /-- The set of principal objects is saturated for isomorphism. -/
 theorem isomorphismClasses_preimage_image_setOf_ineffectiveKernel_eq_top :

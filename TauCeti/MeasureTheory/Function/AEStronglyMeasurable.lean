@@ -56,6 +56,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.aestronglyMeasurable_uncurry_sum_indicator`: a function of two variables that is
   piecewise in the first variable on a finite measurable family, with a.e. strongly measurable
   slices, is a.e. strongly measurable for the product measure.
+- `TauCeti.aestronglyMeasurable_uncurry_of_countable`: a countable family of a.e. strongly
+  measurable functions is jointly a.e. strongly measurable for the product of arbitrary measures.
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
@@ -76,6 +78,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.exists_isClosed_isSeparable_submodule_ae_mem`: a countable family of a.e.
   strongly measurable functions takes values almost everywhere in a common closed separable
   submodule.
+- `TauCeti.exists_separable_submodule_measurable_retraction`: such a submodule admits a
+  measurable retraction that preserves the family almost everywhere.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -412,6 +416,23 @@ theorem exists_isClosed_isSeparable_submodule_ae_mem {ι α R E : Type*} [Counta
   rw [Submodule.topologicalClosure_coe]
   exact (TopologicalSpace.IsSeparable.iUnion ht).span.closure
 
+/-- A countable family of a.e. strongly measurable functions admits a common closed separable
+submodule and a measurable retraction onto it that preserves every function almost everywhere.
+The retraction fixes the submodule pointwise; no continuity or linearity is asserted. -/
+theorem _root_.TauCeti.exists_separable_submodule_measurable_retraction
+    {ι α R E : Type*} [Countable ι] [MeasurableSpace α] {μ : Measure α}
+    [Semiring R] [TopologicalSpace R] [TopologicalSpace.SeparableSpace R]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul R E] [MeasurableSpace E] [OpensMeasurableSpace E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    ∃ V : Submodule R E, IsClosed (V : Set E) ∧ TopologicalSpace.IsSeparable (V : Set E) ∧
+      ∃ r : E → V, Measurable r ∧ (∀ x : V, r x = x) ∧
+        ∀ i, ∀ᵐ x ∂μ, (r (f i x) : E) = f i x := by
+  obtain ⟨V, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := R) hf
+  obtain ⟨r, hr, hfix⟩ := hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
+  exact ⟨V, hV, hsep, r, hr, hfix, fun i ↦ (hmem i).mono fun x hx ↦
+    congrArg Subtype.val (hfix ⟨f i x, hx⟩)⟩
+
 section StarSMul
 
 /-- Pairs `(x, c • x)` with `‖x‖ ≠ 0` and `c : 𝕜`, the domain of `pairScalar`. -/
@@ -578,5 +599,16 @@ theorem aestronglyMeasurable_sum_smul_prod
     (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
     AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
+
+/-- A countable family of a.e. strongly measurable functions is jointly a.e. strongly
+measurable on a product whose first factor is the index space, for arbitrary measures. -/
+theorem aestronglyMeasurable_uncurry_of_countable {α ι X : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] [TopologicalSpace X]
+    {ν : Measure ι} {μ : Measure α} {f : ι → α → X} (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    AEStronglyMeasurable (Function.uncurry f) (ν.prod μ) := by
+  refine ⟨Function.uncurry fun i ↦ (hf i).mk (f i), stronglyMeasurable_uncurry_of_countable
+    fun i ↦ (hf i).stronglyMeasurable_mk, ?_⟩
+  have h : ∀ᵐ t ∂μ, ∀ i, f i t = (hf i).mk (f i) t := ae_all_iff.mpr fun i ↦ (hf i).ae_eq_mk
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae h] with z hz using hz z.1
 
 end TauCeti
