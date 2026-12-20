@@ -125,13 +125,6 @@ private theorem adj_iff_of_three_star {v A₀ A₁ A₂ : V} {e₀ e₁ e₂ : G
     · rw [adj_comm, ← mem_edgeSet, ← hA₁]; exact e₁.property
     · rw [adj_comm, ← mem_edgeSet, ← hA₂]; exact e₂.property
 
-/-- In a connected graph with an edge, if every edge has all its endpoints in `S`, then every
-vertex lies in `S`. -/
-private theorem mem_of_forall_edge_endpoints_mem (hG : G.Preconnected) (hE : G.edgeSet.Nonempty)
-    {S : Set V} (hS : ∀ e : G.edgeSet, ∀ x ∈ (e : Sym2 V), x ∈ S) (x : V) : x ∈ S := by
-  obtain ⟨e, he⟩ := hG.incidenceSetEdges_nonempty hE x
-  exact hS e x (mem_incidenceSetEdges.1 he)
-
 /-- Given three distinct edges `e₀, e₁, e₂` incident to `v`, their other endpoints `A₀, A₁, A₂` are
 pairwise distinct and distinct from `v`, with `eᵢ = s(v, Aᵢ)`. -/
 private theorem exists_endpoints_of_three_star {v : V} {e₀ e₁ e₂ : G.edgeSet}
@@ -153,12 +146,9 @@ private theorem exists_endpoints_of_three_star {v : V} {e₀ e₁ e₂ : G.edgeS
    (G.edge_other_ne e₀.property (mem_incidenceSetEdges.1 he₀)).symm,
    (G.edge_other_ne e₁.property (mem_incidenceSetEdges.1 he₁)).symm,
    (G.edge_other_ne e₂.property (mem_incidenceSetEdges.1 he₂)).symm,
-   mt (fun h => Subtype.ext ((Sym2.other_eq_other_iff
-     (mem_incidenceSetEdges.1 he₀) (mem_incidenceSetEdges.1 he₁)).1 h)) h₀₁,
-   mt (fun h => Subtype.ext ((Sym2.other_eq_other_iff
-     (mem_incidenceSetEdges.1 he₀) (mem_incidenceSetEdges.1 he₂)).1 h)) h₀₂,
-   mt (fun h => Subtype.ext ((Sym2.other_eq_other_iff
-     (mem_incidenceSetEdges.1 he₁) (mem_incidenceSetEdges.1 he₂)).1 h)) h₁₂⟩
+   other_ne_other_of_ne (mem_incidenceSetEdges.1 he₀) (mem_incidenceSetEdges.1 he₁) h₀₁,
+   other_ne_other_of_ne (mem_incidenceSetEdges.1 he₀) (mem_incidenceSetEdges.1 he₂) h₀₂,
+   other_ne_other_of_ne (mem_incidenceSetEdges.1 he₁) (mem_incidenceSetEdges.1 he₂) h₁₂⟩
 
 /-- A connected graph whose edges are exactly three edges of `incidenceSetEdges G v` is
 `K_{1,3}`. -/
@@ -170,7 +160,7 @@ private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) 
   obtain ⟨A₀, A₁, A₂, -, -, -, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂⟩ :=
     exists_endpoints_of_three_star he₀ he₁ he₂ h₀₁ h₀₂ h₁₂
   have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
-    mem_of_forall_edge_endpoints_mem hG.preconnected ⟨e₀, e₀.property⟩
+    hG.preconnected.mem_of_forall_edge_endpoints_mem ⟨e₀, e₀.property⟩
       (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx => by
         rcases hcover e with rfl | rfl | rfl
         · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
@@ -200,7 +190,7 @@ private theorem nonempty_iso_top_of_triangle (hH : H.Connected) {a b c : W} (hab
     Nonempty (H ≃g (⊤ : SimpleGraph (Fin 3))) := by
   classical
   have hverts : ∀ x : W, x = a ∨ x = b ∨ x = c :=
-    mem_of_forall_edge_endpoints_mem hH.preconnected ⟨f₀, f₀.property⟩
+    hH.preconnected.mem_of_forall_edge_endpoints_mem ⟨f₀, f₀.property⟩
       (S := {x | x = a ∨ x = b ∨ x = c}) fun f x hx => by
         rcases hcover f with rfl | rfl | rfl
         · rw [h₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
@@ -247,7 +237,7 @@ private theorem exists_pendant_of_adj_two {a b c : W} (hab : a ≠ b) (hac : a �
     have hb : b ∈ (g : Sym2 W) := hxf₀.elim (fun h => absurd (h ▸ hxg) ha) (fun h => h ▸ hxg)
     have hc : c ∈ (g : Sym2 W) := hyf₁.elim (fun h => absurd (h ▸ hyg) ha) (fun h => h ▸ hyg)
     exact hne₂ (Subtype.ext (((Sym2.mem_and_mem_iff hbc).1 ⟨hb, hc⟩).trans h₂.symm))
-  obtain ⟨-, hf₀₂, hf₁₂⟩ := ne_of_triangle_image Iso.refl hab hac hbc h₀ h₁ h₂
+  obtain ⟨-, hf₀₂, hf₁₂⟩ := ne_of_eq_triangle_sides hab hac hbc h₀ h₁ h₂
   refine ⟨Sym2.Mem.other ha, H.edge_other_ne g.property ha, fun ht => ?_, fun ht => ?_,
     (Sym2.other_spec ha).symm⟩
   · have hg : g = f₀ := Subtype.ext ((Sym2.other_spec ha).symm.trans (by rw [ht, h₀]))
@@ -433,7 +423,7 @@ private theorem forall_eq_of_chord_config_image (hH : H.Connected) (φ : G.lineG
     · obtain ⟨f, -⟩ := hP01 hP; exact ⟨φ f, (φ f).property⟩
     · obtain ⟨f, -⟩ := hP02 hP; exact ⟨φ f, (φ f).property⟩
     · obtain ⟨f, -⟩ := hP12 hP; exact ⟨φ f, (φ f).property⟩
-  exact mem_of_forall_edge_endpoints_mem hH.preconnected hE
+  exact hH.preconnected.mem_of_forall_edge_endpoints_mem hE
     (S := {x | x = a ∨ x = b ∨ x = c ∨ x = t}) (fun g' x hx => by
       obtain ⟨e, rfl⟩ : ∃ e : G.edgeSet, φ e = g' := ⟨φ.symm g', φ.apply_symm_apply g'⟩
       have key : ∀ {z : Sym2 W} {p q : W}, z = s(p, q) → x ∈ z → x = p ∨ x = q := fun hz hxz =>
@@ -656,7 +646,7 @@ private theorem nonempty_iso_of_three_star_and_chord (hG : G.Connected) (hH : H.
     hab hac hbc hφ₀ hφ₁ hφ₂
   simp only [← hA₀eq, ← hA₁eq, ← hA₂eq] at hlocal
   have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
-    mem_of_forall_edge_endpoints_mem hG.preconnected ⟨e₀, e₀.property⟩
+    hG.preconnected.mem_of_forall_edge_endpoints_mem ⟨e₀, e₀.property⟩
       (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx => by
         rcases hlocal e with rfl | rfl | rfl | h | h | h
         · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
@@ -836,7 +826,7 @@ private theorem verts_and_adj_of_single_edge (hG : G.Connected) (e0 : G.edgeSet)
     (hcover : ∀ e : G.edgeSet, e = e0) {a b : V} (he0 : (e0 : Sym2 V) = s(a, b)) :
     (∀ x : V, x = a ∨ x = b) ∧
     (∀ x y : V, G.Adj x y ↔ (x = a ∧ y = b) ∨ (x = b ∧ y = a)) := by
-  refine ⟨mem_of_forall_edge_endpoints_mem hG.preconnected ⟨e0, e0.property⟩
+  refine ⟨hG.preconnected.mem_of_forall_edge_endpoints_mem ⟨e0, e0.property⟩
       (S := {x | x = a ∨ x = b}) fun e x hx => by
         rw [hcover e, he0, Sym2.mem_iff] at hx; exact hx,
     fun x y => ⟨fun hxy => ?_, ?_⟩⟩

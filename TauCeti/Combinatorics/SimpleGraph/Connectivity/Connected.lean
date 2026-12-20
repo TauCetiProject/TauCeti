@@ -462,6 +462,18 @@ theorem Preconnected.subsingleton_of_edgeSet_eq_empty {V : Type*} {G : SimpleGra
   obtain rfl := edgeSet_eq_empty.1 h
   exact preconnected_bot_iff_subsingleton.1 hG
 
+/-- In a preconnected graph with an edge, if every edge has all its endpoints in `S`, then every
+vertex lies in `S`: every vertex has a neighbour, since the graph has at least two vertices. -/
+theorem Preconnected.mem_of_forall_edge_endpoints_mem {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) (hE : G.edgeSet.Nonempty) {S : Set V}
+    (hS : ∀ e : G.edgeSet, ∀ x ∈ (e : Sym2 V), x ∈ S) (x : V) : x ∈ S := by
+  obtain ⟨e, he⟩ := hE
+  induction e using Sym2.inductionOn with
+  | mk a b =>
+  have : Nontrivial V := nontrivial_of_ne a b (G.ne_of_adj he)
+  obtain ⟨y, hy⟩ := hG.exists_adj_of_nontrivial x
+  exact hS ⟨s(x, y), hy⟩ x (Sym2.mem_mk_left x y)
+
 /-- Connected graphs without edges are isomorphic. -/
 theorem nonempty_iso_of_edgeSet_eq_empty {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (hG : G.Connected) (hH : H.Connected) (h : G.edgeSet = ∅) (h' : H.edgeSet = ∅) :
