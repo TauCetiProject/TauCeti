@@ -13,6 +13,8 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Analysis.InnerProductSpace.ConformalLinearMap
 import TauCeti.Analysis.Complex.Determinant
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.Complex.TwoDim
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -47,23 +49,19 @@ open scoped InnerProductSpace
 
 noncomputable section
 
+open TauCeti.AlmostComplexStructure in
 /-- A symmetric real bilinear form on the complex line invariant under multiplication by
 `i` is a multiple of the Euclidean inner product, with factor given by its value on `(1, 1)`. -/
 theorem ContinuousLinearMap.apply_eq_mul_real_inner_of_I_smul
     (g : ℂ →L[ℝ] ℂ →L[ℝ] ℝ) (hsymm : ∀ v w, g v w = g w v)
     (hI : ∀ v w : ℂ, g (I • v) (I • w) = g v w) (v w : ℂ) :
     g v w = g 1 1 * ⟪v, w⟫_ℝ := by
-  have hcross : g 1 I = 0 := by
-    have h := hI 1 I
-    simp only [smul_eq_mul, mul_one, I_mul_I, map_neg, hsymm I 1] at h
-    linarith
-  have hdiag : g I I = g 1 1 := by simpa only [smul_eq_mul, mul_one] using hI 1 1
-  have h : g.toBilinForm = g 1 1 • innerₗ ℂ := by
-    apply LinearMap.BilinForm.ext_basis basisOneI
-    intro i j
-    fin_cases i <;> fin_cases j <;>
-      simp [coe_basisOneI, hdiag, hcross, hsymm I 1, real_inner_comm I]
-  exact DFunLike.congr_fun (DFunLike.congr_fun h v) w
+  let := Complex.finrank_real_complex_fact
+  have h := norm_sq_smul_bilinForm_eq_smul_innerₗ (J := ofComplexModule ℂ) (B := g.toBilinForm)
+    real_inner_ofComplexModule_ofComplexModule ⟨hsymm⟩
+    (by simpa only [ofComplexModule_apply, ContinuousLinearMap.toBilinForm_apply] using hI) 1
+  simpa only [norm_one, one_pow, one_smul, ContinuousLinearMap.toBilinForm_apply,
+    LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul] using LinearMap.congr_fun₂ h v w
 
 /-- An orientation-preserving conformal real linear map of the complex line is complex linear. -/
 theorem IsConformalMap.exists_restrictScalars_eq_of_det_pos {A : ℂ →L[ℝ] ℂ}
