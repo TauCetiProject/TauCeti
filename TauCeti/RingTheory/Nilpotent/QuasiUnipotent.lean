@@ -40,7 +40,7 @@ semisimple.
 * `Units.finitePart`: the part of finite order.
 * `Units.finitePart_eq_one` and `Units.finitePart_eq_self_of_isOfFinOrder`: the part of finite order
   of a unipotent unit and of a unit of finite order.
-* `Units.finitePart_eq_self`: the part of finite order of a unit that is not quasi-unipotent.
+* `Units.finitePart_of_not_isQuasiUnipotent`: the fallback for a unit that is not quasi-unipotent.
 * `Units.monodromy_finitePart` and `Units.finitePart_finitePart`: the part of finite order has the
   monodromy operator zero, and it is equal to its own part of finite order.
 * `Units.monodromy_mul_nilpotentExpUnit` and `Units.finitePart_mul_nilpotentExpUnit`:
@@ -162,7 +162,8 @@ noncomputable def monodromy (u : Aˣ) : A :=
 
 /-- The monodromy operator of a unit that is not quasi-unipotent is zero by definition. -/
 @[simp]
-theorem monodromy_eq_zero {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) : monodromy u = 0 := by
+theorem monodromy_of_not_isQuasiUnipotent {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) :
+    monodromy u = 0 := by
   rw [monodromy, dite_eq_right hu]
 
 private theorem inv_smul_log_pow_mul {u : Aˣ} {m k : ℕ} (hk : k ≠ 0)
@@ -215,7 +216,8 @@ theorem monodromy_pow (u : Aˣ) (q : ℕ) : monodromy (u ^ q) = q • monodromy 
       pow_right_comm u q m, log_pow _ h, smul_comm ((m : ℚ)⁻¹) q]
   rcases eq_or_ne q 0 with rfl | hq
   · rw [pow_zero, monodromy_one, zero_smul]
-  · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt (isQuasiUnipotent_pow_iff hq).mp hu),
+  · rw [monodromy_of_not_isQuasiUnipotent hu,
+      monodromy_of_not_isQuasiUnipotent (mt (isQuasiUnipotent_pow_iff hq).mp hu),
       smul_zero]
 
 /-- If `u ^ m` is unipotent, then `m` times the monodromy operator is its logarithm. -/
@@ -231,7 +233,8 @@ theorem monodromy_inv (u : Aˣ) : monodromy u⁻¹ = -monodromy u := by
       rwa [_root_.inv_pow, isNilpotent_inv_sub_one_iff]
     rw [monodromy_eq_inv_smul_log_pow hm h', monodromy_eq_inv_smul_log_pow hm h,
       _root_.inv_pow, log_inv (u ^ m) h, smul_neg]
-  · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt isQuasiUnipotent_inv_iff.mp hu), neg_zero]
+  · rw [monodromy_of_not_isQuasiUnipotent hu,
+      monodromy_of_not_isQuasiUnipotent (mt isQuasiUnipotent_inv_iff.mp hu), neg_zero]
 
 /-- The monodromy operator of a quasi-unipotent unit is compatible with ring homomorphisms. -/
 theorem monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQuasiUnipotent u)
@@ -250,8 +253,8 @@ theorem monodromy_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A �
     monodromy (Units.map (f : A →* B) u) = f (monodromy u) := by
   by_cases hu : IsQuasiUnipotent u
   · exact monodromy_map hu f
-  rw [monodromy_eq_zero (mt (isQuasiUnipotent_map_iff_of_injective hf).mp hu),
-    monodromy_eq_zero hu, map_zero]
+  rw [monodromy_of_not_isQuasiUnipotent (mt (isQuasiUnipotent_map_iff_of_injective hf).mp hu),
+    monodromy_of_not_isQuasiUnipotent hu, map_zero]
 
 /-- The monodromy operator of a conjugate. -/
 @[simp]
@@ -329,15 +332,16 @@ theorem finitePart_eq_self_of_isOfFinOrder {u : Aˣ} (hu : IsOfFinOrder u) : fin
 
 /-- The part of finite order of a unit that is not quasi-unipotent is the unit. -/
 @[simp]
-theorem finitePart_eq_self {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) : finitePart u = u :=
-  finitePart_eq_self_of_monodromy_eq_zero (monodromy_eq_zero hu)
+theorem finitePart_of_not_isQuasiUnipotent {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) :
+    finitePart u = u :=
+  finitePart_eq_self_of_monodromy_eq_zero (monodromy_of_not_isQuasiUnipotent hu)
 
 /-- The monodromy operator of the part of finite order is zero. -/
 @[simp]
 theorem monodromy_finitePart (u : Aˣ) : monodromy (finitePart u) = 0 := by
   by_cases hu : IsQuasiUnipotent u
   · exact monodromy_eq_zero_of_isOfFinOrder (isOfFinOrder_finitePart hu)
-  · rw [finitePart_eq_self hu, monodromy_eq_zero hu]
+  · rw [finitePart_of_not_isQuasiUnipotent hu, monodromy_of_not_isQuasiUnipotent hu]
 
 /-- The part of finite order is equal to its own part of finite order. -/
 @[simp]
@@ -381,6 +385,36 @@ theorem finitePart_inv (u : Aˣ) : finitePart u⁻¹ = (finitePart u)⁻¹ := by
     rw [coe_nilpotentExpUnit, coe_inv_nilpotentExpUnit, monodromy_inv]
   rw [finitePart, finitePart, h, _root_.mul_inv_rev]
   exact hc.inv_left.inv_right.inv_right.eq
+
+/-- The monodromy of a nilpotent exponential recovers its exponent. -/
+@[simp]
+theorem monodromy_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
+    monodromy (nilpotentExpUnit hx) = x := by
+  simpa only [one_mul] using monodromy_mul_nilpotentExpUnit
+    (v := (1 : Aˣ)) (by simp) hx (by simp)
+
+/-- The finite part of a nilpotent exponential is trivial. -/
+@[simp]
+theorem finitePart_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
+    finitePart (nilpotentExpUnit hx) = 1 := by
+  simpa only [one_mul] using finitePart_mul_nilpotentExpUnit
+    (v := (1 : Aˣ)) (by simp) hx (by simp)
+
+/-- Integer powers scale the monodromy by the exponent. -/
+@[simp]
+theorem monodromy_zpow (u : Aˣ) (n : ℤ) : monodromy (u ^ n) = n • monodromy u := by
+  cases n with
+  | ofNat n => simp
+  | negSucc n =>
+    rw [zpow_negSucc, monodromy_inv, monodromy_pow, Int.negSucc_eq]
+    simp [add_smul]
+
+/-- Taking the finite part commutes with integer powers. -/
+@[simp]
+theorem finitePart_zpow (u : Aˣ) (n : ℤ) : finitePart (u ^ n) = finitePart u ^ n := by
+  cases n with
+  | ofNat n => simp
+  | negSucc n => simp [zpow_negSucc]
 
 /-- Compatibility of monodromy with a ring homomorphism implies compatibility of the finite part. -/
 theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (f : A →+* B)

@@ -42,6 +42,27 @@ namespace TauCeti
 
 variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
 
+/-- A quasi-unipotent inertia element and Frobenius satisfying the tame relation. -/
+def IsTamePair (q : ℕ) (z : Aˣ × Aˣ) : Prop :=
+  z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1
+
+omit [Algebra ℚ A] in
+theorem isTamePair_iff (z : Aˣ × Aˣ) :
+    IsTamePair q z ↔ z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1 :=
+  (Iff.rfl)
+
+/-- Finite inertia, Frobenius and a compatible nilpotent operator. -/
+def IsTameWDTriple (q : ℕ) (z : (Aˣ × Aˣ) × A) : Prop :=
+  (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
+        IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2
+
+omit [Algebra ℚ A] in
+theorem isTameWDTriple_iff (z : (Aˣ × Aˣ) × A) :
+    IsTameWDTriple q z ↔
+      (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
+        IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2 :=
+  (Iff.rfl)
+
 /-- **Weil–Deligne data of the tame group.** Pairs `(u, F)` of units with the tame relation
 `F * u * F⁻¹ = u ^ q` and `u` quasi-unipotent correspond to triples `(u₀, F, N)`: a pair with the
 tame relation such that `u₀` has finite order, and a nilpotent element `N` that commutes with `u₀`
@@ -49,9 +70,8 @@ and satisfies `F * N * F⁻¹ = q • N`. Here `F` is the image of the arithmeti
 `σ⁻¹`; for the geometric Frobenius element `σ`, the last relation is
 `φ(σ) * N * φ(σ)⁻¹ = q⁻¹ • N`. -/
 noncomputable def tamePairEquiv (q : ℕ) :
-    {z : Aˣ × Aˣ // z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1} ≃
-      {z : (Aˣ × Aˣ) × A // (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
-        IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2} where
+    {z : Aˣ × Aˣ // IsTamePair q z} ≃
+      {z : (Aˣ × Aˣ) × A // IsTameWDTriple q z} where
   toFun z := ⟨((finitePart z.val.1, z.val.2), monodromy z.val.1),
     ⟨conj_finitePart_of_conj_eq_pow z.property.1, isOfFinOrder_finitePart z.property.2⟩,
     isNilpotent_monodromy _, commute_finitePart_monodromy _,
@@ -69,17 +89,16 @@ noncomputable def tamePairEquiv (q : ℕ) :
 /-- The Weil–Deligne data of a pair: the part of finite order, `F` and the monodromy operator. -/
 @[simp]
 theorem coe_tamePairEquiv_apply
-    (z : {z : Aˣ × Aˣ // z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1}) :
+    (z : {z : Aˣ × Aˣ // IsTamePair q z}) :
     (tamePairEquiv q z : (Aˣ × Aˣ) × A) = ((finitePart z.val.1, z.val.2), monodromy z.val.1) :=
   (rfl)
 
 /-- The pair of the Weil–Deligne data `(u₀, F, N)` is `(u₀ * exp N, F)`. -/
 @[simp]
 theorem coe_tamePairEquiv_symm_apply
-    (z : {z : (Aˣ × Aˣ) × A // (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
-      IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2}) :
+    (z : {z : (Aˣ × Aˣ) × A // IsTameWDTriple q z}) :
     ((tamePairEquiv q).symm z : Aˣ × Aˣ) =
-      (z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2) :=
+      (z.val.1.1 * nilpotentExpUnit ((isTameWDTriple_iff _).mp z.property).2.1, z.val.1.2) :=
   (rfl)
 
 end TauCeti
