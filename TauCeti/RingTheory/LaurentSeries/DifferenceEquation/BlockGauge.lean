@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.RowScaling
+public import TauCeti.LinearAlgebra.Matrix.RowScaling
 import TauCeti.Data.Int.Bounds
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular

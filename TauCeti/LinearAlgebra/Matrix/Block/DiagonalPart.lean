@@ -12,6 +12,15 @@ public import Mathlib.Data.Matrix.Mul
 
 A ranking of the indices defines a projection onto entries with equal row and column ranks.
 The projection commutes with multiplication on either side by a matrix it fixes.
+
+## References
+
+The left and right multiplication lemmas generalize `New.blockDiagPart_mul_left` and
+`New.blockDiagPart_mul_right` from grh-lean
+(Apache 2.0, Copyright 2026 Anthropic, PBC). The declarations are in
+[`src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean).
+The left multiplication lemma is used in
+[`src/New/Appendix/DiscreteSeries/Localization.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Appendix/DiscreteSeries/Localization.lean).
 -/
 
 public section

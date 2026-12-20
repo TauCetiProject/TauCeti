@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-public import TauCeti.LinearAlgebra.Matrix.BlockDiagonalPart
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.Algebra.Ring.Int.Units
 
 /-!
@@ -51,11 +51,13 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): `Matrix.noncompactPart` is adapted from
   `New.DiscreteSeries.noncompactPart` in `src/New/Appendix/DiscreteSeries/Localization.lean`,
-  generalized to arbitrary sign types and star-rings. The four
-  `*_mul_of_compactPart_eq_left/right` lemmas are adapted from
-  `New.DiscreteSeries.blockDiagPart_mul_left` and
-  `New.DiscreteSeries.norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file,
-  generalized to left and right multiplication over any `NonUnitalNonAssocSemiring`.
+  generalized to arbitrary sign types and star-rings. The noncompact-part multiplication
+  lemmas generalize the multiplication identity used in
+  `New.DiscreteSeries.norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file.
+  The compact-part multiplication lemmas delegate to the corresponding
+  `Matrix.blockDiagonalPart_mul_of_blockDiagonalPart_eq_left/right` lemmas in
+  `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`, which carries the adapted block-diagonal
+  proofs.
 -/
 
 public section
