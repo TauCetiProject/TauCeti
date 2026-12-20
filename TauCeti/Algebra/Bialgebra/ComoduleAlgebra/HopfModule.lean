@@ -54,6 +54,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 ## Main results
 
+* `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
+  comodule is a relative Hopf module.
 * `TauCeti.IsRelativeHopfModule.galoisMap_bijective`: the Galois map of a relative Hopf module
   is bijective when that of `A` is.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv_tmul`: the descent isomorphism is
@@ -105,6 +107,29 @@ instance IsRelativeHopfModule.self : IsRelativeHopfModule R H A A where
       induction Comodule.coact (R := R) (C := H) b with
       | add x y hx hy => simp only [mul_add, hx, hy, TensorProduct.tmul_add, map_add]
       | tmul b h' => simp
+
+-- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
+attribute [local instance] Comodule.tensor in
+/-- The tensor product `N ⊗[R] V` of a relative Hopf module `N` with a comodule `V`, with the
+diagonal coaction and the action of `A` on `N`, is a relative Hopf module. -/
+theorem IsRelativeHopfModule.tensor (V : Type*) [IsRelativeHopfModule R H A N]
+    [AddCommMonoid V] [Module R V] [Comodule R H V] :
+    IsRelativeHopfModule R H A (N ⊗[R] V) where
+  coact_smul a x := by
+    induction x with
+    | add x y hx hy => simp only [smul_add, map_add, TensorProduct.tmul_add, hx, hy]
+    | tmul n v =>
+      have h := LinearMap.congr_fun (Comodule.tensorCombine_natural (C := H)
+        (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap) (LinearMap.id : V →ₗ[R] V))
+        (Comodule.tensorCombine (Comodule.coact (R := R) (C := H) a ⊗ₜ[R]
+          Comodule.coact (R := R) (C := H) n) ⊗ₜ[R] Comodule.coact (R := R) (C := H) v)
+      have e : TensorProduct.map (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap)
+          (LinearMap.id : V →ₗ[R] V) ∘ₗ (TensorProduct.assoc R A N V).symm.toLinearMap =
+          TensorProduct.lift (Algebra.lsmul R R (N ⊗[R] V)).toLinearMap :=
+        TensorProduct.ext_threefold' fun a n v ↦ by simp [TensorProduct.smul_tmul']
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Comodule.tensorCombine_assoc_symm,
+        ← LinearMap.comp_apply, ← TensorProduct.map_comp, e] at h
+      simpa [TensorProduct.smul_tmul', Comodule.tensorCoact_tmul, LinearMap.rTensor] using h.symm
 
 end Defs
 
