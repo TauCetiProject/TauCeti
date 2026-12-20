@@ -45,9 +45,8 @@ check ℓ-adic continuity in the finite submodule.
 
 ## Provenance
 
-The proof of `Representation.exists_forall_apply_eq_sum_character_of_nondegenerate` is the argument
-with the span of the dual space from `TauCeti/RepresentationTheory/Continuous/FromCharacter.lean`.
-That argument is adapted from `New.IsTraceNondeg.continuous_of_trace` (file
+The proof of `Representation.exists_forall_apply_eq_sum_character_of_nondegenerate` is
+adapted from `New.IsTraceNondeg.continuous_of_trace` (file
 `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
