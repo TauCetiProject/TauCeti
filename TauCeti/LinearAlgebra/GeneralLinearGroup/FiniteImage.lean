@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
-import Mathlib.Data.Fintype.Pigeonhole
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.QuotientGroup.Defs
+import TauCeti.GroupTheory.Subgroup.FiniteImage
 import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!
@@ -20,15 +20,14 @@ vector space over a field of characteristic zero. Suppose that a normal subgroup
 image and that every element of `G` lies in a coset `φ ^ k • N` of an integer power of one
 element `φ`. If `π φ` is semisimple, then `π w` is semisimple for every `w`.
 
-The proof finds a power `φ ^ d` whose image commutes with the image of `N`. For `w` in the coset
+A power `φ ^ d` has an image that commutes with the image of `N`
+(`MonoidHom.exists_zpow_commute_of_finite_image`). For `w` in the coset
 of `φ ^ k`, the power `w ^ d` is the product of `φ ^ (k * d)` and an element of `N`. The two
 factors have commuting semisimple images, and a power of a linear automorphism is semisimple
 exactly when the automorphism is.
 
 ## Main results
 
-* `MonoidHom.exists_zpow_commute_of_finite_image`: a nonzero power of `φ` has an image that
-  commutes with the finite image of a normal subgroup.
 * `MonoidHom.isSemisimple_apply_of_finite_image`: the semisimplicity statement above for a
   homomorphism into the general linear group.
 * `Representation.isSemisimple_apply_of_finite_image`: the same statement for a linear
@@ -45,34 +44,6 @@ public section
 open LinearMap.GeneralLinearGroup
 
 namespace MonoidHom
-
-/-- **A power of `φ` commuting with a finite normal image.** If `N` is a normal subgroup whose
-image under `π` is finite, then for each `φ` some nonzero integer power `φ ^ d` has an image
-that commutes with `π i` for every `i ∈ N`. -/
-theorem exists_zpow_commute_of_finite_image {G H : Type*} [Group G] [Group H] (π : G →* H)
-    (N : Subgroup G) [N.Normal] (hN : (π '' (N : Set G)).Finite) (φ : G) :
-    ∃ d : ℤ, d ≠ 0 ∧ ∀ i ∈ N, Commute (π (φ ^ d)) (π i) := by
-  have : Finite (π '' (N : Set G)) := hN.to_subtype
-  let f : ℤ → π '' (N : Set G) → π '' (N : Set G) := fun n s ↦
-    ⟨π (φ ^ n) * s * π (φ ^ n)⁻¹, by
-      obtain ⟨i, hi, hs⟩ := s.property
-      refine ⟨φ ^ n * i * (φ ^ n)⁻¹, ‹N.Normal›.conj_mem i hi _, ?_⟩
-      rw [map_mul, map_mul, hs]⟩
-  obtain ⟨n₁, n₂, hne, heq⟩ := Finite.exists_ne_map_eq_of_infinite f
-  refine ⟨n₂ - n₁, sub_ne_zero.mpr hne.symm, fun i hi ↦ ?_⟩
-  have h := congrArg Subtype.val (congrFun heq ⟨π i, i, hi, rfl⟩)
-  simp only [f, ← map_mul] at h
-  refine (commute_iff_eq _ _).mpr ?_
-  calc π (φ ^ (n₂ - n₁)) * π i
-      = π (φ ^ (-n₁)) * π (φ ^ n₂ * i * (φ ^ n₂)⁻¹) * π (φ ^ n₂) := by
-        simp only [← map_mul]
-        congr 1
-        group
-    _ = π (φ ^ (-n₁)) * π (φ ^ n₁ * i * (φ ^ n₁)⁻¹) * π (φ ^ n₂) := by rw [h]
-    _ = π i * π (φ ^ (n₂ - n₁)) := by
-        simp only [← map_mul]
-        congr 1
-        group
 
 variable {K V G : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V] [Group G]
