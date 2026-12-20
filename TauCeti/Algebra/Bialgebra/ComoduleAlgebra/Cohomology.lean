@@ -200,6 +200,7 @@ private theorem exactAt_iff_exact_differential_of_coinvariants
     (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
     (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) ↔
       Function.Exact (differential hB n) (differential hB (n + 1)) :=
+  -- The underlying function of `differential hB` is definitionally `hochschildDifferential`.
   exactAt_iff_exact_differential (R := R) (H := H) A n
 
 private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [CommRing B']
@@ -215,6 +216,7 @@ private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [Comm
           (cochainsEquiv (B' := B') (H := H) (A := A) i).toLinearMap =
         (cochainsEquiv (B' := B') (H := H) (A := A) (i + 1)).toLinearMap ∘ₗ d i :=
     LinearMap.ext fun t ↦ (cochainsEquiv_differential hB i t).symm
+  -- Restricting scalars in `d` leaves the underlying functions unchanged by definition.
   exact (exactAt_iff_exact_differential (R := R) (H := H) (B' ⊗[B] A) n).trans
     (Function.Exact.iff_of_ladder_linearEquiv (square n) (square (n + 1)))
 
