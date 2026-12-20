@@ -1,0 +1,219 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+public import TauCeti.CategoryTheory.Sites.CoverLifting
+
+/-!
+# The comparison morphism from the big étale site of a scheme to its small étale site
+
+Let `X` be a scheme. The inclusion `Etale.forget X : X.Etale ⥤ Over X` of étale `X`-schemes among
+all `X`-schemes is continuous and cocontinuous from the small étale topology to the big étale
+topology, and fully faithful. It induces the morphism of topoi `π_X : (Sch/X)_ét → X_ét`, described
+through its direct image `AlgebraicGeometry.Scheme.piXPushforward X A`, the restriction of a big
+étale sheaf to the étale `X`-schemes, and its inverse image
+`AlgebraicGeometry.Scheme.piXPullback X A`, Mathlib's `CategoryTheory.Functor.sheafPullback`
+along the inclusion (`AlgebraicGeometry.Scheme.piXAdjunction`).
+
+Since the inclusion is fully faithful, continuous and cocontinuous, the unit `F ⟶ π_{X,*} π_X⁻¹ F`
+is an isomorphism (`CategoryTheory.Functor.isIso_sheafAdjunctionContinuous_unit`), so the inverse
+image is fully faithful (`AlgebraicGeometry.Scheme.fullyFaithfulPiXPullback`): on an étale
+`X`-scheme `V`, `π_X⁻¹ F (V) = F (V)`.
+
+For a morphism `f : T ⟶ X`, the morphism `π` is compatible with base change: the direct images
+commute with the small étale direct image along `f` and the big direct image along `f`
+(`AlgebraicGeometry.Scheme.piXPushforwardBaseChangeIso`), hence so do the inverse images
+(`AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`). Combining the two, restricting `π_X⁻¹ F`
+along `i_f : T.Etale ⥤ Over X`, `(V → T) ↦ (V → T → X)`, is the small étale inverse image
+`f⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackRestrictIso`), and in particular
+`π_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)` (`AlgebraicGeometry.Scheme.piXPullbackObjIso`), the formula of
+Stacks, Lemma 59.39.2 for the étale topology.
+
+The big fppf comparison `a_X : (Sch/X)_fppf → X_ét` of
+`TauCeti/AlgebraicGeometry/Sites/Fppf/EtaleComparison.lean` factors as `π_X ∘ ε`, and Stacks,
+Lemma 59.100.1 identifies `a_X⁻¹ F` with `π_X⁻¹ F` once `π_X⁻¹ F` is known to be an fppf sheaf.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.piXPushforward`, `AlgebraicGeometry.Scheme.piXPullback`,
+  `AlgebraicGeometry.Scheme.piXAdjunction`: the morphism `π_X`.
+* `AlgebraicGeometry.Scheme.fullyFaithfulPiXPullback`: its inverse image is fully faithful.
+* `AlgebraicGeometry.Scheme.piXPushforwardBaseChangeIso`,
+  `AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`: compatibility with base change.
+* `AlgebraicGeometry.Scheme.piXPullbackRestrictIso`, `AlgebraicGeometry.Scheme.piXPullbackObjIso`:
+  the sections of `π_X⁻¹ F` over an `X`-scheme `f : T ⟶ X` are the sections of `f⁻¹ F` over `T`.
+
+## References
+
+* [Stacks Project, Lemma 59.39.2](https://stacks.math.columbia.edu/tag/09XN).
+* [Stacks Project, Section 59.100](https://stacks.math.columbia.edu/tag/0DDK), *Comparing
+  fppf and étale topologies*.
+-/
+
+public section
+
+universe v' u u'
+
+open CategoryTheory Limits Opposite
+
+namespace AlgebraicGeometry.Scheme
+
+variable (X : Scheme.{u}) (A : Type u') [Category.{v'} A]
+
+/-- The inclusion of étale `X`-schemes among all `X`-schemes is cocontinuous from the small étale
+topology to the big étale topology: the small étale topology is the topology induced along it. -/
+instance : (Etale.forget X).IsCocontinuous (smallEtaleTopology X) (etaleTopology.over X) := by
+  have : MorphismProperty.IsStableUnderComposition (@Etale : MorphismProperty Scheme.{u}) :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  -- Instance search does not unify `@Etale` with the bound variables of the generic instances,
+  -- as in the continuity instance of `TauCeti/AlgebraicGeometry/Sites/Etale/Subcanonical.lean`.
+  exact @Functor.instIsCocontinuousRestrictedTopology _ _ _ _ (Etale.forget X) _
+    (locallyCoverDense_of_le (P := @Etale) (Q := @Etale) X le_rfl)
+
+/-- The direct image of the morphism of topoi `π_X : (Sch/X)_ét → X_ét`: the restriction of a big
+étale sheaf on `X`-schemes to the étale `X`-schemes. -/
+abbrev piXPushforward : Sheaf (etaleTopology.over X) A ⥤ Sheaf (smallEtaleTopology X) A :=
+  (Etale.forget X).sheafPushforwardContinuous A (smallEtaleTopology X) (etaleTopology.over X)
+
+section Pullback
+
+variable [(piXPushforward X A).IsRightAdjoint]
+
+/-- The inverse image of the morphism of topoi `π_X : (Sch/X)_ét → X_ét`, Mathlib's pullback of
+sheaves along the inclusion of étale `X`-schemes among all `X`-schemes. -/
+noncomputable abbrev piXPullback :
+    Sheaf (smallEtaleTopology X) A ⥤ Sheaf (etaleTopology.over X) A :=
+  (Etale.forget X).sheafPullback A (smallEtaleTopology X) (etaleTopology.over X)
+
+/-- The inverse image of `π_X` is left adjoint to its direct image. -/
+noncomputable abbrev piXAdjunction : piXPullback X A ⊣ piXPushforward X A :=
+  (Etale.forget X).sheafAdjunctionContinuous A (smallEtaleTopology X) (etaleTopology.over X)
+
+variable [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasPointwiseRightKanExtension F]
+
+/- The unit `F ⟶ π_{X,*} π_X⁻¹ F` is an isomorphism, as the inclusion of étale `X`-schemes is
+fully faithful, continuous and cocontinuous. -/
+example : IsIso (piXAdjunction X A).unit := inferInstance
+
+/-- **The inverse image of `π_X` is fully faithful.** -/
+noncomputable def fullyFaithfulPiXPullback : (piXPullback X A).FullyFaithful :=
+  (piXAdjunction X A).fullyFaithfulLOfIsIsoUnit
+
+end Pullback
+
+/-! ### Compatibility of `π` with base change -/
+
+section BaseChange
+
+variable {X} {T : Scheme.{u}} (f : T ⟶ X)
+
+/-- **`π` commutes with base change, direct images.** For `f : T ⟶ X`, restricting the big direct
+image of an étale sheaf on `T`-schemes to étale `X`-schemes is the small étale direct image of its
+restriction to étale `T`-schemes: both are restriction along `V ↦ V ×_X T` from `X.Etale` to
+`Over T` (`Hom.smallEtaleBaseChangeCompForgetIso`). -/
+noncomputable def piXPushforwardBaseChangeIso :
+    f.bigPushforward etaleTopology A ⋙ piXPushforward X A ≅
+      piXPushforward T A ⋙ f.smallEtalePushforward A :=
+  letI := Functor.isContinuous_comp f.smallEtaleBaseChange (Etale.forget T) (smallEtaleTopology X)
+    (smallEtaleTopology T) (etaleTopology.over T)
+  Functor.sheafPushforwardContinuousComp' f.smallEtaleBaseChangeCompForgetIso.symm A
+      (smallEtaleTopology X) (etaleTopology.over X) (etaleTopology.over T) ≪≫
+    (Functor.sheafPushforwardContinuousComp _ _ _ _ _ _).symm
+
+/-- On sections over an étale `X`-scheme `V`, `piXPushforwardBaseChangeIso` is the restriction
+along `Hom.smallEtaleBaseChangeCompForgetIso`, whose underlying morphism of schemes is the
+identity of `V ×_X T`. -/
+@[simp]
+theorem piXPushforwardBaseChangeIso_hom_app_hom_app (F : Sheaf (etaleTopology.over T) A)
+    (V : X.Etaleᵒᵖ) :
+    ((piXPushforwardBaseChangeIso A f).hom.app F).hom.app V =
+      F.obj.map (f.smallEtaleBaseChangeCompForgetIso.hom.app V.unop).op := by
+  -- `simp` reaches `F.obj.map _ ≫ 𝟙 _`, but cannot rewrite the object inside the identity, which
+  -- agrees with the expected one only up to unfolding, so `Category.comp_id` closes the goal.
+  simp only [Functor.comp_obj, piXPushforwardBaseChangeIso, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.sheafPushforwardContinuousComp'_hom_app_hom_app, Iso.symm_inv,
+    Functor.sheafPushforwardContinuousComp_inv_app_hom_app]
+  exact Category.comp_id _
+
+/-- On sections over an étale `X`-scheme `V`, the inverse of `piXPushforwardBaseChangeIso` is the
+restriction along the inverse of `Hom.smallEtaleBaseChangeCompForgetIso`. -/
+@[simp]
+theorem piXPushforwardBaseChangeIso_inv_app_hom_app (F : Sheaf (etaleTopology.over T) A)
+    (V : X.Etaleᵒᵖ) :
+    ((piXPushforwardBaseChangeIso A f).inv.app F).hom.app V =
+      F.obj.map (f.smallEtaleBaseChangeCompForgetIso.inv.app V.unop).op := by
+  -- As in `piXPushforwardBaseChangeIso_hom_app_hom_app`, with the identity on the left.
+  simp only [Functor.comp_obj, piXPushforwardBaseChangeIso, Iso.trans_inv, Iso.symm_inv,
+    NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.sheafPushforwardContinuousComp_hom_app_hom_app,
+    Functor.sheafPushforwardContinuousComp'_inv_app_hom_app, Iso.symm_hom]
+  exact Category.id_comp _
+
+section Pullback
+
+variable [(piXPushforward X A).IsRightAdjoint] [(piXPushforward T A).IsRightAdjoint]
+  [(f.smallEtalePushforward A).IsRightAdjoint]
+
+/-- **`π` commutes with base change, inverse images.** For `f : T ⟶ X`, pulling an étale sheaf
+on `X` back to the small étale site of `T` and then to the big étale site of `T` is the same as
+pulling it back to the big étale site of `X` and then along `f`: the left adjoints of the two
+composites in `piXPushforwardBaseChangeIso` agree. -/
+noncomputable def piXPullbackBaseChangeIso :
+    f.smallEtalePullback A ⋙ piXPullback T A ≅
+      piXPullback X A ⋙ etaleTopology.overMapPullback A f :=
+  ((f.smallEtaleAdjunction A).comp (piXAdjunction T A)).leftAdjointUniq
+    (((piXAdjunction X A).comp (f.bigAdjunction etaleTopology A)).ofNatIsoRight
+      (piXPushforwardBaseChangeIso A f))
+
+/-- `piXPullbackBaseChangeIso` is characterized by the units of the two composite adjunctions: it
+carries the unit through the small étale site of `T` to the unit through the big étale site of
+`X`, followed by `piXPushforwardBaseChangeIso`. -/
+@[reassoc]
+theorem unit_piXPullbackBaseChangeIso_hom :
+    ((f.smallEtaleAdjunction A).comp (piXAdjunction T A)).unit ≫
+        Functor.whiskerRight (piXPullbackBaseChangeIso A f).hom
+          (piXPushforward T A ⋙ f.smallEtalePushforward A) =
+      ((piXAdjunction X A).comp (f.bigAdjunction etaleTopology A)).unit ≫
+        Functor.whiskerLeft (piXPullback X A ⋙ etaleTopology.overMapPullback A f)
+          (piXPushforwardBaseChangeIso A f).hom := by
+  rw [piXPullbackBaseChangeIso, Adjunction.unit_leftAdjointUniq_hom]
+  simp [Adjunction.ofNatIsoRight]
+
+/-! ### Sections of the inverse image of `π` -/
+
+variable [∀ F : T.Etaleᵒᵖ ⥤ A, (Etale.forget T).op.HasPointwiseRightKanExtension F]
+
+/-- **The restriction of `π_X⁻¹ F` to the small étale site of an `X`-scheme.** For `f : T ⟶ X`,
+restricting the inverse image `π_X⁻¹ F` of an étale sheaf on `X` along
+`i_f : T.Etale ⥤ Over X`, `(V → T) ↦ (V → T → X)`, gives the small étale inverse image `f⁻¹ F`:
+`π_X⁻¹ F (V → T → X) = (f⁻¹ F)(V)` (Stacks, Lemma 59.39.2). -/
+noncomputable def piXPullbackRestrictIso :
+    piXPullback X A ⋙ etaleTopology.overMapPullback A f ⋙ piXPushforward T A ≅
+      f.smallEtalePullback A :=
+  Functor.isoWhiskerRight (piXPullbackBaseChangeIso A f).symm (piXPushforward T A) ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (f.smallEtalePullback A) (asIso (piXAdjunction T A).unit).symm ≪≫
+    Functor.rightUnitor _
+
+/-- **Sections of `π_X⁻¹ F`.** For an étale sheaf `F` on `X` and an `X`-scheme `f : T ⟶ X`, the
+sections of the big étale sheaf `π_X⁻¹ F` over `T` are the global sections of the small étale
+inverse image `f⁻¹ F` on `T`: `π_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)` (Stacks, Lemma 59.39.2). -/
+noncomputable def piXPullbackObjIso (F : Sheaf (smallEtaleTopology X) A) :
+    ((piXPullback X A).obj F).obj.obj (op (Over.mk f)) ≅
+      ((f.smallEtalePullback A).obj F).obj.obj (op (Etale.mk (𝟙 T))) :=
+  ((piXPullback X A).obj F).obj.mapIso (Over.isoMk (Iso.refl T) (by simp)).op ≪≫
+    ((sheafToPresheaf _ _).mapIso ((piXPullbackRestrictIso A f).app F)).app
+      (op (Etale.mk (𝟙 T)))
+
+end Pullback
+
+end BaseChange
+
+end AlgebraicGeometry.Scheme
