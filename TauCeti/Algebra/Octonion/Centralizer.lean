@@ -291,16 +291,21 @@ private noncomputable def rootsOfUnitySemidirectAut [NoZeroDivisors R] :
           graphAut_inv, ← hζ]
         rw [← map_inv, graphAut_mul_specialLinearAut_mul_graphAut_of_mem_center hA]
 
+/-- If the cube root of unity `ζ` acts as `specialLinearAut A`, then `(ζ, c)` acts as the image
+of `(A, c)` in `SL₃ ⋊ C₂`. -/
+private theorem rootsOfUnitySemidirectAut_mk [NoZeroDivisors R] {ζ : rootsOfUnity 3 R}
+    {A : SpecialLinearGroup (Fin 3) R} (hζ : specialLinearAut A = rootsOfUnityAut ζ)
+    (c : Multiplicative (ZMod 2)) :
+    rootsOfUnitySemidirectAut ⟨ζ, c⟩ = specialLinearSemidirectAut ⟨A, c⟩ := by
+  simp [SemidirectProduct.mk_eq_inl_mul_inr, rootsOfUnitySemidirectAut, hζ]
+
 private theorem rootsOfUnitySemidirectAut_injective [NoZeroDivisors R] [Nontrivial R] :
     Function.Injective (rootsOfUnitySemidirectAut (R := R)) := by
   refine (injective_iff_map_eq_one _).2 fun ⟨ζ, c⟩ h => ?_
   obtain ⟨A, -, hζ⟩ := exists_specialLinearAut_eq_rootsOfUnityAut ζ
   -- The image of `(ζ, c)` is the image of `(A, c)` in `SL₃ ⋊ C₂`, which embeds in `Aut(𝕆)`.
   have hAc : specialLinearSemidirectAut ⟨A, c⟩ = specialLinearSemidirectAut 1 := by
-    rw [map_one, ← h, SemidirectProduct.mk_eq_inl_mul_inr, map_mul,
-      specialLinearSemidirectAut_inl, hζ, SemidirectProduct.mk_eq_inl_mul_inr c ζ, map_mul,
-      rootsOfUnitySemidirectAut, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr,
-      MonoidHom.comp_apply]
+    rw [← rootsOfUnitySemidirectAut_mk hζ, h, map_one]
   have hAc' := specialLinearSemidirectAut_injective hAc
   simp only [SemidirectProduct.ext_iff, SemidirectProduct.one_left,
     SemidirectProduct.one_right] at hAc'
@@ -344,6 +349,16 @@ noncomputable def centralizerMapSpecialIsometryGroupEquiv [NoZeroDivisors R] (h2
   ((MonoidHom.ofInjective rootsOfUnitySemidirectAut_injective).trans
     (MulEquiv.subgroupCongr (range_rootsOfUnitySemidirectAut h2))).symm
 
+/-- The inverse of `TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv`, as an automorphism
+of `𝕆`, is the homomorphism `μ₃ ⋊ C₂ → Aut(𝕆)` it is built from. -/
+private theorem coe_centralizerMapSpecialIsometryGroupEquiv_symm [NoZeroDivisors R]
+    (h2 : (2 : R) ≠ 0)
+    (x : rootsOfUnity 3 R ⋊[inversionAction (rootsOfUnity 3 R)] Multiplicative (ZMod 2)) :
+    ((centralizerMapSpecialIsometryGroupEquiv h2).symm x : automorphismGroup R (Octonion R)) =
+      rootsOfUnitySemidirectAut x := by
+  rw [centralizerMapSpecialIsometryGroupEquiv, MulEquiv.symm_symm, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+
 /-- A cube root of unity `ζ` corresponds under
 `TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv` to the automorphism it gives in the
 centralizer of the long-root `SL₃`. This is not `@[simp]`: `simp` rewrites the coerced subgroup
@@ -353,8 +368,7 @@ theorem coe_centralizerMapSpecialIsometryGroupEquiv_symm_inl [NoZeroDivisors R]
     ((centralizerMapSpecialIsometryGroupEquiv h2).symm (.inl ζ) :
         automorphismGroup R (Octonion R)) =
       centralizerRangeSpecialLinearAutEquiv.symm ζ := by
-  rw [centralizerMapSpecialIsometryGroupEquiv, MulEquiv.symm_symm, MulEquiv.trans_apply,
-    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+  rw [coe_centralizerMapSpecialIsometryGroupEquiv_symm]
   simp [rootsOfUnitySemidirectAut, rootsOfUnityAut]
 
 /-- The generator of `C₂` corresponds under
@@ -365,8 +379,7 @@ theorem coe_centralizerMapSpecialIsometryGroupEquiv_symm_inr_ofAdd_one [NoZeroDi
     (h2 : (2 : R) ≠ 0) :
     ((centralizerMapSpecialIsometryGroupEquiv h2).symm (.inr (.ofAdd 1)) :
         automorphismGroup R (Octonion R)) = graphAut := by
-  rw [centralizerMapSpecialIsometryGroupEquiv, MulEquiv.symm_symm, MulEquiv.trans_apply,
-    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+  rw [coe_centralizerMapSpecialIsometryGroupEquiv_symm]
   simp [rootsOfUnitySemidirectAut]
 
 end TauCeti.Octonion

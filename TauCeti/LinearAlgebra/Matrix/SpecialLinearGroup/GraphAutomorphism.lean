@@ -268,11 +268,18 @@ theorem typeAGraphAutomorphism_ne_conj [Nontrivial R]
   have hQ : (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R)ᵀ *
       (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) = 1 := by
     rw [← typeAGraphConjugator_inv_eq_transpose, nonsing_inv_mul _ (isUnits_det_units _)]
-  have hB := congrArg (fun M : SpecialLinearGroup (Fin 3) R => trace (M : Matrix (Fin 3) (Fin 3) R))
-    (DFunLike.congr_fun h B)
-  simp only [coe_typeAGraphAutomorphism, MulAut.conj_apply, SpecialLinearGroup.coe_mul] at hB
-  rw [trace_mul_cycle, hQ, Matrix.one_mul, trace_transpose, trace_mul_cycle,
-    ← SpecialLinearGroup.coe_mul, inv_mul_cancel, SpecialLinearGroup.coe_one, Matrix.one_mul] at hB
+  -- `θ B = Q (adj B)ᵀ Qᵀ` has the trace of `adj B`, since `Qᵀ Q = 1`.
+  have hθ : trace (typeAGraphAutomorphism 2 R B : Matrix (Fin 3) (Fin 3) R) =
+      trace (B : Matrix (Fin 3) (Fin 3) R).adjugate := by
+    rw [coe_typeAGraphAutomorphism, trace_mul_cycle, hQ, Matrix.one_mul, trace_transpose]
+  -- Conjugation by `A` preserves the trace.
+  have hconj : trace (MulAut.conj A B : Matrix (Fin 3) (Fin 3) R) =
+      trace (B : Matrix (Fin 3) (Fin 3) R) := by
+    rw [MulAut.conj_apply, coe_mul, coe_mul, trace_mul_cycle, ← coe_mul, inv_mul_cancel, coe_one,
+      Matrix.one_mul]
+  have hB : trace (B : Matrix (Fin 3) (Fin 3) R).adjugate =
+      trace (B : Matrix (Fin 3) (Fin 3) R) := by
+    rw [← hθ, ← hconj, h]
   simp [B, adjugate_fin_three, trace_fin_three] at hB
 
 end Matrix.SpecialLinearGroup
