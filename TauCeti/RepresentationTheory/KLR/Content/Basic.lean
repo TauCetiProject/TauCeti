@@ -246,9 +246,18 @@ def supportSeqEquiv (ν : I →₀ ℕ) :
 
 /-- Restricting a sequence to its support preserves its colours at each strand. -/
 @[simp]
-theorem supportSeqEquiv_apply_coe (ν : I →₀ ℕ) (i : Seq ν) :
+theorem val_supportSeqEquiv_apply (ν : I →₀ ℕ) (i : Seq ν) :
     ((supportSeqEquiv ν i).val : Fin ν.degree → ν.support) =
       fun r => ⟨i r, i.apply_mem_support r⟩ := (rfl)
+
+/-- Returning a support-valued sequence to the original colour type preserves each colour. -/
+@[simp]
+theorem supportSeqEquiv_symm_apply (ν : I →₀ ℕ)
+    (j : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (r : Fin ν.degree) :
+    (supportSeqEquiv ν).symm j r = (j.val r : I) := by
+  simp only [supportSeqEquiv, Equiv.symm_mk, Equiv.coe_fn_mk, Seq.coe_ofContent,
+    Function.comp_apply]
 
 end Seq
 
