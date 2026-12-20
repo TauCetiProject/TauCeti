@@ -401,8 +401,8 @@ theorem exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval [T2Space M]
     have : Nonempty (MulAction.orbitRel.Quotient G (P d)) := ⟨Quotient.mk _ (e hP₀.some)⟩
     have := (hτnd d hd).isOpenPosMeasure_liouvilleMeasure (n := n)
     rw [← abs_ne_zero, ← habs d hd]
-    exact (ENNReal.toReal_pos (isOpen_univ.measure_ne_zero _ univ_nonempty)
-      isCompact_univ.measure_lt_top.ne).ne'
+    exact (MeasureTheory.measureReal_ne_zero_iff isCompact_univ.measure_lt_top.ne).2
+      (isOpen_univ.measure_ne_zero _ univ_nonempty)
   -- Along the segment from `c₀` to `c`, which lies in `U`, the polynomial has no zero, so it has
   -- the same sign at both ends.
   have hf : Continuous fun t : ℝ ↦ MvPolynomial.eval (fun i ↦ c₀ (b i) + t * (c - c₀) (b i)) Q :=
