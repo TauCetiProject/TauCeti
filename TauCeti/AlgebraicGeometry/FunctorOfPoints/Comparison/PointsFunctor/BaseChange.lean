@@ -18,8 +18,6 @@ points functor of `Y_k` over `k`.
 
 ## Main definitions
 
-* `TauCeti.CommAlgCat.algSpecMapIso`: `Spec A` over `Spec k`, viewed over `Spec R`, is `Spec A`
-  of `A` regarded as an `R`-algebra.
 * `TauCeti.CommAlgCat.algPointsFunctorObjIso`: the points of `Y` on `k`-algebras are the points of
   the base change of `Y` to `k`.
 
@@ -39,68 +37,13 @@ points functor of `Y_k` over `k`.
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite
+open CategoryTheory AlgebraicGeometry Opposite TauCeti.AlgebraicGeometry
 
 universe u
 
 namespace TauCeti.CommAlgCat
 
 variable (R k : Type u) [CommRing R] [CommRing k] [Algebra R k]
-
-/-- The structure maps of `Spec A` over `Spec R` in `algSpecMapIso` agree: they are `Spec` of
-`R → k → A` and of `R → A` for `A` as an `R`-algebra. Each step is typed at `Spec A ⟶ Spec R`: the
-kernel times out if it has to compare the underlying schemes of the two objects over `Spec R`
-directly, so this is a separate lemma with that type rather than a proof inside `Over.isoMk`. -/
-private theorem algSpecMapIso_hom_w (A : (CommAlgCat.{u} k)ᵒᵖ) :
-    (Iso.refl (Spec (CommRingCat.of A.unop))).hom ≫
-        (((_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙
-          algSpec (CommRingCat.of R)).obj A).hom =
-      ((algSpec (CommRingCat.of k) ⋙
-        Over.map (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj A).hom := by
-  have hk : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of R))
-      ((algSpec (CommRingCat.of k) ⋙
-        Over.map (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj A).hom
-      (Spec.map (CommRingCat.ofHom (algebraMap k A.unop)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R k))) := rfl
-  have hR : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of R))
-      (((_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙
-        algSpec (CommRingCat.of R)).obj A).hom
-      (Spec.map (CommRingCat.ofHom (algebraMap R
-        (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop)))) := rfl
-  have h : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap k A.unop)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R k)))
-      (Spec.map (CommRingCat.ofHom (algebraMap R
-        (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop)))) := by
-    rw [← Spec.map_comp]; rfl
-  exact (Category.id_comp _).trans (hR.trans (h.symm.trans hk.symm))
-
-/-- `Spec A` of a `k`-algebra `A`, viewed over `Spec R` through `Spec k ⟶ Spec R`, is `Spec A` of
-`A` regarded as an `R`-algebra, naturally in `A`. -/
-noncomputable def algSpecMapIso :
-    algSpec (CommRingCat.of k) ⋙ Over.map (Spec.map (CommRingCat.ofHom (algebraMap R k))) ≅
-      (_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙ algSpec (CommRingCat.of R) :=
-  NatIso.ofComponents
-    (fun A ↦ Over.isoMk (Iso.refl (Spec (CommRingCat.of A.unop))) (algSpecMapIso_hom_w R k A))
-    (fun φ ↦ by
-      ext1
-      simp only [Functor.comp_map, Over.comp_left, Over.map_map_left, algSpec_map_left]
-      rfl)
-
-/-- The underlying scheme morphism of a component of `algSpecMapIso` is the identity. -/
-@[simp]
-theorem algSpecMapIso_hom_app_left (A : (CommAlgCat.{u} k)ᵒᵖ) :
-    @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of A.unop))
-      ((algSpecMapIso R k).hom.app A).left (𝟙 (Spec (CommRingCat.of A.unop))) :=
-  (rfl)
-
-/-- The underlying scheme morphism of a component of the inverse of `algSpecMapIso` is the
-identity. -/
-@[simp]
-theorem algSpecMapIso_inv_app_left (A : (CommAlgCat.{u} k)ᵒᵖ) :
-    @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of A.unop))
-      ((algSpecMapIso R k).inv.app A).left (𝟙 (Spec (CommRingCat.of A.unop))) :=
-  (rfl)
 
 variable {R k} in
 /-- **Points on `k`-algebras are points of the base change.** For a scheme `Y` over `Spec R`, its
