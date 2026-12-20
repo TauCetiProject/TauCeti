@@ -398,7 +398,7 @@ variable (f) in
 /-- A cocycle of `C`, as an element of `E_f(C)`. -/
 private noncomputable def cyclesToDecalage (n : ℤ) : C.cycles n →ₗ[R] C.decalageSubmodule f n :=
   (C.iCycles n).hom.codRestrict _ fun z ↦
-    C.mem_decalageSubmodule_of_d_eq_zero f (C.iCycles_d_apply n (n + 1) z)
+    C.mem_decalageSubmodule_of_d_eq_zero f (C.moduleCat_d_iCycles_apply n (n + 1) z)
 
 private lemma cyclesToDecalage_apply (n : ℤ) (z : C.cycles n) :
     Subtype.val (cyclesToDecalage f n z) = C.iCycles n z :=
@@ -407,7 +407,7 @@ private lemma cyclesToDecalage_apply (n : ℤ) (z : C.cycles n) :
 private lemma d_cyclesToDecalage (n : ℤ) (z : C.cycles n) :
     (C.principalDecalage f hC).d n (n + 1) (cyclesToDecalage f n z) = 0 := by
   rw [principalDecalage_d_eq_zero_iff]
-  exact C.iCycles_d_apply n (n + 1) z
+  exact C.moduleCat_d_iCycles_apply n (n + 1) z
 
 variable (f) in
 /-- The cocycles of the principal décalage `E_f(C)` are the cocycles of `C`: an element of

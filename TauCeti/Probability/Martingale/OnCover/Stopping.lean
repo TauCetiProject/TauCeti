@@ -267,16 +267,10 @@ theorem martingale_min_add_natCast [CompleteSpace E] {ℱ : Filtration ℤ m}
     [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {b : ℤ}
     (hfb : Integrable (f b) μ) (a : ℤ) :
     Martingale (fun k : ℕ ↦ f (min (a + k) b)) (ℱ.comp (Nat.mono_cast.const_add a)) μ := by
-  have hfst : MartingaleOnCover (fun i ↦ f (min i b)) ℱ μ := by
-    have hsp : MeasureTheory.stoppedProcess f (fun _ ↦ (b : WithTop ℤ)) =
-        fun i ↦ f (min i b) := by
-      funext i ω
-      simp [MeasureTheory.stoppedProcess, ← WithTop.coe_inf]
-    exact hsp ▸ hf.stoppedProcess (isStoppingTime_const ℱ b)
   have hint (k : ℕ) : Integrable (f (min (a + k) b)) μ :=
     memLp_one_iff_integrable.1 <| hf.memLp_of_le (i := min (a + k) b)
       (min_le_right _ _) le_rfl (memLp_one_iff_integrable.2 hfb)
-  exact (martingaleOnCover_iff hint).1 (hfst.comp _)
+  exact (martingaleOnCover_iff hint).1 ((hf.min_const b).comp _)
 
 end MartingaleOnCover
 
