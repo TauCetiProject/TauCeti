@@ -39,6 +39,8 @@ the rational Hilbert–Serre series of a `ℤ`-graded module into its eventual H
   `(e - 1)! • hilbertPoly (h.map (Int.castRingHom ℚ)) e` has integer coefficients and degree `< e`.
 * `Polynomial.hilbertPoly_one_eval_natCast_succ`: in characteristic zero, `hilbertPoly 1 d` takes
   the value `d.multichoose (n + 1)` at `n + 1`.
+* `Polynomial.degree_hilbertPoly_one_add_one`: in characteristic zero, `hilbertPoly 1 (d + 1)` has
+  degree `d`.
 -/
 
 public section
@@ -174,6 +176,16 @@ theorem hilbertPoly_one_eval_natCast_succ (d n : ℕ) :
   · rw [← coeff_mul_invOneSubPow_eq_hilbertPoly_eval d (by simp), coe_one, one_mul,
       PowerSeries.invOneSubPow_val_eq_mk_sub_one_add_choose_of_pos _ _ hd, PowerSeries.coeff_mk,
       Nat.multichoose_eq, Nat.choose_symm_add, Nat.sub_add_comm hd]
+
+/-- In characteristic zero, the Hilbert polynomial of `1 / (1 - X) ^ (d + 1)` has degree `d`. For
+the exponent `0` the polynomial is `0`. -/
+@[simp]
+theorem degree_hilbertPoly_one_add_one (d : ℕ) :
+    (hilbertPoly (1 : F[X]) (d + 1)).degree = d := by
+  have h : hilbertPoly (1 : F[X]) (d + 1) ≠ 0 := fun h ↦ d.cast_add_one_ne_zero (R := F) <| by
+    simpa [h] using (hilbertPoly_one_eval_natCast_succ (F := F) (d + 1) 0).symm
+  rw [degree_eq_natDegree h, natDegree_hilbertPoly_of_ne_zero h]
+  simp [rootMultiplicity_eq_zero]
 
 end One
 
