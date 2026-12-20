@@ -46,8 +46,9 @@ multiplication matrices `TauCeti.DualWeylModule.mulMatrix`:
 
 ## Provenance
 
-Ported from `grh-lean` (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
-Copyright 2026 Anthropic, PBC), file `grh/src/New/OneLift/ComparisonOperator/LineCoordinates.lean`
+Ported from `grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/New/OneLift/ComparisonOperator/LineCoordinates.lean`
 (`New.HasWeightNormSqLe`, `New.HasWeightNormSqLe.nonneg`, `New.HasWeightNormSqLe.one`,
 `New.HasWeightNormSqLe.mul`, `New.HasWeightNormSqLe.prod`), with the submultiplicativity
 `New.weylNormSq_le_mul_of_toPoly_eq` of `grh/src/Lib/GLn/SchurModule/GramMatrix.lean`, formulated in
