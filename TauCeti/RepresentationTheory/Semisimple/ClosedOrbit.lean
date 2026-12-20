@@ -56,29 +56,12 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
-open TauCeti
+open TauCeti Module.Basis
 
 variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fintype ι]
   [DecidableEq ι] (ρ : Representation k G V) (b : Module.Basis ι k V)
 
-/-- The matrix whose entries are the coordinate functions that belong to `g`. -/
-private def genericMatrix (k ι : Type*) [CommRing k] {G : Type*} (g : G) :
-    Matrix ι ι (MvPolynomial (G × ι × ι) k) :=
-  .of fun i j ↦ X (g, i, j)
-
-omit [Monoid G] in
-private theorem mapMatrix_genericMatrix (φ : G → Module.End k V) (g : G) :
-    (aeval (b.familyCoordinates φ)).mapMatrix (genericMatrix k ι g) =
-      LinearMap.toMatrix b b (φ g) := by
-  ext i j
-  simp [genericMatrix, Module.Basis.familyCoordinates_apply]
-
-private theorem mapMatrix_sum (σ : Representation k G V) (a : k[G]) :
-    (aeval (b.familyCoordinates σ)).mapMatrix
-      (∑ g ∈ a.coeff.support, a.coeff g • genericMatrix k ι g) =
-      LinearMap.toMatrix b b (σ.asAlgebraHom a) := by
-  rw [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, map_sum, map_sum]
-  simp only [map_smul, mapMatrix_genericMatrix]
+local notation "Xₘ" g:max => Matrix.map (Matrix.mvPolynomialX ι ι k) (rename (Prod.mk g))
 
 /-- A point of the closure of the conjugation orbit of `ρ` is a representation. Every element of the
 monoid algebra that acts by zero through `ρ` acts by zero through it, and it has the same
@@ -107,29 +90,29 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
     have h := key (P - Q) fun e ↦ by rw [map_sub, hPQ e, sub_self]
     rwa [map_sub, sub_eq_zero] at h
   have hone : y 1 = 1 := by
-    have h := key' (genericMatrix k ι 1) 1 fun e ↦ by
-      rw [mapMatrix_genericMatrix, map_one (c e), LinearMap.toMatrix_one, map_one]
-    rw [mapMatrix_genericMatrix, map_one (AlgHom.mapMatrix _), ← LinearMap.toMatrix_one b] at h
+    have h := key' (Xₘ 1) 1 fun e ↦ by
+      rw [mapMatrix_familyCoordinates, map_one (c e), LinearMap.toMatrix_one, map_one]
+    rw [mapMatrix_familyCoordinates, map_one (AlgHom.mapMatrix _), ← LinearMap.toMatrix_one b] at h
     exact (LinearMap.toMatrix b b).injective h
   have hmul (g g' : G) : y (g * g') = y g * y g' := by
-    have h := key' (genericMatrix k ι (g * g')) (genericMatrix k ι g * genericMatrix k ι g')
-      fun e ↦ by simp only [map_mul, mapMatrix_genericMatrix, LinearMap.toMatrix_mul]
-    simp only [map_mul, mapMatrix_genericMatrix, ← LinearMap.toMatrix_mul] at h
+    have h := key' (Xₘ (g * g')) (Xₘ g * Xₘ g')
+      fun e ↦ by simp only [map_mul, mapMatrix_familyCoordinates, LinearMap.toMatrix_mul]
+    simp only [map_mul, mapMatrix_familyCoordinates, ← LinearMap.toMatrix_mul] at h
     exact (LinearMap.toMatrix b b).injective h
   let σ : Representation k G V := ⟨⟨y, hone⟩, hmul⟩
   refine ⟨σ, rfl, fun a ha ↦ ?_, fun g ↦ ?_⟩
-  · have h := key (∑ g ∈ a.coeff.support, a.coeff g • genericMatrix k ι g) fun e ↦ by
+  · have h := key (∑ g ∈ a.coeff.support, a.coeff g • Xₘ g) fun e ↦ by
       let E : ρ.Equiv (c e) := .mk e fun g ↦ LinearMap.ext fun v ↦ by simp [c]
-      rw [mapMatrix_sum, ← E.conjAlgEquiv_asAlgebraHom, ha, map_zero, map_zero]
+      rw [mapMatrix_familyCoordinates_sum, ← E.conjAlgEquiv_asAlgebraHom, ha, map_zero, map_zero]
     exact (LinearMap.toMatrix b b).injective
-      ((mapMatrix_sum b σ a).symm.trans (h.trans (map_zero _).symm))
+      ((mapMatrix_familyCoordinates_sum σ b a).symm.trans (h.trans (map_zero _).symm))
   · ext m
     have hchar (τ : G → Module.End k V) : aeval (b.familyCoordinates τ)
-        ((genericMatrix k ι g).charpoly.coeff m) = (τ g).charpoly.coeff m := by
-      rw [← LinearMap.charpoly_toMatrix (τ g) b, ← mapMatrix_genericMatrix b τ g]
+        ((Xₘ g).charpoly.coeff m) = (τ g).charpoly.coeff m := by
+      rw [← LinearMap.charpoly_toMatrix (τ g) b, ← mapMatrix_familyCoordinates b τ g]
       exact (Polynomial.coeff_map _ _).symm.trans
         (congrArg (fun q : Polynomial k ↦ q.coeff m) (Matrix.charpoly_map _ _).symm)
-    have h := hx ((genericMatrix k ι g).charpoly.coeff m - C ((ρ g).charpoly.coeff m)) (by
+    have h := hx ((Xₘ g).charpoly.coeff m - C ((ρ g).charpoly.coeff m)) (by
       intro z hz
       obtain ⟨e, rfl⟩ := (ρ.mem_conjugationOrbit b).mp hz
       rw [map_sub, hchar, aeval_C, sub_eq_zero]

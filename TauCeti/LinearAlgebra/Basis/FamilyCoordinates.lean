@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+public import Mathlib.Algebra.MvPolynomial.Rename
 public import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -38,5 +40,21 @@ noncomputable def familyCoordinates : (G → Module.End k V) ≃ₗ[k] (G × ι 
 theorem familyCoordinates_apply (φ : G → Module.End k V) (g : G) (i j : ι) :
     b.familyCoordinates φ (g, i, j) = LinearMap.toMatrix b b (φ g) i j := by
   simp [familyCoordinates, LinearEquiv.funCongrLeft_apply]
+
+/-- Reading an entry after reconstructing the family recovers the given coordinate. -/
+@[simp]
+theorem toMatrix_familyCoordinates_symm_apply (x : G × ι × ι → k) (g : G) (i j : ι) :
+    LinearMap.toMatrix b b (b.familyCoordinates.symm x g) i j = x (g, i, j) := by
+  rw [← familyCoordinates_apply, LinearEquiv.apply_symm_apply]
+
+open MvPolynomial in
+/-- Evaluating the matrix of variables indexed by `g` gives the matrix of the corresponding
+endomorphism. -/
+theorem mapMatrix_familyCoordinates (φ : G → Module.End k V) (g : G) :
+    (aeval (b.familyCoordinates φ)).mapMatrix
+      ((Matrix.mvPolynomialX ι ι k).map (rename (Prod.mk g))) =
+        LinearMap.toMatrix b b (φ g) := by
+  ext i j
+  simp
 
 end Module.Basis

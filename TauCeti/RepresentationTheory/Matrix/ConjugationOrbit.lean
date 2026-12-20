@@ -44,6 +44,24 @@ variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Modul
 def conjugationOrbit : Set (G × ι × ι → k) :=
   b.familyCoordinates '' MulAction.orbit (ConjAct (Module.End k V)ˣ) (ρ : G → Module.End k V)
 
+/-- The orbit in matrix coordinates is the image of the orbit of the underlying family. -/
+theorem conjugationOrbit_def :
+    ρ.conjugationOrbit b =
+      b.familyCoordinates '' MulAction.orbit (ConjAct (Module.End k V)ˣ) (ρ : G → Module.End k V) :=
+  (rfl)
+
+open MvPolynomial in
+open scoped MonoidAlgebra in
+/-- Evaluating the weighted sum of the matrices of variables gives the matrix of the
+monoid-algebra action. -/
+theorem mapMatrix_familyCoordinates_sum (a : k[G]) :
+    (aeval (b.familyCoordinates ρ)).mapMatrix
+      (∑ g ∈ a.coeff.support, a.coeff g •
+        (Matrix.mvPolynomialX ι ι k).map (rename (Prod.mk g))) =
+      LinearMap.toMatrix b b (ρ.asAlgebraHom a) := by
+  rw [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, map_sum, map_sum]
+  simp only [map_smul, Module.Basis.mapMatrix_familyCoordinates]
+
 /-- Membership in the conjugation orbit, in terms of linear automorphisms of `V`. -/
 theorem mem_conjugationOrbit {x : G × ι × ι → k} :
     x ∈ ρ.conjugationOrbit b ↔
