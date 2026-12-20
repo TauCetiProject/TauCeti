@@ -25,11 +25,10 @@ statements about the unitary — that is, orthogonal — group of `Matrix n n �
 
 The file also records the elementary identities of the indefinite Gram matrix
 `J = LieAlgebra.Orthogonal.indefiniteDiagonal p q R = diag(1, …, 1, -1, …, -1)`, on which the
-groups preserving its form are built: it is invertible, `J * J = 1`, it is Hermitian (for any
-additive star fixing `1`), and it is the block matrix `fromBlocks 1 0 0 (-1)`; it acts on vectors
-by scaling their coordinates by `±1`. It records symmetry, Hermiticity (for any additive star
-fixing `1`), involutivity, and invertibility of the split even orthogonal Gram matrix
-`LieAlgebra.Orthogonal.JD ι R` and the invariance of its bilinear form under renaming the
+groups preserving its form are built: it is invertible, `J * J = 1`, it is Hermitian, and it is the
+block matrix `fromBlocks 1 0 0 (-1)`; it acts on vectors by scaling their coordinates by `±1`. It
+records symmetry, Hermiticity, involutivity, and invertibility of the split even orthogonal Gram
+matrix `LieAlgebra.Orthogonal.JD ι R` and the invariance of its bilinear form under renaming the
 hyperbolic pairs, and symmetry and the invertibility characterization of the split odd orthogonal
 Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
 
@@ -55,8 +54,8 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal_mul` and
   `LieAlgebra.Orthogonal.inv_indefiniteDiagonal`: its diagonal entries are `±1` (hence nonzero
-  over a nontrivial ring), it is `fromBlocks 1 0 0 (-1)`, it is Hermitian (self-adjoint) for any
-  additive star fixing `1`, and it squares to one, so it is invertible and its own inverse.
+  over a nontrivial ring), it is `fromBlocks 1 0 0 (-1)`, it is Hermitian (self-adjoint), and it
+  squares to one, so it is invertible and its own inverse.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_mulVec_apply` and
   `LieAlgebra.Orthogonal.vecMul_indefiniteDiagonal_apply`: it scales the coordinates of a vector by
   its diagonal entries.
@@ -73,8 +72,7 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   a star additive monoid.
 * `LieAlgebra.Orthogonal.isSymm_JD`, `LieAlgebra.Orthogonal.isHermitian_JD`,
   `LieAlgebra.Orthogonal.JD_mul_JD` and `LieAlgebra.Orthogonal.isUnit_JD`: the split even
-  orthogonal Gram matrix is symmetric, Hermitian (for any additive star fixing `1`), squares to
-  one, and is invertible.
+  orthogonal Gram matrix is symmetric, Hermitian, squares to one, and is invertible.
 * `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism applied entrywise keeps it.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
@@ -165,19 +163,18 @@ theorem indefiniteDiagonal_eq_fromBlocks :
     indefiniteDiagonal p q R = fromBlocks 1 0 0 (-1) := by
   ext (i | i) (j | j) <;> simp [indefiniteDiagonal, Matrix.one_apply, diagonal_apply, neg_ite]
 
-/-- The Gram matrix of the indefinite form is Hermitian for any additive star fixing `1`. -/
+/-- The Gram matrix of the indefinite form is Hermitian. -/
 @[simp]
-theorem isHermitian_indefiniteDiagonal [StarAddMonoid R] (h1 : star (1 : R) = 1 := by simp) :
-    (indefiniteDiagonal p q R).IsHermitian := by
+theorem isHermitian_indefiniteDiagonal [StarRing R] : (indefiniteDiagonal p q R).IsHermitian := by
   rw [Matrix.IsHermitian, indefiniteDiagonal, diagonal_conjTranspose]
   congr 1
-  ext (i | i) <;> simp [h1]
+  ext (i | i) <;> simp
 
-/-- The Gram matrix of the indefinite form is self-adjoint for any additive star fixing `1`. -/
+/-- The Gram matrix of the indefinite form is self-adjoint. -/
 @[simp]
-theorem star_indefiniteDiagonal [StarAddMonoid R] (h1 : star (1 : R) = 1 := by simp) :
+theorem star_indefiniteDiagonal [StarRing R] :
     star (indefiniteDiagonal p q R) = indefiniteDiagonal p q R :=
-  isHermitian_indefiniteDiagonal h1
+  isHermitian_indefiniteDiagonal.star_eq
 
 variable [Fintype p] [Fintype q]
 
@@ -301,11 +298,10 @@ variable {ι R : Type*} [DecidableEq ι] [CommRing R]
 theorem isSymm_JD : (JD ι R).IsSymm := by
   simp [Matrix.IsSymm, JD, Matrix.fromBlocks_transpose]
 
-/-- The hyperbolic Gram matrix `(0 1; 1 0)` is Hermitian for any additive star fixing `1`. -/
+/-- The hyperbolic Gram matrix `(0 1; 1 0)` is Hermitian. -/
 @[simp]
-theorem isHermitian_JD [StarAddMonoid R] (h1 : star (1 : R) = 1 := by simp) :
-    (JD ι R).IsHermitian := by
-  ext (i | i) (j | j) <;> simp [JD, Matrix.one_apply, eq_comm, h1]
+theorem isHermitian_JD [StarRing R] : (JD ι R).IsHermitian := by
+  simp [IsHermitian, JD, fromBlocks_conjTranspose]
 
 /-- The hyperbolic Gram matrix `(0 1; 1 0)` is its own inverse. -/
 @[simp]
