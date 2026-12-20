@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.VerticalLine
 
 /-!
 # The vertical-line Beta integrals
@@ -128,23 +128,6 @@ private theorem integral_vertical_beta_of_re (hw : 0 < w.re) (hz : 0 < z.re) (ha
   field_simp at key ⊢
   linear_combination key
 
-/-- `(w + it)^{1−a} (z − it)^{−b}` tends to `0` as `|t| → ∞` when `Re (a + b) > 1`. -/
-private theorem tendsto_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b).re)
-    {l : Filter ℝ} (hl : Tendsto (fun t : ℝ => |t|) l atTop) :
-    Tendsto (fun t : ℝ => (w + I * t) ^ (1 - a) * (z - I * t) ^ (-b)) l (𝓝 0) := by
-  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le hw.ne' hz.ne' (a - 1) b
-  have hn : Tendsto (fun t : ℝ => ‖z - I * t‖) l atTop := by
-    refine tendsto_atTop_mono (fun t => ?_) (tendsto_atTop_add_const_right l (-‖z‖) hl)
-    have h := norm_sub_norm_le (I * t) z
-    rw [norm_mul, norm_I, one_mul, norm_real, Real.norm_eq_abs, norm_sub_rev] at h
-    linarith
-  have h0 := ((tendsto_rpow_neg_atTop (y := (a - 1 + b).re)
-    (by simp only [add_re, sub_re, one_re] at hab ⊢; linarith)).comp hn).const_mul C
-  rw [mul_zero] at h0
-  refine squeeze_zero_norm (fun t => ?_) h0
-  rw [← neg_sub a 1]
-  exact hC t
-
 /-- Raising `b`: `(a + b − 1) I(a, b) = b (w + z) I(a, b + 1)` for the integral `I(a, b)` of
 `(w + it)^{−a} (z − it)^{−b}`, when `Re (a + b) > 1`. -/
 private theorem sub_one_mul_integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re)
@@ -172,10 +155,13 @@ private theorem sub_one_mul_integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.r
     refine (h₁.mul h₂).comp_ofReal.congr_deriv ?_
     rw [ha', hb', ha, hb]
     ring
+  have hlim : Tendsto (fun t : ℝ => (w + I * t) ^ (1 - a) * (z - I * t) ^ (-b)) (cocompact ℝ)
+      (𝓝 0) := by
+    simpa only [neg_sub] using tendsto_add_I_mul_cpow_mul_sub_I_mul_cpow_cocompact w z
+      (a := a - 1) (b := b) (by simp only [add_re, sub_re, one_re] at hab ⊢; linarith)
   have h := integral_of_hasDerivAt_of_tendsto hd
     (((hi.const_mul _).add (hi'.const_mul _)).const_mul I)
-    (tendsto_vertical_beta hw hz hab tendsto_abs_atBot_atTop)
-    (tendsto_vertical_beta hw hz hab tendsto_abs_atTop_atTop)
+    (hlim.mono_left atBot_le_cocompact) (hlim.mono_left atTop_le_cocompact)
   rw [integral_const_mul, integral_add (hi.const_mul _) (hi'.const_mul _), integral_const_mul,
     integral_const_mul, sub_zero, mul_eq_zero] at h
   linear_combination -h.resolve_left I_ne_zero
