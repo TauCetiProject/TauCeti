@@ -71,7 +71,7 @@ nilpotent does not change the Fredholm series.
 * `ContinuousLinearMap.IsPrCompact.range_le_range_of_le`: the finite-slope summands increase with
   the cutoff.
 * `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_of_isPureSlopeFactorization`:
-  the direct sum decomposition of the finite-slope part into its pure-slope summands.
+  the pure-slope decomposition of the summand for any coprime polynomial factor of `H_u`.
 * `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_pureSlope`: the summand of a
   single slope `σ ≤ h`, of dimension its multiplicity, inside the finite-slope summand at `h`.
 * `ContinuousLinearMap.IsPrCompact.isEntirePreparation_of_split`: a slope-separated invariant
@@ -140,20 +140,23 @@ variable {K M : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Comple
   (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
   [SeminormedAddCommGroup M] [Module K M] [IsBoundedSMul K M] {u : M →L[K] M}
 
-/-- **Direct sum of the pure-slope summands.** Given a normalised preparation `H_u = Q * S`
-at a distinguished degree and a pure slope factorisation `g` of `Q`, the Riesz–Coleman
-projectors for the factors are orthogonal. Their ranges form a direct sum inside `M`,
+/-- **Direct sum of the pure-slope summands.** Suppose `H_u = Q * S` with `Q` polynomial,
+`S` entire and the two coprime among entire series. For a pure slope factorisation `g` of `Q`,
+the Riesz–Coleman projectors for the factors are orthogonal. Their ranges form a direct sum in `M`,
 of dimensions the multiplicities in `Q`. The sum over the distinct slopes of `Q` recovers
 the projector for `Q` and the corresponding subspaces span its range.
 
 At a cutoff `h`, take the preparation from
 `IsPrCompact.exists_isRieszColemanProjection_finiteSlope` and the factors from
 `Polynomial.exists_isPureSlopeFactorization`. Slopes absent from `Q` have factor `1`
-and projector zero, including every slope when the cutoff space is zero. -/
+and projector zero, including every slope when the cutoff space is zero.
+
+This decomposition extends the cutoff case proposed by @jizhi-de-jichi in
+[PR #46711](https://github.com/TauCetiProject/TauCeti/pull/46711). -/
 theorem IsPrCompact.exists_isRieszColemanProjection_of_isPureSlopeFactorization
-    (hu : u.IsPrCompact) {c : ℝ} {n : ℕ} {Q : K[X]} {S : K⟦X⟧} {g : ℝ → K[X]}
-    (hc : 0 < c) (hn : IsMulDistinguished c n u.charPowerSeries)
-    (hQS : IsEntirePreparation c n u.charPowerSeries Q S)
+    (hu : u.IsPrCompact) {Q : K[X]} {S : K⟦X⟧} {g : ℝ → K[X]}
+    (hS : S.IsEntire) (hQS : u.charPowerSeries = (Q : K⟦X⟧) * S)
+    (hcop : IsCoprime (IsEntire.polynomialHom Q) ⟨S, IsEntire.mem_subring.mpr hS⟩)
     (hg : Q.IsPureSlopeFactorization v g) :
     ∃ e : ℝ → M →L[K] M,
       (∀ σ, IsRieszColemanProjection u (g σ) (e σ)) ∧
@@ -166,17 +169,21 @@ theorem IsPrCompact.exists_isRieszColemanProjection_of_isPureSlopeFactorization
   have hex (σ : ℝ) : ∃ F, IsRieszColemanProjection u (g σ) F ∧
       Module.finrank K F.range = (Q.newtonSlopes v).count σ := by
     obtain ⟨a, hga, hgaQ⟩ := hg.exists_isCoprime_mul_eq σ
-    have hcop := hQS.isCoprime_of_isCoprime_mul_eq hn hc hga hgaQ
-    have haS := (PowerSeries.isEntire_coe a).mul hQS.isEntire
+    have haS := (PowerSeries.isEntire_coe a).mul hS
+    have hcopσ : IsCoprime (IsEntire.polynomialHom (g σ))
+        ⟨a * S, IsEntire.mem_subring.mpr haS⟩ := by
+      convert (hga.map IsEntire.polynomialHom).mul_right
+        (hcop.of_isCoprime_of_dvd_left (map_dvd _ (hg.dvd σ))) using 1
+      exact Subtype.ext (by simp)
     have hH : u.charPowerSeries = (g σ : K⟦X⟧) * ((a : K⟦X⟧) * S) := by
-      rw [hQS.eq_mul, ← hgaQ, Polynomial.coe_mul, mul_assoc]
+      rw [hQS, ← hgaQ, Polynomial.coe_mul, mul_assoc]
     obtain ⟨F, hF⟩ := hu.exists_isRieszColemanProjection
-      (leadingCoeff_ne_zero.mpr (hg.apply_ne_zero σ)).isUnit haS hH hcop
+      (leadingCoeff_ne_zero.mpr (hg.apply_ne_zero σ)).isUnit haS hH hcopσ
     refine ⟨F, hF, ?_⟩
-    rw [hF.finrank_range_of_isPrCompact hu haS hH hcop, hg.natDegree_apply hv₀]
+    rw [hF.finrank_range_of_isPrCompact hu haS hH hcopσ, hg.natDegree_apply hv₀]
   choose e he hdim using hex
   have hrev : Pairwise fun σ τ ↦ IsCoprime (g σ).reverse (g τ).reverse :=
-    fun _ _ h ↦ (Polynomial.isRelPrime_reverse (hg.pairwise_isCoprime h).isRelPrime).isCoprime
+    fun _ _ h ↦ (hg.pairwise_isCoprime h).isRelPrime.reverse.isCoprime
   have hprod : ∏ σ ∈ (Q.newtonSlopes v).toFinset, (g σ).reverse = Q.reverse := by
     rw [← Polynomial.reverse_prod_of_domain, hg.prod_toFinset_eq hv₀]
   refine ⟨e, he, hdim, ⟨fun σ ↦ (he σ).toIsSpectralProjection.isIdempotentElem, ?_⟩,
@@ -262,7 +269,8 @@ theorem IsPrCompact.exists_isRieszColemanProjection_pureSlope (hu : u.IsPrCompac
   have hc : 0 < b ^ h := Real.rpow_pos_of_pos (zero_lt_one.trans hb) h
   obtain ⟨g, hg⟩ := Polynomial.exists_isPureSlopeFactorization v hb hv hQS.coeff_zero_eq_one
   obtain ⟨e, he, hdim, -⟩ :=
-    hu.exists_isRieszColemanProjection_of_isPureSlopeFactorization v hc hN hQS hg
+    hu.exists_isRieszColemanProjection_of_isPureSlopeFactorization v hQS.isEntire hQS.eq_mul
+      (hQS.isCoprime hN hc) hg
   have hcount : (Q.newtonSlopes v).count σ = u.charPowerSeries.newtonSlopeMultiplicity v σ := by
     rw [← Polynomial.newtonSlopeMultiplicity_coe,
       hQS.newtonSlopeMultiplicity_left v hb hv hN.toIsDistinguished, ite_eq_left hσh]

@@ -18,12 +18,14 @@ This lets a coprime factorization over a field be used in reciprocal coordinates
 
 public section
 
-namespace Polynomial
+open Polynomial
 
 /-- Relatively prime polynomials have relatively prime reverses, even if one has zero
 constant term. Mathlib's `mirror_mirror` and `mirror_mul_of_domain` give a multiplicative
-involution that retains the powers of `X` discarded by reversal. -/
-theorem isRelPrime_reverse {R : Type*} [Semiring R] [NoZeroDivisors R] {p q : R[X]}
+involution that retains the powers of `X` discarded by reversal. This mirror argument
+generalises the field case in @jizhi-de-jichi's
+[PR #46711](https://github.com/TauCetiProject/TauCeti/pull/46711). -/
+theorem IsRelPrime.reverse {R : Type*} [Semiring R] [NoZeroDivisors R] {p q : R[X]}
     (h : IsRelPrime p q) : IsRelPrime p.reverse q.reverse := by
   let e : R[X] ≃* R[X] :=
     { toFun := mirror
@@ -36,5 +38,3 @@ theorem isRelPrime_reverse {R : Type*} [Semiring R] [NoZeroDivisors R] {p q : R[
     simpa only [e, MulEquiv.coe_mk, Equiv.coe_fn_mk, mirror_mirror] using h
   rw [mirror, mirror] at hm
   exact fun _ hp hq ↦ hm (dvd_mul_of_dvd_left hp _) (dvd_mul_of_dvd_left hq _)
-
-end Polynomial
