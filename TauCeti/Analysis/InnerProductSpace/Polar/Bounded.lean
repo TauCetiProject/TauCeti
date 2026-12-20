@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -37,6 +38,10 @@ on `T`.
 * `ContinuousLinearMap.polarFactor_comp_modulus`: the polar decomposition `U |T| = T`.
 * `ContinuousLinearMap.isPartialIsometry_polarFactor`: `U` is a partial isometry.
 * `ContinuousLinearMap.polarIsometry`: for injective `T`, `U` bundled as a linear isometry.
+* `ContinuousLinearMap.polarFactorEquiv`: the restriction of `U` to a linear isometry equivalence
+  from `(ker T)ᗮ` onto the closure of the range of `T`.
+* `ContinuousLinearMap.polarIsometryEquiv`: for injective `T` with dense range, `U` bundled as a
+  linear isometry equivalence with inverse `U†`.
 * `ContinuousLinearMap.ker_polarFactor`, `ContinuousLinearMap.range_polarFactor`: `ker U = ker T`
   and the range of `U` is the closure of the range of `T`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor`,
@@ -44,7 +49,8 @@ on `T`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor_of_injective`,
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange`: `U` is an isometry
   when `T` is injective, and a coisometry when `T` has dense range.
-* `ContinuousLinearMap.eq_polarFactor_iff`: uniqueness of the polar factor.
+* `ContinuousLinearMap.eq_polarFactor_iff`, `ContinuousLinearMap.eq_polarIsometryEquiv_iff`:
+  uniqueness of the polar factor and of the associated isometry equivalence.
 * `ContinuousLinearMap.polarFactor_unitary_conj`,
   `ContinuousLinearMap.commute_polarFactor_of_mem_unitary`: unitary conjugation and commutation for
   the polar factor of an endomorphism.
@@ -193,6 +199,88 @@ theorem polarFactor_comp_adjoint_polarFactor_of_denseRange (hT : DenseRange T) :
     Submodule.dense_iff_topologicalClosure_eq_top.mp (by rw [LinearMap.coe_range]; exact hT)
   simp [polarFactor_comp_adjoint_polarFactor, h, Submodule.starProjection_top']
 
+/-- The polar factor identifies the orthogonal complement of the kernel with the closure
+of the range, even when the operator is neither injective nor of dense range. -/
+def polarFactorEquiv : T.kerᗮ ≃ₗᵢ[𝕜] T.range.topologicalClosure :=
+  let i : T.kerᗮ →ₗᵢ[𝕜] F :=
+    ⟨T.polarFactor.toLinearMap.domRestrict T.kerᗮ, fun x ↦ T.norm_polarFactor_apply x.property⟩
+  let u := i.codRestrict T.range.topologicalClosure fun x ↦ by
+    rw [← T.range_polarFactor]
+    exact LinearMap.mem_range_self T.polarFactor.toLinearMap x
+  u.equivOfDenseRange <| by
+    -- The restricted range contains every value of T, since U (|T| x) = T x.
+    let g : E → T.kerᗮ := fun x ↦ ⟨T.modulus x, by
+      rw [← T.topologicalClosure_range_modulus]
+      exact T.modulus.toLinearMap.apply_mem_rangeClosure x⟩
+    apply DenseRange.of_comp (g := g)
+    have h : u ∘ g = T.toLinearMap.toRangeClosure := by
+      funext x
+      apply Subtype.ext
+      simp only [Function.comp_apply, u, LinearIsometry.coe_codRestrict_apply,
+        LinearMap.coe_toRangeClosure]
+      rw [← LinearIsometry.coe_toLinearMap]
+      simp [i, g]
+    rw [h]
+    exact T.toLinearMap.denseRange_toRangeClosure
+
+/-- On the initial space the restricted equivalence acts by the polar factor. -/
+@[simp]
+theorem coe_polarFactorEquiv_apply (x : T.kerᗮ) :
+    (T.polarFactorEquiv x : F) = T.polarFactor x := by
+  simp only [polarFactorEquiv, LinearIsometry.coe_equivOfDenseRange,
+    LinearIsometry.coe_codRestrict_apply]
+  rw [← LinearIsometry.coe_toLinearMap]
+  simp
+
+/-- On the final space the inverse acts by the adjoint of the polar factor. -/
+@[simp]
+theorem coe_polarFactorEquiv_symm_apply (y : T.range.topologicalClosure) :
+    (T.polarFactorEquiv.symm y : E) = (T.polarFactor†) y := by
+  obtain ⟨x, rfl⟩ := T.polarFactorEquiv.surjective y
+  rw [LinearIsometryEquiv.symm_apply_apply, coe_polarFactorEquiv_apply]
+  exact (T.isPartialIsometry_polarFactor.adjoint_apply_apply
+    (by rw [ker_polarFactor]; exact x.property)).symm
+
+/-- The polar factor of an injective operator with dense range, bundled as a linear
+isometry equivalence. Its inverse is the adjoint of the polar factor. -/
+def polarIsometryEquiv (hi : Function.Injective T) (hd : DenseRange T) : E ≃ₗᵢ[𝕜] F :=
+  let e := LinearIsometryEquiv.ofTop _ T.kerᗮ (by
+    rw [LinearMap.ker_eq_bot.2 hi, Submodule.bot_orthogonal_eq_top])
+  let f := LinearIsometryEquiv.ofTop _ T.range.topologicalClosure
+    (Submodule.dense_iff_topologicalClosure_eq_top.mp (by rw [LinearMap.coe_range]; exact hd))
+  (e.symm.trans T.polarFactorEquiv).trans f
+
+-- Keep the casts explicit so that simp can cancel inverse pairs and simplify norms before
+-- forgetting the equivalence or its isometry structure.
+/-- The polar isometry equivalence acts by the polar factor. -/
+theorem coe_polarIsometryEquiv (hi : Function.Injective T) (hd : DenseRange T) :
+    ⇑(T.polarIsometryEquiv hi hd) = T.polarFactor := by
+  funext x
+  simp [polarIsometryEquiv]
+
+/-- Forgetting surjectivity gives the polar isometry. -/
+theorem polarIsometryEquiv_toLinearIsometry (hi : Function.Injective T) (hd : DenseRange T) :
+    (T.polarIsometryEquiv hi hd).toLinearIsometry = T.polarIsometry hi := by
+  ext x
+  rw [LinearIsometryEquiv.coe_toLinearIsometry, coe_polarIsometryEquiv, coe_polarIsometry]
+
+/-- As a bounded operator, the polar isometry equivalence is the polar factor. -/
+theorem polarIsometryEquiv_toContinuousLinearMap (hi : Function.Injective T) (hd : DenseRange T) :
+    (T.polarIsometryEquiv hi hd : E →L[𝕜] F) = T.polarFactor := by
+  ext x
+  rw [LinearIsometryEquiv.coe_coe'', coe_polarIsometryEquiv]
+
+/-- The inverse equivalence, as a bounded operator, is the adjoint of the polar factor. -/
+theorem polarIsometryEquiv_symm_toContinuousLinearMap (hi : Function.Injective T)
+    (hd : DenseRange T) :
+    ((T.polarIsometryEquiv hi hd).symm : F →L[𝕜] E) = T.polarFactor† := by
+  rw [← LinearIsometryEquiv.adjoint_eq_symm, polarIsometryEquiv_toContinuousLinearMap]
+
+/-- The inverse polar isometry acts by the adjoint of the polar factor. -/
+theorem coe_polarIsometryEquiv_symm (hi : Function.Injective T) (hd : DenseRange T) :
+    ⇑(T.polarIsometryEquiv hi hd).symm = T.polarFactor† := by
+  rw [← LinearIsometryEquiv.coe_coe'', polarIsometryEquiv_symm_toContinuousLinearMap]
+
 variable {T} in
 /-- **Uniqueness of the polar factor.** A bounded operator `V` with `V |T| = T` that vanishes on
 `ker T` is the polar factor of `T`. It is not assumed to be a partial isometry. -/
@@ -207,6 +295,19 @@ theorem eq_polarFactor_iff {V : E →L[𝕜] F} :
   refine ⟨?_, fun ⟨hV, hV₀⟩ ↦ eq_polarFactor hV hV₀⟩
   rintro rfl
   exact ⟨T.polarFactor_comp_modulus, fun _ ↦ T.polarFactor_apply_of_mem_ker⟩
+
+/-- For an injective operator with dense range, the modulus identity alone characterizes
+the polar isometry equivalence. -/
+theorem eq_polarIsometryEquiv_iff (hi : Function.Injective T) (hd : DenseRange T)
+    {e : E ≃ₗᵢ[𝕜] F} :
+    e = T.polarIsometryEquiv hi hd ↔ (e : E →L[𝕜] F) ∘L T.modulus = T := by
+  constructor
+  · rintro rfl
+    rw [polarIsometryEquiv_toContinuousLinearMap, polarFactor_comp_modulus]
+  · intro h
+    have he := eq_polarFactor h (by simp [LinearMap.ker_eq_bot.2 hi])
+    ext x
+    rw [coe_polarIsometryEquiv, ← he, LinearIsometryEquiv.coe_coe'']
 
 /-- The polar factor is natural under linear isometric equivalences of the source and target:
 the polar factor of `e₁ T e₂⁻¹` is `e₁ U e₂⁻¹`. In particular the polar factor commutes with

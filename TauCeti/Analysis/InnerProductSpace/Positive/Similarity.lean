@@ -96,16 +96,11 @@ orthonormal frame obtained from the frame `T`. -/
 theorem exists_linearIsometryEquiv_apply_eq :
     ∃ U : H ≃ₗᵢ[ℂ] K, (∀ u, U u = (T.symm.gram ^ (1 / 2 : ℝ)) (T u)) ∧
       ∀ w, U.symm w = T.symm ((T.symm.gram ^ (-(1 / 2) : ℝ)) w) := by
-  -- The polar factor `V` of `T⁻¹` is a coisometry, `V V† = 1`, so it is a unitary `W : K ≃ H`.
-  have hV : ∀ u, (T.symm : K →L[ℂ] H).polarIsometry T.symm.injective
-      (adjoint (T.symm : K →L[ℂ] H).polarFactor u) = u := fun u ↦
-    (congrFun (coe_polarIsometry _ T.symm.injective) _).trans
-      congr($(polarFactor_comp_adjoint_polarFactor_of_denseRange T.symm.surjective.denseRange) u)
-  set W := LinearIsometryEquiv.ofSurjective
-    ((T.symm : K →L[ℂ] H).polarIsometry T.symm.injective) fun u ↦ ⟨_, hV u⟩
+  let W := (T.symm : K →L[ℂ] H).polarIsometryEquiv T.symm.injective T.symm.surjective.denseRange
+  have hinv : ⇑W.symm = adjoint (T.symm : K →L[ℂ] H).polarFactor :=
+    coe_polarIsometryEquiv_symm _ _ _
   have hW : ∀ u, W.symm u = (T.symm.gram ^ (1 / 2 : ℝ)) (T u) := fun u ↦ by
-    rw [LinearIsometryEquiv.symm_apply_eq, ← coe_coe T, ← comp_apply, ← adjoint_polarFactor_symm]
-    exact (hV u).symm
+    rw [hinv, T.adjoint_polarFactor_symm, comp_apply, coe_coe]
   refine ⟨W.symm, hW, fun w ↦ ?_⟩
   rw [LinearIsometryEquiv.symm_symm, ← W.eq_symm_apply, hW, apply_symm_apply]
   exact congr($(CFC.rpow_mul_rpow_neg (1 / 2 : ℝ) T.symm.isStrictlyPositive_gram) w).symm
