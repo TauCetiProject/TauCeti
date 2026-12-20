@@ -127,7 +127,7 @@ theorem projι_toSpecCoeff :
   intro r
   apply Subtype.ext
   simp only [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
-    GradedRingHom.coe_toRingHom, quotientGradingMk_apply, Ideal.Quotient.mk_algebraMap]
+    quotientGradingMk_apply, Ideal.Quotient.mk_algebraMap]
 
 instance : IsClosedImmersion I.projι :=
   Proj.isClosedImmersion_map I.quotientGradingMk _ I.quotientGradingMk_surjective
