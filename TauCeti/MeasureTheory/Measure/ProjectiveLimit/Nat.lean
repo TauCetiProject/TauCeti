@@ -90,15 +90,14 @@ private theorem map_frestrictLe_succ_prefixLimit
     _ = (P (n + 1)).map (MeasurableEquiv.IicProdSucc n).symm := by
         rw [MeasurableEquiv.coe_IicProdSucc_symm]
 
-/-- **Countable projective-family extension for coherent prefixes.** A coherent family of
+/-- **Extension for coherent prefixes with an arbitrary zeroth coordinate.** A coherent family of
 probability laws on the prefixes `∀ i : Iic n, X i` of a dependent sequence of standard Borel
 spaces, except that the zeroth coordinate need only be measurable, is realized by a probability
 law on the whole sequence.
 
-The result is stated directly in terms of prefix laws because this is the interface consumed by
-countable gluing constructions. Together with Mathlib's
-`MeasureTheory.isProjectiveMeasureFamily_inducedFamily` and
-`MeasureTheory.isProjectiveLimit_nat_iff`, it gives the usual `Finset ℕ` formulation. -/
+Together with Mathlib's `MeasureTheory.isProjectiveLimit_nat_iff`, this yields
+`TauCeti.Measure.exists_isProjectiveLimit_nat` for projective families indexed by finite subsets
+of `ℕ` whose zeroth coordinate need only be measurable. -/
 theorem exists_map_frestrictLe_eq [∀ n, StandardBorelSpace (X (n + 1))]
     (P : ∀ n : ℕ, Measure (∀ i : Iic n, X i)) [∀ n, IsProbabilityMeasure (P n)]
     (hP : ∀ n, (P (n + 1)).map (frestrictLe₂ n.le_succ) = P n) :
