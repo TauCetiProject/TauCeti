@@ -113,12 +113,10 @@ theorem projection_completedWallFunction_zpow (k : ℕ) (i : ℤ) :
   have he : Units.map (F.projection k).toMonoidHom (completedWallFunction F 𝒜 f hf) =
       Units.map (algebraMap (𝒜 k 0) _).toMonoidHom (f k) :=
     Units.ext (projection_completedWallFunction F 𝒜 f hf k)
-  have hp := congrArg Units.val
-    ((map_zpow (Units.map (F.projection k).toMonoidHom) _ i).trans
-      ((congrArg (fun u => u ^ i) he).trans
-        (map_zpow (Units.map (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))).toMonoidHom)
-          (f k) i).symm))
-  exact hp
+  have hp := map_zpow (Units.map (F.projection k).toMonoidHom)
+    (completedWallFunction F 𝒜 f hf) i
+  rw [he, ← map_zpow] at hp
+  exact congrArg Units.val hp
 
 /-- The constant wall function one assembles to the identity unit. -/
 @[simp]
@@ -310,9 +308,9 @@ theorem completedFunctionWallAction_inv :
 @[simp] theorem projection_completedFunctionWallAction_symm (k : ℕ) (x : F.completion) :
     F.projection k ((completedFunctionWallAction F 𝒜 h𝒜 f hf).symm x) =
       (functionWallAction (𝒜 k) (f k)).symm (F.projection k x) := by
-  rw [← completedFunctionWallAction_inv F 𝒜 h𝒜 f hf, projection_completedFunctionWallAction,
+  rw [← completedFunctionWallAction_inv F 𝒜 h𝒜 f hf,
+    projection_completedFunctionWallAction F 𝒜 h𝒜 _ (wallFunction_inv_compatible F 𝒜 f hf),
     functionWallAction_inv]
-  exact wallFunction_inv_compatible F 𝒜 f hf
 
 /-- Multiplying compatible wall functions composes their completed actions. -/
 @[simp]

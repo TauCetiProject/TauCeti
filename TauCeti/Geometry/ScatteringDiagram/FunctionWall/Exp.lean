@@ -93,6 +93,7 @@ theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
     (hf : IsNilpotent (algebraMap (𝒜 0) A (f : 𝒜 0) - 1)) :
     (functionWallAction 𝒜 f).toLinearMap =
       IsNilpotent.exp (functionWallDerivation 𝒜 f).toLinearMap := by
+  -- Units.exp_zsmul_log needs a rational algebra. Algebra.ofModule uses the given ℚ-action.
   let : Algebra ℚ A := Algebra.ofModule smul_mul_assoc mul_smul_comm
   ext a
   induction a using DirectSum.Decomposition.inductionOn 𝒜 with
@@ -107,7 +108,8 @@ theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
     rw [← zsmul_eq_mul]
     have he := Units.exp_zsmul_log (Units.map (algebraMap (𝒜 0) A).toMonoidHom f) hf i
     rw [← map_zpow (Units.map (algebraMap (𝒜 0) A).toMonoidHom)] at he
-    simpa [-map_zpow, mul_comm] using congrArg (· * (a : A)) he.symm
+    have hmul := congrArg (· * (a : A)) he.symm
+    simpa [-map_zpow, mul_comm] using hmul
   | add a b ha hb => simp_all
 
 end TauCeti.GradedAlgebra

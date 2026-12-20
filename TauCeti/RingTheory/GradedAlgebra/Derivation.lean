@@ -85,15 +85,19 @@ theorem gradingDerivation_apply (φ : ι →+ S) {i : ι} (a : 𝒜 i) :
     gradingDerivation 𝒜 φ a = φ i • (a : A) :=
   gradingDerivation_apply_of_mem 𝒜 φ a.property
 
+/-- The grading derivation preserves each homogeneous component. -/
+theorem gradingDerivation_mem [SMul S R] [IsScalarTower S R A]
+    (φ : ι →+ S) {i : ι} {a : A} (ha : a ∈ 𝒜 i) : gradingDerivation 𝒜 φ a ∈ 𝒜 i := by
+  rw [gradingDerivation_apply_of_mem 𝒜 φ ha]
+  exact (𝒜 i).smul_of_tower_mem _ ha
+
 /-- If the weights act through the coefficient ring, the grading derivation multiplies each
 component by its own weight. -/
 @[simp] theorem decompose_gradingDerivation [SMul S R] [IsScalarTower S R A]
     (φ : ι →+ S) (a : A) (i : ι) :
     (decompose 𝒜 (gradingDerivation 𝒜 φ a) i : A) = φ i • (decompose 𝒜 a i : A) := by
-  have hmem (j : ι) (x : A) (hx : x ∈ 𝒜 j) : gradingDerivation 𝒜 φ x ∈ 𝒜 j := by
-    rw [gradingDerivation_apply_of_mem 𝒜 φ hx]
-    exact (𝒜 j).smul_of_tower_mem _ hx
-  exact (TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 (gradingDerivation 𝒜 φ) hmem i a).symm.trans
+  exact (TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 (gradingDerivation 𝒜 φ)
+    (fun _ _ ↦ gradingDerivation_mem 𝒜 φ) i a).symm.trans
     (gradingDerivation_apply 𝒜 φ _)
 
 end TauCeti.GradedAlgebra
