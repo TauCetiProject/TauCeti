@@ -37,6 +37,8 @@ results can be applied to every injective `A`, and records that it is holomorphi
 * `TauCeti.ComplexProjectiveSpace.mem_range_line_iff`: the points of the line of `A` are the lines
   of `ℂⁿ⁺²` in the plane `range A`; so two lines have the same points exactly when their planes
   agree (`TauCeti.ComplexProjectiveSpace.range_line_eq_range_line_iff`).
+* `TauCeti.ComplexProjectiveSpace.exists_injective_mem_range_line`: two distinct points lie on a
+  line.
 * `TauCeti.ComplexProjectiveSpace.line_apply_smul`: reparametrizing the line of `A` by a Möbius
   transformation `g` gives the line of `A ∘ g`.
 
@@ -112,6 +114,23 @@ theorem mem_range_line_iff (hA : Injective A) (p : ComplexProjectiveSpace (n + 1
   refine ⟨(OnePoint.equivProjectivization ℂ).symm q,
     (homeomorphProjectivization (n + 1)).injective ?_⟩
   rw [homeomorphProjectivization_line, Equiv.apply_symm_apply, hq]
+
+/-- **The line through two distinct points.** Two distinct points of `CPⁿ⁺¹` lie on the line of
+some injective linear map `A : ℂ² → ℂⁿ⁺²`. -/
+theorem exists_injective_mem_range_line {p q : ComplexProjectiveSpace (n + 1)} (hpq : p ≠ q) :
+    ∃ (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hA : Injective A),
+      p ∈ range (line A hA) ∧ q ∈ range (line A hA) := by
+  set v := (homeomorphProjectivization (n + 1) p).rep
+  set w := (homeomorphProjectivization (n + 1) q).rep
+  have hA : Injective (Fintype.linearCombination ℂ ![v, w]) :=
+    linearIndependent_iff_injective_fintypeLinearCombination.1
+      (Projectivization.linearIndependent_pair_iff_ne.2
+        ((homeomorphProjectivization (n + 1)).injective.ne hpq))
+  refine ⟨_, hA, (mem_range_line_iff hA p).2 ?_, (mem_range_line_iff hA q).2 ?_⟩
+  · rw [Projectivization.submodule_eq, Submodule.span_singleton_le_iff_mem]
+    exact ⟨Pi.single 0 1, by simp [v]⟩
+  · rw [Projectivization.submodule_eq, Submodule.span_singleton_le_iff_mem]
+    exact ⟨Pi.single 1 1, by simp [w]⟩
 
 /-- **Reparametrizing a line by a Möbius transformation gives a line.** Precomposing the line of
 `A` with `g ∈ GL(2, ℂ)` acting on the Riemann sphere gives the line of `A ∘ g`. -/
