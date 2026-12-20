@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Probability.Distributions.Beta
-import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.MeasureTheory.Function.Jacobian
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -20,7 +18,7 @@ For `ω > 0` and `α > 0`, the function
 
 `Q_ω(x) = (ω(α + 2)/2)^{1/α} cosh(α√ω x/2)^{-2/α}`
 
-(`TauCeti.NLS.sechProfile ω α`) is the positive even solution of the one-dimensional stationary
+(`TauCeti.NLS.sechProfile ω α`) is a positive even solution of the one-dimensional stationary
 equation `-Q'' + ωQ = Q^{α+1}` of the focusing nonlinear Schrödinger equation
 `i∂ₜu + ∂ₓ²u + |u|^α u = 0`. This file proves that it solves the equation and computes its mass
 `∫ Q_ω² = ω^{2/α - 1/2} (2/α) ((α + 2)/2)^{2/α} Β(1/2, 2/α)`.
@@ -33,7 +31,6 @@ equation `-Q'' + ωQ = Q^{α+1}` of the focusing nonlinear Schrödinger equation
 
 * `TauCeti.NLS.hasDerivAt_sechProfile`: `Q_ω′(x) = -√ω tanh(α√ω x/2) Q_ω(x)`.
 * `TauCeti.NLS.hasDerivAt_deriv_sechProfile`: `Q_ω'' = ωQ_ω - Q_ω^{α+1}`.
-* `TauCeti.integral_cosh_rpow_neg`: `∫ cosh(t)^{-p} dt = Β(1/2, p/2)` for `p > 0`.
 * `TauCeti.NLS.integral_sechProfile_sq`: the mass of `Q_ω`.
 
 ## References
@@ -50,23 +47,6 @@ namespace TauCeti
 
 open MeasureTheory ProbabilityTheory Real
 
-/-- **The integral of a power of `sech`.** For `p > 0`, `∫ cosh(t)^{-p} dt = Β(1/2, p/2)`. The
-substitution `s = sinh t` turns the integrand into `(1 + s²)^{-(p + 1)/2}`. -/
-theorem integral_cosh_rpow_neg {p : ℝ} (hp : 0 < p) :
-    ∫ t : ℝ, cosh t ^ (-p) = beta (1 / 2) (p / 2) := by
-  have h := integral_image_eq_integral_abs_deriv_smul (s := Set.univ) MeasurableSet.univ
-    (fun t _ ↦ (hasDerivAt_sinh t).hasDerivWithinAt) sinh_injective.injOn
-    (fun s : ℝ ↦ (1 + s ^ 2) ^ (-((p + 1) / 2)))
-  rw [Set.image_univ, sinh_surjective.range_eq, setIntegral_univ, setIntegral_univ,
-    integral_one_add_sq_rpow (by linarith)] at h
-  rw [show p / 2 = (p + 1) / 2 - 1 / 2 by ring, h]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  have hc := cosh_pos t
-  simp only [smul_eq_mul]
-  rw [abs_of_pos hc, ← cosh_sq', ← rpow_natCast, ← rpow_mul hc.le,
-    show ((2 : ℕ) : ℝ) * -((p + 1) / 2) = -p - 1 by push_cast; ring, rpow_sub hc, rpow_one]
-  field_simp
-
 namespace NLS
 
 /-- The one-dimensional standing-wave profile
@@ -75,6 +55,11 @@ equation with power `α`. For `ω > 0` and `α > 0` it is positive and solves
 `-Q'' + ωQ = Q^{α+1}` (`TauCeti.NLS.hasDerivAt_deriv_sechProfile`). -/
 noncomputable def sechProfile (ω α : ℝ) (x : ℝ) : ℝ :=
   (ω * (α + 2) / 2) ^ (1 / α) * cosh (α * √ω * x / 2) ^ (-(2 / α))
+
+/-- The defining formula `Q_ω(x) = (ω(α + 2)/2)^{1/α} cosh(α√ω x/2)^{-2/α}`. -/
+theorem sechProfile_def (ω α x : ℝ) :
+    sechProfile ω α x = (ω * (α + 2) / 2) ^ (1 / α) * cosh (α * √ω * x / 2) ^ (-(2 / α)) :=
+  (rfl)
 
 variable {ω α : ℝ}
 
@@ -98,6 +83,7 @@ theorem sechProfile_rpow (hω : 0 ≤ ω) (hα0 : α ≠ 0) (hα : -2 ≤ α) (x
   ring
 
 /-- The profile is even. -/
+@[simp]
 theorem sechProfile_neg (ω α x : ℝ) : sechProfile ω α (-x) = sechProfile ω α x := by
   simp [sechProfile, mul_neg, neg_div, cosh_neg]
 
