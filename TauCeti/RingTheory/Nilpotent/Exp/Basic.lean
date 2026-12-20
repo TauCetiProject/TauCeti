@@ -279,6 +279,26 @@ theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
   simpa only [← ofAdd_nsmul, nsmul_eq_mul, mul_one, expSMulHom_ofAdd_one] using
     (expSMulHom R hx).map_pow (Multiplicative.ofAdd 1) m
 
+/-- The exponential unit of zero is the identity. -/
+@[simp]
+theorem nilpotentExpUnit_zero (hx : IsNilpotent (0 : A)) : nilpotentExpUnit hx = 1 :=
+  Units.ext (by rw [coe_nilpotentExpUnit, exp_zero, Units.val_one])
+
+/-- The exponential unit of a negative nilpotent element is the inverse exponential unit. -/
+@[simp]
+theorem nilpotentExpUnit_neg {x : A} (hx : IsNilpotent x) :
+    nilpotentExpUnit hx.neg = (nilpotentExpUnit hx)⁻¹ :=
+  Units.ext (by rw [coe_nilpotentExpUnit, coe_inv_nilpotentExpUnit])
+
+/-- Ring homomorphisms preserve exponential units of nilpotent elements. -/
+@[simp]
+theorem map_nilpotentExpUnit {B : Type*} [Ring B] [Module ℚ B] (f : A →+* B)
+    {x : A} (hx : IsNilpotent x) :
+    Units.map (f : A →* B) (nilpotentExpUnit hx) = nilpotentExpUnit (hx.map f) := by
+  apply Units.ext
+  rw [Units.coe_map, coe_nilpotentExpUnit, coe_nilpotentExpUnit]
+  exact map_exp hx f
+
 /-- A power of the unit `exp x` is the unit `exp (m • x)`. -/
 theorem nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
     nilpotentExpUnit hx ^ m = nilpotentExpUnit (hx.smul m) :=

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Adjoin.Singleton
 import TauCeti.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.RingTheory.Nilpotent.Pi
+import TauCeti.Algebra.Module.Rat
 
 /-!
 # Finite logarithms of unipotent elements
@@ -314,5 +315,13 @@ theorem log_pow {A : Type*} [Ring A] [Algebra ℚ A]
     (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℕ) :
     IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
   rw [← zpow_natCast, log_zpow u hu, natCast_zsmul]
+
+/-- The normalized logarithm of a unipotent power is unchanged on passing to a nonzero multiple
+of its exponent. -/
+theorem inv_smul_log_pow_mul {A : Type*} [Ring A] [Algebra ℚ A] {u : Aˣ} {m k : ℕ}
+    (hk : k ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
+    ((m * k : ℕ) : ℚ)⁻¹ • IsNilpotent.log ((u ^ (m * k) : Aˣ) : A) =
+      (m : ℚ)⁻¹ • IsNilpotent.log ((u ^ m : Aˣ) : A) := by
+  rw [pow_mul, log_pow _ h, Nat.mul_comm m k, TauCeti.inv_natCast_mul_smul_nsmul hk]
 
 end Units

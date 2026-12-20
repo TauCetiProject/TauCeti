@@ -167,12 +167,6 @@ theorem monodromy_of_not_isQuasiUnipotent {u : Aˣ} (hu : ¬ IsQuasiUnipotent u)
     monodromy u = 0 := by
   rw [monodromy, dite_eq_right hu]
 
-private theorem inv_smul_log_pow_mul {u : Aˣ} {m k : ℕ} (hk : k ≠ 0)
-    (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
-    ((m * k : ℕ) : ℚ)⁻¹ • log ((u ^ (m * k) : Aˣ) : A) =
-      (m : ℚ)⁻¹ • log ((u ^ m : Aˣ) : A) := by
-  rw [pow_mul, log_pow _ h, Nat.mul_comm m k, inv_natCast_mul_smul_nsmul hk]
-
 /-- **The monodromy operator does not depend on the exponent.** -/
 theorem monodromy_eq_inv_smul_log_pow {u : Aˣ} {m : ℕ}
     (hm : m ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
@@ -323,8 +317,7 @@ theorem isOfFinOrder_finitePart {u : Aˣ} (hu : IsQuasiUnipotent u) :
 theorem finitePart_eq_self_of_monodromy_eq_zero {u : Aˣ} (hu : monodromy u = 0) :
     finitePart u = u := by
   have h : nilpotentExpUnit (isNilpotent_monodromy u) = 1 := by
-    refine Units.ext ?_
-    rw [coe_nilpotentExpUnit, hu, exp_zero, Units.val_one]
+    simp only [hu, nilpotentExpUnit_zero]
   rw [finitePart, h, inv_one, mul_one]
 
 /-- A unit of finite order is equal to its part of finite order. -/
@@ -382,8 +375,7 @@ theorem finitePart_inv (u : Aˣ) : finitePart u⁻¹ = (finitePart u)⁻¹ := by
   have hN := isNilpotent_monodromy u
   have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
   have h : nilpotentExpUnit (isNilpotent_monodromy u⁻¹) = (nilpotentExpUnit hN)⁻¹ := by
-    refine Units.ext ?_
-    rw [coe_nilpotentExpUnit, coe_inv_nilpotentExpUnit, monodromy_inv]
+    simpa only [monodromy_inv] using nilpotentExpUnit_neg hN
   rw [finitePart, finitePart, h, _root_.mul_inv_rev]
   exact hc.inv_left.inv_right.inv_right.eq
 
@@ -424,9 +416,8 @@ theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (f 
   have hN := isNilpotent_monodromy u
   have h : nilpotentExpUnit (isNilpotent_monodromy (Units.map (f : A →* B) u)) =
       Units.map (f : A →* B) (nilpotentExpUnit hN) := by
-    refine Units.ext ?_
-    rw [coe_nilpotentExpUnit, Units.coe_map, coe_nilpotentExpUnit, hm]
-    exact (map_exp hN f).symm
+    rw [map_nilpotentExpUnit]
+    congr 1
   rw [finitePart, finitePart, h, map_mul, map_inv]
 
 /-- The part of finite order of a quasi-unipotent unit is compatible with ring homomorphisms. -/
