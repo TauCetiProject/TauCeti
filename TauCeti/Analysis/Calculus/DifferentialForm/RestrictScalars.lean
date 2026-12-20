@@ -14,6 +14,10 @@ Differentiating a differentiable form and restricting its alternating map to a s
 field commutes with forming the exterior derivative. In particular a closed holomorphic form on
 a complex normed space is closed when regarded as a real form with complex values. This lets the
 real Poincaré homotopy computation apply to holomorphic differential forms.
+
+The mathematical motivation is the radial homotopy in HodgeConjecture's
+`HodgeConjecture/Mathlib/Analysis/Calculus/DifferentialForm/Poincare.lean`
+(<https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Mathlib/Analysis/Calculus/DifferentialForm/Poincare.lean>).
 -/
 
 public section
