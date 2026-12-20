@@ -357,26 +357,28 @@ theorem blockFrame_mul_switchMonodromyWord_switchCoefficient {K : Type*} [Field 
   rw [switchCoefficient_def, ← AddChar.map_neg_eq_inv]
   exact blockFrame_mul_switchMonodromyWord σ τ k ψ
 
-/-- **The word in the two multitwists of a symplectic basis on a character part**: let `B` be an
-alternating form with Gram matrix `J` in a basis `e` indexed by `ℤ/m ⊕ ℤ/m`, let `T_a` be the
+/-- **The word in the two multitwists of a symplectic basis on a character part**: let `B` be a
+bilinear form with Gram matrix `J` in a basis `e` indexed by `ℤ/m ⊕ ℤ/m`, let `T_a` be the
 multitwist along the differences `e (inl i) - e (inl (i + 1))` with multiplicities `c`, and `T_b`
 the multitwist along the differences `e (inr i) - e (inr (i + 1))` with multiplicities `d`. For an
 additive character `ψ` of `ℤ/m`, the matrix of `T_a T_bᵏ` in `e` maps the span of the two columns
 of `blockFrame ψ` into itself, and acts there by the switch monodromy word with signs `c` and `-d`
 and coefficient `2 - ψ 1 - ψ (-1)`. -/
 theorem blockFrame_mul_switchMonodromyWord_eq_toMatrix_multitwist {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsAlt)
+    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
     {e : Module.Basis (ZMod m ⊕ ZMod m) R M} (he : B.toMatrix e = J (ZMod m) R)
     (c d : R) (k : ℕ) (ψ : AddChar (ZMod m) R) :
     blockFrame ⇑ψ * switchMonodromyWord (2 - ψ 1 - ψ (-1)) c (-d) k =
       LinearMap.toMatrix e e
-          (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1)))
+          ((LinearMap.BilinForm.isAlt_of_toMatrix_eq_J he).multitwist
+              (fun i ↦ e (.inl i) - e (.inl (i + 1)))
               (LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inl he) (fun _ ↦ c) *
-            hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1)))
+            (LinearMap.BilinForm.isAlt_of_toMatrix_eq_J he).multitwist
+              (fun i ↦ e (.inr i) - e (.inr (i + 1)))
               (LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inr he) (fun _ ↦ d) ^ k
             ).val.toLinearMap *
         blockFrame ⇑ψ := by
-  rw [hB.toMatrix_multitwist_sub_add_one_inl_mul_inr_pow he]
+  rw [LinearMap.BilinForm.toMatrix_multitwist_sub_add_one_inl_mul_inr_pow he]
   exact blockFrame_mul_switchMonodromyWord c (-d) k ψ
 
 end Character
