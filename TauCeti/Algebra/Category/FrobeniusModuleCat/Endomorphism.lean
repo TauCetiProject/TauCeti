@@ -81,22 +81,6 @@ theorem smul_hom_f {M N : FrobeniusModuleCat σ} (c : σ.eqLocus (RingHom.id S))
     (c • f).hom.f = (c : S) • f.hom.f :=
   homMk_hom_f _ _
 
-/-- The canonical map from a base ring fixed by `σ` into `σ.eqLocus (RingHom.id S)`. -/
-def fixedRingHom (k : Type*) [CommSemiring k] [Algebra k S]
-    (hσ : ∀ a : k, σ (algebraMap k S a) = algebraMap k S a) :
-    k →+* σ.eqLocus (RingHom.id S) where
-  toFun a := ⟨algebraMap k S a, hσ a⟩
-  map_one' := Subtype.ext (map_one _)
-  map_mul' a b := Subtype.ext (map_mul _ a b)
-  map_zero' := Subtype.ext (map_zero _)
-  map_add' a b := Subtype.ext (map_add _ a b)
-
-@[simp]
-theorem coe_fixedRingHom_apply (k : Type*) [CommSemiring k] [Algebra k S]
-    (hσ : ∀ a : k, σ (algebraMap k S a) = algebraMap k S a) (a : k) :
-    (fixedRingHom k hσ a : S) = algebraMap k S a :=
-  (rfl)
-
 end FixedRingLinear
 
 section HomSubmodule
@@ -228,25 +212,8 @@ theorem linearIndependent_homSubmodule
     {M N : FrobeniusModuleCat σ} [Module F N.carrier] [IsScalarTower F K N.carrier]
     {ι : Type*} {f : ι → homSubmodule F hσ M N} (hf : LinearIndependent F f) :
     LinearIndependent K fun i ↦ (f i : M.carrier →ₗ[K] N.carrier) := by
-  let P : (M.carrier →ₗ[K] N.carrier) →ₛₗ[σ] (M.carrier → N.carrier) :=
-    { toFun := fun g ↦ N.frobenius ∘ g
-      map_add' := fun g h ↦ funext fun m ↦ map_add N.frobenius (g m) (h m)
-      map_smul' := fun a g ↦ funext fun m ↦ map_smulₛₗ N.frobenius a (g m) }
-  let Q : (M.carrier →ₗ[K] N.carrier) →ₗ[K] (M.carrier → N.carrier) :=
-    { toFun := fun g ↦ g ∘ M.frobenius
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hQ : Function.Injective Q := fun g h hgh ↦ by
-    have hker : Submodule.span K (Set.range M.frobenius) ≤ LinearMap.ker (g - h) :=
-      Submodule.span_le.mpr <| by
-        rintro _ ⟨m, rfl⟩
-        rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero]
-        exact congr_fun hgh m
-    rw [M.span_range_frobenius, top_le_iff] at hker
-    exact sub_eq_zero.mp (LinearMap.ker_eq_top.mp hker)
-  exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
-    (fun i ↦ funext fun m ↦ ((f i).property m).symm)
-    (hf.map' (homSubmodule F hσ M N).subtype (Submodule.ker_subtype _))
+  exact linearIndependent_of_intertwining hfix M.span_range_frobenius (ψ := N.frobenius)
+    (fun i ↦ (f i).property) (hf.map' (homSubmodule F hσ M N).subtype (Submodule.ker_subtype _))
 
 /-- If every `σ`-fixed element of `K` lies in the image of `F`, then
 `rank_F Hom(M, N) ≤ dim_K M · dim_K N` for any finite-dimensional `M, N`. -/
@@ -256,27 +223,13 @@ theorem rank_homSubmodule_le
     [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier] :
     Module.rank F (homSubmodule F hσ M N) ≤
       (Module.finrank K M.carrier * Module.finrank K N.carrier : ℕ) := by
-  refine rank_le fun s hs ↦ ?_
-  have h := (linearIndependent_homSubmodule hσ hfix
-    (f := fun i : s ↦ (i : homSubmodule F hσ M N)) hs).fintype_card_le_finrank
-  rwa [Fintype.card_coe, Module.finrank_linearMap] at h
+  exact rank_le_of_intertwining hfix M.span_range_frobenius (ψ := N.frobenius) fun _ hf ↦ hf
 
 end Descent
 
 section Dimension
 
 variable {F : Type*} {K : Type u} [Field F] [Field K] [Algebra F K] {σ : K →+* K}
-
-/-- Cardinal rank bound for the endomorphism algebra of a finite-dimensional Frobenius module. -/
-theorem rank_semilinearCentralizer_frobenius_le
-    (hσ : ∀ a : F, σ (algebraMap F K a) = algebraMap F K a)
-    (hfix : ∀ x : K, σ x = x → x ∈ (algebraMap F K).range)
-    (M : FrobeniusModuleCat σ) [Module F M.carrier] [IsScalarTower F K M.carrier]
-    [FiniteDimensional K M.carrier] :
-    Module.rank F (semilinearCentralizer F σ hσ M.frobenius) ≤
-      (Module.finrank K M.carrier ^ 2 : ℕ) := by
-  rw [sq, ← Subalgebra.rank_toSubmodule, ← homSubmodule_self F hσ M]
-  exact rank_homSubmodule_le hσ hfix M M
 
 /-- Cardinal rank bound `rank_F B ≤ (dim_K M)²` for any `F`-algebra realizing `End M` compatibly
 with `F`. No ambient `Module F M.carrier` instance is required. -/
@@ -297,18 +250,10 @@ theorem rank_le_of_ringEquiv_end
         rw [RingEquiv.trans_apply, coe_endRingEquivSemilinearCentralizer_apply, he a,
           ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply,
           Subalgebra.coe_algebraMap, Module.algebraMap_end_apply, algebraMap_smul]
-  refine rank_le fun s hs ↦ ?_
-  let eAlgLin : B →ₗ[F] homSubmodule F hσ M M :=
-    { toFun := fun b ↦ ⟨(eAlg b).val, (mem_homSubmodule_iff F hσ M M).mpr
-        ((mem_semilinearCentralizer_iff (hσ := hσ)).mp (eAlg b).property)⟩
-      map_add' := fun x y ↦ Subtype.ext (by simp)
-      map_smul' := fun a x ↦ Subtype.ext (by simp) }
-  have hker : LinearMap.ker eAlgLin = ⊥ :=
-    LinearMap.ker_eq_bot.mpr fun _ _ hxy ↦
-      eAlg.injective (Subtype.ext (congrArg (fun z : homSubmodule F hσ M M ↦ z.val) hxy))
-  have h := (linearIndependent_homSubmodule hσ hfix (M := M) (N := M)
-    (f := fun i : s ↦ eAlgLin (i : B)) (hs.map' eAlgLin hker)).fintype_card_le_finrank
-  rwa [Fintype.card_coe, Module.finrank_linearMap, ← sq] at h
+  have h := rank_semilinearCentralizer_le (hσ := hσ) hfix M.span_range_frobenius
+  apply Cardinal.lift_le.{u}.mp
+  simpa only [Cardinal.lift_natCast] using
+    eAlg.toLinearEquiv.lift_rank_eq.trans_le (Cardinal.lift_le.mpr h)
 
 /-- Any `F`-algebra realizing `End M` compatibly with `F` is finite-dimensional over `F` when `M`
 is finite-dimensional over `K` and `K^{σ = 1} ⊆ range (algebraMap F K)`. No ambient
