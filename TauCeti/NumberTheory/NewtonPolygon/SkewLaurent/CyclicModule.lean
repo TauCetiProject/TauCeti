@@ -143,7 +143,7 @@ private theorem eq_zero_of_mul_mem_span_singleton_of_window
   have hαU := isTiltedBound_mul hv hα (isTiltedBound_iff_coe_le_intSupportingValue.mpr hc.ge)
   have hsplit (i : ℤ) : (A * U).coeff (ofAdd i) =
       U.coeff (ofAdd i) + ((A - single (ofAdd 0) 1) * U).coeff (ofAdd i) := by
-    rw [sub_mul, ofAdd_zero, ← one_def, one_mul, coeff_sub, sub_apply, add_sub_cancel]
+    simp [sub_mul]
   have hαle (i : ℤ) : ((-γ * (0 : ℤ) + ε + c + γ * i : ℝ) : WithTop ℝ) ≤
       v (((A - single (ofAdd 0) 1) * U).coeff (ofAdd i)) := hαU.le i
   have hi₀v : v ((A * U).coeff (ofAdd i₀)) = ((c + γ * i₀ : ℝ) : WithTop ℝ) := by
@@ -178,17 +178,8 @@ theorem mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace
   obtain ⟨n, R', hspan, hmonic, hwin, h₀, hR'f⟩ := exists_monic_span_singleton_eq hv hRs hRf
   rw [← hspan] at h ⊢
   -- Normalize the constant coefficient of `A` to one.
-  have hA₀ : A.coeff 1 ≠ 0 := by
-    have h0 := coeff_ne_zero_of_newtonFace_eq_singleton hAf
-    rwa [ofAdd_zero] at h0
   set A' : D := single 1 (A.coeff 1)⁻¹ * A
-  have hA's (i : ℤ) (hi : i < 0) : A'.coeff (ofAdd i) = 0 := by
-    simp [A', hAs i hi]
-  have hA'₁ : A'.coeff (ofAdd 0) = 1 := by
-    simp [A', inv_mul_cancel₀ hA₀]
-  have hA'f : A'.newtonFace v γ = {0} := by
-    rw [newtonFace_single_mul hv A γ 1 (v.ne_top_iff.mpr (inv_ne_zero hA₀)), hAf]
-    simp
+  obtain ⟨hA's, hA'₁, hA'f⟩ := coeff_and_newtonFace_single_inv_mul hAs hAf
   -- Divide `U` by `R'` and show that the remainder vanishes.
   obtain ⟨X, U₀, hXU, hU₀⟩ := exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hwin
     h₀.isUnit U

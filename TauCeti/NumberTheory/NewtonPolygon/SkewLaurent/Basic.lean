@@ -820,6 +820,24 @@ theorem newtonSlopeMultiplicity_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
   newtonSlopeMultiplicity_mul_of_exists_ne_top hv
     (exists_valuation_coeff_ne_top hP v) (exists_valuation_coeff_ne_top hQ v)
 
+/-- Scaling an operator with no negative terms and Newton face `{0}` at `γ` on the left by the
+inverse of its constant coefficient keeps it without negative terms and with face `{0}`, and
+makes its constant coefficient one. This is the normalization used before splitting off the
+contact term with `exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton`. The scalar
+sits at exponent `1`, so the coefficient action plays no role. -/
+theorem coeff_and_newtonFace_single_inv_mul {γ : ℝ}
+    (hs : ∀ i : ℤ, i < 0 → P.coeff (ofAdd i) = 0) (hface : P.newtonFace v γ = {0}) :
+    (∀ i : ℤ, i < 0 → (single 1 (P.coeff 1)⁻¹ * P).coeff (ofAdd i) = 0) ∧
+      (single 1 (P.coeff 1)⁻¹ * P).coeff (ofAdd 0) = 1 ∧
+      (single 1 (P.coeff 1)⁻¹ * P).newtonFace v γ = {0} := by
+  have h₀ : P.coeff 1 ≠ 0 := by simpa using coeff_ne_zero_of_newtonFace_eq_singleton hface
+  refine ⟨fun i hi ↦ by simp [hs i hi], by simp [inv_mul_cancel₀ h₀], ?_⟩
+  have hc : v (P.coeff 1)⁻¹ ≠ ⊤ := v.ne_top_iff.mpr (inv_ne_zero h₀)
+  rw [newtonFace_eq_image_add_of_val_shift (P := P) (k := 0) (v (P.coeff 1)⁻¹).untop₀ fun i ↦ by
+    rw [coeff_single_mul_ofAdd, one_smul, v.map_mul, WithTop.coe_untop₀_of_ne_top hc, toAdd_one,
+      sub_zero], hface]
+  simp
+
 omit [MulSemiringAction (Multiplicative ℤ) L] in
 /-- Only the zero operator satisfies every tilted valuation bound at a fixed slope. -/
 theorem eq_zero_of_forall_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ : ℝ}
