@@ -207,6 +207,23 @@ theorem euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd (n : ℕ)
     _ = ((euclideanHalfSpaceBoundaryNormalEquiv n).symm y).2 :=
       euclideanHalfSpaceBoundaryNormalEquiv_apply_zero ..
 
+/-- The boundary coordinates of `euclideanHalfSpaceBoundaryNormalEquiv n (x, t)` are `x`. -/
+@[simp]
+theorem euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv (n : ℕ)
+    (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    euclideanHalfSpaceBoundaryProj n (euclideanHalfSpaceBoundaryNormalEquiv n (x, t)) = x := by
+  rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- A point is recovered from its boundary coordinates and its normal coordinate. -/
+@[simp]
+theorem euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj (n : ℕ)
+    (y : EuclideanSpace ℝ (Fin (n + 1))) :
+    euclideanHalfSpaceBoundaryNormalEquiv n (euclideanHalfSpaceBoundaryProj n y, y 0) = y := by
+  rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
+    ← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd, Prod.mk.eta,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 @[simp]
 theorem euclideanHalfSpaceBoundaryProj_param {n : ℕ}
     (x : EuclideanSpace ℝ (Fin n)) :
@@ -281,6 +298,15 @@ theorem modelWithCornersEuclideanHalfSpace_mem_frontier_range_iff {n : ℕ}
     (𝓡∂ (n + 1)) z ∈ frontier (range (𝓡∂ (n + 1))) ↔ z.val 0 = 0 := by
   rw [frontier_range_modelWithCornersEuclideanHalfSpace, modelWithCornersEuclideanHalfSpace_toFun]
   exact eq_comm
+
+/-- The product of two half-space models sends a pair of half-space points to the pair of their
+coordinates. -/
+theorem modelWithCornersEuclideanHalfSpace_prod_apply {m n : ℕ} [NeZero m] [NeZero n]
+    (z : ModelProd (EuclideanHalfSpace m) (EuclideanHalfSpace n)) :
+    ((𝓡∂ m).prod (𝓡∂ n)) z = (z.1.val, z.2.val) := by
+  rw [modelWithCorners_prod_coe]
+  exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
+    (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
 
 /-- **The half-space model is not boundaryless.** The range of `𝓡∂ n`, `n ≠ 0`, is the closed
 half-space `{y | 0 ≤ y 0}`, which misses the points with negative zeroth coordinate; for `n = 1` it
