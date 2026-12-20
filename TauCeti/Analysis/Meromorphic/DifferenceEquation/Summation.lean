@@ -258,12 +258,9 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     (thetaConjSystem q μ c A z).toSquareBlock μ a = (c : ℂ) ^ (-a) • (leviDiagBlock hC a).val := by
   ext i j
   have hij : μ i.val = μ j.val := i.property.trans j.property.symm
-  simp only [Matrix.toBlock_apply, thetaConjSystem, Matrix.of_apply,
-    ite_eq_left le_rfl, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
-    sub_self, Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul,
-    leviDiagBlock_val_apply]
-  have hzz := zpow_neg_mul_zpow_self a hz
-  linear_combination (c : ℂ) ^ (-a) * C.val i.val j.val * hzz
+  simp [thetaConjSystem, hA_diag _ _ hij, i.property, j.property]
+  have hzz := inv_mul_cancel₀ (zpow_ne_zero a hz)
+  linear_combination ((c : ℂ) ^ a)⁻¹ * C.val i.val j.val * hzz
 
 private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ}
     {A : ℂ → Matrix m m ℂ} {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
@@ -355,16 +352,13 @@ private theorem thetaConj_gauge_iff {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
             simp only [Matrix.mul_assoc]
       _ = Dθ ((q : ℂ) * z) * (thetaConjSystem q μ c A z * H z) * Dθi z := by
             rw [diagonal_theta_inv_mul_A_mul_diagonal_theta hz hA_tri]
-  refine ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩
-  · rw [hLHS, hRHS] at heq
-    have h1 := congrArg (fun M ↦ Dθi ((q : ℂ) * z) * (M * Dθ z) * Dc) heq
-    simp only [Matrix.mul_assoc, hDθi z hθ, Matrix.mul_one, hDci] at h1
-    have h2 : (Dθi ((q : ℂ) * z) * Dθ ((q : ℂ) * z)) * (H ((q : ℂ) * z) * C.val) =
-        (Dθi ((q : ℂ) * z) * Dθ ((q : ℂ) * z)) * (thetaConjSystem q μ c A z * H z * Dc) := by
-      simpa only [← Matrix.mul_assoc] using h1
-    rwa [hDθi _ hθq, Matrix.one_mul, Matrix.one_mul] at h2
-  · rw [hLHS, hRHS, heq]; simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Dc, hDc, Matrix.one_mul]
+  have hu (w : ℂ) (hw : multTheta (q : ℂ) (w / c) ≠ 0) : IsUnit (Dθ w) :=
+    ⟨⟨_, Dθi w, diagonal_zpow_mul_diagonal_zpow_neg _ _ fun _ ↦ hw, hDθi w hw⟩, rfl⟩
+  have hui : IsUnit (Dθi z) :=
+    ⟨⟨_, Dθ z, hDθi z hθ, diagonal_zpow_mul_diagonal_zpow_neg _ _ fun _ ↦ hθ⟩, rfl⟩
+  have huc : IsUnit Dc := ⟨⟨_, Dci, hDc, hDci⟩, rfl⟩
+  rw [hLHS, hRHS, hui.mul_left_inj, Matrix.mul_assoc, (hu _ hθq).mul_right_inj,
+    ← huc.mul_left_inj, Matrix.mul_assoc _ Dci, hDci, Matrix.mul_one]
 
 private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) {A : ℂ → Matrix m m ℂ} {D₁ D₂ : Matrix m m ℂ} {z : ℂ} (hz : z ≠ 0)
@@ -384,8 +378,8 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       · rw [blockTriangular_thetaConjSystem q μ c A z hpk, zero_mul]
       · rw [hD₂ k t (by omega), mul_zero]
   have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
-  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
-  simp only [← Matrix.toBlock_def]
+  rw [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply,
+    ← Matrix.toBlock_def, ← Matrix.toBlock_def]
   rw [hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
