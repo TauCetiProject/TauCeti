@@ -65,8 +65,8 @@ scoped instance instIsWallAnnihilatingQuantumTorus (hβ : β.IsAlt) :
       obtain ⟨r, rfl⟩ := hx
       obtain ⟨s, rfl⟩ := ha
       have hnp : β n p = 0 := by rw [← hβ.neg_eq p n, (hmel.apply_eq_zero_iff p).mp hm, neg_zero]
-      rw [smul_lie, lie_smul, strictlyPositiveSubmodule_lie_quantumTorus_eq,
-        val_positiveLieMonomial, coe_positiveMonomial, monomial_mul_sub_mul_monomial hβ n p, hnp]
+      simp only [smul_lie, lie_smul, strictlyPositiveSubmodule_lie_quantumTorus_eq,
+        val_positiveLieMonomial, coe_positiveMonomial, monomial_mul_sub_mul_monomial hβ, hnp]
       simp
     · by_cases hn : n ∈ d.monoid ∧ n ≠ 0
       · rw [wallSpaces_wall_eq_bot_of_not_isEligibleNormal d u β hβ n (fun hmel => h ⟨hn, hmel⟩),

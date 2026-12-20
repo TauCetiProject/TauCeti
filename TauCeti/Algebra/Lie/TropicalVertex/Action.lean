@@ -154,7 +154,8 @@ theorem action_single_of_mem_gradeBy (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ 
   rw [← sum_coeff_single a, Finsupp.sum, map_sum, Finset.mul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun q hq => ?_
   have hqp : (q : Γ) = p := ha q hq
-  rw [action_single_apply d ρ Q hQ hn, hqp, single_mul_single, one_mul, smul_single, smul_eq_mul]
+  rw [action_single_apply d ρ Q hQ hn, hqp]
+  simp [single_mul_single, smul_single]
 
 /-- The action of a homogeneous field on a homogeneous coefficient adds their degrees. -/
 theorem action_mem_grade (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)

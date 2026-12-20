@@ -239,7 +239,7 @@ theorem completedBCHAction_toLimQuotients_eq_self_of_normal_apply_eq_zero
   let hJ : Antitone J := hF.comp_monotone (monotone_id.add_const 1)
   refine (ModuleTower.quotients J hJ).lim_ext fun k =>
     (ModuleTower.quotientsObjEquiv J hJ k).injective ?_
-  rw [ModuleTower.limπ_apply, ModuleTower.limπ_apply,
+  simp only [J, ModuleTower.limπ_apply,
     d.quotientsObjEquiv_coe_completedBCHAction, ModuleTower.coe_toLimQuotients_apply,
     ModuleTower.quotientsObjEquiv_quotientsπ]
   let gk : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
