@@ -117,6 +117,13 @@ theorem finrank_vectorSpan_add_of_codim_add (σ : OrientedCell h k) {d : ℕ}
   have hτ := τ.finrank_vectorSpan_add
   omega
 
+/-- A cell cannot lie inside a set of smaller affine dimension. -/
+theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
+    (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
+    ¬ σ.carrier ⊆ F := by
+  have := h.finiteDimensional
+  exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
+
 /-- The same polyhedron with the opposite orientation. -/
 def reverse (σ : OrientedCell h k) : OrientedCell h k where
   carrier := σ.carrier

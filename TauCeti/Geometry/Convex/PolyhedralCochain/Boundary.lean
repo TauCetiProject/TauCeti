@@ -50,12 +50,6 @@ namespace TauCeti.OrientedCell
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
 
-theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
-    (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
-    ¬ σ.carrier ⊆ F := by
-  have := h.finiteDimensional
-  exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
-
 /-- A set of smaller affine dimension misses a point of the cell. The displacement
 from such a point to a point of any nonempty subset of the cell lies in its direction. -/
 theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
