@@ -96,9 +96,19 @@ theorem IsFolkmanBound.isFolkmanBound_folkmanNumber (h : IsFolkmanBound m κ n) 
   rw [folkmanNumber_eq_sInf]
   exact Nat.sInf_mem (s := {n | IsFolkmanBound m κ n}) ⟨n, h⟩
 
+/-- With no generators there is nothing to colour, so every natural is a Folkman bound. -/
+theorem isFolkmanBound_zero (κ : Type*) (n : ℕ) : IsFolkmanBound 0 κ n := fun _ ↦
+  ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, by simp, fun I _ hI _ ↦
+    (hI.ne_empty (Subsingleton.elim I ∅)).elim⟩
+
+/-- With no generators the Folkman number is `0`. -/
+@[simp]
+theorem folkmanNumber_zero (κ : Type*) : folkmanNumber 0 κ = 0 :=
+  Nat.le_zero.1 (isFolkmanBound_zero κ 0).folkmanNumber_le
+
 /-- The generators of an `(m, 1, 1)`-set inside `[1, n]` are the casts of superincreasing positive
 integers with total at most `n`. -/
-theorem exists_natCast_eq_of_forall_mem_mpcSet {x : Fin m → ℤ}
+private theorem exists_natCast_eq_of_forall_mem_mpcSet {x : Fin m → ℤ}
     (hx : ∀ z ∈ mpcSet 1 1 x, 1 ≤ z ∧ z ≤ n) :
     ∃ y : Fin m → ℕ, (∀ K : Finset (Fin m), ((∑ i ∈ K, y i : ℕ) : ℤ) = ∑ i ∈ K, x i) ∧
       (∀ i, 0 < y i) ∧ (∀ i, ∑ j ∈ Ioi i, y j < y i) ∧ ∑ i, y i ≤ n := by
