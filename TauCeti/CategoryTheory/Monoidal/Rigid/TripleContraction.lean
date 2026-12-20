@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Prod
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
@@ -28,9 +27,9 @@ and so gives the relation between excursion operators for products and inverses 
 * `TauCeti.tripleContraction`: the contraction of three morphisms.
 * `TauCeti.tripleContraction_eq`: the value of the contraction.
 * `TauCeti.tripleContraction_monoidHom`: the case of a group action.
-* `TauCeti.comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal`: the same identity for an
-  action `σ` of `G × G × G` on one object. A map `i` intertwines `ρ c` with `σ (b, b, c)` for each
-  `b`, and a map `p` intertwines `σ (a, b, b)` with `ρ a` for each `b`.
+
+The same identity for an action of `G × G × G` on one object, which needs no monoidal category, is
+`TauCeti.comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal` in `CategoryTheory/Endomorphism.lean`.
 
 ## References
 
@@ -47,20 +46,6 @@ namespace TauCeti
 universe v u
 
 variable {C : Type u} [Category.{v} C] {G : Type*} [Group G]
-
-/-- **Contraction of three legs.** Let `σ` be an action of `G × G × G` on `Y` and `ρ` an action of
-`G` on `X`. Let `i : X ⟶ Y` satisfy `i ≫ σ (b, b, c) = ρ c ≫ i`, so the diagonal pair `(b, b)` acts
-trivially on `i`. Let `p : Y ⟶ X` satisfy `σ (a, b, b) ≫ p = p ≫ ρ a`. If `i ≫ p` is the identity,
-then `(a, b, c)` contracts to `a * b⁻¹ * c`. For example, `i` inserts a coevaluation and `p`
-contracts with an evaluation. -/
-theorem comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal {X Y : C} {ρ : G →* End X}
-    {σ : G × G × G →* End Y} {i : X ⟶ Y} {p : Y ⟶ X}
-    (hi : ∀ b c, i ≫ (σ (b, b, c)).asHom = (ρ c).asHom ≫ i)
-    (hp : ∀ a b, (σ (a, b, b)).asHom ≫ p = p ≫ (ρ a).asHom) (h : i ≫ p = 𝟙 X) (a b c : G) :
-    i ≫ (σ (a, b, c)).asHom ≫ p = (ρ (a * b⁻¹ * c)).asHom := by
-  have hs : ((a, b, c) : G × G × G) = (a * b⁻¹, 1, 1) * (b, b, c) := by simp
-  rw [hs, map_mul, End.mul_asHom, Category.assoc, hp, ← Category.assoc, hi, Category.assoc,
-    ← Category.assoc i, h, Category.id_comp, map_mul ρ _ c, End.mul_asHom]
 
 variable [MonoidalCategory C] {X Y Z W : C} [HasRightDual X] [HasRightDual Y]
 
