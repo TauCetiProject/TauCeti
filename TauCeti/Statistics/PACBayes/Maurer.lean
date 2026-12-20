@@ -15,15 +15,15 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 /-!
 # Maurer's combinatorial sum bound
 
-Maurer's exponential moment inequality for the binary relative entropy (`PACBayesBounds` §2.3)
-reduces, for an i.i.d. Bernoulli sample of size `n`, to the distribution-free sum
+Maurer's exponential moment inequality for the binary relative entropy reduces, for an i.i.d.
+Bernoulli sample of size `n`, to the distribution-free sum
 
 `ξ(n) = ∑_{k=0}^n C(n, k) (k / n)^k (1 - k / n)^(n - k)`.
 
 This file proves Maurer's bound `ξ(n) ≤ 2 √n` for every `n ≠ 0`, with equality at `n = 1`. For
 `1 ≤ n ≤ 7` it follows from the exact rational values. For `n ≥ 8` the two endpoint terms are `1`,
 and each interior term is at most `exp (1 / (12 n)) √(n / (2 π)) / √(k (n - k))` by Robbins's upper
-Stirling bound (`TauCeti.factorial_lt_sqrt_two_pi_mul_pow_mul_exp`) for `n!` and Mathlib's lower
+Stirling bound (`Stirling.factorial_le_stirling`) for `n!` and Mathlib's lower
 Stirling bound `Stirling.le_factorial_stirling` for `k!` and `(n - k)!`. The Riemann-sum comparison
 `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` (`TauCeti.sum_Ico_one_div_sqrt_mul_sub_le_pi`) then gives
 `ξ(n) ≤ exp (1 / (12 n)) √(π n / 2) + 2 ≤ 2 √n`.
@@ -36,7 +36,8 @@ Stirling bound `Stirling.le_factorial_stirling` for `k!` and `(n - k)!`. The Rie
 
 ## References
 
-* A. Maurer, *A note on the PAC Bayesian theorem*, arXiv:cs/0411099 (2004), Lemma 3.
+* A. Maurer, *A note on the PAC Bayesian theorem*, arXiv:cs/0411099 (2004), Theorem 1 and the
+  remark after it (p. 3), and the proof of Theorem 1 (pp. 5–6).
 * H. Robbins, *A remark on Stirling's formula*, Amer. Math. Monthly 62 (1955), 26–29.
 -/
 
@@ -65,7 +66,7 @@ theorem choose_mul_pow_le_stirling {n k : ℕ} (hk : k ≠ 0) (hkn : k < n) :
     refine div_le_div₀ (by positivity) ?_ (by positivity) (mul_le_mul
       (Stirling.le_factorial_stirling k) (Stirling.le_factorial_stirling l) (by positivity)
       (by positivity))
-    exact_mod_cast (factorial_lt_sqrt_two_pi_mul_pow_mul_exp (n := k + l) (by omega)).le
+    exact_mod_cast Stirling.factorial_le_stirling (n := k + l) (by omega)
   calc _ = ((k + l) ! : ℝ) / (k ! * l !) * ((k / (k + l)) ^ k * (l / (k + l)) ^ l) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hfrac (by positivity)
     _ = _ := by

@@ -58,14 +58,15 @@ the time quadrature of a one-dimensional motion between two simple turning point
 * `TauCeti.hasDerivAt_arcsin_two_mul_sub_sub_div_sub`,
   `TauCeti.hasDerivAt_arcsin_add_mul_sub_div_sub_mul` and
   `TauCeti.hasDerivAt_sqrt_mul_sub_mul_sub`: the derivatives of the antiderivatives on `(a, b)`.
-* `TauCeti.one_div_sqrt_mul_sub_le_arcsin_sub` and
-  `TauCeti.sum_Ico_one_div_sqrt_mul_sub_le_pi`: the discrete counterpart
-  `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` of the first quadrature, by the mean value theorem.
+* `TauCeti.sum_Ico_one_div_sqrt_mul_sub_le_pi`: the discrete counterpart
+  `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` of the first quadrature.
 
 ## References
 
 * I. S. Gradshteyn, I. M. Ryzhik, *Table of Integrals, Series, and Products*, 7th ed., Academic
   Press, 2007, Section 2.26.
+* A. Maurer, *A note on the PAC Bayesian theorem*, arXiv:cs/0411099 (2004), Lemma 4 (p. 5), for
+  `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π`.
 -/
 
 public section
@@ -553,27 +554,27 @@ end SimpleZero
 
 /-! ### Riemann sums of `1 / √(k (n - k))` -/
 
-/-- One step of the Riemann-sum comparison on the left half: for `1 ≤ x` and `2 x ≤ b`, the value
-`1 / √(x (b - x))` is at most the increment of the antiderivative
-`y ↦ arcsin ((2 y - b) / b)` of `1 / √(y (b - y))` over `[x - 1, x]`. -/
-theorem one_div_sqrt_mul_sub_le_arcsin_sub {b x : ℝ} (hx : 1 ≤ x) (hxb : 2 * x ≤ b) :
-    1 / √(x * (b - x)) ≤ arcsin ((2 * x - b) / b) - arcsin ((2 * (x - 1) - b) / b) := by
-  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope (fun y ↦ arcsin ((2 * y - 0 - b) / (b - 0)))
-    (fun y ↦ 1 / √((y - 0) * (b - y))) (sub_one_lt x) (by fun_prop)
-    fun y hy ↦ hasDerivAt_arcsin_two_mul_sub_sub_div_sub ⟨by linarith [hy.1], by linarith [hy.2]⟩
-  simp only [sub_zero, sub_sub_cancel, div_one] at hslope
-  rw [← hslope]
-  have hc0 : 0 < c * (b - c) := mul_pos (by linarith [hc.1]) (by linarith [hc.2])
-  -- `y ↦ y (b - y)` increases on `[0, b / 2]`, and `c < x ≤ b / 2`.
-  exact one_div_le_one_div_of_le (sqrt_pos.2 hc0) (sqrt_le_sqrt (by nlinarith [hc.2]))
-
 /-- The Riemann sum of `1 / √(x (n - x))` at the interior integers is at most its integral `π`:
-`∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` for every `n : ℕ`. -/
+`∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` for every `n : ℕ` (the upper bound of Maurer 2004,
+Lemma 4). -/
 theorem sum_Ico_one_div_sqrt_mul_sub_le_pi (n : ℕ) :
     ∑ k ∈ Finset.Ico 1 n, 1 / √((k : ℝ) * (n - k)) ≤ π := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [pi_pos.le]
   have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  -- One mean-value step on the left half: for `1 ≤ x` and `2 x ≤ n`, `1 / √(x (n - x))` is at most
+  -- the increment over `[x - 1, x]` of the antiderivative `y ↦ arcsin ((2 y - n) / n)`.
+  have hstep {x : ℝ} (hx : 1 ≤ x) (hxn : 2 * x ≤ n) :
+      1 / √(x * (n - x)) ≤ arcsin ((2 * x - n) / n) - arcsin ((2 * (x - 1) - n) / n) := by
+    obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope
+      (fun y ↦ arcsin ((2 * y - 0 - n) / (n - 0))) (fun y ↦ 1 / √((y - 0) * (n - y)))
+      (sub_one_lt x) (by fun_prop)
+      fun y hy ↦ hasDerivAt_arcsin_two_mul_sub_sub_div_sub ⟨by linarith [hy.1], by linarith [hy.2]⟩
+    simp only [sub_zero, sub_sub_cancel, div_one] at hslope
+    rw [← hslope]
+    have hc0 : 0 < c * (n - c) := mul_pos (by linarith [hc.1]) (by linarith [hc.2])
+    -- `y ↦ y (n - y)` increases on `[0, n / 2]`, and `c < x ≤ n / 2`.
+    exact one_div_le_one_div_of_le (sqrt_pos.2 hc0) (sqrt_le_sqrt (by nlinarith [hc.2]))
   set f : ℕ → ℝ := fun k ↦ 1 / √((k : ℝ) * (n - k)) with hf
   set F : ℕ → ℝ := fun j ↦ arcsin ((2 * j - n) / n) with hF
   -- On the left half the partial sums telescope against `F`, which starts at `F 0 = -π / 2`.
@@ -581,8 +582,7 @@ theorem sum_Ico_one_div_sqrt_mul_sub_le_pi (n : ℕ) :
     induction j with
     | zero => simp [hF, neg_div, div_self hn0.ne']
     | succ j ih =>
-      have h := one_div_sqrt_mul_sub_le_arcsin_sub (b := n) (x := ((j + 1 : ℕ) : ℝ))
-        (by simp) (by exact_mod_cast hj)
+      have h := hstep (x := ((j + 1 : ℕ) : ℝ)) (by simp) (by exact_mod_cast hj)
       rw [Nat.cast_succ, add_sub_cancel_right, ← Nat.cast_succ] at h
       have ih' := ih (by omega)
       rw [Finset.sum_Ico_succ_top (by omega)]
