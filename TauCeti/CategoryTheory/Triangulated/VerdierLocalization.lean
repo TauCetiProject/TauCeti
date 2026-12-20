@@ -63,6 +63,8 @@ consequences for Verdier quotients:
 * `CategoryTheory.ObjectProperty.TrWLocalization.map_eq_zero_iff_factorsThrough`: a morphism
   vanishes in the Verdier localization at a triangulated subcategory `P` if and only if it factors
   through an object of `P`.
+* `CategoryTheory.ObjectProperty.FactorsThrough.of_comp_of_trW`: if `f` has cone in `P` and `g ≫ f`
+  factors through an object of `P`, then so does `g`.
 * `CategoryTheory.ObjectProperty.factorsThrough_iff_of_trW`: a morphism with cone in a thick
   subcategory `P` factors through an object of `P` if and only if its source is in `P`.
 * `CategoryTheory.ObjectProperty.TrWLocalization.exists_map_comp_eq_map` and
@@ -199,17 +201,41 @@ end Approximation
 
 end TrWLocalization
 
+/-- Let `f : X ⟶ Y` be a morphism with cone in a triangulated subcategory `P`. If `g ≫ f` factors
+through an object of `P`, then so does `g`. The octahedral axiom is not necessary. -/
+theorem FactorsThrough.of_comp_of_trW [P.IsTriangulated] {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y}
+    (h : P.FactorsThrough (g ≫ f)) (hf : P.trW f) : P.FactorsThrough g := by
+  obtain ⟨A, hA, u, v, huv⟩ := (P.factorsThrough_iff _).1 h
+  obtain ⟨K, a, b, hT, hK⟩ := hf
+  -- The fibre `B` of `v ≫ a : A ⟶ K` is in `P`. The morphisms `u` and `B ⟶ A ⟶ Y` lift to it and
+  -- from it, and the difference of `g` and the composite `W ⟶ B ⟶ X` factors through `K⟦-1⟧`.
+  obtain ⟨B, hPB, i, c, hB⟩ := P.distinguished_cocone_triangle₁ (v ≫ a) hA hK
+  have hfa : f ≫ a = 0 := comp_distTriang_mor_zero₁₂ _ hT
+  obtain ⟨u', hu'⟩ := Triangle.coyoneda_exact₂ _ hB u (by
+    rw [Triangle.mk_mor₂, ← Category.assoc, ← huv, Category.assoc, hfa, comp_zero])
+  obtain ⟨w, hw⟩ := Triangle.coyoneda_exact₂ _ hT (i ≫ v) (by
+    rw [Triangle.mk_mor₂, Category.assoc]
+    exact comp_distTriang_mor_zero₁₂ _ hB)
+  dsimp only [Triangle.mk] at u' hu' w hw
+  obtain ⟨s, hs⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) (g - u' ≫ w) (by
+    change (g - u' ≫ w) ≫ f = 0
+    rw [Preadditive.sub_comp, Category.assoc, ← hw, ← reassoc_of% hu', huv, sub_self])
+  have hgw : g = u' ≫ w + (g - u' ≫ w) := (add_sub_cancel _ _).symm
+  have hg : P.isoClosure.FactorsThrough g := by
+    rw [hgw, hs]
+    exact ((P.factorsThrough_comp hPB _ _).mono P.le_isoClosure).add
+      ((P.factorsThrough_comp (P.le_shift (-1) _ hK) _ _).mono P.le_isoClosure)
+  obtain ⟨Z, ⟨Z', hZ', ⟨e⟩⟩, p, q, rfl⟩ := (P.isoClosure.factorsThrough_iff g).1 hg
+  rw [← e.hom_inv_id_assoc q, ← Category.assoc]
+  exact P.factorsThrough_comp hZ' _ _
+
 /-- Let `f : X ⟶ Y` be a morphism with cone in a thick subcategory `P`. Then `f` factors through an
 object of `P` if and only if `X` is in `P`. -/
-theorem factorsThrough_iff_of_trW [IsTriangulated C] [P.IsTriangulated] [P.IsStableUnderRetracts]
+theorem factorsThrough_iff_of_trW [P.IsTriangulated] [P.IsStableUnderRetracts]
     {X Y : C} {f : X ⟶ Y} (hf : P.trW f) : P.FactorsThrough f ↔ P X := by
-  refine ⟨fun h ↦ ?_,
+  refine ⟨fun h ↦ (P.factorsThrough_id_iff X).1 (.of_comp_of_trW P (g := 𝟙 X) (f := f) ?_ hf),
     fun h ↦ (P.factorsThrough_iff f).mpr ⟨X, h, 𝟙 X, f, (Category.id_comp f).symm⟩⟩
-  -- In the Verdier quotient, `f` is an isomorphism and it is zero, so its source is zero.
-  have hiso : IsIso (P.trW.Q.map f) := Localization.inverts P.trW.Q P.trW f hf
-  have hzero : P.trW.Q.map f = 0 :=
-    (TrWLocalization.map_eq_zero_iff_factorsThrough P P.trW.Q f).mpr h
-  exact (TrWLocalization.isZero_obj_iff P P.trW.Q X).mp (IsZero.of_mono_eq_zero _ hzero)
+  rwa [Category.id_comp]
 
 variable {P} {Q : ObjectProperty C}
 
