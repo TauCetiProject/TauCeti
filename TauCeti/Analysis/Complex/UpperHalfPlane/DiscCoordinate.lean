@@ -135,7 +135,8 @@ private theorem im_discCoordinateInv (z : ℍ) (w : 𝔻) :
     Complex.sub_re, Complex.mul_re, Complex.one_re, coe_im, coe_re, Complex.normSq_apply]
   ring
 
-private theorem im_discCoordinateInv_pos (z : ℍ) (w : 𝔻) :
+/-- The inverse disc coordinate takes values in the upper half-plane. -/
+theorem im_discCoordinateInv_pos (z : ℍ) (w : 𝔻) :
     0 < (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)).im := by
   rw [im_discCoordinateInv]
   exact div_pos (mul_pos z.im_pos (sub_pos.mpr w.normSq_lt_one))
