@@ -281,6 +281,18 @@ theorem momentNormSq_smul (h : σ.IsEquivariantMomentMap μ)
     (by simpa only [coadjointRepresentation_def] using h.apply_smul)
     (by simpa only [coadjointRepresentation_def] using hKG) g x
 
+/-- **The norm square only depends on the coadjoint orbit.** If `μ` is coadjoint-equivariant and
+`K : 𝔤* → 𝔤` is `Ad`-equivariant, then two points whose moment values lie in one coadjoint orbit
+have the same value of `‖μ‖² = ⟨μ, K μ⟩`. -/
+theorem momentNormSq_eq_of_orbitRel_mk_eq (h : σ.IsEquivariantMomentMap μ)
+    (hKG : ∀ (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)),
+      K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν))
+    {x y : M} (hxy : Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (μ x) =
+      Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (μ y)) :
+    momentNormSq μ K x = momentNormSq μ K y := by
+  obtain ⟨g, hg⟩ := (coadjointRepresentation ℝ I G).orbitRel_mk_eq_mk_iff.1 hxy
+  rw [← h.momentNormSq_smul hKG g y, momentNormSq_apply, momentNormSq_apply, h.apply_smul g y, hg]
+
 attribute [local instance] ContMDiffMul.boundarylessManifold in
 /-- **Conjugation into a maximal torus.** For an equivariant moment map `μ` and an `Ad`-equivariant
 `K : 𝔤* → 𝔤`, every orbit of `G` contains a point `y` at which `K (μ y)` lies in the Lie algebra

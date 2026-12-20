@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The linearized Floer operator along a pre-glued map
@@ -45,7 +47,11 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`). Convergence at the
   times `t ∈ [0, 1]` alone gives the convergence of the coefficient fields there
   (`TauCeti.SymplecticForm.tendstoUniformlyOn_curry_floerJetCoeff`), the form in which the linear
-  gluing estimates consume it, for cylinders and strips alike.
+  gluing estimates consume it, for cylinders and strips alike. For maps of period one in `t`,
+  exponential bounds on `t ∈ [0, 1]` give this convergence
+  (`TauCeti.SymplecticForm.tendstoUniformly_atTop_and_atBot_of_exp_bounds`). Coefficient fields
+  followed by a rotation of `J_t` by a unit vector are compared through the unrotated ones
+  (`TauCeti.SymplecticForm.norm_sub_le_of_rotation_comp_floerJetCoeff`).
 * **The uniform estimate.** These are the closeness hypotheses of the splicing estimate
   `TauCeti.SymplecticForm.setIntegral_sobolev_le_mul_setIntegral_floerLinearization_of_splice`,
   on the half-cylinders `s ≤ T` and `s ≥ -T` for the neck length `T = R / 2`, which grows with
@@ -398,6 +404,68 @@ theorem norm_rotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
   have hJb := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le hvB
   exact (opNorm_comp_le _ _).trans (mul_le_mul (((Jq ζ.2 (v ζ)).norm_rotation_le hc).trans
     (by linarith)) hvB (norm_nonneg _) (by positivity))
+
+/-- **Exponential bounds on `[0, 1]` give uniform convergence.** If maps `U` and `v` of period one
+in `t` converge in `C¹` to an orbit `x` of a Hamiltonian `H` of period one, at the exponential rate
+`κ > 0` on `t ∈ [0, 1]`, as `s → ∞` and `s → -∞` respectively, then they and their derivatives
+converge uniformly in `t ∈ ℝ`. Typically `U` is a map read in an end chart, such as `u ∘ φ'_q`. -/
+theorem tendstoUniformly_atTop_and_atBot_of_exp_bounds (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1) {U v : ℝ × ℝ → V}
+    (hUp : ∀ s, Periodic (fun t ↦ U (s, t)) 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hUx' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖U (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdUx' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ U (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s)) :
+    TendstoUniformly (fun s t ↦ U (s, t)) x atTop ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ U (s, t))
+        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop ∧
+      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot := by
+  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
+    fun t ↦ by simp only [hH t, hxp t]
+  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hUx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdUx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fderiv_add_snd_of_periodic_snd hvp) hgp hcbot hdvx'⟩
+
+/-- **Comparing rotated coefficient fields of the end datum.** Let `X` be within `e` of the
+coefficient field on jets of the datum `H_t dt` with the structures `J_t` along `w` at `ζ`,
+followed by the rotation of `J_t` along `w` by a unit vector `τ`
+(`TauCeti.AlmostComplexStructure.rotation`), and let `Y` be within `e'` of the same for `w'` at a
+point `ζ'` with the same angular coordinate. If the two coefficient fields are within
+`η ≤ 1` of each other and the second is bounded by `B`, then `X` and `Y` are within
+`e + e' + (2 B + 2) η`. -/
+theorem norm_sub_le_of_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
+    {Ji : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {w w' : ℝ × ℝ → V} {ζ ζ' : ℝ × ℝ}
+    (ht : ζ.2 = ζ'.2) {τ : ℝ × ℝ} (hτ : τ.1 ^ 2 + τ.2 ^ 2 = 1) {X Y : V × V × V →L[ℝ] V}
+    {e e' η B : ℝ}
+    (hX : ‖X - ((Ji ζ.2 (w ζ)).rotation τ).comp
+      (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w ζ)‖ ≤ e)
+    (hY : ‖((Ji ζ'.2 (w' ζ')).rotation τ).comp
+      (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w' ζ') - Y‖ ≤ e')
+    (hδ : ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w ζ -
+      ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w' ζ'‖ ≤ η) (hη : η ≤ 1)
+    (hB : ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w' ζ'‖ ≤ B) :
+    ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η :=
+  norm_sub_le_of_comp_firstOrderJetCoeff (ω.floerJetCoeff_def _ _ _ _ _)
+    (ω.floerJetCoeff_def _ _ _ _ _) (by
+      rw [← ht]
+      exact (Ji ζ.2 (w ζ)).norm_rotation_comp_sub_comp_le (Ji ζ.2 (w' ζ')) hτ _ _) hX hY hδ hη hB
 
 /-- **Bounded coefficients along a map converging to an orbit.** If `u(s, ·)` converges in `C¹` to
 an orbit `x` of `X_{H_t}` along `l`, uniformly in `t`, then the coefficient field on jets of the

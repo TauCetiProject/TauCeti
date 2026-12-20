@@ -107,6 +107,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.configurationCount r cls w s A`: the sum of the weights `l.prod w` of these
   configurations.
 * `TauCeti.finite_compatibleConfigurations`: finiteness of the configurations of a class.
+* `TauCeti.add_mem_compatibleConfigurations_union`: a configuration of `K` and one of candidates
+  compatible with `K` add up to a configuration of the union, from which they are recovered.
 * `TauCeti.configurationCount_zero`, `TauCeti.configurationCount_eq_zero_of_area_neg`: the
   counts in class zero and in classes of negative area.
 * `TauCeti.configurationCount_empty`: the counts with no candidates.
@@ -521,6 +523,43 @@ theorem configurationCount_empty [DecidableEq H] (A : H) :
     exact absurd hlA.symm hA
 
 end Configuration
+
+section Union
+
+variable [AddCommGroup H] {r : ι → ι → Prop} {cls : ι → H} {K s U : Set ι} {A B : H}
+
+/-- A configuration `m` of the cluster `K` together with a configuration `n` of the candidates
+`U` compatible with `K` is a configuration of `K ∪ s`, and splitting it along `K` recovers `m`
+and `n`. -/
+theorem add_mem_compatibleConfigurations_union [DecidablePred (· ∈ K)]
+    (hKs : Disjoint K s) (hUs : U ⊆ s) (hU : ∀ k ∈ K, ∀ d ∈ s, r k d ∧ r d k ↔ d ∈ U)
+    {m n : ι →₀ ℕ} (hm : m ∈ compatibleConfigurations r cls K B)
+    (hn : n ∈ compatibleConfigurations r cls U (A - B)) :
+    m + n ∈ compatibleConfigurations r cls (K ∪ s) A ∧ (m + n).filter (· ∈ K) = m ∧
+      (m + n).filter (· ∉ K) = n := by
+  classical
+  rw [mem_compatibleConfigurations] at hm hn
+  rw [mem_compatibleConfigurations]
+  have hnK : ∀ d ∈ n.support, d ∉ K := fun d hd hdK ↦
+    Set.disjoint_left.1 hKs hdK (hUs (hn.1 hd))
+  have hsupp : ↑(m + n).support ⊆ (↑m.support ∪ ↑n.support : Set ι) := by
+    exact_mod_cast Finsupp.support_add
+  refine ⟨⟨fun d hd ↦ ?_, ?_, ?_⟩, ?_, ?_⟩
+  · rcases hsupp hd with hd | hd
+    exacts [Or.inl (hm.1 hd), Or.inr (hUs (hn.1 hd))]
+  · refine Set.Pairwise.mono hsupp (Set.pairwise_union.2 ⟨hm.2.1, hn.2.1, fun a ha b hb _ ↦ ?_⟩)
+    exact (hU a (hm.1 ha) b (hUs (hn.1 hb))).2 (hn.1 hb)
+  · rw [map_add, hm.2.2, hn.2.2, add_sub_cancel]
+  · rw [Finsupp.filter_add,
+      (Finsupp.filter_eq_self_iff _ _).2 fun d hd ↦ hm.1 (Finsupp.mem_support_iff.2 hd),
+      (Finsupp.filter_eq_zero_iff _ _).2 fun d hd ↦ Finsupp.notMem_support_iff.1 fun h ↦ hnK d h hd,
+      add_zero]
+  · rw [Finsupp.filter_add,
+      (Finsupp.filter_eq_zero_iff _ _).2 fun d hd ↦
+        Finsupp.notMem_support_iff.1 fun h ↦ hd (hm.1 h),
+      (Finsupp.filter_eq_self_iff _ _).2 fun d hd ↦ hnK d (Finsupp.mem_support_iff.2 hd), zero_add]
+
+end Union
 
 /-! ### Intersection numbers of configurations -/
 

@@ -42,6 +42,24 @@ the augmented Barraud–Cornea cocycle `ε ∘ m`
   `φ` is a quasi-isomorphism and `g(x_max)` a unit, the component at the maximum of `u` vanishes
   exactly when `α` is a boundary, and such a class `u` exists
   (`exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero`).
+* **A unique maximum is a cycle.** Let the pseudo-gradient be Morse–Smale and `x_max` the only
+  critical point of index `n`. Modulo two, for a chain system giving every trajectory out of
+  `x_max` the coefficient `1`, there are two trajectories from `x_max` to each critical point of
+  index `n - 1`, and `x_max` is a cycle of `𝒦`
+  (`d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank`). The same holds over
+  every commutative ring on an orientable manifold, for a chain system giving every trajectory out
+  of `x_max` its sign
+  (`d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign`). On the
+  real projective plane the integral boundary of the maximum is twice the saddle, up to sign.
+* **The trivial fibration.** If a critical point `x_max` of index `n` is a cycle of `𝒦`, then for
+  every cycle `α` of `C_*(F)` that is not a boundary, the cross product `α × x_max` lifts to a class
+  of the DG Morse homology with coefficients in the DG local system `C_*(F')` of the trivial
+  fibration `Y × F → Y` which is nonzero on the top column
+  (`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`). With
+  the previous item this holds for a Morse–Smale pseudo-gradient on every compact boundaryless
+  manifold with a unique critical point `x_max` of top index, for a chain system giving every
+  trajectory out of `x_max` the coefficient `1` (when `2 = 0`) or, over every commutative ring on
+  an orientable manifold, its sign.
 
 Declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`.
@@ -57,9 +75,8 @@ the DG Morse complex, through the Morse fibration comparison, by
 `TauCeti.Geometry.Manifold.Morse.DG.LivesOver`: under the hypotheses stated there, among them a
 single critical point of top index and a base with a single top cell, a class lives over the
 fundamental class exactly when the coefficient at the maximum of a representing cycle is not a
-boundary. On the
-spheres of dimension at least two, where every critical point of the height function is a cycle
-of `𝒦`, the hypotheses on `g` are discharged in
+boundary. On the spheres of dimension at least two, where every critical point of the height
+function is a cycle of `𝒦` whatever the chain system, the trivial fibration is treated in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.TrivialFibration`.
 
 ## Main results
@@ -76,6 +93,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `dgMorseMaxComponent_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`,
   `exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero`: the same
   for the classes sent to `[α × g]` by a quasi-isomorphism of coefficients.
+* `d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank`,
+  `d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign`: for a
+  Morse–Smale pseudo-gradient, a unique critical point of top index is a cycle of `𝒦`, modulo two
+  for a chain system giving every trajectory out of it the coefficient `1`, and over every
+  commutative ring on an orientable manifold for a chain system giving every such trajectory its
+  sign.
+* `exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`: for the
+  trivial fibration, the cross product of a nonzero class of the fibre with a critical point of top
+  index which is a cycle of `𝒦` lifts to a class detected on the top column.
 
 ## References
 
@@ -303,6 +329,122 @@ theorem exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_z
       hu').1 h)⟩
 
 end QuasiIso
+
+section UniqueMaximum
+
+variable {hX} (h : hX.IsMorseSmale)
+  (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 →
+    manifoldMorseIndex 𝓘(ℝ, E) f y = finrank ℝ E → y = xmax)
+
+include h hmax huniq
+
+/-- **A unique maximum is a cycle of the augmented complex modulo two.** Under the Morse–Smale
+condition, let `2 = 0` in `R` and let `x_max` be the only critical point of index `n = dim M`. If
+the chain of `S` gives every trajectory from `x_max` to a critical point of index `n - 1` the
+coefficient `1`, then `x_max` is a cycle of the free complex `R ⊗ ⟨Crit f⟩` of the augmented
+Barraud–Cornea cocycle: from `x_max` there are exactly two trajectories to each critical point of
+index `n - 1`. -/
+theorem d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank (h2 : (2 : R) = 0)
+    (hS : ∀ y : criticalPoints 𝓘(ℝ, E) f,
+      manifoldMorseIndex 𝓘(ℝ, E) f xmax = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 →
+      ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain xmax y 0) w = 1)
+    {n : ℤ} (hn : -(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ) + 1 = n) :
+    ((𝒞).d _ n).hom ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
+      (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexGenerator xmax) = 0 :=
+  (TwistingCocycle.d_twistedCochainComplexGenerator_eq_zero_iff _ xmax hn).2 fun y ↦ by
+    rw [TwistingCocycle.map_m]
+    exact h.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_finrank hf hdense
+      hθ hc (fun _ ↦ rfl) h2 S hmax huniq hS y
+
+open IsMorseSmale in
+/-- **A unique maximum of an orientable manifold is a cycle of the augmented complex.** Under the
+Morse–Smale condition, let `M` be orientable and `x_max` the only critical point of index
+`n = dim M`. If the chain of `S` gives every trajectory from `x_max` to a critical point of index
+`n - 1` its sign for the orientations `𝔬`, then `x_max` is a cycle of the free complex
+`R ⊗ ⟨Crit f⟩` of the augmented Barraud–Cornea cocycle, with coefficients in any commutative
+ring. -/
+theorem d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign
+    [Orientable 𝓘(ℝ, E) M] (𝔬 : MorseOrientation f X)
+    (hS : ∀ (y : criticalPoints 𝓘(ℝ, E) f)
+      (hy : manifoldMorseIndex 𝓘(ℝ, E) f xmax = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) (w),
+      NormalizedCubicalChain.zeroEquiv _ R (S.chain xmax y 0) w =
+        hX.trajectorySign (𝔬.chart xmax) (𝔬.chart y) (𝔬.orientation xmax) (𝔬.orientation y) hy
+          (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense xmax y) hy w))
+    {n : ℤ} (hn : -(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ) + 1 = n) :
+    ((𝒞).d _ n).hom ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
+      (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexGenerator xmax) = 0 :=
+  (TwistingCocycle.d_twistedCochainComplexGenerator_eq_zero_iff _ xmax hn).2 fun y ↦
+    (TwistingCocycle.map_m _ _ xmax y).trans <|
+    loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_finrank_of_trajectorySign
+      hf hdense hθ hc h (fun _ ↦ rfl) S 𝔬 hmax huniq hS y
+
+end UniqueMaximum
+
+section Fst
+
+variable (F : Type u) [TopologicalSpace F]
+
+/-- The chains `C_*(F)` on the fibre of the trivial fibration `Y × F → Y`, on which the loops act
+through their augmentation. -/
+local notation "𝓛" =>
+  liftingLocalSystem (R := R) (MooreLiftingFunction.isTransitive_fst (F := F)) y₀
+
+include hmax in
+/-- **The trivial fibration: cross products with a cycle at the maximum are detected on the top
+column.** Let `x_max` be a critical point of index `n = dim M` which is a cycle of the free complex
+`R ⊗ ⟨Crit f⟩` of the augmented Barraud–Cornea cocycle, and let `α` be a cycle of the chains
+`C_*(F)` on the fibre of the trivial fibration `Y × F → Y` that is not a boundary. Then there is a
+class `u` of the DG Morse homology of `M` with coefficients in the DG local system `C_*(F')` of the
+trivial fibration such that
+
+* transport `C_*(F') → C_*(F)` sends `u` to the class of the cross product `α × x_max`;
+* `u` is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence.
+
+Transport then sends the component at the maximum of `u` to the class of `α`
+(`cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_crossChain`). -/
+theorem exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero
+    (hg : ((𝒞).d (-(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ))
+        (-(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ) + 1)).hom
+      ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
+        (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexGenerator xmax) = 0)
+    {a : ℤ} {α : (𝓛).toCochainComplex.X a} (hα : ((𝓛).toCochainComplex.d a (a + 1)).hom α = 0)
+    (hαd : (gradedCochainComplexXEquiv a α).val ∉
+      LinearMap.range (DGRightModuleCat.differential 𝓛)) :
+    -- the right action of the loops on the fibre `{y₀} × F`, needed to elaborate the cross product
+    letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).mulAction y₀
+    letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).continuousSMul y₀
+    ∃ u : (hX.dgMorseComplex hf hdense hθ hc S
+        (fibrationLocalSystem R (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology
+        (a + -(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ)),
+      (homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
+          (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) _).hom u =
+        ((hX.dgMorseComplex hf hdense hθ hc S 𝓛).homologyπ _).hom
+          ((hX.dgMorseComplex hf hdense hθ hc S 𝓛).moduleCatCyclesMk
+            ((hX.barraudCorneaCocycle hf hdense hθ hc S).crossChain
+              (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R) rfl α
+              ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
+                (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexGenerator xmax))
+            _ (by simp)
+            ((hX.barraudCorneaCocycle hf hdense hθ hc S).d_crossChain_eq_zero
+              (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R)
+              (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) rfl hα hg)) ∧
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexToTopColumnEInfty
+        (DGRightModuleCat.differential _) (DGRightModuleCat.isDGRightModule _)
+        (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x) _).hom u ≠
+        0 := by
+  classical
+  obtain ⟨u, hu, hne⟩ :=
+    hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero hf hdense hθ hc
+      S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) hmax
+      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
+      (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα hg
+      (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
+        Pi.single_eq_same]; exact isUnit_one) hαd
+  rw [dgMorseComplexFunctor_map]
+  exact ⟨u, hu, fun h ↦ hne
+    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero hf hdense hθ hc S _ hmax h)⟩
+
+end Fst
 
 end TrivialAction
 
