@@ -17,8 +17,10 @@ loop group `LG(R) = G(R⸨t⸩)` and positive loop group `L⁺G(R) = G(R⟦t⟧)
 affine Grassmannian is its sheafification.
 
 This file proves that for an injective map `R → S`, the map `LG(R) / L⁺G(R) → LG(S) / L⁺G(S)` is
-injective. This is the input to `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_iff` for the
-topologies whose covers are injective. Separatedness for a topology is not proved here.
+injective. Hence the presheaf is separated for each covering sieve that contains one injective map
+of algebras, for example a faithfully flat one. For a covering family that is only jointly
+injective, use `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_iff`, which asks for the descent of
+membership in the positive loops. Separatedness for a topology is not proved here.
 
 ## Main declarations
 

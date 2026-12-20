@@ -46,9 +46,6 @@ complete. For the trivial group all these groups are trivial.
 * `TauCeti.HopfAlgebra.positiveLoopGroup k H`: the positive formal loop group `L⁺G`.
 * `TauCeti.HopfAlgebra.positiveLoopToLoop k H`: the natural homomorphism `L⁺G → LG`, injective
   at every `R` (`positiveLoopToLoop_app_injective`).
-* `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`,
-  `TauCeti.HopfAlgebra.map_mem_range_positiveLoopToLoop_app_iff`: a loop is positive exactly when
-  its values have no polar part, and this can be tested after an injective coefficient map.
 * `TauCeti.CommHopfAlgCat.loopGroupFunctor k`, `TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor k`
   and `TauCeti.CommHopfAlgCat.positiveLoopToLoop k`: the same, as functors and a natural
   transformation in both the commutative Hopf algebra and the coefficient algebra.
@@ -57,6 +54,9 @@ complete. For the trivial group all these groups are trivial.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`,
+  `TauCeti.HopfAlgebra.map_mem_range_positiveLoopToLoop_app_iff`: a loop is positive exactly when
+  its values have no polar part, and this can be tested after an injective coefficient map.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_span_X_pow_antitone`: `K_M(R) ⊆ K_N(R)` for `N ≤ M`.
 * `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_span_X_pow`: `⋂ N, K_N(R) = 1`.
 * `TauCeti.HopfAlgebra.mkₐ_span_X_pow_comp_surjective`: for formally smooth `H`, every point of
