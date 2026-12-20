@@ -53,22 +53,4 @@ theorem restrictScalars_raySubmodule {Γ : Type*} [AddCommGroup Γ] {ρ : Γ →
     (H.restrictScalars R).raySubmodule w m = (H.raySubmodule w m).restrictScalars R := by
   simp only [raySubmodule_def, restrictScalars_wall, Submodule.restrictScalars_iSup]
 
-section Projection
-
-variable {Γ Λ Λ' Λ'' R L : Type*} [AddCommMonoid Γ]
-  [AddCommMonoid Λ] [AddCommMonoid Λ'] [AddCommMonoid Λ'']
-  [CommRing R] [LieRing L] [LieAlgebra R L]
-  {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
-  (H : DirectedWallSpaces ρ ℒ)
-
-/-- Restricting scalars commutes with spatial projection of directed wall spaces. -/
-@[simp]
-theorem restrictScalars_mapTangent (R₀ : Type*) [CommRing R₀] [LieAlgebra R₀ L] [SMul R₀ R]
-    [IsScalarTower R₀ R L] (π : Λ →+ Λ') :
-    (H.mapTangent π).restrictScalars R₀ = (H.restrictScalars R₀).mapTangent π := by
-  ext n m
-  simp
-
-end Projection
-
 end TauCeti.DirectedWallSpaces

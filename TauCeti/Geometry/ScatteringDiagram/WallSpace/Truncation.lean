@@ -127,22 +127,4 @@ theorem map_truncationMap_wallRayLieSubalgebra {k l : ℕ} (h : k ≤ l)
   rw [LieSubalgebra.map_toSubmodule, wallRayLieSubalgebra_toSubmodule,
     wallRayLieSubalgebra_toSubmodule, map_truncationMap_raySubmodule]
 
-section Projection
-
-variable {Γ Λ Λ' Λ'' R L : Type*} [AddCommMonoid Γ]
-  [AddCommMonoid Λ] [AddCommMonoid Λ'] [AddCommMonoid Λ'']
-  [CommRing R] [LieRing L] [LieAlgebra R L]
-  {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
-  (H : DirectedWallSpaces ρ ℒ)
-
-/-- Finite-order truncation commutes with spatial projection of directed wall spaces. -/
-@[simp]
-theorem mapTangent_truncated [DecidableEq Γ] [GradedLieAlgebra ℒ]
-    (π : Λ →+ Λ') (d : PositiveDegrees Γ) [IsPositiveGrading d ℒ] (k : ℕ) :
-    (H.mapTangent π).truncated d k = (H.truncated d k).mapTangent π := by
-  ext n m
-  simp
-
-end Projection
-
 end TauCeti.DirectedWallSpaces

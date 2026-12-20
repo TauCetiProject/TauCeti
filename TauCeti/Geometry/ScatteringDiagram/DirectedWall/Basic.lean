@@ -108,9 +108,6 @@ def Incoming : Prop := i (ρ W.ray.generator) ∈ recessionCone ℝ W.support
 /-- A wall is outgoing if its positive projected degree is outside the recession cone. -/
 def Outgoing : Prop := ¬ W.Incoming
 
-/-- Outgoing walls are precisely those that are not incoming. -/
-theorem outgoing_iff_not_incoming : W.Outgoing ↔ ¬ W.Incoming := Iff.rfl
-
 /-- An incoming wall contains the positive ray from every point of the support. -/
 theorem incoming_iff :
     W.Incoming ↔ ∀ x ∈ W.support, ∀ t : ℝ, 0 ≤ t → x + t • i (ρ W.ray.generator) ∈ W.support :=

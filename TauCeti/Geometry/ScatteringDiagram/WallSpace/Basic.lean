@@ -233,31 +233,4 @@ end Tangent
 
 end DirectedWallSpaces
 
-namespace DirectedWallSpaces
-
-section Projection
-
-variable {Γ Λ Λ' Λ'' R L : Type*} [AddCommMonoid Γ]
-  [AddCommMonoid Λ] [AddCommMonoid Λ'] [AddCommMonoid Λ'']
-  [CommRing R] [LieRing L] [LieAlgebra R L]
-  {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
-  (H : DirectedWallSpaces ρ ℒ)
-
-/-- Projection by the identity preserves the directed wall spaces. -/
-@[simp]
-theorem mapTangent_id : H.mapTangent (AddMonoidHom.id Λ) = H := by
-  ext n m
-  simp
-
-/-- Successive spatial projections compose. -/
-@[simp]
-theorem mapTangent_mapTangent (π : Λ →+ Λ') (π' : Λ' →+ Λ'') :
-    (H.mapTangent π).mapTangent π' = H.mapTangent (π'.comp π) := by
-  ext n m
-  simp only [mapTangent_wall, AddMonoidHom.comp_assoc]
-
-end Projection
-
-end DirectedWallSpaces
-
 end TauCeti
