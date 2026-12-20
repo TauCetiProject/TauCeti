@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Combinatorics.Quiver.Vertices
+
 public import TauCeti.Geometry.Convex.PolyhedralComplex.HyperplanePair
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
 import TauCeti.Analysis.Convex.Segment
@@ -19,8 +21,8 @@ space by that hyperplane at even cutoffs and by both `{θ | s.evaluation θ b = 
 `{θ | s.evaluation θ a = 0}` at odd cutoffs, placing the order-`k` projection of `x` on walls
 inside `{θ | s.evaluation θ b = 0}` and `1` on the remaining walls.
 
-On both stages, every admissible path product equals the ratio of the crossing potential
-`hyperplaneFactor` at the endpoints (`pathProduct_stageKS`). Hence every level is consistent,
+On both stages, admissible path products are ratios of negative half-space indicators at
+the endpoints (`pathProduct_stageKS`). Hence every level is consistent,
 successive levels satisfy the compatibility axiom (`CompletedDiagram.alternating`), and chamber
 transport recovers `x` (`transport_alternating`). Whenever some point annihilates `b` but not
 `a`, the sequence of complexes does not stabilize (`not_eventually_alternatingComplex_eq`),
@@ -134,34 +136,16 @@ end TauCeti.CompletedDiagram
 
 namespace TauCeti.WallComplement
 
-/-- The crossing potential of `{v | f v = 0}` with wall label `a`: equal to `a` on the negative
-side `f v < 0` and to `1` elsewhere. -/
-def hyperplaneFactor {V G : Type*} [One G] (f : V → ℝ) (a : G) (v : V) : G :=
-  if f v < 0 then a else 1
-
-/-- On the negative side the potential equals the wall label. -/
-@[simp] theorem hyperplaneFactor_of_neg {V G : Type*} [One G] {f : V → ℝ} (a : G)
-    {v : V} (hv : f v < 0) : hyperplaneFactor f a v = a := ite_eq_left hv
-
-/-- On the nonnegative side the potential is trivial. -/
-@[simp] theorem hyperplaneFactor_of_nonneg {V G : Type*} [One G] {f : V → ℝ} (a : G)
-    {v : V} (hv : 0 ≤ f v) : hyperplaneFactor f a v = 1 := ite_eq_right hv.not_gt
-
 /-- A continuous real function determines a locally constant factor away from its zeros. -/
-theorem eventually_hyperplaneFactor_eq {V G : Type*} [TopologicalSpace V] [One G]
+theorem eventually_mulIndicator_neg_eq {V G : Type*} [TopologicalSpace V] [One G]
     (c : G) {θ : V} {f : V → ℝ} (hf : ContinuousAt f θ) (hθ : f θ ≠ 0) :
-    ∀ᶠ φ in 𝓝 θ, hyperplaneFactor f c φ = hyperplaneFactor f c θ := by
+    ∀ᶠ φ in 𝓝 θ, {v | f v < 0}.mulIndicator (fun _ => c) φ =
+      {v | f v < 0}.mulIndicator (fun _ => c) θ := by
   rcases hθ.lt_or_gt with hlt | hgt
   · filter_upwards [hf.eventually (gt_mem_nhds hlt)] with φ hφ
-    rw [hyperplaneFactor_of_neg _ hφ, hyperplaneFactor_of_neg _ hlt]
+    simp [Set.mulIndicator, hφ, hlt]
   · filter_upwards [hf.eventually (lt_mem_nhds hgt)] with φ hφ
-    rw [hyperplaneFactor_of_nonneg _ hφ.le, hyperplaneFactor_of_nonneg _ hgt.le]
-
-/-- Any homomorphism preserving `1` commutes with `hyperplaneFactor`. -/
-@[simp] theorem map_hyperplaneFactor {V G H F : Type*} [One G] [One H] [FunLike F G H]
-    [OneHomClass F G H] (φ : F) (f : V → ℝ) (a : G) (v : V) :
-    φ (hyperplaneFactor f a v) = hyperplaneFactor f (φ a) v := by
-  simp only [hyperplaneFactor, apply_ite φ, map_one]
+    simp [Set.mulIndicator, hφ.le.not_gt, hgt.le.not_gt]
 
 end TauCeti.WallComplement
 
@@ -257,7 +241,8 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
     FreeGroup.lift (stageKS s d ℒ hb hb0 ha ha0 g hg t).label
         ((stageComplex s a b t).crossingLetter
           (fun Q => s.normal ((stageKS s d ℒ hb hb0 ha ha0 g hg t).degree Q)) u v P) =
-      hyperplaneFactor (s.normal b) g v.val * (hyperplaneFactor (s.normal b) g u.val)⁻¹ := by
+      {v | s.normal b v < 0}.mulIndicator (fun _ => g) v.val *
+        ({v | s.normal b v < 0}.mulIndicator (fun _ => g) u.val)⁻¹ := by
   have hu : s.normal b u.val ≠ 0 := (s.normal_apply b _).symm ▸
     evaluation_ne_zero_of_notMem_stageComplex_walls s (s.normal_ne_zero d hb hb0) t u.notMem
   have hrI := mem_Ioo_of_mem_crossings hr
@@ -273,24 +258,25 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
   rcases opposite_signs_of_convex_combination_eq_zero hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · have hpos := sub_pos.mpr (h₁.trans h₂)
     simp only [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab,
-      hyperplaneFactor_of_nonneg _ h₂.le, hyperplaneFactor_of_neg _ h₁, one_mul]
+      Set.mulIndicator, Set.mem_ofPred_eq, ite_true, ite_false, h₂.le.not_gt, h₁, one_mul]
   · have hneg := sub_neg.mpr (h₂.trans h₁)
     simp only [ite_eq_right hneg.asymm, FreeGroup.lift_apply_of, hlab,
-      hyperplaneFactor_of_neg _ h₂, hyperplaneFactor_of_nonneg _ h₁.le, inv_one, mul_one]
+      h₂, Set.mulIndicator, Set.mem_ofPred_eq, ite_true, ite_false, h₁.le.not_gt, inv_one, mul_one]
 
-/-- Every admissible path product of either stage equals the ratio of `hyperplaneFactor` at its
-target and source. -/
+/-- Each stage computes the negative half-space indicator at the target divided by its
+value at the source. -/
 theorem pathProduct_stageKS (t : Bool)
     {x y : WallComplement (fun P : (stageComplex s a b t).walls => (P : Set V))}
     (p : AdmissiblePLPath x y) :
     (stageKS s d ℒ hb hb0 ha ha0 g hg t).pathProduct p =
-      hyperplaneFactor (s.normal b) g y.val * (hyperplaneFactor (s.normal b) g x.val)⁻¹ := by
+      {v | s.normal b v < 0}.mulIndicator (fun _ => g) y.val *
+        ({v | s.normal b v < 0}.mulIndicator (fun _ => g) x.val)⁻¹ := by
   have hb_ne := s.normal_ne_zero d hb hb0
   rw [KSComplex.pathProduct_def]
   let := h.finiteDimensional
   have hc : Continuous (s.normal b) := (s.normal b).continuous_of_finiteDimensional
   refine p.lift_crossingWord_eq_mul_inv_of_local _ _
-    (fun θ hθ => eventually_hyperplaneFactor_eq g hc.continuousAt
+    (fun θ hθ => eventually_mulIndicator_neg_eq g hc.continuousAt
       (by simpa only [KSSpace.normal_apply] using
         evaluation_ne_zero_of_notMem_stageComplex_walls s hb_ne t hθ)) fun P θ hθP hreg => ?_
   by_cases hP : (P : Set V) ⊆ {v | s.evaluation v b = 0}
@@ -307,7 +293,7 @@ theorem pathProduct_stageKS (t : Bool)
             (P := ⟨Q, hQ⟩) hθQ hθP hreg
         exact hP (hQP ▸ hQb)
       obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp
-        (eventually_hyperplaneFactor_eq g hc.continuousAt
+        (eventually_mulIndicator_neg_eq g hc.continuousAt
           (by simpa only [KSSpace.normal_apply] using hθb : s.normal b θ ≠ 0))
       refine ⟨ε, hε, fun u v hu hv _ => ?_⟩
       rw [hball hu, hball hv, FinitePolyhedralComplex.crossingLetter_eq_zpow]
@@ -334,15 +320,18 @@ def alternating : CompletedDiagram s d ℒ where
   complex k := stageComplex s a b (decide (Even k))
   level k := stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k))
   compatible k x₀ y₀ x₁ y₁ p q hpq := by
-    obtain ⟨hx₀, hy₀⟩ := p.endpoints_eq_of_map_vertices_eq q hpq
+    have hx₀ := Quiver.Path.map_start_eq_of_map_vertices_eq hpq
+    have hy₀ := Quiver.Path.map_end_eq_of_map_vertices_eq hpq
     let g₁ : BCHGroup (d.truncatedLie ℒ (k + 1)) := projection (k + 1) x
     let g₀ : BCHGroup (d.truncatedLie ℒ k) := projection k x
     have hq := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₁ (hx (k + 1)) (decide (Even (k + 1))) q
     have hp := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₀ (hx k) (decide (Even k)) p
     rw [KSComplex.pathProduct_truncate (D := stageKS s d ℒ hb hb0 ha ha0 g₁ (hx (k + 1))
       (decide (Even (k + 1)))) (Nat.le_succ k) q, hq, hp]
-    rw [map_mul, map_inv, map_hyperplaneFactor, map_hyperplaneFactor]
-    simp only [hx₀, hy₀, g₀, g₁, BCHGroup.truncationMap_projection]
+    rw [map_mul, map_inv, map_mulIndicator, map_mulIndicator]
+    have he : BCHGroup.truncationMap d ℒ (Nat.le_succ k) ∘ (fun _ : V => g₁) =
+        (fun _ => g₀) := funext fun _ => BCHGroup.truncationMap_projection d ℒ _ x
+    rw [he, hx₀, hy₀]
 
 /-- The alternating completed diagram uses `alternatingComplex` at every cutoff. -/
 @[simp] theorem alternating_complex (k : ℕ) :
@@ -410,7 +399,8 @@ theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsCo
     ((CommonWallComplement.projectPrefunctor k).mapPath p)
   simp only [CommonWallComplement.projectPrefunctor_obj, CommonWallComplement.project_val,
     CompletedDiagram.degreePoint_val, CompletedDiagram.negDegreePoint_val,
-    hyperplaneFactor_of_nonneg _ hpos.le, hyperplaneFactor_of_neg _ hneg, inv_one, mul_one] at hprod
+    Set.mulIndicator, Set.mem_ofPred_eq, ite_true, ite_false, hpos.le.not_gt,
+    hneg, inv_one, mul_one] at hprod
   exact hprod
 
 end Alternating

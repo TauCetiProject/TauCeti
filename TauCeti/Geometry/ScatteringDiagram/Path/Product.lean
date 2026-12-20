@@ -814,19 +814,6 @@ theorem IsSubdivision.wallPathProduct_eq {p q : AdmissiblePLPath x y} (hpq : p.I
   | comp _ _ ihp ihq => simp only [wallPathProduct_comp, ihp, ihq]
   | trans _ _ ihpq ihqr => exact ihqr.trans ihpq
 
-omit [Finite ι] in
-/-- The ambient vertex list determines both endpoints even across wall families. -/
-theorem endpoints_eq_of_map_vertices_eq {κ : Type*} {W' : κ → Set V}
-    {x' y' : WallComplement W'} (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
-    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
-    x.val = x'.val ∧ y.val = y'.val := by
-  constructor
-  · simpa using congrArg List.head? hpq
-  · simpa only [List.getLast?_map,
-      ArrowWalk.vertices_getLast? (Q := fun a b : WallComplement W => a ⟶ b) p,
-      ArrowWalk.vertices_getLast? (Q := fun a b : WallComplement W' => a ⟶ b) q,
-      Option.map_some, Option.some.injEq] using congrArg List.getLast? hpq
-
 /-- Two admissible polygonal paths with the same ambient vertex list have the same wall path
 product, since an admissible segment is determined by its endpoints. -/
 theorem wallPathProduct_eq_of_map_vertices_eq {x₁ y₁ x₂ y₂ : WallComplement W}

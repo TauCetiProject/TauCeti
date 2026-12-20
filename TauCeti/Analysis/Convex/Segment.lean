@@ -58,7 +58,12 @@ The affine half-open segment result is also recorded here: in an additive commut
 module structure over a linear ordered field, it identifies the image of a scalar interval under
 an affine parametrization with a segment whose terminal endpoint is removed.
 
+A strict convex combination of two scalars can vanish with a nonzero endpoint only when the
+endpoints have opposite signs.
+
 ## Main results
+
+* `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
 * `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
@@ -532,7 +537,7 @@ end Antipode
 
 /-- If a strict convex combination of two scalars is zero and one endpoint is nonzero,
 the endpoints have opposite signs. -/
-theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [Field K] [LinearOrder K]
+theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [CommRing K] [LinearOrder K]
     [IsStrictOrderedRing K] {r x y : K} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
     (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
   rcases hx.lt_or_gt with h | h

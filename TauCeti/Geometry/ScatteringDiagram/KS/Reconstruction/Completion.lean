@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Combinatorics.Quiver.Vertices
+
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
 public import TauCeti.Geometry.ScatteringDiagram.KS.Reconstruction.PathProduct
 
@@ -48,7 +50,8 @@ def reconstruct (g : d.completedBCHGroup ℒ) : CompletedDiagram s d ℒ where
   complex k := d.arrangementComplex h k
   level k := d.reconstructFinite s ℒ (projection k g)
   compatible k x y x' y' p q hpq := by
-    obtain ⟨hx, hy⟩ := p.endpoints_eq_of_map_vertices_eq q hpq
+    have hx := Quiver.Path.map_start_eq_of_map_vertices_eq hpq
+    have hy := Quiver.Path.map_end_eq_of_map_vertices_eq hpq
     rw [KSComplex.pathProduct_truncate,
       d.truncationMap_pathProduct_reconstructFinite s ℒ (Nat.le_succ k)
         (projection (k + 1) g) hx hy q p,
