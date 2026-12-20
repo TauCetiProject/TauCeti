@@ -37,7 +37,8 @@ For a connected graph, bipartiteness is also detected by the Perron root: if `r`
 root of the adjacency matrix, with a strictly positive eigenvector, then the graph is bipartite
 if and only if `-r` is an eigenvalue (`SimpleGraph.isBipartite_iff_neg_mem_spectrum`).
 Equivalently, a connected graph is bipartite exactly when its smallest adjacency eigenvalue
-`θₙ` is `-θ₁` (`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq_neg`); for a
+`θₙ` is `-θ₁`
+(`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue`); for a
 connected `k`-regular graph, exactly when `θₙ = -k`
 (`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq`).
 
@@ -274,21 +275,20 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
 
 /-- **Connected bipartite graphs and the smallest eigenvalue.** A connected graph is bipartite
 exactly when its smallest adjacency eigenvalue `θₙ` is the negative of its largest one `θ₁`. -/
-theorem Connected.isBipartite_iff_smallestEigenvalue_eq_neg [Nonempty V] (hG : G.Connected) :
+theorem Connected.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue [Nonempty V]
+    (hG : G.Connected) :
     G.IsBipartite ↔ G.smallestEigenvalue = -G.largestEigenvalue := by
   obtain ⟨-, v, hv, hAv⟩ := hG.perronFrobenius
   rw [isBipartite_iff_neg_mem_spectrum hG hv hAv, ← mem_adjSpectrum_iff, adjSpectrum_def,
     Multiset.mem_map]
-  refine ⟨fun ⟨i, _, hi⟩ ↦ le_antisymm (hi ▸ G.smallestEigenvalue_le_adjEigenvalues i) ?_,
+  exact ⟨fun ⟨i, _, hi⟩ ↦ le_antisymm (hi ▸ G.smallestEigenvalue_le_adjEigenvalues i)
+      G.neg_largestEigenvalue_le_smallestEigenvalue,
     fun h ↦ ⟨_, mem_univ_val _, G.smallestEigenvalue_def.symm.trans h⟩⟩
-  -- `-θ₁ ≤ θₙ`, since every eigenvalue has absolute value at most `θ₁`.
-  rw [smallestEigenvalue_def]
-  exact neg_le_of_abs_le (G.abs_adjEigenvalues_le _)
 
 /-- **Connected regular bipartite graphs.** A connected `k`-regular graph is bipartite exactly
 when its smallest adjacency eigenvalue `θₙ` is `-k`. -/
 theorem Connected.isBipartite_iff_smallestEigenvalue_eq [Nonempty V] (hG : G.Connected) {k : ℕ}
     (hk : G.IsRegularOfDegree k) : G.IsBipartite ↔ G.smallestEigenvalue = -k := by
-  rw [hG.isBipartite_iff_smallestEigenvalue_eq_neg, hk.largestEigenvalue_eq]
+  rw [hG.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue, hk.largestEigenvalue_eq]
 
 end SimpleGraph
