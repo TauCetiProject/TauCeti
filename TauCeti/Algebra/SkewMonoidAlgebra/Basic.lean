@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Basic lemmas on the skew monoid algebra
@@ -24,6 +25,8 @@ coefficients commute with, and form a scalar tower over, multiplication in
 commuting with scalars, they are the hypotheses on the module structure of `A ⋊ G` under which a
 corner of `A ⋊ G` is a `k`-algebra (`IsIdempotentElem.Corner.instAlgebra`).
 Monomials with unit exponent and unit coefficient are units (`SkewMonoidAlgebra.isUnit_single`).
+A skew monoid algebra over an infinite monoid is infinite-dimensional over its coefficients, so
+its `Module.finrank` is zero (`SkewMonoidAlgebra.finrank_eq_zero_of_infinite`).
 -/
 
 public section
@@ -72,6 +75,12 @@ theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [
   apply coeffAddEquiv.injective
   rw [map_add, coeffAddEquiv_apply, coeffAddEquiv_apply, coeffAddEquiv_apply]
   exact Finsupp.filter_add_filter_not f.coeff p
+
+/-- A skew monoid algebra over an infinite monoid is infinite-dimensional over its coefficients,
+so its `Module.finrank` is zero. -/
+theorem finrank_eq_zero_of_infinite {k G : Type*} [Semiring k] [Nontrivial k] [Infinite G] :
+    Module.finrank k (SkewMonoidAlgebra k G) = 0 :=
+  (basisSingleOne (k := k) (G := G)).linearIndependent.finrank_eq_zero_of_infinite
 
 section ScalarTower
 
