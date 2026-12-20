@@ -379,12 +379,13 @@ variable {R H J ι κ : Type*} [CommSemiring R] [AddCommMonoid H] [Module R H]
 
 /-- The sparse linear substitution for each old basis variable, with its index unchanged. -/
 def sparseSubstitution (z : J × ι) : MvPolynomial (J × κ) R :=
-  (c.repr (b z.2)).sum (fun a r => r • MvPolynomial.X (z.1, a))
+  c.constr R (fun k ↦ MvPolynomial.X (z.1, k)) (b z.2)
 
 /-- The sparse substitution is the finite coordinate sum in the new basis. -/
 theorem sparseSubstitution_def (z : J × ι) :
     sparseSubstitution b c z =
-      (c.repr (b z.2)).sum (fun a r ↦ r • MvPolynomial.X (z.1, a)) := (rfl)
+      (c.repr (b z.2)).sum (fun a r ↦ r • MvPolynomial.X (z.1, a)) := by
+  exact c.constr_apply R _ _
 
 /-- Changing the chosen-basis chart sends every variable to its prescribed sparse linear form. -/
 theorem chart_change_X (j : J) (a : ι) :
@@ -393,21 +394,25 @@ theorem chart_change_X (j : J) (a : ι) :
         ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm
           (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm (MvPolynomial.X (j, a))))) =
       sparseSubstitution b c (j, a) := by
+  let f : H →ₗ[R] MvPolynomial (J × κ) R :=
+    (MvPolynomial.rename (Equiv.sigmaEquivProd J κ)).toLinearMap ∘ₗ
+      (SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : J => c)).toLinearMap ∘ₗ
+      SymmetricAlgebra.ι R (J →₀ H) ∘ₗ Finsupp.lsingle j
+  have hf : c.constr R (fun k ↦ MvPolynomial.X (j, k)) = f :=
+    c.constr_eq R fun k ↦ by
+      simp only [f, LinearMap.comp_apply, Finsupp.lsingle_apply,
+        AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply]
+      simpa only [Finsupp.coe_basis, MvPolynomial.rename_X,
+        Equiv.sigmaEquivProd_apply] using (congrArg
+          (MvPolynomial.rename (Equiv.sigmaEquivProd J κ))
+          (SymmetricAlgebra.equivMvPolynomial_ι_apply
+            (Finsupp.basis fun _ : J => c) ⟨j, k⟩)).symm
   rw [MvPolynomial.rename_X, Equiv.sigmaEquivProd_symm_apply,
     SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis,
     sparseSubstitution]
   dsimp only
-  conv_lhs => rw [← c.linearCombination_repr (b a), Finsupp.linearCombination_apply,
-    Finsupp.single_sum]
-  simp only [map_finsuppSum, ← Finsupp.smul_single, map_smul]
-  congr 1
-  funext k r
-  congr 1
-  simpa only [Finsupp.coe_basis, MvPolynomial.rename_X,
-    Equiv.sigmaEquivProd_apply] using congrArg
-      (MvPolynomial.rename (Equiv.sigmaEquivProd J κ))
-      (SymmetricAlgebra.equivMvPolynomial_ι_apply
-        (Finsupp.basis fun _ : J => c) ⟨j, k⟩)
+  exact (LinearMap.congr_fun hf (b a)).symm
 
 /-- The actual coordinate change on all polynomial states is evaluation at the sparse forms. -/
 theorem chart_change_eq_aeval (p : MvPolynomial (J × ι) R) :
