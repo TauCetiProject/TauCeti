@@ -161,6 +161,8 @@ theorem tmul_add {X Y : C} (a : E) (f g : X ⟶ Y) :
   letI := φ.toAlgebra
   LinearTensor.tmul_add (X := SingleObj.star E) (X' := SingleObj.star E) a f g
 
+-- In the next four identities, `tmul` is the tensor product constructor and the
+-- additive group operations on morphisms are those of the tensor product.
 @[simp]
 theorem neg_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
     tmul (φ := φ) (-a) f = -tmul a f := by
@@ -249,6 +251,7 @@ theorem tmul_smul {X Y : C} (r : k) (a : E) (f : X ⟶ Y) :
     tmul (φ := φ) a (r • f) = φ r • tmul a f := by
   let := φ.toAlgebra
   rw [smul_tmul']
+  -- With `φ.toAlgebra`, the action `r • a` is `φ r * a` and `tmul a f` is `a ⊗ₜ f`.
   exact (TensorProduct.smul_tmul (R := k) r a f).symm
 
 /-- Induction on a pair of composable morphisms: a property which holds for pure tensors and is
@@ -371,7 +374,7 @@ theorem liftHom_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
   let := φ.toAlgebra
   simp only [liftHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [homEquiv_tmul (φ := φ) a f, LinearMap.liftBaseChangeSemilinear_tmul]
-  rfl
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply]
 
 /-- **The extension of a semilinear functor.** An additive functor `F` from `C` to an `E`-linear
 category which is semilinear along `φ` extends to the extension of scalars, with
@@ -446,10 +449,19 @@ private theorem naturality_mk (α : incl φ C ⋙ G ⟶ incl φ C ⋙ G') {X Y :
   have h : A.comp e.toLinearMap = B.comp e.toLinearMap := by
     apply LinearMap.ext_one_tmul
     intro f
-    simp only [A, B, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    simp only [A, B, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Linear.rightComp_apply, Linear.leftComp_apply, Functor.mapLinearMap_apply]
+    rw [homEquiv_symm_tmul (φ := φ) 1 f]
     subst hX hY
-    exact α.naturality f
-  simpa [A, B, e] using DFunLike.congr_fun h (homEquiv (mk X) (mk Y) t)
+    have hf := α.naturality f
+    simp only [Functor.comp_map, incl_map] at hf
+    -- The additive morphism map of each functor evaluates to its ordinary morphism map.
+    exact hf
+  have ht := DFunLike.congr_fun h (homEquiv (mk X) (mk Y) t)
+  simp only [A, B, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, Linear.rightComp_apply, Linear.leftComp_apply,
+    Functor.mapLinearMap_apply] at ht
+  exact ht
 
 /-- A natural transformation between the restrictions to `C` of two `E`-linear functors is natural
 on the extension of scalars. -/
