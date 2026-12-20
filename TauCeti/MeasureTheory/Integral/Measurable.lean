@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Integral
 
 /-!
@@ -17,6 +18,10 @@ A measurable family of measures need not be an s-finite kernel. When its slices 
 mass almost everywhere for an outer measure, integrating a jointly measurable function gives
 an almost everywhere measurable function of the parameter. The Bochner version applies to
 jointly strongly measurable functions with values in any normed real vector space.
+
+When the measure itself is the parameter, the integral of a jointly measurable function is jointly
+measurable in the measure and in a further parameter on the measures that are finite on each set of
+a fixed countable cover.
 
 The outer measure is arbitrary, and the finite-mass hypothesis is only almost everywhere:
 exceptional slices may have infinite mass. In particular, no uniform mass bound or integrability
@@ -32,6 +37,8 @@ measurable and `y ↦ ∫ x, g x ∂κ y` is `ν`-almost everywhere strongly mea
 
 * `Measurable.aemeasurable_lintegral_measure`: measurability of nonnegative integrals against a
   measurable family with almost everywhere finite slices.
+* `Measurable.indicator_lintegral_measure`: joint measurability of `(a, μ) ↦ ∫⁻ y, f a y ∂μ` on
+  the measures `μ` that are finite on each set of a countable measurable cover.
 * `MeasureTheory.StronglyMeasurable.aestronglyMeasurable_integral_measure`: strong measurability
   of Bochner integrals against such a family.
 * `Measurable.aemeasurable_lintegral_of_aemeasurable_measure`,
@@ -60,6 +67,36 @@ theorem Measurable.aemeasurable_lintegral_measure
   filter_upwards [hμfin] with a ha
   simpa only [Pi.mul_apply, Kernel.coe_mk] using
     ((Kernel.mk μ hμ).lintegral_eq_mul_normalize ha (f a)).symm
+
+/-- The integral `∫⁻ y, f a y ∂μ` of a jointly measurable nonnegative function is jointly measurable
+in `a` and in the measure `μ`, where `μ` ranges over the measures that are finite on each set of a
+fixed countable measurable cover. -/
+theorem Measurable.indicator_lintegral_measure {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β → ℝ≥0∞} (hf : Measurable (uncurry f)) {S : ℕ → Set β}
+    (hS : ∀ n, MeasurableSet (S n)) (hcover : ⋃ n, S n = univ) :
+    Measurable ({p : α × Measure β | ∀ n, p.2 (S n) ≠ ∞}.indicator
+      fun p ↦ ∫⁻ y, f p.1 y ∂p.2) := by
+  -- On each piece of the disjointed cover the integral is a multiple of an integral against a
+  -- finite kernel.
+  have hD (n : ℕ) : MeasurableSet (disjointed S n) := .disjointed hS n
+  let κ (n : ℕ) : Kernel (α × Measure β) β :=
+    ⟨fun p ↦ p.2.restrict (disjointed S n),
+      (Measure.measurable_restrict (hD n)).comp measurable_snd⟩
+  have hf' : Measurable (uncurry fun (p : α × Measure β) y ↦ f p.1 y) :=
+    hf.comp (by fun_prop : Measurable fun q : (α × Measure β) × β ↦ (q.1.1, q.2))
+  have hF : Measurable fun p : α × Measure β ↦
+      ∑' n, (1 + κ n p univ) * ∫⁻ y, f p.1 y ∂(κ n).normalize p :=
+    .tsum fun n ↦ (measurable_const.add ((κ n).measurable_coe .univ)).mul
+      hf'.lintegral_kernel_prod_right
+  convert hF.indicator (measurable_snd (Measure.measurableSet_setOf_forall_ne_top hS)) using 1
+  refine indicator_congr fun p hp ↦ ?_
+  have hint : ∫⁻ y, f p.1 y ∂p.2 = ∑' n, ∫⁻ y, f p.1 y ∂κ n p := by
+    rw [← setLIntegral_univ, ← hcover, ← iUnion_disjointed,
+      lintegral_iUnion hD (disjoint_disjointed S)]
+    simp only [κ, Kernel.coe_mk]
+  rw [hint]
+  refine tsum_congr fun n ↦ (κ n).lintegral_eq_mul_normalize ?_ (f p.1)
+  simpa [κ] using measure_ne_top_of_subset (disjointed_subset S n) (hp n)
 
 /-- Integrating a jointly strongly measurable function against a measurable family of measures
 with almost everywhere finite slices gives an almost everywhere strongly measurable function.
