@@ -310,7 +310,7 @@ variable {K M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 `G = Gal(M/K)`: the image of `G^v` under the quotient map `G → G ⧸ H`. -/
 def upperRamificationGroupQuotient (v : RamificationIndexDomain) :
     Subgroup ((M ≃ₐ[K] M) ⧸ H) :=
-  have : Module.Finite K M := TauCeti.finite_of_valuativeExtension K M
+  haveI : Module.Finite K M := TauCeti.finite_of_valuativeExtension K M
   (upperRamificationGroup K M v).map (QuotientGroup.mk' H)
 
 /-- For a normal subgroup `H` of `G = Gal(M/K)`, the defined quotient filtration is
