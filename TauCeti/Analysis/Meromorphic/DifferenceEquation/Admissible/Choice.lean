@@ -32,7 +32,9 @@ public section
 
 open Matrix Set TauCeti.BlockTriangularGroup
 
-namespace TauCeti
+open TauCeti
+
+namespace Units
 
 variable {K : Type*} [Field K]
 
@@ -103,4 +105,4 @@ theorem exists_isAdmissibleDirection_toSquareBlock (q : Kˣ)
   exact ⟨c, (isAdmissibleDirection_toSquareBlock_iff_range q μ _ c).mpr
     (mk_notMem_forbiddenDirections_iff.mp hx)⟩
 
-end TauCeti
+end Units
