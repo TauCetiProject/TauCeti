@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 
@@ -23,12 +24,21 @@ connected colimits, so the forgetful functor from commutative algebras preserves
 particular it preserves pushouts. It does not preserve binary coproducts: the coproduct of `A`
 and `B` in `CommAlgCat k` is `A ⊗[k] B`, not `A ⊗[ℤ] B`.
 
+Since rings under `k` have the colimits of connected diagrams created by the forgetful functor,
+the forgetful functor from commutative `k`-algebras also reflects connected colimits. Restriction
+of scalars along `k →+* K` commutes with the forgetful functors to rings, so it preserves
+connected colimits: a pushout of `K`-algebras is a pushout of the underlying `k`-algebras.
+
 ## Main declarations
 
 * `TauCeti.CommAlgCat.underForgetIsoForget₂`: the forgetful functor to rings factors through
   rings under `k`.
 * `TauCeti.CommAlgCat.preservesColimitsOfShape_forget₂_of_isConnected`: the forgetful functor to
   commutative rings preserves connected colimits.
+* `TauCeti.CommAlgCat.reflectsColimitsOfShape_forget₂_of_isConnected`: it also reflects
+  connected colimits.
+* `TauCeti.CommAlgCat.preservesColimitsOfShape_restrictScalars_of_isConnected`: restriction of
+  scalars along a ring map preserves connected colimits, in particular pushouts.
 * `TauCeti.CommAlgCat.isPushout_of_isPullback`: a pullback square in the affine site
   `(CommAlgCat k)ᵒᵖ` is a pushout square of the underlying ring maps.
 -/
@@ -61,6 +71,27 @@ instance preservesColimitsOfShape_forget₂_of_isConnected {J : Type*} [Category
     [IsConnected J] :
     PreservesColimitsOfShape J (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) :=
   preservesColimitsOfShape_of_natIso (underForgetIsoForget₂ k)
+
+/-- The forgetful functor from commutative `k`-algebras to commutative rings reflects connected
+colimits. -/
+instance reflectsColimitsOfShape_forget₂_of_isConnected {J : Type*} [Category* J]
+    [IsConnected J] :
+    ReflectsColimitsOfShape J (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) :=
+  reflectsColimitsOfShape_of_natIso (underForgetIsoForget₂ k)
+
+variable {k} in
+/-- Restriction of scalars along a ring map `k →+* K` preserves connected colimits, in particular
+pushouts: it commutes with the forgetful functors to commutative rings, which preserve and, over
+`k`, reflect connected colimits. -/
+instance preservesColimitsOfShape_restrictScalars_of_isConnected {K : Type u} [CommRing K]
+    (g : k →+* K) {J : Type*} [Category* J] [IsConnected J] :
+    PreservesColimitsOfShape J (_root_.CommAlgCat.restrictScalars.{u} g) :=
+  have : PreservesColimitsOfShape J (_root_.CommAlgCat.restrictScalars.{u} g ⋙
+      forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) := by
+    rw [_root_.CommAlgCat.restrictScalars_comp_forget₂]
+    infer_instance
+  preservesColimitsOfShape_of_reflects_of_preserves _
+    (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
 
 variable {k} in
 /-- **Pullbacks in the affine site are pushouts of rings.** A pullback square in
