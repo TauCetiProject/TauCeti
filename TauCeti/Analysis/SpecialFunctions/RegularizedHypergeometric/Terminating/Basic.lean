@@ -45,6 +45,7 @@ equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator
 
 * `List.terminatingSum_reverse_16_2_3`: DLMF 16.2.3.
 * `List.partialSum_reverse_16_2_4`: DLMF 16.2.4.
+* `List.Perm.terminatingSum_eq`: a terminating sum does not depend on the order of the parameters.
 * `List.terminatingSum_neg_natCast_cons_mul_prod`: a terminating sum with upper parameter `−n`,
   multiplied by `(b)ₙ`, as a sum without denominators.
 
@@ -205,6 +206,12 @@ theorem terminatingSum_succ (a b : List K) (n : ℕ) :
       (a.map fun x => (ascPochhammer K (n + 1)).eval x).prod /
         ((b.map fun x => (ascPochhammer K (n + 1)).eval x).prod * ((n + 1)! : K)) :=
   Finset.sum_range_succ _ _
+
+/-- A terminating sum over a field does not depend on the order of its upper parameters nor on that
+of its lower ones. -/
+theorem Perm.terminatingSum_eq {K : Type*} [Field K] {a a' b b' : List K} (ha : a.Perm a')
+    (hb : b.Perm b') (n : ℕ) : terminatingSum a b n = terminatingSum a' b' n := by
+  simp only [terminatingSum_def, (ha.map _).prod_eq, (hb.map _).prod_eq]
 
 /-- **Clearing the lower parameters** of a terminating sum with upper parameter `−n`: over a field
 of characteristic zero, if `(b)ₙ ≠ 0`, then
