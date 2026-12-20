@@ -103,7 +103,7 @@ theorem normalizedDeriv_zero_on_strips {F : ℍ → ℂ}
   change K * (ε / (K + 1)) ≤ ε
   have hK : 0 ≤ K := norm_nonneg _
   rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
-  nlinarith
+  nlinarith [hK]
 
 /-- Exponential growth on every bounded real strip is preserved by normalized differentiation. -/
 theorem normalizedDeriv_exp_on_strips {F : ℍ → ℂ}
