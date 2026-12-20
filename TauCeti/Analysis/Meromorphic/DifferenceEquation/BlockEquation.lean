@@ -11,10 +11,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.Complex.Laurent.Expansion
+public import TauCeti.Analysis.Complex.Laurent.Expansion
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.LinearAlgebra.Matrix.Resonance
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Topology.Algebra.Module.Matrix
+public import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Single-block holomorphic q-difference solver on `ℂˣ`
@@ -28,6 +29,9 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
 * `TauCeti.exists_differentiableOn_rescale_mul_sub_mul_eq`: when `‖q‖ < 1`, `A` and `B` are
   invertible, nonresonance holds, and `Y` is holomorphic on `ℂˣ`, there exists a holomorphic
   solution `X` on `ℂˣ`.
+* `TauCeti.eqOn_zero_and_coeff_eq_zero_of_differentiableOn_rescale_mul_sub_pow_mul`: for
+  contracting `q` and invertible `A, B`, the equation with positive gap `d` and a polynomial
+  right-hand side of degree less than `d` forces both the solution and the polynomial to vanish.
 
 The proof expands `Y` in a bilateral Laurent series on `ℂˣ`, represents the `k`-th Laurent
 coefficient operator `X ↦ q^k X B - A X` on `(m → n → ℂ) →L[ℂ] (m → n → ℂ)` via
@@ -133,27 +137,33 @@ private theorem hasLaurentSeries_tsum_ringInverse_blockCoeffCLM {m n : Type*} [F
           (by positivity)
       _ = M * (‖y k‖ * ‖z‖ ^ k) := by ring).hasSum
 
-private theorem hasLaurentSeries_rescale_mul_sub_mul {m n : Type*} [Fintype m] [Fintype n]
-    (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (X : ℂ → (m → n → ℂ))
-    (a : ℤ → (m → n → ℂ)) (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
+/-- Rescaling the argument multiplies the coefficient of order `n` by `q ^ n`.
+The factor `z ^ d` on the left multiplication shifts its input to order `n - d`. -/
+theorem hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft
+    {p r : Type*} [Fintype p] [Fintype r] (q : ℂˣ) (d : ℕ) (A : Matrix p p ℂ) (B : Matrix r r ℂ)
+    (Xf : ℂ → (p → r → ℂ)) (a : ℤ → (p → r → ℂ)) (hX : HasLaurentSeriesOnAnnulus Xf a 0 0 ⊤) :
     HasLaurentSeriesOnAnnulus
-      (fun z i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B - A * Matrix.of (X z)) i j)
-      (fun k ↦ blockCoeffCLM q A B k (a k)) 0 0 ⊤ := by
+      (fun z ↦ B.mulRightCLM p (Xf ((q : ℂ) * z)) - z ^ d • A.mulLeftCLM r (Xf z))
+      (fun n ↦ (q : ℂ) ^ n • B.mulRightCLM p (a n) - A.mulLeftCLM r (a (n - d))) 0 0 ⊤ := by
   refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
   have hz0 : z ≠ 0 := by simpa using hz
-  have hqz : (q : ℂ) * z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
-    simp [Units.ne_zero q, hz0]
-  have hz' : z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
-    simp [hz0]
-  have hR := (hX.hasSum hqz).map (B.mulRightCLM m) (B.mulRightCLM m).continuous
-  have hL := (hX.hasSum hz').map (A.mulLeftCLM n) (A.mulLeftCLM n).continuous
-  have hsub : B.mulRightCLM m (X ((q : ℂ) * z)) - A.mulLeftCLM n (X z) =
-      fun i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B - A * Matrix.of (X z)) i j := by
-    ext i j
-    simp
-  rw [← hsub]
-  refine (hR.sub hL).congr_fun fun k ↦ ?_
-  simp [blockCoeffCLM, mul_zpow, smul_sub, smul_smul, mul_comm ((q : ℂ) ^ k)]
+  have hR : HasSum (fun n ↦ (z - 0) ^ n • (q : ℂ) ^ n • B.mulRightCLM p (a n))
+      (B.mulRightCLM p (Xf ((q : ℂ) * z))) :=
+    ((hX.hasSum (by simp [q.ne_zero, hz0])).map (B.mulRightCLM p) (B.mulRightCLM p).continuous)
+      |>.congr_fun fun n ↦ by
+        ext i j; simp only [Function.comp_apply, sub_zero, map_smul, Pi.smul_apply, smul_eq_mul,
+          mul_zpow]; ring
+  have hL : HasSum (fun n ↦ (z - 0) ^ n • A.mulLeftCLM r (a (n - d)))
+      (z ^ d • A.mulLeftCLM r (Xf z)) :=
+    ((Equiv.subRight (d : ℤ)).hasSum_iff.mpr
+      (((hX.hasSum (by simp [hz0])).map (A.mulLeftCLM r) (A.mulLeftCLM r).continuous).const_smul
+        (z ^ d))).congr_fun fun n ↦ by
+      ext i j; simp only [Function.comp_apply, Equiv.subRight_apply, sub_zero, map_smul,
+        Pi.smul_apply, smul_eq_mul]
+      have hpow : z ^ d * z ^ (n - (d : ℤ)) = z ^ n := by
+        rw [← zpow_natCast, ← zpow_add₀ hz0, show (d : ℤ) + (n - d) = n by ring]
+      linear_combination -(A.mulLeftCLM r (a (n - d)) i j) * hpow
+  exact (hR.sub hL).congr_fun fun _ ↦ by simp [smul_sub]
 
 private theorem bijective_blockCoeffCLM {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (k : ℤ)
@@ -188,7 +198,14 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
   have hZ_diff : DifferentiableOn ℂ Z {0}ᶜ :=
     differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ (hX₁ a b).sub (hX₂ a b)
   have hZ := hZ_diff.hasLaurentSeriesOnAnnulus_compl_singleton (ρ := 1) zero_lt_one
-  have hL := hasLaurentSeries_rescale_mul_sub_mul q A B Z (circleLaurentCoeff Z 0 1) hZ
+  have hL : HasLaurentSeriesOnAnnulus
+      (fun z i j ↦ (Matrix.of (Z ((q : ℂ) * z)) * B - A * Matrix.of (Z z)) i j)
+      (fun k ↦ blockCoeffCLM q A B k (circleLaurentCoeff Z 0 1 k)) 0 0 ⊤ := by
+    have h := hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft q 0 A B Z _ hZ
+    simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero] at h
+    refine h.congr fun z _ ↦ ?_
+    ext i j
+    simp
   have hzero : HasLaurentSeriesOnAnnulus (fun _ ↦ (0 : m → n → ℂ)) (fun _ ↦ 0) 0 0 ⊤ :=
     hasLaurentSeriesOnAnnulus_of_hasSum fun _ _ ↦ by simp
   have hL0 : HasLaurentSeriesOnAnnulus
@@ -202,13 +219,12 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
     simpa [sub_sub_sub_comm] using heq.symm
   have hcoeff := hL.coeff_unique hL0
   intro z hz
-  have hsum := hZ.hasSum (by simpa using hz)
   have hcoeff0 (k : ℤ) : circleLaurentCoeff Z 0 1 k = 0 := by
     have hop : blockCoeffCLM q A B k (circleLaurentCoeff Z 0 1 k) = 0 := congrFun hcoeff k
     have hbij := bijective_blockCoeffCLM q A B k fun α hα β hβ ↦ hspec α hα β hβ k
     exact hbij.1 (hop.trans (map_zero _).symm)
-  simp_rw [hcoeff0, smul_zero] at hsum
-  exact sub_eq_zero.mp (Matrix.ext fun i j ↦ (congr_fun₂ (hsum.unique hasSum_zero).symm i j).symm)
+  exact sub_eq_zero.mp (Matrix.ext fun i j ↦
+    congr_fun₂ (hZ.eqOn_zero hcoeff0 (by simpa using hz)) i j)
 
 /-- Existence of a holomorphic solution on `ℂˣ` to `X(q * z) * B - A * X(z) = Y(z)` when
 `‖q‖ < 1`, `A` and `B` are invertible, nonresonance holds, and `Y` is holomorphic on `ℂˣ`. -/
@@ -233,15 +249,91 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
     simpa only [eball_top, closedBall_zero, ← compl_eq_univ_sdiff] using hXL.differentiableOn
   refine ⟨fun z ↦ Matrix.of (X z),
     fun a b ↦ differentiableOn_pi.mp (differentiableOn_pi.mp hXL_diff a) b, fun z hz ↦ ?_⟩
-  have hL := hasLaurentSeries_rescale_mul_sub_mul q A B X x hXL
+  have hL := hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft q 0 A B X x hXL
+  simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero] at hL
   have hop_eq (k : ℤ) : blockCoeffCLM q A B k (x k) = y k := by
     have hbij := bijective_blockCoeffCLM q A B k fun α hα β hβ ↦ hspec α hα β hβ k
     exact DFunLike.congr_fun
       (Ring.mul_inverse_cancel _ (ContinuousLinearMap.isUnit_iff_bijective.mpr hbij)) (y k)
   have h1 := hL.hasSum (by simpa using hz)
   have h2 := hYL.hasSum (by simpa using hz)
+  change HasSum (fun k ↦ (z - 0) ^ k • blockCoeffCLM q A B k (x k)) _ at h1
   simp only [hop_eq] at h1
   ext i j
-  exact congr_fun₂ (h1.unique h2) i j
+  simpa [Yf] using congr_fun₂ (h1.unique h2) i j
+
+/-! ### Positive-gap inhomogeneous Laurent rigidity -/
+
+private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
+    [DecidableEq p] [DecidableEq r] {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {d : ℕ} (hd : 0 < d)
+    {A : Matrix p p ℂ} (hA : IsUnit A) {B : Matrix r r ℂ} (hB : IsUnit B)
+    {a : ℤ → (p → r → ℂ)} (hsum : Summable fun k : ℤ ↦ ‖a k‖)
+    (hrec : ∀ n : ℤ, ¬ (0 ≤ n ∧ n < (d : ℤ)) →
+      (q : ℂ) ^ n • B.mulRightCLM p (a n) = A.mulLeftCLM r (a (n - d))) : ∀ n, a n = 0 := by
+  let uL := (Matrix.isUnit_mulLeftCLM hA r).unit
+  let invL : (p → r → ℂ) →L[ℂ] (p → r → ℂ) := ↑uL⁻¹
+  let uR := (Matrix.isUnit_mulRightCLM hB p).unit
+  let invR : (p → r → ℂ) →L[ℂ] (p → r → ℂ) := ↑uR⁻¹
+  have hinvL (v) : invL (A.mulLeftCLM r v) = v := congrArg (fun T : _ →L[ℂ] _ ↦ T v) uL.inv_mul
+  have hinvR (v) : invR (B.mulRightCLM p v) = v := congrArg (fun T : _ →L[ℂ] _ ↦ T v) uR.inv_mul
+  have hbd (c : ℝ) (hc : 0 ≤ c) (T₁ T₂ : (p → r → ℂ) →L[ℂ] (p → r → ℂ)) v :
+      c * ‖T₁ (T₂ v)‖ ≤ (c * (‖T₁‖ * ‖T₂‖)) * ‖v‖ := by
+    have h1 := (T₁.le_opNorm (T₂ v)).trans
+      (mul_le_mul_of_nonneg_left (T₂.le_opNorm v) (norm_nonneg _))
+    linarith [mul_le_mul_of_nonneg_left h1 hc]
+  have hpos := eq_zero_of_contracting_step hsum (norm_nonneg _) hq hd (by omega : (d : ℤ) ≠ 0)
+    (f := fun k : ℕ ↦ (k : ℤ)) (fun k ↦ by push_cast; ring)
+    (C := ‖(q : ℂ)‖ ^ d * (‖invL‖ * ‖B.mulRightCLM p‖)) fun k ↦ by
+      have he := congrArg invL (hrec ((k : ℤ) + d) (by omega))
+      simp only [add_sub_cancel_right, map_smul, hinvL] at he
+      rw [← he, norm_smul, norm_zpow, ← Nat.cast_add, zpow_natCast]
+      simpa only [pow_add, mul_assoc] using
+        hbd (‖(q : ℂ)‖ ^ (k + d)) (by positivity) invL (B.mulRightCLM p) _
+  have hneg := eq_zero_of_contracting_step hsum (norm_nonneg _) hq hd (by omega : -(d : ℤ) ≠ 0)
+    (f := fun k : ℕ ↦ -((k : ℤ) + 1)) (fun k ↦ by push_cast; ring)
+    (C := ‖(q : ℂ)‖ * (‖invR‖ * ‖A.mulLeftCLM r‖)) fun k ↦ by
+      have he := congrArg (fun v ↦ (q : ℂ) ^ ((k : ℤ) + 1) • invR v)
+        (hrec (-((k : ℤ) + 1)) (by omega))
+      simp only [map_smul, smul_smul, ← zpow_add₀ q.ne_zero, add_neg_cancel, zpow_zero,
+        one_smul, hinvR] at he
+      rw [show -((k : ℤ) + 1) - (d : ℤ) = -(((k + d : ℕ) : ℤ) + 1) by push_cast; ring] at he
+      rw [he, norm_smul, norm_zpow, ← Nat.cast_add_one, zpow_natCast]
+      simpa only [pow_succ, mul_assoc] using
+        hbd (‖(q : ℂ)‖ ^ (k + 1)) (by positivity) invR (A.mulLeftCLM r) _
+  intro n; rcases le_or_gt 0 n with h0 | h0
+  · simpa only [Int.toNat_of_nonneg h0] using hpos n.toNat
+  · rw [show n = -((((-n - 1).toNat : ℕ) : ℤ) + 1) by omega]; exact hneg (-n - 1).toNat
+
+/-- For contracting `q`, `d > 0`, and invertible `A, B`, the only holomorphic solution `X` on `ℂˣ`
+to `X (q * z) * B - z ^ d • (A * X z) = ∑ k : Fin d, z ^ k • y k` is `X = 0` and `y = 0`. -/
+theorem eqOn_zero_and_coeff_eq_zero_of_differentiableOn_rescale_mul_sub_pow_mul
+    {p r : Type*} [Fintype p] [Fintype r] [DecidableEq p] [DecidableEq r]
+    {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {d : ℕ} (hd : 0 < d)
+    {A : Matrix p p ℂ} (hA : IsUnit A) {B : Matrix r r ℂ} (hB : IsUnit B)
+    {X : ℂ → Matrix p r ℂ} (hX : ∀ i j, DifferentiableOn ℂ (fun z ↦ X z i j) {0}ᶜ)
+    {y : Fin d → Matrix p r ℂ}
+    (heq : ∀ z : ℂ, z ≠ 0 →
+      X ((q : ℂ) * z) * B - z ^ d • (A * X z) = ∑ k : Fin d, z ^ (k : ℕ) • y k) :
+    Set.EqOn X 0 {0}ᶜ ∧ ∀ k : Fin d, y k = 0 := by
+  let Xf : ℂ → (p → r → ℂ) := fun z i j ↦ X z i j; let yf k i j := y k i j
+  have hXL := (differentiableOn_pi.mpr fun i ↦ differentiableOn_pi.mpr fun j ↦ hX i j)
+    |>.hasLaurentSeriesOnAnnulus_compl_singleton (ρ := 1) zero_lt_one
+  let a := circleLaurentCoeff Xf 0 1
+  have hsum : Summable fun k : ℤ ↦ ‖a k‖ := by
+    simpa only [_root_.one_zpow, mul_one] using
+      hXL.summable_norm_mul_zpow (ρ := 1) zero_lt_one (by simp)
+  have hcoeff := (hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft q d A B Xf a hXL).coeff_unique
+    ((hasLaurentSeries_fin_sum_pow_smul yf).congr fun z hz ↦ Matrix.ext fun i j ↦ by
+      have hij := congrArg (fun M : Matrix p r ℂ ↦ M i j) (heq z (by simpa using hz))
+      have hXeq (w : ℂ) : Matrix.of (Xf w) = X w := Matrix.ext fun _ _ ↦ rfl
+      simpa [yf, hXeq, Matrix.sum_apply, Finset.sum_apply] using hij.symm)
+  have ha_zero := coeff_eq_zero_of_recurrence hq hd hA hB hsum fun n hnot ↦
+    sub_eq_zero.mp <| by simpa only [hnot, ↓reduceDIte] using congrFun hcoeff n
+  refine ⟨fun z hz ↦ Matrix.ext fun i j ↦
+    congr_fun₂ (hXL.eqOn_zero ha_zero (by simpa using hz)) i j, fun k ↦ ?_⟩
+  have hk : 0 ≤ (k : ℤ) ∧ (k : ℤ) < (d : ℤ) := ⟨Int.natCast_nonneg _, by exact_mod_cast k.isLt⟩
+  have hc := congrFun hcoeff (k : ℤ)
+  simp only [ha_zero, map_zero, smul_zero, sub_self, hk] at hc
+  exact Matrix.ext fun i j ↦ congr_fun₂ hc.symm i j
 
 end TauCeti

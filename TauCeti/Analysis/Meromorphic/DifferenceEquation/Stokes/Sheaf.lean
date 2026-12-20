@@ -290,6 +290,28 @@ def stokesSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
 @[simp] theorem stokesSheaf_obj (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
     (stokesSheaf q μ B).obj = stokesPresheaf q μ B := (rfl)
 
+/-- Multiplicative equivalence identifying sections of `stokesSheaf q μ B` with
+`StokesSection μ B U.unop` without unfolding `stokesSheaf`. -/
+def stokesSheafObjMulEquiv (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
+    (stokesSheaf q μ B).obj.obj U ≃* StokesSection μ B U.unop :=
+  (eqToIso <| (congrArg (fun F ↦ F.obj U) (stokesSheaf_obj q μ B)).trans
+    (stokesPresheaf_obj q μ B U)).groupIsoToMulEquiv
+
+private lemma stokesSheafObjMulEquiv_map_aux {q : ℂˣ} {μ : ι → α} {B : ℂ → Matrix ι ι ℂ}
+    (P : TopCat.Presheaf GrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))
+    (hP : P = stokesPresheaf q μ B) {U V} (h : U ⟶ V) (S : P.obj U) :
+    (eqToIso <| (congrArg (·.obj V) hP).trans (stokesPresheaf_obj q μ B V)).groupIsoToMulEquiv
+        (P.map h S) = StokesSection.restrict h.unop.le
+      ((eqToIso <| (congrArg (·.obj U) hP).trans (stokesPresheaf_obj q μ B U)).groupIsoToMulEquiv
+        S) := by subst hP; exact stokesPresheaf_map_apply q μ B h S
+/-- Restricting sheaf sections corresponds to restricting their Stokes sections. -/
+@[simp] theorem stokesSheafObjMulEquiv_map (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
+    {U V} (h : U ⟶ V) (S : (stokesSheaf q μ B).obj.obj U) :
+    stokesSheafObjMulEquiv q μ B V ((stokesSheaf q μ B).obj.map h S) =
+      StokesSection.restrict h.unop.le (stokesSheafObjMulEquiv q μ B U S) :=
+  stokesSheafObjMulEquiv_map_aux (stokesSheaf q μ B).obj (stokesSheaf_obj q μ B) h S
+
 end OrderedSlopes
 
 /-- Complement of the forbidden class `[-c]` in the multiplicative quotient. -/

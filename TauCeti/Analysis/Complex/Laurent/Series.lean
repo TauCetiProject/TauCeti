@@ -112,6 +112,35 @@ theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c :
   r_lt := by simp
   hasSum {w} hw := h w (by simpa using hw.2)
 
+/-- If all Laurent coefficients vanish, then the function vanishes on the annulus. -/
+theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (ha : ∀ n, a n = 0) :
+    Set.EqOn f 0 (eball c R \ closedBall c r) := by
+  intro z hz
+  have hs : HasSum (fun _ : ℤ ↦ (0 : E)) (f z) := by
+    simpa only [ha, smul_zero] using h.hasSum hz
+  exact hs.unique hasSum_zero
+
+/-- A polynomial has a Laurent expansion with zero coefficients outside its degree range. -/
+lemma hasLaurentSeries_fin_sum_pow_smul {d : ℕ} (y : Fin d → E) :
+    HasLaurentSeriesOnAnnulus (fun z : ℂ ↦ ∑ k : Fin d, z ^ (k : ℕ) • y k)
+      (fun n : ℤ ↦ if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0) 0 0 ⊤ := by
+  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z _ ↦ ?_
+  let f n := (z - 0) ^ n • (if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0)
+  have hsum : HasSum f (∑ n ∈ Finset.univ.image (fun k : Fin d ↦ (k : ℤ)), f n) :=
+    hasSum_sum_of_ne_finset_zero fun n hn ↦ by
+      by_cases h : 0 ≤ n ∧ n < (d : ℤ)
+      · exact absurd (Finset.mem_image.mpr ⟨⟨n.toNat, by omega⟩, Finset.mem_univ _,
+          Int.toNat_of_nonneg h.1⟩) hn
+      · simp [f, h]
+  have heq : ∑ n ∈ Finset.univ.image (fun k : Fin d ↦ (k : ℤ)), f n =
+      ∑ k : Fin d, z ^ (k : ℕ) • y k := by
+    rw [Finset.sum_image (fun _ _ _ _ hij ↦ Fin.ext (by exact_mod_cast hij))]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hk : 0 ≤ (k : ℤ) ∧ (k : ℤ) < (d : ℤ) := ⟨Int.natCast_nonneg _, by exact_mod_cast k.isLt⟩
+    simp [f, hk, zpow_natCast]
+  rwa [heq] at hsum
+
 /-- A formal power series expansion on `Metric.eball c R` restricts to a Laurent series expansion on
 the punctured disk `Metric.eball c R \ Metric.closedBall c 0` whose negative-degree coefficients
 vanish and whose nonnegative-degree coefficients are `p.coeff n`. -/
