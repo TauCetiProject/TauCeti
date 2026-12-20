@@ -9,13 +9,15 @@ public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 import Mathlib.RingTheory.Extension.Presentation.Core
-import Mathlib.RingTheory.RegularLocalRing.Polynomial
+import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.CohenMacaulay.RegularSequence
-import TauCeti.RingTheory.CohenMacaulay.Ring
+import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Flat.QuotSMulTop
 import TauCeti.RingTheory.KrullDimension.Fiber
-import TauCeti.RingTheory.KrullDimension.Presentation
+import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 /-!
 # Flatness from the number of equations and the dimension of the fibres
@@ -53,87 +55,9 @@ public section
 
 open IsLocalRing RingTheory.Sequence TensorProduct
 
-/-- The dimension of `S ⧸ I` modulo the kernel of a surjection `f : S → B` is the dimension of
-`B ⧸ f(I) B`. -/
-private theorem Ideal.ringKrullDim_quotient_quotient_map_ker {S B : Type*} [CommRing S]
-    [CommRing B] {f : S →+* B} (hf : Function.Surjective f) (I : Ideal S) :
-    ringKrullDim ((S ⧸ I) ⧸ (RingHom.ker f).map (Ideal.Quotient.mk I)) =
-      ringKrullDim (B ⧸ I.map f) :=
-  (DoubleQuot.quotQuotEquivComm I (RingHom.ker f)).ringKrullDim.trans
-    (Ideal.quotientEquiv _ _ (RingHom.quotientKerEquivOfSurjective hf) (by
-      rw [Ideal.map_map]
-      rfl)).ringKrullDim
-
-/-- A ring isomorphic to a Cohen–Macaulay local ring `A` is a Cohen–Macaulay local ring of the same
-dimension. -/
-private theorem RingEquiv.isCohenMacaulay_self_and_ringKrullDim_eq {A B : Type*} [CommRing A]
-    [CommRing B] (e : A ≃+* B) [IsLocalRing A] [TauCeti.Ring.IsCohenMacaulay A] :
-    ∃ _ : IsLocalRing B, Module.IsCohenMacaulay B B ∧
-      _root_.ringKrullDim B = _root_.ringKrullDim A := by
-  have h : IsLocalRing B := e.isLocalRing
-  have := e.isCohenMacaulay
-  exact ⟨h, TauCeti.Ring.isCohenMacaulay_iff_of_isLocalRing.1 inferInstance, e.ringKrullDim.symm⟩
-
-/-- Let `Q` be a prime of `R[xᵢ]` over `p` that is a closed point of its fibre. Then the closed
-fibre of the local ring at `Q` is Cohen–Macaulay, and its dimension is the number of variables. -/
-private theorem MvPolynomial.isCohenMacaulay_localization_quotient_map {R ι : Type*} [CommRing R]
-    [Finite ι] (p : Ideal R) [p.IsPrime] (Q' : Ideal (p.Fiber (MvPolynomial ι R))) [Q'.IsMaximal]
-    (Q : Ideal (MvPolynomial ι R)) [Q.IsPrime]
-    (hQ : Q'.comap (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight :
-      MvPolynomial ι R →ₐ[R] p.Fiber (MvPolynomial ι R))) = Q) :
-    ∃ _ : IsLocalRing (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q))),
-      Module.IsCohenMacaulay
-        (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q)))
-        (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q))) ∧
-      ringKrullDim (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q))) =
-        Nat.card ι := by
-  subst hQ
-  -- The fibre is a polynomial ring over the residue field.
-  let e := (algebraTensorAlgEquiv (σ := ι) R p.ResidueField).toRingEquiv
-  have : TauCeti.Ring.IsCohenMacaulay (p.Fiber (MvPolynomial ι R)) :=
-    have : IsRegularRing (MvPolynomial ι p.ResidueField) := inferInstance
-    e.isCohenMacaulay_iff.2 .of_isRegularRing
-  have hdim : ringKrullDim (Localization.AtPrime Q') = Nat.card ι := by
-    refine (IsLocalization.AtPrime.ringKrullDim_eq_height Q' (Localization.AtPrime Q')).trans ?_
-    rw [← e.symm.height_comap Q']
-    have := Ideal.comap_isMaximal_of_equiv e.symm (p := Q')
-    exact congrArg _ (height_eq_natCard_of_isMaximal _)
-  let := Localization.AtPrime.algebraOfLiesOver p (Q'.comap (RingHomClass.toRingHom
-    (Algebra.TensorProduct.includeRight : MvPolynomial ι R →ₐ[R] p.Fiber (MvPolynomial ι R))))
-  obtain ⟨h, hCM, hd⟩ := RingEquiv.isCohenMacaulay_self_and_ringKrullDim_eq
-    (A := Localization.AtPrime Q') (Ideal.Fiber.localizationAlgEquivQuotient p Q').toRingEquiv
-  exact ⟨h, hCM, hd.trans hdim⟩
-
 namespace Algebra.Presentation
 
 variable {n : ℕ} {R A ι σ : Type*} [CommRing R] [CommRing A] [Algebra R A]
-
-/-- The local ring of `A` at `m` is the quotient of the local ring of the polynomial ring at the
-preimage of `m` by the relations. -/
-private theorem exists_localization_surjective [Fintype σ] (P : Presentation R A ι σ) (m : Ideal A)
-    [m.IsPrime] : ∃ φ : Localization.AtPrime (m.under P.Ring) →ₐ[R] Localization.AtPrime m,
-      Function.Surjective φ ∧ RingHom.ker (φ : _ →+* Localization.AtPrime m) = Ideal.ofList
-        (Finset.univ.toList.map (algebraMap P.Ring (Localization.AtPrime (m.under P.Ring)) ∘
-          P.relation)) := by
-  let Q := m.under P.Ring
-  have : IsLocalization (Q.primeCompl.map (algebraMap P.Ring A)) (Localization.AtPrime m) := by
-    rw [Ideal.map_primeCompl_comap_of_surjective _ P.algebraMap_surjective m]
-    infer_instance
-  let φ : Localization.AtPrime Q →+* Localization.AtPrime m :=
-    IsLocalization.map _ (algebraMap P.Ring A) Q.primeCompl.le_comap_map
-  have hφ (r : R) : φ (algebraMap R _ r) = algebraMap R _ r := by
-    rw [IsScalarTower.algebraMap_apply R P.Ring (Localization.AtPrime Q), IsLocalization.map_eq,
-      ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-  refine ⟨{ φ with commutes' := hφ },
-    IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective, ?_⟩
-  have hrel : RingHom.ker (algebraMap P.Ring A) = Ideal.span (Set.range P.relation) :=
-    P.span_range_relation_eq_ker.symm
-  refine (IsLocalization.ker_map (S := Localization.AtPrime Q) (Localization.AtPrime m)
-    (algebraMap P.Ring A) rfl).trans ?_
-  rw [hrel, Ideal.map_span]
-  congr 1
-  ext x
-  simp [Q]
 
 variable [Finite ι] [Finite σ] [IsNoetherianRing R]
 
@@ -142,11 +66,11 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
     (hP : Nat.card ι = n + Nat.card σ) (p : Ideal R) [p.IsPrime]
     (hfib : ringKrullDim (p.Fiber A) ≤ n) (M : Ideal (p.Fiber A)) [M.IsMaximal] (m : Ideal A)
     [m.IsPrime] [m.LiesOver p]
-    (hM : M.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A).toRingHom = m) :
+    (hM : M.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A) = m) :
     Module.Flat R (Localization.AtPrime m) := by
   have : Fintype σ := Fintype.ofFinite σ
   let Q := m.under P.Ring
-  have : Q.LiesOver p := ⟨by rw [Ideal.under_under, ← Ideal.over_def m p]⟩
+  have : Q.LiesOver p := Ideal.under_liesOver_of_liesOver P.Ring m p
   let S := Localization.AtPrime Q
   let T := Localization.AtPrime p
   let : Algebra T S := Localization.AtPrime.algebraOfLiesOver p Q
@@ -168,8 +92,14 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
       simp only [Q, ← hM, Ideal.under_def, Ideal.mem_comap]
       exact iff_of_eq (congrArg (· ∈ M) (Algebra.TensorProduct.map_tmul ..))
   -- The relations lower this dimension by their number, so they are a regular sequence on `S ⧸ I`.
-  obtain ⟨φ, hφ, hker⟩ := P.exists_localization_surjective m
-  set rs : List S := Finset.univ.toList.map (algebraMap P.Ring S ∘ P.relation)
+  let φ : S →ₐ[R] Localization.AtPrime m :=
+    Localization.localAlgHom Q m (IsScalarTower.toAlgHom R P.Ring A) rfl
+  have hφ : Function.Surjective φ := P.localAlgHom_surjective m
+  let rs : List S := Finset.univ.toList.map (algebraMap P.Ring S ∘ P.relation)
+  have hker : RingHom.ker (φ : S →+* Localization.AtPrime m) = Ideal.ofList rs := by
+    refine (P.ker_localAlgHom m).trans (congrArg Ideal.span ?_)
+    ext x
+    simp [rs, S, Q]
   have hmem : ∀ r ∈ rs.map (algebraMap S (S ⧸ I)), r ∈ maximalIdeal (S ⧸ I) := by
     intro r hr
     obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hr
@@ -208,16 +138,13 @@ private theorem flat_localization_atPrime_of_isNoetherianRing (P : Presentation 
     (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) : Module.Flat R (Localization.AtPrime q) := by
   let p := q.under R
   obtain ⟨Q, _, hQ⟩ : ∃ Q : Ideal (p.Fiber A), Q.IsPrime ∧
-      Q.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A).toRingHom = q :=
-    ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R A p) ⟨q, ‹_›, ⟨rfl⟩⟩).isPrime,
-      (PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply p _).symm.trans
-        (congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R A p).symm_apply_apply _))⟩
+      Q.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A) = q :=
+    ⟨_, (PrimeSpectrum.primesOverOrderIsoFiber R A p (Ideal.primesOver.mk p q)).isPrime,
+      p.comap_includeRight_primesOverOrderIsoFiber_apply (Ideal.primesOver.mk p q)⟩
   -- A closed point `M` of the fibre in the closure of `q` is sufficient.
   obtain ⟨M, _, hM⟩ := Ideal.exists_le_maximal Q (Ideal.IsPrime.ne_top inferInstance)
-  let m := M.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A).toRingHom
-  have : m.LiesOver p := ⟨(Ideal.over_def M p).trans <| by
-    rw [Ideal.under_def, Ideal.under_def, Ideal.comap_comap]
-    exact congrArg M.comap (Algebra.TensorProduct.includeRight.comp_algebraMap).symm⟩
+  let m : Ideal A := M.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A)
+  have : m.LiesOver p := Ideal.comap_liesOver M p _
   have := P.flat_localization_atPrime_of_isMaximal hP p hfib M m rfl
   exact .localization_atPrime_of_le (hQ ▸ Ideal.comap_mono hM)
 
@@ -239,10 +166,7 @@ private theorem flat_localization_atPrime_of_algEquiv {B : Type*} [CommRing B] [
     exact (RingEquiv.ringKrullDim (Algebra.TensorProduct.congr
       (.refl : (q.under R).ResidueField ≃ₐ[R] _) e).toRingEquiv).trans_le hfib
   have : Module.Flat R (Localization.AtPrime q') := h q' (hdim _ hq)
-  have he : q'.primeCompl.map e = q.primeCompl :=
-    Ideal.map_primeCompl_comap_of_surjective e.toAlgHom.toRingHom e.surjective q
-  exact .of_linearEquiv (IsLocalization.algEquivOfAlgEquiv (Localization.AtPrime q')
-    (Localization.AtPrime q) e he).symm.toLinearEquiv
+  exact .of_linearEquiv (Localization.localAlgEquiv q' q e rfl).symm.toLinearEquiv
 
 omit [IsNoetherianRing R] in
 /-- **Flatness at a prime from the dimension of the fibre.** Let `A` be presented over a commutative

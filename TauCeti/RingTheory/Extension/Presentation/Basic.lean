@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.Algebra.Algebra.Hom
+import Mathlib.RingTheory.Localization.Algebra
+import Mathlib.RingTheory.SurjectiveOnStalks
 
 /-!
 # Algebra homomorphisms out of a presented algebra
@@ -36,6 +39,9 @@ by its values on the generators (`Algebra.Generators.algHom_ext`, in
   `R[ι] → S` is the kernel of the corresponding map `B[ι] → B ⊗[R] S`.
 * `Algebra.Presentation.ker_baseChange_eq_map`: the kernel of the base change of a presentation is
   the extension of its kernel.
+* `Algebra.Presentation.localAlgHom_surjective` and `Algebra.Presentation.ker_localAlgHom`: the
+  local ring of `S` at a prime is the quotient of a local ring of the polynomial ring by the
+  relations.
 -/
 
 public section
@@ -165,6 +171,31 @@ theorem ker_baseChange_eq_map (K : Type*) [CommRing K] [Algebra R K] :
     (P.span_range_relation_eq_ker_baseChange K).symm
 
 end BaseChange
+
+section Localization
+
+/-- The local ring of `S` at a prime `m` is a quotient of the local ring of the polynomial ring of
+the presentation at the preimage of `m`. -/
+theorem localAlgHom_surjective (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
+    Function.Surjective (Localization.localAlgHom (m.under P.Ring) m
+      (IsScalarTower.toAlgHom R P.Ring S) rfl) :=
+  RingHom.surjectiveOnStalks_of_surjective P.algebraMap_surjective m inferInstance
+
+/-- The local ring of `S` at a prime `m` is cut out in the local ring of the polynomial ring of the
+presentation by the images of the relations. -/
+theorem ker_localAlgHom (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
+    RingHom.ker (Localization.localAlgHom (m.under P.Ring) m (IsScalarTower.toAlgHom R P.Ring S)
+      rfl : Localization.AtPrime (m.under P.Ring) →+* Localization.AtPrime m) =
+      Ideal.span (Set.range
+        (algebraMap P.Ring (Localization.AtPrime (m.under P.Ring)) ∘ P.relation)) := by
+  have hT : (m.under P.Ring).primeCompl.map (algebraMap P.Ring S) = m.primeCompl :=
+    Ideal.map_primeCompl_comap_of_surjective _ P.algebraMap_surjective m
+  refine (IsLocalization.ker_map (S := Localization.AtPrime (m.under P.Ring))
+    (Localization.AtPrime m) (algebraMap P.Ring S) hT).trans ?_
+  rw [Set.range_comp, ← Ideal.map_span, P.span_range_relation_eq_ker]
+  rfl
+
+end Localization
 
 end Presentation
 
