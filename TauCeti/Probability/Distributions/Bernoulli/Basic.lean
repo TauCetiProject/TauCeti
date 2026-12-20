@@ -13,6 +13,8 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
 
+import TauCeti.Topology.UnitInterval.Half
+
 /-!
 # Elementary theory of the Bernoulli distribution
 
@@ -26,6 +28,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
+* `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
+  `1 / 2`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
@@ -116,6 +120,12 @@ theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace �
   · rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton y)
       (by simpa [eq_comm] using h) rfl]
     simpa [← NNReal.coe_eq_zero, sub_eq_zero] using hp.ne'
+
+/-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
+@[simp]
+theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
+    bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
+  cases b <;> simp
 
 /-- The probability-generating function of a Bernoulli distribution. -/
 @[simp]
