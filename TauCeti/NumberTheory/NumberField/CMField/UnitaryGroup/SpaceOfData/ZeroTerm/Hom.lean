@@ -43,6 +43,8 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.homSlice_zero`: the matrix slice at `0` is the zero term of the
+  induced splitting.
 * `TauCeti.IsotropicSplitting.homSlice_eq_slice_adelicMulVec`: the matrix slice at `X` is the
   slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
   induced splitting of a base-adapted `D` is adapted.
@@ -91,7 +93,10 @@ descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be 
 functional; here `θ` is any lattice invariant form, and the measures are those of
 `TauCeti.IsotropicSplitting.zeroTerm`. The source integrates against the Haar measure for which
 `E^{n′ × p}` has covolume one; here `ν` is any Haar measure and its covolume `ν(𝓕)` appears as a
-factor.
+factor. `homSlice_zero` is adapted from `New.SiegelWeil.homSlice_zero` in
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -134,6 +139,12 @@ theorem homSlice_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸�
     D.homSlice T W μ θ θ₀ X = (D.homSource T).slice W μ θ θ₀ (adelicUncurry E n' p
       ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2)) :=
   (rfl)
+
+/-- The matrix slice at the zero matrix is the zero term of the induced splitting. -/
+@[simp]
+theorem homSlice_zero : D.homSlice T W μ θ θ₀ 0 = (D.homSource T).zeroTerm W μ θ θ₀ := by
+  rw [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.mul_zero,
+    Prod.mk_zero_zero, map_zero, slice_zero]
 
 /-- **The matrix slice is the slice at the scaled vector**: `f[X]` is the slice of the induced
 splitting at `t^{−*} X`, for the scaling `t = (x_T*)⁻¹ ⊗ 1`
