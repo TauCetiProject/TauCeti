@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 /-!
@@ -84,15 +84,7 @@ theorem extendScalarsRep_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)
             ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv x))) i =
       g • ((b.baseChange L).repr x i) := by
   rw [extendScalarsRep_apply, ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply]
-  have hact : g • x =
-      TensorProduct.map (Representation.ofDistribMulAction K G L g) LinearMap.id x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [smul_add, map_add, hx, hy]
-    | tmul a m =>
-      rw [TensorProduct.smul_tmul', TensorProduct.map_tmul,
-        Representation.ofDistribMulAction_apply_apply, LinearMap.id_apply]
-  rw [hact]
-  exact (b.map_baseChange_repr (Representation.ofDistribMulAction K G L g) x i).symm
+  exact TauCeti.GaloisDescent.baseChange_repr_smul b g x i
 
 /-- The fixed vectors of the coefficient action on a free module with invariant scalars are the
 original vectors tensored with one. -/
@@ -102,25 +94,21 @@ theorem extendScalarsRep_fixed_iff {K L : Type u} [CommRing K] [CommRing L] [Alg
     (N : ModuleCat.{u} K) [Module.Free K N] (x : (extendScalars (algebraMap K L)).obj N) :
     (∀ g : G, extendScalarsRep (L := L) G N g x = x) ↔
       ∃ m : N, (1 : L) ⊗ₜ[K,algebraMap K L] m = x := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  rw [← show (∃ m : N, 1 ⊗ₜ[K] m = e.hom x) ↔
+      ∃ m : N, (1 : L) ⊗ₜ[K,algebraMap K L] m = x from by
+    apply exists_congr
+    intro m
+    rw [← ModuleCat.extendScalarsAlgebraMapIso_hom_tmul]
+    exact e.toLinearEquiv.injective.eq_iff]
+  rw [← TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G]
+  apply forall_congr'
+  intro g
+  rw [extendScalarsRep_apply]
   constructor
   · intro hx
-    classical
-    let b := Module.Free.chooseBasis K N
-    let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
-    let y : L ⊗[K] N := e.hom x
-    have hinv (i : _) (g : G) : g • ((b.baseChange L).repr y i) = (b.baseChange L).repr y i := by
-      have h1 := ModuleCat.extendScalarsRep_baseChange_repr G N b g y i
-      have h2 : e.inv y = x := ModuleCat.inv_hom_apply e x
-      have h3 : ModuleCat.extendScalarsRep (L := L) G N g x = x := hx g
-      rw [h2, h3] at h1
-      exact h1.symm
-    obtain ⟨m, hm⟩ := b.exists_one_tmul_eq_of_baseChange_repr_mem_range y
-      (fun i ↦ Algebra.IsInvariant.isInvariant (A := K) (G := G) _ (hinv i))
-    refine ⟨m, ?_⟩
-    rw [← ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, hm]
-    exact ModuleCat.inv_hom_apply e x
-  · rintro ⟨m, rfl⟩ g
-    -- The substitution exposes the tensor product beneath the restricted carrier.
-    erw [extendScalarsRep_tmul G N g (1 : L) m, smul_one]
+    exact (ModuleCat.hom_inv_apply e _).symm.trans (congrArg e.hom hx)
+  · intro hx
+    exact (congrArg e.inv hx).trans (ModuleCat.inv_hom_apply e x)
 
 end ModuleCat

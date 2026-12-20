@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RepresentationTheory.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -91,6 +92,43 @@ end TauCeti.ScalarAut
 
 namespace TauCeti.GaloisDescent
 
+section Invariants
+
+variable {k L A : Type*} [CommRing k] [CommRing L] [Algebra k L] [AddCommGroup A] [Module k A]
+  {G : Type*} [Monoid G] [MulSemiringAction G L] [SMulCommClass G k L]
+
+local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
+
+/-- Acting on the coefficient of a tensor acts coordinatewise in every base-changed basis. -/
+theorem baseChange_repr_smul {ι : Type*} (b : Module.Basis ι k A) (g : G) (x : L ⊗[k] A)
+    (i : ι) : (b.baseChange L).repr (g • x) i = g • (b.baseChange L).repr x i := by
+  have hact : g • x =
+      TensorProduct.map (Representation.ofDistribMulAction k G L g) LinearMap.id x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [smul_add, map_add, hx, hy]
+    | tmul a m =>
+      rw [TensorProduct.smul_tmul', TensorProduct.map_tmul,
+        Representation.ofDistribMulAction_apply_apply, LinearMap.id_apply]
+  rw [hact]
+  exact (b.map_baseChange_repr (Representation.ofDistribMulAction k G L g) x i).symm
+
+/-- For a free module, invariant tensors descend when invariant scalars do. -/
+theorem tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (G : Type*) [Group G]
+    [MulSemiringAction G L] [SMulCommClass G k L] [Algebra.IsInvariant k L G]
+    [Module.Free k A] (x : L ⊗[k] A) :
+    (∀ g : G, g • x = x) ↔ ∃ a : A, 1 ⊗ₜ[k] a = x := by
+  classical
+  let b := Module.Free.chooseBasis k A
+  constructor
+  · intro hx
+    refine b.exists_one_tmul_eq_of_baseChange_repr_mem_range x fun i ↦
+      Algebra.IsInvariant.isInvariant (A := k) (G := G) _ fun g ↦ ?_
+    rw [← baseChange_repr_smul, hx g]
+  · rintro ⟨a, rfl⟩ g
+    rw [TensorProduct.smul_tmul', smul_one]
+
+end Invariants
+
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
 variable [AddCommGroup A] [Module k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
@@ -99,18 +137,8 @@ elements of a scalar extension are exactly the image of the original vector spac
 theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A) :
     (∀ σ : L ≃ₐ[k] L, TensorProduct.map σ.toLinearMap LinearMap.id x = x) ↔
       ∃ a : A, 1 ⊗ₜ[k] a = x := by
-  classical
-  let b := Module.Free.chooseBasis k A
-  constructor
-  · intro hx
-    have hc (i) : ∃ c : k, algebraMap k L c = (b.baseChange L).repr x i := by
-      refine (Algebra.isInvariant_iff k L (L ≃ₐ[k] L)).mp inferInstance _ fun σ ↦ ?_
-      rw [AlgEquiv.smul_def]
-      exact (b.map_baseChange_repr σ.toLinearMap x i).trans
-        (congrArg (fun y ↦ (b.baseChange L).repr y i) (hx σ))
-    exact b.exists_one_tmul_eq_of_baseChange_repr_mem_range x hc
-  · rintro ⟨a, rfl⟩ σ
-    simp
+  simpa only [ScalarAut.tensorProductMap_eq_smul] using
+    tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (L ≃ₐ[k] L) x
 
 end TauCeti.GaloisDescent
 
