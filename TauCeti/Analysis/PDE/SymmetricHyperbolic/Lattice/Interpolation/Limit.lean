@@ -35,7 +35,8 @@ uniformly on `[0, T] × ℝⁿ`, then:
   (`hasDerivAt_of_tendstoUniformlyOn_timeInterp`).
 
 At lattice points tending to `x`, the node values approximate `u (m k) x` uniformly in the time
-level `m` (`eventually_norm_apply_sub_lt`, from the general `eventually_norm_sub_lt`).
+level `m` (`eventually_norm_apply_sub_lt`, from the general
+`eventually_forall_norm_sub_lt_of_continuousOn`).
 
 The second statement passes to the limit in the shift identity
 `U(t, x + q h eᵢ) − U(t, x) = h ∑_{l < q} Wᵢ(t, x + l h eᵢ)`
@@ -274,8 +275,8 @@ end Complete
 proper, let `y c → x`, and let `ζ c m` approximate a function `ζ₀` continuous on `[0, T]` at the
 times `m k c ∈ [0, T]`, uniformly in `m`. Then `φ (m k) (y c) (ζ c m)` approximates
 `φ (m k) x (ζ₀ (m k))` within `ε > 0` at all these times, eventually in `c`. -/
-theorem eventually_norm_sub_lt {Y Z : Type*} [NormedAddCommGroup Y] [ProperSpace Y]
-    [NormedAddCommGroup Z] {φ : ℝ → EuclideanSpace ℝ (Fin n) → Y → Z}
+theorem eventually_forall_norm_sub_lt_of_continuousOn {Y Z : Type*} [NormedAddCommGroup Y]
+    [ProperSpace Y] [NormedAddCommGroup Z] {φ : ℝ → EuclideanSpace ℝ (Fin n) → Y → Z}
     (hφ : ContinuousOn (fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × Y ↦ φ p.1.1 p.1.2 p.2)
       ((Icc 0 T ×ˢ Set.univ) ×ˢ Set.univ))
     {k : ι → ℝ} {y : ι → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
@@ -323,8 +324,8 @@ theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
   · exact eventually_bot
   have hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ Set.univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
-  have h1 := eventually_norm_sub_lt (φ := fun s y (_ : ℝ) ↦ f s y) (k := k)
-    (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
+  have h1 := eventually_forall_norm_sub_lt_of_continuousOn (φ := fun s y (_ : ℝ) ↦ f s y)
+    (k := k) (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
     continuousOn_const (fun ε hε ↦ by simp [hε]) (half_pos hε)
   filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hU (ε / 2) (half_pos hε), hh, hk, hM]
     with c h1c hUc hhc hkc hMc m hm

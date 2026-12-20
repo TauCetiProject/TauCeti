@@ -130,8 +130,8 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
     (tendsto_gridPoint_interpIndex_sub_single hh' hh0 x i)
   set ε' := ε / (μ⁻¹ + n + 3)
   have hε' : 0 < ε' := by positivity
-  have eA (i : Fin n) := eventually_norm_sub_lt (φ := fun s y ζ ↦ S.A i s y *ᵥ ζ)
-    (ContinuousOn.matrix_mulVec
+  have eA (i : Fin n) := eventually_forall_norm_sub_lt_of_continuousOn
+    (φ := fun s y ζ ↦ S.A i s y *ᵥ ζ) (ContinuousOn.matrix_mulVec
       (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.A i p.1.1 p.1.2)
       ((hA i).comp continuousOn_fst fun p hp ↦ hp.1) continuousOn_snd) hJ (hcont (hw i))
     (ζ := fun c m ↦ (1 / 2 : ℝ) • (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x)
@@ -143,10 +143,12 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
       rw [norm_smul, norm_smul, Real.norm_of_nonneg (by norm_num)] at this
       calc _ = _ := by congr 1; module
         _ < δ := this.trans_lt (by linarith [(hc.1 m hm), (hc.2 m hm)])) hε'
-  have eB := eventually_norm_sub_lt (φ := fun s y ζ ↦ S.B s y *ᵥ ζ) (ContinuousOn.matrix_mulVec
-    (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.B p.1.1 p.1.2)
-    (hB.comp continuousOn_fst fun p hp ↦ hp.1) continuousOn_snd) hJ (hcont hu) eU hε'
-  have eF := eventually_norm_sub_lt (φ := fun s y (_ : Fin N → ℝ) ↦ F s y) (k := fun c ↦ μ * h c)
+  have eB := eventually_forall_norm_sub_lt_of_continuousOn (φ := fun s y ζ ↦ S.B s y *ᵥ ζ)
+    (ContinuousOn.matrix_mulVec
+      (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.B p.1.1 p.1.2)
+      (hB.comp continuousOn_fst fun p hp ↦ hp.1) continuousOn_snd) hJ (hcont hu) eU hε'
+  have eF := eventually_forall_norm_sub_lt_of_continuousOn
+    (φ := fun s y (_ : Fin N → ℝ) ↦ F s y) (k := fun c ↦ μ * h c)
     (hF.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
     continuousOn_const (fun δ hδ ↦ by simp [hδ]) hε'
   filter_upwards [eventually_all.2 eA, eB, eF, eventually_all.2 fun i ↦ eW i ε' hε',
