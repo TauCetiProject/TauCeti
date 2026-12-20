@@ -419,6 +419,37 @@ theorem cechLocallyConstantValues_cechComplexLocallyConstantIsoNerveCochains_inv
 
 variable {κ : Type} {V : κ → Opens X}
 
+/-- A map of Čech complexes of locally constant sheaves which acts on the values of cochains by
+precomposition with a map of nerves `m` is carried by the identifications with the nerve cochains
+to the pullback of cochains along `m`. -/
+private theorem comp_cechComplexLocallyConstantIsoNerveCochains_hom_of_values
+    {Y : _root_.TopCat.{0}} {U : ι → Opens Y} {W : κ → Opens X}
+    (hU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens Y) : Set Y))
+    (hW : ∀ (n : ℕ) (a : Fin (n + 1) → κ),
+      IsPreconnected ((∏ᶜ fun j ↦ W (a j) : Opens X) : Set X))
+    (m : openCoverNerve W ⟶ openCoverNerve U)
+    (g : (cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj ⟶
+      (cechComplexFunctor W).obj (X.locallyConstantAddCommGrpSheaf R).obj)
+    (hg : ∀ (n : ℕ) (x : ((cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj).X n)
+      (σ : (openCoverNerve W) _⦋n⦌),
+      cechLocallyConstantValues W R n (g.f n x) σ = cechLocallyConstantValues U R n x (m.app _ σ)) :
+    g ≫ (cechComplexLocallyConstantIsoNerveCochains R hW).hom =
+      (cechComplexLocallyConstantIsoNerveCochains R hU).hom ≫
+        ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
+          ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
+            (SSet.chainComplexMap m (ModuleCat.of ℤ ℤ)).op) := by
+  ext n x
+  apply (cochainValuesEquiv ℤ (ModuleCat.of ℤ R) (openCoverNerve W) n).injective
+  funext σ
+  have h₁ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hW n
+    (g.f n x)) σ
+  have h₃ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hU n
+    x) (m.app _ σ)
+  have h₄ := cochainValuesEquiv_chainComplexMap ℤ (ModuleCat.of ℤ R) (openCoverNerve W) m n
+    ((cechComplexLocallyConstantIsoNerveCochains R hU).hom.f n x) σ
+  exact h₁.trans ((hg n x σ).trans (h₃.symm.trans h₄.symm))
+
 /-- **The comparison with the nerve cochains is natural in refinements.** For a refinement `φ` of
 a family `U` by a family `V` of opens of `X`, both with preconnected tuple intersections, the
 identifications of their Čech complexes of `R_X` with the cochains of their nerves carry the
@@ -437,21 +468,9 @@ theorem cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom
         ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
           ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
             (SSet.chainComplexMap (openCoverNerveMap V U (𝟙 X) φ.f
-              fun k _ hx ↦ leOfHom (φ.φ k) hx) (ModuleCat.of ℤ ℤ)).op) := by
-  ext n x
-  apply (cochainValuesEquiv ℤ (ModuleCat.of ℤ R) (openCoverNerve V) n).injective
-  funext σ
-  have h₁ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hV n
-    ((cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ).f n x)) σ
-  have h₂ := cechLocallyConstantValues_cechComplexMap R φ (hU n) x σ
-    ((openCoverNerveMap V U (𝟙 X) φ.f fun k _ hx ↦ leOfHom (φ.φ k) hx).app _ σ)
-    (openCoverNerveMap_app_coe ..)
-  have h₃ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hU n
-    x) ((openCoverNerveMap V U (𝟙 X) φ.f fun k _ hx ↦ leOfHom (φ.φ k) hx).app _ σ)
-  have h₄ := cochainValuesEquiv_chainComplexMap ℤ (ModuleCat.of ℤ R) (openCoverNerve V)
-    (openCoverNerveMap V U (𝟙 X) φ.f fun k _ hx ↦ leOfHom (φ.φ k) hx) n
-    ((cechComplexLocallyConstantIsoNerveCochains R hU).hom.f n x) σ
-  exact h₁.trans (h₂.trans (h₃.symm.trans h₄.symm))
+              fun k _ hx ↦ leOfHom (φ.φ k) hx) (ModuleCat.of ℤ ℤ)).op) :=
+  comp_cechComplexLocallyConstantIsoNerveCochains_hom_of_values R hU hV _ _ fun n x σ ↦
+    cechLocallyConstantValues_cechComplexMap R φ (hU n) x σ _ (openCoverNerveMap_app_coe ..)
 
 /-- **The comparison with the nerve cochains is natural in pullbacks.** Let `f : X ⟶ Y` be
 continuous, `U` a family of opens of `Y` and `φ` a refinement of the inverse-image family `f⁻¹(U)`
@@ -475,21 +494,10 @@ theorem cechComplexPullback_comp_cechComplexMap_comp_cechComplexLocallyConstantI
           ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
             (SSet.chainComplexMap (openCoverNerveMap W U f φ.f
               fun k _ hx ↦ leOfHom (φ.φ k) hx) (ModuleCat.of ℤ ℤ)).op) := by
-  ext n x
-  apply (cochainValuesEquiv ℤ (ModuleCat.of ℤ R) (openCoverNerve W) n).injective
-  funext σ
-  have h₁ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hW n
-    ((cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ).f n
-      ((TopCat.Hom.cechComplexPullback f U (f.locallyConstantAddCommGrpComap R)).f n x))) σ
-  have h₂ := cechLocallyConstantValues_cechComplexMap_cechComplexPullback R f φ (hU n) x σ
-    ((openCoverNerveMap W U f φ.f fun k _ hx ↦ leOfHom (φ.φ k) hx).app _ σ)
-    (openCoverNerveMap_app_coe ..)
-  have h₃ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hU n
-    x) ((openCoverNerveMap W U f φ.f fun k _ hx ↦ leOfHom (φ.φ k) hx).app _ σ)
-  have h₄ := cochainValuesEquiv_chainComplexMap ℤ (ModuleCat.of ℤ R) (openCoverNerve W)
-    (openCoverNerveMap W U f φ.f fun k _ hx ↦ leOfHom (φ.φ k) hx) n
-    ((cechComplexLocallyConstantIsoNerveCochains R hU).hom.f n x) σ
-  exact h₁.trans (h₂.trans (h₃.symm.trans h₄.symm))
+  rw [← Category.assoc]
+  exact comp_cechComplexLocallyConstantIsoNerveCochains_hom_of_values R hU hW _ _ fun n x σ ↦
+    cechLocallyConstantValues_cechComplexMap_cechComplexPullback R f φ (hU n) x σ _
+      (openCoverNerveMap_app_coe ..)
 
 end Comparison
 

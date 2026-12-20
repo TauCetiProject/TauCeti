@@ -173,17 +173,16 @@ private theorem homologyMap_mapHomologicalComplex_comp_mapHomologyIso_hom_comp_m
           hY hU n).inv ≫
         _root_.TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ)
           (M := ModuleCat.of ℤ R) f n :=
-    (Iso.comp_inv_eq _).mpr (((Iso.eq_inv_comp _).mpr hN.symm).trans
-      (Category.assoc _ _ _).symm)
+    (CommSq.mk hN).vert_inv.w
   -- The comparison of homology with `forget₂` is natural in the map of nerve cochains.
   have hF := ShortComplex.mapHomologyIso_hom_naturality
     ((HomologicalComplex.shortComplexFunctor _ _ n).map
       ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
         (SSet.chainComplexMap (openCoverNerveMap W U f r hf) (ModuleCat.of ℤ ℤ)).op))
     (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0})
-  exact ((reassoc_of% hF) _).trans (congrArg (_ ≫ ·) ((Functor.map_comp _ _ _).symm.trans
-    ((congrArg (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map hN').trans
-      (Functor.map_comp _ _ _))))
+  refine ((reassoc_of% hF) _).trans (_ ≫= ?_)
+  rw [← Functor.map_comp]
+  exact ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).congr_map hN').trans (Functor.map_comp ..)
 
 /-- A map of Čech complexes of locally constant sheaves which the identifications with the nerve
 cochains carry to the pullback along a map of nerves induced by `f` is carried by the comparisons
@@ -222,10 +221,9 @@ private theorem homologyMap_comp_cechHomologyLocallyConstantIsoSingularCohomolog
         HomologicalComplex.homologyMap
           (((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
             ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
-              (SSet.chainComplexMap (openCoverNerveMap W U f r hf) (ModuleCat.of ℤ ℤ)).op)) n :=
-    (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
-      ((congrArg (HomologicalComplex.homologyMap · n) hg).trans
-        (HomologicalComplex.homologyMap_comp _ _ n))
+              (SSet.chainComplexMap (openCoverNerveMap W U f r hf) (ModuleCat.of ℤ ℤ)).op)) n := by
+    rw [← HomologicalComplex.homologyMap_comp, hg]
+    exact HomologicalComplex.homologyMap_comp ..
   -- The square of the comparisons of homology with `forget₂` and of the inverted nerve theorem.
   have hS := homologyMap_mapHomologicalComplex_comp_mapHomologyIso_hom_comp_map_inv R f r hf hY hU
     hX hW n
@@ -233,8 +231,8 @@ private theorem homologyMap_comp_cechHomologyLocallyConstantIsoSingularCohomolog
     cechHomologyLocallyConstantIsoSingularCohomology_def]
   simp only [Iso.trans_hom, HomologicalComplex.homologyMapIso_hom, Functor.mapIso_hom,
     Iso.symm_hom, Category.assoc]
-  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hC).trans
-    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) hS)))
+  rw [reassoc_of% hC]
+  exact _ ≫= hS
 
 /-- **Naturality of the comparison with singular cohomology in refinements.** For a refinement
 `φ` of an open cover `U` of `X` by an open cover `V`, both with contractible nonempty finite

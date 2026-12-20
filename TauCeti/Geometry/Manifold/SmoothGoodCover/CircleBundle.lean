@@ -106,7 +106,7 @@ circle bundles up to smooth equivariant isomorphism
 (`TauCeti.circleBundleTransitionClass_eq_iff_exists_equivariant`). Every class of `H²(M; ℤ)` is
 the transition class of a smooth circle-valued cocycle on any given good cover
 (`TauCeti.SmoothGoodCover.`
-`bijective_cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass`), and pulling a
+`cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_bijective`), and pulling a
 cocycle back along a smooth map pulls its class back in singular cohomology
 (`TauCeti.SmoothGoodCover.`
 `cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine_comap`).
@@ -587,7 +587,7 @@ variable [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SigmaComp
 finite-dimensional manifold, reading transition classes in singular cohomology through the
 comparison with Čech cohomology is a bijection from the nonabelian Čech `H¹` of a smooth good cover
 `C` with coefficients in `Circle` onto `H²(M; ℤ)`. -/
-theorem bijective_cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass :
+theorem cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_bijective :
     Function.Bijective fun x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M) ↦
       (C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom (C.transitionClass x) :=
   (ConcreteCategory.bijective_of_isIso
