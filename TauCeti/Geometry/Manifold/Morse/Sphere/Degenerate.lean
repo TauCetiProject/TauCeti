@@ -14,8 +14,10 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 Let `h` be the height function on the unit sphere `Sⁿ` in the direction of a unit vector `v`
 (`TauCeti.sphereHeight`). For a differentiable `φ : ℝ → ℝ` the differential of `φ ∘ h` is
 `φ'(h) dh`, so the critical points of `φ ∘ h` are the two poles `v` and `-v` together with the
-points whose height is a critical point of `φ` (`TauCeti.criticalPoints_comp_sphereHeight`). At a
-pole where `φ' = 0` the critical Hessian of `φ ∘ h` vanishes. This gives two test functions for
+points whose height is a critical point of `φ` (`TauCeti.criticalPoints_comp_sphereHeight`).
+To prove criticality on one such level, differentiability of `φ` at that height suffices
+(`TauCeti.mem_criticalPoints_comp_sphereHeight_of_eq`). At a pole where `φ' = 0` the critical
+Hessian of `φ ∘ h` vanishes. This gives two test functions for
 statements about smooth functions with few critical points.
 
 * **A function with two degenerate critical points.** For `f = h - h³ / 3` the differential is
@@ -68,6 +70,17 @@ theorem criticalPoints_comp_sphereHeight (hφ : Differentiable ℝ φ) (v : sphe
       sphereHeight v ⁻¹' {t | deriv φ t = 0} ∪ {v, -v} := by
   rw [criticalPoints_scalar_comp ((contMDiff_sphereHeight v).mdifferentiable one_ne_zero) hφ,
     criticalPoints_sphereHeight]
+
+/-- A point of a level `h = c` with `c = ±1` or `φ'(c) = 0` is a critical point of `φ ∘ h`. -/
+theorem mem_criticalPoints_comp_sphereHeight_of_eq {v y : sphere (0 : E) 1}
+    {c : ℝ} (hφ : DifferentiableAt ℝ φ c) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0)
+    (hy : sphereHeight v y = c) : y ∈ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := by
+  subst c
+  rw [mem_criticalPoints_scalar_comp_iff_or
+    ((contMDiff_sphereHeight v).mdifferentiableAt one_ne_zero) hφ,
+    mem_criticalPoints_sphereHeight_iff]
+  rw [sphereHeight_eq_one_iff, sphereHeight_eq_neg_one_iff] at hc
+  exact or_comm.mp (or_assoc.mpr hc)
 
 /-- At a pole whose height is a critical point of `φ`, the critical Hessian of `φ ∘ h`
 vanishes. -/

@@ -42,6 +42,8 @@ defined for all time.
 
 * `TauCeti.Manifold.expDomain`: the natural domain of the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp`: the exponential map at `p`.
+* `TauCeti.Manifold.riemannianExp_zero` and `TauCeti.Bundle.riemannianExp_fiberwise_zeroSection`:
+  the exponential sends zero to the base point, also after a fibrewise linear map.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
   maximal geodesic interval is the whole real line.
@@ -162,6 +164,16 @@ theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p 
 theorem riemannianExp_zero_smul (p : M) (v : TangentSpace I p) :
     riemannianExp I M p ((0 : ℝ) • v) = p := by
   rw [zero_smul, riemannianExp_zero]
+
+variable {B F : Type*} {V : B → Type*} [∀ x, AddCommMonoid (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] in
+/-- For a map `b` from any base type and fibrewise continuous linear maps `L` into the tangent
+spaces over `b`, exponentiating the images of the zero section recovers `b`. -/
+theorem _root_.TauCeti.Bundle.riemannianExp_fiberwise_zeroSection {b : B → M}
+    (L : ∀ x, V x →L[ℝ] TangentSpace I (b x)) (x : B) :
+    riemannianExp I M (b (zeroSection F V x).proj)
+      (L (zeroSection F V x).proj (zeroSection F V x).snd) = b x := by
+  rw [zeroSection_snd, map_zero, riemannianExp_zero, zeroSection_proj]
 
 section Boundaryless
 

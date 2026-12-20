@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
@@ -242,15 +241,8 @@ theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
     exact ((hΦ s).mfderiv_uncurry_apply_zero_mk 1).symm.trans hv
   have hzero (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s = 0 := by
     -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
-    have h1 : (1 : TangentSpace (𝓡∂ 1) s) ≠ 0 := by
-      intro h
-      have he := mfderiv_subtypeVal_Icc_one s
-      rw [h, map_zero] at he
-      exact zero_ne_one (α := ℝ) he
-    have hr : Module.finrank ℝ (TangentSpace (𝓡∂ 1) s) = 1 :=
-      (finrank_tangentSpace s).trans finrank_euclideanSpace_fin
     refine ContinuousLinearMap.ext fun w ↦ ?_
-    obtain ⟨r, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).1 hr w
+    rw [eq_mvfderiv_subtypeVal_smul_one_Icc s w]
     simp [hz, -Function.curry_apply]
   have h := hd.apply_eq_of_mfderiv_eq_zero hzero t 0
   simpa only [Function.curry_apply, cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h

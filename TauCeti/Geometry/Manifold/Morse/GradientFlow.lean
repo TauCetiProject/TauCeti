@@ -8,9 +8,8 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -75,7 +74,6 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   on which the gradient is bounded away from zero in bounded time.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
-* `TauCeti.neg_mgradient_eq_zero_of_mem_criticalPoints`: critical points are zeros of `-grad f`.
 * `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: the orbits of a flow of `-grad f`
   are its maximal integral curves.
 * `TauCeti.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
@@ -228,13 +226,6 @@ theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf : ContMDiff I
       f (maximalIntegralCurve (-mgradient I f) x 0) :=
     antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf h0 hs hs0
   rwa [maximalIntegralCurve_zero] at h
-
-omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
-  [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
-/-- **Critical points are zeros of the negative gradient.** -/
-theorem neg_mgradient_eq_zero_of_mem_criticalPoints [IsManifold I 1 M] {p : M}
-    (hp : p ∈ criticalPoints I f) : (-mgradient I f) p = 0 := by
-  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]
 
 section Flow
 

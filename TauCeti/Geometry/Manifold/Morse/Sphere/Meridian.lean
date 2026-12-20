@@ -230,17 +230,6 @@ private theorem sphereHeight_eq_or_eq_of_mem_criticalPoints {φ : ℝ → ℝ} {
   · rw [mem_singleton_iff.1 hy, sphereHeight_neg_self] at hyI'
     linarith [hyI'.1]
 
-/-- A point of a level `h = c` with `c = ±1` or `φ'(c) = 0` is a critical point of `φ ∘ h`. -/
-private theorem mem_criticalPoints_of_sphereHeight_eq {φ : ℝ → ℝ} {v y : sphere (0 : E) 1}
-    {c : ℝ} (hφ : DifferentiableAt ℝ φ c) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0)
-    (hy : sphereHeight v y = c) : y ∈ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := by
-  subst c
-  rw [mem_criticalPoints_scalar_comp_iff_or
-    ((contMDiff_sphereHeight v).mdifferentiableAt one_ne_zero) hφ,
-    mem_criticalPoints_sphereHeight_iff]
-  rw [sphereHeight_eq_one_iff, sphereHeight_eq_neg_one_iff] at hc
-  exact or_comm.mp (or_assoc.mpr hc)
-
 /-- A point strictly inside a band on whose interior `φ'` does not vanish is not a critical point
 of `φ ∘ h`. -/
 private theorem notMem_criticalPoints_of_sphereHeight_mem_Ioo {φ : ℝ → ℝ}
@@ -430,7 +419,7 @@ private theorem sphereHeight_mem_Ioo_of_isMIntegralCurve
   · -- The level `c₂` consists of critical points, which `γ` never reaches.
     have hcrit₂ (y : sphere (0 : E) 1) (hy : sphereHeight v y = c₂) :
         y ∈ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) :=
-      mem_criticalPoints_of_sphereHeight_eq hφd.differentiableAt (hcrit.imp_right Or.inr) hy
+      mem_criticalPoints_comp_sphereHeight_of_eq hφd.differentiableAt (hcrit.imp_right Or.inr) hy
     exact isPreconnected_Ici.forall_lt_of_lt hg (continuousOn_const (c := c₂))
       (Or.inr fun s _ hs ↦ notMem_criticalPoints_of_isMIntegralCurve hγ hφ hx s (hcrit₂ _ hs))
       (mem_Ici.2 le_rfl) h₀.2 t ht
@@ -742,7 +731,7 @@ theorem flow_apply_eq_of_sphereHeight_eq (y : sphere (0 : E) 1)
   subst c
   exact apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
     (hφ.comp_contMDiffAt (contMDiff_sphereHeight v y)) hΦ
-    (mem_criticalPoints_of_sphereHeight_eq (hφ.differentiableAt (by norm_num)) hc rfl) t
+    (mem_criticalPoints_comp_sphereHeight_of_eq (hφ.differentiableAt (by norm_num)) hc rfl) t
 
 /-- An orbit converging to a point above a critical level `h = c₁` starts above that level.
 Only the orbits from the level itself must solve the negative gradient equation. -/

@@ -41,9 +41,9 @@ the exit time of `φ` from `K` at `[q]` (`Flow.exitTime_preimage`), so:
 * for closed `K` the exit time is continuous on `K`
   (`TauCeti.continuousOn_exitTime_globalFlow`), since the projection is an open quotient map.
 
-Finally, when `V` is a nonnegative multiple of `-grad W` everywhere and vanishes off the block of
-the generating domains, as the cut-off field does, `W` strictly decreases along every nonconstant
-orbit of `φ` (`TauCeti.quotientCyclicAction_globalFlow_lt`).
+Finally, when `V` is a nonnegative multiple of `-grad W` everywhere, `W` strictly decreases along
+every nonconstant orbit of `φ` (`TauCeti.quotientCyclicAction_globalFlow_lt`). This applies to
+the cut-off flow regardless of its support.
 
 ## Main results
 
@@ -163,18 +163,13 @@ end ExitTime
 
 /-! ### The cyclic action as a Lyapunov function -/
 
-/-- **The cyclic action strictly decreases along nonconstant orbits.** Let every generating
-function `S_i` be `C¹` on an open set `U_i`, and let `V` be a complete `C¹` vector field on the
-diagonal quotient which is a nonnegative multiple of the negative gradient of the descended cyclic
-action `W` at every point and vanishes off the block of the `U_i`, such as the field of
-`TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`. If the
-global flow of `V` moves `y` by a positive time `t`, then `W` is strictly smaller at the moved
-point. -/
-theorem quotientCyclicAction_globalFlow_lt {U : ZMod N → Set (ℝ × ℝ)} (hU : ∀ i, IsOpen (U i))
-    (hSU : ∀ i, ContDiffOn ℝ 1 (S i) (U i))
+/-- **The cyclic action strictly decreases along nonconstant orbits.** Let `V` be a complete
+`C¹` vector field on the diagonal quotient which is a nonnegative multiple of the negative
+gradient of the descended cyclic action `W` at every point. If the global flow of `V` moves `y`
+by a positive time `t`, then `W` is strictly smaller at the moved point. -/
+theorem quotientCyclicAction_globalFlow_lt
     (hVg : letI := diagonalQuotientRiemannianBundle (ZMod N)
       ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
-    (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0)
     {y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)} {t : ℝ} (ht : 0 < t)
     (hty : globalFlow V hV hVc t y ≠ y) :
     quotientCyclicAction hS (globalFlow V hV hVc t y) < quotientCyclicAction hS y := by
@@ -182,7 +177,7 @@ theorem quotientCyclicAction_globalFlow_lt {U : ZMod N → Set (ℝ × ℝ)} (hU
   have hy : V (globalFlow V hV hVc 0 y) ≠ 0 := by
     rw [Flow.map_zero_apply]
     exact fun h ↦ hty ((forall_globalFlow_eq_self_iff hV hVc y).2 h t)
-  have h := quotientCyclicAction_lt_of_ne_zero hS hU hSU (fun z _ ↦ hV z) hVg hV0
+  have h := quotientCyclicAction_lt_of_ne_zero hS (fun z _ ↦ hV z) hVg
     (isMIntegralCurve_globalFlow hV hVc y) hy ht
   rwa [Flow.map_zero_apply] at h
 

@@ -52,16 +52,7 @@ variable {E F W H G B N : Type*}
   [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
   [IsContMDiffRiemannianBundle K ∞ W (fun y : N ↦ TangentSpace K y)]
-
-/-- The exponential of a fibrewise linear image of a vector bundle sends the zero section to the
-base map. -/
-theorem riemannianExp_fiberwise_zeroSection {b : B → N}
-    (L : ∀ x, V x →L[ℝ] TangentSpace K (b x)) (x : B) :
-    Manifold.riemannianExp K N (b (zeroSection F V x).proj)
-      (L (zeroSection F V x).proj (zeroSection F V x).snd) = b x := by
-  rw [zeroSection_snd, map_zero, Manifold.riemannianExp_zero, zeroSection_proj]
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace B] [ChartedSpace H B]

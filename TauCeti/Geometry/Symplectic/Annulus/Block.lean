@@ -39,8 +39,9 @@ continuous and commutes with `(x, y) ↦ (x + 1, y)` satisfies all three hypothe
 of annulus maps is compact in the diagonal quotient
 (`TauCeti.isCompact_quotientCyclicBlock_image_stripTwistCoord`).
 
-**The cut-off flow.** The generating functions are only smooth near their bands, so the negative
-gradient of the descended action is only a vector field near the block, and need not be complete.
+**The cut-off flow.** The generating functions may only be smooth near their bands. The negative
+gradient of the descended action can therefore lack regularity away from the block and need
+not be complete.
 If every `S_i` is `C^(n+1)`, `1 ≤ n`, on an open set `U_i`, then on the open set
 `TauCeti.quotientCyclicBlock U` the negative gradient is `C^n`, and every compact subset `K` of it,
 such as the block, has a complete `C^n` vector field `V` on the whole quotient which is `-grad W`
@@ -49,8 +50,12 @@ near `K`, a multiple `c • (-grad W)` with `c ∈ [0, 1]` everywhere, and zero 
 (`TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`). Its global
 flow `TauCeti.globalFlow` is a complete flow whose trajectories are negative gradient trajectories
 of `W` while they stay near `K`; in particular its rest points in `K` are the critical points of
-`W` there. For every such field the action `W` is a Lyapunov function: it never increases along an
-integral curve of `V` (`TauCeti.antitone_quotientCyclicAction_comp`), and it strictly decreases
+`W` there.
+
+The Lyapunov property only needs `V` to be `C¹` at its zeros and a nonnegative multiple of
+`-grad W` everywhere. Where `V` is nonzero, `W` has nonzero differential and hence is
+differentiable. Thus `W` never increases along an integral curve of `V`
+(`TauCeti.antitone_quotientCyclicAction_comp`), and it strictly decreases
 along a trajectory after any time at which `V` does not vanish
 (`TauCeti.quotientCyclicAction_lt_of_ne_zero`). Thus `W` strictly decreases along every
 nonconstant trajectory.
@@ -235,82 +240,36 @@ theorem exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAc
       (hSU i).contDiffAt ((hU i).mem_nhds (mem_cyclicBlock.1 hq i))).contMDiffWithinAt
   exact hK.exists_isCompleteVectorField_eventuallyEq hn (isOpen_quotientCyclicBlock hU) hgrad hKU
 
-/-- The descended cyclic action changes along the multiple `c • (-grad W)` of its negative
-gradient at the rate `-c ‖grad W‖²`. -/
-private theorem mvfderiv_quotientCyclicAction_smul_neg_mgradient (c : ℝ)
-    (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) :
-    letI := diagonalQuotientRiemannianBundle (ZMod N)
-    mvfderiv 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y
-        (c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y) =
-      -(c * ‖mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y‖ ^ 2) := by
-  let := diagonalQuotientRiemannianBundle (ZMod N)
-  rw [map_smul, mvfderiv_apply_neg_mgradient, smul_eq_mul, mul_neg]
+variable {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
+  TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
 
-/-- For a vector field `V` as in `TauCeti.antitone_quotientCyclicAction_comp`, the descended cyclic
-action is differentiable and does not increase along `V` at every point where `V` does not
-vanish: such a point lies in the block of the `U_i`, where the generating functions are `C¹`. -/
-private theorem mdifferentiableAt_quotientCyclicAction_and_mvfderiv_nonpos
-    (hU : ∀ i, IsOpen (U i)) (hSU : ∀ i, ContDiffOn ℝ 1 (S i) (U i))
-    {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
-      TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
-    (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
-      ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
-    (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0) :
-    letI := diagonalQuotientRiemannianBundle (ZMod N)
-    (∀ y, V y ≠ 0 → MDifferentiableAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ) (quotientCyclicAction hS) y) ∧
-      ∀ y, V y ≠ 0 → mvfderiv 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y (V y) ≤ 0 := by
-  let := diagonalQuotientRiemannianBundle (ZMod N)
-  refine ⟨fun y hy ↦ ?_, fun y _ ↦ ?_⟩
-  · obtain ⟨q, hq, rfl⟩ : y ∈ quotientCyclicBlock U := by_contra fun h ↦ hy (hV0 y h)
-    exact (contMDiffAt_quotientCyclicAction hS (n := 1) fun i ↦ (hSU i).contDiffAt
-      ((hU i).mem_nhds (mem_cyclicBlock.1 hq i))).mdifferentiableAt one_ne_zero
-  · obtain ⟨c, hc, hcy⟩ := hVc y
-    rw [hcy, mvfderiv_quotientCyclicAction_smul_neg_mgradient, neg_nonpos]
-    positivity
+variable (hV : ∀ y, V y = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
+    (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) y)
+  (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
+    ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
+  {γ : ℝ → (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)}
 
-/-- **The cyclic action is a Lyapunov function for the cut-off flow.** Let every generating
-function `S_i` be `C¹` on an open set `U_i`, and let `V` be a vector field on the diagonal
-quotient, `C¹` at its zeros, which is a nonnegative multiple of the negative gradient of the
-descended cyclic action `W` at every point and vanishes off the block of the `U_i`. One example
-is `TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`. Then `W`
-never increases along an integral curve of `V`. -/
-theorem antitone_quotientCyclicAction_comp (hU : ∀ i, IsOpen (U i))
-    (hSU : ∀ i, ContDiffOn ℝ 1 (S i) (U i))
-    {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
-      TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
-    (hV : ∀ y, V y = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
-      (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) y)
-    (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
-      ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
-    (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0) {γ : ℝ → _} (hγ : IsMIntegralCurve γ V) :
+include hV hVc
+
+/-- **The cyclic action is a Lyapunov function.** If `V` is a nonnegative multiple of the
+negative gradient of the descended cyclic action `W` and is `C¹` at its zeros, then `W` never
+increases along an integral curve of `V`. -/
+theorem antitone_quotientCyclicAction_comp (hγ : IsMIntegralCurve γ V) :
     Antitone (quotientCyclicAction hS ∘ γ) :=
-  have h := mdifferentiableAt_quotientCyclicAction_and_mvfderiv_nonpos hS hU hSU hVc hV0
-  hγ.antitone_comp_of_ne_zero hV h.1 h.2
+  letI := diagonalQuotientRiemannianBundle (ZMod N)
+  have h y := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc y)
+  hγ.antitone_comp_of_ne_zero hV (fun y hy ↦ (h y hy).1) fun y hy ↦ (h y hy).2.le
 
-/-- **The cyclic action strictly decreases along nonconstant trajectories of the cut-off flow.**
+/-- **The cyclic action strictly decreases along nonconstant trajectories.**
 Under the hypotheses of `TauCeti.antitone_quotientCyclicAction_comp`, if `V` does not vanish at the
 point `γ s` of an integral curve `γ` of `V`, then `W(γ t) < W(γ s)` for every `t > s`. -/
-theorem quotientCyclicAction_lt_of_ne_zero (hU : ∀ i, IsOpen (U i))
-    (hSU : ∀ i, ContDiffOn ℝ 1 (S i) (U i))
-    {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
-      TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
-    (hV : ∀ y, V y = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
-      (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) y)
-    (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
-      ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
-    (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0) {γ : ℝ → _} (hγ : IsMIntegralCurve γ V)
+theorem quotientCyclicAction_lt_of_ne_zero (hγ : IsMIntegralCurve γ V)
     {s t : ℝ} (hs : V (γ s) ≠ 0) (hst : s < t) :
-    quotientCyclicAction hS (γ t) < quotientCyclicAction hS (γ s) := by
-  let := diagonalQuotientRiemannianBundle (ZMod N)
-  obtain ⟨hd, hle⟩ := mdifferentiableAt_quotientCyclicAction_and_mvfderiv_nonpos hS hU hSU hVc hV0
-  refine hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hV hd hle ?_ hst
-  -- at `γ s` both the multiple and the gradient are nonzero, since `V (γ s) ≠ 0`
-  obtain ⟨c, hc0, hcy⟩ := hVc (γ s)
-  have hc : c ≠ 0 := fun h ↦ hs (by rw [hcy, h, zero_smul])
-  have hg : mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) (γ s) ≠ 0 :=
-    fun h ↦ hs (by rw [hcy, h, neg_zero, smul_zero])
-  rw [hcy, mvfderiv_quotientCyclicAction_smul_neg_mgradient, neg_lt_zero]
-  exact mul_pos (lt_of_le_of_ne hc0 hc.symm) (pow_pos (norm_pos_iff.2 hg) 2)
+    quotientCyclicAction hS (γ t) < quotientCyclicAction hS (γ s) :=
+  letI := diagonalQuotientRiemannianBundle (ZMod N)
+  have h y := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc y)
+  hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hV (fun y hy ↦ (h y hy).1)
+    (fun y hy ↦ (h y hy).2.le) (h _ hs).2 hst
 
 end Flow
 

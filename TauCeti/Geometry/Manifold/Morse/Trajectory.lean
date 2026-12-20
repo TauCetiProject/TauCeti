@@ -46,8 +46,8 @@ critical point at some time `t₀ ≥ 0` is constant on `[0, ∞)`
 (`IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradient`) vanish, and the
 exponential distance bound holds with the constant `0`. Any other forward curve meets no critical
 point, so `f` strictly decreases along it (`IsMIntegralCurveOn.strictAntiOn_comp_neg_mgradient`).
-If such a curve converges to `p`, then at every time `t ≥ 0` its energy `f (γ t) - f p` and its
-Riemannian distance to `p` are both positive
+Now suppose `M` is Hausdorff and such a curve converges to a point `p` where `f` is continuous.
+At each `t ≥ 0` its energy `f (γ t) - f p` and Riemannian distance to `p` are both positive
 (`IsMIntegralCurveOn.forall_eq_or_forall_pos_of_tendsto_neg_mgradient`). An estimate by a power
 of the energy may therefore divide by the energy only off the equilibria.
 
@@ -255,13 +255,14 @@ theorem IsMIntegralCurveOn.strictAntiOn_comp_neg_mgradient {s : Set ℝ}
     {t₀ : ℝ} (ht₀ : t₀ ∈ s) (h₀ : γ t₀ ∉ criticalPoints I f) : StrictAntiOn (f ∘ γ) s := by
   have hcrit (t : ℝ) (ht : t ∈ s) : γ t ∉ criticalPoints I f := fun h ↦ h₀ <| by
     rwa [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient hs ht (hf t ht h) h ht₀]
-  refine hγ.strictAntiOn_comp hs.ordConnected.convex (fun t ht ↦ ?_) fun t ht ↦ ?_
-  · by_contra h
-    exact hcrit t ht (mem_criticalPoints.2 (mvfderiv_zero_of_not_mdifferentiableAt h))
-  · have hg := hcrit t (interior_subset ht)
-    rw [mem_criticalPoints, ← mgradient_eq_zero_iff] at hg
-    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_lt_zero]
-    positivity
+  have h (t : ℝ) (ht : t ∈ s) :=
+    mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient
+      (x := γ t) (f := f) (v := (-mgradient I f) (γ t))
+      ⟨1, zero_le_one, by rw [one_smul, Pi.neg_apply]⟩ (by
+        rw [Pi.neg_apply, neg_ne_zero, Ne, mgradient_eq_zero_iff, ← mem_criticalPoints]
+        exact hcrit t ht)
+  exact hγ.strictAntiOn_comp hs.ordConnected.convex (fun t ht ↦ (h t ht).1)
+    fun t ht ↦ (h t (interior_subset ht)).2
 
 omit [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- **Energy monotonicity along a trajectory.** If `f` is differentiable at each point of a
