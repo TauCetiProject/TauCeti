@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
+public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Flasque.Locality
 public import TauCeti.Topology.Sheaves.Flasque.Module
 
@@ -22,7 +23,9 @@ cokernel of a monomorphism between flasque sheaves is flasque, and `Γ` keeps a 
 flasque resolution `0 ⟶ F ⟶ K⁰ ⟶ K¹ ⟶ ⋯` computes the right derived functors of `Γ`:
 `RⁿΓ(F) ≅ Hⁿ(Γ(K))`. More generally, a bounded below complex `K` of flasque sheaves computes the
 bounded below right derived functor of `Γ`: the natural map `Γ(K) ⟶ RΓ(K)` is an isomorphism in
-the bounded below derived category of `R`-modules. No hypothesis is made on `X`.
+the bounded below derived category of `R`-modules. As a result, global sections take
+quasi-isomorphisms of bounded below complexes of flasque sheaves to quasi-isomorphisms, for both
+sheaves of modules and sheaves of abelian groups. No hypothesis is made on `X`.
 
 The right derived functors of `Γ` are Mathlib's `CategoryTheory.Functor.rightDerived`, defined
 through injective resolutions, and its bounded below right derived functor is Mathlib's
@@ -44,6 +47,8 @@ existence of the derived categories are kept as instance arguments.
 
 ## References
 
+* The bounded below flasque quasi-isomorphism result was developed in HodgeConjecture, PR 184,
+  at <https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Lemmas/AlgebraicTopology/Sheaf/FlasqueQuasiIso.lean>.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Proposition III.1.2A and
   Lemma III.2.4.
 * The Stacks Project, Cohomology of Sheaves, Lemma 20.12.3 (tag 09SY), and Derived Categories,
@@ -172,5 +177,82 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque
     shortExact_map_Γ_of_isFlasque
     isFlasque_of_injective L
     (fun n ↦ isFlasque_iff.mpr (hL n))
+
+end CategoryTheory.Sheaf
+
+namespace CategoryTheory.Sheaf
+
+variable {X : TopCat.{u}} {R : Type u} [CommRing R]
+
+/-- Global sections preserve quasi-isomorphisms between bounded below complexes of flasque
+sheaves of modules. -/
+theorem quasiIso_map_Γ_of_boundedBelow_isFlasque
+    {K L : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
+    (f : K ⟶ L) [QuasiIso f.hom]
+    (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj)
+    (hL : ∀ n, TopCat.Presheaf.IsFlasque (L.obj.X n).obj) :
+    QuasiIso ((Γ (Opens.grothendieckTopology X)
+      (ModuleCat.{u} R)).mapCochainComplexPlus.map f).hom := by
+  let := HasDerivedCategory.standard (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+  let := HasDerivedCategory.standard (ModuleCat.{u} R)
+  have := isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque K hK
+  have := isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque L hL
+  exact Functor.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app _ f
+
+end CategoryTheory.Sheaf
+
+namespace CategoryTheory.Sheaf
+
+variable {X : TopCat.{u}}
+  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}]
+
+/-- A bounded below complex of flasque sheaves of abelian groups computes the bounded below
+right derived global sections. -/
+theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque
+    (K : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
+    (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj) :
+    IsIso ((Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit.app
+      K) := by
+  let F := Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}
+  refine Functor.isIso_rightDerivedFunctorPlusUnit_app F (isFlasque X _)
+    (fun S hS h₁ h₂ ↦ ?_) (fun S hS h₁ _ ↦ ?_) (fun A hA ↦ ?_) K
+    (fun n ↦ isFlasque_iff.mpr (hK n))
+  · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
+    have : TopCat.Sheaf.IsFlasque S.X₂ := isFlasque_iff.mp h₂
+    exact isFlasque_iff.mpr (TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hS)
+  · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
+    obtain ⟨h, hm⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono F).1
+      inferInstance S hS
+    refine ShortComplex.ShortExact.mk' h hm ?_
+    let e := ΓNatIsoSheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}
+      isTerminalTop
+    have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
+      TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
+    have hg := e.hom.naturality S.g
+    -- The second map of the short complex is the image under global sections.
+    change Epi (F.map S.g)
+    rw [show F.map S.g =
+      e.hom.app _ ≫ ((sheafSections _ _).obj (Opposite.op ⊤)).map S.g ≫ e.inv.app _ by
+      rw [← Category.assoc, ← hg, Category.assoc, Iso.hom_inv_id_app, Category.comp_id]]
+    infer_instance
+  · exact isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)
+
+omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}] in
+/-- Global sections preserve quasi-isomorphisms between bounded below complexes of flasque
+sheaves of abelian groups. -/
+theorem quasiIso_map_Γ_addCommGrpCat_of_boundedBelow_isFlasque
+    {K L : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
+    (f : K ⟶ L) [QuasiIso f.hom]
+    (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj)
+    (hL : ∀ n, TopCat.Presheaf.IsFlasque (L.obj.X n).obj) :
+    QuasiIso ((Γ (Opens.grothendieckTopology X)
+      AddCommGrpCat.{u}).mapCochainComplexPlus.map f).hom := by
+  let := HasDerivedCategory.standard (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
+  let := HasDerivedCategory.standard AddCommGrpCat.{u}
+  have := isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque K hK
+  have := isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque L hL
+  exact Functor.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app _ f
 
 end CategoryTheory.Sheaf

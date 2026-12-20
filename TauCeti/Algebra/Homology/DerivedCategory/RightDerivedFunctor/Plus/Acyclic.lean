@@ -142,6 +142,16 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic [PreservesFinite
       (h₁.isZero_rightDerived_obj 1 one_pos))
     (fun Y _ ↦ F.isRightAcyclic_of_injective Y) L hL
 
+/-- A left exact functor sends quasi-isomorphisms between bounded below complexes of
+right acyclic objects to quasi-isomorphisms. -/
+theorem quasiIso_mapCochainComplexPlus_of_isRightAcyclic [PreservesFiniteLimits F]
+    {K L : CochainComplex.Plus C} (f : K ⟶ L) [QuasiIso f.hom]
+    (hK : ∀ n, F.IsRightAcyclic (K.obj.X n)) (hL : ∀ n, F.IsRightAcyclic (L.obj.X n)) :
+    QuasiIso (F.mapCochainComplexPlus.map f).hom := by
+  have := F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic K hK
+  have := F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic L hL
+  exact F.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app f
+
 /-- For a left exact functor `F`, an object `B` is right acyclic if and only if the map
 `F(B[0]) ⟶ RF(B[0])` is an isomorphism, that is, `RF(B[0]) ≅ F(B)[0]` through this map. Here
 `B[0]` is the single complex `(CochainComplex.singleFunctor C 0).obj B`, regarded as a bounded
