@@ -74,23 +74,19 @@ theorem gradedInductionK0_eq_sum_T_smul_gradedDividedPowerInductionK0 :
 
 /-- **The integral quantum-factorial relation for cyclotomic induction.** Block induction
 along `mαᵢ` is `[m]ᵢ!` times normalized divided-power induction on projective classes.
-The exponent map in `mapDomainRingHom` substitutes `q^(dᵢ)` for `q`. -/
-theorem gradedInductionK0_eq_mapDomainRingHom_laurentQuantumFactorial_smul :
+The exponent map in `mapDomainAlgHom` substitutes `q^(dᵢ)` for `q`. -/
+theorem gradedInductionK0_eq_mapDomainAlgHom_laurentQuantumFactorial_smul :
     gradedInductionK0 P Λ β (Finsupp.single i m) =
-      AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ))
+      AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ))
         (laurentQuantumFactorial m) • gradedDividedPowerInductionK0 P Λ β i m := by
   rw [gradedInductionK0_eq_sum_T_smul_gradedDividedPowerInductionK0]
   congr 1
   rw [Finsupp.degree_single]
   have h := congrArg
-    (AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ)))
+    (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ)))
     (congrArg (invert (R := ℤ)) (NilHeckeAlgebra.sum_T_artinExponent_degree m))
-  have hT (n : ℤ) :
-      AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ))
-        (T n) = T (n * (A.symmetrizer i : ℤ)) := by
-    exact LaurentPolynomial.mapDomainAlgHom_mulRight_T
-      (R := ℤ) (A := ℤ) (A.symmetrizer i : ℤ) n
-  simp only [map_sum, invert_T, invert_laurentQuantumFactorial, hT] at h
+  simp only [map_sum, invert_T, invert_laurentQuantumFactorial,
+    mapDomainAlgHom_mulRight_T] at h
   rw [← h]
   exact Finset.sum_congr rfl fun a _ ↦ congrArg T (by ring)
 
