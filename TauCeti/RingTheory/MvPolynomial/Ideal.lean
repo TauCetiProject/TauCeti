@@ -576,8 +576,9 @@ variables in `s`. -/
 -- Not `@[simp]`, for the same reasons as `MvPolynomial.quotientSpanXImageEquiv_mk`.
 theorem _root_.AlgEquiv.quotientSpanImageEquiv_mk (p : MvPolynomial σ R) :
     α.quotientSpanImageEquiv s (Ideal.Quotient.mk _ p) =
-      killCompl (Subtype.val_injective (p := (· ∉ s))) (α.symm p) :=
-  (rfl)
+      killCompl (Subtype.val_injective (p := (· ∉ s))) (α.symm p) := by
+  rw [AlgEquiv.quotientSpanImageEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_symm,
+    Ideal.quotientEquivAlg_mk, quotientSpanXImageEquiv_mk]
 
 /-- For `i ∉ s`, `α.quotientSpanImageEquiv s` sends the class of `α (X i)` to `X ⟨i, hi⟩`. -/
 @[simp]
