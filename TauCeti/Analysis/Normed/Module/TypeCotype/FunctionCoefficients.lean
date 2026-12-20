@@ -40,7 +40,8 @@ moment of the random sum with function coefficients:
   `w ↦ H_q((fᵢ(w) xᵢ)ᵢ)` is at most `q ^ (1 / q) C H_q(x) ∫₀^∞ maxᵢ μ {|fᵢ| > t} ^ (1 / q) dt`;
 * `TauCeti.TypeCotype.eLpNorm_lawNorm_smul_le_mul_iSup_eLpNorm`: for `q < r < ∞`, its `L^r` norm
   is at most `q ^ (1 / q) L(q, r) C H_q(x) maxᵢ ‖fᵢ‖_r`, where `L(q, r)` is the sharp constant
-  `TauCeti.lorentzEmbeddingConstant q r` of the embedding of `L^r` into `L^{q, 1}`.
+  `TauCeti.lorentzEmbeddingConstant q r` of the embedding of `L^r` into the normalized Lorentz
+  gauge `‖·‖_{q,1} / q`.
 
 The first bound uses Minkowski's inequality in the level variable, and the second the sharp
 Lorentz embedding under the probability `μ` on the index set. No integrability of the `fᵢ` is
@@ -197,38 +198,88 @@ private theorem measurable_measure_setOf_lt [Finite ι] [MeasurableSpace ι]
       ((hg i).eNorm.comp measurable_snd)) measurable_const measurable_const
 
 omit [Fintype ι] in
-/-- **Minkowski's inequality in the level variable**, for an s-finite measure. For a probability
-`ρ` on the index set and measurable coefficient functions `gᵢ`, the `L^q` norm of
+/-- Finiteness of the joint tail integral gives a σ-finite carrier for the coefficients. -/
+private theorem sigmaFinite_restrict_iSup_eNorm_pos [Finite ι] (hq : 0 < q)
+    {g : ι → Ω → 𝕜} (hg : ∀ i, Measurable (g i))
+    (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
+    SigmaFinite (μ.restrict {w | 0 < ⨆ i, ‖g i w‖ₑ}) := by
+  let := Fintype.ofFinite ι
+  let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
+  -- Every superlevel set of positive height has finite measure, since `t ↦ maxᵢ μ {|gᵢ| > t}`
+  -- decreases and its power has finite integral.
+  have hfin (t : ℝ) (ht : 0 < t) : (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ≠ ∞ := by
+    intro htop
+    refine hJ (eq_top_iff.2 ((le_of_eq ?_).trans
+      (lintegral_mono_set (Ioc_subset_Ioi_self : Ioc (0 : ℝ) t ⊆ Ioi 0))))
+    rw [setLIntegral_congr_fun measurableSet_Ioc (g := fun _ ↦ ∞) fun s hs ↦ ?_, setLIntegral_const]
+    · simp [ht]
+    have : (⨆ i, μ {w | ENNReal.ofReal s < ‖g i w‖ₑ}) = ∞ := eq_top_iff.2 (htop ▸ iSup_mono
+      fun i ↦ measure_mono fun w hw ↦ (ENNReal.ofReal_le_ofReal hs.2).trans_lt hw)
+    simp [this, hq]
+  refine sigmaFinite_restrict_pos_of_measure_lt_ne_top
+    (Measurable.iSup fun i ↦ (hg i).eNorm).aemeasurable fun n ↦ ?_
+  have hc : ((n : ℝ≥0∞) + 1)⁻¹ = ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := by
+    rw [ENNReal.ofReal_inv_of_pos (by positivity)]
+    norm_cast
+  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top (Fintype.card ι))
+    (hfin ((n : ℝ) + 1)⁻¹ (by positivity))) ?_
+  calc μ {w | ((n : ℝ≥0∞) + 1)⁻¹ < u w}
+      = μ (⋃ i, {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g i w‖ₑ}) := by
+        simp only [hc, u, lt_iSup_iff, ofPred_exists]
+    _ ≤ ∑ i, μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g i w‖ₑ} :=
+        measure_iUnion_fintype_le μ _
+    _ ≤ ∑ _i : ι, ⨆ j, μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g j w‖ₑ} :=
+        Finset.sum_le_sum fun i _ ↦
+          le_iSup (fun j ↦ μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g j w‖ₑ}) i
+    _ = _ := by simp
+
+omit [Fintype ι] in
+/-- **Minkowski's inequality in the level variable**, for an arbitrary measure with finite joint
+tail integral. For a probability `ρ` on the index set and measurable coefficient functions `gᵢ`,
+the `L^q` norm of
 `w ↦ ∫₀^∞ ρ {i | |gᵢ(w)| > t} ^ (1 / q) dt` is at most `∫₀^∞ maxᵢ μ {|gᵢ| > t} ^ (1 / q) dt`. -/
-private theorem eLpNorm_setLIntegral_measure_le_of_sFinite [Finite ι] [SFinite μ]
+private theorem eLpNorm_setLIntegral_measure_le [Finite ι]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] (ρ : Measure ι) [IsProbabilityMeasure ρ]
-    (hq : 1 ≤ q) {g : ι → Ω → 𝕜} (hg : ∀ i, Measurable (g i)) :
+    (hq : 1 ≤ q) {g : ι → Ω → 𝕜} (hg : ∀ i, Measurable (g i))
+    (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
     eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
         (.ofReal q) μ ≤
       ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) := by
   let := Fintype.ofFinite ι
   classical
   have hq0 : 0 < q := zero_lt_one.trans_le hq
+  let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
+  have := sigmaFinite_restrict_iSup_eNorm_pos hq0 hg hJ
   let F : ℝ × Ω → ℝ≥0∞ := fun p ↦ ρ {i | ENNReal.ofReal p.1 < ‖g i p.2‖ₑ} ^ (1 / q)
   have hF : Measurable F := (measurable_measure_setOf_lt ρ hg).pow_const _
-  have hFw (t : ℝ) : Measurable fun w ↦ F (t, w) := hF.comp measurable_prodMk_left
-  have hFt (w : Ω) : Measurable fun t ↦ F (t, w) := hF.comp measurable_prodMk_right
   -- The `L^q` norm in `w` at each level `t`.
   have hlev (t : ℝ) : eLpNorm (fun w ↦ F (t, w)) (.ofReal q) μ =
       (∫⁻ w, ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ∂μ) ^ (1 / q) := by
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top
-      (hFw t).aestronglyMeasurable, ENNReal.toReal_ofReal hq0.le]
+      (hF.of_uncurry_left (f := fun t w ↦ F (t, w))).aestronglyMeasurable,
+      ENNReal.toReal_ofReal hq0.le]
     simp only [F, eNorm_eq_self, ← ENNReal.rpow_mul, one_div_mul_cancel hq0.ne', ENNReal.rpow_one]
   have hlevm : Measurable fun t ↦ eLpNorm (fun w ↦ F (t, w)) (.ofReal q) μ := by
     simp only [hlev]
-    exact (measurable_measure_setOf_lt ρ hg).lintegral_prod_right'.pow_const _
-  have hswap := eLpNorm_eLpNorm_swap_le (μ := volume.restrict (Ioi (0 : ℝ))) (ν := μ) (p := 1)
-    (q := .ofReal q) hF.aestronglyMeasurable (by simpa using ENNReal.ofReal_le_ofReal hq)
+    refine Antitone.measurable fun t s hts ↦ ?_
+    exact ENNReal.rpow_le_rpow (lintegral_mono fun w ↦ measure_mono fun i hi ↦
+      (ENNReal.ofReal_le_ofReal hts).trans_lt hi) (by positivity)
+  have hsupp : Function.support F ⊆ univ ×ˢ {w | 0 < u w} := by
+    refine fun ⟨t, w⟩ hw ↦ ⟨mem_univ _, ?_⟩
+    by_contra h0
+    have hzero (i : ι) : ‖g i w‖ₑ = 0 :=
+      le_antisymm ((le_iSup (fun j ↦ ‖g j w‖ₑ) i).trans (not_lt.1 h0)) zero_le
+    simp [F, hzero, hq0] at hw
+  have hswap := eLpNorm_eLpNorm_swap_le_of_support_subset
+    (μ := volume.restrict (Ioi (0 : ℝ))) (ν := μ) (p := 1) (q := .ofReal q)
+    hF.stronglyMeasurable hsupp (by simpa using ENNReal.ofReal_le_ofReal hq)
+    ENNReal.ofReal_ne_top
   rw [eLpNorm_one_eq_lintegral_eNorm hlevm.aestronglyMeasurable] at hswap
   refine (le_of_eq ?_).trans (hswap.trans (lintegral_mono fun t ↦ ?_))
   · congr 1
     funext w
-    rw [eLpNorm_one_eq_lintegral_eNorm (hFt w).aestronglyMeasurable]
+    rw [eLpNorm_one_eq_lintegral_eNorm
+      (hF.of_uncurry_right (f := fun t w ↦ F (t, w))).aestronglyMeasurable]
     simp [F]
   -- At each level, `ρ` averages the distribution functions of the `gᵢ`.
   rw [eNorm_eq_self, hlev]
@@ -243,67 +294,9 @@ private theorem eLpNorm_setLIntegral_measure_le_of_sFinite [Finite ι] [SFinite 
         rw [← lintegral_indicator_const (measurableSet_lt measurable_const (hg i).eNorm)]
         simp only [Set.indicator_apply, Set.mem_ofPred_eq]
     _ ≤ ∑ i, ρ {i} * ⨆ j, μ {w | ENNReal.ofReal t < ‖g j w‖ₑ} :=
-        Finset.sum_le_sum fun i _ ↦ by
-          gcongr
-          exact le_iSup (fun j ↦ μ {w | ENNReal.ofReal t < ‖g j w‖ₑ}) i
+        Finset.sum_le_sum fun i _ ↦
+          mul_le_mul_right (le_iSup (fun j ↦ μ {w | ENNReal.ofReal t < ‖g j w‖ₑ}) i) _
     _ = _ := by rw [← Finset.sum_mul, Measure.sum_singleton_eq_one, one_mul]
-
-omit [Fintype ι] in
-/-- **Minkowski's inequality in the level variable**, for an arbitrary measure: the bound of
-`eLpNorm_setLIntegral_measure_le_of_sFinite` holds whenever its right side is finite, since the
-coefficient functions are then carried by a σ-finite part of `μ`. -/
-private theorem eLpNorm_setLIntegral_measure_le [Finite ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] (ρ : Measure ι) [IsProbabilityMeasure ρ] (hq : 1 ≤ q)
-    {g : ι → Ω → 𝕜} (hg : ∀ i, Measurable (g i))
-    (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
-    eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
-        (.ofReal q) μ ≤
-      ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) := by
-  let := Fintype.ofFinite ι
-  have hq0 : 0 < q := zero_lt_one.trans_le hq
-  let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
-  -- Every superlevel set of positive height has finite measure, since `t ↦ maxᵢ μ {|gᵢ| > t}`
-  -- decreases and its power has finite integral.
-  have hfin (t : ℝ) (ht : 0 < t) : (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ≠ ∞ := by
-    intro htop
-    refine hJ (eq_top_iff.2 ((le_of_eq ?_).trans
-      (lintegral_mono_set (Ioc_subset_Ioi_self : Ioc (0 : ℝ) t ⊆ Ioi 0))))
-    rw [setLIntegral_congr_fun measurableSet_Ioc (g := fun _ ↦ ∞) fun s hs ↦ ?_, setLIntegral_const]
-    · simp [ht]
-    have : (⨆ i, μ {w | ENNReal.ofReal s < ‖g i w‖ₑ}) = ∞ := eq_top_iff.2 (htop ▸ iSup_mono
-      fun i ↦ measure_mono fun w hw ↦ (ENNReal.ofReal_le_ofReal hs.2).trans_lt hw)
-    simp [this, hq0]
-  have : SigmaFinite (μ.restrict {w | 0 < u w}) := by
-    refine sigmaFinite_restrict_pos_of_measure_lt_ne_top
-      (Measurable.iSup fun i ↦ (hg i).eNorm).aemeasurable fun n ↦ ?_
-    have hc : ((n : ℝ≥0∞) + 1)⁻¹ = ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := by
-      rw [ENNReal.ofReal_inv_of_pos (by positivity)]
-      norm_cast
-    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top (Fintype.card ι))
-      (hfin ((n : ℝ) + 1)⁻¹ (by positivity))) ?_
-    calc μ {w | ((n : ℝ≥0∞) + 1)⁻¹ < u w}
-        = μ (⋃ i, {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g i w‖ₑ}) := by
-          simp only [hc, u, lt_iSup_iff, ofPred_exists]
-      _ ≤ ∑ i, μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g i w‖ₑ} :=
-          measure_iUnion_fintype_le μ _
-      _ ≤ ∑ _i : ι, ⨆ j, μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g j w‖ₑ} :=
-          Finset.sum_le_sum fun i _ ↦
-            le_iSup (fun j ↦ μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g j w‖ₑ}) i
-      _ = _ := by simp
-  -- Off `{u > 0}` every coefficient vanishes, so the integrand does too.
-  have hsupp : Function.support (fun w ↦ ∫⁻ t in Ioi (0 : ℝ),
-      ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q)) ⊆ {w | 0 < u w} := by
-    intro w hw
-    by_contra h0
-    have hzero (i : ι) : ‖g i w‖ₑ = 0 :=
-      le_antisymm ((le_iSup (fun j ↦ ‖g j w‖ₑ) i).trans (not_lt.1 h0)) zero_le
-    simp [hzero, hq0] at hw
-  rw [← eLpNorm_restrict_eq_of_support_subset
-    ((measurable_measure_setOf_lt ρ hg).pow_const _).lintegral_prod_left'.aestronglyMeasurable
-    hsupp]
-  refine (eLpNorm_setLIntegral_measure_le_of_sFinite ρ hq hg).trans (lintegral_mono fun t ↦ ?_)
-  gcongr with i
-  exact Measure.restrict_le_self
 
 /-- **Random sums with function coefficients, tail form.** Let the coefficient law `ν` be
 invariant under all scalars of modulus one and supported in the closed unit ball, and let `E` have
@@ -347,40 +340,6 @@ theorem eLpNorm_lawNorm_smul_le_mul_setLIntegral_iSup (hsymm : SymmetricLaw 𝕜
   · rw [hJ, ENNReal.mul_top hK]
     exact le_top
   exact hle.trans (mul_le_mul' le_rfl (eLpNorm_setLIntegral_measure_le ρ hq hg hJ))
-
-omit [Fintype ι] in
-/-- On a probability space with finitely many atoms, the `L^r` norm in `w` of the `ℓ^r(ρ)` norms of
-`(fᵢ(w))ᵢ` is at most the largest `L^r` norm of the `fᵢ`. -/
-private theorem eLpNorm_eLpNorm_le_iSup [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
-    (ρ : Measure ι) [IsProbabilityMeasure ρ] {r : ℝ} (hr : 0 < r) {f : ι → Ω → 𝕜}
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
-    eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ ≤
-      ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
-  let := Fintype.ofFinite ι
-  have hr0 : ENNReal.ofReal r ≠ 0 := by simpa using hr
-  have hN (w : Ω) : eLpNorm (fun i ↦ f i w) (.ofReal r) ρ =
-      (∑ i, ‖f i w‖ₑ ^ r * ρ {i}) ^ (1 / r) := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hr0 ENNReal.ofReal_ne_top
-      (.of_discrete), lintegral_fintype, ENNReal.toReal_ofReal hr.le]
-  have hm (i : ι) : AEMeasurable (fun w ↦ ‖f i w‖ₑ ^ r * ρ {i}) μ :=
-    ((hf i).aemeasurable.eNorm.pow_const r).mul_const _
-  simp only [hN]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hr0 ENNReal.ofReal_ne_top
-    ((Finset.aemeasurable_fun_sum _ fun i _ ↦ hm i).pow_const _).aestronglyMeasurable,
-    ENNReal.toReal_ofReal hr.le, one_div, ENNReal.rpow_inv_le_iff hr]
-  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_cancel₀ hr.ne', ENNReal.rpow_one]
-  rw [lintegral_finsetSum' _ fun i _ ↦ hm i]
-  calc ∑ i, ∫⁻ w, ‖f i w‖ₑ ^ r * ρ {i} ∂μ
-      = ∑ i, (∫⁻ w, ‖f i w‖ₑ ^ r ∂μ) * ρ {i} :=
-        Finset.sum_congr rfl fun i _ ↦
-          lintegral_mul_const'' _ ((hf i).aemeasurable.eNorm.pow_const r)
-    _ ≤ ∑ i, (⨆ j, eLpNorm (f j) (.ofReal r) μ) ^ r * ρ {i} := by
-        gcongr with i
-        rw [← ENNReal.rpow_inv_le_iff hr, ← one_div, ← ENNReal.toReal_ofReal hr.le,
-          ← eLpNorm_eq_lintegral_rpow_eNorm_toReal hr0 ENNReal.ofReal_ne_top (hf i),
-          ENNReal.toReal_ofReal hr.le]
-        exact le_iSup (fun j ↦ eLpNorm (f j) (.ofReal r) μ) i
-    _ = _ := by rw [← Finset.mul_sum, Measure.sum_singleton_eq_one, mul_one]
 
 /-- **Random sums with function coefficients, `L^r` form.** Let the coefficient law `ν` be
 invariant under all scalars of modulus one and supported in the closed unit ball, and let `E` have

@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 
 /-!
 # Finite-sum estimates in mixed norms and Bochner spaces
@@ -24,6 +25,10 @@ removes the σ-finiteness assumption on the spatial measure. The resulting Bochn
 estimates replace the sequence exponent by its minimum or maximum with the spatial
 exponent. No completeness assumption on the fibre is needed.
 
+The finite-index probability estimate `MeasureTheory.Measure.eLpNorm_eLpNorm_le_iSup` bounds
+an iterated `L^r` norm by the largest coordinate norm, for any target with continuous extended
+norm and any spatial measure.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -34,6 +39,46 @@ public noncomputable section
 
 open MeasureTheory
 open scoped ENNReal NNReal
+
+namespace MeasureTheory.Measure
+
+/-- On a probability space with finitely many atoms, the `L^r` norm in `w` of the `ℓ^r(ρ)` norms of
+`(fᵢ(w))ᵢ` is at most the largest `L^r` norm of the `fᵢ`. -/
+theorem eLpNorm_eLpNorm_le_iSup {ι Ω ε : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace Ω] [TopologicalSpace ε] [ContinuousENorm ε]
+    {μ : Measure Ω} (ρ : Measure ι) [IsProbabilityMeasure ρ] {r : ℝ} (hr : 0 < r) {f : ι → Ω → ε}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ ≤
+      ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
+  let := Fintype.ofFinite ι
+  have hr0 : ENNReal.ofReal r ≠ 0 := by simpa using hr
+  have hN (w : Ω) : eLpNorm (fun i ↦ f i w) (.ofReal r) ρ =
+      (∑ i, ‖f i w‖ₑ ^ r * ρ {i}) ^ (1 / r) := by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hr0 ENNReal.ofReal_ne_top
+      (.of_discrete), lintegral_fintype, ENNReal.toReal_ofReal hr.le]
+  have hm (i : ι) : AEMeasurable (fun w ↦ ‖f i w‖ₑ ^ r * ρ {i}) μ :=
+    ((hf i).eNorm.pow_const r).mul_const _
+  simp only [hN]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hr0 ENNReal.ofReal_ne_top
+    ((Finset.aemeasurable_fun_sum _ fun i _ ↦ hm i).pow_const _).aestronglyMeasurable,
+    ENNReal.toReal_ofReal hr.le, one_div, ENNReal.rpow_inv_le_iff hr]
+  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_cancel₀ hr.ne', ENNReal.rpow_one]
+  rw [lintegral_finsetSum' _ fun i _ ↦ hm i]
+  calc ∑ i, ∫⁻ w, ‖f i w‖ₑ ^ r * ρ {i} ∂μ
+      = ∑ i, (∫⁻ w, ‖f i w‖ₑ ^ r ∂μ) * ρ {i} :=
+        Finset.sum_congr rfl fun i _ ↦
+          lintegral_mul_const'' _ ((hf i).eNorm.pow_const r)
+    _ ≤ ∑ i, (⨆ j, eLpNorm (f j) (.ofReal r) μ) ^ r * ρ {i} := by
+        gcongr with i
+        rw [lintegral_rpow_eNorm_eq_rpow_eLpNorm' hr]
+        have hnorm : eLpNorm' (f i) r μ = eLpNorm (f i) (.ofReal r) μ := by
+          rw [eLpNorm_eq_eLpNorm' hr0 ENNReal.ofReal_ne_top (hf i),
+            ENNReal.toReal_ofReal hr.le]
+        rw [hnorm]
+        exact ENNReal.rpow_le_rpow (le_iSup (fun j ↦ eLpNorm (f j) (.ofReal r) μ) i) hr.le
+    _ = _ := by rw [← Finset.mul_sum, Measure.sum_singleton_eq_one, mul_one]
+
+end MeasureTheory.Measure
 
 namespace TauCeti
 
