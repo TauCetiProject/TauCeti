@@ -15,8 +15,9 @@ import TauCeti.MeasureTheory.Group.ThickPart
 /-!
 # Freeness and displacement on contracting leaves
 
-For a conservative map, almost every point with discrete stabilizer has
-an injective orbit map for the contracting group. A nontrivial stabilizer
+Suppose `T` is conservative and intertwines the action with an injective map
+`D` whose iterates converge pointwise to the identity element. Then almost
+every point with discrete stabilizer has an injective orbit map. A nontrivial stabilizer
 element would contract into a neighborhood that excludes it at a return.
 
 Two points start in the same box. At each visit of the first point, the
@@ -40,8 +41,9 @@ open MeasureTheory Set Filter MulAction TopologicalSpace
 open scoped Topology
 
 open TauCeti in
-/-- Almost every point with discrete stabilizer has an injective orbit map if the
-dynamics contract the acting group. The transformation need only be conservative. -/
+/-- Suppose `T` is conservative and intertwines the action with an injective map
+`D` whose iterates tend pointwise to the identity element. Then almost every
+point with discrete stabilizer has an injective orbit map. -/
 theorem MeasureTheory.Conservative.ae_smul_left_injective_of_tendsto_iterate
     {G X : Type*} [Group G] [TopologicalSpace G] [T2Space G] [LocallyCompactSpace G]
     [SecondCountableTopology G] [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
