@@ -34,8 +34,8 @@ the identity for the generic matrices, whose entries are independent variables o
 
 ## Main results
 
-* `Matrix.charpoly_kronecker_of_isUpperTriangular`: its characteristic polynomial is the product
-  of the `X - A i i * B j j`.
+* `Matrix.charpoly_kronecker_of_isUpperTriangular`: the characteristic polynomial of the Kronecker
+  product `A ⊗ₖ B` of two upper triangular matrices is the product of the `X - A i i * B j j`.
 * `Matrix.charpoly_kronecker_of_splits`, `Matrix.map_charpoly_kronecker`: if the characteristic
   polynomials of `A` and `B` split, possibly after mapping to a field, that of `A ⊗ₖ B` is the
   product of the `X - α * β` over pairs of roots.

@@ -32,8 +32,9 @@ additive counterpart of `Matrix.charpoly_kronecker_of_splits`, and the proof fol
 
 ## Main results
 
-* `Matrix.charpoly_kronecker_one_add_one_kronecker_of_isUpperTriangular`: its characteristic
-  polynomial is the product of the `X - (A i i + B j j)`.
+* `Matrix.charpoly_kronecker_one_add_one_kronecker_of_isUpperTriangular`: the characteristic
+  polynomial of the Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is the
+  product of the `X - (A i i + B j j)`.
 * `Matrix.charpoly_kronecker_one_add_one_kronecker_of_splits`: if the characteristic polynomials
   of `A` and `B` split, that of `A ⊗ₖ 1 + 1 ⊗ₖ B` is the product of the `X - (α + β)` over pairs
   of roots.
