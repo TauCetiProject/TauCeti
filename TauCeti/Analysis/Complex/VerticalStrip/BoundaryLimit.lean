@@ -55,10 +55,8 @@ theorem continuousWithinAt_log_discCoordinateInv (z : ℍ) {w : ℂ}
   have hc := (hasDerivAt_discCoordinateHomeomorph_symm z hw₁).continuousAt
   apply hc.continuousWithinAt.tendsto.clog_of_im_nonneg _
     (div_ne_zero hnum (sub_ne_zero.mpr hw₁.symm))
-  refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
-  let u : 𝔻 := Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv)
-  simpa only [← coe_im, coe_discCoordinateHomeomorph_symm_apply, u, Complex.UnitDisc.coe_mk] using
-    ((discCoordinateHomeomorph z).symm u).im_pos.le
+  exact eventually_nhdsWithin_of_forall fun v hv ↦
+    (z.im_discCoordinateInv_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))).le
 
 /-- Approaching a nonexceptional point from inside the disc in the logarithmic
 coordinate approaches its boundary value from inside the open vertical strip. -/
@@ -71,10 +69,7 @@ theorem tendsto_log_discCoordinateInv_div_pi_mul_I (z : ℍ) {w : ℂ}
   refine tendsto_nhdsWithin_iff.2 ⟨
     ((z.continuousWithinAt_log_discCoordinateInv hw₁ hw₀).div_const _).tendsto, ?_⟩
   refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
-  let u : 𝔻 := Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv)
-  have him : 0 < (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)).im := by
-    simpa only [← coe_im, coe_discCoordinateHomeomorph_symm_apply, u, Complex.UnitDisc.coe_mk] using
-      ((discCoordinateHomeomorph z).symm u).im_pos
+  have him := z.im_discCoordinateInv_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))
   have hlog := TauCeti.bijOn_log_upperHalfPlaneSet.mapsTo him
   rw [TauCeti.Complex.HadamardThreeLines.mem_verticalStrip_iff]
   have hre (a : ℂ) : (a / ((π : ℂ) * I)).re = a.im / π := by
