@@ -317,9 +317,11 @@ theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq [ρ.IsSemisimpleRepresentat
   have : σ.IsSemisimpleRepresentation := by
     rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
     refine .of_annihilator_le (M := ρ.asModule) fun a ha ↦ Module.mem_annihilator.mpr fun v ↦ ?_
-    -- On `ρ.asModule` and `σ.asModule`, which are the type `V`, the product `a • v` is by
-    -- definition the value at `v` of `ρ.asAlgebraHom a`, respectively of `σ.asAlgebraHom a`.
-    exact LinearMap.congr_fun (hker a (LinearMap.ext fun v ↦ Module.mem_annihilator.mp ha v)) v
+    have h : ρ.asAlgebraHom a = 0 := LinearMap.ext fun w ↦ by
+      have hw := congrArg ρ.asModuleEquiv (Module.mem_annihilator.mp ha (ρ.asModuleEquiv.symm w))
+      rwa [ρ.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply, map_zero] at hw
+    refine σ.asModuleEquiv.injective ?_
+    rw [σ.asModuleEquiv_map_smul, hker a h, LinearMap.zero_apply, map_zero]
   exact (familyCoordinates_mem_conjugationOrbit_iff b).mpr
     (nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation ρ σ hchar)
 
