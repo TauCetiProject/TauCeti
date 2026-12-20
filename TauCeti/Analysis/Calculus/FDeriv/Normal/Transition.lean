@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 public import TauCeti.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Normal derivative of a plane-preserving change of coordinates
@@ -77,8 +76,10 @@ noncomputable def normalFDerivEquiv : N ≃L[𝕜] N' := by
   let C := (ContinuousLinearMap.snd 𝕜 E' N').comp (A.comp (ContinuousLinearMap.inr 𝕜 E N))
   let D := (ContinuousLinearMap.snd 𝕜 E N).comp (B.comp (ContinuousLinearMap.inr 𝕜 E' N'))
   exact ContinuousLinearEquiv.ofContinuousLinearMap C D
-    (ContinuousLinearMap.ext (ContinuousLinearMap.snd_block_leftInverse hAB hA))
-    (ContinuousLinearMap.ext (ContinuousLinearMap.snd_block_leftInverse hBA hB))
+    (ContinuousLinearMap.ext (LinearMap.snd_block_leftInverse
+      (congrArg ContinuousLinearMap.toLinearMap hAB : A.toLinearMap.comp B.toLinearMap = _) hA))
+    (ContinuousLinearMap.ext (LinearMap.snd_block_leftInverse
+      (congrArg ContinuousLinearMap.toLinearMap hBA : B.toLinearMap.comp A.toLinearMap = _) hB))
 
 /-- The normal derivative equivalence is the normal component of the full derivative on a normal
 vector. -/
