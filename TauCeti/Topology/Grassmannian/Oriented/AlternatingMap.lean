@@ -131,8 +131,8 @@ theorem neg_orientedValue [IsTopologicalAddGroup F] (φ : E [⋀^Fin k]→L[ℝ]
 /-- Composing a form with a continuous linear map composes its values on oriented planes with the
 map. -/
 @[simp]
-theorem compContinuousAlternatingMap_orientedValue (L : F →L[ℝ] G) (φ : E [⋀^Fin k]→L[ℝ] F)
-    (p : OrientedGrassmannian E k) :
+theorem _root_.ContinuousLinearMap.compContinuousAlternatingMap_orientedValue (L : F →L[ℝ] G)
+    (φ : E [⋀^Fin k]→L[ℝ] F) (p : OrientedGrassmannian E k) :
     (L.compContinuousAlternatingMap φ).orientedValue p = L (φ.orientedValue p) := by
   obtain ⟨v, rfl⟩ := ofStiefel_surjective p
   simp
