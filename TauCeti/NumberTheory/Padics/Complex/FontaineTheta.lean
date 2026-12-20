@@ -33,6 +33,8 @@ Galois orbits.
   specialization intertwines Galois actions near the identity.
 * `TauCeti.PadicComplexInt.continuous_fontaineThetaTensor_mapTensor`: continuity of the Galois
   orbit `s ↦ fontaineThetaTensor O (s • z)`.
+* `TauCeti.PadicComplexInt.fontaineThetaTensor_mapTensor_eq_smul_of_fixed_coeffRing`: Galois
+  equivariance on automorphisms fixing the coefficient ring.
 
 ## Provenance
 
@@ -164,5 +166,25 @@ theorem eventually_fontaineThetaTensor_mapTensor
   | add x y hx hy =>
     filter_upwards [hx, hy] with g hg hg'
     rw [map_add, map_add, map_add, PadicComplex.algEquiv_smul_add, hg, hg']
+
+/-- On automorphisms fixing the coefficient ring, the theta specialization commutes with
+the Galois action on the Witt-vector factor. -/
+theorem fontaineThetaTensor_mapTensor_eq_smul_of_fixed_coeffRing
+    [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
+    (O : PadicAlgCl.CoeffRing p) (s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+    (hs : ∀ o : O.val, s (o : PadicAlgCl p) = o)
+    (z : WittVector p (PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O.val) :
+    fontaineThetaTensor O
+        (TauCeti.WittVector.mapTensor p O.val (PreTilt.map p (galoisEquiv s).toRingHom) z) =
+      s • fontaineThetaTensor O z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul w o =>
+    rw [fontaineThetaTensor_mapTensor_tmul, fontaineThetaTensor_tmul,
+      PadicComplex.algEquiv_smul_mul]
+    congr 1
+    rw [UniformSpace.Completion.algebraMap_def, Algebra.algebraMap_self_apply,
+      UniformSpace.Completion.algEquiv_smul_coe, hs o]
+  | add x y hx hy =>
+    simp only [map_add, PadicComplex.algEquiv_smul_add, hx, hy]
 
 end TauCeti.PadicComplexInt

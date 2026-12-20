@@ -34,6 +34,9 @@ Such bounds compose: if `a` kills the kernel (or the cokernel) of `f : M → N` 
 `g : N → P`, then `a * b` kills the kernel (or the cokernel) of `g ∘ f`
 (`LinearMap.mul_mem_annihilator_ker_comp`, `LinearMap.mul_mem_annihilator_range_comp`).
 
+A linear map with a linear map `g` such that both composites are multiplication by the same unit
+is bijective (`LinearMap.bijective_of_comp_eq_smul`).
+
 The endomorphism of the range of `ι` induced through `LinearMap.quotKerEquivRange` by an
 endomorphism `f` preserving `ker ι` sends `ι x` to `ι (f x)`
 (`LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict`).
@@ -116,6 +119,15 @@ theorem apply_scaledInverse_of_comp_eq {r : M →ₗ[A] P} {s : P →ₗ[A] N} (
   rw [scaledInverse_eq f hker _ hm, map_smul, hc, smul_smul, mul_comm]
 
 end ScaledInverse
+
+/-- A linear map `f` with a linear map `g` such that `g ∘ f = s •` and `f ∘ g = s •` for a unit
+`s` is bijective: `s⁻¹ • g` is its inverse. -/
+theorem bijective_of_comp_eq_smul {f : M →ₗ[A] N} {g : N →ₗ[A] M} {s : A} (hs : IsUnit s)
+    (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id) :
+    Function.Bijective f :=
+  (LinearEquiv.ofLinearMap f (((hs.unit⁻¹ : Aˣ) : A) • g)
+    (by rw [comp_smul, hfg, smul_smul, hs.val_inv_mul, one_smul])
+    (by rw [smul_comp, hgf, smul_smul, hs.val_inv_mul, one_smul]) : M ≃ₗ[A] N).bijective
 
 /-- If `a` kills the kernel of `f` and `b` kills the kernel of `g`, then `a * b` kills the kernel
 of `g ∘ f`. -/

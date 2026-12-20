@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Branching vector and branching kernel for `GL_{N+1} ↓ GL_N × GL_1`

@@ -10,7 +10,10 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Darboux.Basis
 public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.LinearAlgebra.Matrix.Realify
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
+import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
 # The symplectic basis `(i e, e)` of `Im ⟪·, ·⟫_ℂ`
@@ -31,6 +34,11 @@ Listing the two halves in the other order gives the real basis `(e, i e)`, with 
 In it `Im ⟪·, ·⟫_ℂ` has the matrix `-J`, and a complex-linear map with complex matrix `U` has the
 realification of `U` itself as its real matrix.
 
+Since `ℂᵐ` with `Im ⟪·, ·⟫_ℂ` has real dimension `2m`, the linear Darboux theorem
+(`TauCeti.SymplecticForm.exists_isSymplectomorphism`) gives every finite-dimensional symplectic
+vector space linear coordinates `ℂᵐ` carrying its form to `Im ⟪·, ·⟫_ℂ`
+(`TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace`).
+
 ## Main declarations
 
 * `OrthonormalBasis.imInnerSymplecticBasis`: the real basis `(i e, e)`.
@@ -47,6 +55,9 @@ realification of `U` itself as its real matrix.
   `OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticBasis_lsmul`: multiplication by a
   complex scalar `c` has the matrix of the realified `diag (conj c)` in `(i e, e)` and of the
   realified `diag c` in `(e, i e)`.
+* `TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace`: **Darboux coordinates**,
+  every finite-dimensional symplectic vector space is linearly symplectomorphic to `ℂᵐ` with the
+  form `Im ⟪·, ·⟫_ℂ`.
 -/
 
 public section
@@ -173,3 +184,18 @@ theorem toMatrix_reindex_sumComm_imInnerSymplecticBasis_lsmul (e : OrthonormalBa
     LinearMap.toMatrix_id, smul_one_eq_diagonal]
 
 end OrthonormalBasis
+
+namespace TauCeti.SymplecticForm
+
+/-- **Darboux coordinates.** A finite-dimensional symplectic vector space is linearly
+symplectomorphic to `ℂᵐ` with the form `Im ⟪·, ·⟫`. -/
+theorem exists_isSymplectomorphism_euclideanSpace {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V] (ω : SymplecticForm V) :
+    ∃ (m : ℕ) (e : V ≃ₗ[ℝ] EuclideanSpace ℂ (Fin m)),
+      IsSymplectomorphism ω (imInnerSymplecticForm _) e := by
+  obtain ⟨m, b, -⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
+  refine ⟨m, exists_isSymplectomorphism _ _ ?_⟩
+  rw [finrank_eq_card_basis b, finrank_real_of_complex, finrank_euclideanSpace]
+  simp [two_mul]
+
+end TauCeti.SymplecticForm

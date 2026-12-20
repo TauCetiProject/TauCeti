@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
-import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod
+import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod.Basic
 import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
 import TauCeti.RingTheory.WittVector.PadicInt
 

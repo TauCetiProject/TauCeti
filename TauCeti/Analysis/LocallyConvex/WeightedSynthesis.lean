@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+public import TauCeti.Analysis.LocallyConvex.NullSequence
 public import TauCeti.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Topology.Semicontinuity.Basic
@@ -135,12 +136,6 @@ theorem div_synthesisWeight_le_synthesisBound (m ν : ℕ) :
   · exact (div_synthesisWeight_le_inv_two_pow a h).trans
       ((inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)).trans (one_le_synthesisBound a m))
 
-private theorem summable_norm_mul_div_synthesisWeight (c : lp (fun _ : ℕ ↦ ℝ) 1) (m : ℕ) :
-    Summable fun ν ↦ ‖c ν‖ * (a m ν / synthesisWeight a ν : ℝ≥0) := by
-  refine ((lp.hasSum_norm_one c).summable.mul_right (synthesisBound a m : ℝ)).of_nonneg_of_le
-    (fun ν ↦ by positivity) fun ν ↦ mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-  exact_mod_cast div_synthesisWeight_le_synthesisBound a m ν
-
 private theorem tsum_enorm_div_mul_le {m : ℕ} {b : ℕ → ℝ≥0∞} (hb : ∀ ν, b ν ≤ a m ν)
     (c : lp (fun _ : ℕ ↦ ℝ) 1) :
     ∑' ν, ‖c ν‖ₑ / synthesisWeight a ν * b ν ≤ synthesisBound a m * ‖c‖ₑ := by
@@ -165,13 +160,12 @@ section Term
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {p : SeminormFamily ℝ E ℕ} {e : ℕ → E}
   {a : ℕ → ℕ → ℝ≥0}
 
-private theorem seminorm_smul_le (hpa : ∀ m ν, p m (e ν) ≤ a m ν)
-    (c : lp (fun _ : ℕ ↦ ℝ) 1) (m ν : ℕ) :
-    p m ((c ν / synthesisWeight a ν) • e ν) ≤ ‖c ν‖ * (a m ν / synthesisWeight a ν : ℝ≥0) := by
-  rw [map_smul_eq_mul, norm_div, Real.norm_of_nonneg (synthesisWeight a ν).coe_nonneg,
-    NNReal.coe_div, mul_div_assoc', div_mul_eq_mul_div]
-  gcongr
-  exact hpa m ν
+private theorem seminorm_inv_smul_le (hpa : ∀ m ν, p m (e ν) ≤ a m ν) (m ν : ℕ) :
+    p m ((synthesisWeight a ν : ℝ)⁻¹ • e ν) ≤ synthesisBound a m := by
+  rw [map_smul_eq_mul, norm_inv, Real.norm_of_nonneg (synthesisWeight a ν).coe_nonneg,
+    inv_mul_eq_div]
+  refine (div_le_div_of_nonneg_right (hpa m ν) (synthesisWeight a ν).coe_nonneg).trans ?_
+  exact_mod_cast div_synthesisWeight_le_synthesisBound a m ν
 
 private theorem apply_smul_le {A : E → ℝ≥0∞} (hsmul : ∀ (r : ℝ) x, A (r • x) ≤ ‖r‖ₑ * A x)
     (c : lp (fun _ : ℕ ↦ ℝ) 1) (ν : ℕ) :
@@ -185,56 +179,33 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [UniformSpace E] [IsUniform
   [CompleteSpace E] {p : SeminormFamily ℝ E ℕ} (hp : WithSeminorms p) {e : ℕ → E}
   {a : ℕ → ℕ → ℝ≥0} (hpa : ∀ m ν, p m (e ν) ≤ a m ν)
 
-include hp hpa in
-private theorem summable_synthesis (c : lp (fun _ : ℕ ↦ ℝ) 1) :
-    Summable fun ν ↦ (c ν / synthesisWeight a ν) • e ν :=
-  hp.summable_of_summable_seminorm fun m ↦
-    (summable_norm_mul_div_synthesisWeight a c m).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _)
-      (seminorm_smul_le hpa c m)
-
 omit [IsUniformAddGroup E] [CompleteSpace E] in
 include hp hpa in
-private theorem seminorm_tsum_smul_le (c : lp (fun _ : ℕ ↦ ℝ) 1) (m : ℕ) :
-    p m (∑' ν, (c ν / synthesisWeight a ν) • e ν) ≤ synthesisBound a m * ‖c‖ := by
-  have hb := summable_norm_mul_div_synthesisWeight a c m
-  have hc := lp.hasSum_norm_one c
-  calc p m (∑' ν, (c ν / synthesisWeight a ν) • e ν)
-      ≤ ∑' ν, p m ((c ν / synthesisWeight a ν) • e ν) :=
-        map_tsum_le ((hp.continuous_seminorm m).lowerSemicontinuous _)
-          (hb.of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) (seminorm_smul_le hpa c m))
-    _ ≤ ∑' ν, ‖c ν‖ * synthesisBound a m := by
-        refine Summable.tsum_le_tsum (fun ν ↦ (seminorm_smul_le hpa c m ν).trans ?_)
-          (hb.of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) (seminorm_smul_le hpa c m))
-          (hc.summable.mul_right _)
-        exact mul_le_mul_of_nonneg_left (by exact_mod_cast
-          div_synthesisWeight_le_synthesisBound a m ν) (norm_nonneg _)
-    _ = synthesisBound a m * ‖c‖ := by rw [tsum_mul_right, hc.tsum_eq, mul_comm]
+/-- The rescaled testing elements `(w ν)⁻¹ • e ν` form a bounded family. -/
+private theorem isVonNBounded_range_inv_smul :
+    Bornology.IsVonNBounded ℝ (Set.range fun ν ↦ (synthesisWeight a ν : ℝ)⁻¹ • e ν) := by
+  refine hp.isVonNBounded_iff_seminorm_bddAbove.2 fun m ↦ ⟨synthesisBound a m, ?_⟩
+  rintro _ ⟨_, ⟨ν, rfl⟩, rfl⟩
+  exact seminorm_inv_smul_le hpa m ν
 
 variable [T2Space E]
 
 /-- The weighted synthesis `c ↦ ∑' ν, (c ν / w ν) • e ν` of the testing elements `e ν`, as a
 continuous linear map from `ℓ¹` into `E`, for the weights `w = TauCeti.synthesisWeight a` built from
-bounds `a m ν` on the seminorms `p m (e ν)`. -/
+bounds `a m ν` on the seminorms `p m (e ν)`. It is the `ℓ¹` sum map
+(`WithSeminorms.lpOneTsumCLM`) of the bounded family `(w ν)⁻¹ • e ν`. -/
 noncomputable def weightedSynthesis : lp (fun _ : ℕ ↦ ℝ) 1 →L[ℝ] E :=
-  haveI := hp.continuousSMul
-  let L : lp (fun _ : ℕ ↦ ℝ) 1 →ₗ[ℝ] E :=
-    { toFun c := ∑' ν, (c ν / synthesisWeight a ν) • e ν
-      map_add' c d := by
-        rw [← (summable_synthesis hp hpa c).tsum_add (summable_synthesis hp hpa d)]
-        simp [add_div, add_smul]
-      map_smul' r c := by
-        rw [RingHom.id_apply, ← (summable_synthesis hp hpa c).tsum_const_smul r]
-        simp [mul_div_assoc, mul_smul] }
-  ⟨L, hp.continuous_normedSpace_dom _ L fun m ↦ ⟨synthesisBound a m, fun c ↦ by
-    simpa [L, NNReal.smul_def] using seminorm_tsum_smul_le hp hpa c m⟩⟩
+  hp.lpOneTsumCLM (isVonNBounded_range_inv_smul hp hpa)
 
 theorem weightedSynthesis_apply (c : lp (fun _ : ℕ ↦ ℝ) 1) :
-    weightedSynthesis hp hpa c = ∑' ν, (c ν / synthesisWeight a ν) • e ν := (rfl)
+    weightedSynthesis hp hpa c = ∑' ν, (c ν / synthesisWeight a ν) • e ν := by
+  simp only [weightedSynthesis, WithSeminorms.lpOneTsumCLM_apply, div_eq_mul_inv, mul_smul]
 
 /-- The weighted series of the testing elements converges in `E` to the weighted synthesis. -/
 theorem hasSum_weightedSynthesis (c : lp (fun _ : ℕ ↦ ℝ) 1) :
-    HasSum (fun ν ↦ (c ν / synthesisWeight a ν) • e ν) (weightedSynthesis hp hpa c) :=
-  (summable_synthesis hp hpa c).hasSum
+    HasSum (fun ν ↦ (c ν / synthesisWeight a ν) • e ν) (weightedSynthesis hp hpa c) := by
+  simpa only [weightedSynthesis, div_eq_mul_inv, mul_smul] using
+    hp.hasSum_lpOneTsumCLM (isVonNBounded_range_inv_smul hp hpa) c
 
 @[simp]
 theorem weightedSynthesis_single (ν : ℕ) (r : ℝ) :
@@ -247,7 +218,7 @@ theorem weightedSynthesis_single (ν : ℕ) (r : ℝ) :
 `ℓ¹` norm. -/
 theorem seminorm_weightedSynthesis_le (m : ℕ) (c : lp (fun _ : ℕ ↦ ℝ) 1) :
     p m (weightedSynthesis hp hpa c) ≤ synthesisBound a m * ‖c‖ :=
-  seminorm_tsum_smul_le hp hpa c m
+  hp.seminorm_lpOneTsumCLM_le _ (seminorm_inv_smul_le hpa m) c
 
 section Control
 
@@ -287,7 +258,7 @@ theorem tendsto_apply_weightedSynthesis_sub_sum (hA : LowerSemicontinuous A)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (ENNReal.tendsto_sum_nat_add g hg) (fun _ ↦ zero_le) fun N ↦ ?_
   -- The difference is the tail of the series, bounded by the tail of `∑ g`.
-  have hs := summable_synthesis hp hpa c
+  have hs := (hasSum_weightedSynthesis hp hpa c).summable
   have htail : HasSum (fun k ↦ (c (k + N) / synthesisWeight a (k + N)) • e (k + N))
       (weightedSynthesis hp hpa c - ∑ ν ∈ Finset.range N, (c ν / synthesisWeight a ν) • e ν) := by
     rw [weightedSynthesis_apply, ← hs.sum_add_tsum_nat_add N, add_sub_cancel_left]
