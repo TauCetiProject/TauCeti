@@ -78,14 +78,10 @@ variable {C E : FinitePolyhedralComplex h} {k l : ℕ}
 /-- Push forward the wall labels of a finite KS complex along a degree-preserving graded Lie
 homomorphism, retaining the underlying conical complex and wall coorientations. -/
 def map (D : KSComplex s d ℒ C k)
-    (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) : KSComplex s d ℳ C k where
-  isConical := D.isConical
-  degree := D.degree
-  normal_eq_zero := D.normal_eq_zero
-  label P :=
-    BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
-      (D.label P)
-  label_mem P := s.map_labelSubgroup_le f (P : Set V) k (Subgroup.mem_map_of_mem _ (D.label_mem P))
+    (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) : KSComplex s d ℳ C k :=
+  D.mapLabels
+    (BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ))
+    (fun S => s.map_labelSubgroup_le f S k)
 
 /-- Changing coefficients preserves heterogeneous equality over equal complexes. -/
 theorem map_heq_of_heq (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
@@ -98,7 +94,7 @@ theorem map_heq_of_heq (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
 @[simp]
 theorem map_degree (D : KSComplex s d ℒ C k)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
-    (D.map f).degree = D.degree := (rfl)
+    (D.map f).degree = D.degree := by simp [map]
 
 /-- Each wall label is mapped by the induced homomorphism of order-`k` BCH groups. -/
 @[simp]
@@ -106,7 +102,7 @@ theorem map_label (D : KSComplex s d ℒ C k)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) (P : C.walls) :
     (D.map f).label P =
       BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
-        (D.label P) := (rfl)
+        (D.label P) := by simp [map]
 
 /-- Coefficient change retains the positive degree point. -/
 @[simp]
@@ -166,17 +162,12 @@ theorem pathProduct_map (D : KSComplex s d ℒ C k)
     (D.map f).pathProduct p =
       BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
         (D.pathProduct p) := by
-  let φ := BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
-  have he : FreeGroup.lift (D.map f).label = φ.comp (FreeGroup.lift D.label) := by
-    ext P
-    simp [φ]
-  simp only [pathProduct_def, map_degree, he, MonoidHom.comp_apply, φ]
+  rw [map, pathProduct_mapLabels]
 
 /-- Coefficient change preserves consistency of finite KS complexes. -/
 theorem IsConsistent.map {D : KSComplex s d ℒ C k} (hD : D.IsConsistent)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) : (D.map f).IsConsistent := by
-  refine (D.map f).isConsistent_iff_pathProduct_eq_one.mpr fun x p => ?_
-  rw [pathProduct_map, D.isConsistent_iff_pathProduct_eq_one.mp hD x p, map_one]
+  exact hD.mapLabels _ (fun S => s.map_labelSubgroup_le f S k)
 
 /-- Coefficient change commutes with transport in a consistent finite KS complex. -/
 @[simp]
@@ -186,15 +177,13 @@ theorem IsConsistent.transport_map {D : KSComplex s d ℒ C k} (hD : D.IsConsist
     (hD.map f).transport x y =
       BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
         (hD.transport x y) := by
-  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  rw [← (hD.map f).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p, pathProduct_map]
+  exact hD.transport_mapLabels _ (fun S => s.map_labelSubgroup_le f S k) x y
 
 /-- Coefficient change preserves equivalence of finite KS complexes. -/
 theorem Equivalent.map {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
     (he : D.Equivalent D') (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     (D.map f).Equivalent (D'.map f) :=
-  Equivalent.of_pathProduct_eq fun _ _ _ _ p q hpq => by
-    rw [pathProduct_map, pathProduct_map, he.pathProduct_eq p q hpq]
+  he.mapLabels _ (fun S => s.map_labelSubgroup_le f S k)
 
 end KSComplex
 
