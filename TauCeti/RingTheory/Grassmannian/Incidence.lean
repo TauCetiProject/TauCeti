@@ -16,7 +16,9 @@ For two quotient Grassmannian points `N` and `P` of the same module, the contain
 by `N`. The content of the image of `N` in the quotient by `P` defines its incidence ideal.
 This ideal vanishes exactly when the containment holds, and its formation commutes with
 arbitrary base change. Thus it defines a closed condition on pairs of Grassmannian points,
-including consecutive members of a flag.
+including consecutive members of a flag. In a nonempty list of points the sum of the
+incidence ideals for all strictly ordered pairs equals the sum for consecutive pairs
+(`Module.Grassmannian.iSup_incidenceLocus_eq_iSup_incidenceLocus_succ`).
 
 More generally, for points `N` of the Grassmannian of `M` and `P` of that of `M'`, and a linear
 map `f : M → M'`, the content of the image of `N` under `f` followed by the quotient map by `P`
@@ -27,10 +29,22 @@ case `P = N` (`Module.Grassmannian.stableLocus`). For `f` an inclusion between l
 periodic lattice chain, the condition `f(N) ⊆ P` is a transition condition of the lattice-chain
 models of Rapoport–Zink.
 
+An ideal `J` contains the transition ideal precisely when `f(N) ⊆ P + JM′`
+(`Module.Grassmannian.mapIncidenceLocus_le_iff_le_sup`). For containment this means the kernels
+are nested after adding `JM` to each (`Module.Grassmannian.incidenceLocus_le_iff_sup_le_sup`).
+
 The construction uses the projective-module content developed in
 `TauCeti.RingTheory.FittingIdeal.Content`.
 
+The containment criterion modulo an ideal and the identity
+`iSup_incidenceLocus_eq_iSup_incidenceLocus_succ` adapt Richard Eager's
+`ArithmeticFlags.incidence_le_iff_mod` and `ArithmeticFlags.incidence_eq_adjacent`
+from his unpublished Grassmannians formalization to arbitrary ambient modules.
+
 ## References
+
+* A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique* I (1971), (9.9.3.2),
+  for consecutive conditions in the definition of flag schemes, with reversed indexing.
 
 * M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
   141 (1996), Definition 3.27, for the transition conditions of lattice-chain models.
@@ -82,14 +96,21 @@ theorem mapIncidenceLocus_le_iff (N : G(k, M; R)) (f : M →ₗ[R] M') (P : G(l,
   rintro h φ _ ⟨x, hx, rfl⟩
   exact h φ x hx
 
+/-- An ideal `J` contains the transition ideal exactly when the image of the first kernel
+under `f` is contained in the sum of the second kernel and `JM′`. -/
+theorem mapIncidenceLocus_le_iff_le_sup (N : G(k, M; R)) (f : M →ₗ[R] M') (P : G(l, M'; R))
+    (J : Ideal R) :
+    N.mapIncidenceLocus f P ≤ J ↔ N.toSubmodule.map f ≤ J • ⊤ ⊔ P.toSubmodule := by
+  rw [mapIncidenceLocus_def, Submodule.minorsIdeal_one_le_iff_le_smul_top,
+    Submodule.map_comp, Submodule.map_le_iff_le_comap,
+    Submodule.comap_smul_top_of_surjective _ _ (Submodule.mkQ_surjective _), Submodule.ker_mkQ]
+
 /-- `N.mapIncidenceLocus f P` vanishes precisely when `f` sends the submodule of `N` into that of
 `P`. This holds over an arbitrary commutative ring. -/
 @[simp]
 theorem mapIncidenceLocus_eq_bot_iff (N : G(k, M; R)) (f : M →ₗ[R] M') (P : G(l, M'; R)) :
     N.mapIncidenceLocus f P = ⊥ ↔ N.toSubmodule.map f ≤ P.toSubmodule := by
-  rw [mapIncidenceLocus_def, eq_bot_iff, Submodule.minorsIdeal_one_le_iff_le_smul_top,
-    Submodule.bot_smul, Submodule.map_le_iff_le_comap, Submodule.comap_bot, LinearMap.ker_comp,
-    Submodule.ker_mkQ, ← Submodule.map_le_iff_le_comap]
+  rw [eq_bot_iff, mapIncidenceLocus_le_iff_le_sup, Submodule.bot_smul, bot_sup_eq]
 
 /-- The containment ideal is the incidence ideal along the identity. -/
 @[simp]
@@ -105,12 +126,30 @@ theorem incidenceLocus_le_iff (N : G(k, M; R)) (P : G(l, M; R)) (J : Ideal R) :
         x ∈ N.toSubmodule → φ (P.toSubmodule.mkQ x) ∈ J := by
   simpa using mapIncidenceLocus_le_iff N LinearMap.id P J
 
+/-- The incidence ideal lies in `J` if and only if the kernels are nested after adding
+`JM` to each. -/
+theorem incidenceLocus_le_iff_sup_le_sup (N : G(k, M; R)) (P : G(l, M; R)) (J : Ideal R) :
+    N.incidenceLocus P ≤ J ↔ J • ⊤ ⊔ N.toSubmodule ≤ J • ⊤ ⊔ P.toSubmodule := by
+  rw [← mapIncidenceLocus_id, mapIncidenceLocus_le_iff_le_sup, Submodule.map_id,
+    sup_le_iff, and_iff_right le_sup_left]
+
 /-- The incidence ideal vanishes precisely when the submodule of `N` is contained in that of
 `P`. This holds over an arbitrary commutative ring. -/
 @[simp]
 theorem incidenceLocus_eq_bot_iff (N : G(k, M; R)) (P : G(l, M; R)) :
     N.incidenceLocus P = ⊥ ↔ N.toSubmodule ≤ P.toSubmodule := by
   rw [← mapIncidenceLocus_id, mapIncidenceLocus_eq_bot_iff, Submodule.map_id]
+
+/-- For any nonempty list of Grassmannian points, the sum of the incidence ideals for
+all pairs `i < j` equals the sum for consecutive pairs. This includes the singleton list,
+for which both sums vanish. -/
+theorem iSup_incidenceLocus_eq_iSup_incidenceLocus_succ {n : ℕ} {q : Fin (n + 1) → ℕ}
+    (W : ∀ i, G(q i, M; R)) :
+    (⨆ (i : Fin (n + 1)) (j : Fin (n + 1)) (_ : i < j), (W i).incidenceLocus (W j)) =
+      ⨆ i : Fin n, (W i.castSucc).incidenceLocus (W i.succ) := by
+  refine eq_of_forall_ge_iff fun J ↦ ?_
+  simp only [iSup_le_iff, incidenceLocus_le_iff_sup_le_sup]
+  exact Fin.liftFun_iff_succ (f := fun i ↦ J • ⊤ ⊔ (W i).toSubmodule) (· ≤ ·)
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 

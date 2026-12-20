@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.AddCircle
-public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Intersection
 
