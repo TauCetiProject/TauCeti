@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
@@ -88,11 +89,23 @@ theorem cuspPrefactor_def (n : ℤ) (r q : ℂ) :
       Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n := by
   rfl
 
+/-- At a nonzero cusp coordinate the logarithmic prefactor is a principal complex power. -/
+theorem cuspPrefactor_eq_cpow (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
+    cuspPrefactor n r q = q ^ ((n : ℂ) + r) := by
+  rw [cuspPrefactor_def]
+  symm
+  rw [Complex.cpow_add _ _ hq, Complex.cpow_intCast, mul_comm (q ^ n)]
+  congr 1
+  rw [Complex.cpow_def_of_ne_zero hq]
+  congr 1
+  simp only [Function.Periodic.invQParam, Complex.ofReal_one]
+  field_simp [Complex.two_pi_I_ne_zero]
+
 /-- The scalar cusp prefactor is nonzero at every nonzero cusp coordinate. -/
 theorem cuspPrefactor_ne_zero (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
     cuspPrefactor n r q ≠ 0 := by
-  rw [cuspPrefactor_def]
-  exact mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero n hq)
+  rw [cuspPrefactor_eq_cpow n r hq]
+  exact Complex.cpow_ne_zero_iff.mpr (Or.inl hq)
 
 /-- The canonical cusp function has the prescribed scalar-prefactor representation. -/
 def IsCuspRep (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) : Prop :=
@@ -121,24 +134,13 @@ theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     HasDerivAt (cuspPrefactor n r)
       (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) q := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hinv : HasDerivAt (Function.Periodic.invQParam 1)
-      ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹) q := by
-    simpa only [Complex.ofReal_one, one_div] using
-      TauCeti.UpperHalfPlane.hasDerivAt_invQParam 1 hq
-  have hcomp := (Complex.hasDerivAt_exp _).comp q
-    (hinv.const_mul (2 * Real.pi * Complex.I * r))
-  have hexp : HasDerivAt
-      (fun z ↦ Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 z))
-      (r * Complex.exp (2 * Real.pi * Complex.I * r *
-        Function.Periodic.invQParam 1 q) * q⁻¹) q := by
-    convert hcomp using 1
-    · rfl
-    · field_simp [Complex.two_pi_I_ne_zero]
-  have hpow := hasDerivAt_zpow n q (Or.inl hq0)
-  convert hexp.mul hpow using 1
-  · exact funext (cuspPrefactor_def n r)
-  · rw [cuspPrefactor_def, zpow_sub_one₀ hq0]
-    ring
+  have heq : cuspPrefactor n r =ᶠ[𝓝 q] fun z ↦ z ^ ((n : ℂ) + r) := by
+    filter_upwards [eventually_ne_nhds hq0] with z hz
+    exact cuspPrefactor_eq_cpow n r hz
+  have hd := (Complex.hasStrictDerivAt_cpow_const (c := (n : ℂ) + r) hq).hasDerivAt
+  rw [Complex.cpow_sub _ _ hq0, Complex.cpow_one, div_eq_mul_inv] at hd
+  simpa only [cuspPrefactor_eq_cpow n r hq0, mul_assoc] using
+    hd.congr_of_eventuallyEq heq
 
 /-- A local shifted cusp identity forces holomorphy at its canonical slit-plane lift. -/
 private theorem mdifferentiableAt_lift_of_local_representation
@@ -258,7 +260,10 @@ private theorem shifted_serre_next_on_slit
   have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
     1 zero_lt_one hJj hq hq₁
   simp only [Complex.ofReal_one, one_mul] at hraw
-  rw [Filter.EventuallyEq.deriv_eq hnear] at hraw
+  have hnear' : _root_.UpperHalfPlane.cuspFunction 1 (serreIter k j f) =ᶠ[𝓝 q]
+      fun z ↦ cuspPrefactor n r z * v z :=
+    hnear.mono fun z hz ↦ (isCuspRep_iff n r (serreIter k j f) v z).mp hz
+  rw [hnear'.deriv_eq] at hraw
   have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v z) q =
       (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) * v q +
         cuspPrefactor n r q * deriv v q :=
@@ -269,7 +274,7 @@ private theorem shifted_serre_next_on_slit
   rw [_root_.Derivative.serreDerivative_apply,
     ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ (serreIter k j f),
     ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ _root_.EisensteinSeries.E2,
-    Filter.Eventually.self_of_nhds hnear] at hstep
+    hnear'.self_of_nhds] at hstep
   rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, hstep]
   rw [← hraw]
   field_simp [hq₀]
@@ -312,34 +317,35 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
           hrep hqan.differentiableAt
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
-def serreIndicialFactor (k : ℤ) (j : ℕ) (X : ℂ) : ℂ :=
+def serreIndicialFactorEval (k : ℤ) (j : ℕ) (X : ℂ) : ℂ :=
   ∏ t ∈ Finset.range j, (X - ((k + 2 * (t : ℤ) : ℤ) : ℂ) / 12)
 
 /-- The indicial polynomial of a monic Serre equation from its cusp coefficient values. -/
-def serreIndicialPolynomial (k : ℤ) (s : ℕ)
+def serreIndicialPolynomialEval (k : ℤ) (s : ℕ)
     (b0 : Fin s → ℂ) (X : ℂ) : ℂ :=
-  serreIndicialFactor k s X + ∑ j : Fin s, b0 j * serreIndicialFactor k j.val X
+  serreIndicialFactorEval k s X + ∑ j : Fin s, b0 j * serreIndicialFactorEval k j.val X
 
-@[simp] theorem serreIndicialFactor_zero (k : ℤ) (X : ℂ) :
-    serreIndicialFactor k 0 X = 1 := by simp [serreIndicialFactor]
+@[simp] theorem serreIndicialFactorEval_zero (k : ℤ) (X : ℂ) :
+    serreIndicialFactorEval k 0 X = 1 := by simp [serreIndicialFactorEval]
 
-theorem serreIndicialPolynomial_def (k : ℤ) (s : ℕ) (b0 : Fin s → ℂ) (X : ℂ) :
-    serreIndicialPolynomial k s b0 X =
-      serreIndicialFactor k s X + ∑ j : Fin s, b0 j * serreIndicialFactor k j.val X := by rfl
+theorem serreIndicialPolynomialEval_def (k : ℤ) (s : ℕ) (b0 : Fin s → ℂ) (X : ℂ) :
+    serreIndicialPolynomialEval k s b0 X =
+      serreIndicialFactorEval k s X + ∑ j : Fin s, b0 j * serreIndicialFactorEval k j.val X := by
+  rfl
 
-@[simp] theorem serreIndicialFactor_succ (k : ℤ) (j : ℕ) (X : ℂ) :
-    serreIndicialFactor k (j + 1) X =
-      serreIndicialFactor k j X * (X - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) := by
-  simp [serreIndicialFactor, Finset.prod_range_succ]
+@[simp] theorem serreIndicialFactorEval_succ (k : ℤ) (j : ℕ) (X : ℂ) :
+    serreIndicialFactorEval k (j + 1) X =
+      serreIndicialFactorEval k j X * (X - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) := by
+  simp [serreIndicialFactorEval, Finset.prod_range_succ]
 
 /-- The recursively constructed cusp germs have the expected indicial leading coefficients. -/
 theorem shiftedSerreCuspGerm_apply_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
     shiftedSerreCuspGerm k n r v₀ j 0 =
-      serreIndicialFactor k j ((n : ℂ) + r) * v₀ 0 := by
+      serreIndicialFactorEval k j ((n : ℂ) + r) * v₀ 0 := by
   induction j with
-  | zero => simp [serreIndicialFactor]
+  | zero => simp [serreIndicialFactorEval]
   | succ j ih =>
-      rw [shiftedSerreCuspGerm_succ_apply_zero, ih, serreIndicialFactor_succ]
+      rw [shiftedSerreCuspGerm_succ_apply_zero, ih, serreIndicialFactorEval_succ]
       ring
 
 /-- Analytic germs at zero representing the lower coefficients' width-one cusp functions. -/
@@ -462,9 +468,10 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
 
 /-- If a Serre solution has a shifted convergent initial cusp germ with `v₀ 0 ≠ 0`,
 and the lower coefficients have analytic cusp germs with values `b0` at zero, then
-`serreIndicialPolynomial k s b0` vanishes at the exponent `n + r`.
+`serreIndicialPolynomialEval k s b0` vanishes at the exponent `n + r`.
 The monic equation is required eventually on the canonical slit-plane cusp lifts. -/
-theorem serreIndicialPolynomial_eq_zero_of_monicSerreOperator_eq_zero (k n : ℤ) (r : ℂ) (s : ℕ)
+theorem serreIndicialPolynomialEval_apply_eq_zero_of_monicSerreOperator_eq_zero
+    (k n : ℤ) (r : ℂ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ)
     (f : ℍ → ℂ) (v₀ : ℂ → ℂ)
     (hF : HasShiftedCuspGerm n r f v₀)
@@ -473,13 +480,13 @@ theorem serreIndicialPolynomial_eq_zero_of_monicSerreOperator_eq_zero (k n : ℤ
     (heq : ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       monicSerreOperator s b (fun j ↦ serreIter k j f)
         (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
-    serreIndicialPolynomial k s b0 ((n : ℂ) + r) = 0 := by
+    serreIndicialPolynomialEval k s b0 ((n : ℂ) + r) = 0 := by
   rcases (hasCuspCoefficientGerms_iff b b0 β).mp hb with ⟨_, hb_zero, _⟩
   have hE0 := actual_cusp_monic_eq_zero_at_cusp hF hb heq
   have hfactor (j : ℕ) := shiftedSerreCuspGerm_apply_zero k n r v₀ j
   simp only [hb_zero, hfactor] at hE0
-  have hmul : serreIndicialPolynomial k s b0 ((n : ℂ) + r) * v₀ 0 = 0 := by
-    rw [serreIndicialPolynomial, add_mul, Finset.sum_mul]
+  have hmul : serreIndicialPolynomialEval k s b0 ((n : ℂ) + r) * v₀ 0 = 0 := by
+    rw [serreIndicialPolynomialEval, add_mul, Finset.sum_mul]
     convert hE0 using 1
     apply congrArg
     apply Finset.sum_congr rfl
