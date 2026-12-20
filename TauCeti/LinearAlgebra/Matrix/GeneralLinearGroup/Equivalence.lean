@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 
@@ -77,27 +77,6 @@ end Matrix.GeneralLinearGroup
 namespace Matrix
 
 public section
-
-section Normalize
-
-variable {K L β : Type*} [CommRing K] [Field L] [Algebra K L] [Fintype β] [DecidableEq β]
-
-/-- Normalize a block by scaling and then removing its right factor. -/
-noncomputable def normalizeBlock (α : Type*) (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K) :
-    Matrix α β L ≃ₗ[K] Matrix α β L :=
-  ((LinearEquiv.smulOfNeZero L (Matrix α β L) z hz).restrictScalars K).trans
-    ((B⁻¹.map (algebraMap K L)).mulRightMatrixLinearEquiv α K)
-
-variable {α : Type*}
-
-@[simp] theorem normalizeBlock_apply (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K)
-    (X : Matrix α β L) :
-    normalizeBlock α z hz B X = z • X * B⁻¹.val.map (algebraMap K L) := by
-  simp only [normalizeBlock, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    LinearEquiv.smulOfNeZero_apply, GeneralLinearGroup.mulRightMatrixLinearEquiv_apply,
-    GeneralLinearGroup.val_map_apply]
-
-end Normalize
 
 /-- A rectangular matrix has a left inverse in the changed bases exactly when it has one in
 its original bases. -/

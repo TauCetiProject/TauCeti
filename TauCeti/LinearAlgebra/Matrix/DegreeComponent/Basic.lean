@@ -175,8 +175,8 @@ theorem BlockTriangular.toBlock_mul_of_left_support {row : κ → ℤ} {col : ν
   · rw [hD i k (by omega), zero_mul]
   · rw [hB (by omega : col j < col k), mul_zero]
 
-/-- Mapping entries by a zero-preserving function preserves the support condition needed to
-compute a block of a right product from the corresponding diagonal block. -/
+/-- If `D i j = 0` wherever `col j - row i < n - m`, then the `(m, n)` block of
+`D.map f * B` is the mapped `(m, n)` block of `D` times `B.toSquareBlock col n`. -/
 theorem BlockTriangular.toBlock_map_mul_of_left_support {S : Type*} [Zero S]
     {row : κ → ℤ} {col : ν → ℤ} {D : Matrix κ ν S} {B : Matrix ν ν A}
     (hB : B.BlockTriangular col) (f : S → A) (hf : f 0 = 0) (m n : ℤ)

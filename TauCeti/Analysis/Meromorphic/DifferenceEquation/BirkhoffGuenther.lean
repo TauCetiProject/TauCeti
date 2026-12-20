@@ -207,9 +207,10 @@ theorem blockDiffOp_apply [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
     blockDiffOp q m n A B X =
       X.map (rescale q) * (coordinate (0 : 𝕜) ^ (-n) • B.map (algebraMap 𝕜 K)) -
         (coordinate (0 : 𝕜) ^ (-m) • A.map (algebraMap 𝕜 K)) * X := by
-  rw [blockDiffOp, LinearMap.weightedBlockDiff_apply]
-  -- The linear rescaling map and the underlying ring map agree entrywise by definition.
-  rfl
+  have hrescale : ((rescale q).toLinearMap : K → K) = ⇑(rescale q) :=
+    funext ((rescale q).toLinearMap_apply)
+  simp only [blockDiffOp, LinearMap.weightedBlockDiff_apply, LinearMap.mapMatrix_apply,
+    hrescale]
 
 /-- Laurent expansion intertwines meromorphic and formal block differences. -/
 theorem map_laurentSeries_blockDiffOp [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
@@ -234,13 +235,13 @@ theorem zpow_smul_blockDiffOp [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
 variable [Fintype β] [DecidableEq β]
 
 private def bgNormalizeTarget (n : ℤ) (B : GL β 𝕜) : Matrix α β K ≃ₗ[𝕜] (β × α → K) :=
-  (Matrix.normalizeBlock α (coordinate (0 : 𝕜) ^ n)
+  (Matrix.smulMulRightInvLinearEquiv α (coordinate (0 : 𝕜) ^ n)
     (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) B).trans (Matrix.vecLinearEquiv 𝕜)
 
 private theorem bgNormalizeTarget_apply (n : ℤ) (B : GL β 𝕜) (Y : Matrix α β K) :
     bgNormalizeTarget n B Y =
       (coordinate (0 : 𝕜) ^ n • Y * B⁻¹.val.map (algebraMap 𝕜 K)).vec := by
-  simp only [bgNormalizeTarget, LinearEquiv.trans_apply, Matrix.normalizeBlock_apply,
+  simp only [bgNormalizeTarget, LinearEquiv.trans_apply, Matrix.smulMulRightInvLinearEquiv_apply,
     Matrix.vecLinearEquiv_apply]
 
 private def bgNormalizeDomain (d : ℕ) (B : GL β 𝕜) :
@@ -274,7 +275,8 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
       Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, Matrix.map_kronecker,
       Matrix.transpose_map, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
   rw [bgNormalizeTarget_apply, zpow_smul_blockDiffOp]
-  simp only [Matrix.mul_map_sub_mul_map_inv_cancel, Matrix.smul_mul, Matrix.vec_sub,
+  rw [Matrix.mul_map_sub_mul_map_cancel _ B.mul_inv]
+  simp only [Matrix.smul_mul, Matrix.vec_sub,
     Matrix.vec_smul,
     ← hvec, hshift, Matrix.vec_map]
   funext i
