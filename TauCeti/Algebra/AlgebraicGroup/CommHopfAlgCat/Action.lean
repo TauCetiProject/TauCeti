@@ -14,13 +14,19 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 For `H : CommHopfAlgCat R` and `ρ : Θ →* CategoryTheory.End H`, multiplication in
 `CategoryTheory.End H` agrees with function composition (`(f * g) h = f (g h)` rather than diagram
 order `f ≫ g`), so `θ • h = (ρ θ).asHom.hom h` defines a left `MulSemiringAction Θ H` commuting
-with the base `R`-action. Declarations live in root `CommHopfAlgCat` for dot notation on `H`.
+with the base `R`-action. These declarations live in the root namespace `CommHopfAlgCat`.
+
+For an action by automorphisms, `TauCeti.CommHopfAlgCat` also defines the induced action on
+`A`-points. A point is an algebra map from `H` to `A`. Precomposition with the inverse
+automorphism gives a left action that commutes with changes of the coefficient algebra.
 
 ## Main declarations
 
 * `CommHopfAlgCat.mulSemiringActionOfEnd`: the left `MulSemiringAction Θ H` from `ρ`.
 * `CommHopfAlgCat.smul_mulSemiringActionOfEnd` and
   `CommHopfAlgCat.smulCommClass_mulSemiringActionOfEnd`: evaluation and `R`-linearity.
+* `TauCeti.CommHopfAlgCat.pointsAction`: the induced action on `A`-points.
+* `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
 -/
 
 public section

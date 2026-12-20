@@ -8,7 +8,21 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 
-/-! # Twisting actions on affine group schemes by crossed cocycles -/
+/-!
+# Twisting actions on affine group schemes by crossed cocycles
+
+On the coordinate ring, compose the given automorphism with the inner automorphism
+associated to the cocycle value. On points the resulting action is
+`θ ⋆ x = c(θ) θ(x) c(θ)⁻¹`. Its fixed points represent the stabilizer of `c` under the
+gauge action.
+
+## Main declarations
+
+* `cocycleTwist` defines the action on the coordinate ring.
+* `mapCocycle` extends the values of the cocycle from `R` to an `R`-algebra.
+* `pointsAction_cocycleTwist` computes the twisted action on points.
+* `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
+-/
 
 public section
 
