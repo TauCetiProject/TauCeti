@@ -6,30 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Homogeneous
+import TauCeti.Algebra.Coalgebra.Hom
 
 /-!
 # Base change of Manin's quantized coordinate algebra `O_q(ι)`
 
-For a commutative ring `R`, a unit `q : Rˣ`, a commutative `R`-algebra `S`, and a linearly ordered
-type `ι`, this file establishes compatibility of Manin's quantized coordinate algebra
+For a commutative ring `R`, a unit `q : Rˣ`, a commutative `R`-algebra `S`, and a finite linearly
+ordered type `ι`, this file establishes compatibility of Manin's quantized coordinate algebra
 `TauCeti.QuantizedCoordinateAlgebra q ι`, its normally ordered monomial basis, and its degree-`r`
-homogeneous components `O_q(ι, r)` with arbitrary base change along `algebraMap R S`.
+homogeneous subcoalgebras `O_q(ι, r)` with arbitrary base change along `algebraMap R S`.
 
 Let `q' := Units.map (algebraMap R S : R →* S) q`. Using the scalar-tower invariance lemma
 `Matrix.isQuantum_unitsMap_iff` together with `Matrix.IsQuantum.map`, the universal properties of
-`O_q(ι)` and `O_{q'}(ι)` yield an `S`-algebra equivalence `baseChangeEquiv q S :
-S ⊗[R] O_q(ι) ≃ₐ[S] O_{q'}(ι)` sending `s ⊗ₜ x_M` to `s • x_M`. When `ι` is finite, this sends
-the base-changed normally ordered monomial basis to the normally ordered monomial basis over `S`,
-and restricts in each total degree `r` to the `S`-linear equivalence
-`homogeneousBaseChangeEquiv q S ι r : S ⊗[R] O_q(ι, r) ≃ₗ[S] O_{q'}(ι, r)`.
+`O_q(ι)` and `O_{q'}(ι)` yield an `S`-bialgebra equivalence `baseChangeEquiv q S :
+S ⊗[R] O_q(ι) ≃ₐc[S] O_{q'}(ι)` sending `s ⊗ₜ x_M` to `s • x_M`. This sends the base-changed
+normally ordered monomial basis to the normally ordered monomial basis over `S`, and restricts in
+each total degree `r` to the `S`-coalgebra equivalence
+`homogeneousBaseChangeEquiv q S ι r : S ⊗[R] O_q(ι, r) ≃ₗc[S] O_{q'}(ι, r)`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedCoordinateAlgebra.baseChangeEquiv`: the `S`-algebra equivalence
-  `S ⊗[R] O_q(ι) ≃ₐ[S] O_{q'}(ι)`.
-* `TauCeti.QuantizedCoordinateAlgebra.homogeneousBaseChangeEquiv`: the `S`-linear equivalence
-  `S ⊗[R] O_q(ι, r) ≃ₗ[S] O_{q'}(ι, r)`.
+* `TauCeti.QuantizedCoordinateAlgebra.baseChangeEquiv`: the `S`-bialgebra equivalence
+  `S ⊗[R] O_q(ι) ≃ₐc[S] O_{q'}(ι)`.
+* `TauCeti.QuantizedCoordinateAlgebra.homogeneousBaseChangeEquiv`: the `S`-coalgebra equivalence
+  `S ⊗[R] O_q(ι, r) ≃ₗc[S] O_{q'}(ι, r)`.
 
 ## Main results
 
@@ -59,11 +61,9 @@ namespace TauCeti.QuantizedCoordinateAlgebra
 section BaseChange
 
 variable {R : Type*} [CommRing R] (q : Rˣ) (S : Type*) [CommRing S] [Algebra R S]
-variable {ι : Type*} [LinearOrder ι]
+variable {ι : Type*} [LinearOrder ι] [Fintype ι]
 
-/-- Base change of `O_q(ι)` along any commutative `R`-algebra `S`:
-`S ⊗[R] O_q(ι) ≃ₐ[S] O_{q'}(ι)` where `q'` is the image of `q` in `Sˣ`. -/
-noncomputable def baseChangeEquiv :
+private noncomputable def baseChangeAlgEquiv :
     S ⊗[R] QuantizedCoordinateAlgebra q ι ≃ₐ[S]
       QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι := by
   let q' : Sˣ := Units.map (algebraMap R S : R →* S) q
@@ -85,12 +85,53 @@ noncomputable def baseChangeEquiv :
     (Algebra.TensorProduct.ext_ring <| hom_ext fun i j => by
       simp [toFun, invFun, q'])
 
+omit [Fintype ι] in
+private theorem baseChangeAlgEquiv_tmul_fundamentalMatrix (s : S) (i j : ι) :
+    baseChangeAlgEquiv q S (s ⊗ₜ[R] fundamentalMatrix q i j) =
+      s • fundamentalMatrix (Units.map (algebraMap R S : R →* S) q) i j := by
+  simp [baseChangeAlgEquiv]
+
+private theorem baseChangeAlgEquiv_counit :
+    (Bialgebra.counitAlgHom S
+        (QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι)).comp
+      (baseChangeAlgEquiv q S).toAlgHom =
+    Bialgebra.counitAlgHom S (S ⊗[R] QuantizedCoordinateAlgebra q ι) := by
+  apply Algebra.TensorProduct.ext_ring
+  apply hom_ext
+  intro i j
+  simp [baseChangeAlgEquiv_tmul_fundamentalMatrix]
+
+private theorem baseChangeAlgEquiv_comul :
+    (Algebra.TensorProduct.map (baseChangeAlgEquiv q S).toAlgHom
+        (baseChangeAlgEquiv q S).toAlgHom).comp
+      (Bialgebra.comulAlgHom S (S ⊗[R] QuantizedCoordinateAlgebra q ι)) =
+    (Bialgebra.comulAlgHom S
+        (QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι)).comp
+      (baseChangeAlgEquiv q S).toAlgHom := by
+  let q' : Sˣ := Units.map (algebraMap R S : R →* S) q
+  let : Algebra R (QuantizedCoordinateAlgebra q' ι) :=
+    Algebra.compHom (QuantizedCoordinateAlgebra q' ι) (algebraMap R S)
+  let : IsScalarTower R S (QuantizedCoordinateAlgebra q' ι) := .of_algebraMap_eq' rfl
+  apply Algebra.TensorProduct.ext_ring
+  apply hom_ext
+  intro i j
+  simp [baseChangeAlgEquiv_tmul_fundamentalMatrix, TensorProduct.comul_tmul,
+    CommSemiring.comul_apply, TensorProduct.tmul_sum]
+
+/-- Base change of `O_q(ι)` along any commutative `R`-algebra `S`:
+`S ⊗[R] O_q(ι) ≃ₐc[S] O_{q'}(ι)` where `q'` is the image of `q` in `Sˣ`. -/
+noncomputable def baseChangeEquiv :
+    S ⊗[R] QuantizedCoordinateAlgebra q ι ≃ₐc[S]
+      QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι :=
+  BialgEquiv.ofAlgEquiv (baseChangeAlgEquiv q S)
+    (baseChangeAlgEquiv_counit q S) (baseChangeAlgEquiv_comul q S)
+
 /-- `baseChangeEquiv` sends `s ⊗ₜ x_(i, j)` to `s • x_(i, j)`. -/
 @[simp]
 theorem baseChangeEquiv_tmul_fundamentalMatrix (s : S) (i j : ι) :
     baseChangeEquiv q S (s ⊗ₜ[R] fundamentalMatrix q i j) =
       s • fundamentalMatrix (Units.map (algebraMap R S : R →* S) q) i j := by
-  simp [baseChangeEquiv]
+  simpa [baseChangeEquiv] using baseChangeAlgEquiv_tmul_fundamentalMatrix q S s i j
 
 /-- The inverse of `baseChangeEquiv` sends `x_(i, j)` to `1 ⊗ₜ x_(i, j)`. -/
 @[simp]
@@ -98,9 +139,8 @@ theorem baseChangeEquiv_symm_fundamentalMatrix (i j : ι) :
     (baseChangeEquiv q S).symm
         (fundamentalMatrix (Units.map (algebraMap R S : R →* S) q) i j) =
       1 ⊗ₜ[R] fundamentalMatrix q i j := by
-  simp [baseChangeEquiv]
-
-variable [Fintype ι]
+  apply EquivLike.injective (baseChangeEquiv q S)
+  rw [BialgEquiv.apply_symm_apply, baseChangeEquiv_tmul_fundamentalMatrix, one_smul]
 
 /-- Base change sends a normally ordered monomial `s ⊗ₜ x_M` to `s • x_M`. -/
 @[simp]
@@ -127,8 +167,8 @@ theorem baseChangeEquiv_tmul_normalMonomial (s : S) (M : Matrix ι ι ℕ) :
 theorem baseChangeEquiv_symm_normalMonomial (M : Matrix ι ι ℕ) :
     (baseChangeEquiv q S).symm (normalMonomial (Units.map (algebraMap R S : R →* S) q) M) =
       1 ⊗ₜ[R] normalMonomial q M := by
-  apply (baseChangeEquiv q S).injective
-  rw [AlgEquiv.apply_symm_apply, baseChangeEquiv_tmul_normalMonomial, one_smul]
+  apply EquivLike.injective (baseChangeEquiv q S)
+  rw [BialgEquiv.apply_symm_apply, baseChangeEquiv_tmul_normalMonomial, one_smul]
 
 /-- Base change maps the base-changed normally ordered monomial basis of `O_q(ι)` to the normally
 ordered monomial basis over `S`. -/
@@ -136,58 +176,100 @@ theorem map_baseChange_normalMonomialBasis :
     ((normalMonomialBasis q (ι := ι)).baseChange S).map (baseChangeEquiv q S).toLinearEquiv =
       normalMonomialBasis (Units.map (algebraMap R S : R →* S) q) := by
   ext M
-  simp only [Module.Basis.map_apply, Module.Basis.baseChange_apply, AlgEquiv.toLinearEquiv_apply,
+  simp only [Module.Basis.map_apply, Module.Basis.baseChange_apply,
     normalMonomialBasis_apply]
+  change baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M) = _
   rw [baseChangeEquiv_tmul_normalMonomial, one_smul]
 
-/-- Base change of the degree-`r` homogeneous component `O_q(ι, r)`:
-`S ⊗[R] O_q(ι, r) ≃ₗ[S] O_{q'}(ι, r)`. -/
+private noncomputable def homogeneousBaseChangeLinearEquiv (ι : Type*) [LinearOrder ι]
+    [Fintype ι] (r : ℕ) :
+    S ⊗[R] (homogeneousSubcoalgebra q ι r).toSubmodule ≃ₗ[S]
+      (homogeneousSubcoalgebra (Units.map (algebraMap R S : R →* S) q) ι r).toSubmodule :=
+  ((homogeneousSubcoalgebraBasis q ι r).baseChange S).equiv
+    (homogeneousSubcoalgebraBasis (Units.map (algebraMap R S : R →* S) q) ι r) (Equiv.refl _)
+
+private theorem subtype_homogeneousBaseChangeLinearEquiv (r : ℕ) :
+    (homogeneousSubcoalgebra (Units.map (algebraMap R S : R →* S) q) ι r).toSubmodule.subtype ∘ₗ
+        (homogeneousBaseChangeLinearEquiv q S ι r).toLinearMap =
+      (baseChangeEquiv q S (ι := ι)).toLinearMap ∘ₗ
+        (homogeneousSubcoalgebra q ι r).toSubmodule.subtype.baseChange S := by
+  refine ((homogeneousSubcoalgebraBasis q ι r).baseChange S).ext fun M => ?_
+  dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, homogeneousBaseChangeLinearEquiv]
+  rw [Module.Basis.equiv_apply]
+  simp
+
+private noncomputable def homogeneousBaseChangeCoalgHom (ι : Type*) [LinearOrder ι] [Fintype ι]
+    (r : ℕ) :
+    S ⊗[R] (homogeneousSubcoalgebra q ι r).toSubmodule →ₗc[S]
+      (homogeneousSubcoalgebra (Units.map (algebraMap R S : R →* S) q) ι r).toSubmodule := by
+  let q' : Sˣ := Units.map (algebraMap R S : R →* S) q
+  let jR := (homogeneousSubcoalgebra q ι r).subtypeCoalgHom
+  let jS := (homogeneousSubcoalgebra q' ι r).subtypeCoalgHom
+  let J := Coalgebra.TensorProduct.map (CoalgHom.id S S) jR
+  have hJ : J.toLinearMap =
+      (homogeneousSubcoalgebra q ι r).toSubmodule.subtype.baseChange S := by
+    ext p
+    simp [J, jR]
+  have hjS : Function.Injective jS.toLinearMap := fun _ _ h =>
+    Subtype.ext (by simpa [jS] using h)
+  refine jS.ofComp (homogeneousBaseChangeLinearEquiv q S ι r).toLinearMap
+    ((baseChangeEquiv q S (ι := ι)).toCoalgEquiv.toCoalgHom.comp J)
+    (TensorProduct.map_injective_of_flat_flat _ _ hjS hjS) ?_
+  apply LinearMap.ext
+  intro z
+  simpa [jS, ← hJ] using
+    DFunLike.congr_fun (subtype_homogeneousBaseChangeLinearEquiv q S r) z
+
+private theorem homogeneousBaseChangeCoalgHom_toLinearMap (r : ℕ) :
+    (homogeneousBaseChangeCoalgHom q S ι r).toLinearMap =
+      (homogeneousBaseChangeLinearEquiv q S ι r).toLinearMap := by
+  simp only [homogeneousBaseChangeCoalgHom, CoalgHom.toLinearMap_eq_ofClass,
+    CoalgHom.ofComp_toLinearMap]
+
+/-- Base change of the degree-`r` homogeneous subcoalgebra `O_q(ι, r)`:
+`S ⊗[R] O_q(ι, r) ≃ₗc[S] O_{q'}(ι, r)`. -/
 noncomputable def homogeneousBaseChangeEquiv (ι : Type*) [LinearOrder ι] [Fintype ι] (r : ℕ) :
-    S ⊗[R] homogeneousSubmodule q ι r ≃ₗ[S]
-      homogeneousSubmodule (Units.map (algebraMap R S : R →* S) q) ι r :=
-  ((homogeneousBasis q ι r).baseChange S).equiv
-    (homogeneousBasis (Units.map (algebraMap R S : R →* S) q) ι r) (Equiv.refl _)
+    S ⊗[R] (homogeneousSubcoalgebra q ι r).toSubmodule ≃ₗc[S]
+      (homogeneousSubcoalgebra (Units.map (algebraMap R S : R →* S) q) ι r).toSubmodule :=
+  CoalgEquiv.ofBijective (f := homogeneousBaseChangeCoalgHom q S ι r)
+    (by simpa only [← CoalgHom.coe_toLinearMap, homogeneousBaseChangeCoalgHom_toLinearMap,
+      LinearEquiv.coe_toLinearMap] using (homogeneousBaseChangeLinearEquiv q S ι r).bijective)
+
+private theorem homogeneousBaseChangeEquiv_toLinearEquiv (r : ℕ) :
+    (homogeneousBaseChangeEquiv q S ι r).toLinearEquiv =
+      homogeneousBaseChangeLinearEquiv q S ι r :=
+  LinearEquiv.ext fun z =>
+    LinearMap.congr_fun (homogeneousBaseChangeCoalgHom_toLinearMap q S r) z
 
 /-- `homogeneousBaseChangeEquiv` agrees with `baseChangeEquiv` on the ambient algebras. -/
 @[simp]
 theorem coe_homogeneousBaseChangeEquiv_tmul (r : ℕ) (s : S)
-    (a : homogeneousSubmodule q ι r) :
+    (a : (homogeneousSubcoalgebra q ι r).toSubmodule) :
     (homogeneousBaseChangeEquiv q S ι r (s ⊗ₜ[R] a) :
         QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι) =
       baseChangeEquiv q S (s ⊗ₜ[R] (a : QuantizedCoordinateAlgebra q ι)) := by
-  let f₁ : S ⊗[R] homogeneousSubmodule q ι r →ₗ[S]
-      QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι :=
-    (homogeneousSubmodule _ ι r).subtype ∘ₗ (homogeneousBaseChangeEquiv q S ι r).toLinearMap
-  let f₂ : S ⊗[R] homogeneousSubmodule q ι r →ₗ[S]
-      QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι :=
-    (baseChangeEquiv q S).toLinearMap ∘ₗ
-      (homogeneousSubmodule q ι r).subtype.baseChange S
-  suffices h : f₁ = f₂ from LinearMap.congr_fun h (s ⊗ₜ[R] a)
-  refine ((homogeneousBasis q ι r).baseChange S).ext fun M => ?_
-  simp only [f₁, f₂, homogeneousBaseChangeEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Module.Basis.equiv_apply, Equiv.refl_apply, Submodule.coe_subtype, coe_homogeneousBasis]
-  simp only [Module.Basis.baseChange_apply, LinearMap.baseChange_tmul, Submodule.coe_subtype,
-    coe_homogeneousBasis, AlgEquiv.toLinearEquiv_apply]
-  rw [baseChangeEquiv_tmul_normalMonomial, one_smul]
+  simpa [← homogeneousBaseChangeEquiv_toLinearEquiv] using
+    DFunLike.congr_fun (subtype_homogeneousBaseChangeLinearEquiv q S r) (s ⊗ₜ[R] a)
 
 /-- `homogeneousBaseChangeEquiv` sends `1 ⊗ₜ x_M` to `x_M` in the degree-`r` basis. -/
 @[simp]
 theorem homogeneousBaseChangeEquiv_one_tmul_basis (r : ℕ)
     (M : {M : Matrix ι ι ℕ // M.degree = r}) :
-    homogeneousBaseChangeEquiv q S ι r (1 ⊗ₜ[R] homogeneousBasis q ι r M) =
-      homogeneousBasis (Units.map (algebraMap R S : R →* S) q) ι r M := by
-  rw [← Module.Basis.baseChange_apply (S := S) (homogeneousBasis q ι r) M,
-    homogeneousBaseChangeEquiv, Module.Basis.equiv_apply, Equiv.refl_apply]
+    homogeneousBaseChangeEquiv q S ι r (1 ⊗ₜ[R] homogeneousSubcoalgebraBasis q ι r M) =
+      homogeneousSubcoalgebraBasis (Units.map (algebraMap R S : R →* S) q) ι r M := by
+  apply Subtype.ext
+  rw [coe_homogeneousBaseChangeEquiv_tmul, coe_homogeneousSubcoalgebraBasis,
+    coe_homogeneousSubcoalgebraBasis, baseChangeEquiv_tmul_normalMonomial, one_smul]
 
 /-- The inverse of `homogeneousBaseChangeEquiv` sends `x_M` to `1 ⊗ₜ x_M`. -/
 @[simp]
 theorem homogeneousBaseChangeEquiv_symm_basis (r : ℕ)
     (M : {M : Matrix ι ι ℕ // M.degree = r}) :
     (homogeneousBaseChangeEquiv q S ι r).symm
-        (homogeneousBasis (Units.map (algebraMap R S : R →* S) q) ι r M) =
-      1 ⊗ₜ[R] homogeneousBasis q ι r M := by
-  apply (homogeneousBaseChangeEquiv q S ι r).injective
-  rw [LinearEquiv.apply_symm_apply, homogeneousBaseChangeEquiv_one_tmul_basis]
+        (homogeneousSubcoalgebraBasis (Units.map (algebraMap R S : R →* S) q) ι r M) =
+      1 ⊗ₜ[R] homogeneousSubcoalgebraBasis q ι r M := by
+  apply EquivLike.injective (homogeneousBaseChangeEquiv q S ι r)
+  rw [CoalgEquiv.apply_symm_apply, homogeneousBaseChangeEquiv_one_tmul_basis]
 
 end BaseChange
 

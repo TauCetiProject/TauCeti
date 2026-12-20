@@ -426,6 +426,47 @@ private theorem derivPair_eq_zero_of_not_lt (hmem : ∀ {u}, toLex u.swap < toLe
     derivPair q S p hmem u v = 0 := by
   simp [derivPair, stepDeltaVal_eq_zero_of_not_lt hmem hu, stepDeltaVal_eq_zero_of_not_lt hmem hv]
 
+private theorem derivPair_eq_smul_of_not_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
+    {u v : S} (c : R)
+    (hu : ¬ (u.val.1 < p.1 ∧ u.val.2 < p.2)) (hv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2)) :
+    derivPair q S p hmem u v = c • derivPair q S p hmem v u := by
+  rw [derivPair_eq_zero_of_not_lt hmem hu hv, derivPair_eq_zero_of_not_lt hmem hv hu, smul_zero]
+
+private theorem derivPair_eq_of_not_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
+    {u v : S} (hu : ¬ (u.val.1 < p.1 ∧ u.val.2 < p.2)) (hv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2)) :
+    derivPair q S p hmem u v = derivPair q S p hmem v u := by
+  simpa only [one_smul] using derivPair_eq_smul_of_not_lt hmem (1 : R) hu hv
+
+private theorem derivPair_mul_sub_of_not_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
+    {u v w₁ w₂ : S} (hu : ¬ (u.val.1 < p.1 ∧ u.val.2 < p.2))
+    (hv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2)) (hw₁ : ¬ (w₁.val.1 < p.1 ∧ w₁.val.2 < p.2))
+    (hw₂ : ¬ (w₂.val.1 < p.1 ∧ w₂.val.2 < p.2)) :
+    derivPair q S p hmem u v =
+      derivPair q S p hmem v u - ((q : R) - ↑q⁻¹) • derivPair q S p hmem w₁ w₂ := by
+  rw [derivPair_eq_zero_of_not_lt hmem hu hv, derivPair_eq_zero_of_not_lt hmem hv hu,
+    derivPair_eq_zero_of_not_lt hmem hw₁ hw₂, smul_zero, sub_zero]
+
+private theorem derivPair_of_lt_not_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
+    {u v : S} (hup : u.val.1 < p.1) (huj : u.val.2 < p.2)
+    (hv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2)) :
+    derivPair q S p hmem u v =
+      (-((q : R) - ↑q⁻¹)) • (partialGen q S (rowGen hmem huj) *
+        partialGen q S (colGen hmem hup) * partialGen q S v) := by
+  unfold derivPair
+  rw [stepDeltaVal_of_lt hmem (u := u) hup huj, stepDeltaVal_eq_zero_of_not_lt hmem hv]
+  simp only [mul_zero, smul_zero, zero_add, smul_mul_assoc]
+
+private theorem derivPair_of_not_lt_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
+    {u v : S} (hu : ¬ (u.val.1 < p.1 ∧ u.val.2 < p.2))
+    (hvp : v.val.1 < p.1) (hvj : v.val.2 < p.2) :
+    derivPair q S p hmem u v =
+      stepWeight q p u.val • (-((q : R) - ↑q⁻¹)) •
+        (partialGen q S u * (partialGen q S (rowGen hmem hvj) *
+          partialGen q S (colGen hmem hvp))) := by
+  unfold derivPair
+  rw [stepDeltaVal_eq_zero_of_not_lt hmem hu, stepDeltaVal_of_lt hmem (u := v) hvp hvj]
+  simp only [zero_mul, add_zero, mul_smul_comm]
+
 private theorem derivPair_column_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
     {u v : S} (hik : u.val.1 < v.val.1) (hj : u.val.2 = v.val.2)
     (huj : u.val.2 < p.2) (hup : u.val.1 < p.1) (hvp : v.val.1 < p.1) :
@@ -459,38 +500,27 @@ private theorem derivPair_column (hp : ∀ u ∈ S, toLex u.swap < toLex p.swap)
   rcases Prod.Lex.toLex_lt_toLex.mp (hp u.val u.property) with huj | ⟨huj, _⟩
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj
     have hvj : v.val.2 < p.2 := hj ▸ huj
-    rcases lt_trichotomy u.val.1 p.1 with hup | hup | hpu
+    rcases lt_or_ge u.val.1 p.1 with hup | hpu
     · rcases lt_trichotomy v.val.1 p.1 with hvp | hvp | hpv
       · exact derivPair_column_lt hmem hik hj huj hup hvp
-      · unfold derivPair
-        rw [stepDeltaVal_of_lt hmem (u := u) hup huj,
-          stepDeltaVal_eq_zero_of_not_lt hmem (u := v) (by simp [hvp]),
-          stepWeight_eq_inv_of_row hp hvp]
-        simp only [mul_zero, zero_mul, smul_zero, zero_add, add_zero, mul_smul_comm,
-          smul_mul_assoc, smul_smul]
-        rw [mul_assoc, partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
+      · have hnv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2) := by simp [hvp]
+        rw [derivPair_of_lt_not_lt hmem hup huj hnv,
+          derivPair_of_not_lt_lt hmem hnv hup huj,
+          stepWeight_eq_inv_of_row hp hvp, smul_smul, smul_smul,
+          mul_assoc, partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
           partialGen_congr (u := rowGen hmem huj) (v := v) (Prod.ext hvp.symm hj), mul_assoc]
-        match_scalars
-        rw [← mul_assoc, hq, one_mul]
-      · unfold derivPair
-        rw [stepDeltaVal_of_lt hmem (u := u) hup huj,
-          stepDeltaVal_eq_zero_of_not_lt hmem (u := v) (fun h => not_lt_of_gt hpv h.1),
-          stepWeight_eq_one_of_ne hpv.ne' hvj.ne]
-        simp only [mul_zero, zero_mul, smul_zero, zero_add, add_zero, mul_smul_comm,
-          smul_mul_assoc, one_smul]
-        rw [mul_assoc, partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
+        congr 1; rw [hq, one_mul]
+      · have hnv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2) := fun h => not_lt_of_ge hpv.le h.1
+        rw [derivPair_of_lt_not_lt hmem hup huj hnv,
+          derivPair_of_not_lt_lt hmem hnv hup huj,
+          stepWeight_eq_one_of_ne hpv.ne' hvj.ne, one_smul,
+          mul_assoc, partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
           partialGen_column (u := rowGen hmem huj) (v := v) hpv hj,
           smul_mul_assoc, smul_comm, mul_assoc]
-    · rw [derivPair_eq_zero_of_not_lt hmem (by simp [hup]) (fun h => not_lt_of_gt (hup ▸ hik) h.1),
-        derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (hup ▸ hik) h.1) (by simp [hup]),
-        smul_zero]
-    · rw [derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpu h.1)
-          (fun h => not_lt_of_gt (lt_trans hpu hik) h.1),
-        derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (lt_trans hpu hik) h.1)
-          (fun h => not_lt_of_gt hpu h.1), smul_zero]
+    · exact derivPair_eq_smul_of_not_lt hmem _
+        (fun h => not_lt_of_ge hpu h.1) (fun h => not_lt_of_ge (hpu.trans hik.le) h.1)
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj
-    rw [derivPair_eq_zero_of_not_lt hmem (by simp [huj]) (by simp [← hj, huj]),
-      derivPair_eq_zero_of_not_lt hmem (by simp [← hj, huj]) (by simp [huj]), smul_zero]
+    exact derivPair_eq_smul_of_not_lt hmem _ (by simp [huj]) (by simp [← hj, huj])
 
 private theorem derivPair_row_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
     {u v : S} (hi : u.val.1 = v.val.1) (hlj : v.val.2 < u.val.2)
@@ -524,23 +554,19 @@ private theorem derivPair_row (hp : ∀ u ∈ S, toLex u.swap < toLex p.swap)
     derivPair q S p hmem u v = (↑q⁻¹ : R) • derivPair q S p hmem v u := by
   rcases Prod.Lex.toLex_lt_toLex.mp (hp u.val u.property) with huj | ⟨huj, hup⟩
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj
-    rcases lt_trichotomy u.val.1 p.1 with hup | hup | hpu
+    rcases lt_or_ge u.val.1 p.1 with hup | hpu
     · exact derivPair_row_lt hmem hi hlj huj hup
-    · rw [derivPair_eq_zero_of_not_lt hmem (by simp [hup]) (by simp [← hi, hup]),
-        derivPair_eq_zero_of_not_lt hmem (by simp [← hi, hup]) (by simp [hup]), smul_zero]
-    · rw [derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpu h.1)
-          (fun h => not_lt_of_gt (hi ▸ hpu) h.1),
-        derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (hi ▸ hpu) h.1)
-          (fun h => not_lt_of_gt hpu h.1), smul_zero]
+    · exact derivPair_eq_smul_of_not_lt hmem _
+        (fun h => not_lt_of_ge hpu h.1) (fun h => not_lt_of_ge (hi ▸ hpu) h.1)
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj hup
-    unfold derivPair
     have hvj : v.val.2 < p.2 := huj ▸ hlj
     have hvp : v.val.1 < p.1 := hi ▸ hup
-    rw [stepDeltaVal_eq_zero_of_not_lt hmem (u := u) (by simp [huj]),
-      stepDeltaVal_of_lt hmem (u := v) hvp hvj, stepWeight_eq_inv_of_col hp huj]
-    simp only [mul_zero, zero_mul, smul_zero, zero_add, add_zero, mul_smul_comm, smul_mul_assoc]
-    rw [← mul_assoc, partialGen_commute (u := u) (v := rowGen hmem hvj) hup hlj,
-      partialGen_congr (u := colGen hmem hvp) (v := u) (Prod.ext hi.symm huj.symm), mul_assoc]
+    have hnu : ¬ (u.val.1 < p.1 ∧ u.val.2 < p.2) := by simp [huj]
+    rw [derivPair_of_not_lt_lt hmem hnu hvp hvj, derivPair_of_lt_not_lt hmem hvp hvj hnu,
+      stepWeight_eq_inv_of_col hp huj, ← mul_assoc,
+      partialGen_commute (u := u) (v := rowGen hmem hvj) hup hlj,
+      partialGen_congr (u := colGen hmem hvp) (v := u) (Prod.ext hi.symm huj.symm),
+      mul_assoc, smul_comm]
 
 private theorem derivPair_commute_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
     {u v : S} (hik : u.val.1 < v.val.1) (hlj : v.val.2 < u.val.2)
@@ -573,45 +599,34 @@ private theorem derivPair_commute (hp : ∀ u ∈ S, toLex u.swap < toLex p.swap
   rcases Prod.Lex.toLex_lt_toLex.mp (hp u.val u.property) with huj | ⟨huj, hup⟩
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj
     have hvj : v.val.2 < p.2 := lt_trans hlj huj
-    rcases lt_trichotomy u.val.1 p.1 with hup | hup | hpu
+    rcases lt_or_ge u.val.1 p.1 with hup | hpu
     · rcases lt_trichotomy v.val.1 p.1 with hvp | hvp | hpv
       · exact derivPair_commute_lt hmem hik hlj huj hup hvp
-      · unfold derivPair
-        rw [stepDeltaVal_of_lt hmem (u := u) hup huj,
-          stepDeltaVal_eq_zero_of_not_lt hmem (u := v) (by simp [hvp]),
-          stepWeight_eq_inv_of_row hp hvp]
-        simp only [mul_zero, zero_mul, smul_zero, zero_add, add_zero, mul_smul_comm, smul_mul_assoc]
-        rw [mul_assoc, partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
+      · have hnv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2) := by simp [hvp]
+        rw [derivPair_of_lt_not_lt hmem hup huj hnv,
+          derivPair_of_not_lt_lt hmem hnv hup huj,
+          stepWeight_eq_inv_of_row hp hvp, mul_assoc,
+          partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
           partialGen_row (u := rowGen hmem huj) (v := v) hvp.symm hlj,
           smul_mul_assoc, smul_comm, mul_assoc]
-      · unfold derivPair
-        rw [stepDeltaVal_of_lt hmem (u := u) hup huj,
-          stepDeltaVal_eq_zero_of_not_lt hmem (u := v) (fun h => not_lt_of_gt hpv h.1),
-          stepWeight_eq_one_of_ne hpv.ne' hvj.ne]
-        simp only [mul_zero, zero_mul, smul_zero, zero_add, add_zero, mul_smul_comm,
-          smul_mul_assoc, one_smul]
-        rw [mul_assoc, partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
+      · have hnv : ¬ (v.val.1 < p.1 ∧ v.val.2 < p.2) := fun h => not_lt_of_ge hpv.le h.1
+        rw [derivPair_of_lt_not_lt hmem hup huj hnv,
+          derivPair_of_not_lt_lt hmem hnv hup huj,
+          stepWeight_eq_one_of_ne hpv.ne' hvj.ne, one_smul, mul_assoc,
+          partialGen_commute (u := colGen hmem hup) (v := v) hik hvj, ← mul_assoc,
           partialGen_commute (u := rowGen hmem huj) (v := v) hpv hlj, mul_assoc]
-    · rw [derivPair_eq_zero_of_not_lt hmem (by simp [hup]) (fun h => not_lt_of_gt (hup ▸ hik) h.1),
-        derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (hup ▸ hik) h.1) (by simp [hup])]
-    · rw [derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpu h.1)
-          (fun h => not_lt_of_gt (lt_trans hpu hik) h.1),
-        derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (lt_trans hpu hik) h.1)
-          (fun h => not_lt_of_gt hpu h.1)]
+    · exact derivPair_eq_of_not_lt hmem
+        (fun h => not_lt_of_ge hpu h.1) (fun h => not_lt_of_ge (hpu.trans hik.le) h.1)
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj hup
     have hvj : v.val.2 < p.2 := huj ▸ hlj
-    rcases lt_trichotomy v.val.1 p.1 with hvp | hvp | hpv
-    · unfold derivPair
-      rw [stepDeltaVal_eq_zero_of_not_lt hmem (u := u) (by simp [huj]),
-        stepDeltaVal_of_lt hmem (u := v) hvp hvj, stepWeight_eq_inv_of_col hp huj]
-      simp only [mul_zero, zero_mul, smul_zero, zero_add, add_zero, mul_smul_comm, smul_mul_assoc]
-      rw [← mul_assoc, partialGen_commute (u := u) (v := rowGen hmem hvj) hup hlj, mul_assoc,
+    have hnu : ¬ (u.val.1 < p.1 ∧ u.val.2 < p.2) := by simp [huj]
+    rcases lt_or_ge v.val.1 p.1 with hvp | hpv
+    · rw [derivPair_of_not_lt_lt hmem hnu hvp hvj, derivPair_of_lt_not_lt hmem hvp hvj hnu,
+        stepWeight_eq_inv_of_col hp huj, ← mul_assoc,
+        partialGen_commute (u := u) (v := rowGen hmem hvj) hup hlj, mul_assoc,
         partialGen_column (u := u) (v := colGen hmem hvp) hik huj,
         mul_smul_comm, smul_comm (-(q - ↑q⁻¹) : R), smul_smul, Units.inv_mul, one_smul, ← mul_assoc]
-    · rw [derivPair_eq_zero_of_not_lt hmem (by simp [huj]) (by simp [hvp]),
-        derivPair_eq_zero_of_not_lt hmem (by simp [hvp]) (by simp [huj])]
-    · rw [derivPair_eq_zero_of_not_lt hmem (by simp [huj]) (fun h => not_lt_of_gt hpv h.1),
-        derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpv h.1) (by simp [huj])]
+    · exact derivPair_eq_of_not_lt hmem hnu (fun h => not_lt_of_ge hpv h.1)
 
 private theorem derivPair_mul_sub_lt (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S)
     {u v w₁ w₂ : S} (hki : v.val.1 < u.val.1) (hlj : v.val.2 < u.val.2)
@@ -765,18 +780,12 @@ private theorem derivPair_mul_sub (hp : ∀ u ∈ S, toLex u.swap < toLex p.swap
     rcases lt_trichotomy u.val.1 p.1 with hup | hup | hpu
     · exact derivPair_mul_sub_lt hmem hki hlj hw₁ hw₂ huj hup
     · exact derivPair_mul_sub_eq hp hmem hki hlj hw₁ hw₂ huj hup
-    · rcases lt_trichotomy v.val.1 p.1 with hvp | hvp | hpv
+    · rcases lt_or_ge v.val.1 p.1 with hvp | hpv
       · exact derivPair_mul_sub_gt hmem hki hlj hw₁ hw₂ huj hpu hvp
-      · rw [derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpu h.1) (by simp [hvp]),
-          derivPair_eq_zero_of_not_lt hmem (by simp [hvp]) (fun h => not_lt_of_gt hpu h.1),
-          derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (hw1a.symm ▸ hpu) h.1)
-            (by simp [hw2a, hvp]), smul_zero, sub_zero]
-      · rw [derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpu h.1)
-            (fun h => not_lt_of_gt hpv h.1),
-          derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt hpv h.1)
-            (fun h => not_lt_of_gt hpu h.1),
-          derivPair_eq_zero_of_not_lt hmem (fun h => not_lt_of_gt (hw1a.symm ▸ hpu) h.1)
-            (fun h => not_lt_of_gt (hw2a.symm ▸ hpv) h.1), smul_zero, sub_zero]
+      · exact derivPair_mul_sub_of_not_lt hmem
+          (fun h => not_lt_of_ge hpu.le h.1) (fun h => not_lt_of_ge hpv h.1)
+          (fun h => not_lt_of_ge (hw1a.symm ▸ hpu.le) h.1)
+          (fun h => not_lt_of_ge (hw2a.symm ▸ hpv) h.1)
   · dsimp only [Prod.fst_swap, Prod.snd_swap] at huj hup
     exact derivPair_mul_sub_col hp hmem hki hlj hw₁ hw₂ huj hup
 

@@ -118,10 +118,11 @@ theorem sum_bidegree_snd (M : Matrix m n ℕ) :
 `m × n`. -/
 noncomputable def degreeEquivFinsupp (r : ℕ) :
     {M : Matrix m n ℕ // M.degree = r} ≃ {d : (m × n) →₀ ℕ // d.degree = r} :=
-  ((Equiv.curry m n ℕ).symm.trans Finsupp.equivFunOnFinite.symm).subtypeEquiv fun M => by
-    simp only [Equiv.trans_apply, Finsupp.degree_eq_sum, Fintype.sum_prod_type,
-      Finsupp.coe_equivFunOnFinite_symm, Equiv.curry_symm_apply, Function.uncurry_apply_pair]
-    rfl
+  (Matrix.of.symm.trans ((Equiv.curry m n ℕ).symm.trans Finsupp.equivFunOnFinite.symm)).subtypeEquiv
+    fun M => by
+      simp only [Equiv.trans_apply, Finsupp.degree_eq_sum, Fintype.sum_prod_type,
+        Finsupp.coe_equivFunOnFinite_symm, Equiv.curry_symm_apply, Function.uncurry_apply_pair,
+        Matrix.of_symm_apply, degree_def]
 
 /-- Applying `degreeEquivFinsupp` returns `Finsupp.equivFunOnFinite.symm` on the uncurried matrix
 entries. -/

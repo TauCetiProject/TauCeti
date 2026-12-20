@@ -21,6 +21,7 @@ import Mathlib.LinearAlgebra.Finsupp.Defs
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.RingTheory.GradedAlgebra.Coarsen
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -42,8 +43,10 @@ To prove that multiplication adds bidegrees without straightening words, we cons
 scaling algebra map `O_q(ι) →ₐ[R] MvPolynomial (ι ⊕ ι) R ⊗[R] O_q(ι)` sending
 `x_(i, j) ↦ (X (inl i) * X (inr j)) ⊗ₜ x_(i, j)`. Using the normally ordered monomial basis,
 `a ∈ bidegreeSubmodule q d` holds if and only if `a` is an eigenvector of this map with eigenvalue
-the corresponding monomial in `MvPolynomial (ι ⊕ ι) R`. Multiplicativity of both gradings follows
-immediately, yielding `GradedAlgebra` instances for both bidegree and total degree.
+the corresponding monomial in `MvPolynomial (ι ⊕ ι) R`. Multiplicativity of the bidegree grading
+follows immediately, yielding `GradedAlgebra (bidegreeSubmodule q)`, and coarsening along the sum
+of the row-sum entries (`TauCeti.coarsenGrading`) yields the total-degree `GradedAlgebra`
+structure and the bidegree decomposition of each degree-`r` component.
 
 Comultiplication carries `bidegreeSubmodule q (λ, ν)` into
 `⨆ μ, Submodule.map₂ TensorProduct.mk (bidegreeSubmodule q (λ, μ)) (bidegreeSubmodule q (μ, ν))`,
@@ -60,8 +63,9 @@ decomposition into bidegree pieces.
 * `TauCeti.QuantizedCoordinateAlgebra.homogeneousSubmodule`,
   `TauCeti.QuantizedCoordinateAlgebra.homogeneousBasis`: the degree-`r` submodule `O_q(ι, r)` and
   its finite basis of normally ordered monomials.
-* `TauCeti.QuantizedCoordinateAlgebra.homogeneousSubcoalgebra`: `O_q(ι, r)` as a finite-rank free
-  subcoalgebra of `O_q(ι)`.
+* `TauCeti.QuantizedCoordinateAlgebra.homogeneousSubcoalgebra`,
+  `TauCeti.QuantizedCoordinateAlgebra.homogeneousSubcoalgebraBasis`: `O_q(ι, r)` as a finite-rank
+  free subcoalgebra of `O_q(ι)` and its basis of normally ordered monomials.
 
 ## Main results
 
@@ -371,58 +375,67 @@ theorem fundamentalMatrix_mem_homogeneousSubmodule {ι : Type*} [LinearOrder ι]
   have h := normalMonomial_mem_homogeneousSubmodule q (Matrix.single i j 1)
   simpa only [normalMonomial_single, pow_one, Matrix.degree_single] using h
 
+private def bidegreeTotalDegreeHom (ι : Type*) [Fintype ι] :
+    (ι → ℕ) × (ι → ℕ) →+ ℕ :=
+  (∑ i : ι, Pi.evalAddMonoidHom (fun _ => ℕ) i).comp (AddMonoidHom.fst _ _)
+
+private theorem bidegreeTotalDegreeHom_apply {ι : Type*} [Fintype ι]
+    (d : (ι → ℕ) × (ι → ℕ)) :
+    bidegreeTotalDegreeHom ι d = ∑ i, d.1 i := by
+  simp [bidegreeTotalDegreeHom]
+
+private theorem homogeneousSubmodule_eq_coarsenGrading :
+    homogeneousSubmodule q ι =
+      TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) (bidegreeTotalDegreeHom ι) := by
+  have h := TauCeti.coarsenGrading_span_image_fiber (R := R) (bidegreeTotalDegreeHom ι)
+    (normalMonomial q (ι := ι)) Matrix.bidegree
+  have h' : homogeneousSubmodule q ι =
+      fun k => Submodule.span R
+        (normalMonomial q '' {M : Matrix ι ι ℕ | bidegreeTotalDegreeHom ι M.bidegree = k}) := by
+    funext k
+    simp only [homogeneousSubmodule, bidegreeTotalDegreeHom_apply, Matrix.sum_bidegree_fst]
+  exact h'.trans h.symm
+
 /-- Every bidegree component `O_q[λ, μ]` lies in the total-degree component of `∑ i, λ i`. -/
 theorem bidegreeSubmodule_le_homogeneousSubmodule_fst {ι : Type*} [LinearOrder ι] [Fintype ι]
     (d : (ι → ℕ) × (ι → ℕ)) :
     bidegreeSubmodule q d ≤ homogeneousSubmodule q ι (∑ i, d.1 i) := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨M, hM, rfl⟩
-  have hdeg : M.degree = ∑ i, d.1 i := by rw [← Matrix.sum_bidegree_fst, hM]
-  exact hdeg ▸ normalMonomial_mem_homogeneousSubmodule q M
+  rw [homogeneousSubmodule_eq_coarsenGrading, ← bidegreeTotalDegreeHom_apply d]
+  exact TauCeti.le_coarsenGrading _ (bidegreeTotalDegreeHom ι) d
 
 /-- Every bidegree component `O_q[λ, μ]` lies in the total-degree component of `∑ j, μ j`. -/
 theorem bidegreeSubmodule_le_homogeneousSubmodule_snd {ι : Type*} [LinearOrder ι] [Fintype ι]
     (d : (ι → ℕ) × (ι → ℕ)) :
     bidegreeSubmodule q d ≤ homogeneousSubmodule q ι (∑ j, d.2 j) := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨M, hM, rfl⟩
-  have hdeg : M.degree = ∑ j, d.2 j := by rw [← Matrix.sum_bidegree_snd, hM]
-  exact hdeg ▸ normalMonomial_mem_homogeneousSubmodule q M
-
-/-- Multiplication adds total degrees in `O_q(ι)`. -/
-theorem mul_mem_homogeneousSubmodule {ι : Type*} [LinearOrder ι] [Fintype ι]
-    {r s : ℕ} {a b : QuantizedCoordinateAlgebra q ι}
-    (ha : a ∈ homogeneousSubmodule q ι r) (hb : b ∈ homogeneousSubmodule q ι s) :
-    a * b ∈ homogeneousSubmodule q ι (r + s) := by
-  have hmul : homogeneousSubmodule q ι r * homogeneousSubmodule q ι s ≤
-      homogeneousSubmodule q ι (r + s) := by
-    rw [homogeneousSubmodule, homogeneousSubmodule, Submodule.span_mul_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨M, hM, rfl⟩, _, ⟨N, hN, rfl⟩, rfl⟩
-    have hprod := mul_mem_bidegreeSubmodule q (normalMonomial_mem_bidegreeSubmodule q M)
-      (normalMonomial_mem_bidegreeSubmodule q N)
-    have hdeg : ∑ i, (M.bidegree + N.bidegree).1 i = r + s := by
-      simp only [Prod.fst_add, Pi.add_apply, Finset.sum_add_distrib, Matrix.sum_bidegree_fst]
-      exact congrArg₂ (· + ·) hM hN
-    exact hdeg ▸ bidegreeSubmodule_le_homogeneousSubmodule_fst q _ hprod
-  exact hmul (Submodule.mul_mem_mul ha hb)
+  have h := TauCeti.coarsenGrading_span_image_fiber (R := R)
+    (fun d : (ι → ℕ) × (ι → ℕ) => ∑ j, d.2 j)
+    (normalMonomial q (ι := ι)) Matrix.bidegree
+  have heq : homogeneousSubmodule q ι =
+      TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) (fun d => ∑ j, d.2 j) := by
+    have h' : homogeneousSubmodule q ι =
+        fun k => Submodule.span R
+          (normalMonomial q '' {M : Matrix ι ι ℕ | ∑ j, M.bidegree.2 j = k}) := by
+      funext k
+      simp only [homogeneousSubmodule, Matrix.sum_bidegree_snd]
+    exact h'.trans h.symm
+  rw [heq]
+  exact TauCeti.le_coarsenGrading _ (fun d : (ι → ℕ) × (ι → ℕ) => ∑ j, d.2 j) d
 
 /-- `O_q(ι)` decomposes as the internal direct sum of its total-degree homogeneous components. -/
 theorem isInternal_homogeneousSubmodule :
     DirectSum.IsInternal (homogeneousSubmodule q ι) := by
-  have h : homogeneousSubmodule q ι =
-      fun r => Submodule.span R
-        (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.degree = r}) :=
-    funext (homogeneousSubmodule_eq_span_basis q ι)
-  rw [h]
-  exact (normalMonomialBasis q).isInternal_span_image_fiber Matrix.degree
+  rw [homogeneousSubmodule_eq_coarsenGrading, funext (TauCeti.coarsenGrading_apply _ _)]
+  exact (isInternal_bidegreeSubmodule q).iSup_fiber (bidegreeTotalDegreeHom ι)
 
 /-- The total-degree grading on Manin's quantized coordinate algebra `O_q(ι)`. -/
 noncomputable instance instGradedAlgebraHomogeneous :
     GradedAlgebra (homogeneousSubmodule q ι) where
   one_mem := by
-    simpa only [normalMonomial_zero, Matrix.degree_zero] using
-      normalMonomial_mem_homogeneousSubmodule q (0 : Matrix ι ι ℕ)
-  mul_mem _ _ _ _ ha hb := mul_mem_homogeneousSubmodule q ha hb
+    rw [homogeneousSubmodule_eq_coarsenGrading]
+    exact SetLike.one_mem_graded _
+  mul_mem _ _ _ _ ha hb := by
+    rw [homogeneousSubmodule_eq_coarsenGrading] at ha hb ⊢
+    exact SetLike.mul_mem_graded ha hb
   toDecomposition := (isInternal_homogeneousSubmodule q ι).chooseDecomposition
 
 /-- The total-degree decomposition places a normally ordered monomial in its degree summand. -/
@@ -466,29 +479,31 @@ theorem isInternal_bidegree_homogeneousSubmodule (r : ℕ) :
     DirectSum.IsInternal
       (fun d : {d : (ι → ℕ) × (ι → ℕ) // ∑ i, d.1 i = r ∧ ∑ j, d.2 j = r} =>
         (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype) := by
-  let w : {M : Matrix ι ι ℕ // M.degree = r} →
-      {d : (ι → ℕ) × (ι → ℕ) // ∑ i, d.1 i = r ∧ ∑ j, d.2 j = r} :=
-    fun M => ⟨M.val.bidegree,
-      ⟨(Matrix.sum_bidegree_fst M.val).trans M.property,
-        (Matrix.sum_bidegree_snd M.val).trans M.property⟩⟩
-  have hfib (d : {d : (ι → ℕ) × (ι → ℕ) // ∑ i, d.1 i = r ∧ ∑ j, d.2 j = r}) :
-      Submodule.span R (homogeneousBasis q ι r '' {M | w M = d}) =
-        (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype := by
-    ext a
-    rw [Module.Basis.mem_span_image, Submodule.mem_comap, Submodule.coe_subtype,
-      mem_bidegreeSubmodule_iff]
-    constructor
-    · intro ha M hM
-      have hdeg : M.degree = r :=
-        (mem_homogeneousSubmodule_iff q ι r a.val).mp a.property M hM
-      have hmem : (⟨M, hdeg⟩ : {M : Matrix ι ι ℕ // M.degree = r}) ∈
-          ((homogeneousBasis q ι r).repr a).support := by
-        simpa [Finsupp.mem_support_iff] using hM
-      exact congrArg Subtype.val (ha hmem)
-    · intro ha M hM
-      exact Subtype.ext (ha M.val (by simpa [Finsupp.mem_support_iff] using hM))
-  have h := (homogeneousBasis q ι r).isInternal_span_image_fiber w
-  simpa only [hfib] using h
+  let g : (ι → ℕ) × (ι → ℕ) → ℕ × ℕ := fun d => (∑ i, d.1 i, ∑ j, d.2 j)
+  have hrr : TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) g (r, r) =
+      homogeneousSubmodule q ι r := by
+    have h := congrFun (TauCeti.coarsenGrading_span_image_fiber (R := R) g
+      (normalMonomial q (ι := ι)) Matrix.bidegree) (r, r)
+    have hset : {M : Matrix ι ι ℕ | g M.bidegree = (r, r)} = {M : Matrix ι ι ℕ | M.degree = r} := by
+      ext M
+      simp only [Set.mem_ofPred_eq, g, Prod.mk.injEq, Matrix.sum_bidegree_fst,
+        Matrix.sum_bidegree_snd, and_self]
+    rw [hset] at h
+    exact h
+  have hpair : DirectSum.IsInternal
+      (fun d : {d : (ι → ℕ) × (ι → ℕ) // g d = (r, r)} =>
+        (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype) :=
+    TauCeti.DirectSum.isInternal_of_lof
+      (e := fun d => (Submodule.comapSubtypeEquivOfLe
+        ((bidegreeSubmodule_le_homogeneousSubmodule_fst q d.val).trans_eq
+          (congrArg (homogeneousSubmodule q ι) (congrArg Prod.fst d.property)))).symm)
+      (E := (TauCeti.coarsenGradingEquiv (bidegreeSubmodule q (ι := ι)) g (r, r)).trans
+        (LinearEquiv.ofEq _ _ hrr))
+      fun d x => Subtype.ext (by
+        rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+          TauCeti.coe_coarsenGradingEquiv_lof]
+        rfl)
+  exact hpair.comp_equiv (Equiv.subtypeEquivRight fun _ => by simp [g])
 
 /-- The rank of `O_q(ι, r)` is the number of degree-`r` monomials in `(Fintype.card ι)^2`
 variables. -/
@@ -659,11 +674,34 @@ theorem homogeneousSubcoalgebra_toSubmodule (r : ℕ) :
 theorem mem_homogeneousSubcoalgebra (r : ℕ) (a : QuantizedCoordinateAlgebra q ι) :
     a ∈ homogeneousSubcoalgebra q ι r ↔ a ∈ homogeneousSubmodule q ι r := Iff.rfl
 
+/-- The normally ordered monomial basis of the degree-`r` homogeneous subcoalgebra `O_q(ι, r)`. -/
+noncomputable def homogeneousSubcoalgebraBasis (r : ℕ) :
+    Module.Basis {M : Matrix ι ι ℕ // M.degree = r} R (homogeneousSubcoalgebra q ι r).toSubmodule :=
+  (homogeneousBasis q ι r).map
+    (LinearEquiv.ofEq _ _ (homogeneousSubcoalgebra_toSubmodule q ι r).symm)
+
+/-- The basis vector of `homogeneousSubcoalgebraBasis` indexed by `M` is `normalMonomial q M`. -/
+@[simp]
+theorem coe_homogeneousSubcoalgebraBasis (r : ℕ) (M : {M : Matrix ι ι ℕ // M.degree = r}) :
+    (homogeneousSubcoalgebraBasis q ι r M : QuantizedCoordinateAlgebra q ι) =
+      normalMonomial q M.val := by
+  simp [homogeneousSubcoalgebraBasis]
+
+/-- Coordinates in `homogeneousSubcoalgebraBasis` agree with coordinates in
+`normalMonomialBasis`. -/
+@[simp]
+theorem homogeneousSubcoalgebraBasis_repr_apply (r : ℕ)
+    (a : (homogeneousSubcoalgebra q ι r).toSubmodule)
+    (M : {M : Matrix ι ι ℕ // M.degree = r}) :
+    (homogeneousSubcoalgebraBasis q ι r).repr a M =
+      (normalMonomialBasis q).repr (a : QuantizedCoordinateAlgebra q ι) M.val := by
+  simp [homogeneousSubcoalgebraBasis]
+
 instance (r : ℕ) : Module.Free R (homogeneousSubcoalgebra q ι r).toSubmodule :=
-  inferInstanceAs (Module.Free R (homogeneousSubmodule q ι r))
+  Module.Free.of_basis (homogeneousSubcoalgebraBasis q ι r)
 
 instance (r : ℕ) : Module.Finite R (homogeneousSubcoalgebra q ι r).toSubmodule :=
-  inferInstanceAs (Module.Finite R (homogeneousSubmodule q ι r))
+  Module.Finite.of_basis (homogeneousSubcoalgebraBasis q ι r)
 
 /-- The coalgebra structure on the degree-`r` homogeneous subcoalgebra `O_q(ι, r)`. -/
 noncomputable instance homogeneousSubcoalgebraCoalgebra (r : ℕ) :

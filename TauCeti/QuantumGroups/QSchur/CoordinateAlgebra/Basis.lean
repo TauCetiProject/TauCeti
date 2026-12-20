@@ -171,7 +171,7 @@ private theorem col_prod_eq_smul_reverse (q : Rˣ) (j : ι) (f : ι → ℕ) :
       | cons b t iht =>
         simp only [List.map_cons, List.prod_cons, List.sum_cons, mul_add]
         rw [TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right
-          ((isQuantum_fundamentalMatrix q).pow_mul_pow_of_lt
+          ((isQuantum_fundamentalMatrix q).pow_mul_pow_eq_smul_mul_of_lt
             (hl' b List.mem_cons_self) (f a) (f b))
           (iht fun c hc => hl' c (List.mem_cons_of_mem b hc))]
         congr 1
