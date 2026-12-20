@@ -272,11 +272,10 @@ through `(B e e)⁻¹ • e`. For `B e e = ϖ ^ a` with `ϖ` a uniformizer, this
 theorem dualSubmodule_span_singleton {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ (B v w)) {e : V}
     (he : K ∙ e = ⊤) (hee : B e e ≠ 0) :
     B.dualSubmodule hσ (R ∙ e) = R ∙ (B e e)⁻¹ • e := by
-  -- `B v w ∈ R` implies `B w v = ε • σ (B v w) ∈ R`, since `σ` maps `R` into `R`.
-  have hflip (v w : V) (h : B v w ∈ (1 : Submodule R K)) : B w v ∈ (1 : Submodule R K) := by
-    obtain ⟨r, hr⟩ := Submodule.mem_one.1 h
-    rw [hB, ← hr, Units.smul_def]
-    exact Submodule.smul_of_tower_mem _ _ (hσ r)
+  -- `B v w ∈ R` implies `B w v ∈ R`, by testing membership in the dual of `R w` on either side.
+  have hflip (v w : V) (h : B v w ∈ (1 : Submodule R K)) : B w v ∈ (1 : Submodule R K) :=
+    (mem_dualSubmodule_iff_flip (hσ := hσ) hB).1 (mem_dualSubmodule_span_singleton.2 h) w
+      (Submodule.mem_span_singleton_self w)
   ext x
   rw [mem_dualSubmodule_span_singleton, Submodule.mem_span_singleton]
   constructor

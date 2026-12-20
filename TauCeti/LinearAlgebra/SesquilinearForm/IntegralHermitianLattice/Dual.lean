@@ -93,6 +93,7 @@ theorem dual_def (L : IntegralHermitianLattice R H) :
 
 /-- A vector lies in the dual of `L` if and only if its products with the vectors of `L`
 lie in `R`. -/
+@[simp]
 theorem mem_dual_iff (L : IntegralHermitianLattice R H) {x : V} :
     x ∈ L.dual ↔ ∀ y ∈ L.carrier, H x y ∈ R := by
   simp only [dual_def, LinearMap.mem_dualSubmodule, Subring.mem_one_submodule_iff]
@@ -218,7 +219,7 @@ theorem isFiniteLength_discriminantModule (L : IntegralHermitianLattice R H)
     (hH : H.SeparatingLeft) : IsFiniteLength R L.DiscriminantModule := by
   have := L.isFullLattice_dual hH
   exact Submodule.isFiniteLength_quotient_comap_subtype K
-    (Module.Finite.iff_fg.1 (Submodule.IsLattice.finite (A := K) L.dual)) L.carrier
+    (Submodule.IsLattice.fg K L.dual) L.carrier
 
 end Field
 
@@ -235,7 +236,7 @@ theorem exists_maximalIdeal_pow_le_annihilator (L : IntegralHermitianLattice R H
     ∃ n : ℕ, IsLocalRing.maximalIdeal R ^ n ≤ Module.annihilator R L.DiscriminantModule := by
   have := L.isFullLattice_dual hH
   obtain ⟨n, hn⟩ := Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le K L.carrier
-    (Module.Finite.iff_fg.1 (Submodule.IsLattice.finite (A := K) L.dual))
+    (Submodule.IsLattice.fg K L.dual)
   refine ⟨n, fun r hr ↦ Module.mem_annihilator.2 fun q ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf,
