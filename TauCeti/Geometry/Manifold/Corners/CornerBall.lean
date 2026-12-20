@@ -25,9 +25,9 @@ parameters at the breaks. For `ι` a singleton it is the half-ball of
 locally modelled on a corner ball.
 
 * **Charts from compactness.** Let `Ξ : L → (ι → ℝ) × F` be a map that is continuous and
-  injective on a compact neighbourhood of `w`, with nonnegative coordinates in `ι` there and
-  `Ξ w = 0`. If the points near `0` with positive coordinates in `ι` are hit, `Ξ (Λ s) = s`, by
-  points `Λ s` that converge to `w` as `s` tends to `0`, then `Ξ` restricts to a homeomorphism
+  injective on a compact neighbourhood of `w`, with nonnegative coordinates in `ι` there. If the
+  points near `0` with positive coordinates in `ι` are hit, `Ξ (Λ s) = s`, by points `Λ s` that
+  converge to `w` as `s` tends to `0` (so that `Ξ w = 0`), then `Ξ` restricts to a homeomorphism
   from an open neighbourhood of `w` onto a corner ball
   (`TauCeti.exists_homeomorph_cornerBall_of_injOn`). This is the case of the closed orthant, the
   closure of the open one, of `TauCeti.exists_homeomorph_inter_ball_of_injOn`.
@@ -231,13 +231,13 @@ variable {L ι F : Type*} [TopologicalSpace L] [MetricSpace F] [Zero F]
 
 /-- **A corner-ball chart from a map injective on a compact neighbourhood.** Let
 `Ξ : L → (ι → ℝ) × F` be continuous and injective on a compact neighbourhood `N` of `w`, with
-nonnegative coordinates in `ι` on `N` and `Ξ w = 0`. If the points `s` near `0` with positive
-coordinates in `ι` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`, then `Ξ`
+nonnegative coordinates in `ι` on `N`. If the points `s` near `0` with positive coordinates in `ι`
+are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0` (so that `Ξ w = 0`), then `Ξ`
 maps an open neighbourhood of `w` inside `N` homeomorphically onto a corner ball
 `[0, δ)^ι × B(0, δ)`. -/
 theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → ℝ) × F} {w : L} {N : Set L}
     (hNw : N ∈ 𝓝 w) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
-    (hnonneg : ∀ ρ ∈ N, ∀ i, 0 ≤ (Ξ ρ).1 i) (hw0 : Ξ w = 0) {Λ : (ι → ℝ) × F → L}
+    (hnonneg : ∀ ρ ∈ N, ∀ i, 0 ≤ (Ξ ρ).1 i) {Λ : (ι → ℝ) × F → L}
     (hΛ : Tendsto Λ (𝓝[{s | ∀ i, 0 < s.1 i}] 0) (𝓝 w))
     (hΞΛ : ∀ᶠ s in 𝓝[{s | ∀ i, 0 < s.1 i}] 0, Ξ (Λ s) = s) :
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ cornerBall ι F δ),
@@ -246,6 +246,6 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
   exact exists_homeomorph_of_injOn_of_inter_ball_eq setOf_forall_nonneg_fst_subset_closure
     (fun δ _ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq_pi_prod_ball δ).trans
       (cornerBall_def δ).symm)
-    hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
+    hNw hNc hcont hinj hnonneg (setOf_forall_nonneg_fst_subset_closure fun _ ↦ le_rfl) hΛ hΞΛ
 
 end TauCeti
