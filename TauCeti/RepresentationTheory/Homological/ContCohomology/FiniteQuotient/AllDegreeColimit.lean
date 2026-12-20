@@ -119,14 +119,14 @@ by the comparison map of the `V`-level is the comparison map of the `U`-level. -
 private theorem legPair_resolutionMap_transition {U V : OpenNormalSubgroup G} (hVU : V ≤ U) :
     ∀ (i : ℕ) (F : (TopRep.resolutionX (ofDiscreteModule ℤ (G ⧸ U.toSubgroup)
         (FixedPoints.addSubgroup U.toSubgroup M)) i).V),
-      (resolutionMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V) i).hom
-          ((resolutionMap (continuousFiniteQuotientMap G hVU)
+      (resolutionResMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V) i).hom
+          ((resolutionResMap (continuousFiniteQuotientMap G hVU)
             (continuousFiniteQuotientPair G M hVU) i).hom F) =
-        (resolutionMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)
+        (resolutionResMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)
           i).hom F
   | 0, m => by
     -- `change`: the level-zero maps are the coefficient pairs themselves, whose evaluation lemmas
-    -- are stated on the pairs rather than on `resolutionMap _ _ 0`.
+    -- are stated on the pairs rather than on `resolutionResMap _ _ 0`.
     change (legPair G M V).hom ((continuousFiniteQuotientPair G M hVU).hom m) =
       (legPair G M U).hom m
     have hfixed := (congrArg Subtype.val
@@ -156,7 +156,7 @@ normal subgroup `V`: it is `f ∘ F' ∘ π` for the quotient map `π : G → G 
 private theorem exists_openNormalSubgroup_resolutionMap_quotientMk_eq :
     ∀ (i : ℕ) (F : (TopRep.resolutionX (ofDiscreteModule ℤ G M) i).V),
       ∃ U : OpenNormalSubgroup G, ∀ V : OpenNormalSubgroup G, V ≤ U →
-        ∃ F', (resolutionMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
+        ∃ F', (resolutionResMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
           (legPair G M V) i).hom F' = F
   | 0, m => by
     -- an element of `M` is fixed by an open normal subgroup
@@ -198,7 +198,7 @@ every sufficiently small open normal subgroup `V`. -/
 private theorem exists_openNormalSubgroup_cochainsMap_eq (n : ℕ)
     (F : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G M)).X n) :
     ∃ U : OpenNormalSubgroup G, ∀ V : OpenNormalSubgroup G, V ≤ U →
-      ∃ F', (cochainsMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
+      ∃ F', (cochainsResMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
         (legPair G M V)).f n F' = F := by
   obtain ⟨U, hU⟩ := exists_openNormalSubgroup_resolutionMap_quotientMk_eq (n + 1) F.val
   refine ⟨U, fun V hVU ↦ ?_⟩
@@ -217,7 +217,7 @@ private theorem exists_openNormalSubgroup_cochainsMap_eq (n : ℕ)
     _ = _ := by
       simpa only [TopRep.res, TopRep.of_ρ, ContRepresentation.restrict_apply_apply,
         Subgroup.coe_quotientMkContinuousMonoidHom, QuotientGroup.mk'_apply] using
-        TopRep.hom_comm_apply (resolutionMap
+        TopRep.hom_comm_apply (resolutionResMap
           (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V) (n + 1)) g F'
     _ = _ := congrArg _ hF'
     _ = _ := F.property g
@@ -234,10 +234,11 @@ level is the comparison of the original level. -/
 private theorem legPair_cochainsMap_f_transition {U V : OpenNormalSubgroup G} (hVU : V ≤ U)
     (n : ℕ) (c : (TopRep.homogeneousCochains (ofDiscreteModule ℤ (G ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup M))).X n) :
-    (cochainsMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V)).f n
-        ((cochainsMap (continuousFiniteQuotientMap G hVU)
+    (cochainsResMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V)).f n
+        ((cochainsResMap (continuousFiniteQuotientMap G hVU)
           (continuousFiniteQuotientPair G M hVU)).f n c) =
-      (cochainsMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)).f n c :=
+      (cochainsResMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
+        (legPair G M U)).f n c :=
   Subtype.ext (legPair_resolutionMap_transition hVU (n + 1) c.val)
 
 end CochainMaps
@@ -274,7 +275,7 @@ theorem exists_continuousFiniteQuotientComparisonApp_eq {n : ℕ}
         exact ⟨g, Subgroup.quotientMkContinuousMonoidHom_apply U.toSubgroup g⟩)
       (legPair_hom_injective U) (n + 1)
     have h := ConcreteCategory.congr_hom
-      ((cochainsMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)).comm n
+      ((cochainsResMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)).comm n
         (n + 1)) c
     simp only [ConcreteCategory.comp_apply] at h
     calc
@@ -324,7 +325,8 @@ theorem exists_continuousFiniteQuotientTransition_eq_zero {n : ℕ} (U : OpenNor
         exact ⟨g, Subgroup.quotientMkContinuousMonoidHom_apply V.toSubgroup g⟩)
       (legPair_hom_injective V) n
   have h := ConcreteCategory.congr_hom
-    ((cochainsMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V)).comm m n)
+    ((cochainsResMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
+      (legPair G M V)).comm m n)
       w'
   simp only [ConcreteCategory.comp_apply] at h
   calc

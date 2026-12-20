@@ -33,7 +33,9 @@ circle (`fiberMap_halfTwistIso_hom_of_norm_eq_one`), so it carries the real line
 `z^{k/2} ℝ`.
 
 For `k = 0` this isomorphism is the identity over the circle, so the pair is isomorphic to the
-trivial pair `(ℂ, ℝ)` and has Maslov index `0` (`maslovIndex_halfTwistCore_zero`).
+trivial pair `(ℂ, ℝ)` and has Maslov index `0` (`maslovIndex_halfTwistCore_zero`). For every `k`
+the Maslov index is `k` (`Complex.UnitClosedDisc.maslovIndex_halfTwistCore`), by counting the
+zeros of a boundary-real section.
 
 ## References
 

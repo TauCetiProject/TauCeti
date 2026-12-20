@@ -133,7 +133,7 @@ variable [Field k] [AddCommGroup H] [Module k H] [Group G] (a : G →* Multiplic
 /-- For nonzero `a`, the invariant space has the dimension of `H`. -/
 theorem finrank_invariants_transvectionRepresentation (ha : a ≠ 1) :
     Module.finrank k (transvectionRepresentation k a).invariants = Module.finrank k H := by
-  rw [invariants_transvectionRepresentation a ha, LinearMap.ker_snd,
+  rw [invariants_transvectionRepresentation a ha, LinearMap.ker_snd, ← LinearMap.range_inl,
     LinearMap.finrank_range_of_inj LinearMap.inl_injective]
 
 end Field

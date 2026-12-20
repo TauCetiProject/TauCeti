@@ -39,12 +39,22 @@ orientation and applying `e(TM)[M] = χ(M)`
 characteristic of a finite CW model of `M`. Since `complexEulerClass` defines the first Chern class
 of a complex line bundle, this is `c₁(TM)[M] = χ(M)`.
 
+## Main definitions
+
+* `TauCeti.riemannSurfaceTangentOrientation`: the canonical orientation of the real tangent bundle
+  of a Riemann surface, indexed by `Fin 2`.
+
 ## Main results
 
 * `TauCeti.complexEulerClass_tangentSpace_eq_eulerClass`: the complex Euler class of the tangent
   bundle of a complex manifold is the Euler class of its oriented real tangent bundle.
 * `TauCeti.evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar`: on a compact Riemann
   surface, `⟨e(TM), [M]⟩ = χ(M)`.
+* `TauCeti.evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation`: the same for the real
+  tangent bundle of a Riemann surface with its canonical orientation
+  `TauCeti.riemannSurfaceTangentOrientation`, which the tangent trivialization at each point reads
+  as `Complex.orientation` there
+  (`TauCeti.mapOrientation_trivializationAt_riemannSurfaceTangentOrientation_self`).
 
 ## References
 
@@ -122,6 +132,70 @@ theorem complexEulerClass_tangentSpace_eq_eulerClass [IsManifold 𝓘(ℝ, E) 1 
 end General
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ, ℂ) 1 M]
+
+section RiemannSurface
+
+open scoped TauCeti.ComplexManifold
+
+variable (M) in
+/-- The canonical orientation of the tangent bundle of the Riemann surface `M`, as a real plane
+bundle, indexed by `Fin 2`. -/
+def riemannSurfaceTangentOrientation :
+    VectorBundleOrientation ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type) (Fin (1 + 1)) :=
+  ((complexManifoldOrientation ℂ M).reindex
+    (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
+    ).toVectorBundleOrientation
+
+variable (M) in
+/-- The canonical orientation of the tangent bundle of a Riemann surface is the canonical
+orientation of the complex manifold `M`, reindexed by `Fin 2`. -/
+theorem riemannSurfaceTangentOrientation_def :
+    riemannSurfaceTangentOrientation M =
+      ((complexManifoldOrientation ℂ M).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
+        ).toVectorBundleOrientation :=
+  (rfl)
+
+/-- The tangent trivialization at `z` reads the canonical orientation of `M` at `z` as the
+standard orientation of `ℂ`. -/
+theorem mapOrientation_trivializationAt_riemannSurfaceTangentOrientation_self (z : M) :
+    (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) z).mapOrientation (Fin (1 + 1))
+        (FiberBundle.mem_baseSet_trivializationAt' z) (riemannSurfaceTangentOrientation M z) =
+      Complex.orientation := by
+  set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) z
+  have hz : z ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' z
+  -- At its own base point the tangent trivialization is the identity of the tangent space, which
+  -- is `ℂ` by definition.
+  have hL : e.linearEquivAt ℝ z hz = LinearEquiv.refl ℝ (TangentSpace 𝓘(ℝ, ℂ) z) :=
+    LinearEquiv.ext fun v ↦ by
+      rw [e.linearEquivAt_apply, ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hz,
+        Manifold.continuousLinearMapAt_trivializationAt_self]
+      exact (LinearEquiv.refl_apply v).symm
+  rw [Trivialization.mapOrientation_apply, hL]
+  -- Transporting along the identity of the tangent space at `z`, read as `ℂ`, does nothing.
+  refine congr($(Orientation.map_refl (R := ℝ) (M := TangentSpace 𝓘(ℝ, ℂ) z) (Fin (1 + 1)))
+    (riemannSurfaceTangentOrientation M z)).trans ?_
+  rw [Equiv.refl_apply, riemannSurfaceTangentOrientation_def,
+    Manifold.Orientation.toVectorBundleOrientation_apply,
+    orientationAt_reindex_complexManifoldOrientation_complex]
+
+variable [T2Space M] [CompactSpace M]
+
+/-- **The Euler number of the oriented real tangent bundle of a compact Riemann surface is its
+Euler characteristic.** The Euler class of the tangent bundle of `M`, as a real plane bundle with
+the canonical orientation `TauCeti.riemannSurfaceTangentOrientation`, evaluated on the fundamental
+class of the canonical orientation, is the Euler characteristic of `M`: `e(TM)[M] = χ(M)`. -/
+theorem evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation :
+    ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+      ((riemannSurfaceTangentOrientation M).eulerClass Complex.finrank_real_complex)).down =
+      eulerChar M := by
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹_›
+  rw [complexHomologicalOrientation_def, riemannSurfaceTangentOrientation_def]
+  exact Manifold.Orientation.evalFundamentalClass_eulerClass_eq_eulerChar
+    Complex.finrank_real_complex _
+
+end RiemannSurface
 
 variable [T2Space M] [CompactSpace M]
 

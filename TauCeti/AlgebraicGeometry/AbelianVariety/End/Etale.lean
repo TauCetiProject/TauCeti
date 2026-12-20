@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Ramification
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
-import TauCeti.AlgebraicGeometry.GroupScheme.InfinitesimalPoints.ZPow
+import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Etale
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Prime-to-characteristic multiplication on abelian varieties
@@ -18,8 +18,8 @@ import TauCeti.AlgebraicGeometry.GroupScheme.InfinitesimalPoints.ZPow
 For an abelian variety `A` over a field `K` and an integer `n` that is nonzero in `K`,
 multiplication by `n` is étale, and the scheme-theoretic `n`-torsion `A[n]`, the fibre of `[n]`
 over the zero section, is finite étale over `K`. Étaleness holds for every smooth commutative
-group scheme over a field (`TauCeti.GroupScheme.etale_zpow_of_intCast_ne_zero`); finiteness of
-`A[n]` comes from `[n]` being an isogeny (`AbelianVariety.isIsogeny_mulBy_of_ne_zero`).
+group scheme over a field (`TauCeti.GroupScheme.etale_zpow_id_left_of_intCast_ne_zero`);
+finiteness of `A[n]` follows from the finite torsion criterion for proper commutative group schemes.
 
 When `n` vanishes in `K` and `A` has positive dimension, `[n]` is not even formally unramified
 (`AbelianVariety.not_formallyUnramified_mulBy_of_intCast_eq_zero`), so on a positive-dimensional
@@ -52,7 +52,7 @@ variable {K : Type u} [Field K]
 /-- Multiplication by an integer invertible in the ground field is étale. -/
 theorem etale_mulBy_of_intCast_ne_zero (A : AbelianVariety K) {n : ℤ} (hn : (n : K) ≠ 0) :
     Etale (Hom.toSchemeHom (mulBy A n)) := by
-  have h := GroupScheme.etale_zpow_of_intCast_ne_zero (CommGrp.mk A.toOver) hn
+  have h := GroupScheme.etale_zpow_id_left_of_intCast_ne_zero (CommGrp.mk A.toOver) hn
   rwa [← CommGrp.intCast_hom_hom_hom, intCast_asHom_eq_mulBy_hom,
     ← toSchemeHom_eq_hom_hom_hom_hom_left] at h
 
@@ -66,8 +66,8 @@ theorem etale_mulBy_iff (A : AbelianVariety K) (hA : 0 < A.dim) (n : ℤ) :
 /-- The scheme-theoretic `n`-torsion of an abelian variety is finite over the ground field when
 `n` is invertible there. -/
 theorem isFinite_torsion_hom_of_intCast_ne_zero (A : AbelianVariety K) {n : ℤ}
-    (hn : (n : K) ≠ 0) : IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom := by
-  rw [GroupScheme.torsion_eq_kernel, intCast_asHom_eq_mulBy_hom]
-  exact ((isIsogeny_iff_dim_eq_and_isFinite_kernel _).mp (A.isIsogeny_mulBy_of_ne_zero hn)).2
+    (hn : (n : K) ≠ 0) : IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom :=
+  GroupScheme.isFinite_torsion_hom_of_isUnit (CommGrp.mk A.toOver)
+    ((CommRingCat.isUnit_intCast_ΓSpec_iff (.of K) n).2 (isUnit_iff_ne_zero.mpr hn))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

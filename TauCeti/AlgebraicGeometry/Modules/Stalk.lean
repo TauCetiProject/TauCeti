@@ -25,7 +25,9 @@ For a point `x` of an open `U`, the stalk `M_x` is also a `Γ(X, U)`-module thro
 A morphism `φ : M ⟶ N` of `𝒪_X`-modules induces, at every point `x`, an `𝒪_{X,x}`-linear map of
 stalks `M_x → N_x` sending the germ of a section `m` to the germ of `φ m`
 (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`). An epimorphism of `𝒪_X`-modules is surjective on
-every stalk (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`).
+every stalk (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`). Forgetting the
+module structures, the stalk at `x` of the underlying abelian sheaf is the functor
+`AlgebraicGeometry.Scheme.Modules.stalkFunctor x`.
 
 A morphism of `𝒪_X`-modules which is surjective on sections over every open contained in `U` has
 a cokernel with zero stalks at the points of `U`
@@ -167,6 +169,23 @@ theorem Hom.subsingleton_stalk_cokernel_of_surjective_app {X : Scheme.{u}} {M N 
     have hm' : (cokernel.π φ).app V m = (cokernel φ).presheaf.map j.op τ := hm
     rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hm', ← hnat]
   rw [← (cokernel φ).presheaf.germ_res_apply (k ≫ j) x ⟨hxV, hx⟩, hzero, map_zero]
+
+/-- The stalk at `x` of the underlying sheaf of abelian groups, as a functor on `𝒪_X`-modules. -/
+abbrev stalkFunctor : X.Modules ⥤ AddCommGrpCat.{u} :=
+  TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X ⋙
+    TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
+      TopCat.Presheaf.stalkFunctor (X := X.toTopCat) AddCommGrpCat.{u} x
+
+/-- The value of `stalkFunctor x` at `M` is the stalk at `x` of the underlying abelian presheaf. -/
+lemma stalkFunctor_obj : (stalkFunctor x).obj M = M.presheaf.stalk x :=
+  rfl
+
+variable {M} in
+/-- The image of a morphism under `stalkFunctor x` is the stalk map of the underlying morphism of
+abelian presheaves. -/
+lemma stalkFunctor_map {N : X.Modules} (φ : M ⟶ N) :
+    (stalkFunctor x).map φ = (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x).map φ.mapPresheaf :=
+  rfl
 
 section Hom
 

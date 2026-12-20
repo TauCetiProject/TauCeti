@@ -272,10 +272,9 @@ theorem cohomologyMap_comp_coeffMap {Y : TopRep.{max v w} k G}
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, reassoc_of% hf,
     ι_comp_comparison_f_zero_assoc, ι_comp_comparison_f_zero,
     TauCeti.ContinuousCohomology.shiftedResolutionMap_f]
-  -- The coefficient map in degree zero of the resolution is `g` itself, and restriction along the
-  -- identity of `G` does not change the augmentation, so this is Mathlib's commutation of
-  -- coefficient maps with the resolution differentials in degree zero.
-  exact (ContinuousCohomology.resolutionMap_comp_d (ContinuousMonoidHom.id G) g 0).symm
+  -- The coefficient map in degree zero of the resolution is `g` itself, so this is Mathlib's
+  -- commutation of coefficient maps with the resolution differentials in degree zero.
+  exact (ContinuousCohomology.resolutionMap_comp_d g 0).symm
 
 /-- **Naturality of the cohomology map in the complex.** A chain map `f : J ⟶ J'` of complexes
 contracted onto the same `X`, lying over the identity of `X`, commutes with the cohomology

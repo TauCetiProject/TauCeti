@@ -60,6 +60,10 @@ instance : (forget σ).Additive :=
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
 
+/-- The forgetful functor computes finite biproducts on the underlying modules. -/
+instance {J : Type*} [Finite J] : PreservesBiproductsOfShape J (forget σ) :=
+  preservesBiproductsOfShape_of_preservesCoproductsOfShape _
+
 /-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
 instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
   hasBinaryBiproducts_of_finite_biproducts _
