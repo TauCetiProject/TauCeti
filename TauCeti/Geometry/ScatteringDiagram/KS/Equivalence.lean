@@ -55,7 +55,7 @@ theorem Equivalent.of_pathProduct_eq
       p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
         D.pathProduct p = D'.pathProduct q) :
     D.Equivalent D' := by
-  simpa only [Equivalent, FiniteWallDiagram.equivalent_iff, toFiniteWallDiagram_pathProduct]
+  simpa only [Equivalent, FiniteWallDiagram.equivalent_iff, pathProduct_toFiniteWallDiagram]
     using he
 
 /-- Equivalent complexes give the same product on paths with matching vertices. -/
@@ -65,7 +65,8 @@ theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
     (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
     D.pathProduct p = D'.pathProduct q := by
-  simpa only [toFiniteWallDiagram_pathProduct] using he p q hpq
+  simpa only [pathProduct_toFiniteWallDiagram] using
+    FiniteWallDiagram.Equivalent.pathProduct_eq he p q hpq
 
 /-- A diagram is equivalent to itself. -/
 @[refl]

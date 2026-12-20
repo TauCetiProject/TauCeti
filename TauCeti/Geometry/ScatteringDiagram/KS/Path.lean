@@ -83,7 +83,7 @@ def pathProduct (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
   D.toFiniteWallDiagram.pathProduct p
 
 /-- Forgetting the grading preserves path products. -/
-@[simp] theorem toFiniteWallDiagram_pathProduct (p : AdmissiblePLPath x y) :
+@[simp] theorem pathProduct_toFiniteWallDiagram (p : AdmissiblePLPath x y) :
     D.toFiniteWallDiagram.pathProduct p = D.pathProduct p := (rfl)
 
 /-- The path product is the free-group evaluation on the given labels and coorientations. -/
@@ -146,8 +146,8 @@ variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScal
     (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k)
     (p : AdmissiblePLPath x y) :
     (D.mapLabels φ hφ).pathProduct p = φ (D.pathProduct p) := by
-  rw [← toFiniteWallDiagram_pathProduct, toFiniteWallDiagram_mapLabels,
-    FiniteWallDiagram.pathProduct_mapLabels, toFiniteWallDiagram_pathProduct]
+  rw [← pathProduct_toFiniteWallDiagram, toFiniteWallDiagram_mapLabels,
+    FiniteWallDiagram.pathProduct_mapLabels, pathProduct_toFiniteWallDiagram]
 
 /-- Truncating a diagram projects its path products by the BCH transition homomorphism. -/
 @[simp]
@@ -161,6 +161,7 @@ theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
 def IsConsistent : Prop :=
   D.toFiniteWallDiagram.IsConsistent
 
+/-- Consistency can be tested on the underlying finite wall diagram. -/
 theorem isConsistent_iff_toFiniteWallDiagram :
     D.IsConsistent ↔ D.toFiniteWallDiagram.IsConsistent := Iff.rfl
 
@@ -168,7 +169,7 @@ theorem isConsistent_iff_toFiniteWallDiagram :
 path products. -/
 theorem IsConsistent.pathProduct_eq {D : KSComplex s d ℒ C k}
     (hD : D.IsConsistent) (p q : AdmissiblePLPath x y) : D.pathProduct p = D.pathProduct q :=
-  hD p q
+  FiniteWallDiagram.IsConsistent.pathProduct_eq hD p q
 
 /-- A KS complex is consistent exactly when every admissible loop has trivial path product. -/
 theorem isConsistent_iff_pathProduct_eq_one :

@@ -44,7 +44,7 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 
 /-- Two diagrams are equivalent when their path products agree on all matching admissible vertex
 lists, with each diagram testing admissibility in its own wall family. -/
-@[expose] def Equivalent (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H) : Prop :=
+def Equivalent (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H) : Prop :=
   ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
     ⦃x' y' : WallComplement (fun P : C'.walls => (P : Set V))⦄
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
@@ -65,8 +65,17 @@ theorem equivalent_iff (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H) 
 
 variable {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H} {F : FiniteWallDiagram C'' H}
 
+/-- Equivalent diagrams give the same product along matching vertex lists. -/
+theorem Equivalent.pathProduct_eq (hDE : D.Equivalent E)
+    {x y : WallComplement (fun P : C.walls => (P : Set V))}
+    {x' y' : WallComplement (fun P : C'.walls => (P : Set V))}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
+    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
+    D.pathProduct p = E.pathProduct q :=
+  hDE p q hpq
+
 @[symm] theorem Equivalent.symm (hDE : D.Equivalent E) : E.Equivalent D :=
-  fun {_ _ _ _} p q hpq => (hDE q p hpq.symm).symm
+  fun {_ _ _ _} p q hpq => (hDE.pathProduct_eq q p hpq.symm).symm
 
 /-- Equivalence of finite wall diagrams is transitive across arbitrary wall complexes. -/
 @[trans] theorem Equivalent.trans (hDE : D.Equivalent E) (hEF : E.Equivalent F) :
@@ -88,13 +97,15 @@ variable {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H} {F : FiniteWal
   have hp₀ := hr.imp fun _ _ ht => ht.trans_le (min_le_left ε η)
   have hq₂ := hr.imp fun _ _ ht => ht.trans_le (min_le_right ε η)
   rw [← hv₀] at hp₀; rw [hpq, ← hv₂] at hq₂
-  exact (hp r₀ hp₀).symm.trans <| (hDE r₀ r₁ (hv₀.trans hv₁.symm)).trans <|
-    (hEF r₁ r₂ (hv₁.trans hv₂.symm)).trans (hq r₂ hq₂)
+  exact (hp r₀ hp₀).symm.trans <| (hDE.pathProduct_eq r₀ r₁ (hv₀.trans hv₁.symm)).trans <|
+    (hEF.pathProduct_eq r₁ r₂ (hv₁.trans hv₂.symm)).trans (hq r₂ hq₂)
 
 /-- Applying a homomorphism to both label families preserves equivalence. -/
 theorem Equivalent.mapLabels (hDE : D.Equivalent E) (f : H →* K) :
     (D.mapLabels f).Equivalent (E.mapLabels f) :=
-  fun _ _ _ _ p q hpq => by simpa only [pathProduct_mapLabels] using congrArg f (hDE p q hpq)
+  fun _ _ _ _ p q hpq => by
+    simpa only [pathProduct_mapLabels] using
+      congrArg f (hDE.pathProduct_eq p q hpq)
 /-- Reversing normals and inverting their labels preserves equivalence. -/
 theorem equivalent_reorient (D : FiniteWallDiagram C H) (s : C.walls → Bool) :
     D.Equivalent (D.reorient s) := fun _ _ _ _ p q hpq => by
@@ -108,67 +119,16 @@ theorem equivalent_restrict (D : FiniteWallDiagram C H) (hW : C'.walls ⊆ C.wal
     ((WallComplement.vertices_restrictPrefunctor (fun P : C.walls => (P : Set V))
       (fun P : C'.walls => (⟨P.val, hW P.property⟩ : C.walls)) p).trans hpq)
 
-private theorem exists_common_vertex (C C' : FinitePolyhedralComplex h) :
-    ∃ b : WallComplement (fun P : C'.walls => (P : Set V)), ∀ P : C.walls, b.val ∉ (P : Set V) := by
+/-- Consistency is preserved by equivalence, even when the complexes differ. -/
+theorem Equivalent.isConsistent (hDE : D.Equivalent E) (hc : D.IsConsistent) : E.IsConsistent := by
   let := h.finiteDimensional; let A : Fin 2 → FinitePolyhedralComplex h := ![C, C']
   have hpoly j (P : (A j).walls) :=
     (A j).isConvexPolyhedron_wall P
   have hdim j (P : (A j).walls) := (A j).finrank_direction_affineSpan_wall_add_one P
   obtain ⟨w₀, hw₀⟩ := (WallComplement.dense_iInter_admissibleChains
     (fun j (P : (A j).walls) => (P : Set V)) hpoly hdim 0).nonempty
-  let bC : WallComplement (fun P : C.walls => (P : Set V)) :=
-    ⟨w₀ 0, notMem_of_mem_admissibleChains (by simpa [A] using Set.mem_iInter.mp hw₀ 0) 0⟩
-  let bE : WallComplement (fun P : C'.walls => (P : Set V)) :=
-    ⟨w₀ 0, notMem_of_mem_admissibleChains (by simpa [A] using Set.mem_iInter.mp hw₀ 1) 0⟩
-  exact ⟨bE, bC.notMem⟩
-
-private theorem exists_admissible_loops_forall₂_dist_lt
-    (bE : WallComplement (fun P : C'.walls => (P : Set V)))
-    (hb : ∀ P : C.walls, bE.val ∉ (P : Set V))
-    {x y : WallComplement (fun P : C'.walls => (P : Set V))}
-    (q : AdmissiblePLPath bE x) (e : x ⟶ y) (last : y ⟶ bE) {ε : ℝ} (hε : 0 < ε) :
-    let bC : WallComplement (fun P : C.walls => (P : Set V)) := ⟨bE.val, hb⟩
-    ∃ (qC : AdmissiblePLPath bC bC) (qE : AdmissiblePLPath bE bE),
-      qC.vertices.map WallComplement.val = qE.vertices.map WallComplement.val ∧
-      List.Forall₂ (fun a c => dist a c < ε) (((q.cons e).cons last).vertices.map
-        WallComplement.val) (qE.vertices.map WallComplement.val) := by
-  intro bC
-  let := h.finiteDimensional; let A : Fin 2 → FinitePolyhedralComplex h := ![C, C']
-  have hpoly j (P : (A j).walls) :=
-    (A j).isConvexPolyhedron_wall P
-  have hdim j (P : (A j).walls) := (A j).finrank_direction_affineSpan_wall_add_one P
-  have hnot : ∀ j (P : (A j).walls), bE.val ∉ (P : Set V) := fun j P => by
-    fin_cases j; exacts [bC.notMem P, bE.notMem P]
-  let l := (q.vertices.map WallComplement.val).tail.concat (q.cons e).end.val
-  have hl : l.length = (q.vertices.map WallComplement.val).tail.length + 1 := by simp [l]
-  let v : Fin _ → V := fun j => l.get (Fin.cast hl.symm j)
-  have hv : List.ofFn v = l := (List.ofFn_congr hl l.get).symm.trans (List.ofFn_get l)
-  obtain ⟨w, hw, hdist⟩ := (WallComplement.dense_iInter_admissibleInteriorVertices
-    (fun j (P : (A j).walls) => (P : Set V)) hpoly hdim _ hnot hnot).exists_dist_lt v hε
-  obtain ⟨qC, hqC⟩ := WallComplement.exists_path_of_mem_admissibleInteriorVertices
-    (by simpa [A] using Set.mem_iInter.mp hw 0 :
-      w ∈ admissibleInteriorVertices (fun P : C.walls => (P : Set V)) _ bC.val bC.val)
-  obtain ⟨qE, hqE⟩ := WallComplement.exists_path_of_mem_admissibleInteriorVertices
-    (by simpa [A] using Set.mem_iInter.mp hw 1 :
-      w ∈ admissibleInteriorVertices (fun P : C'.walls => (P : Set V)) _ bE.val bE.val)
-  have hvw : List.Forall₂ (fun a c => dist a c < ε) (List.ofFn v) (List.ofFn w) :=
-    List.forall₂_ofFn_left_iff.mpr ⟨w, (dist_pi_lt_iff hε).mp hdist, rfl⟩
-  have hq : q.vertices.map WallComplement.val =
-      bE.val :: (q.vertices.map WallComplement.val).tail :=
-    (List.cons_head_tail (by simpa using q.vertices_ne_nil)).symm.trans (by simp)
-  have hcl : List.Forall₂ (fun a c => dist a c < ε) (((q.cons e).cons last).vertices.map
-      WallComplement.val) (qE.vertices.map WallComplement.val) := by
-    have hp_eq : (((q.cons e).cons last).vertices.map WallComplement.val) =
-        bE.val :: (List.ofFn v).concat bE.val := by
-      simp only [Quiver.Path.vertices_cons, List.map_concat, hv, l, Quiver.Path.end_cons]
-      rw [hq]; simp only [List.tail_cons, List.concat_eq_append, List.cons_append]
-    rw [hp_eq, hqE]; simp only [List.concat_eq_append]
-    exact .cons (by simpa using hε) (List.rel_append hvw (.cons (by simpa using hε) .nil))
-  exact ⟨qC, qE, by rw [hqC, hqE], hcl⟩
-
-/-- Consistency is preserved by equivalence, even when the complexes differ. -/
-theorem Equivalent.isConsistent (hDE : D.Equivalent E) (hc : D.IsConsistent) : E.IsConsistent := by
-  obtain ⟨bE, hb⟩ := exists_common_vertex C C'
+  have hoff (j : Fin 2) := notMem_of_mem_admissibleChains (Set.mem_iInter.mp hw₀ j) 0
+  let bE : WallComplement (fun P : C'.walls => (P : Set V)) := ⟨w₀ 0, hoff 1⟩
   refine (E.isConsistent_iff_pathProduct_eq_one_at bE).mpr fun p => ?_
   cases p with
   | nil => simp
@@ -177,8 +137,12 @@ theorem Equivalent.isConsistent (hDE : D.Equivalent E) (hc : D.IsConsistent) : E
     | nil => simp [pathProduct_def]
     | cons q e =>
       obtain ⟨ε, hε, hst⟩ := E.exists_pos_pathProduct_eq_of_forall₂_dist_lt ((q.cons e).cons last)
-      obtain ⟨qC, qE, heq, hcl⟩ := exists_admissible_loops_forall₂_dist_lt bE hb q e last hε
-      rw [← hst qE hcl, ← hDE qC qE heq]
+      obtain ⟨l, hcl, hp⟩ := exists_admissible_loops_forall₂_dist_lt (b := bE)
+        (fun j (P : (A j).walls) => (P : Set V)) hpoly hdim hoff q e last hε
+      obtain ⟨qC, hC⟩ := hp 0
+      obtain ⟨qE, hE⟩ := hp 1
+      rw [← hE] at hcl
+      rw [← hst qE hcl, ← hDE.pathProduct_eq qC qE (hC.trans hE.symm)]
       exact D.isConsistent_iff_pathProduct_eq_one.mp hc _ qC
 
 /-- Equivalent diagrams are consistent simultaneously. -/
@@ -254,13 +218,13 @@ theorem Equivalent.image {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H
     (hDE : D.Equivalent E) (e : Toric.IntegralAffineEquiv h h') :
     (D.image e).Equivalent (E.image e) := fun _ _ _ _ p q hpq => by
   rw [← D.pathProduct_pathPreimage e p, ← E.pathProduct_pathPreimage e q]
-  exact hDE _ _ (by rw [C.vertices_pathPreimage, C'.vertices_pathPreimage, hpq])
+  exact hDE.pathProduct_eq _ _ (by rw [C.vertices_pathPreimage, C'.vertices_pathPreimage, hpq])
 /-- Integral affine transport preserves and reflects equivalence. -/
 @[simp] theorem equivalent_image_iff (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H)
     (e : Toric.IntegralAffineEquiv h h') : (D.image e).Equivalent (E.image e) ↔ D.Equivalent E :=
   ⟨fun hDE _ _ _ _ p q hpq => by
     rw [← D.pathProduct_image e p, ← E.pathProduct_image e q]
-    exact hDE _ _ (by rw [C.vertices_pathImage, C'.vertices_pathImage, hpq]),
+    exact hDE.pathProduct_eq _ _ (by rw [C.vertices_pathImage, C'.vertices_pathImage, hpq]),
    fun hDE => hDE.image e⟩
 /-- Integral affine transport preserves and reflects consistency. -/
 @[simp] theorem isConsistent_image_iff (D : FiniteWallDiagram C H)

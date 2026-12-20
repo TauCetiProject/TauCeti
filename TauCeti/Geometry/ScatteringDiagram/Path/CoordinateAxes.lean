@@ -45,6 +45,7 @@ private theorem ker_axisRow_true_ne :
     LinearMap.ker (axisRow true).toLinearMap ≠ LinearMap.ker (axisRow false).toLinearMap := by
   intro h; have h10 : ((1, 0) : ℝ × ℝ) ∈ LinearMap.ker (axisRow true).toLinearMap := by simp
   rw [h] at h10; simp at h10
+/-- A coordinate with the same strict sign at both endpoints stays nonzero on the segment. -/
 theorem axisRow_lineMap_ne_zero {j : Bool} {v w : ℝ × ℝ} {t : ℝ}
     (hvw : 0 < axisRow j v * axisRow j w) (ht : t ∈ Icc (0 : ℝ) 1) :
     axisRow j (AffineMap.lineMap v w t) ≠ 0 := by
@@ -54,6 +55,7 @@ theorem axisRow_lineMap_ne_zero {j : Bool} {v w : ℝ × ℝ} {t : ℝ}
   rcases eq_or_lt_of_le ht.1 with rfl | ht0
   · simp [mul_self_pos.mpr (left_ne_zero_of_mul hvw.ne')]
   · nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (mul_self_nonneg (axisRow j v)), mul_pos ht0 hvw]
+/-- A sufficiently small perturbation preserves the strict sign of a coordinate. -/
 theorem axisRow_mul_pos_of_dist_lt {j : Bool} {v θ : ℝ × ℝ}
     (hv : dist v θ < |axisRow j θ|) : 0 < axisRow j v * axisRow j θ := by
   have hd : |axisRow j v - axisRow j θ| < |axisRow j θ| := lt_of_le_of_lt (by
@@ -82,6 +84,7 @@ def coordinateAxesComplex : FinitePolyhedralComplex h :=
   FinitePolyhedralComplex.ofArrangement (fun j => (axisRow j).toContinuousAffineMap)
     (isRationalFunctional_axisRow h)
 
+/-- The direction of an axis wall is the kernel of its vanishing coordinate. -/
 theorem direction_affineSpan_coordinateAxesComplex_wall_eq_ker
     {P : (coordinateAxesComplex h).walls} {j : Bool}
     (hPj : (P : Set (ℝ × ℝ)) ⊆ {v | axisRow j v = 0}) :
@@ -153,6 +156,7 @@ theorem exists_coordinateAxesComplex_wall {j : Bool} {v : ℝ × ℝ} (hv : axis
       direction_affineSpan_coordinateAxesComplex_wall_eq_ker h hQf]
     exact ker_axisRow_true_ne
 
+/-- Both coordinates of a point off the coordinate walls are nonzero. -/
 theorem axisRow_val_ne_zero
     (x : WallComplement (fun P : (coordinateAxesComplex h).walls => (P : Set (ℝ × ℝ)))) (j : Bool) :
     axisRow j x.val ≠ 0 := fun hj => by

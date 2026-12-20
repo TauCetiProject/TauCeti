@@ -83,29 +83,29 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     (e : x ⟶ y) (hxy : 0 < axisRow (!j) x.val * axisRow (!j) y.val)
     (hsum : axisRow j x.val + axisRow j y.val = 0) : (coordinateAxes h a b).pathProduct e.toPath =
       if 0 < axisRow j (y.val - x.val) then (cond j a b)⁻¹ else cond j a b := by
-  have hx := axisRow_val_ne_zero h x j; have hy : axisRow j y.val = -axisRow j x.val := by linarith
+  have hx := axisRow_val_ne_zero h x j
   have hz : axisRow j (AffineMap.lineMap x.val y.val (1 / 2 : ℝ)) = 0 := by
     simp only [AffineMap.lineMap_apply_module', map_add, map_sub, map_smul, smul_eq_mul]; linarith
   obtain ⟨P, hPmem, hPsub⟩ := exists_coordinateAxesComplex_wall h hz
-  have hsingle : crossings x y = {(P, (1 / 2 : ℝ))} := by
-    ext ⟨Q, s⟩; simp only [mem_singleton_iff, Prod.mk.injEq]
-    refine ⟨fun hs => ?_,
-      fun ⟨hQ, ht⟩ => hQ ▸ ht ▸ (mem_crossings _ _ _ _).mpr ⟨by norm_num, hPmem⟩⟩
+  have ht : (P, (1 / 2 : ℝ)) ∈ crossings x y :=
+    (mem_crossings _ _ _ _).mpr ⟨by norm_num, hPmem⟩
+  have hwall : ∀ {Q s}, (Q, s) ∈ crossings x y → Q = P := by
+    intro Q s hs
     have hjQ : coordinateAxesWallAxis h Q = j := by
       by_contra hne; have hz' := coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
       rw [Bool.eq_not.mpr hne] at hz'
       exact axisRow_lineMap_ne_zero hxy ((mem_crossings _ _ _ _).mp hs).1 hz'
     have hzs := hjQ ▸ coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
-    have hs' : s = 1 / 2 := by
-      simp only [mem_ofPred_eq, AffineMap.lineMap_apply_module', map_add, map_sub, map_smul,
-        smul_eq_mul, hy] at hzs
-      linarith [(mul_eq_zero.mp (by linarith : (1 - 2 * s) * axisRow j x.val = 0)).resolve_right hx]
-    subst hs'
-    refine ⟨(coordinateAxesComplex h).eq_of_mem_wall_of_notMem_singularSupport
-      ((mem_crossings _ _ _ _).mp hs).2 hPmem ?_, rfl⟩
-    rw [singularSupport_coordinateAxesComplex, mem_singleton_iff]
-    intro h0; exact axisRow_lineMap_ne_zero hxy (t := 1 / 2) (by norm_num) (by rw [h0, map_zero])
-  rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_crossings_eq_singleton e hsingle]
+    have hne : axisRow j x.val ≠ axisRow j y.val := by
+      intro he; exact hx (by linarith)
+    apply (coordinateAxesComplex h).eq_of_mem_crossings e hs
+    have heq : s = 1 / 2 := by
+      apply AffineMap.lineMap_injective ℝ hne
+      change axisRow j (AffineMap.lineMap x.val y.val s) = 0 at hzs
+      simpa only [AffineMap.lineMap_apply_module', map_add, map_sub, map_smul, smul_eq_mul]
+        using hzs.trans hz.symm
+    rwa [heq]
+  rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_single_wall e ht hwall]
   obtain ⟨r, hr, he⟩ := (coordinateAxes h a b).exists_pos_normal_eq_smul P
     _ (coordinateAxes_coorientation h a b P)
   simp only [he, LinearMap.smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left hr,

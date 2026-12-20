@@ -48,6 +48,8 @@ polyhedral complex. -/
 structure FiniteWallDiagram (C : FinitePolyhedralComplex h) (H : Type*) where
   /-- The positive ray of functionals selecting a side of each wall. -/
   coorientation : C.walls → Module.Ray ℝ (Module.Dual ℝ V)
+  /-- A nonzero functional represents the coorientation and has the direction of the
+  wall's affine span as its kernel. -/
   exists_normal : ∀ P, ∃ n : Module.Dual ℝ V, ∃ hn : n ≠ 0,
     rayOfNeZero ℝ n hn = coorientation P ∧
       LinearMap.ker n = (affineSpan ℝ (P : Set V)).direction
@@ -63,6 +65,7 @@ variable {C C' : FinitePolyhedralComplex h} {H K J : Type*} (D : FiniteWallDiagr
 /-- A representative of the coorientation, used to evaluate crossing words. -/
 def normal (P : C.walls) : V →ₗ[ℝ] ℝ := (D.exists_normal P).choose
 
+/-- The chosen representative of the coorientation is nonzero. -/
 theorem normal_ne_zero (P : C.walls) : D.normal P ≠ 0 :=
   (D.exists_normal P).choose_spec.choose
 
@@ -70,6 +73,7 @@ theorem normal_ne_zero (P : C.walls) : D.normal P ≠ 0 :=
     rayOfNeZero ℝ (D.normal P) (D.normal_ne_zero P) = D.coorientation P :=
   (D.exists_normal P).choose_spec.choose_spec.1
 
+/-- The kernel of the chosen normal is the direction of the wall's affine span. -/
 theorem ker_normal (P : C.walls) :
     LinearMap.ker (D.normal P) = (affineSpan ℝ (P : Set V)).direction :=
   (D.exists_normal P).choose_spec.choose_spec.2
@@ -92,6 +96,7 @@ def ofNormals (n : C.walls → V →ₗ[ℝ] ℝ)
     (ofNormals n hn l).coorientation P = rayOfNeZero ℝ (n P)
       (FinitePolyhedralComplex.ne_zero_of_ker_eq_wall_direction (P := P) (hn P)) := (rfl)
 
+/-- The chosen normal is a positive multiple of any representative of the same ray. -/
 theorem exists_pos_normal_eq_smul (P : C.walls) {n : V →ₗ[ℝ] ℝ} (hn : n ≠ 0)
     (hr : D.coorientation P = rayOfNeZero ℝ n hn) :
     ∃ c : ℝ, 0 < c ∧ D.normal P = c • n :=
@@ -145,6 +150,7 @@ def image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace
     (D.image e).coorientation P = Module.Ray.map e.toAffineEquiv.linear.symm.dualMap
       (D.coorientation ((C.wallImageEquiv e).symm P)) := by
   rw [image, ofNormals_coorientation, ← D.ray_normal, Module.Ray.map_apply]
+  -- The dual map acts by precomposition, definitionally the functional used in image.
   rfl
 
 @[simp] theorem reorient_label
@@ -231,16 +237,19 @@ theorem pathProduct_subdivide {a : WallComplement (fun P : C.walls => (P : Set V
   rw [C.segmentCrossingWord_subdivide D.normal e e₁ e₂ ht ha, map_mul]
 
 /-- A segment crossing one wall contributes its signed label. -/
-theorem pathProduct_toPath_eq_of_crossings_eq_singleton (e : x ⟶ y) {P : C.walls} {t : ℝ}
-    (he : WallComplement.crossings x y = {(P, t)}) : D.pathProduct e.toPath =
+theorem pathProduct_toPath_eq_of_single_wall (e : x ⟶ y) {P : C.walls} {t : ℝ}
+    (ht : (P, t) ∈ WallComplement.crossings x y)
+    (hwall : ∀ {Q s}, (Q, s) ∈ WallComplement.crossings x y → Q = P) :
+    D.pathProduct e.toPath =
       if 0 < D.normal P (y.val - x.val) then (D.label P)⁻¹ else D.label P := by
   have hl : C.orderedCrossings e = [(P, t)] :=
-    (C.orderedCrossings_eq_iff e _).mpr ⟨List.pairwise_singleton _ _, by simp [he]⟩
+    C.orderedCrossings_eq_singleton_of_single_wall e ht hwall
   simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def, hl,
     List.reverse_singleton, List.map_singleton, List.prod_singleton, C.crossingLetter_def]
   split_ifs <;> simp
 
-/-- The grouped product agrees when labels on walls of equal affine span commute. -/
+/-- When labels on walls with the same affine span commute, the path product equals
+`wallPathProduct`, which combines simultaneous crossings. -/
 theorem pathProduct_eq_wallPathProduct
     (hcomm : ∀ P Q : C.walls, affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V) →
       Commute (D.label P) (D.label Q)) (p : AdmissiblePLPath x y) :
@@ -248,8 +257,9 @@ theorem pathProduct_eq_wallPathProduct
   p.lift_crossingWord D.normal D.label hcomm
 /-- Mapping the labels applies the homomorphism to every path product. -/
 @[simp] theorem pathProduct_mapLabels (f : H →* K) (p : AdmissiblePLPath x y) :
-    (D.mapLabels f).pathProduct p = f (D.pathProduct p) :=
-  (FreeGroup.lift_unique (f.comp (FreeGroup.lift D.label)) (by simp [mapLabels])).symm
+    (D.mapLabels f).pathProduct p = f (D.pathProduct p) := by
+  rw [pathProduct_def, pathProduct_def, funext (D.mapLabels_normal f)]
+  exact (FreeGroup.lift_unique (f.comp (FreeGroup.lift D.label)) (by simp [mapLabels])).symm
 /-- Reversing selected normals and inverting their labels preserves path products. -/
 @[simp] theorem pathProduct_reorient (s : C.walls → Bool) (p : AdmissiblePLPath x y) :
     (D.reorient s).pathProduct p = D.pathProduct p := by
@@ -271,8 +281,8 @@ theorem pathProduct_eq_wallPathProduct
     (hlabel : ∀ P : C.walls, P.val ∉ C'.walls → D.label P = 1) (p : AdmissiblePLPath x y) :
     (D.restrict hW).pathProduct ((WallComplement.restrictPrefunctor (fun P : C.walls => (P : Set V))
       fun P : C'.walls => (⟨P.val, hW P.property⟩ : C.walls)).mapPath p) = D.pathProduct p := by
-  have hnormal : (D.restrict hW).normal = fun P => D.normal ⟨P.val, hW P.property⟩ := rfl
-  rw [pathProduct_def, pathProduct_def, hnormal, p.crossingWord_restrictPrefunctor hW D.normal]
+  rw [pathProduct_def, pathProduct_def, funext (D.restrict_normal hW),
+    p.crossingWord_restrictPrefunctor hW D.normal]
   refine FreeGroup.lift_unique ((FreeGroup.lift (D.restrict hW).label).comp (C.wallDeletion C')) ?_
   intro P; simp only [MonoidHom.comp_apply, FinitePolyhedralComplex.wallDeletion_of]
   split_ifs with hP <;> simp [restrict, hlabel, hP]
@@ -312,9 +322,14 @@ theorem pathProduct_eq_of_vertices_eq (D : FiniteWallDiagram C H)
   exact (hclose q (hpq ▸ List.forall₂_same.mpr fun _ _ => by simpa using hε)).symm
 
 /-- A finite wall diagram is consistent when path products depend only on the endpoints. -/
-@[expose] def IsConsistent : Prop :=
+def IsConsistent : Prop :=
   ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
     D.pathProduct p = D.pathProduct q
+
+/-- In a consistent diagram any two paths with common endpoints give the same product. -/
+theorem IsConsistent.pathProduct_eq {D : FiniteWallDiagram C H} (hD : D.IsConsistent)
+    (p q : AdmissiblePLPath x y) : D.pathProduct p = D.pathProduct q :=
+  hD p q
 
 /-- Consistency means that only the endpoints determine transport. -/
 theorem isConsistent_iff : D.IsConsistent ↔
