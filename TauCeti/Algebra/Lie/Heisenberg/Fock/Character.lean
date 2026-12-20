@@ -149,8 +149,10 @@ theorem map_dimensionSeries_eq_genFun_pow
       _ = PowerSeries.coeff n (∏ _i : I, P) := by
         rw [PowerSeries.coeff_prod]
         simp_rw [hP]
-        exact Finset.sum_piAntidiag_eq_sum_finsuppAntidiag n
+        have hsum := Finset.sum_piAntidiag_eq_sum_finsuppAntidiag Finset.univ n
           (fun s => ∏ i : I, (Nat.card (Nat.Partition (s i)) : A))
+        rw [← Finset.sum_attach] at hsum
+        simpa only [Finset.attach_eq_univ] using hsum
       _ = PowerSeries.coeff n (P ^ Fintype.card I) := by simp
   · let _ := h
     simp [dimensionSeries_eq_one_of_infinite, b.linearIndependent.finrank_eq_zero_of_infinite]

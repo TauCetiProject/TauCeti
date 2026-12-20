@@ -42,22 +42,18 @@ theorem card_finsuppAntidiag_le_pow {σ : Type*} [DecidableEq σ] (s : Finset σ
   rw [card_finsuppAntidiag_nat_eq_multichoose]
   exact Nat.multichoose_le_pow (#s) n
 
-open Classical in
-/-- Reindex the finite function antidiagonal by its finitely supported form, preserving any
-additive summand. This identifies the indices in power-series product coefficient formulas. -/
+/-- Reindex a finite function antidiagonal by its finitely supported form, preserving any
+additive summand on any finite support. -/
 theorem sum_piAntidiag_eq_sum_finsuppAntidiag
-    {I A : Type*} [Fintype I] [DecidableEq I] [AddCommMonoid A] (n : ℕ) (F : (I → ℕ) → A) :
-    (∑ s : {s : I → ℕ // s ∈ Finset.piAntidiag Finset.univ n}, F s.val) =
-      ∑ s ∈ Finset.finsuppAntidiag Finset.univ n, F s := by
-  classical
-  have h := Finset.sum_equiv
-    (Finsupp.equivFunOnFinite.symm : (I → ℕ) ≃ (I →₀ ℕ))
-    (s := Finset.piAntidiag Finset.univ n)
-    (t := Finset.finsuppAntidiag Finset.univ n) (f := F) (g := fun s => F s)
-    (by intro s; simp [Finset.mem_piAntidiag, Finset.mem_finsuppAntidiag])
-    (by intro s _; simp)
-  rw [← Finset.sum_attach] at h
-  simpa only [Finset.attach_eq_univ] using h
+    {ι μ A : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid μ]
+    [HasAntidiagonal μ] [DecidableEq μ] [AddCommMonoid A]
+    (s : Finset ι) (n : μ) (F : (ι → μ) → A) :
+    ∑ f ∈ s.piAntidiag n, F f = ∑ f ∈ s.finsuppAntidiag n, F f := by
+  exact Finset.sum_equiv
+    (Finsupp.equivFunOnFinite.symm : (ι → μ) ≃ (ι →₀ μ))
+    (s := s.piAntidiag n) (t := s.finsuppAntidiag n) (f := F) (g := fun f => F f)
+    (by intro f; simp [Finset.mem_piAntidiag, Finset.mem_finsuppAntidiag])
+    (by intro f _; simp)
 
 
 end Finset
