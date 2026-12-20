@@ -16,6 +16,8 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import TauCeti.RingTheory.Regular.Finrank
+import TauCeti.Topology.Algebra.Order.Polynomial
+import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Multidegree Hilbert functions and Philippon's exact-sequence bound
@@ -61,12 +63,25 @@ monomials of multidegree at most `t • D` have all exponents at most `t` times 
 `D` has positive entries, every `C` satisfies `C ≤ c • D` for some `c`, so by monotonicity
 `H(I; t • D) ≤ H(I; C + t • D) ≤ H(I; (t + c) • D)`: these polynomials then have the same leading
 behaviour as the polynomials `H(I; C + t • D)` from which W00 §8.2.2 reads off the normalized
-multidegree `𝓗(I; D)`. Comparing leading terms in the summed exact-sequence bound is not done
-here.
+multidegree `𝓗(I; D)`.
+
+This polynomial is unique, and is named `TauCeti.MvPolynomial.multiWeightHilbertPolynomial`
+(`0` by convention when it does not exist). Comparing leading terms in the exact-sequence bound
+gives the upper bound for the intersection with a hypersurface. Let `P` have multidegree at most
+`c • D` and be a nonzerodivisor modulo `I`, and let `f` and `g` be the Hilbert–Samuel polynomials of
+`I` and `I + (P)` along `t • D`. Taking `T = n • D` in the exact-sequence bound gives
+`g(n + c) + f(n) ≤ f(n + c)` for all large `n`, so `g` is eventually at most a forward difference of
+`f`. Hence, if `f` has degree at most `r + 1`, then `g` has degree at most `r`, and
+`r! g_r ≤ c (r + 1)! f_{r+1}`. In particular `g = 0` or `deg g < deg f`: cutting by a
+nonzerodivisor lowers the degree of the Hilbert–Samuel polynomial, and for `c = 1` the normalized
+leading coefficient does not increase. The polynomial comparison is
+`Polynomial.coeff_le_of_eventually_eval_add_le`.
 
 ## Main definitions
 
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction`: the Hilbert function `H(I; D)` of an ideal.
+* `TauCeti.MvPolynomial.multiWeightHilbertPolynomial`: the Hilbert–Samuel polynomial of `I` along
+  the ray `t • D`.
 
 ## Main results
 
@@ -78,6 +93,15 @@ here.
   weights, `H(I; t • D)` agrees with a polynomial in `t` for all large `t`.
 * `TauCeti.MvPolynomial.degree_le_of_eventually_multiWeightHilbertFunction_nsmul_eq`: such a
   polynomial has degree at most the number of variables.
+* `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_eq_of_eventually`,
+  `TauCeti.MvPolynomial.eventually_multiWeightHilbertFunction_nsmul_eq`: uniqueness of the
+  Hilbert–Samuel polynomial along a ray, and its agreement with `H(I; t • D)` for block weights.
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le`,
+  `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le`:
+  for a nonzerodivisor `P` of multidegree at most `c • D`, if `deg f ≤ r + 1`, then `deg g ≤ r` and
+  `r! g_r ≤ c (r + 1)! f_{r+1}`.
+* `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_sup_span_singleton_eq_zero_or_natDegree_lt`:
+  `g = 0` or `deg g < deg f`.
 
 ## References
 
@@ -268,6 +292,169 @@ theorem degree_le_of_eventually_multiWeightHilbertFunction_nsmul_eq
   push_cast
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
   exact_mod_cast (hbound t).trans_eq (by ring)
+
+variable (w) in
+/-- **The Hilbert–Samuel polynomial along a ray**: the polynomial `P ∈ ℚ[X]` with
+`H(I; t • D) = P(t)` for all large `t`. Such a polynomial is unique, and it exists for block
+weights (`TauCeti.MvPolynomial.exists_hilbertPolynomial_multiWeightHilbertFunction_nsmul`); when
+no such polynomial exists, this is `0` by convention. -/
+noncomputable def multiWeightHilbertPolynomial (I : Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
+    Polynomial ℚ :=
+  open Classical in
+  if h : ∃ P : Polynomial ℚ, ∀ᶠ t : ℕ in atTop,
+      (multiWeightHilbertFunction w I (t • D) : ℚ) = P.eval (t : ℚ) then h.choose else 0
+
+omit [Finite σ] in
+/-- **Uniqueness of the Hilbert–Samuel polynomial along a ray**: a polynomial whose values at all
+large `t` are the Hilbert function `H(I; t • D)` is `multiWeightHilbertPolynomial w I D`. -/
+theorem multiWeightHilbertPolynomial_eq_of_eventually {I : Ideal (MvPolynomial σ K)} {D : κ → ℕ}
+    {P : Polynomial ℚ}
+    (hP : ∀ᶠ t : ℕ in atTop, (multiWeightHilbertFunction w I (t • D) : ℚ) = P.eval (t : ℚ)) :
+    multiWeightHilbertPolynomial w I D = P := by
+  have h : ∃ P : Polynomial ℚ, ∀ᶠ t : ℕ in atTop,
+      (multiWeightHilbertFunction w I (t • D) : ℚ) = P.eval (t : ℚ) := ⟨P, hP⟩
+  rw [multiWeightHilbertPolynomial, dite_eq_left_of_eq_true (eq_true h)]
+  refine Polynomial.eq_of_infinite_eval_eq _ _
+    ((Nat.frequently_atTop_iff_infinite.1 (h.choose_spec.and hP).frequently).image
+      Nat.cast_injective.injOn |>.mono ?_)
+  rintro _ ⟨t, ht, rfl⟩
+  exact ht.1.symm.trans ht.2
+
+omit [Finite σ] in
+/-- The Hilbert–Samuel polynomial of the unit ideal along any ray is `0`. -/
+@[simp]
+theorem multiWeightHilbertPolynomial_top (D : κ → ℕ) :
+    multiWeightHilbertPolynomial w (⊤ : Ideal (MvPolynomial σ K)) D = 0 :=
+  multiWeightHilbertPolynomial_eq_of_eventually (Eventually.of_forall fun t ↦ by simp)
+
+omit [Finite σ] in
+/-- For block weights, the Hilbert function `H(I; t • D)` agrees with the Hilbert–Samuel polynomial
+`multiWeightHilbertPolynomial w I D` at all large `t`. -/
+theorem eventually_multiWeightHilbertFunction_nsmul_eq (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (I : Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
+    ∀ᶠ t : ℕ in atTop, (multiWeightHilbertFunction w I (t • D) : ℚ) =
+      (multiWeightHilbertPolynomial w I D).eval (t : ℚ) := by
+  obtain ⟨P, -, hP⟩ := exists_hilbertPolynomial_multiWeightHilbertFunction_nsmul hw₁ hw I D
+  rwa [multiWeightHilbertPolynomial_eq_of_eventually hP]
+
+/-- The Hilbert–Samuel polynomial along a ray has degree at most the number of variables, when `σ`
+is finite and every variable has a positive weight for some `k`. -/
+theorem natDegree_multiWeightHilbertPolynomial_le (hw : ∀ i, ∃ k, w k i ≠ 0)
+    (I : Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
+    (multiWeightHilbertPolynomial w I D).natDegree ≤ Nat.card σ := by
+  rw [multiWeightHilbertPolynomial]
+  split_ifs with h
+  · exact Polynomial.natDegree_le_iff_degree_le.2
+      (degree_le_of_eventually_multiWeightHilbertFunction_nsmul_eq hw I D h.choose_spec)
+  · simp
+
+omit [Finite σ] in
+/-- The Hilbert–Samuel polynomial along a ray has a nonnegative leading coefficient, since its
+values at all large `t` are dimensions. -/
+theorem leadingCoeff_multiWeightHilbertPolynomial_nonneg (I : Ideal (MvPolynomial σ K))
+    (D : κ → ℕ) : 0 ≤ (multiWeightHilbertPolynomial w I D).leadingCoeff := by
+  rw [multiWeightHilbertPolynomial]
+  split_ifs with h
+  · exact Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl
+      (h.choose_spec.mono fun t ht ↦ by rw [← ht]; positivity)
+  · simp
+
+/-- Philippon's exact-sequence bound, read on the Hilbert–Samuel polynomials `g` of `I + (P)` and
+`f` of `I` along the ray `t • D`, for `P` of multidegree at most `c • D`:
+`g(n + c) + f(n) ≤ f(n + c)` for all large `n`. -/
+private theorem eventually_eval_multiWeightHilbertPolynomial_sup_span_singleton_add_le
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    (hpos : ∀ i, ∃ k, w k i ≠ 0) {I : Ideal (MvPolynomial σ K)} {P : MvPolynomial σ K}
+    (hP : IsSMulRegular (MvPolynomial σ K ⧸ I) P) {c : ℕ} {D : κ → ℕ}
+    (hPD : P ∈ multiWeightFiltration K w (c • D)) :
+    ∀ᶠ n : ℕ in atTop,
+      (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).eval ((n + c : ℕ) : ℚ) +
+          (multiWeightHilbertPolynomial w I D).eval (n : ℚ) ≤
+        (multiWeightHilbertPolynomial w I D).eval ((n + c : ℕ) : ℚ) := by
+  have hI := eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw I D
+  have hJ := eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (I ⊔ Ideal.span {P}) D
+  filter_upwards [hI, (tendsto_add_atTop_nat c).eventually hI,
+    (tendsto_add_atTop_nat c).eventually hJ] with n h₁ h₂ h₃
+  rw [← h₁, ← h₂, ← h₃]
+  have h := multiWeightHilbertFunction_sup_span_singleton_add_le hpos hP hPD (n • D)
+  rw [← add_smul, add_comm c n] at h
+  exact_mod_cast h
+
+/-- **Dimension drop under a nonzerodivisor.** Suppose `σ` is finite and the weights are block
+weights in which every variable has a positive weight. If `P` has multidegree at most `c • D` and
+is a nonzerodivisor modulo `I`, and the Hilbert–Samuel polynomial of `I` along the ray `t • D` has
+degree at most `r + 1`, then that of `I + (P)` has degree at most `r`. -/
+theorem natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+    {I : Ideal (MvPolynomial σ K)} {P : MvPolynomial σ K}
+    (hP : IsSMulRegular (MvPolynomial σ K ⧸ I) P) {c : ℕ} {D : κ → ℕ}
+    (hPD : P ∈ multiWeightFiltration K w (c • D)) {r : ℕ}
+    (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r + 1) :
+    (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).natDegree ≤ r :=
+  Polynomial.natDegree_le_of_eventually_eval_add_le hr
+    ((eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw _ D).mono fun t ht ↦ by
+      rw [← ht]; positivity)
+    (eventually_eval_multiWeightHilbertPolynomial_sup_span_singleton_add_le hw₁ hw hpos hP hPD)
+
+/-- **Philippon's upper bound for leading coefficients.** Suppose `σ` is
+finite and the weights are block weights in which every variable has a positive weight. If `P` has
+multidegree at most `c • D` and is a nonzerodivisor modulo `I`, and the Hilbert–Samuel polynomial
+`f` of `I` along the ray `t • D` has degree at most `r + 1`, then the Hilbert–Samuel polynomial `g`
+of `I + (P)` satisfies
+
+`r! g_r ≤ c (r + 1)! f_{r+1}`.
+
+When `f` has degree `r + 1`, the two sides are the normalized leading coefficients of the
+Hilbert functions of `I + (P)` and `I` along the ray, since `g` has degree at most `r`
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le`). This is the
+comparison of leading terms by which W00 (proof of Lemma 5.4) bounds the degree of the intersection
+with a hypersurface by the degree of `I`, for `c = 1`. -/
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    (hpos : ∀ i, ∃ k, w k i ≠ 0) {I : Ideal (MvPolynomial σ K)} {P : MvPolynomial σ K}
+    (hP : IsSMulRegular (MvPolynomial σ K ⧸ I) P) {c : ℕ} {D : κ → ℕ}
+    (hPD : P ∈ multiWeightFiltration K w (c • D)) {r : ℕ}
+    (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r + 1) :
+    (r.factorial : ℚ) * (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).coeff r ≤
+      c * (r + 1).factorial * (multiWeightHilbertPolynomial w I D).coeff (r + 1) := by
+  have h := Polynomial.coeff_le_of_eventually_eval_add_le hr
+    ((eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw _ D).mono fun t ht ↦ by
+      rw [← ht]; positivity)
+    (eventually_eval_multiWeightHilbertPolynomial_sup_span_singleton_add_le hw₁ hw hpos hP hPD)
+  calc (r.factorial : ℚ) * (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).coeff r
+      ≤ r.factorial * (c * (r + 1) * (multiWeightHilbertPolynomial w I D).coeff (r + 1)) :=
+        mul_le_mul_of_nonneg_left h (by positivity)
+    _ = c * (r + 1).factorial * (multiWeightHilbertPolynomial w I D).coeff (r + 1) := by
+        push_cast [Nat.factorial_succ]
+        ring
+
+/-- **The intersection with a hypersurface has smaller dimension.** Suppose `σ` is finite and the
+weights are block weights in which every variable has a positive weight. If `P` has multidegree at
+most `c • D` and is a nonzerodivisor modulo `I`, then the Hilbert–Samuel polynomial of `I + (P)`
+along the ray `t • D` is `0` or has smaller degree than that of `I`. -/
+theorem multiWeightHilbertPolynomial_sup_span_singleton_eq_zero_or_natDegree_lt
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    (hpos : ∀ i, ∃ k, w k i ≠ 0) {I : Ideal (MvPolynomial σ K)} {P : MvPolynomial σ K}
+    (hP : IsSMulRegular (MvPolynomial σ K ⧸ I) P) {c : ℕ} {D : κ → ℕ}
+    (hPD : P ∈ multiWeightFiltration K w (c • D)) :
+    multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D = 0 ∨
+      (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).natDegree <
+        (multiWeightHilbertPolynomial w I D).natDegree := by
+  rcases Nat.eq_zero_or_pos (multiWeightHilbertPolynomial w I D).natDegree with hf | hf
+  · -- If the Hilbert–Samuel polynomial `f` of `I` is constant, then that of `I + (P)` is a
+    -- constant `g₀` with `0 ≤ g₀ ≤ c f₁ = 0`.
+    left
+    have hg : (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).natDegree ≤ 0 :=
+      natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw hpos hP hPD (by omega)
+    have hle := factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw hpos
+      hP hPD (r := 0) (by omega)
+    have hnn := leadingCoeff_multiWeightHilbertPolynomial_nonneg (w := w) (I ⊔ Ideal.span {P}) D
+    rw [Polynomial.coeff_eq_zero_of_natDegree_lt (p := multiWeightHilbertPolynomial w I D)
+      (n := 0 + 1) (by omega)] at hle
+    rw [Polynomial.leadingCoeff, Nat.le_zero.1 hg] at hnn
+    rw [Polynomial.eq_C_of_natDegree_le_zero hg, le_antisymm (by simpa using hle) hnn, map_zero]
+  · exact .inr ((natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw hpos hP hPD
+      (r := (multiWeightHilbertPolynomial w I D).natDegree - 1) (by omega)).trans_lt (by omega))
 
 end HilbertPolynomial
 
