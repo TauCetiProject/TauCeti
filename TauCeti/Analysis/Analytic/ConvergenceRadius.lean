@@ -104,4 +104,22 @@ theorem le_radius_mkPiRingSeries_of_bound {𝕜 A : Type*} [NontriviallyNormedFi
   apply FormalMultilinearSeries.le_radius_of_bound _ M
   simpa only [NNReal.coe_mk, norm_mkPiRingSeries] using h
 
+/-- Over a densely normed field, convergence of a vector-valued power series throughout
+a punctured ball about zero bounds its radius of convergence from below. -/
+theorem le_radius_mkPiRingSeries_of_summable {𝕜 E : Type*} [DenselyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (a : ℕ → E) {r : ℝ≥0∞}
+    (h : ∀ z : 𝕜, z ≠ 0 → ‖z‖ₑ < r → Summable fun n : ℕ ↦ z ^ n • a n) :
+    r ≤ (mkPiRingSeries 𝕜 a).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
+  obtain ⟨u, htu, hur⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp ht
+  obtain ⟨z, htz, hzu⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.mp htu)
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    simp at htz
+  have hsum := h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)
+  refine (ENNReal.coe_le_coe.mpr htz.le).trans
+    ((mkPiRingSeries 𝕜 a).le_radius_of_tendsto (l := 0) ?_)
+  simpa only [norm_mkPiRingSeries, coe_nnNorm, norm_smul, norm_pow, mul_comm, norm_zero] using
+    hsum.tendsto_atTop_zero.norm
+
 end TauCeti

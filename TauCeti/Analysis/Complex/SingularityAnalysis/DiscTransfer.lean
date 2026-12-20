@@ -22,10 +22,11 @@ The transfer theorems of singularity analysis bound the Taylor coefficients `a�
 that is holomorphic in a Δ-domain, beyond the unit disc, from its size near `1`. When the
 singularity is large, no continuation is needed: if `∑ zⁿ • aₙ = f z` on the open unit disc and
 `‖f z‖ ≤ C ‖1 - z‖ ^ (-α)` there for some `α > 1`, then `aₙ = O(n ^ (α - 1))`
-(`TauCeti.coeff_isBigO_of_norm_le_on_ball`; Flajolet–Sedgewick, Note VI.10). Holomorphy of `f` on
-the disc is not a hypothesis, since it follows from the convergence of the series. The order is that
-of the coefficients of `(1 - z) ^ (-α)` itself. The values lie in any complex seminormed space,
-and `TauCeti.norm_coeff_le_of_norm_le_on_ball` gives the explicit bound
+(`TauCeti.coeff_isBigO_of_norm_le_on_ball`; Flajolet–Sedgewick, Note VI.10). The order is that
+of the coefficients of `(1 - z) ^ (-α)` itself. The values may lie in any complex seminormed space.
+After mapping into its completion, convergence of the series implies holomorphy on the disc.
+The completion map preserves norms, so `TauCeti.norm_coeff_le_of_norm_le_on_ball` gives the explicit
+bound
 `‖aₙ‖ ≤ e (1 + π) ^ α / (π (α - 1)) * C * (n + 1) ^ (α - 1)` for every `n`.
 
 The proof is Cauchy's estimate in `L¹` form

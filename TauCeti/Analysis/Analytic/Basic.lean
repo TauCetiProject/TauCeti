@@ -127,15 +127,8 @@ theorem hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum {𝕜 E : Type*} [Densely
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a : ℕ → E} {x : 𝕜} {R : ℝ≥0∞}
     (hR : 0 < R) (h : ∀ z ∈ eball (0 : 𝕜) R, HasSum (fun n ↦ z ^ n • a n) (f (x + z))) :
     HasFPowerSeriesOnBall f (mkPiRingSeries 𝕜 a) x R where
-  r_le := by
-    refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
-    obtain ⟨u, htu, huR⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 ht
-    obtain ⟨z, htz, hzu⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.1 htu)
-    have hz : z ∈ eball (0 : 𝕜) R := mem_eball_zero_iff.2 ((eNorm_lt_coe.2 hzu).trans huR)
-    refine (ENNReal.coe_le_coe.2 htz.le).trans
-      ((mkPiRingSeries 𝕜 a).le_radius_of_tendsto (l := 0) ?_)
-    simpa only [norm_mkPiRingSeries, coe_nnNorm, norm_smul, norm_pow, mul_comm, norm_zero] using
-      (h z hz).summable.tendsto_atTop_zero.norm
+  r_le := le_radius_mkPiRingSeries_of_summable a fun z _ hz ↦
+    (h z (mem_eball_zero_iff.mpr hz)).summable
   r_pos := hR
   hasSum {z} hz := by simpa only [mkPiRingSeries_apply] using h z hz
 
