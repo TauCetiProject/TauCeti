@@ -30,7 +30,7 @@ noncomputable section
 
 section Twist
 
-variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
+variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable {X : Type y} [AddCommMonoid X] [Module R X]
 
@@ -44,7 +44,8 @@ def twist (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R C M]
     (h : C →ₗ[R] Module.End R X) : M ⊗[R] X →ₗ[R] M ⊗[R] X :=
   actRight M h ∘ₗ (coact (R := R) (C := C) (M := M)).rTensor X
 
-omit [Comodule R C M] in
+omit [Coalgebra R C] [Comodule R C M] in
+@[simp]
 theorem actRight_tmul (h : C →ₗ[R] Module.End R X) (m : M) (c : C) (x : X) :
     actRight M h ((m ⊗ₜ c) ⊗ₜ x) = m ⊗ₜ[R] h c x := by
   simp [actRight]
@@ -81,6 +82,20 @@ theorem twist_twist (h k : C →ₗ[R] Module.End R X) (t : M ⊗[R] X) :
       | tmul m c => simp [actRight_tmul, Q]
     rw [h₁, h₂, coassoc_apply]
 
+/-- Twisting by the counit acts as the identity. -/
+theorem twist_counit (t : M ⊗[R] X) :
+    twist M (Algebra.linearMap R (Module.End R X) ∘ₗ Coalgebra.counit (R := R) (A := C)) t = t := by
+  induction t with
+  | add t t' ht ht' => rw [map_add, ht, ht']
+  | tmul m x =>
+    have h (s : M ⊗[R] C) : actRight M (Algebra.linearMap R (Module.End R X) ∘ₗ
+        Coalgebra.counit (R := R) (A := C)) (s ⊗ₜ[R] x) =
+          TensorProduct.rid R M (Coalgebra.counit.lTensor M s) ⊗ₜ[R] x := by
+      induction s with
+      | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
+      | tmul m c => simp [actRight_tmul, TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
+    rw [twist_tmul, h, rid_lTensor_counit_coact]
+
 end Twist
 
 section Twist
@@ -89,34 +104,34 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [HopfAlgebra R 
 variable {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable {X : Type y} [AddCommMonoid X] [Module R X]
 
-/-- The twist by an algebra morphism is bijective, with inverse the twist by its composition with
-the antipode. -/
-theorem twist_bijective (g : C →ₐ[R] Module.End R X) :
-    Function.Bijective (twist M g.toLinearMap) := by
-  have h1 (t : M ⊗[R] X) : twist M (Algebra.linearMap R (Module.End R X) ∘ₗ Coalgebra.counit
-      (R := R) (A := C)) t = t := by
-    induction t with
-    | add t t' ht ht' => rw [map_add, ht, ht']
-    | tmul m x =>
-      have h (s : M ⊗[R] C) : actRight M (Algebra.linearMap R (Module.End R X) ∘ₗ
-          Coalgebra.counit (R := R) (A := C)) (s ⊗ₜ[R] x) =
-            TensorProduct.rid R M (Coalgebra.counit.lTensor M s) ⊗ₜ[R] x := by
-        induction s with
-        | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
-        | tmul m c => simp [actRight_tmul, TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
-      rw [twist_tmul, h, rid_lTensor_counit_coact]
+/-- The twist by an algebra morphism is a linear equivalence. -/
+noncomputable def twistEquiv (g : C →ₐ[R] Module.End R X) : M ⊗[R] X ≃ₗ[R] M ⊗[R] X := by
   have cancel (a b : WithConv (C →ₗ[R] C)) (hab : a * b = 1) :
       (g.convPostcomp a * g.convPostcomp b).ofConv =
         (1 : WithConv (C →ₗ[R] Module.End R X)).ofConv := by
     rw [← map_mul, hab, map_one]
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R), fun t ↦ ?_, fun t ↦ ?_⟩
-  · rw [twist_twist]
-    exact (congrArg (twist M · t) (cancel _ _ (LinearMap.antipode_mul_id
-      (R := R) (C := C)))).trans (h1 t)
-  · rw [twist_twist]
+  refine LinearEquiv.ofLinearMap (twist M g.toLinearMap)
+    (twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R)) ?_ ?_
+  · apply LinearMap.ext
+    intro t
+    rw [LinearMap.comp_apply, twist_twist]
     exact (congrArg (twist M · t) (cancel _ _ (LinearMap.id_mul_antipode
-      (R := R) (C := C)))).trans (h1 t)
+      (R := R) (C := C)))).trans (twist_counit t)
+  · apply LinearMap.ext
+    intro t
+    rw [LinearMap.comp_apply, twist_twist]
+    exact (congrArg (twist M · t) (cancel _ _ (LinearMap.antipode_mul_id
+      (R := R) (C := C)))).trans (twist_counit t)
+
+/-- The inverse twist uses the antipode. -/
+@[simp]
+theorem twistEquiv_symm_apply (g : C →ₐ[R] Module.End R X) (t : M ⊗[R] X) :
+    (twistEquiv (M := M) g).symm t = twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R) t :=
+  (rfl)
+
+/-- Twisting by an algebra morphism is bijective. -/
+theorem twist_bijective (g : C →ₐ[R] Module.End R X) : Function.Bijective (twist M g.toLinearMap) :=
+  (twistEquiv (M := M) g).bijective
 
 end Twist
 
@@ -154,6 +169,22 @@ theorem shear_tmul_combine (φ : C →ₐ[R] E) (m : M) (y : V ⊗[R] E) :
     | add s s' h h' => simp only [TensorProduct.add_tmul, map_add, h, h']
     | tmul m c => simp
 
+/-- A map of coefficient algebras commutes with the shear. -/
+theorem lTensor_shear {E' : Type*} [Semiring E'] [Algebra R E']
+    (ψ : E →ₐ[R] E') (φ : C →ₐ[R] E) (x : M ⊗[R] (V ⊗[R] E)) :
+    ψ.toLinearMap.lTensor (M ⊗[R] V) (shear M V φ x) =
+      shear M V (ψ.comp φ) ((ψ.toLinearMap.lTensor V).lTensor M x) := by
+  induction x with
+  | add x x' h h' => simp only [map_add, h, h']
+  | tmul m y =>
+    rw [LinearMap.lTensor_tmul, shear_tmul_combine, shear_tmul_combine]
+    induction coact (R := R) (C := C) m with
+    | add z z' h h' => simp only [map_add, TensorProduct.add_tmul, h, h']
+    | tmul m' c =>
+      induction y with
+      | add y y' h h' => simp only [map_add, TensorProduct.tmul_add, h, h']
+      | tmul v e => simp
+
 end Shear
 
 section Shear
@@ -163,8 +194,23 @@ variable {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable {V : Type y} [AddCommMonoid V] [Module R V]
 variable {E : Type z} [Semiring E] [Algebra R E]
 
+/-- The shear is a linear equivalence, with inverse given by the antipode twist. -/
+noncomputable def shearEquiv (φ : C →ₐ[R] E) :
+    M ⊗[R] (V ⊗[R] E) ≃ₗ[R] (M ⊗[R] V) ⊗[R] E :=
+  (twistEquiv (M := M)
+    (((Module.End.lTensorAlgHom R E V).comp (Algebra.lmul R E)).comp φ)).trans
+      (TensorProduct.assoc R M V E).symm
+
+/-- The inverse shear applies the antipode twist after reassociation. -/
+@[simp]
+theorem shearEquiv_symm_apply (φ : C →ₐ[R] E) (t : (M ⊗[R] V) ⊗[R] E) :
+    (shearEquiv (M := M) (V := V) φ).symm t =
+      twist M (((((Module.End.lTensorAlgHom R E V).comp (Algebra.lmul R E)).comp φ).toLinearMap) ∘ₗ
+        HopfAlgebra.antipode R) ((TensorProduct.assoc R M V E) t) :=
+  (rfl)
+
 theorem shear_bijective (φ : C →ₐ[R] E) : Function.Bijective (shear M V φ) :=
-  (TensorProduct.assoc R M V E).symm.bijective.comp (twist_bijective _)
+  (shearEquiv (M := M) (V := V) φ).bijective
 
 end Shear
 

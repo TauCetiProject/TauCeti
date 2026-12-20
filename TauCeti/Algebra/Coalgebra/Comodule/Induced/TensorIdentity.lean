@@ -66,6 +66,15 @@ variable (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V]
 private def comulLeft : C →ₐ[R] D ⊗[R] C :=
   (Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C)).comp (Bialgebra.comulAlgHom R C)
 
+omit [Module.Flat R C] in
+/-- The linear map underlying the left comultiplication. -/
+private theorem comulLeft_toLinearMap : (comulLeft f).toLinearMap =
+    (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul := by
+  simp only [comulLeft, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    AlgHom.toLinearMap_id, LinearMap.rTensor_def]
+  -- The comultiplication of the bialgebra is the underlying linear map of its algebra homomorphism.
+  rfl
+
 /-- The first map of the equalizer that defines the induced comodule. -/
 private def coactLeft (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V] :
     V ⊗[R] C →ₗ[R] V ⊗[R] (D ⊗[R] C) :=
@@ -74,7 +83,8 @@ private def coactLeft (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D 
 private theorem mem_induced_iff_coactLeft {t : V ⊗[R] C} :
     t ∈ induced f.toCoalgHom V ↔ coactLeft V t = (comulLeft f).toLinearMap.lTensor V t := by
   rw [mem_induced_iff, LinearEquiv.eq_symm_apply]
-  -- The linear map underlying `comulLeft` is the comultiplication followed by `f ⊗ id`.
+  rw [comulLeft_toLinearMap]
+  -- The remaining coaction map is the definition of `coactLeft`.
   rfl
 
 variable {M V}
@@ -83,16 +93,8 @@ omit [Module.Flat R C] [Comodule R D V] in
 private theorem lTensor_comulLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
     (comulLeft f).toLinearMap.lTensor (M ⊗[R] V) (shear M V (AlgHom.id R C) x) =
       shear M V (comulLeft f) (((comulLeft f).toLinearMap.lTensor V).lTensor M x) := by
-  induction x with
-  | add x x' h h' => simp only [map_add, h, h']
-  | tmul m y =>
-    rw [LinearMap.lTensor_tmul, shear_tmul_combine, shear_tmul_combine]
-    have h := LinearMap.congr_fun
-      (lTensor_comp_tensorCombine (M := M) (N := V) (comulLeft f))
-      (coact (R := R) (C := C) m ⊗ₜ[R] y)
-    simpa only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.lTensor_tmul,
-      AlgHom.toLinearMap_id, ← LinearMap.lTensor_def, LinearMap.lTensor_id,
-      LinearMap.id_apply] using h
+  simpa only [AlgHom.comp_id, AlgHom.toLinearMap_id, LinearMap.lTensor_id] using
+    lTensor_shear (comulLeft f) (AlgHom.id R C) x
 
 omit [Module.Flat R C] [Comodule R D V] in
 private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
@@ -118,8 +120,8 @@ private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
     · exact congrArg (fun z ↦ TensorProduct.assoc R (M ⊗[R] V) D C (z ⊗ₜ[R] (p.2 * c)))
         ((shear_tmul_combine (f : C →ₐ[R] D) p.1 (v ⊗ₜ[R] d)).symm.trans
           (shear_tmul (f : C →ₐ[R] D) p.1 v d))
-    · rw [TensorProduct.map_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-        comulLeft, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, LinearMap.mulRight_tmul]
+    · rw [TensorProduct.map_tmul, LinearMap.comp_apply, comulLeft_toLinearMap,
+        LinearMap.rTensor_def, LinearMap.mulRight_tmul]
       have he := LinearMap.congr_fun
         (TensorProduct.map_comp (LinearMap.mulRight R d) (LinearMap.mulRight R c)
           f.toCoalgHom.toLinearMap (LinearMap.id : C →ₗ[R] C)) (Coalgebra.comul p.2)
@@ -221,6 +223,26 @@ theorem coe_tensorInducedHom_tmul (m : M) (t : induced f.toCoalgHom V) :
       tensorCombine (coact (R := R) (C := C) m ⊗ₜ[R] (t : V ⊗[R] C)) := by
   rw [coe_tensorInducedHom, LinearMap.lTensor_tmul, shear_tmul_combine, SMulMemClass.subtype_apply]
   simp only [AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
+
+/-- Evaluation at the identity of the comparison is evaluation on the induced factor. -/
+theorem inducedEval_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
+    letI : Comodule R D M := Corestrict f.toCoalgHom
+    letI : Comodule R D (M ⊗[R] V) := tensor R D M V
+    letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
+    letI : Comodule R D (induced f.toCoalgHom V) := Corestrict f.toCoalgHom
+    letI : Comodule R D (induced f.toCoalgHom (M ⊗[R] V)) := Corestrict f.toCoalgHom
+    inducedEval (M := M ⊗[R] V) f.toCoalgHom (tensorInducedHom f M V x) =
+      ((inducedEval (M := V) f.toCoalgHom).toLinearMap.lTensor M) x := by
+  let : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
+  let : Comodule R D (induced f.toCoalgHom V) := Corestrict f.toCoalgHom
+  have he : (inducedEval (M := V) f.toCoalgHom).toLinearMap =
+      cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) := by
+    apply LinearMap.ext
+    intro t
+    exact inducedEval_apply f.toCoalgHom t
+  simp only [inducedEval_apply, he, tensorInducedHom, Hom.codRestrict_apply]
+  exact LinearMap.congr_fun (Hom.cofreeCounit_comp_cofreeLift (C := C)
+    ((cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M)) x
 
 end Induced
 
