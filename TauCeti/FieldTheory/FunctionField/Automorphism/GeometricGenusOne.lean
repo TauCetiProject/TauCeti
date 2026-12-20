@@ -91,9 +91,7 @@ theorem finite_algEquiv_iff_finite_orbit_of_genus_constantCompositum_eq_one (P :
     Finite (F ≃ₐ[k] F) ↔ (orbit (F ≃ₐ[k] F) P).Finite := by
   refine ⟨fun _ ↦ Set.finite_range _, fun hP ↦ Subgroup.topEquiv.finite_iff.mp ?_⟩
   -- the orbit under the subgroup `⊤` is contained in the orbit under the whole group
-  refine (P.finite_iff_finite_orbit_of_genus_constantCompositum_eq_one hF hex hc hg ⊤).mpr
-    (hP.subset fun Q hQ ↦ ?_)
-  obtain ⟨σ, rfl⟩ := mem_orbit_iff.mp hQ
-  exact mem_orbit P σ.val
+  exact (P.finite_iff_finite_orbit_of_genus_constantCompositum_eq_one hF hex hc hg ⊤).mpr
+    (hP.subset (orbit_subgroup_subset ⊤ P))
 
 end TauCeti.Place
