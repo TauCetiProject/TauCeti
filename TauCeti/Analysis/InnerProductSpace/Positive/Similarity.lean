@@ -28,9 +28,11 @@ calculus of `K` to `T a T⁻¹`. They can be read off through the Gram operator
 for every operator `a` on `H` and every real `z` (`ContinuousLinearEquiv.comp_rpow_comp_symm`).
 Indeed `U = G ^ (1/2) T : H → K` is unitary: `G ^ (1/2)` is the modulus `|T⁻¹|` of the inverse,
 so `U` is the adjoint of the polar factor of `T⁻¹`
-(`ContinuousLinearEquiv.adjoint_polarFactor_symm`), the inverse of its polar isometry
-(`ContinuousLinearMap.polarIsometry`). Then `G ^ (1/2) (T a T⁻¹) G ^ (-1/2) = U a U⁻¹` is `a`
-read through `U` (`ContinuousLinearEquiv.exists_linearIsometryEquiv_conjStarAlgEquiv_apply`),
+(`ContinuousLinearEquiv.adjoint_polarFactor_symm`). Equivalently, `U` is the inverse of the
+polar isometry equivalence of `T⁻¹` (`ContinuousLinearMap.polarIsometryEquiv`,
+`ContinuousLinearMap.coe_polarIsometryEquiv_symm`). Then
+`G ^ (1/2) (T a T⁻¹) G ^ (-1/2) = U a U⁻¹` is `a` read through `U`
+(`ContinuousLinearEquiv.exists_linearIsometryEquiv_conjStarAlgEquiv_apply`),
 which commutes with real powers (`StarAlgHomClass.map_rpow`). In particular the operator inside
 the power is strictly positive when `a` is
 (`ContinuousLinearEquiv.isStrictlyPositive_rpow_mul_comp_mul_rpow`). When `T` depends smoothly
@@ -90,9 +92,10 @@ theorem adjoint_polarFactor_symm :
 
 /-- **`G ^ (1 / 2) T` is unitary.** For an isomorphism `T : H ≃L[ℂ] K` of Hilbert spaces, with
 `G = (T⁻¹)† T⁻¹` the Gram operator of the inverse, there is a unitary `U : H ≃ₗᵢ[ℂ] K` with
-`U u = G ^ (1 / 2) (T u)` and `U⁻¹ w = T⁻¹ (G ^ (-1 / 2) w)`: the inverse of the polar isometry of
-`T⁻¹`, which is `G ^ (1 / 2) T` by `ContinuousLinearEquiv.adjoint_polarFactor_symm`. It is the
-orthonormal frame obtained from the frame `T`. -/
+`U u = G ^ (1 / 2) (T u)` and `U⁻¹ w = T⁻¹ (G ^ (-1 / 2) w)`. Take `U` to be the inverse
+of the polar isometry equivalence of `T⁻¹` (`ContinuousLinearMap.polarIsometryEquiv`).
+By `ContinuousLinearEquiv.adjoint_polarFactor_symm`, this is the orthonormal frame
+`G ^ (1 / 2) T` obtained from `T`. -/
 theorem exists_linearIsometryEquiv_apply_eq :
     ∃ U : H ≃ₗᵢ[ℂ] K, (∀ u, U u = (T.symm.gram ^ (1 / 2 : ℝ)) (T u)) ∧
       ∀ w, U.symm w = T.symm ((T.symm.gram ^ (-(1 / 2) : ℝ)) w) := by

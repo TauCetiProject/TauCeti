@@ -199,38 +199,43 @@ theorem polarFactor_comp_adjoint_polarFactor_of_denseRange (hT : DenseRange T) :
     Submodule.dense_iff_topologicalClosure_eq_top.mp (by rw [LinearMap.coe_range]; exact hT)
   simp [polarFactor_comp_adjoint_polarFactor, h, Submodule.starProjection_top']
 
+/-- The polar factor restricted to its initial and final spaces. -/
+private def polarFactorRestrict : T.kerᗮ →ₗᵢ[𝕜] T.range.topologicalClosure :=
+  let i : T.kerᗮ →ₗᵢ[𝕜] F :=
+    ⟨T.polarFactor.toLinearMap.domRestrict T.kerᗮ, fun x ↦ T.norm_polarFactor_apply x.property⟩
+  i.codRestrict T.range.topologicalClosure fun x ↦ by
+    rw [← T.range_polarFactor]
+    exact LinearMap.mem_range_self T.polarFactor.toLinearMap x
+
+@[simp]
+private theorem coe_polarFactorRestrict_apply (x : T.kerᗮ) :
+    (T.polarFactorRestrict x : F) = T.polarFactor x := by
+  simp only [polarFactorRestrict, LinearIsometry.coe_codRestrict_apply]
+  rfl
+
+/-- The restriction has dense range because `U (|T| x) = T x` for every `x`. -/
+private theorem denseRange_polarFactorRestrict : DenseRange T.polarFactorRestrict := by
+  let g : E → T.kerᗮ := fun x ↦ ⟨T.modulus x, by
+    rw [← T.topologicalClosure_range_modulus]
+    exact T.modulus.toLinearMap.apply_mem_rangeClosure x⟩
+  apply DenseRange.of_comp (g := g)
+  have h : T.polarFactorRestrict ∘ g = T.toLinearMap.toRangeClosure := by
+    funext x
+    apply Subtype.ext
+    simp [g]
+  rw [h]
+  exact T.toLinearMap.denseRange_toRangeClosure
+
 /-- The polar factor identifies the orthogonal complement of the kernel with the closure
 of the range, even when the operator is neither injective nor of dense range. -/
 def polarFactorEquiv : T.kerᗮ ≃ₗᵢ[𝕜] T.range.topologicalClosure :=
-  let i : T.kerᗮ →ₗᵢ[𝕜] F :=
-    ⟨T.polarFactor.toLinearMap.domRestrict T.kerᗮ, fun x ↦ T.norm_polarFactor_apply x.property⟩
-  let u := i.codRestrict T.range.topologicalClosure fun x ↦ by
-    rw [← T.range_polarFactor]
-    exact LinearMap.mem_range_self T.polarFactor.toLinearMap x
-  u.equivOfDenseRange <| by
-    -- The restricted range contains every value of T, since U (|T| x) = T x.
-    let g : E → T.kerᗮ := fun x ↦ ⟨T.modulus x, by
-      rw [← T.topologicalClosure_range_modulus]
-      exact T.modulus.toLinearMap.apply_mem_rangeClosure x⟩
-    apply DenseRange.of_comp (g := g)
-    have h : u ∘ g = T.toLinearMap.toRangeClosure := by
-      funext x
-      apply Subtype.ext
-      simp only [Function.comp_apply, u, LinearIsometry.coe_codRestrict_apply,
-        LinearMap.coe_toRangeClosure]
-      rw [← LinearIsometry.coe_toLinearMap]
-      simp [i, g]
-    rw [h]
-    exact T.toLinearMap.denseRange_toRangeClosure
+  T.polarFactorRestrict.equivOfDenseRange T.denseRange_polarFactorRestrict
 
 /-- On the initial space the restricted equivalence acts by the polar factor. -/
 @[simp]
 theorem coe_polarFactorEquiv_apply (x : T.kerᗮ) :
     (T.polarFactorEquiv x : F) = T.polarFactor x := by
-  simp only [polarFactorEquiv, LinearIsometry.coe_equivOfDenseRange,
-    LinearIsometry.coe_codRestrict_apply]
-  rw [← LinearIsometry.coe_toLinearMap]
-  simp
+  simp [polarFactorEquiv]
 
 /-- On the final space the inverse acts by the adjoint of the polar factor. -/
 @[simp]
