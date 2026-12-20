@@ -141,12 +141,9 @@ theorem IsCommutingSquare.isMarkovTrace_vertical_iff (hAB : A₀ ≤ B₀)
   rw [isMarkovTrace_iff_smul_sum_mul_eq_one h₁ hτ hA huv']
   -- The same quasi-basis, read inside `B₀`.
   rw [isMarkovTrace_iff_smul_sum_mul_eq_one (u := fun i ↦ ⟨u i, hu i⟩) (v := fun i ↦ ⟨v i, hv i⟩)
-    ((nondegenerate_comap_val_iff hAB).mpr h₀) (fun a b ↦ by
-      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-        MulMemClass.coe_mul] using hτ a b)
-    (fun x hxy ↦ Subtype.ext <| hB x x.property fun y hy ↦ by
-      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-        MulMemClass.coe_mul] using hxy ⟨y, hy⟩)
+    ((nondegenerate_comap_val_iff hAB).mpr h₀)
+    (fun a b ↦ by rw [comp_val_apply_mul, comp_val_apply_mul, hτ])
+    (nondegenerate_comp_val_iff.mpr hB)
     (fun z ↦ Subtype.ext ?_), Subtype.ext_iff]
   · simp
   · simpa [traceExpectation_comap_val hAB] using huv z z.property

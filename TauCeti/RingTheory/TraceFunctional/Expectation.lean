@@ -58,6 +58,8 @@ depend on the quasi-basis.
 * `Subalgebra.apply_mul_traceExpectation`: self-adjointness for a tracial functional.
 * `Subalgebra.traceExpectation_traceExpectation_of_le`: the tower property.
 * `Subalgebra.traceExpectation_map`: transport along trace-preserving algebra isomorphisms.
+* `Subalgebra.nondegenerate_comp_val_iff`: nondegeneracy of the trace pairing on `D` is the same
+  for the restriction of `τ` to `D`.
 * `Subalgebra.nondegenerate_comap_val_iff`: for `C ≤ D`, nondegeneracy of the trace pairing on `C`
   is the same inside `D`, for the restriction of `τ` to `D`.
 * `Subalgebra.traceExpectation_comap_val`: for `C ≤ D`, the expectation onto `C` computed inside `D`
@@ -319,6 +321,18 @@ theorem traceExpectation_map (e : A ≃ₐ[K] A') {τ' : A' →ₗ[K] K} (he : �
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
 
+/-- The restriction of `τ` to `D`, evaluated on a product in `D`, is `τ` of the product in `A`. -/
+theorem comp_val_apply_mul (x y : D) :
+    (τ ∘ₗ D.val.toLinearMap) (x * y) = τ ((x : A) * y) :=
+  rfl
+
+/-- The trace pairing of the restriction of `τ` to `D` is nondegenerate on all of `D` exactly when
+the trace pairing of `τ` is nondegenerate on `D`. -/
+theorem nondegenerate_comp_val_iff :
+    (∀ x : D, (∀ y : D, (τ ∘ₗ D.val.toLinearMap) (x * y) = 0) → x = 0) ↔
+      ∀ x ∈ D, (∀ y ∈ D, τ (x * y) = 0) → x = 0 := by
+  simp only [comp_val_apply_mul, Subtype.forall, Subtype.ext_iff, ZeroMemClass.coe_zero]
+
 /-- For subalgebras `C ≤ D`, the trace pairing of the restriction of `τ` to `D` is nondegenerate
 on `C`, viewed as a subalgebra of `D`, exactly when the trace pairing of `τ` is nondegenerate on
 `C`. -/
@@ -347,8 +361,8 @@ theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
     have hmem : (⟨C.traceExpectation τ x, hCD (traceExpectation_mem _)⟩ : D) ∈ C.comap D.val :=
       traceExpectation_mem (x : A)
     rw [(traceExpectation_eq_iff (hnd.mpr hC) hmem).mpr fun y hy ↦ by
-      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-        MulMemClass.coe_mul] using apply_traceExpectation_mul hC (x : A) (y := y) hy]
+      rw [comp_val_apply_mul]
+      exact apply_traceExpectation_mul hC (x : A) hy]
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 

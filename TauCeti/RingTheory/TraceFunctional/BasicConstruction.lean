@@ -422,12 +422,8 @@ theorem exists_sum_mul_traceExpectation_mul_eq_of_le [IsSemisimpleRing A]
     RingHom.isSemisimpleRing_of_surjective
       ((inclusion hAC).codRestrict (A.comap C.val) fun a ↦ a.property).toRingHom
       fun a ↦ ⟨⟨a, a.property⟩, rfl⟩
-  have hC' : ∀ x : C, (∀ y : C, (τ ∘ₗ C.val.toLinearMap) (x * y) = 0) → x = 0 :=
-    fun x hxy ↦ Subtype.ext <| hC x x.property fun y hy ↦ by
-      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-        MulMemClass.coe_mul] using hxy ⟨y, hy⟩
-  obtain ⟨n, u, v, huv⟩ :=
-    exists_sum_mul_traceExpectation_mul_eq ((nondegenerate_comap_val_iff hAC).mpr hA) hC'
+  obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq
+    ((nondegenerate_comap_val_iff hAC).mpr hA) (nondegenerate_comp_val_iff.mpr hC)
   refine ⟨n, fun i ↦ u i, fun i ↦ v i, fun i ↦ (u i).property, fun i ↦ (v i).property,
     fun c hc ↦ ?_⟩
   simpa only [Subtype.ext_iff, AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul,
