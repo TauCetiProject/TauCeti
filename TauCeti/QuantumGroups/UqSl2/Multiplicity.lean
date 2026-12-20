@@ -51,6 +51,8 @@ complete list of finite-dimensional simple `UqSl2 q`-modules supplied by the cla
 
 * `TauCeti.UqSl2.linearMap_ladderModule_eq_zero_of_finrank_le`: a signed ladder whose degree
   is at least the finite target dimension has no nonzero module map into that target.
+* `TauCeti.UqSl2.finiteDimensional_linearMap_of_supported_ladderModule`: supported target
+  finiteness makes the actual finite-source Hom space finite-dimensional.
 * `TauCeti.UqSl2.finrank_linearMap_eq_sum_fin_ladderModule`: the Hom dimension is a finite sum
   below the source dimension; target multiplicities need only be finite where the source
   multiplicity is nonzero.
@@ -274,6 +276,23 @@ private theorem finite_coefficient_sum (hq : IsGenericQuantumParameter q) :
   rw [Fintype.sum_prod_type]
   rw [Fin.sum_univ_eq_sum_range (fun m : ℕ => ∑ ε : ℤˣ, f (m, ε))]
   simpa only [s, Finset.sum_product] using hsum
+
+/-- Supported finite target multiplicities make the actual finite-source Hom space finite. -/
+theorem finiteDimensional_linearMap_of_supported_ladderModule
+    (hW : ∀ p : Fin (Module.finrank ℂ V) × ℤˣ,
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) ≠ 0 →
+      FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W))
+    (hq : IsGenericQuantumParameter q) : FiniteDimensional ℂ (V →ₗ[UqSl2 q] W) := by
+  classical
+  have (p : ℕ × ℤˣ) := component_finite (V := V) (W := W) hW hq p
+  have hs := component_support_finite (V := V) (W := W) hq
+  have (i : {x // x ∉ hs.toFinset}) :
+      Subsingleton (MultiplicityComponent (q := q) (V := V) (W := W) i) :=
+    not_nontrivial_iff_subsingleton.mp (by simpa using i.property)
+  let e := (linearMapEquivPiLinearMapLadderModule (V := V) (W := W) hq).trans
+    (LinearEquiv.piEquivPiSubtypeProd ℂ (· ∈ hs.toFinset)
+      (MultiplicityComponent (q := q) (V := V) (W := W)))
+  exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
 /-- The Hom dimension needs finite target multiplicities only at nonzero source multiplicities. -/
 theorem finrank_linearMap_eq_sum_fin_ladderModule
