@@ -18,6 +18,7 @@ public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+import TauCeti.Topology.Homotopy.Contractible
 import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
@@ -59,6 +60,11 @@ The isomorphism is built from a choice of such a step for each proper subspace o
   inclusion (`TauCeti.prodThomPairFiberMap_comp_prodThomPairSnd`).
 * `TauCeti.complZeroPairIsoProdThomPair`: over a point, the fibre inclusion is an isomorphism of
   pairs.
+* `TauCeti.prodThomPairSndCompFiberMapHomotopy`: over a contractible base, the projection followed
+  by inclusion of any fibre is homotopic to the identity as a map of pairs.
+* `TauCeti.prodThomPairSingularChainHomotopyEquiv`: the induced relative chain homotopy equivalence.
+* `TauCeti.prodThomPairSndSingularHomologyIso`: projection induces isomorphisms on relative
+  singular homology in every degree, with inverse the fibre inclusion.
 
 * `TauCeti.prodThomPairProj`, `TauCeti.prodThomPairPuncturedProj`: the projections
   `B × F → B` and `B × (F ∖ {0}) → B`.
@@ -250,6 +256,78 @@ theorem snd_prodThomPairMap_comp_prodThomPairPuncturedProj (g : C(B, B')) :
   TopCat.ext fun p ↦ congrArg Prod.fst (prodThomPairMap_snd_apply F g p)
 
 end Defs
+
+section ContractibleBase
+
+variable {B : Type w} [TopologicalSpace B] [ContractibleSpace B]
+  (F : Type w) [TopologicalSpace F] [Zero F]
+
+/-- Over a contractible base, projection to the fibre followed by inclusion of the fibre
+over `b` is homotopic to the identity of the product Thom pair. -/
+def prodThomPairSndCompFiberMapHomotopy (b : B) :
+    TopPair.Homotopy (prodThomPairSnd B F ≫ prodThomPairFiberMap F b)
+      (𝟙 (prodThomPair B F)) := by
+  let H := (ContinuousMap.homotopic_of_contractibleSpace (ContinuousMap.const B b)
+    (ContinuousMap.id B)).some
+  let G := TopPair.ofSubsetHomotopy
+    (g₀ := TopCat.ofHom ((ContinuousMap.const B b).prodMap (ContinuousMap.id F)))
+    (g₁ := TopCat.ofHom ((ContinuousMap.id B).prodMap (ContinuousMap.id F)))
+    (B := {p : TopCat.of (B × F) | p.2 ≠ 0})
+    (B' := {p : TopCat.of (B × F) | p.2 ≠ 0})
+    (H.prodMap (ContinuousMap.Homotopy.refl (ContinuousMap.id F))) (fun _ _ hx ↦ hx)
+  have h₀ : TopPair.Hom.fst (prodThomPairSnd B F ≫ prodThomPairFiberMap F b) =
+      TopCat.ofHom ((ContinuousMap.const B b).prodMap (ContinuousMap.id F)) := by
+    ext p
+    rw [TopPair.Hom.fst_comp, TopCat.comp_app, prodThomPairSnd_fst_apply,
+      prodThomPairFiberMap_fst_apply]
+    rfl
+  have h₁ : TopPair.Hom.fst (𝟙 (prodThomPair B F)) =
+      TopCat.ofHom ((ContinuousMap.id B).prodMap (ContinuousMap.id F)) := by
+    ext p
+    rfl
+  convert G using 1
+  · exact TopPair.hom_ext_of_fst _ (h₀.trans (TopPair.ofSubsetMap_fst _ _).symm)
+  · exact TopPair.hom_ext_of_fst _ (h₁.trans (TopPair.ofSubsetMap_fst _ _).symm)
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
+
+/-- Projection and inclusion of a fibre over a contractible base induce a homotopy equivalence
+on relative singular chain complexes. -/
+@[expose] def prodThomPairSingularChainHomotopyEquiv (R : C) (b : B) :
+    HomotopyEquiv ((prodThomPair B F).singularChainComplex R)
+      ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularChainComplex R) where
+  hom := TopPair.singularChainComplexMap (prodThomPairSnd B F) R
+  inv := TopPair.singularChainComplexMap (prodThomPairFiberMap F b) R
+  homotopyHomInvId :=
+    (Homotopy.ofEq (TopPair.singularChainComplexMap_comp _ R _).symm).trans
+      (((prodThomPairSndCompFiberMapHomotopy F b).singularChainComplexMap R).trans
+        (Homotopy.ofEq (TopPair.singularChainComplexMap_id _ R)))
+  homotopyInvHomId := Homotopy.ofEq (by
+    rw [← TopPair.singularChainComplexMap_comp, prodThomPairFiberMap_comp_prodThomPairSnd,
+      TopPair.singularChainComplexMap_id])
+
+variable [CategoryWithHomology C]
+
+/-- Projection onto the fibre over a contractible base induces an isomorphism in every degree of
+relative singular homology, inverse to inclusion of the fibre over `b`. -/
+@[expose] def prodThomPairSndSingularHomologyIso (R : C) (b : B) (n : ℕ) :
+    (prodThomPair B F).singularHomology R n ≅
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology R n :=
+  (prodThomPairSingularChainHomotopyEquiv F R b).toHomologyIso n
+
+/-- The forward map is singular homology of projection. -/
+@[simp]
+theorem prodThomPairSndSingularHomologyIso_hom (R : C) (b : B) (n : ℕ) :
+    (prodThomPairSndSingularHomologyIso F R b n).hom =
+      TopPair.singularHomologyMap (prodThomPairSnd B F) R n := rfl
+
+/-- The inverse map is singular homology of fibre inclusion. -/
+@[simp]
+theorem prodThomPairSndSingularHomologyIso_inv (R : C) (b : B) (n : ℕ) :
+    (prodThomPairSndSingularHomologyIso F R b n).inv =
+      TopPair.singularHomologyMap (prodThomPairFiberMap F b) R n := rfl
+
+end ContractibleBase
 
 section Punctured
 

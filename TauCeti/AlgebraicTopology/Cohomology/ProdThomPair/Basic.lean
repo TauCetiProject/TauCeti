@@ -48,8 +48,15 @@ from which the relative cohomology of the pair in degrees at least the rank is c
 `TauCeti.prodThomPairSingularCohomologySphereEquiv`,
 `TauCeti.prodThomPairSingularCohomologyLineEquiv`).
 
+For a contractible base, the fibre inclusion induces an isomorphism in every degree of relative
+singular cohomology, inverse to pullback along the projection
+(`TauCeti.prodThomPairFiberSingularCohomologyIso`). This identifies each cohomology class on
+the product Thom pair with its restriction to any chosen normal fibre.
+
 ## Main definitions and results
 
+* `TauCeti.prodThomPairFiberSingularCohomologyIso`: the all-degree normal-fibre comparison for a
+  contractible base, with no finite-dimensional or projective-coefficient hypothesis.
 * `TauCeti.isZero_singularCohomology_prodThomPair`: `Hⁿ(B × F, B × (F ∖ {0})) = 0` for
   `n < dim F`.
 * `TauCeti.prodThomPairSingularCohomologyEquiv`: `Hʳ(B × F, B × (F ∖ {0}); R, M) ≃ₗ[k]
@@ -78,9 +85,45 @@ noncomputable section
 
 open CategoryTheory Limits Module AlgebraicTopology
 
-universe w
+universe w v u
 
 namespace TauCeti
+
+section ContractibleBase
+
+variable {B : Type w} [TopologicalSpace B] [ContractibleSpace B]
+  (F : Type w) [TopologicalSpace F] [Zero F]
+  {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+
+/-- Restriction to a fibre over a contractible base induces an isomorphism in every degree
+of relative singular cohomology, with inverse given by pullback along projection. -/
+@[expose] def prodThomPairFiberSingularCohomologyIso (b : B) (n : ℕ) :
+    (prodThomPair B F).singularCohomology R k M n ≅
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R k M n where
+  hom := TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n
+  inv := TopPair.singularCohomologyMap (prodThomPairSnd B F) n
+  hom_inv_id := by
+    rw [← TopPair.singularCohomologyMap_comp,
+      (prodThomPairSndCompFiberMapHomotopy F b).congr_singularCohomologyMap R k M n,
+      TopPair.singularCohomologyMap_id]
+  inv_hom_id := by
+    rw [← TopPair.singularCohomologyMap_comp, prodThomPairFiberMap_comp_prodThomPairSnd,
+      TopPair.singularCohomologyMap_id]
+
+/-- The forward map is cohomology of fibre inclusion. -/
+@[simp]
+theorem prodThomPairFiberSingularCohomologyIso_hom (b : B) (n : ℕ) :
+    (prodThomPairFiberSingularCohomologyIso F R k M b n).hom =
+      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n := rfl
+
+/-- The inverse map is cohomology of projection. -/
+@[simp]
+theorem prodThomPairFiberSingularCohomologyIso_inv (b : B) (n : ℕ) :
+    (prodThomPairFiberSingularCohomologyIso F R k M b n).inv =
+      TopPair.singularCohomologyMap (prodThomPairSnd B F) n := rfl
+
+end ContractibleBase
 
 variable {k : Type*} [CommRing k] (R M : ModuleCat.{w} k) [Module.Projective k R]
   (B : Type w) [TopologicalSpace B] {B' : Type w} [TopologicalSpace B']
