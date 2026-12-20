@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # When the costandard is proper
@@ -29,43 +30,29 @@ namespace TauCeti.StratifiedAlgebras
 universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} {L E : I → ModuleCat.{v} R}
-  (i : I) (hL : ∀ j, Simple (L j)) (hd : ∀ j, Nonempty (L i ≅ L j) → j = i)
-  {ι : ∀ j, L j ⟶ E j} (hι : ∀ j, IsInjectiveEnvelope (ι j).hom)
+  {ι : ∀ j, L j ⟶ E j} {i : I} [Simple (L i)]
 
-include hL hd hι
-
-/-- A simple has no nonzero map to the envelope at a distinct label. -/
-theorem hom_eq_zero_of_ne_of_isInjectiveEnvelope {j : I} (hj : j ≠ i)
-    (f : L i ⟶ E j) : f = 0 := by
-  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp (hι j).isEssentialMono
-  by_contra hf
-  obtain ⟨e⟩ := (hess.nonempty_linearEquiv_iff_exists_ne_zero hinj (L i)).mpr
-    ⟨f.hom, fun he ↦ hf (ModuleCat.hom_ext he)⟩
-  exact hj (hd j ⟨e.toModuleIso⟩)
-
-/-- The marked simple lies in the costandard for distinct representatives. -/
-theorem comp_eq_zero_of_not_le_of_isInjectiveEnvelope [Preorder I] :
-    ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 := by
-  have := hL i
-  exact fun j hj f ↦ (forall_hom_eq_zero_of_not_le_iff_forall_nonempty_iso_le
-    (S := L i) (ι := fun j _ ↦ ι j) i (fun j _ ↦ hL j)
-    (fun j _ ↦ (hι j).isEssentialMono)).mpr (fun j h ↦ (hd j h).le) j hj (ι i ≫ f)
-
-/-- Characterisation by the diagonal and off-diagonal maps within a stratum. -/
-theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I] :
-    IsIso (properCostandardToCostandard
-      (comp_eq_zero_of_not_le_of_isInjectiveEnvelope i hL hd hι)) ↔
+/-- Characterisation by the diagonal and off-diagonal maps within a stratum.
+Only the representatives in the stratum need to be distinguished from the given simple. -/
+theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I]
+    (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
+    (ei : IsEssentialMono (ι i)) (hE : ∀ j, ¬j < i → Injective (E j))
+    (hL : ∀ j, j ≤ i → i ≤ j → j ≠ i → Simple (L j))
+    (he : ∀ j, j ≤ i → i ≤ j → j ≠ i → IsEssentialMono (ι j))
+    (hd : ∀ j, j ≤ i → i ≤ j → Nonempty (L i ≅ L j) → j = i) :
+    IsIso (properCostandardToCostandard h) ↔
       (∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f) ∧
       ∀ j, j ≤ i → i ≤ j → j ≠ i → ∀ f : costandard E i ⟶ costandard E j, f = 0 := by
-  have : ∀ j, Injective (E j) := fun j ↦ (hι j).injective_obj
-  have h := comp_eq_zero_of_not_le_of_isInjectiveEnvelope i hL hd hι
-  rw [isIso_properCostandardToCostandard_iff_hom,
-    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h (hι i).isEssentialMono]
+  have := hE i (lt_irrefl i)
+  rw [isIso_properCostandardToCostandard_iff_hom h hE,
+    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h ei]
   constructor
   · intro ht
     refine ⟨ht i le_rfl le_rfl, fun j hji hij hj f ↦ ht j hji hij f ?_⟩
+    have := hL j hji hij hj
     exact Limits.zero_of_comp_mono (costandardι E j)
-      (hom_eq_zero_of_ne_of_isInjectiveEnvelope i hL hd hι hj _)
+      (hom_eq_zero_of_not_iso_of_isEssentialMono (he j hji hij hj)
+        (fun e ↦ hj (hd j hji hij e)) _)
   · rintro ⟨ha, hb⟩ j hji hij f hf
     by_cases hj : j = i
     · subst j
@@ -73,11 +60,17 @@ theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I
     · exact hb j hji hij hj f
 
 /-- For partial orders only the division condition survives. -/
-theorem isIso_properCostandardToCostandard_iff_isIso [PartialOrder I] :
-    IsIso (properCostandardToCostandard
-      (comp_eq_zero_of_not_le_of_isInjectiveEnvelope i hL hd hι)) ↔
+theorem isIso_properCostandardToCostandard_iff_isIso [PartialOrder I]
+    (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
+    (ei : IsEssentialMono (ι i)) (hE : ∀ j, ¬j < i → Injective (E j)) :
+    IsIso (properCostandardToCostandard h) ↔
       ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f := by
-  rw [isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero i hL hd hι]
-  exact and_iff_left fun _ hji hij hj ↦ (hj (le_antisymm hji hij)).elim
+  have := hE i (lt_irrefl i)
+  rw [isIso_properCostandardToCostandard_iff_hom h hE,
+    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h ei]
+  refine ⟨fun ht ↦ ht i le_rfl le_rfl, ?_⟩
+  intro ht j hji hij
+  obtain rfl := le_antisymm hji hij
+  exact ht
 
 end TauCeti.StratifiedAlgebras

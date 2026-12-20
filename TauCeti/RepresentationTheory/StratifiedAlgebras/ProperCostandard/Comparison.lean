@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.H
 # Comparing proper and ordinary costandards
 
 The comparison is an isomorphism precisely when every map from the ordinary
-costandard to an excluded envelope that kills its socle is zero. It suffices to
+costandard to an excluded envelope that kills the marked image is zero. It suffices to
 test maps to ordinary costandards within the stratum.
 -/
 
@@ -49,11 +49,13 @@ theorem properCostandardSocle_toCostandard :
 
 /-- The comparison is invertible iff the ordinary costandard already satisfies
 the strict support test modulo the distinguished submodule. -/
-theorem isIso_properCostandardToCostandard_iff [∀ j, Injective (E j)] :
+theorem isIso_properCostandardToCostandard_iff
+    (hE : ∀ j, ¬j < i → Injective (E j)) :
     IsIso (properCostandardToCostandard h) ↔
       ∀ j, ¬j < i → ∀ f : costandard E i ⟶ E j, costandardLift E i (ι i) h ≫ f = 0 → f = 0 := by
   constructor
   · intro he j hj f hf
+    have := hE j hj
     apply (cancel_epi (properCostandardToCostandard h)).mp
     rw [Limits.comp_zero]
     apply properCostandard_hom_eq_zero ι i hj
@@ -69,55 +71,26 @@ theorem isIso_properCostandardToCostandard_iff [∀ j, Injective (E j)] :
     · rw [Category.assoc, properCostandardToCostandard_ι, hg, Category.id_comp]
 
 /-- It suffices to test the ordinary costandards in the same stratum. -/
-theorem isIso_properCostandardToCostandard_iff_hom [∀ j, Injective (E j)] :
+theorem isIso_properCostandardToCostandard_iff_hom
+    (hE : ∀ j, ¬j < i → Injective (E j)) :
     IsIso (properCostandardToCostandard h) ↔
       ∀ j, j ≤ i → i ≤ j → ∀ f : costandard E i ⟶ costandard E j,
         costandardLift E i (ι i) h ≫ f = 0 → f = 0 := by
-  rw [isIso_properCostandardToCostandard_iff]
+  rw [isIso_properCostandardToCostandard_iff h hE]
   constructor
   · intro hu j _ hij f hf
     apply Limits.zero_of_comp_mono (costandardι E j)
     exact hu j (not_lt_of_ge hij) _ (by rw [← Category.assoc, hf, Limits.zero_comp])
   · intro hu j hj f hf
+    have := hE j hj
     by_cases hji : j ≤ i
     · have hij := not_lt_iff_le_imp_ge.mp hj hji
       have hk (k : I) (hkj : ¬k ≤ j) (g : E j ⟶ E k) : f ≫ g = 0 :=
+        have := hE k (fun hki ↦ hkj (hki.le.trans hij))
         costandard_hom_eq_zero E i k (fun hki ↦ hkj (hki.trans hij)) _
       have he := hu j hji hij (costandardLift E j f hk)
         (Limits.zero_of_comp_mono (costandardι E j) (by rw [Category.assoc, costandardLift_ι, hf]))
       rw [← costandardLift_ι E j f hk, he, Limits.zero_comp]
     · exact costandard_hom_eq_zero E i j hji f
-
-/-- Any endomorphism of the simple socle extends to the ordinary costandard. -/
-theorem costandardLift_simpleSocleEndHom_surjective [Simple (L i)] [Injective (E i)]
-    (hi : IsEssentialMono (ι i)) :
-    Function.Surjective (isEssentialMono_costandardLift i (ι i) h hi).simpleSocleEndHom := by
-  apply IsEssentialMono.simpleSocleEndHom_surjective_of_extension
-  intro a
-  have := hi.mono
-  let g := Injective.factorThru (a.asHom ≫ ι i) (ι i)
-  have hg : ι i ≫ g = a.asHom ≫ ι i := Injective.comp_factorThru _ _
-  refine ⟨End.of (Module.cotraceSubmoduleMap (fun j : {j // ¬j ≤ i} ↦ E j) g),
-    (cancel_mono (costandardι E i)).mp ?_⟩
-  dsimp only
-  rw [Category.assoc, ← cotraceι_eq_costandardι,
-    Module.cotraceSubmoduleMap_ι, cotraceι_eq_costandardι, costandardLift_ι_assoc,
-    hg, Category.assoc, costandardLift_ι]
-
-/-- For the diagonal test, detecting endomorphisms on the socle is equivalent
-to the division condition on the endomorphism ring. -/
-theorem forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso
-    [Simple (L i)] [Injective (E i)]
-    (hi : IsEssentialMono (ι i)) :
-    (∀ f : costandard E i ⟶ costandard E i, costandardLift E i (ι i) h ≫ f = 0 → f = 0) ↔
-      ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f := by
-  have hu := isEssentialMono_costandardLift i (ι i) h hi
-  rw [← hu.simpleSocleEndHom_injective_iff (costandardLift_simpleSocleEndHom_surjective h hi),
-    injective_iff_map_eq_zero]
-  constructor
-  · intro ht f hf
-    exact End.ext (ht f.asHom ((hu.simpleSocleEndHom_eq_zero_iff_comp_eq_zero f).mp hf))
-  · intro ht f hf
-    exact End.ext_iff.mp (ht (End.of f) ((hu.simpleSocleEndHom_eq_zero_iff_comp_eq_zero _).mpr hf))
 
 end TauCeti.StratifiedAlgebras

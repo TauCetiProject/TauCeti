@@ -77,7 +77,7 @@ theorem mem_properCostandardSubmodule_iff (x : E i) :
 
 variable {M : ModuleCat.{v} R}
 
-/-- A map lands in the proper costandard iff it is killed by the tests killing the simple. -/
+/-- A map lands in the proper costandard iff all tests killing the marked image kill it. -/
 theorem range_le_properCostandardSubmodule_iff (g : M ⟶ E i) :
     LinearMap.range g.hom ≤ properCostandardSubmodule ι i ↔
       ∀ j, ¬j < i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 → g ≫ f = 0 := by
@@ -141,7 +141,7 @@ theorem existsUnique_comp_properCostandardι_iff (g : M ⟶ E i) :
 def properCostandardSocle : L i ⟶ properCostandard ι i :=
   properCostandardLift ι i (ι i) fun _ _ _ hf ↦ hf
 
-/-- The socle map restricts the codomain of the distinguished map. -/
+/-- The underlying map is the codomain restriction of the distinguished map. -/
 @[simp]
 theorem properCostandardSocle_hom :
     (properCostandardSocle ι i).hom =
@@ -157,7 +157,7 @@ theorem properCostandardSocle_ι : properCostandardSocle ι i ≫ properCostanda
 instance [Mono (ι i)] : Mono (properCostandardSocle ι i) :=
   mono_of_mono_fac (properCostandardSocle_ι ι i)
 
-/-- The simple remains essential in the proper costandard. -/
+/-- An essential embedding remains essential in the proper costandard. -/
 theorem isEssentialMono_properCostandardSocle (h : IsEssentialMono (ι i)) :
     IsEssentialMono (properCostandardSocle ι i) := by
   have := h.mono
@@ -166,13 +166,18 @@ theorem isEssentialMono_properCostandardSocle (h : IsEssentialMono (ι i)) :
   rw [properCostandardSocle_hom, LinearMap.range_codRestrict]
   exact ((ModuleCat.isEssentialMono_iff _).mp h).2.comap _
 
+/-- An essential image remains essential in the proper costandard. -/
+theorem isEssential_range_properCostandardSocle (h : IsEssential (LinearMap.range (ι i).hom)) :
+    IsEssential (LinearMap.range (properCostandardSocle ι i).hom) := by
+  rw [properCostandardSocle_hom, LinearMap.range_codRestrict]
+  exact h.comap _
+
 /-- A semisimple essential image is the full socle. -/
 theorem range_properCostandardSocle_eq_socle [IsSemisimpleModule R (L i)]
-    (h : IsEssentialMono (ι i)) :
+    (h : IsEssential (LinearMap.range (ι i).hom)) :
     LinearMap.range (properCostandardSocle ι i).hom = socle R (properCostandard ι i) :=
-  ((ModuleCat.isEssentialMono_iff _).mp
-    (isEssentialMono_properCostandardSocle ι i h)).2.eq_socle_of_isSemisimpleModule
-      (IsSemisimpleModule.range _)
+  (isEssential_range_properCostandardSocle ι i h).eq_socle_of_isSemisimpleModule
+    (IsSemisimpleModule.range _)
 
 /-- Proper costandards with essential simple socle are indecomposable. -/
 theorem isIndecomposableModule_properCostandard [Simple (L i)] (h : IsEssentialMono (ι i)) :

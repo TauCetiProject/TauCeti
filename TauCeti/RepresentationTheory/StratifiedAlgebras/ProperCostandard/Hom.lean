@@ -12,8 +12,9 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.S
 /-!
 # Maps between proper costandards
 
-Restriction to the socle is fully faithful from a lower label to a weakly higher one. To extend a
-map on socles, first extend to the target envelope and then use strict support.
+Restriction along the distinguished source map detects morphisms to a weakly higher label.
+Its image is the socle when the map is an essential embedding of a simple.
+To extend a map between distinguished submodules, first extend to the target envelope.
 Only the target envelope needs to be injective.
 -/
 
@@ -28,7 +29,7 @@ universe u v w
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i j : I}
 
-/-- Maps into a proper costandard are detected on the source socle if the target
+/-- Maps into a proper costandard are detected on the marked image if the target
 label is not strictly lower. -/
 theorem properCostandardSocle_comp_eq_zero_iff [Injective (E j)] (hj : ¬j < i)
     (f : properCostandard ι i ⟶ properCostandard ι j) :
@@ -58,8 +59,8 @@ theorem exists_properCostandard_hom (hij : i ≤ j) [Mono (ι i)]
   simp only [Category.assoc, properCostandardLift_ι, properCostandardSocle_ι_assoc,
     properCostandardSocle_ι, hg]
 
-/-- Restrict a morphism to the socles. This gives an additive equivalence
-on Hom groups when the target label lies weakly above the source. -/
+/-- Restrict along the marked source map into the target socle. This gives
+an additive equivalence when the target label lies weakly above the source. -/
 noncomputable def properCostandardHomEquiv [Simple (L i)] [Simple (L j)]
     [Mono (ι i)] (hj : IsInjectiveEnvelope (ι j).hom)
     (hij : i ≤ j) :

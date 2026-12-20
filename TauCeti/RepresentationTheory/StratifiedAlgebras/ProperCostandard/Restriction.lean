@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
-import Mathlib.CategoryTheory.Preadditive.Schur
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # Restricting maps of costandards
@@ -31,29 +31,32 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.
   [Simple (L i)] [Simple (L j)] (ej : IsEssentialMono (ι j))
   (hij : i ≤ j)
 
-include ej hi in
-private theorem exists_socle_map (f : costandard E i ⟶ costandard E j) :
-    ∃ a : L i ⟶ L j, costandardLift E i (ι i) hi ≫ f ≫ costandardι E j = a ≫ ι j := by
-  let g := f ≫ costandardι E j
-  exact ⟨ej.simpleSocleHom (costandardLift E i (ι i) hi) g, (ej.simpleSocleHom_comp _ g).symm⟩
-
-variable [∀ k, Injective (E k)] (f : costandard E i ⟶ costandard E j)
+variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
 include ej hij in
 /-- Each map restricts uniquely along the comparisons. -/
 theorem existsUnique_properCostandardMap :
     ∃! g : properCostandard ι i ⟶ properCostandard ι j,
       g ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
-  obtain ⟨a, ha⟩ := exists_socle_map hi ej f
+  obtain ⟨a, ha⟩ := exists_costandard_socle_map hi ej f
   let g := properCostandardToCostandard hi ≫ f ≫ costandardι E j
   have hg : properCostandardSocle ι i ≫ g = a ≫ ι j := by
     rw [← ha, ← properCostandardSocle_toCostandard hi, Category.assoc]
-  let b := properCostandardLiftOfComp ι j _ (fun k hk ↦
-    properCostandard_hom_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))) g a hg
+  let u := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
+  have hu : costandardι E i ≫ u = f ≫ costandardι E j := Injective.comp_factorThru _ _
+  have he : properCostandardι ι i ≫ u = g := by
+    rw [← properCostandardToCostandard_ι hi, Category.assoc, hu]
+  have ht (k : I) (hk : ¬k < j) (v : E j ⟶ E k) (hv : ι j ≫ v = 0) : g ≫ v = 0 := by
+    rw [← he, Category.assoc]
+    apply properCostandardι_comp_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))
+    rw [← properCostandardSocle_ι ι i, Category.assoc, ← Category.assoc (properCostandardι ι i),
+      he, ← Category.assoc, hg,
+      Category.assoc, hv, Limits.comp_zero]
+  let b := properCostandardLift ι j g ht
   have hb : b ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
     apply (cancel_mono (costandardι E j)).mp
     rw [Category.assoc, properCostandardToCostandard_ι, Category.assoc]
-    exact properCostandardLiftOfComp_ι _ _ _ _ _ _ _
+    exact properCostandardLift_ι _ _ _ _
   exact ⟨b, hb, fun _ he ↦ (cancel_mono _).mp (he.trans hb.symm)⟩
 
 /-- Restriction of maps from a weakly lower label. -/
@@ -86,7 +89,7 @@ theorem properCostandardMap_id :
   simp
 
 /-- Restriction commutes with composition along increasing labels. -/
-theorem properCostandardMap_comp {k : I} [Simple (L k)]
+theorem properCostandardMap_comp {k : I} [Injective (E k)] [Simple (L k)]
     (hk : ∀ l, ¬l ≤ k → ∀ g : E k ⟶ E l, ι k ≫ g = 0)
     (ek : IsEssentialMono (ι k)) (hjk : j ≤ k) (g : costandard E j ⟶ costandard E k) :
     properCostandardMap hi hk ek (hij.trans hjk) (f ≫ g) =
@@ -98,17 +101,18 @@ theorem properCostandardMap_comp {k : I} [Simple (L k)]
 theorem properCostandardMap_surjective :
     Function.Surjective (properCostandardMap hi hj ej hij) := by
   intro g
-  let b := Injective.factorThru (g ≫ properCostandardι ι j) (properCostandardToCostandard hi)
-  have hb : properCostandardToCostandard hi ≫ b = g ≫ properCostandardι ι j :=
+  let u := Injective.factorThru (g ≫ properCostandardι ι j) (properCostandardι ι i)
+  have hb : properCostandardι ι i ≫ u = g ≫ properCostandardι ι j :=
     Injective.comp_factorThru _ _
-  refine ⟨costandardLift E j b (fun k hk _ ↦
-    costandard_hom_eq_zero E i k (fun h ↦ hk (h.trans hij)) _), ?_⟩
+  refine ⟨costandardLift E j (costandardι E i ≫ u) (fun _ hk ↦
+    costandardι_comp_comp_eq_zero hij hk u), ?_⟩
   apply (cancel_mono (properCostandardToCostandard hj)).mp
   apply (cancel_mono (costandardι E j)).mp
-  rw [properCostandardMap_toCostandard, Category.assoc, costandardLift_ι, hb,
+  rw [properCostandardMap_toCostandard, Category.assoc, costandardLift_ι,
+    properCostandardToCostandard_ι_assoc, hb,
     Category.assoc, properCostandardToCostandard_ι]
 
-/-- Restriction detects precisely the action on the simple socle. -/
+/-- Restriction detects precisely the action on the marked source image. -/
 theorem properCostandardMap_eq_zero_iff :
     properCostandardMap hi hj ej hij f = 0 ↔ costandardLift E i (ι i) hi ≫ f = 0 := by
   rw [← properCostandardSocle_comp_eq_zero_iff (not_lt_of_ge hij),
@@ -116,30 +120,9 @@ theorem properCostandardMap_eq_zero_iff :
     Category.assoc, properCostandardMap_toCostandard, ← Category.assoc,
     properCostandardSocle_toCostandard]
 
-include hi ej in
-private theorem isIso_of_socle_comp_ne_zero (ei : IsEssentialMono (ι i)) (hji : j ≤ i)
-    (hf : costandardLift E i (ι i) hi ≫ f ≠ 0) : IsIso f := by
-  obtain ⟨a, ha⟩ := exists_socle_map hi ej f
-  have hn : a ≠ 0 := by
-    rintro rfl
-    apply hf
-    apply Limits.zero_of_comp_mono (costandardι E j)
-    rw [Category.assoc, ha, Limits.zero_comp]
-  have := isIso_of_hom_simple hn
-  let g := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
-  have hg : costandardι E i ≫ g = f ≫ costandardι E j := Injective.comp_factorThru _ _
-  have he : ι i ≫ g = a ≫ ι j := by
-    rw [← costandardLift_ι E i (ι i) hi, Category.assoc, hg, ha]
-  have := ei.isIso_of_comp_eq ((isEssentialMono_of_isIso a).comp ej) he
-  let b := costandardLift E i (costandardι E j ≫ inv g) (fun k hk _ ↦
-    costandard_hom_eq_zero E j k (fun h ↦ hk (h.trans hji)) _)
-  have hb : b ≫ costandardι E i = costandardι E j ≫ inv g := costandardLift_ι _ _ _ _
-  refine ⟨b, (cancel_mono (costandardι E i)).mp ?_, (cancel_mono (costandardι E j)).mp ?_⟩
-  · simp [hb, ← reassoc_of% hg]
-  · simp [← hg, reassoc_of% hb]
-
 /-- In a single stratum restriction kills exactly the nonisomorphisms. -/
-theorem properCostandardMap_eq_zero_iff_not_isIso (ei : IsEssentialMono (ι i)) (hji : j ≤ i) :
+theorem properCostandardMap_eq_zero_iff_not_isIso [Injective (E i)]
+    (ei : IsEssentialMono (ι i)) (hji : j ≤ i) :
     properCostandardMap hi hj ej hij f = 0 ↔ ¬IsIso f := by
   rw [properCostandardMap_eq_zero_iff]
   constructor
@@ -147,6 +130,6 @@ theorem properCostandardMap_eq_zero_iff_not_isIso (ei : IsEssentialMono (ι i)) 
     have := (isEssentialMono_costandardLift i (ι i) hi ei).mono
     exact id_ne_zero (L i) ((Limits.comp_eq_zero_iff_of_mono
       (costandardLift E i (ι i) hi ≫ f)).mp (by rwa [Category.id_comp]))
-  · exact fun hn ↦ by_contra fun hf ↦ hn (isIso_of_socle_comp_ne_zero hi ej f ei hji hf)
+  · exact fun hn ↦ by_contra fun hf ↦ hn (isIso_of_costandardLift_comp_ne_zero hi ej f ei hji hf)
 
 end TauCeti.StratifiedAlgebras

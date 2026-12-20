@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.LinearMap.Defs
 
 For a submodule containing the given simple, test maps out of that submodule
 instead of the ambient module. Injectivity permits the passage between the tests.
-In particular the quotient of the proper costandard by its socle is left orthogonal
+In particular the quotient by the distinguished image is left orthogonal
 to the envelopes outside the strict lower set.
 
 ## References
@@ -70,15 +70,17 @@ theorem properCostandardLiftOfComp_ι {M S : ModuleCat.{v} R} (u : S ⟶ M)
     properCostandardLiftOfComp ι i u hu g a ha ≫ properCostandardι ι i = g :=
   properCostandardLift_ι _ _ _ _
 
-/-- Among submodules containing the simple, the proper costandard is the largest
-with strictly lower support modulo that simple. -/
-theorem le_properCostandardSubmodule_iff [∀ j, Injective (E j)] (p : Submodule R (E i))
+/-- Among submodules containing the marked image, the proper costandard is the largest
+with strictly lower support modulo that image. -/
+theorem le_properCostandardSubmodule_iff
+    (hE : ∀ j, ¬j < i → Injective (E j)) (p : Submodule R (E i))
     (hp : LinearMap.range (ι i).hom ≤ p) :
     p ≤ properCostandardSubmodule ι i ↔
       ∀ j, ¬j < i → ∀ f : p →ₗ[R] E j,
         (∀ x : p, x.val ∈ LinearMap.range (ι i).hom → f x = 0) → f = 0 := by
   constructor
   · intro h j hj f hf
+    have := hE j hj
     let g : E i ⟶ E j := Injective.factorThru (ModuleCat.ofHom f) (ModuleCat.ofHom p.subtype)
     have hg (x : p) : g.hom x.val = f x :=
       DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
