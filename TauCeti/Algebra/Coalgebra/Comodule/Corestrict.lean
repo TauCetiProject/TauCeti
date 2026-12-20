@@ -286,7 +286,8 @@ variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
-/-- The map `(f ⊗ g) ∘ Δ` is a morphism of left `D`-comodules. -/
+/-- The map `(f ⊗ g) ∘ Δ` commutes with the two coaction maps. When `D` is a
+coalgebra, this makes it a morphism of left `D`-comodules. -/
 theorem lTensor_mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
     (mapComul f g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
       TensorProduct.assoc R D D W

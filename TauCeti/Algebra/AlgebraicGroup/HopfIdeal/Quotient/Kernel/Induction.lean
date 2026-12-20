@@ -28,8 +28,8 @@ namespace CommHopfAlgCat.IsShortExact
 variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
 
 /-- Induction preserves epimorphisms for a flat group with a section of the quotient map. This
-holds for a split extension, and for a subgroup of finite index whose cosets have representatives
-over the base. -/
+holds for a split extension, and for a short exact sequence with finite constant quotient
+and a chosen lift of each quotient element over the base. -/
 theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
     (h : IsShortExact p i) (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by
