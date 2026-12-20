@@ -20,7 +20,7 @@ Let `g : Y ⟶ X` be a morphism of schemes, `M` a sheaf of modules on `X`, `Z` a
 on cohomology with supports (Stacks, Tag 0A39). Cohomology with supports is the relative
 cohomology `H^q(W, W ∖ Z; M)` of the underlying abelian sheaf
 (`Scheme.Modules.cohomologyWithSupport`), and `g⁻¹ W ∖ g⁻¹ Z = g⁻¹ (W ∖ Z)`
-(`AlgebraicGeometry.Scheme.Hom.preimage_inf_compl`), so the pullback of
+(`TopologicalSpace.Closeds.map_inf_compl`), so the pullback of
 relative cohomology along the inverse image functor `g⁻¹`
 (`CategoryTheory.Sheaf.relativeH'.pullback`) applies; it is followed by the map induced by the
 comparison `g⁻¹ M ⟶ g^* M` from the inverse image of the underlying abelian sheaf
@@ -73,11 +73,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (M : X.Modules) (Z : Closeds X) (W : X.Opens)
 
-/-- The preimage of the complement `W ∖ Z` of a closed subset `Z` in an open `W` is the complement
-of the preimage of `Z` in the preimage of `W`. -/
-lemma preimage_inf_compl : g ⁻¹ᵁ (W ⊓ Z.compl) = g ⁻¹ᵁ W ⊓ (Z.preimage g.continuous).compl :=
-  (rfl)
-
 /-- The pullback `H^q_Z(W, M) →+ H^q_{g⁻¹ Z}(g⁻¹ W, g^* M)` of cohomology with supports along a
 morphism of schemes `g : Y ⟶ X`: the pullback of relative cohomology along the inverse image
 functor `g⁻¹`, for the identification `g⁻¹ W ∖ g⁻¹ Z = g⁻¹ (W ∖ Z)`, followed by the map induced by
@@ -92,7 +87,7 @@ def cohomologyWithSupportPullback (q : ℕ) :
         (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
       ((Opens.map g.base).freeYonedaSheafToSheafPullback _ _) ((toSheaf X).obj M)
       (Z.complInclusion W) ((Z.preimage g.continuous).complInclusion (g ⁻¹ᵁ W))
-      (homOfLE (g.preimage_inf_compl Z W).ge) (𝟙 _)
+      (homOfLE (Z.map_inf_compl g.base W).ge) (𝟙 _)
       (Subsingleton.elim _ _) q)
 
 /-- The pullback on cohomology with supports is the pullback of relative cohomology along the
@@ -104,7 +99,7 @@ lemma cohomologyWithSupportPullback_apply (q : ℕ) (x : M.cohomologyWithSupport
           (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
         ((Opens.map g.base).freeYonedaSheafToSheafPullback _ _) ((toSheaf X).obj M)
         (Z.complInclusion W) ((Z.preimage g.continuous).complInclusion (g ⁻¹ᵁ W))
-        (homOfLE (g.preimage_inf_compl Z W).ge) (𝟙 _) (Subsingleton.elim _ _) q x).comp
+        (homOfLE (Z.map_inf_compl g.base W).ge) (𝟙 _) (Subsingleton.elim _ _) q x).comp
         (Abelian.Ext.mk₀ ((toSheafPullbackComparison g).app M)) (add_zero q) :=
   (rfl)
 
@@ -162,7 +157,7 @@ theorem cohomologyWithSupportToCohomologyOn_cohomologyWithSupportPullback (q : �
     cohomologyWithSupportPullback_apply, Sheaf.relativeH'.H'AddEquivExt_toH']
   refine Eq.trans ?_ (congrArg _ (g.cohomologyOnPullback_apply M q W _)).symm
   rw [Sheaf.cohomologyPresheafFunctor_map_app_apply, ← Sheaf.relativeH'.toH'_pullback _ _ _ _
-    ((Z.preimage g.continuous).complInclusion (g ⁻¹ᵁ W)) (homOfLE (g.preimage_inf_compl Z W).ge) _
+    ((Z.preimage g.continuous).complInclusion (g ⁻¹ᵁ W)) (homOfLE (Z.map_inf_compl g.base W).ge) _
     (Subsingleton.elim _ _)]
   rw [← Abelian.Ext.comp_assoc_of_third_deg_zero, ← Sheaf.relativeH'.H'AddEquivExt_toH']
   -- The two sides differ only in writing the inverse image of the underlying sheaf of `M` as
@@ -188,7 +183,7 @@ theorem cohomologyWithSupportPullback_cohomologyWithSupportδ {q₀ q₁ : ℕ} 
       (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
     ((Opens.map g.base).freeYonedaSheafToSheafPullback _ _) ((toSheaf X).obj M)
     (Z.complInclusion W) ((Z.preimage g.continuous).complInclusion (g ⁻¹ᵁ W))
-    (homOfLE (g.preimage_inf_compl Z W).ge) (𝟙 _) (Subsingleton.elim _ _) h x)).trans ?_
+    (homOfLE (Z.map_inf_compl g.base W).ge) (𝟙 _) (Subsingleton.elim _ _) h x)).trans ?_
   refine Eq.trans ?_ (congrArg _ (g.cohomologyOnPullback_apply M q₀ _ x)).symm
   rw [Sheaf.relativeH'.δ_apply]
   exact (Abelian.Ext.comp_assoc_of_third_deg_zero _ _ _ _).trans
