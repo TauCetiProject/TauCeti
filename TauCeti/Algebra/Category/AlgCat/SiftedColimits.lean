@@ -50,7 +50,7 @@ private abbrev leg (i : J) : F.obj i →ₗ[k] c.pt := (c.ι.app i).hom
 
 omit [IsSifted J] in
 private lemma leg_map {i j : J} (u : i ⟶ j) (x : F.obj i) : leg c j (F.map u x) = leg c i x :=
-  ModuleCat.ι_app_hom_map_apply c u x
+  congr($(c.w u) x)
 
 -- The next two lemmas are the results on modules for elements `x : F i` of the algebra.
 private lemma exists_leg_eq (hc : IsColimit c) (a : c.pt) :
