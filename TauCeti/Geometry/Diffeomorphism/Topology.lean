@@ -39,8 +39,8 @@ that map, and `TauCeti.Diffeotopy.toPath` in
 * `Diffeomorph.ofSmoothFamily`: a jointly `C^n` family of diffeomorphisms, as a continuous map
   into the space of diffeomorphisms `M ≃ₘ^n⟮I, J⟯ N`.
 * `Diffeomorph.evalAt`: evaluation at a fixed point of the source, as a continuous map.
-* `ContMDiffMap.toDiffeomorph`: a `C^n` self-map read as a diffeomorphism when it is one, and as
-  the identity otherwise.
+* `ContMDiffMap.toDiffeomorph`: a `C^n` self-map read as a diffeomorphism when it is one, via
+  `Function.invFun`; its value at any other map is unspecified.
 
 ## Main results
 
@@ -93,26 +93,20 @@ theorem toContMDiffMap_injective :
     Function.Injective (toContMDiffMap : (M ≃ₘ^n⟮I, J⟯ N) → C^n⟮I, M; J, N⟯) := fun _ _ h ↦
   Diffeomorph.ext fun x ↦ congrFun (congrArg DFunLike.coe h) x
 
-open Classical in
 /-- A `C^n` self-map of `M` read as a diffeomorphism: the diffeomorphism whose underlying map it is
-when it is one (`ContMDiffMap.toContMDiffMap_toDiffeomorph`), and the identity otherwise
-(`ContMDiffMap.toDiffeomorph_of_notMem_range`). -/
+when it is one (`ContMDiffMap.toContMDiffMap_toDiffeomorph`), chosen by `Function.invFun` along
+the injective forgetful map (`Diffeomorph.toContMDiffMap_injective`); its value at any other map
+is unspecified. -/
 noncomputable def _root_.ContMDiffMap.toDiffeomorph (g : C^n⟮I, M; I, M⟯) : M ≃ₘ^n⟮I, I⟯ M :=
-  if h : g ∈ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯) then h.choose
-  else Diffeomorph.refl I M n
+  have : Nonempty (M ≃ₘ^n⟮I, I⟯ M) := ⟨Diffeomorph.refl I M n⟩
+  Function.invFun toContMDiffMap g
 
 /-- A `C^n` self-map which is a diffeomorphism is the underlying map of its reading as one. -/
 theorem _root_.ContMDiffMap.toContMDiffMap_toDiffeomorph {g : C^n⟮I, M; I, M⟯}
     (hg : g ∈ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯)) :
-    g.toDiffeomorph.toContMDiffMap = g := by
-  rw [ContMDiffMap.toDiffeomorph, dite_eq_left hg]
-  exact hg.choose_spec
-
-/-- A `C^n` self-map which is not a diffeomorphism is read as the identity. -/
-theorem _root_.ContMDiffMap.toDiffeomorph_of_notMem_range {g : C^n⟮I, M; I, M⟯}
-    (hg : g ∉ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯)) :
-    g.toDiffeomorph = Diffeomorph.refl I M n := by
-  rw [ContMDiffMap.toDiffeomorph, dite_eq_right hg]
+    g.toDiffeomorph.toContMDiffMap = g :=
+  have : Nonempty (M ≃ₘ^n⟮I, I⟯ M) := ⟨Diffeomorph.refl I M n⟩
+  Function.invFun_eq hg
 
 /-- A `C^n` self-map which is a diffeomorphism agrees pointwise with its reading as one. -/
 theorem _root_.ContMDiffMap.toDiffeomorph_apply {g : C^n⟮I, M; I, M⟯}
@@ -123,7 +117,8 @@ theorem _root_.ContMDiffMap.toDiffeomorph_apply {g : C^n⟮I, M; I, M⟯}
 /-- The underlying map of a diffeomorphism is read back as that diffeomorphism. -/
 @[simp]
 theorem toDiffeomorph_toContMDiffMap (Φ : M ≃ₘ^n⟮I, I⟯ M) : Φ.toContMDiffMap.toDiffeomorph = Φ :=
-  toContMDiffMap_injective (ContMDiffMap.toContMDiffMap_toDiffeomorph ⟨Φ, rfl⟩)
+  have : Nonempty (M ≃ₘ^n⟮I, I⟯ M) := ⟨Φ⟩
+  Function.leftInverse_invFun toContMDiffMap_injective Φ
 
 /-- The identity map is read as the identity diffeomorphism. -/
 @[simp]

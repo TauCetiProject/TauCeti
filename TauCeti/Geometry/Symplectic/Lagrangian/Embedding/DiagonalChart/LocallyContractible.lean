@@ -191,8 +191,8 @@ private theorem contractibleSpace_setOf_mem_diffeomorphStabilizer
           rw [← hθ, ContMDiffSection.toContMDiffMap_apply]
         refine Subtype.ext (Subtype.ext ?_)
         simp only [unitInterval.symm_one, Set.Icc.coe_zero, vectorBundleFiberSMul_zero_comp hproj,
-          φ.diagonalChartSymm_zero hφ₀]
-        rfl }
+          φ.diagonalChartSymm_zero hφ₀, ContinuousMap.const_apply, Subgroup.coe_one,
+          Diffeomorph.one_def] }
   exact (contractible_iff_id_nullhomotopic W).2 ⟨_, ⟨H⟩⟩
 
 /-- **Contractible neighbourhoods of the identity among form-preserving diffeomorphisms.** Let `M`

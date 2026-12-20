@@ -276,7 +276,10 @@ theorem diagonalChart_id
   by
   rw [← degreeOneEquiv_zero_toContMDiffMap, ← compOpens_imageMap_diagonal φ hφ₀, diagonalChart,
     projGraph_id φ hφ₀, ContMDiffMap.toDiffeomorph_id, symm_refl, toContMDiffMap_refl]
-  rfl
+  -- Mathlib has no `ContMDiffMap.id_comp`, so collapse `id.comp id` by extensionality.
+  have hid : (ContMDiffMap.id : C^∞⟮I, M; I, M⟯).comp ContMDiffMap.id = ContMDiffMap.id :=
+    ContMDiffMap.ext fun x ↦ by simp only [ContMDiffMap.comp_apply, ContMDiffMap.id_apply]
+  rw [hid]
 
 /-- **The Weinstein chart of the diagonal is continuous near the identity.** Let `M` be compact and
 let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of `M × M` to an open
@@ -358,8 +361,8 @@ private theorem diagonalChartSymm_spec
         φ.diagonalChartSymm S ((symmComp φ ContMDiffMap.fst S).toDiffeomorph x)) := by
   rw [diagonalChartSymm, coe_trans, Function.comp_apply, symm_apply_apply,
     ContMDiffMap.toDiffeomorph_apply hS.1.2, ContMDiffMap.toDiffeomorph_apply hS.2.2,
-    symmComp_apply φ _ hS.1.1, symmComp_apply φ _ hS.1.1]
-  rfl
+    symmComp_apply φ _ hS.1.1, symmComp_apply φ _ hS.1.1, ContMDiffMap.fst_apply,
+    ContMDiffMap.snd_apply]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- A point of `V` whose image under `φ⁻¹` is `u` is the image of `u` under `φ`. -/
@@ -422,8 +425,8 @@ theorem diagonalChartSymm_zero
       Diffeomorph.refl I M ∞ := by
   rw [← degreeOneEquiv_zero_toContMDiffMap, diagonalChartSymm,
     (φ.symmComp_zero hφ₀ ContMDiffMap.fst fun _ ↦ rfl).2,
-    (φ.symmComp_zero hφ₀ ContMDiffMap.snd fun _ ↦ rfl).2, ContMDiffMap.toDiffeomorph_id]
-  rfl
+    (φ.symmComp_zero hφ₀ ContMDiffMap.snd fun _ ↦ rfl).2, ContMDiffMap.toDiffeomorph_id, symm_refl,
+    refl_trans]
 
 /-- **The inverse of the Weinstein chart of the diagonal is continuous near the zero section.**
 Let `M` be compact and let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of

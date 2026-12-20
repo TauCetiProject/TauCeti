@@ -184,8 +184,8 @@ theorem vectorBundleFiberSMul_comp_toContMDiffMap (s : ℝ) (σ : Cₛ^n⟮IB; F
     (vectorBundleFiberSMul s).comp σ.toContMDiffMap = (s • σ).toContMDiffMap :=
   ContMDiffMap.ext fun x ↦ by
     rw [ContMDiffMap.comp_apply, ContMDiffSection.toContMDiffMap_apply,
-      ContMDiffSection.toContMDiffMap_apply, vectorBundleFiberSMul_apply]
-    rfl
+      ContMDiffSection.toContMDiffMap_apply, vectorBundleFiberSMul_apply,
+      ContMDiffSection.coe_smul, Pi.smul_apply]
 
 /-- Fibre scaling by zero carries a map lying over the identity of the base to the graph of the
 zero section. -/
