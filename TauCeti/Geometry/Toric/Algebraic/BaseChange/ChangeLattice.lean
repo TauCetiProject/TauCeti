@@ -37,8 +37,8 @@ fan, by contrast, gives a proper morphism that need not be finite; it is not of 
 
 ## Main declarations
 
-* `TauCeti.Toric.isPullback_faceAffineChartMap_coneChartMap`: the chart of a face for
-  `N'` is the inverse image of its chart for `N` in the chart of the cone for `N'`.
+* `TauCeti.Toric.isPullback_faceAffineChartMap_coneChartMap_changeLattice`: the face chart for `N'`
+  is the inverse image of the face chart for `N` in the cone chart for `N'`.
 * `TauCeti.Toric.Fan.changeLattice`: the same finite fan, for the lattice `N'`.
 * `TauCeti.Toric.Fan.changeLatticeHom`: the fan morphism induced by a change of lattice.
 * `TauCeti.Toric.Fan.affineChartι_comp_schemeMap_changeLatticeHom`: the induced map on charts.
@@ -77,7 +77,7 @@ variable (R : Type u) [CommRing R] {N N' : Type u} {V : Type*} [AddCommGroup N]
 change of the chart ring of `σ` for `N'` along the restriction from the chart ring of `σ` to that
 of `τ` for `N`. Both restrictions invert the monomial of one character, and the character for
 `N'` is the restriction of the character for `N`. -/
-theorem isPushout_coneChartRingMap_faceAffineChartRingMap
+theorem isPushout_coneChartRingMap_faceAffineChartRingMap_changeLattice
     (hσ : IsLatticeRational i σ) (hτσ : τ.IsFaceOf σ) :
     IsPushout (CommRingCat.ofHom
       (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))).toRingHom)
@@ -112,7 +112,7 @@ theorem isPushout_coneChartRingMap_faceAffineChartRingMap
     (Submonoid.powers (single m₀ (1 : R)))
 
 /-- The chart morphism of a change of lattice is finite for a lattice-rational cone. -/
-theorem isFinite_coneChartMap_of_isLatticeRational (hσ : IsLatticeRational i σ) :
+theorem isFinite_coneChartMap_changeLattice (hσ : IsLatticeRational i σ) :
     IsFinite (coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))) := by
   rw [coneChartMap_def, IsFinite.SpecMap_iff, CommRingCat.hom_ofHom,
     coneChartRingMap_toRingHom]
@@ -121,15 +121,15 @@ theorem isFinite_coneChartMap_of_isLatticeRational (hσ : IsLatticeRational i σ
 /-- For a face `τ` of a lattice-rational cone `σ`, the chart of `τ` for `N'` is the inverse
 image of the chart of `τ` for `N` under the chart morphism of `σ`: the face chart morphisms and
 the chart morphisms of a change of lattice form a cartesian square. -/
-theorem isPullback_faceAffineChartMap_coneChartMap (hσ : IsLatticeRational i σ)
-    (hτσ : τ.IsFaceOf σ) :
+theorem isPullback_faceAffineChartMap_coneChartMap_changeLattice
+    (hσ : IsLatticeRational i σ) (hτσ : τ.IsFaceOf σ) :
     IsPullback (faceAffineChartMap R hi' hτσ)
       (coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V)))
       (coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V)))
       (faceAffineChartMap R hi hτσ) := by
   rw [faceAffineChartMap_def, faceAffineChartMap_def, coneChartMap_def, coneChartMap_def]
   exact isPullback_SpecMap_of_isPushout _ _ _ _
-    (isPushout_coneChartRingMap_faceAffineChartRingMap R hi hi' hf hσ hτσ)
+    (isPushout_coneChartRingMap_faceAffineChartRingMap_changeLattice R hi hi' hf hσ hτσ)
 
 end Scheme
 
@@ -209,7 +209,7 @@ private noncomputable def changeLatticeRelativeGluingData :
         faceAffineChartMap_comp_coneChartMap R hi' Φ.lattice h h f LinearMap.id hf
           (Set.mapsTo_id (σ : Set V)) (Set.mapsTo_id (τ : Set V)) }
   equifibered := fun (τ σ : Φ.cones) g ↦
-    isPullback_faceAffineChartMap_coneChartMap R Φ.lattice hi' hf
+    isPullback_faceAffineChartMap_coneChartMap_changeLattice R Φ.lattice hi' hf
       (Φ.isToricCone σ.property).rational (Φ.isFaceOf_of_le σ.property τ.property (leOfHom g))
 
 private theorem schemeMap_changeLatticeHom_eq_toBase :
@@ -237,7 +237,7 @@ instance isFinite_schemeMap_changeLatticeHom :
   exact Scheme.OpenCover.of_forall_isPullback (Φ.affineChartOpenCover R) @IsFinite
     fun (σ : Φ.cones) ↦ ⟨_, _, _,
       (Φ.isPullback_affineChartι_schemeMap_changeLatticeHom hi' hf R ⟨σ, σ.property⟩).flip,
-      isFinite_coneChartMap_of_isLatticeRational R Φ.lattice hi' hf
+      isFinite_coneChartMap_changeLattice R Φ.lattice hi' hf
         (Φ.isToricCone σ.property).rational⟩
 
 end Fan

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Separated gluing along a common open
@@ -52,9 +53,7 @@ theorem IsSeparated.pushout_desc_iff [IsSeparated f] [IsSeparated g] :
     IsSeparated (pushout.desc f g h) ↔ IsClosedImmersion (pullback.lift i j h) := by
   let p := pushout.desc f g h
   have sq := Scheme.isPullback_pushout_of_isOpenImmersion i j
-  have he : sq.isoPullback.hom = pullback.lift i j sq.w := by
-    apply pullback.hom_ext <;> simp
-  have : IsIso (pullback.lift i j sq.w) := he ▸ inferInstanceAs (IsIso sq.isoPullback.hom)
+  have := sq.isIso_pullbackLift
   have hclosed := IsClosedImmersion.pullbackLift_iff_mapDesc p
     (pushout.inl_desc f g h) (pushout.inr_desc f g h) sq.w h
   constructor

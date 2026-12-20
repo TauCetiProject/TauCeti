@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
 /-!
 # Maps factoring through a lift into a pullback
@@ -31,5 +31,14 @@ theorem comp_eq_of_comp_eq_pullback_lift {P W Y₁ Y₂ Z : C} {f₁ : Y₁ ⟶ 
     l ≫ u = b₁ ∧ l ≫ v = b₂ :=
   ⟨by rw [← hu, ← Category.assoc, h, pullback.lift_fst],
     by rw [← hv, ← Category.assoc, h, pullback.lift_snd]⟩
+
+/-- The comparison from a pullback square to the chosen pullback is an isomorphism. -/
+theorem _root_.CategoryTheory.IsPullback.isIso_pullbackLift {P X Y Z : C}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} [HasPullback f g]
+    (h : IsPullback fst snd f g) : IsIso (pullback.lift fst snd h.w) := by
+  have hh : h.isoPullback.hom = pullback.lift fst snd h.w := by
+    apply pullback.hom_ext <;> simp
+  rw [← hh]
+  infer_instance
 
 end CategoryTheory.Limits

@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Finiteness
 
 /-!
@@ -549,8 +550,6 @@ theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRin
       (by
         rintro _ ⟨z, rfl⟩
         exact ⟨f z, by rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply]⟩))
-  have he : hpb.isoPullback.hom = pullback.lift f g hw := by
-    apply pullback.hom_ext <;> simp
-  exact he ▸ inferInstanceAs (IsIso hpb.isoPullback.hom)
+  exact hpb.isIso_pullbackLift
 
 end TauCeti.Toric.Fan
