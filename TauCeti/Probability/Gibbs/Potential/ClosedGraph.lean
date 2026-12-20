@@ -20,18 +20,22 @@ If Gibbs measures `μ_n` of `Φ_n` converge locally to `μ`, then `μ` is Gibbs 
 Theorem (4.23)(c)). No standard Borel hypothesis on the spin space is needed.
 
 In a finite volume `Λ` the Hamiltonians differ by at most `δ_n = ∑_{i ∈ Λ} ‖Φ_n - Φ‖_i`
-(`TauCeti.Potential.IsAbsSummable.abs_hamiltonian_sub_le`), so the Gibbs kernels differ by at most
+(`TauCeti.Potential.IsAbsSummable.abs_hamiltonian_sub_le` in `TauCeti.Probability.Gibbs.Potential`),
+so the Gibbs kernels differ by at most
 `e^{2 δ_n} - 1` on every event (`TauCeti.Potential.abs_toReal_gibbsDistributionWith_sub_le`). The
 measures `μ_n` are therefore asymptotically invariant under the kernels of `Φ`, and the local limit
 theorem for such measures (`TauCeti.Specification.isGibbs_of_tendsto_toReal_bind_sub`) applies.
 
-## Main results
+## Main result
 
-* `TauCeti.Potential.IsAbsSummable.abs_hamiltonian_sub_le`: the Hamiltonians in `Λ` of two
-  absolutely summable potentials with bounded energies differ by at most
-  `∑_{i ∈ Λ} ∑_{B ∋ i} sup_ω |Φ_B(ω) - Ψ_B(ω)|`.
 * `TauCeti.Potential.mem_gibbsSet_of_tendsto`: the closed graph theorem, along any nontrivial
   filter.
+
+## Related formalization
+
+M. Cipollina's [GibbsMeasure at 5700da9](https://github.com/or4nge19/GibbsMeasure/blob/5700da9/GibbsMeasure/Potential/Space.lean)
+formalizes Georgii's Theorem (4.23)(c) as `BSpace.isClosed_graph_GP`. It is a statement
+reference only. The proof here uses Tau Ceti's local limit theorem on the full shift.
 
 ## References
 
@@ -46,38 +50,6 @@ open Filter MeasureTheory Set Topology
 namespace TauCeti.Potential
 
 variable {I E : Type*}
-
-/-- **Hamiltonians of nearby potentials.** For absolutely summable potentials `Φ` and `Ψ` with
-bounded energies, the Hamiltonians in a finite volume `Λ` differ by at most
-`∑_{i ∈ Λ} ∑_{B ∋ i} sup_ω |Φ_B(ω) - Ψ_B(ω)|`. -/
-theorem IsAbsSummable.abs_hamiltonian_sub_le {Φ Ψ : Potential I E} (hΦ : Φ.IsAbsSummable)
-    (hΨ : Ψ.IsAbsSummable) (hbΦ : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|))
-    (hbΨ : ∀ B, BddAbove (range fun ω ↦ |Ψ B ω|)) (Λ : Finset I) (ω : I → E) :
-    |Φ.hamiltonian Λ ω - Ψ.hamiltonian Λ ω| ≤
-      ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, ⨆ x, |Φ B x - Ψ B x| := by
-  -- the energies `Φ_B - Ψ_B` form a potential `D`, absolutely summable with bounded energies
-  let D : Potential I E :=
-    ⟨fun B x ↦ Φ B x - Ψ B x, fun B x y h ↦ by beta_reduce; rw [Φ.dependsOn B h, Ψ.dependsOn B h],
-      by funext x; simp [apply_empty]⟩
-  have hD (B : Finset I) (x : I → E) : D B x = Φ B x - Ψ B x :=
-    congrFun (congrFun (coe_mk _ _ _) B) x
-  have hDle (B : Finset I) (x : I → E) : |D B x| ≤ Φ.supNorm B + Ψ.supNorm B := by
-    rw [hD]
-    exact (abs_sub _ _).trans (add_le_add (Φ.abs_apply_le_supNorm (hbΦ B) x)
-      (Ψ.abs_apply_le_supNorm (hbΨ B) x))
-  have hDb (B : Finset I) : BddAbove (range fun x ↦ |D B x|) :=
-    ⟨_, forall_mem_range.2 (hDle B)⟩
-  have hDs : D.IsAbsSummable := D.isAbsSummable_iff.2 fun i ↦ Summable.of_nonneg_of_le
-    (fun B ↦ D.supNorm_nonneg _)
-    (fun B ↦ D.supNorm_le (add_nonneg (Φ.supNorm_nonneg _) (Ψ.supNorm_nonneg _)) (hDle B))
-    ((Φ.isAbsSummable_iff.1 hΦ i).add (Ψ.isAbsSummable_iff.1 hΨ i))
-  have hH : D.hamiltonian Λ ω = Φ.hamiltonian Λ ω - Ψ.hamiltonian Λ ω := by
-    rw [D.hamiltonian_def]
-    simp only [hD]
-    exact ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hbΦ B) ω).sub
-      (hΨ.hasSum_hamiltonian Λ (fun B _ ↦ hbΨ B) ω)).tsum_eq
-  rw [← hH]
-  simpa only [supNorm_def, hD] using hDs.abs_hamiltonian_le hDb Λ ω
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ I] [Countable I] [DecidableEq I]
   [TopologicalSpace E] [MeasurableSpace E]
