@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Splitting
 
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Finite
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Quotient.Prod
 
@@ -25,6 +26,10 @@ identifies L/M with (Eₑ/M₀) × ℤ and M/ℤδ with M₀. Unimodularity desc
 * `Splitting.isUnimodular_restrict_orthogonal` gives unimodularity of Eₑ when L is unimodular.
 * `TauCeti.IntegralLattice.SquareZeroCycle.Splitting.saturationIndex_eq_relIndex`: `s` equals the
   relative index of `M ∩ Eₑ` in its saturation inside `Eₑ`.
+* `Splitting.compCoeff` and `Splitting.comp_eq_projOrthogonal_add` decompose each component
+  into its orthogonal projection and a multiple of the null class.
+* `Splitting.integralNorm_projOrthogonal_comp` computes the projected norms for the cyclic shift.
+
 ## References
 
 * E. Looijenga, *Rational surfaces with an anti-canonical cycle*, Ann. of Math. 114 (1981).
@@ -430,6 +435,23 @@ theorem integralNorm_projOrthogonal_comp (hn : 2 ≤ n) (i : ZMod n) :
   have h1 : i ≠ i + 1 := fun h ↦ one_ne_zero (α := ZMod n) (by linear_combination -h)
   have h2 : i ≠ i - 1 := fun h ↦ one_ne_zero (α := ZMod n) (by linear_combination h)
   simp [h1, h2]
+
+/-- The component span inside the orthogonal complement is negative definite. -/
+theorem isNegDef_restrict_map_spanInfOrthogonal :
+    (L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)).IsNegDef :=
+  S.spanInfOrthogonalIsometry.isNegDef_iff.mp C.isNegDef_cycleQuotientLattice
+
+/-- Every vector of norm zero in the projected component span is zero. -/
+theorem eq_zero_of_mem_map_spanInfOrthogonal_of_integralForm_self_eq_zero {u : L}
+    (hu_mem : u ∈ S.spanInfOrthogonal.map S.orthogonal.subtype)
+    (huu : L.integralForm u u = 0) : u = 0 := by
+  let y : S.spanInfOrthogonal.map S.orthogonal.subtype := ⟨u, hu_mem⟩
+  let M := L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)
+  let q := L.restrictCarrierEquiv _ y
+  have hpair : M.integralForm q q = 0 := (integralForm_restrictCarrierEquiv _ _ y y).trans huu
+  have hq : q = 0 := S.isNegDef_restrict_map_spanInfOrthogonal.posDef_neg_integralNorm.anisotropic
+    q (by simpa [integralNorm_apply] using congrArg Neg.neg hpair)
+  exact congrArg Subtype.val ((L.restrictCarrierEquiv _).map_eq_zero_iff.mp hq)
 
 end Splitting
 

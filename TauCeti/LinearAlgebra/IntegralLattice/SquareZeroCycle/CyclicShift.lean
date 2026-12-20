@@ -124,10 +124,7 @@ private theorem integralForm_comp_sumBar {m k : ℕ}
     ring
   rw [sumBar, map_sum, Finset.sum_congr rfl fun t _ ↦ hstep t, Finset.sum_range_sub]
   have hcast_eq (a b : ℕ) (ha : a < n) (hb : b < n) : ((a : ZMod n) = (b : ZMod n)) ↔ a = b :=
-    ⟨fun h ↦ by
-      have hv := congrArg ZMod.val h
-      rwa [ZMod.val_natCast_of_lt ha, ZMod.val_natCast_of_lt hb] at hv,
-    fun h ↦ by rw [h]⟩
+    by rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb]
   simp only [f, hcast_eq k m hk' (by omega), hcast_eq k (m + 1) hk' hm,
     hcast_eq 0 m (by omega) (by omega), hcast_eq 0 (m + 1) (by omega) hm,
     show 0 ≠ m + 1 by omega, ↓reduceIte, sub_zero, eq_comm (a := 0)]
@@ -187,14 +184,12 @@ private theorem cyclicShiftPrefix_sumBar (hn : 2 ≤ n) :
       rw [ite_eq_right hm0]
       by_cases hkm : k = m
       · subst hkm
-        rw [ite_eq_left rfl, ih' (k + 1) (by omega) hm_hi,
-          ite_eq_right (by omega : ¬ (k + 1 < k)), ite_eq_right (by omega : ¬ (k + 1 = k)),
-          ite_eq_left (by omega : k < k + 1)]
+        rw [ite_eq_left rfl, ih' (k + 1) (by omega) hm_hi]
+        split_ifs <;> first | rfl | omega
       · by_cases hkm1 : k = m + 1
         · subst hkm1
-          rw [ite_eq_right hkm, ite_eq_left rfl, ih' m (by omega) (by omega),
-            ite_eq_right (by omega : ¬ (m < m)), ite_eq_left rfl,
-            ite_eq_right (by omega : ¬ (m + 1 < m + 1)), ite_eq_left rfl]
+          rw [ite_eq_right hkm, ite_eq_left rfl, ih' m (by omega) (by omega)]
+          split_ifs <;> first | rfl | omega
         · rw [ite_eq_right hkm, ite_eq_right hkm1, ih' k hk_lo hk_hi]
           split_ifs <;> first | rfl | omega
 
@@ -213,10 +208,9 @@ private theorem cyclicShiftPrefix_fix (hn : 2 ≤ n) (m : ℕ) :
       fun κ hκ ↦ by simp [cyclicShiftPrefix_succ, Isometry.mul_def,
         S.compReflection_carrierEquiv_of_mem_cycleOrthogonal hn m hκ, hK κ hκ],
       fun x ↦ ?_⟩
-    rw [cyclicShiftPrefix_succ, Isometry.carrierEquiv_mul_apply]
-    set y := (S.compReflection hn m).carrierEquiv x
-    rw [← sub_add_sub_cancel _ y x]
-    exact add_mem (hM y) (S.compReflection_sub_mem_map_spanInfOrthogonal hn m x)
+    rw [cyclicShiftPrefix_succ]
+    exact Isometry.carrierEquiv_mul_sub_mem hM
+      (S.compReflection_sub_mem_map_spanInfOrthogonal hn m) x
 
 /-- The cyclic shift isometry `σ` attached to a splitting `S`, sending `Dbar_i` to `Dbar_{i+1}` and
 fixing `e`, `δ`, and `K = M^⊥`. -/
@@ -266,8 +260,7 @@ private theorem cyclicShift_sumBar (hn : 2 ≤ n) {k : ℕ} (hk : k ≤ n) :
     · rw [S.cyclicShiftPrefix_sumBar hn (n - 1) (by omega) (by omega) k (by omega) (by omega)]
       by_cases hlast : k = n - 1
       · subst hlast
-        rw [ite_eq_right (by omega : ¬ (n - 1 < n - 1)), ite_eq_left rfl,
-          show n - 1 + 1 = n by omega, S.sumBar_n, zero_sub]
+        simp [show n - 1 + 1 = n by omega, S.sumBar_n]
       · rw [ite_eq_left (by omega : k < n - 1)]
 
 /-- The cyclic shift sends each projected component `Dbar_i` to `Dbar_{i+1}`. -/
@@ -296,30 +289,7 @@ private theorem cyclicShift_pow_projOrthogonal (m : ℕ) (i : ZMod n) :
 
 private theorem cyclicShift_pow_sub_mem (m : ℕ) (x : L) :
     (S.cyclicShift ^ m).carrierEquiv x - x ∈ S.spanInfOrthogonal.map S.orthogonal.subtype := by
-  induction m generalizing x with
-  | zero => simp [Isometry.one_def]
-  | succ m ih =>
-    rw [pow_succ, Isometry.carrierEquiv_mul_apply]
-    set y := S.cyclicShift.carrierEquiv x
-    rw [← sub_add_sub_cancel _ y x]
-    exact add_mem (ih y) (S.cyclicShift_sub_mem_map_spanInfOrthogonal x)
-
-/-- Every vector of norm zero in the projected component span is zero. -/
-theorem eq_zero_of_mem_map_spanInfOrthogonal_of_integralForm_self_eq_zero {u : L}
-    (hu_mem : u ∈ S.spanInfOrthogonal.map S.orthogonal.subtype)
-    (huu : L.integralForm u u = 0) : u = 0 := by
-  by_contra hne
-  let y : S.spanInfOrthogonal.map S.orthogonal.subtype := ⟨u, hu_mem⟩
-  let M := L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)
-  let q := L.restrictCarrierEquiv _ y
-  have hq : q.val ≠ 0 := fun h ↦ hne <| congrArg Subtype.val
-    ((L.restrictCarrierEquiv _).map_eq_zero_iff.mp (Subtype.ext h))
-  have hneg : M.IsNegDef := S.spanInfOrthogonalIsometry.isNegDef_iff.mp
-    C.isNegDef_cycleQuotientLattice
-  have hlt := M.isNegDef_iff.mp hneg q.val hq
-  have hpair : M.integralForm q q = 0 := (integralForm_restrictCarrierEquiv _ _ y y).trans huu
-  rw [← M.integralForm_cast, hpair, Int.cast_zero] at hlt
-  exact lt_irrefl _ hlt
+  exact Isometry.carrierEquiv_pow_sub_mem S.cyclicShift_sub_mem_map_spanInfOrthogonal m x
 
 /-- The cyclic shift isometry has order dividing `n`: `S.cyclicShift ^ n = 1`. -/
 @[simp]
@@ -356,6 +326,7 @@ theorem cyclicShift_pow_eq_one : S.cyclicShift ^ n = 1 := by
 noncomputable def cyclicShiftHom : Multiplicative (ZMod n) →* Isometry L L :=
   (TauCeti.zmodMonoidHomEquiv n _).symm ⟨S.cyclicShift, S.cyclicShift_pow_eq_one⟩
 
+/-- The shift by `k` is the `k.val`-th power of the cyclic shift. -/
 theorem cyclicShiftHom_ofAdd (k : ZMod n) :
     S.cyclicShiftHom (.ofAdd k) = S.cyclicShift ^ k.val := by
   rw [cyclicShiftHom, TauCeti.zmodMonoidHomEquiv_symm_apply]

@@ -88,6 +88,7 @@ noncomputable def doubleHyperbolicPlaneCycleSplitting :
   unfold doubleHyperbolicPlaneCycleSplitting
   rfl
 
+/-- The splitting coefficient of component zero in the double hyperbolic plane is zero. -/
 @[simp]
 theorem doubleHyperbolicPlaneCycleSplitting_compCoeff_zero :
     doubleHyperbolicPlaneCycleSplitting.compCoeff 0 = 0 := by

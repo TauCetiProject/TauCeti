@@ -123,12 +123,20 @@ theorem carrierEquiv_mul_apply (f g : Isometry L L) (x : L) :
     (f * g).carrierEquiv x = f.carrierEquiv (g.carrierEquiv x) := by
   rw [mul_def, carrierEquiv_trans, LinearEquiv.trans_apply]
 
-/-- Every natural power of a self-isometry fixes its fixed points. -/
-theorem carrierEquiv_pow_apply_of_fixed {f : Isometry L L} {x : L}
-    (hx : f.carrierEquiv x = x) (m : ℕ) : (f ^ m).carrierEquiv x = x := by
-  induction m with
+/-- Products preserve the property of moving every vector by an element of `P`. -/
+theorem carrierEquiv_mul_sub_mem {P : Submodule ℤ L} {f g : Isometry L L}
+    (hf : ∀ x, f.carrierEquiv x - x ∈ P) (hg : ∀ x, g.carrierEquiv x - x ∈ P) (x : L) :
+    (f * g).carrierEquiv x - x ∈ P := by
+  rw [carrierEquiv_mul_apply, ← sub_add_sub_cancel _ (g.carrierEquiv x) x]
+  exact P.add_mem (hf _) (hg x)
+
+/-- Powers preserve the property of moving every vector by an element of `P`. -/
+theorem carrierEquiv_pow_sub_mem {P : Submodule ℤ L} {f : Isometry L L}
+    (hf : ∀ x, f.carrierEquiv x - x ∈ P) (m : ℕ) (x : L) :
+    (f ^ m).carrierEquiv x - x ∈ P := by
+  induction m generalizing x with
   | zero => simp [one_def]
-  | succ m ih => rw [pow_succ', carrierEquiv_mul_apply, ih, hx]
+  | succ m ih => rw [pow_succ]; exact carrierEquiv_mul_sub_mem ih hf x
 
 theorem inv_def (f : Isometry L L) : f⁻¹ = f.symm := (rfl)
 
@@ -164,6 +172,13 @@ def carrierEquivHom (L : IntegralLattice V) : Isometry L L →* (L ≃ₗ[ℤ] L
 
 @[simp]
 theorem carrierEquivHom_apply (e : Isometry L L) : carrierEquivHom L e = e.carrierEquiv := (rfl)
+
+/-- Every natural power of a self-isometry fixes its fixed points. -/
+theorem carrierEquiv_pow_apply_of_fixed {f : Isometry L L} {x : L}
+    (hx : f.carrierEquiv x = x) (m : ℕ) : (f ^ m).carrierEquiv x = x := by
+  rw [← carrierEquivHom_apply, map_pow, pow_apply_eq_iterate, carrierEquivHom_apply,
+    Function.iterate_fixed hx]
+
 
 /-- A self-isometry is determined by its restriction to the carrier. -/
 theorem carrierEquivHom_injective (L : IntegralLattice V) :
