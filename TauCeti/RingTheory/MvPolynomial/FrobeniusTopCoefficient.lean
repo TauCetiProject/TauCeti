@@ -16,6 +16,7 @@ import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Data.Finsupp.DivMod
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -77,10 +78,6 @@ variable {R : Type*} [CommRing R] [Fact p.Prime] [CharP R p]
 private noncomputable abbrev top (σ : Type*) [Fintype σ] (p r : ℕ) : σ →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun _ ↦ p ^ r - 1
 
-private theorem top_lt (i : σ) : top σ p r i < p ^ r := by
-  rw [Finsupp.coe_equivFunOnFinite_symm]
-  exact Nat.sub_lt (pow_pos (Fact.out : p.Prime).pos r) one_pos
-
 variable [DecidableEq σ]
 
 /-- The formula for the top monomial implies it for every polynomial. -/
@@ -109,7 +106,8 @@ private theorem coeff_linearSubst_of_monomial {g : Matrix σ σ R}
     · obtain ⟨i, hi⟩ : ∃ i, p ^ r - 1 < a i := by
         simpa [Finsupp.le_def] using hb
       refine mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp
-        (linearSubst_mem_ideal_span_range_X_pow p r g ?_) _ (top_lt p r)
+        (linearSubst_mem_ideal_span_range_X_pow p r g ?_) _
+        (Finsupp.equivFunOnFinite_symm_sub_one_lt (pow_ne_zero r (Fact.out : p.Prime).ne_zero))
       have hle : Finsupp.single i (p ^ r) ≤ a := Finsupp.single_le_iff.mpr (by omega)
       rw [← tsub_add_cancel_of_le hle, ← mul_one (1 : R), ← monomial_mul_monomial,
         ← X_pow_eq_monomial]
@@ -181,11 +179,8 @@ theorem coeff_pow_sub_one_linearSubst_eq_det_pow_mul (g : Matrix σ σ R) (P : M
     simp only [coeff_monomial, ↓reduceIte, mul_one, map_pow, RingHom.map_det,
       RingHom.mapMatrix_apply]
   let := ZMod.algebra R p
-  let f : A →+* R := (aeval fun i : σ × σ ↦ g i.1 i.2 : A →ₐ[ZMod p] R)
-  have hg : M.map f = g := by
-    ext i j
-    simp only [f, M, Matrix.map_apply, mvPolynomialX_apply, RingHom.coe_coe]
-    exact aeval_X _ _
+  let f : A →+* R := eval₂Hom (algebraMap (ZMod p) R) fun i : σ × σ ↦ g i.1 i.2
+  have hg : M.map f = g := mvPolynomialX_map_eval₂ _ g
   rw [← hg, coeff_linearSubst_map, hM, map_pow, RingHom.map_det, RingHom.mapMatrix_apply]
 
 end MvPolynomial
