@@ -116,20 +116,6 @@ theorem pathProduct_reverse (p : AdmissiblePLPath x y) :
     D.pathProduct p.reverse = (D.pathProduct p)⁻¹ :=
   D.toFiniteWallDiagram.pathProduct_reverse p
 
-/-- Subdividing an admissible path does not change its product. -/
-theorem pathProduct_eq_of_isSubdivision {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
-    D.pathProduct q = D.pathProduct p :=
-  D.toFiniteWallDiagram.pathProduct_eq_of_isSubdivision hpq
-
-/-- Sufficiently small changes to the vertices preserve the finite KS product if the new
-vertex list is also admissible. -/
-theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y) :
-    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
-      (q : AdmissiblePLPath x' y'),
-      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
-        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p :=
-  D.toFiniteWallDiagram.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
-
 variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
   {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
 

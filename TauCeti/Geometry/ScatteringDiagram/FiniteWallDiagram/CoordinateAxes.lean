@@ -101,7 +101,7 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     apply (coordinateAxesComplex h).eq_of_mem_crossings e hs
     have heq : s = 1 / 2 := by
       apply AffineMap.lineMap_injective ℝ hne
-      change axisRow j (AffineMap.lineMap x.val y.val s) = 0 at hzs
+      rw [Set.mem_ofPred_eq] at hzs
       simpa only [AffineMap.lineMap_apply_module', map_add, map_sub, map_smul, smul_eq_mul]
         using hzs.trans hz.symm
     rwa [heq]
@@ -112,9 +112,10 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     coordinateAxes_label, coordinateAxesWallAxis_eq_of_subset h hPsub, ContinuousLinearMap.coe_coe]
 
 /-- The counterclockwise square loop around the origin has path product `a⁻¹ * b⁻¹ * a * b`. -/
-@[simp] theorem pathProduct_coordinateAxes_squareLoop {H : Type*} [Group H] (a b : H) :
+@[simp] theorem pathProduct_coordinateAxes_coordinateAxesSquareLoop
+    {H : Type*} [Group H] (a b : H) :
     (coordinateAxes h a b).pathProduct (coordinateAxesSquareLoop h) = a⁻¹ * b⁻¹ * a * b := by
-  simp only [coordinateAxesSquareLoop, pathProduct_cons]
+  rw [coordinateAxesSquareLoop_eq, pathProduct_cons, pathProduct_cons, pathProduct_cons]
   rw [pathProduct_midpoint h a b true _
       (by norm_num [offAxisPoint_val]) (by norm_num [offAxisPoint_val]),
     pathProduct_midpoint h a b false _
@@ -177,7 +178,7 @@ commute. -/
       coordinateAxes_pathProduct_of_commute h hab q]⟩
   have hloop :=
     (coordinateAxes h a b).isConsistent_iff_pathProduct_eq_one.mp hc _ (coordinateAxesSquareLoop h)
-  rw [pathProduct_coordinateAxes_squareLoop] at hloop
+  rw [pathProduct_coordinateAxes_coordinateAxesSquareLoop] at hloop
   apply Commute.inv_inv_iff.mp
   apply commutatorElement_eq_one_iff_commute.mp
   simpa only [commutatorElement_def, inv_inv] using hloop

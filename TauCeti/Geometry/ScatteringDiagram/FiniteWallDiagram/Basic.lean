@@ -210,15 +210,19 @@ theorem pathProduct_ofNormals (n : C.walls → V →ₗ[ℝ] ℝ) (hn) (l : C.wa
   choose r hr he using fun P => (ofNormals n hn l).exists_pos_normal_eq_smul P
     (FinitePolyhedralComplex.ne_zero_of_ker_eq_wall_direction (P := P) (hn P)) rfl
   rw [pathProduct_def, funext he, p.crossingWord_smul n r hr]
-  rfl
+  rw [ofNormals_label]
 
+/-- Constant paths have trivial product. -/
 @[simp] theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
   simp [pathProduct_def]
+/-- Appending a segment multiplies on the left by its product. -/
 @[simp] theorem pathProduct_cons (p : AdmissiblePLPath x y) (e : y ⟶ z) :
     D.pathProduct (p.cons e) = D.pathProduct e.toPath * D.pathProduct p := by
   simp [pathProduct_def, Quiver.Hom.toPath]
+/-- Concatenation multiplies path products with the later path on the left. -/
 @[simp] theorem pathProduct_comp (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     D.pathProduct (p.comp q) = D.pathProduct q * D.pathProduct p := by simp [pathProduct_def]
+/-- Reversing a path inverts its product. -/
 @[simp] theorem pathProduct_reverse (p : AdmissiblePLPath x y) :
     D.pathProduct p.reverse = (D.pathProduct p)⁻¹ := by
   simp [pathProduct_def, p.crossingWord_reverse D.normal fun P => (D.ker_normal P).le]
@@ -291,9 +295,9 @@ theorem pathProduct_eq_wallPathProduct
 @[simp] theorem pathProduct_image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V']
     [NormedSpace ℝ V'] {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'}
     (e : Toric.IntegralAffineEquiv h h') (p : AdmissiblePLPath x y) :
-    (D.image e).pathProduct ((C.pathImage e).mapPath p) = D.pathProduct p := by
+    (D.image e).pathProduct ((C.imagePrefunctor e).mapPath p) = D.pathProduct p := by
   unfold image
-  rw [pathProduct_ofNormals, C.crossingWord_pathImage e p D.normal
+  rw [pathProduct_ofNormals, C.crossingWord_mapPath_imagePrefunctor e p D.normal
     (fun Q => (D.normal ((C.wallImageEquiv e).symm Q)).comp e.toAffineEquiv.linear.symm.toLinearMap)
     (fun P => by ext v; simp), pathProduct_def]
   exact FreeGroup.lift_unique

@@ -178,28 +178,54 @@ theorem admissibleSegment_coordinateAxesComplex_of_mul_pos
     (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
   rw [singularSupport_coordinateAxesComplex, disjoint_singleton_right, segment_eq_image_lineMap]
   rintro ⟨t, ht, h0⟩; exact axisRow_lineMap_ne_zero hxy ht (by rw [h0, map_zero])
+
+/-- The top edge of the counterclockwise square. -/
+def coordinateAxesSquareTop :
+    offAxisPoint h (1, 1) one_ne_zero one_ne_zero ⟶
+      offAxisPoint h (-1, 1) (by norm_num) one_ne_zero :=
+  ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := true)
+    (by norm_num [offAxisPoint])⟩
+
+/-- The left edge of the counterclockwise square. -/
+def coordinateAxesSquareLeft :
+    offAxisPoint h (-1, 1) (by norm_num) one_ne_zero ⟶
+      offAxisPoint h (-1, -1) (by norm_num) (by norm_num) :=
+  ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := false)
+    (by norm_num [offAxisPoint])⟩
+
+/-- The bottom edge of the counterclockwise square. -/
+def coordinateAxesSquareBottom :
+    offAxisPoint h (-1, -1) (by norm_num) (by norm_num) ⟶
+      offAxisPoint h (1, -1) one_ne_zero (by norm_num) :=
+  ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := true)
+    (by norm_num [offAxisPoint])⟩
+
+/-- The right edge of the counterclockwise square. -/
+def coordinateAxesSquareRight :
+    offAxisPoint h (1, -1) one_ne_zero (by norm_num) ⟶
+      offAxisPoint h (1, 1) one_ne_zero one_ne_zero :=
+  ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := false)
+    (by norm_num [offAxisPoint])⟩
+
 /-- The counterclockwise square loop `(1, 1) → (-1, 1) → (-1, -1) → (1, -1) → (1, 1)`. -/
-@[expose] def coordinateAxesSquareLoop :
+def coordinateAxesSquareLoop :
     AdmissiblePLPath (offAxisPoint h (1, 1) one_ne_zero one_ne_zero)
       (offAxisPoint h (1, 1) one_ne_zero one_ne_zero) :=
-  (((Quiver.Hom.toPath (⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := true)
-      (by norm_num [offAxisPoint])⟩ :
-      offAxisPoint h (1, 1) one_ne_zero one_ne_zero ⟶
-        offAxisPoint h (-1, 1) (by norm_num) one_ne_zero)).cons
-    (⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := false)
-      (by norm_num [offAxisPoint])⟩ :
-      _ ⟶ offAxisPoint h (-1, -1) (by norm_num) (by norm_num))).cons
-    (⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := true)
-      (by norm_num [offAxisPoint])⟩ :
-      _ ⟶ offAxisPoint h (1, -1) one_ne_zero (by norm_num))).cons
-    (⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := false)
-      (by norm_num [offAxisPoint])⟩ :
-      _ ⟶ offAxisPoint h (1, 1) one_ne_zero one_ne_zero)
+  (((coordinateAxesSquareTop h).toPath.cons (coordinateAxesSquareLeft h)).cons
+    (coordinateAxesSquareBottom h)).cons (coordinateAxesSquareRight h)
+
+/-- The four edges of the square in traversal order. -/
+theorem coordinateAxesSquareLoop_eq :
+    coordinateAxesSquareLoop h =
+      (((coordinateAxesSquareTop h).toPath.cons (coordinateAxesSquareLeft h)).cons
+        (coordinateAxesSquareBottom h)).cons (coordinateAxesSquareRight h) := (rfl)
+
 @[simp] theorem coordinateAxesSquareLoop_vertices :
     (coordinateAxesSquareLoop h).vertices.map WallComplement.val =
       [(1, 1), (-1, 1), (-1, -1), (1, -1), (1, 1)] := by
-  simp [coordinateAxesSquareLoop, offAxisPoint, Quiver.Path.vertices_cons,
-    Quiver.Path.vertices_toPath]
+  rw [coordinateAxesSquareLoop_eq, Quiver.Path.vertices_cons, Quiver.Path.vertices_cons,
+    Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath]
+  rfl
 @[simp] theorem offAxisPoint_val (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :
     (offAxisPoint h v h₁ h₂).val = v := (rfl)
 

@@ -60,6 +60,7 @@ theorem equivalent_iff (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H) 
         p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
           D.pathProduct p = E.pathProduct q := Iff.rfl
 
+/-- Every finite wall diagram is equivalent to itself. -/
 @[refl] theorem Equivalent.refl (D : FiniteWallDiagram C H) : D.Equivalent D :=
   fun {_ _ _ _} p q hpq => D.pathProduct_eq_of_vertices_eq p q hpq
 
@@ -74,6 +75,7 @@ theorem Equivalent.pathProduct_eq (hDE : D.Equivalent E)
     D.pathProduct p = E.pathProduct q :=
   hDE p q hpq
 
+/-- Equivalence of finite wall diagrams is symmetric. -/
 @[symm] theorem Equivalent.symm (hDE : D.Equivalent E) : E.Equivalent D :=
   fun {_ _ _ _} p q hpq => (hDE.pathProduct_eq q p hpq.symm).symm
 
@@ -205,26 +207,30 @@ variable {N N' V V' H : Type*} [AddCommGroup N] [AddCommGroup N']
   {C C' : FinitePolyhedralComplex h} [Group H]
 
 /-- Pulling a path back from the image complex computes the transported path product. -/
-@[simp] theorem pathProduct_pathPreimage (D : FiniteWallDiagram C H)
+@[simp] theorem pathProduct_mapPath_imageSymmPrefunctor (D : FiniteWallDiagram C H)
     (e : Toric.IntegralAffineEquiv h h')
     {x' y' : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))}
     (q : AdmissiblePLPath x' y') :
-    D.pathProduct ((C.pathPreimage e).mapPath q) = (D.image e).pathProduct q := by
-  rw [← D.pathProduct_image e ((C.pathPreimage e).mapPath q)]
+    D.pathProduct ((C.imageSymmPrefunctor e).mapPath q) = (D.image e).pathProduct q := by
+  rw [← D.pathProduct_image e ((C.imageSymmPrefunctor e).mapPath q)]
   refine (D.image e).pathProduct_eq_of_vertices_eq _ _ ?_
-  rw [C.vertices_pathImage, C.vertices_pathPreimage, List.map_map]; simp [Function.comp_def]
+  rw [C.vertices_mapPath_imagePrefunctor, C.vertices_mapPath_imageSymmPrefunctor, List.map_map]
+  simp [Function.comp_def]
 /-- Integral affine transport preserves equivalence. -/
 theorem Equivalent.image {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H}
     (hDE : D.Equivalent E) (e : Toric.IntegralAffineEquiv h h') :
     (D.image e).Equivalent (E.image e) := fun _ _ _ _ p q hpq => by
-  rw [← D.pathProduct_pathPreimage e p, ← E.pathProduct_pathPreimage e q]
-  exact hDE.pathProduct_eq _ _ (by rw [C.vertices_pathPreimage, C'.vertices_pathPreimage, hpq])
+  rw [← D.pathProduct_mapPath_imageSymmPrefunctor e p,
+    ← E.pathProduct_mapPath_imageSymmPrefunctor e q]
+  exact hDE.pathProduct_eq _ _ (by
+    rw [C.vertices_mapPath_imageSymmPrefunctor, C'.vertices_mapPath_imageSymmPrefunctor, hpq])
 /-- Integral affine transport preserves and reflects equivalence. -/
 @[simp] theorem equivalent_image_iff (D : FiniteWallDiagram C H) (E : FiniteWallDiagram C' H)
     (e : Toric.IntegralAffineEquiv h h') : (D.image e).Equivalent (E.image e) ↔ D.Equivalent E :=
   ⟨fun hDE _ _ _ _ p q hpq => by
     rw [← D.pathProduct_image e p, ← E.pathProduct_image e q]
-    exact hDE.pathProduct_eq _ _ (by rw [C.vertices_pathImage, C'.vertices_pathImage, hpq]),
+    exact hDE.pathProduct_eq _ _ (by
+      rw [C.vertices_mapPath_imagePrefunctor, C'.vertices_mapPath_imagePrefunctor, hpq]),
    fun hDE => hDE.image e⟩
 /-- Integral affine transport preserves and reflects consistency. -/
 @[simp] theorem isConsistent_image_iff (D : FiniteWallDiagram C H)
@@ -233,23 +239,27 @@ theorem Equivalent.image {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H
   exact ⟨fun hc _ _ p q => by
       rw [← D.pathProduct_image e p, ← D.pathProduct_image e q]; exact hc _ _,
     fun hc _ _ p q => by
-      rw [← D.pathProduct_pathPreimage e p, ← D.pathProduct_pathPreimage e q]; exact hc _ _⟩
+      rw [← D.pathProduct_mapPath_imageSymmPrefunctor e p,
+        ← D.pathProduct_mapPath_imageSymmPrefunctor e q]
+      exact hc _ _⟩
 /-- Transport by the identity acts as the identity up to equivalence. -/
 theorem image_refl_equivalent (D : FiniteWallDiagram C H) :
     (D.image (Toric.IntegralAffineEquiv.refl h)).Equivalent D := fun _ _ _ _ p q hpq => by
   rw [← D.pathProduct_image (Toric.IntegralAffineEquiv.refl h) q]
   refine (D.image (Toric.IntegralAffineEquiv.refl h)).pathProduct_eq_of_vertices_eq p _ ?_
-  rw [C.vertices_pathImage]; simpa using hpq
+  rw [C.vertices_mapPath_imagePrefunctor]; simpa using hpq
 /-- Successive transports compose up to equivalence. -/
 theorem image_trans_equivalent {N'' V'' : Type*} [AddCommGroup N''] [NormedAddCommGroup V'']
     [NormedSpace ℝ V''] {i'' : N'' →+ V''} {h'' : Toric.IsIntegralLattice i''}
     (D : FiniteWallDiagram C H) (e : Toric.IntegralAffineEquiv h h')
     (f : Toric.IntegralAffineEquiv h' h'') :
     ((D.image e).image f).Equivalent (D.image (e.trans f)) := fun _ _ _ _ p q hpq => by
-  rw [← (D.image e).pathProduct_pathPreimage f p, ← D.pathProduct_pathPreimage e _,
-    ← D.pathProduct_pathPreimage (e.trans f) q]
+  rw [← (D.image e).pathProduct_mapPath_imageSymmPrefunctor f p,
+    ← D.pathProduct_mapPath_imageSymmPrefunctor e _,
+    ← D.pathProduct_mapPath_imageSymmPrefunctor (e.trans f) q]
   refine D.pathProduct_eq_of_vertices_eq _ _ ?_
-  rw [C.vertices_pathPreimage, (C.image e).vertices_pathPreimage, C.vertices_pathPreimage,
+  rw [C.vertices_mapPath_imageSymmPrefunctor, (C.image e).vertices_mapPath_imageSymmPrefunctor,
+    C.vertices_mapPath_imageSymmPrefunctor,
     List.map_map, hpq]
   exact List.map_congr_left fun a _ => (e.toAffineEquiv.trans f.toAffineEquiv).injective (by simp)
 /-- Transport by the inverse undoes transport up to equivalence. -/
