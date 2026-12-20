@@ -18,10 +18,10 @@ continuous linear operators, and records the basic inner-product identities, the
 and that unitarity passes to restrictions. For a group, each action map of a unitary representation
 is bundled as a linear isometric equivalence, `IsUnitary.toLinearIsometryEquiv`, and the adjoint of
 an intertwining map between unitary representations intertwines them in the reverse direction,
-`ContIntertwiningMap.adjoint`. A unitary group representation moves a vector by `g⁻¹` as much as
-by `g` (`IsUnitary.norm_map_inv_sub`), and the product of a word whose letters each move a vector
-by at most `m` moves it by at most the length of the word times `m`
-(`IsUnitary.norm_map_list_prod_sub_le`).
+`ContIntertwiningMap.adjoint`. The product of a word whose letters each move a vector by at most
+`m` moves it by at most the length of the word times `m` (`IsUnitary.norm_map_list_prod_sub_le`),
+and a unitary group representation moves a vector by `g⁻¹` as much as by `g`
+(`IsUnitary.norm_map_inv_sub`).
 
 The operator characterizations reuse Mathlib's adjoint and unitary-operator theory.
 
@@ -121,6 +121,25 @@ theorem norm_inner_map_le (hπ : IsUnitary π) (g : G) (v w : V) :
   calc
     ‖⟪π g v, w⟫_𝕜‖ ≤ ‖π g v‖ * ‖w‖ := norm_inner_le_norm _ _
     _ = ‖v‖ * ‖w‖ := by rw [hπ.norm_map]
+
+/-- **Displacement along a word.** If each letter of a word `l` moves `v` by at most `m` under a
+unitary representation, then the product of the word moves `v` by at most `|l| m`. -/
+theorem norm_map_list_prod_sub_le (hπ : IsUnitary π) {l : List G} {v : V} {m : ℝ}
+    (h : ∀ g ∈ l, ‖π g v - v‖ ≤ m) : ‖π l.prod v - v‖ ≤ l.length * m := by
+  induction l with
+  | nil => simp
+  | cons g l ih =>
+    have hg : ‖π g v - v‖ ≤ m := h g List.mem_cons_self
+    have hl : ‖π l.prod v - v‖ ≤ l.length * m := ih fun x hx ↦ h x (List.mem_cons_of_mem g hx)
+    simp only [List.prod_cons, map_mul, mul_apply_eq_comp]
+    calc ‖π g (π l.prod v) - v‖ = ‖π g (π l.prod v - v) + (π g v - v)‖ := by
+          rw [map_sub, sub_add_sub_cancel]
+      _ ≤ ‖π l.prod v - v‖ + ‖π g v - v‖ := by
+          rw [← hπ.norm_map g (π l.prod v - v)]
+          exact norm_add_le _ _
+      _ ≤ (g :: l).length * m := by
+          push_cast [List.length_cons]
+          linarith
 
 section
 
@@ -248,23 +267,6 @@ omit [CompleteSpace V] in
 theorem norm_map_inv_sub (hπ : IsUnitary π) (g : G) (v : V) :
     ‖π g⁻¹ v - v‖ = ‖π g v - v‖ := by
   rw [← hπ.norm_map g, map_sub, π.apply_inv_apply, norm_sub_rev]
-
-omit [CompleteSpace V] in
-/-- **Displacement along a word.** If each letter of a word `l` moves `v` by at most `m` under a
-unitary representation, then the product of the word moves `v` by at most `|l| m`. -/
-theorem norm_map_list_prod_sub_le (hπ : IsUnitary π) {l : List G} {v : V} {m : ℝ}
-    (h : ∀ g ∈ l, ‖π g v - v‖ ≤ m) : ‖π l.prod v - v‖ ≤ l.length * m := by
-  induction l with
-  | nil => simp
-  | cons g l ih =>
-    rw [List.prod_cons, map_mul, mul_apply_eq_comp, List.length_cons, Nat.cast_succ, add_mul,
-      one_mul]
-    calc ‖π g (π l.prod v) - v‖ = ‖π g (π l.prod v - v) + (π g v - v)‖ := by
-          rw [map_sub]; abel_nf
-      _ ≤ ‖π l.prod v - v‖ + ‖π g v - v‖ := by
-          rw [← hπ.norm_map g (π l.prod v - v)]; exact norm_add_le _ _
-      _ ≤ l.length * m + m := add_le_add (ih fun x hx ↦ h x (List.mem_cons_of_mem g hx))
-          (h g List.mem_cons_self)
 
 end IsUnitary
 

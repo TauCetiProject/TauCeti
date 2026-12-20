@@ -48,13 +48,18 @@ namespace TauCeti
 
 universe u v
 
-variable {Γ : Type v} {Q : Type u} [Group Γ] [Group Q]
+variable {Γ : Type v} {Q : Type u} [Monoid Γ] [Group Q]
 
 /-- Right translation through `f`: the element `g` acts on `Q` by `x ↦ x * (f g)⁻¹`. -/
 private def rightMulPerm (f : Γ →* Q) : Γ →* Equiv.Perm Q where
   toFun g := Equiv.mulRight (f g)⁻¹
   map_one' := by ext; simp
   map_mul' g h := by ext; simp [Equiv.Perm.mul_def, mul_assoc]
+
+@[simp]
+private theorem rightMulPerm_apply (f : Γ →* Q) (g : Γ) (x : Q) :
+    rightMulPerm f g x = x * (f g)⁻¹ :=
+  (rfl)
 
 @[simp]
 private theorem rightMulPerm_symm_apply (f : Γ →* Q) (g : Γ) (x : Q) :
@@ -86,8 +91,10 @@ private theorem card_div_two_le_sum_norm_sq (A : Finset Q) (hA : 2 * #A ≤ Fint
     have hx (x : Q) : ‖(if x ∈ A then 1 else 0 : ℂ) - c‖ ^ 2 =
         if x ∈ A then ‖1 - c‖ ^ 2 else ‖c‖ ^ 2 := by
       split_ifs <;> simp
-    simp only [hx, Finset.sum_ite, Finset.sum_const, nsmul_eq_mul]
-    congr 3 <;> congr 1 <;> ext <;> simp
+    have hin : ({x | x ∈ A} : Finset Q) = A := filter_univ_mem A
+    have hout : ({x | x ∉ A} : Finset Q) = Aᶜ := by
+      rw [filter_not, hin, compl_eq_univ_sdiff]
+    simp only [hx, sum_ite, hin, hout, sum_const, nsmul_eq_mul]
   have hc : (#A : ℝ) ≤ #Aᶜ := by
     have h2 : (2 : ℝ) * #A ≤ Fintype.card Q := by exact_mod_cast hA
     rw [card_compl, Nat.cast_sub (card_le_univ A)]
@@ -141,7 +148,7 @@ private theorem norm_sq_le_two_mul_card_edgeBoundary (f : Γ →* Q) (S : Set Γ
 a Kazhdan pair for the whole group `Γ`, for representations in the universe of `Q`, and let
 `f : Γ →* Q` be a surjection onto a finite group with at least two elements. Then the Cayley graph
 of `Q` with respect to `f(S)` has isoperimetric constant at least `δ² / 4`. -/
-theorem sq_div_four_le_isoperimetricConstant_mulCayley {S : Finset Γ} {δ : ℝ}
+theorem sq_div_four_le_isoperimetricConstant_mulCayley {Γ : Type v} [Group Γ] {S : Finset Γ} {δ : ℝ}
     (hK : (⊤ : Subgroup Γ).IsKazhdanPair.{u} S δ) (hδ : 0 ≤ δ) (f : Γ →* Q)
     (hf : Function.Surjective f) [DecidableRel (mulCayley (f '' (S : Set Γ))).Adj]
     (hQ : 2 ≤ Fintype.card Q) :
@@ -158,7 +165,8 @@ theorem sq_div_four_le_isoperimetricConstant_mulCayley {S : Finset Γ} {δ : ℝ
       (isUnitary_ofPerm (rightMulPerm f)) (by positivity : 0 < √((#A : ℝ) / 2)) h
     have hconst (x : Q) : η x = η 1 := by
       obtain ⟨g, rfl⟩ := hf x
-      simpa using congrArg (· 1) (mem_invariants_restrict.1 hη g (Subgroup.mem_top g))
+      rw [invariants_restrict_top] at hη
+      simpa using (mem_invariants_ofPerm_iff.1 hη g (f g)).symm
     have h1 := card_div_two_le_sum_norm_sq A hA2 (η 1)
     have h2 : ‖indicatorVec A - η‖ ^ 2 < (#A : ℝ) / 2 := by
       calc ‖indicatorVec A - η‖ ^ 2 < √((#A : ℝ) / 2) ^ 2 := by gcongr
