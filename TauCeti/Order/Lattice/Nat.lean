@@ -11,9 +11,9 @@ public import Mathlib.Order.Lattice.Nat
 # Suprema of natural numbers and multiplication
 
 In `ℕ` the indexed supremum of a family unbounded above is `0` (`Nat.iSup_of_not_bddAbove`).
-Multiplication by a constant on the right still commutes with indexed suprema
-(`Nat.iSup_mul`): for a bounded family the supremum is attained, and for an unbounded one both
-sides are `0`.
+Multiplication by a constant on the right nevertheless commutes with indexed suprema of arbitrary
+families, `Nat.iSup_mul`, with no boundedness hypothesis, so a constant factor can be pulled out
+of a supremum of natural numbers without first checking that the family is bounded.
 -/
 
 public section

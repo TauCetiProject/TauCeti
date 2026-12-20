@@ -42,7 +42,8 @@ the Riemann sphere `f : U → V` with `U` not the whole sphere: such a source is
 * `TauCeti.RiemannSurface.degree_pos_of_isProperMap`,
   `TauCeti.RiemannSurface.localMultiplicity_le_degree_of_isProperMap` and
   `TauCeti.RiemannSurface.ncard_preimage_singleton_eq_degree_iff_of_isProperMap`.
-* `TauCeti.RiemannSurface.isCoveringMap_of_isProperMap_of_forall_localMultiplicity_eq_one` and
+* `TauCeti.RiemannSurface.isCoveringMap_of_isProperMap_of_forall_localMultiplicity_eq_one` and,
+  also in the namespace `TauCeti.RiemannSurface`,
   `degree_eq_one_of_isProperMap_of_forall_localMultiplicity_eq_one_of_simplyConnectedSpace`.
 
 ## References

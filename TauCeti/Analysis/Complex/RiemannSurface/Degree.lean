@@ -32,7 +32,8 @@ Over a connected `Y` the fibre sum is therefore the same at every point, and thi
 the **degree** `TauCeti.RiemannSurface.degree f`. Proper maps with noncompact source occur over
 the open strip as restrictions of branched covers of a strip by a punctured surface, the setting of
 the cylindrical formulation of Heegaard Floer homology. The degree of a proper map to a connected
-surface is multiplicative under composition with any holomorphic map; when the source is nonempty,
+surface is multiplicative under post-composition with any holomorphic map `g`,
+`degree (g ∘ f) = degree g * degree f`; when the source is nonempty,
 it is one exactly when the map is injective, and the map is then a biholomorphism. For a compact
 source, the degree dominates every local multiplicity even over a disconnected target; when `X` is
 nonempty (so that some fibre sum is nonzero) it is positive.
