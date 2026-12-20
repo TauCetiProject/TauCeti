@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.CyclicLaplacian
 public import TauCeti.LinearAlgebra.Matrix.Block.Frame
 public import TauCeti.LinearAlgebra.Matrix.CyclicLaplacian
 import Mathlib.Tactic.LinearCombination
@@ -58,11 +57,7 @@ block matrices `[[1, σ L], [0, 1]]` and `[[1, 0], [τ L, 1]]` in the cyclic Lap
 `L = TauCeti.cyclicLaplacian m`. For an additive character `ψ` of `ℤ/m`, the word
 `[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` maps the span of `(ψ, 0)` and `(0, ψ)`, the columns of
 `TauCeti.blockFrame ψ`, into itself, and acts there by the switch monodromy word with coefficient
-`c(ψ 1)` (`TauCeti.blockFrame_mul_switchMonodromyWord_switchCoefficient`). These block matrices
-are the matrices of the multitwists along the adjacent differences `a_i - a_{i+1}` and
-`b_i - b_{i+1}`, the vanishing cycles of the two degenerations, so the word in the two
-multitwists acts on the character part by the switch monodromy word
-(`TauCeti.blockFrame_mul_switchMonodromyWord_eq_toMatrix_multitwist`).
+`c(ψ 1)` (`TauCeti.blockFrame_mul_switchMonodromyWord_switchCoefficient`).
 
 ## Main definitions
 
@@ -84,8 +79,6 @@ multitwists acts on the character part by the switch monodromy word
   `(0, ψ)`, for an additive character `ψ` of `ℤ/m`, the word
   `[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` in the cyclic Laplacian `L` acts by the switch
   monodromy word with coefficient `c(ψ 1)`.
-* `TauCeti.blockFrame_mul_switchMonodromyWord_eq_toMatrix_multitwist`: the same for the word in
-  the multitwists along the adjacent differences of the two halves of a symplectic basis.
 
 ## References
 
@@ -356,30 +349,6 @@ theorem blockFrame_mul_switchMonodromyWord_switchCoefficient {K : Type*} [Field 
         fromBlocks 1 0 (τ • cyclicLaplacian m K) 1 ^ k * blockFrame ⇑ψ := by
   rw [switchCoefficient_def, ← AddChar.map_neg_eq_inv]
   exact blockFrame_mul_switchMonodromyWord σ τ k ψ
-
-/-- **The word in the two multitwists of a symplectic basis on a character part**: let `B` be a
-bilinear form with Gram matrix `J` in a basis `e` indexed by `ℤ/m ⊕ ℤ/m`, let `T_a` be the
-multitwist along the differences `e (inl i) - e (inl (i + 1))` with multiplicities `c`, and `T_b`
-the multitwist along the differences `e (inr i) - e (inr (i + 1))` with multiplicities `d`. For an
-additive character `ψ` of `ℤ/m`, the matrix of `T_a T_bᵏ` in `e` maps the span of the two columns
-of `blockFrame ψ` into itself, and acts there by the switch monodromy word with signs `c` and `-d`
-and coefficient `2 - ψ 1 - ψ (-1)`. -/
-theorem blockFrame_mul_switchMonodromyWord_eq_toMatrix_multitwist {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
-    {e : Module.Basis (ZMod m ⊕ ZMod m) R M} (he : B.toMatrix e = J (ZMod m) R)
-    (c d : R) (k : ℕ) (ψ : AddChar (ZMod m) R) :
-    blockFrame ⇑ψ * switchMonodromyWord (2 - ψ 1 - ψ (-1)) c (-d) k =
-      LinearMap.toMatrix e e
-          ((LinearMap.BilinForm.isAlt_of_toMatrix_eq_J he).multitwist
-              (fun i ↦ e (.inl i) - e (.inl (i + 1)))
-              (LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inl he) (fun _ ↦ c) *
-            (LinearMap.BilinForm.isAlt_of_toMatrix_eq_J he).multitwist
-              (fun i ↦ e (.inr i) - e (.inr (i + 1)))
-              (LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inr he) (fun _ ↦ d) ^ k
-            ).val.toLinearMap *
-        blockFrame ⇑ψ := by
-  rw [LinearMap.BilinForm.toMatrix_multitwist_sub_add_one_inl_mul_inr_pow he]
-  exact blockFrame_mul_switchMonodromyWord c (-d) k ψ
 
 end Character
 

@@ -137,7 +137,7 @@ include he in
 `e (inl i) - e (inl (i + 1))` of the first half of `e` are pairwise orthogonal. -/
 theorem pairwise_apply_sub_apply_add_one_eq_zero_inl :
     Pairwise fun i j ↦ B (e (.inl i) - e (.inl (i + 1))) (e (.inl j) - e (.inl (j + 1))) = 0 :=
-  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [← toMatrix_apply, he, J]
+  pairwise_apply_sub_apply_add_one_eq_zero (coordinate_pairings_of_toMatrix_eq_J he).1
 
 include he in
 /-- If `B` has Gram matrix `J` in the basis `e`, the adjacent differences
