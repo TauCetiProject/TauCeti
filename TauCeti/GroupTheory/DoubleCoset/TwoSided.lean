@@ -11,8 +11,16 @@ public import Mathlib.GroupTheory.DoubleCoset
 # Two-sided actions on a group
 
 Two homomorphisms into a group define an action by left and inverse right multiplication.
-Its orbits are double cosets of their images. The action groupoid also records stabilizers
-as automorphisms of its objects, information lost on passing to the orbit set.
+The group `H × K` acts on `G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`.
+
+## Main definitions and results
+
+* `TauCeti.TwoSidedAct φ ψ`: the group `G` with the two-sided action of `H × K`.
+* `TauCeti.TwoSidedAct.mem_orbit_iff`: the orbits are double cosets of the images.
+* `TauCeti.TwoSidedAct.mem_stabilizer_iff`: `(h, k)` stabilizes `g` iff `φ h * g = g * ψ k`.
+* `TauCeti.TwoSidedAct.stabilizerOneMulEquiv`: for one injective map on both sides,
+  the stabilizer of the identity is the diagonal copy of the source group.
+* `TauCeti.TwoSidedAct.map`: the equivariant map of a compatible homomorphism.
 -/
 
 public section
@@ -43,9 +51,11 @@ theorem val_smul (p : H × K) (g : TwoSidedAct φ ψ) :
   (rfl)
 
 /-- **The two-sided action** `(h, k) • g = φ h * g * (ψ k)⁻¹`. -/
-instance : MulAction (H × K) (TwoSidedAct φ ψ) where
-  one_smul g := TwoSidedAct.ext (by simp)
-  mul_smul p q g := TwoSidedAct.ext (by simp [mul_assoc])
+instance : MulAction (H × K) (TwoSidedAct φ ψ) := by
+  letI := MulAction.prodOfSMulCommClass G Gᵐᵒᵖ G
+  letI := MulAction.compHom G (φ.prodMap ((MulEquiv.inv' G).toMonoidHom.comp ψ))
+  exact Function.Injective.mulAction val (fun _ _ h ↦ TwoSidedAct.ext h)
+    (fun p g ↦ mul_assoc (φ p.1) g.val (ψ p.2)⁻¹)
 
 /-- The orbits of the two-sided action are the double cosets of the images of the two maps. -/
 @[simp]

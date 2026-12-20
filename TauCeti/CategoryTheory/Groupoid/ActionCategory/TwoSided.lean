@@ -25,14 +25,11 @@ the local Hecke stack.
 
 ## Main definitions
 
-* `TauCeti.TwoSidedAct φ ψ`: the group `G` with the two-sided action of `H × K`.
-* `TauCeti.TwoSidedAct.map`: the equivariant map of a compatible homomorphism.
 * `TauCeti.TwoSidedAct.autOneMulEquiv`: the automorphisms of `1` are the diagonal pairs.
 * `TauCeti.twoSidedActionGroupoid i j`: the functor of action groupoids of two-sided actions.
 
 ## Main results
 
-* `TauCeti.TwoSidedAct.mem_stabilizer_iff`: `(h, k)` stabilizes `g` iff `φ h * g = g * ψ k`.
 * `TauCeti.TwoSidedAct.nonempty_hom_iff`: two objects admit an arrow exactly when they are
   in the same double coset.
 
