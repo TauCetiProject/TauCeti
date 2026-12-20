@@ -374,6 +374,7 @@ def laurentModelFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
       rw [FrobeniusModuleCat.homMkOfFrobenius_hom_f]
       ext v
       apply Subtype.ext
+      -- Both identity morphisms act by definition as the identity on the underlying module.
       exact laurentModelMap_val r a (𝟙 M) v
     map_comp {X Y Z} φ ψ := by
       apply FrobeniusModuleCat.hom_ext
@@ -383,6 +384,7 @@ def laurentModelFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
           FrobeniusModuleCat.homMkOfFrobenius_hom_f]
       ext v
       apply Subtype.ext
+      -- Composition of Frobenius module maps evaluates to composition of the carrier maps.
       exact (laurentModelMap_val r a (φ ≫ ψ) v).trans
         ((congrArg ψ.hom.f (laurentModelMap_val r a φ v).symm).trans
           (laurentModelMap_val r a ψ _).symm) }

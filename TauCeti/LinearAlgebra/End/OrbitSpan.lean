@@ -59,7 +59,7 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module �
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
 
-/-- Applying the endomorphism drops the first term of the forward orbit. -/
+/-- The submodule of vectors with finite-dimensional orbit span is invariant under `T`. -/
 theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
     (T : Module.End 𝕜 V) :
     Set.MapsTo T T.locallyFiniteSubmodule T.locallyFiniteSubmodule := by
