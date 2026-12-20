@@ -62,7 +62,7 @@ theorem differentExponent_le_ramificationIndex_mul_psiNat_add_one_of_upperRamifi
     (IsScalarTower.toAlgHom K N M) hsup
   have := IsGalois.tower_top_of_isGalois K L M
   exact differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot
-    (upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bot K L M N hsup n hN)
+    (upperRamificationGroup_psiNat_eq_bot_of_upperRamificationGroup_eq_bot K L M N hsup n hN)
 
 variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension L p] [FinitePadicExtension M p]
   [IsScalarTower ℚ_[p] L M]

@@ -63,7 +63,7 @@ each prime-degree step.
 * `upperRamificationGroup_inverseHerbrand_eq_bot_of_upperRamificationGroup_eq_bot`: in a
   compositum of finite Galois subextensions, an upper cutoff of one gives a relative upper cutoff
   over the other at the inverse Herbrand depth.
-* `upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bot`: the integral cutoff
+* `upperRamificationGroup_psiNat_eq_bot_of_upperRamificationGroup_eq_bot`: the integral cutoff
   specialization.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_top_tower_bot` and
   `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_top_tower_top`: if `G^v = G`, the
@@ -267,7 +267,7 @@ theorem upperRamificationGroup_inverseHerbrand_eq_bot_of_upperRamificationGroup_
   exact Subgroup.mem_bot.mp hfix
 
 /-- The integral specialization of the compositum upper cutoff, expressed using `psiNat`. -/
-theorem upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bot
+theorem upperRamificationGroup_psiNat_eq_bot_of_upperRamificationGroup_eq_bot
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
     (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
