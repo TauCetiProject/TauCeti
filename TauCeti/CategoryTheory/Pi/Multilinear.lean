@@ -67,8 +67,8 @@ class Multilinear (Φ : (∀ j, C j) ⥤ D) : Prop where
     (g : X j ⟶ Y j) :
     Φ.map (Function.update f j (r • g)) = r • Φ.map (Function.update f j g)
 
-/-- Evaluating a tuple at the unique index is multilinear. -/
-instance instMultilinearEval [Unique J] (j : J) : (Pi.eval C j).Multilinear R where
+/-- Evaluating a tuple over a subsingleton index type is multilinear. -/
+instance instMultilinearEval [Subsingleton J] (j : J) : (Pi.eval C j).Multilinear R where
   map_update_add := by
     intro _ X Y f i g h
     obtain rfl := Subsingleton.elim i j

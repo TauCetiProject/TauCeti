@@ -114,7 +114,7 @@ private theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
   exact normalizedDoubleDualPiInv_app k (fun _ ↦ S)
 
 /-- Closing the mate of an inverse component at any simple object gives the identity. -/
-theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app
+private theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app
     (X : C) [Simple X] :
     doubleDualTrace (((normalizedDoubleDualNatIso k (C := C)).inv.app X)ᘁ) =
       𝟙 (𝟙_ C) := by
@@ -124,7 +124,7 @@ theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app
   -- Naturality uses dual-functor maps; identify them with the iterated mates.
   change e.homᘁᘁ ≫ (normalizedDoubleDualNatIso k).inv.app X =
     (normalizedDoubleDualNatIso k).inv.app S.repr ≫ e.hom at hn
-  rw [← doubleDualTrace_rightAdjointMate_iso e
+  rw [← doubleDualTrace_rightAdjointMate_eq_of_iso e
     ((normalizedDoubleDualNatIso k).inv.app S.repr)
     ((normalizedDoubleDualNatIso k).inv.app X) hn]
   rw [normalizedDoubleDualNatIso_inv_app]

@@ -573,6 +573,7 @@ rigidity. The double-dual preimage formula requires a rigid category. -/
 namespace TauCeti
 
 /-- Taking two right-adjoint mates of a full double-dual preimage recovers the original map. -/
+@[simp]
 theorem doubleRightDualFunctor_map_preimage
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
     {X Y : C} (f : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ) :

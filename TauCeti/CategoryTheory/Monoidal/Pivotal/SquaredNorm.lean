@@ -167,7 +167,7 @@ theorem doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar {X : C}
   simp only [Category.assoc]
 
 /-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
-theorem doubleDualTrace_rightAdjointMate_iso
+theorem doubleDualTrace_rightAdjointMate_eq_of_iso
     {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
     (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
     doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
@@ -453,10 +453,7 @@ with `doubleDualTrace a.invᘁ = 𝟙 (𝟙_ C)` is `TauCeti.normalizedDoubleDua
 theorem eq_normalizedDoubleDualIso {X : C} [Simple X] [FiniteDimensional k (X ⟶ X)]
     (a : X ≅ (Xᘁ : C)ᘁ) (ha : doubleDualTrace (a.invᘁ) = 𝟙 (𝟙_ C)) :
     a = normalizedDoubleDualIso k X := by
-  obtain ⟨s, hs⟩ := endomorphism_simple_eq_smul_id k ((normalizedDoubleDualIso k X).hom ≫ a.inv)
-  have hinv : a.inv = s • (normalizedDoubleDualIso k X).inv := by
-    rw [← Category.id_comp a.inv, ← (normalizedDoubleDualIso k X).inv_hom_id, Category.assoc, ← hs,
-      Linear.comp_smul, Category.comp_id]
+  obtain ⟨s, hinv⟩ := exists_eq_smul_inv_of_simple k (normalizedDoubleDualIso k X) a.inv
   rw [hinv, rightAdjointMate_smul, doubleDualTrace_smul,
     doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv] at ha
   rw [smul_left_injective k (id_ne_zero (𝟙_ C)) (ha.trans (one_smul k _).symm), one_smul] at hinv

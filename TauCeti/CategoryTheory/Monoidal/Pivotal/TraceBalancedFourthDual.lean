@@ -411,7 +411,7 @@ theorem traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace (X Y : C) :
 
 /-- The trace-balanced fourth-dual comparison is monoidal exactly when its tensor candidate
 satisfies the universal trace equation. Its unit compatibility is already established. -/
-theorem traceBalancedFourthDualNatIso_isMonoidal_iff_trace :
+theorem isMonoidal_traceBalancedFourthDualNatIso_hom_iff :
     NatTrans.IsMonoidal (traceBalancedFourthDualNatIso k (C := C)).hom ↔
       ∀ (X Y : C) (h : X ⊗ Y ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ),
         doubleDualTrace (((h ≫ μ (doubleRightDualFunctor C) X Y)ᘁᘁ ≫
