@@ -9,6 +9,8 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Commuting permutation representations and invariants of permutation representations
@@ -37,7 +39,7 @@ computation of the low-degree Tate cohomology of `k[X]`.
 
 Over a commutative ring `k`, the invariants of `k[X]` under a group `I` acting on a set `X` are
 free on the finite orbits, with the orbit sums as basis: an invariant vector has coefficients
-constant along orbits, so it vanishes on the infinite ones. When `X` is finite this basis is
+constant along orbits, so it vanishes on the infinite ones. When every orbit is finite this basis is
 indexed by the orbit space `MulAction.orbitRel.Quotient I X`. If `I`
 is a normal subgroup of a group `D` acting on `X`, then `D ⧸ I` permutes the `I`-orbits, and the
 orbit sums identify the permutation representation of `D ⧸ I` on the free module on the `I`-orbits
@@ -86,13 +88,15 @@ Galois group.
   coefficients are constant along orbits.
 * `TauCeti.coeff_eq_zero_of_mem_invariants_of_infinite`: an invariant vector of `k[X]` vanishes
   on the infinite orbits.
+* `TauCeti.isUnit_natCard_orbit_of_pow_eq_one`: if a generator of `G` has period `n` on `k[X]`
+  with `n` a unit in `k`, then every orbit size is a unit in `k`.
 * `TauCeti.invariantFiniteOrbitSumBasis`: the orbit-sum basis of the invariants of `k[X]`, indexed
   by the finite orbits.
 * `TauCeti.coeff_invariantFiniteOrbitSumBasis`, `TauCeti.invariantFiniteOrbitSumBasis_mk_eq_sum`:
   the basis vector at a finite orbit is the indicator of the orbit, the sum of the basis vectors at
   its points.
-* `TauCeti.invariantOrbitSumBasis`: for finite `X`, the orbit-sum basis indexed by the orbit
-  space.
+* `TauCeti.invariantOrbitSumBasis`: when every orbit is finite, the orbit-sum basis indexed by the
+  orbit space.
 * `TauCeti.coeff_invariantOrbitSumBasis`, `TauCeti.invariantOrbitSumBasis_mk_eq_sum`: the basis
   vector at an orbit is the indicator of the orbit, the sum of the basis vectors at its points.
 * `TauCeti.ofMulAction_invariantOrbitSumBasis_mk`: an element normalizing `I` sends the sum over
@@ -250,6 +254,29 @@ theorem mapDomain_orbitRel_mk_coeff_ofMulAction {G : Type*} [Group G] [MulAction
   | zero => simp
   | add v w hv hw => simp [Finsupp.mapDomain_add, hv, hw]
   | single y r => simp [Quotient.sound (s := orbitRel G X) (mem_orbit y g)]
+
+/-- If `g` generates `G` and `(ofMulAction k G X g) ^ n = 1` with `n` a unit in `k`, then every
+orbit size divides `n` (when `k` is nontrivial) and is therefore a unit in `k`. -/
+theorem isUnit_natCard_orbit_of_pow_eq_one {G : Type*} [Group G] [MulAction G X]
+    {g : G} (hg : ∀ a, a ∈ Subgroup.zpowers g) {n : ℕ} (hn : IsUnit (n : k))
+    (hperiod : (ofMulAction k G X g) ^ n = 1) (O : orbitRel.Quotient G X) :
+    IsUnit (Nat.card O.orbit : k) := by
+  by_cases hk : Subsingleton k
+  · exact isUnit_of_subsingleton _
+  have : Nontrivial k := not_subsingleton_iff_nontrivial.mp hk
+  have hdvd : Nat.card O.orbit ∣ n := by
+    rw [orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq',
+      ← orbit_eq_of_eq_top ((Subgroup.eq_top_iff' _).2 hg), natCard_orbit_zpowers]
+    apply Function.IsPeriodicPt.minimalPeriod_dvd
+    rw [Function.IsPeriodicPt, Function.IsFixedPt, smul_iterate_apply]
+    have hact : single (g ^ n • O.out) (1 : k) = single O.out (1 : k) := by
+      rw [← ofMulAction_single, map_pow, hperiod, one_apply_eq_self]
+    exact single_left_injective one_ne_zero hact
+  rcases hdvd with ⟨m, hm⟩
+  have hmul : (Nat.card O.orbit : k) * ((m : k) * Ring.inverse (n : k)) = 1 := by
+    rw [← mul_assoc, ← Nat.cast_mul, ← hm, Ring.mul_inverse_cancel _ hn]
+  exact isUnit_iff_exists.2 ⟨(m : k) * Ring.inverse (n : k), hmul,
+    (Nat.cast_commute (Nat.card O.orbit) _).symm.eq.trans hmul⟩
 
 section Commuting
 
@@ -459,15 +486,16 @@ theorem invariantFiniteOrbitSumBasis_mk_eq_sum (x : X) (hx : (orbit I x).Finite)
   simp [coeff_invariantFiniteOrbitSumBasis, Set.indicator_apply, coeff_sum,
     sum_apply, coeff_single, Finsupp.single_apply]
 
-variable (k I X) [Finite X]
+variable (k I X) [∀ x : X, Finite (orbit I x)]
 
-/-- **The orbit-sum basis.** For a group `I` acting on a finite set `X`, the invariants of the
-permutation representation `k[X]` are free on the orbit space: the basis vector at an orbit `ω`
-is the orbit sum `∑ x ∈ ω, x` (`TauCeti.invariantOrbitSumBasis_mk_eq_sum`). This is
-`TauCeti.invariantFiniteOrbitSumBasis`, every orbit being finite. -/
+/-- **The orbit-sum basis.** For a group `I` acting on a set `X` with every orbit finite, the
+invariants of the permutation representation `k[X]` are free on the orbit space: the basis vector
+at an orbit `ω` is the orbit sum `∑ x ∈ ω, x` (`TauCeti.invariantOrbitSumBasis_mk_eq_sum`). This
+is `TauCeti.invariantFiniteOrbitSumBasis`, every orbit being finite. -/
 noncomputable def invariantOrbitSumBasis :
     Module.Basis (orbitRel.Quotient I X) k (ofMulAction k I X).invariants :=
-  (invariantFiniteOrbitSumBasis k I X).reindex (Equiv.subtypeUnivEquiv fun _ ↦ Set.toFinite _)
+  (invariantFiniteOrbitSumBasis k I X).reindex
+    (Equiv.subtypeUnivEquiv fun ω ↦ Quotient.inductionOn ω fun x ↦ Set.toFinite (orbit I x))
 
 variable {k I X}
 
@@ -486,7 +514,8 @@ theorem coeff_invariantOrbitSumBasis (ω : orbitRel.Quotient I X) (x : X) :
 
 /-- The vector with coordinates `c` in the orbit-sum basis has coefficient `c ⟦x⟧` at `x`. -/
 @[simp]
-theorem coeff_invariantOrbitSumBasis_equivFun_symm (c : orbitRel.Quotient I X → k) (x : X) :
+theorem coeff_invariantOrbitSumBasis_equivFun_symm [Finite (orbitRel.Quotient I X)]
+    (c : orbitRel.Quotient I X → k) (x : X) :
     (((invariantOrbitSumBasis k I X).equivFun.symm c : _) : k[X]).coeff x = c ⟦x⟧ := by
   rw [← invariantOrbitSumBasis_repr_mk, ← Module.Basis.equivFun_apply,
     LinearEquiv.apply_symm_apply]
@@ -504,8 +533,8 @@ end OrbitSumBasis
 
 section Equivariance
 
-variable (k : Type*) {D X : Type*} [CommRing k] [Group D] [MulAction D X] [Finite X]
-  (I : Subgroup D)
+variable (k : Type*) {D X : Type*} [CommRing k] [Group D] [MulAction D X]
+  (I : Subgroup D) [∀ x : X, Finite (orbit I x)]
 
 variable {I} in
 /-- **Orbit sums are equivariant.** An element `d` normalizing `I` sends the sum over the

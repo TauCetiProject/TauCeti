@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.OfMulAction
-public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Orbit-average bases of permutation invariants
 
-For a group action on a finite type over a commutative ring `R` in which every orbit size is a
+For a group action with finite orbits over a commutative ring `R` in which every orbit size is a
 unit, normalized orbit sums form a basis of the invariant subspace of the permutation
-representation `Representation.ofMulAction R Γ I`. The acting group need not be finite.
+representation `Representation.ofMulAction R Γ I`. Neither the acting group nor the index type
+need be finite.
 This basis is the orbit-sum basis `TauCeti.invariantOrbitSumBasis` rescaled by the ring inverses
 of the orbit sizes.
 The coordinate of an invariant vector is its constant orbit coefficient times the orbit size.
@@ -45,14 +45,14 @@ namespace TauCeti
 
 variable {R Γ I : Type*} [CommRing R] [Group Γ] [MulAction Γ I]
 
-section Finite
+section FiniteOrbit
 
-variable [Finite I]
+variable [∀ i : I, Finite (orbit Γ i)]
 
 variable (R Γ I) in
 /-- The normalized orbit sums form a basis of the invariant subspace of the permutation
-representation whenever every orbit size is a unit in the coefficient ring. No finiteness
-assumption on the acting group is needed. -/
+representation whenever every orbit is finite and its size is a unit in the coefficient ring.
+Neither the acting group nor the index type need be finite. -/
 def ofMulActionOrbitBasis
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)) :
     Basis (orbitRel.Quotient Γ I) R (ofMulAction R Γ I).invariants :=
@@ -140,45 +140,6 @@ theorem ofMulActionOrbitBasis_repr_projection
   | add x y hx hy => simp [hx, hy, Finsupp.mapDomain_add]
   | single i r => simp [ofMulActionOrbitProjection_single_eq_smul_orbitBasis (hcard := hcard)]
 
-end Finite
-
-section Fintype
-
-variable [Fintype I]
-
-/-- An orbit-average basis vector is the normalized sum of its ambient basis vectors. -/
-theorem ofMulActionOrbitBasis_eq_sum
-    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
-    (O : orbitRel.Quotient Γ I) [DecidablePred fun i ↦ Quotient.mk (orbitRel Γ I) i = O] :
-    (ofMulActionOrbitBasis R Γ I hcard O).val =
-      Ring.inverse (Nat.card O.orbit : R) •
-        ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), single i 1 := by
-  classical
-  ext i
-  rw [ofMulActionOrbitBasis_coeff]
-  simp [coeff_sum, Finsupp.single_apply, eq_comm]
-
-/-- Each projection coordinate is the sum of the original coefficients on that orbit. -/
-theorem ofMulActionOrbitBasis_repr_projection_apply
-    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
-    (x : R[I]) (O : orbitRel.Quotient Γ I)
-    [DecidablePred fun i ↦ Quotient.mk (orbitRel Γ I) i = O] :
-    (ofMulActionOrbitBasis R Γ I hcard).repr (ofMulActionOrbitProjection R Γ I x) O =
-      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), x.coeff i := by
-  classical
-  induction x using induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy, Finset.sum_add_distrib]
-  | single i r =>
-    simp [ofMulActionOrbitProjection_single_eq_smul_orbitBasis (hcard := hcard),
-      Finsupp.single_apply, eq_comm]
-
-end Fintype
-
-section FiniteProps
-
-variable [Finite I]
-
 /-- When every orbit size is a unit in `R`, the orbit projection is the identity on the
 invariant subspace. -/
 theorem ofMulActionOrbitProjection_invariant
@@ -186,21 +147,29 @@ theorem ofMulActionOrbitProjection_invariant
     (w : (ofMulAction R Γ I).invariants) :
     ofMulActionOrbitProjection R Γ I w.val = w := by
   classical
-  have := Fintype.ofFinite I
-  apply (ofMulActionOrbitBasis R Γ I hcard).repr.injective
-  ext O
-  rw [ofMulActionOrbitBasis_repr_projection_apply, ofMulActionOrbitBasis_repr]
-  have hc (i : I) (hi : Quotient.mk (orbitRel Γ I) i = O) :
-      w.val.coeff i = w.val.coeff O.out := by
-    have h1 := invariantOrbitSumBasis_repr_mk w i
-    have h2 := invariantOrbitSumBasis_repr_mk w O.out
-    rw [hi] at h1
-    rw [Quotient.out_eq] at h2
-    exact h1.symm.trans h2
-  calc
-    _ = ∑ _i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O),
-        w.val.coeff O.out := Finset.sum_congr rfl fun i hi ↦ hc i (Finset.mem_filter.mp hi).2
-    _ = _ := by rw [Finset.sum_const, O.card_filter_quotient_mk, nsmul_eq_mul]
+  have hcomp :
+      (ofMulActionOrbitProjection R Γ I).comp (ofMulAction R Γ I).invariants.subtype =
+        LinearMap.id := by
+    apply (invariantOrbitSumBasis R Γ I).ext
+    intro O
+    induction O using Quotient.inductionOn with | h i =>
+    have : Fintype (orbit Γ i) := Fintype.ofFinite _
+    simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.id_apply,
+      invariantOrbitSumBasis_mk_eq_sum, map_sum, ofMulActionOrbitProjection_single, one_mul]
+    have hterm (y : I) (hy : y ∈ (orbit Γ i).toFinset) :
+        Ring.inverse (Nat.card (orbit Γ y) : R) •
+            invariantOrbitSumBasis R Γ I (Quotient.mk (orbitRel Γ I) y) =
+          Ring.inverse (Nat.card (orbit Γ i) : R) •
+            invariantOrbitSumBasis R Γ I (Quotient.mk (orbitRel Γ I) i) := by
+      have horb : orbit Γ y = orbit Γ i := orbit_eq_iff.2 (Set.mem_toFinset.1 hy)
+      have hmk : Quotient.mk (orbitRel Γ I) y = Quotient.mk (orbitRel Γ I) i :=
+        Quotient.sound (Set.mem_toFinset.1 hy)
+      rw [horb, hmk]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_const, Set.toFinset_card,
+      ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul R, smul_smul,
+      Ring.mul_inverse_cancel _ (by simpa [orbitRel.Quotient.orbit_mk] using hcard ⟦i⟧),
+      one_smul]
+  exact LinearMap.congr_fun hcomp w
 
 /-- Every `Γ`-invariant linear map out of `R[I]` is unchanged by precomposing with the orbit
 projection, provided every orbit size is a unit in `R`. -/
@@ -211,26 +180,20 @@ theorem map_ofMulActionOrbitProjection {M : Type*} [AddCommMonoid M] [Module R M
     (x : R[I]) :
     f (ofMulActionOrbitProjection R Γ I x).val = f x := by
   classical
-  have := Fintype.ofFinite I
-  have hconst (i j : I) (hij : Quotient.mk (orbitRel Γ I) i = Quotient.mk (orbitRel Γ I) j) :
-      f (single i 1) = f (single j 1) := by
-    obtain ⟨g, hg⟩ : ∃ g : Γ, g • j = i := Quotient.exact hij
-    simpa only [hg] using hf g j
   have hav (i : I) :
       f (ofMulActionOrbitBasis R Γ I hcard (Quotient.mk (orbitRel Γ I) i)).val =
         f (single i 1) := by
-    let O : orbitRel.Quotient Γ I := Quotient.mk (orbitRel Γ I) i
-    rw [ofMulActionOrbitBasis_eq_sum]
-    simp only [map_smul, map_sum]
-    calc
-      _ = Ring.inverse (Nat.card O.orbit : R) •
-          ∑ _j ∈ Finset.univ.filter (fun j ↦ Quotient.mk (orbitRel Γ I) j = O),
-            f (single i 1) := by
-        congr 1
-        exact Finset.sum_congr rfl fun j hj ↦ hconst j i (Finset.mem_filter.mp hj).2
-      _ = _ := by
-        rw [Finset.sum_const, O.card_filter_quotient_mk, ← Nat.cast_smul_eq_nsmul R,
-          smul_smul, Ring.inverse_mul_cancel _ (hcard O), one_smul]
+    have : Fintype (orbit Γ i) := Fintype.ofFinite _
+    rw [ofMulActionOrbitBasis_eq_ringInverse_smul_invariantOrbitSumBasis,
+      Submodule.coe_smul, orbitRel.Quotient.orbit_mk, invariantOrbitSumBasis_mk_eq_sum,
+      map_smul, map_sum]
+    have hconst (y : I) (hy : y ∈ (orbit Γ i).toFinset) : f (single y 1) = f (single i 1) := by
+      obtain ⟨g, rfl⟩ := mem_orbit_iff.1 (Set.mem_toFinset.1 hy)
+      exact hf g i
+    rw [Finset.sum_congr rfl hconst, Finset.sum_const, Set.toFinset_card,
+      ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul R, smul_smul,
+      Ring.inverse_mul_cancel _ (by simpa [orbitRel.Quotient.orbit_mk] using hcard ⟦i⟧),
+      one_smul]
   induction x using induction_linear with
   | zero => simp
   | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
@@ -238,36 +201,6 @@ theorem map_ofMulActionOrbitProjection {M : Type*} [AddCommMonoid M] [Module R M
     have hs : single i r = r • single i (1 : R) := by simp
     rw [ofMulActionOrbitProjection_single_eq_smul_orbitBasis (hcard := hcard),
       Submodule.coe_smul, map_smul, hs, map_smul, hav i]
-
-omit [Finite I] in
-/-- If `g` generates `Γ` and `(ofMulAction R Γ I g) ^ k = 1` with `k` a unit in `R`, then every
-orbit size divides `k` (when `R` is nontrivial) and is therefore a unit in `R`. -/
-private theorem isUnit_natCard_orbit_of_pow_eq_one (g : Γ)
-    (hg : ∀ a, a ∈ Subgroup.zpowers g) (k : ℕ) (hk : IsUnit (k : R))
-    (hperiod : (ofMulAction R Γ I g) ^ k = 1) (O : orbitRel.Quotient Γ I) :
-    IsUnit (Nat.card O.orbit : R) := by
-  by_cases hR : Subsingleton R
-  · exact isUnit_of_subsingleton _
-  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp hR
-  refine isUnit_of_dvd_unit (Nat.cast_dvd_cast ?_) hk
-  have horb : O.orbit = orbit (Subgroup.zpowers g) O.out := by
-    rw [orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq']
-    ext y
-    simp only [mem_orbit_iff]
-    exact ⟨fun ⟨a, ha⟩ ↦ ⟨⟨a, hg a⟩, ha⟩, fun ⟨⟨a, _⟩, ha⟩ ↦ ⟨a, ha⟩⟩
-  rw [horb, natCard_orbit_zpowers]
-  apply Function.IsPeriodicPt.minimalPeriod_dvd
-  rw [Function.IsPeriodicPt, Function.IsFixedPt]
-  have hiter (n : ℕ) : (g • ·)^[n] O.out = g ^ n • O.out := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [Function.iterate_succ_apply', ih, pow_succ', mul_smul]
-  rw [hiter]
-  have hact : single (g ^ k • O.out) (1 : R) = single O.out (1 : R) := by
-    rw [← ofMulAction_single, map_pow, hperiod, one_apply_eq_self]
-  by_contra hne
-  have hcoeff := congrArg (fun v : R[I] ↦ v.coeff O.out) hact
-  simp [hne] at hcoeff
 
 /-- For a cyclic action, orbit projection is the average over any period of the permutation
 representation whose length is a unit in `R`. The period need not be minimal. -/
@@ -277,7 +210,7 @@ theorem ofMulActionOrbitProjection_eq_average (g : Γ)
     (ofMulActionOrbitProjection R Γ I x).val =
       Ring.inverse (k : R) • ∑ r ∈ Finset.range k, ofMulAction R Γ I (g ^ r) x := by
   have hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R) :=
-    isUnit_natCard_orbit_of_pow_eq_one g hg k hk hperiod
+    isUnit_natCard_orbit_of_pow_eq_one hg hk hperiod
   let ρ := ofMulAction R Γ I
   have hkx : ρ (g ^ k) x = x := by rw [map_pow, hperiod, one_apply_eq_self]
   have hshift : (∑ r ∈ Finset.range k, ρ (g ^ (r + 1)) x) =
@@ -305,6 +238,35 @@ theorem ofMulActionOrbitProjection_eq_average (g : Γ)
     rw [← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hk, one_smul]
   exact congrArg Subtype.val (hproj.symm.trans (ofMulActionOrbitProjection_invariant hcard ⟨y, hy⟩))
 
-end FiniteProps
+end FiniteOrbit
+
+section Fintype
+
+variable [Fintype I]
+
+/-- An orbit-average basis vector is the normalized sum of its ambient basis vectors. -/
+theorem ofMulActionOrbitBasis_eq_sum
+    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
+    (O : orbitRel.Quotient Γ I) [DecidablePred fun i ↦ Quotient.mk (orbitRel Γ I) i = O] :
+    (ofMulActionOrbitBasis R Γ I hcard O).val =
+      Ring.inverse (Nat.card O.orbit : R) •
+        ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), single i 1 := by
+  classical
+  ext i
+  rw [ofMulActionOrbitBasis_coeff]
+  simp [coeff_sum, Finsupp.single_apply, eq_comm]
+
+/-- Each projection coordinate is the sum of the original coefficients on that orbit. -/
+theorem ofMulActionOrbitBasis_repr_projection_apply
+    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
+    (x : R[I]) (O : orbitRel.Quotient Γ I)
+    [DecidablePred fun i ↦ Quotient.mk (orbitRel Γ I) i = O] :
+    (ofMulActionOrbitBasis R Γ I hcard).repr (ofMulActionOrbitProjection R Γ I x) O =
+      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), x.coeff i := by
+  classical
+  rw [ofMulActionOrbitBasis_repr_projection, Finsupp.mapDomain_fintype]
+  simp [Finsupp.single_apply, Finset.sum_filter, eq_comm]
+
+end Fintype
 
 end TauCeti
