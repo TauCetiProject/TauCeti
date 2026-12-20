@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Data.Set.Restrict
 import TauCeti.Geometry.Manifold.Boundary.Charts
-import TauCeti.Geometry.Manifold.Boundary.Corner
+import TauCeti.Geometry.Manifold.Boundary.Corner.Basic
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Order.Interval.Set.Prod
 import TauCeti.Topology.Homeomorph.SetCongr
