@@ -409,43 +409,13 @@ theorem coulombEnergyFReduced_ode (ε : ℝ) (ℓ : ℕ) (z : ℂ) :
 
 /-! ### Uniqueness of entire solutions of the reduced equation -/
 
-/-- The derivatives `D n = ψ⁽ⁿ⁾(0)` of an entire solution of the reduced Coulomb equation satisfy
-`(ℓ + 1) D 1 + D 0 = 0` and `(n + 2ℓ + 3) D (n + 2) + 2 D (n + 1) + ε (n + 1) D n = 0`. -/
-private theorem iteratedDeriv_zero_of_coulomb_ode {ε : ℝ} {ℓ : ℕ} {ψ : ℂ → ℂ}
-    (hψ : Differentiable ℂ ψ)
-    (hode : ∀ z, z * deriv (deriv ψ) z + (2 * ℓ + 2) * deriv ψ z + (2 + ε * z) * ψ z = 0) :
-    ((ℓ : ℂ) + 1) * iteratedDeriv 1 ψ 0 + iteratedDeriv 0 ψ 0 = 0 ∧
-      ∀ n : ℕ, ((n : ℂ) + 2 * ℓ + 3) * iteratedDeriv (n + 2) ψ 0 +
-        2 * iteratedDeriv (n + 1) ψ 0 + ε * (n + 1) * iteratedDeriv n ψ 0 = 0 := by
-  refine ⟨by simpa using (by linear_combination hode 0 / 2 :
-    ((ℓ : ℂ) + 1) * deriv ψ 0 + ψ 0 = 0), fun n ↦ ?_⟩
-  have hc : ContDiff ℂ ∞ ψ := hψ.contDiff
-  have h0' : ContDiff ℂ (n + 1) ψ := hc.of_le (mod_cast le_top)
-  have h1' : ContDiff ℂ (n + 1) (deriv ψ) := (hc.iterate_deriv 1).of_le (mod_cast le_top)
-  have h2' : ContDiff ℂ (n + 1) (deriv (deriv ψ)) := (hc.iterate_deriv 2).of_le (mod_cast le_top)
-  -- the `(n + 1)`-th derivative of `z G(z)` at `0` is `(n + 1) G⁽ⁿ⁾(0)`
-  have hmul : ∀ {G : ℂ → ℂ}, ContDiff ℂ (n + 1) G →
-      iteratedDeriv (n + 1) (fun z ↦ z * G z) 0 = (n + 1) * iteratedDeriv n G 0 := by
-    intro G hG
-    simpa using iteratedDeriv_pow_sub_smul (a := 0) (n + 1) 1 hG.contDiffAt
-  have hE : (fun z ↦ z * deriv (deriv ψ) z + ((2 * ℓ + 2) * deriv ψ z +
-      (2 * ψ z + ε * (z * ψ z)))) = fun _ ↦ 0 := funext fun z ↦ by linear_combination hode z
-  have h := congrArg (fun F ↦ iteratedDeriv (n + 1) F 0) hE
-  simp only [iteratedDeriv_const, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] at h
-  rw [iteratedDeriv_fun_add (by fun_prop) (by fun_prop), hmul h2',
-    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
-    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
-    iteratedDeriv_const_mul_field, hmul h0'] at h
-  simp only [iteratedDeriv_succ'] at h ⊢
-  linear_combination h
-
 /-- An entire solution `ψ` of the reduced Coulomb equation
 `z ψ'' + (2ℓ + 2) ψ' + (2 + ε z) ψ = 0` with `ψ(0) = α₀` is `∑ α_k z^k`. -/
 theorem hasSum_coulombEnergyCoeff_of_ode {ε : ℝ} {ℓ : ℕ} {ψ : ℂ → ℂ} (hψ : Differentiable ℂ ψ)
     (h0 : ψ 0 = coulombEnergyCoeff ε ℓ 0)
     (hode : ∀ z, z * deriv (deriv ψ) z + (2 * ℓ + 2) * deriv ψ z + (2 + ε * z) * ψ z = 0)
     (z : ℂ) : HasSum (fun k ↦ (coulombEnergyCoeff ε ℓ k : ℂ) * z ^ k) (ψ z) := by
-  obtain ⟨h1, hrec⟩ := iteratedDeriv_zero_of_coulomb_ode hψ hode
+  obtain ⟨h1, hrec⟩ := iteratedDeriv_zero_recurrence_of_ode (c := 2) (d := ε) hψ hode
   -- `ψ⁽ⁿ⁾(0) = n! α_n`, by two-step induction
   have hmain : ∀ n, iteratedDeriv n ψ 0 = n ! * coulombEnergyCoeff ε ℓ n ∧
       iteratedDeriv (n + 1) ψ 0 = (n + 1)! * coulombEnergyCoeff ε ℓ (n + 1) := by
@@ -457,7 +427,7 @@ theorem hasSum_coulombEnergyCoeff_of_ode {ε : ℝ} {ℓ : ℕ} {ψ : ℂ → �
       have hl : (ℓ : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero ℓ
       refine ⟨by simpa using h0, mul_left_cancel₀ hl ?_⟩
       rw [iteratedDeriv_zero, h0] at h1
-      linear_combination h1 - hα
+      linear_combination h1 / 2 - hα
     | succ n ih =>
       refine ⟨ih.2, ?_⟩
       have h := hrec n

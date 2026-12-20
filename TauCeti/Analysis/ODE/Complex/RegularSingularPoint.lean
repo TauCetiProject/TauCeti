@@ -8,11 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
@@ -71,6 +73,11 @@ therefore vanishes nowhere on the slit punctured disc for two Frobenius solution
 solution with `a₀ ≠ 0` together with the logarithmic solution with `c ≠ 0` when `N = 0` and
 `b₀ ≠ 0` when `N ≥ 1`, as in DLMF's normalization
 (`TauCeti.regularSingular_log_wronskian_ne_zero`).
+
+Conversely, at the exponent `0` the Taylor coefficients of an entire solution of
+`z w'' + b w' + (c + d z) w = 0` satisfy the Frobenius recursion
+(`TauCeti.iteratedDeriv_zero_recurrence_of_ode`), which determines them from `w(0)` when `b` is not
+a nonpositive integer.
 
 ## Implementation notes
 
@@ -1326,4 +1333,37 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
     (hrec (-1)) (by simp) (by simp) (by simpa using hz) (by simp)
   norm_num at h ⊢
   linear_combination h
+/-! ### Taylor coefficients of entire solutions -/
+
+open scoped ContDiff in
+/-- **The Frobenius recursion at the exponent `0` for entire solutions.** The Taylor coefficients
+at `0` of an entire solution `w` of `z w'' + b w' + (c + d z) w = 0` satisfy
+`b w'(0) + c w(0) = 0` and `(n + 1 + b) w⁽ⁿ⁺²⁾(0) + c w⁽ⁿ⁺¹⁾(0) + d (n + 1) w⁽ⁿ⁾(0) = 0`: these are
+the equation and its `(n + 1)`-th derivative at `0`. -/
+theorem iteratedDeriv_zero_recurrence_of_ode {w : ℂ → ℂ} {b c d : ℂ} (hw : Differentiable ℂ w)
+    (hode : ∀ z, z * deriv (deriv w) z + b * deriv w z + (c + d * z) * w z = 0) :
+    b * iteratedDeriv 1 w 0 + c * iteratedDeriv 0 w 0 = 0 ∧
+      ∀ n : ℕ, ((n : ℂ) + 1 + b) * iteratedDeriv (n + 2) w 0 + c * iteratedDeriv (n + 1) w 0 +
+        d * (n + 1) * iteratedDeriv n w 0 = 0 := by
+  refine ⟨by simpa using hode 0, fun n ↦ ?_⟩
+  have hc : ContDiff ℂ ∞ w := hw.contDiff
+  have h0' : ContDiff ℂ (n + 1) w := hc.of_le (mod_cast le_top)
+  have h1' : ContDiff ℂ (n + 1) (deriv w) := (hc.iterate_deriv 1).of_le (mod_cast le_top)
+  have h2' : ContDiff ℂ (n + 1) (deriv (deriv w)) := (hc.iterate_deriv 2).of_le (mod_cast le_top)
+  -- the `(n + 1)`-th derivative of `z G(z)` at `0` is `(n + 1) G⁽ⁿ⁾(0)`
+  have hmul : ∀ {G : ℂ → ℂ}, ContDiff ℂ (n + 1) G →
+      iteratedDeriv (n + 1) (fun z ↦ z * G z) 0 = (n + 1) * iteratedDeriv n G 0 := by
+    intro G hG
+    simpa using iteratedDeriv_pow_sub_smul (a := 0) (n + 1) 1 hG.contDiffAt
+  have hE : (fun z ↦ z * deriv (deriv w) z + (b * deriv w z + (c * w z + d * (z * w z)))) =
+      fun _ ↦ 0 := funext fun z ↦ by linear_combination hode z
+  have h := congrArg (fun F ↦ iteratedDeriv (n + 1) F 0) hE
+  simp only [iteratedDeriv_const, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] at h
+  rw [iteratedDeriv_fun_add (by fun_prop) (by fun_prop), hmul h2',
+    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
+    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
+    iteratedDeriv_const_mul_field, hmul h0'] at h
+  simp only [iteratedDeriv_succ'] at h ⊢
+  linear_combination h
+
 end TauCeti
