@@ -143,10 +143,9 @@ lemma positiveLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
 
 /-- The positive loops of a commutative group are a normal subgroup of the loops. -/
 instance normal_range_positiveLoopToLoop [Coalgebra.IsCocomm k H] (R : CommAlgCat.{w} k) :
-    ((positiveLoopToLoop k H).app R).hom.range.Normal where
-  conj_mem n hn g := by
-    have h : g * n * g⁻¹ = n := mul_inv_cancel_comm (G := WithConv (H →ₐ[k] LaurentSeries R)) g n
-    rwa [h]
+    ((positiveLoopToLoop k H).app R).hom.range.Normal :=
+  -- The group `(loopGroup k H).obj R` is the commutative group of the homomorphisms `H → R⸨t⸩`.
+  Subgroup.normal_of_isMulCommutative (G := WithConv (H →ₐ[k] LaurentSeries R)) _
 
 /-- A positive loop is determined by the loop it defines. -/
 theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
