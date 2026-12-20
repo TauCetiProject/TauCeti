@@ -166,7 +166,7 @@ theorem quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ
   rw [quantumFactorial_succ] at hn; exact_mod_cast right_ne_zero_of_mul hn
 
 /-- Quantum factorials do not vanish at a generic quantum parameter. -/
-theorem quantumFactorial_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
+@[simp] theorem quantumFactorial_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
     quantumFactorial q n ≠ 0 :=
   prod_ne_zero_iff.mpr fun _ _ => quantumInteger_ne_zero hq (by omega)
 

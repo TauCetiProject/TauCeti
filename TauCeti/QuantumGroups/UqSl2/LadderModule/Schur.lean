@@ -161,9 +161,6 @@ theorem apply_vec_eq_schurScalar_smul
           vec_eq_zero_of_lt (q := q) (m := n) (ε := δ) (j := (j : ℤ))
             (by exact_mod_cast hjn), smul_zero]
 
--- Generic hypotheses discharge the finite-factorial side condition of scalar simplification.
-attribute [simp] quantumFactorial_ne_zero
-
 /-- With a nonzero quantum factorial through the middle degree, `schurScalar` is
 multiplicative under composition of signed ladder intertwiners. -/
 @[simp] theorem schurScalar_comp {p : ℕ} {ζ : ℤˣ}
@@ -176,10 +173,7 @@ multiplicative under composition of signed ladder intertwiners. -/
       g.map_smul_of_tower, LinearMap.smul_apply]
   calc
     schurScalar (g.comp f) = schurScalar (schurScalar f • g) := by
-      -- Compare the zero coordinates explicitly, then use the scalar API below.
-      change (basis q p ζ).repr ((g.comp f) (vec q m ε 0)) 0 =
-        (basis q p ζ).repr ((schurScalar f • g) (vec q n δ 0)) 0
-      exact congrArg (fun x => (basis q p ζ).repr x 0) hcomp
+      simp only [schurScalar, hcomp]
     _ = schurScalar f * schurScalar g := schurScalar_smul _ _
     _ = schurScalar g * schurScalar f := mul_comm _ _
 

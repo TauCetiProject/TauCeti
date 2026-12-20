@@ -584,9 +584,7 @@ theorem e_smul_eq_zero_iff
     (hq : quantumFactorial q m ≠ 0)
     (x : LadderModule q m ε) :
     e q • x = 0 ↔ x = (basis q m ε).repr x 0 • vec q m ε 0 := by
-  have hv : vec q m ε 0 = basis q m ε 0 := by
-    simpa only [Fin.val_zero, Nat.cast_zero] using vec_coe (q := q) (ε := ε) (0 : Fin (m + 1))
-  rw [hv]
+  rw [vec_zero]
   constructor
   · intro he
     have hz (i : Fin (m + 1)) (hi : i ≠ 0) : (basis q m ε).repr x i = 0 := by
