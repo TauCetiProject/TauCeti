@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Data.Set.Lattice.Order
 import Mathlib.GroupTheory.Coset.Basic
@@ -77,13 +76,15 @@ public section
 
 namespace MonoidHom
 
-variable {Γ H H' : Type*} [Group Γ] [Group H] [Group H']
+variable {Γ H H' : Type*} [Monoid Γ] [Group H] [MulOneClass H']
   {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} (f : H →* H')
 
 /-- The endomorphism `x ↦ h * α γ x * h⁻¹` of the kernel of an equivariant homomorphism. -/
 def kerConj (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H) : f.ker →* f.ker :=
   ((MulAut.conj h * α γ).toMonoidHom.domRestrict f.ker).codRestrict f.ker fun x ↦ by
-    simp [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property]
+    have hx : α γ x.val ∈ f.ker := by
+      rw [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property, map_one]
+    exact f.normal_ker.conj_mem _ hx h
 
 /-- The ambient value of the twisted kernel endomorphism. -/
 @[simp]

@@ -65,7 +65,7 @@ theorem exists_mem_ker_smul_eq_of_map_eq (hf : ∀ γ x, f (α γ x) = α' γ (f
     (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) {c c' : CrossedCocycle α}
     (h : c.map f hf = c'.map f hf) : ∃ k ∈ f.ker, k • c = c' := by
   have hc (γ : Γ) : f (c γ) = f (c' γ) := by simpa using congr($h γ)
-  obtain ⟨m, hm⟩ := exists_mul_inv_eq_of_bijective_pow_card hK
+  obtain ⟨m, hm⟩ := hK.exists_mul_inv_eq_of_bijective_pow_card
     (fun γ ↦ MonoidHom.kerConj f hf γ (c γ))
     (fun γ ↦ ⟨c' γ * (c γ)⁻¹, by simp [MonoidHom.mem_ker, hc]⟩)
     fun γ δ ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, apply_mul, mul_assoc])
@@ -84,7 +84,7 @@ theorem exists_map_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x
     (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (hsurj : Function.Surjective f)
     (c : CrossedCocycle α') : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
   choose s hs using fun γ ↦ hsurj (c γ)
-  obtain ⟨t, ht⟩ := exists_mul_mul_eq_of_bijective_pow_card hK
+  obtain ⟨t, ht⟩ := hK.exists_mul_mul_eq_of_bijective_pow_card
     (fun γ ↦ MonoidHom.kerConj f hf γ (s γ))
     (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
       simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)

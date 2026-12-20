@@ -19,13 +19,13 @@ inside a nonabelian group.
 
 ## Main results
 
-* `TauCeti.exists_mul_inv_eq_of_bijective_pow_card`: crossed homomorphisms are principal.
-* `TauCeti.exists_mul_mul_eq_of_bijective_pow_card`: factor systems are trivial.
+* `Function.Bijective.exists_mul_inv_eq_of_bijective_pow_card`: crossed homomorphisms are principal.
+* `Function.Bijective.exists_mul_mul_eq_of_bijective_pow_card`: factor systems are trivial.
 -/
 
 public section
 
-namespace TauCeti
+namespace Function.Bijective
 
 variable {Γ K : Type*} [Group Γ] [Finite Γ] [CommGroup K]
 
@@ -63,4 +63,4 @@ theorem exists_mul_mul_eq_of_bijective_pow_card
   rw [eq_inv_iff_mul_eq_one, mul_assoc, ← h]
   simp [mul_assoc]
 
-end TauCeti
+end Function.Bijective
