@@ -39,9 +39,8 @@ locally of finite type over every commutative ring `R`.
 * `TauCeti.Toric.FanHom.finiteFanSchemeMap_id`, `TauCeti.Toric.FanHom.finiteFanSchemeMap_comp`,
   and `TauCeti.Toric.FanHom.fan_finiteFanSchemeMap_comp_finiteFanSchemeMap`: functoriality and
   compatibility with arbitrary coefficient change.
-* `TauCeti.Toric.FanHom.locallyOfFiniteType_finiteFanSchemeMap`,
-  `TauCeti.Toric.FanHom.isSeparated_finiteFanSchemeMap`, and
-  `TauCeti.Toric.FanHom.quasiCompact_finiteFanSchemeMap`: basic morphism properties.
+* `TauCeti.Toric.FanHom.locallyOfFiniteType_finiteFanSchemeMap`: local finite type.
+  Separatedness and quasi-compactness follow from the general scheme instances.
 
 ## References
 
@@ -91,9 +90,7 @@ theorem coneChartRingMap_id (hi : IsIntegralLattice i) :
     coneChartRingMap R hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl)
         (Set.mapsTo_id (σ : Set V)) =
       AlgHom.id R (affineChartRing R hi σ) := by
-  apply AlgHom.toLinearMap_injective
-  ext m : 2
-  simp [coneChartRingMap, dualSemigroupMap_id]
+  rw [coneChartRingMap, dualSemigroupMap_id, AddMonoidAlgebra.mapDomainAlgHom_id]
 
 /-- Cone chart ring maps compose contravariantly. -/
 @[simp]
@@ -107,15 +104,8 @@ theorem coneChartRingMap_comp (hi : IsIntegralLattice i) (hi' : IsIntegralLattic
         (coneChartRingMap R hi' hi'' f' g' hf'g' hτυ) =
       coneChartRingMap R hi hi'' (f'.comp f) (g' ∘ₗ g)
         (fun n ↦ by simp [hfg, hf'g']) (hτυ.comp hστ) := by
-  apply AlgHom.toRingHom_injective
-  apply AddMonoidAlgebra.ringHom_ext
-  · intro r; simp
-  · intro m
-    have hm := congrFun (congrArg DFunLike.coe
-      (dualSemigroupMap_comp hi hi' hi'' f f' g g' hfg hf'g' hστ hτυ)) m
-    simp only [AlgHom.comp_toRingHom, RingHom.comp_apply, RingHom.coe_coe,
-      coneChartRingMap_single]
-    exact congrArg (fun x : dualSemigroup hi σ ↦ single x (1 : R)) hm.symm
+  unfold coneChartRingMap
+  rw [dualSemigroupMap_comp, AddMonoidAlgebra.mapDomainAlgHom_comp]
 
 /-- Face restriction is the special case of `coneChartRingMap` for the identity lattice map. -/
 theorem faceAffineChartRingMap_eq_coneChartRingMap (hi : IsIntegralLattice i)
@@ -140,7 +130,8 @@ theorem coneChartRingMap_comp_algebraMap (S : Type*) [CommSemiring S] [Algebra R
         (algebraMap (affineChartRing R hi' τ) (affineChartRing S hi' τ)) =
       (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ)).comp
         (coneChartRingMap R hi hi' f g hfg hστ).toRingHom := by
-  apply AddMonoidAlgebra.ringHom_ext <;> simp
+  exact (AddMonoidAlgebra.mapRingHom_comp_mapDomainRingHom (algebraMap R S)
+    (dualSemigroupMap hi hi' f g hfg hστ)).symm
 
 end ConeChartRing
 
@@ -255,17 +246,10 @@ theorem faceAffineChartMap_comp_affineChartMap (f : FanHom Φ Ψ) (R : Type u) [
     faceAffineChartMap R Φ.lattice h ≫ f.affineChartMap R σ =
       f.affineChartMap R τ ≫ faceAffineChartMap R Ψ.lattice
         (f.leastCone_isFaceOf (τ := τ.val) (σ := σ.val) σ.property h) := by
-  rw [affineChartMap, affineChartMap, faceAffineChartMap_def, faceAffineChartMap_def,
-    coneChartMap, coneChartMap, ← Spec.map_comp, ← Spec.map_comp,
-    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
-  refine congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h)) ?_
-  apply AddMonoidAlgebra.ringHom_ext
-  · intro r; simp
-  · intro m
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      faceAffineChartRingMap_single, coneChartRingMap_single]
-    exact congrArg (fun z : dualSemigroup Φ.lattice τ.val ↦ single z (1 : R))
-      (Subtype.ext (by ext n; simp))
+  unfold affineChartMap
+  rw [faceAffineChartMap_eq_coneChartMap, faceAffineChartMap_eq_coneChartMap,
+    coneChartMap_comp, coneChartMap_comp]
+  rfl
 
 private theorem finiteFanSchemeMap_compat (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
     {τ σ : Φ.cones} (h : τ ≤ σ) :
@@ -364,15 +348,9 @@ theorem finiteFanSchemeMap_comp (g : FanHom Ψ Ω) (f : FanHom Φ Ψ) (R : Type 
     f.affineChartι_comp_finiteFanSchemeMap_assoc R σ,
     g.affineChartι_comp_finiteFanSchemeMap R τ, ← Category.assoc]
   refine congrArg (· ≫ Ω.affineChartι R υ) ?_
-  rw [affineChartMap, affineChartMap, coneChartMap, coneChartMap, coneChartMap,
-    ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  refine congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h)) ?_
-  apply AddMonoidAlgebra.ringHom_ext
-  · intro r; simp
-  · intro m
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, coneChartRingMap_single]
-    exact congrArg (fun z : dualSemigroup Φ.lattice σ.val ↦ single z (1 : R))
-      (Subtype.ext (by ext n; simp))
+  unfold affineChartMap
+  rw [coneChartMap_comp]
+  simp only [comp_latticeMap, comp_realMap]
 
 /-- The toric scheme morphism induced by a fan morphism commutes with arbitrary change of
 coefficients `R → S`. -/
@@ -397,20 +375,6 @@ instance locallyOfFiniteType_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) 
   have : LocallyOfFiniteType (f.finiteFanSchemeMap R ≫ Ψ.finiteFanSchemeToSpec R) := by
     rw [f.finiteFanSchemeMap_comp_finiteFanSchemeToSpec R]; infer_instance
   exact locallyOfFiniteType_of_comp (f.finiteFanSchemeMap R) (Ψ.finiteFanSchemeToSpec R)
-
-/-- The toric scheme morphism induced by a fan morphism is separated. -/
-instance isSeparated_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
-    IsSeparated (f.finiteFanSchemeMap R) := by
-  have : IsSeparated (f.finiteFanSchemeMap R ≫ Ψ.finiteFanSchemeToSpec R) := by
-    rw [f.finiteFanSchemeMap_comp_finiteFanSchemeToSpec R]; infer_instance
-  exact IsSeparated.of_comp (f.finiteFanSchemeMap R) (Ψ.finiteFanSchemeToSpec R)
-
-/-- The toric scheme morphism induced by a fan morphism is quasi-compact. -/
-instance quasiCompact_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
-    QuasiCompact (f.finiteFanSchemeMap R) := by
-  have : QuasiCompact (f.finiteFanSchemeMap R ≫ Ψ.finiteFanSchemeToSpec R) := by
-    rw [f.finiteFanSchemeMap_comp_finiteFanSchemeToSpec R]; infer_instance
-  exact QuasiCompact.of_comp (f.finiteFanSchemeMap R) (Ψ.finiteFanSchemeToSpec R)
 
 end FanHom
 
