@@ -6,6 +6,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import Mathlib.AlgebraicGeometry.Pullbacks
 
 /-!
 # Open immersions: ranges, stalks, and sections
@@ -31,6 +33,9 @@ inclusion of its image gives an isomorphism with the same morphism
 The range of a composite `g ≫ x` lies in the range of `x`
 (`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`).
 
+Changing the second factor of a fibre product by an open immersion induces an open immersion
+(`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
+
 For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
 morphisms `T ⟶ X` over `S` landing in the range of `f`
 (`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
@@ -46,6 +51,18 @@ having range in a fixed open subset (`CategoryTheory.Over.Hom.isOpenImmersion_of
 public section
 
 open CategoryTheory Limits
+
+namespace AlgebraicGeometry
+
+/-- Changing the second factor of a fibre product by an open immersion gives an
+open immersion of the fibre products. -/
+instance isOpenImmersion_pullback_mapSnd {X Y S T : Scheme} (π : T ⟶ S) (f : Y ⟶ S)
+    (g : X ⟶ S) (i : X ⟶ Y) (hi : i ≫ f = g) [IsOpenImmersion i] :
+    IsOpenImmersion (pullback.mapSnd π f g i hi) := by
+  rw [pullback.mapSnd_def]
+  infer_instance
+
+end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 

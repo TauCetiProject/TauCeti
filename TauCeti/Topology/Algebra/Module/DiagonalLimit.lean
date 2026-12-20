@@ -39,7 +39,7 @@ theorem Submodule.tendsto_diagonal_sub_of_finiteDimensional
     Tendsto (fun i ↦ f i i - a i) l (𝓝 0) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  let W := V ⊓ l.convergentSubmodule 𝕜
+  let W := V ⊓ l.convergentSubmodule 𝕜 𝕜
   have : FiniteDimensional 𝕜 W := Submodule.finiteDimensional_of_le inf_le_left
   have hw (i) : f i ∈ W := ⟨hf i, mem_convergentSubmodule.mpr ⟨a i, hr i⟩⟩
   by_cases he : ∃ y, ∃ g : W, g.val y ≠ 0

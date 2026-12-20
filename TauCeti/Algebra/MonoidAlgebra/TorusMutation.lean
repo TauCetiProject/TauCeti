@@ -19,6 +19,8 @@ An exponent `v` and an integer weight `w` with `w v = 0` give the
 character substitution `z^a ↦ z^a (1 + z^v)^(w a)` after inverting
 `1 + z^v`. The two binomials at `v` and `-v` differ by a monomial
 unit, so the substitution and its inverse identify the two localizations.
+The substitution is built from the twisted evaluation `TauCeti.torusMutationEval`, which sends
+`z^a` to `z^a u^(w a)` for any unit `u` of an `R[L]`-algebra.
 The construction works over a commutative semiring, including when a binomial
 vanishes.
 
@@ -92,18 +94,32 @@ theorem val_torusExchangeUnit (v : L) [IsLocalization.Away (torusExchangeFactor 
       algebraMap R[L] S (torusExchangeFactor R v) :=
   IsUnit.unit_spec _
 
-private noncomputable def torusMutationEval (w : L →+ ℤ) (u : Sˣ) : R[L] →ₐ[R] S :=
+/-- The twisted evaluation `R[L] → S` of the characters: for a weight `w` and a unit `u` of an
+`R[L]`-algebra `S`, it sends each monomial `z^a` to `z^a u^(w a)`. With `u` the image of the
+exchange binomial it is the character formula of the torus mutation. -/
+noncomputable def torusMutationEval (w : L →+ ℤ) (u : Sˣ) : R[L] →ₐ[R] S :=
   lift R S L (((algebraMap R[L] S).toMonoidHom.comp (of R L)) *
     ((Units.coeHom S).comp ((zpowersHom Sˣ u).comp w.toMultiplicative)))
 
 omit [IsScalarTower R R[L] S] in
-private theorem torusMutationEval_single (w : L →+ ℤ) (u : Sˣ) (a : L) :
-    torusMutationEval (R := R) w u (single a 1) =
-      algebraMap R[L] S (single a 1) * (↑(u ^ w a) : S) := by
+/-- The twisted evaluation multiplies the monomial `r z^a` by `u^(w a)`. -/
+@[simp]
+theorem torusMutationEval_single (w : L →+ ℤ) (u : Sˣ) (a : L) (r : R) :
+    torusMutationEval (R := R) w u (single a r) =
+      r • (algebraMap R[L] S (single a 1) * (↑(u ^ w a) : S)) := by
   simp [torusMutationEval]
 
+/-- The twisted evaluation multiplies the monomial `r z^a` by `u^(w a)`, with `r z^a` read in `S`
+through `R[L]`. -/
+theorem torusMutationEval_single_eq_algebraMap_mul (w : L →+ ℤ) (u : Sˣ) (a : L) (r : R) :
+    torusMutationEval (R := R) w u (single a r) = algebraMap R[L] S (single a r) * ↑(u ^ w a) := by
+  simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R R[L] S, ← mul_assoc, ← map_mul]
+
 omit [IsScalarTower R R[L] S] in
-private theorem torusMutationEval_factor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :
+/-- For a weight vanishing on the exchange exponent `v`, the twisted evaluation fixes the exchange
+binomial `1 + z^v`. -/
+@[simp]
+theorem torusMutationEval_torusExchangeFactor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :
     torusMutationEval (R := R) w u (torusExchangeFactor R v) =
       algebraMap R[L] S (torusExchangeFactor R v) := by
   simp [torusExchangeFactor_def, torusMutationEval_single, hv]
@@ -116,7 +132,7 @@ variable {v : L}
 private noncomputable def torusMutationHom (w : L →+ ℤ) (hv : w v = 0) : S →ₐ[R] T :=
   IsLocalization.Away.liftAlgHom (torusExchangeFactor R v)
     (f := torusMutationEval w (torusExchangeUnit (R := R) v)) (by
-      rw [torusMutationEval_factor _ _ _ hv]
+      rw [torusMutationEval_torusExchangeFactor _ _ _ hv]
       exact IsLocalization.Away.algebraMap_isUnit _)
 
 omit [IsScalarTower R R[L] T] in
@@ -130,7 +146,7 @@ omit [IsScalarTower R R[L] T] in
 private theorem torusMutationHom_single (w : L →+ ℤ) (hv : w v = 0) (a : L) :
     torusMutationHom (R := R) (T := T) w hv (algebraMap R[L] S (single a 1)) =
       algebraMap R[L] T (single a 1) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
-  rw [torusMutationHom_algebraMap, torusMutationEval_single]
+  rw [torusMutationHom_algebraMap, torusMutationEval_single, one_smul]
 
 omit [IsScalarTower R R[L] T] in
 private theorem torusMutationHom_unit (w : L →+ ℤ) (hv : w v = 0) :
@@ -141,7 +157,7 @@ private theorem torusMutationHom_unit (w : L →+ ℤ) (hv : w v = 0) :
       (↑(torusExchangeUnit (R := R) (S := S) v) : S) =
       (↑(torusExchangeUnit (R := R) (S := T) v) : T) := by
     rw [val_torusExchangeUnit, val_torusExchangeUnit, torusMutationHom_algebraMap,
-      torusMutationEval_factor _ _ _ hv]
+      torusMutationEval_torusExchangeFactor _ _ _ hv]
   exact Units.ext h
 
 omit [IsScalarTower R R[L] T] in
@@ -183,12 +199,13 @@ private theorem torusMutationEquiv_toAlgHom (w : L →+ ℤ) (hv : w v = 0) :
     (torusMutationEquiv (R := R) (S := S) (T := T) w hv).toAlgHom = torusMutationHom w hv := by
   rw [torusMutationEquiv, AlgEquiv.toAlgHom_ofAlgHom]
 
-/-- The character formula for localized torus mutation. -/
+/-- The character formula for localized torus mutation, on a monomial `r z^a`. -/
 @[simp]
-theorem torusMutationEquiv_single (w : L →+ ℤ) (hv : w v = 0) (a : L) :
-    torusMutationEquiv (R := R) (T := T) w hv (algebraMap R[L] S (single a 1)) =
-      algebraMap R[L] T (single a 1) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
-  rw [← AlgEquiv.coe_toAlgHom, torusMutationEquiv_toAlgHom, torusMutationHom_single]
+theorem torusMutationEquiv_single (w : L →+ ℤ) (hv : w v = 0) (a : L) (r : R) :
+    torusMutationEquiv (R := R) (T := T) w hv (algebraMap R[L] S (single a r)) =
+      algebraMap R[L] T (single a r) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
+  rw [← AlgEquiv.coe_toAlgHom, torusMutationEquiv_toAlgHom, torusMutationHom_algebraMap,
+    torusMutationEval_single_eq_algebraMap_mul]
 
 /-- Negating the weight gives the inverse on the same pair of localizations. -/
 theorem torusMutationEquiv_symm (w : L →+ ℤ) (hv : w v = 0) :
@@ -244,22 +261,22 @@ noncomputable def torusMutationPullback (v : L) (w : L →+ ℤ) (hv : w v = 0) 
   letI := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
   torusMutationEquiv (R := R) (v := v) w hv
 
-/-- Pulling back a monomial multiplies it by the exchange factor raised to its weight. -/
+/-- Pulling back a monomial `r z^a` multiplies it by the exchange factor raised to its weight. -/
 @[simp]
-theorem torusMutationPullback_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) :
-    torusMutationPullback R v w hv (algebraMap R[L] _ (single a 1)) =
-      algebraMap R[L] _ (single a 1) *
+theorem torusMutationPullback_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) (r : R) :
+    torusMutationPullback R v w hv (algebraMap R[L] _ (single a r)) =
+      algebraMap R[L] _ (single a r) *
         (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R v)) v ^ w a) :
           Localization.Away (torusExchangeFactor R v)) := by
   let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
-  exact torusMutationEquiv_single (v := v) w hv a
+  exact torusMutationEquiv_single (v := v) w hv a r
 
-/-- The inverse pullback multiplies a monomial by the original exchange unit to the
+/-- The inverse pullback multiplies a monomial `r z^a` by the original exchange unit to the
 negative of its weight, viewed in the negative-exponent localization. -/
-theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) :
+theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) (r : R) :
     letI := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
-    (torusMutationPullback R v w hv).symm (algebraMap R[L] _ (single a 1)) =
-      algebraMap R[L] _ (single a 1) *
+    (torusMutationPullback R v w hv).symm (algebraMap R[L] _ (single a r)) =
+      algebraMap R[L] _ (single a r) *
         (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R (-v))) v ^
           (-w a)) : Localization.Away (torusExchangeFactor R (-v))) := by
   let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
