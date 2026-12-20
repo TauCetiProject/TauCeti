@@ -79,20 +79,13 @@ def liftedComparisonIso :
   NatIso.ofComponents (fun Y ↦ Monad.Algebra.isoMk (Iso.refl (R.obj (U.obj Y))) (by
     have hm := congrArg R.map (liftedMate_counit adj b Y)
     rw [R.map_comp] at hm
-    -- The algebra comparison wraps the monad action and the counit as structure fields.
-    -- Expose these fields; the identity is on the definitionally equal underlying carriers,
-    -- so rewriting the two unit compositions needs this transparency.
-    change b.toMonad.toFunctor.map (𝟙 _) ≫ _ = _ ≫ 𝟙 _
-    erw [Functor.map_id, Category.id_comp, Category.comp_id]
-    exact hm))
+    dsimp [Monad.comparison, Monad.algebraFunctorOfMonadHom, liftedMonadHom]
+    simp only [Functor.map_id, Category.id_comp]
+    exact hm.trans (Category.comp_id (R.map (b.counit.app (U.obj Y)))).symm))
     fun f ↦ by
       ext
-      -- Project the algebra morphisms through comparison and restriction of scalars. The
-      -- identity components have definitionally equal carrier types in those wrappers.
-      change _ ≫ 𝟙 _ = 𝟙 _ ≫ _
-      erw [Category.comp_id, Category.id_comp]
-      -- Both comparison functors act on the underlying morphism by R.map (U.map f).
-      rfl
+      dsimp [Monad.comparison, Monad.algebraFunctorOfMonadHom, Monad.Algebra.isoMk]
+      simp
 
 @[simp]
 theorem liftedComparisonIso_hom_app_f (Y : D) :
