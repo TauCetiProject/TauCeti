@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.SMulWithZero
 public import Mathlib.Data.Finsupp.SMul
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Module
-public import Mathlib.Algebra.Module.Submodule.Defs
 public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
+import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
 # Matrix multiplication for finitely supported Laurent families
@@ -119,24 +119,47 @@ end Finsupp
 
 namespace TauCeti
 
-variable {K m n : Type*} [CommSemiring K] [Fintype m] [Fintype n]
+open Matrix
 
-/-- The submodule of finitely supported coefficients that intertwine the constant systems
-`A` and `B` in each degree. -/
-@[expose] def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
-    Submodule K (ℤ →₀ Matrix m n K) where
-  carrier := {F | ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A) = B * F k}
-  zero_mem' := by simp
-  add_mem' {F G} hF hG k := by
-    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
-  smul_mem' c F hF k := by
-    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
-      smul_comm (((q ^ k : Kˣ) : K)) c, hF k]
+variable {K m n l : Type*}
 
-/-- Membership in the Laurent submodule is the intertwining equation in every degree. -/
-@[simp] theorem mem_horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K)
-    (F : ℤ →₀ Matrix m n K) :
-    F ∈ horizontalLaurentSubmodule q A B ↔
-      ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A) = B * F k := (Iff.rfl)
+/-- The Laurent family with the matrix of the equivalence in degree zero. -/
+abbrev laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+    ℤ →₀ Matrix n m K :=
+  Finsupp.single 0 e.symm.toPEquiv.toMatrix
+
+/-- The identity equivalence gives the identity matrix in degree zero. -/
+@[simp] theorem laurentPEquivMatrix_refl [Zero K] [One K] [DecidableEq m] :
+    laurentPEquivMatrix (K := K) (Equiv.refl m) = Finsupp.single 0 1 := by
+  simp [laurentPEquivMatrix, Equiv.toPEquiv_refl]
+
+/-- Composition of Laurent families of equivalence matrices follows composition of equivalences. -/
+theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [Semiring K]
+    [Fintype n] [DecidableEq m] [DecidableEq n] (e₁ : m ≃ n) (e₂ : n ≃ l) :
+    (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul (laurentPEquivMatrix e₁) =
+      laurentPEquivMatrix (e₁.trans e₂) := by
+  rw [laurentPEquivMatrix, laurentPEquivMatrix, laurentPEquivMatrix,
+    Finsupp.laurentMatrixMul_single_single, add_zero, ← PEquiv.toMatrix_trans]
+  -- The inverse of a composite reverses the order of the equivalences.
+  rfl
+
+/-- Multiplication by the equivalence matrix reindexes a Laurent matrix family. -/
+theorem laurentPEquivMatrix_laurentMatrixMul [Semiring K] {m₁ n₁ m₂ n₂ : Type*}
+    [Fintype n₁] [Fintype m₂] [DecidableEq n₁] [DecidableEq m₁]
+    (e₁ : m₁ ≃ m₂) (e₂ : n₁ ≃ n₂) (F : ℤ →₀ Matrix n₁ m₁ K) :
+    (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul F =
+      (F.mapRange (Matrix.reindex e₂ e₁) (by rfl)).laurentMatrixMul
+        (laurentPEquivMatrix e₁) := by
+  induction F using Finsupp.induction_linear with
+  | zero => simp [Finsupp.mapRange_zero]
+  | add F₁ F₂ h₁ h₂ =>
+    rw [Finsupp.laurentMatrixMul_add,
+      Finsupp.mapRange_add (fun _ _ ↦ by ext i j; rfl),
+      Finsupp.add_laurentMatrixMul, h₁, h₂]
+  | single k M =>
+    rw [Finsupp.mapRange_single]
+    simp only [laurentPEquivMatrix, Finsupp.laurentMatrixMul_single_single,
+      zero_add, add_zero, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+    simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
 
 end TauCeti

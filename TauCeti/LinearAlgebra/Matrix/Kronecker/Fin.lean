@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Logic.Equiv.Fin.ProdFin
-public import TauCeti.Logic.Equiv.Fin.Basic
-import Mathlib.Data.Matrix.PEquiv
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Kronecker products with flattened finite indices
@@ -123,39 +123,21 @@ theorem reindex_finProdFinEquiv_kronecker_comm {α : Type*} [CommMagma α] {m n 
 
 variable {K : Type*} [Semiring K]
 
-theorem submatrix_one_mul_submatrix_one_of_equiv {m n l : Type*}
-    [Fintype n] [DecidableEq m] [DecidableEq n] (e₁ : m ≃ n) (e₂ : n ≃ l) :
-    (1 : Matrix n n K).submatrix e₂.symm id *
-      (1 : Matrix m m K).submatrix e₁.symm id =
-      (1 : Matrix m m K).submatrix (e₁.trans e₂).symm id := by
-  simp only [← PEquiv.toMatrix_toPEquiv_eq]
-  exact (PEquiv.toMatrix_trans e₂.symm.toPEquiv e₁.symm.toPEquiv).symm
-
-theorem reindex_perm_kronecker {m₁ m₂ n₁ n₂ : ℕ}
+/-- Flatten the Kronecker product of two equivalence matrices. -/
+theorem reindex_toPEquiv_toMatrix_kronecker {m₁ m₂ n₁ n₂ : ℕ}
     (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     Matrix.reindex finProdFinEquiv finProdFinEquiv
-      ((1 : Matrix (Fin m₁) (Fin m₁) K).submatrix e₁.symm id ⊗ₖ
-        (1 : Matrix (Fin m₂) (Fin m₂) K).submatrix e₂.symm id) =
-      (1 : Matrix (Fin (m₁ * m₂)) (Fin (m₁ * m₂)) K).submatrix (Fin.flatProd e₁ e₂).symm id := by
+      ((e₁.symm.toPEquiv.toMatrix : Matrix _ _ K) ⊗ₖ e₂.symm.toPEquiv.toMatrix) =
+      (TauCeti.finProdFinCongr e₁ e₂).symm.toPEquiv.toMatrix := by
+  simp only [PEquiv.toMatrix_toPEquiv_eq]
   ext i j
   obtain ⟨⟨a, b⟩, rfl⟩ := finProdFinEquiv.surjective i
   obtain ⟨⟨c, d⟩, rfl⟩ := finProdFinEquiv.surjective j
   simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_apply_apply,
-    Matrix.kroneckerMap_apply, id_eq, Matrix.one_apply, Fin.flatProd, Equiv.symm_trans_apply,
+    Matrix.kroneckerMap_apply, id_eq, Matrix.one_apply, TauCeti.finProdFinCongr,
+    Equiv.symm_trans_apply,
     Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_apply, Equiv.symm_symm,
     finProdFinEquiv.injective.eq_iff, Prod.mk.injEq]
   split_ifs <;> simp_all
-
-theorem submatrix_one_mul_eq_reindex_mul_submatrix_one {m₁ n₁ m₂ n₂ : Type*}
-    [Fintype n₁] [Fintype m₂] [DecidableEq n₁] [DecidableEq m₁]
-    (e₁ : m₁ ≃ m₂) (e₂ : n₁ ≃ n₂) (M : Matrix n₁ m₁ K) :
-    (1 : Matrix n₁ n₁ K).submatrix e₂.symm id * M =
-      Matrix.reindex e₂ e₁ M * (1 : Matrix m₁ m₁ K).submatrix e₁.symm id := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.submatrix_apply, Matrix.one_apply, id_eq,
-    Matrix.reindex_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-  rw [Finset.sum_eq_single (e₁ j) (fun x _ hx ↦ ite_eq_right fun h ↦ hx (by simp [← h])) (by simp)]
-  simp
 
 end Matrix

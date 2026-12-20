@@ -79,6 +79,7 @@ end LaurentHom
 
 /-- The realization functor from constant `q`-difference systems with Laurent morphisms to the
 full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
+-- The public map formulas identify the underlying objects with their realizations by definition.
 @[expose] def toRegularSingular (q : ℂˣ) :
     ConstantDifferenceSystem q ⥤ (FrobeniusModuleCat.isRegularSingular q).FullSubcategory where
   obj A := ⟨(ofConstant q A.matrix).toFrobeniusModule,
@@ -128,7 +129,7 @@ instance (q : ℂˣ) : (toRegularSingular q).Faithful where
       have hc := congrArg (fun φ ↦ φ.hom.hom.f.hom) h
       rwa [toRegularSingular_map_hom_hom_f_hom, toRegularSingular_map_hom_hom_f_hom] at hc
     have hm : matrixOfLaurentCoeffs f.val = matrixOfLaurentCoeffs g.val := by
-      exact Matrix.toLin'.injective hf
+      exact Matrix.mulVecLin_injective hf
     exact hom_ext (matrixOfLaurentCoeffs_injective hm)
 
 /-- When `q` has infinite multiplicative order, `toRegularSingular q` is full. -/
@@ -143,12 +144,13 @@ theorem full_toRegularSingular (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
         B.matrix.val.map (algebraMap ℂ _) * H := (e g.hom).property
     let F := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
       ⟨H, (mem_horizontalSubmodule q A.matrix.val B.matrix.val H).mpr hH⟩
-    refine ⟨homMk F.val F.property, ObjectProperty.hom_ext _ ?_⟩
-    have hmat : laurentHom (homMk (A := A) (B := B) F.val F.property) = e g.hom := by
+    have hF := (mem_horizontalLaurentSubmodule q _ _ F.val).mp F.property
+    refine ⟨homMk F.val hF, ObjectProperty.hom_ext _ ?_⟩
+    have hmat : laurentHom (homMk (A := A) (B := B) F.val hF) = e g.hom := by
       let eqv := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
       have hs := horizontalLaurentEquiv_symm_val q hq A.matrix.val A.matrix.isUnit B.matrix.val F
       exact MatrixDifferenceSystem.hom_ext <| (laurentHom_val _).trans <|
-        (congrArg matrixOfLaurentCoeffs (homMk_val F.val F.property)).trans <| hs.symm.trans <|
+        (congrArg matrixOfLaurentCoeffs (homMk_val F.val hF)).trans <| hs.symm.trans <|
           congrArg Subtype.val (eqv.symm_apply_apply ⟨H, (mem_horizontalSubmodule q _ _ H).mpr hH⟩)
     exact (congrArg
       (MatrixDifferenceSystem.realization (meromorphicGerms.rescale q).toRingEquiv.toRingHom).map

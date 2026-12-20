@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
 public import TauCeti.Analysis.Meromorphic.Rescale
+public import TauCeti.LinearAlgebra.Matrix.HorizontalLaurent
 public import TauCeti.LinearAlgebra.Matrix.Resonance
 import TauCeti.Analysis.Normed.Field.ZPowers
 

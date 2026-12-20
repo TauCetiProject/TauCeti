@@ -26,6 +26,11 @@ public section
 
 namespace TauCeti
 
+/-- Product of two equivalences in flattened coordinates. -/
+abbrev finProdFinCongr {m₁ m₂ n₁ n₂ : ℕ} (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
+    Fin (m₁ * m₂) ≃ Fin (n₁ * n₂) :=
+  finProdFinEquiv.symm.trans ((e₁.prodCongr e₂).trans finProdFinEquiv)
+
 variable {m n m' n' : ℕ}
 
 /-- The exchange `(i, j) ↦ (j, i)` of the two components of an index of `Fin (m * n)`, read as a

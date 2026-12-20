@@ -92,11 +92,6 @@ namespace Fin
   ext
   simp [finProdFinEquiv_apply_val]
 
-/-- Product of two equivalences in flattened coordinates. -/
-abbrev flatProd {m₁ m₂ n₁ n₂ : ℕ} (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
-    Fin (m₁ * m₂) ≃ Fin (n₁ * n₂) :=
-  finProdFinEquiv.symm.trans ((e₁.prodCongr e₂).trans finProdFinEquiv)
-
 end Fin
 
 namespace TauCeti

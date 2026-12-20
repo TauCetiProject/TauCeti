@@ -113,7 +113,7 @@ theorem laurentConv_assoc {M' N' : Type*} [AddCommMonoid M'] [AddCommMonoid N']
       | single k c => simp [h, add_assoc]
 
 /-- A scalar can be pulled out of the first input of a compatible convolution. -/
-theorem smul_laurentConv {α : Type*} [Monoid α] [DistribMulAction α M] [DistribMulAction α P]
+theorem smul_laurentConv {α : Type*} [DistribSMul α M] [DistribSMul α P]
     (f : M →+ N →+ P) (c : α) (h : ∀ a b, f (c • a) b = c • f a b)
     (F : ℤ →₀ M) (G : ℤ →₀ N) : laurentConv f (c • F) G = c • laurentConv f F G := by
   ext k
@@ -123,7 +123,7 @@ theorem smul_laurentConv {α : Type*} [Monoid α] [DistribMulAction α M] [Distr
   · exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_apply, h]
 
 /-- A scalar can be pulled out of the second input of a compatible convolution. -/
-theorem laurentConv_smul {α : Type*} [Monoid α] [DistribMulAction α N] [DistribMulAction α P]
+theorem laurentConv_smul {α : Type*} [SMulZeroClass α N] [DistribSMul α P]
     (f : M →+ N →+ P) (c : α) (h : ∀ a b, f a (c • b) = c • f a b)
     (F : ℤ →₀ M) (G : ℤ →₀ N) : laurentConv f F (c • G) = c • laurentConv f F G := by
   ext k
