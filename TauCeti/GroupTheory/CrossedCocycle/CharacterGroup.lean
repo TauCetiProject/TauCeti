@@ -28,9 +28,13 @@ group `X` with generators `(γ, m)`. The crossed cocycles with values in `Hom(M,
 homomorphisms `X →* A`, and the group algebra `k[X]` corepresents the crossed cocycles with values
 in `D(M)`.
 
-The group algebra `k[X]` is a free module over `k`, for every `k` and every `Γ`. When `Γ` is a
-discretized Weil group that acts on the cocharacter group `M` of a torus, `D(M)` is the dual torus
-and `k[X]` is the coordinate ring of the scheme of Langlands parameters of the torus.
+The group algebra `k[X]` is a free module over `k`, for every `k` and every `Γ`. Let `M` be the
+cocharacter group of a torus, so that `D(M)` is the dual torus, and let `Γ` be a discrete model of
+the Weil group: a discretization of the quotient by an open subgroup of the wild inertia. Then
+`k[X]` is the coordinate ring of the scheme of the crossed cocycles of this discrete group. The
+comparison with continuous `ℓ`-adic parameters is a separate statement with further hypotheses.
+After this comparison, `k[X]` describes only the piece of the parameters that are trivial on the
+chosen open subgroup, and not the full scheme of Langlands parameters. This file does not prove it.
 
 For the trivial action on `M = ℤ`, the group `X` is the abelianization of `Γ`.
 
