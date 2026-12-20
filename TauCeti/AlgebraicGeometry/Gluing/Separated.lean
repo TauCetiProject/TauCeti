@@ -129,6 +129,37 @@ theorem UniversallyClosed.pushout_desc [UniversallyClosed f] [UniversallyClosed 
   · exact (pushout.inl_desc f g h).symm ▸ (inferInstance : UniversallyClosed f)
   · exact (pushout.inr_desc f g h).symm ▸ (inferInstance : UniversallyClosed g)
 
+/-- The overlap of two affine schemes is closed in their fiber product if the induced
+map from the tensor product of coordinate rings is surjective. -/
+theorem IsClosedImmersion.pullbackLift_specMap {R A₁ A₂ A₁₂ : Type u} [CommRing R] [CommRing A₁]
+    [CommRing A₂] [CommRing A₁₂] [Algebra R A₁] [Algebra R A₂] [Algebra R A₁₂]
+    (f₁ : A₁ →ₐ[R] A₁₂) (f₂ : A₂ →ₐ[R] A₁₂)
+    (hf : Function.Surjective (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _))
+    (w : Spec.map (CommRingCat.ofHom f₁.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R A₁)) =
+      Spec.map (CommRingCat.ofHom f₂.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R A₂))) :
+    IsClosedImmersion (pullback.lift _ _ w) := by
+  -- Through `Spec A₁ ×_R Spec A₂ ≅ Spec (A₁ ⊗_R A₂)`, the overlap map is `Spec` of the
+  -- multiplication `A₁ ⊗_R A₂ → A₁₂`.
+  have e : pullback.lift _ _ w =
+      Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _).toRingHom) ≫
+        (pullbackSpecIso R _ _).inv := by
+    apply pullback.hom_ext
+    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, pullback.lift_fst,
+        pullbackSpecIso_inv_fst, ← Spec.map_comp]
+      congr 1
+      ext
+      simp
+    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, pullback.lift_snd,
+        pullbackSpecIso_inv_snd, ← Spec.map_comp]
+      congr 1
+      ext
+      simp
+  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
+  exact .spec_of_surjective _ hf
+
 /-- **Two affine charts glued along a common open are separated over `R` when the overlap is
 closed in their product.** Let `f₁ : A₁ → A₁₂` and `f₂ : A₂ → A₁₂` be `R`-algebra maps whose
 `Spec`s are open immersions. If `A₁ ⊗_R A₂ → A₁₂` is surjective, so that `Spec A₁₂` is a closed
@@ -146,24 +177,6 @@ theorem IsSeparated.pushout_desc_specMap {R A₁ A₂ A₁₂ : Type u} [CommRin
         Spec.map (CommRingCat.ofHom (algebraMap R A₂))) :
     IsSeparated (pushout.desc _ _ w) := by
   refine (IsSeparated.pushout_desc_iff _ _ _ _ w).mpr ?_
-  -- Through `Spec A₁ ×_R Spec A₂ ≅ Spec (A₁ ⊗_R A₂)`, the overlap map is `Spec` of the
-  -- multiplication `A₁ ⊗_R A₂ → A₁₂`.
-  have e : pullback.lift _ _ w =
-      Spec.map (CommRingCat.ofHom
-        (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _).toRingHom) ≫
-        (pullbackSpecIso R _ _).inv := by
-    apply pullback.hom_ext
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
-  exact .spec_of_surjective _ hf
+  exact IsClosedImmersion.pullbackLift_specMap f₁ f₂ hf w
 
 end AlgebraicGeometry

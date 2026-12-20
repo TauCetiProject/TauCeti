@@ -510,4 +510,42 @@ theorem isPullback_finiteFanSchemeMap :
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 
+/-- The affine chart of `σ ⊓ τ` maps isomorphically to the pullback of the chart inclusions of `σ`
+and `τ` into `Φ.finiteFanScheme R`. -/
+theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) :
+    IsIso (pullback.lift
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
+      ((Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+        Φ.inf_mem σ.property τ.property⟩) (σ := σ)
+        (Φ.inf_isFaceOf_left σ.property τ.property)).trans
+        (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+          Φ.inf_mem σ.property τ.property⟩) (σ := τ)
+          (Φ.inf_isFaceOf_right σ.property τ.property)).symm)) := by
+  let hL := Φ.inf_isFaceOf_left σ.property τ.property
+  let hR := Φ.inf_isFaceOf_right σ.property τ.property
+  let f := pullback.lift (faceAffineChartMap R Φ.lattice hL) (faceAffineChartMap R Φ.lattice hR)
+    ((Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+      Φ.inf_mem σ.property τ.property⟩) (σ := σ) hL).trans
+      (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+        Φ.inf_mem σ.property τ.property⟩) (σ := τ) hR).symm)
+  have hcomp : f ≫ pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ) =
+      faceAffineChartMap R Φ.lattice hL := pullback.lift_fst _ _ _
+  have : IsOpenImmersion (faceAffineChartMap R Φ.lattice hL) :=
+    (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice hL
+  have : IsOpenImmersion f := by
+    have : IsOpenImmersion (f ≫ pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ)) := by
+      rw [hcomp]; infer_instance
+    exact IsOpenImmersion.of_comp f (pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ))
+  have : Surjective f := ⟨fun p ↦ by
+    have hcond : Φ.affineChartι R σ (pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ) p) =
+        Φ.affineChartι R τ (pullback.snd (Φ.affineChartι R σ) (Φ.affineChartι R τ) p) :=
+      congr($(pullback.condition (f := Φ.affineChartι R σ) (g := Φ.affineChartι R τ)) p)
+    obtain ⟨z, hzx, -⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R _ _).mp hcond
+    refine ⟨z, (pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ)).isOpenEmbedding.injective
+      ?_⟩
+    simpa only [← Scheme.Hom.comp_apply, hcomp] using hzx⟩
+  exact (isIso_iff_isOpenImmersion_and_surjective f).mpr ⟨inferInstance, inferInstance⟩
+
 end TauCeti.Toric.Fan

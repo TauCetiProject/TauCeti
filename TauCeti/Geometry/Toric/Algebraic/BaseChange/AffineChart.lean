@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -391,5 +392,175 @@ instance uniqueFactorizationMonoid_affineChartRing_bot (R : Type*) [CommRing R]
   (isRegularCone_bot hi).uniqueFactorizationMonoid_affineChartRing R hi
 
 end RegularChart
+
+/-! ### Cone chart morphisms -/
+
+section ConeChartRing
+
+variable (R : Type*) [CommSemiring R] {N N' N'' V V' V'' : Type*}
+  [AddCommGroup N] [AddCommGroup N'] [AddCommGroup N'']
+  [AddCommGroup V] [AddCommGroup V'] [AddCommGroup V'']
+  [Module ℝ V] [Module ℝ V'] [Module ℝ V'']
+  {i : N →+ V} {i' : N' →+ V'} {i'' : N'' →+ V''}
+  {σ : PointedCone ℝ V} {τ : PointedCone ℝ V'} {υ : PointedCone ℝ V''}
+
+/-- The `R`-algebra map `R[P_τ] →ₐ[R] R[P_σ]` induced by a compatible map of integral lattices
+carrying the cone `σ` into `τ`. -/
+noncomputable def coneChartRingMap (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    affineChartRing R hi' τ →ₐ[R] affineChartRing R hi σ :=
+  mapDomainAlgHom R R (dualSemigroupMap hi hi' f g hfg hστ)
+
+theorem coneChartRingMap_toRingHom (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    (coneChartRingMap R hi hi' f g hfg hστ).toRingHom =
+      (mapDomainAlgHom R R (dualSemigroupMap hi hi' f g hfg hστ)).toRingHom := (rfl)
+
+/-- The cone chart ring map sends a character monomial to the monomial of its pullback. -/
+@[simp]
+theorem coneChartRingMap_single (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) (m : dualSemigroup hi' τ) (r : R) :
+    coneChartRingMap R hi hi' f g hfg hστ (single m r) =
+      single (dualSemigroupMap hi hi' f g hfg hστ m) r := by
+  simp [coneChartRingMap]
+
+/-- The cone chart ring map of the identity is the identity. -/
+@[simp]
+theorem coneChartRingMap_id (hi : IsIntegralLattice i) :
+    coneChartRingMap R hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl)
+        (Set.mapsTo_id (σ : Set V)) =
+      AlgHom.id R (affineChartRing R hi σ) := by
+  rw [coneChartRingMap, dualSemigroupMap_id, AddMonoidAlgebra.mapDomainAlgHom_id]
+
+/-- Cone chart ring maps compose contravariantly. -/
+@[simp]
+theorem coneChartRingMap_comp (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (hi'' : IsIntegralLattice i'') (f : N →+ N') (f' : N' →+ N'')
+    (g : V →ₗ[ℝ] V') (g' : V' →ₗ[ℝ] V'')
+    (hfg : ∀ n, g (i n) = i' (f n)) (hf'g' : ∀ n, g' (i' n) = i'' (f' n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V'))
+    (hτυ : Set.MapsTo g' (τ : Set V') (υ : Set V'')) :
+    (coneChartRingMap R hi hi' f g hfg hστ).comp
+        (coneChartRingMap R hi' hi'' f' g' hf'g' hτυ) =
+      coneChartRingMap R hi hi'' (f'.comp f) (g' ∘ₗ g)
+        (fun n ↦ by simp [hfg, hf'g']) (hτυ.comp hστ) := by
+  unfold coneChartRingMap
+  rw [dualSemigroupMap_comp, AddMonoidAlgebra.mapDomainAlgHom_comp]
+
+/-- Face restriction is the special case of `coneChartRingMap` for the identity lattice map. -/
+theorem faceAffineChartRingMap_eq_coneChartRingMap (hi : IsIntegralLattice i)
+    {τ σ : PointedCone ℝ V} (hτσ : τ.IsFaceOf σ) :
+    faceAffineChartRingMap R hi hτσ =
+      coneChartRingMap R hi hi (AddMonoidHom.id N) (LinearMap.id : V →ₗ[ℝ] V) (fun _ ↦ rfl)
+        (show Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) from
+          fun _ hx ↦ hτσ.le hx) := by
+  apply AlgHom.toRingHom_injective
+  refine (faceAffineChartRingMap_toRingHom R hi hτσ).trans ?_
+  have h : Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) :=
+    fun _ hx ↦ hτσ.le hx
+  exact congrArg (mapDomainRingHom R) (show AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le) =
+      dualSemigroupMap hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl) h from
+    AddMonoidHom.ext fun m ↦ Subtype.ext (coe_dualSemigroupMap_id hi h m).symm)
+
+/-- Changing coefficients commutes with the cone chart ring map. -/
+theorem coneChartRingMap_comp_algebraMap (S : Type*) [CommSemiring S] [Algebra R S]
+    (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    (coneChartRingMap S hi hi' f g hfg hστ).toRingHom.comp
+        (algebraMap (affineChartRing R hi' τ) (affineChartRing S hi' τ)) =
+      (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ)).comp
+        (coneChartRingMap R hi hi' f g hfg hστ).toRingHom := by
+  exact (AddMonoidAlgebra.mapRingHom_comp_mapDomainRingHom (algebraMap R S)
+    (dualSemigroupMap hi hi' f g hfg hστ)).symm
+
+end ConeChartRing
+
+section ConeChartScheme
+
+variable (R : Type u) [CommRing R] {N N' N'' : Type u} {V V' V'' : Type*}
+  [AddCommGroup N] [AddCommGroup N'] [AddCommGroup N'']
+  [AddCommGroup V] [AddCommGroup V'] [AddCommGroup V'']
+  [Module ℝ V] [Module ℝ V'] [Module ℝ V'']
+  {i : N →+ V} {i' : N' →+ V'} {i'' : N'' →+ V''}
+  {σ : PointedCone ℝ V} {τ : PointedCone ℝ V'} {υ : PointedCone ℝ V''}
+
+/-- The morphism of affine toric charts `Spec R[P_σ] ⟶ Spec R[P_τ]` induced by a compatible map
+of integral lattices carrying `σ` into `τ`. -/
+noncomputable def coneChartMap (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    affineChart R hi σ ⟶ affineChart R hi' τ :=
+  Spec.map (CommRingCat.ofHom (coneChartRingMap R hi hi' f g hfg hστ).toRingHom)
+
+theorem coneChartMap_def (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    coneChartMap R hi hi' f g hfg hστ =
+      Spec.map (CommRingCat.ofHom (coneChartRingMap R hi hi' f g hfg hστ).toRingHom) := (rfl)
+
+/-- The cone chart map of the identity is the identity. -/
+@[simp]
+theorem coneChartMap_id (hi : IsIntegralLattice i) :
+    coneChartMap R hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl)
+        (Set.mapsTo_id (σ : Set V)) =
+      𝟙 (affineChart R hi σ) := by
+  rw [coneChartMap, coneChartRingMap_id]
+  exact Spec.map_id _
+
+/-- Cone chart maps compose covariantly. -/
+@[simp]
+theorem coneChartMap_comp (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (hi'' : IsIntegralLattice i'') (f : N →+ N') (f' : N' →+ N'')
+    (g : V →ₗ[ℝ] V') (g' : V' →ₗ[ℝ] V'')
+    (hfg : ∀ n, g (i n) = i' (f n)) (hf'g' : ∀ n, g' (i' n) = i'' (f' n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V'))
+    (hτυ : Set.MapsTo g' (τ : Set V') (υ : Set V'')) :
+    coneChartMap R hi hi' f g hfg hστ ≫ coneChartMap R hi' hi'' f' g' hf'g' hτυ =
+      coneChartMap R hi hi'' (f'.comp f) (g' ∘ₗ g)
+        (fun n ↦ by simp [hfg, hf'g']) (hτυ.comp hστ) := by
+  rw [coneChartMap, coneChartMap, coneChartMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h.toRingHom))
+    (coneChartRingMap_comp R hi hi' hi'' f f' g g' hfg hf'g' hστ hτυ)
+
+/-- A cone chart map lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem coneChartMap_comp_specMap_algebraMap (hi : IsIntegralLattice i)
+    (hi' : IsIntegralLattice i') (f : N →+ N') (g : V →ₗ[ℝ] V')
+    (hfg : ∀ n, g (i n) = i' (f n)) (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    coneChartMap R hi hi' f g hfg hστ ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R (affineChartRing R hi' τ))) =
+      Spec.map (CommRingCat.ofHom (algebraMap R (affineChartRing R hi σ))) := by
+  exact Spec.map_algHom_comp_map_algebraMap (coneChartRingMap R hi hi' f g hfg hστ)
+
+/-- Face chart morphisms are the special case of `coneChartMap` for the identity lattice map. -/
+theorem faceAffineChartMap_eq_coneChartMap (hi : IsIntegralLattice i)
+    {τ σ : PointedCone ℝ V} (hτσ : τ.IsFaceOf σ) :
+    faceAffineChartMap R hi hτσ =
+      coneChartMap R hi hi (AddMonoidHom.id N) (LinearMap.id : V →ₗ[ℝ] V) (fun _ ↦ rfl)
+        (show Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) from
+          fun _ hx ↦ hτσ.le hx) := by
+  rw [faceAffineChartMap_def, coneChartMap, faceAffineChartRingMap_eq_coneChartRingMap]
+
+/-- Changing coefficients commutes with the cone chart map. -/
+theorem specAlgebraMap_affineChartRing_comp_coneChartMap (S : Type u) [CommRing S] [Algebra R S]
+    (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
+    Spec.map (CommRingCat.ofHom
+        (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ))) ≫
+        coneChartMap R hi hi' f g hfg hστ =
+      coneChartMap S hi hi' f g hfg hστ ≫
+        Spec.map (CommRingCat.ofHom
+          (algebraMap (affineChartRing R hi' τ) (affineChartRing S hi' τ))) := by
+  rw [coneChartMap, coneChartMap, ← Spec.map_comp, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h))
+    (coneChartRingMap_comp_algebraMap R S hi hi' f g hfg hστ).symm
+
+end ConeChartScheme
 
 end TauCeti.Toric
