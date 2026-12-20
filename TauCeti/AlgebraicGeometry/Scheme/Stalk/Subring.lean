@@ -32,10 +32,10 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
-variable {X : Scheme.{u}} [IsIntegral X]
+variable {X : Scheme.{u}} [IrreducibleSpace X]
 
-/-- The local ring `𝒪_{X,x}` embedded as a subring of the function field `k(X)`. -/
-noncomputable abbrev stalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X) :
+/-- The image of the stalk at `x` in the stalk at the generic point. -/
+noncomputable abbrev stalkSubring (X : Scheme.{u}) [IrreducibleSpace X] (x : X) :
     Subring X.functionField :=
   Hom.stalkSubringOver (𝟙 X) x
 
@@ -46,6 +46,10 @@ theorem mem_stalkSubring_iff (x : X) (f : X.functionField) :
       ∃ a : X.presheaf.stalk x, algebraMap (X.presheaf.stalk x) X.functionField a = f :=
   by simp only [stalkSubring, Hom.mem_stalkSubringOver_iff, Hom.stalkToBaseFunctionField_apply,
     Hom.functionFieldMap_id, IsIso.inv_id, CommRingCat.hom_id, RingHom.id_apply]
+
+section
+
+variable {X : Scheme.{u}} [IsIntegral X]
 
 /-- The ring equivalence `𝒪_{X,x} ≃+* X.stalkSubring x`. -/
 noncomputable def stalkSubringEquiv (X : Scheme.{u}) [IsIntegral X] (x : X) :
@@ -75,7 +79,6 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) (a : X.stalkSubring x) :
   rw [← coe_stalkSubringEquiv_apply x, RingEquiv.apply_symm_apply]
 
 
-section
 
 variable {Y : Scheme.{u}} [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
 
@@ -85,10 +88,26 @@ noncomputable instance (y : Y) : IsFractionRing (p.stalkSubringOver y) X.functio
     obtain ⟨a, ha, b, hb, _, hab⟩ := p.exists_eq_div_stalkSubringOver y z
     exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hab⟩
 
+end
+
+section
+
+variable {Y : Scheme.{u}} [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
+
+/-- An integral source identifies its stalk image with a domain, even for a nonreduced target. -/
+instance (y : Y) : IsDomain (p.stalkSubringOver y) :=
+  (p.stalkEquivStalkSubringOver y).symm.injective.isDomain (p.stalkEquivStalkSubringOver y).symm
+
 /-- The image of a discrete valuation stalk is a discrete valuation ring. -/
 instance (y : Y) [IsDiscreteValuationRing (Y.presheaf.stalk y)] :
     IsDiscreteValuationRing (p.stalkSubringOver y) :=
   IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (p.stalkEquivStalkSubringOver y)
+
+end
+
+section
+
+variable {Y : Scheme.{u}} [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
 
 /-- At a point of coheight zero the stalk image is the target function field. -/
 theorem Hom.stalkSubringOver_eq_top_of_coheight_eq_zero {y : Y} (hy : Order.coheight y = 0) :
@@ -105,7 +124,7 @@ theorem germToFunctionField_mem_stalkSubring {U : X.Opens} [Nonempty U] {x : X} 
     ⟨X.presheaf.germ U x hx r, Scheme.algebraMap_germ_eq_germToFunctionField X hx r⟩
 
 /-- A dominant map pulls rational functions regular at the image back to regular functions. -/
-theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IsIntegral Y]
+theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IrreducibleSpace Y]
     (g : X ⟶ Y) [IsDominant g] (x : X) {f : Y.functionField} (hf : f ∈ Y.stalkSubring (g x)) :
     g.functionFieldMap f ∈ X.stalkSubring x := by
   obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp hf
@@ -114,7 +133,7 @@ theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IsIntegral Y]
 
 /-- A scheme isomorphism `e : X ≅ Y` induces `Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x` by
 restricting `e.hom.functionFieldMap`. -/
-noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : X ≅ Y) (x : X) :
+noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IrreducibleSpace Y] (e : X ≅ Y) (x : X) :
     Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x :=
   e.hom.functionFieldEquiv.restrict _ _ fun a ↦ by
     rw [Hom.functionFieldEquiv_apply]
@@ -131,7 +150,7 @@ noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : X 
 
 /-- `stalkSubringEquivOfIso e x` acts as `e.hom.functionFieldMap` on underlying elements. -/
 @[simp]
-theorem coe_stalkSubringEquivOfIso_apply {Y : Scheme.{u}} [IsIntegral Y] (e : X ≅ Y) (x : X)
+theorem coe_stalkSubringEquivOfIso_apply {Y : Scheme.{u}} [IrreducibleSpace Y] (e : X ≅ Y) (x : X)
     (a : Y.stalkSubring (e.hom x)) :
     ((stalkSubringEquivOfIso e x a : X.stalkSubring x) : X.functionField) =
       e.hom.functionFieldMap (a : Y.functionField) :=
@@ -139,7 +158,8 @@ theorem coe_stalkSubringEquivOfIso_apply {Y : Scheme.{u}} [IsIntegral Y] (e : X 
 
 /-- `(stalkSubringEquivOfIso e x).symm` acts as `e.inv.functionFieldMap` on underlying elements. -/
 @[simp]
-theorem coe_stalkSubringEquivOfIso_symm_apply {Y : Scheme.{u}} [IsIntegral Y] (e : X ≅ Y) (x : X)
+theorem coe_stalkSubringEquivOfIso_symm_apply {Y : Scheme.{u}} [IrreducibleSpace Y]
+    (e : X ≅ Y) (x : X)
     (a : X.stalkSubring x) :
     (((stalkSubringEquivOfIso e x).symm a : Y.stalkSubring (e.hom x)) : Y.functionField) =
       e.inv.functionFieldMap (a : X.functionField) := by

@@ -539,11 +539,9 @@ theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y
   -- Compare the two sections in the common module over the generic point.
   rw [sectionsToGenericFiber_apply, genericFiberPullbackIso_one_tmul_section]
   -- The remaining square commutes by composition and naturality of pullback sections.
-  rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
-  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  -- Rewrite the dependent pullback transports in order before applying naturality.
-  rw [Scheme.Hom.pullbackSectionsLE_comp_hom jX E.obj U φ ⊤ hpreU (by simp),
-    Scheme.Hom.pullbackSectionsLE_congr, Scheme.Hom.pullbackSectionsLE_comp]
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE
+    (⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩ : CommSq φ jY jX g) E.obj U ⊤ hpreU V hVU ⊤
+    (by simp) (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem V)).ge]
   rw [← Scheme.Hom.pullbackSectionsLE_naturality]
 
 /-- Taking the generic fiber is faithful on finite locally free sheaves over an integral
