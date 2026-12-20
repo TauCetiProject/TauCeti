@@ -92,25 +92,11 @@ one commuting automorphism identifies them level by level. -/
 theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     Q ∈ MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ P ↔
       ∃ e : V ≃ₗ[E] V, Function.Commute e φ ∧ ∀ i, (P i).map e.toLinearMap = Q i := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    refine ⟨DistribMulAction.toModuleAut E V u, ?_, fun i ↦ ?_⟩
-    · exact (LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff
-        (hσ := hσ) _).mp ⟨u, rfl⟩
-    · simp only [Pi.smul_apply]
-      calc
-        (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap =
-            (P i).map (DistribSMul.toLinearMap E V u) := by
-          simp [DistribMulAction.toModuleAut_apply]
-        _ = u • P i := Submodule.pointwise_smul_def.symm
-  · rintro ⟨e, he, h⟩
-    obtain ⟨u, rfl⟩ := (e.mem_range_toModuleAut_semilinearCentralizer_iff
-      (hσ := hσ)).mpr he
-    refine ⟨u, funext fun i ↦ ?_⟩
-    simp only [Pi.smul_apply]
-    have hi : (P i).map (DistribSMul.toLinearMap E V u) = Q i := by
-      simpa [DistribMulAction.toModuleAut_apply] using h i
-    exact Submodule.pointwise_smul_def.trans hi
+  rw [MulAction.mem_orbit_iff]
+  simp_rw [← LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (hσ := hσ) (φ := φ),
+    MonoidHom.mem_range', Set.exists_range_iff]
+  simp only [funext_iff, Pi.smul_apply, DistribMulAction.toModuleAut_apply,
+    DistribMulAction.toLinearEquiv_toLinearMap, Submodule.pointwise_smul_def]
 
 /-- Two submodules lie in one orbit of the unit group precisely when a linear
 automorphism commuting with `φ` maps one onto the other. -/
@@ -210,9 +196,9 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
   intro i x
   simp only [Pi.smul_apply]
   have he := Submodule.equivSMul_apply_coe u W x
-  exact (Eq.to_iff (congrArg (fun y : V ↦ y ∈ u • P i) he)).trans
-    ((Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
-      (x := u • (x : V))).trans (by rw [inv_smul_smul]))
+  refine (Eq.to_iff (congrArg (fun y : V ↦ y ∈ u • P i) he)).trans ?_
+  simpa only [← Submodule.coe_pointwise_smul, SetLike.mem_coe] using
+    (Set.smul_mem_smul_set_iff (a := u) (x := (x : V)) (s := (P i : Set V)))
 
 variable (F σ hσ φ)
 

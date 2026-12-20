@@ -72,12 +72,9 @@ theorem smul_unitsEquivUnitsType (g : S.units) (x : X) :
 theorem orbit_units_eq (x : X) :
     MulAction.orbit Sˣ x = MulAction.orbit S.units x := by
   ext y
-  constructor
-  · rintro ⟨u, rfl⟩
-    obtain ⟨g, rfl⟩ := S.unitsEquivUnitsType.surjective u
-    exact ⟨g, (S.smul_unitsEquivUnitsType g x).symm⟩
-  · rintro ⟨g, rfl⟩
-    exact ⟨S.unitsEquivUnitsType g, S.smul_unitsEquivUnitsType g x⟩
+  simp only [MulAction.mem_orbit_iff]
+  simpa only [S.smul_unitsEquivUnitsType] using
+    S.unitsEquivUnitsType.surjective.exists (p := fun u : Sˣ ↦ u • x = y)
 
 /-- Inclusion of the unit subgroups of two submonoids gives inclusion of their orbits. -/
 theorem orbit_units_mono {S T : Submonoid M} (h : S.units ≤ T.units) (x : X) :
