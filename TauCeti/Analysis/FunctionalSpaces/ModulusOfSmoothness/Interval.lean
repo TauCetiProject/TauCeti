@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -32,19 +33,23 @@ interval in `Lᵖ` for every `0 < p ≤ ∞`, which is how Besov spaces on an in
 and inverse inequalities for splines are stated.
 
 This file proves the elementary properties of the interval modulus, with `ρ = min 1 p`: it vanishes
-for `t ≤ 0`, is the `Lᵖ[a, b]` seminorm of `f` for the order `0`, is monotone in `t` and constant
-for `t ≥ (b - a) / r`; its `ρ`-th power is subadditive in `f`; it is homogeneous;
+for `t ≤ 0`, is the `Lᵖ[a, b]` seminorm of `f` for the order `0` and `t > 0`, is monotone in `t`,
+constant for `t ≥ (b - a) / r` when `r ≠ 0`, and only depends on the class of `f` almost everywhere
+on `[a, b]`; its `ρ`-th power is subadditive in `f`; it is homogeneous;
 `ω_{r+k}(f, t)_{p,[a,b]} ^ ρ ≤ 2 ^ k ω_r(f, t)_{p,[a,b]} ^ ρ` and
 `ω_r(f, t)_{p,[a,b]} ^ ρ ≤ 2 ^ r ‖f‖_{Lᵖ[a,b]} ^ ρ`, together with their unpowered forms; and
 `ω_r(f, m t)_{p,[a,b]} ^ ρ ≤ m ^ r ω_r(f, t)_{p,[a,b]} ^ ρ` for `m ≠ 0`. It is bounded by the
-modulus on `ℝ` both of `f` and of its extension by zero outside `[a, b]`, and for `p < ∞` and
-`f ∈ Lᵖ[a, b]` it tends to zero with `t`.
+modulus on `ℝ` both of `f` and of its extension by zero outside `[a, b]`, and for `p < ∞`, `r ≠ 0`
+and `f ∈ Lᵖ[a, b]` it tends to zero with `t`.
 
 ## Main declarations
 
 * `TauCeti.intervalModulus`: the modulus of smoothness `ω_r(f, t)_{p,[a,b]}` on `[a, b]`.
 * `TauCeti.eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le`: an iterated difference of order `k` with
   step `h ≥ 0` has `‖Δ_h^k g‖_{Lᵖ[a, c - k h]} ^ ρ ≤ 2 ^ k ‖g‖_{Lᵖ[a, c]} ^ ρ`.
+* `TauCeti.aestronglyMeasurable_fwdDiff_iter_restrict_Icc`: the iterated difference `Δ_h^k g`,
+  `h ≥ 0`, is almost everywhere strongly measurable on `[a, c - k h]` when `g` is on `[a, c]`.
+* `TauCeti.intervalModulus_congr_ae`: the modulus only depends on `f` almost everywhere on `[a, b]`.
 * `TauCeti.intervalModulus_add_rpow_min_le`: `ρ`-subadditivity in `f`.
 * `TauCeti.intervalModulus_order_add_rpow_min_le`,
   `TauCeti.intervalModulus_rpow_min_le_two_pow_mul`, `TauCeti.intervalModulus_order_add_le`,
@@ -53,7 +58,8 @@ modulus on `ℝ` both of `f` and of its extension by zero outside `[a, b]`, and 
 * `TauCeti.intervalModulus_mul_rpow_min_le`: the dilation bound for integer factors.
 * `TauCeti.intervalModulus_le_modulusOfSmoothness_indicator`,
   `TauCeti.tendsto_intervalModulus_zero`: comparison with the modulus on `ℝ` of the extension by
-  zero, and the limit `ω_r(f, t)_{p,[a,b]} → 0` as `t → 0`.
+  zero, and the limit `ω_r(f, t)_{p,[a,b]} → 0` as `t → 0` for `p < ∞`, `r ≠ 0` and
+  `f ∈ Lᵖ[a, b]`.
 
 ## References
 
@@ -74,24 +80,9 @@ variable {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
 
 section Differences
 
-/-- Translating by `v ≥ 0` carries `[a, c']` into `[a, c]` when `c' + v ≤ c`. -/
-private theorem mapsTo_add_Icc {a c c' v : ℝ} (hv : 0 ≤ v) (hc : c' + v ≤ c) :
-    MapsTo (· + v) (Icc a c') (Icc a c) :=
-  fun _ hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
-
-/-- The translate `g (· + v)`, `v ≥ 0`, of a function almost everywhere strongly measurable on
-`[a, c]` is almost everywhere strongly measurable on `[a, c']` when `c' + v ≤ c`. -/
-private theorem aestronglyMeasurable_comp_add_restrict_Icc {g : ℝ → F} {a c : ℝ}
-    (hg : AEStronglyMeasurable g (volume.restrict (Icc a c))) {c' v : ℝ} (hv : 0 ≤ v)
-    (hc : c' + v ≤ c) :
-    AEStronglyMeasurable (fun x ↦ g (x + v)) (volume.restrict (Icc a c')) :=
-  (hg.comp_measurePreserving ((measurePreserving_add_right volume v).restrict_preimage_emb
-    (measurableEmbedding_addRight v) _)).mono_measure
-    (Measure.restrict_mono_set _ (mapsTo_add_Icc hv hc).subset_preimage)
-
 /-- An iterated difference of order `k` with step `h ≥ 0` of a function almost everywhere strongly
 measurable on `[a, c]` is almost everywhere strongly measurable on `[a, c - k h]`. -/
-private theorem aestronglyMeasurable_fwdDiff_iter_restrict_Icc {g : ℝ → F} {a c : ℝ}
+theorem aestronglyMeasurable_fwdDiff_iter_restrict_Icc {g : ℝ → F} {a c : ℝ}
     (hg : AEStronglyMeasurable g (volume.restrict (Icc a c))) {h : ℝ} (hh : 0 ≤ h) (k : ℕ) :
     AEStronglyMeasurable (Δ_[h]^[k] g) (volume.restrict (Icc a (c - k * h))) := by
   induction k with
@@ -99,7 +90,7 @@ private theorem aestronglyMeasurable_fwdDiff_iter_restrict_Icc {g : ℝ → F} {
   | succ k ih =>
     rw [Function.iterate_succ_apply']
     have hc : c - ((k + 1 : ℕ) : ℝ) * h + h = c - k * h := by push_cast; ring
-    exact (aestronglyMeasurable_comp_add_restrict_Icc ih hh hc.le).sub
+    exact (ih.comp_add_right_restrict_of_mapsTo (mapsTo_add_const_Icc hh hc.le)).sub
       (ih.mono_measure (Measure.restrict_mono (Icc_subset_Icc le_rfl (by linarith)) le_rfl))
 
 /-- A forward difference with step `h ≥ 0` at most doubles the `ρ`-th power, `ρ = min 1 p`, of the
@@ -114,7 +105,7 @@ theorem eLpNorm_fwdDiff_restrict_Icc_rpow_min_le (g : ℝ → F) {h : ℝ} (hh :
   rw [hsplit, two_mul]
   refine (eLpNorm_add_rpow_min_le _ _).trans (add_le_add ?_ ?_)
   · gcongr
-    exact eLpNorm_comp_add_right_restrict_le_of_mapsTo g (mapsTo_add_Icc hh (by linarith))
+    exact eLpNorm_comp_add_right_restrict_le_of_mapsTo g (mapsTo_add_const_Icc hh (by linarith))
   · rw [eLpNorm_neg]
     gcongr
     linarith
@@ -177,6 +168,7 @@ theorem intervalModulus_rpow_le_iff {s : ℝ} (hs : 0 < s) {c : ℝ≥0∞} :
   simp only [intervalModulus, ENNReal.iSup_rpow_of_pos hs, iSup₂_le_iff]
 
 /-- The modulus vanishes for `t ≤ 0`: there is no admissible step. -/
+@[simp]
 theorem intervalModulus_of_nonpos (ht : t ≤ 0) : intervalModulus p r a b f t = 0 :=
   le_antisymm (intervalModulus_le_iff.2 fun _ hh ↦ absurd (hh.1.trans_le hh.2) ht.not_gt) bot_le
 
@@ -204,6 +196,22 @@ theorem intervalModulus_of_div_le (hr : r ≠ 0) (ht : (b - a) / r ≤ t) :
     rw [div_lt_iff₀ hr'] at hba
     rw [Icc_eq_empty (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
     exact bot_le
+
+/-- The modulus on `[a, b]` only depends on `f` almost everywhere on `[a, b]`: the differences
+`Δ_h^k f`, `h ≥ 0`, only see `f` on `[a, b]` from `[a, b - k h]`. -/
+theorem intervalModulus_congr_ae {g : ℝ → F} (hfg : f =ᵐ[volume.restrict (Icc a b)] g) (t : ℝ) :
+    intervalModulus p r a b f t = intervalModulus p r a b g t := by
+  have hdiff {h : ℝ} (hh : 0 ≤ h) (k : ℕ) :
+      Δ_[h]^[k] f =ᵐ[volume.restrict (Icc a (b - k * h))] Δ_[h]^[k] g := by
+    induction k with
+    | zero => simpa using hfg
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+      have hc : b - ((k + 1 : ℕ) : ℝ) * h + h = b - k * h := by push_cast; ring
+      exact (ih.comp_add_right_restrict_of_mapsTo (mapsTo_add_const_Icc hh hc.le)).sub
+        (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc le_rfl (by linarith)) ih)
+  simp only [intervalModulus_def]
+  exact iSup_congr fun h ↦ iSup_congr fun hh ↦ eLpNorm_congr_ae (hdiff hh.1.le r)
 
 variable (f) in
 /-- **`ρ`-subadditivity of the modulus**, `ρ = min 1 p`:
@@ -336,7 +344,7 @@ theorem intervalModulus_mul_rpow_min_le (r : ℕ) {m : ℕ} (hm : m ≠ 0) (t : 
     have hs' : ((∑ j, (i j : ℕ) : ℕ) : ℝ) + r ≤ r * m := by exact_mod_cast hs
     gcongr
     refine (eLpNorm_comp_add_right_restrict_le_of_mapsTo _
-      (mapsTo_add_Icc (nsmul_nonneg hh.1.le _) ?_)).trans
+      (mapsTo_add_const_Icc (nsmul_nonneg hh.1.le _) ?_)).trans
         (eLpNorm_fwdDiff_iter_le_intervalModulus hh)
     rw [nsmul_eq_mul, hmh, nsmul_eq_mul]
     nlinarith [hh.1]

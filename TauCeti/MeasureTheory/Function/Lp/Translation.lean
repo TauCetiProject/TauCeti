@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -76,8 +77,9 @@ for a `C¹` function, and needs no integrability of the function itself.
   the average increment.
 * `MeasureTheory.MemLp.comp_add_right_restrict_of_mapsTo`: translation preserves `Lᵖ` on a smaller
   domain whose translate stays in the original domain.
-* `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
-  equality.
+* `MeasureTheory.AEStronglyMeasurable.comp_add_right_restrict_of_mapsTo`,
+  `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere strong
+  measurability and almost everywhere equality.
 * `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
   indicator of a set of finite measure tend to zero, for every `p < ∞`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_sub`: translation increments of an `Lᵖ` function
@@ -347,6 +349,16 @@ theorem comp_add_right_restrict_of_mapsTo [TopologicalSpace F] [ContinuousENorm 
     (measurableEmbedding_addRight h) Omega)).mono_measure
     (Measure.restrict_mono_set mu hVO.subset_preimage)
 
+/-- Almost everywhere strong measurability survives translation on any set whose translate lies
+in the original domain. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.comp_add_right_restrict_of_mapsTo
+    [TopologicalSpace F] {Omega V : Set E} {h : E} {f : E → F}
+    (hf : AEStronglyMeasurable f (mu.restrict Omega)) (hVO : MapsTo (· + h) V Omega) :
+    AEStronglyMeasurable (fun x => f (x + h)) (mu.restrict V) :=
+  (hf.comp_measurePreserving ((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) Omega)).mono_measure
+    (Measure.restrict_mono_set mu hVO.subset_preimage)
+
 /-- Almost everywhere equality survives translation on any set whose translate lies in the
 original domain: if `f = g` almost everywhere on `Ω` and `V + h ⊆ Ω`, then `f (· + h) = g (· + h)`
 almost everywhere on `V`. -/
@@ -552,13 +564,10 @@ theorem eLpNorm_comp_add_right_restrict_le_of_mapsTo {E ε : Type*} [AddGroup E]
     [MeasurableSpace E] [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant]
     [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞} (f : E → ε) {s t : Set E} {h : E}
     (hst : Set.MapsTo (· + h) s t) :
-    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict s) ≤ eLpNorm f p (mu.restrict t) := by
-  have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p)
-    (μ := mu.restrict ((· + h) ⁻¹' t))
-  rw [((measurePreserving_add_right mu h).restrict_preimage_emb
-    (measurableEmbedding_addRight h) t).map_eq] at hmap
-  exact (eLpNorm_mono_measure _ (Measure.restrict_mono_set mu hst.subset_preimage)).trans_eq
-    hmap.symm
+    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict s) ≤ eLpNorm f p (mu.restrict t) :=
+  (eLpNorm_mono_measure _ (Measure.restrict_mono_set mu hst.subset_preimage)).trans_eq
+    ((measurePreserving_add_right mu h).eLpNorm_comp_restrict_preimage
+      (measurableEmbedding_addRight h) f p t)
 
 /-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
 `‖f (· + h)‖_q = ‖f‖_q`. -/
