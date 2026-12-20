@@ -364,7 +364,8 @@ private theorem upperLevelPoint_record {x z : criticalPoints 𝓘(ℝ, E) f}
     obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow d
       ((hX.morseLatourCellComp hc x z (a', b) : M × (c ⁻¹' Iio (f x) → M)).2 j₀)
     rw [ht, hcomp]
-    exact hX.apply_eq_levelPoint_flow (notMem_morseBrokenTrajectorySpaceBoundary.1 ha') _ i t
+    exact hX.apply_eq_levelPoint_flow_of_mem_morseTrajectoryRecords
+      (notMem_morseBrokenTrajectorySpaceBoundary.1 ha') _ i t
 
 include hc in
 /-- **The boundary of a Latour cell is collared near `a ⋆ t`, given a reading in a Morse box.**

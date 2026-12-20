@@ -180,8 +180,8 @@ theorem apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords {p r
 
 /-- **A trajectory is read off any point of its orbit.** The records `w i` of a trajectory from
 `p` to `r` are the points on their levels of the orbit through one of them. -/
-theorem apply_eq_levelPoint_flow {p r : M} {c : ι → ℝ} {w : ι → M}
-    (hw : w ∈ hX.morseTrajectoryRecords p r c) (i₀ i : ι) (t : ℝ) :
+theorem apply_eq_levelPoint_flow_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ}
+    {w : ι → M} (hw : w ∈ hX.morseTrajectoryRecords p r c) (i₀ i : ι) (t : ℝ) :
     w i = hX.levelPoint (c i) (hX.flow t (w i₀)) := by
   obtain ⟨y, -, hyw⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨t₀, ht₀⟩ := (hyw i₀).2
