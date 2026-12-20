@@ -19,15 +19,18 @@ Mathlib identifies `GL ι k` with the general linear group `LinearMap.GeneralLin
 module with a finite basis (`Matrix.GeneralLinearGroup.toLin'`), and that group with the linear
 automorphisms `V ≃ₗ[k] V` (`LinearMap.GeneralLinearGroup.generalLinearEquiv`).  This file records
 the composite, which sends a linear automorphism to its invertible matrix in the chosen basis.
+It also describes bases of `ι → k` as translates of the standard basis by invertible matrices.
 
 ## Main definitions
 
 * `Module.Basis.toGL`: the group isomorphism `(V ≃ₗ[k] V) ≃* GL ι k` given by a basis.
-* `Matrix.GeneralLinearGroup.columnBasis_surjective`: each basis of `ι → k` is the translate
-  of the standard basis by an invertible matrix.
 
 ## Main statements
 
+* `Matrix.GeneralLinearGroup.smul_basisFun_repr_mulVec` computes coordinates of a matrix action.
+* `Matrix.GeneralLinearGroup.smul_basisFun_repr_smul_basisFun` computes changes of basis.
+* `Matrix.GeneralLinearGroup.smul_basisFun_surjective`: each basis of `ι → k` is the translate
+  of the standard basis by an invertible matrix.
 * `Module.Basis.toLin'_toGL`: reading the matrix back through `toLin'` recovers the automorphism.
 * `Module.Basis.coe_toGL`: the matrix of `f` is `LinearMap.toMatrix b b f`, so its `(i, j)` entry
   is the `i`-th coordinate of `f (b j)`.
@@ -179,22 +182,24 @@ namespace Matrix.GeneralLinearGroup
 variable {k ι : Type*} [CommRing k] [Fintype ι] [DecidableEq ι]
 
 /-- Coordinates of a matrix applied to a basis vector after two changes of basis. -/
-theorem columnBasis_repr_mulVec (P Q A : GL ι k) (i j : ι) :
+theorem smul_basisFun_repr_mulVec (P Q A : GL ι k) (i j : ι) :
     (P • Pi.basisFun k ι).repr (A.val.mulVec ((Q • Pi.basisFun k ι) j)) i =
       (P⁻¹ * A * Q).val i j := by
   rw [Module.Basis.repr_smul, LinearEquiv.trans_apply, Pi.basisFun_repr, smul_apply,
     Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply]
+  -- The remaining action is definitionally mulVec. The action instances on units and
+  -- matrices are not transparent enough for simp to match Units.smul_def here.
   change ((P⁻¹).val.mulVec (A.val.mulVec (Q.val.mulVec (Pi.single j 1)))) i = _
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← Units.val_mul, ← Units.val_mul,
     Matrix.mulVec_single_one, Matrix.col_apply]
 
 /-- The change of basis from the columns of `Q` to the columns of `P` is `P⁻¹ * Q`. -/
-theorem columnBasis_repr_columnBasis (P Q : GL ι k) (i j : ι) :
+theorem smul_basisFun_repr_smul_basisFun (P Q : GL ι k) (i j : ι) :
     (P • Pi.basisFun k ι).repr ((Q • Pi.basisFun k ι) j) i = (P⁻¹ * Q).val i j := by
-  simpa using columnBasis_repr_mulVec P Q 1 i j
+  simpa using smul_basisFun_repr_mulVec P Q 1 i j
 
 /-- Each basis of `ι → k` consists of the columns of an invertible matrix. -/
-theorem columnBasis_surjective :
+theorem smul_basisFun_surjective :
     Function.Surjective (fun P : GL ι k ↦ P • Pi.basisFun k ι) := fun b ↦ by
   refine ⟨(Pi.basisFun k ι).toGL ((Pi.basisFun k ι).equiv b (Equiv.refl ι)), ?_⟩
   ext i
