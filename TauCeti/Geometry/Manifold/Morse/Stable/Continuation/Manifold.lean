@@ -117,6 +117,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap` and
   `IsParametrizedMorseSmaleMap.isParametrizedMorseSmalePair`: a Morse–Smale family of pairs is a
   Morse–Smale homotopy, and conversely when the ends are Morse–Smale maps.
+* `HasTransverseEdges.isMorseSmaleMap`: the edges of a family with transverse edges are
+  Morse–Smale maps.
 * `IsParametrizedMorseSmaleMap.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmaleMap.Ioo_prod_unstableSet_inter_preimage_stableSet_eq_empty`: the index
   rises by at most one.
@@ -418,6 +420,23 @@ theorem IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap
     (h : IsParametrizedMorseSmalePair hX₀ hX₁ Ψ) : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ :=
   fun _ _ _ hz ↦ h.map_sup_span_mtangentConeAt_eq_top
     (mem_parametrizedPairSlice.2 ⟨Ioo_subset_Icc_self hz.1.1, hz.1.2, hz.2⟩)
+
+/-- **The edges of a family with transverse edges are Morse–Smale maps.** If `Ψ` has transverse
+edges and `(λ, y) ↦ Ψ λ y` is differentiable over the edge `λ = l`, for `l = 0` or `l = 1`, then
+`Ψ l` is a Morse–Smale map: on the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of
+`Ψ l`. -/
+theorem HasTransverseEdges.isMorseSmaleMap {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : HasTransverseEdges hX₀ hX₁ Ψ) {l : ℝ}
+    (hl : l = 0 ∨ l = 1)
+    (hΨ : ∀ y, MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) (l, y)) :
+    IsMorseSmaleMap hX₀ hX₁ (Ψ l) := by
+  intro a b y hy
+  refine eq_top_iff.2 ((h.map_sup_span_mtangentConeAt_eq_top
+    (mem_parametrizedPairSlice_of_edge hl hy) hl).symm.le.trans (sup_le_sup_right ?_ _))
+  -- On the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of `Ψ l`.
+  rintro _ ⟨⟨μ, v⟩, hv, rfl⟩
+  obtain rfl : μ = 0 := (Submodule.mem_bot ℝ).1 (Submodule.mem_prod.1 hv).1
+  exact ⟨v, (Submodule.mem_prod.1 hv).2, ((hΨ y).mfderiv_uncurry_apply_zero_mk v).symm⟩
 
 namespace IsParametrizedMorseSmaleMap
 
