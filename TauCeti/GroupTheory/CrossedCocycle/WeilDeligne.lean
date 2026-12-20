@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
-public import TauCeti.RepresentationTheory.WeilDeligne.Basic
+public import TauCeti.RepresentationTheory.WeilDeligne.Special
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.OpenSubgroup
 
@@ -202,44 +202,18 @@ variable (E V) in
 /-- The conjugation action of `GL(V)` on the endomorphisms of `V`, as a representation of the
 semidirect product with the trivial group. -/
 def conjRepresentation : Representation E
-    (LinearMap.GeneralLinearGroup E V ⋊[(1 : Unit →* MulAut _)] Unit) (Module.End E V) where
-  toFun x := LinearMap.mulLeft E (x.left : Module.End E V) ∘ₗ
-    LinearMap.mulRight E ((x.left⁻¹ : LinearMap.GeneralLinearGroup E V) : Module.End E V)
-  map_one' := by ext; simp
-  map_mul' x y := by ext; simp [mul_assoc]
+    (LinearMap.GeneralLinearGroup E V ⋊[(1 : Unit →* MulAut _)] Unit) (Module.End E V) :=
+  let ρ : Representation E (LinearMap.GeneralLinearGroup E V ⋊[(1 : Unit →* MulAut _)] Unit) V :=
+    (Units.coeHom _).comp ((MonoidHom.fst _ Unit).comp SemidirectProduct.mulEquivProd.toMonoidHom)
+  ρ.linHom ρ
 
 @[simp]
 theorem conjRepresentation_apply
     (x : LinearMap.GeneralLinearGroup E V ⋊[(1 : Unit →* MulAut _)] Unit) (N : Module.End E V) :
     conjRepresentation E V x N =
-      x.left * N * ((x.left⁻¹ : LinearMap.GeneralLinearGroup E V) : Module.End E V) := by
-  simp [conjRepresentation, mul_assoc]
-
-/-- The character `w ↦ q ^ deg w` of `W`. -/
-def degreeCharacter (deg : W →* Multiplicative ℤ) {q : ℕ} (hq : (q : E) ≠ 0) : W →* Eˣ :=
-  (zpowersHom Eˣ (Units.mk0 (q : E) hq)).comp deg
-
-omit [TopologicalSpace W] in
-@[simp]
-theorem coe_degreeCharacter (deg : W →* Multiplicative ℤ) {q : ℕ} (hq : (q : E) ≠ 0) (w : W) :
-    (degreeCharacter deg hq w : E) = (q : E) ^ (deg w).toAdd := by
-  simp [degreeCharacter]
-
-/-- The crossed cocycle, for the trivial group `Q`, of a representation on `V`. -/
-private def cocycleOfRepresentation (r : Representation E W V) :
-    CrossedCocycle ((1 : Unit →* MulAut (LinearMap.GeneralLinearGroup E V)).comp
-      (1 : W →ₜ* Unit).toMonoidHom) where
-  toFun := r.toHomUnits
-  map_mul' w w' := by simp
-
-private theorem coe_cocycleOfRepresentation (r : Representation E W V) (w : W) :
-    ((cocycleOfRepresentation r w : LinearMap.GeneralLinearGroup E V) : Module.End E V) = r w :=
-  rfl
-
-private theorem coe_inv_cocycleOfRepresentation (r : Representation E W V) (w : W) :
-    (((cocycleOfRepresentation r w)⁻¹ : LinearMap.GeneralLinearGroup E V) : Module.End E V) =
-      r w⁻¹ :=
-  rfl
+      x.left * N * ((x.left⁻¹ : LinearMap.GeneralLinearGroup E V) : Module.End E V) :=
+  -- The first factor of `x⁻¹` is `x.left⁻¹`, because the trivial group acts trivially.
+  (Representation.linHom_apply _ _ x N).trans (mul_assoc _ _ _).symm
 
 variable [IsTopologicalGroup W]
 
@@ -248,36 +222,47 @@ group `Q`, the conjugation action on `End V` and its nilpotent endomorphisms, th
 file are the raw Weil–Deligne parameters on `V`. -/
 def equivWeilDeligneParameter (deg : W →* Multiplicative ℤ) {q : ℕ} (hq : (q : E) ≠ 0) :
     CrossedWeilDeligneParameter (1 : Unit →* MulAut (LinearMap.GeneralLinearGroup E V))
-      (1 : W →ₜ* Unit) (conjRepresentation E V) {N | IsNilpotent N} (degreeCharacter deg hq) ≃
+      (1 : W →ₜ* Unit) (conjRepresentation E V) {N | IsNilpotent N}
+      (WeilDeligneParameter.omega deg hq) ≃
       WeilDeligneParameter E W V deg q where
   toFun D :=
-    { r := (Units.coeHom _).comp
-        { toFun := D.cocycle
-          map_one' := D.cocycle.apply_one
-          map_mul' := fun w w' ↦ by simp [D.cocycle.apply_mul] }
+    -- The action of `W` through the trivial group is the trivial homomorphism by definition.
+    { r := (Units.coeHom _).comp (CrossedCocycle.equivMonoidHom D.cocycle)
       isOpen_ker := by
         obtain ⟨U, hU⟩ := D.exists_openSubgroup
         refine Subgroup.isOpen_mono (H₁ := U.toSubgroup) (fun w hw ↦ ?_) U.isOpen
-        simp [MonoidHom.mem_ker, hU w hw]
+        have h : CrossedCocycle.equivMonoidHom D.cocycle w = 1 :=
+          (CrossedCocycle.equivMonoidHom_apply D.cocycle w).trans (hU w hw)
+        rw [MonoidHom.mem_ker, MonoidHom.comp_apply, h, map_one]
       N := D.monodromy
       isNilpotent_N := D.monodromy_mem
       conj_N := fun w ↦ by simpa using D.apply_monodromy w }
   invFun D :=
-    { cocycle := by exact cocycleOfRepresentation D.r
-      exists_openSubgroup := by
-        exact ⟨⟨D.r.ker, D.isOpen_ker⟩, fun w hw ↦ Units.ext hw⟩
+    { cocycle := CrossedCocycle.equivMonoidHom.symm D.r.toHomUnits
+      exists_openSubgroup := ⟨⟨D.r.ker, D.isOpen_ker⟩, fun w hw ↦
+        (CrossedCocycle.equivMonoidHom_symm_apply D.r.toHomUnits w).trans (Units.ext hw)⟩
       monodromy := D.N
       monodromy_mem := D.isNilpotent_N
       apply_monodromy := fun w ↦ by
+        have h : CrossedCocycle.equivMonoidHom.symm D.r.toHomUnits w = D.r.toHomUnits w :=
+          CrossedCocycle.equivMonoidHom_symm_apply _ w
         rw [conjRepresentation_apply, CrossedCocycle.left_toSemidirectHom,
-          coe_cocycleOfRepresentation, coe_inv_cocycleOfRepresentation, coe_degreeCharacter]
-        exact D.conj_N w }
-  left_inv D := by
-    refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ Units.ext ?_) rfl
-    rfl
+          WeilDeligneParameter.coe_omega_apply]
+        have hN := D.conj_N w
+        rw [← MonoidHom.coe_toHomUnits D.r w⁻¹, ← MonoidHom.coe_toHomUnits D.r w, map_inv] at hN
+        refine Eq.trans ?_ hN
+        exact congrArg (fun u : LinearMap.GeneralLinearGroup E V ↦
+          (u : Module.End E V) * D.N *
+            ((u⁻¹ : LinearMap.GeneralLinearGroup E V) : Module.End E V)) h }
+  left_inv D :=
+    CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦
+      (CrossedCocycle.equivMonoidHom_symm_apply _ w).trans
+        ((Units.ext (MonoidHom.coe_toHomUnits _ w)).trans
+          (CrossedCocycle.equivMonoidHom_apply D.cocycle w))) rfl
   right_inv D := by
-    cases D
-    rfl
+    refine WeilDeligneParameter.ext ?_ rfl
+    simp only [Equiv.apply_symm_apply]
+    exact MonoidHom.ext fun w ↦ MonoidHom.coe_toHomUnits D.r w
 
 end GeneralLinear
 
