@@ -166,7 +166,8 @@ theorem isNLSSolution_iff_exists_duhamel_of_mul_le_four
   have hr : 2 < R := by
     rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
     linarith
-  have hq := hr.trans_le (ofReal_add_two_le_ofReal_strichartzExponent hα hE hd)
+  have hq := hr.trans_le
+    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd))
   have hn : Q = 2 → 2 < finrank ℝ E := fun h ↦ (hq.ne' h).elim
   have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
   have : (Q).conjExponent.HolderConjugate Q :=

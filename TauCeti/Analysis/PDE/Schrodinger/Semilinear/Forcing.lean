@@ -45,49 +45,13 @@ open scoped ENNReal
 
 namespace TauCeti.NLS
 
-section Exponent
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] {α : ℝ}
-
-/-- In the mass-subcritical and mass-critical cases the time exponent dominates the
-space exponent, allowing a reduction to a single space-time norm. -/
-theorem ofReal_add_two_le_ofReal_strichartzExponent (hα : 0 < α) (hE : 0 < finrank ℝ E)
-    (hd : finrank ℝ E * α ≤ 4) :
-    ENNReal.ofReal (α + 2) ≤ ENNReal.ofReal (strichartzExponent E α) := by
-  apply ENNReal.ofReal_le_ofReal
-  rcases hd.eq_or_lt with h | h
-  · exact (strichartzExponent_eq_add_two h).ge
-  · exact ((add_two_lt_strichartzExponent_iff hα hE).2 h).le
-
-end Exponent
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {α μ : ℝ}
 
 local notation "R" => ENNReal.ofReal (α + 2)
 local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
 
-/-- The spatial dual exponent is exactly the one in the power nonlinearity estimate. -/
-private theorem conjExponent_ofReal_add_two (hα : 0 < α) :
-    (R).conjExponent = ENNReal.ofReal ((α + 2) / (α + 1)) := by
-  have h : Real.HolderConjugate (α + 2) ((α + 2) / (α + 1)) := by
-    rw [Real.holderConjugate_iff_eq_conjExponent (by linarith)]
-    ring_nf
-  have := h.ennrealOfReal
-  exact ENNReal.HolderConjugate.conjExponent_eq
-
 variable {ρ : Measure ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
-
-/-- The `L^r` norm of a space-time representative is bounded by the mixed norm of the
-curve times the cost of lowering the time exponent from `q` to `r`. -/
-private theorem eLpNorm_prod_le_of_ae_eq (hrq : R ≤ Q)
-    {f : ℝ × E → ℂ} (hf : AEStronglyMeasurable f (ρ.prod volume))
-    (hfu : ∀ᵐ t ∂ρ, (fun x ↦ f (t, x)) =ᵐ[volume] u t) :
-    eLpNorm f R (ρ.prod volume) ≤ eLpNorm (fun t ↦ eLpNorm (u t) R volume) Q ρ *
-      ρ Set.univ ^ (1 / (R).toReal - 1 / (Q).toReal) := by
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hf,
-    ← eLpNorm_congr_ae (hfu.mono fun _ h ↦ eLpNorm_congr_ae h)]
-  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hrq hf.eLpNorm_prod_right
 
 /-- **Dual Strichartz forcing.** An a.e. strongly measurable `L²` curve with finite
 `L^q L^{α+2}` norm has a power nonlinearity represented in `L^{q'} L^{(α+2)'}` whenever
@@ -100,7 +64,7 @@ theorem exists_ae_eq_powerNonlinearity [SFinite ρ] (μ : ℝ) (hα : 0 < α)
     ∃ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent ρ,
       ∀ᵐ t ∂ρ, ∀ᵐ x ∂volume, Φ t x = Semilinear.powerNonlinearity μ (α + 1) (u t x) := by
   obtain ⟨f, hf, hfu⟩ := hu.exists_stronglyMeasurable_prod_ae_ae_eq ENNReal.ofNat_ne_top
-  have hrq := ofReal_add_two_le_ofReal_strichartzExponent hα hE hd
+  have hrq := ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd)
   have hr : 1 < R := by simpa using (by linarith : 1 < α + 2)
   have hfr : MemLp f R (ρ.prod volume) := by
     rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hr).ne']
@@ -113,8 +77,8 @@ theorem exists_ae_eq_powerNonlinearity [SFinite ρ] (μ : ℝ) (hα : 0 < α)
   let g := fun z ↦ Semilinear.powerNonlinearity μ (α + 1) (f z)
   have hg : MemLp g (R).conjExponent (ρ.prod volume) := by
     apply Semilinear.memLp_powerNonlinearity μ (by positivity)
-    rw [conjExponent_ofReal_add_two hα, ← ENNReal.ofReal_mul (by positivity),
-      div_mul_cancel₀ _ (by positivity)]
+    rw [ENNReal.conjExponent_ofReal (by linarith : 1 < α + 2), (by ring : α + 2 - 1 = α + 1),
+      ← ENNReal.ofReal_mul (by positivity), div_mul_cancel₀ _ (by positivity)]
     exact hfr
   have hc := hg.memLp_curryLp (ENNReal.conjExponent_ne_top hr)
   have hΦ : MemLp (curryLp (R).conjExponent volume g) (Q).conjExponent ρ := by
@@ -155,20 +119,6 @@ private theorem mul_rpow_time_factor_eq (hα : 0 < α) (hrq : R ≤ Q)
     ENNReal.mul_rpow_of_nonneg _ _ hα.le]
   ac_rfl
 
-/-- The time inclusion on the output side of the nonlinear estimate. -/
-private theorem eNorm_le_of_ae_eq_prod (hrq : R ≤ Q)
-    {Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent ρ}
-    {f : ℝ × E → ℂ} (hf : AEStronglyMeasurable f (ρ.prod volume))
-    (hΦ : ∀ᵐ t ∂ρ, ∀ᵐ x ∂volume, Φ t x = f (t, x)) :
-    ‖Φ‖ₑ ≤ eLpNorm f (R).conjExponent (ρ.prod volume) *
-      ρ Set.univ ^ (1 / (Q).conjExponent.toReal - 1 / (R).conjExponent.toReal) := by
-  rw [Lp.eNorm_def, eLpNorm_prod_eq_eLpNorm_eLpNorm hf]
-  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ
-    (ENNReal.conjExponent_le_conjExponent hrq) (Lp.aestronglyMeasurable Φ)).trans_eq ?_
-  congr 1
-  rw [← eLpNorm_eNorm _ (Lp.aestronglyMeasurable Φ)]
-  exact eLpNorm_congr_ae (hΦ.mono fun t ht ↦ (Lp.eNorm_def _).trans (eLpNorm_congr_ae ht))
-
 /-- **Nonlinear Strichartz estimate.** The difference of two forcings in the dual space
 is bounded by the mixed norm of the difference of the curves. The factor involving the
 length of the time interval becomes `1` at the mass-critical power. -/
@@ -184,23 +134,25 @@ theorem eNorm_sub_le_of_ae_eq_powerNonlinearity [SFinite ρ] (hα : 0 < α)
       eLpNorm (fun t ↦ eLpNorm ((u - v) t) R volume) Q ρ := by
   obtain ⟨f, hf, hfu⟩ := hu.exists_stronglyMeasurable_prod_ae_ae_eq ENNReal.ofNat_ne_top
   obtain ⟨g, hg, hgv⟩ := hv.exists_stronglyMeasurable_prod_ae_ae_eq ENNReal.ofNat_ne_top
-  have hrq := ofReal_add_two_le_ofReal_strichartzExponent hα hE hd
+  have hrq := ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd)
   have hN := Semilinear.continuous_powerNonlinearity μ (by positivity : 0 < α + 1)
-  refine (eNorm_le_of_ae_eq_prod hrq
+  refine (eNorm_le_of_ae_eq_prod (ENNReal.conjExponent_le_conjExponent hrq)
     ((hN.comp_aestronglyMeasurable hf.aestronglyMeasurable).sub
       (hN.comp_aestronglyMeasurable hg.aestronglyMeasurable)) ?_).trans ?_
   · filter_upwards [Lp.coeFn_sub Φ Ψ, hfu, hgv, hΦ, hΨ] with t ht hu' hv' h₁ h₂
     rw [ht, Pi.sub_apply]
     filter_upwards [Lp.coeFn_sub (Φ t) (Ψ t), hu', hv', h₁, h₂] with x hx hfx hgx hφ hψ
     simp only [hx, Pi.sub_apply, hfx, hgx, hφ, hψ]
-  have hsub := eLpNorm_prod_le_of_ae_eq (u := u - v) hrq (hf.sub hg).aestronglyMeasurable
+  have hsub := eLpNorm_prod_le_of_ae_eq (u := fun t ↦ (u - v) t) hrq
+    (hf.sub hg).aestronglyMeasurable
     (by
       filter_upwards [hfu, hgv] with t ht ht'
       exact (Lp.coeFn_sub_ae_eq_of_ae_eq ht.symm ht'.symm).symm)
   have hdiff := Semilinear.eLpNorm_powerNonlinearity_sub_le_dual (ν := ρ.prod volume) μ
     (by linarith : 1 ≤ α + 1) hf.aestronglyMeasurable hg.aestronglyMeasurable
-  rw [add_sub_cancel_right, add_assoc, one_add_one_eq_two, ← conjExponent_ofReal_add_two hα]
-    at hdiff
+  have hdual := ENNReal.conjExponent_ofReal (by linarith : 1 < α + 2)
+  rw [(by ring : α + 2 - 1 = α + 1)] at hdual
+  rw [add_sub_cancel_right, add_assoc, one_add_one_eq_two, ← hdual] at hdiff
   rw [← mul_rpow_time_factor_eq hα hrq]
   refine (mul_le_mul' hdiff le_rfl).trans ?_
   rw [add_mul]
