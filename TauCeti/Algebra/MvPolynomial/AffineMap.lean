@@ -44,7 +44,7 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
 * `AffineMap.toMvPolynomial`: the polynomial of an affine functional on `σ → R`.
 * `AffineMap.compMvPolynomial`: precomposition of polynomials with an affine map.
 * `MvPolynomial.instMulSemiringActionAffineEquiv`: the affine group of `σ → R` acts on
-  `MvPolynomial σ R` by `e • p = p ∘ e⁻¹`.
+  `MvPolynomial σ R` by `e • p = p ∘ e⁻¹`. This action is faithful.
 
 ## Main results
 
@@ -322,6 +322,14 @@ theorem eval_affineEquiv_smul (e : (σ → R) ≃ᵃ[R] (σ → R)) (p : MvPolyn
 
 instance : SMulCommClass ((σ → R) ≃ᵃ[R] (σ → R)) R (MvPolynomial σ R) where
   smul_comm e c p := by simp only [affineEquiv_smul_def, map_smul]
+
+/-- The affine group of `σ → R` acts faithfully on polynomials: `e` is recovered from the images
+`e • X i` by evaluation. -/
+instance : FaithfulSMul ((σ → R) ≃ᵃ[R] (σ → R)) (MvPolynomial σ R) where
+  eq_of_smul_eq_smul {e e'} h := by
+    have hsymm : e.symm = e'.symm := AffineEquiv.ext fun x ↦ funext fun i ↦ by
+      simpa using congrArg (eval x) (h (X i))
+    exact inv_injective (by rwa [AffineEquiv.inv_def, AffineEquiv.inv_def])
 
 /-- A translation by `t` acts as `p ↦ p (· - t)`. -/
 theorem eval_constVAdd_smul (t x : σ → R) (p : MvPolynomial σ R) :

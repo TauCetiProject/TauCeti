@@ -72,6 +72,8 @@ degree-one component of a polynomial in finitely many variables as the linear fo
 `X a * X b` off a product of two degree-one components. The degree-`n` component of a product is
 the sum of the products of the components of complementary degrees
 (`MvPolynomial.homogeneousComponent_mul`; for `n = 2`, `MvPolynomial.homogeneousComponent_two_mul`).
+A polynomial is homogeneous of degree one exactly when it has total degree at most one and
+constant coefficient zero (`MvPolynomial.isHomogeneous_one_iff`).
 The top component of a nonzero polynomial is nonzero
 (`MvPolynomial.homogeneousComponent_totalDegree_ne_zero`), and a polynomial of total degree at
 most `m` is the sum of its components of degree at most `m`
@@ -370,6 +372,21 @@ variable {σ R : Type*}
 section CommSemiring
 
 variable [CommSemiring R]
+
+/-- A polynomial is homogeneous of degree one exactly when it has total degree at most one and
+constant coefficient zero. -/
+theorem isHomogeneous_one_iff {p : MvPolynomial σ R} :
+    p.IsHomogeneous 1 ↔ p.totalDegree ≤ 1 ∧ constantCoeff p = 0 := by
+  refine ⟨fun hp ↦ ⟨hp.totalDegree_le, hp.constantCoeff_eq_zero one_ne_zero⟩,
+    fun ⟨hdeg, h0⟩ d hd ↦ ?_⟩
+  -- `IsHomogeneous` is stated with `Finsupp.weight 1`; Mathlib's bridge uses `fun _ ↦ 1`.
+  have hw : Finsupp.weight 1 d = d.degree :=
+    (DFunLike.congr_fun (Finsupp.degree_eq_weight_one (R := ℕ)) d).symm
+  rw [hw]
+  have h1 : d.degree ≤ 1 := (le_totalDegree (mem_support_iff.mpr hd)).trans hdeg
+  have hd0 : d.degree ≠ 0 := fun h ↦ hd <| by
+    rwa [(Finsupp.degree_eq_zero_iff d).mp h, ← constantCoeff_eq]
+  omega
 
 /-- A product of variables indexed by a finite type is homogeneous of degree the number of
 factors. -/
