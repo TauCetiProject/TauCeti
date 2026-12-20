@@ -512,18 +512,25 @@ end ClassFunction
 
 namespace ClassFunction
 
-variable {k : Type u} {G : Type v} [Field k] [Group G]
+variable {k : Type u} {G : Type v} [CommRing k] [Group G]
 
-/-- The character of a representation is a class function. -/
+/-- The character of a representation over a commutative ring is a class function.
+The module need not be free or finitely generated. -/
 noncomputable def ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) : ClassFunction k G :=
-  ⟨ρ.character, fun g h => ρ.char_conj g h⟩
+  ⟨ρ.character, ρ.char_conj⟩
 
 /-- The class function of a representation evaluates to its character. -/
 @[simp]
 theorem ofCharacter_apply {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : (ofCharacter ρ).val g = ρ.character g :=
   (rfl)
+
+end ClassFunction
+
+namespace ClassFunction
+
+variable {k : Type u} {G : Type v} [Field k] [Group G]
 
 /-- Inverting the group element in a character gives the character of the dual
 representation: `χ_{ρ*}(g) = χ_ρ(g⁻¹)`. For an infinite-dimensional space both sides are `0`, since

@@ -85,6 +85,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   classical Laplacian.
 * `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable for a `C^n` test
   function `φ` on `Ω` with `2 ≤ n` when `u` is locally integrable on `Ω`.
+* `TestFunction.norm_integral_laplacian_smul_le_mul_setIntegral_norm`: the pairing
+  `∫ Δψ • u` of a `C^n` test function `ψ` with a locally integrable `u` has norm at most
+  `sup |Δψ| ∫_{tsupport ψ} ‖u‖`.
 * `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar `C^n` test
   function `φ`, with the derivative taken as a `C^k` test function, `k + 1 ≤ n`.
 * `TauCeti.exists_testFunction_mul`: for a `C^n` test function `φ` on `U`, `1 ≤ n`, and `ζ` that
@@ -389,6 +392,25 @@ theorem integrable_laplacian_smul [MeasurableSpace E] [OpensMeasurableSpace E] {
       (one_add_one_eq_two.trans_le hn) (zero_add 1).le b] using
     (∑ i, (lineDerivCLM ℝ (b i) (lineDerivCLM ℝ (b i) φ : 𝓓^{1}(Ω, ℝ)) :
       𝓓^{0}(Ω, ℝ))).integrable_smul hu
+
+open MeasureTheory InnerProductSpace Laplacian in
+/-- The pairing of a function `u` locally integrable on `Ω` with the Laplacian of a `C^n` test
+function `ψ` on `Ω` has norm at most a bound `C` for `|Δψ|` times the integral of `‖u‖` over the
+support of `ψ`. -/
+theorem norm_integral_laplacian_smul_le_mul_setIntegral_norm [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} {n : ℕ∞} (ψ : 𝓓^{n}(Ω, ℝ)) {u : E → F}
+    (hu : LocallyIntegrableOn u Ω μ) {C : ℝ} (hC : ∀ x, |Δ (ψ : E → ℝ) x| ≤ C) :
+    ‖∫ x, Δ (ψ : E → ℝ) x • u x ∂μ‖ ≤ C * ∫ x in tsupport (ψ : E → ℝ), ‖u x‖ ∂μ := by
+  have hK : IsCompact (tsupport (ψ : E → ℝ)) := ψ.hasCompactSupport.isCompact
+  have hCu : IntegrableOn (fun x ↦ C * ‖u x‖) (tsupport (ψ : E → ℝ)) μ :=
+    (hu.integrableOn_compact_subset ψ.tsupport_subset hK).norm.const_mul C
+  rw [← integral_const_mul, ← integral_indicator hK.measurableSet]
+  refine norm_integral_le_of_norm_le (hCu.integrable_indicator hK.measurableSet)
+    (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ tsupport (ψ : E → ℝ)
+  · rw [Set.indicator_of_mem hx, norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _)
+  · rw [Set.indicator_of_notMem hx, TauCeti.laplacian_of_notMem_tsupport hx, zero_smul, norm_zero]
 
 end TestFunction
 

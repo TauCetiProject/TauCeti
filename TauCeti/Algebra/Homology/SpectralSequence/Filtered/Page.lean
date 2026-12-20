@@ -253,7 +253,8 @@ theorem toSpectralSequencePageX_d (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (ha
     (eIntHomOfLE (show (p, q).2 ≤ q + 1 by dsimp; lia))
     (eIntHomOfLE (show q + 1 ≤ (p, q).2 + r - 1 by dsimp; lia))
     (eIntHomOfLE (show q - 2 * r + 3 ≤ q - r + 2 by lia))
-    (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)) (by simp; lia) (by simp) (by simp) rfl rfl rfl
+    (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)) (by simp; lia -filterFacts) (by simp) (by simp)
+    rfl rfl rfl
     (p + q - 1) (p + q) (p + q + 1) (p + q + 2) rfl,
     spectralObjectHIsoCokernel_inv_comp_spectralObject_δ_assoc]
 
@@ -287,7 +288,8 @@ theorem d_fromSpectralSequencePageX (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (
       (eIntHomOfLE (show (p, q).2 ≤ (p, q).2 + 1 by dsimp; lia))
       (eIntHomOfLE (show (p, q).2 + 1 ≤ (p, q).2 + r - 1 by dsimp; lia))
       (eIntHomOfLE (show q - r + 1 ≤ q by lia))
-      (eIntHomOfLE (show q ≤ q + r - 1 by lia)) (by simp; lia) (by simp) (by simp) rfl rfl rfl
+      (eIntHomOfLE (show q ≤ q + r - 1 by lia)) (by simp; lia -filterFacts) (by simp) (by simp)
+      rfl rfl rfl
       (p + q - 1) (p + q) (p + q + 1) (p + q + 2) rfl)
   simp only [Category.assoc] at h
   rw [h, spectralObject_δ_comp_spectralObjectHIsoCokernel_hom]
