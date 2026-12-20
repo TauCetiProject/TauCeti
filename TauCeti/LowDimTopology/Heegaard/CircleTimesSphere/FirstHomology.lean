@@ -259,6 +259,15 @@ def circleTimesSphereCurveHomologySingularHom :
   circleTimesSphereDiagramQuotientEquiv.toAddMonoidHom.comp
     (circleTimesSphereCurveHomologyStraightHom r)
 
+/-- The map `CurveHomology → H₁(S¹ × S²; ℤ)` is the class map
+`circleTimesSphereCurveHomologyStraightHom` followed by
+`TauCeti.circleTimesSphereDiagramQuotientEquiv`. -/
+theorem circleTimesSphereCurveHomologySingularHom_apply (x : (circleTimesSphere r).CurveHomology) :
+    circleTimesSphereCurveHomologySingularHom r x =
+      circleTimesSphereDiagramQuotientEquiv (circleTimesSphereCurveHomologyStraightHom r x) := by
+  rw [circleTimesSphereCurveHomologySingularHom, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom]
+
 /-- **The image of a cycle is the image of its lattice class.** The map
 `CurveHomology → H₁(S¹ × S²; ℤ)` sends the class of a cycle of `α ∪ β` to the image in `S¹ × S²`,
 along the drawing of the diagram on its Heegaard torus, of its lattice class
@@ -267,10 +276,9 @@ theorem circleTimesSphereCurveHomologySingularHom_mk (c : (circleTimesSphere r).
     circleTimesSphereCurveHomologySingularHom r (CurveHomology.mk _ c) =
       singularHomologyMap ℤ 1 unknotZeroDehnFilling.unknotDiagramTorusMap
         ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm
-          (circleTimesSphereArcClass r c)) :=
-  (congrArg circleTimesSphereDiagramQuotientEquiv
-    (circleTimesSphereCurveHomologyStraightHom_mk c)).trans
-      (circleTimesSphereDiagramQuotientEquiv_mk _)
+          (circleTimesSphereArcClass r c)) := by
+  rw [circleTimesSphereCurveHomologySingularHom_apply, circleTimesSphereCurveHomologyStraightHom_mk,
+    circleTimesSphereDiagramQuotientEquiv_mk]
 
 /-- The map `CurveHomology → H₁(S¹ × S²; ℤ)` is zero, since its domain is trivial
 (`subsingleton_curveHomology_circleTimesSphere`). -/
@@ -295,7 +303,8 @@ theorem singularHomologyMap_zero_one_notMem_range_circleTimesSphereCurveHomology
   rintro ⟨ξ, hξ⟩
   refine mk_zero_one_notMem_range_circleTimesSphereCurveHomologyStraightHom (r := r)
     ⟨ξ, circleTimesSphereDiagramQuotientEquiv.injective ?_⟩
-  simpa [circleTimesSphereCurveHomologySingularHom] using hξ
+  rw [← circleTimesSphereCurveHomologySingularHom_apply, hξ,
+    circleTimesSphereDiagramQuotientEquiv_mk]
 
 /-- **The image of `CurveHomology` in `H₁(S¹ × S²; ℤ)` is proper.** The map
 `CurveHomology → H₁(S¹ × S²; ℤ) ≅ ℤ` is not onto: the curve homology of this diagram, which is
@@ -314,10 +323,10 @@ theorem circleTimesSphereCurveHomologySingularHom_epsilon (ε : ℝ) :
           (circleTimesSphereGenerator r 1)) =
       singularHomologyMap ℤ 1 unknotZeroDehnFilling.unknotDiagramTorusMap
         (HurewiczOne.H₁AddEquivHomology ℤ _ (HurewiczOne.loopClass ℤ
-          (X := TopCat.of (UnitAddTorus (Fin 2))) (circleTimesSphereLoop ε))) :=
-  (congrArg circleTimesSphereDiagramQuotientEquiv
-    (circleTimesSphereCurveHomologyStraightHom_epsilon ε)).trans <| by
-      rw [circleTimesSphereDiagramQuotientEquiv_mk, LinearEquiv.symm_apply_apply]
+          (X := TopCat.of (UnitAddTorus (Fin 2))) (circleTimesSphereLoop ε))) := by
+  rw [circleTimesSphereCurveHomologySingularHom_apply,
+    circleTimesSphereCurveHomologyStraightHom_epsilon, circleTimesSphereDiagramQuotientEquiv_mk,
+    LinearEquiv.symm_apply_apply]
 
 end HeegaardRegionSystem
 
