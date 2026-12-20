@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.Different
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.FieldTheory.Separable.FractionRing.Basic
 
 /-!
@@ -94,10 +95,10 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 /-- The different exponent expressed using the valuation subrings of the local fields. -/
 theorem differentExponent_eq_multiplicity_valuationSubring :
     differentExponent K L = multiplicity (maximalIdeal (valuation L).valuationSubring)
-      (differentIdeal (valuation K).valuationSubring (valuation L).valuationSubring) :=
+      (differentIdeal (valuation K).valuationSubring (valuation L).valuationSubring) := by
   -- The valuation subrings extend `Valuation.integer`, so the ideal and algebra structures
   -- agree on the same underlying subtypes as the local integer rings.
-  rfl
+  exact differentExponent_def K L
 
 variable [Algebra.IsSeparable K L]
 
