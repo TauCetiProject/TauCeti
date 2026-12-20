@@ -628,6 +628,13 @@ theorem integral_mul_sub_ballAverage_le_of_lipschitzWith {ψ g : E → ℝ} {L :
         exact hψ.abs_sub_setAverage_le (measure_ball_pos mu x hr).ne' measure_ball_lt_top.ne
           ball_subset_closedBall
 
+omit [NormedAddCommGroup E] [ProperSpace E] [mu.IsAddHaarMeasure] [BorelSpace E] in
+/-- The extended norm of the reciprocal real measure of a set of nonzero measure is the reciprocal
+of its measure. This also holds for a set of infinite measure, where both sides vanish. -/
+private theorem eNorm_inv_measureReal {s : Set E} (hs : mu s ≠ 0) :
+    ‖(mu.real s)⁻¹‖ₑ = (mu s)⁻¹ := by
+  rw [measureReal_def, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 hs)]
+
 omit [CompleteSpace F] in
 /-- **The translation estimate for the ball average in `L¹`**: translating by `h` moves the ball
 average of an integrable `f` by at most `‖f‖₁` times the relative volume of the symmetric
@@ -648,11 +655,9 @@ theorem lintegral_enorm_ballAverage_comp_add_sub_le (hf : Integrable f mu) (h : 
       (mu (ball (0 : E) r))⁻¹ * ∫⁻ y, T x y ∂mu := by
     have hint (z : E) : Integrable ((ball z r).indicator f) mu :=
       hf.integrableOn.integrable_indicator measurableSet_ball
-    rw [ballAverage_eq_smul_integral_indicator, ballAverage_eq_smul_integral_indicator, ← smul_sub,
-      ← integral_sub (hint _) (hint _), eNorm_smul, eNorm_inv (by simp [measureReal_def,
-        ENNReal.toReal_eq_zero_iff, (measure_ball_pos mu 0 hr).ne', measure_ball_lt_top.ne]),
-      Real.eNorm_eq_ofReal measureReal_nonneg, measureReal_def,
-      ENNReal.ofReal_toReal measure_ball_lt_top.ne]
+    simp_rw [ballAverage_eq_smul_integral_indicator]
+    rw [← smul_sub, ← integral_sub (hint _) (hint _), eNorm_smul,
+      eNorm_inv_measureReal (measure_ball_pos mu 0 hr).ne']
     gcongr
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y => ?_)
     by_cases h₁ : dist y (x + h) < r <;> by_cases h₂ : dist y x < r <;>
@@ -663,8 +668,8 @@ theorem lintegral_enorm_ballAverage_comp_add_sub_le (hf : Integrable f mu) (h : 
       have hS' : (fun x => (x, y)) ⁻¹' S = ((· + h) ⁻¹' ball y r) ∆ ball y r := by
         ext x
         simp only [S, mem_preimage, mem_symmDiff, mem_ofPred_eq, mem_ball, dist_comm y]
-      rw [hS', preimage_symmDiff, Metric.preimage_add_right_ball, Metric.preimage_add_right_ball,
-        Metric.preimage_add_right_ball, sub_neg_eq_add, sub_neg_eq_add, zero_add, neg_add_eq_sub]
+      simp only [hS', preimage_symmDiff, Metric.preimage_add_right_ball]
+      congr 2 <;> abel
     have hT : (fun x => T x y) = ((fun x => (x, y)) ⁻¹' S).indicator fun _ => ‖f y‖ₑ := by
       ext x
       by_cases hx : (x, y) ∈ S <;> simp [T, hx]
