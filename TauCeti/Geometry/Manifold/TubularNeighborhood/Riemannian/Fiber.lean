@@ -56,9 +56,8 @@ theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x :
   rw [Submodule.coe_zero, map_zero]
   exact f.normalExp_zeroSection (P := P) hn x
 
-variable [IsManifold J ∞ N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
-
+variable [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N] in
 /-- The natural domain in a fixed orthogonal normal fibre is open. -/
 theorem isOpen_normalExpDomain_fiber
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
@@ -68,6 +67,9 @@ theorem isOpen_normalExpDomain_fiber
         f.normalExpDomain hn} := by
   rw [normalExpDomain_fiber_eq_preimage]
   exact (Manifold.isOpen_expDomain (I := J) (f x)).preimage continuous_subtypeVal
+
+variable [IsManifold J ∞ N]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
 
 /-- The normal exponential is smooth in the normal vector at each fixed base point throughout
 its natural domain. No smoothness of a choice of normal representatives in the base is assumed. -/

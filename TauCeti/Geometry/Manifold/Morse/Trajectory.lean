@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 

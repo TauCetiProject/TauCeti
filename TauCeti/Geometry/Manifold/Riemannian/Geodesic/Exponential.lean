@@ -17,22 +17,21 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # The Riemannian exponential map
 
-For a point `p` of a smooth finite-dimensional Riemannian manifold `M`, the exponential map sends
+For a point `p` of a finite-dimensional Riemannian manifold `M`, the exponential map sends
 a tangent vector `v ∈ T_p M` to the point reached at time `1` by the maximal geodesic leaving `p`
 with velocity `v`.  Its natural domain is the set of `v` whose maximal geodesic interval contains
 `1`.
 
-Defining the map only requires a `C²` manifold with a `C¹` metric. On a `C³` manifold with a `C²`
-metric the map sends the zero vector to `p`, including on manifolds with boundary and without
-any Hausdorff assumption. The domain and smoothness results below use smooth data.
+Defining the map and its domain only requires a `C²` manifold with a `C¹` metric. The domain
+contains `0` and is star-shaped there. On a `C³` manifold with a `C²` metric the map sends
+the zero vector to `p`, including on manifolds with boundary and without any Hausdorff assumption.
 For a boundaryless model the map takes the junk value `p` outside its natural domain, and a time
 `t` lies in the maximal interval of `v` exactly when `t • v` lies in the domain.
 
 On a boundaryless Hausdorff manifold, homogeneity identifies `exp_p (t • v)` with the maximal
-geodesic at time `t`. In particular the domain is star-shaped at `0`. Smooth dependence of the
-maximal geodesic flow shows that the tangent vectors `z ∈ T_x M` with `z` in the domain of `exp_x`
-form an open subset of the tangent bundle, on which
-`z ↦ exp_x z` is smooth, being the geodesic flow at time `1` followed by the base projection.
+geodesic at time `t`. The tangent vectors `z ∈ T_x M` in the domain of `exp_x` form an open
+subset of the tangent bundle on which `z ↦ exp_x z` is continuous. For smooth data this map
+is smooth, being the geodesic flow at time `1` followed by the base projection.
 Restricting to the fibre over `p`, the domain of `exp_p` is open and `exp_p` is smooth there.
 Its differential at the origin is the identity of `T_p M`, once the tangent space to `T_p M` at
 `0` is identified with `T_p M` itself by `NormedSpace.fromTangentSpace`; by the inverse function
@@ -151,6 +150,33 @@ theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t
     F 0 = fun t : ℝ ↦ riemannianExp I M p (t • v) :=
   funext fun t ↦ by rw [hF, zero_smul, add_zero]
 
+variable (I M) in
+/-- The natural domain of the Riemannian exponential map at `p`: the tangent vectors `v` whose
+maximal geodesic from `p` with initial velocity `v` is defined at time `1`. -/
+def expDomain (p : M) : Set (TangentSpace I p) :=
+  {v | (1 : ℝ) ∈ geodesicInterval I M p v}
+
+/-- A tangent vector lies in the domain of the exponential map exactly when its maximal geodesic
+interval contains `1`. -/
+@[simp] theorem mem_expDomain_iff {p : M} {v : TangentSpace I p} :
+    v ∈ expDomain I M p ↔ (1 : ℝ) ∈ geodesicInterval I M p v :=
+  Iff.rfl
+
+/-- The zero vector lies in the domain of the exponential map. -/
+theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p := by
+  simp only [mem_expDomain_iff, geodesicInterval_zero, mem_univ]
+
+/-- The domain of the exponential map is star-shaped at the zero vector. -/
+theorem starConvex_expDomain (p : M) : StarConvex ℝ (0 : TangentSpace I p) (expDomain I M p) := by
+  refine starConvex_zero_iff.2 fun v hv b hb hb₁ ↦ ?_
+  rcases eq_or_ne b 0 with rfl | hb0
+  · rw [zero_smul]
+    exact zero_mem_expDomain p
+  · rw [mem_expDomain_iff, mem_geodesicInterval_smul_iff hb0, mul_one]
+    have hv1 := mem_expDomain_iff.1 hv
+    exact ordConnected_geodesicInterval.out (zero_mem_geodesicInterval_of_mem hv1) hv1
+      ⟨hb, hb₁⟩
+
 end Definition
 
 section Stationary
@@ -186,28 +212,14 @@ theorem radialVariation_apply_zero
 
 end Stationary
 
-variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-variable (I M) in
-/-- The natural domain of the Riemannian exponential map at `p`: the tangent vectors `v` whose
-maximal geodesic from `p` with initial velocity `v` is defined at time `1`. -/
-def expDomain (p : M) : Set (TangentSpace I p) :=
-  {v | (1 : ℝ) ∈ geodesicInterval I M p v}
-
-/-- A tangent vector lies in the domain of the exponential map exactly when its maximal geodesic
-interval contains `1`. -/
-@[simp] theorem mem_expDomain_iff {p : M} {v : TangentSpace I p} :
-    v ∈ expDomain I M p ↔ (1 : ℝ) ∈ geodesicInterval I M p v :=
-  Iff.rfl
-
-/-- The zero vector lies in the domain of the exponential map. -/
-theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p := by
-  simp only [mem_expDomain_iff, geodesicInterval_zero, mem_univ]
-
 section Boundaryless
 
 variable [I.Boundaryless]
+
+section
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
@@ -217,8 +229,8 @@ variable [I.Boundaryless]
 section Metric
 
 variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- A tangent vector `v` with `‖v‖ ≤ dist p (exp_p v)` lies in the domain of `exp_p`: off the
 domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
@@ -294,19 +306,6 @@ theorem IsGeodesicCurve.eq_riemannianExp_sub_smul [T2Space M] {γ : ℝ → M}
     γ t = riemannianExp I M (γ τ) ((t - τ) • curveVelocity I γ τ) :=
   (isGeodesicCurveOn_univ.mpr hγ).eq_riemannianExp_sub_smul (by simp)
 
-omit [I.Boundaryless] in
-/-- The domain of the exponential map is star-shaped at the zero vector. -/
-theorem starConvex_expDomain (p : M) : StarConvex ℝ (0 : TangentSpace I p) (expDomain I M p) := by
-  intro v hv a b _ hb hab
-  rw [smul_zero, zero_add]
-  rcases eq_or_ne b 0 with rfl | hb0
-  · rw [zero_smul]
-    exact zero_mem_expDomain p
-  · rw [mem_expDomain_iff, mem_geodesicInterval_smul_iff hb0, mul_one]
-    have hv1 := mem_expDomain_iff.1 hv
-    exact ordConnected_geodesicInterval.out (zero_mem_geodesicInterval_of_mem hv1) hv1
-      ⟨hb, by linarith⟩
-
 /-- An injective differential of the totalized exponential map forces the vector to belong
 to its natural domain. -/
 theorem mem_expDomain_of_injective_mfderiv_riemannianExp {p : M} {v : TangentSpace I p}
@@ -360,21 +359,13 @@ theorem isOpen_setOfPred_mem_expDomain [T2Space M] :
   simp only [mem_expDomain_iff]
   exact isOpen_setOfPred_mem_geodesicInterval.preimage (continuous_id.prodMk continuous_const)
 
-/-- **The exponential map is smooth on the tangent bundle.**  The map `z ↦ exp_x z`, for `z` a
-tangent vector at `x`, is smooth on the open subset of `TM` where it is naturally defined: it is
-the geodesic flow at time `1` followed by the base projection. -/
-theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
-    ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
-      {z | z.snd ∈ expDomain I M z.proj} :=
-  (contMDiffOn_maximalGeodesic.comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
-    fun _ hz ↦ mem_expDomain_iff.1 hz).congr fun z _ ↦ riemannianExp_def z.proj z.snd
-
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/
 theorem continuousOn_riemannianExp_tangentBundle [T2Space M] :
     ContinuousOn (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
       {z | z.snd ∈ expDomain I M z.proj} :=
-  contMDiffOn_riemannianExp_tangentBundle.continuousOn
+  fun _ hz ↦ (continuousAt_maximalGeodesic_comp continuousAt_id continuousAt_const
+    (mem_expDomain_iff.1 hz)).continuousWithinAt
 
 /-- The exponential image of a closed tangent disc over a compact base set is compact whenever
 the disc lies in the domain of the exponential map. -/
@@ -383,7 +374,7 @@ theorem _root_.IsCompact.isCompact_riemannianExp_image_tangentDisc [T2Space M] {
     (hdom : ∀ p ∈ K, ∀ v : TangentSpace I p, ‖v‖ ≤ r → v ∈ expDomain I M p) :
     IsCompact ((fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) ''
       {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.snd‖ ≤ r}) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 2)
     (F := E) (V := fun p : M ↦ TangentSpace I p)
   exact (hK.norm_le_bundle (F := E) (E := (TangentSpace I : M → Type _)) r).image_of_continuousOn
     ((continuousOn_riemannianExp_tangentBundle (I := I) (M := M)).mono fun z hz ↦
@@ -394,6 +385,32 @@ theorem isOpen_expDomain [T2Space M] (p : M) :
     IsOpen (expDomain I M p) :=
   isOpen_setOfPred_mem_expDomain.preimage (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p)
 
+/-- The Riemannian exponential map is continuous on its natural domain. -/
+theorem continuousOn_riemannianExp [T2Space M] (p : M) :
+    ContinuousOn (riemannianExp I M p) (expDomain I M p) :=
+  continuousOn_riemannianExp_tangentBundle.comp
+    (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p).continuousOn fun _ hv ↦ hv
+
+/-- The Riemannian exponential map is continuous at every point of its natural domain. -/
+theorem continuousAt_riemannianExp [T2Space M] {p : M}
+    {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
+    ContinuousAt (riemannianExp I M p) v :=
+  (continuousOn_riemannianExp p).continuousAt ((isOpen_expDomain p).mem_nhds hv)
+
+end
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **The exponential map is smooth on the tangent bundle.**  The map `z ↦ exp_x z`, for `z` a
+tangent vector at `x`, is smooth on the open subset of `TM` where it is naturally defined: it is
+the geodesic flow at time `1` followed by the base projection. -/
+theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
+    ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
+      {z | z.snd ∈ expDomain I M z.proj} :=
+  (contMDiffOn_maximalGeodesic.comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
+    fun _ hz ↦ mem_expDomain_iff.1 hz).congr fun z _ ↦ riemannianExp_def z.proj z.snd
+
 /-- The Riemannian exponential map is smooth on its natural domain. -/
 theorem contMDiffOn_riemannianExp [T2Space M] (p : M) :
     ContMDiffOn 𝓘(ℝ, TangentSpace I p) I ∞
@@ -403,11 +420,6 @@ theorem contMDiffOn_riemannianExp [T2Space M] (p : M) :
     contMDiff_tangentBundle_mk_constBase (I := I) (M := M) (n := ∞)
       ((tangentSpaceCastModel I p).toContinuousLinearMap.contMDiff (n := ∞)) p
   exact contMDiffOn_riemannianExp_tangentBundle.comp hinitial.contMDiffOn fun _ hv ↦ hv
-
-/-- The Riemannian exponential map is continuous on its natural domain. -/
-theorem continuousOn_riemannianExp [T2Space M] (p : M) :
-    ContinuousOn (riemannianExp I M p) (expDomain I M p) :=
-  (contMDiffOn_riemannianExp (I := I) (M := M) p).continuousOn
 
 /-- The Riemannian exponential map is smooth at every point of its natural domain. -/
 theorem contMDiffAt_riemannianExp [T2Space M] {p : M}
@@ -449,12 +461,6 @@ theorem curveVelocity_riemannianExp_smul [T2Space M]
     rw [zero_add]
   rw [hcurve, zero_add] at h
   exact h
-
-/-- The Riemannian exponential map is continuous at every point of its natural domain. -/
-theorem continuousAt_riemannianExp [T2Space M] {p : M}
-    {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
-    ContinuousAt (riemannianExp I M p) v :=
-  (contMDiffAt_riemannianExp (I := I) (M := M) hv).continuousAt
 
 /-! ### The derivative at the origin -/
 
@@ -864,6 +870,9 @@ theorem two_smul_mem_expDomain_and_riemannianExp_eq_of_opposite_radial_velocitie
 end Boundaryless
 
 /-! ### Completeness at a point -/
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
 /-- A Riemannian manifold is **geodesically complete at `p`** when every maximal geodesic leaving

@@ -38,11 +38,12 @@ variable {E V P H G M N : Type*}
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+  [TopologicalSpace N] [ChartedSpace G N]
   [J.Boundaryless] [T2Space N] {n : ℕ∞ω}
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
 
+variable [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] in
 /-- The natural normal-exponential domain is open in the total intrinsic normal bundle. -/
 theorem isOpen_normalExpDomain [IsManifold I 1 M]
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
@@ -57,6 +58,9 @@ theorem isOpen_normalExpDomain [IsManifold I 1 M]
       (by simpa using ENat.one_le_iff_ne_zero_withTop.mpr hn) hdim).continuous using 1
   ext p
   exact f.mem_normalExpDomain hn p
+
+variable [IsManifold J ∞ N]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
 
 /-- The normal exponential is `C^m` on its natural open domain in the total normal bundle for a
 `C^n` embedding with `m + 1 ≤ n`. -/
