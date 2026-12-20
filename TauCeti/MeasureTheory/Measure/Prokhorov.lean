@@ -304,15 +304,12 @@ theorem exists_tendsto_and_fst_eq {A B ι : Type*}
       (U.map R') (Ultrafilter.mem_map.2 (univ_mem' fun n ↦ ?_))
     rw [mem_preimage, mem_ofPred_eq, ← hR n, Measure.fst_univ, FiniteMeasure.mass,
       FiniteMeasure.mk_apply]
-  have hlim := FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hρ
-  refine ⟨ρ, inferInstance, ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_, hlim⟩
-  let F : A × B →ᵇ ℝ := f.compContinuous ⟨Prod.fst, continuous_fst⟩
-  have hF (ν : Measure (A × B)) : ∫ z, f z ∂ν.fst = ∫ p, F p ∂ν := by
-    rw [Measure.fst, integral_map measurable_fst.aemeasurable
-      f.continuous.measurable.aestronglyMeasurable]
-    simp only [F, compContinuous_apply, ContinuousMap.coe_mk]
-  refine tendsto_nhds_unique (hF ρ ▸ hlim F) ?_
-  simp only [R', FiniteMeasure.toMeasure_mk, ← hF, hR]
-  exact tendsto_const_nhds
+  have hmap (n : ι) : (R' n).map Prod.fst = ⟨m, inferInstance⟩ :=
+    Subtype.ext ((FiniteMeasure.toMeasure_map _ _).trans (hR n))
+  have hfst := FiniteMeasure.tendsto_map_of_tendsto_of_continuous R' ρ hρ continuous_fst
+  simp only [hmap] at hfst
+  exact ⟨ρ, inferInstance, (FiniteMeasure.toMeasure_map _ _).symm.trans
+    (congrArg FiniteMeasure.toMeasure (tendsto_nhds_unique hfst tendsto_const_nhds)),
+    FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hρ⟩
 
 end TauCeti
