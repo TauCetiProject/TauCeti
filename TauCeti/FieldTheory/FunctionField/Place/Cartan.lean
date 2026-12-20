@@ -48,8 +48,7 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
   rw [Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff]
   refine P.integers.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one
     (fun i j ↦ (P.integers.valuation_le_one_iff _).mpr (hmem i j)) ?_
-  have hne := ((isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero
   let d : P.integers := ⟨g.val.det, P.mem_integers_iff_ord_nonneg.mpr hord.ge⟩
-  exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero hne).mpr hord)
+  exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero g.det_ne_zero).mpr hord)
 
 end TauCeti.Place

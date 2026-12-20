@@ -58,7 +58,7 @@ theorem rightFactorGauge_def (z : K) (B : Matrix n n K) :
   simp [rightFactorGauge]
 
 /-- On a diagonal matrix, the right-factor gauge is diagonal with entries `1 - z⁻¹ aᵢ`. -/
-theorem rightFactorGauge_diagonal (z : K) (a : n → K) :
+@[simp] theorem rightFactorGauge_diagonal (z : K) (a : n → K) :
     rightFactorGauge z (diagonal a) = diagonal fun i ↦ 1 - z⁻¹ * a i := by
   ext i j; by_cases hij : i = j <;> simp [hij]
 
@@ -83,7 +83,7 @@ end Pointwise
 
 section Rational
 
-variable {K n : Type*} [Field K] [DecidableEq n]
+variable {K n : Type*} [CommRing K] [IsDomain K] [DecidableEq n]
 
 /-- The rational right-factor gauge `I - X⁻¹ B` over `K(X)`. -/
 def rightFactorGaugeRatFunc (B : Matrix n n K) : Matrix n n (RatFunc K) :=
@@ -110,22 +110,11 @@ theorem rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix [Fintype n] (B : Matrix
       Matrix.smul_apply,
       smul_eq_mul, Matrix.map_apply, charmatrix_apply_eq, map_sub, RatFunc.algebraMap_X,
       RatFunc.algebraMap_C, mul_sub]
-    rw [inv_mul_cancel₀ (RatFunc.X_ne_zero (K := K))]
+    have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.algebraMap_ne_zero Polynomial.X_ne_zero
+    rw [inv_mul_cancel₀ hX]
   · simp only [rightFactorGaugeRatFunc_def, Matrix.sub_apply, Matrix.one_apply_ne hij,
       Matrix.smul_apply, smul_eq_mul, Matrix.map_apply, charmatrix_apply_ne B i j hij, map_neg,
       RatFunc.algebraMap_C, zero_sub, mul_neg]
-
-/-- Rescaling `X` by `q` transforms `I - X⁻¹ B` into `X⁻¹ (X I - q⁻¹ B)`. -/
-theorem map_rescale_rightFactorGaugeRatFunc [Fintype n] (q : Kˣ) (B : Matrix n n K) :
-    (rightFactorGaugeRatFunc B).map (TauCeti.RatFunc.rescale q) =
-      (RatFunc.X : RatFunc K)⁻¹ •
-        (charmatrix ((q : K)⁻¹ • B)).map (algebraMap K[X] (RatFunc K)) := by
-  rw [← rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix]
-  ext i j
-  simp only [Matrix.map_apply, rightFactorGaugeRatFunc_def, Matrix.sub_apply, Matrix.smul_apply,
-    smul_eq_mul, map_sub, map_mul, map_inv₀, TauCeti.RatFunc.rescale_X, TauCeti.RatFunc.rescale_C,
-    mul_inv]
-  simp only [Matrix.one_apply, apply_ite, map_one, map_zero]; ring
 
 /-- The determinant of `I - X⁻¹ B` is `X^(-n) * B.charpoly`. -/
 theorem det_rightFactorGaugeRatFunc [Fintype n] (B : Matrix n n K) :
@@ -138,7 +127,8 @@ theorem det_rightFactorGaugeRatFunc [Fintype n] (B : Matrix n n K) :
 theorem det_rightFactorGaugeRatFunc_ne_zero [Fintype n] (B : Matrix n n K) :
     (rightFactorGaugeRatFunc B).det ≠ 0 := by
   rw [det_rightFactorGaugeRatFunc]
-  exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.algebraMap_ne_zero Polynomial.X_ne_zero
+  exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hX))
     (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero)
 
 /-- The rational gauge `I - X⁻¹ B` is invertible over `K(X)`. -/
@@ -161,6 +151,24 @@ theorem inv_rightFactorGaugeRatFunc [Fintype n] (B : Matrix n n K) :
       (RatFunc.X : RatFunc K) • ((charmatrix B).map (algebraMap K[X] (RatFunc K)))⁻¹ := by
   rw [rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix, Matrix.nonsing_inv_smul, inv_inv]
 
+end Rational
+
+section Rescaling
+
+variable {K n : Type*} [Field K] [DecidableEq n]
+
+/-- Rescaling `X` by `q` transforms `I - X⁻¹ B` into `X⁻¹ (X I - q⁻¹ B)`. -/
+theorem map_rescale_rightFactorGaugeRatFunc [Fintype n] (q : Kˣ) (B : Matrix n n K) :
+    (rightFactorGaugeRatFunc B).map (TauCeti.RatFunc.rescale q) =
+      (RatFunc.X : RatFunc K)⁻¹ •
+        (charmatrix ((q : K)⁻¹ • B)).map (algebraMap K[X] (RatFunc K)) := by
+  rw [← rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix]
+  ext i j
+  simp only [Matrix.map_apply, rightFactorGaugeRatFunc_def, Matrix.sub_apply, Matrix.smul_apply,
+    smul_eq_mul, map_sub, map_mul, map_inv₀, TauCeti.RatFunc.rescale_X, TauCeti.RatFunc.rescale_C,
+    mul_inv]
+  simp only [Matrix.one_apply, apply_ite, map_one, map_zero]; ring
+
 /-- Rational horizontal equation for the right-factor gauge shift before cancellation. -/
 theorem map_rescale_rightFactorGaugeRatFunc_mul [Fintype n] (q : Kˣ) (M : Matrix n n K[X])
     (B : Matrix n n K) :
@@ -181,6 +189,6 @@ theorem map_rescale_rightFactorGaugeRatFunc_mul_mul_inv [Fintype n] (q : Kˣ) (M
   rw [map_rescale_rightFactorGaugeRatFunc_mul, Matrix.mul_assoc,
     Matrix.mul_nonsing_inv _ (det_rightFactorGaugeRatFunc_ne_zero B).isUnit, Matrix.mul_one]
 
-end Rational
+end Rescaling
 
 end Matrix

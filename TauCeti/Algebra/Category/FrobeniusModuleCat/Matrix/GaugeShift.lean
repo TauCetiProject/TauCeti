@@ -42,7 +42,12 @@ theorem gauge_rightFactorGaugeGL_matrix_val {m : ℕ} (q : Kˣ) (M : Matrix (Fin
   have hinv : (((rightFactorGaugeGL B)⁻¹ : GL (Fin m) (RatFunc K)) :
       Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRatFunc B)⁻¹ :=
     by rw [Matrix.coe_units_inv, coe_rightFactorGaugeGL]
-  rw [gauge_matrix_val, coe_rightFactorGaugeGL, hinv, hA]
+  rw [gauge_matrix]
+  -- The system size is definitionally `m`, including after the gauge transformation.
+  change (Units.map (RingHom.mapMatrix (m := Fin m) (TauCeti.RatFunc.rescale q).toRingHom)
+    (rightFactorGaugeGL B) * A * (rightFactorGaugeGL B)⁻¹).val = _
+  simp only [Units.val_mul, Units.coe_map]
+  rw [coe_rightFactorGaugeGL, hinv, hA]
   exact map_rescale_rightFactorGaugeRatFunc_mul_mul_inv q M B
 
 end TauCeti.MatrixDifferenceSystem

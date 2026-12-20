@@ -232,13 +232,13 @@ theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
     _ = _ := by group
 
 open Matrix.GeneralLinearGroup in
-/-- If integral changes of basis carry a diagonal of uniformizer powers to an integral
+/-- If integral changes of basis carry a diagonal of powers of a nonunit to an integral
 matrix, every exponent is nonnegative. -/
 theorem nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map
-    {R K ι : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {R K ι : Type*} [CommRing R] [Field K] [Algebra R K] [FaithfulSMul R K]
     [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
     (hent : ∀ i j, (g : Matrix ι ι K) i j ∈ Set.range (algebraMap R K))
-    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {x y : GL ι R}
+    (hϖ : ¬ IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {x y : GL ι R}
     (hg : g = map (algebraMap R K) x * GeneralLinearGroup.diagonal (fun k ↦ π ^ a k) *
       map (algebraMap R K) y) (i : ι) :
     0 ≤ a i := by
@@ -266,30 +266,30 @@ theorem nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map
     simpa [hdiag, coe_diagonal_apply, hma, Units.val_zpow_eq_zpow_val] using hr
   have hmul : algebraMap R K (ϖ ^ m * r) = algebraMap R K 1 := by
     rw [map_mul, map_one, hr', map_pow, hπ, mul_inv_cancel₀ (pow_ne_zero m π.ne_zero)]
-  exact hϖ.not_isUnit ((isUnit_pow_iff hmpos.ne').mp
-    (isUnit_iff_exists_inv.mpr ⟨r, IsFractionRing.injective R K hmul⟩))
+  exact hϖ ((isUnit_pow_iff hmpos.ne').mp
+    (isUnit_iff_exists_inv.mpr ⟨r, FaithfulSMul.algebraMap_injective R K hmul⟩))
 
 open Matrix.GeneralLinearGroup in
-omit [IsFractionRing R K] in
-/-- The diagonal double coset for a fixed exponent vector is independent of the uniformizer. -/
-theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ}
-    (hϖ₁ : Irreducible ϖ₁) (hϖ₂ : Irreducible ϖ₂)
-    (hπ₁ : algebraMap R K ϖ₁ = π₁) (hπ₂ : algebraMap R K ϖ₂ = π₂) (a : Fin n → ℤ) :
+/-- Associated elements give the same diagonal double coset for a fixed exponent vector. -/
+theorem doubleCoset_diagGL_zpow_eq_of_associated
+    {R K ι : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype ι] [DecidableEq ι]
+    {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ} (hϖ : Associated ϖ₁ ϖ₂)
+    (hπ₁ : algebraMap R K ϖ₁ = π₁) (hπ₂ : algebraMap R K ϖ₂ = π₂) (a : ι → ℤ) :
     doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₁ ^ a i)
-        (map (n := Fin n) (algebraMap R K)).range
-        (map (n := Fin n) (algebraMap R K)).range =
+        (map (n := ι) (algebraMap R K)).range
+        (map (n := ι) (algebraMap R K)).range =
       doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₂ ^ a i)
-        (map (n := Fin n) (algebraMap R K)).range
-        (map (n := Fin n) (algebraMap R K)).range := by
-  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ₁ hϖ₂
+        (map (n := ι) (algebraMap R K)).range
+        (map (n := ι) (algebraMap R K)).range := by
+  obtain ⟨u, hu⟩ := hϖ
   have hπu : π₂ = π₁ * Units.map (algebraMap R K).toMonoidHom u :=
     Units.ext (by simpa [hπ₁, hπ₂] using (congrArg (algebraMap R K) hu).symm)
-  let d : GL (Fin n) K := map (algebraMap R K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i)
+  let d : GL ι K := map (algebraMap R K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i)
   have hdiag : GeneralLinearGroup.diagonal (fun i ↦ π₂ ^ a i) =
       GeneralLinearGroup.diagonal (fun i ↦ π₁ ^ a i) * d := by
     dsimp only [d]; rw [map_diagGL, ← map_mul]
     congr 1; funext i; simp [hπu, mul_zpow]
-  have hd : d ∈ (map (n := Fin n) (algebraMap R K)).range := ⟨_, rfl⟩
+  have hd : d ∈ (map (n := ι) (algebraMap R K)).range := ⟨_, rfl⟩
   exact (doubleCoset_eq_of_mem (mem_doubleCoset.mpr
     ⟨1, one_mem _, d, hd, by rw [one_mul, hdiag]⟩)).symm
 

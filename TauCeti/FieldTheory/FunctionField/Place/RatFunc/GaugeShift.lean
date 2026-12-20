@@ -5,22 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
-import TauCeti.Algebra.Polynomial.LinearFactor.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
-# Divisor and local Smith types of the right-factor gauge
+# Local Smith types of the right-factor gauge
 
-The rational matrix `I - X⁻¹ B` evaluates to the identity at infinity. If the
-characteristic polynomial of `B` splits
-with roots `aⱼ` counted with multiplicity, its determinant divisor is
-`(∑ j, [aⱼ]) - n [0]`, and its local Cartan/Smith exponents are `(-1, …, -1)` at `0` (when `B` is
-invertible), `(0, …, 0, 1)` at each simple nonzero characteristic root of `B`, and `(0, …, 0)` at
-`∞` and at finite places away from zero that do not divide the characteristic polynomial.
+The rational matrix `I - X⁻¹ B` evaluates to the identity at infinity. Its local
+Cartan/Smith exponents are `(-1, …, -1)` at `0` when `B` is invertible, `(0, …, 0, 1)`
+at each simple nonzero characteristic root of `B`, and `(0, …, 0)` at infinity and at
+finite places away from zero that do not divide the characteristic polynomial.
 
 ## References
 
@@ -96,9 +94,40 @@ theorem rightFactorGaugeRatFunc_mem_integers_adicOfIrreducible (B : Matrix n n K
   rightFactorGaugeRatFunc_mem_integers_of_inv_X_mem (Place.adicOfIrreducible hp)
     (Place.inv_X_mem_integers_adicOfIrreducible_of_not_associated hp hX) B i j
 
+/-- At a nonzero finite point the rational gauge reduces to the pointwise gauge in the residue
+field. -/
+theorem eval_adicOfIrreducible_X_sub_C_rightFactorGaugeRatFunc (B : Matrix n n K)
+    {a : K} (ha : a ≠ 0) (i j : n) :
+    (Place.adicOfIrreducible (irreducible_X_sub_C a)).eval ⟨rightFactorGaugeRatFunc B i j,
+      rightFactorGaugeRatFunc_mem_integers_adicOfIrreducible B (irreducible_X_sub_C a)
+        (not_associated_X_sub_C_X ha) i j⟩ =
+      algebraMap K (Place.adicOfIrreducible (irreducible_X_sub_C a)).ResidueField
+        (rightFactorGauge a B i j) := by
+  let P := Place.adicOfIrreducible (irreducible_X_sub_C a)
+  let x : P.integers := ⟨RatFunc.X, Place.X_mem_integers_adicOfIrreducible _⟩
+  let y : P.integers := ⟨(RatFunc.X : RatFunc K)⁻¹,
+    Place.inv_X_mem_integers_adicOfIrreducible_of_not_associated (irreducible_X_sub_C a)
+      (not_associated_X_sub_C_X ha)⟩
+  have hx : P.eval x = algebraMap K P.ResidueField a := by
+    rw [Place.eval_apply]
+    exact Place.residue_X_adicOfIrreducible_X_sub_C a
+  have hxy : x * y = 1 := Subtype.ext (mul_inv_cancel₀ RatFunc.X_ne_zero)
+  have hy : P.eval y = algebraMap K P.ResidueField a⁻¹ := by
+    rw [map_inv₀, ← hx]
+    apply eq_inv_of_mul_eq_one_right
+    rw [← map_mul, hxy, map_one]
+  have hsub : (⟨rightFactorGaugeRatFunc B i j,
+      rightFactorGaugeRatFunc_mem_integers_adicOfIrreducible B (irreducible_X_sub_C a)
+        (not_associated_X_sub_C_X ha) i j⟩ : P.integers) =
+      (1 : Matrix n n P.integers) i j - y * algebraMap K P.integers (B i j) := by
+    apply Subtype.ext
+    simp [rightFactorGaugeRatFunc_apply, y, Matrix.one_apply, apply_ite]
+  rw [hsub, map_sub, map_mul, hy, P.eval.commutes, rightFactorGauge_apply, map_sub, map_mul]
+  simp [P, Matrix.one_apply, apply_ite]
+
 end DegreeAndEndpoints
 
-section Divisor
+section Orders
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
@@ -147,67 +176,7 @@ theorem ord_adicOfIrreducible_X_sub_C_det_rightFactorGaugeRatFunc (B : Matrix n 
       (not_associated_X_sub_C_X hc),
     Polynomial.rootMultiplicity_eq_multiplicity, ite_eq_right B.charpoly_monic.ne_zero]
 
-/-- The principal divisor of `det (I - X⁻¹ B)` when `B.charpoly = ∏ j, (X - C (a j))`. -/
-theorem principal_det_rightFactorGaugeRatFunc (B : Matrix n n K) {a : n → K}
-    (hB : B.charpoly = ∏ j, (X - C (a j))) :
-    Divisor.principal (IsFunctionField.ratFunc K)
-        (Units.mk0 (rightFactorGaugeRatFunc B).det (det_rightFactorGaugeRatFunc_ne_zero B)) =
-      (∑ j : n, AlgebraicGeometry.WeilDivisor.ofPoint
-          (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) -
-        (Fintype.card n : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint
-          (Place.adicOfIrreducible (irreducible_X (R := K))) := by
-  let f (j : n) : (RatFunc K)ˣ := Units.mk0 (algebraMap K[X] (RatFunc K) (X - C (a j)))
-    (RatFunc.algebraMap_ne_zero (irreducible_X_sub_C (a j)).ne_zero)
-  have hunit : Units.mk0 (rightFactorGaugeRatFunc B).det (det_rightFactorGaugeRatFunc_ne_zero B) =
-      (Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero) ^ (-(Fintype.card n : ℤ)) *
-        ∏ j : n, f j := by
-    apply Units.ext
-    simp [det_rightFactorGaugeRatFunc, hB, map_prod, f, inv_pow]
-  have hprod : Divisor.principal (IsFunctionField.ratFunc K) (∏ j : n, f j) =
-      ∑ j : n, Divisor.principal (IsFunctionField.ratFunc K) (f j) := by
-    rw [← Divisor.principalHom_ofMul, ofMul_prod, map_sum]
-    simp_rw [Divisor.principalHom_ofMul]
-  have hsum : ∑ j : n, Divisor.principal (IsFunctionField.ratFunc K) (f j) =
-      (∑ j : n, AlgebraicGeometry.WeilDivisor.ofPoint
-          (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) -
-        (Fintype.card n : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint (Place.infty K) := by
-    simp_rw [f, Divisor.principal_irreducible (irreducible_X_sub_C _), natDegree_X_sub_C,
-      one_nsmul, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← natCast_zsmul]
-  rw [hunit, Divisor.principal_mul, Divisor.principal_zpow, hprod, hsum,
-    Divisor.principal_X, neg_smul, smul_sub]
-  abel
-
-/-- Let `A = M (X I - B)` and `A' = (X I - q⁻¹ B) M`. If `det M ≠ 0` and
-`B.charpoly = ∏ j, (X - C (a j))`, then the principal divisor of `det A' / det A` in `K(X)`
-is `∑ j, ([q⁻¹ aⱼ] - [aⱼ])`. -/
-theorem principal_det_charmatrix_mul_div_det_mul_charmatrix (q : Kˣ)
-    (M : Matrix n n K[X]) (B : Matrix n n K)
-    {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) (hM : M.det ≠ 0) :
-    Divisor.principal (IsFunctionField.ratFunc K)
-      (Units.mk0 _ (det_map_charmatrix_mul_ne_zero ((q : K)⁻¹ • B) hM) /
-        Units.mk0 _ (det_map_mul_charmatrix_ne_zero B hM)) =
-      ∑ j : n, (AlgebraicGeometry.WeilDivisor.ofPoint
-          (Place.adicOfIrreducible (irreducible_X_sub_C ((q : K)⁻¹ * a j))) -
-        AlgebraicGeometry.WeilDivisor.ofPoint
-          (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) := by
-  have hratio : Units.mk0 _ (det_map_charmatrix_mul_ne_zero ((q : K)⁻¹ • B) hM) /
-      Units.mk0 _ (det_map_mul_charmatrix_ne_zero B hM) =
-      Units.mk0 (rightFactorGaugeRatFunc ((q : K)⁻¹ • B)).det
-        (det_rightFactorGaugeRatFunc_ne_zero _) /
-        Units.mk0 (rightFactorGaugeRatFunc B).det (det_rightFactorGaugeRatFunc_ne_zero B) := by
-    apply Units.ext
-    simp only [Units.val_div_eq_div_val, Units.val_mk0, Matrix.map_mul, det_mul,
-      det_map_charmatrix_ratFunc, det_rightFactorGaugeRatFunc]
-    simp only [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    rw [mul_comm (algebraMap K[X] (RatFunc K) M.det),
-      mul_div_mul_right _ _ (RatFunc.algebraMap_ne_zero hM),
-      mul_div_mul_left _ _ (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))]
-  rw [hratio, Divisor.principal_div,
-    principal_det_rightFactorGaugeRatFunc _ (charpoly_smul_eq_prod_X_sub_C hB (q : K)⁻¹),
-    principal_det_rightFactorGaugeRatFunc B hB, Finset.sum_sub_distrib]
-  abel
-
-end Divisor
+end Orders
 
 section SmithTypes
 
@@ -245,10 +214,9 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
         (not_X_dvd_charpoly_of_isUnit hB)
   have hfac : rightFactorGaugeGL B =
       Matrix.GeneralLinearGroup.scalar (Fin n) (π ^ (-1 : ℤ)) * C := by
-    ext i j
-    rw [coe_rightFactorGaugeGL, rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix]
-    rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar,
-      Matrix.scalar_apply, Matrix.diagonal_mul]
+    apply Units.ext
+    rw [coe_rightFactorGaugeGL, rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix,
+      Matrix.GeneralLinearGroup.coe_scalar_mul]
     simp [π, C]
   funext i
   rw [hfac, Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul (R := P₀.integers)

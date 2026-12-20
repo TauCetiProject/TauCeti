@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 /-!
 # Characteristic matrices over the rational function field
 
-Over a field, the characteristic matrix is invertible over the rational function field.
+Over a domain, the characteristic matrix is invertible over the rational function field.
 Multiplying on either side preserves nonvanishing of the determinant.
 -/
 
@@ -21,7 +21,7 @@ open Polynomial
 
 namespace Matrix
 
-variable {K n : Type*} [Field K] [DecidableEq n]
+variable {K n : Type*} [CommRing K] [IsDomain K] [DecidableEq n]
 
 /-- The determinant of the rational characteristic matrix is the image of the characteristic
 polynomial. -/

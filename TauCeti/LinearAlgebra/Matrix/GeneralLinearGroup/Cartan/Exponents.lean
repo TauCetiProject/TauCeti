@@ -70,7 +70,8 @@ private theorem exists_cartanExponents (g : GL (Fin n) K) (R : Type*)
   obtain ⟨ϖ₀, π₀, hϖ₀, hπ₀⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   obtain ⟨a, ha, hmem⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ₀ hπ₀ g
   refine ⟨a, ha, fun {ϖ π} hϖ hπ ↦ ?_⟩
-  rw [← doubleCoset_diagGL_zpow_eq_of_irreducible hϖ₀ hϖ hπ₀ hπ]
+  rw [← doubleCoset_diagGL_zpow_eq_of_associated
+    (IsDiscreteValuationRing.associated_of_irreducible R hϖ₀ hϖ) hπ₀ hπ]
   exact hmem
 
 /-- The canonical monotone tuple of Cartan (Smith) exponents of `g : GL (Fin n) K` over a discrete
@@ -181,7 +182,7 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine ⟨fun hnn i j ↦ ?_,
-    fun hent i ↦ nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map hent hϖ hπ hg i⟩
+    fun hent i ↦ nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map hent hϖ.not_isUnit hπ hg i⟩
   let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun k ↦ ϖ ^ (a k).toNat
   have hD : D.map (algebraMap R K) =
       ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :
@@ -230,11 +231,10 @@ theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
   obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine ⟨det x * det y, ?_⟩
-  have hprod := Finset.prod_zpow_eq_zpow_sum_of_isUnit Finset.univ π.isUnit a
-  rw [hg]
-  simp only [Units.val_mul, Matrix.det_mul, val_map_apply, coe_diagonal_apply,
-    Matrix.det_diagonal, ← RingHom.mapMatrix_apply, ← RingHom.map_det, map_mul,
-    Units.val_zpow_eq_zpow_val, hprod, val_det_apply]
+  rw [← val_det_apply, hg, map_mul, map_mul, GeneralLinearGroup.map_det,
+    GeneralLinearGroup.map_det, TauCeti.det_diagGL, Finset.prod_zpow_eq_zpow_sum]
+  simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, Units.val_zpow_eq_zpow_val,
+    map_mul]
   ring
 
 /-- A matrix whose Cartan exponents are all nonnegative and sum to `1` has exponents
