@@ -69,6 +69,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   standard symplectic form and complex structure of `ℝⁿ × ℝⁿ` to those of `ℂⁿ`; with
   `TauCeti.real_inner_complexEuclideanEquivRealProd_symm`, it carries the standard compatible
   triple.
+* `TauCeti.isSymplectomorphism_sumEquivProd_symm`: joining the coordinates of `ℂ^ι` and `ℂ^κ` into
+  those of `ℂ^{ι ⊕ κ}` carries the direct sum of the forms `Im ⟪·, ·⟫_ℂ` to `Im ⟪·, ·⟫_ℂ`.
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff_map`: Lagrangian subspaces of `ℂⁿ` in real
   coordinates.
 
@@ -251,6 +253,18 @@ theorem imInnerSymplecticForm_euclideanSpace_apply (v w : EuclideanSpace ℂ ι)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Complex.mul_im]
   ring
+
+/-- **Joining the coordinates of `ℂ^ι` and `ℂ^κ`.** The inverse of the identification
+`EuclideanSpace.sumEquivProd` of `ℂ^{ι ⊕ κ}` with `ℂ^ι × ℂ^κ` carries the direct sum of the forms
+`Im ⟪·, ·⟫_ℂ` of the two factors to `Im ⟪·, ·⟫_ℂ`. -/
+theorem isSymplectomorphism_sumEquivProd_symm {κ : Type*} [Fintype κ] :
+    SymplecticForm.IsSymplectomorphism
+      ((imInnerSymplecticForm (EuclideanSpace ℂ ι)).prod
+        (imInnerSymplecticForm (EuclideanSpace ℂ κ)))
+      (imInnerSymplecticForm (EuclideanSpace ℂ (ι ⊕ κ)))
+      (EuclideanSpace.sumEquivProd.symm.toLinearEquiv.restrictScalars ℝ) := by
+  refine SymplecticForm.isSymplectomorphism_iff.2 fun u w ↦ ?_
+  simp [imInnerSymplecticForm_apply, PiLp.inner_apply, Fintype.sum_sum_type, Complex.im_sum]
 
 /-- **Lagrangian subspaces of `ℂⁿ` in real coordinates.** A real subspace of `ℂⁿ` is Lagrangian for
 `Im ⟪·, ·⟫_ℂ` exactly when the subspace of `ℝⁿ × ℝⁿ` formed by the real and imaginary parts of its
