@@ -193,20 +193,6 @@ theorem coe_quadrantHomeomorphHalfPlane_symm_apply_snd (q : ℝ≥0 × ℝ) :
     ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ) = (halfPlaneSqrt (q.1, q.2)).2 :=
   (rfl)
 
-/-- `TauCeti.quadrantHomeomorphHalfPlane` is complex squaring `TauCeti.quadrantSq` on the
-quadrant. -/
-theorem coe_quadrantHomeomorphHalfPlane_apply (p : ℝ≥0 × ℝ≥0) :
-    (((quadrantHomeomorphHalfPlane p).1 : ℝ), (quadrantHomeomorphHalfPlane p).2) =
-      quadrantSq (p.1, p.2) := by
-  simp [quadrantSq_apply]
-
-/-- The inverse of `TauCeti.quadrantHomeomorphHalfPlane` is `TauCeti.halfPlaneSqrt` on the
-half-plane. -/
-theorem coe_quadrantHomeomorphHalfPlane_symm_apply (q : ℝ≥0 × ℝ) :
-    (((quadrantHomeomorphHalfPlane.symm q).1 : ℝ), ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ)) =
-      halfPlaneSqrt (q.1, q.2) := by
-  (rfl)
-
 /-- `TauCeti.halfPlaneSqrt` is a right inverse of complex squaring on the half-plane. -/
 @[simp]
 theorem quadrantSq_halfPlaneSqrt {q : ℝ × ℝ} (hq : 0 ≤ q.1) : quadrantSq (halfPlaneSqrt q) = q := by
