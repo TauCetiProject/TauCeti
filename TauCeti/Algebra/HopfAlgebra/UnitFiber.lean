@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
@@ -112,7 +113,7 @@ theorem translationAlgEquiv_one_tmul (f : H →ₐ[R] B) (h : H) :
   have hp : e.symm (AlgHom.mapValue (Algebra.ofId B (B ⊗[R] H)) p) =
       toConv ((includeLeft : B →ₐ[R] B ⊗[R] H).comp f) := by
     ext a
-    simp [e, p, Algebra.ofId_apply]
+    simp [e, p]
   have hid : e.symm (toConv (AlgHom.id B (B ⊗[R] H))) = toConv includeRight := by
     ext a
     simp [e]
@@ -151,9 +152,6 @@ noncomputable def unitFiberAlgHom (f : H →ₐ[R] B) : B ⊗[R] H →ₐ[B] B :
 theorem unitFiberAlgHom_tmul (f : H →ₐ[R] B) (b : B) (h : H) :
     f.unitFiberAlgHom (b ⊗ₜ[R] h) = b * f (HopfAlgebraStruct.antipode R h) :=
   TauCeti.AlgHom.baseChangePointsMulEquiv_inv_apply_tmul (toConv f) b h
-
-theorem unitFiberAlgHom_surjective (f : H →ₐ[R] B) : Function.Surjective f.unitFiberAlgHom :=
-  fun b ↦ ⟨b ⊗ₜ[R] 1, by simp⟩
 
 /-- On the unit fiber, the translated morphism is the unit of `G`. -/
 @[simp]
@@ -221,7 +219,7 @@ noncomputable def unitFiberEquiv (f : H →ₐ[R] B) :
     ((B ⊗[R] H) ⧸ (RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R)).map
       (f.translatedAlgHom : H →+* B ⊗[R] H)) ≃ₐ[B] B :=
   (Ideal.quotientEquivAlgOfEq B f.ker_unitFiberAlgHom.symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective f.unitFiberAlgHom_surjective)
+    (Ideal.quotientKerAlgEquivOfSurjective f.unitFiberAlgHom.augmentation_surjective)
 
 @[simp]
 theorem unitFiberEquiv_mk (f : H →ₐ[R] B) (z : B ⊗[R] H) :
