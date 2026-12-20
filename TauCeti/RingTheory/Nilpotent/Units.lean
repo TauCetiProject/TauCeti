@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nilpotent.Basic
-import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.Algebra.Ring.Action.ConjAct
 
 /-!
 # Unipotent units
@@ -31,8 +31,6 @@ unipotent. -/
 @[simp]
 theorem Units.isNilpotent_conj_sub_one_iff {R : Type*} [Ring R] (v : Rˣ) (w : R) :
     IsNilpotent ((v : R) * w * (v⁻¹ : Rˣ) - 1) ↔ IsNilpotent (w - 1) := by
-  let conj : R →+* R := MulSemiringAction.toRingHom (ConjAct Rˣ) R (ConjAct.toConjAct v)
-  have conj_apply (a : R) : conj a = v * a * (v⁻¹ : Rˣ) := ConjAct.units_smul_def _ a
-  have hinj : Function.Injective conj := MulAction.injective (ConjAct.toConjAct v)
-  have h : conj (w - 1) = v * w * (v⁻¹ : Rˣ) - 1 := by rw [map_sub, map_one, conj_apply]
-  rw [← h, IsNilpotent.map_iff hinj]
+  have h : v.conjRingHom (w - 1) = v * w * (v⁻¹ : Rˣ) - 1 := by
+    rw [map_sub, map_one, Units.conjRingHom_apply]
+  rw [← h, IsNilpotent.map_iff (Units.conjRingHom_injective v)]
