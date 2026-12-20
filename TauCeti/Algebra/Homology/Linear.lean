@@ -56,6 +56,6 @@ instance single_linear (R C : Type*) [Semiring R] [Category* C] [Preadditive C]
     (c : ComplexShape ι) (j : ι) : (single C c j).Linear R where
   map_smul f r := by
     ext
-    simp [HomologicalComplex.single]
+    simp [HomologicalComplex.single_map_f_self]
 
 end HomologicalComplex

@@ -49,22 +49,6 @@ lemma linear_of_comp_faithful (F : C ⥤ D) (G : D ⥤ E) [G.Linear R] [G.Faithf
   map_smul f r := G.map_injective (by
     simpa only [comp_map, G.map_smul] using (F ⋙ G).map_smul r f)
 
-/-- Scalar linearity is invariant under a naturally commuting square whose source comparison
-is full, essentially surjective and linear, and whose target comparison is faithful and linear.
-In particular this applies to a square of scalar-linear equivalences. -/
-lemma linear_iff_of_comp_iso (F : C ⥤ D) (G : C' ⥤ D') (U : C ⥤ C') (V : D ⥤ D')
-    [U.Linear R] [U.Full] [U.EssSurj] [V.Linear R] [V.Faithful]
-    (e : F ⋙ V ≅ U ⋙ G) : F.Linear R ↔ G.Linear R := by
-  constructor
-  · intro h
-    let := h
-    let := linear_of_iso R e
-    exact linear_of_full_essSurj_comp U G
-  · intro h
-    let := h
-    let := linear_of_iso R e.symm
-    exact linear_of_comp_faithful R F V
-
 /-- The opposite of a linear functor is linear for the opposite linear structures. -/
 instance op_linear (F : C ⥤ D) [F.Linear R] : F.op.Linear R where
   map_smul f r := Quiver.Hom.unop_inj (F.map_smul r f.unop)
@@ -91,6 +75,22 @@ lemma linear_of_essSurj_comp (F : C ⥤ D) [F.Linear R] [F.EssSurj]
     rfl
   rw [← cancel_epi (G.map e.hom), ← map_smul_id_comp_map, h]
   simp
+
+/-- Scalar linearity is invariant under a naturally commuting square whose source comparison
+is essentially surjective and linear, and whose target comparison is faithful and linear.
+In particular this applies to a square of scalar-linear equivalences. -/
+lemma linear_iff_of_comp_iso (F : C ⥤ D) (G : C' ⥤ D') (U : C ⥤ C') (V : D ⥤ D')
+    [U.Linear R] [U.EssSurj] [V.Linear R] [V.Faithful]
+    (e : F ⋙ V ≅ U ⋙ G) : F.Linear R ↔ G.Linear R := by
+  constructor
+  · intro h
+    let := h
+    let := linear_of_iso R e
+    exact linear_of_essSurj_comp R U G
+  · intro h
+    let := h
+    let := linear_of_iso R e.symm
+    exact linear_of_comp_faithful R F V
 
 /-- **Natural additive maps are linear.** Let `Q : C ⥤ D` be an `R`-linear functor, `X` an object
 of `D`, and `G : C ⥤ ModuleCat R` a functor on which a scalar `r` acts through `G.map (r • 𝟙 N)`,
