@@ -21,7 +21,7 @@ import TauCeti.Topology.Semicontinuity.Basic
 Let `u : ℝⁿ → [-∞, ∞)` be subharmonic (`TauCeti.ESubharmonicOn`) on an open set `Ω` containing the
 closed unit ball, finite somewhere on each connected component of `Ω`, and let `ν` be its Riesz
 measure: the measure on `Ω` with `∫ Δφ u = ∫ φ dν` for every test function `φ` on `Ω`. For
-`n ≠ 2` this file proves that almost everywhere in the unit ball `B`,
+`n ≠ 0, 2` this file proves that almost everywhere in the unit ball `B`,
 `u(x) = P[u](x) - ∫_B G(x, t) dν(t)`,
 where `P[u]` is the Poisson integral of the restriction of `u` to the unit sphere
 (`TauCeti.ballPoissonIntegral`) and `G = TauCeti.ballGreenKernel n` is the Dirichlet Green kernel
