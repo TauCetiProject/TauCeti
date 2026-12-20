@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.MaxCom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.InfiniteSum.Real.Comparison
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Bounds for the kernel sums on adelic unitary groups

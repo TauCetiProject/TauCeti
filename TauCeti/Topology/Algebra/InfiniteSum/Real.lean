@@ -110,6 +110,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   bounded by a summable sequence is Cauchy.
 * `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
   sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
+* `TauCeti.summable_and_tsum_le_of_le_mul`: if `0 ≤ f ≤ M g` with `M ≥ 0`, `g` summable and
+  `∑ g ≤ b`, then `f` is summable and `∑ f ≤ M b`.
 
 ## References
 
@@ -505,6 +507,18 @@ theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
     rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]
     exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
   exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
+
+/-- A nonnegative family dominated by `M` times a summable family with sum at most `b` is summable,
+with sum at most `M b`. -/
+theorem summable_and_tsum_le_of_le_mul {α : Type*} {f g : α → ℝ} {M b : ℝ}
+    (hf : ∀ a, 0 ≤ f a) (hle : ∀ a, f a ≤ M * g a) (hM : 0 ≤ M) (hg : Summable g)
+    (hsum : ∑' a, g a ≤ b) : Summable f ∧ ∑' a, f a ≤ M * b := by
+  have hMg := hg.mul_left M
+  have hfs : Summable f := .of_nonneg_of_le hf hle hMg
+  refine ⟨hfs, ?_⟩
+  calc ∑' a, f a ≤ ∑' a, M * g a := hfs.tsum_le_tsum hle hMg
+    _ = M * ∑' a, g a := tsum_mul_left
+    _ ≤ M * b := mul_le_mul_of_nonneg_left hsum hM
 
 /-- Countably many continuous real functions on a `σ`-compact space admit positive weights `c i`
 for which the series `∑' i, c i * F i x` is summable at every point `x`. -/
