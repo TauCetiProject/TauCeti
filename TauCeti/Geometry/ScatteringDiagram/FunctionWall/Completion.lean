@@ -233,7 +233,8 @@ theorem factor_functionWallAction_of_eq {k l : ℕ} (h : k ≤ l)
   have he : wallGroupMap F 𝒜 h𝒜 h u = v :=
     Units.ext (Subtype.ext ((wallGroupMap_val F 𝒜 h𝒜 h u).trans huv))
   subst v
-  exact map_functionWallAction (𝒜 l) (𝒜 k) (gradedQuotientFactor F 𝒜 h𝒜 h) u a
+  simpa only [wallGroupMap, gradedQuotientFactor_apply] using
+    map_functionWallAction (𝒜 l) (𝒜 k) (gradedQuotientFactor F 𝒜 h𝒜 h) u a
 
 include h𝒜 hf in
 /-- Projection intertwines the wall actions of a compatible family at any two orders. -/
@@ -266,9 +267,15 @@ private def wallGroupDiagram : ℕᵒᵖ ⥤ GrpCat where
       (F.antitone (Nat.add_le_add_right (leOfHom h.unop) 1))
       (F.antitone (Nat.add_le_add_right (leOfHom h'.unop) 1)) _).symm
 
+private theorem wallGroupDiagram_map_val {k l : ℕ} (h : k ≤ l) (u : (𝒜 l 0)ˣ) :
+    ((wallGroupDiagram F 𝒜 h𝒜).map (homOfLE h).op u).val.val =
+      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) u.val.val := by
+  simp only [wallGroupDiagram, GrpCat.hom_ofHom]
+  exact wallGroupMap_val F 𝒜 h𝒜 h u
+
 private def wallLabel : completedGroup (wallGroupDiagram F 𝒜 h𝒜) :=
   ⟨f, (TauCeti.mem_completedGroup_iff _ _).mpr fun _ _ h =>
-    Units.ext (Subtype.ext ((wallGroupMap_val F 𝒜 h𝒜 h _).trans
+    Units.ext (Subtype.ext ((wallGroupDiagram_map_val F 𝒜 h𝒜 h _).trans
       ((wallFunctionCompatible_def F 𝒜 f).mp hf h)))⟩
 
 private theorem wallLabel_one :
@@ -301,7 +308,8 @@ private theorem wallRepresentation_compatible {k l : ℕ} (h : k ≤ l)
         (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) := by
   rw [wallRepresentation_apply F 𝒜 h𝒜 l u a,
     wallRepresentation_apply F 𝒜 h𝒜 k ((wallGroupDiagram F 𝒜 h𝒜).map (homOfLE h).op u) _]
-  exact factor_functionWallAction_of_eq F 𝒜 h𝒜 h u _ rfl a
+  exact factor_functionWallAction_of_eq F 𝒜 h𝒜 h u _
+    (wallGroupDiagram_map_val F 𝒜 h𝒜 h u).symm a
 
 
 /-- The algebra automorphism of the coefficient completion defined by compatible weight-zero

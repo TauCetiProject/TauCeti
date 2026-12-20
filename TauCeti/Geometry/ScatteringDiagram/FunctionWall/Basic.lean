@@ -157,8 +157,11 @@ theorem decompose_functionWallAction (f : (𝒜 0)ˣ) (a : A) (i : ℤ) :
   let φ : 𝒜 →+*ᵍ 𝒜 :=
     { (functionWallAction 𝒜 f).toRingHom with
       map_mem := functionWallAction_mem 𝒜 f }
+  -- Bundling the graded map leaves the underlying wall action unchanged.
+  have hφ (x : A) : φ x = functionWallAction 𝒜 f x := rfl
   calc
-    _ = φ (decompose 𝒜 a i) := (φ.map_directSumDecompose (x := a) (i := i)).symm
+    _ = functionWallAction 𝒜 f (decompose 𝒜 a i) := by
+      simpa only [hφ] using (φ.map_directSumDecompose (x := a) (i := i)).symm
     _ = _ := functionWallAction_apply 𝒜 f (decompose 𝒜 a i)
 
 section Naturality
