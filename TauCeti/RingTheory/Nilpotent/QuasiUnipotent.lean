@@ -39,6 +39,9 @@ semisimple.
 * `Units.finitePart`: the part of finite order.
 * `Units.finitePart_eq_one` and `Units.finitePart_eq_self_of_isOfFinOrder`: the part of finite order
   of a unipotent unit and of a unit of finite order.
+* `Units.finitePart_eq_self`: the part of finite order of a unit that is not quasi-unipotent.
+* `Units.monodromy_finitePart` and `Units.finitePart_finitePart`: the part of finite order has the
+  monodromy operator zero, and it is equal to its own part of finite order.
 * `Units.monodromy_mul_exp` and `Units.finitePart_mul_exp`: the decomposition is unique.
 * `Units.monodromy_inv` and `Units.finitePart_inv`: the inverse of a unit.
 * `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finitePart_map`: the image of a
@@ -263,12 +266,34 @@ theorem finitePart_eq_one {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) : finitePart
   refine Units.ext ?_
   rw [coe_nilpotentExpUnit, monodromy_eq_log h, exp_log h]
 
-/-- A unit of finite order is equal to its part of finite order. -/
-theorem finitePart_eq_self_of_isOfFinOrder {u : Aˣ} (hu : IsOfFinOrder u) : finitePart u = u := by
+/-- A unit is equal to its part of finite order if its monodromy operator is zero. -/
+theorem finitePart_eq_self_of_monodromy_eq_zero {u : Aˣ} (hu : monodromy u = 0) :
+    finitePart u = u := by
   have h : nilpotentExpUnit (isNilpotent_monodromy u) = 1 := by
     refine Units.ext ?_
-    rw [coe_nilpotentExpUnit, monodromy_eq_zero_of_isOfFinOrder hu, exp_zero, Units.val_one]
+    rw [coe_nilpotentExpUnit, hu, exp_zero, Units.val_one]
   rw [finitePart, h, inv_one, mul_one]
+
+/-- A unit of finite order is equal to its part of finite order. -/
+theorem finitePart_eq_self_of_isOfFinOrder {u : Aˣ} (hu : IsOfFinOrder u) : finitePart u = u :=
+  finitePart_eq_self_of_monodromy_eq_zero (monodromy_eq_zero_of_isOfFinOrder hu)
+
+/-- The part of finite order of a unit that is not quasi-unipotent is the unit. -/
+@[simp]
+theorem finitePart_eq_self {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) : finitePart u = u :=
+  finitePart_eq_self_of_monodromy_eq_zero (monodromy_eq_zero hu)
+
+/-- The monodromy operator of the part of finite order is zero. -/
+@[simp]
+theorem monodromy_finitePart (u : Aˣ) : monodromy (finitePart u) = 0 := by
+  by_cases hu : IsQuasiUnipotent u
+  · exact monodromy_eq_zero_of_isOfFinOrder (isOfFinOrder_finitePart hu)
+  · rw [finitePart_eq_self hu, monodromy_eq_zero hu]
+
+/-- The part of finite order is equal to its own part of finite order. -/
+@[simp]
+theorem finitePart_finitePart (u : Aˣ) : finitePart (finitePart u) = finitePart u :=
+  finitePart_eq_self_of_monodromy_eq_zero (monodromy_finitePart u)
 
 /-- The part of finite order of the unit `1` is `1`. -/
 @[simp]
