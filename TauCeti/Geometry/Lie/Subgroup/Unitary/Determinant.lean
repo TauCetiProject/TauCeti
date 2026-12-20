@@ -35,7 +35,8 @@ It is a closed normal subgroup, so `U(n) ⧸ SU(n)` is a Lie group, with the cha
 unitary group of the matrices with the `ℓ²` operator norm. This file identifies it with the circle.
 
 * **The determinant as a smooth homomorphism.** The determinant `U(n) → U(1)` is a smooth
-  homomorphism (`Matrix.UnitaryGroup.detCircleSmoothHom`). For an index `i`, the diagonal matrices
+  homomorphism (`Matrix.UnitaryGroup.detCircleSmoothHom`), in particular a continuous character
+  (`Matrix.UnitaryGroup.detCircleContinuousHom`). For an index `i`, the diagonal matrices
   `diag(1, …, z, …, 1)` with `z` in position `i` form a smooth homomorphism `U(1) → U(n)`
   (`Matrix.UnitaryGroup.diagonalCircleSmoothHom`), built from the diagonal torus
   `TauCeti.unitaryTorusHom`, whose composite with the determinant is the identity
@@ -149,6 +150,23 @@ theorem coe_detCircleSmoothHom :
 theorem toMonoidHom_detCircleSmoothHom :
     (detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
       (unitaryGroup n ℂ) Circle).toMonoidHom = detCircle :=
+  (rfl)
+
+/-- **The determinant of `U(n)` as a continuous homomorphism** to the circle `U(1)`, a continuous
+character of `U(n)`. -/
+def detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle where
+  toMonoidHom := detCircle
+  continuous_toFun := contMDiff_detCircle.continuous
+
+@[simp]
+theorem coe_detCircleContinuousHom :
+    ⇑(detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle) = detCircle :=
+  (rfl)
+
+@[simp]
+theorem coe_toMonoidHom_detCircleContinuousHom :
+    ((detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle) : unitaryGroup n ℂ →* Circle) =
+      detCircle :=
   (rfl)
 
 /-! ### A smooth section of the determinant -/

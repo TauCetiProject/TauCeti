@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.AutomaticSmoothness
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+
+/-!
+# The infinitesimal action on the line of a character
+
+Let `χ : G → U(1)` be a continuous character of a finite-dimensional Lie group `G`, and let `G`
+act on the line `ℂ_χ = TauCeti.CharacterLine χ` by `g • w = χ(g) w`. A continuous homomorphism of
+Lie groups is smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`), so this action is smooth,
+jointly in the group element and the vector (`TauCeti.CharacterLine.instContMDiffSMul`). It is
+linear over `ℂ` and isometric, so it commutes with the complex structure `w ↦ i w`, which is
+skew-adjoint with square `-1`.
+
+This file computes its infinitesimal action. The element `ξ` of the Lie algebra of `G` acts by
+
+`ξ_ℂ w = Im (ι_* (dχ ξ)) • i w`
+
+(`TauCeti.CharacterLine.fundamentalLinearMap_apply`), where `dχ` is the differential of `χ` at the
+identity and `ι_* η ∈ ℂ` is the image of an element `η` of the Lie algebra of the circle under the
+derivative of the inclusion `ι : Circle → ℂ`, read as a real number by
+`TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
+`J₀ = i` and the *real weight* `L(ξ) = Im (ι_* (dχ ξ))` of `χ`
+(`ContinuousMonoidHom.groupLieAlgebraWeight`), which is therefore invariant under the adjoint
+action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are the
+hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian connection on
+the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the connection under
+`L`.
+
+## Main definitions
+
+* `ContinuousMonoidHom.groupLieAlgebraWeight`: the real weight `ξ ↦ Im (ι_* (dχ ξ))` of a
+  character on the tangent Lie algebra.
+
+## Main results
+
+* `TauCeti.CharacterLine.instContMDiffSMul`: the action of a Lie group on the line of a continuous
+  character is smooth.
+* `TauCeti.CharacterLine.fundamentalLinearMap_apply`: the infinitesimal action is
+  `ξ ↦ Im (ι_* (dχ ξ)) • i`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
+  `ξ ↦ Im (ι_* (dχ ξ))` of a character is invariant under the adjoint action.
+
+## References
+
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. II, Interscience,
+  1969, Chapter XII (line bundles associated to characters, and their Chern classes).
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff Manifold
+
+attribute [local instance] finrank_real_complex_fact'
+
+variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
+  {IG : ModelWithCorners ℝ EG HG} {G : Type} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
+
+namespace ContinuousMonoidHom
+
+open TauCeti
+
+variable (IG) in
+/-- The **real weight** `ξ ↦ Im (ι_* (dχ ξ))` of a continuous character `χ : G → U(1)` on the
+tangent Lie algebra of `G`: the differential of `χ` at the identity, followed by the functional
+`TauCeti.imCircleLieAlgebra` that reads the Lie algebra of the circle as `ℝ`, with value `1` on
+the generator of `t ↦ exp (t i)`. On the left-invariant derivations the same functional is
+`ContinuousMonoidHom.lieWeight`. -/
+def groupLieAlgebraWeight (χ : G →ₜ* Circle) : EG →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap imCircleLieAlgebra ∘L
+    (χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1)
+
+/-- The real weight of `χ` is the imaginary part of `ι_* (dχ ξ)`. -/
+theorem groupLieAlgebraWeight_apply (χ : G →ₜ* Circle) (ξ : GroupLieAlgebra IG G) :
+    χ.groupLieAlgebraWeight IG ξ =
+      imCircleLieAlgebra ((χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1) ξ) :=
+  (rfl)
+
+end ContinuousMonoidHom
+
+namespace TauCeti.CharacterLine
+
+variable {χ : G →ₜ* Circle}
+
+/-- **The action of a Lie group on the line of a continuous character is smooth**, since the
+character is (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`). -/
+instance instContMDiffSMul [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
+    ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) ∞ G (CharacterLine χ) where
+  contMDiff_smul := by
+    have hχ : ContMDiff IG (𝓡 1) ∞ χ :=
+      Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)
+    simp only [smul_def]
+    exact (contDiff_fst.smul contDiff_snd).contMDiff.comp
+      (((contMDiff_coe_sphere.comp hχ).comp contMDiff_fst).prodMk_space contMDiff_snd)
+
+instance instContMDiffSMulOne [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
+    ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) 1 G (CharacterLine χ) :=
+  ContMDiffSMul.of_le (M := CharacterLine χ) (show (1 : ℕ∞ω) ≤ ∞ by norm_cast)
+
+/-- **The infinitesimal action on the line of a character.** The element `ξ` of the Lie algebra of
+`G` acts on the line of `χ` by `w ↦ Im (ι_* (dχ ξ)) • i w`, where `dχ ξ` is its image under the
+differential of `χ` at the identity and `ι_*` reads the Lie algebra of the circle in `ℂ`. -/
+theorem fundamentalLinearMap_apply [FiniteDimensional ℝ EG] [LieGroup IG ∞ G]
+    (ξ : GroupLieAlgebra IG G) (w : CharacterLine χ) :
+    fundamentalLinearMap IG G (CharacterLine χ) ξ w =
+      χ.groupLieAlgebraWeight IG ξ • (Complex.I • w) := by
+  -- `G` acts through `χ` and the circle acts on the complex line by multiplication, so `ξ` acts as
+  -- `dχ ξ` does, by multiplication by `ι_* (dχ ξ) = Im (ι_* (dχ ξ)) i`.
+  have hχ : MDifferentiableAt IG (𝓡 1) χ 1 :=
+    (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)).mdifferentiableAt (by simp)
+  rw [← MonoidHom.fundamentalLinearMap_groupLieAlgebraMap (χ : G →* Circle) hχ
+      (fun g w ↦ by rw [smul_def, Circle.smul_def, MonoidHom.coe_ofClass]),
+    fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I, smul_assoc,
+    ContinuousMonoidHom.groupLieAlgebraWeight_apply]
+
+end TauCeti.CharacterLine
+
+namespace ContinuousMonoidHom
+
+open TauCeti
+
+/-- **The real weight of a character is invariant under the adjoint action**: for a continuous
+character `χ : G → U(1)` of a finite-dimensional Lie group, `ξ ↦ Im (ι_* (dχ ξ))` is unchanged by
+`Ad_g`. -/
+theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ EG]
+    [LieGroup IG ∞ G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
+    χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
+      χ.groupLieAlgebraWeight IG ξ :=
+  -- The line of `χ` is acted on infinitesimally by multiples of `i`, which commutes with `G`.
+  haveI : Nontrivial (CharacterLine χ) := (CharacterLine.toComplex χ).toEquiv.nontrivial
+  apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul (I := IG)
+    (V := CharacterLine χ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
+    (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [smul_smul])
+    (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) g ξ
+
+end ContinuousMonoidHom
