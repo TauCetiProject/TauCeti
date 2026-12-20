@@ -16,6 +16,8 @@ The affine map `s ↦ b + L s`, `L > 0`, carries the unit interval `I` onto the 
 `[b, b + L]` of the line. It is a measurable embedding, and it pushes Lebesgue measure on `I`
 forward to `L⁻¹` times Lebesgue measure on the half-open cell `[b, b + L)`. Since the right
 endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
+Pulling back along this affine map preserves `MemLp` on the cell and, for finite `p`,
+rescales `eLpNorm` by `ENNReal.ofReal L⁻¹ ^ (1 / p).toReal`.
 
 ## Main results
 
@@ -24,6 +26,10 @@ endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
   `s ↦ b + L s` is `L⁻¹` times Lebesgue measure on `[b, b + L)`.
 * `TauCeti.measurableEmbedding_unitInterval_add_mul`: `s ↦ b + L s` is a measurable embedding
   of `I` into the line.
+* `TauCeti.memLp_comp_unitInterval_add_mul`: pulling back from the cell to `I` preserves
+  membership in `Lᵖ`.
+* `TauCeti.eLpNorm_comp_unitInterval_add_mul`: the pullback seminorm is the cell seminorm
+  times `ENNReal.ofReal L⁻¹ ^ (1 / p).toReal` for finite `p`.
 -/
 
 public section
