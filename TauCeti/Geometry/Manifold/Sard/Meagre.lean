@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue.Open
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Fredholm.Basic
-import TauCeti.Analysis.Fredholm.SardSmale
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.Meagre
+import TauCeti.Geometry.Manifold.Sard.Fredholm
 
 /-!
 # Meagreness of critical values on manifolds
@@ -22,24 +21,24 @@ Consequently an everywhere rank-deficient smooth or real analytic map between fi
 manifolds without boundary has meagre image (and on an empty source the range is empty without
 requiring finite dimension of the target).
 
-We use the existing Sard--Smale theorem in finite-dimensional coordinate domains. The
-regular-point comparison in arbitrary extended charts identifies the critical points in those
-domains. Meagreness is preserved by chart inverses, and a countable neighborhood subcover in the
-source gives the global assertion (`TauCeti.isMeagre_image_of_forall_isMeagre_image_extChartAt`).
-No decomposition of analytic zero sets is needed.
+The theorem is the finite-dimensional, smooth case of the Sard--Smale theorem on Banach
+manifolds (`TauCeti.isMeagre_image_of_not_isRegularPoint_of_isFredholm`): every operator between
+finite-dimensional spaces is Fredholm (`ContinuousLinearMap.isFredholm_of_finiteDimensional`),
+and a smooth map meets the regularity bound for every index. No decomposition of analytic zero
+sets is needed.
 
 ## References
 
 * S. Łojasiewicz, *Triangulation of semi-analytic sets*, Annali della Scuola Normale Superiore
 di Pisa (3) 18 (1964), 449–474, §2, Lemma 1 (the real analytic case).
 * S. Smale, *An infinite dimensional version of Sard's theorem*, American Journal of
-Mathematics 87 (1965), 861–866; the local input is
-`TauCeti.isMeagre_image_criticalPoints_of_isFredholm`.
+Mathematics 87 (1965), 861–866; the input is
+`TauCeti.isMeagre_image_of_not_isRegularPoint_of_isFredholm`.
 -/
 
 public section
 
-open Function Module Set Filter
+open Module Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -56,30 +55,6 @@ section FiniteDimensionalTarget
 
 variable [FiniteDimensional ℝ E']
 
-/-- The critical points seen by a fixed pair of charts have meagre coordinate image. -/
-private theorem isMeagre_image_extChartAt_inter_charts {s : Set M}
-    (hf : ∀ x ∈ s, ContMDiffAt I J ∞ f x) (hs : ∀ x ∈ s, ¬ IsRegularPoint I J f x)
-    (x₀ : M) (y₀ : N) :
-    IsMeagre ((extChartAt J y₀ ∘ f ∘ (extChartAt I x₀).symm) ''
-      (extChartAt I x₀ '' (s ∩ (chartAt H x₀).source ∩ f ⁻¹' (chartAt H' y₀).source))) := by
-  let g : E → E' := extChartAt J y₀ ∘ f ∘ (extChartAt I x₀).symm
-  let u := s ∩ (chartAt H x₀).source ∩ f ⁻¹' (chartAt H' y₀).source
-  let v := extChartAt I x₀ '' u
-  have hgs : ∀ z ∈ v, ContDiffAt ℝ ∞ g z := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact ((contMDiffAt_iff_of_mem_source hx.1.2 hx.2).1 (hf x hx.1.1)).2.contDiffAt
-      (by simp [I.range_eq_univ])
-  have hcrit : ∀ z ∈ v, ¬ Surjective (fderiv ℝ g z) := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact (isRegularPoint_iff_surjective_fderiv_extChartAt
-      ((hf x hx.1.1).mdifferentiableAt (by simp)) hx.1.2 hx.2).not.mp (hs x hx.1.1)
-  have h := isMeagre_image_criticalPoints_of_isFredholm (U := v) hgs
-    (fun z _ ↦ (fderiv ℝ g z).isFredholm_of_finiteDimensional)
-    (fun _ _ ↦ by exact_mod_cast le_top)
-  apply h.mono
-  rintro _ ⟨z, hz, rfl⟩
-  exact ⟨z, ⟨hz, hcrit z hz⟩, rfl⟩
-
 variable [J.Boundaryless]
 
 /-- **Sard's theorem, in Baire category form.** The image of a Lindelöf set of critical points
@@ -89,9 +64,9 @@ not merely within `s`. -/
 theorem isMeagre_image_of_not_isRegularPoint {s : Set M} [LindelofSpace s]
     (hf : ∀ x ∈ s, ContMDiffAt I J ∞ f x) (hs : ∀ x ∈ s, ¬ IsRegularPoint I J f x) :
     IsMeagre (f '' s) :=
-  isMeagre_image_of_forall_isMeagre_image_extChartAt (fun x hx ↦ (hf x hx).continuousAt)
-    fun x _ ↦ ⟨univ, univ_mem, by
-      simpa only [inter_univ] using isMeagre_image_extChartAt_inter_charts hf hs x (f x)⟩
+  isMeagre_image_of_not_isRegularPoint_of_isFredholm hf
+    (fun x _ ↦ (mfderiv I J f x).isFredholm_of_finiteDimensional)
+    (fun _ _ ↦ by exact_mod_cast le_top) hs
 
 /-- The critical values of a smooth map from a Lindelöf finite-dimensional manifold without
 boundary form a meagre set. -/

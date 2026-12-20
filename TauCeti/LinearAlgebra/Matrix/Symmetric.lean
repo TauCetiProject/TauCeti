@@ -627,4 +627,11 @@ theorem dotProduct_mulVec_star_mulVec {m n R : Type*} [Fintype m] [Fintype n]
       rw [hG]
       exact hH.dotProduct_mulVec_comm ..
 
+/-- A symmetric matrix gives the same weighted sum after transposing the entries it weights. -/
+theorem IsSymm.sum_mul_swap {ι R : Type*} [AddCommMonoid R] [Mul R]
+    {A : Matrix ι ι R} (hA : A.IsSymm) (s : Finset ι) (F : ι → ι → R) :
+    (∑ k ∈ s, ∑ l ∈ s, A k l * F l k) = ∑ k ∈ s, ∑ l ∈ s, A k l * F k l := by
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by rw [hA.apply]
+
 end Matrix

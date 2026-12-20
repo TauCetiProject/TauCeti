@@ -15,7 +15,8 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 A commutative group algebra is étale when the group order is invertible in the
 base ring. Over a field this condition is also necessary: an étale algebra over a
 field is finite, and torsion of prime order equal to the characteristic produces a
-nonzero nilpotent. Applied to character groups, this detects the infinitesimal
+nonzero nilpotent. For a finite group the same condition decides whether the group
+algebra over a field is reduced. Applied to character groups, this detects the infinitesimal
 structure of finite diagonalizable groups.
 
 ## References
@@ -90,5 +91,14 @@ theorem etale_iff_isUnit_card (k : Type*) [Field k] :
   by_contra h
   exact not_isReduced_monoidAlgebra_of_not_isUnit_card k G h
     (Algebra.FormallyUnramified.isReduced_of_field k _)
+
+/-- Over a field, the group algebra of a finite commutative group is reduced exactly when the order
+of the group is invertible. -/
+theorem isReduced_iff_isUnit_card (k : Type*) [Field k] [Finite G] :
+    IsReduced (MonoidAlgebra k G) ↔ IsUnit (Nat.card G : k) := by
+  refine ⟨fun h => by_contra fun hu => not_isReduced_monoidAlgebra_of_not_isUnit_card k G hu h,
+    fun h => ?_⟩
+  have := formallyUnramified_of_isUnit_card k G h
+  exact Algebra.FormallyUnramified.isReduced_of_field k _
 
 end TauCeti.MonoidAlgebra

@@ -246,10 +246,17 @@ theorem ballCollarChart_mem_maximalAtlas {k : ℕ∞ω}
       rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source]
       exact (contMDiffOn_of_mem_maximalAtlas hψ).comp
         (contMDiffOn_ballCollarPartialHomeomorph_symm.mono inter_subset_left) fun y hy ↦ hy.2
-    exact (EuclideanHalfSpace.contMDiff_collarDiffeomorph_modelProd n).comp_contMDiffOn h₁
-  · have h := (contMDiff_ballCollar (E := E) (k := k)).comp_contMDiffOn
-      ((contMDiffOn_symm_of_mem_maximalAtlas hψ).comp
-        (EuclideanHalfSpace.contMDiff_collarDiffeomorph_symm_modelProd n).contMDiffOn
+    have h₂ := (EuclideanHalfSpace.collarModelDiffeomorph n k).contMDiff
+    rw [show ⇑(EuclideanHalfSpace.collarModelDiffeomorph n k) =
+      fun p ↦ EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n p from
+        funext (EuclideanHalfSpace.collarModelDiffeomorph_apply n k)] at h₂
+    exact h₂.comp_contMDiffOn h₁
+  · have h₂ := (EuclideanHalfSpace.collarModelDiffeomorph n k).symm.contMDiff
+    rw [show ⇑(EuclideanHalfSpace.collarModelDiffeomorph n k).symm =
+      fun y ↦ (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm y from
+        funext (EuclideanHalfSpace.collarModelDiffeomorph_symm_apply n k)] at h₂
+    have h := (contMDiff_ballCollar (E := E) (k := k)).comp_contMDiffOn
+      ((contMDiffOn_symm_of_mem_maximalAtlas hψ).comp h₂.contMDiffOn
         fun y hy ↦ mem_ballCollarChart_target.1 hy)
     exact h.congr fun y _ ↦ ballCollarChart_symm_apply y
 

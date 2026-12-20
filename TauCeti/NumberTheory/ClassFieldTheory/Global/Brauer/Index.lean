@@ -9,6 +9,7 @@ public import TauCeti.Algebra.BrauerGroup.Index
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Period
 import Mathlib.Algebra.Field.Shrink
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Splitting
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
 
 /-!
@@ -57,22 +58,6 @@ open scoped AdicCompletionExtension
 universe u
 
 namespace TauCeti.ClassFieldTheory
-
-/-- An extension splits a class killed by `n` if its local degrees above the finite support
-are multiples of `n` and the extended class has trivial archimedean invariants. -/
-theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L] {n : ℕ} {x : Br K} (hx : n • x = 0)
-    (hloc : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∈ brauerSupport K x →
-      n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
-    (hinf : ∀ w, infiniteInvAt L w (brBaseChange K L x) = 0) : brBaseChange K L x = 0 := by
-  rw [← one_nsmul (brBaseChange K L x), nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt]
-  simp only [one_nsmul]
-  refine ⟨fun w ↦ ?_, hinf⟩
-  rw [finiteInvAt_brBaseChange K L (w.under (𝓞 K)) w]
-  by_cases hv : w.under (𝓞 K) ∈ brauerSupport K x
-  · rw [← map_nsmul, addOrderOf_dvd_iff_nsmul_eq_zero.mp
-      ((addOrderOf_dvd_of_nsmul_eq_zero hx).trans (hloc w hv)), map_zero]
-  · rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, nsmul_zero]
 
 /-- **A Brauer class of a number field killed by `n ≥ 1` is split by an extension of degree `n`.**
 The extension is not asserted to be Galois. -/

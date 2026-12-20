@@ -64,8 +64,9 @@ the `U ^ k x` with `k < 0`, the lowest for each `x` being `U⁻¹ x`, of degree 
 Ozsváth and Szabó take the quotient of `CF^∞` by the chains with `k > 0` instead, in which `x`
 itself has degree `gr(x)`. Multiplication by `U` is a chain
 isomorphism of `CF^∞` carrying our `CF⁻` onto theirs, so it identifies our `HF⁺` with theirs,
-lowering every degree by two (this identification is not formalized here). Hence the least
-degree of the tower in their convention is `IsMaslovGrading.towerBottom - 2`. For the diagram of
+lowering every degree by two. Hence the least degree of the tower in their convention is
+`IsMaslovGrading.towerBottom - 2`; this identification is
+`TauCeti.LowDimTopology.Heegaard.Flavor.PlusConvention`. For the diagram of
 `S³` with its generator in degree `0`, the normalization of `HF̂(S³)`, this least degree is `0`.
 
 The correction term `d(Y, s)` of a rational homology sphere is the least degree of the image of
