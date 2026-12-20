@@ -217,13 +217,9 @@ theorem puncturedSpherePerturbation_update_eq_add [DecidableEq ι] {i : ι} (K :
     puncturedSpherePerturbation c a (update H i K) Hout w x =
       puncturedSpherePerturbation c a (update H i 0) Hout w x +
         inputEndPerturbation (c i) (a i) K w x := by
-  simp only [puncturedSpherePerturbation_def, Fintype.sum_eq_add_sum_compl i, update_self,
-    inputEndPerturbation_zero, zero_add]
-  have hcompl (K' : ℝ → M → ℝ) : ∑ j ∈ {i}ᶜ, inputEndPerturbation (c j) (a j) (update H i K' j) w x
-      = ∑ j ∈ {i}ᶜ, inputEndPerturbation (c j) (a j) (H j) w x :=
-    Finset.sum_congr rfl fun j hj ↦ by
-      rw [update_of_ne (by simpa using hj)]
-  rw [hcompl, hcompl]
+  simp only [puncturedSpherePerturbation_def,
+    apply_update (fun j (K' : ℝ → M → ℝ) ↦ inputEndPerturbation (c j) (a j) K' w x),
+    Finset.sum_update_of_mem (Finset.mem_univ i), inputEndPerturbation_zero]
   abel
 
 /-- Restricting the inputs to those of nonzero scale preserves the punctured-sphere datum. -/

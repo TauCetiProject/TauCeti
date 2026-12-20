@@ -218,11 +218,12 @@ private theorem preglueAffineEnd_comp_movingEndChart_some {c a : ι → ℂ} (ha
   exact preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart (ha i) hxp hvp hR
 
 omit [Fintype ι] [FiniteDimensional ℝ V] in
-/-- **Beyond the height `T₀` the pre-glued map is the translated cylinder.** Let `u` be the loop `x`
-beyond the height `T₀ > 0` of the input end `i`, read in its chart, and let `v` be `x` for `s ≤ 0`.
+/-- **Beyond the height `T₀` the pre-glued map is the translated cylinder.** Let the input end `i`
+have nonzero scale, let `u` be the loop `x` beyond the height `T₀ > 0` of that end, read in its
+chart, and let `v` be `x` for `s ≤ 0`.
 For `R ≥ T₀ + 1`, the map `preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at the input end `i`
 is `v(s - 2R, t)` at the point `(s, t)` of the chart with `s ≥ T₀`. -/
-theorem preglueAffineEnd_movingEndChart_of_le {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) {i : ι}
+theorem preglueAffineEnd_movingEndChart_of_le {c a : ι → ℂ} {i : ι} (ha : a i ≠ 0)
     {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
@@ -230,21 +231,26 @@ theorem preglueAffineEnd_movingEndChart_of_le {c a : ι → ℂ} (ha : ∀ j, a 
       v (ζ.1 - 2 * R, ζ.2) := by
   rw [movingEndChart_some, ← realChart_add_mul_comp_positiveEndChart_zero] at hux ⊢
   rw [preglueAffineEnd_eq_preglueEndChart]
-  exact preglueEndChart_chart_of_le (isEndChart_realChart_add_mul_comp_positiveEndChart zero (ha i))
+  exact preglueEndChart_chart_of_le (isEndChart_realChart_add_mul_comp_positiveEndChart zero ha)
     hvp hT₀ hux hvx hR hζ
 
 omit [Fintype ι] [FiniteDimensional ℝ V] in
 /-- **On the neck the pre-glued map is `u`.** Under the hypotheses of
-`preglueAffineEnd_movingEndChart_of_le`, near every point of the plane other than the center
+`preglueAffineEnd_movingEndChart_of_le`, except the nonzero scale of the input end `i`, which
+follows from the positive height of the point, near every point of the plane other than the center
 `c i` whose height on the input end `i` lies strictly between `T₀` and `2R`, the map
 `preglueAffineEnd (c i) (a i) 0 x u v R` is `u`: there both are the loop `x`. -/
-theorem preglueAffineEnd_eventuallyEq_of_lt_of_lt {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) {i : ι}
+theorem preglueAffineEnd_eventuallyEq_of_lt_of_lt {c a : ι → ℂ} {i : ι}
     {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
     (hz : Complex.equivRealProdCLM.symm z ≠ c i) (hzT : T₀ < movingEndCoord c a (some i) z)
     (hzR : movingEndCoord c a (some i) z < 2 * R) :
     preglueAffineEnd (c i) (a i) zero x u v R =ᶠ[𝓝 z] u := by
+  -- The scale of the end `i` is nonzero, since the height of `z` on that end is positive.
+  have ha : a i ≠ 0 := fun h0 ↦ by
+    rw [movingEndCoord_some_eq_zero (.inl h0)] at hzT
+    linarith
   have hc : ContinuousAt (movingEndCoord c a (some i)) z :=
     (contDiffAt_movingEndCoord (n := 0) (fun j hj _ ↦ by cases hj; exact hz)
       (fun h ↦ (Option.some_ne_none i h).elim)).continuousAt
@@ -254,6 +260,26 @@ theorem preglueAffineEnd_eventuallyEq_of_lt_of_lt {c a : ι → ℂ} (ha : ∀ j
     exists_movingEndChart_eq (by linarith : 0 < movingEndCoord c a (some i) z')
   rw [← hζz, preglueAffineEnd_movingEndChart_of_le ha hvp hT₀ hux hvx hR (by rw [hζ1]; exact h₂.le),
     hvx _ (by dsimp only; rw [hζ1]; linarith), hux ζ (by rw [hζ1]; exact h₂.le)]
+
+omit [Fintype ι] [FiniteDimensional ℝ V] in
+/-- **The pre-glued map at an input end is smooth off the centers.** If `u` is `Cⁿ` on the sphere
+minus the centers, `v` is `Cⁿ` and of period one in `t` and equal to the loop `x` for `s ≤ 0`, and
+`R ≥ 1`, then the map `preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at the input end `i` of
+nonzero scale is `Cⁿ` on the sphere minus the centers. -/
+theorem contDiffOn_preglueAffineEnd_movingEnds [Finite ι] {n : ℕ∞} {c a : ι → ℂ} {i : ι}
+    (ha : a i ≠ 0) {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} (hv : ContDiff ℝ n v)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2)
+    (hR : 1 ≤ R)
+    (hu : ContDiffOn ℝ n u {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) :
+    ContDiffOn ℝ n (preglueAffineEnd (c i) (a i) zero x u v R)
+      {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} := by
+  -- The loop `x` is the restriction of `v` to `s = 0`.
+  have hxv : x = fun t ↦ v (0, t) := funext fun t ↦ (hvx (0, t) le_rfl).symm
+  have := Fintype.ofFinite ι
+  rw [hxv]
+  exact contDiffOn_preglueAffineEnd ha (hv.comp (contDiff_prodMk_right 0)) (hvp 0) hv hvp hR
+    (isWeight_movingEndsWeight c).isOpen
+    (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
 
 omit [Fintype ι] in
 /-- **The linearized operator along a solution, read in the chart of an input end.** Where the

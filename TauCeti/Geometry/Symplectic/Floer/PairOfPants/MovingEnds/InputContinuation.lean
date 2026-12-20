@@ -155,19 +155,6 @@ private theorem inputNeckPerturbation_of_le_one {L : ℝ} {w : ℂ}
 
 variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-omit [Fintype ι] in
-/-- Replacing the Hamiltonian of one input end by a period-one `Cⁿ` Hamiltonian keeps every input
-Hamiltonian of period one and of class `Cⁿ`. -/
-private theorem periodic_and_contDiff_update {n : ℕ∞}
-    (hH : ∀ j, Periodic (H j) 1) (hHs : ∀ j, ContDiff ℝ n (uncurry (H j))) (hH' : Periodic H' 1)
-    (hH's : ContDiff ℝ n (uncurry H')) (j : ι) :
-    Periodic (update H i H' j) 1 ∧ ContDiff ℝ n (uncurry (update H i H' j)) := by
-  rcases eq_or_ne j i with rfl | hj
-  · rw [update_self]
-    exact ⟨hH', hH's⟩
-  · rw [update_of_ne hj]
-    exact ⟨hH j, hHs j⟩
-
 /-- **The datum with a continuation neck is smooth off the centers.** For period-one `Cⁿ`
 Hamiltonians and nonzero scales, the components of the datum with a continuation neck on the input
 end `i` are `Cⁿ` jointly in the domain point, in real coordinates, and the target point, at every
@@ -187,7 +174,9 @@ private theorem contDiffAt_uncurry_inputNeckPerturbation {n : ℕ∞} (hH : ∀ 
   have hKs : ContDiff ℝ n (uncurry K) :=
     (contDiff_uncurry_continuationHomotopy (hHs i) hH's).comp
       (((contDiff_snd.fst.sub contDiff_const).prodMk contDiff_fst).prodMk contDiff_snd.snd)
-  have h0 := periodic_and_contDiff_update (i := i) hH hHs (H' := 0) (fun _ ↦ rfl) contDiff_const
+  have h0 := (forall_update_iff H (a := i) (b := 0) fun _ K ↦
+    Periodic K 1 ∧ ContDiff ℝ n (uncurry K)).2
+      ⟨⟨fun _ ↦ rfl, contDiff_const⟩, fun j _ ↦ ⟨hH j, hHs j⟩⟩
   have heq (z : ℝ × ℝ) (x : V) :
       inputNeckPerturbation c a H i H' Hout L (Complex.equivRealProdCLM.symm z) x v =
         puncturedSpherePerturbation c a (update H i 0) Hout (Complex.equivRealProdCLM.symm z) x v +
@@ -213,7 +202,7 @@ omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
 image of `[1, 2R + 1] × [0, 1]` under the chart of the input end `i`, which is a compact subset of
 the sphere minus the centers, the datum with a continuation neck at `2R` is the datum of the sphere
 whose input Hamiltonian at `i` is `H'`. -/
-private theorem exists_isCompact_forall_inputNeckPerturbation_eq (ha : ∀ j, a j ≠ 0)
+private theorem exists_isCompact_forall_inputNeckPerturbation_eq (ha : a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) (R : ℝ) :
     ∃ K : Set (ℝ × ℝ), IsCompact K ∧ K ⊆ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} ∧
       ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} \ K, ∀ k : ℂ,
@@ -226,7 +215,7 @@ private theorem exists_isCompact_forall_inputNeckPerturbation_eq (ha : ∀ j, a 
     ?_, fun z hz k ↦ funext fun y ↦ ?_⟩
   · rintro _ ⟨ζ, hζ, rfl⟩ j
     rw [movingEndChart_some]
-    exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
+    exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep ha
       (by linarith [hζ.1.1]) j
   · -- The two data differ only at heights strictly between `1` and `2R + 1` on the end `i`, and
     -- such points lie in the image of the chart.
@@ -245,25 +234,6 @@ section Gluing
 
 variable [FiniteDimensional ℝ V] {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Jq : ℝ → AlmostComplexStructure V} {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ}
-
-omit [FiniteDimensional ℝ V] [DecidableEq ι] [Fintype ι] in
-/-- **The pre-glued map at an input end is smooth off the centers.** If `u` is `Cⁿ` on the sphere
-minus the centers, `v` is `Cⁿ` and of period one in `t` and equal to the loop `x` for `s ≤ 0`, and
-`R ≥ 1`, then the map `preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at the input end `i` is
-`Cⁿ` on the sphere minus the centers. -/
-private theorem contDiffOn_preglueAffineEnd_movingEnds [Finite ι] {n : ℕ∞} (ha : ∀ j, a j ≠ 0)
-    (hv : ContDiff ℝ n v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : 1 ≤ R)
-    (hu : ContDiffOn ℝ n u {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) :
-    ContDiffOn ℝ n (preglueAffineEnd (c i) (a i) zero x u v R)
-      {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} := by
-  -- The loop `x` is the restriction of `v` to `s = 0`.
-  have hxv : x = fun t ↦ v (0, t) := funext fun t ↦ (hvx (0, t) le_rfl).symm
-  have := Fintype.ofFinite ι
-  rw [hxv]
-  exact contDiffOn_preglueAffineEnd (ha i) (hv.comp (contDiff_prodMk_right 0)) (hvp 0) hv hvp hR
-    (isWeight_movingEndsWeight c).isOpen
-    (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
 
 /-- **The datum with a continuation neck read in the chart of the input end.** At a point `ψ_i(ζ)`
 of the chart of the input end `i` with `ζ.1 ≥ 2`, where the structures are `J_q(ζ.2)`, the
@@ -361,7 +331,7 @@ private theorem floerConformalJetCoeff_inputNeckPerturbation_preglueAffineEnd_co
     (by linarith : 1 < ζ.1)
   have hwd : DifferentiableAt ℝ (preglueAffineEnd (c i) (a i) zero x u v R)
       (movingEndChart c a (some i) ζ) :=
-    ((contDiffOn_preglueAffineEnd_movingEnds ha hv hvp hvx (by linarith) hu).contDiffAt
+    ((contDiffOn_preglueAffineEnd_movingEnds (ha i) hv hvp hvx (by linarith) hu).contDiffAt
       ((isWeight_movingEndsWeight c).isOpen.mem_nhds hmem)).differentiableAt one_ne_zero
   rw [floerConformalJetCoeff_inputNeckPerturbation_comp_transferCoeff ω ha hsep hout hH hHs hH'
       hH's (by linarith) (hJeq ζ hζ.le) hwd,
@@ -371,7 +341,7 @@ private theorem floerConformalJetCoeff_inputNeckPerturbation_preglueAffineEnd_co
   have hev : preglueAffineEnd (c i) (a i) zero x u v R ∘ movingEndChart c a (some i) =ᶠ[𝓝 ζ]
       fun ζ' ↦ v (ζ' - (2 * R, 0)) :=
     (continuousAt_const.eventually_lt continuous_fst.continuousAt hζ).mono fun ζ' hζ' ↦
-      (preglueAffineEnd_movingEndChart_of_le ha hvp (by linarith) hux hvx hR hζ'.le).trans
+      (preglueAffineEnd_movingEndChart_of_le (ha i) hvp (by linarith) hux hvx hR hζ'.le).trans
         (congrArg v (Prod.ext rfl (sub_zero _).symm))
   rw [ω.floerJetCoeff_congr_of_eventuallyEq _ _ _ hev]
   exact ω.floerJetCoeff_translate_comp_sub (fun t _ ↦ (Jq t).toLinearMap.toContinuousLinearMap)
@@ -408,7 +378,7 @@ private theorem floerConformalJetCoeff_puncturedSpherePerturbation_comp_transfer
   -- Below the neck the datum with a continuation neck is that of `H`, and the pre-glued map is `u`
   -- near `ψ_i(ζ)`, so this is the field of the datum with a continuation neck along it.
   have hζσ := movingEndCoord_movingEndChart (c := c) (a := a) (e := some i) (fun j _ ↦ ha j) ζ
-  have hev := preglueAffineEnd_eventuallyEq_of_lt_of_lt ha hvp (by linarith) hux hvx hR
+  have hev := preglueAffineEnd_eventuallyEq_of_lt_of_lt hvp (by linarith) hux hvx hR
     (movingEndChart_mem_of_one_lt (e := some i) (fun j _ ↦ ha j) hsep hout (by linarith) i)
     (by rwa [hζσ]) (by rwa [hζσ])
   have hσ : (zero.endCoord ((Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i) /
@@ -568,7 +538,7 @@ private theorem exists_floerConformalJetCoeff_inputNeckPerturbation_preglueAffin
         rw [inputNeckPerturbation_of_le (by rw [← movingEndCoord_some]; linarith)],
       funext fun y ↦ by
         rw [inputNeckPerturbation_of_le (by rw [← movingEndCoord_some]; linarith)]⟩)
-    (contDiffOn_preglueAffineEnd_movingEnds ha hv hvp hvx (by linarith) hu)
+    (contDiffOn_preglueAffineEnd_movingEnds (ha i) hv hvp hvx (by linarith) hu)
     (N := (fun ζ ↦ ((Jq ζ.2).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
           (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
             (continuationHomotopy (H i) H') v ζ)))
@@ -755,8 +725,9 @@ private theorem memLp_and_isFredholm_and_index_eq_of_inputNeck (ha : ∀ j, a j 
         (Complex.equivRealProdCLM.symm z) y Complex.I) w).index := by
   have hΩ := isWeight_movingEndsWeight c
   obtain ⟨K, hK, hKU, hEq⟩ := exists_isCompact_forall_inputNeckPerturbation_eq (H := H) (H' := H')
-    (Hout := Hout) (i := i) ha hsep R
-  have hU := periodic_and_contDiff_update (i := i) hH hHs hH' hH's
+    (Hout := Hout) (i := i) (ha i) hsep R
+  have hU := (forall_update_iff H (a := i) fun _ K ↦ Periodic K 1 ∧ ContDiff ℝ 2 (uncurry K)).2
+    ⟨⟨hH', hH's⟩, fun j _ ↦ ⟨hH j, hHs j⟩⟩
   have hMH := (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_of_eqOn
     hΩ.isOpen.measurableSet hM
     ((imInnerSymplecticForm F).continuousOn_floerConformalJetCoeff hΩ (fun _ _ ↦ contDiffAt_const)
@@ -887,13 +858,13 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_movingEnds_upd
       hvx hvB hM hDu hDv).and (eventually_ge_atTop (T + 1))).exists
   have hwc : ContDiffOn ℝ 3 (preglueAffineEnd (c i) (a i) zero x u (loopInterpolation x y) R)
       {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} :=
-    contDiffOn_preglueAffineEnd_movingEnds ha hv hvp hvx (by linarith) hu
+    contDiffOn_preglueAffineEnd_movingEnds (ha i) hv hvp hvx (by linarith) hu
   obtain ⟨hMH, hFH, hindH⟩ := memLp_and_isFredholm_and_index_eq_of_inputNeck ha hsep hH hHs hH'
     (hH's.of_le (by norm_num)) hHout hHouts (hwc.of_le (by norm_num)) hM' hF'
   refine ⟨_, hwc, fun z hz ↦ preglueAffineEnd_of_le (ha i) (by
       rw [← movingEndCoord_some_eq_fst_positiveEndCoord]; linarith), 2 * R + 1, by linarith,
     fun ζ hζ ↦ ?_, hMH, hFH, ?_⟩
-  · rw [preglueAffineEnd_movingEndChart_of_le ha hvp (by linarith) hux hvx hR (by linarith),
+  · rw [preglueAffineEnd_movingEndChart_of_le (ha i) hvp (by linarith) hux hvx hR (by linarith),
       loopInterpolation_of_one_le _ _ (by linarith)]
   · rw [hindH, hind', Int.cast_add, hindv]
 
