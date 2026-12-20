@@ -514,9 +514,11 @@ theorem separationMatrix_eq_of_separationPolytopeMap_eq {τ τ' : S → ℝ}
   simp only [separationMatrix_apply, EReal.coe_eq_coe_iff]
   linarith [hτ i, hτ j]
 
-/-- The function `τ ↦ log ∑ exp (τ j) + log ∑ exp (-τ j) - ∑ j, x j * τ j`, whose critical points
-are the `τ` with `softmax τ - softmax (-τ) = x`, plus `(τ i₀)²`, which makes it grow at infinity
-without changing its critical points. -/
+/-- The function `τ ↦ log ∑ exp (τ j) + log ∑ exp (-τ j) - ∑ j, x j * τ j + (τ i₀)²`. Without the
+last term, its critical points are the `τ` with `softmax τ - softmax (-τ) = x`, and for `∑ x = 0`
+it is invariant under adding a constant to `τ`. For `∑ x = 0`, the term `(τ i₀)²` makes the
+critical points exactly those `τ` with `softmax τ - softmax (-τ) = x` and `τ i₀ = 0`; if moreover
+`∑ |x| < 2`, the potential is coercive. -/
 private def polytopePotential (x : S → ℝ) (i₀ : S) (τ : S → ℝ) : ℝ :=
   Real.log (∑ j, Real.exp (τ j)) + Real.log (∑ j, Real.exp (-τ j)) - ∑ j, x j * τ j + τ i₀ ^ 2
 
