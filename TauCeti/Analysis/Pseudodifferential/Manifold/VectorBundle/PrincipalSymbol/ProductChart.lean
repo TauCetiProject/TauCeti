@@ -200,11 +200,9 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     simpa [hx, hy] using
       hΨ ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa using right_ne_zero_of_mul h0), rfl⟩
   have hΦp' : p ∈ (t₁.externalTensor ℂ τ).baseSet := by rwa [Trivialization.baseSet_externalTensor]
-  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul hΨp, smul_apply,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply, ← Complex.coe_smul,
-    ← Trivialization.symmL_apply (R := ℂ) _ hΦp', map_smul,
-    Trivialization.symmL_apply (R := ℂ) _ hΦp', Trivialization.externalTensor_symm_apply_tmul hΦp,
-    ← τ.symmL_apply (R := ℂ) hΦp.2, τ.symmL_continuousLinearMapAt hΦp.2,
+  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp', map_smul,
+    Trivialization.symmL_apply (R := ℂ) _ hΦp',
+    Trivialization.externalTensor_symm_mapL_id_right_continuousLinearMapAt_tmul hΨp hΦp,
     ← ExternalTensor.smul_tmul', smul_smul]
   exact congrArg (· • _) (by push_cast; ring)
 
@@ -332,12 +330,9 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     simpa [hx, hy] using
       hΨ ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa using right_ne_zero_of_mul h0), rfl⟩
   have hΦp' : p ∈ (t.externalTensor ℂ τ₁).baseSet := by rwa [Trivialization.baseSet_externalTensor]
-  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul hΨp, smul_apply,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply, ← Complex.coe_smul,
-    ← Trivialization.symmL_apply (R := ℂ) _ hΦp', map_smul,
-    Trivialization.symmL_apply (R := ℂ) _ hΦp', Trivialization.externalTensor_symm_apply_tmul hΦp,
-    ← t.symmL_apply (R := ℂ) hΦp.1, t.symmL_continuousLinearMapAt hΦp.1,
-    smul_smul]
+  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp', map_smul,
+    Trivialization.symmL_apply (R := ℂ) _ hΦp',
+    Trivialization.externalTensor_symm_mapL_id_left_continuousLinearMapAt_tmul hΨp hΦp, smul_smul]
   exact congrArg (· • _) (by push_cast; ring)
 
 end Snd
