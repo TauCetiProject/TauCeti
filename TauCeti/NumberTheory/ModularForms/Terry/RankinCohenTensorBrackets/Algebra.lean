@@ -112,13 +112,10 @@ theorem totalAnomalyCoefficient_eq_common_mul_sum (k l n i j : ℕ)
     (hk : 0 < k + i) (hl : 0 < l + j) (hij : i + j ≤ n) :
     totalAnomalyCoefficient k l n i j = commonAnomalyCoefficient k l n i j *
       ∑ q ∈ Finset.range (n - i - j + 1), anomalyKernel (n - i - j) q := by
-  have hsplit₁ := Finset.sum_range_add
-    (f := fun r ↦ rawAnomalyCoefficient k l n i j r) i (n + 1 - i)
-  rw [show i + (n + 1 - i) = n + 1 by omega] at hsplit₁
-  have hsplit₂ := Finset.sum_range_add
-    (f := fun q ↦ rawAnomalyCoefficient k l n i j (i + q))
-    (n - i - j + 1) j
-  rw [show n - i - j + 1 + j = n + 1 - i by omega] at hsplit₂
+  have hsplit := TauCeti.sum_range_add_add (rawAnomalyCoefficient k l n i j)
+    (p := i) (d := n - i - j + 1) (n := n + 1) (by omega)
+  rw [show n + 1 - i - (n - i - j + 1) = j by omega] at hsplit
+  simp only [Nat.add_assoc] at hsplit
   have hbefore :
       ∑ r ∈ Finset.range i, rawAnomalyCoefficient k l n i j r = 0 := by
     apply Finset.sum_eq_zero
@@ -132,7 +129,8 @@ theorem totalAnomalyCoefficient_eq_common_mul_sum (k l n i j : ℕ)
     apply rawAnomalyCoefficient_eq_zero_of_lt_right
     have hqj : q < j := Finset.mem_range.mp hq
     omega
-  rw [totalAnomalyCoefficient, hsplit₁, hbefore, zero_add, hsplit₂, hafter, add_zero]
+  simp only [Nat.add_assoc] at hafter
+  rw [totalAnomalyCoefficient, hsplit, hbefore, zero_add, hafter, add_zero]
   calc
     ∑ q ∈ Finset.range (n - i - j + 1),
         rawAnomalyCoefficient k l n i j (i + q) =

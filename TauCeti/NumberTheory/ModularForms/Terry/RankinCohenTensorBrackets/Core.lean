@@ -462,36 +462,33 @@ theorem jetAnomalyCoefficient_eq_factorial_div (k : ℕ) {r i : ℕ}
   rw [jetAnomalyCoefficient, Nat.cast_choose ℂ hir, hasc]
   field_simp [Nat.factorial_ne_zero]
 
-/-- Pascal recurrence for an interior jet coefficient. -/
-theorem jetAnomalyCoefficient_succ_succ (k : ℕ) {r i : ℕ} (hir : i < r) :
+/-- Pascal recurrence for every jet coefficient, including the boundary and vanishing range. -/
+theorem jetAnomalyCoefficient_succ_succ (k r i : ℕ) :
     jetAnomalyCoefficient k (r + 1) (i + 1) = jetAnomalyCoefficient k r i +
       (k + r + i + 1 : ℕ) * jetAnomalyCoefficient k r (i + 1) := by
-  let d := r - i - 1
-  have hri : r - i = d + 1 := by omega
-  have hri' : r - (i + 1) = d := by omega
-  have hfirst : (k + i).ascFactorial (d + 1) =
-      (k + i) * (k + i + 1).ascFactorial d := by
-    rw [Nat.ascFactorial_succ, ← Nat.succ_ascFactorial]
-  have hchoose := congrArg (fun n : ℕ ↦ (n : ℂ)) (Nat.add_one_mul_choose_eq r i)
-  simp only [Nat.choose_succ_succ, Nat.cast_add, Nat.cast_mul, Nat.cast_one] at hchoose
-  simp only [jetAnomalyCoefficient, Nat.choose_succ_succ, Nat.succ_sub_succ_eq_sub,
-    hri, hri', hfirst, Nat.ascFactorial_succ]
-  push_cast
-  have hindex : (i : ℂ) + (d : ℂ) + 1 = (r : ℂ) := by
-    exact_mod_cast (show i + d + 1 = r by omega)
-  linear_combination hchoose * (((k + i + 1).ascFactorial d : ℕ) : ℂ) +
-    hindex * (((r.choose i : ℕ) : ℂ) + ((r.choose (i + 1) : ℕ) : ℂ)) *
-      (((k + i + 1).ascFactorial d : ℕ) : ℂ)
-
-/-- Pascal recurrence including the top boundary. -/
-theorem jetAnomalyCoefficient_succ_succ_of_le (k : ℕ) {r i : ℕ}
-    (hir : i ≤ r) :
-    jetAnomalyCoefficient k (r + 1) (i + 1) = jetAnomalyCoefficient k r i +
-      (k + r + i + 1 : ℕ) * jetAnomalyCoefficient k r (i + 1) := by
-  rcases hir.eq_or_lt with h | h
+  rcases lt_trichotomy i r with hir | hir | hri
+  ·
+    let d := r - i - 1
+    have hri : r - i = d + 1 := by omega
+    have hri' : r - (i + 1) = d := by omega
+    have hfirst : (k + i).ascFactorial (d + 1) =
+        (k + i) * (k + i + 1).ascFactorial d := by
+      rw [Nat.ascFactorial_succ, ← Nat.succ_ascFactorial]
+    have hchoose := congrArg (fun n : ℕ ↦ (n : ℂ)) (Nat.add_one_mul_choose_eq r i)
+    simp only [Nat.choose_succ_succ, Nat.cast_add, Nat.cast_mul, Nat.cast_one] at hchoose
+    simp only [jetAnomalyCoefficient, Nat.choose_succ_succ, Nat.succ_sub_succ_eq_sub,
+      hri, hri', hfirst, Nat.ascFactorial_succ]
+    push_cast
+    have hindex : (i : ℂ) + (d : ℂ) + 1 = (r : ℂ) := by
+      exact_mod_cast (show i + d + 1 = r by omega)
+    linear_combination hchoose * (((k + i + 1).ascFactorial d : ℕ) : ℂ) +
+      hindex * (((r.choose i : ℕ) : ℂ) + ((r.choose (i + 1) : ℕ) : ℂ)) *
+        (((k + i + 1).ascFactorial d : ℕ) : ℂ)
   · subst i
     simp [jetAnomalyCoefficient]
-  · exact jetAnomalyCoefficient_succ_succ k h
+  · simp only [jetAnomalyCoefficient_eq_zero_of_lt k (Nat.succ_lt_succ hri),
+      jetAnomalyCoefficient_eq_zero_of_lt k hri,
+      jetAnomalyCoefficient_eq_zero_of_lt k (Nat.lt_succ_of_lt hri), mul_zero, add_zero]
 
 /-- Recurrence at the zeroth surviving jet. -/
 theorem jetAnomalyCoefficient_succ_zero (k r : ℕ) :
@@ -547,18 +544,14 @@ theorem jetSlashExpansion_eq_sum_range_of_le (k : ℕ) {r n : ℕ} (hrn : r ≤ 
     jetSlashExpansion k r γ F =
       ∑ i ∈ Finset.range (n + 1), jetSlashExpansionTerm k r i γ F := by
   rw [jetSlashExpansion]
-  have hsplit := Finset.sum_range_add
-    (f := fun i ↦ jetSlashExpansionTerm k r i γ F) (r + 1) (n - r)
-  rw [show r + 1 + (n - r) = n + 1 by omega] at hsplit
-  rw [hsplit]
-  symm
-  rw [add_eq_left]
-  apply Finset.sum_eq_zero
-  intro q _hq
+  apply Finset.sum_subset (Finset.range_subset_range.mpr (Nat.succ_le_succ hrn))
+  intro i _hi hir
+  have hir' : r + 1 ≤ i := by simpa only [Finset.mem_range, not_lt] using hir
+  have hri : r < i := by omega
   funext τ
   simp only [jetSlashExpansionTerm, Pi.smul_apply, smul_eq_mul]
-  rw [jetAnomalyCoefficient_eq_zero_of_lt k (by omega)]
-  simp
+  rw [jetAnomalyCoefficient_eq_zero_of_lt k hri, zero_mul]
+  rfl
 
 /-- Every supported expansion term is holomorphic. -/
 theorem jetSlashExpansionTerm_mdifferentiable (k r i : ℕ)
@@ -631,12 +624,11 @@ private theorem jetSlashExpansionTerm_succ_zero (k r : ℕ) (γ : SL(2, ℤ)) (F
   simp only [Pi.mul_apply, Pi.pow_apply, Nat.sub_zero, Nat.add_zero, jet_zero, mul_assoc]
 
 private theorem jetSlashExpansionTerm_succ_succ (k r i : ℕ)
-    (hi : i < r + 1) (γ : SL(2, ℤ)) (F : ℍ → ℂ) :
+    (γ : SL(2, ℤ)) (F : ℍ → ℂ) :
     jetSlashExpansionTerm k (r + 1) (i + 1) γ F =
       jetSlashExpansionLow k r (i + 1) γ F + jetSlashExpansionHigh k r i γ F := by
-  have hir : i ≤ r := by omega
   funext τ
-  rw [jetSlashExpansionTerm, jetAnomalyCoefficient_succ_succ_of_le k hir]
+  rw [jetSlashExpansionTerm, jetAnomalyCoefficient_succ_succ k r i]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   rw [jetSlashExpansionLow, jetSlashExpansionHigh]
   rw [show r + 1 - (i + 1) = r - i by omega]
@@ -664,7 +656,7 @@ theorem jetSlashExpansion_succ (k r : ℕ) (γ : SL(2, ℤ))
     (g := fun i ↦ jetSlashExpansionLow k r i γ F)
     (h := fun i ↦ jetSlashExpansionHigh k r i γ F) (n := r + 1)
     (jetSlashExpansionTerm_succ_zero k r γ F)
-    (fun i hi ↦ jetSlashExpansionTerm_succ_succ k r i hi γ F)
+    (fun i _ ↦ jetSlashExpansionTerm_succ_succ k r i γ F)
   rw [jetSlashExpansionLow_top, add_zero] at hreindex
   rw [jetSlashExpansion, hreindex]
   rw [show jetSlashExpansion k r γ F =

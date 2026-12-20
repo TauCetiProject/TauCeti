@@ -333,6 +333,22 @@ private theorem normal_zero_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Fin h)
   exact mul_le_mul (hb _ (Set.mem_image_of_mem _ hτ)) hu (norm_nonneg _)
     hC.le
 
+/-- Transfer the existing normal-convergence supplier to a frequency-weighted coefficient family. -/
+private theorem normal_jet_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Fin h)
+    (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V) (r : ℕ)
+    (hs : ∀ τ, HasSum (fun m ↦ cuspFrequency w h a m ^ r •
+      shiftedLaurentTerm w a A m τ) (F τ))
+    {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) : Summable
+      (fun m ↦ sSup ((fun τ ↦ ‖cuspFrequency w h a m ^ r •
+        shiftedLaurentTerm w a A m τ‖) '' K)) := by
+  let Ar : ℤ → V := fun m ↦ cuspFrequency w h a m ^ r • A m
+  have hcut' : ∀ m < n₀, Ar m = 0 := by intro m hm; simp [Ar, hcut m hm]
+  have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a Ar m τ) (F τ) := by
+    intro τ
+    simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using hs τ
+  simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using
+    normal_zero_shifted w hw a Ar n₀ hcut' F hs' hK hc
+
 /-- At positive strict width, a coefficient cutoff and genuine pointwise sums of every actual jet
 already imply compact normal convergence. This constructs the existing expansion predicate without
 an independently supplied normal-convergence hypothesis, also for incomplete target spaces. -/
@@ -344,13 +360,7 @@ theorem HasNormallyConvergentShiftedLaurentExpansion.of_hasSum_jet
     HasNormallyConvergentShiftedLaurentExpansion w h a n₀ A F := by
   refine ⟨hcut, hs, ?_⟩
   intro r K hK hc
-  let Ar : ℤ → V := fun m ↦ cuspFrequency w h a m ^ r • A m
-  have hcut' : ∀ m < n₀, Ar m = 0 := by intro m hm; simp [Ar, hcut m hm]
-  have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a Ar m τ) (jet r F τ) := by
-    intro τ
-    simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using hs r τ
-  simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using
-    normal_zero_shifted w hw a Ar n₀ hcut' (jet r F) hs' hK hc
+  exact normal_jet_shifted w hw a A n₀ hcut (jet r F) r (hs r) hK hc
 
 end NormalConvergenceSupplier
 
@@ -687,6 +697,21 @@ theorem hasSum_shiftedLaurentPairedDoubleTerm
   simpa [shiftedLaurentPairedDoubleTerm, bracket] using
     hasSum_sum hr
 
+/-- Express each collected output term as the finite sum over its carried coefficient fiber. -/
+private theorem shiftedLaurentPairedOutputTerm_eq_sum
+    [NormedAddCommGroup V] [NormedSpace ℂ V]
+    [NormedAddCommGroup W] [NormedSpace ℂ W]
+    [NormedAddCommGroup T] [NormedSpace ℂ T]
+    (w h : ℕ) (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (B₂ : V →L[ℂ] W →L[ℂ] T) (nF nG p : ℤ) (τ : ℍ) :
+    shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ =
+      ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
+        shiftedLaurentTerm w (a + b)
+          (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
+            (B₂.toLinearMap₁₂) q m) p τ := by
+  simp [shiftedLaurentPairedOutputTerm, shiftedLaurentTerm,
+    shiftedLaurentPairedCoefficient, Finset.smul_sum]
+
 /-- The carried coefficient series is an actual expansion of every continuous bilinear
 coordinate of the native Rankin–Cohen bracket.  No coefficient identity is assumed. -/
 theorem hasSum_shiftedLaurentPairedOutputTerm
@@ -725,13 +750,7 @@ theorem hasSum_shiftedLaurentPairedOutputTerm
           (B₂.toLinearMap₁₂) HF.coeff_eq_zero_of_lt
           HG.coeff_eq_zero_of_lt hm]
       simp
-  rw [show shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ =
-      ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
-        shiftedLaurentTerm w (a + b)
-          (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-            (B₂.toLinearMap₁₂) q m) p τ by
-    simp [shiftedLaurentPairedOutputTerm, shiftedLaurentTerm,
-      shiftedLaurentPairedCoefficient, Finset.smul_sum]]
+  rw [shiftedLaurentPairedOutputTerm_eq_sum]
   exact HasSum.congr_fun hfiber fun m ↦
     shiftedLaurentPairedDoubleTerm_reindex a b k l n A B B₂ p m τ
 
@@ -761,13 +780,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedOutputTerm
       ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
         shiftedLaurentPairedDoubleTerm w a b k l n A B B₂
           (m, p - shiftCarry a b - m) τ := by
-    rw [show shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ =
-        ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
-          shiftedLaurentTerm w (a + b)
-            (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-              (B₂.toLinearMap₁₂) q m) p τ by
-      simp [shiftedLaurentPairedOutputTerm, shiftedLaurentTerm,
-        shiftedLaurentPairedCoefficient, Finset.smul_sum]]
+    rw [shiftedLaurentPairedOutputTerm_eq_sum]
     apply Finset.sum_congr rfl
     intro m _hm
     exact (shiftedLaurentPairedDoubleTerm_reindex
@@ -819,19 +832,18 @@ theorem mdifferentiable_shiftedLaurentTerm
   intro z hz
   simp only [shiftedLaurentTerm, Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
-/-- On the actual upper half-plane, one ordinary normalized derivative of a scalar Laurent
-term with coefficient one multiplies it by the strict-width frequency. -/
-theorem normalizedDerivOfComplex_shiftedLaurentTerm_one
-    (w h : ℕ) (a : Fin h) (m : ℤ) :
-    Derivative.normalizedDerivOfComplex (shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m) =
-      fun τ : ℍ ↦ cuspFrequency w h a m * shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m τ := by
+/-- One normalized derivative multiplies an actual vector-valued Laurent term by its frequency. -/
+private theorem normalizedDeriv_shiftedLaurentTerm
+    [NormedAddCommGroup V] [NormedSpace ℂ V]
+    (w h : ℕ) (a : Fin h) (A : ℤ → V) (m : ℤ) :
+    normalizedDeriv (shiftedLaurentTerm w a A m) =
+      fun τ : ℍ ↦ cuspFrequency w h a m • shiftedLaurentTerm w a A m τ := by
   funext τ
   let f : ℂ → ℂ := fun z ↦ Complex.exp (2 * (Real.pi : ℂ) * I * cuspFrequency w h a m * z)
-  have hcomp : (shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m ∘ ofComplex)
-      =ᶠ[𝓝 (τ : ℂ)] f := by
+  have hcomp : (shiftedLaurentTerm w a A m ∘ ofComplex)
+      =ᶠ[𝓝 (τ : ℂ)] fun z ↦ f z • A m := by
     filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
-    simp only [shiftedLaurentTerm, Function.comp_apply, ofComplex_apply_of_im_pos hz,
-      smul_eq_mul, mul_one, f]
+    simp only [shiftedLaurentTerm, Function.comp_apply, ofComplex_apply_of_im_pos hz, f]
   have hd : HasDerivAt f
       ((2 * (Real.pi : ℂ) * I * cuspFrequency w h a m) * f τ) (τ : ℂ) := by
     simpa only [f, id_eq, mul_one, one_mul, mul_comm] using
@@ -840,27 +852,9 @@ theorem normalizedDerivOfComplex_shiftedLaurentTerm_one
   have hc : (2 * (Real.pi : ℂ) * I) ≠ 0 := by
     exact mul_ne_zero (mul_ne_zero (by norm_num)
       (by exact_mod_cast Real.pi_ne_zero)) I_ne_zero
-  simp only [Derivative.normalizedDerivOfComplex,
-    (hd.congr_of_eventuallyEq hcomp).deriv, shiftedLaurentTerm, smul_eq_mul, mul_one, f]
-  simp only [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
-
-/-- Every ordinary jet of the actual scalar Laurent term with coefficient one carries the
-corresponding power of its strict-width frequency. -/
-theorem jet_shiftedLaurentTerm_one (w h : ℕ) (a : Fin h) (m : ℤ) (r : ℕ) :
-    jet r (shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m) =
-      fun τ : ℍ ↦ cuspFrequency w h a m ^ r * shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m τ := by
-  have hF := mdifferentiable_shiftedLaurentTerm w h a (fun _ ↦ (1 : ℂ)) m
-  induction r with
-  | zero => simp
-  | succ r ih =>
-      rw [jet_succ, ih]
-      change normalizedDeriv (cuspFrequency w h a m ^ r •
-        shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m) = _
-      rw [normalizedDeriv_complex,
-        Derivative.normalizedDerivOfComplex_smul _ _ hF,
-        normalizedDerivOfComplex_shiftedLaurentTerm_one]
-      funext τ
-      simp only [Pi.smul_apply, smul_eq_mul, pow_succ, mul_assoc]
+  simp only [normalizedDeriv, ((hd.smul_const (A m)).congr_of_eventuallyEq hcomp).deriv,
+    shiftedLaurentTerm, f, smul_smul]
+  rw [← mul_assoc, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
 
 /-- Every actual vector-valued Laurent term has the frequency-weighted ordinary jets used by
 normal-convergence suppliers. No completeness of its target space is needed. -/
@@ -868,17 +862,27 @@ theorem jet_shiftedLaurentTerm [NormedAddCommGroup V] [NormedSpace ℂ V]
     (w h : ℕ) (a : Fin h) (A : ℤ → V) (m : ℤ) (r : ℕ) :
     jet r (shiftedLaurentTerm w a A m) =
       fun τ : ℍ ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ := by
-  let L : ℂ →L[ℂ] V := (ContinuousLinearMap.id ℂ ℂ).smulRight (A m)
-  have hF := mdifferentiable_shiftedLaurentTerm w h a (fun _ ↦ (1 : ℂ)) m
-  have hterm : shiftedLaurentTerm w a A m =
-      fun τ ↦ L (shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m τ) := by
-    funext τ
-    simp [L, shiftedLaurentTerm]
-  rw [hterm, jet_comp_continuousLinearMap L (mdifferentiable_vector_iff.mp hF) r,
-    jet_shiftedLaurentTerm_one]
-  funext τ
-  simp [L, shiftedLaurentTerm, smul_smul]
-
+  have hF := mdifferentiable_shiftedLaurentTerm w h a A m
+  induction r with
+  | zero => simp
+  | succ r ih =>
+      rw [jet_succ, ih]
+      funext τ
+      have hτ : DifferentiableAt ℂ (shiftedLaurentTerm w a A m ∘ ofComplex) (τ : ℂ) :=
+        ((mdifferentiable_vector_iff.mp hF) τ τ.im_pos).differentiableAt
+          (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
+      have hd : normalizedDeriv (fun σ ↦ cuspFrequency w h a m ^ r •
+          shiftedLaurentTerm w a A m σ) τ =
+          cuspFrequency w h a m ^ r • normalizedDeriv (shiftedLaurentTerm w a A m) τ := by
+        calc
+          _ = (2 * (Real.pi : ℂ) * I)⁻¹ •
+              (cuspFrequency w h a m ^ r •
+                deriv (shiftedLaurentTerm w a A m ∘ ofComplex) (τ : ℂ)) :=
+            congrArg (fun v : V ↦ (2 * (Real.pi : ℂ) * I)⁻¹ • v)
+              (deriv_const_smul (cuspFrequency w h a m ^ r) hτ)
+          _ = _ := smul_comm _ _ _
+      rw [hd, congrFun (normalizedDeriv_shiftedLaurentTerm w h a A m) τ]
+      simp only [pow_succ, smul_smul]
 
 section CompleteNormalConvergenceSupplier
 
@@ -956,17 +960,10 @@ private theorem hasSum_all_jets (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Fin h)
         apply mdifferentiable_vector_iff.mpr
         exact (mdifferentiable_vector_iff.mp
           (mdifferentiable_shiftedLaurentTerm w h a A m)).const_smul _
-      let Ar : ℤ → V := fun m ↦ cuspFrequency w h a m ^ r • A m
-      have hcut' : ∀ m < n₀, Ar m = 0 := by intro m hm; simp [Ar, hcut m hm]
-      have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a Ar m τ) (jet r F τ) := by
-        intro τ
-        simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using ih τ
-      have hn (K : Set ℍ) (hne : K.Nonempty) (hc : IsCompact K) :=
-        normal_zero_shifted w hw a Ar n₀ hcut' (jet r F) hs' hne hc
       have hn' : ∀ K : Set ℍ, K.Nonempty → IsCompact K → Summable
           (fun m ↦ sSup ((fun τ ↦ ‖cuspFrequency w h a m ^ r •
-            shiftedLaurentTerm w a A m τ‖) '' K)) := by
-        simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using hn
+            shiftedLaurentTerm w a A m τ‖) '' K)) :=
+        fun K hne hc ↦ normal_jet_shifted w hw a A n₀ hcut (jet r F) r ih hne hc
       have hd := hasSum_normalizedDeriv
         (fun m τ ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ)
         (jet r F) hf ih hn' τ
