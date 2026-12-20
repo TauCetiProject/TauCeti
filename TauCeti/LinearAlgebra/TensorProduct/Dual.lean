@@ -231,6 +231,7 @@ theorem tensorEquivDualHom_tmul (n : N) (t : T) (φ : Dual B N) :
   simp [tensorEquivDualHom]
 
 /-- The isomorphism `tensorEquivDualHom` is natural in the finite projective module. -/
+@[simp]
 theorem tensorEquivDualHom_rTensor [Module.Finite B P] [Projective B P] (d : N →ₗ[B] P)
     (x : N ⊗[B] T) :
     tensorEquivDualHom B P T (d.rTensor T x) = tensorEquivDualHom B N T x ∘ₗ d.dualMap := by
@@ -239,6 +240,7 @@ theorem tensorEquivDualHom_rTensor [Module.Finite B P] [Projective B P] (d : N �
     LinearMap.dualMap_apply']
 
 /-- The isomorphism `tensorEquivDualHom` is natural in the coefficient module. -/
+@[simp]
 theorem tensorEquivDualHom_lTensor {T' : Type*} [AddCommMonoid T'] [Module B T'] (g : T →ₗ[B] T')
     (x : N ⊗[B] T) :
     tensorEquivDualHom B N T' (g.lTensor N x) = g ∘ₗ tensorEquivDualHom B N T x := by

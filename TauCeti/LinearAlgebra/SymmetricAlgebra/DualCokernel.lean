@@ -83,7 +83,7 @@ theorem symmetricAlgebraDualCokernelPointsEquiv_comp {T' : Type*} [CommRing T'] 
     (symmetricAlgebraDualCokernelPointsEquiv T' d (g.comp f) : N ⊗[B] T') =
       g.toLinearMap.lTensor N (symmetricAlgebraDualCokernelPointsEquiv T d f) := by
   refine (tensorEquivDualHom B N T').injective (LinearMap.ext fun φ ↦ ?_)
-  simp [tensorEquivDualHom_lTensor]
+  simp
 
 end Algebra
 
