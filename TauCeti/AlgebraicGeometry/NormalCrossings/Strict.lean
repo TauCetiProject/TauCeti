@@ -713,14 +713,6 @@ theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι 
       (support_stratum_sigmaSNCData_subset_range X C hp₀)
     exact Or.inr ⟨p₀.1, J', hJ', hcard, hcomap, inferInstanceAs (IsIso g)⟩
 
-/-- Reindex a finite coproduct in the universe of its schemes, preserving the injections. -/
-theorem exists_fintype_sigma_reindex {ι : Type*} [Finite ι] (X : ι → Scheme.{u}) :
-    ∃ (κ : Type u) (_ : Fintype κ) (e : κ ≃ ι) (iso : ∐ (X ∘ e) ≅ ∐ X),
-      ∀ j, Sigma.ι (X ∘ e) j ≫ iso.hom = Sigma.ι X (e j) := by
-  let e := equivShrink.{u} ι
-  have : Finite (Shrink.{u} ι) := Finite.of_equiv ι e
-  exact ⟨_, Fintype.ofFinite _, e.symm, Sigma.reindex e.symm X, Sigma.ι_reindex_hom _ _⟩
-
 private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
     (sigmaSNCData X C).IsTransverse := by
@@ -757,7 +749,7 @@ theorem isStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι → Schem
     {D : (∐ X).IdealSheafData}
     (hD : ∀ i, (D.comap (Sigma.ι X i)).IsStrictNormalCrossings) :
     D.IsStrictNormalCrossings := by
-  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_reindex X
+  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_iso_reindex X
   let X' := X ∘ e
   let D' := D.comap iso.hom
   have hD' : ∀ j, (D'.comap (Sigma.ι X' j)).IsStrictNormalCrossings := fun j ↦ by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.RelativeCodimension
@@ -58,6 +59,11 @@ absolute `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings` over a regu
 agrees with it on regular schemes locally of finite type over a perfect field.
 
 ## Main declarations
+
+* Over a regular base, both relative strict normal crossings divisors and relative normal
+  crossings divisors are effective Cartier divisors. See
+  `IsRelativeStrictNormalCrossings.isEffectiveCartier` and
+  `IsRelativeNormalCrossings.isEffectiveCartier`.
 
 * `AlgebraicGeometry.AffineSpace.coordHyperplaneSNCData`: the family of hyperplanes indexed by
   a finite set of coordinates.
@@ -464,7 +470,7 @@ theorem isRelativeStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι �
     {f : (∐ X) ⟶ S} {D : (∐ X).IdealSheafData}
     (hD : ∀ i, (D.comap (Sigma.ι X i)).IsRelativeStrictNormalCrossings (Sigma.ι X i ≫ f)) :
     D.IsRelativeStrictNormalCrossings f := by
-  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_reindex X
+  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_iso_reindex X
   let X' := X ∘ e
   have hD' : ∀ j, ((D.comap iso.hom).comap (Sigma.ι X' j)).IsRelativeStrictNormalCrossings
       (Sigma.ι X' j ≫ iso.hom ≫ f) := fun j ↦ by

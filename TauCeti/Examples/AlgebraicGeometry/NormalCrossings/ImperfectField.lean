@@ -84,7 +84,7 @@ theorem isStrictNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) {a : k}
         ringKrullDim_eq_zero_of_isField (hsub_field y), zero_add]
 
 /-- In characteristic `p`, `d(X^p - a) = 0` in `Ω¹_{k[X]/k}`. -/
-theorem kaehlerDifferential_powSubC_eq_zero {p : ℕ} [CharP k p] (a : k) :
+theorem D_X_pow_sub_C_eq_zero {p : ℕ} [CharP k p] (a : k) :
     KaehlerDifferential.D k (Polynomial k) (Polynomial.X ^ p - Polynomial.C a) = 0 := by
   rw [map_sub, Derivation.leibniz_pow, ← Polynomial.algebraMap_eq, Derivation.map_algebraMap,
     sub_zero, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
@@ -161,7 +161,8 @@ theorem isRelativeStrictNormalCrossings_origin :
         Polynomial.coeff_X] }
 
 /-- `k = 𝔽_p(X)` separates strict normal crossings (`V(Y^p - X)`) from relative ones (`V(Y)`). -/
-theorem imperfectField_ratFunc_check (p : ℕ) [Fact p.Prime] :
+theorem isStrictNormalCrossings_and_not_isRelativeNormalCrossings_powSubC_ratFunc
+    (p : ℕ) [Fact p.Prime] :
     (powSubCDivisor p (RatFunc.X : RatFunc (ZMod p))).IsStrictNormalCrossings ∧
     ¬ (powSubCDivisor p (RatFunc.X : RatFunc (ZMod p))).IsRelativeNormalCrossings
         (affineLineToSpec (RatFunc (ZMod p))) ∧

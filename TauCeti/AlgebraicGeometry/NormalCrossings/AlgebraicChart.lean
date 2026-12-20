@@ -43,15 +43,12 @@ type, hence formally smooth, over a perfect field.
 The ideal of `D`, not merely its support, is the product of the boundary coordinates in the chart.
 
 Without any assumption on the residue field or on `k`, every relative strict normal crossings
-divisor admits such Zariski-local charts (`IsRelativeStrictNormalCrossings.exists_algebraicChart`),
-is reduced (`IsRelativeStrictNormalCrossings.isReduced`), and is effective Cartier
-(`IsRelativeStrictNormalCrossings.isEffectiveCartier`). Allowing self-crossings, a divisor with
+divisor admits such Zariski-local charts (`IsRelativeStrictNormalCrossings.exists_algebraicChart`).
+Allowing self-crossings, a divisor with
 quasi-compact support on a smooth `k`-scheme is a relative normal crossings divisor if and only if
 every point lies in the image of an étale morphism from `Spec R` pulling it back to the boundary
 of an algebraic normal crossings chart
-(`isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart`). In particular, every relative
-normal crossings divisor over a field is reduced (`IsRelativeNormalCrossings.isReduced`) and
-effective Cartier (`IsRelativeNormalCrossings.isEffectiveCartier`).
+(`isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart`).
 
 ## References
 
