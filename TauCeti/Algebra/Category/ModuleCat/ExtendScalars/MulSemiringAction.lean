@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.Algebra.TensorProduct.Galois

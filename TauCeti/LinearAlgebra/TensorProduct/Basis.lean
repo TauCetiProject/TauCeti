@@ -52,6 +52,8 @@ consists of pure tensors.
   of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
   basis agrees with first mapping the tensor and then taking its coordinate.
+* `Module.Basis.baseChange_repr_smul`: an action on the coefficient algebra acts coordinatewise
+  in every base-changed basis.
 * `Module.Basis.eq_baseChange_repr_tmul_of_subsingleton`: over a basis with at most one index,
   every element of a scalar extension is the pure tensor of its unique coordinate with the
   corresponding basis vector.
@@ -367,6 +369,21 @@ theorem baseChange_repr_symm_single (b : Basis ι R M) (i : ι) (s : S) :
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul s m => simp
+
+/-- Acting on the coefficient of a tensor acts coordinatewise in a base-changed basis. -/
+theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMulCommClass R G S]
+    (b : Basis ι R M) (g : G) (x : S ⊗[R] M) (i : ι) :
+    (b.baseChange S).repr (g • x) i = g • (b.baseChange S).repr x i := by
+  let _ : SMulCommClass G R S := SMulCommClass.symm _ _ _
+  let φ := DistribSMul.toLinearMap R S g
+  have hact : g • x = TensorProduct.map φ LinearMap.id x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [smul_add, map_add, hx, hy]
+    | tmul s m =>
+      rw [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply]
+      rfl
+  rw [hact]
+  exact (b.map_baseChange_repr φ x i).symm
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor
 of its unique coordinate with the corresponding basis vector.  This isolates the tensor

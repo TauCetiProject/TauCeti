@@ -187,8 +187,14 @@ private def cokerDescendMap :
     (D.descend h).carrier →ₗ[(σ : K →+* K).eqLocus (RingHom.id K)] (D.cokerRep h).invariants :=
   (D.frobeniusSubOneIntertwiner h).range.mkQ.invariantsMap.comp (D.descendInvariants h).toLinearMap
 
+private theorem cokerDescendMap_apply (v : (D.descend h).carrier) :
+    D.cokerDescendMap h v =
+      (D.frobeniusSubOneIntertwiner h).range.mkQ.invariantsMap (D.descendInvariants h v) :=
+  rfl
+
 private theorem cokerDescendMap_val (v : (D.descend h).carrier) :
     (D.cokerDescendMap h v).val = Submodule.Quotient.mk v.val := by
+  rw [cokerDescendMap_apply]
   let Q := (D.frobeniusSubOneIntertwiner h).range.mkQ
   refine (Q.coe_invariantsMap_apply (D.descendInvariants h v)).trans ?_
   simp only [Q, Subrepresentation.coe_mkQ]
@@ -235,8 +241,7 @@ private theorem surjective_cokerDescendMap : Function.Surjective (D.cokerDescend
   refine ⟨(D.descendInvariants h).symm x, Subtype.ext ?_⟩
   have he := congrArg Subtype.val hx
   rw [Rep.invariantsFunctor_map_hom_apply_coe] at he
-  unfold cokerDescendMap
-  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rw [cokerDescendMap_apply, LinearEquiv.apply_symm_apply]
   exact (F.range.mkQ.coe_invariantsMap_apply x).trans he
 
 /-- When `#G` is invertible in `K^{σ = 1}`, the cokernel of `frobeniusSubOne` on the descended
@@ -277,6 +282,8 @@ theorem descend_frobeniusSubOne_surjective {γ : G ≃* G} (D : GaloisDescentDat
   have he : (D.descend h).frobeniusSubOne y = (Fintype.card G : C) • v := by
     apply Subtype.ext
     rw [descend_frobeniusSubOne_val, Nat.cast_smul_eq_nsmul]
+    -- The norm lands in the invariant subtype of the restricted carrier. Its underlying
+    -- vector lies in the original carrier, where the difference operator is evaluated.
     change M.frobeniusSubOne (D.representation.normInvariants xK).val =
       Fintype.card G • (v.val : M.carrier)
     erw [hy, frobeniusSubOne_apply]

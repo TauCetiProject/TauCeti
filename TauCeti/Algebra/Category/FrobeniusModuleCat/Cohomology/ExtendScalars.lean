@@ -111,12 +111,12 @@ def kerEquivOfRingEquiv :
      E.map_ker_of_intertwine E _ _ fun x ↦
        (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M x).symm)
 
-@[simp] theorem kerEquivOfRingEquiv_apply (x : LinearMap.ker M.frobeniusSubOne) :
+@[simp] theorem kerEquivOfRingEquiv_apply_val (x : LinearMap.ker M.frobeniusSubOne) :
     (kerEquivOfRingEquiv e h M x).val =
       ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier x.val := by
   rw [kerEquivOfRingEquiv, LinearEquiv.ofSubmodules_apply, extendScalarsFixedRingEquiv_apply]
 
-@[simp] theorem kerEquivOfRingEquiv_symm_apply
+@[simp] theorem kerEquivOfRingEquiv_symm_apply_val
     (x : LinearMap.ker ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne) :
     ((kerEquivOfRingEquiv e h M).symm x).val =
       (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).symm x.val := by
@@ -140,6 +140,7 @@ def cokerEquivOfRingEquiv :
       Submodule.Quotient.mk (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier x) := by
   rw [cokerEquivOfRingEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
     LinearEquiv.coe_toLinearMap, extendScalarsFixedRingEquiv_apply]
+  -- Both quotient classes use the same submodule of the fixed-ring carrier.
   rfl
 
 @[simp] theorem cokerEquivOfRingEquiv_symm_mk
@@ -150,13 +151,6 @@ def cokerEquivOfRingEquiv :
   rw [cokerEquivOfRingEquiv, Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply,
     Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, extendScalarsFixedRingEquiv_symm_apply]
 
-/-- The semilinear identification intertwines the two difference operators. -/
-theorem extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne :
-    ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier ∘ M.frobeniusSubOne =
-      ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ∘
-        ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier :=
-  funext (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M)
-
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects injectivity of
 `frobeniusSubOne`. -/
 theorem frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv :
@@ -166,7 +160,7 @@ theorem frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv :
     (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier)
     ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne).symm.trans ?_
   refine (iff_of_eq (congrArg Function.Injective
-    (extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne e h M).symm)).trans ?_
+    (funext (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M)).symm)).trans ?_
   exact EquivLike.comp_injective _ _
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects surjectivity of
@@ -178,7 +172,7 @@ theorem frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv :
     (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier)
     ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne).symm.trans ?_
   refine (iff_of_eq (congrArg Function.Surjective
-    (extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne e h M).symm)).trans ?_
+    (funext (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M)).symm)).trans ?_
   exact EquivLike.comp_surjective _ _
 
 end RingEquiv

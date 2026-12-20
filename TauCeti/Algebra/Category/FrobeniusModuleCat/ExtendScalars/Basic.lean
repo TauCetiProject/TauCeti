@@ -92,33 +92,6 @@ Its Frobenius is `s ⊗ m ↦ σ' s ⊗ F m`
       (ModuleCat.extendScalarsComp σ f).app M.carrier ≪≫
         (ModuleCat.extendScalars f).mapIso M.linearization
 
-/-- The Frobenius of the base change sends `1 ⊗ m` to `1 ⊗ F m`. -/
-private theorem extendScalarsObj_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
-    (extendScalarsObj f h M).frobenius ((1 : S') ⊗ₜ[S,f] m) = (1 : S') ⊗ₜ[S,f] M.frobenius m := by
-  -- The linearization sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ m`, to `1 ⊗ (1 ⊗ m)` and finally to `1 ⊗ F m`.
-  -- These pure tensors use the module `S'` over itself rather than its restriction of scalars, so
-  -- `rw` with the elementwise lemmas fails on a goal that is not type-correct at reducible
-  -- transparency; the steps are chained with `Eq.trans`.
-  have h1 := ModuleCat.extendScalarsComp'_inv_app_one_tmul f σ' (f.comp σ) h M.carrier m
-  have h2 := ModuleCat.extendScalarsComp_hom_app_one_tmul σ f M.carrier m
-  refine (frobenius_apply (extendScalarsObj f h M) _).trans ?_
-  refine Eq.trans (congrArg ((ModuleCat.extendScalars f).map M.linearization.hom)
-    ((congrArg ((ModuleCat.extendScalarsComp σ f).hom.app M.carrier) h1).trans h2)) ?_
-  exact (ModuleCat.ExtendScalars.map_tmul f M.linearization.hom 1 _).trans
-    (congrArg _ (frobenius_apply M m).symm)
-
-/-- The Frobenius of the base change sends `s ⊗ m` to `σ' s ⊗ F m`. -/
-private theorem extendScalarsObj_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S')
-    (m : M.carrier) :
-    (extendScalarsObj f h M).frobenius (s ⊗ₜ[S,f] m) = σ' s ⊗ₜ[S,f] M.frobenius m := by
-  -- `s ⊗ m = s • (1 ⊗ m)`, and the Frobenius is `σ'`-semilinear. The pure tensors here use the
-  -- module `S'` over itself rather than its restriction of scalars along `f`, so the goal is not
-  -- type-correct at reducible transparency and the steps are chained with `Eq.trans`, not `rw`.
-  refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul f s m).symm).trans ?_
-  refine (map_smulₛₗ _ _ _).trans ?_
-  refine (congrArg _ (extendScalarsObj_frobenius_one_tmul f h M m)).trans ?_
-  exact ModuleCat.ExtendScalars.smul_one_tmul f _ _
-
 /-- **Base change of linearized Frobenius modules** along a ring morphism `f : S →+* S'` with
 `f ∘ σ = σ' ∘ f`: the extension of scalars `S' ⊗_{S,f} M`, with Frobenius `s ⊗ m ↦ σ' s ⊗ F m`. -/
 @[expose] noncomputable def extendScalars : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat σ' where
@@ -155,14 +128,30 @@ theorem extendScalars_map_hom_f {M N : FrobeniusModuleCat σ} (φ : M ⟶ N) :
 /-- The Frobenius of the base change sends `1 ⊗ m` to `1 ⊗ F m`. -/
 theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
     ((extendScalars f h).obj M).frobenius ((1 : S') ⊗ₜ[S,f] m) =
-      (1 : S') ⊗ₜ[S,f] M.frobenius m :=
-  extendScalarsObj_frobenius_one_tmul f h M m
+      (1 : S') ⊗ₜ[S,f] M.frobenius m := by
+  -- The linearization sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ m`, to `1 ⊗ (1 ⊗ m)` and finally to `1 ⊗ F m`.
+  -- These pure tensors use the module `S'` over itself rather than its restriction of scalars, so
+  -- `rw` with the elementwise lemmas fails on a goal that is not type-correct at reducible
+  -- transparency; the steps are chained with `Eq.trans`.
+  have h1 := ModuleCat.extendScalarsComp'_inv_app_one_tmul f σ' (f.comp σ) h M.carrier m
+  have h2 := ModuleCat.extendScalarsComp_hom_app_one_tmul σ f M.carrier m
+  refine (frobenius_apply (extendScalarsObj f h M) _).trans ?_
+  refine Eq.trans (congrArg ((ModuleCat.extendScalars f).map M.linearization.hom)
+    ((congrArg ((ModuleCat.extendScalarsComp σ f).hom.app M.carrier) h1).trans h2)) ?_
+  exact (ModuleCat.ExtendScalars.map_tmul f M.linearization.hom 1 _).trans
+    (congrArg _ (frobenius_apply M m).symm)
 
 /-- The Frobenius of the base change sends `s ⊗ m` to `σ' s ⊗ F m`. -/
 @[simp]
 theorem extendScalars_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S') (m : M.carrier) :
-    ((extendScalars f h).obj M).frobenius (s ⊗ₜ[S,f] m) = σ' s ⊗ₜ[S,f] M.frobenius m :=
-  extendScalarsObj_frobenius_tmul f h M s m
+    ((extendScalars f h).obj M).frobenius (s ⊗ₜ[S,f] m) = σ' s ⊗ₜ[S,f] M.frobenius m := by
+  -- `s ⊗ m = s • (1 ⊗ m)`, and the Frobenius is `σ'`-semilinear. The pure tensors here use the
+  -- module `S'` over itself rather than its restriction of scalars along `f`, so the goal is not
+  -- type-correct at reducible transparency and the steps are chained with `Eq.trans`, not `rw`.
+  refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul f s m).symm).trans ?_
+  refine (map_smulₛₗ _ _ _).trans ?_
+  refine (congrArg _ (extendScalars_frobenius_one_tmul f h M m)).trans ?_
+  exact ModuleCat.ExtendScalars.smul_one_tmul f _ _
 
 /-- A module map out of a base change commutes with the Frobenii as soon as it does on the
 elements `1 ⊗ m`, which span the base change. -/
@@ -173,7 +162,7 @@ theorem map_extendScalars_frobenius {M : FrobeniusModuleCat σ} {N : FrobeniusMo
     (x : ((extendScalars f h).obj M).carrier) :
     e (((extendScalars f h).obj M).frobenius x) = N.frobenius (e x) := by
   -- `s ⊗ m = s • (1 ⊗ m)`, and both sides are `σ'`-semilinear. As in
-  -- `extendScalarsObj_frobenius_tmul`, the goal is not type-correct at reducible transparency, so
+  -- `extendScalars_frobenius_tmul`, the goal is not type-correct at reducible transparency, so
   -- the steps are chained with `Eq.trans` rather than `rw`.
   have key (s : S') (m : M.carrier) :
       e (((extendScalars f h).obj M).frobenius (s ⊗ₜ[S,f] m)) =

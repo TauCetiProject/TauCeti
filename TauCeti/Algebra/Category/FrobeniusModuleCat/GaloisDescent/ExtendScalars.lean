@@ -40,7 +40,7 @@ open _root_.ModuleCat (extendScalarsRep extendScalarsRep_tmul
 
 /-- The coefficient action of a monoid intertwined by Frobenius also intertwines the
 scalar-extended Frobenius. -/
-theorem extendScalarsRep_commute_frobenius
+theorem extendScalarsRep_frobenius
     (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
     (γ : G → G) (hτ : ∀ (g : G) (a : L), γ g • τ a = τ (g • a)) (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj M.carrier) :
@@ -81,7 +81,7 @@ def ofExtendScalars (hτ : ∀ (g : G) (a : L), γ g • τ a = τ (g • a)) :
     GaloisDescentData G K γ ((extendScalars (algebraMap K L) h).obj M) where
   representation := extendScalarsRep (L := L) G M.carrier
   map_smul := extendScalarsRep_map_smul G M.carrier
-  representation_frobenius := extendScalarsRep_commute_frobenius h M G γ hτ
+  representation_frobenius := extendScalarsRep_frobenius h M G γ hτ
 
 /-- The descent action agrees on every vector with the coefficient action. -/
 theorem ofExtendScalars_representation (hτ : ∀ (g : G) (a : L), γ g • τ a = τ (g • a))
@@ -106,6 +106,7 @@ theorem ofExtendScalars_isEquivariant (hτ : ∀ (g : G) (a : L), γ g • τ a 
   induction v using TensorProduct.inductionOn with
   | add x y hx hy =>
     erw [map_add, map_add, hx, hy, map_add, map_add]
+    -- Restricting scalars preserves the underlying addition.
     rfl
   | tmul a m =>
     -- Unfold the restricted carrier to identify its pure tensors.

@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.RepresentationTheory.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -99,19 +98,6 @@ variable {k L A : Type*} [CommRing k] [CommRing L] [Algebra k L] [AddCommGroup A
 
 local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
 
-/-- Acting on the coefficient of a tensor acts coordinatewise in every base-changed basis. -/
-theorem baseChange_repr_smul {ι : Type*} (b : Module.Basis ι k A) (g : G) (x : L ⊗[k] A)
-    (i : ι) : (b.baseChange L).repr (g • x) i = g • (b.baseChange L).repr x i := by
-  have hact : g • x =
-      TensorProduct.map (Representation.ofDistribMulAction k G L g) LinearMap.id x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [smul_add, map_add, hx, hy]
-    | tmul a m =>
-      rw [TensorProduct.smul_tmul', TensorProduct.map_tmul,
-        Representation.ofDistribMulAction_apply_apply, LinearMap.id_apply]
-  rw [hact]
-  exact (b.map_baseChange_repr (Representation.ofDistribMulAction k G L g) x i).symm
-
 /-- For a free module, invariant tensors descend when invariant scalars do. -/
 theorem tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (G : Type*) [Group G]
     [MulSemiringAction G L] [SMulCommClass G k L] [Algebra.IsInvariant k L G]
@@ -123,7 +109,7 @@ theorem tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (G : Type*) [Gr
   · intro hx
     refine b.exists_one_tmul_eq_of_baseChange_repr_mem_range x fun i ↦
       Algebra.IsInvariant.isInvariant (A := k) (G := G) _ fun g ↦ ?_
-    rw [← baseChange_repr_smul, hx g]
+    rw [← b.baseChange_repr_smul, hx g]
   · rintro ⟨a, rfl⟩ g
     rw [TensorProduct.smul_tmul', smul_one]
 
