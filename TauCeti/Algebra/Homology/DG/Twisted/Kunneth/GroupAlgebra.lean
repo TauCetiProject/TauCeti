@@ -147,25 +147,6 @@ theorem twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv (ind : P →
     refine Finset.sum_congr rfl fun y _ ↦ ?_
     simp only [Units.smul_def, map_zsmul, map_mul, smul_mul_assoc, mul_smul_comm, mul_assoc]
 
-/-- Under `piTensorEquiv`, the augmentation at `(q, q')` is the product of the augmentations at `q`
-and at `q'`. -/
-private theorem augmentation_piTensorEquiv (q : P) (q' : Q)
-    (z : (P → MonoidAlgebra R G) ⊗[R] (Q → MonoidAlgebra R H)) :
-    augmentation R (G × H) (piTensorEquiv R G H P Q z (q, q')) =
-      augmentation R G (TensorProduct.rid R _
-        ((augmentationLinearMap R H ∘ₗ LinearMap.proj q').lTensor _ z) q) := by
-  suffices h : augmentationLinearMap R (G × H) ∘ₗ LinearMap.proj (q, q') ∘ₗ
-      (piTensorEquiv R G H P Q).toLinearMap =
-      augmentationLinearMap R G ∘ₗ LinearMap.proj q ∘ₗ (TensorProduct.rid R _).toLinearMap ∘ₗ
-        (augmentationLinearMap R H ∘ₗ LinearMap.proj q').lTensor _ by
-    simpa using LinearMap.congr_fun h z
-  refine TensorProduct.ext' fun v w ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_proj,
-    Function.eval, piTensorEquiv_tmul, augmentation_tensorEquiv_tmul,
-    augmentationLinearMap_apply, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, Pi.smul_apply,
-    augmentation_smul]
-  exact mul_comm _ _
-
 /-- **Acyclicity away from the minimum passes to the Koszul tensor product.** Let `a` be a matrix
 over `R[G]` on a finite set `P` graded by `ind`, with entries only from a generator to one of index
 one less, whose twisted complex is acyclic away from `q`: every cycle whose coefficient at `q` has
@@ -198,8 +179,8 @@ theorem exists_twistedDifferential_monoidAlgebraTensorMatrix_eq {ind : P → ℤ
     { incl := LinearMap.toSpanSingleton R _ (Pi.single q' 1)
       proj := augmentationLinearMap R H ∘ₗ LinearMap.proj q'
       homotopy := h
-      dM_comp_incl := LinearMap.ext_ring <| funext fun y ↦ by
-        simpa [Db, Pi.single_apply] using hgr' q' y fun h ↦ by have := hq' y; omega
+      dM_comp_incl := LinearMap.ext_ring <| by
+        simpa [Db] using twistedDifferential_trivialGrading_single_one_of_forall_le hgr' hq'
       proj_comp_dM := LinearMap.ext fun w ↦ by simp [Db, hm']
       proj_comp_incl := LinearMap.ext_ring (by simp)
       dM_comp_homotopy_add_homotopy_comp_dM := LinearMap.ext fun w ↦ by simpa [hε] using hh w }
@@ -228,7 +209,7 @@ theorem exists_twistedDifferential_monoidAlgebraTensorMatrix_eq {ind : P → ℤ
   obtain ⟨w, hw⟩ := ha (TensorProduct.rid R _ (c'.proj (e.symm v)))
     (by rw [← hrid, ← c'.proj_dM_apply, hx, map_zero, map_zero])
     (by
-      rw [← hvq, ← LinearEquiv.apply_symm_apply e v, augmentation_piTensorEquiv,
+      rw [← hvq, ← LinearEquiv.apply_symm_apply e v, augmentation_piTensorEquiv_apply,
         LinearEquiv.apply_symm_apply]
       simp only [c', c, LinearContraction.lTensor_proj])
   obtain ⟨z', hz'⟩ := c'.exists_dM_eq_of_proj_eq_dN hx (y := (TensorProduct.rid R _).symm w)

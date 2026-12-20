@@ -57,7 +57,9 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
   `(D f) y = dM (f y) + Σ_x op (m x y) • f x`.
 * `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in `A` itself and zero
   differential, `(D v) y = Σ_x v x * m x y`; `TauCeti.twistedDifferential_trivialGrading_sq_zero`:
-  then `D ∘ D = 0` when `m` squares to zero.
+  then `D ∘ D = 0` when `m` squares to zero;
+  `TauCeti.twistedDifferential_trivialGrading_single_one_of_forall_le`: a generator of minimal
+  index is a cycle when `m` has entries only from a generator to one of index one less.
 * `TauCeti.koszulTwist_twistedTotalGrading_trivialGrading_apply`: for coefficients concentrated in
   degree `0`, the Koszul twist of the total grading is the sign `(-1) ^ ind x` on the
   `x`-component.
@@ -385,6 +387,18 @@ theorem twistedDifferential_trivialGrading_sq_zero {m : P → P → A}
   simp only [twistedDifferential_trivialGrading_zero_apply, Finset.sum_mul, Pi.zero_apply]
   rw [Finset.sum_comm]
   simp only [mul_assoc, ← Finset.mul_sum, hsq, mul_zero, Finset.sum_const_zero]
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the generator
+`q` of minimal index is a cycle of the twisted differential of a matrix with entries only from a
+generator to one of index one less. -/
+theorem twistedDifferential_trivialGrading_single_one_of_forall_le [DecidableEq P]
+    {m : P → P → A} (hm : ∀ x y, ind y + 1 ≠ ind x → m x y = 0) {q : P}
+    (hq : ∀ x, ind q ≤ ind x) :
+    twistedDifferential m (trivialGrading R A) 0 (Pi.single q 1) = 0 := by
+  funext y
+  simp only [twistedDifferential_trivialGrading_zero_apply, Pi.single_apply, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.zero_apply]
+  exact hm q y fun h ↦ by have := hq y; omega
 
 /-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
 differential of a matrix with entries only from a generator to one of index one less raises the

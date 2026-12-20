@@ -107,14 +107,6 @@ private theorem indexProj_eq_zero_of_lt {q : P} (hq : ∀ x, ind q ≤ ind x) {k
 
 variable [DecidableEq P]
 
-private theorem twistedDifferential_single_one (hgr : ∀ x y, ind y + 1 ≠ ind x → a x y = 0) {q : P}
-    (hq : ∀ x, ind q ≤ ind x) :
-    twistedDifferential a (trivialGrading R A) 0 (Pi.single q 1) = 0 := by
-  funext y
-  simp only [twistedDifferential_trivialGrading_zero_apply, Pi.single_apply, ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.zero_apply]
-  exact hgr q y fun h ↦ by have := hq y; omega
-
 /-- `h` raises the index by one, and satisfies `D h + h D = id - ε(· q) e_q` on the families of
 every index below `n`. -/
 private def IsPartialHomotopy (ε : A →ₐ[R] R) (ind : P → ℤ) (a : P → P → A) (q : P)
@@ -155,7 +147,8 @@ private theorem IsPartialHomotopy.exists_twistedDifferential_eq {ε : A →ₐ[R
     ← twistedDifferential_indexProj hgr, hεD] at hhD
   simp only [map_zero, add_zero, zero_smul, sub_zero] at hhD
   refine hres _ ?_ ?_
-  · rw [map_sub, map_sub, hhD, map_smul, twistedDifferential_single_one hgr hq]
+  · rw [map_sub, map_sub, hhD, map_smul,
+      twistedDifferential_trivialGrading_single_one_of_forall_le hgr hq]
     simp [D]
   · rw [Pi.sub_apply, Pi.sub_apply, twistedDifferential_indexProj hgr,
       hh.apply_indexProj_apply_eq_zero hq]

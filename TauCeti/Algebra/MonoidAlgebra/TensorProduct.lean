@@ -29,7 +29,9 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
   `k[G] ⊗ W ≃ₗ G →₀ W`.
 * `MonoidAlgebra.piTensorEquiv`: the equivalence
   `(P → R[M]) ⊗[R] (Q → R[N]) ≃ₗ[R] (P × Q → R[M × N])` built from `MonoidAlgebra.tensorEquiv`,
-  sending `v ⊗ w` to `(x, y) ↦ v x ⊗ w y` (`MonoidAlgebra.piTensorEquiv_tmul`).
+  sending `v ⊗ w` to `(x, y) ↦ v x ⊗ w y` (`MonoidAlgebra.piTensorEquiv_tmul`); the
+  augmentation of its `(q, q')`-component is computed by
+  `MonoidAlgebra.augmentation_piTensorEquiv_apply`.
 * `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv`: the base change of the quotient by a monomial
   ideal is the quotient by the same monomial ideal over the new coefficients.
 
@@ -170,6 +172,26 @@ theorem piTensorEquiv_tmul (v : P → MonoidAlgebra R M) (w : Q → MonoidAlgebr
     piTensorEquiv R M N P Q (v ⊗ₜ w) x = tensorEquiv R (v x.1 ⊗ₜ w x.2) := by
   obtain ⟨x, y⟩ := x
   simp [piTensorEquiv, Function.uncurry, TensorProduct.piRightHom_tmul]
+
+/-- Under `piTensorEquiv`, the augmentation of the `(q, q')`-component is the augmentation of the
+`q`-component after the augmentation of the `q'`-component of the second factor: on `v ⊗ w` both
+are the product of the augmentations of `v q` and `w q'`. -/
+theorem augmentation_piTensorEquiv_apply [Monoid M] [Monoid N] (q : P) (q' : Q)
+    (z : (P → MonoidAlgebra R M) ⊗[R] (Q → MonoidAlgebra R N)) :
+    augmentation R (M × N) (piTensorEquiv R M N P Q z (q, q')) =
+      augmentation R M (TensorProduct.rid R _
+        ((augmentationLinearMap R N ∘ₗ LinearMap.proj q').lTensor _ z) q) := by
+  suffices h : augmentationLinearMap R (M × N) ∘ₗ LinearMap.proj (q, q') ∘ₗ
+      (piTensorEquiv R M N P Q).toLinearMap =
+      augmentationLinearMap R M ∘ₗ LinearMap.proj q ∘ₗ (TensorProduct.rid R _).toLinearMap ∘ₗ
+        (augmentationLinearMap R N ∘ₗ LinearMap.proj q').lTensor _ by
+    simpa using LinearMap.congr_fun h z
+  refine TensorProduct.ext' fun v w ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_proj,
+    Function.eval, piTensorEquiv_tmul, augmentation_tensorEquiv_tmul,
+    augmentationLinearMap_apply, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, Pi.smul_apply,
+    augmentation_smul]
+  exact mul_comm _ _
 
 end Pi
 
