@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -102,10 +103,8 @@ theorem memLp_and_toReal_eLpNorm_le_of_ae_eq_sum {β : Type*} [Fintype β] {f : 
     (hg : ∀ i, MemLp (g i) p μ ∧ (eLpNorm (g i) p μ).toReal ≤ b i * e) :
     MemLp f p μ ∧ (eLpNorm f p μ).toReal ≤ (∑ i, b i) * e := by
   refine ⟨(memLp_finsetSum' _ fun i _ ↦ (hg i).1).ae_eq hfg.symm, ?_⟩
-  rw [eLpNorm_congr_ae hfg]
-  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i _ ↦ (hg i).1.eLpNorm_ne_top)
-    (eLpNorm_sum_le Fact.out)).trans ?_
-  rw [ENNReal.toReal_sum fun i _ ↦ (hg i).1.eLpNorm_ne_top, Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ ↦ (hg i).2
+  rw [eLpNorm_congr_ae hfg, Finset.sum_mul]
+  exact (lpNorm_sum_le (fun i _ ↦ (hg i).1) Fact.out).trans
+    (Finset.sum_le_sum fun i _ ↦ (hg i).2)
 
 end TauCeti
