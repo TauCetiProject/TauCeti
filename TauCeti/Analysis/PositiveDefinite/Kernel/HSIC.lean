@@ -72,6 +72,7 @@ theorem hsic_def (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l) (ρ : Mea
   (rfl)
 
 /-- HSIC is nonnegative. -/
+@[simp]
 theorem hsic_nonneg (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l) (ρ : Measure (X × Y)) :
     0 ≤ hk.hsic hl ρ := by
   rw [hsic_def]
