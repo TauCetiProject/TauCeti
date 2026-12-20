@@ -218,6 +218,7 @@ theorem map_sub_one_le_map_zpow_sub_one (v : AddValuation K Γ₀) {q : K} (hq :
       _ = v (q ^ (-(n : ℤ)) - 1) := by rw [zpow_neg, zpow_natCast, inv_one]
 
 /-- Over a division ring, `v (x ^ n) = n • v x` for every integer `n`. -/
+@[simp]
 theorem map_zpow {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ] (v : AddValuation K Γ)
     (x : K) (n : ℤ) : v (x ^ n) = n • v x := by
   obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg

@@ -103,10 +103,17 @@ noncomputable def torusMutationEval (w : L →+ ℤ) (u : Sˣ) : R[L] →ₐ[R] 
 
 omit [IsScalarTower R R[L] S] in
 /-- The twisted evaluation multiplies the monomial `r z^a` by `u^(w a)`. -/
+@[simp]
 theorem torusMutationEval_single (w : L →+ ℤ) (u : Sˣ) (a : L) (r : R) :
     torusMutationEval (R := R) w u (single a r) =
       r • (algebraMap R[L] S (single a 1) * (↑(u ^ w a) : S)) := by
   simp [torusMutationEval]
+
+/-- The twisted evaluation multiplies the monomial `r z^a` by `u^(w a)`, with `r z^a` read in `S`
+through `R[L]`. -/
+theorem torusMutationEval_single_eq_algebraMap_mul (w : L →+ ℤ) (u : Sˣ) (a : L) (r : R) :
+    torusMutationEval (R := R) w u (single a r) = algebraMap R[L] S (single a r) * ↑(u ^ w a) := by
+  simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R R[L] S, ← mul_assoc, ← map_mul]
 
 omit [IsScalarTower R R[L] S] in
 private theorem torusMutationEval_factor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :

@@ -18,7 +18,7 @@ An additive weight on the exponents gives a valuation by taking the least weight
 supported exponent. Its value at zero is `⊤`. Over a domain this valuation extends to
 the fraction field, where the value of a nonzero fraction is the difference of the
 least weights of its numerator and denominator. If a ring homomorphism multiplies each monomial
-`z^a` by `H ^ k a`, where `H` has value `γ`, then the value of the image of `f` is at least the
+`r z^a` by `H ^ k a`, where `H` has value `γ`, then the value of the image of `f` is at least the
 value of `f` for the shifted weight `w + γ • k`
 (`AddMonoidAlgebra.weightValuation_le_fractionWeightValuation_of_map_single`).
 -/
@@ -117,7 +117,7 @@ theorem fractionWeightValuation_div {p q : AddMonoidAlgebra R M} (hp : p ≠ 0) 
     fractionWeightValuation_algebraMap, weightValuation_eq_minDeg w hp,
     weightValuation_eq_minDeg w hq, WithTop.LinearOrderedAddCommGroup.coe_sub]
 
-/-- Let `φ : R[M] →+* F` multiply each monomial `z^a` by `H ^ k a`, where `H` has value `γ`.
+/-- Let `φ : R[M] →+* F` multiply each monomial `r z^a` by `H ^ k a`, where `H` has value `γ`.
 Then the `w`-value of `φ f` is at least the value of `f` for the shifted weight `w + γ • k`. -/
 theorem weightValuation_le_fractionWeightValuation_of_map_single (k : M →+ ℤ) {H : F} {γ : Γ}
     (hH : fractionWeightValuation R w H = γ) (φ : AddMonoidAlgebra R M →+* F)

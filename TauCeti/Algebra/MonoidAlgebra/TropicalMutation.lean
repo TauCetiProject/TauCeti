@@ -27,7 +27,8 @@ linear on the half-space `w₀ v ≤ 0`, and it is inverted by the tropical muta
 and `m ∈ n^⊥`; with `v = m` and `w = -⟨-, n⟩` the tropical mutation is their
 `w₀ ↦ w₀ - min(0, ⟨m, w₀⟩) n`.
 
-The theorem is stated for any ring endomorphism of `K` with the character formula of the
+The theorem is stated for any ring endomorphism of `K` that sends every monomial `r z^a` to
+`r z^a (1 + z^v)^(w a)`, i.e. fixes the constants of `R` and has the character formula of the
 mutation. It applies to the pullback of rational functions along the rational mutation map
 `TauCeti.torusMutationPartialIso`, which gives
 `TauCeti.fractionWeightValuation_torusMutationPartialIso_functionFieldMap`. The coefficient ring
@@ -41,7 +42,7 @@ is any commutative ring, of any characteristic, whose group algebra `R[L]` is a 
 * `TauCeti.weightValuation_torusExchangeFactor`: the exchange binomial `1 + z^v` has value
   `min 0 (w₀ v)`.
 * `TauCeti.fractionWeightValuation_map_of_map_single`: the valuation of `w₀` pulled back along an
-  endomorphism of `K` with the character formula of the torus mutation is the valuation of
+  endomorphism of `K` sending each monomial `r z^a` to `r z^a (1 + z^v)^(w a)` is the valuation of
   `tropicalTorusMutation v w w₀`.
 
 ## References
@@ -132,8 +133,8 @@ theorem weightValuation_torusExchangeFactor (w₀ : L →+ Γ) {v : L}
 variable {K : Type*} [Field K] [Algebra R[L] K] [IsFractionRing R[L] K]
 
 omit [IsDomain R[L]] in
-/-- For a ring homomorphism `φ` with the character formula of a torus mutation, the image of a
-Laurent polynomial times a power of the exchange binomial is a Laurent polynomial. -/
+/-- For a ring homomorphism `φ` sending each monomial `r z^a` to `r z^a (1 + z^v)^(w a)`, the
+image of a Laurent polynomial times a power of the exchange binomial is a Laurent polynomial. -/
 private theorem exists_map_mul_pow_eq_algebraMap {v : L} (w : L →+ ℤ)
     (hfactor : torusExchangeFactor R v ≠ 0) (φ : R[L] →+* K)
     (hφ : ∀ a r, φ (single a r) = algebraMap R[L] K (single a r) *
@@ -158,9 +159,10 @@ private theorem exists_map_mul_pow_eq_algebraMap {v : L} (w : L →+ ℤ)
       ← zpow_add₀ hH, ← zpow_natCast _ (w a + (-w a).toNat).toNat, Int.toNat_of_nonneg hN]
 
 /-- **Tropicalisation of a torus mutation.** Let `F` be a ring endomorphism of the fraction field
-of `R[L]` with the character formula `z^a ↦ z^a (1 + z^v)^(w a)` of the torus mutation, where
-`w v = 0` and `1 + z^v ≠ 0`. Then pulling back the valuation of a weight `w₀` along `F` gives the
-valuation of the tropical mutation `tropicalTorusMutation v w w₀ = w₀ + min 0 (w₀ v) • w`. -/
+of `R[L]` sending each monomial `r z^a` to `r z^a (1 + z^v)^(w a)`, as the torus mutation does,
+where `w v = 0` and `1 + z^v ≠ 0`. Then pulling back the valuation of a weight `w₀` along `F`
+gives the valuation of the tropical mutation `tropicalTorusMutation v w w₀ = w₀ + min 0 (w₀ v) • w`.
+-/
 theorem fractionWeightValuation_map_of_map_single {v : L} (w : L →+ ℤ) (hv : w v = 0)
     (hfactor : torusExchangeFactor R v ≠ 0) (F : K →+* K)
     (hF : ∀ a r, F (algebraMap R[L] K (single a r)) = algebraMap R[L] K (single a r) *
@@ -185,10 +187,8 @@ theorem fractionWeightValuation_map_of_map_single {v : L} (w : L →+ ℤ) (hv :
   have : IsScalarTower R R[L] K := .of_algebraMap_eq' rfl
   let ψ : R[L] →+* K := torusMutationEval (R := R) (-w) (Units.mk0 H hH0)
   have hψ (a : L) (r : R) : ψ (single a r) = ι (single a r) * H ^ (-w) a := by
-    simp only [ψ, RingHom.coe_coe, torusMutationEval_single, Units.val_zpow_eq_zpow_val,
-      Units.val_mk0]
-    rw [← smul_mul_assoc, ← IsScalarTower.toAlgHom_apply R R[L] K, ← map_smul, smul_single',
-      mul_one, IsScalarTower.toAlgHom_apply]
+    simp only [ψ, ι, RingHom.coe_coe, torusMutationEval_single_eq_algebraMap_mul,
+      Units.val_zpow_eq_zpow_val, Units.val_mk0]
   have hFψ : F.comp ψ = ι := by
     refine AddMonoidAlgebra.ringHom_ext (fun r ↦ ?_) (fun a ↦ ?_) <;>
       simp [hψ, hF, hFH, mul_assoc, mul_inv_cancel₀ (zpow_ne_zero _ hH0)]
@@ -205,12 +205,14 @@ theorem fractionWeightValuation_map_of_map_single {v : L} (w : L →+ ℤ) (hv :
         rw [← RingHom.comp_apply, hFψ, map_mul, map_pow, hFH, ← hg]
       have hle := weightValuation_le_fractionWeightValuation_of_map_single (R := R) w₁ (-w) hH₁
         ψ hψ g
+      -- Shifting `w₁ = w₀ + γ • w` by `γ • (-w)` gives back `w₀`.
       have hw : w₁ + (zmultiplesHom Γ γ).comp (-w) = w₀ := by
-        rw [← tropicalTorusMutation_tropicalTorusMutation_neg hv w₀, tropicalTorusMutation,
-          tropicalTorusMutation_apply_self hv]
+        ext a
+        simp [w₁, γ]
       rw [hw, ← fractionWeightValuation_algebraMap (F := K), ← hg, hψg] at hle
       simp only [AddValuation.map_mul, AddValuation.map_pow, hH, hH₁] at hle
-      exact (WithTop.add_le_add_iff_right (WithTop.coe_nsmul γ n ▸ WithTop.coe_ne_top)).mp hle
+      have hn : n • (γ : WithTop Γ) ≠ ⊤ := by simp [← WithTop.coe_nsmul]
+      exact (WithTop.add_le_add_iff_right hn).mp hle
     · rw [fractionWeightValuation_algebraMap]
       exact weightValuation_le_fractionWeightValuation_of_map_single w₀ w hH (F.comp ι)
         (fun a r ↦ hF a r) f
