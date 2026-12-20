@@ -32,9 +32,10 @@ Both descriptions rest on `CategoryTheory.forall_shift_hom_eq_zero_iff`: every m
 vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
 
 For an adjunction `F ⊣ G`, the right orthogonal of the image of `P` under `F` is the inverse image
-of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthogonal_map`). If `F`
-commutes with the shifts and only zero objects are right orthogonal to the shifts of `P`, then the
-same holds for the image of `P` if and only if `G` detects zero objects
+of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthogonal_map`). If only
+zero objects are right orthogonal to `P`, then the same holds for the image of `P` if and only if
+`G` detects zero objects (`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F`
+commutes with the shifts, the same criterion holds for the shifts of `P`
 (`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`).
 -/
 
@@ -128,6 +129,13 @@ section HasZeroMorphisms
 
 variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
 
+/-- An object is left orthogonal to all objects if and only if it is zero. -/
+@[simp]
+theorem ObjectProperty.leftOrthogonal_top : (⊤ : ObjectProperty C).leftOrthogonal = IsZero := by
+  ext X
+  rw [leftOrthogonal_iff]
+  exact ⟨fun h ↦ (IsZero.iff_id_eq_zero X).mpr (h (𝟙 X) trivial), fun h Y f _ ↦ h.eq_of_src f 0⟩
+
 /-- An object is right orthogonal to all objects if and only if it is zero. -/
 @[simp]
 theorem ObjectProperty.rightOrthogonal_top : (⊤ : ObjectProperty C).rightOrthogonal = IsZero := by
@@ -155,6 +163,16 @@ theorem Adjunction.rightOrthogonal_map (P : ObjectProperty C) :
     exact Subsingleton.elim _ _
 
 include adj in
+/-- Let `F ⊣ G` be an adjunction, and let `P` be a property of objects such that only zero objects
+are right orthogonal to `P`. Then only zero objects are right orthogonal to the image of `P` under
+`F` if and only if `G` detects zero objects. -/
+theorem Adjunction.rightOrthogonal_map_le_isZero_iff {P : ObjectProperty C}
+    (hP : P.rightOrthogonal ≤ IsZero) :
+    (P.map F).rightOrthogonal ≤ IsZero ↔ ∀ Y : D, IsZero (G.obj Y) → IsZero Y := by
+  rw [adj.rightOrthogonal_map]
+  exact ⟨fun h Y hY ↦ h Y fun X f _ ↦ hY.eq_of_tgt f 0, fun h Y hY ↦ h Y (hP _ hY)⟩
+
+include adj in
 /-- **Weak generators and adjoint functors.** Let `P` be a property of objects of `C` such that only
 zero objects are right orthogonal to the shifts of `P`. Let `F : C ⥤ D` be a functor that commutes
 with the shifts and has a right adjoint `G`. Then only zero objects are right orthogonal to the
@@ -164,8 +182,8 @@ theorem Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff {A : Type*} [A
     (hP : (P.shiftClosure A).rightOrthogonal ≤ IsZero) :
     ((P.map F).shiftClosure A).rightOrthogonal ≤ IsZero ↔
       ∀ Y : D, IsZero (G.obj Y) → IsZero Y := by
-  rw [← map_shiftClosure, adj.rightOrthogonal_map]
-  exact ⟨fun h Y hY ↦ h Y fun X f _ ↦ hY.eq_of_tgt f 0, fun h Y hY ↦ h Y (hP _ hY)⟩
+  rw [← map_shiftClosure]
+  exact adj.rightOrthogonal_map_le_isZero_iff hP
 
 end HasZeroMorphisms
 
