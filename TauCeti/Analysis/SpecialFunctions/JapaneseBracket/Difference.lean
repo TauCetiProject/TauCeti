@@ -46,24 +46,6 @@ public section
 
 namespace TauCeti
 
-/-- The derivative of the bracket power `⟨x⟩ ^ s = (1 + x ^ 2) ^ (s / 2)` on the real line has norm
-at most `|s| ⟨x⟩ ^ (s - 1)`. -/
-private theorem norm_fderiv_one_add_norm_sq_rpow_le (s x : ℝ) :
-    ‖fderiv ℝ (fun x : ℝ ↦ (1 + ‖x‖ ^ 2) ^ (s / 2)) x‖ ≤ |s| * (1 + ‖x‖ ^ 2) ^ ((s - 1) / 2) := by
-  rw [(hasStrictFDerivAt_one_add_norm_sq_rpow (s / 2) x).hasFDerivAt.fderiv, norm_smul, norm_smul,
-    innerSL_apply_norm, Real.norm_of_nonneg (by positivity), Real.norm_eq_abs (2 * (s / 2)),
-    show 2 * (s / 2) = s by ring]
-  -- `‖x‖ ≤ ⟨x⟩`, and `⟨x⟩ ^ (s - 2) ⟨x⟩ = ⟨x⟩ ^ (s - 1)`.
-  have hx : ‖x‖ ≤ (1 + ‖x‖ ^ 2) ^ (1 / 2 : ℝ) := by
-    rw [← Real.sqrt_eq_rpow]
-    exact Real.le_sqrt_of_sq_le (by linarith)
-  calc (1 + ‖x‖ ^ 2) ^ (s / 2 - 1) * (|s| * ‖x‖)
-      ≤ (1 + ‖x‖ ^ 2) ^ (s / 2 - 1) * (|s| * (1 + ‖x‖ ^ 2) ^ (1 / 2 : ℝ)) := by gcongr
-    _ = |s| * ((1 + ‖x‖ ^ 2) ^ (s / 2 - 1) * (1 + ‖x‖ ^ 2) ^ (1 / 2 : ℝ)) := by ring
-    _ = |s| * (1 + ‖x‖ ^ 2) ^ ((s - 1) / 2) := by
-        rw [← Real.rpow_add (by positivity)]
-        ring_nf
-
 /-- The difference estimate on the real line, by the mean value theorem and Peetre's
 inequality. -/
 private theorem abs_one_add_norm_sq_rpow_sub_le_real (s ξ η : ℝ) :
@@ -109,16 +91,18 @@ private theorem abs_one_add_norm_sq_rpow_sub_le_real (s ξ η : ℝ) :
 
 where `⟨x⟩ ^ r = (1 + ‖x‖ ^ 2) ^ (r / 2)`. When `ξ - η` stays bounded, the difference is of the
 order `s - 1` of the weight at `η`, one less than the weights themselves. -/
-theorem abs_one_add_norm_sq_rpow_sub_le {E : Type*} [SeminormedAddCommGroup E] (s : ℝ)
+theorem abs_one_add_norm_sq_rpow_sub_le {E : Type*} [SeminormedAddGroup E] (s : ℝ)
     (ξ η : E) :
     |(1 + ‖ξ‖ ^ 2) ^ (s / 2) - (1 + ‖η‖ ^ 2) ^ (s / 2)| ≤
       |s| * 2 ^ (|s - 1| / 2) * (1 + ‖η‖ ^ 2) ^ ((s - 1) / 2) *
         (1 + ‖ξ - η‖ ^ 2) ^ ((|s - 1| + 1) / 2) := by
-  -- Apply the estimate on the real line to `‖ξ‖` and `‖η‖`, with `|‖ξ‖ - ‖η‖| ≤ ‖ξ - η‖`.
+  -- Apply the estimate on the real line to `‖ξ‖` and `‖η‖`, with `|‖ξ‖ - ‖η‖| ≤ ‖ξ - η‖`, which
+  -- needs no commutativity.
   have h := abs_one_add_norm_sq_rpow_sub_le_real s ‖ξ‖ ‖η‖
-  simp only [norm_norm] at h
+  rw [Real.norm_of_nonneg (norm_nonneg ξ), Real.norm_of_nonneg (norm_nonneg η)] at h
   refine h.trans ?_
   gcongr
-  exact abs_norm_sub_norm_le ξ η
+  have hξη := abs_norm_sub_norm_le_norm_neg_add (-ξ) (-η)
+  rwa [norm_neg, norm_neg, neg_neg, ← sub_eq_add_neg] at hξη
 
 end TauCeti

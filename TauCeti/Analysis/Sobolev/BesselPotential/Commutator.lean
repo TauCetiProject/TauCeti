@@ -67,8 +67,6 @@ Schwartz functions to `H^{s-1}` by density
 
 ## Main declarations
 
-* `SchwartzMap.fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply`: the Fourier transform of the
-  commutator of a Fourier multiplier with multiplication by a Schwartz function.
 * `SchwartzMap.norm_toLp_smulLeftCLM_fourierMultiplierCLM_sub_le`: the commutator estimate for
   Schwartz functions.
 * `TemperedDistribution.exists_smulLeftCLM_besselPotential_sub_eq_and_norm_le`: the commutator
@@ -100,35 +98,6 @@ namespace SchwartzMap
 section NormedSpace
 
 variable [NormedSpace ℂ F]
-
-private theorem integrable_fourier_sub_smul_fourier (φ : 𝓢(E, ℂ)) (f : 𝓢(E, F)) (ξ : E) :
-    Integrable (fun y ↦ 𝓕 φ (ξ - y) • 𝓕 f y) :=
-  ((𝓕 φ).integrable.comp_sub_left ξ).smul_of_top_left ((𝓕 f).memLp ⊤ ENNReal.top_ne_zero)
-
-/-- **The Fourier transform of a commutator with multiplication.** For a Fourier multiplier `J`
-with symbol `g` of temperate growth and a scalar Schwartz function `φ`, the commutator
-`φ J f - J (φ f)` has Fourier transform
-
-`𝓕 (φ J f - J (φ f)) ξ = ∫ 𝓕 φ (ξ - y) (g y - g ξ) 𝓕 f y dy`. -/
-theorem fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply (φ : 𝓢(E, ℂ)) {g : E → ℂ}
-    (hg : g.HasTemperateGrowth) (f : 𝓢(E, F)) (ξ : E) :
-    𝓕 (smulLeftCLM F (φ : E → ℂ) (fourierMultiplierCLM F g f) -
-        fourierMultiplierCLM F g (smulLeftCLM F (φ : E → ℂ) f)) ξ =
-      ∫ y, 𝓕 φ (ξ - y) • ((g y - g ξ) • 𝓕 f y) := by
-  by_cases hF : CompleteSpace F
-  swap
-  · simp [fourier_eq_zero_of_not_completeSpace hF]
-  have hJ (v : 𝓢(E, F)) (x : E) : 𝓕 (fourierMultiplierCLM F g v) x = g x • 𝓕 v x := by
-    rw [fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg]
-  have h := integral_sub
-    (integrable_fourier_sub_smul_fourier φ (fourierMultiplierCLM F g f) ξ)
-    ((integrable_fourier_sub_smul_fourier φ f ξ).smul (g ξ))
-  simp only [Pi.smul_apply, integral_smul] at h
-  rw [fourier_sub, sub_apply, fourier_smulLeftCLM_apply_eq_integral_sub, hJ,
-    fourier_smulLeftCLM_apply_eq_integral_sub, ← h]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [hJ]
-  module
 
 /-- **The commutator of `J^s` with multiplication by `φ`, on the weighted Fourier side**, for
 Schwartz functions:
