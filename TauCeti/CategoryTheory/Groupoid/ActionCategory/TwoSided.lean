@@ -27,7 +27,7 @@ the local Hecke stack.
 
 * `TauCeti.TwoSidedAct φ ψ`: the group `G` with the two-sided action of `H × K`.
 * `TauCeti.TwoSidedAct.map`: the equivariant map of a compatible homomorphism.
-* `TauCeti.TwoSidedAct.autOneEquiv`: the automorphisms of `1` are the diagonal pairs.
+* `TauCeti.TwoSidedAct.autOneMulEquiv`: the automorphisms of `1` are the diagonal pairs.
 * `TauCeti.twoSidedActionGroupoid i j`: the functor of action groupoids of two-sided actions.
 
 ## Main results
@@ -59,39 +59,35 @@ variable {φ : H →* G} {ψ : K →* G}
 /-- There is an arrow from `x` to `y` in the action groupoid exactly when `y` is in the double
 coset of `x`. -/
 theorem nonempty_hom_iff {x y : ActionCategory (H × K) (TwoSidedAct φ ψ)} :
-    Nonempty (x ⟶ y) ↔ ∃ (h : H) (k : K), y.back.val = φ h * x.back.val * ψ k := by
+    Nonempty (x ⟶ y) ↔
+      y.back.val ∈ DoubleCoset.doubleCoset x.back.val (Set.range φ) (Set.range ψ) := by
   obtain ⟨x, rfl⟩ := (ActionCategory.objEquiv _ _).surjective x
   obtain ⟨y, rfl⟩ := (ActionCategory.objEquiv _ _).surjective y
-  rw [ActionCategory.nonempty_hom_iff]
-  constructor
-  · rintro ⟨⟨h, k⟩, rfl⟩
-    refine ⟨h, k⁻¹, ?_⟩
-    change ((h, k) • x).val = φ h * x.val * ψ k⁻¹
-    rw [val_smul, map_inv]
-  · rintro ⟨h, k, hy⟩
-    change y.val = φ h * x.val * ψ k at hy
-    refine ⟨(h, k⁻¹), TwoSidedAct.ext ?_⟩
-    simpa only [val_smul, map_inv, inv_inv] using hy.symm
+  have hback (z : TwoSidedAct φ ψ) :
+      (ActionCategory.objEquiv (H × K) _ z).back = z := ActionCategory.coe_back z
+  simpa only [ActionCategory.nonempty_hom_iff, ← MulAction.mem_orbit_iff, hback] using
+    (mem_orbit_iff (x := x) (y := y))
 
 /-- **The automorphisms of `1` are the diagonal pairs.** If `H` acts on the two sides through the
 same injective homomorphism, then the automorphism group of `1` in the action groupoid is `H`, and
 the label of the automorphism of `h` is `(h, h)`. -/
-def autOneEquiv (hφ : Function.Injective φ) :
+def autOneMulEquiv (hφ : Function.Injective φ) :
     H ≃* Aut (ActionCategory.objEquiv (H × H) (TwoSidedAct φ φ) ⟨1⟩) :=
-  (stabilizerOneEquiv hφ).trans (ActionCategory.stabilizerMulEquivAut (H × H) _)
+  (stabilizerOneMulEquiv hφ).trans (ActionCategory.stabilizerMulEquivAut (H × H) _)
 
 @[simp]
-theorem autOneEquiv_apply_hom_hom (hφ : Function.Injective φ) (h : H) :
-    (autOneEquiv hφ h).asIso.hom.hom = (h, h) := by
-  rw [autOneEquiv, MulEquiv.trans_apply, ActionCategory.stabilizerMulEquivAut_apply_hom_hom,
-    coe_stabilizerOneEquiv]
+theorem autOneMulEquiv_apply_hom_hom (hφ : Function.Injective φ) (h : H) :
+    (autOneMulEquiv hφ h).asIso.hom.hom = (h, h) := by
+  rw [autOneMulEquiv, MulEquiv.trans_apply, ActionCategory.stabilizerMulEquivAut_apply_hom_hom,
+    coe_stabilizerOneMulEquiv]
 
+-- Read the arrow label of `SingleObj (H × H)` as a pair in `H × H`.
 @[simp]
-theorem autOneEquiv_symm_apply (hφ : Function.Injective φ)
+theorem autOneMulEquiv_symm_apply (hφ : Function.Injective φ)
     (e : Aut (ActionCategory.objEquiv (H × H) (TwoSidedAct φ φ) ⟨1⟩)) :
-    (autOneEquiv hφ).symm e = (show H × H from e.asIso.hom.hom).1 := by
-  obtain ⟨h, rfl⟩ := (autOneEquiv hφ).surjective e
-  rw [MulEquiv.symm_apply_apply, autOneEquiv_apply_hom_hom]
+    (autOneMulEquiv hφ).symm e = (e.asIso.hom.hom : H × H).1 := by
+  obtain ⟨h, rfl⟩ := (autOneMulEquiv hφ).surjective e
+  rw [MulEquiv.symm_apply_apply, autOneMulEquiv_apply_hom_hom]
 
 end TwoSidedAct
 
@@ -110,14 +106,14 @@ groupoid of `N(X) × M(X)` on `G(X)`, for the action `(n, m) • g = i n * g * (
     (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
     fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm)
   map_id X := (ActionCategory.map_congr (by ext <;> simp) fun g ↦
-    TwoSidedAct.map_id (by intro x; simp) g).trans (ActionCategory.map_id _ _)
+    TwoSidedAct.map_id_apply (by intro x; simp) g).trans (ActionCategory.map_id _ _)
   map_comp f f' := by
     have : MonoidHom.CompTriple ((N.map f).hom.prodMap (M.map f).hom)
         ((N.map f').hom.prodMap (M.map f').hom)
         ((N.map (f ≫ f')).hom.prodMap (M.map (f ≫ f')).hom) := ⟨by ext <;> simp⟩
     refine (ActionCategory.map_congr rfl fun g ↦ ?_).trans (ActionCategory.map_comp _ _ _).symm
     rw [MulActionHom.comp_apply]
-    exact TwoSidedAct.map_comp (by intro x; simp) g
+    exact TwoSidedAct.map_comp_apply (by intro x; simp) g
 
 @[simp]
 theorem twoSidedActionGroupoid_obj (X : D) :

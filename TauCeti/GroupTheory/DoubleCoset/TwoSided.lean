@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.Basic
@@ -47,6 +48,18 @@ instance : MulAction (H × K) (TwoSidedAct φ ψ) where
   one_smul g := TwoSidedAct.ext (by simp)
   mul_smul p q g := TwoSidedAct.ext (by simp [mul_assoc])
 
+/-- The orbits of the two-sided action are the double cosets of the images of the two maps. -/
+@[simp]
+theorem mem_orbit_iff {x y : TwoSidedAct φ ψ} :
+    y ∈ MulAction.orbit (H × K) x ↔
+      y.val ∈ DoubleCoset.doubleCoset x.val (Set.range φ) (Set.range ψ) := by
+  rw [MulAction.mem_orbit_iff, DoubleCoset.mem_doubleCoset]
+  constructor
+  · rintro ⟨⟨h, k⟩, rfl⟩
+    exact ⟨φ h, ⟨h, rfl⟩, ψ k⁻¹, ⟨k⁻¹, rfl⟩, by rw [val_smul, map_inv]⟩
+  · rintro ⟨_, ⟨h, rfl⟩, _, ⟨k, rfl⟩, he⟩
+    exact ⟨(h, k⁻¹), TwoSidedAct.ext (by simpa only [val_smul, map_inv, inv_inv] using he.symm)⟩
+
 /-- A pair `(h, k)` stabilizes `g` exactly when `φ h * g = g * ψ k`. -/
 theorem mem_stabilizer_iff {p : H × K} {g : TwoSidedAct φ ψ} :
     p ∈ MulAction.stabilizer (H × K) g ↔ φ p.1 * g.val = g.val * ψ p.2 := by
@@ -54,7 +67,7 @@ theorem mem_stabilizer_iff {p : H × K} {g : TwoSidedAct φ ψ} :
 
 /-- If `H` acts on the two sides through the same injective homomorphism, then the stabilizer of `1`
 is `H`, embedded as the pairs `(h, h)`. -/
-def stabilizerOneEquiv (hφ : Function.Injective φ) :
+def stabilizerOneMulEquiv (hφ : Function.Injective φ) :
     H ≃* MulAction.stabilizer (H × H) (⟨1⟩ : TwoSidedAct φ φ) where
   toFun h := ⟨(h, h), mem_stabilizer_iff.2 (by simp)⟩
   invFun p := p.val.1
@@ -65,14 +78,14 @@ def stabilizerOneEquiv (hφ : Function.Injective φ) :
   map_mul' _ _ := rfl
 
 @[simp]
-theorem coe_stabilizerOneEquiv (hφ : Function.Injective φ) (h : H) :
-    (stabilizerOneEquiv hφ h : H × H) = (h, h) :=
+theorem coe_stabilizerOneMulEquiv (hφ : Function.Injective φ) (h : H) :
+    (stabilizerOneMulEquiv hφ h : H × H) = (h, h) :=
   (rfl)
 
 @[simp]
-theorem coe_stabilizerOneEquiv_symm_apply (hφ : Function.Injective φ)
+theorem stabilizerOneMulEquiv_symm_apply (hφ : Function.Injective φ)
     (p : MulAction.stabilizer (H × H) (⟨1⟩ : TwoSidedAct φ φ)) :
-    (stabilizerOneEquiv hφ).symm p = (p : H × H).1 :=
+    (stabilizerOneMulEquiv hφ).symm p = (p : H × H).1 :=
   (rfl)
 
 /-- A homomorphism `γ : G →* G'` that is compatible with `a : H →* H'` and `b : K →* K'` is
@@ -88,13 +101,13 @@ theorem val_map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, �
   (rfl)
 
 /-- Compatible maps inducing the identity on the ambient group act as the identity. -/
-theorem map_id {a : H →* H} {b : K →* K} {γ : G →* G}
+theorem map_id_apply {a : H →* H} {b : K →* K} {γ : G →* G}
     {hφ : ∀ h, γ (φ h) = φ (a h)} {hψ : ∀ k, γ (ψ k) = ψ (b k)}
     (h : ∀ x, γ x = x) (g : TwoSidedAct φ ψ) : map a b γ hφ hψ g = g :=
   TwoSidedAct.ext (h g.val)
 
 /-- Equivariant maps of two-sided actions respect composition of compatible triples. -/
-theorem map_comp {H'' K'' G'' : Type*} [Group H''] [Group K''] [Group G'']
+theorem map_comp_apply {H'' K'' G'' : Type*} [Group H''] [Group K''] [Group G'']
     {φ'' : H'' →* G''} {ψ'' : K'' →* G''}
     {a : H →* H'} {b : K →* K'} {γ : G →* G'}
     {a' : H' →* H''} {b' : K' →* K''} {γ' : G' →* G''}
