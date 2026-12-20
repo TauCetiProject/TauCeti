@@ -29,7 +29,8 @@ laws of a winding number:
 * **products:** for `Γ` and `Γ'` continuous on the boundary,
   `deg (Γ * Γ') = deg Γ + deg Γ'` (`TauCeti.squareBoundaryDegree_mul`), and hence
   `deg (Γ ^ n) = n deg Γ` (`TauCeti.squareBoundaryDegree_pow`);
-* **inverses:** `deg Γ⁻¹ = -deg Γ` (`TauCeti.squareBoundaryDegree_inv`);
+* **inverses:** `deg Γ⁻¹ = -deg Γ` (`TauCeti.squareBoundaryDegree_inv`), and hence
+  `deg (Γ ^ k) = k deg Γ` for an integer `k` (`TauCeti.squareBoundaryDegree_zpow`);
 * **maps defined on the whole square:** if `Γ` is continuous on all of `I²`, its boundary loop is
   null-homotopic, so `deg Γ = 0` (`TauCeti.squareBoundaryDegree_eq_zero_of_continuous`), and
   multiplying any map by `Γ` does not change its degree
@@ -76,6 +77,7 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
   swept along the four edges.
 * `TauCeti.squareBoundaryDegree_congr`, `TauCeti.squareBoundaryDegree_mul`,
   `TauCeti.squareBoundaryDegree_pow`, `TauCeti.squareBoundaryDegree_inv`,
+  `TauCeti.squareBoundaryDegree_zpow`,
   `TauCeti.squareBoundaryDegree_eq_zero_of_continuous`,
   `TauCeti.squareBoundaryDegree_mul_of_continuous`,
   `TauCeti.squareBoundaryDegree_eq_of_homotopy`, `TauCeti.squareBoundaryDegree_comp_squareSwap`,
@@ -295,6 +297,17 @@ theorem squareBoundaryDegree_inv : squareBoundaryDegree Γ⁻¹ = -squareBoundar
     omega
   · rw [squareBoundaryDegree_of_not_continuousOn hΓ,
       squareBoundaryDegree_of_not_continuousOn fun h ↦ hΓ (by simpa using h.inv), neg_zero]
+
+/-- **Integer powers.** The degree around the boundary of the square of the `k`-th power of a map
+continuous on the boundary is `k` times its degree, for an integer `k`. -/
+theorem squareBoundaryDegree_zpow (hΓ : ContinuousOn Γ (Cube.boundary (Fin 2))) (k : ℤ) :
+    squareBoundaryDegree (fun y ↦ Γ y ^ k) = k * squareBoundaryDegree Γ := by
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · have h : (fun y ↦ Γ y ^ (m : ℤ)) = Γ ^ m := funext fun y ↦ by simp
+    rw [h, squareBoundaryDegree_pow hΓ]
+  · have h : (fun y ↦ Γ y ^ (-(m : ℤ))) = (Γ ^ m)⁻¹ := funext fun y ↦ by simp
+    rw [h, squareBoundaryDegree_inv, squareBoundaryDegree_pow hΓ]
+    ring
 
 /-- **Homotopy invariance.** If `H` is continuous on `I × ∂I²`, the maps `H (0, ·)` and
 `H (1, ·)` have the same degree around the boundary of the square. -/
