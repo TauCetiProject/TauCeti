@@ -165,23 +165,10 @@ theorem carrierEquiv_mul_apply
 @[simp] theorem carrierEquiv_one_apply (x : L) : (1 : Isometry L L).carrierEquiv x = x := by
   rw [one_def, carrierEquiv_refl, LinearEquiv.refl_apply]
 
-/-- An isometry cancels its inverse on the carrier. -/
+/-- The inverse isometry restricts to the inverse linear equivalence of the carrier. -/
 @[simp]
-theorem carrierEquiv_apply_carrierEquiv_inv_apply
-    (g : Isometry L L)
-    (x : L) :
-    g.carrierEquiv (g⁻¹.carrierEquiv x) = x := by
-  rw [← carrierEquiv_mul_apply, mul_inv_cancel, one_def, carrierEquiv_refl,
-    LinearEquiv.refl_apply]
-
-/-- The inverse cancels an isometry on the carrier. -/
-@[simp]
-theorem carrierEquiv_inv_apply_carrierEquiv_apply
-    (g : Isometry L L)
-    (x : L) :
-    g⁻¹.carrierEquiv (g.carrierEquiv x) = x := by
-  rw [← carrierEquiv_mul_apply, inv_mul_cancel, one_def, carrierEquiv_refl,
-    LinearEquiv.refl_apply]
+theorem carrierEquiv_inv (g : Isometry L L) : g⁻¹.carrierEquiv = g.carrierEquiv.symm := by
+  rw [inv_def, carrierEquiv_symm]
 
 /-- A self-isometry is determined by its restriction to the carrier. -/
 theorem carrierEquivHom_injective (L : IntegralLattice V) :
