@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Filter.AtTopBot.Field
 
 /-!
 # Signs of real numbers
@@ -28,6 +29,9 @@ the number of negative ones
 The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
 `Real.forall_mul_sub_le_mul_abs_sub_abs_iff`: at `a ≠ 0` the only one is `λ sign a`, and at `0`
 they form the interval `[-λ, λ]` (`Real.forall_mul_le_mul_abs_iff`).
+
+For `β ≠ 0`, eventually `|β τ + a| = |β| τ + a sign β` as `τ → +∞`
+(`Real.eventually_abs_mul_add_eq`).
 
 For `|x| < c`, the sign of `x` is the count `⌊x / c⌋ + ⌈x / c⌉`
 (`TauCeti.floor_add_ceil_div_eq_sign_of_abs_lt`).
@@ -153,6 +157,21 @@ theorem sign_sub_sub_sign_sub_div_two {a b : ℝ} (hab : a < b) (t : ℝ) :
   · simp [sign_of_pos (sub_pos.2 h'), sign_of_neg (sub_neg.2 h), h, h', h.ne', h'.ne]
   · simp [sign_of_neg (sub_neg.2 h), hab.ne']
   · simp [sign_of_neg (sub_neg.2 h'), sign_of_neg (sub_neg.2 h), h.ne', h'.ne', h'.not_gt]
+
+open Filter in
+/-- Along `t = β τ + a` with `β ≠ 0`, eventually `|t| = |β| τ + sign(β) a` as `τ → +∞`. -/
+theorem eventually_abs_mul_add_eq {β : ℝ} (hβ : β ≠ 0) (a : ℝ) :
+    ∀ᶠ τ : ℝ in atTop, |β * τ + a| = |β| * τ + Real.sign β * a := by
+  have hlim : Tendsto (fun τ : ℝ ↦ |β| * τ + Real.sign β * a) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop (abs_pos.2 hβ))
+  filter_upwards [hlim.eventually_ge_atTop 0] with τ hτ
+  rcases hβ.lt_or_gt with h | h
+  · rw [abs_of_neg h, Real.sign_of_neg h] at hτ ⊢
+    rw [abs_of_nonpos (by linarith)]
+    ring
+  · rw [abs_of_pos h, Real.sign_of_pos h] at hτ ⊢
+    rw [abs_of_nonneg (by linarith)]
+    ring
 
 /-- Peeling a level `m` off two reals `a` and `b` whose nonzero absolute values are at least
 `m`: `|a + b| = |(a - m sign a) + (b - m sign b)| + m |sign a + sign b|`. -/

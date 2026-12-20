@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Basic.Complex.Basic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -37,6 +38,9 @@ For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one e
 
 For a complex-valued function `u` and `c : ℂ`, the real and imaginary parts of `c • u` are real
 linear combinations of those of `u` (`Complex.re_comp_smul`, `Complex.im_comp_smul`).
+
+If `s` stays in a vertical strip, then so does `w + β s` for real `β`
+(`Complex.re_add_ofReal_mul_mem_Icc`, `Complex.abs_re_add_ofReal_mul_sub_le`).
 
 Every real number cast to `ℂ` is self-adjoint, registered as the instance
 `TauCeti.instFactIsSelfAdjointComplexOfReal : Fact (IsSelfAdjoint (r : ℂ))`. It supplies the
@@ -126,6 +130,26 @@ combination `Re c • Im u + Im c • Re u`. -/
 theorem im_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
     (fun y ↦ ((c • u) y).im) = c.re • (fun y ↦ (u y).im) + c.im • fun y ↦ (u y).re := by
   funext y; simp
+
+/-- If `u ≤ Re s ≤ v`, then `Re (w + β s)` lies in the interval of centre `Re w` and radius
+`|β| max |u| |v|`. -/
+theorem re_add_ofReal_mul_mem_Icc (w : ℂ) (β : ℝ) {u v : ℝ} {s : ℂ} (hs : s.re ∈ Set.Icc u v) :
+    (w + β * s).re ∈ Set.Icc (w.re - |β| * max |u| |v|) (w.re + |β| * max |u| |v|) := by
+  have h : |β * s.re| ≤ |β| * max |u| |v| := by
+    rw [abs_mul]
+    gcongr
+    exact abs_le_max_abs_abs hs.1 hs.2
+  rw [add_re, re_ofReal_mul]
+  exact ⟨by linarith [neg_abs_le (β * s.re)], by linarith [le_abs_self (β * s.re)]⟩
+
+/-- If `u ≤ Re s ≤ v`, then `Re (w + β s)` has distance at most `|Re w - a| + |β| max |u| |v|` from
+every real `a`. -/
+theorem abs_re_add_ofReal_mul_sub_le (w : ℂ) (β a : ℝ) {u v : ℝ} {s : ℂ}
+    (hs : s.re ∈ Set.Icc u v) :
+    |(w + β * s).re - a| ≤ |w.re - a| + |β| * max |u| |v| := by
+  have h := re_add_ofReal_mul_mem_Icc w β hs
+  exact abs_le.2
+    ⟨by linarith [h.1, neg_abs_le (w.re - a)], by linarith [h.2, le_abs_self (w.re - a)]⟩
 
 end Complex
 
