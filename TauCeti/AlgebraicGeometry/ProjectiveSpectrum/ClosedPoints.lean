@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 
 /-!
