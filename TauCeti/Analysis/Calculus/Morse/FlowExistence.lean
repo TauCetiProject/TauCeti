@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.TangentCone.Basic
 public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Dynamics.Flow.Variational
 
@@ -264,10 +265,13 @@ theorem negativeGradientFlow_const_smul (c : ℝ) {K' : ℝ≥0} (hf : Lipschitz
     negativeGradientFlow (c • f) hcf = (negativeGradientFlow f hf).timeChange c := by
   refine _root_.Flow.ext fun t x ↦ ?_
   have hγ : IsIntegralCurve (fun s ↦ negativeGradientFlow f hf (c * s) x)
-      fun _ y ↦ -∇ (c • f) y := fun s ↦ by
-    have h := ((isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve x (c * s)).scomp s
-      ((hasDerivAt_id s).const_mul c)
-    simpa [gradient_const_smul, Function.comp_def] using h
+      fun _ y ↦ -∇ (c • f) y := by
+    convert ((isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve x).comp_mul c using 1
+    · ext s
+      simp only [Function.comp_apply, mul_comm]
+    · ext s y
+      simp only [Function.comp_apply, Pi.smul_apply, gradient_const_smul, RCLike.conj_to_real,
+        smul_neg]
   simpa using (eq_negativeGradientFlow (c • f) hcf hγ t).symm
 
 /-- Translating the negative-gradient field to displacement coordinates preserves its Lipschitz
