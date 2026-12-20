@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -49,6 +50,8 @@ consequence of `u ^ 3 / 3! ≤ exp u` for `0 ≤ u`, and on `9 ≤ exp 3`.
   `log x / (5 * x) ≤ 9 / r ^ 2 * 9 ^ (-r)`.
 * `TauCeti.sum_pow_mul_sq_walshCoeff_le_influence_rpow`: for sign-valued functions and
   `0 ≤ ρ ≤ 1`, the damped Fourier weight above `i` is at most `influence i f ^ (2 / (1 + ρ))`.
+* `TauCeti.noiseStability_one_third_cubeDeriv_le`: for sign-valued `f`, the noise stability of
+  `cubeDeriv i f` at `1/3` is at most `Real.sqrt (influence i f) * influence i f`.
 * `TauCeti.exists_nine_div_sq_mul_rpow_neg_le_influence`: the edge-isoperimetric form of KKL
   for sign-valued functions of nonzero variance.
 * `TauCeti.exists_log_div_le_influence`: the logarithmic KKL bound for sign-valued functions
@@ -57,7 +60,7 @@ consequence of `u ^ 3 / 3! ≤ exp u` for `0 ≤ u`, and on `9 ≤ exp 3`.
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Corollary 9.25, Section 9.6 (KKL Edge-Isoperimetric Theorem and KKL
+  (arXiv:2105.10386), Corollaries 9.12 and 9.25, Section 9.6 (KKL Edge-Isoperimetric Theorem and KKL
   Theorem) and Exercise 9.29.
 * J. Kahn, G. Kalai and N. Linial, *The influence of variables on Boolean functions*, Proceedings
   of the 29th Annual Symposium on Foundations of Computer Science (1988), 68–80.
@@ -205,6 +208,16 @@ theorem sum_pow_mul_sq_walshCoeff_le_influence_rpow {ρ : ℝ} (hρ₀ : 0 ≤ �
   intro x
   rcases hf x with h | h <;> simp [h]
 
+/-- For sign-valued `f`, the noise stability of `cubeDeriv i f` at `1/3` is at most the
+three-halves power of the influence of `i` on `f`, even when that influence is zero. -/
+theorem noiseStability_one_third_cubeDeriv_le {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) (i : ι) :
+    noiseStability (1 / 3) (cubeDeriv i f) ≤ Real.sqrt (influence i f) * influence i f := by
+  rw [noiseStability_cubeDeriv]
+  refine (sum_pow_mul_sq_walshCoeff_le_influence_rpow (ρ := 1 / 3) (by norm_num)
+    (by norm_num) hf i).trans_eq ?_
+  norm_num [Real.rpow_three_div_two_eq_mul_sqrt, mul_comm]
+
 /-- **Edge-isoperimetric Kahn–Kalai–Linial theorem.** For a sign-valued function of
 nonzero variance, some coordinate has influence at least `(9 / r²) * 9^(-r)`, where
 `r` is the ratio of total influence to variance. -/
@@ -217,11 +230,7 @@ theorem exists_nine_div_sq_mul_rpow_neg_le_influence {f : (ι → ZMod 2) → �
   obtain ⟨i, hi, h⟩ := exists_variance_mul_rpow_mul_influence_le
     (ρ := 1 / 3) (by norm_num) hvar
   refine ⟨i, ?_⟩
-  have hb := sum_pow_mul_sq_walshCoeff_le_influence_rpow
-    (ρ := 1 / 3) (by norm_num) (by norm_num) hf i
-  rw [← noiseStability_cubeDeriv] at hb
-  have he : (2 : ℝ) / (1 + 1 / 3) = 1 / 2 + 1 := by norm_num
-  rw [he, Real.rpow_add_one hi.ne', ← Real.sqrt_eq_rpow] at hb
+  have hb := noiseStability_one_third_cubeDeriv_le hf i
   -- Cancel the positive influence before squaring.
   set r := totalInfluence f / variance f
   have hs : 3 / r * (1 / 3 : ℝ) ^ r ≤ Real.sqrt (influence i f) := by
