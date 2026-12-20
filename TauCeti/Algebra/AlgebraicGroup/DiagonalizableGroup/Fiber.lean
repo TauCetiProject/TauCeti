@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -14,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.FieldTheory.IsAlgClosed.Units
-import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.GroupTheory.TwistedPower
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.RingTheory.Finite.FiberPoints
@@ -161,13 +159,8 @@ noncomputable def fiberPointsEquiv (S : Type*) [Semiring S] [Algebra R S] :
   (Ideal.Quotient.liftₐEquiv R (fiberIdeal p u)).symm.trans
     ((pointEquiv (R := R) (A := S) (G := H)).subtypeEquiv fun φ ↦
       fiberIdeal_le_ker_iff.trans <| forall_congr' fun g ↦ by
-        constructor
-        · intro h
-          apply Units.ext
-          simpa [pointEquiv_apply, charOfPoint_apply_coe, Units.coe_map] using h
-        · intro h
-          simpa [pointEquiv_apply, charOfPoint_apply_coe, Units.coe_map] using
-            congrArg (fun z : Sˣ => (z : S)) h)
+        rw [← Units.val_inj]
+        simp [pointEquiv_apply, charOfPoint_apply_coe, Units.coe_map])
 
 /-- The value of the point of a homomorphism of algebras. -/
 @[simp]
@@ -182,8 +175,9 @@ theorem fiberPointsEquiv_symm_apply_mk {S : Type*} [Semiring S] [Algebra R S]
     (t : {t : H →* Sˣ // ∀ g, t (p g) = Units.map (algebraMap R S : R →* S) (u g)})
     (a : MonoidAlgebra R H) :
     (fiberPointsEquiv p u S).symm t (Ideal.Quotient.mk _ a) =
-      MonoidAlgebra.lift R S H ((Units.coeHom S).comp t.val) a :=
-  Ideal.Quotient.liftₐEquiv_apply_mk R (fiberIdeal p u) _ a
+      point t.val a := by
+  rw [← pointEquiv_symm_apply]
+  exact Ideal.Quotient.liftₐEquiv_apply_mk R (fiberIdeal p u) _ a
 
 /-- For an injective `p`, the coordinate ring of the fibre has a basis that is indexed by
 `H ⧸ p(G)`. It is the base change of the coset basis of `R[H]` over `R[G]`. -/
@@ -214,18 +208,6 @@ theorem finrank_quotient_fiberIdeal [Nontrivial R] (hp : Function.Injective p) :
   Module.finrank_eq_nat_card_basis (nonempty_basis_quotient_fiberIdeal hp).some
 
 end Fiber
-
-/-- The tame torus equation has a solution in a divisible character target, if `F ^ m = 1`
-and `q ^ m ≠ 1`. -/
-theorem exists_map_eq_zpow_mul_of_isRootableBy {G : Type*} [CommGroup G] [IsMulTorsionFree G]
-    {F : G →* G} {m : ℕ} {q : ℤ} {A : Type*} [CommGroup A] [IsRootableBy A ℕ]
-    (hF : ∀ x, F^[m] x = x) (hq : q ^ m ≠ 1) (u : G →* A) :
-    ∃ t : G →* A, ∀ x, t (F x) = t x ^ q * u x := by
-  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
-    (F.injective_div_zpowGroupHom hF hq) u
-  refine ⟨t, fun x ↦ ?_⟩
-  rw [← ht]
-  simp
 
 /-- **The tame torus isogeny on geometric points.** In an algebraically closed field, the equation
 `F(t) = t ^ q u` on the torus `D(G)` has a solution for each `u`, if `F ^ m = 1` and `q ^ m ≠ 1`. -/

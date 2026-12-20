@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.GroupTheory.Divisible
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
 # The homomorphism `x ↦ F x / x ^ q` for an endomorphism of finite order
@@ -63,3 +65,19 @@ theorem finite_quotient_range_div_zpowGroupHom [Group.FG G] (hF : ∀ x, F^[m] x
   exact (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
 
 end MonoidHom
+
+namespace TauCeti.DiagonalizableGroup
+
+/-- The tame torus equation has a solution in a divisible character target, if `F ^ m = 1`
+and `q ^ m ≠ 1`. -/
+theorem exists_map_eq_zpow_mul_of_isRootableBy {G : Type*} [CommGroup G] [IsMulTorsionFree G]
+    {F : G →* G} {m : ℕ} {q : ℤ} {A : Type*} [CommGroup A] [IsRootableBy A ℕ]
+    (hF : ∀ x, F^[m] x = x) (hq : q ^ m ≠ 1) (u : G →* A) :
+    ∃ t : G →* A, ∀ x, t (F x) = t x ^ q * u x := by
+  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
+    (F.injective_div_zpowGroupHom hF hq) u
+  refine ⟨t, fun x ↦ ?_⟩
+  rw [← ht]
+  simp
+
+end TauCeti.DiagonalizableGroup

@@ -108,7 +108,7 @@ theorem point_charOfPoint (f : MonoidAlgebra R G →ₐ[R] A) :
   · ext
 
 /-- Algebra maps out of `R[G]` are the same as characters `G →* Aˣ` of `G`. -/
-@[expose] noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
+noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
   { toFun := charOfPoint
     invFun := point
     left_inv := point_charOfPoint
@@ -118,7 +118,7 @@ theorem point_charOfPoint (f : MonoidAlgebra R G →ₐ[R] A) :
 @[simp]
 theorem pointEquiv_apply (f : MonoidAlgebra R G →ₐ[R] A) :
     pointEquiv (R := R) (A := A) (G := G) f = charOfPoint f :=
-  rfl
+  (rfl)
 
 /-- The inverse equivalence sends a character to the point extending it. -/
 @[simp]
