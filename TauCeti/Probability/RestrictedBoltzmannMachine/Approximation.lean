@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Laws
 
-import Mathlib.Probability.Kernel.Composition.MeasureComp
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -71,12 +70,9 @@ theorem visibleLaw_eq_pi_of_forall_weight_eq_zero {θ : Params ι κ}
     (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) :
     visibleLaw θ = Measure.pi fun j ↦
       bernoulliMeasure true false (unitInterval.sigmoid (θ (Sum.inr (Sum.inl j)))) := by
-  have hker : visibleKernel θ = Kernel.const _ (Measure.pi fun j ↦
-      bernoulliMeasure true false (unitInterval.sigmoid (θ (Sum.inr (Sum.inl j))))) := by
-    ext1 h
-    simp [visibleKernel_apply, visibleField_def, hθ]
-  rw [visibleLaw_def, ← Measure.fst, ← Measure.snd_map_swap, map_swap_jointLaw_eq_compProd,
-    Measure.snd_compProd, hker, Measure.const_comp, measure_univ, one_smul]
+  rw [← Kernel.const_apply (visibleLaw θ) (fun _ ↦ false : κ → Bool),
+    ← visibleKernel_eq_const_of_forall_weight_eq_zero hθ]
+  simp [visibleKernel_apply, visibleField_def, hθ]
 
 /-- **Products of Bernoulli laws are limits of visible laws.** For all success probabilities
 `t j ∈ [0, 1]`, including the degenerate values `0` and `1`, some sequence of machines has
