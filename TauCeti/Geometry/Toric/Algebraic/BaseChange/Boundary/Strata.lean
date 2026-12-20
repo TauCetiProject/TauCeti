@@ -227,11 +227,15 @@ instance Fan.isReduced_boundaryStratum_subscheme (R : Type u) [CommRing R] [IsRe
     (J : Finset Φ.Ray) : IsReduced (Φ.boundaryStratum R J).subscheme := by
   let D := Φ.boundaryStratum R J
   let 𝒰 : D.subscheme.OpenCover := (Φ.affineChartOpenCover R).pullback₂ D.subschemeι
-  refine (IsReduced.iff_of_openCover _ 𝒰).mpr fun (σ : Φ.cones) ↦ ?_
-  let e := (D.comapIso (Φ.affineChartι R σ)).symm
-  have := Φ.isReduced_comap_boundaryStratum R J σ
-  change IsReduced (pullback (Φ.affineChartι R σ) D.subschemeι)
-  exact isReduced_of_isOpenImmersion e.hom
+  -- The pullback cover has the same index type as the original chart cover.
+  have h (σ : (Φ.affineChartOpenCover R).I₀) : IsReduced
+      (((Φ.affineChartOpenCover R).toPreZeroHypercover.pullback₂ D.subschemeι).X σ) := by
+    rw [PreZeroHypercover.pullback₂_X, Φ.affineChartOpenCover_f R σ]
+    have := Φ.isReduced_comap_boundaryStratum R J σ
+    let e := (D.comapIso (Φ.affineChartι R σ)).symm
+    exact (show IsReduced (pullback (Φ.affineChartι R σ) D.subschemeι) from
+      isReduced_of_isOpenImmersion e.hom)
+  exact (IsReduced.iff_of_openCover _ 𝒰).mpr h
 
 /-- Over a domain, the boundary stratum is integral whenever its rays lie in a common cone. -/
 theorem Fan.isIntegral_boundaryStratum_subscheme (R : Type u) [CommRing R] [IsDomain R]
@@ -341,19 +345,21 @@ theorem Fan.IsRegular.smoothOfRelativeDimension_boundaryStratum (hΦ : Φ.IsRegu
       ((Φ.boundaryStratum R J).subschemeι ≫ Φ.finiteFanSchemeToSpec R) := by
   let D := Φ.boundaryStratum R J
   let 𝒰 : D.subscheme.OpenCover := (Φ.affineChartOpenCover R).pullback₂ D.subschemeι
-  refine (IsZariskiLocalAtSource.iff_of_openCover (P := @SmoothOfRelativeDimension _) 𝒰).mpr
-    fun (σ : Φ.cones) ↦ ?_
-  let e := (D.comapIso (Φ.affineChartι R σ)).symm
-  rw [← Category.assoc, Φ.affineChartOpenCover_pullback₂_f_comp_subschemeι R D σ]
-  change SmoothOfRelativeDimension _
-    ((e.hom ≫ (D.comap (Φ.affineChartι R σ)).subschemeι ≫ Φ.affineChartι R σ) ≫
-      Φ.finiteFanSchemeToSpec R)
-  rw [Category.assoc, Category.assoc, Φ.affineChartι_finiteFanSchemeToSpec R σ]
-  have := smoothOfRelativeDimension_comap_boundaryStratum R hΦ J σ
-  have hsm : SmoothOfRelativeDimension (0 + (Module.finrank ℤ N - J.card))
-      (e.hom ≫ (D.comap (Φ.affineChartι R σ)).subschemeι ≫
-        Spec.algebraMap R (affineChartRing R Φ.lattice σ.val)) := inferInstance
-  rwa [zero_add] at hsm
+  -- Work over the index type of the original cover to rewrite the pullback projections.
+  have h (σ : (Φ.affineChartOpenCover R).I₀) :
+      SmoothOfRelativeDimension (Module.finrank ℤ N - J.card)
+        (((Φ.affineChartOpenCover R).toPreZeroHypercover.pullback₂ D.subschemeι).f σ ≫
+          D.subschemeι ≫ Φ.finiteFanSchemeToSpec R) := by
+    rw [PreZeroHypercover.pullback₂_f]
+    -- The chart cover map is definitionally the affine chart inclusion.
+    change SmoothOfRelativeDimension _
+      (pullback.snd (Φ.affineChartι R σ) D.subschemeι ≫ D.subschemeι ≫ Φ.finiteFanSchemeToSpec R)
+    rw [← Category.assoc, ← pullback.condition, ← D.comapIso_inv_subschemeι_assoc,
+      Category.assoc, Category.assoc, Φ.affineChartι_finiteFanSchemeToSpec R σ]
+    exact (MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension _)
+      (D.comapIso (Φ.affineChartι R σ)).inv _).mpr
+        (smoothOfRelativeDimension_comap_boundaryStratum R hΦ J σ)
+  exact (IsZariskiLocalAtSource.iff_of_openCover (P := @SmoothOfRelativeDimension _) 𝒰).mpr h
 
 /-- On a regular fan over any commutative ring `R`, `D_J` has smooth relative codimension `J.card`
 over `Spec R`. -/
@@ -369,7 +375,8 @@ theorem Fan.IsRegular.isSmoothOfRelativeCodimension_boundaryStratum (hΦ : Φ.Is
       IsZariskiLocalAtSource.comp
         (P := @SmoothOfRelativeDimension (Module.finrank ℤ N - J.card)) ‹_› _, by
         obtain ⟨σ, _, hz⟩ := Φ.exists_affineChartι_apply_eq R ((Φ.boundaryStratum R J).subschemeι y)
-        have := Fan.card_le_finrank_of_forall_le (Fan.isSimplicial_iff.mp hΦ.isSimplicial σ)
+        have := Fan.card_le_finrank_of_forall_le
+          (Fan.isSimplicial_iff.mp hΦ.isSimplicial σ.property)
           (forall_le_of_subscheme_point Φ R hz)
         exact (Nat.sub_add_cancel this).symm⟩⟩
 
@@ -419,16 +426,12 @@ noncomputable def Fan.rayBranchEquiv (Φ : Fan i) (R : Type u) [CommRing R] (J :
 @[simp] theorem Fan.rayBranchEquiv_apply (Φ : Fan i) (R : Type u) [CommRing R] {J : Type}
     (c : J ↪ Φ.Ray) (j : J) :
     Φ.rayBranchEquiv R J c j = (Φ.boundarySNCIndexEquiv R).symm (c j) := by
-  simp only [Fan.rayBranchEquiv, Equiv.embeddingCongr, Equiv.coe_fn_mk,
-    Function.Embedding.congr, Equiv.refl_symm, Function.Embedding.trans_apply,
-    Equiv.toEmbedding_apply, Equiv.refl_apply]
+  simp [Fan.rayBranchEquiv]
 
 @[simp] theorem Fan.rayBranchEquiv_symm_apply (Φ : Fan i) (R : Type u) [CommRing R] {J : Type}
     (c : J ↪ (Φ.boundarySNCData R).ι) (j : J) :
     (Φ.rayBranchEquiv R J).symm c j = Φ.boundarySNCIndexEquiv R (c j) := by
-  rw [Fan.rayBranchEquiv, Equiv.embeddingCongr_symm, Equiv.refl_symm, Equiv.symm_symm]
-  simp only [Equiv.embeddingCongr, Equiv.coe_fn_mk, Function.Embedding.congr, Equiv.refl_symm,
-    Function.Embedding.trans_apply, Equiv.toEmbedding_apply, Equiv.refl_apply]
+  simp [Fan.rayBranchEquiv]
 
 @[simp] theorem Fan.rayBranchEquiv_trans (Φ : Fan i) (R : Type u) [CommRing R] {J K : Type}
     (e : K ↪ J) (c : J ↪ Φ.Ray) :
@@ -499,12 +502,29 @@ theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom_π (hΦ : Φ.IsSimplici
     Sigma.ι _ c ≫ (hΦ.sigmaIsoBranchTuple R J).hom ≫
         TauCeti.AlgebraicGeometry.distinctFiberProduct.π
           (Φ.boundarySNCData R).componentUnionToBase J j =
-      eqToHom (congrArg IdealSheafData.subscheme (Φ.stratum_rayBranchEquiv R c.val).symm) ≫
-        IdealSheafData.inclusion ((Φ.boundarySNCData R).comp_le_stratum
+      IdealSheafData.inclusion (show
+        (Φ.boundarySNCData R).comp ((Φ.boundarySNCIndexEquiv R).symm (c.val j)) ≤
+          Φ.boundaryStratum R (Finset.univ.map c.val) from by
+        rw [Φ.boundarySNCData_comp, Equiv.apply_symm_apply]
+        exact Φ.rayIdealSheaf_le_boundaryStratum R
           (Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩)) ≫
         Sigma.ι (fun i ↦ ((Φ.boundarySNCData R).comp i).subscheme)
-          (Φ.rayBranchEquiv R J c.val j) := by
+          ((Φ.boundarySNCIndexEquiv R).symm (c.val j)) := by
   rw [hΦ.sigmaι_sigmaIsoBranchTuple_hom_assoc, Scheme.SNCData.sigmaι_branchTupleIso_hom_π]
+  simp only [← Category.assoc]
+  congr 1
+  let b := Φ.rayBranchEquiv R J c.val
+  let C := Φ.boundarySNCData R
+  let D := Φ.boundaryStratum R (Finset.univ.map c.val)
+  have he : D = C.stratum (Finset.univ.map b) := (Φ.stratum_rayBranchEquiv R c.val).symm
+  have hle : C.comp (b j) ≤ C.stratum (Finset.univ.map b) :=
+    C.comp_le_stratum (Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩)
+  have h : eqToHom (congrArg IdealSheafData.subscheme he) ≫ IdealSheafData.inclusion hle =
+      IdealSheafData.inclusion (he.symm ▸ hle : C.comp (b j) ≤ D) := by
+    apply (cancel_mono (C.comp (b j)).subschemeι).mp
+    rw [Category.assoc, IdealSheafData.inclusion_subschemeι,
+      IdealSheafData.eqToHom_subschemeι he, IdealSheafData.inclusion_subschemeι]
+  exact h
 
 /-- Forgetting branches restricts the component indexing injection. -/
 @[reassoc (attr := simp)]
@@ -514,13 +534,27 @@ theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom_map (hΦ : Φ.IsSimplic
     Sigma.ι _ c ≫ (hΦ.sigmaIsoBranchTuple R J).hom ≫
         TauCeti.AlgebraicGeometry.distinctFiberProduct.map
           (Φ.boundarySNCData R).componentUnionToBase e =
-      eqToHom (congrArg IdealSheafData.subscheme (Φ.stratum_rayBranchEquiv R c.val).symm) ≫
-        IdealSheafData.inclusion ((Φ.boundarySNCData R).stratum_univ_map_trans_le e
-          (Φ.rayBranchEquiv R J c.val)) ≫
-        Sigma.ι (fun b ↦ ((Φ.boundarySNCData R).stratum (Finset.univ.map b)).subscheme)
-          (e.trans (Φ.rayBranchEquiv R J c.val)) ≫
-          ((Φ.boundarySNCData R).branchTupleIso J').hom := by
-  rw [hΦ.sigmaι_sigmaIsoBranchTuple_hom_assoc, Scheme.SNCData.sigmaι_branchTupleIso_hom_map]
+      IdealSheafData.inclusion (show
+        Φ.boundaryStratum R (Finset.univ.map (e.trans c.val)) ≤
+          Φ.boundaryStratum R (Finset.univ.map c.val) from by
+        simp only [Φ.boundaryStratum_def, ← Finset.sup_eq_iSup, ← Finset.map_map]
+        exact Finset.sup_mono (Finset.map_subset_map.mpr (Finset.subset_univ _))) ≫
+        Sigma.ι (fun a : {a : J' ↪ Φ.Ray // (⨆ j : J', (a j).toCone.val) ∈ Φ.cones} ↦
+          (Φ.boundaryStratum R (Finset.univ.map a.val)).subscheme) ⟨e.trans c.val, by
+          have h := (hΦ.exists_cone_forall_le_iff_iSup_mem_cones
+            (Finset.univ.map (e.trans c.val))).mp (by
+              refine ⟨⟨_, c.property⟩, ?_⟩
+              simp only [Finset.mem_map, Finset.mem_univ, true_and]
+              rintro _ ⟨j, rfl⟩
+              exact Subtype.mk_le_mk.mpr (le_iSup (fun k : J ↦ (c.val k).toCone.val) (e j)))
+          rwa [← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_univ_eq_iSup] at h⟩ ≫
+        (hΦ.sigmaIsoBranchTuple R J').hom := by
+  ext1
+  · simp
+  · simp only [Category.assoc, TauCeti.AlgebraicGeometry.distinctFiberProduct.map_π,
+      hΦ.sigmaι_sigmaIsoBranchTuple_hom_π]
+    rw [← Category.assoc, IdealSheafData.inclusion_comp]
+    rfl
 
 
 /-- On a simplicial fan, `(Φ.boundarySNCData R).branchTuple J` is nonempty iff
@@ -530,7 +564,7 @@ theorem Fan.IsSimplicial.nonempty_branchTuple_iff (hΦ : Φ.IsSimplicial)
     Nonempty ((Φ.boundarySNCData R).branchTuple J) ↔
       ∃ c : J ↪ Φ.Ray, (⨆ j : J, (c j).toCone.val) ∈ Φ.cones := by
   have := Fintype.ofFinite J
-  rw [← (TopCat.homeoOfIso (Scheme.forgetToTop.mapIso (hΦ.sigmaIsoBranchTuple R J))).nonempty_congr]
+  rw [← (Scheme.homeoOfIso (hΦ.sigmaIsoBranchTuple R J)).nonempty_congr]
   refine ⟨fun ⟨x⟩ ↦ let ⟨c, _, _⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _ x
     ⟨c.val, c.property⟩, fun ⟨c, hc⟩ ↦ ?_⟩
   have hne : Nonempty (Φ.boundaryStratum R (Finset.univ.map c)).subscheme := by
@@ -547,11 +581,11 @@ theorem Fan.IsSimplicial.isEmpty_branchTuple_of_finrank_lt (hΦ : Φ.IsSimplicia
   let := Fintype.ofFinite J
   rw [Nat.card_eq_fintype_card] at hlt
   rw [← not_nonempty_iff,
-    ← (TopCat.homeoOfIso (Scheme.forgetToTop.mapIso (hΦ.sigmaIsoBranchTuple R J))).nonempty_congr]
+    ← (Scheme.homeoOfIso (hΦ.sigmaIsoBranchTuple R J)).nonempty_congr]
   rintro ⟨x⟩
   obtain ⟨⟨c, hc⟩, _, _⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _ x
   have hcard := Fan.card_le_finrank_of_forall_le (J := Finset.univ.map c)
-    (σ := ⟨⨆ j : J, (c j).toCone.val, hc⟩) (Fan.isSimplicial_iff.mp hΦ _) fun ρ hρ ↦ by
+    (σ := ⟨⨆ j : J, (c j).toCone.val, hc⟩) (Fan.isSimplicial_iff.mp hΦ hc) fun ρ hρ ↦ by
       obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hρ
       exact Subtype.mk_le_mk.mpr (le_iSup (fun j' : J ↦ (c j').toCone.val) j)
   rw [Finset.card_map, Finset.card_univ] at hcard; omega
@@ -563,7 +597,7 @@ private noncomputable def Fan.IsSimplicial.connectedComponentsBranchTupleEquivAu
       {c : J ↪ Φ.Ray // (⨆ j : J, (c j).toCone.val) ∈ Φ.cones} := by
   let X := fun c : {c : J ↪ Φ.Ray // (⨆ j : J, (c j).toCone.val) ∈ Φ.cones} ↦
     (Φ.boundaryStratum R (Finset.univ.map c.val)).subscheme
-  let he := TopCat.homeoOfIso (Scheme.forgetToTop.mapIso (hΦ.sigmaIsoBranchTuple R J))
+  let he := Scheme.homeoOfIso (hΦ.sigmaIsoBranchTuple R J)
   let U (c) : Set ((Φ.boundarySNCData R).branchTuple J) := he '' Set.range (Sigma.ι X c)
   refine ConnectedComponents.equivOfIsClopenOfIsConnected (U := U)
     (fun c ↦ ⟨he.isClosedMap _ (TauCeti.AlgebraicGeometry.isClopen_range_sigmaι X c).isClosed,
@@ -609,41 +643,7 @@ noncomputable def Fan.IsSimplicial.connectedComponentsBranchTupleEquiv (hΦ : Φ
   unfold g
   unfold connectedComponentsBranchTupleEquivAux
   apply ConnectedComponents.equivOfIsClopenOfIsConnected_mk
-  exact ⟨_, ⟨x, rfl⟩, rfl⟩
-
--- A factorization through a coprojection identifies the summand of each point.
-private theorem sigmaIndex_branchTupleIso_inv_of_comp_eq
-    {X Y : Scheme.{u}} (C : X.SNCData) {J : Type} [Fintype J] (φ : Y ⟶ C.branchTuple J)
-    (c : J ↪ C.ι) (g : Y ⟶ (C.stratum (Finset.univ.map c)).subscheme)
-    (h : φ ≫ (C.branchTupleIso J).inv =
-      g ≫ Sigma.ι (fun a : J ↪ C.ι ↦ (C.stratum (Finset.univ.map a)).subscheme) c) (y : Y) :
-    TauCeti.AlgebraicGeometry.sigmaIndex
-      (fun a : J ↪ C.ι ↦ (C.stratum (Finset.univ.map a)).subscheme)
-      ((C.branchTupleIso J).inv (φ y)) = c := by
-  have hpoint := congrArg (fun m ↦ (Scheme.Hom.toLRSHom m).base y) h
-  simp only [Scheme.Hom.comp_apply] at hpoint
-  rw [hpoint, TauCeti.AlgebraicGeometry.sigmaIndex_ι]
-
-private lemma Fan.IsSimplicial.rayBranchEquiv_connectedComponentsBranchTupleEquiv_mk
-    (hΦ : Φ.IsSimplicial) (R : Type u) [CommRing R] [IsDomain R] {J : Type} [Fintype J]
-    (x : (Φ.boundarySNCData R).branchTuple J) :
-    Φ.rayBranchEquiv R J (hΦ.connectedComponentsBranchTupleEquiv R J (.mk x)).val =
-      TauCeti.AlgebraicGeometry.sigmaIndex
-        (fun c : J ↪ (Φ.boundarySNCData R).ι ↦
-          ((Φ.boundarySNCData R).stratum (Finset.univ.map c)).subscheme)
-        (((Φ.boundarySNCData R).branchTupleIso J).inv x) := by
-  let e := hΦ.sigmaIsoBranchTuple R J
-  obtain ⟨c, y, hy⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _ (e.inv x)
-  have hx : (Sigma.ι _ c ≫ e.hom) y = x := by
-    rw [Scheme.Hom.comp_apply, hy, Scheme.inv_hom_apply]
-  have h := hΦ.sigmaι_sigmaIsoBranchTuple_hom_assoc R c
-    ((Φ.boundarySNCData R).branchTupleIso J).inv
-  rw [Iso.hom_inv_id, Category.comp_id] at h
-  have hidx := sigmaIndex_branchTupleIso_inv_of_comp_eq (Φ.boundarySNCData R)
-    (Sigma.ι _ c ≫ e.hom) (Φ.rayBranchEquiv R J c.val)
-    (eqToHom (congrArg IdealSheafData.subscheme (Φ.stratum_rayBranchEquiv R c.val).symm))
-    (by rw [Category.assoc]; exact h) y
-  rw [← hx, hidx, Scheme.Hom.comp_apply, hΦ.connectedComponentsBranchTupleEquiv_mk]
+  exact ⟨_, ⟨x, rfl⟩, by simp only [Scheme.homeoOfIso_apply]⟩
 
 /-- Forgetting branches restricts the component's ray injection along the indexing embedding. -/
 @[simp] theorem Fan.IsSimplicial.connectedComponentsBranchTupleEquiv_map
@@ -657,25 +657,16 @@ private lemma Fan.IsSimplicial.rayBranchEquiv_connectedComponentsBranchTupleEqui
   let := Fintype.ofFinite J
   let := Fintype.ofFinite J'
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe z
-  let b := (Φ.boundarySNCData R).branchTupleIso J
-  obtain ⟨c, y, hy⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _ (b.inv x)
-  have hx : (Sigma.ι _ c ≫ b.hom) y = x := by
-    rw [Scheme.Hom.comp_apply, hy, Scheme.inv_hom_apply]
-  let m := TauCeti.AlgebraicGeometry.distinctFiberProduct.map
-    (Φ.boundarySNCData R).componentUnionToBase e
-  have h := (Φ.boundarySNCData R).sigmaι_branchTupleIso_hom_map_assoc e c
-    ((Φ.boundarySNCData R).branchTupleIso J').inv
-  rw [Iso.hom_inv_id, Category.comp_id] at h
-  have hidx := sigmaIndex_branchTupleIso_inv_of_comp_eq (Φ.boundarySNCData R)
-    ((Sigma.ι _ c ≫ b.hom) ≫ m) (e.trans c)
-    (IdealSheafData.inclusion ((Φ.boundarySNCData R).stratum_univ_map_trans_le e c))
-    (by rw [Category.assoc, Category.assoc]; exact h) y
-  apply (Φ.rayBranchEquiv R J').injective
-  rw [Continuous.connectedComponentsMap_mk, Φ.rayBranchEquiv_trans,
-    hΦ.rayBranchEquiv_connectedComponentsBranchTupleEquiv_mk,
-    hΦ.rayBranchEquiv_connectedComponentsBranchTupleEquiv_mk, ← hy,
-    TauCeti.AlgebraicGeometry.sigmaIndex_ι, ← hx]
-  simpa only [Scheme.Hom.comp_apply] using hidx
+  obtain ⟨c, y, hy⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _
+    ((hΦ.sigmaIsoBranchTuple R J).inv x)
+  have hx : (hΦ.sigmaIsoBranchTuple R J).hom (Sigma.ι
+      (fun a : {a : J ↪ Φ.Ray // (⨆ j : J, (a j).toCone.val) ∈ Φ.cones} ↦
+        (Φ.boundaryStratum R (Finset.univ.map a.val)).subscheme) c y) = x := by
+    rw [hy, Scheme.inv_hom_apply]
+  rw [Continuous.connectedComponentsMap_mk, ← hx, hΦ.connectedComponentsBranchTupleEquiv_mk,
+    ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hΦ.sigmaι_sigmaIsoBranchTuple_hom_map]
+  simp only [Scheme.Hom.comp_apply]
+  rw [hΦ.connectedComponentsBranchTupleEquiv_mk]
 
 end BranchTuples
 

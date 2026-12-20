@@ -365,10 +365,16 @@ theorem ofCone_eq_subfan (hσ : σ ∈ Φ.cones) :
   Fan.ext rfl
 
 /-- A fan is simplicial when all its cones are simplicial. -/
-def IsSimplicial : Prop := ∀ σ : Φ.cones, σ.val.IsSimplicial
+def IsSimplicial : Prop := ∀ ⦃σ⦄, σ ∈ Φ.cones → σ.IsSimplicial
 
-theorem isSimplicial_iff {Φ : Fan i} : Φ.IsSimplicial ↔ ∀ σ : Φ.cones, σ.val.IsSimplicial :=
+@[simp]
+theorem isSimplicial_iff {Φ : Fan i} : Φ.IsSimplicial ↔ ∀ ⦃σ⦄, σ ∈ Φ.cones → σ.IsSimplicial :=
   Iff.rfl
+
+/-- A subfan of a simplicial fan is simplicial. -/
+theorem IsSimplicial.subfan {Φ : Fan i} (hΦ : Φ.IsSimplicial) (S : Set (PointedCone ℝ V))
+    (hS : S ⊆ Φ.cones) (hface : ∀ ⦃σ τ⦄, σ ∈ S → τ.IsFaceOf σ → τ ∈ S) :
+    (Φ.subfan S hS hface).IsSimplicial := fun _ hσ ↦ hΦ (hS (by rwa [Φ.subfan_cones] at hσ))
 
 end Fan
 

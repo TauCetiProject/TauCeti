@@ -411,7 +411,7 @@ theorem IsSimplicial.exists_cone_forall_le_iff_exists_cone_rays_eq {Φ : Fan i} 
     (J : Finset Φ.Ray) : (∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) ↔
       ∃ τ : Φ.cones, ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J := ⟨fun ⟨σ, hσ⟩ ↦ by
     obtain ⟨τ, _, hτ⟩ :=
-      Φ.exists_cone_rays_eq (Fan.isSimplicial_iff.mp hΦ σ) hσ
+      Φ.exists_cone_rays_eq (Fan.isSimplicial_iff.mp hΦ σ.property) hσ
     exact ⟨τ, hτ⟩, fun ⟨τ, hτ⟩ ↦ ⟨τ, fun ρ hρ ↦ (hτ ρ).mpr hρ⟩⟩
 
 /-- On a simplicial fan, a finite ray set lies in a common cone iff they span a cone of `Φ`. -/

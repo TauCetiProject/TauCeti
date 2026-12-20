@@ -188,6 +188,6 @@ theorem IsRegularCone.isSimplicial (hi : IsIntegralLattice i) (hσ : IsRegularCo
   exact (linearIndepOn_id_range_iff hli.injective).2 hli
 
 theorem Fan.IsRegular.isSimplicial {Φ : Fan i} (hΦ : Φ.IsRegular) : Φ.IsSimplicial :=
-  Fan.isSimplicial_iff.mpr fun σ ↦ (Fan.isRegular_iff.mp hΦ σ.val σ.property).isSimplicial Φ.lattice
+  Fan.isSimplicial_iff.mpr fun σ hσ ↦ (Fan.isRegular_iff.mp hΦ σ hσ).isSimplicial Φ.lattice
 
 end TauCeti.Toric
