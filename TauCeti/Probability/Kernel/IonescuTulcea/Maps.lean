@@ -44,14 +44,14 @@ theorem coe_IicProdSucc_symm (n : ℕ) :
 /-- The prefix through time `n` of a glued prefix is the prefix it was glued from. -/
 @[simp]
 theorem frestrictLe₂_IicProdSucc (n : ℕ) (p : ((i : Iic n) → X i) × X (n + 1)) :
-    frestrictLe₂ n.le_succ (IicProdSucc n p) = p.1 :=
-  congrArg Prod.fst ((IicProdSucc n).symm_apply_apply p)
+    frestrictLe₂ n.le_succ (IicProdSucc n p) = p.1 := by
+  simpa only [coe_IicProdSucc_symm] using congrArg Prod.fst ((IicProdSucc n).symm_apply_apply p)
 
 /-- The last coordinate of a glued prefix is the coordinate it was glued from. -/
 @[simp]
 theorem IicProdSucc_apply_last (n : ℕ) (p : ((i : Iic n) → X i) × X (n + 1)) :
-    IicProdSucc n p ⟨n + 1, mem_Iic.2 le_rfl⟩ = p.2 :=
-  congrArg Prod.snd ((IicProdSucc n).symm_apply_apply p)
+    IicProdSucc n p ⟨n + 1, mem_Iic.2 le_rfl⟩ = p.2 := by
+  simpa only [coe_IicProdSucc_symm] using congrArg Prod.snd ((IicProdSucc n).symm_apply_apply p)
 
 /-- A sum over prefixes through time `n + 1`, valued in a complete lattice such as `ℝ≥0∞`, is an
 iterated sum over the prefixes through time `n` and the last coordinate. -/
