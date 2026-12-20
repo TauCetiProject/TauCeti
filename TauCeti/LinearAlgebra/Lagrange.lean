@@ -56,8 +56,6 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
 * `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
   `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
-* `Lagrange.degree_sub_C_coeff_mul_nodal_lt`: subtracting `C (p.coeff #s) * nodal s v` from a
-  polynomial `p` of degree at most `#s` leaves degree less than `#s`.
 * `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
   `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
@@ -179,20 +177,6 @@ theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι}
 theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
     (nodal (s.erase i) v).natDegree = #s - 1 := by
   rw [natDegree_nodal, card_erase_of_mem hi]
-
-/-- Subtracting from a polynomial `p` of degree at most `#s` the multiple of the monic nodal
-polynomial `nodal s v` with the same coefficient of `X ^ #s` leaves degree less than `#s`. -/
-theorem degree_sub_C_coeff_mul_nodal_lt {p : R[X]} (hp : p.natDegree ≤ #s) :
-    (p - C (p.coeff #s) * nodal s v).degree < #s := by
-  nontriviality R
-  rw [degree_lt_iff_coeff_zero]
-  intro m hm
-  rw [coeff_sub, coeff_C_mul]
-  rcases hm.eq_or_lt with rfl | hm
-  · rw [← natDegree_nodal (s := s) (v := v), nodal_monic.coeff_natDegree, mul_one, sub_self]
-  · rw [coeff_eq_zero_of_natDegree_lt (hp.trans_lt hm),
-      coeff_eq_zero_of_natDegree_lt (p := nodal s v) (by rwa [natDegree_nodal]), mul_zero,
-      sub_zero]
 
 end Ring
 
