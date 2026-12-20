@@ -43,7 +43,8 @@ theorem extendScalars_frobeniusSubOne_one_tmul (m : M.carrier) :
   erw [frobeniusSubOne_apply, frobeniusSubOne_apply, extendScalars_frobenius_one_tmul]
   exact (TensorProduct.tmul_sub (R := R) (1 : S) (M.frobenius m) m).symm
 
-/-- Injectivity descends when the canonical map to scalar extension is injective. -/
+/-- For a flat module `N` over `R` and a faithful `R`-algebra `S`, injectivity of
+`frobeniusSubOne` on the scalar extension implies injectivity on `N`. -/
 theorem frobeniusSubOne_injective_of_extendScalars [Algebra R S] [FaithfulSMul R S]
     (he : (algebraMap R S).comp σ = τ.comp (algebraMap R S))
     (N : FrobeniusModuleCat σ) [Module.Flat R N.carrier]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendScalars
-public import TauCeti.Algebra.Ring.EqLocus
+public import TauCeti.Algebra.Ring.Subring.EqLocus
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Invariants
@@ -92,22 +92,27 @@ def frobeniusSubOneIntertwiner :
 def kerRep :
     Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G
       ((ModuleCat.restrictScalars (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).obj
-        (ModuleCat.of _ (LinearMap.ker M.frobeniusSubOne))) := by
-  exact (D.frobeniusSubOneIntertwiner h).ker.toRepresentation
+        (ModuleCat.of _ (LinearMap.ker M.frobeniusSubOne))) :=
+  -- The restricted intertwiner kills the same vectors as `M.frobeniusSubOne`. Its kernel
+  -- subtype and inherited scalar action reduce to the kernel with scalars restricted.
+  (D.frobeniusSubOneIntertwiner h).ker.toRepresentation
 
 /-- On elements, `kerRep` applies `D.representation`. -/
 @[simp]
 theorem kerRep_apply_val (g : G) (v : LinearMap.ker M.frobeniusSubOne) :
     (D.kerRep h g v).val = D.representation g v.val :=
-      Representation.restrictScalars_apply ((σ : K →+* K).eqLocus (RingHom.id K))
-        D.representation g v.val
+  ((D.frobeniusSubOneIntertwiner h).ker.coe_toRepresentation_apply g v).trans
+    (Representation.restrictScalars_apply _ D.representation g v.val)
 
 /-- The induced `K^{σ = 1}`-linear action of `G` on `M.carrier ⧸ range M.frobeniusSubOne`. -/
 def cokerRep :
     Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G
       ((ModuleCat.restrictScalars (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).obj
-        (ModuleCat.of _ (M.carrier ⧸ LinearMap.range M.frobeniusSubOne))) := by
-  exact (D.frobeniusSubOneIntertwiner h).range.quotient
+        (ModuleCat.of _ (M.carrier ⧸ LinearMap.range M.frobeniusSubOne))) :=
+  -- Restricting the intertwiner's scalars leaves its image and the additive quotient
+  -- unchanged. The inherited quotient action reduces to the original action restricted
+  -- along the map of fixed rings.
+  (D.frobeniusSubOneIntertwiner h).range.quotient
 
 /-- On quotient classes, `cokerRep` applies `D.representation` to a representative. -/
 @[simp]
@@ -381,8 +386,9 @@ theorem cokerExtendScalarsEquiv_mk_val [Fintype G]
     (Subtype.ext (cokerExtendScalarsEquiv_mk_val G h M hτ m).symm)
 
 include hτ in
-/-- Surjectivity of `frobeniusSubOne` descends from scalar extension along a finite Galois field
-extension of order invertible in the fixed ring. -/
+/-- Surjectivity of `frobeniusSubOne` descends from scalar extension to `L` when `K` is the fixed
+field of a finite group `G` acting on `L` compatibly with Frobenius and `#G` is invertible in
+`K^{σ = 1}`. -/
 theorem frobeniusSubOne_surjective_of_extendScalars [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
     (hs : Function.Surjective ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne) :
