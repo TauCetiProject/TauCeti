@@ -40,13 +40,13 @@ private theorem _root_.RatFunc.exists_ne_zero_num_denom_comp_eq (q : Kˣ) (f : R
   have hne : f.denom.comp (C (q : K) * X) ≠ 0 :=
     mt (Polynomial.comp_C_mul_X_eq_zero_iff
       (mem_nonZeroDivisors_of_ne_zero q.ne_zero)).mp f.denom_ne_zero
-  exact exists_ne_zero_eq_C_mul_num_and_eq_C_mul_denom hcop hne (rescale_eq_div_comp q f)
+  exact exists_ne_zero_eq_C_mul_num_and_eq_C_mul_denom hcop hne (f.rescale_eq_div_comp q)
 
 /-! ### Regularity and evaluation under rescaling -/
 
 /-- `rescale q f` is regular at `t` if and only if `f` is regular at `q * t`. -/
 @[simp↓]
-theorem rescale_mem_regularSubring_iff (q : Kˣ) (t : K) (f : RatFunc K) :
+theorem _root_.RatFunc.rescale_mem_regularSubring_iff (f : RatFunc K) (q : Kˣ) (t : K) :
     rescale q f ∈ regularSubring t ↔ f ∈ regularSubring ((q : K) * t) := by
   obtain ⟨c, hc, -, hd⟩ := _root_.RatFunc.exists_ne_zero_num_denom_comp_eq q f
   have heval : f.denom.eval ((q : K) * t) = c * (rescale q f).denom.eval t := by
@@ -57,7 +57,7 @@ theorem rescale_mem_regularSubring_iff (q : Kˣ) (t : K) (f : RatFunc K) :
 /-- Total evaluation commutes with rescaling: `eval t (rescale q f) = eval (q * t) f`,
 including at poles where both sides are `0`. -/
 @[simp]
-theorem eval_rescale (q : Kˣ) (t : K) (f : RatFunc K) :
+theorem _root_.RatFunc.eval_rescale (f : RatFunc K) (q : Kˣ) (t : K) :
     _root_.RatFunc.eval (RingHom.id K) t (rescale q f) =
       _root_.RatFunc.eval (RingHom.id K) ((q : K) * t) f := by
   obtain ⟨c, hc, hn, hd⟩ := _root_.RatFunc.exists_ne_zero_num_denom_comp_eq q f
@@ -73,6 +73,6 @@ theorem eval_rescale (q : Kˣ) (t : K) (f : RatFunc K) :
 theorem eval_comp_rescale (q : Kˣ) (t : K) :
     _root_.RatFunc.eval (RingHom.id K) t ∘ rescale q =
       _root_.RatFunc.eval (RingHom.id K) ((q : K) * t) :=
-  funext (eval_rescale q t)
+  funext fun f ↦ f.eval_rescale q t
 
 end TauCeti.RatFunc

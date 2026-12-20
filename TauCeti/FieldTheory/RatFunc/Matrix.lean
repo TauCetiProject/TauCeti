@@ -47,9 +47,9 @@ theorem map_rescale_mem_matrix_regularSubring_iff {m n : Type*} (q : Kˣ) (t : K
       M ∈ (regularSubring ((q : K) * t) : Set _).matrix := by
   constructor
   · intro h i j
-    exact (TauCeti.RatFunc.rescale_mem_regularSubring_iff q t (M i j)).mp (h i j)
+    exact ((M i j).rescale_mem_regularSubring_iff q t).mp (h i j)
   · intro h i j
-    exact (TauCeti.RatFunc.rescale_mem_regularSubring_iff q t (M i j)).mpr (h i j)
+    exact ((M i j).rescale_mem_regularSubring_iff q t).mpr (h i j)
 
 /-- Entrywise total evaluation of a rescaled matrix at `t` equals evaluation at `q * t`. -/
 theorem map_eval_map_rescale {m n : Type*} (q : Kˣ) (t : K)

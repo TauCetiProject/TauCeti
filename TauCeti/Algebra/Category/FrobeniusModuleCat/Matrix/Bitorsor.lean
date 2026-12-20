@@ -113,13 +113,16 @@ def rightTorsorEquiv {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ hor
 @[simp]
 theorem coe_rightTorsorEquiv_apply {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ horizontalIsos σ A B)
     (U : horizontalAut σ A) : ((rightTorsorEquiv hG₀ U : horizontalIsos σ A B) : GL ι R) =
-      G₀ * U.val := (rfl)
+      G₀ * U.val := by
+  simp [rightTorsorEquiv, Equiv.trans_apply, Equiv.image, Set.equivOfEq,
+    Equiv.subtypeEquivProp, Equiv.subtypeEquiv]
 
 /-- The inverse map of `rightTorsorEquiv` multiplies on the left by `G₀⁻¹`. -/
 @[simp]
 theorem coe_rightTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
     (hG₀ : G₀ ∈ horizontalIsos σ A B) (G : horizontalIsos σ A B) :
-    ((rightTorsorEquiv hG₀).symm G : GL ι R) = G₀⁻¹ * G.val := (rfl)
+    ((rightTorsorEquiv hG₀).symm G : GL ι R) = G₀⁻¹ * G.val := by
+  simp [rightTorsorEquiv, Equiv.image, Set.equivOfEq, Equiv.subtypeEquivProp, Equiv.subtypeEquiv]
 
 /-- Given a basepoint `G₀ : A → B`, left multiplication identifies `horizontalAut σ B` with
 `horizontalIsos σ A B`. -/
@@ -132,13 +135,16 @@ def leftTorsorEquiv {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ hori
 @[simp]
 theorem coe_leftTorsorEquiv_apply {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ horizontalIsos σ A B)
     (V : horizontalAut σ B) : ((leftTorsorEquiv hG₀ V : horizontalIsos σ A B) : GL ι R) =
-      V.val * G₀ := (rfl)
+      V.val * G₀ := by
+  simp [leftTorsorEquiv, Equiv.trans_apply, Equiv.image, Set.equivOfEq,
+    Equiv.subtypeEquivProp, Equiv.subtypeEquiv]
 
 /-- The inverse map of `leftTorsorEquiv` multiplies on the right by `G₀⁻¹`. -/
 @[simp]
 theorem coe_leftTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
     (hG₀ : G₀ ∈ horizontalIsos σ A B) (G : horizontalIsos σ A B) :
-    ((leftTorsorEquiv hG₀).symm G : GL ι R) = G.val * G₀⁻¹ := (rfl)
+    ((leftTorsorEquiv hG₀).symm G : GL ι R) = G.val * G₀⁻¹ := by
+  simp [leftTorsorEquiv, Equiv.image, Set.equivOfEq, Equiv.subtypeEquivProp, Equiv.subtypeEquiv]
 
 /-- **Right torsor property.** Any two horizontal isomorphisms `G₁, G₂ : A → B` differ on the
 right by a unique horizontal automorphism of `A`. -/
@@ -213,7 +219,8 @@ private def horizontalAutEquivHorizontalIsos {ι : Type*} [Fintype ι] [Decidabl
 @[simp]
 private theorem coe_horizontalAutEquivHorizontalIsos_apply {ι : Type*} [Fintype ι]
     [DecidableEq ι] (σ : R →+* R) (A : GL ι R) (U : horizontalAut σ A) :
-    (horizontalAutEquivHorizontalIsos σ A U).val = U.val := (rfl)
+    (horizontalAutEquivHorizontalIsos σ A U).val = U.val := by
+  simp [horizontalAutEquivHorizontalIsos, Set.equivOfEq, Equiv.subtypeEquivProp, Equiv.subtypeEquiv]
 
 private def horizontalAutToAut {σ : R →+* R} (A : MatrixDifferenceSystem σ) :
     horizontalAut σ A.matrix ≃ Aut A :=

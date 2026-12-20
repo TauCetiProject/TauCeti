@@ -486,7 +486,7 @@ theorem rescale_algebraMap (q : Kˣ) (p : K[X]) :
   simp [rescale_X, _root_.RatFunc.algebraMap_X]
 
 /-- Rescaling a rational function substitutes `q * X` in its numerator and denominator. -/
-theorem rescale_eq_div_comp (q : Kˣ) (f : RatFunc K) :
+theorem _root_.RatFunc.rescale_eq_div_comp (f : RatFunc K) (q : Kˣ) :
     rescale q f =
       algebraMap K[X] (RatFunc K) (f.num.comp (Polynomial.C (q : K) * Polynomial.X)) /
         algebraMap K[X] (RatFunc K) (f.denom.comp (Polynomial.C (q : K) * Polynomial.X)) := by
