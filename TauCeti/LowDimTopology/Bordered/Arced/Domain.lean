@@ -70,11 +70,14 @@ intervals, `H.borderRegion 0`, and the region of the second basepoint `z₋` is 
   other side: in `CFDA(H)`, type `D` on the left and type `A` on the right, the Reeb chords of the
   type `A` inputs prescribe the right border class, and those of the type `D` outputs are free.
 * **Occupancies.** When the arcs are `ArcL ⊕ ArcR`, with the left arcs exactly those ending at the
-  left points (`TauCeti.BorderedHeegaardRegionSystem.IsDrilled`), the left border class of a
-  domain from `x` to `y`, added up over the two ends of each left arc, is the indicator of the left
+  left points (`TauCeti.BorderedHeegaardRegionSystem.IsSideCompatible`), as in a drilled diagram,
+  the left points are matched by the left arcs and the right points by the right arcs
+  (`TauCeti.BorderedHeegaardRegionSystem.IsSideCompatible.leftMatching`,
+  `TauCeti.BorderedHeegaardRegionSystem.IsSideCompatible.rightMatching`). Pushed forward along
+  the left matching, the left border class of a domain from `x` to `y` is the indicator of the left
   occupancy `o_L(y)` minus that of `o_L(x)`, and likewise on the right
-  (`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.pushBoundary_leftBorderClass_inl`,
-  `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.pushBoundary_rightBorderClass_inr`).
+  (`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.pushBoundary_leftBorderClass`,
+  `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.pushBoundary_rightBorderClass`).
 
 As in `TauCeti.LowDimTopology.Bordered.Domain`, the data does not assert that it comes from an
 actual arced diagram; that identification is geometric and is not formalized here.
@@ -88,7 +91,9 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem`:
 * `arcedPeriodicDomains`, `leftProvincialPeriodicDomains`, `rightProvincialPeriodicDomains`: the
   periodic, left-provincial periodic and right-provincial periodic domains of the arced diagram.
 * `ArcedAdmissible`, `LeftAdmissible`, `RightAdmissible`: the admissibility conditions.
-* `IsDrilled`: the left arcs are those ending at the left points.
+* `IsSideCompatible`: the left arcs are those ending at the left points.
+* `IsSideCompatible.leftMatching`, `IsSideCompatible.rightMatching`: the matchings of the left and
+  of the right points.
 
 ## Main results
 
@@ -104,8 +109,8 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem`:
   `LeftAdmissible.finite_setOf_isDomainBetween_basepoint_eq_rightBorderClass_eq_nonneg`,
   `RightAdmissible.finite_setOf_isDomainBetween_basepoint_eq_leftBorderClass_eq_nonneg`: the
   finiteness of nonnegative domains.
-* `IsDomainBetween.pushBoundary_leftBorderClass_inl`,
-  `IsDomainBetween.pushBoundary_rightBorderClass_inr`: the border classes and the occupancies.
+* `IsDomainBetween.pushBoundary_leftBorderClass`,
+  `IsDomainBetween.pushBoundary_rightBorderClass`: the border classes and the occupancies.
 
 ## References
 
@@ -168,7 +173,7 @@ theorem rightBorderClass_apply (D : Region → ℤ) (i : Fin r) :
 theorem borderClass_eq_zero_iff (D : Region → ℤ) :
     H.borderClass D = 0 ↔ H.leftBorderClass D = 0 ∧ H.rightBorderClass D = 0 := by
   simp only [funext_iff, Pi.zero_apply, leftBorderClass_apply, rightBorderClass_apply]
-  exact ⟨fun h => ⟨fun i => h _, fun i => h _⟩, fun h i => Fin.addCases h.1 h.2 i⟩
+  exact Fin.forall_fin_add _
 
 /-- **The left border class and the two basepoints.** The left border class of a domain sums to
 its multiplicity at the first basepoint `z₊` minus that at the second basepoint `z₋`. -/
@@ -183,27 +188,23 @@ theorem sum_leftBorderClass (D : Region → ℤ) :
   have hs (i : Fin l) : (Fin.castAdd r i).succ = Fin.castLE (by omega) i.succ := by
     ext
     simp
-  simp only [leftBorderClass_apply, borderClass_apply, hcs, hs, h]
-  rfl
+  have hzero : Fin.castLE (by omega) (0 : Fin (l + 1)) = (0 : Fin (l + r + 1)) := by
+    ext
+    simp
+  have hlast : Fin.castLE (by omega) (Fin.last l) = (⟨l, by omega⟩ : Fin (l + r + 1)) := by
+    ext
+    simp
+  simp only [leftBorderClass_apply, borderClass_apply, hcs, hs, h, hzero, hlast, junctionRegion_def]
 
 /-- **The right border class and the two basepoints.** The right border class of a domain sums to
 its multiplicity at the second basepoint `z₋` minus that at the first basepoint `z₊`. -/
 theorem sum_rightBorderClass (D : Region → ℤ) :
     ∑ i, H.rightBorderClass D i = D H.junctionRegion - D (H.borderRegion 0) := by
-  have h := Fin.sum_univ_castSucc_sub_succ fun j : Fin (r + 1) =>
-    D (H.borderRegion ⟨l + j, by omega⟩)
-  have hcs (i : Fin r) : (Fin.natAdd l i).castSucc = ⟨l + i.castSucc, by omega⟩ := by
-    ext
-    simp
-  have hs (i : Fin r) : (Fin.natAdd l i).succ = ⟨l + i.succ, by omega⟩ := by
-    ext
-    simp only [Fin.val_succ, Fin.val_natAdd]
-    omega
-  have hlast : (⟨l + (Fin.last r : ℕ), by omega⟩ : Fin (l + r + 1)) = Fin.last (l + r) := by
-    ext
-    simp
-  simp only [rightBorderClass_apply, borderClass_apply, hcs, hs, h, hlast, H.borderRegion_last]
-  rfl
+  have h := H.sum_borderClass D
+  rw [Fin.sum_univ_add] at h
+  have hl := H.sum_leftBorderClass D
+  simp only [leftBorderClass_apply, rightBorderClass_apply] at hl ⊢
+  linarith
 
 /-- A domain with vanishing left border class has the same multiplicity at the two basepoints. -/
 theorem apply_junctionRegion_eq_of_leftBorderClass_eq_zero {D : Region → ℤ}
@@ -449,50 +450,79 @@ end Admissible
 
 /-! ### The border classes and the occupancies -/
 
-section Drilled
+section SideCompatible
 
 variable {ArcL ArcR : Type*}
   (H : BorderedHeegaardRegionSystem g (l + r) (ArcL ⊕ ArcR) AlphaCircle Point Region)
 
-/-- The incidence data is that of the diagram drilled from an arced diagram with left arcs `ArcL`
-and right arcs `ArcR`: the left arcs are exactly the arcs ending at the first `l` points of the
-boundary. So both ends of a left arc are left points and both ends of a right arc are right points;
-no arc runs between the two sides. -/
-def IsDrilled : Prop :=
+/-- The left arcs `ArcL` are exactly the arcs ending at the first `l` points of the boundary, and
+so the right arcs `ArcR` are those ending at the last `r` points: both ends of a left arc are left
+points and both ends of a right arc are right points, and no arc runs between the two sides. This
+is the case for the drilled diagram of an arced diagram. -/
+def IsSideCompatible : Prop :=
   ∀ i : Fin (l + r), (H.matching i).isLeft ↔ (i : ℕ) < l
 
-theorem isDrilled_iff : H.IsDrilled ↔ ∀ i : Fin (l + r), (H.matching i).isLeft ↔ (i : ℕ) < l :=
+theorem isSideCompatible_iff :
+    H.IsSideCompatible ↔ ∀ i : Fin (l + r), (H.matching i).isLeft ↔ (i : ℕ) < l :=
   Iff.rfl
 
 variable {H}
 
-/-- In a drilled diagram, adding the left border class over the two ends of a left arc gives the
-border class added up over its two ends: both ends are left points. -/
-theorem IsDrilled.pushBoundary_leftBorderClass_inl [DecidableEq ArcL] [DecidableEq ArcR]
-    (hH : H.IsDrilled) (D : Region → ℤ) (a : ArcL) :
-    StrandGradingGroup.pushBoundary (fun i => H.matching (Fin.castAdd r i))
-        (H.leftBorderClass D) (.inl a) =
+/-- The matching `M_L` of the `l` left points by the left arcs, when the arcs are side
+compatible. -/
+def IsSideCompatible.leftMatching (hH : H.IsSideCompatible) (i : Fin l) : ArcL :=
+  (H.matching (Fin.castAdd r i)).getLeft ((hH _).mpr (by simp))
+
+/-- The matching `M_R` of the `r` right points by the right arcs, when the arcs are side
+compatible. -/
+def IsSideCompatible.rightMatching (hH : H.IsSideCompatible) (i : Fin r) : ArcR :=
+  (H.matching (Fin.natAdd l i)).getRight
+    (by simpa using (hH (Fin.natAdd l i)).not.mpr (by simp))
+
+@[simp]
+theorem IsSideCompatible.inl_leftMatching (hH : H.IsSideCompatible) (i : Fin l) :
+    Sum.inl (hH.leftMatching i) = H.matching (Fin.castAdd r i) :=
+  Sum.inl_getLeft _ _
+
+@[simp]
+theorem IsSideCompatible.inr_rightMatching (hH : H.IsSideCompatible) (i : Fin r) :
+    Sum.inr (hH.rightMatching i) = H.matching (Fin.natAdd l i) :=
+  Sum.inr_getRight _ _
+
+theorem IsSideCompatible.leftMatching_eq_iff (hH : H.IsSideCompatible) {i : Fin l} {a : ArcL} :
+    hH.leftMatching i = a ↔ H.matching (Fin.castAdd r i) = .inl a := by
+  rw [← hH.inl_leftMatching, Sum.inl.injEq]
+
+theorem IsSideCompatible.rightMatching_eq_iff (hH : H.IsSideCompatible) {i : Fin r} {a : ArcR} :
+    hH.rightMatching i = a ↔ H.matching (Fin.natAdd l i) = .inr a := by
+  rw [← hH.inr_rightMatching, Sum.inr.injEq]
+
+/-- When the arcs are side compatible, adding the left border class over the two ends of a left
+arc gives the border class added up over its two ends: both ends are left points. -/
+theorem IsSideCompatible.pushBoundary_leftBorderClass_apply [DecidableEq ArcL] [DecidableEq ArcR]
+    (hH : H.IsSideCompatible) (D : Region → ℤ) (a : ArcL) :
+    StrandGradingGroup.pushBoundary hH.leftMatching (H.leftBorderClass D) a =
       StrandGradingGroup.pushBoundary H.matching (H.borderClass D) (.inl a) := by
-  simp only [StrandGradingGroup.pushBoundary_apply, leftBorderClass_apply]
+  simp only [StrandGradingGroup.pushBoundary_apply, leftBorderClass_apply, hH.leftMatching_eq_iff]
   refine Finset.sum_nbij (Fin.castAdd r) (fun i hi => by simpa using hi)
     (fun i _ j _ hij => Fin.castAdd_injective _ _ hij) (fun j hj => ?_) fun _ _ => rfl
   have hj' : H.matching j = .inl a := by simpa using hj
-  have hlt : (j : ℕ) < l := (H.isDrilled_iff.mp hH j).mp (by simp [hj'])
+  have hlt : (j : ℕ) < l := (H.isSideCompatible_iff.mp hH j).mp (by simp [hj'])
   exact ⟨⟨j, hlt⟩, by simpa [Fin.castAdd_mk] using hj', by ext; simp⟩
 
-/-- In a drilled diagram, adding the right border class over the two ends of a right arc gives the
-border class added up over its two ends: both ends are right points. -/
-theorem IsDrilled.pushBoundary_rightBorderClass_inr [DecidableEq ArcL] [DecidableEq ArcR]
-    (hH : H.IsDrilled) (D : Region → ℤ) (a : ArcR) :
-    StrandGradingGroup.pushBoundary (fun i => H.matching (Fin.natAdd l i))
-        (H.rightBorderClass D) (.inr a) =
+/-- When the arcs are side compatible, adding the right border class over the two ends of a right
+arc gives the border class added up over its two ends: both ends are right points. -/
+theorem IsSideCompatible.pushBoundary_rightBorderClass_apply [DecidableEq ArcL] [DecidableEq ArcR]
+    (hH : H.IsSideCompatible) (D : Region → ℤ) (a : ArcR) :
+    StrandGradingGroup.pushBoundary hH.rightMatching (H.rightBorderClass D) a =
       StrandGradingGroup.pushBoundary H.matching (H.borderClass D) (.inr a) := by
-  simp only [StrandGradingGroup.pushBoundary_apply, rightBorderClass_apply]
+  simp only [StrandGradingGroup.pushBoundary_apply, rightBorderClass_apply,
+    hH.rightMatching_eq_iff]
   refine Finset.sum_nbij (Fin.natAdd l) (fun i hi => by simpa using hi)
     (fun i _ j _ hij => Fin.natAdd_injective _ _ hij) (fun j hj => ?_) fun _ _ => rfl
   have hj' : H.matching j = .inr a := by simpa using hj
   have hle : l ≤ (j : ℕ) := not_lt.mp fun h => by
-    simpa [hj'] using (H.isDrilled_iff.mp hH j).mpr h
+    simpa [hj'] using (H.isSideCompatible_iff.mp hH j).mpr h
   refine ⟨⟨j - l, by omega⟩, ?_, ?_⟩
   · have : Fin.natAdd l ⟨j - l, by omega⟩ = j := by ext; simp; omega
     simpa [this] using hj'
@@ -500,33 +530,37 @@ theorem IsDrilled.pushBoundary_rightBorderClass_inr [DecidableEq ArcL] [Decidabl
     simp
     omega
 
-/-- **The left border class and the left occupancies.** In a drilled diagram, added up over the
-two ends of each left arc, the left border class of a domain from `x` to `y` is the indicator of
-the left arcs occupied by `y` minus that of the left arcs occupied by `x`. -/
-theorem IsDomainBetween.pushBoundary_leftBorderClass_inl [Finite Point] [DecidableEq ArcL]
-    [DecidableEq ArcR] (hH : H.IsDrilled) {x y : H.Generator} {D : Region → ℤ}
-    (hD : H.IsDomainBetween x y D) (a : ArcL) :
-    StrandGradingGroup.pushBoundary (fun i => H.matching (Fin.castAdd r i))
-        (H.leftBorderClass D) (.inl a) =
-      (if a ∈ H.occupiedLeft y then 1 else 0) - (if a ∈ H.occupiedLeft x then 1 else 0) := by
-  rw [hH.pushBoundary_leftBorderClass_inl, hD.pushBoundary_borderClass]
+/-- **The left border class and the left occupancies.** When the arcs are side compatible, pushed
+forward along the left matching `M_L`, the left border class of a domain from `x` to `y` is the
+indicator of the left arcs occupied by `y` minus that of the left arcs occupied by `x`. -/
+theorem IsDomainBetween.pushBoundary_leftBorderClass [Finite Point] [DecidableEq ArcL]
+    (hH : H.IsSideCompatible) {x y : H.Generator} {D : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) :
+    StrandGradingGroup.pushBoundary hH.leftMatching (H.leftBorderClass D) =
+      fun a =>
+        (if a ∈ H.occupiedLeft y then 1 else 0) - (if a ∈ H.occupiedLeft x then 1 else 0) := by
+  classical
+  ext a
+  rw [hH.pushBoundary_leftBorderClass_apply, hD.pushBoundary_borderClass]
   simp only [← BorderedHeegaardIntersectionSystem.occupiedLeft_disjSum_occupiedRight,
     Finset.inl_mem_disjSum]
 
-/-- **The right border class and the right occupancies.** In a drilled diagram, added up over the
-two ends of each right arc, the right border class of a domain from `x` to `y` is the indicator of
-the right arcs occupied by `y` minus that of the right arcs occupied by `x`. -/
-theorem IsDomainBetween.pushBoundary_rightBorderClass_inr [Finite Point] [DecidableEq ArcL]
-    [DecidableEq ArcR] (hH : H.IsDrilled) {x y : H.Generator} {D : Region → ℤ}
-    (hD : H.IsDomainBetween x y D) (a : ArcR) :
-    StrandGradingGroup.pushBoundary (fun i => H.matching (Fin.natAdd l i))
-        (H.rightBorderClass D) (.inr a) =
-      (if a ∈ H.occupiedRight y then 1 else 0) - (if a ∈ H.occupiedRight x then 1 else 0) := by
-  rw [hH.pushBoundary_rightBorderClass_inr, hD.pushBoundary_borderClass]
+/-- **The right border class and the right occupancies.** When the arcs are side compatible,
+pushed forward along the right matching `M_R`, the right border class of a domain from `x` to `y`
+is the indicator of the right arcs occupied by `y` minus that of the right arcs occupied by `x`. -/
+theorem IsDomainBetween.pushBoundary_rightBorderClass [Finite Point] [DecidableEq ArcR]
+    (hH : H.IsSideCompatible) {x y : H.Generator} {D : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) :
+    StrandGradingGroup.pushBoundary hH.rightMatching (H.rightBorderClass D) =
+      fun a =>
+        (if a ∈ H.occupiedRight y then 1 else 0) - (if a ∈ H.occupiedRight x then 1 else 0) := by
+  classical
+  ext a
+  rw [hH.pushBoundary_rightBorderClass_apply, hD.pushBoundary_borderClass]
   simp only [← BorderedHeegaardIntersectionSystem.occupiedLeft_disjSum_occupiedRight,
     Finset.inr_mem_disjSum]
 
-end Drilled
+end SideCompatible
 
 end BorderedHeegaardRegionSystem
 
