@@ -118,6 +118,13 @@ infrastructure independent of the diamond operators.
   modular group `𝒮ℒ`.
 * `TauCeti.conjJ_mem_Gamma0`, `TauCeti.conjJ_mem_Gamma1`: conjugation by `diag(-1, 1)`
   (`Matrix.SpecialLinearGroup.conjJ`) preserves `Γ₀(N)` and `Γ₁(N)`.
+* `CongruenceSubgroup.conjJ_mem_Gamma_iff`, `CongruenceSubgroup.comap_conjJMulAut_Gamma`,
+  `MonoidHom.Gamma_le_ker_comp_conjJ_iff`: the same reflection preserves `Γ(N)` at every level,
+  including zero, so precomposing a representation with it preserves which principal congruence
+  subgroups lie in its kernel; this transports congruence levels between conventions that invert
+  both modular generators.
+* `MonoidHom.apply_eq_of_Gamma_le_ker`: a representation annihilating `Γ(N)` takes equal values
+  on matrices with equal reductions modulo `N`.
 * `CongruenceSubgroup.mapGL_mem_normalizer_Gamma1_map` and
   `CongruenceSubgroup.Gamma1_map_inv_conjAct_eq`:
   `(Gamma1 N).map (mapGL S)` is invariant under conjugation by `Γ₀(N)` elements in `GL₂(S)`,
@@ -1227,3 +1234,43 @@ lemma conjJ_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma1
   simpa [CongruenceSubgroup.Gamma1_mem] using hγ
 
 end TauCeti
+
+namespace CongruenceSubgroup
+
+/-- Coordinate reflection preserves membership in the principal congruence subgroup.
+This is prioritized before entrywise membership tests. -/
+@[simp high] theorem conjJ_mem_Gamma_iff {n : ℕ} {g : SL(2, ℤ)} :
+    conjJ g ∈ Gamma n ↔ g ∈ Gamma n := by
+  simp [Gamma_mem]
+
+/-- Every principal congruence subgroup is fixed by pullback along coordinate reflection. -/
+@[simp] theorem comap_conjJMulAut_Gamma (n : ℕ) :
+    (Gamma n).comap
+      ((conjJMulAut : MulAut SL(2, ℤ)) : SL(2, ℤ) →* SL(2, ℤ)) = Gamma n := by
+  ext g
+  simp
+
+end CongruenceSubgroup
+
+namespace MonoidHom
+
+/-- A representation annihilating `Γ(n)` takes equal values on two matrices with equal
+reductions modulo `n`. -/
+theorem apply_eq_of_Gamma_le_ker {G : Type*} [Monoid G] (ρ : SL(2, ℤ) →* G) {n : ℕ}
+    (hρ : CongruenceSubgroup.Gamma n ≤ ρ.ker) {x y : SL(2, ℤ)}
+    (h : map (Int.castRingHom (ZMod n)) x = map (Int.castRingHom (ZMod n)) y) : ρ x = ρ y :=
+  (MonoidHom.eq_iff ρ).mpr <| hρ <| CongruenceSubgroup.Gamma_mem'.mpr <| by
+    rw [map_mul, map_inv, h, inv_mul_cancel]
+
+/-- Inverting both modular generators by reflection preserves every congruence-kernel
+containment, and hence preserves the exact congruence level whenever it exists. -/
+theorem Gamma_le_ker_comp_conjJ_iff {G : Type*} [Monoid G] (ρ : SL(2, ℤ) →* G) (n : ℕ) :
+    CongruenceSubgroup.Gamma n ≤
+        (ρ.comp ((conjJMulAut : MulAut SL(2, ℤ)) : SL(2, ℤ) →* SL(2, ℤ))).ker ↔
+      CongruenceSubgroup.Gamma n ≤ ρ.ker := by
+  rw [← comap_ker]
+  -- Rewrite only the left-hand `Γ(n)` as its own pullback along the reflection automorphism.
+  nth_rw 1 [← CongruenceSubgroup.comap_conjJMulAut_Gamma n]
+  exact Subgroup.comap_le_comap_of_surjective (MulEquiv.surjective _)
+
+end MonoidHom

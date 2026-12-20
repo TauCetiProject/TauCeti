@@ -33,6 +33,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
   `𝔼 x, f x`.
+* `TauCeti.Probability.setIntegral_uniformOn_univ_prod`: a set integral on the product with a
+  finite uniform law is the average of the integrals over the sections.
 * `Finset.measureReal_map_uniformOn_finset_apply` and `Finset.cdf_map_uniformOn_finset`:
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
@@ -164,6 +166,21 @@ theorem integral_uniformOn_univ_eq_expect [Fintype α] [NormedAddCommGroup E] [N
     ∫ x, f x ∂uniformOn (Set.univ : Set α) = 𝔼 x, f x := by
   rw [integral_uniformOn_univ, Finset.expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
   simp
+
+/-- A set integral on the product of the uniform law on a finite type with an s-finite measure
+is the average, over the points of the finite type, of the integrals over the sections. -/
+theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace β] {μ : Measure β} [SFinite μ] {h : α × β → E}
+    {A : Set (α × β)} (hA : MeasurableSet A)
+    (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
+    ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
+      (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
+  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
+    integral_uniformOn_univ]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [← integral_indicator (measurable_prodMk_left hA)]
+  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
 
 end TauCeti.Probability
 
