@@ -59,6 +59,12 @@ theorem mem_coordVanishingIdeal_iff {p : MvPolynomial ι R} :
     p ∈ coordVanishingIdeal c S ↔ ∀ x ∈ S, eval (c x) p = 0 := by
   simp only [coordVanishingIdeal, Ideal.mem_iInf, RingHom.mem_ker]
 
+/-- The constant polynomial one vanishes on the set exactly when the set is empty. -/
+theorem one_mem_coordVanishingIdeal_iff [Nontrivial R] :
+    1 ∈ coordVanishingIdeal c S ↔ S = ∅ := by
+  simp only [mem_coordVanishingIdeal_iff, map_one, one_ne_zero]
+  exact ⟨fun h ↦ Set.eq_empty_of_forall_notMem h, by rintro rfl x hx; exact hx⟩
+
 /-- A larger set imposes more conditions on its vanishing ideal. -/
 theorem coordVanishingIdeal_antitone (c : G → ι → R) : Antitone (coordVanishingIdeal c) := by
   intro S T h
@@ -102,6 +108,11 @@ theorem isAlgebraicSet_iff_exists :
   rintro ⟨P, rfl⟩ x hx
   refine mem_affineZeroLocus.mpr fun p ↦ hx p.val fun y hy ↦ ?_
   exact mem_affineZeroLocus.mp hy p
+
+/-- The zero set of one polynomial in the given coordinates is algebraic. -/
+theorem isAlgebraicSet_setOf_eval_eq_zero (c : G → ι → R) (p : MvPolynomial ι R) :
+    IsAlgebraicSet c {x | eval (c x) p = 0} :=
+  isAlgebraicSet_iff.mpr fun _ h ↦ h p fun _ hx ↦ hx
 
 theorem isAlgebraicSet_univ (c : G → ι → R) : IsAlgebraicSet c Set.univ := fun _ _ ↦ trivial
 
