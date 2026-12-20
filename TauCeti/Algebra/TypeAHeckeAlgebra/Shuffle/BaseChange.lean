@@ -45,17 +45,16 @@ variable {U V ι : Type*} [AddCommGroup U] [Module K U] [AddCommGroup V] [Module
 
 include hρ in
 /-- Extending the rest generator matrices extends every shuffle operator matrix, in the
-mask bases associated to the chosen rest bases. -/
+mask bases associated to the chosen rest bases. The proof follows
+`toMatrixAlgEquiv'_seminormalRep_map`. -/
 theorem toMatrix_shuffleRep_map (x : TypeAHeckeAlgebra K q (k + l)) :
     LinearMap.toMatrix (Pi.basis fun _ : ShuffleMask k l => b')
         (Pi.basis fun _ : ShuffleMask k l => b') (shuffleRep k ρ' (map (k + l) h x)) =
       (LinearMap.toMatrix (Pi.basis fun _ : ShuffleMask k l => b)
         (Pi.basis fun _ : ShuffleMask k l => b) (shuffleRep k ρ x)).map (algebraMap K L) := by
   classical
-  have hu : Units.map (algebraMap K L).toMonoidHom q = q' := Units.ext h
   have hi : algebraMap K L (↑q⁻¹ : K) = (↑q'⁻¹ : L) := by
-    exact (Units.coe_map_inv (algebraMap K L).toMonoidHom q).symm.trans
-      (congrArg (fun u : Lˣ => (↑u⁻¹ : L)) hu)
+    simpa only [zpow_neg_one] using Units.map_val_zpow h (-1)
   have heq :
       (((LinearMap.toMatrixAlgEquiv (Pi.basis fun _ : ShuffleMask k l => b')).toAlgHom.comp
         (shuffleRep k ρ')).restrictScalars K).comp (map (k + l) h) =
@@ -115,22 +114,24 @@ theorem finrank_range_shuffleRep_map (x : TypeAHeckeAlgebra K q (k + l)) :
 
 end Field
 
-variable
-  (hl : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent ((q : K) ^ 2) d ≠ 0)
-  (hl' : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent ((q' : L) ^ 2) d ≠ 0)
-
 include h in
 /-- A Young summand in the shuffle of a seminormal shape has the same dimension after
 extending the coefficient field. This includes the parameter-one fibre and zero strands. -/
 theorem finrank_range_shuffleRep_seminormalCentralIdempotent_map
     (ν : l.Partition) (Λ : (k + l).Partition)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : K) ^ 2) d ≠ 0)
-    (hn' : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q' : L) ^ 2) d ≠ 0) :
+    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    let hn' : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q' : L) ^ 2) d ≠ 0 :=
+      fun d hd hdn => by
+        simpa only [map_additiveContent, map_pow, h] using
+          (map_ne_zero (algebraMap K L)).mpr (hn d hd hdn)
+    let hl := fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))
+    let hl' := fun d hd hdl => hn' d hd (hdl.trans (Nat.le_add_left l k))
     Module.finrank L (LinearMap.range
       (shuffleRep k (seminormalBlockRep hl' ν) (seminormalCentralIdempotent hn' Λ))) =
       Module.finrank K (LinearMap.range
         (shuffleRep k (seminormalBlockRep hl ν) (seminormalCentralIdempotent hn Λ))) := by
   classical
+  intro hn' hl hl'
   have hρ : ∀ i, LinearMap.toMatrix (Pi.basisFun L _) (Pi.basisFun L _)
         (seminormalBlockRep hl' ν (T q' i)) =
       (LinearMap.toMatrix (Pi.basisFun K _) (Pi.basisFun K _)
