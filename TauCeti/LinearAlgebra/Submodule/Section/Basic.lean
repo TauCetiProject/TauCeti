@@ -46,6 +46,7 @@ def pair (B D : Section R M) : Section R M :=
   ⟨⟨(B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd), B.snd ⊓ D.snd⟩,
     sup_le (inf_le_inf_left _ D.fst_le_snd) (inf_le_inf_right _ B.fst_le_snd)⟩
 
+@[simp]
 theorem pair_fst (B D : Section R M) :
     (B.pair D).fst = (B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd) := (rfl)
 
@@ -62,7 +63,7 @@ theorem mem_pair_fst {B D : Section R M} {x : M} :
 
 /-- Switching the two sections leaves both endpoints unchanged. -/
 theorem pair_comm (B D : Section R M) : B.pair D = D.pair B :=
-  Section.ext (by simp [pair_fst, inf_comm, sup_comm]) (inf_comm _ _)
+  Section.ext (by simp [inf_comm, sup_comm]) (inf_comm _ _)
 
 @[simp]
 theorem pair_self (B : Section R M) : B.pair B = B := by

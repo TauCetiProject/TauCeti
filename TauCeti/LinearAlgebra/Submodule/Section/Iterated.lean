@@ -36,6 +36,7 @@ def imageInFactor : Submodule R M →o Submodule R B.Factor where
 
 /-- A class belongs to the induced submodule if it admits a representative in the
 original submodule. -/
+@[simp]
 theorem mem_imageInFactor {X : Submodule R M} {z : B.Factor} :
     z ∈ B.imageInFactor X ↔ ∃ x : B.snd, (x : M) ∈ X ∧ (Quotient.mk x : B.Factor) = z :=
   Iff.rfl

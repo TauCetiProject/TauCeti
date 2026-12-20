@@ -85,7 +85,7 @@ theorem relFlat_le_relSharp : C.relFlat ≤ C.relSharp := by
     (inf_le_inf C.relFiniteChain_le_relInfiniteChain le_rfl)
 
 /-- The section of the regular quotient, with endpoints C♭ and C♯. -/
-def relRegularSection : Section R M :=
+abbrev relRegularSection : Section R M :=
   ⟨⟨C.relFlat, C.relSharp⟩, C.relFlat_le_relSharp⟩
 
 @[simp]
@@ -211,28 +211,8 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
     C.mem_relFlat_iff_of_shift LinearMap.id.graph
       (by rwa [relComp_graph_id]) (by rwa [graph_id_relComp]) h
 
--- Explicit endpoints let the representative simp lemmas match the existing quotient notation.
 /-- The regular quotient C♯/C♭ of a linear relation, the factor of `relRegularSection`. -/
-abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
-
-/-- The factor of the regular section identifies canonically with the regular quotient. -/
-noncomputable def relRegularSectionFactorEquiv :
-    C.relRegularSection.Factor ≃ₗ[R] C.RelRegular :=
-  subquotientEquivOfEq _ _ _ _ C.relRegularSection_fst C.relRegularSection_snd
-
-/-- Passing to the regular quotient preserves the ambient representative. -/
-@[simp]
-theorem relRegularSectionFactorEquiv_apply_mk (x : C.relRegularSection.snd) :
-    C.relRegularSectionFactorEquiv (Quotient.mk x) =
-      Quotient.mk (⟨x.val, C.relRegularSection_snd.le x.property⟩ : C.relSharp) := by
-  exact subquotientEquivOfEq_mk _ _ _ _ C.relRegularSection_fst C.relRegularSection_snd x
-
-/-- Passing back to the section factor preserves the ambient representative. -/
-@[simp]
-theorem relRegularSectionFactorEquiv_symm_apply_mk (x : C.relSharp) :
-    C.relRegularSectionFactorEquiv.symm (Quotient.mk x) =
-      Quotient.mk (⟨x.val, C.relRegularSection_snd.ge x.property⟩ : C.relRegularSection.snd) := by
-  exact subquotientEquivOfEq_symm_mk _ _ _ _ C.relRegularSection_fst C.relRegularSection_snd x
+abbrev RelRegular := C.relRegularSection.Factor
 
 /-- Transport regular quotients along equality of relations, for example when
 reassociating a composite. Representatives keep the same ambient value. -/
@@ -319,7 +299,7 @@ theorem ker_relRegularFst_eq_ker_relRegularSnd :
     (A.relRegularFst B).ker = (A.relRegularSnd B).ker := by
   ext p
   simp only [LinearMap.mem_ker, relRegularFst_apply, relRegularSnd_apply,
-    Quotient.mk_eq_zero, mem_submoduleOf]
+    Subquotient.mk_eq_zero_iff]
   exact A.mem_relFlat_iff_of_shift B ((mem_relSharp _).mp p.val.1.property).1
     ((mem_relSharp _).mp p.val.2.property).2 ((A.mem_relSharpRestrict B).mp p.property)
 
