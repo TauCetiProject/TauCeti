@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicTopology.LocalCoefficient
+public import TauCeti.AlgebraicTopology.LocalCoefficient.RestrictScalars
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Transport
 
 /-!
@@ -537,10 +537,6 @@ end Pullback
 section RestrictScalars
 
 variable (L : LocalCoefficientSystem.{u, v, w} R X)
-
-/-- The local system `L` regarded as a local system of abelian groups. -/
-abbrev restrictScalarsInt : LocalCoefficientSystem.{0, v, w} ℤ X :=
-  L ⋙ ModuleCat.restrictScalars (algebraMap ℤ R)
 
 variable (R) in
 /-- Forgetting the `R`-module structure of cochain complexes. -/

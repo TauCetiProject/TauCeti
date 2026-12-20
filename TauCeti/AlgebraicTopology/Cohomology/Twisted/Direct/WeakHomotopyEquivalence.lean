@@ -116,36 +116,6 @@ section DimensionShifting
 
 variable {X Y : TopCat.{v}} (f : X ⟶ Y)
 
-/-- Pullback along `f` of the cochains of the terms of a short complex of local systems, as a
-morphism of short complexes of cochain complexes. -/
-private def cochainComplexPullbackShortComplexHom
-    (S : ShortComplex (LocalCoefficientSystem.{u, v, v} R Y)) :
-    S.map (cochainComplexFunctor R Y) ⟶
-      (S.map (pullback f.hom)).map (cochainComplexFunctor R X) where
-  τ₁ := cochainComplexPullback f S.X₁
-  τ₂ := cochainComplexPullback f S.X₂
-  τ₃ := cochainComplexPullback f S.X₃
-  comm₁₂ := (cochainComplexPullback_coefficient_naturality f S.X₁ S.f).symm
-  comm₂₃ := (cochainComplexPullback_coefficient_naturality f S.X₂ S.g).symm
-
-private lemma homologyMap_cochainComplexPullbackShortComplexHom_τ₁
-    (S : ShortComplex (LocalCoefficientSystem.{u, v, v} R Y)) (n : ℕ) :
-    HomologicalComplex.homologyMap (cochainComplexPullbackShortComplexHom f S).τ₁ n =
-      cohomologyPullback f S.X₁ n :=
-  (cohomologyPullback_eq f S.X₁ n).symm
-
-private lemma homologyMap_cochainComplexPullbackShortComplexHom_τ₂
-    (S : ShortComplex (LocalCoefficientSystem.{u, v, v} R Y)) (n : ℕ) :
-    HomologicalComplex.homologyMap (cochainComplexPullbackShortComplexHom f S).τ₂ n =
-      cohomologyPullback f S.X₂ n :=
-  (cohomologyPullback_eq f S.X₂ n).symm
-
-private lemma homologyMap_cochainComplexPullbackShortComplexHom_τ₃
-    (S : ShortComplex (LocalCoefficientSystem.{u, v, v} R Y)) (n : ℕ) :
-    HomologicalComplex.homologyMap (cochainComplexPullbackShortComplexHom f S).τ₃ n =
-      cohomologyPullback f S.X₃ n :=
-  (cohomologyPullback_eq f S.X₃ n).symm
-
 /-- The short complex `L → Hom_R(Hom_R(L, M), M) → Q` of evaluation into the double Hom system
 with values in `M = ∏ₓ L(x)`, followed by its cokernel. -/
 private abbrev homSystemEvalShortComplex (L : LocalCoefficientSystem.{u, v, v} R Y) :
