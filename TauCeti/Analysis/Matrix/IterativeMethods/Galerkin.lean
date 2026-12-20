@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Basic
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
@@ -30,6 +31,9 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
   semidefinite.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_mul_coarseCorrection`: the correction
   multiplied on the left by the fine matrix is positive semidefinite.
+* `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_one_sub_sqrt_mul_inv_sub_coarse_mul_sqrt`:
+  over `ℝ` or `ℂ`, the inverse defect is at most `A⁻¹`, in the energy scale
+  `A^{1/2} (A⁻¹ - p A_c⁻¹ pᴴ) A^{1/2} ≤ 1`.
 
 ## References
 
@@ -87,6 +91,8 @@ theorem IsGalerkinProduct.coarseCorrection_mul_self {ℓ : ℕ} (hG : H.IsGalerk
 
 end CommRing
 
+section Field
+
 variable {K : Type*} [Field K] [PartialOrder K] [StarRing K] {H : LevelHierarchy K}
 
 /-- At a Galerkin fine level `ℓ + 1`, the fine matrix is positive definite, the restriction is the
@@ -119,5 +125,31 @@ theorem IsGalerkinLevel.posSemidef_mul_coarseCorrection {ℓ : ℕ} (hG : H.IsGa
   rw [H.coarseCorrection_eq_sub_mul ℓ hG.posDef_fine.isUnit, ← Matrix.mul_assoc]
   simpa only [hG.posDef_fine.isHermitian.eq] using
     (posSemidef_inv_sub_coarse hG).conjTranspose_mul_mul_same (H.A (ℓ + 1))
+
+end Field
+
+section RCLike
+
+open scoped ComplexOrder MatrixOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
+
+/-- In the Galerkin setting, the inverse defect is at most `A⁻¹`, written in the energy scale:
+`A^{1/2} (A⁻¹ - p A_c⁻¹ pᴴ) A^{1/2} ≤ 1`, where `A` is the fine matrix. The difference is
+`A^{1/2} p A_c⁻¹ pᴴ A^{1/2}`, which is positive semidefinite. -/
+theorem IsGalerkinLevel.posSemidef_one_sub_sqrt_mul_inv_sub_coarse_mul_sqrt {ℓ : ℕ}
+    (hG : H.IsGalerkinLevel ℓ) :
+    (1 - CFC.sqrt (H.A (ℓ + 1)) * ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) *
+      CFC.sqrt (H.A (ℓ + 1))).PosSemidef := by
+  have hpd := hG.posDef_fine
+  have hdet := hpd.isUnit_det_sqrt
+  have hLAL : CFC.sqrt (H.A (ℓ + 1)) * (H.A (ℓ + 1))⁻¹ * CFC.sqrt (H.A (ℓ + 1)) = 1 := by
+    rw [← hpd.posSemidef.inv_sqrt_mul_inv_sqrt, ← Matrix.mul_assoc,
+      Matrix.mul_nonsing_inv _ hdet, Matrix.one_mul, Matrix.nonsing_inv_mul _ hdet]
+  rw [Matrix.mul_sub, Matrix.sub_mul, hLAL, sub_sub_cancel, hG.restr_eq]
+  exact Matrix.PosSemidef.sqrt_mul_mul_sqrt _
+    (hG.posDef_coarse.inv.posSemidef.mul_mul_conjTranspose_same (H.prol ℓ))
+
+end RCLike
 
 end TauCeti.LevelHierarchy

@@ -14,6 +14,9 @@ import Mathlib.Tactic.Positivity
 
 Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent.
 
+For `0 ≤ a` it gives `a ^ d (1 + d (1 - a)) ≤ 1`, the arithmetic-geometric mean inequality for
+`d` copies of `a` and one copy of `1 + d (1 - a)`.
+
 It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c > 0`: if
 `c < a ^ d`, then `d ≤ (1 - a)⁻¹ c⁻¹`, because `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`. With
 `c = ε²` this bounds the dimensions `d` in which a product of `d` factors at most `a` can exceed
@@ -23,6 +26,7 @@ It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c
 
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
+* `TauCeti.pow_mul_one_add_mul_one_sub_le_one`: for `0 ≤ a`, `a ^ d (1 + d (1 - a)) ≤ 1`.
 * `TauCeti.natCast_le_inv_one_sub_mul_inv_of_lt_pow`: for `0 ≤ a < 1` and `c > 0`, `c < a ^ d`
   gives `d ≤ (1 - a)⁻¹ c⁻¹`.
 -/
@@ -44,21 +48,35 @@ theorem one_sub_le_pow_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
   have hmul := mul_le_mul_of_nonneg_left (sub_le_sub_right hbase 1) (Nat.cast_nonneg d)
   exact (by linarith : 1 - p ≤ 1 + d * (c - 1)).trans (one_add_mul_sub_le_pow hc d)
 
+/-- For every `a ≥ 0`, `a ^ d (1 + d (1 - a)) ≤ 1`; equality holds at `a = 1`. -/
+theorem pow_mul_one_add_mul_one_sub_le_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {a : 𝕜} (ha : 0 ≤ a) (d : ℕ) :
+    a ^ d * (1 + d * (1 - a)) ≤ 1 := by
+  rcases le_or_gt a 2 with h2 | h2
+  · -- By Bernoulli's inequality, `a ^ d (1 + d (1 - a)) ≤ (a (2 - a)) ^ d ≤ 1`.
+    have hbern : 1 + d * (1 - a) ≤ (2 - a) ^ d := by
+      simpa only [show 2 - a - 1 = 1 - a by linarith] using
+        one_add_mul_sub_le_pow (by linarith : (-1 : 𝕜) ≤ 2 - a) d
+    calc a ^ d * (1 + d * (1 - a)) ≤ a ^ d * (2 - a) ^ d := by gcongr
+      _ = (a * (2 - a)) ^ d := (mul_pow _ _ _).symm
+      _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith [sq_nonneg (1 - a)])
+  · rcases d.eq_zero_or_pos with rfl | hd
+    · simp
+    -- For `a > 2` and `d ≥ 1` the second factor is negative.
+    have hd' : (1 : 𝕜) ≤ d := by exact_mod_cast hd
+    have hneg : 1 + d * (1 - a) ≤ 0 := by nlinarith
+    exact (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg ha d) hneg).trans zero_le_one
+
 /-- For `0 ≤ a < 1` and `c > 0`, a natural power `a ^ d` exceeds `c` only when
 `d ≤ (1 - a)⁻¹ c⁻¹`. -/
 theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] {a c : 𝕜} (ha₀ : 0 ≤ a) (ha₁ : a < 1) (hc : 0 < c) {d : ℕ}
     (h : c < a ^ d) : (d : 𝕜) ≤ (1 - a)⁻¹ * c⁻¹ := by
   have hb : 0 < 1 - a := sub_pos.2 ha₁
-  -- By Bernoulli's inequality, `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`.
-  have hbern : 1 + d * (1 - a) ≤ (1 + (1 - a)) ^ d := one_add_mul_le_pow (by linarith) d
-  have hprod : a ^ d * (1 + (1 - a)) ^ d ≤ 1 := by
-    rw [← mul_pow]
-    exact pow_le_one₀ (by nlinarith) (by nlinarith)
   have hkey : c * (1 + d * (1 - a)) ≤ 1 :=
-    calc c * (1 + d * (1 - a)) ≤ a ^ d * (1 + (1 - a)) ^ d := by
+    calc c * (1 + d * (1 - a)) ≤ a ^ d * (1 + d * (1 - a)) := by
           gcongr
-      _ ≤ 1 := hprod
+      _ ≤ 1 := pow_mul_one_add_mul_one_sub_le_one ha₀ d
   rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
   nlinarith
 

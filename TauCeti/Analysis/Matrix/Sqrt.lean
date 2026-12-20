@@ -98,6 +98,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   Hermitian `Θ` is at most that of `S * Θ`;
 * `Matrix.l2_opNorm_sqrt_mul_sqrt_mul_sq_le` — `‖√Q √S T‖² ≤ ‖Q‖ ‖S (T Tᴴ)‖` in the spectral norm,
   for all matrices `Q`, `S` and `T`;
+* `Matrix.PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt` — for positive-definite `W` with
+  `A ≤ W`, the sandwich `A^{1/2} W⁻¹ A^{1/2}` is at most `1`;
 * `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
   matrix is `C * Cᵀ` for an invertible `C`.
 -/
@@ -506,6 +508,35 @@ theorem l2_opNorm_sqrt_mul_sqrt_mul_sq_le [DecidableEq ι] {κ : Type*} [Fintype
     _ ≤ ‖Q‖ * ‖S * (T * Tᴴ)‖ := by
       gcongr
       exact (isHermitian_mul_conjTranspose_self T).l2_opNorm_sqrt_mul_mul_sqrt_le S
+
+/-- **The Loewner bound in the energy scale.** If `W` is positive definite and `W - A` is positive
+semidefinite, then `1 - A^{1/2} W⁻¹ A^{1/2}` is positive semidefinite: `A ≤ W` gives
+`A^{1/2} W⁻¹ A^{1/2} ≤ 1`. When `A` is not positive semidefinite its square root is `0` and the
+statement is `0 ≤ 1`. -/
+theorem PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt [DecidableEq ι] {A W : Matrix ι ι 𝕜}
+    (hW : W.PosDef) (hWA : (W - A).PosSemidef) :
+    (1 - CFC.sqrt A * W⁻¹ * CFC.sqrt A).PosSemidef := by
+  by_cases hA : 0 ≤ A
+  swap
+  · simpa [CFC.sqrt_of_not_nonneg hA] using PosSemidef.one
+  have hWR : (CFC.sqrt W)⁻¹ * W * (CFC.sqrt W)⁻¹ = 1 := by
+    simpa only [(isHermitian_inv_sqrt W).eq] using hW.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
+  set R := (CFC.sqrt W)⁻¹
+  have hR : Rᴴ = R := (isHermitian_inv_sqrt W).eq
+  have hL : (CFC.sqrt A)ᴴ = CFC.sqrt A :=
+    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq
+  -- With `Z = A^{1/2} W^{-1/2}`, `1 - Zᴴ Z = W^{-1/2} (W - A) W^{-1/2}`, so `‖Z‖ ≤ 1`.
+  have hZ : ‖CFC.sqrt A * R‖ ^ 2 ≤ 1 := by
+    refine (l2_opNorm_sq_le_iff_posSemidef zero_le_one).2 ?_
+    have h : (1 : ℝ) • 1 - (CFC.sqrt A * R)ᴴ * (CFC.sqrt A * R) = R * (W - A) * Rᴴ := by
+      rw [one_smul, conjTranspose_mul, hR, hL, Matrix.mul_assoc, ← Matrix.mul_assoc (CFC.sqrt A),
+        CFC.sqrt_mul_sqrt_self A hA, Matrix.mul_sub, Matrix.sub_mul, hWR, ← Matrix.mul_assoc]
+    exact h ▸ hWA.mul_mul_conjTranspose_same R
+  -- Hence `‖Zᴴ‖ ≤ 1`, that is `Z Zᴴ = A^{1/2} W⁻¹ A^{1/2} ≤ 1`.
+  have h := (l2_opNorm_sq_le_iff_posSemidef zero_le_one).1
+    ((l2_opNorm_conjTranspose (CFC.sqrt A * R)).symm ▸ hZ)
+  rwa [one_smul, conjTranspose_conjTranspose, conjTranspose_mul, hR, hL, Matrix.mul_assoc,
+    ← Matrix.mul_assoc R, hW.posSemidef.inv_sqrt_mul_inv_sqrt, ← Matrix.mul_assoc] at h
 
 /-! ### The square-root factorization over the reals -/
 

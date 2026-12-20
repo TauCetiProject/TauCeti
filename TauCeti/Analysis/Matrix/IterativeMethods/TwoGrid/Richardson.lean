@@ -48,32 +48,21 @@ variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 variable (H : LevelHierarchy 𝕜)
 
 /-- In the Galerkin setting, with `Q = A⁻¹ − p A_c⁻¹ r` at the fine level, `‖Q^{1/2} A^{1/2}‖ ≤ 1`,
-as `A^{1/2} Q A^{1/2} = I − A^{1/2} p A_c⁻¹ pᴴ A^{1/2} ≤ I`. -/
+as `A^{1/2} Q A^{1/2} ≤ I`. -/
 private theorem norm_sqrt_inv_sub_coarse_mul_sqrt_le_one {ℓ : ℕ} (hG : H.IsGalerkinLevel ℓ) :
     ‖CFC.sqrt ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt (H.A (ℓ + 1))‖ ≤
       1 := by
-  have hpd := hG.posDef_fine
-  have hQ := posSemidef_inv_sub_coarse hG
-  set A := H.A (ℓ + 1)
-  set Q := A⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ with hQdef
-  have hRR : CFC.sqrt Q * CFC.sqrt Q = Q := CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hdet := hpd.isUnit_det_sqrt
-  have hLAL : CFC.sqrt A * A⁻¹ * CFC.sqrt A = 1 := by
-    rw [← hpd.posSemidef.inv_sqrt_mul_inv_sqrt, ← Matrix.mul_assoc,
-      Matrix.mul_nonsing_inv _ hdet, Matrix.one_mul, Matrix.nonsing_inv_mul _ hdet]
-  have hP : (CFC.sqrt A * (H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt A).PosSemidef := by
-    rw [hG.restr_eq]
-    exact PosSemidef.sqrt_mul_mul_sqrt A
-      (hG.posDef_coarse.inv.posSemidef.mul_mul_conjTranspose_same (H.prol ℓ))
-  -- The complement of the Gram matrix is the coarse-space positive semidefinite sandwich.
-  have hid : (1 : ℝ) • 1 - (CFC.sqrt Q * CFC.sqrt A)ᴴ * (CFC.sqrt Q * CFC.sqrt A) =
-      CFC.sqrt A * (H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt A := by
+  set Q := (H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ
+  -- The Gram matrix of `Q^{1/2} A^{1/2}` is `A^{1/2} Q A^{1/2}`.
+  have hid : (1 : ℝ) • 1 - (CFC.sqrt Q * CFC.sqrt (H.A (ℓ + 1)))ᴴ *
+      (CFC.sqrt Q * CFC.sqrt (H.A (ℓ + 1))) =
+      1 - CFC.sqrt (H.A (ℓ + 1)) * Q * CFC.sqrt (H.A (ℓ + 1)) := by
     simp only [one_smul, ← star_eq_conjTranspose, star_mul,
-      (CFC.sqrt_nonneg Q).star_eq, (CFC.sqrt_nonneg A).star_eq]
-    rw [Matrix.mul_assoc,
-      ← Matrix.mul_assoc (CFC.sqrt Q), hRR, ← Matrix.mul_assoc, hQdef, Matrix.mul_sub,
-      Matrix.sub_mul, hLAL, sub_sub_cancel]
-  have := (l2_opNorm_sq_le_iff_posSemidef zero_le_one).2 (hid ▸ hP)
+      (CFC.sqrt_nonneg Q).star_eq, (CFC.sqrt_nonneg (H.A (ℓ + 1))).star_eq]
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (CFC.sqrt Q),
+      CFC.sqrt_mul_sqrt_self Q (posSemidef_inv_sub_coarse hG).nonneg, ← Matrix.mul_assoc]
+  have := (l2_opNorm_sq_le_iff_posSemidef zero_le_one).2
+    (hid ▸ hG.posSemidef_one_sub_sqrt_mul_inv_sub_coarse_mul_sqrt)
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 this
 
 /-- **Two-grid convergence in the energy norm with Richardson smoothing** (Hackbusch, Theorem

@@ -32,6 +32,8 @@ bounded by the real trace of the `2 * k`-th matrix power, provided the matrix is
 matrices. For a positive-semidefinite matrix, every power of the operator norm, that is of the
 largest eigenvalue, is bounded by the real trace of the same matrix power, again provided the
 matrix is nonempty for the zeroth power.
+On a nonempty carrier, the operator norm of a Hermitian matrix is the greatest absolute value of a
+point of its spectrum (`Matrix.IsHermitian.isGreatest_norm_spectrum`).
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
 negative has one.
 
@@ -199,6 +201,19 @@ theorem IsHermitian.l2_opNorm_eq_max_abs_eigenvalues₀ [Nonempty n] {A : Matrix
   exact abs_le_max_abs_abs
     (hA.eigenvalues₀_antitone (Fin.le_iff_val_le_val.2 (Nat.le_sub_one_of_lt (Fin.isLt _))))
     (hA.eigenvalues₀_antitone (Fin.zero_le _))
+
+/-- On a nonempty carrier, the Euclidean operator norm of a Hermitian matrix is the spectral
+radius: the greatest absolute value of a point of its spectrum over `𝕜`. For the real spectrum
+this is an instance of Mathlib's `IsometricContinuousFunctionalCalculus.isGreatest_norm_spectrum`.
+-/
+theorem IsHermitian.isGreatest_norm_spectrum [Nonempty n] {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) : IsGreatest ((fun μ : 𝕜 ↦ ‖μ‖) '' spectrum 𝕜 A) ‖A‖ := by
+  rw [hA.spectrum_eq_image_range, Set.image_image, hA.l2_opNorm_eq_norm_eigenvalues]
+  obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm hA.eigenvalues
+  refine ⟨⟨hA.eigenvalues i, Set.mem_range_self i, ?_⟩, ?_⟩
+  · simp only [RCLike.norm_ofReal, ← Real.norm_eq_abs, hi]
+  · rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+    simpa only [RCLike.norm_ofReal, ← Real.norm_eq_abs] using norm_le_pi_norm _ j
 
 /-- For a Hermitian matrix, the `2*k`-th power of the Euclidean operator norm is bounded by the
 real trace of its `2*k`-th power. The dimension must be nonempty only for `k = 0`, where the
