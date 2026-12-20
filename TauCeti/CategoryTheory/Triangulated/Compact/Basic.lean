@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
-public import TauCeti.CategoryTheory.Preadditive.Compact
+public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products

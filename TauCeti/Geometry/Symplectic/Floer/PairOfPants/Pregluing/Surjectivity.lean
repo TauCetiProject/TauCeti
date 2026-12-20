@@ -80,11 +80,13 @@ This argument adapts the surjectivity of the gluing construction for Floer cylin
 pants.
 
 The convergence of the jets of `w_k - w_{R_k}` in `Lᵖ(S, ρ ds dt)` is assumed here. Deriving it
-from the convergence of the `w_k` to the broken configuration in `C¹` with exponential bounds along
-the neck and the ends, the a priori estimate behind the gluing theorem, is not treated here; for
-Floer cylinders it is `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`. Nor is
-the identification of the kernel of `D_{w_R}` with the gluing parameter. The target is a symplectic
-vector space.
+from the convergence of the `w_k` to the broken configuration in `C¹` and of their actions at the
+ends, the a priori estimate behind the gluing theorem, is
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`, which combines it with this file;
+for Floer cylinders it is `TauCeti.SymplecticForm.`
+`eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`. The
+identification of the kernel of `D_{w_R}` with the gluing parameter is not treated here. The target
+is a symplectic vector space.
 
 ## Main results
 
