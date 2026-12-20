@@ -807,6 +807,8 @@ noncomputable def strictlyPositiveInclusion :
   toLinearMap := (positiveSubalgebra d.monoid u β).val.toLinearMap ∘ₗ
     (strictlyPositiveSubmodule d u β).subtype
   map_lie' {x y} := by
+    -- The composite linear map is bundled in a Lie hom. Expose its two subtype projections
+    -- so the bracket lemma for the strictly positive submodule matches the left side.
     change (⁅x, y⁆ : strictlyPositiveSubmodule d u β).val.val = ⁅x.val.val, y.val.val⁆
     rw [val_lie_strictlyPositiveSubmodule, Subalgebra.coe_sub, Subalgebra.coe_mul,
       Subalgebra.coe_mul, Ring.lie_def]
