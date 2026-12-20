@@ -16,8 +16,8 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 # Unimodularity from finite invariant volume
 
 For a transitive action with a finite nonzero invariant measure and a discrete
-stabilizer, `Measure.isMulRightInvariant_of_discrete_stabilizer` gives unimodularity.
-Thus `isCompact_compl_thinPart_of_discrete_stabilizer` gives compact thick parts
+stabilizer, `Measure.isMulRightInvariant_of_discreteTopology_stabilizer` gives unimodularity.
+Thus `isCompact_compl_thinPart_of_discreteTopology_stabilizer` gives compact thick parts
 without the separate invariance assumption of `isCompact_compl_thinPart`.
 These compact sets control escape of mass in homogeneous dynamics.
 
@@ -44,13 +44,14 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MulAction.IsPretransitive G X] (m : Measure G) [m.IsHaarMeasure]
   {U : Set G}
 
-variable (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ] [SMulInvariantMeasure G X μ]
+variable (μ : Measure X) [NeZero μ] [SMulInvariantMeasure G X μ]
 
+variable [IsLocallyFiniteMeasure μ] in
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- The modular character is trivial on a discrete stabilizer when the
-transitive space carries a finite nonzero invariant measure. -/
-theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
+transitive space carries a locally finite nonzero invariant measure. -/
+private theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     [DiscreteTopology (MulAction.stabilizer G x)] {g : G} (hg : g ∈ MulAction.stabilizer G x) :
     Measure.modularCharacter g = 1 := by
   rw [MulAction.mem_stabilizer_iff] at hg
@@ -60,8 +61,8 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
   have h1 : (1 : G) ∈ O := (show 1 ∈ O ∩ (MulAction.stabilizer G x : Set G) by rw [he]; simp).1
   borelize G
   let m : Measure G := Measure.haar
-  obtain ⟨K, _, _, _, _, hinj, hμ⟩ :=
-    exists_isCompact_injOn_smul_of_notMem_thinPart μ m.inv ho h1
+  obtain ⟨K, hK, _, _, _, hinj, hμ⟩ :=
+    exists_isCompact_forall_mem_compl_thinPart_injOn_smul μ m.inv ho h1
   let U := interior K
   have hx : x ∉ thinPart X O := by
     refine mem_compl_thinPart_iff.mpr ?_
@@ -81,19 +82,25 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     have hinv : g⁻¹ • x = x := by rw [inv_smul_eq_iff, hg]
     exact ⟨a * g⁻¹, by simpa, by simp [mul_smul, hinv]⟩
   have hpos := hμ x
+  have hcomp : IsCompact ((fun a : G ↦ a • x) '' K) :=
+    hK.image (continuous_id.smul continuous_const)
+  have hfin : μ ((fun a : G ↦ a • x) '' U) ≠ ∞ :=
+    (measure_mono (image_mono interior_subset) |>.trans_lt hcomp.measure_lt_top).ne
   have h := measure_image_smul_preimage_mul_right_eq_modularCharacter_mul μ g
     isOpen_interior hi hj
   rw [him] at h
   apply ENNReal.coe_eq_one.mp
-  apply (ENNReal.mul_left_inj hpos.ne' (measure_ne_top μ _)).mp
+  apply (ENNReal.mul_left_inj hpos.ne' hfin).mp
   rw [one_mul]
   exact h.symm
+
+variable [IsFiniteMeasure μ]
 
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- A transitive action with finite nonzero invariant measure and one discrete
 stabilizer forces the modular character of the acting group to be trivial. -/
-theorem modularCharacter_eq_one_of_discrete_stabilizer (x : X)
+theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] :
     (Measure.modularCharacter : G →* ℝ≥0) = 1 := by
   have := TauCeti.discreteTopology_stabilizer_of_isPretransitive (G := G) x
@@ -106,9 +113,9 @@ theorem modularCharacter_eq_one_of_discrete_stabilizer (x : X)
 include μ in
 /-- A group acting transitively with discrete stabilizers on a space of
 finite invariant volume is unimodular. -/
-theorem Measure.isMulRightInvariant_of_discrete_stabilizer (x : X)
+theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] : m.IsMulRightInvariant := by
-  have hm := modularCharacter_eq_one_of_discrete_stabilizer (G := G) μ x
+  have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
   constructor
   intro g
   rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular m, hm,
@@ -119,12 +126,12 @@ omit [MeasurableSpace G] [BorelSpace G] in
 /-- Suppose a transitive action has a finite nonzero invariant measure and a discrete
 stabilizer. For each open neighborhood `U` of the identity, the set of points whose
 stabilizer meets `U` only at the identity is compact. -/
-theorem isCompact_compl_thinPart_of_discrete_stabilizer
+theorem isCompact_compl_thinPart_of_discreteTopology_stabilizer
     (x : X) [DiscreteTopology (MulAction.stabilizer G x)]
     (ho : IsOpen U) (h1 : 1 ∈ U) : IsCompact (thinPart X U)ᶜ := by
   borelize G
   let ν : Measure G := Measure.haar
-  have : ν.IsMulRightInvariant := Measure.isMulRightInvariant_of_discrete_stabilizer ν μ x
+  have : ν.IsMulRightInvariant := Measure.isMulRightInvariant_of_discreteTopology_stabilizer ν μ x
   have := Measure.isInvInvariant_of_isMulRightInvariant ν
   exact isCompact_compl_thinPart μ ν ho h1
 

@@ -49,7 +49,7 @@ open scoped NNReal
 namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [SecondCountableTopology G] [LocallyCompactSpace G]
+  [SigmaCompactSpace G]
   [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   [MulAction.IsPretransitive G X]

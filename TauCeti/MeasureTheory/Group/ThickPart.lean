@@ -19,7 +19,7 @@ For a continuous transitive action with a finite nonzero invariant measure,
 neighborhood `U` of the identity. This is the set of points whose stabilizer
 has no nonidentity element in `U`.
 
-The lemma `exists_isCompact_injOn_smul_of_notMem_thinPart` gives a compact
+The lemma `exists_isCompact_forall_mem_compl_thinPart_injOn_smul` gives a compact
 identity neighborhood. Its interior gives injective orbit charts on the thick
 part with images of positive measure.
 -/
@@ -37,13 +37,14 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MulAction.IsPretransitive G X]
 
 variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ]
+  [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
-/-- The interior of a compact identity neighborhood gives injective orbit charts
-on the thick part. The parameter set has positive finite measure and each chart
-has image of positive measure. -/
-theorem exists_isCompact_injOn_smul_of_notMem_thinPart [MeasurableSpace G]
+variable [IsLocallyFiniteMeasure μ] in
+/-- For an open identity neighborhood `U`, there is a compact identity neighborhood `K`.
+Its interior gives injective orbit charts at all points of the thick part `(thinPart X U)ᶜ`.
+The interior has positive finite `m`-measure. Each chart image has positive `μ`-measure. -/
+theorem exists_isCompact_forall_mem_compl_thinPart_injOn_smul [MeasurableSpace G]
     (m : Measure G) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
     {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     ∃ K : Set G, IsCompact K ∧ 1 ∈ interior K ∧ m (interior K) ≠ 0 ∧ m (interior K) ≠ ∞ ∧
@@ -64,8 +65,8 @@ theorem exists_isCompact_injOn_smul_of_notMem_thinPart [MeasurableSpace G]
   exact measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ)
     (isOpenMap_smul_of_sigmaCompact x _ isOpen_interior) ⟨_, mem_image_of_mem _ hK1⟩
 
-variable [MeasurableSpace G] [BorelSpace G] (m : Measure G) [m.IsHaarMeasure]
-  [m.IsInvInvariant]
+variable [IsFiniteMeasure μ] [MeasurableSpace G] [BorelSpace G] (m : Measure G)
+  [m.IsHaarMeasure] [m.IsInvInvariant]
 
 include μ m in
 /-- In a transitive space of finite nonzero volume, points whose stabilizers avoid
@@ -78,7 +79,7 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
   rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
   · exact he.symm ▸ isCompact_empty
   obtain ⟨K, hK, _, hr, hf, hinj, hμ⟩ :=
-    exists_isCompact_injOn_smul_of_notMem_thinPart μ m ho h1
+    exists_isCompact_forall_mem_compl_thinPart_injOn_smul μ m ho h1
   let A := (fun g : G ↦ g • x) '' interior K
   have hpos : 0 < μ A := hμ x
   obtain ⟨C, _, hC, hC'⟩ := MeasurableSet.univ.exists_isCompact_sdiff_lt
