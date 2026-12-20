@@ -162,19 +162,18 @@ private theorem affineCoordinateRingMap_comp_toMultiplicativeAlgEquiv
 theorem finiteFanSchemeComplexIso_hom_comp_algebraicMap (f : FanHom Φ Ψ) :
     Φ.finiteFanSchemeComplexIso.hom ≫ f.algebraicMap =
       f.finiteFanSchemeMap ℂ ≫ Ψ.finiteFanSchemeComplexIso.hom := by
-  rw [← cancel_epi Φ.finiteFanSchemeComplexIso.inv, Iso.inv_hom_id_assoc,
-    ← cancel_mono Ψ.finiteFanSchemeComplexIso.inv, Category.assoc, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id]
+  symm
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  symm
   ext σ : 1
   rw [f.affineToricChartι_comp_algebraicMap_assoc,
     Fan.affineToricChartι_finiteFanSchemeComplexIso_inv,
     Fan.affineToricChartι_finiteFanSchemeComplexIso_inv_assoc,
     f.affineChartι_comp_finiteFanSchemeMap, ← Category.assoc, ← Category.assoc]
   congr 1
-  rw [affineToricChartMap_def, affineChartMap_def, affineToricSchemeMap_def, coneChartMap_def,
-    affineToricSchemeIsoAddMonoidAlgebraSpec_hom_left,
-    affineToricSchemeIsoAddMonoidAlgebraSpec_hom_left, ← Spec.map_comp, ← Spec.map_comp,
-    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  simp only [affineToricChartMap_def, affineChartMap_def, affineToricSchemeMap_def,
+    coneChartMap_def, affineToricSchemeIsoAddMonoidAlgebraSpec_hom_left, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp]
   exact congrArg (fun φ : _ →ₐ[ℂ] _ ↦ Spec.map (CommRingCat.ofHom φ.toRingHom))
     (f.affineCoordinateRingMap_comp_toMultiplicativeAlgEquiv σ
       ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩ (f.mapsTo_leastCone σ.property))

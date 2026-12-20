@@ -541,7 +541,7 @@ theorem coneChartMap_id (hi : IsIntegralLattice i) :
     coneChartMap R hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl)
         (Set.mapsTo_id (σ : Set V)) =
       𝟙 (affineChart R hi σ) := by
-  rw [coneChartMap, coneChartRingMap_id, AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom,
+  simp only [coneChartMap, coneChartRingMap_id, AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom,
     CommRingCat.ofHom_id, Spec.map_id]
 
 /-- Cone chart maps compose covariantly. -/
@@ -555,9 +555,8 @@ theorem coneChartMap_comp (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i'
     coneChartMap R hi hi' f g hfg hστ ≫ coneChartMap R hi' hi'' f' g' hf'g' hτυ =
       coneChartMap R hi hi'' (f'.comp f) (g' ∘ₗ g)
         (fun n ↦ by simp [hfg, hf'g']) (hτυ.comp hστ) := by
-  rw [coneChartMap, coneChartMap, coneChartMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom,
-    coneChartRingMap_comp, AlgHom.toRingHom_eq_coe]
+  simp only [coneChartMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+    ← AlgHom.comp_toRingHom, coneChartRingMap_comp]
 
 /-- A cone chart map lies over `Spec R`. -/
 @[reassoc (attr := simp)]
