@@ -168,6 +168,15 @@ theorem mkQuotient_comp_reducedCoordinateHopfAlgebraCongr_hom (P : GL (Fin n) k)
         CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k n q') (HopfIdeal.reduction k _) := by
   rw [reducedCoordinateHopfAlgebraCongr, CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom]
 
+/-- Inverse change of basis on orthogonal coordinates commutes with the nilradical quotient. -/
+theorem mkQuotient_comp_reducedCoordinateHopfAlgebraCongr_inv (P : GL (Fin n) k)
+    (hP : ∀ x, q' ((P : Matrix (Fin n) (Fin n) k) *ᵥ x) = q x) :
+    CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k n q') (HopfIdeal.reduction k _) ≫
+        (reducedCoordinateHopfAlgebraCongr P hP).inv =
+      (coordinateHopfAlgebraCongr P hP).inv ≫
+        CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k n q) (HopfIdeal.reduction k _) := by
+  rw [reducedCoordinateHopfAlgebraCongr, CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_inv]
+
 /-- Pulling a point of the reduction back along the coordinate isomorphism conjugates its
 matrix by `P⁻¹` after extending scalars. -/
 theorem reducedPointsHom_mapPointsFunctor_reducedCoordinateHopfAlgebraCongr (P : GL (Fin n) k)
@@ -186,6 +195,24 @@ theorem reducedPointsHom_mapPointsFunctor_reducedCoordinateHopfAlgebraCongr (P :
   -- `quotientPointsHom` is pullback along `mkQuotient` by definition, so both sides now
   -- use the same ambient point of `O(q')` in the unreduced conjugation formula.
   exact pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr A P hP _
+
+/-- Pulling a point of the reduction back along the inverse coordinate isomorphism conjugates
+its matrix by `P` after extending scalars. -/
+theorem reducedPointsHom_mapPointsFunctor_reducedCoordinateHopfAlgebraCongr_inv (P : GL (Fin n) k)
+    (hP : ∀ x, q' ((P : Matrix (Fin n) (Fin n) k) *ᵥ x) = q x)
+    (p : HopfAlgebra.points (R := k) (H := reducedCoordinateHopfAlgebra k n q)
+      (CommAlgCat.of k A)) :
+    (reducedPointsHom k n q' A ((CommHopfAlgCat.Hom.mapPointsFunctor
+        (reducedCoordinateHopfAlgebraCongr P hP).inv).app (CommAlgCat.of k A) p) : GL (Fin n) A) =
+      GeneralLinearGroup.map (algebraMap k A) P * (reducedPointsHom k n q A p : GL (Fin n) A) *
+        (GeneralLinearGroup.map (algebraMap k A) P)⁻¹ := by
+  refine (congrArg Subtype.val (reducedPointsHom_apply k n q' A _)).trans ?_
+  rw [reducedPointsHom_apply,
+    ← CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (mkQuotient_comp_reducedCoordinateHopfAlgebraCongr_inv P hP),
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, CommHopfAlgCat.quotientPointsHom]
+  -- Pullback along `mkQuotient` gives the ambient point of `O(q)` on both sides.
+  exact pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr_inv A P hP _
 
 end Congruence
 
