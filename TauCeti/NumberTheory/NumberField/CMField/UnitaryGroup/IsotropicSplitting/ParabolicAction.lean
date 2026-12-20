@@ -21,11 +21,6 @@ exactly the adelic unipotent elements, and an element mapping `k` to `k a` with 
 is `n(c, b) m(a, g₀)`. When the frame `k` is the inclusion of the coordinate vectors `{i // p i}`,
 these conditions on `g` follow from conditions on its rational coordinates `x g x⁻¹`.
 
-## Main definitions
-
-* `TauCeti.IsotropicSplitting.ActsOnFrame`: `g ∈ G(s)` acts on the adelic frame `k` by
-  `a ∈ GL_p(𝔸)`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for every adelic vector `v`.
-
 ## Main results
 
 * `TauCeti.IsotropicSplitting.adelicLevi_smul_kVec`,
@@ -44,11 +39,9 @@ these conditions on `g` follow from conditions on its rational coordinates `x g 
 * `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_iff`: the adelic unipotent elements are
   the elements fixing every vector `x⁻¹ k v` and moving every core vector `x⁻¹ ι x₀ w` by a vector
   of `k`.
-* `TauCeti.IsotropicSplitting.ActsOnFrame.mul`: if `g` acts on `k` by `a` and `h` by `b`, then
-  `g h` acts on `k` by `a b`.
-* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi`: an element acting on `k`
-  by `a` with core block `g₀` is `n(c, b) m(a, g₀)`.
-* `TauCeti.IsotropicSplitting.mul_k_of_smul_kVec`: if `g` acts on the adelic frame `k` by `a`, then
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi`: an element mapping `k` to
+  `k a` with core block `g₀` is `n(c, b) m(a, g₀)`.
+* `TauCeti.IsotropicSplitting.mul_k_of_smul_kVec`: if `g` maps the adelic frame `k` to `k a`, then
   `g x⁻¹ k = x⁻¹ k a` in each component.
 * `TauCeti.IsotropicSplitting.exists_mul_ι_of_smul_coreVec`: if `g` acts on the core modulo `k` by
   `g₀`, then `g x⁻¹ ι x₀ = x⁻¹ ι x₀ g₀ + x⁻¹ k B` in each component, for some matrix `B`.
@@ -70,12 +63,6 @@ elements follows `New.Space.Splitting.exists_eq_radicalElement_iff` in
 The coordinate-frame lemmas are ported from `New.Seesaw.kAdelic_mul_submatrix` and
 `New.Seesaw.actsOnFrame_submatrix_ratCoordMatrix` in `src/Lib/Weil/Periods/ConstantTerm.lean` of
 the same repository and commit.
-
-The predicate `TauCeti.IsotropicSplitting.ActsOnFrame` is adapted from
-`New.Space.Splitting.ActsOnFrame`, used in `grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of
-`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). There the frame action is stated on matrices over a
-single adele ring; here it is stated on adelic vectors, by archimedean and finite components.
 -/
 
 public section
@@ -247,66 +234,41 @@ theorem exists_eq_adelicUnipotent_iff (u : adelicUnitaryGroup E s) :
   · simpa only [adelicUnipotent_snd, MulEquiv.subgroupCongr_apply,
       adelicUnitaryGroup.coe_finitePart] using congrArg Subtype.val h₂
 
-/-! ### The action on the frame `k` -/
-
-/-- An element `g ∈ G(s)` **acts on the frame** of the splitting `D` by `a ∈ GL_p(𝔸)` if
-`g k = k a` in adelic coordinates: `g (x⁻¹ k v) = x⁻¹ k (a v)` for every adelic vector `v`. -/
-def ActsOnFrame (g : adelicUnitaryGroup E s) (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
-    Prop :=
-  ∀ v, g • D.kVec v = D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
-    (a.2 : Matrix p p 𝔸ᶠ[E])) v)
-
-/-- The definition of the action on the frame. -/
-theorem actsOnFrame_iff {g : adelicUnitaryGroup E s}
-    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} :
-    D.ActsOnFrame g a ↔ ∀ v, g • D.kVec v =
-      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
-        (a.2 : Matrix p p 𝔸ᶠ[E])) v) :=
-  Iff.rfl
-
-/-- The identity acts on the frame by `1`. -/
-theorem ActsOnFrame.one : D.ActsOnFrame 1 1 := fun v ↦ by simp [Prod.adelicMulVec_apply]
-
-/-- If `g` acts on the frame by `a` and `h` by `b`, then `g h` acts on it by `a b`. -/
-theorem ActsOnFrame.mul {g h : adelicUnitaryGroup E s}
-    {a b : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hg : D.ActsOnFrame g a)
-    (hh : D.ActsOnFrame h b) : D.ActsOnFrame (g * h) (a * b) := by
-  intro v
-  rw [mul_smul, hh, hg]
-  simp [Prod.adelicMulVec_apply, mulVec_mulVec]
-
-/-- **The Levi decomposition of the stabiliser of `k`**: if `g ∈ G(s)` acts on the adelic frame
-`k` by `a ∈ GL_p(𝔸)`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all `v`, and acts on the core
+/-- **The Levi decomposition of the stabiliser of `k`**: if `g ∈ G(s)` maps the adelic frame `k`
+to `k a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all `v`, with `a ∈ GL_p(𝔸)`, and acts on the core
 modulo `k` by `g₀`, then `g = n(c, b) m(a, g₀)` for some adelic `c` and `b`. -/
 theorem exists_eq_adelicUnipotent_mul_adelicLevi {g : adelicUnitaryGroup E s}
     {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} {g₀ : adelicUnitaryGroup E s₀}
-    (hk : D.ActsOnFrame g a)
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v))
     (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b) :
     ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
       (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]),
       g = D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) := by
   -- `g m(a, g₀)⁻¹` fixes `k` and moves the core by vectors of `k`, so it is unipotent.
   obtain ⟨c, b, hu⟩ := (D.exists_eq_adelicUnipotent_iff hj (g * (D.adelicLevi (a, g₀))⁻¹)).2
-    ⟨fun v ↦ by simp [mul_smul, ← map_inv, D.actsOnFrame_iff.1 hk, Prod.adelicMulVec_apply,
-      mulVec_mulVec],
+    ⟨fun v ↦ by simp [mul_smul, ← map_inv, hk, Prod.adelicMulVec_apply, mulVec_mulVec],
       fun w ↦ (hcore (g₀⁻¹ • w)).imp fun b hb ↦ by
         rw [mul_smul, ← map_inv, adelicLevi_smul_coreVec, Prod.snd_inv, hb, smul_inv_smul]⟩
   exact ⟨c, b, mul_inv_eq_iff_eq_mul.mp hu⟩
 
 /-! ### Componentwise frame identities of an element moving `k` -/
 
-/-- If `g ∈ G(s)` acts on the adelic frame `k` by `a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all
+/-- If `g ∈ G(s)` maps the adelic frame `k` to `k a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all
 `v`, then in each component `g` maps the frame `x⁻¹ k` to `x⁻¹ k a`. -/
 theorem mul_k_of_smul_kVec {g : adelicUnitaryGroup E s}
     {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
-    (hk : D.ActsOnFrame g a) :
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v)) :
     ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) : Matrix n n _) *
         D.infiniteSplitting.k = D.infiniteSplitting.k * (a.1 : Matrix p p _) ∧
       ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
         (adelicUnitaryGroup.finitePart E s g) : GL n 𝔸ᶠ[E]) : Matrix n n _) *
           D.finiteSplitting.k = D.finiteSplitting.k * (a.2 : Matrix p p _) := by
-  simp only [actsOnFrame_iff, adelicUnitaryGroup.smul_eq_mulVec, kVec_apply,
-    Prod.adelicMulVec_apply, Prod.ext_iff] at hk
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, Prod.adelicMulVec_apply,
+    Prod.ext_iff] at hk
   exact ⟨mulVec_injective (funext fun v ↦ by
       simpa only [mulVec_mulVec, adelicUnitaryGroup.coe_infinitePart] using (hk (v, 0)).1),
     mulVec_injective (funext fun v ↦ by
