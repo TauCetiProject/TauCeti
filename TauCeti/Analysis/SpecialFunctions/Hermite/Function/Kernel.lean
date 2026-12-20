@@ -68,11 +68,7 @@ theorem sum_hermiteFunction_mul_eq_integral_Ioi (n : ℕ) (x y : ℝ) :
       (Ioi 0) :=
     (((integrable_hermiteFunction_add_mul _ _ x y).add
       (integrable_hermiteFunction_add_mul _ _ x y)).const_mul _).neg.integrableOn
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto (f := fun z => ∑ k ∈ Finset.range n,
-      hermiteFunction k (x + z) * hermiteFunction k (y + z))
-    (Continuous.continuousWithinAt (continuous_finsetSum _ fun k _ =>
-      ((continuous_hermiteFunction k).comp (continuous_const.add continuous_id)).mul
-        ((continuous_hermiteFunction k).comp (continuous_const.add continuous_id))))
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := 0)
     (fun z _ => hasDerivAt_sum_hermiteFunction_add_mul n x y z) hint hlim
   rw [integral_neg, zero_sub, neg_inj] at h
   simpa only [add_zero] using h.symm
