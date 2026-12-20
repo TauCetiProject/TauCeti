@@ -480,25 +480,6 @@ theorem isLeftLinear_counit_leftAdjoint [G.LaxLeftLinear C]
 
 end CategoryTheory.Adjunction
 
-namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
-
-variable {C : Type*} [Category* C] [MonoidalCategory C]
-  {M : Type*} [Category* M] [MonoidalLeftAction C M] (X Y : C) [ExactPairing X Y]
-
-/-- Two morphisms `f g : a ⟶ X ⊙ₗ m` are equal if they are equal after acting by `Y` and
-composing with `actionPairingCounit X Y m`. -/
-lemma eq_of_actionHomRight_comp_actionPairingCounit_eq {a m : M} {f g : a ⟶ X ⊙ₗ m}
-    (h : Y ⊴ₗ f ≫ actionPairingCounit X Y m = Y ⊴ₗ g ≫ actionPairingCounit X Y m) :
-    f = g := by
-  have key (k : a ⟶ (actionLeft M X).obj m) :
-      ((actionLeftAdjunction (M := M) X Y).homEquiv a m).symm k =
-        (actionLeft M Y).map k ≫ actionPairingCounit X Y m := by
-    rw [Adjunction.homEquiv_counit, actionLeftAdjunction_counit_app]
-  apply ((actionLeftAdjunction (M := M) X Y).homEquiv a m).symm.injective
-  exact (key f).trans (h.trans (key g).symm)
-
-end CategoryTheory.MonoidalCategory.MonoidalLeftAction
-
 namespace CategoryTheory.Functor.LaxLeftLinear
 
 open MonoidalCategory MonoidalLeftAction
@@ -669,6 +650,19 @@ noncomputable def rightAdjointLeftLinear [F.LeftLinear C] [RightRigidCategory C]
   letI := adj.rightAdjointLaxLeftLinear C
   haveI (c : C) (d : D') : IsIso (μₗ G c d) := adj.isIso_μₗ_rightAdjointLaxLeftLinear c d
   Functor.LeftLinear.ofLaxLeftLinear G
+
+/-- The lax lineator of the right adjoint is the transpose of the oplax lineator followed
+by the action on the counit. -/
+lemma rightAdjointLeftLinear_μₗ [F.LeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
+    letI := adj.rightAdjointLeftLinear C
+    μₗ G c d = adj.homEquiv _ _ (δₗ F c (G.obj d) ≫ c ⊴ₗ adj.counit.app d) := by
+  rfl
+
+/-- The oplax lineator of the right adjoint is the inverse of its lax lineator. -/
+lemma rightAdjointLeftLinear_δₗ [F.LeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
+    letI := adj.rightAdjointLeftLinear C
+    δₗ G c d = CategoryTheory.inv (μₗ G c d) := by
+  rfl
 
 end CategoryTheory.Adjunction
 
