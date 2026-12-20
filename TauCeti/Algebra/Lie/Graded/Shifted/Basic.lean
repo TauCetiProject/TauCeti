@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Algebra.Lie.Filtered.Action
-public import TauCeti.LinearAlgebra.GradedModule.Shifted.Basic
+public import TauCeti.Algebra.PositiveDegrees.Shifted
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Positive Lie actions on shifted coefficient modules
@@ -57,25 +58,18 @@ include hℒ hpos hbr
 /-- Positive Lie degrees preserve coefficients supported on `p + P`. -/
 theorem lie_mem_shiftedSubmodule (x : L) {y : M} (hy : y ∈ shiftedSubmodule ℳ d.monoid p) :
     ⁅x, y⁆ ∈ shiftedSubmodule ℳ d.monoid p := by
+  have hx : x ∈ d.degreeSubmodule ℒ 0 := by simp
+  rw [d.degreeSubmodule_def] at hx
   rw [shiftedSubmodule_def] at hy
-  induction x using DirectSum.Decomposition.inductionOn ℒ with
-  | zero => simp
-  | @homogeneous n x =>
-    by_cases hn : n ∈ d.monoid
-    · refine Submodule.iSup_induction (fun m : d.monoid => ℳ (p + m))
-        (motive := fun y => ⁅(x : L), y⁆ ∈ shiftedSubmodule ℳ d.monoid p) hy ?_ ?_ ?_
-      · intro m y hy
-        apply le_shiftedSubmodule ℳ d.monoid p (d.monoid.add_mem hn m.property)
-        simpa only [vadd_eq_add, add_comm, add_left_comm, add_assoc] using
-          SetLike.GradedBracket.bracket_mem x.property hy
-      · simp
-      · intro y z hy hz
-        simpa [lie_add] using Submodule.add_mem (shiftedSubmodule ℳ d.monoid p) hy hz
-    · have hx : (x : L) = 0 := by
-        simpa only [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) n (Or.inl hn),
-          Submodule.mem_bot] using x.property
-      simp [hx]
-  | add x z hx hz => simpa [add_lie] using Submodule.add_mem _ hx hz
+  refine TauCeti.lie_mem_of_mem_iSup (fun n : {n : Γ // (0 : ℤ) < d.degree n} => ℒ n)
+    (fun m : d.monoid => ℳ (p + m)) (shiftedSubmodule ℳ d.monoid p) ?_ hx hy
+  intro n m x hx y hy
+  by_cases hn : n.val ∈ d.monoid
+  · apply le_shiftedSubmodule ℳ d.monoid p (d.monoid.add_mem hn m.property)
+    rw [show p + (n.val + m.val) = n.val + (p + m.val) from add_left_comm _ _ _]
+    exact SetLike.GradedBracket.bracket_mem hx hy
+  · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) n.val (Or.inl hn), Submodule.mem_bot] at hx
+    simp [hx]
 
 end MonoidAction
 
@@ -128,26 +122,17 @@ restricted action, so filtered-action instances can be inferred. -/
 abbrev shiftedLieFiltration : ℕ → Submodule R (d.shiftedLieSubmodule ℒ ℳ p) :=
   d.shiftedFiltration ℳ p
 
-/-- Include a smaller translated support as a linear map between shifted Lie submodules. -/
+/-- Include a smaller translated support as a Lie module map between shifted Lie submodules. -/
 abbrev shiftedSupportLieInclusion (q : Γ) (hpq : p - q ∈ d.monoid) :
-    d.shiftedLieSubmodule ℒ ℳ p →ₗ[R] d.shiftedLieSubmodule ℒ ℳ q :=
-  shiftedSupportInclusion ℳ d.monoid p q hpq
+    d.shiftedLieSubmodule ℒ ℳ p →ₗ⁅R,L⁆ d.shiftedLieSubmodule ℒ ℳ q :=
+  LieSubmodule.inclusion (shiftedSubmodule_le_of_sub_mem ℳ d.monoid p q hpq)
 
 /-- The Lie support inclusion is the identity on ambient coefficients. -/
 @[simp]
 theorem coe_shiftedSupportLieInclusion (q : Γ) (hpq : p - q ∈ d.monoid)
     (y : d.shiftedLieSubmodule ℒ ℳ p) :
     (d.shiftedSupportLieInclusion ℒ ℳ p q hpq y : M) = y :=
-  coe_shiftedSupportInclusion ℳ d.monoid p q hpq y
-
-/-- The support inclusion between shifted Lie submodules is equivariant for the restricted
-Lie action. -/
-theorem shiftedSupportLieInclusion_lie (q : Γ) (hpq : p - q ∈ d.monoid)
-    (x : L) (y : d.shiftedLieSubmodule ℒ ℳ p) :
-    d.shiftedSupportLieInclusion ℒ ℳ p q hpq ⁅x, y⁆ =
-      ⁅x, d.shiftedSupportLieInclusion ℒ ℳ p q hpq y⁆ := by
-  apply Subtype.ext
-  simp only [coe_shiftedSupportLieInclusion, LieSubmodule.coe_bracket]
+  (rfl)
 
 end Group
 
@@ -168,30 +153,26 @@ instance shiftedLieFiltration_isFiltrationRaising :
   lie_mem {a b x y} hx hy := by
     classical
     rw [d.degreeSubmodule_def ℒ a] at hx
-    refine Submodule.iSup_induction (fun n : {n : Γ // (a : ℤ) < d.degree n} => ℒ n)
-      (motive := fun x =>
-        ⁅x, y⁆ ∈ d.shiftedLieFiltration ℒ ℳ p (a + b + 1)) hx ?_ (by simp) ?_
-    · intro n x hx
-      rw [d.mem_shiftedFiltration_iff ℳ p]
-      intro q hq
-      rw [LieSubmodule.coe_bracket]
-      rw [← DirectSum.sum_support_decompose ℳ (y : M)]
-      simp only [lie_sum, DirectSum.decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
-      apply Finset.sum_eq_zero
-      intro m _
-      by_cases hm : d.degree (m - p) < b
-      · rw [(d.mem_shiftedFiltration_iff ℳ p).mp hy m hm]
-        simp
-      · apply DirectSum.decompose_of_mem_ne ℳ
-          (SetLike.GradedBracket.bracket_mem hx (DirectSum.decompose ℳ (y : M) m).property)
-        intro he
-        have hd : d.degree (q - p) = d.degree n.val + d.degree (m - p) := by
-          rw [← he, vadd_eq_add, add_sub_assoc, map_add]
-        have := n.property
-        omega
-    · intro x z hx hz
-      simpa [add_lie] using
-        Submodule.add_mem (d.shiftedLieFiltration ℒ ℳ p (a + b + 1)) hx hz
+    refine TauCeti.lie_mem_of_mem_iSup (fun n : {n : Γ // (a : ℤ) < d.degree n} => ℒ n)
+      (fun _ : Unit => d.shiftedLieFiltration ℒ ℳ p b) _ ?_ hx (by simpa using hy)
+    intro n _ x hx y hy
+    rw [d.mem_shiftedFiltration_iff ℳ p]
+    intro q hq
+    rw [LieSubmodule.coe_bracket]
+    rw [← DirectSum.sum_support_decompose ℳ (y : M)]
+    simp only [lie_sum, DirectSum.decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
+    apply Finset.sum_eq_zero
+    intro m _
+    by_cases hm : d.degree (m - p) < b
+    · rw [(d.mem_shiftedFiltration_iff ℳ p).mp hy m hm]
+      simp
+    · apply DirectSum.decompose_of_mem_ne ℳ
+        (SetLike.GradedBracket.bracket_mem hx (DirectSum.decompose ℳ (y : M) m).property)
+      intro he
+      have hd : d.degree (q - p) = d.degree n.val + d.degree (m - p) := by
+        rw [← he, vadd_eq_add, add_sub_assoc, map_add]
+      have := n.property
+      omega
 
 /-- The order-`k` quotient map induced by support inclusion intertwines the finite-order
 Lie representations on shifted coefficient modules. -/
@@ -199,20 +180,20 @@ theorem mapQ_shiftedSupportLieInclusion_quotientLieAction [LieModule R L M]
     (q : Γ) (hpq : p - q ∈ d.monoid) (k : ℕ) (x : L)
     (y : d.shiftedLieSubmodule ℒ ℳ p ⧸ d.shiftedLieFiltration ℒ ℳ p (k + 1)) :
     (d.shiftedLieFiltration ℒ ℳ p (k + 1)).mapQ (d.shiftedLieFiltration ℒ ℳ q (k + 1))
-        (d.shiftedSupportLieInclusion ℒ ℳ p q hpq)
-        (d.shiftedSupportInclusion_filtered ℳ p q hpq (k + 1))
+        (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap
+        (d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1))
         (d.quotientLieAction ℒ (d.shiftedLieFiltration ℒ ℳ p)
           (d.shiftedFiltration_antitone ℳ p) k x y) =
       d.quotientLieAction ℒ (d.shiftedLieFiltration ℒ ℳ q)
         (d.shiftedFiltration_antitone ℳ q) k x
         ((d.shiftedLieFiltration ℒ ℳ p (k + 1)).mapQ (d.shiftedLieFiltration ℒ ℳ q (k + 1))
-          (d.shiftedSupportLieInclusion ℒ ℳ p q hpq)
-          (d.shiftedSupportInclusion_filtered ℳ p q hpq (k + 1)) y) :=
+          (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap
+          (d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)) y) :=
   d.mapQ_quotientLieAction ℒ (d.shiftedLieFiltration ℒ ℳ p) (d.shiftedFiltration_antitone ℳ p)
     (d.shiftedLieFiltration ℒ ℳ q) (d.shiftedFiltration_antitone ℳ q)
-    (d.shiftedSupportLieInclusion ℒ ℳ p q hpq)
-    (d.shiftedSupportLieInclusion_lie ℒ ℳ p q hpq)
-    (d.shiftedSupportInclusion_filtered ℳ p q hpq (k + 1)) x y
+    (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap
+    (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).map_lie
+    (d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)) x y
 
 end Filtered
 

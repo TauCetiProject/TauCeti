@@ -67,6 +67,11 @@ def shiftedSubmodule : Submodule R M := ⨆ n : P, ℳ (p + n)
 theorem shiftedSubmodule_def :
     shiftedSubmodule ℳ P p = ⨆ n : P, ℳ (p + n) := (rfl)
 
+/-- The support is the image of the monoid under translation by the base degree. -/
+theorem shiftedSubmodule_eq_iSup_image :
+    shiftedSubmodule ℳ P p = ⨆ q : (fun n => p + n) '' (P : Set Γ), ℳ q := by
+  simp only [shiftedSubmodule_def, iSup_subtype, iSup_image, SetLike.mem_coe]
+
 /-- Every allowed homogeneous piece lies in the shifted module. -/
 theorem le_shiftedSubmodule {n : Γ} (hn : n ∈ P) : ℳ (p + n) ≤ shiftedSubmodule ℳ P p :=
   le_iSup (fun n : P => ℳ (p + n)) ⟨n, hn⟩
@@ -100,7 +105,8 @@ theorem mem_shiftedGrading {n : Γ} {x : shiftedSubmodule ℳ P p} :
 /-- The shifted submodule is stable under every ambient homogeneous projection. -/
 theorem shiftedSubmodule_isHomogeneous [DecidableEq Γ] [_root_.DirectSum.Decomposition ℳ] :
     _root_.DirectSum.SetLike.IsHomogeneous ℳ (shiftedSubmodule ℳ P p) := by
-  simpa only [shiftedSubmodule_def, iSup_subtype, iSup_image, SetLike.mem_coe] using
+  rw [shiftedSubmodule_eq_iSup_image]
+  exact
     TauCeti.DirectSum.isHomogeneous_iSup ℳ ((fun n => p + n) '' (P : Set Γ))
 
 /-- Relative homogeneous pieces outside the allowed monoid vanish. -/
@@ -113,7 +119,7 @@ theorem shiftedGrading_eq_bot [IsLeftCancelAdd Γ] [DecidableEq Γ]
   apply (Submodule.mem_bot R).mpr
   apply Subtype.ext
   have hmem : (x : M) ∈ ⨆ q : (fun m => p + m) '' (P : Set Γ), ℳ q := by
-    simpa only [shiftedSubmodule_def, iSup_subtype, iSup_image, SetLike.mem_coe] using x.property
+    rw [← shiftedSubmodule_eq_iSup_image]; exact x.property
   have hnot : p + n ∉ (fun m => p + m) '' (P : Set Γ) := by
     rintro ⟨m, hm, hmn⟩
     exact hn ((add_left_cancel hmn) ▸ hm)
@@ -165,7 +171,7 @@ theorem shiftedSubmodule_le_of_sub_mem (q : Γ) (hpq : p - q ∈ P) :
   simpa only [he] using le_shiftedSubmodule ℳ P q (P.add_mem hpq n.property)
 
 /-- Include a smaller translated support without changing its ambient coefficients. -/
-def shiftedSupportInclusion (q : Γ) (hpq : p - q ∈ P) :
+abbrev shiftedSupportInclusion (q : Γ) (hpq : p - q ∈ P) :
     shiftedSubmodule ℳ P p →ₗ[R] shiftedSubmodule ℳ P q :=
   Submodule.inclusion (shiftedSubmodule_le_of_sub_mem ℳ P p q hpq)
 
@@ -181,8 +187,7 @@ theorem mem_shiftedSubmodule_iff [DecidableEq Γ] [_root_.DirectSum.Decompositio
   classical
   have h := TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero ℳ
     ((fun n => p + n) '' (P : Set Γ)) (x := x)
-  simp only [iSup_subtype, iSup_image] at h
-  simpa only [shiftedSubmodule_def, iSup_subtype, Set.mem_image, SetLike.mem_coe,
+  simpa only [shiftedSubmodule_eq_iSup_image, Set.mem_image, SetLike.mem_coe,
     ← eq_sub_iff_add_eq', exists_eq_right] using h
 
 end SupportInclusion
@@ -209,6 +214,10 @@ theorem shiftedFiltration_def (k : ℕ) :
 theorem shiftedFiltration_antitone : Antitone (d.shiftedFiltration ℳ p) :=
   fun _ _ h => Submodule.comap_mono (TauCeti.DirectSum.degreeTail_antitone ℳ _ h)
 
+/-- The shifted filtration remains decreasing after discarding its top term. -/
+theorem shiftedFiltration_succ_antitone : Antitone fun k => d.shiftedFiltration ℳ p (k + 1) :=
+  (d.shiftedFiltration_antitone ℳ p).comp_monotone (monotone_id.add_const 1)
+
 /-- The order-zero relative filtration term is the whole shifted submodule. -/
 @[simp]
 theorem shiftedFiltration_zero : d.shiftedFiltration ℳ p 0 = ⊤ := by
@@ -221,7 +230,8 @@ theorem shiftedFiltration_zero : d.shiftedFiltration ℳ p 0 = ⊤ := by
   exact hs x.property
 
 /-- Origin inclusion can only increase relative filtration order. -/
-theorem shiftedSupportInclusion_filtered (q : Γ) (hpq : p - q ∈ d.monoid) (k : ℕ) :
+theorem shiftedFiltration_le_comap_shiftedSupportInclusion (q : Γ) (hpq : p - q ∈ d.monoid)
+    (k : ℕ) :
     d.shiftedFiltration ℳ p k ≤
       (d.shiftedFiltration ℳ q k).comap
         (shiftedSupportInclusion ℳ d.monoid p q hpq) := by
@@ -237,6 +247,8 @@ theorem shiftedSupportInclusion_filtered (q : Γ) (hpq : p - q ∈ d.monoid) (k 
     have hnonneg := d.degree_nonneg hpq
     omega
   intro x hx
+  rw [d.shiftedFiltration_def, Submodule.mem_comap, Submodule.mem_comap,
+    Submodule.subtype_apply, coe_shiftedSupportInclusion]
   exact htail hx
 
 section FiltrationDecomposition
@@ -274,7 +286,7 @@ theorem shiftedFiltration_succ (k : ℕ) :
     have hh := congrArg (fun x : shiftedSubmodule ℳ d.monoid p => (x : M))
       (hx (q - p) (by omega))
     simp only [coe_decompose_shiftedGrading, ZeroMemClass.coe_zero] at hh
-    exact (congrArg (fun t => (_root_.DirectSum.decompose ℳ (x : M) t : M)) he).symm.trans hh
+    rwa [he] at hh
 
 /-- Each successor term of the relative filtration is homogeneous. -/
 theorem shiftedFiltration_succ_isHomogeneous (k : ℕ) :
@@ -329,13 +341,13 @@ abbrev shiftedQuotient (k : ℕ) : Type _ :=
 /-- The tower of order-`k` truncations of the shifted submodule. -/
 abbrev shiftedQuotientTower : ModuleTower R :=
   ModuleTower.quotients (fun k => d.shiftedFiltration ℳ p (k + 1))
-    ((d.shiftedFiltration_antitone ℳ p).comp_monotone (monotone_id.add_const 1))
+    (d.shiftedFiltration_succ_antitone ℳ p)
 
 /-- The completed module supported on `p + P`, with completion taken in relative degree. -/
 abbrev ShiftedCoefficients : Type _ := (d.shiftedQuotientTower ℳ p).lim
 
 /-- The induced filtration on the completed shifted module is complete and separated. -/
-theorem isCompleteFiltration_shiftedLimFiltration :
+theorem isCompleteFiltration_shiftedCoefficients :
     IsCompleteFiltration (d.shiftedQuotientTower ℳ p).limFiltration :=
   (d.shiftedQuotientTower ℳ p).isCompleteFiltration_lim
 
@@ -343,10 +355,10 @@ variable [DecidableEq Γ] [_root_.DirectSum.Decomposition ℳ]
 
 /-- The canonical map from the shifted submodule into its relative-degree completion is
 injective, because the relative-degree filtration is separated. -/
-theorem toLimQuotients_shifted_injective :
+theorem toLimQuotients_shiftedFiltration_injective :
     Function.Injective (ModuleTower.toLimQuotients
       (fun k => d.shiftedFiltration ℳ p (k + 1))
-      ((d.shiftedFiltration_antitone ℳ p).comp_monotone (monotone_id.add_const 1))) := by
+      (d.shiftedFiltration_succ_antitone ℳ p)) := by
   rw [ModuleTower.toLimQuotients_injective_iff]
   apply le_antisymm _ bot_le
   rw [← d.iInf_shiftedFiltration_eq_bot ℳ p]
@@ -415,13 +427,12 @@ def shiftedCompletionEquivPi :
     d.ShiftedCoefficients ℳ p ≃ₗ[R] ∀ n, shiftedGrading ℳ d.monoid p n :=
   d.completionEquivPi (shiftedGrading ℳ d.monoid p)
     (fun k => d.shiftedFiltration ℳ p (k + 1))
-    ((d.shiftedFiltration_antitone ℳ p).comp_monotone (monotone_id.add_const 1))
+    (d.shiftedFiltration_succ_antitone ℳ p)
     (d.shiftedFiltration_succ ℳ p)
     (fun _ hn => shiftedGrading_eq_bot ℳ d.monoid p hn)
 
 local notation "J" => (fun k : ℕ => d.shiftedFiltration ℳ p (k + 1))
-local notation "hJ" => Antitone.comp_monotone (d.shiftedFiltration_antitone ℳ p)
-  (Monotone.add_const monotone_id 1)
+local notation "hJ" => d.shiftedFiltration_succ_antitone ℳ p
 
 /-- Coordinates are the completed homogeneous components in relative degree. -/
 @[simp]
