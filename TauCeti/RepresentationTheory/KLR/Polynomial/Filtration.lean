@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Filtered
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Grading
 public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 
 /-!
 # The shifted filtration of coloured polynomial summands
@@ -159,22 +160,20 @@ theorem mem_polynomialFamilyFiltration {d : ℤ}
   simp [polynomialFamilyFiltration, Submodule.mem_pi]
 
 /-- A family supported in one colour sequence is filtered exactly when its polynomial is. -/
+@[simp high]
 theorem single_mem_polynomialFamilyFiltration (c : σ → I) (p : MvPolynomial σ k) (d : ℤ) :
     Pi.single c p ∈ polynomialFamilyFiltration A d ↔ p ∈ polynomialFiltration A c d := by
   classical
-  constructor
-  · intro h
-    simpa only [Pi.single_eq_same] using (mem_polynomialFamilyFiltration A).mp h c
-  · intro h
-    exact Submodule.le_comap_single_pi (I := Set.univ)
-      (fun c ↦ polynomialFiltration A c d) h
+  rw [polynomialFamilyFiltration_def]
+  exact SetLike.ext_iff.mp (Submodule.comap_single_pi
+    (fun j ↦ polynomialFiltration (k := k) A j d) (Set.mem_univ c)) p
 
 /-- The filtration of polynomial families is increasing. -/
 theorem polynomialFamilyFiltration_mono :
     Monotone (polynomialFamilyFiltration (σ := σ) (k := k) A) := by
-  intro d e h f hf
-  exact (mem_polynomialFamilyFiltration A).mpr fun c ↦
-    polynomialFiltration_mono A c h ((mem_polynomialFamilyFiltration A).mp hf c)
+  intro d e h
+  rw [polynomialFamilyFiltration_def, polynomialFamilyFiltration_def]
+  exact Submodule.pi_mono fun c _ ↦ polynomialFiltration_mono A c h
 
 end Polynomial
 
