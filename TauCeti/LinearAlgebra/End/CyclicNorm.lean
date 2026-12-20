@@ -35,9 +35,9 @@ open LinearMap
 
 namespace Module.End
 
-section Coinvariants
+section PartialNorm
 
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (f : End R M) {n : ℕ}
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (f : End R M) {n : ℕ}
 
 /-- The difference `1 - f` maps `x + f x + ⋯ + f ^ (n - 1) x` to `x - f ^ n x`. -/
 theorem one_sub_apply_sum_pow_apply (n : ℕ) (x : M) :
@@ -51,6 +51,12 @@ theorem sum_pow_apply_one_sub_apply_of_pow_eq_one (hf : f ^ n = 1) (x : M) :
   have h := LinearMap.congr_fun (geom_sum_mul_neg f n) x
   rw [hf, sub_self] at h
   simpa only [mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.zero_apply] using h
+
+end PartialNorm
+
+section Coinvariants
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (f : End R M) {n : ℕ}
 
 /-- The powers of `f` act trivially on the coinvariants `M ⧸ range (1 - f)`. -/
 @[simp]
@@ -102,9 +108,9 @@ theorem range_one_sub_eq_ker_geom_sum {R M : Type*} [Ring R] [AddCommGroup M]
     [Module R M] (f : End R M) {n : ℕ} (hn : IsUnit (n : R)) (hf : f ^ n = 1) :
     range (1 - f) = ker (∑ j ∈ Finset.range n, f ^ j) := by
   refine le_antisymm ?_ ?_
-  · have h := geom_sum_mul_neg f n
-    rw [hf, sub_self] at h
-    exact range_le_ker_iff.mpr h
+  · rintro _ ⟨y, rfl⟩
+    exact mem_ker.mpr (by
+      simpa only [LinearMap.sum_apply] using f.sum_pow_apply_one_sub_apply_of_pow_eq_one hf y)
   · intro x hx
     have hsum : ∑ j ∈ Finset.range n, (x - (f ^ j) x) ∈ range (1 - f) := by
       apply Submodule.sum_mem
@@ -136,9 +142,8 @@ theorem isCompl_ker_range_one_sub_of_pow_eq_one {R M : Type*} [Ring R] [AddCommG
     obtain ⟨u, hu⟩ := hn
     let y : M := (↑u⁻¹ : R) • N x
     have hNy : N x ∈ ker (1 - f) := by
-      apply mem_ker.mpr
-      simpa only [mul_apply_eq_comp, hf, sub_self, LinearMap.zero_apply] using
-        LinearMap.congr_fun (mul_neg_geom_sum f n) x
+      have h := f.one_sub_apply_sum_pow_apply n x
+      rwa [hf, one_apply_eq_self, sub_self, ← LinearMap.sum_apply, ← mem_ker] at h
     have hy : y ∈ ker (1 - f) := (ker (1 - f)).smul_mem _ hNy
     have hy' : x - y ∈ range (1 - f) := by
       rw [hr, mem_ker, map_sub, hfixed y hy, sub_eq_zero]
