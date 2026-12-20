@@ -243,7 +243,9 @@ structure QConditions (Q : W → W → ℤ[X]) : Prop where
 
 variable {cs}
 
-/-- Bruhat support and the right convolution identity determine Q uniquely. -/
+/-- Families satisfying `QConditions` are uniquely equal to Q.
+For uniqueness from support and only the right convolution identity, use
+`CoxeterSystem.eq_qPolynomial_of_right_inverse`. -/
 theorem QConditions.eq_qPolynomial {Q : W → W → ℤ[X]} (hQ : QConditions cs Q) :
     Q = cs.qPolynomial :=
   cs.eq_qPolynomial_of_right_inverse hQ.zero_of_not_bruhatLE hQ.right_inverse

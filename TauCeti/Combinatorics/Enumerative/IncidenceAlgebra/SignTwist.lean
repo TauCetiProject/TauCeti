@@ -33,10 +33,7 @@ noncomputable def signTwist (ρ : α → ℕ) : IncidenceAlgebra R α ≃+* Inci
     ext a b
     exact TauCeti.neg_one_pow_mul_neg_one_pow_mul _ _
   refine
-    { toFun := t
-      invFun := t
-      left_inv := ht
-      right_inv := ht
+    { toEquiv := Function.Involutive.toPerm t ht
       map_add' := by
         intro f g
         ext a b
@@ -44,6 +41,7 @@ noncomputable def signTwist (ρ : α → ℕ) : IncidenceAlgebra R α ≃+* Inci
       map_mul' := by
         intro f g
         ext a b
+        dsimp only [Function.Involutive.toPerm]
         simp only [t, coe_mk, mul_apply, Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro x _
