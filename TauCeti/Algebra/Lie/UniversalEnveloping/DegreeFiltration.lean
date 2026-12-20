@@ -30,6 +30,13 @@ Adapted from `Mei/Algebra/Lie/UniversalEnveloping/DegreeFiltration.lean` in
 `Mei/Algebra/Lie/UniversalEnveloping/GradedEmbedding.lean` in the same repository, commit
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0). Original copyright and author credit
 are retained.
+
+The coarsening argument was developed for the Tau Ceti adaptation of
+`Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean` and
+`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). It reduces the nonnegative
+grading to the natural-number grading used by the Tau Ceti lemmas.
 -/
 
 public section
@@ -182,7 +189,7 @@ variable (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
 
 /-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` preserves the
 enveloping degree filtration identically. -/
-theorem degreeFiltration_eq_coarsen :
+theorem degreeFiltration_eq_degreeFiltration_coarsenGrading :
     let _ := gradedLieAlgebraCoarsen ℒ d hneg
     degreeFiltration ℒ d hneg =
       degreeFiltration (TauCeti.coarsenGrading ℒ fun n => (d n).toNat)

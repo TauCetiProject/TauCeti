@@ -50,6 +50,16 @@ Friedrichs' criterion that identifies logarithms of group-like elements with Lie
   Math. 6 (1953), for the criterion that primitive elements of the free associative algebra are
   Lie elements.
 * C. Reutenauer, *Free Lie Algebras*, Oxford University Press (1993), §1.4 and Theorem 3.2.
+
+## Attribution
+
+The coarsening argument was developed for the Tau Ceti adaptation of
+`Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean` and
+`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). It reduces the nonnegative
+grading to the natural-number grading used by the Tau Ceti lemmas.
+The original copyright and author credit are retained.
 -/
 
 public section
@@ -226,7 +236,7 @@ theorem degreeFiltration_ideal_le_comap_comul_of_nonneg (k : ℕ) :
       (((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k).comap
         (Bialgebra.comulAlgHom R (_root_.UniversalEnvelopingAlgebra R L)) := by
   let _ := gradedLieAlgebraCoarsen ℒ d hneg
-  rw [degreeFiltration_eq_coarsen ℒ d hneg]
+  rw [degreeFiltration_eq_degreeFiltration_coarsenGrading ℒ d hneg]
   exact degreeFiltration_ideal_le_comap_comul (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) k
 
 end Comul

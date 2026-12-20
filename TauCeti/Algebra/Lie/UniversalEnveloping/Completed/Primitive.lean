@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.Hom.Basic
+public import TauCeti.Algebra.Bialgebra.Rat
 public import TauCeti.Algebra.Lie.UniversalEnveloping.BCH
 public import TauCeti.RingTheory.FilteredAlgebra.Bialgebra
 

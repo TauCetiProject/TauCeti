@@ -45,6 +45,16 @@ primitive elements of an enveloping algebra are exactly the image of the Lie alg
   Math. 6 (1953).
 * C. Reutenauer, *Free Lie Algebras*, Oxford University Press (1993), §3.1, for the derivation
   of the Baker–Campbell–Hausdorff formula from Friedrichs' criterion.
+
+## Attribution
+
+The coarsening argument was developed for the Tau Ceti adaptation of
+`Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean` and
+`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). It reduces the nonnegative
+grading to the natural-number grading used by the Tau Ceti lemmas.
+The original copyright and author credit are retained.
 -/
 
 public section
@@ -105,7 +115,7 @@ theorem exists_ι_sub_mem_of_comul_sub_mem_of_nonneg
     ∃ x : L, _root_.UniversalEnvelopingAlgebra.ι R x - u ∈
       (degreeFiltration ℒ d hneg).ideal k := by
   let _ := gradedLieAlgebraCoarsen ℒ d hneg
-  rw [degreeFiltration_eq_coarsen ℒ d hneg] at hu ⊢
+  rw [degreeFiltration_eq_degreeFiltration_coarsenGrading ℒ d hneg] at hu ⊢
   exact exists_ι_sub_mem_of_comul_sub_mem (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) hu
 
 end Criterion
