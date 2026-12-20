@@ -99,8 +99,7 @@ private theorem rescale_qCharOrZero (c : ℂ) :
     rescale q (qCharOrZero q hq c) = algebraMap ℂ 𝓜 c * qCharOrZero q hq c := by
   by_cases hc : c = 0
   · simp [qCharOrZero, hc]
-  · simp only [qCharOrZero, hc, ↓reduceDIte, rescale_qCharFun]
-    rfl
+  · simp only [qCharOrZero, hc, ↓reduceDIte, rescale_qCharFun, Units.val_mk0]
 
 private theorem isUnit_qCharOrZero_of_hasEigenvalue (C : GL n ℂ) {μ : ℂ}
     (hμ : HasEigenvalue (C : Matrix n n ℂ).mulVecLin μ) : IsUnit (qCharOrZero q hq μ) := by
@@ -240,6 +239,13 @@ theorem coe_constantUnipotentSolution (C : GL n ℂ) :
       IsNilpotent.exp (qLogFun q hq • (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map
         (algebraMap ℂ 𝓜)) :=
   TauCeti.coe_nilpotentExpUnit _
+
+/-- Inverting the unipotent solution negates the exponent of the finite exponential. -/
+theorem coe_inv_constantUnipotentSolution (C : GL n ℂ) :
+    (((constantUnipotentSolution q hq C)⁻¹ : GL n 𝓜) : Matrix n n 𝓜) =
+      IsNilpotent.exp (-(qLogFun q hq • (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map
+        (algebraMap ℂ 𝓜))) :=
+  TauCeti.coe_inv_nilpotentExpUnit _
 
 /-- The unipotent factor for the identity matrix is the identity matrix. -/
 @[simp]
@@ -610,12 +616,12 @@ private theorem commute_kronecker_constantSemisimpleSolution (C : GL m ℂ) (D :
     (iSup_maxGenEigenspace_eq_top (C.semisimplePart : Matrix m m ℂ).mulVecLin)
     (iSup_maxGenEigenspace_eq_top (D.semisimplePart : Matrix n n ℂ).mulVecLin)
     fun μ ν v hv w hw ↦ ?_
-  have hvs : (C.semisimplePart : Matrix m m ℂ) *ᵥ v = μ • v := mem_eigenspace_iff.mp
-    ((isFinitelySemisimple_iff_isSemisimple.mpr
-      (GeneralLinearGroup.isSemisimple_semisimplePart C)).maxGenEigenspace_eq_eigenspace μ ▸ hv)
-  have hws : (D.semisimplePart : Matrix n n ℂ) *ᵥ w = ν • w := mem_eigenspace_iff.mp
-    ((isFinitelySemisimple_iff_isSemisimple.mpr
-      (GeneralLinearGroup.isSemisimple_semisimplePart D)).maxGenEigenspace_eq_eigenspace ν ▸ hw)
+  have hvs := C.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace
+    ((GeneralLinearGroup.maxGenEigenspace_semisimplePart C μ) ▸ hv :
+      v ∈ maxGenEigenspace (C : Matrix m m ℂ).mulVecLin μ)
+  have hws := D.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace
+    ((GeneralLinearGroup.maxGenEigenspace_semisimplePart D ν) ▸ hw :
+      w ∈ maxGenEigenspace (D : Matrix n n ℂ).mulVecLin ν)
   have h1 := Matrix.kronecker_scalarOn_mulVec (iSup_maxGenEigenspace_eq_top _)
     (iSup_maxGenEigenspace_eq_top _) (qCharOrZero q hq) (qCharOrZero q hq) hv hw
   have h2 := Matrix.scalarOn_kronecker_mulVec
@@ -719,11 +725,10 @@ theorem constantUnipotentSolution_inverseTranspose (C : GL n ℂ) :
   apply Units.ext
   rw [coe_constantUnipotentSolution, GeneralLinearGroup.unipotentPart_inverseTranspose,
     GeneralLinearGroup.coe_inverseTranspose, Matrix.nilpotentLog_transpose,
-      Units.log_inv _ (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C),
-    Matrix.transpose_neg, Matrix.map_neg _ (map_neg _), Matrix.transpose_map, smul_neg,
-    ← Matrix.transpose_smul, ← Matrix.transpose_neg, Matrix.nilpotentExp_transpose,
-    GeneralLinearGroup.coe_inverseTranspose, constantUnipotentSolution,
-    TauCeti.coe_inv_nilpotentExpUnit]
+    Units.log_inv _ (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)]
+  rw [Matrix.transpose_neg, Matrix.map_neg _ (map_neg _), Matrix.transpose_map, smul_neg,
+    ← Matrix.transpose_smul, ← Matrix.transpose_neg, Matrix.nilpotentExp_transpose]
+  simp only [GeneralLinearGroup.coe_inverseTranspose, coe_inv_constantUnipotentSolution]
 
 /-- The elliptic comparison matrix relating `E_{C⁻ᵀ}` and `(E_C)⁻ᵀ`. -/
 def constantDualEllipticFactor (C : GL n ℂ) : GL n 𝓜 :=
@@ -748,7 +753,7 @@ private theorem coe_constantDualEllipticFactor_eq_scalarOn (C : GL n ℂ) :
     coe_constantSemisimpleSolution, coe_constantSemisimpleSolution, Matrix.transpose_scalarOn,
     GeneralLinearGroup.semisimplePart_inverseTranspose,
     GeneralLinearGroup.coe_inverseTranspose, hinv_s, ← Matrix.scalarOn_mul]
-  congr 1
+  rw [Pi.mul_def]
 
 /-- On each generalized `c`-eigenvector of `Cᵀ`, the dual elliptic comparison factor acts by
 `qCharEllipticFactorFun q hq c c⁻¹`. -/
@@ -794,10 +799,7 @@ theorem eq_constantDualEllipticFactor_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
     (iSup_maxGenEigenspace_eq_top (C : Matrix n n ℂ)ᵀ.mulVecLin) fun μ w hw ↦ ?_
   by_cases hμ : μ = 0
   · subst hμ
-    have hdet : IsUnit (C : Matrix n n ℂ)ᵀ :=
-      (Matrix.isUnit_iff_isUnit_det _).mpr <| by
-        simpa [Matrix.det_transpose] using (Matrix.isUnit_iff_isUnit_det _).mp C.isUnit
-    have hw := eq_zero_of_mem_maxGenEigenspace_zero hdet hw
+    have hw := eq_zero_of_mem_maxGenEigenspace_zero ((Matrix.isUnit_transpose _).mpr C.isUnit) hw
     subst hw
     funext i
     simp [mulVec, dotProduct]
