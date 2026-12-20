@@ -15,7 +15,9 @@ import Mathlib.CategoryTheory.Preadditive.Schur
 
 An ambient map restricts along increasing labels. At equivalent labels a map
 nonzero on the essential simple socle is invertible when both ambient modules
-are injective.
+are injective. For an injective ambient module, endomorphisms of a costandard
+act surjectively on its essential simple socle. This action is faithful exactly when
+every nonzero endomorphism of the costandard is invertible.
 -/
 
 public section
@@ -26,9 +28,23 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
+/-- Every map from the ambient module to an excluded label kills the costandard. -/
+theorem costandardι_comp_eq_zero {R : Type u} [Ring R] {I : Type w} [LE I]
+    (E : I → ModuleCat.{v} R) (i : I) {k : I} (hk : ¬k ≤ i) (f : E i ⟶ E k) :
+    costandardι E i ≫ f = 0 :=
+  (Module.range_le_cotraceFamily_iff_comp_eq_zero
+    (fun j : {j // ¬j ≤ i} ↦ E j) (E i) _ (costandardι E i)).mp
+    (by simp only [costandardι_hom, Submodule.range_subtype, le_refl]) ⟨k, hk⟩ f
+
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i : I}
   (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
+
+/-- An ambient map carries the costandard into the costandard at a higher label. -/
+theorem costandardι_comp_comp_eq_zero {j k : I} (hij : i ≤ j) (hk : ¬k ≤ j)
+    (g : E i ⟶ E j) (f : E j ⟶ E k) : (costandardι E i ≫ g) ≫ f = 0 := by
+  rw [Category.assoc]
+  exact costandardι_comp_eq_zero E i (fun hki ↦ hk (hki.trans hij)) _
 
 /-- Any endomorphism of the simple socle extends to the ordinary costandard. -/
 theorem costandardLift_simpleSocleEndHom_surjective [Simple (L i)] [Injective (E i)]
@@ -39,12 +55,9 @@ theorem costandardLift_simpleSocleEndHom_surjective [Simple (L i)] [Injective (E
   have := hi.mono
   let g := Injective.factorThru (a.asHom ≫ ι i) (ι i)
   have hg : ι i ≫ g = a.asHom ≫ ι i := Injective.comp_factorThru _ _
-  refine ⟨End.of (Module.cotraceSubmoduleMap (fun j : {j // ¬j ≤ i} ↦ E j) g),
-    (cancel_mono (costandardι E i)).mp ?_⟩
-  dsimp only
-  rw [Category.assoc, ← cotraceι_eq_costandardι,
-    Module.cotraceSubmoduleMap_ι, cotraceι_eq_costandardι, costandardLift_ι_assoc,
-    hg, Category.assoc, costandardLift_ι]
+  refine ⟨End.of (costandardLift E i (costandardι E i ≫ g)
+    (fun _ hk ↦ costandardι_comp_comp_eq_zero le_rfl hk g)), ?_⟩
+  exact (cancel_mono (costandardι E i)).mp (by simp [hg])
 
 /-- For the diagonal test, detecting endomorphisms on the socle is equivalent
 to the division condition on the endomorphism ring. -/
@@ -61,14 +74,6 @@ theorem forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso
     exact End.ext (ht f.asHom ((hu.simpleSocleEndHom_eq_zero_iff_comp_eq_zero f).mp hf))
   · intro ht f hf
     exact End.ext_iff.mp (ht (End.of f) ((hu.simpleSocleEndHom_eq_zero_iff_comp_eq_zero _).mpr hf))
-
-/-- An ambient map carries the costandard into the costandard at a higher label. -/
-theorem costandardι_comp_comp_eq_zero {j k : I} (hij : i ≤ j) (hk : ¬k ≤ j)
-    (g : E i ⟶ E j) (f : E j ⟶ E k) : (costandardι E i ≫ g) ≫ f = 0 := by
-  rw [Category.assoc]
-  exact (existsUnique_comp_costandardι_iff E i _ (costandardι E i)).mp
-    ⟨𝟙 _, Category.id_comp _, fun _ he ↦ (cancel_mono _).mp (by rw [he, Category.id_comp])⟩
-    k (fun hki ↦ hk (hki.trans hij)) _
 
 section Maps
 

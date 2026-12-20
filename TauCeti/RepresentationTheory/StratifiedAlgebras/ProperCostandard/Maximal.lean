@@ -22,8 +22,6 @@ only the diagonal multiplicity remains to be tested.
 * A. Frisk, [Two-step tilting for standardly stratified algebras](
   https://admjournal.luguniv.edu.ua/index.php/adm/article/view/998),
   Algebra and Discrete Mathematics 3 (2004), no. 3, 38–59, §2.1, p. 40, dual of (wPS3).
-* V. Dlab and C. M. Ringel, [The module theoretical approach to quasi-hereditary
-  algebras](https://www.math.uni-bielefeld.de/~ringel/opus/good-d-r.pdf), §1, Lemma 1.6.
 -/
 
 public section

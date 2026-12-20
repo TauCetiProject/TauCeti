@@ -12,7 +12,8 @@ import Mathlib.CategoryTheory.Preadditive.Schur
 # Restriction to a simple socle
 
 If a simple object embeds essentially in an object of an abelian category, every map
-from a simple object into that object factors through the embedding. Restriction gives
+from a simple object into that object factors through the embedding. Such a map vanishes
+if the two simple objects are not isomorphic. Restriction gives
 an additive map on morphisms and a ring homomorphism on endomorphisms.
 When every endomorphism of the socle extends,
 the action is faithful exactly when every nonzero endomorphism is invertible.
@@ -67,6 +68,16 @@ theorem simpleSocleHom_eq_zero_iff_comp_eq_zero (hκ : IsEssentialMono κ)
     (ι : S ⟶ M) (f : M ⟶ N) : hκ.simpleSocleHom ι f = 0 ↔ ι ≫ f = 0 := by
   have := hκ.mono
   rw [← comp_eq_zero_iff_of_mono κ, hκ.simpleSocleHom_comp]
+
+/-- A simple object has no nonzero map into an essential extension of a
+nonisomorphic simple object. -/
+theorem hom_eq_zero_of_not_iso (hκ : IsEssentialMono κ) (hne : ¬Nonempty (S ≅ T))
+    (f : S ⟶ N) : f = 0 := by
+  by_contra hf
+  have ha : hκ.simpleSocleHom (𝟙 S) f ≠ 0 := by
+    rwa [Ne, simpleSocleHom_eq_zero_iff_comp_eq_zero, Category.id_comp]
+  have := isIso_of_hom_simple ha
+  exact hne ⟨asIso (hκ.simpleSocleHom (𝟙 S) f)⟩
 
 /-- Restriction is surjective if every map between the simple objects extends. -/
 theorem simpleSocleHom_surjective_of_extension (hκ : IsEssentialMono κ) (ι : S ⟶ M)

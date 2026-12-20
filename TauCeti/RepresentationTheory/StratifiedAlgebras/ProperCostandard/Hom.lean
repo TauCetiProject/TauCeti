@@ -14,8 +14,10 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.S
 
 Restriction along the distinguished source map detects morphisms to a weakly higher label.
 Its image is the socle when the map is an essential embedding of a simple.
-To extend a map between distinguished submodules, first extend to the target envelope.
-Only the target envelope needs to be injective.
+For `i ≤ j`, every map between the distinguished simples extends to the proper costandards
+when the source inclusion is monic and the target ambient object is injective.
+For injective envelopes restriction gives the additive equivalence `properCostandardHomEquiv`
+and, on endomorphisms, the ring isomorphism `properCostandardSocleEndEquiv`.
 -/
 
 public section
@@ -41,8 +43,8 @@ theorem properCostandardSocle_comp_eq_zero_iff [Injective (E j)] (hj : ¬j < i)
   · rintro rfl
     exact Limits.comp_zero
 
-/-- An endomorphism or, more generally, a map to a label above the source
-extends any prescribed map between the distinguished submodules. -/
+/-- For `i ≤ j`, every map `L i ⟶ L j` extends to a map of proper costandards
+if the source inclusion is monic and the target ambient object is injective. -/
 theorem exists_properCostandard_hom (hij : i ≤ j) [Mono (ι i)]
     [Injective (E j)] (a : L i ⟶ L j) :
     ∃ f : properCostandard ι i ⟶ properCostandard ι j,

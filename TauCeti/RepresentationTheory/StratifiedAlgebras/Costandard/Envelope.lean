@@ -83,27 +83,6 @@ theorem forall_hom_eq_zero_of_not_le_iff_forall_nonempty_iso_le [Simple S]
   rw [← hess.nonempty_linearEquiv_iff_exists_ne_zero hinj]
   exact ⟨fun ⟨e⟩ ↦ ⟨e.toModuleIso⟩, fun ⟨e⟩ ↦ ⟨e.toLinearEquiv⟩⟩
 
-/-- A simple not isomorphic to the distinguished simple of an essential
-extension has no nonzero map into that extension. -/
-theorem hom_eq_zero_of_not_iso_of_isEssentialMono {T M : ModuleCat.{v} R}
-    [Simple S] [Simple T] {v : T ⟶ M} (hv : IsEssentialMono v)
-    (hne : ¬Nonempty (S ≅ T)) (f : S ⟶ M) : f = 0 := by
-  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp hv
-  by_contra hf
-  obtain ⟨e⟩ := (hess.nonempty_linearEquiv_iff_exists_ne_zero hinj S).mpr
-    ⟨f.hom, fun he ↦ hf (ModuleCat.hom_ext he)⟩
-  exact hne ⟨e.toModuleIso⟩
-
-/-- A marked simple is annihilated by maps to excluded essential extensions
-when each isomorphic representative has an allowed label. -/
-theorem comp_eq_zero_of_not_le_of_isEssentialMono [Simple S] (u : S ⟶ E i)
-    {ι : ∀ j, ¬j ≤ i → (L j ⟶ E j)}
-    (hL : ∀ j, ¬j ≤ i → Simple (L j)) (hι : ∀ j hj, IsEssentialMono (ι j hj))
-    (hd : ∀ j, Nonempty (S ≅ L j) → j ≤ i) :
-    ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, u ≫ f = 0 :=
-  fun j hj f ↦ (forall_hom_eq_zero_of_not_le_iff_forall_nonempty_iso_le
-    i hL hι).mpr hd j hj (u ≫ f)
-
 variable (u : S ⟶ E i) (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, u ≫ f = 0)
 
 /-- Restricting the codomain to the costandard preserves essentiality of the image. -/

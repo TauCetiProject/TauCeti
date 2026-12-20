@@ -49,9 +49,8 @@ theorem existsUnique_properCostandardMap :
   have ht (k : I) (hk : ¬k < j) (v : E j ⟶ E k) (hv : ι j ≫ v = 0) : g ≫ v = 0 := by
     rw [← he, Category.assoc]
     apply properCostandardι_comp_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))
-    rw [← properCostandardSocle_ι ι i, Category.assoc, ← Category.assoc (properCostandardι ι i),
-      he, ← Category.assoc, hg,
-      Category.assoc, hv, Limits.comp_zero]
+    rw [← properCostandardSocle_ι ι i]
+    simp only [Category.assoc, reassoc_of% he, reassoc_of% hg, hv, Limits.comp_zero]
   let b := properCostandardLift ι j g ht
   have hb : b ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
     apply (cancel_mono (costandardι E j)).mp

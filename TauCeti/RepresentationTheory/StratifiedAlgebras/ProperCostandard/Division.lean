@@ -51,7 +51,7 @@ theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I
     refine ⟨ht i le_rfl le_rfl, fun j hji hij hj f ↦ ht j hji hij f ?_⟩
     have := hL j hji hij hj
     exact Limits.zero_of_comp_mono (costandardι E j)
-      (hom_eq_zero_of_not_iso_of_isEssentialMono (he j hji hij hj)
+      ((he j hji hij hj).hom_eq_zero_of_not_iso
         (fun e ↦ hj (hd j hji hij e)) _)
   · rintro ⟨ha, hb⟩ j hji hij f hf
     by_cases hj : j = i
