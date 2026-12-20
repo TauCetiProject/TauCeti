@@ -402,6 +402,7 @@ theorem exists_homotopyEquiv_finite_free (P : CochainComplex (ModuleCat.{u} R) �
     exact ⟨inferInstance, inferInstance⟩
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, i = b - k := ⟨(b - i).toNat, by lia⟩
   -- In degree `b - k`, the term is `P^{b-k} ⊕ complement k ⊕ complement (k + 1)`.
+  -- `mappingCone` is defined as `homotopyCofiber`, so `XIsoBiprod` also describes the terms of `D`.
   let e : (P ⊞ D).X (b - k) ≃ₗ[R] (P.X (b - k) × G.X (b - k + 1)) × G.X (b - k) :=
     (biprodXIso P D _ ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv ≪≫ₗ
       LinearEquiv.prodCongr (LinearEquiv.refl _ _)
