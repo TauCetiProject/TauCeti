@@ -5,19 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Interval.Set.Instances
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.Topology.Order.MinCoord
 
 /-!
-# Collars at the corners of products
+# Diagonal collars at corners
 
-A product of two spaces with boundary has corners, where the two boundaries meet. This file shows,
-without any chart, that the boundary of a product is collared near its corners.
+The corner `[0, δ)^ι × T ⊆ (ι → ℝ) × N`, for a finite type `ι` and a subset `T` of a topological
+space `N`, has as *faces* its points with some vanishing coordinate in `ι`
+(`TauCeti.cornerFaces`). A product of two spaces with boundary has corners, where the two
+boundaries meet. This file shows, without any chart, that the faces of a corner, and the boundary
+of a product near its corners, are collared.
 
+* **The diagonal collar.** The faces of a corner are collared by pushing a face point `(a, v)`
+  along the diagonal to `(a + t (δ - max a), v)` at depth `t ∈ [0, 1)`
+  (`TauCeti.cornerFacesCollar`); conversely a point `(a', v)` has depth `m / (δ - max a' + m)`
+  over the face point `(a' - m, v)`, where `m = min a'`. The extreme coordinates are
+  `TauCeti.maxCoord` and `TauCeti.minCoord`. This is the bounded form of the diagonal collar of
+  the quadrant (`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`); the corner balls of
+  `TauCeti.Geometry.Manifold.Corners.CornerBall` are the case `T = B(0, δ)`.
 * **Products of two collars.** In `(N₁ × [0, 1)) × (N₂ × [0, 1))`, the points at which one of the
   two depths vanishes are collared, for arbitrary topological spaces `N₁` and `N₂`
-  (`TauCeti.isCollared_subtypeVal_setOf_eq_zero_or_eq_zero`): pushing a point of this boundary up
-  the diagonal of the two depths is a homeomorphism from the boundary times `[0, 1)` onto the
-  whole product.
+  (`TauCeti.isCollared_subtypeVal_setOf_eq_zero_or_eq_zero`): they are the faces of the corner
+  `[0, 1)² × (N₁ × N₂)`.
 * **Corners of products.** If `A ⊆ X` and `B ⊆ Y` are locally collared at `a` and `b`, then the
   boundary `A × Y ∪ X × B` of `X × Y` is locally collared at the corner `(a, b)`
   (`TauCeti.IsLocallyCollaredAt.subtypeVal_prod_univ_union_univ_prod`), since through the two
@@ -27,6 +38,7 @@ without any chart, that the boundary of a product is collared near its corners.
 
 ## Main results
 
+* `TauCeti.isCollar_cornerFacesCollar`: the diagonal collar of the faces of a corner.
 * `TauCeti.isCollared_subtypeVal_setOf_eq_zero_or_eq_zero`: the boundary of a product of two
   collars is collared.
 * `TauCeti.IsLocallyCollaredAt.subtypeVal_prod_univ_union_univ_prod`: local collars at the
@@ -44,111 +56,167 @@ open Set
 
 namespace TauCeti
 
-/-- Pushing two depths `t₁, t₂ ∈ [0, 1)`, one of which vanishes, up the diagonal by
-`r (1 - t₁ - t₂)` for `r ∈ [0, 1)` keeps them in `[0, 1)`. -/
-private theorem add_mul_sub_sub_mem_Ico {t₁ t₂ r : ℝ} (h₁ : t₁ ∈ Ico (0 : ℝ) 1)
-    (h₂ : t₂ ∈ Ico (0 : ℝ) 1) (h : t₁ = 0 ∨ t₂ = 0) (hr : r ∈ Ico (0 : ℝ) 1) :
-    t₁ + r * (1 - t₁ - t₂) ∈ Ico (0 : ℝ) 1 := by
-  have hlt : t₁ + t₂ < 1 := by
-    rcases h with h | h <;> rw [h] <;> linarith [h₁.2, h₂.2]
-  exact ⟨by nlinarith [h₁.1, hr.1], by nlinarith [h₂.1, hr.2]⟩
+section Faces
 
-/-- For two depths `t₁, t₂ ∈ [0, 1)`, the denominator `1 - max t₁ t₂ + min t₁ t₂` is positive. -/
-private theorem sub_max_add_min_pos {t₁ t₂ : ℝ} (h₁ : t₁ ∈ Ico (0 : ℝ) 1)
-    (h₂ : t₂ ∈ Ico (0 : ℝ) 1) : 0 < 1 - max t₁ t₂ + min t₁ t₂ := by
-  linarith [max_lt h₁.2 h₂.2, le_min h₁.1 h₂.1]
+variable {ι N : Type*}
 
-/-- For two depths `t₁, t₂ ∈ [0, 1)`, the ratio `min t₁ t₂ / (1 - max t₁ t₂ + min t₁ t₂)` lies in
-`[0, 1)`. -/
-private theorem min_div_sub_max_add_min_mem_Ico {t₁ t₂ : ℝ} (h₁ : t₁ ∈ Ico (0 : ℝ) 1)
-    (h₂ : t₂ ∈ Ico (0 : ℝ) 1) :
-    min t₁ t₂ / (1 - max t₁ t₂ + min t₁ t₂) ∈ Ico (0 : ℝ) 1 := by
-  have hd := sub_max_add_min_pos h₁ h₂
-  refine ⟨div_nonneg (le_min h₁.1 h₂.1) hd.le, (div_lt_one hd).2 ?_⟩
-  linarith [max_lt h₁.2 h₂.2]
+variable (ι) in
+/-- The *faces* of the corner `[0, δ)^ι × T ⊆ (ι → ℝ) × N`: its points with some vanishing
+coordinate in `ι`. -/
+def cornerFaces (δ : ℝ) (T : Set N) : Set ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T) :=
+  {s | ∃ i, (s : (ι → ℝ) × N).1 i = 0}
 
-variable (N₁ N₂ : Type*) [TopologicalSpace N₁] [TopologicalSpace N₂]
+@[simp]
+theorem mem_cornerFaces {δ : ℝ} {T : Set N} {s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)} :
+    s ∈ cornerFaces ι δ T ↔ ∃ i, (s : (ι → ℝ) × N).1 i = 0 :=
+  Iff.rfl
 
-/-- **The corner of a product of two collars.** In `(N₁ × [0, 1)) × (N₂ × [0, 1))`, the boundary
-`B` of the points at which one of the two depths `t₁`, `t₂` vanishes has `B × [0, 1)` as a
-neighbourhood: the map `((n₁, t₁), (n₂, t₂)), r ↦ ((n₁, t₁ + δ), (n₂, t₂ + δ))`, with
-`δ = r (1 - t₁ - t₂)`, which pushes a point of `B` up the diagonal, is a homeomorphism
-`B × [0, 1) ≃ₜ (N₁ × [0, 1)) × (N₂ × [0, 1))`. Its inverse subtracts `m = min t₁ t₂` from both
-depths and reads `r = m / (1 - max t₁ t₂ + m)`. This is the analogue, for the bounded depths of two
-collars and arbitrary factors `N₁` and `N₂`, of the diagonal homeomorphism of the quadrant
-`[0, ∞)ⁿ` (`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`). -/
-private noncomputable def prodCollarCornerHomeomorph :
-    {p : (N₁ × Ico (0 : ℝ) 1) × (N₂ × Ico (0 : ℝ) 1) | (p.1.2 : ℝ) = 0 ∨ (p.2.2 : ℝ) = 0} ×
-      Ico (0 : ℝ) 1 ≃ₜ (N₁ × Ico (0 : ℝ) 1) × (N₂ × Ico (0 : ℝ) 1) where
-  toFun q := ((q.1.val.1.1, ⟨q.1.val.1.2 + q.2 * (1 - q.1.val.1.2 - q.1.val.2.2),
-      add_mul_sub_sub_mem_Ico q.1.val.1.2.property q.1.val.2.2.property q.1.property
-        q.2.property⟩),
-    (q.1.val.2.1, ⟨q.1.val.2.2 + q.2 * (1 - q.1.val.1.2 - q.1.val.2.2), by
-      have := add_mul_sub_sub_mem_Ico q.1.val.2.2.property q.1.val.1.2.property
-        q.1.property.symm q.2.property
-      rwa [sub_right_comm] at this⟩))
-  invFun p := (⟨((p.1.1, ⟨p.1.2 - min (p.1.2 : ℝ) p.2.2,
-        sub_nonneg.2 (min_le_left _ _), by
-          linarith [p.1.2.property.2, le_min p.1.2.property.1 p.2.2.property.1]⟩),
-      (p.2.1, ⟨p.2.2 - min (p.1.2 : ℝ) p.2.2,
-        sub_nonneg.2 (min_le_right _ _), by
-          linarith [p.2.2.property.2, le_min p.1.2.property.1 p.2.2.property.1]⟩)), by
-        rcases le_total (p.1.2 : ℝ) p.2.2 with h | h
-        · exact Or.inl (by simp [min_eq_left h])
-        · exact Or.inr (by simp [min_eq_right h])⟩,
-    ⟨min (p.1.2 : ℝ) p.2.2 / (1 - max (p.1.2 : ℝ) p.2.2 + min (p.1.2 : ℝ) p.2.2),
-      min_div_sub_max_add_min_mem_Ico p.1.2.property p.2.2.property⟩)
+variable [Fintype ι] [Nonempty ι] {δ : ℝ} {T : Set N}
+
+/-- The coordinates in `ι` of a point of the corner stay below `δ`. -/
+private theorem maxCoord_fst_lt (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)) :
+    maxCoord (s : (ι → ℝ) × N).1 < δ :=
+  maxCoord_lt_iff.2 fun i ↦ (s.property.1 i (mem_univ i)).2
+
+/-- The coordinates in `ι` of a point of the corner are nonnegative. -/
+private theorem minCoord_fst_nonneg (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)) :
+    0 ≤ minCoord (s : (ι → ℝ) × N).1 :=
+  le_minCoord_iff.2 fun i ↦ (s.property.1 i (mem_univ i)).1
+
+/-- The denominator `δ - max a + min a` of the depth of a point `(a, v)` of the corner is
+positive. -/
+private theorem depth_denom_pos (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)) :
+    0 < δ - maxCoord (s : (ι → ℝ) × N).1 + minCoord (s : (ι → ℝ) × N).1 := by
+  linarith [maxCoord_fst_lt s, minCoord_fst_nonneg s]
+
+/-- The push of a face point `(a, v)` to depth `t`: `(a + t (δ - max a), v)`. -/
+private theorem push_mem (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T))
+    (t : Ico (0 : ℝ) 1) :
+    ((fun i ↦ (s : (ι → ℝ) × N).1 i + t * (δ - maxCoord (s : (ι → ℝ) × N).1)),
+      (s : (ι → ℝ) × N).2) ∈ (univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T := by
+  have hg : 0 < δ - maxCoord (s : (ι → ℝ) × N).1 := sub_pos.2 (maxCoord_fst_lt s)
+  have hτ := mul_lt_of_lt_one_left hg t.property.2
+  refine ⟨fun i _ ↦ ⟨add_nonneg (s.property.1 i (mem_univ i)).1
+    (mul_nonneg t.property.1 hg.le), ?_⟩, s.property.2⟩
+  linarith [le_maxCoord (s : (ι → ℝ) × N).1 i]
+
+/-- The face point `(a - min a, v)` below a point `(a, v)` of the corner. -/
+private theorem drop_mem (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)) :
+    ((fun i ↦ (s : (ι → ℝ) × N).1 i - minCoord (s : (ι → ℝ) × N).1), (s : (ι → ℝ) × N).2) ∈
+      (univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T :=
+  ⟨fun i _ ↦ ⟨sub_minCoord_nonneg _ i, by
+    linarith [(s.property.1 i (mem_univ i)).2, minCoord_fst_nonneg s]⟩, s.property.2⟩
+
+variable [TopologicalSpace N]
+
+variable (ι δ T) in
+/-- **The diagonal collar of the faces of a corner.** In the corner `[0, δ)^ι × T` of
+`(ι → ℝ) × N`, a face point `(a, v)` at depth `t ∈ [0, 1)` goes to `(a + τ, v)` with
+`τ = t (δ - max a)`; a point `(a', v)` comes from the face point `(a' - m, v)` at depth
+`m / (δ - max a' + m)`, where `m = min a'`. The transverse coordinate `v ∈ T` is carried along.
+This is the bounded form of the diagonal collar of the quadrant
+(`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`). -/
+noncomputable def cornerFacesCollar :
+    cornerFaces ι δ T × Ico (0 : ℝ) 1 ≃ₜ ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T) where
+  toFun q := ⟨_, push_mem q.1.val q.2⟩
+  invFun s :=
+    (⟨⟨_, drop_mem s⟩, exists_sub_minCoord_eq_zero (s : (ι → ℝ) × N).1⟩,
+      ⟨minCoord (s : (ι → ℝ) × N).1 /
+          (δ - maxCoord (s : (ι → ℝ) × N).1 + minCoord (s : (ι → ℝ) × N).1),
+        div_nonneg (minCoord_fst_nonneg s) (depth_denom_pos s).le,
+        (div_lt_one (depth_denom_pos s)).2
+          (lt_add_of_pos_left _ (sub_pos.2 (maxCoord_fst_lt s)))⟩)
   left_inv q := by
-    obtain ⟨⟨⟨⟨n₁, ⟨t₁, ht₁⟩⟩, ⟨n₂, ⟨t₂, ht₂⟩⟩⟩, h⟩, ⟨r, hr⟩⟩ := q
-    replace h : t₁ = 0 ∨ t₂ = 0 := h
-    -- One depth vanishes, so the pushed depths have minimum `δ` and maximum `t₁ + t₂ + δ`.
-    have hd : 0 < 1 - t₁ - t₂ := by
-      rcases h with rfl | rfl <;> linarith [ht₁.2, ht₂.2]
-    have hmin : min (t₁ + r * (1 - t₁ - t₂)) (t₂ + r * (1 - t₁ - t₂)) = r * (1 - t₁ - t₂) := by
-      rcases h with rfl | rfl <;> simp [ht₁.1, ht₂.1]
-    have hmax : max (t₁ + r * (1 - t₁ - t₂)) (t₂ + r * (1 - t₁ - t₂)) =
-        t₁ + t₂ + r * (1 - t₁ - t₂) := by
-      rcases h with rfl | rfl <;> simp [ht₁.1, ht₂.1]
-    refine Prod.ext (Subtype.ext (Prod.ext (Prod.ext rfl (Subtype.ext ?_))
-      (Prod.ext rfl (Subtype.ext ?_)))) (Subtype.ext ?_)
-    · simp only [hmin]
+    obtain ⟨⟨⟨⟨a, v⟩, hs⟩, ha⟩, t⟩ := q
+    have h0 : minCoord a = 0 :=
+      let ⟨i, hi⟩ := ha
+      minCoord_eq_of_forall_ge (fun j ↦ (hs.1 j (mem_univ j)).1) hi
+    have hg : δ - maxCoord a ≠ 0 := (sub_pos.2 (maxCoord_fst_lt ⟨(a, v), hs⟩)).ne'
+    -- Pushing every coordinate by `τ` adds `τ` to the smallest and to the largest one.
+    refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl))) (Subtype.ext ?_)
+    · simp only [minCoord_add, h0, zero_add, add_sub_cancel_right]
+    · simp only [minCoord_add, maxCoord_add, h0, zero_add]
+      rw [div_eq_iff (ne_of_eq_of_ne (by ring) hg)]
       ring
-    · simp only [hmin]
-      ring
-    · simp only [hmin, hmax]
-      rw [show 1 - (t₁ + t₂ + r * (1 - t₁ - t₂)) + r * (1 - t₁ - t₂) = 1 - t₁ - t₂ by ring,
-        mul_div_assoc, div_self hd.ne', mul_one]
-  right_inv p := by
-    obtain ⟨⟨n₁, ⟨t₁, ht₁⟩⟩, ⟨n₂, ⟨t₂, ht₂⟩⟩⟩ := p
-    have hd := sub_max_add_min_pos ht₁ ht₂
-    -- The two reduced depths add up to `max t₁ t₂ - min t₁ t₂`.
-    have hsum : t₁ - min t₁ t₂ + (t₂ - min t₁ t₂) = max t₁ t₂ - min t₁ t₂ := by
-      rcases le_total t₁ t₂ with h | h <;> simp [h]
-    have hδ : min t₁ t₂ / (1 - max t₁ t₂ + min t₁ t₂) *
-        (1 - (t₁ - min t₁ t₂) - (t₂ - min t₁ t₂)) = min t₁ t₂ := by
-      rw [sub_sub, hsum, show 1 - (max t₁ t₂ - min t₁ t₂) = 1 - max t₁ t₂ + min t₁ t₂ by ring]
+  right_inv s := by
+    obtain ⟨⟨a, v⟩, hs⟩ := s
+    have hd := depth_denom_pos ⟨(a, v), hs⟩
+    -- The face point has largest coordinate `max a - min a`, so the push recovers `min a`.
+    have hτ : minCoord a / (δ - maxCoord a + minCoord a) *
+        (δ - maxCoord fun i ↦ a i - minCoord a) = minCoord a := by
+      rw [maxCoord_sub]
       field_simp
-    refine Prod.ext (Prod.ext rfl (Subtype.ext ?_)) (Prod.ext rfl (Subtype.ext ?_)) <;>
-      simp only [hδ, sub_add_cancel]
+      ring
+    refine Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl)
+    simp only [hτ, sub_add_cancel]
   continuous_toFun := by fun_prop
   continuous_invFun := by
-    refine Continuous.prodMk (Continuous.subtype_mk (by fun_prop) _)
-      (Continuous.subtype_mk (Continuous.div (by fun_prop) (by fun_prop) fun p ↦
-        (sub_max_add_min_pos p.1.2.property p.2.2.property).ne') _)
+    fun_prop (disch := exact fun s ↦ (depth_denom_pos s).ne')
+
+/-- The diagonal collar is the push `(a, v) ↦ (a + t (δ - max a), v)`. -/
+@[simp]
+theorem coe_cornerFacesCollar_apply (q : cornerFaces ι δ T × Ico (0 : ℝ) 1) :
+    (cornerFacesCollar ι δ T q : (ι → ℝ) × N) =
+      ((fun i ↦ (q.1.val : (ι → ℝ) × N).1 i + q.2 * (δ - maxCoord (q.1.val : (ι → ℝ) × N).1)),
+        (q.1.val : (ι → ℝ) × N).2) := by
+  rfl
+
+/-- The face point of `(a, v)` under the diagonal collar is `(a - min a, v)`. -/
+@[simp]
+theorem coe_cornerFacesCollar_symm_apply_fst (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)) :
+    (((cornerFacesCollar ι δ T).symm s).1 : (ι → ℝ) × N) =
+      ((fun i ↦ (s : (ι → ℝ) × N).1 i - minCoord (s : (ι → ℝ) × N).1), (s : (ι → ℝ) × N).2) := by
+  rfl
+
+/-- The depth of `(a, v)` under the diagonal collar is `min a / (δ - max a + min a)`. -/
+@[simp]
+theorem coe_cornerFacesCollar_symm_apply_snd (s : ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T)) :
+    (((cornerFacesCollar ι δ T).symm s).2 : ℝ) =
+      minCoord (s : (ι → ℝ) × N).1 /
+        (δ - maxCoord (s : (ι → ℝ) × N).1 + minCoord (s : (ι → ℝ) × N).1) := by
+  rfl
+
+/-- The diagonal collar at depth `0` is the identity on the faces. -/
+@[simp]
+theorem cornerFacesCollar_apply_zero (a : cornerFaces ι δ T) :
+    cornerFacesCollar ι δ T (a, 0) = a :=
+  Subtype.ext ((coe_cornerFacesCollar_apply (a, _)).trans (by simp))
+
+variable (ι δ T) in
+/-- **The faces of a corner are collared** by the diagonal collar. -/
+theorem isCollar_cornerFacesCollar :
+    IsCollar (Subtype.val : cornerFaces ι δ T → ↥((univ.pi fun _ : ι ↦ Ico (0 : ℝ) δ) ×ˢ T))
+      (cornerFacesCollar ι δ T) :=
+  ⟨(cornerFacesCollar ι δ T).isOpenEmbedding, cornerFacesCollar_apply_zero⟩
+
+end Faces
+
+variable (N₁ N₂ : Type*) [TopologicalSpace N₁] [TopologicalSpace N₂]
 
 /-- **The boundary of a product of two collars is collared.** In
 `(N₁ × [0, 1)) × (N₂ × [0, 1))`, the points at which one of the two depths vanishes, the union of
 the faces `(N₁ × {0}) × (N₂ × [0, 1))` and `(N₁ × [0, 1)) × (N₂ × {0})` meeting in the corner
-`(N₁ × {0}) × (N₂ × {0})`, have a collar. Near the corner this is the collar of the boundary of
-the quadrant `[0, 1)²` pushed up the diagonal. -/
+`(N₁ × {0}) × (N₂ × {0})`, have a collar. Reading the two depths as the coordinates of
+`[0, 1)²` and the two factors as the transverse coordinate, this boundary is the union of the
+faces of the corner `[0, 1)² × (N₁ × N₂)`, collared by the diagonal collar
+`TauCeti.cornerFacesCollar`. -/
 theorem isCollared_subtypeVal_setOf_eq_zero_or_eq_zero :
     IsCollared (Subtype.val :
       {p : (N₁ × Ico (0 : ℝ) 1) × (N₂ × Ico (0 : ℝ) 1) | (p.1.2 : ℝ) = 0 ∨ (p.2.2 : ℝ) = 0} →
-        (N₁ × Ico (0 : ℝ) 1) × (N₂ × Ico (0 : ℝ) 1)) :=
-  isCollared_iff.2 ⟨prodCollarCornerHomeomorph N₁ N₂,
-    (prodCollarCornerHomeomorph N₁ N₂).isOpenEmbedding,
-    fun _ ↦ Prod.ext (Prod.ext rfl (Subtype.ext (by simp [prodCollarCornerHomeomorph])))
-      (Prod.ext rfl (Subtype.ext (by simp [prodCollarCornerHomeomorph])))⟩
+        (N₁ × Ico (0 : ℝ) 1) × (N₂ × Ico (0 : ℝ) 1)) := by
+  -- The product of two collars is the corner `[0, 1)² × (N₁ × N₂)`.
+  let Ψ : (N₁ × Ico (0 : ℝ) 1) × (N₂ × Ico (0 : ℝ) 1) ≃ₜ
+      ↥((univ.pi fun _ : Fin 2 ↦ Ico (0 : ℝ) 1) ×ˢ (univ : Set (N₁ × N₂))) :=
+    { toFun p := ⟨(![(p.1.2 : ℝ), p.2.2], (p.1.1, p.2.1)),
+        Fin.forall_fin_two.2 ⟨fun _ ↦ p.1.2.property, fun _ ↦ p.2.2.property⟩, mem_univ _⟩
+      invFun s := ((s.val.2.1, ⟨s.val.1 0, s.property.1 0 (mem_univ _)⟩),
+        (s.val.2.2, ⟨s.val.1 1, s.property.1 1 (mem_univ _)⟩))
+      left_inv _ := rfl
+      right_inv s := Subtype.ext (Prod.ext (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)) rfl)
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+  exact IsCollared.of_homeomorph Ψ (fun _ ↦ by rw [mem_cornerFaces, Fin.exists_fin_two]; rfl)
+    (isCollar_cornerFacesCollar (Fin 2) 1 (univ : Set (N₁ × N₂))).isCollared
 
 variable {N₁ N₂} {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
