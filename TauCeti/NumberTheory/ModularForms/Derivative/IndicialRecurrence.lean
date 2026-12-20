@@ -23,7 +23,8 @@ of weight `2 * (s - j)`. The recurrence itself does not impose these modularity 
 
 The main results decompose every operator coefficient into its indicial diagonal term and an
 explicit lower-coefficient residual, characterize resonant coefficient equations, and construct
-the unique normalized formal solution in the nonresonant case. No convergence or automorphy
+the unique formal solution with prescribed constant coefficient, assuming the index-zero
+indicial condition and nonresonance at every positive index. No convergence or automorphy
 conclusion is drawn from the recurrence.
 -/
 
@@ -32,7 +33,7 @@ public noncomputable section
 open scoped ArithmeticFunction.sigma BigOperators
 
 namespace TauCeti
-namespace MLDE
+namespace FormalSerre
 
 open PowerSeries
 
@@ -351,18 +352,12 @@ theorem indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
     indicialPolynomialEval k s b (α + (n + 1 : ℕ)) *
         solutionCoeff k α e s b c₀ (n + 1) +
       operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) = 0 := by
-  let truncated : ℕ → ℂ := fun m ↦
-    if m < n + 1 then solutionCoeff k α e s b c₀ m else 0
-  have hres : operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) =
-      operatorResidual k α e s b (n + 1) truncated := by
-    apply operatorResidual_congr
-    intro m hm
-    simp only [truncated, ite_eq_left hm]
-  rw [hres, solutionCoeff]
+  rw [solutionCoeff_succ]
   field_simp [hn]
-  simp [truncated]
+  ring
 
-/-- The recursively constructed series solves the formal equation under nonresonance. -/
+/-- If `α` is an indicial root or `c₀ = 0`, and every positive index is nonresonant,
+the recursively constructed series solves the formal equation. -/
 theorem operator_formalSolution_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
     (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
@@ -374,7 +369,8 @@ theorem operator_formalSolution_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
   simp_rw [coeff_formalSolution]
   simp only [map_zero]
   cases n with
-  | zero => simpa [solutionCoeff] using h₀
+  | zero =>
+      simpa only [solutionCoeff_zero, operatorResidual_zero, Nat.cast_zero, add_zero] using h₀
   | succ n =>
       exact indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
         k α e s b c₀ n (hn (n + 1) (by omega))
@@ -409,8 +405,8 @@ theorem formalSolution_unique (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
           apply (mul_left_cancel₀ hI)
           linear_combination hfcoeff - hscoeff
 
-/-- Existence and uniqueness of a normalized formal solution when every positive index is
-nonresonant. -/
+/-- Existence and uniqueness of a formal solution with prescribed constant coefficient `c₀`,
+assuming `indicialPolynomialEval k s b α * c₀ = 0` and nonresonance at every positive index. -/
 theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
     (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
@@ -441,5 +437,5 @@ theorem existsUnique_orderOne_indicialRoot (k : ℤ) (c₀ : ℂ) :
       exact_mod_cast Nat.ne_of_gt hn
     simpa only [add_sub_cancel_left] using hnℂ
 
-end MLDE
+end FormalSerre
 end TauCeti

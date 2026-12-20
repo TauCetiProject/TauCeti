@@ -5,7 +5,7 @@ Authors: jcguu95@gmail.com
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CovariantDifferential.IndicialRecurrence
+public import TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence
 
 import Mathlib.Tactic
 
@@ -22,12 +22,12 @@ through the resonant index.
 public noncomputable section
 
 namespace TauCeti
-namespace MLDE
+namespace FormalSerre
 
 open PowerSeries
 
 /-- Constant coefficients of a formal Serre-type operator with indicial evaluation
-`z * (z - 1)`. These are formal coefficients, not modular coefficients. -/
+`z * (z - 1)` at starting weight `12`. These are formal coefficients, not modular coefficients. -/
 def resonantOrderTwoCoefficients : Fin 2 → ℂ⟦X⟧ := ![0, C (7 / 6)]
 
 /-- The second-order example has indicial roots zero and one. -/
@@ -63,15 +63,14 @@ theorem not_exists_coeff_zero_eq_one_and_operator_resonantOrderTwo_eq_zero :
     ¬∃ f : ℂ⟦X⟧, coeff 0 f = 1 ∧
       operator 12 0 formalE2 2 resonantOrderTwoCoefficients f = 0 := by
   rintro ⟨f, hf0, hf⟩
-  have hroot := indicialPolynomialEval_resonantOrderTwo_zero_one.2
-  have hroot' : indicialPolynomialEval 12 2 resonantOrderTwoCoefficients (0 + (1 : ℕ)) = 0 := by
-    norm_num
-    exact hroot
-  have hcoeff := congrArg (coeff 1) hf
-  rw [coeff_operator 12 0 formalE2 f coeff_zero_formalE2 2 resonantOrderTwoCoefficients 1,
-    hroot', zero_mul, zero_add, map_zero] at hcoeff
-  rw [operatorResidual_resonantOrderTwo_one hf0] at hcoeff
-  norm_num at hcoeff
+  have hroot' : indicialPolynomialEval 12 2 resonantOrderTwoCoefficients
+      (0 + (1 : ℕ)) = 0 := by
+    simpa using indicialPolynomialEval_resonantOrderTwo_zero_one.2
+  have hres := (coeff_operator_eq_zero_iff_of_indicialPolynomialEval_eq_zero
+    12 0 formalE2 f coeff_zero_formalE2 2 resonantOrderTwoCoefficients 1 hroot').mp
+      (by simpa using congrArg (coeff 1) hf)
+  rw [operatorResidual_resonantOrderTwo_one hf0] at hres
+  norm_num at hres
 
-end MLDE
+end FormalSerre
 end TauCeti
