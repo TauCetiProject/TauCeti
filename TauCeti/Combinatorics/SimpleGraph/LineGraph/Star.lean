@@ -211,14 +211,14 @@ private theorem forall_mem_of_closed_of_walk {P : G.edgeSet → Prop} {v : V}
     · exact hef ▸ hPf
     · exact hclosed f e hPf (lineGraph_adj_iff_exists.2 ⟨hef, x, he, Sym2.mem_mk_left x b⟩)
 
-/-- In a connected graph, a set of edges containing `incidenceSetEdges G v` and closed under
+/-- In a preconnected graph, a set of edges containing `incidenceSetEdges G v` and closed under
 line-graph adjacency contains every edge. -/
-theorem forall_of_closed_of_connected (hG : G.Connected) {P : G.edgeSet → Prop} {v : V}
+theorem Preconnected.forall_of_closed (hG : G.Preconnected) {P : G.edgeSet → Prop} {v : V}
     (hstar : ∀ e ∈ G.incidenceSetEdges v, P e)
     (hclosed : ∀ e f : G.edgeSet, P e → G.lineGraph.Adj f e → P f) : ∀ e, P e := by
   intro e
   have hx : (e : Sym2 V).out.1 ∈ (e : Sym2 V) := Sym2.out_fst_mem _
-  obtain ⟨p⟩ := hG.preconnected (e : Sym2 V).out.1 v
+  obtain ⟨p⟩ := hG (e : Sym2 V).out.1 v
   exact forall_mem_of_closed_of_walk hstar hclosed p e hx
 
 /-- If `incidenceSetEdges G a` has two distinct edges, it determines `a`: any vertex whose
@@ -232,17 +232,19 @@ theorem eq_of_incidenceSetEdges_subset_of_nontrivial {a b : V}
     (Sym2.mem_and_mem_iff hab).1 ⟨mem_incidenceSetEdges.1 hg, mem_incidenceSetEdges.1 (hsub hg)⟩
   exact hef (Subtype.ext ((key e he).trans (key f hf).symm))
 
-/-- In a connected graph with two distinct edges, equal incidence-edge sets have equal centres. -/
-theorem eq_of_incidenceSetEdges_eq (hG : G.Connected) (hE : ∃ e f : G.edgeSet, e ≠ f) {a b : V}
+/-- In a preconnected graph with two distinct edges, equal incidence-edge sets have equal
+centres. -/
+theorem Preconnected.eq_of_incidenceSetEdges_eq (hG : G.Preconnected)
+    (hE : ∃ e f : G.edgeSet, e ≠ f) {a b : V}
     (hstar : G.incidenceSetEdges a = G.incidenceSetEdges b) : a = b := by
   by_contra hab
   obtain ⟨e₀, f₀, hef⟩ := hE
-  obtain ⟨g, hg⟩ := hG.preconnected.incidenceSetEdges_nonempty ⟨e₀, e₀.property⟩ a
+  obtain ⟨g, hg⟩ := hG.incidenceSetEdges_nonempty ⟨e₀, e₀.property⟩ a
   have hgb : g ∈ G.incidenceSetEdges b := hstar ▸ hg
   have hg_eq : (g : Sym2 V) = s(a, b) :=
     (Sym2.mem_and_mem_iff hab).1 ⟨mem_incidenceSetEdges.1 hg, mem_incidenceSetEdges.1 hgb⟩
   have hall : ∀ d : G.edgeSet, d = g := by
-    apply forall_of_closed_of_connected hG (v := a) (P := fun d => d = g)
+    apply hG.forall_of_closed (v := a) (P := fun d => d = g)
     · intro d hd
       have hdb : d ∈ G.incidenceSetEdges b := hstar ▸ hd
       exact Subtype.ext (((Sym2.mem_and_mem_iff hab).1
@@ -490,7 +492,7 @@ private theorem chord_of_adj_star (φ : G.lineGraph ≃g H.lineGraph) {v : V} {e
 
 /-- In the exceptional configuration, if `G` is connected then every edge of `G` is a spoke at `v`
 or a chord joining two of the three outer endpoints. -/
-theorem eq_spoke_or_chord_of_triangle_image (hG : G.Connected) (φ : G.lineGraph ≃g H.lineGraph)
+theorem eq_spoke_or_chord_of_triangle_image (hG : G.Preconnected) (φ : G.lineGraph ≃g H.lineGraph)
     {v : V} {e₀ e₁ e₂ : G.edgeSet}
     (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)
     (he₂ : e₂ ∈ G.incidenceSetEdges v)
@@ -545,7 +547,7 @@ theorem eq_spoke_or_chord_of_triangle_image (hG : G.Connected) (φ : G.lineGraph
     · exact hmeet hfs he₀ he₁ he hfe
     · exact hmeet hfs he₀ he₂ he hfe
     · exact hmeet hfs he₁ he₂ he hfe
-  exact forall_of_closed_of_connected hG hstar hclosed f
+  exact hG.forall_of_closed hstar hclosed f
 
 end Iso
 
