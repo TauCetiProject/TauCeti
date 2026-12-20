@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
 # The velocity field of a diffeotopy
@@ -249,23 +249,19 @@ theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
       (v := ((0 : E), (1 : TangentSpace (𝓡∂ 1) s)))
       (Φ.symm.contMDiff_cylinderMap.mdifferentiableAt hn₀)
     exact ((congrArg (· + _) (map_zero _)).trans (zero_add _)).symm.trans (ht.symm.trans hv)
-  -- Project onto the interval to use one-sided derivatives at both endpoints.
-  let γ : ℝ → M := (fun u ↦ Φ.symm.cylinderMap (x, u)) ∘ Set.projIcc 0 1 zero_le_one
-  have hγ (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
-      HasMFDerivWithinAt 𝓘(ℝ) J γ (Set.Icc 0 1) u 0 := by
-    have he := mdifferentiableWithinAt_comp_projIcc_iff.mpr (hd ⟨u, hu⟩)
-    have h0 : mfderivWithin 𝓘(ℝ) J γ (Set.Icc 0 1) u = 0 :=
-      ContinuousLinearMap.ext_ring (R₁ := ℝ) (M₁ := E)
-        (mfderivWithin_comp_projIcc_one.trans (hz ⟨u, hu⟩))
-    exact h0 ▸ he.hasMFDerivWithinAt
-  have h := isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero isOpen_univ
-    (fun u hu ↦ (hγ u hu).continuousWithinAt) (fun u hu _ ↦ hγ u hu)
-    (Set.left_mem_Icc.mpr zero_le_one) (Set.mem_univ _) t.property
-  apply Φ.symm_apply_eq_self_iff.mp
-  have h0 : γ 0 = x := by
-    simp only [γ, Function.comp_apply, Set.projIcc_left, cylinderMap_apply]
-    exact Φ.symm.apply_zero x
-  simpa [γ] using h.trans h0
+  have hzero (s : I) : mfderiv (𝓡∂ 1) J (fun u ↦ Φ.symm.cylinderMap (x, u)) s = 0 := by
+    -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
+    have h1 : (1 : TangentSpace (𝓡∂ 1) s) ≠ 0 := by
+      intro h
+      have he := mfderiv_subtypeVal_Icc_one s
+      rw [h, map_zero] at he
+      exact zero_ne_one (α := ℝ) he
+    have hr : Module.finrank ℝ (TangentSpace (𝓡∂ 1) s) = 1 := finrank_euclideanSpace_fin
+    refine ContinuousLinearMap.ext fun w ↦ ?_
+    obtain ⟨r, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).1 hr w
+    simp [hz]
+  have h := hd.apply_eq_of_mfderiv_eq_zero hzero t 0
+  simpa only [cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h
 
 /-- **The product velocity identity.** The velocity field of the pointwise composite
 `t ↦ ψ_t ∘ φ_t` of two diffeotopies (`TauCeti.Diffeotopy.trans`) is `X_ψ + (ψ_t)_* X_φ`: at the
