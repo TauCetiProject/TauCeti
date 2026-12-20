@@ -229,9 +229,9 @@ theorem realizedSimpleTensorBasis_apply (a b c : ι) (i : Fin (N.N a b c)) :
 private def tensoratorSimpleHomEquiv (a b c : ι) :
     ((functor P S).obj (Model.tensorObj (Model.simple P a) (Model.simple P b)) ⟶ S c) ≃ₗ[R]
       ((functor P S).obj (Model.simple P a) ⊗ (functor P S).obj (Model.simple P b) ⟶ S c) :=
-  (realizedSimpleTensorBasis P S hEnd hOrth a b c).repr.trans
+  (realizedSimpleTensorBasis P S hEnd hOrth a b c).equiv
     ((φ.basis a b c).map (Linear.homCongr R
-      (tensorIso (simpleIso P S a) (simpleIso P S b)).symm (Iso.refl _))).repr.symm
+      (tensorIso (simpleIso P S a) (simpleIso P S b)).symm (Iso.refl _))) (Equiv.refl _)
 
 /-- The coordinate identification is precomposition by the actual canonical tensorator. -/
 private theorem tensoratorSimpleHomEquiv_apply (a b c : ι)
@@ -244,9 +244,8 @@ private theorem tensoratorSimpleHomEquiv_apply (a b c : ι)
     apply (realizedSimpleTensorBasis P S hEnd hOrth a b c).ext
     intro i
     simp only [LinearEquiv.coe_toLinearMap, tensoratorSimpleHomEquiv,
-      LinearEquiv.trans_apply, Module.Basis.repr_self,
-      Module.Basis.repr_symm_apply, Finsupp.linearCombination_single, Module.Basis.map_apply,
-      Linear.homCongr_apply, Iso.symm_inv, tensorIso_hom, Iso.refl_hom, Category.comp_id, one_smul,
+      Module.Basis.equiv_apply, Equiv.refl_apply, Module.Basis.map_apply,
+      Linear.homCongr_apply, Iso.symm_inv, tensorIso_hom, Iso.refl_hom, Category.comp_id,
       Linear.leftComp_apply]
     rw [realizedSimpleTensorBasis_apply, tensorator_comp_simpleTensorBasis]
   exact congrArg (fun f ↦ f g) h
@@ -657,18 +656,12 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
   {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C]
   [HasFiniteBiproducts C] [MonoidalCategory C]
   (S : ι → C) (φ : FusionBasis R S N)
-/-- The unit comparison realizes the chosen simple-family unit isomorphism. -/
-@[reassoc]
-theorem unitComparisonIso_hom_comp_simpleIso_hom :
-    (unitComparisonIso P S φ).hom ≫ (simpleIso P S N.unit).hom = φ.unitIso.hom := by
-  simp only [unitComparisonIso, Iso.trans_hom, Iso.symm_hom,
-    Category.assoc, Iso.inv_hom_id, Category.comp_id]
 /-- The unit comparison followed by the canonical unit projection is the chosen unit map. -/
 @[simp, reassoc (attr := simp)]
 theorem unitComparisonIso_hom_comp_proj :
     (unitComparisonIso P S φ).hom ≫ proj P S (Model.simple P N.unit) N.unit default =
       φ.unitIso.hom := by
-  simpa only [simpleIso_hom] using unitComparisonIso_hom_comp_simpleIso_hom P S φ
+  simp [unitComparisonIso]
 
 /-- The inverse unit comparison is the canonical unit projection followed by the unit inverse. -/
 @[simp]
@@ -696,7 +689,8 @@ theorem tensorator_simple_left_unitality (a : ι) :
   simp only [Category.assoc]
   rw [tensorator_simple_unitLeft]
   simp only [tensorHom_def, Category.assoc]
-  rw [← comp_whiskerRight_assoc, unitComparisonIso_hom_comp_simpleIso_hom,
+  rw [← comp_whiskerRight_assoc, simpleIso_hom P S N.unit,
+    unitComparisonIso_hom_comp_proj,
     ← whisker_exchange_assoc, ← comp_whiskerRight_assoc, Iso.hom_inv_id]
   simpa only [id_whiskerRight, Category.id_comp] using
     (leftUnitor_naturality (simpleIso P S a).hom)
@@ -719,7 +713,8 @@ theorem tensorator_simple_right_unitality (a : ι) :
   simp only [tensorHom_def, Category.assoc]
   -- The normalized simple-unit endpoint is definitionally the model unit (Model.tensorUnit_eq).
   erw [whisker_exchange_assoc (simpleIso P S a).hom (unitComparisonIso P S φ).hom,
-    ← whiskerLeft_comp_assoc, unitComparisonIso_hom_comp_simpleIso_hom,
+    ← whiskerLeft_comp_assoc, simpleIso_hom P S N.unit,
+    unitComparisonIso_hom_comp_proj,
     ← whiskerLeft_comp_assoc, Iso.hom_inv_id]
   simpa only [whiskerLeft_id, Category.id_comp] using
     (rightUnitor_naturality (simpleIso P S a).hom)
