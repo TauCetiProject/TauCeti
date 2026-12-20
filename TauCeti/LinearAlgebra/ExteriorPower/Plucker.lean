@@ -164,6 +164,22 @@ theorem plucker_sum_smul (A : Matrix (Fin p) (Fin p) R) (x : Fin p → ι → R)
   ext i j
   simp [Matrix.mul_apply]
 
+/-- The determinant of a change of basis relates the Plücker coordinates after every
+linear transformation, including singular transformations. -/
+theorem exists_plucker_eq_smul {v w : Fin p → ι → R}
+    (h : range w ⊆ Submodule.span R (range v)) :
+    ∃ c : R, ∀ T : (ι → R) →ₗ[R] (ι → R), plucker (T ∘ w) = c • plucker (T ∘ v) := by
+  choose coeff hcoeff using fun i ↦ (Submodule.mem_span_range_iff_exists_fun R).mp
+    (h (mem_range_self i))
+  let B := Matrix.of coeff
+  refine ⟨B.det, fun T ↦ ?_⟩
+  have he : T ∘ w = fun i ↦ ∑ j, B i j • (T ∘ v) j := by
+    funext i
+    simp only [Function.comp_apply, ← hcoeff i, map_sum, map_smul, B, Matrix.of_apply]
+  rw [he]
+  funext s
+  exact plucker_sum_smul B (T ∘ v) s
+
 /-- Applying row operations separately to two concatenated families scales their
 maximal minors by the product of the two determinants. -/
 theorem _root_.Matrix.plucker_append_mul {q : ℕ}
