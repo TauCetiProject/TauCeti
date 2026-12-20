@@ -131,8 +131,8 @@ theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
       ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F).comp
         (MulAut.conj g : G →* G) := by
   ext x
-  simp only [MonoidHom.comp_apply, ← MulEquiv.toMonoidHom_eq_coe, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply]
+  change g * (b * F x * b⁻¹) * g⁻¹ =
+    (g * b * (F g)⁻¹) * F (g * x * g⁻¹) * (g * b * (F g)⁻¹)⁻¹
   simp only [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
 
 /-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
@@ -164,11 +164,10 @@ theorem map_fixedSubgroupConjEquiv {G' : Type*} [Group G'] {F : G →* G} {F' : 
     ψ (F.fixedSubgroupConjEquiv b g x) =
       (F'.fixedSubgroupConjEquiv (ψ b) (ψ g)
         (ψ.fixedSubgroupMap (comp_conj_comp_of_comp_eq ψ hψ b) x) : G') := by
-  rw [coe_fixedSubgroupConjEquiv_apply, map_mul, map_mul, map_inv]
-  have he := (coe_fixedSubgroupConjEquiv_apply F' (ψ b) (ψ g)
-    (ψ.fixedSubgroupMap (comp_conj_comp_of_comp_eq ψ hψ b) x)).symm
   have hmap := coe_fixedSubgroupMap_apply ψ (comp_conj_comp_of_comp_eq ψ hψ b) x
-  exact (congrArg (fun y ↦ ψ g * y * (ψ g)⁻¹) hmap.symm).trans he
+  simpa only [coe_fixedSubgroupConjEquiv_apply, map_mul, map_inv, hmap]
+    using (coe_fixedSubgroupConjEquiv_apply F' (ψ b) (ψ g)
+      (ψ.fixedSubgroupMap (comp_conj_comp_of_comp_eq ψ hψ b) x)).symm
 
 end MonoidHom
 
