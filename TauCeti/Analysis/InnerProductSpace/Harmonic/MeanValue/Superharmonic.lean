@@ -8,30 +8,26 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.MeasureTheory.Integral.Average.Sphere
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
-import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Mollification
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
-# Sphere and ball means of superharmonic functions
+# Sphere means of superharmonic functions
 
 Let `s` be superharmonic on `Ω` (`TauCeti.IsSuperharmonicOn`), possibly with poles of value `⊤`,
 and let `closedBall x R ⊆ Ω`. Its means over the spheres about `x`, taken by continuous minorants
 (`TauCeti.sphereMean`), are nonincreasing in the radius on `(0, R]`, bounded by `s x`, and tend to
 `s x` as the radius tends to `0`. In the sign of subharmonic functions `u = -s`, these are the
-nondecreasing sphere means of `u` with limit `u x`. The means of `s` over the balls `ball x r`
-(`TauCeti.ballMean`) are nonincreasing in the radius on `(0, R]` as well.
+nondecreasing sphere means of `u` with limit `u x`.
 
 The comparison uses the Dirichlet problem on the ball. A continuous minorant `φ` of `s` on
 `sphere x R` has a harmonic extension `h` to `ball x R`, continuous up to the sphere. The comparison
 principle for superharmonic functions puts `h` below `s` in the ball, and the mean-value property of
 `h` on the smaller spheres turns this into a comparison of means: the average of `φ` over
 `sphere x R` is `h x`, which is also the average of `h` over every `sphere x r` with `r < R`. The
-limit at the centre comes from lower semicontinuity of `s`. The ball means are nonincreasing as
-well, because the real part of `s` is locally integrable with the super-mean-value property
-(`TauCeti.setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le`).
+limit at the centre comes from lower semicontinuity of `s`.
 
 ## Main declarations
 
@@ -40,8 +36,6 @@ well, because the real part of `s` is locally integrable with the super-mean-val
   radius.
 * `TauCeti.IsSuperharmonicOn.tendsto_sphereMean`: the sphere means tend to the value at the
   centre.
-* `TauCeti.IsSuperharmonicOn.antitoneOn_ballMean`: the ball means are nonincreasing in the
-  radius.
 
 ## References
 
@@ -140,18 +134,5 @@ theorem IsSuperharmonicOn.tendsto_sphereMean [Nontrivial E] (hs : IsSuperharmoni
       (hεsub (closedBall_subset_closedBall hr.2.le (sphere_subset_closedBall hy))).le)
   · filter_upwards [Ioo_mem_nhdsGT hR] with r hr
     exact (hs.sphereMean_le hr.1 ((closedBall_subset_closedBall hr.2.le).trans hRsub)).trans_lt ha
-
-/-- **Monotonicity of the ball means.** If a superharmonic function `s` on an open set `Ω` has
-`closedBall x R` in its domain, its means over the balls `ball x r` are nonincreasing in
-`r ∈ (0, R]`. -/
-theorem IsSuperharmonicOn.antitoneOn_ballMean (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω)
-    (hsub : closedBall x R ⊆ Ω) : AntitoneOn (fun r ↦ ballMean s x r μ) (Ioc 0 R) := by
-  intro r hr R' hR' hrR'
-  have hsubR' := (closedBall_subset_closedBall hR'.2).trans hsub
-  dsimp only
-  rw [hs.ballMean_eq_setAverage_toReal hΩ ((closedBall_subset_closedBall hr.2).trans hsub),
-    hs.ballMean_eq_setAverage_toReal hΩ hsubR']
-  exact EReal.coe_le_coe_iff.2 (setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le hΩ
-    (hs.locallyIntegrableOn hΩ) (hs.ae_setAverage_toReal_le hΩ) hr.1 hrR' hsubR')
 
 end TauCeti
