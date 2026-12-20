@@ -112,6 +112,8 @@ Morse-theoretic definitions that use them.
   `∑ᵢⱼ ∂ᵢ∂ⱼ Kᵢⱼ` of a `C²` antisymmetric matrix field vanishes.
 * `TauCeti.eqOn_sum_sum_smul_fderiv_fderiv_apply`: the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` only sees
   the coefficients where the second derivative of `g` is nonzero.
+* `TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`: the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` is
+  homogeneous in its coefficients.
 * `TauCeti.fderiv_fderiv_fderiv_apply_comm`: the third derivative of a sufficiently smooth map is
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
@@ -551,6 +553,15 @@ theorem eqOn_sum_sum_smul_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {g : E �
       simpa [iteratedFDeriv_two_apply] using
         congrArg (fun H ↦ H ![v i, v j]) (Function.notMem_support.1 hx')
     simp [hzero]
+
+/-- **Homogeneity of the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` in its coefficients.** Multiplying the
+coefficient field `a` by a scalar `c` multiplies the operator by `c`. -/
+theorem sum_smul_fderiv_fderiv_smul_coefficients {ι : Type*} [Fintype ι] (c : 𝕜)
+    (a : E → Matrix ι ι 𝕜) (v : ι → E) (g : E → F) :
+    (fun x ↦ ∑ i, ∑ j, (c • a) x i j • fderiv 𝕜 (fderiv 𝕜 g) x (v i) (v j)) =
+      c • fun x ↦ ∑ i, ∑ j, a x i j • fderiv 𝕜 (fderiv 𝕜 g) x (v i) (v j) := by
+  ext x
+  simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, mul_smul]
 
 /-- **The third derivative is symmetric in its last two directions.** For a map that is
 `C^{minSmoothness 𝕜 3}` at `x` (so `C³` over `ℝ` or `ℂ`), differentiating the symmetry of the

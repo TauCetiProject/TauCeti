@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors, Codex
 -/
 module
 
-public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Group
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 public import TauCeti.Algebra.Lie.Filtered.BCH
 
@@ -241,7 +240,8 @@ theorem completedBCHAction_toLimQuotients_eq_self_of_normal_apply_eq_zero
     CompletedGroup.projection k g
   exact (d.truncatedBCHAction_apply ℒ F hF hF0 k gk (Submodule.Quotient.mk a)).trans
     (H.truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero 𝒜 F hF hF0
-      (H.log_mem_truncated_raySubmodule hg k) ha hm)
+      ((H.truncatedRestrictScalarsEquiv_mem_truncated_raySubmodule_iff d w m k _).mpr
+        (DirectedWallSpaces.mem_wallGroup_iff.mp hg k)) ha hm)
 
 /-- Every completed wall-group element fixes the completion images of homogeneous coefficients of
 zero geometric direction. -/
@@ -299,7 +299,8 @@ theorem completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero
     CompletedGroup.projection k g
   exact (F.truncatedBCHAction_apply d ℒ k gk (Ideal.Quotient.mk (F.ideal (k + 1)) a)).trans
     (H.algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero 𝒜 F
-      (H.log_mem_truncated_raySubmodule hg k) ha hm)
+      ((H.truncatedRestrictScalarsEquiv_mem_truncated_raySubmodule_iff d w m k _).mpr
+        (DirectedWallSpaces.mem_wallGroup_iff.mp hg k)) ha hm)
 
 /-- Every completed wall-group element acting by algebra automorphisms fixes the completion image
 of every homogeneous coefficient of zero geometric direction. -/
