@@ -10,7 +10,7 @@ import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Max
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 
 /-!
 # Connectivity of vertex-transitive graphs
