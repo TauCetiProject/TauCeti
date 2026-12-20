@@ -46,9 +46,10 @@ term in the product chart `c` and the product frames `t₀ ⊠ τ`, `t₁ ⊠ τ
   data, the reading of `∑ₗ Op_e(a) sₗ ⊠ θ uₗ - Q_ε (∑ₗ sₗ ⊠ uₗ)` in `H^{r - m}(ℝⁿ⁺ⁿ')` is at
   most `C ε ^ m` times the reading of `∑ₗ sₗ ⊠ uₗ` in `H^r(ℝⁿ⁺ⁿ')`, uniformly in the number of
   terms, the conic cutoff, the frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`. For `m = 1` and
-  `r = 1` this is the bound `C ε` from `H¹` to `L²`. Both sides are additive in the terms, so this
-  reduces to one pure tensor `s ⊠ u`; the uniformity in the number of terms is what lets the bound
-  pass, by density, to all of `H^r`.
+  `r = 1` this is the bound `C ε` from `H¹` to `L²`. Both quantizations are linear, so the reading
+  of `σ' - Q_ε σ` is the error of the Euclidean estimate on the reading of the whole sum `σ`.
+  Applying that estimate once makes `C` independent of the number of terms, which is what lets the
+  bound pass, by density, to all of `H^r`.
 
 The same holds for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`, with the symbol
 `1 ⊗ b` (`TauCeti.ClassicalSymbol.lTensor`) and the second coordinate `P₂`
@@ -404,39 +405,22 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
                 (t₀.externalTensor ℂ τ) Ξ' hΞ' σ)) z := by
   -- `σ` and `σ'` are the sums of the pure tensors `σᵢ = sᵢ ⊠ uᵢ` and `σ'ᵢ = Op_e(a) sᵢ ⊠ θ uᵢ`,
   -- and both sides are additive in these, so it suffices to treat one pure tensor.
-  set σs : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G,
-      ExternalTensor ℂ E₀ F⟯ := fun i ↦
-    ((s i).externalTensorComplex (u i)).prodEuclideanChartedSpace with hσs
-  set σs' : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G,
-      ExternalTensor ℂ E₁ F⟯ := fun i ↦
-    ((e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s i)).externalTensorComplex
-      (e'.cutoffPullback he' θ 1 • u i)).prodEuclideanChartedSpace with hσs'
-  have hσsp (i : Fin k) (p : M × N) :
-      σs i p = (s i p.1 ⊗ₜ[ℂ] u i p.2 : ExternalTensor ℂ E₀ F p) := by
-    rw [hσs, ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply]
-  have hσsp' (i : Fin k) (p : M × N) : σs' i p =
-      (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s i) p.1 ⊗ₜ[ℂ]
-        (e'.cutoffPullback he' θ 1 p.2 • u i p.2) : ExternalTensor ℂ E₁ F p) := by
-    rw [hσs', ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
-  obtain rfl : σ = ∑ i, σs i := by
-    ext p
-    rw [hσ p, ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [hσsp]
-  obtain rfl : σ' = ∑ i, σs' i := by
-    ext p
-    rw [hσ' p, ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [hσsp']
+  obtain rfl :=
+    ContMDiffSection.eq_sum_prodEuclideanChartedSpace_externalTensorComplex_of_eq_sum_tmul hσ
+  obtain rfl :=
+    ContMDiffSection.eq_sum_prodEuclideanChartedSpace_externalTensorComplex_of_eq_sum_tmul
+      (s := fun i ↦ e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s i))
+      (u := fun i ↦ e'.cutoffPullback he' θ 1 • u i) (σ := σ') fun p ↦ by
+        simp_rw [hσ' p, ContMDiffSection.smul_apply]
   simp only [map_sum, ← Finset.sum_sub_distrib, _root_.sum_apply,
     Symbol.quantizeSchwartzValue_sum_right, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_sub, sub_apply,
     prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul he he' t₀ t₁ τ
-      hφ hψ hθ' hθθ' hΞ hΞ₁ a (hσsp i) (hσsp' i) z,
+      hφ hψ hθ' hθθ' hΞ hΞ₁ a (s := s i) (u := u i) ?_ ?_ z,
     OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization _ _ _ _ _ _ _
       _ hΞ hΞ₁, ClassicalSymbol.toSymbol_conicLift,
-    ← OpenPartialHomeomorph.smulLeftCLM_sectionCutoffPushforwardSchwartz _ _ hΞ' _ hΞ'₁ (σs i),
+    ← OpenPartialHomeomorph.smulLeftCLM_sectionCutoffPushforwardSchwartz _ _ hΞ' _ hΞ'₁,
     coe_prodEuclideanCutoff ψ θ',
     Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv_smulLeftCLM_mul
       _ _ ψ.contDiff ψ.hasCompactSupport θ'.contDiff θ'.hasCompactSupport,
@@ -444,7 +428,9 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd]
   -- Since `θ θ' = θ`, the factor `θ'` disappears.
-  rw [Complex.coe_smul, smul_smul, mul_assoc, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
+  · rw [Complex.coe_smul, smul_smul, mul_assoc, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
+  -- The `i`-th terms of `σ` and `σ'` are `sᵢ ⊠ uᵢ` and `Op_e(a) sᵢ ⊠ θ uᵢ`.
+  all_goals simp
 
 /-- **The classical approximation of the chart term of `P ⊗ 1`.** In the setting of
 `TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul`, with `a`
@@ -817,39 +803,22 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
                 (t.externalTensor ℂ τ₀) Ξ' hΞ' σ)) z := by
   -- `σ` and `σ'` are the sums of the pure tensors `σᵢ = sᵢ ⊠ uᵢ` and `σ'ᵢ = θ sᵢ ⊠ Op_{e'}(b) uᵢ`,
   -- and both sides are additive in these, so it suffices to treat one pure tensor.
-  set σs : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀,
-      ExternalTensor ℂ E F₀⟯ := fun i ↦
-    ((s i).externalTensorComplex (u i)).prodEuclideanChartedSpace with hσs
-  set σs' : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁,
-      ExternalTensor ℂ E F₁⟯ := fun i ↦
-    ((e.cutoffPullback he θ 1 • s i).externalTensorComplex
-      (e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u i))).prodEuclideanChartedSpace with hσs'
-  have hσsp (i : Fin k) (p : M × N) :
-      σs i p = (s i p.1 ⊗ₜ[ℂ] u i p.2 : ExternalTensor ℂ E F₀ p) := by
-    rw [hσs, ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply]
-  have hσsp' (i : Fin k) (p : M × N) : σs' i p =
-      ((e.cutoffPullback he θ 1 p.1 • s i p.1) ⊗ₜ[ℂ]
-        e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u i) p.2 : ExternalTensor ℂ E F₁ p) := by
-    rw [hσs', ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
-  obtain rfl : σ = ∑ i, σs i := by
-    ext p
-    rw [hσ p, ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [hσsp]
-  obtain rfl : σ' = ∑ i, σs' i := by
-    ext p
-    rw [hσ' p, ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [hσsp']
+  obtain rfl :=
+    ContMDiffSection.eq_sum_prodEuclideanChartedSpace_externalTensorComplex_of_eq_sum_tmul hσ
+  obtain rfl :=
+    ContMDiffSection.eq_sum_prodEuclideanChartedSpace_externalTensorComplex_of_eq_sum_tmul
+      (s := fun i ↦ e.cutoffPullback he θ 1 • s i)
+      (u := fun i ↦ e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u i)) (σ := σ') fun p ↦ by
+        simp_rw [hσ' p, ContMDiffSection.smul_apply]
   simp only [map_sum, ← Finset.sum_sub_distrib, _root_.sum_apply,
     Symbol.quantizeSchwartzValue_sum_right, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_sub, sub_apply,
     prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization he he' t τ₀ τ₁
-      hφ hψ hθ' hθθ' hΞ hΞ₁ b (hσsp i) (hσsp' i) z,
+      hφ hψ hθ' hθθ' hΞ hΞ₁ b (s := s i) (u := u i) ?_ ?_ z,
     OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization _ _ _ _ _ _ _
       _ hΞ hΞ₁, ClassicalSymbol.toSymbol_conicLift,
-    ← OpenPartialHomeomorph.smulLeftCLM_sectionCutoffPushforwardSchwartz _ _ hΞ' _ hΞ'₁ (σs i),
+    ← OpenPartialHomeomorph.smulLeftCLM_sectionCutoffPushforwardSchwartz _ _ hΞ' _ hΞ'₁,
     coe_prodEuclideanCutoff θ' ψ,
     Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv_smulLeftCLM_mul
       _ _ θ'.contDiff θ'.hasCompactSupport ψ.contDiff ψ.hasCompactSupport,
@@ -857,7 +826,9 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd]
   -- Since `θ θ' = θ`, the factor `θ'` disappears.
-  rw [Complex.coe_smul, smul_smul, mul_right_comm, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
+  · rw [Complex.coe_smul, smul_smul, mul_right_comm, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
+  -- The `i`-th terms of `σ` and `σ'` are `sᵢ ⊠ uᵢ` and `θ sᵢ ⊠ Op_{e'}(b) uᵢ`.
+  all_goals simp
 
 /-- **The classical approximation of the chart term of `1 ⊗ Q`.** In the setting of
 `TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization`, with `b`

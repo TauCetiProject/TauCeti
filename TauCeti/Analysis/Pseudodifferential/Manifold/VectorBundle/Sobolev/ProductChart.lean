@@ -93,6 +93,111 @@ open scoped ContDiff Manifold TensorProduct Distributions SchwartzMap FourierTra
 
 namespace TauCeti
 
+/-! ### Operator norms from bounds on finite sums of pure tensors -/
+
+section OpNorm
+
+variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
+  [T2Space M] [T2Space N] [CompactSpace M] [CompactSpace N]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
+  {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  {E₀ : M → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, AddCommGroup (E₀ x)]
+  [∀ x, Module ℝ (E₀ x)] [∀ x, Module ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
+  [FiberBundle V₀ E₀] [VectorBundle ℝ V₀ E₀] [VectorBundle ℂ V₀ E₀]
+  [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n)]
+  {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
+  {E₁ : M → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, AddCommGroup (E₁ x)]
+  [∀ x, Module ℂ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)] [FiberBundle V₁ E₁]
+  [VectorBundle ℂ V₁ E₁]
+  {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace ℂ G₀] [FiniteDimensional ℂ G₀]
+  {F₀ : N → Type*} [TopologicalSpace (TotalSpace G₀ F₀)] [∀ y, AddCommGroup (F₀ y)]
+  [∀ y, Module ℝ (F₀ y)] [∀ y, Module ℂ (F₀ y)] [∀ y, TopologicalSpace (F₀ y)]
+  [FiberBundle G₀ F₀] [VectorBundle ℝ G₀ F₀] [VectorBundle ℂ G₀ F₀]
+  [ContMDiffVectorBundle ∞ G₀ F₀ 𝓘(ℝ, CoordinateSpace n')]
+  {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  {F₁ : N → Type*} [TopologicalSpace (TotalSpace G₁ F₁)] [∀ y, AddCommGroup (F₁ y)]
+  [∀ y, Module ℂ (F₁ y)] [∀ y, TopologicalSpace (F₁ y)] [FiberBundle G₁ F₁]
+  [VectorBundle ℂ G₁ F₁]
+  {m : ℝ}
+
+attribute [local instance] prodEuclideanChartedSpace
+
+variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+    𝓘(ℝ, CoordinateSpace (n + n'))]
+  [∀ p, Module ℝ (ExternalTensor ℂ E₁ F₁ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₁) (ExternalTensor ℂ E₁ F₁)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₁) (ExternalTensor ℂ E₁ F₁)
+    𝓘(ℝ, CoordinateSpace (n + n'))]
+  {κ₀ ι₀ : Type*} [Fintype κ₀] [Fintype ι₀]
+  {c₀ : κ₀ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n'))}
+  {hc₀ : ∀ k, c₀ k ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n + n')) ∞ (M × N)}
+  {ψ₀ : ∀ k, 𝓓(⟨(c₀ k).target, (c₀ k).open_target⟩, ℝ)}
+  {T₀ : κ₀ → Trivialization (ProjectiveTensor ℂ V₀ G₀) (π _ (ExternalTensor ℂ E₀ F₀))}
+  [∀ k, MemTrivializationAtlas (T₀ k)]
+  {ρ₀ : κ₀ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
+  {hρ₀ : ∀ k, tsupport (ρ₀ k) ⊆ (T₀ k).baseSet}
+  {b₀ : Module.Basis ι₀ ℂ (ProjectiveTensor ℂ V₀ G₀)}
+  {κ₁ ι₁ : Type*} [Fintype κ₁] [Fintype ι₁]
+  {c₁ : κ₁ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n'))}
+  {hc₁ : ∀ k, c₁ k ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n + n')) ∞ (M × N)}
+  {ψ₁ : ∀ k, 𝓓(⟨(c₁ k).target, (c₁ k).open_target⟩, ℝ)}
+  {T₁ : κ₁ → Trivialization (ProjectiveTensor ℂ V₁ G₁) (π _ (ExternalTensor ℂ E₁ F₁))}
+  [∀ k, MemTrivializationAtlas (T₁ k)]
+  {ρ₁ : κ₁ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
+  {hρ₁ : ∀ k, tsupport (ρ₁ k) ⊆ (T₁ k).baseSet}
+  {b₁ : Module.Basis ι₁ ℂ (ProjectiveTensor ℂ V₁ G₁)}
+
+/-- Let `T : H^r(M × N; E₀ ⊠ F₀) → H^{r - m}(M × N; E₁ ⊠ F₁)` be a continuous linear map sending
+every pure tensor `s ⊠ u` to `A s ⊠ B u`, and `Q` a classical operator of order `m` with
+`‖σ' - Q σ‖_{H^{r - m}(M × N)} ≤ K ‖σ‖_{H^r(M × N)}` for every finite sum `σ = ∑ₗ sₗ ⊠ uₗ` of
+pure tensors and `σ' = ∑ₗ A sₗ ⊠ B uₗ`. Then `‖T - Q‖ ≤ K` for the extension of `Q` to these
+Sobolev spaces, since such sums are dense. -/
+private theorem norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) {r K : ℝ} (hK : 0 ≤ K)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀,
+        ExternalTensor ℂ E₀ F₀⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G₁, ExternalTensor ℂ E₁ F₁⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁, E₁⟯)
+    (B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₁, F₁⟯)
+    {T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+      sectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m)}
+    (hT : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯)
+      (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯)
+      (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+      (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G₁,
+        ExternalTensor ℂ E₁ F₁⟯),
+      (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+      (∀ p, σ' p = (A s p.1 ⊗ₜ[ℂ] B u p.2 : ExternalTensor ℂ E₁ F₁ p)) →
+      T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+        toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) σ')
+    (hest : ∀ {k : ℕ} {s : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+      {u : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+      {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯}
+      {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G₁,
+        ExternalTensor ℂ E₁ F₁⟯},
+      (∀ p, σ p = ∑ l, (s l p.1 ⊗ₜ[ℂ] u l p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+      (∀ p, σ' p = ∑ l, (A (s l) p.1 ⊗ₜ[ℂ] B (u l) p.2 : ExternalTensor ℂ E₁ F₁ p)) →
+      ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) (σ' - Q σ)‖ ≤
+        K * ‖sectionChartReading hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ‖) :
+    ‖T - sectionChartSobolevExtension hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ Q r (r - m)‖ ≤ K := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  refine opNorm_le_of_forall_sum_toSectionChartSobolevSpace_eq_tmul hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ _ hK
+    fun k σ s u hσ ↦ ?_
+  -- `T` sends `σₗ = sₗ ⊠ uₗ` to `σ'ₗ = A sₗ ⊠ B uₗ`.
+  rw [sub_apply, map_sum T, Finset.sum_congr rfl fun l _ ↦ hT _ _ _
+      ((A (s l)).externalTensorComplex (B (u l))).prodEuclideanChartedSpace (hσ l) (by simp),
+    ← map_sum, ← map_sum,
+    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hψ₀ hρψ₀ le_rfl, ← map_sub,
+    LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure]
+  exact hest (fun p ↦ by simp only [ContMDiffSection.coe_sum, Finset.sum_apply, hσ])
+    (ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_apply _ _)
+
+end OpNorm
+
 /-! ### Chart terms of `P ⊗ 1` in the Sobolev norms of `M × N` -/
 
 section Fst
@@ -316,9 +421,8 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
       (((e ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hE₀ ij.1)) (a ij.1) (s l)
         p.1 ⊗ₜ[ℂ] ((e' ij.2).cutoffPullback (he' ij.2) (θ ij.2) 1 p.2 • u l p.2) :
         ExternalTensor ℂ E₁ F p) := by
-    rw [hσ'', ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
+    rw [hσ'', ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_apply]
+    simp_rw [ContMDiffSection.smul_apply]
   -- Since the `θⱼ` add up to `1`, `σ'` is the sum of the pieces.
   have hsum : σ' = ∑ i, ∑ j, σ'' (i, j) := by
     ext p
@@ -405,53 +509,19 @@ theorem exists_norm_sub_sectionChartSobolevExtension_conicLift_rTensor_le
               (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
                 ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε.ne' hR₁)) r (r - m)‖ ≤
           C * ε ^ m := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
   obtain ⟨C, hC, hest⟩ :=
     exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_rTensor_le
       (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁)
       (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he hE₀ hE₁ φ ψ a he' hτ hθ hθθ'
       hψ₀ hρψ₀ r
   refine ⟨C, hC, fun χ f ε R hε hR₁ hR T hT ↦ ?_⟩
-  set Q := ∑ i, ∑ j, ((e i).prodEuclidean (e' j)).sectionChartQuantization
-    (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he i) (he' j))
-    ((t₀ i).externalTensor ℂ (τ j)) ((t₁ i).externalTensor ℂ (τ j))
-    ((e i).prodEuclideanCutoff (e' j) (φ i) (θ j)) ((e i).prodEuclideanCutoff (e' j) (ψ i) (θ' j))
-    ((((e i).prodEuclidean (e' j)).symm_image_tsupport_subset_source _).trans
-      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE₁ i) (hτ j)))
-    ((((e i).prodEuclidean (e' j)).symm_image_tsupport_subset_source _).trans
-      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE₀ i) (hτ j)))
-    (((a i).rTensor G).conicLift ((fstL 2 ℝ _ _).comp
-      (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
-        ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε.ne' hR₁) with hQ
-  have hQm : Q ∈ sectionClassicalPseudodifferentialOperators m :=
-    Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+  -- Finite sums of pure tensors are dense, so it suffices to bound `(T - Q_ε) σ` for them.
+  refine norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul hψ₀ hρψ₀ (by positivity) ?_
+    _ (fun u ↦ u) hT fun hσ hσ' ↦ ?_
+  · exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
         _ _ _ _ _ _ _ _
-  -- Finite sums of pure tensors are dense, so it suffices to bound `(T - Q_ε) σ` for them.
-  refine opNorm_le_of_forall_sum_eq_tmul hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ _ (by positivity)
-    fun k σ s u hσ ↦ ?_
-  -- `T` sends `σₗ = sₗ ⊠ uₗ` to `σ'ₗ = (∑ᵢ Op_{eᵢ}(aᵢ)) sₗ ⊠ uₗ`.
-  let σ' : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G,
-      ExternalTensor ℂ E₁ F⟯ := fun l ↦
-    (((∑ i, (e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i)
-      (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₁ i))
-      (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i))
-        (s l)).externalTensorComplex (u l)).prodEuclideanChartedSpace
-  have hσ' (l : Fin k) (p : M × N) : σ' l p = ((∑ i, (e i).sectionChartQuantization (he i) (t₀ i)
-      (t₁ i) (φ i) (ψ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₁ i))
-      (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i)) (s l) p.1 ⊗ₜ[ℂ]
-        u l p.2 : ExternalTensor ℂ E₁ F p) := by
-    rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply]
-  rw [sub_apply, map_sum T, Finset.sum_congr rfl fun l _ ↦ hT _ _ _ _ (hσ l) (hσ' l), ← map_sum,
-    ← map_sum, sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQm hψ₀ hρψ₀ le_rfl,
-    ← map_sub, LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure, hQ,
-    LinearMap.sum_apply]
-  simp_rw [LinearMap.sum_apply]
-  refine hest χ f hε hR₁ hR (s := s) (u := u) (fun p ↦ ?_) (fun p ↦ ?_) <;>
-    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
-  · simp_rw [hσ]
-  · simp_rw [hσ']
+  · simpa only [LinearMap.sum_apply] using hest χ f hε hR₁ hR hσ hσ'
 
 end Fst
 
@@ -674,9 +744,8 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
         (((e' ij.1).symm_image_tsupport_subset_source (φ ij.1)).trans (hτ₁ ij.1))
         (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1) (u l)
           p.2 : ExternalTensor ℂ E F₁ p) := by
-    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
+    rw [ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_apply]
+    simp_rw [ContMDiffSection.smul_apply]
   -- Since the `θⱼ` add up to `1`, `σ'` is the sum of the pieces.
   have hsum : σ' = ∑ i, ∑ j, σ'' (i, j) := by
     ext p
@@ -762,54 +831,19 @@ theorem exists_norm_sub_sectionChartSobolevExtension_conicLift_lTensor_le
               (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
                 ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε.ne' hR₁)) r (r - m)‖ ≤
           C * ε ^ m := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
   obtain ⟨C, hC, hest⟩ :=
     exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le
       (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁)
       (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he' hτ₀ hτ₁ φ ψ b he hE hθ
       hθθ' hψ₀ hρψ₀ r
   refine ⟨C, hC, fun χ f ε R hε hR₁ hR T hT ↦ ?_⟩
-  set Q := ∑ i, ∑ j, ((e j).prodEuclidean (e' i)).sectionChartQuantization
-    (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he j) (he' i))
-    ((t j).externalTensor ℂ (τ₀ i)) ((t j).externalTensor ℂ (τ₁ i))
-    ((e j).prodEuclideanCutoff (e' i) (θ j) (φ i)) ((e j).prodEuclideanCutoff (e' i) (θ' j) (ψ i))
-    ((((e j).prodEuclidean (e' i)).symm_image_tsupport_subset_source _).trans
-      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE j) (hτ₁ i)))
-    ((((e j).prodEuclidean (e' i)).symm_image_tsupport_subset_source _).trans
-      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE j) (hτ₀ i)))
-    (((b i).lTensor V).conicLift ((sndL 2 ℝ _ _).comp
-      (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
-        ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε.ne' hR₁) with hQ
-  have hQm : Q ∈ sectionClassicalPseudodifferentialOperators m :=
-    Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+  -- Finite sums of pure tensors are dense, so it suffices to bound `(T - Q_ε) σ` for them.
+  refine norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul hψ₀ hρψ₀ (by positivity) ?_
+    (fun s ↦ s) _ hT fun hσ hσ' ↦ ?_
+  · exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
         _ _ _ _ _ _ _ _
-  -- Finite sums of pure tensors are dense, so it suffices to bound `(T - Q_ε) σ` for them.
-  refine opNorm_le_of_forall_sum_eq_tmul hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ _ (by positivity)
-    fun k σ s u hσ ↦ ?_
-  -- `T` sends `σₗ = sₗ ⊠ uₗ` to `σ'ₗ = sₗ ⊠ (∑ᵢ Op_{e'ᵢ}(bᵢ)) uₗ`.
-  let σ' : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁,
-      ExternalTensor ℂ E F₁⟯ := fun l ↦
-    ((s l).externalTensorComplex ((∑ i, (e' i).sectionChartQuantization (he' i) (τ₀ i) (τ₁ i)
-      (φ i) (ψ i) (((e' i).symm_image_tsupport_subset_source (φ i)).trans (hτ₁ i))
-      (((e' i).symm_image_tsupport_subset_source (ψ i)).trans (hτ₀ i)) (b i))
-        (u l))).prodEuclideanChartedSpace
-  have hσ' (l : Fin k) (p : M × N) : σ' l p = (s l p.1 ⊗ₜ[ℂ] (∑ i, (e' i).sectionChartQuantization
-      (he' i) (τ₀ i) (τ₁ i) (φ i) (ψ i)
-      (((e' i).symm_image_tsupport_subset_source (φ i)).trans (hτ₁ i))
-      (((e' i).symm_image_tsupport_subset_source (ψ i)).trans (hτ₀ i)) (b i)) (u l) p.2 :
-        ExternalTensor ℂ E F₁ p) := by
-    rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply]
-  rw [sub_apply, map_sum T, Finset.sum_congr rfl fun l _ ↦ hT _ _ _ _ (hσ l) (hσ' l), ← map_sum,
-    ← map_sum, sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQm hψ₀ hρψ₀ le_rfl,
-    ← map_sub, LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure, hQ,
-    LinearMap.sum_apply]
-  simp_rw [LinearMap.sum_apply]
-  refine hest χ f hε hR₁ hR (s := s) (u := u) (fun p ↦ ?_) (fun p ↦ ?_) <;>
-    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
-  · simp_rw [hσ]
-  · simp_rw [hσ']
+  · simpa only [LinearMap.sum_apply] using hest χ f hε hR₁ hR hσ hσ'
 
 end Snd
 

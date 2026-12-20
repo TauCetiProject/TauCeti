@@ -23,7 +23,8 @@ chart and frame data, for every real `s`
 (`TauCeti.dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul`). So a continuous linear map
 on `H^s(M × N; V ⊠ W)` is determined by its values on these sections
 (`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`), and a bound on its values on their
-finite sums bounds its operator norm (`TauCeti.opNorm_le_of_forall_sum_eq_tmul`).
+finite sums bounds its operator norm
+(`TauCeti.opNorm_le_of_forall_sum_toSectionChartSobolevSpace_eq_tmul`).
 
 This is how statements about operators on `M × N` that are first proved on pure tensors `u ⊠ v`
 reach all of `H^s(M × N; V ⊠ W)`. For instance the amplifications `P ⊗ 1` and `1 ⊗ Q` of operators
@@ -56,8 +57,9 @@ cut-off frame sections of the factors
   pure tensor values span a dense subspace of `H^s(M × N; V ⊠ W)`.
 * `TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`: continuous linear maps on
   `H^s(M × N; V ⊠ W)` that agree on these sections are equal.
-* `TauCeti.opNorm_le_of_forall_sum_eq_tmul`: a bound for a continuous linear map on
-  `H^s(M × N; V ⊠ W)` on the finite sums of these sections bounds its operator norm.
+* `TauCeti.opNorm_le_of_forall_sum_toSectionChartSobolevSpace_eq_tmul`: a bound for a continuous
+  linear map on `H^s(M × N; V ⊠ W)` on the finite sums of these sections bounds its operator
+  norm.
 
 ## References
 
@@ -225,8 +227,9 @@ theorem ext_toSectionChartSobolevSpace_of_forall_eq_tmul {s : ℝ} {X : Type*} [
 On compact `M` and `N`, a continuous linear map `L` from the Sobolev space `H^s(M × N; V ⊠ W)` into
 a seminormed space has operator norm at most `K ≥ 0` as soon as `‖L σ‖ ≤ K ‖σ‖` for every finite
 sum `σ = ∑ₗ σₗ` of smooth sections `σₗ` with pure tensor values `σₗ (x, y) = uₗ x ⊗ vₗ y`. -/
-theorem opNorm_le_of_forall_sum_eq_tmul {s : ℝ} {X : Type*} [SeminormedAddCommGroup X]
-    [NormedSpace ℂ X] (L : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] X) {K : ℝ} (hK : 0 ≤ K)
+theorem opNorm_le_of_forall_sum_toSectionChartSobolevSpace_eq_tmul {s : ℝ} {X : Type*}
+    [SeminormedAddCommGroup X] [NormedSpace ℂ X]
+    (L : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] X) {K : ℝ} (hK : 0 ≤ K)
     (h : ∀ (k : ℕ)
       (σ : Fin k →
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯)
