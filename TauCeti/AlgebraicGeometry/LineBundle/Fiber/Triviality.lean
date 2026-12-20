@@ -69,26 +69,6 @@ theorem exists_trivialization_open_of_fiber_subset_nonvanishingLocus (L : Invert
   change j x ∈ M.obj.nonvanishingLocus sM
   exact (d.isOpenEmbedding.injective (hdy.trans hx.symm)) ▸ hy
 
-private theorem exists_nonzero_pullbackSectionsLE {R K : Type u} [CommRing R] [CommRing K]
-    [Algebra R K] [X.Over (Spec (.of R))] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
-    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R K)))) (M : X.Modules)
-    (h : Function.Surjective (cohomologyBaseChange H M 0))
-    [Nontrivial (Cohomology ((Scheme.Modules.pullback g).obj M) 0)] :
-    ∃ s : Γ(M, ⊤), g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s ≠ 0 := by
-  by_contra! hn
-  have hpb (x : Cohomology M 0) : g.cohomologyPullback M 0 x = 0 := by
-    apply (cohomologyZeroEquiv _).injective
-    rw [map_zero, g.cohomologyZeroEquiv_cohomologyPullback]
-    simpa only [Scheme.Hom.pullbackSectionsLE_top] using hn (cohomologyZeroEquiv M x)
-  have hz (t : K ⊗[R] Cohomology M 0) : cohomologyBaseChange H M 0 t = 0 := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a x => simp only [cohomologyBaseChange_tmul, hpb x, smul_zero]
-    | add x y hx hy => rw [map_add, hx, hy, add_zero]
-  obtain ⟨z, hz₀⟩ := exists_ne (0 : Cohomology ((Scheme.Modules.pullback g).obj M) 0)
-  obtain ⟨t, rfl⟩ := h z
-  exact hz₀ (hz t)
-
 /-- If zeroth cohomology base change is surjective and the pulled-back line bundle is trivial
 on a scheme whose global sections form a field, a global section generates the original bundle
 along the image of that scheme. -/
@@ -107,12 +87,15 @@ theorem exists_section_of_surjective_cohomologyBaseChange {R K : Type u} [CommRi
     ((cohomologyZeroEquiv L'.obj).trans
       (AddEquiv.ofBijective (e.hom.app ⊤).hom
         (ConcreteCategory.bijective_of_isIso (e.hom.app ⊤)))).nontrivial
-  obtain ⟨s, hs⟩ := exists_nonzero_pullbackSectionsLE H L.obj h
+  obtain ⟨s, hs⟩ := exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero
+    H L.obj h
   refine ⟨s, ?_⟩
   let t : Γ(L'.obj, ⊤) := g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge s
   let r : Γ(Y, ⊤) := e.hom.app ⊤ t
-  have hr : r ≠ 0 := fun h ↦ hs ((ConcreteCategory.bijective_of_isIso (e.hom.app ⊤)).injective
-    (h.trans (map_zero _).symm))
+  have hr : r ≠ 0 := fun h ↦ hs (by
+    rw [← Scheme.Hom.pullbackSectionsLE_top]
+    exact (ConcreteCategory.bijective_of_isIso (e.hom.app ⊤)).injective
+      (h.trans (map_zero _).symm))
   let := hΓ.toField
   have hunit : nonvanishingLocus (SheafOfModules.unit Y.ringCatSheaf) r = ⊤ :=
     (Scheme.Modules.nonvanishingLocus_unit r).trans
