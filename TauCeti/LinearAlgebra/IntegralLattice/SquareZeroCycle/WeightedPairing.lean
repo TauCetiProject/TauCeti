@@ -160,8 +160,9 @@ theorem negPairingOnOrthogonal_comp_subtype :
   rw [LinearMap.comp_apply, Submodule.coe_subtype, negPairingOnOrthogonal_coe]
 
 /-- `b : R → R^*` is injective because `R` is nondegenerate. -/
-theorem negToDual_injective : Function.Injective C.negToDual :=
-  neg_injective.comp ((E).integralForm_restrict_injective C.isotropicQuotientOrthogonal)
+theorem negToDual_injective : Function.Injective C.negToDual := by
+  rw [negToDual, LinearMap.coe_neg]
+  exact neg_injective.comp ((E).integralForm_restrict_injective C.isotropicQuotientOrthogonal)
 
 /-- The combined map `E →ₗ[ℤ] R^* × ZMod n`, `w ↦ (-(w · -)|_R, c(w))`. -/
 noncomputable def dualProdWeightedPairing :
@@ -214,6 +215,7 @@ theorem ker_dualWeightedPairing_eq_range :
       ((Submodule.span_range_subtype_eq_top_iff _
         C.isotropicQuotientComp_mem_isotropicQuotientCycle).mpr
           C.isotropicQuotientCycle_eq_span.symm) fun i ↦ ?_⟩
+    rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply]
     exact ((E).isSymm_integralForm.eq u _).trans (hu i)
   · rintro ⟨⟨u, huM⟩, rfl⟩
     rw [dualWeightedPairing_restrict]
@@ -299,15 +301,23 @@ theorem negPairingOnOrthogonal_surjective (hE : (E).IsUnimodular) :
   has cardinality `s`. -/
 theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenerate] :
     Nat.card (C.isotropicQuotientSaturation.map C.weightedPairing) = C.saturationIndex := by
-  change Nat.card (C.isotropicQuotientSaturation.toAddSubgroup.map
-    C.weightedPairing.toAddMonoidHom) = _
-  rw [← AddSubgroup.relIndex_ker, ← AddSubgroup.inf_relIndex_left, ← LinearMap.ker_toAddSubgroup]
-  change (C.isotropicQuotientSaturation ⊓ LinearMap.ker C.weightedPairing).toAddSubgroup.relIndex
-    C.isotropicQuotientSaturation.toAddSubgroup = C.saturationIndex
-  rw [C.isotropicQuotientSaturation_inf_ker_weightedPairing]
-  exact (Submodule.natCard_quotient_submoduleOf C.isotropicQuotientCycle
-    C.isotropicQuotientSaturation).symm.trans
-      C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation
+  calc
+    Nat.card (C.isotropicQuotientSaturation.map C.weightedPairing) =
+        Nat.card (C.isotropicQuotientSaturation.toAddSubgroup.map
+          C.weightedPairing.toAddMonoidHom) :=
+      congrArg (fun S : AddSubgroup (ZMod n) ↦ Nat.card S)
+        (Submodule.map_toAddSubgroup C.weightedPairing C.isotropicQuotientSaturation)
+    _ = C.saturationIndex := by
+      rw [← AddSubgroup.relIndex_ker, ← AddSubgroup.inf_relIndex_left,
+        ← LinearMap.ker_toAddSubgroup]
+      -- Submodules and their underlying additive subgroups have the same intersection.
+      change
+        (C.isotropicQuotientSaturation ⊓ LinearMap.ker C.weightedPairing).toAddSubgroup.relIndex
+          C.isotropicQuotientSaturation.toAddSubgroup = C.saturationIndex
+      rw [C.isotropicQuotientSaturation_inf_ker_weightedPairing]
+      exact (Submodule.natCard_quotient_submoduleOf C.isotropicQuotientCycle
+        C.isotropicQuotientSaturation).symm.trans
+          C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation
 
 /-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
   is `(n / s)ℤ / nℤ`. -/

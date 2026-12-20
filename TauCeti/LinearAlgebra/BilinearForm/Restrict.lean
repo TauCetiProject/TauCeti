@@ -98,8 +98,7 @@ theorem comap_range_restrict_dualMap_inclusion
     LinearMap.ext fun u ↦ by
       simpa only [LinearMap.comp_apply] using B.dualMap_inclusion_restrict hMS u
   rw [← hcomp, LinearMap.range_comp, LinearMap.range_comp, Submodule.range_inclusion,
-    Submodule.comap_map_eq_of_injective hinj]
-  rfl
+    Submodule.comap_map_eq_of_injective hinj, Submodule.submoduleOf]
 
 /-- The pairing identifies a submodule index with the corresponding dual image index. -/
 theorem natCard_range_restrict_quotient_comap
@@ -110,13 +109,19 @@ theorem natCard_range_restrict_quotient_comap
       ((B.restrict M).range.comap (Submodule.inclusion hMS).dualMap).submoduleOf
         (B.restrict S).range) = Nat.card (S ⧸ M.submoduleOf S) := by
   let eg := LinearEquiv.ofInjective (B.restrict S) hB
+  have heg : eg.toLinearMap =
+      (B.restrict S).codRestrict _ (LinearMap.mem_range_self _) := by
+    apply LinearMap.ext
+    intro u
+    apply Subtype.ext
+    rw [LinearMap.codRestrict_apply]
+    exact LinearEquiv.ofInjective_apply (B.restrict S) u
   have hmap : (M.submoduleOf S).map eg.toLinearMap =
       ((LinearMap.range (B.restrict M)).comap
         (Submodule.inclusion hMS).dualMap).submoduleOf
         (LinearMap.range (B.restrict S)) := by
-    change (M.submoduleOf S).map ((B.restrict S).codRestrict _ (LinearMap.mem_range_self _)) = _
-    rw [LinearMap.map_codRestrict, ← B.comap_range_restrict_dualMap_inclusion hMS hinj]
-    rfl
+    rw [heg, LinearMap.map_codRestrict, ← B.comap_range_restrict_dualMap_inclusion hMS hinj,
+      Submodule.submoduleOf]
   exact (Nat.card_congr
     (Submodule.Quotient.equiv (M.submoduleOf S) _ eg hmap).toEquiv).symm
 
