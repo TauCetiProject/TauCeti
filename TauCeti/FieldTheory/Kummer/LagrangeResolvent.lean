@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Lagrange resolvents of a field automorphism
@@ -78,13 +78,10 @@ theorem lagrangeResolvent_apply_mul {σ : A ≃ₐ[R] A} {n : ℕ} (hσ : σ ^ n
       algebraMap R A η * σ (algebraMap R A (η ^ k) * (σ ^ k) y) =
         algebraMap R A (η ^ (k + 1)) * (σ ^ (k + 1)) y := by
     simp only [map_mul, commutes, pow_succ', mul_apply, mul_assoc]
-  rw [lagrangeResolvent_apply, map_sum, mul_sum]
-  simp_rw [shift]
-  cases n with
-  | zero => simp
-  | succ m =>
-    rw [sum_range_succ, sum_range_succ' _ m, hσ, hη]
-    simp
+  rw [lagrangeResolvent_apply]
+  exact map_sum_range_eq_self_of_periodic (p := n)
+    ((AddMonoidHom.mulLeft (algebraMap R A η)).comp σ.toLinearMap.toAddMonoidHom)
+    (fun k ↦ algebraMap R A (η ^ k) * (σ ^ k) y) (by simp [hσ, hη]) fun k ↦ (shift k).symm
 
 end Algebra
 
@@ -115,26 +112,12 @@ theorem _root_.IsPrimitiveRoot.sum_inv_pow_mul_lagrangeResolvent {F E : Type*}
     (hζ : IsPrimitiveRoot ζ n) (σ : E ≃ₐ[F] E) (y : E) {r : ℕ} (hr : r < n) :
     ∑ η ∈ nthRootsFinset n (1 : F), algebraMap F E (η⁻¹ ^ r) * σ.lagrangeResolvent n η y =
       (n : E) * (σ ^ r) y := by
-  -- Reindex by powers of ζ and apply character orthogonality at the frequency k - r.
-  have orth (k : ℕ) (hk : k < n) :
-      ∑ η ∈ nthRootsFinset n (1 : F), η⁻¹ ^ r * η ^ k = if k = r then (n : F) else 0 := by
-    have reindex := congrArg Multiplicative.toAdd (hζ.prod_nthRootsFinset_eq_prod_range
-      fun η ↦ Multiplicative.ofAdd (η⁻¹ ^ r * η ^ k))
-    simp only [toAdd_prod, toAdd_ofAdd] at reindex
-    have hdvd : (n : ℤ) ∣ (k : ℤ) - r ↔ k = r :=
-      ⟨fun h ↦ (Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt hk hr, fun h ↦ by simp [h]⟩
-    have hsum := hζ.sum_zpow_pow_eq ((k : ℤ) - r)
-    simp only [hdvd] at hsum
-    rw [reindex, ← hsum, Fin.sum_univ_eq_sum_range]
-    refine sum_congr rfl fun j _ ↦ ?_
-    simp only [zpow_sub₀ (hζ.ne_zero (Nat.zero_lt_of_lt hr).ne'), zpow_natCast, mul_pow,
-      div_eq_inv_mul, inv_pow, pow_right_comm ζ j]
   simp_rw [lagrangeResolvent_apply, mul_sum, ← mul_assoc, ← map_mul]
   rw [sum_comm, sum_eq_single_of_mem r (mem_range.mpr hr)]
-  · rw [← sum_mul, ← map_sum, orth r hr]
+  · rw [← sum_mul, ← map_sum, hζ.sum_nthRootsFinset_inv_pow_mul_pow_eq hr hr]
     simp
   · intro k hk hkr
-    rw [← sum_mul, ← map_sum, orth k (mem_range.mp hk)]
+    rw [← sum_mul, ← map_sum, hζ.sum_nthRootsFinset_inv_pow_mul_pow_eq hr (mem_range.mp hk)]
     simp [hkr]
 
 variable {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E] {σ : E ≃ₐ[F] E}
@@ -142,7 +125,7 @@ variable {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E] {σ : E 
 /-- For a generator `σ` of the Galois group and a common period `n` of `σ` and `η`, both
 the `n`-th power of the resolvent and its product with the inverse-weight resolvent lie in
 the base field. -/
-theorem lagrangeResolvent_mem_range (hgen : ∀ τ, τ ∈ Subgroup.zpowers σ)
+theorem lagrangeResolvent_pow_mem_range_and_mul_mem_range (hgen : ∀ τ, τ ∈ Subgroup.zpowers σ)
     {n : ℕ} (hσ : σ ^ n = 1) {η : F} (hη : η ^ n = 1) (y : E) :
     σ.lagrangeResolvent n η y ^ n ∈ (algebraMap F E).range ∧
       σ.lagrangeResolvent n η y * σ.lagrangeResolvent n η⁻¹ y ∈ (algebraMap F E).range := by
@@ -168,7 +151,8 @@ theorem adjoin_lagrangeResolvent_eq_top (hgen : ∀ τ, τ ∈ Subgroup.zpowers 
     (hy : σ.lagrangeResolvent (orderOf σ) ζ y ≠ 0) :
     F⟮σ.lagrangeResolvent (orderOf σ) ζ y⟯ = ⊤ ∧
       σ.lagrangeResolvent (orderOf σ) ζ y ^ orderOf σ ∈ (algebraMap F E).range := by
-  refine ⟨?_, (lagrangeResolvent_mem_range hgen (pow_orderOf_eq_one σ) hζ.pow_eq_one y).1⟩
+  refine ⟨?_, (lagrangeResolvent_pow_mem_range_and_mul_mem_range hgen
+    (pow_orderOf_eq_one σ) hζ.pow_eq_one y).1⟩
   have hn : orderOf σ ≠ 0 := fun h ↦ hy (by simp [h])
   have heig := lagrangeResolvent_apply_mul (pow_orderOf_eq_one σ) hζ.pow_eq_one y
   rw [← eq_inv_mul_iff_mul_eq₀ ((map_ne_zero _).mpr (hζ.ne_zero hn)), ← map_inv₀,
