@@ -29,6 +29,9 @@ import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.Topology.KrullDimension.Basic
+
 /-!
 # The exceptional curve of a regular point blowup
 
@@ -347,5 +350,73 @@ theorem existsUnique_iso_blowupToBase_of_isContraction [IsLocallyNoetherian X] {
   have := isContraction_blowupToBase_ker_fromSpecResidueField hp hdim
   exact c.existsUnique_iso_of_isContraction (X.fromSpecResidueField p).ker.blowupToBase hc
     (centre_blowupToBase_ker_fromSpecResidueField hp hdim) hfib
+
+end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open Order TopologicalSpace
+attribute [local instance] specializationOrder
+
+variable {Y : Scheme.{u}}
+
+/-- The ideal of the reduced closure of a point. -/
+noncomputable abbrev pointClosureIdeal {Y : Scheme.{u}} (p : Y) : Y.IdealSheafData :=
+  Scheme.IdealSheafData.vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩
+
+theorem isContraction_blowupToBase_vanishingIdeal [IsLocallyNoetherian Y] {p : Y}
+    (hp : IsClosed ({p} : Set Y)) [IsRegularLocalRing (Y.presheaf.stalk p)]
+    (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) :
+    IsContraction (pointClosureIdeal p).blowupToBase := by
+  have := isContraction_blowupToBase_ker_fromSpecResidueField hp hdim
+  rwa [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p] at this
+
+/-- The generic point of the exceptional projective line over a closed regular surface point `p`. -/
+theorem exists_exceptionalGenericPoint [IsLocallyNoetherian Y] {p : Y}
+    (hp : IsClosed ({p} : Set Y)) [IsRegularLocalRing (Y.presheaf.stalk p)]
+    (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) :
+    ∃ η : (pointClosureIdeal p).blowup, (pointClosureIdeal p).blowupToBase η = p ∧ coheight η = 1 ∧
+      closure {η} = (pointClosureIdeal p).blowupToBase ⁻¹' {p} ∧
+      ∀ q : (pointClosureIdeal p).blowup, (pointClosureIdeal p).blowupToBase q = p →
+        ¬ IsClosed ({q} : Set (pointClosureIdeal p).blowup) → q = η := by
+  suffices hker : let P := (Y.fromSpecResidueField p).ker
+      ∃ η : P.blowup, P.blowupToBase η = p ∧ coheight η = 1 ∧
+        closure {η} = P.blowupToBase ⁻¹' {p} ∧
+        ∀ q : P.blowup, P.blowupToBase q = p → ¬ IsClosed ({q} : Set P.blowup) → q = η by
+    -- Expose the ideal of the point closure to rewrite it as a kernel.
+    change ∃ η : (pointClosureIdeal p).blowup, _
+    rw [pointClosureIdeal, ← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]; exact hker
+  let P := (Y.fromSpecResidueField p).ker; let E := P.comap P.blowupToBase
+  have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
+  obtain ⟨e, -, -⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint p hp hdim
+  have : IsIntegral E.subscheme := .of_isIso e.hom
+  have hEdim : topologicalKrullDim E.subscheme = 1 :=
+    (IsHomeomorph.topologicalKrullDim_eq _ e.hom.homeomorph.isHomeomorph).symm.trans
+      (projectiveLine.isCurveOver (Y.residueField p)).topologicalKrullDim_eq_one
+  let η₀ := genericPoint E.subscheme; let η := E.subschemeι η₀
+  have hrange : Set.range E.subschemeι = P.blowupToBase ⁻¹' {p} :=
+    E.range_subschemeι.trans (P.blowupToBase.coe_support_comap_ker_fromSpecResidueField hp)
+  have hηp : P.blowupToBase η = p := by
+    change η ∈ P.blowupToBase ⁻¹' {p}; exact hrange ▸ Set.mem_range_self η₀
+  have hcl : closure {η} = P.blowupToBase ⁻¹' {p} := by
+    rw [← hrange, ← Set.image_univ, ← genericPoint_spec E.subscheme,
+      ← E.subschemeι.isClosedEmbedding.closure_image_eq, Set.image_singleton]
+  have hco : coheight η = 1 := by
+    have hd := P.isEffectiveCartier_comap_blowupToBase.ringKrullDim_stalk_subscheme_add_one η₀
+    have h0 : ringKrullDim (E.subscheme.presheaf.stalk η₀) = 0 := by
+      rw [ringKrullDim_stalk_eq_coheight,
+        (show IsMax η₀ from fun x _ ↦ genericPoint_specializes x).coheight_eq_zero,
+        WithBot.coe_zero]
+    rw [h0, zero_add, ringKrullDim_stalk_eq_coheight] at hd
+    exact WithBot.coe_injective (by simpa using hd)
+  refine ⟨η, hηp, hco, hcl, fun q hqp hqncl ↦ ?_⟩
+  obtain ⟨w, rfl⟩ : q ∈ Set.range E.subschemeι := hrange.symm ▸ hqp
+  have hwncl : ¬ IsClosed ({w} : Set E.subscheme) := fun hw ↦
+    hqncl (by simpa only [Set.image_singleton] using
+      E.subschemeι.isClosedEmbedding.isClosedMap _ hw)
+  refine congrArg E.subschemeι (by_contra fun hne ↦ hwncl ?_)
+  have hge : 1 ≤ coheight w := Order.one_le_iff_pos.mpr
+    (coheight_pos.mpr (not_isMax_iff.mpr ⟨η₀, lt_of_le_of_ne (genericPoint_specializes w) hne⟩))
+  exact TauCeti.isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hEdim.le hge
 
 end AlgebraicGeometry.Scheme.IdealSheafData

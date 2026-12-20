@@ -16,13 +16,15 @@ import TauCeti.AlgebraicGeometry.Birational.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Normalization.Basic
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
+
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
 /-!
 # Where a modification is an isomorphism
@@ -217,42 +219,30 @@ theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.ce
 
 end Normal
 
-/-- If a composite `f ≫ g` and its second factor `g` are modifications and `Y` is reduced, then
-`g` is an isomorphism wherever `f ≫ g` is. -/
-theorem isoLocus_comp_le {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [IsReduced Y]
-    [IsModification (f ≫ g)] [IsModification g] :
-    (f ≫ g).isoLocus ≤ g.isoLocus := by
-  let U := (f ≫ g).isoLocus
-  let s : U.toScheme ⟶ Y :=
-    inv ((f ≫ g) ∣_ U) ≫ ((f ≫ g) ⁻¹ᵁ U).ι ≫ f
-  have hs : s ≫ g = U.ι := by
-    simp only [s, Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
-  have : IsDominant s := by
-    rw [isDominant_iff]
-    obtain ⟨W, hW, -, hIsoW⟩ := IsModification.exists_isIso_morphismRestrict (f := g)
-    have hUW : Dense ((U ⊓ W : Z.Opens) : Set Z) :=
-      (IsModification.dense_isoLocus (f ≫ g)).inter_of_isOpen_left hW U.isOpen
-    refine (IsModification.dense_preimage (f := g) inferInstance hUW).mono fun y hy ↦ ?_
-    obtain ⟨hyU, hyW⟩ : g y ∈ U ∧ g y ∈ W := hy
-    refine ⟨⟨g y, hyU⟩, ?_⟩
-    have hgs : g (s ⟨g y, hyU⟩) = g y :=
-      (Scheme.Hom.comp_apply s g _).symm.trans (by
-        simpa only [Scheme.Opens.ι_apply] using congrArg (fun k : U.toScheme ⟶ Z ↦ k ⟨g y, hyU⟩) hs)
-    have hW1 : g (s ⟨g y, hyU⟩) ∈ W := hgs.symm ▸ hyW
-    have heq : (g ∣_ W) ⟨s ⟨g y, hyU⟩, hW1⟩ = (g ∣_ W) ⟨y, hyW⟩ :=
-      Subtype.ext (by
-        have h1 : ((g ∣_ W) ⟨s ⟨g y, hyU⟩, hW1⟩).val = g (s ⟨g y, hyU⟩) :=
-          (Scheme.Hom.comp_apply (g ∣_ W) W.ι ⟨s ⟨g y, hyU⟩, hW1⟩).symm.trans
-            ((congrArg (fun k : (g ⁻¹ᵁ W).toScheme ⟶ Z ↦ k ⟨s ⟨g y, hyU⟩, hW1⟩)
-              (morphismRestrict_ι g W)).trans
-              (Scheme.Hom.comp_apply (g ⁻¹ᵁ W).ι g ⟨s ⟨g y, hyU⟩, hW1⟩))
-        have h2 : ((g ∣_ W) ⟨y, hyW⟩).val = g y :=
-          (Scheme.Hom.comp_apply (g ∣_ W) W.ι ⟨y, hyW⟩).symm.trans
-            ((congrArg (fun k : (g ⁻¹ᵁ W).toScheme ⟶ Z ↦ k ⟨y, hyW⟩)
-              (morphismRestrict_ι g W)).trans
-              (Scheme.Hom.comp_apply (g ⁻¹ᵁ W).ι g ⟨y, hyW⟩))
-        rw [h1, h2, hgs])
-    exact congrArg Subtype.val ((g ∣_ W).isOpenEmbedding.injective heq)
-  exact g.le_isoLocus_of_isDominant_of_comp_eq_ι s hs
-
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+attribute [local instance] specializationOrder
+
+lemma IsModification.genericPoint_mem_isoLocus {X Y : Scheme.{u}} [IrreducibleSpace Y]
+    (f : X ⟶ Y) [IsModification f] : genericPoint Y ∈ f.isoLocus :=
+  let ⟨y, hy⟩ := (IsModification.dense_isoLocus f).nonempty
+  (genericPoint_specializes y).mem_open f.isoLocus.isOpen hy
+
+lemma IsModification.isIntegral_of_isRegular {X Y : Scheme.{u}} [IrreducibleSpace Y]
+    [TauCeti.AlgebraicGeometry.IsRegular X] (f : X ⟶ Y) [IsModification f] : IsIntegral X := by
+  have := (IsModification.birational f).irreducibleSpace
+  exact isIntegral_of_irreducibleSpace_of_isReduced X
+
+lemma Scheme.Hom.ringKrullDim_stalk_of_mem_centre {X Y : Scheme.{u}} [IsReduced X]
+    [IsIntegral Y] [IsLocallyNoetherian Y] [IsNormalScheme Y]
+    (hY : topologicalKrullDim Y ≤ 2) (f : X ⟶ Y) [IsModification f] {y : Y} (hy : y ∈ f.centre) :
+    ringKrullDim (Y.presheaf.stalk y) = 2 := by
+  rw [ringKrullDim_stalk_eq_coheight]
+  have h2 : coheight y = 2 := le_antisymm
+    (WithBot.coe_le_coe.mp ((TauCeti.coheight_le_topologicalKrullDim y).trans hY))
+    (f.two_le_coheight_of_mem_centre hy)
+  rw [h2, WithBot.coe_ofNat]
+
+end AlgebraicGeometry
