@@ -90,35 +90,23 @@ private theorem heckeCosetExponent_mk (g : positiveParahoricMonoid b K ϖ) :
   congrArg Multiplicative.toAdd <|
     positiveParahoricExponent_eq_of_mem_doubleCoset hK hπ hϖ (HeckeCoset.rep_mk_mem_doubleCoset g)
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O L] in
-include hK hϖ in
-/-- Every double coset of `Δ` is the double coset of `ν_a(ϖ)` for some antitone `a`. -/
-private theorem exists_eq_mk_blockCocharacter
-    (D : HeckeCoset (positiveParahoricMonoid b K ϖ)
-      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
-      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))) :
-    ∃ a : β → ℤ, ∃ ha : Antitone a,
-      D = HeckeCoset.mk _ _
-        ⟨blockCocharacter b ϖ a, blockCocharacter_mem_positiveParahoricMonoid ϖ ha⟩ := by
-  obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg⟩ :=
-    (mem_positiveParahoricMonoid_iff hK hϖ).mp D.rep.property
-  exact ⟨a, ha, (HeckeCoset.mk_rep D).symm.trans <| HeckeCoset.mk_eq_mk_of_mem <|
-    mem_doubleCoset.mpr ⟨_, Subgroup.mem_map_of_mem _ hq₁, _, Subgroup.mem_map_of_mem _ hq₂,
-      hg.symm⟩⟩
+/-- The exponent of the unit double coset `𝒬 = 𝒬 1 𝒬` is zero. -/
+private theorem heckeCosetExponent_one : heckeCosetExponent b K hK hπ hϖ 1 = 0 := by
+  rw [HeckeCoset.one_def, heckeCosetExponent_mk]
+  exact congrArg Multiplicative.toAdd (map_one _)
 
 /-- Distinct double cosets of `Δ` have distinct exponents. -/
 private theorem heckeCosetExponent_injective :
     Function.Injective (heckeCosetExponent b K hK hπ hϖ) := by
   intro D D' h
-  obtain ⟨a, ha, rfl⟩ := exists_eq_mk_blockCocharacter hK hϖ D
+  obtain ⟨a, ha, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D
   rw [heckeCosetExponent_mk, positiveParahoricExponent_blockCocharacter hK hπ hϖ ha,
     toAdd_ofAdd] at h
   have h' : positiveParahoricExponent b K hK hπ hϖ D'.rep = .ofAdd (a ∘ b) := by
     rw [h, heckeCosetExponent, ofAdd_toAdd]
   obtain ⟨q₁, hq₁, q₂, hq₂, hg⟩ := (positiveParahoricExponent_eq_ofAdd_iff hK hπ hϖ ha).mp h'
-  refine (HeckeCoset.mk_eq_mk_of_mem ?_).symm.trans (HeckeCoset.mk_rep D')
-  exact mem_doubleCoset.mpr ⟨_, Subgroup.mem_map_of_mem _ hq₁, _, Subgroup.mem_map_of_mem _ hq₂,
-    hg.symm⟩
+  exact (mk_blockCocharacter_eq_mk_of_map_mul_mul_map_eq ha hq₁ hq₂ hg).trans
+    (HeckeCoset.mk_rep D')
 
 /-! ### The algebra homomorphism -/
 
@@ -165,11 +153,10 @@ noncomputable def positiveParahoricHeckeAlgHom :
       AddMonoidAlgebra R (I → ℤ) :=
   AlgHom.ofLinearMap (heckeLinearMap b K hK hπ hϖ R)
     (by
-      rw [one_def, heckeLinearMap_single, HeckeCoset.one_def, heckeCosetExponent_mk,
-        (Submonoid.mk_eq_one _).mpr rfl, map_one, toAdd_one, AddMonoidAlgebra.one_def])
+      simp [one_def, heckeLinearMap_single, heckeCosetExponent_one, AddMonoidAlgebra.one_def])
     (LinearMap.map_mul_of_basis _ fun D₁ D₂ ↦ by
-      obtain ⟨a₁, ha₁, rfl⟩ := exists_eq_mk_blockCocharacter hK hϖ D₁
-      obtain ⟨a₂, ha₂, rfl⟩ := exists_eq_mk_blockCocharacter hK hϖ D₂
+      obtain ⟨a₁, ha₁, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D₁
+      obtain ⟨a₂, ha₂, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D₂
       rw [← positiveParahoricHeckeElem_def R ϖ ha₁, ← positiveParahoricHeckeElem_def R ϖ ha₂,
         positiveParahoricHeckeElem_mul R ϖ hK (IsFractionRing.injective O L) hϖ ha₁ ha₂,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R ha₁,
