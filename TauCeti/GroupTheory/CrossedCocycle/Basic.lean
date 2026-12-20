@@ -238,10 +238,12 @@ theorem pow_apply (τ : CrossedCocycle χ) (n : ℕ) (γ : Γ) : (τ ^ n) γ = �
 theorem zpow_apply (τ : CrossedCocycle χ) (n : ℤ) (γ : Γ) : (τ ^ n) γ = τ γ ^ n :=
   τ.map_apply (zpowGroupHom n) _ γ
 
+/-- Division of crossed cocycles is multiplication by the pointwise inverse. -/
+theorem div_def (τ τ' : CrossedCocycle χ) : τ / τ' = τ * τ'⁻¹ := rfl
+
 @[simp]
 theorem div_apply (τ τ' : CrossedCocycle χ) (γ : Γ) : (τ / τ') γ = τ γ / τ' γ := by
-  change (τ * τ'⁻¹) γ = _
-  rw [mul_apply, inv_apply, div_eq_mul_inv]
+  rw [div_def, mul_apply, inv_apply, div_eq_mul_inv]
 
 /-- The crossed cocycles with commutative values form a group under pointwise operations. -/
 instance instCommGroup : CommGroup (CrossedCocycle χ) :=

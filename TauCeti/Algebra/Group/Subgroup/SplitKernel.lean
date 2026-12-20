@@ -14,9 +14,6 @@ public import Mathlib.GroupTheory.NoncommCoprod
 A group homomorphism with a homomorphic section whose image centralizes the kernel identifies
 its domain with the direct product of the kernel and the codomain. The second projection is
 the given homomorphism, and the chosen section supplies the second factor of the inverse.
-
-For any section, division of an element by the lift of its image gives an element of the kernel
-(`MonoidHom.mul_inv_section_mem_ker`).
 -/
 
 public section
