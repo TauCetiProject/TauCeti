@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
-import Mathlib.Data.Nat.Pairing
 import TauCeti.MeasureTheory.Function.LusinN.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
@@ -51,11 +50,10 @@ open scoped ENNReal
 
 variable {F : ℝ → ℝ} {a b : ℝ} {E : Set ℝ}
 
-/-- **`AC*` gives `VBG*`.** A function `AC*` on `E` is `VBG*` on `E`; more precisely, the
-restricted variation of `F` is at most `1` on each piece of `E` in a cell `[k η, (k + 1) η)`, for
-`η` small enough. -/
+/-- **`AC*` gives `VBG*`.** A function `AC*` on `E` is `VBG*` on `E`. -/
 theorem AbsContStarOn.isVBGStarOn (h : AbsContStarOn F E) : IsVBGStarOn F E := by
   obtain ⟨δ, hδ, h'⟩ := h 1 one_pos
+  -- on the part of `E` in each cell `[k η, (k + 1) η)`, `η = δ / 2`, the variation is at most `1`
   have hη : 0 < δ / 2 := half_pos hδ
   refine ⟨fun n ↦ E ∩ {x | ⌊x / (δ / 2)⌋ = Equiv.intEquivNat.symm n}, ?_, fun n ↦ ?_⟩
   · ext x

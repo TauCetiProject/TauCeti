@@ -117,14 +117,14 @@ theorem absolutelyContinuousOnInterval_iff_hasLusinN :
   exact measure_mono (intermediate_value_uIcc (hc.mono hsub))
 
 /-- A function continuous on `[a, b]`, with Lusin's property (N) on `[a, b]` and with derivative
-`0` at almost every point of `[a, b]`, is constant on `[a, b]`: the image of `[a, b]` is null,
-and it contains the interval between `f a` and `f x`. -/
+`0` at almost every point of `[a, b]`, is constant on `[a, b]`. -/
 theorem HasLusinN.eq_of_ae_hasDerivAt_zero (hn : HasLusinN f (Icc a b))
     (hc : ContinuousOn f (Icc a b)) (h0 : ∀ᵐ x, x ∈ Icc a b → HasDerivAt f 0 x) :
     ∀ x ∈ Icc a b, f x = f a := by
   intro x hx
   have h0' : ∀ᵐ x ∂volume.restrict (Icc a b), HasDerivAt f 0 x :=
     (ae_restrict_iff' measurableSet_Icc).2 h0
+  -- the image of `[a, b]` is null, and it contains the interval between `f a` and `f x`
   have himage : volume (f '' Icc a b) = 0 := by
     refine le_antisymm ((hn.volume_image_le_lintegral_enorm_deriv
       (h0'.mono fun _ hd ↦ hd.differentiableAt)).trans_eq ?_) bot_le
