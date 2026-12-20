@@ -43,6 +43,8 @@ ring.
   valuation.
 * `AddValuation.map_one_sub_mul_eq`: `v (1 - a * c) = v (b - 1)` when `a ≡ b` and `c ≡ 1` up to
   a valuation `M > v (b - 1)` and `0 ≤ v a`.
+* `AddValuation.map_zpow_of_map_eq_coe`: over a division ring, `v (x ^ n) = n • γ` when
+  `v x = γ` is finite.
 * `AddValuation.map_inv_of_map_eq_zero`, `AddValuation.map_inv_sub_inv`,
   `AddValuation.map_sub_one_le_map_zpow_sub_one`: over a division ring, elements of valuation `0`.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
@@ -215,6 +217,16 @@ theorem map_sub_one_le_map_zpow_sub_one (v : AddValuation K Γ₀) {q : K} (hq :
     calc v (q - 1) ≤ v (q ^ n - 1) := h_nat n
       _ = v ((q ^ n)⁻¹ - 1⁻¹) := (v.map_inv_sub_inv hqn v.map_one).symm
       _ = v (q ^ (-(n : ℤ)) - 1) := by rw [zpow_neg, zpow_natCast, inv_one]
+
+/-- Over a division ring, an element of finite valuation `γ` has integer powers of valuation
+`n • γ`. -/
+theorem map_zpow_of_map_eq_coe {G : Type*} [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] (v : AddValuation K (WithTop G)) {x : K} {γ : G} (hx : v x = γ)
+    (n : ℤ) : v (x ^ n) = ↑(n • γ) := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, v.map_pow, hx, natCast_zsmul, WithTop.coe_nsmul]
+  · rw [zpow_neg, zpow_natCast, v.map_inv, v.map_pow, hx, neg_smul, natCast_zsmul,
+      WithTop.LinearOrderedAddCommGroup.coe_neg, WithTop.coe_nsmul]
 
 end DivisionRing
 

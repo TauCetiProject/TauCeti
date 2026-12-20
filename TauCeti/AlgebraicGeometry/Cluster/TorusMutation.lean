@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 public import Mathlib.AlgebraicGeometry.Restrict
 public import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 public import TauCeti.Algebra.MonoidAlgebra.TorusMutation
+public import TauCeti.Algebra.MonoidAlgebra.TropicalMutation
 public import TauCeti.AlgebraicGeometry.Birational.FunctionField.Basic
 public import TauCeti.AlgebraicGeometry.Birational.PartialIso
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
@@ -26,10 +27,15 @@ skew form gives the weight on the original lattice. Each weight annihilates its
 exchange exponent by alternation. The resulting principal-open isomorphisms
 are defined over any commutative ring, including when the overlap is empty.
 When the group algebra is a domain and the exchange binomial is nonzero, the pullbacks
-on the function fields extend the pullbacks on the dense exchange opens.
+on the function fields extend the pullbacks on the dense exchange opens. Pulling back the
+valuation of a weight on the characters along the rational mutation gives the valuation of the
+tropical mutation of that weight
+(`TauCeti.fractionWeightValuation_torusMutationPartialIso_functionFieldMap`).
 
 The character formulas follow Gross, Hacking and Keel,
 [*Birational geometry of cluster algebras*](https://arxiv.org/abs/1309.2573), (2.5) and (2.6).
+The tropical mutation is that of Hacking and Keel, *Mirror symmetry and cluster algebras*,
+Proc. ICM 2018, Example 3-10.
 -/
 
 public section
@@ -223,6 +229,47 @@ theorem torusMutationPartialIso_functionFieldMap_single (v : L) (w : L →+ ℤ)
   rw [torusMutationPullback_single, map_mul, hg, val_torusExchangeUnit] at h
   simp only [g, ← IsScalarTower.algebraMap_apply] at h
   exact h
+
+/-- The rational pullback fixes the constants `R ⊆ R[L]`: the mutation is a map over `Spec R`. -/
+theorem torusMutationPartialIso_functionFieldMap_algebraMap_algebraMap (v : L) (w : L →+ ℤ)
+    (hv : w v = 0) (hfactor : torusExchangeFactor R v ≠ 0) (r : R) :
+    let K := (Spec (.of R[L])).functionField
+    (torusMutationPartialIso R v w hv hfactor).toRationalMap.functionFieldMap
+        (algebraMap R[L] K (algebraMap R R[L] r)) =
+      algebraMap R[L] K (algebraMap R R[L] r) := by
+  let K := (Spec (.of R[L])).functionField
+  let := Localization.Away.algebraOfIsFractionRing K (mem_nonZeroDivisors_of_ne_zero hfactor)
+  let := Localization.Away.algebraOfIsFractionRing K
+    (mem_nonZeroDivisors_of_ne_zero (torusExchangeFactor_neg_ne_zero R hfactor))
+  have := Localization.Away.isScalarTower_of_isFractionRing K
+    (mem_nonZeroDivisors_of_ne_zero hfactor)
+  have := Localization.Away.isScalarTower_of_isFractionRing K
+    (mem_nonZeroDivisors_of_ne_zero (torusExchangeFactor_neg_ne_zero R hfactor))
+  have h := DFunLike.congr_fun (torusMutationPartialIso_functionFieldMap_comp R v w hv hfactor)
+    (algebraMap R (Localization.Away (torusExchangeFactor R (-v))) r)
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom,
+    RingHom.coe_coe, AlgEquiv.commutes] at h
+  rwa [IsScalarTower.algebraMap_apply R R[L] (Localization.Away (torusExchangeFactor R (-v))),
+    IsScalarTower.algebraMap_apply R R[L] (Localization.Away (torusExchangeFactor R v)),
+    ← IsScalarTower.algebraMap_apply R[L] (Localization.Away (torusExchangeFactor R (-v))) K,
+    ← IsScalarTower.algebraMap_apply R[L] (Localization.Away (torusExchangeFactor R v)) K] at h
+
+/-- **Tropicalisation of the rational torus mutation.** Pulling back the valuation of a weight
+`w₀` along the rational mutation map gives the valuation of the tropical mutation
+`tropicalTorusMutation v w w₀ = w₀ + min 0 (w₀ v) • w` of the weight. -/
+theorem fractionWeightValuation_torusMutationPartialIso_functionFieldMap {Γ : Type*}
+    [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ] (v : L) (w : L →+ ℤ)
+    (hv : w v = 0) (hfactor : torusExchangeFactor R v ≠ 0) (w₀ : L →+ Γ)
+    (x : (Spec (.of R[L])).functionField) :
+    AddMonoidAlgebra.fractionWeightValuation R w₀
+        ((torusMutationPartialIso R v w hv hfactor).toRationalMap.functionFieldMap x) =
+      AddMonoidAlgebra.fractionWeightValuation R (tropicalTorusMutation v w w₀) x := by
+  refine fractionWeightValuation_map_of_map_single w hv hfactor _ (fun a r ↦ ?_) w₀ x
+  have hs : AddMonoidAlgebra.single a r = algebraMap R R[L] r * AddMonoidAlgebra.single a 1 := by
+    rw [AddMonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply,
+      AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
+  rw [hs, map_mul, map_mul, torusMutationPartialIso_functionFieldMap_algebraMap_algebraMap,
+    torusMutationPartialIso_functionFieldMap_single, mul_assoc]
 
 end FunctionField
 
