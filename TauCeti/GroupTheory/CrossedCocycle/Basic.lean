@@ -114,6 +114,20 @@ theorem apply_inv {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCo
   refine (mul_eq_one_iff_eq_inv.mp ?_).trans (map_inv (α γ⁻¹) (c γ)).symm
   simpa using (c.apply_mul γ⁻¹ γ).symm
 
+/-- Two elements with the same action have the same value under a crossed cocycle exactly when the
+value at their quotient is `1`. -/
+theorem apply_mul_inv_eq_one_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {γ δ : Γ} (h : α γ = α δ) : c (γ * δ⁻¹) = 1 ↔ c γ = c δ := by
+  rw [c.apply_mul, c.apply_inv, h, ← MulAut.mul_apply, ← _root_.map_mul, mul_inv_cancel,
+    _root_.map_one, MulAut.one_apply, mul_inv_eq_one]
+
+/-- The value of a crossed cocycle at a power of an element that acts trivially. -/
+theorem apply_pow_of_eq_one (c : CrossedCocycle α) {γ : Γ} (h : α γ = 1) (k : ℕ) :
+    c (γ ^ k) = c γ ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => simp [pow_succ, c.apply_mul, h, ih]
+
 /-- The unit crossed cocycle `γ ↦ 1`. -/
 instance : One (CrossedCocycle α) :=
   ⟨⟨fun _ ↦ 1, fun γ _ ↦ by simp⟩⟩
