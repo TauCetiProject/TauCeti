@@ -547,11 +547,12 @@ theorem eLpNorm_ballAverage_sub_le (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp 
     hf.aestronglyMeasurable.stronglyMeasurable_mk (hf.ae_eq hff') hr hC'
 
 /-- **The ball average is self-adjoint**: for `f` integrable and `ψ` essentially bounded,
-`∫ ψ • A_r f = ∫ (A_r ψ) • f`. Both sides are the integral of `ψ x • f y` over the pairs of
-points at distance less than `r`, normalized by the volume of a ball of radius `r`. -/
+`∫ ψ • A_r f = ∫ (A_r ψ) • f`. -/
 theorem integral_smul_ballAverage {ψ : E → ℝ} (hψ : AEStronglyMeasurable ψ mu) {C : ℝ}
     (hC : ∀ᵐ x ∂mu, |ψ x| ≤ C) (hf : Integrable f mu) :
     ∫ x, ψ x • ballAverage mu r f x ∂mu = ∫ x, ballAverage mu r ψ x • f x ∂mu := by
+  -- Both sides are the integral of `ψ x • f y` over the pairs of points at distance less than
+  -- `r`, normalized by the volume of a ball of radius `r`.
   set S : Set (E × E) := {p | dist p.2 p.1 < r}
   have hS : MeasurableSet S :=
     measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const
@@ -597,11 +598,11 @@ theorem integral_smul_ballAverage {ψ : E → ℝ} (hψ : AEStronglyMeasurable �
         rw [integral_smul]
 
 /-- **Pairing the deviation from the ball average with a Lipschitz function.** For `g`
-integrable and `ψ` bounded and `L`-Lipschitz, `∫ ψ (g - A_r g) ≤ L r ∫ |g|`: by self-adjointness
-the left side is `∫ (ψ - A_r ψ) g`, and `|ψ - A_r ψ| ≤ L r`. -/
+integrable and `ψ` bounded and `L`-Lipschitz, `∫ ψ (g - A_r g) ≤ L r ∫ |g|`. -/
 theorem integral_mul_sub_ballAverage_le_of_lipschitzWith {ψ g : E → ℝ} {L : NNReal}
     (hψ : LipschitzWith L ψ) {C : ℝ} (hC : ∀ x, |ψ x| ≤ C) (hg : Integrable g mu) (hr : 0 < r) :
     ∫ x, ψ x * (g x - ballAverage mu r g x) ∂mu ≤ L * r * ∫ x, |g x| ∂mu := by
+  -- By self-adjointness the left side is `∫ (ψ - A_r ψ) g`, and `|ψ - A_r ψ| ≤ L r`.
   have hψm : AEStronglyMeasurable ψ mu := hψ.continuous.aestronglyMeasurable
   have hAψ (x : E) : ‖ballAverage mu r ψ x‖ ≤ C := by
     rw [ballAverage_apply]
@@ -659,14 +660,11 @@ theorem lintegral_enorm_ballAverage_comp_add_sub_le (hf : Integrable f mu) (h : 
   -- Each section of that symmetric difference is a translate of `ball (-h) r ∆ ball 0 r`.
   have hsec (y : E) : ∫⁻ x, T x y ∂mu = ‖f y‖ₑ * mu (ball (-h) r ∆ ball 0 r) := by
     have hset : (fun x => (x, y)) ⁻¹' S = (· + -y) ⁻¹' (ball (-h) r ∆ ball 0 r) := by
-      ext x
-      have e₁ : dist y (x + h) = dist (x + -y) (-h) := by
-        rw [dist_comm, dist_eq_norm, dist_eq_norm]
-        congr 1
-        abel
-      have e₂ : dist y x = dist (x + -y) 0 := by
-        rw [dist_comm, dist_eq_norm, dist_eq_norm, sub_zero, sub_eq_add_neg]
-      simp only [S, mem_preimage, mem_symmDiff, mem_ofPred_eq, mem_ball, e₁, e₂]
+      have hS' : (fun x => (x, y)) ⁻¹' S = ((· + h) ⁻¹' ball y r) ∆ ball y r := by
+        ext x
+        simp only [S, mem_preimage, mem_symmDiff, mem_ofPred_eq, mem_ball, dist_comm y]
+      rw [hS', preimage_symmDiff, Metric.preimage_add_right_ball, Metric.preimage_add_right_ball,
+        Metric.preimage_add_right_ball, sub_neg_eq_add, sub_neg_eq_add, zero_add, neg_add_eq_sub]
     have hT : (fun x => T x y) = ((fun x => (x, y)) ⁻¹' S).indicator fun _ => ‖f y‖ₑ := by
       ext x
       by_cases hx : (x, y) ∈ S <;> simp [T, hx]

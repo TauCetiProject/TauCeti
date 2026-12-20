@@ -135,8 +135,8 @@ theorem setLIntegral_enorm_sub_ballAverage_le_of_ae_setAverage_ball_le {f : E �
     rw [abs_of_nonneg (NNReal.coe_nonneg _)]
     exact_mod_cast thickenedIndicator_le_one hδ K x
   have hψlip : LipschitzWith δ.toNNReal⁻¹ ψ :=
-    one_mul δ.toNNReal⁻¹ ▸
-      NNReal.isometry_coe.lipschitzWith.comp (lipschitzWith_thickenedIndicator hδ K)
+    (NNReal.isometry_coe.lipschitzWith.comp (lipschitzWith_thickenedIndicator hδ K)).weaken
+      (one_mul _).le
   set g : E → ℝ := fun x => ψ x * (F x - ballAverage μ r F x)
   have hg : Integrable g μ :=
     (hF.sub hF.ballAverage).bdd_mul hψlip.continuous.aestronglyMeasurable (.of_forall hψ1)

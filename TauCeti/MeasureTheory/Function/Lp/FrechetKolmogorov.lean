@@ -395,10 +395,10 @@ theorem isCompact_closure_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl (hp' 
     htrans).closure).isCompact_of_isClosed isClosed_closure
 
 omit [Fact (1 ≤ p)] in
-/-- **Ball averages at a fixed scale are compact on `L¹`.** The ball averages at scale `r` of a
-family of integrable functions vanishing almost everywhere off a fixed bounded set, with `L¹`
-norms at most `M`, form a totally bounded subset of `L¹`. Their translation increments are
-controlled uniformly by `TauCeti.lintegral_enorm_ballAverage_comp_add_sub_le`. -/
+/-- **Ball averages at a fixed scale of an `L¹`-bounded family supported in a fixed bounded set
+are totally bounded in `L¹`.** The ball averages at scale `r` of a family of integrable functions
+vanishing almost everywhere off a fixed bounded set, with `L¹` norms at most `M`, form a totally
+bounded subset of `L¹`. -/
 theorem totallyBounded_ballAverage_of_lintegral_le {S : Set (E → F)} {s : Set E}
     (hs : Bornology.IsBounded s) (hint : ∀ u ∈ S, Integrable u mu)
     (hsupp : ∀ u ∈ S, ∀ᵐ x ∂mu, x ∉ s → u x = 0) {M : ℝ≥0∞} (hM : M ≠ ∞)
@@ -414,8 +414,7 @@ theorem totallyBounded_ballAverage_of_lintegral_le {S : Set (E → F)} {s : Set 
     (hs.thickening (δ := r)) (fun g ⟨u, hu, hg⟩ => ?_) hM (fun g ⟨u, hu, hg⟩ => ?_) fun ε hε => ?_
   · -- A ball average vanishes at the points whose ball misses `s`.
     filter_upwards [hg] with x hx hxs
-    rw [hx, ballAverage_apply,
-      setAverage_congr_fun measurableSet_ball (g := fun _ => (0 : F)) ?_, average_zero]
+    rw [hx, ballAverage_congr_fun (g := 0) ?_, ballAverage_zero]
     filter_upwards [hsupp u hu] with y hy hyx
     exact hy fun hys => hxs (mem_thickening_iff.2 ⟨y, hys, by rwa [mem_ball, dist_comm] at hyx⟩)
   · rw [eLpNorm_congr_ae hg]
@@ -423,13 +422,13 @@ theorem totallyBounded_ballAverage_of_lintegral_le {S : Set (E → F)} {s : Set 
           eLpNorm_ballAverage_le le_rfl ENNReal.one_ne_top (hint u hu).aestronglyMeasurable
       _ = ∫⁻ x, ‖u x‖ₑ ∂mu := eLpNorm_one_eq_lintegral_eNorm (hint u hu).aestronglyMeasurable
       _ ≤ M := hbdd u hu
-  · -- The relative volume of the symmetric difference of a ball and its translate tends to `0`.
-    have hpre (h : E) : (fun x => x + h) ⁻¹' ball (0 : E) r = ball (-h) r := by
-      ext x
-      simp [mem_ball, dist_eq_norm, sub_neg_eq_add]
+  · -- The translation increments of the ball averages are controlled uniformly by
+    -- `TauCeti.lintegral_enorm_ballAverage_comp_add_sub_le`, through the relative volume of the
+    -- symmetric difference of a ball and its translate, which tends to `0`.
     have hsd : Filter.Tendsto (fun h : E => mu (ball (-h) r ∆ ball 0 r)) (𝓝 0) (𝓝 0) := by
-      simpa only [hpre] using tendsto_measure_preimage_add_right_symmDiff (mu := mu)
-        (s := ball 0 r) measurableSet_ball measure_ball_lt_top.ne
+      simpa only [Metric.preimage_add_right_ball, zero_sub] using
+        tendsto_measure_preimage_add_right_symmDiff (mu := mu) (s := ball 0 r) measurableSet_ball
+          measure_ball_lt_top.ne
     have hlim : Filter.Tendsto (fun h : E => (mu (ball (0 : E) r))⁻¹ *
         mu (ball (-h) r ∆ ball 0 r) * M) (𝓝 0) (𝓝 0) := by
       simpa using ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul hsd (Or.inr hV)) (Or.inr hM)
