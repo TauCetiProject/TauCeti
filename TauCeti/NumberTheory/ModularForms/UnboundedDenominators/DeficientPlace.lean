@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.RationalCuspidal
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 
 /-!
 # Deficient places of rational cuspidal expansions
@@ -20,17 +20,22 @@ never squared.  Both take a coefficient power series, so a positive period chang
 `PowerSeries.expand` and a scalar multiple is `PowerSeries.C c * a`.
 
 `FiniteDeficiencyWitness` and `InfiniteDeficiencyWitness` bundle an actual form, its rational
-cuspidal expansion, a coordinate and the growth condition, with transports for period change,
-nonzero scalars and field embeddings; `IsFiniteDeficient` and `IsInfiniteDeficient` are their
-existential forms.  No congruence-kernel classification or coefficient bound is assumed.
+cuspidal expansion, a coordinate and the growth condition, with transports for period change
+and nonzero scalars, and, for the finite place, for a field embedding with a power
+normalization, and, for the infinite place, along a field embedding to a place above the given
+one; `IsFiniteDeficient` and `IsInfiniteDeficient` are their existential forms.  No
+congruence-kernel classification or coefficient bound is assumed.
 
 ## Main declarations
 
 * `TauCeti.FinitePlaceCoefficientUnbounded` and `TauCeti.InfinitePlaceCoefficientUnbounded`:
-  the two coefficient-growth conditions, with their defining `iff` lemmas and their `expand`,
-  `const_mul` and `map_of_pow_eq` transports.
+  the two coefficient-growth conditions, with their defining `iff` lemmas and their `expand`
+  and `const_mul` transports, the finite-place field-embedding transport `map_of_pow_eq` with
+  its power normalization, and the infinite-place transport `map` to a place above the given
+  one.
 * `TauCeti.FiniteDeficiencyWitness` and `TauCeti.InfiniteDeficiencyWitness`: the bundled
-  witnesses, with `natMulPeriod`, `smul`, `mapOfPowEq` and their `@[simp]` field equations.
+  witnesses, with `natMulPeriod`, `smul` and their `@[simp]` field equations, `mapOfPowEq` for
+  the finite witness and `map` for the infinite one.
 * `TauCeti.IsFiniteDeficient` and `TauCeti.IsInfiniteDeficient`: the existential forms.
 
 ## References
@@ -165,6 +170,20 @@ theorem InfinitePlaceCoefficientUnbounded.const_mul {K : Type*} [Field K]
         v c * ((C / v c) * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon)) := by
           field_simp
     _ < v c * v (a.coeff m) := mul_lt_mul_of_pos_left hCm hvc
+
+/-- An archimedean unbounded series transports along a field embedding to a place above the
+given one: the comparison is an equality of places rather than a power normalization, so the
+weight and the margin are unchanged. -/
+theorem InfinitePlaceCoefficientUnbounded.map {K L : Type*} [Field K] [Field L]
+    {v : InfinitePlace K} {w : InfinitePlace L} (phi : K →+* L) {k : ℤ} {epsilon : ℝ}
+    {a : PowerSeries K} (ha : InfinitePlaceCoefficientUnbounded v k epsilon a)
+    (hcomap : InfinitePlace.comap w phi = v) :
+    InfinitePlaceCoefficientUnbounded w k epsilon (a.map phi) := by
+  refine ⟨ha.1, fun C ↦ ?_⟩
+  obtain ⟨m, hm, hCm⟩ := ha.2 C
+  refine ⟨m, hm, ?_⟩
+  rw [PowerSeries.coeff_map, ← InfinitePlace.comap_apply w phi, hcomap]
+  exact hCm
 
 /-- A finite-place deficiency witness records an actual form, its native rational cuspidal
 expansion, a component, and the unbounded coefficient sequence. -/
@@ -378,6 +397,60 @@ theorem InfiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.c
 theorem InfiniteDeficiencyWitness.smul_epsilon : (w.smul c hc).epsilon = w.epsilon := (rfl)
 
 end InfiniteSmul
+
+/-- Transport an infinite deficiency witness along a field embedding to a place above the given
+one.  The weight, the period, the margin and the form are unchanged. -/
+def InfiniteDeficiencyWitness.map
+    {K L : Type*} [Field K] [Field L] {n : ℕ}
+    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
+    {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : InfinitePlace K} {w : InfinitePlace L}
+    (u : InfiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
+    (hcompat : iotaL.comp phi = iotaK) (hcomap : InfinitePlace.comap w phi = v) :
+    InfiniteDeficiencyWitness rho iotaL w where
+  weight := u.weight
+  form := u.form
+  isForm := u.isForm
+  period := u.period
+  coeff := fun j ↦ (u.coeff j).map phi
+  expansion := u.expansion.map phi hcompat
+  component := u.component
+  epsilon := u.epsilon
+  unbounded := InfinitePlaceCoefficientUnbounded.map phi u.unbounded hcomap
+
+section InfiniteMap
+
+variable {K L : Type*} [Field K] [Field L] {n : ℕ}
+  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
+  {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : InfinitePlace K} {w : InfinitePlace L}
+  (u : InfiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
+  (hcompat : iotaL.comp phi = iotaK) (hcomap : InfinitePlace.comap w phi = v)
+
+@[simp]
+theorem InfiniteDeficiencyWitness.map_weight :
+    (u.map (iotaL := iotaL) (w := w) phi hcompat hcomap).weight = u.weight := (rfl)
+
+@[simp]
+theorem InfiniteDeficiencyWitness.map_form :
+    (u.map (iotaL := iotaL) (w := w) phi hcompat hcomap).form = u.form := (rfl)
+
+@[simp]
+theorem InfiniteDeficiencyWitness.map_period :
+    (u.map (iotaL := iotaL) (w := w) phi hcompat hcomap).period = u.period := (rfl)
+
+@[simp]
+theorem InfiniteDeficiencyWitness.map_coeff :
+    (u.map (iotaL := iotaL) (w := w) phi hcompat hcomap).coeff =
+      fun j ↦ (u.coeff j).map phi := (rfl)
+
+@[simp]
+theorem InfiniteDeficiencyWitness.map_component :
+    (u.map (iotaL := iotaL) (w := w) phi hcompat hcomap).component = u.component := (rfl)
+
+@[simp]
+theorem InfiniteDeficiencyWitness.map_epsilon :
+    (u.map (iotaL := iotaL) (w := w) phi hcompat hcomap).epsilon = u.epsilon := (rfl)
+
+end InfiniteMap
 
 /-- Transport a finite deficiency witness to an extension field using an explicitly supplied
 power normalization comparison between the two finite places.  Its exponent is automatically

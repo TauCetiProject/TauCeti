@@ -19,7 +19,7 @@ semisimplicity of `rho T`, together with componentwise holomorphy, the full repr
 and strip-local exponential growth, with constants depending on the strip.  The growth bound is
 deliberately not uniform in `Re τ`: a component with a non-unitary `rho T` eigenvalue grows in
 the real direction at fixed imaginary part.  `vectorComponent F j` is the `j`-th coordinate
-function, with its zero, addition, scalar-multiplication and `Fin 1` rewrite lemmas.
+function, with its zero, addition, scalar-multiplication and constant rewrite lemmas.
 
 The vector-valued Sturm comparison in
 `TauCeti.NumberTheory.ModularForms.VectorValued.SturmBound` takes holomorphy, covariance for a
@@ -33,7 +33,7 @@ and scalar-multiplication closure.
 * `TauCeti.isVectorValuedForm_zero`, `TauCeti.IsVectorValuedForm.add` and
   `TauCeti.IsVectorValuedForm.smul`: the zero form and closure under addition and scalars.
 * `TauCeti.vectorComponent`: the `j`-th coordinate of a vector-valued function, with its
-  rewrite lemmas.
+  rewrite lemmas, including `TauCeti.vectorComponent_const` for a constant carrier.
 
 ## References
 
@@ -161,10 +161,9 @@ theorem vectorComponent_add {n : ℕ} (F G : ℍ → Fin n → ℂ) (j : Fin n) 
 theorem vectorComponent_smul {n : ℕ} (c : ℂ) (F : ℍ → Fin n → ℂ) (j : Fin n) :
     vectorComponent (fun tau i ↦ c • F tau i) j = c • vectorComponent F j := rfl
 
-/-- The single component of a one-dimensional carrier built from a scalar function is that
-scalar function. -/
-theorem vectorComponent_fin_one_const (f : ℍ → ℂ) (j : Fin 1) :
-    vectorComponent (fun tau (_ : Fin 1) ↦ f tau) j = f := rfl
+/-- Every component of a carrier built from a single scalar function is that scalar function. -/
+theorem vectorComponent_const {n : ℕ} (f : ℍ → ℂ) (j : Fin n) :
+    vectorComponent (fun tau (_ : Fin n) ↦ f tau) j = f := rfl
 
 end TauCeti
 

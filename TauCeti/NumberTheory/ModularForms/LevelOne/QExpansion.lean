@@ -53,6 +53,7 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
   series has rational coefficients.
+* `TauCeti.ModularForm.valueAtInfty_E₄`,
 * `TauCeti.ModularForm.E₄_qExpansion_coeff_of_ne_zero`,
   `TauCeti.ModularForm.exists_E₄_qExpansion_coeff_eq_intCast`: the coefficients of `E₄` are
   `240 σ₃(m)`, so they are integers.
@@ -140,6 +141,13 @@ theorem E₆_apply_eq_divisorSumAt (z : ℍ) :
 theorem E₄_qExpansion_coeff_two : (qExpansion 1 E₄).coeff 2 = 2160 := by
   norm_num [E_qExpansion_coeff _ ⟨2, rfl⟩, bernoulli_four, ArithmeticFunction.sigma_apply,
     Nat.prime_two.divisors]
+
+/-- The value of `E₄` at `i∞` is one. -/
+theorem valueAtInfty_E₄ : valueAtInfty (E₄ : ℍ → ℂ) = 1 := by
+  rw [← qExpansion_coeff_zero one_pos
+    (ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL)
+    (SlashInvariantFormClass.periodic_comp_ofComplex E₄ one_mem_strictPeriods_SL)]
+  simpa using E_qExpansion_coeff_zero (by norm_num) ⟨2, rfl⟩
 
 /-- The constant coefficient of `E₄³` is `1`. -/
 theorem E₄_cube_qExpansion_coeff_zero : (qExpansion 1 E₄ ^ 3).coeff 0 = 1 := by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Data.Nat.GCD
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Basic
 
 /-!
@@ -47,7 +46,7 @@ boundaries used by the concrete examples.
 
 public noncomputable section
 
-open Complex Filter Function Matrix ModularGroup NumberField Set Topology UpperHalfPlane
+open Complex Filter Function Matrix ModularGroup Set Topology UpperHalfPlane
 open scoped MatrixGroups ModularForm Manifold
 
 namespace TauCeti
