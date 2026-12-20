@@ -44,14 +44,19 @@ constants, commutes with substituting for and relabelling the bound-variable slo
   `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`:
   lifting a bound-variable substitution past a binder.
 * `FirstOrder.Language.Term.liftAt_self`, `FirstOrder.Language.Term.liftAt_one_self`,
+  `FirstOrder.Language.Term.exists_liftAt_self_var_inr_iff`,
+  `FirstOrder.Language.Term.exists_liftAt_func_iff`,
   `FirstOrder.Language.Term.subst_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt_one_self_liftSubst`:
-  expressing `Term.liftAt` at the boundary as relabelling and commuting it with substitution.
+  expressing `Term.liftAt` at the boundary as relabelling, characterizing its image on variables
+  and function applications, and commuting it with substitution.
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
 * `FirstOrder.Language.Term.exists_relabel_eq_iff`: the relabellings along `g` are the terms whose
-  variables lie in the range of `g`.
+  variables lie in the range of `g`; `FirstOrder.Language.Term.exists_relabel_var_iff` and
+  `FirstOrder.Language.Term.exists_relabel_func_iff` give the `[DecidableEq]`-free variable and
+  function-application characterizations.
 * `FirstOrder.Language.Term.exists_forall_relabel_eq`: every finite tuple of terms over a linear
   order is presented along an increasing tuple; `exists_forall_relabel_eq_orderEmbOfFin` presents
   it along the increasing enumeration of its variables.
@@ -292,6 +297,35 @@ theorem exists_relabel_eq_iff [DecidableEq β] {g : α → β} {t : L.Term β} :
         exact ⟨i, hb⟩
       exact ⟨func f s, by simp [hs]⟩
 
+/-- A variable `var b` is a relabelling along `g` exactly when `b` lies in the range of `g`. -/
+theorem exists_relabel_var_iff {g : α → β} {b : β} :
+    (∃ s : L.Term α, s.relabel g = var b) ↔ b ∈ Set.range g := by
+  constructor
+  · rintro ⟨s, hs⟩
+    cases s with
+    | var a => exact ⟨a, var.inj hs⟩
+    | func _ _ => cases hs
+  · rintro ⟨a, rfl⟩
+    exact ⟨var a, rfl⟩
+
+/-- A function application `func f ts` is a relabelling along `g` exactly when each argument
+`ts i` is a relabelling along `g`. -/
+theorem exists_relabel_func_iff {g : α → β} {l : ℕ} (f : L.Functions l)
+    (ts : Fin l → L.Term β) :
+    (∃ s : L.Term α, s.relabel g = func f ts) ↔
+      ∀ i : Fin l, ∃ s : L.Term α, s.relabel g = ts i := by
+  constructor
+  · rintro ⟨s, hs⟩ i
+    cases s with
+    | var _ => cases hs
+    | func f' fs =>
+      simp only [relabel] at hs
+      cases hs
+      exact ⟨fs i, rfl⟩
+  · intro h
+    choose fs hfs using h
+    exact ⟨func f fs, by simp [hfs]⟩
+
 section Presentation
 
 variable {J : Type*} [LinearOrder J] {n : ℕ}
@@ -382,6 +416,27 @@ theorem liftAt_one_self {n : ℕ} (t : L.Term (α ⊕ Fin n)) :
   have h : (Fin.castAdd 1 : Fin n → Fin (n + 1)) = Fin.castSucc :=
     funext fun i => Fin.ext (by simp)
   rw [liftAt_self, h]
+
+/-- A bound variable `var (Sum.inr i)` is in the image of `Term.liftAt k n` exactly when
+`i.val < n`. -/
+theorem exists_liftAt_self_var_inr_iff {n k : ℕ} (i : Fin (n + k)) :
+    (∃ t : L.Term (α ⊕ Fin n), t.liftAt k n = var (Sum.inr i)) ↔ i.val < n := by
+  simp only [liftAt_self, exists_relabel_var_iff]
+  constructor
+  · rintro ⟨a | j, h⟩
+    · cases h
+    · have hji : j.castAdd k = i := by simpa using h
+      exact hji ▸ j.isLt
+  · intro hlt
+    exact ⟨Sum.inr ⟨i.val, hlt⟩, by simp⟩
+
+/-- A function application `func f ts` is in the image of `Term.liftAt n' m` exactly when each
+argument `ts i` is. -/
+theorem exists_liftAt_func_iff {n n' m l : ℕ} (f : L.Functions l)
+    (ts : Fin l → L.Term (α ⊕ Fin (n + n'))) :
+    (∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = func f ts) ↔
+      ∀ i : Fin l, ∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = ts i := by
+  simpa only [liftAt] using exists_relabel_func_iff f ts
 
 /-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
 with `Term.liftAt`. -/

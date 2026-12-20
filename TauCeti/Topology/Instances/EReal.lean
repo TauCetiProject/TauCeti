@@ -43,6 +43,10 @@ semicontinuity lemmas for `EReal`-valued families:
   lower semicontinuous extended-real function preserves lower semicontinuity on a set.
 * `LowerSemicontinuousOn.exists_forall_coe_le`: an extended-real function lower semicontinuous on
   a compact set and never `⊥` there has a real lower bound there.
+* `UpperSemicontinuousOn.ereal_sub_coe`: subtracting a continuous real function from an upper
+  semicontinuous extended-real function keeps it upper semicontinuous.
+* `UpperSemicontinuousOn.ereal_neg`: the negative of an upper semicontinuous extended-real function
+  is lower semicontinuous.
 -/
 
 public section
@@ -259,3 +263,18 @@ theorem LowerSemicontinuousOn.exists_forall_coe_le {X : Type*} [TopologicalSpace
   obtain ⟨a, ha, hmin⟩ := hf.exists_isMinOn hne hK
   obtain ⟨c, -, hc⟩ := EReal.exists_between_coe_real (bot_lt_iff_ne_bot.2 (hbot a ha))
   exact ⟨c, fun x hx ↦ hc.le.trans (hmin hx)⟩
+
+/-- Subtracting a continuous real function from an upper semicontinuous extended-real function
+keeps it upper semicontinuous on a set. -/
+theorem UpperSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {g : X → ℝ} {s : Set X} (hf : UpperSemicontinuousOn f s) (hg : ContinuousOn g s) :
+    UpperSemicontinuousOn (fun x ↦ f x - g x) s := by
+  simp_rw [sub_eq_add_neg]
+  exact hf.add' (continuous_neg.comp_continuousOn
+    (continuous_coe_real_ereal.comp_continuousOn hg)).upperSemicontinuousOn
+    fun _ _ ↦ EReal.continuousAt_add (.inr (by simp)) (.inr (by simp))
+
+/-- The negative of an upper semicontinuous extended-real function is lower semicontinuous. -/
+theorem UpperSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {s : Set X} (hf : UpperSemicontinuousOn f s) : LowerSemicontinuousOn (-f) s :=
+  continuous_neg.comp_upperSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h

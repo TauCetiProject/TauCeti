@@ -97,6 +97,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
 * `Finsupp.exists_linearCombination_mapRange_algebraMap_eq`: an element of the `R`-span of `v`
   is `∑ᵢ algebraMap R A θᵢ • vᵢ` for some finitely supported `θ`.
+* `Finsupp.linearCombination_add` and `Finsupp.linearCombination_sub`: a linear combination is
+  additive in the family of vectors.
 -/
 
 public section
@@ -539,3 +541,16 @@ theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type
     ∃ θ : α →₀ R, linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = x := by
   obtain ⟨θ, rfl⟩ := mem_span_range_iff_exists_finsupp.mp hx
   exact ⟨θ, by rw [linearCombination_mapRange_algebraMap, linearCombination_apply]⟩
+
+/-- A linear combination is additive in the family of vectors. -/
+theorem Finsupp.linearCombination_add {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (v w : ι → M) :
+    linearCombination R (v + w) = linearCombination R v + linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_add (bilinearCombination R ℕ) v w
+
+/-- A linear combination of a difference of families is the difference of the linear
+combinations. -/
+theorem Finsupp.linearCombination_sub {ι R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (v w : ι → M) :
+    linearCombination R (v - w) = linearCombination R v - linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_sub (bilinearCombination R ℤ) v w

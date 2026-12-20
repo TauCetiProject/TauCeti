@@ -46,7 +46,10 @@ punctured disc `0 < |w| < r⁻¹ / 2` outside the closed sup-norm disc of radius
 (`TauCeti.Complex.realChart_inv_notMem_closedBall`), so it carries the
 neighbourhoods of infinity to the punctured neighbourhoods of `0` and back
 (`TauCeti.Complex.tendsto_realChart_inv_cocompact`,
-`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`); away from `0` it is smooth
+`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`). So a map of the plane which, read in the
+chart `w ↦ w⁻¹` at `∞` and given a value `y` at `0`, is continuous at `0` tends to `y` at infinity
+(`TauCeti.Complex.tendsto_cocompact_of_continuousAt_update_realChart_inv`). Away from `0` the
+inversion is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -270,6 +273,19 @@ theorem tendsto_realChart_inv_nhdsNE_zero :
     rw [Metric.cobounded_eq_cocompact]
     exact Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact
   exact h₂.comp (Filter.tendsto_inv₀_nhdsNE_zero.comp h₁)
+
+/-- **A map continuous at `∞` tends to its value there.** If the map `u` of the plane, read in the
+chart `w ↦ w⁻¹` at `∞` and given the value `y` at `0`, is continuous at `0`, then `u` tends to `y`
+along the cocompact filter. -/
+theorem tendsto_cocompact_of_continuousAt_update_realChart_inv {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} {y : X}
+    (hu : ContinuousAt (Function.update (fun w ↦ u (realChart (·⁻¹) w)) 0 y) 0) :
+    Filter.Tendsto u (Filter.cocompact (ℝ × ℝ)) (nhds y) := by
+  have h := (hu.tendsto.mono_left nhdsWithin_le_nhds).comp tendsto_realChart_inv_cocompact
+  rw [Function.update_self] at h
+  refine h.congr' ?_
+  filter_upwards [tendsto_realChart_inv_cocompact self_mem_nhdsWithin] with z hz
+  rw [Function.comp_apply, Function.update_of_ne hz, realChart_inv_involutive z]
 
 /-- The inversion inverts the Euclidean norm. -/
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :

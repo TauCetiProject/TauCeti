@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+
+/-!
+# Moment multipliers for random sums
+
+Fix a measure `ν` on `𝕜 = ℝ` or `ℂ`, and give `ι → 𝕜` the product measure
+`Measure.pi (fun _ ↦ ν)`. For a finite family `x` in a normed space, the `p`-th moment norm of the
+random sum `∑ i, z i • x i` is its extended `Lᵖ` seminorm on this product measure. When `ν` is a
+probability measure, the coordinates `z i` are independent random coefficients with law `ν`.
+
+`TauCeti.MomentBound ν E q p K` says that, for every finite family in `E`, the `q`-th moment norm
+of this sum is at most `K` times its `p`-th moment norm. The definition quantifies over families
+indexed by `Fin n`; for σ-finite `ν`, `TauCeti.MomentBound.eLpNorm_sum_smul_le` applies it to any
+finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBound.mono`).
+
+A nonzero normed space contains an isometric copy of the scalar field, so its admissible
+multipliers are admissible for scalar-valued sums, in which the fixed vectors are replaced by
+scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
+spaces the converse holds as well, see
+`TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Notes to §6.2, pp. 48–49.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+
+variable (ν : Measure 𝕜)
+
+/-- `MomentBound ν E q p K`: for every finite family `x` in `E`, the `q`-th moment norm of the
+random sum `∑ i, z i • x i` under the product measure `Measure.pi (fun _ ↦ ν)` is at most `K`
+times its `p`-th moment norm. For a probability measure `ν`, the coefficients `z i` are
+independent with law `ν`. The moment norms are extended `Lᵖ` seminorms on the product measure,
+including the quasi-norms for exponents below one. -/
+def MomentBound (E : Type*) [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (q p : ℝ≥0∞)
+    (K : ℝ≥0) : Prop :=
+  ∀ (n : ℕ) (x : Fin n → E),
+    eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
+      K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν)
+
+variable {ν}
+
+/-- Unfold `MomentBound` into its defining comparison over families indexed by `Fin n`. -/
+theorem momentBound_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} :
+    MomentBound ν E q p K ↔ ∀ (n : ℕ) (x : Fin n → E),
+      eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
+        K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
+  Iff.rfl
+
+/-- A multiplier larger than an admissible one is admissible. -/
+theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {q p : ℝ≥0∞} {K L : ℝ≥0} (h : MomentBound ν E q p K) (hKL : K ≤ L) :
+    MomentBound ν E q p L :=
+  fun n x ↦ (h n x).trans (by gcongr)
+
+variable [BorelSpace 𝕜]
+
+/-- A moment multiplier applies to families indexed by any finite type. -/
+theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*}
+    [Fintype ι] (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
+      K * eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) := by
+  -- Reindex the coefficients along `ι ≃ Fin (card ι)`; the product measure is preserved.
+  let e := Fintype.equivFin ι
+  let T : (ι → 𝕜) ≃ᵐ (Fin (Fintype.card ι) → 𝕜) :=
+    MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl 𝕜)
+  have hT : MeasurePreserving T (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
+    measurePreserving_arrowCongr' _ _ e (MeasurableEquiv.refl 𝕜) fun _ ↦ MeasurePreserving.id ν
+  -- `T` moves the coordinates along `e`.
+  have hT_apply (z : ι → 𝕜) (j : Fin (Fintype.card ι)) : T z j = z (e.symm j) := by
+    simp [T, MeasurableEquiv.arrowCongr', Equiv.arrowCongr']
+  have heq (r : ℝ≥0∞) : eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
+      eLpNorm (fun w : Fin (Fintype.card ι) → 𝕜 ↦ ∑ j, w j • x (e.symm j)) r
+        (Measure.pi fun _ ↦ ν) := by
+    rw [← eLpNorm_comp_measurePreserving (by fun_prop : Continuous _).aestronglyMeasurable hT]
+    congr 1
+    ext z
+    simp only [Function.comp_apply, hT_apply]
+    exact (e.symm.sum_comp fun i ↦ z i • x i).symm
+  rw [heq, heq]
+  exact h _ _
+
+/-- A moment multiplier admissible on a nonzero normed space is admissible for scalar-valued
+sums: replacing the fixed vectors by scalars, with the same coefficient measure `ν`, amounts to
+testing it on multiples of one unit vector. -/
+theorem MomentBound.scalar {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) : MomentBound ν 𝕜 q p K := by
+  intro n c
+  obtain ⟨⟨u, hu⟩⟩ := NormedSpace.sphere_nonempty_rclike 𝕜 (E := E) zero_le_one
+  rw [mem_sphere_zero_iff_norm] at hu
+  have heq (r : ℝ≥0∞) : eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • c i) r (Measure.pi fun _ ↦ ν) =
+      eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • (c i • u)) r (Measure.pi fun _ ↦ ν) :=
+    eLpNorm_congr_norm_ae (by fun_prop : Continuous _).aestronglyMeasurable
+      (by fun_prop : Continuous _).aestronglyMeasurable (ae_of_all _ fun z ↦ by
+        simp_rw [smul_smul, ← Finset.sum_smul, norm_smul, hu, mul_one, smul_eq_mul])
+  rw [heq, heq]
+  exact h n fun i ↦ c i • u
+
+end TauCeti

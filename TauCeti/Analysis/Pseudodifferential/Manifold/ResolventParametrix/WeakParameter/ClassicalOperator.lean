@@ -40,7 +40,7 @@ Balakrishnan integral of these is the chart quantization `∑ᵢ θᵢ Op(cᵢ) 
 `cᵢ` of order `-d σ`, independent of `N`, modulo symbols of order `-N - d σ`
 (`TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`). The
 integrand is integrable in `L²(M, μ)`
-(`TauCeti.IsClassicalElliptic.integrableOn_rpow_neg_smul_of_sub_smul_eq_add`), so the inclusion
+(`TauCeti.integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix`), so the inclusion
 `L²(M, μ) ⊆ H^{-1}(M)` passes through the integral, and since it is injective,
 
 `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`
@@ -174,46 +174,6 @@ private theorem eq_chartSobolevToLp_comp_sub_of_chartSobolevInclusion_comp_eq {x
     chartSobolevInclusion_chartSobolevInclusion_apply]
   abel
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [IsFiniteMeasure μ] [Fintype ι] in
-include hRneg in
-/-- For `t > 0` the reciprocal of the spectral parameter `-t` lies in every parameter set. -/
-private theorem inv_neg_ofReal_mem {t : ℝ} (ht : 0 < t) (i : ι) : (-(t : ℂ))⁻¹ ∈ R i := by
-  rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
-  exact hRneg i _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
-
-include hφψ hψψ₁ hψ₁θ ha hRneg in
-/-- With the chart expansions truncated to `K ≥ 1` terms, the integrand `t ^ (-σ) G_{-t}` of
-Balakrishnan's integral of the resolvent parametrices of the expansions, read in `L²(M, μ)`, is
-integrable on `(0, ∞)` in operator norm. -/
-private theorem integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix
-    (hd : 0 ≤ d) (hPe : IsClassicalElliptic d P)
-    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hd))
-    (h : (chartSobolevRealization hμ he φ hφ P hd).HasCompactResolvent)
-    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hd).domain,
-      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hd u) (u : Lp ℂ 2 μ)))
-    (hker : (chartSobolevRealization hμ he φ hφ P hd).ker = ⊥) {σ : ℝ} (hσ : 0 < σ)
-    (hσ1 : σ < 1) {K : ℕ} (hK : K ≠ 0) {q : ι → Symbol n ℂ ℂ (d - ((min K K : ℕ) : ℝ))}
-    (hq : ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ, (p i).coefficient (y, ξ) +
-      ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) + (q i).coefficient (y, ξ) =
-        (a i).coefficient (y, ξ)) :
-    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) •
-      (chartSobolevToLp μ he φ hμ hφ (hd.trans le_rfl) ∘L
-        chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b K (-t) ∘L
-          ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
-  obtain ⟨V, C, hV⟩ :=
-    exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
-      ψ₁ θ (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφ hφψ hψψ₁
-      hψ₁θ ha hp b hK hK hq hd
-  exact hPe.integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker hσ hσ1 le_rfl
-    (by linarith : d - 1 ≤ d) (Nat.cast_pos.2 (Nat.pos_of_ne_zero (by rwa [min_self])))
-    (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
-    (fun t ht ↦ ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht.ne'),
-      inv_neg_ofReal_mem hRneg ht⟩)
-    (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
-    (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
-      b K hφ (by linarith : d - 1 < d))
-
 open WeakParameterSymbol in
 include hRneg in
 /-- **The integrand read in `H^{-1}(M)`.** Read in `H^{-1}(M)` through the inclusion
@@ -238,13 +198,12 @@ private theorem chartSobolevInclusion_comp_rpow_smul_chartSobolevExpansionResolv
               ((ψ₁ i).contDiff.smul contDiff_const))).comp
                 (expansionRightNormalizedResolventParametrix (p i) (hp i) (b i) K)).eval
                   (-(t : ℂ)⁻¹)))
-          (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ₁ i).hasCompactSupport.isCompact
-            (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-              (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by norm_num)) 0 ∘L
+          (fun i ↦ (hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp (ψ₁ i).contDiff
+            (ψ₁ i).hasCompactSupport _ _).inclusion (by norm_num)) 0 ∘L
         ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm :
           Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0)) := by
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b K
-    hφ zero_le_one (by linarith) (inv_neg_ofReal_mem hRneg ht)
+    hφ zero_le_one (by linarith) (neg_ofReal_ne_zero_and_forall_inv_mem hRneg ht).2
   rw [inv_neg] at hG
   have hι := chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_comp_chartSobolevToLp he
     φ hμ hφ (by norm_num : (0 : ℝ) - 1 ≤ 0) (hd.trans le_rfl)
@@ -333,8 +292,9 @@ theorem exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub (hd : 0 �
       ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm :
         Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0))
     (ContinuousLinearMap.id ℂ (Lp ℂ 2 μ))
-    (integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix hμ he hφ hφψ hψψ₁ hψ₁θ ha
-      hRneg hp hd hPe hA h hpos hker hσ' hσ1' hK0 (q := q') hq')
+    (integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix he hμ hφ hd
+      (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφψ hψψ₁ hψ₁θ ha
+      hRneg hp b hK0 hK0 (q := q') hq' hA h hpos hker hσ' hσ1')
   rw [setIntegral_congr_fun measurableSet_Ioi fun t ht ↦
     chartSobolevInclusion_comp_rpow_smul_chartSobolevExpansionResolventParametrix hμ he hφ hRneg hp
       hd K σ ht] at hI
