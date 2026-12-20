@@ -106,60 +106,75 @@ private lemma lastEdgeSimplex_zero_iff (a : Δ[1] ⟶ X.toSSet) :
   rw [SSet.stdSimplex.edge_zero_one_eq_yonedaEquiv_id,
     ← SSet.yonedaEquiv_comp, Category.id_comp]
 
+/-- Lifting against the last horn in dimension one supplies marked lifts with prescribed target. -/
+theorem exists_marked_lift_of_hasLiftingProperty_lastEdgeHornι_zero
+    (hp : HasLiftingProperty (lastEdgeHornι 0) p) :
+    ∀ ⦃y : X.toSSet _⦋0⦌⦄ ⦃s : Y.toSSet _⦋0⦌⦄ (e : SSet.Edge s (p.hom.app _ y)),
+        e.edge ∈ Y.marked → ∃ (x : X.toSSet _⦋0⦌) (f : SSet.Edge x y),
+          f.edge ∈ X.marked ∧ (f.map p.hom).edge = e.edge := by
+  intro y s e he
+  let a : lastEdgeHorn 0 ⟶ X := ofEdgesHom (SSet.const y) (fun z _ ↦ mem_marked_const _ z)
+  let b : lastEdgeSimplex 0 ⟶ Y := ofEdgesHom (SSet.yonedaEquiv.symm e.edge)
+    ((lastEdgeSimplex_zero_iff _).2 (by simpa))
+  have sq : CommSq a (lastEdgeHornι 0) p b := by
+    refine ⟨hom_ext ?_⟩
+    simp only [hom_comp, a, b, lastEdgeHornι_hom, ofEdgesHom_hom]
+    -- The marked horn uses `Fin.last 1`. Express its index as `1`
+    -- to use the formula for the one-dimensional horn inclusion.
+    change SSet.const y ≫ p.hom = Λ[1, 1].ι ≫ SSet.yonedaEquiv.symm e.edge
+    rw [SSet.horn_one_ι_eq_const, SSet.const_comp, SSet.const_comp,
+      SSet.Edge.yonedaEquiv_symm_edge_app_one]
+  have h₀ : Λ[1, 1].ι ≫ sq.lift.hom = SSet.const y := by
+    simpa only [a, hom_comp, lastEdgeHornι_hom, ofEdgesHom_hom] using!
+      congrArg Hom.hom sq.fac_left
+  have h₁ : sq.lift.hom ≫ p.hom = SSet.yonedaEquiv.symm e.edge := by
+    simpa only [b, hom_comp, ofEdgesHom_hom] using congrArg Hom.hom sq.fac_right
+  refine ⟨_, .mk (SSet.yonedaEquiv sq.lift.hom) rfl ?_, ?_, ?_⟩
+  · rw [← SSet.stdSimplex.yonedaEquiv_δ_comp, ← SSet.horn.ι_ι_assoc (n := 0) 1 0 (by decide),
+      h₀, SSet.comp_const, SSet.yonedaEquiv_const]
+  · exact (lastEdgeSimplex_zero_iff _).1 fun _ hz ↦ map_mem_marked sq.lift (Or.inr hz)
+  · rw [SSet.Edge.map_edge]
+    exact (SSet.yonedaEquiv_comp _ _).symm.trans
+        ((congrArg SSet.yonedaEquiv h₁).trans (Equiv.apply_symm_apply _ _))
+
+private lemma hasLiftingProperty_lastEdgeHornι_zero_of_exists_marked_lift
+    (H : ∀ ⦃y : X.toSSet _⦋0⦌⦄ ⦃s : Y.toSSet _⦋0⦌⦄ (e : SSet.Edge s (p.hom.app _ y)),
+        e.edge ∈ Y.marked → ∃ (x : X.toSSet _⦋0⦌) (f : SSet.Edge x y),
+          f.edge ∈ X.marked ∧ (f.map p.hom).edge = e.edge) :
+    HasLiftingProperty (lastEdgeHornι 0) p := by
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  let y := SSet.yonedaEquiv (SSet.horn.ι 1 0 (by decide) ≫ a.hom)
+  have hw : a.hom ≫ p.hom = Λ[1, 1].ι ≫ b.hom := by simpa using! congrArg Hom.hom sq.w
+  have hy : Y.toSSet.δ 0 (SSet.yonedaEquiv b.hom) = p.hom.app _ y := by
+    rw [← SSet.stdSimplex.yonedaEquiv_δ_comp, ← SSet.horn.ι_ι_assoc (n := 0) 1 0 (by decide),
+      ← hw, ← Category.assoc, SSet.yonedaEquiv_comp]
+  obtain ⟨x, f, hf, he⟩ := H (.mk _ rfl hy)
+    ((lastEdgeSimplex_zero_iff _).1 fun _ hz ↦ map_mem_marked b (Or.inr hz))
+  let l : lastEdgeSimplex 0 ⟶ X := ofEdgesHom (SSet.yonedaEquiv.symm f.edge)
+    ((lastEdgeSimplex_zero_iff _).2 (by simpa))
+  refine ⟨⟨{ l := l, fac_left := hom_ext ?_, fac_right := hom_ext ?_ }⟩⟩
+  · simp only [hom_comp, lastEdgeHornι_hom, l, ofEdgesHom_hom]
+    have := SSet.horn.isIso_ι_one (1 : Fin 2) 0 (by decide)
+    -- Use the same numeric horn index as the isomorphism of its unique face.
+    change Λ[1, 1].ι ≫ SSet.yonedaEquiv.symm f.edge = a.hom
+    rw [← cancel_epi (SSet.horn.ι 1 0 (by decide)), SSet.horn.ι_ι_assoc,
+      SSet.stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]
+    exact SSet.yonedaEquiv.symm_apply_apply _
+  · have hmap : p.hom.app _ f.edge = SSet.yonedaEquiv b.hom := by
+      rw [← SSet.Edge.map_edge]
+      exact he
+    simp only [hom_comp, l, ofEdgesHom_hom, SSet.yonedaEquiv_symm_comp, hmap,
+      Equiv.symm_apply_apply]
+
 /-- Lifting against the one-dimensional last-edge horn means every marked edge of the
 base has a marked lift with prescribed target. -/
 theorem hasLiftingProperty_lastEdgeHornι_zero_iff (p : X ⟶ Y) :
     HasLiftingProperty (lastEdgeHornι 0) p ↔
       ∀ ⦃y : X.toSSet _⦋0⦌⦄ ⦃s : Y.toSSet _⦋0⦌⦄ (e : SSet.Edge s (p.hom.app _ y)),
         e.edge ∈ Y.marked → ∃ (x : X.toSSet _⦋0⦌) (f : SSet.Edge x y),
-          f.edge ∈ X.marked ∧ (f.map p.hom).edge = e.edge := by
-  constructor
-  · intro hp y s e he
-    let a : lastEdgeHorn 0 ⟶ X := ofEdgesHom (SSet.const y) (fun z _ ↦ mem_marked_const _ z)
-    let b : lastEdgeSimplex 0 ⟶ Y := ofEdgesHom (SSet.yonedaEquiv.symm e.edge)
-      ((lastEdgeSimplex_zero_iff _).2 (by simpa))
-    have sq : CommSq a (lastEdgeHornι 0) p b := by
-      refine ⟨hom_ext ?_⟩
-      simp only [hom_comp, a, b, lastEdgeHornι_hom, ofEdgesHom_hom]
-      -- The marked horn uses `Fin.last 1`. Express its index as `1`
-      -- to use the formula for the one-dimensional horn inclusion.
-      change SSet.const y ≫ p.hom = Λ[1, 1].ι ≫ SSet.yonedaEquiv.symm e.edge
-      rw [SSet.horn_one_ι_eq_const, SSet.const_comp, SSet.const_comp,
-        SSet.Edge.yonedaEquiv_symm_edge_app_one]
-    have h₀ : Λ[1, 1].ι ≫ sq.lift.hom = SSet.const y := by
-      simpa only [a, hom_comp, lastEdgeHornι_hom, ofEdgesHom_hom] using!
-        congrArg Hom.hom sq.fac_left
-    have h₁ : sq.lift.hom ≫ p.hom = SSet.yonedaEquiv.symm e.edge := by
-      simpa only [b, hom_comp, ofEdgesHom_hom] using congrArg Hom.hom sq.fac_right
-    refine ⟨_, .mk (SSet.yonedaEquiv sq.lift.hom) rfl ?_, ?_, ?_⟩
-    · rw [← SSet.stdSimplex.yonedaEquiv_δ_comp, ← SSet.horn.ι_ι_assoc (n := 0) 1 0 (by decide),
-        h₀, SSet.comp_const, SSet.yonedaEquiv_const]
-    · exact (lastEdgeSimplex_zero_iff _).1 fun _ hz ↦ map_mem_marked sq.lift (Or.inr hz)
-    · exact (SSet.yonedaEquiv_comp _ _).symm.trans
-        ((congrArg SSet.yonedaEquiv h₁).trans (Equiv.apply_symm_apply _ _))
-  · intro H
-    refine ⟨fun {a b} sq ↦ ?_⟩
-    let y := SSet.yonedaEquiv (SSet.horn.ι 1 0 (by decide) ≫ a.hom)
-    have hw : a.hom ≫ p.hom = Λ[1, 1].ι ≫ b.hom := by simpa using! congrArg Hom.hom sq.w
-    have hy : Y.toSSet.δ 0 (SSet.yonedaEquiv b.hom) = p.hom.app _ y := by
-      rw [← SSet.stdSimplex.yonedaEquiv_δ_comp, ← SSet.horn.ι_ι_assoc (n := 0) 1 0 (by decide),
-        ← hw, ← Category.assoc, SSet.yonedaEquiv_comp]
-    obtain ⟨x, f, hf, he⟩ := H (.mk _ rfl hy)
-      ((lastEdgeSimplex_zero_iff _).1 fun _ hz ↦ map_mem_marked b (Or.inr hz))
-    let l : lastEdgeSimplex 0 ⟶ X := ofEdgesHom (SSet.yonedaEquiv.symm f.edge)
-      ((lastEdgeSimplex_zero_iff _).2 (by simpa))
-    refine ⟨⟨{ l := l, fac_left := hom_ext ?_, fac_right := hom_ext ?_ }⟩⟩
-    · simp only [hom_comp, lastEdgeHornι_hom, l, ofEdgesHom_hom]
-      have := SSet.horn.isIso_ι_one (1 : Fin 2) 0 (by decide)
-      -- Use the same numeric horn index as the isomorphism of its unique face.
-      change Λ[1, 1].ι ≫ SSet.yonedaEquiv.symm f.edge = a.hom
-      rw [← cancel_epi (SSet.horn.ι 1 0 (by decide)), SSet.horn.ι_ι_assoc,
-        SSet.stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]
-      exact SSet.yonedaEquiv.symm_apply_apply _
-    · have hmap : p.hom.app _ f.edge = SSet.yonedaEquiv b.hom := by
-        exact he
-      simp only [hom_comp, l, ofEdgesHom_hom, SSet.yonedaEquiv_symm_comp, hmap,
-        Equiv.symm_apply_apply]
+          f.edge ∈ X.marked ∧ (f.map p.hom).edge = e.edge :=
+  ⟨exists_marked_lift_of_hasLiftingProperty_lastEdgeHornι_zero,
+    hasLiftingProperty_lastEdgeHornι_zero_of_exists_marked_lift⟩
 
 /-- The underlying map of a marked fibration over a sharply marked simplicial set is a
 Cartesian fibration, even if the base is not a quasicategory. -/
@@ -168,8 +183,9 @@ theorem cartesianFibration_hom_of_rlp_markedAnodyneExtensions {S : SSet.{u}}
     SSet.CartesianFibration p.hom where
   toInnerFibration := innerFibration_hom_of_rlp_markedAnodyneExtensions hp
   exists_isCartesian_lift {y s} e := by
-    obtain ⟨x, f, hf, he⟩ := (hasLiftingProperty_lastEdgeHornι_zero_iff p).1
-      (hp _ (markedAnodyneGenerators_le _ (.lastEdgeHorn 0))) e (mem_sharp_marked _)
+    obtain ⟨x, f, hf, he⟩ :=
+      exists_marked_lift_of_hasLiftingProperty_lastEdgeHornι_zero
+        (hp _ (markedAnodyneGenerators_le _ (.lastEdgeHorn 0))) e (mem_sharp_marked _)
     exact ⟨x, f, isCartesian_of_mem_marked hp f hf, he⟩
 
 open SSet
@@ -205,8 +221,9 @@ theorem mem_marked_iff_isCartesian_and_map (hp : markedAnodyneExtensions.rlp p)
     e.edge ∈ X.marked ↔ e.IsCartesian p.hom ∧ p.hom.app _ e.edge ∈ Y.marked := by
   refine ⟨fun h ↦ ⟨isCartesian_of_mem_marked hp e h, map_mem_marked p h⟩, ?_⟩
   rintro ⟨he, hm⟩
-  obtain ⟨x', f, hf, heq⟩ := (hasLiftingProperty_lastEdgeHornι_zero_iff p).1
-    (hp _ (markedAnodyneGenerators_le _ (.lastEdgeHorn 0))) (e.map p.hom) hm
+  obtain ⟨x', f, hf, heq⟩ :=
+    exists_marked_lift_of_hasLiftingProperty_lastEdgeHornι_zero
+      (hp _ (markedAnodyneGenerators_le _ (.lastEdgeHorn 0))) (e.map p.hom) hm
   let q := opFunctor.map p.hom
   have heq' : q.app _ (Edge.opEquiv e).edge = q.app _ (Edge.opEquiv f).edge := by
     rw [Edge.opEquiv_edge, Edge.opEquiv_edge]
