@@ -52,7 +52,10 @@ The Umkehr map inherits the properties of the cochain pullback:
   coefficient ring has `1` as its only unit, as `ZMod 2` does; the continuation chain system
   represents fundamental classes of the continuation spaces; and the DG Morse complex with
   coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells
-  representing classes fundamental at the minima.
+  representing classes fundamental at the minima;
+* under the same hypotheses, along a composite `ψ ∘ φ` it is `φ_! ∘ ψ_!` in DG Morse homology,
+  read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`).
 
 The Morse function on each side is the negative of the one whose cochains are pulled back, and its
 chain system is the backward reading of a chain system of that function, because this is the form
