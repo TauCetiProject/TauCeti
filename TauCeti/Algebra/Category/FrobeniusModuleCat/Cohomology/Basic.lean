@@ -266,10 +266,9 @@ noncomputable section
 /-- A horizontal map intertwines the difference operators over the fixed ring. -/
 theorem restrictScalarsHom_comp_frobeniusSubOne {M N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     (restrictScalarsHom f).hom ∘ₗ M.frobeniusSubOne =
-      N.frobeniusSubOne ∘ₗ (restrictScalarsHom f).hom := by
-  rw [frobeniusSubOne_def, frobeniusSubOne_def, LinearMap.comp_sub, LinearMap.sub_comp,
-    restrictScalarsHom_comp_fixedRingFrobenius f]
-  rfl
+      N.frobeniusSubOne ∘ₗ (restrictScalarsHom f).hom :=
+  LinearMap.ext fun x ↦
+    (Module.End.sub_one_apply_of_comp_eq_comp (restrictScalarsHom_comp_fixedRingFrobenius f) x).symm
 
 /-- A horizontal isomorphism induces a linear equivalence between the kernels of
 `frobeniusSubOne`. -/

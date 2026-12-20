@@ -71,13 +71,12 @@ def frobeniusSubOneIntertwiner :
     Representation.IntertwiningMap
       (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K)))
       (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))) where
-  toLinearMap :=
-    { toFun := M.frobeniusSubOne
-      map_add' := map_add _
-      map_smul' := fun c ↦ M.frobeniusSubOne.map_smul
-        (RingHom.restrictEqLocusOfComm (algebraMap K L) h c) }
+  toLinearMap := ((ModuleCat.restrictScalars
+    (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).map
+      (ModuleCat.ofHom (R := (τ : L →+* L).eqLocus (RingHom.id L)) M.frobeniusSubOne)).hom
   isIntertwining' := fun g ↦ LinearMap.ext fun m ↦ by
-    simp only [LinearMap.comp_apply, Representation.restrictScalars_apply]
+    erw [LinearMap.comp_apply, LinearMap.comp_apply, Representation.restrictScalars_apply,
+      Representation.restrictScalars_apply]
     exact (D.representation_frobeniusSubOne g m).symm
 
 /-- The induced `K^{σ = 1}`-linear action of `G` on `ker M.frobeniusSubOne`. -/
@@ -224,15 +223,14 @@ module identifies with the `G`-invariants of the upstairs cokernel. -/
 def cokerDescendEquiv :
     ((D.descend h).carrier ⧸ LinearMap.range (D.descend h).frobeniusSubOne)
       ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)] (D.cokerRep h).invariants :=
-  (Submodule.quotEquivOfEq _ _ (D.range_eq_ker_cokerDescendMap h)).trans
-    ((D.cokerDescendMap h).quotKerEquivOfSurjective (D.surjective_cokerDescendMap h))
+  (LinearMap.exact_iff.mpr (D.range_eq_ker_cokerDescendMap h).symm).linearEquivOfSurjective
+    (D.surjective_cokerDescendMap h)
 
 /-- On quotient classes, `cokerDescendEquiv` takes the class of the underlying vector. -/
 @[simp]
 theorem cokerDescendEquiv_mk_val (v : (D.descend h).carrier) :
     (D.cokerDescendEquiv h (Submodule.Quotient.mk v)).val = Submodule.Quotient.mk v.val := by
-  rw [cokerDescendEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  erw [cokerDescendEquiv, Function.Exact.linearEquivOfSurjective_apply, Submodule.liftQ_apply]
   exact D.cokerDescendMap_val h v
 
 /-- The inverse cokernel equivalence recovers the class of an invariant representative. -/
