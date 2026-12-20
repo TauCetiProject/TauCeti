@@ -68,8 +68,14 @@ theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 def toFiniteWallDiagram : FiniteWallDiagram C (BCHGroup (d.truncatedLie ℒ k)) :=
   FiniteWallDiagram.ofNormals (fun P => s.normal (D.degree P)) D.ker_normal D.label
 
+@[simp] theorem toFiniteWallDiagram_coorientation (P : C.walls) :
+    D.toFiniteWallDiagram.coorientation P = rayOfNeZero ℝ (s.normal (D.degree P))
+      (FinitePolyhedralComplex.ne_zero_of_ker_eq_wall_direction (P := P) (D.ker_normal P)) := by
+  rw [toFiniteWallDiagram, FiniteWallDiagram.ofNormals_coorientation]
+
 @[simp] theorem toFiniteWallDiagram_label (P : C.walls) :
-    D.toFiniteWallDiagram.label P = D.label P := (rfl)
+    D.toFiniteWallDiagram.label P = D.label P := by
+  rw [toFiniteWallDiagram, FiniteWallDiagram.ofNormals_label]
 
 /-- The product obtained by evaluating a path's signed crossing word in the order-`k`
 BCH group. The first crossing contributes the rightmost factor. -/
@@ -132,7 +138,7 @@ variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScal
     (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
     (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
     (D.mapLabels φ hφ).toFiniteWallDiagram = D.toFiniteWallDiagram.mapLabels φ := by
-  ext P <;> simp [toFiniteWallDiagram, FiniteWallDiagram.ofNormals]
+  ext P <;> simp [toFiniteWallDiagram]
 
 /-- Applying a homomorphism to labels applies it to every path product. -/
 @[simp] theorem pathProduct_mapLabels (D : KSComplex s d ℒ C l)
@@ -155,6 +161,9 @@ theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
 def IsConsistent : Prop :=
   D.toFiniteWallDiagram.IsConsistent
 
+theorem isConsistent_iff_toFiniteWallDiagram :
+    D.IsConsistent ↔ D.toFiniteWallDiagram.IsConsistent := Iff.rfl
+
 /-- In a consistent diagram, two admissible paths between the same endpoints have equal
 path products. -/
 theorem IsConsistent.pathProduct_eq {D : KSComplex s d ℒ C k}
@@ -165,6 +174,7 @@ theorem IsConsistent.pathProduct_eq {D : KSComplex s d ℒ C k}
 theorem isConsistent_iff_pathProduct_eq_one :
     D.IsConsistent ↔ ∀ (x : WallComplement (fun P : C.walls => (P : Set V)))
       (p : AdmissiblePLPath x x), D.pathProduct p = 1 := by
+  rw [isConsistent_iff_toFiniteWallDiagram]
   exact D.toFiniteWallDiagram.isConsistent_iff_pathProduct_eq_one
 
 /-- A homomorphism on labels preserves consistency. -/
@@ -172,7 +182,7 @@ theorem IsConsistent.mapLabels {D : KSComplex s d ℒ C l} (hD : D.IsConsistent)
     (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
     (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
     (D.mapLabels φ hφ).IsConsistent := by
-  rw [IsConsistent, toFiniteWallDiagram_mapLabels]
+  rw [isConsistent_iff_toFiniteWallDiagram, toFiniteWallDiagram_mapLabels]
   exact FiniteWallDiagram.IsConsistent.mapLabels hD φ
 
 /-- A consistent KS complex remains consistent after truncation. -/

@@ -345,6 +345,15 @@ theorem ker_eq_wall_direction_of_le {C : FinitePolyhedralComplex h} {P : C.walls
   rw [he, finrank_top] at hdim
   omega
 
+/-- A defining functional of a wall is nonzero since the wall has codimension one. -/
+theorem ne_zero_of_ker_eq_wall_direction {C : FinitePolyhedralComplex h} {P : C.walls}
+    {n : V →ₗ[ℝ] ℝ} (hn : LinearMap.ker n = (affineSpan ℝ (P : Set V)).direction) :
+    n ≠ 0 := by
+  intro he
+  have hd := (mem_cellsOfCodimension.mp P.property).2
+  rw [← hn, he, LinearMap.ker_zero, finrank_top] at hd
+  omega
+
 /-- The joints of a complex are its cells of codimension two. -/
 noncomputable abbrev joints (C : FinitePolyhedralComplex h) : Finset (Set V) :=
   C.cellsOfCodimension 2

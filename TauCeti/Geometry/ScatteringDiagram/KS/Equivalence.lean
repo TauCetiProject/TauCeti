@@ -67,11 +67,6 @@ theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
     D.pathProduct p = D'.pathProduct q := by
   simpa only [toFiniteWallDiagram_pathProduct] using he p q hpq
 
-/-- Equivalence depends only on the underlying labeled wall diagrams. -/
-theorem equivalent_iff_toFiniteWallDiagram :
-    D.Equivalent D' ↔ D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram := by
-  exact Iff.rfl
-
 /-- A diagram is equivalent to itself. -/
 @[refl]
 theorem Equivalent.refl (D : KSComplex s d ℒ C k) : D.Equivalent D :=

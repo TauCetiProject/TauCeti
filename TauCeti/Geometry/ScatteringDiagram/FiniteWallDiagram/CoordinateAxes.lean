@@ -46,8 +46,18 @@ def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComp
         (coordinateAxesWallAxis_spec h P)).symm)
     (fun P => cond (coordinateAxesWallAxis h P) a b)
 
+@[simp] theorem coordinateAxes_coorientation {H : Type*} (a b : H)
+    (P : (coordinateAxesComplex h).walls) :
+    (coordinateAxes h a b).coorientation P =
+      rayOfNeZero ℝ (axisRow (coordinateAxesWallAxis h P)).toLinearMap
+        (ne_zero_of_ker_eq_wall_direction (P := P)
+          (direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
+            (coordinateAxesWallAxis_spec h P)).symm) := by
+  rw [coordinateAxes, ofNormals_coorientation]
+
 @[simp] theorem coordinateAxes_label {H : Type*} (a b : H) (P : (coordinateAxesComplex h).walls) :
-    (coordinateAxes h a b).label P = cond (coordinateAxesWallAxis h P) a b := (rfl)
+    (coordinateAxes h a b).label P = cond (coordinateAxesWallAxis h P) a b := by
+  rw [coordinateAxes, ofNormals_label]
 
 private def axisFactor {H : Type*} [Inv H] [One H] (a b : H) (j : Bool) (v : ℝ × ℝ) : H :=
   if 0 < axisRow j v then (cond j a b)⁻¹ else 1
@@ -97,9 +107,7 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     intro h0; exact axisRow_lineMap_ne_zero hxy (t := 1 / 2) (by norm_num) (by rw [h0, map_zero])
   rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_crossings_eq_singleton e hsingle]
   obtain ⟨r, hr, he⟩ := (coordinateAxes h a b).exists_pos_normal_eq_smul P
-    (normal_ne_zero_of_ker (P := P)
-      (direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
-        (coordinateAxesWallAxis_spec h P)).symm) rfl
+    _ (coordinateAxes_coorientation h a b P)
   simp only [he, LinearMap.smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left hr,
     coordinateAxes_label, coordinateAxesWallAxis_eq_of_subset h hPsub, ContinuousLinearMap.coe_coe]
 
