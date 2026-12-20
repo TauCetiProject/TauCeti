@@ -82,9 +82,9 @@ variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X] [Group H] [MulAct
 
 /-- A proper action of `H` on a σ-compact Hausdorff space has an orbit cutoff for every nonzero
 s-finite right invariant measure `ν` on `H` that is finite on compact sets. -/
-@[to_additive /-- A proper additive action of `H` on a σ-compact Hausdorff space has an additive
-orbit cutoff for every nonzero s-finite right invariant measure `ν` on `H` that is finite on
-compact sets. -/]
+@[to_additive hasAddOrbitCutoff_of_properVAdd /-- A proper additive action of `H` on a σ-compact
+Hausdorff space has an additive orbit cutoff for every nonzero s-finite right invariant measure
+`ν` on `H` that is finite on compact sets. -/]
 instance hasOrbitCutoff_of_properSMul {ν : Measure H} [SFinite ν] [ν.IsMulRightInvariant]
     [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SigmaCompactSpace X] [T2Space X]
     [OpensMeasurableSpace X] [ProperSMul H X] : HasOrbitCutoff ν X := by

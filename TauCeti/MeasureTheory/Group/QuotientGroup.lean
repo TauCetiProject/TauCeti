@@ -115,6 +115,9 @@ theorem aestronglyMeasurable_of_comp_mk [TopologicalSpace G] [IsTopologicalGroup
     s.isLocalHomeomorph_quotientMk.exists_measurable_rightInverse mk_surjective
   obtain ⟨h, hh_meas, hh_ae⟩ := hg
   obtain ⟨S, hSN, hS_meas, hS_null⟩ := exists_measurable_superset_of_null (ae_iff.mp hh_ae)
+  -- Shift the measurable section `sec` by a measurably chosen `γ ∈ s` so the representative avoids
+  -- the null set `S` where `g ∘ mk ≠ h`; this works off the `s`-saturated null set `S₀`, whose
+  -- preimage under `sec` is `σ.map mk`-null.
   set S₀ : Set G := ⋂ γ : s, (fun x : G ↦ x * (γ : G)) ⁻¹' S
   have hS₀_meas : MeasurableSet S₀ :=
     MeasurableSet.iInter fun γ ↦ hS_meas.preimage (measurable_mul_const (γ : G))
@@ -130,6 +133,7 @@ theorem aestronglyMeasurable_of_comp_mk [TopologicalSpace G] [IsTopologicalGroup
       obtain ⟨γ, hγ⟩ := hx
       obtain ⟨n, rfl⟩ := he γ
       exact ⟨n, Or.inr hγ⟩
+  -- Measurably pick the first `γ ∈ s` in the enumeration `e` translating `x` out of `S`.
   let f : G → G := fun x ↦ x * (e (Nat.find (hP x)) : G)
   have hf_meas : Measurable f :=
     Measurable.find (fun n ↦ measurable_mul_const (e n : G))

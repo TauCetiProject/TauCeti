@@ -33,14 +33,14 @@ continuity, measurability, or completeness assumptions), the average of `F` agai
 (`Subgroup.integral_cutoffMeasure_tsum`), if `f : G → E` is `μ`-integrable with
 `∑' γ : Γ, f (γ * x) = F x` everywhere (which automatically makes `F` left `Γ`-invariant), then
 `Γ.quotientMean F = ((Γ.cutoffMeasure μ).real Set.univ)⁻¹ • ∫ x, f x ∂μ`
-(`Subgroup.quotientMean_eq_inv_cutoffMeasure_smul_integral`), and equivalently
+(`Subgroup.quotientMean_eq_inv_measureReal_smul_integral`), and equivalently
 `Γ.quotientMean F = (MeasureTheory.covolume Γ G μ).toReal⁻¹ • ∫ x, f x ∂μ`
 (`Subgroup.quotientMean_eq_inv_covolume_smul_integral`).
 
 Every result has an additive version (`AddSubgroup.map_mk_cutoffMeasure_eq_smul_addHaar`,
 `AddSubgroup.integral_cutoffMeasure_eq_measureReal_smul_quotientMean`,
 `AddSubgroup.average_cutoffMeasure_eq_quotientMean`,
-`AddSubgroup.quotientMean_eq_inv_cutoffMeasure_smul_integral`,
+`AddSubgroup.quotientMean_eq_inv_measureReal_smul_integral`,
 `AddSubgroup.quotientMean_eq_inv_addCovolume_smul_integral`), which gives the periodic-mean formula
 for a discrete cocompact subgroup of a second countable locally compact abelian group.
 
@@ -51,7 +51,7 @@ for a discrete cocompact subgroup of a second countable locally compact abelian 
 * `Subgroup.integral_cutoffMeasure_eq_measureReal_smul_quotientMean` and
   `Subgroup.average_cutoffMeasure_eq_quotientMean`: the integral and average of any
   `Γ`-invariant function against `Γ.cutoffMeasure μ` recover `Γ.quotientMean F`.
-* `Subgroup.quotientMean_eq_inv_cutoffMeasure_smul_integral` and
+* `Subgroup.quotientMean_eq_inv_measureReal_smul_integral` and
   `Subgroup.quotientMean_eq_inv_covolume_smul_integral`: the periodic-mean formula for the
   periodisation `F x = ∑' γ : Γ, f (γ * x)` of an integrable function `f`.
 
@@ -183,10 +183,10 @@ theorem average_cutoffMeasure_eq_quotientMean
 /-- **Periodic mean formula in terms of the cutoff measure.** If `f : G → E` is `μ`-integrable and
 `∑' γ : Γ, f (γ * x) = F x` for every `x : G`, then
 `Γ.quotientMean F = ((Γ.cutoffMeasure μ).real Set.univ)⁻¹ • ∫ x, f x ∂μ`. -/
-@[to_additive quotientMean_eq_inv_cutoffMeasure_smul_integral /-- **Periodic mean formula in terms
+@[to_additive quotientMean_eq_inv_measureReal_smul_integral /-- **Periodic mean formula in terms
 of the cutoff measure.** If `f : G → E` is `μ`-integrable and `∑' γ : Γ, f (γ + x) = F x` for
 every `x : G`, then `Γ.quotientMean F = ((Γ.cutoffMeasure μ).real Set.univ)⁻¹ • ∫ x, f x ∂μ`. -/]
-theorem quotientMean_eq_inv_cutoffMeasure_smul_integral
+theorem quotientMean_eq_inv_measureReal_smul_integral
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f F : G → E}
     (hf : Integrable f μ) (hsum : ∀ x, ∑' γ : Γ, f (γ * x) = F x) :
     Γ.quotientMean F = ((Γ.cutoffMeasure μ).real Set.univ)⁻¹ • ∫ x, f x ∂μ := by
@@ -214,7 +214,7 @@ theorem quotientMean_eq_inv_covolume_smul_integral
   have : Countable Γ := Γ.countable_of_discreteTopology
   have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
   have : HasFundamentalDomain Γ G μ := Γ.hasFundamentalDomain_mul_left μ
-  rw [Γ.quotientMean_eq_inv_cutoffMeasure_smul_integral μ hf hsum, Measure.real_def,
+  rw [Γ.quotientMean_eq_inv_measureReal_smul_integral μ hf hsum, Measure.real_def,
     Subgroup.cutoffMeasure, MeasureTheory.cutoffMeasure_univ_eq_covolume]
 
 end QuotientMean
