@@ -454,4 +454,33 @@ theorem annihilation_mem_signedWeightPiece
   simpa only [D, Derivation.conjAlgEquiv_apply, E, AlgEquiv.symm_apply_apply,
     sub_eq_add_neg, add_assoc] using hd
 
+
+/-- Every integer Heisenberg mode lowers signed creation weight by its mode index.
+The form and the chosen basis need not be nondegenerate or finite. -/
+theorem _root_.Module.Basis.modeOperator_mem_signedWeightPiece (b : Module.Basis ι R H)
+    (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) {p : HeisenbergFockSpace R H} {q : ℤ}
+    (hp : p ∈ signedWeightPiece b q) :
+    modeOperator B n h p ∈ signedWeightPiece b (q - n) := by
+  cases n with
+  | ofNat n =>
+    cases n with
+    | zero => simp [modeOperator_zero]
+    | succ j =>
+      rw [modeOperator_ofNat_succ]
+      have hw : q - Int.ofNat (j + 1) = q - j - 1 := by
+        simp only [Int.ofNat_eq_natCast, Nat.cast_add, Nat.cast_one]
+        ring
+      rw [hw]
+      exact annihilation_mem_signedWeightPiece b B j h hp
+  | negSucc j =>
+    rw [modeOperator_negSucc, LinearMap.mulLeft_apply]
+    apply (mem_signedWeightPiece b).mpr
+    rw [map_mul]
+    have hh := ι_single_mem_weightPiece b j h
+    have hhZ := (mem_signedWeightPiece b).mp
+      ((signedWeightPiece_natCast b (j + 1)).symm ▸ hh)
+    convert hhZ.mul ((mem_signedWeightPiece b).mp hp) using 1
+    push_cast
+    omega
+
 end TauCeti.HeisenbergFockSpace
