@@ -69,31 +69,36 @@ private theorem actionBounds_mono : Monotone (actionBounds P n) := by
 
 private theorem e_mem_actionBounds (i : Fin n → I) : e (P := P) i ∈ actionBounds P n 0 := by
   intro d f hf
-  simpa only [ρ, polynomialRepresentation_e_apply, zero_add, polynomialFamilyFiltration_def,
-    Submodule.mem_comap, LinearMap.single_apply] using
-    Submodule.le_comap_single_pi (I := Set.univ) (fun c ↦ polynomialFiltration A c _)
-      ((mem_polynomialFamilyFiltration A).mp hf i)
+  simpa only [ρ, polynomialRepresentation_e_apply, zero_add,
+    single_mem_polynomialFamilyFiltration] using (mem_polynomialFamilyFiltration A).mp hf i
 
 private theorem y_mul_e_mem_actionBounds (r : Fin n) (i : Fin n → I) :
     y r * e (P := P) i ∈ actionBounds P n (2 * A.symmetrizer (i r)) := by
   intro d f hf
-  have h := Submodule.le_comap_single_pi (I := Set.univ) (fun c ↦ polynomialFiltration A c _)
-    (X_mul_mem_polynomialFiltration A i r ((mem_polynomialFamilyFiltration A).mp hf i))
-  simpa [ρ, polynomialFamilyFiltration_def, Submodule.mem_comap, mul_apply_eq_comp,
-    ← Pi.single_smul, smul_eq_mul, add_comm] using h
+  have h := X_mul_mem_polynomialFiltration A i r
+    ((mem_polynomialFamilyFiltration A).mp hf i)
+  rw [add_comm d] at h
+  simpa only [ρ, map_mul, mul_apply_eq_comp, polynomialRepresentation_y_apply,
+    polynomialRepresentation_e_apply, ← Pi.single_smul, smul_eq_mul,
+    single_mem_polynomialFamilyFiltration] using h
 
 private theorem psi_mul_e_mem_actionBounds (hP : P.IsFiltered)
     (r : Fin (n - 1)) (i : Fin n → I) :
     psi r * e (P := P) i ∈ actionBounds P n
       (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
   intro d f hf
-  have h := Submodule.le_comap_single_pi (I := Set.univ) (fun c ↦ polynomialFiltration A c _)
-    (hP.polynomialCrossing_mem_polynomialFiltration i
-      (Fin.covBy_of_val_add_one_eq (a := strand r) (b := strandSucc r) (by simp))
-      ((mem_polynomialFamilyFiltration A).mp hf i))
-  simpa [ρ, polynomialFamilyFiltration_def, Submodule.mem_comap, mul_apply_eq_comp,
-    transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc,
-    A.crossingDegree_eq_neg_symmetrizer_mul_cartan, sub_eq_add_neg, add_comm] using h
+  have h := hP.polynomialCrossing_mem_polynomialFiltration i
+    (Fin.covBy_of_val_add_one_eq (a := strand r) (b := strandSucc r) (by simp))
+    ((mem_polynomialFamilyFiltration A).mp hf i)
+  have hdeg : d - (A.symmetrizer (i (strand r)) : ℤ) *
+      A.cartan (i (strand r)) (i (strandSucc r)) =
+      A.crossingDegree (i (strand r)) (i (strandSucc r)) + d := by
+    rw [A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+    ring
+  rw [hdeg] at h
+  simpa only [ρ, map_mul, mul_apply_eq_comp, polynomialRepresentation_e_apply,
+    polynomialRepresentation_psi_single, single_mem_polynomialFamilyFiltration,
+    transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc] using h
 
 /-- The polynomial representation is filtered: an algebra element of degree at most `d`
 raises the shifted degree of every polynomial family by at most `d`. -/

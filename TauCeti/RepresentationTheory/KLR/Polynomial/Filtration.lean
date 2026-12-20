@@ -158,6 +158,17 @@ theorem mem_polynomialFamilyFiltration {d : ℤ}
     f ∈ polynomialFamilyFiltration A d ↔ ∀ c, f c ∈ polynomialFiltration A c d := by
   simp [polynomialFamilyFiltration, Submodule.mem_pi]
 
+/-- A family supported in one colour sequence is filtered exactly when its polynomial is. -/
+theorem single_mem_polynomialFamilyFiltration (c : σ → I) (p : MvPolynomial σ k) (d : ℤ) :
+    Pi.single c p ∈ polynomialFamilyFiltration A d ↔ p ∈ polynomialFiltration A c d := by
+  classical
+  constructor
+  · intro h
+    simpa only [Pi.single_eq_same] using (mem_polynomialFamilyFiltration A).mp h c
+  · intro h
+    exact Submodule.le_comap_single_pi (I := Set.univ)
+      (fun c ↦ polynomialFiltration A c d) h
+
 /-- The filtration of polynomial families is increasing. -/
 theorem polynomialFamilyFiltration_mono :
     Monotone (polynomialFamilyFiltration (σ := σ) (k := k) A) := by
