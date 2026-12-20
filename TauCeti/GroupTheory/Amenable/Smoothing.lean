@@ -14,13 +14,16 @@ For a mean `m` on `UCB G` and an integrable kernel `h`, `m.smoothing h` is the c
 functional `φ ↦ m (h ⋆ φ)` on Haar `L∞`. It is positive when `h` is nonnegative and normalized
 when `h` has integral one. If `m` is left invariant, its value on the class of a `UCB` function
 `f` is `(∫ h) * m f`. Thus every nonnegative integral-one kernel gives a norm-one positive
-extension of `m` to `L∞`. The same functional, as a positive linear map, is
-`TauCeti.Mean.convolutionLpTop` in `TauCeti.GroupTheory.Amenable.LocallyCompact`, whose restriction
-to `UCB G` is `m` (`TauCeti.Mean.IsLeftInvariant.ofLpTop_convolutionLpTop`).
+extension of `m` to `L∞`. For a nonnegative kernel, the same functional, as a positive linear
+map, is `TauCeti.Mean.convolutionLpTop` in `TauCeti.GroupTheory.Amenable.LocallyCompact`; for a
+left-invariant `m` and a nonnegative kernel of integral one, its restriction to `UCB G` is `m`
+(`TauCeti.Mean.IsLeftInvariant.ofLpTop_convolutionLpTop`).
 
 These are extensions as linear functionals: this file does not assert that they are invariant
-on all of `L∞`, or that they are independent of the kernel. The restriction identity is the
-starting point for comparing those smoothed functionals.
+on all of `L∞`, or that they are independent of the kernel. For a left-invariant `m`, that module
+proves both: independence of the kernel
+(`TauCeti.Mean.IsLeftInvariant.apply_convolutionUCB_eq_of_integral_eq`) and invariance of
+`convolutionLpTop` on `L∞` (`TauCeti.Mean.IsLeftInvariant.convolutionLpTop_leftTranslation`).
 
 No σ-finiteness, countability, or separation hypothesis is imposed on the locally compact group.
 
