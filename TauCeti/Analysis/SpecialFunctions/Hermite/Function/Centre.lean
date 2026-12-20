@@ -162,9 +162,7 @@ theorem tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq :
   refine (continuous_sqrt.tendsto _).comp tendsto_two_mul_hermiteFunction_apply_zero_sq_add_sq_sq
     |>.congr fun n ↦ ?_
   simp only [Function.comp_apply]
-  rw [sqrt_mul' _ (by positivity), sqrt_sq (by positivity)]
-  push_cast
-  ring_nf
+  rw [sqrt_mul' _ (by positivity), sqrt_sq (by positivity), Nat.cast_add_one]
 
 /-! ### Comparison with trigonometric functions near the centre -/
 

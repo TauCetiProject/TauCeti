@@ -124,9 +124,14 @@ private theorem abs_bulk_sub_le (n k : ℕ)
   have h2 := abs_deriv_hermiteFunction_div_sub_le (k := k) (s := bulkScale n) ht
   rw [hδ] at h1 h2
   have hss : 0 ≤ √(bulkScale n) := sqrt_nonneg _
-  refine ⟨?_, ?_⟩ <;> [convert abs_mul_sub_mul_le_of_abs_sub_le hss hδ0 hexp h1 using 2;
-    convert abs_mul_sub_mul_le_of_abs_sub_le hss hδ0 hexp h2 using 2] <;>
-    simp only [bulkFn, bulkDeriv] <;> ring
+  refine ⟨(abs_mul_sub_mul_le_of_abs_sub_le hss hδ0 hexp h1).trans_eq' ?_,
+    (abs_mul_sub_mul_le_of_abs_sub_le hss hδ0 hexp h2).trans_eq' ?_⟩
+  · congr 1
+    rw [bulkFn]
+    ring
+  · congr 1
+    rw [bulkDeriv]
+    ring
 
 /-- The rescaled Hermite function `f = bulkFn n (n + 1)` is close to `a cos t + b sin t`, and
 its derivative to `b cos t - a sin t`. -/
@@ -143,8 +148,7 @@ private theorem abs_bulkFn_succ_sub_le (n : ℕ) {T t : ℝ} (ht : t ∈ Icc (-T
     rw [h, abs_of_nonneg (by positivity)]
   have hc : √(2 * ((n + 1 : ℕ) : ℝ)) * hermiteFunction (n + 1 - 1) 0 / bulkScale n =
       hermiteFunction n 0 := by
-    rw [Nat.add_sub_cancel, show √(2 * ((n + 1 : ℕ) : ℝ)) = bulkScale n by
-      rw [bulkScale]; push_cast; ring_nf]
+    rw [Nat.add_sub_cancel, Nat.cast_add_one, ← bulkScale]
     field_simp
   simpa only [hc, bulkEta, bulkA, bulkB] using abs_bulk_sub_le n (n + 1) hk ht
 
@@ -165,15 +169,26 @@ private theorem abs_bulkFn_sub_le (n : ℕ) {T t : ℝ} (ht : t ∈ Icc (-T) T) 
     rw [div_eq_iff hs.ne', bulkScale]
     linear_combination h
   have h := abs_bulk_sub_le n n hk ht
-  simp only [hc, mul_neg, neg_mul, abs_neg] at h
-  refine ⟨?_, ?_⟩ <;> [convert h.1 using 2; convert h.2 using 2] <;>
-    simp only [bulkEta, bulkA, bulkB] <;> ring
+  rw [hc] at h
+  have hη : bulkDelta n T * (|√(bulkScale n) * hermiteFunction n 0| +
+      |√(bulkScale n) * -hermiteFunction (n + 1) 0|) * exp ((1 + bulkDelta n T) * T) =
+      bulkEta n T := by
+    rw [mul_neg, abs_neg, bulkEta, bulkA, bulkB]
+    ring
+  refine ⟨(h.1.trans_eq hη).trans_eq' ?_, (h.2.trans_eq hη).trans_eq' ?_⟩
+  · congr 1
+    rw [bulkA, bulkB]
+    ring
+  · congr 1
+    rw [bulkA, bulkB]
+    ring
 
 private theorem sqrt_half_eq_bulkScale (n : ℕ) : √(((n + 1 : ℕ) : ℝ) / 2) = bulkScale n / 2 := by
   rw [← sqrt_sq (by have := bulkScale_pos n; positivity : 0 ≤ bulkScale n / 2), div_pow,
     bulkScale_sq]
+  congr 1
   push_cast
-  ring_nf
+  ring
 
 /-- At the bulk scale, the Hermite kernel of size `N = n + 1` is
 `(s / 2) ∑_{k<N} ψₖ(π x / s) ψₖ(π y / s)`. -/
@@ -534,6 +549,17 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem {Ω 
   have hP := map_measureReal_apply_of_aemeasurable hcomp.aemeasurable h0
   rw [hcomp.map_eq, map_measureReal_apply (hF.comp continuous_orderedEigenvalues.measurable) h0]
     at hP
-  convert hP using 2 <;> ext <;> simp [hFdef, particleCount_eq_zero_iff]
+  have hgue : {H | particleCount (fun i ↦ (n + 1) / π * orderedEigenvalues H i) A = 0} =
+      (F ∘ orderedEigenvalues (𝕜 := ℂ)) ⁻¹' {0} := by
+    ext H
+    simp only [mem_ofPred_eq, mem_preimage, Function.comp_apply, mem_singleton_iff, hFdef]
+  have hgauss : {ω | ∀ i, (n + 1) / π *
+      (isHermitian_gaussianEnsemble 2 (n + 1) (G n ω)).eigenvalues i ∉ A} =
+      ((fun g ↦ F (isHermitian_gaussianEnsemble 2 (n + 1) g).eigenvalues) ∘ G n) ⁻¹' {0} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_preimage, Function.comp_apply, mem_singleton_iff, hFdef,
+      particleCount_eq_zero_iff]
+  rw [hgue, hgauss]
+  exact hP
 
 end TauCeti.Probability
