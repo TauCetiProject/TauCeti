@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 public import TauCeti.RingTheory.DeRham.Logarithmic.WeightFiltration
-import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 
@@ -127,6 +126,7 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
     (fun i _ ↦ (MvPolynomial.isRegular_X (R := A) (n := i)).mem_nonZeroDivisors) 0).trans
     (exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A])
 
+/-- The inverse sends a polynomial to its pullback as a zero-form. -/
 @[simp] theorem coe_mvPolynomialWeightFiltrationEmptyZeroEquiv_symm {A T ι : Type*}
     [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
     [IsScalarTower A (MvPolynomial ι A) T]
@@ -150,35 +150,6 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
   simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, pullback_weightFiltrationZeroEquiv]
 
-private theorem dlogProd_notMem_weightFiltration_of_ordered {A T ι : Type*}
-    [CommRing A] [Nontrivial A] [CommRing T] [LinearOrder ι] [Algebra A T]
-    [Algebra (MvPolynomial ι A) T] [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    {l : ℕ} (I : Set.powersetCard ι l) (hI : I.val ⊆ s)
-    (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s)
-    (hord : ∀ j, v j = Set.powersetCard.ofFinEmbEquiv.symm I j) {m : ℕ} (hm : m < l) :
-    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
-      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l := by
-  intro hmem
-  have hrep := repr_mem_ideal_of_mem_weightFiltration (KaehlerDifferential.mvPolynomialBasis A ι)
-    MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
-    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
-    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) hmem I
-    (by rwa [Finset.inter_eq_left.mpr hI, I.prop])
-  have heq : (⟨_, weightFiltration_le_logForms m l hmem⟩ :
-      logForms A (MvPolynomial ι A) T (∏ i ∈ s, MvPolynomial.X i) l) =
-      mvPolynomialLogFormsBasis (A := A) (T := T) s l I := by
-    apply Subtype.ext
-    apply Subtype.ext
-    rw [coe_dlogProd, mvPolynomialLogFormsBasis, coe_logFormsBasis_eq_prod]
-    congr 1
-    apply List.ofFn_inj.mpr
-    funext j
-    rw [← hord j, coe_logFormsBasisOne_of_mem _ _ _ _ _ _ (hv j)]
-  rw [← mvPolynomialLogFormsBasis] at hrep
-  rw [heq, Module.Basis.repr_self, Finsupp.single_eq_same] at hrep
-  exact MvPolynomial.one_notMem_ideal_span_X_image _ hrep
-
 /-- A product of logarithmic differentials of distinct branches of a coordinate divisor
 has full weight, independently of their order. -/
 theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
@@ -187,23 +158,12 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
     [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
     {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) {m : ℕ} (hm : m < l) :
     dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
-      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l := by
-  let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  classical
-  let I : Set.powersetCard ι l := Set.powersetCard.ofCard
-    ((Finset.card_image_of_injective Finset.univ v.injective).trans (Finset.card_fin l))
-  have hI : I.val ⊆ s := Finset.image_subset_iff.mpr fun j _ ↦ hv j
-  let σ : Equiv.Perm (Fin l) := Tuple.sort v
-  have hord : v ∘ σ = I.val.orderEmbOfFin I.prop := Tuple.comp_sort_eq_orderEmbOfFin v.injective
-  intro h
-  apply dlogProd_notMem_weightFiltration_of_ordered (A := A) (T := T) s I hI
-    (σ.toEmbedding.trans v) (fun j ↦ hv (σ j)) _ hm
-  · rw [dlogProd_comp_perm, Units.smul_def]
-    exact zsmul_mem h _
-  · intro j
-    rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
-      Set.powersetCard.ofFinEmbEquiv_symm_apply]
-    exact congrFun hord j
+      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l :=
+  dlogProd_notMem_weightFiltration_of_lt (KaehlerDifferential.mvPolynomialBasis A ι)
+    MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
+    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
+    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) v hv
+    (MvPolynomial.one_notMem_ideal_span_X_image _) hm
 
 /-- On `𝔸¹`, `dX / X` belongs to `W_1 Ω¹(log X)`. -/
 theorem dlogForm_X_mem_weightFiltration_one {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]

@@ -684,6 +684,8 @@ section OrderedComparison
 
 variable [LinearOrder ι]
 
+/-- In the exterior algebra, a logarithmic basis vector is the ordered product of its degree-one
+logarithmic basis vectors. -/
 theorem coe_logFormsBasis_eq_prod (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
