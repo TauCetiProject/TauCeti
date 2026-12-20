@@ -81,14 +81,12 @@ private theorem snd_tangentPoint_conjugate {B : Type*} [CommRing B] [Algebra R B
     (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
     (g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)) (a : H) :
     snd (((derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val *
-        AlgHom.mapValue (H := H) (inlAlgHom R (Bialgebra.CounitAlgebra R H B)
-          (Bialgebra.CounitAlgebra R H B)) g *
+        dualNumberConstantPoint R H B g *
         (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val⁻¹).ofConv a) =
       (toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B) * toConv g.ofConv.toLinearMap -
         toConv g.ofConv.toLinearMap *
           toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B)).ofConv a := by
-  let q := AlgHom.mapValue (H := H) (inlAlgHom R (Bialgebra.CounitAlgebra R H B)
-    (Bialgebra.CounitAlgebra R H B)) g
+  let q := dualNumberConstantPoint R H B g
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
   let F := (fstHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)).toLinearMap
   let S := (sndHom (Bialgebra.CounitAlgebra R H B)
@@ -146,12 +144,6 @@ private theorem snd_productMap_tmul {C : Type*} [CommRing C] [Algebra R C]
     snd (Algebra.TensorProduct.productMap f g (a ⊗ₜ[R] b)) =
       fst (f a) * snd (g b) + snd (f a) * fst (g b) := by
   rw [Algebra.TensorProduct.productMap_apply_tmul, snd_mul, op_smul_eq_mul, smul_eq_mul]
-
-/-- A point pushed into the dual numbers by the constant inclusion takes constant values. -/
-private theorem mapValue_inlAlgHom_ofConv_apply {C : Type*} [CommRing C] [Algebra R C]
-    (g : WithConv (H →ₐ[R] C)) (h : H) :
-    (AlgHom.mapValue (H := H) (inlAlgHom R C C) g).ofConv h = inl (g.ofConv h) := by
-  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, inlAlgHom_apply]
 
 /-- The values of a point regarded as counit-algebra-valued, through the identification of the
 counit algebra with its coefficient ring. -/
@@ -217,7 +209,7 @@ private theorem lid_map_conjugationAlgHom (d : Derivation R H (Bialgebra.CounitA
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       TensorProduct.lid_tmul, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
       AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply, sndHom_apply,
-      snd_productMap_tmul, Q, mapValue_inlAlgHom_ofConv_apply, fst_inl, snd_inl, mul_zero,
+      snd_productMap_tmul, Q, dualNumberConstantPoint_apply, fst_inl, snd_inl, mul_zero,
       zero_add, hT, map_mul, d', algEquivSelf_mapValue_ofId_apply, p,
       pointInCounitAlgebra_ofConv_apply, AlgEquiv.apply_symm_apply, BialgHom.coe_toAlgHom,
       Algebra.smul_def]

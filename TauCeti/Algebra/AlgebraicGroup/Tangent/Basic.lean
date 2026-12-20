@@ -26,7 +26,8 @@ dual-number points lying over the identity (the dictionary applied at `Bialgebra
 
 For `A` a Hopf algebra and `B` commutative, the dual-number points form a convolution
 group, reduction of the infinitesimal part is a group homomorphism
-(`dualNumberReduction`), and its kernel `tangentKer` is multiplicatively equivalent to
+(`dualNumberReduction`) with the section `dualNumberConstantPoint`,
+and its kernel `tangentKer` is multiplicatively equivalent to
 the additive monoid of derivations at the identity
 (`derivationMulEquivTangentKer`); in particular the kernel is a commutative group
 (the `CommGroup (tangentKer R A B)` instance).
@@ -479,6 +480,27 @@ lemma dualNumberReduction_apply
         (Bialgebra.CounitAlgebra R A B) (ψ.ofConv x) := by
   simp [dualNumberReduction, AlgHom.mapValue_apply]
 
+/-- The inclusion of the points into the dual-number points, as a homomorphism of convolution
+monoids: postcomposition with `B → B[ε]`. It is a section of `dualNumberReduction`. -/
+noncomputable abbrev dualNumberConstantPoint :
+    WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B) →*
+      WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)) :=
+  AlgHom.mapValue (TrivSqZeroExt.inlAlgHom R (Bialgebra.CounitAlgebra R A B)
+    (Bialgebra.CounitAlgebra R A B))
+
+lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B))
+    (x : A) :
+    (dualNumberConstantPoint R A B g).ofConv x = TrivSqZeroExt.inl (g.ofConv x) := by
+  simp [AlgHom.mapValue_apply]
+
+@[simp↓]
+lemma dualNumberReduction_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    dualNumberReduction R A B (dualNumberConstantPoint R A B g) = g := by
+  apply WithConv.ofConv_injective
+  ext x
+  simp [AlgHom.mapValue_apply]
+
 end BialgebraCommTarget
 
 section BialgebraCommTargetPoint
@@ -547,6 +569,16 @@ theorem tangentKer_def :
   change ((dualNumberReduction R A B).ker :
     Subgroup (WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))) = _
   rfl
+
+instance : (tangentKer R A B).Normal := by
+  rw [tangentKer_def]
+  infer_instance
+
+/-- A point of the tangent subgroup reduces to the identity point. -/
+@[simp]
+theorem dualNumberReduction_tangentKer (t : tangentKer R A B) :
+    dualNumberReduction R A B t.val = 1 :=
+  MonoidHom.mem_ker.1 (tangentKer_def R A B ▸ t.property)
 
 /-- The classical part of any tangent-kernel point is the identity point: pointwise, the
 first component of its value at `x` is `algebraMap R _ (counit x)`. -/
