@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.SMulWithZero
 public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
 
@@ -92,5 +93,26 @@ theorem laurentMatrixMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fi
 @[simp] theorem single_zero_one_laurentMatrixMul [NonAssocSemiring R] [Fintype m] [DecidableEq m]
     (F : ℤ →₀ Matrix m n R) : (single 0 1).laurentMatrixMul F = F :=
   single_zero_laurentConv _ 1 (fun A ↦ by simp) F
+
+/-- Left scalar multiplication commutes with Laurent matrix convolution. -/
+theorem smul_laurentMatrixMul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
+    [Monoid α] [DistribMulAction α R] [IsScalarTower α R R] (c : α)
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
+    (c • F).laurentMatrixMul G = c • F.laurentMatrixMul G := by
+  ext k i j
+  simp only [laurentMatrixMul_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
+    Finset.smul_sum]
+  refine (Finset.sum_subset Finsupp.support_smul fun d _ hd₂ ↦ ?_).trans ?_
+  · rw [← smul_apply, Finsupp.notMem_support_iff.mp hd₂, Matrix.zero_mul, Matrix.zero_apply]
+  · exact Finset.sum_congr rfl fun d _ ↦ by simp [Matrix.smul_mul]
+
+/-- Right scalar multiplication commutes with Laurent matrix convolution. -/
+theorem laurentMatrixMul_smul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
+    [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] (c : α)
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
+    F.laurentMatrixMul (c • G) = c • F.laurentMatrixMul G := by
+  ext k i j
+  simp only [laurentMatrixMul_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
+    Finset.smul_sum, Matrix.mul_smul]
 
 end Finsupp

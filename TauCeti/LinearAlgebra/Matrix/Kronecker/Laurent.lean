@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-public import TauCeti.Data.Finsupp.Laurent
+public import TauCeti.LinearAlgebra.Matrix.Laurent
 
 /-!
 # Kronecker products for finitely supported Laurent families
@@ -75,5 +75,56 @@ theorem add_laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F G : ℤ →₀ Matrix m n R) (H : ℤ →₀ Matrix m' n' R) :
     (F + G).laurentKronecker H = F.laurentKronecker H + G.laurentKronecker H :=
   add_laurentConv _ F G H
+
+/-- Left scalar multiplication commutes with the Laurent Kronecker product. -/
+theorem smul_laurentKronecker {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    [Monoid α] [DistribMulAction α R] [IsScalarTower α R R] (c : α)
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
+    (c • F).laurentKronecker G = c • F.laurentKronecker G := by
+  ext k ⟨i, i'⟩ ⟨j, j'⟩
+  simp only [laurentKronecker_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
+    Finset.smul_sum]
+  refine (Finset.sum_subset Finsupp.support_smul fun d _ hd₂ ↦ ?_).trans ?_
+  · rw [← smul_apply, Finsupp.notMem_support_iff.mp hd₂, Matrix.zero_kronecker, Matrix.zero_apply]
+  · exact Finset.sum_congr rfl fun d _ ↦ by simp [smul_mul_assoc]
+
+/-- Right scalar multiplication commutes with the Laurent Kronecker product. -/
+theorem laurentKronecker_smul {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] (c : α)
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
+    F.laurentKronecker (c • G) = c • F.laurentKronecker G := by
+  ext k ⟨i, i'⟩ ⟨j, j'⟩
+  simp only [laurentKronecker_apply, smul_apply, Matrix.sum_apply, Matrix.smul_apply,
+    Finset.smul_sum, Matrix.kronecker_smul]
+
+/-- Mixed-product law for Laurent matrix convolution and Laurent Kronecker product. -/
+theorem laurentMatrixMul_laurentKronecker {m' n' l l' : Type*}
+    [CommSemiring R] [Fintype n] [Fintype n']
+    (F₁ : ℤ →₀ Matrix m n R) (G₁ : ℤ →₀ Matrix m' n' R)
+    (F₂ : ℤ →₀ Matrix n l R) (G₂ : ℤ →₀ Matrix n' l' R) :
+    (F₁.laurentKronecker G₁).laurentMatrixMul (F₂.laurentKronecker G₂) =
+      (F₁.laurentMatrixMul F₂).laurentKronecker (G₁.laurentMatrixMul G₂) := by
+  induction F₁ using Finsupp.induction_linear with
+  | zero => simp
+  | add a b ha hb =>
+    simp only [add_laurentKronecker, add_laurentMatrixMul, ha, hb]
+  | single i₁ A₁ =>
+    induction G₁ using Finsupp.induction_linear with
+    | zero => simp
+    | add a b ha hb =>
+      simp only [laurentKronecker_add, add_laurentMatrixMul, ha, hb]
+    | single j₁ B₁ =>
+      induction F₂ using Finsupp.induction_linear with
+      | zero => simp
+      | add a b ha hb =>
+        simp only [add_laurentKronecker, laurentMatrixMul_add, ha, hb]
+      | single i₂ A₂ =>
+        induction G₂ using Finsupp.induction_linear with
+        | zero => simp
+        | add a b ha hb =>
+          simp only [laurentKronecker_add, laurentMatrixMul_add, ha, hb]
+        | single j₂ B₂ =>
+          simp only [laurentKronecker_single_single, laurentMatrixMul_single_single,
+            Matrix.mul_kronecker_mul, add_add_add_comm]
 
 end Finsupp
