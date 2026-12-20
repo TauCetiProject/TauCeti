@@ -83,14 +83,13 @@ theorem isBaseChange_quotientMap_mapAlgHom {R S σ : Type*} [CommRing R] [CommRi
       (by rw [hJ]; exact Ideal.le_comap_map)).toLinearMap := by
   subst J
   let e := algebraTensorAlgEquiv (σ := σ) R S
-  let J := I.map (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R))
+  set J := I.map (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R)) with hJ_def
   have he : I.map (map (algebraMap R S)) = J.map e.toRingHom := by
-    rw [show J = I.map (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R)) from rfl,
-      Ideal.map_map]
+    rw [hJ_def, Ideal.map_map]
     apply congrArg (fun f : MvPolynomial σ R →+* MvPolynomial σ S ↦ I.map f)
     apply RingHom.ext
     intro p
-    change map (algebraMap R S) p = e (1 ⊗ₜ[R] p)
+    rw [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
     simp [e]
   let q := Ideal.quotientEquivAlg J (I.map (map (algebraMap R S))) e he
   refine IsBaseChange.of_equiv
@@ -98,12 +97,8 @@ theorem isBaseChange_quotientMap_mapAlgHom {R S σ : Type*} [CommRing R] [CommRi
       q).toLinearEquiv ?_
   intro x
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  change q ((Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial σ R) S I)
-      (1 ⊗ₜ[R] Ideal.Quotient.mk I p)) = _
-  rw [Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul]
-  change q (Ideal.Quotient.mk J ((1 : S) ⊗ₜ[R] p)) =
-    Ideal.quotientMapₐ (I.map (map (algebraMap R S)))
-      (mapAlgHom (Algebra.ofId R S)) Ideal.le_comap_map (Ideal.Quotient.mk I p)
+  rw [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, AlgHom.toLinearMap_apply]
   have hq : q (Ideal.Quotient.mk J ((1 : S) ⊗ₜ[R] p)) =
       Ideal.Quotient.mk (I.map (map (algebraMap R S))) (e (1 ⊗ₜ[R] p)) :=
     Ideal.quotientEquivAlg_mk (I := J) (J := I.map (map (algebraMap R S))) e he _

@@ -464,12 +464,12 @@ theorem comap_vanishingIdeal_of_geometricallyReduced
     (Z : TopologicalSpace.Closeds X) [GeometricallyReduced ((vanishingIdeal Z).subschemeι ≫ f)] :
     (vanishingIdeal Z).comap π =
       vanishingIdeal (Z.preimage π.continuous) := by
-  let I := vanishingIdeal Z
+  set I := vanishingIdeal Z with hI
   have hp := I.isPullback_subschemeMap_comap f H
   have : AlgebraicGeometry.IsReduced (I.comap π).subscheme :=
     GeometricallyReduced.geometrically_isReduced (f := I.subschemeι ≫ f) h _ _ hp
   have hsupport : (I.comap π).support = Z.preimage π.continuous := by
-    rw [support_comap, show I = vanishingIdeal Z from rfl, support_vanishingIdeal]
+    rw [support_comap, hI, support_vanishingIdeal]
   rw [← hsupport]
   exact ((I.comap π).vanishingIdeal_support_of_isReduced).symm
 

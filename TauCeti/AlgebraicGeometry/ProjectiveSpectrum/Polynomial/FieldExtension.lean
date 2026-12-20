@@ -89,24 +89,19 @@ theorem comap_projectiveCoeffMap_ker_projι
     dsimp only [q]
     rw [← Ideal.Quotient.mk_algebraMap, HomogeneousIdeal.quotientGradingMap_mk,
       gradedCoeffMap_commutes, Ideal.Quotient.mk_algebraMap]
-  have he :
-      ({ toRingHom := q.toRingHom
-         commutes' := hqR } : (MvPolynomial σ K ⧸ I.toIdeal) →ₐ[K]
-        (MvPolynomial σ L ⧸ J.toIdeal)) =
-      Ideal.quotientMapₐ (I := I.toIdeal) J.toIdeal (mapAlgHom (Algebra.ofId K L))
-        (by rw [hJ]; exact Ideal.le_comap_map) := by
+  let qₐ : (MvPolynomial σ K ⧸ I.toIdeal) →ₐ[K] (MvPolynomial σ L ⧸ J.toIdeal) :=
+    { toRingHom := q.toRingHom, commutes' := hqR }
+  have hqₐ_apply (x : MvPolynomial σ K ⧸ I.toIdeal) : qₐ x = q x := (rfl)
+  have he : qₐ = Ideal.quotientMapₐ (I := I.toIdeal) J.toIdeal (mapAlgHom (Algebra.ofId K L))
+      (by rw [hJ]; exact Ideal.le_comap_map) := by
     apply AlgHom.ext
     intro x
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-    change q (Ideal.Quotient.mk I.toIdeal p) = _
+    rw [hqₐ_apply]
     dsimp only [q]
     rw [HomogeneousIdeal.quotientGradingMap_mk, gradedCoeffMap_apply,
-      Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, mapAlgHom_apply]
-    rfl
-  have hbc : IsBaseChange L
-      ({ toRingHom := q.toRingHom
-         commutes' := hqR } : (MvPolynomial σ K ⧸ I.toIdeal) →ₐ[K]
-        (MvPolynomial σ L ⧸ J.toIdeal)).toLinearMap := by
+      Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, mapAlgHom_apply, Algebra.toRingHom_ofId]
+  have hbc : IsBaseChange L qₐ.toLinearMap := by
     rw [he]
     exact isBaseChange_quotientMap_mapAlgHom I.toIdeal J.toIdeal hJ
   let π := Proj.map q

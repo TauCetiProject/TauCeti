@@ -58,7 +58,7 @@ theorem map_ideal_of_linear_equations [Module.Projective R S]
           (algebraTensorAlgEquiv R S).toLinearMap := by
       rw [Submodule.baseChange_le_iff_le_comap]
       intro q hq
-      change algebraTensorAlgEquiv R S (1 ⊗ₜ[R] q) ∈ I.map (map (algebraMap R S))
+      rw [Submodule.mem_comap, AlgEquiv.toLinearMap_apply]
       rw [algebraTensorAlgEquiv_tmul, one_smul]
       exact Ideal.mem_map_of_mem _ ((hI _).mpr (LinearMap.mem_ker.mp hq))
     exact hle hx
