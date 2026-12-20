@@ -133,11 +133,11 @@ theorem mapRingHom_single {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
     [MulSemiringAction G R] [MulSemiringAction G S]
     (f : R →+*[G] S) (g : G) (r : R) :
     mapRingHom f (single g r) = single g (f r) := by
-  unfold mapRingHom
-  generalize_proofs h_comm
-  rw [liftNCRingHom_single _ _ h_comm]
-  simp [singleOneRingHom, single_mul_single]
-  rfl
+  rw [mapRingHom, liftNCRingHom_single]
+  · simp [singleOneRingHom, single_mul_single]
+    rfl
+  · intro x y
+    simp [singleOneRingHom, single_mul_single]
 
 /-- `SkewMonoidAlgebra.mapRingHom` acts entrywise on coefficients. -/
 @[simp]

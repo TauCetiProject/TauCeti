@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PrincipalIdealDomain.Cyclic
-public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Adjoint
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.PrincipalIdeal
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 import Mathlib.LinearAlgebra.Quotient.Basic
@@ -16,23 +15,12 @@ import TauCeti.RingTheory.Ideal.Quotient.Defs
 /-!
 # Newton polygon invariants for cyclic skew Laurent presentations
 
-This file develops the operator-level properties needed to attach Newton polygons and degrees
-to finite-dimensional difference modules via cyclic presentations `D ⧸ Ideal.span {P}`, where
-`D = SkewMonoidAlgebra K (Multiplicative ℤ)`:
-
-* The formal adjoint negates geometric slopes and preserves multiplicities
-  (`SkewMonoidAlgebra.newtonSlopeMultiplicity_unop_adjoint`), while an equivariant coefficient
-  map that scales valuations by a positive constant `r` scales geometric slopes by `r`
-  (`SkewMonoidAlgebra.newtonSlopeMultiplicity_mapRingHom`).
-* Assuming the coefficient action preserves the valuation, two nonzero operators
-  presenting isomorphic left `D`-modules have the same Newton slope
-  multiplicities at every slope
-  (`SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_of_quotientEquiv`), proved by strong induction
-  on the support width using the formal adjoint.
-* Under the same assumption, a short exact sequence of cyclic left `D`-modules induces a
-  factorization `P = R * Q` of the
-  middle generator and hence additivity of slope multiplicities
-  (`SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_add_of_exact`).
+For a coefficient action preserving the valuation, the Newton slope multiplicities
+of nonzero skew Laurent operators are independent of their cyclic presentations
+(`newtonSlopeMultiplicity_eq_of_quotientEquiv`) and additive in short exact sequences
+(`newtonSlopeMultiplicity_eq_add_of_exact`). The proof reduces the image of the cyclic
+generator by division and uses `Submodule.quotSpanSingletonEquivOfMulEq` to descend
+on support width.
 
 ## References
 
@@ -56,63 +44,6 @@ variable {K : Type*} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
 
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
-private theorem mk_one_ne_zero_of_not_isUnit {Q : D} (hQ : Q ≠ 0) (hnu : ¬ IsUnit Q) :
-    (Submodule.Quotient.mk 1 : D ⧸ Ideal.span {Q}) ≠ 0 := by
-  intro h1
-  obtain ⟨u, hu⟩ := Ideal.mem_span_singleton'.mp ((Submodule.Quotient.mk_eq_zero _).mp h1)
-  have hu0 : u ≠ 0 := by rintro rfl; simp at hu
-  have hd := degWidth_mul hu0 hQ; rw [hu, degWidth_one] at hd
-  exact hnu (isUnit_iff_ne_zero_and_degWidth_eq_zero.mpr ⟨hQ, by omega⟩)
-
-private theorem mul_right_liftQ_comp_eq_id {A X Y Z : D} (h : X * Y - 1 = -(Z * A)) :
-    ∀ x : D, (Submodule.Quotient.mk (x * X * Y) : D ⧸ Ideal.span {A}) =
-      Submodule.Quotient.mk x := fun x ↦ by
-  rw [Submodule.Quotient.eq]
-  have heq : x * X * Y - x = (-(x * Z)) * A := by
-    calc x * X * Y - x = x * (X * Y - 1) := by rw [mul_assoc, mul_sub, mul_one]
-      _ = x * -(Z * A) := by rw [h]
-      _ = (-(x * Z)) * A := by rw [mul_neg, neg_mul, mul_assoc]
-  exact heq ▸ Ideal.mem_span_singleton'.mpr ⟨-(x * Z), rfl⟩
-
-private theorem adjoint_quotient_equiv_of_identities
-    {P Q A B C U V E : D}
-    (hPA : P * A = B * Q) (hAV : A * V = U * B)
-    (hBE : B * E - P * U = 1) (hAC : A * C - U * P = 1) :
-    Nonempty ((D ⧸ Ideal.span {(adjoint K B).unop}) ≃ₗ[D]
-      (D ⧸ Ideal.span {(adjoint K A).unop})) := by
-  let adj : D → D := fun x ↦ (adjoint K x).unop
-  have h1 : adj A * adj P = adj Q * adj B := by
-    simpa only [adj, map_mul, MulOpposite.unop_mul] using congrArg adj hPA
-  have h2 : adj V * adj A = adj B * adj U := by
-    simpa only [adj, map_mul, MulOpposite.unop_mul] using congrArg adj hAV
-  have h3 : adj E * adj B - adj U * adj P = 1 := by
-    simpa only [adj, map_sub, MulOpposite.unop_sub, map_mul, MulOpposite.unop_mul,
-      map_one, MulOpposite.unop_one] using congrArg adj hBE
-  have h4 : adj C * adj A - adj P * adj U = 1 := by
-    simpa only [adj, map_sub, MulOpposite.unop_sub, map_mul, MulOpposite.unop_mul,
-      map_one, MulOpposite.unop_one] using congrArg adj hAC
-  let f₀ : D →ₗ[D] (D ⧸ Ideal.span {adj A}) :=
-    (Submodule.mkQ (Ideal.span {adj A})).comp (LinearMap.mulRight D (-adj U))
-  let g₀ : D →ₗ[D] (D ⧸ Ideal.span {adj B}) :=
-    (Submodule.mkQ (Ideal.span {adj B})).comp (LinearMap.mulRight D (adj P))
-  have hf_ker : Ideal.span {adj B} ≤ LinearMap.ker f₀ := by
-    rw [Ideal.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    simp only [f₀, LinearMap.comp_apply, LinearMap.mulRight_apply, Submodule.mkQ_apply,
-      mul_neg, ← h2, Submodule.Quotient.mk_eq_zero]
-    exact Ideal.mem_span_singleton'.mpr ⟨-adj V, by rw [neg_mul]⟩
-  have hg_ker : Ideal.span {adj A} ≤ LinearMap.ker g₀ := by
-    rw [Ideal.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    simp only [g₀, LinearMap.comp_apply, LinearMap.mulRight_apply, Submodule.mkQ_apply,
-      h1, Submodule.Quotient.mk_eq_zero]
-    exact Ideal.mem_span_singleton'.mpr ⟨adj Q, rfl⟩
-  refine ⟨LinearEquiv.ofLinearMap (Submodule.liftQ _ f₀ hf_ker) (Submodule.liftQ _ g₀ hg_ker) ?_ ?_⟩
-  · refine LinearMap.ext fun x ↦ by
-      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact mul_right_liftQ_comp_eq_id (by rw [mul_neg, ← h4]; abel) x
-  · refine LinearMap.ext fun y ↦ by
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      exact mul_right_liftQ_comp_eq_id (by rw [neg_mul, ← h3]; abel) y
-
 private theorem exists_reduced_image_of_quotientEquiv
     {P Q : D} (hP : P ≠ 0) (hQ : Q ≠ 0) (hnu : ¬ IsUnit Q)
     (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {Q})) :
@@ -129,71 +60,18 @@ private theorem exists_reduced_image_of_quotientEquiv
     intro hz; rw [hz, Submodule.Quotient.mk_zero] at hφ1
     have h1P : (Submodule.Quotient.mk 1 : D ⧸ Ideal.span {P}) = 0 :=
       φ.injective (by simpa using hφ1)
-    have h0 : φ.symm (Submodule.Quotient.mk 1) = 0 := by
-      obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (φ.symm (Submodule.Quotient.mk 1))
-      rw [← hx, Submodule.Quotient.mk_eq_smul_mk_one _ x, h1P, smul_zero]
-    exact mk_one_ne_zero_of_not_isUnit hQ hnu (φ.symm.injective (by simpa using h0))
+    have : Subsingleton (D ⧸ Ideal.span {P}) := Submodule.Quotient.subsingleton_iff.mpr
+      (Ideal.eq_top_of_isUnit_mem _ ((Submodule.Quotient.mk_eq_zero _).mp h1P) isUnit_one)
+    exact hnu (Submodule.subsingleton_quotient_span_singleton_iff.mp φ.symm.toEquiv.subsingleton)
   have hQpos : 0 < Q.degWidth :=
     Nat.pos_of_ne_zero fun hz ↦ hnu (isUnit_iff_ne_zero_and_degWidth_eq_zero.mpr ⟨hQ, hz⟩)
   have hPAmem : P * A ∈ Ideal.span {Q} := by
     rw [← Submodule.Quotient.mk_eq_zero]
-    calc (Submodule.Quotient.mk (P * A) : D ⧸ Ideal.span {Q})
-        = P • φ (Submodule.Quotient.mk 1) := by rw [hφ1, ← Submodule.Quotient.mk_smul, smul_eq_mul]
-      _ = φ (Submodule.Quotient.mk P) := by rw [← map_smul, ← Submodule.Quotient.mk_eq_smul_mk_one]
-      _ = 0 := by
-        rw [(Submodule.Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton P)),
-          map_zero]
+    rw [← TauCeti.map_quotient_mk_eq_mk_mul φ hφ1 P,
+      (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton_self P), map_zero]
   obtain ⟨B, hBQ⟩ := Ideal.mem_span_singleton'.mp hPAmem
   have hB0 : B ≠ 0 := by intro hz; rw [hz, zero_mul] at hBQ; exact mul_ne_zero hP hA0 hBQ.symm
   exact ⟨A, B, hA0, hB0, degWidth_lt_of_window_zero hQpos hAwin, hBQ.symm, hφ1⟩
-
-private theorem exists_adjoint_quotientEquiv_of_quotientEquiv
-    {P Q : D} (hP : P ≠ 0) (hQ : Q ≠ 0) (hnu : ¬ IsUnit Q)
-    (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {Q})) :
-    ∃ A B : D, A ≠ 0 ∧ B ≠ 0 ∧ A.degWidth < Q.degWidth ∧ P * A = B * Q ∧
-      Nonempty ((D ⧸ Ideal.span {(adjoint K B).unop}) ≃ₗ[D]
-        (D ⧸ Ideal.span {(adjoint K A).unop})) := by
-  obtain ⟨A, B, hA0, hB0, hAdeg, hPA, hφ1⟩ := exists_reduced_image_of_quotientEquiv hP hQ hnu φ
-  obtain ⟨C, hC⟩ := Submodule.Quotient.mk_surjective _ (φ.symm (Submodule.Quotient.mk 1))
-  have hAC_mem : A * C - 1 ∈ Ideal.span {P} := by
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, sub_eq_zero]
-    calc (Submodule.Quotient.mk (A * C) : D ⧸ Ideal.span {P})
-        = A • φ.symm (Submodule.Quotient.mk 1) := by
-          rw [← hC, ← Submodule.Quotient.mk_smul, smul_eq_mul]
-      _ = φ.symm (Submodule.Quotient.mk A) := by
-        rw [← map_smul, ← Submodule.Quotient.mk_eq_smul_mk_one]
-      _ = Submodule.Quotient.mk 1 := by rw [← hφ1, LinearEquiv.symm_apply_apply]
-  have hCA_mem : C * A - 1 ∈ Ideal.span {Q} := by
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, sub_eq_zero]
-    calc (Submodule.Quotient.mk (C * A) : D ⧸ Ideal.span {Q})
-        = C • φ (Submodule.Quotient.mk 1) := by rw [hφ1, ← Submodule.Quotient.mk_smul, smul_eq_mul]
-      _ = φ (Submodule.Quotient.mk C) := by rw [← map_smul, ← Submodule.Quotient.mk_eq_smul_mk_one]
-      _ = Submodule.Quotient.mk 1 := by rw [hC, LinearEquiv.apply_symm_apply]
-  have hQC_mem : Q * C ∈ Ideal.span {P} := by
-    rw [← Submodule.Quotient.mk_eq_zero]
-    calc (Submodule.Quotient.mk (Q * C) : D ⧸ Ideal.span {P})
-        = Q • φ.symm (Submodule.Quotient.mk 1) := by
-          rw [← hC, ← Submodule.Quotient.mk_smul, smul_eq_mul]
-      _ = φ.symm (Submodule.Quotient.mk Q) := by
-        rw [← map_smul, ← Submodule.Quotient.mk_eq_smul_mk_one]
-      _ = 0 := by
-        rw [(Submodule.Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton Q)),
-          map_zero]
-  obtain ⟨U, hU⟩ := Ideal.mem_span_singleton'.mp hAC_mem
-  obtain ⟨V, hV⟩ := Ideal.mem_span_singleton'.mp hCA_mem
-  obtain ⟨E, hE⟩ := Ideal.mem_span_singleton'.mp hQC_mem
-  have hAV : A * V = U * B := mul_right_cancel₀ hQ <| by
-    calc A * V * Q = A * (C * A - 1) := by rw [mul_assoc, hV]
-      _ = (A * C - 1) * A := by rw [mul_sub, sub_mul, mul_one, one_mul, mul_assoc]
-      _ = U * B * Q := by rw [← hU, mul_assoc, hPA, ← mul_assoc]
-  have hBE : B * E - P * U = 1 := mul_right_cancel₀ hP <| by
-    calc (B * E - P * U) * P = B * (Q * C) - P * (A * C - 1) := by
-          rw [sub_mul, mul_assoc, mul_assoc, hE, hU]
-      _ = (B * Q) * C - (P * A) * C + P := by
-          rw [← mul_assoc B Q C, mul_sub, mul_one, ← mul_assoc P A C]; abel
-      _ = 1 * P := by rw [← hPA, sub_self, zero_add, one_mul]
-  exact ⟨A, B, hA0, hB0, hAdeg, hPA,
-    adjoint_quotient_equiv_of_identities hPA hAV hBE (by rw [hU]; abel)⟩
 
 /-- Presentation independence: isomorphic cyclic quotients by nonzero skew Laurent operators
 have identical Newton slope multiplicities at every geometric slope
@@ -215,17 +93,15 @@ theorem newtonSlopeMultiplicity_eq_of_quotientEquiv
     by_cases hQu : IsUnit Q
     · have hsubQ : Subsingleton (D ⧸ Ideal.span {Q}) :=
         Submodule.subsingleton_quotient_span_singleton_of_isUnit hQu
-      have hPu : IsUnit P := by
-        by_contra hu
-        exact mk_one_ne_zero_of_not_isUnit hP hu (e.injective (hsubQ.elim _ _))
+      have hPu : IsUnit P :=
+        Submodule.subsingleton_quotient_span_singleton_iff.mp e.toEquiv.subsingleton
       rw [newtonSlopeMultiplicity_eq_zero_of_isUnit hv hPu,
         newtonSlopeMultiplicity_eq_zero_of_isUnit hv hQu]
-    · obtain ⟨A, B, hA, hB, hdeg, hPA, ⟨ψ⟩⟩ :=
-        exists_adjoint_quotientEquiv_of_quotientEquiv hP hQ hQu e
-      have hBA : B.newtonSlopeMultiplicity v σ = A.newtonSlopeMultiplicity v σ := by
-        simpa [newtonSlopeMultiplicity_unop_adjoint hv] using
-          ih (adjoint K A).unop.degWidth (by rwa [degWidth_unop_adjoint, ← hn])
-            rfl (by simpa using hB) (by simpa using hA) ⟨ψ⟩ (-σ)
+    · obtain ⟨A, B, hA, hB, hdeg, hPA, hφ1⟩ :=
+        exists_reduced_image_of_quotientEquiv hP hQ hQu e
+      have hBA := ih A.degWidth (by omega) rfl hB hA
+        ⟨Submodule.quotSpanSingletonEquivOfMulEq (fun _ _ h ↦ mul_right_cancel₀ hQ h)
+          hPA e hφ1⟩ σ
       have hmul := congrArg (fun X : D ↦ X.newtonSlopeMultiplicity v σ) hPA
       rw [newtonSlopeMultiplicity_mul hv hP hA, newtonSlopeMultiplicity_mul hv hB hQ, hBA] at hmul
       omega
