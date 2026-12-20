@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Bas
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Linear.Biproduct
 import Mathlib.Algebra.Category.ModuleCat.Simple
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import TauCeti.Algebra.Group.Pow
@@ -525,13 +526,7 @@ theorem pureNormalFormHomAddEquiv_symm_hom_f
   set g : L η ⟶ ramifiedRankOne r p a c₂ :=
     (ramifiedRankOneHomAddEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
       (by rw [hc, mul_right_comm])).symm s
-  have hdesc : biproduct.desc (Pi.single η g) = biproduct.π L η ≫ g := by
-    refine biproduct.hom_ext' _ _ fun ζ ↦ ?_
-    by_cases h : ζ = η
-    · subst ζ
-      simp
-    · simp [Pi.single_eq_of_ne h, biproduct.ι_π_ne_assoc _ h]
-  rw [hdesc, ← Category.assoc, extendScalarsPureNormalFormIso_hom_π]
+  rw [biproduct.desc_single, ← Category.assoc, extendScalarsPureNormalFormIso_hom_π]
   refine (pureNormalFormCarrierEquiv_apply_eq q r p hp a c₂ _).trans <|
     (extendRestrictScalarsAdj_homEquiv_apply (algebraMap K (Ramified 𝕜 r))
       (Ramified.algebraMap_comp_rescale 𝕜 r p hp) (pureNormalForm q r p hp a c₁)

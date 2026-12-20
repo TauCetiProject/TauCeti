@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Projection of endomorphisms to an orthogonal summand
@@ -20,17 +21,6 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace CategoryTheory.Limits.biproduct
 
-private theorem ι_comp_end_comp_π_comp_ι {D : Type*} [Category* D] [Preadditive D]
-    {ι : Type*} (L : ι → D) [HasBiproduct L] (i₀ : ι)
-    (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) (f : End (⨁ L)) :
-    (biproduct.ι L i₀ ≫ f.asHom ≫ biproduct.π L i₀) ≫ biproduct.ι L i₀ =
-      biproduct.ι L i₀ ≫ f.asHom := by
-  apply biproduct.hom_ext
-  intro i
-  by_cases hi : i = i₀
-  · subst i; simp
-  · exact (horth i hi).elim _ _
-
 /-- Restrict endomorphisms to a summand left orthogonal to the other summands. -/
 def endRingHom {D : Type*} [Category* D] [Preadditive D]
     {ι : Type*} (L : ι → D) [HasBiproduct L]
@@ -42,7 +32,7 @@ def endRingHom {D : Type*} [Category* D] [Preadditive D]
   map_add' f g := End.ext <| by simp [Preadditive.add_comp, Preadditive.comp_add]
   map_mul' f g := End.ext <| by
     simp only [End.mul_asHom, Category.assoc]
-    rw [← Category.assoc, ← ι_comp_end_comp_π_comp_ι L i₀ horth g]
+    rw [← Category.assoc, ← comp_π_comp_ι_of_subsingleton i₀ horth (biproduct.ι L i₀ ≫ g.asHom)]
     simp only [Category.assoc]
 
 @[simp] theorem endRingHom_apply_asHom {D : Type*} [Category* D] [Preadditive D]
@@ -57,7 +47,8 @@ theorem endRingHom_apply_asHom_comp_ι {D : Type*} [Category* D] [Preadditive D]
     (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) (f : End (⨁ L)) :
     (endRingHom L i₀ horth f).asHom ≫ biproduct.ι L i₀ = biproduct.ι L i₀ ≫ f.asHom := by
   rw [endRingHom_apply_asHom]
-  exact ι_comp_end_comp_π_comp_ι L i₀ horth f
+  simpa only [Category.assoc] using
+    comp_π_comp_ι_of_subsingleton i₀ horth (biproduct.ι L i₀ ≫ f.asHom)
 
 end CategoryTheory.Limits.biproduct
 
