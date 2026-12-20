@@ -12,8 +12,7 @@ import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Transverse
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 import Mathlib.Algebra.Module.Submodule.Union
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # The Bézout bound for lines
