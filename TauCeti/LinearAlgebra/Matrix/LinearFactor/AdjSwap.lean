@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Matrix.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Tuple
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Product
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Swap
 public import TauCeti.RingTheory.MvPolynomial.RationalMap
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Adjacent swaps on tuples of linear matrix factors
@@ -33,6 +34,18 @@ open Polynomial Matrix TauCeti.BraidGroup
 open TauCeti
 
 namespace Fin
+
+/-- Replacing an adjacent pair with one having the same product preserves `charmatrixProd`. -/
+theorem charmatrixProd_eq_of_eq_except_adj {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {d : ℕ} {X Y : Fin d → Matrix n n R}
+    (i : Fin (d - 1)) (hrest : ∀ k, k ≠ strand i → k ≠ strandSucc i → X k = Y k)
+    (hadj : (X (strand i)).charmatrix * (X (strandSucc i)).charmatrix =
+      (Y (strand i)).charmatrix * (Y (strandSucc i)).charmatrix) :
+    charmatrixProd X = charmatrixProd Y := by
+  have hi : (strand i : ℕ) + 1 = strandSucc i := by simp
+  rw [charmatrixProd_def, charmatrixProd_def]
+  exact List.prod_ofFn_eq_of_eq_except_adj hi (s := fun k ↦ (X k).charmatrix)
+    (t := fun k ↦ (Y k).charmatrix) (fun k h₁ h₂ ↦ by rw [hrest k h₁ h₂]) hadj
 
 section Field
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
@@ -238,6 +251,14 @@ private theorem eval_det_sylvesterAdj_coordMatrix (i : Fin (d - 1)) (X : Fin d �
   rw [RingHom.map_det, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
       map_eval_coordMatrix]
 
+end Presentation
+
+end TauCeti
+
+namespace Fin
+
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
+
 /-- Evaluating the denominator of `adjFactorSwapPresentation` at `X`. -/
 theorem eval_adjFactorSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
     MvPolynomial.eval (matrixTupleCoords d n K X) (adjFactorSwapPresentation d n K i).denom =
@@ -299,12 +320,12 @@ theorem eval_adjFactorSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n
   rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁
     simp [adjFactorSwapPresentation, map_eval_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
-      eval_coordMatrix_apply, eval_adjFactorSwapPresentation_adjugate,
+      eval_adjFactorSwapPresentation_adjugate,
         eval_adjFactorSwapPresentation_corr i h,
       ← mul_add, mul_div_cancel_left₀ _ hden_ne, adjFactorSwap_strand, factorSwap_fst]
   · subst h₂
     simp [adjFactorSwapPresentation, (strand_ne_strandSucc i).symm, map_eval_coordMatrix,
-      eval_det_sylvesterAdj_coordMatrix, eval_coordMatrix_apply,
+      eval_det_sylvesterAdj_coordMatrix,
         eval_adjFactorSwapPresentation_adjugate,
       eval_adjFactorSwapPresentation_corr i h, ← mul_sub, mul_div_cancel_left₀ _ hden_ne,
       adjFactorSwap_strandSucc, factorSwap_snd]
@@ -312,6 +333,4 @@ theorem eval_adjFactorSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n
       eval_det_sylvesterAdj_coordMatrix, matrixTupleCoords_apply, mul_div_cancel_left₀ _ hden_ne,
       adjFactorSwap_of_ne i X h₁ h₂]
 
-end Presentation
-
-end TauCeti
+end Fin

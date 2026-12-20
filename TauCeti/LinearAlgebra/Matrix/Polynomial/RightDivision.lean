@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Polynomial.Div
-import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!

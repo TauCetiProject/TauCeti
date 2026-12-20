@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Ordered products of monic linear matrix factors
@@ -30,7 +27,7 @@ algebraically closed field).
 
 public section
 
-open Polynomial Matrix TauCeti.BraidGroup
+open Polynomial Matrix
 
 namespace TauCeti
 
@@ -114,16 +111,6 @@ theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
   funext i
   rw [Function.comp_apply, Matrix.diagonalRingHom_apply]
   exact charmatrix_diagonal (a i)
-
-/-- Replacing an adjacent pair with one having the same product preserves `charmatrixProd`. -/
-theorem charmatrixProd_eq_of_eq_except_adj {d : ℕ} {X Y : Fin d → Matrix n n R}
-    (i : Fin (d - 1)) (hrest : ∀ k, k ≠ strand i → k ≠ strandSucc i → X k = Y k)
-    (hadj : (X (strand i)).charmatrix * (X (strandSucc i)).charmatrix =
-      (Y (strand i)).charmatrix * (Y (strandSucc i)).charmatrix) :
-    charmatrixProd X = charmatrixProd Y := by
-  have hi : (strand i : ℕ) + 1 = strandSucc i := by simp
-  exact List.prod_ofFn_eq_of_eq_except_adj hi (s := fun k ↦ (X k).charmatrix)
-    (t := fun k ↦ (Y k).charmatrix) (fun k h₁ h₂ ↦ by rw [hrest k h₁ h₂]) hadj
 
 /-- **Multi-factor uniqueness.** Two ordered products of monic linear matrix factors with the
 same product and matching pairwise coprime characteristic polynomials coincide. -/

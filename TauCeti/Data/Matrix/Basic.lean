@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Data.Matrix.Basic
 
 /-!
@@ -186,20 +185,5 @@ def matrixTupleCoords (d : ℕ) (n R : Type*) :
 
 @[simp] theorem matrixTupleCoords_symm_apply {d : ℕ} {n R : Type*} (v : Fin d × n × n → R)
     (k : Fin d) (a b : n) : (matrixTupleCoords d n R).symm v k a b = v (k, a, b) := (rfl)
-
-/-- The matrix of indeterminates in the k-th slot of a tuple of square matrices. -/
-noncomputable def coordMatrix (d : ℕ) (n R : Type*) [CommSemiring R] (k : Fin d) :
-    Matrix n n (MvPolynomial (Fin d × n × n) R) := Matrix.of fun a b ↦ MvPolynomial.X (k, a, b)
-
-@[simp] theorem map_eval_coordMatrix {d : ℕ} {n R : Type*} [CommSemiring R]
-    (X : Fin d → Matrix n n R) (k : Fin d) :
-    (coordMatrix d n R k).map (MvPolynomial.eval (matrixTupleCoords d n R X)) = X k := by
-  ext a b; simp [coordMatrix]
-
-@[simp] theorem eval_coordMatrix_apply {d : ℕ} {n K : Type*} [CommSemiring K]
-    (X : Fin d → Matrix n n K)
-    (k : Fin d) (a b : n) :
-      MvPolynomial.eval (matrixTupleCoords d n K X) (coordMatrix d n K k a b) = X k a b := by
-  simp [coordMatrix]
 
 end TauCeti
