@@ -142,6 +142,32 @@ abbrev forgetToCore : ContMDiffFiniteRankBundleCore I n B ⥤ FiniteRankBundleCo
   subst h
   simp
 
+/-- Postcomposing a rank transport with an equality casts the target coordinate. -/
+theorem trans_eqToIso_hom_fiberMap
+    {A D C : ContMDiffFiniteRankBundleCore I n B}
+    (e : A ≅ D) (h : D = C) (x : B) {hr : A.toCore.rank = D.toCore.rank}
+    (he : e.hom.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr 𝕜 hr).toContinuousLinearMap) (v) (i) :
+    (e ≪≫ eqToIso h).hom.toHom.fiberMap x v i =
+      v (Fin.cast ((hr.trans (congrArg (fun D ↦ D.toCore.rank) h)).symm) i) := by
+  simp only [Iso.trans_hom, eqToIso.hom, ContMDiffFiniteRankBundleCore.comp_toHom,
+    ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_comp,
+    ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply, he,
+    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply, Fin.cast_cast]
+
+/-- Inverting a transport followed by an equality casts the source coordinate. -/
+theorem trans_eqToIso_inv_fiberMap
+    {A D C : ContMDiffFiniteRankBundleCore I n B}
+    (e : A ≅ D) (h : D = C) (x : B) {hr : D.toCore.rank = A.toCore.rank}
+    (he : e.inv.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr 𝕜 hr).toContinuousLinearMap) (v) (i) :
+    (e ≪≫ eqToIso h).inv.toHom.fiberMap x v i =
+      v (Fin.cast (hr.symm.trans (congrArg (fun D ↦ D.toCore.rank) h)) i) := by
+  simp only [Iso.trans_inv, eqToIso.inv, ContMDiffFiniteRankBundleCore.comp_toHom,
+    ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_comp,
+    ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply, he,
+    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply, Fin.cast_cast]
+
 instance : (forgetToCore I n B).Faithful where
   map_injective h := hom_ext h
 

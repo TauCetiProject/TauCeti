@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -76,16 +75,6 @@ theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
     ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J.dual g y).val := fun g ↦
   ((ContinuousLinearMap.piTransposeL 𝕜 (Fin r) (Fin r)).contMDiff.comp (hJ g).units_inv_pi).congr
     fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
-
-/-- The determinant of an endomorphism of a finite coordinate space is smooth. -/
-theorem _root_.ContinuousLinearMap.contDiff_linearMap_det_fin {r : ℕ} :
-    ContDiff 𝕜 n (fun f : (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 ↦
-    LinearMap.det f.toLinearMap) := by
-  simp only [← LinearMap.det_toMatrix']
-  refine ContDiff.matrix_det fun i j ↦ ?_
-  let ev : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 :=
-    ContinuousLinearMap.apply 𝕜 (Fin r → 𝕜) (Pi.single j 1)
-  exact (contDiff_apply 𝕜 (fun _ : Fin r ↦ 𝕜) i).comp ev.contDiff
 
 /-- Taking determinants preserves componentwise `C^n` regularity. -/
 theorem contMDiff_det {r : ℕ}
