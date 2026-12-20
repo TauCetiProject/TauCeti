@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Simple.Basic
+public import TauCeti.CategoryTheory.Simple.Classes
 
 /-!
 # Finite semisimple categories
@@ -303,5 +304,17 @@ theorem natTrans_ext_of_simple {C : Type u} [Category.{v} C] [Abelian C]
   ext X
   refine F.hom_ext_of_simple fun S _ s ↦ ?_
   rw [α.naturality, β.naturality, h]
+
+/-- In a finite semisimple category, natural transformations out of an additive functor
+are determined by their components at the chosen representatives of simple classes. -/
+theorem natTrans_ext_of_simpleClasses {C : Type u} [Category.{v} C] [Abelian C]
+    [IsFiniteSemisimpleCategory C] {D : Type u'} [Category.{v'} D] [Preadditive D]
+    {F G : C ⥤ D} [F.Additive] {α β : F ⟶ G}
+    (h : ∀ S : SimpleClasses C, α.app S.repr = β.app S.repr) : α = β := by
+  apply natTrans_ext_of_simple
+  intro X hX
+  let e := SimpleClasses.classOfReprIso X
+  apply (cancel_epi (F.map e.hom)).1
+  rw [α.naturality, h, ← β.naturality]
 
 end TauCeti

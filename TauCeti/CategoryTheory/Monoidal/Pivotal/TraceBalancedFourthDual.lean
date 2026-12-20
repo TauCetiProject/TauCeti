@@ -192,14 +192,9 @@ theorem eq_traceBalancedFourthDualNatIso
       doubleDualTrace ((fᘁᘁ ≫ a.inv.app S.repr)ᘁ) = doubleDualTrace f) :
     a = traceBalancedFourthDualNatIso k := by
   apply Iso.ext
-  apply TauCeti.natTrans_ext_of_simple
-  intro X hX
-  let S := SimpleClasses.classOf X
-  let e := SimpleClasses.classOfReprIso X
-  have hS : a.hom.app S.repr = (traceBalancedFourthDualNatIso k).hom.app S.repr := by
-    exact congrArg Iso.hom (eq_traceBalancedFourthDualNatIso_app k S.repr (a.app S.repr) (ha S))
-  apply (cancel_epi ((𝟭 C).map e.hom)).1
-  rw [a.hom.naturality, hS, ← (traceBalancedFourthDualNatIso k).hom.naturality]
+  apply TauCeti.natTrans_ext_of_simpleClasses
+  intro S
+  exact congrArg Iso.hom (eq_traceBalancedFourthDualNatIso_app k S.repr (a.app S.repr) (ha S))
 
 
 /-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/

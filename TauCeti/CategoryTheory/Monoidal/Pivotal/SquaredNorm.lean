@@ -176,13 +176,8 @@ theorem doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar {X : C}
     whiskerLeft_comp, Category.assoc, h]
   simp only [Category.assoc]
 
-section Linear
-
-variable [Preadditive C] [MonoidalPreadditive C]
-
 /-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
 theorem doubleDualTrace_rightAdjointMate_iso
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
     (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
     doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
@@ -196,10 +191,13 @@ theorem doubleDualTrace_rightAdjointMate_iso
 
 /-- Taking the right adjoint mate twice preserves the double-dual trace. -/
 theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     {X : C} (b : X ⟶ (Xᘁ : C)ᘁ) :
     doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
   simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
+
+section Linear
+
+variable [Preadditive C] [MonoidalPreadditive C]
 
 /-- The trace is additive. -/
 @[simp]

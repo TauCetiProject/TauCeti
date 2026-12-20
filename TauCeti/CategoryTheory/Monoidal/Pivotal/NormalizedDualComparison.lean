@@ -149,63 +149,11 @@ theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
     (ha : ∀ S : SimpleClasses C, doubleDualTrace ((a.inv.app S.repr)ᘁ) = 𝟙 (𝟙_ C)) :
     a = normalizedDoubleDualNatIso k := by
   apply Iso.ext
-  apply TauCeti.natTrans_ext_of_simple
-  intro X hX
-  let S := SimpleClasses.classOf X
-  let e := SimpleClasses.classOfReprIso X
-  have hS : a.hom.app S.repr = (normalizedDoubleDualNatIso k).hom.app S.repr := by
-    rw [normalizedDoubleDualNatIso_hom_app_simple k S.repr]
-    exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr)
-      (a.app S.repr) (ha S))
-  apply (cancel_epi ((𝟭 C).map e.hom)).1
-  rw [a.hom.naturality, hS, ← (normalizedDoubleDualNatIso k).hom.naturality]
+  apply TauCeti.natTrans_ext_of_simpleClasses
+  intro S
+  rw [normalizedDoubleDualNatIso_hom_app_simple k S.repr]
+  exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr)
+    (a.app S.repr) (ha S))
 
-
-end TauCeti
-
-namespace TauCeti
-
-universe v u w
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
-  [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
-  [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
-  [Linear k C] [MonoidalLinear k C]
-  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
-
-/-- The natural normalized comparison has the same squared norm on simple right duals. -/
-@[simp] theorem squaredNorm_normalizedDoubleDualNatIso_rightDual (X : C) [Simple X] :
-    squaredNorm ((normalizedDoubleDualNatIso k (C := C)).app (Xᘁ : C)) =
-      squaredNorm ((normalizedDoubleDualNatIso k (C := C)).app X) :=
-  squaredNorm_rightDual_comparison k X _ _
-
-/-- The natural normalized comparison has the same explicit formula on a simple right dual. -/
-theorem normalizedDoubleDualNatIso_hom_app_rightDual_of_trace (X : C) [Simple X]
-    (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
-    (normalizedDoubleDualNatIso k (C := C)).hom.app (Xᘁ : C) = γ • a.invᘁ := by
-  rw [normalizedDoubleDualNatIso_hom_app_simple]
-  exact normalizedDoubleDualIso_rightDual_hom_of_trace k X a γ hγ
-
-/-- A unique nonzero trace scalar describes dual compatibility of the natural normalized
-comparison on every simple object. -/
-theorem existsUnique_smul_normalizedDoubleDualNatIso_hom_app_rightDual (X : C) [Simple X] :
-    ∃! γ : k, γ ≠ 0 ∧
-      doubleDualTrace ((normalizedDoubleDualNatIso k (C := C)).hom.app X) =
-        γ • 𝟙 (𝟙_ C) ∧
-      (normalizedDoubleDualNatIso k (C := C)).hom.app (Xᘁ : C) =
-        γ • ((normalizedDoubleDualNatIso k (C := C)).inv.app X)ᘁ := by
-  let a := (normalizedDoubleDualNatIso k (C := C)).app X
-  obtain ⟨γ, hγ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace a.hom)
-  refine ⟨γ, ⟨doubleDualTrace_scalar_ne_zero k X a γ hγ.symm, hγ.symm,
-    normalizedDoubleDualNatIso_hom_app_rightDual_of_trace k X a γ hγ.symm⟩, ?_⟩
-  intro δ hδ
-  exact smul_left_injective k (id_ne_zero (𝟙_ C)) (hδ.2.1.symm.trans hγ.symm)
-
-/-- The normalized natural comparison satisfies unit compatibility. -/
-theorem normalizedDoubleDualNatIso_hom_app_unit :
-    (normalizedDoubleDualNatIso k (C := C)).hom.app (𝟙_ C) =
-      ε (doubleRightDualFunctor C) := by
-  rw [normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualIso_unit,
-    Functor.Monoidal.εIso_hom]
 
 end TauCeti
