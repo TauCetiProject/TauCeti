@@ -504,7 +504,7 @@ include hθ hθ₂ hθ₀ in
 /-- **Levi equivariance of the dual terms along the line**: for the adelic Levi elements
 `m_A(u, g)` of `A` and `m_X(v, h)` of `X`, with `u ∈ GL_p(𝔸)`, `v ∈ GL_q(𝔸)`, `g ∈ G(S)` and
 `h ∈ G(T)`, `λ₋(α)(ω_{a υ_1^{|p|}, b υ_1^{|q|}}(m_A(u, g), m_X(v, h)) f)` is
-`b_{|m|}(det u)⁻¹ · |det u|^{|m|/2} · a_{|n|}(det v) · |det v|^{|n′|/2}` times
+`a_{|n|}(det v) · |det v|^{|n′|/2} · b_{|m|}(det u)⁻¹ · |det u|^{|m|/2}` times
 `ω_{a,b}(g, h)(λ₋(v* α (u⁻¹)*) f)`. Here `υ_1` is the restriction of the splitting character `υ`
 to the norm-one ideles, `c_k = c(· / conj ·) υ^{−k}` is the rank twist of the base change of a
 character `c`, and `|m|`, `|n|`, `|n′|` are the ranks of `T`, `S`, `S′`. The form `θ` is
@@ -519,18 +519,18 @@ theorem dualLineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × G
         (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p)
         (b * normOneAutomorphicRestriction W.υ ^ Fintype.card q) h₄ h₇
         (A.adelicLevi (u, g), X.adelicLevi (v, h)) f) =
-      ((((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card m)
-          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
-            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : ℂ)⁻¹ *
-        (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
-          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : NNReal) : ℝ) : ℂ) ^
-            Fintype.card m) *
-        (((ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n)
+      ((((ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n)
           (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.1) *
             IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.2)) : ℂ) *
         (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.1) *
           IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.2)) : NNReal) : ℝ) : ℂ) ^
-            Fintype.card n')) •
+            Fintype.card n') *
+        (((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card m)
+          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
+            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : ℂ)⁻¹ *
+        (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
+          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card m)) •
         W.pairWeilRep s t a b h₄ h₇ (g, h) (A.dualLineTerm X W μ μ' θ θ₂ θ₀
           ((v.1 : Matrix q q _)ᴴ * α.1 * ((u.1⁻¹ : GL p _) : Matrix p p _)ᴴ,
             (v.2 : Matrix q q _)ᴴ * α.2 * ((u.2⁻¹ : GL p _) : Matrix p p _)ᴴ) f) := by
@@ -548,7 +548,7 @@ theorem dualLineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × G
     map_smul, zeroTerm_homSource_pairWeilRep_of_smul_kVec A T W μ' hθ₂.isLatticeInvariant h₄ h₇
       hθ₀ a b (m := u) (g₀ := g) (fun x ↦ A.adelicLevi_smul_kVec (u, g) x)
       (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),
-    smul_smul, htwist, mul_comm, dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply]
+    smul_smul, htwist, dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply]
 
 end Negative
 

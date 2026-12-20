@@ -41,9 +41,6 @@ frames cancel. These are the frames for the target side of the mixed model in
   the frame `k` of the induced splitting of `Hom(T, V)` to `k M` with
   `det M = (det m)^{|n′|} (det h)^{−|p|}`, and acts on its core vectors by `(h, g₀)` modulo
   `k`-vectors.
-* `TauCeti.IsotropicSplitting.onHom_adelicLevi_smul_homTarget_lVec`: for a second splitting `X`
-  of the target, the Levi elements `(m_D(u, g), m_X(v, h))` map the vector of the frame `l` of the
-  induced splitting at `v* Z (u⁻¹)* lCoord_D` to its vector at `Z lCoord_D`.
 
 ## References
 
@@ -55,9 +52,7 @@ computations in the proof of `New.Space.Splitting.homTarget_zeroTerm_pairWeil` i
 descends from https://github.com/lsernau/grh-lean). The vector of the frame `l`,
 `TauCeti.IsotropicSplitting.homTarget_lVec`, is computed in the same way; it supplies the
 translations in the dual terms along a line of `New.Exchange.lineTerm` in
-`src/Lib/SiegelWeil/Tower/LineTerms.lean` of that repository. The action of Levi elements on
-these vectors, `TauCeti.IsotropicSplitting.onHom_adelicLevi_smul_homTarget_lVec`, is adapted
-from `New.Exchange.lineLevi_inv_mul_lAdelic_mul_levi` in the same file.
+`src/Lib/SiegelWeil/Tower/LineTerms.lean` of that repository.
 -/
 
 public section
@@ -281,62 +276,5 @@ theorem exists_onHom_smul_homTarget_coreVec {g : adelicUnitaryGroup E s}
   refine Prod.ext ?_ ?_ <;>
     simp only [Prod.fst_add, Prod.snd_add, ← Matrix.mul_assoc, hB₁, hB₂, Matrix.add_mul,
       nonsing_inv_mul_cancel_right _ _ hc₁, nonsing_inv_mul_cancel_right _ _ hc₂]
-
-section Levi
-
-variable {m m₀ q : Type*} [Fintype m] [DecidableEq m] [Fintype m₀] [DecidableEq m₀] [Fintype q]
-  [DecidableEq q] {w : m → ℤˣ} {w₀ : m₀ → ℤˣ} {U : FramedHermitianSpace E w}
-  {U₀ : FramedHermitianSpace E w₀} (X : IsotropicSplitting U.gram U₀.gram q)
-
-/-- **Levi elements on the frame `l` of `Hom(V, U)`**: for splittings `D` of `V` along `p` and `X`
-of `U` along `q`, the pair `(m_D(u, g), m_X(v, h))`, acting by `x ↦ m_X(v, h) x m_D(u, g)⁻¹`, maps
-the vector `x⁻¹ l (v* Z (u⁻¹)* lCoord_D)` of the splitting of `Hom(V, U)` induced by `X` to
-`x⁻¹ l (Z lCoord_D)`, for every adelic `q × p` matrix `Z`. -/
-theorem onHom_adelicLevi_smul_homTarget_lVec (u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
-    (g : adelicUnitaryGroup E s₀) (v : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E])
-    (h : adelicUnitaryGroup E w₀) (Z : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
-    adelicUnitaryGroup.onHom E s w (D.adelicLevi (u, g), X.adelicLevi (v, h)) •
-        (X.homTarget V).lVec (adelicUncurry E q n
-          ((v.1 : Matrix q q _)ᴴ * Z.1 * ((u.1⁻¹ : GL p _) : Matrix p p _)ᴴ *
-              D.lCoord.map (algebraMap E _),
-            (v.2 : Matrix q q _)ᴴ * Z.2 * ((u.2⁻¹ : GL p _) : Matrix p p _)ᴴ *
-              D.lCoord.map (algebraMap E _))) =
-      (X.homTarget V).lVec (adelicUncurry E q n
-        (Z.1 * D.lCoord.map (algebraMap E _), Z.2 * D.lCoord.map (algebraMap E _))) := by
-  -- In each component, `m_X(v, h) l_X = l_X (v⁻¹)*` and `lCoord_D x m_D(u, g)⁻¹ = u* lCoord_D x`.
-  have hl₁ (Y : Matrix q n (InfiniteAdeleRing E)) :
-      ((X.adelicLevi (v, h) : GL m (InfiniteAdeleRing E) × GL m 𝔸ᶠ[E]).1 : Matrix m m _) *
-        (X.infiniteSplitting.l * Y) = X.infiniteSplitting.l * ((v.1 : Matrix q q _)⁻¹ᴴ * Y) := by
-    rw [← Matrix.mul_assoc, adelicLevi_fst, levi_mul_l, Matrix.mul_assoc]
-  have hl₂ (Y : Matrix q n 𝔸ᶠ[E]) :
-      ((X.adelicLevi (v, h) : GL m (InfiniteAdeleRing E) × GL m 𝔸ᶠ[E]).2 : Matrix m m _) *
-        (X.finiteSplitting.l * Y) = X.finiteSplitting.l * ((v.2 : Matrix q q _)⁻¹ᴴ * Y) := by
-    rw [← Matrix.mul_assoc, adelicLevi_snd, levi_mul_l, Matrix.mul_assoc]
-  have hc₁ : D.lCoord.map (algebraMap E _) * ((V.frame.1 : Matrix n n (InfiniteAdeleRing E)) *
-      (((D.adelicLevi (u, g) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) :
-        Matrix n n _)) =
-      (u.1 : Matrix p p _)ᴴ * (D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)) := by
-    rw [← Matrix.mul_assoc, ← infiniteSplitting_lCoord, adelicLevi_fst,
-      D.infiniteSplitting.lCoord_mul_inv_of_mul_k _ u.1
-        (D.infiniteSplitting.levi_mul_k (u.1, adelicUnitaryGroup.infinitePart E s₀ g)),
-      infiniteSplitting_lCoord]
-  have hc₂ : D.lCoord.map (algebraMap E _) * ((V.frame.2 : Matrix n n 𝔸ᶠ[E]) *
-      (((D.adelicLevi (u, g) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) :
-        Matrix n n _)) =
-      (u.2 : Matrix p p _)ᴴ * (D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _)) := by
-    rw [← Matrix.mul_assoc, ← finiteSplitting_lCoord, adelicLevi_snd,
-      D.finiteSplitting.lCoord_mul_inv_of_mul_k _ u.2 (D.finiteSplitting.levi_mul_k
-        (u.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
-          (adelicUnitaryGroup.finitePart E s₀ g))),
-      finiteSplitting_lCoord]
-  rw [homTarget_lVec, homTarget_lVec, adelicUnitaryGroup.onHom_smul_adelicUncurry]
-  congr 1
-  -- `(v⁻¹)* v* = 1` and `(u⁻¹)* u* = 1` in each component.
-  refine Prod.ext ?_ ?_ <;>
-    simp only [Matrix.mul_assoc, hl₁, hl₂, hc₁, hc₂] <;>
-    simp only [Matrix.coe_units_inv, conjTranspose_nonsing_inv, det_conjTranspose, isUnit_star,
-      isUnits_det_units, nonsing_inv_mul_cancel_left]
-
-end Levi
 
 end TauCeti.IsotropicSplitting
