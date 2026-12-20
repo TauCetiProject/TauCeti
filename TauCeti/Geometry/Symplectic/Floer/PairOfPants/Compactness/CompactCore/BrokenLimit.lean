@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Family
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Closed
 
 /-!
@@ -58,14 +58,15 @@ gives at `t = 0` the convergence in the positive end chart which the chains of l
 
 **Bubble trees at the bubbling points of `S`.** When the structures are tamed by `ω` on the open set
 `W` of data, uniformly over its compact products `C × D'` with `D' ⊆ S`, and every frozen structure
-`J_p(z, ·)`, `p ∈ A`, `z ∈ S`, is a smooth almost complex structure, the same subsequence also
-carries the masses `m z ≥ δ` lost at the bubbling points, with
+`J_p(z, ·)`, `p ∈ A`, `z ∈ S`, is a smooth almost complex structure, there is one subsequence,
+which also carries the broken limit with its chains of levels, along which the bubbling points
+carry the masses `m z ≥ δ` lost there, with
 `∫_{S \ Z} ρ(v) + ∑ m z ≤ E + B₀ + B₁ + B_∞ + c`, and a bubble tree of mass `m z` at every `z ∈ Z`
 for the structure `J_{p₀}(z, ·)` frozen at the limit parameter
 (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pairOfPantsPerturbation_add`, in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). A bubbling point may lie in the support of the
 core perturbations; its tree is still made of spheres holomorphic for the frozen structure alone.
-This is the theorem on families with bubble trees,
+This is the broken-limit theorem on families with bubble trees,
 `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindrical_parametric`, for the
 data `K + δ_p`, whose Hamiltonian vector fields are bounded over every compact product of a window
 of parameters and a part of `S`
@@ -81,8 +82,9 @@ consecutive levels, is not accounted for.
   (`TauCeti.SmoothTwoForm.IsNondegenerate`): pairs of pants with core perturbations, of bounded
   topological energy and with fixed asymptotic orbits, converge to a broken configuration.
 * `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pairOfPantsPerturbation_add`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate`): along the same subsequence, every bubbling point of
-  `S` carries the mass lost there and a bubble tree of that mass.
+  (`TauCeti.SmoothTwoForm.IsNondegenerate`): along one subsequence, which also carries the broken
+  limit with its chains of levels, every bubbling point of `S` carries the mass lost there and a
+  bubble tree of that mass.
 
 ## References
 
@@ -110,6 +112,123 @@ variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {B : Puncture → ℝ}
+
+omit [I.Boundaryless] [FiniteDimensional ℝ F] [FiniteDimensional ℝ P] in
+/-- **The core-perturbed data as one-forms on `ℂ`.** Under the hypotheses on `H_q` and `δ_p` of
+`exists_pos_forall_exists_strictMono_levels_and_tendsto_pairOfPantsPerturbation_add`, there is a
+family of one-forms `K_p` on `ℂ` whose `ds` and `dt` components are those of `K + δ_p`, which beyond
+the height `2` of every end is `H_q(t) dt` for `p ∈ A`, whose Hamiltonian vector fields are `C³` in
+the charts of `M` over `S` and bounded through `e` over compact products of parameters and parts of
+`S`, and a constant `c ≥ 0` such that solutions `uₖ` with parameters in `A`, tamed structures and
+topological energy at most `E`, as in that theorem, have energy at most `E + B₀ + B₁ + B_∞ + c` and
+the end data that the cylindrical broken-limit theorems take: the end orbit `t ↦ x_q(±t)` of `H'_q`
+and the convergence of the end loops at `t = 0` in the positive end chart. -/
+private theorem exists_oneForm_and_energy_le_pairOfPantsPerturbation_add
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
+    (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : P → ℝ × ℝ → M → ℝ}
+    (hδs : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 4
+      (fun q : (P × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
+    (hδt : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 4
+      (fun q : (P × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
+    {A : Set P} {D U : Set (ℝ × ℝ)} (hA : IsCompact A) (hD : IsCompact D) (hU : IsOpen U)
+    (hDU : D ⊆ U) (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ K : P → ℂ → M → ℂ →L[ℝ] ℝ,
+      (∀ p z x, K p (equivRealProdCLM.symm z) x 1 =
+        pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p z x) ∧
+      (∀ p z x, K p (equivRealProdCLM.symm z) x Complex.I =
+        pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt p z x) ∧
+      (∀ p ∈ A, ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
+        K p w x = H q (q.endCoord w).im x • q.endAngularForm w) ∧
+      (∀ W α, ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
+        (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x 1))
+        ((W ∩ univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)) ∧
+      (∀ W α, ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
+        (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I))
+        ((W ∩ univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)) ∧
+      (∀ C D', IsCompact C → IsCompact D' → D' ⊆ thricePuncturedSphereReal → ∃ L, ∀ p ∈ C,
+        ∀ z ∈ D', ∀ x,
+          ‖mvfderiv I e x (ω.hamiltonianVectorField
+            (fun y ↦ K p (equivRealProdCLM.symm z) y 1) x)‖ ≤ L ∧
+          ‖mvfderiv I e x (ω.hamiltonianVectorField
+            (fun y ↦ K p (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L) ∧
+      ∃ c : ℝ, 0 ≤ c ∧
+      ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E : ℝ⦄ ⦃x : Puncture → ℝ → M⦄, (∀ k, p k ∈ A) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
+        (hω.symplecticFormAt (u k z)).Tames (J (p k) z (u k z))) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p k) z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs (p k) z x)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+              δt (p k) z x) (u k) z).toLinearMap) →
+      (∀ q, x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1) →
+      (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
+      (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ E) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p k) z (u k z))
+          (ω.perturbedMFDeriv (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) ∧
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k))
+        thricePuncturedSphereReal) ∧
+      (∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
+        (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤
+          E + ((∑ q, B q) + c)) ∧
+      (∀ q, (fun t ↦ x q (q.endSign * t)) ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
+      ∀ k q, Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (x q (q.endSign * 0)))) := by
+  -- The theorems for one-forms are stated with the one-form applied to `1` and `i`, which `hK1`
+  -- and `hKI` rewrite back to the components of `K + δ_p` throughout.
+  obtain ⟨K, hK1, hKI, hKH⟩ := exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture
+    (H := H) (fun z hz ↦ hcore z (hDU hz)) hs ht
+  -- Since `M` is compact, the whole of `M` is a compact target window for the core, and the
+  -- energy identity bounds the energies by the topological energy plus `B₀ + B₁ + B_∞ + c`.
+  obtain ⟨c, hc, hbound⟩ :=
+    hω.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hδs.of_le (by norm_num))
+      (hδt.of_le (by norm_num)) hA hD isCompact_univ hU hDU hcore hs ht
+  refine ⟨K, hK1, hKI, hKH,
+    -- The lemma gives the order `(3 : ℕ∞)`, which `exact` identifies with `(3 : ℕ∞ω)`.
+    fun W α ↦ by
+      simp only [hK1]
+      exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 3) hH
+        hHs hδs W 1 α,
+    fun W α ↦ by
+      simp only [hKI]
+      exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 3) hH
+        hHs hδt W Complex.I α,
+    fun C D' hC hD' hD'S ↦ by
+      simpa only [hK1, hKI] using
+        exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_and_le
+          hω hH (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
+          (hδt.of_le (by norm_num)) he hC hD' hD'S,
+    c, hc, fun p u E x hpA hu hJt hfl hx hux harea htop ↦ ?_⟩
+  have hE (k : ℕ) := hbound (p k) (hpA k) (u k) ((hu k).of_le (by norm_num))
+    (fun _ _ ↦ mem_univ _) x (hux k) (harea k) (fun z ↦ J (p k) z (u k z)) (hJt k) (hfl k)
+  refine ⟨fun k z hz ↦ by simpa only [hK1, hKI] using hfl k z hz,
+    fun k ↦ by simpa only [hK1, hKI] using (hE k).1,
+    fun k ↦ by simpa only [hK1, hKI] using ((hE k).2 _ subset_rfl).trans (by linarith [htop k]),
+    -- Read in the positive end chart, the common end orbit `x_q` is the orbit `t ↦ x_q(±t)` of
+    -- `H'_q`, and at `t = 0` the end loops converge to it.
+    fun q ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by
+      simpa only [endSign_mul_endSign_mul] using hx q), fun k q ↦ ?_⟩
+  refine (he.continuous.tendsto _).comp ?_
+  simpa only [mul_zero, positiveEndChart_mk, endChart_mk, ofReal_zero, zero_mul, add_zero]
+    using hux k q 0
 
 /-- **Pairs of pants with core perturbations converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, let `K` be the
@@ -262,13 +381,11 @@ theorem
               ∀ t, Tendsto (fun s ↦ w i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
             TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ 0) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ 0 t)) := by
-  set S := thricePuncturedSphereReal
   -- The perturbed data as one-forms on `ℂ`, whose `ds` and `dt` components are those of
-  -- `K + δ_p`, and which beyond the height `2` of every end are `H_q(t) dt` for `p ∈ A`. The
-  -- theorems for one-forms are stated with the one-form applied to `1` and `i`, which `hK1` and
-  -- `hKI` rewrite back to the components of `K + δ_p` throughout.
-  obtain ⟨K, hK1, hKI, hKH⟩ := exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture
-    (H := H) (fun z hz ↦ hcore z (hDU hz)) hs ht
+  -- `K + δ_p`, and which beyond the height `2` of every end are `H_q(t) dt` for `p ∈ A`.
+  obtain ⟨K, hK1, hKI, hKH, hXs, hXt, hL, c, hc, hred⟩ :=
+    exists_oneForm_and_energy_le_pairOfPantsPerturbation_add hω hH hHs hB hδs hδt hA hD hU hDU
+      hcore hs ht (J := J) he
   -- The broken limit of the family of data `K + δ_p`, cylindrical beyond `max T₀ 2`, whose
   -- data are smooth on the open set `W ∩ P × S ⊇ A × S`, where `K + δ_p` is `C⁴`.
   obtain ⟨δ, hδ, δ', ℓ, κ, hpos, hlim⟩ :=
@@ -276,53 +393,16 @@ theorem
       (K := K) (J := J) (T₀ := max T₀ 2) (Jq := Jq)
       (hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)) hA
       (subset_inter hAW (prod_mono (subset_univ _) subset_rfl))
-      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      -- The lemma gives the order `(3 : ℕ∞)`, which `exact` identifies with `(3 : ℕ∞ω)`.
-      (fun α ↦ by
-        simp only [hK1]
-        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 3) hH
-          hHs hδs W 1 α)
-      (fun α ↦ by
-        simp only [hKI]
-        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 3) hH
-          hHs hδt W Complex.I α) hJt hJc
-      (fun D' hD' hD'S ↦ by
-        simpa only [hK1, hKI] using
-          exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_and_le
-            hω hH (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
-            (hδt.of_le (by norm_num)) he hA hD' hD'S)
+      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl)) (hXs W) (hXt W) hJt hJc
+      (fun D' hD' hD'S ↦ hL A D' hA hD' hD'S)
       (fun p hp q w x hw ↦ hKH p hp q w x ((le_max_right _ _).trans hw)) hH hHs
       (fun p hp q s t x hs' ↦ hJe p hp q s t x ((le_max_left _ _).trans hs')) he he_inj hde hnd
       hnd'
-  -- Since `M` is compact, the whole of `M` is a compact target window for the core, and the
-  -- energy identity bounds the energies by the topological energy plus `B₀ + B₁ + B_∞ + c`.
-  obtain ⟨c, hc, hbound⟩ :=
-    hω.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hδs.of_le (by norm_num))
-      (hδt.of_le (by norm_num)) hA hD isCompact_univ hU hDU hcore hs ht
   refine ⟨c, hc, δ, hδ, δ', ℓ, κ, hpos, fun p u E x hpA hu hfl hx hux harea htop ↦ ?_⟩
-  have hE (k : ℕ) := hbound (p k) (hpA k) (u k) ((hu k).of_le (by norm_num))
-    (fun _ _ ↦ mem_univ _) x (hux k) (harea k) (fun z ↦ J (p k) z (u k z))
-    (fun z hz ↦ hJt _ (hpA k) z hz _) (hfl k)
-  -- Read in the positive end chart, the common end orbit `x_q` is the orbit `t ↦ x_q(±t)` of
-  -- `H'_q`, and at `t = 0` the end loops converge to it.
-  have hx' (q : Puncture) : (fun t ↦ x q (q.endSign * t)) ∈
-      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by
-      simpa only [endSign_mul_endSign_mul] using hx q)
-  have hux' (k : ℕ) (q : Puncture) : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
-      (𝓝 (e (x q (q.endSign * 0)))) := by
-    refine (he.continuous.tendsto _).comp ?_
-    simpa only [mul_zero, positiveEndChart_mk, endChart_mk, ofReal_zero, zero_mul, add_zero]
-      using hux k q 0
-  have h := hlim (p := p) (u := u) (E := E + ((∑ q, B q) + c))
-    (x := fun q t ↦ x q (q.endSign * t)) hpA hu
-    (fun k z hz ↦ by simpa only [hK1, hKI] using hfl k z hz)
-    (fun k ↦ by simpa only [hK1, hKI] using (hE k).1)
-    (fun k ↦ by simpa only [hK1, hKI] using ((hE k).2 S subset_rfl).trans (by linarith [htop k]))
-    hx' hux'
+  obtain ⟨hfl', hint, hE, hx', hux'⟩ :=
+    hred hpA hu (fun k z hz ↦ hJt _ (hpA k) z hz _) hfl hx hux harea htop
   -- The heights lie above `max (max T₀ 2) 2 + 1`, which is `max T₀ 2 + 1`.
-  simpa only [hK1, hKI, max_assoc, max_self] using h
+  simpa only [hK1, hKI, max_assoc, max_self] using hlim hpA hu hfl' hint hE hx' hux'
 
 /-- **Pairs of pants with core perturbations converge to a broken configuration, with a bubble tree
 at every bubbling point.** Let `ω`, `H_q`, `B_q`, the core perturbations `δ_p` over the compact
@@ -486,8 +566,9 @@ theorem
             ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ 0 t)) := by
   -- The perturbed data as one-forms on `ℂ`, as in
   -- `exists_pos_forall_exists_strictMono_levels_and_tendsto_pairOfPantsPerturbation_add`.
-  obtain ⟨K, hK1, hKI, hKH⟩ := exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture
-    (H := H) (fun z hz ↦ hcore z (hDU hz)) hs ht
+  obtain ⟨K, hK1, hKI, hKH, hXs, hXt, hL, c, hc, hred⟩ :=
+    exists_oneForm_and_energy_le_pairOfPantsPerturbation_add hω hH hHs hB hδs hδt hA hD hU hDU
+      hcore hs ht (J := J) he
   -- The broken limit with bubble trees of the family of data `K + δ_p`, cylindrical beyond
   -- `max T₀ 2`, whose data are smooth on the open set `W ∩ P × S ⊇ A × S`.
   obtain ⟨δ, hδ, δ', ℓ, κ, hpos, hlim⟩ :=
@@ -495,52 +576,17 @@ theorem
       (K := K) (J := J) (T₀ := max T₀ 2) (Jq := Jq)
       (hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)) hA
       (subset_inter hAW (prod_mono (subset_univ _) subset_rfl))
-      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ by
-        simp only [hK1]
-        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 3) hH
-          hHs hδs W 1 α)
-      (fun α ↦ by
-        simp only [hKI]
-        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 3) hH
-          hHs hδt W Complex.I α)
+      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl)) (hXs W) (hXt W)
       (fun p z hz hzS ↦ hJt p z hz.1 hzS)
       (fun C D' hC hD' hW' hD'S ↦ hJc C D' hC hD' (hW'.trans inter_subset_left) hD'S)
-      (fun C D' hC hD' _ hD'S ↦ by
-        simpa only [hK1, hKI] using
-          exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_and_le
-            hω hH (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
-            (hδt.of_le (by norm_num)) he hC hD' hD'S) hJ₀
+      (fun C D' hC hD' _ hD'S ↦ hL C D' hC hD' hD'S) hJ₀
       (fun p hp q w x hw ↦ hKH p hp q w x ((le_max_right _ _).trans hw)) hH hHs
       (fun p hp q s t x hs' ↦ hJe p hp q s t x ((le_max_left _ _).trans hs')) he he_inj hde hnd
       hnd'
-  -- The energy identity bounds the energies by the topological energy plus `B₀ + B₁ + B_∞ + c`.
-  obtain ⟨c, hc, hbound⟩ :=
-    hω.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hδs.of_le (by norm_num))
-      (hδt.of_le (by norm_num)) hA hD isCompact_univ hU hDU hcore hs ht
   refine ⟨c, hc, δ, hδ, δ', ℓ, κ, hpos, fun p u E x hpA hu hfl hx hux harea htop ↦ ?_⟩
-  have hE (k : ℕ) := hbound (p k) (hpA k) (u k) ((hu k).of_le (by norm_num))
-    (fun _ _ ↦ mem_univ _) x (hux k) (harea k) (fun z ↦ J (p k) z (u k z))
-    (fun z hz ↦ hJt (p k) z (hAW ⟨hpA k, hz⟩) hz _) (hfl k)
-  -- Read in the positive end chart, the common end orbit `x_q` is the orbit `t ↦ x_q(±t)` of
-  -- `H'_q`, and at `t = 0` the end loops converge to it.
-  have hx' (q : Puncture) : (fun t ↦ x q (q.endSign * t)) ∈
-      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by
-      simpa only [endSign_mul_endSign_mul] using hx q)
-  have hux' (k : ℕ) (q : Puncture) : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
-      (𝓝 (e (x q (q.endSign * 0)))) := by
-    refine (he.continuous.tendsto _).comp ?_
-    simpa only [mul_zero, positiveEndChart_mk, endChart_mk, ofReal_zero, zero_mul, add_zero]
-      using hux k q 0
-  have h := hlim (p := p) (u := u) (E := E + ((∑ q, B q) + c))
-    (x := fun q t ↦ x q (q.endSign * t)) hpA hu
-    (fun k z hz ↦ by simpa only [hK1, hKI] using hfl k z hz)
-    (fun k ↦ by simpa only [hK1, hKI] using (hE k).1)
-    (fun k ↦ by simpa only [hK1, hKI] using ((hE k).2 _ subset_rfl).trans (by linarith [htop k]))
-    hx' hux'
+  obtain ⟨hfl', hint, hE, hx', hux'⟩ :=
+    hred hpA hu (fun k z hz ↦ hJt (p k) z (hAW ⟨hpA k, hz⟩) hz _) hfl hx hux harea htop
   -- The heights lie above `max (max T₀ 2) 2 + 1`, which is `max T₀ 2 + 1`.
-  simpa only [hK1, hKI, max_assoc, max_self] using h
+  simpa only [hK1, hKI, max_assoc, max_self] using hlim hpA hu hfl' hint hE hx' hux'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

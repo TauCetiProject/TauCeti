@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 
 /-!
-# Bubble trees for families of data on an open set
+# Bubble trees for families of data on an open set containing `{p₀} × Z`
 
 The parametric bubble-tree theorem `exists_strictMono_forall_mem_exists_isBubbleTree_parametric`, in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, takes the Floer data of a family on a
@@ -19,7 +19,8 @@ used for transversality are given instead on an open set `W` of pairs `(p, z)` c
 the compact products in `W`. This file finds the product: by the tube lemma, a closed ball about
 `p₀` times an open neighbourhood of the finitely many bubbling points lies in `W`, and over it the
 parametric theorem gives a bubble tree at every bubbling point along one subsequence
-(`exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_isOpen`, in the same namespace).
+(`exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_coe_subset`, in
+the same namespace).
 
 ## References
 
@@ -42,7 +43,8 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
-/-- **Bubble trees at all the bubbling points at once, for a family of data on an open set.** Let
+/-- **Bubble trees at all the bubbling points at once, for a family of data on an open set
+containing `{p₀} × Z`.** Let
 `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, and let the family of Floer
 data `J_p`, `K_{s,p}`, `K_{t,p}`, over a finite-dimensional normed space `P` of parameters, be
 jointly `C²` in the charts of `M` on an open set `W` of pairs `(p, z)`. Let the structures be tamed
@@ -60,7 +62,7 @@ every `z ∈ Z` carries a bubble tree of mass `m z`, for the structure `J₀ = J
 This is `exists_strictMono_forall_mem_exists_isBubbleTree_parametric` without a product
 neighbourhood `C × U ⊆ W` of `{p₀} × Z` given in advance: by the tube lemma, a closed ball about
 `p₀` times an open neighbourhood of `Z` lies in `W ∩ (P × V)`. -/
-theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_isOpen
+theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_coe_subset
     (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
     {Ks Kt : P → ℝ × ℝ → M → ℝ}
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -83,7 +85,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_isOpen
     (hfl : ∀ n, ∀ y ∈ V, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p n) y (u n y))
       (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) y).toLinearMap)
     (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n)) V)
-    (hZV : ↑Z ⊆ V) (hZW : ∀ z ∈ Z, (p₀, z) ∈ W)
+    (hZV : ↑Z ⊆ V) (hZW : {p₀} ×ˢ (Z : Set (ℝ × ℝ)) ⊆ W)
     (hJ₀ : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J p₀ z x v = J₀ x v)
     (hf : IntegrableOn f (V \ ↑Z))
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
@@ -97,10 +99,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_isOpen
   -- Open neighbourhoods `a` of `p₀` and `b` of `Z` with `a × b ⊆ W ∩ (P × V)`, by the tube lemma.
   obtain ⟨a, b, ha, hb, hpa, hZb, hab⟩ := generalized_tube_lemma (isCompact_singleton (x := p₀))
     Z.finite_toSet.isCompact (hW.inter (isOpen_univ.prod hV))
-    (by
-      rintro ⟨q, z⟩ ⟨hq : q = p₀, hz : z ∈ Z⟩
-      subst hq
-      exact ⟨hZW z hz, mem_univ _, hZV hz⟩)
+    (subset_inter hZW (prod_mono (subset_univ _) hZV))
   -- A closed ball `C` about `p₀` inside `a`, a compact neighbourhood of `p₀`.
   obtain ⟨ρ, hρ, hρa⟩ := Metric.isOpen_iff.1 ha p₀ (hpa rfl)
   have hCb : closedBall p₀ (ρ / 2) ×ˢ b ⊆ W ∩ univ ×ˢ V :=
