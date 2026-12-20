@@ -197,7 +197,7 @@ variable {V n : Type*} [Fintype n] [DecidableEq n]
 
 section Link
 
-variable {α : Type*} [CommRing α] [StarRing α]
+variable {α : Type*} [Ring α] [StarRing α]
 
 /-- A family of links on the edges of `G`: a `V × V` matrix `A` of `n × n` blocks that is
 skew-Hermitian as a block matrix, so `A j i = -(A i j)ᴴ`, whose blocks are unitary on the edges
@@ -206,7 +206,7 @@ structure IsLinkFamily (G : SimpleGraph V) (A : Matrix V V (Matrix n n α)) : Pr
   /-- The block matrix of links is skew-Hermitian: `A j i = -(A i j)ᴴ`. -/
   conjTranspose_eq_neg : Aᴴ = -A
   /-- The link on an edge is unitary. -/
-  mem_unitaryGroup ⦃i j : V⦄ : G.Adj i j → A i j ∈ unitaryGroup n α
+  mem_unitary ⦃i j : V⦄ : G.Adj i j → A i j ∈ unitary (Matrix n n α)
   /-- There are no links off the edges. -/
   apply_eq_zero ⦃i j : V⦄ : ¬G.Adj i j → A i j = 0
 
@@ -223,12 +223,12 @@ theorem apply_swap (hA : G.IsLinkFamily A) (i j : V) : A j i = -(A i j)ᴴ := by
 /-- The link on an edge is an isometry. -/
 theorem conjTranspose_mul_self (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
     (A i j)ᴴ * A i j = 1 :=
-  mem_unitaryGroup_iff'.1 (hA.mem_unitaryGroup h)
+  Unitary.star_mul_self_of_mem (hA.mem_unitary h)
 
 /-- The link on an edge is a coisometry. -/
 theorem mul_conjTranspose_self (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
     A i j * (A i j)ᴴ = 1 :=
-  mem_unitaryGroup_iff.1 (hA.mem_unitaryGroup h)
+  Unitary.mul_star_self_of_mem (hA.mem_unitary h)
 
 /-- Following an edge and coming back multiplies by `-1`: `A j i * A i j = -1`. -/
 theorem swap_mul_self (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
@@ -255,7 +255,7 @@ namespace IsLinkFamily
 /-- Transport along an edge preserves the Frobenius norm. -/
 theorem norm_conj (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X : Matrix n n 𝕜) :
     ‖A i j * X * (A i j)ᴴ‖ = ‖X‖ :=
-  UnitaryGroup.frobenius_norm_conj ⟨A i j, hA.mem_unitaryGroup h⟩ X
+  UnitaryGroup.frobenius_norm_conj ⟨A i j, hA.mem_unitary h⟩ X
 
 /-- Reversing an edge preserves the distance between a matrix and the transport of another:
 `‖X - Tᵢⱼ Y‖ = ‖Y - Tⱼᵢ X‖`. -/
@@ -278,7 +278,7 @@ theorem norm_mul_sub_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X Y 
   have : A i j * Y - X * A i j = (A i j * Y * (A i j)ᴴ - X) * A i j := by
     rw [Matrix.sub_mul, Matrix.mul_assoc _ (A i j)ᴴ, hA.conjTranspose_mul_self h, Matrix.mul_one]
   rw [this, norm_sub_rev]
-  exact UnitaryGroup.frobenius_norm_mul_right ⟨A i j, hA.mem_unitaryGroup h⟩ _
+  exact UnitaryGroup.frobenius_norm_mul_right ⟨A i j, hA.mem_unitary h⟩ _
 
 /-- On an edge, `‖X * A i j + A i j * Y‖ = ‖X + A i j * Y * (A i j)ᴴ‖`: right multiplication by
 the unitary link turns the transport sum into an anticommutator. -/
@@ -287,7 +287,7 @@ theorem norm_mul_add_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X Y 
   have : X * A i j + A i j * Y = (X + A i j * Y * (A i j)ᴴ) * A i j := by
     rw [Matrix.add_mul, Matrix.mul_assoc _ (A i j)ᴴ, hA.conjTranspose_mul_self h, Matrix.mul_one]
   rw [this]
-  exact UnitaryGroup.frobenius_norm_mul_right ⟨A i j, hA.mem_unitaryGroup h⟩ _
+  exact UnitaryGroup.frobenius_norm_mul_right ⟨A i j, hA.mem_unitary h⟩ _
 
 /-- Transport along the edge `i ~ j`, `X ↦ A i j * X * (A i j)ᴴ`, as a real-linear isometric
 equivalence of the Hermitian `n × n` matrices with the Frobenius norm: the unitary conjugation
@@ -295,7 +295,7 @@ equivalence of the Hermitian `n × n` matrices with the Frobenius norm: the unit
 (`SimpleGraph.IsLinkFamily.transport_symm`). -/
 def transport (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
     selfAdjoint.submodule ℝ (Matrix n n 𝕜) ≃ₗᵢ[ℝ] selfAdjoint.submodule ℝ (Matrix n n 𝕜) :=
-  UnitaryGroup.selfAdjointConj ⟨A i j, hA.mem_unitaryGroup h⟩
+  UnitaryGroup.selfAdjointConj ⟨A i j, hA.mem_unitary h⟩
 
 /-- Transport along an edge conjugates by the link. -/
 @[simp]
@@ -319,7 +319,7 @@ end RCLike
 
 section LinkPart
 
-variable [DecidableEq V] {α : Type*} [CommRing α] [StarRing α] {G : SimpleGraph V}
+variable [DecidableEq V] {α : Type*} [Ring α] [StarRing α] {G : SimpleGraph V}
   {A : Matrix V V (Matrix n n α)}
 
 /-- The link part `A` of the connection matrix, the connection matrix of the zero field, is
