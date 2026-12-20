@@ -142,6 +142,15 @@ theorem hom_ext_top {M N : MarkedFilteredModule P} {f g : M ⟶ N}
   | last => exact h
   | cast i ih => rw [← cancel_mono (N.incl i), ← f.comm_incl, ← g.comm_incl, ih]
 
+/-- The isomorphism induced on a filtration step. -/
+@[expose, simps]
+def stepIso {M N : MarkedFilteredModule P} (e : M ≅ N) (k : Fin (n + 1)) :
+    M.step k ≅ N.step k where
+  hom := e.hom.stepMap k
+  inv := e.inv.stepMap k
+  hom_inv_id := congrArg (fun φ ↦ φ.stepMap k) e.hom_inv_id
+  inv_hom_id := congrArg (fun φ ↦ φ.stepMap k) e.inv_hom_id
+
 /-- Construct an isomorphism of marked filtered modules from step isomorphisms compatible with
 inclusions and markings. -/
 def isoMk {M N : MarkedFilteredModule P} (e : ∀ k, M.step k ≅ N.step k)
@@ -275,7 +284,7 @@ theorem smul_def (h : (i : Fin n) → Aut (P i)) (M : MarkedFilteredModule P) :
     h • M = (mapGrading fun i ↦ (h i).asIso).obj M := (rfl)
 
 /-- Every change of marking fixes the split object up to isomorphism. -/
-theorem smul_split_nonempty_iso (h : (i : Fin n) → Aut (P i)) :
+theorem nonempty_smul_split_iso (h : (i : Fin n) → Aut (P i)) :
     Nonempty (h • split P ≅ split P) :=
   ⟨mapGradingSplitIso fun i ↦ (h i).asIso⟩
 
@@ -285,10 +294,12 @@ theorem nonempty_smul_iso_iff (h : (i : Fin n) → Aut (P i)) (M N : MarkedFilte
       ∃ (e : ∀ k : Fin (n + 1), M.step k ≅ N.step k),
         (∀ i : Fin n, M.incl i ≫ (e i.succ).hom = (e i.castSucc).hom ≫ N.incl i) ∧
         ∀ i : Fin n, (e i.succ).hom ≫ N.proj i = M.proj i ≫ (h i).asIso.hom :=
-  ⟨fun ⟨α⟩ ↦ ⟨fun k ↦ ⟨α.hom.stepMap k, α.inv.stepMap k,
-      congrArg (fun φ ↦ φ.stepMap k) α.hom_inv_id,
-      congrArg (fun φ ↦ φ.stepMap k) α.inv_hom_id⟩, α.hom.comm_incl, α.hom.comm_proj⟩,
+  ⟨fun ⟨α⟩ ↦ ⟨stepIso (M := h • M) α, α.hom.comm_incl, α.hom.comm_proj⟩,
    fun ⟨e, hincl, hproj⟩ ↦ ⟨isoMk e hincl hproj⟩⟩
+
+/-- The underlying module of the initial filtration step is trivial. -/
+theorem subsingleton_step_zero (M : MarkedFilteredModule P) : Subsingleton (M.step 0).carrier :=
+  ModuleCat.isZero_iff_subsingleton.mp ((forget σ).map_isZero M.isZero_zero)
 
 section AbelianBase
 
@@ -321,9 +332,7 @@ theorem subsingleton_hom_of_lt
     let d : M.step i.succ ⟶ N.step i.succ := f.stepMap i.succ - g.stepMap i.succ
     have hpre : M.incl i ≫ d = 0 := by
       simp only [d, Preadditive.comp_sub, f.comm_incl, g.comm_incl, ih, sub_self]
-    let h : P i ⟶ N.step i.succ := (M.shortExact i).gIsCokernel.desc (CokernelCofork.ofπ d hpre)
-    have hh : M.proj i ≫ h = d :=
-      (M.shortExact i).gIsCokernel.fac (CokernelCofork.ofπ d hpre) WalkingParallelPair.one
+    obtain ⟨h, hh⟩ := (M.shortExact i).exact.desc' d hpre
     have hh_proj : h ≫ N.proj i = 0 := by
       rw [← cancel_epi (M.proj i), comp_zero, ← Category.assoc, hh]
       simp only [d, Preadditive.sub_comp, f.comm_proj, g.comm_proj, sub_self]
@@ -337,8 +346,7 @@ instance finite_step (M : MarkedFilteredModule P) [∀ i, Module.Finite R (P i).
     ∀ k : Fin (n + 1), Module.Finite R (M.step k).carrier :=
   Fin.induction
     (by
-      have : Subsingleton (M.step 0).carrier :=
-        ModuleCat.isZero_iff_subsingleton.mp ((forget σ).map_isZero M.isZero_zero)
+      have := M.subsingleton_step_zero
       infer_instance)
     (fun i ih ↦ by
       have := ih
@@ -350,18 +358,14 @@ instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective 
     ∀ k : Fin (n + 1), Module.Projective R (M.step k).carrier :=
   Fin.induction
     (by
-      have : Subsingleton (M.step 0).carrier :=
-        ModuleCat.isZero_iff_subsingleton.mp ((forget σ).map_isZero M.isZero_zero)
+      have := M.subsingleton_step_zero
       exact Module.Projective.of_equiv (LinearEquiv.ofSubsingleton (PUnit.{u + 1}) _))
     (fun i ih ↦ by
       have := ih
-      have hSi : ((M.stepComplex i).map (forget σ)).ShortExact := (M.shortExact i).map (forget σ)
-      have : Mono ((forget σ).map (M.incl i)) := hSi.mono_f
-      have : Epi ((forget σ).map (M.proj i)) := hSi.epi_g
-      have : Module.Projective R (((M.stepComplex i).map (forget σ)).X₃) :=
-        ‹∀ i, Module.Projective R (P i).carrier› i
+      let hs := splittingForgetOfProjective (S₀ := M.stepComplex i) (M.shortExact i)
+        (hp := ‹∀ i, Module.Projective R (P i).carrier› i)
       let el : (M.step i.succ).carrier ≃ₗ[R] (M.step i.castSucc).carrier × (P i).carrier :=
-        (hSi.splittingOfProjective.isoBinaryBiproduct ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv
+        (hs.isoBinaryBiproduct ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv
       exact Module.Projective.of_equiv el.symm)
 
 /-- A marked filtered module with finite projective graded pieces has finite projective top
@@ -441,6 +445,12 @@ def extendScalars (f : R →+* S) (hf : f.comp σ = τ.comp f)
     ((extendScalars f hf).obj M).proj i =
       (FrobeniusModuleCat.extendScalars f hf).map (M.proj i) := (rfl)
 
+@[simp] theorem extendScalars_map_stepMap (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    [∀ i, Module.Projective R (P i).carrier] {M N : MarkedFilteredModule P} (φ : M ⟶ N)
+    (k : Fin (n + 1)) :
+    ((extendScalars f hf).map φ).stepMap k =
+      (FrobeniusModuleCat.extendScalars f hf).map (φ.stepMap k) := (rfl)
+
 private def extendScalarsSplitStepIso (f : R →+* S) (hf : f.comp σ = τ.comp f) :
     ∀ (k : ℕ) (hk : k ≤ n),
       (FrobeniusModuleCat.extendScalars f hf).obj (splitStepAux P k hk) ≅
@@ -519,7 +529,7 @@ def extendScalarsMapGradingIso (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (fun i ↦ (Category.id_comp _).trans
       ((FrobeniusModuleCat.extendScalars f hf).map_comp (M.proj i) (e i).hom).symm)
 
-/-- Base change along the identity ring homomorphism is naturally isomorphic to the identity
+/-- Base change of `M` along the identity ring homomorphism is isomorphic to `M`
 after identifying the graded pieces via `extendScalarsId`. -/
 def extendScalarsIdIso (h : (RingHom.id R).comp σ = σ.comp (RingHom.id R))
     [∀ i, Module.Projective R (P i).carrier] (M : MarkedFilteredModule P) :
@@ -531,7 +541,7 @@ def extendScalarsIdIso (h : (RingHom.id R).comp σ = σ.comp (RingHom.id R))
       rw [mapGrading_obj_proj, extendScalars_obj_proj, Iso.app_hom, Iso.app_hom]
       exact ((extendScalarsId h).hom.naturality (M.proj i)).symm)
 
-/-- Iterated base change is naturally isomorphic to base change along the composite ring
+/-- Iterated base change of `M` is isomorphic to base change along the composite ring
 homomorphism after identifying the graded pieces via `extendScalarsComp`. -/
 def extendScalarsCompIso (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (g : S →+* T) (hg : g.comp τ = υ.comp g)
@@ -591,10 +601,8 @@ private theorem exists_iso_splitCarrierAux (M : MarkedFilteredModule P)
   | k + 1, hk => by
     obtain ⟨ek⟩ := exists_iso_splitCarrierAux M k (Nat.le_of_succ_le hk)
     let i : Fin n := ⟨k, hk⟩
-    have : Module.Projective R (((M.stepComplex i).map (forget σ)).X₃) :=
-      ‹∀ i, Module.Projective R (P i).carrier› i
-    have hs : ((M.stepComplex i).map (forget σ)).Splitting :=
-      ((M.shortExact i).map (forget σ)).splittingOfProjective
+    let hs := splittingForgetOfProjective (S₀ := M.stepComplex i) (M.shortExact i)
+      (hp := ‹∀ i, Module.Projective R (P i).carrier› i)
     exact ⟨hs.isoBinaryBiproduct ≪≫ ModuleCat.biprodIsoProd _ _ ≪≫
       (ek.toLinearEquiv.prodCongr (LinearEquiv.refl R (P i).carrier)).toModuleIso⟩
 
@@ -840,6 +848,8 @@ variable {R : Type u} [CommRing R] {σ : R ≃+* R}
 
 /-- The two-step marked filtered module `0 → P₀ → cocycleExtension P₀ P₁ c → P₁ → 0` built from
 a splitting cocycle `c : P₁ →ₗ[R] P₀`. -/
+-- Expose the step objects since the inclusion and projection formulas depend on their types.
+@[expose]
 def MarkedFilteredModule.ofCocycle (c : P₁.carrier →ₗ[R] P₀.carrier) :
     MarkedFilteredModule ![P₀, P₁] where
   step := ![0, P₀, cocycleExtension P₀ P₁ c]
@@ -858,6 +868,57 @@ def MarkedFilteredModule.ofCocycle (c : P₁.carrier →ₗ[R] P₀.carrier) :
         (IsIso.id P₀)).shortExact
     | ⟨1, _⟩ => cocycleExtensionShortComplex_shortExact P₀ P₁ c
 
+namespace MarkedFilteredModule
+
+@[simp] theorem ofCocycle_top (c : P₁.carrier →ₗ[R] P₀.carrier) :
+    (ofCocycle P₀ P₁ c).top = cocycleExtension P₀ P₁ c := (rfl)
+
+@[simp] theorem ofCocycle_incl_one (c : P₁.carrier →ₗ[R] P₀.carrier) :
+    (ofCocycle P₀ P₁ c).incl 1 = cocycleExtensionInl P₀ P₁ c := (rfl)
+
+@[simp] theorem ofCocycle_proj_zero (c : P₁.carrier →ₗ[R] P₀.carrier) :
+    (ofCocycle P₀ P₁ c).proj 0 = 𝟙 P₀ := (rfl)
+
+@[simp] theorem ofCocycle_proj_one (c : P₁.carrier →ₗ[R] P₀.carrier) :
+    (ofCocycle P₀ P₁ c).proj 1 = cocycleExtensionSnd P₀ P₁ c := (rfl)
+
+/-- A horizontal section of the extension projection splits the marked filtration. -/
+def splitIsoOfSection (c : P₁.carrier →ₗ[R] P₀.carrier)
+    (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
+    split ![P₀, P₁] ≅ ofCocycle P₀ P₁ c := by
+  let f : split ![P₀, P₁] ⟶ ofCocycle P₀ P₁ c :=
+    { stepMap := fun k ↦ match k with
+        | ⟨0, _⟩ => 𝟙 0
+        | ⟨1, _⟩ => biprod.snd
+        | ⟨2, _⟩ => biprod.desc (biprod.snd ≫ cocycleExtensionInl P₀ P₁ c) s
+      comm_incl := fun i ↦ by
+        fin_cases i
+        · exact (Limits.isZero_zero _).eq_of_src _ _
+        · exact biprod.inl_desc _ _
+      comm_proj := fun i ↦ by
+        fin_cases i
+        · exact Category.comp_id _
+        · change biprod.desc (biprod.snd ≫ cocycleExtensionInl P₀ P₁ c) s ≫
+            cocycleExtensionSnd P₀ P₁ c = biprod.snd
+          apply biprod.hom_ext'
+          · rw [biprod.inl_desc_assoc, Category.assoc,
+              show cocycleExtensionInl P₀ P₁ c ≫ cocycleExtensionSnd P₀ P₁ c = 0 from
+                (cocycleExtensionShortComplex P₀ P₁ c).zero, comp_zero, biprod.inl_snd]
+          · rw [biprod.inr_desc_assoc, hs, biprod.inr_snd] }
+  exact asIso f
+
+/-- The zero cocycle represents the split marked filtration. -/
+theorem nonempty_ofCocycle_zero_iso_split :
+    Nonempty (ofCocycle P₀ P₁ 0 ≅ split ![P₀, P₁]) := by
+  have h := mk_splittingCocycle_eq_zero_iff
+    (cocycleExtensionShortComplex_shortExact P₀ P₁ 0) _
+    (cocycleExtensionShortComplex_g_comp_inr P₀ P₁ 0)
+  rw [splittingCocycle_cocycleExtension] at h
+  obtain ⟨s, hs⟩ := h.mp (Submodule.Quotient.mk_zero _)
+  exact ⟨(splitIsoOfSection P₀ P₁ 0 s hs).symm⟩
+
+end MarkedFilteredModule
+
 /-- Two cocycle-extension marked filtered modules are isomorphic iff their cocycles differ by a
 coboundary `homFrobeniusSubOne P₁ P₀`. -/
 theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrier →ₗ[R] P₀.carrier) :
@@ -871,12 +932,10 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
       (Category.comp_id _).symm.trans
         (by simpa [MarkedFilteredModule.ofCocycle] using e.hom.comm_proj 0)
     exact ⟨ShortComplex.isoMk (Iso.refl P₀)
-      { hom := e.hom.stepMap 2, inv := e.inv.stepMap 2,
-        hom_inv_id := congrArg (fun φ ↦ φ.stepMap 2) e.hom_inv_id,
-        inv_hom_id := congrArg (fun φ ↦ φ.stepMap 2) e.inv_hom_id }
+      (MarkedFilteredModule.stepIso e 2)
       (Iso.refl P₁)
-      (by simpa [MarkedFilteredModule.ofCocycle, h₁] using (e.hom.comm_incl 1).symm)
-      (by simpa [MarkedFilteredModule.ofCocycle] using e.hom.comm_proj 1), rfl, rfl⟩
+      (by simpa [stepIso, MarkedFilteredModule.ofCocycle, h₁] using (e.hom.comm_incl 1).symm)
+      (by simpa [stepIso, MarkedFilteredModule.ofCocycle] using e.hom.comm_proj 1), rfl, rfl⟩
   · rintro ⟨e, h₁, h₃⟩
     refine ⟨MarkedFilteredModule.isoMk
       (fun k ↦ match k with
@@ -903,6 +962,18 @@ theorem MarkedFormalTypeClasses.mk_ofCocycle_eq_iff
       c₁ - c₂ ∈ LinearMap.range (homFrobeniusSubOne P₁ P₀) :=
   MarkedFormalTypeClasses.mk_eq_mk_iff.trans
     (MarkedFilteredModule.nonempty_iso_ofCocycle_iff P₀ P₁ c₁ c₂)
+
+/-- A cocycle represents the distinguished split class precisely when it is a coboundary. -/
+theorem MarkedFormalTypeClasses.mk_ofCocycle_eq_basepoint_iff
+    [∀ i, Module.Projective R (![P₀, P₁] i).carrier]
+    (c : P₁.carrier →ₗ[R] P₀.carrier) :
+    MarkedFormalTypeClasses.mk (MarkedFilteredModule.ofCocycle P₀ P₁ c) =
+        MarkedFormalTypeClasses.basepoint ![P₀, P₁] ↔
+      c ∈ LinearMap.range (homFrobeniusSubOne P₁ P₀) := by
+  have h := MarkedFormalTypeClasses.mk_eq_mk_iff.mpr
+    (MarkedFilteredModule.nonempty_ofCocycle_zero_iso_split P₀ P₁)
+  rw [MarkedFormalTypeClasses.basepoint, ← h, MarkedFormalTypeClasses.mk_ofCocycle_eq_iff,
+    sub_zero]
 
 end TwoStep
 

@@ -18,7 +18,8 @@ finite limits when the module scalar-extension functors along both Frobenius end
 the ring map do. For example, this holds when the endomorphisms are automorphisms and the ring
 map is flat. Faithful flatness gives faithfulness and reflection of isomorphisms, and with the
 finite-limit assumptions on the Frobenius endomorphisms it gives preservation and reflection of
-short exact sequences.
+short exact sequences. For a projective quotient carrier the underlying module sequence
+splits, so extension along any commuting ring map preserves that short exact sequence.
 -/
 
 public section
@@ -102,6 +103,16 @@ theorem shortExact_map_extendScalars_iff
   have : (extendScalars f h).Faithful := faithful_extendScalars_of_faithfullyFlat f h hf
   exact CategoryTheory.ShortExact.shortExact_map_iff (extendScalars f h)
 
+/-- Forgetting the Frobenius splits a short exact sequence with projective quotient carrier. -/
+noncomputable def splittingForgetOfProjective
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
+    [hp : Module.Projective R S₀.X₃.carrier] : (S₀.map (forget σ)).Splitting := by
+  have : Module.Projective R ((S₀.map (forget σ)).X₃) := hp
+  have : Mono S₀.f := hS.mono_f
+  have : Epi S₀.g := hS.epi_g
+  exact (hS.map (forget σ)).splittingOfProjective
+
 /-- Scalar extension preserves a short exact sequence of linearized Frobenius modules whose
 quotient term is projective over the base ring, because the underlying module sequence splits. -/
 theorem shortExact_map_extendScalars_of_projective
@@ -113,12 +124,7 @@ theorem shortExact_map_extendScalars_of_projective
   have : (extendScalars f h).Additive := additive_extendScalars f h
   have : Mono S₀.f := hS.mono_f
   have : Epi S₀.g := hS.epi_g
-  have hS0 : (S₀.map (forget σ)).ShortExact := hS.map (forget σ)
-  have hsplit : (S₀.map (forget σ)).Splitting := by
-    have : Mono (S₀.map (forget σ)).f := hS0.mono_f
-    have : Epi (S₀.map (forget σ)).g := hS0.epi_g
-    have : Module.Projective R ((S₀.map (forget σ)).X₃) := ‹_›
-    exact hS0.splittingOfProjective
+  let hsplit := splittingForgetOfProjective hS
   let e : (S₀.map (extendScalars f h)).map (forget τ) ≅
       (S₀.map (forget σ)).map (ModuleCat.extendScalars f) :=
     ShortComplex.mapNatIso S₀
