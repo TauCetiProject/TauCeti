@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv

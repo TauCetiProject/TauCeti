@@ -55,11 +55,8 @@ theorem rowLen_ofColCounts (n : ℕ) (c : ℕ → ℕ) (i : ℕ) :
   rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ ∑ h ∈ Ioo i n, c h) _
     (fun _ hi ↦ by rw [Ioo_eq_empty_of_le hi, sum_empty]) i
 
-/-- The diagram of column counts in heights below `n` has at most `n` rows. -/
-theorem colLen_zero_ofColCounts_le (n : ℕ) (c : ℕ → ℕ) : (ofColCounts n c).colLen 0 ≤ n :=
-  colLen_zero_ofRowLensFin_le _ _
-
-/-- Adding column counts adds the rows of the diagrams. -/
+/-- Adding column counts adds the rows of the diagrams. (Not `@[simp]`: `rowLen_ofColCounts`
+already rewrites the left-hand side to a sum.) -/
 theorem rowLen_ofColCounts_add (n : ℕ) (c c' : ℕ → ℕ) (i : ℕ) :
     (ofColCounts n fun h ↦ c h + c' h).rowLen i =
       (ofColCounts n c).rowLen i + (ofColCounts n c').rowLen i := by
@@ -68,7 +65,8 @@ theorem rowLen_ofColCounts_add (n : ℕ) (c c' : ℕ → ℕ) (i : ℕ) :
 /-- The diagram of column counts fits into the rectangle with `n` rows and as many columns. -/
 theorem ofColCounts_le_rect (n : ℕ) (c : ℕ → ℕ) :
     ofColCounts n c ≤ rect n ((ofColCounts n c).rowLen 0) :=
-  le_rect_iff.mpr ⟨colLen_zero_ofColCounts_le n c, le_rfl⟩
+  -- Row `n` is the empty sum over `Ioo n n`, so there are at most `n` rows.
+  le_rect_iff.mpr ⟨rowLen_eq_zero_iff.mp (by simp), le_rfl⟩
 
 /-- **The complement of a diagram of column counts.** In the rectangle with `n` rows and as many
 columns as the diagram of the column counts `c`, the half-turned complement of that diagram is
@@ -81,6 +79,8 @@ theorem rectComplement_ofColCounts (n : ℕ) (c : ℕ → ℕ) :
   rcases lt_or_ge i n with hi | hi
   · have hrow := rowLen_rectComplement ⟨ofColCounts n c, ofColCounts_le_rect n c⟩ ⟨i, hi⟩
     simp only [Fin.val_rev, rowLen_ofColCounts] at hrow
+    -- Reflect the sum over `Ico (i + 1) (n + 1)` and split it at `n - i`; the two `show`s state
+    -- the bounds `sum_Ico_consecutive` needs, which `omega` proves from `hi`.
     rw [hrow, ← Ico_add_one_left_eq_Ioo, ← Ico_add_one_left_eq_Ioo, ← Ico_add_one_left_eq_Ioo,
       sum_Ico_reflect _ _ le_self_add, ← sum_Ico_consecutive _ (show 0 + 1 ≤ n - i by omega)
         (show n - i ≤ n by omega)]

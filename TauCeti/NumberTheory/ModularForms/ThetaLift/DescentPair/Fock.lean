@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.MixedCartan
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.ProductPoly
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
 
 /-!
 # The Fock polynomial of a descent pair
@@ -55,7 +55,8 @@ of `β`, with the same substitution over the basis vectors of sign `-1`.
 Follows `New.DescentPair.tensorPoly`, `New.DescentPair.tensorPoly_vecMulVec` and
 `New.DescentPair.fockPoly` in `grh/src/New/UpperBound/Objects/AuxiliaryPair.lean`, with
 `New.fockLetters` and `New.letterPoly` of `grh/src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`,
-of lsernau/grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the
+of lsernau/grh-lean at revision
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the
 embedding is a chosen one (`New.mixedCartan`); here it is the explicit mixed Cartan matrix of
 `TauCeti.DualWeylModule.mixedCartanMatrix` at each place.
 -/
@@ -110,22 +111,12 @@ theorem weightShape_def (τ : InfinitePlace E) :
     O.weightShape τ = YoungDiagram.ofColCounts n (O.columnWeight τ) :=
   (rfl)
 
-/-- The diagram of `k⁺` has at most `n` rows. -/
-theorem colLen_zero_plusShape_le (τ : InfinitePlace E) : (O.plusShape τ).colLen 0 ≤ n :=
-  YoungDiagram.colLen_zero_ofColCounts_le _ _
-
-/-- The diagram of `k⁻` has at most `n` rows. -/
-theorem colLen_zero_minusShape_le (τ : InfinitePlace E) : (O.minusShape τ).colLen 0 ≤ n :=
-  YoungDiagram.colLen_zero_ofColCounts_le _ _
-
-/-- The diagram of `c_O` has at most `n` rows. -/
-theorem colLen_zero_weightShape_le (τ : InfinitePlace E) : (O.weightShape τ).colLen 0 ≤ n :=
-  YoungDiagram.colLen_zero_ofColCounts_le _ _
-
 /-- **The weight `c_O` is the mixed weight of `k⁺` and `k⁻`.** The rows of the diagram of `c_O`
 are those of the diagram of `k⁺` and of the complement of that of `k⁻` added up. -/
 theorem rowLen_weightShape (τ : InfinitePlace E) (i : ℕ) :
     (O.weightShape τ).rowLen i = (O.plusShape τ).rowLen i + (O.complementShape τ).rowLen i := by
+  -- `columnWeight_def` is pointwise; the `show` packages it as an equation of functions so that it
+  -- rewrites the column counts inside `ofColCounts`.
   rw [complementShape_eq, plusShape, ← YoungDiagram.rowLen_ofColCounts_add, weightShape,
     show O.columnWeight τ = fun h ↦ O.colsPlus τ h + O.colsMinus τ (n - h) from
       funext (O.columnWeight_def τ)]
@@ -150,7 +141,7 @@ theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
       (O.minusShape τ).colLen j = n := by
   have hj := j.isLt
   have hle := ((O.minusShape τ).colLen_anti 0 j (Nat.zero_le _)).trans
-    (O.colLen_zero_minusShape_le τ)
+    (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1
   have h1 : (O.minusShape τ).rowLen 0 - 1 - ((O.minusShape τ).rowLen 0 - (j + 1)) = j := by omega
   have hc := YoungDiagram.colLen_rectComplement
     ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩
@@ -219,9 +210,13 @@ def tensorPoly :
     ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)) → ℂ) →ₗ[ℂ]
       MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
   Fintype.linearCombination ℂ fun p ↦
-    O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape O.colLen_zero_plusShape_le
+    O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape
+        (fun τ ↦
+          (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ))).1)
         (Pi.single p.1 1)) *
-      O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape O.colLen_zero_minusShape_le
+      O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape
+        (fun τ ↦
+          (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1)
         (Pi.single p.2 1))
 
 open Classical in
@@ -233,15 +228,22 @@ def fockPoly :
       MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
   O.tensorPoly ∘ₗ (O.fockMatrix.map (Int.cast : ℤ → ℂ)).mulVecLin
 
+-- The column bounds are transported along `plusShape_def`/`minusShape_def`: the statement cannot
+-- unfold the shapes, whose definitions are not exposed.
 open Classical in
 /-- On a pure tensor `α ⊗ β`, `tensorPoly` is the product of the polynomial of `α` in the
 variables of sign `1` and that of `β` in the variables of sign `-1`. -/
 theorem tensorPoly_apply_mul (α : (∀ τ, BoundedSSYT n (O.plusShape τ)) → ℂ)
     (β : (∀ τ, BoundedSSYT n (O.minusShape τ)) → ℂ) :
     O.tensorPoly (fun p ↦ α p.1 * β p.2) =
-      O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape O.colLen_zero_plusShape_le α) *
-        O.fockLetters (-1)
-          (prodGramPoly ℂ (fun _ ↦ n) O.minusShape O.colLen_zero_minusShape_le β) := by
+      O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape
+          (fun τ ↦ O.plusShape_def τ ▸
+            (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ))).1)
+          α) *
+        O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape
+          (fun τ ↦ O.minusShape_def τ ▸
+            (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1)
+          β) := by
   classical
   conv_rhs => rw [pi_eq_sum_univ' α, pi_eq_sum_univ' β]
   simp only [map_sum, map_smul, Finset.sum_mul_sum, smul_mul_smul_comm, tensorPoly,
@@ -249,6 +251,7 @@ theorem tensorPoly_apply_mul (α : (∀ τ, BoundedSSYT n (O.plusShape τ)) → 
 
 open Classical in
 /-- The Fock polynomial of `ξ` is `tensorPoly` of the image of `ξ` under `fockMatrix`. -/
+@[simp]
 theorem fockPoly_apply (ξ : (∀ τ, BoundedSSYT n (O.weightShape τ)) → ℂ) :
     O.fockPoly ξ = O.tensorPoly (O.fockMatrix.map (Int.cast : ℤ → ℂ) *ᵥ ξ) :=
   (rfl)
