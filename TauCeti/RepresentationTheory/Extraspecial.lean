@@ -102,7 +102,7 @@ theorem isFullyRamified (h : IsExtraspecial p G) {θ : center G →* kˣ} (hθ :
     have hmem : g * x * g⁻¹ * x⁻¹ ∈ center G := by
       rw [← commutatorElement_def]
       exact h.commutatorElement_mem_center g x
-    exact ⟨x, fun h1 ↦ hθ (h.monoidHom_center_ext hmem hx (h1.trans (one_apply _).symm))⟩
+    exact ⟨x, fun h1 ↦ hθ (h.monoidHom_center_ext hmem hx (h1.trans (one_apply (F := center G →* kˣ) _).symm))⟩
 
 /-- If the central element `z ≠ 1` of an extraspecial group acts on a representation by the value
 at `z` of a character `θ` of the centre, then the whole centre acts through `θ`. -/
