@@ -76,14 +76,16 @@ private theorem exists_levi_of_isSemisimpleRepresentation (ρ : G →* GL (Fin n
     (P • Pi.basisFun k (Fin n)).exists_graded_basis_of_isSemisimpleRepresentation
       w (Representation.ofGL ρ) fun g i j hij ↦ by
     rw [hσ]
-    exact (mem_parabolic_iff_smul_basisFun_repr w P _).1 (hl g) i j hij
+    exact (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P _).1 (hl g) i j hij
   obtain ⟨Q, rfl⟩ := smul_basisFun_surjective b'
   have hQ : Q * P⁻¹ * P = Q := inv_mul_cancel_right Q P
-  refine ⟨(pointsMulEquiv n).symm (Q * P⁻¹), (mem_parabolic_iff_smul_basisFun_repr w P _).2
-    fun i j hij ↦ ?_, fun g ↦ ?_⟩
+  refine ⟨(pointsMulEquiv n).symm (Q * P⁻¹),
+    (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P _).2
+      fun i j hij ↦ ?_, fun g ↦ ?_⟩
   · rw [← Matrix.smul_eq_mulVec, ← Units.smul_def, ← smul_apply, ← mul_smul, hQ]
     exact h1 i j hij
-  · rw [conjCocharacter_conjCocharacter, ← map_mul, hQ, mem_levi_iff_smul_basisFun_repr]
+  · rw [conjCocharacter_conjCocharacter, ← map_mul, hQ,
+      mem_levi_conjCocharacter_weightCocharacter_iff_repr]
     exact fun i j hij ↦ hσ g _ ▸ h2 g i j hij
 
 /-- **Semisimple representations are the completely reducible homomorphisms.** A homomorphism
@@ -112,13 +114,14 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
       by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> simp [w, hi, hj]
     obtain ⟨p, hp, hlevi⟩ := h ((weightCocharacter (R := k) w).conjCocharacter
       ((pointsMulEquiv n).symm P)) fun g ↦
-      (mem_parabolic_iff_smul_basisFun_repr w P _).2 fun i j hij ↦ by
+      (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P _).2 fun i j hij ↦ by
         obtain ⟨hj, hi⟩ := (hw i j).1 hij
         have hmem : (P • Pi.basisFun k (Fin n)) j ∈ W.toSubmodule := hW ▸ subset_span ⟨j, hj, rfl⟩
         exact hσ g _ ▸ (hs _).1 (W.apply_mem_toSubmodule g hmem) i hi
     obtain ⟨Q, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective p
-    have hQ := (mem_parabolic_iff_smul_basisFun_repr w P _).1 hp
-    have hQ' := (mem_parabolic_iff_smul_basisFun_repr w P Q⁻¹).1 (by rw [map_inv]; exact inv_mem hp)
+    have hQ := (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P _).1 hp
+    have hQ' := (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P Q⁻¹).1
+      (by rw [map_inv]; exact inv_mem hp)
     -- The columns of `Q * P` with index in `s` span the same subspace as the columns of `P`.
     have h1 : ∀ j ∈ s, ∀ i ∉ s,
         (P • Pi.basisFun k (Fin n)).repr (((Q * P) • Pi.basisFun k (Fin n)) j) i = 0 :=
@@ -138,7 +141,8 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
       · simpa using ((P • Pi.basisFun k (Fin n)).map_span_image_le_iff LinearMap.id).2 h1
     refine W.exists_isCompl_of_basis ((Q * P) • Pi.basisFun k (Fin n)) s hW' fun g j hj i hi ↦ ?_
     have hg := hlevi g
-    rw [conjCocharacter_conjCocharacter, ← map_mul, mem_levi_iff_smul_basisFun_repr] at hg
+    rw [conjCocharacter_conjCocharacter, ← map_mul,
+      mem_levi_conjCocharacter_weightCocharacter_iff_repr] at hg
     rw [hσ]
     exact hg i j ((hw j i).2 ⟨hi, hj⟩).ne'
 

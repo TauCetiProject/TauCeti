@@ -111,7 +111,8 @@ open Matrix.GeneralLinearGroup
 variable {k : Type u} [CommRing k] {n : ℕ}
 
 /-- Membership in the conjugate weight parabolic is vanishing of the lower-weight coordinates. -/
-theorem mem_parabolic_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin n) k) :
+theorem mem_parabolic_conjCocharacter_weightCocharacter_iff_repr (w : Fin n → ℤ)
+    (P A : GL (Fin n) k) :
     (pointsMulEquiv n).symm A ∈
         parabolic k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
       ∀ i j, w i < w j →
@@ -122,7 +123,8 @@ theorem mem_parabolic_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin 
     MonoidHom.id_apply, Matrix.BlockTriangular, Function.comp_apply, OrderDual.toDual_lt_toDual]
 
 /-- Membership in the conjugate weight Levi is vanishing of unequal-weight coordinates. -/
-theorem mem_levi_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin n) k) :
+theorem mem_levi_conjCocharacter_weightCocharacter_iff_repr (w : Fin n → ℤ)
+    (P A : GL (Fin n) k) :
     (pointsMulEquiv n).symm A ∈
         levi k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
       ∀ i j, w i ≠ w j →

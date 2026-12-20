@@ -186,9 +186,7 @@ theorem smul_basisFun_repr_mulVec (P Q : GL ι k) (A : Matrix ι ι k) (i j : ι
       ((P⁻¹).val * A * Q.val) i j := by
   rw [Module.Basis.repr_smul, LinearEquiv.trans_apply, Pi.basisFun_repr, smul_apply,
     Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply]
-  -- The remaining action is definitionally mulVec. The action instances on units and
-  -- matrices are not transparent enough for simp to match Units.smul_def here.
-  change ((P⁻¹).val.mulVec (A.mulVec (Q.val.mulVec (Pi.single j 1)))) i = _
+  rw [DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def, Matrix.smul_eq_mulVec]
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
     Matrix.mulVec_single_one, Matrix.col_apply]
 
