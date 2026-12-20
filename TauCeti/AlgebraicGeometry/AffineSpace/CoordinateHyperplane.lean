@@ -41,6 +41,13 @@ theorem coordHyperplane_def {σ : Type u} (i : σ) :
     coordHyperplane S i = Scheme.IdealSheafData.ofIdealTop (Ideal.span {AffineSpace.coord S i}) :=
   (rfl)
 
+open Scheme.IdealSheafData in
+/-- Pullback of a coordinate hyperplane is cut out by the pulled-back coordinate. -/
+theorem comap_coordHyperplane_eq_ofIdealTop {S Y : Scheme.{u}} {σ : Type u} (i : σ)
+    (f : Y ⟶ 𝔸(σ; S)) :
+    (coordHyperplane S i).comap f = ofIdealTop (Ideal.span {f.appTop (coord S i)}) := by
+  rw [coordHyperplane_def, comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
+
 /-- Pulling back a coordinate hyperplane along base change `𝔸(σ; S) ⟶ 𝔸(σ; T)` gives the
 corresponding coordinate hyperplane over `S`. -/
 @[simp]
