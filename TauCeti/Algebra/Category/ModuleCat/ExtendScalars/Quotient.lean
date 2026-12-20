@@ -161,6 +161,7 @@ theorem oneTmul_mk_mem_map_smul_top {I : Ideal R} {m : M'} (hm : m ∈ (I • �
 
 end OneTmul
 
+variable {J} in
 /-- Each morphism between extensions of scalars along `R → R ⧸ J` lifts to a morphism of
 `R`-modules if the source is projective. -/
 theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projective R N]
@@ -182,9 +183,9 @@ theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projectiv
     refine (extendScalarsMkEquivQuotSMul J P).injective ?_
     rw [ModuleCat.ExtendScalars.map_oneTmul, extendScalarsMkEquivQuotSMul_oneTmul]
     exact (LinearMap.congr_fun hg' n).trans (hv n)
-  have hone (n : N) := ModuleCat.ExtendScalars.oneTmul_apply (Ideal.Quotient.mk J) N n
-  exact ⟨ModuleCat.ofHom g', ModuleCat.ExtendScalars.hom_ext fun n ↦
-    (congrArg _ (hone n).symm).trans ((key n).trans (congrArg _ (hone n)))⟩
+  exact ⟨ModuleCat.ofHom g', ModuleCat.hom_ext <|
+    LinearMap.ext_on_range (ModuleCat.ExtendScalars.span_range_oneTmul (Ideal.Quotient.mk J) N)
+      key⟩
 
 /-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
 theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.{v} R}
@@ -195,7 +196,7 @@ theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.
       (Ideal.span {algebraMap R R r} • (⊤ : Submodule R P)).mkQ) := by
     rw [LinearMap.mem_ker, LinearMap.compRight_apply, ← LinearMap.range_le_ker_iff,
       Submodule.ker_mkQ]
-    exact (extendScalars_mk_map_eq_zero_iff g).mp hg
+    simpa only [Algebra.algebraMap_self_apply] using (extendScalars_mk_map_eq_zero_iff g).mp hg
   rw [TauCeti.ker_compRight_mkQ_eq_smul_top_of_projective] at h
   obtain ⟨h, -, hh⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
   exact ⟨ModuleCat.ofHom h, ModuleCat.hom_ext hh.symm⟩

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
+public import TauCeti.RingTheory.Regular.LinearMap
 
 /-!
 # The degree two operator of a hypersurface
@@ -16,8 +17,10 @@ whose terms lift to projective modules over `R`. Lift also the differentials of 
 differential `d` need not have square zero, but `d² = f • t` for maps `t` of degree two. If `f` is a
 nonzerodivisor on the morphisms between the terms, `t` commutes with `d`. The reduction of `t` is
 then a morphism of complexes `K ⟶ K⟦2⟧`, the **degree two operator** of the hypersurface `f = 0`.
-These operators give the action of `Sym H¹(L^∨)` on the self-extensions of a complex on a complete
-intersection, which defines its singular support.
+For a complete intersection cut out by `f₁, …, f_c`, the operators of the `f_k` induce an action of
+a polynomial ring in `c` degree-two variables on the self-extensions of the complex (Eisenbud §1).
+This action defines singular support (Fargues–Scholze §VIII.2). This file treats one equation and
+constructs its chain map, without constructing the action on the self-extensions.
 
 This file constructs the operator for a functor `F : C ⥤ D` that kills the multiples of `f`; the
 case of interest is `F = (R ⧸ f) ⊗[R] -` on projective modules. Let `F` be additive, and let `f` be
@@ -85,10 +88,10 @@ variable {f : R} (L L' : HypersurfaceLift C f)
 
 /-- If `f` is a nonzerodivisor on the morphisms of degree three `L.X i ⟶ L.X l`, `t` commutes with
 `d` there. -/
-theorem t_comp_d {i j k l : ℤ} (hf : ∀ g : L.X i ⟶ L.X l, f • g = 0 → g = 0)
+theorem t_comp_d {i j k l : ℤ} (hf : IsSMulRegular (L.X i ⟶ L.X l) f)
     (hij : i + 1 = j) (hjk : j + 1 = k) (hkl : k + 1 = l) :
     L.t i k ≫ L.d k l = L.d i j ≫ L.t j l := by
-  refine sub_eq_zero.mp (hf _ ?_)
+  refine sub_eq_zero.mp (hf.right_eq_zero_of_smul ?_)
   rw [smul_sub, ← Linear.smul_comp, ← Linear.comp_smul, ← L.d_comp_d i j k hij hjk,
     ← L.d_comp_d j k l hjk hkl, Category.assoc, sub_self]
 
@@ -132,13 +135,13 @@ theorem reduce_shift_d (i j : ℤ) :
   exact (one_smul _ _).trans (L.reduce_d F hF _ _)
 
 /-- The **degree two operator** `F t` from the reduction of a lift to its shift by two. -/
-def operator (hf : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0) :
+def operator (hf : ∀ i, IsSMulRegular (L.X i ⟶ L.X (i + 3)) f) :
     L.reduce F hF ⟶ (L.reduce F hF)⟦(2 : ℤ)⟧ where
   f i := F.map (L.t i (i + 2))
   comm' i j hij := by
     simp only [ComplexShape.up_Rel] at hij
     subst hij
-    have hf' : ∀ g : L.X i ⟶ L.X (i + 1 + 2), f • g = 0 → g = 0 := by
+    have hf' : IsSMulRegular (L.X i ⟶ L.X (i + 1 + 2)) f := by
       rw [show i + 1 + 2 = i + 3 by lia]
       exact hf i
     rw [L.reduce_shift_d F hF, L.reduce_d F hF]
@@ -149,7 +152,7 @@ def operator (hf : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0) :
     exact h
 
 @[simp]
-theorem operator_f (hf : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0) (i : ℤ) :
+theorem operator_f (hf : ∀ i, IsSMulRegular (L.X i ⟶ L.X (i + 3)) f) (i : ℤ) :
     (L.operator F hF hf).f i = F.map (L.t i (i + 2)) :=
   (rfl)
 
@@ -157,12 +160,12 @@ variable {L L'}
 
 /-- If `φ ≫ d = d ≫ φ + f • h` and `f` is a nonzerodivisor on the morphisms `L.X i ⟶ L'.X k`, then
 `φ ≫ t = d ≫ h + h ≫ d + t ≫ φ`. -/
-theorem comp_t_eq {i j k : ℤ} (hf : ∀ g : L.X i ⟶ L'.X k, f • g = 0 → g = 0)
+theorem comp_t_eq {i j k : ℤ} (hf : IsSMulRegular (L.X i ⟶ L'.X k) f)
     (φ : ∀ i, L.X i ⟶ L'.X i) (h : ∀ i j, L.X i ⟶ L'.X j)
     (hφ : ∀ i j, i + 1 = j → φ i ≫ L'.d i j = L.d i j ≫ φ j + f • h i j)
     (hij : i + 1 = j) (hjk : j + 1 = k) :
     φ i ≫ L'.t i k = L.d i j ≫ h j k + h i j ≫ L'.d j k + L.t i k ≫ φ k := by
-  refine sub_eq_zero.mp (hf _ ?_)
+  refine sub_eq_zero.mp (hf.right_eq_zero_of_smul ?_)
   have h1 : f • (φ i ≫ L'.t i k) = (φ i ≫ L'.d i j) ≫ L'.d j k := by
     rw [← Linear.comp_smul, ← L'.d_comp_d i j k hij hjk, Category.assoc]
   have h2 : f • (L.t i k ≫ φ k) = L.d i j ≫ L.d j k ≫ φ k := by
@@ -179,9 +182,9 @@ of degree one with reduction zero is a multiple of `f`. Then the operators commu
 morphism of reductions up to homotopy. For an isomorphism of reductions, this says that the operator
 does not depend on the lift, up to homotopy and after the identification of the reductions. -/
 theorem nonempty_homotopy_comp_operator [F.Additive]
-    (hL : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0)
-    (hL' : ∀ i (g : L'.X i ⟶ L'.X (i + 3)), f • g = 0 → g = 0)
-    (hf : ∀ i (g : L.X i ⟶ L'.X (i + 2)), f • g = 0 → g = 0)
+    (hL : ∀ i, IsSMulRegular (L.X i ⟶ L.X (i + 3)) f)
+    (hL' : ∀ i, IsSMulRegular (L'.X i ⟶ L'.X (i + 3)) f)
+    (hf : ∀ i, IsSMulRegular (L.X i ⟶ L'.X (i + 2)) f)
     (hsurj : ∀ i (g : F.obj (L.X i) ⟶ F.obj (L'.X i)), ∃ g', F.map g' = g)
     (hker : ∀ i (g : L.X i ⟶ L'.X (i + 1)), F.map g = 0 → ∃ h, g = f • h)
     (α : L.reduce F hF ⟶ L'.reduce F hF) :
@@ -204,9 +207,10 @@ theorem nonempty_homotopy_comp_operator [F.Additive]
   refine ⟨Homotopy.equivSubZero.symm ((Homotopy.ofEq ?_).trans (Homotopy.nullHomotopy' H))⟩
   ext i
   rw [Homotopy.nullHomotopicMap'_f (ComplexShape.up_mk (i - 1) i (sub_add_cancel i 1))
-      (ComplexShape.up_mk i (i + 1) rfl), L.reduce_d F hF, L'.reduce_shift_d F hF,
-    HomologicalComplex.sub_f_apply, sub_eq_iff_eq_add, HomologicalComplex.comp_f,
-    HomologicalComplex.comp_f, operator_f, operator_f, CochainComplex.shiftFunctor_map_f']
+      (ComplexShape.up_mk i (i + 1) rfl)]
+  simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.comp_f, operator_f,
+    CochainComplex.shiftFunctor_map_f', reduce_d, reduce_shift_d]
+  rw [sub_eq_iff_eq_add]
   -- The homotopy formula has the index `i - 1 + 2` in place of `i + 1`. It occurs in the types of
   -- the maps, so the equality of the two composites is stated for a variable index `j`.
   have hj (j : ℤ) (hj : j = i + 1) :
@@ -297,20 +301,26 @@ universe u v
 
 variable {S : Type u} [CommRing S] {r : S} {L L' : HypersurfaceLift (ModuleCat.{v} S) r}
 
-/-- **The case of projective modules.** Let the terms of `L` be projective, and let `r` be a
-nonzerodivisor on the morphisms of degree three in `L` and in `L'` and of degree two from `L` to
-`L'`. Then the degree two operators on the reductions modulo `r` are natural up to homotopy. -/
+/-- **The case of projective modules.** Let the terms of `L` be projective, and let `r` be regular
+on each term of `L` and `L'`. Then the degree two operators on the reductions modulo `r` are
+natural up to homotopy. -/
 theorem nonempty_homotopy_comp_operator_extendScalars [∀ i, Module.Projective S (L.X i)]
-    (hL : ∀ i (g : L.X i ⟶ L.X (i + 3)), r • g = 0 → g = 0)
-    (hL' : ∀ i (g : L'.X i ⟶ L'.X (i + 3)), r • g = 0 → g = 0)
-    (hf : ∀ i (g : L.X i ⟶ L'.X (i + 2)), r • g = 0 → g = 0)
+    (hL : ∀ i, IsSMulRegular (L.X i) r) (hL' : ∀ i, IsSMulRegular (L'.X i) r)
     (α : L.reduce (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r})))
         (Ideal.extendScalars_mk_map_smul_eq_zero (Ideal.mem_span_singleton_self r)) ⟶
       L'.reduce (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r})))
         (Ideal.extendScalars_mk_map_smul_eq_zero (Ideal.mem_span_singleton_self r))) :
-    Nonempty (Homotopy (α ≫ L'.operator _ _ hL') (L.operator _ _ hL ≫ α⟦(2 : ℤ)⟧')) :=
-  nonempty_homotopy_comp_operator _ _ hL hL' hf
-    (fun _ g ↦ Ideal.exists_extendScalars_mk_map_eq _ g)
+    Nonempty (Homotopy
+      (α ≫ L'.operator _ _ (fun i ↦
+        (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL' (i + 3)).linearMap))
+      (L.operator _ _ (fun i ↦
+        (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL (i + 3)).linearMap) ≫
+        α⟦(2 : ℤ)⟧')) :=
+  nonempty_homotopy_comp_operator _ _
+    (fun i ↦ (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL (i + 3)).linearMap)
+    (fun i ↦ (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL' (i + 3)).linearMap)
+    (fun i ↦ (ModuleCat.homLinearEquiv.isSMulRegular_congr r).2 (hL' (i + 2)).linearMap)
+    (fun _ g ↦ Ideal.exists_extendScalars_mk_map_eq g)
     (fun _ g ↦ Ideal.exists_eq_smul_of_extendScalars_mk_map_eq_zero g) α
 
 end Module
