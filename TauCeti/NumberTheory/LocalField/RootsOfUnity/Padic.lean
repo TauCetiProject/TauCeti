@@ -8,13 +8,12 @@ module
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
-import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 /-!
 # Roots of unity of `ℚ_p` for an odd prime `p`
 
-For an odd prime `p`, the field `ℚ_p` contains no primitive `p`-th root of unity, because the
-cyclotomic polynomial `Φ_p` is irreducible of degree `p - 1 > 1` over `ℚ_p`. Hence the group of
+For an odd prime `p`, all `p`-power roots of unity of `ℚ_p` lie in the first principal-unit
+group. The valuation bound excludes nontrivial `p`-power torsion there. Hence the group of
 roots of unity of `ℚ_p` has order `p - 1`, and every homomorphism from it to a monoid in which
 every element has `p`-th power `1` is trivial.
 
@@ -39,31 +38,18 @@ open IsLocalRing ValuativeRel IsNonarchimedeanLocalField
 
 namespace TauCeti
 
-open Polynomial
-
 variable {p : ℕ} [Fact p.Prime]
 
-/-- **For an odd prime `p`, the field `ℚ_[p]` has no nontrivial `p`-power root of unity.** A
-primitive `p`-th root of unity would be a root of `Φ_p`, which is irreducible of degree
-`p - 1 > 1` over `ℚ_[p]`. -/
+/-- **For an odd prime `p`, the field `ℚ_[p]` has no nontrivial `p`-power root of unity.** The
+valuation of `p` is `1 < p - 1`, so the first principal-unit group has no such torsion. -/
 @[simp]
 theorem pPowerRootsOfUnity_ratPadic_eq_bot (hp : p ≠ 2) : pPowerRootsOfUnity p ℚ_[p] = ⊥ := by
-  have hno : ∀ ζ : ℚ_[p], ¬ IsPrimitiveRoot ζ (p ^ (0 + 1)) := by
-    intro ζ hζ
-    rw [zero_add, pow_one] at hζ
-    have hirr := irreducible_cyclotomic_prime_pow_ratPadic p 1
-    rw [pow_one] at hirr
-    refine hirr.not_isRoot_of_natDegree_ne_one ?_
-      (hζ.isRoot_cyclotomic (Fact.out : p.Prime).pos)
-    rw [natDegree_cyclotomic, Nat.totient_prime (Fact.out : p.Prime)]
-    have h2 := (Fact.out : p.Prime).two_le
-    omega
-  refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
-  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p ℚ_[p] x).1 hx
-  have hx1 : (x : ℚ_[p]) ^ p ^ n = 1 := by rw [← Units.val_pow_eq_pow_val, hn, Units.val_one]
-  have h := pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot (k := 0) (Fact.out : p.Prime)
-    hno hx1
-  exact Units.ext (by simpa using h)
+  refine (disjoint_pPowerRootsOfUnity_unitFiltration (i := 1)
+    (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) ?_).eq_bot_of_le
+      pPowerRootsOfUnity_le_unitFiltration_one
+  rw [_root_.Padic.natCastValuation_self, mul_one]
+  have h := (Fact.out : p.Prime).two_le
+  omega
 
 /-- **For an odd prime `p`, the roots of unity of `ℚ_[p]` form a group of order `p - 1`.** -/
 @[simp high]
