@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
@@ -56,6 +57,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
 * `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
   `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
+* `Lagrange.degree_prod_sub_C_prod_coeff_mul_nodal_lt`: a product of `#s` polynomials of degree
+  at most one, minus `nodal s v` times the product of their coefficients of `X`, has degree less
+  than `#s`.
 * `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
   `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
@@ -177,6 +181,21 @@ theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι}
 theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
     (nodal (s.erase i) v).natDegree = #s - 1 := by
   rw [natDegree_nodal, card_erase_of_mem hi]
+
+/-- A product of `#s` polynomials of degree at most one, minus the multiple of `nodal s v` by the
+product of their coefficients of `X`, has degree less than `#s`. This is the degree hypothesis of
+`Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal` for that difference. -/
+theorem degree_prod_sub_C_prod_coeff_mul_nodal_lt {κ : Type*} {u : Finset κ} {f : κ → R[X]}
+    (hf : ∀ j ∈ u, (f j).natDegree ≤ 1) (hcard : #u = #s) :
+    (∏ j ∈ u, f j - C (∏ j ∈ u, (f j).coeff 1) * nodal s v).degree < #s := by
+  nontriviality R
+  have hle : (∏ j ∈ u, f j).natDegree ≤ (nodal s v).natDegree := by
+    rw [natDegree_nodal, ← hcard]
+    exact (natDegree_prod_le _ _).trans ((sum_le_sum hf).trans (by simp))
+  have hc : (∏ j ∈ u, f j).coeff #s = ∏ j ∈ u, (f j).coeff 1 := by
+    rw [← hcard, ← coeff_prod_of_natDegree_le u f 1 hf, mul_one]
+  have h := nodal_monic.degree_sub_C_coeff_mul_lt hle
+  rwa [natDegree_nodal, hc] at h
 
 end Ring
 

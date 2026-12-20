@@ -10,7 +10,6 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -83,20 +82,6 @@ theorem sum_prod_mul_sub_div_sub_eq_geom_sum {s : Finset ι} {x : ι → K} (hx 
   rw [← mul_sum, sum_coeff_basis_mul_pow hx (mem_range.1 hn)]
   simp
 
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- A product of `#s` polynomials of degree at most one, minus the multiple of `nodal s x` by the
-product of their coefficients of `X`, has degree less than `#s`. -/
-private theorem degree_prod_sub_C_prod_coeff_mul_nodal_lt {s : Finset ι} {u : Finset κ}
-    (x : ι → K) {f : κ → K[X]} (hf : ∀ j ∈ u, (f j).natDegree ≤ 1) (hcard : #u = #s) :
-    (∏ j ∈ u, f j - C (∏ j ∈ u, (f j).coeff 1) * nodal s x).degree < #s := by
-  have hle : (∏ j ∈ u, f j).natDegree ≤ (nodal s x).natDegree := by
-    rw [natDegree_nodal, ← hcard]
-    exact (natDegree_prod_le _ _).trans ((sum_le_sum hf).trans (by simp))
-  have hc : (∏ j ∈ u, f j).coeff #s = ∏ j ∈ u, (f j).coeff 1 := by
-    rw [← hcard, ← coeff_prod_of_natDegree_le u f 1 hf, mul_one]
-  have h := nodal_monic.degree_sub_C_coeff_mul_lt hle
-  rwa [natDegree_nodal, hc] at h
-
 /-- **Partial fractions for Macdonald's kernel.** For distinct `y j`, `j ∈ u`, and `w` with
 `w yⱼ ≠ 1`, the rational function `∏ⱼ (t - w yⱼ) / (1 - w yⱼ)` of `w` is
 `t ^ #u + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)`, where
@@ -113,7 +98,7 @@ theorem prod_sub_mul_div_one_sub_mul {u : Finset κ} {y : κ → K} (hy : Set.In
   have hc' (j : κ) (hj : j ∈ u) : w⁻¹ - y j ≠ 0 := sub_ne_zero.2 (hc j hj)
   have hp : (nodal u y).eval w⁻¹ ≠ 0 := eval_nodal_not_at_node hc
   have hdeg : (∏ k ∈ u, (C t * X - C (y k)) - C (t ^ #u) * nodal u y).degree < #u := by
-    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt (s := u) y
+    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt (s := u) (v := y)
       (f := fun k ↦ C t * X - C (y k)) (fun k _ ↦ by compute_degree) rfl
     beta_reduce at h
     rwa [show ∏ k ∈ u, (C t * X - C (y k) : K[X]).coeff 1 = t ^ #u by simp] at h
@@ -219,7 +204,7 @@ private theorem sum_prod_div_mul_prod_div_zero {s : Finset ι} {u : Finset κ} {
       1 - (∏ j ∈ u, -y j) * ∏ i ∈ s, -x i := by
   -- Subtract the multiple of the nodal polynomial with the same top coefficient.
   have hdeg : (∏ j ∈ u, (1 - C (y j) * X) - C (∏ j ∈ u, -y j) * nodal s x).degree < #s := by
-    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt x (f := fun j ↦ 1 - C (y j) * X)
+    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt (v := x) (f := fun j ↦ 1 - C (y j) * X)
       (fun j _ ↦ by compute_degree) hcard.symm
     beta_reduce at h
     rwa [show ∏ j ∈ u, (1 - C (y j) * X : K[X]).coeff 1 = ∏ j ∈ u, -y j from
