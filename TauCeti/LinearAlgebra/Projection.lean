@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Projections onto the summands of an internal direct sum
@@ -88,13 +89,10 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 of `f` are complementary submodules: every vector `x` is `f x • v` plus a vector of the kernel. -/
 theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f v = 1) :
     IsCompl (R ∙ v) (LinearMap.ker f) := by
-  refine ⟨Submodule.disjoint_def.2 fun x hx hker ↦ ?_,
-    Submodule.codisjoint_iff_exists_add_eq.2 fun x ↦
-      ⟨f x • v, x - f x • v, Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v),
-        by simp [hf], add_sub_cancel _ _⟩⟩
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hx
-  simp [hf] at hker
-  simp [hker]
+  rw [← LinearMap.range_toSpanSingleton]
+  apply LinearMap.isCompl_range_ker_of_leftInverse
+  intro r
+  simp [hf]
 
 end
 
