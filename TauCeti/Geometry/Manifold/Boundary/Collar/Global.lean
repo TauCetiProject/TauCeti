@@ -370,4 +370,27 @@ theorem isOpenEmbedding_comp {g : M → P} (h : IsLocallyCollared f) (hg : IsOpe
 
 end IsLocallyCollared
 
+/-- **Local collars are carried along by homeomorphisms.** Let homeomorphisms `e : N ≃ₜ P` and
+`g : M ≃ₜ M'` intertwine `f : N → M` with `f' : P → M'`, in that `f' ∘ e = g ∘ f`. If `f` has a
+local collar near `x` in the sense of `TauCeti.IsLocallyCollared`, an open neighbourhood `U` of `x`
+on which `f` has a collar meeting the image of `f` only at depth `0`, then `f'` has one near `e x`,
+the image of that collar under `g`. -/
+theorem exists_isCollar_of_homeomorph {M' : Type*} [TopologicalSpace M'] {f' : P → M'}
+    (e : N ≃ₜ P) (g : M ≃ₜ M') (hfg : ∀ y, f' (e y) = g (f y)) {x : N}
+    (h : ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
+    ∃ U : Set P, IsOpen U ∧ e x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M',
+      IsCollar (f' ∘ ((↑) : U → P)) c ∧ ∀ p, c p ∈ range f' → (p.2 : ℝ) = 0 := by
+  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
+  -- The image `e '' U = e.symm ⁻¹' U` is homeomorphic to `U` through `e.symm`.
+  let k : (e.symm ⁻¹' U : Set P) ≃ₜ U := e.symm.subtype fun _ ↦ Iff.rfl
+  have hfk : g ∘ ((f ∘ ((↑) : U → N)) ∘ k) = f' ∘ ((↑) : (e.symm ⁻¹' U : Set P) → P) := by
+    funext y
+    simp [k, ← hfg]
+  refine ⟨e.symm ⁻¹' U, hU.preimage e.symm.continuous, by simpa using hxU, g ∘ c ∘ Prod.map k id,
+    hfk ▸ (hc.comp_homeomorph k).isOpenEmbedding_comp g.isOpenEmbedding,
+    fun p ⟨y, hy⟩ ↦ hc0 (Prod.map k id p) ⟨e.symm y, g.injective ?_⟩⟩
+  rw [← hfg, Homeomorph.apply_symm_apply, hy]
+  rfl
+
 end TauCeti
