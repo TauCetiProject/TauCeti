@@ -179,6 +179,7 @@ theorem coeff_plethysm {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries
   coeff_plethysmAux hΛ g f d
 
 /-- **`f[g]` has no term of degree `0`** when `f` has none. -/
+@[simp]
 theorem coeff_zero_plethysm {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0)
     {f : CompletedSymmetricFunction R}
     (hf : coeff 0 (f : PowerSeries (SymmetricFunction R)) = 0) :
