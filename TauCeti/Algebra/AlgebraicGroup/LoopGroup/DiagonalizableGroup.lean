@@ -69,7 +69,7 @@ variable (R : Type w) [CommSemiring R] [NoZeroDivisors R] [Algebra k R]
 which sends a character `m` to the order of the Laurent series `g(m)`. -/
 noncomputable def loopOrder :
     WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩) →* (M →* Multiplicative ℤ) :=
-  (MonoidHom.compHom (LaurentSeries.unitOrderHom R)).comp (pointsMulEquiv (R := k)).toMonoidHom
+  (pointsMulEquiv (R := k)).toMonoidHom.compr₂ (LaurentSeries.unitOrderHom R)
 
 variable {k M R}
 
@@ -135,7 +135,7 @@ theorem exists_eq_loopPoint_mul (g : WithConv (MonoidAlgebra k M →ₐ[k] R⸨X
         AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p := by
   have h : (loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter (loopOrder k M R g)))⁻¹ *
       g ∈ (loopOrder k M R).ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, loopOrder_loopPoint, inv_mul_cancel]
+    rw [← MonoidHom.eq_iff, loopOrder_loopPoint]
   rw [ker_loopOrder] at h
   obtain ⟨p, hp⟩ := h
   exact ⟨_, p, by rw [hp, mul_inv_cancel_left]⟩
