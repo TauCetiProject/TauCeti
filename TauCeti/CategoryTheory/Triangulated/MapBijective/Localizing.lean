@@ -67,17 +67,16 @@ theorem map_bijective_of_localizingClosure (hP : P ≤ IsCompactForCoproducts)
       Function.Bijective (G.map : (X ⟶ Y⟦n⟧) → (G.obj X ⟶ G.obj (Y⟦n⟧))))
     {X Y : C} (hX : P.localizingClosure X) (hY : P.localizingClosure Y) :
     Function.Bijective (G.map : (X ⟶ Y) → (G.obj X ⟶ G.obj Y)) := by
-  have hQ : P.shiftClosure ℤ ≤ IsCompactForCoproducts := by
-    rintro X ⟨X', n, e, hX'⟩
-    exact ((hP X' hX').shift n).of_iso e.symm
-  have hGQ (X : C) (hX : P.shiftClosure ℤ X) : compactAlong G (G.obj X) := by
-    obtain ⟨X', n, e, hX'⟩ := hX
-    exact ((hGP X' hX').shift n).of_iso (G.mapIso e ≪≫ (G.commShiftIso n).app X').symm
+  have hQ : P.shiftClosure ℤ ≤ compactAlong (𝟭 C) :=
+    (ObjectProperty.shiftClosure_le_iff _ _).mpr fun X hX ↦ (compactAlong_id_iff X).mpr (hP X hX)
+  have hGQ : P.shiftClosure ℤ ≤ (compactAlong G).inverseImage G :=
+    (ObjectProperty.shiftClosure_le_iff _ _).mpr hGP
   -- By compactness, the second variable extends to the localizing closure.
   have h₂ : P.localizingClosure ≤ G.rightMapBijective (P.shiftClosure ℤ) := by
     have (J : Type v) := G.rightMapBijective_isClosedUnderColimitsOfShape (Discrete J)
-      (fun X hX ↦ (isCompactForCoproducts_iff_preservesColimitsOfShape X).1 (hQ X hX) J)
-      fun X hX ↦ (hGQ X hX).preservesColimitsOfShape J
+      (fun X hX ↦ (isCompactForCoproducts_iff_preservesColimitsOfShape X).1
+        ((compactAlong_id_iff X).1 (hQ X hX)) J)
+      fun X hX ↦ compactAlong.preservesColimitsOfShape (hGQ X hX) J
     -- The shifts of the objects of `P` lie in each triangulated subcategory that contains `P`.
     refine ObjectProperty.localizingClosure_le fun Y hY ↦ rightMapBijective_iff.mpr fun X hX ↦
       G.map_bijective_of_forall_le (S := P.shiftClosure ℤ)

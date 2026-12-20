@@ -56,7 +56,7 @@ public section
 open CategoryTheory Limits Opposite ZeroObject
 open scoped DirectSum
 
-universe v u u' w
+universe v v' u u' w
 
 namespace TauCeti
 
@@ -367,7 +367,9 @@ namespace CategoryTheory.Functor
 
 open TauCeti
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v} D]
+section Comparison
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v'} D]
   [Preadditive D] (G : C ⥤ D) [G.Additive]
 
 /-- An additive functor is compatible with the comparison from the direct sum of the Hom groups to
@@ -383,6 +385,11 @@ theorem map_sigmaComparisonAddHom {J : Type w} (X : C) (Y : J → C) [HasCoprodu
   | of j f => simp
   | add a b ha hb =>
     rw [_root_.map_add, G.map_add, ha, hb, _root_.map_add, _root_.map_add, Preadditive.add_comp]
+
+end Comparison
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v} D]
+  [Preadditive D] (G : C ⥤ D) [G.Additive]
 
 /-- **Colimits in the second variable.** If the additive Hom functor of `X` and the composite of `G`
 with the additive Hom functor of `G.obj X` preserve a colimit, and `G` is bijective on the morphisms

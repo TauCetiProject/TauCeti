@@ -13,6 +13,10 @@ public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.CategoryTheory.Shift.CommShift
 
+import Mathlib.CategoryTheory.Limits.Preserves.Opposites
+import Mathlib.CategoryTheory.Limits.Yoneda
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+
 /-!
 # Bijectivity of a functor on morphisms out of retracts and biproducts
 
@@ -67,7 +71,9 @@ namespace CategoryTheory.Functor
 
 open Limits Opposite
 
-variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
+universe v₁ v₂
+
+variable {C D : Type*} [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D)
 
 /-- Bijectivity of a functor on morphisms `X ⟶ Y` only depends on `X` and `Y` up to
 isomorphism. -/
@@ -208,17 +214,18 @@ theorem leftMapBijective_isClosedUnderColimitsOfShape (J : Type*)
     (F.leftMapBijective Q).IsClosedUnderColimitsOfShape J where
   colimitsOfShape_le := by
     rintro X ⟨h⟩
-    rw [leftMapBijective_iff]
-    intro Y hY
-    have hb (j : J) := leftMapBijective_iff.mp (h.prop_diag_obj j) Y hY
-    refine ⟨fun f g hfg ↦ h.isColimit.hom_ext fun j ↦ (hb j).1 ?_, fun φ ↦ ?_⟩
-    · exact (F.map_comp _ _).trans ((congrArg _ hfg).trans (F.map_comp _ _).symm)
-    · choose f hf using fun j ↦ (hb j).2 (F.map (h.ι.app j) ≫ φ)
-      let s : Cocone h.diag := ⟨Y, { app := f, naturality := fun i j a ↦ (hb i).1 (by
-        have hι := h.ι.naturality a
-        simp only [const_obj_obj, const_obj_map, Category.comp_id] at hι ⊢
-        rw [F.map_comp, hf, hf, ← Category.assoc, ← F.map_comp, hι]) }⟩
-      refine ⟨h.isColimit.desc s, (isColimitOfPreserves F h.isColimit).hom_ext fun j ↦ ?_⟩
-      exact (F.map_comp _ _).symm.trans ((congrArg F.map (h.isColimit.fac s j)).trans (hf j))
+    refine leftMapBijective_iff.mpr fun Y hY ↦ ?_
+    have : PreservesColimitsOfShape Jᵒᵖᵒᵖ F :=
+      preservesColimitsOfShape_of_equiv (opOpEquivalence J).symm F
+    have := preservesLimitsOfShape_op Jᵒᵖ F
+    have := preservesColimitsOfShape_rightOp J (uliftYoneda.{v₂}.obj Y)
+    have := preservesColimitsOfShape_rightOp J (F.op ⋙ uliftYoneda.{v₁}.obj (F.obj Y))
+    let α := NatTrans.rightOp (uliftYonedaMap.{0} F Y)
+    -- Up to universe lifts, the component of `α` at `Z` is `F.map` on the morphisms `Z ⟶ Y`.
+    have hα (Z : C) : IsIso (α.app Z) ↔
+        Function.Bijective (F.map : (Z ⟶ Y) → (F.obj Z ⟶ F.obj Y)) :=
+      (isIso_op_iff _).trans ((CategoryTheory.isIso_iff_bijective _).trans ULift.map_bijective)
+    exact (hα X).1 (TauCeti.isIso_app_coconePt_of_forall_isIso_app α h.isColimit fun j ↦
+      (hα _).2 (leftMapBijective_iff.mp (h.prop_diag_obj j) Y hY))
 
 end CategoryTheory.Functor
