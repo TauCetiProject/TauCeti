@@ -63,6 +63,12 @@ private def stalkToGenericFiberAddHom (E : FiniteLocallyFreeSheaf X) (x : X) :
     E.obj.presheaf.stalk x →+ ((genericFiber X).obj E).obj :=
   (colimit.desc ((OpenNhds.inclusion x).op ⋙ E.obj.presheaf) (stalkToGenericFiberCocone E x)).hom
 
+private lemma stalkToGenericFiberAddHom_germ (E : FiniteLocallyFreeSheaf X) (x : X)
+    (U : X.Opens) [Nonempty U] (hx : x ∈ U) (s : Γ(E.obj, U)) :
+    stalkToGenericFiberAddHom E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s :=
+  ConcreteCategory.congr_hom
+    (colimit.ι_desc (stalkToGenericFiberCocone E x) (op (⟨U, hx⟩ : OpenNhds x))) s
+
 /-- The canonical map `E_x → E_η`, semilinear over `X.stalkSubringEquiv x`. -/
 def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
     E.obj.presheaf.stalk x →ₛₗ[(X.stalkSubringEquiv x : X.presheaf.stalk x →+* X.stalkSubring x)]
@@ -73,11 +79,9 @@ def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
     obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
     obtain ⟨V, hVU, hxV, s, rfl⟩ := E.obj.presheaf.exists_le_germ_eq m hxU
     have : Nonempty V := ⟨⟨x, hxV⟩⟩
-    have hgerm (t : Γ(E.obj, V)) : stalkToGenericFiberAddHom E x (E.obj.presheaf.germ V x hxV t) =
-        sectionsToGenericFiber E V t := ConcreteCategory.congr_hom
-      (colimit.ι_desc (stalkToGenericFiberCocone E x) (op (⟨V, hxV⟩ : OpenNhds x))) t
     rw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, ← E.obj.germ_smul,
-      hgerm, hgerm, (sectionsToGenericFiber E V).map_smulₛₗ]
+      stalkToGenericFiberAddHom_germ, stalkToGenericFiberAddHom_germ,
+       (sectionsToGenericFiber E V).map_smulₛₗ]
     exact congrArg (· • _) (by rw [RingHom.coe_coe, Scheme.coe_stalkSubringEquiv_germ])
 
 /-- On germs over `U ∋ x`, `stalkToGenericFiber` agrees with `sectionsToGenericFiber`. -/
@@ -85,8 +89,7 @@ def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
 theorem stalkToGenericFiber_germ (E : FiniteLocallyFreeSheaf X) (x : X)
     (U : X.Opens) [Nonempty U] (hx : x ∈ U) (s : Γ(E.obj, U)) :
     stalkToGenericFiber E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s :=
-  ConcreteCategory.congr_hom
-    (colimit.ι_desc (stalkToGenericFiberCocone E x) (op (⟨U, hx⟩ : OpenNhds x))) s
+  stalkToGenericFiberAddHom_germ E x U hx s
 
 /-- `stalkToGenericFiber` is natural in morphisms of finite locally free sheaves. -/
 @[simp]
@@ -110,8 +113,7 @@ theorem exists_unit_smul_stalkToGenericFiber (E : FiniteLocallyFreeSheaf X)
   have hm : u.val • m = E.obj.presheaf.germ U x hx s := by rw [hu, hrm]
   refine ⟨s, u, hm, ?_⟩
   rw [← stalkToGenericFiber_germ E x U hx s, ← hm, (stalkToGenericFiber E x).map_smulₛₗ]
-  -- The scalar map of the semilinear stalk map is the underlying ring homomorphism.
-  rfl
+  rw [RingHom.coe_coe]
 
 /-- The map `stalkToGenericFiber E x : E_x → E_η` is injective. -/
 theorem stalkToGenericFiber_injective (E : FiniteLocallyFreeSheaf X) (x : X) :
@@ -240,6 +242,14 @@ private lemma exists_section_of_forall_maps_localLattice {E F : FiniteLocallyFre
   exact ⟨tU, by rw [← sectionsToGenericFiber_restrict F (homOfLE (hVU x)) tU,
     show F.obj.presheaf.map (homOfLE (hVU x)).op tU = t x from htU x, ht x]⟩
 
+private lemma section_ext_of_genericFiber (F : FiniteLocallyFreeSheaf X) (U : X.Opens)
+    {s t : Γ(F.obj, U)}
+    (h : ∀ _ : Nonempty U, sectionsToGenericFiber F U s = sectionsToGenericFiber F U t) :
+    s = t := by
+  rcases isEmpty_or_nonempty U with hU | hU
+  · exact Scheme.Modules.section_ext_of_isEmpty _ _
+  exact sectionsToGenericFiber_injective F U (h hU)
+
 private lemma exists_hom_of_genericFiberMap {E F : FiniteLocallyFreeSheaf X}
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
     (hf : ∀ x : X, ∀ v ∈ localLattice E x, f.hom v ∈ localLattice F x) :
@@ -257,16 +267,12 @@ private lemma exists_hom_of_genericFiberMap {E F : FiniteLocallyFreeSheaf X}
     app U := ModuleCat.ofHom
       { toFun := appFun U.unop
         map_add' (s₁ s₂ : Γ(E.obj, U.unop)) := by
-          rcases isEmpty_or_nonempty U.unop with hU | hU
-          · exact Scheme.Modules.section_ext_of_isEmpty _ _
-          exact sectionsToGenericFiber_injective F U.unop <|
+          exact section_ext_of_genericFiber F U.unop fun hU ↦
             (happ U.unop hU (s₁ + s₂)).trans <| by
               -- The chosen sections in happ are the values of appFun by definition.
               rw [map_add, map_add, ← happ U.unop hU s₁, ← happ U.unop hU s₂, ← map_add]; rfl
         map_smul' (r : Γ(X, U.unop)) (s : Γ(E.obj, U.unop)) := by
-          rcases isEmpty_or_nonempty U.unop with hU | hU
-          · exact Scheme.Modules.section_ext_of_isEmpty _ _
-          exact sectionsToGenericFiber_injective F U.unop <| by
+          exact section_ext_of_genericFiber F U.unop fun hU ↦ by
             -- Restricting scalars leaves the underlying sections unchanged.
             change sectionsToGenericFiber F U.unop (appFun U.unop (r • s)) =
               sectionsToGenericFiber F U.unop (r • appFun U.unop s)
@@ -274,15 +280,13 @@ private lemma exists_hom_of_genericFiberMap {E F : FiniteLocallyFreeSheaf X}
               (sectionsToGenericFiber F U.unop).map_smulₛₗ, happ U.unop hU] }
     naturality {U V} i := by
       ext (s : Γ(E.obj, U.unop))
-      rcases isEmpty_or_nonempty V.unop with hV | hV
-      · exact Scheme.Modules.section_ext_of_isEmpty _ _
+      refine section_ext_of_genericFiber F V.unop fun hV ↦ ?_
       have hU : Nonempty U.unop := ⟨⟨hV.some.val, i.unop.le hV.some.property⟩⟩
-      exact sectionsToGenericFiber_injective F V.unop <| by
-        -- A module presheaf restriction acts on the underlying sections.
-        change sectionsToGenericFiber F V.unop (appFun V.unop (E.obj.presheaf.map i.unop.op s)) =
-          sectionsToGenericFiber F V.unop (F.obj.presheaf.map i.unop.op (appFun U.unop s))
-        rw [sectionsToGenericFiber_restrict F i.unop, happ U.unop hU, happ V.unop hV,
-          sectionsToGenericFiber_restrict E i.unop] }⟩, fun U hU s ↦ happ U hU s⟩
+      -- A module presheaf restriction acts on the underlying sections.
+      change sectionsToGenericFiber F V.unop (appFun V.unop (E.obj.presheaf.map i.unop.op s)) =
+        sectionsToGenericFiber F V.unop (F.obj.presheaf.map i.unop.op (appFun U.unop s))
+      rw [sectionsToGenericFiber_restrict F i.unop, happ U.unop hU, happ V.unop hV,
+        sectionsToGenericFiber_restrict E i.unop] }⟩, fun U hU s ↦ happ U hU s⟩
 
 /-- A generic-fiber morphism extends uniquely to a bundle morphism iff it preserves local
 lattices at every point `x : X`. -/
