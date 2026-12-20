@@ -32,7 +32,8 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- Convolution with the Hilbert kernel on the closed annulus `ε ≤ |t| ≤ R`.
-For `ε ≤ 0` this is defined to be zero. -/
+For `ε ≤ 0` this is defined to be zero. For incomplete `X`, the Bochner integral
+convention makes this the zero operator as well. -/
 def hilbertAnnularIntegralLp (ε R : ℝ) :
     Lp X p (volume : Measure ℝ) →L[ℂ] Lp X p (volume : Measure ℝ) :=
   if hε : 0 < ε then
@@ -51,8 +52,9 @@ theorem hilbertAnnularIntegralLp_eq_zero {ε : ℝ} (hε : ε ≤ 0) (R : ℝ) :
     hilbertAnnularIntegralLp (X := X) p ε R = 0 := by
   rw [hilbertAnnularIntegralLp, dite_eq_right (not_lt.mpr hε)]
 
-/-- The bounded annular operator agrees almost everywhere with the classical integral
-of any representative of its input. -/
+/-- The bounded annular operator agrees almost everywhere with the Bochner integral
+of any representative of its input. For complete `X` this is the classical annular
+integral; for incomplete `X` both sides are zero. -/
 theorem hilbertAnnularIntegralLp_ae_eq {ε R : ℝ} (hε : 0 < ε)
     {f : ℝ → X} (hf : MemLp f p volume) :
     (hilbertAnnularIntegralLp p ε R (hf.toLp f) : ℝ → X) =ᵐ[volume]
@@ -65,8 +67,9 @@ theorem hilbertAnnularIntegralLp_ae_eq {ε R : ℝ} (hε : 0 < ε)
   simp only [ContinuousLinearMap.lsmul_apply]
   exact integral_truncatedHilbertKernel_smul ε R (fun t ↦ f (x - t))
 
-/-- The same annular operator has the strict-cutoff representative used for principal
-values. Changing the four endpoints does not change the integral. -/
+/-- The same annular operator has the strict-cutoff Bochner integral representative
+used for principal values on complete targets. For incomplete `X` both sides are zero.
+Changing the four endpoints does not change the integral. -/
 theorem hilbertAnnularIntegralLp_ae_eq_strict {ε R : ℝ} (hε : 0 < ε)
     {f : ℝ → X} (hf : MemLp f p volume) :
     (hilbertAnnularIntegralLp p ε R (hf.toLp f) : ℝ → X) =ᵐ[volume]
@@ -85,12 +88,22 @@ theorem hilbertAnnularIntegralLp_ae_eq_strict {ε R : ℝ} (hε : 0 < ε)
 variable [CompleteSpace X]
 
 /-- Upper and lower real-sign randomized martingale bounds give a uniform operator bound
-for all positive annular Hilbert integrals with ordered cutoffs. -/
+for every pair of cutoffs, including the zero operators outside the positive ordered case. -/
 theorem norm_hilbertAnnularIntegralLp_le_of_randomBound {A B : ℝ≥0}
     (hA : UMD.RandomBound X false p A) (hB : UMD.RandomBound X true p B)
-    (hp : p ≠ ∞) {ε R : ℝ} (hε : 0 < ε) (hεR : ε ≤ R) :
+    (hp : p ≠ ∞) {ε R : ℝ} :
     ‖hilbertAnnularIntegralLp (X := X) p ε R‖ ≤
       8 / Real.pi * (Real.log 2 * (A * B : ℝ≥0) + 3) := by
+  by_cases hε : 0 < ε
+  swap
+  · rw [hilbertAnnularIntegralLp_eq_zero p (le_of_not_gt hε), norm_zero]
+    positivity
+  by_cases hεR : ε ≤ R
+  swap
+  · simp only [hilbertAnnularIntegralLp_eq p hε,
+      truncatedHilbertKernel_eq_zero_of_lt (lt_of_not_ge hεR),
+      Integrable.toL1_zero, map_zero, norm_zero]
+    positivity
   apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
   intro f
   have hb := (memLp_and_eLpNorm_integral_hilbertKernel_le_of_randomBound hA hB
