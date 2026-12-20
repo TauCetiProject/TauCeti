@@ -60,15 +60,20 @@ theorem exists_ι_apply_eq_of_isSifted [IsSifted J] {c : Cocone F} (hc : IsColim
       add_mem' := by
         rintro _ _ ⟨i, x, rfl⟩ ⟨j, y, rfl⟩
         obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-        exact ⟨t, F.map u x + F.map v y, 
+        exact ⟨t, F.map u x + F.map v y,
           (map_add (leg c t) _ _).trans (congrArg₂ (· + ·) (c.w_apply u x) (c.w_apply v y))⟩
       smul_mem' := by
         rintro r _ ⟨i, x, rfl⟩
         exact ⟨i, r • x, map_smul _ _ _⟩ }
   have e : ModuleCat.ofHom S.mkQ = 0 := hc.hom_ext fun i ↦ by
     ext x
-    exact (Submodule.Quotient.mk_eq_zero S (x := leg c i x)).mpr ⟨i, x, rfl⟩
-  exact (Submodule.Quotient.mk_eq_zero S).mp congr($e a)
+    rw [Limits.comp_zero, ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_zero,
+      LinearMap.zero_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    exact ⟨i, x, rfl⟩
+  have ha : S.mkQ a = 0 := by
+    rw [← ModuleCat.hom_ofHom S.mkQ, e, ModuleCat.hom_zero, LinearMap.zero_apply]
+  exact (Submodule.Quotient.mk_eq_zero S).mp ha
 
 /-- Two elements of a sifted colimit of modules come from one common stage. -/
 theorem exists_ι_apply_eq_pair_of_isSifted [IsSifted J] {c : Cocone F} (hc : IsColimit c)

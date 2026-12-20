@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.ConcreteCategory.ReflectsIso
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 
 /-!
@@ -16,18 +17,17 @@ A morphism `f : R ⟶ S` of commutative `k`-algebras makes `S` an `R`-algebra th
 algebra structures for morphisms `f : R ⟶ S`, `g : S ⟶ T` and `fg : R ⟶ T` with `f ≫ g = fg`.
 The scalar tower `k → R → S` of a single morphism is Mathlib's `IsScalarTower.of_algHom f.hom`.
 
-It also records that the forgetful functor from commutative `k`-algebras in any universe to
-commutative rings reflects isomorphisms. Mathlib's `CommAlgCat.reflectsIsomorphisms_forget` covers
-only algebras in the universe of `k`.
+It also records that the forgetful functor from commutative `k`-algebras in any universe to types
+reflects isomorphisms. Mathlib's `CommAlgCat.reflectsIsomorphisms_forget` covers only algebras in
+the universe of `k`. Mathlib's `CategoryTheory.reflectsIsomorphisms_forget₂` gives the same
+statement for the forgetful functors to commutative rings and to algebras.
 
 ## Main statements
 
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
-* `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
-  reflects isomorphisms.
+* `CommAlgCat.reflectsIsomorphisms_forget_of_universe`: the forgetful functor to types reflects
+  isomorphisms, for algebras in any universe.
 * `CommAlgCat.ofHom_isoEquivAlgEquiv` recovers the morphism of an isomorphism of algebras.
-* `CommAlgCat.reflectsIsomorphisms_forget₂AlgCat`: the forgetful functor to algebras reflects
-  isomorphisms.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
@@ -57,12 +57,13 @@ lemma isScalarTower_toAlgebra_of_comp (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T)
     simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       CommAlgCat.hom_comp, AlgHom.comp_apply]
 
-/-- The forgetful functor from commutative algebras to commutative rings reflects isomorphisms:
-a morphism of algebras whose underlying ring map is an isomorphism is an isomorphism. -/
-instance reflectsIsomorphisms_forget₂CommRingCat :
-    (forget₂ (CommAlgCat.{v} k) CommRingCat.{v}).ReflectsIsomorphisms where
+/-- The forgetful functor from commutative algebras to types reflects isomorphisms, for algebras in
+any universe. The forgetful functors to commutative rings and to algebras then reflect isomorphisms
+by `CategoryTheory.reflectsIsomorphisms_forget₂`. -/
+instance reflectsIsomorphisms_forget_of_universe :
+    (forget (CommAlgCat.{v} k)).ReflectsIsomorphisms where
   reflects f _ :=
-    let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
+    let i := asIso ((forget (CommAlgCat.{v} k)).map f)
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
 
 /-- Bundling the forward map of the algebra equivalence associated to an isomorphism
@@ -75,15 +76,6 @@ theorem ofHom_isoEquivAlgEquiv {X Y : Type v} [CommRing X] [Algebra k X]
   have h := congrArg Iso.hom (isoEquivAlgEquiv.symm_apply_apply i)
   rw [isoEquivAlgEquiv_symm_apply, isoMk_hom] at h
   exact h
-
-/-- The forgetful functor from commutative algebras to algebras reflects isomorphisms: the inverse
-in `AlgCat k` is an algebra map between the same rings. -/
-instance reflectsIsomorphisms_forget₂AlgCat :
-    (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).ReflectsIsomorphisms :=
-  ⟨fun {X Y} f _ ↦
-    let e : X ≃ₐ[k] Y :=
-      Iso.toAlgEquiv (asIso ((forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).map f))
-    (CommAlgCat.isoMk e).isIso_hom⟩
 
 /-- The ring map underlying a composite of algebra maps is the composite of the ring maps. -/
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
