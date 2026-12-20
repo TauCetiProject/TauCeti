@@ -39,6 +39,8 @@ ends of the strip `ℝ × (0, 1)`, these are the real translations of the strip
 
 * `TauCeti.unitDiscStandardAutomorphismBoundary`: the boundary value `u (ζ - a) / (1 - conj a ζ)`
   of a standard automorphism at a point `ζ` of the unit circle.
+* `Complex.UnitDisc.norm_sub_unitDiscStandardAutomorphismBoundary_sq`: the squared displacement
+  under a standard automorphism with rotation parameter one.
 * `TauCeti.unitDiscAut.instMulActionCircle`: the action of `Aut(𝔻)` on `Circle` by boundary
   values, with `TauCeti.tendsto_unitDiscAut_smul_comap_nhds_iff` its characterization by
   continuity.
@@ -90,7 +92,8 @@ theorem coe_unitDiscStandardAutomorphismBoundary (u : Circle) (a : Complex.UnitD
 
 /-- The squared displacement of a unit-circle point under a standard disc automorphism with
 rotation parameter one is twice the real part of its displacement paired with the centre. -/
-theorem norm_sub_unitDiscStandardAutomorphismBoundary_sq (c : Complex.UnitDisc) (x : Circle) :
+theorem _root_.Complex.UnitDisc.norm_sub_unitDiscStandardAutomorphismBoundary_sq
+    (c : Complex.UnitDisc) (x : Circle) :
     ‖(x : ℂ) - (unitDiscStandardAutomorphismBoundary 1 c x : ℂ)‖ ^ 2 =
       2 * (conj (c : ℂ) * ((x : ℂ) -
         (unitDiscStandardAutomorphismBoundary 1 c x : ℂ))).re := by
@@ -104,7 +107,7 @@ theorem norm_sub_unitDiscStandardAutomorphismBoundary_sq (c : Complex.UnitDisc) 
     linear_combination hden
   have hprod : (x : ℂ) * y * conj ((x : ℂ) - y) = -((x : ℂ) - y) := by
     simp only [map_sub]
-    linear_combination (y : ℂ) * x.coe_mul_conj_self - (x : ℂ) * y.coe_mul_conj_self
+    linear_combination (y : ℂ) * x.coe_mul_conj - (x : ℂ) * y.coe_mul_conj
   have hsq : (((x : ℂ) - y) * conj ((x : ℂ) - y)) =
       (c : ℂ) * conj ((x : ℂ) - y) + conj (c : ℂ) * ((x : ℂ) - y) := by
     linear_combination conj ((x : ℂ) - y) * hrel - conj (c : ℂ) * hprod

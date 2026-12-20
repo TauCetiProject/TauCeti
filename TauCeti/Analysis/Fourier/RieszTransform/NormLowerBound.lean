@@ -88,22 +88,13 @@ theorem FourierMultiplierBound.riesz_pow_of_regularizedRiesz_pow (hp : p ≠ 0) 
     (h : FourierMultiplierBound p
       (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ ^ k • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p
-      (fun ξ : V ↦ rieszSymbol v ξ ^ k • ContinuousLinearMap.id ℂ X) C := by
-  apply FourierMultiplierBound.of_ae_tendsto hp
-    (M := fun n ξ ↦ NNReal.regularizedRieszSymbol a v (((n : ℝ) + 1) • ξ) ^ k •
-      ContinuousLinearMap.id ℂ X)
-  · intro n
-    exact (((NNReal.measurable_regularizedRieszSymbol a v).comp
-      (measurable_const.smul measurable_id)).pow_const k).aestronglyMeasurable.smul
-        aestronglyMeasurable_const
-  · intro n
-    let e : V ≃L[ℝ] V :=
-      ContinuousLinearEquiv.smulLeft (Units.mk0 ((n : ℝ) + 1) (by positivity))
-    have he (ξ : V) : e ξ = ((n : ℝ) + 1) • ξ := by simp [e, Units.smul_def]
-    simpa only [he, add_zero] using h.comp_affine e 0
-  · filter_upwards with ξ x
-    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
-      ((NNReal.tendsto_regularizedRieszSymbol_natCast_smul a v ξ).pow k).smul_const x
+      (fun ξ : V ↦ rieszSymbol v ξ ^ k • ContinuousLinearMap.id ℂ X) C :=
+  h.of_ae_tendsto_natCast_add_one_smul hp
+    (((NNReal.measurable_regularizedRieszSymbol a v).pow_const k).aestronglyMeasurable.smul
+      aestronglyMeasurable_const)
+    (.of_forall fun ξ x ↦ by
+      simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+        ((NNReal.tendsto_regularizedRieszSymbol_natCast_smul a v ξ).pow k).smul_const x)
 
 /-- A regularized Riesz multiplier bound passes to the homogeneous Riesz symbol with no loss
 of constant, by high-frequency dilation. This holds at every nonzero exponent. -/

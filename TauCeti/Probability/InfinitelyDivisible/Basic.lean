@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ZeroFree
 import TauCeti.MeasureTheory.Measure.LevyConvergence
@@ -239,18 +240,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 @[simp]
 theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [SigmaFinite μ]
     (n : ℕ) (t : E) : charFun (iidSumLaw μ n) t = charFun μ t ^ n := by
-  by_cases hμ : IsFiniteMeasure μ
-  · rw [iidSumLaw_eq_convolutionPower, Measure.charFun_convolutionPower]
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  -- `iidSumLaw μ n` has total mass `(μ univ) ^ n = ∞`, so both characteristic functions are `0`.
-  have hlaw : ¬ IsFiniteMeasure (iidSumLaw μ n) := by
-    rw [not_isFiniteMeasure_iff, iidSumLaw_def,
-      Measure.map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i)
-        MeasurableSet.univ]
-    simp [Measure.pi_univ, not_isFiniteMeasure_iff.1 hμ, hn.ne']
-  rw [charFun_of_not_isFiniteMeasure hlaw, charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply,
-    zero_pow hn.ne']
+  rw [iidSumLaw_def, charFun_map_sum_pi_eq_pow, Fintype.card_fin]
 
 /-- For an infinitely divisible law `μ` and every `n`, the function `‖charFun μ‖ ^ (2 / (n + 1))`
 is a characteristic function: that of the law of `x - y` under `ν ⊗ ν`, for an `(n + 1)`-st root
