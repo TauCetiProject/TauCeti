@@ -165,20 +165,12 @@ private theorem exists_contMDiffOn_sym_two_mem_iff {Ω : Set ℂ} (hΩo : IsOpen
     ⟨⟨I / 2, by norm_num [S]⟩, ((convex_Ioo 0 1).linear_preimage imLm).isPreconnected⟩
   obtain ⟨v, hvc, hvu⟩ :=
     exists_contMDiffOn_sym_mem_iff hΩo hSo hSc hud huΩ hp hb hcard₁ two_pos hcard₂
-  refine ⟨v, hvc, hvu, ?_, fun z hz hzb => ?_, fun p => ?_⟩
-  · -- the double point
-    refine Sym.eq_replicate_iff.2 fun c hc => ?_
-    have : c ∈ Ω ∩ u ⁻¹' {u b} := (hvu _ (huΩ hb) c).1 hc
-    rwa [hcard₁] at this
-  · -- elsewhere the two points are distinct
-    classical
-    rw [← Multiset.toFinset_card_eq_card_iff_nodup, Sym.card_coe, ← ncard_coe_finset]
-    convert hcard₂ z hz hzb using 2
-    ext w
-    simp [hvu z hz]
-  · -- the domain: every point of `Ω` lies over the strip
-    rw [basepointIntersectionNumber_eq_indicator_of_forall_mem_iff hΩo hSo hSc hud huΩ hp hb
-      hcard₁ two_pos hcard₂ hvu subset_rfl, inter_eq_left.2 huΩ]
+  -- the double point, and elsewhere the two points are distinct
+  refine ⟨v, hvc, hvu, Sym.eq_replicate_of_forall_mem_iff (hvu _ (huΩ hb)) hcard₁.subset,
+    fun z hz hzb => Sym.nodup_of_forall_mem_iff (hvu z hz) (hcard₂ z hz hzb), fun p => ?_⟩
+  -- the domain: every point of `Ω` lies over the strip
+  rw [basepointIntersectionNumber_eq_indicator_of_forall_mem_iff hΩo hSo hSc hud huΩ hp hb
+    hcard₁ two_pos hcard₂ hvu subset_rfl, inter_eq_left.2 huΩ]
 
 /-- Over the boundary lines of the strip, where the points of `closure Ω \ C` over each point form
 a pair, the unordered fibres of `u` extend a map `v` given on the open strip by the fibres of `u` on
@@ -305,8 +297,8 @@ theorem exists_contMDiffOn_sym_two_of_mapsTo_strip {Ω : Set ℂ} (hΩo : IsOpen
       exact hv₀nd z hzS hzb
     · exact hvnd z (im_mem_Icc_sdiff_Ioo_iff.1 ⟨hz, hzS⟩)
   · -- on the open strip `v` is the map of unordered fibres in `Ω`
-    exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im) hvv₀).trans
-      (hv₀n p)
+    exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im) subset_rfl
+      hvv₀).trans (hv₀n p)
 
 /-- **The holomorphic map to `Sym² ℂ` with a Jordan rectangle as domain.** Let `Ω` be a bounded
 domain whose frontier is a Jordan curve, with frontier points `x₁`, `y₁`, `x₂`, `y₂` in cyclic

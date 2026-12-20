@@ -311,22 +311,11 @@ private theorem sym_eq_of_forall_mem_iff_fiber {Ω : Set ℂ} {u : ℂ → ℂ} 
     (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn₂ : z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n)
     {s₁ s₂ : Sym ℂ n} (h₁ : ∀ w, w ∈ s₁ ↔ w ∈ Ω ∧ u w = z)
     (h₂ : ∀ w, w ∈ s₂ ↔ w ∈ Ω ∧ u w = z) : s₁ = s₂ := by
-  classical
   by_cases hzb : z = u b
   · subst hzb
-    have hrep (s : Sym ℂ n) (hs : ∀ w, w ∈ s ↔ w ∈ Ω ∧ u w = u b) : s = Sym.replicate n b :=
-      Sym.eq_replicate_iff.2 fun c hc => by
-        have hc' : c ∈ Ω ∩ u ⁻¹' {u b} := (hs c).1 hc
-        rwa [hb₁] at hc'
-    rw [hrep s₁ h₁, hrep s₂ h₂]
-  · -- the `n` points of the fibre are distinct
-    have hnd (s : Sym ℂ n) (hs : ∀ w, w ∈ s ↔ w ∈ Ω ∧ u w = z) : (s : Multiset ℂ).Nodup := by
-      rw [← Multiset.toFinset_card_eq_card_iff_nodup, Sym.card_coe, ← ncard_coe_finset]
-      refine (congrArg ncard ?_).trans (hn₂ hzb)
-      ext w
-      simp [hs]
-    exact Sym.coe_injective <| (Multiset.Nodup.ext (hnd s₁ h₁) (hnd s₂ h₂)).2 fun w => by
-      rw [Sym.mem_coe, Sym.mem_coe, h₁, h₂]
+    rw [Sym.eq_replicate_of_forall_mem_iff h₁ hb₁.subset,
+      Sym.eq_replicate_of_forall_mem_iff h₂ hb₁.subset]
+  · exact Sym.eq_of_forall_mem_iff h₁ h₂ (hn₂ hzb)
 
 /-- **The domain of the unordered fibres of a proper map between open subsets of `ℂ`.** Let `u`
 be a holomorphic map from an open set `Ω` of `ℂ` to a connected open set `S`, proper as a map from
@@ -358,12 +347,10 @@ theorem basepointIntersectionNumber_eq_indicator_of_forall_mem_iff {Ω S : Set �
   subst hdeg
   -- a single chart of `S'`, the inclusion into `ℂ`, covers `S`
   let e' : OpenPartialHomeomorph S' ℂ := chartAt ℂ (⟨u b, huΩ hb⟩ : S')
-  have he' (y : S') : e' y = y := by simp [e', Opens.chartAt_eq, chartAt_self_eq]
-  have he's (y : S') : y ∈ e'.source := by simp [e', Opens.chartAt_eq, chartAt_self_eq]
   have hsymm (z : ℂ) (hz : z ∈ S) : e'.symm z = ⟨z, hz⟩ := by
-    simpa only [he'] using e'.left_inv (he's ⟨z, hz⟩)
-  have hS : S ⊆ e'.target := fun z hz => by
-    simpa only [he'] using e'.map_source (he's ⟨z, hz⟩)
+    simpa using S'.extChartAt_opens_model_space_symm_apply (𝕜 := ℂ) ⟨u b, huΩ hb⟩ hz
+  have hS : S ⊆ e'.target := by
+    simpa [e', S'] using (S'.extChartAt_opens_target (𝕜 := ℂ) ⟨u b, huΩ hb⟩).ge
   -- on `S`, `v` is the curve of unordered fibres of `f` read in this chart
   have hvG : EqOn v (f.fiberSym hp ((↑) : Ω' → ℂ) ∘ e'.symm) S := fun z hz => by
     have hG (w : ℂ) : w ∈ (f.fiberSym hp ((↑) : Ω' → ℂ) ∘ e'.symm) z ↔ w ∈ Ω ∧ u w = z := by
@@ -386,9 +373,7 @@ theorem basepointIntersectionNumber_eq_indicator_of_forall_mem_iff {Ω S : Set �
         rw [hsymm _ (huΩ hpΩ.1), hf]
         exact Subtype.ext (huΩ.val_restrict_apply ⟨p, hpΩ.1⟩).symm⟩, rfl⟩
   -- `v` agrees with the fibre curve near every parameter of `U`, as `S` is open
-  rw [basepointIntersectionNumber_def, finsum_mem_congr rfl fun t ht =>
-      basepointIntersectionOrder_congr (hvG.eventuallyEq_of_mem (hSo.mem_nhds (hUS ht))),
-    ← basepointIntersectionNumber_def,
+  rw [basepointIntersectionNumber_congr hSo hUS hvG,
     f.basepointIntersectionNumber_fiberSym_comp_symm hp (chart_mem_maximalAtlas _) hmd
       (hUS.trans hS) (by rw [hpt]; exact finite_singleton _) fun x _ _ => hvalc x, hpt,
     finsum_mem_singleton, hval, Nat.cast_one]
