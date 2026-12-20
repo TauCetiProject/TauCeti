@@ -204,8 +204,9 @@ each slice `P(φ)`, as a full subcategory of `C`, is an abelian category, with t
 structure of a full subcategory of `C`. -/
 noncomputable instance instAbelianFullSubcategoryP (φ : ℝ) :
     Abelian (σ.slicing.P φ).FullSubcategory :=
-  have h : σ.slicing.P φ ≤ (σ.slicing.tStructure (φ - 1)).heart ⊓ σ.slicing.P φ := le_inf
-    (σ.slicing.P_le_heart_tStructure (φ - 1) ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩) le_rfl
+  have h : σ.slicing.P φ ≤ (σ.slicing.tStructure (φ - 1)).heart ⊓ σ.slicing.P φ :=
+    le_inf (σ.slicing.P_le_heart_tStructure (φ - 1)
+      (mem_Ioc.2 ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩)) le_rfl
   have := (isEquivalence_ιOfLE_iff h).2 (inf_le_right.trans (σ.slicing.P φ).le_isoClosure)
   abelianOfEquivalence (ιOfLE h ⋙
     ((σ.slicing.tStructure (φ - 1)).heart.iteratedFullSubcategoryEquivalence _).inverse)
