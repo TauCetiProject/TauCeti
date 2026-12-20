@@ -47,13 +47,16 @@ theorem names below are in the namespace `TauCeti.SmoothTwoForm`.
   `#s = dim G - 1`, this says that the area of the preimage is `2π` times the length of the moment
   segment of the circle `G ⧸ T_s`, measured with its period lattice.
 * **The face in its own lattice.** When the facet presentation of `Δ` is in the period lattice
-  `Λ_G` of `G`, that moment polytope of `G ⧸ K` is the face `F_s` itself, presented in the period
-  lattice of `G ⧸ K` with the normals `dπ (u m)` of the facets `m ∉ s` meeting `F_s`
+  `Λ_G` of `G` and the moment map `ν` of `G ⧸ K` is normalized at a point `x₀` of `Z_s`, the same
+  volume is `(2π)ⁿ`, `n = dim G - #s`, times the volume, in the period lattice of `G ⧸ K`, of the
+  polytope with normals `dπ (u m)` and support constants `c m - ⟨μ x₀, u m⟩`, for the facets
+  `m ∉ s` meeting `F_s`
   (`IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhedron`).
-  The normals `u j`, `j ∈ s`, lie in the Lie algebra of `K`, since `μ` is constant along them on
-  `Z_s`, so `dπ` kills them, and `dπ` turns the face into this polytope
-  (`TauCeti.Toric.range_eq_facetPolyhedron_of_add_comp_eq`). Then `vol(Z_s)` is `(2π)ⁿ` times the
-  volume of `F_s` measured in that lattice, `n = dim G - #s`.
+  The map `y ↦ μ x₀ + y ∘ dπ` carries this polytope onto `F_s`, so it presents `F_s` in that
+  lattice. In the proof, the normals `u j`, `j ∈ s`, lie in the Lie algebra of `K`, since `μ` is
+  constant along them on `Z_s`, so `dπ` kills them, and the generic image lemma
+  `TauCeti.Toric.range_eq_facetPolyhedron_of_add_comp_eq` shows that the moment image of `ν` is
+  this polytope.
 
 The moment map `ν` of `G ⧸ T_s` on `Z_s` is determined up to a constant by `ν x ∘ dπ = μ x - μ x₀`,
 where `dπ` is the differential of the projection `G → G ⧸ T_s`
@@ -266,14 +269,15 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [ConnectedSp
 `TauCeti.SmoothTwoForm.IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`,
 suppose that the moment polytope is the Delzant polytope of a facet presentation in the period
 lattice `Λ_G` of `G`, and let `ν` be the moment map of the effective quotient `G ⧸ K` normalized
-at a point `x₀` of `Z_s`, so `ν x ∘ dπ = μ x - μ x₀`. Then the moment image of `ν` is the face
-`F_s` presented in the period lattice of `G ⧸ K`: the polytope with normals `dπ (u m)` and support
-constants `c m - ⟨μ x₀, u m⟩`, for the facets `m ∉ s` meeting `F_s`, where `dπ` maps `Λ_G` to the
-period lattice of `G ⧸ K` (`ContinuousMonoidHom.periodLatticeHom`). So the symplectic volume of
-`Z_s` is `(2π)ⁿ` times the lattice-normalized volume of this polytope. When `dπ` maps `Λ_G` onto
-the period lattice of `G ⧸ K` with kernel spanned by the normals `u j`, `j ∈ s`, this is the
-Delzant presentation of the face in the quotient lattice
-(`TauCeti.Toric.IsDelzant.isDelzant_face`). -/
+at a point `x₀` of `Z_s`, so `ν x ∘ dπ = μ x - μ x₀`. Then the symplectic volume of `Z_s` is
+`(2π)ⁿ` times the volume, normalized by the period lattice of `G ⧸ K`, of the polytope with normals
+`dπ (u m)` and support constants `c m - ⟨μ x₀, u m⟩`, for the facets `m ∉ s` meeting `F_s`, where
+`dπ` maps `Λ_G` to the period lattice of `G ⧸ K` (`ContinuousMonoidHom.periodLatticeHom`). This
+polytope presents the face `F_s` in that lattice: the proof shows, through the generic image lemma
+`TauCeti.Toric.range_eq_facetPolyhedron_of_add_comp_eq`, that it is the moment image of `ν`, which
+`y ↦ μ x₀ + y ∘ dπ` carries onto `F_s`. When `dπ` maps `Λ_G` onto the period lattice of `G ⧸ K`
+with kernel spanned by the normals `u j`, `j ∈ s`, this is the Delzant presentation of the face in
+the quotient lattice (`TauCeti.Toric.IsDelzant.isDelzant_face`). -/
 theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhedron
     [ConnectedSpace G] [Finite ι] {u : ι → periodLattice I G}
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
