@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 
 /-!
 # Precomposition on bicategories of pseudofunctors
 
 Precomposition by `P : B ⥤ᵖ B'` acts on pseudofunctors, strong transformations and
 modifications. The construction `P.precomposition C` packages these operations as a
-pseudofunctor `(B' ⥤ᵖ C) ⥤ᵖ (B ⥤ᵖ C)`. Its unit and composition comparisons are the
-identity-component modifications `P.whiskerLeftId` and `P.whiskerLeftComp`.
+pseudofunctor `(B' ⥤ᵖ C) ⥤ᵖ (B ⥤ᵖ C)`; it is `Pseudofunctor.precomp C P`, with the
+pseudofunctor `P` as the first argument, and this file names its action on modifications
+(`P.whiskerLeft₂`) and states its simp lemmas in these terms. Its unit and composition
+comparisons are the identity-component modifications `P.whiskerLeftId` and `P.whiskerLeftComp`.
 
 In particular, restriction of category-valued families along a functor of parameter
 groupoids also restricts their morphisms and all comparison cells. This is needed to
@@ -66,55 +68,15 @@ lemma whiskerLeft₂_comp {F G : B' ⥤ᵖ C} {η θ ι : F ⟶ G} (m : η ⟶ �
   rfl
 
 /-- Precomposition by a pseudofunctor, including its action on strong transformations
-and modifications and its unit and composition coherence. -/
+and modifications and its unit and composition coherence. It is the pseudofunctor
+`Pseudofunctor.precomp C P` of `TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp`. -/
 -- Exposed so the dependent formulas for maps and comparison cells are well-typed.
 @[expose] def precomposition (C : Type u₃) [Bicategory.{w₃, v₃} C] :
-    (B' ⥤ᵖ C) ⥤ᵖ (B ⥤ᵖ C) where
-  obj F := P.comp F
-  map η := P.whiskerLeft η
-  map₂ m := P.whiskerLeft₂ m
-  map₂_id := P.whiskerLeft₂_id
-  map₂_comp m n := P.whiskerLeft₂_comp m n
-  mapId F := P.whiskerLeftId F
-  mapComp η θ := P.whiskerLeftComp η θ
-  -- State component identities in C, so the simplifier need not identify the
-  -- hom categories of composite pseudofunctors at reducible transparency.
-  map₂_whisker_left η m n α := by
-    ext a
-    simp only [whiskerLeft₂_as_app, homCategory_comp_as_app, whiskerLeft_as_app,
-      whiskerLeftComp_hom_as_app, whiskerLeftComp_inv_as_app]
-    have h {X Y : C} {f g : X ⟶ Y} (β : f ⟶ g) : β = 𝟙 _ ≫ β ≫ 𝟙 _ := by simp
-    exact h _
-  map₂_whisker_right m η := by
-    ext a
-    simp only [whiskerLeft₂_as_app, homCategory_comp_as_app, whiskerRight_as_app,
-      whiskerLeftComp_hom_as_app, whiskerLeftComp_inv_as_app]
-    have h {X Y : C} {f g : X ⟶ Y} (β : f ⟶ g) : β = 𝟙 _ ≫ β ≫ 𝟙 _ := by simp
-    exact h _
-  map₂_associator η θ ι := by
-    ext a
-    simp only [whiskerLeft₂_as_app, homCategory_comp_as_app, whiskerLeft_as_app,
-      whiskerRight_as_app, whiskerLeftComp_hom_as_app, whiskerLeftComp_inv_as_app,
-      associator_hom_as_app]
-    have h {W X Y Z : C} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) :
-        (α_ f g h).hom = 𝟙 _ ≫ 𝟙 (f ≫ g) ▷ h ≫ (α_ f g h).hom ≫
-          f ◁ 𝟙 (g ≫ h) ≫ 𝟙 _ := by simp
-    exact h _ _ _
-  map₂_left_unitor η := by
-    ext a
-    simp only [whiskerLeft₂_as_app, homCategory_comp_as_app, whiskerRight_as_app,
-      whiskerLeftComp_hom_as_app, whiskerLeftId_hom_as_app, leftUnitor_hom_as_app]
-    have h {X Y : C} (f : X ⟶ Y) :
-        (λ_ f).hom = 𝟙 _ ≫ 𝟙 (𝟙 X) ▷ f ≫ (λ_ f).hom := by simp
-    exact h _
-  map₂_right_unitor η := by
-    ext a
-    simp only [whiskerLeft₂_as_app, homCategory_comp_as_app, whiskerLeft_as_app,
-      whiskerLeftComp_hom_as_app, whiskerLeftId_hom_as_app, rightUnitor_hom_as_app]
-    have h {X Y : C} (f : X ⟶ Y) :
-        (ρ_ f).hom = 𝟙 _ ≫ f ◁ 𝟙 (𝟙 Y) ≫ (ρ_ f).hom := by simp
-    exact h _
+    (B' ⥤ᵖ C) ⥤ᵖ (B ⥤ᵖ C) :=
+  precomp C P
 
+-- The next five lemmas unfold `precomposition` to the fields of `precomp C P`; its `map₂` is
+-- `P.whiskerLeft₂` written out as a structure.
 @[simp]
 lemma precomposition_obj (F : B' ⥤ᵖ C) :
     (P.precomposition C).obj F = P.comp F :=
