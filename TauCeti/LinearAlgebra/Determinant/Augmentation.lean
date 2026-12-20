@@ -116,7 +116,7 @@ theorem coe_detLineFstEquiv_tmul (w : Fin (finrank K (ker (fst K N V))) → ker 
   rw [detLineFstEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul, TensorProduct.rid_tmul,
     LinearEquiv.detLineCongr_ιMulti, SetLike.val_smul, exteriorPower.ιMulti_apply_coe,
     ← Function.comp_assoc, TauCeti.ExteriorAlgebra.ιMulti_comp_cast, he]
-  simp [ringLmapEquivSelf_apply, Function.comp_def]
+  simp [ringLmapEquivSelf_apply, Function.comp_def, -LinearMap.ker_fst]
 
 end Fst
 
@@ -201,7 +201,9 @@ private theorem coe_lid_detLineCompEquiv_fst_tmul (F : M →ₗ[K] N × V) [Fini
   have hcf : finrank K (N ⧸ range (fst K N V ∘ₗ F)) = 0 :=
     finrank_quotient_range_eq_zero_of_surjective (Prod.fst_surjective.comp h.2)
   have hv : finrank K (range (F.kerCompToKer (fst K N V))) = finrank K (ker (fst K N V ∘ₗ F)) :=
-    finrank_range_of_inj fun x y hxy ↦ Subtype.ext (h.1 (by simpa using congrArg Subtype.val hxy))
+    finrank_range_of_inj fun x y hxy ↦ Subtype.ext (h.1 (by
+      rw [← coe_kerCompToKer_apply F (fst K N V) x, ← coe_kerCompToKer_apply F (fst K N V) y]
+      exact congrArg Subtype.val hxy))
   have hw : finrank K (range (F.kerToCoker (fst K N V))) = 0 :=
     Nat.le_zero.mp ((Submodule.finrank_le _).trans_eq hcoker)
   have hx : finrank K (range (F.cokerToCokerComp (fst K N V))) = 0 :=
