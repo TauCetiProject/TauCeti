@@ -90,8 +90,7 @@ theorem length_quotient_range_eq_length_quotient_fittingIdeal_zero (f : M →ₗ
   let b := Module.finBasis R N
   rw [b.length_quotient_range_eq_length_quotient_range_toMatrix,
     Matrix.length_quotient_range_mulVecLin_eq_ord_det _ (by
-      rwa [LinearMap.det_toMatrix]), LinearMap.det_toMatrix]
-  rfl
+      rwa [LinearMap.det_toMatrix]), LinearMap.det_toMatrix, Ring.ord]
 
 /-- Passing to the top exterior power preserves the cokernel length of an injective map between
 finite free modules of the same rank over a Noetherian domain of dimension at most one. Both

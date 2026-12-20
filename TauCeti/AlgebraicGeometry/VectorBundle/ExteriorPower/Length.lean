@@ -65,15 +65,9 @@ theorem length_stalk_cokernel_exteriorPower_top (f : E ⟶ F)
   let eF : F₀.presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
       ⋀[X.presheaf.stalk x]^n (F.obj.presheaf.stalk x) := F.obj.exteriorPowerStalkEquiv x n
   let g : E₀ ⟶ F₀ := (SheafOfModules.exteriorPower X.sheaf n).map f.hom
-  -- Identify the scheme and generic presheaf stalk maps through their underlying functions.
-  have hstalk {M N : X.Modules} (φ : M ⟶ N) :
-      φ.stalkₗ x = PresheafOfModules.stalkMapCommRing (S := X.presheaf) x φ.val := by
-    ext t
-    exact (congrFun (Hom.coe_stalkₗ φ x) t).trans
-      (congrFun (PresheafOfModules.coe_stalkMapCommRing (S := X.presheaf) x φ.val) t).symm
   have hnat : eF.toLinearMap ∘ₗ Hom.stalkₗ g x =
       exteriorPower.map n (f.hom.stalkₗ x) ∘ₗ eE.toLinearMap := by
-    rw [hstalk, hstalk]
+    rw [Hom.stalkₗ_eq_stalkMapCommRing, Hom.stalkₗ_eq_stalkMapCommRing]
     exact E.obj.exteriorPowerStalkEquiv_naturality x n f.hom
   let e := Submodule.Quotient.equiv (R := X.presheaf.stalk x) (LinearMap.range (Hom.stalkₗ g x))
     (LinearMap.range (exteriorPower.map n (f.hom.stalkₗ x))) eF (by
