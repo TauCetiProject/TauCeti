@@ -38,11 +38,9 @@ variable (f : C →ₗ[R] D) (h : D) (V : Type*) [AddCommMonoid V] [Module R V] 
 
 /-- The semi-invariant functionals on a comodule `V`: the functionals `φ` for which the matrix
 coefficient satisfies `f (c(φ, v)) = φ v • h` for each `v`. -/
-def semiInvariantFunctionals : Submodule R (Module.Dual R V) where
-  carrier := {φ | ∀ v : V, f (matrixCoefficient (R := R) (C := C) φ v) = φ v • h}
-  zero_mem' v := by simp
-  add_mem' {φ ψ} hφ hψ v := by simp [hφ v, hψ v, add_smul]
-  smul_mem' a φ hφ v := by simp [hφ v, mul_smul]
+def semiInvariantFunctionals : Submodule R (Module.Dual R V) :=
+  eqLocus (f.compRight R ∘ₗ matrixCoefficientBilinear (R := R) (C := C) (M := V))
+    (smulRightₗ.flip h)
 
 end
 
@@ -51,8 +49,8 @@ variable {f : C →ₗ[R] D} {h : D} {V : Type*} [AddCommMonoid V] [Module R V] 
 @[simp]
 theorem mem_semiInvariantFunctionals {φ : Module.Dual R V} :
     φ ∈ f.semiInvariantFunctionals h V ↔
-      ∀ v : V, f (matrixCoefficient (R := R) (C := C) φ v) = φ v • h :=
-  Iff.rfl
+      ∀ v : V, f (matrixCoefficient (R := R) (C := C) φ v) = φ v • h := by
+  simp [semiInvariantFunctionals, LinearMap.ext_iff]
 
 /-- The counit is a semi-invariant functional on the range of the matrix coefficient morphism of a
 semi-invariant functional. -/
@@ -61,6 +59,7 @@ theorem counit_mem_semiInvariantFunctionals [Module.Flat R C] {φ : Module.Dual 
     Coalgebra.counit (R := R) (A := C) ∘ₗ
         (Hom.range (matrixCoefficientHom (C := C) φ)).subtype.toLinearMap ∈
       f.semiInvariantFunctionals h (Hom.range (matrixCoefficientHom (C := C) φ)) := by
+  rw [mem_semiInvariantFunctionals] at hφ ⊢
   rintro ⟨c, hc⟩
   obtain ⟨v, hv⟩ := Hom.mem_range.1 hc
   have hcv : c = matrixCoefficient (R := R) (C := C) φ v :=
@@ -84,7 +83,9 @@ variable {R C D : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalge
 semi-invariant. -/
 theorem comp_mem_semiInvariantFunctionals (i : Hom R C V W) {φ : Module.Dual R W}
     (hφ : φ ∈ f.semiInvariantFunctionals h W) :
-    φ ∘ₗ i.toLinearMap ∈ f.semiInvariantFunctionals h V := fun v ↦ by
+    φ ∘ₗ i.toLinearMap ∈ f.semiInvariantFunctionals h V := by
+  rw [LinearMap.mem_semiInvariantFunctionals] at hφ ⊢
+  intro v
   rw [← matrixCoefficient_map]
   exact hφ (i v)
 
