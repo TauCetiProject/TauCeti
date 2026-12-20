@@ -44,8 +44,10 @@ theorem mem_imageInFactor {X : Submodule R M} {z : B.Factor} :
 def induced : Section R B.Factor :=
   D.map B.imageInFactor
 
+@[simp]
 theorem induced_fst : (B.induced D).fst = B.imageInFactor D.fst := (rfl)
 
+@[simp]
 theorem induced_snd : (B.induced D).snd = B.imageInFactor D.snd := (rfl)
 
 /-- The class of a vector in both upper endpoints dies in the iterated quotient

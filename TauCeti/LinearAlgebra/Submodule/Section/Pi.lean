@@ -43,10 +43,12 @@ theorem pi_fst : (pi B).fst = Submodule.pi Set.univ (fun i ↦ (B i).fst) := (rf
 /-- The upper endpoint imposes the upper condition in every coordinate. -/
 theorem pi_snd : (pi B).snd = Submodule.pi Set.univ (fun i ↦ (B i).snd) := (rfl)
 
+@[simp]
 theorem mem_pi_fst {x : ∀ i, M i} :
     x ∈ (pi B).fst ↔ ∀ i, x i ∈ (B i).fst :=
   ⟨fun h i ↦ h i trivial, fun h i _ ↦ h i⟩
 
+@[simp]
 theorem mem_pi_snd {x : ∀ i, M i} :
     x ∈ (pi B).snd ↔ ∀ i, x i ∈ (B i).snd :=
   ⟨fun h i ↦ h i trivial, fun h i _ ↦ h i⟩
@@ -57,8 +59,7 @@ theorem mapsTo_proj (i : ι) : (pi B).MapsTo (B i) (LinearMap.proj i) :=
 
 /-- Pairing products of sections amounts to pairing in every coordinate. -/
 theorem pair_pi : (pi B).pair (pi D) = pi (fun i ↦ (B i).pair (D i)) := by
-  apply NonemptyInterval.toProd_injective
-  apply Prod.ext
+  apply Section.ext
   · apply le_antisymm
     · exact fun _ hx i _ ↦ ((mapsTo_proj B i).pair (mapsTo_proj D i)).fst_le hx
     · intro x hx
@@ -66,8 +67,7 @@ theorem pair_pi : (pi B).pair (pi D) = pi (fun i ↦ (B i).pair (D i)) := by
       exact mem_pair_fst.mpr ⟨u, ⟨fun i _ ↦ (hu i).1, fun i _ ↦ (hu i).2⟩,
         v, ⟨fun i _ ↦ (hv i).1, fun i _ ↦ (hv i).2⟩, funext e⟩
   · ext x
-    rw [mem_pair_snd, mem_pi_snd, mem_pi_snd, mem_pi_snd]
-    simp only [mem_pair_snd, forall_and]
+    simp [forall_and]
 
 /-- A family of maps of sections acts coordinatewise on the products. -/
 theorem MapsTo.piMap {B : ∀ i, Section R (M i)} {C : ∀ i, Section R (N i)}

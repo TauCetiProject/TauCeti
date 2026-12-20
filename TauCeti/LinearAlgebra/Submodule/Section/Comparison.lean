@@ -40,36 +40,14 @@ variable {B D : Section R M} {C E : Section R N}
 /-- The induced map is injective exactly when membership in the target lower
 endpoint reflects membership in the source lower endpoint on the upper piece. -/
 theorem factorMap_injective_iff (h : B.MapsTo C f) :
-    Function.Injective h.factorMap ↔ B.snd ⊓ C.fst.comap f ≤ B.fst := by
-  rw [injective_iff_map_eq_zero]
-  constructor
-  · intro hi x hx
-    let y : B.snd := ⟨x, hx.1⟩
-    exact (Subquotient.mk_eq_zero_iff y).mp (hi _ (by
-      rw [factorMap_mk, Subquotient.mk_eq_zero_iff]
-      exact hx.2))
-  · intro hi z hz
-    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
-    rw [factorMap_mk, Subquotient.mk_eq_zero_iff] at hz
-    exact (Subquotient.mk_eq_zero_iff x).mpr (hi ⟨x.property, hz⟩)
+    Function.Injective h.factorMap ↔ B.snd ⊓ C.fst.comap f ≤ B.fst :=
+  Subquotient.map_injective_iff f h.snd_le h.fst_le
 
 /-- Surjectivity on a section factor means that the image of the upper
 endpoint generates the target upper endpoint modulo its lower endpoint. -/
 theorem factorMap_surjective_iff (h : B.MapsTo C f) :
-    Function.Surjective h.factorMap ↔ C.snd ≤ B.snd.map f ⊔ C.fst := by
-  constructor
-  · intro hs y hy
-    obtain ⟨z, hz⟩ := hs (Quotient.mk ⟨y, hy⟩)
-    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
-    rw [factorMap_mk] at hz
-    exact mem_sup.mpr ⟨f x, ⟨x, x.property, rfl⟩, y - f x,
-      (Subquotient.mk_eq_mk_iff _ _).mp hz.symm, add_sub_cancel ..⟩
-  · intro hs z
-    obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ z
-    obtain ⟨_, ⟨x, hx, rfl⟩, a, ha, he⟩ := mem_sup.mp (hs y.property)
-    refine ⟨Quotient.mk ⟨x, hx⟩, ?_⟩
-    rw [factorMap_mk, eq_comm, Subquotient.mk_eq_mk_iff]
-    simpa [← he] using ha
+    Function.Surjective h.factorMap ↔ C.snd ≤ B.snd.map f ⊔ C.fst :=
+  Subquotient.map_surjective_iff f h.snd_le h.fst_le
 
 /-- Injectivity on a paired factor gives injectivity on the iterated factor. -/
 theorem induced_factorMap_injective (h : B.MapsTo C f) (k : D.MapsTo E f)
@@ -95,7 +73,8 @@ end MapsTo
 variable {B : ι → Section R M} {C : ι → Section R N}
   {D : κ → Section R M} {E : κ → Section R N}
 
-/-- A nonzero kernel element would survive on a source factor. -/
+/-- If the source family separates elements and every factor map is injective,
+then `f` is injective. -/
 theorem Separates.injective (hB : Separates B) (h : ∀ i, (B i).MapsTo (C i) f)
     (hi : ∀ i, Function.Injective (h i).factorMap) : Function.Injective f := by
   rw [injective_iff_map_eq_zero]
@@ -104,7 +83,8 @@ theorem Separates.injective (hB : Separates B) (h : ∀ i, (B i).MapsTo (C i) f)
   obtain ⟨i, hu, hl⟩ := separates_iff.mp hB x hn
   exact hl (((h i).factorMap_injective_iff.mp (hi i)) ⟨hu, by simp [hx]⟩)
 
-/-- A missing coset modulo the range would obstruct surjectivity on a target factor. -/
+/-- If the target family separates cosets and every factor map is surjective,
+then `f` is surjective. -/
 theorem SeparatesCosets.surjective (hC : SeparatesCosets C)
     (h : ∀ i, (B i).MapsTo (C i) f) (hs : ∀ i, Function.Surjective (h i).factorMap) :
     Function.Surjective f := by
@@ -133,7 +113,11 @@ theorem SeparatesCosets.surjective_of_pair (hC : SeparatesCosets C) (hE : Separa
     (hE.induced (C i)).surjective (fun j ↦ (h i).induced (k j))
       fun j ↦ (h i).induced_factorMap_surjective (k j) (hs i j)
 
-/-- Two-filtration comparison. For ordered families on Artinian modules,
+/-- If `B` separates elements and `C`, `D` and `E` separate cosets, then `f` is bijective
+whenever it induces a bijection from each paired factor of `B i` and `D j` to the
+corresponding paired factor of `C i` and `E j`.
+
+For ordered families on Artinian modules,
 use `Separates.separatesCosets` to supply all three coset hypotheses from
 element separation. No order is required on the first source family. -/
 theorem bijective_of_pair (hB : Separates B) (hC : SeparatesCosets C)

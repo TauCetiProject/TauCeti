@@ -34,8 +34,10 @@ def refineBy : Section R M :=
   ⟨⟨B.fst ⊔ B.snd ⊓ D.fst, B.fst ⊔ B.snd ⊓ D.snd⟩,
     sup_le_sup_left (inf_le_inf_left _ D.fst_le_snd) _⟩
 
+@[simp]
 theorem refineBy_fst : (B.refineBy D).fst = B.fst ⊔ B.snd ⊓ D.fst := (rfl)
 
+@[simp]
 theorem refineBy_snd : (B.refineBy D).snd = B.fst ⊔ B.snd ⊓ D.snd := (rfl)
 
 theorem mem_refineBy_fst {x : M} :
@@ -103,6 +105,14 @@ theorem pairEquivRefineBy_mk (x : (B.pair D).snd) :
     B.pairEquivRefineBy D (Quotient.mk x) =
       Quotient.mk (⟨x, (B.mapsTo_refineBy D).snd_le x.property⟩ : (B.refineBy D).snd) :=
   (B.mapsTo_refineBy D).factorMap_mk x
+
+/-- The inverse sends the class of a vector in both upper endpoints back to its paired class. -/
+@[simp]
+theorem pairEquivRefineBy_symm_mk (x : (B.pair D).snd) :
+    (B.pairEquivRefineBy D).symm
+      (Quotient.mk (⟨x, (B.mapsTo_refineBy D).snd_le x.property⟩ : (B.refineBy D).snd)) =
+        Quotient.mk x :=
+  (LinearEquiv.symm_apply_eq _).mpr (B.pairEquivRefineBy_mk D x).symm
 
 /-- Comparing paired with refined factors commutes with the maps on both. -/
 theorem pairEquivRefineBy_factorMap {B D : Section R M} {C E : Section R N}

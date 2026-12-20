@@ -52,7 +52,7 @@ theorem separatesCosets_iff :
     SeparatesCosets S ↔ ∀ (X : Submodule R M) (x : M), x ∉ X →
       ∃ i, x ∈ X ⊔ (S i).snd ∧ x ∉ X ⊔ (S i).fst := Iff.rfl
 
-/-- Apply coset separation to the zero submodule. -/
+/-- Coset separation implies element separation. -/
 theorem SeparatesCosets.separates (h : SeparatesCosets S) : Separates S := by
   intro x hx
   simpa using h ⊥ x (by simpa using hx)
@@ -64,8 +64,8 @@ def IsOrdered [LT ι] (S : ι → Section R M) : Prop :=
 theorem isOrdered_iff [LT ι] :
     IsOrdered S ↔ ∀ ⦃i j⦄, i < j → (S i).snd ≤ (S j).fst := Iff.rfl
 
-/-- To detect a coset, descend to a smaller lower endpoint whenever
-the element still belongs to the lower endpoint enlarged by X. -/
+/-- An ordered family separating elements separates cosets if its lower endpoints
+admit no infinite strictly descending chain. -/
 theorem Separates.separatesCosets_of_wellFounded [LinearOrder ι]
     (h : Separates S) (ho : IsOrdered S)
     (hw : WellFounded fun i j ↦ (S i).fst < (S j).fst) : SeparatesCosets S := by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Basic
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
@@ -37,6 +36,11 @@ variable {R M N P : Type*} [Semiring R]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
   [AddCommMonoid P] [Module R P]
 
+/-- Two sections agree if they have the same endpoints. -/
+@[ext]
+theorem ext {B C : Section R M} (h₁ : B.fst = C.fst) (h₂ : B.snd = C.snd) : B = C :=
+  NonemptyInterval.toProd_injective (Prod.ext h₁ h₂)
+
 /-- Pair two sections by allowing a drop in either coordinate of their intersection. -/
 def pair (B D : Section R M) : Section R M :=
   ⟨⟨(B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd), B.snd ⊓ D.snd⟩,
@@ -45,8 +49,10 @@ def pair (B D : Section R M) : Section R M :=
 theorem pair_fst (B D : Section R M) :
     (B.pair D).fst = (B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd) := (rfl)
 
+@[simp]
 theorem pair_snd (B D : Section R M) : (B.pair D).snd = B.snd ⊓ D.snd := (rfl)
 
+@[simp↓]
 theorem mem_pair_snd {B D : Section R M} {x : M} :
     x ∈ (B.pair D).snd ↔ x ∈ B.snd ∧ x ∈ D.snd := Iff.rfl
 
@@ -55,15 +61,12 @@ theorem mem_pair_fst {B D : Section R M} {x : M} :
   mem_sup
 
 /-- Switching the two sections leaves both endpoints unchanged. -/
-theorem pair_comm (B D : Section R M) : B.pair D = D.pair B := by
-  apply NonemptyInterval.toProd_injective
-  exact Prod.ext (by simp [pair_fst, inf_comm, sup_comm])
-    (inf_comm _ _)
+theorem pair_comm (B D : Section R M) : B.pair D = D.pair B :=
+  Section.ext (by simp [pair_fst, inf_comm, sup_comm]) (inf_comm _ _)
 
 @[simp]
 theorem pair_self (B : Section R M) : B.pair B = B := by
-  apply NonemptyInterval.toProd_injective
-  apply Prod.ext
+  apply Section.ext
   · rw [pair_fst, inf_eq_right.mpr B.fst_le_snd, inf_eq_left.mpr B.fst_le_snd, sup_idem]
   · exact inf_idem _
 
@@ -124,13 +127,14 @@ namespace MapsTo
 variable {B : Section R M} {C : Section R N} {A : Section R P} {f g : M →ₗ[R] N}
 
 /-- The action of a map preserving a section on its factor. -/
+@[expose]
 def factorMap (h : B.MapsTo C f) : B.Factor →ₗ[R] C.Factor :=
-  (B.fst.submoduleOf B.snd).mapQ (C.fst.submoduleOf C.snd)
-    (f.restrict fun _ hx ↦ h.snd_le hx) (fun _ hx ↦ h.fst_le hx)
+  Subquotient.map f h.snd_le h.fst_le
 
 @[simp]
 theorem factorMap_mk (h : B.MapsTo C f) (x : B.snd) :
-    h.factorMap (Quotient.mk x) = Quotient.mk (⟨f x, h.snd_le x.property⟩ : C.snd) := (rfl)
+    h.factorMap (Quotient.mk x) = Quotient.mk (⟨f x, h.snd_le x.property⟩ : C.snd) :=
+  Subquotient.map_mk f h.snd_le h.fst_le x
 
 @[simp]
 theorem factorMap_id (B : Section R M) : (id B).factorMap = LinearMap.id := by
@@ -145,14 +149,18 @@ theorem factorMap_zero (B : Section R M) (C : Section R N) : (zero B C).factorMa
 /-- Passing to factors respects composition. -/
 theorem factorMap_comp {k : N →ₗ[R] P} (hk : C.MapsTo A k) (hf : B.MapsTo C f) :
     (hk.comp hf).factorMap = hk.factorMap.comp hf.factorMap := by
-  ext x
-  rfl
+  apply LinearMap.ext
+  intro z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  simp only [factorMap_mk, LinearMap.comp_apply]
 
 /-- Passing to factors is additive. -/
 theorem factorMap_add (hf : B.MapsTo C f) (hg : B.MapsTo C g) :
     (hf.add hg).factorMap = hf.factorMap + hg.factorMap := by
-  ext x
-  rfl
+  apply LinearMap.ext
+  intro z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  simp [← Quotient.mk_add]
 
 end MapsTo
 

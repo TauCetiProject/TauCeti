@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Map
-public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Subquotients of a module
@@ -26,6 +26,7 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 ## Main definitions
 
 * `Submodule.Subquotient p q`: the quotient of `p` by its elements that lie in `q`.
+* `Submodule.Subquotient.map` is induced by a linear map preserving both submodules.
 
 ## Main results
 
@@ -58,6 +59,53 @@ theorem mk_eq_zero_iff (x : p) : (Quotient.mk x : p.Subquotient q) = 0 ↔ (x : 
 theorem mk_eq_mk_iff (x y : p) :
     (Quotient.mk x : p.Subquotient q) = Quotient.mk y ↔ (x : M) - y ∈ q := by
   rw [Quotient.eq, mem_comap, subtype_apply, Submodule.coe_sub]
+
+variable {N : Type*} [AddCommGroup N] [Module R N] {p' q' : Submodule R N}
+  (f : M →ₗ[R] N) (hp : p ≤ p'.comap f) (hq : q ≤ q'.comap f)
+
+/-- A linear map preserving the two submodules induces a map on subquotients.
+Neither pair of submodules needs to be nested. -/
+@[expose]
+def map : p.Subquotient q →ₗ[R] p'.Subquotient q' :=
+  mapQ _ _ (f.restrict fun _ hx ↦ hp hx) fun _ hx ↦ hq hx
+
+@[simp]
+theorem map_mk (x : p) :
+    map f hp hq (Quotient.mk x) = Quotient.mk (⟨f x, hp x.property⟩ : p') := (rfl)
+
+/-- The induced map is injective exactly when each element of `p` mapped into `q'`
+already lies in `q`. -/
+theorem map_injective_iff :
+    Function.Injective (map f hp hq) ↔ p ⊓ q'.comap f ≤ q := by
+  rw [injective_iff_map_eq_zero]
+  constructor
+  · intro hi x hx
+    let y : p := ⟨x, hx.1⟩
+    exact (mk_eq_zero_iff y).mp (hi _ (by
+      rw [map_mk, mk_eq_zero_iff]
+      exact hx.2))
+  · intro hi z hz
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+    rw [map_mk, mk_eq_zero_iff] at hz
+    exact (mk_eq_zero_iff x).mpr (hi ⟨x.property, hz⟩)
+
+/-- The induced map is surjective exactly when `p'` lies in the sum of the image
+of `p` and `q'`. -/
+theorem map_surjective_iff :
+    Function.Surjective (map f hp hq) ↔ p' ≤ p.map f ⊔ q' := by
+  constructor
+  · intro hs y hy
+    obtain ⟨z, hz⟩ := hs (Quotient.mk ⟨y, hy⟩)
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+    rw [map_mk] at hz
+    exact mem_sup.mpr ⟨f x, ⟨x, x.property, rfl⟩, y - f x,
+      (mk_eq_mk_iff _ _).mp hz.symm, add_sub_cancel ..⟩
+  · intro hs z
+    obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ z
+    obtain ⟨_, ⟨x, hx, rfl⟩, a, ha, he⟩ := mem_sup.mp (hs y.property)
+    refine ⟨Quotient.mk ⟨x, hx⟩, ?_⟩
+    rw [map_mk, eq_comm, mk_eq_mk_iff]
+    simpa [← he] using ha
 
 end Subquotient
 

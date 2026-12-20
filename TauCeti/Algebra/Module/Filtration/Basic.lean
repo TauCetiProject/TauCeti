@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Order.Directed
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
@@ -65,7 +64,7 @@ variable (u : M →ₗ[R] N) {p q : ℤ}
 `F_{p-1} M` into `G_{q-1} N`. -/
 noncomputable def GradedPiece.mapOfLE (h : F p ≤ (G q).comap u)
     (h' : F (p - 1) ≤ (G (q - 1)).comap u) : GradedPiece F p →ₗ[R] GradedPiece G q :=
-  Submodule.mapQ _ _ (u.restrict fun _ hx ↦ h hx) fun _ hx ↦ h' hx
+  Submodule.Subquotient.map u h h'
 
 variable (h : F p ≤ (G q).comap u) (h' : F (p - 1) ≤ (G (q - 1)).comap u)
 
@@ -74,41 +73,19 @@ variable (h : F p ≤ (G q).comap u) (h' : F (p - 1) ≤ (G (q - 1)).comap u)
 theorem GradedPiece.mapOfLE_mk (x : F p) :
     GradedPiece.mapOfLE u h h' (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨u x, h x.property⟩ :=
-  (rfl)
+  Submodule.Subquotient.map_mk u h h' x
 
 /-- The induced map on graded pieces is injective exactly when every element of `F_p M` sent by
 `u` into `G_{q-1} N` already lies in `F_{p-1} M`. -/
 theorem GradedPiece.mapOfLE_injective_iff :
-    Function.Injective (GradedPiece.mapOfLE u h h') ↔ F p ⊓ (G (q - 1)).comap u ≤ F (p - 1) := by
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  constructor
-  · rintro hinj x ⟨hx, hux⟩
-    have := hinj (Submodule.Quotient.mk ⟨x, hx⟩) (by
-      rw [LinearMap.mem_ker, mapOfLE_mk, Submodule.Subquotient.mk_eq_zero_iff]
-      exact hux)
-    rwa [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply] at this
-  · intro hle z hz
-    induction z using Submodule.Quotient.induction_on with | _ x
-    rw [LinearMap.mem_ker, mapOfLE_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
-    exact (Submodule.Subquotient.mk_eq_zero_iff x).2 (hle ⟨x.property, hz⟩)
+    Function.Injective (GradedPiece.mapOfLE u h h') ↔ F p ⊓ (G (q - 1)).comap u ≤ F (p - 1) :=
+  Submodule.Subquotient.map_injective_iff u h h'
 
 /-- The induced map on graded pieces is surjective exactly when `G_q N` is contained in the image
 of `F_p M` plus `G_{q-1} N`. -/
 theorem GradedPiece.mapOfLE_surjective_iff :
-    Function.Surjective (GradedPiece.mapOfLE u h h') ↔ G q ≤ (F p).map u ⊔ G (q - 1) := by
-  constructor
-  · intro hsurj y hy
-    obtain ⟨z, hz⟩ := hsurj (Submodule.Quotient.mk ⟨y, hy⟩)
-    induction z using Submodule.Quotient.induction_on with | _ x
-    rw [mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff] at hz
-    exact Submodule.mem_sup.2 ⟨u x, Submodule.mem_map_of_mem x.property, y - u x, by
-      simpa using neg_mem hz, add_sub_cancel _ _⟩
-  · intro hle z
-    induction z using Submodule.Quotient.induction_on with | _ y
-    obtain ⟨_, ⟨x, hx, rfl⟩, w, hw, hxw⟩ := Submodule.mem_sup.1 (hle y.property)
-    refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
-    rw [mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff, Subtype.coe_mk, ← hxw, sub_add_cancel_left]
-    exact neg_mem hw
+    Function.Surjective (GradedPiece.mapOfLE u h h') ↔ G q ≤ (F p).map u ⊔ G (q - 1) :=
+  Submodule.Subquotient.map_surjective_iff u h h'
 
 end mapOfLE
 
