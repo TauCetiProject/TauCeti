@@ -47,7 +47,7 @@ variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k
 
 /-- Block induction on projective classes is the sum of the Artin-monomial shifts of
 normalized divided-power induction. -/
-theorem gradedInductionK0_eq_sum_gradedDividedPowerInductionK0 :
+theorem gradedInductionK0_eq_sum_T_smul_gradedDividedPowerInductionK0 :
     gradedInductionK0 P Λ β (Finsupp.single i m) =
       (∑ a : ArtinExponent (Finsupp.single i m).degree,
         (T ((A.symmetrizer i : ℤ) * (m.choose 2 - 2 * ∑ r, (a r : ℤ))) : LaurentPolynomial ℤ)) •
@@ -75,18 +75,23 @@ theorem gradedInductionK0_eq_sum_gradedDividedPowerInductionK0 :
 /-- **The integral quantum-factorial relation for cyclotomic induction.** Block induction
 along `mαᵢ` is `[m]ᵢ!` times normalized divided-power induction on projective classes.
 The exponent map in `mapDomainRingHom` substitutes `q^(dᵢ)` for `q`. -/
-theorem gradedInductionK0_eq_laurentQuantumFactorial_smul :
+theorem gradedInductionK0_eq_mapDomainRingHom_laurentQuantumFactorial_smul :
     gradedInductionK0 P Λ β (Finsupp.single i m) =
       AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ))
         (laurentQuantumFactorial m) • gradedDividedPowerInductionK0 P Λ β i m := by
-  rw [gradedInductionK0_eq_sum_gradedDividedPowerInductionK0]
+  rw [gradedInductionK0_eq_sum_T_smul_gradedDividedPowerInductionK0]
   congr 1
   rw [Finsupp.degree_single]
   have h := congrArg
     (AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ)))
     (congrArg (invert (R := ℤ)) (NilHeckeAlgebra.sum_T_artinExponent_degree m))
-  simp only [map_sum, invert_T, invert_laurentQuantumFactorial] at h
-  simpa only [T, AddMonoidAlgebra.mapDomainRingHom_apply,
-    AddMonoidAlgebra.mapDomain_single, AddMonoidHom.coe_mulRight, neg_sub, mul_comm] using h
+  have hT (n : ℤ) :
+      AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ))
+        (T n) = T (n * (A.symmetrizer i : ℤ)) := by
+    simp only [T, AddMonoidAlgebra.mapDomainRingHom_apply,
+      AddMonoidAlgebra.mapDomain_single, AddMonoidHom.mulRight_apply]
+  simp only [map_sum, invert_T, invert_laurentQuantumFactorial, hT] at h
+  rw [← h]
+  exact Finset.sum_congr rfl fun a _ ↦ congrArg T (by ring)
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
