@@ -270,20 +270,19 @@ theorem isWeaklyRegular_iff_mul_mem_map {D : Type*} [CommRing D] [Algebra R D]
   simp only [Submodule.restrictScalars_mem, Algebra.smul_def]
 
 /-- **Weak regularity descends along cyclically pure maps.** Let `S` be an `R`-algebra on which
-`xs` is weakly regular, and `g : S →+* T` a ring homomorphism such that every ideal of `R` is
-the contraction of its extension along the composite `R → S → T`; this holds for instance when
-the composite is pure (`RingHom.IsPure.comap_map_eq_self`). Then `xs` is weakly regular on `R`.
-Neither `S` nor `T` needs to be finite or Noetherian over `R`. -/
-theorem IsWeaklyRegular.of_comap_map_eq {S T : Type*} [CommRing S] [Algebra R S] [CommRing T]
-    {xs : List R} (h : IsWeaklyRegular S xs) (g : S →+* T)
-    (hg : ∀ I : Ideal R, (I.map (g.comp (algebraMap R S))).comap (g.comp (algebraMap R S)) = I) :
+`xs` is weakly regular, such that every ideal of `R` is the contraction of its extension to `S`;
+this holds for instance when `algebraMap R S` is pure (`RingHom.IsPure.comap_map_eq_self`). Then
+`xs` is weakly regular on `R`. `S` need not be finite or Noetherian over `R`. -/
+theorem IsWeaklyRegular.of_comap_map_eq {S : Type*} [CommRing S] [Algebra R S] {xs : List R}
+    (h : IsWeaklyRegular S xs)
+    (hS : ∀ I : Ideal R, (I.map (algebraMap R S)).comap (algebraMap R S) = I) :
     IsWeaklyRegular R xs := by
   rw [isWeaklyRegular_iff_mul_mem_map] at h ⊢
   intro k hk y hy
   rw [Algebra.algebraMap_self, Ideal.map_id] at hy ⊢
-  rw [← hg (Ideal.ofList (xs.take k)), Ideal.mem_comap, RingHom.comp_apply, ← Ideal.map_map]
-  -- Cancel `xs[k]` in `S`, then push the membership forward along `g`.
-  refine Ideal.mem_map_of_mem g (h k hk _ ?_)
+  rw [← hS (Ideal.ofList (xs.take k)), Ideal.mem_comap]
+  -- Cancel `xs[k]` in `S`.
+  refine h k hk _ ?_
   rw [← map_mul]
   exact Ideal.mem_map_of_mem _ hy
 

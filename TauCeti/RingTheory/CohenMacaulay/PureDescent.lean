@@ -71,7 +71,7 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isRegular_of_isPure_of_isBalancedBig
   have hpure : (γ.comp (algebraMap B C)).IsPure := by
     rw [hγ]
     exact hβ.comp (RingHom.faithfullyFlat_algebraMap_iff.2 this).isPure
-  exact isRegular_ring_iff.2 ⟨hC.of_comap_map_eq γ hpure.comap_map_eq_self, hxs⟩
+  exact isRegular_ring_iff.2 ⟨hC.of_comap_map_eq hpure.of_comp.comap_map_eq_self, hxs⟩
 
 /-- **Cohen–Macaulayness descends along pure maps into regular local rings.** Let `B` be a
 Noetherian local ring and `β : B →+* B'` a pure map to a regular local ring. Suppose `β` fits in a
