@@ -493,8 +493,9 @@ private theorem chord_of_adj_star (φ : G.lineGraph ≃g H.lineGraph) {v : V} {e
   · exact Or.inr (Or.inr (hchord.trans Sym2.eq_swap))
   · exact absurd rfl hne.symm
 
-/-- In the exceptional configuration, if `G` is connected then every edge of `G` is a spoke at `v`
-or a chord joining two of the three outer endpoints. -/
+/-- If `G` is preconnected, `e₀, e₁, e₂` are all edges at `v`, and `φ` maps them onto the sides
+`s(a, b)`, `s(a, c)`, `s(b, c)` of a triangle of `H`, then every edge of `G` is a spoke at `v` or
+a chord joining two of the outer endpoints. -/
 theorem eq_spoke_or_chord_of_triangle_image (hG : G.Preconnected) (φ : G.lineGraph ≃g H.lineGraph)
     {v : V} {e₀ e₁ e₂ : G.edgeSet}
     (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)

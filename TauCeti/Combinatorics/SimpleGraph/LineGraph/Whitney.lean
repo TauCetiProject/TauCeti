@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
-import TauCeti.Data.Sym.Sym2
 
 /-!
 # Whitney's line graph isomorphism theorem
