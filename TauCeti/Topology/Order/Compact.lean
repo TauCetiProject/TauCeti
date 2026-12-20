@@ -33,6 +33,11 @@ it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open s
 
 A compactly supported function on a linear order without maximum vanishes eventually along
 `atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
+
+In a preorder with a bottom element and compact closed intervals, every principal lower set
+`Set.Iic t` is compact (`isCompact_Iic`), so the range of any continuous function on `Set.Iic t`
+into a linearly ordered space with closed principal lower sets is bounded below
+(`bddBelow_range_Iic_of_continuous`).
 -/
 
 public section
@@ -157,3 +162,20 @@ theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpa
     (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
   (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
     (atTop_le_cocompact.trans cocompact_le_coclosedCompact)
+
+/-- Every principal lower set `Set.Iic t` in a preorder with a bottom element and compact closed
+intervals is compact. -/
+theorem isCompact_Iic {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
+    [OrderBot α] (t : α) : IsCompact (Set.Iic t) := by
+  rw [← Set.Icc_bot]
+  exact isCompact_Icc
+
+/-- The range of a continuous function on `Set.Iic t` (in a preorder with a bottom element and
+compact closed intervals) into a linearly ordered space with closed principal lower sets is bounded
+below. -/
+theorem bddBelow_range_Iic_of_continuous {β α : Type*} [Preorder β] [TopologicalSpace β]
+    [CompactIccSpace β] [OrderBot β] [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] {k : β → α} (hk : Continuous k) (t : β) :
+    BddBelow (Set.range fun r : Set.Iic t ↦ k r.val) := by
+  have : Nonempty α := ⟨k t⟩
+  exact Set.image_eq_range k (Set.Iic t) ▸ ((isCompact_Iic t).image hk).bddBelow
