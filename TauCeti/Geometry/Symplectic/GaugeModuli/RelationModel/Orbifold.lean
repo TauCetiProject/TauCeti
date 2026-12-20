@@ -211,6 +211,15 @@ theorem stabilizerCenterTwistMulEquivAut_apply_hom_hom (x : relationSet 2 (-1) g
   rw [stabilizerCenterTwistMulEquivAut, MulEquiv.trans_apply,
     ActionCategory.stabilizerMulEquivAut_apply_hom_hom, coe_stabilizerCenterTwistEquiv_apply]
 
+/-- The inverse of the automorphism of a stabilizing rotation `R` is labelled by the inverse of the
+central twist `TauCeti.stabilizerCenterTwist x.val R`. -/
+@[simp]
+theorem stabilizerCenterTwistMulEquivAut_apply_inv_hom (x : relationSet 2 (-1) g)
+    (R : stabilizer (ConjAct SO3) (toSO3Tuple g x.val)) :
+    (stabilizerCenterTwistMulEquivAut x R).asIso.inv.hom = (stabilizerCenterTwist x.val R)⁻¹ := by
+  rw [stabilizerCenterTwistMulEquivAut, MulEquiv.trans_apply,
+    ActionCategory.stabilizerMulEquivAut_apply_inv_hom, coe_stabilizerCenterTwistEquiv_apply]
+
 variable (g) in
 /-- **The twist orbifold has Klein four isotropy.** In every positive genus, some point of the
 action groupoid of the central twists on `relationModuli 2 (-1) g` has isotropy group isomorphic

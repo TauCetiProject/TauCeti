@@ -14,7 +14,8 @@ public import TauCeti.Geometry.Manifold.Submersion.Basic
 Let `f : M → N` be a surjective `C^n` submersion from a manifold whose model has no boundary, and
 let a type `Γ` act on `M` and on `N` so that `f` is equivariant. If every `γ : Γ` acts on `M` by a
 `C^m` map, `m ≤ n`, then it also acts on `N` by a `C^m` map
-(`Manifold.IsSubmersion.contMDiffConstSMul`): `γ • ·` on `N` composed with `f` is `f` composed
+(`Manifold.IsSubmersion.contMDiffConstSMul`, with the additive version
+`Manifold.IsSubmersion.contMDiffConstVAdd`): `γ • ·` on `N` composed with `f` is `f` composed
 with `γ • ·` on `M`, and smoothness descends along `f`
 (`Manifold.IsSubmersion.contMDiff_comp_iff`). This applies to an action commuting with a group
 whose orbit space is a quotient manifold, for which the quotient map is such a submersion.
@@ -42,6 +43,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- **Smooth actions descend along equivariant surjective submersions.** If `f : M → N` is a
 surjective `C^n` submersion with boundaryless source, `m ≤ n`, and `f (γ • x) = γ • f x` for all
 `γ` and `x`, then `Γ` acts on `N` by `C^m` maps as soon as it acts on `M` by `C^m` maps. -/
+@[to_additive /-- **Smooth additive actions descend along equivariant surjective submersions.**
+If `f : M → N` is a surjective `C^n` submersion with boundaryless source, `m ≤ n`, and
+`f (γ +ᵥ x) = γ +ᵥ f x` for all `γ` and `x`, then `Γ` acts additively on `N` by `C^m` maps as soon
+as it acts additively on `M` by `C^m` maps. -/]
 theorem IsSubmersion.contMDiffConstSMul [I.Boundaryless] [ContMDiffConstSMul I m Γ M]
     (h : IsSubmersion I J n f) (hsurj : Surjective f) (hm : m ≤ n)
     (hf : ∀ (γ : Γ) (x : M), f (γ • x) = γ • f x) : ContMDiffConstSMul J m Γ N := by

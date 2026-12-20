@@ -361,10 +361,8 @@ theorem contMDiffConstVAdd_orbitRelQuotient (hm : m ≤ ∞) {L : Type*} [VAdd L
     ContMDiffConstVAdd 𝓘(ℝ, QuotientModelSpace E E') m L
       (_root_.AddAction.orbitRel.Quotient G M) := by
   let _ := orbitRelQuotientChartedSpace I G I' M
-  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
-  refine ⟨fun l ↦ (hπ.contMDiff_comp_iff Quotient.mk_surjective hm).1 ?_⟩
-  rw [_root_.AddAction.orbitRel.Quotient.vadd_comp_mk]
-  exact (hπ.contMDiff.of_le hm).comp (contMDiff_const_vadd l)
+  exact (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiffConstVAdd
+    Quotient.mk_surjective hm fun l x ↦ _root_.AddAction.orbitRel.Quotient.vadd_mk l x
 
 section Equivariant
 
