@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
+public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum.Basic
 public import TauCeti.LinearAlgebra.DirectSum.TensorProduct
 
 /-!
@@ -34,7 +33,7 @@ variable (M : ι → Type*) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N]
 
 /-- Distribute the cofree comodule over a direct sum. -/
-noncomputable def directSumCofreeToDirectSum :
+private noncomputable def directSumCofreeToDirectSum :
     Hom R C ((⨁ i, M i) ⊗[R] C) (⨁ i, M i ⊗[R] C) := by
   let e := TensorProduct.directSumLeft R R M C
   let f := directSumDesc (R := R) (C := C) (fun i ↦ M i ⊗[R] C)
@@ -49,14 +48,12 @@ noncomputable def directSumCofreeToDirectSum :
     (by rw [hf]; exact e.comp_symm) (by rw [hf]; exact e.symm_comp)⟩
 
 /-- The linear map distributing the cofree comodule over a direct sum. -/
-@[simp]
-theorem directSumCofreeToDirectSum_toLinearMap :
+private theorem directSumCofreeToDirectSum_toLinearMap :
     (directSumCofreeToDirectSum (R := R) (C := C) M).toLinearMap =
       (TensorProduct.directSumLeft R R M C).toLinearMap := (rfl)
 
 /-- Distributing over a direct sum acts by `TensorProduct.directSumLeft`. -/
-@[simp]
-theorem directSumCofreeToDirectSum_apply (t : (⨁ i, M i) ⊗[R] C) :
+private theorem directSumCofreeToDirectSum_apply (t : (⨁ i, M i) ⊗[R] C) :
     directSumCofreeToDirectSum (R := R) (C := C) M t =
       TensorProduct.directSumLeft R R M C t := (rfl)
 

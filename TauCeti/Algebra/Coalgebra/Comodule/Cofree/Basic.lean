@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Coalgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
-public import Mathlib.CategoryTheory.Retract
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 /-!
@@ -541,7 +540,7 @@ variable {k : Type u} [CommRing k]
 variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
 /-- The cofree unit is a monomorphism because the underlying coaction is injective. -/
-theorem mono_cofreeUnit (M : Type (max v w)) [AddCommGroup M] [Module k M] [Comodule k C M] :
+instance mono_cofreeUnit (M : Type (max v w)) [AddCommGroup M] [Module k M] [Comodule k C M] :
     Mono (ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) M)) :=
   ConcreteCategory.mono_of_injective _ (Comodule.coact_injective (R := k) (C := C) (M := M))
 

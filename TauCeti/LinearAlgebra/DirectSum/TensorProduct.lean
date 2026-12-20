@@ -89,4 +89,15 @@ theorem directSumLeft_rTensor_lof {R ι : Type*} [CommSemiring R] [DecidableEq �
       DirectSum.lof R ι (fun j ↦ M j ⊗[R] C) i t := by
   rw [← directSumLeft_symm_of R R, LinearEquiv.apply_symm_apply, DirectSum.lof_eq_of]
 
+/-- Distribution over the right factor carries a tensored inclusion to the summand inclusion. -/
+@[simp]
+theorem directSumRight_lTensor_lof {R ι : Type*} [CommSemiring R] [DecidableEq ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {C : Type*} [AddCommMonoid C] [Module R C] (i : ι) (t : C ⊗[R] M i) :
+    directSumRight R R C M ((DirectSum.lof R ι M i).lTensor C t) =
+      DirectSum.lof R ι (fun j ↦ C ⊗[R] M j) i t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul c m => rw [LinearMap.lTensor_tmul, directSumRight_tmul_lof]
+  | add s t hs ht => simp only [map_add, hs, ht]
+
 end TensorProduct

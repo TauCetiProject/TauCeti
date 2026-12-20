@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Complex
 public import TauCeti.Algebra.Homology.Single.Kernel
-import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -285,7 +284,7 @@ instance quasiIso_toCobarResolution : QuasiIso (toCobarResolution R H M) := by
       rw [cobarHom_toLinearMap, Hom.cofreeUnit_toLinearMap]
       exact h
     · rw [toCobarResolution_f_zero]
-      exact ComoduleCat.mono_cofreeUnit (k := R) (C := H) M
+      exact ComoduleCat.mono_cofreeUnit.{u, v, w} (k := R) (C := H) M
   · rw [quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _),
       HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp)
         (by simp)]

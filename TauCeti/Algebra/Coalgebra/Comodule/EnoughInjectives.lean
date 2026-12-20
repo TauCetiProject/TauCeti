@@ -63,7 +63,6 @@ theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [In
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
   let η : V ⟶ cofree k C (ModuleCat.of k V) :=
     ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
-  have : Mono η := mono_cofreeUnit (k := k) (C := C) V
   refine ⟨ComoduleCat.hom k C (Injective.factorThru (𝟙 V) η), fun x ↦ ?_⟩
   have h := congrArg (fun g : V ⟶ V ↦ g x) (Injective.comp_factorThru (𝟙 V) η)
   rw [ComoduleCat.comp_apply, ComoduleCat.id_apply] at h
