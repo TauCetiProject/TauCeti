@@ -40,7 +40,7 @@ excursion data.
   always projective.
 * `TauCeti.FGComoduleCat.isMonoidal_isProjective`: the underlying module of the unit is projective,
   and a tensor product of comodules with projective underlying modules has the same property.
-* `CoalgHom.monoidalCorestrictProjective`: corestriction of finite projective comodules along a
+* `BialgHom.monoidalCorestrictProjective`: corestriction of finite projective comodules along a
   homomorphism of bialgebras is a monoidal functor.
 
 ## References
@@ -138,9 +138,11 @@ theorem corestrictProjective_map_hom (f : C →ₗc[R] D)
 
 end Coalgebra
 
-section Bialgebra
+end CoalgHom
 
-open Functor.LaxMonoidal Functor.OplaxMonoidal
+namespace BialgHom
+
+open CoalgHom Functor.LaxMonoidal Functor.OplaxMonoidal
 
 variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w}
   [Semiring C] [Bialgebra R C] [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
@@ -175,6 +177,4 @@ theorem corestrictProjective_δ_hom (M N : (isProjective.{u, v, u} R C).FullSubc
     (δ (corestrictProjective f.toCoalgHom) M N).hom = δ (corestrict f.toCoalgHom) M.obj N.obj :=
   ((isProjective R D).lift_δ_hom _ _ M N).trans (by simp)
 
-end Bialgebra
-
-end CoalgHom
+end BialgHom
