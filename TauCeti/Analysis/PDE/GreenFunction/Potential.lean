@@ -215,7 +215,7 @@ private theorem exists_setLIntegral_greenFunction_ball_le (hn : n ≠ 2) (hn0 : 
   refine ⟨_, (ENNReal.add_lt_top.2 ⟨((locallyIntegrable_newtonianKernel n).integrableOn_isCompact
       (isCompact_closedBall 0 (2 * R'))).2,
       ENNReal.mul_lt_top eNorm_lt_top measure_ball_lt_top⟩).ne, fun x hx ↦ le_trans ?_
-    (LocallyIntegrable.setLIntegral_enorm_le_of_abs_le measurableSet_ball hR' hG hx)⟩
+    (setLIntegral_enorm_le_of_abs_le measurableSet_ball hR' hG hx)⟩
   refine lintegral_mono_ae ?_
   rw [ae_restrict_iff' measurableSet_ball]
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_singleton x)] with y hyx hy

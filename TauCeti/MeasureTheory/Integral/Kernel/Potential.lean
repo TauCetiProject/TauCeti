@@ -27,7 +27,7 @@ any filter with a countable basis; the quantitative estimates need no topology o
 
 A kernel `G x y` on a bounded set `s` that is dominated by a translation kernel, `|G x y| ≤
 |K (x - y)| + C` with `K` only locally integrable, has row integrals `∫_s |G(x, y)| dx` bounded
-uniformly in `y ∈ s` (`MeasureTheory.LocallyIntegrable.setLIntegral_enorm_le_of_abs_le`), so it
+uniformly in `y ∈ s` (`MeasureTheory.setLIntegral_enorm_le_of_abs_le`), so it
 still integrates against integrable weights: `(x, y) ↦ G x y * g y` is integrable on `s × s`
 (`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`), and the integral operator
 `g ↦ ∫_s G(·, y) g(y) dy` is bounded on `L¹(s)`
@@ -267,7 +267,7 @@ end Integrable
 
 /-! ### Kernels dominated by a locally integrable translation kernel -/
 
-namespace LocallyIntegrable
+section DominatedKernel
 
 open Metric
 
@@ -275,8 +275,10 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [
   {μ : Measure E} [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ]
 
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
-/-- The row integrals over a bounded set `s` of a kernel dominated by `|K (x - y)| + C` off the
-diagonal are bounded uniformly in `y ∈ s`. -/
+/-- The row integrals over a set `s ⊆ closedBall 0 R` of a kernel dominated by `|K (x - y)| + C`
+off the diagonal are bounded, uniformly in `y ∈ s`, by
+`∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ + ‖C‖ₑ * μ s`. This bound is finite when `K` is locally
+integrable, `μ` is finite on compact sets and `μ s < ∞`. -/
 theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
     {R C : ℝ} (hsR : s ⊆ closedBall 0 R) {G : E → E → ℝ}
     (hG : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → |G x y| ≤ |K (x - y)| + C) {y : E} (hy : y ∈ s) :
@@ -304,6 +306,8 @@ theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : Measur
               setLIntegral_le_lintegral _ _
           _ = _ := by
             rw [lintegral_sub_right_eq_self _ y, lintegral_indicator measurableSet_closedBall]
+
+namespace LocallyIntegrable
 
 /-- **Integral operators with a locally integrable singularity on a bounded set.** Let `s` be a
 bounded measurable set and let the kernel `G` satisfy `|G x y| ≤ |K (x - y)| + C` at distinct
@@ -515,6 +519,8 @@ theorem continuousOn_setIntegral_mul_of_abs_le {K : E → ℝ} (hK : LocallyInte
     hB).trans_lt hN
 
 end LocallyIntegrable
+
+end DominatedKernel
 
 /-! ### Symmetric kernels -/
 
