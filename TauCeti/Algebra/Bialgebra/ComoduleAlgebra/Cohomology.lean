@@ -182,18 +182,25 @@ private theorem cochainsEquiv_differential (hB : ∀ b : B, algebraMap B A b ∈
     exact (LinearMap.congr_fun
       (hochschildDifferential_comp_cochainsMap (baseChangeMkHom hB a) n) c).symm
 
-private theorem exactAt_iff_exact_differential
-    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
-    (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) ↔
-      Function.Exact (differential hB n) (differential hB (n + 1)) := by
+private theorem exactAt_iff_exact_differential (M : Type (max v w)) [AddCommGroup M]
+    [Module R M] [Comodule R H M] (n : ℕ) :
+    (hochschildComplex.{u, v, max v w} R H M).ExactAt (n + 1) ↔
+      Function.Exact (hochschildDifferential.{u, v, max v w} R H M n)
+        (hochschildDifferential.{u, v, max v w} R H M (n + 1)) := by
   constructor
   · intro h c
-    refine ⟨(exactAt_hochschildComplex_succ_iff R H A n).mp h c, ?_⟩
+    refine ⟨(exactAt_hochschildComplex_succ_iff R H M n).mp h c, ?_⟩
     rintro ⟨b, rfl⟩
     exact LinearMap.congr_fun
-      (hochschildDifferential_comp_hochschildDifferential R H A n) b
+      (hochschildDifferential_comp_hochschildDifferential R H M n) b
   · intro h
-    exact (exactAt_hochschildComplex_succ_iff R H A n).mpr fun z hz ↦ (h z).mp hz
+    exact (exactAt_hochschildComplex_succ_iff R H M n).mpr fun z hz ↦ (h z).mp hz
+
+private theorem exactAt_iff_exact_differential_of_coinvariants
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
+    (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) ↔
+      Function.Exact (differential hB n) (differential hB (n + 1)) :=
+  exactAt_iff_exact_differential (R := R) (H := H) A n
 
 private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [CommRing B']
     [Algebra R B'] [Algebra B B'] [IsScalarTower R B B']
@@ -202,35 +209,14 @@ private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [Comm
     (hochschildComplex.{u, v, max v w} R H (B' ⊗[B] A)).ExactAt (n + 1) ↔
       Function.Exact ((differential hB n).lTensor B') ((differential hB (n + 1)).lTensor B') := by
   let := baseChange B' hB
-  constructor
-  · intro h t
-    constructor
-    · intro ht
-      have hz : hochschildDifferential R H (B' ⊗[B] A) (n + 1) (cochainsEquiv (n + 1) t) = 0 :=
-        (cochainsEquiv_differential hB (n + 1) t).symm.trans
-          ((congrArg _ ht).trans (map_zero _))
-      obtain ⟨w, hw⟩ := (exactAt_hochschildComplex_succ_iff R H (B' ⊗[B] A) n).mp
-        h _ hz
-      refine ⟨(cochainsEquiv n).symm w, (cochainsEquiv (n + 1)).injective ?_⟩
-      refine (cochainsEquiv_differential hB n _).trans ?_
-      rw [LinearEquiv.apply_symm_apply, hw]
-    · rintro ⟨w, rfl⟩
-      apply (cochainsEquiv (n + 2)).injective
-      refine (cochainsEquiv_differential hB (n + 1) _).trans ?_
-      rw [cochainsEquiv_differential hB n w]
-      exact (LinearMap.congr_fun
-        (hochschildDifferential_comp_hochschildDifferential R H (B' ⊗[B] A) n) _).trans
-          (map_zero _).symm
-  · intro ht
-    apply (exactAt_hochschildComplex_succ_iff R H (B' ⊗[B] A) n).mpr
-    intro z hz
-    obtain ⟨c, rfl⟩ := (cochainsEquiv (B := B) (B' := B') (n + 1)).surjective z
-    have hc : (differential hB (n + 1)).lTensor B' c = 0 := by
-      apply (cochainsEquiv (B' := B') (n + 2)).injective
-      -- The two module structures on cochains of degree `n + 2` agree by recursion.
-      exact (cochainsEquiv_differential hB (n + 1) c).trans (hz.trans (map_zero _).symm)
-    obtain ⟨b, rfl⟩ := (ht c).mp hc
-    exact ⟨cochainsEquiv n b, (cochainsEquiv_differential hB n b).symm⟩
+  let d (i : ℕ) := ((differential hB i).lTensor B').restrictScalars R
+  have square (i : ℕ) :
+      hochschildDifferential.{u, v, max v w} R H (B' ⊗[B] A) i ∘ₗ
+          (cochainsEquiv (B' := B') (H := H) (A := A) i).toLinearMap =
+        (cochainsEquiv (B' := B') (H := H) (A := A) (i + 1)).toLinearMap ∘ₗ d i :=
+    LinearMap.ext fun t ↦ (cochainsEquiv_differential hB i t).symm
+  exact (exactAt_iff_exact_differential (R := R) (H := H) (B' ⊗[B] A) n).trans
+    (Function.Exact.iff_of_ladder_linearEquiv (square n) (square (n + 1)))
 
 /-- Faithfully flat extension of the coinvariant algebra preserves and reflects exactness
 of the Hochschild complex in every positive degree. -/
@@ -243,7 +229,8 @@ theorem exactAt_hochschildComplex_succ_baseChange_iff (B' : Type (max v w)) [Com
   let := baseChange B' hB
   exact (exactAt_baseChange_iff_exact_lTensor B' hB n).trans
     ((Module.FaithfullyFlat.lTensor_exact_iff_exact B B' (differential hB n)
-      (differential hB (n + 1))).trans (exactAt_iff_exact_differential hB n).symm)
+      (differential hB (n + 1))).trans
+        (exactAt_iff_exact_differential_of_coinvariants hB n).symm)
 
 end BaseChange
 
