@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.EssentialFiniteness
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Extension
 
@@ -51,9 +50,6 @@ fields, and nothing needs `k` perfect.
 
 ## Main results
 
-* `TauCeti.Place.essFiniteType_integers`: the extension of valuation rings is essentially of
-  finite type whenever the local integral closure is module-finite, including inseparable
-  extensions with that property.
 * `TauCeti.Place.isSeparable_quotient_centerIntegralClosure_iff`: residue separability on the
   local model agrees with residue separability of the places.
 * `TauCeti.Place.centerIntegralClosure_liesOver_maximalIdeal`: the centre of `P'` on the local
@@ -177,42 +173,6 @@ variable (k F) (P' : Place k' F')
 
 attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
 
-/-- The local integral closure acts on the valuation ring of `P'` through its inclusion in
-`F'`. Install this algebra locally together with
-`TauCeti.Place.isScalarTower_integralClosure_integers`. -/
-@[instance_reducible]
-noncomputable def algebraIntegralClosureIntegers :
-    Algebra (integralClosure (P'.restrict k F).integers F') P'.integers :=
-  P'.integersAlgebra (algebraMap_mem_integers_of_mem_integralClosure k F P')
-
-/-- The local integral closure action on the valuation ring is compatible with its inclusion
-into `F'`. -/
-theorem isScalarTower_integralClosure_integers :
-    letI := algebraIntegralClosureIntegers k F P'
-    IsScalarTower (integralClosure (P'.restrict k F).integers F') P'.integers F' :=
-  P'.isScalarTower_integers (algebraMap_mem_integers_of_mem_integralClosure k F P')
-
-attribute [local instance] algebraIntegralClosureIntegers isScalarTower_integralClosure_integers
-
-/-- **The valuation ring of `P'` is essentially of finite type over that of `P`** when the
-integral closure of `𝒪_P` in `F'` is module-finite over `𝒪_P`: it is the localization of that
-integral closure at the centre of `P'`. In particular `Ω[𝒪_{P'}⁄𝒪_P]` is finite. -/
-instance essFiniteType_integers
-    [Module.Finite (P'.restrict k F).integers (integralClosure (P'.restrict k F).integers F')] :
-    Algebra.EssFiniteType (P'.restrict k F).integers P'.integers := by
-  let O := (P'.restrict k F).integers
-  let B := integralClosure O F'
-  have : IsDedekindDomain B := TauCeti.integralClosure.isDedekindDomain O F F'
-  have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  let q := P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P')
-  have : IsLocalization.AtPrime P'.integers q.asIdeal :=
-    P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
-  have : Algebra.EssFiniteType B P'.integers :=
-    .of_isLocalization P'.integers q.asIdeal.primeCompl
-  exact .comp O B P'.integers
-
-variable [Algebra.IsSeparable F F']
-
 /-- **The centre of `P'` on the local model `𝒪'_P`**: the height one prime of the integral closure
 of `𝒪_P` in `F'` consisting of the functions that vanish at `P'`. -/
 noncomputable def centerIntegralClosure :
@@ -240,6 +200,9 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
           (centerIntegralClosure k F P').asIdeal) ↔
       Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
   have hS := algebraMap_mem_integers_of_mem_integralClosure k F P'
+  -- `𝒪'_P` is Dedekind even when `F' / F` is inseparable.
+  have : IsDedekindDomain (integralClosure (P'.restrict k F).integers F') :=
+    TauCeti.integralClosure.isDedekindDomain _ F F'
   have : (centerIntegralClosure k F P').asIdeal.IsMaximal :=
     (centerIntegralClosure k F P').isPrime.isMaximal (centerIntegralClosure k F P').ne_bot
   let _ : Field ((P'.restrict k F).integers ⧸
@@ -268,6 +231,8 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
     rw [IsLocalRing.ResidueField.algebraMap_residue]
     exact congrArg _ (Subtype.ext (by simp [IsScalarTower.algebraMap_apply _ F F']))
   exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
+
+variable [Algebra.IsSeparable F F']
 
 /-- **The different exponent `d(P' ∣ P)`** of a place `P'` of `F' / k'` over the place
 `P = P'.restrict k F` of `F / k` (Stichtenoth, Definition 3.4.3), for `F' / F` finite and

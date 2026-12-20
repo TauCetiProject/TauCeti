@@ -52,6 +52,9 @@ Using the local model `𝒪_P ⊆ 𝒪'_P` from
 
 * `TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`: over an algebraic function field
   `F / k`, `𝒪'_P` is a finite `𝒪_P`-module for any finite extension `F' / F`, without separability.
+* `TauCeti.Place.essFiniteType_integers`: whenever `𝒪'_P` is module-finite over `𝒪_P`, the
+  valuation ring `𝒪_{P'}` of a place `P'` over `P` is essentially of finite type over `𝒪_P`, being
+  the localization of `𝒪'_P` at the centre of `P'`; this includes inseparable extensions.
 * `TauCeti.Place.mem_integralClosure_iff_forall_restrict_eq_mem_integers`: for any finite extension
   `F' / F` over an integral constant extension, `𝒪'_P` is the intersection of `𝒪_{P'}` over
   `P' ∣ P`.
@@ -114,6 +117,36 @@ theorem moduleFinite_integralClosure_of_isFunctionField {k : Type u} {F : Type v
   have : IsLocalization p.asIdeal.primeCompl P.integers :=
     P.isLocalization_integers_center hR
   exact TauCeti.finite_integralClosure_of_isLocalization p.asIdeal.primeCompl P.integers F'
+
+section EssFiniteType
+
+variable {k : Type u} {k' : Type u'} {F : Type v} {F' : Type v'}
+variable [Field k] [Field k'] [Field F] [Field F']
+variable [Algebra k k'] [Algebra k F] [Algebra k' F'] [Algebra F F'] [Algebra k F']
+variable [IsScalarTower k k' F'] [IsScalarTower k F F'] [FiniteDimensional F F']
+
+variable (k F) (P' : Place k' F')
+
+attribute [local instance] algebraIntegralClosureIntegers isScalarTower_integralClosure_integers
+
+/-- **The valuation ring of `P'` is essentially of finite type over that of `P`** when the
+integral closure of `𝒪_P` in `F'` is module-finite over `𝒪_P`: it is the localization of that
+integral closure at the centre of `P'`. In particular `Ω[𝒪_{P'}⁄𝒪_P]` is finite. -/
+instance essFiniteType_integers
+    [Module.Finite (P'.restrict k F).integers (integralClosure (P'.restrict k F).integers F')] :
+    Algebra.EssFiniteType (P'.restrict k F).integers P'.integers := by
+  let O := (P'.restrict k F).integers
+  let B := integralClosure O F'
+  have : IsDedekindDomain B := TauCeti.integralClosure.isDedekindDomain O F F'
+  have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
+  let q := P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have : IsLocalization.AtPrime P'.integers q.asIdeal :=
+    P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have : Algebra.EssFiniteType B P'.integers :=
+    .of_isLocalization P'.integers q.asIdeal.primeCompl
+  exact .comp O B P'.integers
+
+end EssFiniteType
 
 section IntegralConstants
 
