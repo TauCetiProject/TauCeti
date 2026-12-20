@@ -68,13 +68,13 @@ noncomputable def extensionClass :
     cohomology.{u, v, max v w} R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₁) 1 :=
   (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
     ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
-      (fixedId S.X₃))
+      (ComoduleCat.fixedId S.X₃))
 
 /-- The class of an extension is the connecting image of the identity. -/
 theorem extensionClass_def :
     extensionClass hS = (δ (ComoduleCat.shortExact_map_linearHomFunctor S.X₃ hS) 0 1 rfl).hom
       ((cohomologyZeroIso R H ((ComoduleCat.linearHomFunctor S.X₃).obj S.X₃)).inv.hom
-        (fixedId S.X₃)) :=
+        (ComoduleCat.fixedId S.X₃)) :=
   (rfl)
 
 omit [Module.Finite R S.X₃] [Module.Projective R S.X₃] in
@@ -88,35 +88,12 @@ theorem δ_fixedLinearHomEquiv_symm_eq_zero_iff (W : ComoduleCat.{u, v, max v w}
       ∃ b : W ⟶ S.X₂, b ≫ S.g = c := by
   refine (δ_zero_eq_zero_iff (ComoduleCat.shortExact_map_linearHomFunctor W hS)
     ((fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c)).trans ?_
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₂) y, ?_⟩
-    have he : S.g.toLinearMap ∘ₗ (y.val : W →ₗ[R] S.X₂) = c.toLinearMap := by
-      calc
-        _ = _ := (ComoduleCat.linearHomFunctor_map_apply W S.g y.val).symm
-        _ = _ := (Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor W)).g y).symm
-        _ = _ := congrArg Subtype.val hy
-        _ = _ := fixedLinearHomEquiv_symm_coe c
-    apply ComoduleCat.hom_ext R H
-    intro w
-    rw [ComoduleCat.comp_apply]
-    have hb := LinearMap.congr_fun (fixedLinearHomEquiv_toLinearMap y) w
-    exact (congrArg S.g hb).trans (LinearMap.congr_fun he w)
-  · rintro ⟨b, rfl⟩
-    refine ⟨(fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₂)).symm b,
-      Subtype.ext ?_⟩
-    calc
-      _ = _ := Hom.fixedMap_apply (S.map (ComoduleCat.linearHomFunctor W)).g _
-      _ = _ := congrArg ((ComoduleCat.linearHomFunctor W).map S.g)
-        (fixedLinearHomEquiv_symm_coe b)
-      _ = _ := ComoduleCat.linearHomFunctor_map_apply W S.g b.toLinearMap
-      _ = (b ≫ S.g).toLinearMap := LinearMap.ext fun w ↦
-        (ComoduleCat.comp_apply R H b S.g w).symm
-      _ = _ := (fixedLinearHomEquiv_symm_coe (b ≫ S.g)).symm
+  exact Hom.exists_comp_eq_iff_mem_range_fixedMap
+    (ComoduleCat.hom R H S.g) (ComoduleCat.hom R H c)
 
 /-- **An extension of comodules splits if and only if its cohomology class is zero.** -/
 theorem extensionClass_eq_zero_iff : extensionClass hS = 0 ↔ Nonempty S.Splitting := by
-  rw [extensionClass_def, fixedId_def]
+  rw [extensionClass_def, ComoduleCat.fixedId_def]
   refine (δ_fixedLinearHomEquiv_symm_eq_zero_iff hS S.X₃ (𝟙 S.X₃)).trans ?_
   exact ⟨fun ⟨s, hs⟩ ↦ ⟨ShortComplex.Splitting.ofExactOfSection S hS.exact s hs hS.mono_f⟩,
     fun ⟨s⟩ ↦ ⟨s.s, s.s_g⟩⟩
