@@ -76,7 +76,8 @@ characteristic or on `q` and `t` is needed.
 
 For the alternant form, write `a_α` as the antisymmetrization `TauCeti.antisymmetrization` of the
 monomial `x^α`, the signed sum of its renamings along the permutations `w`. Since `f` is symmetric,
-renaming the variables along `w` carries the summand of `I` to that of `w⁻¹ I`, so
+renaming the variables along `w` carries `(τ_{t,J} x^α) (τ_{q,J} f)` to
+`(τ_{t,w J} (w · x^α)) (τ_{q,w J} f)`, the summand of `I = w J` for the renamed monomial, so
 `∑_I (τ_{t,I} a_α) (τ_{q,I} f)` is the antisymmetrization of
 `∑_J (τ_{t,J} x^α) (τ_{q,J} f) = ∑ᵢ cᵢ e_r(t^{α j} q^{dᵢ j}) x^{α + dᵢ}`.
 
@@ -452,8 +453,8 @@ theorem algebraMap_rescale_alternant (t : R) (I : Finset (Fin N)) :
       algebraMap R _ (t ^ (#I * (#I - 1) / 2)) *
         algebraMap _ _ (TauCeti.alternant (Fin N) R fun j ↦ j) * coefficient t I := by
   have hx (i j : Fin N) (h : i ≠ j) :
-      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 :=
-    sub_ne_zero.2 fun h' ↦ h (X_injective (IsFractionRing.injective _ _ h'))
+      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 := by
+    simpa [coordinate_def, sub_eq_zero] using h
   -- The factor `(t xᵢ - xⱼ) / (xᵢ - xⱼ)` of the coefficient, for `i ∈ I` and `j ∉ I`.
   set g : Fin N → Fin N → FractionRing (MvPolynomial (Fin N) R) := fun i j ↦
     if i ∈ I ∧ j ∉ I then (algebraMap R _ t * coordinate i - coordinate j) /
