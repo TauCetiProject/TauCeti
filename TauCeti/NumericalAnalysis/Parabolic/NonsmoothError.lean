@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.Parabolic.EllipticInverse
-public import TauCeti.NumericalAnalysis.Parabolic.SemidiscreteInverseError
+public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.InverseError
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence
 import TauCeti.Analysis.Semigroups.CauchyProblem.CompactInverse.Basic
 
@@ -81,6 +81,7 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
     simpa only [hinc, hx0] using hπ
   obtain ⟨hxc, hxd, hxe⟩ := hu'.inverseEvolution hU
     (by simpa only [hinc] using hv)
+  simp only [Pi.zero_apply, map_zero] at hxe
   have hpos (z : W1p0 volume Ω 2) : 0 ≤ P.energy z :=
     (by positivity : 0 ≤ α * ‖z‖ ^ 2).trans (hc z)
   have hlong := norm_semidiscrete_sub_le (x := x) hU hUh hpos hxc hxd hxe huh' hπ' ht
@@ -93,10 +94,11 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
       _ = _ := by ring
   have hshort : ‖W1p0.valueL (uh t - u t)‖ ≤ 2 * ‖v‖ := by
     have hxn := norm_le_of_apply_deriv_add_eq_zero (x := x)
-      (hU.isPositive_inclusion_comp (fun w _ ↦ hpos w)) hxc hxd hxe ht.le
+      (hU.isPositive_inclusion_comp (fun w _ ↦ hpos w)).inner_nonneg_left hxc hxd hxe ht.le
     obtain ⟨hcc, hd, he⟩ := huh'.inverseEvolution hUh
+    simp only [Pi.zero_apply, map_zero] at he
     have hun := norm_le_of_apply_deriv_add_eq_zero
-      (hUh.isPositive_inclusion_comp (fun w _ ↦ hpos w)) hcc hd he ht.le
+      (hUh.isPositive_inclusion_comp (fun w _ ↦ hpos w)).inner_nonneg_left hcc hd he ht.le
     simp only [hxt, hx0, hinc] at hxn
     simp only [Function.comp_apply, hinc] at hun
     rw [map_sub, two_mul]

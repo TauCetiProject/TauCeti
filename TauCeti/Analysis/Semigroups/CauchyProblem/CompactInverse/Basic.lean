@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
-public import Mathlib.Analysis.Normed.Operator.Compact.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.Spectrum
@@ -121,8 +119,8 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
     intro r hr
     have heq := horbit.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hr)
     rw [(heq.iteratedDeriv n).eq_of_nhds]
-    simp only [Function.comp_apply, iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left]
-    rfl
+    simp only [Function.comp_apply, iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left,
+      ContinuousLinearMap.compContinuousMultilinearMap_coe, ContinuousLinearEquiv.coe_coe]
   have hc' := (hderiv ht).congr_of_eventuallyEq
     (htransfer.eventuallyEq_of_mem (Ioi_mem_nhds ht))
   refine ⟨hc'.differentiableAt, ?_⟩
@@ -131,24 +129,24 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using
     ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le hp m (b.repr (x 0)) n ht
 
-/-- A continuous solution of `T x' + x = 0` for a positive semidefinite operator `T` is bounded
-in norm at nonnegative times by its initial norm. -/
+/-- A continuous solution of `T x' + x = 0` for an accretive operator `T`, that is
+`0 ≤ ⟪T z, z⟫` for all `z`, is bounded in norm at nonnegative times by its initial norm. -/
 theorem norm_le_of_apply_deriv_add_eq_zero
-    (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
+    (hT : ∀ z, 0 ≤ ⟪T z, z⟫_ℝ) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
     {t : ℝ} (ht : 0 ≤ t) : ‖x t‖ ≤ ‖x 0‖ := by
   have hanti : AntitoneOn (fun s ↦ ‖x s‖ ^ 2) (Ici 0) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Ici _) (hc.norm.pow 2)
+    apply antitoneOn_of_deriv_nonpos (convex_Ici _)
+      (by simpa only [Pi.pow_def] using hc.norm.pow 2)
     · intro s hs
       rw [interior_Ici] at hs
       exact ((hx s hs).hasDerivAt.norm_sq.differentiableAt).differentiableWithinAt
     · intro s hs
       rw [interior_Ici] at hs
-      change deriv (fun r ↦ ‖x r‖ ^ 2) s ≤ 0
       rw [(hx s hs).hasDerivAt.norm_sq.deriv, eq_neg_of_add_eq_zero_right (he s hs),
         inner_neg_left]
       exact mul_nonpos_of_nonneg_of_nonpos (by norm_num)
-        (neg_nonpos.mpr (hT.inner_nonneg_left _))
+        (neg_nonpos.mpr (hT _))
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (hanti le_rfl ht ht)
 
 end ContinuousLinearMap

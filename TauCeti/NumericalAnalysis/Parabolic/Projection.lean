@@ -234,8 +234,7 @@ theorem IsPivotProjection.abs_inner_defect_le (hp : IsPivotProjection ι S g p)
   have hn : ‖ι p - g‖ ≤ 2 * ‖g‖ := by
     rw [two_mul]
     exact (norm_sub_le _ _).trans (add_le_add_left (norm_le_of_isPivotProjection hp) _)
-  rw [← sub_zero ⟪T u, ι p - g⟫_ℝ, ← he, ← inner_sub_left]
-  change |⟪(T - Th) u, ι p - g⟫_ℝ| ≤ _
+  rw [← sub_zero ⟪T u, ι p - g⟫_ℝ, ← he, ← inner_sub_left, ← sub_apply]
   exact (abs_real_inner_le_norm _ _).trans
     (mul_le_mul ((T - Th).le_opNorm _) hn (norm_nonneg _) (by positivity))
 

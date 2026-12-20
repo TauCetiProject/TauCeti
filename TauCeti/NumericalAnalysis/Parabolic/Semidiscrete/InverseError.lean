@@ -8,16 +8,20 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence
 import TauCeti.Analysis.Semigroups.CauchyProblem.CompactInverse.Perturbation
 
 /-!
 # Semidiscrete error in terms of elliptic inverses
 
-For a compact form pair, the homogeneous strong and semidiscrete equations give evolution
-equations in the pivot space with the corresponding elliptic inverses. When the form is
-nonnegative, the crossed endpoint pairing estimate gives reciprocity for projected initial
-data and an error bound in terms of the operator norm of the inverse difference.
+For a compact form pair, the strong and semidiscrete equations give evolution equations in the
+pivot space with the corresponding elliptic inverses. Symmetry of the form gives reciprocity for
+homogeneous semidiscrete solutions with projected initial data. When the form is nonnegative,
+the crossed endpoint pairing estimate gives an error bound in terms of the operator norm of the
+inverse difference.
 
 ## References
 
@@ -36,15 +40,15 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {P : CompactFormPair ℝ V H} {S : Submodule ℝ V} {U Uh : H →L[ℝ] V}
 
-/-- The pivot curve of a homogeneous strong solution, extended at zero by its given right limit,
-is a continuous solution of the inverse equation `T x' + x = 0` at positive times,
+/-- The pivot curve of a strong solution with forcing `f`, extended at zero by its given right
+limit, is a continuous solution of the inverse equation `T x' + x = T f` at positive times,
 where `T` is the pivot composition of the variational solution map. -/
-theorem PDE.IsStrongSolution.inverseEvolution {u : ℝ → V} {v : H}
-    (hu : IsStrongSolution P.inclusion P.form 0 (Ioi 0) u) (hU : P.IsSolutionMap ⊤ U)
+theorem PDE.IsStrongSolution.inverseEvolution {u : ℝ → V} {f : ℝ → H} {v : H}
+    (hu : IsStrongSolution P.inclusion P.form f (Ioi 0) u) (hU : P.IsSolutionMap ⊤ U)
     (hv : Tendsto (P.inclusion ∘ u) (𝓝[>] 0) (𝓝 v)) :
     let x := Function.update (P.inclusion ∘ u) 0 v
     ContinuousOn x (Ici 0) ∧ (∀ s > 0, DifferentiableAt ℝ x s) ∧
-      ∀ s > 0, P.inclusion.comp U (deriv x s) + x s = 0 := by
+      ∀ s > 0, P.inclusion.comp U (deriv x s) + x s = P.inclusion.comp U (f s) := by
   dsimp only
   refine ⟨?_, ?_⟩
   · rw [continuousOn_update_iff, Ici_sdiff_left]
@@ -57,49 +61,66 @@ theorem PDE.IsStrongSolution.inverseEvolution {u : ℝ → V} {v : H}
           exact Function.update_of_ne (mem_Ioi.mp hr).ne' _ _
     refine ⟨fun s hs ↦ (hder s hs).differentiableAt, fun s hs ↦ ?_⟩
     rw [(hder s hs).deriv, Function.update_of_ne hs.ne', Function.comp_apply]
-    simpa only [ContinuousLinearMap.comp_apply, map_zero] using
-      hU.inclusion_comp_add_eq_of_equation Submodule.mem_top
-        (f := 0) (fun w _ ↦ by simpa only [Pi.zero_apply] using hu.equation s hs w)
+    exact hU.inclusion_comp_add_eq_of_equation Submodule.mem_top
+      (fun w _ ↦ hu.equation s hs w)
 
-/-- The pivot curve of a homogeneous semidiscrete solution is continuous on nonnegative times
-and satisfies the inverse equation `Tₕ x' + x = 0` at positive times, where `Tₕ` is the pivot
-composition of the trial-space solution map. -/
-theorem PDE.IsSemidiscreteSolution.inverseEvolution {u : ℝ → V}
-    (hu : IsSemidiscreteSolution P.inclusion P.form S 0 u) (hU : P.IsSolutionMap S Uh) :
+/-- The pivot curve of a semidiscrete solution with forcing `f` is continuous on nonnegative
+times and satisfies the inverse equation `Tₕ x' + x = Tₕ f` at positive times, where `Tₕ` is the
+pivot composition of the trial-space solution map. -/
+theorem PDE.IsSemidiscreteSolution.inverseEvolution {u : ℝ → V} {f : ℝ → H}
+    (hu : IsSemidiscreteSolution P.inclusion P.form S f u) (hU : P.IsSolutionMap S Uh) :
     ContinuousOn (P.inclusion ∘ u) (Ici 0) ∧ (∀ s > 0, DifferentiableAt ℝ (P.inclusion ∘ u) s) ∧
-      ∀ s > 0, P.inclusion.comp Uh (deriv (P.inclusion ∘ u) s) + P.inclusion (u s) = 0 := by
+      ∀ s > 0, P.inclusion.comp Uh (deriv (P.inclusion ∘ u) s) + P.inclusion (u s) =
+        P.inclusion.comp Uh (f s) := by
   have hd (s : ℝ) (hs : 0 < s) := P.inclusion.hasFDerivAt.comp_hasDerivAt s
     ((hu.differentiableOn s hs.le).hasDerivWithinAt.hasDerivAt (Ici_mem_nhds hs))
   refine ⟨P.inclusion.continuous.comp_continuousOn hu.differentiableOn.continuousOn,
     fun s hs ↦ (hd s hs).differentiableAt, fun s hs ↦ ?_⟩
   rw [(hd s hs).deriv]
-  simpa only [ContinuousLinearMap.comp_apply, map_zero] using
-    hU.inclusion_comp_add_eq_of_equation (hu.mem_trial s hs.le)
-      (f := 0) (fun w hw ↦ by simpa only [Pi.zero_apply] using hu.equation s hs.le w hw)
+  exact hU.inclusion_comp_add_eq_of_equation (hu.mem_trial s hs.le)
+    (fun w hw ↦ hu.equation s hs.le w hw)
 
-variable [CompleteSpace H]
-
-/-- Reciprocity for homogeneous semidiscrete solutions initialized by pivot projection.
-For a form nonnegative on the trial space, one can evolve either factor before pairing it
-with the other factor's unprojected initial datum. -/
-theorem inner_semidiscrete_eq_of_isPivotProjection (hUh : P.IsSolutionMap S Uh)
-    (hpos : ∀ z ∈ S, 0 ≤ P.energy z)
+/-- Reciprocity for homogeneous semidiscrete solutions initialized by pivot projection:
+one can evolve either factor before pairing it with the other factor's unprojected initial
+datum. The pairing `⟪uₕ(s), yₕ(t - s)⟫` is constant in `s` because the form is symmetric. -/
+theorem inner_semidiscrete_eq_of_isPivotProjection
     {uh yh : ℝ → V} (huh : IsSemidiscreteSolution P.inclusion P.form S 0 uh)
     (hyh : IsSemidiscreteSolution P.inclusion P.form S 0 yh)
     {v w : H} (hπ : IsPivotProjection P.inclusion S v (uh 0))
-    (hp : IsPivotProjection P.inclusion S w (yh 0)) {t : ℝ} (ht : 0 < t) :
+    (hp : IsPivotProjection P.inclusion S w (yh 0)) {t : ℝ} (ht : 0 ≤ t) :
     ⟪P.inclusion (uh t), w⟫_ℝ = ⟪v, P.inclusion (yh t)⟫_ℝ := by
-  have hThc := P.isCompactOperator.comp_clm Uh
-  have hThp := hUh.isPositive_inclusion_comp hpos
-  obtain ⟨hyc, hyd, hye⟩ := hyh.inverseEvolution hUh
-  obtain ⟨huc, hud, hue⟩ := huh.inverseEvolution hUh
-  have hsym := abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero
-    hThc hThp hThc hThp huc hud hue hyc hyd hye ht
-  simp only [sub_self, norm_zero, mul_zero, zero_mul, zero_div, abs_nonpos_iff, sub_eq_zero,
-    Function.comp_apply] at hsym
-  rw [real_inner_comm w (P.inclusion (uh t)), ← hp.inner_eq _ (huh.mem_trial t ht.le),
-    real_inner_comm (P.inclusion (uh t)) (P.inclusion (yh 0))]
-  rw [hsym, hπ.inner_eq _ (hyh.mem_trial t ht.le)]
+  have hu' (s : ℝ) (hs : 0 ≤ s) : HasDerivWithinAt (fun r ↦ P.inclusion (uh r))
+      (P.inclusion (derivWithin uh (Ici 0) s)) (Ici s) s :=
+    P.inclusion.hasFDerivAt.comp_hasDerivWithinAt s
+      ((huh.differentiableOn s hs).hasDerivWithinAt.mono (Ici_subset_Ici.mpr hs))
+  have hy' (r : ℝ) (hr : 0 < r) : HasDerivAt (fun r ↦ P.inclusion (yh r))
+      (P.inclusion (derivWithin yh (Ici 0) r)) r :=
+    P.inclusion.hasFDerivAt.comp_hasDerivAt r
+      ((hyh.differentiableOn r hr.le).hasDerivWithinAt.hasDerivAt (Ici_mem_nhds hr))
+  have hconst := constant_of_has_deriv_right_zero (a := 0) (b := t)
+    (f := fun s ↦ ⟪P.inclusion (uh s), P.inclusion (yh (t - s))⟫_ℝ) ?_ ?_ t
+    (right_mem_Icc.mpr ht)
+  · simp only [sub_self, sub_zero] at hconst
+    rw [real_inner_comm w, ← hp.inner_eq _ (huh.mem_trial t ht), real_inner_comm, hconst,
+      hπ.inner_eq _ (hyh.mem_trial t ht)]
+  · have hy : ContinuousOn (fun s ↦ yh (t - s)) (Icc 0 t) :=
+      hyh.differentiableOn.continuousOn.comp (by fun_prop) fun s hs ↦
+        mem_Ici.mpr (sub_nonneg.mpr hs.2)
+    exact ((P.inclusion.continuous.comp_continuousOn (huh.differentiableOn.continuousOn.mono
+      Icc_subset_Ici_self)).inner (P.inclusion.continuous.comp_continuousOn hy))
+  · intro s hs
+    have hts : 0 < t - s := sub_pos.mpr hs.2
+    have hd := HasDerivWithinAt.inner ℝ (hu' s hs.1)
+      ((hy' (t - s) hts).comp_const_sub t s).hasDerivWithinAt
+    convert hd using 1
+    have heu := huh.equation s hs.1 (yh (t - s)) (hyh.mem_trial _ hts.le)
+    have hey := hyh.equation (t - s) hts.le (uh s) (huh.mem_trial s hs.1)
+    have hsym : P.form (uh s) (yh (t - s)) = P.form (yh (t - s)) (uh s) := P.hermitian _ _
+    simp only [Pi.zero_apply, inner_zero_left] at heu hey
+    rw [inner_neg_right, real_inner_comm _ (P.inclusion (uh s))]
+    linarith only [heu, hey, hsym]
+
+variable [CompleteSpace H]
 
 private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
     (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh)
@@ -123,9 +144,9 @@ private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
       continuousOn_const) hp.mem
   let y := P.inclusion ∘ yh
   obtain ⟨hyc, hyd, hye⟩ := hyh.inverseEvolution hUh
-  have htest : ⟪P.inclusion (uh t), w⟫_ℝ = ⟪x 0, y t⟫_ℝ := by
-    exact inner_semidiscrete_eq_of_isPivotProjection hUh (fun z _ ↦ hpos z) huh hyh hπ
-      (hy0.symm ▸ hp) ht
+  simp only [Pi.zero_apply, map_zero] at hye
+  have htest : ⟪P.inclusion (uh t), w⟫_ℝ = ⟪x 0, y t⟫_ℝ :=
+    inner_semidiscrete_eq_of_isPivotProjection huh hyh hπ (hy0.symm ▸ hp) ht.le
   have hcross := abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero
     hTc hTp hThc hThp hxc hxd hxe hyc hyd hye ht
   have hyNorm : ‖y 0‖ ≤ ‖w‖ := by
