@@ -25,8 +25,10 @@ Now let `F` be a unit with the tame relation `F * u * F⁻¹ = u ^ q`. Then `F *
 and the part of finite order satisfies the tame relation also. The bijection with Weil–Deligne data
 that follows is in `TauCeti/RepresentationTheory/WeilDeligne/Tame.lean`.
 
-Over a field of characteristic zero, the part of finite order of an invertible matrix is its
-semisimple part. The construction here needs no field and no Jordan decomposition.
+Over a field of characteristic zero, the part of finite order of a quasi-unipotent invertible matrix
+is its semisimple part. The construction here needs no field and no Jordan decomposition. If `u` is
+not quasi-unipotent, then `N = 0` by definition and `Units.finitePart u = u`, which need not be
+semisimple.
 
 ## Main declarations
 
@@ -42,8 +44,7 @@ semisimple part. The construction here needs no field and no Jordan decompositio
 * `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finitePart_map`: the image of a
   quasi-unipotent unit under a ring homomorphism.
 * `Units.conj_monodromy_of_conj_eq_pow`: the scaling of the monodromy operator.
-* `Units.conj_finitePart_of_conj_eq_pow` and `Units.conj_mul_exp_of_conj_eq_pow`: the tame relation
-  for the part of finite order and for a product.
+* `Units.conj_finitePart_of_conj_eq_pow`: the tame relation for the part of finite order.
 
 ## References
 
@@ -127,7 +128,7 @@ private theorem inv_smul_log_pow_mul {u : Aˣ} {m k : ℕ} (hk : k ≠ 0)
     (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
     ((m * k : ℕ) : ℚ)⁻¹ • log ((u ^ (m * k) : Aˣ) : A) =
       (m : ℚ)⁻¹ • log ((u ^ m : Aˣ) : A) := by
-  rw [pow_mul, log_pow _ h, Nat.cast_mul, _root_.mul_inv, mul_smul, inv_natCast_smul_nsmul hk]
+  rw [pow_mul, log_pow _ h, Nat.mul_comm m k, inv_natCast_mul_smul_nsmul hk]
 
 /-- **The monodromy operator does not depend on the exponent.** -/
 theorem monodromy_eq {u : Aˣ} {m : ℕ} (hm : m ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
@@ -217,7 +218,7 @@ theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ 
   rw [← monodromy_conj, h, monodromy_pow]
 
 /-- **The part of finite order of a quasi-unipotent unit**: the product of `u` and the inverse of
-the exponential of its monodromy operator. -/
+the exponential of its monodromy operator. If `u` is not quasi-unipotent, this is `u`. -/
 noncomputable def finitePart (u : Aˣ) : Aˣ :=
   u * (nilpotentExpUnit (isNilpotent_monodromy u))⁻¹
 
@@ -333,9 +334,8 @@ theorem finitePart_inv (u : Aˣ) : finitePart u⁻¹ = (finitePart u)⁻¹ := by
   have hN := isNilpotent_monodromy u
   have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
   have h : nilpotentExpUnit (isNilpotent_monodromy u⁻¹) = (nilpotentExpUnit hN)⁻¹ := by
-    refine eq_inv_of_mul_eq_one_left (Units.ext ?_)
-    rw [Units.val_mul, coe_nilpotentExpUnit, coe_nilpotentExpUnit, monodromy_inv,
-      exp_neg_mul_exp_self hN, Units.val_one]
+    refine Units.ext ?_
+    rw [coe_nilpotentExpUnit, coe_inv_nilpotentExpUnit, monodromy_inv]
   rw [finitePart, finitePart, h, _root_.mul_inv_rev]
   exact hc.inv_left.inv_right.inv_right.eq
 
@@ -355,14 +355,5 @@ theorem finitePart_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQu
 theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
     F * finitePart u * F⁻¹ = finitePart u ^ q := by
   rw [← finitePart_conj, h, finitePart_pow]
-
-/-- If `v` satisfies the tame relation and `F * x * F⁻¹ = q • x`, where the nilpotent element `x`
-commutes with `v`, then `v * exp x` satisfies the tame relation. -/
-theorem conj_mul_exp_of_conj_eq_pow {v F : Aˣ} {x : A} (hx : IsNilpotent x)
-    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
-    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
-    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
-  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← conj_nilpotentExpUnit_eq_pow F hx hF, ← h]
-  group
 
 end Units

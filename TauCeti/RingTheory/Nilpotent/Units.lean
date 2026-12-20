@@ -26,10 +26,11 @@ public section
     simpa [mul_sub] using (hc.isNilpotent_mul_left hg).neg
   exact ⟨fun h ↦ inv_inv u ▸ inv u⁻¹ h, inv u⟩
 
-/-- A conjugate of a unit is unipotent if and only if the unit is unipotent. -/
+/-- The conjugate of a ring element by a unit is unipotent if and only if the element is
+unipotent. -/
 @[simp]
-theorem Units.isNilpotent_conj_sub_one_iff {R : Type*} [Ring R] (v w : Rˣ) :
-    IsNilpotent ((v : R) * w * (v⁻¹ : Rˣ) - 1) ↔ IsNilpotent ((w : R) - 1) := by
+theorem Units.isNilpotent_conj_sub_one_iff {R : Type*} [Ring R] (v : Rˣ) (w : R) :
+    IsNilpotent ((v : R) * w * (v⁻¹ : Rˣ) - 1) ↔ IsNilpotent (w - 1) := by
   let conj : R →+* R := MulSemiringAction.toRingHom (ConjAct Rˣ) R (ConjAct.toConjAct v)
   have conj_apply (a : R) : conj a = v * a * (v⁻¹ : Rˣ) := ConjAct.units_smul_def _ a
   have hinj : Function.Injective conj := MulAction.injective (ConjAct.toConjAct v)

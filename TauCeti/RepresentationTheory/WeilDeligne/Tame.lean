@@ -24,7 +24,7 @@ element, so that `σ⁻¹ * τ * σ = τ ^ q`, and `φ` is a Weil–Deligne para
 
 ## Main declarations
 
-* `Units.tamePairEquiv`: pairs with the tame relation and Weil–Deligne data.
+* `TauCeti.tamePairEquiv`: pairs with the tame relation and Weil–Deligne data.
 
 ## References
 
@@ -36,9 +36,9 @@ element, so that `σ⁻¹ * τ * σ = τ ^ q`, and `φ` is a Weil–Deligne para
 
 public section
 
-open TauCeti
+open Units
 
-namespace Units
+namespace TauCeti
 
 variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
 
@@ -81,4 +81,4 @@ theorem coe_tamePairEquiv_symm_apply
       (z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2) :=
   (rfl)
 
-end Units
+end TauCeti

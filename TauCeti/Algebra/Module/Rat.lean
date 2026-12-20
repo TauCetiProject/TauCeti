@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Rat
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Rational scalar actions
@@ -49,7 +50,8 @@ def moduleNNRat {A : Type*} [AddCommMonoid A] [Module ℚ A] : Module ℚ≥0 A 
 /-- In a `ℚ`-module, `(n : ℚ)⁻¹ •` undoes the multiple by a nonzero natural number `n`. -/
 theorem inv_natCast_smul_nsmul {A : Type*} [AddCommMonoid A] [Module ℚ A] {n : ℕ} (hn : n ≠ 0)
     (x : A) : (n : ℚ)⁻¹ • n • x = x := by
-  rw [← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.2 hn)]
+  simpa only [Algebra.algebraMap_self, RingHom.id_apply] using
+    algebraMap_inv_natCast_smul_nsmul (K := ℚ) (R := ℚ) (Nat.cast_ne_zero.2 hn) x
 
 /-- Over a semiring that is a `ℚ`-module, `(n : ℚ)⁻¹ •` undoes multiplication by a nonzero natural
 number `n`. -/
