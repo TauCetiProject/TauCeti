@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
-public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
-public import TauCeti.Analysis.Convex.EReal
+import Mathlib.Data.EReal.BigOperators
+import TauCeti.Analysis.Convex.EReal
 -- Proof-only: separation of a point from a closed convex upper set by positive weights.
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Topology.Instances.EReal
@@ -16,9 +17,10 @@ import TauCeti.Topology.Instances.EReal
 /-!
 # A minimax theorem for concave–convex functions with values in `(-∞, ∞]`
 
-Let `D` be a convex subset of a real vector space and `K` a nonempty compact convex subset of a
-real module `W` with a topology; no compatibility between the topology and the linear structure
-of `W` is needed. Let `f : V → W → EReal` be concave in its first variable on `D`,
+Let `D` be a convex subset of a real vector space and `K` a nonempty compact convex subset of an
+additive commutative monoid `W` with a real scalar action and a topology; no compatibility between
+the topology and the algebraic structure of `W` is needed. Let `f : V → W → EReal` be concave in
+its first variable on `D`,
 and convex and lower semicontinuous in its second variable on `K`, never taking the value `⊥`
 on `D × K`. Then the supremum over `D` and the minimum over `K` may be interchanged, and the
 minimum is attained:
@@ -60,25 +62,9 @@ open Set Finset
 
 namespace TauCeti
 
-variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommMonoid W] [Module ℝ W]
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommMonoid W] [SMul ℝ W]
 
 namespace Kneser
-
-/-- The real vectors lying above the values of finitely many convex functions at a common point
-of a convex set form a convex set. -/
-private theorem convex_setOf_exists_le {ι : Type*} {K : Set W} (hK : Convex ℝ K)
-    {g : ι → W → EReal}
-    (hg : ∀ i, ∀ y ∈ K, ∀ z ∈ K, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
-      g i (a • y + b • z) ≤ a * g i y + b * g i z) :
-    Convex ℝ {v : ι → ℝ | ∃ y ∈ K, ∀ i, g i y ≤ v i} := by
-  refine convex_iff_forall_pos.2 ?_
-  rintro v ⟨y, hy, hv⟩ v' ⟨z, hz, hv'⟩ a b ha hb hab
-  refine ⟨a • y + b • z, hK hy hz ha.le hb.le hab, fun i ↦ ?_⟩
-  calc g i (a • y + b • z) ≤ a * g i y + b * g i z := hg i y hy z hz a b ha hb hab
-    _ ≤ a * (v i : EReal) + b * (v' i : EReal) := by
-        gcongr
-        exacts [hv i, hv' i]
-    _ = ((a • v + b • v') i : ℝ) := by simp
 
 /-- A lower bound `c ≤ ∑ i, w i * a i` for finite values `a i` gives the lower bound
 `c / ∑ i, w i` for the normalized weighted sum in `EReal`, where some `a i` may be `⊤`. -/
@@ -109,23 +95,6 @@ private theorem coe_div_le_sum {ι : Type*} [Fintype ι] {w : ι → ℝ} (hw : 
     exact le_top
 
 variable [TopologicalSpace W]
-
-omit [AddCommMonoid W] [Module ℝ W] in
-/-- The real vectors lying above the values of finitely many lower semicontinuous functions at a
-common point of a compact set form a closed set. -/
-private theorem isClosed_setOf_exists_le {ι : Type*} {K : Set W} (hK : IsCompact K)
-    {g : ι → W → EReal} (hg : ∀ i, LowerSemicontinuousOn (g i) K) :
-    IsClosed {v : ι → ℝ | ∃ y ∈ K, ∀ i, g i y ≤ v i} := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have hS : IsClosed {q : (ι → ℝ) × K | ∀ i, g i q.2 ≤ q.1 i} := by
-    simp only [Set.ofPred_forall]
-    refine isClosed_iInter fun i ↦ ?_
-    exact (lowerSemicontinuous_restrict_iff.2 (hg i)).isClosed_epigraph.preimage
-      (continuous_snd.prodMk
-        (continuous_coe_real_ereal.comp ((continuous_apply i).comp continuous_fst)))
-  convert isClosedMap_fst_of_compactSpace _ hS using 1
-  ext v
-  simp
 
 variable {D : Set V} {K : Set W} {f : V → W → EReal}
 
@@ -160,8 +129,8 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
   have hmU : m ∈ lowerBounds U := by
     rintro v ⟨y, hyK, h⟩ i
     exact EReal.coe_le_coe_iff.1 ((hm i y hyK).trans (h i))
-  obtain ⟨w, hw, c, hcr, hcU⟩ := (convex_setOf_exists_le hkc fun i ↦ hy _ (hxD i))
-    |>.exists_pos_weights_of_isUpperSet (isClosed_setOf_exists_le hc fun i ↦ hl _ (hxD i)) hup
+  obtain ⟨w, hw, c, hcr, hcU⟩ := (hkc.setOf_exists_le fun i ↦ hy _ (hxD i))
+    |>.exists_pos_weights_of_isUpperSet (hc.isClosed_setOf_exists_le fun i ↦ hl _ (hxD i)) hup
       ⟨m, hmU⟩ hrU
   simp only [← Finset.sum_mul] at hcr
   set s := ∑ i, w i
@@ -173,7 +142,7 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
   -- At every point of `K`, concavity bounds the value at `x'` below by `c / s`.
   have hbound (y : W) (hyK : y ∈ K) : ((c / s : ℝ) : EReal) ≤ f x' y := by
     refine le_trans ?_ (sum_coe_mul_le_map_sum_smul hdc
-      (fun x₁ h₁ x₂ h₂ a b ↦ hx x₁ h₁ x₂ h₂ y hyK a b) Finset.univ (fun i _ ↦ hp₀ i) hp
+      (fun x₁ h₁ x₂ h₂ a b ↦ hx x₁ h₁ x₂ h₂ y hyK a b) Finset.univ (fun i _ ↦ (hp₀ i).le) hp
       fun i _ ↦ hxD i)
     exact coe_div_le_sum hw (fun i ↦ hb _ (hxD i) y hyK) fun v hv ↦
       hcU v ⟨y, hyK, fun i ↦ (hv i).le⟩
