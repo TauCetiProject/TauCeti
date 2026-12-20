@@ -33,6 +33,7 @@ namespace FreeGroup
 /-- **Induction on tuples of words by triple products.** A property of finite tuples of words holds
 for all tuples if it holds for the tuples whose entries are `1` or a generator, and if it passes
 from the concatenation of `a`, `b` and `c` to `a * b⁻¹ * c`. -/
+@[elab_as_elim]
 theorem tuple_induction {α : Type*} {P : ∀ {m : ℕ}, (Fin m → FreeGroup α) → Prop}
     (base : ∀ {m : ℕ} (g : Fin m → Option α), P fun i ↦ (g i).elim 1 of)
     (step : ∀ {m : ℕ} (a b c : Fin m → FreeGroup α),
