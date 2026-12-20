@@ -263,6 +263,8 @@ noncomputable def indTensorUnitHom : X ⊗ Rep.res φ Y ⟶ Rep.res φ (Rep.ind 
   (Rep.indResAdjunction.{u} k φ).unit.app X ▷ Rep.res φ Y
 
 /-- The value of `TauCeti.indTensorUnitHom` on a pure tensor. -/
+-- Simplify before `Rep.tensor_V` and `Rep.tensor_ρ` rewrite the type of the morphism.
+@[simp↓]
 theorem indTensorUnitHom_hom_apply_tmul (x : X) (y : Y) :
     (indTensorUnitHom φ X Y).hom (x ⊗ₜ[k] y) = IndV.mk φ X.ρ 1 x ⊗ₜ[k] y :=
   congrArg (· ⊗ₜ[k] y) (Rep.indResAdjunction_unit_app_hom_apply φ X x)
@@ -273,11 +275,14 @@ theorem unit_comp_resMap_indProjection_hom :
     (Rep.indResAdjunction.{u} k φ).unit.app (X ⊗ Rep.res φ Y) ≫
       (Rep.resFunctor φ).map (indProjection φ X Y).hom = indTensorUnitHom φ X Y := by
   refine Rep.hom_ext (Representation.IntertwiningMap.ext (TensorProduct.ext' fun x y ↦ ?_))
-  refine (congrArg (indProjection φ X Y).hom.hom
-    (Rep.indResAdjunction_unit_app_hom_apply φ (X ⊗ Rep.res φ Y) (x ⊗ₜ[k] y))).trans ?_
-  refine (indProjection_hom_hom_apply φ X Y 1 x y).trans ?_
-  rw [inv_one, map_one]
-  exact (indTensorUnitHom_hom_apply_tmul φ X Y x y).symm
+  calc (indProjection φ X Y).hom.hom
+        (((Rep.indResAdjunction.{u} k φ).unit.app (X ⊗ Rep.res φ Y)).hom (x ⊗ₜ[k] y))
+    _ = (indProjection φ X Y).hom.hom (IndV.mk φ (X ⊗ Rep.res φ Y).ρ 1 (x ⊗ₜ[k] y)) :=
+      congrArg _ (Rep.indResAdjunction_unit_app_hom_apply φ (X ⊗ Rep.res φ Y) (x ⊗ₜ[k] y))
+    _ = IndV.mk φ X.ρ 1 x ⊗ₜ[k] Y.ρ 1⁻¹ y := indProjection_hom_hom_apply φ X Y 1 x y
+    _ = (indTensorUnitHom φ X Y).hom (x ⊗ₜ[k] y) := by
+      rw [inv_one, map_one]
+      exact (indTensorUnitHom_hom_apply_tmul φ X Y x y).symm
 
 /-- `TauCeti.indTensorUnitHom` is natural in both representations. -/
 @[reassoc]

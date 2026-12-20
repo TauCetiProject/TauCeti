@@ -78,9 +78,14 @@ theorem map_ihom_map_comp_map_indHomEval {M' : Rep.{u} k G} (g : M ⟶ M') (n : 
       map S.subtype (S.subtype.indHomEval X M) n ≫
         map (MonoidHom.id S) ((Rep.ihom X).map ((resFunctor S.subtype).map g)) n := by
   rw [← map_comp, ← map_comp]
-  exact map_congr rfl (LinearMap.ext fun (F : Representation.IndV S.subtype X.ρ →ₗ[k] M) ↦
-    LinearMap.ext fun (x : X) ↦
-      (S.subtype.indHomEval_hom_apply X M' (g.hom.toLinearMap ∘ₗ F) x).trans
-        (congrArg g.hom (S.subtype.indHomEval_hom_apply X M F x)).symm) n
+  refine map_congr rfl ?_ n
+  refine LinearMap.ext fun (F : Representation.IndV S.subtype X.ρ →ₗ[k] M) ↦
+    LinearMap.ext fun (x : X) ↦ ?_
+  -- By definition, `(Rep.ihom A).map g` sends a linear map `F` to `g ∘ F`.
+  change DFunLike.coe (F := X →ₗ[k] M')
+      ((S.subtype.indHomEval X M').hom (g.hom.toLinearMap ∘ₗ F)) x =
+    g.hom (DFunLike.coe (F := X →ₗ[k] M) ((S.subtype.indHomEval X M).hom F) x)
+  rw [MonoidHom.indHomEval_hom_apply, MonoidHom.indHomEval_hom_apply, LinearMap.comp_apply]
+  simp
 
 end TauCeti.groupCohomology

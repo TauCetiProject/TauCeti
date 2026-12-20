@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Induced
+import TauCeti.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
@@ -152,10 +153,15 @@ noncomputable def indHomEval (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k 
   (Rep.resCoindHomEquiv.{max u w, u, v, v'} φ _ _).symm (indHomCoindIso φ X Y).hom
 
 /-- The value of `MonoidHom.indHomEval`. -/
+@[simp]
 theorem indHomEval_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H)
     (F : IndV φ X.ρ →ₗ[k] Y) (x : X) :
     DFunLike.coe (F := X →ₗ[k] Y) ((indHomEval φ X Y).hom F) x = F (IndV.mk φ X.ρ 1 x) :=
-  (indHomCoindLEquiv_apply_coe φ X.ρ Y.ρ F 1 x).trans (by rw [map_one]; rfl)
+  calc DFunLike.coe (F := X →ₗ[k] Y) ((indHomEval φ X Y).hom F) x
+    _ = (indHomCoindLEquiv φ X.ρ Y.ρ F).val 1 x :=
+      congrArg (fun ℓ : X →ₗ[k] Y ↦ ℓ x)
+        (Rep.resCoindHomEquiv_symm_hom_apply.{u, v, v', max u w} φ _ _ (indHomCoindIso φ X Y).hom F)
+    _ = F (IndV.mk φ X.ρ 1 x) := by simp
 
 /-- The adjunct of `MonoidHom.indHomEval` for restriction and coinduction is
 `MonoidHom.indHomCoindIso`. -/
