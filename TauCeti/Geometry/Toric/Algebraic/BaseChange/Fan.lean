@@ -49,8 +49,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
 * `TauCeti.Toric.Fan.idealSheaf_ext_of_comap_affineChartι`: ideal sheaves agree if their
   restrictions to the charts agree.
-* `TauCeti.Toric.Fan.exists_affineChartOpenCover_pullback₂_iso_comap`: the pulled-back chart
-  cover of a closed subscheme is given by the comapped ideal sheaves on the charts.
+* `TauCeti.Toric.Fan.affineChartOpenCover_pullback₂_f_comp_subschemeι`: the pulled-back chart
+  inclusion factors through the subscheme of the comapped ideal on the chart.
 * `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
@@ -304,17 +304,14 @@ theorem idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).Idea
   rw [Φ.affineChartOpenCover_f R σ]
   exact h σ
 
-/-- Pulling back a fan chart to a closed subscheme gives the subscheme of the comapped ideal. -/
-theorem exists_affineChartOpenCover_pullback₂_iso_comap
+/-- The pullback chart inclusion factors through the canonical comparison with the subscheme
+of the comapped ideal. -/
+theorem affineChartOpenCover_pullback₂_f_comp_subschemeι
     (D : (Φ.finiteFanScheme R).IdealSheafData) (σ : Φ.cones) :
     let 𝒰 := (Φ.affineChartOpenCover R).pullback₂ D.subschemeι
-    ∃ e : 𝒰.X σ ≅ (D.comap (Φ.affineChartι R σ)).subscheme,
-      𝒰.f σ ≫ D.subschemeι = e.hom ≫ (D.comap (Φ.affineChartι R σ)).subschemeι ≫
-        Φ.affineChartι R σ := by
-  dsimp only
-  rw [← Φ.affineChartOpenCover_f R σ]
-  let f := (Φ.affineChartOpenCover R).f σ
-  refine ⟨(D.comapIso f).symm, ?_⟩
+    𝒰.f σ ≫ D.subschemeι = (D.comapIso (Φ.affineChartι R σ)).inv ≫
+      (D.comap (Φ.affineChartι R σ)).subschemeι ≫ Φ.affineChartι R σ := by
+  let f := Φ.affineChartι R σ
   exact (pullback.condition (f := f) (g := D.subschemeι)).symm.trans
     ((congrArg (· ≫ f) (D.comapIso_inv_subschemeι f).symm).trans (Category.assoc _ _ _))
 

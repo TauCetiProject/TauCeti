@@ -453,14 +453,15 @@ private lemma regularChartToAffineSpace_appTop_coord_apply {σ : PointedCone ℝ
         (ΓSpecIso (.of (affineChartRing R hi σ))).inv
           (regularChartCoord R hi hσ hb e (MvPolynomial.X j)) := by
   let f := CommRingCat.ofHom (regularChartCoord R hi hσ hb e).toRingHom
-  let g := (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left
-  let x := AffineSpace.coord (Spec (.of R)) (ULift.up j)
+  let g : Spec (.of (MvPolynomial (Fin (r + l)) R)) ⟶
+      𝔸(ULift.{u} (Fin (r + l)); Spec (.of R)) :=
+    (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left
   have hcoord := AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord
     R (Fin (r + l)) j
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.comp_appTop (Spec.map f) g) x).trans
-    ((CommRingCat.comp_apply g.appTop (Spec.map f).appTop x).trans
-      ((congrArg (Spec.map f).appTop hcoord).trans
-        (Spec.map_appTop_ΓSpecIso_inv f (MvPolynomial.X j))))
+  change (Spec.map f ≫ g).appTop _ = _
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, show g.appTop _ = _ from hcoord,
+    Spec.map_appTop_ΓSpecIso_inv]
+  rfl
 
 @[reassoc (attr := simp)]
 lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}

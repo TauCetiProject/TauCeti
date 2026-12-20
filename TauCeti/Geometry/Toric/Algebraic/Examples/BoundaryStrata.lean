@@ -121,15 +121,13 @@ theorem nonempty_branchTuple_two_projectiveSpace [Nontrivial R] (b : Module.Basi
       (((hray_eq j₁).symm.trans ((congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) h).trans
         (hray_eq j₂))).le) (Set.mem_singleton _)⟩
   refine ⟨c, ?_⟩
+  have hc (j : Fin 2) : c j = hray j := rfl
   have hsup : (⨆ j : Fin 2, (c j).toCone.val) = projectiveSpaceCone b i {none}ᶜ := by
     rw [projectiveSpaceCone_compl_none, PointedCone.hull, Submodule.span_range_eq_iSup]
     apply iSup_congr
     intro j
-    dsimp only [c]
-    -- The coercion from the bundled embedding to its underlying function is not reducible
-    -- at the transparency used by rw.
-    erw [hray_eq, projectiveSpaceCone_def, Set.image_singleton, projectiveSpaceGenerator_some]
-    rw [Set.image_singleton]
+    rw [hc, hray_eq, projectiveSpaceCone_def, Set.image_singleton,
+      projectiveSpaceGenerator_some, Set.image_singleton]
   exact hsup ▸ (Fan.mem_projectiveSpace_cones b hi).mpr
     ⟨{none}ᶜ, fun h ↦ by simpa using Set.eq_univ_iff_forall.mp h none, rfl⟩
 
