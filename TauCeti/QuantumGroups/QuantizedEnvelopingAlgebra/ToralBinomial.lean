@@ -43,6 +43,13 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   `∏_{s=1}^m (u^(c-s+1) - u^(-c+s-1))/(u^s - u^(-s))`.
 * `toralBinomial_smul_of_k_smul`: on a vector on which `K_y` acts by a unit `a`, the binomial acts
   by the value of `toralBinomialPolynomial u c m` at `a`.
+* `toralBinomial_mul_of_k_mul`: if `K_y x = u^N x K_y`, then
+  `[K_y; c choose m]_u x = x [K_y; c + N choose m]_u`, with the shifts past `Fⱼ^(n)` and `Eⱼ^(n)`
+  (`toralBinomial_mul_quantumDividedPower_f`, `quantumDividedPower_e_mul_toralBinomial` and their
+  simple-coroot versions).
+* `quantumInteger_smul_toralBinomial_succ`: `[b+1] [K_y; c choose s+1] =
+  [b-s] [K_y; c-1 choose s+1] + [K_y; c-1 choose s] [K_y; c+b-s choose 1]`, when
+  `u^(s+1) ≠ u^(-(s+1))`.
 * `toralBinomial_smul_of_k_smul_zpow`: for `a = v^N`, `[K_y; c choose m]` acts by the signed
   Gaussian `[N + c choose m]_v`.
 
@@ -235,6 +242,105 @@ theorem toralBinomial_smul_of_k_smul_zpow {M : Type*} [AddCommMonoid M] [Module 
     rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, hw]
   rw [toralBinomial_smul_of_k_smul D _ hw',
     laurentEval_zpow_toralBinomialPolynomial_laurentParameter N c hm]
+
+/-! ### Moving toral binomials past eigenvectors of `K_y` -/
+
+section Shift
+
+variable {D q} {i : ι}
+
+/-- If `K_y x = u^N x K_y`, then `[K_y; c choose m]_u x = x [K_y; c + N choose m]_u`. -/
+theorem toralBinomial_mul_of_k_mul {u : K} {y : Y} {N : ℤ}
+    {x : QuantizedEnvelopingAlgebra D q} (h : k D q y * x = u ^ N • (x * k D q y)) (c : ℤ)
+    (m : ℕ) : toralBinomial D q u y c m * x = x * toralBinomial D q u y (c + N) m := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · cases m with
+    | zero => simp
+    | succ m =>
+      have h0 : (0 : K) ^ (((0 : ℕ) : ℤ) + 1) - 0 ^ (-(((0 : ℕ) : ℤ) + 1)) = 0 := by simp
+      rw [toralBinomial_eq_zero_of_lt D q m.succ_pos h0,
+        toralBinomial_eq_zero_of_lt D q m.succ_pos h0, zero_mul, mul_zero]
+  have h' : k D q (-y) * x = u ^ (-N) • (x * k D q (-y)) := by
+    have := congrArg (fun z => k D q (-y) * z * k D q (-y)) h
+    simp only [mul_smul_comm, smul_mul_assoc, ← mul_assoc, k_neg_mul_k, one_mul] at this
+    rw [mul_assoc, k_mul_k_neg, mul_one] at this
+    rw [this, smul_smul, zpow_neg, inv_mul_cancel₀ (zpow_ne_zero _ hu), one_smul]
+  have hf (c : ℤ) (m : ℕ) : (u ^ (c - m) • k D q y - u ^ ((m : ℤ) - c) • k D q (-y)) * x =
+      x * (u ^ (c + N - m) • k D q y - u ^ ((m : ℤ) - (c + N)) • k D q (-y)) := by
+    rw [sub_mul, smul_mul_assoc, smul_mul_assoc, h, h', smul_smul, smul_smul, mul_sub,
+      mul_smul_comm, mul_smul_comm, ← zpow_add₀ hu, ← zpow_add₀ hu]
+    congr 3 <;> ring
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [toralBinomial_succ, toralBinomial_succ, mul_assoc, smul_mul_assoc, hf, ← mul_smul_comm,
+      ← mul_assoc, ih, mul_assoc]
+
+/-- `[K_y; c choose m] Fⱼ^(n) = Fⱼ^(n) [K_y; c - n⟨αⱼ, y⟩ choose m]`, in the parameter `q`. -/
+theorem toralBinomial_mul_quantumDividedPower_f (q' : K) (y : Y) (c : ℤ) (m : ℕ)
+    (j : ι) (n : ℕ) :
+    toralBinomial D q q y c m * quantumDividedPower q' (f D q j) n =
+      quantumDividedPower q' (f D q j) n *
+        toralBinomial D q q y (c - n * D.pairing (D.root j) y) m := by
+  rw [sub_eq_add_neg]
+  refine toralBinomial_mul_of_k_mul ?_ c m
+  rw [k_mul_quantumDividedPower_f, ← zpow_natCast, ← zpow_mul, neg_mul, mul_comm]
+
+/-- `Eⱼ^(n) [K_y; c choose m] = [K_y; c - n⟨αⱼ, y⟩ choose m] Eⱼ^(n)`, in the parameter `q`. -/
+theorem quantumDividedPower_e_mul_toralBinomial (q' : K) (y : Y) (c : ℤ) (m : ℕ)
+    (j : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q j) n * toralBinomial D q q y c m =
+      toralBinomial D q q y (c - n * D.pairing (D.root j) y) m *
+        quantumDividedPower q' (e D q j) n := by
+  have hk : k D q y * quantumDividedPower q' (e D q j) n =
+      q ^ ((n : ℤ) * D.pairing (D.root j) y) • (quantumDividedPower q' (e D q j) n * k D q y) := by
+    rw [k_mul_quantumDividedPower_e, ← zpow_natCast, ← zpow_mul, mul_comm]
+  have h := toralBinomial_mul_of_k_mul hk (c - n * D.pairing (D.root j) y) m
+  rwa [sub_add_cancel, eq_comm] at h
+
+/-- `[Kᵢ; c choose m] Fⱼ^(n) = Fⱼ^(n) [Kᵢ; c - n aᵢⱼ choose m]`, in the parameter
+`qᵢ = q^(dᵢ)`. -/
+theorem toralBinomial_simpleTorus_mul_quantumDividedPower_f (q' : K) (c : ℤ) (m : ℕ) (j : ι)
+    (n : ℕ) :
+    toralBinomial D q (q ^ D.symmetrizer i) (D.simpleTorus i) c m *
+        quantumDividedPower q' (f D q j) n =
+      quantumDividedPower q' (f D q j) n *
+        toralBinomial D q (q ^ D.symmetrizer i) (D.simpleTorus i) (c - n * D.cartan i j) m := by
+  rw [sub_eq_add_neg]
+  refine toralBinomial_mul_of_k_mul ?_ c m
+  rw [k_mul_quantumDividedPower_f, zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg,
+    ← zpow_natCast, ← zpow_mul, neg_mul, mul_comm]
+
+/-- `Eⱼ^(n) [Kᵢ; c choose m] = [Kᵢ; c - n aᵢⱼ choose m] Eⱼ^(n)`, in the parameter
+`qᵢ = q^(dᵢ)`. -/
+theorem quantumDividedPower_e_mul_toralBinomial_simpleTorus (q' : K) (c : ℤ) (m : ℕ) (j : ι)
+    (n : ℕ) :
+    quantumDividedPower q' (e D q j) n *
+        toralBinomial D q (q ^ D.symmetrizer i) (D.simpleTorus i) c m =
+      toralBinomial D q (q ^ D.symmetrizer i) (D.simpleTorus i) (c - n * D.cartan i j) m *
+        quantumDividedPower q' (e D q j) n := by
+  have hk : k D q (D.simpleTorus i) * quantumDividedPower q' (e D q j) n =
+      (q ^ D.symmetrizer i) ^ ((n : ℤ) * D.cartan i j) •
+        (quantumDividedPower q' (e D q j) n * k D q (D.simpleTorus i)) := by
+    rw [k_mul_quantumDividedPower_e, zpow_pairing_simpleTorus, ← zpow_natCast, ← zpow_mul,
+      mul_comm]
+  have h := toralBinomial_mul_of_k_mul hk (c - n * D.cartan i j) m
+  rwa [sub_add_cancel, eq_comm] at h
+
+/-- The toral binomial identity of `C_quantumInteger_mul_toralBinomialPolynomial_succ` in `U`:
+`[b+1] [K_y; c choose s+1] = [b-s] [K_y; c-1 choose s+1] +
+[K_y; c-1 choose s] [K_y; c+b-s choose 1]` for integers `b`, `c`, when `u^(s+1) ≠ u^(-(s+1))`. -/
+theorem quantumInteger_smul_toralBinomial_succ {u : K} {s : ℕ}
+    (hs : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (y : Y) (b c : ℤ) :
+    quantumInteger u (b + 1) • toralBinomial D q u y c (s + 1) =
+      quantumInteger u (b - s) • toralBinomial D q u y (c - 1) (s + 1) +
+        toralBinomial D q u y (c - 1) s * toralBinomial D q u y (c + b - s) 1 := by
+  have h := congrArg (laurentEval (kUnitsHom D q (.ofAdd y)))
+    (C_quantumInteger_mul_toralBinomialPolynomial_succ hs b c)
+  simpa only [map_add, map_mul, AlgHom.apply_laurentPolynomial_C, ← Algebra.smul_def,
+    ← toralBinomial_def] using h
+
+end Shift
 
 end QuantizedEnvelopingAlgebra
 

@@ -32,6 +32,10 @@ identities among these polynomials, evaluated at units of `K`-algebras.
 * `toralBinomialPolynomial_add_one`: the shift `[T; c+1 choose t+1] = u^(t+1) [T; c choose t+1] +
   u^(t-c) T⁻¹ [T; c choose t]`.
 * `invert_toralBinomialPolynomial`: `[T⁻¹; c choose m] = (-1)^m [T; m-1-c choose m]`.
+* `toralBinomialPolynomial_succ'`: peeling the first factor off `[T; c choose s+1]`, and
+  `C_quantumInteger_mul_toralBinomialPolynomial_succ`: the identity
+  `[b+1] [T; c choose s+1] = [b-s] [T; c-1 choose s+1] + [T; c-1 choose s] [T; c+b-s choose 1]`
+  for integers `b`, `c`, when `u^(s+1) ≠ u^(-(s+1))`.
 * `toralBinomialPolynomial_mul_toralBinomialPolynomial_sub`:
   `[T; c choose m] [T; c-m choose n] = [m+n choose m]_u [T; c choose m+n]`, and
   `T_neg_one_mul_toralBinomialPolynomial`, `T_one_mul_T_one_mul_toralBinomialPolynomial`: the
@@ -358,6 +362,66 @@ theorem laurentEval_mul_toralBinomialPolynomial {u : K} {m : ℕ}
       ring_nf
     rw [laurentEval_toralBinomialPolynomial_succ, ih fun s hs => hm s (by omega), mul_smul_comm,
       hstep, hA, hB, ← sum_add_distrib, hAB, inv_smul_smul₀ hd]
+
+/-- Peeling the first factor off `[K; c choose s+1]`:
+`[K; c choose s+1] = [K; c-1 choose s] (u^c T - u^(-c) T⁻¹) / (u^(s+1) - u^(-(s+1)))`. -/
+theorem toralBinomialPolynomial_succ' (u : K) (c : ℤ) (s : ℕ) :
+    toralBinomialPolynomial u c (s + 1) = toralBinomialPolynomial u (c - 1) s *
+      (C (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ *
+        (C (u ^ c) * T 1 - C (u ^ (-c)) * T (-1))) := by
+  induction s generalizing c with
+  | zero => simp [toralBinomialPolynomial_succ]
+  | succ s ih =>
+    rw [toralBinomialPolynomial_succ, ih, toralBinomialPolynomial_succ (m := s)]
+    have h1 : c - 1 - (s : ℤ) = c - ((s + 1 : ℕ) : ℤ) := by push_cast; ring
+    have h2 : (s : ℤ) - (c - 1) = ((s + 1 : ℕ) : ℤ) - c := by push_cast; ring
+    rw [h1, h2]
+    push_cast
+    ring
+
+/-- The toral binomial identity behind Lusztig's commutation formula:
+`[b+1] [K; c choose s+1] = [b-s] [K; c-1 choose s+1] + [K; c-1 choose s] [K; c+b-s choose 1]`
+for all integers `b` and `c`, provided `u^(s+1) ≠ u^(-(s+1))`. -/
+theorem C_quantumInteger_mul_toralBinomialPolynomial_succ {u : K} {s : ℕ}
+    (hs : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (b c : ℤ) :
+    C (quantumInteger u (b + 1)) * toralBinomialPolynomial u c (s + 1) =
+      C (quantumInteger u (b - s)) * toralBinomialPolynomial u (c - 1) (s + 1) +
+        toralBinomialPolynomial u (c - 1) s * toralBinomialPolynomial u (c + b - s) 1 := by
+  have hu : u ≠ 0 := ne_zero_of_zpow_sub_zpow_neg_ne_zero hs
+  -- `u^(s+1) - u^(-(s+1)) = (u - u⁻¹) [s+1]`
+  have hd : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) =
+      (u - u⁻¹) * quantumInteger u ((s : ℤ) + 1) := by
+    rw [← Nat.cast_succ, sub_inv_mul_quantumInteger_natCast, zpow_neg, zpow_natCast, inv_pow]
+  -- The two scalar identities, for the coefficients of `T` and `T⁻¹`.
+  have e1 : quantumInteger u (b + 1) * u ^ c =
+      quantumInteger u (b - s) * u ^ (c - 1 - s) +
+        quantumInteger u ((s : ℤ) + 1) * u ^ (c + b - s) := by
+    rw [show b + 1 = (b - s) + ((s : ℤ) + 1) by ring, quantumInteger_add,
+      show c - 1 - (s : ℤ) = -((s : ℤ) + 1) + c by ring,
+      show c + b - (s : ℤ) = (b - s) + c by ring, zpow_add₀ hu (-((s : ℤ) + 1)) c,
+      zpow_add₀ hu (b - s) c]
+    ring
+  have e2 : quantumInteger u (b + 1) * u ^ (-c) =
+      quantumInteger u (b - s) * u ^ ((s : ℤ) - (c - 1)) +
+        quantumInteger u ((s : ℤ) + 1) * u ^ (-(c + b - s)) := by
+    rw [show b + 1 = ((s : ℤ) + 1) + (b - s) by ring, quantumInteger_add,
+      show (s : ℤ) - (c - 1) = ((s : ℤ) + 1) + -c by ring,
+      show -(c + b - (s : ℤ)) = -(b - s) + -c by ring, zpow_add₀ hu ((s : ℤ) + 1) (-c),
+      zpow_add₀ hu (-(b - s)) (-c)]
+    ring
+  have hinv : (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ * quantumInteger u ((s : ℤ) + 1) =
+      (u - u⁻¹)⁻¹ := by
+    rw [hd, mul_inv, mul_assoc, inv_mul_cancel₀ (right_ne_zero_of_mul (hd ▸ hs)), mul_one]
+  rw [toralBinomialPolynomial_succ', toralBinomialPolynomial_succ (m := s),
+    show (1 : ℕ) = 0 + 1 from rfl, toralBinomialPolynomial_succ, toralBinomialPolynomial_zero]
+  simp only [Nat.cast_zero, zero_add, sub_zero, zero_sub, one_mul, zpow_one, zpow_neg_one]
+  set d := (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹
+  have e1' := congrArg (fun x => C (d * x)) e1
+  have e2' := congrArg (fun x => C (d * x)) e2
+  simp only [mul_add, ← mul_assoc, hinv] at e1' e2'
+  simp only [map_add, map_mul] at e1' e2'
+  linear_combination (toralBinomialPolynomial u (c - 1) s * T 1) * e1' -
+    (toralBinomialPolynomial u (c - 1) s * T (-1)) * e2'
 
 end Polynomial
 
