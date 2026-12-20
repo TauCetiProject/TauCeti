@@ -299,17 +299,15 @@ theorem negPairingOnOrthogonal_surjective (hE : (E).IsUnimodular) :
   has cardinality `s`. -/
 theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenerate] :
     Nat.card (C.isotropicQuotientSaturation.map C.weightedPairing) = C.saturationIndex := by
-  let f := C.weightedPairing.submoduleMap C.isotropicQuotientSaturation
-  have hker : LinearMap.ker f =
-      C.isotropicQuotientCycle.submoduleOf C.isotropicQuotientSaturation := by
-    dsimp only [f]
-    rw [LinearMap.ker_submoduleMap, Submodule.submoduleOf, Submodule.submoduleOf,
-      ← C.isotropicQuotientSaturation_inf_ker_weightedPairing, Submodule.comap_inf,
-      Submodule.comap_subtype_self, top_inf_eq]
-  rw [← C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation, ← hker]
-  exact (Nat.card_congr
-    (f.quotKerEquivOfSurjective
-      (C.weightedPairing.submoduleMap_surjective C.isotropicQuotientSaturation)).toEquiv).symm
+  change Nat.card (C.isotropicQuotientSaturation.toAddSubgroup.map
+    C.weightedPairing.toAddMonoidHom) = _
+  rw [← AddSubgroup.relIndex_ker, ← AddSubgroup.inf_relIndex_left, ← LinearMap.ker_toAddSubgroup]
+  change (C.isotropicQuotientSaturation ⊓ LinearMap.ker C.weightedPairing).toAddSubgroup.relIndex
+    C.isotropicQuotientSaturation.toAddSubgroup = C.saturationIndex
+  rw [C.isotropicQuotientSaturation_inf_ker_weightedPairing]
+  exact (Submodule.natCard_quotient_submoduleOf C.isotropicQuotientCycle
+    C.isotropicQuotientSaturation).symm.trans
+      C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation
 
 /-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
   is `(n / s)ℤ / nℤ`. -/
@@ -351,14 +349,9 @@ theorem natCard_range_weightedPairing [L.IsNondegenerate]
     hE
   rw [C.weightedPairing_eq_comp_dualMap, hcard,
     C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation]
-  obtain ⟨k, hk⟩ := C.saturationIndex_sq_dvd
-  have hdisc : ((E).restrict C.isotropicQuotientSaturation).discriminant = k :=
-    Nat.eq_of_mul_eq_mul_right (pow_pos C.saturationIndex_pos 2)
-      (C.discriminant_restrict_isotropicQuotientSaturation_mul_saturationIndex_sq.trans
-        (hk.trans (mul_comm _ _)))
-  rw [hdisc]
-  refine Eq.trans ?_ (congrArg (· / C.saturationIndex) hk.symm)
-  rw [sq, mul_assoc, Nat.mul_div_cancel_left _ C.saturationIndex_pos, mul_comm]
+  apply Nat.eq_div_of_mul_eq_left C.saturationIndex_pos.ne'
+  simpa only [sq, mul_assoc] using
+    C.discriminant_restrict_isotropicQuotientSaturation_mul_saturationIndex_sq
 
 /-- For nondegenerate `L` and surjective restriction to the dual of the saturation,
 the image is `sℤ / nℤ`. -/

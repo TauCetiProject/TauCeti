@@ -87,6 +87,20 @@ section Restriction
 variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   (B : LinearMap.BilinForm R A) {M S : Submodule R A}
 
+/-- If restriction of duals from `S` to `M` is injective, the preimage of the pairing image
+of `M` is the image of `M` under the pairing on `S`. -/
+theorem comap_range_restrict_dualMap_inclusion
+    (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap) :
+    (B.restrict M).range.comap (Submodule.inclusion hMS).dualMap =
+      (M.submoduleOf S).map (B.restrict S) := by
+  have hcomp : (Submodule.inclusion hMS).dualMap.comp
+      (LinearMap.comp (B.restrict S) (Submodule.inclusion hMS)) = B.restrict M :=
+    LinearMap.ext fun u ↦ by
+      simpa only [LinearMap.comp_apply] using B.dualMap_inclusion_restrict hMS u
+  rw [← hcomp, LinearMap.range_comp, LinearMap.range_comp, Submodule.range_inclusion,
+    Submodule.comap_map_eq_of_injective hinj]
+  rfl
+
 /-- The pairing identifies a submodule index with the corresponding dual image index. -/
 theorem natCard_range_restrict_quotient_comap
     (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap)
@@ -100,13 +114,9 @@ theorem natCard_range_restrict_quotient_comap
       ((LinearMap.range (B.restrict M)).comap
         (Submodule.inclusion hMS).dualMap).submoduleOf
         (LinearMap.range (B.restrict S)) := by
-    ext ⟨f, hf⟩; simp only [Submodule.mem_map, Submodule.mem_submoduleOf, Submodule.mem_comap]
-    refine ⟨fun ⟨x, hxM, hxf⟩ ↦ ⟨⟨x.val, hxM⟩, by
-      rw [← B.dualMap_inclusion_restrict hMS]
-      exact congrArg (Submodule.inclusion hMS).dualMap (congrArg Subtype.val hxf)⟩, ?_⟩
-    rintro ⟨⟨u, huM⟩, hu⟩
-    refine ⟨⟨u, hMS huM⟩, huM, Subtype.ext (hinj ?_)⟩
-    exact (B.dualMap_inclusion_restrict hMS ⟨u, huM⟩).trans hu
+    change (M.submoduleOf S).map ((B.restrict S).codRestrict _ (LinearMap.mem_range_self _)) = _
+    rw [LinearMap.map_codRestrict, ← B.comap_range_restrict_dualMap_inclusion hMS hinj]
+    rfl
   exact (Nat.card_congr
     (Submodule.Quotient.equiv (M.submoduleOf S) _ eg hmap).toEquiv).symm
 

@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isometry
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
@@ -103,24 +104,32 @@ variable (L : IntegralLattice V) {δ : L}
 local notation "P" => L.integralForm.orthogonal (ℤ ∙ δ)
 local notation "E" => L.isotropicQuotient δ
 
+private noncomputable def restrictIsotropicQuotientMapSurjective
+    {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
+    {f : S →ₗ[ℤ] T // Function.Surjective f} :=
+  T.rangeEqEquivSurjective ⟨(L.isotropicQuotientMap δ).comp (Submodule.inclusion hSP), by
+    rw [LinearMap.range_comp, Submodule.range_inclusion, hT]⟩
+
 /-- Restrict the projection along a vector to a submodule of its orthogonal and its image. -/
 noncomputable def restrictIsotropicQuotientMap {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
     S →ₗ[ℤ] T :=
-  LinearMap.codRestrict T
-    ((L.isotropicQuotientMap δ).comp (Submodule.inclusion hSP)) fun x ↦ by
-      rw [hT]; exact ⟨Submodule.inclusion hSP x, x.property, rfl⟩
+  (L.restrictIsotropicQuotientMapSurjective hSP hT).val
 
 @[simp] theorem restrictIsotropicQuotientMap_apply {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
     (x : S) : (L.restrictIsotropicQuotientMap hSP hT x : E) =
-      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := (rfl)
+      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := by
+  unfold restrictIsotropicQuotientMap restrictIsotropicQuotientMapSurjective
+  rw [Submodule.rangeEqEquivSurjective_apply_val]
+  rfl
 
 /-- The restricted projection is onto the projected sublattice. -/
 theorem restrictIsotropicQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
-    Function.Surjective (L.restrictIsotropicQuotientMap hSP hT) := fun ⟨_, hw⟩ ↦ by
-  rw [hT] at hw; obtain ⟨⟨x, _⟩, hxS, rfl⟩ := hw; exact ⟨⟨x, hxS⟩, Subtype.ext rfl⟩
+    Function.Surjective (L.restrictIsotropicQuotientMap hSP hT) :=
+  (L.restrictIsotropicQuotientMapSurjective hSP hT).property
 
 /-- If the radical of `S` is its intersection with the isotropic line, projection to the
 isotropic quotient has the same kernel as passage to the radical quotient. -/
@@ -134,7 +143,8 @@ theorem ker_restrictIsotropicQuotientMap
   ext x
   rw [LinearMap.mem_ker, LinearMap.mem_ker]
   have h : L.restrictIsotropicQuotientMap hSP hT x = 0 ↔
-      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) = 0 := Subtype.ext_iff
+      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) = 0 := by
+    rw [Subtype.ext_iff, L.restrictIsotropicQuotientMap_apply, Submodule.coe_zero]
   rw [h, isotropicQuotientMap, L.restrictRadicalQuotientMap_eq_zero_iff_forall]
   constructor
   · intro hx

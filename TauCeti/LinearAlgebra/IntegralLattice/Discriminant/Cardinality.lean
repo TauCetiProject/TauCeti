@@ -293,10 +293,9 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
       obtain ⟨k, hk, hks⟩ := hsat s hs
       exact ⟨k, mul_right_injective₀ hk, hks⟩)
   have hQ0_le : Q0 ≤ Qsat := by
-    intro f hf
-    obtain ⟨⟨u, huM⟩, hu⟩ := hf
-    exact ⟨⟨u, hMS huM⟩,
-      hinj ((E'.integralForm.dualMap_inclusion_restrict hMS ⟨u, huM⟩).trans hu)⟩
+    dsimp only [Q0]
+    rw [E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj]
+    exact LinearMap.map_le_range
   have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) =
       LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
         (E'.integralForm.compl₂ S.subtype))) := by
