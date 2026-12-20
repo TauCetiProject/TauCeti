@@ -85,6 +85,26 @@ theorem isCompletedPrimitive_iff_forall_exists_ι_of_nonneg [Algebra ℚ R] {x :
     ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R Fd _).mp hx k u hu)
   exact ⟨y, (Ideal.Quotient.eq.mpr hy).trans hu⟩
 
+/-- A completed group-like element for a strictly positive grading is one modulo the
+first completion ideal. -/
+theorem sub_one_mem_completionIdeal_one_of_isCompletedGroupLike
+    (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) {u : (Fd).completion}
+    (hu : (Fd).IsCompletedGroupLike R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg)
+      (counit_eq_zero_of_mem_degreeFiltration_one ℒ d hneg) u) :
+    u - 1 ∈ (Fd).completionIdeal 1 :=
+  hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d hpos
+
+/-- The underlying element of a completed group-like unit belongs to the domain of the
+completed logarithm. -/
+theorem sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
+    (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥)
+    (u : AlgFiltration.completedGroupLikeSubgroup R (Fd)
+      (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg)
+      (counit_eq_zero_of_mem_degreeFiltration_one ℒ d hneg)) :
+    (u.val : (Fd).completion) - 1 ∈ (Fd).completionIdeal 1 :=
+  sub_one_mem_completionIdeal_one_of_isCompletedGroupLike ℒ d hneg hpos
+    ((AlgFiltration.mem_completedGroupLikeSubgroup R (Fd) _ _).mp u.property)
+
 end Comul
 
 section Primitive
@@ -143,8 +163,8 @@ theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : 
   let _ : Algebra ℚ R := ((Bialgebra.counitAlgHom R U : U →+* R).comp (algebraMap ℚ U)).toAlgebra
   constructor
   · intro hu k
-    have hsub := hu.sub_one_mem fun _ =>
-      mem_degreeFiltration_one_of_counit_eq_zero ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos)
+    have hsub := sub_one_mem_completionIdeal_one_of_isCompletedGroupLike ℒ _ _
+      (eq_bot_of_natCast_nonpos ℒ hpos) hu
     obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ).mp
       ((AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mpr hu) k
     refine ⟨y, ?_⟩

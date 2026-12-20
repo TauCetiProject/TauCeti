@@ -114,12 +114,6 @@ private noncomputable def groupLikeExp (x : d.completedLie ℒ) : G :=
       ((F).isCompletedGroupLike_completedExp_iff R hΔ hε y).mpr
         (isCompletedPrimitive_completedLieToU d ℒ x)⟩
 
-omit [SMul ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] [Algebra ℚ U] in
-private theorem groupLike_sub_one_mem (u : G) :
-    (u.val : (F).completion) - 1 ∈ (F).completionIdeal 1 :=
-  ((AlgFiltration.mem_completedGroupLikeSubgroup R (F) hΔ hε).mp u.property).sub_one_mem
-    fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d.degree hpos
-
 private theorem projection_groupLikeExp_symm (k : ℕ) (g : d.completedBCHGroup ℒ) :
     (F).projection k ((groupLikeExp d ℒ ((d.completedBCHExp ℒ).symm g)).val : (F).completion) =
       (truncatedBCHToUnits d ℒ k (CompletedGroup.projection k g) : U ⧸ (F).ideal (k + 1)) := by
@@ -166,7 +160,8 @@ theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGr
   let _ : Algebra ℚ R := algebraRatOfCounit R L
   intro g h hgh
   apply (d.completedBCHExp ℒ).symm.injective; apply completedLieToU_injective d ℒ
-  have hlog := congrArg (fun u : G => (F).completedLog ⟨u.val, groupLike_sub_one_mem d ℒ u⟩) hgh
+  have hlog := congrArg (fun u : G => (F).completedLog ⟨u.val,
+    sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup ℒ d.degree hneg hpos u⟩) hgh
   simpa only [coe_completedBCHToGroupLike, AlgFiltration.completedLog_completedExp] using hlog
 
 /-- Every completed group-like unit lies in the image of `completedBCHToGroupLike`. -/
@@ -174,7 +169,8 @@ theorem completedBCHToGroupLike_surjective :
     Function.Surjective (completedBCHToGroupLike d ℒ) := by
   let _ : Algebra ℚ R := algebraRatOfCounit R L
   intro u
-  have hsub := groupLike_sub_one_mem d ℒ u
+  have hsub :=
+    sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup ℒ d.degree hneg hpos u
   have hprim := ((F).isCompletedPrimitive_completedLog_iff R hΔ hε ⟨u.val, hsub⟩).mpr
     ((AlgFiltration.mem_completedGroupLikeSubgroup R (F) hΔ hε).mp u.property)
   obtain ⟨x, hx⟩ := (mem_range_completedLieToU_iff_isCompletedPrimitive d ℒ _).mpr hprim
@@ -205,10 +201,11 @@ theorem coe_completedBCHGroupLikeEquiv_completedBCHExp (x : d.completedLie ℒ) 
 @[simp] theorem completedLieToU_completedBCHExp_symm_completedBCHGroupLikeEquiv_symm (u : G) :
     completedLieToU d ℒ ((d.completedBCHExp ℒ).symm ((completedBCHGroupLikeEquiv d ℒ).symm u)) =
       (F).completedLog ⟨(u.val : (F).completion),
-        ((AlgFiltration.mem_completedGroupLikeSubgroup R (F) hΔ hε).mp u.property).sub_one_mem
-          fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d.degree hpos⟩ := by
+        sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
+          ℒ d.degree hneg hpos u⟩ := by
   have he := (completedBCHGroupLikeEquiv d ℒ).apply_symm_apply u
-  have hlog := congrArg (fun v : G => (F).completedLog ⟨v.val, groupLike_sub_one_mem d ℒ v⟩) he
+  have hlog := congrArg (fun v : G => (F).completedLog ⟨v.val,
+    sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup ℒ d.degree hneg hpos v⟩) he
   simpa only [completedBCHGroupLikeEquiv_apply, coe_completedBCHToGroupLike,
     AlgFiltration.completedLog_completedExp] using hlog
 
