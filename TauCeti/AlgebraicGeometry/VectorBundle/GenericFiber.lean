@@ -187,10 +187,13 @@ private instance isIso_genericFiberBaseChange :
     IsIso (Functor.whiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
       (Functor.whiskerLeft (Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X)))
         g.functionFieldMap.moduleSpecΓPullback)) := by
-  refine @NatIso.isIso_of_isIso_app _ _ _ _ _ _ _ ?_
-  intro E
-  exact g.functionFieldMap.isIso_moduleSpecΓPullback_app
-    ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj)
+  have (E : FiniteLocallyFreeSheaf X) : IsIso ((Functor.whiskerLeft
+      (Scheme.Modules.isFiniteLocallyFree X).ι (Functor.whiskerLeft
+        (Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X)))
+          g.functionFieldMap.moduleSpecΓPullback)).app E) :=
+    g.functionFieldMap.isIso_moduleSpecΓPullback_app
+      ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj)
+  exact NatIso.isIso_of_isIso_app _
 
 private def genericFiberBaseChangeIso :
     (Scheme.Modules.isFiniteLocallyFree X).ι ⋙

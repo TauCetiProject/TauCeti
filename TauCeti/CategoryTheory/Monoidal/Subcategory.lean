@@ -208,6 +208,12 @@ section lift
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (P : ObjectProperty C) [P.IsMonoidal]
   {D : Type*} [Category* D] [MonoidalCategory D] (F : D ⥤ C) (hF : ∀ X, P (F.obj X))
+variable {P} in
+/-- The tensor of two morphisms in a monoidal full subcategory acts on underlying objects
+by the ambient tensor of their underlying morphisms. -/
+@[simp] theorem tensorHom_hom {A B A' B' : P.FullSubcategory} (f : A ⟶ B) (g : A' ⟶ B') :
+    (f ⊗ₘ g).hom = f.hom ⊗ₘ g.hom := (rfl)
+
 
 /-- The lift through the monoidal full subcategory of `P` of a strong monoidal functor `F` whose
 values satisfy `P` is strong monoidal, with the comparison isomorphisms of `F`. -/

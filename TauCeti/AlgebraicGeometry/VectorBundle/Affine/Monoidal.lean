@@ -138,9 +138,7 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     finiteProjectiveEquiv_functor_δ_hom]
   rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (tilde.adjunction (R := R))),
     tilde_adjunction_unit]
-  -- The tensor of full-subcategory morphisms is defined by the tensor of their components.
-  erw [show ∀ {A B C D : FiniteLocallyFreeSheaf (Spec R)} (f : A ⟶ B) (g : C ⟶ D),
-      (f ⊗ₘ g).hom = f.hom ⊗ₘ g.hom from fun _ _ => rfl,
+  erw [ObjectProperty.tensorHom_hom,
     finiteProjectiveEquiv_counitIso_hom_app_hom, finiteProjectiveEquiv_counitIso_hom_app_hom]
   rfl
 
