@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Symplectic.Flux.Sweep
 import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Algebra.AddCircle.Fract
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
+import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 import TauCeti.Geometry.Manifold.Instances.MappingTorus.Isotopy
 
 /-!
@@ -226,43 +227,20 @@ private theorem singularHomologyMap_sweptTorus_eq_zero {Φ : Diffeotopy J ∞ M}
       (hp := one_ne_zero),
     map_zero]
 
-/-- The collared smooth transition, as a reparametrization of the unit interval. -/
-private def collarTime : C^∞⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯ :=
-  ⟨fun t ↦ collaredSmoothTransitionUnit t,
-    (contMDiff_collaredSmoothTransitionUnit le_rfl).comp
-      (contMDiff_subtypeVal_Icc (x := 0) (y := 1))⟩
-
-private theorem collarTime_apply (t : I) : collarTime t = collaredSmoothTransitionUnit t :=
-  rfl
-
-private theorem collarTime_zero : collarTime 0 = 0 :=
-  collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num)
-
-private theorem collarTime_one : collarTime 1 = 1 :=
-  collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num)
-
-/-- The collared smooth transition, read in `ℝ`. -/
-private def collarReal (t : ℝ) : ℝ :=
-  collaredSmoothTransitionUnit t
-
-private theorem collarReal_zero : collarReal 0 = 0 := by
-  rw [collarReal, collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num), Set.Icc.coe_zero]
-
-private theorem collarReal_one : collarReal 1 = 1 := by
-  rw [collarReal, collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num), Set.Icc.coe_one]
-
 /-- On the open unit square, the square swept out by `γ ∘ c` under the collared loop `φ_{c t}` is
 the swept torus read on `ℝ × ℝ`. -/
 private theorem sweep_eventuallyEq_sweptTorus_comp {Φ : Diffeotopy J ∞ M} {γ : ℝ → M} {t s : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) 1) (hs : s ∈ Ioo (0 : ℝ) 1) :
-    (Φ.reparam collarTime).sweep (γ ∘ collarReal) =ᶠ[𝓝 (t, s)]
+    (Φ.reparam (collaredSmoothTransitionMap le_rfl)).sweep (γ ∘ collaredSmoothTransition)
+      =ᶠ[𝓝 (t, s)]
       sweptTorus Φ γ ∘ Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle) := by
   filter_upwards [prod_mem_nhds (Ioo_mem_nhds ht.1 ht.2) (Ioo_mem_nhds hs.1 hs.2)] with z hz
   have h1 : Int.fract z.1 = z.1 := Int.fract_eq_self.2 ⟨hz.1.1.le, hz.1.2⟩
   have h2 : Int.fract z.2 = z.2 := Int.fract_eq_self.2 ⟨hz.2.1.le, hz.2.2⟩
-  rw [sweep_apply, reparam_apply_of_map_zero _ collarTime_zero]
+  rw [sweep_apply, reparam_apply_of_map_zero _ (collaredSmoothTransitionMap_zero le_rfl)]
   simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, sweptTorus, circleMotion_coe,
-    circleLoop, AddCircle.coe_equivIco_one_apply_coe, h1, h2, collarReal, collarTime_apply,
+    circleLoop, AddCircle.coe_equivIco_one_apply_coe, h1, h2, collaredSmoothTransitionMap_apply,
+    ← coe_collaredSmoothTransitionUnit_eq,
     projIcc_of_mem _ ⟨hz.1.1.le, hz.1.2.le⟩]
 
 variable [IsManifold J ∞ M]
@@ -289,7 +267,9 @@ private theorem mpullback_sweptTorus_apply_coe {Φ : Diffeotopy J ∞ M}
 private theorem rectangleIntegral_sweep_eq_integralTopForm {Φ : Diffeotopy J ∞ M}
     (hΦ : Φ.final = _root_.Diffeomorph.refl J M ∞) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ) J ∞ γ)
     (h01 : γ 0 = γ 1) (β : SmoothForm J M ℝ 2) :
-    rectangleIntegral β.val ((Φ.reparam collarTime).sweep (γ ∘ collarReal)) (0, 0) (1, 1) =
+    rectangleIntegral β.val
+        ((Φ.reparam (collaredSmoothTransitionMap le_rfl)).sweep (γ ∘ collaredSmoothTransition))
+        (0, 0) (1, 1) =
       integralTopForm ((AddCircle.orientation 1).prod (AddCircle.orientation 1))
         (SmoothForm.mpullback (sweptTorus Φ γ) (contMDiff_sweptTorus hΦ hγ h01) β).val := by
   set T := sweptTorus Φ γ
@@ -297,7 +277,9 @@ private theorem rectangleIntegral_sweep_eq_integralTopForm {Φ : Diffeotopy J �
   set pm : ℝ × ℝ → UnitAddCircle × UnitAddCircle := Prod.map (↑) (↑)
   have hpm := (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff
   -- On the open unit square, the swept square is the swept torus read on `ℝ × ℝ`.
-  have hsq : rectangleIntegral β.val ((Φ.reparam collarTime).sweep (γ ∘ collarReal)) (0, 0) (1, 1) =
+  have hsq : rectangleIntegral β.val
+      ((Φ.reparam (collaredSmoothTransitionMap le_rfl)).sweep (γ ∘ collaredSmoothTransition))
+        (0, 0) (1, 1) =
       rectangleIntegral β.val (T ∘ pm) (0, 0) (1, 1) := by
     rw [rectangleIntegral_def, rectangleIntegral_def]
     refine intervalIntegral.integral_congr_uIoo fun t ht ↦
@@ -346,22 +328,27 @@ theorem flux_eq_zero_of_homotopicRel {Φ : Diffeotopy J ∞ M} (β : closedForms
   have hΦ : Φ.final = _root_.Diffeomorph.refl J M ∞ := by
     ext x
     rw [final_apply_eq_of_homotopicRel h, ContinuousMap.fst_apply, _root_.Diffeomorph.coe_refl, id]
-  have hβ' : (Φ.reparam collarTime).final ∈ SmoothForm.diffeomorphStabilizer β.val := by
-    rwa [(Φ.reparam_homotopic collarTime_zero collarTime_one).final_eq]
-  rw [← flux_reparam Φ β collarTime_zero collarTime_one hβ hβ', flux_def,
+  have hρ₀ := collaredSmoothTransitionMap_zero (n := ∞) le_rfl
+  have hρ₁ := collaredSmoothTransitionMap_one (n := ∞) le_rfl
+  have hβ' : (Φ.reparam (collaredSmoothTransitionMap le_rfl)).final ∈
+      SmoothForm.diffeomorphStabilizer β.val := by
+    rwa [(Φ.reparam_homotopic hρ₀ hρ₁).final_eq]
+  rw [← flux_reparam Φ β hρ₀ hρ₁ hβ hβ', flux_def,
     deRhamCohomology.mk_eq_zero_iff_forall_loop_pathIntegral_eq_zero]
   intro γ hγ h01
-  set θ := ((Φ.reparam collarTime).fluxForm β.val).val
-  have hθ : IsSmoothForm J 0 θ := ((Φ.reparam collarTime).fluxForm β.val).isSmoothForm.of_le
-    (by simp)
-  have hc : ContDiff ℝ ∞ collarReal := contDiff_coe_collaredSmoothTransitionUnit
+  set θ := ((Φ.reparam (collaredSmoothTransitionMap le_rfl)).fluxForm β.val).val
+  have hθ : IsSmoothForm J 0 θ :=
+    ((Φ.reparam (collaredSmoothTransitionMap le_rfl)).fluxForm β.val).isSmoothForm.of_le (by simp)
+  have hc : ContDiff ℝ ∞ collaredSmoothTransition := contDiff_collaredSmoothTransition le_rfl
   -- Reparametrize the loop by the collared smooth transition, so that it closes up smoothly.
-  have hγc : ContMDiff 𝓘(ℝ) J ∞ (γ ∘ collarReal) := hγ.comp (contMDiff_iff_contDiff.2 hc)
-  have hcomp : pathIntegral θ γ 0 1 = pathIntegral θ (γ ∘ collarReal) 0 1 := by
+  have hγc : ContMDiff 𝓘(ℝ) J ∞ (γ ∘ collaredSmoothTransition) :=
+    hγ.comp (contMDiff_iff_contDiff.2 hc)
+  have hcomp : pathIntegral θ γ 0 1 = pathIntegral θ (γ ∘ collaredSmoothTransition) 0 1 := by
     rw [pathIntegral_comp hθ (hγ.of_le (by simp))
       (fun t _ ↦ ((hc.differentiable (by simp)) t).hasDerivAt)
-      contDiff_deriv_coe_collaredSmoothTransitionUnit.continuous.continuousOn]
-    rw [collarReal_zero, collarReal_one]
+      (hc.continuous_deriv (by simp)).continuousOn]
+    rw [collaredSmoothTransition_eq_zero_of_le (by norm_num),
+      collaredSmoothTransition_eq_one_of_ge (by norm_num)]
   rw [hcomp, pathIntegral_fluxForm_eq_rectangleIntegral _ _ (hγc.of_le (by simp)),
     rectangleIntegral_sweep_eq_integralTopForm hΦ hγ h01,
     ← closedFormHomologyPeriod_singularHomologyMap_addCircleProdFundamentalClass
