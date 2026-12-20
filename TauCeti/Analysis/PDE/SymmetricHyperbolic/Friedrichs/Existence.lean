@@ -24,9 +24,9 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 Let `A⁰ = 1`, let the `Aʲ` be symmetric, let the coefficients be `C_b^∞` and the data `u₀` and
 `F` smooth with compact support. Then the system has a classical solution on `[0, T]` with
 `u(0) = u₀` which vanishes outside a ball (`exists_isClassicalSolution_of_A0_eq_one`). The proof
-uses only derivatives up to order `n + 3`, so the theorem holds for coefficients and data of class
-`C^(n+3)` with bounded derivatives up to that order
-(`exists_isClassicalSolution_of_A0_eq_one_of_contDiff`).
+uses only derivatives up to order `n + 3`, which the energy estimates of the scheme need, so the
+theorem holds for coefficients and data of class `C^(n+3)` with bounded derivatives up to that
+order (`exists_isClassicalSolution_of_A0_eq_one_of_contDiff`).
 
 The solution is a uniform limit, along a subsequence, of Friedrichs' scheme with the meshes
 `h_l = 1/(l + 1)`, the time steps `k_l = μ h_l` and the mesh ratio `μ = 1/(n N C + 1)`, where `C`
@@ -196,10 +196,7 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
 /-- **Existence for `A⁰ = 1` with finite regularity.** For a system with `n ≥ 1`, `A⁰ = 1`,
 symmetric `Aʲ`, coefficients of class `C^(n+3)` with bounded derivatives of order at most `n + 3`,
 and compactly supported data `u₀` and `F` of class `C^(n+3)`, there is a classical solution of
-`L u = F` on `[0, T]`, `T > 0`, with `u(0) = u₀` which vanishes outside a ball. It is constructed
-as a uniform limit, along a subsequence, of Friedrichs' scheme with the mesh ratio
-`μ = 1/(n N C + 1)`, which satisfies the CFL condition when `C` bounds the entries of the `Aʲ`;
-the energy estimates of the scheme use derivatives up to order `n + 3`. -/
+`L u = F` on `[0, T]`, `T > 0`, with `u(0) = u₀` which vanishes outside a ball. -/
 theorem exists_isClassicalSolution_of_A0_eq_one_of_contDiff [NeZero n] {S : LinearSystem n N}
     (hA0 : ∀ t x, S.A0 t x = 1) (hsymm : ∀ j t x, (S.A j t x).IsSymm)
     (hAs : ∀ j, ContDiff ℝ (n + 3 : ℕ) fun p : ℝ × EuclideanSpace ℝ (Fin n) =>
@@ -255,9 +252,7 @@ theorem exists_isClassicalSolution_of_A0_eq_one_of_contDiff [NeZero n] {S : Line
 /-- **Existence for `A⁰ = 1`.** For a system with `n ≥ 1`, `A⁰ = 1`, symmetric `Aʲ`,
 coefficients `C_b^∞` (smooth with bounded derivatives of every order) and smooth compactly
 supported data `u₀` and `F`, there is a classical solution of `L u = F` on `[0, T]`, `T > 0`, with
-`u(0) = u₀` which vanishes outside a ball. Only derivatives up to order `n + 3` are used
-(`exists_isClassicalSolution_of_A0_eq_one_of_contDiff`); the solution is constructed as a uniform
-limit, along a subsequence, of Friedrichs' scheme. -/
+`u(0) = u₀` which vanishes outside a ball. -/
 theorem exists_isClassicalSolution_of_A0_eq_one [NeZero n] {S : LinearSystem n N}
     (hA0 : ∀ t x, S.A0 t x = 1) (hsymm : ∀ j t x, (S.A j t x).IsSymm)
     (hAs : ∀ j, ContDiff ℝ ∞ fun p : ℝ × EuclideanSpace ℝ (Fin n) =>

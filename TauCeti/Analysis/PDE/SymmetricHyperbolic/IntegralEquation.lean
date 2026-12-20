@@ -22,6 +22,10 @@ For a linear system with `A⁰ = 1`, a function `u` satisfying the integrated eq
 limit of a difference scheme, which a priori satisfies only the integrated equation, is identified
 as a classical solution. The criterion does not depend on the scheme.
 
+The function `u` is `C¹` on the closed slab by `TauCeti.contDiffOn_uncurry_Icc_of_eq_add_integral`,
+and the equation holds because the fundamental theorem of calculus gives
+`∂ₜ u = F − ∑ᵢ Aⁱ wᵢ − B u`.
+
 ## References
 
 * F. John, *Partial Differential Equations*, 4th ed., Springer, 1982, Ch. 5 §3 (b).
@@ -35,12 +39,10 @@ namespace TauCeti.SymmetricHyperbolic
 
 variable {n N : ℕ}
 
-/-- **A classical solution from the integrated equation.** Let `A⁰ = 1` and let
+/-- **A classical solution from the integrated equation.** Let `A⁰ = 1` on `(0, T) × ℝⁿ` and let
 `u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds` with `∂ᵢ u = wᵢ` for `t ∈ [0, T']`, where
 the coefficients, `F`, `u` and the `wᵢ` are continuous on `[0, T'] × ℝⁿ`. Then `u` is a classical
-solution of `L u = F` on `[0, T]` for every `T < T'`: it is `C¹` on the closed slab by
-`TauCeti.contDiffOn_uncurry_Icc_of_eq_add_integral`, and the equation holds because
-`∂ₜ u = F − ∑ᵢ Aⁱ wᵢ − B u` by the fundamental theorem of calculus. -/
+solution of `L u = F` on `[0, T]` for every `T < T'`. -/
 theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n N}
     {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
     {w : Fin n → ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {T T' : ℝ}

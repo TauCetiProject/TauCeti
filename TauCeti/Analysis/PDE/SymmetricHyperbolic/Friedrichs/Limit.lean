@@ -23,7 +23,7 @@ time steps eventually covers the slab, `T ≤ M k`. Then
 (`eq_add_integral_of_tendstoUniformlyOn_friedrichsIter`). For `t > 0` the coverage forces the
 meshes to be eventually positive.
 
-At the lattice point `j = ⌊x/h⌋` the scheme reads (`friedrichsOp_eq`)
+At the lattice point `j = ⌊x/h⌋` the scheme reads (`friedrichsIter_succ_apply_sub`)
 `(u^{m+1} − u^m)(j)/k = (2nμ)⁻¹ ∑ᵢ (D₊ᵢu^m(j) − D₊ᵢu^m(j − eᵢ))
   − ∑ᵢ aᵢ ½ (D₊ᵢu^m(j) + D₊ᵢu^m(j − eᵢ)) − b u^m(j) + g^m(j)`.
 Every term is a node value of the interpolants or a sample of a continuous function, so the bracket
