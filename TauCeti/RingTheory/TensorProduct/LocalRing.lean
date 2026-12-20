@@ -59,20 +59,20 @@ variable (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField 
 
 omit [IsLocalRing A] [IsLocalHom (algebraMap R A)] in
 include hres in
-/-- If the residue extension of `B/R` is trivial, every tensor is congruent to a scalar
-from `A` modulo the extension of the maximal ideal of `B`. -/
-theorem exists_sub_algebraMap_mem_map_maximalIdeal (x : A ⊗[R] B) :
-    ∃ a : A, x - algebraMap A (A ⊗[R] B) a ∈
-      (maximalIdeal B).map (algebraMap B (A ⊗[R] B)) := by
+/-- If the residue extension of `B/R` is trivial, scalars from `A` surject onto the tensor
+product modulo the extension of the maximal ideal of `B`. For a scalar representative of
+`x`, apply `Ideal.exists_sub_mem_of_surjective_quotient_mk_comp` to this result and `x`. -/
+theorem algebraMap_quotient_map_maximalIdeal_surjective :
+    Function.Surjective (algebraMap A ((A ⊗[R] B) ⧸
+      (maximalIdeal B).map (algebraMap B (A ⊗[R] B)))) := by
   have h : Function.Surjective (algebraMap R (ResidueField B)) := by
     rw [IsScalarTower.algebraMap_eq R (ResidueField R), ResidueField.algebraMap_eq]
     exact hres.comp residue_surjective
   let e := tensorQuotientEquiv (R := R) A B A (maximalIdeal B)
-  obtain ⟨a, ha⟩ := includeLeft_surjective A A h (e.symm (Ideal.Quotient.mk _ x))
-  refine ⟨a, Ideal.Quotient.eq.mp ?_⟩
-  -- The quotient uses the right inclusion for the B-algebra map. The left inclusion
-  -- is the A-algebra map, so the comparison is the commutation law of e.
-  exact (e.apply_symm_apply _).symm.trans ((congrArg e ha.symm).trans (e.commutes a))
+  -- The left inclusion is the A-algebra map and the quotient uses the right inclusion.
+  have hA : Function.Surjective (algebraMap A (A ⊗[R] (B ⧸ maximalIdeal B))) :=
+    includeLeft_surjective A A h
+  simpa only [Function.comp_def, e.commutes] using! e.surjective.comp hA
 
 include hres in
 /-- When `B/R` has trivial residue extension, the extended maximal ideals together
@@ -83,10 +83,8 @@ theorem isMaximal_map_maximalIdeal_sup_map_maximalIdeal :
   -- The two algebra maps are the left and right inclusions used in the properness lemma.
   refine (Ideal.isMaximal_or_eq_top_of_surjective_algebraMap_quotient le_sup_left ?_).resolve_right
     (map_maximalIdeal_sup_map_maximalIdeal_ne_top (R := R) (A := A) (B := B))
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_map_maximalIdeal hres x
-  exact ⟨a, (Ideal.Quotient.eq.mpr (Submodule.mem_sup_right ha)).symm⟩
+  exact (Ideal.Quotient.factor_surjective le_sup_right).comp
+    (algebraMap_quotient_map_maximalIdeal_surjective (A := A) hres)
 
 include hres in
 /-- An integral local algebra with trivial residue extension stays local after
@@ -127,11 +125,9 @@ structure maps to the tensor product are local. -/
 theorem algebraMap_residueField_surjective [IsLocalRing (A ⊗[R] B)]
     [IsLocalHom (algebraMap A (A ⊗[R] B))] [IsLocalHom (algebraMap B (A ⊗[R] B))] :
     Function.Surjective (algebraMap (ResidueField A) (ResidueField (A ⊗[R] B))) := by
-  intro y
-  obtain ⟨x, rfl⟩ := residue_surjective y
-  obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_map_maximalIdeal hres x
-  refine ⟨residue A a, ?_⟩
-  rw [ResidueField.algebraMap_residue, eq_comm, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
-  exact map_maximalIdeal_le _ ha
+  apply Function.Surjective.of_comp (g := residue A)
+  simp only [Function.comp_def, ResidueField.algebraMap_residue]
+  exact (Ideal.Quotient.factor_surjective (map_maximalIdeal_le (algebraMap B (A ⊗[R] B)))).comp
+    (algebraMap_quotient_map_maximalIdeal_surjective (A := A) hres)
 
 end Algebra.TensorProduct

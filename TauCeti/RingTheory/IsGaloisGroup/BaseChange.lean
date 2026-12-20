@@ -63,7 +63,8 @@ a finitely generated Galois group in the sense of `IsGaloisGroup`. -/
 theorem TauCeti.IsGaloisGroup.baseChange [Module.FaithfullyFlat R S] [h : IsGaloisGroup G R B] :
     IsGaloisGroup G S (S ⊗[R] B) := by
   have := h.isInvariant
-  refine ⟨⟨fun {g g'} he ↦ h.faithful.eq_of_smul_eq_smul fun b ↦ ?_⟩, inferInstance,
+  have := h.faithful
+  let ι : B →[G] (S ⊗[R] B) := ⟨fun b ↦ 1 ⊗ₜ[R] b, fun _ _ ↦ by simp⟩
+  refine ⟨FaithfulSMul.of_injective ι ?_, inferInstance,
     TauCeti.Algebra.IsInvariant.baseChange G R B S⟩
   exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S) B
-    (by simpa using he (1 ⊗ₜ[R] b : S ⊗[R] B))
