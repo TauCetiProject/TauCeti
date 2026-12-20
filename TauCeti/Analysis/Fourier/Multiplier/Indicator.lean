@@ -125,10 +125,7 @@ theorem eLpNorm_sum_fourierInv_integral_indicator_le_of_bound
     ((hA i).comp_measurable measurable_fst).indicator (hS i)
   have hmB (i : ι) : ∀ᵐ z ∂μ.prod volume, ‖m i z.1 z.2‖ ≤ B z.1 := by
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae hAB] with z hz
-    simp only [m, indicator]
-    split_ifs
-    · exact hz i
-    · simp
+    exact (norm_indicator_le_norm_self (s := S i z.1) (fun _ ↦ A i z.1) z.2).trans (hz i)
   have heq (i : ι) (t : α) (ξ : V) :
       m i t ξ (g i ξ) = A i t ((S i t).indicator (g i) ξ) := by
     by_cases hξ : ξ ∈ S i t <;> simp [m, hξ]

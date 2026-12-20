@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Randomized
 public import TauCeti.Analysis.Fourier.Multiplier.Indicator
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Operator-valued averages of randomized rectangular projections
@@ -69,17 +70,15 @@ theorem RadBound.randomized_rectangleProjection_le
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  have heq (i : ι) (ξ : EuclideanSpace ℝ d) :
-      rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ) =
-        {η : EuclideanSpace ℝ d | ∀ j, a i j < η j ∧ η j < b i j}.indicator (g i) ξ := by
-    by_cases hξ : ∀ j, a i j < ξ j ∧ ξ j < b i j <;> simp [hξ]
-  simpa only [heq] using
-    hA.randomized_indicator_le (ν := ν) hp_top A hAs
+  simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
+    ENNReal.coe_pow] using
+    hA.randomized_indicator_le (ν := ν) (C := C ^ Fintype.card d) hp_top A hAs
       (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g (fun i ↦ by
-        simpa only [heq] using
+        simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply] using
           (isFourierSymbol_rectangleProjectionSymbol (X := X) (a i) (b i)).integrable_apply
             (hg i)) (by
-        simpa only [heq, ENNReal.coe_pow] using
+        simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
+          ENNReal.coe_pow] using
           hX.randomized_rectangleProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Rectangular projections may act on the output fibre instead. Only its line Hilbert
@@ -99,35 +98,14 @@ theorem RadBound.randomized_rectangleProjection_le_of_codomain
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  have heq (i : ι) (ξ : EuclideanSpace ℝ d) :
-      rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ) =
-        {η : EuclideanSpace ℝ d | ∀ j, a i j < η j ∧ η j < b i j}.indicator (g i) ξ := by
-    by_cases hξ : ∀ j, a i j < ξ j ∧ ξ j < b i j <;> simp [hξ]
-  have heqY (f : EuclideanSpace ℝ d → Y) (i : ι) (ξ : EuclideanSpace ℝ d) :
-      rectangleProjectionSymbol Y (a i) (b i) ξ (f ξ) =
-        {η : EuclideanSpace ℝ d | ∀ j, a i j < η j ∧ η j < b i j}.indicator f ξ := by
-    by_cases hξ : ∀ j, a i j < ξ j ∧ ξ j < b i j <;> simp [hξ]
-  simpa only [heq] using
-    hA.randomized_indicator_le_of_codomain (ν := ν) hp_top A hAs
+  simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
+    ENNReal.coe_pow] using
+    hA.randomized_indicator_le_of_codomain (ν := ν) (C := C ^ Fintype.card d) hp_top A hAs
       (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g hg hgp
       (fun f hf hfp ↦ by
-        simpa only [heqY, ENNReal.coe_pow] using
+        simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
+          ENNReal.coe_pow] using
           hY.randomized_rectangleProjection_le (ν := ν) hp a b f hf hfp)
-
-omit [Fintype d] [CompleteSpace X] in
-private theorem measurableSet_parameter_rectangle [Countable d]
-    {α : Type*} [MeasurableSpace α]
-    (a b : α → d → ℝ) (ha : ∀ j, Measurable (fun t ↦ a t j))
-    (hb : ∀ j, Measurable (fun t ↦ b t j)) :
-    MeasurableSet {z : α × EuclideanSpace ℝ d |
-      ∀ j, a z.1 j < z.2 j ∧ z.2 j < b z.1 j} := by
-  rw [Set.ofPred_forall]
-  apply MeasurableSet.iInter
-  intro j
-  have hj : Measurable (fun z : α × EuclideanSpace ℝ d ↦ z.2 j) :=
-    ((measurable_pi_apply j).comp (WithLp.measurable_ofLp 2 (d → ℝ))).comp measurable_snd
-  exact (measurableSet_lt ((ha j).comp measurable_fst) hj).inter
-    (measurableSet_lt hj ((hb j).comp measurable_fst))
 
 /-- Integrating Rademacher-bounded operator coefficients against independently varying
 rectangular projections costs the integral of their common bound times the dimension-th
@@ -175,7 +153,7 @@ theorem eLpNorm_sum_fourierInv_integral_operator_rectangleProjection_le
         (fun i ↦ a i t) (fun i ↦ b i t) g hg hgp
   have hbound := eLpNorm_sum_fourierInv_integral_indicator_le_of_bound hp
     (fun i t ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i t j < ξ j ∧ ξ j < b i t j})
-    (fun i ↦ measurableSet_parameter_rectangle (a i) (b i) (ha i) (hb i))
+    (fun i ↦ PiLp.measurableSet_parameter_rectangle (a i) (b i) (ha i) (hb i))
     A hA B hB hAB g hg
     (by simpa [rectangleProjectionSymbol_apply, indicator, apply_ite, ite_apply,
       ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc] using hslice)

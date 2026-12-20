@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # The `ℓ^p` product distance as a measurable function
@@ -24,7 +25,8 @@ measurability is a statement about the product measurable space and only the dis
 along the type synonym.
 
 We also record measurability facts about the coordinates of `PiLp`: a coordinate box with
-measurable sides is measurable, the inclusion `PiLp.single` of one coordinate is measurable, and
+measurable sides is measurable, parameterized open rectangles are jointly measurable, the
+inclusion `PiLp.single` of one coordinate is measurable, and
 coordinatewise masking of a `PiLp` vector onto a measurable set is measurable.
 
 ## Main statements
@@ -33,6 +35,7 @@ coordinatewise masking of a `PiLp` vector onto a measurable set is measurable.
   `p`-th powers of the two factor distances;
 * `TauCeti.measurable_edist_withLp_prod` — joint measurability of the `ℓ^p` product distance;
 * `PiLp.measurableSet_setOf_forall_mem` — a coordinate box with measurable sides is measurable;
+* `PiLp.measurableSet_parameter_rectangle` — parameterized open rectangles are jointly measurable;
 * `PiLp.measurable_single` — the inclusion of one coordinate is measurable;
 * `PiLp.measurable_coordIndicator` — measurability of coordinatewise masking.
 -/
@@ -91,6 +94,21 @@ theorem measurableSet_setOf_forall_mem [Countable ι] {s : ∀ i, Set (β i)}
     (hs : ∀ i, MeasurableSet (s i)) : MeasurableSet {x : PiLp p β | ∀ i, x i ∈ s i} := by
   rw [Set.ofPred_forall]
   exact .iInter fun i ↦ (hs i).preimage ((measurable_pi_apply i).comp (WithLp.measurable_ofLp p _))
+
+/-- Open coordinate rectangles with measurable endpoints are jointly measurable in the
+parameter and the `PiLp` vector, for every exponent and countably many coordinates. -/
+theorem measurableSet_parameter_rectangle {d α : Type*} [Countable d] [MeasurableSpace α]
+    (a b : α → d → ℝ) (ha : ∀ j, Measurable (fun t ↦ a t j))
+    (hb : ∀ j, Measurable (fun t ↦ b t j)) :
+    MeasurableSet {z : α × PiLp p (fun _ : d ↦ ℝ) |
+      ∀ j, a z.1 j < z.2 j ∧ z.2 j < b z.1 j} := by
+  rw [Set.ofPred_forall]
+  apply MeasurableSet.iInter
+  intro j
+  have hj : Measurable (fun z : α × PiLp p (fun _ : d ↦ ℝ) ↦ z.2 j) :=
+    ((measurable_pi_apply j).comp (WithLp.measurable_ofLp p (d → ℝ))).comp measurable_snd
+  exact (measurableSet_lt ((ha j).comp measurable_fst) hj).inter
+    (measurableSet_lt hj ((hb j).comp measurable_fst))
 
 /-- The inclusion `PiLp.single p i` of the `i`-th coordinate is measurable. -/
 @[fun_prop]
