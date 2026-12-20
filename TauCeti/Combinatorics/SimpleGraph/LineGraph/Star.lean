@@ -154,8 +154,10 @@ private theorem mem_incidenceSetEdges_of_adj_three {v : V} {e₀ e₁ e₂ : G.e
         Sym2.Mem.other (mem_incidenceSetEdges.1 he₁)) :=
     (Sym2.mem_and_mem_iff hne₀₁).1 ⟨k₀, k₁⟩
   rcases Sym2.mem_iff.1 (hf ▸ k₂) with h | h
-  · exact other_ne_other_of_ne (mem_incidenceSetEdges.1 he₂) (mem_incidenceSetEdges.1 he₀) h₀₂.symm h
-  · exact other_ne_other_of_ne (mem_incidenceSetEdges.1 he₂) (mem_incidenceSetEdges.1 he₁) h₁₂.symm h
+  · exact other_ne_other_of_ne (mem_incidenceSetEdges.1 he₂) (mem_incidenceSetEdges.1 he₀)
+      h₀₂.symm h
+  · exact other_ne_other_of_ne (mem_incidenceSetEdges.1 he₂) (mem_incidenceSetEdges.1 he₁)
+      h₁₂.symm h
 
 /-- Four pairwise adjacent edges have a common endpoint. -/
 theorem exists_common_of_pairwise_adj_four {e₀ e₁ e₂ e₃ : G.edgeSet}
