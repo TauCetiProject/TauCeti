@@ -46,8 +46,10 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   (`TauCeti.Floer.fst_positiveEndCoord_zero`), so the parts `s > 0` of the input end at `1` and of
   the output end lie off the disc `‖w‖ < 1/2` (`TauCeti.Floer.half_le_norm_positiveEndChart`), as
   does the part `s ≥ 0` of the output end recentred at `c`, `|c| ≤ 1`
-  (`TauCeti.Floer.half_le_norm_positiveEndChart_inf_add`), while the part `s > 1` of the end at
-  `0` lies in the disc `‖w‖ < 1/4`
+  (`TauCeti.Floer.half_le_norm_positiveEndChart_inf_add`), and so do neighbourhoods of the points
+  with `s > 0` of these ends (`TauCeti.Floer.eventually_half_le_norm_positiveEndChart`,
+  `TauCeti.Floer.eventually_half_le_norm_positiveEndChart_inf_add`), while the part `s > 1` of the
+  end at `0` lies in the disc `‖w‖ < 1/4`
   (`TauCeti.Floer.norm_lt_of_one_lt_fst_positiveEndCoord_zero`). So for `T ≥ 1`, `ℂ ∖ {1}` is
   covered by the truncation `S_T`, the disc `‖w‖ ≤ 1/4` and the bands `s > T` of the input end
   at `1` and of the output end
@@ -126,7 +128,7 @@ uniform in `c` and in the neck length, are in
 
 public noncomputable section
 
-open Set Real Manifold Function MeasureTheory
+open Set Real Manifold Function MeasureTheory Filter Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti.Floer
@@ -331,6 +333,22 @@ theorem half_le_norm_positiveEndChart_inf_add (hc : |c| ≤ 1) {ζ : ℝ × ℝ}
   have h₂ := norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (-(c : ℂ))
   rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_eq_abs] at h₂
   linarith
+
+/-- Near a point of the part `s > 0` of the input end at `1` or of the output end, the chart stays
+off the open disc `‖w‖ < 1/2`. -/
+theorem eventually_half_le_norm_positiveEndChart {q : Puncture} (hq : q ≠ zero) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) :
+    ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ')‖ :=
+  ((isOpen_lt continuous_const continuous_fst).eventually_mem hζ).mono fun _ hζ' ↦
+    half_le_norm_positiveEndChart hq hζ'
+
+/-- Near a point beyond the height `0` of the output end recentred at `c`, `|c| ≤ 1`, the chart
+stays off the open disc `‖w‖ < 1/2`. -/
+theorem eventually_half_le_norm_positiveEndChart_inf_add (hc : |c| ≤ 1) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) :
+    ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ' + (c, 0))‖ :=
+  ((isOpen_lt continuous_const continuous_fst).eventually_mem hζ).mono fun _ hζ' ↦
+    half_le_norm_positiveEndChart_inf_add hc (le_of_lt hζ')
 
 /-- Beyond the height `0` of the input end at `1`, points lie in the disc `|w - 1| < 1/2`. -/
 theorem norm_sub_one_lt_of_pos_fst_positiveEndCoord_one {z : ℝ × ℝ}

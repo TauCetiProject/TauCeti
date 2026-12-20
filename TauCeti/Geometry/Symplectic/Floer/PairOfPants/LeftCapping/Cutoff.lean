@@ -164,12 +164,10 @@ theorem norm_cappedCutoff_smul_comp_positiveEndChart_sub_le {L : Puncture → �
       (ζ := (s, t)) (by simp only; linarith)
     rw [h.eq_of_nhds, h.fderiv_eq, hL]
     simpa using mul_nonneg (le_max_right C 0) (exp_pos (-(κ * s))).le
-  · rw [norm_cappedCutoff_smul_comp_sub f (L r) ?_]
-    · exact (hf s (hT.trans hs) t ht).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-      (show (0 : ℝ) < (s, t).1 by simp only; linarith)] with ζ' hζ'
-    exact half_le_norm_positiveEndChart hq hζ'
+  · rw [norm_cappedCutoff_smul_comp_sub f (L r)
+      (eventually_half_le_norm_positiveEndChart hq (by simp only; linarith))]
+    exact (hf s (hT.trans hs) t ht).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
 
 /-! ### The disc around the capped point -/
 

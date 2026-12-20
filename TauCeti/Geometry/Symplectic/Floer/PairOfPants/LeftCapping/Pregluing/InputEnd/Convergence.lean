@@ -144,10 +144,8 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueEnd
   obtain ⟨T, hT⟩ := eventually_atTop.1 huy
   have hr (r : Puncture) (hr : r ≠ one) : r = zero ∨ r = inf := by cases r <;> simp_all
   -- Beyond the height `0` the input end lies off the disc `‖w‖ < 1/2`.
-  have hφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-      ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart one ζ')‖ := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
-    exact half_le_norm_positiveEndChart (by decide) hζ'
+  have hφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
+    eventually_half_le_norm_positiveEndChart (q := one) (by decide) hζ
   -- Far out on the input end the cut-off maps are the maps themselves.
   have hend {f : ℝ × ℝ → V} {z : ℝ × ℝ} {c : ℝ} (hz : -c < z.1) :
       (fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart one =ᶠ[𝓝 (z + (c, 0))]
