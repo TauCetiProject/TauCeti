@@ -70,8 +70,9 @@ the primitive selector are defined.
   cohomologous closed forms, the primitive selector of each velocity is a primitive of it.
 * `TauCeti.mpullback_prodMk_primitiveSelectorFamily`: the slices of the primitive-selector family
   are the primitive selectors of the slices.
-* `TauCeti.mextDerivₗ_mpullback_prodMk_primitiveSelectorFamily_timeDeriv`: for a smooth family of
-  cohomologous closed forms, its slices are primitives of the velocities.
+* `TauCeti.mextDerivₗ_mpullback_prodMk_primitiveSelectorFamily_timeDeriv`: for a smooth family `σ`
+  of cohomologous closed forms, the slices of `primitiveSelectorFamily σ.timeDeriv` are primitives
+  of the velocities of `σ`.
 
 ## References
 
