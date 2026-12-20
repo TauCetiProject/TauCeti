@@ -243,6 +243,7 @@ theorem map_orderedProd (ρ : ℕ →o ℕ) (g : ∀ k, F.obj (op (ρ k)) →* G
     exact hi (by simp [he])
 
 /-- Ordered products commute with a compatible isomorphism of towers. -/
+@[simp]
 theorem congr_orderedProd (e : ∀ k, F.obj (op k) ≃* G.obj (op k))
     (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom)
     (x : ι → completedGroup F) (hx : HasFiniteSupport x) :
