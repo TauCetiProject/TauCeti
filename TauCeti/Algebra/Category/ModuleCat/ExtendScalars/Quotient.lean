@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -26,6 +27,11 @@ the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, a
   reduces to zero along `R → R ⧸ J`.
 * `Ideal.extendScalars_mk_map_eq_zero_iff`: a linear map reduces to zero along `R → R ⧸ J`
   exactly when its range lies in `J` times its target.
+* `Ideal.extendScalars_mk_map_smul_eq_zero`: for `r ∈ J`, the multiples of `r` reduce to zero.
+* `Ideal.exists_extendScalars_mk_map_eq`: for a projective source, each morphism between the
+  reductions modulo `J` lifts.
+* `Ideal.exists_eq_smul_of_extendScalars_mk_map_eq_zero`: a morphism from a projective module that
+  reduces to zero modulo `r` is a multiple of `r`.
 * `Ideal.oneTmul_mk_surjective`, `Ideal.oneTmul_mk_eq_zero_iff` and
   `Ideal.oneTmul_mk_mem_map_smul_top`: the reduction map `m ↦ 1 ⊗ m`
   (`ModuleCat.ExtendScalars.oneTmul`) along `R → R ⧸ J` is surjective, has kernel `J • M`, and
@@ -81,6 +87,15 @@ theorem extendScalars_mk_map_eq_zero_iff {N P : ModuleCat.{v} R} (φ : N ⟶ P) 
   refine (Eq.congr_left (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality φ)).trans ?_
   rw [Preadditive.IsIso.comp_left_eq_zero]
   exact ⟨fun h ↦ by simpa using congrArg ModuleCat.Hom.hom h, fun h ↦ by simp [h]⟩
+
+variable {J} in
+/-- Extension of scalars along `R → R ⧸ J` kills the multiples of each element of `J`. -/
+theorem extendScalars_mk_map_smul_eq_zero {r : R} (hr : r ∈ J) {N P : ModuleCat.{v} R}
+    (g : N ⟶ P) : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (r • g) = 0 := by
+  refine (extendScalars_mk_map_eq_zero_iff _).mpr ?_
+  rintro _ ⟨m, rfl⟩
+  rw [ModuleCat.hom_smul, LinearMap.smul_apply]
+  exact Submodule.smul_mem_smul hr trivial
 
 variable {J} in
 /-- The extension of scalars of the regular module along `R → R ⧸ J` is nonzero when `J ≠ ⊤`. -/
@@ -144,5 +159,46 @@ theorem oneTmul_mk_mem_map_smul_top {I : Ideal R} {m : M'} (hm : m ∈ (I • �
     exact add_mem hm hm'
 
 end OneTmul
+
+/-- Each morphism between extensions of scalars along `R → R ⧸ J` lifts to a morphism of
+`R`-modules if the source is projective. -/
+theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projective R N]
+    (g : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj N ⟶
+      (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj P) :
+    ∃ g' : N ⟶ P, (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map g' = g := by
+  let v : N →ₗ[R] P ⧸ (J • ⊤ : Submodule R P) :=
+    { toFun := fun n ↦
+        extendScalarsMkEquivQuotSMul J P (g.hom (ModuleCat.ExtendScalars.oneTmul _ N n))
+      map_add' := fun n n' ↦ by rw [map_add, map_add, map_add]
+      map_smul' := fun r n ↦ by
+        rw [map_smulₛₗ, map_smul, map_smul]
+        -- The structure map `algebraMap R (R ⧸ J)` is `Ideal.Quotient.mk J` by definition.
+        exact algebraMap_smul (R ⧸ J) r _ }
+  obtain ⟨g', hg'⟩ := Module.projective_lifting_property (Submodule.mkQ _) v
+    (Submodule.mkQ_surjective _)
+  have key (n : N) : ((ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (ModuleCat.ofHom g')).hom
+      (ModuleCat.ExtendScalars.oneTmul _ N n) = g.hom (ModuleCat.ExtendScalars.oneTmul _ N n) := by
+    refine (extendScalarsMkEquivQuotSMul J P).injective ?_
+    rw [ModuleCat.ExtendScalars.map_oneTmul, extendScalarsMkEquivQuotSMul_oneTmul]
+    exact LinearMap.congr_fun hg' n
+  have hone (n : N) := ModuleCat.ExtendScalars.oneTmul_apply (Ideal.Quotient.mk J) N n
+  exact ⟨ModuleCat.ofHom g', ModuleCat.ExtendScalars.hom_ext fun n ↦
+    (congrArg _ (hone n).symm).trans ((key n).trans (congrArg _ (hone n)))⟩
+
+/-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
+theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.{v} R}
+    [Module.Projective R N] (g : N ⟶ P)
+    (hg : (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r}))).map g = 0) :
+    ∃ h : N ⟶ P, g = r • h := by
+  let m : P →ₗ[R] P := LinearMap.lsmul R P r
+  have hm (n : N) : g.hom n ∈ LinearMap.range m := by
+    have h := (extendScalars_mk_map_eq_zero_iff g).mp hg ⟨n, rfl⟩
+    rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at h
+    obtain ⟨y, -, hy⟩ := h
+    exact ⟨y, hy⟩
+  obtain ⟨h, hh⟩ := Module.projective_lifting_property m.rangeRestrict
+    (g.hom.codRestrict (LinearMap.range m) hm) m.surjective_rangeRestrict
+  refine ⟨ModuleCat.ofHom h, ModuleCat.hom_ext (LinearMap.ext fun n ↦ ?_)⟩
+  exact (congrArg Subtype.val (LinearMap.congr_fun hh n)).symm
 
 end Ideal
