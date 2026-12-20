@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Order.Grade
+public import Mathlib.Order.RelSeries
 public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Order.Grade
 
@@ -72,42 +73,58 @@ omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 theorem flagH_def (S : Finset ℕ) :
     flagH P S = ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ) := by rw [flagH]
 
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+/-- The flag f-vector counts the chains whose set of grades is `S`. -/
+theorem flagF_eq_natCard (S : Finset ℕ) :
+    flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
+  rw [flagF]
+
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+/-- The empty chain is the unique chain of `P` with empty grade set. -/
+@[simp]
+theorem flagF_empty : flagF P ∅ = 1 := by
+  rw [flagF_eq_natCard, Nat.card_eq_one_iff_unique]
+  refine ⟨⟨fun A B => Subtype.ext ?_⟩, ⟨⟨∅, by simp, by simp⟩⟩⟩
+  have hA : A.val = ∅ := Finset.image_eq_empty.1 A.property.2
+  have hB : B.val = ∅ := Finset.image_eq_empty.1 B.property.2
+  rw [hA, hB]
+
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+/-- The flag h-vector at the empty set of grades is `1`. -/
+@[simp]
+theorem flagH_empty : flagH P ∅ = 1 := by
+  simp [flagH_def]
+
 /-- An **R-labeling** of `P`: a labeling `lab` of pairs of elements by integers such that every
 interval `[s, t]` has exactly one saturated chain `s = c₀ ⋖ c₁ ⋖ ⋯ ⋖ c_ℓ = t` whose labels
 `lab (c₀, c₁), …, lab (c_(ℓ-1), c_ℓ)` weakly increase. -/
 def IsRLabeling (lab : P → P → ℤ) : Prop :=
-  ∀ s t : P, s ≤ t → ∃! c : Fin (grade ℕ t - grade ℕ s + 1) → P,
-    c 0 = s ∧ c (Fin.last _) = t ∧ IsSatChain c ∧ Monotone (chainLabels lab c)
+  ∀ s t : P, s ≤ t → ∃! c : RelSeries {(a, b) : P × P | a ⋖ b},
+    c.head = s ∧ c.last = t ∧ Monotone (chainLabels lab c)
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] [GradeMinOrder ℕ P] in
 /-- Characterization of an R-labeling: every interval `[s, t]` has a unique saturated chain
 with weakly increasing labels. -/
 theorem isRLabeling_iff (lab : P → P → ℤ) :
     IsRLabeling P lab ↔
-      ∀ s t : P, s ≤ t → ∃! c : Fin (grade ℕ t - grade ℕ s + 1) → P,
-        c 0 = s ∧ c (Fin.last _) = t ∧ IsSatChain c ∧ Monotone (chainLabels lab c) := by
+      ∀ s t : P, s ≤ t → ∃! c : RelSeries {(a, b) : P × P | a ⋖ b},
+        c.head = s ∧ c.last = t ∧ Monotone (chainLabels lab c) := by
   rw [IsRLabeling]
 
 /-- The number of maximal chains `⊥ = c₀ ⋖ c₁ ⋖ ⋯ ⋖ cₙ = ⊤` of `P` whose label word
 `lab (c₀, c₁), …, lab (c_(n-1), cₙ)` has descent set `S`, where descents are counted from `1`:
 the zero-based descent `i` of `TauCeti.descentSet` contributes the position `i + 1`. -/
 noncomputable def numChainsWithDescents (lab : P → P → ℤ) (S : Finset ℕ) : ℕ :=
-  Nat.card {c : Fin (grade ℕ (⊤ : P) + 1) → P // c 0 = ⊥ ∧ c (Fin.last _) = ⊤ ∧
-    IsSatChain c ∧ (descentSet (chainLabels lab c)).image (· + 1) = S}
+  Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
+    c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _)
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] in
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [GradeMinOrder ℕ P] in
 /-- `numChainsWithDescents P lab S` counts maximal chains with shifted descent set `S`. -/
 theorem numChainsWithDescents_eq_natCard (lab : P → P → ℤ) (S : Finset ℕ) :
     numChainsWithDescents P lab S =
-      Nat.card {c : Fin (grade ℕ (⊤ : P) + 1) → P //
-        c 0 = ⊥ ∧ c (Fin.last _) = ⊤ ∧ IsSatChain c ∧
-          (descentSet (chainLabels lab c)).image (· + 1) = S} := by rw [numChainsWithDescents]
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The flag f-vector counts the chains whose set of grades is `S`. -/
-theorem flagF_eq_natCard (S : Finset ℕ) :
-    flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
-  rw [flagF]
+      Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
+        c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _) := by
+  rw [numChainsWithDescents]
 
 end FlagVectors
 
@@ -117,118 +134,58 @@ namespace RLabeling
 
 section RLabeling
 
-variable {P : Type*} [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFiniteOrder P]
-  [BoundedOrder P] [GradeMinOrder ℕ P] {lab : P → P → ℤ}
+variable {P : Type*} [PartialOrder P] {lab : P → P → ℤ}
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The unique saturated chain from `s` to `t` with weakly increasing labels, for an
 R-labeling `lab` and `s ≤ t`. -/
 noncomputable def rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
-    Fin (grade ℕ t - grade ℕ s + 1) → P :=
+    RelSeries {(a, b) : P × P | a ⋖ b} :=
   (hlab s t hst).choose
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The increasing chain of `[s, t]` starts at `s`. -/
-theorem rChain_zero (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
-    rChain hlab hst 0 = s :=
+@[simp]
+theorem rChain_head (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
+    (rChain hlab hst).head = s :=
   (hlab s t hst).choose_spec.1.1
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+/-- The increasing chain of `[s, t]` starts at `s`. -/
+@[simp]
+theorem rChain_zero (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
+    rChain hlab hst 0 = s :=
+  rChain_head hlab hst
+
 /-- The increasing chain of `[s, t]` ends at `t`. -/
+@[simp]
 theorem rChain_last (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
-    rChain hlab hst (Fin.last _) = t :=
+    (rChain hlab hst).last = t :=
   (hlab s t hst).choose_spec.1.2.1
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The increasing chain of an interval is a saturated chain. -/
-theorem isSatChain_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
-    IsSatChain (rChain hlab hst) :=
-  (hlab s t hst).choose_spec.1.2.2.1
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The labels of the increasing chain of an interval weakly increase. -/
 theorem monotone_chainLabels_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
     Monotone (chainLabels lab (rChain hlab hst)) :=
-  (hlab s t hst).choose_spec.1.2.2.2
+  (hlab s t hst).choose_spec.1.2.2
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- Uniqueness of the increasing chain of an interval. -/
 theorem eq_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
-    {c : Fin (grade ℕ t - grade ℕ s + 1) → P} (h0 : c 0 = s) (h1 : c (Fin.last _) = t)
-    (hc : IsSatChain c) (hm : Monotone (chainLabels lab c)) : c = rChain hlab hst :=
-  (hlab s t hst).choose_spec.2 c ⟨h0, h1, hc, hm⟩
+    {c : RelSeries {(a, b) : P × P | a ⋖ b}} (h0 : c.head = s) (h1 : c.last = t)
+    (hm : Monotone (chainLabels lab c)) : c = rChain hlab hst :=
+  (hlab s t hst).choose_spec.2 c ⟨h0, h1, hm⟩
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The grade of the `i`-th entry of the increasing chain from `s` to `t` is
 `grade s + i`. -/
-theorem grade_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
-    (i : Fin (grade ℕ t - grade ℕ s + 1)) :
+@[simp]
+theorem grade_rChain [GradeOrder ℕ P] (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
+    (i : Fin ((rChain hlab hst).length + 1)) :
     grade ℕ (rChain hlab hst i) = grade ℕ s + i := by
-  rw [(isSatChain_rChain hlab hst).grade_apply, rChain_zero]
+  rw [grade_apply_of_covBy, rChain_head]
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The increasing chain of the interval `[s, t]`, indexed by natural numbers: its value at `i`
-for `i` at most the length of the interval, and `t` afterwards. -/
-noncomputable def rChainNat (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) (i : ℕ) : P :=
-  if h : i < grade ℕ t - grade ℕ s + 1 then rChain hlab hst ⟨i, h⟩ else t
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- For an index within the interval, `rChainNat` is the corresponding entry of `rChain`. -/
-theorem rChainNat_eq_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
-    {i : ℕ} (hi : i < grade ℕ t - grade ℕ s + 1) :
-    rChainNat hlab hst i = rChain hlab hst ⟨i, hi⟩ :=
-  dite_eq_left hi
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The grade of the `i`-th entry of the increasing chain of `[s, t]` is `grade s + i`, for `i`
-within the interval. -/
-theorem grade_rChainNat (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
-    {i : ℕ} (hi : i ≤ grade ℕ t - grade ℕ s) :
-    grade ℕ (rChainNat hlab hst i) = grade ℕ s + i := by
-  rw [rChainNat_eq_rChain hlab hst (Nat.lt_succ_of_le hi), grade_rChain]
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- Consecutive entries of the increasing chain of an interval are covers. -/
-theorem rChainNat_covBy (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) {i : ℕ}
-    (hi : i < grade ℕ t - grade ℕ s) :
-    rChainNat hlab hst i ⋖ rChainNat hlab hst (i + 1) := by
-  rw [rChainNat_eq_rChain hlab hst (by omega), rChainNat_eq_rChain hlab hst (by omega)]
-  exact (isSatChain_rChain hlab hst).covBy ⟨i, hi⟩
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The increasing chain of `[s, t]` starts at `s`. -/
-theorem rChainNat_zero (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
-    rChainNat hlab hst 0 = s := by
-  have h := rChain_zero hlab hst
-  rw [rChainNat_eq_rChain hlab hst (Nat.succ_pos _)]
-  exact h
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The increasing chain of `[s, t]` reaches `t` at the last index. -/
-theorem rChainNat_length (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
-    rChainNat hlab hst (grade ℕ t - grade ℕ s) = t := by
-  have h := rChain_last hlab hst
-  rw [rChainNat_eq_rChain hlab hst (Nat.lt_succ_self _)]
-  exact h
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The labels of the increasing chain of an interval weakly increase along its indices. -/
-theorem rChainNat_label_le (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) {i j : ℕ}
-    (hij : i ≤ j) (hj : j < grade ℕ t - grade ℕ s) :
-    lab (rChainNat hlab hst i) (rChainNat hlab hst (i + 1)) ≤
-      lab (rChainNat hlab hst j) (rChainNat hlab hst (j + 1)) := by
-  rw [rChainNat_eq_rChain hlab hst (by omega), rChainNat_eq_rChain hlab hst (by omega),
-    rChainNat_eq_rChain hlab hst (by omega), rChainNat_eq_rChain hlab hst (by omega)]
-  have h := monotone_chainLabels_rChain hlab hst (a := ⟨i, by omega⟩) (b := ⟨j, hj⟩) hij
-  rwa [chainLabels_apply, chainLabels_apply] at h
-
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- `rChainNat` depends only on the endpoints and the index. -/
-theorem rChainNat_congr (hlab : IsRLabeling P lab) {s₁ t₁ s₂ t₂ : P} (h₁ : s₁ ≤ t₁) (h₂ : s₂ ≤ t₂)
-    (hs : s₁ = s₂) (ht : t₁ = t₂) {i j : ℕ} (hij : i = j) :
-    rChainNat hlab h₁ i = rChainNat hlab h₂ j := by
-  subst hs ht hij
-  rfl
+/-- The length of the increasing chain from `s` to `t` is `grade t - grade s`. -/
+@[simp]
+theorem rChain_length [GradeOrder ℕ P] (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
+    (rChain hlab hst).length = grade ℕ t - grade ℕ s := by
+  have h := grade_rChain hlab hst (Fin.last _)
+  rw [RelSeries.apply_last, rChain_last, Fin.val_last] at h
+  omega
 
 end RLabeling
 

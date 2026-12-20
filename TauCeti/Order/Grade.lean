@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
+public import Mathlib.Order.RelSeries
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Pi
@@ -42,9 +43,8 @@ maxima as an upper bound for this rank.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
-* `TauCeti.IsSatChain`: finite saturated chains and their monotonicity and grade formulas.
-* `TauCeti.grade_pos_of_ne_bot`, `TauCeti.grade_lt_grade_top_of_ne_top`,
-  `TauCeti.bot_eq_top_iff_grade_top_eq_zero`: grade bounds in bounded `ℕ`-graded orders.
+* `TauCeti.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the grade
+  increases by one at each step.
 -/
 
 public section
@@ -220,69 +220,20 @@ theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ
   exact Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (x i).isLt
 
 
-/-- In an `ℕ`-graded order with minimal elements of grade `0`, every non-bottom element has
-positive grade. -/
-theorem grade_pos_of_ne_bot {P : Type*} [PartialOrder P] [OrderBot P] [GradeMinOrder ℕ P]
-    {x : P} (hx : x ≠ ⊥) : 0 < grade ℕ x := by
-  simpa using grade_strictMono (𝕆 := ℕ) (bot_le.lt_of_ne (Ne.symm hx))
-
-/-- In an `ℕ`-graded order with a top element, every non-top element has grade strictly less than
-the grade of `⊤`. -/
-theorem grade_lt_grade_top_of_ne_top {P : Type*} [PartialOrder P] [OrderTop P] [GradeOrder ℕ P]
-    {x : P} (hx : x ≠ ⊤) : grade ℕ x < grade ℕ (⊤ : P) :=
-  grade_strictMono (𝕆 := ℕ) (lt_top_iff_ne_top.2 hx)
-
-/-- In an `ℕ`-graded bounded order with minimal elements of grade `0`, `⊥ = ⊤` if and only if
-`⊤` has grade `0`. -/
-theorem bot_eq_top_iff_grade_top_eq_zero {P : Type*} [PartialOrder P] [BoundedOrder P]
-    [GradeMinOrder ℕ P] : (⊥ : P) = ⊤ ↔ grade ℕ (⊤ : P) = 0 := by
-  constructor
-  · intro h
-    rw [← h]
-    simp
-  · intro h
-    by_contra hne
-    have := grade_pos_of_ne_bot (Ne.symm hne)
-    omega
-
-/-- A finite sequence `c` is a **saturated chain** when each entry is covered by the next. -/
-def IsSatChain {α : Type*} [LT α] {m : ℕ} (c : Fin (m + 1) → α) : Prop :=
-  ∀ i : Fin m, c i.castSucc ⋖ c i.succ
-
-/-- Characterization of a saturated chain: every consecutive pair is related by `⋖`. -/
-theorem isSatChain_iff {α : Type*} [LT α] {m : ℕ} {c : Fin (m + 1) → α} :
-    IsSatChain c ↔ ∀ i : Fin m, c i.castSucc ⋖ c i.succ := by
-  rw [IsSatChain]
-
-/-- Along a saturated chain, each entry is covered by the next. -/
-theorem IsSatChain.covBy {α : Type*} [LT α] {m : ℕ} {c : Fin (m + 1) → α}
-    (hc : IsSatChain c) (i : Fin m) : c i.castSucc ⋖ c i.succ :=
-  (isSatChain_iff.1 hc) i
-
-/-- A saturated chain is strictly monotone. -/
-theorem IsSatChain.strictMono {α : Type*} [PartialOrder α] {m : ℕ} {c : Fin (m + 1) → α}
-    (hc : IsSatChain c) : StrictMono c :=
-  Fin.strictMono_iff_lt_succ.2 fun i => (hc.covBy i).lt
-
-/-- In an `ℕ`-graded order, the grade increases by one at each step of a saturated chain. -/
-theorem IsSatChain.grade_apply {α : Type*} [PartialOrder α] [GradeOrder ℕ α] {m : ℕ}
-    {c : Fin (m + 1) → α} (hc : IsSatChain c) (i : Fin (m + 1)) :
-    grade ℕ (c i) = grade ℕ (c 0) + i := by
-  let p : ℕ → α := fun k => if h : k < m + 1 then c ⟨k, h⟩ else c 0
+/-- In an `ℕ`-graded preorder, the grade increases by one at each step of a saturated chain. -/
+theorem grade_apply_of_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    (s : RelSeries {(a, b) : α × α | a ⋖ b}) (i : Fin (s.length + 1)) :
+    grade ℕ (s i) = grade ℕ s.head + i := by
+  let p : ℕ → α := fun k => if h : k < s.length + 1 then s ⟨k, h⟩ else s.head
   have hcov : ∀ t < (i : ℕ), p t ⋖ p (t + 1) := fun t ht => by
-    have htm : t < m := by omega
-    have h1 : p t = c (⟨t, htm⟩ : Fin m).castSucc := dite_eq_left (by omega)
-    have h2 : p (t + 1) = c (⟨t, htm⟩ : Fin m).succ := dite_eq_left (by omega)
+    have htm : t < s.length := by omega
+    have h1 : p t = s (⟨t, htm⟩ : Fin s.length).castSucc := dite_eq_left (by omega)
+    have h2 : p (t + 1) = s (⟨t, htm⟩ : Fin s.length).succ := dite_eq_left (by omega)
     rw [h1, h2]
-    exact hc.covBy ⟨t, htm⟩
-  have hi : p i = c i := dite_eq_left i.isLt
-  have h0 : p 0 = c 0 := dite_eq_left (Nat.succ_pos m)
+    exact s.step ⟨t, htm⟩
+  have hi : p i = s i := dite_eq_left i.isLt
+  have h0 : p 0 = s.head := dite_eq_left (Nat.succ_pos s.length)
   rw [← hi, ← h0]
   exact TauCeti.grade_eq_add_of_forall_covBy hcov
-
-/-- A saturated chain is monotone. -/
-theorem IsSatChain.monotone {α : Type*} [PartialOrder α] {m : ℕ} {c : Fin (m + 1) → α}
-    (hc : IsSatChain c) : Monotone c :=
-  hc.strictMono.monotone
 
 end TauCeti

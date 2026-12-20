@@ -109,7 +109,8 @@ private theorem image_grade_subset_of_mem_openChains {D : Finset P} (hD : D ∈ 
   intro k hk
   obtain ⟨y, hy, rfl⟩ := mem_image.1 hk
   obtain ⟨-, hop⟩ := mem_openChains.1 hD
-  exact mem_Ioo.2 ⟨grade_pos_of_ne_bot (hop y hy).1, grade_lt_grade_top_of_ne_top (hop y hy).2⟩
+  exact mem_Ioo.2 ⟨bot_lt_iff_ne_bot.2 (mt grade_eq_bot_iff.1 (hop y hy).1),
+    grade_strictMono (lt_top_iff_ne_top.2 (hop y hy).2)⟩
 
 omit [DecidableEq P] in
 private theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· ≤ ·) (D : Set P))
@@ -187,26 +188,15 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
   have : Fintype P := Fintype.ofFinite P
   rw [← altChains_eq_mu]
   by_cases hbt : (⊥ : P) = ⊤
-  · have hn : grade ℕ (⊤ : P) = 0 := bot_eq_top_iff_grade_top_eq_zero.1 hbt
+  · have hn : grade ℕ (⊤ : P) = 0 := grade_eq_bot_iff.2 hbt.symm
     have hI : Ioo 0 (grade ℕ (⊤ : P)) = ∅ := by rw [hn]; simp
-    rw [hn] at hI
-    rw [hn, ← hbt, altChains_self, hI, flagH_def]
-    simp only [powerset_empty, sum_singleton, empty_sdiff, card_empty, pow_zero, one_mul,
-      flagF_eq_natCard]
-    rw [eq_comm, ← Nat.cast_one, Nat.cast_inj, Nat.card_eq_one_iff_unique]
-    have hEqEmpty : ∀ A : {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = ∅},
-        A.val = ∅ := fun A => by
-      have hinj := A.property.1.injOn_of_strictMonoOn
-        ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
-      rw [← card_eq_zero, ← card_image_of_injOn hinj, A.property.2]
-      simp
-    exact ⟨⟨fun A B => Subtype.ext ((hEqEmpty A).trans (hEqEmpty B).symm)⟩,
-      ⟨⟨∅, by simp, by simp⟩⟩⟩
+    rw [hI, hn, ← hbt, altChains_self, flagH_empty]
+    simp
   · rw [altChains_bot_top_eq_neg_sum_flagF hbt, flagH_def, mul_neg, ← neg_mul, mul_sum]
     refine sum_congr rfl fun T hT => ?_
     have hTS : T ⊆ Ioo 0 (grade ℕ (⊤ : P)) := mem_powerset.1 hT
     have hn : 1 ≤ grade ℕ (⊤ : P) := by
-      have := mt bot_eq_top_iff_grade_top_eq_zero.2 hbt
+      have : grade ℕ (⊤ : P) ≠ 0 := mt grade_eq_bot_iff.1 (Ne.symm hbt)
       omega
     have hcardS : (Ioo 0 (grade ℕ (⊤ : P))).card = grade ℕ (⊤ : P) - 1 := by
       rw [Nat.card_Ioo]; omega
