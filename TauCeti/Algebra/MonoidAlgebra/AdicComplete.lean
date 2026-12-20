@@ -42,6 +42,12 @@ nilpotent in general (`p • ℤ_p[G]`), so Mathlib's lifting along a nil kernel
 
 public section
 
+/-- A monoid algebra over an adically separated coefficient ring is adically separated
+as a module over that ring. The indexing type need not carry a multiplication. -/
+instance MonoidAlgebra.isHausdorff {A : Type*} [CommRing A] (I : Ideal A) [IsHausdorff I A]
+    (X : Type*) : IsHausdorff I (MonoidAlgebra A X) :=
+  .of_free I _
+
 namespace TauCeti.MonoidAlgebra
 
 variable {R : Type*} [CommRing R] (I : Ideal R) {G : Type*}
@@ -50,7 +56,7 @@ variable {R : Type*} [CommRing R] (I : Ideal R) {G : Type*}
 complete, being a finite free module. -/
 instance instIsAdicComplete [IsAdicComplete I R] [Finite G] :
     IsAdicComplete I (MonoidAlgebra R G) where
-  toIsHausdorff := IsHausdorff.of_free I _
+  toIsHausdorff := MonoidAlgebra.isHausdorff I G
   toIsPrecomplete := IsPrecomplete.of_finite I _
 
 variable [Monoid G] {k : Type*} [CommRing k] {φ : R →+* k}

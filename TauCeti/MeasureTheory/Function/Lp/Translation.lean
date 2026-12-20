@@ -78,6 +78,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   domain whose translate stays in the original domain.
 * `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
   equality.
+* `MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_zero`: a set of finite measure
+  moves continuously in measure under translation.
 * `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
   indicator of a set of finite measure tend to zero, for every `p < ∞`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_sub`: translation increments of an `Lᵖ` function
@@ -377,6 +379,21 @@ theorem restrict_Ici_indicator_comp_sub {F : Type*} [NormedAddCommGroup F] {p : 
 variable {E F : Type*} [AddZeroClass E] [MeasurableSpace E] {mu : Measure E}
   [mu.IsAddRightInvariant] {p : ℝ≥0∞}
 
+/-- A set of finite measure moves continuously in measure under translation: the measure of the
+symmetric difference of `s` and its translate by `h` tends to zero as `h → 0`. -/
+theorem _root_.MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_zero
+    [TopologicalSpace E] [ContinuousAdd E] [BorelSpace E] [R1Space E]
+    [mu.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure mu] {s : Set E}
+    (hs : NullMeasurableSet s mu) (hμs : mu s ≠ ∞) :
+    Filter.Tendsto (fun h : E ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
+  let T : E → C(E, E) := fun h ↦ ⟨(· + h), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
+    (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
+    (measurePreserving_add_right mu 0) hs hμs
+
 /-- Translation increments of the indicator of a set of finite measure tend to zero in `Lᵖ` as the
 translation tends to zero, for every `p < ∞`: the increment is supported on the symmetric
 difference of the set and its translate. -/
@@ -393,14 +410,7 @@ theorem _root_.MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub [Topol
     (hmeas.comp_measurePreserving (measurePreserving_add_right mu h)).sub hmeas
   rcases eq_or_ne p 0 with rfl | hp0
   · exact tendsto_const_nhds.congr fun h ↦ (eLpNorm_exponent_zero (hinc h)).symm
-  let T : E → C(E, E) := fun h ↦ ⟨(· + h), by fun_prop⟩
-  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
-    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
-    fun_prop
-  have hsd : Filter.Tendsto (fun h ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
-    simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
-      (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
-      (measurePreserving_add_right mu 0) hs.nullMeasurableSet hμs
+  have hsd := tendsto_measure_preimage_add_right_symmDiff_nhds_zero hs.nullMeasurableSet hμs
   have hlim : Filter.Tendsto (fun h ↦ ‖c‖ₑ * mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) ^ (1 / p.toReal))
       (nhds 0) (nhds 0) := by
     have hr : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp')

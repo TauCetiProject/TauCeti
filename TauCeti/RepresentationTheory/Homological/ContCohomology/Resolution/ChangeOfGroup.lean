@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution
 Let `J` be a complex of topological `G`-representations with a contraction `c` onto `X`, in the
 sense of `TopRep.ResolutionContraction`. Every `G`-invariant cocycle `z` of `J` has a class
 `c.cohomologyClass z` in `Hⁿ(G, X)`. This file computes the image of that class under the map
-`ContinuousCohomology.map φ f` of a compatible pair, a continuous homomorphism `φ : H →ₜ* G`
+`ContinuousCohomology.resMap φ f` of a compatible pair, a continuous homomorphism `φ : H →ₜ* G`
 together with a morphism `f : res φ X ⟶ Y` of `H`-representations.
 
 The contraction maps of `c` need not be equivariant, so they contract the restriction of `J` along
@@ -120,7 +120,8 @@ class in `Hⁿ(G, X)` of a `G`-invariant cocycle `z` of `J` gives the class in
 contracted by `c.res φ`. -/
 theorem map_cohomologyClass_res {n : ℕ} (z : (J.X n).ρ.invariants)
     (hz : (J.d n (n + 1)).hom (z : (J.X n).V) = 0) :
-    _root_.ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) n (c.cohomologyClass z hz) =
+    _root_.ContinuousCohomology.resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n
+        (c.cohomologyClass z hz) =
       (c.res φ).cohomologyClass
         (Submodule.inclusion ((J.X n).ρ.invariants_le_invariants_restrict (φ : H →* G)) z) hz := by
   -- Restricting the comparison of `c` and then applying the coefficient map of `φ` is a chain map
@@ -129,9 +130,9 @@ theorem map_cohomologyClass_res {n : ℕ} (z : (J.X n).ρ.invariants)
   let α := ((resFunctor (φ : H →* G)).mapHomologicalComplex _).map c.comparison ≫
     shiftedResolutionResMap φ (𝟙 (TopRep.res (φ : H →* G) X))
   have hα : (c.res φ).ι ≫ α.f 0 = d (TopRep.res (φ : H →* G) X) 0 := by
-    have h := _root_.ContinuousCohomology.resolutionMap_comp_d φ
+    have h := resolutionResMap_comp_d φ
       (𝟙 (TopRep.res (φ : H →* G) X)) 0
-    rw [_root_.ContinuousCohomology.resolutionMap_zero, Category.id_comp] at h
+    rw [resolutionResMap_zero, Category.id_comp] at h
     rw [h, HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f, res_ι,
       ← Functor.map_comp_assoc, ι_comp_comparison_f_zero, shiftedResolutionResMap_f]
   rw [cohomologyClass_def, map_cochainClass]
@@ -139,8 +140,8 @@ theorem map_cohomologyClass_res {n : ℕ} (z : (J.X n).ρ.invariants)
     (Submodule.inclusion ((J.X n).ρ.invariants_le_invariants_restrict (φ : H →* G)) z) hz)
   rw [cohomologyMap_def, ← (c.res φ).homologyMap_eq_homologyMap_comparison α hα n,
     HomologicalComplex.homologyMap_homologyπ_cyclesMkOfEq, ← cochainClass_def]
-  -- Both cochains are `resolutionMap φ (𝟙 _) (n + 1) (c.comparison.f n z)`: this is how `α` and
-  -- Mathlib's `cochainsMap` are defined, and `Submodule.inclusion` does not change the element.
+  -- Both cochains are `resolutionResMap φ (𝟙 _) (n + 1) (c.comparison.f n z)`: this is how `α` and
+  -- Mathlib's `cochainsResMap` are defined, and `Submodule.inclusion` does not change the element.
   simp only [α, Functor.mapHomologicalComplex_map_f, HomologicalComplex.comp_f, Functor.map_comp,
     shiftedResolutionResMap_f]
   rfl
@@ -156,14 +157,14 @@ theorem map_cohomologyClass {Y : TopRep.{max v w} k H}
     (F : ((resFunctor (φ : H →* G)).mapHomologicalComplex _).obj J ⟶ J')
     (hF : (resFunctor (φ : H →* G)).map c.ι ≫ F.f 0 = f ≫ c'.ι) {n : ℕ}
     (z : (J.X n).ρ.invariants) (hz : (J.d n (n + 1)).hom (z : (J.X n).V) = 0) :
-    _root_.ContinuousCohomology.map φ f n (c.cohomologyClass z hz) =
+    _root_.ContinuousCohomology.resMap φ f n (c.cohomologyClass z hz) =
       c'.cohomologyClass ((F.f n).hom.mapInvariantsOfRes (φ : H →* G) z)
         (d_mapInvariants_f_apply F
           (Submodule.inclusion ((J.X n).ρ.invariants_le_invariants_restrict (φ : H →* G)) z)
           hz) := by
   -- The map of `(φ, f)` is restriction along `φ` followed by the coefficient map of `f`.
-  have hmap : _root_.ContinuousCohomology.map φ f n =
-      _root_.ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫ coeffMap f n := by
+  have hmap : _root_.ContinuousCohomology.resMap φ f n =
+      _root_.ContinuousCohomology.resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫ coeffMap f n := by
     rw [map_comp_coeffMap φ (𝟙 _) f (𝟙 X) f
       (by rw [CategoryTheory.Functor.map_id, Category.id_comp]), coeffMap_id, Category.id_comp]
   rw [hmap, ConcreteCategory.comp_apply, map_cohomologyClass_res]
@@ -214,7 +215,7 @@ theorem map_gradedCohomologyClass {M : TopRep.{max v w} k G} {ℳ : ℤ → Subm
     (hFd : (resFunctor (φ : H →* G)).map d ≫ F = F ≫ d')
     (hι : ∀ x, F.hom (c.ι.hom x).val = (c'.ι.hom (f.hom x)).val)
     {n : ℕ} {z : M.V} (hz : z ∈ ℳ n) (hinv : ∀ g, M.ρ g z = z) (hdz : d.hom z = 0) :
-    _root_.ContinuousCohomology.map φ f n (c.gradedCohomologyClass z hz hinv hdz) =
+    _root_.ContinuousCohomology.resMap φ f n (c.gradedCohomologyClass z hz hinv hdz) =
       c'.gradedCohomologyClass (F.hom z)
         (by have h := hF.map_mem hz; rw [add_zero] at h; exact h)
         (fun h ↦ by rw [← hom_comm_apply]; exact congrArg F.hom (hinv (φ h)))
@@ -252,7 +253,7 @@ theorem map_gradedResolutionContraction_gradedCohomologyClass (hX : TauCeti.IsSm
     {z : X.gradedResolutionModule} (hz : z ∈ X.gradedResolutionPiece n)
     (hinv : ∀ g, X.gradedResolutionTopRep.ρ g z = z)
     (hdz : X.gradedResolutionTopRepDifferential.hom z = 0) :
-    _root_.ContinuousCohomology.map φ f n
+    _root_.ContinuousCohomology.resMap φ f n
         ((gradedResolutionContraction hX).gradedCohomologyClass z hz hinv hdz) =
       (gradedResolutionContraction hY).gradedCohomologyClass (gradedResolutionMap φ f z)
         (gradedResolutionMap_mem_piece φ f hz)

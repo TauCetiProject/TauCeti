@@ -344,7 +344,8 @@ theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm (i : Fin n → I)
     {ω : List (Fin (n - 1))} (hω : (permCoxeterSystem n).IsReduced ω)
     (p : MvPolynomial (Fin n) k) :
     toCrossingAssociatedGraded P n
-        (polynomialNilCoxeterTerm k I n i ((permCoxeterSystem n).wordProd ω) p) =
+        (polynomialNilCoxeterTerm k (Fin n → I) n (sequenceLabelAction n I)
+          i ((permCoxeterSystem n).wordProd ω) p) =
       totalSymbol _ one_mem_crossingFiltrationInt_one ω.length
         (orderedProdEval y p * e i * (ω.map (psi (P := P))).prod) := by
   rw [polynomialNilCoxeterTerm_apply, toCrossingAssociatedGraded,
@@ -356,7 +357,8 @@ theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm (i : Fin n → I)
 algebra. -/
 theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm_mem (i : Fin n → I)
     (w : Equiv.Perm (Fin n)) (p : MvPolynomial (Fin n) k) :
-    toCrossingAssociatedGraded P n (polynomialNilCoxeterTerm k I n i w p) ∈
+    toCrossingAssociatedGraded P n
+        (polynomialNilCoxeterTerm k (Fin n → I) n (sequenceLabelAction n I) i w p) ∈
       gradedPiece (crossingFiltrationInt P n) one_mem_crossingFiltrationInt_one
         ((permCoxeterSystem n).length w) := by
   obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w

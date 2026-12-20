@@ -42,6 +42,9 @@ hom-category at `a` makes `CategoryTheory.Pseudofunctor.mapAdjunction` injective
   adjoint equivalences;
 * `CategoryTheory.Bicategory.Equivalence.symm`, `CategoryTheory.Bicategory.Equivalence.trans`:
   the inverse and the composite of adjoint equivalences in a bicategory.
+* `CategoryTheory.Bicategory.right_triangle_of_left_triangle_of_injective`,
+  `CategoryTheory.Bicategory.Adjunction.mkOfLeftTriangle`: the left triangle identity suffices for
+  an adjunction if `t ↦ t ▷ f ≫ ε` is injective on the endomorphisms of the right adjoint.
 * `CategoryTheory.Pseudofunctor.adjunctionOfMap`: reflects a specified adjunction along a
   pseudofunctor faithful on the hom-categories between the adjoint endpoints when unit and
   counit lifts are supplied.
@@ -195,6 +198,61 @@ lemma adjointifyCounit_eq_of_left_triangle {f : a ⟶ b} {g : b ⟶ a} {η : �
   rw [adjointifyCounit, ← leftZigzagIso_symm, h]
   ext
   simp
+
+/-- If `η` and `ε` satisfy the left triangle identity and the map `t ↦ t ▷ f ≫ ε` from
+endomorphisms of `g` to 2-morphisms `g ≫ f ⟶ 𝟙 b` is injective, then they satisfy the right
+triangle identity. -/
+theorem right_triangle_of_left_triangle_of_injective {f : a ⟶ b} {g : b ⟶ a}
+    (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
+    (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
+    (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) :
+    rightZigzag η ε = (ρ_ g).hom ≫ (λ_ g).inv := by
+  -- the endomorphism of `g` given by the second zigzag, with unitors inserted
+  have key : (𝟙 g ⊗≫ g ◁ η ⊗≫ ε ▷ g ⊗≫ 𝟙 g : g ⟶ g) ▷ f ≫ ε = (𝟙 g) ▷ f ≫ ε := by
+    calc
+      _ = 𝟙 (g ≫ f) ⊗≫ (g ◁ η) ▷ f ⊗≫ (ε ▷ (g ≫ f) ≫ 𝟙 b ◁ ε) ⊗≫ 𝟙 (𝟙 b) := by bicategory
+      _ = 𝟙 (g ≫ f) ⊗≫ (g ◁ η) ▷ f ⊗≫ ((g ≫ f) ◁ ε ≫ ε ▷ 𝟙 b) ⊗≫ 𝟙 (𝟙 b) := by
+        rw [← whisker_exchange]
+      _ = 𝟙 (g ≫ f) ⊗≫ g ◁ leftZigzag η ε ⊗≫ ε ▷ 𝟙 b ⊗≫ 𝟙 (𝟙 b) := by
+        dsimp only [leftZigzag]
+        bicategory
+      _ = (𝟙 g) ▷ f ≫ ε := by
+        rw [h]
+        bicategory
+  have h₂ := hinj key
+  calc
+    _ = 𝟙 (g ≫ 𝟙 a) ⊗≫ (𝟙 g ⊗≫ g ◁ η ⊗≫ ε ▷ g ⊗≫ 𝟙 g : g ⟶ g) ⊗≫ 𝟙 (𝟙 b ≫ g) := by
+      dsimp only [rightZigzag]
+      bicategory
+    _ = _ := by
+      rw [h₂]
+      bicategory
+
+namespace Adjunction
+
+/-- A unit and a counit that satisfy the left triangle identity form an adjunction as soon as
+the map `t ↦ t ▷ f ≫ ε` from endomorphisms of `g` to 2-morphisms `g ≫ f ⟶ 𝟙 b` is injective. -/
+def mkOfLeftTriangle {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
+    (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
+    (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) : f ⊣ g where
+  unit := η
+  counit := ε
+  left_triangle := h
+  right_triangle := right_triangle_of_left_triangle_of_injective η ε h hinj
+
+@[simp]
+theorem mkOfLeftTriangle_unit {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
+    (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
+    (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) :
+    (mkOfLeftTriangle η ε h hinj).unit = η := (rfl)
+
+@[simp]
+theorem mkOfLeftTriangle_counit {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
+    (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
+    (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) :
+    (mkOfLeftTriangle η ε h hinj).counit = ε := (rfl)
+
+end Adjunction
 
 namespace Equivalence
 

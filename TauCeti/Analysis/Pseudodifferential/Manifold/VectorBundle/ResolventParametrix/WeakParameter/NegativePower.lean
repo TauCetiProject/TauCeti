@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.ApproximateResolvent
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.Expansion
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -76,6 +77,13 @@ parameter sets, with no bound on `r`. The same construction moves it to the Sobo
 `P - z` gaining `min N K` orders for all the spectral parameters `z ≠ 0` with `z⁻¹` in every
 parameter set
 (`exists_sectionChartSobolevExtension_comp_sectionChartSobolevExpansionParametrix_sub_smul_eq_add`).
+Read in a Sobolev space `H^{-m'}(M; E)` with `m' ≥ max 0 (-d)`, it is `-z⁻¹` times the chart
+quantization between the bundles (`TauCeti.sectionChartSobolevQuantization`) of the symbols
+`ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` of the patched parametrix
+(`sectionChartSobolevInclusion_comp_sectionChartSobolevExpansionParametrix_eq_neg_inv_smul`).
+For `0 < m'` and `pᵢ`, `bᵢₗ` homogeneous above a radius, this is the form of the integrand whose
+Balakrishnan integral is computed by
+`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`.
 When the parameter sets contain the open negative real axis, so do these spectral parameters, and
 for `s d < min N K` the abstract
 `TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add` describes
@@ -107,6 +115,9 @@ integer powers of `A`, modulo an operator `L²(E, μ) → H^{s d}(M; E)`
   `exists_sectionChartSobolevExtension_comp_sectionChartSobolevExpansionParametrix_sub_smul_eq_add`:
   the same for the parametrix of the expansions, now for all `z ≠ 0` with `z⁻¹` in every parameter
   set.
+* `sectionChartSobolevInclusion_comp_sectionChartSobolevExpansionParametrix_eq_neg_inv_smul`:
+  read in `H^{-m'}(M; E)`, `m' ≥ max 0 (-d)`, the parametrix of the expansions is `-z⁻¹` times
+  the chart quantization of the symbols `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)`.
 * `TauCeti.exists_negPow_eq_integral_sectionChartSobolevExpansionParametrix_sub`: the
   negative powers `A^{-σ}`, `0 < σ < 1`, as Balakrishnan's integral of these parametrices over the
   whole half-line.
@@ -469,6 +480,57 @@ theorem continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevExpans
   refine ⟨w, hw, ?_⟩
   rw [sectionChartSobolevExpansionParametrix_toSectionChartSobolevSpace hc s₀ hρ₀ b₀ he hE
     φ ψ₁ θ hp b N hΦ hρΦ hz, neg_smul, hG]
+
+variable {Φ ρ₀} in
+/-- **The resolvent parametrix of an expansion as a chart quantization.** Let `ρ₁ᵢ` and `χ₁ᵢ` be
+cutoffs on `M` supported in the base set of `tᵢ` and equal to `1` on `eᵢ⁻¹(supp φᵢ)` and on
+`eᵢ⁻¹(supp θᵢ)` respectively. For a spectral parameter `z` whose reciprocal lies in every
+parameter set and an order `m'` with `0 ≤ m'` and `-d ≤ m'`, the resolvent parametrix of an
+expansion on the Sobolev scale, followed by the inclusion `H^d(M; E) ⊆ H^{-m'}(M; E)`, is `-z⁻¹`
+times the chart quantization `H⁰(M; E) → H^{-m'}(M; E)` between the bundles
+(`TauCeti.sectionChartSobolevQuantization`), in the charts `eᵢ` and frames `tᵢ` with the cutoffs
+`φᵢ` on the input and `θᵢ` on the output, of the symbols `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` viewed with order `m'`.
+Here `Bₙ,ᵢ` is the truncated parametrix of `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)`. For `0 < m'` and `pᵢ`,
+`bᵢₗ` homogeneous above a radius, the Balakrishnan integral of the parametrices in this form along
+the negative real axis is computed by
+`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`.
+-/
+theorem sectionChartSobolevInclusion_comp_sectionChartSobolevExpansionParametrix_eq_neg_inv_smul
+    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
+    (hρΦ : ∀ j, ∀ y ∈ tsupport (Φ j), ρ₀ j ((c j).symm y) = 1)
+    (ρ₁ χ₁ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ₁ : ∀ i, tsupport (ρ₁ i) ⊆ (t i).baseSet)
+    (hχ₁ : ∀ i, tsupport (χ₁ i) ⊆ (t i).baseSet)
+    (hρ₁φ : ∀ i, ∀ y ∈ tsupport (φ i), ρ₁ i ((e i).symm y) = 1)
+    (hχ₁θ : ∀ i, ∀ y ∈ tsupport (θ i), χ₁ i ((e i).symm y) = 1) {m' : ℝ} (hm' : 0 ≤ m')
+    (hdm' : -d ≤ m') {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i) :
+    sectionChartSobolevInclusion hc Φ s₀ ρ₀ hρ₀ b₀ (by linarith : (0 : ℝ) - m' ≤ d) ∘L
+        sectionChartSobolevExpansionParametrix hc Φ s₀ ρ₀ hρ₀ b₀ he hE φ ψ₁ θ hp b N z =
+      (-z⁻¹) • sectionChartSobolevQuantization hc Φ s₀ ρ₀ hρ₀ b₀ hc Φ s₀ ρ₀ hρ₀ b₀ he θ φ t ρ₁ hρ₁
+        t χ₁ hχ₁
+        (fun i ↦ Symbol.inclusion (by linarith : (0 + 0 : ℝ) ≤ m')
+          (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+            (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V)
+              ((ψ₁ i).contDiff.smul contDiff_const))).comp
+                (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
+                  N)).eval z⁻¹))
+        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval _
+          (ψ₁ i).hasCompactSupport.isCompact (fun _ hx ξ r ↦
+            WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+              (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) 0 := by
+  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  -- On a smooth section both sides are sums over the charts of the same chart cut-off sections.
+  obtain ⟨w, hw, hG⟩ := exists_sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum he
+    hE φ ψ₁ θ hp b N z⁻¹ hz u
+  rw [ContinuousLinearMap.comp_apply, smul_apply,
+    sectionChartSobolevExpansionParametrix_toSectionChartSobolevSpace hc s₀ hρ₀ b₀ he hE φ ψ₁ θ
+      hp b N hΦ hρΦ hz,
+    sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection hc s₀ hρ₀
+      b₀ hc Φ s₀ ρ₀ hρ₀ b₀ he θ φ t ρ₁ hρ₁ t χ₁ hχ₁ hΦ hρΦ hE
+      (fun i ↦ ((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) hρ₁φ hχ₁θ _ _ 0 u w
+      fun i ↦ by rw [hw i, Symbol.coefficient_inclusion,
+        WeakParameterSymbol.eval_eq_toSymbol _ (hz i)],
+    hG]
+  simp
 
 end Expansion
 

@@ -76,6 +76,8 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
 * `MvPolynomial.ker_killCompl` and `MvPolynomial.quotientSpanXImageEquiv`: discarding a set of
   variables has kernel spanned by those variables, identifying the quotient with the polynomial ring
   in the remaining variables.
+* `AlgEquiv.quotientSpanImageEquiv`: likewise, the quotient by the images `α (X i)`, `i ∈ s`, of
+  the variables under an automorphism `α` is the polynomial ring in the remaining variables.
 * `MvPolynomial.ker_aeval_sumElim`: the graph equations generate the kernel of substitution
   which keeps the original variables.
 * `MvPolynomial.ker_aeval_eq_comap_graph`: the relations among a family of polynomials are
@@ -549,6 +551,49 @@ theorem quotientSpanXImageEquiv_symm_X (i : {i : σ // i ∉ s}) :
     (quotientSpanXImageEquiv R s).symm (X i) = Ideal.Quotient.mk _ (X i.val) := by
   simp [quotientSpanXImageEquiv_symm_apply]
 
+variable (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) (s)
+
+/-- An automorphism `α` of `MvPolynomial σ R` maps the ideal spanned by the variables in `s` onto
+the ideal spanned by their images `α (X i)`. -/
+theorem _root_.AlgEquiv.map_span_X_image :
+    (Ideal.span ((X : σ → MvPolynomial σ R) '' s)).map (α : MvPolynomial σ R →+* MvPolynomial σ R) =
+      Ideal.span ((fun i ↦ α (X i)) '' s) := by
+  simp [Ideal.map_span, Set.image_image]
+
+/-- **Eliminating images of variables.** For an automorphism `α` of `MvPolynomial σ R`, quotienting
+by the ideal spanned by the images `α (X i)`, `i ∈ s`, gives the polynomial ring in the remaining
+variables `{i : σ // i ∉ s}`. -/
+noncomputable def _root_.AlgEquiv.quotientSpanImageEquiv :
+    (MvPolynomial σ R ⧸ Ideal.span ((fun i ↦ α (X i)) '' s)) ≃ₐ[R]
+      MvPolynomial {i : σ // i ∉ s} R :=
+  (Ideal.quotientEquivAlg _ _ α (α.map_span_X_image s).symm).symm.trans
+    (quotientSpanXImageEquiv R s)
+
+variable {s}
+
+/-- On a representative polynomial, `α.quotientSpanImageEquiv s` applies `α.symm` and discards the
+variables in `s`. -/
+-- Not `@[simp]`, for the same reasons as `MvPolynomial.quotientSpanXImageEquiv_mk`.
+theorem _root_.AlgEquiv.quotientSpanImageEquiv_mk (p : MvPolynomial σ R) :
+    α.quotientSpanImageEquiv s (Ideal.Quotient.mk _ p) =
+      killCompl (Subtype.val_injective (p := (· ∉ s))) (α.symm p) := by
+  rw [AlgEquiv.quotientSpanImageEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_symm,
+    Ideal.quotientEquivAlg_mk, quotientSpanXImageEquiv_mk]
+
+/-- For `i ∉ s`, `α.quotientSpanImageEquiv s` sends the class of `α (X i)` to `X ⟨i, hi⟩`. -/
+@[simp]
+theorem _root_.AlgEquiv.quotientSpanImageEquiv_mk_apply_X_of_notMem {i : σ} (hi : i ∉ s) :
+    α.quotientSpanImageEquiv s (Ideal.Quotient.mk _ (α (X i))) = X ⟨i, hi⟩ := by
+  rw [AlgEquiv.quotientSpanImageEquiv_mk, AlgEquiv.symm_apply_apply, ← quotientSpanXImageEquiv_mk,
+    quotientSpanXImageEquiv_mk_X_of_notMem hi]
+
+/-- The inverse of `α.quotientSpanImageEquiv s` sends each variable `X i` (`i ∉ s`) to the class of
+`α (X i.1)`. -/
+@[simp]
+theorem _root_.AlgEquiv.quotientSpanImageEquiv_symm_X (i : {i : σ // i ∉ s}) :
+    (α.quotientSpanImageEquiv s).symm (X i) = Ideal.Quotient.mk _ (α (X i.val)) := by
+  rw [AlgEquiv.symm_apply_eq, AlgEquiv.quotientSpanImageEquiv_mk_apply_X_of_notMem]
+
 end QuotientSpanXImage
 
 section PointEvaluation
@@ -620,6 +665,38 @@ theorem C_mem_sup_ker_eval_iff (a : σ → R) (H : Ideal (MvPolynomial σ R)) (r
     Ideal.mem_comap, eval_C]
 
 end PointEvaluation
+
+/-- The linear projection retaining the monomials of total degree at least `n`. -/
+noncomputable def projectIdealOfVarsPow (A σ : Type*) [CommSemiring A] (n : ℕ) :
+    MvPolynomial σ A →ₗ[A] MvPolynomial σ A :=
+  (AddMonoidAlgebra.coeffLinearEquiv A).symm.toLinearMap ∘ₗ Submodule.subtype _ ∘ₗ
+    Finsupp.restrictDom A A {d : σ →₀ ℕ | n ≤ d.degree} ∘ₗ
+    (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
+
+@[simp] theorem coeff_projectIdealOfVarsPow {A σ : Type*} [CommSemiring A] (n : ℕ)
+    (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
+    (projectIdealOfVarsPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
+  have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := by
+    rw [AddMonoidAlgebra.coeffLinearEquiv_apply]
+  rw [hcoeff, hcoeff p]
+  simp only [projectIdealOfVarsPow, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
+    Finsupp.filter_apply, Set.mem_ofPred_eq]
+
+theorem projectIdealOfVarsPow_mem {A σ : Type*} [CommSemiring A] (n : ℕ)
+    (p : MvPolynomial σ A) : projectIdealOfVarsPow A σ n p ∈ idealOfVars σ A ^ n := by
+  rw [mem_pow_idealOfVars_iff']
+  intro d hd
+  simp [coeff_projectIdealOfVarsPow, Nat.not_le.mpr hd]
+
+@[simp] theorem projectIdealOfVarsPow_eq_self {A σ : Type*} [CommSemiring A] {n : ℕ}
+    {p : MvPolynomial σ A} (hp : p ∈ idealOfVars σ A ^ n) :
+    projectIdealOfVarsPow A σ n p = p := by
+  ext d
+  rw [coeff_projectIdealOfVarsPow]
+  split_ifs with hd
+  · rfl
+  · exact ((mem_pow_idealOfVars_iff' n p).mp hp d (Nat.lt_of_not_ge hd)).symm
 
 end MvPolynomial
 
