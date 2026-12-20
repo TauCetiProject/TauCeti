@@ -247,37 +247,48 @@ def glueAddCommGrp : (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).DescentDa
           ((sheafComposeDescentData (forget _) f ⋙ gluePresheafFunctor J f).map_comp φ ψ) T) s) }
     isSheaf_gluePresheafAddCommGrp
 
+/-- The additive equivalence given by evaluating a glued section over `X i` at the identity. -/
+def restrictAddEquiv (i : ι) (Z : Over (X i)) :
+    GlueSection (forgetDescentData D) ((Over.map (f i)).obj Z) ≃+
+      (sheafObj (forgetDescentData D) i).obj.obj (op Z) :=
+  { toEquiv := restrictEquiv (forgetDescentData D) i Z
+    map_add' s t := by
+      change restrictEquiv (forgetDescentData D) i Z (s + t) =
+        restrictEquiv (forgetDescentData D) i Z s + restrictEquiv (forgetDescentData D) i Z t
+      simp }
+
+@[simp]
+lemma restrictAddEquiv_apply (i : ι) (Z : Over (X i))
+    (s : GlueSection (forgetDescentData D) ((Over.map (f i)).obj Z)) :
+    restrictAddEquiv D i Z s = s.val i Z (𝟙 _) (by simp) :=
+  restrictEquiv_apply (D := forgetDescentData D) i Z s
+
+@[simp]
+lemma restrictAddEquiv_symm_apply (i : ι) (Z : Over (X i))
+    (d : (sheafObj (forgetDescentData D) i).obj.obj (op Z)) :
+    (restrictAddEquiv D i Z).symm d = (restrictEquiv (forgetDescentData D) i Z).symm d := (rfl)
+
 /-- The restriction of the glued sheaf of abelian groups of `D` to `X i` is `D.obj i`. -/
 def glueAddCommGrpRestrictIso (i : ι) :
     ((J.pseudofunctorOver _).map (f i).op.toLoc).toFunctor.obj ((glueAddCommGrp J f).obj D) ≅
       D.obj i :=
-  ObjectProperty.isoMk _ (NatIso.ofComponents (fun Z ↦ AddEquiv.toAddCommGrpIso
-    { restrictEquiv (forgetDescentData D) i Z.unop with
-      map_add' _ _ := by
-        -- The slice functor hides the domain of restrictEquiv from simp.
-        dsimp only [Equiv.toFun_as_coe]
-        erw [restrictEquiv_apply, restrictEquiv_apply, restrictEquiv_apply]
-        exact GlueSection.add_val _ _ _ _ _ _ })
-    (fun {Z Z'} a ↦ AddCommGrpCat.ext fun s ↦ by
-      -- The pullback hides the equivalence, and the section s still has the bundled
-      -- source type, so rewriting its evaluation needs the slice functor unfolded.
-      change restrictEquiv (forgetDescentData D) i Z'.unop
-          ((gluePresheafAddCommGrp D).map ((Over.map (f i)).map a.unop).op s) =
-        (D.obj i).obj.map a (restrictEquiv (forgetDescentData D) i Z.unop s)
-      erw [restrictEquiv_apply, restrictEquiv_apply, gluePresheafAddCommGrp_map_val]
-      exact (s.val_congr (by simp) _).trans (s.map_val a.unop (𝟙 _) (by simp)).symm))
+  ObjectProperty.isoMk _ (NatIso.ofComponents
+    (fun Z ↦ AddEquiv.toAddCommGrpIso (restrictAddEquiv D i Z.unop))
+    (fun a ↦ AddCommGrpCat.ext fun s ↦
+      GlueSection.restrictEquiv_restrict (D := forgetDescentData D) i a.unop s))
 
 @[simp]
 lemma glueAddCommGrpRestrictIso_hom_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
     (s : GlueSection (forgetDescentData D) ((Over.map (f i)).obj Z.unop)) :
     (glueAddCommGrpRestrictIso D i).hom.hom.app Z s = s.val i Z.unop (𝟙 _) (by simp) :=
-  restrictEquiv_apply (D := forgetDescentData D) i Z.unop s
+  restrictAddEquiv_apply D i Z.unop s
 
 @[simp]
 lemma glueAddCommGrpRestrictIso_inv_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
     (d : (D.obj i).obj.obj Z) :
     (glueAddCommGrpRestrictIso D i).inv.hom.app Z d =
-      (restrictEquiv (forgetDescentData D) i Z.unop).symm d := (rfl)
+      (restrictEquiv (forgetDescentData D) i Z.unop).symm d :=
+  restrictAddEquiv_symm_apply D i Z.unop d
 
 /-- The descent datum of the glued sheaf of abelian groups of `D` is `D`. -/
 def toDescentDataGlueAddCommGrpIso :
@@ -393,14 +404,13 @@ def glueAddCommGrpCompToDescentDataIso :
       𝟭 _ :=
   NatIso.ofComponents toDescentDataGlueAddCommGrpIso (fun φ ↦ by
     ext i : 1
+    simp only [Functor.id_map, DescentData.comp_hom,
+      toDescentDataGlueAddCommGrpIso_hom_hom]
     apply ObjectProperty.hom_ext
     ext Z : 2
-    refine AddCommGrpCat.ext fun s ↦ ?_
-    -- Unfold the descent functor to access the two restriction isomorphisms.
-    erw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      toDescentDataGlueAddCommGrpIso_hom_hom, toDescentDataGlueAddCommGrpIso_hom_hom,
-      glueAddCommGrpRestrictIso_hom_hom_app_apply, glueAddCommGrpRestrictIso_hom_hom_app_apply]
-    exact GlueSection.val_map _ s _ _ _ _)
+    -- Forgetting the additive maps gives the section map and evaluation by definition.
+    exact AddCommGrpCat.ext fun s ↦ GlueSection.restrictEquiv_map
+      ((sheafComposeDescentData (forget _) f).map φ) i Z.unop s)
 
 @[simp]
 lemma glueAddCommGrpCompToDescentDataIso_hom_app :
