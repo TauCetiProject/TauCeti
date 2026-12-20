@@ -41,6 +41,9 @@ distinct roots gives the number of roots counted with multiplicity
 degree takes a given value at most `natDegree` times
 (`Polynomial.card_le_natDegree_of_forall_eval_eq`), and a monic one that takes the value `c` at
 `natDegree` points is `∏ (X - a) + c` over these points (`Polynomial.Monic.eq_prod_X_sub_C_add_C`).
+Multiplying `p` by `X - C a` at a point `a` where `p` does not vanish adds exactly one distinct
+root (`Polynomial.card_roots_toFinset_X_sub_C_mul`); this is the counting step of root-interlacing
+arguments, which add the endpoints of an interval to the roots produced by Rolle's theorem.
 
 Over an arbitrary commutative ring, distinct points are not enough (in `ZMod 4`, `2 * X` has the
 simple roots `0` and `2` but degree `1`), but points whose pairwise differences are units are: the
@@ -158,6 +161,17 @@ theorem countP_roots_comp_le {K R : Type*} [CommRing K] [IsDomain K] [CommRing R
   exact Multiset.countP_le_of_le _ (map_roots_le_of_injective f hι)
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- Equal cross products give the same signed root count on any set.
+Nonvanishing of one cross product ensures all four factors are nonzero. -/
+theorem card_filter_roots_sub_eq_of_mul_eq_mul {p q r t : R[X]}
+    (P : R → Prop) [DecidablePred P] (hne : r * q ≠ 0) (h : p * t = r * q) :
+    ((p.roots.filter P).card : ℤ) - (q.roots.filter P).card =
+      ((r.roots.filter P).card : ℤ) - (t.roots.filter P).card := by
+  have e := congrArg (fun a : R[X] ↦ (a.roots.filter P).card) h
+  simp only [roots_mul (h.symm ▸ hne : p * t ≠ 0), roots_mul hne, Multiset.filter_add,
+    Multiset.card_add] at e
+  grind
 
 /-- The root zero occurs in `f.roots` with multiplicity the order of vanishing of `f` at zero. -/
 theorem count_zero_roots [DecidableEq R] (f : R[X]) : f.roots.count 0 = f.natTrailingDegree := by
@@ -643,6 +657,16 @@ theorem Monic.eq_prod_X_sub_C_add_C (hm : p.Monic) (hp : 0 < p.natDegree)
   · rwa [natDegree_sub_C, natDegree_finsetProd_X_sub_C_eq_card]
 
 end EvalEq
+
+/-- Multiplying `p` by `X - C a` at a point `a` where `p` does not vanish adds exactly one distinct
+root. -/
+theorem card_roots_toFinset_X_sub_C_mul {R : Type*} [CommRing R] [IsDomain R] [DecidableEq R]
+    {p : R[X]} {a : R} (ha : p.eval a ≠ 0) :
+    ((X - C a) * p).roots.toFinset.card = p.roots.toFinset.card + 1 := by
+  have hp : p ≠ 0 := fun h => ha (by simp [h])
+  rw [roots_mul (mul_ne_zero (X_sub_C_ne_zero a) hp), roots_X_sub_C, Multiset.toFinset_add,
+    Multiset.toFinset_singleton, ← Finset.insert_eq, Finset.card_insert_of_notMem]
+  rwa [Multiset.mem_toFinset, mem_roots hp, IsRoot.def]
 
 end Polynomial
 

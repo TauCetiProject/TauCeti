@@ -550,6 +550,35 @@ theorem dotProduct_isotropicTensor_mulVec_eq_symmetricPart [Field R] [NeZero (2 
       Finset.sum_sub_distrib, hswap, sub_self, zero_div, add_zero]
   rw [dotProduct_isotropicTensor_mulVec, hsum, mul_left_comm, mul_assoc]
 
+omit [Fintype ι] in
+/-- The difference of the two tensors for the Lamé operator is antisymmetric in the
+spatial indices. -/
+theorem isotropicTensor_sub_antisymm [CommRing R] (lam mu : R) (i j α β : ι) :
+    (isotropicTensor lam mu - (mu • 1 + isotropicTensor (lam + mu) 0) :
+      Matrix (ι × ι) (ι × ι) R) (i, α) (j, β) =
+      -(isotropicTensor lam mu - (mu • 1 + isotropicTensor (lam + mu) 0) :
+        Matrix (ι × ι) (ι × ι) R) (i, β) (j, α) := by
+  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    Prod.mk.injEq, isotropicTensor_apply, smul_eq_mul, eq_comm (a := j)]
+  ring
+
+/-- The quadratic form of the alternative Lamé tensor is `μ |ξ|² + (λ + μ) (tr ξ)²`. -/
+theorem dotProduct_smul_one_add_isotropicTensor_mulVec [CommSemiring R] (lam mu : R)
+    (ξ : ι × ι → R) :
+    ξ ⬝ᵥ ((mu • 1 + isotropicTensor (lam + mu) 0) *ᵥ ξ) =
+      mu * (ξ ⬝ᵥ ξ) + (lam + mu) * (∑ i, ξ (i, i)) ^ 2 := by
+  simp [add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul,
+    dotProduct_isotropicTensor_mulVec]
+
+/-- If `λ + μ ≥ 0`, the alternative Lamé tensor satisfies the Legendre bound with constant `μ`.
+For `μ > 0` and dimension at least two this distinguishes it from the isotropic tensor
+by `isotropicTensor_legendre_nonpos`. -/
+theorem smul_one_add_isotropicTensor_legendre [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {lam mu : R} (h : 0 ≤ lam + mu) (ξ : ι × ι → R) :
+    mu * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ ((mu • 1 + isotropicTensor (lam + mu) 0) *ᵥ ξ) := by
+  rw [dotProduct_smul_one_add_isotropicTensor_mulVec]
+  exact le_add_of_nonneg_right (mul_nonneg h (sq_nonneg _))
+
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {lam mu c : R}
 
 /-- In dimension `d ≥ 2` the isotropic tensor satisfies the Legendre–Hadamard condition with
