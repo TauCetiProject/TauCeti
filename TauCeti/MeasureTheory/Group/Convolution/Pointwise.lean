@@ -373,49 +373,85 @@ end BoundedSMul
 
 end BochnerConvolution
 
+namespace Lp
+
+section PointwiseConvolution
+
+variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  {μ : Measure G} [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+  [SMulCommClass ℝ 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
+/-- For `h ∈ L¹(G, μ; 𝕜)` and `f ∈ Lᵖ(G, μ; E)` (`1 ≤ p ≤ ∞`) on a σ-compact locally compact
+group, `y ↦ h y • f (y⁻¹ * x)` is `μ`-integrable for `μ`-almost every `x`. -/
+theorem ae_integrable_smul_comp_inv_mul_of_isMulLeftInvariant (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
+    ∀ᵐ x ∂μ, Integrable (fun y ↦ h y • f (y⁻¹ * x)) μ :=
+  (Lp.memLp f).ae_integrable_smul_comp_inv_mul (L1.integrable_coeFn h)
+
+variable {hp : p ≠ ∞}
+
+/-- **Pointwise formula for `convolutionL` on function representatives**: for `1 ≤ p < ∞`, an
+integrable kernel `h : G → 𝕜`, and `f : G → E` in `Lᵖ`, the operator-valued Bochner convolution
+`convolutionL μ p hp (hh.toL1 h) (hf.toLp f)` is represented `μ`-almost everywhere by the
+classical pointwise convolution `x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ`. -/
+theorem coeFn_convolutionL_toL1_toLp [CompleteSpace E] {h : G → 𝕜}
+    (hh : Integrable h μ) {f : G → E} (hf : MemLp f p μ) :
+    convolutionL μ p hp (hh.toL1 h) (hf.toLp f) =ᵐ[μ] fun x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ := by
+  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
+    (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
+  · let _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
+    exact ((Lp.memLp _).restrict s).integrable Fact.out
+  · exact (hh.smul_comp_inv_mul_prod_restrict hf hμs).integral_prod_left
+  -- Commute set integration over `s` with the `Lᵖ` Bochner integral, then apply Fubini on `s × G`.
+  let S := Set.setIntegralLp (𝕜 := ℝ) (F := E) (p := p) s hμs
+  calc ∫ x in s, convolutionL μ p hp (hh.toL1 h) (hf.toLp f) x ∂μ
+      = S (convolutionL μ p hp (hh.toL1 h) (hf.toLp f)) :=
+        (Set.setIntegralLp_apply (𝕜 := ℝ) s hμs _).symm
+    _ = ∫ y, ∫ x in s, h y • f (y⁻¹ * x) ∂μ ∂μ := by
+        rw [convolutionL_toL1 hh, ← S.integral_comp_comm
+          (integrable_smul_leftTranslation hp hh (hf.toLp f))]
+        refine integral_congr_ae (.of_forall fun y ↦ ?_)
+        dsimp only
+        rw [Set.setIntegralLp_apply (𝕜 := ℝ) s hμs]
+        refine integral_congr_ae (ae_restrict_of_ae ?_)
+        filter_upwards [Lp.coeFn_smul (h y) (leftTranslation μ p 𝕜 y (hf.toLp f)),
+          coeFn_leftTranslation (𝕜 := 𝕜) y (hf.toLp f),
+          (measurePreserving_mul_left μ y⁻¹).quasiMeasurePreserving.ae hf.coeFn_toLp]
+          with x hx₁ hx₂ hx₃
+        rw [hx₁, Pi.smul_apply, hx₂, hx₃]
+    _ = ∫ x in s, ∫ y, h y • f (y⁻¹ * x) ∂μ ∂μ :=
+        (integral_integral_swap (hh.smul_comp_inv_mul_prod_restrict hf hμs)).symm
+
+/-- **Pointwise formula for `convolutionL` with arbitrary `μ`-a.e. representatives**: if
+`h =ᵐ[μ] h₀` and `f =ᵐ[μ] f₀`, then `convolutionL μ p hp h f` agrees `μ`-almost everywhere with
+`x ↦ ∫ y, h₀ y • f₀ (y⁻¹ * x) ∂μ`. -/
+theorem coeFn_convolutionL_of_ae_eq [CompleteSpace E] (h : Lp 𝕜 1 μ) (f : Lp E p μ)
+    {h₀ : G → 𝕜} {f₀ : G → E} (hh : h =ᵐ[μ] h₀) (hf : f =ᵐ[μ] f₀) :
+    convolutionL μ p hp h f =ᵐ[μ] fun x ↦ ∫ y, h₀ y • f₀ (y⁻¹ * x) ∂μ := by
+  have hh₀ : Integrable h₀ μ := (L1.integrable_coeFn h).congr hh
+  have hf₀ : MemLp f₀ p μ := (Lp.memLp f).ae_eq hf
+  have h_eq : hh₀.toL1 h₀ = h := Lp.ext (hh₀.coeFn_toL1.trans hh.symm)
+  have f_eq : hf₀.toLp f₀ = f := Lp.ext (hf₀.coeFn_toLp.trans hf.symm)
+  simpa only [h_eq, f_eq] using coeFn_convolutionL_toL1_toLp (hp := hp) hh₀ hf₀
+
+/-- **Pointwise formula for `convolutionL`**: for `1 ≤ p < ∞`, `h ∈ L¹(G, μ; 𝕜)`, and
+`f ∈ Lᵖ(G, μ; E)` on a σ-compact locally compact group, `convolutionL μ p hp h f` agrees `μ`-almost
+everywhere with `x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ`. -/
+theorem coeFn_convolutionL [CompleteSpace E] (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
+    convolutionL μ p hp h f =ᵐ[μ] fun x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ :=
+  coeFn_convolutionL_of_ae_eq h f .rfl .rfl
+
+end PointwiseConvolution
+
+end Lp
+
 end MeasureTheory
 
 end NonHausdorff
 
 namespace MeasureTheory
-
-/-! ### Local Fubini and pointwise convolution on σ-compact groups -/
-
-section SigmaCompactConvolutionL
-
-variable {G 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [T2Space G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
-  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E] [CompleteSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [T2Space G] in
-private theorem convolutionL_ae_eq_of_sigmaCompact (hp : p ≠ ∞) (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
-    Lp.convolutionL μ p hp h f =ᵐ[μ] fun x => ∫ y, h y • f (y⁻¹ * x) ∂μ := by
-  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
-    (fun s _ hμs => ?_) (fun s _ hμs => ?_) fun s _ hμs => ?_
-  · have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
-    exact ((Lp.memLp _).restrict s).integrable Fact.out
-  · exact ((L1.integrable_coeFn h).smul_comp_inv_mul_prod_restrict
-      (Lp.memLp f) hμs).integral_prod_left
-  · let S := Set.setIntegralLp (𝕜 := ℝ) (F := E) (p := p) s hμs
-    have hint := Lp.integrable_smul_leftTranslation hp (L1.integrable_coeFn h) f
-    calc ∫ x in s, Lp.convolutionL μ p hp h f x ∂μ
-        = S (Lp.convolutionL μ p hp h f) := (Set.setIntegralLp_apply s hμs _).symm
-      _ = ∫ y, ∫ x in s, h y • f (y⁻¹ * x) ∂μ ∂μ := by
-          rw [Lp.convolutionL_apply, ← S.integral_comp_comm hint]
-          refine integral_congr_ae (.of_forall fun y => ?_)
-          dsimp only
-          rw [Set.setIntegralLp_apply]
-          refine integral_congr_ae (ae_restrict_of_ae ?_)
-          filter_upwards [Lp.coeFn_smul (h y) (Lp.leftTranslation μ p 𝕜 y f),
-            Lp.coeFn_leftTranslation (𝕜 := 𝕜) y f] with x hx₁ hx₂
-          rw [hx₁, Pi.smul_apply, hx₂]
-      _ = ∫ x in s, (∫ y, h y • f (y⁻¹ * x) ∂μ) ∂μ :=
-          (integral_integral_swap
-            ((L1.integrable_coeFn h).smul_comp_inv_mul_prod_restrict (Lp.memLp f) hμs)).symm
-
-end SigmaCompactConvolutionL
 
 /-! ### Arbitrary locally compact Hausdorff groups via σ-compact open subgroups -/
 
@@ -520,7 +556,7 @@ theorem convolutionL_ae_eq {hp : p ≠ ∞} (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
   · refine (ae_restrict_iff_subtype hH_meas).2 ?_
     filter_upwards [coeFn_extendByZeroComapₗᵢ_comp_subtype (𝕜 := 𝕜) hH_meas
         (convolutionL ν p hp h₀ f₀),
-      convolutionL_ae_eq_of_sigmaCompact hp h₀ f₀] with u hu₁ hu₂
+      coeFn_convolutionL (hp := hp) h₀ f₀] with u hu₁ hu₂
     rw [Function.comp_apply] at hu₁
     rw [hu₁, hu₂,
       integral_convolution_eq_comap_of_ae_restrict_compl_eq_zero hH_meas hh_off (⇑f) (u : G)]
@@ -688,80 +724,6 @@ theorem integral_integral_smul_comp_inv_mul [RCLike 𝕜] [NormedAddCommGroup E]
 end FunctionConsequences
 
 end LocallyCompact
-
-namespace Lp
-
-section PointwiseConvolution
-
-variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  {μ : Measure G} [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
-  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
-/-- For `h ∈ L¹(G, μ; 𝕜)` and `f ∈ Lᵖ(G, μ; E)` (`1 ≤ p ≤ ∞`) on a σ-compact locally compact
-group, `y ↦ h y • f (y⁻¹ * x)` is `μ`-integrable for `μ`-almost every `x`. -/
-theorem ae_integrable_smul_comp_inv_mul_of_isMulLeftInvariant (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
-    ∀ᵐ x ∂μ, Integrable (fun y ↦ h y • f (y⁻¹ * x)) μ :=
-  (Lp.memLp f).ae_integrable_smul_comp_inv_mul (L1.integrable_coeFn h)
-
-variable {hp : p ≠ ∞}
-
-/-- **Pointwise formula for `convolutionL` on function representatives**: for `1 ≤ p < ∞`, an
-integrable kernel `h : G → 𝕜`, and `f : G → E` in `Lᵖ`, the operator-valued Bochner convolution
-`convolutionL μ p hp (hh.toL1 h) (hf.toLp f)` is represented `μ`-almost everywhere by the
-classical pointwise convolution `x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ`. -/
-theorem coeFn_convolutionL_toL1_toLp [CompleteSpace E] {h : G → 𝕜}
-    (hh : Integrable h μ) {f : G → E} (hf : MemLp f p μ) :
-    convolutionL μ p hp (hh.toL1 h) (hf.toLp f) =ᵐ[μ] fun x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ := by
-  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
-    (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
-  · let _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
-    exact ((Lp.memLp _).restrict s).integrable Fact.out
-  · exact (hh.smul_comp_inv_mul_prod_restrict hf hμs).integral_prod_left
-  -- Commute set integration over `s` with the `Lᵖ` Bochner integral, then apply Fubini on `s × G`.
-  let S := Set.setIntegralLp (𝕜 := ℝ) (F := E) (p := p) s hμs
-  calc ∫ x in s, convolutionL μ p hp (hh.toL1 h) (hf.toLp f) x ∂μ
-      = S (convolutionL μ p hp (hh.toL1 h) (hf.toLp f)) :=
-        (Set.setIntegralLp_apply (𝕜 := ℝ) s hμs _).symm
-    _ = ∫ y, ∫ x in s, h y • f (y⁻¹ * x) ∂μ ∂μ := by
-        rw [convolutionL_toL1 hh, ← S.integral_comp_comm
-          (integrable_smul_leftTranslation hp hh (hf.toLp f))]
-        refine integral_congr_ae (.of_forall fun y ↦ ?_)
-        dsimp only
-        rw [Set.setIntegralLp_apply (𝕜 := ℝ) s hμs]
-        refine integral_congr_ae (ae_restrict_of_ae ?_)
-        filter_upwards [Lp.coeFn_smul (h y) (leftTranslation μ p 𝕜 y (hf.toLp f)),
-          coeFn_leftTranslation (𝕜 := 𝕜) y (hf.toLp f),
-          (measurePreserving_mul_left μ y⁻¹).quasiMeasurePreserving.ae hf.coeFn_toLp]
-          with x hx₁ hx₂ hx₃
-        rw [hx₁, Pi.smul_apply, hx₂, hx₃]
-    _ = ∫ x in s, ∫ y, h y • f (y⁻¹ * x) ∂μ ∂μ :=
-        (integral_integral_swap (hh.smul_comp_inv_mul_prod_restrict hf hμs)).symm
-
-/-- **Pointwise formula for `convolutionL` with arbitrary `μ`-a.e. representatives**: if
-`h =ᵐ[μ] h₀` and `f =ᵐ[μ] f₀`, then `convolutionL μ p hp h f` agrees `μ`-almost everywhere with
-`x ↦ ∫ y, h₀ y • f₀ (y⁻¹ * x) ∂μ`. -/
-theorem coeFn_convolutionL_of_ae_eq [CompleteSpace E] (h : Lp 𝕜 1 μ) (f : Lp E p μ)
-    {h₀ : G → 𝕜} {f₀ : G → E} (hh : h =ᵐ[μ] h₀) (hf : f =ᵐ[μ] f₀) :
-    convolutionL μ p hp h f =ᵐ[μ] fun x ↦ ∫ y, h₀ y • f₀ (y⁻¹ * x) ∂μ := by
-  have hh₀ : Integrable h₀ μ := (L1.integrable_coeFn h).congr hh
-  have hf₀ : MemLp f₀ p μ := (Lp.memLp f).ae_eq hf
-  have h_eq : hh₀.toL1 h₀ = h := Lp.ext (hh₀.coeFn_toL1.trans hh.symm)
-  have f_eq : hf₀.toLp f₀ = f := Lp.ext (hf₀.coeFn_toLp.trans hf.symm)
-  simpa only [h_eq, f_eq] using coeFn_convolutionL_toL1_toLp (hp := hp) hh₀ hf₀
-
-/-- **Pointwise formula for `convolutionL`**: for `1 ≤ p < ∞`, `h ∈ L¹(G, μ; 𝕜)`, and
-`f ∈ Lᵖ(G, μ; E)` on a σ-compact locally compact group, `convolutionL μ p hp h f` agrees `μ`-almost
-everywhere with `x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ`. -/
-theorem coeFn_convolutionL [CompleteSpace E] (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
-    convolutionL μ p hp h f =ᵐ[μ] fun x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ :=
-  coeFn_convolutionL_of_ae_eq h f .rfl .rfl
-
-end PointwiseConvolution
-
-end Lp
 
 section PointwiseIntegral
 
