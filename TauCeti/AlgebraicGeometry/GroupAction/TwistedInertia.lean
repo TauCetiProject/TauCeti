@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.TwistedInertia
-import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.Topology.KrullDimension.Basic
@@ -15,9 +14,10 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # The dimension of the twisted inertia of a group action
 
-Let an algebraic group `G` over a field act on a scheme `X` of finite type, and let `φ` be an
-equivariant endomorphism of `X`. The twisted inertia (`TauCeti.twistedInertia`) is the scheme of
-pairs `(g, x)` with `g • x = φ x`. This file bounds its dimension by the dimension of `G`.
+Let a group scheme `G` locally of finite type over a field act on a scheme `X` locally of finite
+type, and let `φ` be an equivariant endomorphism of `X`. The twisted inertia
+(`TauCeti.twistedInertia`) is the scheme of pairs `(g, x)` with `g • x = φ x`. This file bounds its
+dimension by the dimension of `G`.
 
 Let `x` be a rational point of `X`, and let `T` be the fiber of its orbit morphism over `φ x`, the
 scheme of elements `u` with `u • x = φ x`. Over the orbit of `x` each fiber of the projection
@@ -59,12 +59,10 @@ scheme are. -/
 instance locallyOfFiniteType_twistedInertia {S : Scheme.{u}} (G : Over S) {X : Over S} [MonObj G]
     [ModObj G X] (φ : X ⟶ X) [LocallyOfFiniteType G.hom] [LocallyOfFiniteType X.hom] :
     LocallyOfFiniteType (twistedInertia G φ).hom := by
-  have : LocallyOfFiniteType (X.left ↘ S) := ‹LocallyOfFiniteType X.hom›
-  have hd : LocallyOfFiniteType (prod.lift (𝟙 X) (𝟙 X)).left :=
-    (prod.lift (𝟙 X) (𝟙 X)).left.locallyOfFiniteType_of_isOver S
-  have he : LocallyOfFiniteType (equalizer.ι γ[G,X] (snd G X ≫ φ)).left :=
-    MorphismProperty.of_isPullback
-      ((isPullback_equalizer_prod γ[G,X] (snd G X ≫ φ)).map (Over.forget _)).flip hd
+  have he : LocallyOfFiniteType (equalizer.ι γ[G,X] (snd G X ≫ φ)).left := by
+    change LocallyOfFiniteType ((Over.forget S).map (equalizer.ι γ[G,X] (snd G X ≫ φ)))
+    rw [← equalizerComparison_comp_π _ _ (Over.forget S)]
+    infer_instance
   have : LocallyOfFiniteType (G ⊗ X).hom := by
     rw [Over.tensorObj_hom]
     infer_instance
@@ -72,11 +70,11 @@ instance locallyOfFiniteType_twistedInertia {S : Scheme.{u}} (G : Over S) {X : O
   infer_instance
 
 variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X : Over (Spec (.of k))}
-  [GrpObj G] [ModObj G X] [LocallyOfFiniteType G.hom] [CompactSpace G.left]
-  [LocallyOfFiniteType X.hom] [CompactSpace X.left]
+  [GrpObj G] [ModObj G X] [LocallyOfFiniteType G.hom] [LocallyOfFiniteType X.hom]
 
-/-- **The dimension of the twisted inertia.** Let an algebraic group `G` over a field act on a
-scheme `X` of finite type, and let `φ` be an equivariant endomorphism of `X`. If the orbits of some
+/-- **The dimension of the twisted inertia.** Let a group scheme `G` locally of finite
+type over a field act on a scheme `X` locally of finite type, and let `φ` be an equivariant
+endomorphism of `X`. If the orbits of some
 rational points of `X` contain each point `p` such that some `g` sends `p` to `φ p`, then the scheme
 of pairs `(g, p)` with `g • p = φ p` has dimension at most the dimension of `G`. -/
 theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) [IsModHom G φ] {I : Type*}
@@ -95,8 +93,8 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) [IsModHom G φ] {I 
     refine le_trans ?_ (le_iSup (fun p : X.left ↦ (Order.height p : WithBot ℕ∞) +
       topologicalKrullDim ((orbitMap G (x i)).left.fiber p)) p)
     refine add_le_add_right ?_ _
-    rw [topologicalKrullDim_fiber_orbitMap_of_mem G (x i) hi]
     obtain ⟨g, rfl⟩ := (mem_orbit G (x i) p).mp hi
+    rw [topologicalKrullDim_fiber_orbitMap G (x i) g]
     have hs : IsPullback (twistedInertia.ofOrbit G φ (x i)).left
         (fst G (orbitFiber G (x i) (x i ≫ φ))).left (twistedInertia.toSpace G φ).left
         (orbitMap G (x i)).left := by
@@ -105,7 +103,7 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) [IsModHom G φ] {I 
     have : LocallyOfFiniteType (twistedInertia.toSpace G φ).left :=
       (twistedInertia.toSpace G φ).left.locallyOfFiniteType_of_isOver (Spec (.of k))
     rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback hs g, Over.fst_left,
-      TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_field]
+      TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_subsingleton]
     exact topologicalKrullDim_orbitFiber_le G _ _
   · have : IsEmpty ((twistedInertia.toSpace G φ).left.fiber p) := by
       refine ((twistedInertia.toSpace G φ).left.fiberHomeo p).toEquiv.isEmpty_congr.mpr ?_

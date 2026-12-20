@@ -18,8 +18,9 @@ projection has the dimension of the scheme-theoretic stabilizer. The product wit
 is the kernel pair of the orbit projection, so the fiber comparison also applies at nonrational
 points and to nonreduced group schemes.
 
-The fiber of the orbit morphism over a rational point is empty or has the dimension of the
-stabilizer (`topologicalKrullDim_orbitFiber_le`).
+The fiber of the orbit morphism over a rational point has at most the dimension of the stabilizer
+(`topologicalKrullDim_orbitFiber_le`). These statements on the ambient scheme need no compactness
+(`topologicalKrullDim_fiber_orbitMap`).
 
 The dimension of the geometric orbit closure plus the dimension of the stabilizer is therefore
 the dimension of the group. The comparison holds after every extension of the ground field,
@@ -42,42 +43,30 @@ universe u
 
 variable {k : Type u} [Field k]
   (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
-  [LocallyOfFiniteType G.hom] [CompactSpace G.left]
-  [LocallyOfFiniteType X.hom] [CompactSpace X.left]
-  (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+  [LocallyOfFiniteType G.hom] (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
 
-/-- Every scheme-theoretic fiber of the orbit projection has the dimension of the
-stabilizer, including fibers away from closed or rational points. -/
-theorem topologicalKrullDim_fiber_toOrbit (y : orbitScheme G x) :
-    topologicalKrullDim ((toOrbit G x).fiber y) =
+/-- The fiber of the orbit morphism `g ↦ g • x` through a point `g` has the dimension of the
+stabilizer of `x`. -/
+theorem topologicalKrullDim_fiber_orbitMap (g : G.left) :
+    topologicalKrullDim ((orbitMap G x).left.fiber ((orbitMap G x).left g)) =
       topologicalKrullDim (stabilizer G x).left := by
-  obtain ⟨g, rfl⟩ := (toOrbit G x).surjective y
-  let H := stabilizer G x
-  have : LocallyOfFiniteType H.hom :=
-    locallyOfFiniteType_orbitFiber G x x
-  calc
-    _ = topologicalKrullDim ((fst G H).left.fiber g) :=
-      (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback
-        (isPullback_toOrbit_rightMul G x).flip g).symm
-    _ = topologicalKrullDim H.left := by
-      rw [Over.fst_left]
-      exact TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_field
-        G.hom H.hom g
+  have : LocallyOfFiniteType (stabilizer G x).hom := locallyOfFiniteType_orbitFiber G x x
+  have h : IsPullback (fst G (stabilizer G x)).left (stabilizer.rightMul G x).left
+      (orbitMap G x).left (orbitMap G x).left := by
+    simpa only [Over.forget_obj, Over.forget_map] using
+      (stabilizer.isPullback_rightMul G x).map (Over.forget _)
+  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h.flip g, Over.fst_left]
+  exact TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_subsingleton _ _ g
 
 /-- For the original orbit map into the ambient scheme, every point of its
 geometric image has a scheme-theoretic fiber of stabilizer dimension. -/
 theorem topologicalKrullDim_fiber_orbitMap_of_mem {y : X.left} (hy : y ∈ orbit G x) :
     topologicalKrullDim ((orbitMap G x).left.fiber y) =
       topologicalKrullDim (stabilizer G x).left := by
-  rw [← range_orbitι] at hy
-  obtain ⟨z, rfl⟩ := hy
-  have h : IsPullback (𝟙 G.left) (toOrbit G x) (orbitMap G x).left (orbitι G x) :=
-    IsPullback.of_horiz_isIso_mono ⟨by simp⟩
-  exact (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h z).symm.trans
-    (topologicalKrullDim_fiber_toOrbit G x z)
+  obtain ⟨g, rfl⟩ := (mem_orbit G x y).mp hy
+  exact topologicalKrullDim_fiber_orbitMap G x g
 
-/-- The orbit fiber over a rational point is empty or has the dimension of the stabilizer. So its
-dimension is at most the dimension of the stabilizer. -/
+/-- The orbit fiber over a rational point has at most the dimension of the stabilizer. -/
 theorem topologicalKrullDim_orbitFiber_le (y : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
     topologicalKrullDim (orbitFiber G x y).left ≤ topologicalKrullDim (stabilizer G x).left := by
   rcases isEmpty_or_nonempty (orbitFiber G x y).left with h | ⟨⟨f⟩⟩
@@ -88,11 +77,27 @@ theorem topologicalKrullDim_orbitFiber_le (y : 𝟙_ (Over (Spec (.of k))) ⟶ X
     simpa only [Over.forget_obj, Over.forget_map] using
       (orbitFiber.isPullback G x y).map (Over.forget _)
   let p := (toUnit (orbitFiber G x y)).left f
-  have hy : y.left p ∈ orbit G x :=
-    (mem_orbit G x _).mpr ⟨(orbitFiber.incl G x y).left f, congrArg (fun a ↦ a.base f) h.w⟩
-  rw [← topologicalKrullDim_fiber_orbitMap_of_mem G x hy,
+  -- The unit object is `Spec k` by definition.
+  have : Subsingleton (𝟙_ (Over (Spec (.of k)))).left :=
+    inferInstanceAs (Subsingleton (Spec (.of k)))
+  have hy : (orbitMap G x).left ((orbitFiber.incl G x y).left f) = y.left p :=
+    congrArg (fun a ↦ a.base f) h.w
+  rw [← topologicalKrullDim_fiber_orbitMap G x ((orbitFiber.incl G x y).left f), hy,
     ← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h p]
-  exact (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_field _ p).ge
+  exact (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton _ p).ge
+
+variable [CompactSpace G.left] [LocallyOfFiniteType X.hom] [CompactSpace X.left]
+
+/-- Every scheme-theoretic fiber of the orbit projection has the dimension of the
+stabilizer, including fibers away from closed or rational points. -/
+theorem topologicalKrullDim_fiber_toOrbit (y : orbitScheme G x) :
+    topologicalKrullDim ((toOrbit G x).fiber y) =
+      topologicalKrullDim (stabilizer G x).left := by
+  have h : IsPullback (𝟙 G.left) (toOrbit G x) (orbitMap G x).left (orbitι G x) :=
+    IsPullback.of_horiz_isIso_mono ⟨by simp⟩
+  have hy : orbitι G x y ∈ orbit G x := range_orbitι G x ▸ Set.mem_range_self y
+  exact (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h y).trans
+    (topologicalKrullDim_fiber_orbitMap_of_mem G x hy)
 
 /-- The orbit dimension and the scheme-theoretic stabilizer dimension add up to the
 dimension of the acting group over any field. -/

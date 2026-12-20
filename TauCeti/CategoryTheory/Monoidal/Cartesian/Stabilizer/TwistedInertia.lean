@@ -28,7 +28,7 @@ orbit morphism `h ↦ h • x` is the product `G ⊗ T`, with the map `(h, u) �
 * `TauCeti.twistedInertia.lift`: its points are the pairs `(g, x)` with `g • x = φ x`.
 * `TauCeti.twistedInertia.isoEqualizer`: the twisted inertia as an equalizer.
 * `TauCeti.twistedInertia.isPullback_orbitMap`: for an equivariant endomorphism, the twisted inertia
-  over an orbit is a product.
+  becomes a product after pullback along the orbit morphism.
 
 ## References
 
@@ -87,6 +87,7 @@ theorem incl_smul : incl G φ ≫ γ[G,X] = toSpace G φ ≫ φ := by
   exact equalizer.condition γ[G,X] (snd G X ≫ φ)
 
 /-- The equation of the twisted inertia, at its universal point. -/
+@[simp]
 theorem toGroup_smul_toSpace : toGroup G φ • toSpace G φ = toSpace G φ ≫ φ := by
   rw [Hom.smul_def, ← incl_fst, ← incl_snd, lift_comp_fst_snd, incl_smul, incl_snd]
 
@@ -119,6 +120,7 @@ theorem lift_toSpace {T : C} (g : T ⟶ G) (x : T ⟶ X) (h : g • x = x ≫ φ
   rw [← incl_snd, lift_incl_assoc, lift_snd]
 
 /-- The equation `g • x = φ x` for the two components of a point of the twisted inertia. -/
+@[simp]
 theorem comp_toGroup_smul {T : C} (a : T ⟶ twistedInertia G φ) :
     (a ≫ toGroup G φ) • (a ≫ toSpace G φ) = (a ≫ toSpace G φ) ≫ φ := by
   rw [← comp_smul, toGroup_smul_toSpace, Category.assoc]
@@ -165,9 +167,9 @@ theorem ofOrbit_toGroup : ofOrbit G φ x ≫ toGroup G φ =
 theorem ofOrbit_toSpace : ofOrbit G φ x ≫ toSpace G φ = fst _ _ ≫ orbitMap G x :=
   lift_toSpace _ _ _ _ _
 
-/-- **The twisted inertia over an orbit is a product.** The pullback of the projection `(g, y) ↦ y`
-along the orbit morphism `h ↦ h • x` is the product of `G` with the object of elements `u` with
-`u • x = φ x`. -/
+/-- **The twisted inertia becomes a product after pullback along the orbit morphism.** The pullback
+of the projection `(g, y) ↦ y` along the orbit morphism `h ↦ h • x` is the product of `G` with the
+object of elements `u` with `u • x = φ x`. -/
 theorem isPullback_orbitMap :
     IsPullback (ofOrbit G φ x) (fst G (orbitFiber G x (x ≫ φ))) (toSpace G φ) (orbitMap G x) := by
   have key {T : C} (a : T ⟶ twistedInertia G φ) (b : T ⟶ G)
@@ -181,15 +183,15 @@ theorem isPullback_orbitMap :
       (orbitFiber.lift G x (x ≫ φ) _ (key s.fst s.snd s.condition)))
     (fun s ↦ ?_) (fun s ↦ lift_fst _ _) fun s m h₁ h₂ ↦ ?_⟩⟩
   · refine hom_ext G φ ?_ ?_
-    · rw [Category.assoc, ofOrbit_toGroup, comp_mul, comp_mul, GrpObj.comp_inv, lift_fst,
+    · simp only [Category.assoc, ofOrbit_toGroup, comp_mul, GrpObj.comp_inv, lift_fst,
         lift_snd_assoc, orbitFiber.lift_incl]
       group
     · rw [Category.assoc, ofOrbit_toSpace, lift_fst_assoc, s.condition]
   · refine CartesianMonoidalCategory.hom_ext _ _ (by rw [h₂, lift_fst]) ?_
     rw [lift_snd]
     refine orbitFiber.hom_ext G x (x ≫ φ) ?_
-    rw [orbitFiber.lift_incl, ← h₁, ← h₂, Category.assoc, Category.assoc, ofOrbit_toGroup,
-      comp_mul, comp_mul, GrpObj.comp_inv]
+    rw [orbitFiber.lift_incl, ← h₁, ← h₂]
+    simp only [Category.assoc, ofOrbit_toGroup, comp_mul, GrpObj.comp_inv]
     group
 
 end twistedInertia
