@@ -22,15 +22,18 @@ are bounded by `exp (C (1+R) log (2+R))` uniformly for `R ≥ 0`.
 These estimates suffice for order-one growth of split Mellin integrals.
 They require no sectorial asymptotic expansion.
 
-The two-sided bound `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` holds for `x ≥ 0`, and
-`Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors for `k ≥ 0`.
+The lower bound `y ^ x e^(-y) ≤ Γ(x + 1)` holds for `x, y ≥ 0`, in particular
+`(x / e) ^ x ≤ Γ(x + 1)`, and the upper bound `Γ(x + 1) ≤ a / (a - 1) (a x / e) ^ x` holds for
+`x ≥ 0` and `a > 1`. Hence `Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors
+for `k ≥ 0`.
 
 ## Main results
 
 * `Real.Gamma_le_exp_mul_log_add`: `Γ(x) ≤ exp ((x + 3) log (x + 3) + (a (a + 1))⁻¹)` for
   `0 < a ≤ x`.
-* `Real.rpow_mul_exp_neg_le_Gamma_add_one`, `Real.Gamma_add_one_le_two_mul_rpow_mul_exp_neg`:
-  `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`.
+* `Real.rpow_mul_exp_neg_le_Gamma_add_one`: `y ^ x e^(-y) ≤ Γ(x + 1)` for `x, y ≥ 0`.
+* `Real.Gamma_add_one_le_mul_rpow_mul_exp_neg`: `Γ(x + 1) ≤ a / (a - 1) (a x / e) ^ x` for `x ≥ 0`
+  and `a > 1`.
 * `Real.Gamma_one_add_natCast_div_le`,
   `Real.pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div`: `Γ(1 + n / k)` lies between
   geometric multiples of `(n!)^(1 / k)` for `k ≥ 0`.
@@ -154,44 +157,48 @@ section Stirling
 
 open MeasureTheory
 
-/-- A Stirling-type lower bound: `(x / e) ^ x ≤ Γ(x + 1)` for `x ≥ 0`, written without the
-division. -/
-theorem rpow_mul_exp_neg_le_Gamma_add_one {x : ℝ} (hx : 0 ≤ x) :
-    x ^ x * exp (-x) ≤ Gamma (x + 1) := by
+/-- The maximum of `t ^ x e^(-t)` is at most `Γ(x + 1)`: `y ^ x e^(-y) ≤ Γ(x + 1)` for
+`x, y ≥ 0`. At `y = x` this is the Stirling-type lower bound `(x / e) ^ x ≤ Γ(x + 1)`. -/
+theorem rpow_mul_exp_neg_le_Gamma_add_one {x y : ℝ} (hy : 0 ≤ y) (hx : 0 ≤ x) :
+    y ^ x * exp (-y) ≤ Gamma (x + 1) := by
   have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
     simpa using GammaIntegral_convergent (s := x + 1) (by linarith)
-  rw [Gamma_eq_integral (by linarith), add_sub_cancel_right, ← integral_exp_neg_Ioi x,
+  rw [Gamma_eq_integral (by linarith), add_sub_cancel_right, ← integral_exp_neg_Ioi y,
     ← integral_const_mul]
-  refine (setIntegral_mono_on ((integrableOn_exp_neg_Ioi x).const_mul _)
-    (hint.mono_set (Ioi_subset_Ioi hx)) measurableSet_Ioi fun t ht ↦ ?_).trans
-    (setIntegral_mono_set hint ?_ (.of_forall fun _ ht ↦ Ioi_subset_Ioi hx ht))
+  refine (setIntegral_mono_on ((integrableOn_exp_neg_Ioi y).const_mul _)
+    (hint.mono_set (Ioi_subset_Ioi hy)) measurableSet_Ioi fun t ht ↦ ?_).trans
+    (setIntegral_mono_set hint ?_ (.of_forall fun _ ht ↦ Ioi_subset_Ioi hy ht))
   · rw [mul_comm]
-    exact mul_le_mul_of_nonneg_left (rpow_le_rpow hx (mem_Ioi.1 ht).le hx) (exp_pos _).le
+    exact mul_le_mul_of_nonneg_left (rpow_le_rpow hy (mem_Ioi.1 ht).le hx) (exp_pos _).le
   · exact (ae_restrict_iff' measurableSet_Ioi).2 <| .of_forall fun t ht ↦
       mul_nonneg (exp_pos _).le (rpow_nonneg (mem_Ioi.1 ht).le _)
 
-/-- A Stirling-type upper bound: `Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, written without the
-division. -/
-theorem Gamma_add_one_le_two_mul_rpow_mul_exp_neg {x : ℝ} (hx : 0 ≤ x) :
-    Gamma (x + 1) ≤ 2 * ((2 * x) ^ x * exp (-x)) := by
+/-- A Stirling-type upper bound: `Γ(x + 1) ≤ a / (a - 1) (a x / e) ^ x` for `x ≥ 0` and `a > 1`,
+written without the division by `e`. -/
+theorem Gamma_add_one_le_mul_rpow_mul_exp_neg {a x : ℝ} (ha : 1 < a) (hx : 0 ≤ x) :
+    Gamma (x + 1) ≤ a / (a - 1) * ((a * x) ^ x * exp (-x)) := by
+  have ha0 : 0 < a := one_pos.trans ha
+  have hc : -(1 - a⁻¹) < 0 := by linarith [inv_lt_one_of_one_lt₀ ha]
   have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
     simpa using GammaIntegral_convergent (s := x + 1) (by linarith)
-  have h2 : ∫ t in Ioi (0 : ℝ), exp (-(1 / 2) * t) = 2 := by
-    rw [integral_exp_mul_Ioi (by norm_num)]; norm_num
+  have h2 : ∫ t in Ioi (0 : ℝ), exp (-(1 - a⁻¹) * t) = a / (a - 1) := by
+    rw [integral_exp_mul_Ioi hc, mul_zero, exp_zero, neg_div_neg_eq, one_div, ← inv_div, sub_div,
+      div_self ha0.ne', one_div]
   rw [Gamma_eq_integral (by linarith), add_sub_cancel_right]
-  refine (setIntegral_mono_on hint ((integrableOn_exp_mul_Ioi (a := -(1 / 2)) (by norm_num)
-    0).const_mul ((2 * x) ^ x * exp (-x))) measurableSet_Ioi fun t ht ↦ ?_).trans_eq
+  refine (setIntegral_mono_on hint ((integrableOn_exp_mul_Ioi hc 0).const_mul
+    ((a * x) ^ x * exp (-x))) measurableSet_Ioi fun t ht ↦ ?_).trans_eq
     (by rw [integral_const_mul, h2, mul_comm])
   have ht : 0 < t := ht
   rcases hx.eq_or_lt with rfl | hx
-  · simpa using by linarith
-  -- `t / (2 x) ≤ exp (t / (2 x) - 1)`, raised to the power `x`.
+  · simp only [rpow_zero, mul_one, neg_zero, exp_zero, one_mul, mul_zero]
+    exact exp_le_exp.2 (by nlinarith [inv_pos.2 ha0])
+  -- `t / (a x) ≤ exp (t / (a x) - 1)`, raised to the power `x`.
   have h := rpow_le_rpow (by rw [sub_add_cancel]; positivity)
-    (add_one_le_exp (t / (2 * x) - 1)) hx.le
+    (add_one_le_exp (t / (a * x) - 1)) hx.le
   rw [sub_add_cancel, ← exp_mul, div_rpow ht.le (by positivity), div_le_iff₀ (by positivity)] at h
-  calc exp (-t) * t ^ x ≤ exp (-t) * (exp ((t / (2 * x) - 1) * x) * (2 * x) ^ x) := by gcongr
-    _ = (2 * x) ^ x * (exp (-t) * exp ((t / (2 * x) - 1) * x)) := by ring
-    _ = (2 * x) ^ x * exp (-x) * exp (-(1 / 2) * t) := by
+  calc exp (-t) * t ^ x ≤ exp (-t) * (exp ((t / (a * x) - 1) * x) * (a * x) ^ x) := by gcongr
+    _ = (a * x) ^ x * (exp (-t) * exp ((t / (a * x) - 1) * x)) := by ring
+    _ = (a * x) ^ x * exp (-x) * exp (-(1 - a⁻¹) * t) := by
       rw [← exp_add, mul_assoc, ← exp_add]
       congr 2
       field_simp
@@ -212,7 +219,8 @@ theorem Gamma_one_add_natCast_div_le {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
     rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _), mul_comm]
     exact (div_le_iff₀ (by positivity)).1 (pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n)
   rw [add_comm]
-  refine (Gamma_add_one_le_two_mul_rpow_mul_exp_neg (by positivity)).trans ?_
+  refine (Gamma_add_one_le_mul_rpow_mul_exp_neg one_lt_two (by positivity)).trans ?_
+  norm_num only
   rw [mul_natCast_div_rpow zero_le_two hk.le, hexp, mul_assoc _ _ (exp (-n) ^ (1 / k)),
     ← mul_rpow (by positivity) (exp_pos _).le, mul_assoc]
   gcongr
@@ -231,7 +239,8 @@ theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 �
   have hfac : (n ! : ℝ) ^ (1 / k) ≤ ((n : ℝ) ^ n) ^ (1 / k) :=
     rpow_le_rpow (by positivity) (by exact_mod_cast n.factorial_le_pow) (by positivity)
   rw [add_comm]
-  refine le_trans ?_ (rpow_mul_exp_neg_le_Gamma_add_one (by positivity))
+  refine le_trans ?_
+    (rpow_mul_exp_neg_le_Gamma_add_one (y := n / k) (by positivity) (by positivity))
   rw [h, mul_pow, hexp, mul_right_comm]
   gcongr
 

@@ -6,6 +6,7 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Gamma.Growth
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
@@ -17,6 +18,9 @@ Comparison with real Gamma gives a power bound depending only on the real part w
 `1 ≤ Re z`. One recurrence extends this to the closed right half-plane, retaining the
 reciprocal norm factor which accounts for growth near zero. Both estimates hold at every
 height. The closed-half-plane bound includes Mathlib's totalized value `Gamma 0 = 0`.
+
+The Beta integral compares reciprocals: for real `x ≥ 1` and `Re c > 0`, `1 / Γ(x + c)` is at most
+`(Re c ‖Γ(c)‖)⁻¹ / Γ(x)` in norm.
 
 A nonnegative real dilation of Gamma consequently has logarithmic-exponential growth outside
 the unit disk. This includes the half-scale Gamma function in the real archimedean factor,
@@ -62,6 +66,39 @@ theorem norm_Gamma_le_re_add_two_rpow_div {z : ℂ} (hz : 0 ≤ z.re) :
   rw [Gamma_add_one z hz0, norm_mul] at h
   apply (le_div_iff₀ (norm_pos_iff.mpr hz0)).mpr
   simpa only [add_re, one_re, add_assoc, one_add_one_eq_two, mul_comm] using h
+
+/-- The reciprocal Gamma function at `x + c` is at most a constant multiple of the one at the real
+point `x ≥ 1`: for `Re c > 0`, `‖1 / Γ(x + c)‖ ≤ (Re c ‖Γ(c)‖)⁻¹ / Γ(x)`. -/
+theorem norm_inv_Gamma_ofReal_add_le {x : ℝ} (hx : 1 ≤ x) {c : ℂ} (hc : 0 < c.re) :
+    ‖(Gamma (x + c))⁻¹‖ ≤ (c.re * ‖Gamma c‖)⁻¹ * (Real.Gamma x)⁻¹ := by
+  have hx0 : 0 < x := one_pos.trans_le hx
+  -- the Beta integral `B(c, x)` is at most `∫₀¹ t^(Re c - 1) dt = 1 / Re c`
+  have hB : ‖betaIntegral c x‖ ≤ c.re⁻¹ := by
+    have hint : ∫ t in (0 : ℝ)..1, t ^ (c.re - 1) = c.re⁻¹ := by
+      rw [integral_rpow (Or.inl (by linarith)), sub_add_cancel, one_rpow, zero_rpow hc.ne',
+        sub_zero, one_div]
+    rw [← hint, betaIntegral]
+    refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one (.of_forall fun t ht ↦ ?_)
+      (intervalIntegral.intervalIntegrable_rpow' (by linarith))
+    have h1t : 0 ≤ 1 - t := sub_nonneg.2 ht.2
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht.1, sub_re, one_re, ← ofReal_one, ← ofReal_sub,
+      ← ofReal_sub, ← ofReal_cpow h1t, norm_real, Real.norm_of_nonneg (rpow_nonneg h1t _)]
+    exact mul_le_of_le_one_right (rpow_nonneg ht.1.le _)
+      (rpow_le_one h1t (by linarith [ht.1]) (by linarith))
+  have hG := congrArg norm
+    (Gamma_mul_Gamma_eq_betaIntegral hc (by simpa using hx0 : 0 < (x : ℂ).re))
+  rw [norm_mul, norm_mul, Gamma_ofReal, norm_real, Real.norm_of_nonneg
+    (Real.Gamma_pos_of_pos hx0).le, add_comm c] at hG
+  have hΓc : 0 < ‖Gamma c‖ := norm_pos_iff.2 (Gamma_ne_zero_of_re_pos hc)
+  have : 0 < Real.Gamma x := Real.Gamma_pos_of_pos hx0
+  have hΓs : 0 < ‖Gamma (x + c)‖ :=
+    norm_pos_iff.2 (Gamma_ne_zero_of_re_pos (by simpa using add_pos hx0 hc))
+  rw [norm_inv, ← mul_inv]
+  refine inv_anti₀ (by positivity) ?_
+  calc c.re * ‖Gamma c‖ * Real.Gamma x = c.re * (‖Gamma (x + c)‖ * ‖betaIntegral c x‖) := by
+        rw [mul_assoc, hG]
+    _ ≤ c.re * (‖Gamma (x + c)‖ * c.re⁻¹) := by gcongr
+    _ = ‖Gamma (x + c)‖ := by field_simp
 
 /-- Every nonnegative real dilation of Gamma has logarithmic-exponential growth on the closed
 right half-plane outside the unit disk. The constant may depend on the dilation. -/
