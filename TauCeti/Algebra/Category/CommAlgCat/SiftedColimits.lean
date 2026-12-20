@@ -16,17 +16,19 @@ import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 # Sifted colimits of commutative algebras are computed on underlying modules
 
 A sifted colimit of commutative algebras, taken in the category of all algebras, is commutative:
-two elements come from one common stage, and they commute there. Hence the forgetful functor from
-commutative algebras to algebras creates sifted colimits. The forgetful functor from algebras to
-modules creates them too, so the underlying module of a sifted colimit of commutative algebras is
-the colimit of the underlying modules. In particular this holds for a nonempty category with binary
-coproducts.
+two elements come from one common stage, and they commute there. Let `J` be a sifted category such
+that `k`-modules have colimits of shape `J`, for example a small one. Then the forgetful functor
+from commutative algebras to algebras creates colimits of shape `J`. The forgetful functor from
+algebras to modules creates them too, so the underlying module of such a colimit of commutative
+algebras is the colimit of the underlying modules. A nonempty category with binary coproducts is
+sifted.
 
 ## Main results
 
-* `CommAlgCat.forget₂AlgCatCreatesColimitsOfShape`: the forgetful functor from commutative algebras
-  to algebras creates sifted colimits.
-* `CommAlgCat.preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat`: for a sifted
+* `CommAlgCat.forget₂AlgCatCreatesColimitsOfShape`: for a sifted category `J` such that modules have
+  colimits of shape `J`, the forgetful functor from commutative algebras to algebras creates
+  colimits of shape `J`.
+* `CommAlgCat.preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat`: for such a
   category `J`, the forgetful functor from commutative algebras to modules preserves colimits of
   shape `J`.
 
@@ -94,7 +96,8 @@ private def isColimitCoconeOfIsSifted (hc : IsColimit c) : IsColimit (coconeOfIs
 
 end
 
-/-- The forgetful functor from commutative algebras to algebras creates sifted colimits. -/
+/-- For a sifted category `J` such that `k`-modules have colimits of shape `J`, the forgetful
+functor from commutative `k`-algebras to `k`-algebras creates colimits of shape `J`. -/
 @[no_expose] noncomputable instance forget₂AlgCatCreatesColimitsOfShape :
     CreatesColimitsOfShape J (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)) where
   CreatesColimit := createsColimitOfReflectsIso fun _ hc ↦
