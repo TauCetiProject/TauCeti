@@ -177,20 +177,6 @@ theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
   simp only [pullbackCongr, eqToIso.inv, eqToHom_app,
     Iso.inv_hom_id_app_assoc, eqToHom_trans, eqToHom_refl]
 
-@[reassoc]
-lemma pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp
-    {A B C D E F : Scheme.{u}} {f : A ⟶ B} {f' : B ⟶ C} {g : A ⟶ D} {h : B ⟶ E}
-    {h' : C ⟶ F} {i : D ⟶ E} {i' : E ⟶ F}
-    (sq₁ : CommSq f g h i) (sq₂ : CommSq f' h h' i') (M : F.Modules) :
-    (pullback f).map ((pullbackCompIsoOfCommSq sq₂).hom.app M) ≫
-        (pullbackCompIsoOfCommSq sq₁).hom.app ((pullback i').obj M) ≫
-        (pullback g).map ((pullbackComp i i').hom.app M) =
-      (pullbackComp f f').hom.app ((pullback h').obj M) ≫
-        (pullbackCompIsoOfCommSq (sq₁.horiz_comp sq₂)).hom.app M := by
-  apply (cancel_epi ((pullbackComp f f').inv.app ((pullback h').obj M))).mp
-  rw [Iso.inv_hom_id_app_assoc, ← pullbackCompIsoOfCommSq_horiz_comp_hom_app_assoc sq₁ sq₂ M,
-    ← (pullback g).map_comp, Iso.inv_hom_id_app, (pullback g).map_id, Category.comp_id]
-
 /-- Transport around a commutative square followed by a retraction of its lower edge
 equals the direct pullback comparison. -/
 lemma pullbackCompIsoOfCommSq_retraction_inv_app {A B C D : Scheme.{u}}

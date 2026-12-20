@@ -53,4 +53,24 @@ lemma moduleSpecΓPullbackFiniteLocallyFreeIso_app {R S : CommRingCat.{u}} (f : 
     Functor.whiskerRight_app, Iso.symm_hom, pullbackCompιIso_inv_app,
     Functor.mapIso_hom, eqToIso.hom]
 
+/-- The forward map uses the affine section comparison and transports to the bundle pullback. -/
+@[simp]
+lemma moduleSpecΓPullbackFiniteLocallyFreeIso_hom_app {R S : CommRingCat.{u}} (f : R ⟶ S)
+    (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (moduleSpecΓPullbackFiniteLocallyFreeIso f).hom.app E =
+      (f.moduleSpecΓPullbackIso E.obj).hom ≫
+        moduleSpecΓFunctor.map (eqToHom (pullback_obj_obj (Spec.map f) E).symm) := by
+  rw [← Iso.app_hom, moduleSpecΓPullbackFiniteLocallyFreeIso_app, Iso.trans_hom,
+    Functor.mapIso_hom, eqToIso.hom]
+
+/-- The inverse transports to the module pullback before undoing the affine section comparison. -/
+@[simp]
+lemma moduleSpecΓPullbackFiniteLocallyFreeIso_inv_app {R S : CommRingCat.{u}} (f : R ⟶ S)
+    (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (moduleSpecΓPullbackFiniteLocallyFreeIso f).inv.app E =
+      moduleSpecΓFunctor.map (eqToHom (pullback_obj_obj (Spec.map f) E)) ≫
+        (f.moduleSpecΓPullbackIso E.obj).inv := by
+  rw [← Iso.app_inv, moduleSpecΓPullbackFiniteLocallyFreeIso_app, Iso.trans_inv,
+    Functor.mapIso_inv, eqToIso.inv]
+
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
