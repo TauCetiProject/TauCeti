@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Basis.Triangular
 
 /-!
@@ -252,6 +251,14 @@ theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation [F
     · rw [hq0 (w j) (b l) (subset_span ⟨l, hl, rfl⟩), smul_zero]
       exact zero_mem _
 
+end Basis
+
+section Complement
+
+open Submodule
+
+variable {k G V ι : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+
 /-- Let `W` be a stable subspace that some vectors of the basis `b` span. If `ρ` is graded for a
 basis `b'` that induces the same subspace, then `W` has a stable complement. -/
 theorem exists_isCompl_of_basis {ρ : Representation k G V} (W : Subrepresentation ρ)
@@ -270,7 +277,7 @@ theorem exists_isCompl_of_basis {ρ : Representation k G V} (W : Subrepresentati
   rw [hW']
   exact b'.linearIndependent.isCompl_span_image b'.span_eq isCompl_compl
 
-end Basis
+end Complement
 
 end Subrepresentation
 
