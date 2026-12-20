@@ -25,9 +25,9 @@ central charge equal to the generator rank. Changing the basis gives the same
 normalized vertex operator algebra.
 
 The rank-one complex normalization is compared with Kac, arXiv:1512.00821v2,
-Example 4.1 and Proposition 4.6, pages 26–27, and Frenkel,
+Example 4.3 and Proposition 4.6, page 27, and Frenkel,
 Vertex Algebras and Algebraic Curves, arXiv:math/0007054v4, page 875-12.
-The arbitrary-basis Gram construction over a characteristic-zero field is
+The intrinsic Gram construction over a characteristic-zero field is
 proved here, rather than asserted to be a theorem of these rank-one examples.
 The native constructor retains its normalized zero cases. For a nonzero generator
 space the conformal vector is nonzero, as required by Frenkel's Definition 3.1.
@@ -114,8 +114,9 @@ theorem finiteContractionCFT_conformalVector_ne_zero [Nontrivial H]
     Nat.cast_ne_zero.mpr (ne_of_gt (Module.finrank_pos (R := R) (M := H)))
   exact (div_ne_zero hn (by norm_num)) ((smul_eq_zero.mp hs).resolve_right one_ne_zero)
 
-/-- The finite-contraction CFT retains the actual signed Fock weight spaces. -/
-@[simp] theorem finiteContractionCFT_grading (basis : Module.Basis I R H)
+/-- The finite-contraction CFT retains the actual signed Fock weight spaces.
+Supply the comparison basis explicitly when using this equality in `simp`. -/
+theorem finiteContractionCFT_grading (basis : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (s : Finset J)
     (c : J → R) (a b : J → H) (hc) (d : ℤ) :
     (finiteContractionCFT B hB s c a b hc).grading d = signedWeightPiece basis d := by
@@ -195,8 +196,9 @@ theorem cftTypeVertexAxioms_field_conformalVector (B : LinearMap.BilinForm R H)
   have hp := congrArg FormalVertexAxioms.field
     (cftTypeVertexAxioms_toFormalVertexAxioms B hB hn)
   rw [hp]
-/-- Every signed integer grading is the actual Fock creation-weight grading. -/
-@[simp] theorem cftTypeVertexAxioms_grading (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+/-- Every signed integer grading is the actual Fock creation-weight grading.
+Supply the comparison basis explicitly when using this equality in `simp`. -/
+theorem cftTypeVertexAxioms_grading (basis : Basis I R H) (B : LinearMap.BilinForm R H)
     (hB : B.IsSymm) (hn : B.Nondegenerate) (d : ℤ) :
     (cftTypeVertexAxioms B hB hn).grading d = signedWeightPiece basis d := by
   unfold cftTypeVertexAxioms
