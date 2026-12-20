@@ -41,8 +41,10 @@ positive finite exponents.
   Gaussian sums in `E`.
 * `TauCeti.eLpNorm_gaussianSumCLM_le_kahaneConst_mul`: the Gaussian Kahane–Khintchine inequality
   `G_q(x) ≤ kahaneConst p q * G_p(x)` for `0 < p, q < ∞`.
-* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul`:
-  the same comparison on any realization of independent standard real Gaussian coefficients.
+* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_mul_of_rademacherMoment_le`,
+  `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul`:
+  the same two comparisons on any realization of independent standard real Gaussian
+  coefficients.
 
 ## Implementation notes
 
@@ -293,16 +295,19 @@ theorem eLpNorm_gaussianSumCLM_le_kahaneConst_mul {p q : ℝ} (hp : 0 < p) (x : 
 
 end TauCeti
 
-/-- **Gaussian Kahane–Khintchine on an arbitrary realization.** Independent standard real
-Gaussian coefficients satisfy the finite Gaussian moment comparison in any real normed
-space, without completeness or integrability assumptions. -/
-theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul
+/-- **Rademacher moment comparisons transfer to Gaussian sums on any realization.** Let `0 < p`.
+If `R_q(y) ≤ C R_p(y)` for every finite family `y` in `E`, then independent standard real Gaussian
+coefficients `gᵢ` satisfy `‖∑ i, gᵢ xᵢ‖_q ≤ C ‖∑ i, gᵢ xᵢ‖_p` in any real normed space, without
+completeness or integrability assumptions. -/
+theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_mul_of_rademacherMoment_le
     {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {g : ι → Ω → ℝ}
     (hi : iIndepFun g μ) (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ)
-    {p q : ℝ} (hp : 0 < p) (x : ι → E) :
+    {p q : ℝ} (hp : 0 < p) {C : ℝ}
+    (h : ∀ (n : ℕ) (y : Fin n → E), TauCeti.rademacherMoment q y ≤ C * TauCeti.rademacherMoment p y)
+    (x : ι → E) :
     eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal q) μ ≤
-      TauCeti.kahaneConst p q * eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal p) μ := by
+      ENNReal.ofReal C * eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal p) μ := by
   borelize E
   have hlaw : HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω))
       (stdGaussian (EuclideanSpace ℝ ι)) μ :=
@@ -317,4 +322,22 @@ theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst
       (TauCeti.gaussianSumCLM x).continuous.measurable).eLpNorm_eq r
     rwa [hsum, Function.comp_id] at he
   rw [he, he]
-  exact TauCeti.eLpNorm_gaussianSumCLM_le_kahaneConst_mul hp x
+  exact TauCeti.eLpNorm_gaussianSumCLM_le_mul_of_rademacherMoment_le hp h x
+
+/-- **Gaussian Kahane–Khintchine on an arbitrary realization.** Independent standard real
+Gaussian coefficients satisfy the finite Gaussian moment comparison in any real normed
+space, without completeness or integrability assumptions. -/
+theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul
+    {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {g : ι → Ω → ℝ}
+    (hi : iIndepFun g μ) (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ)
+    {p q : ℝ} (hp : 0 < p) (x : ι → E) :
+    eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal q) μ ≤
+      TauCeti.kahaneConst p q * eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal p) μ := by
+  rcases le_or_gt q 0 with hq | hq
+  · rw [ENNReal.ofReal_of_nonpos hq, eLpNorm_exponent_zero (Finset.aestronglyMeasurable_fun_sum _
+      fun i _ ↦ (hg i).aemeasurable.aestronglyMeasurable.smul_const (x i))]
+    exact zero_le
+  simpa only [ENNReal.ofReal_coe_nnreal] using
+    hi.eLpNorm_sum_smul_gaussianReal_le_mul_of_rademacherMoment_le hg hp
+      (fun _ y ↦ TauCeti.rademacherMoment_le_kahaneConst_mul hp hq y) x
