@@ -27,7 +27,7 @@ attribute [local instance] rightAlgebra rightMulSemiringAction
 
 namespace TauCeti.IsLocalRing
 
-variable (G : Type*) [Group G] {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
+variable (G : Type*) [Group G] {R A B : Type*} [CommSemiring R] [CommRing A] [CommRing B]
   [Algebra R A] [Algebra R B] [MulSemiringAction G B] [SMulCommClass G R B]
 
 section Flat

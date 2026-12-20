@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.TensorProduct.Nontrivial
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Tensor products of local algebras over a local ring
@@ -80,18 +81,12 @@ theorem isMaximal_map_maximalIdeal_sup_map_maximalIdeal :
     ((maximalIdeal A).map (algebraMap A (A ⊗[R] B)) ⊔
       (maximalIdeal B).map (algebraMap B (A ⊗[R] B))).IsMaximal := by
   -- The two algebra maps are the left and right inclusions used in the properness lemma.
-  obtain ⟨P, hP, hle⟩ := Ideal.exists_le_maximal _
+  refine (Ideal.isMaximal_or_eq_top_of_surjective_algebraMap_quotient le_sup_left ?_).resolve_right
     (map_maximalIdeal_sup_map_maximalIdeal_ne_top (R := R) (A := A) (B := B))
-  suffices P = (maximalIdeal A).map (algebraMap A (A ⊗[R] B)) ⊔
-      (maximalIdeal B).map (algebraMap B (A ⊗[R] B)) by rwa [← this]
-  refine le_antisymm (fun x hx ↦ ?_) hle
+  intro y
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
   obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_map_maximalIdeal hres x
-  have ha' : a ∈ maximalIdeal A := by
-    apply le_maximalIdeal_of_isPrime (P.under A)
-    rw [Ideal.mem_under]
-    simpa using P.sub_mem hx ((sup_le_iff.mp hle).2 ha)
-  simpa using add_mem (Submodule.mem_sup_right ha)
-    (Submodule.mem_sup_left (Ideal.mem_map_of_mem (algebraMap A (A ⊗[R] B)) ha'))
+  exact ⟨a, (Ideal.Quotient.eq.mpr (Submodule.mem_sup_right ha)).symm⟩
 
 include hres in
 /-- An integral local algebra with trivial residue extension stays local after

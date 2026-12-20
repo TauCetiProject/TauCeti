@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Valuation.Extension
 
 /-!
 # Flat extensions of discrete valuation rings
@@ -65,10 +66,10 @@ variable [IsDomain S] [IsDiscreteValuationRing S]
 theorem faithfullyFlat_of_map_maximalIdeal_eq
     (hm : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S) : Module.FaithfullyFlat R S := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
-  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).mpr
-    (injective_of_map_ne_zero _ hπ (irreducible_algebraMap_of_map_maximalIdeal_eq hm hπ).ne_zero)
-  have : Module.IsTorsionFree R S := FaithfulSMul.to_isTorsionFree ..
+  have hinj := injective_of_map_ne_zero (algebraMap R S) hπ
+    (irreducible_algebraMap_of_map_maximalIdeal_eq hm hπ).ne_zero
   have : IsLocalHom (algebraMap R S) := ((local_hom_tfae _).out 1 3).mpr hm.le
-  exact .of_flat_of_isLocalHom
+  exact RingHom.faithfullyFlat_algebraMap_iff.mp
+    (RingHom.FaithfullyFlat.of_injective_of_isLocalHom hinj)
 
 end TauCeti.IsDiscreteValuationRing

@@ -220,7 +220,6 @@ theorem addVal_algebraMap_of_map_maximalIdeal_eq
     _root_.IsDiscreteValuationRing.addVal T (algebraMap S T x) =
       _root_.IsDiscreteValuationRing.addVal S x := by
   have := faithfullyFlat_of_map_maximalIdeal_eq hm
-  have : IsLocalHom (algebraMap S T) := ((local_hom_tfae _).out 1 3).mpr hm.le
   have he : (maximalIdeal T).ramificationIdx S = 1 :=
     ramificationIdx_eq_of_map_maximalIdeal_eq_pow (by rw [pow_one, hm])
   rw [addVal_algebraMap, he, one_smul]

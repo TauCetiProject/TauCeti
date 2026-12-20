@@ -87,20 +87,23 @@ theorem addVal_one_tmul (b : B) :
 
 /-- The ramification index of a totally ramified extension is unchanged by base change
 preserving the maximal ideal of the base. -/
-theorem ramificationIdx_tensorProduct [Algebra.IsIntegral R B] :
+theorem ramificationIdx_tensorProduct :
     (maximalIdeal (A ⊗[R] B)).ramificationIdx A = (maximalIdeal B).ramificationIdx R := by
-  have : IsLocalHom (algebraMap A (A ⊗[R] B)) :=
-    ((local_hom_tfae _).out 1 5).mpr (Ideal.comap_eq_maximalIdeal_of_isIntegral _)
-  have hne : (maximalIdeal R).map (algebraMap R B) ≠ ⊥ := by
-    intro h
-    have he := TauCeti.radical_map_maximalIdeal_of_isIntegral (R := R) (S := B)
-    rw [h, Ideal.IsPrime.radical (inferInstance : (⊥ : Ideal B).IsPrime)] at he
-    exact _root_.IsDiscreteValuationRing.not_a_field B he.symm
-  apply ramificationIdx_eq_of_map_maximalIdeal_eq_pow
-  have hpow := congrArg (Ideal.map (algebraMap B (A ⊗[R] B)))
-    (map_maximalIdeal_eq_pow_ramificationIdx hne)
-  rw [Ideal.map_pow, map_maximalIdeal_eq_of_isLocalRing hres hm] at hpow
-  simpa only [← hm, Ideal.map_map, ← IsScalarTower.algebraMap_eq] using hpow
+  have he := map_maximalIdeal_eq_of_isLocalRing hres hm
+  have := faithfullyFlat_of_map_maximalIdeal_eq he
+  have : IsLocalHom (algebraMap R A) := ((local_hom_tfae _).out 1 3).mpr hm.le
+  have : IsLocalHom (algebraMap A (A ⊗[R] B)) := by
+    apply ((local_hom_tfae _).out 1 3).mpr
+    exact le_sup_left.trans (le_maximalIdeal
+      (map_maximalIdeal_sup_map_maximalIdeal_ne_top (R := R) (A := A) (B := B)))
+  have := Ideal.LiesOver.trans (maximalIdeal (A ⊗[R] B)) (maximalIdeal B) (maximalIdeal R)
+  have hidx : (maximalIdeal (A ⊗[R] B)).ramificationIdx B = 1 :=
+    ramificationIdx_eq_of_map_maximalIdeal_eq_pow (by rw [pow_one, he])
+  calc
+    _ = (maximalIdeal (A ⊗[R] B)).ramificationIdx R := by
+      rw [Ideal.ramificationIdx_eq (maximalIdeal A), Ideal.ramificationIdx_eq (maximalIdeal R),
+        ← hm, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    _ = _ := by rw [Ideal.ramificationIdx_tower (q := maximalIdeal B), hidx, mul_one]
 
 end Flat
 
@@ -130,7 +133,6 @@ theorem exists_isGaloisGroup_ramificationGroup_eq {R : Type*} {A : Type u} {B : 
   obtain ⟨hdom, hdvr⟩ := exists_isDiscreteValuationRing_tensorProduct hres hm
   have he := map_maximalIdeal_eq_of_isLocalRing hres hm
   have := faithfullyFlat_of_map_maximalIdeal_eq he
-  have : IsLocalHom (algebraMap B (A ⊗[R] B)) := ((local_hom_tfae _).out 1 3).mpr he.le
   have : IsLocalHom (algebraMap A (A ⊗[R] B)) :=
     ((local_hom_tfae _).out 1 5).mpr (Ideal.comap_eq_maximalIdeal_of_isIntegral _)
   exact ⟨A ⊗[R] B, inferInstance, hdom, hdvr, inferInstance, inferInstance,
