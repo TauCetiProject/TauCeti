@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Curve.Expansion
 public import TauCeti.RingTheory.FormalGroup.Typical
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Expansions of curves in the degrees `p ^ i`
@@ -32,6 +33,9 @@ In terms of the full formal-group expansion `γ = ∑^F_{n ≥ 1} c_n X ^ n`
 `c_n = 0` for every `n` that is not a power of `p`, and then `t_i = c_(p ^ i)`. This is the
 form in which Ravenel proves Lemma A2.1.26.
 
+If `p` is nonzero and not prime, the typicality tests include every prime. Over an additively
+torsion-free ring, a `p`-typical curve on a `p`-typical law then equals its first monomial.
+
 ## Main definitions
 
 * `FormalGroup.Curve.pTypicalCoeff`: the `p`-typical expansion coefficients of a curve.
@@ -45,6 +49,8 @@ form in which Ravenel proves Lemma A2.1.26.
   `FormalGroup.Curve.isPTypical_of_coeff_eq_coeff_sum` and
   `FormalGroup.Curve.isPTypical_iff_exists_coeff_eq_coeff_sum`: a curve on a `p`-typical law is
   `p`-typical exactly when it has a `p`-typical expansion.
+* `FormalGroup.Curve.IsPTypical.eq_sum_pTypicalCoeff_of_not_prime`: in the nonprime case above,
+  every nonempty partial sum equals the curve.
 * `TauCeti.FormalGroupIso.isPTypical_iff_exists_coeff_invHom_eq_coeff_sum` and
   `TauCeti.FormalGroupIso.isPTypical_iff_exists_coeff_invHom_eq_coeff_sum_of_isStrict`:
   Ravenel's Lemma A2.1.26 for isomorphisms out of a `p`-typical law.
@@ -165,6 +171,35 @@ theorem IsPTypical.coeff_eq_coeff_sum_pTypicalCoeff (hF : F.IsPTypical p) (hp : 
   simp only [pTypicalCoeff]
   exact coeff_eq_coeff_sum_expansionCoeffAlong (d := (p ^ ·))
     (coeff_sub_expansionPartialSumAlong_pow_eq_zero hF hp hunit hγ n) hk
+
+/-- For nonzero nonprime `p` over an additively torsion-free ring, a `p`-typical curve on a
+`p`-typical law equals every nonempty partial sum of its `p`-typical expansion, even for `p = 1`. -/
+theorem IsPTypical.eq_sum_pTypicalCoeff_of_not_prime [HasUniqueDiv R] {γ : F.Curve}
+    (hγ : γ.IsPTypical p) (hF : F.IsPTypical p) (hp : p ≠ 0) (hprime : ¬ p.Prime) (n : ℕ) :
+    γ = ∑ j ∈ range (n + 1), F.monomialCurve (p ^ j) (pow_ne_zero j hp)
+      (γ.pTypicalCoeff hp j) := by
+  induction n with
+  | zero =>
+    rw [sum_range_one]
+    -- After rationalization, both logarithms are linear since every prime differs from p.
+    let φ := (Algebra.TensorProduct.includeRight (R := ℤ) (A := ℚ) (B := R)).toRingHom
+    apply Curve.map_injective (φ := φ)
+      (Algebra.TensorProduct.includeRight_injective (IsFractionRing.injective ℤ ℚ))
+    rw [map_monomialCurve, map_pTypicalCoeff, pTypicalCoeff_zero]
+    apply eq_of_coeff_subst_log_eq
+    intro k hk
+    rw [toPowerSeries_monomialCurve, pow_zero, pow_one, ← PowerSeries.rescale_eq_subst,
+      PowerSeries.coeff_rescale]
+    rcases eq_or_ne k 1 with rfl | hk1
+    · rw [PowerSeries.coeff_one_subst (Curve.map φ γ).constantCoeff_toPowerSeries]
+      simp
+    obtain ⟨q, hq, hqk⟩ := Nat.exists_prime_and_dvd hk1
+    have hqp : q ≠ p := fun h ↦ hprime (h ▸ hq)
+    rw [(isPTypical_iff_coeff_subst_log_eq_zero p _).mp (hγ.map φ) q hq hqp k hk hqk,
+      ((F.map φ).isPTypical_iff_coeff_log_eq_zero p).mp (hF.map φ) q hq hqp k hk hqk, mul_zero]
+  | succ n ih =>
+    rw [sum_range_succ, γ.pTypicalCoeff_eq_coeff_sub_sum hp (n + 1), ← ih]
+    simp
 
 /-- **Sums of `p`-power monomials are `p`-typical.** On a `p`-typical law, a curve that agrees
 below degree `p ^ n` with `∑^F_{j < n} t_j X ^ (p ^ j)` for every `n` is `p`-typical. -/
