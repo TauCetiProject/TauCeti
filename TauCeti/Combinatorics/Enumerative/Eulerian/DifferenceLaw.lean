@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Enumerative.Eulerian
@@ -14,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Combinatorics.Enumerative.Eulerian.Moments
+import TauCeti.Combinatorics.Enumerative.Eulerian.RealRooted
 
 /-!
 # The Eulerian difference law
@@ -33,7 +35,10 @@ normalized profile to compare adjoint Hodge numbers with the dimension of a peri
 This file proves that `β` is a finitely supported probability law on `ℤ`, symmetric about `0`,
 that it is the self-convolution of `α` read at `n - 1 + j` (by the symmetry of the Eulerian rows),
 and that for `n ≥ 2` it has mean `0` and second moment `(n + 1) / 6`, twice the variance of the
-descent number.
+descent number. Up to the factor `n!²`, the masses of `β` are the coefficients of `Gₙ²`, the square
+of the Eulerian polynomial `Gₙ = TauCeti.eulerianPolynomial n`; since `Gₙ` has only real negative
+roots, `Gₙ²` is a normal polynomial, and so `β` is log-concave. The second moment and
+log-concavity together bound the central mass `β_0`.
 
 ## Main definitions
 
@@ -56,15 +61,23 @@ descent number.
 * `TauCeti.sum_Ioo_mul_eulerianDifferenceLaw` — the expectation of `f` under `β` is the
   expectation of `f (q - r)` under the product law `α ⊗ α`.
 * `TauCeti.sum_Ioo_eulerianDifferenceLaw` — for `n ≥ 1`, `∑_{|j| < n} β_j = 1`.
+* `TauCeti.eulerianDifferenceLaw_zero` — the central mass `β_0 = ∑_q α_q²`.
 * `TauCeti.factorial_mul_sq_mul_eulerianDifferenceLaw` — `N² β_j` is the multiplicity of the
   weight `j` in `End(V)` for the multiplicities `d A(n, q)`, where `N = n! d`.
 * `TauCeti.sum_Ioo_intCast_mul_eulerianDifferenceLaw_eq_zero` — `β` has mean `0`.
 * `TauCeti.sum_Ioo_sq_mul_eulerianDifferenceLaw` — for `n ≥ 2`, `∑_j j² β_j = (n + 1) / 6`.
+* `TauCeti.sum_Ioo_mul_eulerianDifferenceLaw_eq_add_two_mul` — for an even `f`,
+  `∑_{|j| < n} f(j) β_j = f(0) β_0 + 2 ∑_{1 ≤ j < n} f(j) β_j`.
+* `TauCeti.coeff_eulerianPolynomial_sq` — for `n ≥ 1`, the coefficient of `X^k` in `Gₙ²` is
+  `n!² β_(k + 1 - n)`.
+* `TauCeti.eulerianDifferenceLaw_mul_eulerianDifferenceLaw_add_one_le`,
+  `TauCeti.eulerianDifferenceLaw_mul_eulerianDifferenceLaw_add_two_le_sq` — log-concavity,
+  `β_i β_(j + 1) ≤ β_(i + 1) β_j` for `i ≤ j` and `β_j β_(j + 2) ≤ β_(j + 1)²`.
 
 ## References
 
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
-  varieties*, Annals of Mathematics 202 (2025), Appendix A, Lemmas A.1–A.2.
+  varieties*, Annals of Mathematics 202 (2025), Appendix A, Lemmas A.1–A.3.
 * Brian Lawrence and Akshay Venkatesh, *Diophantine problems and p-adic period mappings*,
   Inventiones Mathematicae 221 (2020), §10.2, (10.7), (10.9) and (10.10).
 -/
@@ -182,6 +195,14 @@ theorem eulerianDifferenceLaw_eq_sum_filter (n : ℕ) (j : ℤ) :
       eulerianDescentLaw n q * eulerianDescentLaw n r := by
   rw [eulerianDifferenceLaw_def]
   exact sum_congr rfl fun q _ => (sum_filter_sub_eq_mul_eulerianDescentLaw n q j _).symm
+
+/-- The central mass of the difference law is the collision probability of the descent law:
+`β_0 = ∑_{q < n} (A(n, q) / n!)²`. -/
+theorem eulerianDifferenceLaw_zero (n : ℕ) :
+    eulerianDifferenceLaw n 0 = ∑ q ∈ range n, ((eulerianNumber n q : ℝ) / n.factorial) ^ 2 := by
+  rw [eulerianDifferenceLaw_def]
+  refine sum_congr rfl fun q hq => ?_
+  rw [sub_zero, eulerianDescentLaw_natCast_of_lt (mem_range.1 hq), sq]
 
 /-- The convolution form of the difference law: by row symmetry, `β_j = ∑_q α_q α_(n - 1 + j - q)`,
 the self-convolution of `α` read at `n - 1 + j`. -/
@@ -336,5 +357,121 @@ theorem sum_Ioo_sq_mul_eulerianDifferenceLaw {n : ℕ} (hn : 2 ≤ n) :
   rw [sum_Ioo_mul_eulerianDifferenceLaw, hexpand, hdefect, hcross, h1]
   simp only [smul_eq_mul, ← sq, mul_comm (α _), h2]
   ring
+
+/-- A sum against the difference law of an even function folds onto the nonnegative half of the
+support: `∑_{|j| < n} f(j) β_j = f(0) β_0 + 2 ∑_{1 ≤ j < n} f(j) β_j`. -/
+theorem sum_Ioo_mul_eulerianDifferenceLaw_eq_add_two_mul (n : ℕ) {f : ℤ → ℝ}
+    (hf : f.Even) :
+    ∑ j ∈ Ioo (-(n : ℤ)) n, f j * eulerianDifferenceLaw n j =
+      f 0 * eulerianDifferenceLaw n 0 + 2 * ∑ j ∈ Ico 1 n, f j * eulerianDifferenceLaw n j := by
+  -- Peel off the pair `±(m + 1)` from `Ioo (-(m + 2)) (m + 2)` for an even `g`.
+  have key (g : ℤ → ℝ) (hg : g.Even) (m : ℕ) :
+      ∑ j ∈ Ioo (-((m + 1 : ℕ) : ℤ)) (m + 1 : ℕ), g j = g 0 + 2 * ∑ j ∈ Ico 1 (m + 1), g j := by
+    induction m with
+    | zero =>
+      have h1 : Ioo (-1 : ℤ) 1 = {0} := by
+        ext x
+        simp only [mem_Ioo, mem_singleton]
+        omega
+      simp [h1]
+    | succ m ih =>
+      have hI : Ioo (-((m + 1 + 1 : ℕ) : ℤ)) (m + 1 + 1 : ℕ) =
+          insert ((m + 1 : ℕ) : ℤ) (insert (-((m + 1 : ℕ) : ℤ))
+            (Ioo (-((m + 1 : ℕ) : ℤ)) (m + 1 : ℕ))) := by
+        ext x
+        simp only [mem_Ioo, mem_insert]
+        omega
+      rw [hI, sum_insert (by simp only [mem_insert, mem_Ioo]; omega),
+        sum_insert (by simp only [mem_Ioo]; omega), ih,
+        sum_Ico_succ_top (show 1 ≤ m + 1 by omega), hg]
+      ring
+  rcases n with _ | m
+  · simp [eulerianDifferenceLaw_def]
+  · exact key _ (fun j => by rw [hf j, eulerianDifferenceLaw_neg]) m
+
+/-! ### Log-concavity -/
+
+/-- For `n ≥ 1` the descent law at a natural number `q` is `A(n, q) / n!`; both sides vanish for
+`q ≥ n`. -/
+private theorem eulerianDescentLaw_natCast {n : ℕ} (hn : 0 < n) (q : ℕ) :
+    eulerianDescentLaw n q = eulerianNumber n q / n.factorial := by
+  rcases lt_or_ge q n with hq | hq
+  · exact eulerianDescentLaw_natCast_of_lt hq
+  · rw [eulerianDescentLaw_eq_zero_of_le (by exact_mod_cast hq), eulerianNumber_eq_zero_of_le hn hq,
+      Nat.cast_zero, zero_div]
+
+/-- The difference law is read off the square of the Eulerian polynomial `Gₙ = ∑_q A(n, q) X^q`:
+for `n ≥ 1`, the coefficient of `X^k` in `Gₙ²` is `n!² β_(k + 1 - n)`. -/
+theorem coeff_eulerianPolynomial_sq {n : ℕ} (hn : 0 < n) (k : ℕ) :
+    (((eulerianPolynomial n ^ 2).coeff k : ℤ) : ℝ) =
+      n.factorial ^ 2 * eulerianDifferenceLaw n (k + 1 - n) := by
+  have hα (q : ℕ) : (n.factorial : ℝ) * eulerianDescentLaw n q = eulerianNumber n q := by
+    rw [eulerianDescentLaw_natCast hn, mul_div_cancel₀ _ (by positivity)]
+  -- Both sides are the sum of `n!² α_q α_(k - q)` over `q < n + k + 1`: the terms with `q ≥ n`
+  -- vanish since `α_q = 0`, and those with `q > k` since `α_(k - q) = 0`.
+  rw [sq, Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => (eulerianPolynomial n).coeff i * (eulerianPolynomial n).coeff j),
+    eulerianDifferenceLaw_eq_sum_mul_sub_one_add_sub, mul_sum]
+  push_cast
+  simp only [coeff_eulerianPolynomial, Int.cast_natCast]
+  calc ∑ i ∈ range (k + 1), (eulerianNumber n i : ℝ) * eulerianNumber n (k - i)
+      = ∑ q ∈ range (n + k + 1), (n.factorial : ℝ) ^ 2 *
+          (eulerianDescentLaw n q * eulerianDescentLaw n ((k : ℤ) - q)) := by
+        rw [← sum_subset (range_subset_range.2 (show k + 1 ≤ n + k + 1 by omega))]
+        · refine sum_congr rfl fun q hq => ?_
+          have hqk : ((k : ℤ) - q) = ((k - q : ℕ) : ℤ) := by
+            rw [mem_range] at hq
+            omega
+          rw [hqk, ← hα, ← hα]
+          ring
+        · intro q _ hq
+          rw [mem_range, not_lt] at hq
+          rw [eulerianDescentLaw_eq_zero_of_neg (k := (k : ℤ) - q) (by omega), mul_zero, mul_zero]
+    _ = ∑ q ∈ range n, (n.factorial : ℝ) ^ 2 *
+          (eulerianDescentLaw n q * eulerianDescentLaw n ((n : ℤ) - 1 + (k + 1 - n) - q)) := by
+        rw [← sum_subset (range_subset_range.2 (show n ≤ n + k + 1 by omega))]
+        · exact sum_congr rfl fun q _ => by ring_nf
+        · intro q _ hq
+          rw [mem_range, not_lt] at hq
+          rw [eulerianDescentLaw_eq_zero_of_le (k := (q : ℤ)) (by exact_mod_cast hq), zero_mul,
+            mul_zero]
+
+/-- **Log-concavity of the difference law**, in the form `β_i β_(j + 1) ≤ β_(i + 1) β_j` for
+`i ≤ j`: the ratios `β_(j + 1) / β_j` decrease on the support. It follows from the normality of
+`Gₙ²`, a product of the normal polynomial `Gₙ` with itself. -/
+theorem eulerianDifferenceLaw_mul_eulerianDifferenceLaw_add_one_le (n : ℕ) {i j : ℤ}
+    (hij : i ≤ j) :
+    eulerianDifferenceLaw n i * eulerianDifferenceLaw n (j + 1) ≤
+      eulerianDifferenceLaw n (i + 1) * eulerianDifferenceLaw n j := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [eulerianDifferenceLaw_def]
+  -- Below the support the left side vanishes.
+  rcases lt_or_ge (i + n - 1) 0 with hi | hi
+  · rw [eulerianDifferenceLaw_eq_zero_of_le_natAbs (j := i) (by omega), zero_mul]
+    exact mul_nonneg (eulerianDifferenceLaw_nonneg _ _) (eulerianDifferenceLaw_nonneg _ _)
+  -- Write `i = a + 1 - n` and `j = b + 1 - n` with `a ≤ b`, and use the coefficients of `Gₙ²`.
+  obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le hi
+  obtain ⟨b, hb⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ j + n - 1 by omega)
+  have hab : a ≤ b := by omega
+  have h := ((isNormal_eulerianPolynomial n).pow 2).coeff_mul_coeff_succ_le hab
+  have hc (m : ℕ) (x : ℤ) (hx : x = (m : ℤ) + 1 - n) :
+      (((eulerianPolynomial n ^ 2).coeff m : ℤ) : ℝ) =
+        n.factorial ^ 2 * eulerianDifferenceLaw n x := by
+    rw [hx, coeff_eulerianPolynomial_sq hn]
+  have h' := (Int.cast_le (R := ℝ)).2 h
+  push_cast at h'
+  rw [hc a i (by omega), hc (b + 1) (j + 1) (by push_cast; omega), hc (a + 1) (i + 1)
+    (by push_cast; omega), hc b j (by omega)] at h'
+  have hf : (0 : ℝ) < (n.factorial : ℝ) ^ 2 * (n.factorial : ℝ) ^ 2 := by positivity
+  nlinarith
+
+/-- **Log-concavity of the difference law**: `β_j β_(j + 2) ≤ β_(j + 1)²` for every integer `j`.
+Together with the positivity of `β` exactly on `|j| < n`, this says that the masses of `β` form a
+log-concave sequence on its contiguous support. -/
+theorem eulerianDifferenceLaw_mul_eulerianDifferenceLaw_add_two_le_sq (n : ℕ) (j : ℤ) :
+    eulerianDifferenceLaw n j * eulerianDifferenceLaw n (j + 2) ≤
+      eulerianDifferenceLaw n (j + 1) ^ 2 := by
+  rw [sq, show j + 2 = j + 1 + 1 by ring]
+  exact eulerianDifferenceLaw_mul_eulerianDifferenceLaw_add_one_le n (by omega)
 
 end TauCeti
