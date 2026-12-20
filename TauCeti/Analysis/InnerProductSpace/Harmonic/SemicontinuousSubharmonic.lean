@@ -609,14 +609,6 @@ private theorem ESubharmonicOn.eqOn_bot_or_isSuperharmonicOn_neg (hu : ESubharmo
   · push Not at h
     exact .inl h
 
-/-- Where `-u` is superharmonic, the ball mean of `-u` is minus the average of the real part of
-`u` over the open ball. -/
-private theorem ballMean_neg_eq_of_isSuperharmonicOn_neg (hs : IsSuperharmonicOn (-u) V)
-    (hV : IsOpen V) (hxr : closedBall x r ⊆ V) :
-    ballMean (-u) x r = -((⨍ y in ball x r, (u y).toReal : ℝ) : EReal) := by
-  rw [hs.ballMean_eq_setAverage_toReal hV hxr, ← EReal.coe_neg, ← average_neg]
-  simp only [Pi.neg_apply, EReal.toReal_neg_eq]
-
 /-- **Local integrability.** If `u` is subharmonic on an open set `U`, then the real part of `u` is
 locally integrable on `U`. Together with `TauCeti.ESubharmonicOn.ae_ne_bot` this says that `u` is
 locally integrable on a connected `U` where it is not identically `-∞`. -/

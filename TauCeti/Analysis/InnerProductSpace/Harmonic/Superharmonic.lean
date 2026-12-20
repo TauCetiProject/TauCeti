@@ -35,8 +35,10 @@ point rules out entire components of poles.
 * `IsSuperharmonicOn.locallyIntegrableOn` and `IsSuperharmonicOn.ae_ne_top`: on an open set a
   superharmonic function has locally integrable real part and its poles form a null set.
   Consequently its ball means are ordinary Lebesgue averages
-  (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`), so it satisfies the super-mean-value
-  inequality for those averages (`IsSuperharmonicOn.setAverage_toReal_le`).
+  (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`, and
+  `ballMean_neg_eq_of_isSuperharmonicOn_neg` when `-s` is the superharmonic function), so it
+  satisfies the super-mean-value inequality for those averages
+  (`IsSuperharmonicOn.setAverage_toReal_le`).
 * `IsOpen.not_isSuperharmonicOn_indicator_top` shows that the function equal to `⊤` on an open
   set and to `0` off it is not superharmonic near the frontier of that set, because ball means do
   not discard poles.
@@ -357,6 +359,14 @@ theorem IsSuperharmonicOn.ballMean_eq_setAverage_toReal (hs : IsSuperharmonicOn 
   exact (hs.lowerSemicontinuousOn.mono hsub).ballMean_eq_setAverage_toReal
     (fun y hy ↦ hs.ne_bot y (hsub hy))
     (ne_top_of_le_ne_top (EReal.coe_ne_top _) (ballMean_le_setAverage_toReal hint hae))
+
+/-- Where `-s` is superharmonic, on every closed ball in an open domain the mean of `-s` is minus
+the Lebesgue average of the real part of `s` over the open ball. -/
+theorem ballMean_neg_eq_of_isSuperharmonicOn_neg (hs : IsSuperharmonicOn (-s) Ω μ)
+    (hΩ : IsOpen Ω) (hsub : closedBall x r ⊆ Ω) :
+    ballMean (-s) x r μ = -((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) := by
+  rw [hs.ballMean_eq_setAverage_toReal hΩ hsub, ← EReal.coe_neg, ← average_neg]
+  simp only [Pi.neg_apply, EReal.toReal_neg_eq]
 
 /-- **Super-mean-value inequality for Lebesgue averages.** A superharmonic function on an open
 set dominates the average of its real part over every open ball `ball x r` whose closed ball

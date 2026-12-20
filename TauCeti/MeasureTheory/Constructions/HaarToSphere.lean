@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -456,13 +457,8 @@ private theorem setAverage_ball_zero_le_of_ae_integral_toSphere_le {f g : E → 
     rw [smul_ball hc0.ne', smul_zero, Real.norm_of_nonneg hc0.le, hc, div_mul_cancel₀ _ hr.ne']
   -- The dilate `y ↦ g (c • y)` is integrable on `ball 0 r`, with integral `c⁻ᵈ ∫_{B(0, R)} g`.
   have hgc : IntegrableOn (fun y ↦ g (c • y)) (ball (0 : E) r) μ := by
-    have h := (hg.integrable_indicator measurableSet_ball).comp_smul hc0.ne'
-    rw [← hball] at h
-    refine (integrable_indicator_iff measurableSet_ball).1 (h.congr (ae_of_all _ fun y ↦ ?_))
-    have hmem' := smul_mem_smul_set_iff₀ hc0.ne' (ball (0 : E) r) y
-    by_cases hy : y ∈ ball (0 : E) r
-    · simp [indicator_of_mem hy, indicator_of_mem (hmem'.2 hy)]
-    · simp [indicator_of_notMem hy, indicator_of_notMem (mt hmem'.1 hy)]
+    have h := hg.comp_smul_preimage hc0.ne'
+    rwa [← hball, Set.preimage_smul₀ hc0.ne', inv_smul_smul₀ hc0.ne'] at h
   have hint : ∫ y in ball (0 : E) r, g (c • y) ∂μ =
       (c ^ Module.finrank ℝ E)⁻¹ * ∫ y in ball (0 : E) R, g y ∂μ := by
     rw [Measure.setIntegral_comp_smul_of_pos _ _ _ hc0, hball, smul_eq_mul]
