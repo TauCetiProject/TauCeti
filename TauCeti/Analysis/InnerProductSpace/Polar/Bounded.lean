@@ -202,34 +202,34 @@ theorem polarFactor_comp_adjoint_polarFactor_of_denseRange (hT : DenseRange T) :
 /-- The polar factor restricted to its initial and final spaces. -/
 private def polarFactorRestrict : T.kerᗮ →ₗᵢ[𝕜] T.range.topologicalClosure :=
   let i : T.kerᗮ →ₗᵢ[𝕜] F :=
-    ⟨T.polarFactor.toLinearMap.domRestrict T.kerᗮ, fun x ↦ T.norm_polarFactor_apply x.property⟩
+    ⟨T.polarFactor.toLinearMap.domRestrict T.kerᗮ, fun x ↦ by
+      rw [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, ← Submodule.norm_coe x]
+      exact T.norm_polarFactor_apply x.property⟩
   i.codRestrict T.range.topologicalClosure fun x ↦ by
     rw [← T.range_polarFactor]
+    simp only [i, LinearIsometry.coe_mk, LinearMap.domRestrict_apply]
     exact LinearMap.mem_range_self T.polarFactor.toLinearMap x
 
 @[simp]
 private theorem coe_polarFactorRestrict_apply (x : T.kerᗮ) :
     (T.polarFactorRestrict x : F) = T.polarFactor x := by
-  simp only [polarFactorRestrict, LinearIsometry.coe_codRestrict_apply]
-  rfl
+  simp only [polarFactorRestrict, LinearIsometry.coe_codRestrict_apply, LinearIsometry.coe_mk,
+    LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe]
 
-/-- The restriction has dense range because `U (|T| x) = T x` for every `x`. -/
-private theorem denseRange_polarFactorRestrict : DenseRange T.polarFactorRestrict := by
-  let g : E → T.kerᗮ := fun x ↦ ⟨T.modulus x, by
-    rw [← T.topologicalClosure_range_modulus]
-    exact T.modulus.toLinearMap.apply_mem_rangeClosure x⟩
-  apply DenseRange.of_comp (g := g)
-  have h : T.polarFactorRestrict ∘ g = T.toLinearMap.toRangeClosure := by
-    funext x
-    apply Subtype.ext
-    simp [g]
-  rw [h]
-  exact T.toLinearMap.denseRange_toRangeClosure
+/-- On the final space the adjoint supplies a preimage in the initial space. -/
+private theorem surjective_polarFactorRestrict : Function.Surjective T.polarFactorRestrict := by
+  intro y
+  have h : (T.polarFactor†) y ∈ T.kerᗮ := by
+    rw [← T.ker_polarFactor]
+    exact T.polarFactor.adjoint_apply_mem_orthogonal_ker y
+  refine ⟨⟨(T.polarFactor†) y, h⟩, Subtype.ext ?_⟩
+  rw [coe_polarFactorRestrict_apply, Subtype.coe_mk, ← comp_apply,
+    polarFactor_comp_adjoint_polarFactor, Submodule.starProjection_eq_self_iff.mpr y.property]
 
 /-- The polar factor identifies the orthogonal complement of the kernel with the closure
 of the range, even when the operator is neither injective nor of dense range. -/
 def polarFactorEquiv : T.kerᗮ ≃ₗᵢ[𝕜] T.range.topologicalClosure :=
-  T.polarFactorRestrict.equivOfDenseRange T.denseRange_polarFactorRestrict
+  LinearIsometryEquiv.ofSurjective T.polarFactorRestrict T.surjective_polarFactorRestrict
 
 /-- On the initial space the restricted equivalence acts by the polar factor. -/
 @[simp]
