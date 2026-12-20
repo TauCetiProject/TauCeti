@@ -16,26 +16,26 @@ import TauCeti.RingTheory.Jacobson.Int
 # Prime divisors of the values of a polynomial
 
 A prime `p` is a **prime divisor** of a polynomial `f ∈ ℚ[X]` if `p` divides some value `f(n)`,
-`n ∈ ℤ`, that is a nonzero integer (`TauCeti.primeDivisors`). For an integer polynomial these are
-exactly the primes modulo which it has a root (`TauCeti.mem_primeDivisors_map_iff`). An integer
+`n ∈ ℤ`, that is a nonzero integer (`Polynomial.primeDivisors`). For an integer polynomial these are
+exactly the primes modulo which it has a root (`Polynomial.mem_primeDivisors_map_iff`). An integer
 polynomial of degree at least two that is irreducible over `ℚ` misses infinitely many primes
-(`TauCeti.infinite_setOf_not_mem_primeDivisors`): this is the case `K = ℚ` of
+(`Polynomial.infinite_setOf_notMem_primeDivisors`): this is the case `K = ℚ` of
 `TauCeti.infinite_setOf_forall_eval_notMem`, which rests on Jordan's lemma and the Chebotarev
 density theorem.
 
 ## Main definitions
 
-* `TauCeti.primeDivisors f`: the prime divisors of `f ∈ ℚ[X]`.
+* `Polynomial.primeDivisors f`: the prime divisors of `f ∈ ℚ[X]`.
 
 ## Main results
 
-* `TauCeti.mem_primeDivisors_map_iff_exists_eval`: for `f ∈ ℤ[X]`, `p` is a prime divisor
+* `Polynomial.mem_primeDivisors_map_iff_exists_eval`: for `f ∈ ℤ[X]`, `p` is a prime divisor
   exactly when `p ∣ f(n) ≠ 0` for some `n ∈ ℤ`.
-* `TauCeti.mem_primeDivisors_map_iff`: for `0 ≠ f ∈ ℤ[X]`, `p` is a prime divisor exactly when
+* `Polynomial.mem_primeDivisors_map_iff`: for `0 ≠ f ∈ ℤ[X]`, `p` is a prime divisor exactly when
   `f` has a root modulo `p`.
-* `TauCeti.primeDivisors_intCast`: the prime divisors of a constant integer `c` are the prime
+* `Polynomial.primeDivisors_intCast`: the prime divisors of a constant integer `c` are the prime
   factors of `c`; a constant `0` has none.
-* `TauCeti.infinite_setOf_not_mem_primeDivisors`: an integer polynomial of degree at least two,
+* `Polynomial.infinite_setOf_notMem_primeDivisors`: an integer polynomial of degree at least two,
   irreducible over `ℚ`, has infinitely many primes that are not prime divisors.
 
 The characterisation by values is adapted from `POLY/IntegerPolynomial/PrimeDivisors.lean` of
@@ -49,10 +49,10 @@ B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>).
 
 public section
 
-open Polynomial IsDedekindDomain
+open IsDedekindDomain TauCeti
 open scoped NumberField
 
-namespace TauCeti
+namespace Polynomial
 
 /-- The **prime divisors** of `f ∈ ℚ[X]`: the primes `p` dividing some value `f(n)`, `n ∈ ℤ`,
 that is a nonzero integer. -/
@@ -60,6 +60,7 @@ def primeDivisors (f : ℚ[X]) : Set ℕ :=
   {p | p.Prime ∧ ∃ n z : ℤ, f.eval (n : ℚ) = z ∧ z ≠ 0 ∧ (p : ℤ) ∣ z}
 
 /-- Membership in the set of prime divisors. -/
+@[simp]
 theorem mem_primeDivisors {f : ℚ[X]} {p : ℕ} :
     p ∈ primeDivisors f ↔ p.Prime ∧ ∃ n z : ℤ, f.eval (n : ℚ) = z ∧ z ≠ 0 ∧ (p : ℤ) ∣ z :=
   Iff.rfl
@@ -111,10 +112,31 @@ theorem primeDivisors_intCast (c : ℤ) : primeDivisors (c : ℚ[X]) = c.natAbs.
     Finset.mem_coe, Nat.mem_primeFactors, Int.natCast_dvd, ne_eq, Int.natAbs_eq_zero]
   tauto
 
+/-- The prime divisors of a natural number are its prime factors. -/
+@[simp]
+theorem primeDivisors_natCast (n : ℕ) : primeDivisors (n : ℚ[X]) = n.primeFactors := by
+  simpa only [Int.cast_natCast, Int.natAbs_natCast] using primeDivisors_intCast n
+
+/-- The zero polynomial has no nonzero values. -/
+@[simp]
+theorem primeDivisors_zero : primeDivisors 0 = ∅ := by
+  simpa using primeDivisors_natCast 0
+
+/-- The constant one has no prime divisors. -/
+@[simp]
+theorem primeDivisors_one : primeDivisors 1 = ∅ := by
+  simpa using primeDivisors_natCast 1
+
+/-- Simplify the prime divisors of a numeral to its prime factors. -/
+@[simp]
+theorem primeDivisors_ofNat (n : ℕ) [n.AtLeastTwo] :
+    primeDivisors ofNat(n) = (ofNat(n) : ℕ).primeFactors :=
+  primeDivisors_natCast n
+
 /-- **Primes that are not prime divisors** (Pólya–Szegő, Part VIII, Problem 100, for degree two,
 and the remark in its solution for every degree): an integer polynomial of degree at least two
 that is irreducible over `ℚ` has infinitely many primes that are not prime divisors. -/
-theorem infinite_setOf_not_mem_primeDivisors {f : ℤ[X]}
+theorem infinite_setOf_notMem_primeDivisors {f : ℤ[X]}
     (hirr : Irreducible (f.map (Int.castRingHom ℚ))) (hdeg : 2 ≤ f.natDegree) :
     {p : ℕ | p.Prime ∧ p ∉ primeDivisors (f.map (Int.castRingHom ℚ))}.Infinite := by
   set g := f.map (Int.castRingHom (𝓞 ℚ))
@@ -139,4 +161,4 @@ theorem infinite_setOf_not_mem_primeDivisors {f : ℤ[X]}
   rw [eval_intCast_map, Int.coe_castRingHom, Int.cast_id, hk, Int.cast_mul, Int.cast_natCast]
   exact Ideal.mul_mem_right _ _ (hP𝔭 𝔭)
 
-end TauCeti
+end Polynomial

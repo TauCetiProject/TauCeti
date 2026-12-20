@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
 import Mathlib.Logic.Equiv.Sigma
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -70,7 +71,7 @@ The twisted statements carry no division, so they hold with values in any additi
 monoid, the weights acting by `•`; their normalized forms over a field are in
 `TauCeti.RepresentationTheory.Induction.DoubleCosetPairing`.
 
-Jordan's lemma is adapted from `POLY/Irreducibility/HilbertFrobenius.lean` of B. Braams,
+Jordan's lemma generalizes `POLY/Irreducibility/HilbertFrobenius.lean` of B. Braams,
 `lean-POLY` (<https://github.com/bjbraams/lean-POLY>); see also J.-P. Serre, *On a theorem of
 Jordan*, Bull. Amer. Math. Soc. 40 (2003), 429–440, and S. Lang, *Algebra*, revised third
 edition, Springer, 2002, Chapter I, Exercise 15, p. 76.
@@ -245,48 +246,23 @@ namespace TauCeti
 
 /-! ### Jordan's lemma -/
 
-/-- Jordan's lemma for a finite group: by Burnside's lemma the average number of fixed points is
-the number of orbits, one, while the identity fixes more than one point. -/
-private theorem exists_forall_smul_ne_of_finite {G α : Type*} [Group G] [Finite G]
-    [MulAction G α] [Finite α] [IsPretransitive G α] (hα : 1 < Nat.card α) :
-    ∃ g : G, ∀ a : α, g • a ≠ a := by
-  classical
-  have : Fintype G := Fintype.ofFinite G
-  have : Fintype α := Fintype.ofFinite α
-  by_contra! h
-  have hsum := sum_card_fixedBy_eq_card_orbits_mul_card_group G α
-  have hΩ : Fintype.card (Quotient (orbitRel G α)) ≤ 1 := by
-    refine Fintype.card_le_one_iff.2 fun a b ↦ ?_
-    induction a using Quotient.inductionOn with | h x =>
-    induction b using Quotient.inductionOn with | h y =>
-    exact Quotient.sound (exists_smul_eq G y x)
-  have hpos (g : G) : 1 ≤ Fintype.card (fixedBy α g) := by
-    obtain ⟨x, hx⟩ := h g
-    exact Fintype.card_pos_iff.2 ⟨⟨x, hx⟩⟩
-  have h1 : Fintype.card (fixedBy α (1 : G)) = Fintype.card α := by
-    rw [Fintype.card_congr (Equiv.subtypeUnivEquiv fun x ↦ by simp)]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ 1), h1] at hsum
-  have := Finset.card_nsmul_le_sum (Finset.univ.erase (1 : G)) _ 1 fun g _ ↦ hpos g
-  rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, smul_eq_mul,
-    mul_one] at this
-  have hG := Fintype.card_pos (α := G)
-  rw [Nat.card_eq_fintype_card] at hα
-  have := Nat.mul_le_mul_right (Fintype.card G) hΩ
-  omega
-
 /-- **Jordan's lemma**: a group acting transitively on a finite set with more than one element
-has an element without fixed points. The group need not be finite: the statement passes to the
-finite image of the group in the permutations of the set. The set is finite because
-`1 < Nat.card α`. -/
+has an element without fixed points. The point stabilizer has finite index even when the group
+is infinite, so Jordan's covering lemma applies. -/
 theorem exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α] [IsPretransitive G α]
     (hα : 1 < Nat.card α) : ∃ g : G, ∀ a : α, g • a ≠ a := by
-  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
-  let H := (toPermHom G α).range
-  have : IsPretransitive H α := ⟨fun a b ↦ by
-    obtain ⟨g, rfl⟩ := exists_smul_eq G a b
-    exact ⟨⟨toPermHom G α g, g, rfl⟩, rfl⟩⟩
-  obtain ⟨⟨_, g, rfl⟩, hg⟩ := exists_forall_smul_ne_of_finite (G := H) hα
-  -- An element `⟨toPermHom G α g, _⟩` of the image acts on `α` as `g` does.
-  exact ⟨g, hg⟩
+  obtain ⟨a⟩ := Nat.card_pos_iff.mp (show 0 < Nat.card α by omega) |>.1
+  have hi := index_stabilizer_of_transitive G a
+  have : (stabilizer G a).FiniteIndex := ⟨by rw [hi]; omega⟩
+  by_contra! h
+  have htop : stabilizer G a = ⊤ := by
+    refine Subgroup.conjugatesOfSet_eq_univ_iff.mp (Set.eq_univ_of_forall fun g ↦ ?_)
+    obtain ⟨b, hb⟩ := h g
+    obtain ⟨c, rfl⟩ := exists_smul_eq G a b
+    refine Group.mem_conjugatesOfSet_iff.mpr
+      ⟨c⁻¹ * g * c, ?_, isConj_iff.mpr ⟨c, by simp [mul_assoc]⟩⟩
+    exact mem_stabilizer_iff.mpr (by rw [mul_smul, mul_smul, hb, inv_smul_smul])
+  rw [htop, Subgroup.index_top] at hi
+  exact hα.ne hi
 
 end TauCeti
