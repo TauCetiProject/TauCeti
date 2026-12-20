@@ -33,10 +33,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
-private theorem exists_continuousLinearEquiv_of_det_ne_zero {A : E →L[ℝ] E}
-    (hA : A.det ≠ 0) : ∃ e : E ≃L[ℝ] E, e.toContinuousLinearMap = A :=
-  ⟨A.toContinuousLinearEquivOfDetNeZero hA, A.coe_toContinuousLinearEquivOfDetNeZero hA⟩
-
 variable {X Y : Type*} [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℂ, E) 1 X]
   [TopologicalSpace Y] [ChartedSpace E Y] [IsManifold 𝓘(ℂ, E) 1 Y]
   {f : X → Y} {x : X}
@@ -60,7 +56,8 @@ theorem isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos :
           card_fin_two_mul_finrank_complex).1 ho
       _ = A.det := by rw [← e'.det_coe, he']
   · intro hd
-    obtain ⟨e, he⟩ := exists_continuousLinearEquiv_of_det_ne_zero (A := A) hd.ne'
+    let e := A.toContinuousLinearEquivOfDetNeZero hd.ne'
+    have he : e.toContinuousLinearMap = A := A.coe_toContinuousLinearEquivOfDetNeZero hd.ne'
     refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ e he).2 ?_
     simp only [orientationAt_complexManifoldOrientation_eq_complexOrientation]
     refine (Orientation.map_eq_iff_det_pos (complexOrientation E) e.toLinearEquiv
@@ -85,7 +82,8 @@ theorem isOrientationReversingAt_complexManifoldOrientation_iff_det_neg :
       _ < 0 := (Orientation.map_eq_neg_iff_det_neg (complexOrientation E) e'.toLinearEquiv
         card_fin_two_mul_finrank_complex).1 ho
   · intro hd
-    obtain ⟨e, he⟩ := exists_continuousLinearEquiv_of_det_ne_zero (A := A) hd.ne
+    let e := A.toContinuousLinearEquivOfDetNeZero hd.ne
+    have he : e.toContinuousLinearMap = A := A.coe_toContinuousLinearEquivOfDetNeZero hd.ne
     refine (Manifold.Orientation.isOrientationReversingAt_iff_of_coe_eq _ _ _ _ e he).2 ?_
     simp only [orientationAt_complexManifoldOrientation_eq_complexOrientation]
     refine (Orientation.map_eq_neg_iff_det_neg (complexOrientation E) e.toLinearEquiv
