@@ -67,8 +67,8 @@ cochains (`SSetPair.quasiIso_cochainComplexMap`).
   maps `f : X ⟶ Y` carrying `A`, `B`, `C` and `D` into `A'`, `B'`, `C'` and `D'`, and
   `TopCat.singularCohomologyPairMayerVietorisδ_naturality_of_subset` is the case of the inclusions
   for `A ⊆ A'`, `B ⊆ B'`, `C ⊆ C'` and `D ⊆ D'` in `X`.
-* `SSetPair.mayerVietorisCochainδ_naturality_coefficient` and
-  `TopCat.singularCohomologyPairMayerVietorisδ_naturality_coefficient`: both connecting morphisms
+* `SSetPair.mayerVietorisCochainδ_coefficient_naturality` and
+  `TopCat.singularCohomologyPairMayerVietorisδ_coefficient_naturality`: both connecting morphisms
   are natural in the values `g : M ⟶ M'`, acting on cochains by postcomposition.
 * `TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion` and
   `TopCat.isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion`: for `U` and `V`
@@ -320,7 +320,7 @@ lemma mayerVietorisCochainδ_naturality (sqL' : IsPushout t'.left l'.left r'.lef
 morphism `g : M ⟶ M'`, acting on cochains by postcomposition, commutes with the connecting
 morphisms of the relative cochain Mayer–Vietoris sequences with values in `M` and in `M'`. -/
 @[reassoc]
-lemma mayerVietorisCochainδ_naturality_coefficient {M' : C} (g : M ⟶ M') (n m : ℕ)
+lemma mayerVietorisCochainδ_coefficient_naturality {M' : C} (g : M ⟶ M') (n m : ℕ)
     (h : n + 1 = m := by lia) :
     mayerVietorisCochainδ R k M sqL sqR n m h ≫
         HomologicalComplex.homologyMap ((P₄.chainComplex R).linearYonedaObjMap k g) m =
@@ -779,7 +779,7 @@ end Naturality
 values.** A morphism `g : M ⟶ M'`, acting on cochains by postcomposition, commutes with the
 connecting morphisms `Hⁿ(A ∩ B, C ∩ D) ⟶ Hᵐ(A ∪ B, C ∪ D)` with values in `M` and in `M'`. -/
 @[reassoc]
-lemma singularCohomologyPairMayerVietorisδ_naturality_coefficient {M'} (g : M ⟶ M') (n m : ℕ)
+lemma singularCohomologyPairMayerVietorisδ_coefficient_naturality {M'} (g : M ⟶ M') (n m : ℕ)
     (h : n + 1 = m := by lia) :
     singularCohomologyPairMayerVietorisδ R k M hCA hDB hA hB hC hD n m h ≫
         HomologicalComplex.homologyMap (((TopPair.ofInclusion
@@ -806,7 +806,7 @@ lemma singularCohomologyPairMayerVietorisδ_naturality_coefficient {M'} (g : M �
     hsmall]
   -- The relative chains of the pair `(A ∩ B, C ∩ D)` are those of its singular simplicial pair
   -- only after unfolding `TopPair.singularChainComplex`, so the naturality is applied by `exact`.
-  exact SSetPair.mayerVietorisCochainδ_naturality_coefficient_assoc R k M _ _ g n m h _
+  exact SSetPair.mayerVietorisCochainδ_coefficient_naturality_assoc R k M _ _ g n m h _
 
 variable {A' B' C' D' : Set X} (hCA' : C' ⊆ A') (hDB' : D' ⊆ B')
   (hA' : IsOpen ((↑) ⁻¹' A' : Set ↥(A' ∪ B'))) (hB' : IsOpen ((↑) ⁻¹' B' : Set ↥(A' ∪ B')))

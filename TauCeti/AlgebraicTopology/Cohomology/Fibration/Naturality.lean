@@ -275,6 +275,21 @@ variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] 
   (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
   {M M' : ModuleCat.{u} R} (g : M ⟶ M')
 
+/-- The change of values along `g : M ⟶ M'` on the cohomology of a pair commutes with the
+identifications of the cohomology of equal pairs. -/
+private lemma homologyMap_linearYonedaObjMap_comp_eqToHom {P P' : TopPair.{u}} (h : P = P')
+    (m : ℕ) :
+    HomologicalComplex.homologyMap ((P.singularChainComplex
+        (ModuleCat.of R R)).linearYonedaObjMap k g) m ≫
+      eqToHom (congrArg
+        (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M' m) h) =
+    eqToHom (congrArg
+        (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m) h) ≫
+      HomologicalComplex.homologyMap ((P'.singularChainComplex
+        (ModuleCat.of R R)).linearYonedaObjMap k g) m := by
+  subst h
+  simp
+
 variable (C p) in
 /-- **The morphism of cohomological Serre spectral sequences induced by a change of
 coefficients.** Postcomposition of cochains with `g : M ⟶ M'` induces a morphism from the
@@ -306,24 +321,34 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturalit
   have e₁ := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality
     (ModuleCat.of R R) k g (monotone_preimageSkeleton (C := C) p) s t (s - 1) (s - 1 + 1) rfl
     (sub_add_cancel s 1) (q + n) hst
-  have e₂ {P P' : TopPair.{u}} (h : P = P') :
-      HomologicalComplex.homologyMap ((P.singularChainComplex
-          (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n) ≫
-        eqToHom (congrArg
-          (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M' (q + n)) h) =
-      eqToHom (congrArg
-          (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M (q + n)) h) ≫
-        HomologicalComplex.homologyMap ((P'.singularChainComplex
-          (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n) := by
-    subst h
-    simp
+  have e₂ := homologyMap_linearYonedaObjMap_comp_eqToHom R k g
+    (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) (p := p) n (s - 1) (by lia))
+    (q + n)
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (C := C) hp R k
     M g n q
   rw [serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁,
-    reassoc_of% (e₂ (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) (p := p) n
-      (s - 1) (by lia))), e₃]
+    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
   simp only [Category.assoc]
+
+variable (C) in
+/-- **A change of coefficients inducing isomorphisms on the cohomology of the fibres over the
+centres of the cells induces isomorphisms on consecutive stages of the skeletal filtrations.** Let
+`p` be a Serre fibration and let `C ⊆ B` be a relative CW complex with skeleta `Xⁿ`. If
+`g : M ⟶ M'` induces isomorphisms `Hq(p⁻¹(χⱼ(0)); M) ≅ Hq(p⁻¹(χⱼ(0)); M')` on the cohomology of the
+fibres over the centres of the `n`-cells, then it induces an isomorphism
+`Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M')`. -/
+theorem isIso_homologyMap_linearYonedaObjMap_preimageSkeletonPair (hp : serreFibrations p)
+    (n q : ℕ)
+    (hfib : ∀ j : cell C n,
+      IsIso ((_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomologyValueMap
+        (R := ModuleCat.of R R) k g q)) :
+    IsIso (HomologicalComplex.homologyMap (((preimageSkeletonPair p C n).singularChainComplex
+      (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n)) := by
+  have e := preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (C := C) hp R k
+    M g n q
+  rw [← Iso.eq_comp_inv] at e
+  rw [e]
+  infer_instance
 
 variable (C) in
 /-- **The comparison theorem for changes of coefficients of the cohomological Serre spectral
@@ -358,22 +383,14 @@ theorem isIso_serreCohomologySpectralSequenceCoefficientMap_hom_f (hp : serreFib
   obtain ⟨q, rfl⟩ : ∃ q : ℕ, m = q + n := ⟨m - n, by lia⟩
   -- The step `n - 1 ≤ n` is the pair of preimages of consecutive skeleta, on which the change of
   -- values is the product of those of the fibres over the centres of the cells.
-  have key {P P' : TopPair.{u}} (h : P = P')
-      (hP' : IsIso (HomologicalComplex.homologyMap ((P'.singularChainComplex
-        (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n))) :
-      IsIso (HomologicalComplex.homologyMap ((P.singularChainComplex
-        (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n)) := by
-    subst h
-    exact hP'
-  refine key (TopPair.ofInclusion_congr _ (preimage_mono (skeletonLT_subset_skeletonLT_succ C n))
-    (preimageSkeleton_eq_preimage_skeletonLT p n (n - 1) rfl)
-    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) n (by lia))) ?_
-  have := fun j : cell C n ↦
+  have e := homologyMap_linearYonedaObjMap_comp_eqToHom R k g
+    (TopPair.ofInclusion_congr (monotone_preimageSkeleton (C := C) p (by lia : (n : ℤ) - 1 ≤ n))
+      (preimage_mono (skeletonLT_subset_skeletonLT_succ C n))
+      (preimageSkeleton_eq_preimage_skeletonLT p n (n - 1) rfl)
+      (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) n (by lia))) (q + n)
+  have := isIso_homologyMap_linearYonedaObjMap_preimageSkeletonPair C R k g hp n q fun j ↦
     hfib _ (closedCell_subset_complex n j ⟨0, Metric.mem_closedBall_self zero_le_one, rfl⟩) q
-  have e := preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (C := C) hp R k
-    M g n q
-  rw [← Iso.eq_comp_inv] at e
-  exact e ▸ inferInstance
+  exact IsIso.of_isIso_fac_right e
 
 end Coefficients
 

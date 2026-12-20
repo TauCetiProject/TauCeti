@@ -41,7 +41,7 @@ the Mayer–Vietoris sequence of cohomology with compact supports.
   carrying `X ∖ S` and `X ∖ T` into `Y ∖ S'` and `Y ∖ T'`, with the case of the identity of `X`
   and closed sets `S ⊆ S'`, `T ⊆ T'` in
   `TopCat.singularCohomologyComplMayerVietorisδ_naturality_of_subset`.
-* `TopCat.singularCohomologyComplMayerVietorisδ_naturality_coefficient`: naturality in the values
+* `TopCat.singularCohomologyComplMayerVietorisδ_coefficient_naturality`: naturality in the values
   `g : M ⟶ M'`.
 * `TopCat.exists_singularCohomologyComplMayerVietorisδ_representatives`: exact original-pair
   cochains lifting a chosen cocycle for the connecting class.
@@ -505,7 +505,7 @@ variable (R k) in
 morphism `g : M ⟶ M'`, acting on cochains by postcomposition, commutes with the connecting
 morphisms `Hⁿ(X, X ∖ (S ∪ T)) ⟶ Hᵐ(X, X ∖ (S ∩ T))` with values in `M` and in `M'`. -/
 @[reassoc]
-lemma singularCohomologyComplMayerVietorisδ_naturality_coefficient {M' : C} (g : M ⟶ M')
+lemma singularCohomologyComplMayerVietorisδ_coefficient_naturality {M' : C} (g : M ⟶ M')
     (hS : IsClosed S) (hT : IsClosed T) (n m : ℕ) (h : n + 1 = m := by lia) :
     singularCohomologyComplMayerVietorisδ R k M hS hT n m h ≫
         HomologicalComplex.homologyMap
@@ -516,7 +516,7 @@ lemma singularCohomologyComplMayerVietorisδ_naturality_coefficient {M' : C} (g 
   rw [singularCohomologyComplMayerVietorisδ_def R k M hS hT n m h,
     singularCohomologyComplMayerVietorisδ_def R k M' hS hT n m h, Category.assoc, Category.assoc,
     TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap,
-    singularCohomologyPairMayerVietorisδ_naturality_coefficient_assoc R k M (Set.subset_univ Sᶜ)
+    singularCohomologyPairMayerVietorisδ_coefficient_naturality_assoc R k M (Set.subset_univ Sᶜ)
       (Set.subset_univ Tᶜ) isOpen_univ isOpen_univ (hS.isOpen_compl.preimage continuous_subtypeVal)
       (hT.isOpen_compl.preimage continuous_subtypeVal) g n m h,
     TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc]

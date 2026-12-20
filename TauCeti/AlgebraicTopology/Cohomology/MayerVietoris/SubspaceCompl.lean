@@ -181,7 +181,7 @@ private lemma stepIso_hom_coefficient_naturality (s : W.LineExtension) (n : ℕ)
         (stepIso R k M' q hqM' s n).hom := by
   rw [stepIso_hom, stepIso_hom, Category.assoc, Category.assoc,
     TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap,
-    TopCat.singularCohomologyComplMayerVietorisδ_naturality_coefficient_assoc R k g _ _ n (n + 1)
+    TopCat.singularCohomologyComplMayerVietorisδ_coefficient_naturality_assoc R k g _ _ n (n + 1)
       rfl,
     TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc]
 
