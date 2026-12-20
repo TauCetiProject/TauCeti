@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.PathCategory.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Glue
 
 /-!
@@ -16,6 +15,7 @@ of one member of a family of subsets. It is a morphism in the free category
 `Paths (CechVertex U)`. Its endpoints are points of the ambient space, so adjacent arrows
 can have different labels.
 
+Each elementary move preserves evaluation (`CechVertex.Rel.eval_map_eq`).
 When the interiors cover, `CechVertex.eval` is full and `CechVertex.eval_map_eq_iff`
 characterizes equality of evaluated words. One may insert or remove local identities,
 compose or split inside one member, and switch labels on a path class from an overlap.
@@ -85,16 +85,18 @@ The object map is exposed so that the endpoints of the result compute. -/
   (rfl)
 
 /-- The evaluation of a single letter is the image under the inclusion functor.
-Use this as a rewrite before simplifying. Simplifying the inclusion functor to a map of
-path classes first can hide the functorial identity and composition laws. -/
-theorem eval_map_letter (i : ι) {x y : _root_.FundamentalGroupoid (U i)} (f : x ⟶ y) :
+Use `simp only [eval_map_letter, Functor.map_comp]` to keep the inclusion functor visible
+when evaluating a composite. -/
+@[simp] theorem eval_map_letter (i : ι) {x y : _root_.FundamentalGroupoid (U i)} (f : x ⟶ y) :
     (eval U).map (letter U i f) = (map (ContinuousMap.subtypeVal (U i))).map f := by
   simp only [eval, letter, Paths.lift_toPath]
   rfl
 
 open CategoryTheory.Quotient
 
-private theorem respects {a b : Paths (CechVertex U)} {p q : a ⟶ b} (h : Rel U p q) :
+/-- Every elementary Čech relation preserves evaluation for any family of subsets. -/
+theorem Rel.eval_map_eq {U : ι → Set X} {a b : Paths (CechVertex U)} {p q : a ⟶ b}
+    (h : Rel U p q) :
     (eval U).map p = (eval U).map q := by
   cases h with
   | id => exact (eval_map_letter U _ _).trans ((CategoryTheory.Functor.map_id _ _).trans
@@ -146,7 +148,7 @@ private theorem eval_comp_glue :
 
 private def realization (U : ι → Set X) : CategoryTheory.Quotient (Rel U) ⥤
     _root_.FundamentalGroupoid X :=
-  lift (Rel U) (eval U) (fun _ _ _ _ ↦ respects U)
+  lift (Rel U) (eval U) (fun _ _ _ _ ↦ Rel.eval_map_eq)
 
 private theorem glue_comp_realization :
     glue hU (inclusion U) (compat U) ⋙ realization U = 𝟭 _ := by
