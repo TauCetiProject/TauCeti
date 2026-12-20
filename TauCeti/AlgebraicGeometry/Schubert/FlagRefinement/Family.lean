@@ -67,12 +67,12 @@ def refinementsEquiv (B : Type u) [CommRing B] [Algebra R B] [Algebra A B] [IsSc
       Over.homMk b.val (Spec.comp_hom_eq_algebraMap_of_comp_eq (flagSchemeForget R M q he)
         (flagSchemeHomEquiv.symm F) b.val b.property)
     refine ⟨flagSchemeHomEquiv w, fun i ↦ ?_⟩
-    rw [← flagSchemeHomEquiv_comp_flagSchemeForget he w]
     have h := flagSchemeHomEquiv_apply_of_comp (IsScalarTower.toAlgHom R A B)
       (flagSchemeHomEquiv.symm F) (w ≫ flagSchemeForget R M q he) (by
         simpa only [w, IsScalarTower.coe_toAlgHom, Over.comp_left, Over.homMk_left] using
           b.property.symm) i
-    rwa [Equiv.apply_symm_apply] at h
+    simpa only [flagSchemeHomEquiv_comp_flagSchemeForget, GrassmannianFlag.restrict_val,
+      Equiv.apply_symm_apply] using h
   invFun W := by
     refine ⟨(flagSchemeHomEquiv.symm W.val).left, flagScheme_hom_ext ?_ ?_⟩
     · simp only [Category.assoc, Over.w, Over.mk_hom]

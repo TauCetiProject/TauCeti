@@ -15,7 +15,10 @@ is finite-dimensional, and its weights lie in finitely many downward cones for t
 root order. We use weights on the full Cartan realization, retaining both central and affine
 degree coordinates. No finite generation condition is imposed on the module.
 
-Submodules inherit these properties. Over a field of characteristic zero, every module generated
+Submodules and quotients inherit these properties, as does the integrable part of `O`.
+Surjective module homomorphisms are surjective on weight spaces, so quotients introduce no new
+weights and preserve finite weight multiplicities.
+Over a field of characteristic zero, every module generated
 by a highest-weight vector belongs to `O`; this applies to Verma modules and their canonical
 quotients. For a generalized Cartan matrix the latter are simple, and belong to the integrable
 part of `O` exactly when their highest weights are dominant integral.
@@ -87,6 +90,29 @@ theorem lieSubmodule (hM : IsCategoryO R M) (N : LieSubmodule K (PresentedLieAlg
     IsCategoryO R N :=
   hM.of_injective N.injective_incl
 
+/-- Surjective images of objects of `O` belong to `O`. In particular the same finite family
+of upper bounds for the weights works in the image. -/
+theorem of_surjective (hM : IsCategoryO R M)
+    {f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N} (hf : Function.Surjective f) :
+    IsCategoryO R N := by
+  have hmap := f.map_kacMoodyWeightSpace_of_surjective hf hM.iSup_weightSpace_eq_top
+  refine ⟨f.iSup_kacMoodyWeightSpace_eq_top_of_surjective hf hM.iSup_weightSpace_eq_top,
+    ?_, ?_⟩
+  · intro μ
+    let := hM.finiteDimensional_weightSpace μ
+    rw [← hmap μ]
+    infer_instance
+  · obtain ⟨S, hS, hbound⟩ := hM.exists_finite_forall_rootLE
+    refine ⟨S, hS, fun μ hμ => hbound μ ?_⟩
+    intro hbot
+    apply hμ
+    rw [← hmap μ, hbot, Submodule.map_bot]
+
+/-- Quotients of objects of `O` by arbitrary Lie submodules belong to `O`. -/
+theorem quotient (hM : IsCategoryO R M) (N : LieSubmodule K (PresentedLieAlgebra R) M) :
+    IsCategoryO R (M ⧸ N) :=
+  hM.of_surjective (LieSubmodule.Quotient.surjective_mk' N)
+
 end IsCategoryO
 
 /-- Membership in `O` is invariant under module equivalence. -/
@@ -146,6 +172,17 @@ theorem _root_.LieModuleEquiv.isIntegrableO_iff
 theorem IsIntegrableO.lieSubmodule (hM : IsIntegrableO R M)
     (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrableO R N :=
   hM.of_injective N.injective_incl
+
+/-- Surjective images of integrable objects of `O` remain in integrable `O`. -/
+theorem IsIntegrableO.of_surjective (hM : IsIntegrableO R M)
+    {f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N} (hf : Function.Surjective f) :
+    IsIntegrableO R N :=
+  ⟨hM.toIsCategoryO.of_surjective hf, hM.isIntegrable.of_surjective hf⟩
+
+/-- Quotients of integrable objects of `O` remain in integrable `O`. -/
+theorem IsIntegrableO.quotient (hM : IsIntegrableO R M)
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrableO R (M ⧸ N) :=
+  hM.of_surjective (LieSubmodule.Quotient.surjective_mk' N)
 
 /-- An irreducible highest-weight module lies in integrable `O` exactly when its highest
 weight takes nonnegative integral values on every simple coroot. -/
