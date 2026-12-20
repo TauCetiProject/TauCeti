@@ -65,14 +65,6 @@ variable {F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)}
   {K : CochainComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) ℕ}
   (ι : (single₀ _).obj F ⟶ K) [QuasiIso ι] (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.X n).obj)
 
-omit [(Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).Additive] in
-private lemma isFlasque_X₃
-    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))) (hS : S.ShortExact)
-    (h₁ : isFlasque X _ S.X₁) (h₂ : isFlasque X _ S.X₂) : isFlasque X _ S.X₃ :=
-  have : TopCat.Presheaf.IsFlasque S.X₁.obj := isFlasque_iff.mp h₁
-  have : TopCat.Presheaf.IsFlasque S.X₂.obj := isFlasque_iff.mp h₂
-  isFlasque_iff.mpr hS.isFlasque_X₃_of_isFlasque
-
 private lemma shortExact_map_Γ_of_isFlasque
     (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))) (hS : S.ShortExact)
     (h₁ : isFlasque X _ S.X₁) (_ : isFlasque X _ S.X₂) :
@@ -90,8 +82,9 @@ theorem quasiIso_map_Γ_of_isFlasque (I : InjectiveResolution F) (φ : K ⟶ I.c
     QuasiIso (((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).map
       φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-    (isFlasque X _) (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃
-    shortExact_map_Γ_of_isFlasque ι (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
+    (isFlasque X _) isFlasque_of_injective
+    isFlasque_X₃_of_shortExact shortExact_map_Γ_of_isFlasque ι
+    (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
 
 include hK in
 /-- **`RⁿΓ(F) ≅ Hⁿ(Γ(K))` for a flasque resolution `K` of `F`.** The isomorphism is induced by
@@ -102,8 +95,9 @@ noncomputable def rightDerivedΓObjIsoOfIsFlasque (n : ℕ) :
       (HomologicalComplex.homologyFunctor _ _ n).obj
         (((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-    (isFlasque X _) (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃
-    shortExact_map_Γ_of_isFlasque ι (fun n ↦ isFlasque_iff.mpr (hK n)) n
+    (isFlasque X _) isFlasque_of_injective
+    isFlasque_X₃_of_shortExact shortExact_map_Γ_of_isFlasque ι
+    (fun n ↦ isFlasque_iff.mpr (hK n)) n
 
 /-- The isomorphism `rightDerivedΓObjIsoOfIsFlasque` is compatible with the identification of
 `RⁿΓ(F)` through any injective resolution `I` of `F` and any comparison map `φ : K ⟶ I`. -/
@@ -145,8 +139,9 @@ noncomputable def rightDerivedΓIsoOfIsFlasque
       K ⋙ (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _ ⋙
         HomologicalComplex.homologyFunctor _ _ n :=
   Functor.rightDerivedIsoOfResolution (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-    (isFlasque X _) (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃
-    shortExact_map_Γ_of_isFlasque K ι (fun F n ↦ isFlasque_iff.mpr (hK F n)) n
+    (isFlasque X _) isFlasque_of_injective
+    isFlasque_X₃_of_shortExact shortExact_map_Γ_of_isFlasque K ι
+    (fun F n ↦ isFlasque_iff.mpr (hK F n)) n
 
 /-- Each component of the functorial flasque comparison is the comparison for that resolution.
 -/
@@ -173,9 +168,9 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque
     (hL : ∀ n, TopCat.Presheaf.IsFlasque (L.obj.X n).obj) :
     IsIso ((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).rightDerivedFunctorPlusUnit.app
       L) :=
-  Functor.isIso_rightDerivedFunctorPlusUnit_app _ (isFlasque X _) isFlasque_X₃
+  Functor.isIso_rightDerivedFunctorPlusUnit_app _ (isFlasque X _) isFlasque_X₃_of_shortExact
     shortExact_map_Γ_of_isFlasque
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) L
+    isFlasque_of_injective L
     (fun n ↦ isFlasque_iff.mpr (hL n))
 
 end CategoryTheory.Sheaf
