@@ -55,11 +55,20 @@ theorem commute_polynomialFamilyMap_psi_iff
   constructor
   · intro h
     let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
-    rw [mem_invariantPolynomialFamilies_iff_adjacent]
-    intro r i
-    rw [transposition_eq_swap]
-    apply (P.polynomialCrossing_mul_family_iff f i (strand_ne_strandSucc r)).mp
-    intro p
+    rw [P.mem_invariantPolynomialFamilies_iff_crossings]
+    intro r i p
+    -- Restrict to one summand using the algebra's projection identity.
+    have hsingle (j : Fin n → I) (q : MvPolynomial (Fin n) k) :
+        polynomialRepresentation P n P.crossingFactor
+          (fun a b _ => P.crossingFactor_mul_rename_swap a b)
+          (polynomialFamilyMap P n f) (Pi.single j q) = Pi.single j (f j * q) := by
+      have hproj := congrArg
+        (fun a => polynomialRepresentation P n P.crossingFactor
+          (fun a b _ => P.crossingFactor_mul_rename_swap a b) a (Pi.single j q))
+        (polynomialFamilyMap_mul_e (P := P) f j)
+      simpa only [map_mul, mul_apply_eq_comp, polynomialRepresentation_e_apply,
+        Pi.single_eq_same, polynomialRepresentation_orderedProdEval_y_apply,
+        ← Pi.single_smul, smul_eq_mul] using hproj
     have heq := congrArg
       (fun a => polynomialRepresentation P n P.crossingFactor
         (fun a b _ => P.crossingFactor_mul_rename_swap a b)
@@ -69,9 +78,8 @@ theorem commute_polynomialFamilyMap_psi_iff
     have hdec : (fun a b : I => LinearOrder.toDecidableEq a b) = decI :=
       Subsingleton.elim _ _
     rw [hdec]
-    simpa [polynomialFamilyMap_apply, map_sum, map_mul, mul_apply_eq_comp,
-      Finset.sum_apply, LinearMap.sum_apply, Pi.single_apply, Function.comp_assoc,
-      ← Equiv.Perm.coe_mul, transposition_mul_self, transposition_eq_swap] using heq.symm
+    simpa only [map_mul, mul_apply_eq_comp, polynomialRepresentation_psi_single,
+      hsingle, Pi.single_eq_same] using heq.symm
   · intro hf r
     exact commute_polynomialFamilyMap_psi hf r
 
