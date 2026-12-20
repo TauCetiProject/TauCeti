@@ -35,7 +35,9 @@ singletons, where the finite sum of measures becomes `MeasureTheory.Measure.sum`
 zero contribute nothing, so no positivity hypothesis on the fibres is needed.
 
 The real conditional mass of `t` given a measurable event `s` is `μ.real (s ∩ t) / μ.real s`
-for every measure (`ProbabilityTheory.cond_real_apply`). With measurable singletons, the
+for every measure (`ProbabilityTheory.cond_real_apply`). For a finite measure the law of total
+probability holds for real masses, `μ[|s].real t * μ.real s + μ[|sᶜ].real t * μ.real sᶜ = μ.real t`
+(`ProbabilityTheory.cond_real_add_cond_compl_real_eq`). With measurable singletons, the
 conditional mass of a point `y` given any event `s` is `(μ s)⁻¹ * μ {y}` when `y ∈ s` and `0`
 otherwise (`ProbabilityTheory.cond_apply_singleton`).
 
@@ -71,6 +73,9 @@ elementary coupling bound between a law and its conditioning.
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_prod_cond` — products of conditional measures
 * `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
+* `ProbabilityTheory.cond_real_singleton` — the real conditional mass of a point
+* `ProbabilityTheory.cond_real_add_cond_compl_real_eq` — the law of total probability for real
+  masses
 * `ProbabilityTheory.instNullSingletonClass_cond`
 * `ProbabilityTheory.integral_cond_eq_setAverage` — integrals under conditioning are set averages
 * `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral`
@@ -154,12 +159,31 @@ theorem cond_real_of_subset {μ : Measure Ω} {s t : Set Ω} (ht : MeasurableSet
     (cond μ s).real t = μ.real t / μ.real s := by
   simp [measureReal_def, cond_apply' ht, inter_eq_right.mpr hsub, div_eq_mul_inv, mul_comm]
 
+/-- **The law of total probability** for real masses: for a finite measure and a measurable event
+`s`, the real mass of any `t` is the average of its real conditional masses given `s` and given
+`sᶜ`, weighted by the real masses of `s` and `sᶜ`. -/
+theorem cond_real_add_cond_compl_real_eq {s : Set Ω} (hs : MeasurableSet s) (μ : Measure Ω)
+    [IsFiniteMeasure μ] (t : Set Ω) :
+    μ[|s].real t * μ.real s + μ[|sᶜ].real t * μ.real sᶜ = μ.real t := by
+  simp [measureReal_def, ← cond_add_cond_compl_eq hs μ (t := t), ENNReal.toReal_add,
+    ENNReal.mul_eq_top]
+
 /-- With measurable singletons, the conditional mass of a point `y` given an event `s` is the
 mass of `y` divided by the mass of `s` when `y ∈ s`, and `0` otherwise. The event `s` need not
 be measurable. -/
 theorem cond_apply_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s : Set Ω) (y : Ω)
     [Decidable (y ∈ s)] : μ[{y} | s] = if y ∈ s then (μ s)⁻¹ * μ {y} else 0 := by
   split_ifs with hy <;> simp [cond_apply' (measurableSet_singleton y), hy]
+
+/-- With measurable singletons, the real conditional mass of a point `y` given an event `s` is
+the real mass of `y` divided by the real mass of `s` when `y ∈ s`, and `0` otherwise. The event
+`s` need not be measurable. -/
+theorem cond_real_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s : Set Ω) (y : Ω)
+    [Decidable (y ∈ s)] : μ[|s].real {y} = if y ∈ s then μ.real {y} / μ.real s else 0 := by
+  split_ifs with hy
+  · exact cond_real_of_subset (measurableSet_singleton y) (singleton_subset_iff.2 hy)
+  · rw [measureReal_def, cond_apply' (measurableSet_singleton y),
+      inter_singleton_eq_empty.2 hy, measure_empty, mul_zero, ENNReal.toReal_zero]
 
 /-- Conditioning on agreement on a set of coordinates satisfies detailed balance for singleton
 masses. This holds for every measure, including boxes of zero or infinite mass. -/

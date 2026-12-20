@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Levi
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Distribution.Annihilator
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
@@ -75,6 +76,10 @@ has no integral hypersurfaces.
   a smooth contact structure is defined near each point by a smooth one-form on the whole manifold.
 * `TauCeti.IsContactDistribution.exists_smoothForm_eventually_kerDistribution_eq`: on a Hausdorff
   manifold, a smooth contact structure is near each point the kernel of a smooth one-form.
+* `TauCeti.IsContactDistribution.exists_opens_isContactForm`: on a Hausdorff manifold, a smooth
+  contact structure is near each point the kernel of a contact form on an open neighbourhood,
+  restricted from a one-form on the whole manifold;
+  `TauCeti.SmoothForm.mem_iff_apply_eq_zero_of_kerDistribution_eq_comap` tests membership in it.
 * `TauCeti.isContactDistribution_iff_forall_exists_isContactFormAt`: a `C^n` hyperplane field is a
   contact structure exactly when it is locally the kernel of one-forms that are contact.
 * `TauCeti.IsContactDistribution.isContactFormAt_of_eventually_kerDistribution_eq`: a smooth
@@ -388,5 +393,40 @@ theorem IsContactDistribution.isContactForm_and_kerDistribution_eq_iff [ENat.LEI
   · have hαD : α.kerDistribution = D :=
       funext fun x ↦ (SmoothForm.kerDistribution_eq_ker α x).trans (h x).2
     exact ⟨SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.2 (hαD ▸ hD), hαD⟩
+
+/-! ### Local contact forms on open subsets -/
+
+/-- **A contact structure is near each point the kernel of a contact form on an open
+neighbourhood.** Every point `x₀` of a smooth contact structure `D` on a Hausdorff manifold has an
+open neighbourhood `U` carrying a contact form `γ` whose kernel is the restriction of `D` to `U`.
+Moreover `γ` is the restriction to `U` of a one-form `α` on the whole manifold whose kernel is `D`
+at every point of `U`. -/
+theorem IsContactDistribution.exists_opens_isContactForm [IsManifold I ∞ M] [T2Space M]
+    (hD : IsContactDistribution I ∞ D) (x₀ : M) :
+    ∃ U : TopologicalSpace.Opens M, x₀ ∈ U ∧ ∃ γ : SmoothForm I U ℝ 1, γ.IsContactForm ∧
+      (∀ y : U,
+        γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) ∧
+      ∃ α : SmoothForm I M ℝ 1, (∀ y ∈ U, RoughForm.ker α.val y = D y) ∧
+        γ = SmoothForm.mpullback Subtype.val contMDiff_subtypeVal α := by
+  obtain ⟨W, hW, hx₀, α, hα⟩ := hD.exists_smoothForm_ker_eq_isContactFormAt x₀
+  refine ⟨⟨W, hW⟩, hx₀, SmoothForm.mpullback Subtype.val contMDiff_subtypeVal α,
+    SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun y ↦
+      (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α y).2 (hα y y.property).2,
+    fun y ↦ ?_, α, fun y hy ↦ (hα y hy).1, rfl⟩
+  rw [SmoothForm.kerDistribution_mpullback, SmoothForm.kerDistribution_eq_ker,
+    (hα y y.property).1]
+
+omit [CompleteSpace E] [FiniteDimensional ℝ E] in
+/-- On an open subset `U` carrying a one-form `γ` whose kernel is the restriction of `D`, a tangent
+vector of `M` at a point of `U` lies in `D` exactly when `γ` kills it. -/
+theorem SmoothForm.mem_iff_apply_eq_zero_of_kerDistribution_eq_comap
+    {U : TopologicalSpace.Opens M} {γ : SmoothForm I U ℝ 1}
+    (hγD : ∀ y : U,
+      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
+    (y : U) (w : TangentSpace I (y : M)) :
+    w ∈ D y ↔ γ.val y ![(w : TangentSpace I y)] = 0 := by
+  have h := SmoothForm.mem_kerDistribution (α := γ) (x := y) (v := (w : TangentSpace I y))
+  rw [hγD y, Submodule.comap_mfderiv_subtype_val] at h
+  exact h
 
 end TauCeti

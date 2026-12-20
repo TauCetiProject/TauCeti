@@ -8,7 +8,7 @@ module
 public import TauCeti.KnotTheory.BraidWord.ClosingArcs
 public import TauCeti.KnotTheory.PDCode.Jones.Skein
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Equivalence
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.List.Rotate
 
 /-!

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.NumberTheory.Height.Arakelov.SiegelsLemma
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants

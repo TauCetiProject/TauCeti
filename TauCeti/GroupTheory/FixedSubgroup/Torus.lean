@@ -42,7 +42,7 @@ theorem surjective_commutatorMap_of_torus_iterate_eq_pow
     (hf : ∀ t, (⇑f)^[m] t = t ^ Q) :
     Function.Surjective (commutatorMap f) := by
   apply f.surjective_commutatorMap_of_iterate_eq_pow hf
-  exact RootableBy.surjective_pow (ι → Kˣ) ℕ (by omega)
+  exact IsRootableBy.surjective_pow (ι → Kˣ) ℕ (by omega)
 
 /-- The Lang map is surjective for a power map of exponent greater than one twisted
 by a finite-order endomorphism of a split torus. -/

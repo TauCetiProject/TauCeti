@@ -205,12 +205,12 @@ theorem finrank_mul_two_eq_finrank {K : Type*} [Field K] [NumberField K] (Φ : C
 /-- **The representation of `E` on `ℂ^Φ`**: `a` acts by the diagonal matrix
 `diag (φ a)_{φ ∈ Φ}`. Its trace is the type trace (`TauCeti.CMType.trace_typeRepresentation`). -/
 noncomputable def typeRepresentation (Φ : CMType E) : E →+* Module.End ℂ (Φ → ℂ) :=
-  (Algebra.lmul ℂ (Φ → ℂ)).toRingHom.comp (RingHom.pi fun φ : Φ ↦ (φ : E →+* ℂ))
+  (Algebra.lmul ℂ (Φ → ℂ)).toRingHom.comp Φ.evaluation
 
 @[simp]
 theorem typeRepresentation_apply (Φ : CMType E) (a : E) (v : Φ → ℂ) (φ : Φ) :
-    Φ.typeRepresentation a v φ = (φ : E →+* ℂ) a * v φ :=
-  (rfl)
+    Φ.typeRepresentation a v φ = (φ : E →+* ℂ) a * v φ := by
+  simp [typeRepresentation]
 
 /-- **`ℂ^Φ` has the type trace**: the trace of `a` on `ℂ^Φ` is `∑_{φ ∈ Φ} φ a`. -/
 @[simp]
