@@ -43,20 +43,24 @@ section CofreeRetract
 universe u₁ v₁ w₁
 
 /-- An injective comodule is a retract of the cofree comodule on its underlying module. -/
-noncomputable def retractCofreeOfInjective {S : Type u₁} [CommRing S] {D : Type v₁}
+noncomputable def retractCofreeOfInjective {S : Type u₁} [CommSemiring S] {D : Type v₁}
     [AddCommMonoid D] [Module S D] [Coalgebra S D]
     (X : ComoduleCat.{u₁, v₁, max v₁ w₁} S D) [Injective X] :
     Retract X (cofree S D X) := by
-  let η : X ⟶ cofree S D X := (cofreeAdjunction S D).unit.app X
-  have : Mono η := (cofreeAdjunction S D).unit_mono_of_L_faithful X
+  letI := Comodule.cofree S D X
+  let η : X ⟶ cofree S D X := ofHom (R := S) (C := D) (Comodule.Hom.cofreeUnit (R := S) (C := D) X)
+  have : Mono η := ConcreteCategory.mono_of_injective η
+    (Comodule.coact_injective (R := S) (C := D) (M := X))
   exact { i := η, r := Injective.factorThru (𝟙 X) η, retract := Injective.comp_factorThru _ _ }
 
-/-- The inclusion into the cofree comodule is the adjunction unit. -/
+/-- The inclusion into the cofree comodule is the bundled coaction. -/
 @[simp]
-theorem retractCofreeOfInjective_i {S : Type u₁} [CommRing S] {D : Type v₁}
+theorem retractCofreeOfInjective_i {S : Type u₁} [CommSemiring S] {D : Type v₁}
     [AddCommMonoid D] [Module S D] [Coalgebra S D]
     (X : ComoduleCat.{u₁, v₁, max v₁ w₁} S D) [Injective X] :
-    (retractCofreeOfInjective X).i = (cofreeAdjunction S D).unit.app X :=
+    letI := Comodule.cofree S D X
+    (retractCofreeOfInjective X).i =
+      ofHom (R := S) (C := D) (Comodule.Hom.cofreeUnit (R := S) (C := D) X) :=
   (rfl)
 
 end CofreeRetract

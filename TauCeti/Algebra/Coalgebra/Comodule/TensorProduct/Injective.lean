@@ -137,44 +137,48 @@ namespace ComoduleCat
 
 noncomputable section
 
-variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C]
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C]
 
 /-- **The tensor product with a cofree comodule is cofree.** -/
-def tensorCofreeIso (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R) :
+def tensorCofreeIso (M : ComoduleCat.{u, v, max v w} R C)
+    (W : SemimoduleCat.{max v w} R) :
     (letI := Comodule.tensor R C M (W ⊗[R] C)
-     of R C (M ⊗[R] (W ⊗[R] C))) ≅ cofree R C (ModuleCat.of R (M ⊗[R] W)) := by
+     of R C (M ⊗[R] (W ⊗[R] C))) ≅ cofree R C (SemimoduleCat.of R (M ⊗[R] W)) := by
   letI := Comodule.tensor R C M (W ⊗[R] C)
   have he : (Comodule.tensorCofreeEquiv C M W).toLinearMap =
       (Comodule.tensorCofreeHom C M W).toLinearMap :=
     LinearMap.ext fun x ↦
     Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
   refine isoOfLinearEquiv (R := R) (C := C)
-    (M := of R C (M ⊗[R] (W ⊗[R] C))) (N := cofree R C (ModuleCat.of R (M ⊗[R] W)))
+    (M := of R C (M ⊗[R] (W ⊗[R] C))) (N := cofree R C (SemimoduleCat.of R (M ⊗[R] W)))
     (Comodule.tensorCofreeEquiv C M W) ?_
   rw [he]
   exact (Comodule.tensorCofreeHom C M W).map_coact
 
 /-- The morphism underlying the cofree tensor isomorphism. -/
 @[simp]
-theorem tensorCofreeIso_hom (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R) :
+theorem tensorCofreeIso_hom (M : ComoduleCat.{u, v, max v w} R C)
+    (W : SemimoduleCat.{max v w} R) :
     letI := Comodule.tensor R C M (W ⊗[R] C)
     (tensorCofreeIso M W).hom = ofHom (R := R) (C := C) (Comodule.tensorCofreeHom C M W) :=
   ComoduleCat.hom_ext (R := R) (C := C) fun x ↦
     Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
 
 /-- The cofree tensor isomorphism acts by the comparison morphism. -/
-theorem tensorCofreeIso_hom_apply (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R)
+theorem tensorCofreeIso_hom_apply (M : ComoduleCat.{u, v, max v w} R C)
+    (W : SemimoduleCat.{max v w} R)
     (x : M ⊗[R] (W ⊗[R] C)) : (tensorCofreeIso M W).hom x = Comodule.tensorCofreeHom C M W x :=
   Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
 
 /-- The inverse cofree tensor isomorphism acts by the inverse linear equivalence. -/
-theorem tensorCofreeIso_inv_apply (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R)
+theorem tensorCofreeIso_inv_apply (M : ComoduleCat.{u, v, max v w} R C)
+    (W : SemimoduleCat.{max v w} R)
     (x : (M ⊗[R] W) ⊗[R] C) :
     (tensorCofreeIso M W).inv x = (Comodule.tensorCofreeEquiv C M W).symm x := by
   let := Comodule.tensor R C M (W ⊗[R] C)
   unfold tensorCofreeIso
   exact isoOfLinearEquiv_inv_apply (R := R) (C := C)
-    (M := of R C (M ⊗[R] (W ⊗[R] C))) (N := cofree R C (ModuleCat.of R (M ⊗[R] W)))
+    (M := of R C (M ⊗[R] (W ⊗[R] C))) (N := cofree R C (SemimoduleCat.of R (M ⊗[R] W)))
     (Comodule.tensorCofreeEquiv C M W) _ x
 
 
@@ -183,12 +187,14 @@ end
 /-- **The tensor product with an injective comodule is injective.** Over a field, if `V` is an
 injective comodule over a commutative Hopf algebra, then `M ⊗ V` is injective for every comodule
 `M`. -/
-theorem injective_tensor {k : Type u} [Field k] {C : Type v} [CommRing C] [HopfAlgebra k C]
+theorem injective_tensor {k : Type u} [Field k] {C : Type v} [CommSemiring C] [HopfAlgebra k C]
     (M V : ComoduleCat.{u, v, max v w} k C) [Injective V] :
     letI := Comodule.tensor k C M V
     Injective (of k C (M ⊗[k] V)) := by
   let _ := Comodule.tensor k C M V
   let _ := Comodule.tensor k C M (V ⊗[k] C)
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  have : Module.Flat k C := inferInstance
   let s := retractCofreeOfInjective.{u, v, w} V
   have hr : (ComoduleCat.hom k C s.r).comp (ComoduleCat.hom k C s.i) = Comodule.Hom.id k C V :=
     s.retract
@@ -204,11 +210,11 @@ theorem injective_tensor {k : Type u} [Field k] {C : Type v} [CommRing C] [HopfA
       Comodule.Hom.id_comp, Comodule.Hom.tensorMap_id, ComoduleCat.ofHom_id]
   have : Module.Injective k (M ⊗[k] V) := Module.injective_of_isSemisimpleRing k _
   have : Injective (ModuleCat.of k (M ⊗[k] V)) := Module.injective_object_of_injective_module k _
-  have hinjCofree (N : ModuleCat.{max v w} k) [Injective N] :
-      Injective (cofree k C N) := inferInstance
+  -- Infer injectivity before substituting the tensor carrier to avoid a typeclass timeout.
   have hinj : Injective (of k C (M ⊗[k] (V ⊗[k] C))) :=
-    Injective.of_iso (tensorCofreeIso M (ModuleCat.of k V)).symm
-      (hinjCofree (ModuleCat.of k (M ⊗[k] V)))
+    Injective.of_iso (tensorCofreeIso M (SemimoduleCat.of k V)).symm
+      ((fun (N : ModuleCat.{max v w} k) (_ : Injective N) ↦
+        (inferInstance : Injective (cofree k C N))) (ModuleCat.of k (M ⊗[k] V)) inferInstance)
   exact Retract.injective { i := a, r := b, retract := hab }
 
 end ComoduleCat
