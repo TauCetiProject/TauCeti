@@ -585,17 +585,13 @@ theorem Coloring.dist_eq_two_of_adj {G : SimpleGraph V} (c : G.Coloring Bool) {p
     (hpq : p ≠ q)
     (hpL : G.Adj p L)
     (hqL : G.Adj q L) : G.dist p q = 2 := by
-  have hle : G.dist p q ≤ 2 := by
-    simpa using SimpleGraph.dist_le (Walk.cons hpL (Walk.cons hqL.symm Walk.nil))
-  have h0 : G.dist p q ≠ 0 :=
-    fun h ↦ hpq (((Walk.cons hpL (Walk.cons hqL.symm Walk.nil)).reachable).dist_eq_zero_iff.1 h)
-  have h1 : G.dist p q ≠ 1 := fun h ↦ by
-    have h1 := c.valid (dist_eq_one_iff_adj.1 h)
+  have h : G.edist p q = 2 := edist_eq_two_iff.2 ⟨hpq, fun h ↦ by
+    have h1 := c.valid h
     have h2 := c.valid hpL
     have h3 := c.valid hqL
     revert h1 h2 h3
-    cases c p <;> cases c q <;> cases c L <;> simp
-  omega
+    cases c p <;> cases c q <;> cases c L <;> simp, ⟨L, hpL, hqL⟩⟩
+  simp [dist, h]
 
 /-- In a graph coloured by `Bool`, two vertices at distance `2` have the same colour. -/
 theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p q : V}
