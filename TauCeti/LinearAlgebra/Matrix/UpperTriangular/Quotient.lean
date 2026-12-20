@@ -77,7 +77,8 @@ theorem mem_span_pair_iff_apply_one_one {d e : T} (hd : (d : M₂) = single 0 0 
 /-- **Decomposing `T ⧸ J`.** For the ideal `J = T E₀₁`, the left module `T ⧸ J` is the product of
 `T ⧸ T E₁₁` and `T ⧸ (T E₀₀ + T E₀₁)`, by the Chinese remainder theorem: these left ideals meet in
 `J` and sum to `T`, as `E₀₀ + E₁₁ = 1`. The components of the equivalence are the two quotient maps
-(`quotientSpanSingletonEquivProd_mk`). -/
+(`quotientSpanSingletonEquivProd_mk`), and its inverse sends the classes of `a` and `b` to the class
+of `a E₀₀ + b E₁₁` (`quotientSpanSingletonEquivProd_symm_mk`). -/
 def quotientSpanSingletonEquivProd {d e f : T} (hd : (d : M₂) = single 0 0 1)
     (he : (e : M₂) = single 0 1 1) (hf : (f : M₂) = single 1 1 1) :
     (T ⧸ Ideal.span {e}) ≃ₗ[T] (T ⧸ Ideal.span {f}) × (T ⧸ Ideal.span {d, e}) := by
@@ -104,6 +105,17 @@ theorem quotientSpanSingletonEquivProd_mk {d e f : T} (hd : (d : M₂) = single 
     quotientSpanSingletonEquivProd hd he hf (Submodule.Quotient.mk x) =
       (Submodule.Quotient.mk x, Submodule.Quotient.mk x) := by
   simp [quotientSpanSingletonEquivProd]
+
+@[simp]
+theorem quotientSpanSingletonEquivProd_symm_mk {d e f : T} (hd : (d : M₂) = single 0 0 1)
+    (he : (e : M₂) = single 0 1 1) (hf : (f : M₂) = single 1 1 1) (a b : T) :
+    (quotientSpanSingletonEquivProd hd he hf).symm
+        (Submodule.Quotient.mk a, Submodule.Quotient.mk b) =
+      Submodule.Quotient.mk (a * d + b * f) := by
+  rw [LinearEquiv.symm_apply_eq, quotientSpanSingletonEquivProd_mk, Prod.mk.injEq,
+    Submodule.Quotient.eq, Submodule.Quotient.eq, mem_span_singleton_iff_apply_zero_zero hf,
+    mem_span_pair_iff_apply_one_one hd he]
+  constructor <;> simp [hd, hf]
 
 /-- **The projective summand.** The left module `T ⧸ T E₁₁` is projective, since `E₁₁` is
 idempotent. -/
