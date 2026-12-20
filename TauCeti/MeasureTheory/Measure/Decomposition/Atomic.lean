@@ -177,6 +177,14 @@ theorem countable_positiveSingletons (μ : Measure X) [SFinite μ] :
   simpa [positiveSingletons, pos_iff_ne_zero] using
     (Measure.countable_meas_level_set_pos (μ := μ) (g := id) measurable_id)
 
+/-- The atoms of an s-finite measure `ν` form a null set for any measure `μ` without point
+masses: `μ`-almost every point has `ν`-mass zero. -/
+theorem ae_measure_singleton_eq_zero {μ : Measure X} [NullSingletonClass μ] (ν : Measure X)
+    [SFinite ν] : ∀ᵐ x ∂μ, ν {x} = 0 := by
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1
+    ((countable_positiveSingletons ν).measure_zero μ)] with x hx
+  simpa using hx
+
 /-- A finite measure has only finitely many singletons of mass at least a nonzero threshold. -/
 theorem finite_setOf_le_measure_singleton (μ : Measure X) [IsFiniteMeasure μ]
     {ε : ℝ≥0∞} (hε : ε ≠ 0) : {x | ε ≤ μ {x}}.Finite := by
@@ -485,9 +493,7 @@ theorem ae_setIntegral_nonneg_of_nonneg_of_ne {X : Type*} [MeasurableSpace X]
     (hK : ∀ x ∈ s, ∀ y ∈ s, y ≠ x → 0 ≤ K x y) :
     ∀ᵐ x ∂μ, x ∈ s → 0 ≤ ∫ y in s, K x y ∂ν := by
   have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hν
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1
-    ((Measure.countable_positiveSingletons (ν.restrict s)).measure_zero μ)] with x hx hxs
-  have hx0 : ν.restrict s {x} = 0 := by simpa using hx
+  filter_upwards [Measure.ae_measure_singleton_eq_zero (μ := μ) (ν.restrict s)] with x hx0 hxs
   refine integral_nonneg_of_ae ?_
   filter_upwards [ae_restrict_mem hs, measure_eq_zero_iff_ae_notMem.1 hx0] with y hy hyx
   exact hK x hxs y hy fun h ↦ hyx (h ▸ rfl)
