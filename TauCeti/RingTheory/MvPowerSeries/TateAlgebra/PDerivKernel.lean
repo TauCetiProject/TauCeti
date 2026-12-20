@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPowerSeries.PDerivKernel
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.VariableProjection
-import TauCeti.Algebra.Module.LinearMap.Iterate
-import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Kernels of iterated partial derivatives of restricted power series
@@ -17,7 +16,8 @@ Let `R` be an ultrametric normed commutative ring and `c` a positive polyradius.
 identifies the kernel of the iterated partial derivative `∂ᵢᵏ` on the ring `R{X/c}` of restricted
 series, using the truncation below degree `k` in `Xᵢ`,
 `TauCeti.MvPowerSeries.restrictedVarTrunc i k`, and the coefficients of the powers of `Xᵢ`,
-`TauCeti.MvPowerSeries.restrictedVarCoeff i m`.
+`TauCeti.MvPowerSeries.restrictedVarCoeff i m`. The results are lifted from their formal
+counterparts in `TauCeti.RingTheory.MvPowerSeries.PDerivKernel`.
 
 Over a ring without additive torsion, such as a Banach algebra over a `p`-adic field,
 `∂ᵢᵏ f = 0` exactly when the truncation fixes `f`, that is, exactly when `f` is a polynomial of
@@ -67,8 +67,8 @@ theorem iterate_restrictedPDeriv_restrictedVarTrunc (i : σ) (k : ℕ)
     (f : IsRestricted.subring (R := R) c) :
     (restrictedPDeriv i)^[k] (restrictedVarTrunc i k f) = 0 :=
   Subtype.ext <| by
-    rw [coe_iterate_restrictedPDeriv, ZeroMemClass.coe_zero]
-    exact iterate_pderiv_eq_zero fun n hn ↦ by simp [Nat.not_lt.mpr hn]
+    rw [coe_iterate_restrictedPDeriv, coe_restrictedVarTrunc, iterate_pderiv_varTrunc,
+      ZeroMemClass.coe_zero]
 
 variable [IsAddTorsionFree R]
 
@@ -76,12 +76,8 @@ variable [IsAddTorsionFree R]
 the truncation below degree `k` in `Xᵢ` fixes `f` exactly when `∂ᵢᵏ f = 0`. -/
 theorem restrictedVarTrunc_eq_self_iff {i : σ} {k : ℕ} {f : IsRestricted.subring (R := R) c} :
     restrictedVarTrunc i k f = f ↔ (restrictedPDeriv i)^[k] f = 0 := by
-  rw [iterate_restrictedPDeriv_eq_zero_iff, Subtype.ext_iff, MvPowerSeries.ext_iff]
-  refine forall_congr' fun n ↦ ?_
-  rw [coeff_restrictedVarTrunc]
-  split_ifs with h
-  · simp [Nat.not_le.mpr h]
-  · simp [Nat.not_lt.mp h, eq_comm]
+  rw [Subtype.ext_iff, coe_restrictedVarTrunc, varTrunc_eq_self_iff,
+    ← coe_iterate_restrictedPDeriv, ZeroMemClass.coe_eq_zero]
 
 /-- Over a ring without additive torsion, the image of the truncation below degree `k` in `Xᵢ` is
 the kernel of `∂ᵢᵏ`. -/
@@ -98,9 +94,9 @@ than `k` in `Xᵢ`, the kernel of the truncation
 theorem injOn_iterate_restrictedPDeriv (i : σ) (k : ℕ) :
     Set.InjOn (restrictedPDeriv (R := R) (c := c) i)^[k] {f | restrictedVarTrunc i k f = 0} := by
   intro f hf g hg hfg
-  have h : (restrictedPDeriv i)^[k] (f - g) = 0 := by rw [iterate_map_sub, hfg, sub_self]
-  rw [Set.mem_ofPred_eq] at hf hg
-  rw [← sub_eq_zero, ← restrictedVarTrunc_eq_self_iff.mpr h, map_sub, hf, hg, sub_zero]
+  rw [Set.mem_ofPred_eq, ← ZeroMemClass.coe_eq_zero, coe_restrictedVarTrunc] at hf hg
+  refine Subtype.ext (injOn_iterate_pderiv i k hf hg ?_)
+  rw [← coe_iterate_restrictedPDeriv, ← coe_iterate_restrictedPDeriv, hfg]
 
 end VarTrunc
 
@@ -111,8 +107,8 @@ section VarCoeff
 theorem restrictedPDeriv_restrictedVarCoeff (i : σ) (m : ℕ)
     (f : IsRestricted.subring (R := R) c) :
     restrictedPDeriv i (restrictedVarCoeff i m f) = 0 :=
-  Subtype.ext <| MvPowerSeries.ext fun n ↦ by
-    simp [coeff_pderiv]
+  Subtype.ext <| by
+    rw [coe_restrictedPDeriv, coe_restrictedVarCoeff, pderiv_varCoeff, ZeroMemClass.coe_zero]
 
 variable [IsAddTorsionFree R]
 
@@ -127,12 +123,11 @@ theorem iterate_restrictedPDeriv_eq_zero_iff_exists_sum {i : σ} {k : ℕ}
   refine ⟨fun h ↦ ⟨fun m ↦ restrictedVarCoeff i m f, fun m ↦ by simp, ?_⟩, ?_⟩
   · rw [← restrictedVarTrunc_eq_sum, restrictedVarTrunc_eq_self_iff.mpr h]
   · rintro ⟨g, hg, rfl⟩
-    rw [TauCeti.iterate_map_sum]
-    refine Finset.sum_eq_zero fun m hm ↦ ?_
-    rw [Derivation.iterate_apply_mul_of_apply_eq_zero _ (hg m),
-      Derivation.iterate_apply_pow_of_apply_eq_one _ (restrictedPDeriv_X_self i),
-      Nat.descFactorial_eq_zero_iff_lt.mpr (Finset.mem_range.mp hm), Nat.cast_zero, zero_mul,
-      mul_zero]
+    rw [← ZeroMemClass.coe_eq_zero, coe_iterate_restrictedPDeriv]
+    refine iterate_pderiv_eq_zero_iff_exists_sum.mpr ⟨fun m ↦ g m, fun m ↦ ?_, ?_⟩
+    · rw [← coe_restrictedPDeriv, hg m, ZeroMemClass.coe_zero]
+    · rw [AddSubmonoidClass.coe_finsetSum]
+      rfl
 
 end VarCoeff
 
