@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Cover.Etale
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -436,6 +437,8 @@ variable {S : Scheme.{u}}
 
 section Coproduct
 
+/-- Relative transversality is preserved under finite disjoint unions when the ambient
+scheme is smooth over the base. -/
 theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
     (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :

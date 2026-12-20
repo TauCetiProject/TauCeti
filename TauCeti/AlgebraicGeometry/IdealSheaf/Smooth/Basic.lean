@@ -28,6 +28,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 /-- The quotient identification respects the scalar action from the base scheme. -/
+@[simp]
 theorem stalkQuotientStalkIdealEquiv_algebraMap (I : X.IdealSheafData)
     [I.subscheme.Over (Spec (.of k))] [I.subschemeι.IsOver (Spec (.of k))]
     (y : I.subscheme) (a : k) :

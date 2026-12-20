@@ -724,6 +724,7 @@ theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι 
       (support_stratum_sigmaSNCData_subset_range X C hp₀)
     exact Or.inr ⟨p₀.1, J', hJ', hcard, hcomap, inferInstanceAs (IsIso g)⟩
 
+/-- Transversality is preserved under finite disjoint unions. -/
 theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
     (sigmaSNCData X C).IsTransverse := by
