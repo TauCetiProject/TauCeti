@@ -32,7 +32,7 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   monoid algebra over a connected base (with additive counterpart
   `AddMonoidAlgebra.isGroupLikeElem_iff_eq_single`).
 * `TauCeti.MonoidAlgebra.groupLikeSetSpan_eq_top`: the group-like elements span every monoid
-  algebra.
+  algebra (with additive counterpart `TauCeti.AddMonoidAlgebra.groupLikeSetSpan_eq_top`).
 * `TauCeti.MonoidAlgebra.groupLikeOf`: the standard basis elements as group-like elements.
 * `TauCeti.MonoidAlgebra.groupLikeEquiv`: the group-like elements are multiplicatively equivalent
   to the index monoid.
@@ -311,5 +311,22 @@ theorem mapDomainBialgHom_surjective [CommRing R]
   exact ⟨mapDomainBialgHomPreimage R F, mapDomainBialgHom_mapDomainBialgHomPreimage R F⟩
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+/-- The group-like elements of an additive monoid algebra span the whole algebra. For `ℤ`, this is
+the Laurent polynomial algebra. -/
+@[simp]
+theorem groupLikeSetSpan_eq_top (R : Type*) [CommSemiring R] (G : Type*) :
+    Subcoalgebra.groupLikeSetSpan (R := R) (C := AddMonoidAlgebra R G) Set.univ = ⊤ := by
+  rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
+  have hrange : Set.range (GroupLike.val (R := R) (A := AddMonoidAlgebra R G)) =
+      {x : AddMonoidAlgebra R G | IsGroupLikeElem R x} :=
+    Set.ext fun x ↦
+      ⟨fun ⟨g, hg⟩ ↦ hg ▸ g.isGroupLikeElem_val, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+  rw [hrange]
+  exact _root_.AddMonoidAlgebra.span_isGroupLikeElem
+
+end AddMonoidAlgebra
 
 end TauCeti

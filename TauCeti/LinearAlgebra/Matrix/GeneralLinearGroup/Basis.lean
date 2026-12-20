@@ -22,6 +22,8 @@ the composite, which sends a linear automorphism to its invertible matrix in the
 ## Main definitions
 
 * `Module.Basis.toGL`: the group isomorphism `(V ≃ₗ[k] V) ≃* GL ι k` given by a basis.
+* `Matrix.GeneralLinearGroup.columnBasis`: the basis of `ι → k` given by the columns of an
+  invertible matrix. Each basis has this form (`Matrix.GeneralLinearGroup.columnBasis_surjective`).
 
 ## Main statements
 
@@ -170,3 +172,46 @@ theorem fin_two_basis_generators
 
 
 end Module.Basis
+
+namespace Matrix.GeneralLinearGroup
+
+variable {k ι : Type*} [CommRing k] [Fintype ι] [DecidableEq ι]
+
+/-- The columns of an invertible matrix, as a basis of `ι → k`. -/
+noncomputable def columnBasis (P : GL ι k) : Module.Basis ι k (ι → k) :=
+  (Pi.basisFun k ι).map ((Pi.basisFun k ι).toGL.symm P)
+
+/-- The basis vector with index `j` is the column `j` of the matrix. -/
+@[simp]
+theorem columnBasis_apply (P : GL ι k) (j : ι) : columnBasis P j = P.val.col j := by
+  rw [columnBasis, Module.Basis.map_apply, ← Module.Basis.val_toGL_basisFun_mulVec,
+    MulEquiv.apply_symm_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
+
+/-- The inverse matrix computes the coordinates in the basis of the columns. -/
+@[simp]
+theorem columnBasis_repr (P : GL ι k) (v : ι → k) (i : ι) :
+    (columnBasis P).repr v i = (P⁻¹).val.mulVec v i := by
+  rw [columnBasis, Module.Basis.map_repr, LinearEquiv.trans_apply, Pi.basisFun_repr,
+    LinearEquiv.symm_eq_inv, ← map_inv, ← Module.Basis.val_toGL_basisFun_mulVec,
+    MulEquiv.apply_symm_apply]
+
+/-- The matrix of `A` from the basis of the columns of `Q` to the basis of the columns of `P` is
+`P⁻¹ * A * Q`. -/
+theorem columnBasis_repr_mulVec (P Q A : GL ι k) (i j : ι) :
+    (columnBasis P).repr (A.val.mulVec (columnBasis Q j)) i = (P⁻¹ * A * Q).val i j := by
+  rw [columnBasis_repr, columnBasis_apply, ← Matrix.mulVec_single_one, Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec, ← Units.val_mul, ← Units.val_mul, Matrix.mulVec_single_one,
+    Matrix.col_apply]
+
+/-- The change of basis from the columns of `Q` to the columns of `P` is `P⁻¹ * Q`. -/
+theorem columnBasis_repr_columnBasis (P Q : GL ι k) (i j : ι) :
+    (columnBasis P).repr (columnBasis Q j) i = (P⁻¹ * Q).val i j := by
+  simpa using columnBasis_repr_mulVec P Q 1 i j
+
+/-- Each basis of `ι → k` consists of the columns of an invertible matrix. -/
+theorem columnBasis_surjective : Function.Surjective (columnBasis (k := k) (ι := ι)) := fun b ↦
+  ⟨(Pi.basisFun k ι).toGL ((Pi.basisFun k ι).equiv b (Equiv.refl ι)), by
+    rw [columnBasis, MulEquiv.symm_apply_apply, Module.Basis.map_equiv, Equiv.refl_symm,
+      Module.Basis.reindex_refl]⟩
+
+end Matrix.GeneralLinearGroup
