@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Projective.FreeComplement
 
 /-!
 # Categorical and module projectivity
@@ -27,6 +28,8 @@ as an object of `ModuleCat`.
   finitely generated, respectively projective, module is finitely generated, respectively
   projective.
 * `ModuleCat.projective_of_linearEquiv`: a module linearly equivalent to the ring is projective.
+* `ModuleCat.exists_free_prod`: a finite projective module has a finite projective complement
+  whose product with it is free.
 -/
 
 public section
@@ -69,3 +72,12 @@ the preimage of `1` is a basis. -/
 theorem ModuleCat.projective_of_linearEquiv {M : ModuleCat.{u} R} (e : M ≃ₗ[R] R) :
     Projective M :=
   ModuleCat.projective_of_free ((Module.Basis.singleton Unit R).map e.symm)
+
+/-- A finitely generated projective module has a finitely generated projective complement,
+bundled in `ModuleCat`, whose product with it is free. This is the bundled form of
+`Module.Projective.exists_prod_linearEquiv_fin`. -/
+theorem ModuleCat.exists_free_prod (M : ModuleCat.{u} R) [Module.Finite R M]
+    [Module.Projective R M] :
+    ∃ N : ModuleCat.{u} R, Module.Finite R N ∧ Module.Projective R N ∧ Module.Free R (M × N) := by
+  obtain ⟨N, _, _, _, _, n, ⟨e⟩⟩ := Module.Projective.exists_prod_linearEquiv_fin R M
+  exact ⟨.of R N, ‹_›, ‹_›, .of_equiv e.symm⟩
