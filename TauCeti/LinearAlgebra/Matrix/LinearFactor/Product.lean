@@ -113,43 +113,14 @@ theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
     rw [hcomp, diagonal_mul_diagonal]
     congr 1; funext k; exact (Fin.prod_univ_succ fun i ↦ X - C (a i k)).symm
 
-private theorem list_ofFn_split_two {α : Type*} {d : ℕ} (f : Fin d → α) (i : Fin (d - 1)) :
-    List.ofFn f = (List.ofFn f).take i.val ++ [f (strand i), f (strandSucc i)] ++
-      (List.ofFn f).drop (i.val + 2) := by
-  have hi : i.val + 1 < d := by have := i.isLt; omega
-  have htake : (List.ofFn f).take (i.val + 2) =
-      (List.ofFn f).take i.val ++ [f (strand i), f (strandSucc i)] := by
-    rw [show i.val + 2 = i.val + 1 + 1 from rfl, List.take_add_one, List.take_add_one]
-    simp [List.getElem?_eq_getElem (by simp; omega : i.val < (List.ofFn f).length),
-      List.getElem?_eq_getElem (by simp; omega : i.val + 1 < (List.ofFn f).length),
-      mk_eq_strand i, mk_eq_strandSucc i, List.append_assoc]
-  rw [← htake, List.take_append_drop]
-
 /-- Replacing an adjacent pair with one having the same product preserves `charmatrixProd`. -/
 theorem charmatrixProd_eq_of_eq_except_adj {d : ℕ} {X Y : Fin d → Matrix n n R}
     (i : Fin (d - 1)) (hrest : ∀ k, k ≠ strand i → k ≠ strandSucc i → X k = Y k)
     (hadj : (X (strand i)).charmatrix * (X (strandSucc i)).charmatrix =
       (Y (strand i)).charmatrix * (Y (strandSucc i)).charmatrix) :
     charmatrixProd X = charmatrixProd Y := by
-  have htake : (List.ofFn fun k ↦ (X k).charmatrix).take i.val =
-      (List.ofFn fun k ↦ (Y k).charmatrix).take i.val := by
-    apply List.ext_getElem (by simp)
-    intro j hj1 _
-    have hji : j < i.val := by
-      simp only [List.length_take, List.length_ofFn, lt_min_iff] at hj1; exact hj1.1
-    simp only [List.getElem_take, List.getElem_ofFn]
-    rw [hrest ⟨j, by have := i.isLt; omega⟩ (by simp [Fin.ext_iff, val_strand]; omega)
-      (by simp [Fin.ext_iff, val_strandSucc]; omega)]
-  have hdrop : (List.ofFn fun k ↦ (X k).charmatrix).drop (i.val + 2) =
-      (List.ofFn fun k ↦ (Y k).charmatrix).drop (i.val + 2) := by
-    apply List.ext_getElem (by simp)
-    intro j hj1 _
-    simp only [List.getElem_drop, List.getElem_ofFn]
-    rw [hrest ⟨i.val + 2 + j, by simp only [List.length_drop, List.length_ofFn] at hj1; omega⟩
-      (by simp [Fin.ext_iff, val_strand]; omega) (by simp [Fin.ext_iff, val_strandSucc]; omega)]
-  rw [charmatrixProd, charmatrixProd, list_ofFn_split_two (fun k ↦ (X k).charmatrix) i,
-    list_ofFn_split_two (fun k ↦ (Y k).charmatrix) i, htake, hdrop]
-  simp only [List.prod_append, List.prod_cons, List.prod_nil, mul_one, hadj]
+  exact prod_ofFn_eq_of_eq_except_adj i (s := fun k ↦ (X k).charmatrix)
+    (t := fun k ↦ (Y k).charmatrix) (fun k h₁ h₂ ↦ by rw [hrest k h₁ h₂]) hadj
 
 /-- **Multi-factor uniqueness.** Two ordered products of monic linear matrix factors with the
 same product and matching pairwise coprime characteristic polynomials coincide. -/

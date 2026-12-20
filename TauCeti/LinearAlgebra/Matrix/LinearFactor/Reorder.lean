@@ -350,7 +350,8 @@ theorem factorReorder_eq_iff {σ : Equiv.Perm (Fin d)} {X Y : Fin d → Matrix n
   rw [charpoly_factorReorder h i, charpoly_factorReorder h j]
   exact hcop (σ.injective.ne hij)
 
-/-- Existence and uniqueness of the reordered factorization on `CanReorder σ X`. -/
+/-- Under pairwise coprime characteristic polynomials, the reordered factorization exists
+and is unique on `CanReorder σ X`. -/
 theorem existsUnique_charmatrixProd_eq_of_canReorder {σ : Equiv.Perm (Fin d)}
     {X : Fin d → Matrix n n K} (h : CanReorder σ X)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :
@@ -359,7 +360,8 @@ theorem existsUnique_charmatrixProd_eq_of_canReorder {σ : Equiv.Perm (Fin d)}
   ⟨factorReorder σ X, ⟨charmatrixProd_factorReorder h, charpoly_factorReorder h⟩,
     fun _ hY ↦ ((factorReorder_eq_iff h hcop).2 hY).symm⟩
 
-/-- Any word representing `σ` produces `factorReorder σ X` on the common domain. -/
+/-- Under pairwise coprime characteristic polynomials, any word representing `σ` produces
+ `factorReorder σ X` on the common domain. -/
 theorem wordSwap_eq_factorReorder {ω : List (Fin (d - 1))} {σ : Equiv.Perm (Fin d)}
     {X : Fin d → Matrix n n K} (hω : (permCoxeterSystem d).wordProd ω = σ)
     (h₁ : CanWordSwap ω X) (h₂ : CanReorder σ X)

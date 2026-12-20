@@ -265,33 +265,11 @@ end Action
 
 section Invariants
 
-/-- The ordered product `s 0 * ⋯ * s (n - 1)` splits around the positions `i, i + 1`. -/
-private theorem prod_ofFn_eq_take_mul (i : Fin (n - 1)) (s : Fin n → G) :
-    (List.ofFn s).prod = ((List.ofFn s).take i).prod *
-      (s (strand i) * (s (strandSucc i) * ((List.ofFn s).drop (i + 2)).prod)) := by
-  have hi := i.isLt
-  have e₁ : strand i = ⟨i, by omega⟩ := Fin.ext (val_strand i)
-  have e₂ : strandSucc i = ⟨i + 1, by omega⟩ := Fin.ext (val_strandSucc i)
-  rw [← List.prod_take_mul_prod_drop (List.ofFn s) i,
-    List.drop_eq_getElem_cons (by simp; omega), List.drop_eq_getElem_cons (by simp; omega), e₁, e₂]
-  simp
-
 /-- A Hurwitz move preserves the ordered product of a tuple. -/
 @[simp]
 theorem prod_ofFn_hurwitzMoveFun (i : Fin (n - 1)) (s : Fin n → G) :
     (List.ofFn (hurwitzMoveFun i s)).prod = (List.ofFn s).prod := by
-  have ht : (List.ofFn (hurwitzMoveFun i s)).take i = (List.ofFn s).take i := by
-    refine List.ext_getElem (by simp) fun j h₁ h₂ ↦ ?_
-    simp only [List.getElem_take, List.getElem_ofFn]
-    simp only [List.length_take, List.length_ofFn] at h₁
-    exact hurwitzMoveFun_apply_of_ne _ _ (Fin.ne_of_val_ne (by simp; omega))
-      (Fin.ne_of_val_ne (by simp; omega))
-  have hd : (List.ofFn (hurwitzMoveFun i s)).drop (i + 2) = (List.ofFn s).drop (i + 2) := by
-    refine List.ext_getElem (by simp) fun j h₁ h₂ ↦ ?_
-    simp only [List.getElem_drop, List.getElem_ofFn]
-    exact hurwitzMoveFun_apply_of_ne _ _ (Fin.ne_of_val_ne (by simp; omega))
-      (Fin.ne_of_val_ne (by simp; omega))
-  rw [prod_ofFn_eq_take_mul i, prod_ofFn_eq_take_mul i s, ht, hd]
+  refine prod_ofFn_eq_of_eq_except_adj i (fun k h₁ h₂ ↦ hurwitzMoveFun_apply_of_ne _ _ h₁ h₂) ?_
   simp [mul_assoc]
 
 /-- The Hurwitz action preserves the ordered product of a tuple. -/
