@@ -23,7 +23,8 @@ not identically `⊥`. Then:
   `u` over a ball `B(x, r)` whose closure lies in `U` is the Lebesgue integral of its real part, so
   in particular it is finite;
 * `TauCeti.ESubharmonicOn.le_setAverage_toReal`: `u x` is at most the Lebesgue average of `u` over
-  every such ball;
+  every such ball, and `TauCeti.ESubharmonicOn.ae_toReal_le_setAverage_toReal` is the resulting
+  sub-mean-value property of the real part of `u` almost everywhere;
 * `TauCeti.ESubharmonicOn.setAverage_toReal_le_setAverage_toReal` and
   `TauCeti.ESubharmonicOn.monotoneOn_setAverage_toReal`: these averages are nondecreasing in the
   radius;
@@ -105,19 +106,29 @@ theorem ESubharmonicOn.le_setAverage_toReal (hu : ESubharmonicOn u U) (hU : IsOp
     EReal.coe_neg, EReal.neg_le_neg_iff] at h
   rwa [setAverage_eq]
 
+/-- **The sub-mean-value property of the real part.** If `u` is subharmonic on the open set `U`
+and finite somewhere on each connected component of `U`, then at almost every `x ∈ U` the real
+part of `u` is at most its average over every ball `B(x, r)` whose closure lies in `U`. This is
+the hypothesis under which `TauCeti.exists_regular_forall_integral_laplacian_smul_eq` makes the
+distributional Laplacian a measure. -/
+theorem ESubharmonicOn.ae_toReal_le_setAverage_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
+    ∀ᵐ x ∂(volume : Measure E), x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U →
+      (u x).toReal ≤ ⨍ y in ball x r, (u y).toReal := by
+  filter_upwards [(ae_restrict_iff' hU.measurableSet).1 (hu.ae_ne_bot hU hfin)]
+    with x hx hxU r hr hxr
+  rw [← EReal.coe_le_coe_iff, EReal.coe_toReal (hu.ne_top x hxU) (hx hxU)]
+  exact hu.le_setAverage_toReal hU hfin hr hxr
+
 /-- **Monotonicity of the ball means.** If `u` is subharmonic on the open set `U` and finite
 somewhere on each connected component of `U`, then for `0 < r ≤ R` with `closedBall x R ⊆ U` the
 average of the real part of `u` over `B(x, r)` is at most its average over `B(x, R)`. -/
 theorem ESubharmonicOn.setAverage_toReal_le_setAverage_toReal (hu : ESubharmonicOn u U)
     (hU : IsOpen U) (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hr : 0 < r)
     (hrR : r ≤ R) (hR : closedBall x R ⊆ U) :
-    ⨍ y in ball x r, (u y).toReal ≤ ⨍ y in ball x R, (u y).toReal := by
-  refine setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball hU
-    (hu.locallyIntegrableOn hU hfin) ?_ hr hrR hR
-  filter_upwards [(ae_restrict_iff' hU.measurableSet).1 (hu.ae_ne_bot hU hfin)]
-    with z hz hzU s hs hzs
-  rw [← EReal.coe_le_coe_iff, EReal.coe_toReal (hu.ne_top z hzU) (hz hzU)]
-  exact hu.le_setAverage_toReal hU hfin hs hzs
+    ⨍ y in ball x r, (u y).toReal ≤ ⨍ y in ball x R, (u y).toReal :=
+  setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball hU (hu.locallyIntegrableOn hU hfin)
+    (hu.ae_toReal_le_setAverage_toReal hU hfin) hr hrR hR
 
 /-- **Monotonicity of the ball means**, as `MonotoneOn`: if `closedBall x R ⊆ U`, the average of
 the real part of `u` over `B(x, r)` is a nondecreasing function of `r ∈ (0, R]`. -/
