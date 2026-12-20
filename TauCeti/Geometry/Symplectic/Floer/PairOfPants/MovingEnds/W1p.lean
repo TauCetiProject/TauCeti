@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a sphere with moving input ends and their Sobolev embedding
@@ -57,10 +55,7 @@ with orthonormal jet in `Lᵖ(ρ ds dt)`, `1 ≤ p < ∞`, has the class of that
 Such `Lᵖ` norms are estimated piece by piece: for nonzero scales `a i` of the input ends and
 `T ≥ 0`, the `Lᵖ(ρ ds dt)` norm of a function is at most the sum of its norms on the compact
 truncation `Σ_T` and beyond the height `T` on each end
-(`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_sum`). Far out on an end,
-beyond a height `T ≥ 2`, the `Lᵖ(ρ ds dt)` norm of an orthonormal jet is bounded by the `Lᵖ` norm
-on the strip of the jet read in the end chart
-(`TauCeti.Floer.exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart`).
+(`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_sum`).
 
 ## References
 
@@ -166,85 +161,50 @@ theorem toLp_orthonormalJet_mem_W1p_movingEnds {V : Type*} [NormedAddCommGroup V
     (inv_sqrt_movingEndsWeight_le c) (fun _ i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz) hpt
     hξ hj
 
-/-- **The truncation and the ends cover the sphere with moving input ends**: for a function `F`,
-nonzero scales and `T ≥ 0`, the `Lᵖ(U, ρ ds dt)` norm of `F` is at most the sum of its norms on the
-truncation `Σ_T` and beyond the height `T` on each end, for `1 ≤ p`. -/
-theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {c a : ι → ℂ} {E : Type*}
-    [NormedAddCommGroup E] (ha : ∀ i, a i ≠ 0) (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+/-! ### `Lᵖ` norms on the core and the ends -/
+
+section CoreEnds
+
+open _root_.MeasureTheory TauCeti.ThricePuncturedSphere
+open TauCeti.ConformalSobolev (areaMeasure)
+
+variable {c a : ι → ℂ}
+
+/-- **The core and the ends cover a sphere with moving input ends.** For nonzero scales, any weight
+`ρ` and `T ≥ 0`, the `Lᵖ(U, ρ ds dt)` norm of a function on the plane minus the centers is at most
+the sum of its norms on the truncation `Σ_T` and beyond the height `T` of each end, for
+`1 ≤ p`. -/
+theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {E : Type*} [NormedAddCommGroup E]
+    (ha : ∀ i, a i ≠ 0) (ρ : ℝ × ℝ → ℝ) (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
     (hT : 0 ≤ T) :
-    eLpNorm F p (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) ≤
+    eLpNorm F p (areaMeasure (movingEndsDomain c) ρ) ≤
       eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T).indicator F) p
-          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) +
+          (areaMeasure (movingEndsDomain c) ρ) +
         ∑ e, eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p
-          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) := by
-  set μ := ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)
+          (areaMeasure (movingEndsDomain c) ρ) := by
   set K := Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T
   set D : Option ι → Set (ℝ × ℝ) := fun e ↦ {z | T < movingEndCoord c a e z}
-  have hKm : MeasurableSet K :=
-    (isCompact_preimage_puncturedSphereTruncation c a T).isClosed.measurableSet
-  have hDm (e : Option ι) : MeasurableSet (D e) :=
-    measurableSet_lt measurable_const (measurable_movingEndCoord c a e)
-  -- A point of `U` off `Σ_T` lies beyond the height `T` on some end.
-  have hcover : movingEndsDomain c ⊆ ⋃ o : Option (Option ι), o.elim K D := fun z hz ↦ by
+  have hm (i : Option (Option ι)) :
+      NullMeasurableSet (i.elim K D) (areaMeasure (movingEndsDomain c) ρ) := by
+    cases i with
+    | none => exact (isCompact_preimage_puncturedSphereTruncation c a T).isClosed.nullMeasurableSet
+    | some e =>
+      exact (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)).nullMeasurableSet
+  -- Almost every point lies in `U`, hence in `Σ_T` or beyond the height `T` on some end.
+  have hcover : ∀ᵐ z ∂areaMeasure (movingEndsDomain c) ρ,
+      z ∈ ⋃ i : Option (Option ι), i.elim K D := by
+    filter_upwards [ConformalSobolev.ae_areaMeasure_mem (isOpen_movingEndsDomain c).measurableSet]
+      with z hz
     by_cases hzK : z ∈ K
     · exact mem_iUnion.2 ⟨none, hzK⟩
-    · obtain ⟨e, he⟩ : ∃ e, T < movingEndCoord c a e z := by
-        by_contra! h
-        exact hzK ((mem_preimage_puncturedSphereTruncation_iff ha hT).2 ⟨hz, h⟩)
+    · have h : ¬∀ e, movingEndCoord c a e z ≤ T := fun h ↦
+        hzK ((mem_preimage_puncturedSphereTruncation_iff ha hT).2 ⟨hz, h⟩)
+      push Not at h
+      obtain ⟨e, he⟩ := h
       exact mem_iUnion.2 ⟨some e, he⟩
-  have hμ : μ.restrict (movingEndsDomain c) = μ := Measure.restrict_eq_self_of_ae_mem
-    (ConformalSobolev.ae_areaMeasure_mem (isOpen_movingEndsDomain c).measurableSet)
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet]
-  have hD (e : Option ι) : eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p μ =
-      eLpNorm F p (μ.restrict (D e)) :=
-    eLpNorm_indicator_eq_eLpNorm_restrict (hDm e).nullMeasurableSet
-  simp only [hD]
-  simpa only [hμ, Fintype.sum_option, Option.elim_none, Option.elim_some] using
-    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := μ) F Fact.out hcover
+  simpa only [Fintype.sum_option, Option.elim_none, Option.elim_some] using
+    eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
 
-section EndChart
-
-open Real StripSobolev
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- **`Lᵖ` norms on an end, from the strip.** If the discs `|w - c i| < |a i| / 2` of the input
-ends, of nonzero scales, are pairwise disjoint and lie in the disc `|w| ≤ 2 exp (2π)`, then for
-every end `e` there is `M` such that, far out on `e`, beyond any height `T ≥ 2`, the
-`Lᵖ(U, ρ ds dt)` norm of the orthonormal jet of a map `f`, differentiable at the points of the end
-beyond the height `T` and with a.e. strongly measurable orthonormal jet, is at most `M` times the
-`Lᵖ` norm on the strip of the jet of `f` read in the end chart beyond the same height, for
-`1 ≤ p < ∞`. -/
-theorem exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart {c a : ι → ℂ}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) (hp : p ≠ ∞) :
-    ∃ M : ℝ, ∀ T : ℝ, 2 ≤ T → ∀ f : ℝ × ℝ → V,
-      AEStronglyMeasurable (ConformalSobolev.orthonormalJet (movingEndsWeight c) f)
-        (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) →
-      (∀ ζ : ℝ × ℝ, T < ζ.1 → DifferentiableAt ℝ f (movingEndChart c a e ζ)) →
-      eLpNorm ({z | T < movingEndCoord c a e z}.indicator
-          (ConformalSobolev.orthonormalJet (movingEndsWeight c) f)) p
-          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) ≤
-        ENNReal.ofReal M *
-          eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator (jet (f ∘ movingEndChart c a e))) p
-            stripMeasure := by
-  obtain ⟨C, hC⟩ := exists_forall_movingEndBandChart_scale_mul_sqrt_le ha hsep hout e
-  set Φ := movingEndBandChart c a e fun i _ ↦ ha i
-  have hchart : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
-  refine ⟨max C 1 * (max C 1 + 2), fun T hT f hfm hf ↦ ?_⟩
-  rw [← hchart] at hf ⊢
-  -- The chart reads the part of the end beyond the height `T` as the part `s > T` of the strip,
-  -- where the conformal factor `r √ρ` lies between `1` and `max C 1`.
-  refine Φ.eLpNorm_indicator_orthonormalJet_le (isWeight_movingEndsWeight c) hp
-    (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) (fun ζ ↦ ?_)
-    (fun ζ hζ ↦ ⟨?_, ?_⟩) hfm hf
-  · rw [Set.mem_ofPred_eq, hchart, movingEndCoord_movingEndChart fun i _ ↦ ha i]
-  · rw [hchart]
-    exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith)
-  · rw [hchart]
-    exact (hC ζ (by linarith)).trans (le_max_left _ _)
-
-end EndChart
+end CoreEnds
 
 end TauCeti.Floer

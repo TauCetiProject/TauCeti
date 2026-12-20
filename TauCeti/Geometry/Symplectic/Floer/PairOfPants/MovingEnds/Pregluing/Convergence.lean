@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 
 /-!
 # Orthonormal jets near a broken sphere with moving input ends
@@ -54,16 +54,18 @@ height `2` (`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_su
 * **The core.** On `Σ₂` the pre-glued map is eventually `u`, so the `Lᵖ` norms over `Σ₂` tend to
   zero by uniform convergence
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
-* **The ends.** Beyond the height `2` of an end, the conformal factor `r √ρ` of the cylindrical
-  metric read in the band chart of the end is bounded above and below, so the `Lᵖ(U)` norm of an
-  orthonormal jet is bounded by the `Lᵖ` norm on the strip of the jet read in the end chart
-  (`TauCeti.Floer.exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart`). The ends are
-  disjoint beyond the height `1`, so on the ends other than the glued one the pre-glued map is `u`,
-  and both `w_k` and `u` are exponentially close to the end loop of `u`
-  (`TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_movingEndChart`).
+* **The ends.** Each end is a conformal band chart of `U` (`TauCeti.Floer.movingEndBandChart`),
+  in which beyond the height `2` the conformal factor `r √ρ` of the cylindrical metric lies
+  between `1` (`TauCeti.Floer.one_le_movingEndBandChart_scale_mul_sqrt`) and a constant
+  (`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`). The ends are disjoint
+  beyond the height `1`, so on the ends other than the glued one the pre-glued map is `u`, and
+  both `w_k` and `u` are exponentially close to the end loop of `u`
+  (`TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_movingEndChart`,
+  from `TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq`).
   On the glued end the pre-glued map read in the end chart is the pre-glued cylinder
-  `TauCeti.Floer.preglue x (u ∘ φ) v R_k` translated by `R_k`, and the jets of the differences
-  tend to zero in `Lᵖ` of the strip (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`).
+  `TauCeti.Floer.preglue x (u ∘ φ) v R_k` translated by `R_k`, and the orthonormal jets of the
+  differences tend to zero by `TauCeti.ConformalBandChart.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue`.
 
 The exponential bounds are assumed here; for Floer solutions they are the decay estimates of
 half-cylinders of small energy near a nondegenerate orbit. The target is a normed space `V`.
@@ -101,76 +103,31 @@ namespace TauCeti.Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ι : Type*} {c a : ι → ℂ}
 
-/-! ### Reading the ends in their charts -/
-
-/-- Read in the chart of an end beyond the height `1`, a map `C¹` on `U` is differentiable. -/
-private theorem differentiableAt_comp_movingEndChart [Finite ι]
-    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {f : ℝ × ℝ → V}
-    (hf : ContDiffOn ℝ 1 f (movingEndsDomain c)) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
-    DifferentiableAt ℝ (f ∘ movingEndChart c a e) ζ :=
-  ((hf.contDiffAt ((isOpen_movingEndsDomain c).mem_nhds (movingEndChart_mem_of_one_lt
-    (fun i _ ↦ ha i) hsep hout hζ))).differentiableAt one_ne_zero).comp ζ
-      ((contDiff_movingEndChart c a e).differentiable one_ne_zero ζ)
-
-/-- Read in the chart of an end beyond a height `T₀ ≥ 1`, the jet of a map `C¹` on `U` is a.e.
-strongly measurable on the strip. -/
-private theorem aestronglyMeasurable_indicator_jet_comp_movingEndChart
-    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {f : ℝ × ℝ → V}
-    (hf : ContDiffOn ℝ 1 f (movingEndsDomain c)) {T₀ : ℝ} (hT₀ : 1 ≤ T₀) :
-    AEStronglyMeasurable ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet (f ∘ movingEndChart c a e)))
-      stripMeasure :=
-  aestronglyMeasurable_indicator_jet (isOpen_lt continuous_const continuous_fst)
-    (hf.comp (contDiff_movingEndChart c a e).contDiffOn fun ζ (hζ : T₀ < ζ.1) ↦
-      movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout (hT₀.trans_lt hζ))
-
-/-- **`C¹` convergence read in an end chart.** If `w_k → u` in `C¹` locally uniformly on `U`, then
-read in the chart of an end, `w_k ∘ φ → u ∘ φ` in `C¹` uniformly on every window
-`[T₀, T] × [0, 1]`, `T₀ > 1`. -/
-private theorem eventually_forall_norm_comp_movingEndChart_sub_add_norm_sub_le [Finite ι]
-    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {β : Type*}
-    {l : Filter β} {u : ℝ × ℝ → V} {w : β → ℝ × ℝ → V}
-    (hu : ContDiffOn ℝ 1 u (movingEndsDomain c))
-    (hw : ∀ k, ContDiffOn ℝ 1 (w k) (movingEndsDomain c))
-    (hwu : TendstoLocallyUniformlyOn w u l (movingEndsDomain c))
-    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
-      (movingEndsDomain c)) {T₀ : ℝ} (hT₀ : 1 < T₀) (T : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in l, ∀ ζ ∈ Icc T₀ T ×ˢ Icc (0 : ℝ) 1,
-      ‖(w k ∘ movingEndChart c a e) ζ - (u ∘ movingEndChart c a e) ζ‖ +
-        ‖fderiv ℝ (w k ∘ movingEndChart c a e) ζ - fderiv ℝ (u ∘ movingEndChart c a e) ζ‖ ≤ ε :=
-  eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le (isOpen_movingEndsDomain c)
-    (fun k ↦ (hw k).differentiableOn one_ne_zero) (hu.differentiableOn one_ne_zero)
-    (contDiff_movingEndChart c a e) hwu hdwu (isCompact_Icc.prod isCompact_Icc)
-    (fun _ hζ ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout (hT₀.trans_le hζ.1.1)) hε
+/-! ### Reading the ends in their band charts -/
 
 variable [Fintype ι]
 
-/-- **From the strip to an end.** If the maps `f_k` are eventually `C¹` on `U` and, read in the
-chart of the end `e`, their jets beyond the height `T₀ ≥ 2` tend to zero in `Lᵖ` of the strip, then
-so do the `Lᵖ(U, ρ ds dt)` norms of their orthonormal jets beyond that height. -/
-private theorem tendsto_eLpNorm_indicator_orthonormalJet_of_movingEndChart (ha : ∀ i, a i ≠ 0)
+/-- Beyond a height `T₀ ≥ 2`, the chart of each end lands in `U`, and the conformal factor `r √ρ`
+read in it lies between `1` and a constant: the hypotheses of the band-chart end steps, collected
+from `TauCeti.Floer.movingEndChart_mem_of_one_lt`,
+`TauCeti.Floer.one_le_movingEndBandChart_scale_mul_sqrt` and
+`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`. -/
+private theorem movingEndBandChart_mem_and_exists_bound (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {β : Type*}
-    {l : Filter β} {f : β → ℝ × ℝ → V} {T₀ : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
-    (hT₀ : 2 ≤ T₀) (hf : ∀ᶠ k in l, ContDiffOn ℝ 1 (f k) (movingEndsDomain c))
-    (hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
-      (jet (f k ∘ movingEndChart c a e))) p stripMeasure) l (𝓝 0)) :
-    Tendsto (fun k ↦ eLpNorm ({z | T₀ < movingEndCoord c a e z}.indicator
-      (orthonormalJet (movingEndsWeight c) (f k))) p
-      (areaMeasure (movingEndsDomain c) (movingEndsWeight c))) l (𝓝 0) := by
-  obtain ⟨M, hM⟩ :=
-    exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart (V := V) ha hsep hout e hp
-  have hM' := ENNReal.Tendsto.const_mul hlim (Or.inr (ENNReal.ofReal_ne_top (r := M)))
-  rw [mul_zero] at hM'
-  refine tendsto_nhds_bot_mono hM' ?_
-  filter_upwards [hf] with k hk
-  refine hM T₀ hT₀ _
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet (isWeight_movingEndsWeight c) hk)
-    fun ζ hζ ↦ ?_
-  exact (hk.contDiffAt ((isOpen_movingEndsDomain c).mem_nhds (movingEndChart_mem_of_one_lt
-    (fun i _ ↦ ha i) hsep hout (by linarith)))).differentiableAt one_ne_zero
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {T₀ : ℝ}
+    (hT₀ : 2 ≤ T₀) :
+    (∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      (movingEndBandChart c a e fun i _ ↦ ha i).chart ζ ∈ movingEndsDomain c) ∧
+      ∃ M, ∀ ζ : ℝ × ℝ, T₀ < ζ.1 →
+        1 ≤ (movingEndBandChart c a e fun i _ ↦ ha i).scale ζ *
+            √(movingEndsWeight c ((movingEndBandChart c a e fun i _ ↦ ha i).chart ζ)) ∧
+          (movingEndBandChart c a e fun i _ ↦ ha i).scale ζ *
+            √(movingEndsWeight c ((movingEndBandChart c a e fun i _ ↦ ha i).chart ζ)) ≤ M := by
+  obtain ⟨M, hM⟩ := exists_forall_movingEndBandChart_scale_mul_sqrt_le ha hsep hout e
+  rw [movingEndBandChart_chart]
+  exact ⟨fun ζ hζ ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout (by linarith),
+    M, fun ζ hζ ↦ ⟨one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith),
+      hM ζ (by linarith)⟩⟩
 
 /-- **On an end where the maps agree with `u`, the orthonormal jets of `w_k - g_k` tend to zero.**
 Let the discs `|w - c i| < |a i| / 2` of the input ends, of nonzero scales, be pairwise disjoint and
@@ -180,7 +137,8 @@ independent of `k`, the maps `w_k` converge exponentially in `C¹` to a loop `y`
 `g_k` agrees with `u` near every point of `U` beyond the height `T₀ ≥ 2` of `e`, such as the
 pre-glued maps on an end other than the glued one, and the differences `w_k - g_k` are `C¹` on
 `U`, then for `1 ≤ p < ∞` the `Lᵖ(U, ρ ds dt)` norms beyond that height of the orthonormal jets of
-`w_k - g_k` tend to zero. -/
+`w_k - g_k` tend to zero: the case of the band chart `TauCeti.Floer.movingEndBandChart` of
+`TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq`. -/
 theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_movingEndChart
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {β : Type*}
@@ -203,31 +161,18 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_movingEndCh
     Tendsto (fun k ↦ eLpNorm ({z | T₀ < movingEndCoord c a e z}.indicator
       (orthonormalJet (movingEndsWeight c) (w k - g k))) p
       (areaMeasure (movingEndsDomain c) (movingEndsWeight c))) l (𝓝 0) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  set φ := movingEndChart c a e
-  -- Read in the end chart beyond the height `T₀`, the maps `g_k` are `u`.
-  have he : ∀ᶠ k in l, {ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet ((w k - g k) ∘ φ)) =
-      {ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet ((w k ∘ φ) - u ∘ φ)) := by
-    filter_upwards [hg] with k hk
-    refine indicator_congr fun ζ hζ ↦ ?_
-    have hζ' : T₀ < ζ.1 := hζ
-    have h : (w k - g k) ∘ φ =ᶠ[𝓝 ζ] (w k ∘ φ) - u ∘ φ :=
-      (EventuallyEq.refl (𝓝 ζ) (w k ∘ φ)).sub
-        ((hk _ (movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout (by linarith))
-          (by rwa [movingEndCoord_movingEndChart fun i _ ↦ ha i])).comp_tendsto
-            (contDiff_movingEndChart c a e (n := 1)).continuous.continuousAt)
-    rw [jet_apply, jet_apply, h.eq_of_nhds, h.fderiv_eq]
-  have hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
-      (jet ((w k - g k) ∘ φ))) p stripMeasure) l (𝓝 0) :=
-    (tendsto_eLpNorm_indicator_jet_sub p hp₀ hκ (by linarith)
-      (fun ζ hζ ↦ differentiableAt_comp_movingEndChart ha hsep hout e hu (by linarith))
-      (fun k ζ hζ ↦ differentiableAt_comp_movingEndChart ha hsep hout e (hw k) (by linarith))
-      ((hfc.mono fun k hk ↦ aestronglyMeasurable_indicator_jet_comp_movingEndChart ha hsep hout e
-        hk (by linarith)).congr (he.mono fun k hk ↦ by rw [hk]))
-      (fun T ε hε ↦ eventually_forall_norm_comp_movingEndChart_sub_add_norm_sub_le ha hsep hout e
-        hu hw hwu hdwu (by linarith) T hε) huy hwy).congr'
-      (he.mono fun k hk ↦ by simp only [φ, hk])
-  exact tendsto_eLpNorm_indicator_orthonormalJet_of_movingEndChart ha hsep hout e hp hT₀ hfc hlim
+  obtain ⟨hΦU, M, hM⟩ := movingEndBandChart_mem_and_exists_bound ha hsep hout e hT₀
+  have hΦ := movingEndBandChart_chart (c := c) e fun i _ ↦ ha i
+  have hE (ζ : ℝ × ℝ) : T₀ < movingEndCoord c a e
+      ((movingEndBandChart c a e fun i _ ↦ ha i).chart ζ) ↔ T₀ < ζ.1 := by
+    rw [hΦ, movingEndCoord_movingEndChart fun i _ ↦ ha i]
+  refine ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq
+    (movingEndBandChart c a e fun i _ ↦ ha i) (isWeight_movingEndsWeight c) hp
+    (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) (by linarith)
+    (fun ζ ↦ by rw [mem_ofPred_eq, hE]) hΦU hM hκ hu hw hfc ?_ hwu hdwu (by rwa [hΦ])
+    (by rwa [hΦ])
+  filter_upwards [hg] with k hk ζ hζ
+  exact hk _ (hΦU ζ hζ.le) ((hE ζ).2 hζ)
 
 /-! ### The orthonormal jets near a broken sphere -/
 
@@ -235,7 +180,9 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_movingEndCh
 `Lᵖ(U)`**, for maps `g_k` which, read in the chart `φ` of the end `e`, are the pre-glued cylinders
 `preglue x (u ∘ φ) v R_k` translated by `R_k`, under the hypotheses of
 `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`
-on that end: read in the end chart, by `tendsto_eLpNorm_indicator_jet_sub_preglue`. -/
+on that end: the case of the band chart `TauCeti.Floer.movingEndBandChart` of
+`TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue`.
+-/
 private theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_movingEndChart_eq
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {β : Type*}
@@ -271,26 +218,15 @@ private theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_movingEndCh
     Tendsto (fun k ↦ eLpNorm ({z | 2 < movingEndCoord c a e z}.indicator
       (orthonormalJet (movingEndsWeight c) (w k - g k))) p
       (areaMeasure (movingEndsDomain c) (movingEndsWeight c))) l (𝓝 0) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  set φ := movingEndChart c a e
-  -- Read in the end chart, the differences are `w_k` minus the translated pre-glued cylinders.
-  have he : ∀ᶠ k in l, (w k - g k) ∘ φ =
-      (w k ∘ φ) - fun ζ ↦ preglue x (u ∘ φ) v (R k) (ζ - (R k, 0)) :=
-    hg.mono fun k hk ↦ by rw [Pi.sub_comp, hk]
-  have hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | 2 < ζ.1}.indicator
-      (jet ((w k - g k) ∘ φ))) p stripMeasure) l (𝓝 0) :=
-    (tendsto_eLpNorm_indicator_jet_sub_preglue p hp₀ hκ zero_le_two hR
-      (hx.differentiable one_ne_zero)
-      (fun ζ hζ ↦ differentiableAt_comp_movingEndChart ha hsep hout e hu (by linarith))
-      (hv.differentiable one_ne_zero)
-      (fun k ζ hζ ↦ differentiableAt_comp_movingEndChart ha hsep hout e (hw k) (by linarith))
-      ((hfc.mono fun k hk ↦ aestronglyMeasurable_indicator_jet_comp_movingEndChart ha hsep hout e
-        hk one_le_two).congr (he.mono fun k hk ↦ by rw [hk]))
-      (fun T ε hε ↦ eventually_forall_norm_comp_movingEndChart_sub_add_norm_sub_le ha hsep hout e
-        hu hw hwu hdwu one_lt_two T hε)
-      hwv hdwv hux hvx hvxp hwx hwxp).congr' (he.mono fun k hk ↦ by simp only [φ, hk])
-  exact tendsto_eLpNorm_indicator_orthonormalJet_of_movingEndChart ha hsep hout e hp le_rfl hfc
-    hlim
+  obtain ⟨hΦU, M, hM⟩ := movingEndBandChart_mem_and_exists_bound ha hsep hout e le_rfl
+  have hΦ := movingEndBandChart_chart (c := c) e fun i _ ↦ ha i
+  rw [← hΦ] at hg hwv hdwv hux hwx hwxp
+  exact ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue
+    (movingEndBandChart c a e fun i _ ↦ ha i) (isWeight_movingEndsWeight c) hp
+    (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) zero_le_two
+    (fun ζ ↦ by rw [mem_ofPred_eq, hΦ, movingEndCoord_movingEndChart fun i _ ↦ ha i]) hΦU hM hκ
+    hR (hx.differentiable one_ne_zero) hu (hv.differentiable one_ne_zero) hw hfc hg hwu hdwu hwv
+    hdwv hux hvx hvxp hwx hwxp
 
 /-- **The core and the ends together.** If the differences `w_k - g_k` are `C¹` on `U`, the maps
 `g_k` are eventually `u` near the truncation `Σ₂`, and beyond the height `2` of every end the `Lᵖ`
@@ -329,8 +265,8 @@ private theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_movin
   have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
       (.of_forall fun _ ↦ bot_le)
-      (.of_forall fun k ↦ eLpNorm_le_indicator_puncturedSphereTruncation_add_sum ha (F k)
-        zero_le_two)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_puncturedSphereTruncation_add_sum ha
+        (movingEndsWeight c) (F k) zero_le_two)
   refine ⟨?_, htend⟩
   filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
   exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
