@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Tactic.NormNum.Inv
+import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import Mathlib.Topology.Algebra.UniformMulAction
 import TauCeti.Data.Finset.PairwiseDisjoint
 
 /-!
@@ -113,10 +115,10 @@ theorem cauchySeq_finset_iff_forall_cauchySeq_signed {E : Type*} [AddCommGroup E
   · intro hx a
     have hu := cauchySeq_finset_iff_forall_cauchySeq_subseries.1 hx a
     have hv := cauchySeq_finset_iff_forall_cauchySeq_subseries.1 hx (fun i ↦ !(a i))
-    convert uniformContinuous_sub.comp_cauchySeq (hu.prodMk hv) using 1
+    convert hu.add hv.neg using 1
     ext n
-    simp only [Function.comp_apply]
-    rw [← sum_sub_distrib]
+    simp only [Pi.add_apply, Pi.neg_apply]
+    rw [← sum_neg_distrib, ← sum_add_distrib]
     apply sum_congr rfl
     intro i _
     cases a i <;> simp
@@ -125,13 +127,11 @@ theorem cauchySeq_finset_iff_forall_cauchySeq_signed {E : Type*} [AddCommGroup E
     simp only [↓reduceIte] at hu
     apply cauchySeq_finset_iff_forall_cauchySeq_subseries.2
     intro a
-    have hsmul := uniformContinuous_of_continuousAt_zero
-      (DistribSMul.toAddMonoidHom E (1 / 2 : ℝ)) (continuous_const_smul _).continuousAt
-    have hsum := hsmul.comp_cauchySeq
-      (uniformContinuous_add.comp_cauchySeq (hu.prodMk (h a)))
+    have := uniformContinuousConstSMul_of_continuousConstSMul ℝ E
+    have hsum := (uniformContinuous_const_smul (1 / 2 : ℝ)).comp_cauchySeq (hu.add (h a))
     convert hsum using 1
     ext n
-    simp only [Function.comp_apply, DistribSMul.toAddMonoidHom_apply]
+    simp only [Function.comp_apply, Pi.add_apply]
     rw [← sum_add_distrib, smul_sum]
     apply sum_congr rfl
     intro i _
