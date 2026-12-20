@@ -41,6 +41,8 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integrableRelations`: the generators of the left ideal.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable`: the module `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector`: its highest vector `u_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integrableKernel`: the left ideal `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)` of
+  the negative half.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.lift`: the universal property, with
   `IrreducibleIntegrable.lift_highestVector` and `IrreducibleIntegrable.hom_ext`.
 
@@ -230,9 +232,6 @@ def highestVector (lam : X) : IrreducibleIntegrable D q lam :=
 
 theorem highestVector_def (lam : X) : highestVector D q lam = Submodule.Quotient.mk 1 := (rfl)
 
-theorem mk_one_eq_highestVector (lam : X) :
-    (Submodule.Quotient.mk 1 : IrreducibleIntegrable D q lam) = highestVector D q lam := (rfl)
-
 variable {D q} {lam : X}
 
 /-- The Verma relations lie in the left ideal of `V(λ)`. -/
@@ -408,6 +407,32 @@ theorem weightSpace_irreducibleIntegrable_self (hq : IsGenericQuantumParameter q
 /-! ### The kernel of `f → V(λ)` -/
 
 variable (D q) in
+/-- The left ideal `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)` of the negative half `f`. For `λ` dominant and
+`q ≠ 0` it is the kernel of `x ↦ x⁻ u_λ` (`negativeHalf_smul_highestVector_eq_zero_iff`). -/
+def integrableKernel (lam : X) : Submodule H H :=
+  ⨆ i, Submodule.span H {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
+    ((D.coweight lam i).toNat + 1)}
+
+variable (D q) in
+theorem integrableKernel_def (lam : X) :
+    integrableKernel D q lam = ⨆ i, Submodule.span H
+      {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
+        ((D.coweight lam i).toNat + 1)} := (rfl)
+
+variable (D q) in
+theorem halfGenerator_pow_mem_integrableKernel (lam : X) (i : ι) :
+    halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
+      ((D.coweight lam i).toNat + 1) ∈ integrableKernel D q lam :=
+  Submodule.mem_iSup_of_mem i (Submodule.subset_span rfl)
+
+variable (D q) in
+/-- `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)` lies in the augmentation ideal. -/
+theorem integrableKernel_le_ker_halfAugmentation (lam : X) :
+    integrableKernel D q lam ≤
+      RingHom.ker (halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q)).toRingHom :=
+  iSup_le fun _ => Submodule.span_le.mpr (by simp [pow_succ, RingHom.mem_ker])
+
+variable (D q) in
 /-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
 private def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
   AddMonoidAlgebra.lift K K Y
@@ -508,9 +533,7 @@ private theorem positiveHalf_mul_f_pow_sub_mem {i : ι} {n : ℕ}
 /-- `highestProj` sends every left multiple of `Fᵢ^(⟨λ, hᵢ⟩ + 1)` into `Σⱼ f θⱼ^(⟨λ, hⱼ⟩ + 1)`. -/
 private theorem highestProj_mul_f_pow_mem (hq : q ≠ 0) {i : ι} {n : ℕ}
     (hn : D.coweight lam i = n) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * f D q i ^ (n + 1)) ∈ ⨆ j, Submodule.span H
-      {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j ^
-        ((D.coweight lam j).toNat + 1)} := by
+    highestProj D q hq lam (a * f D q i ^ (n + 1)) ∈ integrableKernel D q lam := by
   induction a using triangular_induction hq with
   | zero => simp
   | add a b ha hb => rw [add_mul, map_add]; exact add_mem ha hb
@@ -531,18 +554,14 @@ private theorem highestProj_mul_f_pow_mem (hq : q ≠ 0) {i : ι} {n : ℕ}
       zero_add, map_smul, map_smul, highestProj_mul_k, highestProj_negativeHalf]
     refine Submodule.smul_of_tower_mem _ _ (Submodule.smul_of_tower_mem _ _
       (Submodule.smul_of_tower_mem _ _ ?_))
-    exact Submodule.mem_iSup_of_mem i (Submodule.mem_span_singleton.mpr
-      ⟨x, by rw [hn, Int.toNat_natCast, smul_eq_mul]⟩)
+    have hx := Submodule.smul_mem _ x (halfGenerator_pow_mem_integrableKernel D q lam i)
+    rwa [hn, Int.toNat_natCast, smul_eq_mul] at hx
 
 /-- **The kernel of `f → V(λ)`**: for `λ` dominant and `q ≠ 0`, `x⁻ u_λ = 0` exactly when
 `x ∈ Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)` (Lusztig, *Introduction to Quantum Groups*, Chapter 3). -/
 theorem negativeHalf_smul_highestVector_eq_zero_iff (hq : q ≠ 0) (hlam : D.IsDominant lam)
-    (x : H) : negativeHalf D q x • highestVector D q lam = 0 ↔
-      x ∈ ⨆ i, Submodule.span H
-        {halfGenerator _ _ i ^ ((D.coweight lam i).toNat + 1)} := by
-  set J := ⨆ i, Submodule.span H
-    {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
-      ((D.coweight lam i).toNat + 1)}
+    (x : H) : negativeHalf D q x • highestVector D q lam = 0 ↔ x ∈ integrableKernel D q lam := by
+  set J := integrableKernel D q lam with hJ
   constructor
   · intro hx
     rw [smul_highestVector_eq_zero_iff] at hx
@@ -567,6 +586,7 @@ theorem negativeHalf_smul_highestVector_eq_zero_iff (hq : q ≠ 0) (hlam : D.IsD
     | add u v _ _ hu hv => intro a; rw [mul_add, map_add]; exact add_mem (hu a) (hv a)
     | smul b u _ hu => intro a; rw [smul_eq_mul, ← mul_assoc]; exact hu _
   · intro hx
+    rw [hJ, integrableKernel_def] at hx
     induction hx using Submodule.iSup_induction' with
     | mem i y hy =>
       obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hy
@@ -581,12 +601,7 @@ theorem highestVector_ne_zero (hq : q ≠ 0) (hlam : D.IsDominant lam) :
   intro h
   have h1 := (negativeHalf_smul_highestVector_eq_zero_iff hq hlam 1).mp
     (by rw [map_one, one_smul, h])
-  have hle : (⨆ i, Submodule.span H
-      {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
-        ((D.coweight lam i).toNat + 1)}) ≤
-      RingHom.ker (halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q)).toRingHom :=
-    iSup_le fun i => Submodule.span_le.mpr (by simp [pow_succ, RingHom.mem_ker])
-  simpa using hle h1
+  simpa using integrableKernel_le_ker_halfAugmentation D q lam h1
 
 /-- For `q ≠ 0`, `V(0)` is one-dimensional over `K`. -/
 theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
@@ -637,9 +652,7 @@ theorem f_pow_smul_highestVector_ne_zero_of_subsingleton (hq : IsGenericQuantumP
   intro h
   rw [← negativeHalf_generator D q i, ← map_pow,
     negativeHalf_smul_highestVector_eq_zero_iff hq.ne_zero hlam] at h
-  have hJ : (⨆ k, Submodule.span H
-      {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) k ^
-        ((D.coweight lam k).toNat + 1)}) ≤
+  have hJ : integrableKernel D q lam ≤
       Submodule.span H {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^ (n + 1)} :=
     iSup_le fun k => by rw [Subsingleton.elim k i, hn, Int.toNat_natCast]
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hJ h)
