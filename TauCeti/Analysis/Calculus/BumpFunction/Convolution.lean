@@ -409,26 +409,9 @@ neighbourhood matter, so the function need not be continuous or measurable elsew
 theorem tendstoUniformlyOn_normed_convolution {ι : Type*} {l : Filter ι}
     {ρ : ι → ContDiffBump (0 : G)} (hρ : Tendsto (fun i => (ρ i).rOut) l (𝓝 0)) {s : Set G}
     {δ : ℝ} (hδ : 0 < δ) (hg : UniformContinuousOn g (thickening δ s)) :
-    TendstoUniformlyOn (fun i => (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] g) g l s := by
-  set g' : G → F := (thickening δ s).indicator g
-  have hmg' : AEStronglyMeasurable g' μ :=
-    (aestronglyMeasurable_indicator_iff isOpen_thickening.measurableSet).2
-      (hg.continuousOn.aestronglyMeasurable isOpen_thickening.measurableSet)
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
-  obtain ⟨η, hη, hgη⟩ := Metric.uniformContinuousOn_iff.1 hg (ε / 2) (by positivity)
-  filter_upwards [hρ.eventually (gt_mem_nhds (lt_min hη hδ))] with i hi x hx
-  have heq : Set.EqOn g g' (ball x (ρ i).rOut) := fun y hy =>
-    (Set.indicator_of_mem
-      (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hy).trans (hi.trans_le (min_le_right _ _))⟩)
-      g).symm
-  have hgx : g x = g' x := (Set.indicator_of_mem (self_subset_thickening hδ s hx) g).symm
-  rw [dist_comm, (ρ i).normed_convolution_eq_of_eqOn heq, hgx]
-  refine ((ρ i).dist_normed_convolution_le (μ := μ) hmg' fun y hy => ?_).trans_lt
-    (half_lt_self hε)
-  have hyx : dist y x < min η δ := (mem_ball.1 hy).trans hi
-  rw [← heq hy, ← hgx]
-  exact (hgη y (mem_thickening_iff.2 ⟨x, hx, hyx.trans_le (min_le_right _ _)⟩) x
-    (self_subset_thickening hδ s hx) (hyx.trans_le (min_le_left _ _))).le
+    TendstoUniformlyOn (fun i => (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] g) g l s :=
+  tendstoUniformlyOn_convolution_lsmul (.of_forall fun i ↦ (ρ i).nonneg_normed)
+    (.of_forall fun i ↦ (ρ i).integral_normed) (tendsto_support_normed_smallSets hρ) hδ hg
 
 /-- Normalized bumps of shrinking radius approximate `g` uniformly on a compact set `K` if `g`
 is continuous on a neighbourhood `U` of `K`. -/

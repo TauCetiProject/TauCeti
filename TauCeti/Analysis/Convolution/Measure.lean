@@ -18,8 +18,9 @@ import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 An approximate identity is a family of kernels `φ i : G → ℝ` that are nonnegative, have integral
 `1`, and whose supports shrink to `0`, as for Mathlib's `convolution_tendsto_right`. This file
-proves that convolution with such a family approximates a uniformly continuous function uniformly
-(`MeasureTheory.tendstoUniformly_convolution_lsmul`), and that it mollifies a measure `ν` on an
+proves that convolution with such a family approximates a function uniformly on a set `s` when the
+function is uniformly continuous on a neighbourhood of `s`
+(`MeasureTheory.tendstoUniformlyOn_convolution_lsmul`), and that it mollifies a measure `ν` on an
 open set `Ω` into functions `x ↦ ∫ φ i (x - t) dν(t)` that converge to `ν` against every continuous
 function `g` with compact support in `Ω` (`MeasureTheory.tendsto_integral_integral_sub_smul`): the
 mollified measures converge vaguely. The pairing of a mollified measure with `g` is computed by
@@ -31,8 +32,9 @@ subharmonic functions from above.
 
 ## Main declarations
 
-* `MeasureTheory.tendstoUniformly_convolution_lsmul`: `φ i ⋆ g → g` uniformly for uniformly
-  continuous `g`.
+* `MeasureTheory.tendstoUniformlyOn_convolution_lsmul`: `φ i ⋆ g → g` uniformly on a set `s` for
+  `g` uniformly continuous on a neighbourhood of `s`.
+* `MeasureTheory.tendstoUniformly_convolution_lsmul`: the global case.
 * `MeasureTheory.integral_sub_smul_eq_zero_of_notMem_cthickening`: a translated kernel pairs to
   `0` with `g` when the translation is far from the support of `g`.
 * `MeasureTheory.integral_integral_sub_smul_swap`:
@@ -54,6 +56,43 @@ section SeminormedAddCommGroup
 
 variable [SeminormedAddCommGroup G]
 
+/-- **Approximate identities converge uniformly on a set.** Let `φ i` be nonnegative kernels of
+integral `1` whose supports shrink to `0`. Then `φ i ⋆ g → g` uniformly on a set `s` when `g` is
+uniformly continuous on a `δ`-neighbourhood of `s`. Only the values on that neighbourhood matter,
+so `g` need not be continuous or measurable elsewhere. -/
+theorem tendstoUniformlyOn_convolution_lsmul [BorelSpace G] [SecondCountableTopology G]
+    [CompleteSpace F] [μ.IsAddLeftInvariant] [SFinite μ]
+    {φ : ι → G → ℝ}
+    (hφ0 : ∀ᶠ i in l, ∀ x, 0 ≤ φ i x) (hφ1 : ∀ᶠ i in l, ∫ x, φ i x ∂μ = 1)
+    (hφs : Tendsto (fun i ↦ support (φ i)) l (𝓝 0).smallSets) {g : G → F} {s : Set G} {δ : ℝ}
+    (hδ : 0 < δ) (hg : UniformContinuousOn g (thickening δ s)) :
+    TendstoUniformlyOn (fun i ↦ φ i ⋆[lsmul ℝ ℝ, μ] g) g l s := by
+  -- Cut `g` off outside the `δ`-neighbourhood of `s`, to make it measurable.
+  set g' : G → F := (thickening δ s).indicator g
+  have hmg' : AEStronglyMeasurable g' μ :=
+    (aestronglyMeasurable_indicator_iff isOpen_thickening.measurableSet).2
+      (hg.continuousOn.aestronglyMeasurable isOpen_thickening.measurableSet)
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  obtain ⟨η, hη, hgη⟩ := Metric.uniformContinuousOn_iff.1 hg (ε / 2) (half_pos hε)
+  filter_upwards [hφ0, hφ1, tendsto_smallSets_iff.1 hφs _ (ball_mem_nhds 0 (lt_min hη hδ))]
+    with i h0 h1 hs x hx
+  have hxy {y : G} (hy : y ∈ ball x (min η δ)) : y ∈ thickening δ s :=
+    mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hy).trans_le (min_le_right _ _)⟩
+  -- The convolution at `x` only reads `g` on `ball x (min η δ)`, where `g = g'`.
+  have heq : (φ i ⋆[lsmul ℝ ℝ, μ] g) x = (φ i ⋆[lsmul ℝ ℝ, μ] g') x := by
+    refine integral_congr_ae (.of_forall fun t ↦ ?_)
+    by_cases ht : φ i t = 0
+    · simp [ht]
+    have ht' : x - t ∈ ball x (min η δ) := by
+      simpa [dist_eq_norm] using mem_ball_zero_iff.1 (hs ht)
+    simp [g', indicator_of_mem (hxy ht')]
+  rw [dist_comm, heq]
+  refine (dist_convolution_le (half_pos hε).le hs h0 h1 hmg' fun y hy ↦ ?_).trans_lt
+    (half_lt_self hε)
+  rw [show g' y = g y from indicator_of_mem (hxy hy) g]
+  exact (hgη y (hxy hy) x (self_subset_thickening hδ s hx)
+    ((mem_ball.1 hy).trans_le (min_le_left _ _))).le
+
 /-- **Approximate identities converge uniformly.** Let `φ i` be nonnegative kernels of integral
 `1` whose supports shrink to `0`. Then `φ i ⋆ g → g` uniformly for every uniformly continuous
 `g`. -/
@@ -63,14 +102,9 @@ theorem tendstoUniformly_convolution_lsmul [BorelSpace G] [SecondCountableTopolo
     (hφ0 : ∀ᶠ i in l, ∀ x, 0 ≤ φ i x) (hφ1 : ∀ᶠ i in l, ∫ x, φ i x ∂μ = 1)
     (hφs : Tendsto (fun i ↦ support (φ i)) l (𝓝 0).smallSets) {g : G → F}
     (hg : UniformContinuous g) :
-    TendstoUniformly (fun i ↦ φ i ⋆[lsmul ℝ ℝ, μ] g) g l := by
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  obtain ⟨η, hη, hgη⟩ := Metric.uniformContinuous_iff.1 hg (ε / 2) (half_pos hε)
-  filter_upwards [hφ0, hφ1, tendsto_smallSets_iff.1 hφs _ (ball_mem_nhds 0 hη)]
-    with i h0 h1 hs x
-  rw [dist_comm]
-  exact (dist_convolution_le (half_pos hε).le hs h0 h1 hg.continuous.aestronglyMeasurable
-    fun y hy ↦ (hgη hy).le).trans_lt (half_lt_self hε)
+    TendstoUniformly (fun i ↦ φ i ⋆[lsmul ℝ ℝ, μ] g) g l :=
+  tendstoUniformlyOn_univ.1 <|
+    tendstoUniformlyOn_convolution_lsmul hφ0 hφ1 hφs one_pos hg.uniformContinuousOn
 
 /-- A kernel `φ` supported in `closedBall 0 R`, translated by a point `t` farther than `R` from the
 support of `g`, has product `0` with `g`: `∫ φ (x - t) • g x dx = 0`. -/
@@ -83,8 +117,7 @@ theorem integral_sub_smul_eq_zero_of_notMem_cthickening {φ : G → ℝ} {R : �
 
 end SeminormedAddCommGroup
 
-variable [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] [BorelSpace G]
-  [CompleteSpace F]
+variable [NormedAddCommGroup G] [ProperSpace G] [BorelSpace G] [CompleteSpace F]
 
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- The points of an open set `Ω` in a closed neighbourhood of a compact set `K`, contained in `Ω`,
