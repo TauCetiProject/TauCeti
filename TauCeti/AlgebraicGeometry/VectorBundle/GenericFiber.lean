@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Monoidal
-public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -174,14 +173,26 @@ private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
 private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
     (E : FiniteLocallyFreeSheaf Z) :
     (genericFiberCompιIso Z).hom.app E = eqToHom (genericFiber_obj_obj E) := by
-  unfold genericFiberCompιIso affineInverseCompιIso genericFiber finiteProjectiveEquiv
-  simp [ObjectProperty.liftCompιIso, eqToHom_map]
+  simp only [genericFiber, finiteProjectiveEquiv, Functor.whiskeringRight_obj_obj,
+    Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj, ObjectProperty.lift_obj_obj,
+    genericFiberCompιIso, Iso.trans_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom,
+    NatTrans.comp_app, Functor.associator_hom_app, Functor.associator_inv_app,
+    Functor.whiskerRight_app, pullbackCompιIso_hom_app, eqToHom_map, Category.comp_id,
+    pullback_obj_obj, eqToHom_naturality, Category.id_comp]
+  erw [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, affineInverseCompιIso_hom_app,
+    Category.id_comp]
 
 private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
     (E : FiniteLocallyFreeSheaf Z) :
     (genericFiberCompιIso Z).inv.app E = eqToHom (genericFiber_obj_obj E).symm := by
-  unfold genericFiberCompιIso affineInverseCompιIso genericFiber finiteProjectiveEquiv
-  simp [ObjectProperty.liftCompιIso, eqToHom_map]
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, genericFiber, finiteProjectiveEquiv,
+    Functor.whiskeringRight_obj_obj, Functor.id_obj, ObjectProperty.lift_obj_obj,
+    genericFiberCompιIso, Iso.trans_inv, Functor.isoWhiskerRight_inv, Iso.symm_inv,
+    Category.assoc, NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
+    pullbackCompιIso_inv_app, eqToHom_map, Functor.associator_hom_app, Category.comp_id,
+    Category.id_comp, pullback_obj_obj, eqToHom_naturality_assoc]
+  erw [Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, affineInverseCompιIso_inv_app,
+    Category.comp_id]
 
 private instance isIso_genericFiberBaseChange :
     IsIso (Functor.whiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
