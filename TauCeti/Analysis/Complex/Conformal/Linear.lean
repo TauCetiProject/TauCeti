@@ -12,8 +12,9 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Analysis.InnerProductSpace.ConformalLinearMap
-import Mathlib.LinearAlgebra.Complex.Determinant
+import TauCeti.Analysis.Complex.Determinant
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # Conformal real linear maps of the complex line
@@ -27,8 +28,8 @@ multiplication by `i`.
 
 * `ContinuousLinearMap.apply_eq_mul_real_inner_of_I_smul`: a compatible symmetric form is
   a multiple of the Euclidean inner product.
-* `Complex.exists_pos_inner_scaling_iff_isConformalMap`: positive inner scaling for compatible
-  inner products is equivalent to conformality.
+* `ContinuousLinearMap.isConformalMap_iff_exists_pos_inner_scaling` characterizes conformality
+  by positive scaling of compatible inner products.
 * `IsConformalMap.exists_restrictScalars_eq_of_det_pos`: an orientation-preserving
   similarity is complex linear.
 
@@ -42,7 +43,7 @@ released under the [Apache 2.0 license](https://github.com/shuxuezhuyi/lean-low-
 public section
 
 open Complex
-open scoped ComplexConjugate InnerProductSpace
+open scoped InnerProductSpace
 
 noncomputable section
 
@@ -71,37 +72,33 @@ theorem IsConformalMap.exists_restrictScalars_eq_of_det_pos {A : ℂ →L[ℝ] �
   rcases hA.is_complex_or_conj_linear with h | ⟨L, hL⟩
   · exact h
   · exfalso
-    have hc : A = (L.restrictScalars ℝ).comp (conjCLE : ℂ →L[ℝ] ℂ) := by
-      ext v
-      simpa using (DFunLike.congr_fun hL (conj v)).symm
-    have hdL := LinearMap.det_restrictScalars_nonneg (L : ℂ →ₗ[ℂ] ℂ)
-    rw [hc] at hd
-    change 0 < (((L.restrictScalars ℝ) : ℂ →ₗ[ℝ] ℂ).comp
-      ((conjCLE : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det at hd
-    have hconj : ((conjCLE : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ).det = -1 := det_conjAe
-    rw [LinearMap.det_comp, ContinuousLinearMap.coe_restrictScalars, hconj] at hd
+    have hdL : 0 ≤ (L.restrictScalars ℝ).det :=
+      LinearMap.det_restrictScalars_nonneg (L : ℂ →ₗ[ℂ] ℂ)
+    rw [hL, ContinuousLinearMap.det_comp, det_conjCLE] at hdL
+    change 0 < A.det at hd
     linarith
 
 /-- A continuous real linear map of the complex line is conformal exactly when the pullback of
 one compatible inner product is a positive multiple of the other. The forms need only be tested
 for positivity on `1` because they are invariant under multiplication by `i`. -/
-theorem Complex.exists_pos_inner_scaling_iff_isConformalMap
-    (g h : ℂ →L[ℝ] ℂ →L[ℝ] ℝ)
+theorem ContinuousLinearMap.isConformalMap_iff_exists_pos_inner_scaling
+    (A : ℂ →L[ℝ] ℂ) (g h : ℂ →L[ℝ] ℂ →L[ℝ] ℝ)
     (hg : ∀ v w, g v w = g w v) (hh : ∀ v w, h v w = h w v)
     (hgI : ∀ v w : ℂ, g (I • v) (I • w) = g v w)
     (hhI : ∀ v w : ℂ, h (I • v) (I • w) = h v w)
-    (hg₁ : 0 < g 1 1) (hh₁ : 0 < h 1 1) (A : ℂ →L[ℝ] ℂ) :
-    (∃ c : ℝ, 0 < c ∧ ∀ v w, h (A v) (A w) = c * g v w) ↔ IsConformalMap A := by
+    (hg₁ : 0 < g 1 1) (hh₁ : 0 < h 1 1) :
+    IsConformalMap A ↔ ∃ c : ℝ, 0 < c ∧ ∀ v w, h (A v) (A w) = c * g v w := by
   rw [isConformalMap_iff]
   have hg' := g.apply_eq_mul_real_inner_of_I_smul hg hgI
   have hh' := h.apply_eq_mul_real_inner_of_I_smul hh hhI
   constructor
   · rintro ⟨c, hc, hscale⟩
+    refine ⟨h 1 1 * c / g 1 1, by positivity, fun v w ↦ ?_⟩
+    rw [hh' (A v) (A w), hg' v w, hscale]
+    field_simp [hg₁.ne']
+  · rintro ⟨c, hc, hscale⟩
     refine ⟨c * g 1 1 / h 1 1, by positivity, fun v w ↦ ?_⟩
     have huv := hscale v w
     rw [hg', hh'] at huv
-    rw [div_mul_eq_mul_div, eq_div_iff hh₁.ne', mul_comm _ (h 1 1), huv, mul_assoc]
-  · rintro ⟨c, hc, hscale⟩
-    refine ⟨h 1 1 * c / g 1 1, by positivity, fun v w ↦ ?_⟩
-    rw [hh' (A v) (A w), hg' v w, hscale, div_mul_eq_mul_div, eq_div_iff hg₁.ne']
-    ring
+    field_simp [hh₁.ne']
+    linear_combination huv

@@ -11,9 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
 import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Tactic.TypeStar
 import TauCeti.Analysis.Complex.Conformal.Linear
-import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
-import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Chart
+import TauCeti.Geometry.Manifold.Complex.Orientation.Determinant
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
@@ -26,6 +25,11 @@ rule out the conjugate-linear case.
 
 ## Main results
 
+* `TauCeti.mdifferentiableAt_iff_exists_pos_inner_mfderiv_eq_mul` characterizes complex
+  differentiability at a point by positive scaling of the compatible metrics there, under
+  orientation preservation at that point.
+* `TauCeti.mdifferentiableAt_of_inner_mfderiv_eq` gives complex differentiability where
+  the differential preserves the orientations and the metrics.
 * `Homeomorph.biholomorphic_iff_exists_pos_inner_mfderiv_eq_mul`: a homeomorphism whose
   differential preserves the complex orientations is biholomorphic exactly when that
   differential scales the compatible metrics by a positive factor at each point.
@@ -41,7 +45,7 @@ See also the manifold comparison in the public
 
 public section
 
-open Bundle Complex TauCeti TauCeti.SmoothAlmostComplexStructure
+open Bundle Complex TauCeti
 open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 noncomputable section
@@ -49,20 +53,70 @@ noncomputable section
 variable {X Y : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y]
 
-private theorem mfderiv_det_pos_of_preservesComplexOrientation {f : X → Y} {x : X}
+/-- At a point where its differential preserves the complex orientations, a map between
+Riemann surfaces is complex differentiable exactly when the differential is a positive
+similarity for the compatible metrics there. -/
+theorem TauCeti.mdifferentiableAt_iff_exists_pos_inner_mfderiv_eq_mul
+    {f : X → Y} {x : X}
+    (g : RiemannianMetric (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x))
+    (h : RiemannianMetric (fun y : Y ↦ TangentSpace 𝓘(ℝ, ℂ) y))
+    (hg : ∀ v w : ℂ, g.inner x (I • v) (I • w) = g.inner x v w)
+    (hh : ∀ v w : ℂ, h.inner (f x) (I • v) (I • w) = h.inner (f x) v w)
     (ho : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
-    0 < (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x : ℂ →L[ℝ] ℂ).det := by
-  obtain ⟨e, he, heo⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ _).1 ho
-  -- Read the tangent-plane automorphism and the two tangent orientations in the model plane.
-  let e₀ : ℂ ≃L[ℝ] ℂ := e
-  have he₀ : (e₀ : ℂ →L[ℝ] ℂ) = mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x := he
-  rw [← he₀]
-  apply (Orientation.map_eq_iff_det_pos (complexOrientation ℂ) e₀.toLinearEquiv
-    card_fin_two_mul_finrank_complex).1
-  rw [orientationAt_complexManifoldOrientation_eq_complexOrientation,
-    orientationAt_complexManifoldOrientation_eq_complexOrientation] at heo
-  exact heo
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x ↔
+      ∃ c : ℝ, 0 < c ∧ ∀ v w : TangentSpace 𝓘(ℝ, ℂ) x,
+        h.inner (f x)
+            (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x v)
+            (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x w) =
+          c * g.inner x v w := by
+  let A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+  have hconf := A.isConformalMap_iff_exists_pos_inner_scaling (g.inner x) (h.inner (f x))
+    (g.symm x) (h.symm (f x)) hg hh (g.pos x (1 : ℂ) (one_ne_zero : (1 : ℂ) ≠ 0))
+    (h.pos (f x) (1 : ℂ) (one_ne_zero : (1 : ℂ) ≠ 0))
+  constructor
+  · intro hf
+    let L : ℂ →L[ℂ] ℂ := mfderiv 𝓘(ℂ) 𝓘(ℂ) f x
+    have hL : L.restrictScalars ℝ = A := by
+      ext1 v
+      exact (hf.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v).symm
+    apply hconf.1
+    rw [← hL]
+    apply isConformalMap_complex_linear
+    have hinj : Function.Injective A := ho.isInvertible_mfderiv.injective
+    intro hzero
+    exact hinj.ne one_ne_zero (by simp [← hL, hzero])
+  · intro hf
+    have hd : 0 < A.det :=
+      isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.1 ho
+    obtain ⟨L, hL⟩ := (hconf.2 hf).exists_restrictScalars_eq_of_det_pos hd
+    have hreal : MDifferentiableAt (𝓘(ℂ).restrictScalars ℝ) (𝓘(ℂ).restrictScalars ℝ) f x := by
+      rw [modelWithCornersSelf_restrictScalars]
+      exact mdifferentiableAt_of_isInvertible_mfderiv ho.isInvertible_mfderiv
+    let L' : TangentSpace 𝓘(ℂ) x →L[ℂ] TangentSpace 𝓘(ℂ) (f x) := L
+    refine (TauCeti.mdifferentiableAt_iff_restrictScalars ℝ hreal).2 ⟨L', ?_⟩
+    ext1 v
+    rw [ContinuousLinearMap.restrictScalarsTangent_apply, modelWithCornersSelf_restrictScalars]
+    exact DFunLike.congr_fun hL v
+
+/-- A map whose differential preserves the compatible metrics and the complex orientations
+at a point is complex differentiable there. -/
+theorem TauCeti.mdifferentiableAt_of_inner_mfderiv_eq
+    {f : X → Y} {x : X}
+    (g : RiemannianMetric (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x))
+    (h : RiemannianMetric (fun y : Y ↦ TangentSpace 𝓘(ℝ, ℂ) y))
+    (hg : ∀ v w : ℂ, g.inner x (I • v) (I • w) = g.inner x v w)
+    (hh : ∀ v w : ℂ, h.inner (f x) (I • v) (I • w) = h.inner (f x) v w)
+    (ho : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
+      (complexManifoldOrientation ℂ Y) f x)
+    (hinner : ∀ v w : TangentSpace 𝓘(ℝ, ℂ) x,
+      h.inner (f x)
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x v)
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x w) =
+        g.inner x v w) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x :=
+  (mdifferentiableAt_iff_exists_pos_inner_mfderiv_eq_mul g h hg hh ho).2
+    ⟨1, one_pos, fun v w ↦ by simpa only [one_mul] using hinner v w⟩
 
 /-- A homeomorphism between Riemann surfaces with compatible Riemannian metrics whose
 differential preserves the complex orientations is biholomorphic exactly when the
@@ -81,45 +135,11 @@ theorem Homeomorph.biholomorphic_iff_exists_pos_inner_mfderiv_eq_mul
             (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x v)
             (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x w) =
           c * g.inner x v w := by
-  let A (x : X) : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
-  have hconf x := exists_pos_inner_scaling_iff_isConformalMap (g.inner x) (h.inner (f x))
-    (g.symm x) (h.symm (f x)) (hg x) (hh (f x)) (g.pos x (1 : ℂ) (one_ne_zero : (1 : ℂ) ≠ 0))
-    (h.pos (f x) (1 : ℂ) (one_ne_zero : (1 : ℂ) ≠ 0)) (A x)
-  constructor
-  · rintro ⟨hf, -⟩ x
-    let L : ℂ →L[ℂ] ℂ := mfderiv 𝓘(ℂ) 𝓘(ℂ) f x
-    have hL : L.restrictScalars ℝ = A x := by
-      ext1 v
-      exact (MDifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ
-        (hf.mdifferentiableAt (x := x)) v).symm
-    apply (hconf x).2
-    rw [← hL]
-    apply isConformalMap_complex_linear
-    intro hzero
-    have hinj : Function.Injective (A x) := (ho x).isInvertible_mfderiv.injective
-    have hA : A x 1 = A x 0 := by
-      rw [← hL, hzero]
-      simp
-    exact one_ne_zero (hinj hA)
-  · intro hf
-    -- The canonical almost complex structure uses the smooth complex atlas.
-    let : IsManifold 𝓘(ℂ) ∞ X := IsManifold.of_ne_zero ∞ one_ne_zero inferInstance
-    let : IsManifold 𝓘(ℂ) ∞ Y := IsManifold.of_ne_zero ∞ one_ne_zero inferInstance
-    have hp : IsPseudoholomorphic (ofComplexManifold ℂ X) (ofComplexManifold ℂ Y) f := by
-      apply isPseudoholomorphic_iff.2
-      intro x
-      have hd : 0 < (A x).det := mfderiv_det_pos_of_preservesComplexOrientation (ho x)
-      obtain ⟨L, hL⟩ := ((hconf x).1 (hf x)).exists_restrictScalars_eq_of_det_pos hd
-      apply isPseudoholomorphicAt_iff_mfderiv.2
-      refine ⟨mdifferentiableAt_of_isInvertible_mfderiv (ho x).isInvertible_mfderiv,
-        fun v ↦ ?_⟩
-      simp only [ofComplexManifold_apply_tangentSpace]
-      -- The complex scalar acts on the model plane underlying this real tangent space.
-      change A x (I • (show ℂ from v)) = I • A x v
-      rw [← hL]
-      exact L.map_smul I v
-    have hHol := isPseudoholomorphic_ofComplexManifold_iff.1 hp
-    exact ⟨hHol, f.mdifferentiable_symm hHol⟩
+  have hpoint x := mdifferentiableAt_iff_exists_pos_inner_mfderiv_eq_mul
+    g h (hg x) (hh (f x)) (ho x)
+  refine ⟨fun hf x ↦ (hpoint x).1 (hf.1 x), fun hf ↦ ?_⟩
+  have hHol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := fun x ↦ (hpoint x).2 (hf x)
+  exact ⟨hHol, f.mdifferentiable_symm hHol⟩
 
 namespace TauCeti.RiemannianIsometry
 
@@ -136,11 +156,10 @@ theorem biholomorphic (f : RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) X Y)
     (ho : ∀ x, (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f ∧ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f.symm := by
-  rw [coe_symm, ← coe_toDiffeomorph, ← Diffeomorph.coe_toHomeomorph,
-    ← Diffeomorph.coe_toHomeomorph_symm]
-  refine (f.toDiffeomorph.toHomeomorph.biholomorphic_iff_exists_pos_inner_mfderiv_eq_mul
-    gX.g gY.g hX hY ho).2 fun x ↦ ⟨1, one_pos, fun v w ↦ ?_⟩
-  rw [one_mul]
-  exact f.inner_mfderiv x v w
+  have hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := fun x ↦
+    mdifferentiableAt_of_inner_mfderiv_eq gX.g gY.g (hX x) (hY (f x)) (ho x) (f.inner_mfderiv x)
+  refine ⟨hf, ?_⟩
+  rw [coe_symm, ← Diffeomorph.coe_toHomeomorph_symm]
+  exact f.toDiffeomorph.toHomeomorph.mdifferentiable_symm hf
 
 end TauCeti.RiemannianIsometry
