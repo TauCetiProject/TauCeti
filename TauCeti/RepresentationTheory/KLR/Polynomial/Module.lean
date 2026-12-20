@@ -161,6 +161,18 @@ theorem gradedPolynomialModule_grading_piece [Fact P.IsHomogeneous] (d : ℤ) :
     (gradedPolynomialModule P n).grading.piece d = polynomialFamilyGrade A (Fin n) d :=
   congrFun (InternalGrading.ofDecomposition_piece (polynomialFamilyGrade A (Fin n))) d
 
+/-- Homogeneous components of the bundled polynomial module are the shifted weighted
+components at each colour sequence. -/
+theorem coe_decompose_gradedPolynomialModule [Fact P.IsHomogeneous]
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) (d : ℤ) (i : Fin n → I) :
+    (DirectSum.decompose (gradedPolynomialModule P n).grading.piece f d :
+      (Fin n → I) → MvPolynomial (Fin n) k) i =
+      weightedHomogeneousComponent (fun a ↦ (2 * A.symmetrizer (i a) : ℤ))
+        (d - polynomialShift A i) (f i) :=
+  (congrFun (InternalGrading.coe_decompose_ofDecomposition_piece_apply
+    (polynomialFamilyGrade A (Fin n)) f d) i).trans
+    (coe_decompose_polynomialFamilyGrade f d i)
+
 end QuiverHeckeAlgebra
 
 end TauCeti.KLR
