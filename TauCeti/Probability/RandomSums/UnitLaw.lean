@@ -22,8 +22,9 @@ law: real Rademacher signs over `ℝ`, and uniform phases over `ℂ`.
 `TauCeti.Probability.phaseLaw` realizes the complex law by pushing Haar probability on the
 period-one additive circle through its first Fourier character. Its product-law random
 norm agrees with the existing Steinhaus moment. The abstract unit-law API gives finite
-moments of every order, normalized scalar moments and zero expectation, so comparisons
-can use one interface for signs and phases.
+moments at every exponent for laws of finite total mass, normalized nonzero scalar moments
+for probability laws, and zero integral without normalization. These results provide one
+interface for signs and phases.
 
 ## References
 
@@ -57,7 +58,8 @@ theorem IsUnitLaw.ae_norm_eq_one {ν : Measure 𝕜} (hν : IsUnitLaw ν) :
 theorem IsUnitLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsUnitLaw ν) :
     SymmetricLaw 𝕜 id ν := hν.2
 
-/-- A scalar unit law has finite moments at every exponent, including infinity. -/
+/-- A scalar unit law of finite total mass has finite moments at every exponent,
+including infinity. -/
 theorem IsUnitLaw.memLp {ν : Measure 𝕜} [IsFiniteMeasure ν] (hν : IsUnitLaw ν)
     (p : ℝ≥0∞) : MemLp id p ν :=
   MemLp.of_bound measurable_id.aestronglyMeasurable 1
