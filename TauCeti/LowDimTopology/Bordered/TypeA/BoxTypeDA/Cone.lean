@@ -118,7 +118,7 @@ private theorem blockMatrix_cone_add_of {g₁ g₂ : TypeDAHom Q Q'} {n : ℕ} (
 mapping cone is additive in the homomorphism.** Either the path steps back from `Z'` to `Z`, where
 the entries vanish, or it crosses from `Z` to `Z'` in exactly one step, the only entry that depends
 on the homomorphism. -/
-theorem map_blockMatrix_cone_add {N : Type*} [AddCommGroup N] [Module R N] {k : ℕ}
+theorem map_blockMatrix_cone_add {N : Type*} [AddCommMonoid N] [Module R N] {k : ℕ}
     (Φ : MultilinearMap (RingHom.id R) (fun _ : Fin k => A) N) (g₁ g₂ : TypeDAHom Q Q') {n : ℕ}
     (c : Fin n → C) (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → Z ⊕ Z')
     (h₀ : (w 0).isLeft) (hk : (w (Fin.last k)).isRight) :
@@ -195,7 +195,7 @@ theorem blockMatrix_cone_id_inl_inr_zero_last {n : ℕ} (c : Fin n → C) (z z' 
 entries of the block matrix of the mapping cone of the identity vanishes**, if it vanishes on
 tuples of length at least two containing an idempotent. Such a path has length at least two, and
 reads at its crossing step `0` or an idempotent. -/
-theorem map_blockMatrix_cone_id_eq_zero {N : Type*} [AddCommGroup N] [Module R N] {k : ℕ}
+theorem map_blockMatrix_cone_id_eq_zero {N : Type*} [AddCommMonoid N] [Module R N] {k : ℕ}
     (Φ : MultilinearMap (RingHom.id R) (fun _ : Fin k => A) N)
     (hΦ : 2 ≤ k → ∀ (v : Fin k → A) (t : Fin k) (s : T), v t = ιA s → Φ v = 0) (hk : k ≠ 1)
     {n : ℕ} (c : Fin n → C) (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → Z ⊕ Z)

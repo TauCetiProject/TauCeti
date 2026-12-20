@@ -274,7 +274,6 @@ theorem typeABoxHom_add [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0
 
 /-- **`M ⊠ 0` has zero components**, the special case `0 + 0 = 0` of
 `TauCeti.TypeDAHom.typeABoxMap_add`. -/
-@[simp]
 theorem typeABoxMap_zero (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
     (0 : TypeDAHom P P').typeABoxMap Mm n = 0 := by
   have h00 : (0 : TypeDAHom P P') + 0 = 0 :=
