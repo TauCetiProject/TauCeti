@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
@@ -114,10 +113,8 @@ private theorem pairing_eq_of_matrixCoefficient_eq_self [Module.Flat R C]
   let r : Hom R C V E := (matrixCoefficientHom (C := C) φ.val).codRestrict _ (Hom.mem_range_self _)
   have hr (v : V) : (r v : C) = matrixCoefficient (R := R) (C := C) φ.val v :=
     (Hom.codRestrict_apply _ _ _ v).trans (matrixCoefficientHom_apply _ v)
-  have hsurj : Function.Surjective r := fun ⟨c, hc⟩ ↦ by
-    obtain ⟨v, hv⟩ := Hom.mem_range.1 hc
-    exact ⟨v, Subtype.ext ((hr v).trans ((matrixCoefficientHom_apply _ v).symm.trans hv))⟩
-  have : Small.{w} E := small_of_surjective hsurj
+  have : Small.{w} E := small_subset (s := Set.range (matrixCoefficientHom (C := C) φ.val))
+    fun _ hx ↦ Hom.mem_range.mp hx
   let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
   let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
   have : Module.Finite R (Shrink.{w} E) := Module.Finite.equiv e
@@ -167,11 +164,10 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   have hχr : χ ∘ₗ LinearMap.inr R V W = ψ.val := LinearMap.coprod_inr _ _
   have hχi : χ ∘ₗ i.toLinearMap = φ.val := (congrArg (χ ∘ₗ ·) prodInl_toLinearMap).trans hχl
   have hχj : χ ∘ₗ j.toLinearMap = ψ.val := (congrArg (χ ∘ₗ ·) prodInr_toLinearMap).trans hχr
-  have hχ : χ ∈ f.semiInvariantFunctionals h P := mem_semiInvariantFunctionals.2 fun x ↦ by
-    refine (congrArg f (matrixCoefficient_prod χ x)).trans ?_
-    rw [hχl, hχr, map_add, mem_semiInvariantFunctionals.1 φ.property x.1,
-      mem_semiInvariantFunctionals.1 ψ.property x.2, ← add_smul]
-    exact congrArg (· • h) (LinearMap.coprod_apply φ.val ψ.val x).symm
+  have hχ : χ ∈ f.semiInvariantFunctionals h P := by
+    have hadd := add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C P V) φ.property)
+      (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C P W) ψ.property)
+    exact (LinearMap.ext fun _ ↦ rfl : _ = χ) ▸ hadd
   have hi := Φ.naturality i m ⟨χ, hχ⟩
   have hj := Φ.naturality j n ⟨χ, hχ⟩
   simp only [hχi, hχj, Subtype.coe_eta] at hi hj

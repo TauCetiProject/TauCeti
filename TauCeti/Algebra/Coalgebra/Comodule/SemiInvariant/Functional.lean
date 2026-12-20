@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 
 /-!
 # Semi-invariant functionals on a comodule
@@ -61,15 +62,11 @@ theorem counit_mem_semiInvariantFunctionals [Module.Flat R C] {φ : Module.Dual 
       f.semiInvariantFunctionals h (Hom.range (matrixCoefficientHom (C := C) φ)) := by
   rw [mem_semiInvariantFunctionals] at hφ ⊢
   rintro ⟨c, hc⟩
-  obtain ⟨v, hv⟩ := Hom.mem_range.1 hc
-  have hcv : c = matrixCoefficient (R := R) (C := C) φ v :=
-    hv.symm.trans (matrixCoefficientHom_apply φ v)
-  have hcounit : Coalgebra.counit (R := R) (A := C)
-      ((Hom.range (matrixCoefficientHom (C := C) φ)).subtype ⟨c, hc⟩) = φ v := by
-    rw [Subcomodule.subtype_apply, ← counit_matrixCoefficient (C := C) φ v, ← hcv]
-  rw [← matrixCoefficient_map, matrixCoefficient_counit_self, Subcomodule.subtype_apply]
-  refine (congrArg f hcv).trans ((hφ v).trans ?_)
-  exact congrArg (· • h) hcounit.symm
+  obtain ⟨v, rfl⟩ := Hom.mem_range.1 hc
+  simp only [Subcomodule.subtype_toLinearMap, matrixCoefficient_counit_comp_subtype,
+    LinearMap.comp_apply, SMulMemClass.subtype_apply, matrixCoefficientHom_apply,
+    counit_matrixCoefficient]
+  exact hφ v
 
 end LinearMap
 
