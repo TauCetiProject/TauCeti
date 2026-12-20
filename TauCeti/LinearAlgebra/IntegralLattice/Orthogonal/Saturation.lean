@@ -25,12 +25,7 @@ When `L` is nondegenerate:
 * the double orthogonal `S^⊥⊥` is the saturation of `S` in `L`, i.e., the set of vectors
   `w ∈ L` such that `k • w ∈ S` for some nonzero integer `k`.
 
-For a nondegenerate restriction, the restricted integral pairing is injective.
-
 ## Main results
-
-* `TauCeti.IntegralLattice.integralForm_restrict_injective`: the pairing embeds the restricted
-  lattice into its dual.
 
 * `TauCeti.IntegralLattice.range_restrictMap_orthogonal`: rational span of `S^⊥` equals `(ℚ ⊗ S)^⊥`.
 * `TauCeti.IntegralLattice.isNondegenerate_restrict_orthogonal_iff`: `S^⊥` is nondegenerate iff

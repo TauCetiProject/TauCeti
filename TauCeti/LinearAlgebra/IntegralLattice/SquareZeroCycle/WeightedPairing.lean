@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Cardinality
+import Mathlib.LinearAlgebra.Quotient.Card
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.Data.ZMod.Cyclic

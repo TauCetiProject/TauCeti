@@ -39,6 +39,10 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 
 ## Main declarations
 
+* `TauCeti.IntegralLattice.integralForm_restrict_injective` embeds a nondegenerate restriction
+  into its dual via the integral pairing.
+* `TauCeti.IntegralLattice.dualMap_inclusion_integralForm_restrict` identifies pairing on a
+  sublattice with restriction of the pairing on a larger lattice.
 * `TauCeti.IntegralLattice.restrict`: restriction in the submodule's own rational ambient space.
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.exists_ne_zero_smul_restrictMap_eq`: clearing denominators in the
