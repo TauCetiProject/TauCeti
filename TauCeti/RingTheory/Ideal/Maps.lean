@@ -46,8 +46,8 @@ result applies to ideals extended from a common commutative semiring, without as
 commutative.
 
 An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
-An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMap` from an ideal `I`
-of the source ring onto its image `I.map e`.
+An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapEquiv` from an
+ideal `I` of the source ring onto its image `I.map e`.
 A finitely generated submodule of an extended ideal lies in the image of every coefficient
 subalgebra containing a suitable finite set of coefficients.
 
@@ -564,7 +564,7 @@ theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSem
     · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)
 
 /-- An algebra isomorphism restricts to a linear isomorphism from an ideal to its image. -/
-noncomputable def AlgEquiv.idealMap {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+noncomputable def AlgEquiv.idealMapEquiv {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
     [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) : I ≃ₗ[k] I.map (e : R →+* S) :=
   e.toLinearEquiv.ofSubmodules (I.restrictScalars k)
     ((I.map (e : R →+* S)).restrictScalars k) <|
@@ -573,18 +573,19 @@ noncomputable def AlgEquiv.idealMap {k R S : Type*} [CommSemiring k] [Semiring R
 
 /-- The restriction acts on an element of the ideal by the algebra isomorphism. -/
 @[simp]
-theorem AlgEquiv.coe_idealMap_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+theorem AlgEquiv.coe_idealMapEquiv_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
     [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (r : I) :
-    (e.idealMap I r : S) = e r := by
-  unfold AlgEquiv.idealMap
+    (e.idealMapEquiv I r : S) = e r := by
+  unfold AlgEquiv.idealMapEquiv
   exact e.toLinearEquiv.ofSubmodules_apply (p := I.restrictScalars k)
     (q := (I.map (e : R →+* S)).restrictScalars k) _ r
 
 /-- The inverse restriction acts on the image ideal by the inverse algebra isomorphism. -/
 @[simp]
-theorem AlgEquiv.coe_idealMap_symm_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+theorem AlgEquiv.coe_idealMapEquiv_symm_apply {k R S : Type*}
+    [CommSemiring k] [Semiring R] [Semiring S]
     [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (s : I.map (e : R →+* S)) :
-    ((e.idealMap I).symm s : R) = e.symm s := by
-  unfold AlgEquiv.idealMap
+    ((e.idealMapEquiv I).symm s : R) = e.symm s := by
+  unfold AlgEquiv.idealMapEquiv
   exact e.toLinearEquiv.ofSubmodules_symm_apply (p := I.restrictScalars k)
     (q := (I.map (e : R →+* S)).restrictScalars k) _ s

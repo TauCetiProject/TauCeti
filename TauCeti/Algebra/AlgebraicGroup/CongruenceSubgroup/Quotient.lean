@@ -249,7 +249,7 @@ identity to `I`. -/
 noncomputable def congruenceSubgroupEquivCotangentHom (hI : I * I ≤ ⊥) :
     congruenceSubgroup k H I ≃* Multiplicative (CotangentSpace k H →ₗ[k] I) :=
   (MulEquiv.ofBijective _ (congruenceCotangentHom_bijective hI)).trans
-    (((AlgEquiv.quotientBot k R).symm.idealMap I).symm.congrRight.toAddEquiv.toMultiplicative)
+    (((AlgEquiv.quotientBot k R).symm.idealMapEquiv I).symm.congrRight.toAddEquiv.toMultiplicative)
 
 /-- The linear map of a point `x` sends the cotangent class of `h` to `x(h) - ε(h)`. -/
 @[simp]
@@ -257,7 +257,7 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
     (x : congruenceSubgroup k H I) (h : H) :
     ((congruenceSubgroupEquivCotangentHom k H hI x).toAdd (cotangentMap k H h) : R) =
       x.val.ofConv h - algebraMap k R (counit h) := by
-  refine (AlgEquiv.coe_idealMap_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
+  refine (AlgEquiv.coe_idealMapEquiv_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
   -- The argument is the value of `congruenceCotangentHom`, by the definition of the isomorphism.
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)

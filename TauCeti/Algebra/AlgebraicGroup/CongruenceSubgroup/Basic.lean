@@ -135,7 +135,8 @@ theorem quotientCongruenceSubgroupHom_surjective {I : Ideal R}
     (hlift : Function.Surjective
       ((Ideal.Quotient.mkₐ k I).comp : (H →ₐ[k] R) → H →ₐ[k] R ⧸ I)) :
     Function.Surjective (quotientCongruenceSubgroupHom k H I) :=
-  QuotientGroup.lift_surjective_of_surjective _ _ (AlgHom.mapValue_surjective hlift) le_rfl
+  fun y ↦ let ⟨x, hx⟩ := AlgHom.mapValue_surjective hlift y
+    ⟨x, (quotientCongruenceSubgroupHom_mk I x).trans hx⟩
 
 variable (k H) in
 /-- **The quotient by a congruence subgroup.** If every point of `G(R ⧸ I)` lifts to `G(R)`, for
