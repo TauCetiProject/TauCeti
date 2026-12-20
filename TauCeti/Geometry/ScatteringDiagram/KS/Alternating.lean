@@ -55,10 +55,14 @@ private def normalCLM (s : KSSpace h) (n : N) : V →L[ℝ] ℝ :=
   let := h.finiteDimensional; (s.normal n).toContinuousLinearMap
 
 private theorem normalCLM_apply (s : KSSpace h) (n : N) (v : V) :
-    normalCLM s n v = s.evaluation v n := s.normal_apply n v
+    normalCLM s n v = s.evaluation v n := by
+  let := h.finiteDimensional
+  simp only [normalCLM, LinearMap.coe_toContinuousLinearMap', s.normal_apply]
 
 private theorem isRationalFunctional_normalCLM (s : KSSpace h) (n : N) :
     Toric.IsRationalFunctional h (normalCLM s n).toLinearMap := by
+  let := h.finiteDimensional
+  rw [normalCLM, LinearMap.coe_toContinuousLinearMap]
   exact s.isRationalFunctional_normal n
 
 private theorem normalCLM_ne_zero {s : KSSpace h} {n : N} (hn : s.normal n ≠ 0) :
@@ -132,6 +136,14 @@ side `f v < 0` and to `1` elsewhere. -/
 def hyperplaneFactor {V G : Type*} [One G] (f : V → ℝ) (a : G) (v : V) : G :=
   if f v < 0 then a else 1
 
+/-- On the negative side the potential equals the wall label. -/
+@[simp] theorem hyperplaneFactor_of_neg {V G : Type*} [One G] {f : V → ℝ} (a : G)
+    {v : V} (hv : f v < 0) : hyperplaneFactor f a v = a := ite_eq_left hv
+
+/-- On the nonnegative side the potential is trivial. -/
+@[simp] theorem hyperplaneFactor_of_nonneg {V G : Type*} [One G] {f : V → ℝ} (a : G)
+    {v : V} (hv : 0 ≤ f v) : hyperplaneFactor f a v = 1 := ite_eq_right hv.not_gt
+
 /-- Any homomorphism preserving `1` commutes with `hyperplaneFactor`. -/
 @[simp] theorem map_hyperplaneFactor {V G H F : Type*} [One G] [One H] [FunLike F G H]
     [OneHomClass F G H] (φ : F) (f : V → ℝ) (a : G) (v : V) :
@@ -192,12 +204,12 @@ variable (hb : b ∈ d.monoid) (hb0 : b ≠ 0) (ha : a ∈ d.monoid) (ha0 : a �
 @[simp] theorem stageKS_true_degree (P : (stageComplex s a b true).walls) :
     ((stageKS s d ℒ hb hb0 ha ha0 g hg true).degree P : N) = b := (rfl)
 
-/-- At the two-hyperplane stage, walls inside `ker (s.normal b)` carry `g`. -/
+/-- At the two-hyperplane stage, walls inside `ker (s.normal b)` have degree `b`. -/
 @[simp] theorem stageKS_false_degree_of_subset {Q : (stageComplex s a b false).walls}
     (hQ : (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     ((stageKS s d ℒ hb hb0 ha ha0 g hg false).degree Q : N) = b := by classical simp [stageKS, hQ]
 
-/-- At the two-hyperplane stage, walls outside `ker (s.normal b)` carry `1`. -/
+/-- At the two-hyperplane stage, walls outside `ker (s.normal b)` have degree `a`. -/
 @[simp] theorem stageKS_false_degree_of_not_subset {Q : (stageComplex s a b false).walls}
     (hQ : ¬ (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     ((stageKS s d ℒ hb hb0 ha ha0 g hg false).degree Q : N) = a := by classical simp [stageKS, hQ]
@@ -236,9 +248,9 @@ private theorem eventually_hyperplaneFactor_eq {G : Type*} [One G] (c : G) {θ :
   have hθ' : s.normal b θ ≠ 0 := by simpa only [KSSpace.normal_apply] using hθ
   rcases hθ'.lt_or_gt with hlt | hgt
   · filter_upwards [hcont.continuousAt.eventually (gt_mem_nhds hlt)] with φ hφ
-    simp only [hyperplaneFactor, ite_eq_left hφ, ite_eq_left hlt]
+    rw [hyperplaneFactor_of_neg _ hφ, hyperplaneFactor_of_neg _ hlt]
   · filter_upwards [hcont.continuousAt.eventually (lt_mem_nhds hgt)] with φ hφ
-    simp only [hyperplaneFactor, ite_eq_right hφ.asymm, ite_eq_right hgt.asymm]
+    rw [hyperplaneFactor_of_nonneg _ hφ.le, hyperplaneFactor_of_nonneg _ hgt.le]
 
 private theorem opposite_signs {r x y : ℝ} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
     (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
@@ -269,11 +281,11 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
   rw [FinitePolyhedralComplex.crossingLetter_def, hdeg, map_sub]
   rcases opposite_signs hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · have hpos := sub_pos.mpr (h₁.trans h₂)
-    simp only [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab, hyperplaneFactor,
-      ite_eq_right h₂.asymm, ite_eq_left h₁, one_mul]
+    simp only [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab,
+      hyperplaneFactor_of_nonneg _ h₂.le, hyperplaneFactor_of_neg _ h₁, one_mul]
   · have hneg := sub_neg.mpr (h₂.trans h₁)
-    simp only [ite_eq_right hneg.asymm, FreeGroup.lift_apply_of, hlab, hyperplaneFactor,
-      ite_eq_left h₂, ite_eq_right h₁.asymm, inv_one, mul_one]
+    simp only [ite_eq_right hneg.asymm, FreeGroup.lift_apply_of, hlab,
+      hyperplaneFactor_of_neg _ h₂, hyperplaneFactor_of_nonneg _ h₁.le, inv_one, mul_one]
 
 /-- Every admissible path product of either stage equals the ratio of `hyperplaneFactor` at its
 target and source. -/
@@ -369,8 +381,8 @@ theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsCo
   have hprod := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₀ (hx k) (decide (Even k))
     ((CommonWallComplement.projectPrefunctor k).mapPath p)
   simp only [CommonWallComplement.projectPrefunctor_obj, CommonWallComplement.project_val,
-    CompletedDiagram.degreePoint_val, CompletedDiagram.negDegreePoint_val, hyperplaneFactor,
-    ite_eq_right hpos.asymm, ite_eq_left hneg, inv_one, mul_one] at hprod
+    CompletedDiagram.degreePoint_val, CompletedDiagram.negDegreePoint_val,
+    hyperplaneFactor_of_nonneg _ hpos.le, hyperplaneFactor_of_neg _ hneg, inv_one, mul_one] at hprod
   exact hprod
 
 end Alternating
