@@ -465,12 +465,12 @@ theorem inCoordinates_normalizedManifoldCauchyRiemannLinearization
   rw [tangentCoordChange_tangentCoordChange hfb (mem_extChartAt_source (f x)),
     tangentCoordChange_tangentCoordChange hb (mem_extChartAt_source x)]
 
-/-- Along a pseudoholomorphic curve into a boundaryless target, the linearization of an ambient
-section that is smooth near `b` is a one-form that is smooth at `b`. -/
+/-- Along a curve into a boundaryless target that is pseudoholomorphic near `b`, the linearization
+of an ambient section that is smooth near `b` is a one-form that is smooth at `b`. -/
 theorem contMDiffAt_normalizedManifoldCauchyRiemannLinearization
-    (J : SmoothAlmostComplexStructure I N)
-    (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
-    {ξ : ∀ y : S, V y} {b : S}
+    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y} {b : S}
+    (hJu : ∀ᶠ x in 𝓝 b,
+      IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
     (hξ : ∀ᶠ y in 𝓝 b, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y) :
     ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] E)) ∞
@@ -489,9 +489,9 @@ theorem contMDiffAt_normalizedManifoldCauchyRiemannLinearization
     contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
   filter_upwards [extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) b,
     f.contMDiff.continuous.continuousAt.preimage_mem_nhds
-      (extChartAt_source_mem_nhds (I := I) (f b)), hWo.mem_nhds hbW] with x hx hfx hxW
+      (extChartAt_source_mem_nhds (I := I) (f b)), hWo.mem_nhds hbW, hJu] with x hx hfx hxW hJux
   exact inCoordinates_normalizedManifoldCauchyRiemannLinearization f J
-    ((hWξ x hxW).mdifferentiableAt (by simp)) (hJu.isPseudoholomorphicAt x) hx hfx
+    ((hWξ x hxW).mdifferentiableAt (by simp)) hJux hx hfx
 
 /-- Along a pseudoholomorphic curve into a boundaryless target, the linearization of a smooth
 ambient section is a smooth one-form. -/
@@ -504,6 +504,7 @@ theorem contMDiff_normalizedManifoldCauchyRiemannLinearization
     ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] E)) ∞
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] E) (E := fun y ↦ TS y →L[ℝ] V y) x
         (normalizedManifoldCauchyRiemannLinearization f J ξ x)) := fun _ ↦
-  contMDiffAt_normalizedManifoldCauchyRiemannLinearization f J hJu (Eventually.of_forall hξ)
+  contMDiffAt_normalizedManifoldCauchyRiemannLinearization f J
+    (Eventually.of_forall hJu.isPseudoholomorphicAt) (Eventually.of_forall hξ)
 
 end TauCeti

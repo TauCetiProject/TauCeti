@@ -431,7 +431,8 @@ theorem contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator :
   have hℓ : ∀ y ∈ liftDomain hJu hne b, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
       (fun y ↦ TotalSpace.mk' E (E := V) y (ℓ y)) y :=
     fun y hy ↦ (hLn ⟨y, _⟩ hy).comp y (hs y)
-  have hD := contMDiffAt_normalizedManifoldCauchyRiemannLinearization u J hJu
+  have hD := contMDiffAt_normalizedManifoldCauchyRiemannLinearization u J
+    (Filter.Eventually.of_forall hJu.isPseudoholomorphicAt)
     (Filter.eventually_of_mem (hU.mem_nhds hbU) hℓ)
   -- Taking classes and passing to the complex bundle are smooth bundle maps.
   have hQ := (contMDiff_hom_bundle_iff (E₁ := V) (E₂ := Q)
