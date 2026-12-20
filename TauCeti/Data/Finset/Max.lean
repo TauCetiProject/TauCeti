@@ -36,8 +36,8 @@ some element lies between `f '' s` and `g '' t` (`TauCeti.exists_between_image_o
 which is used to separate the two sides of a bipartition in signed-sum gap estimates.
 
 On a nonempty finite set, some element minimises `f` and, among the minimisers of `f`,
-minimises `g` (`Finset.exists_lexMin`); this is used to choose edge and vertex atoms in the
-connectivity theorems for vertex-transitive graphs.
+minimises `g` (`Finset.exists_lexMin`); this is used to choose vertex atoms in the Watkins–Mader
+bound for vertex-transitive graphs.
 -/
 
 public section

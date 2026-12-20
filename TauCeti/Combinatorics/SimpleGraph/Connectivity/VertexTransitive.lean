@@ -9,8 +9,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeBoundary
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Max
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
-public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
+import TauCeti.Combinatorics.SimpleGraph.Transitive.EdgeConnectivity
 
 /-!
 # Connectivity of vertex-transitive graphs
@@ -18,24 +18,22 @@ public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 A finite connected `k`-regular graph on at least two vertices has edge connectivity at most `k`
 (and vertex connectivity at most `k` on at least three vertices). For connected vertex-transitive
 graphs on at least two vertices the edge connectivity is exactly `k` (Mader), and on at least
-three vertices the vertex connectivity is at least `2 (k + 1) / 3` (Watkins, Mader). Both proofs
-use *atoms*: the automorphism group permutes the extremal sets of least size, and two of them are
-equal or disjoint.
+three vertices the vertex connectivity is at least `2 (k + 1) / 3` (Watkins, Mader).
 
-* **Edge atoms.** On a finite vertex type, the edge connectivity is the least size of the edge
-  boundary `G.edgeBoundary S` of a nonempty proper vertex set `S`. An edge atom is such an `S` of
-  least boundary size, and of least size among those. Submodularity of the cut function
-  (`SimpleGraph.isSymmSubmodular_unitCutCapacity`) shows that two edge atoms that meet are equal,
-  so every vertex of an edge atom has a neighbour outside it, and a count of the pairs inside and
-  leaving the atom bounds its boundary below by `k`.
-* **Vertex atoms.** A fragment is a nonempty vertex set `F` whose exterior (vertices neither in
-  `F` nor adjacent to `F`) is nonempty; let `κ₀` be the least number of outside neighbours of a
-  fragment. A vertex atom is a fragment with `κ₀` neighbours and of least size `a` among those.
-  The crossing argument on the three-by-three partitions of two fragments shows that an atom
-  meeting a fragment lies in it, so atoms are blocks of imprimitivity, the neighbourhood of an
-  atom is a union of atoms, and `2 a ≤ κ₀`. Counting the
-  neighbours of a vertex of the atom gives `k + 1 ≤ a + κ₀`, and `κ₀` is at most the vertex
-  connectivity, which gives `2 (k + 1) ≤ 3 κ₀`.
+* **Edge connectivity.** On a finite vertex type, the edge connectivity is the least size of the
+  edge boundary `G.edgeBoundary S` of a nonempty proper vertex set `S`
+  (`SimpleGraph.le_edgeConnectivity_iff_forall_le_card_edgeBoundary`), and Mader's lower bound
+  `SimpleGraph.IsVertexTransitive.degree_le_card_edgeBoundary` bounds every such boundary below
+  by the degree.
+* **Vertex atoms.** The proof uses *atoms*: the automorphism group permutes the extremal sets of
+  least size, and two of them are equal or disjoint. A fragment is a nonempty vertex set `F` whose
+  exterior (vertices neither in `F` nor adjacent to `F`) is nonempty; let `κ₀` be the least number
+  of outside neighbours of a fragment. A vertex atom is a fragment with `κ₀` neighbours and of least
+  size `a` among those. The crossing argument on the three-by-three partitions of two fragments
+  shows that an atom meeting a fragment lies in it, so atoms are blocks of imprimitivity, the
+  neighbourhood of an atom is a union of atoms, and `2 a ≤ κ₀`. Counting the neighbours of a vertex
+  of the atom gives `k + 1 ≤ a + κ₀`, and `κ₀` is at most the vertex connectivity, which
+  gives `2 (k + 1) ≤ 3 κ₀`.
 
 ## Main results
 
@@ -61,43 +59,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-section EdgeBoundary
-
-variable [DecidableEq V]
-
-/-- Let `A` be an edge atom: a nonempty proper vertex set with the fewest boundary pairs, and of
-least size among such sets. Then a vertex set `B` with as few boundary pairs and as many vertices
-as `A` that meets `A` is equal to `A`. -/
-private theorem eq_of_isEdgeAtom {A B : Finset V}
-    (hmin : ∀ S : Finset V, S.Nonempty → S ≠ univ → #(G.edgeBoundary A) ≤ #(G.edgeBoundary S))
-    (hmin' : ∀ S : Finset V, S.Nonempty → S ≠ univ →
-      #(G.edgeBoundary S) ≤ #(G.edgeBoundary A) → #A ≤ #S)
-    (hB : #(G.edgeBoundary B) = #(G.edgeBoundary A))
-    (hBA : #B = #A) (hAB : (A ∩ B).Nonempty) : A = B := by
-  have hA : A.Nonempty := hAB.mono inter_subset_left
-  by_cases hA' : A = univ
-  · subst hA'
-    exact (eq_univ_of_card B (by rw [hBA, card_univ])).symm
-  have hsub := (TauCeti.isSubmodular_def _).1 G.isSymmSubmodular_unitCutCapacity.submodular A B
-  simp only [← card_edgeBoundary_eq_unitCutCapacity] at hsub
-  -- The complement of `A` is a competitor, so `A` has at most half of the vertices.
-  have hAc : #A ≤ #Aᶜ := hmin' Aᶜ (ne_empty_iff_nonempty.1 (by simpa using hA'))
-    (compl_ne_univ_iff_nonempty _ |>.2 hA) (by rw [card_edgeBoundary_compl])
-  rw [card_compl] at hAc
-  have hcard := card_union_add_card_inter A B
-  have hpos := hAB.card_pos
-  have hABu : A ∪ B ≠ univ := by
-    intro hU
-    rw [hU, card_univ] at hcard
-    omega
-  have h1 := hmin _ (hA.mono subset_union_left) hABu
-  have h2 := hmin' _ hAB (fun h ↦ hA' (eq_univ_of_forall fun x ↦
-    inter_subset_left (h ▸ mem_univ x))) (by omega)
-  have h3 : A ∩ B = A := eq_of_subset_of_card_le inter_subset_left h2
-  exact eq_of_subset_of_card_le (inter_eq_left.1 h3) hBA.le
-
-end EdgeBoundary
-
 variable (G)
 
 /-- **Mader's theorem** (Godsil–Royle, Lemma 3.3.3). A connected vertex-transitive `k`-regular
@@ -105,29 +66,12 @@ graph on at least two vertices has edge connectivity `k`. -/
 theorem edgeConnectivity_eq_of_isVertexTransitive [Nontrivial V] (hG : G.Connected)
     (hvt : IsVertexTransitive G) {k : ℕ} (hk : G.IsRegularOfDegree k) :
     G.edgeConnectivity = k := by
-  classical
   obtain ⟨u⟩ := (inferInstance : Nonempty V)
   refine le_antisymm (by simpa [hk u] using G.edgeConnectivity_le_degree u) ?_
+  classical
   rw [le_edgeConnectivity_iff_forall_le_card_edgeBoundary]
-  -- Choose an edge atom `A`.
-  obtain ⟨A, hA, hAmin⟩ := exists_lexMin {S : Finset V | S.Nonempty ∧ S ≠ univ}
-    ⟨{u}, by simp⟩ (fun S ↦ #(G.edgeBoundary S)) card
-  simp only [mem_filter, mem_univ, true_and, and_imp] at hA hAmin
-  -- The images of `A` under automorphisms are edge atoms, so they are equal to `A` or disjoint
-  -- from it; hence every vertex of `A` has a neighbour outside `A`, as some vertex of `A` does.
-  have hout : ∀ x ∈ A, ∃ y ∉ A, G.Adj x y := by
-    obtain ⟨⟨x₀, y₀⟩, hxy⟩ := hG.preconnected.edgeBoundary_nonempty hA.1 hA.2
-    rw [mk_mem_edgeBoundary] at hxy
-    intro x hx
-    obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt x₀ x
-    have hφ : A = A.image φ := eq_of_isEdgeAtom (fun S hS hS' ↦ (hAmin S hS hS').1)
-      (fun S hS hS' ↦ (hAmin S hS hS').2) (φ.card_edgeBoundary_image A)
-      (card_image_of_injective _ φ.injective) ⟨φ x₀, mem_inter.2 ⟨hx, mem_image_of_mem φ hxy.1⟩⟩
-    refine ⟨φ y₀, ?_, φ.map_adj_iff.2 hxy.2.2⟩
-    rw [hφ, φ.injective.mem_finset_image]
-    exact hxy.2.1
   intro S hS hS'
-  exact (hk.le_card_edgeBoundary hA.1 hout).trans (hAmin S hS hS').1
+  simpa [hk u] using hvt.degree_le_card_edgeBoundary hG.preconnected hS hS' u
 
 variable {G}
 
