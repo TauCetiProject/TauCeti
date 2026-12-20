@@ -537,8 +537,8 @@ private lemma card_far_dist_eq_two_and_dist_eq_two (hP : G.IsGeneralizedPolygon 
   omega
 
 omit [DecidableRel G.Adj] in
-/-- A point is at distance `4` from neither of two points `x` and `y` exactly when it is one of
-them or collinear with one of them. -/
+/-- A point that is not at distance `4` from both `x` and `y` is one of them or collinear with one
+of them. -/
 private lemma filter_not_far [DecidableEq V] (hP : G.IsGeneralizedPolygon 4) (hx : c x = false)
     (hy : c y = false) :
     ({v | c v = false} : Finset V).filter (fun z ↦ ¬(G.dist x z = 4 ∧ G.dist y z = 4)) =
@@ -755,6 +755,7 @@ theorem adjSpectrum_pointGraph [DecidableEq V] (hP : G.IsGeneralizedPolygon 4)
   have ht1 : (1 : ℝ) ≤ t := by exact_mod_cast ht
   have h12 : (s : ℝ) * (t + 1) ≠ s - 1 := by nlinarith [hs1, ht1]
   have h13 : (s : ℝ) * (t + 1) ≠ -t - 1 := by nlinarith [hs1, ht1]
+  have h23 : (s : ℝ) - 1 ≠ -t - 1 := by linarith [hs1, ht1]
   ext a
   rw [← adjEigenMultiplicity_eq_count_adjSpectrum, Multiset.count_cons, Multiset.count_add,
     Multiset.count_replicate, Multiset.count_replicate]
@@ -763,10 +764,10 @@ theorem adjSpectrum_pointGraph [DecidableEq V] (hP : G.IsGeneralizedPolygon 4)
     simp [hk1, h12.symm, h13.symm]
   by_cases ha2 : a = (s : ℝ) - 1
   · subst ha2
-    simp [ha1, show ¬(t = 0 ∧ s = 0) by omega]
+    simp [ha1, h23.symm]
   by_cases ha3 : a = -(t : ℝ) - 1
   · subst ha3
-    simp [ha1, show ¬(s = 0 ∧ t = 0) by omega]
+    simp [ha1, h23]
   have hnot : ¬0 < (G.pointGraph c false).adjEigenMultiplicity a := by
     rw [adjEigenMultiplicity_pos_iff, h.spectrum_adjMatrix htop hbot, hr, hS]
     push_cast
