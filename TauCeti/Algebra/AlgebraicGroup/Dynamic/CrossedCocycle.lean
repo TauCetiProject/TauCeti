@@ -35,7 +35,7 @@ variable {l : H →ₐc[R] LaurentPolynomial R}
 
 section Action
 
-variable {Γ : Type*} [Monoid Γ] (α : Γ →* MulAut (WithConv (H →ₐ[R] A)))
+variable {Γ : Type*} [MulOne Γ] (α : Γ →* MulAut (WithConv (H →ₐ[R] A)))
 variable (φ : Γ → (H →ₐc[R] H)) (hφ : ∀ γ, l.comp (φ γ) = l)
 variable (hα : ∀ γ x, α γ x = BialgHom.mapDomain (φ γ) x)
 
@@ -45,7 +45,7 @@ include hφ hα
 theorem act_mem_parabolic (γ : Γ) {x : WithConv (H →ₐ[R] A)} (hx : x ∈ parabolic A l) :
     α γ x ∈ parabolic A l := by
   rw [hα]
-  exact BialgHom.mapDomain_mem_parabolic_of_comp_eq _ (hφ γ) hx
+  simpa only [hφ γ] using BialgHom.mapDomain_mem_parabolic (φ γ) l hx
 
 end Action
 
