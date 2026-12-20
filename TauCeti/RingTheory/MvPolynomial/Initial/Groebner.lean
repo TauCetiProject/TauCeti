@@ -163,7 +163,7 @@ theorem IsGroebnerBasis.weightInitialIdeal_map {S : Type*} [CommRing S] {φ : R 
     (hG : ∀ g ∈ G, g ≠ 0 → IsUnit ((m.weightRefinement w).leadingCoeff g)) :
     (I.map (MvPolynomial.map φ)).weightInitialIdeal w =
       (I.weightInitialIdeal w).map (MvPolynomial.map φ) := by
-  rw [(h.map hφ hG).weightInitialIdeal_eq_span, h.weightInitialIdeal_eq_span, Ideal.map_span,
+  rw [(h.map φ hG).weightInitialIdeal_eq_span, h.weightInitialIdeal_eq_span, Ideal.map_span,
     Set.image_image, Set.image_image]
   simp_rw [weightInitialForm_map_of_injective w φ hφ]
 
