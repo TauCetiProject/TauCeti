@@ -39,8 +39,7 @@ parameters here.
   `A` of the zero term along the line of `X` of `ϱ(α x_{V'}⁻¹ l_X lCoord_A x_{U'}) f`.
 * `TauCeti.IsotropicSplitting.lineTermPlus_add`, `TauCeti.IsotropicSplitting.lineTermMinus_add`:
   the line terms move along the line, `λ_±(α + a) f = λ_±(α)(ϱ(v_±(a)) f)` with `v_±(a)` the
-  translation vector of the previous two results, for invariant forms and right-invariant
-  measures.
+  translation vector of the previous two results.
 
 ## Provenance
 
@@ -111,17 +110,9 @@ theorem lineTermPlus_apply (α : InfiniteAdeleRing E × 𝔸ᶠ[E])
               (A.kCoord.map (algebraMap E _) * (U'.frame.2 : Matrix _ _ _)))) f)) := by
   rw [lineTermPlus_def, ContinuousLinearMap.comp_apply, homSlice_apply]
 
-variable {μ θ θ₁} [μ.IsAddRightInvariant]
-  (hθ : IsLatticeInvariant (U'.hom V').rationalVectors θ)
-  {ν₁ : Measure (((r' × n → InfiniteAdeleRing E) × (r' × n → 𝔸ᶠ[E])) ⧸
-    (U.hom V').rationalVectors.range)} [IsFiniteMeasure ν₁] [ν₁.IsAddRightInvariant]
-  (hθ₁ : IsThetaFunctional (U.hom V').rationalVectors ν₁ θ₁)
-
-include hθ hθ₁ in
 /-- **`λ_+` moves along the line**: `λ_+(α + a) f` is `λ_+(α)` of the translate of `f` by the map
-`a x_{V'}⁻¹ k_X kCoord_A x_{U'}`. Here `θ` is invariant under the rational vectors of
-`Hom(U', V')`, `θ₁` is a theta functional of `Hom(U, V')` for a finite right-invariant measure on
-its core quotient, and `μ` is right-invariant. -/
+`a x_{V'}⁻¹ k_X kCoord_A x_{U'}`, for any forms and measures, since the frame `l` of the splitting
+of `Hom(U', V')` induced by `A` is isotropic. -/
 theorem lineTermPlus_add (α a : InfiniteAdeleRing E × 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns t' s')) :
     lineTermPlus A X W μ μ₀ θ θ₁ θ₀ (α + a) f = lineTermPlus A X W μ μ₀ θ θ₁ θ₀ α
@@ -132,7 +123,9 @@ theorem lineTermPlus_add (α a : InfiniteAdeleRing E × 𝔸ᶠ[E])
             (A.kCoord.map (algebraMap E _) * (U'.frame.2 : Matrix _ _ _)))) f) := by
   simp only [lineTermPlus_def, ContinuousLinearMap.comp_apply, homSlice_def, Prod.fst_add,
     Prod.snd_add, add_smul, Matrix.mul_add]
-  rw [← Prod.mk_add_mk, map_add, ((A.homSource V').isMixedLaw_slice W μ hθ hθ₁).apply_add,
+  -- `l` is isotropic, so `ϱ(x⁻¹ l (ξ + η)) = ϱ(x⁻¹ l ξ) ϱ(x⁻¹ l η)` without a phase.
+  rw [← Prod.mk_add_mk, map_add, slice_apply, slice_apply, map_add,
+    HeisenbergDatum.Representation.apply_add_of_apply_eq_one _ (adelicHeisenbergDatum_lVec_lVec ..),
     homSource_lVec A V' (a.1 • X.infiniteSplitting.k, a.2 • X.finiteSplitting.k)]
 
 end Plus
@@ -182,17 +175,9 @@ theorem lineTermMinus_apply (α : InfiniteAdeleRing E × 𝔸ᶠ[E])
   rw [lineTermMinus_def, ContinuousLinearMap.comp_apply, slice_apply, homTarget_lVec]
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
 
-variable {μ θ θ₂} [μ.IsAddRightInvariant]
-  (hθ : IsLatticeInvariant (U'.hom V').rationalVectors θ)
-  {ν₂ : Measure (((r × n' → InfiniteAdeleRing E) × (r × n' → 𝔸ᶠ[E])) ⧸
-    (U'.hom V).rationalVectors.range)} [IsFiniteMeasure ν₂] [ν₂.IsAddRightInvariant]
-  (hθ₂ : IsThetaFunctional (U'.hom V).rationalVectors ν₂ θ₂)
-
-include hθ hθ₂ in
 /-- **`λ_-` moves along the line**: `λ_-(α + a) f` is `λ_-(α)` of the translate of `f` by the map
-`a x_{V'}⁻¹ l_X lCoord_A x_{U'}`. Here `θ` is invariant under the rational vectors of
-`Hom(U', V')`, `θ₂` is a theta functional of `Hom(U', V)` for a finite right-invariant measure on
-its core quotient, and `μ` is right-invariant. -/
+`a x_{V'}⁻¹ l_X lCoord_A x_{U'}`, for any forms and measures, since the frame `l` of the splitting
+of `Hom(U', V')` induced by `X` is isotropic. -/
 theorem lineTermMinus_add (α a : InfiniteAdeleRing E × 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns t' s')) :
     lineTermMinus A X W μ μ₀ θ θ₂ θ₀ (α + a) f = lineTermMinus A X W μ μ₀ θ θ₂ θ₀ α
@@ -203,8 +188,10 @@ theorem lineTermMinus_add (α a : InfiniteAdeleRing E × 𝔸ᶠ[E])
             (A.lCoord.map (algebraMap E _) * (U'.frame.2 : Matrix _ _ _)))) f) := by
   simp only [lineTermMinus_def, ContinuousLinearMap.comp_apply, Prod.fst_add, Prod.snd_add,
     add_smul]
-  rw [← Prod.mk_add_mk, map_add, ((X.homTarget U').isMixedLaw_slice W μ hθ hθ₂).apply_add,
-    homTarget_lVec]
+  -- `l` is isotropic, so `ϱ(x⁻¹ l (ξ + η)) = ϱ(x⁻¹ l ξ) ϱ(x⁻¹ l η)` without a phase.
+  rw [← Prod.mk_add_mk, map_add, slice_apply, slice_apply, map_add,
+    HeisenbergDatum.Representation.apply_add_of_apply_eq_one _ (adelicHeisenbergDatum_lVec_lVec ..),
+    homTarget_lVec, homTarget_lVec]
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
 
 end Minus
