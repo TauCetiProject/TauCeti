@@ -16,7 +16,8 @@ Write the coaction of `m` as `∑ m₀ ⊗ m₁`. For a linear map `h : C → En
 sends `m ⊗ x` to `∑ m₀ ⊗ h(m₁) x`. For an algebra map `φ : C → E`, the shear sends
 `m ⊗ (v ⊗ e)` to `∑ (m₀ ⊗ v) ⊗ φ(m₁) e`.
 
-When `C` is a Hopf algebra, the antipode supplies the inverse. For `φ = id_C` the shear
+When `C` is a Hopf algebra with antipode `S` and `h` is an algebra morphism, twisting by
+`h ∘ S` inverts the twist by `h`. In particular, for `φ = id_C` the shear
 identifies `M ⊗ (V ⊗ C)` with `(M ⊗ V) ⊗ C`. This bijection is used to prove the tensor
 identity `M ⊗ Ind_f V ≅ Ind_f (M ⊗ V)` for induced comodules.
 -/
