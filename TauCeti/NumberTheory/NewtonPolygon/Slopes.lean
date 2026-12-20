@@ -255,6 +255,24 @@ theorem right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le (hv : ∀ x, 
 
 variable (f v)
 
+/-- The number of finite edges cannot exceed the degree, even for a valuation with kernel. -/
+theorem card_newtonSlopes_le_natDegree : (f.newtonSlopes v).card ≤ f.natDegree := by
+  rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
+    ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v)]
+  calc
+    _ ≤ (Set.Iio f.natDegree).ncard := Set.ncard_le_ncard fun n hn ↦
+      not_le.mp fun h ↦ (mem_finiteEdges.mp hn).2
+        (f.newtonPolygon_eq_top_of_natDegree_lt v (Nat.lt_succ_of_le h))
+    _ = _ := Set.ncard_Iio_nat _
+
+/-- Finite valuations of the endpoint coefficients suffice to compute the slope count. -/
+theorem card_newtonSlopes_of_ne_top (htr : v f.trailingCoeff ≠ ⊤)
+    (hld : v f.leadingCoeff ≠ ⊤) :
+    (f.newtonSlopes v).card = f.natDegree - f.natTrailingDegree := by
+  rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
+    ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v),
+    finiteEdges_newtonPolygon_of_ne_top f v htr hld, Set.ncard_Ico_nat]
+
 /-- If only zero has infinite valuation, a polynomial of degree `d` and order of vanishing `a`
 at zero has exactly `d - a` finite slopes, counted with multiplicity. -/
 theorem card_newtonSlopes (hv : ∀ x, v x = ⊤ → x = 0) :
@@ -263,15 +281,13 @@ theorem card_newtonSlopes (hv : ∀ x, v x = ⊤ → x = 0) :
     ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v),
     ncard_finiteEdges_newtonPolygon f v hv]
 
-/-- If only zero has infinite valuation, the sum of the finite slopes of a polynomial is the
-valuation of its leading coefficient minus that of its trailing coefficient. -/
-theorem sum_newtonSlopes (hv : ∀ x, v x = ⊤ → x = 0) :
+/-- The slope sum telescopes if both endpoint coefficients have finite valuation. -/
+theorem sum_newtonSlopes_of_ne_top (htr : v f.trailingCoeff ≠ ⊤)
+    (hld : v f.leadingCoeff ≠ ⊤) :
     (f.newtonSlopes v).sum = (v f.leadingCoeff).untop₀ - (v f.trailingCoeff).untop₀ := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp [Multiset.card_eq_zero.mp (by simpa using card_newtonSlopes (0 : R[X]) v hv)]
   have hdom (n : ℕ) : f.newtonPolygon v n ≠ ⊤ ↔ f.natTrailingDegree ≤ n ∧
       n ≤ f.natTrailingDegree + (f.natDegree - f.natTrailingDegree) := by
-    rw [newtonPolygon_ne_top_iff v hv hf]
+    rw [newtonPolygon_ne_top_iff_of_ne_top v htr hld]
     have := natTrailingDegree_le_natDegree f
     omega
   have hd := FiniteSlopeData.heights_ofIsConvexSeq (f.isConvexSeq_newtonPolygon v) hdom
@@ -279,6 +295,15 @@ theorem sum_newtonSlopes (hv : ∀ x, v x = ⊤ → x = 0) :
     FiniteSlopeData.ofIsConvexSeq_start, FiniteSlopeData.ofIsConvexSeq_length,
     Nat.add_sub_cancel' (natTrailingDegree_le_natDegree f), newtonPolygon_natDegree,
     newtonPolygon_natTrailingDegree]
+
+/-- If only zero has infinite valuation, the sum of the finite slopes of a polynomial is the
+valuation of its leading coefficient minus that of its trailing coefficient. -/
+theorem sum_newtonSlopes (hv : ∀ x, v x = ⊤ → x = 0) :
+    (f.newtonSlopes v).sum = (v f.leadingCoeff).untop₀ - (v f.trailingCoeff).untop₀ := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp [Multiset.card_eq_zero.mp (by simpa using card_newtonSlopes (0 : R[X]) v hv)]
+  exact sum_newtonSlopes_of_ne_top f v
+    (mt (hv _) (trailingCoeff_ne_zero.mpr hf)) (mt (hv _) (leadingCoeff_ne_zero.mpr hf))
 
 variable {f v} in
 /-- If only zero has infinite valuation, a polynomial of degree `d` with nonzero constant
