@@ -14,14 +14,19 @@ public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 Pulling back local coefficient systems along a continuous map `f : X → Y` precomposes with the
 induced functor of fundamental groupoids. Precomposition is computed objectwise, so it is additive
-(`TauCeti.LocalCoefficientSystem.pullback_additive`) and preserves short exact sequences
-(`CategoryTheory.ShortComplex.ShortExact.map_pullback`). This lets one compare the coefficient
-long exact sequence of a short exact sequence of local systems on `Y` with that of its pullback
-to `X`.
+(`TauCeti.LocalCoefficientSystem.pullback_additive`), preserves finite limits and colimits
+(`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteLimits`,
+`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`), and hence preserves
+short exact sequences (`CategoryTheory.ShortComplex.ShortExact.map_pullback`). This lets one
+compare the coefficient long exact sequence of a short exact sequence of local systems on `Y` with
+that of its pullback to `X`.
 
 ## Main results
 
 * `TauCeti.LocalCoefficientSystem.pullback_additive`: pullback of local systems is additive.
+* `TauCeti.LocalCoefficientSystem.pullback_preservesFiniteLimits`,
+  `TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`: pullback of local systems is
+  exact.
 * `CategoryTheory.ShortComplex.ShortExact.map_pullback`: pullback preserves short exact sequences
   of local systems.
 -/
@@ -43,14 +48,27 @@ instance pullback_additive (f : C(Y, X)) :
   inferInstanceAs
     ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f)).Additive
 
-/-- Pulling back along a continuous map preserves short exact sequences of local systems: it
-precomposes with the induced functor of fundamental groupoids, which is exact. -/
+/-- Pulling back local systems along a continuous map preserves finite limits: it precomposes
+with the induced functor of fundamental groupoids, and limits of functors are computed
+objectwise. -/
+instance pullback_preservesFiniteLimits (f : C(Y, X)) :
+    Limits.PreservesFiniteLimits (pullback.{u, w} (R := R) f) :=
+  inferInstanceAs <| Limits.PreservesFiniteLimits
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f))
+
+/-- Pulling back local systems along a continuous map preserves finite colimits: it precomposes
+with the induced functor of fundamental groupoids, and colimits of functors are computed
+objectwise. -/
+instance pullback_preservesFiniteColimits (f : C(Y, X)) :
+    Limits.PreservesFiniteColimits (pullback.{u, w} (R := R) f) :=
+  inferInstanceAs <| Limits.PreservesFiniteColimits
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f))
+
+/-- Pulling back along a continuous map preserves short exact sequences of local systems, since
+it is exact. -/
 lemma _root_.CategoryTheory.ShortComplex.ShortExact.map_pullback (f : C(Y, X))
     {S : ShortComplex (LocalCoefficientSystem.{u, v₁, w} R X)} (hS : S.ShortExact) :
     (S.map (pullback f)).ShortExact :=
-  -- `pullback f` is this whiskering functor by definition; the exactness instances are found for
-  -- the whiskering, so it is named explicitly rather than inferred from the goal.
-  have h := hS.map_of_exact ((Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f))
-  h
+  hS.map_of_exact (pullback f)
 
 end TauCeti.LocalCoefficientSystem

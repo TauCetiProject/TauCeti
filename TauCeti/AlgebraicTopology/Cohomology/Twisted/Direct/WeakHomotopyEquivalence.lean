@@ -166,6 +166,16 @@ private lemma shortExact_homSystemEvalShortComplex (L : LocalCoefficientSystem.{
 
 variable {f}
 
+/-- Pullback along a weak homotopy equivalence is an isomorphism on the cohomology of the middle
+term `Hom_R(Hom_R(L, M), M)` of the evaluation short complex, by
+`isIso_cohomologyPullback_homSystem`. -/
+private lemma isIso_homologyMap_τ₂_homSystemEvalShortComplex
+    (hf : f.hom.IsWeakHomotopyEquivalence) (L : LocalCoefficientSystem.{u, v, v} R Y) (i : ℕ) :
+    IsIso (HomologicalComplex.homologyMap
+      (cochainComplexPullbackShortComplexHom f (homSystemEvalShortComplex L)).τ₂ i) := by
+  rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₂]
+  exact isIso_cohomologyPullback_homSystem f _ _ hf i
+
 /-- **One step of dimension shifting.** If pullback along a weak homotopy equivalence is an
 isomorphism on cohomology in the degree before `n` for all local systems, then it is injective in
 degree `n` for all local systems. -/
@@ -175,23 +185,15 @@ private lemma mono_cohomologyPullback_of_forall (hf : f.hom.IsWeakHomotopyEquiva
     (L : LocalCoefficientSystem.{u, v, v} R Y) :
     Mono (cohomologyPullback f L n) := by
   have hS := shortExact_homSystemEvalShortComplex L
-  have hI (i : ℕ) : IsIso (cohomologyPullback f (homSystemEvalShortComplex L).X₂ i) :=
-    isIso_cohomologyPullback_homSystem f _ _ hf i
   have := HomologicalComplex.HomologySequence.mono_homologyMap_τ₁
     (cochainComplexPullbackShortComplexHom f _) hS.map_cochainComplexFunctor
     (hS.map_pullback f.hom).map_cochainComplexFunctor n
-    (fun i _ ↦ by
-      rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₂]
-      have := hI i
-      infer_instance)
+    (fun i _ ↦ have := isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L i; inferInstance)
     (fun i hi ↦ by
       rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₃]
       have := h i hi (homSystemEvalShortComplex L).X₃
       infer_instance)
-    (by
-      rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₂]
-      have := hI n
-      infer_instance)
+    (have := isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L n; inferInstance)
   rwa [homologyMap_cochainComplexPullbackShortComplexHom_τ₁] at this
 
 /-- If pullback along a weak homotopy equivalence is an isomorphism on cohomology in the degree
@@ -203,17 +205,12 @@ private lemma isIso_cohomologyPullback_of_forall (hf : f.hom.IsWeakHomotopyEquiv
     (L : LocalCoefficientSystem.{u, v, v} R Y) :
     IsIso (cohomologyPullback f L n) := by
   have hS := shortExact_homSystemEvalShortComplex L
-  have hI (i : ℕ) : IsIso (cohomologyPullback f (homSystemEvalShortComplex L).X₂ i) :=
-    isIso_cohomologyPullback_homSystem f _ _ hf i
   have := HomologicalComplex.HomologySequence.isIso_homologyMap_τ₁
     (cochainComplexPullbackShortComplexHom f _) hS.map_cochainComplexFunctor
     (hS.map_pullback f.hom).map_cochainComplexFunctor n
-    (fun i _ ↦ by
-      rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₂]
-      have := hI i
-      infer_instance)
+    (fun i _ ↦ have := isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L i; inferInstance)
     (fun i hi ↦ by rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₃]; exact h i hi _)
-    (by rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₂]; exact hI n)
+    (isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L n)
     (by
       rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₃]
       exact mono_cohomologyPullback_of_forall hf n h _)
