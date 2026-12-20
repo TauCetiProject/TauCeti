@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
-/- AI assistance: aided by Muse Spark and Codex -/
+/- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
@@ -20,17 +20,17 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
   (M : Type u₃) [Category.{v₃} M] [MonoidalLeftAction (C × D) M]
 
-/-- The two separated product actors exchange through `(c,d)`, using only unitors. -/
-@[expose] def productActorExchange (c : C) (d : D) :
-    ((𝟙_ C, d) : C × D) ⊗ (c, 𝟙_ D) ≅ (c, 𝟙_ D) ⊗ (𝟙_ C, d) :=
-  (Iso.prod (λ_ c) (ρ_ d)) ≪≫ (Iso.prod (ρ_ c) (λ_ d)).symm
-
 /-- Product actor exchange is natural in both actors, with the native tensor order. -/
 @[expose] def productActorExchangeNatIso :
     (tensorUnitLeft C).prod (tensorUnitRight D) ≅
       (tensorUnitRight C).prod (tensorUnitLeft D) :=
   (NatIso.prod (leftUnitorNatIso C) (rightUnitorNatIso D)) ≪≫
     (NatIso.prod (rightUnitorNatIso C) (leftUnitorNatIso D)).symm
+
+/-- The two separated product actors exchange through the natural unitor comparison. -/
+@[expose] def productActorExchange (c : C) (d : D) :
+    ((𝟙_ C, d) : C × D) ⊗ (c, 𝟙_ D) ≅ (c, 𝟙_ D) ⊗ (𝟙_ C, d) :=
+  productActorExchangeNatIso.app (c, d)
 
 /-- The separated product action endofunctors commute. The first action acts
 inside the second; no braiding on either monoidal category is required. -/
@@ -48,7 +48,8 @@ theorem productActorExchange_naturality
         (productActorExchange c' d').hom =
       (productActorExchange c d).hom ≫
         ((Prod.mkHom f (𝟙 (𝟙_ D))) ⊗ₘ (Prod.mkHom (𝟙 (𝟙_ C)) g)) := by
-  simp [productActorExchange, tensorHom_def]
+  simpa [productActorExchange, tensorHom_def] using
+    (productActorExchangeNatIso (C := C) (D := D)).hom.naturality (Prod.mkHom f g)
 
 /-- The full commuting map retains its two native action associators and product exchange. -/
 theorem productActionCommute_hom_app (c : C) (d : D) (m : M) :
