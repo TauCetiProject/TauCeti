@@ -54,19 +54,31 @@ private theorem stalkToGenericFiber_compatible (E : FiniteLocallyFreeSheaf X) (x
   have : Nonempty V := ⟨⟨x, i.le hx⟩⟩
   exact sectionsToGenericFiber_restrict E i s
 
-/-- The canonical map `E_x → E_η`, semilinear over `X.stalkSubringEquiv x`. -/
-def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
-    E.obj.presheaf.stalk x →ₛₗ[(X.stalkSubringEquiv x : X.presheaf.stalk x →+* X.stalkSubring x)]
-      ((genericFiber X).obj E).obj :=
+private def stalkToGenericFiberLinear (E : FiniteLocallyFreeSheaf X) (x : X) :
+    let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
+    E.obj.presheaf.stalk x →ₗ[X.presheaf.stalk x] ((genericFiber X).obj E).obj :=
   let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
-  (E.obj.val.stalkLiftCommRing (S := X.presheaf) x (fun U hx ↦
+  E.obj.val.stalkLiftCommRing (S := X.presheaf) x (fun U hx ↦
     have : Nonempty U := ⟨⟨x, hx⟩⟩
     (sectionsToGenericFiber E U).toAddMonoidHom)
       (stalkToGenericFiber_compatible E x) (fun U hx r s ↦ by
         have : Nonempty U := ⟨⟨x, hx⟩⟩
         refine ((sectionsToGenericFiber E U).map_smulₛₗ r s).trans ?_
         exact congrArg (· • _) (X.coe_stalkSubringEquiv_germ hx r).symm)
-    ).toSemilinearMapOfCompHom (fun _ _ ↦ rfl)
+
+/-- The canonical map `E_x → E_η`, semilinear over `X.stalkSubringEquiv x`. -/
+def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
+    E.obj.presheaf.stalk x →ₛₗ[(X.stalkSubringEquiv x : X.presheaf.stalk x →+* X.stalkSubring x)]
+      ((genericFiber X).obj E).obj :=
+  let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
+  (stalkToGenericFiberLinear E x).toSemilinearMapOfCompHom (fun _ _ ↦ rfl)
+
+private theorem stalkToGenericFiber_apply (E : FiniteLocallyFreeSheaf X) (x : X)
+    (m : E.obj.presheaf.stalk x) :
+    stalkToGenericFiber E x m = stalkToGenericFiberLinear E x m := by
+  let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
+  unfold stalkToGenericFiber
+  exact congrFun (LinearMap.coe_toSemilinearMapOfCompHom (stalkToGenericFiberLinear E x) _) m
 
 /-- On germs over `U ∋ x`, `stalkToGenericFiber` agrees with `sectionsToGenericFiber`. -/
 @[simp]
@@ -74,13 +86,10 @@ theorem stalkToGenericFiber_germ (E : FiniteLocallyFreeSheaf X) (x : X)
     (U : X.Opens) [Nonempty U] (hx : x ∈ U) (s : Γ(E.obj, U)) :
     stalkToGenericFiber E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s := by
   let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
-  unfold stalkToGenericFiber
-  dsimp only
-  -- The stalk uses E.obj.stalkModule and the target uses Module.compHom.
-  erw [@LinearMap.coe_toSemilinearMapOfCompHom _ _ _ _ _ _ _ (E.obj.stalkModule x),
-    PresheafOfModules.stalkLiftCommRing_germ (hf := stalkToGenericFiber_compatible E x)]
-  -- Applying the underlying additive hom agrees definitionally with the semilinear map.
-  rfl
+  rw [stalkToGenericFiber_apply, stalkToGenericFiberLinear]
+  exact (E.obj.val.stalkLiftCommRing_germ (S := X.presheaf) x _
+    (stalkToGenericFiber_compatible E x) _ U hx s).trans
+      (congrFun (LinearMap.toAddMonoidHom_coe (sectionsToGenericFiber E U)) s)
 
 /-- `stalkToGenericFiber` is natural in morphisms of finite locally free sheaves. -/
 @[simp]
