@@ -8,7 +8,9 @@ module
 public import TauCeti.GroupTheory.GroupAction.Orbit.Units
 public import TauCeti.FieldTheory.RatFunc.RescaleEval
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Regularity and singular support of rational matrices
@@ -44,11 +46,11 @@ theorem IsRegularMatrixAt.zero {m n : Type*} (t : K) :
   fun _ _ ↦ zero_mem _
 
 /-- The identity matrix is regular at every point `t`. -/
+@[simp↓]
 theorem IsRegularMatrixAt.one {n : Type*} [DecidableEq n] (t : K) :
-    IsRegularMatrixAt t (1 : Matrix n n (RatFunc K)) := fun i j ↦ by
-  by_cases h : i = j
-  · simp [Matrix.one_apply, h, one_mem]
-  · simp [h, zero_mem]
+    IsRegularMatrixAt t (1 : Matrix n n (RatFunc K)) := by
+  rw [← Matrix.diagonal_one]
+  exact (Matrix.diagonal_mem_matrix_iff (zero_mem (regularSubring t))).mpr fun _ ↦ one_mem _
 
 /-- Sums of matrices regular at `t` are regular at `t`. -/
 theorem IsRegularMatrixAt.add {m n : Type*} {t : K} {M N : Matrix m n (RatFunc K)}
@@ -71,9 +73,8 @@ theorem IsRegularMatrixAt.sub {m n : Type*} {t : K} {M N : Matrix m n (RatFunc K
 theorem IsRegularMatrixAt.mul {m k n : Type*} [Fintype k] {t : K}
     {M : Matrix m k (RatFunc K)} {N : Matrix k n (RatFunc K)}
     (hM : IsRegularMatrixAt t M) (hN : IsRegularMatrixAt t N) :
-    IsRegularMatrixAt t (M * N) := fun i j ↦ by
-  rw [Matrix.mul_apply]
-  exact sum_mem fun l _ ↦ mul_mem (hM i l) (hN l j)
+    IsRegularMatrixAt t (M * N) :=
+  Matrix.mul_apply_mem hM hN
 
 /-- A rescaled matrix `M.map (rescale q)` is regular at `t` iff `M` is regular at `q * t`. -/
 @[simp↓]
@@ -124,16 +125,16 @@ theorem map_eval_mul_of_isRegularMatrixAt {m k n : Type*} [Fintype k] {t : K}
     (M * N).map (_root_.RatFunc.eval (RingHom.id K) t) =
       M.map (_root_.RatFunc.eval (RingHom.id K) t) *
         N.map (_root_.RatFunc.eval (RingHom.id K) t) := by
-  ext i j
-  have h := map_sum (regularEval t) (fun l : k ↦ (⟨M i l, hM i l⟩ : regularSubring t) *
-    ⟨N l j, hN l j⟩) Finset.univ
-  have hcoe : (↑(∑ l : k, (⟨M i l, hM i l⟩ : regularSubring t) * ⟨N l j, hN l j⟩) : RatFunc K) =
-      ∑ l : k, M i l * N l j := by
-    simpa only [Subring.coe_subtype, map_mul] using
-      map_sum (regularSubring t).subtype
-        (fun l : k ↦ (⟨M i l, hM i l⟩ : regularSubring t) * ⟨N l j, hN l j⟩) Finset.univ
-  rw [regularEval_apply, hcoe] at h
-  simpa only [Matrix.map_apply, Matrix.mul_apply, map_mul, regularEval_apply] using h
+  obtain ⟨M₀, hM₀⟩ := Matrix.exists_map_subtype_val_eq hM
+  obtain ⟨N₀, hN₀⟩ := Matrix.exists_map_subtype_val_eq hN
+  have hM₀' : M₀.map (regularSubring t).subtype = M := hM₀
+  have hN₀' : N₀.map (regularSubring t).subtype = N := hN₀
+  have heval : (_root_.RatFunc.eval (RingHom.id K) t) ∘
+      (regularSubring t).subtype = ⇑(regularEval t) :=
+    funext fun f ↦ (regularEval_apply t f).symm
+  rw [← hM₀', ← hN₀', ← Matrix.map_mul (f := (regularSubring t).subtype)]
+  simp only [Matrix.map_map, heval]
+  exact Matrix.map_mul (f := regularEval t)
 
 /-- A finite matrix over `RatFunc K` fails to be regular at only finitely many points. -/
 theorem finite_setOf_not_isRegularMatrixAt {m n : Type*} [Finite m] [Finite n]
@@ -187,13 +188,9 @@ theorem notMem_singularSupport_iff_isUnit_map_eval {n : Type*} [Fintype n] [Deci
     let A₀ : Matrix n n (regularSubring t) := fun i j ↦ ⟨A.val i j, hA i j⟩
     have hmap : A₀.map (regularEval t) = A.val.map (_root_.RatFunc.eval (RingHom.id K) t) := by
       ext i j; rw [Matrix.map_apply, Matrix.map_apply, regularEval_apply]
-    have hdet : IsUnit A₀.det := by
-      rw [isUnit_iff_regularEval_ne_zero]
-      have hd : regularEval t A₀.det = (A₀.map (regularEval t)).det := by
-        rw [RingHom.map_det, RingHom.mapMatrix_apply]
-      rw [hd, hmap]
-      exact ((Matrix.isUnit_iff_isUnit_det _).mp hu).ne_zero
-    obtain ⟨U, hU⟩ := (Matrix.isUnit_iff_isUnit_det A₀).mpr hdet
+    let := IsLocalHom.of_surjective (regularEval t) (regularEval_surjective t)
+    rw [← hmap] at hu
+    obtain ⟨U, hU⟩ := (Matrix.isUnit_map_iff (regularEval t) A₀).mp hu
     have hmapA : GeneralLinearGroup.map (regularSubring t).subtype U = A :=
       Units.ext (Matrix.ext fun i j ↦ by
         simp only [GeneralLinearGroup.map_apply, hU, A₀]; rfl)

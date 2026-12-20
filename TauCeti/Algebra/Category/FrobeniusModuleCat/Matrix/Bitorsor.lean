@@ -184,7 +184,8 @@ def _root_.Matrix.GeneralLinearGroup.horizontalIsosEquivIso {σ : R →+* R} {n 
       inv_hom_id := hom_ext (by
         rw [comp_val, id_val, homMk_val, homMk_val]; exact Units.mul_inv G.val) }
   invFun e := ⟨⟨e.hom.val, e.inv.val,
-      congrArg Subtype.val e.inv_hom_id, congrArg Subtype.val e.hom_inv_id⟩,
+      by simpa only [comp_val, id_val] using congrArg Subtype.val e.inv_hom_id,
+      by simpa only [comp_val, id_val] using congrArg Subtype.val e.hom_inv_id⟩,
     mem_horizontalIsos.mpr e.hom.property⟩
   left_inv G := Subtype.ext (Units.ext (by simp [homMk_val]))
   right_inv e := Iso.ext (hom_ext (by simp [homMk_val]))
@@ -215,10 +216,12 @@ def horizontalAutEquivAut {σ : R →+* R} (A : MatrixDifferenceSystem σ) :
   toEquiv := (horizontalIsosEquivIso (σ := σ) A.matrix A.matrix).trans Aut.isoEquiv.symm
   map_mul' U V := Aut.ext (Iso.ext (hom_ext (by
     simp only [Aut.mul_asIso, Iso.trans_hom, comp_val]
-    change (horizontalIsosEquivIso (σ := σ) A.matrix A.matrix (U * V)).hom.val =
-      (horizontalIsosEquivIso (σ := σ) A.matrix A.matrix U).hom.val *
-        (horizontalIsosEquivIso (σ := σ) A.matrix A.matrix V).hom.val
-    simp [horizontalIsosEquivIso])))
+    let e := (horizontalIsosEquivIso (σ := σ) A.matrix A.matrix).trans Aut.isoEquiv.symm
+    -- Supply the set subtype explicitly so that rewriting does not unfold the subgroup.
+    change (e ⟨(U * V).val, (U * V).property⟩).asIso.hom.val =
+      (e ⟨U.val, U.property⟩).asIso.hom.val * (e ⟨V.val, V.property⟩).asIso.hom.val
+    simp only [e, Equiv.trans_apply, Aut.isoEquiv_symm_apply_asIso,
+      horizontalIsosEquivIso_hom_val, Subgroup.coe_mul, Units.val_mul])))
 
 /-- The forward morphism matrix of `horizontalAutEquivAut A U` is `U`. -/
 @[simp]

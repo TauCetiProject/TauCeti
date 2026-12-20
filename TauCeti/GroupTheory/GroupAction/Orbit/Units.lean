@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
-public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Data.Set.Countable
 public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Avoiding small sets by orbits of units
+
+An infinite-order unit has an injective forward orbit through every unit. An infinite quotient
+by its cyclic subgroup guarantees a full orbit disjoint from any finite set. In an uncountable
+group with zero, a full orbit can avoid any countable set. These avoidance results give framing
+points for rational difference systems whose orbits miss prescribed singularities.
 -/
 
 public section
@@ -24,12 +29,12 @@ theorem injective_pow_mul_of_not_isOfFinOrder {M : Type*} [Monoid M] {q z₀ : M
     Function.Injective fun k : ℕ ↦ (q : M) ^ k * (z₀ : M) := fun _ _ hjk ↦
   (injective_pow_iff_not_isOfFinOrder.mpr hq) (mul_right_cancel (b := z₀) (Units.ext hjk))
 
-variable {K : Type*} [Field K]
+variable {K : Type*}
 
 /-- When `Kˣ ⧸ Subgroup.zpowers q` is infinite, every finite set `S ⊆ K` is disjoint from some
 full `q^ℤ`-orbit in `Kˣ`. -/
-theorem exists_zpow_mul_notMem_of_finite (q : Kˣ) [Infinite (Kˣ ⧸ Subgroup.zpowers q)]
-    {S : Set K} (hS : S.Finite) :
+theorem exists_zpow_mul_notMem_of_finite [CommMonoid K] (q : Kˣ)
+    [Infinite (Kˣ ⧸ Subgroup.zpowers q)] {S : Set K} (hS : S.Finite) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ S := by
   let T : Set (Kˣ ⧸ Subgroup.zpowers q) :=
     QuotientGroup.mk '' ((Units.val : Kˣ → K) ⁻¹' S)
@@ -40,9 +45,9 @@ theorem exists_zpow_mul_notMem_of_finite (q : Kˣ) [Infinite (Kˣ ⧸ Subgroup.z
   rw [mul_comm (q ^ k) z₀]
   exact QuotientGroup.mk_mul_of_mem z₀ (Subgroup.zpow_mem_zpowers q k)
 
-/-- Over an uncountable field `K`, every countable set `S ⊆ K` is disjoint from some full
+/-- In an uncountable group with zero `K`, every countable set `S ⊆ K` is disjoint from some full
 `q^ℤ`-orbit in `Kˣ`. -/
-theorem exists_zpow_mul_notMem_of_countable (q : Kˣ) [Uncountable K]
+theorem exists_zpow_mul_notMem_of_countable [GroupWithZero K] (q : Kˣ) [Uncountable K]
     {S : Set K} (hS : S.Countable) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ S := by
   let bad : Set K := {0} ∪ ⋃ k : ℤ, (fun x : K ↦ ((q ^ (-k) : Kˣ) : K) * x) '' S
@@ -58,6 +63,8 @@ theorem exists_zpow_mul_notMem_of_countable (q : Kˣ) [Uncountable K]
   have hz₀ : z ≠ 0 := fun h ↦ hz (Or.inl h)
   refine ⟨Units.mk0 z hz₀, fun k hk ↦ hz (Or.inr (Set.mem_iUnion.mpr ⟨k, ?_⟩))⟩
   refine ⟨((q ^ k * Units.mk0 z hz₀ : Kˣ) : K), hk, ?_⟩
-  simp [zpow_ne_zero _ q.ne_zero]
+  change (↑(q ^ (-k) * (q ^ k * Units.mk0 z hz₀)) : K) = z
+  rw [← mul_assoc, ← zpow_add]
+  simp
 
 end Units
