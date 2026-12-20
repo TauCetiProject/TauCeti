@@ -404,6 +404,20 @@ theorem val_swapMarkings : G.swapMarkings.val = G.val.swapMarkings :=
 theorem swapMarkings_swapMarkings : G.swapMarkings.swapMarkings = G :=
   Subtype.ext G.val.swapMarkings_swapMarkings
 
+/-- The reflection of a grid diagram with an odd number of components. -/
+abbrev mirror : OddComponentGridDiagram n :=
+  ⟨G.val.mirror, by rw [GridDiagram.componentCount_mirror]; exact G.property⟩
+
+/-- The underlying diagram of the reflection is the reflected underlying diagram. -/
+@[simp]
+theorem val_mirror : G.mirror.val = G.val.mirror :=
+  (rfl)
+
+/-- The reflection is an involution on diagrams with an odd number of components. -/
+@[simp]
+theorem mirror_mirror : G.mirror.mirror = G :=
+  Subtype.ext G.val.mirror_mirror
+
 /-- The integer Alexander grading of a grid state. -/
 def alexanderℤ (x : GridState n) : ℤ :=
   G.val.alexanderTwoℤ x / 2
