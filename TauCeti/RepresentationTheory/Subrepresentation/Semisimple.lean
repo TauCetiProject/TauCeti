@@ -198,8 +198,9 @@ variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 
 /-- A semisimple representation that preserves the weight filtration of a basis is graded for a
 second basis inducing the same weight filtration. -/
-theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation [Finite ι]
-    (b : Module.Basis ι k V) (w : ι → ℤ) (ρ : Representation k G V)
+theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation
+    {α : Type*} [LinearOrder α] [Finite ι]
+    (b : Module.Basis ι k V) (w : ι → α) (ρ : Representation k G V)
     [ρ.IsSemisimpleRepresentation]
     (h : ∀ g i j, w i < w j → b.repr (ρ g (b j)) i = 0) :
     ∃ b' : Module.Basis ι k V, (∀ i j, w i < w j → b.repr (b' j) i = 0) ∧
@@ -207,22 +208,24 @@ theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation [F
   classical
   have := Fintype.ofFinite ι
   -- `F m` is the span of the basis vectors of weight above `m`.
-  let F (m : ℤ) : Subrepresentation ρ := ⟨span k (b '' {i | m < w i}), fun g _ hv ↦
+  let F (m : α) : Subrepresentation ρ := ⟨span k (b '' {i | m < w i}), fun g _ hv ↦
     (b.map_span_image_le_iff (ρ g)).2
       (fun j hj i hi ↦ h g i j ((not_lt.1 hi).trans_lt hj)) (mem_map_of_mem hv)⟩
-  choose P hP hPρ using fun m ↦ (F m).exists_equivariant_projection
-  -- `q m` is an equivariant projection that kills `F m`.
-  let q (m : ℤ) : V →ₗ[k] V := LinearMap.id - (F m).toSubmodule.subtype ∘ₗ P m
-  have hqv (m : ℤ) (v : V) : q m v = v - P m v := rfl
-  have hq (m : ℤ) (g : G) (v : V) : q m (ρ g v) = ρ g (q m v) := by
-    rw [hqv, hqv, hPρ, map_sub]
-  have hq0 (m : ℤ) (v : V) (hv : v ∈ span k (b '' {i | m < w i})) : q m v = 0 := by
-    rw [hqv, hP m ⟨v, hv⟩, sub_self]
-  have hqs (m : ℤ) (v : V) : v - q m v ∈ span k (b '' {i | m < w i}) := by
-    rw [hqv, sub_sub_cancel]
-    exact (P m v).property
+  choose C hC using fun m ↦ exists_isCompl (F m)
+  -- Project onto the complement of the higher-weight space along that space.
+  let q (m : α) : V →ₗ[k] V := (C m).toSubmodule.projection (F m).toSubmodule
+    (isCompl_toSubmodule.2 (hC m).symm)
+  have hq (m : α) (g : G) (v : V) : q m (ρ g v) = ρ g (q m v) := by
+    have he := (Subrepresentation.isIntertwiningMap_projectionOnto (hC m).symm).isIntertwining g v
+    simpa [q, ← Submodule.coe_projectionOnto_apply, toRepresentation_apply] using
+      congrArg (fun x : (C m).toSubmodule ↦ (x : V)) he
+  have hq0 (m : α) (v : V) (hv : v ∈ span k (b '' {i | m < w i})) : q m v = 0 :=
+    (Submodule.projection_apply_eq_zero_iff (isCompl_toSubmodule.2 (hC m).symm)).2 hv
+  have hqs (m : α) (v : V) : v - q m v ∈ span k (b '' {i | m < w i}) :=
+    Submodule.sub_projection_mem (isCompl_toSubmodule.2 (hC m).symm) v
   have hdet : b.det (fun j ↦ q (w j) (b j)) = 1 := by
-    rw [b.det_eq_prod_of_sub_smul_mem_span_image_apply_lt (fun i ↦ -w i) (c := 1) fun j ↦ ?_]
+    rw [b.det_eq_prod_of_sub_smul_mem_span_image_apply_lt
+      (OrderDual.toDual ∘ w) (c := 1) fun j ↦ ?_]
     · simp
     · simpa using neg_mem (hqs (w j) (b j))
   obtain ⟨hli, hsp⟩ := b.is_basis_iff_det.2 (hdet ▸ isUnit_one)

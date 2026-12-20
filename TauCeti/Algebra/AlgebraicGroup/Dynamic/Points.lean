@@ -34,7 +34,7 @@ extension and evaluation operations used to define dynamic parabolic subgroups a
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
   (`TauCeti.Cocharacter.genericPoint_injective`). Its value at a unit `u` is
-  `TauCeti.Cocharacter.mapValue_laurentEval_genericPoint`.
+  `BialgHom.mapValue_laurentEval_genericPoint`.
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
   `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`.
@@ -309,7 +309,7 @@ theorem genericPoint_ofConv (l : H →ₐc[R] LaurentPolynomial R) :
 /-- Over the base ring, the generic point is the cocharacter itself, as a point with values in
 `R[T;T⁻¹]`. This is not a `simp` lemma, because the formulas for opposite and conjugate cocharacters
 are stated for `genericPoint`. -/
-theorem genericPoint_self (l : H →ₐc[R] LaurentPolynomial R) :
+theorem _root_.BialgHom.genericPoint_self (l : H →ₐc[R] LaurentPolynomial R) :
     genericPoint R l = toConv (l : H →ₐ[R] LaurentPolynomial R) := by
   ext h
   simp [genericPoint_ofConv]
@@ -338,7 +338,7 @@ theorem mapValue_pointsHom (u : Aˣ) :
   simp [AlgHom.mapValue_apply, comp_laurentEval]
 
 /-- The value of the generic point at a unit `u` is the value of the cocharacter at `u`. -/
-theorem mapValue_laurentEval_genericPoint (u : Aˣ) :
+theorem _root_.BialgHom.mapValue_laurentEval_genericPoint (u : Aˣ) :
     AlgHom.mapValue ((laurentEval (R := A) u).restrictScalars R) (genericPoint A l) =
       pointsHom A l u := by
   rw [genericPoint_eq_pointsHom, mapValue_pointsHom]

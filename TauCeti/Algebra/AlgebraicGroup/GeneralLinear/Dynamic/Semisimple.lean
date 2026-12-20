@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -27,8 +26,10 @@ It follows that a homomorphism `ρ : G → GL_n(k)` is a semisimple representati
 completely reducible in the sense of Serre: if `P(λ)` contains the image of `ρ`, then a Levi
 subgroup `Z(pλp⁻¹)` of `P(λ)` contains it. The field is arbitrary, and `G` is an abstract monoid.
 
-For the first direction, the image preserves a filtration. Semisimplicity gives an equivariant
-projection that kills each step. The projections of the basis vectors are a second basis, for which
+For the first direction, the image preserves a filtration. For each weight `m`, semisimplicity gives
+an equivariant
+projection killing the span of basis vectors of weight above m. Apply it to the basis vectors of
+weight m. Their images form a second basis, for which
 the representation is graded. For the other direction, a stable subspace is one step of a
 filtration with weights `0` and `1`, and a grading that induces it gives a stable complement.
 
@@ -48,6 +49,7 @@ filtration with weights `0` and `1`, and a grading that induces it gives a stabl
 public section
 
 open WithConv BialgHom TauCeti.Cocharacter Matrix.GeneralLinearGroup Submodule
+open TauCeti.GeneralLinear.Dynamic
 
 namespace TauCeti.GeneralLinear
 
@@ -58,26 +60,6 @@ universe u
 section Criterion
 
 variable {k : Type u} {G : Type*} [Field k] [Monoid G] {n : ℕ}
-
-private theorem mem_parabolic_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin n) k) :
-    (pointsMulEquiv n).symm A ∈
-        parabolic k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
-      ∀ i j, w i < w j →
-        (P • Pi.basisFun k (Fin n)).repr (A.val.mulVec ((P • Pi.basisFun k (Fin n)) j)) i = 0 := by
-  simp only [Dynamic.mem_parabolic_conjCocharacter_weightCocharacter_iff,
-    smul_basisFun_repr_mulVec,
-    MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
-    MonoidHom.id_apply, Matrix.BlockTriangular, Function.comp_apply, OrderDual.toDual_lt_toDual]
-
-private theorem mem_levi_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin n) k) :
-    (pointsMulEquiv n).symm A ∈
-        levi k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
-      ∀ i j, w i ≠ w j →
-        (P • Pi.basisFun k (Fin n)).repr (A.val.mulVec ((P • Pi.basisFun k (Fin n)) j)) i = 0 := by
-  simp only [Dynamic.mem_levi_conjCocharacter_weightCocharacter_iff,
-    smul_basisFun_repr_mulVec,
-    MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
-    MonoidHom.id_apply]
 
 private theorem exists_levi_of_isSemisimpleRepresentation (ρ : G →* GL (Fin n) k)
     [(Representation.ofGL ρ).IsSemisimpleRepresentation] :
@@ -146,7 +128,9 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
     have h2 : ∀ j ∈ s, ∀ i ∉ s,
         ((Q * P) • Pi.basisFun k (Fin n)).repr ((P • Pi.basisFun k (Fin n)) j) i = 0 :=
       fun j hj i hi ↦ by
-        rw [smul_basisFun_repr_smul_basisFun, mul_inv_rev, ← smul_basisFun_repr_mulVec]
+        rw [smul_basisFun_repr_smul_basisFun, mul_inv_rev]
+        simp only [Units.val_mul]
+        rw [← smul_basisFun_repr_mulVec]
         exact hQ' i j ((hw i j).2 ⟨hj, hi⟩)
     have hW' : W.toSubmodule = span k (((Q * P) • Pi.basisFun k (Fin n)) '' s) := by
       refine hW.trans (le_antisymm ?_ ?_)

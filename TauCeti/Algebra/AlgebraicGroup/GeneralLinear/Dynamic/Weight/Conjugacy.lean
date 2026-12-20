@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Conjugacy
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Polynomial.Laurent.Units
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Cocharacters of `GL_n` over a field are conjugate to weight cocharacters
@@ -81,7 +81,7 @@ variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A] {n : 
 
 /-- For the weight cocharacter `λ` of `w`, the point `x` lies in `P(gλg⁻¹)` exactly when the matrix
 of `g⁻¹xg` is block triangular: its entry at `(i, j)` vanishes whenever `w i < w j`. -/
-theorem mem_parabolic_conjCocharacter_weightCocharacter_iff (w : Fin n → ℤ)
+@[simp] theorem mem_parabolic_conjCocharacter_weightCocharacter_iff (w : Fin n → ℤ)
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] R))
     (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     x ∈ parabolic A ((weightCocharacter (R := R) w).conjCocharacter g) ↔
@@ -93,7 +93,7 @@ theorem mem_parabolic_conjCocharacter_weightCocharacter_iff (w : Fin n → ℤ)
 
 /-- For the weight cocharacter `λ` of `w`, the point `x` lies in `Z(gλg⁻¹)` exactly when the matrix
 of `g⁻¹xg` is block diagonal: its entry at `(i, j)` vanishes whenever `w i ≠ w j`. -/
-theorem mem_levi_conjCocharacter_weightCocharacter_iff (w : Fin n → ℤ)
+@[simp] theorem mem_levi_conjCocharacter_weightCocharacter_iff (w : Fin n → ℤ)
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] R))
     (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     x ∈ levi A ((weightCocharacter (R := R) w).conjCocharacter g) ↔
@@ -103,6 +103,36 @@ theorem mem_levi_conjCocharacter_weightCocharacter_iff (w : Fin n → ℤ)
             (pointsMulEquiv n g)).val i j = 0 := by
   rw [mem_levi_conjCocharacter_iff, mem_levi_weightCocharacter_iff, map_mul, map_mul, map_inv,
     pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
+
+section BasisCoordinates
+
+open Matrix.GeneralLinearGroup
+
+variable {k : Type u} [CommRing k] {n : ℕ}
+
+/-- Membership in the conjugate weight parabolic is vanishing of the lower-weight coordinates. -/
+theorem mem_parabolic_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin n) k) :
+    (pointsMulEquiv n).symm A ∈
+        parabolic k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
+      ∀ i j, w i < w j →
+        (P • Pi.basisFun k (Fin n)).repr (A.val.mulVec ((P • Pi.basisFun k (Fin n)) j)) i = 0 := by
+  simp only [Dynamic.mem_parabolic_conjCocharacter_weightCocharacter_iff,
+    smul_basisFun_repr_mulVec, Units.val_mul,
+    MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
+    MonoidHom.id_apply, Matrix.BlockTriangular, Function.comp_apply, OrderDual.toDual_lt_toDual]
+
+/-- Membership in the conjugate weight Levi is vanishing of unequal-weight coordinates. -/
+theorem mem_levi_iff_smul_basisFun_repr (w : Fin n → ℤ) (P A : GL (Fin n) k) :
+    (pointsMulEquiv n).symm A ∈
+        levi k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
+      ∀ i j, w i ≠ w j →
+        (P • Pi.basisFun k (Fin n)).repr (A.val.mulVec ((P • Pi.basisFun k (Fin n)) j)) i = 0 := by
+  simp only [Dynamic.mem_levi_conjCocharacter_weightCocharacter_iff,
+    smul_basisFun_repr_mulVec, Units.val_mul,
+    MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
+    MonoidHom.id_apply]
+
+end BasisCoordinates
 
 end Dynamic
 

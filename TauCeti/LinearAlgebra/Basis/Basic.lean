@@ -159,12 +159,33 @@ theorem eq_zero_of_linearCombination_inl_eq_inr {κ : Type*} [Fintype ι] [Finty
   have hx : e x = 0 := Submodule.disjoint_def.mp hdis (e x) ⟨x, rfl⟩ ⟨y, h.symm⟩
   exact ⟨he (hx.trans (e.map_zero).symm), hf (h.symm.trans (hx.trans (f.map_zero).symm))⟩
 
+/-- If two linear combinations of the disjoint coordinate blocks of a basis indexed by a sum
+agree, both coefficient families are zero. -/
+theorem eq_zero_of_linearCombination_inl_eq_inr {κ : Type*} [Fintype ι] [Fintype κ]
+    (b : Basis (ι ⊕ κ) R M) (x : ι → R) (y : κ → R)
+    (h : Fintype.linearCombination R (b ∘ Sum.inl) x =
+      Fintype.linearCombination R (b ∘ Sum.inr) y) : x = 0 ∧ y = 0 := by
+  let e := Fintype.linearCombination R (b ∘ Sum.inl)
+  let f := Fintype.linearCombination R (b ∘ Sum.inr)
+  have he := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (b.linearIndependent.comp _ Sum.inl_injective)
+  have hf := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (b.linearIndependent.comp _ Sum.inr_injective)
+  have hdis : Disjoint (LinearMap.range e) (LinearMap.range f) := by
+    simp only [e, f, Fintype.range_linearCombination, Set.range_comp]
+    refine b.linearIndependent.disjoint_span_image (Set.disjoint_left.mpr ?_)
+    rintro z ⟨i, rfl⟩ ⟨j, h⟩
+    exact Sum.inr_ne_inl h
+  have hx : e x = 0 := Submodule.disjoint_def.mp hdis (e x) ⟨x, rfl⟩ ⟨y, h.symm⟩
+  exact ⟨he (hx.trans (e.map_zero).symm), hf (h.symm.trans (hx.trans (f.map_zero).symm))⟩
+
 /-- A linear map `f` sends the span of the vectors `v j`, `j ∈ t`, into the span of the basis
 vectors `b i`, `i ∈ s`, exactly when for each `j ∈ t` the coordinates of `f (v j)` outside `s`
 vanish. -/
-theorem map_span_image_le_iff {κ N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
-    (f : N →ₗ[R] M) {v : κ → N} {s : Set ι} {t : Set κ} :
-    (Submodule.span R (v '' t)).map f ≤ Submodule.span R (b '' s) ↔
+theorem map_span_image_le_iff {κ N S : Type*} [Semiring S] {σ : S →+* R}
+    [RingHomSurjective σ] [AddCommMonoid N] [Module S N] (b : Basis ι R M)
+    (f : N →ₛₗ[σ] M) {v : κ → N} {s : Set ι} {t : Set κ} :
+    (Submodule.span S (v '' t)).map f ≤ Submodule.span R (b '' s) ↔
       ∀ j ∈ t, ∀ i ∉ s, b.repr (f (v j)) i = 0 := by
   simp only [Submodule.map_span_le, Set.forall_mem_image, b.mem_span_image_iff_repr_eq_zero]
 
