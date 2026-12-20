@@ -168,3 +168,22 @@ theorem map_mul_mul_eq_mul_mul_of_map_mul_eq {R G ι κ μ : Type*} [Semiring R]
   rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
 
 end Matrix
+
+namespace TauCeti
+
+/-- Flattening equivalence identifying families of rectangular matrices with functions on
+`ι × m × n`. -/
+def matrixTupleCoords (ι m n R : Type*) :
+    (ι → Matrix m n R) ≃ (ι × m × n → R) where
+  toFun X p := X p.1 p.2.1 p.2.2
+  invFun v k a b := v (k, a, b)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp] theorem matrixTupleCoords_apply {ι m n R : Type*} (X : ι → Matrix m n R)
+    (p : ι × m × n) : matrixTupleCoords ι m n R X p = X p.1 p.2.1 p.2.2 := (rfl)
+
+@[simp] theorem matrixTupleCoords_symm_apply {ι m n R : Type*} (v : ι × m × n → R)
+    (k : ι) (a : m) (b : n) : (matrixTupleCoords ι m n R).symm v k a b = v (k, a, b) := (rfl)
+
+end TauCeti
