@@ -45,6 +45,10 @@ series only; here the substituted series may have any number of variables.
   zero commutes with the partial derivative in a variable `e i` of that range.
 * `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
   submonoid, such as a subring.
+* `MvPowerSeries.coeff_iterate_pderiv`: the coefficients of `∂ᵢᵏ f` are those of `f` shifted by
+  `k` in `X i` and multiplied by a falling factorial.
+* `MvPowerSeries.iterate_pderiv_eq_zero_iff`: over a commutative semiring without additive
+  torsion, `∂ᵢᵏ f = 0` exactly when `f` has degree less than `k` in `X i`.
 * `MvPowerSeries.succ_le_order_iff`: `n + 1 ≤ f.order` if and only if the constant coefficient of
   `f` vanishes and `n ≤ (pderiv i f).order` for every `i`.
 * `MvPowerSeries.eq_zero_of_pderiv_eq_zero_of_subst_eq_zero`: over a ring without additive
@@ -107,7 +111,36 @@ theorem killCompl_pderiv [CommSemiring R] {τ : Type*} (e : τ ↪ σ) (i : τ)
   ext n
   simp [coeff_killCompl, coeff_pderiv, Finsupp.embDomain_add, Finsupp.embDomain_single]
 
+/-- The coefficients of an iterated partial derivative:
+`[Xⁿ] ∂ᵢᵏ f = (nᵢ + k)(nᵢ + k - 1)⋯(nᵢ + 1) [X^(n + k eᵢ)] f`. -/
+theorem coeff_iterate_pderiv [CommSemiring R] (i : σ) (k : ℕ) (f : MvPowerSeries σ R)
+    (n : σ →₀ ℕ) :
+    coeff n ((pderiv i)^[k] f) = ((n i + k).descFactorial k : R) * coeff (n + single i k) f := by
+  induction k generalizing f with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply, ih, coeff_pderiv, add_assoc, ← single_add,
+      ← add_assoc (n i), Nat.succ_descFactorial_succ]
+    simp only [add_apply, single_eq_same, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+    ring
+
+/-- The `k`-th partial derivative in `X i` kills a series of degree less than `k` in `X i`. -/
+theorem iterate_pderiv_eq_zero [CommSemiring R] {f : MvPowerSeries σ R} {i : σ} {k : ℕ}
+    (h : ∀ n : σ →₀ ℕ, k ≤ n i → coeff n f = 0) : (pderiv i)^[k] f = 0 :=
+  ext fun n ↦ by rw [coeff_iterate_pderiv, h _ (by simp), mul_zero, map_zero]
+
 variable [CommSemiring R] [IsAddTorsionFree R]
+
+/-- Over a commutative semiring without additive torsion, the `k`-th partial derivative in `X i`
+kills `f` exactly when `f` has degree less than `k` in `X i`: every monomial of `f` in which
+`X i` occurs with exponent at least `k` has coefficient zero. -/
+theorem iterate_pderiv_eq_zero_iff {f : MvPowerSeries σ R} {i : σ} {k : ℕ} :
+    (pderiv i)^[k] f = 0 ↔ ∀ n : σ →₀ ℕ, k ≤ n i → coeff n f = 0 := by
+  refine ⟨fun h n hn ↦ ?_, iterate_pderiv_eq_zero⟩
+  have := congrArg (coeff (n - single i k)) h
+  rwa [map_zero, coeff_iterate_pderiv, tsub_add_cancel_of_le (single_le_iff.mpr hn),
+    ← nsmul_eq_mul, nsmul_eq_zero_iff,
+    or_iff_left (Nat.descFactorial_eq_zero_iff_lt.not.mpr (by simp))] at this
 
 /-- Over a commutative semiring without additive torsion, a coefficient of the partial derivative
 in `X i` vanishes exactly when the corresponding coefficient of `f`, with the exponent of `X i`

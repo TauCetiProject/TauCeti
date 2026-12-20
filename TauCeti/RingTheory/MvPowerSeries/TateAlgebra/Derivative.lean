@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Affine
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 
 /-!
 # Partial derivatives of restricted power series and the chain rule
@@ -39,6 +40,8 @@ closed polydisc commutes with every partial derivative.
 * `TauCeti.MvPowerSeries.restrictedHasseDeriv_single_one`: the first Hasse derivative in `Xᵢ` is
   the partial derivative.
 * `TauCeti.MvPowerSeries.norm_restrictedPDeriv_le`: the Cauchy estimate `‖∂ᵢ f‖ ≤ cᵢ⁻¹ ‖f‖`.
+* `TauCeti.MvPowerSeries.iterate_restrictedPDeriv_eq_zero_iff`: over a ring without additive
+  torsion, `∂ᵢᵏ` kills exactly the series of degree less than `k` in `Xᵢ`.
 * `TauCeti.MvPowerSeries.restrictedPDeriv_restrictedAnalyticSubst`: the chain rule for analytic
   substitution.
 * `TauCeti.MvPowerSeries.restrictedPDeriv_restrictedTranslate`: partial derivatives commute with
@@ -115,6 +118,25 @@ theorem norm_restrictedPDeriv_le (i : σ) (f : IsRestricted.subring (R := R) c) 
 theorem continuous_restrictedPDeriv (i : σ) :
     Continuous (restrictedPDeriv (R := R) (c := c) i) :=
   AddMonoidHomClass.continuous_of_bound _ _ (norm_restrictedPDeriv_le i)
+
+/-- The iterated partial derivative of a restricted series is its iterated partial derivative as
+a formal series. -/
+@[simp]
+theorem coe_iterate_restrictedPDeriv (i : σ) (k : ℕ) (f : IsRestricted.subring (R := R) c) :
+    ((restrictedPDeriv i)^[k] f : MvPowerSeries σ R) = (pderiv i)^[k] (f : MvPowerSeries σ R) := by
+  induction k generalizing f with
+  | zero => rfl
+  | succ k ih => rw [Function.iterate_succ_apply, ih, coe_restrictedPDeriv,
+      Function.iterate_succ_apply]
+
+/-- **The kernel of an iterated partial derivative.** Over a ring without additive torsion,
+`∂ᵢᵏ f = 0` exactly when `f` has degree less than `k` in `Xᵢ`: every monomial of `f` in which
+`Xᵢ` occurs with exponent at least `k` has coefficient zero. -/
+theorem iterate_restrictedPDeriv_eq_zero_iff [IsAddTorsionFree R] {i : σ} {k : ℕ}
+    {f : IsRestricted.subring (R := R) c} :
+    (restrictedPDeriv i)^[k] f = 0 ↔
+      ∀ n : σ →₀ ℕ, k ≤ n i → coeff n (f : MvPowerSeries σ R) = 0 := by
+  rw [← iterate_pderiv_eq_zero_iff, ← coe_iterate_restrictedPDeriv, ZeroMemClass.coe_eq_zero]
 
 end PDeriv
 

@@ -25,6 +25,9 @@ every matrix in `Σ₀(I)`, including the local matrices of the action on residu
   gives the identity on families of discs with an additional scalar character on both sides.
 * `TauCeti.MvPowerSeries.AnalyticWeight.iterate_restrictedPDeriv_automorphyFactor_toDiscs`
   accounts for the change of scale between the global and local coordinates.
+* `MvPowerSeries.AnalyticWeight.iterate_restrictedPDeriv_automorphyFactor_toDiscs_eq_zero_iff`
+  shows that restriction to a disc preserves the kernel of the partial theta operator when no
+  `σⱼ(π)` is a zero divisor.
 
 ## References
 
@@ -121,6 +124,32 @@ theorem iterate_restrictedPDeriv_automorphyFactor_toDiscs (i : Fin k) (l : ℕ)
         ((restrictedPDeriv i)^[l] f) a := by
   simp only [RestrictedAutomorphyFactor.toDiscs_apply, automorphyFactor_slash_sigma0Chart_apply,
     iterate_restrictedPDeriv_restrictedAffine]
+
+/-- **Restriction to a residue disc preserves the kernel of `∂ᵢˡ`** when no `σⱼ(π)` is a zero
+divisor: a function on the closed unit polydisc is killed by `∂ᵢˡ` exactly when its restriction
+to one disc, in the chart `z = s(a) + π w`, is killed by `∂ᵢˡ` in `wᵢ`. Over a ring without
+additive torsion both conditions say that the function has degree less than `l` in the `i`-th
+coordinate (`TauCeti.MvPowerSeries.iterate_restrictedPDeriv_eq_zero_iff`): a polynomial in `zᵢ`
+restricts to a polynomial in `wᵢ` of the same degree, and only such polynomials do. -/
+theorem iterate_restrictedPDeriv_automorphyFactor_toDiscs_eq_zero_iff
+    (hπ : ∀ j, σ j π ∈ nonZeroDivisors R) (i : Fin k) (l : ℕ)
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) (a : O ⧸ Ideal.span {π}) :
+    (restrictedPDeriv i)^[l] ((κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s f a) = 0 ↔
+      (restrictedPDeriv i)^[l] f = 0 := by
+  rw [iterate_restrictedPDeriv_automorphyFactor_toDiscs]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero, Pi.zero_apply, smul_zero]⟩
+  -- the scalar `σᵢ(π)ˡ` is not a zero divisor, so it can be cancelled coefficientwise
+  have h0 : (κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s
+      ((restrictedPDeriv i)^[l] f) a = 0 := by
+    refine Subtype.ext <| MvPowerSeries.ext fun t ↦ ?_
+    have ht := congrArg (fun g : IsRestricted.subring (R := R) (fun _ : Fin k ↦ (1 : ℝ)) ↦
+      coeff t (g : MvPowerSeries (Fin k) R)) h
+    simp only [coe_smul_isRestrictedSubring, map_smul, smul_eq_mul, ZeroMemClass.coe_zero,
+      map_zero] at ht
+    rw [(mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem (hπ i) l)).mp ht,
+      ZeroMemClass.coe_zero, map_zero]
+  exact κ.automorphyFactor_toDiscs_apply_injective (hI := hI) hσ hσI hr hπ s a
+    (by simpa using h0)
 
 end AnalyticWeight
 
