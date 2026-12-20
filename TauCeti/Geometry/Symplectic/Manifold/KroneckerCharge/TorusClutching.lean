@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Complex.LineFrame
+import TauCeti.Analysis.Complex.SignedPow
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.FiberBundle.SquareQuotient
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
-# The torus clutching number is the first Chern class
+# The first Chern class as the torus clutching number times a point class
 
 Let `X` be a torus glued from the square by a quotient map `u : I² → X` that identifies exactly the
 points whose coordinates differ by integers, for instance a lattice torus `ℂ ⧸ Λ` read through
@@ -19,7 +21,8 @@ points whose coordinates differ by integers, for instance a lattice torus `ℂ �
 twisting: its torus clutching number `n` along `u` (`TauCeti.torusClutchingNumber`), the winding
 around the boundary of the square of the transition from a frame over the square to a frame along
 the two glued circles, and its first Chern class `c₁(E) ∈ H²(X; ℤ)` (`TauCeti.lineFirstChernClass`),
-the Euler class of its underlying oriented real plane bundle. This file proves that they agree:
+the Euler class of its underlying oriented real plane bundle. This file proves that `c₁(E)` is `n`
+times the class `c^* θ`:
 
 `c₁(E) = n • c^* θ`
 
@@ -37,10 +40,10 @@ The proof computes the Euler class through the zeros of a section with a single 
   `Ψ` over the whole square
   (`TauCeti.exists_continuous_frame_eqOn_of_relativeClutchingNumber_eq_zero`).
   In this frame take the coordinate `w ↦ wⁿ` of the offset `w` from the centre, or
-  `w ↦ conj w ^ (-n)` when `n < 0`. On the boundary it is `|w|^|n| dⁿ`, so the section is
-  `τ(|w|^|n|)` there, which takes the same values on opposite edges and descends to a continuous
-  section of `E` over `X` vanishing only at `x₀`. Its zero charge on the normal disc of the tube is
-  the degree of `ζ ↦ ζⁿ`, namely `n`
+  `w ↦ conj w ^ (-n)` when `n < 0` (`TauCeti.signedPow`). On the boundary it is `|w|^|n| dⁿ`, so
+  the section is `τ(|w|^|n|)` there, which takes the same values on opposite edges and descends to
+  a continuous section of `E` over `X` vanishing only at `x₀`. Its zero charge on the normal disc
+  of the tube is the degree of `ζ ↦ ζⁿ`, namely `n`
   (`TauCeti.exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNumber`).
 * **The Euler class of a section.** The first Chern class of a line is the sum of the Thom classes
   of framed tubes around the zeros of a section, weighted by its zero charges
@@ -84,41 +87,6 @@ open scoped unitInterval Complex.UnitDisc
 
 namespace TauCeti
 
-/-! ### Monomials in a complex number or its conjugate -/
-
-/-- The monomial `w ↦ w ^ n` for `n ≥ 0` and `w ↦ conj w ^ (-n)` for `n < 0`: a continuous
-function with the direction `(w / |w|) ^ n`. -/
-private def signedPow (n : ℤ) (w : ℂ) : ℂ :=
-  if 0 ≤ n then w ^ n.toNat else starRingEnd ℂ w ^ n.natAbs
-
-private theorem continuous_signedPow (n : ℤ) : Continuous (signedPow n) := by
-  by_cases h : 0 ≤ n
-  · have hn : signedPow n = fun w ↦ w ^ n.toNat := funext fun w ↦ by simp [signedPow, h]
-    rw [hn]
-    exact continuous_id.pow _
-  · have hn : signedPow n = fun w ↦ starRingEnd ℂ w ^ n.natAbs :=
-      funext fun w ↦ by simp [signedPow, h]
-    rw [hn]
-    exact Complex.continuous_conj.pow _
-
-/-- On `r ζ`, for `r` real and `ζ` on the unit circle, the monomial is `r ^ |n| ζ ^ n`. -/
-private theorem signedPow_ofReal_mul (n : ℤ) (r : ℝ) (ζ : Circle) :
-    signedPow n (r * ζ) = (r : ℂ) ^ n.natAbs * ((ζ ^ n : Circle) : ℂ) := by
-  obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
-  · simp [signedPow, mul_pow]
-  · rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simp [signedPow]
-    have hc : starRingEnd ℂ (ζ : ℂ) = (ζ : ℂ)⁻¹ := by
-      rw [← Circle.coe_inv_eq_conj, Circle.coe_inv]
-    simp [signedPow, hk.ne', map_mul, Complex.conj_ofReal, hc, mul_pow, zpow_neg]
-
-private theorem eq_zero_of_signedPow_eq_zero {n : ℤ} {w : ℂ} (h : signedPow n w = 0) : w = 0 := by
-  by_cases hn : 0 ≤ n
-  · simp only [signedPow, hn, ↓reduceIte] at h
-    exact eq_zero_of_pow_eq_zero h
-  · simp only [signedPow, hn, ↓reduceIte] at h
-    exact (map_eq_zero _).1 (eq_zero_of_pow_eq_zero h)
-
 /-! ### The disc about the centre of the square
 
 The disc about the centre is read through `univBall 0 (1 / 4)`, the homeomorphism
@@ -131,17 +99,13 @@ two differ by integers, and those of the second lie in `(1 / 4, 3 / 4)`. -/
 private theorem eq_squareOfOffset_of_apply_eq
     (hfib : ∀ y y', u y = u y' → ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n) {y : Fin 2 → I} {w : ℂ}
     (hw : ‖w‖ < 4⁻¹) (h : u y = u (squareOfOffset w)) : y = squareOfOffset w := by
-  have hint {a b : ℝ} (hb : b ∈ Icc (0 : ℝ) 1) (ha : |a - 1 / 2| < 4⁻¹) {n : ℤ}
-      (hn : a - b = n) : b = a := by
-    obtain ⟨ha₁, ha₂⟩ := abs_lt.1 ha
-    have h₁ : (n : ℝ) < 1 := by linarith [hb.1, hb.2]
-    have h₂ : (-1 : ℝ) < n := by linarith [hb.1, hb.2]
-    have hn0 : n = 0 := by
-      have h₁' : n < 1 := by exact_mod_cast h₁
-      have h₂' : -1 < n := by exact_mod_cast h₂
-      omega
-    rw [hn0, Int.cast_zero, sub_eq_zero] at hn
-    exact hn.symm
+  -- A point of `I` near `1 / 2` is not an endpoint, so it is the only point of `I` differing from
+  -- it by an integer.
+  have hint {a b : I} (ha : |(a : ℝ) - 1 / 2| < 4⁻¹) {n : ℤ} (hn : (a : ℝ) - b = n) : b = a := by
+    rcases unitInterval.eq_or_of_sub_eq_intCast hn with h | ⟨-, rfl⟩ | ⟨-, rfl⟩
+    · exact h.symm
+    · norm_num at ha
+    · norm_num at ha
   have hoff := squareCenterOffset_squareOfOffset (hw.le.trans (by norm_num) : ‖w‖ ≤ 1 / 2)
   obtain ⟨h0, h1⟩ := Fin.forall_fin_two.1 (hfib _ _ h)
   obtain ⟨n₀, hn₀⟩ := h0
@@ -158,8 +122,8 @@ private theorem eq_squareOfOffset_of_apply_eq
     exact (Complex.abs_im_le_norm w).trans_lt hw
   funext i
   fin_cases i
-  · exact Subtype.ext (hint (y 0).property hre hn₀)
-  · exact Subtype.ext (hint (y 1).property him hn₁)
+  · exact hint hre hn₀
+  · exact hint him hn₁
 
 /-! ### The tube about the centre of the square -/
 
@@ -259,15 +223,14 @@ private theorem zeroCharge_signedPow_univBall_zero_quarter (n : ℤ) :
     have ha : 0 < a := by positivity
     have hw : signedPow n (univBall (0 : ℂ) 4⁻¹ w) =
         (a : ℂ) ^ n.natAbs * ((ζ ^ n : Circle) : ℂ) := by
-      rw [univBall_apply (by norm_num), vadd_eq_add, add_zero, Complex.real_smul,
-        show ((4⁻¹ / √(1 + ‖w‖ ^ 2) : ℝ) : ℂ) * w = (a : ℂ) * ζ by
-          simp only [w, a, zero_add]; push_cast; ring,
-        signedPow_ofReal_mul]
+      rw [← signedPow_ofReal_mul, univBall_apply (by norm_num)]
+      congr 1
+      simp only [w, a, vadd_eq_add, zero_add, Complex.real_smul]
+      push_cast
+      ring
     simp only [ContinuousMap.id_apply, ContinuousMap.coe_mk, Complex.UnitDisc.coe_mk]
-    rw [hw, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ha.le, Circle.norm_coe,
-      mul_one, Complex.ofReal_pow,
-      mul_div_cancel_left₀ _ (pow_ne_zero _ (Complex.ofReal_ne_zero.2 ha.ne'))]
-    simp [U]
+    rw [hw]
+    simp [Real.norm_of_nonneg ha.le, ha.ne', U]
 
 /-! ### A section with a single zero -/
 
@@ -300,7 +263,8 @@ private theorem exists_continuous_frame_eq_zpow_mul {τ : ∀ y, ℂ ≃L[ℂ] E
       fun v ↦ by simp [hg], Module.finrank_self, pow_one]
   have h₀ : relativeClutchingNumber u (fun y ↦ (g y).trans (τ y)) = 0 := by
     rw [relativeClutchingNumber_trans u hτ.continuousOn hgcont, ← hτ.torusClutchingNumber_eq,
-      funext hgdet, squareBoundaryDegree_zpow continuousOn_squareCenterDirection,
+      funext hgdet, show c = squareCenterDirection ^ (-torusClutchingNumber ℂ E u) from rfl,
+      squareBoundaryDegree_zpow continuousOn_squareCenterDirection,
       squareBoundaryDegree_squareCenterDirection]
     ring
   have hτ' : ContinuousOn
@@ -346,8 +310,8 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
       Ψ y (G y) = τ y ((‖squareCenterOffset y‖ : ℂ) ^ n.natAbs) := by
     rw [hΨ y hy, show G y = _ from signedPow_squareCenterOffset n y]
     congr 1
-    rw [mul_left_comm, ← Circle.coe_mul, ← zpow_add, neg_add_cancel, zpow_zero, Circle.coe_one,
-      mul_one]
+    rw [mul_left_comm, ← Circle.coe_mul]
+    simp
   -- So the section descends to a continuous section over `X`, vanishing only at the centre.
   obtain ⟨s, hs, hsu⟩ := exists_continuous_section_apply_eq hu (fun y y' ↦ (hfib y y').1)
     (ψ := fun y ↦ Ψ y (G y))
@@ -389,12 +353,12 @@ variable [T2Space X] [∀ x, Module ℝ (E x)] [∀ x, IsScalarTower ℝ ℂ (E 
 local instance instVectorBundleRealComplexTorusClutching : VectorBundle ℝ ℂ E :=
   VectorBundle.restrictScalars ℝ ℂ ℂ E
 
-/-- **The torus clutching number is the first Chern class.** Let `E` be a complex line bundle over
-a Hausdorff torus `X` glued from the square by a quotient map `u` that identifies exactly the
-points whose coordinates differ by integers, and let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting
-to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation. Then
-`c₁(E) = n • c^* θ`, where `n` is the torus clutching number of `E` along `u` and `c : X → ℂ⁺` is
-the Pontryagin–Thom collapse of the tube about the centre of the square
+/-- **The first Chern class is the torus clutching number times the point class.** Let `E` be a
+complex line bundle over a Hausdorff torus `X` glued from the square by a quotient map `u` that
+identifies exactly the points whose coordinates differ by integers, and let `θ` be a class of
+`(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex
+orientation. Then `c₁(E) = n • c^* θ`, where `n` is the torus clutching number of `E` along `u` and
+`c : X → ℂ⁺` is the Pontryagin–Thom collapse of the tube about the centre of the square
 (`TauCeti.squareCenterTube`). -/
 theorem lineFirstChernClass_eq_torusClutchingNumber_smul (hu : IsQuotientMap u)
     (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n)

@@ -302,12 +302,10 @@ theorem squareBoundaryDegree_inv : squareBoundaryDegree Γ⁻¹ = -squareBoundar
 /-- **Integer powers.** The degree around the boundary of the square of the `k`-th power of a map
 continuous on the boundary is `k` times its degree, for an integer `k`. -/
 theorem squareBoundaryDegree_zpow (hΓ : ContinuousOn Γ (Cube.boundary (Fin 2))) (k : ℤ) :
-    squareBoundaryDegree (fun y ↦ Γ y ^ k) = k * squareBoundaryDegree Γ := by
+    squareBoundaryDegree (Γ ^ k) = k * squareBoundaryDegree Γ := by
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · have h : (fun y ↦ Γ y ^ (m : ℤ)) = Γ ^ m := funext fun y ↦ by simp
-    rw [h, squareBoundaryDegree_pow hΓ]
-  · have h : (fun y ↦ Γ y ^ (-(m : ℤ))) = (Γ ^ m)⁻¹ := funext fun y ↦ by simp
-    rw [h, squareBoundaryDegree_inv, squareBoundaryDegree_pow hΓ]
+  · rw [zpow_natCast, squareBoundaryDegree_pow hΓ]
+  · rw [zpow_neg, zpow_natCast, squareBoundaryDegree_inv, squareBoundaryDegree_pow hΓ]
     ring
 
 /-- **Homotopy invariance.** If `H` is continuous on `I × ∂I²`, the maps `H (0, ·)` and
@@ -705,6 +703,18 @@ theorem squareCenterOffset_ne_zero_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.bou
 def squareOfOffset (w : ℂ) : Fin 2 → I :=
   ![Set.projIcc 0 1 zero_le_one (1 / 2 + w.re), Set.projIcc 0 1 zero_le_one (1 / 2 + w.im)]
 
+/-- The first coordinate of the point with offset `w` from the centre is `1 / 2 + re w`, clamped
+to `[0, 1]`. -/
+theorem squareOfOffset_apply_zero (w : ℂ) :
+    squareOfOffset w 0 = Set.projIcc 0 1 zero_le_one (1 / 2 + w.re) :=
+  (rfl)
+
+/-- The second coordinate of the point with offset `w` from the centre is `1 / 2 + im w`, clamped
+to `[0, 1]`. -/
+theorem squareOfOffset_apply_one (w : ℂ) :
+    squareOfOffset w 1 = Set.projIcc 0 1 zero_le_one (1 / 2 + w.im) :=
+  (rfl)
+
 theorem continuous_squareOfOffset : Continuous squareOfOffset := by
   refine continuous_pi fun i ↦ ?_
   fin_cases i
@@ -726,17 +736,25 @@ theorem squareCenterOffset_squareOfOffset {w : ℂ} (hw : ‖w‖ ≤ 1 / 2) :
   · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_im_le_norm w).trans hw)]
 
 /-- Every point of the square is the point with its own offset from the centre. -/
+@[simp]
 theorem squareOfOffset_squareCenterOffset (y : Fin 2 → I) :
     squareOfOffset (squareCenterOffset y) = y := by
   funext i
   fin_cases i <;> simp [squareOfOffset]
+
+/-- The point with offset `0` is the centre `(1 / 2, 1 / 2)` of the square. -/
+theorem squareOfOffset_zero :
+    squareOfOffset 0 = fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩ := by
+  funext i
+  fin_cases i <;> norm_num [squareOfOffset, Set.projIcc, Subtype.ext_iff]
 
 /-- The offset from the centre has the same norm at the two ends of a horizontal segment. -/
 theorem norm_squareCenterOffset_right_eq_left (t : I) :
     ‖squareCenterOffset ![1, t]‖ = ‖squareCenterOffset ![0, t]‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
     Complex.normSq_apply, Complex.normSq_apply]
-  simp
+  simp only [re_squareCenterOffset, im_squareCenterOffset, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, Icc.coe_one, Icc.coe_zero]
   ring
 
 /-- The offset from the centre has the same norm at the two ends of a vertical segment. -/
@@ -744,7 +762,8 @@ theorem norm_squareCenterOffset_top_eq_bottom (s : I) :
     ‖squareCenterOffset ![s, 1]‖ = ‖squareCenterOffset ![s, 0]‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
     Complex.normSq_apply, Complex.normSq_apply]
-  simp
+  simp only [re_squareCenterOffset, im_squareCenterOffset, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, Icc.coe_one, Icc.coe_zero]
   ring
 
 /-- The direction of a point of the square from its centre, the point `c / ‖c‖` of the circle for

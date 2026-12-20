@@ -110,6 +110,7 @@ theorem OpenPartialHomeomorph.isOpenEmbedding_univBall (c : P) (r : ℝ) :
   (univBall c r).isOpenEmbedding (univBall_source c r)
 
 /-- Mathlib's radial map `OpenPartialHomeomorph.univBall c r` sends only `0` to the centre `c`. -/
+@[simp]
 theorem OpenPartialHomeomorph.univBall_eq_center_iff {c : P} {r : ℝ} {x : W} :
     univBall c r x = c ↔ x = 0 :=
   ⟨fun h ↦ (isOpenEmbedding_univBall c r).injective (h.trans (univBall_apply_zero c r).symm),
