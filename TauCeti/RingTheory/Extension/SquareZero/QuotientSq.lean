@@ -21,8 +21,8 @@ assembling `R ⧸ (ker θ)²` into a `TauCeti.SquareZeroExtension A B B`.
 * `TauCeti.SquareZeroExtension.ofPrincipalKer`, `ofPrincipalKer_π`, `ofPrincipalKer_ι_apply`: the
   `SquareZeroExtension A B B` on `R ⧸ (ker θ)²` for a surjective `θ` with principal regular kernel
   `Ideal.span {ξ}` and `IsUnit (θ τ)`.
-* `RingHom.exact_ker_sq_of_ker_eq_span`: exactness for maps specified on representatives,
-  without choosing a base algebra.
+* `RingHom.shortExact_quotient_ker_sq_of_ker_eq_span`: short exactness on representatives
+  when the annihilator of the generator lies in the kernel.
 
 ## Provenance
 
@@ -84,30 +84,45 @@ end Principal
 
 end TauCeti.SquareZeroExtension
 
-/-- A first-order thickening with regular principal kernel gives a short exact sequence.
-It suffices to check the two maps on representatives. Here the inclusion uses a generator
-scaled by an element whose image in the quotient is a unit. -/
-theorem RingHom.exact_ker_sq_of_ker_eq_span {R B : Type*} [CommRing R] [CommRing B]
+/-- The first-order thickening gives a short exact sequence if every element annihilating ξ
+vanishes under θ. For instance, ξ can be ε in the dual numbers over a field.
+The inclusion multiplies representatives by `ξ * τ`, where `θ τ` is a unit. -/
+theorem RingHom.shortExact_quotient_ker_sq_of_ker_eq_span {R B : Type*} [CommRing R] [CommRing B]
     (θ : R →+* B) (hθ : Function.Surjective θ) {ξ τ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsLeftRegular ξ) (hτ : IsUnit (θ τ))
+    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : ∀ r, ξ * r = 0 → θ r = 0)
+    (hτ : IsUnit (θ τ))
     {ι : B → R ⧸ RingHom.ker θ ^ 2} {π : R ⧸ RingHom.ker θ ^ 2 → B}
     (hι : ∀ x, ι (θ x) = Ideal.Quotient.mk _ (ξ * τ * x))
     (hπ : ∀ x, π (Ideal.Quotient.mk _ x) = θ x) :
     Function.Surjective π ∧ Function.Injective ι ∧ Function.Exact ι π := by
-  let f : R →ₐ[ℤ] B := θ.toIntAlgHom
-  have hreg := isLeftRegular_iff_isRegular.mp hξ
-  let E := TauCeti.SquareZeroExtension.ofPrincipalKer f hθ hker
-    hreg (τ := τ) hτ
-  have hi : ι = E.ι := by
-    funext b
-    obtain ⟨x, rfl⟩ := hθ b
-    exact (hι x).trans (TauCeti.SquareZeroExtension.ofPrincipalKer_ι_apply f hθ hker
-      hreg (τ := τ) hτ x).symm
-  have hp : π = E.π := by
-    funext b
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
-    have hproj := TauCeti.SquareZeroExtension.ofPrincipalKer_π f hθ hker hreg (τ := τ) hτ
-    exact (hπ x).trans ((congrArg (fun p ↦ p (Ideal.Quotient.mk _ x)) hproj).trans
-      (AlgHom.kerSquareLift_mk f x)).symm
-  rw [hi, hp]
-  exact ⟨E.π_surjective, E.ι_injective, E.exact⟩
+  have hzero : θ ξ = 0 := RingHom.mem_ker.mp (hker.symm ▸ Ideal.subset_span (by simp))
+  -- Modulo the square of the kernel, cancelling ξ leaves equality modulo the kernel.
+  have hmul (x y : R) : Ideal.Quotient.mk (RingHom.ker θ ^ 2) (ξ * x) =
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y := by
+    rw [Ideal.Quotient.eq, hker, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+      pow_two, ← mul_sub, ← sub_eq_zero, ← map_sub]
+    constructor
+    · rintro ⟨z, hz⟩
+      have h := hξ (x - y - ξ * z) (by rw [mul_sub, hz, mul_assoc, sub_self])
+      simpa only [map_sub, map_mul, hzero, zero_mul, sub_zero] using h
+    · intro h
+      apply mul_dvd_mul_left
+      rw [← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker]
+      exact h
+  refine ⟨fun b ↦ ?_, fun a b hab ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := hθ b
+    exact ⟨_, hπ x⟩
+  · obtain ⟨x, rfl⟩ := hθ a
+    obtain ⟨y, rfl⟩ := hθ b
+    rwa [hι, hι, mul_assoc, mul_assoc, hmul, map_mul, map_mul, hτ.mul_right_inj] at hab
+  · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
+    rw [hπ]
+    constructor
+    · intro hr
+      obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp (hker ▸ RingHom.mem_ker.mpr hr)
+      obtain ⟨b, hb⟩ := hτ.dvd (a := θ y)
+      obtain ⟨x, rfl⟩ := hθ b
+      exact ⟨θ x, by rw [hι, mul_assoc, hmul, map_mul, ← hb]⟩
+    · rintro ⟨b, hb⟩
+      obtain ⟨x, rfl⟩ := hθ b
+      rw [← hπ, ← hb, hι, hπ, map_mul, map_mul, hzero, zero_mul, zero_mul]
