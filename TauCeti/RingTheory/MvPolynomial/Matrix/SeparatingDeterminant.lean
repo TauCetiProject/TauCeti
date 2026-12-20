@@ -49,16 +49,8 @@ theorem exists_separating_semiInvariant {U : Subgroup G} {g : G}
   obtain ⟨V, hv, hy, hz, hr, hp⟩ := exists_vanishing_translation_space hq hne
   obtain ⟨d, x, b, ⟨i₀, hi₀⟩, hb, hi⟩ := V.exists_interpolation_at hy
   let M (a : G) : Matrix (Fin d) (Fin d) K := Matrix.of fun i j ↦ (b j).val (x i * a)
-  have hM : ∀ i j, ∃ p : MvPolynomial (ι × ι) K, ∀ a,
-      eval (matrixCoordinates ρ a) p = M a i j := fun i j ↦ hp (b j) (x i)
-  choose P hP using hM
-  let p := (Matrix.of P).det
-  have he (a : G) : eval (matrixCoordinates ρ a) p = (M a).det := by
-    unfold p
-    rw [RingHom.map_det]
-    congr 1
-    ext i j
-    exact hP i j a
+  obtain ⟨p, -, he⟩ := mem_polynomialsDegLEVia_iff.mp
+    (det_mem_polynomialsDegLEVia (A := M) (fun i j ↦ hp (b j) (x i)))
   refine ⟨p, ?_, ?_, ?_⟩
   · have h1 : M 1 = 1 := by
       ext i j

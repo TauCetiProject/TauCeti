@@ -109,30 +109,30 @@ The number d bounds the degrees for which interpolation is required. -/
 @[ext] structure InvariantTests (ρ : G →* GeneralLinearGroup ι K) (U : Subgroup G) (d k : ℕ) where
   /-- Interpolation points. -/
   x : Fin k → G
-  /-- Polynomial basis dual to the point evaluations. -/
+  /-- Functions dual to the point evaluations. -/
   b : Fin k → G → K
   /-- One interpolation point is the identity. -/
   one_mem : 1 ∈ range x
-  /-- The matrix of basis values at the interpolation points is the identity. -/
-  values : ∀ i j, b j (x i) = if i = j then 1 else 0
-  /-- Each basis function is polynomial in the matrix entries. -/
-  poly : ∀ j, ∃ p : MvPolynomial (ι × ι) K, ∀ g, b j g = eval (matrixCoordinates ρ g) p
-  /-- Each basis function is constant on each coset of U. -/
-  invariant : ∀ j g, ∀ u ∈ U, b j (g * u) = b j g
-  /-- The basis functions distinguish the cosets gU. -/
-  separates : ∀ g h, (∀ j, b j g = b j h) → g⁻¹ * h ∈ U
+  /-- The matrix of test values at the interpolation points is the identity. -/
+  b_apply_x : ∀ i j, b j (x i) = if i = j then 1 else 0
+  /-- Each test function is polynomial in the matrix entries. -/
+  exists_eval_eq : ∀ j, ∃ p : MvPolynomial (ι × ι) K, ∀ g, b j g = eval (matrixCoordinates ρ g) p
+  /-- Each test function is constant on each coset of U. -/
+  b_mul_mem : ∀ j g, ∀ u ∈ U, b j (g * u) = b j g
+  /-- The test functions distinguish the cosets gU. -/
+  inv_mul_mem_of_forall_b_eq : ∀ g h, (∀ j, b j g = b j h) → g⁻¹ * h ∈ U
   /-- The tests recover each invariant polynomial function of degree at most d. -/
-  recover : ∀ {f}, f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d →
+  eq_sum_b_mul : ∀ {f}, f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d →
     (∀ g, ∀ u ∈ U, f (g * u) = f g) → ∀ z, f z = ∑ i, b i z * f (x i)
   /-- The interpolation formula holds after right translation by a normalizer element. -/
-  translate : ∀ j, ∀ h ∈ Subgroup.normalizer (U : Set G), ∀ z,
+  b_mul_normalizer_eq_sum : ∀ j, ∀ h ∈ Subgroup.normalizer (U : Set G), ∀ z,
     b j (z * h) = ∑ i, b i z * b j (x i * h)
 
 /-- Equality of all tests is equivalent to membership in the same coset. -/
 theorem InvariantTests.forall_eq_iff {k : ℕ} (T : InvariantTests ρ U d k) (g h : G) :
     (∀ j, T.b j g = T.b j h) ↔ g⁻¹ * h ∈ U := by
-  refine ⟨T.separates g h, fun hg j ↦ ?_⟩
-  simpa only [mul_inv_cancel_left] using (T.invariant j g _ hg).symm
+  refine ⟨T.inv_mul_mem_of_forall_b_eq g h, fun hg j ↦ ?_⟩
+  simpa only [mul_inv_cancel_left] using (T.b_mul_mem j g _ hg).symm
 
 private def testSpace (ρ : G →* GeneralLinearGroup ι K) (U : Subgroup G) (d : ℕ) :
     Submodule K (G → K) where

@@ -18,7 +18,8 @@ The finite logarithm lies in the linear Lie algebra near the identity.
 This condition is algebraic on the unipotent matrices, so it extends along
 polynomial paths to the whole connected subgroup. Conversely, the
 exponential recovers any unipotent matrix whose logarithm satisfies the
-condition.
+condition. Under a closed embedding, a finite family of invariant tests then
+separates the cosets of a closed connected unipotent subgroup.
 
 ## References
 

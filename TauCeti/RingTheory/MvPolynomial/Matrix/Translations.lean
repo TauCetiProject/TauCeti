@@ -61,9 +61,9 @@ end
 
 variable [CommRing 𝕜] [IsNoetherianRing 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜}
 
-/-- The right translates of `p` by `U` span a finite module of functions that vanish on
-`U`. It is stable under right translation by `U`, contains a function nonzero at `y`
-and has polynomial left translates. -/
+/-- There is a finite submodule of functions that vanish on `U`. It is stable under
+right translation by `U` and contains a function nonzero at `y`. All left translates
+are polynomial of degree at most `p.totalDegree`. -/
 theorem exists_vanishing_translation_space {U : Subgroup G} {y : G}
     {p : MvPolynomial (ι × ι) 𝕜}
     (hp : ∀ u ∈ U, eval (matrixCoordinates ρ u) p = 0)
@@ -72,8 +72,8 @@ theorem exists_vanishing_translation_space {U : Subgroup G} {y : G}
       (∃ f : V, f.val y ≠ 0) ∧
       (∀ f : V, ∀ u ∈ U, f.val u = 0) ∧
       (∀ f : V, ∀ u ∈ U, (fun x ↦ f.val (x * u)) ∈ V) ∧
-      ∀ (f : V) (a : G), ∃ q : MvPolynomial (ι × ι) 𝕜, ∀ x,
-        eval (matrixCoordinates ρ x) q = f.val (a * x) := by
+      ∀ (f : V) (a : G), (fun x ↦ f.val (a * x)) ∈
+        polynomialsDegLEVia (matrixCoordinates ρ) p.totalDegree := by
   let R (u : U) := fun x ↦ eval (matrixCoordinates ρ (x * u.val)) p
   let V := Submodule.span 𝕜 (range R)
   have hR (u : U) : R u ∈ V := Submodule.subset_span (mem_range_self u)
@@ -105,8 +105,6 @@ theorem exists_vanishing_translation_space {U : Subgroup G} {y : G}
     | add _ _ _ _ h k => exact V.add_mem h k
     | smul r _ _ h => exact V.smul_mem r h
   · intro f a
-    obtain ⟨q, -, hq⟩ := mem_polynomialsDegLEVia_iff.mp
-      (leftTranslate_mem_polynomialsDegLEVia (hle f.property) a)
-    exact ⟨q, hq⟩
+    exact leftTranslate_mem_polynomialsDegLEVia (hle f.property) a
 
 end TauCeti
