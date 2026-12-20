@@ -41,8 +41,6 @@ normalized sums over the adjacency spectrum, so the `TauCeti.OrthogonalPolynomia
   `⟨p, q⟩ = tr ((p q)(A)) / n`.
 * `SimpleGraph.support_adjSpectralMeasure`: the support of `G.adjSpectralMeasure` is the set of
   distinct adjacency eigenvalues.
-* `SimpleGraph.encard_support_adjSpectralMeasure`: the support has as many points as there are
-  distinct adjacency eigenvalues.
 * `SimpleGraph.ae_le_adjSpectralMeasure`: if every adjacency eigenvalue is at most `k`, then
   `G.adjSpectralMeasure` is concentrated on `(-∞, k]`.
 
@@ -122,12 +120,6 @@ theorem support_adjSpectralMeasure :
     (Set.finite_range _).isClosed.closure_eq]
   ext x
   simp [adjSpectrum_def]
-
-/-- The cardinality of the support of `G.adjSpectralMeasure` is the number of distinct adjacency
-eigenvalues. -/
-theorem encard_support_adjSpectralMeasure :
-    G.adjSpectralMeasure.support.encard = (#G.adjSpectrum.toFinset : ℕ∞) := by
-  simp
 
 /-- If every adjacency eigenvalue is at most `k`, then `G.adjSpectralMeasure` is concentrated on
 `(-∞, k]`. -/
