@@ -26,6 +26,11 @@ functions on a product of general linear groups without assuming that rational p
 separate polynomials. The construction includes empty families, dimensions zero, and
 coefficient rings with zero divisors.
 
+The single-factor models for this construction are
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra`,
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial`, and
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints`.
+
 ## References
 
 * J. S. Milne, *Basic Theory of Affine Group Schemes*, Chapter IV, §1.8.
@@ -44,6 +49,11 @@ polynomial ring. -/
 noncomputable def determinantProduct : MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R :=
   ∏ τ, rename (Sigma.mk τ) (mvPolynomialX (Fin (N τ)) (Fin (N τ)) R).det
 
+/-- The determinant product is the product of the renamed generic block determinants. -/
+theorem determinantProduct_def :
+    determinantProduct R N =
+      ∏ τ, rename (Sigma.mk τ) (mvPolynomialX (Fin (N τ)) (Fin (N τ)) R).det := (rfl)
+
 variable {R N}
 
 /-- Evaluating the generic determinant product gives the product of the determinants. -/
@@ -52,12 +62,10 @@ theorem aeval_determinantProduct {A : Type*} [CommRing A] [Algebra R A]
     (Y : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) A) :
     aeval (fun p : Σ τ, Fin (N τ) × Fin (N τ) ↦ Y p.1 p.2.1 p.2.2)
         (determinantProduct R N) = ∏ τ, (Y τ).det := by
-  simp only [determinantProduct, map_prod, AlgHom.map_det]
-  congr 1
-  funext τ
-  congr 1
-  ext i j
-  simp
+  rw [determinantProduct_def, map_prod]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [aeval_rename, AlgHom.map_det]
+  exact congrArg Matrix.det (Matrix.mvPolynomialX_mapMatrix_aeval R (Y τ))
 
 variable (R N)
 
@@ -90,8 +98,7 @@ inclusion. -/
 theorem aeval_genericMatrix :
     aeval (R := R) (fun p : Σ τ, Fin (N τ) × Fin (N τ) ↦
       genericMatrix R N p.1 p.2.1 p.2.2) = coordinateRingMap R N := by
-  ext p
-  simp
+  exact (MvPolynomial.aeval_unique (coordinateRingMap R N)).symm
 
 /-- The product of the generic determinants is the image of the polynomial determinant
 product. -/
@@ -163,10 +170,8 @@ variable (R N A)
 matrices. -/
 noncomputable def pointsEquiv :
     (CoordinateRing R N →ₐ[R] A) ≃ (∀ τ, GeneralLinearGroup (Fin (N τ)) A) where
-  toFun f τ := GeneralLinearGroup.mk'' ((genericMatrix R N τ).map f)
-    (by
-      convert (isUnit_det_genericMatrix R N τ).map f.toRingHom using 1
-      exact (f.toRingHom.map_det _).symm)
+  toFun f τ := GeneralLinearGroup.map f.toRingHom
+    (GeneralLinearGroup.mk'' (genericMatrix R N τ) (isUnit_det_genericMatrix R N τ))
   invFun := eval
   left_inv f := by
     apply algHom_ext
@@ -189,15 +194,27 @@ theorem pointsEquiv_apply (f : CoordinateRing R N →ₐ[R] A) (τ : Φ) :
 theorem pointsEquiv_symm_apply (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A) :
     (pointsEquiv R N A).symm g = eval g := (rfl)
 
+/-- Evaluation followed by the points equivalence recovers the matrix family. -/
+@[simp]
+theorem pointsEquiv_eval (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A) :
+    pointsEquiv R N A (eval g) = g := by
+  rw [← pointsEquiv_symm_apply]
+  exact (pointsEquiv R N A).apply_symm_apply g
+
+/-- Evaluating the matrix family of a point recovers the algebra map. -/
+@[simp]
+theorem eval_pointsEquiv (f : CoordinateRing R N →ₐ[R] A) :
+    eval (pointsEquiv R N A f) = f := by
+  rw [← pointsEquiv_symm_apply]
+  exact (pointsEquiv R N A).symm_apply_apply f
+
 /-- The identification of points with matrix families is natural in the value algebra. -/
 theorem pointsEquiv_comp {B : Type*} [CommRing B] [Algebra R B]
     (φ : A →ₐ[R] B) (f : CoordinateRing R N →ₐ[R] A) :
     pointsEquiv R N B (φ.comp f) =
       fun τ ↦ GeneralLinearGroup.map φ.toRingHom (pointsEquiv R N A f τ) := by
   funext τ
-  apply Units.ext
-  ext i j
-  simp
+  exact DFunLike.congr_fun (GeneralLinearGroup.map_comp f.toRingHom φ.toRingHom) _
 
 variable (R N)
 
