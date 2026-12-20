@@ -60,6 +60,18 @@ bound `T : ℝ≥0` yields an integrable finite approximation
 the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
 `𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
 first exceed the threshold is predictable.
+
+## Provenance
+
+The statements of `MeasureTheory.IsStoppingTime.iSup` and
+`MeasureTheory.IsStoppingTime.measurableSet_lt_top` follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/Auxiliary/IsStoppingTime.lean` by Rémy Degenne and Kexing Ying. The statements of
+`MeasureTheory.stoppedProcess_min_eq_stoppedProcess`, `Monotone.stoppedProcess`,
+`Monotone.stoppedProcess_indicator` and `IsRightContinuous.stoppedProcess` follow the same commit,
+file `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion. No code was
+copied; the proofs are written from the mathematics.
 -/
 
 public section
