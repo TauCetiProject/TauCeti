@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The `h`--`e` convolution and the Toeplitz inverse
@@ -36,6 +38,8 @@ Determinantal formulas index `h` and `e` by integers, with `h_m = e_m = 0` for `
   signed `e` are inverse.
 * `TauCeti.sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm`: the convolution
   `∑_{r + s = m} h_r · (-1)ˢ e_s = δ_{m0}`.
+* `TauCeti.esymm_succ_eq_sum_hsymm`: the convolution solved for `e_{k+1}`, in terms of
+  `h₁, …, h_{k+1}` and `e₀, …, e_k`.
 * `TauCeti.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`: its integer-indexed form, summed
   over `[i, j]`.
 * `TauCeti.hsymmToeplitz`, `TauCeti.esymmToeplitz`: the Toeplitz matrices `(h_{j - i})` and
@@ -92,6 +96,18 @@ theorem sum_range_hsymm_mul_neg_one_pow_mul_esymm {σ : Type*} [Fintype σ] [Dec
       if m = 0 then 1 else 0 := by
   rw [← sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R m,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+
+/-- The `h`--`e` convolution of degree `k + 1` solved for `e_{k+1}`:
+`e_{k+1} = -(-1)^{k+1} ∑_{r=0}^{k} h_{r+1} (-1)^{k-r} e_{k-r}`. -/
+theorem esymm_succ_eq_sum_hsymm {σ : Type*} [Fintype σ] [DecidableEq σ] (R : Type*) [CommRing R]
+    (k : ℕ) :
+    MvPolynomial.esymm σ R (k + 1) = -(-1) ^ (k + 1) * ∑ r ∈ Finset.range (k + 1),
+      MvPolynomial.hsymm σ R (r + 1) * ((-1) ^ (k - r) * MvPolynomial.esymm σ R (k - r)) := by
+  have h := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R (k + 1)
+  rw [Finset.sum_range_succ', ite_eq_right k.succ_ne_zero] at h
+  simp only [Nat.add_sub_add_right, MvPolynomial.hsymm_zero, one_mul, Nat.sub_zero] at h
+  linear_combination (-1 : MvPolynomial σ R) ^ (k + 1) * h -
+    MvPolynomial.esymm σ R (k + 1) * neg_one_pow_mul_neg_one_pow (α := MvPolynomial σ R) (k + 1)
 
 /-- **The integer-indexed `h`--`e` convolution**:
 `∑_{k = i}^{j} h_{k - i} · (-1)^{j - k} e_{j - k} = δ_{ij}`, the sum being empty for `j < i`. -/

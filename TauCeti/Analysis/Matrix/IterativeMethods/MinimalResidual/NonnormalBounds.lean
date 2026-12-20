@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Ring.StableSequence
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Residual bounds for GMRES with a non-normal matrix

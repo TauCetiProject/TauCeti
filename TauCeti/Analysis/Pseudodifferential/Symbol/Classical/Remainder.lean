@@ -32,7 +32,7 @@ frequency, is `(1 - χ(ξ)) f(x, ξ)`
 A symbol `p` that agrees near a compact set `K` with the principal symbol `σ(a)` at large
 frequencies, such as a model of `σ(a)` modified at low frequencies or far from `K`, can replace the
 first cut-off term of `a`: near `K`, `a = p + ∑_{l < N} χ(ξ) a_{m-(l+1)} + e` for a symbol `e` of
-order `m - (N + 1)`
+order `m - (N + 1)` with compact spatial support
 (`TauCeti.ClassicalSymbol.exists_eventually_coefficient_eq_add_sum_cutoffSymbol_add`).
 -/
 
@@ -223,18 +223,18 @@ near `K`,
 
 `a = p + ∑_{l < N} χ(ξ) a_{m-(l+1)} + e`
 
-for a symbol `e` of order `m - (N + 1)`. -/
+for a symbol `e` of order `m - (N + 1)` with compact spatial support. -/
 theorem exists_eventually_coefficient_eq_add_sum_cutoffSymbol_add (a : ClassicalSymbol n V W m)
     {p : Symbol n V W m} {K : Set (CoordinateSpace n)} (hK : IsCompact K) {ρ : ℝ}
     (hp : ∀ᶠ x in 𝓝ˢ K, ∀ ξ, ρ ≤ ‖ξ‖ → p.coefficient (x, ξ) = a.principal.coefficient (x, ξ))
     (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ) :
-    ∃ e : Symbol n V W (m - ((N + 1 : ℕ) : ℝ)), ∀ᶠ x in 𝓝ˢ K, ∀ ξ,
-      a.toSymbol.coefficient (x, ξ) = p.coefficient (x, ξ) +
+    ∃ e : Symbol n V W (m - ((N + 1 : ℕ) : ℝ)), e.HasCompactSpatialSupport ∧
+      ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a.toSymbol.coefficient (x, ξ) = p.coefficient (x, ξ) +
         ∑ l ∈ Finset.range N, (cutoffSymbol χ (a.term (l + 1))).coefficient (x, ξ) +
           e.coefficient (x, ξ) := by
   -- A cutoff `ψ` equal to `1` near `K` and supported where `p = σ(a)` at large frequencies.
   obtain ⟨W', hW'o, hKW', hW'⟩ := mem_nhdsSet_iff_exists.1 hp
-  obtain ⟨ψ, hψ, -, hψ1, -, hψW'⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hW'o hKW'
+  obtain ⟨ψ, hψ, -, hψ1, hψc', hψW'⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hW'o hKW'
   have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
   -- `e = ψ (a - p - ∑_{l < N} χ a_{m-(l+1)})`, which at frequencies of norm at least `ρ` and `2`
   -- is `ψ` times the remainder of `a` after `N + 1` terms.
@@ -254,7 +254,9 @@ theorem exists_eventually_coefficient_eq_add_sum_cutoffSymbol_add (a : Classical
         Complex.ofRealCLM_apply]
       congr 1
       abel
-  refine ⟨e, (eventually_nhdsSet_iff_forall.2 hψ1).mono fun x hx ξ ↦ ?_⟩
+  refine ⟨e, Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ, hψc'.isCompact,
+    fun x hx ξ ↦ by simp [he, image_eq_zero_of_notMem_tsupport hx]⟩,
+    (eventually_nhdsSet_iff_forall.2 hψ1).mono fun x hx ξ ↦ ?_⟩
   rw [he]
   simp only [hx, Complex.ofReal_one, one_smul]
   abel

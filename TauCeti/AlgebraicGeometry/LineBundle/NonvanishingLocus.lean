@@ -994,6 +994,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_iso
     _ = g ⁻¹ᵁ M.nonvanishingLocus s :=
         (congrArg _ hs).trans (g.nonvanishingLocus_pullbackSections s)
 
+/-- A nonzero section of a line bundle over a field generates everywhere. -/
+theorem nonvanishingLocus_eq_top_of_ne_zero_of_field {K : Type u} [Field K]
+    {F : (Spec (.of K)).Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Spec (.of K)) F]
+    {s : Γ(F, ⊤)} (hs : s ≠ 0) : F.nonvanishingLocus s = ⊤ := by
+  obtain ⟨x, hx⟩ := (TopologicalSpace.Opens.ne_bot_iff_nonempty _).mp
+    ((Scheme.Modules.nonvanishingLocus_eq_bot_iff s).not.mpr hs)
+  -- The points of an affine spectrum are definitionally the points of the prime spectrum.
+  have : Subsingleton (Spec (.of K)) := inferInstanceAs (Subsingleton (PrimeSpectrum K))
+  exact top_unique fun y _ ↦ (Subsingleton.elim x y) ▸ hx
+
 end Pullback
 
 section Restrict
@@ -1074,6 +1085,22 @@ theorem bijective_tensorWithSection_app {L : X.Modules}
   ext t
   exact tensorWithSection_app_apply F s V t
 
+/-- Tensoring with an everywhere generating global section is an isomorphism. -/
+noncomputable def tensorWithSectionIsoOfNonvanishing {Z : Scheme.{u}} {K : Z.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Z K] (F : Z.Modules) (t : Γ(K, ⊤))
+    (ht : ⊤ ≤ K.nonvanishingLocus t) : F ≅ F ⊗ K :=
+  @asIso Z.Modules _ _ _ (tensorWithSection F t) (Hom.isIso_iff_isIso_app.mpr fun _ ↦
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (bijective_tensorWithSection_app F t (le_top.trans ht)))
+
+/-- The forward map is tensoring with the given section. -/
+@[simp]
+theorem tensorWithSectionIsoOfNonvanishing_hom {Z : Scheme.{u}} {K : Z.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Z K] (F : Z.Modules) (t : Γ(K, ⊤))
+    (ht : ⊤ ≤ K.nonvanishingLocus t) :
+    (tensorWithSectionIsoOfNonvanishing F t ht).hom = tensorWithSection F t :=
+  (rfl)
+
 end TensorProduct
 
 section TensorPow
@@ -1100,6 +1127,16 @@ end AlgebraicGeometry.Scheme.Modules
 namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
+
+/-- Pullback of a nonzero section of a line bundle over a field generates everywhere. -/
+theorem nonvanishingLocus_pullbackSections_eq_top_of_ne_zero_of_field
+    {K : Type u} [Field K] {Z : Scheme.{u}} (q : Z ⟶ Spec (.of K))
+    {F : (Spec (.of K)).Modules} [SheafOfModules.isInvertible (Spec (.of K)) F]
+    [SheafOfModules.isInvertible Z ((Scheme.Modules.pullback q).obj F)]
+    {s : Γ(F, ⊤)} (hs : s ≠ 0) :
+    ((Scheme.Modules.pullback q).obj F).nonvanishingLocus (q.pullbackSections F ⊤ s) = ⊤ := by
+  rw [q.nonvanishingLocus_pullbackSections,
+    Scheme.Modules.nonvanishingLocus_eq_top_of_ne_zero_of_field hs, q.preimage_top]
 
 variable {X Y : Scheme.{u}}
 

@@ -10,10 +10,11 @@ public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.ThreeDimensional
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # Algebraic curvature tensors in dimension three
@@ -66,12 +67,15 @@ All in the namespace `TauCeti.FourTensor`:
 * `twoNonnegCurvatureOperatorCone_eq_nonnegRicciCone`: the two cones agree.
 * `IsAlgebraicCurvature.scalar_eq_sectionalFinThree`: the scalar contraction is twice the
   sum of the three cyclic sectional curvatures.
+* `IsBivectorSymmetric.ricci_reactionTensor_apply_self_finThree`: the Ricci reaction in an
+  arbitrary orthonormal basis has diagonal entries `(b - c)^2 + a(b + c) + 4 Ric₁₂²`, where
+  `Ric₁₂` is the complementary mixed entry.
 * `IsAlgebraicCurvature.sectionalFinThree_reactionTensor_of_ricci_diagonal` and
   `IsAlgebraicCurvature.ricci_reactionTensor_apply_eq_zero_of_ricci_diagonal_finThree`:
   the reaction on a Ricci-diagonal basis preserves that diagonality and has cyclic sectional
   components `2 (λ² + μν)`.
-* `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero` and
-  `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero`:
+* `IsBivectorSymmetric.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero` and
+  `IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero`:
   Hamilton's formula and inequality for the reaction term at a null vector of the Ricci
   contraction.
 
@@ -264,34 +268,57 @@ theorem twoNonnegCurvatureOperatorCone_eq_nonnegRicciCone (hV : finrank ℝ V = 
     forall_inner_curvatureEndomorphism_add_inner_nonneg_iff_forall_ricci_nonneg_of_antisymm hV
       hR.antisymm_first hR.antisymm_last]
 
-/-! ### The reaction term at a null vector of the Ricci contraction -/
+/-! ### The diagonal Ricci reaction and its restriction to a null vector -/
 
-/-- **Hamilton's formula.** For an algebraic curvature tensor `r` and an orthonormal basis
+private theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_zero
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) (b : OrthonormalBasis (Fin 3) ℝ V) :
+    ricci (FourTensor.reactionTensor r) (b 0) (b 0) =
+      (ricci r (b 1) (b 1) - ricci r (b 2) (b 2)) ^ 2 +
+      ricci r (b 0) (b 0) * (ricci r (b 1) (b 1) + ricci r (b 2) (b 2)) +
+      4 * ricci r (b 1) (b 2) ^ 2 := by
+  have hdim : finrank ℝ V < 4 := (Module.finrank_eq_card_basis b.toBasis).trans_lt (by decide)
+  have hac := hr.isAlgebraicCurvature_of_finrank_lt_four hdim
+  -- Expand every Ricci value into the components `r(bᵢ, bⱼ, bₖ, bₗ)` and bring these to the
+  -- three sectional components `r(bᵢ, bⱼ, bᵢ, bⱼ)`, `i < j`, and `r(b₀, b₁, b₀, b₂)`.
+  rw [hac.ricci_reactionTensor_apply_orthonormalBasis b]
+  simp only [ricci_apply_orthonormalBasis b, Fin.sum_univ_three, hr.self_first, hr.self_last]
+  rw [hac.swap_first_last (b 1) (b 0) (b 1) (b 0), hac.swap_first_last (b 2) (b 0) (b 2) (b 0),
+    hac.swap_first_last (b 1) (b 0) (b 2) (b 0), hac.swap_first_last (b 2) (b 0) (b 1) (b 0),
+    hac.swap_first_last (b 2) (b 1) (b 2) (b 1), hr.swap_pairs (b 0) (b 2) (b 0) (b 1)]
+  ring
+
+/-- In any three-dimensional orthonormal basis, the diagonal Ricci reaction in direction `i`
+is `(b - c)^2 + a * (b + c) + 4 * d^2`, where `a` is the Ricci entry in that direction,
+`b` and `c` are the other diagonal entries, and `d` is their mixed Ricci entry. -/
+theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_finThree
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (i : Fin 3) :
+    ricci (FourTensor.reactionTensor r) (e i) (e i) =
+      (ricci r (e (i + 1)) (e (i + 1)) - ricci r (e (i + 2)) (e (i + 2))) ^ 2 +
+      ricci r (e i) (e i) * (ricci r (e (i + 1)) (e (i + 1)) +
+        ricci r (e (i + 2)) (e (i + 2))) +
+      4 * ricci r (e (i + 1)) (e (i + 2)) ^ 2 := by
+  have h (j : Fin 3) : (e.reindex (Equiv.addLeft i).symm) j = e (i + j) := by
+    rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm, Equiv.coe_addLeft]
+  simpa only [h, add_zero] using
+    hr.ricci_reactionTensor_apply_self_zero (e.reindex (Equiv.addLeft i).symm)
+
+/-- **Hamilton's formula.** For a bivector-symmetric tensor `r` and an orthonormal basis
 `b₀, b₁, b₂` of a three-dimensional space with `Ric(b₀, b₀) = 0`, the Ricci contraction of the
 reaction term `Q(r)` at `b₀` is
 `Ric(Q(r))(b₀, b₀) = (Ric(b₁, b₁) - Ric(b₂, b₂))² + 4 Ric(b₁, b₂)²`. -/
-theorem IsAlgebraicCurvature.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero
-    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (b : OrthonormalBasis (Fin 3) ℝ V)
+theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) (b : OrthonormalBasis (Fin 3) ℝ V)
     (h₀ : ricci r (b 0) (b 0) = 0) :
     ricci (FourTensor.reactionTensor r) (b 0) (b 0) =
       (ricci r (b 1) (b 1) - ricci r (b 2) (b 2)) ^ 2 + 4 * ricci r (b 1) (b 2) ^ 2 := by
-  have hz₁ (x z w : V) : r ![x, x, z, w] = 0 := by linarith [hr.antisymm_first x x z w]
-  have hz₂ (u v x : V) : r ![u, v, x, x] = 0 := by linarith [hr.antisymm_last u v x x]
-  -- Expand every Ricci value into the components `r(bᵢ, bⱼ, bₖ, bₗ)` and bring these to the
-  -- three sectional components `r(bᵢ, bⱼ, bᵢ, bⱼ)`, `i < j`, and `r(b₀, b₁, b₀, b₂)`.
-  rw [hr.ricci_reactionTensor_apply_orthonormalBasis b]
-  simp only [ricci_apply_orthonormalBasis b, Fin.sum_univ_three, hz₁, hz₂] at h₀ ⊢
-  rw [hr.swap_first_last (b 1) (b 0) (b 1) (b 0), hr.swap_first_last (b 2) (b 0) (b 2) (b 0),
-    hr.swap_first_last (b 1) (b 0) (b 2) (b 0), hr.swap_first_last (b 2) (b 0) (b 1) (b 0),
-    hr.swap_first_last (b 2) (b 1) (b 2) (b 1), hr.swap_pairs (b 0) (b 2) (b 0) (b 1)] at *
-  linear_combination (r ![b 0, b 1, b 0, b 1] + r ![b 0, b 2, b 0, b 2] +
-    2 * r ![b 1, b 2, b 1, b 2]) * h₀
+  simpa [h₀] using hr.ricci_reactionTensor_apply_self_finThree b 0
 
 /-- **Hamilton's inequality.** In dimension three, at every null vector `e` of the Ricci
-contraction of an algebraic curvature tensor `r`, the reaction term has nonnegative Ricci
+contraction of a bivector-symmetric tensor `r`, the reaction term has nonnegative Ricci
 curvature: `Ric(Q(r))(e, e) ≥ 0`. -/
-theorem IsAlgebraicCurvature.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero
-    (hV : finrank ℝ V = 3) {r : FourTensor V} (hr : IsAlgebraicCurvature r) {e : V}
+theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero
+    (hV : finrank ℝ V = 3) {r : FourTensor V} (hr : IsBivectorSymmetric r) {e : V}
     (he : ricci r e e = 0) : 0 ≤ ricci (FourTensor.reactionTensor r) e e := by
   rcases eq_or_ne e 0 with rfl | he₀
   · simp

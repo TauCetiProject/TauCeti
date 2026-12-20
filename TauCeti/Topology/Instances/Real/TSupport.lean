@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Support
+import TauCeti.Algebra.Order.Floor.Ring
 
 /-!
 # Supports inside an open interval and a strip
@@ -17,9 +18,11 @@ A function on `ℝ` whose topological support is contained in `(0, R)` has its s
 
 A function on a strip `ℝ × X` vanishing whenever the first coordinate lies outside `(a, b)` has
 its topological support in the closed strip `[a, b] × X`, so it vanishes near every point outside
-that strip. Conversely, a function with compact support in the image of a half-strip
-`(R, ∞) × X`, along which a continuous function grows strictly with the first coordinate, vanishes
-on the half-strip beyond some `b`.
+that strip. A function on `T × (ℝ × Y)` supported where the outer coordinates lie in closed sets
+`A` and `B` has every point of its topological support translated by an integer in the middle
+coordinate into `A × [0, 1] × B`, one period of the support. Conversely, a function with compact
+support in the image of a half-strip `(R, ∞) × X`, along which a continuous function grows strictly
+with the first coordinate, vanishes on the half-strip beyond some `b`.
 
 A function whose positive closed support `tsupport f ∩ Ioi 0` is compact has that support inside
 an interval `[a, b]` with `0 < a`, and the reflection `y ↦ f y⁻¹` again has compact positive
@@ -30,6 +33,9 @@ closed support. Such a function vanishes eventually at `∞` and on a right neig
 * `TauCeti.exists_lt_tsupport_subset_Ioo`: the support shrinks to `(0, R')` with `R' < R`.
 * `TauCeti.eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc`: a function on `ℝ × X`
   vanishing for `s ∉ (a, b)` vanishes near every point whose first coordinate is outside `[a, b]`.
+* `TauCeti.exists_add_zsmul_mem_of_mem_tsupport`: a point of the topological support of a function
+  on `T × (ℝ × Y)` supported in `A × ℝ × B`, for closed `A` and `B`, is moved by an integer
+  translation of the middle coordinate into `A × [0, 1] × B`.
 * `HasCompactSupport.exists_forall_notMem_Ioo_comp_eq_zero`: a function with compact support in
   the image `ψ ((R, ∞) × X)` of a map along which a continuous function grows strictly with the
   first coordinate vanishes along `ψ` outside a band `(R, b) × X`.
@@ -71,6 +77,20 @@ theorem eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc {X : Type*} [To
   notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz <|
     closure_minimal (t := Prod.fst ⁻¹' Icc a b) (Function.support_subset_iff'.2 fun w hw ↦
       hf w.1 w.2 fun h ↦ hw (Ioo_subset_Icc_self h)) (isClosed_Icc.preimage continuous_fst) h
+
+/-- Let `f` be a function on `T × (ℝ × Y)` whose support lies in `A × ℝ × B` for closed sets `A`
+and `B`. Then every point of its topological support is moved by an integer translation of the
+middle coordinate into `A × [0, 1] × B`, one period of the support. For a function periodic in the
+middle coordinate this is the support hypothesis of
+`Function.Periodic.exists_lipschitzWith_of_isCompact`. -/
+theorem exists_add_zsmul_mem_of_mem_tsupport {T Y : Type*} [TopologicalSpace T] [AddGroup T]
+    [TopologicalSpace Y] [AddGroup Y] {f : T × (ℝ × Y) → F} {A : Set T} {B : Set Y}
+    (hA : IsClosed A) (hB : IsClosed B) (hf : Function.support f ⊆ A ×ˢ (univ ×ˢ B))
+    {q : T × (ℝ × Y)} (hq : q ∈ tsupport f) :
+    ∃ m : ℤ, q + m • ((0 : T), ((1 : ℝ), (0 : Y))) ∈ A ×ˢ (Icc (0 : ℝ) 1 ×ˢ B) := by
+  obtain ⟨h₁, -, h₂⟩ := closure_minimal hf (hA.prod (isClosed_univ.prod hB)) hq
+  refine ⟨-⌊q.2.1⌋, by simpa using h₁, ?_, by simpa using h₂⟩
+  simpa using fst_add_neg_floor_mem q.2
 
 /-- Let a continuous function `g` read along a map `ψ : ℝ × X → Y` as a strictly increasing
 function `h` of the first coordinate. A function with compact support in `ψ ((R, ∞) × X)`, on whose
