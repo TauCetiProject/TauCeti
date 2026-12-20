@@ -269,6 +269,13 @@ def splitStepIso (e : ∀ i, P i ≅ Q i) :
   | 0, _ => Iso.refl (0 : FrobeniusModuleCat σ)
   | k + 1, hk => biprod.mapIso (splitStepIso e k (Nat.le_of_succ_le hk)) (e ⟨k, hk⟩)
 
+theorem splitStepIso_zero (e : ∀ i, P i ≅ Q i) (h : 0 ≤ n) :
+    splitStepIso e 0 h = Iso.refl 0 := (rfl)
+
+theorem splitStepIso_succ (e : ∀ i, P i ≅ Q i) (k : ℕ) (hk : k + 1 ≤ n) :
+    splitStepIso e (k + 1) hk =
+      biprod.mapIso (splitStepIso e k (Nat.le_of_succ_le hk)) (e ⟨k, hk⟩) := (rfl)
+
 /-- Graded isomorphisms induce an isomorphism between the corresponding split objects. -/
 def mapGradingSplitIso (e : ∀ i, P i ≅ Q i) :
     (mapGrading e).obj (split P) ≅ split Q :=
@@ -434,7 +441,8 @@ instance : Groupoid (MarkedFilteredModule P) where
 @[simp]
 theorem inv_stepMap {M N : MarkedFilteredModule P} (f : M ⟶ N) (k : Fin (n + 1)) :
     (inv f).stepMap k = inv (f.stepMap k) := by
-  rw [← Groupoid.inv_eq_inv]; rfl
+  apply IsIso.eq_inv_of_hom_inv_id
+  rw [← comp_stepMap, IsIso.hom_inv_id, id_stepMap]
 
 /-! ### Base change along commuting ring homomorphisms -/
 
@@ -502,9 +510,27 @@ def extendScalarsSplitStepIso (f : R →+* S) (hf : f.comp σ = τ.comp f) :
       (splitStepAux P k (Nat.le_of_succ_le hk)) (P ⟨k, hk⟩) ≪≫
       biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk)) (Iso.refl _)
 
+theorem extendScalarsSplitStepIso_zero (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (h : 0 ≤ n) :
+    extendScalarsSplitStepIso (P := P) f hf 0 h =
+      IsZero.iso ((FrobeniusModuleCat.extendScalars f hf).map_isZero (Limits.isZero_zero _))
+        (Limits.isZero_zero _) := (rfl)
+
 omit [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
   [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)] in
-private theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp f)
+theorem extendScalarsSplitStepIso_succ (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (k : ℕ) (hk : k + 1 ≤ n) :
+    extendScalarsSplitStepIso (P := P) f hf (k + 1) hk =
+      let F := FrobeniusModuleCat.extendScalars f hf
+      have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts _
+      F.mapBiprod (splitStepAux P k (Nat.le_of_succ_le hk)) (P ⟨k, hk⟩) ≪≫
+        biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk))
+          (Iso.refl _) := (rfl)
+
+omit [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+  [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)] in
+@[reassoc, simp]
+theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (k : ℕ) (hk : k + 1 ≤ n) :
     (FrobeniusModuleCat.extendScalars f hf).map
         (biprod.inl : splitStepAux P k (Nat.le_of_succ_le hk) ⟶
@@ -525,7 +551,8 @@ private theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ =
 
 omit [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
   [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)] in
-private theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp f)
+@[reassoc, simp]
+theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (k : ℕ) (hk : k + 1 ≤ n) :
     (extendScalarsSplitStepIso f hf (k + 1) hk).hom ≫
         (biprod.snd :
@@ -819,7 +846,7 @@ def basepoint (P : Fin n → FrobeniusModuleCat σ) [∀ i, Module.Projective R 
 
 @[simp] theorem mk_split : mk (MarkedFilteredModule.split P) = basepoint P := (rfl)
 
-theorem mk_eq_basepoint_iff (M : MarkedFilteredModule P) :
+@[simp] theorem mk_eq_basepoint_iff (M : MarkedFilteredModule P) :
     mk M = basepoint P ↔ Nonempty (M ≅ MarkedFilteredModule.split P) :=
   mk_eq_mk_iff
 
@@ -1005,6 +1032,14 @@ namespace MarkedFilteredModule
 def splitIsoOfSection (c : P₁.carrier →ₗ[R] P₀.carrier)
     (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
     split ![P₀, P₁] ≅ ofCocycle P₀ P₁ c := by
+  have hdesc (L : FrobeniusModuleCat (σ : R →+* R)) :
+      biprod.desc ((biprod.snd : L ⊞ P₀ ⟶ P₀) ≫
+      cocycleExtensionInl P₀ P₁ c) s ≫ cocycleExtensionSnd P₀ P₁ c = biprod.snd := by
+    apply biprod.hom_ext'
+    · have hz := (cocycleExtensionShortComplex P₀ P₁ c).zero
+      rw [cocycleExtensionShortComplex_f, cocycleExtensionShortComplex_g] at hz
+      rw [biprod.inl_desc_assoc, Category.assoc, hz, comp_zero, biprod.inl_snd]
+    · rw [biprod.inr_desc_assoc, hs, biprod.inr_snd]
   let f : split ![P₀, P₁] ⟶ ofCocycle P₀ P₁ c :=
     { stepMap := fun k ↦ match k with
         | ⟨0, _⟩ => 𝟙 0
@@ -1017,15 +1052,7 @@ def splitIsoOfSection (c : P₁.carrier →ₗ[R] P₀.carrier)
       comm_proj := fun i ↦ by
         fin_cases i
         · exact Category.comp_id _
-        · -- At index one the successor is the final step of the explicit two-step definition.
-          erw [ofCocycle_proj_one, split_proj]
-          change biprod.desc (biprod.snd ≫ cocycleExtensionInl P₀ P₁ c) s ≫
-            cocycleExtensionSnd P₀ P₁ c = biprod.snd
-          apply biprod.hom_ext'
-          · have hz := (cocycleExtensionShortComplex P₀ P₁ c).zero
-            rw [cocycleExtensionShortComplex_f, cocycleExtensionShortComplex_g] at hz
-            rw [biprod.inl_desc_assoc, Category.assoc, hz, comp_zero, biprod.inl_snd]
-          · rw [biprod.inr_desc_assoc, hs, biprod.inr_snd] }
+        · exact hdesc 0 }
   exact asIso f
 
 @[simp] theorem splitIsoOfSection_hom_stepMap_zero (c : P₁.carrier →ₗ[R] P₀.carrier)
@@ -1075,13 +1102,13 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
   · rintro ⟨e⟩
     have h₁ : e.hom.stepMap 1 = 𝟙 P₀ :=
       (Category.comp_id _).symm.trans
-        (by simpa only [ofCocycle_proj_zero] using! e.hom.comm_proj 0)
+        (e.hom.comm_proj 0)
     exact ⟨ShortComplex.isoMk (Iso.refl P₀)
       (MarkedFilteredModule.stepIso e 2)
       (Iso.refl P₁)
-      (by simpa only [stepIso_hom, ofCocycle_incl_one, Fin.castSucc_one, h₁, Iso.refl_hom]
-        using! (e.hom.comm_incl 1).symm)
-      (by simpa [stepIso_hom] using! e.hom.comm_proj 1), rfl, rfl⟩
+      (by rw [Iso.refl_hom, ← h₁]
+          exact (e.hom.comm_incl 1).symm)
+      (e.hom.comm_proj 1), rfl, rfl⟩
   · rintro ⟨e, h₁, h₃⟩
     refine ⟨MarkedFilteredModule.isoMk
       (fun k ↦ match k with
@@ -1092,10 +1119,14 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
             congrArg ShortComplex.Hom.τ₂ e.inv_hom_id⟩) ?_ ?_⟩
     · intro i; fin_cases i
       · exact (Limits.isZero_zero _).eq_of_src _ _
-      · simpa only [ofCocycle_incl_one, h₁, Iso.refl_hom] using! e.hom.comm₁₂.symm
+      · have hi := e.hom.comm₁₂.symm
+        rw [h₁] at hi
+        exact hi
     · intro i; fin_cases i
       · exact Category.id_comp _
-      · simpa [h₃] using! e.hom.comm₂₃
+      · have hp := e.hom.comm₂₃
+        rw [h₃, Category.comp_id] at hp
+        exact hp
 
 instance projective_pair [Module.Projective R P₀.carrier] [Module.Projective R P₁.carrier] :
     ∀ i, Module.Projective R (![P₀, P₁] i).carrier :=
@@ -1115,7 +1146,7 @@ theorem MarkedFormalTypeClasses.mk_ofCocycle_eq_iff
     (MarkedFilteredModule.nonempty_iso_ofCocycle_iff P₀ P₁ c₁ c₂)
 
 /-- A cocycle represents the distinguished split class precisely when it is a coboundary. -/
-theorem MarkedFormalTypeClasses.mk_ofCocycle_eq_basepoint_iff
+@[simp↓] theorem MarkedFormalTypeClasses.mk_ofCocycle_eq_basepoint_iff
     [Module.Projective R P₀.carrier] [Module.Projective R P₁.carrier]
     (c : P₁.carrier →ₗ[R] P₀.carrier) :
     MarkedFormalTypeClasses.mk (MarkedFilteredModule.ofCocycle P₀ P₁ c) =
