@@ -209,7 +209,7 @@ theorem exists_onHom_smul_homTarget_kVec {g : adelicUnitaryGroup E s}
   -- The frames `J_T x_T` of `T`, as invertible matrices.
   obtain ⟨c₁, hc₁⟩ := T.isUnit_gram_map_mul_frame_fst
   obtain ⟨c₂, hc₂⟩ := T.isUnit_gram_map_mul_frame_snd
-  obtain ⟨hk₁, hk₂⟩ := D.mul_k_of_smul_kVec hk
+  obtain ⟨hk₁, hk₂⟩ := D.mul_k_of_smul_kVec (D.actsOnFrame_iff.2 hk)
   simp only [adelicUnitaryGroup.coe_infinitePart, MulEquiv.subgroupCongr_apply,
     adelicUnitaryGroup.coe_finitePart] at hk₁ hk₂
   refine ⟨(GeneralLinearGroup.kroneckerHom (m.1, GeneralLinearGroup.inverseTranspose

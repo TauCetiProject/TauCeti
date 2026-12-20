@@ -131,7 +131,7 @@ theorem det_eq_of_smul_kVec {g : adelicUnitaryGroup E s}
   obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
   obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
     ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
-  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
+  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj (D.actsOnFrame_iff.2 hk) hcore
   rw [map_mul, det_adelicUnipotent, one_mul, det_adelicLevi]
 
 end Stabiliser

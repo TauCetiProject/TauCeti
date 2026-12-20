@@ -287,7 +287,7 @@ theorem zeroTerm_dataWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
   -- The unit `j` of the Weil data, with `star j = -j`, names the unipotent elements.
   have hj : star ((Units.mk0 W.j W.j_ne_zero : Eˣ) : E) = -(Units.mk0 W.j W.j_ne_zero : Eˣ) :=
     W.star_j
-  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
+  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj (D.actsOnFrame_iff.2 hk) hcore
   rw [D.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi W μ hθ h₄ h₇ hθ₀ hj]
 
 end IsotropicSplitting

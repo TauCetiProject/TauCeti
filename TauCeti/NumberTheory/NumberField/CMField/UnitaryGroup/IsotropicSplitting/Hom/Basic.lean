@@ -332,7 +332,7 @@ theorem onHom_smul_homSource_kVec {g : adelicUnitaryGroup E s}
           T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) *
             (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * Z.2 *
               (a.2 : Matrix p p _)ᴴ))) := by
-  obtain ⟨hk₁, hk₂⟩ := D.mul_k_of_smul_kVec hk
+  obtain ⟨hk₁, hk₂⟩ := D.mul_k_of_smul_kVec (D.actsOnFrame_iff.2 hk)
   have h₁ := D.infiniteSplitting.lCoord_mul_inv_of_mul_k _ _ hk₁
   have h₂ := D.finiteSplitting.lCoord_mul_inv_of_mul_k _ _ hk₂
   simp only [adelicUnitaryGroup.coe_infinitePart, MulEquiv.subgroupCongr_apply,
