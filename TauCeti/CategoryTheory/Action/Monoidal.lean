@@ -121,49 +121,33 @@ underlying object of `V`, being the inverse of `Action.res_μ_hom`. -/
 theorem res_δ_hom (X Y : Action V H) : (δ (res V f) X Y).hom = 𝟙 (X.V ⊗ Y.V) :=
   (rfl)
 
+/-! The isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` of Mathlib have
+identities as underlying morphisms. The proofs below that they are monoidal use these equations by
+definition, together with the equations above for the structure maps of restriction. -/
+
 /-- The natural isomorphism `Action.resId` from restriction along the identity to the identity
 functor is monoidal. -/
 instance resId_isMonoidal {G : Type*} [Monoid G] : NatTrans.IsMonoidal (resId V (G := G)).hom where
-  unit := by
-    ext
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
-    simp
-  tensor X Y := by
-    ext
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
-    simp
+  unit := Action.Hom.ext (Category.comp_id (𝟙 (𝟙_ V)))
+  tensor X Y := Action.Hom.ext ((Category.comp_id (𝟙 (X.V ⊗ Y.V))).trans
+    ((Category.comp_id _).trans (id_tensorHom_id X.V Y.V)).symm)
 
 /-- The natural isomorphism `Action.resComp` from successive restrictions to restriction along
 a composite is monoidal. -/
 instance resComp_isMonoidal {K : Type*} [Monoid K] (f : G →* H) (g : H →* K) :
     NatTrans.IsMonoidal (resComp V f g).hom where
-  unit := by
-    ext
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change (𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V)) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
-    simp
-  tensor X Y := by
-    ext
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change (𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V)) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
-    simp
+  unit := Action.Hom.ext ((Category.comp_id _).trans (Category.comp_id (𝟙 (𝟙_ V))))
+  tensor X Y := Action.Hom.ext (((Category.comp_id _).trans
+    (Category.comp_id (𝟙 (X.V ⊗ Y.V)))).trans
+    ((Category.comp_id _).trans (id_tensorHom_id X.V Y.V)).symm)
 
 /-- The natural isomorphism `Action.resCongr` between restrictions along equal homomorphisms is
 monoidal. -/
 instance resCongr_isMonoidal {f f' : G →* H} (h : f = f') :
     NatTrans.IsMonoidal (resCongr V h).hom where
-  unit := by
-    ext
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
-    simp
-  tensor X Y := by
-    ext
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
-    simp
+  unit := Action.Hom.ext (Category.comp_id (𝟙 (𝟙_ V)))
+  tensor X Y := Action.Hom.ext ((Category.comp_id (𝟙 (X.V ⊗ Y.V))).trans
+    ((Category.comp_id _).trans (id_tensorHom_id X.V Y.V)).symm)
 
 end Action
 
@@ -175,20 +159,12 @@ variable {V W : Type*} [Category V] [Category W] {G H : Type*} [Monoid G] [Monoi
 is a lax monoidal functor, hence also when it is monoidal. -/
 instance mapActionResIso_isMonoidal [MonoidalCategory V] [MonoidalCategory W] (F : V ⥤ W)
     [F.LaxMonoidal] (f : G →* H) : NatTrans.IsMonoidal (F.mapActionResIso f).hom where
-  unit := by
-    ext
-    rw [Action.comp_hom, mapActionResIso_hom_app_hom]
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change (𝟙 (𝟙_ W) ≫ LaxMonoidal.ε F) ≫ 𝟙 (F.obj (𝟙_ V)) =
-      LaxMonoidal.ε F ≫ F.map (𝟙 (𝟙_ V))
-    simp
-  tensor X Y := by
-    ext
-    rw [Action.comp_hom, Action.comp_hom, Action.tensorHom_hom]
-    simp only [mapActionResIso_hom_app_hom]
-    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
-    change (𝟙 (F.obj X.V ⊗ F.obj Y.V) ≫ LaxMonoidal.μ F X.V Y.V) ≫ 𝟙 (F.obj (X.V ⊗ Y.V)) =
-      (𝟙 (F.obj X.V) ⊗ₘ 𝟙 (F.obj Y.V)) ≫ LaxMonoidal.μ F X.V Y.V ≫ F.map (𝟙 (X.V ⊗ Y.V))
-    simp
+  unit := Action.Hom.ext (((Category.comp_id _).trans (Category.id_comp (ε F))).trans
+    ((congrArg (ε F ≫ ·) (F.map_id (𝟙_ V))).trans (Category.comp_id _)).symm)
+  tensor X Y := Action.Hom.ext (((Category.comp_id _).trans
+    (Category.id_comp (μ F X.V Y.V))).trans
+      ((congrArg₂ (· ≫ ·) (id_tensorHom_id (F.obj X.V) (F.obj Y.V))
+        ((congrArg (μ F X.V Y.V ≫ ·) (F.map_id (X.V ⊗ Y.V))).trans (Category.comp_id _))).trans
+          (Category.id_comp _)).symm)
 
 end CategoryTheory.Functor
