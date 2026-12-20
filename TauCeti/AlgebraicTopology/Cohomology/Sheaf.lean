@@ -195,13 +195,20 @@ theorem singularCochainPresheafComplex_X_obj_eq (U : Opens X) (n : ℕ) :
       (((Opens.toTopCat X).obj U).singularCochainComplex R k M).X n := by rfl
 
 /-- Restrictions are the components of the canonical singular cochain map. -/
-@[simp]
 theorem singularCochainPresheafComplex_X_map {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
     ((X.singularCochainPresheafComplex R k M).X n).map i.op =
       eqToHom (X.singularCochainPresheafComplex_X_obj_eq R k M V n) ≫
       (singularCochainComplexMap (R := R) (k := k) (M := M)
         ((Opens.toTopCat X).map i)).f n ≫
       eqToHom (X.singularCochainPresheafComplex_X_obj_eq R k M U n).symm := by
+  rfl
+
+/-- The differential on sections is the canonical singular coboundary. -/
+theorem singularCochainPresheafComplex_d_app (U : Opens X) (i j : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).d i j).app (op U) =
+      eqToHom (X.singularCochainPresheafComplex_X_obj_eq R k M U i) ≫
+        (((Opens.toTopCat X).obj U).singularCochainComplex R k M).d i j ≫
+        eqToHom (X.singularCochainPresheafComplex_X_obj_eq R k M U j).symm := by
   rfl
 
 end Abelian
