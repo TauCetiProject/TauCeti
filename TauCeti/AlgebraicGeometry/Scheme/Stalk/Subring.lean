@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 
 /-!
@@ -38,29 +39,29 @@ universe u
 variable {X : Scheme.{u}} [IsIntegral X]
 
 /-- The local ring `𝒪_{X,x}` embedded as a subring of the function field `k(X)`. -/
-noncomputable def stalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X) :
+noncomputable abbrev stalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X) :
     Subring X.functionField :=
-  (algebraMap (X.presheaf.stalk x) X.functionField).range
+  Hom.stalkSubringOver (𝟙 X) x
 
 /-- An element of `k(X)` lies in `X.stalkSubring x` iff it is in the image of `𝒪_{X,x}`. -/
 @[simp]
 theorem mem_stalkSubring_iff (x : X) (f : X.functionField) :
     f ∈ X.stalkSubring x ↔
       ∃ a : X.presheaf.stalk x, algebraMap (X.presheaf.stalk x) X.functionField a = f :=
-  Iff.rfl
+  by simp only [stalkSubring, Hom.mem_stalkSubringOver_iff, Hom.stalkToBaseFunctionField_apply,
+    Hom.functionFieldMap_id, IsIso.inv_id, CommRingCat.hom_id, RingHom.id_apply]
 
 /-- The ring equivalence `𝒪_{X,x} ≃+* X.stalkSubring x`. -/
 noncomputable def stalkSubringEquiv (X : Scheme.{u}) [IsIntegral X] (x : X) :
     X.presheaf.stalk x ≃+* X.stalkSubring x :=
-  RingEquiv.ofLeftInverse (Function.leftInverse_invFun
-    (IsFractionRing.injective (X.presheaf.stalk x) X.functionField))
+  Hom.stalkEquivStalkSubringOver (𝟙 X) x
 
 /-- Coercion of `X.stalkSubringEquiv x a` to `k(X)` is `algebraMap 𝒪_{X,x} k(X) a`. -/
 @[simp]
 theorem coe_stalkSubringEquiv_apply (x : X) (a : X.presheaf.stalk x) :
     ((X.stalkSubringEquiv x a : X.stalkSubring x) : X.functionField) =
       algebraMap (X.presheaf.stalk x) X.functionField a :=
-  (rfl)
+  by simp [stalkSubringEquiv]
 
 /-- The stalk embedding sends a germ to the corresponding rational function. -/
 @[simp↓]
@@ -81,8 +82,8 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) (a : X.stalkSubring x) :
 noncomputable instance instIsFractionRingStalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X) :
     IsFractionRing (X.stalkSubring x) X.functionField :=
   IsFractionRing.of_field _ _ fun z ↦ by
-    obtain ⟨a, b, _, hab⟩ := IsFractionRing.div_surjective (X.presheaf.stalk x) z
-    exact ⟨X.stalkSubringEquiv x a, X.stalkSubringEquiv x b, hab.symm⟩
+    obtain ⟨a, ha, b, hb, _, hab⟩ := Hom.exists_eq_div_stalkSubringOver (𝟙 X) x z
+    exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hab⟩
 
 /-- If the stalk `𝒪_{X,x}` is a discrete valuation ring, so is its image `X.stalkSubring x`. -/
 instance instIsDiscreteValuationRingStalkSubring (X : Scheme.{u}) [IsIntegral X] (x : X)
@@ -93,13 +94,15 @@ instance instIsDiscreteValuationRingStalkSubring (X : Scheme.{u}) [IsIntegral X]
 /-- Every regular function on a nonempty open `U` lies in `X.stalkSubring x` for each `x ∈ U`. -/
 theorem germToFunctionField_mem_stalkSubring {U : X.Opens} [Nonempty U] {x : X} (hx : x ∈ U)
     (r : Γ(X, U)) : X.germToFunctionField U r ∈ X.stalkSubring x :=
-  ⟨X.presheaf.germ U x hx r, Scheme.algebraMap_germ_eq_germToFunctionField X hx r⟩
+  (mem_stalkSubring_iff x _).mpr
+    ⟨X.presheaf.germ U x hx r, Scheme.algebraMap_germ_eq_germToFunctionField X hx r⟩
 
 /-- At a point of coheight zero, the stalk subring is the entire function field. -/
 theorem stalkSubring_eq_top_of_coheight_eq_zero {x : X} (hx : Order.coheight x = 0) :
     X.stalkSubring x = ⊤ :=
-  eq_top_iff.mpr fun f _ ↦
-    TauCeti.AlgebraicGeometry.Scheme.exists_algebraMap_stalk_eq_of_coheight_eq_zero hx f
+  by
+    rw [TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp hx)]
+    exact Hom.stalkSubringOver_genericPoint (𝟙 X)
 
 /-- A rational function is regular on a nonempty open `U` iff it lies in `X.stalkSubring y` for all
 `y ∈ U`. -/
@@ -107,7 +110,8 @@ theorem exists_germToFunctionField_eq_iff_forall_mem_stalkSubring {U : X.Opens} 
     (f : X.functionField) :
     (∃ a : Γ(X, U), X.germToFunctionField U a = f) ↔ ∀ y ∈ U, f ∈ X.stalkSubring y :=
   ⟨fun ⟨a, ha⟩ _ hy ↦ ha ▸ germToFunctionField_mem_stalkSubring hy a,
-    TauCeti.AlgebraicGeometry.Scheme.exists_germToFunctionField_eq_of_forall_mem_range⟩
+    fun h ↦ TauCeti.AlgebraicGeometry.Scheme.exists_germToFunctionField_eq_of_forall_mem_range
+      fun x hx ↦ (mem_stalkSubring_iff x _).mp (h x hx)⟩
 
 /-- A scheme isomorphism `e : X ≅ Y` induces `Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x` by
 restricting `e.hom.functionFieldMap`. -/
@@ -118,10 +122,12 @@ noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : X 
   have hc₂ : e.hom.functionFieldMap ≫ e.inv.functionFieldMap = 𝟙 Y.functionField := by
     simp [← Scheme.Hom.functionFieldMap_comp]
   { toFun := fun a ↦ ⟨e.hom.functionFieldMap a.val, by
-      obtain ⟨b, hb⟩ := a.property
+      obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp a.property
+      apply (mem_stalkSubring_iff _ _).mpr
       exact ⟨e.hom.stalkMap x b, by rw [← hb, ← e.hom.functionFieldMap_algebraMap_stalk x b]⟩⟩
     invFun := fun a ↦ ⟨e.inv.functionFieldMap a.val, by
-      obtain ⟨b, hb⟩ := a.property
+      obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp a.property
+      apply (mem_stalkSubring_iff _ _).mpr
       refine ⟨(asIso (e.hom.stalkMap x)).inv b, e.hom.functionFieldMap.hom.injective ?_⟩
       rw [e.hom.functionFieldMap_algebraMap_stalk x]
       exact (congrArg (algebraMap (X.presheaf.stalk x) X.functionField)

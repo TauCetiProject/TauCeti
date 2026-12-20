@@ -455,7 +455,7 @@ theorem comm_of_genericFiber_map_eq {E F : RationalDifferenceConnection σ}
   exact (WithRationalHom.comm f).symm
 
 /-- The generic-fiber isomorphism induced by a rational isomorphism. -/
-@[expose] def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
+def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle :=
   -- The inclusion keeps the underlying bundle definitionally unchanged.
@@ -464,6 +464,16 @@ theorem comm_of_genericFiber_map_eq {E F : RationalDifferenceConnection σ}
      rw [e.hom_inv_id, WithRationalHom.fiberMap_id]; rfl,
    (WithRationalHom.fiberMap_comp (f := e.inv) (g := e.hom)).symm.trans <| by
      rw [e.inv_hom_id, WithRationalHom.fiberMap_id]; rfl⟩
+
+/-- The hom component is the corresponding map on generic fibers. -/
+@[simp] theorem WithRationalHom.fiberIso_hom {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (WithRationalHom.fiberIso e).hom = WithRationalHom.fiberMap e.hom := (rfl)
+
+/-- The inv component is the corresponding map on generic fibers. -/
+@[simp] theorem WithRationalHom.fiberIso_inv {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
 
 end WithRationalHom
 

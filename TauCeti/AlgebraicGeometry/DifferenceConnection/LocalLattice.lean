@@ -80,18 +80,20 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
         (E.bundle.localLattice x).map
             ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
           F.bundle.localLattice x := by
-  refine Iff.trans ?_ (existsUnique_mapIso_genericFiber_eq_iff_forall_point
-    (WithRationalHom.fiberIso e))
+  have hcrit := existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)
+  rw [WithRationalHom.fiberIso_hom] at hcrit
+  refine Iff.trans ?_ hcrit
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨(forgetBundle σ).mapIso φ, Iso.ext <|
-      (toWithRationalHom_map_fiberMap φ.hom).symm.trans (congrArg (fun α ↦
-        WithRationalHom.fiberMap α.hom) hφ),
-    fun ψ hψ ↦ Iso.ext <| (genericFiber X).map_injective <| (congrArg Iso.hom hψ).trans <|
+      ((toWithRationalHom_map_fiberMap φ.hom).symm.trans (congrArg (fun α ↦
+        WithRationalHom.fiberMap α.hom) hφ)).trans (WithRationalHom.fiberIso_hom e).symm,
+    fun ψ hψ ↦ Iso.ext <| (genericFiber X).map_injective <| ((congrArg Iso.hom hψ).trans
+      (WithRationalHom.fiberIso_hom e)).trans <|
       (congrArg (fun α : _ ≅ _ ↦ WithRationalHom.fiberMap α.hom) hφ).symm.trans
         (toWithRationalHom_map_fiberMap φ.hom)⟩, fun ⟨ψ, hψ, _⟩ ↦ ?_⟩
-  have h1 : (genericFiber X).map ψ.hom = WithRationalHom.fiberMap e.hom := congrArg Iso.hom hψ
+  have h1 := (congrArg Iso.hom hψ).trans (WithRationalHom.fiberIso_hom e)
   let φ : E ≅ F := isoMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) e.hom h1)
   have hφ : (toWithRationalHom σ).mapIso φ = e := Iso.ext <| WithRationalHom.hom_ext <| by
-    change WithRationalHom.fiberMap ((toWithRationalHom σ).map φ.hom) = _
+    rw [Functor.mapIso_hom]
     rw [toWithRationalHom_map_fiberMap, isoMk_hom_hom_hom]; exact h1
   exact ⟨φ, hφ, fun φ' hφ' ↦ Iso.ext <| (toWithRationalHom σ).map_injective
     (congrArg Iso.hom (hφ'.trans hφ.symm))⟩
@@ -106,11 +108,13 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint
       ∀ p : CodimensionOnePoint X,
         (E.bundle.localLattice (p : X)).map
             ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring (p : X))) =
-          F.bundle.localLattice (p : X) :=
-  (existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point e).trans <|
-    (existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)).symm.trans
-      (existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint hX
-        (WithRationalHom.fiberIso e))
+          F.bundle.localLattice (p : X) := by
+  have hall := existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)
+  have hcodim := existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint hX
+    (WithRationalHom.fiberIso e)
+  simp only [WithRationalHom.fiberIso_hom] at hall hcodim
+  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point e).trans
+    (hall.symm.trans hcodim)
 
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem connectionIso_inv_maps_localLattice_iff_frobenius

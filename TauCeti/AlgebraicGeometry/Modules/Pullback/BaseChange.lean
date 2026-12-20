@@ -946,6 +946,27 @@ theorem isBaseChange_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V :
   convert h using 1
   exact LinearMap.ext hφ
 
+/-- Pull sections back and apply a module morphism, restricting scalars to the source. -/
+noncomputable def appPullbackSectionsLinear {N : Y.Modules} (α : (pullback g).obj M ⟶ N)
+    {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V) where
+  toFun := fun s ↦ α.app V (g.pullbackSectionsLE M U V hVU s)
+  map_add' := by intros; simp
+  map_smul' r s := by
+    rw [RingHom.id_apply, LinearMap.map_smulₛₗ, Scheme.Modules.Hom.app_smul, ← hA r,
+      algebraMap_smul]
+
+omit [M.IsQuasicoherent] in
+/-- Evaluation of the restricted linear pullback of sections. -/
+@[simp] theorem appPullbackSectionsLinear_apply {N : Y.Modules}
+    (α : (pullback g).obj M ⟶ N) {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] (s : Γ(M, U)) :
+    g.appPullbackSectionsLinear M α hVU hA s = α.app V (g.pullbackSectionsLE M U V hVU s) :=
+  (rfl)
+
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
 theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
@@ -1035,11 +1056,7 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
   let : Module Γ(X, U) Γ((pullback g).obj M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(Y, V))
   have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
     .of_algebraMap_smul fun _ _ ↦ rfl
-  let ψ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s := ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans
-        (congrArg (· • _) (hA r).symm) }
+  let ψ := g.appPullbackSectionsLinear M (𝟙 ((pullback g).obj M)) hVU hA
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
     LinearEquiv.ofBijective (α.appₗ V)
       (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))

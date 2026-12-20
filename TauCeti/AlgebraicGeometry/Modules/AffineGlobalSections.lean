@@ -288,6 +288,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_natural
   -- `ψ.val.app (.op ⊤)` unchanged.
   (rfl)
 
+/-- The affine comparison transports equality of sheaves through pullback. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_pullback_eqToHom
+    {A : CommRingCat.{u}} {Y : Scheme.{u}}
+    (j : Spec A ⟶ Y) {M N : Y.Modules} (h : M = N)
+    (x : moduleSpecΓFunctor.obj ((Scheme.Modules.pullback j).obj M)) :
+    ((Scheme.Modules.pullback j).obj N).moduleSpecΓAddEquiv
+        ((eqToHom
+          (congrArg (moduleSpecΓFunctor.obj <| (Scheme.Modules.pullback j).obj ·) h)).hom x) =
+      (((Scheme.Modules.pullback j).map (eqToHom h)).app ⊤)
+        (((Scheme.Modules.pullback j).obj M).moduleSpecΓAddEquiv x) := by
+  rw [← Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality, eqToHom_map, eqToHom_map]
+
 /-- `moduleSpecΓAddEquiv.symm` intertwines `ψ.app ⊤` with `moduleSpecΓFunctor.map ψ`. -/
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_symm_naturality
