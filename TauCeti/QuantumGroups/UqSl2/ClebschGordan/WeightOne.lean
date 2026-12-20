@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Basic
 
 import Mathlib.Tactic
+-- Read the tensor additive structure when rewriting the existing finite CG sum.
+import all TauCeti.Algebra.Bialgebra.Module.TensorProduct
 
 /-! # Signed weight-one coordinates of the generic Clebsch–Gordan equivalence
 
@@ -110,9 +112,6 @@ section GenericInverse
 open Module BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
 
-private abbrev OneOneChannels :=
-  Π j : Fin 2, LadderModule q (2 - 2 * j) (ε * δ)
-
 private def tensorCoord (i j : Fin 2) :
     Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ) →ₗ[ℂ] ℂ :=
   (((basis q 1 ε).tensorProduct (basis q 1 δ)).coord (i, j)).comp
@@ -127,48 +126,23 @@ private theorem forward_coordinates (hq : IsGenericQuantumParameter q)
     tensorCoord q ε δ 0 1 t = a 1 + b ∧
     tensorCoord q ε δ 1 0 t = (δ : ℂ) * (q⁻¹ * a 1 - q * b) ∧
     tensorCoord q ε δ 1 1 t = (δ : ℂ) * a 2 := by
-  -- Decompose the two channels and expand each vector in its ladder basis.
   dsimp only
-  let f := (clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq).toLinearMap.restrictScalars ℂ
-  have hs : x = Pi.single 0 (x 0) + Pi.single 1 (x 1) := by
-    ext j
-    fin_cases j <;> simp
-  have hl : (Pi.single (0 : Fin 2) (x 0) :
-      Π j : Fin 2, LadderModule q (2 - 2 * j) (ε * δ)) =
-      (basis q 2 (ε * δ)).repr (x 0) 0 • (Pi.single 0 (basis q 2 (ε * δ) 0) :
-        OneOneChannels q ε δ) +
-      (basis q 2 (ε * δ)).repr (x 0) 1 • (Pi.single 0 (basis q 2 (ε * δ) 1) :
-        OneOneChannels q ε δ) +
-      (basis q 2 (ε * δ)).repr (x 0) 2 • (Pi.single 0 (basis q 2 (ε * δ) 2) :
-        OneOneChannels q ε δ) := by
-    ext j
-    fin_cases j
-    · simpa using
-        ((Fin.sum_univ_three _).symm.trans
-          ((basis q 2 (ε * δ)).sum_repr (x 0))).symm
-    · simp
-  have hr : (Pi.single (1 : Fin 2) (x 1) :
-      Π j : Fin 2, LadderModule q (2 - 2 * j) (ε * δ)) =
-      (basis q 0 (ε * δ)).repr (x 1) 0 • (Pi.single 1 (basis q 0 (ε * δ) 0) :
-        OneOneChannels q ε δ) := by
-    ext j
-    fin_cases j
-    · simp
-    · simpa using ((basis q 0 (ε * δ)).sum_repr (x 1)).symm
-  -- Apply the four known basis images to the expanded channel vector.
-  have he : f x =
-      (basis q 2 (ε * δ)).repr (x 0) 0 • f ((Pi.single 0 (basis q 2 (ε * δ) 0) :
-        OneOneChannels q ε δ)) +
-      (basis q 2 (ε * δ)).repr (x 0) 1 • f ((Pi.single 0 (basis q 2 (ε * δ) 1) :
-        OneOneChannels q ε δ)) +
-      (basis q 2 (ε * δ)).repr (x 0) 2 • f ((Pi.single 0 (basis q 2 (ε * δ) 2) :
-        OneOneChannels q ε δ)) +
-      (basis q 0 (ε * δ)).repr (x 1) 0 • f ((Pi.single 1 (basis q 0 (ε * δ) 0) :
-        OneOneChannels q ε δ)) := by
-    conv_lhs =>
-      rw [hs, map_add, hl, hr, map_add, map_add, map_smul, map_smul, map_smul, map_smul]
-  simp only [f, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
-    clebschGordanEquiv_single] at he
+  have he : clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq x =
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (x 0) +
+        clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1 (x 1) := by
+    exact (clebschGordanEquiv_apply (m := 1) (n := 1) (ε := ε) (δ := δ) hq x).trans
+      (Fin.sum_univ_two fun j => clebschGordanInclusion
+        (m := 1) (n := 1) (ε := ε) (δ := δ) hq j (x j))
+  rw [← (basis q 2 (ε * δ)).sum_repr (x 0),
+    ← (basis q 0 (ε * δ)).sum_repr (x 1)] at he
+  simp only [map_sum, LinearMap.map_smul_of_tower] at he
+  have he := he.trans (congrArg₂ (· + ·)
+    (Fin.sum_univ_three fun i => (basis q 2 (ε * δ)).repr (x 0) i •
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
+        (basis q 2 (ε * δ) i))
+    (Fin.sum_univ_one fun i => (basis q 0 (ε * δ)).repr (x 1) i •
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1
+        (basis q 0 (ε * δ) i)))
   rw [clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq,
     clebschGordanInclusion_one_one_basis_zero_one q ε δ hq,
     clebschGordanInclusion_one_one_basis_zero_two q ε δ hq,
