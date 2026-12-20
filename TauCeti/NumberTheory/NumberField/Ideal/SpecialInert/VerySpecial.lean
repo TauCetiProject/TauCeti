@@ -49,9 +49,9 @@ reflexive closure is all of `ℂ`, and the splitting condition is a junk conditi
   `e = f = 1` at every prime of `F⁺_rflx` above `v`.
 * `Ideal.isVerySpecialInert_iff_isSpecialInert_of_reflexiveClosure_eq_fieldRange`: when
   `F_rflx = τ(F)`, very special inertness is special inertness.
-* `Ideal.IsVerySpecialInert.finrank_adicCompletion`,
-  `Ideal.IsVerySpecialInert.finrank_adicCompletion_rat`: the completion of `F⁺_rflx` at a place
-  above a very special inert `v` has degree one over `F⁺_v` and over `ℚ_p`.
+* `Ideal.IsVerySpecialInert.finrank_adicCompletion_eq_one`,
+  `Ideal.IsVerySpecialInert.finrank_adicCompletion_rat_eq_one`: the completion of `F⁺_rflx` at a
+  place above a very special inert `v` has degree one over `F⁺_v` and over `ℚ_p`.
 * `Ideal.IsVerySpecialInert.nonempty_continuousAlgEquiv_padic`: that completion is `ℚ_p`.
 
 ## References
@@ -148,7 +148,7 @@ include h
 
 /-- **The local degree above a very special inert prime.** For `v` very special inert and `w` a
 place of `F⁺_rflx` above it, `[F⁺_rflx,w : F⁺_v] = 1`. -/
-theorem finrank_adicCompletion :
+theorem finrank_adicCompletion_eq_one :
     finrank (v.adicCompletion (maximalRealSubfield F))
       (w.adicCompletion (maximalRealSubfield (reflexiveClosure F τ))) = 1 := by
   have : Finite (𝓞 (maximalRealSubfield (reflexiveClosure F τ)) ⧸ w.asIdeal) :=
@@ -161,7 +161,7 @@ variable (u : HeightOneSpectrum ℤ) [w.asIdeal.LiesOver u.asIdeal]
 /-- **The local degree over `ℚ_p` above a very special inert prime.** For `v` very special inert,
 `w` a place of `F⁺_rflx` above it and `u` the rational place below them,
 `[F⁺_rflx,w : ℚ_p] = 1`. -/
-theorem finrank_adicCompletion_rat :
+theorem finrank_adicCompletion_rat_eq_one :
     finrank (u.adicCompletion ℚ)
       (w.adicCompletion (maximalRealSubfield (reflexiveClosure F τ))) = 1 := by
   have : Finite (𝓞 (maximalRealSubfield (reflexiveClosure F τ)) ⧸ w.asIdeal) :=
@@ -177,11 +177,14 @@ topological `ℚ`-algebras. -/
 theorem nonempty_continuousAlgEquiv_padic {p : ℕ} [Fact p.Prime] (hp : absNorm v.asIdeal = p) :
     Nonempty (w.adicCompletion (maximalRealSubfield (reflexiveClosure F τ)) ≃A[ℚ] ℚ_[p]) := by
   let u := (Rat.HeightOneSpectrum.primesEquiv (R := ℤ)).symm ⟨p, Fact.out⟩
-  have : v.asIdeal.LiesOver (span {(p : ℤ)}) := hp ▸ h.liesOver
+  have hpv : ((p : ℕ) : 𝓞 (maximalRealSubfield F)) ∈ v.asIdeal := by
+    simpa [hp] using absNorm_mem v.asIdeal
   have : v.asIdeal.LiesOver u.asIdeal :=
-    Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := ℤ) ⟨p, Fact.out⟩ ▸ inferInstance
+    (Rat.HeightOneSpectrum.liesOver_asIdeal_primesEquiv_symm_iff (R := ℤ) v.isPrime.ne_top
+      ⟨p, Fact.out⟩).2 hpv
   have : w.asIdeal.LiesOver u.asIdeal := .trans w.asIdeal v.asIdeal u.asIdeal
-  exact ⟨HeightOneSpectrum.adicCompletionEquivPadic w p (h.finrank_adicCompletion_rat w u)⟩
+  exact ⟨HeightOneSpectrum.adicCompletionEquivPadic w p
+    (h.finrank_adicCompletion_rat_eq_one w u)⟩
 
 end IsVerySpecialInert
 
