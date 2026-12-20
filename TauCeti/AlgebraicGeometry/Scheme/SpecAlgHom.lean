@@ -132,3 +132,36 @@ theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
   simp
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-- Pull a function on an affine target back to a global section. -/
+@[expose] noncomputable def specHomRingHom {A : Type u} [CommRing A] {P : Scheme.{u}}
+    (f : P ⟶ Spec (.of A)) : A →+* Γ(P, ⊤) :=
+  ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom
+
+theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
+    (f : P ⟶ Spec (.of A)) :
+    specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
+
+theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
+    {P : Scheme.{u}} (f : P ⟶ Spec (.of B)) (φ : A →+* B) :
+    specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ)) = (specHomRingHom f).comp φ :=
+  congrArg CommRingCat.Hom.hom <| by
+    change (Scheme.ΓSpecIso (.of A)).inv ≫ (f ≫ Spec.map (CommRingCat.ofHom φ)).appTop =
+      CommRingCat.ofHom φ ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ f.appTop
+    rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
+
+variable {R : Type u} [CommRing R]
+
+theorem specHomRingHom_comp_SpecMap_algHom {A B : Type u} [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] {P : Scheme.{u}} (f : P ⟶ Spec (.of B))
+    (φ : A →ₐ[R] B) (x : A) :
+    specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ.toRingHom)) x =
+      specHomRingHom f (φ x) := by
+  rw [specHomRingHom_comp_SpecMap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe]
+  rfl
+
+end AlgebraicGeometry

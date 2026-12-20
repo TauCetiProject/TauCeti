@@ -238,6 +238,39 @@ theorem affineChartι_apply_eq_affineChartι_apply_iff {σ τ : Φ.cones}
           faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property) z = y :=
   Scheme.IsLocallyDirected.ι_eq_ι_iff_inf (Φ.affineChartDiagram R)
 
+/-- The chart of an intersection of cones is the pullback of their two chart inclusions. -/
+theorem isPullback_faceAffineChartMap_inf (σ τ : Φ.cones) :
+    IsPullback
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
+      (Φ.affineChartι R σ) (Φ.affineChartι R τ) := by
+  have := (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice
+    (Φ.inf_isFaceOf_left σ.property τ.property)
+  have := (Φ.isToricCone τ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice
+    (Φ.inf_isFaceOf_right σ.property τ.property)
+  have hw := (Φ.faceAffineChartMap_comp_affineChartι R (τ := σ ⊓ τ) (σ := σ)
+    (Φ.inf_isFaceOf_left σ.property τ.property)).trans
+    (Φ.faceAffineChartMap_comp_affineChartι R (τ := σ ⊓ τ) (σ := τ)
+      (Φ.inf_isFaceOf_right σ.property τ.property)).symm
+  refine IsOpenImmersion.isPullback _ _ _ _ hw.symm ?_
+  ext y
+  constructor
+  · rintro ⟨x, hxy⟩
+    obtain ⟨z, _, hy⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R
+      (σ := σ) (τ := τ) x y).mp hxy
+    exact ⟨z, hy⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property) z,
+      by rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hw]⟩
+
+/-- Identify the chart overlap using any specified cone equal to the intersection. -/
+theorem isPullback_faceAffineChartMap_of_eq_inf (σ τ : Φ.cones) {ρ : PointedCone ℝ V}
+    (hσ : ρ.IsFaceOf σ.val) (hτ : ρ.IsFaceOf τ.val) (h : ρ = σ.val ⊓ τ.val) :
+    IsPullback (faceAffineChartMap R Φ.lattice hσ) (faceAffineChartMap R Φ.lattice hτ)
+      (Φ.affineChartι R σ) (Φ.affineChartι R τ) := by
+  subst ρ
+  exact Φ.isPullback_faceAffineChartMap_inf R σ τ
+
 variable (Φ)
 
 /-- The zero-cone chart, the split torus over `R`, has dense image in the toric scheme. -/

@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Ratio
+
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ReesAlgebra
 public import TauCeti.RingTheory.ReesAlgebra.AffineBlowup
@@ -174,5 +177,68 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
         (Scheme.ΓSpecIso (.of (I.affineBlowup a S))).inv.hom) := by
   rw [← comap_comp, affineBlowupι_toSpecCoeff,
     comap_ofIdealSpec, CommRingCat.hom_ofHom]
+
+theorem appLE_awayToSection_divBy
+    {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
+    (Sa : Type u) [CommRing Sa] [Algebra A Sa] [IsLocalization.Away a Sa]
+    (ha : a ∈ I) (hb : b ∈ I) {P : Scheme.{u}}
+    (p : P ⟶ Spec (.of (I.affineBlowup a Sa)))
+    {W : (Proj (reesAlgebra.grade I)).Opens}
+    (hWa : W ≤ Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha))
+    (hW : ⊤ ≤ (p ≫ affineBlowupι Sa ha) ⁻¹ᵁ W) :
+    let ha' := reesAlgebra.monomialDegreeOne_mem_grade ha
+    let s_ab : HomogeneousLocalization.Away (reesAlgebra.grade I)
+      (reesAlgebra.monomialDegreeOne ha) :=
+      HomogeneousLocalization.Away.mk (reesAlgebra.grade I) ha' 1
+        (reesAlgebra.monomialDegreeOne hb)
+          (by simpa using reesAlgebra.monomialDegreeOne_mem_grade hb)
+    specHomRingHom p ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ =
+      (p ≫ affineBlowupι Sa ha).appLE W ⊤ hW
+        (((Proj (reesAlgebra.grade I)).presheaf.map (homOfLE hWa).op)
+          (Proj.awayToSection (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) s_ab)) := by
+  intro ha' s_ab
+  let eIso := (reesAlgebra.awayEquivAffineBlowup Sa ha).toRingEquiv
+  let q : P ⟶ Spec (.of (HomogeneousLocalization.Away (reesAlgebra.grade I)
+      (reesAlgebra.monomialDegreeOne ha))) :=
+    p ≫ Spec.map (CommRingCat.ofHom (S := I.affineBlowup a Sa) eIso.toRingHom)
+  have hdef : p ≫ affineBlowupι Sa ha =
+      q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ha' one_pos := by
+    rw [affineBlowupι_def, ← Category.assoc]; rfl
+  have hWq : ⊤ ≤ (q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha)
+      ha' one_pos) ⁻¹ᵁ Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) :=
+    fun x _ ↦ Proj.top_le_awayι_preimage_basicOpen ha' one_pos (Set.mem_univ (q x))
+  rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE _ hW (homOfLE hWa).op]
+  simp only [hdef]
+  rw [Proj.comp_awayι_appLE_awayToSection ha' one_pos q hWq s_ab]
+  -- Pullback to global sections unfolds to ΓSpecIso.inv followed by q.appTop.
+  change _ = specHomRingHom q s_ab
+  rw [specHomRingHom_comp_SpecMap]
+  exact congrArg (specHomRingHom p)
+    (reesAlgebra.awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb).symm
+
+theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
+    {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
+    (Sa Sb : Type u) [CommRing Sa] [CommRing Sb] [Algebra A Sa] [Algebra A Sb]
+    [IsLocalization.Away a Sa] [IsLocalization.Away b Sb]
+    (ha : a ∈ I) (hb : b ∈ I) {P : Scheme.{u}}
+    (p₀ : P ⟶ Spec (.of (I.affineBlowup a Sa)))
+    (p₁ : P ⟶ Spec (.of (I.affineBlowup b Sb)))
+    (heq : p₀ ≫ affineBlowupι Sa ha = p₁ ≫ affineBlowupι Sb hb) :
+    specHomRingHom p₀ ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ *
+      specHomRingHom p₁ ⟨TauCeti.Localization.divBy a b, Ideal.divBy_mem_affineBlowup ha⟩ = 1 := by
+  let W := Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ⊓
+    Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne hb)
+  have hW : ⊤ ≤ (p₀ ≫ affineBlowupι Sa ha) ⁻¹ᵁ W := fun x _ ↦
+    ⟨by rw [← opensRange_affineBlowupι Sa ha]; exact ⟨p₀ x, rfl⟩,
+     by rw [heq, ← opensRange_affineBlowupι Sb hb]; exact ⟨p₁ x, rfl⟩⟩
+  rw [appLE_awayToSection_divBy Sa ha hb p₀ inf_le_left hW,
+    appLE_awayToSection_divBy Sb hb ha p₁ inf_le_right (by rwa [← heq])]
+  have hcongr : (p₁ ≫ affineBlowupι Sb hb).appLE W ⊤ (by rwa [← heq]) =
+      (p₀ ≫ affineBlowupι Sa ha).appLE W ⊤ hW := by simp only [heq]
+  have ha' := reesAlgebra.monomialDegreeOne_mem_grade ha
+  have hb' := reesAlgebra.monomialDegreeOne_mem_grade hb
+  have hr := Proj.coordinateRatio_mul ha' hb' ha'
+  rw [Proj.coordinateRatio_self, map_one, Proj.coordinateRatio_def, Proj.coordinateRatio_def] at hr
+  rw [hcongr, ← map_mul, hr, map_one]
 
 end TauCeti.AlgebraicGeometry

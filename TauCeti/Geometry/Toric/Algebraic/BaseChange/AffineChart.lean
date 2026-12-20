@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
@@ -186,6 +188,11 @@ noncomputable abbrev rayToBotAlgebra (v : N) :
       (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
   (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v)).toRingHom.toAlgebra
 
+theorem algebraMap_rayToBot {v : N} (x : affineChartRing R hi (rayCone i v)) :
+    letI := rayToBotAlgebra R hi v
+    algebraMap _ (affineChartRing R hi (⊥ : PointedCone ℝ V)) x =
+      faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x := (rfl)
+
 private theorem rayCone_inf_ker_eq_bot {v : N} {e : N →+ ℤ} (he : e v = 1) :
     rayCone i v ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter e)) = ⊥ := by
   refine le_antisymm (fun x hx ↦ ?_) bot_le
@@ -363,6 +370,18 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
   refine IsPullback.of_right ?_ (faceAffineChartMap_comp_specAlgebraMap_affineChartRing R hi S hτσ)
     (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi σ)).flip
   simpa using (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi τ)).flip
+
+theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
+    faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) (rayMonomial R hi e he) =
+      single ⟨e, by simp⟩ (1 : R) := by
+  rw [rayMonomial, faceAffineChartRingMap_single]
+  exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
+
+theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
+    (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi τ) :
+    specHomRingHom (f ≫ faceAffineChartMap R hi h) =
+      (specHomRingHom f).comp (faceAffineChartRingMap R hi h).toRingHom := by
+  rw [faceAffineChartMap_def, specHomRingHom_comp_SpecMap]
 
 end Scheme
 
