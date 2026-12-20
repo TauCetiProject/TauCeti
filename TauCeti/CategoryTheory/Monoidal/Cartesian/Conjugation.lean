@@ -148,7 +148,7 @@ theorem mem_stabilizerPoints_iff (x : 𝟙_ C ⟶ ConjSpace G) {T : C} (g : T �
     g ∈ stabilizerPoints G x T ↔ Commute g (toUnit T ≫ x ≫ (iso G).hom) := by
   rw [MulAction.mem_stabilizer_iff, ← cancel_mono (iso G).hom, smul_iso_hom, mul_inv_eq_iff_eq_mul,
     Category.assoc]
-  exact Iff.rfl
+  exact (commute_iff_eq _ _).symm
 
 /-- **Orbit fibers for conjugation are transporters.** A generalized point `g` of `G` lies in the
 fiber of the orbit morphism of `x` over `y` exactly when `g * x * g⁻¹ = y`. -/
