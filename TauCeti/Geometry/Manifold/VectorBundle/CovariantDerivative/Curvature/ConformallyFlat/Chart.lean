@@ -479,7 +479,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
-/-! ### Locality and pullback invariance of `IsLocallyConformallyFlat` -/
+/-! ### Transport along local isometries and pullback invariance of `IsLocallyConformallyFlat` -/
 
 open scoped TauCeti in
 /-- **Transporting conformal flatness along a local Riemannian isometry.** If an open neighbourhood
