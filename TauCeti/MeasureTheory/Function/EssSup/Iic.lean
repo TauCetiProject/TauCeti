@@ -18,11 +18,12 @@ of `u` on the half-line ending at `t`. Since `eLpNorm f ∞ μ` is at least `eLp
 equal for almost everywhere strongly measurable `f` and `∞` otherwise), the same bound holds with
 `eLpNorm ((Iic t).indicator u) ∞ μ`.
 
-More generally, the half-lines may be pulled back along any real function `φ` on a measure space
-`(α, ν)`: almost every `y` satisfies `f y ≤ essSup f (ν.restrict (φ ⁻¹' Iic (φ y)))` for every
-`f : α → ℝ≥0∞`, with no measurability assumption on `f` or `φ`. For `φ = -‖·‖` on a normed space
-this bounds a function almost everywhere by its essential supremum outside the ball through the
-point, which is how radially decreasing majorants of kernels are built.
+More generally, the half-lines may be pulled back along any function `φ` on a measure space
+`(α, ν)` with values in a linear order with a second-countable order topology: for each fixed `φ`
+and `f : α → ℝ≥0∞`, almost every `y` satisfies `f y ≤ essSup f (ν.restrict (φ ⁻¹' Iic (φ y)))`,
+with no measurability assumption on `f` or `φ`. For `φ = -‖·‖` on a normed space this bounds a
+function almost everywhere by its essential supremum outside the ball through the point, which is
+how radially decreasing majorants of kernels are built.
 
 ## Main results
 
@@ -56,14 +57,15 @@ variable {μ : Measure ℝ}
 
 section Preimage
 
-variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
+variable {α β : Type*} [MeasurableSpace α] {ν : Measure α} [LinearOrder β]
+  [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β]
 
-/-- Let `φ` be a real function. A set `S` whose truncations `S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, are
-all null is null. -/
-theorem measure_eq_zero_of_forall_inter_preimage_Iic (φ : α → ℝ) {S : Set α}
+/-- Let `φ` take values in a linear order with a second-countable order topology. A set `S` whose
+truncations `S ∩ φ ⁻¹' (-∞, φ t]`, `t ∈ S`, are all null is null. -/
+theorem measure_eq_zero_of_forall_inter_preimage_Iic (φ : α → β) {S : Set α}
     (h : ∀ t ∈ S, ν (S ∩ φ ⁻¹' Iic (φ t)) = 0) : ν S = 0 := by
   obtain ⟨d, hds, hdc, hd⟩ := exists_countable_subset_mem_closure_inter_Ici (φ '' S)
-  have hpre : ∀ u : d, ∃ t ∈ S, φ t = (u : ℝ) := fun u ↦ hds u.property
+  have hpre : ∀ u : d, ∃ t ∈ S, φ t = (u : β) := fun u ↦ hds u.property
   choose t ht hφ using hpre
   have : Countable d := hdc.to_subtype
   refine measure_mono_null (t := ⋃ u : d, S ∩ φ ⁻¹' Iic (φ (t u))) ?_
@@ -72,21 +74,20 @@ theorem measure_eq_zero_of_forall_inter_preimage_Iic (φ : α → ℝ) {S : Set 
   obtain ⟨u, hud, hsu⟩ := closure_nonempty_iff.mp ⟨φ s, hd _ (mem_image_of_mem φ hs)⟩
   exact mem_iUnion.2 ⟨⟨u, hud⟩, hs, by simpa only [mem_preimage, mem_Iic, mem_Ici, hφ] using hsu⟩
 
-/-- Let `φ` be a real function. Every `f : α → ℝ≥0∞` is almost everywhere at most its essential
-supremum on the sublevel set of `φ` through the point:
-`f y ≤ essSup f (ν.restrict (φ ⁻¹' Iic (φ y)))` for `ν`-almost every `y`. -/
-theorem ae_le_essSup_restrict_preimage_Iic (φ : α → ℝ) (f : α → ℝ≥0∞) :
+/-- Let `φ` take values in a linear order with a second-countable order topology. Every
+`f : α → ℝ≥0∞` is almost everywhere at most its essential supremum on the sublevel set of `φ`
+through the point: `f y ≤ essSup f (ν.restrict (φ ⁻¹' Iic (φ y)))` for `ν`-almost every `y`. -/
+theorem ae_le_essSup_restrict_preimage_Iic (φ : α → β) (f : α → ℝ≥0∞) :
     ∀ᵐ y ∂ν, f y ≤ essSup f (ν.restrict (φ ⁻¹' Iic (φ y))) := by
   set g : α → ℝ≥0∞ := fun y ↦ essSup f (ν.restrict (φ ⁻¹' Iic (φ y)))
   set S : ℚ → Set α := fun r ↦ {y | g y < ENNReal.ofReal r ∧ ENNReal.ofReal r < f y}
   -- For `y ∈ S r`, `f ≤ g y` almost everywhere on the sublevel set through `y`, so the
   -- truncation of `S r` at `y` is null.
-  have hS : ∀ r y, y ∈ S r → ν (S r ∩ φ ⁻¹' Iic (φ y)) = 0 := fun r y hy ↦ by
-    have hae : ν.restrict (φ ⁻¹' Iic (φ y)) {z | ¬ f z ≤ g y} = 0 :=
-      ae_iff.1 (ENNReal.ae_le_essSup f)
-    refine measure_mono_null (t := {z | ¬ f z ≤ g y} ∩ φ ⁻¹' Iic (φ y))
-      (fun z hz ↦ ⟨not_le.2 (hy.1.trans hz.1.2), hz.2⟩)
-      (nonpos_iff_eq_zero.1 ((Measure.le_restrict_apply _ _).trans hae.le))
+  have hS : ∀ r y, y ∈ S r → ν (S r ∩ φ ⁻¹' Iic (φ y)) = 0 := fun r y hy ↦
+    measure_mono_null (t := {z | g y < f z} ∩ φ ⁻¹' Iic (φ y))
+      (fun z hz ↦ ⟨hy.1.trans hz.1.2, hz.2⟩)
+      (Measure.measure_inter_eq_zero_of_restrict
+        (meas_essSup_lt (f := f) (μ := ν.restrict (φ ⁻¹' Iic (φ y)))))
   have hnull : ν (⋃ r, S r) = 0 :=
     measure_iUnion_null fun r ↦ measure_eq_zero_of_forall_inter_preimage_Iic φ (hS r)
   refine measure_mono_null (fun y hy ↦ ?_) hnull

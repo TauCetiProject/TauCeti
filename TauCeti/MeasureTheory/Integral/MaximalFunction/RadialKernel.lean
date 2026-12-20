@@ -8,6 +8,9 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 public import TauCeti.MeasureTheory.Function.RadialEnvelope
 public import Mathlib.Analysis.Convolution
+-- Proof-only: the convolution bridges `MeasureTheory.enorm_convolution_le_lintegral` and
+-- `MeasureTheory.convolutionExistsAt_of_lintegral_lt_top`.
+import TauCeti.Analysis.Convolution.Young
 -- Proof-only: the layer-cake formulas `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
 -- and `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le`.
 import TauCeti.MeasureTheory.Integral.LayerCake
@@ -272,6 +275,8 @@ theorem lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFun
 
 end ENorm
 
+section RCLike
+
 variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] {k : E → 𝕜}
   {f : E → V}
 
@@ -308,26 +313,33 @@ theorem convolutionExistsAt_dilation_of_maximalFunction_ne_top (hρ : AntitoneOn
   simpa only [lsmul_apply, eNorm_smul] using
     lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction hρ hk hf.eNorm x hε
 
+end RCLike
+
+section NontriviallyNormedField
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  {k : E → 𝕜} {f : E → V}
+
 /-- **Convolution with a kernel is bounded by the mass of its radial envelope.** At every point
 `x`, `‖(k ⋆ f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * M f x`. -/
 theorem eNorm_convolution_le_lintegral_radialEnvelope_mul_maximalFunction [NormedSpace ℝ V]
     (k : E → 𝕜) (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
-    ‖(k ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x := by
-  rw [convolution_def]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  simpa only [lsmul_apply, eNorm_smul] using
-    lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf x
+    ‖(k ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤ (∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ) * maximalFunction μ f x :=
+  (enorm_convolution_le_lintegral (lsmul 𝕜 𝕜) μ x).trans <|
+    (mul_le_of_le_one_left' opENorm_lsmul_le).trans
+      (lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf x)
 
 /-- **Convolution with a kernel of finite envelope mass exists where the maximal function is
 finite.** If `k` and `f` are almost everywhere strongly measurable and the radial envelope of `k`
 has finite mass, then `(k ⋆ f) x` exists at every point `x` with `M f x < ∞`. -/
 theorem convolutionExistsAt_of_lintegral_radialEnvelope_ne_top (hk : AEStronglyMeasurable k μ)
     (hmass : ∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ ≠ ∞) (hf : AEStronglyMeasurable f μ) {x : E}
-    (hMf : maximalFunction μ f x ≠ ∞) : ConvolutionExistsAt k f x (lsmul 𝕜 𝕜) μ := by
-  refine ⟨hk.convolution_integrand_snd _ hf x, ?_⟩
-  refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hmass.lt_top hMf.lt_top)
-  simpa only [lsmul_apply, eNorm_smul] using
-    lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf.eNorm x
+    (hMf : maximalFunction μ f x ≠ ∞) : ConvolutionExistsAt k f x (lsmul 𝕜 𝕜) μ :=
+  convolutionExistsAt_of_lintegral_lt_top _ hk hf <|
+    (lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction k hf.eNorm
+      x).trans_lt (ENNReal.mul_lt_top hmass.lt_top hMf.lt_top)
+
+end NontriviallyNormedField
 
 end Haar
 

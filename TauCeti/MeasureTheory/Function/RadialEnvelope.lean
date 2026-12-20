@@ -21,25 +21,31 @@ profile
 `radialEnvelope μ k r = ess sup_{‖y‖ ≥ r} ‖k y‖ₑ`,
 
 the essential supremum of `‖k‖ₑ` outside the open ball of radius `r` about the origin
-(`TauCeti.radialEnvelope`). It is the least radially decreasing majorant of `k`:
+(`TauCeti.radialEnvelope`). It is a radially decreasing majorant of `k`, and the least one on
+`[0, ∞)` when open sets are measurable:
 
 * it is antitone, hence measurable (`TauCeti.radialEnvelope_antitone`,
   `TauCeti.measurable_radialEnvelope`), and it may take the value `∞`, for instance near `0`;
 * it dominates `k` almost everywhere, `‖k y‖ₑ ≤ radialEnvelope μ k ‖y‖`
   (`TauCeti.ae_eNorm_le_radialEnvelope`);
-* it lies below every profile that is antitone on `[0, ∞)` and dominates `k` almost everywhere
+* if the open sets are measurable, it lies below every profile `ψ` that is antitone on `[0, ∞)`
+  and dominates `k` almost everywhere, at every radius `r ≥ 0`
   (`TauCeti.radialEnvelope_le_of_ae_le`).
 
-Consequently `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ` is the smallest mass of a radially decreasing
-majorant of `k`. It dominates `∫⁻ ‖k‖ₑ` and equals it when `‖k‖ₑ` is itself radially
-nonincreasing (`TauCeti.lintegral_radialEnvelope_eq_lintegral_eNorm`). Kernels for which this
-mass is finite are exactly those with an integrable radially decreasing majorant; convolution with
-them is controlled by the maximal function (see
+Consequently, when the open sets are measurable, `∫⁻ y, radialEnvelope μ k ‖y‖ ∂μ` is the smallest
+mass of a radially decreasing majorant of `k` (`TauCeti.lintegral_radialEnvelope_le`). It
+dominates `∫⁻ ‖k‖ₑ` and equals it when `‖k‖ₑ` is itself radially nonincreasing
+(`TauCeti.lintegral_radialEnvelope_eq_lintegral_eNorm`). Kernels for which this mass is finite
+are exactly those with an integrable radially decreasing majorant. For an additive Haar measure
+`μ` on a finite-dimensional real normed space, convolution of such a kernel with a function `f`
+whose extended norm `‖f‖ₑ` is almost everywhere measurable is controlled by the maximal function
+of `f` (see
 `TauCeti.lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction`).
 
-The domination almost everywhere uses no measurability of `k`. It is the case `φ = -‖·‖` of the
-bound `f y ≤ essSup f (μ.restrict (φ ⁻¹' Iic (φ y)))`, valid almost everywhere for every real
-function `φ` (`TauCeti.ae_le_essSup_restrict_preimage_Iic`), which is proved by covering the
+The domination almost everywhere uses no measurability of `k`. For each fixed `k`, it is the case
+`φ = -‖·‖` of the bound `f y ≤ essSup f (μ.restrict (φ ⁻¹' Iic (φ y)))`, valid for almost every
+`y` for each fixed function `f` and each function `φ` into a linear order with a second-countable
+order topology (`TauCeti.ae_le_essSup_restrict_preimage_Iic`), which is proved by covering the
 exceptional set, for each rational level, by countably many null truncations.
 
 ## References
@@ -63,7 +69,8 @@ variable {E G : Type*} [Norm E] [MeasurableSpace E] [ENorm G] {μ : Measure E} {
 
 /-- The **radial envelope** of `k` with respect to `μ`: at radius `r` it is the essential supremum
 of `‖k‖ₑ` on `{y | r ≤ ‖y‖}`, the complement of the open ball of radius `r` about the origin.
-It is the least radially decreasing majorant of `k` almost everywhere. -/
+It dominates `k` almost everywhere, and when open sets are measurable it is, on `[0, ∞)`, the
+least radially decreasing majorant of `k` almost everywhere. -/
 noncomputable def radialEnvelope (μ : Measure E) (k : E → G) (r : ℝ) : ℝ≥0∞ :=
   essSup (fun y ↦ ‖k y‖ₑ) (μ.restrict {y | r ≤ ‖y‖})
 
