@@ -288,59 +288,19 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [Monoida
   [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
   [Fintype (SimpleClasses C)]
 
-/-- **Division-free fusion-character identity**: in a braided pivotal fusion category over an
-algebraically closed field `k`, `S_il * S_jl = d_l * ∑ a, N_{ij}^a * S_al`. -/
-theorem sMatrix_mul_sMatrix_eq_simpleDim_mul_sum_fusionCoeff (i j l : SimpleClasses C) :
-    sMatrix k C i l * sMatrix k C j l =
-      simpleDim k C l * ∑ a : SimpleClasses C, (fusionCoeff k i j a : k) * sMatrix k C a l := by
-  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
-  let χ : SplitK0.{max u v} C →+* k := SplitK0.sChar k C l
-  have hmul := congrArg χ (SplitK0.simpleBasis_mul_simpleBasis_eq_sum_fusionCoeff k i j)
-  rw [map_mul, map_sum] at hmul
-  have hterm (a : SimpleClasses C) :
-      χ ((fusionCoeff k i j a : ℤ) • SplitK0.simpleBasis C a) * simpleDim k C l =
-        (fusionCoeff k i j a : k) * sMatrix k C a l := by
-    rw [zsmul_eq_mul, map_mul, map_intCast, Int.cast_natCast, mul_assoc,
-      SplitK0.simpleBasis_apply, SplitK0.sChar_of_repr_mul_simpleDim]
-  calc
-    sMatrix k C i l * sMatrix k C j l
-        = (χ (SplitK0.simpleBasis C i) * simpleDim k C l) *
-            (χ (SplitK0.simpleBasis C j) * simpleDim k C l) := by
-          rw [SplitK0.simpleBasis_apply, SplitK0.simpleBasis_apply]
-          simp only [χ, SplitK0.sChar_of_repr_mul_simpleDim]
-    _ = simpleDim k C l * ((χ (SplitK0.simpleBasis C i) * χ (SplitK0.simpleBasis C j)) *
-          simpleDim k C l) := by ring
-    _ = simpleDim k C l * ∑ a : SimpleClasses C, (fusionCoeff k i j a : k) * sMatrix k C a l := by
-          rw [hmul, Finset.sum_mul]
-          congr 1
-          exact Finset.sum_congr rfl fun a _ ↦ hterm a
-
-/-- **Fusion-character identity** (Etingof–Gelaki–Nikshych–Ostrik, (8.49) and
-Proposition 8.13.11(i)): in a braided pivotal fusion category over an algebraically closed field
-`k`, `∑ a, N_{ij}^a * S_al = S_il * S_jl / d_l`. -/
-theorem sum_fusionCoeff_mul_sMatrix (i j l : SimpleClasses C) :
-    ∑ a : SimpleClasses C, (fusionCoeff k i j a : k) * sMatrix k C a l =
-      sMatrix k C i l * sMatrix k C j l / simpleDim k C l := by
-  rw [eq_div_iff (simpleDim_ne_zero l), mul_comm,
-    ← sMatrix_mul_sMatrix_eq_simpleDim_mul_sum_fusionCoeff]
-
-/-- **Fusion-character identity in Hom-dimension form** (Etingof–Gelaki–Nikshych–Ostrik, (8.49)):
-`∑ a, finrank k (S_a ⟶ S_i ⊗ S_j) * S_al = S_il * S_jl / d_l`. -/
-theorem sum_finrank_hom_mul_sMatrix (i j l : SimpleClasses C) :
-    ∑ a : SimpleClasses C, (Module.finrank k (a.repr ⟶ i.repr ⊗ j.repr) : k) * sMatrix k C a l =
-      sMatrix k C i l * sMatrix k C j l / simpleDim k C l := by
-  simp_rw [← fusionCoeff_eq_finrank_hom k]
-  exact sum_fusionCoeff_mul_sMatrix i j l
-
 /-- Each column `j ↦ S_jl` of the S-matrix is an eigenvector of the fusion matrix `N_i`, with
 eigenvalue `S_il / d_l`. -/
 theorem fusionMatrix_map_mulVec_sMatrix_col (i l : SimpleClasses C) :
     (fusionMatrix k i).map (Nat.cast : ℕ → k) *ᵥ (fun j ↦ sMatrix k C j l) =
       (sMatrix k C i l / simpleDim k C l) • fun j ↦ sMatrix k C j l := by
-  ext j
-  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, fusionMatrix_apply, Pi.smul_apply,
-    smul_eq_mul]
-  rw [sum_fusionCoeff_mul_sMatrix, div_mul_eq_mul_div]
+  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
+  have hv : (fun j ↦ sMatrix k C j l) =
+      simpleDim k C l • fun j ↦ SplitK0.sChar k C l (SplitK0.simpleBasis C j) := by
+    ext j
+    rw [Pi.smul_apply, smul_eq_mul, mul_comm, SplitK0.simpleBasis_apply,
+      SplitK0.sChar_of_repr_mul_simpleDim]
+  rw [hv, Matrix.mulVec_smul, SplitK0.fusionMatrix_map_mulVec_ringHom k (SplitK0.sChar k C l) i,
+    smul_comm, SplitK0.sChar_simpleBasis]
 
 /-- Each row `j ↦ S_lj` of the S-matrix is an eigenvector of the fusion matrix `N_i`, with
 eigenvalue `S_il / d_l`. -/
@@ -350,6 +310,31 @@ theorem fusionMatrix_map_mulVec_sMatrix_row (i l : SimpleClasses C) :
   have hcol : sMatrix k C l = fun j ↦ sMatrix k C j l := funext fun j ↦ sMatrix_comm l j
   rw [hcol]
   exact fusionMatrix_map_mulVec_sMatrix_col i l
+
+/-- **Fusion-character identity** (Etingof–Gelaki–Nikshych–Ostrik, (8.49) and
+Proposition 8.13.11(i)): in a braided pivotal fusion category over an algebraically closed field
+`k`, `∑ a, N_{ij}^a * S_al = S_il * S_jl / d_l`. -/
+theorem sum_fusionCoeff_mul_sMatrix (i j l : SimpleClasses C) :
+    ∑ a : SimpleClasses C, (fusionCoeff k i j a : k) * sMatrix k C a l =
+      sMatrix k C i l * sMatrix k C j l / simpleDim k C l := by
+  have h := congrFun (fusionMatrix_map_mulVec_sMatrix_col (k := k) i l) j
+  simpa only [Matrix.mulVec, dotProduct, Matrix.map_apply, fusionMatrix_apply, Pi.smul_apply,
+    smul_eq_mul, div_mul_eq_mul_div] using h
+
+/-- **Division-free fusion-character identity**: in a braided pivotal fusion category over an
+algebraically closed field `k`, `S_il * S_jl = d_l * ∑ a, N_{ij}^a * S_al`. -/
+theorem sMatrix_mul_sMatrix_eq_simpleDim_mul_sum_fusionCoeff (i j l : SimpleClasses C) :
+    sMatrix k C i l * sMatrix k C j l =
+      simpleDim k C l * ∑ a : SimpleClasses C, (fusionCoeff k i j a : k) * sMatrix k C a l := by
+  rw [sum_fusionCoeff_mul_sMatrix, mul_div_cancel₀ _ (simpleDim_ne_zero l)]
+
+/-- **Fusion-character identity in Hom-dimension form** (Etingof–Gelaki–Nikshych–Ostrik, (8.49)):
+`∑ a, finrank k (S_a ⟶ S_i ⊗ S_j) * S_al = S_il * S_jl / d_l`. -/
+theorem sum_finrank_hom_mul_sMatrix (i j l : SimpleClasses C) :
+    ∑ a : SimpleClasses C, (Module.finrank k (a.repr ⟶ i.repr ⊗ j.repr) : k) * sMatrix k C a l =
+      sMatrix k C i l * sMatrix k C j l / simpleDim k C l := by
+  simp_rw [← fusionCoeff_eq_finrank_hom k]
+  exact sum_fusionCoeff_mul_sMatrix i j l
 
 end FusionIdentities
 

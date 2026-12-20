@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
 
 /-!
 # Left partial traces in a pivotal category
@@ -15,23 +15,21 @@ In a pivotal category `C`, closing the first factor `X` of a morphism `h : X ⊗
 coevaluation of `pivotalExactPairing X` and the evaluation `ε_ X Xᘁ` yields the *left partial
 trace* `TauCeti.leftPartialTrace h : Y ⟶ Z`.
 
-This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj`: taking `leftTrace` of
-`leftPartialTrace h` recovers `leftTrace h` for an endomorphism of `X ⊗ Y`. The left partial trace
-is natural in the untraced variables `Y` and `Z`, cyclic in the traced variable `X`, compatible
-with tensoring an untouched factor on the right, and nested on tensor products `X₁ ⊗ X₂` of traced
-objects (tracing out `X₁` first, then `X₂`). In a preadditive or `R`-linear monoidal category it is
-additive, `R`-linear, and decomposes over binary biproducts in the traced variable.
+This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj` (in
+`TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`, together with
+`TauCeti.leftTrace_leftPartialTrace` and `TauCeti.leftPartialTrace_tensorObj`). The left partial
+trace is natural in the untraced variables `Y` and `Z`, cyclic in the traced variable `X`, and
+compatible with tensoring an untouched factor on the right. In a preadditive or `R`-linear monoidal
+category it is additive, `R`-linear, and decomposes over binary biproducts in the traced variable.
 
 ## Main declarations
 
 * `TauCeti.leftPartialTrace`: the left partial trace of `h : X ⊗ Y ⟶ X ⊗ Z` over `X`;
-* `TauCeti.leftTrace_leftPartialTrace`: tracing `leftPartialTrace h` recovers `leftTrace h`;
 * `TauCeti.leftPartialTrace_whiskerLeft_comp` and `TauCeti.leftPartialTrace_comp_whiskerLeft`:
   naturality in the untraced factor;
 * `TauCeti.leftPartialTrace_whiskerRight_comp` and `TauCeti.leftPartialTrace_conj_whiskerRight`:
   cyclicity and isomorphism invariance in the traced factor;
 * `TauCeti.leftPartialTrace_whiskerRight`: compatibility with an untouched factor on the right;
-* `TauCeti.leftPartialTrace_tensorObj`: iterated partial trace over a tensor product `X₁ ⊗ X₂`;
 * `TauCeti.leftPartialTrace_biprod`: decomposition over a binary biproduct in the traced factor.
 
 ## References
@@ -67,12 +65,6 @@ theorem leftPartialTrace_def {X Y Z : C} (h : X ⊗ Y ⟶ X ⊗ Z) :
           Xᘁ ◁ h ≫ (α_ Xᘁ X Z).inv ≫ ε_ X Xᘁ ▷ Z ≫ (λ_ Z).hom :=
   (rfl)
 
-/-- Taking the left trace of the left partial trace recovers the left trace on `X ⊗ Y`. -/
-@[simp]
-theorem leftTrace_leftPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
-    leftTrace (leftPartialTrace h) = leftTrace h :=
-  (leftTrace_tensorObj h).symm
-
 /-- Precomposing with a morphism in the untraced factor pulls out of the left partial trace. -/
 @[simp]
 theorem leftPartialTrace_whiskerLeft_comp {X Y Y' Z : C} (f : Y' ⟶ Y) (h : X ⊗ Y ⟶ X ⊗ Z) :
@@ -86,8 +78,8 @@ theorem leftPartialTrace_whiskerLeft_comp {X Y Y' Z : C} (f : Y' ⟶ Y) (h : X �
 theorem leftPartialTrace_comp_whiskerLeft {X Y Z Z' : C} (h : X ⊗ Y ⟶ X ⊗ Z) (g : Z ⟶ Z') :
     leftPartialTrace (h ≫ X ◁ g) = leftPartialTrace h ≫ g := by
   rw [leftPartialTrace_def, leftPartialTrace_def, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    associator_inv_naturality_right_assoc, whisker_exchange_assoc, leftUnitor_naturality,
-    Category.assoc, Category.assoc, Category.assoc, Category.assoc, Category.assoc, Category.assoc]
+    associator_inv_naturality_right_assoc, whisker_exchange_assoc, leftUnitor_naturality]
+  simp only [Category.assoc]
 
 /-- The left partial trace of `X ◁ f` is left action by `leftDim X` followed by `f`. -/
 theorem leftPartialTrace_whiskerLeft {X Y Z : C} (f : Y ⟶ Z) :
@@ -158,41 +150,6 @@ theorem leftPartialTrace_whiskerRight {X Y Z : C} (h : X ⊗ Y ⟶ X ⊗ Z) (W :
     leftPartialTrace ((α_ X Y W).inv ≫ h ▷ W ≫ (α_ X Z W).hom) = leftPartialTrace h ▷ W := by
   rw [leftPartialTrace_def, leftPartialTrace_def]
   monoidal
-
-/-- **Iterated left partial trace**: tracing out a tensor product `X₁ ⊗ X₂` is the same as
-tracing out `X₁` first and then `X₂`. -/
-theorem leftPartialTrace_tensorObj {X₁ X₂ Y Z : C} (h : (X₁ ⊗ X₂) ⊗ Y ⟶ (X₁ ⊗ X₂) ⊗ Z) :
-    leftPartialTrace h =
-      leftPartialTrace (X := X₂)
-        (leftPartialTrace (X := X₁) ((α_ X₁ X₂ Y).inv ≫ h ≫ (α_ X₁ X₂ Z).hom)) := by
-  rw [leftPartialTrace_def, leftPartialTrace_def, leftPartialTrace_def]
-  calc
-    _ = (λ_ Y).inv ≫
-          (@coevaluation C _ _ (X₁ ⊗ X₂)ᘁ (X₁ ⊗ X₂) (pivotalExactPairing (X₁ ⊗ X₂)) ≫
-            (rightDualTensorIso X₁ X₂).hom ▷ (X₁ ⊗ X₂)) ▷ Y ≫
-          (α_ (X₂ᘁ ⊗ X₁ᘁ) (X₁ ⊗ X₂) Y).hom ≫
-            (X₂ᘁ ⊗ X₁ᘁ) ◁ h ≫
-          (α_ (X₂ᘁ ⊗ X₁ᘁ) (X₁ ⊗ X₂) Z).inv ≫
-          ((rightDualTensorIso X₁ X₂).inv ▷ (X₁ ⊗ X₂) ≫ ε_ (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ) ▷ Z ≫
-            (λ_ Z).hom := by
-      calc
-        _ = (λ_ Y).inv ≫
-              @coevaluation C _ _ (X₁ ⊗ X₂)ᘁ (X₁ ⊗ X₂) (pivotalExactPairing (X₁ ⊗ X₂)) ▷ Y ≫
-              (α_ (X₁ ⊗ X₂)ᘁ (X₁ ⊗ X₂) Y).hom ≫
-              ((X₁ ⊗ X₂)ᘁ ◁ h ≫ (rightDualTensorIso X₁ X₂).hom ▷ ((X₁ ⊗ X₂) ⊗ Z)) ≫
-              (rightDualTensorIso X₁ X₂).inv ▷ ((X₁ ⊗ X₂) ⊗ Z) ≫
-              (α_ (X₁ ⊗ X₂)ᘁ (X₁ ⊗ X₂) Z).inv ≫ ε_ (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ ▷ Z ≫ (λ_ Z).hom := by
-          simp
-        _ = _ := by
-          rw [whisker_exchange]
-          monoidal
-    _ = _ := by
-      rw [pivotalExactPairing_tensor_coevaluation,
-        @ExactPairing.tensor_coevaluation C _ _ _ _ _ _ (pivotalExactPairing X₂)
-          (pivotalExactPairing X₁),
-        ← rightDualTensorIso_hom_whiskerRight_evaluation, inv_hom_whiskerRight_assoc,
-        ExactPairing.tensor_evaluation]
-      monoidal
 
 section Zero
 

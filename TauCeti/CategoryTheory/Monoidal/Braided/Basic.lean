@@ -23,7 +23,9 @@ the third past one of them for a braiding past their tensor product followed by 
 (`TauCeti.whiskerLeft_braiding_inv_comp_braiding_whiskerRight` and
 `TauCeti.braiding_inv_whiskerRight_comp_whiskerLeft_braiding`).
 
-This file also records naturality of the re-associated crossing
+This file also records naturality of the double braiding in both arguments
+(`TauCeti.braiding_comp_braiding_naturality_left` and
+`TauCeti.braiding_comp_braiding_naturality_right`), naturality of the re-associated crossing
 `(α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom : X ⊗ (Y ⊗ Z) ⟶ Y ⊗ (X ⊗ Z)` of the first
 two factors of a right-bracketed triple with respect to whiskered and tensor-product morphisms,
 and the unitor identity `(λ_ X).hom ▷ 𝟙_ C ≫ (ρ_ X).hom` expressed through the braiding
@@ -140,6 +142,18 @@ theorem leftUnitor_whiskerRight_comp_rightUnitor_eq (X : C) :
         (α_ (𝟙_ C) (𝟙_ C) X).inv ≫ (λ_ (𝟙_ C)).hom ▷ X ≫ (λ_ X).hom := by
   rw [braiding_tensorUnit_right]
   monoidal
+
+/-- Naturality of the double braiding `(β_ X Y).hom ≫ (β_ Y X).hom` in its first argument. -/
+@[reassoc]
+theorem braiding_comp_braiding_naturality_left {X X' : C} (f : X ⟶ X') (Y : C) :
+    f ▷ Y ≫ (β_ X' Y).hom ≫ (β_ Y X').hom = (β_ X Y).hom ≫ (β_ Y X).hom ≫ f ▷ Y := by
+  rw [braiding_naturality_left_assoc, braiding_naturality_right]
+
+/-- Naturality of the double braiding `(β_ X Y).hom ≫ (β_ Y X).hom` in its second argument. -/
+@[reassoc]
+theorem braiding_comp_braiding_naturality_right (X : C) {Y Y' : C} (f : Y ⟶ Y') :
+    X ◁ f ≫ (β_ X Y').hom ≫ (β_ Y' X).hom = (β_ X Y).hom ≫ (β_ Y X).hom ≫ X ◁ f := by
+  rw [braiding_naturality_right_assoc, braiding_naturality_left]
 
 /-- The inverse tensorator `δ` of a braided functor intertwines the braiding of the images with the
 image of the braiding. This is the `δ` counterpart of `Functor.map_braiding`. -/

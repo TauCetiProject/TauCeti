@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.PartialTrace
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
 
@@ -89,7 +88,7 @@ theorem leftPartialTrace_braiding_comp_braiding_naturality (X : C) {Y Z : C} (f 
       leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ f := by
   rw [← leftPartialTrace_whiskerLeft_comp, ← leftPartialTrace_comp_whiskerLeft]
   congr 1
-  rw [braiding_naturality_right_assoc, braiding_naturality_left, Category.assoc]
+  rw [braiding_comp_braiding_naturality_right, Category.assoc]
 
 /-- The left partial trace of the double braiding over `X` depends on `X` only up to
 isomorphism. -/
@@ -99,7 +98,7 @@ theorem _root_.CategoryTheory.Iso.leftPartialTrace_braiding_comp_braiding_congr
       leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) := by
   have h : (β_ X' Y).hom ≫ (β_ Y X').hom =
       eX.inv ▷ Y ≫ ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ eX.hom ▷ Y := by
-    rw [Category.assoc, braiding_naturality_left_assoc, braiding_naturality_right_assoc,
+    rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc,
       ← comp_whiskerRight, eX.inv_hom_id, id_whiskerRight, Category.comp_id]
   rw [h, leftPartialTrace_conj_whiskerRight]
 
@@ -136,10 +135,10 @@ theorem leftPartialTrace_braiding_biprod_comp_braiding [Preadditive C] [Monoidal
   rw [leftPartialTrace_biprod]
   congr 1
   · congr 1
-    rw [Category.assoc, braiding_naturality_left_assoc, braiding_naturality_right_assoc,
+    rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc,
       ← comp_whiskerRight, Limits.biprod.inl_fst, id_whiskerRight, Category.comp_id]
   · congr 1
-    rw [Category.assoc, braiding_naturality_left_assoc, braiding_naturality_right_assoc,
+    rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc,
       ← comp_whiskerRight, Limits.biprod.inr_snd, id_whiskerRight, Category.comp_id]
 
 end PartialTrace
