@@ -186,17 +186,9 @@ theorem CondIdentDistrib.exists_common_exchangeable_copy_of_aestronglyMeasurable
   have hYe := hfst.ae_eq_comp hY.ae_eq_mk
   refine ⟨fun ω u ↦ c ω u, ?_, (hcX.comp hval).congr ?_ ?_, (hcY.comp hval).congr ?_ ?_⟩
   · exact continuous_subtypeVal.comp_stronglyMeasurable hc.stronglyMeasurable
-  · filter_upwards [hXe] with p hp
-    simp only [Function.comp_apply] at hp
-    simp [X', X₀, hp]
-  · filter_upwards [hXe] with p hp
-    simp only [Function.comp_apply] at hp
-    simp [X', X₀, hp]
-  · filter_upwards [hYe] with p hp
-    simp only [Function.comp_apply] at hp
-    simp [Y', Y₀, hp]
-  · filter_upwards [hYe] with p hp
-    simp only [Function.comp_apply] at hp
-    simp [Y', Y₀, hp]
+  all_goals
+    filter_upwards [hXe, hYe] with p hpX hpY
+    simp only [Function.comp_apply] at hpX hpY
+    simp [X', X₀, Y', Y₀, hpX, hpY]
 
 end TauCeti

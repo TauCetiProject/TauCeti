@@ -104,16 +104,6 @@ theorem measure_inter_preimage_eq (h : CondIdentDistrib m f g μ) (hm : m ≤ m�
   simpa only [Measure.restrict_apply' (hm s hs), inter_comm] using
     (h s hs).measure_mem_eq ht
 
-/-- Scaling the measure by a constant preserves equality of conditional laws. -/
-theorem smul_measure (h : CondIdentDistrib m f g μ) (c : ℝ≥0∞) :
-    CondIdentDistrib m f g (c • μ) := by
-  intro s hs
-  have hs' := h s hs
-  rw [Measure.restrict_smul]
-  exact ⟨hs'.aemeasurable_fst.smul_measure c, hs'.aemeasurable_snd.smul_measure c, by
-    rw [Measure.map_smul, Measure.map_smul, hs'.map_eq] <;>
-      first | exact hs'.aemeasurable_fst | exact hs'.aemeasurable_snd⟩
-
 /-- Equality of conditional laws pulls back along a measure-preserving map, together with the
 conditioning σ-algebra. The map need not be injective. -/
 theorem comp_measurePreserving {Ω' : Type*} {m' mΩ' : MeasurableSpace Ω'} {μ' : Measure Ω'}

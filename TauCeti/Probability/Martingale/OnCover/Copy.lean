@@ -81,10 +81,11 @@ private theorem measurable_noise (F : Filtration ℕ m) (j : ℕ) :
 /-- The uniform variable of index `j + 1` is independent of the sample and of the uniform
 variables of index at most `j`. -/
 private theorem measurePreserving_noise [IsFiniteMeasure μ] (j : ℕ) :
-    MeasurePreserving (fun w : Ω × (ℕ → I) ↦ ((w.1, w.2 (j + 1)), (Finset.Iic j).restrict w.2))
+    MeasurePreserving (fun w : Ω × (ℕ → I) ↦ ((w.1, w.2 (j + 1)), Preorder.frestrictLe j w.2))
       (μ.prod noiseMeasure)
-      ((μ.prod volume).prod (Measure.pi fun _ : Finset.Iic j ↦ (volume : Measure I))) :=
-  (measurePreserving_prodAssoc μ volume _).symm.comp ((MeasurePreserving.id μ).prod
+      ((μ.prod volume).prod (Measure.pi fun _ : Finset.Iic j ↦ (volume : Measure I))) := by
+  unfold Preorder.frestrictLe
+  exact (measurePreserving_prodAssoc μ volume _).symm.comp ((MeasurePreserving.id μ).prod
     (TauCeti.Probability.measurePreserving_eval_restrict_infinitePi (fun _ ↦ volume)
       (s := Finset.Iic j) (by simp)))
 
@@ -106,8 +107,8 @@ private theorem condIdentDistrib_noise {α : Type*} [MeasurableSpace α] [IsFini
   convert h3 using 1
   · -- The pulled-back conditioning σ-algebra is the level `j` of the enlarged filtration.
     simp only [noiseFiltration, Filtration.coeFn_sup, Pi.sup_apply, Filtration.comap_apply,
-      Filtration.piLE_eq_comap_frestrictLe, MeasurableSpace.comap_sup, MeasurableSpace.comap_comp]
-    rfl
+      Filtration.piLE_eq_comap_frestrictLe, MeasurableSpace.comap_sup, MeasurableSpace.comap_comp,
+      Function.comp_def]
   · rfl
   · rfl
 

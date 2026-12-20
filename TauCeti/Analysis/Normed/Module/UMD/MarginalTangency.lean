@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Tangent
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
-import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.Probability.Martingale.OnCover.Copy
 import TauCeti.Probability.Martingale.OnCover.Independent
@@ -32,7 +31,8 @@ current time. Each original increment is then conditionally exchangeable with th
 and the comparison for exchangeable pairs applies twice.
 
 The paths may be martingales on a cover with σ-finite initial level, and the ambient measure may
-be infinite. The estimate is proved on each initially measurable set of finite measure and glued.
+be infinite. The estimate is proved for the restriction of the measure to each initially
+measurable set of finite measure, and glued.
 No separability of the space is required, and no terminal Lᵖ assumption is imposed.
 
 ## References
@@ -59,9 +59,9 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
 
-/-- On a probability space, with tangency at every time, a predictable contraction of `g` is
+/-- On a finite measure space, with tangency at every time, a predictable contraction of `g` is
 bounded by `C ^ 2` times the terminal value of `f`. -/
-private theorem eLpNorm_scalarTransform_le_of_isProbabilityMeasure [IsProbabilityMeasure μ]
+private theorem eLpNorm_scalarTransform_le_of_isFiniteMeasure [IsFiniteMeasure μ]
     (hC : CubeBound 𝕜 E p C) (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
     (htan : ∀ j, CondIdentDistrib (F j) (fun ω ↦ f (j + 1) ω - f j ω)
       (fun ω ↦ g (j + 1) ω - g j ω) μ)
@@ -97,36 +97,6 @@ private theorem eLpNorm_scalarTransform_le_of_isProbabilityMeasure [IsProbabilit
       hfst.quasiMeasurePreserving.ae_eq_comp hvw⟩
   · exact (eLpNorm_comp_measurePreserving ((hv j hj).mono (F.le _)) hfst).trans_le (hB j hj)
 
-/-- The comparison on an initially measurable set of finite measure, through the conditional
-probability measure given that set. -/
-private theorem eLpNorm_scalarTransform_restrict_le (hC : CubeBound 𝕜 E p C)
-    (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
-    (htan : ∀ j, CondIdentDistrib (F j) (fun ω ↦ f (j + 1) ω - f j ω)
-      (fun ω ↦ g (j + 1) ω - g j ω) μ)
-    (hstart : f 0 =ᵐ[μ] g 0) (hp : 1 ≤ p) (hptop : p ≠ ∞) (n : ℕ) (v : ℕ → Ω → 𝕜)
-    (hv : ∀ j ≤ n, AEStronglyMeasurable[F (j - 1)] (v j) μ)
-    (hB : ∀ j ≤ n, eLpNorm (v j) ∞ μ ≤ 1) {s : Set Ω} (hs : MeasurableSet[F 0] s)
-    (hμs : μ s ≠ ∞) :
-    eLpNorm (scalarTransform v g n) p (μ.restrict s) ≤
-      C ^ 2 * eLpNorm (f n) p (μ.restrict s) := by
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  have hsF (i : ℕ) : MeasurableSet[F i] s := F.mono i.zero_le _ hs
-  have hctop : (μ s)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 h0
-  have := cond_isProbabilityMeasure_of_finite h0 hμs
-  have hac : μ[|s] ≪ μ := cond_absolutelyContinuous
-  have key := eLpNorm_scalarTransform_le_of_isProbabilityMeasure (μ := μ[|s]) hC
-    ((hf.restrict hsF).smul_measure hctop) ((hg.restrict hsF).smul_measure hctop)
-    (fun j ↦ ((htan j).restrict (F.le j) (hsF j)).smul_measure (μ s)⁻¹) (hac.ae_le hstart) hp
-    hptop n v (fun j hj ↦ (hv j hj).mono_ac hac)
-    (fun j hj ↦ (eLpNorm_top_mono_ac (v j) hac).trans (hB j hj))
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  rw [ProbabilityTheory.cond, eLpNorm_smul_measure_of_ne_zero_of_ne_top hp0 hptop,
-    eLpNorm_smul_measure_of_ne_zero_of_ne_top hp0 hptop, smul_eq_mul, smul_eq_mul,
-    mul_left_comm] at key
-  exact (ENNReal.mul_le_mul_iff_right (ENNReal.rpow_pos (ENNReal.inv_pos.2 hμs) hctop).ne'
-    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hctop)).1 key
-
 /-- **Tangent martingales, predictable transforms.** Let `f` and `g` be martingales on a cover
 with the same initial value whose increments are tangent through time `n`: each increment of `f`
 has the same conditional law given the past as the corresponding increment of `g`. If `E` has
@@ -161,12 +131,16 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_tangent_martingaleOn
     rw [← Measure.restrict_iUnion (disjoint_disjointed _) fun k ↦ F.le 0 _ (hA k),
       iUnion_disjointed, iUnion_spanningSets, Measure.restrict_univ]
   rw [hμ]
-  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun k ↦
-    eLpNorm_scalarTransform_restrict_le hC (hf.min_const n) (hg.min_const n) htan'
-      (by simpa only [Nat.zero_min] using hstart) hp hptop n v hv hB (hA k) ?_
-  rw [← trim_measurableSet_eq (F.le 0) (hA k)]
-  exact ((measure_mono (disjointed_subset _ k)).trans_lt
-    (measure_spanningSets_lt_top _ k)).ne
+  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun k ↦ ?_
+  have hAF (i : ℕ) : MeasurableSet[F i] (A k) := F.mono i.zero_le _ (hA k)
+  have : IsFiniteMeasure (μ.restrict (A k)) := by
+    rw [isFiniteMeasure_restrict, ← trim_measurableSet_eq (F.le 0) (hA k)]
+    exact ((measure_mono (disjointed_subset _ k)).trans_lt
+      (measure_spanningSets_lt_top _ k)).ne
+  exact eLpNorm_scalarTransform_le_of_isFiniteMeasure hC ((hf.min_const n).restrict hAF)
+    ((hg.min_const n).restrict hAF) (fun j ↦ (htan' j).restrict (F.le j) (hAF j))
+    (by rw [Nat.zero_min]; exact ae_restrict_of_ae hstart) hp hptop n v
+    (fun j hj ↦ (hv j hj).restrict) (fun j hj ↦ (eLpNorm_restrict_le _ _ _ _).trans (hB j hj))
 
 /-- **Tangent martingales, terminal values.** Let `f` and `g` be martingales on a cover with the
 same initial value whose increments have the same conditional laws given the past through time
