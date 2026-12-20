@@ -224,9 +224,9 @@ theorem contMDiffOn_map_rep_div_map_rep (φ γ : (Fin (n + 1) → 𝕜) →ₗ[�
     ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜) r (fun x : ℙ 𝕜 (Fin (n + 1) → 𝕜) ↦ φ x.rep / γ x.rep)
       (linearProjectionDomain γ) := by
   -- Linear forms on `𝕜ⁿ⁺¹` are continuous.
-  let φ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := ⟨φ, φ.continuous_on_pi⟩
-  let γ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := ⟨γ, γ.continuous_on_pi⟩
-  refine contMDiffOn_of_contDiffOn_mk (isOpen_linearProjectionDomain γ'.continuous)
+  let φ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := { toLinearMap := φ, cont := φ.continuous_on_pi }
+  let γ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := { toLinearMap := γ, cont := γ.continuous_on_pi }
+  refine contMDiffOn_of_contDiffOn_mk (isOpen_linearProjectionDomain γ.continuous_on_pi)
     (φ'.contDiff.contDiffOn.div γ'.contDiff.contDiffOn fun v ⟨hv0, hmem⟩ ↦ ?_)
     fun v hv _ ↦ map_rep_div_map_rep_mk φ γ hv
   exact (mk_mem_linearProjectionDomain_iff γ hv0).1 hmem

@@ -351,6 +351,7 @@ private theorem normalMap_eq_zero_iff (hA : Injective A) (hφA : ∀ x, φ (A x)
     change finrank ℝ (Fin 2 → ℂ) = 4
     rw [Module.finrank_pi_fintype]
     simp
+  -- The fibres of `𝒪(1)` and the tangent spaces of the sphere are `ℂ` by definition.
   have h4 : finrank ℝ ((OnePoint.twistCore (𝕜 := ℂ) 1).Fiber z) = 2 := Complex.finrank_real_complex
   have h5 : finrank ℝ (TangentSpace 𝓘(ℝ, ℂ) z) = 2 := Complex.finrank_real_complex
   omega
@@ -486,6 +487,18 @@ private theorem normalEquiv_normalComplexStructureAt (hA : Injective A) (hφA : 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
 
+omit [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
+/-- The complex structure on the normal bundle of the line induced by that of `CP²`. -/
+private abbrev lineNormalJ (hA : Injective A)
+    (hdim : finrank ℝ P = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ) :
+    letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
+    letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
+    Bundle.ContinuousComplexStructure P
+      fun z ↦ (lineEmb hA).isImmersion.NormalSpace z infty_ne_zero :=
+  (lineEmb hA).normalComplexStructure infty_ne_zero
+    (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
+    (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)
+
 /-- **The normal bundle of the line is `𝒪(1)`**, fibrewise: the complex linear identification of
 the fibres of the complex normal bundle of the line with those of `𝒪(1)` by the normal map. -/
 private def normalComplexEquiv (hA : Injective A) (hφA : ∀ x, φ (A x) = 0) (hφ : φ ≠ 0)
@@ -493,15 +506,10 @@ private def normalComplexEquiv (hA : Injective A) (hφA : ∀ x, φ (A x) = 0) (
     (hdim : finrank ℝ P = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ) (z : OnePoint ℂ) :
     letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
     letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
-    ((lineEmb hA).normalComplexStructure infty_ne_zero
-        (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
-        (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)).Fiber z ≃L[ℂ]
-      (OnePoint.twistCore (𝕜 := ℂ) 1).Fiber z :=
+    (lineNormalJ hA hdim).Fiber z ≃L[ℂ] (OnePoint.twistCore (𝕜 := ℂ) 1).Fiber z :=
   letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
   letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
-  let JN := (lineEmb hA).normalComplexStructure infty_ne_zero
-    (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
-    (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)
+  let JN := lineNormalJ hA hdim
   let e := normalEquiv hA hφA hφ hα hβ z
   { toFun v := e (JN.fiberEquiv z v)
     invFun w := (JN.fiberEquiv z).symm (e.symm w)
@@ -529,17 +537,13 @@ private theorem normalComplexEquiv_apply (hA : Injective A) (hφA : ∀ x, φ (A
     (hdim : finrank ℝ P = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ) (z : OnePoint ℂ)
     (v : letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
       letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
-      ((lineEmb hA).normalComplexStructure infty_ne_zero
-        (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
-        (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)).Fiber z) :
+      (lineNormalJ hA hdim).Fiber z) :
     letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
     letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
     normalComplexEquiv hA hφA hφ hα hβ hdim z v =
       (lineEmb hA).isImmersion.normalSpaceEquivOfKer z infty_ne_zero (normalMap φ α β hA z)
         (normalMap_eq_zero_iff hA hφA hφ hα hβ z) (finrank_normalSpace_lineEmb hA z)
-        (((lineEmb hA).normalComplexStructure infty_ne_zero
-          (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
-          (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)).fiberEquiv z v) :=
+        ((lineNormalJ hA hdim).fiberEquiv z v) :=
   rfl
 
 omit [FiniteDimensional ℝ P] [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
@@ -583,9 +587,7 @@ theorem evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbeddin
   have hc := (lineEmb hA).contMDiff_normalSpaceEquivOfKer (m := 0) infty_ne_zero (by simp) hdim
     (normalMap φ α β hA) (normalMap_eq_zero_iff hA hφA hφ hα hβ) (finrank_normalSpace_lineEmb hA)
     (contMDiff_zero_iff.2 (continuous_normalMap hA hφA hα hβ))
-  let JN := (lineEmb hA).normalComplexStructure infty_ne_zero
-    (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
-    (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)
+  let JN := lineNormalJ hA hdim
   rw [TauCeti.firstChernClass_eq_of_fiberwise (φ := normalComplexEquiv hA hφA hφ hα hβ hdim)
     ((hc.continuous.comp (JN.totalSpaceHomeomorph ℂ).continuous).congr fun v ↦ ?_)]
   · exact_mod_cast OnePoint.evalFundamentalClass_firstChernClass_twistCore 1
