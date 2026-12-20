@@ -37,6 +37,10 @@ with the `wⱼ` distinct, and likewise for `B₋`.
   ranges are `B₊` and `B₋`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveBorelMap_injective`, `negativeBorelMap_injective`:
   injectivity for `q ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveBorelEquiv_symm_mul`, `negativeBorelEquiv_symm_mul`:
+  the coordinates of `z(E) a(K)` and `x(F) a(K)` are `z ⊗ a` and `x ⊗ a`, with the generator cases
+  `positiveBorelEquiv_symm_e`, `positiveBorelEquiv_symm_k`, `negativeBorelEquiv_symm_f` and
+  `negativeBorelEquiv_symm_k`.
 
 ## References
 
@@ -123,12 +127,9 @@ theorem range_positiveBorelMap :
       rw [positiveBorelMap_tmul]
       refine (Subalgebra.mem_toSubmodule _).2 <|
         mul_mem (positiveHalf_mem_positiveBorel D q z) ?_
-      induction a using AddMonoidAlgebra.induction_linear with
-      | zero => simp
-      | add a b ha hb => rw [map_add]; exact add_mem ha hb
-      | single w c =>
-        rw [torusAlgHom_single]
-        exact Subalgebra.smul_mem _ (k_mem_positiveBorel D q w) c
+      rw [positiveBorel_def]
+      exact Algebra.adjoin_mono Set.subset_union_right
+        (range_torusAlgHom D q ▸ AlgHom.mem_range_self _ a)
     | add v w hv hw => rw [map_add]; exact add_mem hv hw
   · rw [positiveBorel_def, Algebra.adjoin_toSubmodule_le]
     intro u hu
@@ -228,5 +229,61 @@ theorem coe_negativeBorelEquiv_apply (hq : q ≠ 0) (v : H ⊗[K] AddMonoidAlgeb
     (negativeBorelEquiv hq v : U) = negativeBorelMap D q v := by
   rw [negativeBorelEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     LinearEquiv.ofInjective_apply]
+
+/-- The coordinates of `z(E) a(K) ∈ B₊` are `z ⊗ a`. -/
+@[simp]
+theorem positiveBorelEquiv_symm_mul (hq : q ≠ 0) (z : H) (a : AddMonoidAlgebra K Y)
+    (h : positiveHalf D q z * torusAlgHom D q a ∈ positiveBorel D q) :
+    (positiveBorelEquiv hq).symm ⟨_, h⟩ = z ⊗ₜ a := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_positiveBorelEquiv_apply, positiveBorelMap_tmul]
+
+/-- The coordinates of `x(F) a(K) ∈ B₋` are `x ⊗ a`. -/
+@[simp]
+theorem negativeBorelEquiv_symm_mul (hq : q ≠ 0) (x : H) (a : AddMonoidAlgebra K Y)
+    (h : negativeHalf D q x * torusAlgHom D q a ∈ negativeBorel D q) :
+    (negativeBorelEquiv hq).symm ⟨_, h⟩ = x ⊗ₜ a := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_negativeBorelEquiv_apply, negativeBorelMap_tmul]
+
+/-- The coordinates of `Eᵢ ∈ B₊` are `θᵢ ⊗ 1`. -/
+@[simp]
+theorem positiveBorelEquiv_symm_e (hq : q ≠ 0) (i : ι) :
+    (positiveBorelEquiv hq).symm ⟨e D q i, e_mem_positiveBorel D q i⟩ = θ i ⊗ₜ 1 := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_positiveBorelEquiv_apply, positiveBorelMap_tmul, positiveHalf_generator, map_one,
+    mul_one]
+
+/-- The coordinates of `K_y ∈ B₊` are `1 ⊗ e_y`. -/
+@[simp]
+theorem positiveBorelEquiv_symm_k (hq : q ≠ 0) (y : Y) :
+    (positiveBorelEquiv hq).symm ⟨k D q y, k_mem_positiveBorel D q y⟩ =
+      1 ⊗ₜ AddMonoidAlgebra.single y 1 := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_positiveBorelEquiv_apply, positiveBorelMap_tmul, map_one, torusAlgHom_single, one_smul,
+    one_mul]
+
+/-- The coordinates of `Fᵢ ∈ B₋` are `θᵢ ⊗ 1`. -/
+@[simp]
+theorem negativeBorelEquiv_symm_f (hq : q ≠ 0) (i : ι) :
+    (negativeBorelEquiv hq).symm ⟨f D q i, f_mem_negativeBorel D q i⟩ = θ i ⊗ₜ 1 := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_negativeBorelEquiv_apply, negativeBorelMap_tmul, negativeHalf_generator, map_one,
+    mul_one]
+
+/-- The coordinates of `K_y ∈ B₋` are `1 ⊗ e_y`. -/
+@[simp]
+theorem negativeBorelEquiv_symm_k (hq : q ≠ 0) (y : Y) :
+    (negativeBorelEquiv hq).symm ⟨k D q y, k_mem_negativeBorel D q y⟩ =
+      1 ⊗ₜ AddMonoidAlgebra.single y 1 := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_negativeBorelEquiv_apply, negativeBorelMap_tmul, map_one, torusAlgHom_single, one_smul,
+    one_mul]
 
 end TauCeti.QuantizedEnvelopingAlgebra
