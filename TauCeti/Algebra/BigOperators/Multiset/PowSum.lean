@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
+public import Mathlib.Algebra.Group.Nat.Hom
 
 /-!
 # Products of powers over a multiset of exponents
@@ -29,7 +31,9 @@ variable {ι M : Type*} [CommMonoid M]
 /-- **A product of powers is the power of the sum of the exponents**:
 `∏_(i ∈ s) a^(f i) = a^(∑_(i ∈ s) f i)` for a multiset `s` and exponents `f : ι → ℕ`. -/
 theorem prod_map_pow_eq_pow_sum (s : Multiset ι) (f : ι → ℕ) (a : M) :
-    (s.map fun i => a ^ f i).prod = a ^ (s.map f).sum :=
-  Multiset.induction_on s (by simp) fun i s ih => by simp [ih, pow_add]
+    (s.map fun i => a ^ f i).prod = a ^ (s.map f).sum := by
+  -- `powersHom M a : Multiplicative ℕ →* M` sends `n` to `a ^ n`.
+  simpa only [powersHom_apply, toAdd_multiset_sum, map_map, Function.comp_def, toAdd_ofAdd] using
+    s.prod_hom' (powersHom M a) fun i => Multiplicative.ofAdd (f i)
 
 end Multiset
