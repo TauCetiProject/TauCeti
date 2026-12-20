@@ -46,7 +46,9 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
   maps from `f`, `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`, and from the group algebra `K[Y]`, `e_y ↦ K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
-  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
+  `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
+  `[Eᵢ, Fᵢⁿ⁺¹] = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
@@ -431,6 +433,45 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
     linear_combination (norm := module)
       -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
       hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
+
+/-- The rank-one commutator
+`Eᵢ Fᵢⁿ⁺¹ - Fᵢⁿ⁺¹ Eᵢ = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
+theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
+    e D q i * f D q i ^ (n + 1) - f D q i ^ (n + 1) * e D q i =
+      (quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) + 1) *
+          (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹) •
+        (f D q i ^ n * ((q ^ D.symmetrizer i) ^ (-(n : ℤ)) • simpleK D q i -
+          (q ^ D.symmetrizer i) ^ (n : ℤ) • simpleKInv D q i)) := by
+  set t := q ^ D.symmetrizer i
+  have h0 := e_mul_f_sub_f_mul_e_self D q i
+  by_cases hq1 : t - t⁻¹ = 0
+  · rw [hq1, inv_zero, zero_smul, sub_eq_zero] at h0
+    rw [hq1, inv_zero, mul_zero, zero_smul, sub_eq_zero]
+    exact ((Commute.pow_right h0 (n + 1))).eq
+  have hK (m : ℕ) :
+      simpleK D q i * f D q i ^ m = (t ^ (-2 : ℤ)) ^ m • (f D q i ^ m * simpleK D q i) := by
+    have h : SemiconjBy (simpleK D q i) (f D q i) ((t ^ (-2 : ℤ)) • f D q i) := by
+      rw [SemiconjBy, smul_mul_assoc, simpleK_mul_f, D.cartan_apply_self]
+    simpa only [smul_pow, smul_mul_assoc] using (h.pow_right m).eq
+  have hK' (m : ℕ) :
+      simpleKInv D q i * f D q i ^ m = (t ^ (2 : ℤ)) ^ m • (f D q i ^ m * simpleKInv D q i) := by
+    have h : SemiconjBy (simpleKInv D q i) (f D q i) ((t ^ (2 : ℤ)) • f D q i) := by
+      rw [SemiconjBy, smul_mul_assoc, simpleKInv_mul_f, D.cartan_apply_self]
+    simpa only [smul_pow, smul_mul_assoc] using (h.pow_right m).eq
+  induction n with
+  | zero => simp [quantumInteger_one hq1, h0, t]
+  | succ n ih =>
+    have hc1 := quantumInteger_succ_mul_zpow hq1 n
+    have hc2 := quantumInteger_succ_mul_zpow_neg hq1 n
+    have hcomm : ∀ x y z : QuantizedEnvelopingAlgebra D q,
+        x * (y * z) - y * z * x = (x * y - y * x) * z + y * (x * z - z * x) := fun x y z => by
+      simp only [mul_sub, sub_mul, mul_assoc]; abel
+    rw [pow_succ' (f D q i) (n + 1), hcomm, ih, h0]
+    simp only [smul_mul_assoc, sub_mul, mul_sub, mul_smul_comm, hK, hK', ← mul_assoc, ← pow_succ',
+      show q ^ D.symmetrizer i = t from rfl]
+    linear_combination (norm := module)
+      -((t - t⁻¹)⁻¹ • hc2) • (f D q i ^ (n + 1) * simpleK D q i) +
+      ((t - t⁻¹)⁻¹ • hc1) • (f D q i ^ (n + 1) * simpleKInv D q i)
 
 end RankOne
 
