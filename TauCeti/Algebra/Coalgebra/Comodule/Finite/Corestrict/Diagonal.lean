@@ -86,6 +86,16 @@ theorem diagonalFusion_inv_toLinearMap (M N : FGComoduleCat.{u, v, x} R H) :
     (M := (corestrict (Bialgebra.mulCoalgHom R H)).obj (externalTensor R H H M N))
     (N := tensor R H M N) (LinearEquiv.refl R (M ⊗[R] N)) _
 
+@[simp↓]
+theorem diagonalFusion_hom_apply (M N : FGComoduleCat.{u, v, x} R H) (x : M ⊗[R] N) :
+    (diagonalFusion R H M N).hom x = x :=
+  LinearMap.congr_fun (diagonalFusion_hom_toLinearMap R H M N) x
+
+@[simp↓]
+theorem diagonalFusion_inv_apply (M N : FGComoduleCat.{u, v, x} R H) (x : M ⊗[R] N) :
+    (diagonalFusion R H M N).inv x = x :=
+  LinearMap.congr_fun (diagonalFusion_inv_toLinearMap R H M N) x
+
 /-- **Diagonal fusion of algebraic representations.** The internal tensor bifunctor is naturally
 isomorphic to the external tensor bifunctor followed by restriction along the diagonal. -/
 noncomputable def diagonalFusionIso :
