@@ -363,6 +363,11 @@ theorem f_pow_smul_vec (n : ℕ) (j : ℤ) :
     rw [pow_succ', mul_smul, ih, smul_comm, f_smul_vec, smul_smul, Finset.prod_range_succ,
       Nat.cast_succ, add_assoc]
 
+/-- The powers of `F` recover each ladder vector from `v₀` with its quantum factorial. -/
+theorem f_pow_smul_vec_zero (n : ℕ) :
+    f q ^ n • vec q m ε 0 = quantumFactorial q n • vec q m ε n := by
+  simpa only [zero_add, quantumFactorial_def] using f_pow_smul_vec (q := q) (m := m) (ε := ε) n 0
+
 /-! ### Simplicity -/
 
 /-- A `UqSl2 q`-submodule of `L_m^ε` containing a nonzero complex multiple of `v_j` contains
@@ -405,10 +410,8 @@ private theorem span_singleton_eq_top
   -- The powers of `F` recover every basis vector from `v₀`.
   have hbasis (i : Fin (m + 1)) : basis q m ε i ∈ N := by
     have hmem : f q ^ (i : ℕ) • vec q m ε 0 ∈ N := N.smul_mem _ hv₀
-    rw [f_pow_smul_vec, zero_add] at hmem
+    rw [f_pow_smul_vec_zero] at hmem
     rw [← vec_coe]
-    simp only [zero_add] at hmem
-    rw [← quantumFactorial_def] at hmem
     exact vec_mem_of_smul_mem (quantumFactorial_ne_zero_of_le (by omega) hq) hmem
   rw [Submodule.eq_top_iff']
   intro z

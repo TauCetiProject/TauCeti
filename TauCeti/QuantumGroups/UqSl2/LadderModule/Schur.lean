@@ -150,12 +150,9 @@ theorem apply_vec_eq_schurScalar_smul
           (le_max_iff.mp hj).elim (fun h => quantumFactorial_ne_zero_of_le h hqm)
             (fun h => quantumFactorial_ne_zero_of_le h hqn)
         have h := f.map_smul (TauCeti.UqSl2.f q ^ j) (vec q m ε 0)
-        rw [f_pow_smul_vec] at h
-        simp only [zero_add] at h
-        rw [← quantumFactorial_def, f.map_smul_of_tower, h0,
-          smul_comm (TauCeti.UqSl2.f q ^ j), f_pow_smul_vec] at h
-        simp only [zero_add] at h
-        rw [← quantumFactorial_def, smul_comm (schurScalar f)] at h
+        rw [f_pow_smul_vec_zero, f.map_smul_of_tower, h0,
+          smul_comm (TauCeti.UqSl2.f q ^ j), f_pow_smul_vec_zero,
+          smul_comm (schurScalar f)] at h
         exact smul_right_injective _ hP h
       · have hjm : m < j := lt_of_le_of_lt (le_max_left m n) (Nat.lt_of_not_ge hj)
         have hjn : n < j := lt_of_le_of_lt (le_max_right m n) (Nat.lt_of_not_ge hj)
@@ -171,9 +168,16 @@ multiplicative under composition of signed ladder intertwiners. -/
     (g : LadderModule q n δ →ₗ[UqSl2 q] LadderModule q p ζ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
     schurScalar (g.comp f) = schurScalar g * schurScalar f := by
-  conv_lhs => simp only [schurScalar, LinearMap.comp_apply]
-  rw [apply_vec_zero_eq_schurScalar_smul hqn f, g.map_smul_of_tower,
-    map_smul, smul_apply, smul_eq_mul]
-  exact mul_comm (schurScalar f) (schurScalar g)
+  have hcomp : (g.comp f) (vec q m ε 0) = (schurScalar f • g) (vec q n δ 0) := by
+    rw [LinearMap.comp_apply, apply_vec_zero_eq_schurScalar_smul hqn f,
+      g.map_smul_of_tower, LinearMap.smul_apply]
+  calc
+    schurScalar (g.comp f) = schurScalar (schurScalar f • g) := by
+      -- Compare the zero coordinates explicitly, then use the scalar API below.
+      change (basis q p ζ).repr ((g.comp f) (vec q m ε 0)) 0 =
+        (basis q p ζ).repr ((schurScalar f • g) (vec q n δ 0)) 0
+      exact congrArg (fun x => (basis q p ζ).repr x 0) hcomp
+    _ = schurScalar f * schurScalar g := schurScalar_smul _ _
+    _ = schurScalar g * schurScalar f := mul_comm _ _
 
 end TauCeti.UqSl2.LadderModule
