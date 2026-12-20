@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Stirling
-import Mathlib.Data.Nat.Choose.Cast
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
+import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 
 /-!
@@ -24,13 +22,14 @@ This file proves Maurer's bound `ξ(n) ≤ 2 √n` for every `n ≠ 0`, with equ
 `1 ≤ n ≤ 7` it follows from the exact rational values. For `n ≥ 8` the two endpoint terms are `1`,
 and each interior term is at most `exp (1 / (12 n)) √(n / (2 π)) / √(k (n - k))` by Robbins's upper
 Stirling bound (`Stirling.factorial_le_stirling`) for `n!` and Mathlib's lower
-Stirling bound `Stirling.le_factorial_stirling` for `k!` and `(n - k)!`. The Riemann-sum comparison
+Stirling bound `Stirling.le_factorial_stirling` for `k!` and `(n - k)!`
+(`TauCeti.choose_mul_div_pow_mul_one_sub_div_pow_le_exp_mul_sqrt_div`).
+The Riemann-sum comparison
 `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` (`TauCeti.sum_Ico_one_div_sqrt_mul_sub_le_pi`) then gives
 `ξ(n) ≤ exp (1 / (12 n)) √(π n / 2) + 2 ≤ 2 √n`.
 
 ## Main results
 
-* `TauCeti.PACBayes.choose_mul_pow_le_stirling`: the Stirling estimate for one interior term.
 * `TauCeti.PACBayes.sum_choose_mul_pow_le_two_mul_sqrt`: Maurer's combinatorial bound
   `∑_{k=0}^n C(n, k) (k / n)^k (1 - k / n)^(n - k) ≤ 2 √n` for `n ≠ 0`.
 
@@ -43,39 +42,9 @@ Stirling bound `Stirling.le_factorial_stirling` for `k!` and `(n - k)!`. The Rie
 
 public section
 
-open Real Nat
+open Real
 
 namespace TauCeti.PACBayes
-
-/-- Stirling estimate for an interior term of Maurer's sum: for `0 < k < n`,
-`C(n, k) (k / n)^k (1 - k / n)^(n - k) ≤ exp (1 / (12 n)) √(n / (2 π)) (1 / √(k (n - k)))`. -/
-theorem choose_mul_pow_le_stirling {n k : ℕ} (hk : k ≠ 0) (hkn : k < n) :
-    (n.choose k : ℝ) * ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) ≤
-      exp (1 / (12 * n)) * √(n / (2 * π)) * (1 / √((k : ℝ) * (n - k))) := by
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hkn.le
-  have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
-  have hl0 : (0 : ℝ) < l := Nat.cast_pos.2 (by omega)
-  have hsub : 1 - (k : ℝ) / (k + l) = l / (k + l) := by
-    rw [one_sub_div (by positivity), add_sub_cancel_left]
-  rw [Nat.cast_choose ℝ (Nat.le_add_right k l), Nat.add_sub_cancel_left]
-  push_cast
-  rw [hsub, add_sub_cancel_left]
-  -- Robbins's bound in the numerator, Mathlib's lower Stirling bound in the denominator.
-  have hfrac : ((k + l) ! : ℝ) / (k ! * l !) ≤
-      √(2 * π * (k + l)) * ((k + l) / exp 1) ^ (k + l) * exp (1 / (12 * (k + l))) /
-        ((√(2 * π * k) * (k / exp 1) ^ k) * (√(2 * π * l) * (l / exp 1) ^ l)) := by
-    refine div_le_div₀ (by positivity) ?_ (by positivity) (mul_le_mul
-      (Stirling.le_factorial_stirling k) (Stirling.le_factorial_stirling l) (by positivity)
-      (by positivity))
-    exact_mod_cast Stirling.factorial_le_stirling (n := k + l) (by omega)
-  calc _ = ((k + l) ! : ℝ) / (k ! * l !) * ((k / (k + l)) ^ k * (l / (k + l)) ^ l) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right hfrac (by positivity)
-    _ = _ := by
-      -- Split every power of a quotient so that `field_simp` can cancel `(k + l) ^ k` and `e ^ k`.
-      simp only [div_pow, pow_add]
-      rw [sqrt_mul (by positivity) (k + l : ℝ), sqrt_mul (by positivity) (k : ℝ),
-        sqrt_mul (by positivity) (l : ℝ), sqrt_div (by positivity), sqrt_mul hk0.le]
-      field_simp
 
 /-- **Maurer's combinatorial sum bound.** For every `n ≠ 0`,
 `∑_{k=0}^n C(n, k) (k / n)^k (1 - k / n)^(n - k) ≤ 2 √n`, with equality at `n = 1`. -/
@@ -103,9 +72,10 @@ theorem sum_choose_mul_pow_le_two_mul_sqrt {n : ℕ} (hn : n ≠ 0) :
       exp (1 / (12 * n)) * √(n / (2 * π)) * π := by
     calc _ ≤ ∑ k ∈ Finset.Ico 1 n,
             exp (1 / (12 * n)) * √(n / (2 * π)) * (1 / √((k : ℝ) * (n - k))) :=
-          Finset.sum_le_sum fun k hk ↦
-            choose_mul_pow_le_stirling (Nat.one_le_iff_ne_zero.1 (Finset.mem_Ico.1 hk).1)
-              (Finset.mem_Ico.1 hk).2
+          Finset.sum_le_sum fun k hk ↦ by
+            simpa only [mul_one_div] using
+              choose_mul_div_pow_mul_one_sub_div_pow_le_exp_mul_sqrt_div
+                (Nat.one_le_iff_ne_zero.1 (Finset.mem_Ico.1 hk).1) (Finset.mem_Ico.1 hk).2
       _ ≤ exp (1 / (12 * n)) * √(n / (2 * π)) * π := by
           rw [← Finset.mul_sum]
           exact mul_le_mul_of_nonneg_left (sum_Ico_one_div_sqrt_mul_sub_le_pi n) (by positivity)

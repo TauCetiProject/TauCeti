@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 import TauCeti.Data.Nat.Choose.Binomial.Mode
 
 /-!
@@ -34,11 +37,15 @@ in the thermodynamic limit of mean-field spin models.
   `p ^ k (1 - p) ^ (n - k) = exp (-n H(p))`.
 * `TauCeti.div_pow_mul_div_sub_pow_le_two_pow`: the two-block coefficient
   `(n / k) ^ k * (n / (n - k)) ^ (n - k)` is at most `2 ^ n` for `k ≤ n`.
+* `TauCeti.choose_mul_div_pow_mul_one_sub_div_pow_le_exp_mul_sqrt_div`:
+  for `0 < k < n`, Stirling's bounds give `b_k ≤ exp (1 / (12 n)) √(n / (2 π)) / √(k (n - k))`.
 
 ## References
 
 * T. M. Cover and J. A. Thomas, *Elements of information theory*, second edition, Wiley, 2006,
-  Example 11.1.3, where the same bounds are derived from the method of types.
+  Example 11.1.3, for the entropy bounds by the method of types.
+* H. Robbins, *A remark on Stirling's formula*, Amer. Math. Monthly 62 (1955), 26–29.
+* A. Maurer, *A note on the PAC Bayesian theorem*, arXiv:cs/0411099 (2004), proof of Theorem 1.
 -/
 
 public section
@@ -125,5 +132,37 @@ theorem exp_mul_binEntropy_div_le_choose {n k : ℕ} (hk : k ≤ n) :
     _ = n.choose k := by
         rw [exp_neg]
         field_simp
+
+open Nat in
+/-- The binomial probability of `k` successes at rate `k / n` for `0 < k < n` satisfies
+`C(n, k) (k / n)^k (1 - k / n)^(n - k) ≤ exp (1 / (12 n)) √(n / (2 π)) / √(k (n - k))`. -/
+theorem choose_mul_div_pow_mul_one_sub_div_pow_le_exp_mul_sqrt_div {n k : ℕ}
+    (hk : k ≠ 0) (hkn : k < n) :
+    (n.choose k : ℝ) * ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) ≤
+      exp (1 / (12 * n)) * √(n / (2 * π)) / √((k : ℝ) * (n - k)) := by
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hkn.le
+  have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
+  have hl0 : (0 : ℝ) < l := Nat.cast_pos.2 (by omega)
+  have hsub : 1 - (k : ℝ) / (k + l) = l / (k + l) := by
+    rw [one_sub_div (by positivity), add_sub_cancel_left]
+  rw [Nat.cast_choose ℝ (Nat.le_add_right k l), Nat.add_sub_cancel_left]
+  push_cast
+  rw [hsub, add_sub_cancel_left]
+  -- Robbins's bound in the numerator, Mathlib's lower Stirling bound in the denominator.
+  have hfrac : ((k + l) ! : ℝ) / (k ! * l !) ≤
+      √(2 * π * (k + l)) * ((k + l) / exp 1) ^ (k + l) * exp (1 / (12 * (k + l))) /
+        ((√(2 * π * k) * (k / exp 1) ^ k) * (√(2 * π * l) * (l / exp 1) ^ l)) := by
+    refine div_le_div₀ (by positivity) ?_ (by positivity) (mul_le_mul
+      (Stirling.le_factorial_stirling k) (Stirling.le_factorial_stirling l) (by positivity)
+      (by positivity))
+    exact_mod_cast Stirling.factorial_le_stirling (n := k + l) (by omega)
+  calc _ = ((k + l) ! : ℝ) / (k ! * l !) * ((k / (k + l)) ^ k * (l / (k + l)) ^ l) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right hfrac (by positivity)
+    _ = _ := by
+      -- Split every power of a quotient so that `field_simp` can cancel `(k + l) ^ k` and `e ^ k`.
+      simp only [div_pow, pow_add]
+      rw [sqrt_mul (by positivity) (k + l : ℝ), sqrt_mul (by positivity) (k : ℝ),
+        sqrt_mul (by positivity) (l : ℝ), sqrt_div (by positivity), sqrt_mul hk0.le]
+      field_simp
 
 end TauCeti
