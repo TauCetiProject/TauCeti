@@ -11,6 +11,8 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # Torsors on slice sites and the pseudofunctor of torsors
 
@@ -204,10 +206,10 @@ lemma overMapPullbackCompSymm_inv_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W �
 /-- The composition isomorphisms of the restriction of torsors are associative. -/
 lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀) (b : U₂ ⟶ U₁) (c : U₃ ⟶ U₂)
     (ab : U₂ ⟶ U₀) (bc : U₃ ⟶ U₁) (abc : U₃ ⟶ U₀) (hab : b ≫ a = ab) (hbc : c ≫ b = bc)
-    (habc : c ≫ ab = abc) (habc' : bc ≫ a = abc) (P : Torsor (G.over U₀)) :
+    (habc : c ≫ ab = abc) (P : Torsor (G.over U₀)) :
     (overMapPullbackCompSymm G ab c abc habc).hom.app P ≫
         (overMapPullback c).map ((overMapPullbackCompSymm G a b ab hab).hom.app P) =
-      (overMapPullbackCompSymm G a bc abc habc').hom.app P ≫
+      (overMapPullbackCompSymm G a bc abc (by rw [← hbc, Category.assoc, hab, habc])).hom.app P ≫
         (overMapPullbackCompSymm G b c bc hbc).hom.app ((overMapPullback a).obj P) :=
   hom_ext (by
     simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom]
@@ -216,7 +218,6 @@ lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀
       (Quiver.Hom.op_toLoc_comp_op_toLoc hab)
       (Quiver.Hom.op_toLoc_comp_op_toLoc hbc)
       (Quiver.Hom.op_toLoc_comp_op_toLoc habc)
-      (Quiver.Hom.op_toLoc_comp_op_toLoc habc')
       P.sheaf)
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
@@ -228,7 +229,7 @@ lemma overMapPullbackCompSymm_comp_id (a : V ⟶ U) (P : Torsor (G.over U)) :
     simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom,
       overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapId'_hom_app
-      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
     exact this)
 
@@ -241,7 +242,7 @@ lemma overMapPullbackCompSymm_id_comp (a : V ⟶ U) (P : Torsor (G.over U)) :
     simp only [comp_hom, overMapPullbackCompSymm_hom_app_hom,
       overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_mapId'_hom_app
-      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
     exact this)
 
@@ -261,7 +262,7 @@ the pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices
     (fun f g fg h ↦ Torsor.overMapPullbackCompSymm G f.unop g.unop fg.unop (by simp [← h]))
     (fun f g h fg gh fgh hfg hgh hfgh P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
       h.unop fg.unop gh.unop fgh.unop (Quiver.Hom.op_inj hfg) (Quiver.Hom.op_inj hgh)
-      (Quiver.Hom.op_inj hfgh) (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)) P)
+      (Quiver.Hom.op_inj hfgh) P)
     (fun f P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
     (fun f P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
 
