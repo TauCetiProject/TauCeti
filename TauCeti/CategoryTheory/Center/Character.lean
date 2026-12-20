@@ -17,7 +17,8 @@ Let `C` be an `R`-linear category, and let `X` be an object with an isomorphism 
 homomorphism of `R`-algebras from the centre to `R`, the character of `X`. The isomorphism `End X
 ≃ₐ[R] R` is unique when it exists, so the character depends only on `X`.
 
-If there is a nonzero morphism between two such objects over a field, they have the same character.
+If there is a nonzero morphism between two such objects, and the morphisms between them have no
+torsion over `R`, then the objects have the same character. Over a field there is no torsion.
 An `R`-linear functor that is compatible with two central elements gives the same value on an object
 and on its image.
 
@@ -27,10 +28,10 @@ of `X` is a character of the excursion algebra.
 
 ## Main declarations
 
-* `CategoryTheory.CatCenter.appAlgHom`: the action of the centre on an object.
 * `CategoryTheory.CatCenter.character`: the character of an object with scalar endomorphisms.
 * `CategoryTheory.CatCenter.app_eq_character_smul`: a central element acts by its character.
-* `CategoryTheory.CatCenter.character_eq_of_ne_zero`: a nonzero morphism identifies characters.
+* `CategoryTheory.CatCenter.character_eq_of_ne_zero`: a nonzero morphism identifies characters, if
+  there is no torsion.
 * `CategoryTheory.CatCenter.character_map`: compatibility with functors.
 
 ## References
@@ -45,32 +46,20 @@ namespace CategoryTheory.CatCenter
 
 variable {R C : Type*} [CommRing R] [Category* C] [Preadditive C] [Linear R C]
 
-variable (R) in
-/-- The action of the centre of a linear category on an object, as a homomorphism of algebras. -/
-def appAlgHom (X : C) : CatCenter C →ₐ[R] End X where
-  toFun z := .of (z.app X)
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  commutes' a := by
-    ext
-    simp [Algebra.algebraMap_eq_smul_one]
-
-@[simp]
-theorem appAlgHom_asHom (X : C) (z : CatCenter C) : (appAlgHom R X z).asHom = z.app X :=
-  (rfl)
-
 /-- **The character of the centre on an object with scalar endomorphisms.** -/
 def character {X : C} (e : End X ≃ₐ[R] R) : CatCenter C →ₐ[R] R :=
   e.toAlgHom.comp (appAlgHom R X)
+
+@[simp]
+theorem character_apply {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
+    character e z = e (appAlgHom R X z) :=
+  (rfl)
 
 /-- A central element acts on an object with scalar endomorphisms by its character. -/
 theorem app_eq_character_smul {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
     z.app X = character e z • 𝟙 X := by
   have h : algebraMap R (End X) (character e z) = appAlgHom R X z := by
-    rw [← e.symm.commutes]
-    exact e.symm_apply_apply _
+    rw [← e.symm.commutes, character_apply, Algebra.algebraMap_self_apply, e.symm_apply_apply]
   have h' := congr($(h).asHom)
   simpa [Algebra.algebraMap_eq_smul_one] using h'.symm
 
@@ -81,15 +70,15 @@ theorem character_eq_iff {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) (a : 
   have h' : appAlgHom R X z = algebraMap R (End X) a := by
     ext
     simpa [Algebra.algebraMap_eq_smul_one] using h
-  exact (congrArg e h').trans (e.commutes a)
+  rw [character_apply, h', e.commutes, Algebra.algebraMap_self_apply]
 
 /-- The character does not depend on the isomorphism of the endomorphism algebra with `R`. -/
 theorem character_eq_character {X : C} (e e' : End X ≃ₐ[R] R) : character e = character e' :=
   AlgHom.ext fun z ↦ (character_eq_iff e z _).2 (app_eq_character_smul e' z)
 
-/-- Two objects with scalar endomorphisms have the same character if there is a morphism between
-them with no scalar in its annihilator. -/
-theorem character_eq_of_injective_smul {X Y : C} (e : End X ≃ₐ[R] R) (e' : End Y ≃ₐ[R] R)
+/-- Two objects with scalar endomorphisms have the same character if there is a morphism `f` between
+them such that `a • f` determines the scalar `a`. -/
+theorem character_eq_of_smul_left_injective {X Y : C} (e : End X ≃ₐ[R] R) (e' : End Y ≃ₐ[R] R)
     {f : X ⟶ Y} (hf : Function.Injective fun a : R ↦ a • f) : character e = character e' := by
   ext z
   apply hf
@@ -98,15 +87,12 @@ theorem character_eq_of_injective_smul {X Y : C} (e : End X ≃ₐ[R] R) (e' : E
     Category.comp_id, Category.id_comp] at h
   exact h.symm
 
-/-- **A nonzero morphism between two objects with scalar endomorphisms over a field identifies their
-characters.** -/
-theorem character_eq_of_ne_zero {K C : Type*} [Field K] [Category* C] [Preadditive C] [Linear K C]
-    {X Y : C} (e : End X ≃ₐ[K] K) (e' : End Y ≃ₐ[K] K) {f : X ⟶ Y} (hf : f ≠ 0) :
+/-- **A nonzero morphism between two objects with scalar endomorphisms identifies the characters**,
+if the morphisms between them have no torsion over `R`. This holds over a field. -/
+theorem character_eq_of_ne_zero [IsCancelMulZero R] {X Y : C} (e : End X ≃ₐ[R] R)
+    (e' : End Y ≃ₐ[R] R) [Module.IsTorsionFree R (X ⟶ Y)] {f : X ⟶ Y} (hf : f ≠ 0) :
     character e = character e' :=
-  by
-  refine character_eq_of_injective_smul e e' (f := f) fun a b h ↦ by_contra fun hab ↦ hf ?_
-  have h' : (a - b) • f = 0 := by rw [sub_smul, sub_eq_zero]; exact h
-  rw [← inv_smul_smul₀ (sub_ne_zero.2 hab) f, h', smul_zero]
+  character_eq_of_smul_left_injective e e' (smul_left_injective R hf)
 
 /-- A linear functor that takes the action of `z` on `X` to the action of `w` on its image preserves
 the value of the character. -/
