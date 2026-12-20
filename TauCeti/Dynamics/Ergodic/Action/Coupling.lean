@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Probability.HasLaw
 import Mathlib.Analysis.Normed.Group.Bounded
 
 public import TauCeti.Dynamics.Ergodic.Action.ExpandingAction
@@ -31,11 +32,6 @@ variable {X Ω : Type*} [MeasurableSpace X] [TopologicalSpace X] [T2Space X]
   [LocallyCompactSpace X] [SecondCountableTopology X] [BorelSpace X]
   [MeasurableSpace Ω] {π : Measure Ω} [IsFiniteMeasure π]
   {μ ν : Measure X} {f g : Ω → X}
-
-omit [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [IsFiniteMeasure π] in
-private theorem integral_comp_map {H : X → ℝ} (hh : Continuous H)
-    (hf : MeasurePreserving f π μ) : ∫ p, H (f p) ∂π = ∫ x, H x ∂μ := by
-  rw [← hf.map_eq, integral_map hf.measurable.aemeasurable hh.aestronglyMeasurable]
 
 /-- Two stationary marginals coincide if every compactly supported continuous
 test has asymptotically equal values on the coupled points. -/
@@ -65,8 +61,9 @@ theorem eq_of_coupling_of_tendsto {T : X → X} (hμ : MeasurePreserving T μ μ
   have hi (n : ℕ) : (∫ p, u n p ∂π) = (∫ x, H x ∂μ) - ∫ x, H x ∂ν := by
     unfold u
     rw [integral_sub (h₁ n) (h₂ n)]
-    exact congrArg₂ (· - ·) (integral_comp_map hH ((hμ.iterate n).comp hf))
-      (integral_comp_map hH ((hν.iterate n).comp hg))
+    exact congrArg₂ (· - ·)
+      (((hμ.iterate n).comp hf).hasLaw.integral_comp hH.aestronglyMeasurable)
+      (((hν.iterate n).comp hg).hasLaw.integral_comp hH.aestronglyMeasurable)
   simp only [hi, integral_zero] at hu
   exact sub_eq_zero.mp (tendsto_nhds_unique tendsto_const_nhds hu)
 

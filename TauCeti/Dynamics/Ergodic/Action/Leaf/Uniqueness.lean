@@ -76,18 +76,12 @@ variable {X G Y : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
 @[expose] def HasHaarConditionals : Prop :=
   ∀ᵐ x ∂μ, conditionalMeasure μ η.label x = normalizedLeaf m η.label x
 
-omit [MeasurableMul V] in
+omit [MeasurableMul V] [MeasurableSMul₂ V X] [SFinite m] in
 /-- Normalized Haar conditional laws determine the average measure. -/
 theorem HasHaarConditionals.leafAverage_eq (h : HasHaarConditionals m η) :
     leafAverage μ m η.label = μ := by
-  ext s hs
-  rw [leafAverage,
-    Measure.bind_apply hs (measurable_normalizedLeaf m η.measurable_label).aemeasurable]
-  have he := lintegral_conditionalMeasure (μ := μ) η.measurable_label (measurable_one.indicator hs)
-  simp_rw [lintegral_indicator_one hs] at he
-  rw [← he]
-  apply lintegral_congr_ae
-  filter_upwards [h] with x hx using congrArg (fun ν : Measure X ↦ ν s) hx.symm
+  exact (Measure.bind_congr_right (Filter.EventuallyEq.symm h)).trans
+    (bind_conditionalMeasure η.measurable_label)
 
 /-- If averaging over leaves returns the original measure, the conditional
 laws themselves are normalized Haar laws. -/
@@ -96,11 +90,9 @@ theorem hasHaarConditionals_of_leafAverage_eq [m.IsMulRightInvariant]
   let κ := (factorDisintegration η.label μ).comap η.label η.measurable_label
   let ρ := leafKernel m η.measurable_label
   have hκ : μ.bind κ = μ := by
-    ext s hs
-    rw [Measure.bind_apply hs κ.measurable.aemeasurable]
-    have h := lintegral_conditionalMeasure (μ := μ) η.measurable_label (measurable_one.indicator hs)
-    simp_rw [lintegral_indicator_one hs, conditionalMeasure_def] at h
-    exact h
+    have heq := bind_conditionalMeasure (μ := μ) η.measurable_label
+    rw [funext (conditionalMeasure_def μ η.label)] at heq
+    exact heq
   have hρ : μ.bind ρ = μ := he
   rw [HasHaarConditionals]
   simp_rw [conditionalMeasure_def]

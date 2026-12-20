@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.ContractingReturns
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.RestrictedFuture
 
+import TauCeti.Topology.Homeomorph.Semiconj
+
 /-!
 # Return observations for the full contracting group
 
@@ -54,10 +56,8 @@ variable {A} (F : FullStableAction A G) {B : Set X} {L : LocalBox G X}
 /-- Iteration on the subgroup agrees with the ambient automorphism. -/
 theorem commute_iterate (n : ℕ) (v : V) :
     F.D^[n] (F.ι v) = F.ι (A.D.symm^[n] v) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, F.commute,
-      Function.iterate_succ_apply']
+  have h : Function.Semiconj F.ι A.D.symm F.D := fun w ↦ (F.commute w).symm
+  exact (h.iterate_right n v).symm
 
 /-- Each element of the subgroup contracts in the ambient group. -/
 theorem contracting (v : V) : Tendsto (fun n ↦ F.D^[n] (F.ι v)) atTop (𝓝 1) := by
@@ -101,9 +101,8 @@ theorem bounded_future [IsTopologicalGroup G]
     (L.isCompact_K.prod L.isCompact_K).image (continuous_fst.div' continuous_snd)
   let e := A.D.symm.toHomeomorph
   have hi (i : ℕ) : Topology.IsClosedEmbedding (A.D.symm^[i]) := by
-    induction i with
-    | zero => exact (Homeomorph.refl V).isClosedEmbedding
-    | succ i ih => rw [Function.iterate_succ]; exact ih.comp e.isClosedEmbedding
+    have he : ⇑e = ⇑A.D.symm := rfl
+    simpa only [Homeomorph.coe_pow, he] using (e ^ i).isClosedEmbedding
   refine ⟨A.D.symm^[k] ⁻¹' (F.ι ⁻¹' C),
     (hi k).isCompact_preimage (F.closed.isCompact_preimage hC), ?_⟩
   intro v hv

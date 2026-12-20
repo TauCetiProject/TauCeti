@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Uniqueness
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Indicator
 
 /-!
 # From a Haar average to global invariance
@@ -85,20 +85,14 @@ theorem SubordinatePartition.tendsto_measure_change [MeasurableConstSMul V X]
   have hm (n : ℕ) : MeasurableSet (E n) :=
     (measurableSet_eq_fun (η.measurable_label.comp (measurable_id.const_smul (v n)))
       η.measurable_label).compl
-  have h : Tendsto (fun n ↦ ∫⁻ x, (E n).indicator 1 x ∂μ) atTop (𝓝 (∫⁻ _x, (0 : ℝ≥0∞) ∂μ)) := by
-    refine tendsto_lintegral_of_dominated_convergence 1
-      (fun n ↦ measurable_one.indicator (hm n)) ?_ ?_ ?_
-    · exact fun n ↦ Eventually.of_forall fun x ↦ indicator_le_self' (fun _ _ ↦ bot_le) x
-    · simp
+  have h : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ E n ↔ x ∈ (∅ : Set X) := by
     filter_upwards [η.ae_isSubordinateAt] with x hx
     obtain ⟨U, ho, h1, hu⟩ := (isSubordinateAt_iff.mp hx).2
-    have hstay : ∀ᶠ n in atTop, η.label (v n • x) = η.label x := by
-      filter_upwards [hv (ho.mem_nhds h1)] with n hn using hu ⟨v n, hn, rfl⟩
-    apply tendsto_const_nhds.congr'
-    filter_upwards [hstay] with n hn
-    exact (indicator_of_notMem (show x ∉ E n from not_not.mpr hn) _).symm
-  rw [lintegral_zero] at h
-  exact h.congr fun n ↦ lintegral_indicator_one (hm n)
+    filter_upwards [hv (ho.mem_nhds h1)] with n hn
+    have hstay : η.label (v n • x) = η.label x := hu ⟨v n, hn, rfl⟩
+    simp [E, hstay]
+  simpa only [measure_empty] using
+    tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop MeasurableSet.empty hm h
 
 variable (A : ExpandingAction μ V) [MeasurableSpace V] [MeasurableMul V] [MeasurableSMul₂ V X]
   (m : Measure V) [m.IsMulLeftInvariant] [SFinite m]

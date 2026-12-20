@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Stationarity
 import TauCeti.Dynamics.Ergodic.Action.Coupling
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # The stationary average equals the original probability
@@ -43,19 +44,6 @@ instance : IsFiniteKernel (leafKernel m ha) where
 
 end Kernel
 
-private theorem fst_compProd_of_ae_probability {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsFiniteMeasure μ] {κ : Kernel X X} [IsFiniteKernel κ]
-    (h : ∀ᵐ x ∂μ, IsProbabilityMeasure (κ x)) :
-    MeasurePreserving Prod.fst (μ ⊗ₘ κ) μ := by
-  refine ⟨measurable_fst, ?_⟩
-  ext s hs
-  rw [Measure.map_apply measurable_fst hs,
-    show Prod.fst ⁻¹' s = s ×ˢ (univ : Set X) by ext; simp,
-    Measure.compProd_apply_prod hs MeasurableSet.univ]
-  have he : (fun x ↦ κ x univ) =ᵐ[μ.restrict s] (fun _ ↦ (1 : ℝ≥0∞)) := by
-    filter_upwards [ae_restrict_of_ae h] with x hx using measure_univ
-  rw [lintegral_congr_ae he, lintegral_const, Measure.restrict_apply_univ, one_mul]
-
 variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
   [StandardBorelSpace X] [Nonempty X]
@@ -72,8 +60,11 @@ the original measure. -/
 theorem leafAverage_eq_of_sameFineLaw (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
     leafAverage μ m η.label = μ := by
   let κ := leafKernel m η.measurable_label
+  have hκ : ∀ᵐ x ∂μ, IsProbabilityMeasure (κ x) :=
+    η.ae_isProbabilityMeasure_normalizedLeaf m A.ae_free
   have hfst : MeasurePreserving Prod.fst (μ ⊗ₘ κ) μ :=
-    fst_compProd_of_ae_probability (η.ae_isProbabilityMeasure_normalizedLeaf m A.ae_free)
+    ⟨measurable_fst, Measure.fst_compProd_of_ae_apply_univ μ κ
+      (hκ.mono fun _ hx ↦ isProbabilityMeasure_iff.mp hx)⟩
   have hsnd : MeasurePreserving Prod.snd (μ ⊗ₘ κ) (leafAverage μ m η.label) :=
     ⟨measurable_snd, Measure.snd_compProd μ κ⟩
   have hmem : ∀ᵐ p ∂(μ ⊗ₘ κ), η.label p.2 = η.label p.1 := by

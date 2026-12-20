@@ -53,8 +53,7 @@ theorem exists_subordinate_leafOrbitLabel {a : X → Y} (ha : Measurable a)
     filter_upwards [hb, hopen] with x h hx
     obtain ⟨K, hk, hsub⟩ := h
     have ho : MeasurableSet (orbit V x) :=
-      (isSigmaCompact_range (show Continuous (fun v : V ↦ v • x) from
-        continuous_id.smul continuous_const)).measurableSet
+      MulAction.measurableSet_orbit V x (continuous_id.smul continuous_const)
     apply preimage_leafOrbitLabel_singleton m ho
     · rw [leafVolume_def]
       exact (m.measure_pos_of_mem_nhds hx).ne'
@@ -69,15 +68,7 @@ theorem exists_subordinate_leafOrbitLabel {a : X → Y} (ha : Measurable a)
   have hc : Measurable c :=
     measurable_fst.prodMk (Measurable.of_eval fun n ↦
       (measurable_pi_apply (e n)).comp measurable_snd)
-  have hi : Function.Injective c := by
-    intro u v h
-    have h₁ := congrArg Prod.fst h
-    have h₂ := congrArg Prod.snd h
-    apply Prod.ext
-    · exact h₁
-    funext i
-    obtain ⟨n, rfl⟩ := he i
-    exact congrFun h₂ n
+  have hi : Function.Injective c := Function.injective_id.prodMap he.injective_comp_right
   have heq' : ∀ᵐ x ∂μ,
       (c ∘ leafOrbitLabel m a) ⁻¹' {(c ∘ leafOrbitLabel m a) x} = a ⁻¹' {a x} ∩ orbit V x := by
     filter_upwards [heq] with x hx
@@ -179,16 +170,10 @@ theorem conditionalLabelEntropy_le_inter_orbit
   let := nonempty_of_isProbabilityMeasure μ
   have h : conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label =
       conditionalLabelEntropy μ (η.label ∘ A.T) ξ.label := by
-    rw [conditionalLabelEntropy_eq_lintegral_mass ξ.measurable_label
-      (ξ.measurable_label.comp A.T.measurable),
-      conditionalLabelEntropy_eq_lintegral_mass ξ.measurable_label
-        (η.measurable_label.comp A.T.measurable)]
-    apply lintegral_congr_ae
+    apply conditionalLabelEntropy_congr_left_of_ae ξ.measurable_label
+      (ξ.measurable_label.comp A.T.measurable) (η.measurable_label.comp A.T.measurable)
     filter_upwards [he, A.preserving.quasiMeasurePreserving.ae he,
       ae_ae_conditionalMeasure_eq ξ.measurable_label μ] with x hx htx hm
-    apply congrArg atomInformation
-    rw [conditionalMass_def, conditionalMass_def]
-    apply measure_congr
     filter_upwards [hm] with y hy
     change A.T y ∈ ξ.label ⁻¹' {ξ.label (A.T x)} ↔ A.T y ∈ η.label ⁻¹' {η.label (A.T x)}
     rw [htx, mem_inter_iff]

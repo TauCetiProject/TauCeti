@@ -46,6 +46,14 @@ theorem conditionalMeasure_congr {x y : X} (h : a y = a x) :
     conditionalMeasure μ a y = conditionalMeasure μ a x := by
   rw [conditionalMeasure_def, conditionalMeasure_def, h]
 
+/-- Averaging the conditional law of the point over its label recovers the measure. -/
+theorem bind_conditionalMeasure (ha : Measurable a) :
+    μ.bind (conditionalMeasure μ a) = μ := by
+  have h : MeasurePreserving a μ (μ.map a) := ⟨ha, rfl⟩
+  have he : (μ.map a).bind (factorDisintegration a μ) = μ := factorDisintegration_comp h
+  rw [Measure.bind_map ha.aemeasurable (factorDisintegration a μ).measurable.aemeasurable] at he
+  simpa only [funext (conditionalMeasure_def μ a)] using he
+
 /-- Integrating the conditional measures recovers the original integral. -/
 theorem lintegral_conditionalMeasure (ha : Measurable a) {f : X → ℝ≥0∞}
     (hf : Measurable f) :

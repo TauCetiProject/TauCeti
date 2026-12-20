@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Uniqueness
+import Mathlib.Probability.Kernel.Composition.Lemmas
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Relative products of an invariant measure
@@ -33,11 +35,9 @@ theorem conditionalMeasure_equivariant (hT : MeasurePreserving T μ μ) (ha : Me
   let κ := (factorDisintegration a μ).comap a ha
   let ρ := (κ.comap T.symm T.symm.measurable).map T
   have hκ : μ.bind κ = μ := by
-    ext s hs
-    rw [Measure.bind_apply hs κ.measurable.aemeasurable]
-    have h := lintegral_conditionalMeasure (μ := μ) ha (measurable_one.indicator hs)
-    simp_rw [lintegral_indicator_one hs, conditionalMeasure_def] at h
-    exact h
+    have heq := bind_conditionalMeasure (μ := μ) ha
+    rw [funext (conditionalMeasure_def μ a)] at heq
+    exact heq
   have hr (x : X) : ρ x = (κ (T.symm x)).map T :=
     Kernel.map_apply _ T.measurable _
   have hρ : μ.bind ρ = μ := by
@@ -80,18 +80,15 @@ theorem measurePreserving_relativeProduct (hT : MeasurePreserving T μ μ) (ha :
     MeasurePreserving (Prod.map T T) π π := by
   let κ := (factorDisintegration a μ).comap a ha
   have hm : Measurable (Prod.map T T) := T.measurable.prodMap T.measurable
-  refine ⟨hm, Measure.ext_prod fun {s t} hs ht ↦ ?_⟩
-  rw [Measure.map_apply hm (hs.prod ht), preimage_prod_map_prod,
-    Measure.compProd_apply_prod (T.measurable hs) (T.measurable ht),
-    Measure.compProd_apply_prod hs ht, ← lintegral_indicator (T.measurable hs),
-    ← lintegral_indicator hs, ← hT.lintegral_comp ((κ.measurable_coe ht).indicator hs)]
-  apply lintegral_congr_ae
-  filter_upwards [conditionalMeasure_equivariant hT ha hi] with x hx
-  rw [conditionalMeasure_def, conditionalMeasure_def] at hx
-  have he : κ x (T ⁻¹' t) = κ (T x) t := by rw [← T.map_apply]; exact congrArg (· t) hx
-  dsimp only [κ] at he
-  by_cases hsx : T x ∈ s
-  · rw [indicator_of_mem (mem_preimage.mpr hsx), indicator_of_mem hsx, he]
-  · rw [indicator_of_notMem (mt mem_preimage.mp hsx), indicator_of_notMem hsx]
+  refine ⟨hm, ?_⟩
+  have he : κ.map T =ᵐ[μ] κ.comap T T.measurable := by
+    filter_upwards [conditionalMeasure_equivariant hT ha hi] with x hx
+    rw [conditionalMeasure_def, conditionalMeasure_def] at hx
+    rw [Kernel.map_apply _ T.measurable]
+    exact hx
+  have hf : Prod.map T T = (Prod.map T id) ∘ (Prod.map id T) := rfl
+  rw [hf, ← Measure.map_map (T.measurable.prodMap measurable_id)
+    (measurable_id.prodMap T.measurable), ← Measure.compProd_map T.measurable,
+    Measure.compProd_congr he, Measure.map_prodMap_compProd_comap, hT.map_eq]
 
 end TauCeti
