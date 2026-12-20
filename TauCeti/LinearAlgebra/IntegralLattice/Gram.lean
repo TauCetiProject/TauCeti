@@ -264,12 +264,9 @@ theorem nondegenerate_integralForm_iff (L : IntegralLattice V) :
 
 /-- A nondegenerate lattice embeds into its dual by the integral pairing. -/
 theorem integralForm_injective (L : IntegralLattice V) [L.IsNondegenerate] :
-    Function.Injective L.integralForm := by
-  intro x y hxy
-  apply sub_eq_zero.mp
-  apply ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
-  intro z
-  rw [map_sub, LinearMap.sub_apply, hxy, sub_self]
+    Function.Injective L.integralForm :=
+  LinearMap.separatingLeft_iff_injective.mp
+    ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
 
 open Classical in
 /-- An integral lattice constructed from a nonsingular Gram matrix is nondegenerate. -/
