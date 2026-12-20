@@ -39,7 +39,10 @@ generate its stalks, and their nonvanishing loci are affine.
 A scheme carrying an ample line bundle is quasi-separated
 (`LineBundleClass.IsAmple.quasiSeparatedSpace`): it is covered by affine nonvanishing loci `X_s`,
 and `X_s ∩ X_t` is the nonvanishing locus of the restriction of `t` to the affine scheme `X_s`,
-hence affine.
+hence affine. It is even separated (`LineBundleClass.IsAmple.isSeparated`): taking `s` and `t` to
+be sections of one common power `L^{⊗D}`, the functions on `X_s ∩ X_t` are products of functions
+on `X_s` and on `X_t`, since `X_s ∩ X_t` is the basic open set of `t / s` in `X_s` and `s / t` is
+a function on `X_t`.
 
 Ampleness restricts to the nonvanishing locus `X_s` of a global section `s` of any line bundle
 by `LineBundleClass.IsAmple.pullback`, since the inclusion `X_s ⟶ X` is affine. If `s` is a section
@@ -113,6 +116,8 @@ the base.
   line-bundle class is ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.quasiSeparatedSpace`: a scheme with an ample
   line-bundle class is quasi-separated.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isSeparated`: a scheme with an ample
+  line-bundle class is separated.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isQuasiAffine_nonvanishingLocus`: the
   nonvanishing locus of a global section of a positive power of an ample class is quasi-affine.
 * `LineBundleClass.isAmple_iff_forall_exists_isQuasiAffine_nonvanishingLocus`: on a
@@ -129,6 +134,8 @@ the base.
 * [The Stacks Project, Tag 01PS](https://stacks.math.columbia.edu/tag/01PS), the definition of an
   ample invertible sheaf, and the section of the same chapter on affine and quasi-affine schemes,
   where quasi-affineness is characterized by ampleness of `𝒪_X`.
+* The Stacks Project, *Properties of Schemes*, Section *Ample invertible sheaves*, where a scheme
+  with an ample invertible sheaf is shown to be separated.
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Section 7.
 -/
 
@@ -612,3 +619,21 @@ theorem exists_common_power_nonvanishing_cover (L : InvertibleSheaf X)
   exact ⟨t, ht ▸ hxU, ht ▸ haff U hUS⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+universe u
+
+variable {X : Scheme.{u}}
+
+/-- **A scheme carrying an ample line bundle is separated.** Some positive power `L^{⊗D}` of a line
+bundle `L` of the ample class has global sections whose affine nonvanishing loci cover `X`
+(`InvertibleSheaf.exists_common_power_nonvanishing_cover`), and a scheme covered by affine
+nonvanishing loci of global sections of one invertible sheaf is separated
+(`Scheme.Modules.isSeparated_of_forall_isAffineOpen_nonvanishingLocus`). -/
+theorem IsAmple.isSeparated {a : LineBundleClass X} (h : a.IsAmple) : X.IsSeparated := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  obtain ⟨D, -, hD⟩ := L.exists_common_power_nonvanishing_cover h
+  exact Scheme.Modules.isSeparated_of_forall_isAffineOpen_nonvanishingLocus hD
+
+end TauCeti.AlgebraicGeometry.LineBundleClass

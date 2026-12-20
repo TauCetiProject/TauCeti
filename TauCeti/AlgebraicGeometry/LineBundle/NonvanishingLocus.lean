@@ -18,6 +18,7 @@ import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # The nonvanishing locus of a section of an invertible sheaf
@@ -90,6 +91,10 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.IsAffineOpen.nonvanishingLocus`: on an affine open, `X_s` is affine;
   `AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus`: if `V` is affine and `V ≤ W`,
   then `V ∩ X_t` is affine for a section `t` over `W`;
+* `AlgebraicGeometry.Scheme.Modules.exists_eq_mul_of_isAffineOpen_nonvanishingLocus`: if `X_s` is
+  affine, every function on `X_s ∩ X_t` is a product of functions on `X_s` and on `X_t`;
+* `AlgebraicGeometry.Scheme.Modules.isSeparated_of_forall_isAffineOpen_nonvanishingLocus`: a scheme
+  covered by affine nonvanishing loci of global sections of `M` is separated;
 * `AlgebraicGeometry.Scheme.Modules.isAffineHom_nonvanishingLocus_ι`: the inclusion of the
   nonvanishing locus of a global section is affine;
 * `AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus`: the nonvanishing locus of a
@@ -666,6 +671,84 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus {V W : X.Ope
     IsAffineOpen (V ⊓ M.nonvanishingLocus t) := by
   rw [← nonvanishingLocus_map (homOfLE hVW) t]
   exact hV.nonvanishingLocus _
+
+/-- **Functions on the intersection of two nonvanishing loci.** Let `s` and `t` be sections over
+`U` of an invertible sheaf with `X_s` affine. Every function on `X_s ∩ X_t` is the product of the
+restrictions of a function on `X_s` and a function on `X_t`. On `X_s` write `t = g • s`, and on
+`X_t` write `s = h • t`. Then `X_s ∩ X_t` is the basic open set of `g` in `X_s`, and `h` restricts
+to the inverse of `g` there, so a function `a / gⁿ` on it is the product of `a` and `hⁿ`. -/
+theorem exists_eq_mul_of_isAffineOpen_nonvanishingLocus {U : X.Opens} {s t : Γ(M, U)}
+    (hs : IsAffineOpen (M.nonvanishingLocus s))
+    (f : Γ(X, M.nonvanishingLocus s ⊓ M.nonvanishingLocus t)) :
+    ∃ (a : Γ(X, M.nonvanishingLocus s)) (b : Γ(X, M.nonvanishingLocus t)),
+      f = X.presheaf.map (homOfLE inf_le_left).op a *
+        X.presheaf.map (homOfLE inf_le_right).op b := by
+  let jU : M.nonvanishingLocus s ⟶ U := homOfLE (nonvanishingLocus_le s)
+  let jV : M.nonvanishingLocus t ⟶ U := homOfLE (nonvanishingLocus_le t)
+  let p : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ⟶ M.nonvanishingLocus s :=
+    homOfLE inf_le_left
+  let q : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ⟶ M.nonvanishingLocus t :=
+    homOfLE inf_le_right
+  have hU : M.nonvanishingLocus s ≤ M.nonvanishingLocus (M.presheaf.map jU.op s) := by
+    rw [nonvanishingLocus_map]
+    exact le_inf le_rfl le_rfl
+  have hV : M.nonvanishingLocus t ≤ M.nonvanishingLocus (M.presheaf.map jV.op t) := by
+    rw [nonvanishingLocus_map]
+    exact le_inf le_rfl le_rfl
+  -- On `X_s` write `t = g • s`, and on `X_t` write `s = h • t`.
+  obtain ⟨g, hg⟩ := surjective_smul_of_le_nonvanishingLocus hU (M.presheaf.map jU.op t)
+  obtain ⟨h, hh⟩ := surjective_smul_of_le_nonvanishingLocus hV (M.presheaf.map jV.op s)
+  dsimp only at hg hh
+  -- `X_s ∩ X_t` is the basic open set of `g` in the affine open `X_s`.
+  have hb : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t = X.basicOpen g :=
+    (basicOpen_eq_inf_nonvanishingLocus jU t hU hg).symm
+  -- The restrictions of `g` and `h` to `X_s ∩ X_t` are inverse to each other: writing `k` for the
+  -- inclusion of `X_s ∩ X_t` in `U`, there `t = g • s` and `s = h • t`, and `t` vanishes nowhere.
+  let k : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ⟶ U := p ≫ jU
+  have hts : M.presheaf.map k.op t = X.presheaf.map p.op g • M.presheaf.map k.op s := by
+    simp only [k, op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hg, map_smul]
+  have hst : M.presheaf.map k.op s = X.presheaf.map q.op h • M.presheaf.map k.op t := by
+    rw [show k = q ≫ jV from rfl]
+    simp only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hh, map_smul]
+  have hgh : X.presheaf.map p.op g * X.presheaf.map q.op h = 1 := by
+    have hW : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ≤
+        M.nonvanishingLocus (M.presheaf.map k.op t) := by
+      rw [nonvanishingLocus_map]
+      exact le_inf le_rfl inf_le_right
+    apply injective_smul_of_le_nonvanishingLocus hW
+    dsimp only
+    rw [one_smul, mul_smul, ← hst, ← hts]
+  -- Write `f = a / gⁿ` in the localization of the functions on `X_s` at `g`.
+  let := (X.presheaf.map p.op).hom.toAlgebra
+  have := hs.isLocalization_of_eq_basicOpen g p hb
+  obtain ⟨⟨a, _, n, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers g) f
+  refine ⟨a, h ^ n, ?_⟩
+  rw [RingHom.algebraMap_toAlgebra] at ha
+  calc f = f * (X.presheaf.map p.op g * X.presheaf.map q.op h) ^ n := by
+        rw [hgh, one_pow, mul_one]
+    _ = (f * X.presheaf.map p.op (g ^ n)) * X.presheaf.map q.op (h ^ n) := by
+        rw [mul_pow, map_pow, map_pow, mul_assoc]
+    _ = _ := by rw [ha]
+
+/-- **A scheme covered by affine nonvanishing loci of global sections of one invertible sheaf is
+separated.** Two such loci `X_s` and `X_t` meet in an affine open, the basic open set of `t / s` in
+`X_s`, whose functions are products of functions on `X_s` and on `X_t`
+(`Scheme.Modules.exists_eq_mul_of_isAffineOpen_nonvanishingLocus`); so
+`Scheme.IsSeparated.of_iSup_eq_top_of_isAffineOpen` applies. -/
+theorem isSeparated_of_forall_isAffineOpen_nonvanishingLocus
+    (h : ∀ x : X, ∃ s : Γ(M, ⊤), x ∈ M.nonvanishingLocus s ∧
+      IsAffineOpen (M.nonvanishingLocus s)) :
+    X.IsSeparated := by
+  let S := {s : Γ(M, ⊤) // IsAffineOpen (M.nonvanishingLocus s)}
+  refine Scheme.IsSeparated.of_iSup_eq_top_of_isAffineOpen
+    (fun s : S ↦ M.nonvanishingLocus s.val) (top_unique fun x _ ↦ ?_) (fun s ↦ s.property)
+    (fun s t _ ↦ IsAffineOpen.inf_nonvanishingLocus s.property le_top t.val)
+    fun s t _ ↦ eq_top_iff.mpr fun f _ ↦ ?_
+  · obtain ⟨s, hxs, hs⟩ := h x
+    exact Opens.mem_iSup.mpr ⟨⟨s, hs⟩, hxs⟩
+  · obtain ⟨a, b, rfl⟩ := exists_eq_mul_of_isAffineOpen_nonvanishingLocus s.property f
+    exact Subring.mul_mem _ (mem_of_le_of_mem le_sup_left ⟨a, rfl⟩)
+      (mem_of_le_of_mem le_sup_right ⟨b, rfl⟩)
 
 /-- The inclusion of the nonvanishing locus of a global section of an invertible sheaf is an
 affine morphism. -/
