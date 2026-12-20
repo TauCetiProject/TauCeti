@@ -78,8 +78,7 @@ lemma levelEquivalences_levelFibrantReplacement_map_iff {X Y : SymmetricSpectrum
 /-! ### Invariance in a level fibrant target -/
 
 /-- The based mapping space out of a projectively cofibrant spectrum preserves levelwise
-simplicial weak homotopy equivalences between level fibrant spectra. This is the graph
-factorization argument of Ken Brown’s lemma. -/
+simplicial weak homotopy equivalences between level fibrant spectra. -/
 theorem isWeakHomotopyEquivalence_mappingSpace_map
     {X E F : SymmetricSpectrum} (hX : projectiveCofibrations (initial.to X))
     (hE : levelFibrations (terminal.from E)) (hF : levelFibrations (terminal.from F))

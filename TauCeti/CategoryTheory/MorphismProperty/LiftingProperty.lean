@@ -69,8 +69,7 @@ instance isSmall_strictMap (T : MorphismProperty C) [IsSmall.{w} T] (F : C ⥤ D
   infer_instance
 
 /-- The left lifting property against a class pulled back to an undercategory can be checked
-after forgetting the structure maps. In a lifting problem in the base category, the two
-horizontal maps induce the missing structure maps on the right. -/
+after forgetting the structure maps. -/
 lemma llp_under (W : MorphismProperty C)
     (A : C) : (W.under (X := A)).llp =
       W.llp.under := by
