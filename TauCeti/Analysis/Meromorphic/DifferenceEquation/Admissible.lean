@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.MultiplicativeTheta
 public import TauCeti.LinearAlgebra.Matrix.Resonance
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 
@@ -196,6 +197,39 @@ theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, De
 
 end Admissible
 
+/-! ### Finiteness of forbidden directions for a Levi matrix -/
+
+section LeviAdmissible
+
+open Matrix TauCeti.BlockTriangularGroup
+
+variable {K m : Type*} [Field K] [Fintype m] [DecidableEq m]
+
+/-- The forbidden directions of a finite-rank Levi matrix `C ∈ leviSubgroup μ K` form a finite
+subset of `Kˣ ⧸ Subgroup.zpowers q`. -/
+theorem finite_forbiddenDirections_of_mem_leviSubgroup (q : Kˣ) (μ : m → ℤ) {C : GL m K}
+    (hC : C ∈ leviSubgroup μ K) :
+    (forbiddenDirections q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val)).Finite := by
+  classical
+  let s := Finset.univ.image μ
+  have hmem (i : ℤ) {α : K} (hα : α ∈ spectrum K (leviDiagBlock hC i).val) : i ∈ s := by
+    by_contra hns
+    have : IsEmpty {x : m // μ x = i} :=
+      ⟨fun ⟨x, hx⟩ ↦ hns (Finset.mem_image.mpr ⟨x, Finset.mem_univ _, hx⟩)⟩
+    exact spectrum.mem_iff.mp hα (isUnit_of_subsingleton _)
+  have hsub : forbiddenDirections q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) ⊆
+      forbiddenDirections q (Subtype.val : s → ℤ) (fun a ↦ (leviDiagBlock hC a.val).val) := by
+    intro x hx
+    induction x using QuotientGroup.induction_on with
+    | H c =>
+      rw [mk_mem_forbiddenDirections_iff] at hx ⊢
+      exact fun h ↦ hx (isAdmissibleDirection_iff.mpr fun i j hij α hα β hβ k ↦
+        isAdmissibleDirection_iff.mp h ⟨i, hmem i hα⟩ ⟨j, hmem j hβ⟩ hij α hα β hβ k)
+  exact (finite_forbiddenDirections q (Subtype.val : s → ℤ)
+    (fun a ↦ (leviDiagBlock hC a.val).isUnit)).subset hsub
+
+end LeviAdmissible
+
 /-! ### Admissible domains -/
 
 section AdmissibleDomain
@@ -314,10 +348,10 @@ theorem admissibleDomain_mem_nhdsNE {q : ℂ} (hq : ‖q‖ < 1) {c : ℂ} (hc :
 /-- Vanishing on the admissible domain implies vanishing on the punctured plane. -/
 theorem eq_zero_of_ne_zero_of_forall_mem_admissibleDomain_eq_zero {q : ℂˣ}
     (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ}
-    {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f {0}ᶜ)
-    (h0 : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), f z = 0) : ∀ z ≠ 0, f z = 0 := fun z hz ↦
+    {f : ℂ → ℂ} (hf : ContinuousOn f {0}ᶜ)
+    (h0 : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), f z = 0) : ∀ z ≠ 0, f z = 0 := fun _ hz ↦
   tendsto_nhds_unique
-    ((hf.analyticOnNhd isOpen_compl_singleton z hz).continuousAt.tendsto.mono_left
+    ((hf.continuousAt (isOpen_compl_singleton.mem_nhds hz)).tendsto.mono_left
       nhdsWithin_le_nhds)
     (tendsto_const_nhds.congr' <|
       Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq (Units.ne_zero c) hz)

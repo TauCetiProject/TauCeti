@@ -52,37 +52,6 @@ open Complex Filter Matrix Set Topology TauCeti.BlockTriangularGroup
 
 namespace TauCeti
 
-/-! ### Finiteness of forbidden directions for a Levi matrix -/
-
-section LeviAdmissible
-
-variable {K m : Type*} [Field K] [Fintype m] [DecidableEq m]
-
-/-- The forbidden directions of a finite-rank Levi matrix `C ∈ leviSubgroup μ K` form a finite
-subset of `Kˣ ⧸ Subgroup.zpowers q`. -/
-theorem finite_forbiddenDirections_of_mem_leviSubgroup (q : Kˣ) (μ : m → ℤ) {C : GL m K}
-    (hC : C ∈ leviSubgroup μ K) :
-    (forbiddenDirections q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val)).Finite := by
-  classical
-  let s := Finset.univ.image μ
-  have hmem (i : ℤ) {α : K} (hα : α ∈ spectrum K (leviDiagBlock hC i).val) : i ∈ s := by
-    by_contra hns
-    have : IsEmpty {x : m // μ x = i} :=
-      ⟨fun ⟨x, hx⟩ ↦ hns (Finset.mem_image.mpr ⟨x, Finset.mem_univ _, hx⟩)⟩
-    exact spectrum.mem_iff.mp hα (isUnit_of_subsingleton _)
-  have hsub : forbiddenDirections q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) ⊆
-      forbiddenDirections q (Subtype.val : s → ℤ) (fun a ↦ (leviDiagBlock hC a.val).val) := by
-    intro x hx
-    induction x using QuotientGroup.induction_on with
-    | H c =>
-      rw [mk_mem_forbiddenDirections_iff] at hx ⊢
-      exact fun h ↦ hx (isAdmissibleDirection_iff.mpr fun i j hij α hα β hβ k ↦
-        isAdmissibleDirection_iff.mp h ⟨i, hmem i hα⟩ ⟨j, hmem j hβ⟩ hij α hα β hβ k)
-  exact (finite_forbiddenDirections q (Subtype.val : s → ℤ)
-    (fun a ↦ (leviDiagBlock hC a.val).isUnit)).subset hsub
-
-end LeviAdmissible
-
 /-! ### Theta-conjugated reduction and meromorphic summation -/
 
 section ThetaConj
@@ -280,12 +249,12 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
         (f := fun u ↦
           (X ((q : ℂ) * u) * (leviDiagBlock hC b).val -
             ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X u) r s) ?_ ?_ w hw
-      · exact (differentiableOn_matrix_mul_apply (N := fun _ ↦ (leviDiagBlock hC b).val)
+      · exact ((differentiableOn_matrix_mul_apply (N := fun _ ↦ (leviDiagBlock hC b).val)
           (differentiableOn_matrix_apply_const_mul q hX_diff)
           (fun _ _ ↦ differentiableOn_const _) r s).sub
           (differentiableOn_matrix_mul_apply
             (M := fun _ ↦ (c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val)
-            (fun _ _ ↦ differentiableOn_const _) hX_diff r s)
+            (fun _ _ ↦ differentiableOn_const _) hX_diff r s)).continuousOn
       · intro u hu
         have hu0 := (ne_zero_of_mem_admissibleDomain hu)
         have hblk := toBlock_thetaConj_diff q (c := c) hC hu0 (hA_diag u hu)
