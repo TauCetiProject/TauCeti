@@ -46,12 +46,15 @@ piece of the parameters that are trivial on `P`.
 * `TauCeti.Bialgebra.identityIdeal_le_ker_iff`: its universal property.
 * `TauCeti.Bialgebra.identityIdeal_eq_bot_iff`: the ideal is zero exactly when `g = 1`.
 * `TauCeti.Bialgebra.map_identityIdeal`: the ideal is compatible with base change.
-* `TauCeti.Bialgebra.isIdempotentElem_identityIdeal`: the ideal of a torsion point is idempotent.
+* `TauCeti.Bialgebra.isIdempotentElem_identityIdeal`: the ideal of a torsion point whose order is
+  invertible is idempotent.
 * `TauCeti.Bialgebra.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: the trivial locus of a
-  finite group of points is cut out by one idempotent.
+  finite group of points of invertible order, on a monoid of finite type, is cut out by one
+  idempotent.
 * `TauCeti.Bialgebra.isClopen_zeroLocus_iSup_identityIdeal`: this locus is open and closed.
 * `TauCeti.Bialgebra.eq_one_of_pow_eq_one_of_mapValue_eq_one`: over a connected base, a torsion
-  point that is the identity at one place is the identity.
+  point of invertible order, on a monoid of finite type, that is the identity at one place is the
+  identity.
 
 ## References
 
