@@ -195,6 +195,12 @@ theorem subpath_one (Λ : ω.LagrangianPath) (p q : I) : Λ.subpath p q 1 = Λ q
 theorem subpath_zero_one (Λ : ω.LagrangianPath) : Λ.subpath 0 1 = Λ :=
   ext fun t ↦ by simp [subpath_apply]
 
+/-- Reversing the restriction of a path to the interval from `p` to `q` gives its restriction to
+the interval from `q` to `p`, as `Path.symm_subpath` says for paths. -/
+@[simp]
+theorem symm_subpath (Λ : ω.LagrangianPath) (p q : I) : (Λ.subpath p q).symm = Λ.subpath q p :=
+  ext fun t ↦ by simp [subpath_apply]
+
 /-- A **homotopy of paths of Lagrangian subspaces** from `Λ₀` to `Λ₁`, whose endpoints may move:
 a family `(s, t) ↦ F (s, t)` of the form `F (s, t) = Φ (s, t) L`, for a Lagrangian subspace `L`
 and a continuous family `Φ` of linear maps preserving `ω`, with `F (0, t) = Λ₀ t` and
