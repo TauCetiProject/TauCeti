@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 public import TauCeti.RingTheory.DeRham.Logarithmic.WeightFiltration
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 
@@ -135,6 +136,16 @@ noncomputable def mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*} [CommRi
       pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) n ω := by
   simp only [mvPolynomialWeightFiltrationZeroEquiv, coe_weightFiltrationZeroEquiv_symm]
 
+/-- The regular form recovered from the zeroth weight piece pulls back to the original form. -/
+@[simp] theorem pullback_mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*}
+    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    (n : ℕ) (η : weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s 0 n) :
+    pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) n
+      (mvPolynomialWeightFiltrationZeroEquiv (T := T) s n η) = η.val := by
+  simp only [mvPolynomialWeightFiltrationZeroEquiv, pullback_weightFiltrationZeroEquiv]
+
 /-- For the empty divisor `s = ∅`, `W_0 Ω⁰(log ∅)` is linearly equivalent to `MvPolynomial ι A`. -/
 noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [CommRing A]
     [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
@@ -155,6 +166,18 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
         ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm p) := by
   simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.symm_trans_apply,
     coe_mvPolynomialWeightFiltrationZeroEquiv_symm]
+
+/-- The polynomial recovered for the empty divisor pulls back to the original zero-form. -/
+@[simp] theorem pullback_mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*}
+    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T]
+    [IsLocalization.Away (∏ i ∈ (∅ : Finset ι), (MvPolynomial.X i : MvPolynomial ι A)) T]
+    (η : weightFiltration A (MvPolynomial ι A) T MvPolynomial.X ∅ 0 0) :
+    pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) 0
+      ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm
+        (mvPolynomialWeightFiltrationEmptyZeroEquiv (T := T) η)) = η.val := by
+  simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, pullback_mvPolynomialWeightFiltrationZeroEquiv]
 
 private theorem dlogProd_notMem_weightFiltration_of_ordered {A T ι : Type*}
     [CommRing A] [Nontrivial A] [CommRing T] [LinearOrder ι] [Algebra A T]
@@ -200,9 +223,12 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
     intro i hi
     obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
     exact hv j
-  let e : Fin l ≃ I.val := (Equiv.subtypeUnivEquiv (Finset.mem_univ (α := Fin l))).symm.trans
-    (Finset.equivMap v Finset.univ)
-  let σ : Equiv.Perm (Fin l) := (I.val.orderIsoOfFin I.prop).toEquiv.trans e.symm
+  let σ : Equiv.Perm (Fin l) := Tuple.sort v
+  have hmono : StrictMono (v ∘ σ) :=
+    (Tuple.monotone_sort v).strictMono_of_injective (v.injective.comp σ.injective)
+  have hord : v ∘ σ = I.val.orderEmbOfFin I.prop :=
+    Finset.orderEmbOfFin_unique I.prop
+      (fun j ↦ Finset.mem_map_of_mem v (Finset.mem_univ (σ j))) hmono
   intro h
   apply dlogProd_notMem_weightFiltration_of_ordered (A := A) (T := T) s I hI
     (σ.toEmbedding.trans v) (fun j ↦ hv (σ j)) _ hm
@@ -211,14 +237,7 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
   · intro j
     rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
       Set.powersetCard.ofFinEmbEquiv_symm_apply]
-    have he (k : Fin l) : (e k : ι) = v k := by
-      simp only [e, Equiv.trans_apply, Equiv.subtypeUnivEquiv_symm_apply]
-      exact Finset.equivMap_apply_coe v Finset.univ ⟨k, Finset.mem_univ _⟩
-    calc
-      v (σ j) = (e (σ j) : ι) := (he (σ j)).symm
-      _ = ↑(I.val.orderIsoOfFin I.prop j) :=
-        congrArg Subtype.val (e.apply_symm_apply (I.val.orderIsoOfFin I.prop j))
-      _ = _ := Finset.coe_orderIsoOfFin_apply I.val I.prop j
+    exact congrFun hord j
 
 /-- On `𝔸¹`, `dX / X` belongs to `W_1 Ω¹(log X)`. -/
 theorem dlogForm_X_mem_weightFiltration_one {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 import Mathlib.Data.Fin.Tuple.Embedding
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.DeRham.FormallyEtale
 
@@ -105,9 +106,11 @@ omit [Algebra A R] [IsScalarTower A R T] in
 /-- Permuting the factors of `dlogProd` multiplies it by the sign of the permutation. -/
 theorem dlogProd_comp_perm {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) (σ : Equiv.Perm (Fin l)) :
     dlogProd A R T x s (σ.toEmbedding.trans v) (fun j ↦ by simpa using hv (σ j)) =
-      Equiv.Perm.sign σ • dlogProd A R T x s v hv :=
-  (exteriorPower.ιMulti T l).map_perm
-    (fun j ↦ exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T (branchUnit T x s (hv j)))) σ
+      Equiv.Perm.sign σ • dlogProd A R T x s v hv := by
+  simpa only [dlogProd, Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
+    Function.comp_def] using
+    (exteriorPower.ιMulti T l).map_perm
+      (fun j ↦ exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T (branchUnit T x s (hv j)))) σ
 
 omit [Algebra A R] [IsScalarTower A R T] in
 private theorem dlogForm_branchUnit_congr {i j : ι} (hi : i ∈ s) (hj : j ∈ s) (hij : i = j) :
@@ -183,8 +186,7 @@ theorem dlogProd_mul_eq_zero_of_not_disjoint {l₁ l₂ : ℕ}
     simp only [f, Fin.append_left, Fin.append_right]
     exact congrArg (exteriorPower.oneEquiv T Ω[T⁄A])
       (dlogForm_branchUnit_congr (x := x) (s := s) _ _ hab)
-  have hne : Fin.castAdd l₂ a ≠ Fin.natAdd l₁ b := fun h ↦ by
-    have hv := congrArg Fin.val h; simp at hv; omega
+  have hne := Fin.castAdd_ne_natAdd a b
   rw [AlternatingMap.map_eq_zero_of_eq (exteriorPower.ιMulti T (l₁ + l₂)) f hf hne,
     ZeroMemClass.coe_zero]
 
@@ -594,10 +596,20 @@ noncomputable def weightComplexInclusion (m : ℕ) :
       (coe_logD (A := A) (R := R) (T := T) (∏ i ∈ s, x i) n
         ⟨η.val, weightFiltration_le_logForms m n η.property⟩).symm
 /-- In degree `n`, `weightComplexInclusion` is the submodule inclusion into `logForms`. -/
-@[simp] theorem weightComplexInclusion_f (m n : ℕ) :
+theorem weightComplexInclusion_f (m n : ℕ) :
     (weightComplexInclusion A R T x s m).f n = ModuleCat.ofHom
       ((Submodule.inclusion (weightFiltration_le_logForms (A := A) (R := R) (T := T)
         (x := x) (s := s) m n)).restrictScalars A) := (rfl)
+
+/-- The weight-complex inclusion preserves the underlying form in each degree. -/
+@[simp] theorem weightComplexInclusion_f_apply (m n : ℕ)
+    (η : (weightComplex A R T x s m).X n) :
+    (((weightComplexInclusion A R T x s m).f n).hom η :
+      logForms A R T (∏ i ∈ s, x i) n).val =
+      (η : weightFiltration A R T x s m n).val := by
+  rw [weightComplexInclusion_f]
+  rfl
+
 /-- The transition morphism `W_{m₁} Ω•(log D) ⟶ W_{m₂} Ω•(log D)` for `m₁ ≤ m₂`. -/
 noncomputable def weightComplexTransition {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) :
     weightComplex A R T x s m₁ ⟶ weightComplex A R T x s m₂ :=
@@ -608,10 +620,19 @@ noncomputable def weightComplexTransition {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂)
       (coe_weightD (A := A) (R := R) (T := T) (x := x) (s := s) m₂ n
         ⟨η.val, weightFiltration_mono hm n η.property⟩).symm
 /-- In degree `n`, `weightComplexTransition` is the submodule inclusion `W_{m₁} ↪ W_{m₂}`. -/
-@[simp] theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ) :
+theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ) :
     (weightComplexTransition A R T x s hm).f n = ModuleCat.ofHom
       ((Submodule.inclusion (weightFiltration_mono (A := A) (R := R) (T := T)
         (x := x) (s := s) hm n)).restrictScalars A) := (rfl)
+
+/-- The weight-complex transition preserves the underlying form in each degree. -/
+@[simp] theorem weightComplexTransition_f_apply {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ)
+    (η : (weightComplex A R T x s m₁).X n) :
+    (((weightComplexTransition A R T x s hm).f n).hom η :
+      weightFiltration A R T x s m₂ n).val =
+      (η : weightFiltration A R T x s m₁ n).val := by
+  rw [weightComplexTransition_f]
+  rfl
 
 @[simp] theorem weightComplexTransition_refl (m : ℕ) :
     weightComplexTransition A R T x s (le_refl m) = 𝟙 _ := by
@@ -656,6 +677,13 @@ noncomputable def weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZero
     (n : ℕ) (ω : Forms A R n) :
     ((weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n).symm ω : Forms A T n) =
       pullback (IsScalarTower.toAlgHom A R T) n ω := pullbackTowerLinear_apply ω
+/-- The regular form recovered by `weightFiltrationZeroEquiv` pulls back to the original form. -/
+@[simp] theorem pullback_weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+    (n : ℕ) (η : weightFiltration A R T x s 0 n) :
+    pullback (IsScalarTower.toAlgHom A R T) n
+      (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n η) = η.val := by
+  rw [← coe_weightFiltrationZeroEquiv_symm x s hreg n, LinearEquiv.symm_apply_apply]
+
 /-- `weightFiltrationZeroEquiv` is the left inverse of `pullbackTowerLinear`. -/
 @[simp] theorem weightFiltrationZeroEquiv_pullback (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (n : ℕ) (ω : Forms A R n) : weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n
@@ -671,12 +699,9 @@ noncomputable def weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZero
       d A R n (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n η) := by
   apply (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg (n + 1)).symm.injective
   rw [LinearEquiv.symm_apply_apply]
-  have hη : η.val = pullback (IsScalarTower.toAlgHom A R T) n
-      (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n η) :=
-    (congrArg Subtype.val
-      ((weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n).symm_apply_apply η).symm).trans
-      (coe_weightFiltrationZeroEquiv_symm x s hreg n _)
-  exact Subtype.ext (by rw [coe_weightD, coe_weightFiltrationZeroEquiv_symm, hη, pullback_d])
+  exact Subtype.ext (by
+    rw [coe_weightD, coe_weightFiltrationZeroEquiv_symm, pullback_d,
+      pullback_weightFiltrationZeroEquiv x s hreg n η])
 
 end ZeroWeight
 
@@ -703,9 +728,8 @@ private theorem exteriorPower_wedge_dlog_eq_basis [LinearOrder ι]
     rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family]
     congr 1; funext j
     rw [hs]
-    simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply]
-    -- The underlying embedding of the order embedding has the same evaluation map.
-    rfl
+    simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply, RelEmbedding.coe_toEmbedding,
+      Function.comp_apply]
   have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R Ω[R⁄A]) * b.ExteriorAlgebra J.val =
       (ε : ℤ) • b.ExteriorAlgebra I.val := by
     have := _root_.ExteriorAlgebra.basis_mul_of_disjoint b K J hdisj
