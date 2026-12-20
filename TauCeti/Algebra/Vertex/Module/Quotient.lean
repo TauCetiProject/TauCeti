@@ -3,6 +3,7 @@ Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights rese
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fedor K. Popov, jcguu95
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.Module.Hom
@@ -57,7 +58,7 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
         p.mkQ (∑ᶠ i : ℕ, f i) = ∑ᶠ i : ℕ, p.mkQ (f i) :=
       p.mkQ.toAddMonoidHom.map_finsum hf
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
-    rw [map_sum _ (hasFiniteSupport_jacobi_lhs A B.field a b x m n r),
+    rw [map_sum _ (hasFiniteSupport_jacobi_lhs (A.field a) B.field b x m n r),
       map_sum _ (hasFiniteSupport_jacobi_rhs B.field a b x m n r)] at h
     simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply,
       VertexOperator.ncoeff_quotient_mk_apply]

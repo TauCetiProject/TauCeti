@@ -3,6 +3,7 @@ Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights rese
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fedor K. Popov, jcguu95
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
@@ -82,11 +83,12 @@ theorem ncoeff_field_vacuum (n : ℤ) :
     (B.field A.vacuum)[[n]] = if n = -1 then 1 else 0 := by
   rw [B.field_vacuum, VertexOperator.ncoeff_idField]
 
-/-- The state-product side of the Jacobi sum is finitely supported for every linear field. -/
-theorem hasFiniteSupport_jacobi_lhs (A : FormalVertexAxioms R V) (F : V →ₗ[R] VertexOperator R M)
-    (a b : V) (x : M) (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
-      Ring.choose m i • ((F (((A.field a)[[n + i]]) b))[[m + r - i]]) x) := by
-  obtain ⟨K, hK⟩ := (A.field a).exists_forall_ncoeff_add_apply_eq_zero b n
+/-- The state-product side of the Jacobi sum is finitely supported by lower truncation
+of a single native field and linearity of the state–field map. -/
+theorem hasFiniteSupport_jacobi_lhs (Y : VertexOperator R V) (F : V →ₗ[R] VertexOperator R M)
+    (b : V) (x : M) (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
+      Ring.choose m i • ((F ((Y[[n + i]]) b))[[m + r - i]]) x) := by
+  obtain ⟨K, hK⟩ := Y.exists_forall_ncoeff_add_apply_eq_zero b n
   exact TauCeti.hasFiniteSupport_of_forall_eq_zero K fun i hi ↦ by simp [hK i hi]
 
 omit [AddCommGroup V] [Module R V] in
