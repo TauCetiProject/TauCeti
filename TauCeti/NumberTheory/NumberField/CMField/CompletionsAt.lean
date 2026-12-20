@@ -235,8 +235,7 @@ def restrict : 𝔸ᶠ[E] →+* CompletionsAt E S :=
 @[simp]
 theorem restrict_apply (a : 𝔸ᶠ[E]) (w : ↥(conjClosure S)) :
     restrict S a w = a w.val := by
-  rw [restrict, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-    equivPi_symm_apply, FiniteAdeleRing.restrictAt_apply]
+  simp [restrict]
 
 variable (S) in
 /-- The restriction `𝔸_f → E_T` is continuous. -/
@@ -256,8 +255,7 @@ theorem algebraMap_def (x : E) :
 @[simp]
 theorem algebraMap_apply (x : E) (w : ↥(conjClosure S)) :
     algebraMap E (CompletionsAt E S) x w = algebraMap E (w.val.adicCompletion E) x := by
-  rw [algebraMap_def, restrict_apply]
-  rfl
+  simp [algebraMap_def, HeightOneSpectrum.algebraMap_adicCompletion]
 
 @[simp]
 theorem smul_apply (x : E) (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
