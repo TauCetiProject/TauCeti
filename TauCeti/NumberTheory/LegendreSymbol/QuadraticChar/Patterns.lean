@@ -31,8 +31,8 @@ the subsets uses `Finset.sum_powerset_card`.
 
 * `TauCeti.abs_sum_prod_quadraticChar_sub_le`: Weil's bound on a nonempty product of shifts
   of the quadratic character, with the sum taken in `ℤ`.
-* `TauCeti.abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le`: the count of points realizing a prescribed `±1`
-  quadratic-character pattern on `A`, in odd characteristic.
+* `TauCeti.abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le` counts points realizing
+  a prescribed `±1` quadratic-character pattern on `A` in odd characteristic.
 
 ## References
 
@@ -159,8 +159,8 @@ private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Fi
 with `q` elements, `A ⊆ F` a finite set, and `ε : F → ℤ` with `ε a = 1` or `ε a = -1` for every
 `a ∈ A`. The number `N` of points `x ∉ A` with `quadraticChar F (x - a) = ε a` for every `a ∈ A`
 satisfies `|2 ^ #A * N - q| ≤ (#A * 2 ^ (#A - 1) - 2 ^ #A + 1) * √q + #A * 2 ^ (#A - 1)`. -/
-theorem abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le (hF : ringChar F ≠ 2) (A : Finset F) (ε : F → ℤ)
-    (hε : ∀ a ∈ A, ε a = 1 ∨ ε a = -1) :
+theorem abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le (hF : ringChar F ≠ 2)
+    (A : Finset F) (ε : F → ℤ) (hε : ∀ a ∈ A, ε a = 1 ∨ ε a = -1) :
     |(2 : ℝ) ^ #A * #{x | x ∉ A ∧ ∀ a ∈ A, quadraticChar F (x - a) = ε a} - Nat.card F| ≤
       ((#A : ℝ) * 2 ^ (#A - 1) - 2 ^ #A + 1) * √(Nat.card F) + (#A : ℝ) * 2 ^ (#A - 1) := by
   let Q : F → ℤ := fun x ↦ ∏ a ∈ A, (1 + ε a * quadraticChar F (x - a))
