@@ -73,6 +73,12 @@ trajectories, and the `0`-chains of a representing system are their mod-two coun
 (`IsMorseSmaleMap.zeroEquiv_chain_apply_eq_one_of_isRepresenting`, along any Morse–Smale map of
 class `C¹`), the coefficients of the classical continuation map.
 
+Along a Morse–Smale map `φ` other than the identity, the same holds when every continuation space
+is rigid, `ind x ≤ ind y` for all critical points `x` of `f₀` and `y` of `f₁`, as for the inclusion
+of a point: there is nothing to glue, and representing continuation chain systems exist between any
+two twisting chain systems
+(`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`).
+
 The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
 `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -96,6 +102,10 @@ The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
 * `IsMorseSmaleMap.zeroEquiv_chain_apply_eq_one_of_isRepresenting`: the `0`-chains of a
   representing continuation chain system along a Morse–Smale map give every rigid continuation
   trajectory the coefficient `1`.
+* `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`: along a
+  Morse–Smale map of class `C¹` all of whose continuation spaces are rigid, fundamental classes of
+  the continuation spaces exist and are represented by a continuation chain system between any two
+  twisting chain systems.
 
 ## References
 
@@ -289,6 +299,64 @@ theorem existsUnique_isFundamentalClassRel_of_eq_empty (k : Type) [CommRing k] [
     (hb ▸ isClosed_empty)
     compl_range_subtypeVal_compl
     (isCollared_of_isEmpty _)
+
+include h h₀ h₁ hf₀ hφ hc₀ hc₁ in
+/-- **Representing continuation chain systems of rigid continuation spaces.** Let `φ` be a
+Morse–Smale map of class `C¹` along which every continuation space `N(x, y)` has dimension at most
+zero, `ind x ≤ ind y`, as for the inclusion of a point. Let `k` be a commutative ring whose only
+unit is `1`, such as `ZMod 2`. Then every continuation space `N(x, y)` has a class `ν x y` of
+`H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` whose image in the local homology at every configuration
+generates it, the fundamental class relative to the (empty) boundary, and for any twisting chain
+systems `S₀` and `S₁` on the trajectory spaces of `X₀` and of `X₁` some continuation chain system
+from `S₀` to `S₁` represents these classes.
+
+No density of the levels is needed, and neither `S₀` nor `S₁` has to represent fundamental classes:
+the rigid configurations never break, and the continuation equation constrains only the chains of
+positive dimension. -/
+theorem exists_continuationChainSystem_isRepresenting_of_forall_le
+    [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] (k : Type)
+    [CommRing k] [Subsingleton kˣ]
+    (hind : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ y)
+    (S₀ : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ))
+      (hX₀.morseBrokenTrajectorySpaceComp hc₀) k)
+    (S₁ : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E') f₁ ↦
+        TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ x y))
+      (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ))
+      (hX₁.morseBrokenTrajectorySpaceComp hc₁) k) :
+    ∃ ν : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+        ((TopPair.ofSubset
+          (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+          (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).cubicalChainComplex k).homology
+          ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat,
+      (∀ x y, IsFundamentalClassRel (ν x y)) ∧
+      ∃ T : ContinuationChainSystem
+          (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+            TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+          (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+            hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+          (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+            hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁,
+        T.IsRepresenting
+          (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+            TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+          (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν := by
+  -- Every continuation space has empty boundary, so it has a fundamental class.
+  have hν (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :=
+    h.existsUnique_isFundamentalClassRel_of_eq_empty h₀ h₁ hf₀ hφ hc₀ hc₁ k
+      (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (hf₁ := hf₁) (hind x y))
+  choose ν hν _ using hν
+  -- In index difference at most zero the gluing condition is vacuous.
+  exact ⟨ν, hν, ContinuationChainSystem.exists_isRepresenting
+    (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+    (A := fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) (μ := ν)
+    (fun x y z ↦ hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun x y z ↦ hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁
+    fun _ x y m hm ↦ absurd hm (by have := hind x y; omega)⟩
 
 end IsMorseSmaleMap
 
