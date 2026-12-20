@@ -9,6 +9,7 @@ public import TauCeti.Probability.LargeDeviations.Weak
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.LowerBound
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
+import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.LogMax
 import TauCeti.Probability.Distributions.BetaGas.Dilation
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
@@ -33,28 +34,36 @@ unitary ensembles.
 
 The proof is that of Anderson, Guionnet and Zeitouni. Split one particle `t` off the gas of
 `N = n + 1` particles (`TauCeti.Probability.betaGasMeasure_sq_div_two_setOf_zero_mem_tail_mem`).
-If `t` lies within `δ` of `t₀` and the other particles `yⱼ` lie in `[-R, R]` after the dilation by
-`c = √(n / (n + 1))`, then `|t - c yⱼ| ≤ max (|t₀ - yⱼ|, ρ) (1 + 2 δ / ρ)` for large `n`. The
-empirical measure of the `yⱼ` concentrates on the semicircle law `σ` at speed `n²`
-(`TauCeti.Probability.exists_eventually_betaGasMeasure_setOf_sum_le_le`), so outside an
-event of probability `exp (-κ n²)` the interaction `∏ⱼ |t - c yⱼ|^β` is at most
-`exp (β n (∫ log (max (|t₀ - u|, ρ)) dσ(u) + o(1)))`, and the truncated potential tends to
-`∫ log |t₀ - u| dσ(u)` as `ρ ↓ 0` (`MeasureTheory.Measure.tendsto_integral_log_max`).
-Together with the confinement `exp (-(β N / 4) t²)` this bounds
-the probability that one particle lies near `t₀` while the others lie in `[-R, R]` by
-`(Z' / Z) exp (N (β ∫ log |t₀ - u| dσ(u) - (β / 4) t₀² + o(1)))`
-(`TauCeti.Probability.exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le`).
+Fix a tolerance `η > 0`. If `t` lies within `δ` of `t₀` and the other particles `yⱼ` lie in
+`[-R, R]` after the dilation by `c = √(n / (n + 1))`, then
+`|t - c yⱼ| ≤ max (|t₀ - yⱼ|, ρ) (1 + 2 δ / ρ)` for large `n`. The truncated potential
+`∫ log (max (|t₀ - u|, ρ)) dσ(u)` tends to `∫ log |t₀ - u| dσ(u)` as `ρ ↓ 0`
+(`MeasureTheory.Measure.tendsto_integral_log_max`), where `σ` is the semicircle law, so we choose
+`ρ > 0` making it at most that integral plus a fraction of `η`, and then `δ > 0` with
+`log (1 + 2 δ / ρ)` and the change in the confinement over the window small against `η`. The
+empirical measure of the `yⱼ` concentrates on `σ` at speed `n²`
+(`TauCeti.Probability.exists_eventually_betaGasMeasure_setOf_sum_le_le`): there is `κ > 0`, which
+depends on `η` and `ρ`, such that, outside an event of probability at most `exp (-κ n²)` for large
+`n`, the interaction `∏ⱼ |t - c yⱼ|^β` is at most `exp (β n (∫ log |t₀ - u| dσ(u) + η'))` for an
+error `η'` small against `η`, while on that event a crude bound times `exp (-κ n²)` is negligible.
+Together with the confinement `exp (-(β N / 4) t²)` this bounds the
+probability that one particle lies within `δ` of `t₀` while the others lie in `[-R, R]` by
+`(Z' / Z) exp (N (β ∫ log |t₀ - u| dσ(u) - (β / 4) t₀² + η))` for large `n`
+(`TauCeti.Probability.exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le`). The
+error `η` stays fixed as `n → ∞`; it is sent to `0` only afterwards, which shrinks the window `δ`.
 
-Since `β ∫ log |t - u| dσ(u) - (β / 4) t² ≤ -β / 2` for every `t`, covering `[-3, 3]` by finitely
-many such neighbourhoods shows that `N⁻¹ log (Z' / Z) ≥ β / 2 - o(1)` once all particles lie in
-`[-3, 3]` with probability at least `1 / 2`; the lower bound for one particle above the bulk gives
-the converse inequality
-(`TauCeti.Probability.eventually_log_betaGasPartitionFunction_sq_div_two_div_le`), so the ratio
-tends to `β / 2` (`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`). At
-`t₀ = x > 2` the bound becomes `exp (-N J_β(x) + o(N))`, after splitting off the event that some
-particle lies below `-M`, which by the symmetry `x ↦ -x` of the gas
-(`TauCeti.Probability.betaGasMeasure_setOf_exists_lt_neg`) is as likely as the largest particle
-exceeding `M`, and so is negligible by exponential tightness.
+Since `β ∫ log |t - u| dσ(u) - (β / 4) t² ≤ -β / 2` for every `t`, covering `[-R, R]` by finitely
+many such windows shows, for every `η > 0`, that eventually `N⁻¹ log (Z' / Z) ≥ β / 2 - η` once
+all particles lie in `[-R, R]` with probability at least `1 / 2`; the lower bound for one particle
+above the bulk gives the converse inequality
+(`TauCeti.Probability.eventually_log_betaGasPartitionFunction_sq_div_two_div_le`), so
+`N⁻¹ log (Z' / Z)` tends to `β / 2`
+(`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`). At `t₀ = x > 2`, with
+that limit, the bound becomes `exp (-N (J_β(x) - η))` for large `n` up to a factor `N`, after
+splitting off the event that some particle lies below `-M`, which by the symmetry `x ↦ -x` of the
+gas (`TauCeti.Probability.betaGasMeasure_setOf_exists_lt_neg`) is as likely as the largest particle
+exceeding `M`, and so is negligible by exponential tightness. Letting `η ↓ 0` after `n → ∞` gives
+the local upper bound `-J_β(x)`.
 
 ## Main results
 
@@ -439,9 +448,10 @@ private theorem le_log_div_of_one_half_le_mul {n : ℕ} {β η q m : ℝ} (hq : 
   rw [le_div_iff₀ hn1]
   nlinarith
 
-/-- **The ratio of partition functions is at least `β / 2 - o(1)`** (Anderson, Guionnet and
-Zeitouni, Lemma 2.6.7, lower half). Let `β > 0`, and assume that some particle of the `n`-particle
-Gaussian beta gas exceeds `R` with probability tending to `0`. Then for every `η > 0`, eventually
+/-- **The normalized logarithm of the ratio of partition functions is at least `β / 2 - o(1)`**
+(Anderson, Guionnet and Zeitouni, Lemma 2.6.7, lower half). Let `β > 0`, and assume that some
+particle of the `n`-particle Gaussian beta gas exceeds `R` with probability tending to `0`. Then
+for every `η > 0`, eventually
 `N⁻¹ log (Z'ₙ / Z_N) ≥ β / 2 - η`, where `Z_N` is the partition function of the
 `N = n + 1`-particle Gaussian gas and `Z'ₙ` that of the `n`-particle gas with potential
 `((n + 1) / n) s² / 2`. All particles lie in `[-R, R]` with probability at least `1 / 2`; covering
@@ -679,13 +689,8 @@ theorem iInf_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le (hβ : 0 < β)
         ((gaussianLargestEigenvalueRate β x).toReal : EReal) :=
       (EReal.coe_ennreal_toReal (by simp [hx.not_gt])).symm
     rw [hJ, ← EReal.coe_neg]
-    refine EReal.le_of_forall_lt_iff_le.1 fun z hz ↦ ?_
-    obtain ⟨U, hU, hlim⟩ := exists_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le hβ hZ ht hx
-      (η := z + (gaussianLargestEigenvalueRate β x).toReal) (by
-        have := EReal.coe_lt_coe_iff.1 hz
-        linarith)
-    refine (iInf₂_le U hU).trans (hlim.trans_eq ?_)
-    congr 1
-    ring
+    refine EReal.le_of_forall_pos_le_add fun η hη ↦ ?_
+    obtain ⟨U, hU, hlim⟩ := exists_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le hβ hZ ht hx hη
+    exact (iInf₂_le U hU).trans (hlim.trans_eq (EReal.coe_add _ _))
 
 end TauCeti.Probability

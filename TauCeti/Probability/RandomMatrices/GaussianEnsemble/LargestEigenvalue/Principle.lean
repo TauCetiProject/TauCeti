@@ -19,31 +19,35 @@ import TauCeti.Probability.RandomMatrices.GaussianEnsemble.EdgeLimit
 For `β > 0`, the largest of the `N = n + 1` particles of the Gaussian beta gas, with weight
 `exp (-(β N / 4) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ|^β`, satisfies the large deviation principle at speed `N`
 with the good rate function `J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt` for `x ≥ 2` and `+∞` for `x < 2`
-(Anderson–Guionnet–Zeitouni, Theorem 2.6.6), provided the normalized ratio of partition functions
-tends to `β / 2` (their Lemma 2.6.7) and the largest particle is exponentially tight at speed `N`.
-The ratio limit holds whenever the largest particle tends to the edge `2` in probability
+(Anderson–Guionnet–Zeitouni, Theorem 2.6.6), provided the normalized logarithm
+`N⁻¹ log (Z'ₙ / Z_N)` of the ratio of partition functions tends to `β / 2` (their Lemma 2.6.7) and
+the largest particle is exponentially tight at speed `N`. The ratio limit holds whenever the largest
+particle tends to the edge `2` in probability
 (`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`).
 
 This file first proves the local lower bound of that principle: for every `x` and every
 neighbourhood `U` of `x`, `liminf N⁻¹ log P(max_i xᵢ ∈ U) ≥ -J_β(x)`. For `x > 2`, let one
-particle lie in `(x, x + δ)` and the others below `(2 + x) / 2`. The lower bound for one particle
-above the bulk
-(`TauCeti.Probability.eventually_ofReal_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo`) and the
-limit of the ratio of partition functions
-(`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`) give the rate `-J_β(x)`
-as `δ ↓ 0`. At the edge `x = 2` the bound follows from the bounds at the points `y > 2` near `2`, as
-`J_β` is continuous on `[2, ∞)`. The ratio limit uses the bound for one particle near the bulk as
-well as the one above it, so the local lower bound is proved here, after that limit, rather than
-with the bound above the bulk. The local upper bound
+particle lie in `(x, x + δ)` and the others below `(2 + x) / 2`. The asymptotic lower bound for one
+particle above the bulk
+(`TauCeti.Probability.le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo`), with the
+limit of `N⁻¹ log (Z'ₙ / Z_N)`
+(`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`), gives the rate
+`-J_β(x)` as `δ ↓ 0`. At the edge `x = 2` the bound follows from the bounds at the points `y > 2`
+near `2`, as `J_β` is continuous on `[2, ∞)`. The ratio limit uses the bound for one particle near
+the bulk as well as the one above it, so the local lower bound is proved here, after that limit,
+rather than with the bound above the bulk. The local upper bound
 `TauCeti.Probability.iInf_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le` and exponential
 tightness bound the probability that the largest particle exceeds `M > 2` by
 `exp (-N J_β(M) + o(N))`, which gives the edge limit that the local lower bound needs. The weak
 principle is assembled from the two local bounds; exponential tightness upgrades it to the full
 principle (`TauCeti.Probability.HasWeakLDP.hasLDP`).
 
-For `β = 1` (GOE) and `β = 2` (GUE) the gas is the law of the eigenvalues of
-`TauCeti.Probability.gaussianEnsemble β N` built from independent standard Gaussian coordinates.
-Both inputs are then theorems: the largest eigenvalue tends to `2` in probability
+For `β = 1` (GOE) and `β = 2` (GUE) the largest particle of the gas has the law of the largest
+eigenvalue of `TauCeti.Probability.gaussianEnsemble β N` built from independent standard Gaussian
+coordinates (`TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`). The indexed
+eigenvalue vector is not exchangeable, so the comparison with the gas is through
+permutation-invariant statistics such as the largest eigenvalue. Both inputs are then theorems:
+the largest eigenvalue tends to `2` in probability
 (`TauCeti.Probability.tendsto_betaGasMeasure_sq_div_two_setOf_exists_lt`), and it is exponentially
 tight at speed `N` by the sub-Gaussian bound on the operator norm
 (`TauCeti.Probability.isExponentiallyTight_map_iSup_eigenvalues_gaussianEnsemble`), applied on the
@@ -83,59 +87,6 @@ section LowerBound
 
 variable {β : ℝ}
 
-/-- The exponent of the finite-`N` lower bound, normalized by `N = n + 1`: for
-`r = N⁻¹ log q + N⁻¹ (log δ - β / 2 + log (1 / 2)) + β a n / N - (β / 4) (x + δ)²`,
-`exp (N r) = q δ exp (-(β N / 4) (x + δ)²) exp (β (n a - 1 / 2)) / 2`. -/
-private theorem exp_div_inv_natCast_add_one_eq {n : ℕ} {q δ a x : ℝ} (hq : 0 < q) (hδ : 0 < δ) :
-    exp ((log q / (n + 1) + (log δ - β / 2 + log (1 / 2)) / (n + 1) + β * a * (n / (n + 1)) -
-        β / 4 * (x + δ) ^ 2) / (((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ)) =
-      q * δ * exp (-(β * (n + 1) / 4) * (x + δ) ^ 2) * exp (β * (n * a - 1 / 2)) * (1 / 2) := by
-  have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
-  have hlin : (log q / (n + 1) + (log δ - β / 2 + log (1 / 2)) / (n + 1) +
-      β * a * (n / (n + 1)) - β / 4 * (x + δ) ^ 2) * (n + 1) = log q + log δ + log (1 / 2) +
-        (-(β * (n + 1) / 4) * (x + δ) ^ 2) + β * (n * a - 1 / 2) := by
-    field_simp
-    ring
-  push_cast
-  rw [div_inv_eq_mul, hlin]
-  simp only [exp_add, exp_log hq, exp_log hδ, exp_log (by norm_num : (0 : ℝ) < 1 / 2)]
-  ring
-
-/-- **The asymptotic lower bound for one particle above the bulk.** Under the edge input of
-`TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`, for `2 < M < x`,
-`δ > 0` and `ε > 0`, the probability that the first of `N = n + 1` particles lies in `(x, x + δ)`
-while the others lie below `M` is at least
-`exp (N (β / 2 - (β / 4) (x + δ)² + β (∫ log |x - u| dσ(u) - ε)) + o(N))`. -/
-private theorem le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ : 0 < β)
-    (hedge : ∀ M > 2, Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2)
-      {y | ∃ j, M < y j}) atTop (𝓝 0))
-    {x M δ ε : ℝ} (h2M : 2 < M) (hMx : M < x) (hδ : 0 < δ) (hε : 0 < ε) :
-    ((β / 2 - β / 4 * (x + δ) ^ 2 +
-        β * ((∫ u, log |x - u| ∂semicircleReal 0 1) - ε) : ℝ) : EReal) ≤
-      liminf (fun n : ℕ ↦ ((((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (betaGasMeasure (n + 1) β (fun s ↦ s ^ 2 / 2)
-          {z | z 0 ∈ Ioo x (x + δ) ∧ Fin.tail z ∈ {y : Fin n → ℝ | ∀ j, y j ≤ M}})) atTop := by
-  set I := ∫ u, log |x - u| ∂semicircleReal 0 1
-  -- The normalized logarithm of the eventual lower bound is `r n`.
-  set r : ℕ → ℝ := fun n ↦
-    log (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
-        betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)) / (n + 1) +
-      (log δ - β / 2 + log (1 / 2)) / (n + 1) + β * (I - ε) * (n / (n + 1)) -
-        β / 4 * (x + δ) ^ 2 with hr_def
-  have hr : Tendsto r atTop (𝓝 (β / 2 - β / 4 * (x + δ) ^ 2 + β * (I - ε))) := by
-    have h1 : Tendsto (fun n : ℕ ↦ (log δ - β / 2 + log (1 / 2)) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
-    have h2 := (tendsto_natCast_div_add_atTop (1 : ℝ)).const_mul (β * (I - ε))
-    convert (((tendsto_log_betaGasPartitionFunction_sq_div_two_div hβ hedge).add h1).add
-      h2).sub_const (β / 4 * (x + δ) ^ 2) using 2
-    ring
-  refine TauCeti.ENNReal.le_liminf_coe_mul_log_of_ofReal_exp_div_le
-    (.of_forall fun n ↦ by positivity)
-    ((eventually_ofReal_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ h2M.le hMx
-      (hedge M h2M) hε (δ := δ)).mono fun n hn ↦ le_of_eq_of_le ?_ hn) hr
-  simp only [hr_def]
-  rw [exp_div_inv_natCast_add_one_eq (betaGasPartitionFunction_sq_div_two_div_pos n hβ) hδ]
-
 /-- **The local lower bound above the edge.** For `x > 2`, under the edge input of
 `TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`, let one particle
 lie in `(x, x + δ)` and the others below `M = (2 + x) / 2`, and let `δ` and `ε` tend to `0` in the
@@ -174,8 +125,9 @@ private theorem le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_two_lt (hβ 
       linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
     simp only [δ]
     nlinarith
-  refine (le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ hedge
-    (M := (2 + x) / 2) (by linarith) (by linarith) hδk (by positivity)).trans
+  refine (le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ
+    (tendsto_log_betaGasPartitionFunction_sq_div_two_div hβ hedge) (M := (2 + x) / 2)
+    (by linarith) (by linarith) (hedge _ (by linarith)) hδk (by positivity)).trans
     (TauCeti.ENNReal.liminf_coe_mul_log_mono (.of_forall fun n ↦ (measure_mono fun z hz ↦ ?_).trans
       (Measure.le_map_apply (Measurable.iSup measurable_pi_apply).aemeasurable U)))
   -- The first particle is the largest one, and it lies in `U`.
@@ -289,9 +241,10 @@ end Principle
 `β = 1, 2`** (Anderson, Guionnet and Zeitouni, Theorem 2.6.6). For `β = 1` and `β = 2`, the laws of
 the largest of the `N = n + 1` particles of the Gaussian beta gas satisfy the large deviation
 principle at inverse speed `N⁻¹` with the good rate function `J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt`
-for `x ≥ 2` and `+∞` for `x < 2` (`TauCeti.Probability.gaussianLargestEigenvalueRate β`). The gas is
-the eigenvalue law of the GOE or GUE built from the coordinates of the product of standard Gaussian
-laws, whose largest eigenvalue tends to the edge `2` and is exponentially tight. -/
+for `x ≥ 2` and `+∞` for `x < 2` (`TauCeti.Probability.gaussianLargestEigenvalueRate β`). The
+largest particle of the gas has the law of the largest eigenvalue of the GOE or GUE built from the
+coordinates of the product of standard Gaussian laws, which tends to the edge `2` and is
+exponentially tight. -/
 theorem hasLDP_map_iSup_betaGasMeasure_sq_div_two_of_eq_one_or_two {β : ℕ}
     (hβ : β = 1 ∨ β = 2) :
     HasLDP atTop (fun n : ℕ ↦ (n + 1 : ℝ≥0)⁻¹)

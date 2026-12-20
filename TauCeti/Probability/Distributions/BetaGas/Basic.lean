@@ -379,21 +379,16 @@ theorem betaGasMeasure_setOf_exists_mem_and_mem_le (n : ℕ) (β : ℝ) (V : ℝ
     betaGasMeasure n β V {x | (∃ j, x j ∈ A) ∧ x ∈ S} ≤
       n * betaGasMeasure n β V {x | x i ∈ A ∧ x ∈ S} := by
   -- Relabeling by the transposition of `i` and `j` moves the particle `j` to `i`.
-  let e (j : Fin n) : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
-    MeasurableEquiv.arrowCongr' (Equiv.swap i j).symm (.refl ℝ)
-  have he (j : Fin n) : ⇑(e j) = fun x ↦ x ∘ Equiv.swap i j :=
-    MeasurableEquiv.coe_arrowCongr'_symm_refl _
   have hsub : {x : Fin n → ℝ | (∃ j, x j ∈ A) ∧ x ∈ S} ⊆
-      ⋃ j, e j ⁻¹' {x | x i ∈ A ∧ x ∈ S} := by
+      ⋃ j, (fun x ↦ x ∘ Equiv.swap i j) ⁻¹' {x | x i ∈ A ∧ x ∈ S} := by
     rintro x ⟨⟨j, hj⟩, hx⟩
     refine Set.mem_iUnion.2 ⟨j, ?_⟩
-    simp only [Set.mem_preimage, he, Set.mem_ofPred_eq, Function.comp_apply, Equiv.swap_apply_left]
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Function.comp_apply, Equiv.swap_apply_left]
     exact ⟨hj, hS _ x hx⟩
-  refine (measure_mono hsub).trans <| (measure_iUnion_fintype_le _ _).trans_eq ?_
-  have hmp (j : Fin n) : MeasurePreserving (e j) (betaGasMeasure n β V) (betaGasMeasure n β V) :=
-    he j ▸ measurePreserving_comp_perm_betaGasMeasure n β V (Equiv.swap i j)
-  simp only [fun j ↦ (hmp j).measure_preimage_equiv, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
+  refine (measure_mono hsub).trans <| (measure_iUnion_fintype_le _ _).trans <|
+    (Finset.sum_le_sum fun j _ ↦ (measurePreserving_comp_perm_betaGasMeasure n β V
+      (Equiv.swap i j)).measure_preimage_le _).trans_eq ?_
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
 /-- **The union bound for the particles of the beta gas.** Some particle lies in `A` with
 probability at most `n` times the probability that the particle `i` does, since the particles are
