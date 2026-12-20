@@ -27,6 +27,9 @@ This follows by expressing coinvariants as an equalizer and applying Mathlib's
 affine monoid action after flat base change with the scalar extension of the original
 invariant algebra.
 
+For arbitrary `S` the same construction gives the canonical map
+`TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`, which is in general not bijective.
+
 ## References
 
 * C. S. Seshadri, *Geometric reductivity over arbitrary base* (1977), Lemma 2,
@@ -144,6 +147,45 @@ theorem coe_coinvariantsScalarExtensionEquiv [Module.Flat R S]
   induction z with
   | tmul s a => rfl
   | add z z' hz hz' => simp only [map_add, hz, hz']
+
+variable (R H A) in
+/-- The canonical map from the scalar extension of the coinvariants to the coinvariants of the
+scalar extension, for an arbitrary commutative algebra of scalars. For flat `S` it is the
+isomorphism `coinvariantsScalarExtensionEquiv`. -/
+noncomputable def coinvariantsScalarExtension :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    S ⊗[R] coinvariants R H A →ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  letI := scalarExtension (R := R) (H := H) (A := A) S
+  exact ((Subalgebra.equivOfEq _ _ (scalarExtension_coinvariants_eq_equalizer S).symm).toAlgHom.comp
+    (AlgHom.tensorEqualizer S S (coactAlgHom R H A) Algebra.TensorProduct.includeLeft)).comp
+      (Algebra.TensorProduct.congr (AlgEquiv.refl : S ≃ₐ[S] S)
+        (Subalgebra.equivOfEq (coinvariants R H A) _ (by
+          ext a
+          simp only [mem_coinvariants, AlgHom.mem_equalizer, coactAlgHom_apply,
+            Algebra.TensorProduct.includeLeft_apply]))).toAlgHom
+
+/-- Under the ambient inclusion, the canonical map is tensoring the inclusion of the original
+coinvariants with `S`. -/
+@[simp]
+theorem coe_coinvariantsScalarExtension (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariantsScalarExtension R H A S z : S ⊗[R] A) =
+      Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  simp only [coinvariantsScalarExtension, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    Subalgebra.equivOfEq_apply, AlgHom.coe_tensorEqualizer]
+  induction z with
+  | tmul s a => rfl
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+
+/-- The isomorphism for flat scalars is the canonical map. -/
+theorem coinvariantsScalarExtensionEquiv_apply [Module.Flat R S]
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    coinvariantsScalarExtensionEquiv R H A S z = coinvariantsScalarExtension R H A S z := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  exact Subtype.ext (by
+    rw [coe_coinvariantsScalarExtensionEquiv, coe_coinvariantsScalarExtension])
 
 end Ring
 

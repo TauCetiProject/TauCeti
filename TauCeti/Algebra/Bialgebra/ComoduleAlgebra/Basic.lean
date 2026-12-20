@@ -202,6 +202,13 @@ theorem coe_coinvariants :
   ext a
   simp
 
+/-- The submodule underlying the coinvariants is the submodule of fixed vectors. -/
+theorem toSubmodule_coinvariants :
+    Subalgebra.toSubmodule (coinvariants R H A) =
+      (Comodule.fixedSubcomodule R H A).toSubmodule := by
+  ext a
+  simp
+
 /-- Left multiplication by an invariant element of a comodule algebra, as a comodule
 endomorphism. -/
 noncomputable def mulLeftHom (a : A) (ha : a ∈ coinvariants R H A) :
