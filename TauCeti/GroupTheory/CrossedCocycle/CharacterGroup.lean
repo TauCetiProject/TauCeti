@@ -58,7 +58,7 @@ public section
 
 namespace TauCeti.CrossedCocycle
 
-variable {Γ M A B : Type*} [Monoid Γ] [Monoid M] [CommGroup A] [CommGroup B]
+variable {Γ M A B : Type*} [Monoid Γ] [MulOneClass M] [CommGroup A] [CommGroup B]
 
 variable (β : Γ →* MulAut M)
 
@@ -221,11 +221,11 @@ variable {Γ : Type*} [Group Γ]
 def abelianizationEquiv :
     Group.Abelianization Γ ≃* CharacterGroup (1 : Γ →* MulAut (Multiplicative ℤ)) :=
   MonoidHom.toMulEquiv
-    (Group.Abelianization.lift (MonoidHom.mk' (fun γ ↦ mk 1 γ (Multiplicative.ofAdd 1)) fun γ δ ↦ by
-      simp [mk_mul, ← MulAut.inv_def]))
-    (lift
-      { toFun γ := zpowersHom _ (Group.Abelianization.of γ)
-        map_mul' γ δ := by ext; simp [← MulAut.inv_def] })
+    (Group.Abelianization.lift <| (zpowersMulHom _).symm.toMonoidHom.comp <| equivMonoidHom <|
+      (universal 1).map (.id _) fun γ χ ↦ by rw [MonoidHom.dualAction_one]; rfl)
+    (lift <| (equivMonoidHom.symm
+      ((zpowersMulHom _).toMonoidHom.comp Group.Abelianization.of)).map (.id _) fun γ χ ↦ by
+        rw [MonoidHom.dualAction_one]; rfl)
     (by ext γ; simp)
     (by ext γ; simp)
 

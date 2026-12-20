@@ -39,7 +39,7 @@ public section
 
 namespace MonoidHom
 
-variable {Γ M : Type*} [Monoid Γ] [Monoid M]
+variable {Γ M : Type*} [Monoid Γ] [MulOneClass M]
 
 /-- The action of a monoid `Γ` on the homomorphisms `M →* A` that is dual to an action by
 automorphisms on `M`: the element `γ` sends `χ` to `m ↦ χ (γ⁻¹ • m)`, where `γ⁻¹ •` is the inverse
@@ -53,6 +53,12 @@ def dualAction (β : Γ →* MulAut M) (A : Type*) [CommMonoid A] : Γ →* MulA
 theorem dualAction_apply (β : Γ →* MulAut M) {A : Type*} [CommMonoid A] (γ : Γ) (χ : M →* A)
     (m : M) : β.dualAction A γ χ m = χ ((β γ).symm m) := by
   simp [dualAction]
+
+/-- The dual of the trivial action is trivial. -/
+@[simp]
+theorem dualAction_one (A : Type*) [CommMonoid A] : (1 : Γ →* MulAut M).dualAction A = 1 := by
+  ext γ χ m
+  simp [MulAut.one_def]
 
 end MonoidHom
 
