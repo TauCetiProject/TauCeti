@@ -24,11 +24,12 @@ The sorted roots of `q` interlace those of `p` (`TauCeti.Interlaces`) exactly wh
 level `a`, the number of roots of `p` at least `a` lies between the number of roots of `q` at
 least `a` and that number plus the difference of the root counts
 (`Polynomial.interlaces_sortedRoots_iff`). The roots of a product are those of the factors
-together, so multiplying `p` and `q` by a common nonzero factor `r` changes neither the
-interlacing nor its failure (`Polynomial.interlaces_sortedRoots_mul_right_iff`); no hypothesis on
-the roots of `r` is needed. This is how interlacing passes between two polynomials and their
-multiples by a common polynomial, for instance when both divide characteristic polynomials whose
-roots interlace by Cauchy's theorem.
+together, so multiplying `p` and `q` by a common factor `r` with `p * r` and `q * r` nonzero
+changes neither the interlacing nor its failure
+(`Polynomial.interlaces_sortedRoots_mul_right_iff`); no hypothesis on the roots of `r` is needed.
+This is how interlacing passes between two polynomials and their multiples by a common
+polynomial, for instance when both divide characteristic polynomials whose roots interlace by
+Cauchy's theorem.
 
 A family `f : ι → ℝ[X]` is *commonly interlaced* (`TauCeti.CommonlyInterlaced`) when every member
 splits over `ℝ` and, for all members `f i`, `f i'` and every `j` with `j + 1 < natDegree (f i)`,
@@ -55,7 +56,7 @@ Only the comparison of second largest roots with largest roots enters the proof.
 
 * `Polynomial.interlaces_sortedRoots_iff`: interlacing of sorted roots through root counts.
 * `Polynomial.interlaces_sortedRoots_mul_right_iff`: interlacing of sorted roots is unchanged by
-  a common nonzero factor.
+  a common factor `r` when `p * r` and `q * r` are nonzero.
 * `TauCeti.exists_isRoot_le_of_commonlyInterlaced`: in a nonempty finite commonly interlaced
   family with positive leading coefficients, some member has every root at most some root of the
   sum of the family.
