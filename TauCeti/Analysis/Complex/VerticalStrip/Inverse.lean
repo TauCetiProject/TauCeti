@@ -56,7 +56,7 @@ private theorem diskToStrip_logArgument_im_pos (hθ : θ ∈ Ioo 0 1)
     (hw : w ∈ ball (0 : ℂ) 1) :
     0 < ((exp (π * I * θ) - conj (exp (π * I * θ)) * w) / (1 - w)).im := by
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
+    exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
   let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
   simpa only [a, v, UpperHalfPlane.coe_mk, Complex.UnitDisc.coe_mk] using
     UpperHalfPlane.im_discCoordinateInv_pos a v
@@ -86,7 +86,7 @@ theorem exp_pi_mul_I_mul_diskToStrip
 theorem stripToDisk_diskToStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0 : ℂ) 1) :
     stripToDisk θ (diskToStrip θ w) = w := by
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
+    exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
   let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
   have him := diskToStrip_logArgument_im_pos hθ hw
   rw [stripToDisk_def, exp_pi_mul_I_mul_diskToStrip (ne_of_apply_ne Complex.im him.ne')]
@@ -101,9 +101,8 @@ strip. -/
 theorem diskToStrip_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :
     diskToStrip θ (stripToDisk θ z) = z := by
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
-  have hden := TauCeti.sub_conj_ne_zero_of_im_nonneg
-    (TauCeti.exp_pi_mul_I_mul_im_nonneg (mem_verticalClosedStrip_iff.1 hz)) a.im_pos
+    exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
+  have hden := exp_pi_mul_I_mul_sub_conj_ne_zero hθ hz
   have hinv :
       (exp (π * I * θ) - conj (exp (π * I * θ)) *
         ((exp (π * I * z) - exp (π * I * θ)) /
@@ -136,7 +135,7 @@ theorem diskToStrip_zero (hθ : θ ∈ Ioo 0 1) : diskToStrip θ 0 = θ := by
 theorem differentiableOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
     DifferentiableOn ℂ (diskToStrip θ) (ball (0 : ℂ) 1) := by
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
+    exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
   intro w hw
   have him := diskToStrip_logArgument_im_pos hθ hw
   have hd := UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm a
@@ -154,7 +153,7 @@ theorem bijOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
     (fun w hw ↦ diskToStrip_mem_verticalStrip hθ hw) ?_
   intro z hz
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
+    exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
   let b : UpperHalfPlane := ⟨exp (π * I * z),
     TauCeti.exp_pi_mul_I_mul_im_pos (mem_verticalStrip_iff.1 hz)⟩
   apply mem_ball_zero_iff.2
