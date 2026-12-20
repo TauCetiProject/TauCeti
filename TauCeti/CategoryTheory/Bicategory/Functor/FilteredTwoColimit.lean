@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom
 
 /-!
 # The category of the 2-colimit of a filtered diagram of categories
@@ -26,8 +26,6 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 
 ## Main definitions
 
-* `CategoryTheory.Pseudofunctor.pushHom`: the transport of a morphism `F a X ⟶ F b Y` along `c`, as
-  a morphism `F (a ≫ c) X ⟶ F (b ≫ c) Y`.
 * `TauCeti.CategoryTheory.FilteredTwoColimit`: the category that models the 2-colimit.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.homMk`: the morphism given by a morphism at a stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.Hom.lift`: a function on morphisms, given at the
@@ -57,89 +55,6 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 public section
 
 universe v' u' v u
-
-namespace CategoryTheory
-
-open Bicategory Pseudofunctor
-
-variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}}
-
-namespace Pseudofunctor
-
-variable {i j k l m n : J} {X : F.obj (.mk i)} {Y : F.obj (.mk j)} {Z : F.obj (.mk m)}
-
-/-- The transport of a morphism `φ : F a X ⟶ F b Y` along `c`, as a morphism `F ac X ⟶ F bc Y` for
-`ac = a ≫ c` and `bc = b ≫ c`. This is the covariant form of
-`CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.pullHom`. -/
-def pushHom {a : i ⟶ k} {b : j ⟶ k}
-    (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
-    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (hac : a ≫ c = ac := by cat_disch)
-    (hbc : b ≫ c = bc := by cat_disch) :
-    (F.map ac.toLoc).toFunctor.obj X ⟶ (F.map bc.toLoc).toFunctor.obj Y :=
-  (F.compIso a c ac hac X).hom ≫ (F.map c.toLoc).toFunctor.map φ ≫ (F.compIso b c bc hbc Y).inv
-
-/-- The transport is the image under `F c`, conjugated by the coherence isomorphisms of `F`. -/
-lemma pushHom_eq {a : i ⟶ k} {b : j ⟶ k}
-    (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
-    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (hac : a ≫ c = ac) (hbc : b ≫ c = bc) :
-    pushHom φ c ac bc hac hbc =
-      (F.compIso a c ac hac X).hom ≫ (F.map c.toLoc).toFunctor.map φ ≫
-        (F.compIso b c bc hbc Y).inv :=
-  (rfl)
-
-/-- Transport along an identity is the identity. -/
-@[simp]
-lemma pushHom_id {a : i ⟶ k} {b : j ⟶ k}
-    (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y) :
-    pushHom φ (𝟙 k) a b (Category.comp_id a) (Category.comp_id b) = φ := by
-  rw [pushHom, compIso_comp_id_hom, compIso_comp_id_inv, idIso_hom_naturality,
-    Iso.inv_hom_id_assoc]
-
-/-- Transport in two steps is transport along the composite. -/
-@[simp]
-lemma pushHom_pushHom {a : i ⟶ k} {b : j ⟶ k}
-    (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
-    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (d : l ⟶ n) (acd : i ⟶ n) (bcd : j ⟶ n)
-    (hac : a ≫ c = ac) (hbc : b ≫ c = bc) (hacd : ac ≫ d = acd) (hbcd : bc ≫ d = bcd) :
-    pushHom (pushHom φ c ac bc hac hbc) d acd bcd hacd hbcd =
-      pushHom φ (c ≫ d) acd bcd (by rw [← hacd, ← hac, Category.assoc])
-        (by rw [← hbcd, ← hbc, Category.assoc]) := by
-  have hac' : a ≫ c ≫ d = acd := by rw [← hacd, ← hac, Category.assoc]
-  have hbc' : b ≫ c ≫ d = bcd := by rw [← hbcd, ← hbc, Category.assoc]
-  dsimp only [pushHom]
-  rw [Functor.map_comp_assoc, Functor.map_comp_assoc,
-    F.map_compIso_inv_comp_compIso_inv b c d bc (c ≫ d) bcd hbc rfl hbcd hbc',
-    F.compIso_hom_comp_map_compIso_hom_assoc a c d ac (c ≫ d) acd hac rfl hacd hac',
-    F.compIso_naturality_2_assoc c d (c ≫ d) rfl φ]
-
-/-- Transport preserves identities. -/
-@[simp]
-lemma pushHom_id_hom {a : i ⟶ k} (c : k ⟶ l) (ac : i ⟶ l) (hac : a ≫ c = ac) :
-    pushHom (𝟙 ((F.map a.toLoc).toFunctor.obj X)) c ac ac hac hac = 𝟙 _ := by
-  simp [pushHom]
-
-/-- Transport preserves composition. -/
-@[reassoc]
-lemma pushHom_comp {a : i ⟶ k} {b : j ⟶ k} {b' : m ⟶ k}
-    (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
-    (ψ : (F.map b.toLoc).toFunctor.obj Y ⟶ (F.map b'.toLoc).toFunctor.obj Z)
-    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (b'c : m ⟶ l) (hac : a ≫ c = ac) (hbc : b ≫ c = bc)
-    (hb'c : b' ≫ c = b'c) :
-    pushHom (φ ≫ ψ) c ac b'c hac hb'c =
-      pushHom φ c ac bc hac hbc ≫ pushHom ψ c bc b'c hbc hb'c := by
-  simp [pushHom]
-
-/-- The transport of the image of a morphism `f` of `F i` is the image of `f`. -/
-@[simp]
-lemma pushHom_map {X' : F.obj (.mk i)} (f : X ⟶ X') {a : i ⟶ k} (c : k ⟶ l) (ac : i ⟶ l)
-    (hac : a ≫ c = ac) :
-    pushHom ((F.map a.toLoc).toFunctor.map f) c ac ac hac hac =
-      (F.map ac.toLoc).toFunctor.map f :=
-  F.compIso_naturality_2 a c ac hac f
-
-end Pseudofunctor
-
-end CategoryTheory
 
 namespace TauCeti.CategoryTheory
 
@@ -583,7 +498,7 @@ theorem ιCompIso_hom_app_eq_homMk (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h
   refine (homMk_pushHom (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) _ b b ab
     (Category.id_comp b) h).symm.trans
       (congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab) ?_)
-  rw [pushHom, F.map_compIso_inv_comp_compIso_inv a (𝟙 j) b a b ab (Category.comp_id a)
+  rw [pushHom_eq, F.map_compIso_inv_comp_compIso_inv a (𝟙 j) b a b ab (Category.comp_id a)
     (Category.id_comp b) h h, Iso.hom_inv_id_assoc]
 
 /-- The isomorphism for an identity is given by the coherence isomorphism `F (𝟙 i) ≅ 𝟭` of `F`. -/
