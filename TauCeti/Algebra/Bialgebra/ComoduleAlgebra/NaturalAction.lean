@@ -97,6 +97,7 @@ theorem _root_.AlgHom.comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g 
     ofConv_toConv]
   exact congrArg (AlgHom.comp · _) (Algebra.TensorProduct.comp_productMap p g.ofConv φ)
 
+/-- The convolution unit fixes every point. -/
 @[simp]
 theorem _root_.AlgHom.pointAct_one (p : A →ₐ[R] S) : p.pointAct (1 : WithConv (H →ₐ[R] S)) = p := by
   ext a
@@ -105,6 +106,7 @@ theorem _root_.AlgHom.pointAct_one (p : A →ₐ[R] S) : p.pointAct (1 : WithCon
   rw [AlgHom.pointAct_apply]
   exact h1.symm.trans (by simp)
 
+/-- In this right action, acting by `g * h` acts first by `g` and then by `h`. -/
 theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
     p.pointAct (g * h) = (p.pointAct g).pointAct h := by
   ext a
