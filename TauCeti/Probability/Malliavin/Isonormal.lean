@@ -48,6 +48,8 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.ae_eq_add`: `W (a • h + b • g) = a * W h + b * W g` almost surely.
+* `TauCeti.IsIsonormal.comp_linearIsometry`: an isonormal process restricted along a linear
+  isometry is isonormal.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
   independent exactly when `e` is pairwise orthogonal.
@@ -214,6 +216,14 @@ theorem ae_eq_add (hW : IsIsonormal W P) (a b : ℝ) (h g : H) :
     ω h₁ h₂ h₃ h₄ h₅ h₆ h₇
   rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
   simp [h₂, h₃]
+
+/-- The restriction of an isonormal process along a linear isometry is isonormal. -/
+theorem comp_linearIsometry {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+    (hW : IsIsonormal W P) (L : K →ₗᵢ[ℝ] H) : IsIsonormal (fun k ↦ W (L k)) P where
+  measurable k := hW.measurable (L k)
+  isGaussianProcess := hW.isGaussianProcess.comp_right L
+  integral_eq_zero k := hW.integral_eq_zero (L k)
+  integral_mul h g := by rw [hW.integral_mul, L.inner_map_map]
 
 /-- `W 0 = 0` almost surely. -/
 theorem ae_eq_zero (hW : IsIsonormal W P) : W 0 =ᵐ[P] 0 := by
