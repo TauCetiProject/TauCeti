@@ -92,9 +92,9 @@ protected theorem smul (c : ℝ) (hu : IsDivergence W P u G) :
 of `W`. -/
 theorem sub_mem_orthogonal (hW : IsIsonormal W P) (hG : IsDivergence W P u G)
     (hG' : IsDivergence W P u G') : G - G' ∈ (gaussianL2 W P)ᗮ := by
-  rw [← hW.topologicalClosure_sobolev12, Submodule.orthogonal_closure, Submodule.mem_orthogonal]
-  intro F hF
-  rw [inner_sub_right, hG F hF, hG' F hF, sub_self]
+  rw [← hW.topologicalClosure_sobolev12, Submodule.orthogonal_closure]
+  exact Submodule.sub_mem_orthogonal_of_inner_right fun F ↦
+    (hG F F.property).trans (hG' F F.property).symm
 
 /-- If every element of `L²(P)` is a functional of `W`, divergences are unique. -/
 theorem unique (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (hG : IsDivergence W P u G)
@@ -108,9 +108,7 @@ theorem integral_eq_zero [CompleteSpace H] (hW : IsIsonormal W P) (hG : IsDiverg
   have := hW.isProbabilityMeasure
   have h1 : toL2 P (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ 1 := (memLp_const 1).coeFn_toL2
   have h := hG _ (mem_sobolev12_of_ae_eq_const h1)
-  rw [hW.malliavinDeriv_of_ae_eq_const h1, inner_zero_left] at h
-  rw [← h, (memLp_const 1).toL2_eq_toLp, L2.toLp_inner_of_ae_eq _ Filter.EventuallyEq.rfl]
-  simp only [Real.inner_apply, one_mul]
+  rwa [hW.malliavinDeriv_of_ae_eq_const h1, inner_zero_left, toL2_const, L2.inner_const_one] at h
 
 end IsDivergence
 
@@ -162,22 +160,24 @@ theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIson
     refine ⟨‖G‖, fun F hF ↦ ?_⟩
     rw [← hG F hF, mul_comm]
     exact abs_real_inner_le_norm F G
-  · -- The divergence is the Hilbert space adjoint of `D` as a partially defined linear map.
-    let D : Lp ℝ 2 P →ₗ.[ℝ] Lp H 2 P :=
-      { domain := sobolev12 W P
-        toFun :=
-          { toFun := fun F ↦ malliavinDeriv W P F
-            map_add' := fun F F' ↦ hW.malliavinDeriv_add F.property F'.property
-            map_smul' := fun a F ↦ hW.malliavinDeriv_smul a F.property } }
-    have hD (F : sobolev12 W P) : D F = malliavinDeriv W P F := rfl
+  · -- The divergence is the Hilbert space adjoint of `D` as a partially defined linear map, whose
+    -- domain, the projection of the graph to `L²(P)`, is `𝔻^{1,2}`.
+    let D : Lp ℝ 2 P →ₗ.[ℝ] Lp H 2 P := (malliavinGraph W P).toLinearPMap
+    have hmem (F : D.domain) : ((F : Lp ℝ 2 P), D F) ∈ malliavinGraph W P :=
+      Submodule.mem_graph_toLinearPMap
+        (fun x hx hx0 ↦ hW.malliavinGraph_closable (by rwa [← hx0])) F
+    have hD (F : D.domain) : D F = malliavinDeriv W P F :=
+      (hW.malliavinDeriv_eq_of_mem_malliavinGraph (hmem F)).symm
     have hcont : Continuous ((innerₛₗ ℝ u).comp D.toFun) :=
       AddMonoidHomClass.continuous_of_bound _ c fun F ↦ by
         rw [LinearMap.comp_apply, LinearPMap.toFun_eq_coe, hD, innerₛₗ_apply_apply, real_inner_comm,
           Real.norm_eq_abs]
-        exact hc F F.property
+        exact hc F (mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨_, hmem F⟩)
     obtain ⟨G, hG⟩ := (D.mem_adjoint_domain_iff_exists u).1 ((D.mem_adjoint_domain_iff u).2 hcont)
     refine IsDivergence.mem_divergenceDom (G := G) fun F hF ↦ ?_
-    rw [real_inner_comm, real_inner_comm u, hG ⟨F, hF⟩, hD]
+    have hFD : F ∈ D.domain :=
+      Submodule.mem_map_of_mem (f := LinearMap.fst ℝ _ _) (mk_malliavinDeriv_mem_malliavinGraph hF)
+    rw [real_inner_comm, real_inner_comm u, hG ⟨F, hFD⟩, hD]
 
 /-- If every element of `L²(P)` is a functional of `W`, then `δ u` is the only divergence
 of `u`. -/
