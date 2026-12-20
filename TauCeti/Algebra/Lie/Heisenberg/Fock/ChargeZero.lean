@@ -33,7 +33,10 @@ open scoped TensorProduct
 
 namespace TauCeti.HeisenbergFockSpace
 
-variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGroup L]
+variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
+section
+variable [AddCommMonoid L]
 
 /-- The zero mode is the existing weight derivation in charge-coefficient coordinates,
 lifted to the Fock tensor carrier. -/
@@ -68,6 +71,11 @@ theorem chargeZeroMode_vacuum (q : L →+ R) (mu : L) :
       q mu • (1 ⊗ₜ[R] Finsupp.single mu 1) :=
   chargeZeroMode_charge q mu 1 1
 
+end
+
+section
+variable [AddCommGroup L]
+
 /-- The shift increases the zero-mode eigenvalue by the charge of the shift. -/
 theorem chargeZeroMode_shift (q : L →+ R) (lam : L) (x : ChargeCarrier R H L) :
     chargeZeroMode q (carrierShift lam x) =
@@ -93,6 +101,11 @@ theorem chargeZeroMode_shift_commutator (q : L →+ R) (lam : L)
       q lam • carrierShift lam x := by
   rw [chargeZeroMode_shift, add_sub_cancel_left]
 
+end
+
+section
+variable [AddCommMonoid L]
+
 /-- The zero mode commutes with every operator acting only on the oscillator factor. -/
 theorem chargeZeroMode_commutes (q : L →+ R)
     (A : Module.End R (HeisenbergFockSpace R H)) :
@@ -100,5 +113,7 @@ theorem chargeZeroMode_commutes (q : L →+ R)
       (A.rTensor (L →₀ R)).comp (chargeZeroMode q) := by
   unfold chargeZeroMode
   rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
+
+end
 
 end TauCeti.HeisenbergFockSpace

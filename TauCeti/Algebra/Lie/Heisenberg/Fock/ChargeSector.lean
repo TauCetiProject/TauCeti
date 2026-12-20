@@ -97,14 +97,14 @@ theorem chargeProjector_orthogonal {mu nu : L} (hne : mu ≠ nu)
   change chargeSector mu (chargeComponent mu (chargeSector nu (chargeComponent nu x))) = 0
   rw [chargeComponent_sector_of_ne hne, map_zero]
 
-variable [AddCommGroup L]
+variable [AddCommMonoid L]
 
 /-- Every oscillator state in a fixed charge sector has the prescribed zero-mode weight. -/
 theorem chargeZeroMode_sector (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R H) :
     chargeZeroMode q (chargeSector mu p) = q mu • chargeSector mu p :=
   chargeZeroMode_charge q mu p 1
 
-omit [AddCommGroup L] in
+omit [AddCommMonoid L] in
 /-- Extracting a component intertwines every canonical oscillator tensor operator. -/
 theorem chargeComponent_rTensor (mu : L) (A : Module.End R (HeisenbergFockSpace R H))
     (x : ChargeCarrier R H L) :

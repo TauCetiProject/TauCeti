@@ -30,7 +30,7 @@ open LieAlgebra.ofTwoCocycle (centralElement)
 
 namespace TauCeti.HeisenbergFockSpace
 
-variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGroup L]
+variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommMonoid L]
 
 /-- Evaluation of a charge weight at an oscillator vector. -/
 def chargeWeightAt (q : L →+ (H →ₗ[R] R)) (h : H) : L →+ R where
@@ -156,7 +156,7 @@ namespace TauCeti.HeisenbergAlgebra
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R H L : Type*} [CommRing R] [HasUniqueDiv R] [LieRing H] [LieAlgebra R H]
-  [IsLieAbelian H] [AddCommGroup L] (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
+  [IsLieAbelian H] [AddCommMonoid L] (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
   (q : L →+ (H →ₗ[R] R))
 
 /-- Extend the charged modes and level-one central action using the canonical loop coordinates. -/
