@@ -127,7 +127,7 @@ theorem isNoetherian_gradeSubmodule_of_isAddRightRegular
 
 /-- The degree-zero part of a commutative graded semiring with ACC on homogeneous ideals is
 Noetherian. No cancellation assumption on the degree monoid is required. -/
-theorem isNoetherianRing_gradeZero [WellFoundedGT (HomogeneousIdeal 𝒜)] :
+instance isNoetherianRing_gradeZero [WellFoundedGT (HomogeneousIdeal 𝒜)] :
     IsNoetherianRing (𝒜 0) := by
   have := isNoetherian_gradeSubmodule_of_isAddRightRegular 𝒜 0 isAddRegular_zero.right
   let f : (𝒜 0) →ₗ[𝒜 0] gradeSubmodule 𝒜 0 :=
