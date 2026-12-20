@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Basic
+public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
 import TauCeti.Algebra.BigOperators.Expect
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Fourier.BooleanCube.TwoPoint
 import TauCeti.Data.ZMod.Two
 
@@ -31,6 +33,10 @@ and Linial and of Friedgut on coordinates of large influence.
 * `TauCeti.cubeNorm_noise_le`: **the hypercontractive inequality**
   `cubeNorm q (noise ρ f) ≤ cubeNorm p f`.
 * `TauCeti.expect_mul_noise_le_cubeNorm_mul_cubeNorm`: its two-function form.
+* `TauCeti.cubeNorm_le_of_degree_le`, `TauCeti.cubeNorm_two_le_of_degree_le`: the moments of a
+  function of degree at most `k` (O'Donnell, Theorems 9.21 and 9.22).
+* `TauCeti.noiseStability_le_rpow`: small sets are noise sensitive (de Wolf, Corollary 4.2).
+* `TauCeti.sum_filter_card_le_sq_walshCoeff_le`: the level-`k` inequality (O'Donnell, §9.5).
 
 ## Implementation notes
 
@@ -48,10 +54,10 @@ The sign of `ρ` plays no role, as the two-point inequality only involves `ρ ^ 
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Section 10.1, the Hypercontractivity Theorem and the Two-Function
-  Hypercontractivity Theorem.
+  (arXiv:2105.10386), Sections 9.5 and 10.1, Theorems 9.21 and 9.22, the Level-k Inequalities,
+  the Hypercontractivity Theorem and the Two-Function Hypercontractivity Theorem.
 * R. de Wolf, *A Brief Introduction to Fourier Analysis on the Boolean Cube*, Theory of
-  Computing Library Graduate Surveys 1 (2008), Theorem 4.1.
+  Computing Library Graduate Surveys 1 (2008), Theorem 4.1 and Corollary 4.2.
 * A. Bonami, *Étude des coefficients de Fourier des fonctions de `L^p(G)`*, Annales de
   l'Institut Fourier 20 (1970).
 -/
@@ -59,6 +65,7 @@ The sign of `ρ` plays no role, as the two-point inequality only involves `ρ ^ 
 public section
 
 open Finset Real
+open Filter Topology
 open scoped BigOperators
 
 namespace TauCeti
@@ -258,5 +265,175 @@ theorem expect_mul_noise_le_cubeNorm_mul_cubeNorm {r s ρ : ℝ} (hr : 0 ≤ r) 
         · exact lt_add_of_pos_right 1 (inv_pos.2 hr)
         · rw [add_sub_cancel_left, add_sub_cancel_left, ← div_eq_mul_inv, div_le_iff₀ hr]
           linarith
+
+/-! ### Moments of functions of bounded degree -/
+
+/-- **Moments of functions of bounded degree.** If the Walsh coefficients of `f` vanish at every
+set of more than `k` coordinates, then `cubeNorm q f ≤ (q - 1) ^ (k / 2) * cubeNorm 2 f` for
+every `2 ≤ q`. -/
+theorem cubeNorm_le_of_degree_le {q : ℝ} (hq : 2 ≤ q) (k : ℕ) {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ S : Finset ι, k < #S → walshCoeff f S = 0) :
+    cubeNorm q f ≤ (q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f := by
+  have hq1 : 0 < q - 1 := by linarith
+  set σ := √(q - 1)
+  have hσ : σ ^ 2 = q - 1 := sq_sqrt hq1.le
+  -- `f` is the noise operator at `σ⁻¹` applied to `noise σ f`, whose `L^2` norm is controlled.
+  have hstep : cubeNorm q f ≤ cubeNorm 2 (noise σ f) := by
+    have h := cubeNorm_noise_le hq (by linarith) (ρ := σ⁻¹) ?_ (noise σ f)
+    · rwa [noise_noise, inv_mul_cancel₀ (sqrt_pos.2 hq1).ne', noise_one_left] at h
+    rw [inv_pow, hσ, inv_mul_cancel₀ hq1.ne']
+    norm_num
+  have hsq : cubeNorm 2 (noise σ f) ^ 2 ≤ ((q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f) ^ 2 := by
+    -- Noise stability gives the weighted Walsh sum on the left. Use Parseval on the right.
+    rw [← noiseStability_eq_cubeNorm_sq hσ, noiseStability_eq_sum]
+    rw [mul_pow, rpow_div_two_sq hq1.le, rpow_natCast, cubeNorm_two_sq,
+      expect_sq_eq_sum_sq_walshCoeff, mul_sum]
+    refine sum_le_sum fun S _ ↦ ?_
+    rcases le_or_gt #S k with hS | hS
+    · exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith) hS) (sq_nonneg _)
+    · simp [hf S hS]
+  exact hstep.trans (pow_le_pow_iff_left₀ (cubeNorm_nonneg _ _)
+    (mul_nonneg (rpow_nonneg hq1.le _) (cubeNorm_nonneg _ _)) two_ne_zero |>.1 hsq)
+
+-- proof-specific: the bound at a finite exponent `q`, whose limit `q → 2` gives the theorem below
+/-- For `0 < p ≤ 2 < q` and `f` of degree at most `k`,
+`cubeNorm 2 f ≤ (q - 1) ^ ((2 - p) * q * k / (2 * (q - 2) * p)) * cubeNorm p f`. -/
+private lemma cubeNorm_two_le_rpow_mul {p q : ℝ} (hp : 0 < p) (hp₂ : p ≤ 2) (hq : 2 < q)
+    (k : ℕ) {f : (ι → ZMod 2) → ℝ} (hf : ∀ S : Finset ι, k < #S → walshCoeff f S = 0) :
+    cubeNorm 2 f ≤ (q - 1) ^ ((2 - p) * q * k / (2 * (q - 2) * p)) * cubeNorm p f := by
+  rcases (cubeNorm_nonneg 2 f).eq_or_lt with h0 | hpos
+  · rw [← h0]
+    exact mul_nonneg (rpow_nonneg (by linarith) _) (cubeNorm_nonneg _ _)
+  -- Interpolate `2 = θ * p + (1 - θ) * q` with `θ = (q - 2) / (q - p)`.
+  set θ := (q - 2) / (q - p)
+  have hq1 : 0 ≤ q - 1 := by linarith
+  have hqp : 0 < q - p := by linarith
+  have hθ : 0 < θ := div_pos (by linarith) hqp
+  have hθ₁ : θ ≤ 1 := (div_le_one hqp).2 (by linarith)
+  have h2 : θ * p + (1 - θ) * q = 2 := by
+    simp only [θ]
+    field_simp
+    ring
+  set c := (2 - p) * q * (k : ℝ) / (2 * (q - 2) * p)
+  have hc : (k : ℝ) / 2 * ((1 - θ) * q) = c * (θ * p) := by
+    simp only [θ, c]
+    field_simp [(by linarith : q - 2 ≠ 0)]
+    ring
+  have hL := cubeNorm_rpow_le_rpow_mul_rpow (q := q) hp.le (by linarith) hθ.le hθ₁ f
+  rw [h2] at hL
+  -- Bound `cubeNorm q f` by the first moment inequality and cancel `cubeNorm 2 f ^ ((1 - θ) * q)`.
+  have hq' : cubeNorm q f ^ ((1 - θ) * q) ≤
+      (q - 1) ^ (c * (θ * p)) * cubeNorm 2 f ^ ((1 - θ) * q) := by
+    rw [← hc, rpow_mul hq1, ← mul_rpow (rpow_nonneg hq1 _) hpos.le]
+    exact rpow_le_rpow (cubeNorm_nonneg _ _) (cubeNorm_le_of_degree_le hq.le k hf)
+      (mul_nonneg (sub_nonneg.2 hθ₁) (by linarith))
+  have key : cubeNorm 2 f ^ (θ * p) * cubeNorm 2 f ^ ((1 - θ) * q) ≤
+      ((q - 1) ^ c * cubeNorm p f) ^ (θ * p) * cubeNorm 2 f ^ ((1 - θ) * q) := by
+    rw [← rpow_add hpos, h2, mul_rpow (rpow_nonneg hq1 _) (cubeNorm_nonneg _ _),
+      ← rpow_mul hq1]
+    exact hL.trans ((mul_le_mul_of_nonneg_left hq' (rpow_nonneg (cubeNorm_nonneg _ _) _)).trans_eq
+      (by ring))
+  exact (rpow_le_rpow_iff hpos.le (mul_nonneg (rpow_nonneg hq1 _) (cubeNorm_nonneg _ _))
+    (mul_pos hθ hp)).1 (le_of_mul_le_mul_right key (rpow_pos_of_pos hpos _))
+
+/-- **Moments of functions of bounded degree, below `2`.** If the Walsh coefficients of `f`
+vanish at every set of more than `k` coordinates, then
+`cubeNorm 2 f ≤ exp ((2 / p - 1) * k) * cubeNorm p f` for every `0 < p ≤ 2`. -/
+theorem cubeNorm_two_le_of_degree_le {p : ℝ} (hp : 0 < p) (hp₂ : p ≤ 2) (k : ℕ)
+    {f : (ι → ZMod 2) → ℝ} (hf : ∀ S : Finset ι, k < #S → walshCoeff f S = 0) :
+    cubeNorm 2 f ≤ exp ((2 / p - 1) * k) * cubeNorm p f := by
+  -- Let `q = 2 + ε` tend to `2` in the bound at `q`, using `(1 + ε) ^ (1 / ε) ≤ exp 1`.
+  set a := (2 - p) * k / (2 * p)
+  have ha : 0 ≤ a := div_nonneg (mul_nonneg (by linarith) k.cast_nonneg) (by positivity)
+  have hlim : Tendsto (fun ε : ℝ ↦ exp (a * (2 + ε)) * cubeNorm p f) (𝓝[>] 0)
+      (𝓝 (exp ((2 / p - 1) * k) * cubeNorm p f)) := by
+    have h : a * (2 + 0) = (2 / p - 1) * k := by
+      simp only [a]
+      field_simp
+      ring
+    rw [← h]
+    exact (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ ?_)
+  have h := cubeNorm_two_le_rpow_mul hp hp₂ (lt_add_of_pos_right 2 hε) k hf
+  have he : (2 - p) * (2 + ε) * k / (2 * (2 + ε - 2) * p) = a * (2 + ε) / ε := by
+    simp only [a, add_sub_cancel_left]
+    field_simp
+  rw [he, (by ring : 2 + ε - 1 = 1 + ε)] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (cubeNorm_nonneg _ _))
+  calc (1 + ε) ^ (a * (2 + ε) / ε) ≤ exp ε ^ (a * (2 + ε) / ε) :=
+        rpow_le_rpow (by linarith) (by linarith [add_one_le_exp ε])
+          (div_nonneg (mul_nonneg ha (by linarith)) hε.le)
+    _ = exp (a * (2 + ε)) := by rw [← exp_mul, mul_div_cancel₀ _ hε.ne']
+
+/-! ### Small sets and the level inequalities -/
+
+/-- **Small sets are noise sensitive.** For `0 ≤ ρ ≤ 1` and `f` with `|f x| ≤ 1` everywhere (for
+instance with values in `{-1, 0, 1}`), `noiseStability ρ f ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ))`. -/
+theorem noiseStability_le_rpow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1) {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, |f x| ≤ 1) : noiseStability ρ f ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ)) := by
+  have hE : 0 ≤ 𝔼 x, |f x| ^ (1 + ρ) := expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _
+  calc noiseStability ρ f = cubeNorm 2 (noise √ρ f) ^ 2 :=
+        noiseStability_eq_cubeNorm_sq (sq_sqrt hρ₀) f
+    _ ≤ cubeNorm (1 + ρ) f ^ 2 := pow_le_pow_left₀ (cubeNorm_nonneg _ _)
+        (cubeNorm_noise_le (by linarith) one_lt_two (by rw [sq_sqrt hρ₀]; linarith) f) 2
+    _ = (𝔼 x, |f x| ^ (1 + ρ)) ^ (2 / (1 + ρ)) := by
+        rw [cubeNorm_def, ← rpow_natCast, ← rpow_mul hE, Nat.cast_ofNat, inv_mul_eq_div]
+    -- Since `|f x| ≤ 1`, `|f x| ^ (1 + ρ) ≤ |f x|`.
+    _ ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ)) := rpow_le_rpow hE
+        (expect_le_expect fun x _ ↦ rpow_le_self_of_le_one (abs_nonneg _) (hf x) (by linarith))
+        (by positivity)
+
+/-- **The level-`k` inequality.** Let `f` satisfy `|f x| ≤ 1` everywhere (for instance with
+values in `{0, 1}`), let `α = 𝔼 x, |f x|`, and let `k` be a natural number with
+`k ≤ 2 * log α⁻¹`. Then the Fourier weight of `f` on the sets of at most `k` coordinates is at
+most `(2 * exp 1 / k * log α⁻¹) ^ k * α ^ 2`. -/
+theorem sum_filter_card_le_sq_walshCoeff_le {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, |f x| ≤ 1)
+    (k : ℕ) (hk : (k : ℝ) ≤ 2 * log (𝔼 x, |f x|)⁻¹) :
+    ∑ S with #S ≤ k, walshCoeff f S ^ 2 ≤
+      (2 * exp 1 / k * log (𝔼 x, |f x|)⁻¹) ^ k * (𝔼 x, |f x|) ^ 2 := by
+  set α := 𝔼 x, |f x|
+  have hα0 : 0 ≤ α := expect_nonneg fun _ _ ↦ abs_nonneg _
+  rcases k.eq_zero_or_pos with rfl | hk0
+  · -- For `k = 0` the left side is the squared mean of `f`.
+    have h : ({S : Finset ι | #S ≤ 0} : Finset (Finset ι)) = {∅} := by ext; simp
+    rw [h, sum_singleton, walshCoeff_empty, pow_zero, one_mul]
+    exact sq_le_sq.2 (by rw [abs_of_nonneg hα0]; exact abs_expect_le univ f)
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk0
+  have hden : 0 < 2 * log α⁻¹ := hk'.trans_le hk
+  have hα : 0 < α := hα0.lt_of_ne fun h ↦ by simp [← h] at hden
+  have hα1 : α ≤ 1 := (expect_le_expect fun x _ ↦ hf x).trans_eq (by simp [expect_const])
+  -- Compare with the noise stability at `ρ = k / (2 * log α⁻¹)`.
+  set ρ := (k : ℝ) / (2 * log α⁻¹)
+  have hρ : 0 < ρ := div_pos hk' hden
+  have hρ₁ : ρ ≤ 1 := (div_le_one hden).2 hk
+  have hstab : ρ ^ k * ∑ S with #S ≤ k, walshCoeff f S ^ 2 ≤ noiseStability ρ f := by
+    rw [mul_sum, noiseStability_eq_sum]
+    refine (sum_le_sum fun S hS ↦ mul_le_mul_of_nonneg_right
+      (pow_le_pow_of_le_one hρ.le hρ₁ (mem_filter.1 hS).2) (sq_nonneg _)).trans
+      (sum_le_univ_sum_of_nonneg fun S ↦ mul_nonneg (pow_nonneg hρ.le _) (sq_nonneg _))
+  -- As `2 - 2 * ρ ≤ 2 / (1 + ρ)`, the noise stability is at most `α ^ (2 - 2 * ρ) = exp k * α ^ 2`.
+  have hpow : α ^ (2 / (1 + ρ)) ≤ exp k * α ^ 2 := by
+    have h : 2 - 2 * ρ ≤ 2 / (1 + ρ) := by
+      rw [le_div_iff₀ (by linarith)]
+      nlinarith
+    have hρk : 2 * ρ * log α⁻¹ = k := by
+      rw [mul_comm 2 ρ, mul_assoc]
+      exact div_mul_cancel₀ _ hden.ne'
+    -- The choice of `ρ` makes `α ^ (-(2 * ρ))` equal to `exp k`.
+    have hexp : α ^ (-(2 * ρ)) = exp k := by
+      rw [rpow_def_of_pos hα, ← hρk, log_inv]
+      congr 1
+      ring
+    refine (rpow_le_rpow_of_exponent_ge hα hα1 h).trans_eq ?_
+    rw [rpow_sub hα, rpow_two, div_eq_mul_inv, ← rpow_neg hα.le, hexp]
+    exact mul_comm _ _
+  have h := (hstab.trans (noiseStability_le_rpow hρ.le hρ₁ hf)).trans hpow
+  rw [← le_inv_mul_iff₀ (pow_pos hρ k), ← inv_pow] at h
+  refine h.trans_eq ?_
+  rw [← mul_assoc, ← exp_one_pow k, ← mul_pow]
+  congr 2
+  simp only [ρ]
+  rw [inv_div]
+  ring
 
 end TauCeti
