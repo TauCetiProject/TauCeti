@@ -263,11 +263,11 @@ private theorem e_smul_f_pow_succ_smul_eq_sum {lam : X} {m : M} (hm : m ∈ weig
     {i : ι} (he : e D q i • m = 0) (n : ℕ) :
     e D q i • (f D q i ^ (n + 1) • m) =
       (∑ t ∈ Finset.range (n + 1), (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ *
-        ((q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * t) -
-          (q ^ D.symmetrizer i) ^ (-(D.pairing lam (D.coroot i) - 2 * t)))) •
+        ((q ^ D.symmetrizer i) ^ (D.coweight lam i - 2 * t) -
+          (q ^ D.symmetrizer i) ^ (-(D.coweight lam i - 2 * t)))) •
         (f D q i ^ n • m) := by
   set qi := q ^ D.symmetrizer i
-  set c := D.pairing lam (D.coroot i)
+  set c := D.coweight lam i
   -- `K_(s dᵢhᵢ)` acts on `Fᵢᵗ m` by `qᵢ^(s(⟨λ, hᵢ⟩ - 2t))`.
   have hK (t : ℕ) (s : ℤ) : k D q (s • D.simpleTorus i) • (f D q i ^ t • m) =
       qi ^ (s * (c - 2 * t)) • (f D q i ^ t • m) := by
@@ -277,8 +277,8 @@ private theorem e_smul_f_pow_succ_smul_eq_sum {lam : X} {m : M} (hm : m ∈ weig
       show qi = q ^ (D.symmetrizer i : ℤ) from (zpow_natCast _ _).symm, ← zpow_mul]
     congr 2
     simp only [map_sub, map_nsmul, map_zsmul, LinearMap.sub_apply, LinearMap.smul_apply,
-      CartanDatum.simpleTorus_def, map_nsmul, D.pairing_root_coroot_self, c, smul_eq_mul,
-      nsmul_eq_mul]
+      CartanDatum.simpleTorus_def, map_nsmul, D.pairing_root_coroot_self, c,
+      CartanDatum.coweight_def, smul_eq_mul, nsmul_eq_mul]
     ring
   have hstep (t : ℕ) : e D q i • (f D q i • (f D q i ^ t • m)) =
       f D q i • (e D q i • (f D q i ^ t • m)) + ((qi - qi⁻¹)⁻¹ *
@@ -304,7 +304,7 @@ private theorem e_smul_f_pow_succ_smul_eq_sum {lam : X} {m : M} (hm : m ∈ weig
 /-- A **singular vector**: if `m ∈ M_λ` is killed by every `Eⱼ` and `⟨λ, hᵢ⟩ = n`, then
 `Fᵢ^(n+1) m` is again killed by every `Eⱼ`. -/
 theorem e_smul_f_pow_succ_smul_eq_zero {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
-    (he : ∀ j, e D q j • m = 0) {i : ι} {n : ℕ} (hn : D.pairing lam (D.coroot i) = n) (j : ι) :
+    (he : ∀ j, e D q j • m = 0) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) (j : ι) :
     e D q j • (f D q i ^ (n + 1) • m) = 0 := by
   rcases eq_or_ne j i with rfl | hji
   · rw [e_smul_f_pow_succ_smul_eq_sum hm (he j), hn, ← Finset.mul_sum, Finset.sum_sub_distrib]
