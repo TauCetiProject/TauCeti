@@ -234,8 +234,9 @@ theorem isArithmeticallyProfinite_iff_of_finite_top
     exact mul_ne_zero (mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right) hrel)
       Subgroup.index_ne_zero
   exact Subgroup.isOpen_of_isClosed_of_finiteIndex _
-    (Subgroup.isClosed_sup_of_normal_left (isClosed_absoluteUpperRamificationGroup O u)
-      (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact)
+    (Subgroup.isClosed_sup_of_le_normalizer (isClosed_absoluteUpperRamificationGroup O u)
+      (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact
+      (@Subgroup.le_normalizer_of_normal _ _ _ _ hU))
 
 section Separable
 
@@ -271,10 +272,11 @@ theorem isArithmeticallyProfinite_iff_forall_finiteDimensional
     L.IsArithmeticallyProfinite O ↔
       ∀ u : ℝ, FiniteDimensional K (L.upperRamificationSubextension O u) := by
   refine ⟨fun h u ↦ h.finiteDimensional_upperRamificationSubextension u, fun h u ↦ ?_⟩
-  have := normal_absoluteUpperRamificationGroup O hO u
-  have hclosed := Subgroup.isClosed_sup_of_normal_left
+  have hU := normal_absoluteUpperRamificationGroup O hO u
+  have hclosed := Subgroup.isClosed_sup_of_le_normalizer
     (isClosed_absoluteUpperRamificationGroup O u)
     (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact
+    (@Subgroup.le_normalizer_of_normal _ _ _ _ hU)
   have := h u
   have hopen := (L.upperRamificationSubextension O u).fixingSubgroup_isOpen
   rwa [fixingSubgroup_upperRamificationSubextension_of_isClosed hclosed] at hopen
