@@ -47,23 +47,26 @@ theorem mem_stalkSubring_iff (x : X) (f : X.functionField) :
 
 section
 
-variable {X : Scheme.{u}} [IsIntegral X]
+variable {X : Scheme.{u}} [IrreducibleSpace X]
 
 /-- The ring equivalence `𝒪_{X,x} ≃+* X.stalkSubring x`. -/
-noncomputable def stalkSubringEquiv (X : Scheme.{u}) [IsIntegral X] (x : X) :
+noncomputable def stalkSubringEquiv (X : Scheme.{u}) [IrreducibleSpace X] (x : X)
+    [IsDomain (X.presheaf.stalk x)] :
     X.presheaf.stalk x ≃+* X.stalkSubring x :=
   Hom.stalkEquivStalkSubringOver (𝟙 X) x
 
 /-- Coercion of `X.stalkSubringEquiv x a` to `k(X)` is `algebraMap 𝒪_{X,x} k(X) a`. -/
 @[simp]
-theorem coe_stalkSubringEquiv_apply (x : X) (a : X.presheaf.stalk x) :
+theorem coe_stalkSubringEquiv_apply (x : X) [IsDomain (X.presheaf.stalk x)]
+    (a : X.presheaf.stalk x) :
     ((X.stalkSubringEquiv x a : X.stalkSubring x) : X.functionField) =
       algebraMap (X.presheaf.stalk x) X.functionField a :=
   by simp [stalkSubringEquiv]
 
 /-- The stalk embedding sends a germ to the corresponding rational function. -/
 @[simp↓]
-theorem coe_stalkSubringEquiv_germ {U : X.Opens} [Nonempty U] {x : X} (hx : x ∈ U)
+theorem coe_stalkSubringEquiv_germ {U : X.Opens} [Nonempty U] {x : X}
+    [IsDomain (X.presheaf.stalk x)] (hx : x ∈ U)
     (r : Γ(X, U)) :
     ((X.stalkSubringEquiv x (X.presheaf.germ U x hx r) : X.stalkSubring x) : X.functionField) =
       X.germToFunctionField U r := by
@@ -71,7 +74,8 @@ theorem coe_stalkSubringEquiv_germ {U : X.Opens} [Nonempty U] {x : X} (hx : x �
 
 /-- Applying `algebraMap 𝒪_{X,x} k(X)` after `(X.stalkSubringEquiv x).symm` is coercion. -/
 @[simp]
-theorem algebraMap_stalkSubringEquiv_symm (x : X) (a : X.stalkSubring x) :
+theorem algebraMap_stalkSubringEquiv_symm (x : X) [IsDomain (X.presheaf.stalk x)]
+    (a : X.stalkSubring x) :
     algebraMap (X.presheaf.stalk x) X.functionField ((X.stalkSubringEquiv x).symm a) =
       (a : X.functionField) := by
   rw [← coe_stalkSubringEquiv_apply x, RingEquiv.apply_symm_apply]
