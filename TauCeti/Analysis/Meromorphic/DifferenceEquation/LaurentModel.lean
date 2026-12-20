@@ -23,7 +23,8 @@ consists of all vectors `v ∈ M` whose forward orbit under `orbitOp M r a = z^(
 finite-dimensional `𝕜`-vector space (equivalently, is annihilated by a nonzero polynomial in
 `𝕜[X]`). This submodule is invariant under `𝕜[T;T⁻¹]`, `Φ`, and `Φ⁻¹`, and defines a functor
 `finiteOrbitFunctor` with a natural comparison morphism `finiteOrbitComparison` from its scalar
-extension to `M`.
+extension to `M`. For a pure module of slope `a / r`, this is the candidate Laurent-polynomial
+model. Proving that the comparison is an isomorphism in that case is a separate step.
 
 ## References
 
@@ -81,7 +82,7 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
       LinearMap.semilinearIterate_apply]
     rfl
 
-/-- Multiplying by `z^m` multiplies `orbitOp M r a` by the constant `q^(r * m)`. -/
+/-- `orbitOp M r a` commutes with multiplication by `z^m` up to the constant `q^(r * m)`. -/
 theorem orbitOp_smul_coordinate_zpow (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a m : ℤ) (v : RestrictScalars 𝕜 K M.carrier) :
     orbitOp M r a (RestrictScalars.lsmul 𝕜 K M.carrier (coordinate (0 : 𝕜) ^ m) v) =
@@ -164,14 +165,14 @@ private def orbitAddSubmonoid
     AddSubmonoid M.carrier :=
   let T := orbitOp M r a
   let e := RestrictScalars.addEquiv 𝕜 K M.carrier
-  T.finiteOrbitSubmodule.toAddSubmonoid.comap e.symm.toAddMonoidHom
+  T.locallyFiniteSubmodule.toAddSubmonoid.comap e.symm.toAddMonoidHom
 
 private theorem mem_orbitAddSubmonoid_iff
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) (v : M.carrier) :
     v ∈ orbitAddSubmonoid M r a ↔
       Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦
         (orbitOp M r a)^[n] ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v))) :=
-  Module.End.mem_finiteOrbitSubmodule (orbitOp M r a) _
+  Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) _
 
 -- Both scalar actions are induced by evaluation of the same Laurent polynomial.
 private theorem restrict_laurent_smul
@@ -364,19 +365,18 @@ def finiteOrbitFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
     map_id M := by
       apply FrobeniusModuleCat.hom_ext
       rw [FrobeniusModuleCat.homMkOfFrobenius_hom_f, FrobeniusModuleCat.id_hom_f]
-      apply ModuleCat.hom_ext
-      exact LinearMap.ext fun v ↦ Subtype.ext (by
-        rw [finiteOrbitMap_val, FrobeniusModuleCat.id_hom_f]; rfl)
+      ext v
+      apply Subtype.ext
+      -- The restricted module and the underlying carrier agree on elements.
+      erw [finiteOrbitMap_val, FrobeniusModuleCat.id_hom_f, ModuleCat.id_apply]
     map_comp {X Y Z} φ ψ := by
       apply FrobeniusModuleCat.hom_ext
       simp only [FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.homMkOfFrobenius_hom_f]
-      apply ModuleCat.hom_ext
-      let F := ModuleCat.restrictScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
-      exact LinearMap.restrict_comp (p := finiteOrbitSubmodule X r a)
-        (p₂ := finiteOrbitSubmodule Y r a) (p₃ := finiteOrbitSubmodule Z r a)
-        (f := (F.map φ.hom.f).hom) (g := (F.map ψ.hom.f).hom)
-        (fun _ hv ↦ map_mem_finiteOrbitSubmodule φ r a hv)
-        (fun _ hv ↦ map_mem_finiteOrbitSubmodule ψ r a hv) }
+      ext v
+      apply Subtype.ext
+      -- Composition on ambient carriers is evaluated before restricting to the subtypes.
+      erw [finiteOrbitMap_val, FrobeniusModuleCat.comp_hom_f, ModuleCat.comp_apply,
+        ModuleCat.comp_apply] }
 
 @[simp]
 theorem finiteOrbitFunctor_obj (q : 𝕜ˣ) (r : ℕ) (a : ℤ)
@@ -452,8 +452,9 @@ theorem finiteOrbitComparison_tmul (M : FrobeniusModuleCat ((rescale q).toRingEq
   congr 1
   rw [finiteOrbitLift_hom_f]
   -- The composition has the carrier of the restriction functor as codomain.
-  erw [ModuleCat.comp_apply]
-  exact ConcreteCategory.congr_hom e.inv_hom_id v.val
+  have he := ModuleCat.comp_apply (finiteOrbitInclusion M r a) e.inv v
+  refine (congrArg e.hom he).trans ?_
+  exact (e.inv_hom_id_apply _).trans (finiteOrbitInclusion_apply M r a v)
 
 /-- Naturality of `finiteOrbitComparison`. -/
 theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
@@ -474,7 +475,9 @@ theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
     ← Category.assoc, ← Category.assoc]
   congr 1
   ext v
-  exact finiteOrbitFunctor_map_val r a φ v
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, finiteOrbitInclusion_apply,
+    finiteOrbitInclusion_apply, finiteOrbitFunctor_map_val]
+  exact (ModuleCat.restrictScalars.map_apply f φ.hom.f v.val).symm
 
 /-- Extension of the finite-orbit module maps naturally to the original local module. -/
 def finiteOrbitComparisonNatTrans (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
