@@ -271,12 +271,12 @@ private theorem setOf_coarseNielsenOrbit_eq_range (hn : Odd n) :
   · rintro ⟨u, v, hgen, rfl⟩
     obtain ⟨c, hc, hcuv⟩ :=
       exists_coarseNielsenOrbit_eq hn (notMem_dihedralRotations_or_of_closure_eq_top hgen)
-    obtain ⟨e, he, hcomm⟩ := exists_isUnit_commutatorElement_eq_dihedralR hn hgen
-    rw [hcomm, isConj_dihedralR_iff] at hc
-    have h2c : IsUnit (2 * c) := by
-      rcases hc with hc | hc <;> rw [hc]
+    obtain ⟨e, he, hcomm⟩ := exists_isUnit_commutatorElement_eq_dihedralR_two_mul hgen
+    rw [hcomm] at hc
+    have hcunit : IsUnit c := by
+      rcases eq_or_eq_neg_of_isConj hn hc with rfl | rfl
       exacts [he, he.neg]
-    exact ⟨(isUnit_of_mul_isUnit_right h2c).unit, hcuv.symm⟩
+    exact ⟨hcunit.unit, hcuv.symm⟩
   · rintro ⟨c, rfl⟩
     exact ⟨_, _, closure_dihedralR_dihedralSr_eq_top_iff.mpr c.isUnit, rfl⟩
 

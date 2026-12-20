@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 import TauCeti.Data.ZMod.Two
 
 /-!
-# Commutators of generating pairs in odd dihedral groups
+# Commutators of generating pairs in dihedral groups
 
 Using the generation criteria and commutator formulas from
 `TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic`, this file computes the commutators of
@@ -27,6 +27,8 @@ moduli of `G`-level structures over the `j`-line.
 
 ## Main results
 
+* `TauCeti.exists_isUnit_commutatorElement_eq_dihedralR_two_mul`: the commutator of a generating
+  pair is `r (2 * c)` for a unit `c`, for every `n`.
 * `TauCeti.exists_isUnit_commutatorElement_eq_dihedralR` and
   `TauCeti.orderOf_commutatorElement_dihedralGroup`: for odd `n`, the commutator of a generating
   pair is a rotation `r c` with `c` a unit, of order `n`.
@@ -55,19 +57,25 @@ theorem notMem_dihedralRotations_or_of_closure_eq_top {u v : DihedralGroup n}
     mem_dihedralRotations_iff.mp huv
   exact closure_dihedralR_dihedralR_ne_top i j h
 
+/-- The commutator of a generating pair of `DihedralGroup n` is a rotation `r (2 * c)` with
+`c` a unit of `ZMod n`. -/
+theorem exists_isUnit_commutatorElement_eq_dihedralR_two_mul {u v : DihedralGroup n}
+    (h : closure {u, v} = ⊤) : ∃ c : ZMod n, IsUnit c ∧ ⁅u, v⁆ = r (2 * c) := by
+  rcases u with a | a <;> rcases v with b | b
+  · exact absurd h (closure_dihedralR_dihedralR_ne_top a b)
+  · exact ⟨_, closure_dihedralR_dihedralSr_eq_top_iff.mp h,
+      commutatorElement_dihedralR_dihedralSr a b⟩
+  · exact ⟨_, (closure_dihedralSr_dihedralR_eq_top_iff.mp h).neg,
+      by rw [commutatorElement_dihedralSr_dihedralR, mul_neg]⟩
+  · exact ⟨_, closure_dihedralSr_dihedralSr_eq_top_iff.mp h,
+      commutatorElement_dihedralSr_dihedralSr a b⟩
+
 /-- For odd `n`, the commutator of a generating pair of `DihedralGroup n` is a rotation `r c` with
 `c` a unit of `ZMod n`. -/
 theorem exists_isUnit_commutatorElement_eq_dihedralR (hn : Odd n) {u v : DihedralGroup n}
     (h : closure {u, v} = ⊤) : ∃ c : ZMod n, IsUnit c ∧ ⁅u, v⁆ = r c := by
-  have h2 := ZMod.isUnit_two_iff.mpr hn
-  rcases u with a | a <;> rcases v with b | b
-  · exact absurd h (closure_dihedralR_dihedralR_ne_top a b)
-  · exact ⟨_, h2.mul (closure_dihedralR_dihedralSr_eq_top_iff.mp h),
-      commutatorElement_dihedralR_dihedralSr a b⟩
-  · exact ⟨_, (h2.mul (closure_dihedralSr_dihedralR_eq_top_iff.mp h)).neg,
-      commutatorElement_dihedralSr_dihedralR a b⟩
-  · exact ⟨_, h2.mul (closure_dihedralSr_dihedralSr_eq_top_iff.mp h),
-      commutatorElement_dihedralSr_dihedralSr a b⟩
+  obtain ⟨c, hc, hcomm⟩ := exists_isUnit_commutatorElement_eq_dihedralR_two_mul h
+  exact ⟨2 * c, (ZMod.isUnit_two_iff.mpr hn).mul hc, hcomm⟩
 
 /-- **For odd `n`, the commutator of a generating pair of `DihedralGroup n` has order `n`.** -/
 theorem orderOf_commutatorElement_dihedralGroup (hn : Odd n) {u v : DihedralGroup n}
