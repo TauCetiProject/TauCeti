@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Chamber
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # A section for complementary pairs of chamber normals
@@ -13,8 +14,9 @@ public import TauCeti.Analysis.Convex.Polyhedron.Chamber
 Suppose each basis vector has coordinates of one sign in every basis, as for simple
 coroots. Then the smallest face through a point agrees in all chambers containing it.
 For complementary face normals `W` and `Z`, project the translation `δ` onto the
-annihilator of `W` along the annihilator of `Z`. The projected point `x` and its
-translate `x - δ` select two such faces.
+annihilator of `W` along the annihilator of `Z`. The section takes `Module.Basis.dualFaceAt`
+at the projected point `x` and its translate `x - δ`. Each set is the smallest face
+when the point lies in a chamber and the whole dual space otherwise.
 
 If both points lie in chambers and the translated chamber intersections are simple,
 these faces have precisely the prescribed normals by
@@ -35,99 +37,12 @@ open Set Submodule TauCeti
 
 namespace Module.Basis
 
-variable {𝕜 E ι P : Type*} {J : P → Type*}
-
-section Face
-
-variable [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E] (b : ∀ p, Basis (J p) 𝕜 E)
-
-/-- The intersection of the smallest closed faces through `x` in the chambers containing
-it. For a point outside all chambers the intersection is the whole dual space. -/
-def dualFaceAt [LE 𝕜] (x : Dual 𝕜 E) : Set (Dual 𝕜 E) :=
-  ⋂ p, ⋂ (_ : ∀ i, 0 ≤ x (b p i)), (b p).dualFace {i | x (b p i) = 0}
-
-/-- A functional belongs to the selected face if and only if it belongs to the
-face cut out by the zero coordinates of `x` in every chamber containing `x`. -/
-theorem mem_dualFaceAt_iff [LE 𝕜] {x y : Dual 𝕜 E} :
-    y ∈ dualFaceAt b x ↔ ∀ p, (∀ i, 0 ≤ x (b p i)) →
-      y ∈ (b p).dualFace {i | x (b p i) = 0} := mem_iInter₂
-
-@[simp] theorem mem_dualFaceAt_self [LE 𝕜] (x : Dual 𝕜 E) : x ∈ dualFaceAt b x :=
-  (mem_dualFaceAt_iff b).mpr fun p hp ↦ (b p).mem_dualFace_iff.mpr ⟨fun _ hi ↦ hi, hp⟩
-
-variable [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜]
-
-private theorem apply_of_mem_dualFace_of_repr_nonneg (a : Basis ι 𝕜 E)
-    {x y : Dual 𝕜 E} {v : E} (hx : ∀ i, 0 ≤ x (a i))
-    (hy : y ∈ a.dualFace {i | x (a i) = 0}) (hv : ∀ i, 0 ≤ a.repr v i) :
-    0 ≤ x v ∧ 0 ≤ y v ∧ (x v = 0 → y v = 0) := by
-  rw [mem_dualFace_iff] at hy
-  have he (z : Dual 𝕜 E) : z v = ∑ i ∈ (a.repr v).support, a.repr v i * z (a i) := by
-    simpa only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul, smul_eq_mul]
-      using congrArg z (a.linearCombination_repr v).symm
-  have hn (i) (_ : i ∈ (a.repr v).support) := mul_nonneg (hv i) (hx i)
-  rw [he x, he y]
-  refine ⟨Finset.sum_nonneg hn, Finset.sum_nonneg fun i _ ↦ mul_nonneg (hv i) (hy.2 i), ?_⟩
-  intro h
-  refine Finset.sum_eq_zero fun i hi ↦ ?_
-  have hz := (Finset.sum_eq_zero_iff_of_nonneg hn).mp h i hi
-  have hxi : x (a i) = 0 := by
-    by_contra hne
-    exact (mul_pos ((hv i).lt_of_ne (Finsupp.mem_support_iff.mp hi).symm)
-      ((hx i).lt_of_ne (Ne.symm hne))).ne' hz
-  rw [hy.1 i hxi, mul_zero]
-
-end Face
-
-section Sign
-
-variable [Ring 𝕜] [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
-  (b : ∀ p, Basis (J p) 𝕜 E)
-
-private theorem apply_of_mem_dualFace_of_repr_sign (a : Basis ι 𝕜 E)
-    {x y : Dual 𝕜 E} {v : E} (hx : ∀ i, 0 ≤ x (a i))
-    (hy : y ∈ a.dualFace {i | x (a i) = 0})
-    (hv : (∀ i, 0 ≤ a.repr v i) ∨ ∀ i, a.repr v i ≤ 0) :
-    (0 ≤ x v → 0 ≤ y v) ∧ (x v = 0 → y v = 0) := by
-  rcases hv with hv | hv
-  · obtain ⟨-, hn, hz⟩ := apply_of_mem_dualFace_of_repr_nonneg a hx hy hv
-    exact ⟨fun _ ↦ hn, hz⟩
-  obtain ⟨hn, -, hz⟩ := apply_of_mem_dualFace_of_repr_nonneg a hx hy
-    (v := -v) (by simpa using hv)
-  simp only [map_neg, neg_eq_zero, neg_nonneg] at hn hz
-  exact ⟨fun h ↦ (hz (hn.antisymm h)).ge, hz⟩
-
-/-- When the vectors of every basis have coordinates of one sign in the basis at `p`,
-the face through `x` can be read off in that chamber alone. -/
-theorem dualFaceAt_eq {p : P} {x : Dual 𝕜 E} (hx : ∀ i, 0 ≤ x (b p i))
-    (hs : ∀ q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0) :
-    dualFaceAt b x = (b p).dualFace {i | x (b p i) = 0} := by
-  refine Subset.antisymm (iInter₂_subset p hx) fun y hy ↦
-    (mem_dualFaceAt_iff b).mpr fun q hq ↦ ?_
-  have h j := apply_of_mem_dualFace_of_repr_sign (b p) hx hy (hs q j)
-  exact (b q).mem_dualFace_iff.mpr ⟨fun j hj ↦ (h j).2 hj, fun j ↦ (h j).1 (hq j)⟩
-
-end Sign
+variable {𝕜 E P : Type*} {J : P → Type*}
 
 section Normals
 
 variable [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E] [Fintype P]
   [∀ p, Fintype (J p)] (b : ∀ p, Basis (J p) 𝕜 E)
-
-open scoped Classical in
-/-- The distinct normal spaces of closed chamber faces, computed in the primal space. -/
-def dualFaceNormals : Finset (Submodule 𝕜 E) :=
-  Finset.univ.image fun u : Σ p, Finset (J p) ↦ span 𝕜 (b u.1 '' ↑u.2)
-
-@[simp] theorem mem_dualFaceNormals {W : Submodule 𝕜 E} :
-    W ∈ dualFaceNormals b ↔ ∃ p, ∃ s : Set (J p), span 𝕜 (b p '' s) = W := by
-  classical
-  rw [dualFaceNormals, Finset.mem_image]
-  constructor
-  · rintro ⟨⟨p, s⟩, -, he⟩
-    exact ⟨p, s, he⟩
-  · rintro ⟨p, s, rfl⟩
-    exact ⟨⟨p, s.toFinset⟩, Finset.mem_univ _, by simp⟩
 
 open scoped Classical in
 /-- Ordered complementary pairs of normal spaces. This index set is independent of
@@ -143,52 +58,7 @@ def splittingNormals : Finset (Submodule 𝕜 E × Submodule 𝕜 E) :=
 
 end Normals
 
-section Active
-
-variable [CommRing 𝕜] [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
-  (b : ∀ p, Basis (J p) 𝕜 E)
-
-private theorem dualFaceAt_eq_of_normal_eq {p : P} {s : Set (J p)} {x : Dual 𝕜 E}
-    (hs : ∀ q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
-    (hx : ∀ i, 0 ≤ x (b p i))
-    (he : (span 𝕜 ((b p).dualFace s)).dualCoannihilator = span 𝕜 (b p '' {i | x (b p i) = 0})) :
-    dualFaceAt b x = (b p).dualFace s := by
-  rw [dualFaceAt_eq b hx hs, dualFace_inj]
-  rw [dualCoannihilator_span_dualFace] at he
-  ext i
-  rw [← (b p).self_mem_span_image, ← he, self_mem_span_image]
-
-variable [Fintype P] [∀ p, Fintype (J p)]
-
-private theorem le_span_of_mem_dualFaceNormals {p : P} {x : Dual 𝕜 E} {W : Submodule 𝕜 E}
-    (hs : ∀ q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
-    (hx : ∀ i, 0 ≤ x (b p i)) (hW : W ∈ dualFaceNormals b) (hw : x ∈ W.dualAnnihilator) :
-    W ≤ span 𝕜 (b p '' {i | x (b p i) = 0}) := by
-  obtain ⟨q, s, rfl⟩ := (mem_dualFaceNormals b).mp hW
-  rw [← (b p).dualCoannihilator_span_dualFace]
-  apply span_le.mpr
-  rintro _ ⟨j, hj, rfl⟩
-  rw [coe_dualCoannihilator_span]
-  exact fun y hy ↦ (apply_of_mem_dualFace_of_repr_sign (b p) hx hy (hs q j)).2
-    ((mem_dualAnnihilator x).mp hw _ ((b q).self_mem_span_image.mpr hj))
-
-end Active
-
 local notation "N" D:max => Submodule.dualCoannihilator (span 𝕜 D)
-
-section Fiber
-
-variable [CommSemiring 𝕜] [Preorder 𝕜] [ZeroLEOneClass 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-  [Fintype P] [∀ p, Fintype (J p)] [∀ p, DecidableEq (J p)]
-  (b : ∀ p, Basis (J p) 𝕜 E)
-
-private theorem normal_mem_dualFaceNormals {D : Set (Dual 𝕜 E)}
-    (hD : Nonempty (DualFaceFiber b D)) : N D ∈ dualFaceNormals b := by
-  obtain ⟨u⟩ := hD
-  rw [← u.property, dualCoannihilator_span_dualFace]
-  exact (mem_dualFaceNormals b).mpr ⟨_, _, rfl⟩
-
-end Fiber
 
 section Presentations
 
@@ -213,8 +83,10 @@ section Projection
 variable [Field 𝕜] [LE 𝕜] [AddCommGroup E] [Module 𝕜 E] [Fintype P] [∀ p, Fintype (J p)]
   (b : ∀ p, Basis (J p) 𝕜 E) (δ : Dual 𝕜 E)
 
-/-- Select the faces at the intersection of the annihilator of the first normal
-space with the translate of the annihilator of the second. -/
+/-- Project `δ` onto the first annihilator along the second and take `dualFaceAt` at
+the projection and at its translate by `-δ`. Under sign coherence, each point lying
+in a chamber gives its smallest face there. A point outside all chambers gives the
+whole dual space. -/
 def splittingSection (w : ↥(splittingNormals b)) : Set (Dual 𝕜 E) × Set (Dual 𝕜 E) :=
   let hc := Subspace.isCompl_dualAnnihilator ((mem_splittingNormals b).mp w.property).2.2
   let x := w.val.1.dualAnnihilator.projection w.val.2.dualAnnihilator hc δ
@@ -286,14 +158,14 @@ theorem splittingSection_splittingNormalsOfFaces (z : ↥(splittingFaces b δ)) 
   have hq := ((b v.val.1).mem_dualFace_iff.mp (v.property.symm ▸ hr)).2
   have he := normals_eq_span_of_mem_dualAnnihilator b δ hs h
     (splittingNormalsOfFaces b δ z) hp hq h₁ h₂
-  have hproj := projection_apply_of_mem_right (Subspace.isCompl_dualAnnihilator hc) h₂
-  rw [map_sub, projection_apply_of_mem_left _ h₁, sub_eq_zero] at hproj
-  simp only [splittingSection_def, coe_splittingNormalsOfFaces, ← hproj]
+  have hproj := projection_apply_eq_of_mem_of_sub_mem (Subspace.isCompl_dualAnnihilator hc)
+    h₁ (sub_mem_comm_iff.mp h₂)
+  simp only [splittingSection_def, coe_splittingNormalsOfFaces, hproj]
   refine Prod.ext ?_ ?_
   · rw [← u.property]
-    exact dualFaceAt_eq_of_normal_eq b (hs _) hp (u.property.symm ▸ he.1)
+    exact dualFaceAt_eq_of_normal_eq b (fun q _ ↦ hs _ q) hp (u.property.symm ▸ he.1)
   · rw [← v.property]
-    exact dualFaceAt_eq_of_normal_eq b (hs _) hq (v.property.symm ▸ he.2)
+    exact dualFaceAt_eq_of_normal_eq b (fun q _ ↦ hs _ q) hq (v.property.symm ▸ he.2)
 
 include hs h in
 /-- The normal spaces distinguish meeting pairs of faces even for incomplete systems. -/
@@ -322,15 +194,14 @@ theorem splittingNormalsOfFaces_splittingSection (w : ↥(splittingNormals b))
   have hp := ((b u.val.1).mem_dualFace_iff.mp (u.property.symm ▸ hl)).2
   have hq := ((b v.val.1).mem_dualFace_iff.mp (v.property.symm ▸ hr)).2
   have hy : x - δ ∈ w.val.2.dualAnnihilator :=
-    neg_sub δ x ▸ w.val.2.dualAnnihilator.neg_mem
-      (sub_projection_mem (Subspace.isCompl_dualAnnihilator hc) δ)
+    sub_mem_comm_iff.mp (sub_projection_mem (Subspace.isCompl_dualAnnihilator hc) δ)
   have hn := normals_eq_span_of_mem_dualAnnihilator b δ hs h w hp hq
     (projection_apply_mem _ δ) hy
   have h₁ : N (splittingSection b δ w).1 = w.val.1 := by
-    rw [hn.1, ← dualCoannihilator_span_dualFace, ← dualFaceAt_eq b hp (hs _)]
+    rw [hn.1, ← dualCoannihilator_span_dualFace, ← dualFaceAt_eq b hp (fun q _ ↦ hs _ q)]
     rfl
   have h₂ : N (splittingSection b δ w).2 = w.val.2 := by
-    rw [hn.2, ← dualCoannihilator_span_dualFace, ← dualFaceAt_eq b hq (hs _)]
+    rw [hn.2, ← dualCoannihilator_span_dualFace, ← dualFaceAt_eq b hq (fun p _ ↦ hs _ p)]
     rfl
   refine ⟨(mem_splittingFaces b δ).mpr ⟨⟨u⟩, ⟨v⟩, by rwa [h₁, h₂], x, hl, hr⟩, Subtype.ext ?_⟩
   exact Prod.ext h₁ h₂
@@ -344,7 +215,7 @@ theorem bijective_splittingNormalsOfFaces (hcover : ∀ x : Dual 𝕜 E, ∃ p, 
   refine ⟨injective_splittingNormalsOfFaces b δ hs h, fun w ↦ ?_⟩
   have hface (x : Dual 𝕜 E) : Nonempty (DualFaceFiber b (dualFaceAt b x)) := by
     obtain ⟨p, hp⟩ := hcover x
-    rw [dualFaceAt_eq b hp (hs _)]
+    rw [dualFaceAt_eq b hp (fun q _ ↦ hs _ q)]
     exact ⟨⟨⟨p, (Set.toFinset {i | x (b p i) = 0})ᶜ⟩, by simp⟩⟩
   obtain ⟨hz, he⟩ := splittingNormalsOfFaces_splittingSection b δ hs h w (hface _) (hface _)
   exact ⟨⟨_, hz⟩, he⟩
