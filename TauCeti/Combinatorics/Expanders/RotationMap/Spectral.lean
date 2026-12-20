@@ -39,6 +39,10 @@ operator, and the supremum and infimum of its Rayleigh quotient there are eigenv
 `λ` depends only on the adjacency counts (`TauCeti.secondEigenvalue_eq_of_adjCount_eq`). These
 bounds are the input to the estimates for powers and zig-zag products of rotation maps.
 
+`TauCeti.relabelPorts e R` renames the ports of a rotation map `R : V × P → V × P` along an
+equivalence `e : P ≃ P'`; it preserves involutivity and adjacency counts, hence also
+the spectral parameter (`TauCeti.secondEigenvalue_relabelPorts`).
+
 For an involutive rotation map with at least two vertices and at least one port, this is
 the spectral expansion parameter λ(G) of Reingold, Vadhan, and Wigderson (Definition 2.2):
 the largest absolute eigenvalue on the zero-sum subspace, or the second-largest absolute
@@ -320,5 +324,46 @@ theorem secondEigenvalue_eq_of_adjCount_eq {P' : Type*} [Fintype P'] {R : V × P
     {R' : V × P' → V × P'} (h : adjCount R = adjCount R') :
     secondEigenvalue R = secondEigenvalue R' := by
   rw [secondEigenvalue, secondEigenvalue, normAdj_eq_of_adjCount_eq h]
+
+end TauCeti
+
+namespace TauCeti
+
+variable {V P P' : Type*}
+
+/-- Relabel the ports of a rotation map `R : V × P → V × P` along an equivalence `e : P ≃ P'`:
+the conjugate of `R` by `Equiv.prodCongr (Equiv.refl V) e`. -/
+def relabelPorts (e : P ≃ P') (R : V × P → V × P) : V × P' → V × P' :=
+  (Equiv.prodCongr (Equiv.refl V) e).conj R
+
+/-- Applying `relabelPorts e R` translates the port back along `e.symm`, applies `R`, and
+translates the arrival port forward along `e`. -/
+@[simp] theorem relabelPorts_apply (e : P ≃ P') (R : V × P → V × P) (x : V × P') :
+    relabelPorts e R x = ((R (x.1, e.symm x.2)).1, e (R (x.1, e.symm x.2)).2) := (rfl)
+
+/-- A port-relabeled rotation map is involutive if and only if the original rotation map is
+involutive. -/
+@[simp] theorem relabelPorts_involutive_iff (e : P ≃ P') (R : V × P → V × P) :
+    Function.Involutive (relabelPorts e R) ↔ Function.Involutive R := by
+  refine ⟨fun h ⟨v, p⟩ ↦ ?_, fun h ⟨v, p⟩ ↦ ?_⟩
+  · have hv := h (v, e p)
+    simpa only [relabelPorts_apply, Equiv.symm_apply_apply, Prod.mk.eta, Prod.ext_iff,
+      Equiv.apply_eq_iff_eq] using hv
+  · simp only [relabelPorts_apply, Equiv.symm_apply_apply, Prod.mk.eta, h _,
+      Equiv.apply_symm_apply]
+
+/-- Relabeling ports preserves the adjacency count matrix. -/
+@[simp] theorem adjCount_relabelPorts [DecidableEq V] [Fintype P] [Fintype P']
+    (e : P ≃ P') (R : V × P → V × P) :
+    adjCount (relabelPorts e R) = adjCount R := by
+  ext v w
+  simp only [adjCount_apply, relabelPorts_apply]
+  exact Finset.card_equiv e.symm fun p' ↦ by simp
+
+/-- Relabeling ports preserves the spectral parameter `secondEigenvalue`. -/
+@[simp] theorem secondEigenvalue_relabelPorts [Fintype V] [DecidableEq V] [Fintype P] [Fintype P']
+    (e : P ≃ P') (R : V × P → V × P) :
+    secondEigenvalue (relabelPorts e R) = secondEigenvalue R :=
+  secondEigenvalue_eq_of_adjCount_eq (adjCount_relabelPorts e R)
 
 end TauCeti

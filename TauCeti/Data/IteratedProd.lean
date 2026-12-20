@@ -15,6 +15,10 @@ nested to the left: `IteratedProd M 0 = M` and `IteratedProd M (n + 1) = Iterate
 
 If `M` is finite, so is `IteratedProd M n`, with `Fintype.card M ^ (n + 1)` elements
 (`TauCeti.IteratedProd.card`); decidable equality is inherited likewise.
+
+## References
+
+* Mathlib, `Mathlib.Data.Fintype.Prod`, for the product cardinality formula `Fintype.card_prod`.
 -/
 
 public section

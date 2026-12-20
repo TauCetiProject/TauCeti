@@ -12,9 +12,6 @@ public import TauCeti.Data.IteratedProd
 /-!
 # Explicit expander family via iterated squaring and zig-zag product
 
-`TauCeti.relabelPorts e R` renames the ports of a rotation map `R : V × P → V × P` along an
-equivalence `e : P ≃ P'`; it preserves involutivity, adjacency counts and the spectral parameter.
-
 For a base rotation map `H : W × Q → W × Q` and an equivalence `e : (Fin 2 → Q × Q) ≃ W` (so `H`
 has `d⁴` vertices, where `d = Fintype.card Q`), the Reingold–Vadhan–Wigderson family
 `TauCeti.zigZagFamily H e n` on `TauCeti.IteratedProd W n` is `G₀ = H²` (ports relabeled to `Q × Q`)
@@ -24,7 +21,6 @@ involutive with `secondEigenvalue H ≤ 1 / 4`, every `G_n` is an involutive rot
 
 ## Main results
 
-* `TauCeti.secondEigenvalue_relabelPorts`: relabeling ports preserves the spectral parameter.
 * `TauCeti.card_iteratedProd_of_equiv`: the vertex count `(Fintype.card Q) ^ (4 * (n + 1))`.
 * `TauCeti.zigZagFamily_spec`: involutivity, vertex count and the bound `λ(G_n) ≤ 1 / 2`, by
   induction on `n` from `secondEigenvalue_rotationPower` and `secondEigenvalue_zigZag_le_add`.
@@ -41,47 +37,6 @@ involutive with `secondEigenvalue H ≤ 1 / 4`, every `G_n` is an involutive rot
 public section
 
 namespace TauCeti
-
-section RelabelPorts
-
-variable {V P P' : Type*}
-
-/-- Relabel the ports of a rotation map `R : V × P → V × P` along an equivalence `e : P ≃ P'`:
-the conjugate of `R` by `Equiv.prodCongr (Equiv.refl V) e`. -/
-def relabelPorts (e : P ≃ P') (R : V × P → V × P) : V × P' → V × P' :=
-  (Equiv.prodCongr (Equiv.refl V) e).conj R
-
-/-- Applying `relabelPorts e R` translates the port back along `e.symm`, applies `R`, and
-translates the arrival port forward along `e`. -/
-@[simp] theorem relabelPorts_apply (e : P ≃ P') (R : V × P → V × P) (x : V × P') :
-    relabelPorts e R x = ((R (x.1, e.symm x.2)).1, e (R (x.1, e.symm x.2)).2) := (rfl)
-
-/-- A port-relabeled rotation map is involutive if and only if the original rotation map is
-involutive. -/
-@[simp] theorem relabelPorts_involutive_iff (e : P ≃ P') (R : V × P → V × P) :
-    Function.Involutive (relabelPorts e R) ↔ Function.Involutive R := by
-  refine ⟨fun h ⟨v, p⟩ ↦ ?_, fun h ⟨v, p⟩ ↦ ?_⟩
-  · have hv := h (v, e p)
-    simpa only [relabelPorts_apply, Equiv.symm_apply_apply, Prod.mk.eta, Prod.ext_iff,
-      Equiv.apply_eq_iff_eq] using hv
-  · simp only [relabelPorts_apply, Equiv.symm_apply_apply, Prod.mk.eta, h _,
-      Equiv.apply_symm_apply]
-
-/-- Relabeling ports preserves the adjacency count matrix. -/
-@[simp] theorem adjCount_relabelPorts [DecidableEq V] [Fintype P] [Fintype P']
-    (e : P ≃ P') (R : V × P → V × P) :
-    adjCount (relabelPorts e R) = adjCount R := by
-  ext v w
-  simp only [adjCount_apply, relabelPorts_apply]
-  exact Finset.card_equiv e.symm fun p' ↦ by simp
-
-/-- Relabeling ports preserves the spectral parameter `secondEigenvalue`. -/
-@[simp] theorem secondEigenvalue_relabelPorts [Fintype V] [DecidableEq V] [Fintype P] [Fintype P']
-    (e : P ≃ P') (R : V × P → V × P) :
-    secondEigenvalue (relabelPorts e R) = secondEigenvalue R :=
-  secondEigenvalue_eq_of_adjCount_eq (adjCount_relabelPorts e R)
-
-end RelabelPorts
 
 section ZigZagFamily
 
