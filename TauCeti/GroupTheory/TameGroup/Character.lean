@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.RootsOfUnity.Basic
+public import TauCeti.GroupTheory.GraphOfGroups.Cyclic.BaumslagSolitarAbelianization
+
+/-!
+# Characters of the discrete tame group
+
+Let `q` be a positive natural number. The group presented by the tame relation `F * τ * F⁻¹ = τ ^ q`
+is the Baumslag–Solitar group with the exponents `q` and `1`. For the residue field of order `q` of
+a local field it is a discrete model of the tame quotient of the Weil group: `τ` stands for a
+generator of tame inertia, and `F` for a lift of the arithmetic Frobenius, the inverse of a
+geometric Frobenius. The comparison with the tame Weil group is not proved here.
+
+The homomorphisms from this group to the units of a commutative monoid `M` are the pairs of a root
+of unity of order dividing `q - 1` and a unit. For a commutative ring these are the points of `μ_{q
+- 1} × G_m`, the tame parameters for the dual group `G_m` with trivial action.
+
+## Main declarations
+
+* `TauCeti.GraphOfGroups.baumslagSolitarRelatorHomUnitsEquiv`: the homomorphisms to the units.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VIII.1.
+-/
+
+public section
+
+namespace TauCeti.GraphOfGroups
+
+variable (q : ℕ) (hq : q ≠ 0) (M : Type*) [CommMonoid M]
+
+include hq in
+private theorem ker_zpowGroupHom_eq_rootsOfUnity :
+    (zpowGroupHom (α := Mˣ) ((q : ℤ) - 1)).ker = rootsOfUnity (q - 1) M := by
+  ext x
+  rw [MonoidHom.mem_ker, zpowGroupHom_apply, mem_rootsOfUnity, ← zpow_natCast,
+    Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hq), Nat.cast_one]
+
+/-- **Characters of the discrete tame group.** For `q ≠ 0`, the homomorphisms from the group
+`⟨τ, F ∣ F * τ * F⁻¹ = τ ^ q⟩` to the units of a commutative monoid `M` are the pairs of a root of
+unity of order dividing `q - 1`, the image of `τ`, and a unit, the image of `F`. In the model of the
+tame Weil group, `F` is a lift of the arithmetic Frobenius. -/
+def baumslagSolitarRelatorHomUnitsEquiv :
+    (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* Mˣ) ≃* rootsOfUnity (q - 1) M × Mˣ :=
+  (baumslagSolitarRelatorHomEquiv q 1 Mˣ).trans <|
+    (MulEquiv.subgroupCongr (ker_zpowGroupHom_eq_rootsOfUnity q hq M)).prodCongr (.refl _)
+
+variable {q M}
+
+@[simp]
+theorem baumslagSolitarRelatorHomUnitsEquiv_apply_fst
+    (f : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* Mˣ) :
+    ((baumslagSolitarRelatorHomUnitsEquiv q hq M f).1 : Mˣ) = f (.of false) :=
+  (rfl)
+
+@[simp]
+theorem baumslagSolitarRelatorHomUnitsEquiv_apply_snd
+    (f : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* Mˣ) :
+    (baumslagSolitarRelatorHomUnitsEquiv q hq M f).2 = f (.of true) :=
+  (rfl)
+
+@[simp]
+theorem baumslagSolitarRelatorHomUnitsEquiv_symm_apply_of_false (z : rootsOfUnity (q - 1) M × Mˣ) :
+    (baumslagSolitarRelatorHomUnitsEquiv q hq M).symm z (.of false) = z.1 := by
+  rw [← baumslagSolitarRelatorHomUnitsEquiv_apply_fst hq, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem baumslagSolitarRelatorHomUnitsEquiv_symm_apply_of_true (z : rootsOfUnity (q - 1) M × Mˣ) :
+    (baumslagSolitarRelatorHomUnitsEquiv q hq M).symm z (.of true) = z.2 := by
+  rw [← baumslagSolitarRelatorHomUnitsEquiv_apply_snd hq, MulEquiv.apply_symm_apply]
+
+end TauCeti.GraphOfGroups
