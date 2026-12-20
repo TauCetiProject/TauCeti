@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.MonoidAlgebra.Basis
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.LinearAlgebra.Basis.Bilinear
+import TauCeti.RingTheory.TraceFunctional.Radical
 
 /-!
 # Cyclic linear forms on a monoid algebra
@@ -101,7 +102,8 @@ theorem basis_constr_comp_mul_comm (ρ : M →* A) {t : A →ₗ[R] N}
     (ht : ∀ x y, t (x * y) = t (y * x)) (a b : MonoidAlgebra R M) :
     (basis M R).constr R (fun g => t (ρ g)) (a * b) =
       (basis M R).constr R (fun g => t (ρ g)) (b * a) := by
-  simp only [basis_constr_comp_lift, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, ht]
+  rw [basis_constr_comp_lift]
+  exact t.comp_algHom_mul_comm ht (lift R A M ρ) a b
 
 end Lift
 
