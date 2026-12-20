@@ -39,6 +39,8 @@ by conjugation by `c γ'` in the first coordinate.
 * `TauCeti.CrossedCocycle.twistAction`: the action `γ ↦ Ad (c γ) ∘ α γ` twisted by `c`.
 * `TauCeti.CrossedCocycle.divEquiv`: division by `c`, `c' ↦ (γ ↦ c' γ * (c γ)⁻¹)`, is a bijection
   from the crossed cocycles for `α` onto the crossed cocycles for the twisted action.
+* `TauCeti.CrossedCocycle.twistEquiv`: the bijection `d ↦ d * c` from the crossed cocycles for the
+  twisted action onto the crossed cocycles for `α`.
 * `TauCeti.CrossedCocycle.semidirectProductTwistEquiv`: the isomorphism
   `(x, γ) ↦ (x * (c γ)⁻¹, γ)` from `H ⋊[α] Γ` to the semidirect product for the twisted action.
 
@@ -137,6 +139,47 @@ theorem divEquiv_smul (c c' : CrossedCocycle α) (h : H) :
   ext fun γ ↦ by simp [mul_assoc]
 
 end Monoid
+
+/-! ### Crossed cocycles for the twisted action -/
+
+section TwistEquiv
+
+variable [Monoid Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+
+/-- **Twisting of crossed cocycles.** Multiplication by `c` is a bijection `d ↦ (γ ↦ d γ * c γ)`
+from the crossed cocycles for the action twisted by `c` onto the crossed cocycles for `α`. -/
+def twistEquiv : CrossedCocycle c.twistAction ≃ CrossedCocycle α where
+  toFun d :=
+    { toFun γ := d γ * c γ
+      map_mul' γ δ := by simp [d.apply_mul, c.apply_mul, mul_assoc] }
+  invFun c' :=
+    { toFun γ := c' γ * (c γ)⁻¹
+      map_mul' γ δ := by simp [c'.apply_mul, c.apply_mul, mul_assoc] }
+  left_inv d := ext fun γ ↦ by simp only [coe_mk, mul_inv_cancel_right]
+  right_inv c' := ext fun γ ↦ by simp only [coe_mk, inv_mul_cancel_right]
+
+@[simp]
+theorem twistEquiv_apply (d : CrossedCocycle c.twistAction) (γ : Γ) :
+    c.twistEquiv d γ = d γ * c γ :=
+  (rfl)
+
+@[simp]
+theorem twistEquiv_symm_apply (c' : CrossedCocycle α) (γ : Γ) :
+    c.twistEquiv.symm c' γ = c' γ * (c γ)⁻¹ :=
+  (rfl)
+
+/-- The unit crossed cocycle for the twisted action corresponds to `c`. -/
+@[simp]
+theorem twistEquiv_one : c.twistEquiv 1 = c :=
+  ext fun γ ↦ by simp
+
+/-- The bijection commutes with the gauge action of `H`. -/
+@[simp]
+theorem twistEquiv_smul (h : H) (d : CrossedCocycle c.twistAction) :
+    c.twistEquiv (h • d) = h • c.twistEquiv d :=
+  ext fun γ ↦ by simp [mul_assoc]
+
+end TwistEquiv
 
 /-! ### The twisted semidirect product -/
 
