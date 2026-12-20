@@ -8,15 +8,17 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
-# `L²` pairings and `L²` membership
+# `L²` pairings, membership and pointwise bounds
 
 The `L²` inner product of real functions `f` and `d` is `∫ f g` for any `g` equal to `d` almost
 everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). A real function bounded in `L¹ ∩ L^∞` is
 in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
 (`TauCeti.memLp_two_of_bounds`). A bounded function on a set of finite measure, extended by zero,
-is in `L²` (`TauCeti.memLp_two_indicator`). For functions with values in a real or complex inner
-product space, the integral of the pointwise inner product is recovered from integrals of squared
-norms by polarization (`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`).
+is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²` on `s`, and `∫_s g² = g a`
+for some `a ∈ s`, then `|g x| ≤ C` for every `x ∈ s` (`TauCeti.abs_apply_le_of_setIntegral_sq_eq`).
+For functions with values in a real or complex inner product space, the integral of the pointwise
+inner product is recovered from integrals of squared norms by polarization
+(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`).
 -/
 
 public section

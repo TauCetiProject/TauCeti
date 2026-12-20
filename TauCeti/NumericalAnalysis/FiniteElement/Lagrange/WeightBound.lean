@@ -27,7 +27,7 @@ weight:
 * `Affine.Simplex.exists_abs_le_div_pow_of_forall_setIntegral_mul_eq`: if `F = F_K(S)` is the image
   of a fixed `m`-simplex `S` under the cell map of a cell with `h_K ≤ σ ρ_K`, a reproducing weight
   satisfies `|g| ≤ C h_K⁻ᵐ` on `F`;
-* `Affine.Simplex.exists_lpNorm_polynomial_moment_weight_map_cellMap_le`: the Lᵖ norm
+* `Affine.Simplex.exists_lpNorm_polynomial_moment_weight_cellMap_image_le`: the Lᵖ norm
   of a reproducing weight for a scalar multiple of intrinsic Hausdorff measure is bounded by
   `C h_K^(m (1/p - 1))`;
 * `Affine.Simplex.exists_abs_setIntegral_mul_le`: consequently
@@ -167,7 +167,7 @@ positive-dimensional shape-regular cell, the L^q norm of a polynomial weight `g`
 at most `k` is bounded by `C h^(m (q⁻¹.toReal - 1))` when the weight reproduces evaluation
 at a point of the image for the measure `c • μH[m]`. Here `h` is the cell diameter, and
 `q⁻¹.toReal` is zero at `q = 0` and `q = ∞`. -/
-theorem exists_lpNorm_polynomial_moment_weight_map_cellMap_le
+theorem exists_lpNorm_polynomial_moment_weight_cellMap_image_le
     (S : Simplex ℝ (EuclideanSpace ℝ (Fin d)) m) (k : ℕ) (c : ℝ≥0) (σ : ℝ) (q : ℝ≥0∞) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
       K.cellDiam ≤ σ * K.cellInball →
@@ -240,7 +240,7 @@ theorem exists_abs_setIntegral_mul_le (S : Simplex ℝ (EuclideanSpace ℝ (Fin 
             C * K.cellDiam ^ (-(m * (1 / p).toReal)) * (eLpNorm w p
               ((c • μH[(m : ℝ)]).restrict (K.cellMap '' S.closedInterior))).toReal := by
   obtain ⟨C, hC, hweight⟩ :=
-    S.exists_lpNorm_polynomial_moment_weight_map_cellMap_le k c σ p.conjExponent
+    S.exists_lpNorm_polynomial_moment_weight_cellMap_image_le k c σ p.conjExponent
   refine ⟨C, hC, fun K hK a g ha hg hrep w hw ↦ ?_⟩
   let T := K.cellMap '' S.closedInterior
   let ν := (c • μH[(m : ℝ)]).restrict T
