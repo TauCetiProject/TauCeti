@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.NonGaloisQuartic.DoubleReflex
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Closure
+import TauCeti.Algebra.Ring.Subring.PowerSum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 
 /-!
@@ -60,20 +62,29 @@ private theorem not_mem_Ψ_ιb : (ιb : E →+* ℂ) ∉ Ψ := by
   intro hm
   exact val_ne_ιb (congrArg Subtype.val (h.mp hm)).symm
 
+private theorem val_ne_star_ιb : (E.val : E →+* ℂ) ≠ star (ιb : E →+* ℂ) := fun h ↦ by
+  have hm : star (ιb : E →+* ℂ) ∈ Φ := h ▸ (by simp)
+  simp at hm
+
 /-- The second CM type consists of the inclusion and the conjugate of `ιb`. -/
 theorem coe_Ψ : (Ψ : Set (E →+* ℂ)) = {(E.val : E →+* ℂ), star (ιb : E →+* ℂ)} := by
-  have hcross : (E.val : E →+* ℂ) ≠ star (ιb : E →+* ℂ) := by
-    intro he
-    have hm : star (ιb : E →+* ℂ) ∈ Φ := he ▸ (by simp)
-    simp at hm
   ext ψ
   rcases ringHom_eq_four ψ with rfl | rfl | rfl | rfl <;>
     simp [mem_Ψ_val, not_mem_Ψ_ιb, val_ne_ιb, val_ne_ιb.symm,
-      hcross, hcross.symm, Φ.ringHom_star_ne_self,
+      val_ne_star_ιb, val_ne_star_ιb.symm, Φ.ringHom_star_ne_self,
       (Φ.ringHom_star_ne_self (ιb : E →+* ℂ)).symm]
 
+/-- The second CM type consists of the embeddings sending the generator to `a` or to `-b`. -/
+@[simp]
+theorem mem_Ψ_iff {ψ : E →+* ℂ} : ψ ∈ Ψ ↔ ψ gen = a ∨ ψ gen = -b := by
+  rw [← SetLike.mem_coe, coe_Ψ, Set.mem_insert_iff, Set.mem_singleton_iff]
+  refine ⟨Or.imp (fun h ↦ by simp [h]) (fun h ↦ by simp [h, RingHom.star_apply]),
+    Or.imp (fun h ↦ ringHom_ext (by simpa using h))
+      (fun h ↦ ringHom_ext (by simpa [RingHom.star_apply] using h))⟩
+
 /-- Every CM type is one of the two choices containing the inclusion, or its complement. -/
-theorem cmType_eq_four (Ω : CMType E) : Ω = Φ ∨ Ω = star Φ ∨ Ω = Ψ ∨ Ω = star Ψ := by
+theorem cmType_eq_Φ_or_star_Φ_or_Ψ_or_star_Ψ (Ω : CMType E) :
+    Ω = Φ ∨ Ω = star Φ ∨ Ω = Ψ ∨ Ω = star Ψ := by
   have ext_choices {Ω₁ Ω₂ : CMType E}
       (hv : (E.val : E →+* ℂ) ∈ Ω₁ ↔ (E.val : E →+* ℂ) ∈ Ω₂)
       (hb : (ιb : E →+* ℂ) ∈ Ω₁ ↔ (ιb : E →+* ℂ) ∈ Ω₂) : Ω₁ = Ω₂ := by
@@ -82,23 +93,17 @@ theorem cmType_eq_four (Ω : CMType E) : Ω = Φ ∨ Ω = star Φ ∨ Ω = Ψ �
   by_cases hv : (E.val : E →+* ℂ) ∈ Ω <;>
     by_cases hb : (ιb : E →+* ℂ) ∈ Ω
   · exact .inl (ext_choices (by simp [hv]) (by simp [hb]))
-  · exact .inr (.inr (.inl (ext_choices (by simp [hv, mem_Ψ_val])
-      (by simp [hb, not_mem_Ψ_ιb]))))
-  · exact .inr (.inr (.inr (ext_choices (by simp [hv, mem_Ψ_val])
-      (by simp [hb, not_mem_Ψ_ιb]))))
+  · exact .inr (.inr (.inl (ext_choices (by simp [hv])
+      (by simpa [hb] using not_mem_Ψ_ιb))))
+  · exact .inr (.inr (.inr (ext_choices (by simp [hv])
+      (by simpa [hb] using not_mem_Ψ_ιb))))
   · exact .inr (.inl (ext_choices (by simp [hv]) (by simp [hb])))
 
 /-- The type trace for `Ψ` sums the inclusion and the conjugate of `ιb`. -/
 @[simp]
 theorem typeTrace_Ψ (x : E) : Ψ.typeTrace x = x + conj (ιb x) := by
-  have hne : (E.val : E →+* ℂ) ≠ star (ιb : E →+* ℂ) := by
-    intro h
-    have he := congrArg im (RingHom.congr_fun h gen)
-    simp only [AlgHom.coe_toRingHom, coe_val, AdjoinSimple.coe_gen, RingHom.star_apply,
-      ιb_gen, Complex.star_def, conj_im] at he
-    linarith [a_im_pos, b_im_pos]
-  rw [CMType.typeTrace_apply, coe_Ψ, finsum_mem_pair hne]
-  rfl
+  rw [CMType.typeTrace_apply, coe_Ψ, finsum_mem_pair val_ne_star_ιb, AlgHom.coe_toRingHom,
+    coe_val, RingHom.star_apply, Complex.star_def, AlgHom.coe_toRingHom]
 
 /-- The generator has type trace `a - b` for the second CM type. -/
 theorem typeTrace_Ψ_gen : Ψ.typeTrace gen = a - b := by
@@ -121,22 +126,13 @@ theorem reflexField_Ψ : Ψ.reflexField = ℚ⟮a - b⟯ := by
     refine adjoin_le_iff.mpr ?_
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     rw [B.basis_eq_pow, adjoin.powerBasis_gen]
-    have hi : i.val < 4 := by
-      have hd : B.dim = 4 := by rw [← B.finrank, finrank_E]
-      simpa only [hd] using i.isLt
-    have hs := mem_adjoin_simple_self ℚ (a - b)
-    have hp := sqrt_seven_mem_adjoin_sub
-    have hab : a * -b ∈ ℚ⟮a - b⟯ := a_mul_neg_b.symm ▸ hp
     have ht (n : ℕ) : Ψ.typeTrace (gen ^ n) = a ^ n + (-b) ^ n := by
       simp [conj_b]
     rw [ht]
-    interval_cases i.val
-    · norm_num
-    · simpa [sub_eq_add_neg] using hs
-    · rw [show a ^ 2 + (-b) ^ 2 = (a - b) ^ 2 - 2 * (a * -b) by ring]
-      exact sub_mem (pow_mem hs 2) (mul_mem (by simp) hab)
-    · rw [show a ^ 3 + (-b) ^ 3 = (a - b) ^ 3 - 3 * (a * -b) * (a - b) by ring]
-      exact sub_mem (pow_mem hs 3) (mul_mem (mul_mem (by simp) hab) hs)
+    -- `ℚ(a - b)` contains `a + (-b)` and `a (-b) = √7`, hence every power sum `aⁿ + (-b)ⁿ`.
+    exact TauCeti.Subring.pow_add_pow_mem
+      (by simpa [sub_eq_add_neg] using mem_adjoin_simple_self ℚ (a - b))
+      (a_mul_neg_b ▸ sqrt_seven_mem_adjoin_sub) _
   · rw [← typeTrace_Ψ_gen]
     exact Ψ.typeTrace_mem_reflexField gen
 
@@ -164,23 +160,10 @@ theorem inf_reflexField_Φ_reflexField_Ψ :
   have hle : ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ ≤ Φ.reflexField ⊓ Ψ.reflexField := by
     rw [reflexField_Φ, reflexField_Ψ]
     exact adjoin_simple_le_iff.mpr ⟨sqrt_seven_mem_Estar, sqrt_seven_mem_adjoin_sub⟩
-  have h2 := finrank_adjoin_sqrt_seven
-  have h4 : finrank ℚ Φ.reflexField = 4 := finrank_reflexField_Φ
-  have hdiv := finrank_dvd_of_le_right (inf_le_left : Φ.reflexField ⊓ Ψ.reflexField ≤ _)
-  have hdiv2 := finrank_dvd_of_le_right hle
-  rw [h4] at hdiv
-  rw [h2] at hdiv2
-  have hne : finrank ℚ ↥(Φ.reflexField ⊓ Ψ.reflexField) ≠ 4 := by
-    intro he
-    have heq := eq_of_le_of_finrank_eq
-      (inf_le_left : Φ.reflexField ⊓ Ψ.reflexField ≤ _) (he.trans h4.symm)
-    exact reflexField_Φ_ne_reflexField_Ψ (eq_of_le_of_finrank_eq
-      (heq ▸ inf_le_right) (h4.trans finrank_reflexField_Ψ.symm))
-  have hdeg : finrank ℚ ↥(Φ.reflexField ⊓ Ψ.reflexField) = 2 := by
-    have := Nat.le_of_dvd (by norm_num : 0 < 4) hdiv
-    have := Nat.pos_of_dvd_of_pos hdiv (by norm_num : 0 < 4)
-    omega
-  exact (eq_of_le_of_finrank_eq hle (h2.trans hdeg.symm)).symm
+  refine (eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul Nat.prime_two hle inf_le_left
+    (by rw [finrank_reflexField_Φ, finrank_adjoin_sqrt_seven])).resolve_right fun h ↦ ?_
+  exact reflexField_Φ_ne_reflexField_Ψ (eq_of_le_of_finrank_eq (h ▸ inf_le_right)
+    (finrank_reflexField_Φ.trans finrank_reflexField_Ψ.symm))
 
 /-- Intersecting the reflex fields of all four CM types gives `ℚ(√7)`. -/
 theorem reflexIntersection_E :
@@ -190,7 +173,7 @@ theorem reflexIntersection_E :
     (NumberField.reflexIntersection_le_reflexField Ψ)) ?_
   rw [NumberField.le_reflexIntersection_iff]
   intro Ω
-  rcases cmType_eq_four Ω with rfl | rfl | rfl | rfl
+  rcases cmType_eq_Φ_or_star_Φ_or_Ψ_or_star_Ψ Ω with rfl | rfl | rfl | rfl
   · exact inf_le_left
   · simpa only [CMType.reflexField_star] using
       (inf_le_left : Φ.reflexField ⊓ Ψ.reflexField ≤ Φ.reflexField)
@@ -201,24 +184,19 @@ theorem reflexIntersection_E :
 /-- The reflexive closure of this quartic field is its degree-eight normal closure. -/
 theorem reflexiveClosure_E_eq_normalClosure :
     NumberField.reflexiveClosure E (E.val : E →+* ℂ) = normalClosure ℚ E ℂ := by
+  have : NumberField.IsTotallyComplex E := CMType.nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
+  refine le_antisymm (NumberField.reflexiveClosure_le_normalClosure _) ?_
   rw [NumberField.reflexiveClosure_def, AlgHom.toRingHom_toRatAlgHom, fieldRange_val,
     reflexIntersection_E, normalClosure_E]
-  have ha := mem_adjoin_simple_self ℚ a
-  have hb := mem_adjoin_simple_self ℚ b
-  have h7 := mem_adjoin_simple_self ℚ ((Real.sqrt 7 : ℝ) : ℂ)
-  refine le_antisymm (sup_le le_sup_left (adjoin_simple_le_iff.mpr ?_))
-    (sup_le le_sup_left (adjoin_simple_le_iff.mpr ?_))
-  · rw [show ((Real.sqrt 7 : ℝ) : ℂ) = -(a * b) by rw [a_mul_b, neg_neg]]
-    exact neg_mem (mul_mem ((le_sup_left : E ≤ E ⊔ ℚ⟮b⟯) ha)
-      ((le_sup_right : ℚ⟮b⟯ ≤ E ⊔ ℚ⟮b⟯) hb))
-  · have ha0 : a ≠ 0 := fun he ↦ a_im_pos.ne' (by rw [he, zero_im])
-    rw [show b = -(Real.sqrt 7 : ℝ) / a from
-      (eq_div_iff ha0).mpr (by rw [mul_comm, a_mul_b])]
-    exact div_mem (neg_mem ((le_sup_right : ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ ≤ _) h7))
-      ((le_sup_left : E ≤ E ⊔ ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯) ha)
+  refine sup_le le_sup_left (adjoin_simple_le_iff.mpr ?_)
+  -- `b = -√7 / a` lies in `E ⋅ ℚ(√7)`.
+  have ha0 : a ≠ 0 := fun he ↦ a_im_pos.ne' (by rw [he, zero_im])
+  rw [show b = -(Real.sqrt 7 : ℝ) / a from (eq_div_iff ha0).mpr (by rw [mul_comm, a_mul_b])]
+  exact div_mem (neg_mem ((le_sup_right : ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ ≤ _)
+    (mem_adjoin_simple_self ℚ _))) ((le_sup_left : E ≤ _) (mem_adjoin_simple_self ℚ a))
 
 /-- The real biquadratic field `ℚ(√2,√7)` has degree four. -/
-theorem finrank_adjoin_sqrt_two_sqrt_seven :
+theorem finrank_adjoin_sqrt_two_sup_adjoin_sqrt_seven :
     finrank ℚ ↥(ℚ⟮((Real.sqrt 2 : ℝ) : ℂ)⟯ ⊔ ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯) = 4 := by
   have : FiniteDimensional ℚ ℚ⟮((Real.sqrt 2 : ℝ) : ℂ)⟯ :=
     .of_finrank_pos (finrank_adjoin_sqrt_two.symm ▸ two_pos)
@@ -232,41 +210,19 @@ theorem finrank_adjoin_sqrt_two_sqrt_seven :
 theorem mem_reflexiveClosure_and_im_eq_zero_iff {x : ℂ} :
     x ∈ NumberField.reflexiveClosure E (E.val : E →+* ℂ) ∧ x.im = 0 ↔
       x ∈ ℚ⟮((Real.sqrt 2 : ℝ) : ℂ)⟯ ⊔ ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ := by
-  let R := (ofRealAm.restrictScalars ℚ).fieldRange
   let K := ℚ⟮((Real.sqrt 2 : ℝ) : ℂ)⟯ ⊔ ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯
   let L := normalClosure ℚ E ℂ
-  have hR {z : ℂ} : z ∈ R ↔ z.im = 0 := by
-    refine ⟨?_, fun h ↦ ⟨z.re, Complex.ext (by simp) (by simp [h])⟩⟩
-    rintro ⟨r, rfl⟩
-    simp
-  have hKL : K ≤ L := by
-    dsimp only [K, L]
-    rw [normalClosure_E]
-    refine sup_le ((adjoin_simple_le_iff.mpr sqrt_two_mem_E).trans le_sup_left)
-      (adjoin_simple_le_iff.mpr ?_)
-    rw [show ((Real.sqrt 7 : ℝ) : ℂ) = -(a * b) by rw [a_mul_b, neg_neg]]
-    exact neg_mem (mul_mem ((le_sup_left : E ≤ E ⊔ ℚ⟮b⟯) (mem_adjoin_simple_self ℚ a))
-      ((le_sup_right : ℚ⟮b⟯ ≤ E ⊔ ℚ⟮b⟯) (mem_adjoin_simple_self ℚ b)))
-  have hKR : K ≤ R := sup_le (adjoin_simple_le_iff.mpr (hR.mpr (ofReal_im _)))
-    (adjoin_simple_le_iff.mpr (hR.mpr (ofReal_im _)))
-  have hK : finrank ℚ K = 4 := finrank_adjoin_sqrt_two_sqrt_seven
-  have h8 : finrank ℚ L = 8 := finrank_normalClosure_E
-  have hdiv := finrank_dvd_of_le_right (inf_le_left : L ⊓ R ≤ L)
-  have hdiv4 := finrank_dvd_of_le_right (le_inf hKL hKR)
-  rw [h8] at hdiv
-  rw [hK] at hdiv4
-  have hne : finrank ℚ ↥(L ⊓ R) ≠ 8 := by
-    intro he
-    have heq := eq_of_le_of_finrank_eq (inf_le_left : L ⊓ R ≤ L) (he.trans h8.symm)
-    have haR : a ∈ R := (heq ▸ inf_le_right) ((le_normalClosure E)
-      (mem_adjoin_simple_self ℚ a))
-    exact a_im_pos.ne' (hR.mp haR)
-  have hdeg : finrank ℚ ↥(L ⊓ R) = 4 := by
-    have := Nat.le_of_dvd (by norm_num : 0 < 8) hdiv
-    have := Nat.pos_of_dvd_of_pos hdiv (by norm_num : 0 < 8)
-    omega
-  have heq : L ⊓ R = K :=
-    (eq_of_le_of_finrank_eq (le_inf hKL hKR) (hK.trans hdeg.symm)).symm
-  rw [reflexiveClosure_E_eq_normalClosure, ← hR, ← mem_inf, heq]
+  have hKL : K ≤ L := sup_le ((adjoin_simple_le_iff.mpr sqrt_two_mem_E).trans (le_normalClosure E))
+    (adjoin_simple_le_iff.mpr ((le_sup_right.trans sup_E_Estar.le) sqrt_seven_mem_Estar))
+  have hKR : K ≤ realField :=
+    sup_le (adjoin_simple_le_iff.mpr (mem_realField_iff.mpr (ofReal_im _)))
+      (adjoin_simple_le_iff.mpr (mem_realField_iff.mpr (ofReal_im _)))
+  -- `L ⊓ ℝ` lies between `K` and `L`, where `[L : ℚ] = 2 [K : ℚ]`, and is not `L` since `a ∉ ℝ`.
+  have heq : L ⊓ realField = K := by
+    refine (eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul Nat.prime_two (le_inf hKL hKR)
+      inf_le_left (by rw [finrank_normalClosure_E, finrank_adjoin_sqrt_two_sup_adjoin_sqrt_seven])
+      ).resolve_right fun h ↦ a_im_pos.ne' (mem_realField_iff.mp ?_)
+    exact (h ▸ inf_le_right : L ≤ realField) ((le_normalClosure E) (mem_adjoin_simple_self ℚ a))
+  rw [reflexiveClosure_E_eq_normalClosure, ← mem_realField_iff, ← mem_inf, heq]
 
 end TauCeti.NonGaloisQuarticCMType

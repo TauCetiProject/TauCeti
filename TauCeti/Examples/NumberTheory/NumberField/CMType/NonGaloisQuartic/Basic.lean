@@ -10,7 +10,9 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import Mathlib.Tactic.NormNum.IsSquare
+import TauCeti.Algebra.Ring.Subring.PowerSum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 
 /-!
@@ -29,6 +31,8 @@ cannot be identified with the original field by comparing degrees.
   `a_im_pos`, `b_im_pos` that they lie in the upper half plane. The lower-half-plane root `-b`
   has the same square and is again a root (`neg_b_sq`, `aeval_neg_b`), but `a · (-b) = √7`
   (`a_mul_neg_b`), so these identities alone do not select `b`.
+* **Real subfields.** `realField` is `ℝ` as an intermediate field of `ℂ / ℚ`, the complex numbers
+  with zero imaginary part (`mem_realField_iff`).
 * **The field `E`.** `[E : ℚ] = 4` (`finrank_E`), `a` has minimal polynomial `X⁴ + 6 X² + 7`
   (`minpoly_a`), and the real elements of `E` are those of `ℚ(√2)` (`mem_E_and_im_eq_zero_iff`).
   Since `√7` is real and not in `ℚ(√2)` (`sqrt_seven_notMem_adjoin_sqrt_two`), `b = -√7 / a`
@@ -179,10 +183,11 @@ theorem aeval_a_add_b : aeval (a + b) (X ^ 4 + C 12 * X ^ 2 + C 8 : ℚ[X]) = 0 
 /-! ### Real quadratic subfields of `ℂ` -/
 
 /-- `ℝ`, as an intermediate field of `ℂ / ℚ`. -/
-private noncomputable abbrev realField : IntermediateField ℚ ℂ :=
+noncomputable abbrev realField : IntermediateField ℚ ℂ :=
   (ofRealAm.restrictScalars ℚ).fieldRange
 
-private theorem mem_realField_iff {x : ℂ} : x ∈ realField ↔ x.im = 0 := by
+/-- The elements of `realField` are the complex numbers with zero imaginary part. -/
+theorem mem_realField_iff {x : ℂ} : x ∈ realField ↔ x.im = 0 := by
   refine ⟨?_, fun h ↦ ⟨x.re, Complex.ext (by simp) (by simp [h])⟩⟩
   rintro ⟨r, rfl⟩
   simp
@@ -227,14 +232,10 @@ private theorem finrank_eq_four_and_inf_realField_eq {K L : IntermediateField �
     have hne : finrank ℚ L ≠ 2 := fun h ↦ hLR (eq_of_le_of_finrank_eq hKL (hK.trans h.symm) ▸ hKR)
     have hpos : 0 < finrank ℚ L := finrank_pos
     omega
-  refine ⟨hL4, (eq_of_le_of_finrank_eq (le_inf hKL hKR) ?_).symm⟩
-  have hM : finrank ℚ ↥(L ⊓ realField) ∣ 4 := hL4 ▸ finrank_dvd_of_le_right inf_le_left
-  have h2 : 2 ∣ finrank ℚ ↥(L ⊓ realField) := hK ▸ finrank_dvd_of_le_right (le_inf hKL hKR)
-  have hne : finrank ℚ ↥(L ⊓ realField) ≠ 4 := fun h ↦
-    hLR ((eq_of_le_of_finrank_eq inf_le_left (h.trans hL4.symm)) ▸ inf_le_right)
-  have hle := Nat.le_of_dvd (by norm_num) hM
-  have hpos : 0 < finrank ℚ ↥(L ⊓ realField) := Nat.pos_of_dvd_of_pos hM (by norm_num)
-  omega
+  refine ⟨hL4, ?_⟩
+  refine (eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul Nat.prime_two (le_inf hKL hKR) inf_le_left
+    (by rw [hL4, hK])).resolve_right fun h ↦ hLR ?_
+  exact h ▸ inf_le_right
 
 /-! ### The field `E = ℚ(a)` -/
 
@@ -451,25 +452,6 @@ theorem typeTrace_Φ_gen : Φ.typeTrace gen = a + b := by
 
 /-! ### The reflex field -/
 
-/-- The power sums `aⁿ + bⁿ` lie in `ℚ(a + b)`, by the recursion
-`aⁿ⁺² + bⁿ⁺² = (a + b)(aⁿ⁺¹ + bⁿ⁺¹) - a b (aⁿ + bⁿ)` with `a b = -√7 ∈ ℚ(a + b)`. -/
-private theorem pow_add_pow_mem_Estar (n : ℕ) : a ^ n + b ^ n ∈ Estar := by
-  have hs : a + b ∈ Estar := mem_adjoin_simple_self ℚ _
-  have hab : a * b ∈ Estar := by
-    rw [a_mul_b]
-    exact neg_mem sqrt_seven_mem_Estar
-  suffices ∀ n, a ^ n + b ^ n ∈ Estar ∧ a ^ (n + 1) + b ^ (n + 1) ∈ Estar from (this n).1
-  intro n
-  induction n with
-  | zero =>
-    rw [pow_zero, pow_zero, zero_add, pow_one, pow_one]
-    exact ⟨add_mem (one_mem _) (one_mem _), hs⟩
-  | succ n ih =>
-    refine ⟨ih.2, ?_⟩
-    rw [show a ^ (n + 1 + 1) + b ^ (n + 1 + 1) =
-      (a + b) * (a ^ (n + 1) + b ^ (n + 1)) - a * b * (a ^ n + b ^ n) by ring]
-    exact sub_mem (mul_mem hs ih.2) (mul_mem hab ih.1)
-
 /-- **The reflex field of `Φ` is `E* = ℚ(a + b)`.** -/
 theorem reflexField_Φ : Φ.reflexField = Estar := by
   have hspan : Submodule.span ℚ (Set.range (gen ^ · : ℕ → E)) = ⊤ := by
@@ -480,7 +462,9 @@ theorem reflexField_Φ : Φ.reflexField = Estar := by
   rw [Φ.reflexField_eq_adjoin_of_span_eq_top hspan, ← Set.range_comp]
   refine le_antisymm (adjoin_le_iff.2 ?_) (adjoin_simple_le_iff.2 (subset_adjoin ℚ _ ⟨1, ?_⟩))
   · rintro _ ⟨n, rfl⟩
-    simpa [typeTrace_Φ_gen_pow] using pow_add_pow_mem_Estar n
+    -- The power sums `aⁿ + bⁿ` lie in `ℚ(a + b)`, which contains `a + b` and `a b = -√7`.
+    simpa [typeTrace_Φ_gen_pow] using TauCeti.Subring.pow_add_pow_mem
+      (mem_adjoin_simple_self ℚ (a + b)) (a_mul_b ▸ neg_mem sqrt_seven_mem_Estar) n
   · simp
 
 /-- **The reflex field of `Φ` has degree four.** -/
