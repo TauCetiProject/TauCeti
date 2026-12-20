@@ -40,7 +40,7 @@ its maximal ideal to `A` while preserving linear independence of its differentia
 cotangent fibre over the residue field and each equation up to a unit of `L`.
 
 ## Main results
-* `TauCeti.KaehlerDifferential.exists_lift_linearIndependent_tmul_D`: lift a family with independent
+* `Submonoid.exists_lift_linearIndependent_tmul_D`: lift a family with independent
   differentials from a local ring to the original ring.
 
 * `TauCeti.KaehlerDifferential.range_map_eq_localized₀_range`: localization of differentials
@@ -215,7 +215,7 @@ theorem tmul_D_mul_of_mem_maximalIdeal
 /-- Clear denominators in a family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
 are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and each equation up to a
 unit. -/
-theorem exists_lift_linearIndependent_tmul_D (M : Submonoid A)
+theorem _root_.Submonoid.exists_lift_linearIndependent_tmul_D (M : Submonoid A)
     [IsLocalization M L] {ι : Type*} (f : ι → maximalIdeal L)
     (hli : LinearIndependent (ResidueField L)
       fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :

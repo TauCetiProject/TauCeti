@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.Data.Set.Lattice
 
 /-!
 # Finite families of étale morphisms covering subsets
@@ -30,7 +29,8 @@ variable {X : Scheme.{u}}
 /-- Suppose `P` is stable under finite coproducts and holds on the complement of a closed set.
 If a finite family of étale morphisms covers the set and admits surjective étale refinements
 satisfying `P`, then some surjective étale morphism to the whole scheme satisfies `P`. -/
-theorem exists_surjective_etale_of_finite_family {ι : Type v} [Finite ι] {U : ι → Scheme.{u}}
+theorem _root_.TopologicalSpace.Closeds.exists_surjective_etale_of_finite_family
+    {ι : Type v} [Finite ι] {U : ι → Scheme.{u}}
     (Z : TopologicalSpace.Closeds X) (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
     (htop : P (Scheme.Opens.ι (X := X) Z.compl))
     (hsigma : ∀ {κ : Type v} [Finite κ] (V : κ → Scheme.{u}) (g : ∀ i, V i ⟶ X),
@@ -49,8 +49,8 @@ theorem exists_surjective_etale_of_finite_family {ι : Type v} [Finite ι] {U : 
   · rintro (_ | i)
     · exact (inferInstance : Etale W.ι)
     · exact (inferInstance : Etale (g i ≫ f i))
-  · apply Set.iUnion_option_eq_univ_of_compl (s := (Z : Set X))
-      (fun i ↦ Set.range (u i)) W.range_ι
+  · have h₀ : Set.range (u none) = (Z : Set X)ᶜ := W.range_ι
+    rw [Set.iUnion_option, h₀, ← Set.compl_subset_iff_union, compl_compl]
     have hrange (i : ι) : Set.range (u (some i)) = Set.range (f i) :=
       by
         have : Surjective (g i) := hgS i
@@ -60,7 +60,7 @@ theorem exists_surjective_etale_of_finite_family {ι : Type v} [Finite ι] {U : 
 
 /-- A compact subset admits a finite family of étale neighborhoods with any
 prescribed property whenever each point has such a neighborhood. -/
-theorem exists_finite_etale_family_of_isCompact (Z : Set X)
+theorem _root_.Set.exists_finite_etale_family_of_isCompact (Z : Set X)
     (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop) (hcomp : IsCompact Z)
     (hD : ∀ x : Z, ∃ (U : Scheme.{u}) (u : U ⟶ X),
       Etale u ∧ (x : X) ∈ Set.range u ∧ P u) :

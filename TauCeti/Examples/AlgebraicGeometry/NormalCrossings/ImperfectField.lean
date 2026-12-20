@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.RatFunc.Degree
-public import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.NormalCrossings.AlgebraicChart
@@ -28,7 +28,8 @@ import TauCeti.FieldTheory.RatFunc.Valuation
 
 Over an imperfect field `k` of characteristic `p > 0` with `a ∈ k` not a `p`-th power,
 `V(X^p - a) ⊂ 𝔸¹_k` is absolute strict normal crossings, yet `d(X^p - a) = 0` in `Ω¹_{k[X]/k}`
-and base change to `k[T]/(T^p - a)` yields non-reduced `V((X - T)^p)`, so it is not relative
+and base change to any extension with a root `b` yields non-reduced `V((X - b)^p)`,
+so it is not relative
 normal crossings over `Spec k`, unlike `V(X)`. The instance `k = 𝔽_p(X)` is verified below.
 -/
 
@@ -74,7 +75,10 @@ theorem isStrictNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) {a : k}
     have : (I.map (algebraMap (Polynomial k) (Localization.AtPrime pt.asIdeal))).IsMaximal := by
       rw [Localization.AtPrime.map_eq_maximalIdeal]; exact IsLocalRing.maximalIdeal.isMaximal _
     exact MulEquiv.isField (Ideal.Quotient.field _).toIsField
-      ((Ideal.quotientEquiv _ _ e_st.symm rfl).trans hst).symm.toMulEquiv
+      ((Ideal.quotientEquiv (I.map (algebraMap (Polynomial k) (Localization.AtPrime pt.asIdeal))) _
+        (Spec.stalkIso (.of (Polynomial k)) pt).symm.commRingCatIsoToRingEquiv (by
+          rw [Iso.commRingCatIsoToRingEquiv_toRingHom,
+            Iso.symm_hom])).trans hst).symm.toMulEquiv
   have := LocallyOfFiniteType.isLocallyNoetherian (powSubCDivisor p a).subschemeι
   have : TauCeti.AlgebraicGeometry.IsRegular (powSubCDivisor p a).subscheme :=
     ⟨fun y ↦ by let := (hsub_field y).toField; infer_instance⟩
@@ -90,29 +94,26 @@ theorem D_X_pow_sub_C_eq_zero {p : ℕ} [CharP k p] (a : k) :
   rw [map_sub, Derivation.leibniz_pow, ← Polynomial.algebraMap_eq, Derivation.map_algebraMap,
     sub_zero, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
 
-/-- Base-changing `V(X^p - a)` to `k[T]/(T^p - a)` yields a non-reduced subscheme. -/
+/-- The pullback of `V(X^p - a)` to any extension containing a root is non-reduced. -/
 theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a : k}
-    (ha : ∀ b : k, b ^ p ≠ a) :
-    let P : Polynomial k := Polynomial.X ^ p - Polynomial.C a
-    let g : Spec (.of (AdjoinRoot P)) ⟶ Spec (.of k) :=
-      Spec.map (CommRingCat.ofHom (AdjoinRoot.of P))
+    {L : Type u} [Field L] [Algebra k L] {b : L} (hroot : b ^ p = algebraMap k L a) :
     ¬ IsReduced ((powSubCDivisor p a).comap
-      (pullback.fst (Spec.algebraMap k k[X]) g)).subscheme := by
-  intro P g hred
-  have hfield := AdjoinRoot.isField_iff_irreducible.mpr (irreducible_X_pow_sub_C_of_prime hp ha)
-  have : Nontrivial (AdjoinRoot P) := hfield.nontrivial; let := Polynomial.algebra k (AdjoinRoot P)
+      (pullback.fst (Spec.algebraMap k k[X]) (Spec.algebraMap k L))).subscheme := by
+  intro hred
+  let P : Polynomial k := Polynomial.X ^ p - Polynomial.C a
+  let g := Spec.algebraMap k L
+  let := Polynomial.algebra k L
   have hpb : IsPullback
-      (Spec.map (CommRingCat.ofHom (algebraMap (Polynomial k) (Polynomial (AdjoinRoot P)))))
-      (Spec.map (CommRingCat.ofHom (algebraMap (AdjoinRoot P) (Polynomial (AdjoinRoot P)))))
+      (Spec.map (CommRingCat.ofHom (algebraMap (Polynomial k) (Polynomial L))))
+      (Spec.map (CommRingCat.ofHom (algebraMap L (Polynomial L))))
       (Spec.algebraMap k k[X]) g := (isPullback_SpecMap_of_isPushout _ _ _ _
-    (CommRingCat.isPushout_of_isPushout k (AdjoinRoot P) _ _)).flip
-  let J : Ideal (CommRingCat.of (Polynomial (AdjoinRoot P))) := Ideal.span {P.map (AdjoinRoot.of P)}
+    (CommRingCat.isPushout_of_isPushout k L _ _)).flip
+  let J : Ideal (CommRingCat.of (Polynomial L)) := Ideal.span {P.map (algebraMap k L)}
   have hcomap : ((powSubCDivisor p a).comap (pullback.fst (Spec.algebraMap k k[X]) g)).comap
       hpb.isoPullback.hom = ofIdealSpec J := by
     rw [← comap_comp, hpb.isoPullback_hom_fst, powSubCDivisor, comap_ofIdealSpec,
       Ideal.map_span, Set.image_singleton]
-    simp only [J, CommRingCat.hom_ofHom, Polynomial.algebraMap_def, Polynomial.coe_mapRingHom,
-      AdjoinRoot.algebraMap_eq, P]
+    simp only [J, CommRingCat.hom_ofHom, Polynomial.algebraMap_def, Polynomial.coe_mapRingHom, P]
   let v := subschemeMap (ofIdealSpec J) _ hpb.isoPullback.hom (le_map_iff_comap_le.mpr hcomap.le)
   have : IsIso v := ((powSubCDivisor p a).comap _).isIso_subschemeMap_of_comap_eq _ hcomap
     (by rw [Set.range_eq_univ.mpr hpb.isoPullback.hom.surjective]; exact Set.subset_univ _)
@@ -123,32 +124,27 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
     from by simp, CommRingCat.hom_id, Ideal.map_id] at hrad
   have hJrad : J.IsRadical := Ideal.comap_map_of_bijective (Scheme.ΓSpecIso _).inv.hom
     (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv) (I := J) ▸ hrad.comap _
-  have : CharP (AdjoinRoot P) p := charP_of_injective_ringHom (AdjoinRoot.of P).injective p
-  have : Fact p.Prime := ⟨hp⟩; have : IsDomain (AdjoinRoot P) := hfield.isDomain
-  have hroot : AdjoinRoot.root P ^ p = AdjoinRoot.of P a :=
-    root_X_pow_sub_C_pow p a
-  have hfac : P.map (AdjoinRoot.of P) = (Polynomial.X - Polynomial.C (AdjoinRoot.root P)) ^ p := by
+  have : CharP L p := charP_of_injective_ringHom (algebraMap k L).injective p
+  have : Fact p.Prime := ⟨hp⟩
+  have hfac : P.map (algebraMap k L) = (Polynomial.X - Polynomial.C b) ^ p := by
     rw [sub_pow_char]; simp [P, ← map_pow, hroot]
-  have hmem : Polynomial.X - Polynomial.C (AdjoinRoot.root P) ∈ J :=
+  have hmem : Polynomial.X - Polynomial.C b ∈ J :=
     hJrad ⟨p, by rw [← hfac]; exact Ideal.subset_span rfl⟩
-  rw [show J = Ideal.span {P.map (AdjoinRoot.of P)} from rfl,
+  rw [show J = Ideal.span {P.map (algebraMap k L)} from rfl,
     Ideal.mem_span_singleton, hfac] at hmem
   have hle := Polynomial.natDegree_le_of_dvd hmem (Polynomial.X_sub_C_ne_zero _)
   rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one] at hle
   exact not_lt_of_ge hle hp.one_lt
 
 /-- `V(X^p - a)` is not a relative normal crossings divisor over `Spec k`. -/
-theorem not_isRelativeNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a : k}
-    (ha : ∀ b : k, b ^ p ≠ a) :
+theorem not_isRelativeNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a : k} :
     ¬ (powSubCDivisor p a).IsRelativeNormalCrossings (Spec.algebraMap k k[X]) := fun hD ↦ by
-  let P : Polynomial k := Polynomial.X ^ p - Polynomial.C a
-  let : Field (AdjoinRoot P) :=
-    (AdjoinRoot.isField_iff_irreducible.mpr (irreducible_X_pow_sub_C_of_prime hp ha)).toField
-  let g := Spec.map (CommRingCat.ofHom (AdjoinRoot.of P))
-  let : (pullback (Spec.algebraMap k k[X]) g).Over (Spec (.of (AdjoinRoot P))) :=
-    ⟨pullback.snd _ _⟩
-  exact not_isReduced_baseChange_powSubC hp ha (IsRelativeNormalCrossings.isReduced
-    (X := pullback (Spec.algebraMap k k[X]) g) (k := AdjoinRoot P) (hD.baseChange g))
+  let L := AlgebraicClosure k
+  obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap k L a) hp.pos
+  let g := Spec.algebraMap k L
+  let : (pullback (Spec.algebraMap k k[X]) g).Over (Spec (.of L)) := ⟨pullback.snd _ _⟩
+  exact not_isReduced_baseChange_powSubC hp hb (IsRelativeNormalCrossings.isReduced
+    (X := pullback (Spec.algebraMap k k[X]) g) (k := L) (hD.baseChange g))
 
 /-- `V(X)` is a relative strict normal crossings divisor on `𝔸¹_k` over `Spec k`. -/
 theorem isRelativeStrictNormalCrossings_origin :
@@ -173,8 +169,7 @@ theorem isStrictNormalCrossings_and_not_isRelativeNormalCrossings_powSubC_ratFun
         (Spec.algebraMap (RatFunc (ZMod p)) (Polynomial (RatFunc (ZMod p)))) :=
   ⟨isStrictNormalCrossings_powSubC Fact.out
      (TauCeti.ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt),
-   not_isRelativeNormalCrossings_powSubC Fact.out
-     (TauCeti.ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt),
+   not_isRelativeNormalCrossings_powSubC Fact.out,
    isRelativeStrictNormalCrossings_origin⟩
 
 end TauCeti.Examples.NormalCrossings

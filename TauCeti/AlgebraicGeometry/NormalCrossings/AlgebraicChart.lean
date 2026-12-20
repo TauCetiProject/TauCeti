@@ -16,11 +16,11 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Stalk
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 import TauCeti.RingTheory.Kaehler.Conormal
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 
 /-!
 # Algebraic normal crossings charts of absolute and relative normal crossings divisors
@@ -67,7 +67,7 @@ of an algebraic normal crossings chart
 
 public section
 
-open CategoryTheory Opposite TopologicalSpace IsLocalRing
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace IsLocalRing
 
 universe u
 
@@ -128,21 +128,19 @@ theorem IsRelativeStrictNormalCrossings.exists_algebraicChart {D : X.IdealSheafD
   by_cases hJ : (Finset.univ.filter fun i ↦ x ∈ (C.comp i).support).Nonempty
   · let J := Finset.univ.filter fun i ↦ x ∈ (C.comp i).support
     have hxJ : x ∈ (C.stratum J).support := by simp [J, SNCData.support_stratum]
-    have hspan : (C.stratum J).stalkIdeal x = Ideal.span (Set.range fun i ↦ (f i : L)) := by
-      rw [C.stalkIdeal_stratum, Ideal.span_range_eq_iSup,
-        show (⨆ i, Ideal.span {(f i : L)}) = ⨆ i : {i // x ∈ (C.comp i).support},
-          Ideal.span {(f₀ i : L)} from
-            Equiv.iSup_comp (g := fun i ↦ Ideal.span {(f₀ i : L)}) e.symm]
-      simp only [J, Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [iSup_subtype']; exact iSup_congr fun i ↦ hf₀_comp i
-    have hJle : (C.stratum J).stalkIdeal x ≤ maximalIdeal L := by
-      rw [hspan, Ideal.span_le]; rintro _ ⟨i, rfl⟩; exact (f i).property
+    have hJle : (C.stratum J).stalkIdeal x ≤ maximalIdeal L :=
+      IsLocalRing.le_maximalIdeal ((mem_support_iff_stalkIdeal_ne_top _ _).mp hxJ)
+    have hmem (i : Fin _) : (f i : L) ∈ (C.stratum J).stalkIdeal x := by
+      have hi : (e.symm i).val ∈ J := by simpa [J] using (e.symm i).property
+      apply stalkIdeal_mono (C.comp_le_stratum hi) x
+      rw [hf₀_comp (e.symm i)]
+      exact Ideal.subset_span (Set.mem_singleton _)
     have := hC.smooth_stratum hJ
     have : Algebra.FormallySmooth k (L ⧸ (C.stratum J).stalkIdeal x) :=
       formallySmooth_stalkQuotient_of_smooth_subscheme hxJ
-    exact KaehlerDifferential.linearIndependent_tmul_D_of_formallySmooth_quotient
+    exact Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient
       ((C.stratum J).stalkIdeal x) hJle
-      (t := fun i ↦ ⟨(f i : L), hspan ▸ Ideal.subset_span ⟨i, rfl⟩⟩)
+      (t := fun i ↦ ⟨(f i : L), hmem i⟩)
       (hf₀_li.comp _ e.symm.injective)
   · have : IsEmpty {i // x ∈ (C.comp i).support} := ⟨fun i ↦ hJ ⟨i.val, by simpa using i.property⟩⟩
     have := e.symm.isEmpty; exact linearIndependent_empty_type
@@ -196,25 +194,23 @@ theorem IsRelativeNormalCrossings.exists_etale_algebraicChart {D : X.IdealSheafD
   let : X'.Over (Spec (.of k)) := ⟨p ≫ f⟩
   obtain ⟨x', rfl⟩ := p.surjective x
   obtain ⟨U, hx'U, ⟨c⟩⟩ := hSNC.exists_algebraicChart x'
-  have : IsOpenImmersion U.property.fromSpec := by rw [← U.property.isoSpec_inv_ι]; infer_instance
+  have := U.property.isOpenImmersion_fromSpec
+  obtain ⟨q, hq⟩ : x' ∈ Set.range U.property.fromSpec := by
+    rw [U.property.range_fromSpec]
+    exact hx'U
   refine ⟨Γ(X', U.val), U.property.fromSpec ≫ p,
     ((X'.baseRingToStructurePresheaf k).app (op U.val)).hom, (D.comap p).ideal U,
-    inferInstance, ⟨U.property.isoSpec.hom ⟨x', hx'U⟩, ?_⟩, ?_, ?_, ⟨c⟩⟩
-  · rw [← U.property.isoSpec_inv_ι, Category.assoc]
-    have he := Scheme.Hom.comp_apply U.property.isoSpec.hom
-      (U.property.isoSpec.inv ≫ U.val.ι ≫ p) ⟨x', hx'U⟩
-    rw [Iso.hom_inv_id_assoc] at he
-    exact he.symm
+    inferInstance, ⟨q, by rw [Scheme.Hom.comp_apply, hq]⟩, ?_, ?_, ⟨c⟩⟩
   · rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.ofHom_hom,
       ← U.property.fromSpec_comp_eq_SpecMap, Category.assoc]
     -- The chosen structure morphism on X′ is the composite through p.
     rfl
   · rw [comap_comp, comap_fromSpec_eq_ofIdealTop _ U.property]
 
-/-- On a smooth `k`-scheme, a divisor `D` with quasi-compact support is relative normal crossings
+/-- On a `k`-scheme, a divisor `D` with quasi-compact support is relative normal crossings
 if and only if every point lies in the image of an étale chart from `Spec R` pulling `D` back to
 the boundary of an algebraic normal crossings chart. -/
-theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart [Smooth f]
+theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart
     {D : X.IdealSheafData} (hcomp : IsCompact (D.support : Set X)) :
     D.IsRelativeNormalCrossings f ↔
       ∀ x : X, ∃ (R : CommRingCat.{u}) (u : Spec R ⟶ X) (σ : k →+* R) (I : Ideal R),
@@ -223,6 +219,23 @@ theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart [Smooth
         D.comap u = ofIdealSpec I ∧
         Nonempty (TauCeti.SmoothPair.AlgebraicChart k σ I) := by
   refine ⟨fun hD x ↦ hD.exists_etale_algebraicChart x, fun h ↦ ?_⟩
+  have : Smooth f := by
+    choose R u σ I hu hx hσ _ hc using h
+    have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+    have : Etale (Sigma.desc u) := IsZariskiLocalAtSource.sigmaDesc hu
+    have : Surjective (Sigma.desc u) := Surjective.sigmaDesc_of_union_range_eq_univ <|
+      Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨x, hx x⟩
+    have : Smooth (Sigma.desc u ≫ f) := by
+      rw [show Sigma.desc u ≫ f = Sigma.desc (fun x ↦ u x ≫ f) by
+        apply Sigma.hom_ext
+        intro x
+        rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]]
+      have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+      refine IsZariskiLocalAtSource.sigmaDesc fun x ↦ ?_
+      rw [← hσ x]
+      exact (hc x).some.isRelativeStrictNormalCrossings.smooth
+    have := LocallyOfFinitePresentation.of_comp_surjective (Sigma.desc u) f
+    exact Smooth.of_comp_surjective (Sigma.desc u) f
   refine isRelativeNormalCrossings_of_forall_exists_etale hcomp fun x ↦ ?_
   obtain ⟨R, u, σ, I, huE, hxu, hσ, hDu, ⟨c⟩⟩ := h x.val
   refine ⟨Spec R, u, huE, hxu, ?_⟩

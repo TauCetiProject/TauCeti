@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
@@ -26,18 +25,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-
-/-- The quotient identification respects the scalar action from the base scheme. -/
-@[simp]
-theorem stalkQuotientStalkIdealEquiv_algebraMap (I : X.IdealSheafData)
-    [I.subscheme.Over (Spec (.of k))] [I.subschemeι.IsOver (Spec (.of k))]
-    (y : I.subscheme) (a : k) :
-    I.stalkQuotientStalkIdealEquiv y
-      (algebraMap k (X.presheaf.stalk (I.subschemeι y) ⧸ I.stalkIdeal (I.subschemeι y)) a) =
-      algebraMap k (I.subscheme.presheaf.stalk y) a := by
-  rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk (I.subschemeι y)),
-    Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk]
-  exact Scheme.Hom.stalkMap_algebraMap k I.subschemeι y a
 
 /-- At a point of a smooth closed subscheme, the ambient stalk quotient is formally smooth. -/
 theorem formallySmooth_stalkQuotient_of_smooth_subscheme

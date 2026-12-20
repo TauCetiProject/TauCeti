@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Cover.Etale
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
@@ -328,6 +329,31 @@ theorem IsRelativeTransverse.baseChange {S' : Scheme.{u}} {C : X.SNCData} {f : X
     exact hpb_res.flip.paste_vert (f.isPullback_pullback_fst_preimage U g)
   exact MorphismProperty.of_isPullback hpb_Z hm
 
+/-- Relative codimension descends through a commuting square with an étale map of
+ambient schemes and a surjective étale map of closed subschemes. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.isSmoothOfRelativeCodimension_of_etale
+    {Y : Scheme.{u}} (I : X.IdealSheafData) {J : Y.IdealSheafData} {f : X ⟶ S} [Smooth f]
+    {n : ℕ} (u : Y ⟶ X) [Etale u] (v : J.subscheme ⟶ I.subscheme) [Etale v] [Surjective v]
+    (hw : J.subschemeι ≫ u = v ≫ I.subschemeι)
+    (hI : J.IsSmoothOfRelativeCodimension (u ≫ f) n) :
+    I.IsSmoothOfRelativeCodimension f n := by
+  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp hI
+  have hcomp : v ≫ I.subschemeι ≫ f = J.subschemeι ≫ u ≫ f := by
+    rw [← Category.assoc, ← hw, Category.assoc]
+  have hcomp_sm : Smooth (v ≫ I.subschemeι ≫ f) := hcomp ▸ hs
+  have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
+    LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
+  have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
+  refine I.isSmoothOfRelativeCodimension_of_local_dimensions f
+    fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
+  obtain ⟨y', rfl⟩ := v.surjective y
+  obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
+  have hn : n₁ = n₂ := u.relativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
+    rwa [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply])
+  have hm : m₁ = m₂ := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
+    hm₁ (hcomp ▸ hm₂) ((J.subschemeι.mem_preimage).mpr hyW₂) hyV₁
+  omega
+
 /-- **Étale descent of relative transversality.** If `u : Y ⟶ X` is étale and surjective,
 `f : X ⟶ S` is smooth, and `C.comap u` is relatively transverse over `S`, then `C` is relatively
 transverse over `S`. -/
@@ -343,22 +369,7 @@ theorem IsRelativeTransverse.of_etale_surjective {Y : Scheme.{u}} {C : X.SNCData
   have hv_surj : Surjective v := MorphismProperty.of_isPullback hpb inferInstance
   have hI : (I.comap u).IsSmoothOfRelativeCodimension (u ≫ f) J.card :=
     C.stratum_comap u J ▸ hC J hJ
-  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp hI
-  have hcomp : v ≫ I.subschemeι ≫ f = (I.comap u).subschemeι ≫ u ≫ f := by
-    rw [← Category.assoc, ← hpb.w, Category.assoc]
-  have hcomp_sm : Smooth (v ≫ I.subschemeι ≫ f) := hcomp ▸ hs
-  have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
-    LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
-  have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
-  refine I.isSmoothOfRelativeCodimension_of_local_dimensions f
-    fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
-  obtain ⟨y', rfl⟩ := v.surjective y
-  obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
-  have hn : n₁ = n₂ := u.relativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
-    rwa [← Scheme.Hom.comp_apply, hpb.w, Scheme.Hom.comp_apply])
-  have hm : m₁ = m₂ := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
-    hm₁ (hcomp ▸ hm₂) (((I.comap u).subschemeι.mem_preimage).mpr hyW₂) hyV₁
-  omega
+  exact I.isSmoothOfRelativeCodimension_of_etale u v hpb.w hI
 
 end SNCData
 
@@ -454,25 +465,9 @@ theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
   · let I := (sigmaSNCData X C).stratum J
     let I' := (C i).stratum J'
     let g := subschemeMap I' I (Sigma.ι X i) (le_map_iff_comap_le.mpr hcomap.le)
-    have hcomp : g ≫ I.subschemeι ≫ f = I'.subschemeι ≫ Sigma.ι X i ≫ f := by
-      rw [← Category.assoc, subschemeMap_subschemeι, Category.assoc]
-    obtain ⟨_, hdim'⟩ := (isSmoothOfRelativeCodimension_iff _ _ _).mp
-      (hC i J' hJ')
-    have : Smooth (I.subschemeι ≫ f) := by
-      rw [show I.subschemeι ≫ f = inv g ≫ I'.subschemeι ≫ Sigma.ι X i ≫ f by
-        rw [← hcomp, IsIso.inv_hom_id_assoc]]; infer_instance
-    refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ hn hm ↦ ?_
-    let y' := inv g y; have hy : g y' = y := by rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]; simp
-    obtain ⟨U', n', m', hyU', hn', hm', hnm'⟩ := hdim' y'
-    -- Compare the two local relative dimensions after pulling back to that summand.
-    have h₁ : I'.subschemeι y' ∈ Sigma.ι X i ⁻¹ᵁ U₁ := by
-      rw [Scheme.Hom.mem_preimage, ← subschemeMap_apply_subschemeι
-        (le_map_iff_comap_le.mpr hcomap.le), hy]; exact hy₁
-    have := Scheme.Hom.relativeDimension_eq_of_etale (Sigma.ι X i) f hn hn' hyU' h₁
-    rw [← hcomp] at hm'
-    have := Scheme.Hom.relativeDimension_eq_of_etale g (I.subschemeι ≫ f) hm hm'
-      (I'.subschemeι.mem_preimage.mpr hyU') (by rwa [hy])
-    omega
+    rw [← hcard]
+    exact I.isSmoothOfRelativeCodimension_of_etale (J := I') (Sigma.ι X i) g
+      (by unfold g; rw [subschemeMap_subschemeι]) (hC i J' hJ')
 
 end Coproduct
 
@@ -557,10 +552,7 @@ theorem IsRelativeNormalCrossings.eq_top_of_etale {D : X.IdealSheafData} {f : X 
     (hD : D.IsRelativeNormalCrossings f) [Etale f] : D = ⊤ := by
   obtain ⟨X', u, _, _, hSNC⟩ := hD
   have htop : D.comap u = ⊤ := hSNC.eq_top_of_etale
-  rw [← support_eq_bot_iff, eq_bot_iff]; intro x hx
-  obtain ⟨x', rfl⟩ := u.surjective x
-  have hx' : x' ∈ (D.comap u).support := (support_comap D u).symm ▸ hx
-  rw [htop, support_top] at hx'; exact hx'.elim
+  exact (comap_inj_of_flat_of_surjective u).mp (htop.trans (comap_top u).symm)
 
 /-- **Relative normal crossings divisors pull back along smooth morphisms** (in particular, along
 étale morphisms and open immersions). -/
@@ -593,7 +585,7 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
     {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i))
     (hD : ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f)) :
     D.IsRelativeNormalCrossings f := by
-  refine Scheme.exists_surjective_etale_of_finite_family D.support
+  refine TopologicalSpace.Closeds.exists_surjective_etale_of_finite_family D.support
     (fun v ↦ (D.comap v).IsRelativeStrictNormalCrossings (v ≫ f)) ?_ ?_ u hcov ?_
   · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
     exact isRelativeStrictNormalCrossings_top _
@@ -639,7 +631,7 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
   obtain ⟨ι, _, U, g, _, hcov, hg⟩ :=
-    Scheme.exists_finite_etale_family_of_isCompact D.support
+    Set.exists_finite_etale_family_of_isCompact D.support
       (fun v ↦ (D.comap v).IsRelativeNormalCrossings (v ≫ f)) hcomp hD
   exact isRelativeNormalCrossings_of_finite_family_of_etale g hcov hg
 

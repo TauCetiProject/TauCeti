@@ -57,11 +57,11 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
   `1 ⊗ d t_j` in `κ ⊗[A] Ω[A⁄k]`; in particular
   (`KaehlerDifferential.linearIndependent_tmul_D`) so do the elements of a minimal generating set
   of `𝔪_A`.
-* `KaehlerDifferential.linearIndependent_tmul_D_of_formallySmooth_quotient`: without assuming
+* `Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient`: without assuming
   formal smoothness of `κ`, if elements `t_j` lie in an ideal `J ≤ 𝔪_A` with `A ⧸ J` formally
   smooth over `k` and have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
   `1 ⊗ d t_j` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
-* `KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`:
+* `Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`:
   for a local ring `L` obtained by localizing `A` at a submonoid, essentially of finite type
   over the base, elements with independent differentials extend to a family
   whose differentials form a basis of `κ ⊗[L] Ω[L⁄k]`.
@@ -133,7 +133,8 @@ theorem kerCotangentToTensor_bijective_of_formallyEtale [Algebra.FormallyEtale R
 smooth over `k` have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
 `1 ⊗ d(t i)` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`, with no smoothness assumption on
 the residue field `κ`. -/
-theorem linearIndependent_tmul_D_of_formallySmooth_quotient {k A ι : Type*} [CommRing k]
+theorem _root_.Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient {k A ι : Type*}
+    [CommRing k]
     [CommRing A] [Algebra k A] [IsLocalRing A] (J : Ideal A) (hJ : J ≤ maximalIdeal A)
     [Algebra.FormallySmooth k (A ⧸ J)] {t : ι → J}
     (ht : LinearIndependent (ResidueField A) fun i ↦
@@ -181,7 +182,8 @@ theorem linearIndependent_tmul_D_of_linearIndependent_toCotangent {k A ι : Type
   -- ResidueField A is the quotient by maximalIdeal A with its induced algebra structure.
   have : Algebra.FormallySmooth k (A ⧸ maximalIdeal A) :=
     ‹Algebra.FormallySmooth k (ResidueField A)›
-  exact linearIndependent_tmul_D_of_formallySmooth_quotient (maximalIdeal A) le_rfl (t := t) ht
+  exact Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient
+    (maximalIdeal A) le_rfl (t := t) ht
 
 /-- For a minimal system of generators `t : Fin r → A` of the maximal ideal of a local ring `A`
 whose residue field `κ` is formally smooth over `k`, the tensors `1 ⊗ d(t j)` are `κ`-linearly
@@ -233,7 +235,8 @@ localization of an `R`-algebra `A` which is a local ring, essentially of finite 
 Elements `f₀, …, f_{r-1}` of `A` whose differentials `1 ⊗ d(fᵢ)` are `κ`-linearly independent
 in `κ ⊗[L] Ω[L⁄R]` extend to elements `a₀, …, a_{n-1}` of `A`, the first `r` being the `fᵢ`,
 whose differentials `1 ⊗ d aⱼ` form a basis of `κ ⊗[L] Ω[L⁄R]`. -/
-theorem exists_castLE_eq_and_basis_tmul_D_of_linearIndependent {A L : Type*} [CommRing A]
+theorem _root_.Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent {A L : Type*}
+    [CommRing A]
     [Algebra R A] [CommRing L] [Algebra A L] [Algebra R L] [IsScalarTower R A L] [IsLocalRing L]
     (M : Submonoid A) [IsLocalization M L] [Algebra.EssFiniteType R L] {r : ℕ} (f : Fin r → A)
     (hli : LinearIndependent (ResidueField L)
