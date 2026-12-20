@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BooleanModel
+public import TauCeti.Probability.Percolation.BooleanModel.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.Probability.PointProcess.Finite.PointMeasure

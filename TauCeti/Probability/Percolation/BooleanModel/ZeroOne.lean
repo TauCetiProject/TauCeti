@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BooleanModel
+public import TauCeti.Probability.Percolation.BooleanModel.Basic
 import Mathlib.Probability.Independence.ZeroOne
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Law
@@ -51,6 +52,28 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
+/-- The part of a random point measure outside the `n`-th set `K n` of the compact exhaustion
+`compactCovering S` is measurable for any σ-algebra that makes its restrictions to the shells
+`disjointed (compactCovering S) i`, `n ≤ i`, measurable: these shells cover the complement of
+`K n`. -/
+private theorem measurable_restrict_compl_compactCovering {S Ω : Type*} [TopologicalSpace S]
+    [SigmaCompactSpace S] [T2Space S] [MeasurableSpace S] [OpensMeasurableSpace S]
+    {mΩ : MeasurableSpace Ω} {N : Ω → PointMeasure S} (n : ℕ)
+    (hN : ∀ i, n ≤ i →
+      Measurable fun ω ↦ (N ω : Measure S).restrict (disjointed (compactCovering S) i)) :
+    Measurable fun ω ↦ PointMeasure.restrict (N ω) (compactCovering S n)ᶜ := by
+  have hK i : MeasurableSet (compactCovering S i) := (isCompact_compactCovering S i).measurableSet
+  refine measurable_comap_iff.2 ?_
+  simp only [Function.comp_def, PointMeasure.toMeasure_restrict]
+  refine Measure.measurable_restrict_of_subset_iUnion (ι := {i // n ≤ i})
+    (fun i ↦ MeasurableSet.disjointed hK i) (hK n).compl (fun x hx ↦ ?_) fun i ↦ hN i i.property
+  obtain ⟨i, hi⟩ : ∃ i, x ∈ disjointed (compactCovering S) i := by
+    rw [← mem_iUnion, iUnion_disjointed, iUnion_compactCovering]
+    exact mem_univ x
+  -- the shells before the `n`-th lie in `K n`
+  refine mem_iUnion.2 ⟨⟨i, not_lt.1 fun hin ↦ hx ?_⟩, hi⟩
+  exact compactCovering_subset S hin.le (disjointed_subset _ i hi)
+
 variable {S : Type*} [MetricSpace S] [ProperSpace S] [MeasurableSpace S] [BorelSpace S]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → PointMeasure S} {Λ : Measure S}
 
@@ -80,31 +103,9 @@ theorem IsPoissonPointProcess.measure_percolates_eq_zero_or_one
     ext ω
     exact (percolates_restrict_compl_iff (isCompact_compactCovering S n).measure_lt_top.ne).symm
   rw [hset]
-  refine measurableSet_preimage (measurable_comap_iff.2
-    (Measure.measurable_of_measurable_coe (mβ := ⨆ i ≥ n, s i) _ fun B hB ↦ ?_))
+  refine measurableSet_preimage (measurable_restrict_compl_compactCovering n fun i hi ↦ ?_)
     (measurableSet_percolates r)
-  have hC : MeasurableSet (B ∩ (K n)ᶜ) := hB.inter (hK n).compl
-  -- The restriction to the complement of `K n` is the sum of the restrictions to the shells.
-  have heq (ω : Ω) : (PointMeasure.restrict (N ω) (K n)ᶜ : Measure S) B =
-      ∑' i, X i ω (B ∩ (K n)ᶜ) := by
-    simp only [X, Measure.restrict_apply hC, PointMeasure.toMeasure_restrict,
-      Measure.restrict_apply hB]
-    rw [← measure_iUnion (fun i j hij ↦ ((disjoint_disjointed K hij).inter_left' _).inter_right' _)
-      fun i ↦ hC.inter (hD i), ← inter_iUnion, iUnion_disjointed,
-      iUnion_compactCovering, inter_univ]
-  simp only [Function.comp_apply, heq]
-  -- `Measurable.tsum` for the sub-σ-algebra `⨆ i ≥ n, s i`, which is not an instance.
-  refine @Measurable.tsum Ω ℝ≥0∞ ℕ (⨆ i ≥ n, s i) _ _ _ _ _ _ _ _ _ _ _ _ fun i ↦ ?_
-  by_cases hi : n ≤ i
-  · exact ((Measure.measurable_coe hC).comp (comap_measurable (X i))).mono
-      (le_iSup₂ (f := fun i (_ : i ≥ n) ↦ s i) i hi) le_rfl
-  -- The shells inside `K n` do not contribute.
-  have hzero (ω : Ω) : X i ω (B ∩ (K n)ᶜ) = 0 := by
-    refine (Measure.restrict_apply hC).trans (measure_mono_null ?_ measure_empty)
-    rintro x ⟨⟨-, hx⟩, hxD⟩
-    exact hx (compactCovering_subset S (not_le.1 hi).le (disjointed_le K i hxD))
-  simp_rw [hzero]
-  exact measurable_const
+  exact (comap_measurable (X i)).mono (le_iSup₂ (f := fun i (_ : i ≥ n) ↦ s i) i hi) le_rfl
 
 /-- **Percolation is monotone in the intensity.** If `N` is a Poisson point process with intensity
 `Λ` and `N'` one with intensity `c • Λ` for some `c ≤ 1`, then `N'` percolates with at most the

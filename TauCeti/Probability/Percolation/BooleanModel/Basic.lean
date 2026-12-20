@@ -49,7 +49,8 @@ infimum, in `ℝ≥0∞`, of the intensities `z` at which a Poisson point proces
   `TauCeti.not_percolates_of_subsingleton`: there is no percolation for `r ≤ 0`, for a
   configuration of finite total mass, or in a space with at most one point.
 * `TauCeti.percolates_restrict_compl_iff`: removing the atoms in a set of finite mass does not
-  change percolation, so percolation is decided far from any fixed bounded set.
+  change percolation, so percolation is decided far from any fixed set of finite mass, such as a
+  compact set.
 * `TauCeti.Percolates.pos`: in a metric space only a positive radius percolates.
 * `TauCeti.criticalIntensityAt_le`, `TauCeti.le_criticalIntensityAt`: the threshold as an
   infimum.
