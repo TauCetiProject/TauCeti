@@ -141,24 +141,30 @@ variable {G X : Type*} [Group G] [MulAction G X]
 
 /-- An equivariant self-map `p` maps the orbit of `x` to itself exactly when an element of the group
 carries `x` to `p x`. -/
+@[to_additive /-- An equivariant self-map `p` maps the orbit of `x` to itself exactly when an
+element of the group carries `x` to `p x`. -/]
 theorem orbitRelQuotientMap_mk_eq_iff (p : X →[G] X) (x : X) :
     p.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G X) x) =
         Quotient.mk (MulAction.orbitRel G X) x ↔ ∃ g : G, g • x = p x := by
   rw [orbitRelQuotientMap_mk, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
 
 /-- The invariant subset of the points that an equivariant self-map moves inside their orbit. -/
+@[to_additive /-- The invariant subset of the points that an equivariant self-map moves inside their
+orbit. -/]
 def movedInOrbit (p : X →[G] X) : SubMulAction G X where
   carrier := {x | ∃ g : G, g • x = p x}
   smul_mem' h x := by
     rintro ⟨g, hg⟩
     exact ⟨h * g * h⁻¹, by rw [map_smul, ← hg]; simp [mul_smul]⟩
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem mem_movedInOrbit_iff {p : X →[G] X} {x : X} : x ∈ p.movedInOrbit ↔ ∃ g : G, g • x = p x :=
   Iff.rfl
 
 /-- The orbits of the points that `p` moves inside their orbit are the orbits that `p` maps to
 themselves. -/
+@[to_additive /-- The orbits of the points that `p` moves inside their orbit are the orbits that `p`
+maps to themselves. -/]
 noncomputable def orbitsMovedInOrbitEquiv (p : X →[G] X) :
     MulAction.orbitRel.Quotient G p.movedInOrbit ≃
       {ω : MulAction.orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} :=
@@ -173,13 +179,13 @@ noncomputable def orbitsMovedInOrbitEquiv (p : X →[G] X) :
     · rintro ⟨⟨x⟩, hx⟩
       exact ⟨Quotient.mk _ ⟨x, (p.orbitRelQuotientMap_mk_eq_iff x).mp hx⟩, rfl⟩
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem coe_orbitsMovedInOrbitEquiv_mk (p : X →[G] X) (x : p.movedInOrbit) :
     (p.orbitsMovedInOrbitEquiv (Quotient.mk (MulAction.orbitRel G p.movedInOrbit) x) :
       MulAction.orbitRel.Quotient G X) = Quotient.mk (MulAction.orbitRel G X) x :=
   (rfl)
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem orbitsMovedInOrbitEquiv_symm_mk (p : X →[G] X) (x : X)
     (hx : p.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G X) x) =
       Quotient.mk (MulAction.orbitRel G X) x) :

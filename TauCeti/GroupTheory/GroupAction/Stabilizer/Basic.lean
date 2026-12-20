@@ -796,6 +796,8 @@ theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G]
 
 /-- **The elements that carry `x` to a point `y` form a torsor under the stabilizer of `x`.** An
 element `g₀` with `g₀ • x = y` gives the bijection `u ↦ g₀ * u`. -/
+@[to_additive /-- **The elements that carry `x` to a point `y` form a torsor under the stabilizer of
+`x`.** An element `g₀` with `g₀ +ᵥ x = y` gives the bijection `u ↦ g₀ + u`. -/]
 def stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X} {g₀ : G}
     (h : g₀ • x = y) : stabilizer G x ≃ {g : G // g • x = y} where
   toFun u := ⟨g₀ * u, by rw [mul_smul, mem_stabilizer_iff.mp u.property, h]⟩
@@ -804,12 +806,12 @@ def stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X}
   left_inv u := by simp
   right_inv g := by simp
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem coe_stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X} {g₀ : G}
     (h : g₀ • x = y) (u : stabilizer G x) : (stabilizerEquivTransporter h u : G) = g₀ * u :=
   (rfl)
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem coe_stabilizerEquivTransporter_symm {G X : Type*} [Group G] [MulAction G X] {x y : X}
     {g₀ : G} (h : g₀ • x = y) (g : {g : G // g • x = y}) :
     ((stabilizerEquivTransporter h).symm g : G) = g₀⁻¹ * g :=
