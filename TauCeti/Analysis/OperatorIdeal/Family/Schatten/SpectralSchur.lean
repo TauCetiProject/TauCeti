@@ -261,7 +261,9 @@ private theorem schattenGauge_sum_sum_ite_ne_smul_comp_comp_sub_le
         schattenGauge p ((∑ j ∈ st.2, Q j - ∑ j ∈ st'.2, Q j) ∘L A†)) :=
     (h.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le (fun i _ ↦ hP i) (hPo.set_pairwise _)
       (fun j _ ↦ hQ j) (hQo.set_pairwise _) hq hm a b hD).trans
-      (mul_le_mul_of_nonneg_left (schattenGauge_sum_comp_comp_sum_sub_le p hP hPo hQ hQo A _ _ _ _)
+      (mul_le_mul_of_nonneg_left (schattenGauge_sum_comp_comp_sum_sub_le p
+        (fun i _ ↦ hP i) (hPo.set_pairwise _) (fun j _ ↦ hQ j) (hQo.set_pairwise _)
+        (fun j _ ↦ hQ j) (hQo.set_pairwise _) A)
         zero_le)
   rw [← hdiff] at hbound
   exact hbound

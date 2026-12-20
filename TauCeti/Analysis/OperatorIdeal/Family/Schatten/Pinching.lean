@@ -49,9 +49,7 @@ assembled from these blocks.
   (`TauCeti.tendsto_schattenGauge_sum_sub_sum_comp`); the finite weighted pinching bounds each
   block of the series by such a compression. Changing two-sided compressions
   `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` is controlled by the left compression errors of `A` and of
-  `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`). Limits in `S_p` are limits in the
-  gauge (`TauCeti.SchattenClass.tendsto_iff_tendsto_schattenGauge_sub`) and keep uniform gauge
-  bounds (`TauCeti.SchattenClass.schattenGauge_le_of_tendsto`).
+  `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`).
 
 These estimates control the diagonal of a spectral Schur multiplier `A ↦ ∑ m(aᵢ - bⱼ) Pᵢ A Qⱼ`:
 transferring a Fourier multiplier uses the phase contraction, and deleting or reweighting the
@@ -235,50 +233,34 @@ theorem schattenGauge_sum_sum_ite_ne_comp_comp_le {γ : Type*} [DecidableEq γ] 
 
 end Finite
 
-/-- **Convergence in `S_p`.** A net in `S_p` converges to `B` exactly when the underlying
-operators converge to `B` in the extended Schatten gauge. -/
-theorem SchattenClass.tendsto_iff_tendsto_schattenGauge_sub {α : Type*} {l : Filter α}
-    {f : α → SchattenClass 𝕜 p K H} {B : SchattenClass 𝕜 p K H} :
-    Tendsto f l (𝓝 B) ↔ Tendsto (fun a ↦
-      schattenGauge p ((f a).toContinuousLinearMap - B.toContinuousLinearMap)) l (𝓝 0) := by
-  simp only [tendsto_iff_eNorm_sub_tendsto_zero, SchattenClass.enorm_eq_schattenGauge,
-    OperatorGauge.Carrier.toContinuousLinearMap_sub]
-
-/-- A limit in `S_p` of operators of gauge at most `c` has gauge at most `c`. -/
-theorem SchattenClass.schattenGauge_le_of_tendsto {α : Type*} {l : Filter α} [l.NeBot]
-    {f : α → SchattenClass 𝕜 p K H} {B : SchattenClass 𝕜 p K H} (hf : Tendsto f l (𝓝 B))
-    {c : ℝ≥0∞} (hc : ∀ a, schattenGauge p (f a).toContinuousLinearMap ≤ c) :
-    schattenGauge p B.toContinuousLinearMap ≤ c := by
-  simp only [← SchattenClass.enorm_eq_schattenGauge] at hc ⊢
-  exact le_of_tendsto' hf.eNorm hc
-
 section Compression
 
 variable {P : ι → H →L[𝕜] H} {Q : κ → K →L[𝕜] K}
 
-/-- **Changing two-sided compressions.** For pairwise orthogonal projections `Pᵢ` and `Qⱼ`,
+/-- **Changing two-sided compressions.** For pairwise orthogonal projections `Pᵢ`, `i ∈ s'`,
+pairwise orthogonal projections `Qⱼ`, `j ∈ t`, and pairwise orthogonal projections `Qⱼ`, `j ∈ t'`,
 changing the compression `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` to `(∑_{i ∈ s'} Pᵢ) A (∑_{j ∈ t'} Qⱼ)`
 costs at most the errors `‖(∑_{i ∈ s} Pᵢ - ∑_{i ∈ s'} Pᵢ) A‖_p` and
 `‖(∑_{j ∈ t} Qⱼ - ∑_{j ∈ t'} Qⱼ) A†‖_p` of the left compressions of `A` and of `A†`. -/
-theorem schattenGauge_sum_comp_comp_sum_sub_le (hP : ∀ i, IsStarProjection (P i))
-    (hPo : Pairwise ((· ⋆⟂ ·) on P)) (hQ : ∀ j, IsStarProjection (Q j))
-    (hQo : Pairwise ((· ⋆⟂ ·) on Q)) (A : K →L[𝕜] H) (s s' : Finset ι) (t t' : Finset κ) :
+theorem schattenGauge_sum_comp_comp_sum_sub_le {s s' : Finset ι} {t t' : Finset κ}
+    (hP : ∀ i ∈ s', IsStarProjection (P i)) (hPo : (s' : Set ι).Pairwise ((· ⋆⟂ ·) on P))
+    (hQ : ∀ j ∈ t, IsStarProjection (Q j)) (hQo : (t : Set κ).Pairwise ((· ⋆⟂ ·) on Q))
+    (hQ' : ∀ j ∈ t', IsStarProjection (Q j)) (hQo' : (t' : Set κ).Pairwise ((· ⋆⟂ ·) on Q))
+    (A : K →L[𝕜] H) :
     schattenGauge p ((∑ i ∈ s, P i) ∘L A ∘L (∑ j ∈ t, Q j) -
         (∑ i ∈ s', P i) ∘L A ∘L (∑ j ∈ t', Q j)) ≤
       schattenGauge p ((∑ i ∈ s, P i - ∑ i ∈ s', P i) ∘L A) +
         schattenGauge p ((∑ j ∈ t, Q j - ∑ j ∈ t', Q j) ∘L A†) := by
   have hnormP : ‖∑ i ∈ s', P i‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_one.2 (IsStarProjection.sum (fun i _ ↦ hP i)
-      (hPo.set_pairwise s')).norm_le
+    exact ENNReal.ofReal_le_one.2 (IsStarProjection.sum hP hPo).norm_le
+  have hQt : IsStarProjection (∑ j ∈ t, Q j) := IsStarProjection.sum hQ hQo
+  have hQt' : IsStarProjection (∑ j ∈ t', Q j) := IsStarProjection.sum hQ' hQo'
   have hnormQ : ‖∑ j ∈ t, Q j‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_one.2 (IsStarProjection.sum (fun j _ ↦ hQ j)
-      (hQo.set_pairwise t)).norm_le
+    exact ENNReal.ofReal_le_one.2 hQt.norm_le
   have hW : (∑ j ∈ t, Q j - ∑ j ∈ t', Q j)† = ∑ j ∈ t, Q j - ∑ j ∈ t', Q j :=
-    isSelfAdjoint_iff'.1 ((IsStarProjection.sum (fun j _ ↦ hQ j)
-      (hQo.set_pairwise _)).isSelfAdjoint.sub (IsStarProjection.sum (fun j _ ↦ hQ j)
-      (hQo.set_pairwise _)).isSelfAdjoint)
+    isSelfAdjoint_iff'.1 (hQt.isSelfAdjoint.sub hQt'.isSelfAdjoint)
   have hsplit : (∑ i ∈ s, P i) ∘L A ∘L (∑ j ∈ t, Q j) - (∑ i ∈ s', P i) ∘L A ∘L (∑ j ∈ t', Q j) =
       ((∑ i ∈ s, P i - ∑ i ∈ s', P i) ∘L A) ∘L (∑ j ∈ t, Q j) +
         (∑ i ∈ s', P i) ∘L (A ∘L (∑ j ∈ t, Q j - ∑ j ∈ t', Q j)) := by
