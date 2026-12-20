@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.PositiveDegrees.Basic
-public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 public import TauCeti.Geometry.Toric.Algebraic.RationalFunctional
+public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 
 /-!
 # Real dual spaces for scattering diagrams
@@ -147,3 +147,29 @@ theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
 end KSSpace
 
 end TauCeti
+
+namespace TauCeti.KSSpace
+
+variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
+
+/-- The continuous linear form evaluating a real character at a lattice vector. -/
+def normalCLM (s : KSSpace h) (n : N) : V →L[ℝ] ℝ :=
+  let := h.finiteDimensional; (s.normal n).toContinuousLinearMap
+
+@[simp] theorem normalCLM_apply (s : KSSpace h) (n : N) (v : V) :
+    normalCLM s n v = s.evaluation v n := by
+  let := h.finiteDimensional
+  simp only [normalCLM, LinearMap.coe_toContinuousLinearMap', s.normal_apply]
+
+theorem isRationalFunctional_normalCLM (s : KSSpace h) (n : N) :
+    Toric.IsRationalFunctional h (normalCLM s n).toLinearMap := by
+  let := h.finiteDimensional
+  rw [normalCLM, LinearMap.coe_toContinuousLinearMap]
+  exact s.isRationalFunctional_normal n
+
+theorem normalCLM_ne_zero {s : KSSpace h} {n : N} (hn : s.normal n ≠ 0) :
+    normalCLM s n ≠ 0 := fun h0 =>
+  hn (LinearMap.ext fun v => by rw [s.normal_apply, ← normalCLM_apply, h0]; simp)
+
+end TauCeti.KSSpace

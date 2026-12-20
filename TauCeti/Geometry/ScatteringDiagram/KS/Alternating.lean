@@ -52,23 +52,7 @@ section Stage
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
 
-private def normalCLM (s : KSSpace h) (n : N) : V →L[ℝ] ℝ :=
-  let := h.finiteDimensional; (s.normal n).toContinuousLinearMap
-
-private theorem normalCLM_apply (s : KSSpace h) (n : N) (v : V) :
-    normalCLM s n v = s.evaluation v n := by
-  let := h.finiteDimensional
-  simp only [normalCLM, LinearMap.coe_toContinuousLinearMap', s.normal_apply]
-
-private theorem isRationalFunctional_normalCLM (s : KSSpace h) (n : N) :
-    Toric.IsRationalFunctional h (normalCLM s n).toLinearMap := by
-  let := h.finiteDimensional
-  rw [normalCLM, LinearMap.coe_toContinuousLinearMap]
-  exact s.isRationalFunctional_normal n
-
-private theorem normalCLM_ne_zero {s : KSSpace h} {n : N} (hn : s.normal n ≠ 0) :
-    normalCLM s n ≠ 0 := fun h0 =>
-  hn (LinearMap.ext fun v => by rw [s.normal_apply, ← normalCLM_apply, h0]; simp)
+open KSSpace
 
 /-- The complex of a stage: `ker (s.normal b)` for `true`, and both `ker (s.normal b)` and
 `ker (s.normal a)` for `false`. -/
@@ -76,6 +60,14 @@ def stageComplex (s : KSSpace h) (a b : N) : Bool → FinitePolyhedralComplex h
   | true => hyperplaneComplex (normalCLM s b) (isRationalFunctional_normalCLM s b)
   | false => hyperplanePairComplex (normalCLM s b) (normalCLM s a)
       (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
+
+@[simp] theorem stageComplex_true (s : KSSpace h) (a b : N) :
+    stageComplex s a b true =
+      hyperplaneComplex (normalCLM s b) (isRationalFunctional_normalCLM s b) := (rfl)
+
+@[simp] theorem stageComplex_false (s : KSSpace h) (a b : N) :
+    stageComplex s a b false = hyperplanePairComplex (normalCLM s b) (normalCLM s a)
+      (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a) := (rfl)
 
 /-- The complex at cutoff `k`: one hyperplane at even cutoffs and two at odd ones. -/
 def alternatingComplex (s : KSSpace h) (a b : N) (k : ℕ) : FinitePolyhedralComplex h :=
@@ -279,8 +271,7 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
   have hdeg : ((stageKS s d ℒ hb hb0 ha ha0 g hg t).degree P : N) = b := by
     cases t <;> simp [hP]
   have hlab : (stageKS s d ℒ hb hb0 ha ha0 g hg t).label P = g := by
-    cases t; · exact stageKS_false_label_of_subset s d ℒ hb hb0 ha ha0 g hg hP
-    · rfl
+    cases t <;> simp [hP]
   rw [FinitePolyhedralComplex.crossingLetter_def, hdeg, map_sub]
   rcases opposite_signs_of_convex_combination_eq_zero hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · have hpos := sub_pos.mpr (h₁.trans h₂)
@@ -317,9 +308,9 @@ theorem pathProduct_stageKS (t : Bool)
         exact hP (hQP ▸ hQb)
       obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (eventually_hyperplaneFactor_eq s g hθb)
       refine ⟨ε, hε, fun u v hu hv _ => ?_⟩
-      rw [FinitePolyhedralComplex.crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of,
-        stageKS_false_label_of_not_subset s d ℒ hb hb0 ha ha0 g hg hP, one_zpow,
-        hball hv, hball hu, mul_inv_cancel]
+      rw [hball hu, hball hv, FinitePolyhedralComplex.crossingLetter_eq_zpow]
+      simp only [map_zpow, FreeGroup.lift_apply_of,
+        stageKS_false_label_of_not_subset s d ℒ hb hb0 ha ha0 g hg hP, one_zpow, mul_inv_cancel]
 
 /-- Both stages are consistent finite KS complexes. -/
 theorem isConsistent_stageKS (t : Bool) : (stageKS s d ℒ hb hb0 ha ha0 g hg t).IsConsistent :=
@@ -359,7 +350,7 @@ def alternating : CompletedDiagram s d ℒ where
     (alternating s d ℒ hb hb0 ha ha0 x hx).complex k = alternatingComplex s a b k := (rfl)
 
 /-- Transport the stage along the complex equality to identify the dependent level. -/
-@[simp] theorem alternating_level (k : ℕ) :
+theorem alternating_level (k : ℕ) :
     (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
       (((alternating_complex s d ℒ hb hb0 ha ha0 x hx k).trans
         (alternatingComplex_def s a b k)).symm ▸
