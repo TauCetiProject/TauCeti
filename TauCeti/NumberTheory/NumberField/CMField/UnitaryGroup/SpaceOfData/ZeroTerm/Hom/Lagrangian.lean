@@ -16,23 +16,30 @@ Let `V` be a framed hermitian space of signs `s` on `n` over a CM field `E` and 
 hermitian space of signs `s′` on `n′`. A complete splitting `P` of the Gram matrix of `V`
 (`Matrix.CompleteSplitting`) is a splitting of `V` over the standard space of rank zero, so the
 matrix slices `f ↦ f[X]` of `Hom(V, T)` (`TauCeti.IsotropicSplitting.homSlice`) take values in the
-data of the rank-zero space `Hom(0, T)`, which a form `θ₀` there turns into numbers: the value
-`θ₀(f[X])` of `f` at `X` in the Schrödinger model of `P`. The **zero term along a Lagrangian** `L`
-of `V` is the value at `X = 0` for the complete splitting chosen for `L`
-(`Matrix.IsLagrangian.chosenSplitting`). For a lattice-invariant `θ` and right-invariant
-probability measures it depends on `L` only: for every complete splitting whose Lagrangian is `L`
-it is the value at `0` of that splitting.
+data of the rank-zero space `Hom(0, T)`, functions on a point. Evaluating there gives the value
+`f[X](0)` of `f` at `X` in the Schrödinger model of `P`. For a finite measure `μ` and a form `θ`
+invariant under the rational vectors of `Hom(V, T)`, the value at `X = 0` is the mean
+`∫ θ(ϱ(x⁻¹ k b) f) dμ(b)` along the frame `k` of the induced splitting of `Hom(V, T)`.
 
-The forms `θ`, `θ₀` and the measures are parameters, as in `TauCeti.IsotropicSplitting.zeroTerm`.
+The **zero term along a Lagrangian** `L` of `V` is the value at `0` for the complete splitting
+chosen for `L` (`Matrix.IsLagrangian.chosenSplitting`) and the Haar probability measure. For a
+form `θ` invariant under the rational vectors of `Hom(V, T)` it depends on `L` only: it is the
+value at `0` of every complete splitting whose Lagrangian is `L`, for every right-invariant
+probability measure.
 
 ## Main definitions
 
-* `Matrix.CompleteSplitting.mixedValue`: the value `f ↦ θ₀(f[X])` in the model of a complete
+* `Matrix.CompleteSplitting.mixedValue`: the value `f ↦ f[X](0)` in the model of a complete
   splitting.
 * `Matrix.IsLagrangian.zeroTerm`: the zero term along a Lagrangian.
 
 ## Main results
 
+* `Matrix.CompleteSplitting.mixedValue_apply`: the value at `X` is the value at `0` of the
+  translate `ϱ(X kCoord x) f`.
+* `Matrix.CompleteSplitting.mixedValue_zero_apply`: the value at `0` is the mean along `k`.
+* `Matrix.CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq`: complete splittings with the
+  same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
 
@@ -41,11 +48,11 @@ The forms `θ`, `θ₀` and the measures are parameters, as in `TauCeti.Isotropi
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean`, declarations
-`New.SiegelWeil.homSlice_zero`, `New.SiegelWeil.mixedValue`, `New.SiegelWeil.Lagrangian.zeroTerm`
-and `New.SiegelWeil.zeroTerm_lagrangian_eq_theta`. There the theta functionals and measures are
-the canonical ones and a single form `θ` is used on every space; here the forms on `Hom(V, T)` and
-on `Hom(0, T)` and the measures are parameters, the form on `Hom(0, T)` being the one of the
-zero term, and the adelic matrix `X` is given by its archimedean and finite components.
+`New.SiegelWeil.mixedValue`, `New.SiegelWeil.Lagrangian.zeroTerm` and
+`New.SiegelWeil.zeroTerm_lagrangian_eq_theta`. There the theta functionals and measures are the
+canonical ones; here the form `θ` on `Hom(V, T)` and the measure of `mixedValue` are parameters,
+`Hom(0, T)` is read through evaluation at its point, and the adelic matrix `X` is given by its
+archimedean and finite components.
 -/
 
 public section
@@ -56,10 +63,10 @@ open scoped Kronecker NumberField.AdeleRing
 
 open TauCeti TauCeti.ReproducingModel TauCeti.WeilData TauCeti.FramedHermitianSpace
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p q : Type*} [Fintype n]
-  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
-  [DecidableEq p] [Fintype q] [DecidableEq q] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ}
-  {V : FramedHermitianSpace E s} (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p q : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype p] [DecidableEq p] [Fintype q]
+  [DecidableEq q] {s : n → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
+  (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
 
 namespace Matrix.CompleteSplitting
 
@@ -67,83 +74,124 @@ variable (P : CompleteSplitting V.gram p)
   (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range))
   (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
-  (θ₀ : W.spaceOfData (pairSigns s' (1 : Empty → ℤˣ)) →L[ℂ] ℂ)
 
 /-- The **value at `X` in the Schrödinger model** of a complete splitting `P` of `V`: the form
-`f ↦ θ₀(f[X])` on `𝒮(Hom(V, T))`, where `f[X]` is the matrix slice of `f` at the adelic `n′ × p`
-matrix `X`, a datum of the rank-zero space `Hom(0, T)`. -/
+`f ↦ f[X](0)` on `𝒮(Hom(V, T))`, where `f[X]` is the matrix slice of `f` at the adelic `n′ × p`
+matrix `X`, a datum of the rank-zero space `Hom(0, T)`, evaluated at its point. -/
 def mixedValue (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
     W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ :=
-  θ₀ ∘L (P.copy rfl gram_standard).homSlice T W μ θ θ₀ X
+  evalCLM 0 ∘L (P.copy rfl gram_standard).homSlice T W μ θ (evalCLM 0) X
 
-/-- The value at `X` is `θ₀` of the matrix slice at `X`. -/
+/-- The value at `X` is the evaluation of the matrix slice at `X`. -/
 theorem mixedValue_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
-    P.mixedValue T W μ θ θ₀ X =
-      θ₀ ∘L (P.copy rfl gram_standard).homSlice T W μ θ θ₀ X :=
+    P.mixedValue T W μ θ X =
+      evalCLM 0 ∘L (P.copy rfl gram_standard).homSlice T W μ θ (evalCLM 0) X :=
   (rfl)
 
-/-- The value at `0` is `θ₀` of the zero term of the induced splitting of `Hom(V, T)`. -/
-theorem mixedValue_zero :
-    P.mixedValue T W μ θ θ₀ 0 =
-      θ₀ ∘L ((P.copy rfl gram_standard).homSource T).zeroTerm W μ θ θ₀ := by
-  rw [mixedValue_def, IsotropicSplitting.homSlice_zero]
+/-- The value at `X` is the value at `0` of the translate `ϱ(X kCoord x) f`. -/
+theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    P.mixedValue T W μ θ X f = P.mixedValue T W μ θ 0 (W.dataHeisenbergRep (pairSigns s' s)
+      (adelicUncurry E n' n (X.1 * (P.kCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
+        X.2 * (P.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _)))) f) := by
+  rw [mixedValue_def, mixedValue_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_apply,
+    IsotropicSplitting.homSlice_zero, IsotropicSplitting.copy_kCoord]
+
+variable [IsFiniteMeasure μ] {θ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+
+include hθ in
+/-- In rank zero the zero term exists: `f ↦ ℓ(f) · vac`, for the mean `ℓ` along `k`, has its theta
+values for the evaluation at the point. -/
+private theorem exists_hasZeroTermValues :
+    ∃ L, ((P.copy rfl gram_standard).homSource T).HasZeroTermValues W μ θ (evalCLM 0) L := by
+  refine ⟨(((P.copy rfl gram_standard).homSource T).kMean W μ hθ).smulRight vacuum,
+    (IsotropicSplitting.hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_⟩
+  simp only [Subsingleton.elim y 0, map_zero, zero_add, HeisenbergDatum.Representation.zero_apply,
+    ContinuousLinearMap.smulRight_apply, map_smul, evalCLM_apply, vacuum_apply,
+    (W.isVacuum_adelicVacuum (1 : n' × Empty → ℤˣ)).apply_zero, smul_eq_mul, mul_one,
+    IsotropicSplitting.kMean_apply]
+
+include hθ in
+/-- **The value at `0` is the mean along `k`**: for a finite measure `μ` and a form `θ` invariant
+under the rational vectors of `Hom(V, T)`, the value of `f` at `0` is `∫ θ(ϱ(x⁻¹ k b) f) dμ(b)`,
+the integral running over `b ∈ 𝔸^{n′ × p} / E^{n′ × p}` and `k` being the frame of the induced
+splitting of `Hom(V, T)`. -/
+theorem mixedValue_zero_apply (f : W.spaceOfData (pairSigns s' s)) :
+    P.mixedValue T W μ θ 0 f = ∫ r, θ (W.dataHeisenbergRep (pairSigns s' s)
+      (((P.copy rfl gram_standard).homSource T).kVec (Quotient.out r)) f) ∂μ := by
+  have h := ((P.copy rfl gram_standard).homSource T).apply_dataHeisenbergRep_zeroTerm_of_exists
+    W μ (P.exists_hasZeroTermValues T W μ hθ) f 0
+  simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
+  rwa [← IsotropicSplitting.homSlice_zero, ← ContinuousLinearMap.comp_apply, ← mixedValue_def] at h
+
+omit [IsFiniteMeasure μ] in
+include hθ in
+/-- **Complete splittings with the same Lagrangian have the same value at `0`**: for complete
+splittings `P` and `P'` of `V` with `P.lagrangian = P'.lagrangian`, a form `θ` invariant under
+the rational vectors of `Hom(V, T)` and right-invariant probability measures `μ` and `μ'`, the
+values at `0` in the models of `P` and `P'` agree. -/
+theorem mixedValue_zero_eq_of_lagrangian_eq [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    (P' : CompleteSplitting V.gram q) (h : P.lagrangian = P'.lagrangian)
+    (μ' : Measure (((n' × q → InfiniteAdeleRing E) × (n' × q → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (n' × q)).rationalVectors.range))
+    [IsProbabilityMeasure μ'] [μ'.IsAddRightInvariant] :
+    P.mixedValue T W μ θ 0 = P'.mixedValue T W μ' θ 0 := by
+  -- The frame `k` of `P` spans the Lagrangian of `P'`, the orthogonal of its frame `k`.
+  have hk : P'.lCoord * P.k = 0 := by
+    rw [mul_eq_zero_iff_range_mulVecLin_le_ker, IsotropicSplitting.lCoord_def,
+      ← orthogonalBilin_range_mulVecLin, ← P.lagrangian_def, ← P'.lagrangian_def, h]
+    exact (isLagrangian_def.1 P'.isLagrangian_lagrangian).ge
+  ext1 f
+  rw [P.mixedValue_zero_apply T W μ hθ, P'.mixedValue_zero_apply T W μ' hθ]
+  -- The induced frames are `1 ⊗ kᵀ` and `J_T⁻¹ ⊗ lCoord′ᵀ`, orthogonal by `hk`.
+  simpa using (((P.copy rfl gram_standard).homSource T)
+    |>.integral_apply_dataHeisenbergRep_coreVec_add_kVec_eq_of_ι_eq W μ μ' hθ f 0
+      (D' := (P'.copy rfl gram_standard).homSource T) (Subsingleton.elim _ _) (by
+        rw [← IsotropicSplitting.lCoord_def, IsotropicSplitting.homSource_lCoord,
+          IsotropicSplitting.homSource_k, IsotropicSplitting.copy_k,
+          IsotropicSplitting.copy_lCoord, ← mul_kronecker_mul, ← transpose_mul, hk,
+          transpose_zero, kronecker_zero])).symm
 
 end Matrix.CompleteSplitting
 
 namespace Matrix.IsLagrangian
 
 variable {L : Submodule E (n → E)} (hL : V.gram.IsLagrangian L)
-  (μ : Measure (((n' × Fin (Module.finrank E L) → InfiniteAdeleRing E) ×
-    (n' × Fin (Module.finrank E L) → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E (n' × Fin (Module.finrank E L))).rationalVectors.range))
   (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
-  (θ₀ : W.spaceOfData (pairSigns s' (1 : Empty → ℤˣ)) →L[ℂ] ℂ)
 
 /-- The **zero term along a Lagrangian** `L` of `V`: the value at `0` in the Schrödinger model of
-the complete splitting chosen for `L`, a form on `𝒮(Hom(V, T))`. For a lattice-invariant `θ` and
-right-invariant probability measures, it is the value at `0` of every complete splitting whose
-Lagrangian is `L` (`Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`). -/
+the complete splitting chosen for `L`, taken against the Haar probability measure, a form on
+`𝒮(Hom(V, T))`. For a form `θ` invariant under the rational vectors of `Hom(V, T)` it is the
+value at `0` of every complete splitting whose Lagrangian is `L`, for every right-invariant
+probability measure (`Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`). -/
 def zeroTerm : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ :=
-  (hL.chosenSplitting V.isHermitian_gram V.isUnit_gram).mixedValue T W μ θ θ₀ 0
+  (hL.chosenSplitting V.isHermitian_gram V.isUnit_gram).mixedValue T W
+    (Measure.addHaarMeasure ⊤) θ 0
 
-/-- The zero term along `L` is the value at `0` of the chosen splitting. -/
+/-- The zero term along `L` is the value at `0` of the chosen splitting for the Haar probability
+measure. -/
 theorem zeroTerm_def :
-    hL.zeroTerm T W μ θ θ₀ =
-      (hL.chosenSplitting V.isHermitian_gram V.isUnit_gram).mixedValue T W μ θ θ₀ 0 :=
+    hL.zeroTerm T W θ = (hL.chosenSplitting V.isHermitian_gram V.isUnit_gram).mixedValue T W
+      (Measure.addHaarMeasure ⊤) θ 0 :=
   (rfl)
 
-variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant] {θ θ₀}
-  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
-  {ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
-    ((standard E Empty).hom T).rationalVectors.range)}
-  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-  (h₇ : IsPrimitiveRoot ζ₇ 7)
-  (hθ₀ : IsThetaFunctional ((standard E Empty).hom T).rationalVectors ν₀ θ₀)
-
-include hθ h₄ h₇ hθ₀ in
-/-- **The zero term along a Lagrangian does not depend on the splitting**: for every complete
-splitting `P` of `V` whose Lagrangian is `L`, the zero term along `L` is the value at `0` in the
-model of `P`. Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under
-the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(0, T)` for a
-right-invariant probability measure, and the zero terms are taken against right-invariant
-probability measures. -/
-theorem zeroTerm_eq_mixedValue_zero (P : CompleteSplitting V.gram q) (hP : P.lagrangian = L)
+variable {θ} in
+/-- **The zero term along a Lagrangian does not depend on the splitting**: for a form `θ`
+invariant under the rational vectors of `Hom(V, T)`, every complete splitting `P` of `V` whose
+Lagrangian is `L` and every right-invariant probability measure `μ'`, the zero term along `L` is
+the value at `0` in the model of `P`. -/
+theorem zeroTerm_eq_mixedValue_zero (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+    (P : CompleteSplitting V.gram q) (hP : P.lagrangian = L)
     (μ' : Measure (((n' × q → InfiniteAdeleRing E) × (n' × q → 𝔸ᶠ[E])) ⧸
       (FramedHermitianSpace.standard E (n' × q)).rationalVectors.range))
     [IsProbabilityMeasure μ'] [μ'.IsAddRightInvariant] :
-    hL.zeroTerm T W μ θ θ₀ = P.mixedValue T W μ' θ θ₀ 0 := by
-  -- The frame `k` of `P` spans `L`, which is the orthogonal of the chosen frame.
-  have hk : (hL.chosenSplitting V.isHermitian_gram V.isUnit_gram).lCoord * P.k = 0 := by
-    rw [mul_eq_zero_iff_range_mulVecLin_le_ker, IsotropicSplitting.lCoord_def,
-      ← orthogonalBilin_range_mulVecLin, ← P.lagrangian_def, ← CompleteSplitting.lagrangian_def,
-      hP, lagrangian_chosenSplitting]
-    exact (isLagrangian_def.1 hL).ge
-  rw [zeroTerm_def, CompleteSplitting.mixedValue_zero, CompleteSplitting.mixedValue_zero,
-    ((P.copy rfl gram_standard).homSource T).zeroTerm_eq_of_ι_eq W μ' μ hθ h₄ h₇ hθ₀
-      (Subsingleton.elim _ _)]
-  -- The induced frames are `J_T⁻¹ ⊗ lCoordᵀ` and `1 ⊗ kᵀ`, orthogonal by `hk`.
-  rw [← IsotropicSplitting.lCoord_def, IsotropicSplitting.homSource_lCoord,
-    IsotropicSplitting.homSource_k, IsotropicSplitting.copy_k, IsotropicSplitting.copy_lCoord,
-    ← mul_kronecker_mul, ← transpose_mul, hk, transpose_zero, kronecker_zero]
+    hL.zeroTerm T W θ = P.mixedValue T W μ' θ 0 := by
+  have : IsProbabilityMeasure (Measure.addHaarMeasure ⊤ : Measure (((n' ×
+      Fin (Module.finrank E L) → InfiniteAdeleRing E) × (n' × Fin (Module.finrank E L) → 𝔸ᶠ[E])) ⧸
+        (FramedHermitianSpace.standard E (n' × Fin (Module.finrank E L))).rationalVectors.range)) :=
+    ⟨Measure.addHaarMeasure_self⟩
+  exact CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq T W _ _ hθ P
+    (by rw [lagrangian_chosenSplitting, hP]) μ'
 
 end Matrix.IsLagrangian

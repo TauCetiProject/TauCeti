@@ -90,7 +90,10 @@ descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be 
 functional; here `θ` is any lattice invariant form, and the measures are those of
 `TauCeti.IsotropicSplitting.zeroTerm`. The source integrates against the Haar measure for which
 `E^{n′ × p}` has covolume one; here `ν` is any Haar measure and its covolume `ν(𝓕)` appears as a
-factor.
+factor. `homSlice_zero` is adapted from `New.SiegelWeil.homSlice_zero` in
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section

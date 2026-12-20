@@ -28,6 +28,8 @@ of the quotients; the two mean computations are `TauCeti.integral_out_adelicSpli
 * `TauCeti.IsotropicSplitting.zeroTerm_comp`: zero terms can be taken in stages.
 * `TauCeti.IsotropicSplitting.zeroTerm_eq_of_ι_eq`: the zero term depends only on `ι` and the
   span of `k`.
+* `TauCeti.IsotropicSplitting.integral_apply_dataHeisenbergRep_coreVec_add_kVec_eq_of_ι_eq`: so do
+  the means defining it, for any form `θ` invariant under the rational vectors of `V`.
 
 ## References
 
@@ -92,6 +94,26 @@ theorem continuous_apply_dataHeisenbergRep_coreVec_add_kVec :
   θ.continuous.comp ((W.dataHeisenbergRep s).continuous_apply_apply
     (continuous_const.add (map_continuous D.kVec)) continuous_const)
 
+include hθ in
+/-- **Means along two frames with the same span**: for a splitting `D'` of `V` over `V₀` along `q`
+with the same core embedding as `D` and `kᴴ J k' = 0`, and a form `θ` invariant under the rational
+vectors of `V`, the means of the theta values `θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f)` along the two frames
+agree, for right-invariant probability measures `μ'` on `𝔸^q / E^q` and `μ` on `𝔸^p / E^p`. -/
+theorem integral_apply_dataHeisenbergRep_coreVec_add_kVec_eq_of_ι_eq
+    {D' : IsotropicSplitting V.gram V₀.gram q} (hι : D'.ι = D.ι)
+    (hk : D.kᴴ * V.gram * D'.k = 0) :
+    ∫ r, θ (W.dataHeisenbergRep s (D'.coreVec y + D'.kVec (Quotient.out r)) f) ∂μ' =
+      ∫ r, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out r)) f) ∂μ := by
+  -- `k' = k C` and `k = k' C'` with `C C' = 1`.
+  have hk' : D'.kᴴ * V.gram * D.k = 0 := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hk
+  have hC : (D.kCoord * D'.k) * (D'.kCoord * D.k) = 1 := by
+    rw [Matrix.mul_assoc, D'.k_mul_kCoord_mul_eq_of_ι_eq hι.symm hk', kCoord_def, D.gram_lk]
+  rw [coreVec_eq_of_ι_eq D hι]
+  simp_rw [kVec_eq_kVec_adelicMulVec D (D.k_mul_kCoord_mul_eq_of_ι_eq hι hk).symm]
+  exact integral_out_adelicMulVec μ μ' hC
+    (D.continuous_apply_dataHeisenbergRep_coreVec_add_kVec W f y)
+    fun c _ hγ ↦ D.apply_dataHeisenbergRep_coreVec_add_kVec_add_of_mem W hθ f y c hγ
+
 end Integrand
 
 variable {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
@@ -139,16 +161,9 @@ theorem zeroTerm_eq_of_ι_eq (D : IsotropicSplitting V.gram V₀.gram p)
     {D' : IsotropicSplitting V.gram V₀.gram q} (hι : D'.ι = D.ι)
     (hk : D.kᴴ * V.gram * D'.k = 0) :
     D'.zeroTerm W μ' θ θ₀ = D.zeroTerm W μ θ θ₀ := by
-  -- `k' = k C` and `k = k' C'` with `C C' = 1`.
-  have hk' : D'.kᴴ * V.gram * D.k = 0 := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hk
-  have hC : (D.kCoord * D'.k) * (D'.kCoord * D.k) = 1 := by
-    rw [Matrix.mul_assoc, D'.k_mul_kCoord_mul_eq_of_ι_eq hι.symm hk', kCoord_def, D.gram_lk]
   refine D.eq_zeroTerm W μ hθ₀ ((hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_)
-  rw [D'.apply_dataHeisenbergRep_zeroTerm W μ' hθ h₄ h₇ hθ₀, coreVec_eq_of_ι_eq D hι]
-  simp_rw [kVec_eq_kVec_adelicMulVec D (D.k_mul_kCoord_mul_eq_of_ι_eq hι hk).symm]
-  exact integral_out_adelicMulVec μ μ' hC
-    (D.continuous_apply_dataHeisenbergRep_coreVec_add_kVec W f y)
-    fun c _ hγ ↦ D.apply_dataHeisenbergRep_coreVec_add_kVec_add_of_mem W hθ f y c hγ
+  rw [D'.apply_dataHeisenbergRep_zeroTerm W μ' hθ h₄ h₇ hθ₀]
+  exact D.integral_apply_dataHeisenbergRep_coreVec_add_kVec_eq_of_ι_eq W μ μ' hθ f y hι hk
 
 end ZeroTerm
 
