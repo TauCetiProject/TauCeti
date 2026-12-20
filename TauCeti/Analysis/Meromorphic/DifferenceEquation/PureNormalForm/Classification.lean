@@ -231,7 +231,7 @@ def ramifiedRankOneIsoOfEqMul (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) {c₁ c₂ : �
   rfl
 
 /-- Every ramified rank-one module is simple. -/
-theorem simple_ramifiedRankOne (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) (c : 𝕜ˣ) :
+instance simple_ramifiedRankOne (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) (c : 𝕜ˣ) :
     Simple (ramifiedRankOne r p a c) := by
   have : Simple ((FrobeniusModuleCat.forget _).obj (ramifiedRankOne r p a c)) :=
     simple_of_finrank_eq_one (k := Ramified 𝕜 r) (Module.finrank_self _)
@@ -244,7 +244,6 @@ theorem nonempty_iso_ramifiedRankOne_iff (r : ℕ+) (p : 𝕜ˣ) (a₁ a₂ : �
       a₁ = a₂ ∧ c₂ * c₁⁻¹ ∈ Subgroup.zpowers p := by
   constructor
   · rintro ⟨e⟩
-    have : Simple (ramifiedRankOne r p a₁ c₁) := simple_ramifiedRankOne r p a₁ c₁
     have hne : e.hom ≠ 0 := fun h ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero e.hom h)
     have ha : a₁ = a₂ := by
       by_contra h
@@ -429,7 +428,6 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
     ¬ IsZero (pureNormalForm q r p hp a c) := by
   let G := restrictScalars (algebraMap K (Ramified 𝕜 r))
     (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
-  have : Simple (ramifiedRankOne r p a c) := simple_ramifiedRankOne r p a c
   intro h
   apply id_ne_zero (ramifiedRankOne r p a c)
   rw [← G.map_eq_zero_iff, CategoryTheory.Functor.map_id]
@@ -693,7 +691,6 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
   let F := extendScalars (algebraMap K (Ramified 𝕜 r)) (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
   let e := extendScalarsPureNormalFormIso q r p hp a c
   let L : rootsOfUnity (r : ℕ) 𝕜 → _ := fun η ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a)
-  have : ∀ η, Simple (L η) := fun η ↦ simple_ramifiedRankOne r p a _
   have hL_orth : HomOrthogonal L :=
     fun _ _ hne ↦ subsingleton_hom_ramifiedRankOne_rootsOfUnity hp hq hcop c hne
   have : PreservesFiniteLimits (ModuleCat.extendScalars (algebraMap K (Ramified 𝕜 r))) :=
