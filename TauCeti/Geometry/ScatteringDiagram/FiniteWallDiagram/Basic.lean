@@ -202,6 +202,13 @@ def pathProduct (p : AdmissiblePLPath x y) : H := FreeGroup.lift D.label (p.cros
 theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord D.normal) := (rfl)
 
+/-- The product along a segment evaluates its signed crossing letters in reverse time order. -/
+theorem pathProduct_toPath (e : x ⟶ y) :
+    D.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
+      FreeGroup.lift D.label (C.crossingLetter D.normal x y a.1)).prod := by
+  simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def,
+    map_list_prod, List.map_map, Function.comp_def]
+
 /-- Evaluating a path product with any representatives of the coorientations gives the
 same result. -/
 theorem pathProduct_ofNormals (n : C.walls → V →ₗ[ℝ] ℝ) (hn) (l : C.walls → H)
@@ -248,8 +255,8 @@ theorem pathProduct_toPath_eq_of_single_wall (e : x ⟶ y) {P : C.walls} {t : �
       if 0 < D.normal P (y.val - x.val) then (D.label P)⁻¹ else D.label P := by
   have hl : C.orderedCrossings e = [(P, t)] :=
     C.orderedCrossings_eq_singleton_of_single_wall e ht hwall
-  simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def, hl,
-    List.reverse_singleton, List.map_singleton, List.prod_singleton, C.crossingLetter_def]
+  simp only [pathProduct_toPath, hl, List.reverse_singleton, List.map_singleton,
+    List.prod_singleton, C.crossingLetter_def]
   split_ifs <;> simp
 
 /-- When labels on walls with the same affine span commute, the path product equals

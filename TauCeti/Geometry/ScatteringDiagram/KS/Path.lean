@@ -96,8 +96,12 @@ time order. -/
 theorem pathProduct_toPath (e : x ⟶ y) :
     D.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
       FreeGroup.lift D.label (C.crossingLetter (fun P => s.normal (D.degree P)) x y a.1)).prod := by
-  simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def,
-    map_list_prod, List.map_map, Function.comp_def]
+  choose r hr hn using fun P => D.toFiniteWallDiagram.exists_pos_normal_eq_smul P
+    (FinitePolyhedralComplex.ne_zero_of_ker_eq_wall_direction (D.ker_normal P))
+    (D.toFiniteWallDiagram_coorientation P)
+  rw [← pathProduct_toFiniteWallDiagram, FiniteWallDiagram.pathProduct_toPath,
+    funext D.toFiniteWallDiagram_label, funext hn]
+  simp only [C.crossingLetter_smul _ r hr]
 
 /-- Constant paths have trivial product. -/
 @[simp]
