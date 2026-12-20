@@ -23,6 +23,8 @@ matrix `A` maps every nonzero `x` to a vector with `S⁺(A x) ≤ S⁻(x)`: even
 
 ## Main results
 
+* `Matrix.maxSignVariations_mulVec_le_of_det_submatrix_pos`: if every maximal minor of an
+  `n × (r + 1)` matrix `W` is positive, then `S⁺(W v) ≤ r` for `v ≠ 0`.
 * `Matrix.IsTotallyPos.maxSignVariations_mulVec_le`: `S⁺(A x) ≤ S⁻(x)` for a totally positive
   square matrix `A` and `x ≠ 0`.
 * `Matrix.IsTotallyPos.signVariations_mulVec_le`: `S⁻(A x) ≤ S⁻(x)` for a totally positive square

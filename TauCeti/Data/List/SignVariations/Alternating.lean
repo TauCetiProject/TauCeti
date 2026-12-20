@@ -10,11 +10,11 @@ public import TauCeti.Data.List.SignVariations.Max
 /-!
 # Sign blocks and alternating entries of a vector
 
-A vector `x : Fin n → R` with `S⁻(x) = r` sign changes (zero entries deleted) splits into `r + 1`
-consecutive blocks on which its nonzero entries keep one sign, the sign alternating from one block
-to the next, and every block contains a nonzero entry. Dually, a nonzero vector `y` with
-`S⁺(y) ≥ m` (zero entries signed so as to give the most changes) has `m + 1` increasing indices at
-which its entries alternate weakly in sign, at least one of them nonzero.
+A nonzero vector `x : Fin n → R` with `S⁻(x) = r` sign changes (zero entries deleted) splits
+into `r + 1` consecutive blocks on which its nonzero entries keep one sign, the sign alternating
+from one block to the next, and every block contains a nonzero entry. Dually, a nonzero vector
+`y` with `S⁺(y) ≥ m` (zero entries signed so as to give the most changes) has `m + 1` increasing
+indices at which its entries alternate weakly in sign, at least one of them nonzero.
 
 These are the two descriptions of a vector by its sign pattern used in the variation diminishing
 property of totally positive matrices: the blocks of `x` split `A x` into `r + 1` column
@@ -56,25 +56,6 @@ private theorem nonneg_mul_of_sign_eq {u a : R} (hu : u = 1 ∨ u = -1)
   · rw [show SignType.sign (-1 : R) = -1 by simp, sign_eq_neg_one_iff] at h
     simpa using h.le
 
-omit [IsStrictOrderedRing R] in
-/-- The sign variations of `x : Fin (n + 1) → R` are those of its first `n` entries, plus one if
-the last entry changes sign from the last nonzero one before it. -/
-private theorem signVariations_ofFn_succ {n : ℕ} (x : Fin (n + 1) → R) :
-    (List.ofFn x).signVariations = (List.ofFn fun i ↦ x i.castSucc).signVariations +
-      if (List.ofFn fun i ↦ x i.castSucc).lastSign * SignType.sign (x (Fin.last n)) = -1 then 1
-      else 0 := by
-  rw [List.ofFn_succ', List.concat_eq_append, signVariations_append]
-  simp
-
-omit [IsStrictOrderedRing R] in
-/-- The last nonzero sign of `x : Fin (n + 1) → R` is that of its last entry, unless that entry
-vanishes. -/
-private theorem lastSign_ofFn_succ {n : ℕ} (x : Fin (n + 1) → R) :
-    (List.ofFn x).lastSign = if x (Fin.last n) = 0 then (List.ofFn fun i ↦ x i.castSucc).lastSign
-      else SignType.sign (x (Fin.last n)) := by
-  rw [List.ofFn_succ', List.concat_eq_append, lastSign_append]
-  by_cases h : x (Fin.last n) = 0 <;> simp [h]
-
 /-- The sign blocks of `x`, numbered by `β` and signed by `ε`, with the bookkeeping needed to
 extend them one entry at a time: the last nonzero entry of `x` has the sign of the last block. -/
 private structure SignBlocks {n : ℕ} (x : Fin n → R) (β : Fin n → ℕ) (ε : R) : Prop where
@@ -91,7 +72,7 @@ private theorem signBlocks_of_castSucc_eq_zero {n : ℕ} {x : Fin (n + 1) → R}
     SignBlocks x (fun _ ↦ 0) (if 0 < x (Fin.last n) then 1 else -1) := by
   have hz : ∀ y ∈ List.ofFn fun i ↦ x i.castSucc, y = 0 := by simp [h']
   have hS : (List.ofFn x).signVariations = 0 := by
-    rw [signVariations_ofFn_succ, lastSign_eq_zero_iff.2 hz,
+    rw [List.ofFn_succ', List.concat_eq_append, signVariations_concat, lastSign_eq_zero_iff.2 hz,
       signVariations_eq_zero_of_forall_eq_zero hz]
     simp
   refine ⟨monotone_const, by split_ifs <;> simp, fun _ ↦ Nat.zero_le _, fun c ↦ ?_,
@@ -99,7 +80,7 @@ private theorem signBlocks_of_castSucc_eq_zero {n : ℕ} {x : Fin (n + 1) → R}
   · induction c using Fin.lastCases with
     | last => rcases ha.lt_or_gt with h | h <;> simp [h, h.le, not_lt.2 h.le]
     | cast i => simp [h' i]
-  · rw [hS, lastSign_ofFn_succ]
+  · rw [hS, List.ofFn_succ', List.concat_eq_append, lastSign_concat]
     rcases ha.lt_or_gt with h | h <;> simp [ha, h, not_lt.2 h.le]
 
 /-- Sign blocks of the first `n` entries of `x`, not all zero, extend to `x`: the last entry joins
@@ -109,7 +90,8 @@ private theorem SignBlocks.snoc {n : ℕ} {x : Fin (n + 1) → R} {β : Fin n �
     SignBlocks x (Fin.lastCases (List.ofFn x).signVariations β) ε := by
   set a := x (Fin.last n) with ha
   set r' := (List.ofFn fun i ↦ x i.castSucc).signVariations
-  have hS := signVariations_ofFn_succ x
+  have hS := signVariations_concat (List.ofFn fun i ↦ x i.castSucc) (x (Fin.last n))
+  rw [← List.concat_eq_append, ← List.ofFn_succ' x] at hS
   have hL0 : (List.ofFn fun i ↦ x i.castSucc).lastSign ≠ 0 := by
     rw [hb.lastSign_eq, sign_ne_zero]
     rcases eq_one_or_eq_neg_one_mul_neg_one_pow hb.eps r' with h | h <;> rw [h] <;> simp
@@ -150,7 +132,7 @@ private theorem SignBlocks.snoc {n : ℕ} {x : Fin (n + 1) → R} {β : Fin n �
       rw [hS, show x (Fin.last n) = 0 from h0] at hj
       simp at hj
       omega
-  · rw [lastSign_ofFn_succ]
+  · conv_lhs => rw [List.ofFn_succ', List.concat_eq_append, lastSign_concat]
     rcases eq_or_ne a 0 with h0 | h0
     · simp only [← ha, h0, ↓reduceIte, hb.lastSign_eq]
       rw [hS, ← ha, h0]
