@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.LocalRing.Module
-public import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
