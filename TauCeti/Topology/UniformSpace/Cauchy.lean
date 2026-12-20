@@ -14,16 +14,11 @@ A subset `s` of a uniform space is totally bounded as soon as every sequence in 
 subsequence (`TauCeti.totallyBounded_of_forall_exists_cauchySeq`). In a complete space this gives a
 sequential criterion for relative compactness in which the limits of the subsequences need not lie
 in `s`; compare `IsSeqCompact.totallyBounded`, which asks for subsequences converging in `s`.
-
-A set that lies, for every entourage `d`, within `d` of some totally bounded set is totally
-bounded (`TauCeti.totallyBounded_of_forall_exists_totallyBounded`): total boundedness passes from
-arbitrarily close approximations to the approximated set.
 -/
 
 public section
 
 open Filter Set
-open scoped Uniformity
 
 namespace TauCeti
 
@@ -47,19 +42,5 @@ theorem totallyBounded_of_forall_exists_cauchySeq
   obtain ⟨N, hN⟩ : ∃ N, ∀ p q, p ≥ N → q ≥ N → (u (φ p), u (φ q)) ∈ V :=
     hcauchy.mem_entourage hV
   exact hu (φ (N + 1)) (φ N) (hφ (Nat.lt_add_one N)) (hN (N + 1) N N.le_succ le_rfl)
-
-/-- A set lying, for every entourage `d`, within `d` of some totally bounded set is totally
-bounded. -/
-theorem totallyBounded_of_forall_exists_totallyBounded
-    (h : ∀ d ∈ 𝓤 α, ∃ t : Set α, TotallyBounded t ∧ ∀ x ∈ s, ∃ y ∈ t, (x, y) ∈ d) :
-    TotallyBounded s := by
-  intro d hd
-  obtain ⟨w, hw, hwd⟩ := comp_mem_uniformity_sets hd
-  obtain ⟨t, ht, hst⟩ := h w hw
-  obtain ⟨c, hc, htc⟩ := ht w hw
-  refine ⟨c, hc, fun x hx ↦ ?_⟩
-  obtain ⟨y, hy, hxy⟩ := hst x hx
-  obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 (htc hy)
-  exact mem_iUnion₂.2 ⟨z, hz, hwd ⟨y, hxy, hyz⟩⟩
 
 end TauCeti

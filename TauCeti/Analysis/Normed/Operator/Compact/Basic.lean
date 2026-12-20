@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.MetricSpace.Cover
 import Mathlib.Tactic.NoncommRing
-import TauCeti.Topology.UniformSpace.Cauchy
 
 /-!
 # Compact operators on quotients and bounded sequences
@@ -301,13 +300,16 @@ theorem isCompactOperator_of_denseRange_of_forall_exists_dist_le (T : E →L[�
     IsCompactOperator T := by
   -- The values at the points `j a` of norm less than `1` are totally bounded.
   have hS : TotallyBounded ((fun a ↦ T (j a)) '' {a | ‖j a‖ < 1}) := by
-    refine TauCeti.totallyBounded_of_forall_exists_totallyBounded fun d hd ↦ ?_
-    obtain ⟨ε, hε, hεd⟩ := Metric.mem_uniformity_dist.1 hd
+    refine Metric.totallyBounded_iff.2 fun ε hε ↦ ?_
     obtain ⟨t, ht, happrox⟩ := h (ε / 2) (by positivity)
-    refine ⟨t, ht, ?_⟩
+    obtain ⟨c, hc, hcover⟩ := Metric.totallyBounded_iff.1 ht (ε / 2) (by positivity)
+    refine ⟨c, hc, ?_⟩
     rintro _ ⟨a, ha, rfl⟩
     obtain ⟨y, hy, hdist⟩ := happrox a ha
-    exact ⟨y, hy, hεd (by linarith)⟩
+    obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 (hcover hy)
+    refine mem_iUnion₂.2 ⟨z, hz, ?_⟩
+    rw [mem_ball] at hyz ⊢
+    linarith [dist_triangle (T (j a)) y z]
   refine (isCompactOperator_iff_exists_mem_nhds_image_subset_compact _).2
     ⟨ball 0 1, ball_mem_nhds 0 one_pos, _, hS.closure.isCompact_of_isClosed isClosed_closure, ?_⟩
   rintro _ ⟨x, hx, rfl⟩

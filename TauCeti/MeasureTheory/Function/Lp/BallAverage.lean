@@ -511,7 +511,9 @@ private theorem enorm_ballAverage_add_sub_ballAverage_le_lintegral_indicator
     rw [integral_sub (hfx.indicator measurableSet_ball) (hfx.indicator measurableSet_ball),
       ← hslice, ← hslice, add_zero, smul_sub]
     simp only [ballAverage_apply, setAverage_eq, hball]
-  rw [heq, eNorm_smul, ← measureReal_def, enorm_inv_measureReal hV0]
+  have hV : ‖V.toReal⁻¹‖ₑ = V⁻¹ := by
+    simpa using Real.eNorm_toReal (ENNReal.inv_ne_top.2 hV0)
+  rw [heq, eNorm_smul, hV]
   refine mul_le_mul' le_rfl ((eNorm_integral_le_lintegral_eNorm _).trans
     (lintegral_mono fun e ↦ ?_))
   by_cases h1 : e ∈ ball h r <;> by_cases h2 : e ∈ ball (0 : E) r <;>
