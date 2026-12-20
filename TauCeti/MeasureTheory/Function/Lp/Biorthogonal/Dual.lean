@@ -197,7 +197,10 @@ theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X 
       fun x ↦ ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp
         ((ha i).toLp (a i)) := funext (synthesisLp_eq_sum_compLp ha)
   rw [heq]
-  exact continuous_finsetSum _ fun i _ ↦
+  apply continuous_finsetSum _ fun i _ ↦ ?_
+  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compLpL₂_apply_apply,
+    ContinuousLinearMap.lsmul_flip_apply] using
     (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
       ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
 

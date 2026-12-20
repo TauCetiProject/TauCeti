@@ -48,16 +48,16 @@ The spaces carry their inherited Bochner norms. -/
 def synthesisRangeMap (L : X →L[𝕜] Y) :
     LinearMap.range (synthesisLp ha (X := X)) →L[𝕜]
       LinearMap.range (synthesisLp ha (X := Y)) :=
-  ((L.compLpL p μ).comp (LinearMap.range (synthesisLp ha (X := X))).subtypeL).codRestrict
-    (LinearMap.range (synthesisLp ha (X := Y))) (by
-      rintro ⟨f, x, rfl⟩
+  (L.compLpL p μ).restrict (p := LinearMap.range (synthesisLp ha (X := X))) (by
+      rintro _ ⟨x, rfl⟩
       exact ⟨fun i ↦ L (x i), (compLp_synthesisLp ha L x).symm⟩)
 
 /-- The induced coefficient-space map sends each class to its postcomposition. -/
 @[simp]
 theorem coe_synthesisRangeMap (L : X →L[𝕜] Y)
     (f : LinearMap.range (synthesisLp ha (X := X))) :
-    (synthesisRangeMap ha L f : Lp Y p μ) = L.compLp f := (rfl)
+    (synthesisRangeMap ha L f : Lp Y p μ) = L.compLp f :=
+  ContinuousLinearMap.coe_restrict_apply _ f
 
 /-- Isometric vector maps induce isometric maps of finite coefficient spaces. -/
 theorem isometry_synthesisRangeMap (L : X →L[𝕜] Y) (hL : Isometry L) :
@@ -65,6 +65,20 @@ theorem isometry_synthesisRangeMap (L : X →L[𝕜] Y) (hL : Isometry L) :
   apply AddMonoidHomClass.isometry_of_norm
   intro f
   exact L.norm_compLp_of_isometry hL (f : Lp X p μ)
+
+/-- The linear isometry of finite coefficient spaces induced by a vector-space isometry. -/
+def synthesisRangeIsometry (L : X →ₗᵢ[𝕜] Y) :
+    LinearMap.range (synthesisLp ha (X := X)) →ₗᵢ[𝕜]
+      LinearMap.range (synthesisLp ha (X := Y)) where
+  toLinearMap := (synthesisRangeMap ha L.toContinuousLinearMap).toLinearMap
+  norm_map' := (AddMonoidHomClass.isometry_iff_norm _).mp
+    (isometry_synthesisRangeMap ha L.toContinuousLinearMap L.isometry)
+
+/-- The coefficient-space isometry agrees with the induced continuous linear map. -/
+@[simp]
+theorem synthesisRangeIsometry_apply (L : X →ₗᵢ[𝕜] Y)
+    (f : LinearMap.range (synthesisLp ha (X := X))) :
+    synthesisRangeIsometry ha L f = synthesisRangeMap ha L.toContinuousLinearMap f := (rfl)
 
 /-- A dense vector map induces a dense map of finite coefficient spaces. No independence,
 biorthogonality, completeness, or restriction to finite exponents is required. -/
@@ -74,9 +88,7 @@ theorem denseRange_synthesisRangeMap (L : X →L[𝕜] Y) (hL : DenseRange L) :
   let S : (ι → Y) → LinearMap.range (synthesisLp ha (X := Y)) :=
     (synthesisLp ha (X := Y)).rangeRestrict
   have hS : Continuous S := (continuous_synthesisLp ha).subtype_mk _
-  have hsurj : Function.Surjective S := by
-    rintro ⟨f, x, hx⟩
-    exact ⟨x, Subtype.ext hx⟩
+  have hsurj : Function.Surjective S := (synthesisLp ha (X := Y)).surjective_rangeRestrict
   have hd := hsurj.denseRange.comp hpi hS
   refine hd.mono ?_
   rintro _ ⟨x, rfl⟩
@@ -127,14 +139,9 @@ def BiorthogonalAt.synthesisCompletionEquiv {b : ι → Ω → 𝕜}
     (hab : BiorthogonalAt a b p μ) (L : X →ₗᵢ[𝕜] Y) (hL : DenseRange L) :
     UniformSpace.Completion (LinearMap.range (synthesisLp hab.memLp_left (X := X))) ≃ₗᵢ[𝕜]
       LinearMap.range (synthesisLp hab.memLp_left (X := Y)) := by
-  letI := NormedSpace.restrictScalars ℝ 𝕜 Y
   letI : CompleteSpace (LinearMap.range (synthesisLp hab.memLp_left (X := Y))) :=
     (hab.isClosed_range_synthesisLp).completeSpace_coe
-  let T : LinearMap.range (synthesisLp hab.memLp_left (X := X)) →ₗᵢ[𝕜]
-      LinearMap.range (synthesisLp hab.memLp_left (X := Y)) :=
-    { toLinearMap := (synthesisRangeMap hab.memLp_left L.toContinuousLinearMap).toLinearMap
-      norm_map' := fun f ↦ L.toContinuousLinearMap.norm_compLp_of_isometry
-        L.isometry (f : Lp X p μ) }
+  let T := synthesisRangeIsometry hab.memLp_left L
   exact LinearIsometryEquiv.ofSurjective T.fromCompletion
     (T.fromCompletion_surjective_of_denseRange
       (denseRange_synthesisRangeMap hab.memLp_left L.toContinuousLinearMap hL))
@@ -147,7 +154,6 @@ theorem BiorthogonalAt.synthesisCompletionEquiv_apply_coe {b : ι → Ω → �
     hab.synthesisCompletionEquiv L hL f =
       synthesisRangeMap hab.memLp_left L.toContinuousLinearMap f := by
   simp only [BiorthogonalAt.synthesisCompletionEquiv, LinearIsometryEquiv.coe_ofSurjective,
-    LinearIsometry.fromCompletion_apply_coe]
-  rfl
+    LinearIsometry.fromCompletion_apply_coe, synthesisRangeIsometry_apply]
 
 end TauCeti
