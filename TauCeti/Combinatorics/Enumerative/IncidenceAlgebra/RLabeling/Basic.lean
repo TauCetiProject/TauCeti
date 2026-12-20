@@ -56,7 +56,7 @@ theorem chainLabels_apply {α L : Type*} {m : ℕ} (lab : α → α → L) (c : 
 
 section FlagVectors
 
-variable (P : Type*) [PartialOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
+variable (P : Type*) [PartialOrder P] [GradeOrder ℕ P]
 
 /-- The **flag f-vector** of `P`: `flagF P S` is the number of chains of `P` whose set of grades
 is `S`. -/
@@ -67,17 +67,14 @@ noncomputable def flagF (S : Finset ℕ) : ℕ :=
 noncomputable def flagH (S : Finset ℕ) : ℤ :=
   ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ)
 
-omit [BoundedOrder P] in
 theorem flagH_def (S : Finset ℕ) :
     flagH P S = ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ) := by rw [flagH]
 
-omit [BoundedOrder P] in
 /-- The flag f-vector counts the chains whose set of grades is `S`. -/
 theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
   rw [flagF]
 
-omit [BoundedOrder P] in
 /-- The empty chain is the unique chain of `P` with empty grade set. -/
 @[simp]
 theorem flagF_empty : flagF P ∅ = 1 := by
@@ -87,11 +84,16 @@ theorem flagF_empty : flagF P ∅ = 1 := by
   have hB : B.val = ∅ := Finset.image_eq_empty.1 B.property.2
   rw [hA, hB]
 
-omit [BoundedOrder P] in
 /-- The flag h-vector at the empty set of grades is `1`. -/
 @[simp]
 theorem flagH_empty : flagH P ∅ = 1 := by
   simp [flagH_def]
+
+end FlagVectors
+
+section RLabelingDefs
+
+variable (P : Type*) [PartialOrder P]
 
 /-- An **R-labeling** of `P`: a labeling `lab` of pairs of elements by integers such that every
 interval `[s, t]` has exactly one saturated chain `s = c₀ ⋖ c₁ ⋖ ⋯ ⋖ c_ℓ = t` whose labels
@@ -100,7 +102,6 @@ def IsRLabeling (lab : P → P → ℤ) : Prop :=
   ∀ s t : P, s ≤ t → ∃! c : RelSeries {(a, b) : P × P | a ⋖ b},
     c.head = s ∧ c.last = t ∧ Monotone (chainLabels lab c)
 
-omit [BoundedOrder P] [GradeMinOrder ℕ P] in
 /-- Characterization of an R-labeling: every interval `[s, t]` has a unique saturated chain
 with weakly increasing labels. -/
 theorem isRLabeling_iff (lab : P → P → ℤ) :
@@ -112,19 +113,18 @@ theorem isRLabeling_iff (lab : P → P → ℤ) :
 /-- The number of maximal chains `⊥ = c₀ ⋖ c₁ ⋖ ⋯ ⋖ cₙ = ⊤` of `P` whose label word
 `lab (c₀, c₁), …, lab (c_(n-1), cₙ)` has descent set `S`, where descents are counted from `1`:
 the zero-based descent `i` of `TauCeti.descentSet` contributes the position `i + 1`. -/
-noncomputable def numChainsWithDescents (lab : P → P → ℤ) (S : Finset ℕ) : ℕ :=
+noncomputable def numChainsWithDescents [BoundedOrder P] (lab : P → P → ℤ) (S : Finset ℕ) : ℕ :=
   Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
     c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _)
 
-omit [GradeMinOrder ℕ P] in
 /-- `numChainsWithDescents P lab S` counts maximal chains with shifted descent set `S`. -/
-theorem numChainsWithDescents_eq_natCard (lab : P → P → ℤ) (S : Finset ℕ) :
+theorem numChainsWithDescents_eq_natCard [BoundedOrder P] (lab : P → P → ℤ) (S : Finset ℕ) :
     numChainsWithDescents P lab S =
       Nat.card ({c : RelSeries {(a, b) : P × P | a ⋖ b} |
         c.head = ⊥ ∧ c.last = ⊤ ∧ (descentSet (chainLabels lab c)).image (· + 1) = S} : Set _) := by
   rw [numChainsWithDescents]
 
-end FlagVectors
+end RLabelingDefs
 
 /-! ### The increasing chain of an interval -/
 

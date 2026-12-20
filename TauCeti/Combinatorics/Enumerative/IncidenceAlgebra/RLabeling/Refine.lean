@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 import TauCeti.Order.Chain
+import TauCeti.Order.LTSeries
 
 /-!
 # The R-labeling theorem
@@ -725,7 +726,7 @@ private theorem isChain_restrictChain {T : Finset ℕ} (c : RelSeries {(a, b) : 
     IsChain (· ≤ ·) (restrictChain T c : Set P) :=
   (LTSeries.monotone (c.map ⟨id, fun h => CovBy.lt h⟩)).isChain_range.mono fun _ hx => by
     obtain ⟨k, _, rfl⟩ := mem_restrictChain.1 hx
-    exact ⟨k, rfl⟩
+    exact ⟨k, by simp⟩
 
 private theorem image_grade_restrictChain {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P)))
     {c : RelSeries {(a, b) : P × P | a ⋖ b}} (hc : IsMaxSeries c) :
@@ -836,17 +837,6 @@ private theorem monotone_of_le_succ {m : ℕ} {f : Fin m → ℤ}
   | succ m =>
     exact Fin.monotone_iff_le_succ.2 fun i => hf i (Nat.succ_lt_succ i.isLt)
 
-omit [BoundedOrder P] [GradeMinOrder ℕ P] in
-/-- Evaluating `(c.take j).drop i` at index `a` gives `c k` whenever `k = i + a`.
-Mathlib does not provide an evaluation lemma for `RelSeries.take` or `RelSeries.drop`. -/
-private theorem drop_take_apply {c : RelSeries {(a, b) : P × P | a ⋖ b}}
-    {j : Fin (c.length + 1)} {i : Fin ((c.take j).length + 1)}
-    {a : ℕ} (ha : a < ((c.take j).drop i).length + 1)
-    {k : Fin (c.length + 1)} (hk : (k : ℕ) = (i : ℕ) + a) :
-    ((c.take j).drop i) ⟨a, ha⟩ = c k := by
-  -- Unfolds Mathlib's `RelSeries.take`/`drop` definitions once; Mathlib has no apply lemma.
-  exact congrArg c (Fin.ext (by dsimp only [RelSeries.drop, RelSeries.take, Fin.val_cast]; omega))
-
 /-- Between two surrounding anchors of `k`, the corresponding segment of a maximal chain with
 shifted descent set contained in `T` agrees with the unique increasing chain of that interval. -/
 private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
@@ -870,9 +860,6 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
   have hlo := loAnchor_le (grade ℕ (⊤ : P)) T k
   have hhi := le_hiAnchor (grade ℕ (⊤ : P)) T hk
   have hhin := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
-  let j : Fin (cc.length + 1) := ⟨hiAnchor (grade ℕ (⊤ : P)) T k, by omega⟩
-  let i : Fin ((cc.take j).length + 1) :=
-    ⟨loAnchor (grade ℕ (⊤ : P)) T k, by simp only [RelSeries.take_length, j]; omega⟩
   refine eq_rChain hlab (chainNode_lo_le_hi hC hT hCT hk) ?_ ?_ ?_
   · rw [RelSeries.head_drop]
     exact (chainNode_restrictChain_anchor hT hc (loAnchor_mem (grade ℕ (⊤ : P)) T k)
@@ -885,13 +872,9 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
       (i := loAnchor (grade ℕ (⊤ : P)) T k + m)
       (j := loAnchor (grade ℕ (⊤ : P)) T k + m + 1) (Nat.le_add_right _ _) (Nat.le_add_right _ _)
       (by omega)
-    simp only [chainLabels_apply, Fin.castSucc_mk, Fin.succ_mk] at h1 ⊢
-    rw [drop_take_apply (a := m) (k := ⟨loAnchor (grade ℕ (⊤ : P)) T k + m, by omega⟩) _ rfl,
-      drop_take_apply (a := m + 1) (k := ⟨loAnchor (grade ℕ (⊤ : P)) T k + m + 1, by omega⟩) _
-        (by dsimp [i]; omega),
-      drop_take_apply (a := m + 1 + 1)
-        (k := ⟨loAnchor (grade ℕ (⊤ : P)) T k + m + 1 + 1, by omega⟩) _ (by dsimp [i]; omega)]
-    exact h1
+    simp only [chainLabels_apply, Fin.castSucc_mk, Fin.succ_mk, RelSeries.drop_apply,
+      RelSeries.take_apply] at h1 ⊢
+    simpa [Nat.add_assoc] using h1
 
 omit [BoundedOrder P] [GradeMinOrder ℕ P] in
 /-- Equal saturated chains agree at every common index. -/
@@ -928,8 +911,8 @@ private theorem refineSeries_restrictChain (hlab : IsRLabeling P lab) {T : Finse
       rChainNat hlab (chainNode_lo_le_hi (isChain_restrictChain (T := T) cc) hT
         (image_grade_restrictChain hT hc) hk)
         ((k : ℕ) - loAnchor (grade ℕ (⊤ : P)) T k) := rfl
-  rw [hfun, rChainNat_eq_rChain hlab _ hkl, heq]
-  exact drop_take_apply _ (by dsimp; omega)
+  rw [hfun, rChainNat_eq_rChain hlab _ hkl, heq, RelSeries.drop_apply, RelSeries.take_apply]
+  exact congrArg cc (Fin.ext (by dsimp; omega))
 
 /-! ### The bijection between chains and maximal chains -/
 
@@ -1011,9 +994,19 @@ private theorem card_image_descentSet_subset_eq_sum_numChainsWithDescents [Finit
   have : Fintype P := Fintype.ofFinite P
   have : Finite (RelSeries {(a, b) : P × P | a ⋖ b}) :=
     Finite.of_injective (fun s : RelSeries {(a, b) : P × P | a ⋖ b} =>
-      (s.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P)) fun s₁ s₂ h =>
-      RelSeries.toList_injective (by
-        simpa [RelSeries.toList, RelSeries.map] using congrArg RelSeries.toList h)
+      (s.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P)) fun s₁ s₂ h => by
+      have hlen : s₁.length = s₂.length := by
+        simpa using congrArg RelSeries.length h
+      refine RelSeries.ext hlen (funext fun k => ?_)
+      have hk : ∀ {t₁ t₂ : LTSeries P}, t₁ = t₂ →
+          ∀ (h1 : (k : ℕ) < t₁.length + 1) (h2 : (k : ℕ) < t₂.length + 1),
+          t₁ ⟨k, h1⟩ = t₂ ⟨k, h2⟩ := by
+        rintro _ _ rfl _ _; rfl
+      have h1 : (s₁.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P) k =
+          (s₂.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P)
+            (k.cast (congrArg (· + 1) hlen) : Fin (s₂.length + 1)) :=
+        hk h (by simpa using k.isLt) (by simpa [← hlen] using k.isLt)
+      simpa using h1
   have : Fintype (RelSeries {(a, b) : P × P | a ⋖ b}) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [card_eq_sum_card_fiberwise

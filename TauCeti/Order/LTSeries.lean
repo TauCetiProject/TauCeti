@@ -22,6 +22,8 @@ terms of homological perturbation along a triangular perturbation, are computed.
 ## Main results
 
 * `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
+* `RelSeries.take_apply`: evaluating `p.take i` at index `k` gives `p k`.
+* `RelSeries.drop_apply`: evaluating `p.drop i` at index `k` gives `p (i + k)`.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
 -/
 
@@ -41,6 +43,22 @@ theorem eq_singleton_last (p : RelSeries r) (hp : p.length = 0) :
   have hlast := p.getLast_toList
   simp only [ha, List.getLast_singleton] at hlast
   rw [ha, RelSeries.toList_singleton, hlast]
+
+/-- Evaluating `p.take i` at index `k` gives the `k`-th entry of `p`. -/
+@[simp]
+theorem take_apply (p : RelSeries r) (i : Fin (p.length + 1))
+    (k : Fin ((p.take i).length + 1)) :
+    p.take i k = p ⟨k, by have := k.isLt; have := p.take_length i; omega⟩ :=
+  -- Unfolds Mathlib's `RelSeries.take` once; Mathlib has no evaluation lemma for `take`.
+  congrArg p (Fin.ext rfl)
+
+/-- Evaluating `p.drop i` at index `k` gives the `(i + k)`-th entry of `p`. -/
+@[simp]
+theorem drop_apply (p : RelSeries r) (i : Fin (p.length + 1))
+    (k : Fin ((p.drop i).length + 1)) :
+    p.drop i k = p ⟨(i : ℕ) + k, by have := k.isLt; have := p.drop_length i; omega⟩ := by
+  -- Unfolds Mathlib's `RelSeries.drop` once; Mathlib has no evaluation lemma for `drop`.
+  exact congrArg p (Fin.ext (by dsimp only [RelSeries.drop, Fin.val_cast]; omega))
 
 end RelSeries
 
