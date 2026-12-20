@@ -142,26 +142,6 @@ theorem sub_one_add_circleTimesSphereHeight_neg_quarter (t : ℝ) :
   rw [sub_add_cancel] at h
   linarith
 
-/-- **The vertical arc, translated by `(-1, -1)`.** For `-3/4 < t < -1/4` the lifted height of `β`
-lies in `(-1, 0)`. -/
-theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_neg_quarter
-    {t : ℝ} (ht : t ∈ Ioo (-3 / 4 : ℝ) (-1 / 4)) :
-    t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (-1 : ℝ) 0 := by
-  have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters
-    (t := t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  rw [add_one_add_circleTimesSphereHeight_neg_quarter] at h
-  exact ⟨by linarith [h.1], by linarith [h.2]⟩
-
-/-- **The rainbow above `α`, translated by `(-1, -1)`.** For `-1/4 < t < 0` the lifted height of
-`β` lies in `(0, 1/4)`. -/
-theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_quarter_zero {t : ℝ}
-    (ht : t ∈ Ioo (-1 / 4 : ℝ) 0) :
-    t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (0 : ℝ) (1 / 4) := by
-  have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one
-    (t := t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  rw [add_one_add_circleTimesSphereHeight_neg_quarter] at h
-  exact ⟨by linarith [h.1], by linarith [h.2]⟩
-
 /-! ### The three intersection points -/
 
 /-- The parameters `1/4`, `3/4` and `0` of the intersection points `x₀`, `x₁` and `x₂` of the
@@ -207,30 +187,9 @@ meeting the lines
 theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_threeQuarters
     {t : ℝ} (ht : t ∈ Ioo (-3 / 4 : ℝ) (3 / 4)) :
     t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (-1 : ℝ) 1 := by
-  -- Walk through the arcs of `β` over `(-3/4, -1/4)`, `(-1/4, 0)`, `(0, 1/4)` and `(1/4, 3/4)`
-  -- and the parameters between them, where the height is `0`.
-  rcases lt_trichotomy t (-1 / 4) with h₁ | h₁ | h₁
-  · have h :=
-      add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_neg_quarter
-        ⟨ht.1, h₁⟩
-    exact ⟨h.1, by linarith [h.2]⟩
-  · have h := sub_one_add_circleTimesSphereHeight_neg_quarter (trefoilCrossing 1)
-    rw [add_circleTimesSphereHeight_neg_quarter_trefoilCrossing, trefoilCrossing_one,
-      show (3 / 4 - 1 : ℝ) = t by linarith] at h
-    rw [h]
-    norm_num
-  rcases lt_trichotomy t 0 with h₂ | rfl | h₂
-  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_quarter_zero ⟨h₁, h₂⟩
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  · norm_num
-  rcases lt_trichotomy t (1 / 4) with h₃ | rfl | h₃
-  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter ⟨h₂, h₃⟩
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  · rw [← trefoilCrossing_zero, add_circleTimesSphereHeight_neg_quarter_trefoilCrossing]
-    norm_num
-  · have h :=
-      add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters ⟨h₃, ht.2⟩
-    exact ⟨by linarith [h.1], h.2⟩
+  have h := abs_le.1 ((abs_circleTimesSphereHeight_le (-1 / 4) t).trans_eq
+    (by norm_num : |(-1 / 4 : ℝ)| = 1 / 4))
+  exact ⟨by linarith [ht.1, h.1], by linarith [ht.2, h.2]⟩
 
 /-- A parameter `s ∈ [0, 1)` represents the same point of the circle as the parameter of `x_a`
 exactly when it equals it. -/
