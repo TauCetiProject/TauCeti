@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
-public import TauCeti.NumberTheory.NumberField.Embeddings
-public import TauCeti.RingTheory.AlgebraicCharacter
+import TauCeti.NumberTheory.NumberField.Embeddings
 
 /-!
 # Parallel weights on units
@@ -57,15 +56,13 @@ theorem unitWeightCharacter_zero :
 @[simp]
 theorem unitWeightCharacter_add (m n : (F →+* K) → ℤ) :
     unitWeightCharacter (m + n) = unitWeightCharacter m * unitWeightCharacter n := by
-  simp only [unitWeightCharacter, Pi.add_comp, algebraicCharacter_add]
-  rfl
+  simp only [unitWeightCharacter, Pi.add_comp, algebraicCharacter_add, MonoidHom.mul_comp]
 
 /-- Negating a weight inverts its character. -/
 @[simp]
 theorem unitWeightCharacter_neg (m : (F →+* K) → ℤ) :
     unitWeightCharacter (-m) = (unitWeightCharacter m)⁻¹ := by
-  simp only [unitWeightCharacter, Pi.neg_comp, algebraicCharacter_neg]
-  rfl
+  simp only [unitWeightCharacter, Pi.neg_comp, algebraicCharacter_neg, MonoidHom.inv_comp]
 
 variable [NumberField F] [CharZero K]
 
@@ -113,8 +110,7 @@ theorem exists_equiv_unitWeightCharacter_ker
     rw [map_prod]
     simp only [j, map_zpow₀, IntermediateField.algebraMap_apply, hl]
   simp only [MonoidHom.mem_ker]
-  rw [show (embeddingCharacter (m ∘ e.symm)).comp
-    (Units.map (algebraMap (𝓞 F) F).toMonoidHom) = χ from rfl]
+  unfold χ μ at hval
   rw [← Units.val_eq_one, ← Units.val_eq_one, h, hval, map_eq_one_iff j j.injective,
     map_eq_one_iff ι ι.injective]
 

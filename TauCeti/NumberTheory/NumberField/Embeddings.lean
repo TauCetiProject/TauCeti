@@ -98,16 +98,14 @@ end TauCeti.NumberField
 
 namespace RingHom
 
-variable {K : Type*} [Field K] [NumberField K]
-
 section
 
-variable {F : Type*} [Field F] [CharZero F]
+variable {K F : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K] [Field F] [CharZero F]
 
-/-- Restrict a number field embedding to the relative algebraic closure of the rationals. -/
+/-- Restrict an embedding of an algebraic extension of `ℚ` to the relative algebraic closure. -/
 def codRestrictAlgebraicClosure (σ : K →+* F) : K →+* algebraicClosure ℚ F :=
   σ.codRestrict (algebraicClosure ℚ F) fun x ↦
-    mem_algebraicClosure_iff'.2 ((_root_.IsIntegral.of_finite ℚ x).map σ.toRatAlgHom)
+    mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic x).algHom σ.toRatAlgHom)
 
 /-- Restriction to the relative algebraic closure preserves the value of the embedding. -/
 @[simp]
@@ -115,6 +113,8 @@ theorem coe_codRestrictAlgebraicClosure_apply (σ : K →+* F) (x : K) :
     (codRestrictAlgebraicClosure σ x : F) = σ x := by rfl
 
 end
+
+variable {K : Type*} [Field K] [NumberField K]
 
 /-- A ring homomorphism `ι : A →+* B` from an algebraically closed field of characteristic zero to
 a field induces a bijection `σ ↦ ι ∘ σ` from the embeddings of a number field `K` into `A` to those
