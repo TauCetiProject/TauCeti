@@ -538,33 +538,47 @@ theorem constantSheafAbIsoEtaleLocallyConstantAbSheaf_inv_const (U : S.Etaleᵒ�
   exact ConcreteCategory.congr_hom
     (congr($((constantSheafAbIsoEtaleLocallyConstantAbSheaf S A).hom_inv_id).hom.app U)) _
 
+@[simps]
+private def etaleLocallyConstantMulEquiv (U : S.Etaleᵒᵖ) :
+    Multiplicative ((etaleLocallyConstantAbSheaf S A).obj.obj U) ≃*
+      (etaleLocallyConstantGrpSheaf S (Multiplicative A)).obj.obj U where
+  toFun f := f.toAdd.map Multiplicative.ofAdd
+  invFun f := .ofAdd (f.map Multiplicative.toAdd)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+private def etaleLocallyConstantGrpIsoApp (U : S.Etaleᵒᵖ) :
+    ((abelianSheafToGrpSheaf S.smallEtaleTopology).obj
+      (etaleLocallyConstantAbSheaf S A)).obj.obj U ≅
+      (etaleLocallyConstantGrpSheaf S (Multiplicative A)).obj.obj U :=
+  ((abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A) U).symm.trans
+    (etaleLocallyConstantMulEquiv S A U)).toGrpIso
+
+private theorem etaleLocallyConstantGrpIsoApp_hom_apply (U : S.Etaleᵒᵖ)
+    (a : Multiplicative ((etaleLocallyConstantAbSheaf S A).obj.obj U)) :
+    (etaleLocallyConstantGrpIsoApp S A U).hom (abelianSheafToGrpSheafObjEquiv _ U a) =
+      a.toAdd.map Multiplicative.ofAdd := by
+  simp only [etaleLocallyConstantGrpIsoApp, MulEquiv.toGrpIso_hom, GrpCat.hom_ofHom,
+    MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
+    etaleLocallyConstantMulEquiv_apply]
+
 /-- Writing the pointwise addition of sections multiplicatively amounts to writing each
 value multiplicatively. -/
 def etaleLocallyConstantAbSheafToGrpSheafIso :
     (abelianSheafToGrpSheaf S.smallEtaleTopology).obj (etaleLocallyConstantAbSheaf S A) ≅
       etaleLocallyConstantGrpSheaf S (Multiplicative A) :=
-  ObjectProperty.isoMk _ (NatIso.ofComponents (fun U ↦
-    ((abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A) U).symm.trans
-      { toFun f := f.toAdd.map Multiplicative.ofAdd
-        invFun f := .ofAdd (f.map Multiplicative.toAdd)
-        left_inv _ := rfl
-        right_inv _ := rfl
-        map_mul' _ _ := rfl }).toGrpIso) (by
-      intro U V g
-      ext x
-      let e := abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A)
-      obtain ⟨a, rfl⟩ := (e U).surjective x
-      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-        abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv]
-      -- Expose the two component maps of the anonymous equivalence so we can cancel e.
-      change ((e V).symm (e V (.ofAdd ((etaleLocallyConstantAbSheaf S A).obj.map g
-        a.toAdd)))).toAdd.map Multiplicative.ofAdd =
-          (etaleLocallyConstantGrpSheaf S (Multiplicative A)).obj.map g
-            (((e U).symm (e U a)).toAdd.map Multiplicative.ofAdd)
-      rw [MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, toAdd_ofAdd,
-        etaleLocallyConstantAbSheaf_obj_map_apply, etaleLocallyConstantGrpSheaf_obj_map_apply]
-      ext y
-      simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.coe_comap_apply]))
+  ObjectProperty.isoMk _ (NatIso.ofComponents (etaleLocallyConstantGrpIsoApp S A) (by
+    intro U V g
+    ext x
+    let e := abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A)
+    obtain ⟨a, rfl⟩ := (e U).surjective x
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv]
+    simp only [e, etaleLocallyConstantGrpIsoApp_hom_apply, toAdd_ofAdd,
+      etaleLocallyConstantAbSheaf_obj_map_apply, etaleLocallyConstantGrpSheaf_obj_map_apply]
+    refine LocallyConstant.ext fun _ ↦ ?_
+    simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.coe_comap_apply]))
 
 /-- The underlying group comparison applies `ofAdd` pointwise. -/
 @[simp]
@@ -572,10 +586,9 @@ theorem etaleLocallyConstantAbSheafToGrpSheafIso_hom_app (U : S.Etaleᵒᵖ)
     (f : LocallyConstant U.unop.left A) :
     (etaleLocallyConstantAbSheafToGrpSheafIso S A).hom.hom.app U
       (abelianSheafToGrpSheafObjEquiv _ U (.ofAdd f)) = f.map Multiplicative.ofAdd := by
-  let e := abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A) U
-  -- Unpack the component of NatIso.ofComponents to expose the inverse of e.
-  change (e.symm (e (.ofAdd f))).toAdd.map Multiplicative.ofAdd = _
-  rw [MulEquiv.symm_apply_apply, toAdd_ofAdd]
+  simp only [etaleLocallyConstantAbSheafToGrpSheafIso, ObjectProperty.isoMk,
+    ObjectProperty.homMk,
+    NatIso.ofComponents_hom_app, etaleLocallyConstantGrpIsoApp_hom_apply, toAdd_ofAdd]
 
 /-- The inverse underlying group comparison applies `toAdd` pointwise. -/
 @[simp]
