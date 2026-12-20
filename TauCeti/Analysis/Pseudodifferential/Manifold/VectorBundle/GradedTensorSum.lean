@@ -67,7 +67,8 @@ with the operator of `P` and `Q` on smooth sections.
   is equivalent to the norm of this intersection of partial Sobolev spaces: there is `C > 0` with
   `‖x‖² + ‖y‖² ≤ C (‖u‖² + ‖D u‖²)` and `‖u‖² + ‖D u‖² ≤ C (‖x‖² + ‖y‖²)` whenever `x` and `y`
   in the two partial Sobolev spaces both map to `u`
-  (`TauCeti.IsSectionClassicalElliptic.exists_pos_norm_sq_add_norm_sq_le_and_le_gradedTensorSum`).
+  (`exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum` in the namespace
+  `TauCeti.IsSectionClassicalElliptic`).
   For operators of order `1` this intersection is expected to be the Sobolev space `H¹` of the
   product, but its comparison with `H¹` on `M × N` is not made here.
 * **The product formula.** The kernel of `D` is finite-dimensional and invariant under the total
@@ -114,8 +115,9 @@ with the operator of `P` and `Q` on smooth sections.
   has compact resolvent.
 * `TauCeti.IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff`: the
   domain of `D` is the intersection of the two amplified Sobolev spaces.
-* `TauCeti.IsSectionClassicalElliptic.exists_pos_norm_sq_add_norm_sq_le_and_le_gradedTensorSum`:
-  the graph norm of `D` is equivalent to the norm of that intersection.
+* `exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum` in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: the graph norm of `D` is equivalent to the norm of that
+  intersection.
 * `TauCeti.IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_sub`: the graded
   dimension of `ker D` is `ind P · ind Q`.
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation`: `D`
@@ -447,7 +449,7 @@ is `C > 0` such that whenever `x` and `y` in these two spaces are mapped to the 
 domain of `D` by the amplifications of the inclusions of the Sobolev spaces in `L²`,
 
 `‖x‖² + ‖y‖² ≤ C (‖u‖² + ‖D u‖²)` and `‖u‖² + ‖D u‖² ≤ C (‖x‖² + ‖y‖²)`. -/
-theorem IsSectionClassicalElliptic.exists_pos_norm_sq_add_norm_sq_le_and_le_gradedTensorSum
+theorem IsSectionClassicalElliptic.exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
@@ -498,7 +500,7 @@ theorem IsSectionClassicalElliptic.exists_pos_norm_sq_add_norm_sq_le_and_le_grad
   obtain ⟨T, hT⟩ :=
     hQe.exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization hν
       he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hm₂ hE₂ hQ hQ' hQ'e hQQ'
-  obtain ⟨C, hC, H⟩ := HilbertBasis.exists_pos_forall_norm_sq_add_norm_sq_le_and_le
+  obtain ⟨C, hC, H⟩ := HilbertBasis.exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum
     (X := WithLp 2 (sectionChartSobolevSpace he ψ t ρ hρ b m ×
       sectionChartSobolevSpace he' φ t' χ hχ b' m))
     (Y := WithLp 2 (sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m₂ ×

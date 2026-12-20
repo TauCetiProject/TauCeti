@@ -300,7 +300,7 @@ theorem exists_norm_rTensorCompletion_starProjection_apply_le [CompleteSpace E] 
   obtain ⟨R, hR⟩ := f.exists_comp_eq_starProjection_orthogonal_ker hf
   refine ⟨‖R‖, norm_nonneg R, fun w ↦ ?_⟩
   rw [← hR, rTensorCompletion_comp, comp_apply]
-  exact (le_opNorm _ _).trans (by gcongr; exact norm_rTensorCompletion_le R)
+  exact norm_rTensorCompletion_apply_le R _
 
 /-- **Amplification of a closed-range operator.** If `g` has closed range, then `1 ⊗ g` controls
 the component orthogonal to its kernel: `‖(1 ⊗ Πᗮ) w‖ ≤ C ‖(1 ⊗ g) w‖`, where `Πᗮ` is the
