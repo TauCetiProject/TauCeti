@@ -210,10 +210,8 @@ private theorem randomized_packet_limit_bound (h : FourierMultiplierBound p m C)
     apply (memLp_iff_eLpNorm_of_ne_zero hp).2
     rw [eLpNorm_smul_const]
     exact ENNReal.mul_lt_top ((𝓕⁻ φ : 𝓢(V, ℂ)).eLpNorm_lt_top p volume) (by finiteness)
-  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp h.isFourierSymbol
   have hlocal (i : ι) : LocallyIntegrable (fun ξ ↦ m ξ (x i)) volume :=
-    (memLp_top_of_bound (hmeas (x i)) (B * ‖x i‖) (hB.mono fun ξ hξ ↦
-      (m ξ).le_of_opNorm_le hξ (x i))).locallyIntegrable le_top
+    (h.isFourierSymbol.memLp_top_apply (x i)).locallyIntegrable le_top
   have hc (ε : ℝ) (i : ι) : Continuous (𝓕⁻ fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i)) := by
     by_cases hi : Integrable (fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i))
     · exact hi.continuous_fourierInv

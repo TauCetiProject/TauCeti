@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Energy
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 
 /-!
 # The Cauchy–Riemann section of a map between almost complex manifolds
@@ -49,7 +51,10 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   a family of maps read in one fixed chart. Conversely, when the
   target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
   chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
-  (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`).
+  (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`). At a coordinate solution, the
+  linearization of the Cauchy–Riemann operator is natural under the coordinate expression of a
+  `C²` map pseudoholomorphic near the chart centre
+  (`TauCeti.cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`).
 * **Naturality.** Precomposing with a map pseudoholomorphic for the source structures, such as a
   biholomorphism of Riemann surfaces or a holomorphic chart, precomposes the section with its
   derivative (`TauCeti.cauchyRiemannSection_comp_of_isPseudoholomorphicAt_right`), and
@@ -326,6 +331,45 @@ theorem isPseudoholomorphicAt_extChartAt_symm_comp [I'.Boundaryless]
   exact (congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z) ∘L fderiv ℝ v z) hstd).trans
     ((congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z)) (hlin w)).trans
       (J.mfderiv_extChartAt_symm_inChart_apply y hz _))
+
+/-- **Naturality of the linearization under a pseudoholomorphic map, in charts.** Let `u` be `C²`
+at `x` and pseudoholomorphic near `x`, with coordinate expression `Ψ` in the charts at `x` and
+`u x`. If `w` takes the point `c` to the chart image of `x` and solves the Cauchy–Riemann equation
+at `c` for the structure read in the chart at `x`, then the linearization of `Ψ ∘ w` at `c` in the
+direction `z ↦ dΨ (w z) (ξ z)`, for the structure read in the chart at `u x`, is `dΨ (w c)`
+composed with the linearization of `w` at `c` in the direction `ξ`. -/
+theorem cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero
+    [I'.Boundaryless] (hu : ContMDiffAt I I' 2 u x)
+    (huj : ∀ᶠ y in 𝓝 x, IsPseudoholomorphicAt j J u y) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (j₀ : F →L[ℝ] F) {w ξ : F → E} {c : F} (hwc : w c = extChartAt I x x)
+    (hw : DifferentiableAt ℝ w c) (hξ : DifferentiableAt ℝ ξ c)
+    (hhol : cauchyRiemannOperator j₀ (j.inChart x) w c = 0) :
+    cauchyRiemannLinearization j₀ (J.inChart (u x)) (writtenInExtChartAt I I' x u ∘ w)
+        (fun z ↦ fderiv ℝ (writtenInExtChartAt I I' x u) (w z) (ξ z)) c =
+      (fderiv ℝ (writtenInExtChartAt I I' x u) (w c)).comp
+        (cauchyRiemannLinearization j₀ (j.inChart x) w ξ c) := by
+  set Ψ := writtenInExtChartAt I I' x u
+  have hΨ : ContDiffAt ℝ 2 Ψ (w c) := by
+    rw [hwc]
+    exact hu.contDiffAt_writtenInExtChartAt
+  -- `dΨ` intertwines the structures read in the charts at `x` and `u x`.
+  have hjJ : ∀ᶠ y in 𝓝 (w c), (fderiv ℝ Ψ y).comp (j.inChart x y) =
+      (J.inChart (u x) (Ψ y)).comp (fderiv ℝ Ψ y) := by
+    rw [hwc]
+    filter_upwards [eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero huj] with y hy
+    exact ContinuousLinearMap.ext fun v ↦ fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero hy v
+  have hj : DifferentiableAt ℝ (j.inChart x) (w c) := by
+    rw [hwc]
+    exact ((j.contDiffOn_inChart x).contDiffAt
+      (extChartAt_target_mem_nhds x)).differentiableAt (by simp)
+  have hJ : DifferentiableAt ℝ (J.inChart (u x)) (Ψ (w c)) := by
+    have hΨc : Ψ (extChartAt I x x) = extChartAt I' (u x) (u x) :=
+      writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
+    rw [hwc, hΨc]
+    exact ((J.contDiffOn_inChart (u x)).contDiffAt
+      (extChartAt_target_mem_nhds (u x))).differentiableAt (by simp)
+  exact cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero j₀ (j.inChart x)
+    (J.inChart (u x)) w ξ Ψ c hw hξ hΨ hj hJ hjJ hhol
 
 end Chart
 

@@ -475,6 +475,11 @@ end TauCeti.AlgebraicGeometry
 
 namespace CategoryTheory.Over
 
+/-- The source of a slice object constructed from a spectrum is affine. -/
+instance isAffine_overMk_spec {B : CommRingCat.{u}} {S : Scheme.{u}} (f : Spec B ⟶ S) :
+    IsAffine (Over.mk f).left :=
+  isAffine_Spec B
+
 variable {R L : Type u} [CommRing R] [Field L] [Algebra R L] (X : Over (Spec (.of R)))
 
 /-- An `L`-valued point of a scheme locally of finite type over `R` factors through the spectrum

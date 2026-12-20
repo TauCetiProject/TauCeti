@@ -37,6 +37,8 @@ the Lanczos process and of conjugate gradients is read off the spectral measure.
   `p(A) b = 0` has degree at least `|supp μ|`.
 * `Matrix.IsHermitian.finrank_krylov`: `dim K_k(A, b) = min k |supp μ|`.
 * `Matrix.IsHermitian.finrank_krylov_card`: the grade of `b` is `|supp μ|`.
+* `Matrix.IsHermitian.isGreatest_finrank_krylov`: the largest grade over all starting vectors
+  is the number of distinct eigenvalues.
 * `Matrix.IsHermitian.linearIndependent_pow_mulVec_iff`: the first `k` Krylov vectors are
   linearly independent if and only if `k ≤ |supp μ|`.
 
@@ -142,6 +144,27 @@ theorem finrank_krylov_card (hA : A.IsHermitian) (b : ι → 𝕜) :
   -- `K_g(A, b)` for `g = |supp μ|` has dimension `g` and lies in a space of dimension `n`
   have h := (krylov A b (hA.vectorSpectralMeasure b).support.ncard).finrank_le
   rwa [hA.finrank_krylov, min_self, finrank_fintype_fun_eq_card] at h
+
+/-- The maximum grade of a vector for a Hermitian matrix is the number of distinct
+eigenvalues. This counts each eigenspace once, regardless of its dimension. -/
+theorem isGreatest_finrank_krylov (hA : A.IsHermitian) :
+    IsGreatest (Set.range fun b ↦ finrank 𝕜 (krylov A b (Fintype.card ι)))
+      (Set.range hA.eigenvalues).ncard := by
+  constructor
+  · -- Choose a vector with every eigenbasis coordinate equal to one.
+    let v : EuclideanSpace 𝕜 ι := WithLp.toLp 2 (fun _ ↦ 1)
+    let b := (hA.eigenvectorBasis.repr.symm v).ofLp
+    refine ⟨b, ?_⟩
+    simp only [hA.finrank_krylov_card]
+    refine congrArg Set.ncard (Set.Subset.antisymm
+      (hA.support_vectorSpectralMeasure_subset_range_eigenvalues b) ?_)
+    rintro _ ⟨i, rfl⟩
+    apply (hA.mem_support_vectorSpectralMeasure_iff_exists_eigenvectorBasis_repr_ne_zero b).mpr
+    exact ⟨i, rfl, by simp [b, v]⟩
+  · rintro _ ⟨b, rfl⟩
+    simp only [hA.finrank_krylov_card]
+    exact Set.ncard_le_ncard (hA.support_vectorSpectralMeasure_subset_range_eigenvalues b)
+      (Set.finite_range _)
 
 /-- For a Hermitian matrix `A`, the vectors `b, A b, …, A ^ (k - 1) b` are linearly independent
 if and only if `k` is at most the number of atoms of the scalar spectral measure of `A` at

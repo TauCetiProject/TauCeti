@@ -30,7 +30,9 @@ sets `TauCeti.relationSet 2 1 g` and `TauCeti.relationSet 2 (-1) g`:
 * membership can be tested on any lift (`TauCeti.toSO3Tuple_mem_relationSetSO3_iff`), two lifts
   of the same tuple differing by a central twist (`TauCeti.toSO3Tuple_eq_toSO3Tuple_iff`);
 * both classes are invariant under simultaneous conjugation
-  (`TauCeti.conjAct_smul_mem_relationSetSO3`).
+  (`TauCeti.conjAct_smul_mem_relationSetSO3`), which therefore acts on them
+  (`TauCeti.instMulActionConjActRelationSetSO3`); their quotients are studied in
+  `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3`.
 
 **Stabilizers in the class `w₂ ≠ 0`.** Let `x ∈ relationSet 2 (-1) g` and let `R ∈ SO(3)` fix the
 image of `x` under simultaneous conjugation. A lift `u ∈ SU(2)` of `R` conjugates each entry `A`
@@ -108,6 +110,13 @@ noncomputable def toSO3Tuple (g : ℕ) : (Fin g → SU2 × SU2) →* (Fin g → 
 theorem toSO3Tuple_apply (x : Fin g → SU2 × SU2) (j : Fin g) :
     toSO3Tuple g x j = (SU2.toSO3 (x j).1, SU2.toSO3 (x j).2) :=
   (rfl)
+
+/-- The entrywise double cover `(SU(2) × SU(2))^g → (SO(3) × SO(3))^g` is continuous. -/
+theorem continuous_toSO3Tuple (g : ℕ) : Continuous (toSO3Tuple g) :=
+  (continuous_pi fun j ↦
+    (SU2.continuous_toSO3.comp (continuous_fst.comp (continuous_apply j))).prodMk
+      (SU2.continuous_toSO3.comp (continuous_snd.comp (continuous_apply j)))).congr
+    fun x ↦ funext fun j ↦ (toSO3Tuple_apply x j).symm
 
 /-- Every tuple of `SO(3)` lifts to a tuple of `SU(2)`. -/
 theorem toSO3Tuple_surjective (g : ℕ) : Function.Surjective (toSO3Tuple g) :=
@@ -209,6 +218,18 @@ theorem conjAct_smul_mem_relationSetSO3 {ζ : ℂ} (R : ConjAct SO3) {y : Fin g 
   obtain ⟨u, hu⟩ := SU2.toSO3_surjective (ConjAct.ofConjAct R)
   refine ⟨ConjAct.toConjAct u • x, conjAct_smul_mem_relationSet _ hx, ?_⟩
   rw [toSO3Tuple_conjAct_smul, hu, ConjAct.toConjAct_ofConjAct]
+
+/-- Simultaneous conjugation of `SO(3)` restricts to the relation set of class `ζ`. -/
+instance instMulActionConjActRelationSetSO3 (ζ : ℂ) (g : ℕ) :
+    MulAction (ConjAct SO3) (relationSetSO3 ζ g) where
+  smul R y := ⟨R • y.val, conjAct_smul_mem_relationSetSO3 R y.property⟩
+  one_smul y := Subtype.ext (one_smul _ y.val)
+  mul_smul R S y := Subtype.ext (mul_smul R S y.val)
+
+@[simp]
+theorem coe_conjAct_smul_relationSetSO3 {ζ : ℂ} (R : ConjAct SO3) (y : relationSetSO3 ζ g) :
+    ((R • y : relationSetSO3 ζ g) : Fin g → SO3 × SO3) = R • y.val :=
+  (rfl)
 
 /-! ### Stabilizers and central twists -/
 

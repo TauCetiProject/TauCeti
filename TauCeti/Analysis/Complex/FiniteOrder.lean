@@ -82,6 +82,14 @@ theorem comp_mul_add (hf : IsFiniteOrder f) (a b : ℂ) :
   obtain ⟨A, hA⟩ := hf
   exact (hA.comp_mul_add a b).isFiniteOrder
 
+/-- A finite-order function is `O(exp (B ‖w‖ ^ A))` at infinity for some `A` and `B`, along any
+filter finer than `cobounded ℂ`, such as its restriction to a vertical strip. This is the growth
+input of the explicit Phragmén–Lindelöf principles on strips. -/
+theorem exists_isBigO_exp_mul_rpow (h : IsFiniteOrder f) (l : Filter ℂ) :
+    ∃ A B : ℝ, f =O[cobounded ℂ ⊓ l] fun w ↦ Real.exp (B * ‖w‖ ^ A) := by
+  obtain ⟨A, hA⟩ := h
+  exact ⟨A + 1, 1, by simpa only [one_mul] using (hA.isBigO (lt_add_one A)).mono inf_le_left⟩
+
 end IsFiniteOrder
 
 /-- Constants have finite order. -/
