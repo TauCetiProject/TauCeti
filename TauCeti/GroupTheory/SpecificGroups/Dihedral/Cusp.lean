@@ -103,11 +103,11 @@ theorem cuspMarkedStabilizer_dihedralR_dihedralSr (hn : Odd n) (i j : ZMod n) :
 rotation `r (i / 2)` fixes `r i` and carries `sr j` to `r i * sr j`. -/
 theorem cuspTwistPeriod_dihedralR_dihedralSr (hn : Odd n) (i j : ZMod n) :
     cuspTwistPeriod (r i) (sr j) = 1 := by
-  obtain ⟨t, ht⟩ := (ZMod.isUnit_two_iff.mpr hn).exists_right_inv
+  obtain ⟨t, ht⟩ := even_iff_two_dvd.mp (Even.of_isUnit_two (ZMod.isUnit_two_iff.mpr hn) i)
   refine Nat.dvd_one.mp ((exists_conj_eq_pow_mul_iff_cuspTwistPeriod_dvd 1).mp
-    ⟨r (t * i), (commute_dihedralR_dihedralR _ _).mul_inv_cancel, ?_⟩)
+    ⟨r t, (commute_dihedralR_dihedralR _ _).mul_inv_cancel, ?_⟩)
   rw [dihedralR_mul_sr_mul_inv, pow_one, r_mul_sr, sr.injEq]
-  linear_combination (-i) * ht
+  linear_combination ht
 
 /-! ### The cusp vertical exponent `m′_c` -/
 
@@ -116,12 +116,12 @@ generating pair `(r (c / 2), sr 0)` has commutator `r c`, and its marked cusp st
 whole of `⟨r c⟩`. -/
 theorem cuspVerticalExponent_dihedralR_of_isUnit [NeZero n] (hn : Odd n) {c : ZMod n}
     (hc : IsUnit c) : cuspVerticalExponent (r c) = n := by
-  obtain ⟨t, ht⟩ := (ZMod.isUnit_two_iff.mpr hn).exists_right_inv
-  have hcomm : ⁅r (t * c), sr (0 : ZMod n)⁆ = r c := by
-    rw [commutatorElement_dihedralR_dihedralSr, ← mul_assoc, ht, one_mul]
-  have hgen : closure {r (t * c), sr (0 : ZMod n)} = ⊤ :=
-    closure_dihedralR_dihedralSr_eq_top_iff.mpr ((IsUnit.of_mul_eq_one_right _ ht).mul hc)
-  have hmem : ⁅(r (t * c))⁻¹, (sr (0 : ZMod n))⁻¹⁆ ∈ cuspAutomorphismGroup (r (t * c)) (sr 0) := by
+  obtain ⟨t, ht⟩ := even_iff_two_dvd.mp (Even.of_isUnit_two (ZMod.isUnit_two_iff.mpr hn) c)
+  have hcomm : ⁅r t, sr (0 : ZMod n)⁆ = r c := by
+    rw [commutatorElement_dihedralR_dihedralSr, ← ht]
+  have hgen : closure {r t, sr (0 : ZMod n)} = ⊤ :=
+    closure_dihedralR_dihedralSr_eq_top_iff.mpr (isUnit_of_mul_isUnit_right (ht ▸ hc))
+  have hmem : ⁅(r t)⁻¹, (sr (0 : ZMod n))⁻¹⁆ ∈ cuspAutomorphismGroup (r t) (sr 0) := by
     rw [inv_r, inv_sr, commutatorElement_dihedralR_dihedralSr, mem_cuspAutomorphismGroup,
       commutatorElement_dihedralR_dihedralSr, mem_zpowers_dihedralR_iff]
     exact ⟨commute_dihedralR_dihedralR _ _, -4, by ring⟩
@@ -161,11 +161,8 @@ theorem cuspVerticalExponent_commutatorElement_dihedralGroup [NeZero n] (hn : Od
 everything commuting with `r c` is a rotation, hence a power of `r c`. -/
 theorem centralizerQuotientOrder_dihedralR_of_isUnit {c : ZMod n} (hc : IsUnit c)
     (h2c : 2 * c ≠ 0) : centralizerQuotientOrder (r c) = 1 := by
-  obtain ⟨d, hd⟩ := hc.exists_right_inv
-  rw [centralizerQuotientOrder_eq_one_iff, centralizer_dihedralR h2c]
-  intro g hg
-  obtain ⟨a, rfl⟩ := mem_dihedralRotations_iff.mp hg
-  exact mem_zpowers_dihedralR_iff.mpr ⟨d * a, by rw [← mul_assoc, hd, one_mul]⟩
+  rw [centralizerQuotientOrder_eq_one_iff, centralizer_dihedralR h2c,
+    zpowers_dihedralR_eq_dihedralRotations_of_isUnit hc]
 
 /-- For odd `n ≠ 1`, the centralizer quotient order of the commutator of a generating pair of
 `DihedralGroup n` is `1`. -/

@@ -9,7 +9,6 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.PositiveOrbit
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.GeneratingPair
 import Mathlib.Data.Nat.Totient
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -44,10 +43,10 @@ ramification index need not divide the degree. That geometric reading is not for
   `(r c, sr 0)` is the set of classes of `(r c, sr 0)`, `(sr c, sr 0)` and `(sr 0, r c)`.
 * `TauCeti.ncard_coarseNielsenOrbit_dihedralGroup`: a coarse Nielsen orbit of a pair that is not
   two rotations has three elements.
-* `TauCeti.coarseNielsenOrbit_eq_iff_isConj_dihedralGroup`: for such pairs the conjugacy class of
-  the commutator is a complete invariant of the coarse Nielsen orbit.
-* `TauCeti.ncard_coarseNielsenOrbits_dihedralGroup`: there are `φ(n) / 2` coarse Nielsen orbits of
-  generating pairs.
+* `TauCeti.coarseNielsenOrbit_eq_iff_isConj_commutatorElement_dihedralGroup`: for such pairs
+  the conjugacy class of the commutator is a complete invariant of the coarse Nielsen orbit.
+* `TauCeti.ncard_setOf_coarseNielsenOrbit_of_closure_eq_top_dihedralGroup`: there are
+  `φ(n) / 2` coarse Nielsen orbits of generating pairs.
 
 ## References
 
@@ -69,44 +68,31 @@ variable {n : ℕ}
 
 /-! ### Exterior classes of dihedral pairs -/
 
-/-- Two pairs have the same exterior class exactly when one is a simultaneous conjugate of the
-other or of its entrywise inverse. -/
-private theorem mk_eq_mk_iff {x y : DihedralGroup n × DihedralGroup n} :
-    (Quotient.mk _ x : orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) =
-        Quotient.mk _ y ↔
-      ∃ g : DihedralGroup n, x = (g * y.1 * g⁻¹, g * y.2 * g⁻¹) ∨
-        x = (g * y.1⁻¹ * g⁻¹, g * y.2⁻¹ * g⁻¹) := by
-  rw [Quotient.eq, orbitRel_apply, mem_orbit_exteriorInversionGroup_iff,
-    ConjAct.toConjAct.surjective.exists]
-  simp only [Prod.smul_def, ConjAct.toConjAct_smul, Prod.fst_inv, Prod.snd_inv]
-
-/-- For odd `n`, every `b : ZMod n` is twice another element. -/
-private theorem exists_two_mul_eq (hn : Odd n) (b : ZMod n) : ∃ m : ZMod n, 2 * m = b := by
-  obtain ⟨t, ht⟩ := (ZMod.isUnit_two_iff.mpr hn).exists_right_inv
-  exact ⟨t * b, by rw [← mul_assoc, ht, one_mul]⟩
-
 private theorem mk_dihedralR_dihedralSr (hn : Odd n) (a b : ZMod n) :
     (Quotient.mk _ (r a, sr b) : orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) =
       Quotient.mk _ (r a, sr 0) := by
-  obtain ⟨m, rfl⟩ := exists_two_mul_eq hn b
-  refine mk_eq_mk_iff.mpr ⟨r (-m), Or.inl ?_⟩
-  simp only [r_mul_r, inv_r, r_mul_sr, sr_mul_r, Prod.mk.injEq, r.injEq, sr.injEq]
+  obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp (Even.of_isUnit_two (ZMod.isUnit_two_iff.mpr hn) b)
+  refine mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨ConjAct.toConjAct (r (-m)), Or.inl ?_⟩
+  simp only [Prod.smul_def, ConjAct.toConjAct_smul, r_mul_r, inv_r, r_mul_sr, sr_mul_r,
+    Prod.mk.injEq, r.injEq, sr.injEq]
   constructor <;> ring
 
 private theorem mk_dihedralSr_dihedralSr (hn : Odd n) (a b : ZMod n) :
     (Quotient.mk _ (sr a, sr b) : orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) =
       Quotient.mk _ (sr (a - b), sr 0) := by
-  obtain ⟨m, rfl⟩ := exists_two_mul_eq hn b
-  refine mk_eq_mk_iff.mpr ⟨r (-m), Or.inl ?_⟩
-  simp only [inv_r, r_mul_sr, sr_mul_r, Prod.mk.injEq, sr.injEq]
+  obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp (Even.of_isUnit_two (ZMod.isUnit_two_iff.mpr hn) b)
+  refine mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨ConjAct.toConjAct (r (-m)), Or.inl ?_⟩
+  simp only [Prod.smul_def, ConjAct.toConjAct_smul, inv_r, r_mul_sr, sr_mul_r,
+    Prod.mk.injEq, sr.injEq]
   constructor <;> ring
 
 private theorem mk_dihedralSr_dihedralR (hn : Odd n) (a b : ZMod n) :
     (Quotient.mk _ (sr a, r b) : orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) =
       Quotient.mk _ (sr 0, r b) := by
-  obtain ⟨m, rfl⟩ := exists_two_mul_eq hn a
-  refine mk_eq_mk_iff.mpr ⟨r (-m), Or.inl ?_⟩
-  simp only [r_mul_r, inv_r, r_mul_sr, sr_mul_r, Prod.mk.injEq, r.injEq, sr.injEq]
+  obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp (Even.of_isUnit_two (ZMod.isUnit_two_iff.mpr hn) a)
+  refine mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨ConjAct.toConjAct (r (-m)), Or.inl ?_⟩
+  simp only [Prod.smul_def, ConjAct.toConjAct_smul, r_mul_r, inv_r, r_mul_sr, sr_mul_r,
+    Prod.mk.injEq, r.injEq, sr.injEq]
   constructor <;> ring
 
 /-- The three exterior classes `(r c, sr 0)`, `(sr c, sr 0)` and `(sr 0, r c)` do not change when
@@ -117,14 +103,15 @@ private theorem dihedralClasses_neg (c : ZMod n) :
       {Quotient.mk _ (r c, sr 0), Quotient.mk _ (sr c, sr 0), Quotient.mk _ (sr 0, r c)} := by
   have h1 : (Quotient.mk _ (r (-c), sr 0) :
       orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) = Quotient.mk _ (r c, sr 0) :=
-    mk_eq_mk_iff.mpr ⟨1, Or.inr (by simp)⟩
+    mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨1, Or.inr (by simp)⟩
   have h2 : (Quotient.mk _ (sr (-c), sr 0) :
       orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) =
         Quotient.mk _ (sr c, sr 0) :=
-    mk_eq_mk_iff.mpr ⟨sr 0, Or.inl (by simp)⟩
+    mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨ConjAct.toConjAct (sr 0), Or.inl (by
+      simp [Prod.smul_def, ConjAct.toConjAct_smul])⟩
   have h3 : (Quotient.mk _ (sr 0, r (-c)) :
       orbitRel.Quotient (exteriorInversionGroup (DihedralGroup n)) _) = Quotient.mk _ (sr 0, r c) :=
-    mk_eq_mk_iff.mpr ⟨1, Or.inr (by simp)⟩
+    mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨1, Or.inr (by simp)⟩
   rw [h1, h2, h3]
 
 /-- Two pairs with the same exterior class have the same pattern of rotations and reflections. -/
@@ -137,7 +124,11 @@ private theorem mem_dihedralRotations_iff_of_mk_eq_mk {x y : DihedralGroup n × 
       g * a * g⁻¹ ∈ dihedralRotations n ↔ a ∈ dihedralRotations n := by
     refine ⟨fun ha => ?_, fun ha => (dihedralRotations_normal n).conj_mem _ ha g⟩
     simpa [mul_assoc] using (dihedralRotations_normal n).conj_mem _ ha g⁻¹
-  obtain ⟨g, rfl | rfl⟩ := mk_eq_mk_iff.mp h <;> simp [hconj]
+  obtain ⟨g, hg⟩ := mk_eq_mk_exteriorInversionGroup_iff.mp h
+  obtain ⟨g, rfl⟩ := ConjAct.toConjAct.surjective g
+  rcases hg with rfl | rfl <;>
+    simp only [Prod.smul_def, ConjAct.toConjAct_smul, Prod.fst_inv, Prod.snd_inv] <;>
+    simp [hconj]
 
 /-- For odd `n`, a pair that is not two rotations has the exterior class of `(r c, sr 0)`,
 `(sr c, sr 0)` or `(sr 0, r c)`, for some `c` with commutator conjugate to `r (2 * c)`. -/
@@ -206,7 +197,7 @@ theorem coarseNielsenOrbit_dihedralR_dihedralSr_zero (hn : Odd n) (c : ZMod n) :
     refine ⟨mk_mem_coarseNielsenOrbit _ _, mem_coarseNielsenOrbit_iff.mpr ⟨_, hleft, rfl⟩,
       mem_coarseNielsenOrbit_iff.mpr ⟨_, hright, ?_⟩⟩
     rw [mk_dihedralSr_dihedralR hn]
-    exact mk_eq_mk_iff.mpr ⟨1, Or.inr (by simp)⟩
+    exact mk_eq_mk_exteriorInversionGroup_iff.mpr ⟨1, Or.inr (by simp)⟩
 
 /-- For odd `n`, the coarse Nielsen orbit of a pair that is not two rotations is that of
 `(r c, sr 0)` for some `c` with commutator conjugate to `r (2 * c)`. -/
@@ -240,7 +231,8 @@ theorem ncard_coarseNielsenOrbit_dihedralGroup (hn : Odd n) {u v : DihedralGroup
 
 /-- **For odd `n`, the commutator class is a complete invariant of coarse Nielsen orbits** of
 pairs in `DihedralGroup n` that are not two rotations, in particular of generating pairs. -/
-theorem coarseNielsenOrbit_eq_iff_isConj_dihedralGroup (hn : Odd n) {u v u' v' : DihedralGroup n}
+theorem coarseNielsenOrbit_eq_iff_isConj_commutatorElement_dihedralGroup (hn : Odd n)
+    {u v u' v' : DihedralGroup n}
     (h : u ∉ dihedralRotations n ∨ v ∉ dihedralRotations n)
     (h' : u' ∉ dihedralRotations n ∨ v' ∉ dihedralRotations n) :
     coarseNielsenOrbit u v = coarseNielsenOrbit u' v' ↔ IsConj ⁅u, v⁆ ⁅u', v'⁆ := by
@@ -262,7 +254,7 @@ private theorem coarseNielsenOrbit_dihedralR_dihedralSr_zero_eq_iff (hn : Odd n)
     Or.inr (sr_notMem_dihedralRotations 0)
   have hsr' : r d ∉ dihedralRotations n ∨ sr (0 : ZMod n) ∉ dihedralRotations n :=
     Or.inr (sr_notMem_dihedralRotations 0)
-  rw [coarseNielsenOrbit_eq_iff_isConj_dihedralGroup hn hsr hsr',
+  rw [coarseNielsenOrbit_eq_iff_isConj_commutatorElement_dihedralGroup hn hsr hsr',
     commutatorElement_dihedralR_dihedralSr, commutatorElement_dihedralR_dihedralSr]
   refine ⟨eq_or_eq_neg_of_isConj hn, ?_⟩
   rintro (rfl | rfl)
@@ -290,7 +282,7 @@ private theorem setOf_coarseNielsenOrbit_eq_range (hn : Odd n) :
 
 /-- **For odd `n ≠ 1`, the generating pairs of `DihedralGroup n` have `φ(n) / 2` coarse Nielsen
 orbits**, one for each pair `± c` of units of `ZMod n`. -/
-theorem ncard_coarseNielsenOrbits_dihedralGroup (hn : Odd n) (hn1 : n ≠ 1) :
+theorem ncard_setOf_coarseNielsenOrbit_of_closure_eq_top_dihedralGroup (hn : Odd n) (hn1 : n ≠ 1) :
     {O | ∃ u v : DihedralGroup n, closure {u, v} = ⊤ ∧ coarseNielsenOrbit u v = O}.ncard =
       n.totient / 2 := by
   classical
@@ -306,9 +298,8 @@ theorem ncard_coarseNielsenOrbits_dihedralGroup (hn : Odd n) (hn1 : n ≠ 1) :
       Units.ext_iff, Units.val_neg]
     exact or_congr eq_comm ⟨fun h => by rw [h, neg_neg], fun h => by rw [h, neg_neg]⟩
   have hcard : Fintype.card (ZMod n)ˣ = 2 * (Finset.univ.image f).card := by
-    rw [← Finset.card_univ, Finset.card_eq_sum_card_image f, Finset.sum_congr rfl, Finset.sum_const,
-      smul_eq_mul, mul_comm]
-    intro O hO
+    rw [← Finset.card_univ, Finset.card_eq_sum_card_image f,
+      Finset.sum_const_nat (m := 2) (fun O hO => ?_), mul_comm]
     obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp hO
     rw [hfib, Finset.card_pair]
     exact fun h => ZMod.ne_neg_self hn c.ne_zero (Units.ext_iff.mp h)
