@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Linear.Biproduct
+import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import Mathlib.GroupTheory.OrderOfElement
@@ -354,34 +355,10 @@ def endRamifiedRankOneRingEquiv (r : ℕ+) (p : 𝕜ˣ) (hp : ¬ IsOfFinOrder p)
 
 /-- Every ramified rank-one module is simple. -/
 theorem simple_ramifiedRankOne (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) (c : 𝕜ˣ) :
-    Simple (ramifiedRankOne r p a c) where
-  mono_isIso_iff_nonzero {M} f _ := by
-    constructor
-    · intro hI h0
-      exact (one_ne_zero : (1 : Ramified 𝕜 r) ≠ 0) <|
-        congrArg rroHomVal (by simpa [IsIso.inv_hom_id] using congrArg (inv f ≫ ·) h0 :
-          (𝟙 (ramifiedRankOne r p a c) : _ ⟶ _) = 0)
-    · intro hf_ne
-      have : Mono ((FrobeniusModuleCat.forget _).map f) := Functor.map_mono _ f
-      have hinj : Function.Injective f.hom.f.hom :=
-        (ModuleCat.mono_iff_injective ((FrobeniusModuleCat.forget _).map f)).mp this
-      have : Module.Finite (Ramified 𝕜 r) (ramifiedRankOne r p a c).carrier :=
-        Module.Finite.self (Ramified 𝕜 r)
-      have : Module.Finite (Ramified 𝕜 r) M.carrier := Module.Finite.of_injective f.hom.f.hom hinj
-      have hL : Module.finrank (Ramified 𝕜 r) (ramifiedRankOne r p a c).carrier = 1 :=
-        Module.finrank_self (Ramified 𝕜 r)
-      have hfin_le : Module.finrank (Ramified 𝕜 r) M.carrier ≤ 1 :=
-        hL ▸ LinearMap.finrank_le_finrank_of_injective hinj
-      have hfin_ne : Module.finrank (Ramified 𝕜 r) M.carrier ≠ 0 := fun h0 ↦ hf_ne <| by
-        have hsub : Subsingleton M.carrier := Module.finrank_zero_iff.mp h0
-        exact hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ by
-          rw [hsub.elim x 0, map_zero]; rfl))
-      have hfin_eq : Module.finrank (Ramified 𝕜 r) M.carrier =
-          Module.finrank (Ramified 𝕜 r) (ramifiedRankOne r p a c).carrier := by omega
-      have : IsIso ((FrobeniusModuleCat.forget _).map f) :=
-        (ConcreteCategory.isIso_iff_bijective _).mpr
-          ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq).mp hinj⟩
-      exact isIso_of_reflects_iso f (FrobeniusModuleCat.forget _)
+    Simple (ramifiedRankOne r p a c) := by
+  have : Simple ((FrobeniusModuleCat.forget _).obj (ramifiedRankOne r p a c)) :=
+    simple_of_finrank_eq_one (k := Ramified 𝕜 r) (Module.finrank_self _)
+  exact (FrobeniusModuleCat.forget _).simple_of_simple_obj _
 
 end RamifiedRankOne
 
@@ -420,14 +397,9 @@ def pureNormalFormHomEquivPi (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r :
   unfold pureNormalFormHomEquivPi
   dsimp only
   erw [AddEquiv.trans_apply, AddEquiv.trans_apply]
-  simp only [AlgEquiv.toRingEquiv_toRingHom, AddEquiv.coe_mk, AddHom.toFun_eq_coe,
-    LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm,
-    Equiv.coe_fn_mk, homBiproductLinearEquiv_apply]
-  let e := extendScalarsPureNormalFormIso q r p hp a₁ c₁
-  let adj := extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
-    (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
-  let g := (adj.homEquiv (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂)).symm f
-  exact congrArg (biproduct.ι _ η ≫ ·) (Category.comp_id (e.inv ≫ g))
+  simp only [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    homBiproductLinearEquiv_apply]
+  erw [Linear.homCongr_apply, Adjunction.homAddEquiv_symm_apply, Iso.refl_hom, Category.comp_id]
 
 @[simp] theorem pureNormalFormHomEquivPi_symm_apply
     (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -442,12 +414,10 @@ def pureNormalFormHomEquivPi (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r :
   unfold pureNormalFormHomEquivPi
   dsimp only
   erw [AddEquiv.symm_trans_apply, AddEquiv.symm_trans_apply]
-  simp only [AlgEquiv.toRingEquiv_toRingHom, AddEquiv.symm_mk, AddHom.toFun_eq_coe,
-    LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm,
-    Equiv.symm_mk, AddEquiv.coe_mk, Equiv.coe_fn_mk, homBiproductLinearEquiv_symm_apply]
-  erw [Linear.homCongr_symm_apply, Category.comp_id]
-  -- The additive adjunction has the same underlying function as the ordinary adjunction.
-  rfl
+  simp only [← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, homBiproductLinearEquiv_symm_apply]
+  erw [AddEquiv.symm_symm, Adjunction.homAddEquiv_apply, Linear.homCongr_symm_apply,
+    Category.comp_id]
 
 /-- There are no nonzero morphisms between pure normal forms with different numerator slopes. -/
 theorem subsingleton_hom_pureNormalForm_of_ne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -574,7 +544,7 @@ private def endPureNormalFormProj (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) :
     End (pureNormalForm q r p hp a c) →+*
       End (ramifiedRankOne r p a (c * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a)) :=
-  biproductEndProj
+  Functor.biproductEndProj
     (extendScalars (algebraMap K (Ramified 𝕜 r)) (Ramified.algebraMap_comp_rescale 𝕜 r p hp))
     (fun η : rootsOfUnity (r : ℕ) 𝕜 ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a))
     (extendScalarsPureNormalFormIso q r p hp a c) 1 fun _ hη ↦
@@ -624,7 +594,7 @@ private theorem endPureNormalFormProj_eq (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (h
   dsimp only [endPureNormalFormProj]
   erw [pureNormalFormHomEquivPi_apply]
   -- The underlying endomorphism is the hom of the projection through the chosen summand.
-  erw [biproductEndProj_apply_asHom]
+  erw [Functor.biproductEndProj_apply_asHom]
   simpa only [Category.assoc] using! this
 
 /-- When `gcd(a, r) = 1` and `q` has infinite order, the endomorphism ring of `E(r, a, c)` is

@@ -20,7 +20,7 @@ public noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
 
-namespace TauCeti
+namespace CategoryTheory.Functor
 
 /-- Project endomorphisms to a summand left orthogonal to the other summands. -/
 def biproductEndProj {C D : Type*} [Category* C] [Preadditive C]
@@ -72,4 +72,4 @@ def biproductEndProj {C D : Type*} [Category* C] [Preadditive C]
     (biproductEndProj F L e i₀ horth f).asHom =
       biproduct.ι L i₀ ≫ e.inv ≫ F.map f.asHom ≫ e.hom ≫ biproduct.π L i₀ := (rfl)
 
-end TauCeti
+end CategoryTheory.Functor
