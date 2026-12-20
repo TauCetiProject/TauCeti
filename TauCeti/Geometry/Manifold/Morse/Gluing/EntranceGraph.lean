@@ -33,9 +33,10 @@ trajectory as they enter the box.
   (`exists_tendsto_toChart_symm_graph_prod`).
 
 These are the inputs of the local collars of the compactified unstable manifolds of `p` at the
-half-trajectories that run along a trajectory from `p` to `q` and stop at `q`: such a
-half-trajectory is read by the end point of the half-trajectories near it, and the graphs describe
-which end points occur.
+half-trajectories that run along a trajectory from `p` to `q` and stop at `q`: the
+half-trajectories near such a half-trajectory are read by their end point together with the
+parameter `s` of the graph `v ↦ (g (s, v), v)` through which their orbit enters the box, and the
+graphs describe which pairs occur.
 
 ## Main results
 
