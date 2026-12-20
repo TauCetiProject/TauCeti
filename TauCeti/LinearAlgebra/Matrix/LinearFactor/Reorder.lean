@@ -67,8 +67,6 @@ def CanWordSwap : List (Fin (d - 1)) → (Fin d → Matrix n n K) → Prop
 @[simp] theorem canWordSwap_cons (i : Fin (d - 1)) (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
     CanWordSwap (i :: ω) X ↔ CanAdjSwap i X ∧ CanWordSwap ω (adjSwap i X) := Iff.rfl
-theorem canWordSwap_singleton (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    CanWordSwap [i] X ↔ CanAdjSwap i X := by simp
 
 /-- Apply a sequence `ω` of adjacent swaps from left to right to `X`. -/
 noncomputable def wordSwap (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
@@ -77,8 +75,6 @@ noncomputable def wordSwap (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K
 @[simp] theorem wordSwap_nil (X : Fin d → Matrix n n K) : wordSwap [] X = X := (rfl)
 @[simp] theorem wordSwap_cons (i : Fin (d - 1)) (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) : wordSwap (i :: ω) X = wordSwap ω (adjSwap i X) := (rfl)
-theorem wordSwap_singleton (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    wordSwap [i] X = adjSwap i X := (rfl)
 @[simp] theorem wordSwap_append (ω₁ ω₂ : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
     wordSwap (ω₁ ++ ω₂) X = wordSwap ω₂ (wordSwap ω₁ X) := List.foldl_append
 @[simp] theorem canWordSwap_append (ω₁ ω₂ : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
@@ -97,13 +93,13 @@ private theorem wordSwapPresentation_spec (ω : List (Fin (d - 1))) :
   | nil => simp
   | append_singleton ω i ih =>
     refine ⟨fun X ↦ ?_, fun X hX ↦ ?_⟩
-    · rw [wordSwapPresentation_append_singleton, RationalMapPresentation.mem_dom_comp_iff,
-        canWordSwap_append, canWordSwap_singleton, ih.1 X]
+    · simp only [wordSwapPresentation_append_singleton, RationalMapPresentation.mem_dom_comp_iff,
+        canWordSwap_append, canWordSwap_cons, canWordSwap_nil, and_true, ih.1 X]
       exact and_congr_right fun hω ↦ by rw [ih.2 X hω, mem_dom_adjSwapPresentation_iff]
-    · rw [canWordSwap_append, canWordSwap_singleton] at hX
+    · simp only [canWordSwap_append, canWordSwap_cons, canWordSwap_nil, and_true] at hX
       rw [wordSwapPresentation_append_singleton,
         RationalMapPresentation.eval_comp _ _ ((ih.1 X).2 hX.1), ih.2 X hX.1,
-        eval_adjSwapPresentation i hX.2, wordSwap_append, wordSwap_singleton]
+        eval_adjSwapPresentation i hX.2, wordSwap_append, wordSwap_cons, wordSwap_nil]
 
 /-- A tuple `X` lies in the domain of `wordSwapPresentation ω` iff `CanWordSwap ω X`. -/
 theorem mem_dom_wordSwapPresentation_iff (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
@@ -141,9 +137,9 @@ theorem canWordSwap_reverse {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n 
   induction ω using List.reverseRecOn with
   | nil => simp
   | append_singleton ω i ih =>
-    rw [canWordSwap_append, canWordSwap_singleton] at h
+    simp only [canWordSwap_append, canWordSwap_cons, canWordSwap_nil, and_true] at h
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append, canWordSwap_cons,
-      wordSwap_append, wordSwap_singleton]
+      wordSwap_append, wordSwap_cons, wordSwap_nil]
     exact ⟨canAdjSwap_adjSwap h.2, by rw [adjSwap_adjSwap h.2]; exact ih h.1⟩
 
 /-- Applying `ω.reverse` after `ω` recovers `X` on `CanWordSwap ω X`. -/
@@ -170,9 +166,10 @@ theorem wordSwap_units_conj (G : (Matrix n n K)ˣ) (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
     wordSwap ω (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
       fun k ↦ (G : Matrix n n K) * wordSwap ω X k * (↑G⁻¹ : Matrix n n K) := by
-  induction ω generalizing X with
-  | nil => rfl
-  | cons i ω ih => rw [wordSwap_cons, wordSwap_cons, adjSwap_units_conj, ih]
+  unfold wordSwap
+  exact List.foldl_hom
+    (fun Y : Fin d → Matrix n n K ↦ fun k ↦ (G : Matrix n n K) * Y k * (↑G⁻¹ : Matrix n n K))
+    fun Y i ↦ adjSwap_units_conj G i Y
 
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]

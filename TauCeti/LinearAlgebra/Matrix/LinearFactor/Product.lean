@@ -65,27 +65,22 @@ theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
 /-- The determinant of `charmatrixProd X` is the product of the characteristic polynomials. -/
 @[simp] theorem det_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :
     (charmatrixProd X).det = ∏ i : Fin d, (X i).charpoly := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [charmatrixProd_succ, det_mul, ih, Fin.prod_univ_succ]
-    simp [Matrix.charpoly]
+  change Matrix.detMonoidHom (charmatrixProd X) = _
+  unfold charmatrixProd
+  rw [map_list_prod, List.map_ofFn, List.prod_ofFn]
+  rfl
 
 /-- Simultaneous conjugation by an invertible matrix conjugates `charmatrixProd X`. -/
 theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) :
     charmatrixProd (fun i ↦ (G : Matrix n n R) * X i * (↑G⁻¹ : Matrix n n R)) =
       (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C := by
-  induction d with
-  | zero => rw [charmatrixProd_zero, charmatrixProd_zero, Matrix.mul_one,
-      Matrix.coe_units_inv, Matrix.GeneralLinearGroup.coe_map_mul_map_inv]
-  | succ d ih =>
-    rw [charmatrixProd_succ, charmatrixProd_succ, charmatrix_units_conj]
-    have hcomp := ih (X ∘ Fin.succ)
-    simp only [Function.comp_def] at hcomp ⊢
-    rw [hcomp]
-    simp only [mul_assoc, Matrix.coe_units_inv]
-    rw [← mul_assoc ((G : Matrix n n R)⁻¹.map C) ((G : Matrix n n R).map C),
-      Matrix.GeneralLinearGroup.coe_map_inv_mul_map, one_mul]
+  let g := ConjAct.toConjAct (Matrix.GeneralLinearGroup.map C G)
+  change _ = g • charmatrixProd X
+  unfold charmatrixProd
+  rw [List.smul_prod', List.map_ofFn]
+  congr 2
+  funext i
+  exact charmatrix_units_conj G (X i)
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
 theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
@@ -105,14 +100,16 @@ theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq
 theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
     charmatrixProd (fun i ↦ diagonal (a i)) =
       diagonal fun k ↦ ∏ i : Fin d, (X - C (a i k)) := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [charmatrixProd_succ, charmatrix_diagonal]
-    have hcomp := ih (a ∘ Fin.succ)
-    simp only [Function.comp_def] at hcomp ⊢
-    rw [hcomp, diagonal_mul_diagonal]
-    congr 1; funext k; exact (Fin.prod_univ_succ fun i ↦ X - C (a i k)).symm
+  let f (i : Fin d) (k : n) := X - C (a i k)
+  have he : (fun k ↦ ∏ i : Fin d, (X - C (a i k))) = (List.ofFn f).prod := by
+    rw [List.prod_ofFn]
+    exact funext fun k ↦ (Finset.prod_apply k Finset.univ f).symm
+  rw [he]
+  change _ = diagonalRingHom n R[X] _
+  rw [map_list_prod, List.map_ofFn, charmatrixProd]
+  congr 2
+  funext i
+  exact charmatrix_diagonal (a i)
 
 /-- Replacing an adjacent pair with one having the same product preserves `charmatrixProd`. -/
 theorem charmatrixProd_eq_of_eq_except_adj {d : ℕ} {X Y : Fin d → Matrix n n R}

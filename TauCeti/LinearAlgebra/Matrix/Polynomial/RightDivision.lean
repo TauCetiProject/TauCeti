@@ -106,12 +106,12 @@ right by `aeval B p`. -/
 @[simp]
 theorem evalRight_smul (p : R[X]) (A : Matrix n n R[X]) (B : Matrix n n R) :
     (p • A).evalRight B = A.evalRight B * aeval B p := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [add_smul, hp, hq, mul_add]
-  | monomial k c =>
-    rw [evalRight, matPolyEquiv_map_smul, Polynomial.map_monomial, ← C_mul_X_pow_eq_monomial,
-      mul_assoc, (Polynomial.commute_X_pow _ k).eq, ← mul_assoc]
-    simp [evalRight, eval_mul_X_pow, eval_C_mul, aeval_monomial, Algebra.algebraMap_eq_smul_one]
+  have h : p • A = A * (p • 1) := by rw [Matrix.mul_smul, Matrix.mul_one]
+  rw [h, evalRight, map_mul, matPolyEquiv_smul_one, evalRight, ← eval_map_algebraMap]
+  apply Polynomial.eval₂_mul_noncomm (RingHom.id _) B
+  intro k
+  rw [RingHom.id_apply, coeff_map]
+  exact Algebra.commute_algebraMap_left _ _
 
 /-- Right evaluation at a scalar matrix `r • 1` is entrywise polynomial evaluation at `r`. -/
 theorem evalRight_scalar (A : Matrix n n R[X]) (r : R) :
