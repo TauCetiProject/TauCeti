@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+public import Mathlib.LinearAlgebra.FixedSubmodule
+
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 
 /-!
 # Eigenspaces of unipotent automorphisms
@@ -20,6 +23,11 @@ no eigenvalues other than one.
   `1`-eigenspace of a unipotent automorphism is the whole space.
 * `LinearMap.GeneralLinearGroup.IsUnipotent.eigenvalue_eq_one`: every eigenvalue of a unipotent
   automorphism is one.
+* `LinearMap.GeneralLinearGroup.IsUnipotent.finite_of_finite_fixedSubmodule`:
+  over a Noetherian ring, finite generation of the fixed submodule implies finite generation of
+  the entire module.
+* `LinearMap.GeneralLinearGroup.IsUnipotent.hasEigenvalue_one`: one is an eigenvalue
+  on any nontrivial module.
 
 ## References
 
@@ -56,6 +64,16 @@ theorem IsUnipotent.maxGenEigenspace_one_eq_top {g : GeneralLinearGroup K V}
   refine ⟨n, ?_⟩
   simpa using LinearMap.congr_fun hn x
 
+/-- A unipotent automorphism on a nontrivial module has eigenvalue one. -/
+theorem IsUnipotent.hasEigenvalue_one [Nontrivial V] {g : GeneralLinearGroup K V}
+    (hg : g.IsUnipotent) : Module.End.HasEigenvalue (g : Module.End K V) 1 := by
+  have hne : Module.End.maxGenEigenspace (g : Module.End K V) 1 ≠ ⊥ := by
+    rw [hg.maxGenEigenspace_one_eq_top]
+    exact top_ne_bot
+  have h : Module.End.HasUnifEigenvalue (g : Module.End K V) 1 ⊤ := by
+    simpa only [Module.End.HasUnifEigenvalue, Module.End.maxGenEigenspace] using hne
+  exact h.lt zero_lt_one
+
 end CommRing
 
 section IsDomain
@@ -80,6 +98,18 @@ theorem IsUnipotent.eigenvalue_eq_one {g : GeneralLinearGroup K V}
   exact sub_eq_zero.mp (hsub.isNilpotent_of_isNilpotent hg).eq_zero
 
 end IsDomain
+
+/-- A unipotent linear equivalence over a Noetherian ring with a finitely generated fixed
+submodule acts on a finitely generated module. -/
+theorem IsUnipotent.finite_of_finite_fixedSubmodule {K V : Type*}
+    [Ring K] [IsNoetherianRing K] [AddCommGroup V] [Module K V] {g : V ≃ₗ[K] V}
+    (hg : (GeneralLinearGroup.ofLinearEquiv g).IsUnipotent)
+    (h : Module.Finite K g.toLinearMap.fixedSubmodule) : Module.Finite K V := by
+  rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff] at hg
+  obtain ⟨n, hn⟩ := hg
+  rw [LinearMap.fixedSubmodule_eq_ker] at h
+  exact Module.End.finite_of_pow_eq_zero_of_finite_ker hn
+    h
 
 end LinearMap.GeneralLinearGroup
 

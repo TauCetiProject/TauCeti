@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -215,6 +217,14 @@ end Concat
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- A curve of nonzero regularity on an ordered open interval is manifold differentiable
+on the corresponding unordered open interval. -/
+theorem _root_.ContMDiffOn.mdifferentiableOn_uIoo_of_le {n : WithTop ℕ∞} {γ : ℝ → M}
+    {a b : ℝ} (hγ : ContMDiffOn 𝓘(ℝ) I n γ (Ioo a b)) (hn : n ≠ 0) (hab : a ≤ b) :
+    MDifferentiableOn 𝓘(ℝ) I γ (uIoo a b) := by
+  rw [uIoo_of_le hab]
+  exact hγ.mdifferentiableOn hn
 
 /-- The concatenation of two `C^n` curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is `C^n`. -/

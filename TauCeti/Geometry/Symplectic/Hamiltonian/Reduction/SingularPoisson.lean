@@ -55,6 +55,8 @@ algebra homomorphism from the invariant Poisson Lie subalgebra to the Poisson Li
 reduced form, whose kernel is exactly the vanishing ideal of the level
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal`). So
 `C^∞(M)^G / I_Z` is identified with the Lie algebra of reduced functions of invariant functions.
+The homomorphism comes from the general criterion for reduction homomorphisms between Poisson Lie
+algebras (`TauCeti.SmoothTwoForm.exists_lieHom_of_forall_exists_comp_eq`).
 When moreover `G` is compact and `M` is σ-compact, every smooth function `f'` on the reduced
 space `Z / G_c` is such a reduced function, whether or not `c` is fixed by the coadjoint action:
 the function `(x, g G_c) ↦ f' [g⁻¹ • x]` on the preimage `μ⁻¹(O)` of the coadjoint orbit `O` of
@@ -254,51 +256,23 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal (hσ : σ.IsSymplectic)
   have := h.isManifold_levelSubMulAction hreg hn
   have := h.isManifold_orbitRelQuotient hreg hn d
   intro η hη hpi
-  let π := Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-    (h.levelSubMulAction c))
-  -- Every invariant smooth function has a smooth reduced function.
-  have hred : ∀ f : invariantPoissonLieSubalgebra I G hσ hσG, ∃ f' : η.PoissonLieAlgebra hη,
-      ∀ z, η.poissonLieAlgebraEquiv hη f' (π z) = σ.poissonLieAlgebraEquiv hσ f z := fun f ↦ by
-    obtain ⟨f', ⟨hf', hcomp⟩, -⟩ := h.existsUnique_contMDiff_comp_coe_eq_comp_quotientMk hreg hn d
-      le_rfl (σ.poissonLieAlgebraEquiv hσ f).contMDiff
-      fun k z ↦ mem_invariantPoissonLieSubalgebra_iff.1 f.property k z
-    let F : C^∞⟮𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)),
-      MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-        (h.levelSubMulAction c); ℝ⟯ := ⟨f', hf'⟩
-    refine ⟨(η.poissonLieAlgebraEquiv hη).symm F, fun z ↦ ?_⟩
-    rw [LinearEquiv.apply_symm_apply]
-    exact (congrFun hcomp z).symm
-  choose red hred using hred
-  -- Functions on the reduced space are determined by their pullbacks to the level.
-  have huniq : ∀ {F F' : η.PoissonLieAlgebra hη}, (∀ z, η.poissonLieAlgebraEquiv hη F (π z) =
-      η.poissonLieAlgebraEquiv hη F' (π z)) → F = F' := fun hFF' ↦
-    PoissonLieAlgebra.ext fun q ↦ by
-      obtain ⟨z, rfl⟩ := Quotient.mk_surjective q
-      exact hFF' z
-  let ψ : invariantPoissonLieSubalgebra I G hσ hσG →ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη :=
-    { toFun := red
-      map_add' f g := huniq fun z ↦ by simp [hred]
-      map_smul' a f := huniq fun z ↦ by simp [hred]
-      map_lie' {f g} := huniq fun z ↦ by
-        -- The bracket of reduced functions is the reduced function of the bracket.
-        have hb := h.poissonBracket_comp_coe_eq_comp_quotientMk hreg hn d hσ.isNondegenerate
-          ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp))
-          ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.of_le (by simp))
-          (mem_invariantPoissonLieSubalgebra_iff.1 g.property)
-          (funext fun z ↦ (hred f z).symm) (funext fun z ↦ (hred g z).symm) η hη.isNondegenerate
-          hpi
-        rw [hred, LieSubalgebra.coe_bracket, poissonLieAlgebraEquiv_lie_apply,
-          poissonLieAlgebraEquiv_lie_apply]
-        exact congrFun hb z }
-  have hψ : ⇑ψ = red := rfl
-  refine ⟨ψ, ?_, hred⟩
+  -- Invariant smooth functions have smooth reduced functions, and the reduced function of a
+  -- bracket is the bracket of the reduced functions.
+  obtain ⟨ψ, hker, hψ⟩ := exists_lieHom_of_forall_exists_comp_eq hσ hη
+    (invariantPoissonLieSubalgebra I G hσ hσG) Quotient.mk_surjective
+    (fun f ↦ (h.existsUnique_contMDiff_comp_coe_eq_comp_quotientMk hreg hn d le_rfl
+      (σ.poissonLieAlgebraEquiv hσ f).contMDiff
+      fun k z ↦ mem_invariantPoissonLieSubalgebra_iff.1 f.property k z).exists)
+    fun f g _ _ _ _ hff' hgg' ↦ h.poissonBracket_comp_coe_eq_comp_quotientMk hreg hn d
+      hσ.isNondegenerate ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp))
+      ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.of_le (by simp))
+      (mem_invariantPoissonLieSubalgebra_iff.1 g.property) hff' hgg' η hη.isNondegenerate hpi
+  refine ⟨ψ, ?_, hψ⟩
+  -- The level is the image of its inclusion.
   ext f
-  rw [LieHom.mem_ker, IsMomentMap.mem_levelVanishingLieIdeal_iff, hψ]
-  refine ⟨fun h0 x hx ↦ ?_, fun h0 ↦ huniq fun z ↦ ?_⟩
-  · have := hred f ⟨x, (h.mem_levelSubMulAction (c := c)).2 hx⟩
-    rw [h0, map_zero] at this
-    exact this.symm
-  · simp [hred, h0 ((h.mem_levelSubMulAction (c := c)).1 z.property)]
+  rw [hker, IsMomentMap.mem_levelVanishingLieIdeal_iff]
+  exact ⟨fun h0 x hx ↦ h0 ⟨x, (h.mem_levelSubMulAction (c := c)).2 hx⟩,
+    fun h0 z ↦ h0 ((h.mem_levelSubMulAction (c := c)).1 z.property)⟩
 
 /-- **Reduction is onto once reduced functions lift.** If every smooth function on the reduced space
 `Z / G_c` is the reduced function of a `G`-invariant smooth function on `M`, then the reduction

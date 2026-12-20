@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Padics.Hensel
 import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Exact distances in Hensel's lemma
@@ -14,7 +16,9 @@ import Mathlib.Algebra.Polynomial.Taylor
 For a polynomial evaluated on the p-adic integers, `Polynomial.norm_aeval_sub_eq_of_lt` gives
 the exact change in its value when the step is smaller than the norm of the derivative.
 Using Mathlib's `hensels_lemma`, `Polynomial.hensels_lemma_with_dist` then recovers the distance
-to the unique root from the residual at any point in the Hensel disc.
+to the unique root from the residual at any point in the Hensel disc. At an integer point `a` of
+an integer polynomial `F`, the Hensel hypothesis `‖F(a)‖ < ‖F′(a)‖²` is a finite check on the two
+integers `F(a)` and `F′(a)` (`Polynomial.norm_aeval_intCast_lt_sq_iff`).
 
 See B. M. M. de Weger, *Algorithms for Diophantine Equations* (1989), §2.5.
 -/
@@ -76,5 +80,22 @@ theorem hensels_lemma_with_dist (F : R[X]) {a : ℤ_[p]}
         norm_aeval_sub_eq_of_lt F hclose
     have hpos : 0 < ‖F.derivative.aeval a‖ := (norm_nonneg _).trans_lt hza
     rw [norm_sub_rev z b, eq_div_iff hpos.ne', mul_comm, ← heq]
+
+/-- **The Hensel check at an integer.** For an integer polynomial `F` and an integer `a`, the
+hypothesis `‖F(a)‖ < ‖F′(a)‖²` of Hensel's lemma in `ℤ_[p]` holds exactly when `F′(a) ≠ 0` and
+either `F(a) = 0` or `2 · v_p(F′(a)) < v_p(F(a))`. The case `F(a) = 0` is separate because
+Mathlib's totalized `padicValInt p 0` is `0`. -/
+theorem norm_aeval_intCast_lt_sq_iff (F : ℤ[X]) (a : ℤ) :
+    ‖aeval (a : ℤ_[p]) F‖ < ‖aeval (a : ℤ_[p]) F.derivative‖ ^ 2 ↔
+      F.derivative.eval a ≠ 0 ∧
+        (F.eval a = 0 ∨ 2 * padicValInt p (F.derivative.eval a) < padicValInt p (F.eval a)) := by
+  simp only [aeval_intCast_eq_intCast_eval]
+  generalize F.derivative.eval a = n
+  generalize F.eval a = m
+  have h := padicValRat.pow (p := p) (n : ℚ) (k := 2)
+  rw [← Int.cast_pow, padicValRat.of_int, padicValRat.of_int] at h
+  rw [← norm_pow, ← Int.cast_pow, PadicInt.norm_intCast_lt_norm_intCast_iff,
+    pow_ne_zero_iff two_ne_zero, show padicValInt p (n ^ 2) = 2 * padicValInt p n by
+      exact_mod_cast h]
 
 end Polynomial
