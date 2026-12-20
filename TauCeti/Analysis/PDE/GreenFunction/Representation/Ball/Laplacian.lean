@@ -19,6 +19,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.GreenFunction.DistributionalLaplacian
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
@@ -52,7 +53,8 @@ The formulas hold on every ball `B(c, R)` of `ℝⁿ`, with the Poisson integral
 ball). They follow from the unit ball by the substitution `y = c + R • ζ`: the Green kernel scales
 as `G_{c,R}(x, y) = R ^ (2 - n) G(R⁻¹ • (x - c), R⁻¹ • (y - c))`
 (`TauCeti.rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel`), the Laplacian of
-`ζ ↦ v (c + R • ζ)` is `R ^ 2` times that of `v`, and the Jacobian is `R ^ n`. In the plane the
+`ζ ↦ v (c + R • ζ)` is `R ^ 2` times that of `v`, and the Jacobian is `R ^ n`
+(`MeasureTheory.Measure.setIntegral_ball_comp_add_smul`). In the plane the
 counterparts, on discs of any centre and radius with the logarithmic kernel, are
 `TauCeti.eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian` and
 `TauCeti.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`.
@@ -276,16 +278,11 @@ private theorem setIntegral_ballGreenKernel_mul_laplacian_comp_add_smul
     have h := laplacian_comp_smul_right R (fun y ↦ v (y + c))
     simp only [laplacian_comp_add_right v c, smul_eq_mul] at h
     simpa only [add_comm c] using h
-  have hpre : (fun ζ ↦ c + ζ) ⁻¹' ball c R = ball 0 R := by
-    ext ζ
-    simp [dist_eq_norm]
-  -- Substitute `y = c + R • ζ`: a dilation by `R`, then a translation by `c`.
-  have hsub := Measure.setIntegral_comp_smul_of_pos volume
-    (fun ζ ↦ rescaledBallGreenKernel n c R x (c + ζ) * Δ v (c + ζ)) (ball 0 1) hR
-  rw [smul_unitBall_of_pos hR, ← hpre,
-    (measurePreserving_add_left volume c).setIntegral_preimage_emb (measurableEmbedding_addLeft c)
-      (fun y ↦ rescaledBallGreenKernel n c R x y * Δ v y),
-    finrank_euclideanSpace_fin, smul_eq_mul, eq_inv_mul_iff_mul_eq₀ (pow_ne_zero n hR.ne')] at hsub
+  -- Substitute `y = c + R • ζ`.
+  have hsub := Measure.setIntegral_ball_comp_add_smul volume
+    (fun y ↦ rescaledBallGreenKernel n c R x y * Δ v y) c hR
+  rw [finrank_euclideanSpace_fin, smul_eq_mul,
+    eq_inv_mul_iff_mul_eq₀ (pow_ne_zero n hR.ne')] at hsub
   rw [← hsub, hΔ, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_ball fun ζ _ ↦ ?_
   rw [rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, add_sub_cancel_left,

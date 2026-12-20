@@ -70,6 +70,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
+* `MeasureTheory.Measure.setIntegral_ball_comp_add_smul`: the Bochner substitution `y = c + R • ζ`
+  from the unit ball to `B(c, R)`, for `R > 0`, with factor `(R ^ n)⁻¹`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
@@ -220,6 +222,21 @@ theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ)
   rw [setLIntegral_comp_sub_smul μ g x hr.ne',
     measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hr.ne', hpre, mul_assoc,
     measure_mul_setLAverage _ measure_ball_lt_top.ne]
+
+open Metric Pointwise in
+/-- **Affine change of variables on balls.** For `R > 0`, substituting `y = c + R • ζ` turns the
+integral over the unit ball `B(0, 1)` of `ζ ↦ f (c + R • ζ)` into `(R ^ n)⁻¹` times the integral of
+`f` over `B(c, R)`, where `n` is the dimension of the ambient space. The function `f` need not be
+integrable. -/
+theorem setIntegral_ball_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : E → F) (c : E) {R : ℝ} (hR : 0 < R) :
+    ∫ ζ in ball 0 1, f (c + R • ζ) ∂μ = (R ^ finrank ℝ E)⁻¹ • ∫ y in ball c R, f y ∂μ := by
+  have hpre : (fun ζ ↦ c + ζ) ⁻¹' ball c R = ball 0 R := by
+    ext ζ
+    simp [dist_eq_norm]
+  rw [setIntegral_comp_smul_of_pos μ (fun ζ ↦ f (c + ζ)) (ball 0 1) hR, smul_unitBall_of_pos hR,
+    ← hpre, (measurePreserving_add_left μ c).setIntegral_preimage_emb
+      (measurableEmbedding_addLeft c) f]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/
