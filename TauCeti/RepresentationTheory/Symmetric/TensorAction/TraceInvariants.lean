@@ -19,7 +19,6 @@ import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Group.Hom.Conj
-import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
@@ -310,7 +309,8 @@ theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq {k X H : Type*} [CommRi
     (hfix : ∀ g, f ∘ act g = f) : f ∈ S := by
   refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun h ↦ piRingEquiv.symm (Y h))
     (fun a b ↦ ?_) (fun g ↦ AlgHom.funLeft k (fun _ ↦ k) (act g)) (fun g h ↦ ?_) S (fun a ↦ ?_)
-    f hf fun g ↦ funext fun x ↦ (AlgHom.funLeft_apply _ _ _).trans (congrFun (hfix g) x)
+    f (by convert hf using 5; ext; simp) fun g ↦ funext fun x ↦
+      (AlgHom.funLeft_apply _ _ _).trans (congrFun (hfix g) x)
   · rw [← map_mul]
     exact congrArg _ (funext (hm a b))
   · ext i j x
@@ -324,12 +324,6 @@ end TauCeti
 namespace Matrix
 
 variable {n : ℕ} {H : Type*}
-
-/-- The matrix of `GeneralLinearGroup.map f g` is the image of the matrix `g` under `f`. -/
-private theorem val_map_eq_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (g : GL (Fin n) R) : (GeneralLinearGroup.map f g).val = g.val.map f := by
-  ext i j
-  rw [GeneralLinearGroup.map_apply, map_apply]
 
 /-- Let `σ` be a ring endomorphism that conjugates the matrices `ρ (of i)` by `c`. If homomorphisms
 from `F` are determined by their values on the elements `of i`, then `σ` conjugates each `ρ x`. -/
@@ -358,10 +352,11 @@ theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Alge
   -- The products of the `Y h` are a multiplicative family, indexed by the free monoid.
   refine TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
     (map_mul _) φ (fun g w ↦ ?_) _ (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
-  · rw [← val_map_eq_map, ← val_map_eq_map, map_inv]
+  · rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv]
     refine map_eq_conj_of_forall_of FreeMonoid.of (fun _ _ h ↦ FreeMonoid.hom_eq h)
       (FreeMonoid.lift Y) (φ g) _ (fun h ↦ ?_) w
-    rw [FreeMonoid.lift_eval_of, ← map_inv, val_map_eq_map, val_map_eq_map]
+    rw [FreeMonoid.lift_eval_of, ← map_inv, GeneralLinearGroup.val_map_apply,
+      GeneralLinearGroup.val_map_apply]
     exact hφ g h
   · exact Algebra.subset_adjoin ⟨w.toList, congrArg trace (FreeMonoid.lift_apply Y w)⟩
   · rintro _ ⟨h, i, j, rfl⟩
@@ -383,7 +378,7 @@ theorem mem_adjoin_trace_of_smul_eq {k A : Type*} [CommRing k] [Algebra ℚ k] [
   refine mem_adjoin_trace_of_map_eq Y (fun g ↦ MulSemiringAction.toAlgHom k A (ψ g))
     (fun g h ↦ ?_) hf fun g ↦ hfix (ψ g)
   have e (g : GL (Fin n) ℚ) : (ψ g).val.map (algebraMap k A) = g.val.map (algebraMap ℚ A) := by
-    rw [val_map_eq_map]
+    rw [GeneralLinearGroup.val_map_apply]
     ext i j
     exact (IsScalarTower.algebraMap_apply ℚ k A _).symm
   rw [← e, ← e, map_inv]
@@ -421,11 +416,11 @@ theorem mem_adjoin_trace_freeGroup_of_smul_eq {k A I : Type*} [CommRing k] [Alge
     f ∈ Algebra.adjoin k (Set.range fun w : FreeGroup I ↦ trace (FreeGroup.lift X w).val) := by
   refine mem_adjoin_trace_monoidHom_of_smul_eq ((Units.coeHom _).comp (FreeGroup.lift X))
     (fun g w ↦ ?_) (Algebra.adjoin_mono ?_ hf) hfix
-  · rw [← val_map_eq_map, ← val_map_eq_map, map_inv]
+  · rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv]
     refine map_eq_conj_of_forall_of FreeGroup.of FreeGroup.ext_hom _
       (MulSemiringAction.toRingHom (GL (Fin n) k) A g) _ (fun i ↦ ?_) w
     rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply, ← map_inv,
-      val_map_eq_map, val_map_eq_map]
+      GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
     exact hX g i
   · rintro _ (⟨l, i, j, rfl⟩ | ⟨l, i, j, rfl⟩)
     · exact ⟨FreeGroup.of l, i, j, by simp⟩
