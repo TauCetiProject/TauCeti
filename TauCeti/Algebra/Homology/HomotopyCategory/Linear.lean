@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.Algebra.Homology.HomotopyCategory.SingleFunctors
 public import TauCeti.Algebra.Homology.Linear
-public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
 
 /-!
 # Homology on the homotopy category is linear
