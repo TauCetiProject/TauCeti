@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
+import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Exact.Pi
+import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Coproducts of distinguished triangles
@@ -140,9 +143,17 @@ end Definition
 variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {J : Type*}
 
+omit [HasZeroObject C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] in
+/-- A morphism from a coproduct is the same as a family of morphisms from the members. -/
+private theorem bijective_leftComp_of_isColimit {X : J → C} {P : C} {i : ∀ j, X j ⟶ P}
+    (h : IsColimit (Cofan.mk P i)) (A : C) :
+    Function.Bijective (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A (i j)) :=
+  ⟨fun _ _ hfg ↦ Cofan.IsColimit.hom_ext h _ _ (congr_fun hfg),
+    fun f ↦ ⟨Cofan.IsColimit.desc h f, funext (Cofan.IsColimit.fac h f)⟩⟩
+
 /-- Let `Z` be a cone of the coproduct of the first morphisms, and let the morphisms `c j` complete
 the inclusions to morphisms of triangles. Then `Z` is the coproduct of the third objects. The proof
-is a diagram chase on the morphisms from `Z` to an object `A`. -/
+applies the five lemma to the long exact sequences of the morphisms to an object `A`. -/
 private theorem nonempty_isColimit_cofan_obj₃ {T : J → Triangle C} (hT : ∀ j, T j ∈ distTriang C)
     [HasCoproduct fun j ↦ (T j).obj₁] [HasCoproduct fun j ↦ (T j).obj₂] {Z : C}
     {f₂ : (∐ fun j ↦ (T j).obj₂) ⟶ Z} {f₃ : Z ⟶ (∐ fun j ↦ (T j).obj₁)⟦(1 : ℤ)⟧}
@@ -155,44 +166,46 @@ private theorem nonempty_isColimit_cofan_obj₃ {T : J → Triangle C} (hT : ∀
     (coproductIsCoproduct fun j ↦ (T j).obj₁)
   let s₂ := isColimitCofanMkObjOfIsColimit (shiftFunctor C (1 : ℤ)) _ _
     (coproductIsCoproduct fun j ↦ (T j).obj₂)
-  have h₃₁ : f₃ ≫ (Limits.Sigma.map fun j ↦ (T j).mor₁)⟦(1 : ℤ)⟧' = 0 :=
-    comp_distTriang_mor_zero₃₁ _ hT'
-  have huniq {A : C} (f : Z ⟶ A) (hf : ∀ j, c j ≫ f = 0) : f = 0 := by
-    obtain ⟨u, hu⟩ : ∃ u, f = f₃ ≫ u :=
-      Triangle.yoneda_exact₃ _ hT' f (Sigma.hom_ext _ _ fun j ↦ by
-        rw [Triangle.mk_mor₂, ← reassoc_of% (h₂ j), hf, comp_zero, comp_zero])
-    have hj (j : J) : ∃ v : (T j).obj₂⟦(1 : ℤ)⟧ ⟶ A,
-        (Sigma.ι (fun j ↦ (T j).obj₁) j)⟦(1 : ℤ)⟧' ≫ u = (T j).mor₁⟦(1 : ℤ)⟧' ≫ v := by
-      obtain ⟨v, hv⟩ := Triangle.yoneda_exact₃ _ (rot_of_distTriang _ (hT j))
-        ((Sigma.ι (fun j ↦ (T j).obj₁) j)⟦(1 : ℤ)⟧' ≫ u) (by
-          rw [Triangle.rotate_mor₂, reassoc_of% (h₃ j), ← hu, hf])
-      exact ⟨-v, by rw [Preadditive.comp_neg, ← Preadditive.neg_comp]; exact hv⟩
-    choose v hv using hj
-    have huw : u = (Limits.Sigma.map fun j ↦ (T j).mor₁)⟦(1 : ℤ)⟧' ≫ Cofan.IsColimit.desc s₂ v :=
-      Cofan.IsColimit.hom_ext s₁ _ _ fun j ↦ by
-        have hw : (Sigma.ι (fun j ↦ (T j).obj₂) j)⟦(1 : ℤ)⟧' ≫ Cofan.IsColimit.desc s₂ v = v j :=
-          Cofan.IsColimit.fac s₂ v j
-        refine (hv j).trans ?_
-        rw [← hw]
-        simp only [← Category.assoc, ← Functor.map_comp, Cofan.mk_ι_app, Cofan.inj, Sigma.ι_map]
-    rw [hu, huw, reassoc_of% h₃₁, zero_comp]
-  have hex {A : C} (a : ∀ j, (T j).obj₃ ⟶ A) : ∃ b : Z ⟶ A, ∀ j, c j ≫ b = a j := by
-    obtain ⟨b, hb⟩ : ∃ b : Z ⟶ A, (Sigma.desc fun j ↦ (T j).mor₂ ≫ a j) = f₂ ≫ b :=
-      Triangle.yoneda_exact₂ _ hT' _ (Sigma.hom_ext _ _ fun j ↦ by
-        simp [reassoc_of% (comp_distTriang_mor_zero₁₂ _ (hT j))])
-    have hj (j : J) : ∃ d : (T j).obj₁⟦(1 : ℤ)⟧ ⟶ A, a j - c j ≫ b = (T j).mor₃ ≫ d := by
-      refine Triangle.yoneda_exact₃ _ (hT j) _ ?_
-      rw [Preadditive.comp_sub, sub_eq_zero, reassoc_of% (h₂ j), ← hb, Sigma.ι_comp_desc]
-    choose d hd using hj
-    have he (j : J) :
-        (Sigma.ι (fun j ↦ (T j).obj₁) j)⟦(1 : ℤ)⟧' ≫ Cofan.IsColimit.desc s₁ d = d j :=
-      Cofan.IsColimit.fac s₁ d j
-    refine ⟨b + f₃ ≫ Cofan.IsColimit.desc s₁ d, fun j ↦ ?_⟩
-    rw [Preadditive.comp_add, ← reassoc_of% (h₃ j), he, ← hd, add_sub_cancel]
-  refine ⟨Cofan.IsColimit.mk _ (fun s ↦ (hex s.inj).choose) (fun s j ↦ (hex s.inj).choose_spec j)
-    fun s m hm ↦ sub_eq_zero.1 (huniq _ fun j ↦ ?_)⟩
-  rw [Preadditive.comp_sub, (hex s.inj).choose_spec j, sub_eq_zero]
-  exact hm j
+  have h₁ (j : J) : (T j).mor₁⟦(1 : ℤ)⟧' ≫ (Sigma.ι (fun j ↦ (T j).obj₂) j)⟦(1 : ℤ)⟧' =
+      (Sigma.ι (fun j ↦ (T j).obj₁) j)⟦(1 : ℤ)⟧' ≫
+        (Limits.Sigma.map fun j ↦ (T j).mor₁)⟦(1 : ℤ)⟧' := by
+    rw [← Functor.map_comp, ← Functor.map_comp, Sigma.ι_map]
+  have hc (A : C) : Function.Bijective (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A (c j)) := by
+    have hr := rot_of_distTriang _ hT'
+    have hr' (j : J) := rot_of_distTriang _ (hT j)
+    refine AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      (Preadditive.leftComp A (-(Limits.Sigma.map fun j ↦ (T j).mor₁)⟦(1 : ℤ)⟧'))
+      (Preadditive.leftComp A f₃)
+      (Preadditive.leftComp A f₂) (Preadditive.leftComp A (Limits.Sigma.map fun j ↦ (T j).mor₁))
+      (AddMonoidHom.piMap fun j ↦ Preadditive.leftComp A (-(T j).mor₁⟦(1 : ℤ)⟧'))
+      (AddMonoidHom.piMap fun j ↦ Preadditive.leftComp A (T j).mor₃)
+      (AddMonoidHom.piMap fun j ↦ Preadditive.leftComp A (T j).mor₂)
+      (AddMonoidHom.piMap fun j ↦ Preadditive.leftComp A (T j).mor₁)
+      (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A ((Sigma.ι (fun j ↦ (T j).obj₂) j)⟦(1 : ℤ)⟧'))
+      (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A ((Sigma.ι (fun j ↦ (T j).obj₁) j)⟦(1 : ℤ)⟧'))
+      (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A (c j))
+      (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A (Sigma.ι (fun j ↦ (T j).obj₂) j))
+      (AddMonoidHom.pi fun j ↦ Preadditive.leftComp A (Sigma.ι (fun j ↦ (T j).obj₁) j))
+      ?_ ?_ ?_ ?_ (Triangle.exact_leftComp (rot_of_distTriang _ hr) A)
+      (Triangle.exact_leftComp hr A) (Triangle.exact_leftComp hT' A)
+      (Function.Exact.piMap fun j ↦ Triangle.exact_leftComp (rot_of_distTriang _ (hr' j)) A)
+      (Function.Exact.piMap fun j ↦ Triangle.exact_leftComp (hr' j) A)
+      (Function.Exact.piMap fun j ↦ Triangle.exact_leftComp (hT j) A)
+      (bijective_leftComp_of_isColimit s₂ A).surjective (bijective_leftComp_of_isColimit s₁ A)
+      (bijective_leftComp_of_isColimit (coproductIsCoproduct _) A)
+      (bijective_leftComp_of_isColimit (coproductIsCoproduct _) A).injective
+    · ext f j
+      simp [Preadditive.leftComp, reassoc_of% (h₁ j)]
+    · ext f j
+      simp [Preadditive.leftComp, reassoc_of% (h₃ j)]
+    · ext f j
+      simp [Preadditive.leftComp, reassoc_of% (h₂ j)]
+    · ext f j
+      simp [Preadditive.leftComp]
+  exact ⟨Cofan.IsColimit.mk _ (fun s ↦ ((hc s.pt).surjective s.inj).choose)
+    (fun s ↦ congr_fun ((hc s.pt).surjective s.inj).choose_spec)
+    fun s m hm ↦ (hc s.pt).injective
+      ((funext hm).trans ((hc s.pt).surjective s.inj).choose_spec.symm)⟩
 
 /-- **The third objects have a coproduct.** For a family of distinguished triangles such that the
 first objects and the second objects have a coproduct, the coproduct of the first morphisms has a
