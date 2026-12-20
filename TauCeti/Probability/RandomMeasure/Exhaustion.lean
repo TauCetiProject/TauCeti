@@ -37,6 +37,8 @@ and limits in distribution are unique.
   disjoint windows in a measurable exhaustion determine the law of a random measure.
 * `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure`: the joint mass laws
   on disjoint relatively compact windows determine the law of a random measure.
+* `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_measure_lt_top`: it suffices to test
+  relatively compact windows of finite measure for a given σ-finite measure.
 
 ## References
 
@@ -140,6 +142,32 @@ theorem map_eq_of_forall_map_eval_eq_of_exhaustion {K : ℕ → Set S}
 
 variable [TopologicalSpace S] [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
 
+/-- **Relatively compact windows of finite mass determine the law of a random measure.** Let `ν`
+be a σ-finite reference measure. Two almost everywhere measurable random measures on a σ-compact R₁
+space whose open sets are measurable have the same law if their joint mass laws agree on all finite
+families of pairwise disjoint measurable windows with compact closure and finite `ν`-measure. Only
+the first sample measure needs to be finite. -/
+theorem map_eq_of_forall_map_eval_eq_of_measure_lt_top (ν : Measure S) [SigmaFinite ν]
+    {P : Measure Ω} {P' : Measure Ω'} [IsFiniteMeasure P] {N : Ω → Measure S} {N' : Ω' → Measure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i)) →
+      (∀ i, IsCompact (closure (A i))) → (∀ i, ν (A i) < ∞) → Pairwise (Disjoint on A) →
+        P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i))) :
+    P.map N = P'.map N' := by
+  have hmono : Monotone fun m ↦ closure (compactCovering S m) :=
+    fun _ _ hab ↦ closure_mono (compactCovering_subset S hab)
+  refine map_eq_of_forall_map_eval_eq_of_exhaustion
+    (K := fun m ↦ closure (compactCovering S m) ∩ spanningSets ν m)
+    (fun m ↦ isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν m))
+    (hmono.inter (monotone_spanningSets ν)) ?_ hN hN' fun n A hA ⟨m, hm⟩ hd ↦ ?_
+  · rw [iUnion_inter_of_monotone hmono (monotone_spanningSets ν), iUnion_closure_compactCovering,
+      iUnion_spanningSets, inter_univ]
+  · exact h n A hA
+      (fun i ↦ (isCompact_compactCovering S m).closure.closure_of_subset
+        ((hm i).trans inter_subset_left))
+      (fun i ↦ (measure_mono ((hm i).trans inter_subset_right)).trans_lt
+        (measure_spanningSets_lt_top ν m)) hd
+
 /-- **Relatively compact windows determine the law of a random measure.** Two almost everywhere
 measurable random measures on a σ-compact R₁ space whose open sets are measurable have the same
 law if their joint mass laws agree on all finite families of pairwise disjoint measurable
@@ -149,15 +177,8 @@ theorem map_eq_of_forall_map_eval_eq_of_isCompact_closure {P : Measure Ω} {P' :
     (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
     (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) →
       Pairwise (Disjoint on A) → P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i))) :
-    P.map N = P'.map N' := by
-  apply map_eq_of_forall_map_eval_eq_of_exhaustion
-    (K := fun m ↦ closure (compactCovering S m))
-    (fun _ ↦ isClosed_closure.measurableSet)
-    (fun _ _ hab ↦ closure_mono (compactCovering_subset S hab))
-    (iUnion_closure_compactCovering S) hN hN'
-  intro n A hA hsub hd
-  obtain ⟨m, hm⟩ := hsub
-  exact h n A (fun i ↦ ⟨hA i, (isCompact_compactCovering S m).closure.of_isClosed_subset
-    isClosed_closure (closure_minimal (hm i) isClosed_closure)⟩) hd
+    P.map N = P'.map N' :=
+  map_eq_of_forall_map_eval_eq_of_measure_lt_top 0 hN hN' fun n A hA hAc _ hd ↦
+    h n A (fun i ↦ ⟨hA i, hAc i⟩) hd
 
 end MeasureTheory.Measure
