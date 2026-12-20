@@ -43,6 +43,8 @@ bound on `‖v_{B₀}‖`.
 * `Matrix.HasRIP.hasRobustNullspace`: restricted isometry of order `2s` with constant `δ` and
   `δ < 4 √(1 - δ²)` gives the robust nullspace property with
   `ρ = 4δ / (4 √(1 - δ²) - δ)` and `τ = 4 √(1 + δ) / (4 √(1 - δ²) - δ)`.
+* `Matrix.hasRobustNullspace_of_restrictedIsometryConstant_lt`: the explicit coefficients
+  satisfy `0 ≤ ρ < 1` and `τ > 0` below the threshold `4/√41`.
 * `Matrix.hasRobustNullspace_of_rip`: for `δ < 4/√41` the constants can be chosen with
   `0 < ρ < 1` and `τ > 0`, depending only on `δ`.
 * `Matrix.HasRobustNullspace.restrictedL1Norm_sub_le`: the `ℓ¹` error bound implied by the robust
@@ -184,6 +186,43 @@ theorem hasRobustNullspace (hA : A.HasRIP (2 * s) δ) (hδ : δ < 4 * √(1 - δ
 
 end HasRIP
 
+-- The threshold makes the numerator of the robust coefficient smaller than its denominator.
+private theorem five_mul_lt_four_mul_sqrt {d : ℝ} (hdlt : d < 4 / √41) :
+    5 * d < 4 * √(1 - d ^ 2) := by
+  rcases lt_or_ge d 0 with hd0 | hd0
+  · linarith [Real.sqrt_nonneg (1 - d ^ 2)]
+  have hd : d * √41 < 4 := (lt_div_iff₀ (by positivity)).1 hdlt
+  have h41 : √41 ^ 2 = 41 := Real.sq_sqrt (by norm_num)
+  have hd2 : 41 * d ^ 2 < 16 := by
+    have := pow_lt_pow_left₀ hd (by positivity) two_ne_zero
+    rw [mul_pow, h41] at this
+    linarith
+  have hR2 : √(1 - d ^ 2) ^ 2 = 1 - d ^ 2 := Real.sq_sqrt (by nlinarith)
+  nlinarith [Real.sqrt_nonneg (1 - d ^ 2)]
+
+/-- **Explicit robust nullspace constants** (Foucart–Rauhut, Thm 6.13). Below the threshold
+`4/√41`, the optimal restricted isometry constant gives an admissible pair of coefficients,
+including `ρ = 0` and `τ = 1` when the Gram deviations vanish. -/
+theorem hasRobustNullspace_of_restrictedIsometryConstant_lt {A : Matrix m ι ℝ} {s : ℕ}
+    (hδ : A.restrictedIsometryConstant (2 * s) < 4 / √41) :
+    let δ := A.restrictedIsometryConstant (2 * s)
+    let ρ := δ / (√(1 - δ ^ 2) - δ / 4)
+    let τ := √(1 + δ) / (√(1 - δ ^ 2) - δ / 4)
+    0 ≤ ρ ∧ ρ < 1 ∧ 0 < τ ∧ A.HasRobustNullspace s ρ τ := by
+  intro δ ρ τ
+  have h0 : 0 ≤ δ := A.restrictedIsometryConstant_nonneg _
+  have h5 := five_mul_lt_four_mul_sqrt hδ
+  have hden : 0 < √(1 - δ ^ 2) - δ / 4 := by linarith
+  refine ⟨div_nonneg h0 hden.le, (div_lt_one hden).2 (by linarith),
+    div_pos (by positivity) hden, ?_⟩
+  have scale (x : ℝ) :
+      x / (√(1 - δ ^ 2) - δ / 4) = 4 * x / (4 * √(1 - δ ^ 2) - δ) := by
+    rw [← mul_div_mul_left x _ (by norm_num : (4 : ℝ) ≠ 0)]
+    ring_nf
+  dsimp only [ρ, τ]
+  rw [scale, scale]
+  exact (A.hasRIP_restrictedIsometryConstant _).hasRobustNullspace (by linarith)
+
 /-- **Foucart–Rauhut, Thm 6.13.** For `δ < 4/√41` there are constants `0 < ρ < 1` and `τ > 0`,
 depending only on `δ`, such that every matrix with the restricted isometry property of order
 `2s` and constant `δ` has the `ℓ²`-robust nullspace property of order `s` with
@@ -195,14 +234,7 @@ theorem hasRobustNullspace_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
   -- Apply `Matrix.HasRIP.hasRobustNullspace` at `d = max δ 0`, where `5 d < 4 √(1 - d²)`.
   set d := max δ 0
   have hd0 : 0 ≤ d := le_max_right _ _
-  have hd : d * √41 < 4 := (lt_div_iff₀ (by positivity)).1 (max_lt hδ (by positivity))
-  have h41 : √41 ^ 2 = 41 := Real.sq_sqrt (by norm_num)
-  have hd2 : 41 * d ^ 2 < 16 := by
-    have := pow_lt_pow_left₀ hd (by positivity) two_ne_zero
-    rw [mul_pow, h41] at this
-    linarith
-  have hR2 : √(1 - d ^ 2) ^ 2 = 1 - d ^ 2 := Real.sq_sqrt (by nlinarith)
-  have h5 : 5 * d < 4 * √(1 - d ^ 2) := by nlinarith [Real.sqrt_nonneg (1 - d ^ 2)]
+  have h5 := five_mul_lt_four_mul_sqrt (d := d) (max_lt hδ (by positivity))
   have hden : 0 < 4 * √(1 - d ^ 2) - d := by linarith
   refine ⟨max (4 * d / (4 * √(1 - d ^ 2) - d)) (1 / 2), 4 * √(1 + d) / (4 * √(1 - d ^ 2) - d),
     lt_max_of_lt_right (by norm_num), max_lt ((div_lt_one hden).2 (by linarith)) (by norm_num),
