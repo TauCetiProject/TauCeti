@@ -65,9 +65,9 @@ omit [IsClosedImmersion y.left] in
 when the acting monoid is. The section need not be closed. -/
 instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType (orbitMap G x).left] :
     LocallyOfFiniteType (orbitFiber G x y).hom := by
-  have : LocallyOfFiniteType (toUnit (orbitFiber G x y)).left :=
-    MorphismProperty.of_isPullback ((orbitFiber.isPullback G x y).map (Over.forget S))
-      (show LocallyOfFiniteType (orbitMap G x).left from inferInstance)
+  have h := (orbitFiber.isPullback G x y).map (Over.forget S)
+  simp only [Over.forget_obj, Over.forget_map] at h
+  have := MorphismProperty.of_isPullback (P := @LocallyOfFiniteType) h inferInstance
   simpa only [Over.toUnit_left] using this
 
 end Fibers

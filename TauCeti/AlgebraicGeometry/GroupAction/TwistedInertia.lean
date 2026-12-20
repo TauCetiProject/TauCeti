@@ -90,9 +90,7 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) {I : Type*}
   by_cases hp : p ∈ Set.range (twistedInertia.toSpace G φ).left
   · obtain ⟨i, hi⟩ := hx p hp
     rw [(orbitMap G (x i)).left.topologicalKrullDim_eq_iSup_height_add_fiber k]
-    refine le_trans ?_ (le_iSup (fun p : X.left ↦ (Order.height p : WithBot ℕ∞) +
-      topologicalKrullDim ((orbitMap G (x i)).left.fiber p)) p)
-    refine add_le_add_right ?_ _
+    refine le_iSup_of_le p (add_le_add_right ?_ _)
     obtain ⟨g, rfl⟩ := (mem_orbit G (x i) p).mp hi
     rw [topologicalKrullDim_fiber_orbitMap G (x i) g]
     have hs : IsPullback (twistedInertia.ofOrbitPair G φ (x i)).left
