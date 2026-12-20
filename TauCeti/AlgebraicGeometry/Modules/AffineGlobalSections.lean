@@ -270,6 +270,14 @@ def _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv
   -- group is `Γ(N, ⊤)` by definition in `Mathlib.AlgebraicGeometry.Modules.Tilde`.
   AddEquiv.refl _
 
+/-- The additive comparison on affine global sections preserves the underlying element. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_apply
+    {A : CommRingCat.{u}} (P : (Spec A).Modules)
+    (x : (moduleSpecΓFunctor (R := A)).obj P) :
+    (P.moduleSpecΓAddEquiv x : (moduleSpecΓFunctor (R := A)).obj P) = x :=
+  -- The comparison is the identity on the underlying additive group.
+  (rfl)
+
 /-- `moduleSpecΓAddEquiv` intertwines `moduleSpecΓFunctor.map ψ` with `ψ.app ⊤`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality
     {A : CommRingCat.{u}} {N₁ N₂ : (Spec A).Modules} (ψ : N₁ ⟶ N₂)
