@@ -17,6 +17,8 @@ acts by associative commutators on itself, on `TauCeti.QuantumTorus.positiveSuba
 the full based quantum torus `TauCeti.QuantumTorus R L u β`. Using the graded actions
 from `TauCeti.Algebra.QuantumTorus.Positive`, this module proves `TauCeti.IsWallAnnihilating` for
 `TauCeti.QuantumTorus.wallSpaces` on all three modules over any commutative ring `R`.
+The positive algebra uses `positiveGrading`. Use `open scoped TauCeti.QuantumTorus` for the
+commutator action on the full torus and its graded bracket instances.
 
 Over a `ℚ`-algebra, quantum wall-group elements consequently fix the completion images of tangent
 positive coefficients and monomials under `TauCeti.QuantumTorus.completedConjugationAction`.
@@ -116,6 +118,18 @@ theorem completedConjugationAction_toCompletion_eq_self_of_normal_eq_zero (hβ :
   rw [hact]
   exact (wallSpaces (R := R) d u β hβ).completedBCHAction_toCompletion_eq_self_of_normal_eq_zero
     (positiveGrading d.monoid u β) (positiveFiltration d u β) hg ha hm
+
+/-- A positive monomial tangent to the normal is fixed by the completed quantum wall action. -/
+theorem completedConjugationAction_toCompletion_positiveMonomial_eq_self_of_normal_eq_zero
+    (hβ : β.IsAlt) {w : SupportedRay d} {m : L →+ ℤ}
+    {g : d.completedBCHGroup (fun n ↦ (strictlyPositiveGrading d u β n).restrictScalars ℚ)}
+    (hg : g ∈ ((wallSpaces (R := R) d u β hβ).restrictScalars ℚ).wallGroup d w m)
+    {p : L} (hp : p ∈ d.monoid) (hm : m p = 0) :
+    completedConjugationAction d u β g
+        ((positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp)) =
+      (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp) :=
+  completedConjugationAction_toCompletion_eq_self_of_normal_eq_zero d u β hβ hg
+    (positiveMonomial_mem_positiveGrading hp) hm
 
 end Completed
 

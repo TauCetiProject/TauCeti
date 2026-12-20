@@ -12,11 +12,11 @@ public import TauCeti.Algebra.Lie.TropicalVertex.Completion
 /-!
 # Tropical vertex wall actions on coefficients
 
-For any coefficient monoid `Q` with `d.monoid ≤ Q`, the tropical vertex Lie action on `R[Q]`
-satisfies the graded-action condition (`SetLike.GradedBracket`) over any commutative ring `R` and
-wall annihilation (`TauCeti.IsWallAnnihilating`) for `TauCeti.TropicalVertex.wallSpaces` with
-respect to `AddMonoidAlgebra.gradeBy R Q.subtype`, even when the coefficient action is not
-faithful. Consequently, tropical vertex wall-group elements fix the completion images of tangent
+The graded bracket on `R[Q]` for `d.monoid ≤ Q` comes from
+`TauCeti.Algebra.Lie.TropicalVertex.Action` over a commutative ring `R`. For a `ℚ`-algebra `R`,
+this module proves wall annihilation (`TauCeti.IsWallAnnihilating`) for
+`TauCeti.TropicalVertex.wallSpaces` with respect to `AddMonoidAlgebra.gradeBy R Q.subtype`.
+Consequently, tropical vertex wall-group elements fix the completion images of tangent
 homogeneous coefficients and monomials under `TauCeti.TropicalVertex.completedAction`.
 
 Use `open scoped TauCeti.TropicalVertex` with `[Fact (d.monoid ≤ Q)]` to select these scoped
@@ -93,18 +93,7 @@ theorem completedAction_toCompletion_eq_self_of_normal_eq_zero
     completedAction d ρ Q hQ g ((d.coefficientFiltration Q R).toCompletion a) =
       (d.coefficientFiltration Q R).toCompletion a := by
   let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
-  have hact : completedAction d ρ Q hQ =
-      (d.coefficientFiltration Q R).completedBCHAction d (grading (R := R) d ρ) :=
-    (d.coefficientFiltration Q R).completedBCHAction_unique d (grading (R := R) d ρ)
-      (completedAction d ρ Q hQ) fun g' _ k => by
-        rw [projection_completedAction]
-        let gk : BCHGroup (d.truncatedLie
-            (fun n => (grading (R := R) d ρ n).restrictScalars ℚ) k) :=
-          CompletedGroup.projection k g'
-        exact (truncatedAction_apply d ρ Q k gk _).trans
-          ((d.coefficientFiltration Q R).truncatedBCHAction_apply d (grading (R := R) d ρ) k
-            gk _).symm
-  rw [hact]
+  rw [completedAction_eq_completedBCHAction]
   exact (wallSpaces (R := R) d ρ).completedBCHAction_toCompletion_eq_self_of_normal_eq_zero
     (gradeBy R Q.subtype) (d.coefficientFiltration Q R) hg ha hm
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Truncation
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
+public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 
 /-!
 # Wall groups
@@ -101,6 +103,22 @@ theorem exists_mem_raySubmodule_of_mem_wallGroup {w : SupportedRay d} {m : Λ �
   rw [truncated_raySubmodule] at h
   obtain ⟨x, hx, hxθ⟩ := Submodule.mem_map.mp h
   exact ⟨x, hx, hxθ⟩
+
+/-- After restriction to rational scalars, the logarithm of each projection of a wall-group
+element belongs to the truncated ray submodule over the original ring. -/
+theorem log_mem_truncated_raySubmodule {R : Type*} [CommRing R] [LieAlgebra R L]
+    {𝒢 : Γ → Submodule R L} [GradedLieAlgebra 𝒢] (H : DirectedWallSpaces ρ 𝒢)
+    [IsPositiveGrading d 𝒢] [Algebra ℚ R] [IsScalarTower ℚ R L]
+    {w : SupportedRay d} {m : Λ →+ ℤ}
+    {g : d.completedBCHGroup (fun n => (𝒢 n).restrictScalars ℚ)}
+    (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m) (k : ℕ) :
+    d.truncatedRestrictScalarsEquiv (R := ℚ) 𝒢 k
+        (BCHGroup.log (L := d.truncatedLie (fun n => (𝒢 n).restrictScalars ℚ) k)
+          (CompletedGroup.projection k g)) ∈ (H.truncated d k).raySubmodule w m := by
+  obtain ⟨y, hy, hylog⟩ := exists_mem_raySubmodule_of_mem_wallGroup hg k
+  rw [H.restrictScalars_raySubmodule, Submodule.restrictScalars_mem] at hy
+  rw [← hylog, LieIdeal.mkQ_apply, PositiveDegrees.truncatedRestrictScalarsEquiv_mk]
+  exact H.mkQ_mem_truncated_raySubmodule d k hy
 
 /-- Elements of two wall groups commute when every element of the first ray wall sum commutes with
 every element of the second. -/

@@ -191,19 +191,6 @@ theorem decompose_exp_eq_zero_of_direction_eq_zero [LieModule R L M] [Module ℚ
 
 end Components
 
-private theorem log_mem_truncated_raySubmodule [DecidableEq Γ] [GradedLieAlgebra ℒ]
-    [IsPositiveGrading d ℒ] [Algebra ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
-    {w : SupportedRay d} {m : Λ →+ ℤ}
-    {g : d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)}
-    (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m) (k : ℕ) :
-    d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
-        (BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
-          (CompletedGroup.projection k g)) ∈ (H.truncated d k).raySubmodule w m := by
-  obtain ⟨y, hy, hylog⟩ := exists_mem_raySubmodule_of_mem_wallGroup hg k
-  rw [H.restrictScalars_raySubmodule, Submodule.restrictScalars_mem] at hy
-  rw [← hylog, LieIdeal.mkQ_apply, PositiveDegrees.truncatedRestrictScalarsEquiv_mk]
-  exact H.mkQ_mem_truncated_raySubmodule d k hy
-
 section FilteredModule
 
 variable [LieModule R L M] [Algebra ℚ R]
@@ -236,7 +223,7 @@ variable [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
 
 /-- A completed wall-group element fixes the image of each tangent homogeneous coefficient in the
 filtered-module completion. No separatedness assumption on `M` is needed. -/
-theorem completedBCHAction_of_eq_self_of_normal_eq_zero
+theorem completedBCHAction_toLimQuotients_eq_self_of_normal_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ}
     {g : d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m)
@@ -261,7 +248,7 @@ theorem completedBCHAction_of_eq_self_of_normal_eq_zero
 
 /-- Every completed wall-group element fixes the completion images of homogeneous coefficients of
 zero geometric direction. -/
-theorem completedBCHAction_of_eq_self_of_direction_eq_zero
+theorem completedBCHAction_toLimQuotients_eq_self_of_direction_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ}
     {g : d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m)
@@ -271,7 +258,7 @@ theorem completedBCHAction_of_eq_self_of_direction_eq_zero
           (hF.comp_monotone (monotone_id.add_const 1)) a) =
       ModuleTower.toLimQuotients (fun k => F (k + 1))
         (hF.comp_monotone (monotone_id.add_const 1)) a :=
-  H.completedBCHAction_of_eq_self_of_normal_eq_zero 𝒜 F hF hF0 hg ha (by simp [hp])
+  H.completedBCHAction_toLimQuotients_eq_self_of_normal_eq_zero 𝒜 F hF hF0 hg ha (by simp [hp])
 
 end FilteredModule
 
@@ -284,7 +271,7 @@ variable {A : Type*} [Ring A] [Algebra R A] [LieRingModule L A] [LieModule R L A
 
 /-- Finite wall exponentials fix tangent homogeneous coefficients in every filtered-algebra
 quotient, requiring only rational scalars on the coefficient algebra. -/
-theorem algFiltration_truncatedExp_mk_eq_self_of_normal_eq_zero [Module ℚ A]
+theorem algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_eq_zero [Module ℚ A]
     {w : SupportedRay d} {m : Λ →+ ℤ} {k : ℕ} {x : d.truncatedLie ℒ k}
     (hx : x ∈ (H.truncated d k).raySubmodule w m)
     {p : Γ} {a : A} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) :
@@ -313,7 +300,7 @@ theorem completedBCHAction_toCompletion_eq_self_of_normal_eq_zero
   let gk : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
     CompletedGroup.projection k g
   exact (F.truncatedBCHAction_apply d ℒ k gk (Ideal.Quotient.mk (F.ideal (k + 1)) a)).trans
-    (H.algFiltration_truncatedExp_mk_eq_self_of_normal_eq_zero 𝒜 F
+    (H.algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_eq_zero 𝒜 F
       (H.log_mem_truncated_raySubmodule hg k) ha hm)
 
 /-- Every completed wall-group element acting by algebra automorphisms fixes the completion image
