@@ -455,6 +455,11 @@ theorem range_finite (f : Hom R C M N) [Module.Finite R M] :
   rw [range_toSubmodule]
   infer_instance
 
+/-- The range of a comodule morphism out of a finite module is a finite module. -/
+instance (f : Hom R C M N) [Module.Finite R M] :
+    Module.Finite R (range (R := R) (C := C) f) :=
+  (Module.Finite.equiv_iff (range (R := R) (C := C) f).toSubmoduleEquiv).mpr (range_finite f)
+
 @[simp]
 theorem mem_range {f : Hom R C M N} {n : N} :
     n ∈ range (R := R) (C := C) f ↔ ∃ m, f m = n := by
