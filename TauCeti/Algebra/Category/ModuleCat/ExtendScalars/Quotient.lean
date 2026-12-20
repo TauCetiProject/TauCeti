@@ -91,6 +91,7 @@ theorem extendScalars_mk_map_eq_zero_iff {N P : ModuleCat.{v} R} (φ : N ⟶ P) 
 
 variable {J} in
 /-- Extension of scalars along `R → R ⧸ J` kills the multiples of each element of `J`. -/
+@[simp]
 theorem extendScalars_mk_map_smul_eq_zero {r : R} (hr : r ∈ J) {N P : ModuleCat.{v} R}
     (g : N ⟶ P) : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (r • g) = 0 := by
   refine (extendScalars_mk_map_eq_zero_iff _).mpr ?_

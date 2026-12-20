@@ -84,6 +84,8 @@ structure HypersurfaceLift (C : Type*) [Category* C] [Preadditive C] [Linear R C
 
 namespace HypersurfaceLift
 
+attribute [simp] d_shape t_shape
+
 variable {f : R} (L L' : HypersurfaceLift C f)
 
 /-- If `f` is a nonzerodivisor on the morphisms of degree three `L.X i ⟶ L.X l`, `t` commutes with
@@ -136,11 +138,8 @@ theorem reduce_shift_d (i j : ℤ) :
 
 /-- The **degree two operator** `F t` from the reduction of a lift to its shift by two. -/
 def operator (hf : ∀ i, IsSMulRegular (L.X i ⟶ L.X (i + 3)) f) :
-    L.reduce F hF ⟶ (L.reduce F hF)⟦(2 : ℤ)⟧ where
-  f i := F.map (L.t i (i + 2))
-  comm' i j hij := by
-    simp only [ComplexShape.up_Rel] at hij
-    subst hij
+    L.reduce F hF ⟶ (L.reduce F hF)⟦(2 : ℤ)⟧ :=
+  CochainComplex.ofHom (fun i ↦ F.map (L.t i (i + 2))) fun i ↦ by
     have hf' : IsSMulRegular (L.X i ⟶ L.X (i + 1 + 2)) f := by
       rw [show i + 1 + 2 = i + 3 by lia]
       exact hf i
@@ -149,7 +148,7 @@ def operator (hf : ∀ i, IsSMulRegular (L.X i ⟶ L.X (i + 3)) f) :
       (show i + 2 + 1 = i + 1 + 2 by lia))
     simp only [F.map_comp] at h
     -- The terms of the reduction are `F.obj (L.X _)` by definition (`reduce_X`).
-    exact h
+    exact h.symm
 
 @[simp]
 theorem operator_f (hf : ∀ i, IsSMulRegular (L.X i ⟶ L.X (i + 3)) f) (i : ℤ) :
@@ -236,28 +235,27 @@ morphism of degree two with reduction zero is a multiple of `f`. Its reduction i
 `TauCeti.HypersurfaceLift.reduceOfReducedIso`. -/
 @[expose]
 noncomputable def ofReduced : HypersurfaceLift C f :=
-  have hd (i j : ℤ) : ∃ d : X i ⟶ X j,
-      (i + 1 = j → F.map d = (e i).inv ≫ K.d i j ≫ (e j).hom) ∧ (i + 1 ≠ j → d = 0) := by
-    by_cases hij : i + 1 = j
-    · subst hij
-      obtain ⟨d, hd⟩ := hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)
-      exact ⟨d, fun _ ↦ hd, fun h ↦ absurd rfl h⟩
-    · exact ⟨0, fun h ↦ absurd h hij, fun _ ↦ rfl⟩
+  let d₁ (i : ℤ) := (hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)).choose
+  let d := CochainComplex.of.d X d₁
+  have hd (i j : ℤ) (h : i + 1 = j) :
+      F.map (d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom := by
+    subst h
+    rw [show d i (i + 1) = d₁ i from CochainComplex.of_d X d₁ i]
+    exact (hsurj i _).choose_spec
   have ht (i k : ℤ) : ∃ t : X i ⟶ X k,
-      (∀ j, i + 1 = j → j + 1 = k → (hd i j).choose ≫ (hd j k).choose = f • t) ∧
+      (∀ j, i + 1 = j → j + 1 = k → d i j ≫ d j k = f • t) ∧
         (i + 2 ≠ k → t = 0) := by
     by_cases hik : i + 2 = k
     · subst hik
-      obtain ⟨t, ht⟩ := hker i ((hd i (i + 1)).choose ≫ (hd (i + 1) (i + 2)).choose) (by
-        rw [F.map_comp, (hd i (i + 1)).choose_spec.1 rfl,
-          (hd (i + 1) (i + 2)).choose_spec.1 (by lia)]
+      obtain ⟨t, ht⟩ := hker i (d i (i + 1) ≫ d (i + 1) (i + 2)) (by
+        rw [F.map_comp, hd i _ rfl, hd (i + 1) (i + 2) (by lia)]
         simp)
       exact ⟨t, by rintro _ rfl _; exact ht, fun h ↦ absurd rfl h⟩
     · exact ⟨0, fun j hij hjk ↦ absurd (by lia) hik, fun _ ↦ rfl⟩
   { X := X
-    d := fun i j ↦ (hd i j).choose
+    d := d
     t := fun i k ↦ (ht i k).choose
-    d_shape := fun i j ↦ (hd i j).choose_spec.2
+    d_shape := fun _ _ h ↦ CochainComplex.of_d_ne X d₁ h
     t_shape := fun i k ↦ (ht i k).choose_spec.2
     d_comp_d := fun i j k ↦ (ht i k).choose_spec.1 j }
 
@@ -267,19 +265,26 @@ theorem ofReduced_X (i : ℤ) : (ofReduced F K X e hsurj hker).X i = X i :=
 
 /-- The maps of degree one of `ofReduced` lift the differential of the complex. -/
 @[simp]
-theorem map_ofReduced_d {i j : ℤ} (hij : i + 1 = j) :
-    F.map ((ofReduced F K X e hsurj hker).d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom :=
-  -- The map `(ofReduced F K X e hsurj hker).d i j` is chosen with this property.
-  (Exists.choose_spec (p := fun d : X i ⟶ X j ↦
-    (i + 1 = j → F.map d = (e i).inv ≫ K.d i j ≫ (e j).hom) ∧ (i + 1 ≠ j → d = 0)) _).1 hij
+theorem map_ofReduced_d (i j : ℤ) :
+    F.map ((ofReduced F K X e hsurj hker).d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom := by
+  by_cases hij : i + 1 = j
+  · subst hij
+    let d₁ (n : ℤ) := (hsurj n ((e n).inv ≫ K.d n (n + 1) ≫ (e (n + 1)).hom)).choose
+    change F.map (CochainComplex.of.d X d₁ i (i + 1)) = _
+    rw [CochainComplex.of_d]
+    exact (hsurj i _).choose_spec
+  · rw [d_shape _ i j hij, K.shape i j hij, Limits.zero_comp, Limits.comp_zero]
+    obtain ⟨g, hg⟩ := hsurj i 0
+    have h := F.map_comp g (0 : X (i + 1) ⟶ X j)
+    rw [Limits.comp_zero, hg, Limits.zero_comp] at h
+    exact h
 
 /-- **Recovery of the complex.** The reduction of `ofReduced` is the given complex. -/
 noncomputable def reduceOfReducedIso (hF : ∀ {Y Z : C} (g : Y ⟶ Z), F.map (f • g) = 0) :
     (ofReduced F K X e hsurj hker).reduce F hF ≅ K :=
-  HomologicalComplex.Hom.isoOfComponents (fun i ↦ (e i).symm) fun i j hij ↦ by
+  HomologicalComplex.Hom.isoOfComponents (fun i ↦ (e i).symm) fun i j _ ↦ by
     have h : (e i).inv ≫ K.d i j = ((e i).inv ≫ K.d i j ≫ (e j).hom) ≫ (e j).inv := by simp
-    simp only [ComplexShape.up_Rel] at hij
-    rw [reduce_d _ F hF, map_ofReduced_d F K X e hsurj hker hij]
+    rw [reduce_d _ F hF, map_ofReduced_d F K X e hsurj hker i j]
     -- The terms of the reduction are `F.obj (X _)` by definition (`reduce_X`, `ofReduced_X`).
     exact h
 
