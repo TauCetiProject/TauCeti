@@ -336,6 +336,16 @@ theorem orbitProj_surjective [Nonempty E] :
   induction x using Quotient.inductionOn with
   | h a => exact ⟨mk G (Classical.arbitrary E) a, rfl⟩
 
+/-- The class map `(e, a) ↦ ⟦e, a⟧` onto the balanced product is continuous. -/
+theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
+    Continuous fun p : E × A ↦ mk G p.1 p.2 :=
+  continuous_quotient_mk'
+
+/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels is continuous. -/
+theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :
+    Continuous (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) :=
+  continuous_snd.quotient_map' _
+
 section Covering
 
 variable [TopologicalSpace E] [TopologicalSpace X] [TopologicalSpace A]

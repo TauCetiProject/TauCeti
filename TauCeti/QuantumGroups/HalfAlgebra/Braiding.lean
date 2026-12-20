@@ -9,6 +9,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
+import TauCeti.Algebra.Group.AddChar.Bilinear
+
 /-!
 # The Cartan bicharacter on multidegrees
 
@@ -30,21 +32,17 @@ variable (A : SymmetrizableDatum I) (q : Rˣ)
 local notation "castDegree" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 local notation "B" => A.symmetrizedMatrix.finsuppBilinForm
 
-/-- The bicharacter on positive multidegrees given by the symmetrized Cartan form. -/
-noncomputable def cartanBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R) where
-  toFun μ :=
-    { toFun := fun ν => ↑(q ^ B (castDegree μ) (castDegree ν))
-      map_zero_eq_one' := by simp
-      map_add_eq_mul' := fun ν ν' => by simp only [map_add, zpow_add, Units.val_mul] }
-  map_zero_eq_one' := by ext ν; simp
-  map_add_eq_mul' μ μ' := by
-    ext ν
-    simp only [mul_apply, map_add, LinearMap.add_apply, zpow_add, Units.val_mul]
-    rfl
+/-- The bicharacter on positive multidegrees given by the symmetrized Cartan form: the
+bicharacter `AddChar.zpowBichar` of the form on the casts of the degrees to `I →₀ ℤ`. -/
+noncomputable def cartanBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R) :=
+  AddChar.zpowBichar
+    (((LinearMap.toAddMonoidHom'.comp (LinearMap.toAddMonoidHom B)).comp castDegree).compl₂
+      castDegree) q
 
 /-- The exponent of the Cartan bicharacter is the symmetrized root pairing. -/
 theorem cartanBicharacter_apply (μ ν : I →₀ ℕ) :
-    cartanBicharacter A q μ ν = ↑(q ^ B (castDegree μ) (castDegree ν)) := (rfl)
+    cartanBicharacter A q μ ν = ↑(q ^ B (castDegree μ) (castDegree ν)) := by
+  simp [cartanBicharacter]
 
 /-- Values of the Cartan bicharacter on the two simple degrees. -/
 @[simp]
@@ -58,9 +56,8 @@ theorem cartanBicharacter_single_single (i j : I) :
 
 /-- The Cartan bicharacter is symmetric. -/
 theorem cartanBicharacter_comm (μ ν : I →₀ ℕ) :
-    cartanBicharacter A q μ ν = cartanBicharacter A q ν μ := by
-  rw [cartanBicharacter_apply, cartanBicharacter_apply,
-    A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq]
+    cartanBicharacter A q μ ν = cartanBicharacter A q ν μ :=
+  AddChar.zpowBichar_comm q (fun _ _ => A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq _ _) μ ν
 
 /-- Over a field, the simple-degree values are the Cartan braiding scalars. -/
 theorem cartanBicharacter_mk0_single_single {X Y K : Type*} [AddCommGroup X] [AddCommGroup Y]

@@ -706,6 +706,15 @@ theorem point_pushOffAlphaGammaGeneratorEquiv_symm (g : H.Generator) (i : Fin n)
       H.point g i :=
   (rfl)
 
+/-- The copy `x'` of a generator `x` of `(α, β)` of the push-off triple, as a generator of
+`(α, γ)`, has the copies of the points of `x`. -/
+theorem point_pushOffAlphaGammaGeneratorEquiv_symm_pushOffAlphaBetaGeneratorEquiv
+    (x : (H.pushOffTriple p hp).alphaBeta.Generator) :
+    (H.pushOffTriple p hp).alphaGamma.point
+        (pushOffAlphaGammaGeneratorEquiv.symm (pushOffAlphaBetaGeneratorEquiv x)) =
+      (H.pushOffTriple p hp).alphaBeta.point x :=
+  (rfl)
+
 /-- The simp-normal form of `point_pushOffAlphaGammaGeneratorEquiv`, in which `point` is unfolded
 by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
 @[simp]

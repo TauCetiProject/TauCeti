@@ -1000,6 +1000,14 @@ theorem isSectionClassicalElliptic_iff :
     IsSectionClassicalElliptic m P ↔ ∀ x : M, IsSectionClassicalEllipticAt m P x :=
   Iff.rfl
 
+/-- At a point where `P` is elliptic, the principal symbol `σ_m(P)(x, ξ)` at a nonzero covector
+`ξ` sends nonzero vectors to nonzero vectors, since it is injective. -/
+theorem IsSectionClassicalEllipticAt.sectionClassicalPrincipalSymbol_apply_ne_zero {x : M}
+    (hPx : IsSectionClassicalEllipticAt m P x)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : E x} (hv : v ≠ 0) :
+    sectionClassicalPrincipalSymbol m P x ξ v ≠ 0 :=
+  ((isSectionClassicalEllipticAt_iff.1 hPx ξ hξ).1.ne_iff' (map_zero _)).2 hv
+
 /-- **Ellipticity only sees the principal symbol.** Adding an operator of order `m - 1` does not
 change ellipticity at a point. -/
 theorem isSectionClassicalEllipticAt_add_iff

@@ -1,0 +1,211 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: jcguu95
+-/
+module
+
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+
+/-!
+# The polynomial Heisenberg Fock action in a finite basis
+
+For a basis b of H, variables X ⟨j, a⟩ represent the negative-mode states
+(b a)(-(j+1))|0⟩. Creation multiplies by the coordinate linear polynomial;
+annihilation contracts with the Gram matrix of the arbitrary form B.
+No nondegeneracy or nonzero-level assumption is needed.
+The file also defines polynomial translation and proves that the basis equivalence carries Fock
+translation to it.
+
+## References
+
+* E. Frenkel and D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed.,
+  American Mathematical Society (2004), §2.1.
+* V. G. Kac, *Vertex Algebras for Beginners*, 2nd ed.,
+  American Mathematical Society (1998), §3.5.
+-/
+
+public section
+noncomputable section
+
+namespace TauCeti.HeisenbergFockSpace
+
+variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H] [Fintype I]
+
+/-- The polynomial oscillator in basis b for form B. A negative mode multiplies by the
+coordinate polynomial ∑ a, b.repr h a • X ⟨j, a⟩. Mode j+1 acts by
+(j+1) • ∑ a, B h (b a) • pderiv ⟨j, a⟩, and mode zero vanishes. -/
+def polynomialModeOperator (b : Module.Basis I R H) (B : LinearMap.BilinForm R H) :
+    ℤ → H →ₗ[R] Module.End R (MvPolynomial (Σ _ : ℕ, I) R)
+  | .ofNat 0 => 0
+  | .ofNat (j + 1) =>
+      ((j : R) + 1) • ∑ a, (B.flip (b a)).smulRight (MvPolynomial.pderiv ⟨j, a⟩).toLinearMap
+  | .negSucc j =>
+      LinearMap.mul R (MvPolynomial (Σ _ : ℕ, I) R) ∘ₗ
+        ∑ a, (b.coord a).smulRight (MvPolynomial.X ⟨j, a⟩)
+
+/-- The zero polynomial mode vanishes. -/
+@[simp]
+theorem polynomialModeOperator_zero (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) : polynomialModeOperator b B 0 = 0 :=
+  (rfl)
+
+/-- The negative constructor-indexed mode is multiplication by the coordinate polynomial. -/
+theorem polynomialModeOperator_negSucc (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    polynomialModeOperator b B (Int.negSucc j) h =
+      LinearMap.mulLeft R (∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩) := by
+  apply LinearMap.ext
+  intro p
+  simp only [polynomialModeOperator, LinearMap.comp_apply, LinearMap.sum_apply,
+    LinearMap.smulRight_apply, Module.Basis.coord_apply, LinearMap.mul_apply',
+    LinearMap.mulLeft_apply]
+
+/-- The positive constructor-indexed mode contracts through the Gram matrix of B. -/
+theorem polynomialModeOperator_ofNat_succ (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    polynomialModeOperator b B (Int.ofNat (j + 1)) h =
+      ((j : R) + 1) • ∑ a, B h (b a) • (MvPolynomial.pderiv ⟨j, a⟩).toLinearMap := by
+  simp [polynomialModeOperator]
+
+/-- Every negative mode multiplies a polynomial by the coordinate polynomial of h. -/
+@[simp]
+theorem polynomialModeOperator_neg_natCast_sub_one_apply (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
+    polynomialModeOperator b B (-(j : ℤ) - 1) h p =
+      (∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩) * p := by
+  rw [show -(j : ℤ) - 1 = Int.negSucc j by omega, polynomialModeOperator_negSucc,
+    LinearMap.mulLeft_apply]
+
+/-- Every positive mode is the sum of partial derivatives weighted by the Gram matrix. -/
+@[simp]
+theorem polynomialModeOperator_natCast_add_one_apply (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
+    polynomialModeOperator b B ((j : ℤ) + 1) h p =
+      ((j : R) + 1) • ∑ a, B h (b a) • MvPolynomial.pderiv ⟨j, a⟩ p := by
+  rw [← Nat.cast_succ, ← Int.ofNat_eq_natCast, polynomialModeOperator_ofNat_succ]
+  simp
+
+private theorem annihilation_eq_sum (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    annihilation B j h =
+      ((j : R) + 1) • ∑ a, B h (b a) •
+        SymmetricAlgebra.pderiv ((Finsupp.basis fun _ : ℕ => b).coord ⟨j, a⟩) := by
+  classical
+  apply SymmetricAlgebra.derivation_ext
+  have key :
+      (annihilation B j h).toLinearMap ∘ₗ SymmetricAlgebra.ι R (ℕ →₀ H) =
+        (((j : R) + 1) • ∑ a, B h (b a) •
+          SymmetricAlgebra.pderiv ((Finsupp.basis fun _ : ℕ => b).coord ⟨j, a⟩)).toLinearMap ∘ₗ
+            SymmetricAlgebra.ι R (ℕ →₀ H) := by
+    apply (Finsupp.basis fun _ : ℕ => b).ext
+    rintro ⟨l, a⟩
+    simp only [LinearMap.comp_apply, Derivation.coeFn_coe]
+    conv_lhs => rw [Finsupp.coe_basis, annihilation_ι_single]
+    by_cases hl : l = j
+    · subst l
+      simp [SymmetricAlgebra.pderiv_ι, Module.Basis.coord_apply,
+        Algebra.smul_def, Finsupp.single_apply]
+    · simp [SymmetricAlgebra.pderiv_ι, Module.Basis.coord_apply,
+        Algebra.smul_def, hl, Ne.symm hl]
+  exact LinearMap.congr_fun key
+
+/-- The symmetric-algebra equivalence for the basis assembled from b intertwines every
+Fock mode with the polynomial oscillator for the arbitrary form B. -/
+theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) (p : HeisenbergFockSpace R H) :
+    SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => b)
+        (modeOperator B n h p) =
+      polynomialModeOperator b B n h (SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => b) p) := by
+  classical
+  cases n with
+  | ofNat j =>
+    cases j with
+    | zero => simp
+    | succ j =>
+      rw [modeOperator_ofNat_succ, annihilation_eq_sum b B,
+        polynomialModeOperator_ofNat_succ]
+      simp only [Derivation.coe_smul_linearMap, Derivation.coe_sum_linearMap,
+        LinearMap.smul_apply, LinearMap.sum_apply, map_smul, map_sum, Derivation.coeFn_coe]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro a _ha
+      simpa only [map_smul] using congrArg (B h (b a) • ·)
+        (SymmetricAlgebra.equivMvPolynomial_pderiv_coord (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩ p)
+  | negSucc j =>
+    rw [modeOperator_negSucc, LinearMap.mulLeft_apply, map_mul,
+      equivMvPolynomial_ι_single b,
+      polynomialModeOperator_negSucc, LinearMap.mulLeft_apply]
+
+/-- The inverse equivalence carries each polynomial oscillator back to the Fock mode. -/
+theorem equivMvPolynomial_symm_polynomialModeOperator (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
+    (SymmetricAlgebra.equivMvPolynomial
+      (Finsupp.basis fun _ : ℕ => b)).symm
+        (polynomialModeOperator b B n h p) =
+      modeOperator B n h ((SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => b)).symm p) := by
+  exact (AlgEquiv.symm_apply_eq _).2 (by
+    rw [equivMvPolynomial_modeOperator, AlgEquiv.apply_symm_apply])
+
+section Translation
+
+omit [Fintype I]
+
+/-- The polynomial translation sends X ⟨j, a⟩ to (j+1) • X ⟨j + 1, a⟩.
+It is defined on all polynomial states by the derivation constructor. -/
+def polynomialTranslation (R I : Type*) [CommRing R] :
+    Derivation R (MvPolynomial (Σ _ : ℕ, I) R) (MvPolynomial (Σ _ : ℕ, I) R) :=
+  MvPolynomial.mkDerivation R fun ia ↦ ((ia.1 : R) + 1) •
+    MvPolynomial.X ⟨ia.1 + 1, ia.2⟩
+
+/-- Polynomial translation advances each oscillator variable by one with its mode weight. -/
+@[simp]
+theorem polynomialTranslation_X (j : ℕ) (a : I) :
+    polynomialTranslation R I (MvPolynomial.X ⟨j, a⟩) =
+      ((j : R) + 1) • MvPolynomial.X ⟨j + 1, a⟩ := by
+  simp [polynomialTranslation]
+
+/-- The basis equivalence assembled from `b` carries Fock `translation` to
+`polynomialTranslation R I` on every state. -/
+theorem equivMvPolynomial_translation (b : Module.Basis I R H)
+    (p : HeisenbergFockSpace R H) :
+    SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => b)
+        (translation p) =
+      polynomialTranslation R I (SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => b) p) := by
+  classical
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+  have key : e.toLinearMap ∘ₗ translation.toLinearMap ∘ₗ
+        SymmetricAlgebra.ι R (ℕ →₀ H) =
+      (polynomialTranslation R I).toLinearMap ∘ₗ e.toLinearMap ∘ₗ
+        SymmetricAlgebra.ι R (ℕ →₀ H) := by
+    apply (Finsupp.basis fun _ : ℕ => b).ext
+    rintro ⟨j, a⟩
+    simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply]
+    rw [Finsupp.coe_basis, translation_ι_single, map_smul]
+    simp only [e, equivMvPolynomial_ι_single_basis, polynomialTranslation_X]
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι v => exact LinearMap.congr_fun key v
+  | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
+  | add p q hp hq => simp [hp, hq]
+
+/-- The inverse basis equivalence carries polynomial translation back to Fock translation. -/
+theorem equivMvPolynomial_symm_polynomialTranslation (b : Module.Basis I R H)
+    (p : MvPolynomial (Σ _ : ℕ, I) R) :
+    (SymmetricAlgebra.equivMvPolynomial
+      (Finsupp.basis fun _ : ℕ => b)).symm
+        (polynomialTranslation R I p) =
+      translation ((SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => b)).symm p) := by
+  exact (AlgEquiv.symm_apply_eq _).2 (by
+    rw [equivMvPolynomial_translation, AlgEquiv.apply_symm_apply])
+
+end Translation
+
+end TauCeti.HeisenbergFockSpace
