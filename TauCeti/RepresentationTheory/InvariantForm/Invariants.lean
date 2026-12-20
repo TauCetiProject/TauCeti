@@ -26,10 +26,12 @@ For an orthogonal representation this says that the fixed vectors form a nondege
 So a semisimple representation with a nonzero fixed vector that preserves the left-separating
 polar form of a quadratic form `Q` fixes a vector `x` with `Q x ≠ 0`
 (`TauCeti.Representation.IsInvariantForm.exists_mem_invariants_ne_zero`). Semisimplicity cannot
-be dropped: the unipotent matrix with rows `(1, 1)` and `(0, 1)` preserves the nondegenerate form
-`x₁ y₂ - x₂ y₁` on `k²`, and the form vanishes on its line of fixed vectors.
-`TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation` is the same
-statement for real symplectic forms.
+be dropped: over a field in which `2 ≠ 0`, the unipotent map of `k³` with
+`e₁ ↦ e₁`, `e₂ ↦ e₂ - 2 e₁` and `e₃ ↦ e₃ + e₂ - e₁` preserves the nondegenerate quadratic form
+`x₁ x₃ + x₂²`, and its fixed vectors form the isotropic line `k e₁`.
+`TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation` is derived from
+`TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants` for real symplectic
+forms.
 
 ## Main results
 
@@ -97,9 +99,9 @@ theorem IsInvariantForm.separatingLeft_restrict_invariants (hB : IsInvariantForm
   obtain ⟨y, hy, hxy⟩ := hB.exists_mem_invariants_apply_ne_zero x.property h
   exact hxy (hx ⟨y, hy⟩)
 
-/-- **A semisimple representation with a nonzero fixed vector fixes a nonisotropic one** for a
-quadratic form whose polar form is invariant and left-separating: if `Q` vanished on the fixed
-vectors, so would the restriction of its polar form. -/
+/-- **A semisimple representation with a nonzero fixed vector fixes a nonisotropic one.** If `ρ`
+is semisimple with `ρ.invariants ≠ ⊥`, and the polar form of a quadratic form `Q` is invariant
+under `ρ` and left-separating, then `Q x ≠ 0` for some fixed vector `x`. -/
 theorem IsInvariantForm.exists_mem_invariants_ne_zero {Q : QuadraticForm k V}
     (hQ : IsInvariantForm ρ Q.polarBilin) (hQ' : Q.polarBilin.SeparatingLeft)
     (h : ρ.invariants ≠ ⊥) : ∃ x ∈ ρ.invariants, Q x ≠ 0 := by

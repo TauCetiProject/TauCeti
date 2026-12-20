@@ -90,11 +90,12 @@ theorem exists_mem_invariants_imaginaryRep_norm_ne_zero [NeZero (2 : K)] [Group 
   -- The norm on the imaginary octonions has the restricted polar form.
   have hB : ((normQuadraticForm K).comp (imaginary K).subtype).polarBilin =
       LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm K))
-        (imaginary K) := rfl
+        (imaginary K) :=
+    LinearMap.ext₂ fun x y ↦ by simp [QuadraticMap.polar]
   have hρ := isInvariantForm_imaginaryRep_polarBilin_restrict ρ
-  rw [← hB] at hρ
-  obtain ⟨x, hx, hx0⟩ :=
-    hρ.exists_mem_invariants_ne_zero (hB ▸ separatingLeft_polarBilin_restrict_imaginary) h
+  have hsep := separatingLeft_polarBilin_restrict_imaginary (R := K)
+  rw [← hB] at hρ hsep
+  obtain ⟨x, hx, hx0⟩ := hρ.exists_mem_invariants_ne_zero hsep h
   exact ⟨x, hx, by simpa using hx0⟩
 
 /-! ### Conjugation into the long-root `SL₃` -/
