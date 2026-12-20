@@ -48,11 +48,9 @@ variable {A B : Type*} [Category* A] [Category* B] [Abelian A] [Abelian B]
 /-- The unit exhibiting exact postcomposition as a right derived functor. -/
 def rightDerivedFunctorPlusMapDerivedCategoryPlusUnith
     (G : A ⥤ C) [G.Additive] [EnoughInjectives A] :
-    G.mapHomotopyCategoryPlus ⋙ F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh ⟶
+    (G.mapHomotopyCategoryPlus ⋙ F.mapHomotopyCategoryPlus) ⋙ DerivedCategory.Plus.Qh ⟶
       DerivedCategory.Plus.Qh ⋙ (G.rightDerivedFunctorPlus ⋙ F.mapDerivedCategoryPlus) :=
-  whiskerLeft _ F.mapDerivedCategoryPlusFactorsh.inv ≫
-    (associator _ _ _).inv ≫ whiskerRight G.rightDerivedFunctorPlusUnith _ ≫
-      (associator _ _ _).hom
+  TwoSquare.hComp G.rightDerivedFunctorPlusUnith F.mapDerivedCategoryPlusFactorsh.inv
 
 /-- The postcomposition unit applies the exact derived functor to the original unit,
 after identifying the two localized homotopy-category functors. -/
@@ -62,7 +60,7 @@ lemma rightDerivedFunctorPlusMapDerivedCategoryPlusUnith_app
     (F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G).app K =
       F.mapDerivedCategoryPlusFactorsh.inv.app (G.mapHomotopyCategoryPlus.obj K) ≫
         F.mapDerivedCategoryPlus.map (G.rightDerivedFunctorPlusUnith.app K) := by
-  simp [rightDerivedFunctorPlusMapDerivedCategoryPlusUnith]
+  exact TwoSquare.hComp_app _ _ _
 
 /-- Exact postcomposition of a bounded below right derived functor is right derived. -/
 instance (G : A ⥤ C) [G.Additive] [EnoughInjectives A] :
@@ -71,17 +69,15 @@ instance (G : A ⥤ C) [G.Additive] [EnoughInjectives A] :
       (HomotopyCategory.Plus.quasiIso A) :=
   (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
     (fun K ↦ by
-      dsimp [rightDerivedFunctorPlusMapDerivedCategoryPlusUnith]
+      rw [rightDerivedFunctorPlusMapDerivedCategoryPlusUnith_app]
       infer_instance)
 
 /-- The comparison unit for exact precomposition of a bounded below right derived functor. -/
 def mapDerivedCategoryPlusRightDerivedFunctorPlusUnith
     (G : D ⥤ B) [G.Additive] [EnoughInjectives D] :
-    F.mapHomotopyCategoryPlus ⋙ G.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh ⟶
+    (F.mapHomotopyCategoryPlus ⋙ G.mapHomotopyCategoryPlus) ⋙ DerivedCategory.Plus.Qh ⟶
       DerivedCategory.Plus.Qh ⋙ (F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus) :=
-  whiskerLeft _ G.rightDerivedFunctorPlusUnith ≫
-    (associator _ _ _).inv ≫ whiskerRight F.mapDerivedCategoryPlusFactorsh.inv _ ≫
-      (associator _ _ _).hom
+  TwoSquare.hComp F.mapDerivedCategoryPlusFactorsh.inv G.rightDerivedFunctorPlusUnith
 
 /-- The precomposition unit is the unit evaluated on the image of the homotopy-category
 object, followed by the derived functor applied to the exact comparison. -/
@@ -91,7 +87,7 @@ lemma mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app
     (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G).app K =
       G.rightDerivedFunctorPlusUnith.app (F.mapHomotopyCategoryPlus.obj K) ≫
         G.rightDerivedFunctorPlus.map (F.mapDerivedCategoryPlusFactorsh.inv.app K) := by
-  simp [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith]
+  exact TwoSquare.hComp_app _ _ _
 
 /-- Precomposition by an exact injective-preserving functor computes the corresponding
 right derived functor. -/
@@ -102,7 +98,7 @@ instance [EnoughInjectives C] [F.PreservesInjectiveObjects]
       (HomotopyCategory.Plus.quasiIso C) :=
   (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
     (fun K ↦ by
-      dsimp [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith]
+      rw [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
       let X := F.mapHomotopyCategoryPlus.obj ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K)
       have : ∀ n : ℤ, Injective (X.obj.as.X n) := fun n ↦
         F.injective_obj_of_injective (K.obj.as.X n).property
@@ -115,8 +111,7 @@ def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso
     (G ⋙ F).rightDerivedFunctorPlus ≅ G.rightDerivedFunctorPlus ⋙ F.mapDerivedCategoryPlus :=
   Functor.rightDerivedNatIso _ _ (G ⋙ F).rightDerivedFunctorPlusUnith
     (F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G) (HomotopyCategory.Plus.quasiIso A)
-    (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (G ⋙ F))).symm _ ≪≫
-      associator _ _ _)
+    (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (G ⋙ F))).symm _)
 
 /-- The postcomposition comparison intertwines the native derived unit and the unit
 of the exact postcomposition. -/
@@ -126,8 +121,8 @@ lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom_fac
     (G ⋙ F).rightDerivedFunctorPlusUnith ≫
         whiskerLeft DerivedCategory.Plus.Qh
           (F.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso G).hom =
-      (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (G ⋙ F))).symm _ ≪≫
-        associator _ _ _).hom ≫ F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G :=
+      (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (G ⋙ F))).symm _).hom ≫
+        F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G :=
   Functor.rightDerivedNatTrans_fac _ _ _ _ (HomotopyCategory.Plus.quasiIso A) _
 
 /-- The component formula for the unit compatibility of the postcomposition comparison. -/
@@ -139,8 +134,8 @@ lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom_fac_app
           (DerivedCategory.Plus.Qh.obj K) =
       DerivedCategory.Plus.Qh.map ((mapHomotopyCategoryPlusCompIso (Iso.refl (G ⋙ F))).inv.app K) ≫
         (F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G).app K := by
-  simpa only [NatTrans.comp_app, whiskerLeft_app, Iso.trans_hom, Iso.symm_hom,
-    isoWhiskerRight_hom, whiskerRight_app, associator_hom_app, Category.comp_id] using
+  simpa only [NatTrans.comp_app, whiskerLeft_app, Iso.symm_hom,
+    isoWhiskerRight_hom, whiskerRight_app] using
     congr($(F.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom_fac G).app K)
 
 /-- Exact precomposition commutes with the bounded below right derived functor when its
@@ -153,8 +148,7 @@ def mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso
     (F ⋙ G).rightDerivedFunctorPlus ≅ F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus :=
   Functor.rightDerivedNatIso _ _ (F ⋙ G).rightDerivedFunctorPlusUnith
     (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G) (HomotopyCategory.Plus.quasiIso C)
-    (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).symm _ ≪≫
-      associator _ _ _)
+    (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).symm _)
 
 /-- The precomposition comparison intertwines the native derived unit and the unit
 of the exact precomposition. -/
@@ -167,8 +161,8 @@ lemma mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso_hom_fac
     (F ⋙ G).rightDerivedFunctorPlusUnith ≫
         whiskerLeft DerivedCategory.Plus.Qh
           (F.mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso G).hom =
-      (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).symm _ ≪≫
-        associator _ _ _).hom ≫ F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G :=
+      (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).symm _).hom ≫
+        F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G :=
   Functor.rightDerivedNatTrans_fac _ _ _ _ (HomotopyCategory.Plus.quasiIso C) _
 
 /-- The component formula for the unit compatibility of the precomposition comparison. -/
@@ -184,8 +178,8 @@ lemma mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso_hom_fac_app
           (DerivedCategory.Plus.Qh.obj K) =
       DerivedCategory.Plus.Qh.map ((mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).inv.app K) ≫
         (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G).app K := by
-  simpa only [NatTrans.comp_app, whiskerLeft_app, Iso.trans_hom, Iso.symm_hom,
-    isoWhiskerRight_hom, whiskerRight_app, associator_hom_app, Category.comp_id] using
+  simpa only [NatTrans.comp_app, whiskerLeft_app, Iso.symm_hom,
+    isoWhiskerRight_hom, whiskerRight_app] using
     congr($(F.mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso_hom_fac G).app K)
 
 /-- An isomorphism between two composites, where one side ends with an exact functor and
@@ -204,9 +198,9 @@ def rightDerivedFunctorPlusCompIso
   Functor.rightDerivedNatIso _ _
     (F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G)
     (P.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith H) (HomotopyCategory.Plus.quasiIso A)
-    ((associator _ _ _).symm ≪≫ isoWhiskerRight
+    (isoWhiskerRight
       (mapHomotopyCategoryPlusCompIso e ≪≫
-        (mapHomotopyCategoryPlusCompIso (Iso.refl (P ⋙ H))).symm) _ ≪≫ associator _ _ _)
+        (mapHomotopyCategoryPlusCompIso (Iso.refl (P ⋙ H))).symm) _)
 
 /-- The exact-square comparison intertwines the two units of the right derived functors. -/
 @[reassoc (attr := simp)]
@@ -220,10 +214,10 @@ lemma rightDerivedFunctorPlusCompIso_hom_fac
     (e : G ⋙ F ≅ P ⋙ H) :
     F.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith G ≫
         whiskerLeft DerivedCategory.Plus.Qh (F.rightDerivedFunctorPlusCompIso G P H e).hom =
-      ((associator _ _ _).symm ≪≫ isoWhiskerRight
+      (isoWhiskerRight
         (mapHomotopyCategoryPlusCompIso e ≪≫
-          (mapHomotopyCategoryPlusCompIso (Iso.refl (P ⋙ H))).symm) _ ≪≫
-        associator _ _ _).hom ≫ P.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith H :=
+          (mapHomotopyCategoryPlusCompIso (Iso.refl (P ⋙ H))).symm) _).hom ≫
+        P.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith H :=
   Functor.rightDerivedNatTrans_fac _ _ _ _ (HomotopyCategory.Plus.quasiIso A) _
 
 end Composition
