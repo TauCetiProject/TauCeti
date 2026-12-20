@@ -206,19 +206,17 @@ theorem mfderiv_timeSlice_mfderiv_cylinderMap_symm (hn : 1 ≤ n) (t : I) (x : M
           ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))) =
       -Φ.velocity t x := by
   rw [velocity_def, ← Φ.symm.cylinderMap_apply (x, t)]
+  -- Split the derivative of the identity motion into its spatial and time contributions.
   set V : E := mfderiv (J.prod (𝓡∂ 1)) J Φ.symm.cylinderMap (x, t)
     ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
-  -- `dΦ (V, ∂ₜ) = 0` at `(φ_t⁻¹ x, t)`; split `(V, ∂ₜ)` into its spatial and time parts.
   have hd := Φ.mfderiv_cylinderMap_mfderiv_cylinderMap_symm hn (x, t)
     ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
-  have hsplit : ((V, (1 : TangentSpace (𝓡∂ 1) t)) : E × TangentSpace (𝓡∂ 1) t) =
-      ((V, 0) : E × TangentSpace (𝓡∂ 1) t) + ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) := by
-    simp
-  have hsum := (map_add (mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm.cylinderMap (x, t), t))
-    ((V, 0) : E × TangentSpace (𝓡∂ 1) t) ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))).symm.trans
-    ((congrArg _ hsplit.symm).trans hd)
+  have hΦ := ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc
+    (mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm.cylinderMap (x, t), t))
+    (V, (1 : TangentSpace (𝓡∂ 1) t))
+  simp only [mvfderiv_subtypeVal_Icc_one, one_smul] at hΦ
   have hinl := Φ.mfderiv_cylinderMap_inl hn (Φ.symm.cylinderMap (x, t), t) V
-  exact eq_neg_of_add_eq_zero_left ((congrArg (· + _) hinl).symm.trans hsum)
+  exact eq_neg_of_add_eq_zero_left ((congrArg (· + _) hinl).symm.trans (hΦ.symm.trans hd))
 
 /-- **A positive-order diffeotopy of a `C¹` manifold fixes any point where its velocity
 vanishes at every time.** The inverse trajectory through that point has zero derivative, so it is
@@ -268,13 +266,12 @@ theorem velocity_trans (hn : 1 ≤ n) (Ψ : Diffeotopy J n M) (t : I) (z : M) :
   have hc' := hc.trans (congrArg (mfderiv (J.prod (𝓡∂ 1)) J Ψ.cylinderMap (Φ.cylinderMap (y, t), t))
     (Φ.mfderiv_cylinderMap_prodMk_snd hn (y, t) ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))))
   -- Split `(V, ∂ₜ)` into the time vector and the spatial vector `V`, on which `dψ` is `dψ_t`.
-  have hsplit : ((V, (1 : TangentSpace (𝓡∂ 1) t)) :
-      TangentSpace (J.prod (𝓡∂ 1)) (Φ.cylinderMap (y, t), t)) =
-      ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) + (V, (0 : TangentSpace (𝓡∂ 1) t)) :=
-    Prod.ext (zero_add V).symm (add_zero _).symm
-  have hΨ := (congrArg (mfderiv (J.prod (𝓡∂ 1)) J Ψ.cylinderMap (Φ.cylinderMap (y, t), t))
-    hsplit).trans (map_add _ _ _)
+  have hΨ := ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc
+    (mfderiv (J.prod (𝓡∂ 1)) J Ψ.cylinderMap (Φ.cylinderMap (y, t), t))
+    (V, (1 : TangentSpace (𝓡∂ 1) t))
+  simp only [mvfderiv_subtypeVal_Icc_one, one_smul] at hΨ
   have hinl := Ψ.mfderiv_cylinderMap_inl hn (Φ.cylinderMap (y, t), t) V
+  rw [add_comm] at hΨ
   have hvel := Ψ.velocity_apply t (Φ.cylinderMap (y, t))
   rw [Φ.cylinderMap_apply (y, t)] at hc' hΨ hinl hvel
   have hl := (Φ.trans Ψ).velocity_apply t y
@@ -282,8 +279,7 @@ theorem velocity_trans (hn : 1 ≤ n) (Ψ : Diffeotopy J n M) (t : I) (z : M) :
   rw [timeSlice_apply, hV]
   -- The steps match up to the projections `(y, t).2 = t` and `(0, ∂ₜ).2 = ∂ₜ` of pairs, which
   -- `mfderiv_comp_apply` and `mfderiv_cylinderMap_prodMk_snd` leave unreduced.
-  exact hl.trans (hc'.trans (hΨ.trans
-    (congrArg₂ (· + ·) hvel.symm hinl)))
+  exact hl.trans (hc'.trans (hΨ.trans (congrArg₂ (· + ·) hvel.symm hinl)))
 
 /-- **The velocity field of a corrected isotopy.** The differential `dψ_t` carries the velocity
 field of the pointwise composite `t ↦ ψ_t⁻¹ ∘ φ_t` to the difference `X_φ - X_ψ` of the velocity
