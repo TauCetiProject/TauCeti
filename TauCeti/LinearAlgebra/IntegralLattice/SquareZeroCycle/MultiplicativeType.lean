@@ -556,6 +556,9 @@ theorem quotientLatticeMk_surjective (t : MultiplicativeBoundaryType) :
 private def nullKernelVec (t : MultiplicativeBoundaryType) :
     LinearMap.ker (Fintype.linearCombination ℤ t.raySeq) :=
   ⟨t.nullWeight, t.nullWeight_mem_ker⟩
+private theorem nullKernelVec_eq (t : MultiplicativeBoundaryType) :
+    t.nullKernelVec = ⟨t.nullWeight, t.nullWeight_mem_ker⟩ := rfl
+
 
 private def basisKernelVec (t : MultiplicativeBoundaryType) (k : Fin t.rank) :
     LinearMap.ker (Fintype.linearCombination ℤ t.raySeq) :=
@@ -730,8 +733,7 @@ theorem quotientLatticeMk_eq_zero_iff (t : MultiplicativeBoundaryType)
     t.quotientLatticeMk x = 0 ↔ x ∈ Submodule.span ℤ
       {(⟨t.nullWeight, t.nullWeight_mem_ker⟩ :
         LinearMap.ker (Fintype.linearCombination ℤ t.raySeq))} := by
-  change t.quotientLatticeMk x = 0 ↔ x ∈ Submodule.span ℤ {t.nullKernelVec}
-  rw [Submodule.mem_span_singleton]
+  rw [← t.nullKernelVec_eq, Submodule.mem_span_singleton]
   constructor
   · intro hx
     let c (k : Fin t.rank) : ℤ := ∑ j, t.dualCoord k j * (x.val j - x.val 0 * t.nullWeight j)
