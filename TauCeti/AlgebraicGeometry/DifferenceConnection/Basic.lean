@@ -478,8 +478,9 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_
     (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
     (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
       ∃! ψ : E.bundle ⟶ F.bundle, (genericFiber X).map ψ = WithRationalHom.fiberMap f := by
-  erw [(toWithRationalHom σ).map_injective.existsUnique_iff_exists,
-    (genericFiber X).map_injective.existsUnique_iff_exists]
+  rw [(toWithRationalHom σ).map_injective.existsUnique_iff_exists]
+  refine Iff.trans ?_ ((genericFiber X).map_injective
+    (X := E.bundle) (Y := F.bundle)).existsUnique_iff_exists.symm
   constructor
   · rintro ⟨φ, hφ⟩
     have h := (toWithRationalHom_map_eq_iff φ f).mp hφ

@@ -717,6 +717,7 @@ theorem appPullbackSectionsLEₗ_id_apply {U : X.Opens} {V : Y.Opens} (hVU : V �
     [Module Γ(X, U) Γ((pullback g).obj M, V)]
     [IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)] (s : Γ(M, U)) :
     g.appPullbackSectionsLEₗ M (𝟙 _) hVU hA s = g.pullbackSectionsLE M U V hVU s := by
-  erw [appPullbackSectionsLEₗ_apply, Scheme.Modules.Hom.id_app, ModuleCat.id_apply]
+  rw [appPullbackSectionsLEₗ_apply]
+  simp
 
 end AlgebraicGeometry.Scheme.Hom

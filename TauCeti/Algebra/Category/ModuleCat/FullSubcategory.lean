@@ -30,6 +30,8 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
   let e₀ : P.obj ≃ₗ[K] Q.obj := (C.ι.mapIso e).toLinearEquiv
   let u := e₀.restrictScalars R
   rw [le_antisymm_iff, Submodule.map_le_iff_le_comap]
+  -- Repackage the restricted hom as the forward map of u so map_equiv_eq_comap_symm
+  -- applies. Restricting scalars preserves the functions of both e.hom and e.inv.
   change _ ∧ M ≤ L.map u.toLinearMap ↔ _
   rw [Submodule.map_equiv_eq_comap_symm]
   rfl
