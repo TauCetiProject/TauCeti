@@ -88,6 +88,7 @@ private theorem rroHom_ext {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c₂ 
     (f g : ramifiedRankOne r p a₁ c₁ ⟶ ramifiedRankOne r p a₂ c₂) :
     rroHomVal (f + g) = rroHomVal f + rroHomVal g := by
   rw [rroHomVal, add_hom_f]
+  -- The carrier of the rank-one module is definitionally the ramified coefficient ring.
   rfl
 
 @[simp] private theorem rro_comp_val {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ a₃ : ℤ} {c₁ c₂ c₃ : 𝕜ˣ}
@@ -95,7 +96,8 @@ private theorem rroHom_ext {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c₂ 
     (g : ramifiedRankOne r p a₂ c₂ ⟶ ramifiedRankOne r p a₃ c₃) :
     rroHomVal (f ≫ g) = rroHomVal f * rroHomVal g := by
   have h : (f ≫ g).hom.f (1 : Ramified 𝕜 r) = g.hom.f (rroHomVal f) := by
-    rw [comp_hom_f]; rfl
+    rw [comp_hom_f]
+    exact ModuleCat.comp_apply f.hom.f g.hom.f (1 : Ramified 𝕜 r)
   exact h.trans (rroHom_apply g (rroHomVal f))
 
 private theorem rroHom_eq {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c₂ : 𝕜ˣ}
@@ -181,8 +183,8 @@ private theorem rroMulHom_frobenius (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) {c₁ c₂
       map_mul, map_inv₀, map_zpow₀]
     have hp_ne : algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (p : 𝕜)) ≠ 0 :=
       (map_ne_zero _).mpr ((map_ne_zero _).mpr p.ne_zero)
-    field_simp [hp_ne, zpow_ne_zero k hp_ne]
-    rw [one_div, inv_zpow, mul_assoc, inv_mul_cancel₀ (zpow_ne_zero _ hp_ne), mul_one]
+    simp only [inv_zpow]
+    field_simp [hp_ne]
   exact hmul
 
 private def rroMulHom (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) {c₁ c₂ : 𝕜ˣ} (k : ℤ) (hc : c₂ = c₁ * p ^ k)
@@ -461,8 +463,8 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
     ⟨fun f g ↦ funext fun η ↦
       (subsingleton_hom_ramifiedRankOne_of_notMem_zpowers r p a fun ⟨k, hk⟩ ↦ hc ⟨k, by
         have := congrArg (· ^ (r : ℕ)) hk
-        rw [← zpow_natCast (p ^ k), ← zpow_mul, mul_comm k, zpow_mul, zpow_natCast, hp,
-          mul_pow, inv_pow, mul_pow, rootsOfUnity_zpow_pow_eq_one η a, mul_one] at this
+        rw [zpow_pow_eq_of_pow_eq hp, mul_pow, inv_pow, mul_pow,
+          (mem_rootsOfUnity _ _).mp (zpow_mem η.property a), mul_one] at this
         exact this⟩).elim (f η) (g η)⟩
 
 private theorem pureNormalForm_id_ne_zero [CompleteSpace 𝕜] (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
@@ -478,7 +480,8 @@ private theorem iso_hom_ne_zero_pureNormalForm [CompleteSpace 𝕜]
   apply pureNormalForm_id_ne_zero q r p hp a c
   rw [← e.hom_inv_id, h, zero_comp]
 
-private theorem not_isOfFinOrder_of_pow_eq {p q : 𝕜ˣ} {n : ℕ}
+/-- A root of an infinite-order unit has infinite order. -/
+theorem not_isOfFinOrder_of_pow_eq {p q : 𝕜ˣ} {n : ℕ}
     (hp : p ^ n = q) (hq : ¬ IsOfFinOrder q) : ¬ IsOfFinOrder p :=
   fun h ↦ hq (hp ▸ h.pow)
 
@@ -539,7 +542,7 @@ def pureNormalFormHomEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : �
     (hc : c₂ = c₁ * p ^ k * (η : 𝕜ˣ) ^ a)
     (f : pureNormalForm q r p hp a c₁ ⟶ pureNormalForm q r p hp a c₂) :
     pureNormalFormHomEquiv q r p hp hq hcop η k hc f =
-      ramifiedRankOneHomEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
+      ramifiedRankOneHomEquiv r p (not_isOfFinOrder_of_pow_eq hp hq) a k
         (by rw [hc, mul_right_comm] : c₂ = c₁ * (η : 𝕜ˣ) ^ a * p ^ k)
         (pureNormalFormHomEquivPi q r p hp a a c₁ c₂ f η) := (rfl)
 
@@ -554,7 +557,7 @@ open scoped Classical in
     (pureNormalFormHomEquiv q r p hp hq hcop η k hc).symm s =
       (pureNormalFormHomEquivPi q r p hp a a c₁ c₂).symm fun η' ↦
         if h : η' = η then
-          h ▸ (ramifiedRankOneHomEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
+          h ▸ (ramifiedRankOneHomEquiv r p (not_isOfFinOrder_of_pow_eq hp hq) a k
             (by rw [hc, mul_right_comm] : c₂ = c₁ * (η : 𝕜ˣ) ^ a * p ^ k)).symm s
         else 0 := (rfl)
 
@@ -643,12 +646,10 @@ def endPureNormalFormRingEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
         (g : ramifiedRankOne r p a c₁ ⟶ ramifiedRankOne r p a c₂),
         rroHomVal ((eqToIso (congrArg (ramifiedRankOne r p a) h)).inv ≫ g) = rroHomVal g := by
       rintro _ _ rfl g; simp
-    -- Expose the degree-0 Laurent coefficient formula for both `rEnd` and `eHom`.
-    change (laurentSeries (0 : 𝕜) (Ramified.ringEquivGerm 𝕜 r
-        (rroHomVal (iso1.endRingEquiv (proj f)).asHom))).coeff 0 =
-      (laurentSeries (0 : 𝕜) (Ramified.ringEquivGerm 𝕜 r
-        (rroHomVal (pureNormalFormHomEquivPi q r p hp a a c c f.asHom 1)))).coeff 0
-    rw [Iso.endRingEquiv_apply_asHom,
+    dsimp only [rEnd, eHom]
+    rw [RingEquiv.trans_apply, endRamifiedRankOneRingEquiv_apply, pureNormalFormHomEquiv_apply,
+      ramifiedRankOneHomEquiv_apply, ramifiedRankOneHomEquiv_apply, Iso.endRingEquiv_apply_asHom,
+      ← rroHomVal, ← rroHomVal,
       hiso_val (by simp : c * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a = c) _, hproj]
   { toFun := fun f ↦ rEnd (proj f)
     invFun := fun s ↦ End.of (eHom.symm s)

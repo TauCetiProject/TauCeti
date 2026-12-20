@@ -118,12 +118,6 @@ theorem _root_.rootsOfUnity.pow_eq_one {M : Type*} [CommMonoid M] {k : ℕ}
     (ζ : rootsOfUnity k M) : ζ ^ k = 1 :=
   Subtype.ext ζ.property
 
-/-- Integral powers of an `r`-th root of unity are still `r`-th roots. -/
-theorem rootsOfUnity_zpow_pow_eq_one {𝕜 : Type*} [CommRing 𝕜] {r : ℕ+}
-    (η : rootsOfUnity (r : ℕ) 𝕜) (a : ℤ) : ((η : 𝕜ˣ) ^ a) ^ (r : ℕ) = 1 := by
-  rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast,
-    (mem_rootsOfUnity (r : ℕ) _).mp η.property, one_zpow]
-
 /-- In a monoid with zero and left cancellation, a nonzero multiple of a root of unity determines
 the root of unity. For instance, the phase in the polar form of a nonzero complex number is
 unique. -/
