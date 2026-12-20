@@ -156,15 +156,6 @@ theorem det_one_sub_mul_det_one_add_fin_two {R : Type*} [CommRing R]
   rw [det_one_sub_fin_two, det_one_add_fin_two]
   ring
 
-/-- The sum of the values `det (1 ∓ M)` of the pencil of a `2 × 2` matrix `M` is
-`2 (1 + det M)`. So when `det M > -1` over an ordered ring, as for a matrix of determinant one,
-`det (1 - M)` and `det (1 + M)` are not both negative. -/
-theorem det_one_sub_add_det_one_add_fin_two {R : Type*} [CommRing R]
-    (M : Matrix (Fin 2) (Fin 2) R) :
-    (1 - M).det + (1 + M).det = 2 * (1 + M.det) := by
-  rw [det_one_sub_fin_two, det_one_add_fin_two]
-  ring
-
 /-- A `2 × 2` matrix `M` over a ring without zero divisors satisfies
 `trace M ^ 2 = (1 + det M) ^ 2` exactly when `1` or `-1` is a root of its characteristic
 polynomial, that is, when `det (1 - M) = 0` or `det (1 + M) = 0`. -/

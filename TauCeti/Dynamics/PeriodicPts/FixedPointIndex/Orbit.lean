@@ -41,9 +41,8 @@ for one orbit (`ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul`) and
 for two distinct orbits, through `q` and `q'`
 (`ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul_add`). These are the index
 computations behind the bifurcations of periodic orbits at a fixed point: the transcritical
-resonance (`ContinuousMap.Homotopy.IsTranscritical`), the resonant bifurcation
-(`ContinuousMap.Homotopy.IsResonantBifurcation`) and the crossing of a pair of orbits
-(`ContinuousMap.Homotopy.IsOrbitPairCrossing`).
+resonance (`ContinuousMap.Homotopy.IsTranscritical`) and the resonant bifurcation
+(`ContinuousMap.Homotopy.IsResonantBifurcation`).
 
 ## Main results
 
@@ -53,9 +52,8 @@ resonance (`ContinuousMap.Homotopy.IsTranscritical`), the resonant bifurcation
 * `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul` and
   `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul_add`: the same near a fixed point and
   one, respectively two, nondegenerate orbits of period `m`.
-* `ContinuousMap.fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul` and
-  `ContinuousMap.fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul_add`: the same for
-  `φ^[m] ∘ φ^[m]`, when its fixed points in `U` are those of `φ^[m]`.
+* `ContinuousMap.fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul`: the same for
+  `φ^[m] ∘ φ^[m]` near one orbit, when its fixed points in `U` are those of `φ^[m]`.
 
 ## References
 
@@ -220,32 +218,5 @@ theorem fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul (φ : C(E, E)) 
   exact fixedPointIndex_iterate_eq_sign_det_add_mul φ hm (dvd_mul_left m 2) hp hq
     ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ
     (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod)) hP' hQ'
-
-/-- **The fixed-point index of `φ^[m] ∘ φ^[m]` near a fixed point and two periodic orbits.** With
-the hypotheses of `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul_add` for `N = m`, and
-when every point of `U` fixed by `φ^[2 m]` is fixed by `φ^[m]`, the fixed point counts with the
-sign of `det (1 - Pᵐ Pᵐ)` and each point of the orbits of `q` and `q'` with that of
-`det (1 - Q Q)` and `det (1 - Q' Q')`, where `Q` and `Q'` are the derivatives of `φ^[m]` at `q` and
-`q'`. -/
-theorem fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul_add (φ : C(E, E)) {m : ℕ}
-    (hm : 1 < m) {U : Opens E} {p q q' : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
-    (hq' : minimalPeriod φ q' = m) (hqq' : ∀ i, φ^[i] q ≠ q')
-    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p ((φ^[·] q) '' Iio m ∪ (φ^[·] q') '' Iio m))
-    (h : ∀ z ∈ U, φ^[2 * m] z = z → φ^[m] z = z) {P Q Q' : E →L[ℝ] E} (hP : HasFDerivAt φ P p)
-    (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) (hφ' : ∀ i, DifferentiableAt ℝ φ (φ^[i] q'))
-    (hQ : HasFDerivAt φ^[m] Q q) (hQ' : HasFDerivAt φ^[m] Q' q')
-    (hPd : (1 - (P ^ m) ∘L (P ^ m)).det ≠ 0) (hQd : (1 - Q ∘L Q).det ≠ 0)
-    (hQd' : (1 - Q' ∘L Q').det ≠ 0) :
-    (((⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp
-        ⟨φ^[m], φ.continuous.iterate m⟩).comp U.subtypeVal).fixedPointIndex =
-      SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det +
-        m * (SignType.sign (1 - Q ∘L Q).det + SignType.sign (1 - Q' ∘L Q').det) := by
-  -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
-  rw [← P.pow_two_mul_eq_comp] at hPd ⊢
-  rw [φ.mk_iterate_comp_mk_iterate, ← two_mul]
-  exact φ.fixedPointIndex_iterate_eq_sign_det_add_mul_add hm (dvd_mul_left m 2) hp hq hq' hqq'
-    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ hφ'
-    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod))
-    (hQ'.iterate_two_mul_of_iterate (hq' ▸ iterate_minimalPeriod)) hPd hQd hQd'
 
 end ContinuousMap

@@ -51,12 +51,6 @@ distributive negation.
   `a` at that coordinate to its image.
 * `SignType.eq_and_eq_of_coe_add_mul_eq`: `a + m b = a' + m b'` in `ℤ` with `m ≥ 2` and nonzero
   signs `b`, `b'` forces `b = b'` and `a = a'`.
-* `SignType.add_eq_add_and_eq_of_coe_add_mul_add_eq`: likewise
-  `a + m (b + c) = a' + m (b' + c')` with nonzero `b`, `c`, `b'`, `c'` forces `b + c = b' + c'`
-  and `a = a'`.
-* `SignType.eq_and_eq_and_eq_and_eq_or_of_coe_add_eq_of_coe_mul_add_eq`: two pairs `(a, b)` of
-  nonzero signs other than `(-1, -1)` are determined up to order by the sums of the `a` and of the
-  `a b`.
 * `Int.mem_range_signType_cast_iff`: an integer is the image of a sign if and only if it lies
   between `-1` and `1`.
 -/
@@ -173,41 +167,6 @@ hypotheses on `b` and `b'` cannot be dropped: `1 + 2 · 0 = -1 + 2 · 1`. -/
 theorem eq_and_eq_of_coe_add_mul_eq {m : ℕ} (hm : 1 < m) {a a' b b' : SignType} (hb : b ≠ 0)
     (hb' : b' ≠ 0) (h : (a : ℤ) + m * b = a' + m * b') : b = b' ∧ a = a' := by
   cases a <;> cases a' <;> cases b <;> cases b' <;> simp at hb hb' h ⊢ <;> omega
-
-/-- Sums of two signs can be read off a combination `a + m (b + c)` with `m ≥ 2` and `b, c ≠ 0`:
-if `a + m (b + c) = a' + m (b' + c')` in `ℤ` for signs with `b, c, b', c' ≠ 0`, then
-`b + c = b' + c'` and `a = a'`. The hypotheses on `b, c, b', c'` cannot be dropped:
-`1 + 2 (0 + 1) = -1 + 2 (1 + 1)`. -/
-theorem add_eq_add_and_eq_of_coe_add_mul_add_eq {m : ℕ} (hm : 1 < m) {a a' b c b' c' : SignType}
-    (hb : b ≠ 0) (hc : c ≠ 0) (hb' : b' ≠ 0) (hc' : c' ≠ 0)
-    (h : (a : ℤ) + m * (b + c) = a' + m * (b' + c')) : (b : ℤ) + c = b' + c' ∧ a = a' := by
-  -- `b + c` and `b' + c'` are even, so `m` times their difference is `0` or at least `4` in
-  -- absolute value, while `a' - a` is at most `2`.
-  cases b <;> cases c <;> cases b' <;> cases c' <;> simp at hb hc hb' hc' <;>
-    cases a <;> cases a' <;> simp at h ⊢ <;> omega
-
-/-- **Two pairs of signs are determined, up to order, by two sums.** Let `(a₀, b₀)`, `(a₀', b₀')`,
-`(a₁, b₁)` and `(a₁', b₁')` be pairs of nonzero signs, none equal to `(-1, -1)`. If
-`a₁ + a₁' = a₀ + a₀'` and `a₁ b₁ + a₁' b₁' = a₀ b₀ + a₀' b₀'` in `ℤ`, then the pairs
-`(a₁, b₁)`, `(a₁', b₁')` are `(a₀, b₀)`, `(a₀', b₀')` in this order or in the other. The pair
-`(-1, -1)` cannot be allowed: `(1, 1)`, `(-1, 1)` and `(1, -1)`, `(-1, -1)` have the same sums. -/
-theorem eq_and_eq_and_eq_and_eq_or_of_coe_add_eq_of_coe_mul_add_eq
-    {a₀ b₀ a₀' b₀' a₁ b₁ a₁' b₁' : SignType} (h₀ : a₀ ≠ 0 ∧ b₀ ≠ 0 ∧ (a₀ = 1 ∨ b₀ = 1))
-    (h₀' : a₀' ≠ 0 ∧ b₀' ≠ 0 ∧ (a₀' = 1 ∨ b₀' = 1)) (h₁ : a₁ ≠ 0 ∧ b₁ ≠ 0 ∧ (a₁ = 1 ∨ b₁ = 1))
-    (h₁' : a₁' ≠ 0 ∧ b₁' ≠ 0 ∧ (a₁' = 1 ∨ b₁' = 1)) (hs₁ : (a₁ : ℤ) + a₁' = a₀ + a₀')
-    (hs₂ : ((a₁ * b₁ : SignType) : ℤ) + (a₁' * b₁' : SignType) =
-      (a₀ * b₀ : SignType) + (a₀' * b₀' : SignType)) :
-    (a₁ = a₀ ∧ b₁ = b₀ ∧ a₁' = a₀' ∧ b₁' = b₀') ∨ (a₁ = a₀' ∧ b₁ = b₀' ∧ a₁' = a₀ ∧ b₁' = b₀) := by
-  -- Each pair is one of `(1, 1)`, `(1, -1)` and `(-1, 1)`, with values `(1, 1)`, `(1, -1)` and
-  -- `(-1, -1)` of `(a, a b)`, and a multiset of two of these vectors is determined by its sum. The
-  -- `81` cases are decided.
-  have key : ∀ a b : SignType, a ≠ 0 ∧ b ≠ 0 ∧ (a = 1 ∨ b = 1) →
-      (a = 1 ∧ b = 1) ∨ (a = 1 ∧ b = -1) ∨ (a = -1 ∧ b = 1) := by decide
-  revert hs₁ hs₂
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := key _ _ h₀ <;>
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := key _ _ h₀' <;>
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := key _ _ h₁ <;>
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := key _ _ h₁' <;> decide
 
 /-- Updating a vanishing coordinate `i` of a sign vector to `a` adds `a` at `i` to its image:
 `σ[i ↦ a] = σ + a eᵢ` when `σ i = 0`. -/
