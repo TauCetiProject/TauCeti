@@ -153,11 +153,7 @@ private theorem IsReducedGroebnerBasis.mem_graverBasis [Nontrivial R]
     have hne := m.eq_of_mem_standardMonomials_toricIdeal hnstd hneg
       (hfib.symm.trans (hpe ▸ hvfib))
     rw [← hpos] at hpe
-    exact funext fun j ↦ by
-      have h₁ := DFunLike.congr_fun hpe j
-      have h₂ := DFunLike.congr_fun hne j
-      simp only [pp, pn_def, Finsupp.coe_equivFunOnFinite_symm] at h₁ h₂
-      omega
+    exact hhv.antisymm (isConformal_iff_toNat_le.2 fun j ↦ ⟨hpe.ge j, hne.ge j⟩)
   · have hpn := m.eq_of_mem_standardMonomials_toricIdeal
       (hG.mem_standardMonomials_of_lt_degree hg (hpu.lt_of_ne hpne)) hnstd hfib
     exact (h0 (funext fun j ↦ by
