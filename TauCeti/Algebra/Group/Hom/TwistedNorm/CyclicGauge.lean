@@ -77,12 +77,14 @@ theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → 
   have hgs : ∀ j : Fin (n + 1), g (j + 1) = (T ((j : ℕ) + 1))⁻¹ := by
     intro j
     by_cases hj : j = Fin.last n
-    · rw [hj, Fin.last_add_one, hg0, Fin.val_last, hTn, inv_one]
+    · subst hj
+      simp [hg0, hTn]
     · have hval : ((j + 1 : Fin (n + 1)) : ℕ) = (j : ℕ) + 1 :=
         Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 hj)
-      have hne : j + 1 ≠ 0 := fun h ↦ by
-        rw [h, Fin.val_zero] at hval
-        omega
+      have hne : j + 1 ≠ 0 := by
+        refine Fin.ne_of_val_ne ?_
+        rw [hval, Fin.val_zero]
+        exact Nat.succ_ne_zero _
       rw [hgne _ hne, hval]
   have hgauge : ∀ i : Fin (n + 1), g i * b i * (σ (g (i + 1)))⁻¹ =
       if i = 0 then (List.ofFn fun k : Fin (n + 1) => (⇑σ)^[(k : ℕ)] (b k)).prod else 1 := by
@@ -90,9 +92,7 @@ theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → 
     rw [hgs i, map_inv, inv_inv]
     by_cases hi : i = 0
     · subst hi
-      have h0 := hTs 0
-      rw [Fin.val_zero] at h0
-      rw [ite_eq_left rfl, hg0, one_mul, Fin.val_zero, ← hT0, h0]
+      simpa [hg0, hT0] using (hTs 0).symm
     · rw [ite_eq_right hi, hgne i hi, hTs i]
       group
   refine ⟨g, ⟨hg0, hgauge⟩, ?_⟩
