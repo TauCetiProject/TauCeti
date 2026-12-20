@@ -44,10 +44,24 @@ The exposed-direction, equal-dimension, constant-height and supporting-facet lem
 from the same file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 The common-facet lemma is adapted from `Mei/Geometry/Convex/Polyhedron/Face/Ridge.lean`
 at that commit.
+The first segment parameter lemma is adapted from
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Endpoint.lean` at that commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
 public section
+
+/-- A function preserving and reflecting comparisons with a linear functional cuts out
+its exposed set at any attained upper bound. -/
+theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [TopologicalSpace 𝕜]
+    [Ring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
+    [PartialOrder α] (l : E →L[𝕜] 𝕜) {A : Set E} {g : E → α} {c : α} {w : E}
+    (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
+    (hcmp : ∀ x ∈ A, ∀ y ∈ A, l x ≤ l y ↔ g x ≤ g y) :
+    l.toExposed A = {x ∈ A | g x = c} := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm ?_⟩) ?_
+  · exact he ▸ (hcmp w hw x hx.1).mp (hx.2 w hw)
+  · exact fun x hx => ⟨hx.1, fun y hy => (hcmp y hy x hx.1).mpr ((hb y hy).trans_eq hx.2.symm)⟩
 
 namespace ContinuousAffineMap
 
@@ -72,12 +86,7 @@ theorem isExposed_setOf_eq_of_le (g : V →ᴬ[𝕜] 𝕜) {c : 𝕜} (hg : ∀ 
     rw [congrFun hl, congrFun hlin, add_assoc, neg_add_cancel, add_zero]
   have hcmp (a b : V) : l a ≤ l b ↔ g a ≤ g b := by
     rw [hval a, hval b, add_le_add_iff_right]
-  refine ⟨l, Set.ext fun x => ?_⟩
-  constructor
-  · rintro ⟨hx, hxc⟩
-    exact ⟨hx, fun y hy => (hcmp y x).mpr ((hg y hy).trans_eq hxc.symm)⟩
-  · rintro ⟨hx, hmax⟩
-    exact ⟨hx, le_antisymm (hg x hx) (by simpa only [hpc] using (hcmp p x).mp (hmax p hp))⟩
+  exact ⟨l, (l.toExposed_eq_levelSet hp hpc hg (fun x _ y _ => hcmp x y)).symm⟩
 
 end ContinuousAffineMap
 
@@ -114,8 +123,7 @@ theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.None
   obtain ⟨l, rfl⟩ := hAB hB
   obtain ⟨w, hwA, hw⟩ := hB
   refine ⟨l, l w, lt_of_le_of_ne (by simpa using hw 0 h0A) fun h ↦ h0B ⟨h0A, ?_⟩, hw,
-    Set.Subset.antisymm (fun x hx ↦ ⟨hx.1, le_antisymm (hw x hx.1) (hx.2 w hwA)⟩)
-      fun x hx ↦ ⟨hx.1, fun y hy ↦ (hw y hy).trans_eq hx.2.symm⟩⟩
+    l.toExposed_eq_levelSet hwA rfl hw (fun _ _ _ _ => Iff.rfl)⟩
   simpa [← h] using hw
 
 end PositiveLevel
@@ -365,6 +373,20 @@ theorem notMem_direction_affineSpan_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F :
   fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_le_ker_of_eq_toExposed hl h))
 
 end Direction
+
+/-- Along a line on which the exposing functional decreases, contact with the exposed
+set occurs at the least parameter where the line meets the parent set. -/
+theorem isLeast_of_lineMap_mem_toExposed {𝕜 V : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [TopologicalSpace V] (l : V →L[𝕜] 𝕜) {P : Set V} {x y : V} {t : 𝕜}
+    (hp : AffineMap.lineMap x y t ∈ l.toExposed P)
+    (hslope : l (y - x) < 0) :
+    IsLeast (AffineMap.lineMap x y ⁻¹' P) t := by
+  refine ⟨hp.1, fun s hs => ?_⟩
+  have hle := hp.2 _ hs
+  simp only [AffineMap.lineMap_apply_module', map_add, map_smul, smul_eq_mul] at hle
+  exact le_of_not_gt fun hst => (mul_lt_mul_of_neg_right hst hslope).not_ge
+    (le_of_add_le_add_right hle)
 
 section Segment
 
