@@ -290,10 +290,11 @@ theorem map_mem_coinvariants {B : Type x} [Semiring B] [Algebra R B] [ComoduleAl
   rw [hφ, ha, Algebra.TensorProduct.map_tmul, map_one]
 
 /-- The composite of two algebra maps intertwining the coactions also intertwines them. -/
-public theorem coact_comp {R : Type*} [CommSemiring R] {H : Type*} [Semiring H] [Bialgebra R H]
-    {A B C : Type*} [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
-    [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
-    [Semiring C] [Algebra R C] [ComoduleAlgebra R H C]
+public theorem coact_comp {R : Type*} [CommSemiring R] {H : Type*} [Semiring H] [Algebra R H]
+    [Coalgebra R H]
+    {A B C : Type*} [Semiring A] [Algebra R A] [Comodule R H A]
+    [Semiring B] [Algebra R B] [Comodule R H B]
+    [Semiring C] [Algebra R C] [Comodule R H C]
     (φ : A →ₐ[R] B)
     (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
