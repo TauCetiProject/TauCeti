@@ -350,6 +350,10 @@ noncomputable def mapNatTrans {F G : C ⥤ D} (α : F ⟶ G) : mapOplax F ⟶ ma
     exact FramedHom.ofNatTrans_mapComp (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
       α (by simp) (by simp) (by simp) (by simp) m n
 
+theorem mapNatTrans_toNatTrans {F G : C ⥤ D} (α : F ⟶ G) :
+    (mapNatTrans α).toNatTrans = Functor.whiskerRight
+      (Functor.whiskerLeft (inducedFunctor (SpanDbl.of (C := C))) α) (ofCat D) := (rfl)
+
 @[simp]
 theorem mapNatTrans_app_hom {F G : C ⥤ D} (α : F ⟶ G) (a : SpanDbl C) :
     ((mapNatTrans α).app a).hom = α.app a.of := (rfl)

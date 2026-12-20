@@ -10,11 +10,12 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Effec
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
-import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
+import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
@@ -155,13 +156,9 @@ private theorem restrict_duistermaatHeckmanMeasure_eq {s : StrongDual ℝ E → 
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
   have hLc : Continuous L := by fun_prop
   -- The coordinates in `B` carry Lebesgue measure to the Haar measure of `B`.
-  have hLvol : volume.map L = B.addHaar := by
-    have hB : (Pi.basisFun ℝ (Fin n)).map B.equivFunL.symm.toLinearEquiv = B :=
-      Basis.eq_of_apply_eq fun i ↦ by
-        rw [Basis.map_apply, Pi.basisFun_apply]
-        exact _root_.Basis.equivFun_symm_single B i
-    have hL : L = B.equivFunL.symm := funext fun a ↦ (B.equivFun_symm_apply a).symm
-    rw [hL, ← Basis.addHaar_basisFun, Module.Basis.map_addHaar, hB]
+  have hLvol : volume.map L = B.addHaar :=
+    (funext fun a ↦ (B.equivFun_symm_apply a).symm : L = B.equivFunL.symm) ▸
+      B.measurePreserving_equivFunL_symm.map_eq
   have hV : {q : (Fin n → ℝ) × (Fin (2 * 0) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U ×ˢ univ} =
       (L ⁻¹' U) ×ˢ univ := Set.ext fun q ↦ by simp [L]
   -- The map `(a, b) ↦ ∑ⱼ aⱼ Bⱼ` reads only the action coordinates `a`.

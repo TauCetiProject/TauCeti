@@ -80,7 +80,9 @@ parameters contain the whole half-line `{-t | t > 0}`, and
 `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add` describes `A^{-σ}`
 as Balakrishnan's integral of the parametrices over all `t > 0`, with no integer powers of `A`,
 modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
-(`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`).
+(`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`). Its integrand
+is integrable in operator norm
+(`TauCeti.integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix`).
 
 ## Main definitions
 
@@ -110,6 +112,8 @@ modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
 * `TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`: the negative
   powers `A^{-σ}`, `0 < σ < 1`, as Balakrishnan's integral of these parametrices over the whole
   half-line.
+* `TauCeti.integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix`: the integrand of that
+  integral is integrable in operator norm.
 
 ## References
 
@@ -372,10 +376,8 @@ theorem chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix
               ((ψ₁ i).contDiff.smul contDiff_const))).comp
                 (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
                   N)).eval z⁻¹))
-        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval _
-          (ψ₁ i).hasCompactSupport.isCompact (fun _ hx ξ r ↦
-            WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-              (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) 0 := by
+        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ _).inclusion (by linarith)) 0 := by
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   rw [ContinuousLinearMap.comp_apply,
     chartSobolevExpansionResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp b N hφ hz,
@@ -731,14 +733,51 @@ theorem exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub
   obtain ⟨V, C, hV⟩ :=
     exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
       ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
-  -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
-  have hΛ (t : ℝ) (ht : 0 < t) : -(t : ℂ) ≠ 0 ∧ ∀ i, (-(t : ℂ))⁻¹ ∈ R i := by
-    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht.ne'), fun i ↦ ?_⟩
-    rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
-    exact hRneg i _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
   exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hker s hσ hσ1 le_rfl
-    (by linarith : d - 1 ≤ d) hsNK (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i}) hΛ
-    (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
+    (by linarith : d - 1 ≤ d) hsNK (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
+    (fun _ ↦ neg_ofReal_ne_zero_and_forall_inv_mem hRneg) (fun z hz ↦ (hV z hz.1 hz.2).1)
+    (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
+    (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
+      b N hφ (by linarith : d - 1 < d))
+
+/-- **The integrand of the negative powers is integrable.** Under the hypotheses of
+`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`, with `P` only
+assumed classical of order `d` rather than elliptic, for `0 < σ < 1` the integrand
+`t ↦ t ^ (-σ) G_{-t}` of Balakrishnan's integral there, with `G_z` the resolvent parametrices of
+the expansions on the Sobolev scale read in `L²(M, μ)`, is integrable on `(0, ∞)` in operator
+norm. So bounded operators may be moved through that integral. -/
+theorem integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix
+    (hP : P ∈ classicalPseudodifferentialOperators d)
+    (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
+    (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
+    (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1) {a : ι → Symbol n ℂ ℂ d}
+    (ha : ∀ i (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (a i).coefficient u y = (e i).complexChartCompression (he i)
+        (θ i) (θ i) P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    {R : ι → Opens ℂ} (hRneg : ∀ i, ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R i) {p : ι → Symbol n ℂ ℂ d}
+    (hp : ∀ i, (p i).IsParameterElliptic (R i))
+    (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))) {N K : ℕ} (hN : N ≠ 0)
+    (hK : K ≠ 0) {q : ι → Symbol n ℂ ℂ (d - ((min N K : ℕ) : ℝ))}
+    (hpa : ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ, (p i).coefficient (y, ξ) +
+      ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) + (q i).coefficient (y, ξ) =
+        (a i).coefficient (y, ξ))
+    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hd))
+    (h : (chartSobolevRealization hμ he φ hφ P hd).HasCompactResolvent)
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hd).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hd u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ P hd).ker = ⊥) {σ : ℝ} (hσ : 0 < σ)
+    (hσ1 : σ < 1) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (chartSobolevToLp μ he φ hμ hφ hd ∘L
+      chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N (-t) ∘L
+        ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
+  obtain ⟨V, C, hV⟩ :=
+    exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
+      ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
+  exact integrableOn_rpow_smul_of_sub_smul_eq_add hA h hpos hker hP hσ hσ1 le_rfl
+    (by linarith : d - 1 ≤ d) (Nat.cast_pos.2 (lt_min (Nat.pos_of_ne_zero hN)
+      (Nat.pos_of_ne_zero hK))) (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
+    (fun _ ↦ neg_ofReal_ne_zero_and_forall_inv_mem hRneg) (fun z hz ↦ (hV z hz.1 hz.2).1)
+    (fun z hz ↦ (hV z hz.1 hz.2).2)
     (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
       b N hφ (by linarith : d - 1 < d))
 

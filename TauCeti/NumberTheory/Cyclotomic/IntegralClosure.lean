@@ -59,7 +59,7 @@ namespace IsPrimitiveRoot
 ring `R`. -/
 theorem isIntegral_sub_one {n : ℕ} (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     {ζ : A} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) : IsIntegral R (ζ - 1) :=
-  (hζ.isIntegral hn).tower_top.sub isIntegral_one
+  (hζ.isIntegral (A := R) hn).sub isIntegral_one
 
 variable {p k : ℕ} [Fact p.Prime] (R : Type*) {L : Type*} [CommRing R] [IsIntegrallyClosed R]
   [Field L] [Algebra R L] {ζ : L}
@@ -122,7 +122,7 @@ theorem integralClosure_eq_adjoin_sub_one [IsCyclotomicExtension {p ^ k} K L]
   -- The discriminant `± p ^ m` of the power basis of `ζ` multiplies `z` into `R[ζ] = R[ζ - 1]`.
   have H := (TauCeti.Algebra.adjoin_sub_one_eq_adjoin ζ).ge
     (Algebra.discr_mul_isIntegral_mem_adjoin K (B := hζ.powerBasis K)
-      (by simpa using (hζ.isIntegral (NeZero.pos _)).tower_top) hz)
+      (by simpa using hζ.isIntegral (A := R) (NeZero.pos _)) hz)
   obtain ⟨u, m, hum⟩ := IsCyclotomicExtension.discr_prime_pow_eq_unit_mul_pow hζ hirr
   -- Multiplying the discriminant `u * p ^ m` by the unit `u` leaves `p ^ m`, as `u * u = 1`.
   have hu : ((u : ℤ) : K) * (u * (p : K) ^ m) = algebraMap R K ((p : R) ^ m) := by
