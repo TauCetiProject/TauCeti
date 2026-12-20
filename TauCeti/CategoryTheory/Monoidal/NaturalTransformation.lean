@@ -196,12 +196,6 @@ theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
     simp only [comp_μ, Functor.whiskerRight_app, Category.assoc, μ_natural_assoc, cancel_epi] at h
     simpa using h
 
-/-- Recover the unit comparison from a monoidally isomorphic functor. -/
-theorem ε_eq_of_iso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
-    [NatTrans.IsMonoidal e.hom] : ε F = ε G ≫ e.inv.app (𝟙_ C) := by
-  rw [← NatTrans.IsMonoidal.unit (τ := e.hom), Category.assoc, Iso.hom_inv_id_app,
-    Category.comp_id]
-
 /-- Recover the tensor comparison from a monoidally isomorphic functor. -/
 theorem μ_eq_of_iso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
     [NatTrans.IsMonoidal e.hom] (X Y : C) :

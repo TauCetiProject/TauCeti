@@ -81,24 +81,16 @@ theorem finiteProjectiveEquiv_functor_μ_hom
 @[simp]
 theorem finiteProjectiveEquiv_functor_η_hom :
     (η (finiteProjectiveEquiv R).functor).hom = η (tilde.functor R) := by
-  unfold finiteProjectiveEquiv
-  dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
-  -- The lift proof is phrased using tilde on objects rather than the functor composite.
-  erw [ObjectProperty.lift_η_hom]
-  simp only [Functor.OplaxMonoidal.comp_η, ObjectProperty.ι_η, CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+  simp only [ObjectProperty.η_hom_eq_inv, finiteProjectiveEquiv_functor_ε_hom]
+  exact Functor.Monoidal.inv_ε _
 
 /-- The underlying oplax tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_δ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
     (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj := by
-  unfold finiteProjectiveEquiv
-  dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
-  -- The lift proof is phrased using tilde on objects rather than the functor composite.
-  erw [ObjectProperty.lift_δ_hom]
-  simp only [Functor.OplaxMonoidal.comp_δ, ObjectProperty.ι_δ, CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+  simp only [ObjectProperty.δ_hom_eq_inv, finiteProjectiveEquiv_functor_μ_hom]
+  exact Functor.Monoidal.inv_μ _ _ _
 
 /-- Global sections on finite locally free sheaves preserves the symmetric braiding. -/
 instance finiteProjectiveEquivInverseBraided : (finiteProjectiveEquiv R).inverse.Braided :=

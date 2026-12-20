@@ -189,18 +189,7 @@ private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
 private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
     (E : FiniteLocallyFreeSheaf Z) :
     (genericFiberCompιIso Z).inv.app E = eqToHom (genericFiber_obj_obj E).symm := by
-  simp only [Functor.comp_obj, ObjectProperty.ι_obj, genericFiber, finiteProjectiveEquiv,
-    Functor.whiskeringRight_obj_obj, Functor.id_obj, ObjectProperty.lift_obj_obj,
-    genericFiberCompιIso, Iso.trans_inv, Functor.isoWhiskerRight_inv, Iso.symm_inv,
-    Category.assoc, NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    pullbackCompιIso_inv_app, eqToHom_map, Functor.associator_hom_app, Category.comp_id,
-    Category.id_comp, pullback_obj_obj, eqToHom_naturality_assoc]
-  -- Keep the simplification list explicit so that it leaves the whiskering intact.
-  -- Whiskering evaluates the inverse on the restricted pullback, whose underlying
-  -- object reduces to the ambient pullback after unfolding the full-subcategory lift.
-  erw [Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    finiteProjectiveEquivInverseCompιIso_inv_app,
-    Category.comp_id]
+  simp only [← NatIso.inv_hom_app, genericFiberCompιIso_hom_app, inv_eqToHom]
 
 private instance isIso_genericFiberBaseChange :
     IsIso (Functor.whiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
@@ -310,7 +299,7 @@ the image of the pullback unit. -/
   simpa only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
     ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
     genericFiberCompιIso_inv_app, Category.id_comp, Category.assoc, Scheme.Modules.pullback_ε] using
-    NatTrans.IsMonoidal.ε_eq_of_iso (genericFiberCompιIso Z)
+    (NatTrans.IsMonoidal.unit (τ := (genericFiberCompιIso Z).inv)).symm
 
 /-- On underlying modules, the tensor comparison of the generic fiber combines the
 global-sections and pullback tensor maps. -/

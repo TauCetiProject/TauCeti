@@ -336,7 +336,7 @@ theorem pullback_ε_hom :
   simpa only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
     ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
     pullbackCompιIso_inv_app, Category.id_comp, Scheme.Modules.pullback_ε] using
-    NatTrans.IsMonoidal.ε_eq_of_iso (pullbackCompιIso f)
+    (NatTrans.IsMonoidal.unit (τ := (pullbackCompιIso f).inv)).symm
 
 /-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
 comparison, transported along `pullback_obj_obj`. -/
