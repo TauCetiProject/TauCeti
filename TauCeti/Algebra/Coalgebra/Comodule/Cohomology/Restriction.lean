@@ -10,12 +10,15 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
 /-!
-# Restriction in rational cohomology
+# Restriction in the Hochschild cohomology of comodules
 
 A homomorphism of affine monoid schemes `N → G` over `R` corresponds to a bialgebra morphism
 `φ : H → K` of the coordinate rings. A representation `M` of `G` restricts to a representation of
 `N`, which is the corestriction of the comodule `M` along `φ`. This file constructs the restriction
-map `Hⁿ(G, M) → Hⁿ(N, M)` on Hochschild cohomology.
+map from the Hochschild cohomology of `M` over `H` to the Hochschild cohomology of `M` over `K`.
+If `H` and `K` are flat over `R`, the Hochschild complexes compute rational cohomology (see
+`TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic`), and the map is the restriction
+`Hⁿ(G, M) → Hⁿ(N, M)` in rational cohomology.
 
 On cochains the map is `id ⊗ φ ⊗ ⋯ ⊗ φ : M ⊗ H ⊗ ⋯ ⊗ H → M ⊗ K ⊗ ⋯ ⊗ K`. It commutes with all
 cofaces, because `φ` is compatible with the unit and the comultiplication.
@@ -94,6 +97,7 @@ theorem cochainsRestrict_id (n : ℕ) :
     exact TensorProduct.map_id
 
 /-- Restriction of cochains is functorial in the bialgebra. -/
+@[simp↓]
 theorem cochainsRestrict_comp (ψ : K →ₐc[R] L) (φ : H →ₐc[R] K) (n : ℕ) :
     cochainsRestrict.{u, v, w} M (ψ.comp φ) n =
       cochainsRestrict.{u, v, w} M ψ n ∘ₗ cochainsRestrict.{u, v, w} M φ n := by
@@ -104,13 +108,12 @@ theorem cochainsRestrict_comp (ψ : K →ₐc[R] L) (φ : H →ₐc[R] K) (n : �
     exact TensorProduct.map_comp _ _ _ _
 
 /-- Restriction along a bijective bialgebra morphism is bijective on cochains. -/
-theorem bijective_cochainsRestrict (φ : H →ₐc[R] K) (hφ : Function.Bijective φ) (n : ℕ) :
+theorem cochainsRestrict_bijective (φ : H →ₐc[R] K) (hφ : Function.Bijective φ) (n : ℕ) :
     Function.Bijective (cochainsRestrict.{u, v, w} M φ n) := by
   induction n with
   | zero => exact Function.bijective_id
   | succ n ih =>
-    exact (TensorProduct.congr (LinearEquiv.ofBijective _ ih)
-      (LinearEquiv.ofBijective φ.toCoalgHom.toLinearMap hφ)).bijective
+    exact TensorProduct.map_bijective ih hφ
 
 end Cochains
 
@@ -132,7 +135,8 @@ theorem hochschildCoface_cochainsRestrict (φ : H →ₐc[R] K) (n : ℕ) (i : F
   | cast i =>
     induction n with
     | zero =>
-      rw [hochschildCoface_zero_castSucc, hochschildCoface_zero_castSucc]
+      rw [hochschildCoface_zero_castSucc, hochschildCoface_zero_castSucc, corestrict_coact_apply,
+        cochainsRestrict_succ, cochainsRestrict_zero]
       rfl
     | succ n ih =>
       induction c using TensorProduct.inductionOn with
@@ -145,10 +149,9 @@ theorem hochschildCoface_cochainsRestrict (φ : H →ₐc[R] K) (n : ℕ) (i : F
           have hx : Coalgebra.comul (R := R) (φ x) =
               TensorProduct.map φ.toCoalgHom.toLinearMap φ.toCoalgHom.toLinearMap
                 (Coalgebra.comul x) := (CoalgHomClass.map_comp_comul_apply φ x).symm
-          rw [hx]
-          induction Coalgebra.comul (R := R) x with
-          | add y y' h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
-          | tmul y z => rfl
+          rw [hx, cochainsRestrict_succ, cochainsRestrict_succ]
+          exact (TensorProduct.map_map_assoc_symm (cochainsRestrict.{u, v, w} M φ n)
+            φ.toCoalgHom.toLinearMap φ.toCoalgHom.toLinearMap (c ⊗ₜ[R] Coalgebra.comul x)).symm
         | cast i =>
           rw [cochainsRestrict_succ_tmul, hochschildCoface_succ_castSucc_castSucc,
             hochschildCoface_succ_castSucc_castSucc]
@@ -183,8 +186,10 @@ theorem cochainComplexRestrict_f (φ : H →ₐc[R] K) (n : ℕ) :
       ModuleCat.ofHom (cochainsRestrict.{u, v, w} M φ n) :=
   (rfl)
 
-/-- **The restriction map `Hⁿ(G, M) → Hⁿ(N, M)`** on Hochschild cohomology, for the homomorphism
-`N → G` that corresponds to the bialgebra morphism `φ`. -/
+/-- **The restriction map on Hochschild cohomology**, from `cohomology R H M n` to
+`cohomology R K M n`, for a bialgebra morphism `φ : H → K`. If `H` and `K` are flat over `R`, this
+is the restriction `Hⁿ(G, M) → Hⁿ(N, M)` in rational cohomology for the corresponding homomorphism
+`N → G`. -/
 def cohomologyRestrict (φ : H →ₐc[R] K) (n : ℕ) :
     letI := Corestrict (M := M) φ.toCoalgHom
     cohomology.{u, v, w} R H M n ⟶ cohomology.{u, v, w} R K M n :=
@@ -197,27 +202,47 @@ theorem isIso_cohomologyRestrict (φ : H →ₐc[R] K) (hφ : Function.Bijective
     IsIso (cohomologyRestrict.{u, v, w} M φ n) := by
   let := Corestrict (M := M) φ.toCoalgHom
   have (i : ℕ) : IsIso ((cochainComplexRestrict.{u, v, w} M φ).f i) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr (bijective_cochainsRestrict M φ hφ i)
+    (ConcreteCategory.isIso_iff_bijective _).mpr (cochainsRestrict_bijective M φ hφ i)
   have := HomologicalComplex.Hom.isIso_of_components (cochainComplexRestrict.{u, v, w} M φ)
   exact inferInstanceAs (IsIso (HomologicalComplex.homologyMap _ n))
 
+/-- The restriction of the class of a cocycle `x` is the class of the restriction of `x`. -/
+@[simp]
+theorem cohomologyRestrict_homologyπ_cocyclesMk (φ : H →ₐc[R] K) {n : ℕ}
+    (x : hochschildCochains.{u, v, max v w} R H M n) (hx : hochschildDifferential R H M n x = 0) :
+    letI := Corestrict (M := M) φ.toCoalgHom
+    (cohomologyRestrict.{u, v, w} M φ n).hom
+        (((hochschildComplex.{u, v, max v w} R H M).homologyπ n).hom (cocyclesMk x hx)) =
+      ((hochschildComplex.{u, v, max v w} R K M).homologyπ n).hom
+        (cocyclesMk (cochainsRestrict.{u, v, w} M φ n x)
+          (by rw [hochschildDifferential_cochainsRestrict, hx, map_zero])) := by
+  let := Corestrict (M := M) φ.toCoalgHom
+  have h := congr(ModuleCat.Hom.hom
+    $(HomologicalComplex.homologyπ_naturality (cochainComplexRestrict.{u, v, w} M φ) n)
+      (cocyclesMk x hx))
+  have hi := congr(ModuleCat.Hom.hom
+    $(HomologicalComplex.cyclesMap_i (cochainComplexRestrict.{u, v, w} M φ) n) (cocyclesMk x hx))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, cochainComplexRestrict_f] at h hi
+  refine Eq.trans h (congrArg _ ?_)
+  -- A cocycle is determined by its cochain.
+  refine (ModuleCat.mono_iff_injective
+    ((hochschildComplex.{u, v, max v w} R K M).iCycles n)).mp inferInstance ?_
+  exact hi.trans ((congrArg _ (iCycles_cocyclesMk x hx)).trans (iCycles_cocyclesMk _ _).symm)
+
 /-- In degree zero, restriction is the inclusion of the `G`-invariants in the `N`-invariants. -/
+@[simp]
 theorem coe_cohomologyZeroIso_hom_cohomologyRestrict (φ : H →ₐc[R] K)
     (x : cohomology.{u, v, w} R H M 0) :
     letI := Corestrict (M := M) φ.toCoalgHom
-    ((cohomologyZeroIso.{u, v, w} R K M).hom (cohomologyRestrict.{u, v, w} M φ 0 x) : M) =
-      (cohomologyZeroIso.{u, v, w} R H M).hom x := by
+    ((cohomologyZeroIso.{u, v, w} R K M).hom.hom ((cohomologyRestrict.{u, v, w} M φ 0).hom x) : M) =
+      (cohomologyZeroIso.{u, v, w} R H M).hom.hom x := by
   let := Corestrict (M := M) φ.toCoalgHom
-  obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective
-    ((hochschildComplex.{u, v, max v w} R H M).homologyπ 0)).mp inferInstance x
-  have h := congr(ModuleCat.Hom.hom
-    $(HomologicalComplex.homologyπ_naturality (cochainComplexRestrict.{u, v, w} M φ) 0) z)
-  have hi := congr(ModuleCat.Hom.hom
-    $(HomologicalComplex.cyclesMap_i (cochainComplexRestrict.{u, v, w} M φ) 0) z)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h hi
-  refine (congrArg (fun y ↦ ((cohomologyZeroIso.{u, v, w} R K M).hom y : M)) h).trans ?_
-  exact (coe_cohomologyZeroIso_hom_homologyπ R K M _).trans
-    (Eq.trans hi (coe_cohomologyZeroIso_hom_homologyπ R H M z).symm)
+  -- The class `x` is the class of an invariant vector.
+  obtain ⟨m, rfl⟩ : ∃ m, (cohomologyZeroIso.{u, v, w} R H M).inv.hom m = x :=
+    ⟨_, (cohomologyZeroIso.{u, v, w} R H M).hom_inv_id_apply x⟩
+  rw [← homologyπ_cocyclesMk_zero, cohomologyRestrict_homologyπ_cocyclesMk,
+    coe_cohomologyZeroIso_hom_homologyπ, coe_cohomologyZeroIso_hom_homologyπ, iCycles_cocyclesMk,
+    iCycles_cocyclesMk, cochainsRestrict_zero, LinearMap.id_apply]
 
 variable {M} {N : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
 
@@ -232,11 +257,13 @@ theorem cochainsRestrict_comp_cochainsMap (φ : H →ₐc[R] K) (f : Hom R H M N
   let := Corestrict (M := N) φ.toCoalgHom
   induction n with
   | zero =>
-    rw [cochainsMap_zero, cochainsMap_zero]
-    rfl
+    rw [cochainsMap_zero, cochainsMap_zero, cochainsRestrict_zero, cochainsRestrict_zero,
+      corestrictHom_toLinearMap, LinearMap.id_comp, LinearMap.comp_id]
   | succ n ih =>
-    rw [cochainsMap_succ, cochainsMap_succ]
-    exact TensorProduct.ext' fun c h ↦ congrArg (· ⊗ₜ[R] φ h) (LinearMap.congr_fun ih c)
+    rw [cochainsMap_succ, cochainsMap_succ, cochainsRestrict_succ, cochainsRestrict_succ]
+    exact (LinearMap.map_comp_rTensor _ _ _ _).trans <|
+      (congrArg (TensorProduct.map · φ.toCoalgHom.toLinearMap) ih).trans
+        (LinearMap.rTensor_comp_map _ _ _ _).symm
 
 /-- Restriction in cohomology is natural in the coefficients. -/
 theorem cohomologyRestrict_naturality (φ : H →ₐc[R] K) (f : Hom R H M N) (n : ℕ) :
