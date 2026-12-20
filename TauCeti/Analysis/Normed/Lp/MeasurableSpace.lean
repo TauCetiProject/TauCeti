@@ -96,17 +96,20 @@ theorem measurableSet_setOf_forall_mem [Countable ι] {s : ∀ i, Set (β i)}
   exact .iInter fun i ↦ (hs i).preimage ((measurable_pi_apply i).comp (WithLp.measurable_ofLp p _))
 
 /-- Open coordinate rectangles with measurable endpoints are jointly measurable in the
-parameter and the `PiLp` vector, for every exponent and countably many coordinates. -/
-theorem measurableSet_parameter_rectangle {d α : Type*} [Countable d] [MeasurableSpace α]
-    (a b : α → d → ℝ) (ha : ∀ j, Measurable (fun t ↦ a t j))
+parameter and the `PiLp` vector over a second-countable linearly ordered space,
+for every exponent and countably many coordinates. -/
+theorem measurableSet_parameter_rectangle {d α γ : Type*} [Countable d] [MeasurableSpace α]
+    [LinearOrder γ] [TopologicalSpace γ] [MeasurableSpace γ] [OpensMeasurableSpace γ]
+    [SecondCountableTopology γ] [OrderClosedTopology γ]
+    (a b : α → d → γ) (ha : ∀ j, Measurable (fun t ↦ a t j))
     (hb : ∀ j, Measurable (fun t ↦ b t j)) :
-    MeasurableSet {z : α × PiLp p (fun _ : d ↦ ℝ) |
+    MeasurableSet {z : α × PiLp p (fun _ : d ↦ γ) |
       ∀ j, a z.1 j < z.2 j ∧ z.2 j < b z.1 j} := by
   rw [Set.ofPred_forall]
   apply MeasurableSet.iInter
   intro j
-  have hj : Measurable (fun z : α × PiLp p (fun _ : d ↦ ℝ) ↦ z.2 j) :=
-    ((measurable_pi_apply j).comp (WithLp.measurable_ofLp p (d → ℝ))).comp measurable_snd
+  have hj : Measurable (fun z : α × PiLp p (fun _ : d ↦ γ) ↦ z.2 j) :=
+    ((measurable_pi_apply j).comp (WithLp.measurable_ofLp p (d → γ))).comp measurable_snd
   exact (measurableSet_lt ((ha j).comp measurable_fst) hj).inter
     (measurableSet_lt hj ((hb j).comp measurable_fst))
 
