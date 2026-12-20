@@ -21,8 +21,11 @@ is assumed.
 
 This supplies the finite-current algebraic action underlying the positive
 exponential in the lattice charge field of E. Frenkel, arXiv:math/0007054v4,
-§3.3, printed page 875-13. The charged
-carrier, cocycle, Laurent coefficient action and locality remain separate.
+§3.3, printed page 875-13. Over a rational algebra the action is exp(+rD),
+where D is the sum of c(j) acting by the positive mode j+1. The source uses
+the coefficient −λ/n for its mode n>0; set n=j+1 to match that normalization.
+The charged carrier, cocycle, Laurent coefficient action and locality remain
+separate.
 -/
 
 public section
@@ -54,7 +57,7 @@ def positiveCurrentFlow (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r : R)
     simp [map_mul, add_assoc]
   exact AlgEquiv.ofAlgHom (f r) (f (-r)) (hinv r) (by simpa using hinv (-r))
 
-/-- Exponentiating a positive current translates a creation generator by its contraction. -/
+/-- A finite positive-current action translates a creation generator by its contraction. -/
 @[simp]
 theorem positiveCurrentFlow_ι (B : LinearMap.BilinForm R H) (c : ℕ →₀ H)
     (r : R) (v : ℕ →₀ H) :
