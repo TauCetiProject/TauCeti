@@ -143,9 +143,8 @@ theorem isLocalization_monomialSubmonoid {M : AddSubmonoid H} (hM : ∀ h, ∃ m
   obtain ⟨g, -, hg⟩ := exists_coeff_ne_zero_and_period_eq_order hz₀
   obtain ⟨m, hmM, hm⟩ := hM (-g)
   rw [map_neg, hg] at hm
-  have hmz : single m 1 * z ∈ periodFiltration R N (N m + z.order) := by
-    rw [← Units.val_one]
-    exact (single_mul_mem_periodFiltration_iff m 1).2 hzC
+  have hmz : single m 1 * z ∈ periodFiltration R N (N m + z.order) :=
+    mul_mem_periodFiltration (single_mem_periodFiltration m 1) hzC
   replace hmz : single m 1 * z ∈ periodFiltration R N 0 :=
     antitone_periodFiltration (by linarith) hmz
   refine ⟨(⟨single m 1 * z, mem_nonnegSubring.2 (mem_periodFiltration.1 hmz)⟩,
