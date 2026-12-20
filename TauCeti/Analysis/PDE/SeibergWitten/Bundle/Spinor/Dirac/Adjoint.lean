@@ -45,7 +45,8 @@ the Dirac equation `D_A⁺ ψ = 0`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_left`,
+* The theorems
+  `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_left`,
   `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right`: the chiral
   Dirac operators `D_A^ε` and `D_A^{-ε}` are formal adjoints of each other.
 * `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_halfSpinorDiracOperator_self`:
