@@ -207,6 +207,14 @@ private theorem finrank_pointSpectralSubspace_eq_add (hkl : k + l = m)
   rw [add_comm]
   exact ((wittenExtDerivₗ f t k).finrank_map_add_finrank_inf_ker _).symm
 
+/-- **The map to de Rham cohomology is injective in degree `0`.** There are no exact `0`-forms,
+so the de Rham class of `e^{t f} g` vanishes only when `e^{t f} g`, hence `g`, does. -/
+theorem wittenSpectralCocycles.toDeRhamCohomology_injective_zero (hl : 0 + l = m) :
+    Function.Injective (wittenSpectralCocycles.toDeRhamCohomology o f t hl Ω) := by
+  intro g g' h
+  exact Subtype.ext <| (expSMulEquiv 0 f t).injective <|
+    congrArg Subtype.val (deRhamCohomology.mk_zero_injective I h)
+
 variable [BoundarylessManifold I M] [T2Space M] [CompactSpace M]
 
 /-- **The spectral subcomplex is acyclic away from `0`.** On a closed manifold, let `0 ∉ Ω`. A
@@ -321,20 +329,6 @@ theorem wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff (hkl : k + 1 + l =
     exact hexh
   have h0 := (map_eq_zero_iff _ (wittenHarmonicForms.toDeRhamCohomology_injective o f t hkl)).1 hhex
   rw [← hα, show h = 0 from congrArg Subtype.val h0, zero_add]
-
-/-- **The map to de Rham cohomology is injective in degree `0`.** On a closed manifold, a function
-`g` with `d_t g = 0` is Witten-harmonic, so the de Rham class of `e^{t f} g` determines `g`. -/
-theorem wittenSpectralCocycles.toDeRhamCohomology_injective_zero (hl : 0 + l = m) :
-    Function.Injective (wittenSpectralCocycles.toDeRhamCohomology o f t hl Ω) := by
-  refine (injective_iff_map_eq_zero _).2 fun g hg ↦ ?_
-  have hgh : g.val ∈ wittenHarmonicForms o f t hl :=
-    (mem_wittenHarmonicForms_zero_iff o f t hl g.val).2 g.property.2
-  have hg' : wittenHarmonicForms.toDeRhamCohomology o f t hl ⟨g.val, hgh⟩ = 0 := by
-    rw [wittenHarmonicForms.toDeRhamCohomology_apply]
-    rwa [wittenSpectralCocycles.toDeRhamCohomology_apply] at hg
-  have h := (map_eq_zero_iff _ (wittenHarmonicForms.toDeRhamCohomology_injective o f t hl)).1 hg'
-  ext1
-  simpa using congrArg Subtype.val h
 
 end Smooth
 
