@@ -85,18 +85,18 @@ theorem mem_slRelators_iff {r : FreeGroup (Fin 2)} :
   Iff.rfl
 
 /-- The first generator of the presented group satisfies `s⁴ = 1`. -/
-private theorem of_zero_pow_four : (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 4 = 1 := by
+theorem of_zero_pow_four : (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 4 = 1 := by
   rw [PresentedGroup.of, ← map_pow]
   exact PresentedGroup.one_of_mem (mem_slRelators_iff.2 (Or.inl rfl))
 
 /-- The generators of the presented group satisfy `s² = r³`. -/
-private theorem of_zero_sq : (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 2 =
+theorem of_zero_sq : (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 2 =
     PresentedGroup.of 1 ^ 3 := by
   rw [PresentedGroup.of, PresentedGroup.of, ← map_pow, ← map_pow]
   exact PresentedGroup.mk_eq_mk_of_mul_inv_mem (mem_slRelators_iff.2 (Or.inr rfl))
 
 /-- The element `s²` of the presented group is central. -/
-private theorem of_zero_sq_mem_center :
+theorem of_zero_sq_mem_center :
     (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 2 ∈ Subgroup.center _ := by
   rw [← Subgroup.centralizer_univ, ← Subgroup.coe_top, ← PresentedGroup.closure_range_of,
     Subgroup.centralizer_closure, Subgroup.mem_centralizer_iff]
