@@ -13,7 +13,8 @@ public import TauCeti.Algebra.Coalgebra.Coop
 
 For an `R`-bialgebra `A`, the co-opposite `TauCeti.Coop A` (equipped with the coalgebra
 structure from `TauCeti.Algebra.Coalgebra.Coop`) is again an `R`-bialgebra
-(`TauCeti.Coop.instBialgebra`).
+(`TauCeti.Coop.instBialgebra`). The comultiplication of `A`, with its right leg read in
+`Coop A`, is an algebra map `A → A ⊗ Coop A` (`TauCeti.Coop.comulAlgHom`).
 -/
 
 @[expose] public section
@@ -47,5 +48,17 @@ noncomputable instance instBialgebra : Bialgebra R (Coop A) :=
         | tmul x y => simp [f]
       simp only [← mk_mul, comul_mk, Bialgebra.comul_mul, hf]
       exact map_mul f (Coalgebra.comul (R := R) a) (Coalgebra.comul (R := R) b))
+
+variable (R A) in
+/-- The comultiplication `a ↦ Σ a₁ ⊗ a₂` of `A` as an algebra map `A → A ⊗ Coop A`, with the
+right leg read in the co-opposite. -/
+noncomputable def comulAlgHom : A →ₐ[R] A ⊗[R] Coop A :=
+  (Algebra.TensorProduct.map (AlgHom.id R A) (algEquiv R A).symm.toAlgHom).comp
+    (Bialgebra.comulAlgHom R A)
+
+/-- `comulAlgHom` in any representation of `Δ a`. -/
+theorem comulAlgHom_apply {a : A} {ι : Type*} (r : Coalgebra.Repr R a ι) :
+    comulAlgHom R A a = ∑ i ∈ r.index, r.left i ⊗ₜ[R] mk (r.right i) := by
+  simp [comulAlgHom, ← r.eq, map_sum]
 
 end TauCeti.Coop
