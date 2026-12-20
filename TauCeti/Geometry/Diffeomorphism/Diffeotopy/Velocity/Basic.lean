@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
@@ -15,20 +16,20 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 # The velocity field of a diffeotopy
 
 Let `φ_t`, `t ∈ [0, 1]`, be a diffeotopy of a manifold `M`, with motion `(x, t) ↦ φ_t x` on the
-cylinder `M × [0, 1]` (`TauCeti.Diffeotopy.cylinderMap`). Its **velocity field** at time `t` is the
-time-dependent vector field
+cylinder `M × [0, 1]` (`TauCeti.Diffeotopy.cylinderMap`). The **velocity field** `X_t`
+(`TauCeti.Diffeotopy.velocity`) at `x` is the full cylinder differential at `(φ_t⁻¹ x, t)`
+applied to the unit time vector `(0, 1)`. At order zero the cylinder map may fail to be
+differentiable there. The differential then defaults to zero, even if the trajectory has
+nonzero speed.
 
-`X_t = (∂ₜ φ_t) ∘ φ_t⁻¹`
+For a diffeotopy of positive order, `X_t (φ_t y) = ∂ₜ φ_t y`
+(`TauCeti.Diffeotopy.velocity_apply`), with one-sided derivatives at the endpoints. The
+Eulerian description reads the field at the current position, while the Lagrangian description
+follows the trajectory from its initial position `y`. For a family `φ : ℝ → M ≃ M` extending
+the motion, `X_t` agrees with `TauCeti.eulerianField` wherever the corresponding extended
+trajectory is differentiable (`TauCeti.Diffeotopy.velocity_eq_eulerianField`).
 
-(`TauCeti.Diffeotopy.velocity`): at a point `x` it is the velocity of the trajectory through
-`φ_t⁻¹ x`, so that `X_t (φ_t y) = ∂ₜ φ_t y` (`TauCeti.Diffeotopy.velocity_apply`). This is the
-Eulerian description of the motion, in which the field is read at the current position; the
-time derivative `∂ₜ φ_t x` at the initial position `x` is its Lagrangian description. For a family
-`φ : ℝ → M ≃ M` extending the diffeotopy beyond `[0, 1]`, it is the Eulerian velocity field
-`TauCeti.eulerianField` of the family wherever the trajectories are differentiable
-(`TauCeti.Diffeotopy.velocity_eq_eulerianField`); it is defined from the diffeotopy alone, with
-one-sided time derivatives at the time ends.
-
+The following differential identities also assume positive order.
 Along a trajectory whose time is reparametrized by a curve `β : ℝ → [0, 1]`, the chain rule reads
 the velocity as `∂ₛ φ_{β s} x = β' s • X_{β s} (φ_{β s} x)`
 (`TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`), also where `β` meets an end of
@@ -45,11 +46,15 @@ velocity field: the time derivative of `φ_t⁻¹ x` is carried by `dφ_t` to `-
 
 ## Main definitions
 
-* `TauCeti.Diffeotopy.velocity`: the velocity field `X_t = (∂ₜ φ_t) ∘ φ_t⁻¹` of a diffeotopy.
+* `TauCeti.Diffeotopy.velocity`: the cylinder differential in the unit time direction, evaluated
+  over the inverse image of the current point.
 
 ## Main results
 
-* `TauCeti.Diffeotopy.velocity_apply`: `X_t (φ_t y) = ∂ₜ φ_t y`.
+The trajectory and composition formulas below assume positive order.
+
+* `TauCeti.Diffeotopy.velocity_apply` evaluates the cylinder differential at `(y, t)`.
+  At positive order this gives `X_t (φ_t y) = ∂ₜ φ_t y`.
 * `TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`: the velocity of the
   reparametrized trajectory `s ↦ φ_{β s} x` is `β' s • X_{β s} (φ_{β s} x)`.
 * `TauCeti.Diffeotopy.curveVelocity_projIcc_eq_velocity`: at interior times, the trajectory
@@ -91,21 +96,22 @@ namespace Diffeotopy
 
 variable (Φ : Diffeotopy J n M)
 
-/-- The **velocity field** `X_t = (∂ₜ φ_t) ∘ φ_t⁻¹` of a diffeotopy at time `t`: at `x` it is the
-time derivative of the motion `(y, t) ↦ φ_t y` at the point `(φ_t⁻¹ x, t)`, the velocity of the
-trajectory currently passing through `x`. -/
+/-- The **velocity field** at `x` is the cylinder differential at `(φ_t⁻¹ x, t)` applied to
+`(0, 1)`. At positive order this is the velocity of the trajectory through `x`. At order zero
+it defaults to zero wherever the cylinder map fails to be differentiable. -/
 def velocity (t : I) (x : M) : TangentSpace J x :=
   mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm (t, x), t)
     ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
 
-/-- The velocity field unfolds to the time derivative of the motion at `(φ_t⁻¹ x, t)`. -/
+/-- The cylinder differential defining the velocity field at `x`. -/
 theorem velocity_def (t : I) (x : M) :
     Φ.velocity t x = mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm (t, x), t)
       ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) :=
   (rfl)
 
-/-- **The velocity field along the motion.** At the point `φ_t y` reached from `y`, the velocity
-field is the time derivative `∂ₜ φ_t y` of the trajectory of `y`. -/
+/-- **The velocity field along the motion.** At `φ_t y` the field is the cylinder differential
+at `(y, t)` applied to `(0, 1)`. When the cylinder map is differentiable there, this is the
+time derivative `∂ₜ φ_t y` of the trajectory. -/
 theorem velocity_apply (t : I) (y : M) :
     Φ.velocity t (Φ (t, y)) = mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (y, t)
       ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) := by
@@ -241,7 +247,8 @@ theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
       have he := mfderiv_subtypeVal_Icc_one s
       rw [h, map_zero] at he
       exact zero_ne_one (α := ℝ) he
-    have hr : Module.finrank ℝ (TangentSpace (𝓡∂ 1) s) = 1 := finrank_euclideanSpace_fin
+    have hr : Module.finrank ℝ (TangentSpace (𝓡∂ 1) s) = 1 :=
+      (finrank_tangentSpace s).trans finrank_euclideanSpace_fin
     refine ContinuousLinearMap.ext fun w ↦ ?_
     obtain ⟨r, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).1 hr w
     simp [hz, -Function.curry_apply]

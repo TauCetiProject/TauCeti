@@ -269,17 +269,17 @@ private theorem mdifferentiableAt_quotientCyclicAction_and_mvfderiv_nonpos
     positivity
 
 /-- **The cyclic action is a Lyapunov function for the cut-off flow.** Let every generating
-function `S_i` be `C¹` on an open set `U_i`, and let `V` be a `C¹` vector field on the diagonal
-quotient which is a nonnegative multiple of the negative gradient of the descended cyclic action
-`W` at every point and vanishes off the block of the `U_i`, such as the field of
-`TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`. Then `W`
+function `S_i` be `C¹` on an open set `U_i`, and let `V` be a vector field on the diagonal
+quotient, `C¹` at its zeros, which is a nonnegative multiple of the negative gradient of the
+descended cyclic action `W` at every point and vanishes off the block of the `U_i`. One example
+is `TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`. Then `W`
 never increases along an integral curve of `V`. -/
 theorem antitone_quotientCyclicAction_comp (hU : ∀ i, IsOpen (U i))
     (hSU : ∀ i, ContDiffOn ℝ 1 (S i) (U i))
     {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
       TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
-    (hV : ContMDiff 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
-      (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)))
+    (hV : ∀ y, V y = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
+      (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) y)
     (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
       ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
     (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0) {γ : ℝ → _} (hγ : IsMIntegralCurve γ V) :
@@ -294,8 +294,8 @@ theorem quotientCyclicAction_lt_of_ne_zero (hU : ∀ i, IsOpen (U i))
     (hSU : ∀ i, ContDiffOn ℝ 1 (S i) (U i))
     {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
       TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
-    (hV : ContMDiff 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
-      (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)))
+    (hV : ∀ y, V y = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
+      (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) y)
     (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
       ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
     (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0) {γ : ℝ → _} (hγ : IsMIntegralCurve γ V)

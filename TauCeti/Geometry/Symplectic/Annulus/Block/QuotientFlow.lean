@@ -182,7 +182,7 @@ theorem quotientCyclicAction_globalFlow_lt {U : ZMod N → Set (ℝ × ℝ)} (hU
   have hy : V (globalFlow V hV hVc 0 y) ≠ 0 := by
     rw [Flow.map_zero_apply]
     exact fun h ↦ hty ((forall_globalFlow_eq_self_iff hV hVc y).2 h t)
-  have h := quotientCyclicAction_lt_of_ne_zero hS hU hSU hV hVg hV0
+  have h := quotientCyclicAction_lt_of_ne_zero hS hU hSU (fun z _ ↦ hV z) hVg hV0
     (isMIntegralCurve_globalFlow hV hVc y) hy ht
   rwa [Flow.map_zero_apply] at h
 

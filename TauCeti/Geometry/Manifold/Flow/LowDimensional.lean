@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.RestPoint
 public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Closed orbits of vector fields in dimensions zero and one
@@ -88,9 +89,11 @@ theorem flowOf_eq_self_of_finrank_eq_zero (hE : finrank ℝ E = 0) (t : ℝ) (p 
   have : Subsingleton E := finrank_zero_iff.1 hE
   have : IsManifold I 1 M :=
     isManifold_of_contDiffOn _ _ _ fun _ _ _ _ ↦ contDiffOn_of_subsingleton
+  have : Subsingleton (TangentSpace I p) :=
+    finrank_zero_iff.1 ((finrank_tangentSpace p).trans hE)
   exact flowOf_eq_self_of_eq_zero
     (Bundle.contMDiffAt_section_of_subsingleton (TangentSpace I) (s := v))
-    (Subsingleton.elim (α := E) _ _) t
+    (Subsingleton.elim _ _) t
 
 /-! ### Dimension one -/
 

@@ -20,8 +20,12 @@ import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 Let `γ : ℝ → M` be a curve in a Riemannian manifold and `V` a tangent field along `γ`. The
 **exponential variation** `TauCeti.Manifold.exponentialVariation I γ V` is the two-parameter
-family `(s, t) ↦ exp_(γ t) (s • V t)`. Its central curve is `γ` and its variation field is `V`.
-It is jointly `C^n` at every point `(s, t)` with `s • V t` in the domain of the exponential map
+family `(s, t) ↦ exp_(γ t) (s • V t)`. Its central curve is `γ`, even for a manifold with boundary
+or without a Hausdorff assumption.
+
+For the variation field, regularity and transverse geodesic results, assume that `M` is
+boundaryless and Hausdorff. The variation field is then `V`. The family is jointly `C^n`
+at every point `(s, t)` with `s • V t` in the domain of the exponential map
 at `γ t`, as soon as the lift of `V` to the tangent bundle is `C^n` at `t`. In particular it is
 `C^n` along the central curve. Neither completeness nor a normal neighbourhood containing the
 curve is needed.

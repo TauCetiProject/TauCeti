@@ -193,7 +193,8 @@ theorem strictAnti_height_heightFlow {x : KleinBottle} (hx : height x ∈ Ioo (-
   let := productRiemannianBundle hh hpos heven hhp
   have := isContMDiffRiemannianBundle_one_productRiemannianBundle hh hpos heven hhp hn
   refine IsMIntegralCurve.strictAnti_comp_neg_mgradient
-    (isMIntegralCurve_heightFlow hh hpos heven hhp hn x) (contMDiff_height.of_le (by simp)) ?_
+    (isMIntegralCurve_heightFlow hh hpos heven hhp hn x)
+    (fun _ _ ↦ (contMDiff_height _).of_le (by simp)) (t₀ := 0) ?_
   rw [Flow.map_zero_apply, criticalPoints_height]
   rintro (⟨s, rfl⟩ | ⟨s, rfl⟩) <;> norm_num [height_criticalCircle] at hx
 

@@ -148,14 +148,15 @@ theorem unstableSet_latitude_eq_image_of_deriv_pos_of_deriv_neg
   have hd := hφ.differentiable (by norm_num)
   have hcrit := (isLocalMax_of_deriv_Ioo hc₁c hcc₂ hd.continuous.continuousAt hd.differentiableOn
     hd.differentiableOn (fun s hs ↦ (hpos s hs).le) fun s hs ↦ (hneg s hs).le).deriv_eq_zero
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := c) (.inr (.inr hcrit))
+  have hfix (y) := flow_apply_eq_of_sphereHeight_eq y (hΦ y) hφ.contDiffAt (c := c)
+    (.inr (.inr hcrit))
   have hp := sphereHeight_latitude_of_mem v u (Ioo_subset_Icc_self hc)
   ext x
   constructor
   · intro hx
     rw [Flow.mem_unstableSet] at hx
-    have h₁ := lt_sphereHeight_of_tendsto hΦ hφ hcrit₁ hx (by rwa [hp])
-    have h₂ := sphereHeight_lt_of_tendsto hΦ hφ hcrit₂ hx (by rwa [hp])
+    have h₁ := lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx (by rwa [hp])
+    have h₂ := sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx (by rwa [hp])
     refine ⟨sphereHeight v x, ⟨h₁, h₂⟩, ?_⟩
     rcases lt_trichotomy (sphereHeight v x) c with hlt | heq | hgt
     · -- Below the level `c` the orbit comes up from the meridian point of the level `c`.
@@ -205,13 +206,14 @@ theorem stableSet_latitude_eq_singleton_of_deriv_pos_of_deriv_neg
   have hd := hφ.differentiable (by norm_num)
   have hcrit := (isLocalMax_of_deriv_Ioo hc₁c hcc₂ hd.continuous.continuousAt hd.differentiableOn
     hd.differentiableOn (fun s hs ↦ (hpos s hs).le) fun s hs ↦ (hneg s hs).le).deriv_eq_zero
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := c) (.inr (.inr hcrit))
+  have hfix (y) := flow_apply_eq_of_sphereHeight_eq y (hΦ y) hφ.contDiffAt (c := c)
+    (.inr (.inr hcrit))
   have hp := sphereHeight_latitude_of_mem v u (Ioo_subset_Icc_self hc)
   refine Subset.antisymm (fun x hx ↦ ?_)
     (singleton_subset_iff.2 (Flow.self_mem_stableSet_iff.2 (hfix _ hp)))
   rw [Flow.mem_stableSet] at hx
-  have h₁ := lt_sphereHeight_of_tendsto hΦ hφ hcrit₁ hx (by rwa [hp])
-  have h₂ := sphereHeight_lt_of_tendsto hΦ hφ hcrit₂ hx (by rwa [hp])
+  have h₁ := lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx (by rwa [hp])
+  have h₂ := sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx (by rwa [hp])
   rcases lt_trichotomy (sphereHeight v x) c with hlt | heq | hgt
   · -- Below the level `c` the orbit converges to the level `c₁`.
     obtain ⟨u', -, -, htop⟩ := exists_latitude_of_deriv_pos hΦ hsymm hφ hc₁ hc₁c hc.2.le hpos
@@ -289,10 +291,11 @@ theorem unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc₁ : -1 ≤ c₁) (hc₁₁ : c₁ < 1)
     (hpos : ∀ s ∈ Ioo c₁ 1, 0 < deriv φ s) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) :
     Φ.unstableSet v = sphereHeight v ⁻¹' Ioc c₁ 1 := by
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := 1) (.inl rfl) v (sphereHeight_self v)
+  have hfix := flow_apply_eq_of_sphereHeight_eq v (hΦ v) hφ.contDiffAt
+    (.inl rfl) (sphereHeight_self v)
   ext x
-  refine ⟨fun hx ↦ ⟨lt_sphereHeight_of_tendsto hΦ hφ hcrit₁ (Flow.mem_unstableSet.1 hx)
-    (by rwa [sphereHeight_self]),
+  refine ⟨fun hx ↦ ⟨lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁
+    (Flow.mem_unstableSet.1 hx) (by rwa [sphereHeight_self]),
     sphereHeight_le_one v x⟩, fun hx ↦ ?_⟩
   rcases hx.2.lt_or_eq with hlt | heq
   · obtain ⟨u, -, hbot, -⟩ := exists_latitude_of_deriv_pos hΦ hsymm hφ hc₁ hc₁₁ le_rfl hpos hcrit₁
@@ -312,11 +315,13 @@ theorem stableSet_eq_singleton_comp_sphereHeight_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc₁ : -1 ≤ c₁) (hc₁₁ : c₁ < 1)
     (hpos : ∀ s ∈ Ioo c₁ 1, 0 < deriv φ s) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) :
     Φ.stableSet v = {v} := by
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := 1) (.inl rfl) v (sphereHeight_self v)
+  have hfix := flow_apply_eq_of_sphereHeight_eq v (hΦ v) hφ.contDiffAt
+    (.inl rfl) (sphereHeight_self v)
   refine Subset.antisymm (fun x hx ↦ ?_)
     (singleton_subset_iff.2 (Flow.self_mem_stableSet_iff.2 hfix))
   rw [Flow.mem_stableSet] at hx
-  have h₁ := lt_sphereHeight_of_tendsto hΦ hφ hcrit₁ hx (by rwa [sphereHeight_self])
+  have h₁ := lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx
+    (by rwa [sphereHeight_self])
   rcases (sphereHeight_le_one v x).lt_or_eq with hlt | heq
   · -- Below the pole the orbit converges to the level `c₁`.
     obtain ⟨u, -, -, htop⟩ := exists_latitude_of_deriv_pos hΦ hsymm hφ hc₁ hc₁₁ le_rfl hpos hcrit₁
@@ -369,11 +374,11 @@ theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg
     (hφ : ContDiff ℝ 2 φ) (hc₂₁ : -1 < c₂) (hc₂ : c₂ ≤ 1)
     (hneg : ∀ s ∈ Ioo (-1) c₂, deriv φ s < 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     Φ.unstableSet (-v) = sphereHeight v ⁻¹' Ico (-1) c₂ := by
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := -1) (.inr (.inl rfl)) (-v)
-    (sphereHeight_neg_self v)
+  have hfix := flow_apply_eq_of_sphereHeight_eq (-v) (hΦ (-v)) hφ.contDiffAt
+    (.inr (.inl rfl)) (sphereHeight_neg_self v)
   ext x
   refine ⟨fun hx ↦ ⟨neg_one_le_sphereHeight v x,
-    sphereHeight_lt_of_tendsto hΦ hφ hcrit₂ (Flow.mem_unstableSet.1 hx)
+    sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ (Flow.mem_unstableSet.1 hx)
       (by rwa [sphereHeight_neg_self])⟩, fun hx ↦ ?_⟩
   rcases hx.1.lt_or_eq with hlt | heq
   · obtain ⟨u, -, hbot, -⟩ := exists_latitude_of_deriv_neg hΦ hsymm hφ le_rfl hc₂₁ hc₂ hneg
@@ -393,12 +398,13 @@ theorem stableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_neg
     (hφ : ContDiff ℝ 2 φ) (hc₂₁ : -1 < c₂) (hc₂ : c₂ ≤ 1)
     (hneg : ∀ s ∈ Ioo (-1) c₂, deriv φ s < 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     Φ.stableSet (-v) = {-v} := by
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := -1) (.inr (.inl rfl)) (-v)
-    (sphereHeight_neg_self v)
+  have hfix := flow_apply_eq_of_sphereHeight_eq (-v) (hΦ (-v)) hφ.contDiffAt
+    (.inr (.inl rfl)) (sphereHeight_neg_self v)
   refine Subset.antisymm (fun x hx ↦ ?_)
     (singleton_subset_iff.2 (Flow.self_mem_stableSet_iff.2 hfix))
   rw [Flow.mem_stableSet] at hx
-  have h₂ := sphereHeight_lt_of_tendsto hΦ hφ hcrit₂ hx (by rwa [sphereHeight_neg_self])
+  have h₂ := sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx
+    (by rwa [sphereHeight_neg_self])
   rcases (neg_one_le_sphereHeight v x).lt_or_eq with hlt | heq
   · -- Above the pole the orbit converges to the level `c₂`.
     obtain ⟨u, -, -, htop⟩ := exists_latitude_of_deriv_neg hΦ hsymm hφ le_rfl hc₂₁ hc₂ hneg

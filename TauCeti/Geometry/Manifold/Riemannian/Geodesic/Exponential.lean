@@ -24,11 +24,12 @@ with velocity `v`.  Its natural domain is the set of `v` whose maximal geodesic 
 
 The map sends the zero vector to `p`, including on manifolds with boundary and without any
 Hausdorff assumption. For a boundaryless model it takes the junk value `p` outside its natural
-domain. Homogeneity relates the exponential map to maximal geodesics.
-A time `t` lies in the maximal interval of `v` exactly when `t • v` lies in the domain, and
-then `exp_p (t • v)` is the maximal geodesic at time `t`.  In particular the domain is star-shaped
-at `0`.  Smooth dependence of the maximal geodesic flow shows that the tangent vectors `z ∈ T_x M`
-with `z` in the domain of `exp_x` form an open subset of the tangent bundle, on which
+domain, and a time `t` lies in the maximal interval of `v` exactly when `t • v` lies in the domain.
+
+On a boundaryless Hausdorff manifold, homogeneity identifies `exp_p (t • v)` with the maximal
+geodesic at time `t`. In particular the domain is star-shaped at `0`. Smooth dependence of the
+maximal geodesic flow shows that the tangent vectors `z ∈ T_x M` with `z` in the domain of `exp_x`
+form an open subset of the tangent bundle, on which
 `z ↦ exp_x z` is smooth, being the geodesic flow at time `1` followed by the base projection.
 Restricting to the fibre over `p`, the domain of `exp_p` is open and `exp_p` is smooth there.
 Its differential at the origin is the identity of `T_p M`, once the tangent space to `T_p M` at
