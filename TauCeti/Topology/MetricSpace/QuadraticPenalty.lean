@@ -53,10 +53,12 @@ theorem UniformContinuousOn.exists_sub_dist_sq_div_lt {X : Type*} [PseudoMetricS
   have hpen : 0 ≤ dist z w ^ 2 / (2 * ε) := by positivity
   by_cases hclose : dist z w < min du dv
   · rcases h0 with hz0 | hw0
-    · have hv' := (abs_lt.mp (hvclose z hz w hw (hclose.trans_le (min_le_right _ _)))).2
-      linarith [hle z ⟨hz, hz0⟩]
-    · have hu' := (abs_lt.mp (huclose z hz w hw (hclose.trans_le (min_le_left _ _)))).2
-      linarith [hle w ⟨hw, hw0⟩]
+    · have hv' := hvclose z hz w hw (hclose.trans_le (min_le_right _ _))
+      rw [Real.dist_eq] at hv'
+      linarith [(abs_lt.mp hv').2, hle z ⟨hz, hz0⟩]
+    · have hu' := huclose z hz w hw (hclose.trans_le (min_le_left _ _))
+      rw [Real.dist_eq] at hu'
+      linarith [(abs_lt.mp hu').2, hle w ⟨hw, hw0⟩]
   · have hsq : min du dv ^ 2 ≤ dist z w ^ 2 := pow_le_pow_left₀ hd.le (not_lt.mp hclose) 2
     have hsmall := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * max M 1)).mp hε.2
     have hlarge : max M 1 ≤ dist z w ^ 2 / (2 * ε) := by

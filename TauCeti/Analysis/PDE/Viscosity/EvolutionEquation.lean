@@ -39,6 +39,7 @@ noncomputable def evolutionEquation (H : E → E → ℝ) : ℝ × E → ℝ →
   fun q _ P ↦ P (1, 0) +
     H q.2 ((InnerProductSpace.toDual ℝ E).symm (P ∘L ContinuousLinearMap.inr ℝ ℝ E))
 
+@[simp]
 theorem evolutionEquation_apply (H : E → E → ℝ) (q : ℝ × E) (r : ℝ) (P : ℝ × E →L[ℝ] ℝ) :
     evolutionEquation H q r P = P (1, 0) +
       H q.2 ((InnerProductSpace.toDual ℝ E).symm (P ∘L ContinuousLinearMap.inr ℝ ℝ E)) :=

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Viscosity.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.MetricSpace.ProperSpace
@@ -45,7 +46,7 @@ over a compact set, where `Q(t, x) = t² + ‖x‖²`. The reciprocal barriers k
 `((t, x), (s, y))` away from the horizon, the localization `α Q` keeps it in a ball, and the
 initial ordering with uniform continuity keeps it away from `t = 0` and `s = 0`
 (`TauCeti.exists_isLocalMax_doublingPenalty`). Doubling the variables
-(`TauCeti.IsViscositySubsolution.doubling`) at that pair gives
+(`TauCeti.IsViscositySubsolution.le_zero_and_zero_le_of_isLocalMax`) at that pair gives
 `2α(t + s) + a / (T' - t)² + a / (T' - s)² ≤ H(p - 2αy) - H(p + 2αx)` with
 `p = (x - y) / ε`. The left side is at least `a / T'²`. The penalty bounds `‖p‖` once `ε` is fixed,
 so choosing `α` small makes the right side small by uniform continuity of `H` on a ball, a
@@ -83,36 +84,19 @@ open scoped Topology
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-! ### The smooth quadratic and the doubling penalty -/
+/-! ### The doubling penalty -/
 
-/-- The smooth quadratic `t² + ‖x‖²` on `ℝ × E`. The product norm of `ℝ × E` is a maximum, so its
-square is not smooth. -/
-private noncomputable def sqSize (z : ℝ × E) : ℝ := z.1 ^ 2 + ‖z.2‖ ^ 2
-
-private theorem sqSize_nonneg (z : ℝ × E) : 0 ≤ sqSize z := by unfold sqSize; positivity
-
-private theorem norm_snd_sq_le_sqSize (z : ℝ × E) : ‖z.2‖ ^ 2 ≤ sqSize z :=
-  le_add_of_nonneg_left (sq_nonneg _)
-
-private theorem norm_sq_le_sqSize (z : ℝ × E) : ‖z‖ ^ 2 ≤ sqSize z := by
-  rw [Prod.norm_def, sqSize, ← sq_abs z.1, ← Real.norm_eq_abs]
-  rcases le_total ‖z.1‖ ‖z.2‖ with h | h
-  · rw [max_eq_right h]; exact le_add_of_nonneg_left (sq_nonneg _)
-  · rw [max_eq_left h]; exact le_add_of_nonneg_right (sq_nonneg _)
-
-private theorem continuous_sqSize : Continuous (sqSize (E := E)) := by
-  unfold sqSize; fun_prop
-
-/-- The doubling penalty: separation `Q(z - w) / (2ε)`, localization `α (Q z + Q w)`, and
+/-- The doubling penalty: separation `‖z - w‖₂² / (2ε)`, localization `α (‖z‖₂² + ‖w‖₂²)`, and
 reciprocal barriers at the horizon `T`. -/
 private noncomputable def doublingPenalty (ε α a T : ℝ) (z w : ℝ × E) : ℝ :=
-  sqSize (z - w) / (2 * ε) + α * (sqSize z + sqSize w) + a / (T - z.1) + a / (T - w.1)
+  ‖WithLp.toLp 2 (z - w)‖ ^ 2 / (2 * ε) +
+    α * (‖WithLp.toLp 2 z‖ ^ 2 + ‖WithLp.toLp 2 w‖ ^ 2) +
+    a / (T - z.1) + a / (T - w.1)
 
 private theorem doublingPenalty_comm (ε α a T : ℝ) (z w : ℝ × E) :
     doublingPenalty ε α a T z w = doublingPenalty ε α a T w z := by
-  have h : sqSize (z - w) = sqSize (w - z) := by
-    simp only [sqSize, Prod.fst_sub, Prod.snd_sub, norm_sub_rev z.2 w.2]
-    ring
+  have h : ‖WithLp.toLp 2 (z - w)‖ = ‖WithLp.toLp 2 (w - z)‖ := by
+    rw [WithLp.toLp_sub, WithLp.toLp_sub, norm_sub_rev]
   simp only [doublingPenalty, h]
   ring
 
@@ -132,8 +116,9 @@ private theorem exists_isLocalMax_doublingPenalty [ProperSpace E] {u v : ℝ × 
       z.1 = 0 ∨ w.1 = 0 → u z - v w - dist z w ^ 2 / (2 * ε) ≤ η)
     {z₀ : ℝ × E} (hz₀ : z₀ ∈ Icc 0 S ×ˢ univ ∩ closedBall 0 R)
     (hwit : η < u z₀ - v z₀ - doublingPenalty ε α a T z₀ z₀) :
-    ∃ z w : ℝ × E, (0 < z.1 ∧ z.1 ≤ S) ∧ (0 < w.1 ∧ w.1 ≤ S) ∧ sqSize (z - w) / (2 * ε) < M ∧
-      α * sqSize z < M ∧ α * sqSize w < M ∧
+    ∃ z w : ℝ × E, (0 < z.1 ∧ z.1 ≤ S) ∧ (0 < w.1 ∧ w.1 ≤ S) ∧
+      ‖WithLp.toLp 2 (z - w)‖ ^ 2 / (2 * ε) < M ∧
+      α * ‖WithLp.toLp 2 z‖ ^ 2 < M ∧ α * ‖WithLp.toLp 2 w‖ ^ 2 < M ∧
       IsLocalMax (fun q : (ℝ × E) × (ℝ × E) ↦
         u q.1 - v q.2 - doublingPenalty ε α a T q.1 q.2) (z, w) := by
   set K : Set (ℝ × E) := Icc 0 S ×ˢ univ ∩ closedBall 0 R
@@ -147,31 +132,35 @@ private theorem exists_isLocalMax_doublingPenalty [ProperSpace E] {u v : ℝ × 
       u q.1 - v q.2 - doublingPenalty ε α a T q.1 q.2) (K ×ˢ K) := by
     refine ((hu.comp continuous_fst.continuousOn fun q (hq : q ∈ K ×ˢ K) ↦ hKT hq.1).sub
       (hv.comp continuous_snd.continuousOn fun q (hq : q ∈ K ×ˢ K) ↦ hKT hq.2)).sub ?_
-    have := continuous_sqSize (E := E)
+    have := WithLp.prod_continuous_toLp 2 ℝ E
     unfold doublingPenalty
     fun_prop (disch := intro q hq; first | exact (hden hq.1).ne' | exact (hden hq.2).ne')
   obtain ⟨⟨z, w⟩, ⟨hzK, hwK⟩, hmax⟩ := (hK.prod hK).exists_isMaxOn ⟨(z₀, z₀), hz₀, hz₀⟩ hFc
   have hgap : η < u z - v w - doublingPenalty ε α a T z w :=
     hwit.trans_le (hmax (show (z₀, z₀) ∈ K ×ˢ K from ⟨hz₀, hz₀⟩))
   simp only [doublingPenalty] at hgap
-  have hsep : 0 ≤ sqSize (z - w) / (2 * ε) := div_nonneg (sqSize_nonneg _) (by positivity)
-  have hzl := mul_nonneg hα.le (sqSize_nonneg z)
-  have hwl := mul_nonneg hα.le (sqSize_nonneg w)
+  have hsep : 0 ≤ ‖WithLp.toLp 2 (z - w)‖ ^ 2 / (2 * ε) := by positivity
+  have hzl : 0 ≤ α * ‖WithLp.toLp 2 z‖ ^ 2 := by positivity
+  have hwl : 0 ≤ α * ‖WithLp.toLp 2 w‖ ^ 2 := by positivity
   have hzb := div_pos ha (hden hzK)
   have hwb := div_pos ha (hden hwK)
   have huv := hbound z (hKT hzK) w (hKT hwK)
+  have hnorm_le (x : ℝ × E) : ‖x‖ ≤ ‖WithLp.toLp 2 x‖ := by
+    rw [Prod.norm_def]
+    exact max_le (WithLp.norm_fst_le ℝ (WithLp.toLp 2 x)) (WithLp.norm_snd_le ℝ (WithLp.toLp 2 x))
   obtain ⟨hz0, hw0⟩ : z.1 ≠ 0 ∧ w.1 ≠ 0 := not_or.mp fun h0 ↦ by
     have h1 := hinitial z (hKT hzK) w (hKT hwK) h0
-    have h2 : dist z w ^ 2 / (2 * ε) ≤ sqSize (z - w) / (2 * ε) := by
-      gcongr; rw [dist_eq_norm]; exact norm_sq_le_sqSize _
+    have h2 : dist z w ^ 2 / (2 * ε) ≤ ‖WithLp.toLp 2 (z - w)‖ ^ 2 / (2 * ε) := by
+      rw [dist_eq_norm]; gcongr; exact hnorm_le (z - w)
     linarith
   have hnhds {x : ℝ × E} (hx : x ∈ K) (hx0 : x.1 ≠ 0) (hxS : a / (T - x.1) < M)
-      (hxR : α * sqSize x < M) : K ∈ 𝓝 x := by
+      (hxR : α * ‖WithLp.toLp 2 x‖ ^ 2 < M) : K ∈ 𝓝 x := by
     refine inter_mem (prod_mem_nhds (Icc_mem_nhds (hx.1.1.1.lt_of_ne' hx0)
       (hx.1.1.2.lt_of_ne fun h ↦ hterminal.not_gt (h ▸ hxS))) univ_mem)
       (closedBall_mem_nhds_of_mem (mem_ball_zero_iff.2 ?_))
     by_contra! h
-    nlinarith [mul_le_mul_of_nonneg_left (norm_sq_le_sqSize x) hα.le,
+    have hsq := pow_le_pow_left₀ (norm_nonneg x) (hnorm_le x) 2
+    nlinarith [mul_le_mul_of_nonneg_left hsq hα.le,
       mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hR0 h 2) hα.le]
   exact ⟨z, w, ⟨hzK.1.1.1.lt_of_ne' hz0, hzK.1.1.2⟩, ⟨hwK.1.1.1.lt_of_ne' hw0, hwK.1.1.2⟩,
     by linarith, by linarith, by linarith, hmax.isLocalMax (prod_mem_nhds
@@ -189,7 +178,8 @@ private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ
     (hgap : 0 < u z₀ - v z₀) :
     ∃ a > 0, ∃ S < T, ∃ ε₀ > 0, ∀ r > 0, ∃ α > 0, α < r ^ 2 / (16 * (M + 1)) ∧
       ∀ ε ∈ Ioo 0 ε₀, ∃ z w : ℝ × E, (0 < z.1 ∧ z.1 ≤ S) ∧ (0 < w.1 ∧ w.1 ≤ S) ∧
-        sqSize (z - w) / (2 * ε) < M ∧ α * sqSize z < M ∧ α * sqSize w < M ∧
+        ‖WithLp.toLp 2 (z - w)‖ ^ 2 / (2 * ε) < M ∧
+        α * ‖WithLp.toLp 2 z‖ ^ 2 < M ∧ α * ‖WithLp.toLp 2 w‖ ^ 2 < M ∧
         IsLocalMax (fun q : (ℝ × E) × (ℝ × E) ↦
           u q.1 - v q.2 - doublingPenalty ε α a T q.1 q.2) (z, w) := by
   set d := u z₀ - v z₀
@@ -215,11 +205,10 @@ private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ
     (show 0 < d / 4 by positivity)
   refine ⟨a, ha, S, hST, ε₀, hε₀, fun r hr ↦ ?_⟩
   obtain ⟨α, hα, hαs⟩ := exists_between (show (0 : ℝ) < min (r ^ 2 / (16 * (M + 1)))
-    (d / (16 * (sqSize z₀ + 1))) by have := sqSize_nonneg z₀; positivity)
-  have hαz : α * sqSize z₀ < d / 16 := by
-    have h := (lt_div_iff₀ (by have := sqSize_nonneg z₀; positivity)).mp
-      (hαs.trans_le (min_le_right _ _))
-    nlinarith [sqSize_nonneg z₀]
+    (d / (16 * (‖WithLp.toLp 2 z₀‖ ^ 2 + 1))) by positivity)
+  have hαz : α * ‖WithLp.toLp 2 z₀‖ ^ 2 < d / 16 := by
+    have h := (lt_div_iff₀ (by positivity)).mp (hαs.trans_le (min_le_right _ _))
+    nlinarith [sq_nonneg ‖WithLp.toLp 2 z₀‖]
   set R := max (‖z₀‖ + 1) ((M + 1) / α + 1)
   have hR1 : 1 ≤ R := le_max_of_le_left (by linarith [norm_nonneg z₀])
   have hRα : M + 1 ≤ α * R := by
@@ -234,7 +223,7 @@ private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ
   have hbar : a / (T - z₀.1) = d / 16 := by
     rw [div_eq_iff htime.ne']; ring
   simp only [doublingPenalty, sub_self, hbar]
-  have : sqSize (0 : ℝ × E) = 0 := by simp [sqSize]
+  have : ‖WithLp.toLp 2 (0 : ℝ × E)‖ ^ 2 = 0 := by simp
   rw [this, zero_div]
   linarith
 
@@ -245,10 +234,12 @@ variable [InnerProductSpace ℝ E]
 /-- A localization that is small with respect to `r` moves the spatial momentum by less
 than `r / 2`. -/
 private theorem norm_smul_snd_lt {α M r : ℝ} {z : ℝ × E} (hα : 0 < α) (hr : 0 < r)
-    (hαr : α < r ^ 2 / (16 * (M + 1))) (hz : α * sqSize z < M) : ‖(2 * α) • z.2‖ < r / 2 := by
-  have hM : 0 < M := (mul_nonneg hα.le (sqSize_nonneg z)).trans_lt hz
-  have hb : α * ‖z.2‖ ^ 2 < M :=
-    (mul_le_mul_of_nonneg_left (norm_snd_sq_le_sqSize z) hα.le).trans_lt hz
+    (hαr : α < r ^ 2 / (16 * (M + 1))) (hz : α * ‖WithLp.toLp 2 z‖ ^ 2 < M) :
+    ‖(2 * α) • z.2‖ < r / 2 := by
+  have hM : 0 < M := lt_of_le_of_lt (by positivity) hz
+  have hsnd : ‖z.2‖ ^ 2 ≤ ‖WithLp.toLp 2 z‖ ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg z.2) (WithLp.norm_snd_le ℝ (WithLp.toLp 2 z)) 2
+  have hb : α * ‖z.2‖ ^ 2 < M := (mul_le_mul_of_nonneg_left hsnd hα.le).trans_lt hz
   have hs := (lt_div_iff₀ (show 0 < 16 * (M + 1) by positivity)).mp hαr
   rw [norm_smul, Real.norm_of_nonneg (by positivity)]
   apply lt_of_pow_lt_pow_left₀ 2 (by positivity)
@@ -256,32 +247,23 @@ private theorem norm_smul_snd_lt {α M r : ℝ} {z : ℝ × E} (hα : 0 < α) (h
 
 /-- The penalty bounds the common spatial momentum `(x - y) / ε` at a maximizing pair. -/
 private theorem norm_inv_smul_sub_lt {ε M : ℝ} {z w : ℝ × E} (hε : 0 < ε)
-    (hzw : sqSize (z - w) / (2 * ε) < M) : ‖ε⁻¹ • (z.2 - w.2)‖ < (2 * ε * M + 1) / ε := by
+    (hzw : ‖WithLp.toLp 2 (z - w)‖ ^ 2 / (2 * ε) < M) :
+    ‖ε⁻¹ • (z.2 - w.2)‖ < (2 * ε * M + 1) / ε := by
   have h1 := (div_lt_iff₀ (show 0 < 2 * ε by positivity)).mp hzw
-  have h2 : ‖z.2 - w.2‖ ^ 2 ≤ sqSize (z - w) := norm_snd_sq_le_sqSize (z - w)
+  have h2 : ‖z.2 - w.2‖ ^ 2 ≤ ‖WithLp.toLp 2 (z - w)‖ ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg (z.2 - w.2)) (WithLp.norm_snd_le ℝ (WithLp.toLp 2 (z - w))) 2
   have h3 : ‖z.2 - w.2‖ < 2 * ε * M + 1 := by
     nlinarith [sq_nonneg (‖z.2 - w.2‖ - 1), norm_nonneg (z.2 - w.2)]
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hε.le), inv_mul_eq_div]
   exact div_lt_div_of_pos_right h3 hε
 
-/-- The derivative of `sqSize` at `z`: `(s, h) ↦ 2 z₁ s + 2 ⟪z₂, h⟫`. -/
-private noncomputable def sqSizeDeriv (z : ℝ × E) : ℝ × E →L[ℝ] ℝ :=
-  (2 * z.1) • ContinuousLinearMap.fst ℝ ℝ E + (2 : ℝ) • (innerSL ℝ z.2).comp
-    (ContinuousLinearMap.snd ℝ ℝ E)
-
-private theorem hasFDerivAt_sqSize (z : ℝ × E) : HasFDerivAt sqSize (sqSizeDeriv z) z := by
-  have h1 := (hasDerivAt_pow 2 z.1).comp_hasFDerivAt z (hasFDerivAt_fst (𝕜 := ℝ) (p := z))
-  have h2 := (hasFDerivAt_snd (𝕜 := ℝ) (p := z)).norm_sq
-  refine (h1.add h2).congr_fderiv ?_
-  ext x <;> simp [sqSizeDeriv]
-
-private theorem contDiff_sqSize : ContDiff ℝ 1 (sqSize (E := E)) :=
-  (contDiff_fst.pow 2).add (contDiff_snd.norm_sq ℝ)
-
 private theorem contDiffAt_doublingPenalty {ε α a T : ℝ} {z w : ℝ × E} (hz : T - z.1 ≠ 0) :
     ContDiffAt ℝ 1 (fun x ↦ doublingPenalty ε α a T x w) z := by
-  have hQ := (contDiff_sqSize (E := E)).contDiffAt (x := z)
-  have hQw := (contDiff_sqSize (E := E)).contDiffAt (x := z - w)
+  have hL : ContDiff ℝ 1 (fun x : ℝ × E ↦ ‖WithLp.toLp 2 x‖ ^ 2) := by
+    simpa only [WithLp.prodContinuousLinearEquiv_symm_apply] using
+      (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.contDiff.norm_sq ℝ
+  have hQ := hL.contDiffAt (x := z)
+  have hQw := hL.contDiffAt (x := z - w)
   unfold doublingPenalty
   have : ContDiffAt ℝ 1 (fun x : ℝ × E ↦ T - x.1) z := by fun_prop
   refine ((((hQw.comp z (contDiffAt_id.sub contDiffAt_const)).div_const _).add
@@ -290,20 +272,31 @@ private theorem contDiffAt_doublingPenalty {ε α a T : ℝ} {z w : ℝ × E} (h
 
 /-- The derivative of the doubling penalty in its first argument. -/
 private noncomputable def doublingPenaltyDeriv (ε α a T : ℝ) (z w : ℝ × E) : ℝ × E →L[ℝ] ℝ :=
-  (2 * ε)⁻¹ • sqSizeDeriv (z - w) + α • sqSizeDeriv z +
-    (a / (T - z.1) ^ 2) • ContinuousLinearMap.fst ℝ ℝ E
+  (2 * ε)⁻¹ • (2 • (innerSL ℝ (WithLp.toLp 2 (z - w))).comp
+    ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm : ℝ × E →L[ℝ] WithLp 2 (ℝ × E))) +
+  α • (2 • (innerSL ℝ (WithLp.toLp 2 z)).comp
+    ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm : ℝ × E →L[ℝ] WithLp 2 (ℝ × E))) +
+  (a / (T - z.1) ^ 2) • ContinuousLinearMap.fst ℝ ℝ E
 
 private theorem hasFDerivAt_doublingPenalty {ε α a T : ℝ} {z w : ℝ × E} (hz : T - z.1 ≠ 0) :
     HasFDerivAt (fun x ↦ doublingPenalty ε α a T x w) (doublingPenaltyDeriv ε α a T z w) z := by
-  have hsep : HasFDerivAt (fun x : ℝ × E ↦ sqSize (x - w) / (2 * ε))
-      ((2 * ε)⁻¹ • sqSizeDeriv (z - w)) z := by
+  have hsq (p : ℝ × E) : HasFDerivAt (fun x : ℝ × E ↦ ‖WithLp.toLp 2 x‖ ^ 2)
+      (2 • (innerSL ℝ (WithLp.toLp 2 p)).comp
+        ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm : ℝ × E →L[ℝ] WithLp 2 (ℝ × E))) p := by
+    simpa only [WithLp.prodContinuousLinearEquiv_symm_apply] using
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.hasFDerivAt (x := p)).norm_sq
+  have hsep : HasFDerivAt (fun x : ℝ × E ↦ ‖WithLp.toLp 2 (x - w)‖ ^ 2 / (2 * ε))
+      ((2 * ε)⁻¹ • (2 • (innerSL ℝ (WithLp.toLp 2 (z - w))).comp
+        ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm : ℝ × E →L[ℝ] WithLp 2 (ℝ × E)))) z := by
     have h := HasFDerivAt.mul_const
-      ((hasFDerivAt_sqSize (z - w)).comp z ((hasFDerivAt_id z).sub_const w)) (2 * ε)⁻¹
+      ((hsq (z - w)).comp z ((hasFDerivAt_id z).sub_const w)) (2 * ε)⁻¹
     refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun x ↦ ?_)
     · ext x <;> simp [mul_comm]
     · simp [div_eq_mul_inv]
-  have hloc : HasFDerivAt (fun x : ℝ × E ↦ α * (sqSize x + sqSize w)) (α • sqSizeDeriv z) z := by
-    exact ((hasFDerivAt_sqSize z).add_const (sqSize w)).const_mul α
+  have hloc : HasFDerivAt (fun x : ℝ × E ↦ α * (‖WithLp.toLp 2 x‖ ^ 2 + ‖WithLp.toLp 2 w‖ ^ 2))
+      (α • (2 • (innerSL ℝ (WithLp.toLp 2 z)).comp
+        ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm : ℝ × E →L[ℝ] WithLp 2 (ℝ × E)))) z :=
+    ((hsq z).add_const (‖WithLp.toLp 2 w‖ ^ 2)).const_mul α
   have hbar : HasFDerivAt (fun x : ℝ × E ↦ a / (T - x.1))
       ((a / (T - z.1) ^ 2) • ContinuousLinearMap.fst ℝ ℝ E) z := by
     have h := (((hasDerivAt_id z.1).const_sub T).inv hz).const_mul a
@@ -316,9 +309,10 @@ private theorem hasFDerivAt_doublingPenalty {ε α a T : ℝ} {z w : ℝ × E} (
 private theorem doublingPenaltyDeriv_time (ε α a T : ℝ) (z w : ℝ × E) :
     doublingPenaltyDeriv ε α a T z w (1, 0) =
       (z.1 - w.1) / ε + 2 * α * z.1 + a / (T - z.1) ^ 2 := by
-  simp only [doublingPenaltyDeriv, sqSizeDeriv]
-  simp [mul_inv_rev, div_eq_mul_inv]
+  simp [doublingPenaltyDeriv, WithLp.prod_inner_apply, mul_inv_rev, div_eq_mul_inv]
   ring
+
+section CompleteSpace
 
 variable [CompleteSpace E]
 
@@ -326,8 +320,7 @@ private theorem doublingPenaltyDeriv_comp_inr (ε α a T : ℝ) (z w : ℝ × E)
     doublingPenaltyDeriv ε α a T z w ∘L ContinuousLinearMap.inr ℝ ℝ E =
       InnerProductSpace.toDual ℝ E (ε⁻¹ • (z.2 - w.2) + (2 * α) • z.2) := by
   ext h
-  simp only [doublingPenaltyDeriv, sqSizeDeriv]
-  simp [mul_inv_rev]
+  simp [doublingPenaltyDeriv, WithLp.prod_inner_apply, mul_inv_rev]
   ring
 
 /-- At a local maximum of the penalized difference, the viscosity inequalities of a subsolution
@@ -348,7 +341,8 @@ private theorem doubling_contact {H : E → ℝ} {Ω : Set (ℝ × E)} {u v : �
     funext fun y ↦ doublingPenalty_comm ε α a T z y
   have hΨw : ContDiffAt ℝ 1 (doublingPenalty ε α a T z) w := by
     rw [hswap]; exact contDiffAt_doublingPenalty hwT
-  obtain ⟨hsub, hsup⟩ := hu.doubling hv hz hw (contDiffAt_doublingPenalty hzT) hΨw hmax
+  obtain ⟨hsub, hsup⟩ :=
+    hu.le_zero_and_zero_le_of_isLocalMax hv hz hw (contDiffAt_doublingPenalty hzT) hΨw hmax
   rw [hdz.fderiv, evolutionEquation_of_comp_inr_eq
     (doublingPenaltyDeriv_comp_inr ε α a T z w), doublingPenaltyDeriv_time] at hsub
   have hD : (-doublingPenaltyDeriv ε α a T w z) ∘L ContinuousLinearMap.inr ℝ ℝ E =
@@ -363,6 +357,8 @@ private theorem doubling_contact {H : E → ℝ} {Ω : Set (ℝ × E)} {u v : �
     ring
   rw [ht] at hsup
   linarith
+
+end CompleteSpace
 
 /-- The comparison principle before the horizon, for the joint functions on `ℝ × E`. -/
 private theorem le_of_lt_horizon [FiniteDimensional ℝ E] {H : E → ℝ} (hH : Continuous H)

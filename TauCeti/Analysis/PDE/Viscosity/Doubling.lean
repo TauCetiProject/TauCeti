@@ -22,8 +22,8 @@ This file records the two resulting viscosity inequalities, for arbitrary first-
 
 ## Main statements
 
-* `TauCeti.IsViscositySubsolution.doubling`: at a local maximum of `u(z) - v(w) - Ψ(z, w)`,
-  `F(z, u(z), D₁Ψ(z, w)) ≤ 0 ≤ G(w, v(w), -D₂Ψ(z, w))`.
+* `TauCeti.IsViscositySubsolution.le_zero_and_zero_le_of_isLocalMax`: at a local maximum of
+  `u(z) - v(w) - Ψ(z, w)`, `F(z, u(z), D₁Ψ(z, w)) ≤ 0 ≤ G(w, v(w), -D₂Ψ(z, w))`.
 
 ## Provenance
 
@@ -51,7 +51,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 viscosity supersolution of `G = 0` in `Ω'`, and `(z, w) ∈ Ω × Ω'` is a local maximum of
 `u(z) - v(w) - Ψ(z, w)` for a penalty `Ψ` whose two slices are `C¹` at the contact points, then
 `F(z, u(z), D₁Ψ(z, w)) ≤ 0` and `0 ≤ G(w, v(w), -D₂Ψ(z, w))`. -/
-theorem IsViscositySubsolution.doubling (hu : IsViscositySubsolution F Ω u)
+theorem IsViscositySubsolution.le_zero_and_zero_le_of_isLocalMax (hu : IsViscositySubsolution F Ω u)
     (hv : IsViscositySupersolution G Ω' v) {z w : V} (hz : z ∈ Ω) (hw : w ∈ Ω') {Ψ : V → V → ℝ}
     (hΨz : ContDiffAt ℝ 1 (fun x ↦ Ψ x w) z) (hΨw : ContDiffAt ℝ 1 (Ψ z) w)
     (hmax : IsLocalMax (fun q : V × V ↦ u q.1 - v q.2 - Ψ q.1 q.2) (z, w)) :
