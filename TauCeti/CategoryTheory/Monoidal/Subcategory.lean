@@ -267,6 +267,28 @@ instance isMonoidal_liftCompιIso_hom : NatTrans.IsMonoidal (P.liftCompιIso F h
 
 end lift
 
+section LiftInclusion
+
+open Functor.LaxMonoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (P : ObjectProperty C) [P.IsMonoidal] (Q : ObjectProperty D) [Q.IsMonoidal]
+  (F : D ⥤ C) [F.Monoidal] (hF : ∀ X : Q.FullSubcategory, P (F.obj X.obj))
+
+/-- Restricting the source and lifting the target preserves the underlying unit comparison. -/
+lemma lift_ι_comp_ε_hom :
+    (ε (P.lift (Q.ι ⋙ F) hF)).hom = ε F := by
+  rw [lift_ε_hom, comp_ε, ι_ε, CategoryTheory.Functor.map_id, Category.comp_id]
+
+/-- Restricting the source and lifting the target preserves the underlying tensor comparison. -/
+lemma lift_ι_comp_μ_hom (X Y : Q.FullSubcategory) :
+    (Functor.LaxMonoidal.μ (P.lift (Q.ι ⋙ F) hF) X Y).hom =
+      Functor.LaxMonoidal.μ F X.obj Y.obj := by
+  rw [lift_μ_hom, comp_μ, ι_μ, CategoryTheory.Functor.map_id, Category.comp_id]
+  rfl
+
+end LiftInclusion
+
 section Comparisons
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal

@@ -242,12 +242,13 @@ private instance : NatTrans.IsMonoidal (moduleSpecΓFunctorIso (R := R)).hom :=
       inferInstanceAs (tildeAdjunction (R := R)).IsMonoidal
     exact NatTrans.IsMonoidal.of_isMonoidal_ofNatIsoRight tilde.adjunction moduleSpecΓFunctorIso
 
-private lemma moduleSpecΓFunctorIso_apply (A : (Spec R).Modules) (a : moduleSpecΓFunctor.obj A) :
-    moduleSpecΓFunctorIso.hom.app A a = A.moduleSpecΓAddEquiv a := rfl
+private theorem moduleSpecΓFunctorIso_apply (A : (Spec R).Modules) (a : moduleSpecΓFunctor.obj A) :
+    moduleSpecΓFunctorIso.hom.app A a = a :=
+  Scheme.Modules.moduleSpecΓAddEquiv_apply A a
 
 /-- On sections the unit comparison is the structure map from the base ring. -/
 @[simp] theorem moduleSpecΓFunctor_ε_apply (r : R) :
-    (𝟙_ (Spec R).Modules).moduleSpecΓAddEquiv (ε moduleSpecΓFunctor r) =
+    ε moduleSpecΓFunctor r =
       (Scheme.ΓSpecIso R).inv r := by
   have h := NatTrans.IsMonoidal.unit (τ := (moduleSpecΓFunctorIso (R := R)).hom)
   have he := ConcreteCategory.congr_hom h r
@@ -257,14 +258,14 @@ private lemma moduleSpecΓFunctorIso_apply (A : (Spec R).Modules) (a : moduleSpe
 /-- On pure tensors the comparison takes the sectionwise tensor product. -/
 @[simp] theorem moduleSpecΓFunctor_μ_tmul (A B : (Spec R).Modules)
     (a : moduleSpecΓFunctor.obj A) (b : moduleSpecΓFunctor.obj B) :
-    (A ⊗ B).moduleSpecΓAddEquiv (μ moduleSpecΓFunctor A B (a ⊗ₜ b)) =
+    μ moduleSpecΓFunctor A B (a ⊗ₜ b) =
       (μ (_root_.SheafOfModules.forget (Spec R).ringCatSheaf) A B).app' (.op ⊤)
-        (A.moduleSpecΓAddEquiv a ⊗ₜ B.moduleSpecΓAddEquiv b) := by
+        (a ⊗ₜ b) := by
   have h := NatTrans.IsMonoidal.tensor (τ := moduleSpecΓFunctorIso.hom) A B
   have he := ConcreteCategory.congr_hom h (a ⊗ₜ b)
-  rw [ConcreteCategory.comp_apply, moduleSpecΓFunctorIso_apply, ConcreteCategory.comp_apply,
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
     ModuleCat.MonoidalCategory.tensorHom_tmul, globalSections_μ_apply,
-    moduleSpecΓFunctorIso_apply, moduleSpecΓFunctorIso_apply] at he
+    moduleSpecΓFunctorIso_apply, moduleSpecΓFunctorIso_apply, moduleSpecΓFunctorIso_apply] at he
   exact he
 
 /-- On global sections, the tensor comparison `M~ ⊗ N~ ⟶ (M ⊗_R N)~` of `M ↦ M~` sends the
@@ -319,13 +320,9 @@ theorem tilde_δ_app_top_toOpen (M N : ModuleCat.{u} R)
       (μ (_root_.SheafOfModules.forget (Spec R).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
         (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n) := by
   rw [← tilde_μ_app_top_toOpen M N m n]
-  have cancel (u : ((tilde M ⊗ tilde N).presheaf.obj (.op ⊤))) :
-      (δ (tilde.functor R) M N).app ⊤ ((μ (tilde.functor R) M N).app ⊤ u) = u := by
-    -- Evaluation on the top open unfolds to the underlying presheaf section map.
-    -- After cancellation, the identity morphism acts on that section by the identity function.
-    erw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Functor.Monoidal.μ_δ]
-    rfl
-  exact cancel _
+  have h := congrArg (fun φ ↦ φ.app ⊤) (Functor.Monoidal.μ_δ (tilde.functor R) M N)
+  rw [Scheme.Modules.Hom.comp_app, Scheme.Modules.Hom.id_app] at h
+  exact ConcreteCategory.congr_hom h _
 
 end
 

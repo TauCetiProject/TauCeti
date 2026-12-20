@@ -318,14 +318,11 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
       (eqToHom (pullback_obj_obj f E) ⊗ₘ eqToHom (pullback_obj_obj f F)) ≫
         μ (Scheme.Modules.pullback f) E.obj F.obj ≫
         eqToHom (pullback_obj_obj f (E ⊗ F)).symm := by
-  have h := NatTrans.IsMonoidal.μ_eq_of_iso (pullbackCompιIso f) E F
-  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
-    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
-    pullbackCompιIso_inv_app,
-    pullbackCompιIso_hom_app] at h
-  -- The inclusion preserves tensor products definitionally on underlying objects.
-  erw [Category.id_comp] at h
-  exact h
+  cases pullback_obj_obj f E
+  cases pullback_obj_obj f F
+  unfold pullback
+  erw [ObjectProperty.lift_ι_comp_μ_hom]
+  simp
 
 /-- The unit comparison of pullback of finite locally free sheaves inverts
 `Scheme.Modules.pullbackObjUnitIso`. -/
@@ -333,10 +330,9 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_ε_hom :
     (ε (pullback f)).hom =
       (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
-  simpa only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
-    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
-    pullbackCompιIso_inv_app, Category.id_comp, Scheme.Modules.pullback_ε] using
-    (NatTrans.IsMonoidal.unit (τ := (pullbackCompιIso f).inv)).symm
+  unfold pullback
+  erw [ObjectProperty.lift_ι_comp_ε_hom]
+  simp [Scheme.Modules.pullback_ε]
 
 /-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
 comparison, transported along `pullback_obj_obj`. -/

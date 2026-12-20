@@ -60,10 +60,7 @@ theorem finiteProjectiveEquiv_functor_ε_hom :
     (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) := by
   unfold finiteProjectiveEquiv
   dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
-  -- The lift proof is phrased using tilde on objects rather than the functor composite.
-  erw [ObjectProperty.lift_ε_hom]
-  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  erw [ObjectProperty.lift_ι_comp_ε_hom]
 
 /-- The underlying tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
@@ -72,10 +69,7 @@ theorem finiteProjectiveEquiv_functor_μ_hom
     (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj := by
   unfold finiteProjectiveEquiv
   dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
-  -- The lift proof is phrased using tilde on objects rather than the functor composite.
-  erw [ObjectProperty.lift_μ_hom]
-  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  erw [ObjectProperty.lift_ι_comp_μ_hom]
 
 /-- The underlying oplax unit comparison is that of the associated-sheaf functor. -/
 @[simp]
@@ -107,12 +101,11 @@ instance finiteProjectiveEquiv_isMonoidal : (finiteProjectiveEquiv R).IsMonoidal
 @[simp]
 theorem finiteProjectiveEquiv_inverse_ε_hom :
     (ε (finiteProjectiveEquiv R).inverse).hom = ε (moduleSpecΓFunctor (R := R)) := by
-  -- The inverse unit is the adjunction unit followed by the image of the counit map.
-  rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := (finiteProjectiveEquiv R).toAdjunction),
+  simp only [Adjunction.IsMonoidal.leftAdjoint_ε (adj := (finiteProjectiveEquiv R).toAdjunction),
     Equivalence.toAdjunction_unit,
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
-    finiteProjectiveEquiv_inverse_map_hom, finiteProjectiveEquiv_functor_η_hom]
-  rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := (tilde.adjunction (R := R))),
+    finiteProjectiveEquiv_inverse_map_hom, finiteProjectiveEquiv_functor_η_hom,
+    Adjunction.IsMonoidal.leftAdjoint_ε (adj := (tilde.adjunction (R := R))),
     tilde_adjunction_unit]
   -- The inclusion sends the tensor unit to the ambient tensor unit definitionally.
   rfl
@@ -123,17 +116,15 @@ theorem finiteProjectiveEquiv_inverse_ε_hom :
 theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
     (μ (finiteProjectiveEquiv R).inverse E F).hom =
       μ (moduleSpecΓFunctor (R := R)) E.obj F.obj := by
-  -- The inverse tensor comparison uses the unit, the forward δ and both counit components.
-  rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (finiteProjectiveEquiv R).toAdjunction),
+  simp only [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (finiteProjectiveEquiv R).toAdjunction),
     Equivalence.toAdjunction_unit, Equivalence.toAdjunction_counit,
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
-    finiteProjectiveEquiv_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom,
-    finiteProjectiveEquiv_functor_δ_hom]
-  rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (tilde.adjunction (R := R))),
-    tilde_adjunction_unit]
-  -- The restricted tensor and counit have the ambient maps after unfolding the lifts.
-  erw [ObjectProperty.tensorHom_hom,
-    finiteProjectiveEquiv_counitIso_hom_app_hom, finiteProjectiveEquiv_counitIso_hom_app_hom]
+    finiteProjectiveEquiv_inverse_map_hom,
+    finiteProjectiveEquiv_functor_δ_hom,
+    Adjunction.IsMonoidal.leftAdjoint_μ (adj := (tilde.adjunction (R := R))),
+    tilde_adjunction_unit, ObjectProperty.tensorHom_hom,
+    finiteProjectiveEquiv_counitIso_hom_app_hom]
+  -- Under the inclusion, the tensor and both counit components are the ambient ones.
   rfl
 
 instance isMonoidal_finiteProjectiveEquivInverseCompιIso_hom :

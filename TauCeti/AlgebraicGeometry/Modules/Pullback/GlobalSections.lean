@@ -347,10 +347,6 @@ private lemma tildeFunctorCompPullbackIso_δ_rhs (φ : R ⟶ S) (M N : ModuleCat
   let a := adj.homEquiv _ _ gM m
   let b := adj.homEquiv _ _ gN n
   have he := moduleSpecΓFunctor_μ_tmul (P.obj A) (P.obj B) a b
-  -- The inputs use the carriers of the pushforwards, while the formula for the additive
-  -- equivalence presents those same elements as global sections on Spec R.
-  erw [Scheme.Modules.moduleSpecΓAddEquiv_apply, Scheme.Modules.moduleSpecΓAddEquiv_apply,
-    Scheme.Modules.moduleSpecΓAddEquiv_apply] at he
   refine (congrArg ((μ P A B).val.app (.op ⊤)) he).trans ?_
   refine (_root_.SheafOfModules.pushforward_μ_app_tmul (Spec.map φ).toRingCatSheafHom A B
     (.op ⊤) a b).trans ?_
