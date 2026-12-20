@@ -252,19 +252,31 @@ sections. -/
 @[expose, simps! obj_obj map_hom]
 def glueAddCommGrp : (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).DescentData f ⥤
     Sheaf (J.over S) AddCommGrpCat.{max t u v w} :=
+  let F := sheafComposeDescentData (forget AddCommGrpCat.{max t u v w}) (J := J) f
   ObjectProperty.lift _
     { obj := gluePresheafAddCommGrp
       map φ :=
         { app T := AddCommGrpCat.ofHom (GlueSection.mapAddMonoidHom φ T.unop)
-          naturality _ _ r := AddCommGrpCat.ext fun s ↦
-            ConcreteCategory.congr_hom (((gluePresheafFunctor J f).map
-              ((sheafComposeDescentData (forget _) f).map φ)).naturality r) s }
-      map_id X := NatTrans.ext (funext fun T ↦ AddCommGrpCat.ext fun s ↦ ConcreteCategory.congr_hom
-        (NatTrans.congr_app ((sheafComposeDescentData (forget _) f ⋙ gluePresheafFunctor J f).map_id
-          X) T) s)
-      map_comp φ ψ := NatTrans.ext (funext fun T ↦ AddCommGrpCat.ext fun s ↦
-        ConcreteCategory.congr_hom (NatTrans.congr_app
-          ((sheafComposeDescentData (forget _) f ⋙ gluePresheafFunctor J f).map_comp φ ψ) T) s) }
+          naturality _ _ r := AddCommGrpCat.ext fun s ↦ by
+            -- Unbundle the additive maps to use the value formulas for restrict and map.
+            dsimp [gluePresheafAddCommGrp] at s
+            change (s.restrict r.unop).map (F.map φ) = (s.map (F.map φ)).restrict r.unop
+            ext i Z g hg
+            simp }
+      -- Expose the underlying GlueSection.map to rewrite by functoriality of F.
+      -- Identities and composites of sheaf morphisms then act componentwise by definition.
+      map_id X := NatTrans.ext (funext fun T ↦ AddCommGrpCat.ext fun s ↦ by
+        dsimp [gluePresheafAddCommGrp] at s
+        change s.map (F.map (𝟙 X)) = s
+        ext i Z g hg
+        simp only [Functor.map_id, GlueSection.val_map]
+        rfl)
+      map_comp φ ψ := NatTrans.ext (funext fun T ↦ AddCommGrpCat.ext fun s ↦ by
+        dsimp [gluePresheafAddCommGrp] at s
+        change s.map (F.map (φ ≫ ψ)) = (s.map (F.map φ)).map (F.map ψ)
+        ext i Z g hg
+        simp only [Functor.map_comp, GlueSection.val_map]
+        rfl) }
     isSheaf_gluePresheafAddCommGrp
 
 /-- The additive equivalence given by evaluating a glued section over `X i` at the identity. -/
