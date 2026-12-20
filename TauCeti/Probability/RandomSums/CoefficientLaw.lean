@@ -30,8 +30,9 @@ descriptions of both, so that statements about random sums can be made once over
 * `MeasureTheory.Measure.IsStandardGaussianLaw ν`: each real projection `z ↦ re (a * z)` of
   `ν` is a centred real Gaussian law with variance `‖a‖ ^ 2` over `ℝ` and `‖a‖ ^ 2 / 2` over
   `ℂ`.
-* `TauCeti.Probability.phaseLaw`: the uniform law on the complex unit circle, the image of
-  Haar probability on `AddCircle 1` under the first Fourier character.
+* `MeasureTheory.Measure.isUnitLaw_phaseLaw`: the uniform law on the complex unit circle,
+  `TauCeti.Probability.phaseLaw` from `TauCeti.Probability.Distributions.Steinhaus.PhaseLaw`,
+  is a unit law.
 
 Both predicates determine the law: any two probability measures with `IsUnitLaw` agree
 (`MeasureTheory.Measure.IsUnitLaw.unique`), and so do any two laws with
@@ -48,7 +49,8 @@ Every positive moment of a unit probability law is one
 (`MeasureTheory.Measure.IsUnitLaw.eLpNorm_id`). A standard Gaussian law has finite moments of all
 finite orders (`MeasureTheory.Measure.IsStandardGaussianLaw.memLp_id`) and second absolute moment
 one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`). Together with
-`MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms with either law finite.
+`MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
+unit laws and at every finite exponent for standard Gaussian laws.
 
 Finally, `MeasureTheory.Measure.lawNorm_phaseLaw` identifies the random norm with independent
 phase coefficients with the torus model `TauCeti.steinhausMoment`.
