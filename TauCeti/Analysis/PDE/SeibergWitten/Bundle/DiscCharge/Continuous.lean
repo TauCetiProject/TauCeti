@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Stabilization
-import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.SmoothApprox.ClosedBall
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Degree
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection.Contractible
+import TauCeti.Topology.Circle.Degree.Disc
 import TauCeti.Topology.Circle.Normalize
+import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.Contractible
 
 /-!
@@ -107,18 +108,6 @@ private theorem apply_eq_cast (α : Π x : M, V x) {x x' : M} (h : x = x') :
 
 end Fibre
 
-/-! ### Boundary circles of closed discs -/
-
-/-- The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r`. -/
-private def circleLoop {r : ℝ} (hr : 0 < r) : C(Circle, closedBall (0 : ℂ) r) :=
-  ⟨fun ζ ↦ ⟨r * ζ, by simp [abs_of_pos hr]⟩,
-    (continuous_const.mul continuous_subtypeVal).subtype_mk _⟩
-
-@[simp]
-private theorem coe_circleLoop {r : ℝ} (hr : 0 < r) (ζ : Circle) :
-    (circleLoop hr ζ : ℂ) = r * ζ :=
-  rfl
-
 /-! ### Framed degrees along a homotopy of discs -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -133,14 +122,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Along a homotopy `Ψ : [0, 1] × D → M` of discs, `V` has a continuous nowhere-zero section,
 since `[0, 1] × D` is contractible. -/
-private theorem exists_continuous_ne_zero_along (hL : cov.IsHermitianLine J) {r : ℝ} (hr : 0 < r)
+private theorem exists_continuous_ne_zero_along (hL : cov.IsHermitianLine J) {r : ℝ} (hr : 0 ≤ r)
     (Ψ : C(unitInterval × closedBall (0 : ℂ) r, M)) :
     ∃ w : Π p, V (Ψ p), (Continuous fun p ↦ TotalSpace.mk' F (E := V) (Ψ p) (w p)) ∧
       ∀ p, w p ≠ 0 := by
-  have : ContractibleSpace unitInterval :=
-    (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, unitInterval.zero_mem⟩
-  have : ContractibleSpace (closedBall (0 : ℂ) r) :=
-    (convex_closedBall 0 _).contractibleSpace ⟨0, mem_closedBall_self hr.le⟩
+  have := contractibleSpace_closedBall (x := (0 : ℂ)) hr
   obtain ⟨φ, hφ⟩ := TauCeti.exists_continuous_frame (𝕜 := ℝ) (F := F) (E := V) Ψ.continuous
   have : Nontrivial F := Module.nontrivial_of_finrank_pos (by rw [hL.finrank_eq_two]; norm_num)
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
@@ -153,7 +139,7 @@ with no zero on the images of the boundary circle. In continuous nowhere-zero fr
 and `e'` along `g`, the boundary loops of the directions of `α` have the same degree. -/
 private theorem degree_toBasedLoop_eq_of_homotopy_of_frames [IsContinuousRiemannianBundle F V]
     (hL : cov.IsHermitianLine J) {r : ℝ}
-    (hr : 0 < r) (Ψ : C(unitInterval × closedBall (0 : ℂ) r, M)) {σ g : ℂ → M}
+    (hr : 0 ≤ r) (Ψ : C(unitInterval × closedBall (0 : ℂ) r, M)) {σ g : ℂ → M}
     (h0 : ∀ z : closedBall (0 : ℂ) r, Ψ (0, z) = σ z)
     (h1 : ∀ z : closedBall (0 : ℂ) r, Ψ (1, z) = g z) {α : Π x : M, V x}
     (hα : Continuous fun x ↦ TotalSpace.mk' F (E := V) x (α x))
@@ -192,11 +178,7 @@ private theorem degree_toBasedLoop_eq_of_homotopy_of_frames [IsContinuousRiemann
       (fun ζ ↦ ContinuousMap.coe_normalizeToCircle_apply _ _ ζ)
       (fun ζ ↦ ContinuousMap.coe_normalizeToCircle_apply _ _ ζ)
   -- The boundary circle is nullhomotopic in the closed disc.
-  have hγ : (circleLoop hr).Nullhomotopic := by
-    have : ContractibleSpace (closedBall (0 : ℂ) r) :=
-      (convex_closedBall 0 _).contractibleSpace ⟨0, mem_closedBall_self hr.le⟩
-    have := (id_nullhomotopic (closedBall (0 : ℂ) r)).comp_left (circleLoop hr)
-    rwa [ContinuousMap.id_comp] at this
+  have hγ := circleLoop_nullhomotopic hr
   -- At either end, `w` is a frame along `σ`, respectively `g`, once moved to the same base point.
   have hend (t : unitInterval) {u : ℂ → M} (hu : ∀ z : closedBall (0 : ℂ) r, Ψ (t, z) = u z)
       {a : Π z, V (u z)} (ha : ContinuousOn (fun z ↦ TotalSpace.mk' F (E := V) (u z) (a z))
@@ -266,8 +248,7 @@ theorem exists_int_eventually_degree_toBasedLoop_eq [FiniteDimensional ℝ E] [T
   -- In a smooth unit frame `e'` along `g`, the charge of `g` is `2π` times the degree of its
   -- boundary loop `d'`, so that degree is `n`.
   have hF : 0 < Module.finrank ℝ F := by rw [(hL k).finrank_eq_two]; norm_num
-  have : ContractibleSpace (closedBall (0 : ℂ) (2 * r)) :=
-    (convex_closedBall 0 _).contractibleSpace ⟨0, mem_closedBall_self (by positivity)⟩
+  have := contractibleSpace_closedBall (x := (0 : ℂ)) (by positivity : 0 ≤ 2 * r)
   obtain ⟨e', he', W, hW, hbW, he'₁⟩ :=
     TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace
       (V := V) hF hg (isCompact_closedBall 0 (2 * r))
@@ -285,15 +266,15 @@ theorem exists_int_eventually_degree_toBasedLoop_eq [FiniteDimensional ℝ E] [T
   have hball : closedBall (0 : ℂ) r ⊆ W := (closedBall_subset_closedBall (by linarith)).trans hbW
   have hne {x : M} {a : V x} (ha : ‖a‖ = 1) : a ≠ 0 := fun h ↦ by simp [h] at ha
   have hmemr (ζ : Circle) : (r : ℂ) * ζ ∈ closedBall (0 : ℂ) r := by
-    rw [← coe_circleLoop hr]
-    exact (circleLoop hr ζ).property
-  have hdeg := degree_toBasedLoop_eq_of_homotopy_of_frames (hL k) hr Ψ h0 h1 (hα k).continuous
+    rw [← coe_circleLoop hr.le]
+    exact (circleLoop hr.le ζ).property
+  have hdeg := degree_toBasedLoop_eq_of_homotopy_of_frames (hL k) hr.le Ψ h0 h1 (hα k).continuous
     (fun t ζ ↦ (hkv _ (hΨO t _ (by simp [abs_of_pos hr]))).1) he (fun z hz ↦ hne (he₁ z hz))
     he'.continuous.continuousOn (fun z hz ↦ hne (he'₁ z (hball hz))) (d := d) (d' := d')
     (fun ζ ↦ by
       rw [coe_circleLoop, hd ζ, (hL k).frameCoord_inv_norm_smul (he₁ _ (hmemr ζ))])
     (fun ζ ↦ (hd' ζ).trans <| by
-      rw [coe_circleLoop, ← frameCoord_def,
+      rw [coe_circleLoop,
         (hL k).frameCoord_inv_norm_smul (he'₁ _ (hbW (hmem ζ).1))])
   have hd'n : Circle.degree d'.toBasedLoop = n := by exact_mod_cast hcharge.symm
   exact hdeg.trans hd'n

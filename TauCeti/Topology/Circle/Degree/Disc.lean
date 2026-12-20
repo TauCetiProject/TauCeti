@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
+public import Mathlib.Analysis.Normed.Module.Connected
+public import Mathlib.Topology.Homotopy.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Circle.Normalize
 
@@ -31,6 +33,9 @@ construction of them.
   (`Circle.degree_toBasedLoop_eq_zero_of_forall_ne_zero`).
 * Consequently, if the degree is not zero then `f` has a zero in the open disc
   (`Circle.exists_mem_ball_eq_zero_of_degree_toBasedLoop_ne_zero`).
+
+The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r`, as a loop in that disc
+(`TauCeti.circleLoop`), is nullhomotopic there (`TauCeti.circleLoop_nullhomotopic`).
 
 When `f ∘ circleMap c r` is `C¹`, the degree is the contour winding number of `f` along the circle
 (`TauCeti.Contour.windingNumber_comp_circleMap_eq_degree_toBasedLoop`).
@@ -117,3 +122,24 @@ theorem exists_mem_ball_eq_zero_of_degree_toBasedLoop_ne_zero {f : ℂ → ℂ} 
   exact ne_zero_of_coe_eq_div_norm h0 hz₀
 
 end Circle
+
+namespace TauCeti
+
+open Metric
+
+/-- The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r ≥ 0` about `0`, as a loop in
+that disc. -/
+def circleLoop {r : ℝ} (hr : 0 ≤ r) : C(Circle, closedBall (0 : ℂ) r) :=
+  ⟨fun ζ ↦ ⟨r * ζ, by simp [abs_of_nonneg hr]⟩,
+    (continuous_const.mul continuous_subtypeVal).subtype_mk _⟩
+
+@[simp]
+theorem coe_circleLoop {r : ℝ} (hr : 0 ≤ r) (ζ : Circle) : (circleLoop hr ζ : ℂ) = r * ζ :=
+  (rfl)
+
+/-- The boundary circle of a closed disc is nullhomotopic in the disc, which is contractible. -/
+theorem circleLoop_nullhomotopic {r : ℝ} (hr : 0 ≤ r) : (circleLoop hr).Nullhomotopic := by
+  have := contractibleSpace_closedBall (x := (0 : ℂ)) hr
+  simpa using (id_nullhomotopic (closedBall (0 : ℂ) r)).comp_left (circleLoop hr)
+
+end TauCeti

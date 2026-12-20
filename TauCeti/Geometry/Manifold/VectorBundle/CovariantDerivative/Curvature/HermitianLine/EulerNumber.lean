@@ -120,8 +120,7 @@ private theorem exists_zero_data (hX : finrank ℝ X = 2)
       IsOpen W ∧ g '' closedBall 0 b ⊆ W ∧ (∀ y ∈ W, ‖e y‖ = 1) ∧
       (∀ x (v : TangentSpace 𝓘(ℝ, X) x), θ.val x ![v] = cov.phaseForm J e x v) ∧
       (∀ (ζ : Circle) (y : M), y = g (Complex.orthonormalBasisOneI.repr (r * ζ)) →
-        (d ζ : ℂ) = inner ℝ (e y) (‖σ y‖⁻¹ • σ y) +
-          inner ℝ (J y (e y)) (‖σ y‖⁻¹ • σ y) * Complex.I) ∧
+        (d ζ : ℂ) = frameCoord (J y) (e y) (‖σ y‖⁻¹ • σ y)) ∧
       Circle.degree d.toBasedLoop = o.sectionIndex (n := 1) hL.finrank_eq_two
         (oM.toHomologicalOrientation hX) hσ.continuous p := by
   by_cases hp : p ∈ Z
@@ -172,7 +171,7 @@ private theorem exists_zero_data (hX : finrank ℝ X = 2)
     (fun ζ ↦ he₁ _ (hbW ⟨_, (hcirc ζ).1, rfl⟩))
   exact ⟨g, r, b, ψ, e, W, θ, d, fun _ ↦ ⟨hg, hgo, hg0, hgs, hr0, hgZ, hψ.of_le (by simp),
     fun x hx ↦ hψ1.self_of_nhdsSet _ ⟨x, hx, rfl⟩, hψb, he, hW, hbW, he₁, hθ,
-    fun ζ y hy ↦ hy ▸ hd ζ, hrw d fun ζ ↦ by simpa using hd ζ⟩⟩
+    fun ζ y hy ↦ hy ▸ hd ζ, hrw d fun ζ ↦ by simpa using (hd ζ).trans (frameCoord_def _ _ _)⟩⟩
 
 /-- **The curvature integral of a Hermitian line over a closed surface is `-2π` times its Euler
 number.** Let `(V, J, ∇)` be a Hermitian line over a closed surface `M` oriented by `oM`, with real

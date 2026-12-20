@@ -148,8 +148,7 @@ theorem integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree
     {W : Set ℂ} (hW : IsOpen W) (hbW : closedBall 0 b ⊆ W) (he₁ : ∀ z ∈ W, ‖e z‖ = 1)
     (d : C(Circle, Circle))
     (hd : ∀ ζ : Circle, (d ζ : ℂ) =
-      inner ℝ (e (r * ζ)) (‖α (u (r * ζ))‖⁻¹ • α (u (r * ζ))) +
-        inner ℝ (J (u (r * ζ)) (e (r * ζ))) (‖α (u (r * ζ))‖⁻¹ • α (u (r * ζ))) * Complex.I) :
+      frameCoord (J (u (r * ζ))) (e (r * ζ)) (‖α (u (r * ζ))‖⁻¹ • α (u (r * ζ)))) :
     ∫ z, ψ z * cov.cutoffCurrent J χ α (u z)
         ![mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u z Complex.I] =
       2 * π * Circle.degree d.toBasedLoop := by
