@@ -11,6 +11,12 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 /-!
 # The index of an integral lattice in its dual
 
+The restriction results work over any commutative ring. For submodules `M ≤ S`,
+`dualMap_inclusion_restrict` identifies the restriction to `M` of the character of a vector
+in `M`. If restriction of duals and the pairing on `S` are injective,
+`natCard_range_restrict_quotient_comap` identifies `[S : M]` with the index in the pairing
+image of `S` of those characters that restrict to the pairing image of `M`.
+
 Let `B` be a nondegenerate bilinear form on a rational vector space `V` and `N` a full
 `ℤ`-lattice in `V` on which `B` is integral, so that `N` lies in its dual
 `N^# = {x : B x N ⊆ ℤ}`. The index `[N^# : N]` is the absolute value of the Gram determinant
