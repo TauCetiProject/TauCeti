@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
 # Toral forms and the toral bicharacter of a Cartan datum
@@ -49,10 +51,13 @@ For finite `ι` a toral form exists, with no condition on `X` and `Y` beyond the
 they need not be free or of finite rank. Since the `dᵢhᵢ` are linearly independent and `X`
 separates the points of `Y`, the functionals `⟨·, dⱼhⱼ⟩` on `X` are linearly independent, so there
 are `xᵢ ∈ X` and `a ≠ 0` with `⟨xᵢ, dⱼhⱼ⟩ = a δᵢⱼ` (`LinearIndependent.exists_forall_apply_eq_ite`).
-With `ψᵢ = ⟨xᵢ, ·⟩`, `a⁻¹ψ` is a rational coordinate system on the span of the `dᵢhᵢ`, and Kac's
-formula for the form vanishing on the complement `⋂ ker ψᵢ`, cleared of denominators, is
-`B(y, z) = a Σᵢ (ψᵢ(y)⟨αᵢ, z⟩ + ψᵢ(z)⟨αᵢ, y⟩) - Σᵢⱼ ψᵢ(y) ψⱼ(z) ⟨αᵢ, dⱼhⱼ⟩` with scale `a²`; it is
-symmetric because `⟨αᵢ, dⱼhⱼ⟩ = dⱼaⱼᵢ = dᵢaᵢⱼ = ⟨αⱼ, dᵢhᵢ⟩`.
+With `ψᵢ = ⟨xᵢ, ·⟩`, `a⁻¹ψ` is a rational coordinate system on the span of the `dᵢhᵢ`. The form
+is Kac's standard invariant form vanishing on the complement `⋂ ker ψᵢ`, the construction
+`TauCeti.CartanRealization.InvariantForm.ofCompl` over a field, written in these coordinates and
+cleared of denominators:
+`B(y, z) = a Σᵢ (ψᵢ(y)⟨αᵢ, z⟩ + ψᵢ(z)⟨αᵢ, y⟩) - Σᵢⱼ ψᵢ(y) dᵢaᵢⱼ ψⱼ(z)` with scale `a²`. Its
+correction term is the form of the symmetrized Cartan matrix `(dᵢaᵢⱼ)` pulled back along `ψ`, so
+it is symmetric.
 
 Finiteness of `ι` cannot be dropped: for `ι = ℕ`, `Y = ℤ^ℕ`, `X = ℤ^(ℕ)` with the standard pairing
 (perfect by Specker's theorem), `αᵢ = 2eᵢ`, `hᵢ = eᵢ` and `dᵢ` the `i`-th prime, a toral form has
@@ -167,32 +172,31 @@ instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
   obtain ⟨a, ha, x, hx⟩ := hf.exists_forall_apply_eq_ite
   let ψ (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (x i)
   let r (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (D.root i)
+  let M := D.toSymmetrizableDatum.symmetrizedMatrix.toBilin'
+  let P : Y →ₗ[ℤ] ι → ℤ := LinearMap.pi ψ
   let B : LinearMap.BilinForm ℤ Y :=
-    a • ∑ i, (LinearMap.BilinForm.linMulLin (ψ i) (r i) + .linMulLin (r i) (ψ i)) -
-      ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) • .linMulLin (ψ i) (ψ j)
-  have hB (y z : Y) : B y z = a * ∑ i, (ψ i y * r i z + r i y * ψ i z) -
-      ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) * (ψ i y * ψ j z) := by
+    a • ∑ i, (LinearMap.BilinForm.linMulLin (ψ i) (r i) + .linMulLin (r i) (ψ i)) - M.comp P P
+  have hB (y z : Y) :
+      B y z = a * ∑ i, (ψ i y * r i z + r i y * ψ i z) - M (P y) (P z) := by
     simp [B, LinearMap.BilinForm.linMulLin_apply, LinearMap.sum_apply]
+  have hM (y z : Y) : M (P y) (P z) =
+      ∑ i, ∑ j, ψ i y * D.pairing (D.root i) (D.simpleTorus j) * ψ j z := by
+    simp [M, P, Matrix.toBilin'_apply, pairing_root_simpleTorus]
   refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, ?_, fun k z => ?_⟩⟩
   · refine ⟨fun y z => ?_⟩
-    simp only [hB]
-    congr 1
-    · congr 1
-      exact Finset.sum_congr rfl fun i _ => by ring
-    · rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-      rw [D.pairing_root_simpleTorus_comm]
-      ring
+    rw [hB, hB, (Matrix.isSymm_toBilin'_iff_isSymm.2
+      D.toSymmetrizableDatum.isSymm_symmetrizedMatrix).eq (P y) (P z)]
+    congr 2
+    exact Finset.sum_congr rfl fun i _ => by ring
   · have hψ (i : ι) : ψ i (D.simpleTorus k) = if i = k then a else 0 := by simpa using hx i k
-    simp only [hB, hψ, Finset.sum_add_distrib, ite_mul, zero_mul, mul_ite, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
+    simp only [hB, hM, hψ, Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
     simp only [r]
     simp_rw [D.pairing_root_simpleTorus_comm _ k]
     rw [Finset.sum_comm]
     simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    rw [mul_add, Finset.mul_sum, add_sub_assoc, ← Finset.sum_sub_distrib]
-    simp only [mul_left_comm a, sub_self, Finset.sum_const_zero, add_zero]
-    ring
+    simp only [mul_add, Finset.mul_sum]
+    ring_nf
 
 end CartanDatum
 
