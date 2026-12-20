@@ -587,16 +587,10 @@ theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
   · intro hall
     constructor
     · intro a
-      obtain ⟨u, hu⟩ := hall (Units.map C.toMonoidHom a)
-      refine ⟨Units.map constantCoeff.toMonoidHom u, ?_⟩
-      apply Units.ext
-      have he := congrArg (fun v : (PowerSeries k)ˣ ↦ constantCoeff (v : PowerSeries k)) hu
-      have hC : constantCoeff ((Units.map C.toMonoidHom a : (PowerSeries k)ˣ) :
-          PowerSeries k) = (a : k) := by
-        rw [Units.coe_map]
-        exact constantCoeff_C _
-      rw [Units.val_mul, map_mul, hC] at he
-      exact he
+      have hsquare := (hall (Units.map C.toMonoidHom a)).map
+        (Units.map constantCoeff.toMonoidHom)
+      rwa [show Units.map constantCoeff.toMonoidHom (Units.map C.toMonoidHom a) = a from
+        Units.ext (constantCoeff_C _)] at hsquare
     · intro hc
       have h2 : (2 : k) = 0 := by
         simpa only [hc, Nat.cast_ofNat] using CharP.cast_eq_zero k (ringChar k)
