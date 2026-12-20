@@ -21,6 +21,8 @@ nearby secants using the derivative.
 ## Main results
 
 * `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
+* `TauCeti.eqOn_iterate_apply_deriv`: the iterates of an operator `f ↦ (w ↦ Φ w (f' w))` on an open
+  set, computed from a sequence of functions that the operator shifts.
 * `HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le`: a right derivative gives
   simultaneous bounds on the linear-approximation error and the displacement.
 -/
@@ -36,6 +38,21 @@ theorem fderiv_eq_zero_iff_deriv_eq_zero {𝕜 F : Type*} [NontriviallyNormedFie
     fderiv 𝕜 f x = 0 ↔ deriv f x = 0 := by
   rw [← toSpanSingleton_deriv, ← ContinuousLinearMap.toSpanSingleton_zero,
     ContinuousLinearMap.toSpanSingleton_inj]
+
+/-- Let the first-order operator `D f = (w ↦ Φ w (f' w))` send `u k` to `u (k + 1)` on the open
+set `s`, for every `k < m`. Then `D^m g = u m` on `s` for every `g` that agrees with `u 0` on `s`.
+The derivatives are `deriv`, so no differentiability is required. -/
+theorem eqOn_iterate_apply_deriv {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set 𝕜} (hs : IsOpen s) {Φ : 𝕜 → F → F}
+    {u : ℕ → 𝕜 → F} {g : 𝕜 → F} (hg : Set.EqOn g (u 0) s) {m : ℕ}
+    (hu : ∀ k < m, ∀ w ∈ s, Φ w (deriv (u k) w) = u (k + 1) w) :
+    Set.EqOn ((fun (f : 𝕜 → F) w => Φ w (deriv f w))^[m] g) (u m) s := by
+  induction m with
+  | zero => exact hg
+  | succ m ih =>
+    intro w hw
+    have h := (ih fun k hk => hu k (hk.trans m.lt_succ_self)).eventuallyEq_of_mem (hs.mem_nhds hw)
+    rw [Function.iterate_succ_apply', h.deriv_eq, hu m m.lt_succ_self w hw]
 
 end TauCeti
 

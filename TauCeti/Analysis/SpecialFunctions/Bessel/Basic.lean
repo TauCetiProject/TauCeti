@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
@@ -290,18 +291,12 @@ theorem hasDerivAt_cpow_neg_mul_besselJ (ν : ℂ) {z : ℂ} (hz : z ∈ slitPla
 theorem iterate_inv_mul_deriv_cpow_mul_besselJ (ν : ℂ) (k : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
     (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k] (fun w => w ^ ν * besselJ ν w) z =
       z ^ (ν - k) * besselJ (ν - k) z := by
-  induction k generalizing z with
-  | zero => simp
-  | succ k ih =>
-    have heq : (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k] (fun w => w ^ ν * besselJ ν w)
-        =ᶠ[𝓝 z] fun w => w ^ (ν - k) * besselJ (ν - k) w := by
-      filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-      exact ih hw
-    have hk : ν - (k + 1 : ℕ) = ν - k - 1 := by push_cast; ring
-    rw [Function.iterate_succ_apply', heq.deriv_eq,
-      (hasDerivAt_cpow_mul_besselJ (ν - k) hz).deriv, hk,
-      cpow_sub (ν - k) 1 (slitPlane_ne_zero hz), cpow_one]
-    ring
+  refine TauCeti.eqOn_iterate_apply_deriv isOpen_slitPlane (Φ := fun w x => w⁻¹ * x)
+    (u := fun j w => w ^ (ν - j) * besselJ (ν - j) w) (fun w _ => by simp) (fun j _ w hw => ?_) hz
+  rw [(hasDerivAt_cpow_mul_besselJ (ν - j) hw).deriv,
+    show ν - (j + 1 : ℕ) = ν - j - 1 by push_cast; ring,
+    cpow_sub (ν - j) 1 (slitPlane_ne_zero hw), cpow_one]
+  ring
 
 /-- The ladder relation of DLMF 10.6.6 for `z^{−ν} J_ν(z)`: on the slit plane,
 `(z⁻¹ d/dz)ᵏ (z^{−ν} J_ν(z)) = (−1)ᵏ z^{−ν−k} J_{ν+k}(z)`. -/
@@ -309,19 +304,15 @@ theorem iterate_inv_mul_deriv_cpow_neg_mul_besselJ (ν : ℂ) (k : ℕ) {z : ℂ
     (hz : z ∈ slitPlane) :
     (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k] (fun w => w ^ (-ν) * besselJ ν w) z =
       (-1) ^ k * z ^ (-ν - k) * besselJ (ν + k) z := by
-  induction k generalizing z with
-  | zero => simp
-  | succ k ih =>
-    have heq : (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k] (fun w => w ^ (-ν) * besselJ ν w)
-        =ᶠ[𝓝 z] fun w => (-1) ^ k * (w ^ (-(ν + k)) * besselJ (ν + k) w) := by
-      filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-      rw [ih hw, neg_add', mul_assoc]
-    have hk₁ : -ν - (k + 1 : ℕ) = -(ν + k) - 1 := by push_cast; ring
-    have hk₂ : ν + (k + 1 : ℕ) = ν + k + 1 := by push_cast; ring
-    rw [Function.iterate_succ_apply', heq.deriv_eq,
-      ((hasDerivAt_cpow_neg_mul_besselJ (ν + k) hz).const_mul _).deriv, hk₁, hk₂,
-      cpow_sub (-(ν + k)) 1 (slitPlane_ne_zero hz), cpow_one, pow_succ]
-    ring
+  refine TauCeti.eqOn_iterate_apply_deriv isOpen_slitPlane (Φ := fun w x => w⁻¹ * x)
+    (u := fun j w => (-1) ^ j * w ^ (-ν - j) * besselJ (ν + j) w) (fun w _ => by simp)
+    (fun j _ w hw => ?_) hz
+  simp only [mul_assoc, ← neg_add']
+  rw [((hasDerivAt_cpow_neg_mul_besselJ (ν + j) hw).const_mul _).deriv,
+    show -(ν + (j + 1 : ℕ)) = -(ν + j) - 1 by push_cast; ring,
+    show ν + (j + 1 : ℕ) = ν + j + 1 by push_cast; ring,
+    cpow_sub (-(ν + j)) 1 (slitPlane_ne_zero hw), cpow_one, pow_succ]
+  ring
 
 /-! ### Dependence on the order -/
 

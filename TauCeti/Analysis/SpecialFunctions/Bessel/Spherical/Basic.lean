@@ -38,7 +38,9 @@ and `Y_{n+1/2} = (−1)^{n+1} J_{−n−1/2}`, `Y_{−n−1/2} = (−1)ⁿ J_{n+
 
 All four are of the form `w(z) = c (z/2)^m 𝐅(m + 3/2, A z²)` with `m ∈ ℤ` (`m = n` or
 `m = −n − 1`) and `A = ∓1/4`. The derivative `𝐅′(b, ·) = 𝐅(b + 1, ·)` and the contiguous relation
-`𝐅(b, x) = b 𝐅(b + 1, x) + x 𝐅(b + 2, x)` show that every such `w` satisfies
+`𝐅(b, x) = b 𝐅(b + 1, x) + x 𝐅(b + 2, x)` give the raising and lowering relations
+`w_m′ = (m/z) w_m + 4A w_{m+1}` and `w_{m+1}′ = w_m − ((m + 2)/z) w_{m+1}` for
+`w_m(z) = (z/2)^m 𝐅(m + 3/2, A z²)`, and these show that every such `w` satisfies
 `z² w′′ + 2z w′ − (m(m + 1) + 4A z²) w = 0` for `z ≠ 0`, and `m(m + 1) = n(n + 1)` in both
 cases. This gives the spherical Bessel equation `z² w′′ + 2z w′ + (z² − n(n + 1)) w = 0` for `j_n`
 and `y_n` (DLMF 10.47.1), and the modified equation `z² w′′ + 2z w′ − (z² + n(n + 1)) w = 0` for
@@ -62,10 +64,15 @@ from those for `j_n` and `y_n` through the relations at `iz`.
 * `Complex.modifiedSphericalBesselI1_zero_eq_sinh_div`,
   `Complex.modifiedSphericalBesselI2_zero_eq_cosh_div`: `i⁽¹⁾₀(z) = sinh z / z` and
   `i⁽²⁾₀(z) = cosh z / z` (DLMF 10.49.9, 10.49.11);
+* `Complex.sphericalBesselY_apply_zero`, `Complex.modifiedSphericalBesselI2_apply_zero`: the
+  totalized values at `z = 0`;
 * `Complex.sphericalBesselJ_eq_besselJ`, `Complex.sphericalBesselJ_eq_besselY`: DLMF 10.47.3;
 * `Complex.sphericalBesselY_eq_besselY`, `Complex.sphericalBesselY_eq_besselJ`: DLMF 10.47.4;
 * `Complex.modifiedSphericalBesselI1_eq_besselI`, `Complex.modifiedSphericalBesselI2_eq_besselI`:
   DLMF 10.47.7 and 10.47.8;
+* `Complex.hasDerivAt_half_zpow_mul_regularizedHGFun`,
+  `Complex.hasDerivAt_half_zpow_add_one_mul_regularizedHGFun`: the raising and lowering relations
+  for the common form `(z/2)^m 𝐅(m + 3/2, A z²)`;
 * `Complex.sphericalBesselJ_ode`, `Complex.sphericalBesselY_ode`: DLMF 10.47.1;
 * `Complex.modifiedSphericalBesselI1_ode`, `Complex.modifiedSphericalBesselI2_ode`: DLMF 10.47.2;
 * `Complex.sphericalBesselJ_add_sphericalBesselY_ode`,
@@ -141,6 +148,17 @@ theorem modifiedSphericalBesselI1_def (n : ℕ) (z : ℂ) :
 theorem modifiedSphericalBesselI2_def (n : ℕ) (z : ℂ) :
     modifiedSphericalBesselI2 n z = (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ (-((n : ℤ) + 1)) *
       regularizedHGFun 0 {1 / 2 - (n : ℂ)} ((z / 2) ^ 2) := by rfl
+
+/-- At `z = 0`, where the integer power in its definition is totalized, `y_n` takes the value
+`0`. -/
+@[simp] theorem sphericalBesselY_apply_zero (n : ℕ) : sphericalBesselY n 0 = 0 := by
+  rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega), mul_zero, zero_mul]
+
+/-- At `z = 0`, where the integer power in its definition is totalized, `i⁽²⁾_n` takes the value
+`0`. -/
+@[simp] theorem modifiedSphericalBesselI2_apply_zero (n : ℕ) :
+    modifiedSphericalBesselI2 n 0 = 0 := by
+  rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega), mul_zero, zero_mul]
 
 /-- `j_n(iz) = iⁿ i⁽¹⁾_n(z)`, that is `i⁽¹⁾_n(z) = i^{−n} j_n(iz)` (DLMF §10.47(iv)). -/
 theorem sphericalBesselJ_I_mul (n : ℕ) (z : ℂ) :
@@ -335,6 +353,41 @@ theorem modifiedSphericalBesselI2_eq_besselI (n : ℕ) {z : ℂ} (hz : z ∈ sli
 
 /-! ### The spherical Bessel equations -/
 
+/-- The raising relation for the common form `w_m(z) = (z/2)^m 𝐅(m + 3/2, A z²)`, `m ∈ ℤ`, of the
+spherical Bessel functions: `w_m′ = (m/z) w_m + 4A w_{m+1}` at every `z ≠ 0`. -/
+theorem hasDerivAt_half_zpow_mul_regularizedHGFun (A : ℂ) (m : ℤ) {z : ℂ} (hz : z ≠ 0) :
+    HasDerivAt (fun w => (w / 2) ^ m * regularizedHGFun 0 {(m : ℂ) + 3 / 2} (A * w ^ 2))
+      (m / z * ((z / 2) ^ m * regularizedHGFun 0 {(m : ℂ) + 3 / 2} (A * z ^ 2)) +
+        4 * A * ((z / 2) ^ (m + 1) *
+          regularizedHGFun 0 {((m + 1 : ℤ) : ℂ) + 3 / 2} (A * z ^ 2))) z := by
+  have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+  have hP := (hasDerivAt_zpow m (z / 2) (Or.inl hz2)).comp z ((hasDerivAt_id z).div_const 2)
+  refine (hP.mul (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq _ A z)).congr_deriv ?_
+  rw [show ((m + 1 : ℤ) : ℂ) + 3 / 2 = m + 3 / 2 + 1 by push_cast; ring, zpow_add_one₀ hz2,
+    zpow_sub_one₀ hz2]
+  simp only [Function.comp_apply, id]
+  field_simp
+  ring
+
+/-- The lowering relation for the common form `w_m(z) = (z/2)^m 𝐅(m + 3/2, A z²)`, `m ∈ ℤ`, of the
+spherical Bessel functions: `w_{m+1}′ = w_m − ((m + 2)/z) w_{m+1}` at every `z ≠ 0`. -/
+theorem hasDerivAt_half_zpow_add_one_mul_regularizedHGFun (A : ℂ) (m : ℤ) {z : ℂ} (hz : z ≠ 0) :
+    HasDerivAt
+      (fun w => (w / 2) ^ (m + 1) * regularizedHGFun 0 {((m + 1 : ℤ) : ℂ) + 3 / 2} (A * w ^ 2))
+      ((z / 2) ^ m * regularizedHGFun 0 {(m : ℂ) + 3 / 2} (A * z ^ 2) -
+        (m + 2) / z * ((z / 2) ^ (m + 1) *
+          regularizedHGFun 0 {((m + 1 : ℤ) : ℂ) + 3 / 2} (A * z ^ 2))) z := by
+  have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+  refine (hasDerivAt_half_zpow_mul_regularizedHGFun A (m + 1) hz).congr_deriv ?_
+  -- the contiguous relation `𝐅(b, x) = b 𝐅(b + 1, x) + x 𝐅(b + 2, x)`
+  rw [regularizedHGFun_zero_singleton_eq_mul_add_mul ((m : ℂ) + 3 / 2),
+    show ((m + 1 + 1 : ℤ) : ℂ) + 3 / 2 = m + 3 / 2 + 2 by push_cast; ring,
+    show ((m + 1 : ℤ) : ℂ) + 3 / 2 = m + 3 / 2 + 1 by push_cast; ring,
+    zpow_add_one₀ hz2 (m + 1), zpow_add_one₀ hz2 m]
+  push_cast
+  field_simp
+  ring
+
 /-- For `m ∈ ℤ`, `w(z) = c (z/2)^m 𝐅(m + 3/2, A z²)` satisfies
 `z² w′′ + 2z w′ − (m(m + 1) + 4A z²) w = 0` at every `z ≠ 0`. With `A = ∓1/4` and `m = n` or
 `m = −n − 1` this is the spherical Bessel equation (DLMF 10.47.1) and its modified form
@@ -343,46 +396,24 @@ private theorem spherical_ode_aux (c A b : ℂ) (m : ℤ) (hb : b = m + 3 / 2) {
     (hf : f = fun w => c * (w / 2) ^ m * regularizedHGFun 0 {b} (A * w ^ 2)) {z : ℂ}
     (hz : z ≠ 0) :
     z ^ 2 * deriv^[2] f z + 2 * z * deriv f z - (m * (m + 1) + 4 * A * z ^ 2) * f z = 0 := by
-  set F : ℂ → ℂ → ℂ := fun b w => regularizedHGFun 0 {b} (A * w ^ 2) with hF
-  have hP : ∀ w ≠ 0, HasDerivAt (fun w : ℂ => (w / 2) ^ m) (m * (w / 2) ^ m / w) w := by
-    intro w hw
-    have hw2 : w / 2 ≠ 0 := div_ne_zero hw two_ne_zero
-    refine ((hasDerivAt_zpow m (w / 2) (Or.inl hw2)).comp w
-      ((hasDerivAt_id w).div_const 2)).congr_deriv ?_
-    rw [zpow_sub_one₀ hw2]
-    field_simp
-  -- the first derivative, off `0`
-  set D : ℂ → ℂ := fun w => c * (w / 2) ^ m * (m / w * F b w + 2 * A * w * F (b + 1) w)
-    with hD
-  have hf' : ∀ w ≠ 0, HasDerivAt f (D w) w := by
-    intro w hw
-    rw [hf]
-    exact (((hP w hw).const_mul c).mul
-      (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq b A w)).congr_deriv
-      (by simp only [hD, hF]; field_simp)
-  have hd : deriv f =ᶠ[nhds z] D := by
+  subst hb
+  -- the first derivative, off `0`, is `(m/w) f + 4A g` with `g` the form of index `m + 1`
+  set g : ℂ → ℂ := fun w => c * ((w / 2) ^ (m + 1) *
+    regularizedHGFun 0 {((m + 1 : ℤ) : ℂ) + 3 / 2} (A * w ^ 2)) with hg
+  have hf' : ∀ w ≠ 0, HasDerivAt f (m / w * f w + 4 * A * g w) w := fun w hw => by
+    simp only [hf, hg, mul_assoc c]
+    exact ((hasDerivAt_half_zpow_mul_regularizedHGFun A m hw).const_mul c).congr_deriv (by ring)
+  have hg' : HasDerivAt g (f z - (m + 2) / z * g z) z := by
+    simp only [hf, hg, mul_assoc c]
+    exact ((hasDerivAt_half_zpow_add_one_mul_regularizedHGFun A m hz).const_mul c).congr_deriv
+      (by ring)
+  have hd : deriv f =ᶠ[nhds z] fun w => m / w * f w + 4 * A * g w := by
     filter_upwards [eventually_ne_nhds hz] with w hw
     exact (hf' w hw).deriv
-  -- the second derivative at `z`, in simplified form
-  have hD' : HasDerivAt D (c * (z / 2) ^ m * (m * (m - 1) / z ^ 2 * F b z +
-      2 * A * (2 * m + 1) * F (b + 1) z + 4 * A ^ 2 * z ^ 2 * F (b + 2) z)) z := by
-    -- unfold `D`: the product and sum rules below differentiate its body, written with the
-    -- pointwise operations `Pi.mul`, `Pi.div` and `id`, which agree with it definitionally
-    rw [hD]
-    refine (((hP z hz).const_mul c).mul ((((hasDerivAt_const z (m : ℂ)).div (hasDerivAt_id z)
-      hz).mul (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq b A z)).add
-      (((hasDerivAt_id z).const_mul (2 * A)).mul
-        (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b + 1) A z)))).congr_deriv ?_
-    simp only [hF, id, Pi.add_apply, Pi.mul_apply, Pi.div_apply, show b + 1 + 1 = b + 2 by ring]
-    field_simp
-    ring
-  -- the contiguous relation `𝐅(b, x) = b 𝐅(b + 1, x) + x 𝐅(b + 2, x)`
-  have hc := regularizedHGFun_zero_singleton_eq_mul_add_mul b (A * z ^ 2)
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, hD'.deriv, (hf' z hz).deriv,
-    hf]
-  simp only [hD, hF] at hc ⊢
-  rw [hc]
-  subst hb
+  have hd' := (((hasDerivAt_inv hz).const_mul (m : ℂ)).fun_mul (hf' z hz)).fun_add
+    (hg'.const_mul (4 * A))
+  simp only [← div_eq_mul_inv] at hd'
+  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, hd'.deriv, (hf' z hz).deriv]
   field_simp
   ring
 
@@ -406,8 +437,7 @@ theorem sphericalBesselY_ode (n : ℕ) (z : ℂ) :
     z ^ 2 * deriv^[2] (sphericalBesselY n) z + 2 * z * deriv (sphericalBesselY n) z +
       (z ^ 2 - n * (n + 1)) * sphericalBesselY n z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega)]
-    simp
+  · simp
   have h := spherical_ode_aux ((-1 : ℂ) ^ (n + 1) * (Real.sqrt Real.pi : ℂ) / 2) (-1 / 4)
     (1 / 2 - (n : ℂ)) (-((n : ℤ) + 1)) (by push_cast; ring) (f := sphericalBesselY n)
     (funext fun w => by rw [sphericalBesselY_def, show -(w / 2) ^ 2 = -1 / 4 * w ^ 2 by ring]) hz
@@ -436,8 +466,7 @@ theorem modifiedSphericalBesselI2_ode (n : ℕ) (z : ℂ) :
       2 * z * deriv (modifiedSphericalBesselI2 n) z -
         (z ^ 2 + n * (n + 1)) * modifiedSphericalBesselI2 n z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega)]
-    simp
+  · simp
   have h := spherical_ode_aux ((Real.sqrt Real.pi : ℂ) / 2) (1 / 4) (1 / 2 - (n : ℂ))
     (-((n : ℤ) + 1)) (by push_cast; ring) (f := modifiedSphericalBesselI2 n) (funext fun w => by
       rw [modifiedSphericalBesselI2_def, show (w / 2) ^ 2 = 1 / 4 * w ^ 2 by ring]) hz
@@ -453,8 +482,7 @@ theorem sphericalBesselJ_add_sphericalBesselY_ode (n : ℕ) (a b z : ℂ) :
   rcases eq_or_ne z 0 with rfl | hz
   · rcases n with _ | n
     · simp
-    · rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega)]
-      simp [sphericalBesselJ_def]
+    · simp [sphericalBesselJ_def]
   exact TauCeti.deriv_deriv_linearCombination_eq_zero
     (analyticAt_sphericalBesselJ n z).contDiffAt (analyticAt_sphericalBesselY n hz).contDiffAt
     (sphericalBesselJ_ode n z) (sphericalBesselY_ode n z) a b
@@ -471,8 +499,7 @@ theorem modifiedSphericalBesselI1_add_modifiedSphericalBesselI2_ode (n : ℕ) (a
   rcases eq_or_ne z 0 with rfl | hz
   · rcases n with _ | n
     · simp
-    · rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega)]
-      simp [modifiedSphericalBesselI1_def]
+    · simp [modifiedSphericalBesselI1_def]
   have h := TauCeti.deriv_deriv_linearCombination_eq_zero (A := z ^ 2) (B := 2 * z)
     (C := -(z ^ 2 + n * (n + 1)))
     (analyticAt_modifiedSphericalBesselI1 n z).contDiffAt

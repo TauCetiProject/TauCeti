@@ -19,6 +19,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Polynomial.Pochhammer
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -68,6 +69,8 @@ of `hankelCoeff p k`.
 * `Complex.hankelCoeff_eq_ascPochhammer`, `Complex.hankelCoeff_conj`, and
   `TauCeti.ringChoose_sub_half_mul_Gamma_add_half_add`: Hankel's coefficients through Pochhammer
   symbols, at the conjugate order, and through binomial coefficients and Gamma values.
+* `TauCeti.hankelCoeff_natCast_add_inv_two` and `TauCeti.hankelCoeff_add_one_succ`: Hankel's
+  coefficients at half-integer orders through factorials, and the shift of the order by `1`.
 
 ## References
 
@@ -817,6 +820,49 @@ theorem hankelCoeff_natCast_add_inv_two_of_lt {m k : ℕ} (hmk : m < k) :
   rw [hankelCoeff_def, Finset.prod_eq_zero (Finset.mem_range.mpr hmk), zero_div]
   field_simp
   ring
+
+/-- At positive half-integer orders `n + 2⁻¹`, Hankel's coefficients are
+`a_k(n + 1/2) = (n + k)! / (2ᵏ k! (n - k)!)` for `k ≤ n` (DLMF 10.49.1). -/
+theorem hankelCoeff_natCast_add_inv_two {n k : ℕ} (hkn : k ≤ n) :
+    hankelCoeff ((n : ℂ) + 2⁻¹) k = (n + k)! / (2 ^ k * k ! * (n - k)!) := by
+  induction k with
+  | zero => simp [Nat.factorial_ne_zero]
+  | succ k ih =>
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hkn
+    have hd : (d ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 d.factorial_ne_zero
+    have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+    have hd1 : (d + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero d
+    have hk1 : (k + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero k
+    rw [hankelCoeff_succ, ih (by omega), show k + d + 1 - k = d + 1 by omega,
+      show k + d + 1 - (k + 1) = d by omega, ← add_assoc, Nat.factorial_succ, Nat.factorial_succ,
+      Nat.factorial_succ]
+    push_cast
+    field_simp
+    ring
+
+/-- The shift of the order by `1` in Hankel's coefficients:
+`a_{k+1}(p + 1) = a_{k+1}(p) + (p + k + 1/2) a_k(p)`. -/
+theorem hankelCoeff_add_one_succ (p : ℂ) (k : ℕ) :
+    hankelCoeff (p + 1) (k + 1) =
+      hankelCoeff p (k + 1) + (p + k + 2⁻¹) * hankelCoeff p k := by
+  have hk : (k + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero k
+  have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  -- `(-1/2 - p)_{k+1}` starts with the factor `-(1/2 + p)`, which completes `(3/2 + p)_{k+1}`
+  -- to `(1/2 + p)_{k+2}`
+  have h₁ := ascPochhammer_succ_eval_left k (1 / 2 - (p + 1))
+  have h₂ := ascPochhammer_succ_eval_left (k + 1) (1 / 2 + p)
+  rw [show 1 / 2 - (p + 1) + 1 = 1 / 2 - p by ring] at h₁
+  rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval,
+    show 1 / 2 + p + 1 = 1 / 2 + (p + 1) by ring] at h₂
+  rw [hankelCoeff_eq_ascPochhammer, hankelCoeff_eq_ascPochhammer, hankelCoeff_eq_ascPochhammer,
+    h₁, ascPochhammer_succ_eval k (1 / 2 - p), ascPochhammer_succ_eval k (1 / 2 + p),
+    Nat.factorial_succ, pow_succ]
+  push_cast at h₂ ⊢
+  generalize (ascPochhammer ℂ k).eval (1 / 2 - p) = A at *
+  generalize (ascPochhammer ℂ k).eval (1 / 2 + p) = B at *
+  generalize (ascPochhammer ℂ (k + 1)).eval (1 / 2 + (p + 1)) = C at *
+  field_simp
+  linear_combination (-4 * A) * h₂
 
 /-- At order `p = 2⁻¹`, all positive-index Hankel coefficients vanish, reflecting the exact
 exponential form of `K_{1/2}`. -/
