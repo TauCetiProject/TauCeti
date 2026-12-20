@@ -21,6 +21,7 @@ import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Process.PathLaw.Continuous
 
 /-!
 # Coordinate vector Brownian motion
@@ -275,6 +276,17 @@ theorem congr_indist (hB : IsBrownianVector B P) (h : ∀ i, B i ≡ᵐ[P] C i) 
 /-- Over `[IsEmpty ι]`, any process family on a probability space satisfies `IsBrownianVector`. -/
 theorem of_isEmpty [IsEmpty ι] [IsProbabilityMeasure P] (B : ι → ℝ≥0 → Ω → ℝ) :
     IsBrownianVector B P := ⟨.of_isEmpty B, fun i ↦ isEmptyElim i⟩
+
+/-- The law of all coordinate paths of a finite-dimensional Brownian motion is the product of the
+scalar Brownian path laws. In particular it does not depend on the probability space. -/
+theorem hasLaw_pi_brownianProjectiveLimit [Fintype ι] (hB : IsBrownianVector B P) :
+    HasLaw (fun ω i t ↦ B i t ω) (Measure.pi fun _ : ι ↦ brownianProjectiveLimit) P := by
+  refine hB.iIndepFun.hasLaw_pi fun i ↦
+    hasLaw_brownianProjectiveLimit_iff.2 ⟨hB.isPreBrownianReal i, ?_⟩
+  obtain ⟨F, hF, hFB⟩ := exists_measurable_continuousMap_ae_eq (hB.aemeasurable i)
+    (hB.ae_continuous i)
+  exact ⟨fun ω t ↦ F ω t, .of_eval fun t ↦ ContinuousMap.measurable_iff_eval.1 hF t,
+    hFB.mono fun ω hω ↦ funext fun t ↦ (hω t).symm⟩
 
 /-- Restricting coordinates along an injective map preserves `IsBrownianVector`. -/
 theorem precomp {g : κ → ι} (hg : Function.Injective g) (hB : IsBrownianVector B P) :
