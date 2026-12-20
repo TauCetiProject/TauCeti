@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Product
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The flag bundle in the product of relative Grassmannians
@@ -24,11 +26,23 @@ the flag bundle restricts on that part to the incidence inclusion
 `TauCeti.AlgebraicGeometry.flagSchemeι`
 (`AlgebraicGeometry.Scheme.Modules.isPullback_flagBundleToGrassmannianProduct`).
 
+The preimages of the affine opens under the structure morphism of the product
+(`AlgebraicGeometry.Scheme.Modules.grassmannianProduct_hom_preimage`) form a cover
+(`AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianProductι_eq_top`).
+The map recording the steps is a closed immersion
+(`AlgebraicGeometry.Scheme.Modules.isClosedImmersion_flagBundleToGrassmannianProduct`).
+Its ideal sheaf restricts on each chart to the incidence ideal of the sections
+(`AlgebraicGeometry.Scheme.Modules.comap_ker_flagBundleToGrassmannianProduct_grassmannianProductι`).
+On a nonempty list, `TauCeti.AlgebraicGeometry.flagIncidence_eq_transitionIncidence_succ`
+identifies this ideal with the equations for consecutive steps alone.
+
 ## References
 
 * A. Grothendieck, J. Dieudonné, *Éléments de géométrie algébrique I* (Springer, 1971),
   (9.9.3.2), for incidence in the product of relative Grassmannians. Here the kernels
   increase along the list, so the quotient ranks run in the opposite order.
+* The closed immersion and ideal calculation are adapted from Richard Eager's
+  `Preview.closed` and `Preview.ideal` in his unpublished Grassmannians formalization.
 -/
 
 public section
@@ -103,6 +117,19 @@ instance isOpenImmersion_grassmannianProductι :
   MorphismProperty.of_isPullback (P := @IsOpenImmersion)
     (E.isPullback_grassmannianProductι_fromSpec q U) inferInstance
 
+/-- The part of the product over an affine open is the image of the corresponding chart. -/
+theorem grassmannianProduct_hom_preimage :
+    (E.grassmannianProduct q).hom ⁻¹ᵁ U.val = (E.grassmannianProductι q U).opensRange := by
+  have := U.property.isOpenImmersion_fromSpec
+  rw [← Scheme.preimage_opensRange_of_isPullback (E.isPullback_grassmannianProductι_fromSpec q U),
+    U.property.opensRange_fromSpec]
+
+/-- The charts over the affine opens of the base cover the product of Grassmannians. -/
+theorem iSup_opensRange_grassmannianProductι_eq_top :
+    ⨆ U : X.affineOpens, (E.grassmannianProductι q U).opensRange = ⊤ := by
+  simp_rw [← grassmannianProduct_hom_preimage]
+  exact (E.grassmannianProduct q).hom.iSup_preimage_eq_top (iSup_affineOpens_eq_top X)
+
 /-- Over an affine scheme the chart for the whole base is the entire product. -/
 instance isIso_grassmannianProductι_top [IsAffine X] :
     IsIso (E.grassmannianProductι q ⟨⊤, isAffineOpen_top X⟩) :=
@@ -145,5 +172,22 @@ theorem isPullback_flagBundleToGrassmannianProduct :
     ← E.flagBundleToGrassmannianProduct_hom q] at h
   exact IsPullback.of_right h (E.flagBundleι_flagBundleToGrassmannianProduct q U).symm
     (E.isPullback_grassmannianProductι_fromSpec q U)
+
+/-- Recording the steps realizes the flag bundle as a closed subscheme of the product
+of the relative Grassmannians. -/
+instance isClosedImmersion_flagBundleToGrassmannianProduct :
+    IsClosedImmersion (E.flagBundleToGrassmannianProduct q) :=
+  IsZariskiLocalAtTarget.of_iSup_eq_top _ (E.iSup_opensRange_grassmannianProductι_eq_top q)
+    fun U ↦ IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
+      (E.isPullback_flagBundleToGrassmannianProduct q U).flip inferInstance
+
+/-- Over an affine open of the base, the defining ideal of the flag bundle in the product
+is the incidence ideal of the sections of the sheaf on that open. -/
+@[simp]
+theorem comap_ker_flagBundleToGrassmannianProduct_grassmannianProductι :
+    (E.flagBundleToGrassmannianProduct q).ker.comap (E.grassmannianProductι q U) =
+      flagIncidence Γ(X, U.val) Γ(E, U.val) q := by
+  rw [← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _
+    (E.isPullback_flagBundleToGrassmannianProduct q U), ker_flagSchemeι]
 
 end AlgebraicGeometry.Scheme.Modules
