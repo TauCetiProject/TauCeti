@@ -125,7 +125,7 @@ theorem latticeAut_unique (ρ : ScalingLattice K q →* (M ≃ₗ[ℤ] M))
 theorem latticeAut_smul (a : ScalingLattice K q) (f : LaurentRing B K) (m : M) :
     Γ.latticeAut a (f • m) = (a • f) • Γ.latticeAut a m := by
   induction a using ScalingLattice.induction_on generalizing f m with
-  | of i => rw [latticeAut_of, latticeAut_of, ScalingLattice.of_smul, gamma_smul]
+  | gen i => rw [latticeAut_of, latticeAut_of, ScalingLattice.of_smul, gamma_smul]
   | one => simp
   | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, hb, ha, mul_smul]
   | inv a ha =>
@@ -140,7 +140,7 @@ theorem map_latticeAut (Γ' : ModifiedQConnection K q N) (φ : M → N)
     (h : ∀ i m, φ (Γ.gamma i m) = Γ'.gamma i (φ m)) (a : ScalingLattice K q) (m : M) :
     φ (Γ.latticeAut a m) = Γ'.latticeAut a (φ m) := by
   induction a using ScalingLattice.induction_on generalizing m with
-  | of i => rw [latticeAut_of, latticeAut_of, h]
+  | gen i => rw [latticeAut_of, latticeAut_of, h]
   | one => simp
   | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
   | inv a ha =>
@@ -369,6 +369,8 @@ theorem ofEquivariantModuleCat_map_hom
   (rfl)
 
 variable (K q) in
+-- Exposed so that the components of the unit and counit have the named functors' objects as
+-- their types, and are stated to be identity maps below.
 /-- **Modified `q`-connections are `ℤ^(K)`-equivariant modules.** The category of modified
 `q`-connections on modules over the Laurent ring `C` is equivalent to the category of `C`-modules
 with an action of the lattice of integer coordinate scalings that is semilinear over the scalings:
@@ -378,12 +380,14 @@ operators `Γ_i = e_i • -` (`TauCeti.LaurentRing.ModifiedQConnectionCat.ofEqui
 The unit and counit are the identity maps: `Γ^(e_i) = Γ_i`
 (`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_of`), and the lattice action of `e_i • -` is
 the given action (`TauCeti.LaurentRing.ModifiedQConnection.ofSMul_latticeAut`). -/
+@[expose]
 def equivalenceEquivariantModuleCat : ModifiedQConnectionCat.{v} K q ≌
     EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q) where
   functor := toEquivariantModuleCat K q
   inverse := ofEquivariantModuleCat K q
+  -- The tactic block elaborates the proof privately, where `ofSMul` unfolds to `e_i • -`.
   unitIso := NatIso.ofComponents
-    (fun X ↦ isoMk (LinearEquiv.refl _ X) fun i x ↦ (X.conn.latticeAut_of i x).symm)
+    (fun X ↦ isoMk (LinearEquiv.refl _ X) fun i x ↦ by exact (X.conn.latticeAut_of i x).symm)
     fun _ ↦ by ext; rfl
   counitIso := NatIso.ofComponents
     (fun Y ↦
@@ -404,6 +408,28 @@ theorem equivalenceEquivariantModuleCat_functor :
 @[simp]
 theorem equivalenceEquivariantModuleCat_inverse :
     (equivalenceEquivariantModuleCat.{v} K q).inverse = ofEquivariantModuleCat K q :=
+  (rfl)
+
+@[simp]
+theorem equivalenceEquivariantModuleCat_unitIso_hom_app_hom (X : ModifiedQConnectionCat.{v} K q) :
+    ((equivalenceEquivariantModuleCat K q).unitIso.hom.app X).hom = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem equivalenceEquivariantModuleCat_unitIso_inv_app_hom (X : ModifiedQConnectionCat.{v} K q) :
+    ((equivalenceEquivariantModuleCat K q).unitIso.inv.app X).hom = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem equivalenceEquivariantModuleCat_counitIso_hom_app_hom
+    (Y : EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q)) :
+    ((equivalenceEquivariantModuleCat K q).counitIso.hom.app Y).hom = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem equivalenceEquivariantModuleCat_counitIso_inv_app_hom
+    (Y : EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q)) :
+    ((equivalenceEquivariantModuleCat K q).counitIso.inv.app Y).hom = LinearMap.id :=
   (rfl)
 
 instance : (toEquivariantModuleCat.{v} K q).IsEquivalence :=

@@ -391,10 +391,11 @@ everywhere. This is `TauCeti.induction_on_ofAdd_single`, through
 `TauCeti.LaurentRing.ScalingLattice.equiv`. -/
 @[elab_as_elim]
 theorem induction_on {p : ScalingLattice K q → Prop} (a : ScalingLattice K q)
-    (of : ∀ i, p (of q i)) (one : p 1) (mul : ∀ a b, p a → p b → p (a * b))
+    (gen : ∀ i, p (of q i)) (one : p 1) (mul : ∀ a b, p a → p b → p (a * b))
     (inv : ∀ a, p a → p a⁻¹) : p a := by
+  -- In the generator case, `of q i` is by definition `(equiv K q).symm (ofAdd (single i 1))`.
   simpa using induction_on_ofAdd_single (p := fun b ↦ p ((equiv K q).symm b)) (equiv K q a)
-    (fun i ↦ of i) (by simpa using one) (fun a b ha hb ↦ by simpa using mul _ _ ha hb)
+    gen (by simpa using one) (fun a b ha hb ↦ by simpa using mul _ _ ha hb)
     (fun a ha ↦ by simpa using inv _ ha)
 
 end ScalingLattice
