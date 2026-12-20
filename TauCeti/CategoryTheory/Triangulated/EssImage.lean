@@ -14,18 +14,15 @@ public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 # Fully faithful triangulated functors with generators in the image
 
 Let `G : C ⥤ D` be a full triangulated functor. The essential image of `G` is a triangulated
-subcategory of `D`: a morphism between two objects of the image comes from `C`, and `G` sends its
-cone to a cone. If `C` has coproducts and `G` preserves them, then the essential image is also
-closed under coproducts. So a fully faithful triangulated functor is an equivalence if its essential
-image contains a class of generators of `D`.
+subcategory of `D`, by an instance of Mathlib. If `C` has coproducts and `G` preserves them, then
+the essential image is also closed under coproducts. So a fully faithful triangulated functor is an
+equivalence if its essential image contains a class of generators of `D`.
 
 Fargues and Scholze use this argument for the functor from the ind-perfect complexes on a quotient
 stack to the modules over the coordinate algebra.
 
 ## Main results
 
-* `CategoryTheory.Functor.essImage_isTriangulated`: the essential image of a full triangulated
-  functor is a triangulated subcategory.
 * `CategoryTheory.Functor.essImage_isClosedUnderColimitsOfShape_discrete`: the closure under
   coproducts.
 * `CategoryTheory.Functor.isEquivalence_of_localizingClosure_eq_top`: the criterion for generators
@@ -70,20 +67,6 @@ variable {C D : Type*} [Category* C] [Category.{w} D] [HasZeroObject C] [HasShif
   [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [HasZeroObject D]
   [HasShift D ℤ] [Preadditive D] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
   (G : C ⥤ D) [G.CommShift ℤ] [G.IsTriangulated]
-
-/-- The essential image of a full triangulated functor is closed under cones. -/
-instance essImage_isTriangulatedClosed₃ [G.Full] : G.essImage.IsTriangulatedClosed₃ :=
-  .mk' fun T hT h₁ h₂ ↦ by
-    obtain ⟨X, ⟨e₁⟩⟩ := h₁
-    obtain ⟨Y, ⟨e₂⟩⟩ := h₂
-    obtain ⟨f, hf⟩ := G.map_surjective (e₁.hom ≫ T.mor₁ ≫ e₂.inv)
-    obtain ⟨Z, g, h, hZ⟩ := distinguished_cocone_triangle f
-    have hGZ := G.map_distinguished _ hZ
-    exact ⟨Z, ⟨Triangle.π₃.mapIso (isoTriangleOfIso₁₂ _ _ hGZ hT e₁ e₂ (by simp [hf]))⟩⟩
-
-/-- **The essential image of a full triangulated functor is a triangulated subcategory.** -/
-instance essImage_isTriangulated [G.Full] : G.essImage.IsTriangulated where
-  toIsTriangulatedClosed₂ := inferInstance
 
 /-- **Generators as a localizing subcategory.** Let `G` be a fully faithful triangulated functor
 that preserves coproducts. If the essential image of `G` contains a class `P` with localizing
