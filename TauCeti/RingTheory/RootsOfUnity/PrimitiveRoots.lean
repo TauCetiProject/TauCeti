@@ -174,20 +174,11 @@ implication is `IsPrimitiveRoot.zpow_of_gcd_eq_one`. -/
 theorem _root_.IsPrimitiveRoot.zpow_iff_gcd_eq_one {G : Type*} [DivisionCommMonoid G] {ζ : G}
     {k : ℕ} (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) (i : ℤ) :
     IsPrimitiveRoot (ζ ^ i) k ↔ i.gcd k = 1 := by
-  refine ⟨fun hi ↦ ?_, h.zpow_of_gcd_eq_one i⟩
-  -- With `g = gcd(i, k)`, `i = g a` and `k = g b`, the power `(ζ ^ i) ^ b = (ζ ^ k) ^ a` is `1`,
-  -- so `k = g b` divides `b`, which forces `g = 1`.
-  obtain ⟨a, ha⟩ : ((i.gcd k : ℕ) : ℤ) ∣ i := Int.gcd_dvd_left ..
-  obtain ⟨b, hb⟩ : ((i.gcd k : ℕ) : ℤ) ∣ k := Int.gcd_dvd_right ..
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    exact h0.ne' (by exact_mod_cast hb.trans (mul_zero _))
-  obtain ⟨c, hc⟩ : (k : ℤ) ∣ b := by
-    have hib : i * b = k * a := by linear_combination b * ha - a * hb
-    rw [← hi.zpow_eq_one_iff_dvd, ← zpow_mul, hib, zpow_mul, h.zpow_eq_one, one_zpow]
-  have hgc : ((i.gcd k : ℕ) : ℤ) * c = 1 :=
-    mul_left_cancel₀ hb0 (by linear_combination (-1 : ℤ) * hc - c * hb)
-  exact_mod_cast Int.eq_one_of_mul_eq_one_right (Int.natCast_nonneg _) hgc
+  -- Reduce to the natural exponent `i.natAbs`, dropping the inverse when `i` is negative.
+  rw [Int.gcd, Int.natAbs_natCast, ← Nat.Coprime, ← h.pow_iff_coprime h0]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+  · rw [zpow_natCast, Int.natAbs_natCast]
+  · rw [zpow_neg, zpow_natCast, IsPrimitiveRoot.inv_iff, Int.natAbs_neg, Int.natAbs_natCast]
 
 /-- **An injective map raising a primitive root to a power has a coprime exponent.** If an
 injective monoid homomorphism `f` sends a primitive `k`-th root of unity `ζ`, `0 < k`, to `ζ ^ d`,
