@@ -121,6 +121,44 @@ def homPlane :
 @[simp] theorem homPlane_ι : (A.homPlane X hc hε).ι = (A.kroneckerPlane X).ι := by
   rw [homPlane, copy_ι]
 
+/-- The frame `l` of the splitting that removes the planes, carried into `Hom(S′, T′)` by
+`homPlane`, is `k_X ⊗ kCoord_Aᵀ`: the first copy of `q × p` spans the maps `k_X ξ kCoord_A`. -/
+theorem homPlane_ι_mul_removeHyperbolic_l :
+    (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).l = X.k ⊗ₖ A.kCoordᵀ := by
+  rw [homPlane_ι, removeHyperbolic_l, ← removePlanes_l (q × p)
+    (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
+  exact A.kroneckerPlane_ι_mul_removePlanes_l X _ _
+
+/-- The frame `k` of the splitting that removes the planes, carried into `Hom(S′, T′)` by
+`homPlane`, is `l_X ⊗ lCoord_Aᵀ`: the second copy of `q × p` spans the maps `l_X ξ lCoord_A`. -/
+theorem homPlane_ι_mul_removeHyperbolic_k :
+    (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).k = X.l ⊗ₖ A.lCoordᵀ := by
+  rw [homPlane_ι, removeHyperbolic_k, ← removePlanes_k (q × p)
+    (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
+  exact A.kroneckerPlane_ι_mul_removePlanes_k X _ _
+
+/-- The core embedding of the splitting that removes the planes, carried into `Hom(S′, T′)` by
+`homPlane`, is `ι_X ⊗ ιCoord_Aᵀ`: the inclusion of `Hom(S, T)` into `Hom(S′, T′)`. -/
+theorem homPlane_ι_mul_removeHyperbolic_ι :
+    (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).ι = X.ι ⊗ₖ A.ιCoordᵀ := by
+  rw [homPlane_ι, removeHyperbolic_ι, ← removePlanes_ι (q × p)
+    (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
+  exact A.kroneckerPlane_ι_mul_removePlanes_ι X _ _
+
+/-- The splitting of `Hom(S′, T′)` induced by `A` followed by the splitting of `Hom(S, T′)` induced
+by `X` has core embedding `ι_X ⊗ ιCoord_Aᵀ`. -/
+theorem homSource_comp_homTarget_ι :
+    ((A.homSource T').comp (X.homTarget S)).ι = X.ι ⊗ₖ A.ιCoordᵀ := by
+  simpa only [comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι] using
+    A.kroneckerSource_comp_kroneckerTarget_ι X T'.isHermitian_gram T'.isUnit_gram
+
+/-- The splitting of `Hom(S′, T′)` induced by `X` followed by the splitting of `Hom(S′, T)` induced
+by `A` has core embedding `ι_X ⊗ ιCoord_Aᵀ`. -/
+theorem homTarget_comp_homSource_ι :
+    ((X.homTarget S').comp (A.homSource T)).ι = X.ι ⊗ₖ A.ιCoordᵀ := by
+  simpa only [comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι] using
+    A.kroneckerTarget_comp_kroneckerSource_ι X
+
 end Plane
 
 /-! ### The terms along a line -/
@@ -206,15 +244,10 @@ theorem homPlane_coreVec_removeHyperbolic_lVec
       (A.homSource T').lVec
         (adelicUncurry E m' p
           (X.k.map (algebraMap E _) * α.1, X.k.map (algebraMap E _) * α.2)) := by
-  have h : (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).l =
-      X.k ⊗ₖ A.kCoordᵀ := by
-    rw [homPlane_ι, removeHyperbolic_l, ← removePlanes_l (q × p)
-      (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
-    exact A.kroneckerPlane_ι_mul_removePlanes_l X _ _
   simp only [lVec_apply, coreVec_apply, infiniteSplitting_ι, finiteSplitting_ι, infiniteSplitting_l,
     finiteSplitting_l, mulVec_mulVec, homSource_l, Matrix.mul_assoc,
-    mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _), ← Matrix.map_mul, h,
-    mulVec_inv_frame_hom_mul_map_kronecker]
+    mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _), ← Matrix.map_mul,
+    homPlane_ι_mul_removeHyperbolic_l, mulVec_inv_frame_hom_mul_map_kronecker]
   simp [Matrix.mul_assoc]
 
 /-- The vector of the core of `homPlane` at the vector `x⁻¹ k α` of the plane, with the planes
@@ -227,18 +260,13 @@ theorem homPlane_coreVec_removeHyperbolic_kVec
         ((removeHyperbolic hc hε (S.hom T) (q × p)).kVec (adelicUncurry E q p α)) =
       (X.homTarget S').lVec (adelicUncurry E q n' (α.1 * A.lCoord.map (algebraMap E _),
         α.2 * A.lCoord.map (algebraMap E _))) := by
-  have h : (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).k =
-      X.l ⊗ₖ A.lCoordᵀ := by
-    rw [homPlane_ι, removeHyperbolic_k, ← removePlanes_k (q × p)
-      (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
-    exact A.kroneckerPlane_ι_mul_removePlanes_k X _ _
   -- Write `homTarget_l = X.l ⊗ 1` as `X.l ⊗ 1ᵀ`, the shape `P ⊗ Qᵀ` of
   -- `mulVec_inv_frame_hom_mul_map_kronecker`.
   have h₁ : X.l ⊗ₖ (1 : Matrix n' n' E) = X.l ⊗ₖ (1 : Matrix n' n' E)ᵀ := by rw [transpose_one]
   simp only [lVec_apply, coreVec_apply, kVec_apply, infiniteSplitting_ι, finiteSplitting_ι,
     infiniteSplitting_k, finiteSplitting_k, infiniteSplitting_l, finiteSplitting_l, mulVec_mulVec,
     homTarget_l, h₁, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _),
-    ← Matrix.map_mul, h, mulVec_inv_frame_hom_mul_map_kronecker]
+    ← Matrix.map_mul, homPlane_ι_mul_removeHyperbolic_k, mulVec_inv_frame_hom_mul_map_kronecker]
   simp [Matrix.mul_assoc]
 
 end PlaneVectors
@@ -294,11 +322,7 @@ theorem lineTerm_eq_slice_comp_zeroTerm
   zeroTerm_comp_slice_eq_slice_comp_zeroTerm W μ μ' hθ h₄ h₇ hθ₁ hθ₀ μP μR hθP (A.homSource T')
     (X.homTarget S) (A.homPlane X hc hε) (removeHyperbolic hc hε (S.hom T) (q × p))
     (by
-      rw [comp_ι, homPlane_ι, removeHyperbolic_ι, ← removePlanes_ι (q × p)
-        (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram),
-        kroneckerPlane_ι_mul_removePlanes_ι,
-        ← A.kroneckerSource_comp_kroneckerTarget_ι X T'.isHermitian_gram T'.isUnit_gram,
-        comp_ι, comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι])
+      rw [comp_ι, homPlane_ι_mul_removeHyperbolic_ι, homSource_comp_homTarget_ι])
     (by
       have h :=
         A.kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero X
@@ -337,10 +361,7 @@ theorem dualLineTerm_eq_slice_comp_zeroTerm
   zeroTerm_comp_slice_eq_slice_comp_zeroTerm W μ₂ μ₂' hθ h₄ h₇ hθ₂ hθ₀ μP μR hθP (X.homTarget S')
     (A.homSource T) (A.homPlane X hc hε) (removeHyperbolic hc hε (S.hom T) (q × p)).swap
     (by
-      rw [comp_ι, homPlane_ι, swap_ι, removeHyperbolic_ι, ← removePlanes_ι (q × p)
-        (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram),
-        kroneckerPlane_ι_mul_removePlanes_ι, ← A.kroneckerTarget_comp_kroneckerSource_ι X,
-        comp_ι, comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι])
+      rw [comp_ι, swap_ι, homPlane_ι_mul_removeHyperbolic_ι, homTarget_comp_homSource_ι])
     (by
       have h :=
         kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero
