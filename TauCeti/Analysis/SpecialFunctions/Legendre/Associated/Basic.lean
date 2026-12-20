@@ -5,13 +5,13 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranchValues
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Values
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -167,6 +167,14 @@ theorem olverLegendreQ_def (ν μ z : ℂ) : olverLegendreQ ν μ z =
 theorem associatedLegendreQ_def (ν μ z : ℂ) : associatedLegendreQ ν μ z =
     exp (μ * π * I) * Gamma (ν + μ + 1) * olverLegendreQ ν μ z := (rfl)
 
+/-- The first component of the Ferrers formula is even in the argument. -/
+@[simp] theorem ferrersW₁_neg (ν μ z : ℂ) : ferrersW₁ ν μ (-z) = ferrersW₁ ν μ z := by
+  simp only [ferrersW₁_def, neg_sq]
+
+/-- The second component of the Ferrers formula is odd in the argument. -/
+@[simp] theorem ferrersW₂_neg (ν μ z : ℂ) : ferrersW₂ ν μ (-z) = -ferrersW₂ ν μ z := by
+  simp only [ferrersW₂_def, neg_sq, mul_neg, neg_mul]
+
 /-! ### Joint holomorphy -/
 
 section Joint
@@ -246,21 +254,38 @@ private theorem analyticAt_ferrersW_aux {G H A B g : E → ℂ} (c : ℂ) (hm : 
   exact (analyticAt_regularizedGaussHypergeometric (x := (A x, B x, c, f x ^ 2)) hz).comp
     (f := fun y => (A y, B y, c, f y ^ 2)) (by fun_prop)
 
+/-- The Ferrers component `w₁` is holomorphic on the doubly cut plane wherever its
+numerator Gamma factor is holomorphic. -/
+theorem _root_.AnalyticAt.ferrersW₁ (hd : AnalyticAt ℂ d x) (hm : AnalyticAt ℂ m x)
+    (hf : AnalyticAt ℂ f x) (h₁ : 1 - f x ∈ slitPlane) (h₂ : 1 + f x ∈ slitPlane)
+    (hΓ : AnalyticAt ℂ (fun y => Gamma (d y / 2 + m y / 2 + 1 / 2)) x) :
+    AnalyticAt ℂ (fun y => Complex.ferrersW₁ (d y) (m y) (f y)) x := by
+  have hW₁ := analyticAt_ferrersW_aux (1 / 2) hm hf h₁ h₂ hΓ
+    (H := fun y => d y / 2 - m y / 2 + 1) (A := fun y => -d y / 2 - m y / 2)
+    (B := fun y => d y / 2 - m y / 2 + 1 / 2) (g := fun _ => 1)
+    (by fun_prop) (by fun_prop) (by fun_prop) analyticAt_const
+  simpa only [ferrersW₁_def, mul_one] using hW₁
+
+/-- The Ferrers component `w₂` is holomorphic on the doubly cut plane wherever its
+numerator Gamma factor is holomorphic. -/
+theorem _root_.AnalyticAt.ferrersW₂ (hd : AnalyticAt ℂ d x) (hm : AnalyticAt ℂ m x)
+    (hf : AnalyticAt ℂ f x) (h₁ : 1 - f x ∈ slitPlane) (h₂ : 1 + f x ∈ slitPlane)
+    (hΓ : AnalyticAt ℂ (fun y => Gamma (d y / 2 + m y / 2 + 1)) x) :
+    AnalyticAt ℂ (fun y => Complex.ferrersW₂ (d y) (m y) (f y)) x := by
+  have hW₂ := analyticAt_ferrersW_aux (3 / 2) hm hf h₁ h₂ hΓ
+    (H := fun y => d y / 2 - m y / 2 + 1 / 2) (A := fun y => 1 / 2 - d y / 2 - m y / 2)
+    (B := fun y => d y / 2 - m y / 2 + 1) (by fun_prop) (by fun_prop) (by fun_prop) hf
+  simpa only [ferrersW₂_def] using hW₂
+
 /-- `ferrersQ (d(y)) (m(y)) (f(y))` is holomorphic in `y` where the two Gamma factors are. -/
 private theorem analyticAt_ferrersQ_aux (hd : AnalyticAt ℂ d x) (hm : AnalyticAt ℂ m x)
     (hf : AnalyticAt ℂ f x) (h₁ : 1 - f x ∈ slitPlane) (h₂ : 1 + f x ∈ slitPlane)
     (hΓ₁ : AnalyticAt ℂ (fun y => Gamma (d y / 2 + m y / 2 + 1 / 2)) x)
     (hΓ₂ : AnalyticAt ℂ (fun y => Gamma (d y / 2 + m y / 2 + 1)) x) :
     AnalyticAt ℂ (fun y => Complex.ferrersQ (d y) (m y) (f y)) x := by
-  simp only [ferrersQ_def, ferrersW₁_def, ferrersW₂_def]
-  have hW₁ := analyticAt_ferrersW_aux (1 / 2) hm hf h₁ h₂ hΓ₁
-    (H := fun y => d y / 2 - m y / 2 + 1) (A := fun y => -d y / 2 - m y / 2)
-    (B := fun y => d y / 2 - m y / 2 + 1 / 2) (g := fun _ => 1)
-    (by fun_prop) (by fun_prop) (by fun_prop) analyticAt_const
-  have hW₂ := analyticAt_ferrersW_aux (3 / 2) hm hf h₁ h₂ hΓ₂
-    (H := fun y => d y / 2 - m y / 2 + 1 / 2) (A := fun y => 1 / 2 - d y / 2 - m y / 2)
-    (B := fun y => d y / 2 - m y / 2 + 1) (by fun_prop) (by fun_prop) (by fun_prop) hf
-  simp only [mul_one] at hW₁
+  simp only [ferrersQ_def]
+  have hW₁ := hd.ferrersW₁ hm hf h₁ h₂ hΓ₁
+  have hW₂ := hd.ferrersW₂ hm hf h₁ h₂ hΓ₂
   have hs : AnalyticAt ℂ (fun y => sin ((d y + m y) * π / 2)) x :=
     (differentiable_sin.analyticAt _).comp (f := fun y => (d y + m y) * π / 2) (by fun_prop)
   have hc : AnalyticAt ℂ (fun y => cos ((d y + m y) * π / 2)) x :=
@@ -500,27 +525,21 @@ theorem olverLegendreQ_zero_one {z : ℂ} (hz : z - 1 ∈ slitPlane) :
   have hz₀ := slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz)
   have hz₁ := slitPlane_ne_zero hz
   have hz₂ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
-  have hsq {w : ℂ} : (w ^ (1 / 2 : ℂ)) ^ 2 = w := by rw [← cpow_nat_mul]; norm_num
-  have hA := hsq (w := z - 1)
-  have hB := hsq (w := z + 1)
-  have hΓ : Gamma (3 / 2) = (Real.sqrt π : ℂ) / 2 := by
-    rw [Gamma_three_halves_eq_Gamma_one_half_div_two, Gamma_one_half_eq, Real.sqrt_eq_rpow,
-      ofReal_cpow Real.pi_pos.le]
-    norm_num
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hA₀ : (z - 1) ^ (1 / 2 : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, hz₁]
   have hB₀ : (z + 1) ^ (1 / 2 : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, hz₂]
   have hF : 1 - (z ^ 2)⁻¹ =
       ((z - 1) ^ (1 / 2 : ℂ) * (z + 1) ^ (1 / 2 : ℂ)) ^ 2 * (z ^ 2)⁻¹ := by
-    rw [mul_pow, hA, hB]
+    rw [mul_pow, one_div, ← Nat.cast_ofNat (R := ℂ) (n := 2),
+      cpow_nat_inv_pow _ two_ne_zero, cpow_nat_inv_pow _ two_ne_zero]
     field_simp
     ring
   simp only [olverLegendreQ_def, zero_div, zero_add]
   rw [show (1 / 2 + 1 / 2 : ℂ) = 1 by norm_num, show (1 / 2 + 1 : ℂ) = 3 / 2 by norm_num,
     regularizedGaussHypergeometric_comm,
     regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma _ _
-      (one_sub_inv_sq_mem_slitPlane hz), hΓ, cpow_neg_one, cpow_one, one_add_one_eq_two,
-    cpow_ofNat, hF]
+      (one_sub_inv_sq_mem_slitPlane hz), Gamma_three_halves, cpow_neg_one, cpow_one,
+    one_add_one_eq_two, cpow_ofNat, hF]
   field_simp
 
 end Complex

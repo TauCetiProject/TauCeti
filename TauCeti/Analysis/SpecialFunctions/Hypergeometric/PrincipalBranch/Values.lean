@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Complex.SlitPlane
