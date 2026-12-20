@@ -3,7 +3,7 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.Conformal.SelfProduct
@@ -52,6 +52,7 @@ def ofGradedSelfProduct (B : GradedFormalVertexAxioms K V)
         div_eq_mul_inv, one_mul, mul_comm, mul_left_comm, mul_assoc] using h) hLzero
 
 /-- The self-OPE constructor preserves the actual formal vertex algebra. -/
+@[simp]
 theorem ofGradedSelfProduct_toFormalVertexAxioms (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hG : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (w : V) (c : K) (hself hLzero) :
@@ -61,6 +62,7 @@ theorem ofGradedSelfProduct_toFormalVertexAxioms (B : GradedFormalVertexAxioms K
   exact CFTTypeVertexOperatorAlgebraAxioms.ofGraded_toFormalVertexAxioms _ _ _ _ _ _ _ _
 
 /-- The constructed conformal state is exactly the supplied state. -/
+@[simp]
 theorem ofGradedSelfProduct_conformalVector (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hG : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (w : V) (c : K) (hself hLzero) :
@@ -69,6 +71,7 @@ theorem ofGradedSelfProduct_conformalVector (B : GradedFormalVertexAxioms K V)
   exact CFTTypeVertexOperatorAlgebraAxioms.ofGraded_conformalVector _ _ _ _ _ _ _ _
 
 /-- Nontrivial carriers retain the supplied central scalar. -/
+@[simp]
 theorem ofGradedSelfProduct_centralCharge_of_nontrivial [Nontrivial V]
     (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hG : ∀ n : ℕ, B.grading n = G (n : ℤ))
@@ -78,6 +81,7 @@ theorem ofGradedSelfProduct_centralCharge_of_nontrivial [Nontrivial V]
   exact CFTTypeVertexOperatorAlgebraAxioms.ofGraded_centralCharge_of_nontrivial _ _ _ _ _ _ _ _
 
 /-- The self-OPE assembly preserves every supplied integer grading piece. -/
+@[simp]
 theorem ofGradedSelfProduct_grading (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hG : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (w : V) (c : K) (hself hLzero) (d : ℤ) :

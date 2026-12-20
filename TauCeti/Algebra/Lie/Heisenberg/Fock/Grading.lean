@@ -389,4 +389,92 @@ theorem annihilation_mem_signedWeightPiece
   simpa only [D, Derivation.conjAlgEquiv_apply, E, AlgEquiv.symm_apply_apply,
     sub_eq_add_neg, add_assoc] using hd
 
+/-- Every signed creation-weight piece is finitely generated, including negative zero pieces. -/
+theorem moduleFinite_signedWeightPiece [Finite ι] (basis : Module.Basis ι R H) (d : ℤ) :
+    Module.Finite R (signedWeightPiece basis d) := by
+  by_cases hd : d < 0
+  · rw [signedWeightPiece_eq_bot_of_neg basis hd]
+    infer_instance
+  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, d = n := ⟨d.toNat, by omega⟩
+    rw [signedWeightPiece_natCast]
+    infer_instance
+
+end TauCeti.HeisenbergFockSpace
+
+namespace TauCeti.HeisenbergFockSpace
+open _root_.SymmetricAlgebra _root_.TauCeti.SymmetricAlgebra Module
+variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
+/-- The oscillator degree operator before extending by the Leibniz rule. -/
+def creationDegree : Module.End R (ℕ →₀ H) :=
+  Finsupp.lsum R fun j ↦ ((j : R) + 1) • Finsupp.lsingle j
+
+/-- The degree operator scales each oscillator generator by its creation weight. -/
+@[simp]
+theorem creationDegree_single (j : ℕ) (h : H) :
+    creationDegree (R := R) (Finsupp.single j h) = ((j : R) + 1) • Finsupp.single j h := by
+  rw [creationDegree, Finsupp.lsum_single, LinearMap.smul_apply, Finsupp.lsingle_apply]
+
+/-- The native Fock Euler derivation for creation weight, independent of a basis or a form. -/
+def degreeDerivation : Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H) :=
+  derivationOfEnd R (ℕ →₀ H) creationDegree
+
+/-- Euler scales a single creation generator by its creation weight. -/
+@[simp]
+theorem degreeDerivation_ι_single (j : ℕ) (h : H) :
+    degreeDerivation (ι R (ℕ →₀ H) (Finsupp.single j h)) =
+      ((j : R) + 1) • ι R (ℕ →₀ H) (Finsupp.single j h) := by
+  rw [degreeDerivation, derivationOfEnd_ι, creationDegree_single, map_smul]
+
+/-- Polynomial coordinates identify the native degree derivation on every Fock state. -/
+theorem equivMvPolynomial_degreeDerivation (b : Module.Basis I R H)
+    (p : HeisenbergFockSpace R H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) (degreeDerivation p) =
+      (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i)
+        (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p) := by
+  classical
+  let c := Finsupp.basis fun _ : ℕ ↦ b
+  let e := SymmetricAlgebra.equivMvPolynomial c
+  have key : e.toLinearMap ∘ₗ degreeDerivation.toLinearMap ∘ₗ ι R (ℕ →₀ H) =
+      ((MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦
+        (i.1 + 1) • MvPolynomial.X i)).toLinearMap ∘ₗ e.toLinearMap ∘ₗ ι R (ℕ →₀ H) := by
+    apply c.ext
+    rintro ⟨j, i⟩
+    have hc : c ⟨j, i⟩ = Finsupp.single j (b i) := by simp [c, Finsupp.coe_basis]
+    change e (degreeDerivation (ι R (ℕ →₀ H) (c ⟨j, i⟩))) =
+      (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦
+        (i.1 + 1) • MvPolynomial.X i) (e (ι R (ℕ →₀ H) (c ⟨j, i⟩)))
+    rw [hc, degreeDerivation_ι_single, map_smul, ← hc]
+    simp [e, ← Nat.cast_smul_eq_nsmul R]
+  change e (degreeDerivation p) =
+    (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i) (e p)
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp [e]
+  | ι v => exact LinearMap.congr_fun key v
+  | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
+  | add p q hp hq => simp [hp, hq]
+
+/-- The native Euler operator acts by the actual weight on every existing Fock weight piece. -/
+theorem degreeDerivation_of_mem_weightPiece (b : Module.Basis I R H) {d : ℕ}
+    {p : HeisenbergFockSpace R H} (hp : p ∈ weightPiece b d) : degreeDerivation p = d • p := by
+  apply (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).injective
+  rw [equivMvPolynomial_degreeDerivation, map_nsmul]
+  exact MvPolynomial.IsWeightedHomogeneous.derivation_eq_nsmul
+    ((MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i))
+    (fun i => MvPolynomial.mkDerivation_X R _ i) ((mem_weightPiece b).mp hp)
+
+/-- The negative oscillator commutator fixes Euler's action on all creation generators. -/
+theorem degreeDerivation_creation_commutator (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    (degreeDerivation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) *
+        modeOperator B (Int.negSucc j) h -
+      modeOperator B (Int.negSucc j) h *
+        (degreeDerivation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) =
+        (j + 1) • modeOperator B (Int.negSucc j) h := by
+  apply LinearMap.ext
+  intro p
+  simp only [LinearMap.sub_apply, mul_apply_eq_comp, modeOperator_negSucc,
+    LinearMap.mulLeft_apply, Derivation.coeFn_coe, Derivation.leibniz,
+    degreeDerivation_ι_single, LinearMap.smul_apply]
+  simp [← Nat.cast_smul_eq_nsmul R, mul_comm]
+
 end TauCeti.HeisenbergFockSpace

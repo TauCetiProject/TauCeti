@@ -3,7 +3,7 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import Mathlib.Algebra.Module.Rat
@@ -34,18 +34,10 @@ open TauCeti VertexOperator
 
 variable {R V : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup V] [Module R V]
 
-private theorem choose_three_central (m : ℤ) (c : R) :
+private theorem choose_three_half_mul (m : ℤ) (c : R) :
     ((Ring.choose (m + 1) 3 : ℤ) : R) * (algebraMap ℚ R (1 / 2) * c) =
       algebraMap ℚ R (1 / 12) * ((m : R) ^ 3 - m) * c := by
-  have hQ : ((Ring.choose (m + 1) 3 : ℤ) : ℚ) =
-      (1 / 6 : ℚ) * ((m : ℚ) ^ 3 - m) := by
-    rw [← TauCeti.Ring.choose_intCast,
-      TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
-    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ, Nat.factorial]
-    ring
-  have hR := congrArg (algebraMap ℚ R) hQ
-  simp only [map_intCast, map_mul, map_sub, map_pow] at hR
-  rw [hR]
+  rw [TauCeti.Ring.intCast_choose_add_one_three]
   have hc : algebraMap ℚ R (1 / 6) * algebraMap ℚ R (1 / 2) =
       algebraMap ℚ R (1 / 12) := by
     rw [← map_mul]
@@ -94,7 +86,7 @@ theorem virasoro_of_self_product (A : FormalVertexAxioms R V) (w : V) (c : R)
           (algebraMap ℚ R (1 / 12) * ((m : R) ^ 3 - m) * c) •
             (1 : Module.End R V) else 0) := by
   rw [lie_ncoeff_conformal_eq_terms A w c h0 h1 h2 h3 hhigh]
-  simp only [← Int.cast_smul_eq_zsmul R, smul_smul, choose_three_central,
+  simp only [← Int.cast_smul_eq_zsmul R, smul_smul, choose_three_half_mul,
     Int.cast_neg, Int.cast_add, Int.cast_ofNat]
   by_cases hmn : m + n = 0
   · simp only [hmn, ite_true]

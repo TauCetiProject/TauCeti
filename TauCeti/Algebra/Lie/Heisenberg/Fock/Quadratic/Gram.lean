@@ -3,10 +3,10 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.SelfProduct
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Defs
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Gram
 public import TauCeti.LinearAlgebra.BilinearForm.Contraction
 
@@ -52,7 +52,7 @@ theorem finiteQuadraticState_eq_quadraticState (basis : Basis J R H)
   simp only [f, g, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
     LinearMap.comp_apply, Finsupp.lsingle_apply] at ht
   change finiteQuadraticState s c a b = quadraticState B hn
-  change _ = (2 : R) • finiteQuadraticState s c a b at ht
+  rw [← finiteQuadraticState_def] at ht
   rw [quadraticState_eq_sum B hn basis, ht, smul_smul, inv_mul_cancel₀ h2, one_smul]
 end TauCeti.HeisenbergFockSpace
 

@@ -3,7 +3,7 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Field
@@ -91,6 +91,36 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
+/-- Fock endomorphisms agree if they agree on the vacuum and have the same commutators
+with every negative creation mode. -/
+theorem eq_of_apply_one_eq_of_creation_commutator_eq (B : LinearMap.BilinForm R H)
+    (f g : Module.End R (HeisenbergFockSpace R H)) (h1 : f 1 = g 1)
+    (hc : ∀ n < 0, ∀ h : H,
+      f * modeOperator B n h - modeOperator B n h * f =
+        g * modeOperator B n h - modeOperator B n h * g) : f = g := by
+  let D := f - g
+  have hcomm (n : ℤ) (hn : n < 0) (h : H) :
+      D * modeOperator B n h = modeOperator B n h * D := by
+    apply sub_eq_zero.mp
+    calc
+      D * modeOperator B n h - modeOperator B n h * D =
+          (f * modeOperator B n h - modeOperator B n h * f) -
+            (g * modeOperator B n h - modeOperator B n h * g) := by
+        dsimp only [D]
+        rw [sub_mul, mul_sub]
+        abel
+      _ = 0 := by rw [hc n hn h, sub_self]
+  have hker : (1 : HeisenbergFockSpace R H) ∈ D.ker := by
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, h1, sub_self]
+  have hstable (n : ℤ) (hn : n < 0) (h : H) (p : HeisenbergFockSpace R H)
+      (hp : p ∈ D.ker) : modeOperator B n h p ∈ D.ker := by
+    apply LinearMap.mem_ker.mpr
+    have heq := LinearMap.congr_fun (hcomm n hn h) p
+    rw [mul_apply_eq_comp, mul_apply_eq_comp] at heq
+    rw [heq, LinearMap.mem_ker.mp hp, map_zero]
+  have hz := LinearMap.ker_eq_top.mp (eq_top_of_one_mem B D.ker hker hstable)
+  exact sub_eq_zero.mp hz
+
 /-- For a finite identity contraction, the zeroth quadratic field coefficient is exactly
 the translation endomorphism on every Fock state. -/
 theorem weighted_quadratic_translation [HasUniqueDiv (HeisenbergFockSpace R H)]
@@ -101,51 +131,17 @@ theorem weighted_quadratic_translation [HasUniqueDiv (HeisenbergFockSpace R H)]
         (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
           ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))))[[0]] =
       (translation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) := by
-  let A := formalVertexAxioms B hB
-  let Q := ∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
-    ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))
-  let T : Module.End R (HeisenbergFockSpace R H) := translation (R := R) (H := H)
-  let D : Module.End R (HeisenbergFockSpace R H) := (A.field Q)[[0]] - T
-  have hcomm (n : ℤ) (h : H) : D * modeOperator B n h = modeOperator B n h * D := by
+  apply eq_of_apply_one_eq_of_creation_commutator_eq B
+  · have hv := (formalVertexAxioms B hB).ncoeff_field_apply_vacuum_of_nonneg
+      (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
+        ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))) 0 (by omega)
+    simpa only [formalVertexAxioms_vacuum, Derivation.coeFn_coe,
+      translation.map_one_eq_zero] using hv
+  · intro n _ h
     have hx := weighted_quadratic_mixed B hB s c a b hc h 0 n
     simp only [zero_add, ncoeff_bosonField, Ring.lie_def] at hx
-    have ht := translation_commutator B n h
-    have heq : (A.field Q)[[0]] * modeOperator B n h -
-        modeOperator B n h * (A.field Q)[[0]] = T * modeOperator B n h -
-          modeOperator B n h * T := by
-      dsimp only [A, Q, T]
-      rw [hx, ht]
-      simp [← Int.cast_smul_eq_zsmul R]
-    apply sub_eq_zero.mp
-    calc
-      D * modeOperator B n h - modeOperator B n h * D =
-          ((A.field Q)[[0]] * modeOperator B n h -
-            modeOperator B n h * (A.field Q)[[0]]) -
-          (T * modeOperator B n h - modeOperator B n h * T) := by
-        dsimp only [D]
-        rw [sub_mul, mul_sub]
-        abel
-      _ = 0 := by rw [heq, sub_self]
-  have hT : T 1 = 0 := by
-    dsimp only [T]
-    rw [Derivation.coeFn_coe]
-    exact translation.map_one_eq_zero
-  have h1 : (1 : HeisenbergFockSpace R H) ∈ D.ker := by
-    apply LinearMap.mem_ker.mpr
-    dsimp only [D]
-    rw [LinearMap.sub_apply, hT, sub_zero]
-    have hv := A.ncoeff_field_apply_vacuum_of_nonneg Q 0 (by omega)
-    simpa only [A, formalVertexAxioms_vacuum] using hv
-  have hstable (n : ℤ) (_hn : n < 0) (h : H) (p : HeisenbergFockSpace R H)
-      (hp : p ∈ D.ker) : modeOperator B n h p ∈ D.ker := by
-    apply LinearMap.mem_ker.mpr
-    have heq := LinearMap.congr_fun (hcomm n h) p
-    rw [mul_apply_eq_comp, mul_apply_eq_comp] at heq
-    rw [heq, LinearMap.mem_ker.mp hp, map_zero]
-  have hker := eq_top_of_one_mem B D.ker h1 hstable
-  have hD := LinearMap.ker_eq_top.mp hker
-  dsimp only [D] at hD
-  exact sub_eq_zero.mp hD
+    rw [hx, translation_commutator]
+    simp only [← Int.cast_smul_eq_zsmul R, Int.cast_neg]
 
 end TauCeti.HeisenbergFockSpace
 

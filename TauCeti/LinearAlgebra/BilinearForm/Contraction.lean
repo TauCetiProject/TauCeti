@@ -3,11 +3,12 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -69,7 +70,7 @@ theorem nondegenerate_of_contraction (B : LinearMap.BilinForm R H) (hB : B.IsSym
 
 end
 section
-variable {R H I J W : Type*} [Field R] [AddCommGroup H] [Module R H]
+variable {R H I J : Type*} [CommRing R] [Nontrivial R] [AddCommGroup H] [Module R H]
 
 /-- Any basis has a finite index type once the finite contraction identity holds. -/
 theorem finite_basis_of_contraction (basis : Module.Basis I R H)
@@ -78,6 +79,12 @@ theorem finite_basis_of_contraction (basis : Module.Basis I R H)
   have : Module.Finite R H := moduleFinite_of_contraction B s c a b hc
   exact basis.finite_index_of_rank_lt_aleph0 (Module.rank_lt_aleph0 R H)
 
+
+
+
+end
+section
+variable {R H I J W : Type*} [Field R] [AddCommGroup H] [Module R H]
 
 /-- A finite identity contraction evaluates any symmetric bilinear map as twice its finite sum. -/
 theorem sum_symmetric_bilinear_of_contraction [AddCommGroup W] [Module R W]
@@ -119,6 +126,28 @@ theorem sum_half_basis_dualBasis_contraction [Fintype I] [DecidableEq I]
   rw [← Finset.smul_sum, Finset.sum_add_distrib, B.sum_apply_smul_dualBasis hn basis h,
     hs, ← two_smul R, smul_smul,
     inv_mul_cancel₀ h2, one_smul]
+
+
+
+/-- Taking native trace of the finite identity contraction fixes the central scalar. -/
+theorem sum_mul_apply_eq_finrank_div_two_of_contraction
+    (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
+    (s : Finset I) (c : I → R) (a b : I → H)
+    (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h) (h2 : (2 : R) ≠ 0) :
+    ∑ i ∈ s, c i * B (a i) (b i) = (Module.finrank R H : R) / 2 := by
+  let : Module.Finite R H := B.moduleFinite_of_contraction s c a b hc
+  have he : (∑ i ∈ s, c i • ((B (a i)).smulRight (b i) +
+      (B (b i)).smulRight (a i))) = (LinearMap.id : Module.End R H) := by
+    ext h
+    simpa only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.add_apply,
+      LinearMap.smulRight_apply, LinearMap.id_apply, hB.eq] using hc h
+  have ht := congrArg (LinearMap.trace R H) he
+  simp only [map_sum, map_smul, map_add, LinearMap.trace_smulRight,
+    LinearMap.trace_id, smul_eq_mul] at ht
+  have he' : (2 : R) * (∑ i ∈ s, c i * B (a i) (b i)) = (Module.finrank R H : R) := by
+    rw [Finset.mul_sum]
+    simpa only [mul_add, two_mul, hB.eq] using ht
+  exact (eq_div_iff h2).2 (by simpa only [mul_comm] using he')
 
 
 end
