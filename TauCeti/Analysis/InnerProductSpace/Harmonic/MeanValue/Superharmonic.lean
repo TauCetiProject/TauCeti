@@ -147,17 +147,11 @@ theorem IsSuperharmonicOn.tendsto_sphereMean [Nontrivial E] (hs : IsSuperharmoni
 theorem IsSuperharmonicOn.antitoneOn_ballMean (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω)
     (hsub : closedBall x R ⊆ Ω) : AntitoneOn (fun r ↦ ballMean s x r μ) (Ioc 0 R) := by
   intro r hr R' hR' hrR'
-  have hsup : ∀ᵐ y ∂μ, y ∈ Ω → ∀ ρ, 0 < ρ → closedBall y ρ ⊆ Ω →
-      ⨍ z in ball y ρ, (s z).toReal ∂μ ≤ (s y).toReal := by
-    filter_upwards [(ae_restrict_iff' hΩ.measurableSet).1 (hs.ae_ne_top hΩ)]
-      with y hy hyΩ ρ hρ hyρ
-    simpa using EReal.toReal_le_toReal (hs.setAverage_toReal_le hΩ hρ hyρ) (EReal.coe_ne_bot _)
-      (hy hyΩ)
   have hsubR' := (closedBall_subset_closedBall hR'.2).trans hsub
   dsimp only
   rw [hs.ballMean_eq_setAverage_toReal hΩ ((closedBall_subset_closedBall hr.2).trans hsub),
     hs.ballMean_eq_setAverage_toReal hΩ hsubR']
   exact EReal.coe_le_coe_iff.2 (setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le hΩ
-    (hs.locallyIntegrableOn hΩ) hsup hr.1 hrR' hsubR')
+    (hs.locallyIntegrableOn hΩ) (hs.ae_setAverage_toReal_le hΩ) hr.1 hrR' hsubR')
 
 end TauCeti

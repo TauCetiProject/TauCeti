@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Radial
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
 
 /-!
 # Radial mollifications of subharmonic functions
@@ -37,7 +38,7 @@ mollifications `ρ n ⋆ v` by smooth kernels, lying above `u` and converging to
 of `U` (`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`).
 
 The real part `v` is locally integrable on `U`
-(`TauCeti.ESubharmonicOn.locallyIntegrableOn_toReal`), which makes the convolutions exist. The
+(`TauCeti.ESubharmonicOn.locallyIntegrableOn`), which makes the convolutions exist. The
 remaining hypothesis, `u ≠ -∞` almost everywhere, holds for every subharmonic function on a
 connected open set that is not identically `-∞` (Demailly, Theorem 4.17;
 `TauCeti.ESubharmonicOn.ae_ne_bot`). It cannot be dropped from the convergence: the constant `-∞`
@@ -150,7 +151,7 @@ theorem ESubharmonicOn.tendsto_convolution_lsmul_toReal (hu : ESubharmonicOn u U
 /-- **Regularisation of a subharmonic function by smooth radial mollifiers.** Let `u` be
 subharmonic on an open set `U` in the sense of functions with values in `[-∞, ∞)`, with
 `u ≠ -∞` almost everywhere on `U`, and let `v = fun y ↦ (u y).toReal` be its real part, which is
-locally integrable on `U` (`TauCeti.ESubharmonicOn.locallyIntegrableOn_toReal`). There are smooth
+locally integrable on `U` (`TauCeti.ESubharmonicOn.locallyIntegrableOn`). There are smooth
 nonnegative radial kernels `ρ n` of integral `1` supported in `ball 0 (1 / (n + 1))` such that
 `u x ≤ (ρ n ⋆ v) x` whenever `closedBall x (1 / (n + 1)) ⊆ U`, and `(ρ n ⋆ v) x` tends to `u x`
 from above in `EReal` at every `x ∈ U`. -/
@@ -162,7 +163,7 @@ theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
         u x ≤ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) ∧
       ∀ x ∈ U, Tendsto (fun n ↦ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) atTop
         (𝓝[≥] (u x)) := by
-  have hloc := hu.locallyIntegrableOn_toReal hU
+  have hloc := hu.locallyIntegrableOn hU
   choose ρ hρc hρr hρ0 hρ1 hρs hρk using fun n : ℕ ↦
     (volume : Measure E).exists_contDiff_radial_mollifier (R := 1 / (n + 1)) Nat.one_div_pos_of_nat
   -- The kernel `ρ n` is continuous with compact support, and `v` is integrable on every closed

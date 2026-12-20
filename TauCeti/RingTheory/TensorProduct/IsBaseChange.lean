@@ -101,6 +101,11 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   `R'`-algebra `C` of the span of `f(P)` onto the extension of `P` to `C`.
 * `IsBaseChange.cancelBaseChange_trans_cancelBaseChange`: cancelling two successive base changes
   is cancelling the composite base change.
+* `IsBaseChange.restrictScalars_of_isPushout`: along a pushout `S' = S ⊗[R] R'`, a base change
+  from `S` to `S'` is also a base change from `R` to `R'`.
+* `IsBaseChange.tensorEquivOfIsPushout`, `IsBaseChange.tensorEquivOfIsPushout_tmul`: along a
+  pushout `S' = S ⊗[R] R'`, for base changes `f : X → X'` from `S` and `g : Y → Y'` from `R'` to
+  `S'`, the isomorphism `X' ⊗[S'] Y' ≃ X ⊗[R] Y` sending `f x ⊗ g y` to `x ⊗ y`.
 * `IsBaseChange.tensorProduct_induction`: induction on `P ⊗[R'] M'` over the tensors `p ⊗ f m` for
   any `R'`-module `P`.
 * `IsBaseChange.cancelBaseChange_lTensor`: `cancelBaseChange` is natural in maps between base
@@ -461,6 +466,71 @@ theorem cancelBaseChange_trans_cancelBaseChange :
   simp [LinearEquiv.trans_symm]
 
 end CancelBaseChangeTrans
+
+section Pushout
+
+variable {R S R' S' : Type*} [CommSemiring R] [CommRing S] [CommSemiring R'] [CommRing S']
+  [Algebra R S] [Algebra R R'] [Algebra R S'] [Algebra S S'] [Algebra R' S']
+  [IsScalarTower R S S'] [IsScalarTower R R' S'] [Algebra.IsPushout R S R' S']
+
+section PushoutRestrictScalars
+
+variable {M N : Type*} [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [Module R' N] [Module S' N]
+  [IsScalarTower S S' N] [IsScalarTower R' S' N] [IsScalarTower R S N] [IsScalarTower R R' N]
+  {f : M →ₗ[S] N}
+
+/-- **Base change along a pushout.** If `S' = S ⊗[R] R'` and `f : M → N` exhibits `N` as the base
+change of the `S`-module `M` to `S'`, then `f` also exhibits `N` as the base change of `M`, viewed
+as an `R`-module, to `R'`: both are `M ⊗[R] R'`. -/
+theorem restrictScalars_of_isPushout (hf : IsBaseChange S' f) :
+    IsBaseChange R' (f.restrictScalars R) := by
+  have : Algebra.IsPushout R R' S S' := .symm inferInstance
+  refine .of_equiv ((Algebra.IsPushout.cancelBaseChange R R' S S' M).symm ≪≫ₗ
+    hf.equiv.restrictScalars R') fun x => ?_
+  simp [IsBaseChange.equiv_tmul]
+
+end PushoutRestrictScalars
+
+section PushoutTensorEquiv
+
+variable {X X' Y Y' : Type*} [AddCommGroup X] [Module R X] [Module S X] [IsScalarTower R S X]
+  [AddCommMonoid X'] [Module R X'] [Module S X'] [Module R' X'] [Module S' X']
+  [IsScalarTower S S' X'] [IsScalarTower R' S' X'] [IsScalarTower R S X'] [IsScalarTower R R' X']
+  [IsScalarTower R S' X']
+  [AddCommMonoid Y] [Module R Y] [Module R' Y] [IsScalarTower R R' Y]
+  [AddCommMonoid Y'] [Module R' Y'] [Module S' Y'] [IsScalarTower R' S' Y']
+  {f : X →ₗ[S] X'} {g : Y →ₗ[R'] Y'}
+
+variable (R) in
+/-- **Tensor products of base changes along a pushout.** Let `S' = S ⊗[R] R'`. If `f : X → X'`
+exhibits `X'` as the base change of an `S`-module `X` to `S'`, and `g : Y → Y'` exhibits `Y'` as
+the base change of an `R'`-module `Y` to `S'`, then `X' ⊗[S'] Y' ≃ X ⊗[R] Y`, sending
+`f x ⊗ g y` to `x ⊗ y` (`tensorEquivOfIsPushout_tmul`). -/
+noncomputable def tensorEquivOfIsPushout (hf : IsBaseChange S' f) (hg : IsBaseChange S' g) :
+    X' ⊗[S'] Y' ≃ₗ[R] X ⊗[R] Y :=
+  ((hg.cancelBaseChange S' X').restrictScalars R) ≪≫ₗ
+    ((TensorProduct.comm R' X' Y).restrictScalars R) ≪≫ₗ
+    (((restrictScalars_of_isPushout (R' := R') hf).cancelBaseChange R' Y).restrictScalars R) ≪≫ₗ
+    TensorProduct.comm R Y X
+
+@[simp]
+theorem tensorEquivOfIsPushout_tmul (hf : IsBaseChange S' f) (hg : IsBaseChange S' g)
+    (x : X) (y : Y) :
+    tensorEquivOfIsPushout R hf hg (f x ⊗ₜ g y) = x ⊗ₜ y := by
+  have h := (restrictScalars_of_isPushout (R := R) (R' := R') hf).cancelBaseChange_tmul R' y x
+  rw [LinearMap.restrictScalars_apply] at h
+  simp [tensorEquivOfIsPushout, h]
+
+@[simp]
+theorem tensorEquivOfIsPushout_symm_tmul (hf : IsBaseChange S' f) (hg : IsBaseChange S' g)
+    (x : X) (y : Y) :
+    (tensorEquivOfIsPushout R hf hg).symm (x ⊗ₜ y) = f x ⊗ₜ g y :=
+  (LinearEquiv.symm_apply_eq _).2 (tensorEquivOfIsPushout_tmul hf hg x y).symm
+
+end PushoutTensorEquiv
+
+end Pushout
 
 section Induction
 
