@@ -323,23 +323,16 @@ while missing=$(grep -rhoE --include='*.lean' '^(public )?(meta )?import (all )?
 done
 ```
 
-Tell Lake about that trusted cache once per machine, in `~/.lake/config.toml`. The shared cache
-that `scripts/lake-cache-get.sh` reads can miss a given commit, and a depth-1 clone has no
-ancestors to fall back on.
-
-```toml
-[[cache.service]]
-name = "tauceti-trusted"
-kind = "s3"
-artifactEndpoint = "https://trusted-cache.taucetiproject.org/artifacts"
-revisionEndpoint = "https://trusted-cache.taucetiproject.org/revisions"
-```
-
-Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build:
+Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build.
+`lake cache get --package=TauCeti` reads the trusted cache that `lakefile.toml` declares, so the tag
+must be `main-2026-12-12` or later; it does not use `scripts/lake-cache-get.sh`, whose shared cache
+can miss a given commit while a depth-1 clone has no ancestors to fall back on. Without
+`--package=TauCeti`, Lake also looks up the other packages and fails on those with no published
+outputs.
 
 ```bash
 lake exe cache get
-lake cache get --service=tauceti-trusted --repo=TauCetiProject/TauCeti --mappings-only
+lake cache get --package=TauCeti --mappings-only
 lake build TauCeti.Computability.Jump.Basic
 ```
 
