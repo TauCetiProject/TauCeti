@@ -195,8 +195,7 @@ include hdim
 exceptional curve of the blowup `π` of a locally Noetherian scheme `X` at a closed point `p` whose
 local ring is regular of dimension two, and `D′` the strict transform of an effective Cartier
 divisor `D`. Over every field `k` over which `E` is proper,
-`(D′ · E) = ord_p(D) · dim_k H⁰(E, 𝒪_E)`: restricting `π^* 𝒪(D) = 𝒪(E)^{ord_p(D)} ⊗ 𝒪(D′)` to `E`
-gives `0 = ord_p(D) (E · E) + (D′ · E)`, and `(E · E) = -dim_k H⁰(E, 𝒪_E)`. -/
+`(D′ · E) = ord_p(D) · dim_k H⁰(E, 𝒪_E)`. -/
 theorem intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap_eq_mul_finrank
     [IsLocallyNoetherian X]
     [IsProper (((X.fromSpecResidueField p).ker.comap
@@ -212,6 +211,8 @@ theorem intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap_e
   have := hE.isIntegral_subscheme
   have : RelativeDimensionLE 1 ((I.comap I.blowupToBase).subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hE.topologicalKrullDim_subscheme.le
+  -- Restricting `π^* 𝒪(D) = 𝒪(E)^{ord_p(D)} ⊗ 𝒪(D′)` to `E` gives
+  -- `0 = ord_p(D) (E · E) + (D′ · E)`, and `(E · E) = -dim_k H⁰(E, 𝒪_E)`.
   have h := intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero k hp
     (mk hD.toInvertibleSheaf)⁻¹
   dsimp only at h

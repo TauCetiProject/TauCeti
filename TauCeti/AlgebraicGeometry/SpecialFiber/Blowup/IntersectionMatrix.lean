@@ -8,11 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Point.CodimensionOne
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Matrix
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Weight
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Blowup
-import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
-import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
+import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.SpecialFiber
 
 /-!
 # The intersection matrix of a point blowup of a regular model
@@ -162,47 +160,13 @@ theorem vanishingIdeal_closure_pointBlowupSpecialFiberComponentEquiv_some
 
 open IdealSheafData in
 include hp hdim in
-omit [IsIntegral X] [IsIntegral (X.fromSpecResidueField p).ker.blowup]
-  [IsNoetherian (X.fromSpecResidueField p).ker.blowup] in
-/-- The morphism from the reduced closure `C′` of a codimension-one point `y` of the blowup, not
-lying over `p`, to a closed subscheme of `X` containing its image is finite when `C′` is proper over
-a field: it is proper, and its fibres are finite by
-`AlgebraicGeometry.Scheme.finite_preimage_singleton_subschemeι_comp_blowupToBase`. -/
-private theorem isFinite_subschemeMap_blowupToBase {k : Type u} [Field k]
-    (y : CodimensionOnePoint (X.fromSpecResidueField p).ker.blowup)
-    (hy : (X.fromSpecResidueField p).ker.blowupToBase y ≠ p) (J : X.IdealSheafData)
-    (hle : J ≤ (vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
-      isClosed_closure⟩).map (X.fromSpecResidueField p).ker.blowupToBase)
-    [(vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
-      isClosed_closure⟩).subscheme.Over (Spec (.of k))] [J.subscheme.Over (Spec (.of k))]
-    [IsProper ((vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
-      isClosed_closure⟩).subscheme ↘ Spec (.of k))]
-    [IsSeparated (J.subscheme ↘ Spec (.of k))]
-    [(subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle).IsOver (Spec (.of k))] :
-    IsFinite (subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle) := by
-  let g := subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle
-  have : IsProper (g ≫ J.subscheme ↘ Spec (.of k)) := by
-    rw [comp_over]; infer_instance
-  have : IsProper g := IsProper.of_comp g (J.subscheme ↘ Spec (.of k))
-  have : LocallyQuasiFinite g := LocallyQuasiFinite.of_finite_preimage_singleton g fun z ↦
-    (X.finite_preimage_singleton_subschemeι_comp_blowupToBase hp hdim y hy
-      (J.subschemeι z)).subset fun w hw ↦ by
-        rw [Set.mem_preimage, Set.mem_singleton_iff] at hw ⊢
-        rw [← hw, ← Scheme.Hom.comp_apply, ← subschemeMap_subschemeι _ _ _ hle,
-          Scheme.Hom.comp_apply]
-  exact IsFinite.of_isProper_of_locallyQuasiFinite g
-
-open IdealSheafData in
-include hp hdim in
 omit [Ring.DimensionLEOne R] [IsIntegral X] [IsIntegral (X.fromSpecResidueField p).ker.blowup]
   [IsNoetherian (X.fromSpecResidueField p).ker.blowup] in
 /-- **The projection formula along a strict transform.** Let `y` be a codimension-one point of the
 blowup `π : Bl_p X ⟶ X` lying over a codimension-one point `i` of the special fibre of `X`. Then
 every line-bundle class `a` on `X` has the same degree on the strict transform `C′`, the reduced
 closure of `y`, mapping to `X` by `π`, as on the reduced closure `C` of `i`, both computed over the
-residue field of `R`. The induced morphism `C′ ⟶ C` is finite, because it is proper and its fibres
-are finite: away from `p` the blowup is an isomorphism, and over `p` the fibre lies in the finite
-intersection of `C′` with the exceptional curve. It is birational, so it has degree one. -/
+residue field of `R`. -/
 theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper toBase]
     (hX : ∀ x : X, coheight x ≤ 2)
     (y : CodimensionOnePoint (X.fromSpecResidueField p).ker.blowup) (i : CodimensionOnePoint X)
@@ -229,7 +193,6 @@ theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper t
   have hle : J ≤ I.map π :=
     vanishingIdeal_le_map_vanishingIdeal π ((Set.mapsTo_singleton.mpr hx').closure π.continuous)
   let g := subschemeMap I J π hle
-  have hg : g ≫ J.subschemeι = I.subschemeι ≫ π := subschemeMap_subschemeι I J π hle
   have hx'c : (π ≫ toBase) x' = closedPoint R := by rw [comp_apply, hx']; exact hi
   have hI := (π ≫ toBase).ker_specialFiberι_le_vanishingIdeal_closure_singleton hx'c
   have hJ := toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hi
@@ -237,13 +200,6 @@ theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper t
   let := subschemeOverResidueField hJ
   have : g.IsOver (Spec (.of (ResidueField R))) :=
     isOver_subschemeMap_subschemeOverResidueField π hI hJ hle
-  have hgen : g (genericPoint I.subscheme) = genericPoint J.subscheme := by
-    have h := congrArg (fun φ ↦ φ (genericPoint I.subscheme)) hg
-    simp only [Scheme.Hom.comp_apply] at h
-    rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, hx'] at h
-    exact J.subschemeι.isClosedEmbedding.injective
-      (h.trans (subschemeι_genericPoint_vanishingIdeal_closure_singleton _).symm)
-  have : IsDominant g := isDominant_iff_genericPoint_eq.mpr hgen
   have hX' := IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two hp hdim hX
   have hnotmax {Y : Scheme.{u}} (η : CodimensionOnePoint Y) : ¬ IsMax (η : Y) :=
     fun h ↦ one_ne_zero (η.property.symm.trans (coheight_eq_zero.mpr h))
@@ -251,23 +207,17 @@ theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper t
     isProper_subschemeOverResidueField hI
   have : IsProper (J.subscheme ↘ Spec (.of (ResidueField R))) :=
     isProper_subschemeOverResidueField hJ
-  have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of (ResidueField R))) :=
-    (π ≫ toBase).relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX'
-      (hnotmax y) hx'c
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of (ResidueField R))) :=
     toBase.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX (hnotmax i) hi
   have := toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton hi
   have := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX i hi
   have := (π ≫ toBase).finiteDimensional_cohomology_zero_subscheme_closure_singleton hx'c
   have := (π ≫ toBase).finiteDimensional_cohomology_one_subscheme_closure_singleton hX' y hx'c
-  have : IsFinite g :=
-    isFinite_subschemeMap_blowupToBase hp hdim (k := ResidueField R) y (hx' ▸ hne) J hle
-  -- The projection formula, with the degree `[K(C′) : K(C)]` the residue degree of `π` at `y`.
+  -- `C′ ⟶ C` is finite, being proper with finite fibres, and birational, so of degree one.
+  have : IsFinite g := Scheme.isFinite_subschemeMap_blowupToBase hp hdim
+    (k := ResidueField R) y (hx' ▸ hne) J hle
   rw [← LineBundleClass.intersectionNumber_pullback,
-    LineBundleClass.intersectionNumber_pullback_of_isDominant _ g J.subschemeι π hg.symm,
-    g.finrank_fieldRange_functionFieldMap_eq_residueDegree,
-    Scheme.Hom.residueDegree_eq_of_comp_eq hg,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    LineBundleClass.intersectionNumber_pullback_eq_residueDegree_mul_of_isFinite _ π hx' hle,
     residueDegree_blowupToBase_ker_fromSpecResidueField_eq_one hp (hx' ▸ hne), Nat.cast_one,
     one_mul]
 
@@ -283,7 +233,8 @@ open IdealSheafData
 /-- **The self-intersection of the exceptional component.** In the intersection matrix of the
 blowup `Bl_p X` of a model at a closed point `p` of its special fibre whose local ring is regular of
 dimension two, the exceptional curve `E` has `(E · E) = -w`, where `w = dim_k H⁰(E, 𝒪_E)` is its
-weight over the residue field `k`. Only regularity at `p` is needed. -/
+weight over the residue field `k`. Regularity of `X` is assumed only at `p`; the blowup is assumed
+regular so that its intersection matrix is defined. -/
 theorem specialFiberIntersectionMatrix_pointBlowup_none_none :
     ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberIntersectionMatrix
         (toBase.blowupToBase_comp_apply_genericPoint_ne_closedPoint hη hpc)
@@ -291,21 +242,10 @@ theorem specialFiberIntersectionMatrix_pointBlowup_none_none :
         (toBase.pointBlowupSpecialFiberComponentEquiv hη hp hdim hpc none) =
       -(((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberWeight
         (x := ((X.pointBlowupCodimensionOnePointEquiv hp hdim).symm none : _))
-        (by simpa using hpc) : ℤ) := by
-  rw [specialFiberIntersectionMatrix_apply, specialFiberWeight_def]
-  -- Transport the self-intersection of the exceptional divisor along the equality of ideals.
-  have key (J : (X.fromSpecResidueField p).ker.blowup.IdealSheafData)
-      (hJ : J = (X.fromSpecResidueField p).ker.comap (X.fromSpecResidueField p).ker.blowupToBase)
-      (hJE : J.IsEffectiveCartier) (_ : J.subscheme.Over (Spec (.of (ResidueField R)))) :
-      LineBundleClass.intersectionNumber (ResidueField R) J.subschemeι
-          (LineBundleClass.mk hJE.toInvertibleSheaf)⁻¹ =
-        -(Module.finrank (ResidueField R)
-          (Scheme.Modules.Cohomology (InvertibleSheaf.trivial J.subscheme).obj 0) : ℤ) := by
-    subst hJ
-    exact (isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp
-      hdim).intersectionNumber_self _
-  exact key _ (vanishingIdeal_closure_pointBlowupSpecialFiberComponentEquiv_none toBase hη hp hdim
-    hpc) _ _
+        (by simpa using hpc) : ℤ) :=
+  specialFiberIntersectionMatrix_self_eq_neg_specialFiberWeight _ _ _ <| by
+    rw [vanishingIdeal_closure_pointBlowupSpecialFiberComponentEquiv_none]
+    exact isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
 
 end ExceptionalEntry
 

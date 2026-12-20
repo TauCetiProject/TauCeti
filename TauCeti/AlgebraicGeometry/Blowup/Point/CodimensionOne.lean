@@ -69,6 +69,8 @@ generic point.
 * `AlgebraicGeometry.Scheme.finite_preimage_singleton_subschemeι_comp_blowupToBase`: a prime
   divisor of the blowup other than the exceptional curve meets every fibre of the blowup in
   finitely many points.
+* `AlgebraicGeometry.Scheme.isFinite_subschemeMap_blowupToBase`: such a prime divisor, when
+  proper over a field, is finite over every closed subscheme of `X` containing its image.
 
 Here `IdealSheafData` is `AlgebraicGeometry.Scheme.IdealSheafData`.
 
@@ -128,12 +130,12 @@ theorem coheight_blowupToBase_ker_fromSpecResidueField_apply
     (mem_isoLocus_blowupToBase_ker_fromSpecResidueField hp hy)
 
 /-- The blowup of an integral scheme at a point `p` other than its generic point, when integral,
-maps its generic point to the generic point of `X`: it is an isomorphism over the generic point,
-which lies outside the closure of `p`. -/
+maps its generic point to the generic point of `X`. -/
 theorem blowupToBase_ker_fromSpecResidueField_genericPoint [IsIntegral X]
     [IsIntegral (X.fromSpecResidueField p).ker.blowup] (hne : genericPoint X ≠ p) :
     (X.fromSpecResidueField p).ker.blowupToBase
       (genericPoint (X.fromSpecResidueField p).ker.blowup) = genericPoint X := by
+  -- The blowup is an isomorphism over the generic point, which lies outside the closure of `p`.
   have hc : genericPoint X ∉ (X.fromSpecResidueField p).ker.support := by
     rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal, ← SetLike.mem_coe,
       coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk, ← specializes_iff_mem_closure]
@@ -189,11 +191,12 @@ theorem existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_e
 
 /-- **Point blowups keep codimensions at most two.** If every point of `X` has codimension at most
 two, so has every point of the blowup of `X` at a closed point `p` whose local ring is regular of
-dimension two. Away from `p` the blowup is a local isomorphism; above `p` lies the exceptional
-curve, an effective Cartier divisor of dimension one. -/
+dimension two. -/
 theorem coheight_blowup_ker_fromSpecResidueField_le_two (hp : IsClosed ({p} : Set X))
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2) (hX : ∀ x : X, coheight x ≤ 2)
     (y : (X.fromSpecResidueField p).ker.blowup) : coheight y ≤ 2 := by
+  -- Above `p` lies the exceptional curve, an effective Cartier divisor of dimension one; away from
+  -- `p` the blowup is a local isomorphism.
   by_cases hy : (X.fromSpecResidueField p).ker.blowupToBase y = p
   · have : IsLocallyNoetherian (X.fromSpecResidueField p).ker.blowup :=
       LocallyOfFiniteType.isLocallyNoetherian (X.fromSpecResidueField p).ker.blowupToBase
@@ -351,9 +354,7 @@ theorem vanishingIdeal_closure_pointBlowupCodimensionOnePointEquiv_symm_some
 
 /-- **Strict transforms meet the fibres of a point blowup in finitely many points.** Let `C′` be
 the reduced closure of a codimension-one point `y` of the blowup `π : Bl_p X ⟶ X` not lying over
-`p`. Then `C′` meets every fibre of `π` in finitely many points: away from `p` the blowup is
-injective, and over `p` these points lie in the intersection of `C′` with the exceptional curve
-`E ≅ ℙ¹`, a closed subset of `E` missing its generic point. -/
+`p`. Then `C′` meets every fibre of `π` in finitely many points. -/
 theorem finite_preimage_singleton_subschemeι_comp_blowupToBase (hp : IsClosed ({p} : Set X))
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
     (y : CodimensionOnePoint (X.fromSpecResidueField p).ker.blowup)
@@ -363,6 +364,8 @@ theorem finite_preimage_singleton_subschemeι_comp_blowupToBase (hp : IsClosed (
         {x}).Finite := by
   let I := vanishingIdeal (X := (X.fromSpecResidueField p).ker.blowup)
     ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)}, isClosed_closure⟩
+  -- Away from `p` the blowup is injective; over `p` these points lie in the intersection of `C′`
+  -- with the exceptional curve `E ≅ ℙ¹`, a closed subset of `E` missing its generic point.
   by_cases hx : x = p
   · subst hx
     let E := (X.fromSpecResidueField x).ker.comap (X.fromSpecResidueField x).ker.blowupToBase
@@ -408,5 +411,35 @@ theorem finite_preimage_singleton_subschemeι_comp_blowupToBase (hp : IsClosed (
     refine Set.Subsingleton.finite fun w₁ h₁ w₂ h₂ ↦ I.subschemeι.isClosedEmbedding.injective <|
       Hom.subsingleton_preimage_singleton_of_mem_isoLocus _
         (mem_isoLocus_blowupToBase_ker_fromSpecResidueField hp hx) h₁ h₂
+
+/-- **Strict transforms are finite over their images.** Let `C′` be the reduced closure of a
+codimension-one point `y` of the blowup `π : Bl_p X ⟶ X` not lying over `p`, proper over a field
+`k`, and let `C` be a closed subscheme of `X`, separated over `k`, containing the image of `C′`.
+Then the morphism `C′ ⟶ C` induced by `π` is finite whenever it is defined over `k`. -/
+theorem isFinite_subschemeMap_blowupToBase {k : Type u} [Field k] (hp : IsClosed ({p} : Set X))
+    (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
+    (y : CodimensionOnePoint (X.fromSpecResidueField p).ker.blowup)
+    (hy : (X.fromSpecResidueField p).ker.blowupToBase y ≠ p) (J : X.IdealSheafData)
+    (hle : J ≤ (vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
+      isClosed_closure⟩).map (X.fromSpecResidueField p).ker.blowupToBase)
+    [(vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
+      isClosed_closure⟩).subscheme.Over (Spec (.of k))] [J.subscheme.Over (Spec (.of k))]
+    [IsProper ((vanishingIdeal ⟨closure {(y : (X.fromSpecResidueField p).ker.blowup)},
+      isClosed_closure⟩).subscheme ↘ Spec (.of k))]
+    [IsSeparated (J.subscheme ↘ Spec (.of k))]
+    [(subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle).IsOver (Spec (.of k))] :
+    IsFinite (subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle) := by
+  -- The induced morphism is proper, and its fibres are finite.
+  let g := subschemeMap _ J (X.fromSpecResidueField p).ker.blowupToBase hle
+  have : IsProper (g ≫ J.subscheme ↘ Spec (.of k)) := by
+    rw [comp_over]; infer_instance
+  have : IsProper g := IsProper.of_comp g (J.subscheme ↘ Spec (.of k))
+  have : LocallyQuasiFinite g := LocallyQuasiFinite.of_finite_preimage_singleton g fun z ↦
+    (finite_preimage_singleton_subschemeι_comp_blowupToBase hp hdim y hy
+      (J.subschemeι z)).subset fun w hw ↦ by
+        rw [Set.mem_preimage, Set.mem_singleton_iff] at hw ⊢
+        rw [← hw, ← Scheme.Hom.comp_apply, ← subschemeMap_subschemeι _ _ _ hle,
+          Scheme.Hom.comp_apply]
+  exact IsFinite.of_isProper_of_locallyQuasiFinite g
 
 end AlgebraicGeometry.Scheme
