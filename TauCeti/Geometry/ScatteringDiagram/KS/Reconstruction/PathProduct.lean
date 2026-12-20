@@ -152,7 +152,7 @@ private theorem exists_radius_crossingLetter_reconstructFinite (g : G)
 negative factors, with the target factor on the left. -/
 theorem pathProduct_reconstructFinite (g : G) {x y : WallComplement W}
     (p : AdmissiblePLPath x y) :
-    (d.reconstructFinite s ℒ g).pathProduct p =
+    (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p =
       s.signFactor d ℒ g y.val .neg * (s.signFactor d ℒ g x.val .neg)⁻¹ := by
   rw [KSComplex.pathProduct_def]
   exact p.lift_crossingWord_eq_mul_inv_of_local _ _
@@ -166,14 +166,16 @@ theorem truncationMap_pathProduct_reconstructFinite {l : ℕ} (hkl : k ≤ l)
     {x y : WallComplement (fun P : (d.arrangementComplex h l).walls => (P : Set V))}
     {x' y' : WallComplement W} (hx : x'.val = x.val) (hy : y'.val = y.val)
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y') :
-    BCHGroup.truncationMap d ℒ hkl ((d.reconstructFinite s ℒ g).pathProduct p) =
-      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒ hkl g)).pathProduct q := by
+    BCHGroup.truncationMap d ℒ hkl ((d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p) =
+      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒ hkl g)).toFiniteWallDiagram.pathProduct
+        q := by
   simp only [pathProduct_reconstructFinite, map_mul, map_inv, KSSpace.truncationMap_signFactor,
     hx, hy]
 
 /-- Reconstruction from a truncated BCH element gives a consistent KS complex. -/
-theorem isConsistent_reconstructFinite (g : G) : (d.reconstructFinite s ℒ g).IsConsistent := by
-  rw [KSComplex.isConsistent_iff_pathProduct_eq_one]
+theorem isConsistent_reconstructFinite (g : G) :
+    (d.reconstructFinite s ℒ g).toFiniteWallDiagram.IsConsistent := by
+  rw [FiniteWallDiagram.isConsistent_iff_pathProduct_eq_one]
   intro x p
   rw [pathProduct_reconstructFinite, mul_inv_cancel]
 
@@ -183,7 +185,7 @@ theorem pathProduct_reconstructFinite_of_pos_of_neg (g : G) {x y : WallComplemen
     (p : AdmissiblePLPath x y)
     (hx : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation x.val n)
     (hy : ∀ n ∈ d.cutoff k \ {0}, s.evaluation y.val n < 0) :
-    (d.reconstructFinite s ℒ g).pathProduct p = g := by
+    (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p = g := by
   rw [pathProduct_reconstructFinite,
     s.signFactor_of_forall_sign_eq d ℒ g (fun n hn => sign_pos (hx n hn)) .neg,
     s.signFactor_of_forall_sign_eq d ℒ g (fun n hn => sign_neg (hy n hn)) .neg]
@@ -194,7 +196,7 @@ truncated group element being reconstructed. -/
 theorem exists_pathProduct_reconstructFinite_eq (g : G) :
     ∃ p : AdmissiblePLPath (d.reconstructFinite s ℒ g).degreePoint
       (d.reconstructFinite s ℒ g).negDegreePoint,
-        (d.reconstructFinite s ℒ g).pathProduct p = g := by
+        (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p = g := by
   let D := d.reconstructFinite s ℒ g
   have hcell (P : Walls) := FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property
   obtain ⟨p, _⟩ := AdmissiblePLPath.exists_length_eq_two

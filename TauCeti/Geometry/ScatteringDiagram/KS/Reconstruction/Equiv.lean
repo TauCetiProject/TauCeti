@@ -57,23 +57,28 @@ variable {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}
 
 /-- A consistent finite complex is equivalent to the finite reconstruction of its chamber
 transport. -/
-theorem IsConsistent.equivalent_reconstructFinite (hD : D.IsConsistent) :
-    D.Equivalent (d.reconstructFinite s ℒ (hD.transport D.degreePoint D.negDegreePoint)) := by
-  rw [hD.equivalent_iff_transport_degreePoint_eq (d.isConsistent_reconstructFinite s ℒ _),
-    PositiveDegrees.transport_reconstructFinite]
+theorem IsConsistent.equivalent_reconstructFinite (hD : D.toFiniteWallDiagram.IsConsistent) :
+    D.toFiniteWallDiagram.Equivalent
+      (d.reconstructFinite s ℒ
+        (hD.transport D.degreePoint D.negDegreePoint)).toFiniteWallDiagram := by
+  rw [IsConsistent.equivalent_iff_transport_degreePoint_eq hD
+    (d.isConsistent_reconstructFinite s ℒ _), PositiveDegrees.transport_reconstructFinite]
 
 variable (s d ℒ k) in
 /-- Equivalence of consistent order-`k` complexes, each on its own polyhedral complex. -/
 def consistentSetoid :
-    Setoid {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k // D.snd.IsConsistent} where
-  r D D' := D.val.snd.Equivalent D'.val.snd
-  iseqv := ⟨fun D => .refl D.val.snd, .symm, .trans⟩
+    Setoid {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k //
+        D.snd.toFiniteWallDiagram.IsConsistent} where
+  r D D' := D.val.snd.toFiniteWallDiagram.Equivalent D'.val.snd.toFiniteWallDiagram
+  iseqv := ⟨fun D => .refl D.val.snd.toFiniteWallDiagram, .symm, .trans⟩
 
 /-- Two consistent order-`k` complexes are related exactly when they are equivalent. -/
 @[simp]
 theorem consistentSetoid_apply
-    {D D' : {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k // D.snd.IsConsistent}} :
-    (consistentSetoid s d ℒ k) D D' ↔ D.val.snd.Equivalent D'.val.snd := Iff.rfl
+    {D D' : {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k //
+        D.snd.toFiniteWallDiagram.IsConsistent}} :
+    (consistentSetoid s d ℒ k) D D' ↔
+      D.val.snd.toFiniteWallDiagram.Equivalent D'.val.snd.toFiniteWallDiagram := Iff.rfl
 
 end KSComplex
 
@@ -130,19 +135,21 @@ def finiteReconstructionEquiv :
     Quotient (KSComplex.consistentSetoid s d ℒ k) ≃ BCHGroup (d.truncatedLie ℒ k) where
   toFun := Quotient.lift
     (fun D => D.property.transport D.val.snd.degreePoint D.val.snd.negDegreePoint)
-    fun D D' he => (D.property.equivalent_iff_transport_degreePoint_eq D'.property).mp he
+    fun D D' he =>
+      (KSComplex.IsConsistent.equivalent_iff_transport_degreePoint_eq D.property D'.property).mp he
   invFun g := Quotient.mk _ ⟨⟨d.arrangementComplex h k, d.reconstructFinite s ℒ g⟩,
     d.isConsistent_reconstructFinite s ℒ g⟩
   left_inv := by
     rintro ⟨D, hD⟩
-    exact Quotient.sound hD.equivalent_reconstructFinite.symm
+    exact Quotient.sound (KSComplex.IsConsistent.equivalent_reconstructFinite hD).symm
   right_inv := d.transport_reconstructFinite s ℒ
 
 /-- The finite reconstruction equivalence sends the class of a consistent complex to its
 transport from the positive to the negative degree point. -/
 @[simp]
 theorem finiteReconstructionEquiv_mk
-    (D : {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k // D.snd.IsConsistent}) :
+    (D : {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k //
+        D.snd.toFiniteWallDiagram.IsConsistent}) :
     d.finiteReconstructionEquiv s ℒ k (Quotient.mk _ D) =
       D.property.transport D.val.snd.degreePoint D.val.snd.negDegreePoint :=
   (rfl)

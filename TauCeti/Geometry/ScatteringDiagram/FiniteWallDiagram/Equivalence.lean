@@ -259,16 +259,6 @@ variable {N N' V V' H : Type*} [AddCommGroup N] [AddCommGroup N']
   {h : Toric.IsIntegralLattice i} {h' : Toric.IsIntegralLattice i'}
   {C C' : FinitePolyhedralComplex h} [Group H]
 
-/-- Pulling a path back from the image complex computes the transported path product. -/
-@[simp] theorem pathProduct_mapPath_imageSymmPrefunctor (D : FiniteWallDiagram C H)
-    (e : Toric.IntegralAffineEquiv h h')
-    {x' y' : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))}
-    (q : AdmissiblePLPath x' y') :
-    D.pathProduct ((C.imageSymmPrefunctor e).mapPath q) = (D.image e).pathProduct q := by
-  rw [← D.pathProduct_image e ((C.imageSymmPrefunctor e).mapPath q)]
-  refine (D.image e).pathProduct_eq_of_vertices_eq _ _ ?_
-  rw [C.vertices_mapPath_imagePrefunctor, C.vertices_mapPath_imageSymmPrefunctor, List.map_map]
-  simp [Function.comp_def]
 /-- Integral affine transport preserves equivalence. -/
 theorem Equivalent.image {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H}
     (hDE : D.Equivalent E) (e : Toric.IntegralAffineEquiv h h') :

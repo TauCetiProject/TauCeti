@@ -81,7 +81,7 @@ private theorem pathProduct_toPath_mem_signSubgroup (D : KSComplex s d ℒ C k)
     (hs : ∀ (P : C.walls) (t : ℝ), (P, t) ∈ crossings x y →
       ∀ n ∈ d.cutoff k \ {0}, s.evaluation (AffineMap.lineMap x.val y.val t) n = 0 →
         sign (φ n) = σ) :
-    D.pathProduct e.toPath ∈ d.truncatedSignSubgroup ℒ φ k σ := by
+    D.toFiniteWallDiagram.pathProduct e.toPath ∈ d.truncatedSignSubgroup ℒ φ k σ := by
   rw [D.pathProduct_toPath]
   apply Subgroup.list_prod_mem
   intro a ha
@@ -113,8 +113,8 @@ private theorem sign_evaluation_right_of_crossing
 sign `-σ` at the target can contribute to transport. If a character `φ` assigns a
 common sign `τ` to those degrees, transport lies in its sign-`τ` subgroup. -/
 theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ C k}
-    (hD : D.IsConsistent) {x y : WallComplement (fun P : C.walls => (P : Set V))}
-    {σ τ : SignType} (hσ : σ ≠ 0)
+    (hD : D.toFiniteWallDiagram.IsConsistent)
+    {x y : WallComplement (fun P : C.walls => (P : Set V))} {σ τ : SignType} (hσ : σ ≠ 0)
     (hx : ∀ n ∈ d.cutoff k \ {0}, sign (s.evaluation x.val n) = σ)
     {φ : N →+ ℝ}
     (hy : ∀ n ∈ d.cutoff k \ {0}, sign (s.evaluation y.val n) = -σ → sign (φ n) = τ) :
@@ -137,7 +137,7 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
     simpa [rows, KSSpace.normal_apply] using (Convex.mem_signCell.mp hv ⟨n, hn⟩)
   let e : x ⟶ v := ⟨hspoke 0⟩
   let f : v ⟶ y := ⟨(hspoke 1).symm⟩
-  rw [← hD.pathProduct_eq_transport (e.toPath.comp f.toPath), pathProduct_comp]
+  rw [← hD.pathProduct_eq_transport (e.toPath.comp f.toPath), FiniteWallDiagram.pathProduct_comp]
   apply Subgroup.mul_mem
   · exact D.pathProduct_toPath_mem_signSubgroup f fun _ _ ht n hn hz =>
       hy n hn (sign_evaluation_right_of_crossing ht (hvσ n hn) hz)
@@ -148,7 +148,7 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
 
 variable {D : KSComplex s d ℒ C k} {a b x y : WallComplement (fun P : C.walls => (P : Set V))}
 
-private theorem transport_mem_outer_signSubgroups (hD : D.IsConsistent)
+private theorem transport_mem_outer_signSubgroups (hD : D.toFiniteWallDiagram.IsConsistent)
     (ha : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation a.val n)
     (hb : ∀ n ∈ d.cutoff k \ {0}, s.evaluation b.val n < 0)
     {u v : WallComplement (fun P : C.walls => (P : Set V))} {φ : N →+ ℝ}
@@ -156,16 +156,17 @@ private theorem transport_mem_outer_signSubgroups (hD : D.IsConsistent)
     (hv : ∀ n ∈ d.cutoff k \ {0}, sign (s.evaluation v.val n) = .pos → sign (φ n) = .pos) :
     hD.transport a u ∈ d.truncatedSignSubgroup ℒ φ k .neg ∧
       hD.transport v b ∈ d.truncatedSignSubgroup ℒ φ k .pos := by
-  refine ⟨hD.transport_mem_truncatedSignSubgroup (σ := .pos) (by decide)
+  refine ⟨IsConsistent.transport_mem_truncatedSignSubgroup hD (σ := .pos) (by decide)
     (fun n hn => sign_pos (ha n hn)) hu, ?_⟩
   rw [hD.transport_symm (x := b)]
-  exact Subgroup.inv_mem _ (hD.transport_mem_truncatedSignSubgroup (σ := .neg) (by decide)
-    (fun n hn => sign_neg (hb n hn)) hv)
+  exact Subgroup.inv_mem _
+    (IsConsistent.transport_mem_truncatedSignSubgroup hD (σ := .neg) (by decide)
+      (fun n hn => sign_neg (hb n hn)) hv)
 
 /-- If the extreme endpoints are positive and negative on the retained degrees,
 transport from the positive endpoint to `y` is the negative factor at `y` of the
 transport between the extreme endpoints. -/
-theorem IsConsistent.transport_eq_negative_sign_factor (hD : D.IsConsistent)
+theorem IsConsistent.transport_eq_negative_sign_factor (hD : D.toFiniteWallDiagram.IsConsistent)
     (ha : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation a.val n)
     (hb : ∀ n ∈ d.cutoff k \ {0}, s.evaluation b.val n < 0) :
     hD.transport a y =
@@ -179,32 +180,37 @@ theorem IsConsistent.transport_eq_negative_sign_factor (hD : D.IsConsistent)
 /-- Every transport in a consistent finite complex is the target negative factor times
 the inverse source negative factor of the positive-to-negative chamber transport. -/
 theorem IsConsistent.transport_eq_negative_sign_factors
-    (hD : D.IsConsistent)
+    (hD : D.toFiniteWallDiagram.IsConsistent)
     (ha : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation a.val n)
     (hb : ∀ n ∈ d.cutoff k \ {0}, s.evaluation b.val n < 0) :
     hD.transport x y =
       ((d.signFactorizationEquiv ℒ (s.evaluation y.val) k).symm (hD.transport a b) .neg : G) *
       ((d.signFactorizationEquiv ℒ (s.evaluation x.val) k).symm (hD.transport a b) .neg :
         G)⁻¹ := by
-  rw [← hD.transport_eq_negative_sign_factor ha hb, ← hD.transport_eq_negative_sign_factor ha hb]
+  rw [← IsConsistent.transport_eq_negative_sign_factor hD ha hb,
+    ← IsConsistent.transport_eq_negative_sign_factor hD ha hb]
   rw [← hD.transport_symm (x := a), hD.transport_mul_transport]
 
 /-- Two consistent complexes at the same cutoff are equivalent exactly when their transports
 from the positive to the negative degree point agree. -/
 theorem IsConsistent.equivalent_iff_transport_degreePoint_eq {E : FinitePolyhedralComplex h}
-    {D' : KSComplex s d ℒ E k} (hD : D.IsConsistent) (hD' : D'.IsConsistent) :
-    D.Equivalent D' ↔ hD.transport D.degreePoint D.negDegreePoint =
-      hD'.transport D'.degreePoint D'.negDegreePoint := by
+    {D' : KSComplex s d ℒ E k} (hD : D.toFiniteWallDiagram.IsConsistent)
+    (hD' : D'.toFiniteWallDiagram.IsConsistent) :
+    D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram ↔
+      hD.transport D.degreePoint D.negDegreePoint =
+        hD'.transport D'.degreePoint D'.negDegreePoint := by
   rw [hD.equivalent_iff_transport_eq hD']
   refine ⟨fun he => he (by simp) (by simp), fun he x y x' y' hx hy => ?_⟩
-  rw [hD.transport_eq_negative_sign_factors (a := D.degreePoint) (b := D.negDegreePoint)
+  rw [IsConsistent.transport_eq_negative_sign_factors hD
+      (a := D.degreePoint) (b := D.negDegreePoint)
       (D.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
       (D.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k),
-    hD'.transport_eq_negative_sign_factors (a := D'.degreePoint) (b := D'.negDegreePoint)
+    IsConsistent.transport_eq_negative_sign_factors hD'
+      (a := D'.degreePoint) (b := D'.negDegreePoint)
       (D'.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
       (D'.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k), he, hx, hy]
 
-private theorem exists_transport_eq_label_with_signs (hD : D.IsConsistent)
+private theorem exists_transport_eq_label_with_signs (hD : D.toFiniteWallDiagram.IsConsistent)
     {P : C.walls} {p : V} (hp : p ∈ (P : Set V))
     (hreg : p ∉ singularSupport (fun Q : C.walls => (Q : Set V))) :
     ∃ (u v : WallComplement (fun Q : C.walls => (Q : Set V))),
@@ -239,7 +245,7 @@ private theorem exists_transport_eq_label_with_signs (hD : D.IsConsistent)
 
 /-- At any relative-interior point of a wall of a consistent finite KS complex, its
 label is the middle factor at that point of the positive-to-negative chamber transport. -/
-theorem IsConsistent.label_eq_middle_sign_factor (hD : D.IsConsistent)
+theorem IsConsistent.label_eq_middle_sign_factor (hD : D.toFiniteWallDiagram.IsConsistent)
     (ha : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation a.val n)
     (hb : ∀ n ∈ d.cutoff k \ {0}, s.evaluation b.val n < 0)
     (P : C.walls) {p : V} (hp : p ∈ intrinsicInterior ℝ (P : Set V)) :
@@ -276,7 +282,7 @@ theorem IsConsistent.level_transport_eq_negative_sign_factors {k : ℕ}
       ((d.signFactorizationEquiv ℒ (s.evaluation x.val) k).symm (projection k g) .neg :
         BCHGroup (d.truncatedLie ℒ k))⁻¹ := by
   rw [hD.projection_transport_eq_transport]
-  exact (D.isConsistent_iff.mp hD k).transport_eq_negative_sign_factors
+  exact KSComplex.IsConsistent.transport_eq_negative_sign_factors (D.isConsistent_iff.mp hD k)
     (D.evaluation_degreePoint_project_pos k) (D.evaluation_negDegreePoint_project_neg k)
 
 /-- Completed transport is the quotient of the negative factors at its endpoints of
@@ -301,7 +307,7 @@ theorem IsConsistent.level_label_eq_projection_middle_sign_factor {k : ℕ}
       projection k ((d.completedSignFactorizationEquiv ℒ (s.evaluation p)).symm g .zero : G) := by
   rw [PositiveDegrees.projection_completedSignFactorizationEquiv_symm,
     hD.projection_transport_eq_transport]
-  exact (D.isConsistent_iff.mp hD k).label_eq_middle_sign_factor
+  exact KSComplex.IsConsistent.label_eq_middle_sign_factor (D.isConsistent_iff.mp hD k)
     (D.evaluation_degreePoint_project_pos k) (D.evaluation_negDegreePoint_project_neg k) P hp
 
 /-- Two consistent completed diagrams have equal chamber transport exactly when their

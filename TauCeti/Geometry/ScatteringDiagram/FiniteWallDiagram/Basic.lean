@@ -332,6 +332,18 @@ theorem pathProduct_eq_of_vertices_eq (D : FiniteWallDiagram C H)
   obtain ⟨ε, hε, hclose⟩ := D.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
   exact (hclose q (hpq ▸ List.forall₂_same.mpr fun _ _ => by simpa using hε)).symm
 
+/-- Pulling a path back from the image complex computes the transported path product. -/
+@[simp] theorem pathProduct_mapPath_imageSymmPrefunctor {N' V' : Type*} [AddCommGroup N']
+    [NormedAddCommGroup V'] [NormedSpace ℝ V'] {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'}
+    (e : Toric.IntegralAffineEquiv h h')
+    {x' y' : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))}
+    (q : AdmissiblePLPath x' y') :
+    D.pathProduct ((C.imageSymmPrefunctor e).mapPath q) = (D.image e).pathProduct q := by
+  rw [← D.pathProduct_image e ((C.imageSymmPrefunctor e).mapPath q)]
+  refine (D.image e).pathProduct_eq_of_vertices_eq _ _ ?_
+  rw [C.vertices_mapPath_imagePrefunctor, C.vertices_mapPath_imageSymmPrefunctor, List.map_map]
+  simp [Function.comp_def]
+
 /-- A finite wall diagram is consistent when path products depend only on the endpoints. -/
 def IsConsistent : Prop :=
   ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
