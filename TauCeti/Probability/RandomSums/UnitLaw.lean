@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.Distributions.Steinhaus.Law
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -87,16 +87,13 @@ theorem IsUnitLaw.eq {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsProbabi
   have hmix {ρ σ : Measure 𝕜} [IsProbabilityMeasure ρ] [IsProbabilityMeasure σ]
       (hρ : IsUnitLaw ρ) (hσ : IsUnitLaw σ) :
       (ρ.prod σ).map (fun z ↦ z.1 * z.2) = σ := by
-    have hmap := Measure.map_uncurry_prod_eq_bind_map ρ σ
-      (f := fun a b ↦ a * b) (by fun_prop)
-    simp only [Function.uncurry_def] at hmap
-    rw [hmap]
-    calc
-      _ = ρ.bind (fun _ ↦ σ) := Measure.bind_congr_right <|
-        hρ.ae_norm_eq_one.mono fun a ha ↦ by
-          simpa only [smul_eq_mul, id_eq, Measure.map_id] using
-            (symmetricLaw_iff.mp hσ.symmetricLaw a ha).map_eq
-      _ = σ := by simp [Measure.bind_const]
+    -- Apply Mathlib's skew-product invariance, then project to the second coordinate.
+    have hp := (MeasurePreserving.id ρ).skew_product (by fun_prop :
+      Measurable (fun z : 𝕜 × 𝕜 ↦ z.1 * z.2))
+      (hρ.ae_norm_eq_one.mono fun a ha ↦ by
+        simpa only [smul_eq_mul, id_eq, Measure.map_id] using
+          (symmetricLaw_iff.mp hσ.symmetricLaw a ha).map_eq)
+    simpa only [Function.comp_def, id_eq] using (measurePreserving_snd.comp hp).map_eq
   calc
     μ = (ν.prod μ).map (fun z ↦ z.1 * z.2) := (hmix hν hμ).symm
     _ = (μ.prod ν).map (fun z ↦ z.1 * z.2) := by
@@ -107,20 +104,6 @@ theorem IsUnitLaw.eq {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsProbabi
     _ = ν := hmix hμ hν
 
 namespace Probability
-
-/-- The scalar law of a uniform complex phase: the first Fourier character of Haar
-probability on the period-one circle. -/
-def phaseLaw : Measure ℂ :=
-  (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (AddCircle.fourier 1)
-
-/-- The pushforward formula defining the uniform scalar phase law. -/
-theorem phaseLaw_def : phaseLaw =
-    (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (AddCircle.fourier 1) := (rfl)
-
-/-- The uniform scalar phase law is a probability measure. -/
-instance phaseLaw_probability : IsProbabilityMeasure phaseLaw := by
-  rw [phaseLaw_def]
-  exact (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
 
 /-- The Rademacher distribution is the real scalar unit law. -/
 theorem isUnitLaw_rademacherMeasure : IsUnitLaw rademacherMeasure := by
@@ -195,6 +178,8 @@ theorem lawNorm_phaseLaw {ι : Type*} [Fintype ι] (p : ℝ≥0∞) (x : ι → 
       AddCircle.fourier 1 (t i)) := .of_eval fun i ↦ hm.comp (measurable_pi_apply i)
   rw [eLpNorm_map_measure hc.aestronglyMeasurable hq.aemeasurable]
   rw [← TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
+  -- UnitAddTorus ι abbreviates ι → AddCircle (1 : ℝ), with the same volume instance;
+  -- the remaining function composition evaluates to the displayed Fourier sum.
   rfl
 
 /-- The scalar phase product law recovers the existing finite Steinhaus moment,
