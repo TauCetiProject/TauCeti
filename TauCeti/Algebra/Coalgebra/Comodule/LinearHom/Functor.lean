@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The linear Hom functor on comodules
@@ -61,42 +62,30 @@ theorem linearHomFunctor_map_apply {V V' : ComoduleCat.{u, v, x} R H} (f : V ⟶
 
 instance : (linearHomFunctor.{u, v, w, x} W).Additive where
   map_add {V V' f g} := by
-    apply Comodule.Hom.ext
-    intro q
-    apply LinearMap.ext
-    intro w
-    exact (LinearMap.congr_fun (linearHomFunctor_map_apply W (f + g) q) w).trans
-      (congrArg₂ (· + ·) (LinearMap.congr_fun (linearHomFunctor_map_apply W f q) w)
-        (LinearMap.congr_fun (linearHomFunctor_map_apply W g q) w)).symm
+    ext q
+    simp [LinearMap.add_comp]
 
 /-- The functor `V ↦ Hom_R(W, V)` is exact if `W` is finite and projective over the base. -/
 theorem shortExact_map_linearHomFunctor [Module.Flat R H]
     {S : ShortComplex (ComoduleCat.{u, v, x} R H)} (hS : S.ShortExact) :
     (S.map (linearHomFunctor W)).ShortExact := by
   have hf := hS.comoduleCat_injective_f
-  have hfg := S.comoduleCat_exact_iff_function_exact.mp hS.exact
-  refine shortComplex_shortExact _ (fun q ↦ ⟨fun hq ↦ ?_, ?_⟩) (fun q q' hq ↦ ?_)
+  have hfg : Function.Exact S.f.toLinearMap S.g.toLinearMap :=
+    S.comoduleCat_exact_iff_function_exact.mp hS.exact
+  have hmid := hfg.compRight_of_injective (T := R) W hf
+  -- The mapped arrows are postcomposition, and the carriers are modules of linear maps.
+  refine shortComplex_shortExact _ (fun q ↦ ?_) (fun q q' hq ↦ ?_)
     (Comodule.Hom.linearHomPostcomp_surjective (M := W) S.g hS.comoduleCat_surjective_g)
-  · -- A linear map killed by `g` factors through the injective map `f`.
-    -- The carrier annotation lets Lean elaborate evaluation of a linear map.
-    let q₂ : W →ₗ[R] S.X₂ := q
-    have hq' (w : W) : q₂ w ∈ LinearMap.range S.f.toLinearMap :=
-      (hfg _).mp ((LinearMap.congr_fun (linearHomFunctor_map_apply W S.g q₂) w).symm.trans
-        (LinearMap.congr_fun (f := show W →ₗ[R] S.X₃ from (linearHomFunctor W).map S.g q₂) hq w))
-    refine ⟨LinearMap.codRestrictOfInjective q₂ S.f.toLinearMap hf hq', LinearMap.ext fun w ↦ ?_⟩
-    exact (LinearMap.congr_fun (linearHomFunctor_map_apply W S.f _) w).trans
-      (LinearMap.codRestrictOfInjective_comp_apply ..)
-  · rintro ⟨q₁, rfl⟩
-    refine LinearMap.ext fun w ↦
-      (LinearMap.congr_fun (linearHomFunctor_map_apply W S.g _) w).trans ?_
-    exact (congrArg S.g
-      (LinearMap.congr_fun (linearHomFunctor_map_apply W S.f q₁) w)).trans
-        ((hfg _).mpr ⟨_, rfl⟩)
-  · -- The type annotation below identifies the image object with a module of maps.
-    refine LinearMap.ext fun w ↦ hf ?_
-    exact (LinearMap.congr_fun (linearHomFunctor_map_apply W S.f q) w).symm.trans
-      ((LinearMap.congr_fun (f := show W →ₗ[R] S.X₂ from (linearHomFunctor W).map S.f q) hq w).trans
-        (LinearMap.congr_fun (linearHomFunctor_map_apply W S.f q') w))
+  · change hom R H ((linearHomFunctor W).map S.g) q = 0 ↔
+      q ∈ Set.range (hom R H ((linearHomFunctor W).map S.f))
+    simp only [Set.mem_range, linearHomFunctor_map_apply]
+    have h := hmid q
+    simp only [Set.mem_range, LinearMap.compRight_apply] at h
+    exact h
+  · change hom R H ((linearHomFunctor W).map S.f) q =
+      hom R H ((linearHomFunctor W).map S.f) q' at hq
+    rw [linearHomFunctor_map_apply, linearHomFunctor_map_apply] at hq
+    exact (LinearMap.cancel_left (f := S.f.toLinearMap) hf).mp hq
 
 end ComoduleCat
 
