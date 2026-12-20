@@ -216,7 +216,7 @@ private lemma d_comp_slantCochain_iCycles (p q n : ℕ) (h : p + q = n) (z : K.c
   obtain _ | r := p
   · obtain rfl : n = q := by omega
     rw [d_comp_slantCochain_zero, hφ, map_zero]
-  · have hz := K.iCycles_d_apply (r + 1) r z
+  · have hz := K.moduleCat_d_iCycles_apply (r + 1) r z
     have hd := slantCochain_d_comp_succ D r q n h (K.iCycles (r + 1) z) φ
     rw [hφ, map_zero, hz, map_zero, LinearMap.zero_apply, zero_add] at hd
     -- `(-1)^(r+1)` is its own inverse
@@ -313,7 +313,7 @@ private lemma homologyπ_slantCycles_toCycles_right (p q n : ℕ) (h : p + q = n
         rw [iCycles_slantCycles_slantCochainHom, linearYonedaObj_iCycles_toCycles_apply,
           linearYonedaObj_iCycles_toCycles_apply, d_comp_slantCochainHom_zero]
       rw [key, linearYonedaObj_homologyπ_toCycles_apply]
-    · have hz := K.iCycles_d_apply (r + 1) r z
+    · have hz := K.moduleCat_d_iCycles_apply (r + 1) r z
       obtain _ | s := q
       · -- in degree zero of `L`, `δψ / z = ψ / ∂z = 0`
         obtain rfl : r = i := by omega

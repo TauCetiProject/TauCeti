@@ -67,6 +67,8 @@ probability measures on `ℝ`.
   pushforward of `ν` along `g`.
 * `PositiveLinearMap.law_integralPositiveLinearMap_comap_restrict_id`: every finite measure on
   `ℝ` concentrated on a compact set `K` is the law of the coordinate `x ↦ x` in `C(K, ℂ)`.
+* `IsSelfAdjoint.nonneg_of_spectrum_subset_support`: a selfadjoint element whose spectrum lies
+  in the support of a measure on `[0, ∞)` is positive.
 
 ## Implementation notes
 
@@ -173,6 +175,11 @@ theorem support_law_subset_spectrum (a : A) : (law φ a).support ⊆ spectrum �
 theorem isCompact_support_law (a : A) : IsCompact (law φ a).support :=
   (ContinuousFunctionalCalculus.isCompact_spectrum a).of_isClosed_subset Measure.isClosed_support
     (support_law_subset_spectrum φ a)
+
+/-- The law of a positive element is concentrated on `[0, ∞)`. -/
+theorem ae_nonneg_law (ha : 0 ≤ a) : ∀ᵐ x ∂(law φ a), 0 ≤ x := by
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (law_compl_spectrum φ a)] with x hx
+  exact spectrum_nonneg_of_nonneg ha (by simpa using hx)
 
 /-- Every function continuous on the spectrum of `a` is integrable against the law `μ_a`. -/
 theorem integrable_law (a : A) (f : ℝ → ℝ)
@@ -283,6 +290,29 @@ theorem law_smul_add_algebraMap (ha : IsSelfAdjoint a) (r c : ℝ) :
     law φ (r • a + algebraMap ℝ A c) = (law φ a).map (fun x ↦ r * x + c) := by
   rw [← cfc_const_mul_id r a, ← cfc_add_const c _ a, law_cfc φ ha (fun x ↦ r * x + c)]
 
+/-- The law of `r • a`, for a selfadjoint element `a`, is the pushforward of the law of `a` along
+`x ↦ r * x`. -/
+theorem law_smul (ha : IsSelfAdjoint a) (r : ℝ) : law φ (r • a) = (law φ a).map (r * ·) := by
+  simpa using law_smul_add_algebraMap φ ha r 0
+
+/-- The law of `a ^ n`, for a selfadjoint element `a`, is the pushforward of the law of `a` along
+`x ↦ x ^ n`. -/
+theorem law_pow (ha : IsSelfAdjoint a) (n : ℕ) : law φ (a ^ n) = (law φ a).map (· ^ n) := by
+  rw [← cfc_pow_id (R := ℝ) a n ha, law_cfc φ ha (· ^ n)]
+
+/-- If a selfadjoint element `a` has law `μ ∘ √⁻¹` for a measure `μ` concentrated on `[0, ∞)`,
+then `a ^ 2` has law `μ`. -/
+theorem law_sq_of_law_eq_map_sqrt (ha : IsSelfAdjoint a) {μ : Measure ℝ} (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
+    (hlaw : law φ a = μ.map Real.sqrt) : law φ (a ^ 2) = μ := by
+  rw [law_pow φ ha 2, hlaw, Measure.map_map (by fun_prop) Real.continuous_sqrt.measurable]
+  conv_rhs => rw [← Measure.map_id (μ := μ)]
+  exact Measure.map_congr (hμ₀.mono fun x hx => Real.sq_sqrt hx)
+
+/-- For a state `φ`, the law of a real scalar `c` is the point mass `δ_c`. -/
+theorem law_algebraMap (hφ : φ 1 = 1) (c : ℝ) : law φ (algebraMap ℝ A c) = Measure.dirac c := by
+  have := isProbabilityMeasure_law φ hφ (IsSelfAdjoint.zero A)
+  simpa [Measure.map_const] using law_smul_add_algebraMap φ (IsSelfAdjoint.zero A) 0 c
+
 /-! ### Moment determinacy -/
 
 variable {φ} in
@@ -352,3 +382,12 @@ theorem law_integralPositiveLinearMap_comap_restrict_id {K : Set ℝ} [CompactSp
 end Realization
 
 end PositiveLinearMap
+
+/-- A selfadjoint element whose spectrum lies in the support of a measure concentrated on
+`[0, ∞)` is positive. With the law of the element in place of the measure, this is a converse to
+`PositiveLinearMap.ae_nonneg_law`. -/
+theorem IsSelfAdjoint.nonneg_of_spectrum_subset_support {A : Type*} [TopologicalSpace A] [Ring A]
+    [StarRing A] [PartialOrder A] [StarOrderedRing A] [Algebra ℝ A]
+    [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] {a : A} (ha : IsSelfAdjoint a)
+    {ν : Measure ℝ} (hs : spectrum ℝ a ⊆ ν.support) (hν₀ : ∀ᵐ x ∂ν, 0 ≤ x) : 0 ≤ a :=
+  cfc_id ℝ a ha ▸ cfc_nonneg fun _ hx => Measure.support_subset_of_isClosed isClosed_Ici hν₀ (hs hx)

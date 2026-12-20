@@ -33,6 +33,9 @@ dilations, and to compact groups normalising `U`.
 
 ## Main results
 
+* `MeasureTheory.Measure.measure_preimage_mul_normalizerConj` computes the measure of a
+  preimage under a conjugation followed by a left translation.
+
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_mul`: the factor of a conjugation is
   multiplicative in the conjugating element.
 * `MeasureTheory.Measure.exists_forall_mulEquivHaarChar_normalizerConj_le`: the factors by which
@@ -64,6 +67,19 @@ namespace MeasureTheory.Measure
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G}
   [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U] [BorelSpace U]
+
+omit [IsClosed (U : Set G)] in
+/-- Left translation after conjugation scales the measure of a preimage by
+the reciprocal of the Haar character of the conjugation. -/
+theorem measure_preimage_mul_normalizerConj (μ : Measure U) [μ.IsHaarMeasure] [μ.Regular]
+    (a : U) (g : normalizer (U : Set G)) (S : Set U) :
+    μ (((a * ·) ∘ U.normalizerConj g) ⁻¹' S) =
+      (mulEquivHaarChar (U.normalizerConj g) : ℝ≥0∞)⁻¹ * μ S := by
+  rw [Set.preimage_comp]
+  have he := mulEquivHaarChar_smul_preimage μ (X := (a * ·) ⁻¹' S) (U.normalizerConj g)
+  rw [ENNReal.smul_def, smul_eq_mul, measure_preimage_mul] at he
+  rw [← he, ENNReal.inv_mul_cancel_left
+    (by exact_mod_cast (mulEquivHaarChar_pos (U.normalizerConj g)).ne') ENNReal.coe_ne_top]
 
 omit [IsClosed (U : Set G)] in
 /-- **Conjugation factors are multiplicative.** The factor by which conjugation by `a * b` scales

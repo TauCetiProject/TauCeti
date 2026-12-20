@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.LTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.Invariance
 public import TauCeti.LowDimTopology.Bordered.TypeA.TypeDD
+public import TauCeti.LowDimTopology.Bordered.TypeA.TypeDD.RowMatrix
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.ConeHom
 
 /-!
 # Morphisms of type `A` modules on the box tensor product with a type `DD` structure
@@ -20,7 +22,9 @@ tensor product of the `A∞` module `B ⊗ M` over `A ⊗ B`
 (`TauCeti.LowDimTopology.Bordered.TypeA.TypeDD`): its elements are the row vectors
 `φ : Y → B ⊗ M`. This file shows that morphisms and homotopies of type `A` modules act on it
 `B`-linearly, and that `T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity when `g ∘ f` is
-homotopic to the identity of `M`.
+homotopic to the identity of `M`. Written as matrices on the generators of `M ⊠ N`, these maps give
+the functoriality and homotopy invariance of `M ⊠ N` in the type `A` module, as type `D` structures
+over `B`.
 
 A morphism `f : M → M'` of `A∞` modules gives the morphism `B ⊗ f : B ⊗ M → B ⊗ M'` over `A ⊗ B`
 (`TauCeti.UngradedAInfinityRightModuleHom.lTensor`), and hence the map
@@ -57,6 +61,33 @@ over the idempotents `ιA s ⊗ ιB t` of `A ⊗ B` when those are cycles, by
 unitality (`TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital.lTensor`,
 `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.IsStrictlyUnital.lTensor`).
 
+**The morphisms of `M ⊠ N`.** Let `M` and `M'` be strictly unital, with bases adapted to the
+idempotents, so that `M ⊠ N` and `M' ⊠ N` are type `D` structures over `B`
+(`TauCeti.TypeDStructure.typeABoxTypeD`). The matrices
+(`TauCeti.TypeDStructure.boxRowMatrix`) of `T_{B ⊗ f}` and `T_{B ⊗ H}` on their generators are the
+morphism `M ⊠ f` (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom`) and the morphism `M ⊠ H`
+(`TauCeti.TypeDStructure.typeABoxTypeDHomotopy`) from `M ⊠ N` to `M' ⊠ N`. For a bounded type
+`DD` structure and strictly unital morphisms and homotopies, `M ⊠ f` is a homomorphism
+(`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mem_morphisms`,
+`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom_eq_zero`),
+`M ⊠ id = id` (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_id`),
+`(M ⊠ f) * (M' ⊠ g) = M ⊠ (g ∘ f)`
+(`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom`), and a homotopy `H`
+between `f` and `g` gives `∂(M ⊠ H) = M ⊠ f + M ⊠ g`
+(`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDHomotopy`). Hence, if `H` is a
+homotopy between `g ∘ f` and the identity of `M`, then `∂(M ⊠ H) = (M ⊠ f) * (M' ⊠ g) + id`
+(`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDHomotopy_eq_mul_add_idMorphism`):
+with the same statement for `f ∘ g`, a homotopy equivalence of type `A` modules induces a
+homotopy equivalence `M ⊠ N ≃ M' ⊠ N` of type `D` structures over `B`. The invariance in the
+type `DD` structure, for a bounded module, is in
+`TauCeti.LowDimTopology.Bordered.TypeA.TypeDD.Invariance`.
+
+## Main definitions
+
+* `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom`: the morphism `M ⊠ f` of type `D` structures over
+  `B` induced by a morphism `f` of type `A` modules.
+* `TauCeti.TypeDStructure.typeABoxTypeDHomotopy`: the morphism `M ⊠ H` induced by a homotopy `H`.
+
 ## Main results
 
 * `TauCeti.TypeDStructure.typeABoxMapOfHom_lTensor_smul_of_act_eq_zero` and
@@ -65,6 +96,14 @@ unitality (`TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital.lTensor`,
 * `TauCeti.TypeDStructure.typeABoxMapOfHom_lTensor_typeABoxMapOfHom_lTensor_add_of_act_eq_zero`:
   `T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity of `B ⊗ (M ⊠ N)` when `g ∘ f` is homotopic
   to the identity of `M`.
+* `TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom_eq_zero`: `∂(M ⊠ f) = 0`.
+* `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom`,
+  `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_id` and
+  `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_add`: functoriality and additivity of `M ⊠ N` in
+  `M`.
+* `TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDHomotopy`: `∂(M ⊠ H) = M ⊠ f + M ⊠ g`.
+* `TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDHomotopy_eq_mul_add_idMorphism`:
+  homotopy invariance of `M ⊠ N` in the type `A` module.
 
 ## References
 
@@ -154,12 +193,12 @@ theorem typeABoxHomotopy_lTensor_smul_of_act_eq_zero
   -- of `(id, B ⊗ h)` vanish from arity `K + 1` on.
   have hM₁ := Mm.lTensor_act_eq_zero_of_le hB hM
   have hcone (n : ℕ) (hn : K + 1 ≤ n) : (f.lTensor hB + g.lTensor hB).cone.act n = 0 :=
-    cone_act_eq_zero _ (hM₁ n hn) (Mm'.lTensor_act_eq_zero_of_le hB hM' n hn) <| by
-      rw [add_map, lTensor_map_eq_zero hB (hf n (by omega)),
-        lTensor_map_eq_zero hB (hg n (by omega)), add_zero]
-  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : (H.lTensor hB).toConeHom.map n = 0 := by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.one_le_of_lt hn)
-    ext a m <;> simp [hH (n + 1) (by omega)]
+    cone_act_eq_zero _ (hM₁ n hn) (Mm'.lTensor_act_eq_zero_of_le hB hM' n hn) <|
+      add_map_eq_zero (lTensor_map_eq_zero hB (hf n (by omega)))
+        (lTensor_map_eq_zero hB (hg n (by omega)))
+  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : (H.lTensor hB).toConeHom.map n = 0 :=
+    (H.lTensor hB).toConeHom_map_eq_zero (by omega)
+      (Homotopy.lTensor_map_eq_zero hB (hH n (by omega)))
   exact typeABoxHomotopy_lTensor_smul_of_bound hB N H
     (N.cone_matrixAct_eq_zero_of_act_eq_zero hM₁ hcone hΦ) b φ
 
@@ -223,6 +262,227 @@ theorem typeABoxMapOfHom_lTensor_typeABoxMapOfHom_lTensor_add_of_act_eq_zero
     (fun n hn => lTensor_map_eq_zero hB (id_map_eq_zero (by omega)))
     (fun n hn => Homotopy.lTensor_map_eq_zero hB (hH n (by omega))) φ
   rwa [hcomp, hid, LinearMap.comp_apply, LinearMap.id_apply] at h
+
+/-! ### The morphisms of `M ⊠ N` induced by morphisms of type `A` modules -/
+
+section Matrix
+
+variable {M'' : Type*} [AddCommGroup M''] [Module R M'']
+  {Mm'' : UngradedAInfinityRightModule dA M''} {X X' X'' : Type*} (σ : X → S)
+  (bM : Module.Basis X R M) (σ' : X' → S) (bM' : Module.Basis X' R M')
+
+/-- **The morphism `M ⊠ f` of type `D` structures over `B`** induced by a morphism `f : M → M'`
+of `A∞` modules over `A`: the matrix (`TauCeti.TypeDStructure.boxRowMatrix`) of the map
+`T_{B ⊗ f}` from the row vectors of `B ⊗ M` to those of `B ⊗ M'`, on the generators `e_x ⊗ y` of
+`M ⊠ N` and `e'_{x'} ⊗ y'` of `M' ⊠ N`. Its entry at `(e_x ⊗ y, e'_{x'} ⊗ y')` is the coefficient
+of `e'_{x'}` in the entry at `y'` of `T_{B ⊗ f}` applied to the row vector `ι_t ⊗ e_x` at `y`, where
+`t` is the `B`-idempotent of `y` (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_apply`). The map
+`T_{B ⊗ f}` sums the components of `B ⊗ f` along the paths of coefficients of `N`, and is `0` by
+convention when these sums are not finite. For a bounded type `DD` structure and a strictly
+unital morphism, `M ⊠ f` is a homomorphism from `M ⊠ N` to `M' ⊠ N`
+(`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mem_morphisms`,
+`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom_eq_zero`). -/
+noncomputable def typeABoxTypeDMapOfHom (f : UngradedAInfinityRightModuleHom Mm Mm') :
+    Matrix (N.boxGenerators σ) (N.boxGenerators σ') B :=
+  boxRowMatrix N N σ bM σ' bM' (N.typeABoxMapOfHom (f.lTensor hB))
+
+/-- **The homotopy `M ⊠ H` of morphisms of type `D` structures over `B`** induced by a homotopy `H`
+between morphisms `f, g : M → M'` of `A∞` modules: the matrix of the map `T_{B ⊗ H}` from the row
+vectors of `B ⊗ M` to those of `B ⊗ M'`. For a bounded type `DD` structure and strictly unital
+morphisms and homotopy, `∂(M ⊠ H) = M ⊠ f + M ⊠ g`
+(`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDHomotopy`). -/
+noncomputable def typeABoxTypeDHomotopy {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (H : Homotopy f g) : Matrix (N.boxGenerators σ) (N.boxGenerators σ') B :=
+  boxRowMatrix N N σ bM σ' bM' (N.typeABoxHomotopy (H.lTensor hB))
+
+/-- The entry of `M ⊠ f` at `(e_x ⊗ y, e'_{x'} ⊗ y')` is the coefficient of `e'_{x'}` in the entry
+at `y'` of `T_{B ⊗ f} (ι_t ⊗ e_x)`. -/
+theorem typeABoxTypeDMapOfHom_apply (f : UngradedAInfinityRightModuleHom Mm Mm')
+    (p : N.boxGenerators σ) (q : N.boxGenerators σ') :
+    typeABoxTypeDMapOfHom hB N σ bM σ' bM' f p q = (Algebra.TensorProduct.basis B bM').repr
+      (N.typeABoxMapOfHom (f.lTensor hB)
+        (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) q.val.2) q.val.1 :=
+  boxRowMatrix_apply N N σ bM σ' bM' _ p q
+
+/-- The entry of `M ⊠ H` at `(e_x ⊗ y, e'_{x'} ⊗ y')` is the coefficient of `e'_{x'}` in the entry
+at `y'` of `T_{B ⊗ H} (ι_t ⊗ e_x)`. -/
+theorem typeABoxTypeDHomotopy_apply {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (H : Homotopy f g) (p : N.boxGenerators σ) (q : N.boxGenerators σ') :
+    typeABoxTypeDHomotopy hB N σ bM σ' bM' H p q = (Algebra.TensorProduct.basis B bM').repr
+      (N.typeABoxHomotopy (H.lTensor hB)
+        (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) q.val.2) q.val.1 :=
+  boxRowMatrix_apply N N σ bM σ' bM' _ p q
+
+variable [DecidableEq S] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X']
+
+variable {N σ bM σ' bM'} (hN : N.IsBounded) (hMm : Mm.IsStrictlyUnital ιA)
+  (hMm' : Mm'.IsStrictlyUnital ιA) {hbd : N.LTensorFinite hB Mm} {hbd' : N.LTensorFinite hB Mm'}
+  (hιA : ∀ s, dA (ιA s) = 0) (hidemB : ∀ t, IsIdempotentElem (ιB t)) (hιB : ∀ t, dB (ιB t) = 0)
+  (hbM : ∀ x s, Mm.act 1 (fun _ => ιA s) (bM x) = if σ x = s then bM x else 0)
+  (hbM' : ∀ x s, Mm'.act 1 (fun _ => ιA s) (bM' x) = if σ' x = s then bM' x else 0)
+
+omit [DecidableEq S] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] in
+include hMm hMm' hιA hιB in
+/-- The map induced by a strictly unital morphism preserves the box tensor products over the
+idempotents. -/
+private theorem typeABoxMapOfHom_lTensor_mem {f : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) {ψ : Y → B ⊗[R] M} (hψ : ψ ∈ N.typeABoxTensor (Mm.lTensor hB)) :
+    N.typeABoxMapOfHom (f.lTensor hB) ψ ∈ N.typeABoxTensor (Mm'.lTensor hB) :=
+  typeABoxMapOfHom_mem_typeABoxTensor
+    (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm hB hMm)
+    (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm' hB hMm')
+    (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (hιB st.2))
+    (UngradedAInfinityRightModuleHom.IsStrictlyUnital.lTensor hB hf) hψ
+
+omit [DecidableEq S] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] in
+include hMm hMm' hιA hιB in
+/-- The homotopy induced by a strictly unital homotopy between strictly unital morphisms
+preserves the box tensor products over the idempotents. -/
+private theorem typeABoxHomotopy_lTensor_mem {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) (hg : g.IsStrictlyUnital ιA) {H : Homotopy f g}
+    (hH : H.IsStrictlyUnital ιA) {ψ : Y → B ⊗[R] M} (hψ : ψ ∈ N.typeABoxTensor (Mm.lTensor hB)) :
+    N.typeABoxHomotopy (H.lTensor hB) ψ ∈ N.typeABoxTensor (Mm'.lTensor hB) :=
+  typeABoxHomotopy_mem_typeABoxTensor
+    (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm hB hMm)
+    (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm' hB hMm')
+    (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (hιB st.2))
+    (UngradedAInfinityRightModuleHom.IsStrictlyUnital.lTensor hB hf)
+    (UngradedAInfinityRightModuleHom.IsStrictlyUnital.lTensor hB hg)
+    (UngradedAInfinityRightModuleHom.Homotopy.IsStrictlyUnital.lTensor hB hH) hψ
+
+include hN in
+/-- **`M ⊠ f` is a morphism** from `M ⊠ N` to `M' ⊠ N`, for a bounded type `DD` structure and a
+strictly unital morphism `f`. -/
+theorem typeABoxTypeDMapOfHom_mem_morphisms {f : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) :
+    typeABoxTypeDMapOfHom hB N σ bM σ' bM' f ∈
+      morphisms (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
+        (N.typeABoxTypeD hB hMm' hbd' hιA hidemB hιB hbM') :=
+  boxRowMatrix_mem_morphisms hB hidemB hbM hbM'
+    (typeABoxMapOfHom_lTensor_smul_of_isBounded hB N hN f)
+    (fun _ hψ => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf hψ) hMm hMm' hιA hιB
+
+omit [DecidableEq X] [DecidableEq X'] in
+include hN hMm hMm' hιA hιB hbM hbM' in
+/-- **The action of `M ⊠ f` on induced modules is `T_{B ⊗ f}`**: for a function `φ` on the
+generators of `M ⊠ N` fixed by their `B`-idempotents, the row vector of `φ ⬝ (M ⊠ f)` is
+`T_{B ⊗ f}` of the row vector of `φ`. -/
+theorem toBoxRow_continuationMap_typeABoxTypeDMapOfHom {f : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) {φ : N.boxGenerators σ → B}
+    (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
+    N.toBoxRow σ' bM' (continuationMap R B (typeABoxTypeDMapOfHom hB N σ bM σ' bM' f) φ) =
+      N.typeABoxMapOfHom (f.lTensor hB) (N.toBoxRow σ bM φ) :=
+  toBoxRow_continuationMap_boxRowMatrix hB hbM hbM'
+    (typeABoxMapOfHom_lTensor_smul_of_isBounded hB N hN f)
+    (fun _ hψ => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf hψ) hφ
+
+include hN in
+/-- **`M ⊠ f` is a homomorphism**, `∂(M ⊠ f) = 0`, for a bounded type `DD` structure and a
+strictly unital morphism `f`: the map `T_{B ⊗ f}` commutes with the box tensor differentials. -/
+theorem morphismDifferential_typeABoxTypeDMapOfHom_eq_zero
+    {f : UngradedAInfinityRightModuleHom Mm Mm'} (hf : f.IsStrictlyUnital ιA) :
+    morphismDifferential (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
+        (N.typeABoxTypeD hB hMm' hbd' hιA hidemB hιB hbM')
+        (typeABoxTypeDMapOfHom hB N σ bM σ' bM' f) = 0 := by
+  rw [typeABoxTypeDMapOfHom, morphismDifferential_boxRowMatrix hB hidemB hbM hbM'
+    (typeABoxMapOfHom_lTensor_smul_of_isBounded hB N hN f)
+    (fun _ hψ => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf hψ) hMm hMm' hιA hιB]
+  -- `∂' ∘ T_{B ⊗ f} = T_{B ⊗ f} ∘ ∂`, so their sum vanishes in characteristic two.
+  convert boxRowMatrix_zero N N σ bM σ' bM'
+  refine LinearMap.ext fun φ => ?_
+  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    N.typeABoxDifferential_typeABoxMapOfHom_of_isBounded _ hN, add_self_eq_zero_of_charTwo R,
+    LinearMap.zero_apply]
+
+omit [DecidableEq S] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] in
+include hN in
+/-- **Additivity of `M ⊠ f` in `f`**, for a bounded type `DD` structure. -/
+theorem typeABoxTypeDMapOfHom_add (f g : UngradedAInfinityRightModuleHom Mm Mm') :
+    typeABoxTypeDMapOfHom hB N σ bM σ' bM' (f + g) =
+      typeABoxTypeDMapOfHom hB N σ bM σ' bM' f + typeABoxTypeDMapOfHom hB N σ bM σ' bM' g := by
+  rw [typeABoxTypeDMapOfHom, lTensor_add, N.typeABoxMapOfHom_add_of_isBounded hN, boxRowMatrix_add,
+    typeABoxTypeDMapOfHom, typeABoxTypeDMapOfHom]
+
+omit [Fintype X'] [DecidableEq X'] in
+include hN in
+/-- **`M ⊠ id = id`**: the identity morphism of `M` induces the identity morphism of `M ⊠ N`, for
+a bounded type `DD` structure. -/
+theorem typeABoxTypeDMapOfHom_id :
+    typeABoxTypeDMapOfHom hB N σ bM σ bM (UngradedAInfinityRightModuleHom.id Mm) =
+      (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM).idMorphism :=
+  boxRowMatrix_eq_idMorphism hB hidemB hbM hMm hιA hιB fun ψ _ => by
+    rw [lTensor_id, N.typeABoxMapOfHom_id_of_isBounded hN, LinearMap.id_apply]
+
+omit [Fintype X] [DecidableEq X] [DecidableEq X'] in
+include hN hMm hMm' hιA hidemB hιB hbM hbM' in
+/-- **`M ⊠ −` preserves composites**: `(M ⊠ f) * (M' ⊠ g) = M ⊠ (g ∘ f)` for morphisms
+`f : M → M'` and `g : M' → M''`, `f` strictly unital, and a bounded type `DD` structure. -/
+theorem typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom {σ'' : X'' → S}
+    {bM'' : Module.Basis X'' R M''} {f : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) (g : UngradedAInfinityRightModuleHom Mm' Mm'') :
+    typeABoxTypeDMapOfHom hB N σ bM σ' bM' f * typeABoxTypeDMapOfHom hB N σ' bM' σ'' bM'' g =
+      typeABoxTypeDMapOfHom hB N σ bM σ'' bM'' (g.comp f) := by
+  rw [typeABoxTypeDMapOfHom, typeABoxTypeDMapOfHom, boxRowMatrix_mul_boxRowMatrix hB hbM'
+    (fun p => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf
+      (single_mem_typeABoxTensor hB hidemB hbM p))
+    (typeABoxMapOfHom_lTensor_smul_of_isBounded hB N hN g), typeABoxTypeDMapOfHom, lTensor_comp,
+    N.typeABoxMapOfHom_comp_of_isBounded _ _ hN]
+
+include hN in
+/-- **`M ⊠ H` is a morphism** from `M ⊠ N` to `M' ⊠ N`, for a bounded type `DD` structure and a
+strictly unital homotopy `H` between strictly unital morphisms. -/
+theorem typeABoxTypeDHomotopy_mem_morphisms {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) (hg : g.IsStrictlyUnital ιA) {H : Homotopy f g}
+    (hH : H.IsStrictlyUnital ιA) :
+    typeABoxTypeDHomotopy hB N σ bM σ' bM' H ∈
+      morphisms (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
+        (N.typeABoxTypeD hB hMm' hbd' hιA hidemB hιB hbM') :=
+  boxRowMatrix_mem_morphisms hB hidemB hbM hbM'
+    (typeABoxHomotopy_lTensor_smul_of_isBounded hB N hN H)
+    (fun _ hψ => typeABoxHomotopy_lTensor_mem hB hMm hMm' hιA hιB hf hg hH hψ) hMm hMm' hιA hιB
+
+include hN in
+/-- **Homotopic morphisms of type `A` modules induce homotopic homomorphisms** of type `D`
+structures over `B`: for a strictly unital homotopy `H` between strictly unital morphisms `f` and
+`g` and a bounded type `DD` structure, `∂(M ⊠ H) = M ⊠ f + M ⊠ g`. -/
+theorem morphismDifferential_typeABoxTypeDHomotopy {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιA) (hg : g.IsStrictlyUnital ιA) {H : Homotopy f g}
+    (hH : H.IsStrictlyUnital ιA) :
+    morphismDifferential (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
+        (N.typeABoxTypeD hB hMm' hbd' hιA hidemB hιB hbM')
+        (typeABoxTypeDHomotopy hB N σ bM σ' bM' H) =
+      typeABoxTypeDMapOfHom hB N σ bM σ' bM' f + typeABoxTypeDMapOfHom hB N σ bM σ' bM' g := by
+  rw [typeABoxTypeDHomotopy, morphismDifferential_boxRowMatrix hB hidemB hbM hbM'
+    (typeABoxHomotopy_lTensor_smul_of_isBounded hB N hN H)
+    (fun _ hψ => typeABoxHomotopy_lTensor_mem hB hMm hMm' hιA hιB hf hg hH hψ) hMm hMm' hιA hιB,
+    typeABoxTypeDMapOfHom, typeABoxTypeDMapOfHom, ← boxRowMatrix_add]
+  congr 1
+  exact LinearMap.ext fun φ =>
+    (N.typeABoxMapOfHom_add_typeABoxMapOfHom_of_isBounded hN (H.lTensor hB) φ).symm
+
+omit [DecidableEq X'] in
+include hN hMm' hbM' in
+/-- **Homotopy invariance of `M ⊠ N` in the type `A` module**, for a bounded type `DD` structure.
+Let `f : M → M'` and `g : M' → M` be strictly unital morphisms of `A∞` modules and `H` a strictly
+unital homotopy between `g ∘ f` and the identity of `M`. Then the induced homomorphisms `M ⊠ f`
+and `M' ⊠ g` of type `D` structures over `B` satisfy `∂(M ⊠ H) = (M ⊠ f) * (M' ⊠ g) + id`, and
+`M ⊠ H` is a morphism (`TauCeti.TypeDStructure.typeABoxTypeDHomotopy_mem_morphisms`). With the
+same statement for `f ∘ g`, a homotopy equivalence of type `A` modules induces a homotopy
+equivalence `M ⊠ N ≃ M' ⊠ N` of type `D` structures over `B`. -/
+theorem morphismDifferential_typeABoxTypeDHomotopy_eq_mul_add_idMorphism
+    {f : UngradedAInfinityRightModuleHom Mm Mm'} {g : UngradedAInfinityRightModuleHom Mm' Mm}
+    (hf : f.IsStrictlyUnital ιA) (hg : g.IsStrictlyUnital ιA)
+    {H : Homotopy (g.comp f) (UngradedAInfinityRightModuleHom.id Mm)} (hH : H.IsStrictlyUnital ιA) :
+    morphismDifferential (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
+        (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM) (typeABoxTypeDHomotopy hB N σ bM σ bM H) =
+      typeABoxTypeDMapOfHom hB N σ bM σ' bM' f * typeABoxTypeDMapOfHom hB N σ' bM' σ bM g +
+        (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM).idMorphism := by
+  rw [morphismDifferential_typeABoxTypeDHomotopy hB hN hMm hMm hιA hidemB hιB hbM hbM
+      (UngradedAInfinityRightModuleHom.IsStrictlyUnital.comp hg hf) isStrictlyUnital_id hH,
+    typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom hB hN hMm hMm' hιA hidemB hιB hbM hbM' hf g,
+    typeABoxTypeDMapOfHom_id hB hN hMm hιA hidemB hιB hbM]
+
+end Matrix
 
 end TypeDStructure
 

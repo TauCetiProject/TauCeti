@@ -344,8 +344,8 @@ theorem indecomposableMultiplicity_prod [IsNoetherian A M'] [IsArtinian A M'] :
       exact (ht P hP).of_linearEquiv
         (Submodule.equivMapOfInjective _ LinearMap.inr_injective P)
   have hdisj : Disjoint (s'.sup id) (t'.sup id) := by
-    rw [hsup', htup']
-    exact LinearMap.isCompl_range_inl_inr.disjoint
+    rw [hsup', htup', LinearMap.range_inl, LinearMap.range_inr]
+    exact Submodule.disjoint_fst_snd _ _ _
   have hfdisj : Disjoint s' t' := by
     refine Finset.disjoint_left.mpr fun Q hQs hQt ↦ ?_
     have hQbot : Q = ⊥ := by
@@ -359,7 +359,9 @@ theorem indecomposableMultiplicity_prod [IsNoetherian A M'] [IsArtinian A M'] :
         LinearMap.inl_injective hsi).union
         (LinearMap.supIndep_image_map (LinearMap.inr A M M')
           LinearMap.inr_injective hti) hdisj)
-      (by rw [Finset.sup_union, hsup', htup']; exact LinearMap.sup_range_inl_inr),
+      (by
+        rw [Finset.sup_union, hsup', htup', LinearMap.range_inl, LinearMap.range_inr]
+        exact Submodule.fst_sup_snd _ _ _),
     decompositionMultiplicity_union hfdisj, hs', ht',
     decompositionMultiplicity_image LinearMap.inl_injective,
     decompositionMultiplicity_image LinearMap.inr_injective,
