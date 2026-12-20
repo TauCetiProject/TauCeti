@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
 public import TauCeti.Analysis.Asymptotics.Gevrey.Sector
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Asymptotics.Gevrey.BorelTransform
 import TauCeti.Analysis.LaplaceTransform.Truncated
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
@@ -65,20 +66,19 @@ private theorem norm_tsum_sub_sum_le {C B σ : ℝ} {c : ℕ → E} [CompleteSpa
     ‖∑' n, σ ^ n • c n - ∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
   have hC := nonneg_of_norm_le_mul_pow hc
   have hx₀ : 0 ≤ B * σ := by positivity
-  have hx : B * σ ≤ 1 / 2 := by linarith
+  have : B * σ ≤ 1 / 2 := by linarith
   have hterm (n : ℕ) : ‖σ ^ n • c n‖ ≤ C * (B * σ) ^ n := by
     rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow]
     calc σ ^ n * ‖c n‖ ≤ σ ^ n * (C * B ^ n) := by gcongr; exact hc n
       _ = C * (B ^ n * σ ^ n) := by ring
   have hsum : Summable fun n ↦ σ ^ n • c n :=
     .of_norm_bounded ((summable_geometric_of_lt_one hx₀ (by linarith)).mul_left C) hterm
-  rw [← hsum.sum_add_tsum_nat_add N, add_sub_cancel_left]
-  refine (tsum_of_norm_bounded (hasSum_geometric_two.mul_left (C * (B * σ) ^ N))
-    fun n ↦ (hterm _).trans ?_).trans ?_
-  · calc C * (B * σ) ^ (n + N) = C * (B * σ) ^ N * (B * σ) ^ n := by ring
-      _ ≤ C * (B * σ) ^ N * (1 / 2) ^ n := by gcongr
-  · calc C * (B * σ) ^ N * 2 = 2 * C * (B * σ) ^ N := by ring
-      _ ≤ 2 * C * (2 * B * σ) ^ N := by gcongr; linarith
+  rw [norm_sub_rev]
+  refine (norm_sub_le_of_geometric_bound_of_hasSum (by linarith) hterm hsum.hasSum N).trans ?_
+  rw [div_le_iff₀ (by linarith)]
+  calc C * (B * σ) ^ N ≤ C * (2 * B * σ) ^ N := by gcongr; linarith
+    _ = 2 * C * (2 * B * σ) ^ N * (1 / 2) := by ring
+    _ ≤ 2 * C * (2 * B * σ) ^ N * (1 - B * σ) := by gcongr; linarith
 
 /-- If `‖cₙ‖ ≤ C Bⁿ` and `2Bσ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2Bσ)ᴺ`. -/
 private theorem norm_sum_le_of_le {C B σ : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
@@ -106,85 +106,6 @@ private theorem norm_sum_le_of_le {C B σ : ℝ} {c : ℕ → E} (hc : ∀ n, �
         rw [Finset.mul_sum]
     _ ≤ C * (2 * B * σ) ^ N * 2 := by gcongr; exact sum_geometric_two_le N
     _ = 2 * C * (2 * B * σ) ^ N := by ring
-
-/-! ### Laplace integrals of level `k` -/
-
-/-- For `s ≥ 0`, `(s ^ (1 / k)) ^ n = s ^ (1 + n / k - 1)`. -/
-private theorem rpow_inv_pow_eq {k s : ℝ} (hs : 0 ≤ s) (n : ℕ) :
-    (s ^ k⁻¹) ^ n = s ^ (1 + n / k - 1) := by
-  rw [← Real.rpow_natCast, ← Real.rpow_mul hs]
-  ring_nf
-
-/-- The real Laplace integrals `∫₀^∞ (s ^ (1 / k))ᴺ exp (-r s) ds` converge for `k ≥ 0` and
-`r > 0`. -/
-private theorem integrableOn_rpow_inv_pow_mul_exp {k r : ℝ} (hk : 0 ≤ k) (hr : 0 < r) (N : ℕ) :
-    IntegrableOn (fun s : ℝ ↦ (s ^ k⁻¹) ^ N * Real.exp (-(r * s))) (Ioi 0) := by
-  have hN : -1 < 1 + N / k - 1 := by
-    have : 0 ≤ (N : ℝ) / k := by positivity
-    linarith
-  refine (integrableOn_rpow_mul_exp_neg_mul_rpow hN one_pos hr).congr_fun (fun s hs ↦ ?_)
-    measurableSet_Ioi
-  dsimp only
-  rw [rpow_inv_pow_eq (le_of_lt hs), Real.rpow_one, neg_mul]
-
-/-- `∫₀^∞ (s ^ (1 / k))ᴺ exp (-r s) ds = (1 / r) ^ (1 + N / k) Γ(1 + N / k)` for `k ≥ 0` and
-`r > 0`. -/
-private theorem integral_rpow_inv_pow_mul_exp {k r : ℝ} (hk : 0 ≤ k) (hr : 0 < r) (N : ℕ) :
-    ∫ s in Ioi (0 : ℝ), (s ^ k⁻¹) ^ N * Real.exp (-(r * s)) =
-      (1 / r) ^ (1 + N / k) * Real.Gamma (1 + N / k) := by
-  rw [← Real.integral_rpow_mul_exp_neg_mul_Ioi (by positivity) hr]
-  exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by rw [rpow_inv_pow_eq (le_of_lt hs)]
-
-/-- For `|im u| < π / 2`, `w = exp u` lies in the right half-plane. -/
-private theorem re_cexp_pos {u : ℂ} (hu : |u.im| < π / 2) : 0 < (cexp u).re := by
-  rw [exp_re]
-  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hu))
-
-/-- The Laplace integral of level `k` of a monomial: for `|im u| < π / 2` and `w = exp u`,
-`∫₀^∞ w exp (-w s) (s ^ (1 / k))ⁿ ds = Γ(1 + n / k) exp (-u n / k)`. -/
-private theorem integral_cexp_mul_rpow_pow {k : ℝ} (hk : 0 ≤ k) {u : ℂ} (hu : |u.im| < π / 2)
-    (n : ℕ) :
-    IntegrableOn (fun s : ℝ ↦ cexp u * cexp (-(cexp u * s)) * (((s ^ k⁻¹) ^ n : ℝ) : ℂ))
-        (Ioi 0) ∧
-      ∫ s in Ioi (0 : ℝ), cexp u * cexp (-(cexp u * s)) * (((s ^ k⁻¹) ^ n : ℝ) : ℂ) =
-        Real.Gamma (1 + n / k) * cexp (-(u * n / k)) := by
-  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
-  have hre := re_cexp_pos hu
-  have hs : 0 < ((1 : ℂ) + n / k).re := by
-    have : 0 ≤ (n : ℝ) / k := by positivity
-    simpa [div_re] using by positivity
-  have heq : EqOn (fun s : ℝ ↦ cexp u * cexp (-(cexp u * s)) * (((s ^ k⁻¹) ^ n : ℝ) : ℂ))
-      (fun s : ℝ ↦ cexp u * ((s : ℂ) ^ ((1 + n / k : ℂ) - 1) * cexp (-(cexp u * s))))
-      (Ioi 0) := fun s hs ↦ by
-    simp only
-    rw [rpow_inv_pow_eq (le_of_lt hs), ofReal_cpow (le_of_lt hs)]
-    push_cast
-    ring
-  refine ⟨IntegrableOn.congr_fun
-    (Integrable.const_mul (integrableOn_cpow_mul_exp_neg_mul_Ioi hs hre) _) heq.symm
-    measurableSet_Ioi, ?_⟩
-  -- `w ^ (-(1 + n / k)) = exp (-u (1 + n / k))`, since `log (exp u) = u` for `|im u| < π / 2`
-  have hpow : cexp u ^ (-(1 + n / k : ℂ)) = cexp (-(u * (1 + n / k))) := by
-    rw [cpow_def_of_ne_zero (exp_ne_zero u),
-      log_exp (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
-    congr 1
-    ring
-  have hΓ : Gamma (1 + n / k : ℂ) = Real.Gamma (1 + n / k) := by
-    rw [← Gamma_ofReal]
-    congr 1
-    push_cast
-    ring
-  rw [setIntegral_congr_fun measurableSet_Ioi heq, integral_const_mul,
-    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hre, hpow, hΓ]
-  -- `w Γ(1 + n / k) exp (-u (1 + n / k)) = Γ(1 + n / k) exp (-u n / k)` with `w = exp u`
-  rw [mul_left_comm, ← exp_add]
-  congr 2
-  ring
-
-/-- The norm of the Laplace kernel `w exp (-w s)` for real `s`. -/
-private theorem norm_mul_cexp_neg_mul (w : ℂ) (s : ℝ) :
-    ‖w * cexp (-(w * s))‖ = ‖w‖ * Real.exp (-(w.re * s)) := by
-  simp [Complex.norm_exp]
 
 /-! ### The sector condition -/
 
@@ -252,6 +173,26 @@ private theorem exists_continuous_eqOn_tsum [CompleteSpace E] {k C B : ℝ} {c :
           field_simp
   · simp only [abs_of_pos hs.1, min_eq_left hs.2]
 
+/-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `∑ (s ^ (1 / k))ⁿ cₙ`, cut off at
+`R = (2B) ^ (-k)`, differs from its partial sum of `N` terms by at most `2C (2B s ^ (1 / k))ᴺ`, for
+every `s > 0`. -/
+private theorem norm_indicator_tsum_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ → E}
+    (hk : 0 < k) (hB : 0 < B) (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) {s : ℝ} (hs : 0 < s) (N : ℕ) :
+    ‖(Ioc 0 ((2 * B)⁻¹ ^ k)).indicator (fun s ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) s -
+      ∑ n ∈ Finset.range N, (s ^ k⁻¹) ^ n • c n‖ ≤ 2 * C * (2 * B * s ^ k⁻¹) ^ N := by
+  have h2B : 0 < 2 * B := by positivity
+  have hRk : ((2 * B)⁻¹ ^ k) ^ k⁻¹ = (2 * B)⁻¹ := Real.rpow_rpow_inv (by positivity) hk.ne'
+  by_cases hsR : s ≤ (2 * B)⁻¹ ^ k
+  · rw [indicator_of_mem (show s ∈ Ioc 0 _ from ⟨hs, hsR⟩)]
+    have hσ : s ^ k⁻¹ ≤ (2 * B)⁻¹ := hRk ▸ Real.rpow_le_rpow hs.le hsR (by positivity)
+    exact norm_tsum_sub_sum_le hB.le hc (by positivity)
+      ((mul_le_mul_of_nonneg_left hσ h2B.le).trans_eq (mul_inv_cancel₀ h2B.ne')) N
+  · rw [indicator_of_notMem (show s ∉ Ioc 0 _ from fun h ↦ hsR h.2), zero_sub, norm_neg]
+    have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
+      hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)
+    exact norm_sum_le_of_le hc
+      ((mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
+
 /-- **The remainder estimate.** Let `‖cₙ‖ ≤ C Bⁿ` with `B > 0`, `k > 0`, `R = (2B) ^ (-k)`, and
 `w = exp u` with `|im u| < π / 2`. Then `w ∫₀^R exp (-w s) ∑ₙ (s ^ (1 / k))ⁿ cₙ ds` differs from
 `∑_{n < N} Γ(1 + n / k) exp (-u n / k) cₙ` by at most
@@ -264,18 +205,20 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
       2 * C * (2 * B) ^ N * ‖cexp u‖ *
         ((1 / (cexp u).re) ^ (1 + N / k) * Real.Gamma (1 + N / k)) := by
   set R := (2 * B)⁻¹ ^ k
-  have hRk : R ^ k⁻¹ = (2 * B)⁻¹ := Real.rpow_rpow_inv (by positivity) hk.ne'
-  have hterm := integral_cexp_mul_rpow_pow hk.le hu
+  have hterm := integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi hk.le hu
   set w := cexp u
-  have hre : 0 < w.re := re_cexp_pos hu
+  have hre : 0 < w.re := exp_re_pos hu
   set K : ℝ → ℂ := fun s ↦ w * cexp (-(w * s))
   obtain ⟨G, hG, hGeq⟩ := exists_continuous_eqOn_tsum hk hB hc
   have hF : IntegrableOn (fun s ↦ K s • ∑' n, (s ^ k⁻¹) ^ n • c n) (Ioc 0 R) :=
     (((by fun_prop : Continuous K).smul hG).integrableOn_Icc.mono_set
       Ioc_subset_Icc_self).congr_fun (fun s hs ↦ congrArg (K s • ·) (hGeq hs)) measurableSet_Ioc
+  have hKσ (n : ℕ) (s : ℝ) : (w * ((((s ^ k⁻¹) ^ n : ℝ) : ℂ) * cexp (-(w * s)))) • c n =
+      K s • ((s ^ k⁻¹) ^ n • c n) := by
+    rw [← Complex.coe_smul, smul_smul, mul_comm (((s ^ k⁻¹) ^ n : ℝ) : ℂ), ← mul_assoc]
   have hP (n : ℕ) : IntegrableOn (fun s : ℝ ↦ K s • ((s ^ k⁻¹) ^ n • c n)) (Ioi 0) :=
-    IntegrableOn.congr_fun (Integrable.smul_const (hterm n).1 (c n))
-      (fun s _ ↦ by simp only [K, ← Complex.coe_smul, smul_smul]) measurableSet_Ioi
+    IntegrableOn.congr_fun (Integrable.smul_const ((integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi
+      hk.le hre n).const_mul w) (c n)) (fun s _ ↦ hKσ n s) measurableSet_Ioi
   have h₁ : w • (∫ s in (0 : ℝ)..R, cexp (-w * s) • ∑' n, (s ^ k⁻¹) ^ n • c n) =
       ∫ s in Ioi 0, (Ioc 0 R).indicator (fun s ↦ K s • ∑' n, (s ^ k⁻¹) ^ n • c n) s := by
     rw [intervalIntegral.integral_of_le (by positivity), setIntegral_indicator measurableSet_Ioc,
@@ -285,30 +228,19 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
       ∫ s in Ioi 0, ∑ n ∈ Finset.range N, K s • ((s ^ k⁻¹) ^ n • c n) := by
     rw [integral_finsetSum _ fun n _ ↦ hP n]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [← (hterm n).2, ← integral_smul_const]
-    simp only [K, ← Complex.coe_smul, smul_smul]
+    rw [← hterm n, ← integral_smul_const]
+    simp only [hKσ]
   rw [h₁, h₂, ← integral_sub ((hF.integrable_indicator measurableSet_Ioc).integrableOn)
     (integrable_finsetSum _ fun n _ ↦ hP n)]
-  refine (norm_integral_le_of_norm_le ((integrableOn_rpow_inv_pow_mul_exp hk.le hre N).const_mul
-    (2 * C * (2 * B) ^ N * ‖w‖))
+  refine (norm_integral_le_of_norm_le
+    ((Real.integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi hk.le hre N).const_mul
+      (2 * C * (2 * B) ^ N * ‖w‖))
     (ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦ ?_)).trans_eq
-    (by rw [integral_const_mul, integral_rpow_inv_pow_mul_exp hk.le hre N])
+    (by rw [integral_const_mul, Real.integral_rpow_inv_pow_mul_exp_neg_mul_Ioi hk.le hre N])
   have hs₀ : 0 < s := hs
-  have h2B : 0 < 2 * B := by positivity
-  -- the Borel series cut off at `R`, minus its partial sum, is at most `2C (2B s ^ (1 / k))ᴺ`
-  have hX : ‖(Ioc 0 R).indicator (fun s ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) s -
-      ∑ n ∈ Finset.range N, (s ^ k⁻¹) ^ n • c n‖ ≤ 2 * C * (2 * B * s ^ k⁻¹) ^ N := by
-    by_cases hsR : s ≤ R
-    · rw [indicator_of_mem (show s ∈ Ioc 0 R from ⟨hs₀, hsR⟩)]
-      have hσ : s ^ k⁻¹ ≤ (2 * B)⁻¹ := hRk ▸ Real.rpow_le_rpow hs₀.le hsR (by positivity)
-      exact norm_tsum_sub_sum_le hB.le hc (by positivity)
-        ((mul_le_mul_of_nonneg_left hσ (by positivity)).trans_eq (mul_inv_cancel₀ h2B.ne')) N
-    · rw [indicator_of_notMem (show s ∉ Ioc 0 R from fun h ↦ hsR h.2), zero_sub, norm_neg]
-      have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
-        hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)
-      exact norm_sum_le_of_le hc
-        ((mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
-  rw [← Finset.smul_sum, indicator_smul_apply, ← smul_sub, norm_smul, norm_mul_cexp_neg_mul]
+  have hX := norm_indicator_tsum_sub_sum_le hk hB hc hs₀ N
+  rw [← Finset.smul_sum, indicator_smul_apply, ← smul_sub, norm_smul, norm_mul,
+    Complex.norm_exp_neg_mul_ofReal]
   calc _ ≤ ‖w‖ * Real.exp (-(w.re * s)) * (2 * C * (2 * B * s ^ k⁻¹) ^ N) := by gcongr
     _ = _ := by rw [mul_pow]; ring
 
@@ -332,9 +264,7 @@ private theorem laplace_bound_le {k c C B X r : ℝ} (hk : 0 < k) (hc : 0 < c) (
       rw [one_div, mul_inv, ← Real.exp_neg, neg_neg]
     -- `(1 / q) ^ (N / k) = ((1 / q) ^ (1 / k)) ^ N`
     have h₃ : (1 / q) ^ ((N : ℝ) / k) = ((1 / q) ^ k⁻¹) ^ N := by
-      rw [rpow_inv_pow_eq (by positivity)]
-      congr 1
-      ring
+      rw [← Real.rpow_mul_natCast (by positivity), inv_mul_eq_div]
     -- `(1 / q) ^ (1 / k) = c ^ (-1 / k) exp X`
     have h₄ : (1 / q) ^ k⁻¹ = c⁻¹ ^ k⁻¹ * Real.exp X := by
       rw [hq', Real.mul_rpow (by positivity) (by positivity), ← Real.exp_mul, mul_comm k X,
