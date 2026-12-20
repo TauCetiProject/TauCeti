@@ -244,11 +244,11 @@ theorem CommRingCat.Hom.moduleSpecΓPullback_one_tmul_eq {R S : CommRingCat.{u}}
   have hnat := ((Scheme.Modules.pullbackPushforwardAdjunction
     (Spec.map f)).unit.app N).moduleSpecΓAddEquiv_naturality (N.moduleSpecΓAddEquiv.symm x)
   dsimp only [Functor.id_obj] at hnat; rw [AddEquiv.apply_symm_apply] at hnat
-  exact (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).trans <|
-    (f.moduleSpecΓPullback_app_one_tmul N (N.moduleSpecΓAddEquiv.symm x)).trans <|
-    (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).symm.trans <| hnat.trans
-    ((Scheme.Hom.pullbackSectionsLE_self (Spec.map f) N ⊤ x).trans
-      (Scheme.Hom.pullbackSections_apply (Spec.map f) N ⊤ x)).symm
+  -- moduleSpecΓAddEquiv is AddEquiv.refl on sections, so both transports are identities.
+  have hunit := (Scheme.Hom.pullbackSectionsLE_self (Spec.map f) N ⊤ x).trans
+    (Scheme.Hom.pullbackSections_apply (Spec.map f) N ⊤ x)
+  rw [Scheme.Modules.moduleSpecΓAddEquiv_apply, f.moduleSpecΓPullback_app_one_tmul]
+  exact (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).symm.trans (hnat.trans hunit.symm)
 
 /-- An isomorphism induces a surjection on sections over corresponding affine opens. -/
 theorem AlgebraicGeometry.Scheme.Hom.exists_pullbackSections_eq_of_isIso {X Y : Scheme.{u}}

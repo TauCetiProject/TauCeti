@@ -56,6 +56,18 @@ def genericFiber :
 
 variable {X}
 
+/-- Inverse generic-fiber maps cancel on vectors. -/
+@[simp] theorem genericFiber_hom_inv_id_apply {E F : FiniteLocallyFreeSheaf X}
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+    (v : ((genericFiber X).obj E).obj) : e.inv.hom (e.hom.hom v) = v :=
+  ConcreteCategory.congr_hom (congrArg (·.hom) e.hom_inv_id) v
+
+/-- Generic-fiber maps cancel their inverses on vectors. -/
+@[simp] theorem genericFiber_inv_hom_id_apply {E F : FiniteLocallyFreeSheaf X}
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+    (v : ((genericFiber X).obj F).obj) : e.hom.hom (e.inv.hom v) = v :=
+  genericFiber_hom_inv_id_apply e.symm v
+
 /-- The underlying `k(X)`-module of the generic fiber of `E` is `Γ(Spec k(X), η^* E)`. -/
 @[simp]
 theorem genericFiber_obj_obj (E : FiniteLocallyFreeSheaf X) :
@@ -525,7 +537,7 @@ private theorem genericFiberPullbackIso_one_tmul_section {Y : Scheme.{u}} [IsInt
   have hassoc :
       ((ModuleCat.extendScalars g.functionFieldMap.hom).map (eqToHom (genericFiber_obj_obj E)) ≫
         g.functionFieldMap.moduleSpecΓPullback.app N ≫ moduleSpecΓFunctor.map (sq.hom.app E.obj) ≫
-        eqToHom (by simp only [Functor.comp_obj, genericFiber_obj_obj, pullback_obj_obj]; rfl)) ≫
+        eqToHom (hcomp_eq.trans (genericFiber_obj_obj ((pullback g).obj E)).symm)) ≫
       eqToHom (genericFiber_obj_obj ((pullback g).obj E)) =
       (ModuleCat.extendScalars g.functionFieldMap.hom).map (eqToHom (genericFiber_obj_obj E)) ≫
         g.functionFieldMap.moduleSpecΓPullback.app N ≫ moduleSpecΓFunctor.map (sq.hom.app E.obj) ≫
@@ -533,11 +545,14 @@ private theorem genericFiberPullbackIso_one_tmul_section {Y : Scheme.{u}} [IsInt
   have hstep1 := (ModuleCat.ExtendScalars.map_tmul g.functionFieldMap.hom
     (eqToHom (genericFiber_obj_obj E)) (1 : Y.functionField) _).trans
       (congrArg _ (sectionsToGenericFiber_eq_symm E U s))
-  exact (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans <|
-    (Scheme.Modules.moduleSpecΓAddEquiv_pullback_eqToHom jY (pullback_obj_obj g E).symm _).trans <|
-    congrArg _ <| ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans <|
-      congrArg _ <| (congrArg _ (congrArg _ hstep1)).trans
-        (g.functionFieldMap.moduleSpecΓPullback_one_tmul_eq N _)
+  -- Combine the target transports, then move them through evaluation on global sections.
+  refine (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans ?_
+  refine (Scheme.Modules.moduleSpecΓAddEquiv_pullback_eqToHom jY
+    (pullback_obj_obj g E).symm _).trans (congrArg _ ?_)
+  -- Naturality reduces the comparison square to the image of the pure tensor.
+  refine ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans (congrArg _ ?_)
+  refine (congrArg _ (congrArg _ hstep1)).trans ?_
+  exact g.functionFieldMap.moduleSpecΓPullback_one_tmul_eq N _
 
 /-- Pulling back a section over `U` to `V ≤ g ⁻¹ᵁ U` commutes with `pullbackGenericSemilinear`. -/
 theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)

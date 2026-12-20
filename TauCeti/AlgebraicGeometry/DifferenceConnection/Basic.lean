@@ -235,18 +235,6 @@ theorem toFrobeniusModule_frobenius_eq (E : RationalDifferenceConnection σ)
   -- The tensor is over the function field map of σ.hom in both presentations.
   rw [toFrobeniusModule_frobenius_apply, pullbackGenericSemilinear_apply]; rfl
 
-/-- The inverse connection undoes the connection on generic vectors. -/
-@[simp↓] theorem connectionIso_hom_inv_id_apply (E : RationalDifferenceConnection σ)
-    (v : ((genericFiber X).obj E.bundle).obj) :
-    E.connectionIso.inv.hom (E.connectionIso.hom.hom v) = v :=
-  ConcreteCategory.congr_hom (congrArg (·.hom) E.connectionIso.hom_inv_id) v
-
-/-- The connection undoes its inverse on the pullback generic fiber. -/
-@[simp↓] theorem connectionIso_inv_hom_id_apply (E : RationalDifferenceConnection σ)
-    (v : ((genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle)).obj) :
-    E.connectionIso.hom.hom (E.connectionIso.inv.hom v) = v :=
-  ConcreteCategory.congr_hom (congrArg (·.hom) E.connectionIso.inv_hom_id) v
-
 /-- A `k(X)`-linear map between generic fibers satisfies the rational horizontal equation
 `(σ^* f) ∘ A_E = A_F ∘ f` if and only if it intertwines the linearizations `A⁻¹ ∘ σ_X`. -/
 theorem comm_iff_linearization_comm (E F : RationalDifferenceConnection σ)

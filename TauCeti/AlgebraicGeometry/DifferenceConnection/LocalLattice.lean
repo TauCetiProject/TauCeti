@@ -33,16 +33,11 @@ universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X}
 
-/-- A rational horizontal morphism extends (uniquely) to a regular horizontal morphism iff its
-generic-fiber map preserves local lattices at every point `x : X`. -/
-theorem existsUnique_toWithRationalHom_map_eq_iff_forall_point
+private theorem existsUnique_toWithRationalHom_map_eq_iff_bundle
     {E F : RationalDifferenceConnection σ}
     (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
     (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
-      ∀ x : X, ∀ v ∈ E.bundle.localLattice x,
-        (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice x := by
-  let g := WithRationalHom.fiberMap f
-  refine Iff.trans ?_ (existsUnique_map_genericFiber_eq_iff_forall_point g)
+      ∃! ψ : E.bundle ⟶ F.bundle, (genericFiber X).map ψ = WithRationalHom.fiberMap f := by
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ.hom.hom,
       (toWithRationalHom_map_fiberMap φ).symm.trans (congrArg WithRationalHom.fiberMap hφ),
     fun ψ hψ ↦ (genericFiber X).map_injective
@@ -57,6 +52,17 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_forall_point
         (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ))).trans hψ
   exact ⟨_, hmap, fun φ' hφ' ↦ (toWithRationalHom σ).map_injective (hφ'.trans hmap.symm)⟩
 
+/-- A rational horizontal morphism extends (uniquely) to a regular horizontal morphism iff its
+generic-fiber map preserves local lattices at every point `x : X`. -/
+theorem existsUnique_toWithRationalHom_map_eq_iff_forall_point
+    {E F : RationalDifferenceConnection σ}
+    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
+      ∀ x : X, ∀ v ∈ E.bundle.localLattice x,
+        (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice x := by
+  exact (existsUnique_toWithRationalHom_map_eq_iff_bundle f).trans
+    (existsUnique_map_genericFiber_eq_iff_forall_point _)
+
 /-- On an integral scheme of dimension at most one, a rational horizontal morphism extends
 (uniquely) to a regular horizontal morphism iff it preserves codimension-one local lattices. -/
 theorem existsUnique_toWithRationalHom_map_eq_iff_forall_codimensionOnePoint
@@ -70,19 +76,11 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_forall_codimensionOnePoint
     (existsUnique_map_genericFiber_eq_iff_forall_point _).symm.trans
       (existsUnique_map_genericFiber_eq_iff_forall_codimensionOnePoint hX _)
 
-/-- A rational horizontal isomorphism extends (uniquely) to a regular isomorphism iff its
-generic-fiber map carries each local lattice of `E.bundle` onto that of `F.bundle`. -/
-theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
+private theorem existsUnique_toWithRationalHom_mapIso_eq_iff_bundle
     {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
-      ∀ x : X,
-        (E.bundle.localLattice x).map
-            ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
-          F.bundle.localLattice x := by
-  have hcrit := existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)
-  rw [WithRationalHom.fiberIso_hom] at hcrit
-  refine Iff.trans ?_ hcrit
+      ∃! ψ : E.bundle ≅ F.bundle, (genericFiber X).mapIso ψ = WithRationalHom.fiberIso e := by
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨(forgetBundle σ).mapIso φ, Iso.ext <|
       ((toWithRationalHom_map_fiberMap φ.hom).symm.trans (congrArg (fun α ↦
         WithRationalHom.fiberMap α.hom) hφ)).trans (WithRationalHom.fiberIso_hom e).symm,
@@ -97,6 +95,20 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
     rw [toWithRationalHom_map_fiberMap, isoMk_hom_hom_hom]; exact h1
   exact ⟨φ, hφ, fun φ' hφ' ↦ Iso.ext <| (toWithRationalHom σ).map_injective
     (congrArg Iso.hom (hφ'.trans hφ.symm))⟩
+
+/-- A rational horizontal isomorphism extends (uniquely) to a regular isomorphism iff its
+generic-fiber map carries each local lattice of `E.bundle` onto that of `F.bundle`. -/
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
+    {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
+      ∀ x : X,
+        (E.bundle.localLattice x).map
+            ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
+          F.bundle.localLattice x := by
+  have hcrit := existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)
+  rw [WithRationalHom.fiberIso_hom] at hcrit
+  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_bundle e).trans hcrit
 
 /-- On an integral scheme of dimension at most one, a rational horizontal isomorphism extends
 (uniquely) to a regular isomorphism iff it maps codimension-one local lattices onto target ones. -/
@@ -143,8 +155,8 @@ theorem connectionIso_maps_localLattice_iff_frobenius
   rw [mem_localLattice_pullback_iff]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
   rw [toFrobeniusModule_frobenius_eq]
-  exact ⟨fun hu ↦ hu ▸ connectionIso_hom_inv_id_apply E v,
-    fun hu ↦ hu ▸ (connectionIso_inv_hom_id_apply E _).symm⟩
+  exact ⟨fun hu ↦ hu ▸ genericFiber_hom_inv_id_apply E.connectionIso v,
+    fun hu ↦ hu ▸ (genericFiber_inv_hom_id_apply E.connectionIso _).symm⟩
 
 /-- `A` identifies `localLattice x` with `localLattice (σ^* E) x` iff `Φ` maps
 `localLattice (σ x)` onto `localLattice x`. -/
@@ -170,11 +182,11 @@ theorem connectionIso_map_localLattice_eq_iff_frobenius
     rw [Set.image_subset_iff]
     refine Iff.trans ?_ (connectionIso_inv_maps_localLattice_iff_frobenius E x)
     refine ⟨fun h w hw ↦ ?_, fun h w hw ↦ ⟨E.connectionIso.inv.hom w, h w hw,
-      connectionIso_inv_hom_id_apply E w⟩⟩
+      genericFiber_inv_hom_id_apply E.connectionIso w⟩⟩
     obtain ⟨v, hv, hv_eq⟩ := h hw
     exact (show E.connectionIso.inv.hom w = v by
       rw [← hv_eq]
-      exact connectionIso_hom_inv_id_apply E v) ▸ hv
+      exact genericFiber_hom_inv_id_apply E.connectionIso v) ▸ hv
   rw [le_antisymm_iff, Set.Subset.antisymm_iff]
   exact (and_congr hle1 hle2).trans and_comm
 
