@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
@@ -173,11 +174,8 @@ theorem map_submodule_genericFiber_eq_iff {E F : FiniteLocallyFreeSheaf X}
     (M : Submodule (X.stalkSubring x) ((genericFiber X).obj F).obj) :
     L.map (e.hom.hom.hom.restrictScalars (X.stalkSubring x)) = M ↔
       (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) := by
-  refine ⟨fun h ↦ ⟨fun v hv ↦ h ▸ ⟨v, hv, rfl⟩, fun w hw ↦ ?_⟩, fun ⟨h, k⟩ ↦ ?_⟩
-  · obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp (h ▸ hw)
-    simpa only [LinearMap.restrictScalars_apply, genericFiber_hom_inv_id_apply] using hv
-  · exact le_antisymm (fun _ ⟨v, hv, hw⟩ ↦ hw ▸ h v hv)
-      (fun w hw ↦ ⟨e.inv.hom w, k w hw, genericFiber_inv_hom_id_apply e w⟩)
+  let u := ((finiteProjectiveModules X.functionField).ι.mapIso e).toLinearEquiv
+  exact (u.restrictScalars (X.stalkSubring x)).map_submodule_eq_iff L M
 
 /-- An isomorphism maps each local lattice onto the target local lattice. -/
 theorem map_localLattice_eq_of_iso {E F : FiniteLocallyFreeSheaf X} (e : E ≅ F) (x : X) :

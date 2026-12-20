@@ -325,3 +325,15 @@ theorem map_ker_toSemilinearEquiv {A B S : Type*} [Semiring A] [Semiring B] [Sem
   exact Iff.of_eq (congrArg (· = 0) (congrArg _ (Φ.apply_symm_apply y)))
 
 end RingEquiv
+
+/-- A linear equivalence maps one submodule onto another exactly when it and its inverse
+preserve membership in the respective submodules. -/
+theorem LinearEquiv.map_submodule_eq_iff {R M N : Type*} [Semiring R]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N]
+    (e : M ≃ₗ[R] N) (L : Submodule R M) (P : Submodule R N) :
+    L.map e.toLinearMap = P ↔ (∀ v ∈ L, e v ∈ P) ∧ (∀ w ∈ P, e.symm w ∈ L) := by
+  refine ⟨fun h ↦ ⟨fun v hv ↦ h ▸ ⟨v, hv, rfl⟩, fun w hw ↦ ?_⟩, fun ⟨h, k⟩ ↦ ?_⟩
+  · obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp (h ▸ hw)
+    simpa only [LinearEquiv.coe_toLinearMap, e.symm_apply_apply] using hv
+  · exact le_antisymm (fun _ ⟨v, hv, hw⟩ ↦ hw ▸ h v hv)
+      (fun w hw ↦ ⟨e.symm w, k w hw, e.apply_symm_apply w⟩)

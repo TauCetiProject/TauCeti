@@ -125,18 +125,19 @@ theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IsIntegral Y]
 restricting `e.hom.functionFieldMap`. -/
 noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : X ≅ Y) (x : X) :
     Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x :=
-  have hc₁ : e.inv.functionFieldMap ≫ e.hom.functionFieldMap = 𝟙 X.functionField := by
-    simp [← Scheme.Hom.functionFieldMap_comp]
-  have hc₂ : e.hom.functionFieldMap ≫ e.inv.functionFieldMap = 𝟙 Y.functionField := by
-    simp [← Scheme.Hom.functionFieldMap_comp]
-  { toFun := fun a ↦ ⟨e.hom.functionFieldMap a.val,
-      e.hom.functionFieldMap_mem_stalkSubring x a.property⟩
-    invFun := fun a ↦ ⟨e.inv.functionFieldMap a.val, by
-      exact e.inv.functionFieldMap_mem_stalkSubring (e.hom x) (by simp)⟩
-    left_inv := fun a ↦ Subtype.ext (ConcreteCategory.congr_hom hc₂ a.val)
-    right_inv := fun a ↦ Subtype.ext (ConcreteCategory.congr_hom hc₁ a.val)
-    map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
-    map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
+  let e' : Y.functionField ≅ X.functionField :=
+    ⟨e.hom.functionFieldMap, e.inv.functionFieldMap,
+      by simp [← Scheme.Hom.functionFieldMap_comp],
+      by simp [← Scheme.Hom.functionFieldMap_comp]⟩
+  e'.commRingCatIsoToRingEquiv.restrict _ _ fun a ↦
+    ⟨e.hom.functionFieldMap_mem_stalkSubring x, fun ha ↦ by
+      have hb := e.inv.functionFieldMap_mem_stalkSubring (e.hom x)
+        (f := e.hom.functionFieldMap a) (by
+          rw [show e.inv (e.hom x) = x by simp]
+          exact ha)
+      have hc : e.inv.functionFieldMap (e.hom.functionFieldMap a) = a :=
+        ConcreteCategory.congr_hom e'.hom_inv_id a
+      exact hc ▸ hb⟩
 
 /-- `stalkSubringEquivOfIso e x` acts as `e.hom.functionFieldMap` on underlying elements. -/
 @[simp]

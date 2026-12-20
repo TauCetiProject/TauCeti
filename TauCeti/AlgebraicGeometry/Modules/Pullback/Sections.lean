@@ -692,4 +692,24 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictPullbackIso_inv_app_pull
   rw [hcomp, Scheme.Hom.pullbackSectionsLE_naturality,
     ← restrictFunctorIsoPullback_hom_app_restrictAppIso_inv, hcancel, hu]
 
+/-- Pull sections back and apply a module morphism, restricting scalars to the source. -/
+noncomputable def appPullbackSectionsLinear {N : Y.Modules} (α : (pullback g).obj M ⟶ N)
+    {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V) where
+  toFun := fun s ↦ α.app V (g.pullbackSectionsLE M U V hVU s)
+  map_add' := by intros; simp
+  map_smul' r s := by
+    rw [RingHom.id_apply, LinearMap.map_smulₛₗ, Scheme.Modules.Hom.app_smul, ← hA r,
+      algebraMap_smul]
+
+/-- Evaluation of the restricted linear pullback of sections. -/
+@[simp] theorem appPullbackSectionsLinear_apply {N : Y.Modules}
+    (α : (pullback g).obj M ⟶ N) {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] (s : Γ(M, U)) :
+    g.appPullbackSectionsLinear M α hVU hA s = α.app V (g.pullbackSectionsLE M U V hVU s) :=
+  (rfl)
+
 end AlgebraicGeometry.Scheme.Hom

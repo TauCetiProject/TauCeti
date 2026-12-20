@@ -933,27 +933,6 @@ theorem isBaseChange_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V :
   convert h using 1
   exact LinearMap.ext hφ
 
-/-- Pull sections back and apply a module morphism, restricting scalars to the source. -/
-noncomputable def appPullbackSectionsLinear {N : Y.Modules} (α : (pullback g).obj M ⟶ N)
-    {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
-    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
-    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] :
-    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V) where
-  toFun := fun s ↦ α.app V (g.pullbackSectionsLE M U V hVU s)
-  map_add' := by intros; simp
-  map_smul' r s := by
-    rw [RingHom.id_apply, LinearMap.map_smulₛₗ, Scheme.Modules.Hom.app_smul, ← hA r,
-      algebraMap_smul]
-
-omit [M.IsQuasicoherent] in
-/-- Evaluation of the restricted linear pullback of sections. -/
-@[simp] theorem appPullbackSectionsLinear_apply {N : Y.Modules}
-    (α : (pullback g).obj M ⟶ N) {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
-    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
-    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] (s : Γ(M, U)) :
-    g.appPullbackSectionsLinear M α hVU hA s = α.app V (g.pullbackSectionsLE M U V hVU s) :=
-  (rfl)
-
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
 theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
@@ -1047,9 +1026,13 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
     LinearEquiv.ofBijective (α.appₗ V)
       (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))
+  have hψ (s : Γ(M, U)) : ψ s = g.pullbackSectionsLE M U V hVU s := by
+    rw [show ψ s = _ from g.appPullbackSectionsLinear_apply M (𝟙 _) hVU hA s]
+    rfl
   exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e
-    (LinearMap.ext fun s ↦ (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm)).mp
-    (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ fun _ ↦ rfl)
+    (LinearMap.ext fun s ↦ (hφ s).trans <|
+      ((Scheme.Modules.Hom.appₗ_apply α V _).symm.trans (congrArg e (hψ s).symm)))).mp
+    (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ hψ)
 
 end AlgebraicGeometry.Scheme.Hom
 
