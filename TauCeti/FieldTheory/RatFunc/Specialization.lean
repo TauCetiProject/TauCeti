@@ -202,19 +202,19 @@ theorem regularEval_apply (t : K) (f : regularSubring t) :
   (rfl)
 
 /-- Restricting total evaluation to the regular subring gives its evaluation homomorphism. -/
-theorem _root_.RatFunc.eval_comp_subtype_regularSubring (t : K) :
+theorem eval_comp_subtype_regularSubring (t : K) :
     RatFunc.eval (RingHom.id K) t ∘ (regularSubring t).subtype = ⇑(regularEval t) :=
   funext fun f ↦ (regularEval_apply t f).symm
 
 /-- Total evaluation is additive on functions regular at the evaluation point. -/
-theorem _root_.RatFunc.eval_add_of_mem_regularSubring {t : K} {f g : RatFunc K}
+theorem eval_add_of_mem_regularSubring {t : K} {f g : RatFunc K}
     (hf : f ∈ regularSubring t) (hg : g ∈ regularSubring t) :
     RatFunc.eval (RingHom.id K) t (f + g) =
       RatFunc.eval (RingHom.id K) t f + RatFunc.eval (RingHom.id K) t g :=
   map_add (regularEval t) ⟨f, hf⟩ ⟨g, hg⟩
 
 /-- Total evaluation commutes with subtraction on functions regular at the evaluation point. -/
-theorem _root_.RatFunc.eval_sub_of_mem_regularSubring {t : K} {f g : RatFunc K}
+theorem eval_sub_of_mem_regularSubring {t : K} {f g : RatFunc K}
     (hf : f ∈ regularSubring t) (hg : g ∈ regularSubring t) :
     RatFunc.eval (RingHom.id K) t (f - g) =
       RatFunc.eval (RingHom.id K) t f - RatFunc.eval (RingHom.id K) t g :=
@@ -571,7 +571,7 @@ theorem finite_setOf_notMem_regularSubring (f : RatFunc K) :
     Polynomial.finite_setOfPred_isRoot f.denom_ne_zero
 
 /-- A rational function vanishing on an infinite set is zero, even allowing poles. -/
-theorem eq_zero_of_infinite_eval_eq_zero {f : RatFunc K} {S : Set K}
+theorem eq_zero_of_infinite_eval_eq_zero (f : RatFunc K) {S : Set K}
     (hS : S.Infinite)
     (heval : ∀ t ∈ S, _root_.RatFunc.eval (RingHom.id K) t f = 0) : f = 0 := by
   by_contra hf
@@ -583,13 +583,13 @@ theorem eq_zero_of_infinite_eval_eq_zero {f : RatFunc K} {S : Set K}
   exact hdiv.resolve_right (mem_regularSubring_iff.mp (not_not.mp ht'))
 
 /-- Total evaluations on an infinite set determine a rational function. -/
-theorem eq_of_infinite_eval_eq {f g : RatFunc K} {S : Set K}
+theorem eq_of_infinite_eval_eq (f g : RatFunc K) {S : Set K}
     (hS : S.Infinite)
     (heval : ∀ t ∈ S,
       _root_.RatFunc.eval (RingHom.id K) t f = _root_.RatFunc.eval (RingHom.id K) t g) :
     f = g := by
   apply sub_eq_zero.mp
-  apply eq_zero_of_infinite_eval_eq_zero (hS.sdiff
+  apply eq_zero_of_infinite_eval_eq_zero (f - g) (hS.sdiff
     (f.finite_setOf_notMem_regularSubring.union g.finite_setOf_notMem_regularSubring))
   rintro t ⟨ht, ht'⟩
   have hf : f ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inl h)

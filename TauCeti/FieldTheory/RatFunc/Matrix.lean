@@ -24,23 +24,20 @@ evaluates to an invertible matrix.
 
 ## Main results
 
-* `Matrix.map_eval_add_of_mem_matrix_regularSubring`,
-  `Matrix.map_eval_sub_of_mem_matrix_regularSubring`, and
-  `Matrix.map_eval_mul_of_mem_matrix_regularSubring` give the evaluation laws for regular matrices.
+* `TauCeti.RationalSpecialization.map_eval_add_of_mem_matrix_regularSubring`,
+  `TauCeti.RationalSpecialization.map_eval_sub_of_mem_matrix_regularSubring`, and
+  `TauCeti.RationalSpecialization.map_eval_mul_of_mem_matrix_regularSubring` give the evaluation
+  laws for regular matrices.
 * `Matrix.GeneralLinearGroup.finite_singularSupport` proves finiteness of the singular support.
-* `Matrix.GeneralLinearGroup.exists_forall_zpow_mul_notMem_union_singularSupport` and its
+* `TauCeti.RationalSpecialization.exists_forall_zpow_mul_notMem_union_singularSupport` and its
   family versions choose framing points whose full rescaling orbits avoid the singular supports.
 -/
 
 public noncomputable section
 
-open TauCeti.RationalSpecialization
-
-namespace Matrix
-
-section SingularSupport
-
 variable {K : Type*} [Field K]
+
+namespace TauCeti.RationalSpecialization
 
 /-- A rescaled matrix `M.map (rescale q)` is regular at `t` iff `M` is regular at `q * t`. -/
 @[simp]
@@ -69,7 +66,7 @@ theorem map_eval_add_of_mem_matrix_regularSubring {m n : Type*} {t : K}
       M.map (_root_.RatFunc.eval (RingHom.id K) t) +
         N.map (_root_.RatFunc.eval (RingHom.id K) t) := by
   ext i j
-  exact RatFunc.eval_add_of_mem_regularSubring (hM i j) (hN i j)
+  exact eval_add_of_mem_regularSubring (hM i j) (hN i j)
 
 /-- Entrywise evaluation is subtractive on matrices regular at `t`. -/
 theorem map_eval_sub_of_mem_matrix_regularSubring {m n : Type*} {t : K}
@@ -79,7 +76,7 @@ theorem map_eval_sub_of_mem_matrix_regularSubring {m n : Type*} {t : K}
       M.map (_root_.RatFunc.eval (RingHom.id K) t) -
         N.map (_root_.RatFunc.eval (RingHom.id K) t) := by
   ext i j
-  exact RatFunc.eval_sub_of_mem_regularSubring (hM i j) (hN i j)
+  exact eval_sub_of_mem_regularSubring (hM i j) (hN i j)
 
 /-- Entrywise evaluation is multiplicative on matrices regular at `t`. -/
 theorem map_eval_mul_of_mem_matrix_regularSubring {m k n : Type*} [Fintype k] {t : K}
@@ -98,8 +95,14 @@ theorem map_eval_mul_of_mem_matrix_regularSubring {m k n : Type*} [Fintype k] {t
     exact hN₀
   rw [← hM₀', ← hN₀', ← Matrix.map_mul (f := (regularSubring t).subtype)]
   simp only [Matrix.map_map]
-  rw [RatFunc.eval_comp_subtype_regularSubring]
+  rw [eval_comp_subtype_regularSubring]
   exact Matrix.map_mul (f := regularEval t) (L := M₀) (M := N₀)
+
+end TauCeti.RationalSpecialization
+
+open TauCeti.RationalSpecialization
+
+namespace Matrix
 
 /-- A finite matrix over `RatFunc K` fails to be regular at only finitely many points. -/
 theorem finite_setOf_notMem_matrix_regularSubring {m n : Type*} [Finite m] [Finite n]
@@ -165,7 +168,7 @@ theorem notMem_singularSupport_iff_isUnit_map_eval {n : Type*} [Fintype n] [Deci
   · rintro ⟨hA, hu⟩
     let A₀ : Matrix n n (regularSubring t) := fun i j ↦ ⟨A.val i j, hA i j⟩
     have hmap : A₀.map (regularEval t) = A.val.map (_root_.RatFunc.eval (RingHom.id K) t) := by
-      rw [← RatFunc.eval_comp_subtype_regularSubring, ← Matrix.map_map]
+      rw [← eval_comp_subtype_regularSubring, ← Matrix.map_map]
       rfl
     let := IsLocalHom.of_surjective (regularEval t) (regularEval_surjective t)
     rw [← hmap] at hu
@@ -180,6 +183,14 @@ theorem finite_singularSupport {n : Type*} [Fintype n] [DecidableEq n]
     (A : GL n (RatFunc K)) : (singularSupport A).Finite :=
   (finite_setOf_notMem_matrix_regularSubring A.val).union
     (finite_setOf_notMem_matrix_regularSubring (A⁻¹ : GL n (RatFunc K)).val)
+
+end GeneralLinearGroup
+
+end Matrix
+
+namespace TauCeti.RationalSpecialization
+
+open Matrix Matrix.GeneralLinearGroup
 
 /-- When `Kˣ ⧸ Subgroup.zpowers q` is infinite, there is a basepoint whose full `q^ℤ`-orbit
 avoids the singular supports of any two invertible rational systems. -/
@@ -207,8 +218,4 @@ theorem exists_forall_zpow_mul_notMem_iUnion_singularSupport_of_countable {ι n 
   Units.exists_forall_zpow_mul_notMem_of_countable q
     (Set.countable_iUnion fun i ↦ (finite_singularSupport (A i)).countable)
 
-end GeneralLinearGroup
-
-end SingularSupport
-
-end Matrix
+end TauCeti.RationalSpecialization

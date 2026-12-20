@@ -166,9 +166,9 @@ theorem eq_zero_of_horizontal_eval_eq_zero {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder 
     (hval : H.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) = 0) : H = 0 := by
   let S : Set K := Set.range fun k : ℕ ↦ (q : K) ^ k * (z₀ : K)
   have hS : S.Infinite :=
-    Set.infinite_range_of_injective (Units.injective_pow_mul_of_not_isOfFinOrder hq)
+    Set.infinite_range_of_injective (q.injective_pow_mul_of_not_isOfFinOrder hq)
   ext i j
-  refine _root_.RatFunc.eq_zero_of_infinite_eval_eq_zero hS ?_
+  refine (H i j).eq_zero_of_infinite_eval_eq_zero hS ?_
   · rintro _ ⟨k, rfl⟩
     have h0 := congr_fun₂ (map_eval_pow_mul_eq_zero_of_horizontal hH hAinv hB hreg hval k) i j
     simpa only [Matrix.map_apply, Matrix.zero_apply] using h0
@@ -218,7 +218,7 @@ theorem mem_matrix_regularSubring_of_horizontal [DecidableEq m] {q z₀ : Kˣ} (
     H ∈ (regularSubring (z₀ : K) : Set _).matrix := by
   let z (k : ℕ) := (q : K) ^ k * (z₀ : K)
   have hinf : (Set.range z).Infinite :=
-    Set.infinite_range_of_injective (Units.injective_pow_mul_of_not_isOfFinOrder hq)
+    Set.infinite_range_of_injective (q.injective_pow_mul_of_not_isOfFinOrder hq)
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
     hinf.exists_notMem_finite (finite_setOf_notMem_matrix_regularSubring H)
   have hreg : H ∈ (regularSubring (z k) : Set _).matrix := not_not.mp hk
@@ -278,7 +278,7 @@ theorem exists_injOn_eval_horizontalIsos {q : Kˣ} [Infinite (Kˣ ⧸ Subgroup.z
         (horizontalIsos (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B) := by
   obtain ⟨z₀, horbit⟩ := exists_forall_zpow_mul_notMem_union_singularSupport q A B
   exact ⟨z₀, horbit,
-    injOn_eval_horizontalIsos hq A B (Units.forall_pow_mul_notMem_of_forall_zpow_mul_notMem horbit)⟩
+    injOn_eval_horizontalIsos hq A B (q.forall_pow_mul_notMem_of_forall_zpow_mul_notMem horbit)⟩
 
 /-- Evaluation at a framing point `z₀` whose forward orbit avoids the poles of `A` and `A⁻¹` is
 injective on all horizontal automorphisms of `A` when `q` has infinite order. -/
