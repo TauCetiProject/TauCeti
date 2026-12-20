@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Smooth
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
 
 /-!
 # Points on `k`-algebras are points of the base change to `k`
@@ -20,19 +20,6 @@ points functor of `Y_k` over `k`.
 
 * `TauCeti.CommAlgCat.algPointsFunctorObjIso`: the points of `Y` on `k`-algebras are the points of
   the base change of `Y` to `k`.
-
-## Main results
-
-* `TauCeti.CommAlgCat.hasAtlas_algPointsFunctor_obj`: if the base change of `Y` to `k` is
-  separated, quasi-compact and smooth of relative dimension `d`, the points of `Y` on `k`-algebras
-  have an atlas of dimension `d`.
-
-## References
-
-* `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), file
-  `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declaration
-  `New.Variety.hasAtlas_algPointsOf`); Apache 2.0, Copyright 2026 Anthropic, PBC. There the scheme
-  is assumed proper; separatedness and quasi-compactness of the base change suffice.
 -/
 
 public section
@@ -82,25 +69,5 @@ theorem algPointsFunctorObjIso_inv_app_apply (Y : Over (Spec (CommRingCat.of R))
         ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).homEquiv _ Y).symm
           y :=
   (rfl)
-
-variable {R k} in
-/-- **Points on `k`-algebras of a smooth scheme have an atlas.** If the base change of `Y` to `k`
-is separated, quasi-compact and smooth of relative dimension `d` over `Spec k` (for instance, if
-`Y` is separated and quasi-compact over `Spec R` and smooth after base change), the points of `Y`
-with values in `k`-algebras have an atlas of dimension `d`. -/
-theorem hasAtlas_algPointsFunctor_obj (Y : Over (Spec (CommRingCat.of R))) (d : ℕ)
-    [IsSeparated (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
-    [QuasiCompact (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
-    [SmoothOfRelativeDimension d
-      (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))] :
-    FunctorOfPoints.HasAtlas ((algPointsFunctor R k).obj Y) d :=
-  have : SmoothOfRelativeDimension d
-      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
-    ‹SmoothOfRelativeDimension d (Limits.pullback.snd _ _)›
-  have : IsSeparated ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
-    ‹IsSeparated (Limits.pullback.snd _ _)›
-  have : QuasiCompact ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
-    ‹QuasiCompact (Limits.pullback.snd _ _)›
-  (hasAtlas_pointsFunctor_obj d).of_iso (algPointsFunctorObjIso Y).symm
 
 end TauCeti.CommAlgCat

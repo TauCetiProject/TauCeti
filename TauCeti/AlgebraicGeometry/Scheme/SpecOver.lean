@@ -557,10 +557,17 @@ noncomputable def algSpecMapIso :
       (_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙ algSpec (CommRingCat.of R) :=
   NatIso.ofComponents
     (fun A ↦ Over.isoMk (Iso.refl (Spec (CommRingCat.of A.unop))) (algSpecMapIso_hom_w R k A))
-    (fun φ ↦ by
+    (fun {A B} φ ↦ by
+      -- `φ` and its restriction of scalars have the same underlying ring map.
+      have h : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of B.unop))
+          (Spec.map (CommRingCat.ofHom φ.unop.hom.toRingHom))
+          (Spec.map (CommRingCat.ofHom
+            (_root_.CommAlgCat.restrictScalarsMap (algebraMap R k) φ.unop).hom.toRingHom)) := by
+        rw [_root_.CommAlgCat.restrictScalarsMap_hom]
+        -- Restricting scalars does not change the ring map (`AlgHom.coe_restrictScalars`).
+        rfl
       ext1
-      simp only [Functor.comp_map, Over.comp_left, Over.map_map_left, algSpec_map_left]
-      rfl)
+      exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm))
 
 /-- The underlying scheme morphism of a component of `algSpecMapIso` is the identity. -/
 @[simp]
