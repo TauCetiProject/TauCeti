@@ -124,11 +124,10 @@ theorem Tracks.iterate_div_lift_mem_of_lt_returnDepth (h : L.Tracks T D B x y)
   (tracks_iff.mp h n hn).2 j hj
 
 /-- The initial quotient of lifts gives the displacement at each later time. -/
-theorem Tracks.iterate_div_lift_smul (h : L.Tracks T D B x y) (hB : B ⊆ L.domain)
-    (hx : x ∈ B) (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) (n : ℕ) :
+theorem iterate_div_lift_smul (hx : x ∈ L.domain) (hy : y ∈ L.domain)
+    (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) (n : ℕ) :
     D^[n] (L.lift y / L.lift x) • T^[n] x = T^[n] y := by
-  have hy : y ∈ B := h.mem_of_mem 0 hx
-  rw [← iterate_smul_of_equivariant he, L.div_lift_smul (hB hx) (hB hy)]
+  rw [← iterate_smul_of_equivariant he, L.div_lift_smul hx hy]
 
 /-- If `x` returns to `B` infinitely often, every iterate under `D` of the initial
 quotient of lifts lies in `L.U`. -/
@@ -144,7 +143,7 @@ theorem Tracks.iterate_div_lift_mem (h : L.Tracks T D B x y) (hB : B ⊆ L.domai
       exact L.div_lift_mem (hB hx) (hB (h.mem_of_mem 0 hx))
     obtain ⟨j, hj, hmem, hlt⟩ := exists_lt_returnDepth_of_frequently hx ho (Nat.pos_of_ne_zero hn)
     have hr := L.eq_div_lift (hB hmem) (hB (h.mem_of_mem j hmem)) (ih j hj)
-      (h.iterate_div_lift_smul hB hx he j)
+      (L.iterate_div_lift_smul (hB hx) (hB (h.mem_of_mem 0 hx)) he j)
     have hsm := h.iterate_div_lift_mem_of_lt_returnDepth j hmem hlt
     rw [← hr, ← Function.iterate_add_apply, Nat.sub_add_cancel hj.le] at hsm
     exact hsm
@@ -162,7 +161,7 @@ theorem Tracks.eq_div_lift_of_tendsto (h : L.Tracks T D B x y)
   exact (L.eq_div_lift (hB hn) (hB hyn) hgn
     (by rw [← iterate_smul_of_equivariant he, hg])).trans
     (L.eq_div_lift (hB hn) (hB hyn) (h.iterate_div_lift_mem hB hx ho he n)
-      (h.iterate_div_lift_smul hB hx he n)).symm
+      (L.iterate_div_lift_smul (hB hx) (hB (h.mem_of_mem 0 hx)) he n)).symm
 
 variable [MeasurableSpace X] [TopologicalSpace X] [T2Space X] [ContinuousSMul G X]
   {μ : Measure X}
@@ -177,7 +176,8 @@ theorem Tracks.tendsto_one (h : L.Tracks T D B x y) (hB : B ⊆ L.domain) (hx : 
   have hsm := h.iterate_div_lift_mem hB hx hrx.often he
   obtain ⟨c, ht⟩ := hconv
   have hc : c ∈ L.U := L.isClosed_U.mem_of_tendsto ht (Eventually.of_forall hsm)
-  have hm := hrx.mapsTo_support hry h.mem_of_mem (h.iterate_div_lift_smul hB hx he) ht
+  have hm := hrx.mapsTo_support hry h.mem_of_mem
+    (L.iterate_div_lift_smul (hB hx) (hB (h.mem_of_mem 0 hx)) he) ht
   have hs : (μ.restrict B).support ⊆ L.domain := by
     intro z hz
     apply closure_minimal hB L.isCompact_domain.isClosed
