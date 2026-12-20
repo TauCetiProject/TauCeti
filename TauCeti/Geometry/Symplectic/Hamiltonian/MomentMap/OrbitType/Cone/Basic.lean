@@ -79,6 +79,8 @@ most singular stratum `V^K` of the model is `V^K × {apex}`.
 * `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphProdOpenCone_mk_add_smul`,
   `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphProdOpenCone_symm_mk`: the product
   homeomorphism on orbits, `[u + t • x] ↔ (u, (t, [x]))`.
+* `TauCeti.SymplecticForm.fst_linearActionZeroLevelHomeomorphProdOpenCone_mk`: the `V^K`-component
+  of the image of an arbitrary orbit `[v]` is the projection of `v` onto the fixed vectors.
 * `TauCeti.SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff`: the orbit
   of `v` lies over the apex exactly when `v` is a fixed vector.
 
@@ -240,6 +242,17 @@ def linearActionZeroLevelHomeomorphProdOpenCone :
     ((Homeomorph.refl _).prodCongr
       (hρ.orbitRelQuotientHomeomorphOpenCone (isClosed_normalZeroLevel I hω)))
 
+/-- The inverse homeomorphism is the inverse of the splitting `μ⁻¹(0) / K ≃ₜ V^K × Z_W / K` after
+the inverse of the cone homeomorphism of `Z_W / K`. -/
+private theorem linearActionZeroLevelHomeomorphProdOpenCone_symm_apply
+    (u : (Representation.ofDistribMulAction ℝ K V).invariants)
+    (c : OpenCone (orbitRel.Quotient K hρ.link)) :
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
+    (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ).symm (u, c) =
+      (linearActionZeroLevelHomeomorphProd I hω hfix).symm
+        (u, (hρ.orbitRelQuotientHomeomorphOpenCone (isClosed_normalZeroLevel I hω)).symm c) :=
+  rfl
+
 /-- The inverse homeomorphism sends `(u, (t, [x]))` to `[u + t • x]`. -/
 @[simp]
 theorem linearActionZeroLevelHomeomorphProdOpenCone_symm_mk
@@ -250,9 +263,9 @@ theorem linearActionZeroLevelHomeomorphProdOpenCone_symm_mk
       Quotient.mk _
         ⟨_, (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).2 h⟩ := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
-  simpa [linearActionZeroLevelHomeomorphProdOpenCone, Homeomorph.prodCongr_symm] using
-    linearActionZeroLevelHomeomorphProd_symm_mk hω hfix u
-      ⟨_, hρ.nnreal_smul_mem t (hρ.mem_link.1 x.property).1⟩ h
+  rw [linearActionZeroLevelHomeomorphProdOpenCone_symm_apply,
+    SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_symm_mk]
+  exact linearActionZeroLevelHomeomorphProd_symm_mk hω hfix u _ h
 
 /-- The homeomorphism sends `[u + t • x]` to `(u, (t, [x]))`. -/
 @[simp]
@@ -276,8 +289,10 @@ theorem linearActionZeroLevelHomeomorphProdOpenCone_symm_apex
   have h : linearActionMomentMap I K ω ((u : V) + 0) = 0 := by
     simpa using (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).1
       (mem_orbitPreimageSubMulAction_zero_of_mem_invariants I hω u.property)
-  simpa [linearActionZeroLevelHomeomorphProdOpenCone, Homeomorph.prodCongr_symm] using
-    linearActionZeroLevelHomeomorphProd_symm_mk hω hfix u ⟨0, hρ.zero_mem⟩ h
+  rw [linearActionZeroLevelHomeomorphProdOpenCone_symm_apply,
+    SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_symm_apex,
+    linearActionZeroLevelHomeomorphProd_symm_mk hω hfix u _ h]
+  exact congrArg (Quotient.mk _) (Subtype.ext (add_zero (u : V)))
 
 /-- The homeomorphism sends the orbit of a fixed vector `v` to `(v, apex)`. -/
 @[simp]
@@ -288,6 +303,17 @@ theorem linearActionZeroLevelHomeomorphProdOpenCone_mk_of_mem
       (⟨v, hv⟩, OpenCone.apex _) := by
   rw [← linearActionZeroLevelHomeomorphProdOpenCone_symm_apex hω hfix hρ ⟨v, hv⟩,
     Homeomorph.apply_symm_apply]
+
+/-- The `V^K`-component of the image of the orbit of `v` is the projection of `v` onto the fixed
+vectors along their symplectic complement. -/
+@[simp]
+theorem fst_linearActionZeroLevelHomeomorphProdOpenCone_mk
+    (v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
+    (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ (Quotient.mk _ v)).1 =
+      (Representation.ofDistribMulAction ℝ K V).invariants.projectionOnto _ hfix.isCompl v :=
+  -- The cone homeomorphism acts on the second factor only, so the first component is that of
+  -- the splitting.
+  fst_linearActionZeroLevelHomeomorphProd_mk hω hfix v
 
 /-- The homeomorphism sends the orbit of `0` to `(0, apex)`. -/
 theorem linearActionZeroLevelHomeomorphProdOpenCone_mk_zero

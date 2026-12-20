@@ -145,7 +145,9 @@ theorem eq_of_le_of_map_conj_eq_map_conj {K L : Subgroup G} (hK : IsCompact (K :
   have hL : L = K.map (MulAut.conj (g⁻¹ * g')).toMonoidHom := by
     have h' := congrArg (fun S : Subgroup G ↦ S.map (MulAut.conj g⁻¹).toMonoidHom) h
     simp only [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
-    exact (Subgroup.map_id L).symm.trans h'
+    rw [MulAut.one_def, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl, Subgroup.map_id]
+      at h'
+    rwa [MulEquiv.toMonoidHom_eq_coe]
   exact hL.trans (map_conj_eq_of_map_conj_le (I := I) hK _ (hL ▸ hLK))
 
 end TauCeti.Lie
