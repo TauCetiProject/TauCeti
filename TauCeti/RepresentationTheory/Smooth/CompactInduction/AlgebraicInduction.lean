@@ -86,6 +86,16 @@ theorem indToCompactInduction_mk (hH : IsOpen (H : Set G)) (x : G) (w : V) :
     (compactInductionUnit (τ := σ) hH).toLinearMap
     (fun g ↦ (compactInductionUnit (τ := σ) hH).isIntertwining' g) x w
 
+/-- The comparison map on a generator of algebraic induction, in the form that `simp` uses:
+`IndV.mk` is an abbreviation that `simp` unfolds to the class of a pure tensor. -/
+@[simp]
+theorem indToCompactInduction_coinvariantsMk (hH : IsOpen (H : Set G)) (x : G) (w : V) :
+    indToCompactInduction hH (Coinvariants.mk
+        (Representation.tprod (MonoidHom.comp (leftRegular A G) H.subtype) σ)
+        (MonoidAlgebra.single x 1 ⊗ₜ[A] w)) =
+      σ.compactInduction.toRepresentation x⁻¹ (compactInductionUnit hH w) :=
+  indToCompactInduction_mk hH x w
+
 /-- The comparison map from compact induction to algebraic induction. It is the extension
 `compactInductionLift` to compact induction of the embedding `w ↦ ⟦1 ⊗ w⟧`. -/
 noncomputable def compactInductionToInd (hH : IsOpen (H : Set G)) :
