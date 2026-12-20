@@ -97,6 +97,14 @@ theorem IsLipschitzFilling.comp_linearIsometryEquiv {G : Type*}
     fun x ↦ hg.apply_eq ⟨A x, _⟩⟩
   simpa using hx
 
+/-- A map Lipschitz on a filling's image sends it to a Lipschitz filling of the image boundary. -/
+theorem IsLipschitzFilling.postcomp {N : Type*} [PseudoEMetricSpace N]
+    {γ : sphere (0 : F) 1 → M} {f : F → M} (hf : IsLipschitzFilling γ f)
+    {g : M → N} {K : ℝ≥0} (hg : LipschitzOnWith K g (f '' closedBall 0 1)) :
+    IsLipschitzFilling (g ∘ γ) (g ∘ f) := by
+  obtain ⟨L, hL⟩ := hf.exists_lipschitzOnWith
+  exact ⟨⟨K * L, hg.comp hL (mapsTo_image _ _)⟩, fun x ↦ congrArg g (hf.apply_eq x)⟩
+
 end Filling
 
 section Area

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Endomorphism
 public import TauCeti.LinearAlgebra.End.Fitting.Basic
 public import TauCeti.LinearAlgebra.End.InvariantCompl
+public import TauCeti.LinearAlgebra.End.Stable
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -369,7 +370,8 @@ theorem detLineRestrictEquiv_iSup_ker_pow_detLineEndGenerator
     (hp : ∀ x ∈ ⨆ n, ker (T ^ n), T x ∈ ⨆ n, ker (T ^ n) := T.mapsTo_iSup_ker_pow)
     (hq : ∀ x ∈ ⨅ n, range (T ^ n), T x ∈ ⨅ n, range (T ^ n) := T.mapsTo_iInf_range_pow) :
     detLineRestrictEquiv (isCompl_iSup_ker_pow_iInf_range_pow T) hp hq
-        (bijective_restrict_iInf_range_pow T hq) (T.restrict hp).detLineEndGenerator =
+        ((Module.End.isStable_of_isArtinian_of_isNoetherian T).bijective_restrict_iInf_range_pow hq)
+        (T.restrict hp).detLineEndGenerator =
       (LinearMap.det (T.restrict hq))⁻¹ • T.detLineEndGenerator :=
   detLineRestrictEquiv_detLineEndGenerator _ _ _ _
 

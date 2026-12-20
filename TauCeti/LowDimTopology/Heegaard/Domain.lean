@@ -316,6 +316,12 @@ theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
 theorem beta_betaNext_symm (p : Point) : H.beta (H.betaNext.symm p) = H.beta p := by
   simpa using (H.beta_betaNext (H.betaNext.symm p)).symm
 
+/-- Two points on the same `β`-curve lie on the same cycle of the successor along the `β`-curves:
+each is reached from the other by going along the curve. -/
+theorem sameCycle_betaNext_of_beta_eq {q r : Point} (h : H.beta q = H.beta r) :
+    H.betaNext.SameCycle q r :=
+  (H.betaNext_isCycleOn (H.beta r)).2 (Set.mem_ofPred.2 h) (Set.mem_ofPred.2 rfl)
+
 include H in
 /-- A diagram has finitely many regions: each region lies on a side of one of the finitely many
 arcs, unless there are no arcs and only one region. -/

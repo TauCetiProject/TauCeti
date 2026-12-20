@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Exponential.Lyapunov
+public import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.SpecialFunctions.Exponential.Vanishing

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.DeRham.Components
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Betti
@@ -31,7 +32,8 @@ of real de Rham cohomology:
 * `H⁰_A(B; ad P) ≃ H⁰_dR(B)^(dim 𝔤)`
   (`TauCeti.PrincipalBundle.kerAdCovariantDerivEquivPi`), so on a connected base the parallel
   sections of `ad P` are the constants and `dim H⁰_A = dim 𝔤`
-  (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_of_isMulCommutative`);
+  (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_of_isMulCommutative`), a line for
+  `G = U(1)` (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`);
 * `H¹_A(B; ad P) ≃ H¹_dR(B)^(dim 𝔤)` (`TauCeti.PrincipalBundle.adCohomologyOneEquivPi`), so
   `dim H¹_A = dim 𝔤 · dim H¹_dR(B)`
   (`TauCeti.PrincipalBundle.finrank_adCohomologyOne_of_isMulCommutative`).
@@ -87,13 +89,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-include hβ in
-/-- The Lie bracket of a commutative Lie group vanishes. -/
-private theorem eq_zero_of_isMulCommutative : β = 0 := by
-  ext a b
-  exact (hβ a b).trans
-    (trivial_lie_zero (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) a b)
-
 /-! ### The covariant derivatives are exterior derivatives on the base -/
 
 /-- **For a commutative structure group the covariant derivative of a section of `ad P` is its
@@ -105,7 +100,8 @@ theorem adTensorialFormsEquiv_adCovariantDeriv (hA : IsConnectionForm A)
       mextDerivₗ IB 0 (adTensorialFormsEquiv G P IB IG 0 ξ) := by
   refine (eq_adTensorialFormsEquiv_iff.2 ?_).symm
   rw [← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_adTensorialFormsEquiv,
-    coe_adCovariantDeriv, eq_zero_of_isMulCommutative hβ, gaugeCovariantDeriv_zero_bracket]
+    coe_adCovariantDeriv, Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ,
+    gaugeCovariantDeriv_zero_bracket]
 
 /-- **For a commutative structure group the covariant exterior derivative of a tensorial one-form
 is its exterior derivative**: under the identification of tensorial forms with `𝔤`-valued forms
@@ -116,7 +112,7 @@ theorem adTensorialFormsEquiv_adCovariantExtDeriv (hA : IsConnectionForm A)
       mextDerivₗ IB 1 (adTensorialFormsEquiv G P IB IG 1 b) := by
   refine (eq_adTensorialFormsEquiv_iff.2 ?_).symm
   rw [← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_adTensorialFormsEquiv,
-    coe_adCovariantExtDeriv, eq_zero_of_isMulCommutative hβ,
+    coe_adCovariantExtDeriv, Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ,
     gaugeCovariantExtDeriv_zero_bracket]
 
 /-- A section of `ad P` is parallel exactly when the corresponding `𝔤`-valued function on the
@@ -147,6 +143,19 @@ theorem mem_range_adCovariantDeriv_iff_of_isMulCommutative (hA : IsConnectionFor
     fun ⟨ψ, hψ⟩ ↦ ⟨(adTensorialFormsEquiv G P IB IG 0).symm ψ, ?_⟩⟩
   apply (adTensorialFormsEquiv G P IB IG 1).injective
   rw [adTensorialFormsEquiv_adCovariantDeriv hβ hA, LinearEquiv.apply_symm_apply, hψ]
+
+omit [T2Space G] in
+/-- A tensorial two-form is a covariant derivative `d_A b` exactly when the corresponding
+`𝔤`-valued two-form on the base is exact. -/
+theorem mem_range_adCovariantExtDeriv_iff_of_isMulCommutative (hA : IsConnectionForm A)
+    {c : adTensorialForms G P IB IG 2} :
+    c ∈ LinearMap.range (adCovariantExtDeriv hβ hA) ↔
+      adTensorialFormsEquiv G P IB IG 2 c ∈ LinearMap.range (mextDerivₗ IB 1) := by
+  have := IG.t2Space_of_lieGroup (G := G) ∞
+  refine ⟨fun ⟨b, hb⟩ ↦ ⟨_, by rw [← hb, adTensorialFormsEquiv_adCovariantExtDeriv hβ hA]⟩,
+    fun ⟨ψ, hψ⟩ ↦ ⟨(adTensorialFormsEquiv G P IB IG 1).symm ψ, ?_⟩⟩
+  apply (adTensorialFormsEquiv G P IB IG 2).injective
+  rw [adTensorialFormsEquiv_adCovariantExtDeriv hβ hA, LinearEquiv.apply_symm_apply, hψ]
 
 /-! ### The cohomology of the deformation complex -/
 
@@ -304,5 +313,30 @@ theorem finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add_of_isMulCommuta
   ring
 
 end Surface
+
+/-! ### Principal `U(1)`-bundles -/
+
+section Circle
+
+variable {B : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B] [ConnectedSpace B] [IsManifold IB ∞ B] [IB.Boundaryless]
+  {P : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)]
+  [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)] [PrincipalBundle Circle P]
+  {β : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
+  (hβ : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β a b = ⁅a, b⁆)
+  {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
+
+/-- **`H⁰_A = ℝ` for a `U(1)`-bundle**: for every connection form `A` on a principal
+`U(1)`-bundle over a connected base, the parallel sections of `ad P` form a line, the Lie algebra
+of the constant gauge transformations. -/
+theorem finrank_ker_adCovariantDeriv_circle (hA : IsConnectionForm A) :
+    finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) = 1 := by
+  have := (𝓡 1).t2Space_of_lieGroup (G := Circle) ∞
+  rw [finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA, finrank_euclideanSpace_fin]
+
+end Circle
 
 end TauCeti.PrincipalBundle
