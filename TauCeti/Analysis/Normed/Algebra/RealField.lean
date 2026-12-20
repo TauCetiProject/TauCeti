@@ -105,8 +105,10 @@ theorem exists_ringEquiv_real_or_complex {E : Type*} [NormedField E] (ι : ℝ �
         let := ι.toAlgebra
         rw [Algebra.smul_def, norm_mul, RingHom.algebraMap_toAlgebra, hι, Real.norm_eq_abs] }
   rcases @NormedAlgebra.Real.nonempty_algEquiv_or E _ hnorm with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-  · exact .inl ⟨e.toRingEquiv, RingHom.ext e.commutes, e.norm_map⟩
-  · exact .inr ⟨e.toRingEquiv, RingHom.ext e.commutes, e.norm_apply_of_complex⟩
+  · refine .inl ⟨e.toRingEquiv, RingHom.ext fun r ↦ ?_, e.norm_map⟩
+    simpa [RingHom.algebraMap_toAlgebra] using e.commutes r
+  · refine .inr ⟨e.toRingEquiv, RingHom.ext fun r ↦ ?_, e.norm_apply_of_complex⟩
+    simpa [RingHom.algebraMap_toAlgebra] using e.commutes r
 
 /-- Any normed field `E` equipped with a norm-preserving ring homomorphism `ι : ℝ →+* E` admits a
 norm-preserving ring homomorphism `φ : E →+* ℂ` extending `Complex.ofRealHom` along `ι`. -/
