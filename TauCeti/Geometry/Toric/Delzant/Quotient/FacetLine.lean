@@ -140,8 +140,9 @@ theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ �
     rw [ht, ofAdd_toAdd]
   -- `Circle.exp` takes sums to products.
   have hprod := congrArg Additive.toMul
-    (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
-  simp only [Circle.expHom_apply, Function.comp_apply, toMul_sum, toMul_ofMul] at hprod
+    (map_sum Real.probChar.toAddMonoidHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
+  simp only [AddChar.toAddMonoidHom_apply, Real.probChar_apply', toMul_sum,
+    toMul_ofMul] at hprod
   simp only [prod_apply, ContinuousMonoidHom.zpow_apply,
     one_apply, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
     ← Circle.exp_intCast_mul]
