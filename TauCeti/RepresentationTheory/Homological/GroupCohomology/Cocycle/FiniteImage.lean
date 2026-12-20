@@ -5,16 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Algebra.Module.ULift
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
-import Mathlib.GroupTheory.Perm.Finite
 import TauCeti.Algebra.Module.Rat
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.AffineAction
 
