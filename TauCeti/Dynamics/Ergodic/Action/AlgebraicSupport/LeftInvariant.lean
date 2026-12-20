@@ -10,8 +10,7 @@ public import TauCeti.MeasureTheory.Group.Action.Overlap
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.LocallyClosed
 public import TauCeti.MeasureTheory.Measure.Support.Projected
 import TauCeti.Topology.Algebra.GroupAction.Covering
-import Mathlib.Algebra.Pointwise.Stabilizer
-import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 
 /-!
@@ -83,19 +82,18 @@ variable {U} in
 by left multiplication. -/
 theorem mul_mem_of_mem_subgroup [ConnectedSpace U] {u : G} (hu : u ∈ U)
     {a : G} (ha' : a ∈ M) : u * a ∈ M := by
-  let H := stabilizer U M
-  have he := hM.eventually_mapsTo ha hc U
-  have hh : (H : Set U) ∈ 𝓝 (1 : U) := by
-    filter_upwards [he, (continuous_inv.tendsto (1 : U)).eventually (by simpa using he)]
-      with v hv hv'
-    refine SetLike.mem_coe.mpr <| mem_stabilizer_set.mpr fun b ↦ ⟨fun hb ↦ ?_, fun hb ↦ hv hb⟩
-    simpa using (show v.val⁻¹ * (v.val * b) ∈ M from hv' hb)
-  have ho := H.isOpen_of_mem_nhds hh
-  have hall : (H : Set U) = univ := IsClopen.eq_univ ⟨H.isClosed_of_isOpen ho, ho⟩
-    ⟨1, H.one_mem⟩
-  have hmem : (⟨u, hu⟩ : U) ∈ H :=
-    SetLike.mem_coe.mp (hall.symm ▸ mem_univ _)
-  exact (mem_stabilizer_set.mp hmem a).mpr ha'
+  let S : Submonoid U :=
+    { carrier := {v | MapsTo (fun b ↦ v.val * b) M M}
+      one_mem' := by
+        intro b hb
+        simpa only [Subgroup.coe_one, one_mul] using hb
+      mul_mem' := by
+        intro v w hv hw b hb
+        simp only [Subgroup.coe_mul, mul_assoc]
+        exact hv (hw hb) }
+  have hS : S = ⊤ := Submonoid.eq_top_of_mem_nhds_one (hM.eventually_mapsTo ha hc U)
+  have hu' : (⟨u, hu⟩ : U) ∈ S := hS.symm ▸ Submonoid.mem_top _
+  exact hu' ha'
 
 end IsMinimalAlgebraicSupport
 
