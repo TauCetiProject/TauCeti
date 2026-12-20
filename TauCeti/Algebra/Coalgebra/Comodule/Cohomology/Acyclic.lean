@@ -44,7 +44,7 @@ theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Mod
   exact AddCommGroup.ext rfl
 
 /-- A retract of a cofree comodule has no positive-degree Hochschild cohomology. -/
-theorem isZero_cohomology_succ_retract_cofree
+theorem isZero_cohomology_succ_of_retract_cofree
     (X : ComoduleCat.{u, v, max v w} R H) (N : Type (max v w)) [AddCommGroup N] [Module R N]
     (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
     IsZero (cohomology R H X (n + 1)) := by
@@ -57,6 +57,6 @@ theorem isZero_cohomology_succ_retract_cofree
 its coaction embeds it as a direct summand of the cofree comodule on its underlying module. -/
 theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H) [Injective X]
     (n : ℕ) : IsZero (cohomology R H X (n + 1)) := by
-  exact isZero_cohomology_succ_retract_cofree R H X X (ComoduleCat.retractCofree.{u, v, w} X) n
+  exact isZero_cohomology_succ_of_retract_cofree R H X X (ComoduleCat.retractCofree.{u, v, w} X) n
 
 end TauCeti.Comodule.Cohomology

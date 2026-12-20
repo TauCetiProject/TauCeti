@@ -37,7 +37,7 @@ theorem isZero_cohomology_succ_corestrict_of_bijective {k : Type u} [CommRing k]
     (V : ComoduleCat.{u, v, max v w y z} k C) [Injective V] (n : ℕ) :
     IsZero (cohomology.{u, w, max v w y z} k D ((ComoduleCat.corestrict f).obj V) (n + 1)) := by
   let : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
-  exact isZero_cohomology_succ_retract_cofree.{u, w, max v y z} k D
+  exact isZero_cohomology_succ_of_retract_cofree.{u, w, max v y z} k D
     ((ComoduleCat.corestrict f).obj V) (V ⊗[k] W)
     (ComoduleCat.corestrictRetractCofree.{u, v, w, y, z} h V) n
 
