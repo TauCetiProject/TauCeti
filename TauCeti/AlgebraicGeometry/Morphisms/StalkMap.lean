@@ -18,6 +18,7 @@ public import TauCeti.RingTheory.QuasiFinite.Localization
 public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.ZariskisMainTheorem
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Unramified.Normal
 
@@ -440,6 +441,129 @@ theorem quasiFiniteAt_of_appLE {f : X ⟶ Y} {x : X} {V : X.Opens} (hV : IsAffin
     (IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hxV)]
   exact (Localization.quasiFinite_localRingHom_iff _ _
     congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV).asIdeal).symm).mpr h
+
+/-- A local ring homomorphism `φ : A →+* B` from a localization `R_p` of `R` is quasi-finite
+over `R` when `p` generates `𝔪_B` and the residue field extension `κ(A) → κ(B)` is finite. -/
+private lemma quasiFinite_quotient_of_map_maximalIdeal_eq
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
+    (hqp : p = q.comap (algebraMap R S))
+    (hmap : p.map (algebraMap R (Localization.AtPrime q)) =
+      IsLocalRing.maximalIdeal (Localization.AtPrime q))
+    (hfin : (IsLocalRing.ResidueField.map
+      (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
+    Algebra.QuasiFinite R (Localization.AtPrime q ⧸
+      p.map (algebraMap R (Localization.AtPrime q))) := by
+  let eqQ : (Localization.AtPrime q ⧸ p.map (algebraMap R (Localization.AtPrime q))) ≃+*
+      IsLocalRing.ResidueField (Localization.AtPrime q) :=
+    Ideal.quotEquivOfEq hmap
+  have hfac : eqQ.toRingHom.comp (algebraMap R _) =
+      (IsLocalRing.ResidueField.map (Localization.localRingHom p q (algebraMap R S) hqp)).comp
+        ((IsLocalRing.residue (Localization.AtPrime p)).comp
+          (algebraMap R (Localization.AtPrime p))) := by
+    refine RingHom.ext fun r ↦ ?_
+    simp only [eqQ, RingHom.comp_apply, IsLocalRing.ResidueField.map_residue,
+      Localization.localRingHom_to_map]
+    rfl
+  rw [← RingHom.quasiFinite_algebraMap]
+  have hcomp : (eqQ.toRingHom.comp (algebraMap R _)).QuasiFinite := by
+    rw [hfac]
+    exact (RingHom.QuasiFinite.of_finite hfin).comp
+      ((RingHom.QuasiFinite.of_finite
+        (RingHom.Finite.of_surjective _ IsLocalRing.residue_surjective)).comp
+        (RingHom.quasiFinite_algebraMap.mpr (.of_isLocalization p.primeCompl)))
+  have hsymm := (RingHom.QuasiFinite.of_finite
+    (RingHom.Finite.of_surjective eqQ.symm.toRingHom eqQ.symm.surjective)).comp hcomp
+  simpa only [← RingHom.comp_assoc, RingEquiv.symm_toRingHom_comp_toRingHom,
+    RingHom.id_comp] using hsymm
+
+/-- If a local homomorphism `φ : A →+* B` is isomorphic as an arrow to `R_p → S_q`, generates
+`𝔪_B` from `𝔪_A`, and has finite residue field extension, then `p` generates `𝔪_{S_q}` and the
+residue field extension of `R_p → S_q` is finite. -/
+private lemma map_maximalIdeal_and_finite_residueField_of_comm
+    {R S A B : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B]
+    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
+    (hqp : p = q.comap (algebraMap R S))
+    (φ : A →+* B) [IsLocalHom φ]
+    (eL : Localization.AtPrime p ≃+* A) (eR : Localization.AtPrime q ≃+* B)
+    (hcomm : eR.toRingHom.comp (Localization.localRingHom p q (algebraMap R S) hqp) =
+      φ.comp eL.toRingHom)
+    (hmax : (IsLocalRing.maximalIdeal A).map φ = IsLocalRing.maximalIdeal B)
+    (hfin : (IsLocalRing.ResidueField.map φ).Finite) :
+    p.map (algebraMap R (Localization.AtPrime q)) =
+        IsLocalRing.maximalIdeal (Localization.AtPrime q) ∧
+      (IsLocalRing.ResidueField.map
+        (Localization.localRingHom p q (algebraMap R S) hqp)).Finite := by
+  refine ⟨?_, ?_⟩
+  · apply eR.idealComapOrderIso.symm.injective
+    have hloc : (Localization.localRingHom p q (algebraMap R S) hqp).comp
+        (algebraMap R (Localization.AtPrime p)) = algebraMap R (Localization.AtPrime q) :=
+      RingHom.ext fun r ↦ by
+        rw [RingHom.comp_apply, Localization.localRingHom_to_map,
+          IsScalarTower.algebraMap_apply R S (Localization.AtPrime q)]
+    have hcomp_eq : p.map (algebraMap R (Localization.AtPrime q)) =
+        (IsLocalRing.maximalIdeal (Localization.AtPrime p)).map
+          (Localization.localRingHom p q (algebraMap R S) hqp) := by
+      rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p (Localization.AtPrime p),
+        Ideal.map_map, hloc]
+    rw [hcomp_eq, RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.idealComapOrderIso_symm_apply,
+      Ideal.map_map, ← RingEquiv.toRingHom_eq_coe, hcomm, ← Ideal.map_map,
+      RingEquiv.toRingHom_eq_coe, IsLocalRing.map_ringEquiv_maximalIdeal, hmax,
+      RingEquiv.toRingHom_eq_coe, IsLocalRing.map_ringEquiv_maximalIdeal]
+  · have heq : IsLocalRing.ResidueField.map (Localization.localRingHom p q (algebraMap R S) hqp) =
+        (IsLocalRing.ResidueField.mapEquiv eR).symm.toRingHom.comp
+          ((IsLocalRing.ResidueField.map φ).comp
+            (IsLocalRing.ResidueField.mapEquiv eL).toRingHom) :=
+      RingHom.ext fun z ↦ by
+        obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective z
+        apply (IsLocalRing.ResidueField.mapEquiv eR).injective
+        simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+          RingEquiv.apply_symm_apply, IsLocalRing.ResidueField.mapEquiv_apply,
+          IsLocalRing.ResidueField.map_residue] using
+          congrArg (IsLocalRing.residue B) (congrFun (congrArg DFunLike.coe hcomm) r)
+    rw [heq]
+    have hR := RingHom.Finite.of_surjective _ (IsLocalRing.ResidueField.mapEquiv eR).symm.surjective
+    have hL := RingHom.Finite.of_surjective _ (IsLocalRing.ResidueField.mapEquiv eL).surjective
+    exact hR.comp (hfin.comp hL)
+
+/-- A morphism `f : X ⟶ Y` locally of finite type is quasi-finite at `x` if the maximal ideal of
+`𝒪_{Y, f x}` generates the maximal ideal of `𝒪_{X, x}` and the induced residue field extension is
+finite. -/
+theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType f] {x : X}
+    (hmax : (IsLocalRing.maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x))
+    (hfin : (IsLocalRing.ResidueField.map (f.stalkMap x).hom).Finite) :
+    f.QuasiFiniteAt x := by
+  obtain ⟨_, ⟨U : Y.Opens, hU, rfl⟩, hfxU, -⟩ :=
+    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
+  obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, hVU⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hfxU (U.is_open'.preimage f.continuous)
+  have hU' : IsAffineOpen U := hU
+  have hV' : IsAffineOpen V := hV
+  have : LocallyOfFiniteType (f.resLE U V hVU ≫ U.ι) := by
+    rw [f.resLE_comp_ι hVU]; infer_instance
+  have hft' : (f.appLE U V hVU).hom.FiniteType :=
+    (HasRingHomProperty.resLE_iff @LocallyOfFiniteType hU' hV' hVU).mp
+      (locallyOfFiniteType_of_comp (f.resLE U V hVU) U.ι)
+  algebraize [(f.appLE U V hVU).hom]
+  have hft : Algebra.FiniteType Γ(Y, U) Γ(X, V) := RingHom.finiteType_algebraMap.mp hft'
+  let q : Ideal Γ(X, V) := (hV'.primeIdealOf ⟨x, hxV⟩).asIdeal
+  let p : Ideal Γ(Y, U) := (hU'.primeIdealOf ⟨f x, hVU hxV⟩).asIdeal
+  have hqp : p = q.comap (algebraMap Γ(Y, U) Γ(X, V)) :=
+    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU' V hV' hVU hxV).asIdeal).symm
+  let e := (IsAffineOpen.arrowStalkMapIso f U hU' V hV' hVU hxV).symm
+  have hcomm : (Arrow.rightFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom.comp
+      (Localization.localRingHom p q _ hqp) =
+      (f.stalkMap x).hom.comp (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom :=
+    RingHom.ext fun r ↦ (congrArg (fun g ↦ g r) (CommRingCat.hom_ext_iff.mp e.hom.w)).symm
+  obtain ⟨hmap, hfin'⟩ := map_maximalIdeal_and_finite_residueField_of_comm p q hqp
+    (f.stalkMap x).hom _ _ hcomm hmax hfin
+  have : Algebra.WeaklyQuasiFiniteAt Γ(Y, U) q := by
+    have hunder : q.under Γ(Y, U) = p := hqp.symm
+    rw [Algebra.weaklyQuasiFiniteAt_iff, hunder]
+    exact quasiFinite_quotient_of_map_maximalIdeal_eq p q hqp hmap hfin'
+  exact quasiFiniteAt_of_appLE hV' hU' hVU hxV (Algebra.QuasiFiniteAt.of_weaklyQuasiFiniteAt q)
 
 /-- The morphism `Spec S ⟶ Spec R` is quasi-finite at `q` iff `S` is quasi-finite over `R` at
 `q` in Mathlib's sense `Algebra.QuasiFiniteAt`. -/
