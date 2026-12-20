@@ -217,7 +217,11 @@ theorem cpow_neg_mul_hankelH1_const_mul_ode (ν : ℂ) {k z : ℂ} (hz : z ∈ s
         (2 * ν + 1) / z * deriv (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z +
       k ^ 2 * (z ^ (-ν) * hankelH1 ν (k * z)) = 0 := by
   have h := cpow_mul_comp_mul_ode_of_bessel_ode isOpen_slitPlane
-    (analyticOnNhd_hankelH1 ν).differentiableOn (fun u hu => hankelH1_ode ν hu) (neg_sq ν) k hz hkz
+    (analyticOnNhd_hankelH1 ν).differentiableOn
+    (fun u hu => by
+      simpa only [Function.iterate_succ_apply, Function.iterate_zero_apply] using hankelH1_ode ν hu)
+    (neg_sq ν) k hz hkz
+  rw [Function.iterate_succ_apply, Function.iterate_one]
   rwa [show (1 : ℂ) - 2 * -ν = 2 * ν + 1 by ring] at h
 
 /-- The first identity of DLMF 10.6.1 for `H⁽¹⁾_ν`. -/

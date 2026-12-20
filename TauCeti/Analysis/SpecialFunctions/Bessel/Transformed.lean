@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
 /-!
 # Equations solved by transformed cylinder functions
@@ -58,19 +58,13 @@ DLMF's scale factor `λ` is written `l` in the statements.
 
 public section
 
-open Filter Topology
+open Filter Topology TauCeti
 
 namespace Complex
 
 variable {U : Set ℂ} {C D : ℂ → ℂ} {σ ν μ z : ℂ}
 
 /-! ### The equation and its derivatives -/
-
-/-- A function vanishing on an open set has derivative zero at each point of it. -/
-private theorem eq_zero_of_hasDerivAt_of_forall_eq_zero {F : ℂ → ℂ} {F' : ℂ} (hU : IsOpen U)
-    (hF : ∀ y ∈ U, F y = 0) (hz : z ∈ U) (h : HasDerivAt F F' z) : F' = 0 :=
-  h.unique ((hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq
-    (eventually_of_mem (hU.mem_nhds hz) hF))
 
 /-- The first derivative of `z² 𝒞′′ + z 𝒞′ + (σ z² − ν²) 𝒞 = 0`. -/
 private theorem bessel_ode_deriv (hU : IsOpen U) (hC : DifferentiableOn ℂ C U)
@@ -80,11 +74,12 @@ private theorem bessel_ode_deriv (hU : IsOpen U) (hC : DifferentiableOn ℂ C U)
     z ^ 2 * deriv (deriv (deriv C)) z + 3 * z * deriv (deriv C) z +
       (σ * z ^ 2 - ν ^ 2 + 1) * deriv C z + 2 * σ * z * C z = 0 := by
   have hA := hC.analyticOnNhd hU z hz
-  have h := eq_zero_of_hasDerivAt_of_forall_eq_zero hU hode hz
-    ((((hasDerivAt_pow 2 z).mul hA.deriv.deriv.differentiableAt.hasDerivAt).add
+  -- The left side vanishes on `U`, so its derivative at `z` is zero.
+  have h := ((((hasDerivAt_pow 2 z).mul hA.deriv.deriv.differentiableAt.hasDerivAt).add
       ((hasDerivAt_id' z).mul hA.deriv.differentiableAt.hasDerivAt)).add
       ((((hasDerivAt_pow 2 z).const_mul σ).sub_const (ν ^ 2)).mul
-        hA.differentiableAt.hasDerivAt))
+        hA.differentiableAt.hasDerivAt)).unique
+    ((hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq (eventually_of_mem (hU.mem_nhds hz) hode))
   simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one] at h
   linear_combination h
 
@@ -97,41 +92,16 @@ private theorem bessel_ode_deriv_deriv (hU : IsOpen U) (hC : DifferentiableOn �
       (σ * z ^ 2 - ν ^ 2 + 4) * deriv (deriv C) z + 4 * σ * z * deriv C z +
       2 * σ * C z = 0 := by
   have hA := hC.analyticOnNhd hU z hz
-  have h := eq_zero_of_hasDerivAt_of_forall_eq_zero hU
-    (fun y hy => bessel_ode_deriv hU hC hode hy) hz
-    (((((hasDerivAt_pow 2 z).mul hA.deriv.deriv.deriv.differentiableAt.hasDerivAt).add
+  -- The left side of `bessel_ode_deriv` vanishes on `U`, so its derivative at `z` is zero.
+  have h := (((((hasDerivAt_pow 2 z).mul hA.deriv.deriv.deriv.differentiableAt.hasDerivAt).add
       (((hasDerivAt_id' z).const_mul 3).mul hA.deriv.deriv.differentiableAt.hasDerivAt)).add
       (((((hasDerivAt_pow 2 z).const_mul σ).sub_const (ν ^ 2)).add_const 1).mul
         hA.deriv.differentiableAt.hasDerivAt)).add
-      (((hasDerivAt_id' z).const_mul (2 * σ)).mul hA.differentiableAt.hasDerivAt))
+      (((hasDerivAt_id' z).const_mul (2 * σ)).mul hA.differentiableAt.hasDerivAt)).unique
+    ((hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq
+      (eventually_of_mem (hU.mem_nhds hz) fun y hy => bessel_ode_deriv hU hC hode hy))
   simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one] at h
   linear_combination h
-
-/-- The first four derivatives of a product of two functions holomorphic on an open set, at a
-point of it (the Leibniz rule). -/
-private theorem deriv_mul_expansions (hU : IsOpen U) (hC : DifferentiableOn ℂ C U)
-    (hD : DifferentiableOn ℂ D U) (hz : z ∈ U) :
-    deriv (fun y => C y * D y) z = deriv C z * D z + C z * deriv D z ∧
-    deriv (deriv fun y => C y * D y) z =
-      deriv (deriv C) z * D z + 2 * deriv C z * deriv D z + C z * deriv (deriv D) z ∧
-    deriv (deriv (deriv fun y => C y * D y)) z =
-      deriv (deriv (deriv C)) z * D z + 3 * deriv (deriv C) z * deriv D z +
-        3 * deriv C z * deriv (deriv D) z + C z * deriv (deriv (deriv D)) z ∧
-    deriv (deriv (deriv (deriv fun y => C y * D y))) z =
-      deriv (deriv (deriv (deriv C))) z * D z + 4 * deriv (deriv (deriv C)) z * deriv D z +
-        6 * deriv (deriv C) z * deriv (deriv D) z + 4 * deriv C z * deriv (deriv (deriv D)) z +
-        C z * deriv (deriv (deriv (deriv D))) z := by
-  have e (n : ℕ) := iteratedDeriv_fun_mul (n := n) (hC.analyticOnNhd hU z hz).contDiffAt
-    (hD.analyticOnNhd hU z hz).contDiffAt
-  have e1 := e 1
-  have e2 := e 2
-  have e3 := e 3
-  have e4 := e 4
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.reduceSub, iteratedDeriv_succ,
-    iteratedDeriv_zero] at e1 e2 e3 e4
-  norm_num [Nat.choose] at e1 e2 e3 e4
-  exact ⟨by linear_combination e1, by linear_combination e2, by linear_combination e3,
-    by linear_combination e4⟩
 
 /-! ### Change of variable and power factors -/
 
@@ -301,8 +271,12 @@ private theorem mul_ode_of_ode (hU : IsOpen U) (hC : DifferentiableOn ℂ C U)
         3 * z * deriv (deriv fun y => C y * D y) z +
         (4 * σ * z ^ 2 + 1 - 4 * ν ^ 2) * deriv (fun y => C y * D y) z +
       4 * σ * z * (C z * D z) = 0 := by
-  obtain ⟨e1, e2, e3, -⟩ := deriv_mul_expansions hU hC hD hz
-  rw [e3, e2, e1]
+  have hCa := hC.analyticOnNhd hU z hz
+  have hDa := hD.analyticOnNhd hU z hz
+  have e2 := iteratedDeriv_two_fun_mul hCa.contDiffAt hDa.contDiffAt
+  have e3 := iteratedDeriv_three_fun_mul hCa.contDiffAt hDa.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at e2 e3
+  rw [e3, e2, deriv_fun_mul hCa.differentiableAt hDa.differentiableAt]
   linear_combination D z * bessel_ode_deriv hU hC hCode hz +
     C z * bessel_ode_deriv hU hD hDode hz + 3 * deriv D z * hCode z hz +
     3 * deriv C z * hDode z hz
@@ -369,11 +343,15 @@ theorem id_mul_mul_ode_of_bessel_ode (hU : IsOpen U) (hC : DifferentiableOn ℂ 
     z ^ 3 * deriv (deriv (deriv fun y => y * (C y * D y))) z +
         z * (4 * z ^ 2 + 1 - 4 * ν ^ 2) * deriv (fun y => y * (C y * D y)) z +
       (4 * ν ^ 2 - 1) * (z * (C z * D z)) = 0 := by
-  obtain ⟨f1, -, f3, -⟩ := deriv_mul_expansions (C := fun y => y) (D := fun y => C y * D y)
-    hU differentiableOn_id (hC.mul hD) hz
-  obtain ⟨e1, e2, e3, -⟩ := deriv_mul_expansions hU hC hD hz
-  simp only [deriv_id'', deriv_const', zero_mul, one_mul, zero_add, add_zero, mul_zero] at f1 f3
-  rw [f3, f1, e3, e2, e1]
+  have hCa := hC.analyticOnNhd hU z hz
+  have hDa := hD.analyticOnNhd hU z hz
+  have f1 := iteratedDeriv_succ_id_smul 0 (h := fun y => C y * D y) (hCa.mul hDa).contDiffAt
+  have f3 := iteratedDeriv_succ_id_smul 2 (h := fun y => C y * D y) (hCa.mul hDa).contDiffAt
+  have e2 := iteratedDeriv_two_fun_mul hCa.contDiffAt hDa.contDiffAt
+  have e3 := iteratedDeriv_three_fun_mul hCa.contDiffAt hDa.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul, nsmul_eq_mul, Nat.reduceAdd,
+    Nat.cast_ofNat, Nat.cast_one, one_mul] at f1 f3 e2 e3
+  rw [f3, f1, e3, e2, deriv_fun_mul hCa.differentiableAt hDa.differentiableAt]
   have hC₁ := hCode z hz
   have hD₁ := hDode z hz
   have hC₂ := bessel_ode_deriv (σ := 1) hU hC (by simpa only [one_mul]) hz
@@ -410,8 +388,13 @@ theorem mul_ode_of_bessel_ode_of_bessel_ode (hU : IsOpen U) (hC : Differentiable
   have hD₃ := bessel_ode_deriv_deriv hU hD hD' hz
   have hC₁ := hCode z hz
   have hD₁ := hDode z hz
-  obtain ⟨e1, e2, e3, e4⟩ := deriv_mul_expansions hU hC hD hz
-  rw [e4, e3, e2, e1]
+  have hCa := hC.analyticOnNhd hU z hz
+  have hDa := hD.analyticOnNhd hU z hz
+  have e2 := iteratedDeriv_two_fun_mul hCa.contDiffAt hDa.contDiffAt
+  have e3 := iteratedDeriv_three_fun_mul hCa.contDiffAt hDa.contDiffAt
+  have e4 := iteratedDeriv_four_fun_mul hCa.contDiffAt hDa.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at e2 e3 e4
+  rw [e4, e3, e2, deriv_fun_mul hCa.differentiableAt hDa.differentiableAt]
   linear_combination z ^ 2 * D z * hC₃ + z ^ 2 * C z * hD₃ +
     (z * D z + 4 * z ^ 2 * deriv D z) * hC₂ + (z * C z + 4 * z ^ 2 * deriv C z) * hD₂ +
     (-2 * μ ^ 2 * D z - ν ^ 2 * D z + 3 * z ^ 2 * D z + 6 * z * deriv D z +
