@@ -25,10 +25,6 @@ along `KaehlerDifferential.linearMapEquivDerivation` identifies `M ⊗[A] Ω[A�
 
 * `TauCeti.KaehlerDifferential.tensorKaehlerEquivDerivationHom_apply`:
   agrees with `LinearMap.tensorComponent D.liftKaehlerDifferential`.
-* `TauCeti.KaehlerDifferential.tensorKaehlerEquivDerivationHom_tmul`:
-  `tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ ω) D = D.liftKaehlerDifferential ω • m`.
-* `TauCeti.KaehlerDifferential.tensorKaehlerEquivDerivationHom_tmul_D`:
-  `tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ D R A a) D = D a • m`.
 -/
 
 public section
@@ -60,21 +56,5 @@ theorem tensorKaehlerEquivDerivationHom_apply
     tensorKaehlerEquivDerivationHom R A M t D =
       LinearMap.tensorComponent D.liftKaehlerDifferential t := by
   simp [tensorKaehlerEquivDerivationHom]
-
-/-- On a pure tensor `m ⊗ₜ ω`, `tensorKaehlerEquivDerivationHom` evaluates at `D` to
-`D.liftKaehlerDifferential ω • m`. -/
-theorem tensorKaehlerEquivDerivationHom_tmul
-    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    (m : M) (ω : Ω[A⁄R]) (D : Derivation R A A) :
-    tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ[A] ω) D = D.liftKaehlerDifferential ω • m := by
-  simp
-
-/-- On a pure tensor `m ⊗ₜ d a`, `tensorKaehlerEquivDerivationHom` evaluates at `D` to
-`D a • m`. -/
-theorem tensorKaehlerEquivDerivationHom_tmul_D
-    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    (m : M) (a : A) (D : Derivation R A A) :
-    tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ[A] KaehlerDifferential.D R A a) D = D a • m := by
-  simp
 
 end TauCeti.KaehlerDifferential
