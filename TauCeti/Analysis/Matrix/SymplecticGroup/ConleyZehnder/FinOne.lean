@@ -305,6 +305,22 @@ theorem ofSumMatrix_one : ofSumMatrix 1 = 1 :=
     rw [reindex_apply, submatrix_one_equiv, ContinuousLinearMap.one_def,
       ContinuousLinearMap.coe_id, LinearMap.toMatrix_id])
 
+/-- `toSumMatrix` undoes `ofSumMatrix`. -/
+@[simp]
+theorem toSumMatrix_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
+    toSumMatrix (ofSumMatrix M) = M := by
+  simp [toSumMatrix]
+
+/-- `ofSumMatrix` undoes `toSumMatrix`. -/
+@[simp]
+theorem ofSumMatrix_toSumMatrix (f : ℂ →L[ℝ] ℂ) : ofSumMatrix (toSumMatrix f) = f :=
+  ofSumMatrix_eq_of_reindex_eq (reindex_toSumMatrix f)
+
+/-- `toSumMatrix 1` is the identity matrix. -/
+@[simp]
+theorem toSumMatrix_one : toSumMatrix 1 = 1 := by
+  rw [← ofSumMatrix_one, toSumMatrix_ofSumMatrix]
+
 /-- `ofSumMatrix` is continuous. -/
 theorem continuous_ofSumMatrix : Continuous ofSumMatrix := by
   let L : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ →ₗ[ℝ] ℂ →L[ℝ] ℂ :=

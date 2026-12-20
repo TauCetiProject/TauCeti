@@ -591,8 +591,12 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
     rw [he₂]
     push_cast
     ring
-  have hχe₁ : (χ.comp e.toAddMonoidHom) (1, 0) = 0 := h₁₀
-  have hχe₂ : (χ.comp e.toAddMonoidHom) (0, 1) ≠ 0 := h₀₁
+  have hχe₁ : (χ.comp e.toAddMonoidHom) (1, 0) = 0 := by
+    rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+    exact h₁₀
+  have hχe₂ : (χ.comp e.toAddMonoidHom) (0, 1) ≠ 0 := by
+    rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+    exact h₀₁
   set S₁ := unrotateLoop S (Real.pi / d)
   have hS₁ : ContDiff ℝ ∞ S₁ := contDiff_unrotateLoop hS _
   have hS₁per : Periodic S₁ d := periodic_unrotateLoop hper hd.ne'
@@ -716,8 +720,8 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
   have hs : torusTwistSign A hν hμ hp hp_top =
       orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
     rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
-      hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _)]
-    congr 1
+      hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _),
+      AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
   have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
       twistLabel (by simp) (orbitTorusTwistSign P) :=
     Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])

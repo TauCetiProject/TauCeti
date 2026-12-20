@@ -497,12 +497,6 @@ theorem orbitTorusRotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
   push_cast
   ring
 
-theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
-    Continuous (orbitTorusRotatingLoop k a c d) := by
-  have hf : Continuous fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) := by
-    fun_prop
-  exact continuous_const.add (hf.smul continuous_const)
-
 /-- The rotating model loop is smooth. -/
 theorem contDiff_orbitTorusRotatingLoop {n : WithTop ℕ∞} (k : ℤ) (a c d : ℝ) :
     ContDiff ℝ n (orbitTorusRotatingLoop k a c d) := by
@@ -510,6 +504,10 @@ theorem contDiff_orbitTorusRotatingLoop {n : WithTop ℕ∞} (k : ℤ) (a c d : 
     contDiff_const.mul (Complex.contDiff_exp.comp
       ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _))
   exact contDiff_const.add (hf.smul contDiff_const)
+
+theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    Continuous (orbitTorusRotatingLoop k a c d) :=
+  (contDiff_orbitTorusRotatingLoop (n := 0) k a c d).continuous
 
 /-- The rotating model loop is `d`-periodic. -/
 theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
