@@ -364,7 +364,7 @@ theorem eq_of_mul_eq_of_newtonFace_eq_singleton
     (hR₁d : R₁.coeff (ofAdd d) = 1) (hR₂d : R₂.coeff (ofAdd d) = 1)
     (hR₂f : R₂.newtonFace v γ = {d}) : Q₁ = Q₂ ∧ R₁ = R₂ := by
   have hc₁ : Q₁.coeff 1 ≠ 0 := by
-    have h0 := coeff_ne_zero_of_mem_newtonFace (hQ₁f ▸ Set.mem_singleton (0 : ℤ))
+    have h0 := coeff_ne_zero_of_newtonFace_eq_singleton hQ₁f
     rwa [ofAdd_zero] at h0
   let u : SkewMonoidAlgebra K (Multiplicative ℤ) := single 1 (Q₁.coeff 1)⁻¹
   let Q₁' := u * Q₁; let Q₂' := u * Q₂
@@ -398,7 +398,7 @@ theorem existsUnique_mul_of_newtonFace_eq_singleton
       (∀ i : ℤ, d < i → p.2.coeff (ofAdd i) = 0) ∧ p.2.coeff (ofAdd d) = 1 ∧
       p.2.newtonFace v γ = {d} := by
   classical
-  have hc : P.coeff (ofAdd d) ≠ 0 := coeff_ne_zero_of_mem_newtonFace (hface ▸ Set.mem_singleton d)
+  have hc : P.coeff (ofAdd d) ≠ 0 := coeff_ne_zero_of_newtonFace_eq_singleton hface
   let c := P.coeff (ofAdd d); let P' := single 1 c⁻¹ * P
   have hS : (P'.support.image toAdd ∪ {d}).Nonempty := ⟨d, by simp⟩
   have hsupp : ∀ i : ℤ, i < (P'.support.image toAdd ∪ {d}).min' hS ∨

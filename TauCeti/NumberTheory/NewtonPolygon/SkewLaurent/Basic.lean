@@ -100,6 +100,12 @@ theorem ne_zero_of_newtonFace_eq_singleton {P : SkewMonoidAlgebra K (Multiplicat
   rintro rfl
   exact (Set.singleton_nonempty d).ne_empty (by simpa using hface.symm)
 
+/-- The coefficient at the only contact index of a singleton Newton face is nonzero. -/
+theorem coeff_ne_zero_of_newtonFace_eq_singleton {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {σ : ℝ} {d : ℤ} (hface : P.newtonFace v σ = {d}) :
+    P.coeff (ofAdd d) ≠ 0 :=
+  coeff_ne_zero_of_mem_newtonFace (by rw [hface]; exact Set.mem_singleton d)
+
 /-- The contact set is finite since every contact index has a nonzero coefficient. -/
 theorem newtonFace_finite (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) (σ : ℝ) : (P.newtonFace v σ).Finite :=
@@ -720,6 +726,16 @@ theorem newtonSlopeMultiplicity_eq_zero_of_forall_eq_top
     rw [← Set.not_nonempty_iff_eq_empty, newtonFace_nonempty_iff]
     simp [h]
   simp [newtonSlopeMultiplicity, hface, Int.csInf_empty, Int.csSup_empty]
+
+/-- An operator of support width zero, that is zero or a Laurent monomial, has multiplicity zero
+at every geometric slope. -/
+theorem newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : P.degWidth = 0)
+    (v : AddValuation K (WithTop ℝ)) (σ : ℝ) : P.newtonSlopeMultiplicity v σ = 0 := by
+  rcases eq_or_ne P 0 with rfl | hP0
+  · exact newtonSlopeMultiplicity_zero v σ
+  · obtain ⟨a, c, -, rfl⟩ := (degWidth_eq_zero_iff_exists_single hP0).mp hP
+    exact newtonSlopeMultiplicity_single a c
 
 section UnitMul
 

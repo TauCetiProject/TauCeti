@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Defs
-public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.Topology.Order.DenselyOrdered
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Factorization
-public import TauCeti.RingTheory.LaurentSeries.Valuation.Rescale
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton
+import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.NearbyFace
 
 /-!
 # Newton slopes of cyclic difference modules
@@ -35,16 +33,15 @@ multiplicity. Taking `γ` just above and just below a given slope recovers its m
 
 ## Main results
 
-* `SkewMonoidAlgebra.eventually_nhdsGT_newtonFace_eq_singleton_csSup` and
-  `SkewMonoidAlgebra.eventually_nhdsLT_newtonFace_eq_singleton_csInf`: at geometric slopes just
-  above (below) `σ`, the Newton face is the last (first) contact index of the face at `σ`.
 * `SkewMonoidAlgebra.mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace`: if every slope of
   `A` lies above `γ` and every slope of `R` lies below `γ`, then `A * U ∈ D R` forces
   `U ∈ D R`, that is, `A` kills no nonzero element of `D ⧸ D R`.
 * `SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_of_linearEquiv`: isomorphic cyclic modules
   `D ⧸ D P ≅ D ⧸ D Q` give `P` and `Q` the same Newton slope multiplicities.
-* `SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_of_linearEquiv_laurentSeries`: the same over
-  formal Laurent series `k⸨X⸩` with the `q`-rescaling.
+
+The specialization to formal Laurent series `k⸨X⸩` with the `q`-rescaling is
+`SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_of_linearEquiv_laurentSeries`, in
+`TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.LaurentSeries`.
 
 ## References
 
@@ -59,97 +56,6 @@ public section
 open Filter Multiplicative TauCeti Topology
 
 namespace SkewMonoidAlgebra
-
-section NearbyFace
-
-variable {K : Type*} [Ring K] {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
-  {v : AddValuation K (WithTop ℝ)} {σ : ℝ}
-
-/-- Tilting the supporting line at `σ` about the contact point `a` to the slope `γ` leaves `a` as
-the only contact point, provided the tilt moves the other contact points of the face at `σ`
-strictly upwards and does not reach any other coefficient point. -/
-private theorem newtonFace_eq_singleton_of_tilt {γ c : ℝ} {a : ℤ}
-    (hc : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ = c)
-    (ha : a ∈ P.newtonFace v σ)
-    (hface : ∀ i ∈ P.newtonFace v σ, i ≠ a → (γ - σ) * ((i : ℝ) - a) < 0)
-    (hout : ∀ i ∉ P.newtonFace v σ, v (P.coeff (ofAdd i)) ≠ ⊤ →
-      ((c + σ * i + (γ - σ) * ((i : ℝ) - a) : ℝ) : WithTop ℝ) < v (P.coeff (ofAdd i))) :
-    P.newtonFace v γ = {a} := by
-  have hline (i : ℤ) : c + (σ - γ) * a + γ * i = c + σ * i + (γ - σ) * ((i : ℝ) - a) := by ring
-  have hmem (i : ℤ) := mem_newtonFace_iff_of_intSupportingValue_eq (i := i) hc
-  have ha' : v (P.coeff (ofAdd a)) = ((c + (σ - γ) * a + γ * a : ℝ) : WithTop ℝ) := by
-    rw [(hmem a).mp ha, hline, sub_self, mul_zero, add_zero]
-  have hle (i : ℤ) : ((c + (σ - γ) * a + γ * i : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd i)) := by
-    rw [hline]
-    by_cases hi : i ∈ P.newtonFace v σ
-    · rw [(hmem i).mp hi, WithTop.coe_le_coe]
-      rcases eq_or_ne i a with rfl | hia
-      · simp
-      · linarith [hface i hi hia]
-    by_cases htop : v (P.coeff (ofAdd i)) = ⊤
-    · simp [htop]
-    exact (hout i hi htop).le
-  have hc' := intSupportingValue_eq_of_forall_le_of_eq hle ha'
-  ext i
-  rw [mem_newtonFace_iff_of_intSupportingValue_eq hc', Set.mem_singleton_iff, hline]
-  refine ⟨fun hi ↦ by_contra fun hia ↦ ?_, fun hia ↦ by rw [hia, ← hline, ha']⟩
-  by_cases hiF : i ∈ P.newtonFace v σ
-  · rw [(hmem i).mp hiF, WithTop.coe_eq_coe] at hi
-    linarith [hface i hiF hia]
-  · exact (hout i hiF (by rw [hi]; exact WithTop.coe_ne_top)).ne hi.symm
-
-/-- Near `σ`, the tilted supporting line through a fixed point `a` stays strictly below every
-coefficient point of finite height off the face at `σ`. -/
-private theorem eventually_forall_lt_of_notMem_newtonFace {c : ℝ}
-    (hc : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ = c) (a : ℤ) :
-    ∀ᶠ γ in 𝓝 σ, ∀ i ∉ P.newtonFace v σ, v (P.coeff (ofAdd i)) ≠ ⊤ →
-      ((c + σ * i + (γ - σ) * ((i : ℝ) - a) : ℝ) : WithTop ℝ) < v (P.coeff (ofAdd i)) := by
-  set I := {i : ℤ | v (P.coeff (ofAdd i)) ≠ ⊤ ∧ i ∉ P.newtonFace v σ}
-  have hI : I.Finite := (P.support.finite_toSet.image toAdd).subset fun i hi ↦
-    ⟨ofAdd i, mem_support_iff.mpr fun h ↦ hi.1 (by simp [h]), rfl⟩
-  have hev : ∀ᶠ γ in 𝓝 σ, ∀ i ∈ I,
-      ((c + σ * i + (γ - σ) * ((i : ℝ) - a) : ℝ) : WithTop ℝ) < v (P.coeff (ofAdd i)) := by
-    refine hI.eventually_all.mpr fun i ⟨htop, hiF⟩ ↦ ?_
-    rw [← WithTop.coe_untop₀_of_ne_top htop]
-    have hlt : c + σ * i < (v (P.coeff (ofAdd i))).untop₀ := by
-      have hle := coe_le_intSupportingValue_iff.mp hc.ge i
-      rw [← WithTop.coe_untop₀_of_ne_top htop, WithTop.coe_le_coe] at hle
-      refine lt_of_le_of_ne hle fun h ↦ hiF ?_
-      rw [mem_newtonFace_iff_of_intSupportingValue_eq hc, ← WithTop.coe_untop₀_of_ne_top htop, h]
-    have ht : Tendsto (fun γ : ℝ ↦ c + σ * i + (γ - σ) * ((i : ℝ) - a)) (𝓝 σ)
-        (𝓝 (c + σ * i)) := by
-      have hcont : Continuous fun γ : ℝ ↦ c + σ * i + (γ - σ) * ((i : ℝ) - a) := by fun_prop
-      simpa using hcont.tendsto σ
-    filter_upwards [ht.eventually_lt_const hlt] with γ hγ
-    exact WithTop.coe_lt_coe.mpr hγ
-  filter_upwards [hev] with γ hγ i hiF htop
-  exact hγ i ⟨htop, hiF⟩
-
-/-- At every geometric slope slightly above `σ`, the Newton face of an operator with a coefficient
-of finite valuation is the last contact index of its face at `σ`. -/
-theorem eventually_nhdsGT_newtonFace_eq_singleton_csSup (hP : ∃ i, v (P.coeff i) ≠ ⊤)
-    (σ : ℝ) : ∀ᶠ γ in 𝓝[>] σ, P.newtonFace v γ = {sSup (P.newtonFace v σ)} := by
-  obtain ⟨-, hu⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hP σ
-  obtain ⟨c, hc, -⟩ := mem_newtonFace.mp hu.1
-  filter_upwards [(eventually_forall_lt_of_notMem_newtonFace hc _).filter_mono
-    nhdsWithin_le_nhds, self_mem_nhdsWithin] with γ hγ hσγ
-  refine newtonFace_eq_singleton_of_tilt hc hu.1 (fun i hi hne ↦ ?_) hγ
-  exact mul_neg_of_pos_of_neg (sub_pos.mpr hσγ)
-    (sub_neg.mpr (Int.cast_lt.mpr (lt_of_le_of_ne (hu.2 hi) hne)))
-
-/-- At every geometric slope slightly below `σ`, the Newton face of an operator with a coefficient
-of finite valuation is the first contact index of its face at `σ`. -/
-theorem eventually_nhdsLT_newtonFace_eq_singleton_csInf (hP : ∃ i, v (P.coeff i) ≠ ⊤)
-    (σ : ℝ) : ∀ᶠ γ in 𝓝[<] σ, P.newtonFace v γ = {sInf (P.newtonFace v σ)} := by
-  obtain ⟨hl, -⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hP σ
-  obtain ⟨c, hc, -⟩ := mem_newtonFace.mp hl.1
-  filter_upwards [(eventually_forall_lt_of_notMem_newtonFace hc _).filter_mono
-    nhdsWithin_le_nhds, self_mem_nhdsWithin] with γ hγ hγσ
-  refine newtonFace_eq_singleton_of_tilt hc hl.1 (fun i hi hne ↦ ?_) hγ
-  exact mul_neg_of_neg_of_pos (sub_neg.mpr hγσ)
-    (sub_pos.mpr (Int.cast_lt.mpr (lt_of_le_of_ne (hl.2 hi) hne.symm)))
-
-end NearbyFace
 
 section DivisionRing
 
@@ -176,7 +82,7 @@ private theorem exists_monic_span_singleton_eq
   have hd : d + a.toAdd = R.degWidth := by
     have hle : d + a.toAdd ≤ R.degWidth := by
       by_contra! hlt
-      exact coeff_ne_zero_of_mem_newtonFace (hface ▸ Set.mem_singleton _) (hwin _ (.inr hlt))
+      exact coeff_ne_zero_of_newtonFace_eq_singleton hface (hwin _ (.inr hlt))
     have hge : (R.degWidth : ℤ) - a.toAdd ≤ d := by
       by_contra! hlt
       have hn := hmonic
@@ -201,16 +107,12 @@ private theorem exists_le_mem_newtonFace_of_mul_eq
   have hY0 : Y ≠ 0 := by
     rintro rfl
     exact mul_ne_zero hA0 hU0 (by rw [← hY, zero_mul])
-  have hinf (P : D) (hP : P ≠ 0) (hPs : ∀ i : ℤ, i < 0 → P.coeff (ofAdd i) = 0) :
-      0 ≤ P.laurentInfDegree := by
-    by_contra! hlt
-    exact coeff_laurentInfDegree_ne_zero hP (hPs _ hlt)
-  have hRinf : R.laurentInfDegree = 0 := le_antisymm
-    (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hR₀).1 (hinf R hR0 hRs)
+  have hRinf : R.laurentInfDegree = 0 := (laurentInfDegree_eq_iff hR0).mpr ⟨hR₀, hRs⟩
   have hYinf : 0 ≤ Y.laurentInfDegree := by
     have h := congrArg laurentInfDegree hY
     rw [laurentInfDegree_mul hY0 hR0, laurentInfDegree_mul hA0 hU0, hRinf] at h
-    linarith [hinf A hA0 hAs, hinf U hU0 hUs]
+    linarith [le_laurentInfDegree_of_forall_lt_coeff_eq_zero hA0 hAs,
+      le_laurentInfDegree_of_forall_lt_coeff_eq_zero hU0 hUs]
   obtain ⟨hlY, huY⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hY0 v γ
   have hk := (isLeast_add_and_isGreatest_add_newtonFace_mul hv hlY huY
     (hRf ▸ isLeast_singleton) (hRf ▸ isGreatest_singleton)).2.1
@@ -277,7 +179,7 @@ theorem mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace
   rw [← hspan] at h ⊢
   -- Normalize the constant coefficient of `A` to one.
   have hA₀ : A.coeff 1 ≠ 0 := by
-    have h0 := coeff_ne_zero_of_mem_newtonFace (hAf ▸ Set.mem_singleton (0 : ℤ))
+    have h0 := coeff_ne_zero_of_newtonFace_eq_singleton hAf
     rwa [ofAdd_zero] at h0
   set A' : D := single 1 (A.coeff 1)⁻¹ * A
   have hA's (i : ℤ) (hi : i < 0) : A'.coeff (ofAdd i) = 0 := by
@@ -341,21 +243,10 @@ private theorem sub_laurentInfDegree_eq_of_linearEquiv (hcomplete : v.IsSeqCompl
       (by rw [← mul_assoc, hAR']; exact hPR hU')
   have hw := degWidth_eq_of_linearEquiv
     (Submodule.quotSpanSingletonEquivOfMulMem hRU hR'U' (hPR hUU') (hQR' hU'U))
-  have hA₀ : A.coeff (ofAdd 0) ≠ 0 :=
-    coeff_ne_zero_of_mem_newtonFace (hAf ▸ Set.mem_singleton (0 : ℤ))
-  have hA'₀ : A'.coeff (ofAdd 0) ≠ 0 :=
-    coeff_ne_zero_of_mem_newtonFace (hA'f ▸ Set.mem_singleton (0 : ℤ))
-  rw [← natCast_degWidth_eq_sub_laurentInfDegree hAR hAs hA₀ hRs hRd,
-    ← natCast_degWidth_eq_sub_laurentInfDegree hAR' hA's hA'₀ hR's hR'd, hw]
-
-/-- An operator of support width zero has no Newton slopes. -/
-private theorem newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero
-    (hv : ∀ (a : Multiplicative ℤ) (x : L), v (a • x) = v x) {P : D} (hP : P.degWidth = 0)
-    (σ : ℝ) : P.newtonSlopeMultiplicity v σ = 0 := by
-  rcases eq_or_ne P 0 with rfl | hP0
-  · exact newtonSlopeMultiplicity_zero v σ
-  · exact newtonSlopeMultiplicity_eq_zero_of_isUnit hv
-      (isUnit_iff_ne_zero_and_degWidth_eq_zero.mpr ⟨hP0, hP⟩)
+  rw [← natCast_degWidth_eq_sub_laurentInfDegree hAR hAs
+      (coeff_ne_zero_of_newtonFace_eq_singleton hAf) hRs hRd,
+    ← natCast_degWidth_eq_sub_laurentInfDegree hAR' hA's
+      (coeff_ne_zero_of_newtonFace_eq_singleton hA'f) hR's hR'd, hw]
 
 /-- **Slopes of a cyclic module do not depend on its presentation.** Over a division ring with a
 sequentially complete valuation preserved by the action of `ℤ`, if the cyclic left modules
@@ -370,8 +261,8 @@ theorem newtonSlopeMultiplicity_eq_of_linearEquiv (hcomplete : v.IsSeqComplete)
   · have hPw : P.degWidth = 0 := by
       rcases h0 with rfl | rfl
       exacts [degWidth_zero, hw.trans degWidth_zero]
-    rw [newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero hv hPw,
-      newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero hv (hw ▸ hPw)]
+    rw [newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero hPw,
+      newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero (hw ▸ hPw)]
   push Not at h0
   obtain ⟨hP, hQ⟩ := h0
   have hP' := exists_valuation_coeff_ne_top hP v
@@ -387,21 +278,5 @@ theorem newtonSlopeMultiplicity_eq_of_linearEquiv (hcomplete : v.IsSeqComplete)
   omega
 
 end DivisionRing
-
-open LaurentSeries in
-open scoped LaurentSeries in
-/-- Over `k⸨X⸩` with the valuation `LaurentSeries.realAddVal k` and the rescaling action
-`TauCeti.LaurentSeries.zpowersRescaleAction q`, isomorphic cyclic modules `D ⧸ D P ≅ D ⧸ D Q`
-give `P` and `Q` the same Newton slope multiplicities. -/
-theorem newtonSlopeMultiplicity_eq_of_linearEquiv_laurentSeries {k : Type*} [Field k] (q : kˣ)
-    {P Q : SkewMonoidAlgebra k⸨X⸩ (Multiplicative ℤ)} :
-    letI := TauCeti.LaurentSeries.zpowersRescaleAction q
-    ((SkewMonoidAlgebra k⸨X⸩ (Multiplicative ℤ) ⧸ Ideal.span {P}) ≃ₗ[SkewMonoidAlgebra k⸨X⸩
-      (Multiplicative ℤ)] (SkewMonoidAlgebra k⸨X⸩ (Multiplicative ℤ) ⧸ Ideal.span {Q})) →
-      ∀ σ : ℝ, P.newtonSlopeMultiplicity (realAddVal k) σ =
-        Q.newtonSlopeMultiplicity (realAddVal k) σ := by
-  let _ := TauCeti.LaurentSeries.zpowersRescaleAction q
-  exact newtonSlopeMultiplicity_eq_of_linearEquiv (isSeqComplete_realAddVal k)
-    (realAddVal_zpowersRescaleAction_smul q)
 
 end SkewMonoidAlgebra
