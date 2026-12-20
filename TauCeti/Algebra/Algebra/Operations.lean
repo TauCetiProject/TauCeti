@@ -212,9 +212,12 @@ end Submodule
 
 /-- An element of `K` lies in the submodule `1` of `K` over a subring `R` exactly when it lies
 in `R`. -/
+@[simp high]
 theorem Subring.mem_one_submodule_iff {K : Type*} [CommRing K] {R : Subring K} {a : K} :
     a ∈ (1 : Submodule R K) ↔ a ∈ R :=
-  Submodule.mem_one.trans ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun h ↦ ⟨⟨a, h⟩, rfl⟩⟩
+  Submodule.mem_one.trans
+    ⟨fun ⟨y, hy⟩ ↦ by rw [← hy, Algebra.algebraMap_ofSubsemiring_apply]; exact y.property,
+      fun h ↦ ⟨⟨a, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩⟩
 
 namespace Submodule
 

@@ -80,7 +80,9 @@ variable {K V W : Type*} [CommRing K] [StarRing K] [AddCommGroup V] [Module K V]
 is an `R`-submodule. -/
 theorem starRingEnd_algebraMap_mem_one (L : IntegralHermitianLattice R H) (r : R) :
     starRingEnd K (algebraMap R K r) ∈ (1 : Submodule R K) :=
-  Subring.mem_one_submodule_iff.2 (L.star_mem r.property)
+  Subring.mem_one_submodule_iff.2 <| by
+    rw [starRingEnd_apply, Algebra.algebraMap_ofSubsemiring_apply]
+    exact L.star_mem r.property
 
 /-- The **dual** `L^∨ = {x ∈ V | H x y ∈ R for all y ∈ L}` of an integral Hermitian lattice. -/
 def dual (L : IntegralHermitianLattice R H) : Submodule R V :=
@@ -190,7 +192,7 @@ theorem isSelfDual_iff_inv_mem (L : IntegralHermitianLattice R H) {e : V}
     -- `(H e e)⁻¹ e ∈ R e` writes `(H e e)⁻¹ e = r e`, so `(H e e)⁻¹ = r ∈ R`.
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 (h ▸ Submodule.mem_span_singleton_self _)
     rw [← algebraMap_smul K r e] at hr
-    rw [← smul_left_injective K he0 hr]
+    rw [← smul_left_injective K he0 hr, Algebra.algebraMap_ofSubsemiring_apply]
     exact r.property
   · intro h
     have hu : IsUnit (⟨(H e e)⁻¹, h⟩ : R) :=
