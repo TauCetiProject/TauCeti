@@ -300,20 +300,14 @@ theorem mem_periodicDomains_solidTorus_iff {P : Fin 2 → ℤ} :
 /-- **The solid-torus diagram has no nonzero provincial periodic domain**: the region `1` meets the
 boundary circle. -/
 @[simp]
-theorem provincialPeriodicDomains_solidTorus : solidTorus.provincialPeriodicDomains = ⊥ := by
-  refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ ?_
-  rw [mem_provincialPeriodicDomains_iff, mem_periodicDomains_solidTorus_iff,
-    borderClass_solidTorus] at hP
-  have h3 : P 1 = 0 := by simpa [hP.1] using congrFun hP.2 3
-  ext r
-  fin_cases r
-  · exact hP.1
-  · exact h3
+theorem provincialPeriodicDomains_solidTorus : solidTorus.provincialPeriodicDomains = ⊥ :=
+  provincialPeriodicDomains_eq_bot_of_surjective fun r ↦ by
+    fin_cases r
+    exacts [⟨0, rfl⟩, ⟨2, rfl⟩]
 
 /-- The solid-torus diagram is provincially admissible. -/
-theorem provinciallyAdmissible_solidTorus : solidTorus.ProvinciallyAdmissible := by
-  rw [provinciallyAdmissible_iff, provincialPeriodicDomains_solidTorus]
-  exact fun P hP _ ↦ hP
+theorem provinciallyAdmissible_solidTorus : solidTorus.ProvinciallyAdmissible :=
+  provinciallyAdmissible_of_provincialPeriodicDomains_eq_bot provincialPeriodicDomains_solidTorus
 
 /-- **The solid-torus diagram is not admissible**: the region `1` is a nonzero periodic domain
 with no negative coefficient. -/
@@ -606,17 +600,15 @@ theorem mem_periodicDomains_dualSolidTorus_iff {P : Fin 2 → ℤ} :
 the boundary circle. -/
 @[simp]
 theorem provincialPeriodicDomains_dualSolidTorus :
-    dualSolidTorus.provincialPeriodicDomains = ⊥ := by
-  refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ ?_
-  have h := ((mem_provincialPeriodicDomains_iff_forall_borderRegion _).1 hP).1
-  ext r
-  fin_cases r
-  exacts [h 0, h 2]
+    dualSolidTorus.provincialPeriodicDomains = ⊥ :=
+  provincialPeriodicDomains_eq_bot_of_surjective fun r ↦ by
+    fin_cases r
+    exacts [⟨0, rfl⟩, ⟨2, rfl⟩]
 
 /-- The dual solid-torus diagram is provincially admissible. -/
-theorem provinciallyAdmissible_dualSolidTorus : dualSolidTorus.ProvinciallyAdmissible := by
-  rw [provinciallyAdmissible_iff, provincialPeriodicDomains_dualSolidTorus]
-  exact fun P hP _ ↦ hP
+theorem provinciallyAdmissible_dualSolidTorus : dualSolidTorus.ProvinciallyAdmissible :=
+  provinciallyAdmissible_of_provincialPeriodicDomains_eq_bot
+    provincialPeriodicDomains_dualSolidTorus
 
 /-- **The dual solid-torus diagram is not admissible**: the region `1` is a nonzero periodic domain
 with no negative coefficient. -/
@@ -752,17 +744,15 @@ theorem mem_periodicDomains_mirrorSolidTorus_iff {P : Fin 2 → ℤ} :
 the boundary circle. -/
 @[simp]
 theorem provincialPeriodicDomains_mirrorSolidTorus :
-    mirrorSolidTorus.provincialPeriodicDomains = ⊥ := by
-  refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ ?_
-  have h := ((mem_provincialPeriodicDomains_iff_forall_borderRegion _).1 hP).1
-  ext r
-  fin_cases r
-  exacts [h 0, h 1]
+    mirrorSolidTorus.provincialPeriodicDomains = ⊥ :=
+  provincialPeriodicDomains_eq_bot_of_surjective fun r ↦ by
+    fin_cases r
+    exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
 
 /-- The mirror solid-torus diagram is provincially admissible. -/
-theorem provinciallyAdmissible_mirrorSolidTorus : mirrorSolidTorus.ProvinciallyAdmissible := by
-  rw [provinciallyAdmissible_iff, provincialPeriodicDomains_mirrorSolidTorus]
-  exact fun P hP _ ↦ hP
+theorem provinciallyAdmissible_mirrorSolidTorus : mirrorSolidTorus.ProvinciallyAdmissible :=
+  provinciallyAdmissible_of_provincialPeriodicDomains_eq_bot
+    provincialPeriodicDomains_mirrorSolidTorus
 
 /-- **The mirror solid-torus diagram is not admissible**: the region `1` is a nonzero periodic
 domain with no negative coefficient. -/
