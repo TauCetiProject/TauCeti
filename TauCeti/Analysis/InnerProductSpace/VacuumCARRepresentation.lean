@@ -24,7 +24,7 @@ limit is constructed.
 
 public section
 noncomputable section
-open scoped InnerProductSpace ComplexOrder
+open scoped InnerProductSpace ComplexOrder Matrix
 
 namespace TauCeti
 
@@ -43,17 +43,21 @@ def polarizedCovariance {n : ℕ} (v : Fin n → H × H) : Matrix (Fin n) (Fin n
   Matrix.ofStrictUpper_apply_diag _ i
 
 /-- The upper triangle is exactly the ordered two-point pairing. -/
-theorem polarizedCovariance_upper {n : ℕ} (v : Fin n → H × H)
+@[simp] theorem polarizedCovariance_upper {n : ℕ} (v : Fin n → H × H)
     {i j : Fin n} (hij : i < j) :
     polarizedCovariance (𝕜 := 𝕜) v i j = ⟪(v i).1, (v j).2⟫_𝕜 :=
   Matrix.ofStrictUpper_apply_of_lt _ ⟨(i, j), hij⟩
 
+/-- Transposing the positional covariance negates it, including for repeated vectors. -/
+@[simp] theorem transpose_polarizedCovariance {n : ℕ} (v : Fin n → H × H) :
+    (polarizedCovariance (𝕜 := 𝕜) v)ᵀ = -polarizedCovariance v :=
+  Matrix.transpose_ofStrictUpper _
+
 /-- Position order makes the covariance skew, regardless of repeated vectors. -/
 theorem polarizedCovariance_skew {n : ℕ} (v : Fin n → H × H) (i j : Fin n) :
     polarizedCovariance (𝕜 := 𝕜) v j i = -polarizedCovariance (𝕜 := 𝕜) v i j := by
-  simpa only [polarizedCovariance, Matrix.transpose_apply, Matrix.neg_apply] using
-    congrFun (congrFun (Matrix.transpose_ofStrictUpper
-      (fun p => ⟪(v p.val.1).1, (v p.val.2).2⟫_𝕜)) i) j
+  simpa only [Matrix.transpose_apply, Matrix.neg_apply] using
+    congrFun (congrFun (transpose_polarizedCovariance (𝕜 := 𝕜) v) i) j
 
 /-- An increasing injective position map preserves the positional covariance.
 Injectivity is essential here: individual fields may have nonzero self-contractions. -/
@@ -63,7 +67,8 @@ theorem polarizedCovariance_restrict {n k : ℕ} (v : Fin n → H × H)
       polarizedCovariance (𝕜 := 𝕜) (v ∘ e) := by
   apply Matrix.ext_of_lt_of_transpose_eq_neg
     (Matrix.transpose_submatrix_of_transpose_eq_neg
-      (Matrix.transpose_ofStrictUpper _) e) (Matrix.transpose_ofStrictUpper _)
+      (transpose_polarizedCovariance (𝕜 := 𝕜) v) e)
+    (transpose_polarizedCovariance (𝕜 := 𝕜) (v ∘ e))
     (fun a => polarizedCovariance_diagonal v (e a))
     (fun a => polarizedCovariance_diagonal (v ∘ e) a)
   intro a b hab
