@@ -21,8 +21,6 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.CategoryTheory.Sites.TopologicalBasis
 
-import TauCeti.AlgebraicGeometry.Scheme.Opens
-
 /-!
 # Pushforward of units on a trivial first-order thickening
 
@@ -134,6 +132,10 @@ private theorem dualNumberSectionUnitsAddEquiv_apply (U : X.Opens) (hU : IsAffin
   simp [dualNumberSectionUnitsAddEquiv, AddEquiv.prodCongr]
 
 private abbrev affineOpen (X : Scheme.{u}) : X.affineOpens → X.Opens := Subtype.val
+
+private theorem affineOpen_isBasis (X : Scheme.{u}) : Opens.IsBasis (Set.range (affineOpen X)) := by
+  rw [Subtype.range_coe]
+  exact X.isBasis_affineOpens
 
 private abbrev thickeningUnits (g : Y ⟶ X) :=
   (TopCat.Sheaf.pushforward AddCommGrpCat g.base).obj
@@ -292,7 +294,7 @@ theorem dualNumberUnitsSheafReduction_app
         v.toMul) := by
   let ψ := Functor.whiskerRight (i.sectionRestriction hi) CommRingCat.additiveUnits
   have he : (dualNumberUnitsSheafReduction H).hom = ψ := by
-    apply TopCat.Sheaf.hom_ext _ (X.regularUnitSheaf) X.isBasis_range_affineOpens
+    apply TopCat.Sheaf.hom_ext _ (X.regularUnitSheaf) (affineOpen_isBasis X)
     intro V
     ext a
     have hV : IsAffineOpen V.val := V.property

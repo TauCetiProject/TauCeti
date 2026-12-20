@@ -467,13 +467,11 @@ theorem differentialFormsToPushforward_comp (f : X ⟶ Y) (g : Y ⟶ Z)
       differentialFormsToPushforward R g p ≫
         (pushforward g).map (differentialFormsToPushforward R f p) ≫
           (pushforwardComp f g).hom.app (differentialForms R (X ↘ Spec (.of R)) p) := by
-  ext W s
-  change (differentialFormsToPushforward R (f ≫ g) p).app W s =
-    (differentialFormsToPushforward R f p).app (g ⁻¹ᵁ W)
-      ((differentialFormsToPushforward R g p).app W s)
-  rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_comp,
-    differentialFormsToPushforward_app_apply, differentialFormsToPushforward_app_apply]
-  exact pullbackComp_inv_comp_app_pullbackSections f g _ _ W s
+  rw [differentialFormsToPushforward_def, differentialFormsPullbackHom_comp,
+    differentialFormsToPushforward_def, differentialFormsToPushforward_def]
+  simpa only [Category.comp_id, (pushforward f).map_id, Category.assoc] using
+    Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_comp
+      (differentialFormsPullbackHom R g p) (differentialFormsPullbackHom R f p) (𝟙 _)
 
 theorem differentialFormsToPushforward_app_top (p : ℕ)
     (s : Γ(differentialForms R (X ↘ Spec (.of R)) p, ⊤)) :

@@ -11,8 +11,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Descent.Contraction
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
-import TauCeti.AlgebraicGeometry.Scheme.Opens
-
 /-!
 # Rigidity under surjective base change
 
@@ -76,7 +74,9 @@ theorem div_eq_toUnit_comp_of_pullback_map_eq (i : T ⟶ S) [Surjective i]
     intro a b hab
     simpa only [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply] using
       congrArg (fun s ↦ η[G].left s) hab
-  have hBasis := S.isBasis_range_affineOpens
+  have hBasis : TopologicalSpace.Opens.IsBasis (Set.range ((↑) : S.affineOpens → S.Opens)) := by
+    rw [Subtype.range_coe_subtype]
+    exact S.isBasis_affineOpens
   obtain ⟨k, hk, -⟩ := X.hom.existsUnique_comp_eq_of_isQuotientMap hq
     (X.hom.isIso_app_of_isBasis hBasis hX) (f / g).left hfactor
   have hk₀ : x₀.left ≫ (f / g).left = k := by

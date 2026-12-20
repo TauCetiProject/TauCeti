@@ -264,21 +264,8 @@ theorem unit_comp_val_exteriorPowerZeroIso_hom_app (M : SheafOfModules.{u} (ring
         ((PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) 0).obj M.val) ≫
       ((exteriorPowerIso 0 M).inv ≫ (exteriorPowerZeroIso R).hom.app M).val =
     (PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val := by
-  have e : (exteriorPowerIso 0 M).inv ≫ (exteriorPowerZeroIso R).hom.app M =
-      (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map
-          ((PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val) ≫
-        (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).counit.app
-          (SheafOfModules.unit (ringCatSheaf R)) := by
-    rw [exteriorPowerZeroIso_hom_app, Iso.inv_hom_id_assoc,
-      TauCeti.SheafOfModules.sheafificationIso_hom]
-  rw [e]
-  -- Move the sectionwise map past the sheafification map, then use a triangle identity.
-  exact ((PresheafOfModules.sheafificationAdjunction
-    (𝟙 (ringCatSheaf R).obj)).unit.naturality_assoc _ _).symm.trans
-      ((congrArg ((PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val ≫ ·)
-        ((PresheafOfModules.sheafificationAdjunction
-          (𝟙 (ringCatSheaf R).obj)).right_triangle_components
-            (SheafOfModules.unit (ringCatSheaf R)))).trans (Category.comp_id _))
+  rw [exteriorPowerZeroIso_hom_app, Iso.inv_hom_id_assoc]
+  exact TauCeti.SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom _
 
 section Pushforward
 

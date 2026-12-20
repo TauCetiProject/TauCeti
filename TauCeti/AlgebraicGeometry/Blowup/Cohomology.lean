@@ -28,8 +28,6 @@ import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 
-import TauCeti.AlgebraicGeometry.Scheme.Opens
-
 /-!
 # The structure sheaf of a blowup at a regular point of a surface
 
@@ -496,8 +494,9 @@ theorem isIso_app_blowupToBase_vanishingIdeal_closure_singleton
     (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2) (U : X.Opens) :
     IsIso ((π).app U) := by
-  exact (π).isIso_app_of_isBasis X.isBasis_range_affineOpens
+  refine (π).isIso_app_of_isBasis (B := fun V : X.affineOpens ↦ V.val) ?_
     (fun V ↦ isIso_app_blowupToBase_of_isAffineOpen V.property hp hdim) U
+  simpa using X.isBasis_affineOpens
 
 /-- **Blowing up a regular point of a surface has no higher direct images.** Let `p` be a closed
 point of a locally Noetherian scheme `X` whose local ring is regular of dimension two. All positive

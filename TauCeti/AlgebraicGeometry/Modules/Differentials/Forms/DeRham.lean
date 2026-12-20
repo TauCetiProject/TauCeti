@@ -476,12 +476,11 @@ def deRhamComplexToPushforward :
     deRhamComplex R X ⟶
       (Functor.mapHomologicalComplex
         ((Functor.whiskeringLeft _ _ (ModuleCat.{u} R)).obj (Opens.map j.base).op)
-        (ComplexShape.up ℕ)).obj (deRhamComplex R U) where
-  f p := differentialFormsToPushforwardPresheaf R j p
-  comm' p q h := by
-    obtain rfl : p + 1 = q := h
+        (ComplexShape.up ℕ)).obj (deRhamComplex R U) :=
+  CochainComplex.ofHom (differentialFormsToPushforwardPresheaf R j) fun p ↦ by
+    symm
     rw [deRhamComplex_d]
-    change _ ≫ Functor.whiskerLeft _ ((deRhamComplex R U).d p (p + 1)) = _
+    change _ ≫ Functor.whiskerLeft (Opens.map j.base).op ((deRhamComplex R U).d p (p + 1)) = _
     rw [deRhamComplex_d]
     exact differentialFormsToPushforwardPresheaf_comp_differentialFormsD R j p
 
@@ -489,21 +488,20 @@ def deRhamComplexToPushforward :
     (deRhamComplexToPushforward R j).f p = differentialFormsToPushforwardPresheaf R j p :=
   (rfl)
 
-theorem deRhamComplexToPushforward_id_f (p : ℕ) :
-    (deRhamComplexToPushforward R (𝟙 X)).f p = 𝟙 _ := by
+@[simp] theorem differentialFormsToPushforwardPresheaf_id (p : ℕ) :
+    differentialFormsToPushforwardPresheaf R (𝟙 X) p = 𝟙 _ := by
   ext W x
-  rw [deRhamComplexToPushforward_f]
   erw [differentialFormsToPushforwardPresheaf_app_apply R (𝟙 X) p W x,
     differentialFormsToPushforward_id]
   rfl
 
-theorem deRhamComplexToPushforward_comp_f {V : Scheme.{u}} [V.Over (Spec (.of R))]
+theorem differentialFormsToPushforwardPresheaf_comp {V : Scheme.{u}} [V.Over (Spec (.of R))]
     (f : U ⟶ V) (g : V ⟶ X) [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
-    (deRhamComplexToPushforward R (f ≫ g)).f p =
-      (deRhamComplexToPushforward R g).f p ≫
-        Functor.whiskerLeft (Opens.map g.base).op ((deRhamComplexToPushforward R f).f p) := by
+    differentialFormsToPushforwardPresheaf R (f ≫ g) p =
+      differentialFormsToPushforwardPresheaf R g p ≫
+        Functor.whiskerLeft (Opens.map g.base).op
+          (differentialFormsToPushforwardPresheaf R f p) := by
   ext W x
-  rw [deRhamComplexToPushforward_f, deRhamComplexToPushforward_f, deRhamComplexToPushforward_f]
   change ((differentialFormsToPushforwardPresheaf R (f ≫ g) p).app W).hom x =
     ((differentialFormsToPushforwardPresheaf R f p).app ((Opens.map g.base).op.obj W)).hom
       (((differentialFormsToPushforwardPresheaf R g p).app W).hom x)
@@ -512,6 +510,17 @@ theorem deRhamComplexToPushforward_comp_f {V : Scheme.{u}} [V.Over (Spec (.of R)
     differentialFormsToPushforwardPresheaf_app_apply R g p W x,
     differentialFormsToPushforwardPresheaf_app_apply R f p]
   rfl
+
+theorem deRhamComplexToPushforward_id_f (p : ℕ) :
+    (deRhamComplexToPushforward R (𝟙 X)).f p = 𝟙 _ :=
+  differentialFormsToPushforwardPresheaf_id R p
+
+theorem deRhamComplexToPushforward_comp_f {V : Scheme.{u}} [V.Over (Spec (.of R))]
+    (f : U ⟶ V) (g : V ⟶ X) [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
+    (deRhamComplexToPushforward R (f ≫ g)).f p =
+      (deRhamComplexToPushforward R g).f p ≫
+        Functor.whiskerLeft (Opens.map g.base).op ((deRhamComplexToPushforward R f).f p) :=
+  differentialFormsToPushforwardPresheaf_comp R f g p
 
 end OpenImmersion
 
