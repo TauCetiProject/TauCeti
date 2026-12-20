@@ -385,12 +385,14 @@ theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [Decida
   simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
     (congrArg (G⁻¹ * ·) hmul).symm
 
-/-- Two intertwining equations with the same endpoints compose to a self-intertwiner
-when the first pair of matrices is invertible. -/
-public theorem Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul {ι R : Type*}
-    [Fintype ι] [DecidableEq ι] [CommRing R] {F F' G G' A B : Matrix ι ι R}
-    (hf : F' * B = A * F) (hg : G' * B = A * G) (hF : IsUnit F.det) (hF' : IsUnit F'.det) :
-    (F'⁻¹ * G') * B = B * (F⁻¹ * G) := by
+/-- Composing a rectangular intertwiner with the inverse of an invertible intertwiner
+gives an intertwiner between their sources. -/
+public theorem Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul {m n l k R : Type*}
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype l] [CommRing R]
+    {F : Matrix m m R} {F' : Matrix n n R} {A B : Matrix n m R}
+    {G : Matrix m k R} {G' : Matrix n l R} {C : Matrix l k R}
+    (hf : F' * B = A * F) (hg : G' * C = A * G) (hF : IsUnit F.det) (hF' : IsUnit F'.det) :
+    (F'⁻¹ * G') * C = B * (F⁻¹ * G) := by
   have hinv := congrArg (fun M ↦ F'⁻¹ * M * F⁻¹) hf
   rw [Matrix.nonsing_inv_mul_cancel_left _ _ hF', Matrix.mul_assoc _ (A * F),
     Matrix.mul_nonsing_inv_cancel_right _ _ hF] at hinv
