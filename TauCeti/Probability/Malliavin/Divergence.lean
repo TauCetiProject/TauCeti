@@ -7,8 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.Derivative
-import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.InnerProductSpace.LinearPMap
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -163,24 +162,22 @@ theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIson
     refine ⟨‖G‖, fun F hF ↦ ?_⟩
     rw [← hG F hF, mul_comm]
     exact abs_real_inner_le_norm F G
-  · -- Extend `F ↦ E⟪DF, u⟫` from `𝔻^{1,2}` to `L²(P)` and represent the extension.
-    let Λ : sobolev12 W P →ₗ[ℝ] ℝ :=
-      { toFun := fun F ↦ ⟪malliavinDeriv W P F, u⟫
-        map_add' := fun F F' ↦ by
-          rw [Submodule.coe_add, hW.malliavinDeriv_add F.property F'.property, inner_add_left]
-        map_smul' := fun a F ↦ by
-          rw [Submodule.coe_smul, hW.malliavinDeriv_smul a F.property, real_inner_smul_left,
-            RingHom.id_apply, smul_eq_mul] }
-    have hΛ (F : sobolev12 W P) : Λ F = ⟪malliavinDeriv W P F, u⟫ := rfl
-    -- the bound `|Λ F| ≤ c ‖F‖₂`, with the norm of the submodule `𝔻^{1,2}` that of `L²(P)`
-    have hbound (F : sobolev12 W P) : ‖Λ F‖ ≤ c * ‖F‖ := by
-      rw [hΛ, Real.norm_eq_abs, ← Submodule.norm_coe]
-      exact hc F F.property
-    obtain ⟨g, hg, -⟩ := exists_extension_norm_eq (sobolev12 W P) (Λ.mkContinuous c hbound)
-    refine IsDivergence.mem_divergenceDom (G := (InnerProductSpace.toDual ℝ _).symm g)
-      fun F hF ↦ ?_
-    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, hg ⟨F, hF⟩,
-      LinearMap.mkContinuous_apply, hΛ]
+  · -- The divergence is the Hilbert space adjoint of `D` as a partially defined linear map.
+    let D : Lp ℝ 2 P →ₗ.[ℝ] Lp H 2 P :=
+      { domain := sobolev12 W P
+        toFun :=
+          { toFun := fun F ↦ malliavinDeriv W P F
+            map_add' := fun F F' ↦ hW.malliavinDeriv_add F.property F'.property
+            map_smul' := fun a F ↦ hW.malliavinDeriv_smul a F.property } }
+    have hD (F : sobolev12 W P) : D F = malliavinDeriv W P F := rfl
+    have hcont : Continuous ((innerₛₗ ℝ u).comp D.toFun) :=
+      AddMonoidHomClass.continuous_of_bound _ c fun F ↦ by
+        rw [LinearMap.comp_apply, LinearPMap.toFun_eq_coe, hD, innerₛₗ_apply_apply, real_inner_comm,
+          Real.norm_eq_abs]
+        exact hc F F.property
+    obtain ⟨G, hG⟩ := (D.mem_adjoint_domain_iff_exists u).1 ((D.mem_adjoint_domain_iff u).2 hcont)
+    refine IsDivergence.mem_divergenceDom (G := G) fun F hF ↦ ?_
+    rw [real_inner_comm, real_inner_comm u, hG ⟨F, hF⟩, hD]
 
 /-- If every element of `L²(P)` is a functional of `W`, then `δ u` is the only divergence
 of `u`. -/
