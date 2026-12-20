@@ -68,18 +68,9 @@ variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 private def polynomialAnnihilation (b : Module.Basis I R H) (B : LinearMap.BilinForm R H)
     (j : ℕ) : H →ₗ[R] Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
       (MvPolynomial (Σ _ : ℕ, I) R) :=
-  { toFun := fun h => MvPolynomial.mkDerivation R
-      (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0)
-    map_add' := by
-      intro h k
-      apply MvPolynomial.derivation_ext
-      intro ia
-      by_cases hj : ia.1 = j <;> simp [hj, add_smul]
-    map_smul' := by
-      intro r h
-      apply MvPolynomial.derivation_ext
-      intro ia
-      by_cases hj : ia.1 = j <;> simp [hj, smul_smul] }
+  (MvPolynomial.mkDerivationEquiv R).toLinearMap ∘ₗ
+    LinearMap.pi (fun ia : Σ _ : ℕ, I =>
+      if ia.1 = j then (B.flip (b ia.2)).smulRight (1 : MvPolynomial (Σ _ : ℕ, I) R) else 0)
 
 /-- The polynomial oscillator in the chosen basis `b`, with contractions given by `B`.
 For `j : ℕ`, mode `-(j+1)` multiplies by
@@ -125,8 +116,8 @@ theorem polynomialModeOperator_ofNat_succ (b : Module.Basis I R H)
     polynomialModeOperator b B (Int.ofNat (j + 1)) h =
       ((j : R) + 1) • (MvPolynomial.mkDerivation R
         (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0)).toLinearMap := by
-  -- This is the defining positive-mode branch, using the public derivation constructor directly.
-  rfl
+  -- Normalize the composite linear map to the public derivation constructor and its values.
+  simp [polynomialModeOperator, polynomialAnnihilation, MvPolynomial.mkDerivationEquiv]
 
 /-- The positive mode `j + 1` is `j + 1` times the Gram contraction derivation. -/
 theorem polynomialModeOperator_natCast_add_one (b : Module.Basis I R H)
