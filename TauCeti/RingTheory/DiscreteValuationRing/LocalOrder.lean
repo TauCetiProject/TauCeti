@@ -44,4 +44,11 @@ vanishing of `x`, the length of `S ⧸ (x)`. -/
 theorem localOrder_span_singleton_eq_ord (x : S) : (span {x}).localOrder = Ring.ord S x := by
   rw [localOrder_span_singleton_eq_addVal, Ring.ord_eq_addVal]
 
+/-- In a discrete valuation ring, the maximal ideal has local order `1`. -/
+@[simp]
+theorem localOrder_maximalIdeal_eq_one : (IsLocalRing.maximalIdeal S).localOrder = 1 := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  rw [hϖ.maximalIdeal_eq, Ideal.localOrder_span_singleton_eq_addVal,
+    IsDiscreteValuationRing.addVal_uniformizer hϖ]
+
 end Ideal

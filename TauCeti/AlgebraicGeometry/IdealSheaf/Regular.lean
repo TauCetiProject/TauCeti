@@ -165,10 +165,17 @@ theorem isLocallyRegular_comap_iff_of_isOpenImmersion {I : Y.IdealSheafData} {d 
   ⟨.of_comap f hf, fun h ↦ h.comap f⟩
 
 open RingTheory.Sequence in
-/-- A weakly regular list generating an ideal sheaf on an affine neighbourhood of a support
-point becomes weakly regular with any entry moved to the front after shrinking around the point. -/
-theorem exists_ofList_eq_ideal_of_isWeaklyRegular [IsLocallyNoetherian Y]
-    {I : Y.IdealSheafData} {m : ℕ} {y : Y} (U : Y.affineOpens) (hyU : y ∈ U.val)
+/-- If a weakly regular list generates the ideal sheaf on an affine neighbourhood of a support
+point, there is an affine neighbourhood with a generating tuple such that moving any single entry
+to the front while preserving the order of the other entries gives a weakly regular list.
+
+Adapted from [QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/RegularPair.lean
+-/
+theorem exists_ofList_eq_ideal_of_isWeaklyRegular
+    {I : Y.IdealSheafData} {m : ℕ} {y : Y} (U : Y.affineOpens) [IsNoetherianRing Γ(Y, U)]
+    (hyU : y ∈ U.val)
     (rs : List Γ(Y, U)) (hlen : rs.length = m + 1) (hreg : IsWeaklyRegular Γ(Y, U) rs)
     (hIU : I.ideal U = Ideal.ofList rs)
     (hP : I.ideal U ≤ (U.property.primeIdealOf ⟨y, hyU⟩).asIdeal) :
@@ -177,7 +184,6 @@ theorem exists_ofList_eq_ideal_of_isWeaklyRegular [IsLocallyNoetherian Y]
         ∀ i : Fin (m + 1), IsWeaklyRegular Γ(Y, V) (s i :: List.ofFn (s ∘ i.succAbove)) := by
   classical
   have hU := U.property
-  have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian U
   let s₀ : Fin (m + 1) → Γ(Y, U) := fun i ↦ rs.get (i.cast hlen.symm)
   have hof : List.ofFn s₀ = rs :=
     (List.ofFn_congr hlen rs.get).symm.trans (List.ofFn_get rs)
@@ -209,18 +215,14 @@ theorem exists_ofList_eq_ideal_of_isWeaklyRegular [IsLocallyNoetherian Y]
 open RingTheory.Sequence in
 /-- On a locally Noetherian scheme, an ideal sheaf regular of codimension `m + 1` is generated, on
 an affine neighbourhood of each point of its support, by a tuple `s : Fin (m + 1) → Γ(Y, U)` whose
-reordering `s i :: List.ofFn (s ∘ i.succAbove)` is weakly regular for every `i : Fin (m + 1)`.
-
-Adapted from [QPainleve (Apache-2.0)][QPainleve].
-
-[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/RegularPair.lean
--/
+reordering `s i :: List.ofFn (s ∘ i.succAbove)` is weakly regular for every `i : Fin (m + 1)`. -/
 theorem IsLocallyRegular.exists_ofList_eq_ideal [IsLocallyNoetherian Y]
     {I : Y.IdealSheafData} {m : ℕ} (hI : I.IsLocallyRegular (m + 1)) {y : Y} (hy : y ∈ I.support) :
     ∃ U : Y.affineOpens, y ∈ U.val ∧ ∃ s : Fin (m + 1) → Γ(Y, U),
       Ideal.ofList (List.ofFn s) = I.ideal U ∧
         ∀ i : Fin (m + 1), IsWeaklyRegular Γ(Y, U) (s i :: List.ofFn (s ∘ i.succAbove)) := by
   obtain ⟨U, hyU, rs, hlen, hreg, hIU⟩ := hI y hy
+  have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian U
   exact exists_ofList_eq_ideal_of_isWeaklyRegular U hyU rs hlen hreg.toIsWeaklyRegular hIU
     ((I.mem_support_iff_ideal_le_primeIdealOf U hyU).mp hy)
 
