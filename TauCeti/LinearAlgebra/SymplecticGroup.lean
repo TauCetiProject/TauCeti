@@ -56,8 +56,10 @@ upper-left block is invertible, the symplectic defect modulo an ideal, the symme
 * `Matrix.det_J`: its determinant is `1`.
 * `Matrix.star_J` and `Matrix.J_mem_unitaryGroup`: over any star ring its adjoint is `-J`, so
   it is unitary (orthogonal over `ℝ`).
-* `Matrix.submatrix_sumMap_J` and `Matrix.reindex_sumCongr_J`: pulling back both halves of `J`
-  along an injection (or reindexing along an equivalence) preserves `J`.
+* `Matrix.submatrix_sumMap_J`, `Matrix.reindex_sumCongr_J`, and
+  `Matrix.submatrix_sumCongr_mem_symplecticGroup_iff`: pulling back both halves of `J` along an
+  injection (or reindexing along an equivalence) preserves `J`, and pulling back along
+  `Equiv.sumCongr e e` preserves membership in `Matrix.symplecticGroup`.
 * `Matrix.isAlt_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is alternating.
 * `Matrix.nondegenerate_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is
   nondegenerate.
@@ -203,6 +205,23 @@ theorem submatrix_sumMap_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l
 theorem reindex_sumCongr_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l₂] (e : l₁ ≃ l₂) :
     Matrix.reindex (Equiv.sumCongr e e) (Equiv.sumCongr e e) (J l₁ R) = J l₂ R :=
   submatrix_sumMap_J R e.symm.injective
+
+/-- Pulling back both halves of a matrix along an equivalence `e : l₁ ≃ l₂` preserves membership in
+`Matrix.symplecticGroup`. -/
+@[simp]
+theorem submatrix_sumCongr_mem_symplecticGroup_iff {R : Type*} [CommRing R] {l₁ l₂ : Type*}
+    [Fintype l₁] [Fintype l₂] [DecidableEq l₁] [DecidableEq l₂] (e : l₁ ≃ l₂)
+    {M : Matrix (l₂ ⊕ l₂) (l₂ ⊕ l₂) R} :
+    M.submatrix (Equiv.sumCongr e e) (Equiv.sumCongr e e) ∈ symplecticGroup l₁ R ↔
+      M ∈ symplecticGroup l₂ R := by
+  have hinj : Function.Injective
+      (Matrix.reindex (Equiv.sumCongr e.symm e.symm) (Equiv.sumCongr e.symm e.symm) :
+        Matrix (l₂ ⊕ l₂) (l₂ ⊕ l₂) R → _) := (Matrix.reindex _ _).injective
+  have hJ : (J l₂ R).submatrix (Equiv.sumCongr e e) (Equiv.sumCongr e e) = J l₁ R :=
+    submatrix_sumMap_J R e.injective
+  rw [SymplecticGroup.mem_iff, SymplecticGroup.mem_iff, ← hJ, transpose_submatrix,
+    submatrix_mul_equiv, submatrix_mul_equiv, ← hinj.eq_iff]
+  simp only [reindex_apply, Equiv.sumCongr_symm, Equiv.symm_symm]
 
 end SubmatrixJ
 

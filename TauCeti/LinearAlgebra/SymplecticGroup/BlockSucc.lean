@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.SymplecticGroup
+public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
+-- Non-public: `Matrix.trace_reindex_self` proves `Matrix.trace_sumBlockSucc`, and
+-- `Matrix.submatrix_sumMap_J` and `Matrix.submatrix_sumCongr_mem_symplecticGroup_iff` transport
+-- `Matrix.J` and `Matrix.symplecticGroup` along `finSumFinEquiv`.
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The block embedding of a symplectic group in the next one
@@ -19,17 +24,14 @@ that **block inclusion** `TauCeti.symplecticBlockSucc : Sp(2n, R) →* Sp(2(n+1)
 chain `Sp(2, R) ⊂ Sp(4, R) ⊂ ⋯` along which representations of the symplectic groups are
 restricted; it is the symplectic counterpart of `TauCeti.orthogonalBlockSucc`.
 
-The splitting of the coordinates is the equivalence `TauCeti.finSuccSumFinSuccEquiv` of
-`Fin (n + 1) ⊕ Fin (n + 1)` with `(Fin n ⊕ Fin n) ⊕ (Fin 1 ⊕ Fin 1)`.  Read through it,
-`Matrix.J` is the block-diagonal matrix with blocks the `Matrix.J` of the two summands
-(`TauCeti.fromBlocks_J_submatrix_finSuccSumFinSuccEquiv`), and the extension `Matrix.sumBlockSucc M`
-of a matrix `M` is the block-diagonal matrix with blocks `M` and `1`.
-
-The image of the inclusion is exactly the pointwise stabilizer of the last hyperbolic plane
-(`TauCeti.exists_symplecticBlockSucc_eq_iff_mulVec_single`).  As for the orthogonal group, the form
-does real work here: fixing the two last basis vectors says only that the two last *columns* of the
-matrix are those basis vectors, and it takes `Aᵀ * J * A = J` to read off that the two last *rows*
-are too.
+All results here are the `Fin n`, `Fin 1` specialization of the general symplectic direct sum
+`Matrix.symplecticSum` and `SymplecticGroup.sum` from `TauCeti.LinearAlgebra.SymplecticGroup.Sum`,
+reindexed along `finSumFinEquiv : Fin n ⊕ Fin 1 ≃ Fin (n + 1)`.  The combined coordinate splitting
+is `TauCeti.finSuccSumFinSuccEquiv`; through it, `Matrix.J` is the block-diagonal matrix with
+blocks the `Matrix.J` of the two summands (`TauCeti.fromBlocks_J_submatrix_finSuccSumFinSuccEquiv`),
+and the extension `Matrix.sumBlockSucc M` of a matrix `M` is `Matrix.symplecticSum M 1` reindexed
+along `finSumFinEquiv`.  The image of the inclusion is the pointwise stabilizer of the last
+hyperbolic plane (`TauCeti.exists_symplecticBlockSucc_eq_iff_mulVec_single`).
 
 ## Main definitions
 
@@ -119,9 +121,9 @@ variable (R : Type u) [CommRing R]
 theorem fromBlocks_J_submatrix_finSuccSumFinSuccEquiv :
     (fromBlocks (J (Fin n) R) 0 0 (J (Fin 1) R)).submatrix (finSuccSumFinSuccEquiv n)
         (finSuccSumFinSuccEquiv n) = J (Fin (n + 1)) R := by
-  ext (x | x) (y | y) <;>
-    induction x using Fin.lastCases <;> induction y using Fin.lastCases <;>
-    simp [J, Matrix.one_apply, Fin.castSucc_ne_last, eq_comm (a := Fin.last n)]
+  rw [finSuccSumFinSuccEquiv, Equiv.coe_trans, ← submatrix_submatrix, ← symplecticSum_def,
+    symplecticSum_J]
+  exact submatrix_sumMap_J R finSumFinEquiv.symm.injective
 
 end TauCeti
 
@@ -131,18 +133,30 @@ namespace Matrix
 
 open TauCeti
 
-variable {n : ℕ} {R : Type u} [Semiring R]
+variable {n : ℕ} {R : Type u}
+
+section ZeroOne
+
+variable [Zero R] [One R]
 
 /-- **The extension of a matrix on `R^{2n}` to `R^{2(n+1)}`** that acts by `M` on the coordinates
-`inl i` and `inr i` with `i < n` and by the identity on the two last coordinates: read through
-`TauCeti.finSuccSumFinSuccEquiv`, it is the block-diagonal matrix with blocks `M` and `1`. -/
+`inl i` and `inr i` with `i < n` and by the identity on the two last coordinates: it is
+`Matrix.symplecticSum M 1`, reindexed along `finSumFinEquiv`. -/
 def sumBlockSucc (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
     Matrix (Fin (n + 1) ⊕ Fin (n + 1)) (Fin (n + 1) ⊕ Fin (n + 1)) R :=
-  (fromBlocks M 0 0 1).submatrix (finSuccSumFinSuccEquiv n) (finSuccSumFinSuccEquiv n)
+  reindex (Equiv.sumCongr finSumFinEquiv finSumFinEquiv)
+    (Equiv.sumCongr finSumFinEquiv finSumFinEquiv) (symplecticSum M 1)
 
 theorem sumBlockSucc_def (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
     sumBlockSucc M =
-      (fromBlocks M 0 0 1).submatrix (finSuccSumFinSuccEquiv n) (finSuccSumFinSuccEquiv n) :=
+      (fromBlocks M 0 0 1).submatrix (finSuccSumFinSuccEquiv n) (finSuccSumFinSuccEquiv n) := by
+  rw [sumBlockSucc, symplecticSum_def, reindex_apply, submatrix_submatrix, finSuccSumFinSuccEquiv,
+    Equiv.coe_trans, Equiv.sumCongr_symm]
+
+/-- `Matrix.sumBlockSucc M` is `Matrix.symplecticSum M 1` reindexed along `finSumFinEquiv`. -/
+theorem sumBlockSucc_eq_reindex_symplecticSum (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
+    sumBlockSucc M = reindex (Equiv.sumCongr finSumFinEquiv finSumFinEquiv)
+      (Equiv.sumCongr finSumFinEquiv finSumFinEquiv) (symplecticSum M 1) :=
   (rfl)
 
 /-- Read through `TauCeti.finSuccSumFinSuccEquiv`, the extension is the block-diagonal matrix with
@@ -156,30 +170,40 @@ theorem sumBlockSucc_submatrix_symm (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin
 @[simp]
 theorem sumBlockSucc_one :
     sumBlockSucc (1 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) = 1 := by
-  rw [sumBlockSucc_def, fromBlocks_one, submatrix_one_equiv]
+  rw [sumBlockSucc_eq_reindex_symplecticSum, symplecticSum_one, reindex_apply, submatrix_one_equiv]
 
-theorem sumBlockSucc_mul (M N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
-    sumBlockSucc (M * N) = sumBlockSucc M * sumBlockSucc N := by
-  simp [sumBlockSucc_def, fromBlocks_multiply]
-
+@[simp]
 theorem transpose_sumBlockSucc (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
     (sumBlockSucc M)ᵀ = sumBlockSucc Mᵀ := by
-  simp [sumBlockSucc_def, transpose_submatrix, fromBlocks_transpose]
+  rw [sumBlockSucc_eq_reindex_symplecticSum, sumBlockSucc_eq_reindex_symplecticSum,
+    transpose_reindex, symplecticSum_transpose, transpose_one]
 
 theorem sumBlockSucc_injective :
     Function.Injective (sumBlockSucc : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R → _) := by
   intro M N h
-  have := congrArg
-    (fun X => X.submatrix (finSuccSumFinSuccEquiv n).symm (finSuccSumFinSuccEquiv n).symm) h
-  simpa [fromBlocks_inj] using this
+  rw [sumBlockSucc_eq_reindex_symplecticSum, sumBlockSucc_eq_reindex_symplecticSum] at h
+  exact (symplecticSum_inj.1 ((reindex _ _).injective h)).1
+
+end ZeroOne
 
 /-- On the coordinates of `R^{2n}` the extension acts by `M`. -/
 @[simp]
-theorem sumBlockSucc_mulVec_symm_inl (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R)
+theorem sumBlockSucc_mulVec_symm_inl [NonUnitalNonAssocSemiring R] [One R]
+    (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R)
     (v : Fin (n + 1) ⊕ Fin (n + 1) → R) (x : Fin n ⊕ Fin n) :
     (sumBlockSucc M *ᵥ v) ((finSuccSumFinSuccEquiv n).symm (Sum.inl x)) =
       (M *ᵥ fun y => v ((finSuccSumFinSuccEquiv n).symm (Sum.inl y))) x := by
   simp [sumBlockSucc_def, submatrix_mulVec_equiv, fromBlocks_mulVec, Function.comp_def]
+
+section NonAssocSemiring
+
+variable [NonAssocSemiring R]
+
+theorem sumBlockSucc_mul (M N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
+    sumBlockSucc (M * N) = sumBlockSucc M * sumBlockSucc N := by
+  rw [sumBlockSucc_eq_reindex_symplecticSum, sumBlockSucc_eq_reindex_symplecticSum,
+    sumBlockSucc_eq_reindex_symplecticSum, reindex_apply, reindex_apply, reindex_apply,
+    submatrix_mul_equiv, ← symplecticSum_mul, Matrix.mul_one]
 
 /-- On the coordinates of the last hyperbolic plane the extension acts by the identity. -/
 @[simp]
@@ -189,50 +213,23 @@ theorem sumBlockSucc_mulVec_symm_inr (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fi
       v ((finSuccSumFinSuccEquiv n).symm (Sum.inr x)) := by
   simp [sumBlockSucc_def, submatrix_mulVec_equiv, fromBlocks_mulVec, Function.comp_def]
 
+end NonAssocSemiring
+
 /-- Extending a matrix adds the trace `2` of the identity on the last hyperbolic plane. -/
-theorem trace_sumBlockSucc (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
+@[simp]
+theorem trace_sumBlockSucc [AddCommMonoidWithOne R] (M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
     (sumBlockSucc M).trace = M.trace + 2 := by
-  simp only [sumBlockSucc_def, trace, diag_apply, submatrix_apply]
-  rw [(finSuccSumFinSuccEquiv n).sum_comp fun x => fromBlocks M 0 0 1 x x, Fintype.sum_sum_type]
+  rw [sumBlockSucc_eq_reindex_symplecticSum, trace_reindex_self, trace_symplecticSum, trace_one]
   simp [one_add_one_eq_two]
-
-end Matrix
-
-namespace TauCeti
-
-variable (n : ℕ) (R : Type u) [CommRing R]
-
-/-- **A matrix read through the splitting is symplectic** exactly when, in the split coordinates,
-it preserves the block-diagonal form `fromBlocks J 0 0 J`. -/
-theorem submatrix_finSuccSumFinSuccEquiv_mem_symplecticGroup_iff
-    (X : Matrix ((Fin n ⊕ Fin n) ⊕ (Fin 1 ⊕ Fin 1)) ((Fin n ⊕ Fin n) ⊕ (Fin 1 ⊕ Fin 1)) R) :
-    X.submatrix (finSuccSumFinSuccEquiv n) (finSuccSumFinSuccEquiv n) ∈
-        symplecticGroup (Fin (n + 1)) R ↔
-      Xᵀ * fromBlocks (J (Fin n) R) 0 0 (J (Fin 1) R) * X =
-        fromBlocks (J (Fin n) R) 0 0 (J (Fin 1) R) := by
-  rw [SymplecticGroup.mem_iff', ← fromBlocks_J_submatrix_finSuccSumFinSuccEquiv,
-    transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
-  refine ⟨fun h => ?_, fun h => by rw [h]⟩
-  simpa using congrArg
-    (fun Y => Y.submatrix (finSuccSumFinSuccEquiv n).symm (finSuccSumFinSuccEquiv n).symm) h
-
-end TauCeti
-
-namespace Matrix
-
-open TauCeti
-
-variable {n : ℕ} {R : Type u} [CommRing R]
 
 /-- **The extension of a matrix is symplectic exactly when the matrix is.** -/
 @[simp]
-theorem sumBlockSucc_mem_symplecticGroup_iff {M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R} :
+theorem sumBlockSucc_mem_symplecticGroup_iff [CommRing R]
+    {M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R} :
     sumBlockSucc M ∈ symplecticGroup (Fin (n + 1)) R ↔ M ∈ symplecticGroup (Fin n) R := by
-  -- Read through the splitting, the extension is `fromBlocks M 0 0 1` and the form is
-  -- `fromBlocks J 0 0 J`, so the condition on the identity block holds trivially.
-  rw [sumBlockSucc_def, submatrix_finSuccSumFinSuccEquiv_mem_symplecticGroup_iff,
-    SymplecticGroup.mem_iff']
-  simp [fromBlocks_transpose, fromBlocks_multiply, fromBlocks_inj]
+  rw [sumBlockSucc_eq_reindex_symplecticSum, reindex_apply, Equiv.sumCongr_symm,
+    submatrix_sumCongr_mem_symplecticGroup_iff, symplecticSum_mem_symplecticGroup_iff,
+    and_iff_left (one_mem _)]
 
 end Matrix
 
@@ -272,61 +269,34 @@ theorem exists_symplecticBlockSucc_eq_iff_mulVec_single (g : symplecticGroup (Fi
           Pi.single (Sum.inl (Fin.last n)) 1 = Pi.single (Sum.inl (Fin.last n)) 1 ∧
         (g : Matrix (Fin (n + 1) ⊕ Fin (n + 1)) (Fin (n + 1) ⊕ Fin (n + 1)) R) *ᵥ
           Pi.single (Sum.inr (Fin.last n)) 1 = Pi.single (Sum.inr (Fin.last n)) 1 := by
-  set e := finSuccSumFinSuccEquiv n
-  constructor
-  · rintro ⟨h, rfl⟩
-    -- The two last basis vectors have no component on the coordinates of `R^{2n}`.
-    have hzero : ∀ (z : Fin 1 ⊕ Fin 1),
-        (fun y => (Pi.single (e.symm (Sum.inr z)) 1 : _ → R) (e.symm (Sum.inl y))) = 0 := by
-      intro z
-      ext y
-      simp [e.symm.injective.eq_iff]
-    constructor <;> ext x <;>
-      · rw [← e.symm_apply_apply x]
-        rcases e x with y | y
-        · rw [coe_symplecticBlockSucc, sumBlockSucc_mulVec_symm_inl]
-          first
-          | rw [← finSuccSumFinSuccEquiv_symm_inr_inl n 0, hzero]
-          | rw [← finSuccSumFinSuccEquiv_symm_inr_inr n 0, hzero]
-          rw [mulVec_zero, Pi.zero_apply, Pi.single_eq_of_ne (e.symm.injective.ne Sum.inl_ne_inr)]
-        · rw [coe_symplecticBlockSucc, sumBlockSucc_mulVec_symm_inr]
-  · -- Fixing the two last basis vectors says that, read through the splitting, the matrix is
-    -- `fromBlocks A 0 C 1`.  The symplectic condition then has upper-right block `Cᵀ * J = 0`,
-    -- which forces `C = 0` because `J` is invertible, and upper-left block `Aᵀ * J * A = J`,
-    -- which says that `A` is symplectic.
-    rintro ⟨hinl, hinr⟩
-    set G := (g : Matrix (Fin (n + 1) ⊕ Fin (n + 1)) (Fin (n + 1) ⊕ Fin (n + 1)) R)
-    -- Read through the splitting, `g` fixes the last hyperbolic plane pointwise.
-    have hcol : ∀ x (y : Fin 1 ⊕ Fin 1),
-        G x (e.symm (Sum.inr y)) = (Pi.single (e.symm (Sum.inr y)) 1 : _ → R) x := by
-      intro x y
-      rcases y with y | y
-      · simpa [e, mulVec_single_one] using congrFun hinl x
-      · simpa [e, mulVec_single_one] using congrFun hinr x
-    set X := G.submatrix e.symm e.symm
-    have hX : X = fromBlocks X.toBlocks₁₁ 0 X.toBlocks₂₁ 1 := by
-      conv_lhs => rw [← fromBlocks_toBlocks X]
-      congr 1
-      · ext i j
-        simp [X, toBlocks₁₂, hcol]
-      · ext i j
-        simp [X, toBlocks₂₂, hcol, Pi.single_apply, Matrix.one_apply, e.symm.injective.eq_iff]
-    have hGX : X.submatrix e e = G := by simp [X]
-    have hmem : G ∈ symplecticGroup (Fin (n + 1)) R := g.property
-    rw [← hGX, submatrix_finSuccSumFinSuccEquiv_mem_symplecticGroup_iff, hX] at hmem
-    simp only [fromBlocks_transpose, fromBlocks_multiply, fromBlocks_inj, transpose_zero,
-      transpose_one, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add, Matrix.one_mul,
-      Matrix.mul_one] at hmem
-    obtain ⟨hA, hC, -, -⟩ := hmem
-    -- The upper-right block `Cᵀ * J = 0` forces `C = 0`, since `J * J = -1`.
-    have hC0 : X.toBlocks₂₁ = 0 := by
-      have hCJJ := congrArg (· * J (Fin 1) R) hC
-      simp only [Matrix.mul_assoc, J_squared, Matrix.mul_neg, Matrix.mul_one, Matrix.zero_mul,
-        neg_eq_zero] at hCJJ
-      simpa using congrArg transpose hCJJ
-    rw [hC0, transpose_zero, Matrix.zero_mul, Matrix.mul_zero, add_zero] at hA
-    rw [hC0] at hX
-    refine ⟨⟨X.toBlocks₁₁, SymplecticGroup.mem_iff'.mpr hA⟩, Subtype.ext ?_⟩
-    rw [coe_symplecticBlockSucc, sumBlockSucc_def, ← hX, hGX]
+  set e := Equiv.sumCongr (finSumFinEquiv (m := n) (n := 1)) finSumFinEquiv
+  let g' : symplecticGroup (Fin n ⊕ Fin 1) R :=
+    ⟨reindex e.symm e.symm (g : Matrix _ _ R), by simp [e]⟩
+  have hiff : (∃ h : symplecticGroup (Fin n) R, symplecticBlockSucc n R h = g) ↔
+      ∃ h : symplecticGroup (Fin n) R, SymplecticGroup.sum (h, 1) = g' :=
+    exists_congr fun h ↦ by
+      simp only [Subtype.ext_iff, coe_symplecticBlockSucc, sumBlockSucc_eq_reindex_symplecticSum,
+        SymplecticGroup.coe_sum, Submonoid.coe_one, g']
+      exact (reindex e e).eq_symm_apply.symm
+  rw [hiff, SymplecticGroup.exists_sum_one_eq_iff_mulVec_single]
+  have hsingle (z : Fin 1 ⊕ Fin 1) :
+      ((g' : Matrix ((Fin n ⊕ Fin 1) ⊕ (Fin n ⊕ Fin 1)) ((Fin n ⊕ Fin 1) ⊕ (Fin n ⊕ Fin 1)) R) *ᵥ
+            Pi.single (Sum.map Sum.inr Sum.inr z) 1 =
+          Pi.single (Sum.map Sum.inr Sum.inr z) 1) ↔
+        (g : Matrix (Fin (n + 1) ⊕ Fin (n + 1)) (Fin (n + 1) ⊕ Fin (n + 1)) R) *ᵥ
+            Pi.single (e (Sum.map Sum.inr Sum.inr z)) 1 =
+          Pi.single (e (Sum.map Sum.inr Sum.inr z)) 1 := by
+    have hcomp : Pi.single (Sum.map Sum.inr Sum.inr z) (1 : R) =
+        (Pi.single (e (Sum.map Sum.inr Sum.inr z)) (1 : R)) ∘ e := by
+      ext x
+      simp [Pi.single_apply, e.injective.eq_iff]
+    rw [hcomp]
+    simp only [g', reindex_apply, Equiv.symm_symm, submatrix_mulVec_equiv, Function.comp_assoc,
+      Equiv.self_comp_symm, Function.comp_id]
+    exact ⟨fun h ↦ funext fun x ↦ by simpa using congrFun h (e.symm x),
+      fun h ↦ funext fun x ↦ congrFun h (e x)⟩
+  have hlast : Fin.natAdd n (0 : Fin 1) = Fin.last n := by ext; simp
+  simp only [hsingle, Sum.forall, Fin.forall_fin_one, e, Equiv.sumCongr_apply, Sum.map_inl,
+    Sum.map_inr, finSumFinEquiv_apply_right, hlast]
 
 end TauCeti
