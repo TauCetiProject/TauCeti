@@ -42,6 +42,8 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
   and `v ↦ (0, v)` of the fibres of the summands, continuous on total spaces
   (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
   `TauCeti.HermitianSum.continuous_totalSpaceMk_inr`).
+* `TauCeti.HermitianSum.fstL`, `TauCeti.HermitianSum.sndL`: the projections of a fibre onto the
+  fibres of the summands, of norm at most `1`.
 
 ## Main results
 
@@ -49,6 +51,7 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
   orthogonal sum.
 * `TauCeti.HermitianSum.norm_toProd_fst_le`, `TauCeti.HermitianSum.norm_toProd_snd_le`: the
   components of a vector have norm at most its norm.
+* `TauCeti.HermitianSum.inl_add_inr`: a vector is the sum of the inclusions of its components.
 -/
 
 public section
@@ -247,7 +250,7 @@ instance [NormedSpace 𝕜 V₁] [NormedSpace 𝕜 V₂] [VectorBundle 𝕜 V₁
 
 end Bundle
 
-/-! ### The summand inclusions -/
+/-! ### The summand inclusions and projections -/
 
 section Inclusion
 
@@ -283,6 +286,43 @@ theorem toProd_inl (x : B) (v : E₁ x) :
 theorem toProd_inr (x : B) (v : E₂ x) :
     toProd (E₁ := E₁) x (inr 𝕜 E₁ x v) = ((0 : E₁ x), v) :=
   LinearEquiv.apply_symm_apply _ _
+
+/-- A vector of `HermitianSum 𝕜 E₁ E₂` is the sum of the inclusions of its components. -/
+theorem inl_add_inr (x : B) (v : E₁ x) (w : E₂ x) :
+    inl 𝕜 E₂ x v + inr 𝕜 E₁ x w = (toProd x).symm (v, w) :=
+  (toProd x).injective (by simp)
+
+variable (𝕜 E₁ E₂) in
+/-- The projection of a fibre of `HermitianSum 𝕜 E₁ E₂` onto the fibre of `E₁`, of norm at most
+`1`. -/
+def fstL (x : B) : HermitianSum 𝕜 E₁ E₂ x →L[𝕜] E₁ x :=
+  (LinearMap.fst 𝕜 (E₁ x) (E₂ x) ∘ₗ (toProd x).toLinearMap).mkContinuous 1
+    fun v ↦ (one_mul ‖v‖).symm ▸ norm_toProd_fst_le x v
+
+variable (𝕜 E₁ E₂) in
+/-- The projection of a fibre of `HermitianSum 𝕜 E₁ E₂` onto the fibre of `E₂`, of norm at most
+`1`. -/
+def sndL (x : B) : HermitianSum 𝕜 E₁ E₂ x →L[𝕜] E₂ x :=
+  (LinearMap.snd 𝕜 (E₁ x) (E₂ x) ∘ₗ (toProd x).toLinearMap).mkContinuous 1
+    fun v ↦ (one_mul ‖v‖).symm ▸ norm_toProd_snd_le x v
+
+/-- `TauCeti.HermitianSum.fstL` takes the first component. -/
+@[simp]
+theorem fstL_apply (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) : fstL 𝕜 E₁ E₂ x v = (toProd x v).1 :=
+  (rfl)
+
+/-- `TauCeti.HermitianSum.sndL` takes the second component. -/
+@[simp]
+theorem sndL_apply (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) : sndL 𝕜 E₁ E₂ x v = (toProd x v).2 :=
+  (rfl)
+
+/-- The projection onto the fibre of `E₁` has norm at most `1`. -/
+theorem norm_fstL_le (x : B) : ‖fstL 𝕜 E₁ E₂ x‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- The projection onto the fibre of `E₂` has norm at most `1`. -/
+theorem norm_sndL_le (x : B) : ‖sndL 𝕜 E₁ E₂ x‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 variable [TopologicalSpace B] {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace 𝕜 V₁]
   {V₂ : Type*} [NormedAddCommGroup V₂] [NormedSpace 𝕜 V₂]
