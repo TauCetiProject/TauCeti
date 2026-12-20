@@ -410,4 +410,16 @@ noncomputable def hirzebruchRay (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) (j : 
     (hirzebruchRay hi b k j).toCone.val = hirzebruchCone b k i {j} := by
   unfold hirzebruchRay; exact Fan.Ray.toCone_ofHullSingleton _ _ _
 
+theorem hirzebruchRay_injective (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) :
+    Function.Injective (hirzebruchRay hi b k) := by
+  intro j l he
+  have hc := congrArg (fun ρ : (Fan.hirzebruch b k hi).Ray ↦ ρ.toCone.val) he
+  rw [hirzebruchRay_toCone_val, hirzebruchRay_toCone_val] at hc
+  exact Set.singleton_injective ((hirzebruchCone_inj b k (hi.linearIndependent_basis b)
+    (S := {j}) (by fin_cases j <;> simp [hirzebruchAdmissible_iff])).mp hc)
+
+@[simp] theorem hirzebruchRay_inj (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) {j l : Fin 4} :
+    hirzebruchRay hi b k j = hirzebruchRay hi b k l ↔ j = l :=
+  (hirzebruchRay_injective hi b k).eq_iff
+
 end TauCeti.Toric

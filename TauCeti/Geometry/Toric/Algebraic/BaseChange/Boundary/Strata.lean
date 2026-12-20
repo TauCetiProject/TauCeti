@@ -230,35 +230,23 @@ private lemma isEmpty_comap_boundaryStratum_subscheme_of_exists_not_le
   rw [Φ.comap_affineChartι_boundaryStratum_of_exists_not_le R J σ h]
   infer_instance
 
-private lemma exists_chartSubschemeIso (R : Type u) [CommRing R]
-    (D : (Φ.finiteFanScheme R).IdealSheafData) (σ : Φ.cones) :
-    let 𝒰 := (Φ.affineChartOpenCover R).pullback₁ D.subschemeι
-    ∃ e : 𝒰.X σ ≅ (D.comap (Φ.affineChartι R σ)).subscheme,
-      𝒰.f σ ≫ D.subschemeι = e.hom ≫ (D.comap (Φ.affineChartι R σ)).subschemeι ≫
-        Φ.affineChartι R σ := by
-  intro 𝒰
-  -- Pullback of a cover uses the first pullback projection on each chart.
-  change ∃ e : pullback D.subschemeι ((Φ.affineChartOpenCover R).f σ) ≅ _,
-    pullback.fst D.subschemeι ((Φ.affineChartOpenCover R).f σ) ≫ D.subschemeι =
-      e.hom ≫ (D.comap (Φ.affineChartι R σ)).subschemeι ≫ Φ.affineChartι R σ
-  erw [Φ.affineChartOpenCover_f R σ]
-  have hpb := (D.isPullback_comap_subschemeι (Φ.affineChartι R σ)).flip
-  exact ⟨hpb.isoPullback.symm, by
-    erw [Iso.symm_hom, ← Category.assoc, hpb.isoPullback_inv_snd]
-    exact pullback.condition⟩
-
 theorem Fan.isReduced_boundaryStratum_subscheme (R : Type u) [CommRing R] [IsReduced R]
     (J : Finset Φ.Ray) : IsReduced (Φ.boundaryStratum R J).subscheme := by
   let D := Φ.boundaryStratum R J
   let 𝒰 : D.subscheme.OpenCover := (Φ.affineChartOpenCover R).pullback₁ D.subschemeι
   refine (IsReduced.iff_of_openCover _ 𝒰).mpr fun σ ↦ ?_
   let σ' : Φ.cones := σ
-  obtain ⟨hiso, _⟩ := exists_chartSubschemeIso Φ R D σ'
+  let hiso := D.openCoverSubschemeIso (Φ.affineChartOpenCover R) σ'
+  have hc := Φ.affineChartOpenCover_f R σ'
   by_cases hσ_le : ∀ ρ ∈ J, ρ.toCone ≤ σ'
-  · have := Φ.isReduced_comap_boundaryStratum R J σ' hσ_le
+  · have : IsReduced (D.comap ((Φ.affineChartOpenCover R).f σ')).subscheme := by
+      rw [hc]
+      exact Φ.isReduced_comap_boundaryStratum R J σ' hσ_le
     exact isReduced_of_isOpenImmersion hiso.hom
   · push Not at hσ_le
-    have := isEmpty_comap_boundaryStratum_subscheme_of_exists_not_le Φ R J σ' hσ_le
+    have : IsEmpty (D.comap ((Φ.affineChartOpenCover R).f σ')).subscheme := by
+      rw [hc]
+      exact isEmpty_comap_boundaryStratum_subscheme_of_exists_not_le Φ R J σ' hσ_le
     have : IsEmpty (𝒰.X σ) := Function.isEmpty hiso.hom.base
     exact ⟨fun U ↦ by have : U = ⊥ := Subsingleton.elim _ _; subst this; infer_instance⟩
 
@@ -337,7 +325,7 @@ private lemma smoothOfRelativeDimension_comap_boundaryStratum {Φ : Fan i} (hΦ 
         e.symm.injective (Fin.castLE_injective _ (ULift.up.inj h)), Φ.card_raySlice hle]
     have hcomap : S.comap f = (Φ.boundaryStratum R J).comap (Φ.affineChartι R σ) :=
       comap_regularChartToAffineSpace_coordStratum R J σ hle hb e
-    have : Etale f := etale_regularChartToAffineSpace Φ.lattice R hσ.toIsToricCone hb e
+    have : Etale f := inferInstance
     have hpb := S.isPullback_comap_subschemeι f
     have := AffineSpace.smoothOfRelativeDimension_coordStratum (Spec (.of R)) K
     have hdim : Fintype.card (ULift.{u} (Fin (r + l))) - K.card = Module.finrank ℤ N - J.card := by
@@ -377,12 +365,18 @@ theorem Fan.IsRegular.smoothOfRelativeDimension_boundaryStratum (hΦ : Φ.IsRegu
   let 𝒰 : D.subscheme.OpenCover := (Φ.affineChartOpenCover R).pullback₁ D.subschemeι
   rw [IsZariskiLocalAtSource.iff_of_openCover (P := @SmoothOfRelativeDimension _) 𝒰]; intro σ
   let σ' : Φ.cones := σ
-  obtain ⟨hiso, heq⟩ := exists_chartSubschemeIso Φ R D σ'
-  rw [← Category.assoc, heq, Category.assoc, Category.assoc,
-    Φ.affineChartι_finiteFanSchemeToSpec R σ']
-  have := smoothOfRelativeDimension_comap_boundaryStratum R hΦ J σ'
+  let hiso := D.openCoverSubschemeIso (Φ.affineChartOpenCover R) σ'
+  have heq := (D.openCoverSubschemeIso_hom_subschemeι (Φ.affineChartOpenCover R) σ').symm
+  have hcomp := congrArg (fun g ↦ g ≫ Φ.finiteFanSchemeToSpec R) (Φ.affineChartOpenCover_f R σ')
+  have hbase := hcomp.trans (Φ.affineChartι_finiteFanSchemeToSpec R σ')
+  rw [← Category.assoc, heq, Category.assoc, Category.assoc, hbase]
+  have : SmoothOfRelativeDimension (Module.finrank ℤ N - J.card)
+      ((D.comap ((Φ.affineChartOpenCover R).f σ')).subschemeι ≫
+        Spec.algebraMap R (affineChartRing R Φ.lattice σ'.val)) := by
+    rw [Φ.affineChartOpenCover_f R σ']
+    exact smoothOfRelativeDimension_comap_boundaryStratum R hΦ J σ'
   have hsm : SmoothOfRelativeDimension (0 + (Module.finrank ℤ N - J.card))
-      (hiso.hom ≫ (D.comap (Φ.affineChartι R σ')).subschemeι ≫
+      (hiso.hom ≫ (D.comap ((Φ.affineChartOpenCover R).f σ')).subschemeι ≫
         Spec.algebraMap R (affineChartRing R Φ.lattice σ'.val)) := inferInstance
   rwa [zero_add] at hsm
 
@@ -448,13 +442,13 @@ noncomputable def Fan.rayBranchEquiv (Φ : Fan i) (R : Type u) [CommRing R] (J :
 
 @[simp] theorem Fan.rayBranchEquiv_apply (Φ : Fan i) (R : Type u) [CommRing R] {J : Type}
     (c : J ↪ Φ.Ray) (j : J) : Φ.rayBranchEquiv R J c j = Φ.rayCardEquiv.symm (c j) := by
-  simp [Fan.rayBranchEquiv, Equiv.embeddingCongr, Function.Embedding.congr]
+  simp only [Fan.rayBranchEquiv, Equiv.embeddingCongr, Function.Embedding.congr]
   rfl
 
 @[simp] theorem Fan.rayBranchEquiv_symm_apply (Φ : Fan i) (R : Type u) [CommRing R] {J : Type}
     (c : J ↪ (Φ.boundarySNCData R).ι) (j : J) :
     (Φ.rayBranchEquiv R J).symm c j = Φ.rayCardEquiv (c j) := by
-  simp [Fan.rayBranchEquiv, Equiv.embeddingCongr, Function.Embedding.congr]
+  simp only [Fan.rayBranchEquiv, Equiv.embeddingCongr, Function.Embedding.congr]
   rfl
 
 @[simp] theorem Fan.rayBranchEquiv_trans (Φ : Fan i) (R : Type u) [CommRing R] {J K : Type}
@@ -638,6 +632,14 @@ noncomputable def Fan.IsSimplicial.connectedComponentsBranchTupleEquiv (hΦ : Φ
   apply ConnectedComponents.equivOfIsClopenOfIsConnected_mk
   exact ⟨_, ⟨x, rfl⟩, rfl⟩
 
+private lemma exists_sigmaι_comp_iso {α : Type*} [Small.{u} α] {X : α → Scheme.{u}}
+    {Y : Scheme.{u}} (e : (∐ X) ≅ Y) (x : Y) :
+    ∃ (a : α) (y : X a), Sigma.ι X a y = e.inv x ∧ (Sigma.ι X a ≫ e.hom) y = x := by
+  obtain ⟨a, y, hy⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective X (e.inv x)
+  refine ⟨a, y, hy, ?_⟩
+  rw [Scheme.Hom.comp_apply, hy, ← Scheme.Hom.comp_apply, Iso.inv_hom_id]
+  simp only [Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
+
 private lemma Fan.IsSimplicial.rayBranchEquiv_connectedComponentsBranchTupleEquiv_mk
     (hΦ : Φ.IsSimplicial) (R : Type u) [CommRing R] [IsDomain R] {J : Type} [Fintype J]
     (x : (Φ.boundarySNCData R).branchTuple J) :
@@ -646,11 +648,7 @@ private lemma Fan.IsSimplicial.rayBranchEquiv_connectedComponentsBranchTupleEqui
         (fun c : J ↪ (Φ.boundarySNCData R).ι ↦
           ((Φ.boundarySNCData R).stratum (Finset.univ.map c)).subscheme)
         (((Φ.boundarySNCData R).branchTupleIso J).inv x) := by
-  obtain ⟨c, y, hy⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _
-    ((hΦ.sigmaIsoBranchTuple R J).inv x)
-  have hx := congrArg (hΦ.sigmaIsoBranchTuple R J).hom hy
-  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Iso.inv_hom_id] at hx
-  change _ = x at hx
+  obtain ⟨c, y, _, hx⟩ := exists_sigmaι_comp_iso (hΦ.sigmaIsoBranchTuple R J) x
   subst x
   rw [Scheme.Hom.comp_apply, hΦ.connectedComponentsBranchTupleEquiv_mk,
     ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hΦ.sigmaι_sigmaIsoBranchTuple_hom_assoc,
@@ -669,11 +667,7 @@ private lemma Fan.IsSimplicial.rayBranchEquiv_connectedComponentsBranchTupleEqui
   let := Fintype.ofFinite J
   let := Fintype.ofFinite J'
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe z
-  obtain ⟨c, y, hy⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _
-    (((Φ.boundarySNCData R).branchTupleIso J).inv x)
-  have hx := congrArg ((Φ.boundarySNCData R).branchTupleIso J).hom hy
-  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Iso.inv_hom_id] at hx
-  change _ = x at hx
+  obtain ⟨c, y, hy, hx⟩ := exists_sigmaι_comp_iso ((Φ.boundarySNCData R).branchTupleIso J) x
   subst x
   apply (Φ.rayBranchEquiv R J').injective
   rw [Continuous.connectedComponentsMap_mk, Φ.rayBranchEquiv_trans,

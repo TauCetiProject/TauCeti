@@ -431,7 +431,7 @@ noncomputable def regularChartToAffineSpace {σ : PointedCone ℝ V}
   Spec.map (CommRingCat.ofHom (regularChartCoord R hi hσ hb e).toRingHom) ≫
     (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left
 
-lemma etale_regularChartToAffineSpace {σ : PointedCone ℝ V}
+instance etale_regularChartToAffineSpace {σ : PointedCone ℝ V}
     (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
     Etale (regularChartToAffineSpace hi R hσ hb e) := by
@@ -453,7 +453,9 @@ lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}
       Spec.algebraMap R (affineChartRing R hi σ) := by
   have h := (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.w
   simp only [OverClass.asOver_hom, Over.mk_hom] at h
-  erw [regularChartToAffineSpace, Category.assoc, h]
+  rw [regularChartToAffineSpace]
+  -- The affine-space comparison is a morphism over Spec R, so match its underlying map.
+  erw [Category.assoc, h]
   exact Spec.map_algHom_comp_map_algebraMap (regularChartCoord R hi hσ hb e)
 
 @[simp] lemma regularChartToAffineSpace_appTop_coord {σ : PointedCone ℝ V}
@@ -463,7 +465,9 @@ lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}
       (AffineSpace.coord (Spec (.of R)) (ULift.up (Fin.castLE (Nat.le_add_right r l) j))) =
       (ΓSpecIso (.of (affineChartRing R hi σ))).inv
         ((regularChartRingEquiv R hi hσ hb).symm (boundaryCoordinate R (Fin l →₀ ℤ) (e j))) := by
-  erw [regularChartToAffineSpace, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+  rw [regularChartToAffineSpace]
+  -- The affine-space comparison is a morphism over Spec R, so match its underlying map.
+  erw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
     AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
     Spec.map_appTop_ΓSpecIso_inv]
   simp
@@ -475,7 +479,9 @@ lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}
       (AffineSpace.coord (Spec (.of R)) (ULift.up (Fin.natAdd r j))) =
       (ΓSpecIso (.of (affineChartRing R hi σ))).inv
         ((regularChartRingEquiv R hi hσ hb).symm (single (0, Finsupp.single j 1) 1)) := by
-  erw [regularChartToAffineSpace, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+  rw [regularChartToAffineSpace]
+  -- The affine-space comparison is a morphism over Spec R, so match its underlying map.
+  erw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
     AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
     Spec.map_appTop_ΓSpecIso_inv]
   simp

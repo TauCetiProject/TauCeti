@@ -48,53 +48,47 @@ theorem isEmpty_branchTuple_pointFan (R : Type) [CommRing R] (J : Type) [Finite 
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V]
   [Module ℝ V] {i : N →+ V} (hi : IsIntegralLattice i)
 
-/-- On the square fan `ℙ¹ × ℙ¹` over any ring (in particular `ZMod 2`), opposite
+/-- On any Hirzebruch fan over any ring (in particular `ZMod 2`), opposite
 boundary rays (`0` and `3`) do not intersect. -/
-theorem hirzebruch_zero_opposite_boundaryStratum_eq_top
-    (b : Module.Basis (Fin 2) ℤ N) :
-    (Fan.hirzebruch b 0 hi).boundaryStratum R
-        {hirzebruchRay hi b 0 0, hirzebruchRay hi b 0 3} = ⊤ := by
+theorem hirzebruch_opposite_boundaryStratum_eq_top
+    (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) :
+    (Fan.hirzebruch b k hi).boundaryStratum R
+        {hirzebruchRay hi b k 0, hirzebruchRay hi b k 3} = ⊤ := by
   by_contra h
-  obtain ⟨σ, hσ⟩ := (Fan.hirzebruch b 0 hi).exists_cone_of_boundaryStratum_ne_top R h
-  suffices ∃ ρ ∈ ({hirzebruchRay hi b 0 0, hirzebruchRay hi b 0 3} :
-      Finset (Fan.hirzebruch b 0 hi).Ray), ¬ ρ.toCone ≤ σ from
+  obtain ⟨σ, hσ⟩ := (Fan.hirzebruch b k hi).exists_cone_of_boundaryStratum_ne_top R h
+  suffices ∃ ρ ∈ ({hirzebruchRay hi b k 0, hirzebruchRay hi b k 3} :
+      Finset (Fan.hirzebruch b k hi).Ray), ¬ ρ.toCone ≤ σ from
     this.elim fun ρ hρ ↦ hρ.2 (hσ ρ hρ.1)
-  obtain ⟨S, hS, hσeq⟩ := (Fan.mem_hirzebruch_cones b 0 hi).mp σ.property
+  obtain ⟨S, hS, hσeq⟩ := (Fan.mem_hirzebruch_cones b k hi).mp σ.property
   have hli := hi.linearIndependent_basis b
   by_cases h0 : (0 : Fin 4) ∈ S
-  · exact ⟨hirzebruchRay hi b 0 3, by simp, fun hle ↦
+  · exact ⟨hirzebruchRay hi b k 3, by simp, fun hle ↦
       ((hirzebruchAdmissible_iff.mp hS).2).elim (fun h ↦ h h0) (fun h ↦ h
-        (((hirzebruchCone_le_iff b 0 hli (S := {3}) hS).mp
+        (((hirzebruchCone_le_iff b k hli (S := {3}) hS).mp
           (by rw [hσeq, ← hirzebruchRay_toCone_val hi]; exact hle)) (by simp)))⟩
-  · exact ⟨hirzebruchRay hi b 0 0, by simp, fun hle ↦ h0
-      (((hirzebruchCone_le_iff b 0 hli (S := {0}) hS).mp
+  · exact ⟨hirzebruchRay hi b k 0, by simp, fun hle ↦ h0
+      (((hirzebruchCone_le_iff b k hli (S := {0}) hS).mp
         (by rw [hσeq, ← hirzebruchRay_toCone_val hi]; exact hle)) (by simp))⟩
 
-/-- On the square fan `ℙ¹ × ℙ¹` over any domain (in particular `ZMod 2`), adjacent boundary rays
+/-- On any Hirzebruch fan over any domain (in particular `ZMod 2`), adjacent boundary rays
 (`0` and `1`) intersect in a nonempty integral closed subscheme smooth of relative dimension `0`. -/
-theorem hirzebruch_zero_adjacent_nonempty_integral_smooth [IsDomain R]
-    (b : Module.Basis (Fin 2) ℤ N) :
-    let Φ := Fan.hirzebruch b 0 hi
-    let J : Finset Φ.Ray := {hirzebruchRay hi b 0 0, hirzebruchRay hi b 0 1}
+theorem hirzebruch_adjacent_nonempty_integral_smooth [IsDomain R]
+    (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) :
+    let Φ := Fan.hirzebruch b k hi
+    let J : Finset Φ.Ray := {hirzebruchRay hi b k 0, hirzebruchRay hi b k 1}
     Nonempty (Φ.boundaryStratum R J).subscheme ∧ IsIntegral (Φ.boundaryStratum R J).subscheme ∧
       SmoothOfRelativeDimension 0
         ((Φ.boundaryStratum R J).subschemeι ≫ Φ.finiteFanSchemeToSpec R) := by
   intro Φ J
-  have hsup : (⨆ ρ ∈ J, ρ.toCone.val) = hirzebruchCone b 0 i {0, 1} := by
+  have hsup : (⨆ ρ ∈ J, ρ.toCone.val) = hirzebruchCone b k i {0, 1} := by
     rw [← Finset.sup_eq_iSup, Finset.sup_insert, Finset.sup_singleton]
     simp only [hirzebruchRay_toCone_val, hirzebruchCone_def, Set.image_pair,
       Set.image_singleton]
     exact (Submodule.span_union _ _).symm
   have hmem : (⨆ ρ ∈ J, ρ.toCone.val) ∈ Φ.cones :=
-    hsup ▸ (Fan.mem_hirzebruch_cones b 0 hi).mpr ⟨{0, 1}, by simp [hirzebruchAdmissible_iff], rfl⟩
-  have hcard : J.card = 2 := Finset.card_pair fun heq ↦ by
-    have hsub := (hirzebruchCone_le_iff b 0 (hi.linearIndependent_basis b) (S := {0}) (T := {1})
-      (by simp [hirzebruchAdmissible_iff])).mp (by
-        have h := congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) heq
-        rw [hirzebruchRay_toCone_val, hirzebruchRay_toCone_val] at h
-        exact h.le)
-    exact absurd (hsub (Set.mem_singleton 0)) (by decide)
-  have hreg := Fan.isRegular_hirzebruch b 0 hi
+    hsup ▸ (Fan.mem_hirzebruch_cones b k hi).mpr ⟨{0, 1}, by simp [hirzebruchAdmissible_iff], rfl⟩
+  have hcard : J.card = 2 := Finset.card_pair ((hirzebruchRay_injective hi b k).ne (by decide))
+  have hreg := Fan.isRegular_hirzebruch b k hi
   have hsm := hreg.smoothOfRelativeDimension_boundaryStratum R J
   rw [Module.finrank_eq_card_basis b, Fintype.card_fin, hcard, Nat.sub_self] at hsm
   exact ⟨(hreg.isSimplicial.nonempty_boundaryStratum_subscheme_iff_iSup_mem_cones R J).mpr hmem,

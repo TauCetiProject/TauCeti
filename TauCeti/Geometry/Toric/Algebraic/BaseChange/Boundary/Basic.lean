@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
-public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
+public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RegularChart
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 import TauCeti.RingTheory.Ideal.Maps
@@ -18,8 +17,8 @@ import TauCeti.RingTheory.Ideal.Maps
 # Toric boundary divisors and strict normal crossings
 
 This file constructs the global ray ideal sheaves, boundary divisor, strict normal crossings datum,
-and boundary strata on the toric scheme of a finite fan `Φ`, and proves that the toric boundary
-of a regular fan over any field is a strict normal crossings divisor:
+and boundary strata on the toric scheme of a finite fan `Φ`. The relative and absolute strict
+normal crossings theorems are in `Boundary.Strata`.
 
 * `TauCeti.Toric.Fan.rayIdealSheaf`: the global ideal sheaf of a ray `ρ : Φ.Ray`, glued from its
   local ray ideals on cones containing `ρ` and `⊤` elsewhere.
@@ -37,7 +36,7 @@ appears in `QPainleve/Geometry/Toric/Fan/Boundary/Ideal.lean` in the QPainleve p
 (https://github.com/q-painleve-lean/QPainleve, Apache-2.0), constructed as reduced closures of
 codimension-one points; the construction here instead glues the local ray ideals of
 `TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal` directly over an arbitrary commutative
-ring and finite fan, and proves strict normal crossings via `SmoothPair.AlgebraicChart`.
+ring and finite fan.
 -/
 
 public section

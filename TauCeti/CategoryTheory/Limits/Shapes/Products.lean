@@ -493,6 +493,12 @@ lemma ι_subtypeIsoOfIsInitial_hom (a : Subtype p) :
       Sigma.ι X a.val :=
   IsColimit.comp_coconePointUniqueUpToIso_hom _ _ (Discrete.mk a)
 
+@[reassoc (attr := simp)]
+lemma ι_subtypeIsoOfIsInitial_inv (a : Subtype p) :
+    Sigma.ι X a.val ≫ (subtypeIsoOfIsInitial X p he).inv =
+      Sigma.ι (fun b : Subtype p ↦ X b.val) a := by
+  rw [Iso.comp_inv_eq, ι_subtypeIsoOfIsInitial_hom]
+
 end Subtype
 
 /-- On the summands indexed by `t`, the endomorphism `∑ j ∈ t, π_j ≫ ι_j` of a coproduct in a
