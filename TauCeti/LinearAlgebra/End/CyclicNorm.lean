@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.LinearAlgebra.Quotient.Defs
 public import TauCeti.LinearAlgebra.End.CompositionRange
 import Mathlib.Algebra.Ring.GeomSum
 
