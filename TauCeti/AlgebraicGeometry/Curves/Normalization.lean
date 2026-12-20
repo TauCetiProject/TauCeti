@@ -118,6 +118,15 @@ theorem IsCurveOver.isRegular_normalization [X.IsCurveOver k] :
   exact isRegular_normalization_fromSpecStalk_genericPoint
     (IsCurveOver.topologicalKrullDim_eq_one k).le
 
+/-- The local rings of the normalization of a curve `X` over `k` in `k(X)` at its codimension-one
+points (its closed points) are discrete valuation rings, since the normalization is regular. -/
+theorem IsCurveOver.isDiscreteValuationRing_stalk_normalization [X.IsCurveOver k]
+    (y : CodimensionOnePoint (X.fromSpecStalk (genericPoint X)).normalization) :
+    IsDiscreteValuationRing
+      ((X.fromSpecStalk (genericPoint X)).normalization.presheaf.stalk (y : _)) :=
+  have := IsCurveOver.isRegular_normalization k (X := X)
+  inferInstance
+
 /-- The normalization of a curve `X` over `k` in its function field, equipped with any structure
 morphism over `Spec k` compatible with `fromNormalization`, is a curve over `k`. -/
 instance IsCurveOver.isCurveOver_normalization [X.IsCurveOver k]

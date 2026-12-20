@@ -48,7 +48,16 @@ identifies the action of `h` with a change of coefficients, in every row `q`:
   the classical complex with the cellular chains
   (`TauCeti.brownModelTwistedCellularHomologyIso_hom_naturality`).
 
-For the row `q = 0`, on singular chains of a Serre fibration, the corresponding statement is
+On Serre spectral sequences, a map over `B` commutes with the inclusions of `p` and `p''` into
+their Moore-path replacements, where it acts by `TauCeti.MooreReplacement.mapOver`
+(`TauCeti.TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl`, in
+`TauCeti.AlgebraicTopology.Singular.Fibration.MooreReplacement`). This carries
+statements about the replacements to the Serre spectral sequences of `p` and `p''` themselves, on
+singular chains: so the naturality of
+`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology` is carried to the identification
+of the whole second page of a Serre fibration
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality`). For the row
+`q = 0` the corresponding statement is
 `TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality`.
 
 ## References
@@ -142,24 +151,10 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_naturality {p : C(E, B)}
   -- Compose with the isomorphism induced by the inclusion of `p''` into its Moore-path
   -- replacement, and move `h` across the inclusions to the map of replacements.
   have := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp''
-  have hsq : TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
-        (p' := TopCat.ofHom p'') (f := TopCat.ofHom h) (TopCat.hom_ext hh) ≫
-      TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p'')
-        (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (incl p''))
-        (TopCat.hom_ext (endpoint_comp_incl p'')) =
-      TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
-          (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
-          (TopCat.hom_ext (endpoint_comp_incl p)) ≫
-        TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
-          (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
-          (TopCat.hom_ext (endpoint_comp_mapOver h hh)) := by
-    rw [← filteredSpaceSpectralSequenceMap_comp, ← filteredSpaceSpectralSequenceMap_comp]
-    · congr 1
-      rw [← TopCat.ofHom_comp, ← TopCat.ofHom_comp, mapOver_comp_incl]
-    all_goals exact fun q x hx ↦ by simpa [mem_preimageSkeleton_iff, ← hh] using hx
   rw [← cancel_mono (TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p'')
       (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (incl p''))
-      (TopCat.hom_ext (endpoint_comp_incl p''))), Category.assoc, Category.assoc, hsq,
+      (TopCat.hom_ext (endpoint_comp_incl p''))), Category.assoc, Category.assoc,
+    TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl,
     brownModelFibrationSerreSpectralSequenceIso_hom_comp_assoc,
     brownModelFibrationSerreSpectralSequenceIso_hom_comp,
     ← filteredSpaceCubicalSpectralSequenceIso_hom_naturality,

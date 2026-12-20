@@ -101,6 +101,16 @@ theorem coordinateBlowupSubst_X_pivot :
   classical
   rw [coordinateBlowupSubst, aeval_X, ite_eq_right (fun h => h.2 rfl)]
 
+/-- Evaluating a pulled-back polynomial at a point of the chart evaluates the polynomial at the
+image point, whose coordinates are the values of the pulled-back coordinates. -/
+theorem eval_coordinateBlowupSubst (b : σ → R) (g : P) :
+    eval b (coordinateBlowupSubst s p g) =
+      eval (fun i => eval b (coordinateBlowupSubst s p (X i))) g := by
+  have h : (aeval b).comp (coordinateBlowupSubst (R := R) s p) =
+      aeval fun i => eval b (coordinateBlowupSubst s p (X i)) :=
+    algHom_ext fun i => by simp [aeval_eq_eval]
+  simpa only [AlgHom.comp_apply, aeval_eq_eval] using DFunLike.congr_fun h g
+
 variable (S : Type*) [CommSemiring S] [Algebra (MvPolynomial σ R) S]
   [IsLocalization.Away (X p : MvPolynomial σ R) S] [Algebra R S]
   [IsScalarTower R (MvPolynomial σ R) S]

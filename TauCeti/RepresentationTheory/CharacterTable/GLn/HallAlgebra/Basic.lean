@@ -922,7 +922,8 @@ theorem exists_mem_add_apply_eq_zero_of_dim_lt (S : Subring (HallAlgebra k))
       mul_mem (sub_mem hI (hμ _ (sub_mem (mul_mem hJ h1) hJ))) h1, fun c hc ↦ ?_⟩
     have h_add : F + (A - D) * constOne = (E + (A - D)) * constOne := by rw [add_mul, ← hF]
     rw [h_add]
-    refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_) nofun c hc
+    refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_)
+      (fun _ h ↦ absurd h (Nat.not_lt_zero _)) c hc
     have h0 : ((F + J) * (1 - constOne) ^ 1 : HallAlgebra k) a = 0 :=
       mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) a ha
     rw [pow_one, mul_sub, mul_one, add_mul, hFB] at h0

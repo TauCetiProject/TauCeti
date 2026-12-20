@@ -34,6 +34,9 @@ that let it replace closeness in homotopy arguments.
 * **Positivity is convex.** If `S₀` and `S₁` are positive relative to `G`, every point
   `(1 - τ) S₀ + τ S₁` of the segment between them is bijective at nonzero covectors
   (`TauCeti.bijective_smul_add_smul_of_forall_re_inner_pos`).
+* **Positivity gives ellipticity.** A classical pseudodifferential operator whose principal symbol
+  is positive relative to a family bijective at nonzero covectors is elliptic
+  (`TauCeti.isSectionClassicalElliptic_of_re_inner_pos`).
 -/
 
 public section
@@ -276,5 +279,22 @@ theorem bijective_smul_add_smul_of_forall_re_inner_pos [∀ x, FiniteDimensional
   rcases hτ.2.lt_or_eq with hlt | rfl
   · nlinarith [mul_pos (sub_pos.2 hlt) h₀v, mul_nonneg hτ.1 h₁v.le]
   · simpa using h₁v
+
+/-- **Positivity relative to a bijective family gives ellipticity.** If `S` is bijective at
+nonzero covectors and the principal symbol of `P : Γ(E) → Γ(F)` of order `m` is positive relative
+to `S`, `0 < re ⟪S (x, ξ) v, σ_m(P)(x, ξ) v⟫` for every nonzero covector `ξ` and every `v ≠ 0`, then
+`P` is elliptic of order `m`. -/
+theorem isSectionClassicalElliptic_of_re_inner_pos [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+    [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {S : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hS : ∀ x ξ, ξ ≠ 0 → Function.Bijective (S x ξ))
+    (hP : ∀ x ξ, ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
+      0 < RCLike.re ⟪S x ξ v, sectionClassicalPrincipalSymbol m P x ξ v⟫_ℂ) :
+    IsSectionClassicalElliptic m P :=
+  isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦
+    have : FiniteDimensional ℂ (F x) := VectorBundle.finiteDimensional ℂ W F x
+    bijective_of_re_inner_pos (hS x ξ hξ) (hP x ξ hξ)
 
 end TauCeti

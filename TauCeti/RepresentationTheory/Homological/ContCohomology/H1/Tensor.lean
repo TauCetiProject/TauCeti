@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.Module.ZMod.SMulCommClass
 public import TauCeti.Data.ZMod.TrivialAction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.CoprimeDescent
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Semilinear
 
 /-!
 # First cohomology tensor comparison and prime-to-index descent
@@ -30,14 +31,14 @@ conjugation on `H¹(N, A)`. Restriction and the prime-to-`p` coprime-descent the
 dim H¹(G, A) = dim (H¹(N, ZMod p) ⊗ A)^G.
 ```
 
-The final form is stated using the quotient representation of `G/N`, so it can be consumed by
-representation-theoretic invariant-dimension results.
+The final form uses `TauCeti.h1ConjRepresentation` from `Conjugation.Semilinear` specialized to
+`ZMod p` coefficients, so it can be consumed by representation-theoretic invariant-dimension
+results.
 
 ## Main definitions
 
 * `TauCeti.h1TensorEquiv`: the canonical linear equivalence in first cohomology.
 * `TauCeti.h1TensorConj`: the diagonal conjugation map on its source.
-* `TauCeti.h1ConjRepresentation`: the induced `G/N`-representation on `H¹(N, ZMod p)`.
 * `TauCeti.h1CoprimeTensorInvariantsEquiv`: coprime descent followed by the tensor comparison.
 
 ## Main results
@@ -288,47 +289,6 @@ theorem finrank_H1_eq_finrank_tensorInvariants
 
 end TensorComparison
 
-section QuotientRepresentation
-
-variable {p : ℕ} {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  {N : Subgroup G} [N.Normal]
-
-/-- Conjugation makes `H¹(N, ZMod p)` a `G/N`-representation. Inner conjugation by an element
-of `N` is trivial on cohomology, so the ambient `G`-action factors through the quotient. -/
-noncomputable def h1ConjRepresentation :
-    Representation (ZMod p) (G ⧸ N) (H1 N (ZMod p)) := by
-  let ρ : Representation (ZMod p) G (H1 N (ZMod p)) :=
-    { toFun := fun g ↦ AddMonoidHom.toZModLinearMap p (explicitConj1 N g)
-      map_one' := by
-        apply LinearMap.ext
-        intro x
-        rw [AddMonoidHom.coe_toZModLinearMap, explicitConj1_one]
-        rfl
-      map_mul' := fun g h ↦ by
-        apply LinearMap.ext
-        intro x
-        rw [AddMonoidHom.coe_toZModLinearMap, explicitConj1_mul]
-        rfl }
-  letI : Representation.IsTrivial (ρ.comp N.subtype) := ⟨fun n ↦ by
-    apply LinearMap.ext
-    intro x
-    -- The local representation `ρ` has no separately named application lemma; reducing its
-    -- composition with the subgroup inclusion exposes exactly the conjugation map defined above.
-    change explicitConj1 N (n : G) x = x
-    rw [explicitConj1_eq_id_of_mem]
-    rfl⟩
-  exact ρ.ofQuotient N
-
-/-- The quotient representation evaluated on the class of `g` is conjugation by `g`. -/
-@[simp]
-theorem h1ConjRepresentation_quotient_mk_apply (g : G) (x : H1 N (ZMod p)) :
-    h1ConjRepresentation (p := p) (G := G) (N := N) (g : G ⧸ N) x =
-      explicitConj1 N g x := by
-  rw [h1ConjRepresentation, Representation.ofQuotient_coe_apply]
-  rfl
-
-end QuotientRepresentation
-
 section RepresentationInvariants
 
 variable {p : ℕ} {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -345,9 +305,10 @@ theorem h1TensorConjInvariants_eq_representationInvariants
     (ρ : Representation (ZMod p) (G ⧸ N) A)
     (hρ : ∀ (g : G) (a : A), ρ (g : G ⧸ N) a = g • a) :
     h1TensorConjInvariants (p := p) (G := G) (N := N) (A := A) =
-      Representation.invariants ((h1ConjRepresentation (p := p) (G := G) (N := N)).tprod ρ) := by
+      Representation.invariants
+        ((h1ConjRepresentation (k := ZMod p) (M := ZMod p) (G := G) (N := N)).tprod ρ) := by
   have hop (g : G) :
-      (h1ConjRepresentation (p := p) (G := G) (N := N)).tprod ρ (g : G ⧸ N) =
+      (h1ConjRepresentation (k := ZMod p) (M := ZMod p) (G := G) (N := N)).tprod ρ (g : G ⧸ N) =
         h1TensorConj (p := p) (N := N) (A := A) g := by
     apply LinearMap.ext
     intro z
@@ -377,7 +338,7 @@ theorem finrank_H1_eq_finrank_representationInvariants
     (hρ : ∀ (g : G) (a : A), ρ (g : G ⧸ N) a = g • a) :
     Module.finrank (ZMod p) (H1 G A) =
       Module.finrank (ZMod p) (Representation.invariants
-        ((h1ConjRepresentation (p := p) (G := G) (N := N)).tprod ρ)) := by
+        ((h1ConjRepresentation (k := ZMod p) (M := ZMod p) (G := G) (N := N)).tprod ρ)) := by
   rw [finrank_H1_eq_finrank_tensorInvariants hN hopen hcop,
     h1TensorConjInvariants_eq_representationInvariants ρ hρ]
 

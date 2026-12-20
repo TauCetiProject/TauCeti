@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
+public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Family
 public import Mathlib.Algebra.Algebra.Pi
 
 /-!
@@ -175,18 +176,12 @@ theorem mem_invariantPolynomialFamilies_iff_adjacent {n : ℕ}
     f ∈ invariantPolynomialFamilies I (Fin n) k ↔
       ∀ (r : Fin (n - 1)) (i : Fin n → I),
         f (i ∘ transposition r) = rename (transposition r) (f i) := by
-  constructor
-  · intro hf r i
-    simpa only [transposition_eq_swap, Equiv.swap_inv] using hf (transposition r) i
-  · intro hf w
-    induction w using (permCoxeterSystem n).simple_induction with
-    | simple r =>
-      simpa only [permCoxeterSystem_simple, transposition_eq_swap, Equiv.swap_inv] using hf r
-    | one => intro i; simp
-    | mul u v hu hv =>
-      intro i
-      rw [mul_inv_rev, Equiv.Perm.coe_mul, ← Function.comp_assoc, hu, hv, rename_rename,
-        Equiv.Perm.coe_mul]
+  let := arrowAction (G := Equiv.Perm (Fin n)) (A := Fin n) (B := I)
+  have h := TauCeti.MvPolynomial.family_equivariant_iff_adjacent (f := f)
+  -- Unpack the function action before simplifying inverse transpositions.
+  change (∀ (w : Equiv.Perm (Fin n)) i, f (i ∘ ⇑w⁻¹) = rename w (f i)) ↔
+    (∀ r i, f (i ∘ ⇑(transposition r)⁻¹) = rename (transposition r) (f i)) at h
+  simpa only [mem_invariantPolynomialFamilies, transposition_eq_swap, Equiv.swap_inv] using h
 
 section Orbit
 
@@ -403,18 +398,25 @@ theorem Parameters.polynomialCrossing_mul_family_iff
       rw [hf]
       ring
 
-open Classical in
 /-- A diagonal multiplication commutes with a crossing component exactly when its source
-and target coefficients are related by the corresponding variable transposition. -/
+and target coefficients are related by the corresponding variable transposition.
+The labelling embeds the indices into colour sequences and identifies the target swap. -/
 theorem Parameters.commute_mulLeft_polynomialCrossingComponent_iff
-    (f : (σ → I) → MvPolynomial σ k) {a b : σ} (hab : a ≠ b) (i : σ → I) :
-    Commute (LinearMap.mulLeft k f) (polynomialCrossingComponent P.crossingFactor hab i) ↔
-      f (i ∘ Equiv.swap a b) = rename (Equiv.swap a b) (f i) := by
-  rw [← P.polynomialCrossing_mul_family_iff f i hab]
+    {J : Type*} [DecidableEq J] (ι : J → σ → I) (hι : Function.Injective ι)
+    (f : J → MvPolynomial σ k) {a b : σ} (hab : a ≠ b) (i j : J)
+    (hj : ι j = ι i ∘ Equiv.swap a b) :
+    Commute (LinearMap.mulLeft k f)
+        (polynomialCrossingComponent P.crossingFactor hab i j (ι i a) (ι i b)) ↔
+      f j = rename (Equiv.swap a b) (f i) := by
+  let g := Function.extend ι f 0
+  have hg (i : J) : g (ι i) = f i := hι.extend_apply f 0 i
+  have hlocal := P.polynomialCrossing_mul_family_iff g (ι i) hab
+  rw [← hj, hg, hg] at hlocal
+  rw [← hlocal]
   constructor
   · intro h p
-    have he := congrArg (fun T : Module.End k ((σ → I) → MvPolynomial σ k) =>
-      T (Pi.single i p) (i ∘ Equiv.swap a b)) h.eq
+    have he := congrArg (fun T : Module.End k (J → MvPolynomial σ k) =>
+      T (Pi.single i p) j) h.eq
     simpa [mul_apply_eq_comp, ← Pi.single_mul_right, ← Pi.single_mul_left] using he.symm
   · intro h
     rw [commute_iff_eq]
@@ -422,7 +424,7 @@ theorem Parameters.commute_mulLeft_polynomialCrossingComponent_iff
     intro q
     simpa only [mul_apply_eq_comp, polynomialCrossingComponent_apply,
       LinearMap.mulLeft_apply, ← Pi.single_mul_right, Pi.mul_apply] using
-      congrArg (Pi.single (i ∘ Equiv.swap a b)) (h (q i)).symm
+      congrArg (Pi.single j) (h (q i)).symm
 
 /-- Invariant polynomial families are exactly the scalar multiplications intertwining all
 adjacent coloured crossings. This is a componentwise commutant criterion: both the source and
