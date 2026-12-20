@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
+import Mathlib.CategoryTheory.CommSq
 
 /-!
 # The universal property of the 2-colimit of a filtered diagram of categories
@@ -30,8 +31,7 @@ are the statements on descent to a finite stage.
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.faithful_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.full_desc_iff`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_iff`: the criteria.
+  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`: the criteria.
 
 ## References
 
@@ -110,45 +110,6 @@ end Cocone
 
 variable [IsFilteredOrEmpty J]
 
-section Hom
-
-variable {X Y Z : FilteredTwoColimit F} {k : J}
-
-/-- A pair of morphisms of the 2-colimit is given by a pair of morphisms at one stage. -/
-theorem exists_homMk₂ (f g : X ⟶ Y) :
-    ∃ (k : J) (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
-      (φ ψ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj),
-      homMk a b φ = f ∧ homMk a b ψ = g := by
-  obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-  obtain ⟨l, a', b', ψ, rfl⟩ := exists_homMk g
-  obtain ⟨m, c, d, ha, hb⟩ := IsFiltered.bowtie a a' b b'
-  exact ⟨m, a ≫ c, b ≫ c, pushHom φ c _ _ rfl rfl, pushHom ψ d _ _ ha.symm hb.symm,
-    homMk_pushHom φ c _ _ rfl rfl, homMk_pushHom ψ d _ _ ha.symm hb.symm⟩
-
-/-- Two composable morphisms of the 2-colimit are given by composable morphisms at one stage. -/
-theorem exists_homMk_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
-    ∃ (k : J) (a : X.stage ⟶ k) (b : Y.stage ⟶ k) (c : Z.stage ⟶ k)
-      (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj)
-      (ψ : (F.map b.toLoc).toFunctor.obj Y.obj ⟶ (F.map c.toLoc).toFunctor.obj Z.obj),
-      homMk a b φ = f ∧ homMk b c ψ = g := by
-  obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-  obtain ⟨l, b', c, ψ, rfl⟩ := exists_homMk g
-  obtain ⟨m, d, e, h⟩ := IsFiltered.span b b'
-  exact ⟨m, a ≫ d, b ≫ d, c ≫ e, pushHom φ d _ _ rfl rfl, pushHom ψ e _ _ h.symm rfl,
-    homMk_pushHom φ d _ _ rfl rfl, homMk_pushHom ψ e _ _ h.symm rfl⟩
-
-/-- A morphism given by `φ` at a stage is the image of `φ`, composed with the isomorphisms between
-the objects and their images at that stage. -/
-theorem homMk_eq_ιCompIso_comp (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
-    (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj) :
-    homMk a b φ =
-      (ιCompIso a).inv.app X.obj ≫ (ι F k).map φ ≫ (ιCompIso b).hom.app Y.obj := by
-  rw [ιCompIso_hom_app, ιCompIso_inv_app, ι_map_eq_homMk φ (𝟙 k), homMk_comp_homMk,
-    homMk_comp_homMk]
-  exact congrArg (homMk a b) ((pushHom_id φ).symm.trans (pushHom_eq φ _ _ _ _ _))
-
-end Hom
-
 /-- The functor from the 2-colimit induced by a pseudo-cocone. It is exposed because the types of
 its values on morphisms mention its values on objects. -/
 @[expose, implicit_reducible, simps obj]
@@ -165,6 +126,7 @@ noncomputable def desc : FilteredTwoColimit F ⥤ D where
     simp
 
 /-- The value of the induced functor on a morphism given at a stage. -/
+@[simp]
 theorem desc_map_homMk {X Y : FilteredTwoColimit F} {k : J} (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
     (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj) :
     (desc c).map (homMk a b φ) =
@@ -172,6 +134,7 @@ theorem desc_map_homMk {X Y : FilteredTwoColimit F} {k : J} (a : X.stage ⟶ k) 
   liftHom_homMk _ _ a b φ
 
 /-- The induced functor sends the image of a morphism `f` of a stage to the value on `f`. -/
+@[simp]
 theorem desc_map_ι_map {j : J} {X Y : F.obj (.mk j)} (f : X ⟶ Y) :
     (desc c).map ((ι F j).map f) = (c.app j).map f := by
   rw [ι_map_eq_homMk f (𝟙 j), desc_map_homMk]
@@ -189,7 +152,14 @@ theorem ιCompDescIso_hom_app (j : J) (X : F.obj (.mk j)) :
     (ιCompDescIso c j).hom.app X = 𝟙 ((c.app j).obj X) :=
   (rfl)
 
+/-- The inverse components of `ιCompDescIso`. -/
+@[simp]
+theorem ιCompDescIso_inv_app (j : J) (X : F.obj (.mk j)) :
+    (ιCompDescIso c j).inv.app X = 𝟙 ((c.app j).obj X) :=
+  (rfl)
+
 /-- The induced functor sends the isomorphisms `ιCompIso` to those of the pseudo-cocone. -/
+@[simp]
 theorem desc_map_ιCompIso_hom_app {i j : J} (a : i ⟶ j) (X : F.obj (.mk i)) :
     (desc c).map ((ιCompIso a).hom.app X) = (c.iso a).hom.app X := by
   rw [ιCompIso_hom_app, desc_map_homMk]
@@ -197,11 +167,13 @@ theorem desc_map_ιCompIso_hom_app {i j : J} (a : i ⟶ j) (X : F.obj (.mk i)) :
   refine (Iso.inv_comp_eq ((c.app j).mapIso (F.compIso a (𝟙 j) a (Category.comp_id a) X))).2 ?_
   exact c.iso_comp_hom_app a (𝟙 j) a (Category.comp_id a) X
 
-/-- Two natural transformations from a functor on the 2-colimit are equal if they agree on the
-images of the stages. -/
-theorem natTrans_ext {H K : FilteredTwoColimit F ⥤ D} {α β : H ⟶ K}
-    (h : ∀ (j : J) (X : F.obj (.mk j)), α.app ((ι F j).obj X) = β.app ((ι F j).obj X)) : α = β :=
-  NatTrans.ext (funext fun X ↦ h X.stage X.obj)
+/-- The induced functor preserves the inverse comparison maps. -/
+@[simp]
+theorem desc_map_ιCompIso_inv_app {i j : J} (a : i ⟶ j) (X : F.obj (.mk i)) :
+    (desc c).map ((ιCompIso a).inv.app X) = (c.iso a).inv.app X := by
+  have h : (desc c).mapIso ((ιCompIso a).app X) = (c.iso a).app X :=
+    Iso.ext (desc_map_ιCompIso_hom_app c a X)
+  exact congrArg Iso.inv h
 
 /-- **Uniqueness of the induced functor.** A functor on the 2-colimit that restricts to the functors
 of a pseudo-cocone, compatibly with the comparison isomorphisms, is isomorphic to the induced
@@ -213,19 +185,12 @@ noncomputable def descUniqueIso (H : FilteredTwoColimit F ⥤ D) (α : ∀ j, ι
         (α j).hom.app ((F.map a.toLoc).toFunctor.obj X) ≫ (c.iso a).hom.app X) : H ≅ desc c :=
   NatIso.ofComponents (fun X ↦ (α X.stage).app X.obj) fun {X Y} f ↦ by
     obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-    have ha : H.map ((ιCompIso a).inv.app X.obj) ≫
-        (α k).hom.app ((F.map a.toLoc).toFunctor.obj X.obj) =
-          (α X.stage).hom.app X.obj ≫ (c.iso a).inv.app X.obj :=
-      (Iso.inv_comp_eq (H.mapIso ((ιCompIso a).app X.obj))).2 <| by
-        rw [← Category.assoc]
-        exact (Iso.eq_comp_inv ((c.iso a).app X.obj)).2 (hα a X.obj).symm
+    have ha := CommSq.horiz_inv (f := H.mapIso ((ιCompIso a).app X.obj))
+      (i := (c.iso a).app X.obj) (CommSq.mk (hα a X.obj))
     have hφ : H.map ((ι F k).map φ) ≫ (α k).hom.app _ = (α k).hom.app _ ≫ (c.app k).map φ :=
       (α k).hom.naturality φ
     rw [desc_map_homMk, homMk_eq_ιCompIso_comp, H.map_comp, H.map_comp]
-    refine ((Category.assoc _ _ _).trans (congrArg _ ((Category.assoc _ _ _).trans
-      (congrArg _ (hα b Y.obj))))).trans ?_
-    rw [reassoc_of% hφ, reassoc_of% ha]
-    rfl
+    exact (ha.horiz_comp ((CommSq.mk hφ).horiz_comp (CommSq.mk (hα b Y.obj)))).w
 
 /-- The components of `descUniqueIso`. -/
 @[simp]
@@ -235,6 +200,16 @@ theorem descUniqueIso_hom_app (H : FilteredTwoColimit F ⥤ D) (α : ∀ j, ι F
         (α j).hom.app ((F.map a.toLoc).toFunctor.obj X) ≫ (c.iso a).hom.app X) {j : J}
     (X : F.obj (.mk j)) :
     (descUniqueIso c H α hα).hom.app ((ι F j).obj X) = (α j).hom.app X :=
+  (rfl)
+
+/-- The inverse components of `descUniqueIso`. -/
+@[simp]
+theorem descUniqueIso_inv_app (H : FilteredTwoColimit F ⥤ D) (α : ∀ j, ι F j ⋙ H ≅ c.app j)
+    (hα : ∀ ⦃i j : J⦄ (a : i ⟶ j) (X : F.obj (.mk i)),
+      H.map ((ιCompIso a).hom.app X) ≫ (α i).hom.app X =
+        (α j).hom.app ((F.map a.toLoc).toFunctor.obj X) ≫ (c.iso a).hom.app X) {j : J}
+    (X : F.obj (.mk j)) :
+    (descUniqueIso c H α hα).inv.app ((ι F j).obj X) = (α j).inv.app X :=
   (rfl)
 
 /-- The induced functor is faithful exactly when two morphisms of a stage with the same value agree
@@ -288,22 +263,5 @@ theorem essSurj_desc_iff :
   · refine fun h ↦ ⟨fun d ↦ ?_⟩
     obtain ⟨j, X, e⟩ := h d
     exact ⟨(ι F j).obj X, e⟩
-
-/-- **The criterion for an equivalence.** The induced functor is an equivalence exactly when
-morphisms between values of the pseudo-cocone come from a later stage, two morphisms of a stage with
-the same value agree at a later stage, and every object comes from a stage. -/
-theorem isEquivalence_desc_iff :
-    (desc c).IsEquivalence ↔
-      (∀ ⦃k : J⦄ ⦃X Y : F.obj (.mk k)⦄ (f g : X ⟶ Y), (c.app k).map f = (c.app k).map g →
-        ∃ (l : J) (a : k ⟶ l),
-          (F.map a.toLoc).toFunctor.map f = (F.map a.toLoc).toFunctor.map g) ∧
-      (∀ ⦃i j : J⦄ (X : F.obj (.mk i)) (Y : F.obj (.mk j))
-        (g : (c.app i).obj X ⟶ (c.app j).obj Y),
-        ∃ (k : J) (a : i ⟶ k) (b : j ⟶ k)
-          (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y),
-          (c.iso a).inv.app X ≫ (c.app k).map φ ≫ (c.iso b).hom.app Y = g) ∧
-      ∀ d : D, ∃ (j : J) (X : F.obj (.mk j)), Nonempty ((c.app j).obj X ≅ d) := by
-  rw [← faithful_desc_iff, ← full_desc_iff, ← essSurj_desc_iff]
-  exact ⟨fun h ↦ ⟨h.faithful, h.full, h.essSurj⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
