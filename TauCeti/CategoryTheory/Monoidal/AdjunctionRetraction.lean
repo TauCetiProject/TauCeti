@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.MorphismProperty.Retract
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import TauCeti.CategoryTheory.Monoidal.Functor.RightMod
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
@@ -80,13 +81,13 @@ variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [Monoida
   {F : C ⥤ D} {G : D ⥤ C} [G.LaxMonoidal] (adj : F ⊣ G)
 
 /-- The comparison morphism `X ⊗ G (𝟙_ D) ⟶ G (F X)` of the projection formula. It is the unit of
-the adjunction on `X`, followed by the lax structure of `G`. -/
+the adjunction on `X`, followed by the right action of `G (𝟙_ D)` on `G (F X)`. -/
 def tensorUnitComparison (X : C) : X ⊗ G.obj (𝟙_ D) ⟶ G.obj (F.obj X) :=
-  adj.unit.app X ▷ G.obj (𝟙_ D) ≫ μ G (F.obj X) (𝟙_ D) ≫ G.map (ρ_ (F.obj X)).hom
+  adj.unit.app X ▷ G.obj (𝟙_ D) ≫ G.rightUnitAction (F.obj X)
 
 /-- The definition of the comparison morphism. -/
 theorem tensorUnitComparison_def (X : C) : adj.tensorUnitComparison X =
-    adj.unit.app X ▷ G.obj (𝟙_ D) ≫ μ G (F.obj X) (𝟙_ D) ≫ G.map (ρ_ (F.obj X)).hom :=
+    adj.unit.app X ▷ G.obj (𝟙_ D) ≫ G.rightUnitAction (F.obj X) :=
   (rfl)
 
 /-- The comparison morphism is natural. -/
@@ -97,15 +98,16 @@ theorem tensorUnitComparison_naturality {X Y : C} (f : X ⟶ Y) :
   have h : f ▷ G.obj (𝟙_ D) ≫ adj.unit.app Y ▷ G.obj (𝟙_ D) =
       adj.unit.app X ▷ G.obj (𝟙_ D) ≫ G.map (F.map f) ▷ G.obj (𝟙_ D) :=
     (Functor.whiskerRight adj.unit (tensorRight (G.obj (𝟙_ D)))).naturality f
-  rw [tensorUnitComparison_def, tensorUnitComparison_def, reassoc_of% h]
-  simp only [μ_natural_left_assoc, Category.assoc, ← G.map_comp, rightUnitor_naturality]
+  rw [tensorUnitComparison_def, tensorUnitComparison_def, reassoc_of% h, Category.assoc,
+    G.rightUnitAction_naturality (F.map f)]
 
 /-- On the lax unit of `G`, the comparison morphism is the unit of the adjunction. -/
 @[reassoc (attr := simp)]
 theorem whiskerLeft_ε_comp_tensorUnitComparison (X : C) :
     X ◁ ε G ≫ adj.tensorUnitComparison X = (ρ_ X).hom ≫ adj.unit.app X := by
-  rw [tensorUnitComparison_def, ← tensorHom_def'_assoc,
-    ← whiskerRight_tensorUnit_comp_rightUnitor_hom (F := G)]
+  have h : X ◁ ε G ≫ adj.unit.app X ▷ G.obj (𝟙_ D) =
+      adj.unit.app X ▷ 𝟙_ C ≫ G.obj (F.obj X) ◁ ε G := whisker_exchange _ _
+  rw [tensorUnitComparison_def, reassoc_of% h, G.rightUnitAction_unit]
   exact rightUnitor_naturality (adj.unit.app X)
 
 section Object
@@ -116,6 +118,11 @@ variable (r : G.obj (𝟙_ D) ⟶ 𝟙_ C) (X : C) [IsIso (adj.tensorUnitCompari
 formula is true for the object `X`. -/
 noncomputable def unitRetractionApp : G.obj (F.obj X) ⟶ X :=
   inv (adj.tensorUnitComparison X) ≫ X ◁ r ≫ (ρ_ X).hom
+
+/-- The definition of the retraction at `X`. -/
+theorem unitRetractionApp_def : adj.unitRetractionApp r X =
+    inv (adj.tensorUnitComparison X) ≫ X ◁ r ≫ (ρ_ X).hom :=
+  (rfl)
 
 /-- The retraction at `X`, composed with the comparison morphism, is the action of `r` on the second
 factor. -/
