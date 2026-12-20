@@ -170,11 +170,11 @@ theorem map_bijective_op_biproduct [Preadditive C] [Preadditive D] (F : Cᵒᵖ 
 /-! ### The classes of objects on which a functor is bijective -/
 
 /-- The objects `X` such that `F` is bijective on morphisms from `X` to every object of `Q`. -/
-def leftMapBijective (Q : ObjectProperty C) : ObjectProperty C :=
+@[expose] def leftMapBijective (Q : ObjectProperty C) : ObjectProperty C :=
   fun X ↦ ∀ Y, Q Y → Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))
 
 /-- The objects `Y` such that `F` is bijective on morphisms from every object of `Q` to `Y`. -/
-def rightMapBijective (Q : ObjectProperty C) : ObjectProperty C :=
+@[expose] def rightMapBijective (Q : ObjectProperty C) : ObjectProperty C :=
   fun Y ↦ ∀ X, Q X → Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))
 
 variable {F} in
