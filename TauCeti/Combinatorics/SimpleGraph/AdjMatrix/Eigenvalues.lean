@@ -20,6 +20,7 @@ import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The adjacency spectrum of a finite simple graph
@@ -720,6 +721,52 @@ theorem forall_le_adjEigenvalues_iff_posSemidef (c : ℝ) :
   rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
     (G.isHermitian_adjMatrix ℝ).eigenvalues₀_add_smul_one (-c) hB, ← adjEigenvalues_def]
   simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
+
+/-- A nonnegative nonzero test vector bounds the largest eigenvalue from below. If `0 ≤ g`,
+`g ≠ 0` and `μ g ≤ A g` entrywise, then `μ` is at most the largest eigenvalue. -/
+theorem le_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ : ℝ}
+    (hg : 0 ≤ g) (hg0 : g ≠ 0) (hAg : ∀ v, μ * g v ≤ (G.adjMatrix ℝ *ᵥ g) v) :
+    μ ≤ G.largestEigenvalue := by
+  have hgg : 0 < g ⬝ᵥ g :=
+    (Finset.sum_nonneg fun x _ ↦ mul_self_nonneg (g x)).lt_of_ne
+      (Ne.symm (mt dotProduct_self_eq_zero.mp hg0))
+  have hlow : μ * (g ⬝ᵥ g) ≤ g ⬝ᵥ (G.adjMatrix ℝ *ᵥ g) := by
+    simp only [dotProduct, mul_sum]
+    refine sum_le_sum fun x _ ↦ ?_
+    calc μ * (g x * g x) = g x * (μ * g x) := by ring
+      _ ≤ g x * (G.adjMatrix ℝ *ᵥ g) x := mul_le_mul_of_nonneg_left (hAg x) (hg x)
+  exact le_of_mul_le_mul_right (hlow.trans (G.dotProduct_mulVec_adjMatrix_le g)) hgg
+
+/-- A nonnegative test vector bounds the largest eigenvalue of an induced subgraph from below.
+If `f ≥ 0` on `s`, `f` vanishes outside `s`, is positive at some vertex of `s` and satisfies
+`μ f ≤ A f` at every vertex of `s`, then `μ` is at most the largest eigenvalue of the graph
+induced on `s`. -/
+theorem le_largestEigenvalue_induce_of_smul_le_mulVec (s : Set V)
+    [DecidablePred (· ∈ s)] [Nonempty s] {f : V → ℝ} {μ : ℝ} (hf : ∀ v ∈ s, 0 ≤ f v)
+    (hfout : ∀ v ∉ s, f v = 0) {c : V} (hfc : 0 < f c)
+    (hAf : ∀ v ∈ s, μ * f v ≤ (G.adjMatrix ℝ *ᵥ f) v) :
+    μ ≤ (G.induce s).largestEigenvalue := by
+  have hc : c ∈ s := by
+    by_contra h
+    exact hfc.ne' (hfout c h)
+  let g : s → ℝ := fun x ↦ f x
+  have hext : Function.extend Subtype.val g 0 = f := by
+    funext v
+    by_cases hv : v ∈ s
+    · exact Subtype.val_injective.extend_apply g 0 ⟨v, hv⟩
+    · rw [Function.extend_val_apply' hv, Pi.zero_apply, hfout v hv]
+  -- On `s`, the adjacency matrix of `G[s]` acts on `g` as that of `G` acts on `f`.
+  have hAg (x : s) : ((G.induce s).adjMatrix ℝ *ᵥ g) x = (G.adjMatrix ℝ *ᵥ f) x := by
+    rw [← submatrix_adjMatrix_induce, submatrix_mulVec_apply,
+      ← mulVec_extend_zero Subtype.val_injective, hext]
+  refine (G.induce s).le_largestEigenvalue_of_smul_le_mulVec (g := g) (fun x ↦ ?_) ?_ fun x ↦ ?_
+  · exact hf x x.property
+  · intro h0
+    have := congrFun h0 ⟨c, hc⟩
+    simp only [Pi.zero_apply] at this
+    exact hfc.ne' this
+  · rw [hAg x]
+    exact hAf x x.property
 
 /-! ### Interlacing for induced subgraphs -/
 

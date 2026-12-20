@@ -62,6 +62,8 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
   `e(p)` carries the trace of `W` in `p` onto the trace of `e(W)` in `e(p)`.
 * `LinearEquiv.ofSubmodules_ofBijective_apply`: the restriction to `p` and `q` of the equivalence
   defined by a bijective map `f` agrees with `f.restrict`.
+* `Submodule.map_map_symm_trans`: moving `p` by `e₀` and then by `e₀.symm.trans e` is moving it
+  by `e`.
 * `Submodule.map_mem_smul_top`: every `A`-linear map sends `I • ⊤` into `I • ⊤` for any
   `k`-submodule `I` of `A`.
 * `Submodule.inf_restrictScalars_eq_map_comap`: `P ⊓ W` is the image of the pullback of `P` to a
@@ -149,6 +151,16 @@ theorem _root_.LinearEquiv.ofSubmodules_ofBijective_apply (f : M →ₛₗ[τ₁
   Subtype.ext (by simp)
 
 end Equiv
+
+/-- Moving a submodule by `e₀` and then by `e₀.symm.trans e` is moving it by `e`. -/
+theorem map_map_symm_trans {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P]
+    [Module R P] (p : Submodule R M) (e₀ : M ≃ₗ[R] N) (e : M ≃ₗ[R] P) :
+    (p.map (e₀ : M →ₗ[R] N)).map ((e₀.symm.trans e : N ≃ₗ[R] P) : N →ₗ[R] P) =
+      p.map (e : M →ₗ[R] P) := by
+  rw [← map_comp]
+  congr 1
+  ext
+  simp
 
 /-- Every `A`-linear map sends `I • ⊤` into `I • ⊤` for any `k`-submodule `I` of `A`. -/
 theorem map_mem_smul_top {k : Type*} {A : Type*} [Semiring k] [Semiring A] [Module k A]

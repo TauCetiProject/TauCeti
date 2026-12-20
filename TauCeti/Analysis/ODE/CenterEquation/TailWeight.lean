@@ -290,19 +290,21 @@ theorem memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hγc : Continuous γ) (h
   filter_upwards [eventually_gt_atTop 0] with s hs
   rw [Real.sqrt_inv, Real.sqrt_sq hs.le, Real.rpow_neg_one]
 
-/-- **The weighted longitudinal derivative of the translation variation is in `L^q`.** If `γ` and
-`γ'` are continuous, `γ` does not vanish on `[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as
-`s → ∞`, then `σ γ' = O(s⁻¹)` lies in `L^q` on every half-line `(s₀, ∞)` for `1 < q < ∞`. For the
-velocity `γ = u_s` of a trajectory, `Π_L u_s = u_s`, so `σ γ'` is the longitudinal term
-`σ ∇_s (Π_L u_s)` of the weighted norm of the translation variation. -/
-theorem memLp_tailWeight_smul_of_isBigO [NormedSpace ℝ E] (hγc : Continuous γ)
-    (hne : ∀ s ≥ a, γ s ≠ 0) (hγ'c : Continuous γ')
+/-- **The weighted longitudinal derivative of the translation variation is in `L^q`.** If `γ` is
+continuous and does not vanish on `[a, ∞)`, `γ'`, with values in any normed space, is continuous
+on `[s₀, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `σ γ' = O(s⁻¹)` lies in `L^q`
+on the half-line `(s₀, ∞)` for `1 < q < ∞`. For the velocity `γ = u_s` of a trajectory,
+`Π_L u_s = u_s`, so `σ γ'` is the longitudinal term `σ ∇_s (Π_L u_s)` of the weighted norm of the
+translation variation. -/
+theorem memLp_tailWeight_smul_of_isBigO {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {γ' : ℝ → F} (hγc : Continuous γ) (hne : ∀ s ≥ a, γ s ≠ 0) {s₀ : ℝ}
+    (hγ'c : ContinuousOn γ' (Ici s₀))
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
-    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {q : ℝ≥0∞} (hq : 1 < q) (hq' : q ≠ ∞) (s₀ : ℝ) :
+    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {q : ℝ≥0∞} (hq : 1 < q) (hq' : q ≠ ∞) :
     MemLp (fun s ↦ tailWeight γ c a s • γ' s) q (volume.restrict (Ioi s₀)) := by
   have hq₁ : 1 < q.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
-  refine ((continuous_tailWeight hγc hne).smul hγ'c).continuousOn.memLp_Ioi_of_isBigO_rpow
+  refine ((continuous_tailWeight hγc hne).continuousOn.smul hγ'c).memLp_Ioi_of_isBigO_rpow
     (r := -1) ?_ (by linarith)
   refine ((isBigO_tailWeight hγ).smul hγ').trans_eventuallyEq ?_
   filter_upwards [eventually_gt_atTop 0] with s hs
