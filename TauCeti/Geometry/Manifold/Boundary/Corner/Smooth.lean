@@ -320,6 +320,15 @@ theorem prodHalfSpaceAmbientInv_prodHalfSpaceAmbient
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, ContinuousLinearEquiv.apply_symm_apply, h,
     euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj]
 
+/-- The product model with corners sends a pair of half-space points to the pair of their
+coordinates. -/
+theorem modelWithCornersEuclideanHalfSpace_prod_apply
+    (z : ModelProd (EuclideanHalfSpace (p + 1)) (EuclideanHalfSpace (q + 1))) :
+    ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z = (z.1.val, z.2.val) := by
+  rw [modelWithCorners_prod_coe]
+  exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
+    (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
+
 /-- **Rounding the corner of a product of half-spaces is smooth.** -/
 theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTop ℕ∞} :
     ContMDiff ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (𝓡∂ (p + q + 1 + 1)) n
@@ -330,13 +339,8 @@ theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTo
   have hcoord : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin (p + q + 1 + 1))) n
       (prodHalfSpaceAmbient p q ∘ I) :=
     contDiff_prodHalfSpaceAmbient.contMDiff.comp I.contMDiff
-  have hI : ∀ z : ModelProd (EuclideanHalfSpace (p + 1)) (EuclideanHalfSpace (q + 1)),
-      I z = (z.1.val, z.2.val) := fun z ↦ by
-    simp only [I, modelWithCorners_prod_coe]
-    exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
-      (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
   have hpos : ∀ z, 0 ≤ prodHalfSpaceAmbient p q (I z) 0 := fun z ↦ by
-    rw [hI, prodHalfSpaceAmbient_apply_zero]
+    rw [modelWithCornersEuclideanHalfSpace_prod_apply, prodHalfSpaceAmbient_apply_zero]
     exact mul_nonneg (mul_nonneg zero_le_two z.1.property) z.2.property
   have hrange : ∀ z, prodHalfSpaceAmbient p q (I z) ∈ range J := fun z ↦ by
     rw [range_modelWithCornersEuclideanHalfSpace]
@@ -347,7 +351,8 @@ theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTo
   rw [modelWithCornersEuclideanHalfSpace_symm_apply_of_le (hpos z)]
   -- The value of the subtype point built by `symm_apply_of_le` is the ambient point.
   change _ = prodHalfSpaceAmbient p q (I z)
-  rw [hI, coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
+  rw [modelWithCornersEuclideanHalfSpace_prod_apply,
+    coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
 
 /-- The inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is
 `TauCeti.prodHalfSpaceAmbientInv` in ambient coordinates: its two components are the two
@@ -435,9 +440,9 @@ theorem contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm {n :
     exact contMDiffWithinAt_univ.1 <|
       (I.contMDiffOn_symm _ (hrange _)).comp y h₁.contMDiffWithinAt (fun v _ ↦ hrange _)
   refine hcomp.congr_of_eventuallyEq (Eventually.of_forall fun v ↦ I.injective ?_)
-  rw [Function.comp_apply, Function.comp_apply, I.right_inv (hrange _), modelWithCorners_prod_coe,
-    euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply, Prod.map_apply,
-    modelWithCornersEuclideanHalfSpace_apply, modelWithCornersEuclideanHalfSpace_apply]
+  rw [Function.comp_apply, Function.comp_apply, I.right_inv (hrange _),
+    modelWithCornersEuclideanHalfSpace_prod_apply,
+    euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply]
   dsimp only [J]
   rw [modelWithCornersEuclideanHalfSpace_apply]
 
