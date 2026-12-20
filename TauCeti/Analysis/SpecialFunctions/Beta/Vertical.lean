@@ -28,7 +28,8 @@ and for `0 < c < 1` and `Re (a + b) > 0` its case `w = c`, `z = 1 − c` (DLMF 5
 ```
 
 All powers are principal, with bases of positive real part, and both integrals converge
-absolutely. DLMF prints the right sides with `1 / B(a, b)`. In the stated ranges,
+absolutely. DLMF gives the respective right sides as `(w + z)^{1−a−b} / ((a + b − 1) B(a, b))`
+and `1 / (b B(a, b))`. In the stated ranges, our formulation of
 5.12.8 uses `Γ(a)⁻¹` and `Γ(b)⁻¹` and vanishes at poles of `Γ(a)` or `Γ(b)`. Formula 5.12.9 uses
 `Γ(a)⁻¹` and `Γ(1 + b)⁻¹` and vanishes at poles of `Γ(a)` or `Γ(1 + b)`.
 

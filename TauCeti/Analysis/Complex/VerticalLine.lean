@@ -26,6 +26,14 @@ public section
 
 namespace Complex
 
+/-- Every point on the vertical line through `z` has norm at least `|Re z|`. -/
+theorem abs_re_le_norm_sub_I_mul (z : ℂ) (t : ℝ) : |z.re| ≤ ‖z - I * t‖ := by
+  simpa using abs_re_le_norm (z - I * t)
+
+/-- The norm stays positive along a vertical line off the imaginary axis. -/
+theorem norm_sub_I_mul_pos (z : ℂ) (hz : z.re ≠ 0) (t : ℝ) : 0 < ‖z - I * t‖ :=
+  (abs_pos.mpr hz).trans_le (abs_re_le_norm_sub_I_mul z t)
+
 variable {z : ℂ}
 
 /-- For `Re z ≠ 0` and real `t`, `‖w + it‖ ≤ (1 + ‖w + z‖ / |Re z|) ‖z − it‖`: the two points add up
@@ -34,7 +42,7 @@ theorem norm_add_I_mul_le_mul_norm_sub_I_mul (w : ℂ) (hz : z.re ≠ 0) (t : �
     ‖w + I * t‖ ≤ (1 + ‖w + z‖ / |z.re|) * ‖z - I * t‖ := by
   have hsum : w + z - (z - I * t) = w + I * t := by ring
   have h₁ : ‖w + I * t‖ ≤ ‖w + z‖ + ‖z - I * t‖ := hsum ▸ norm_sub_le (w + z) (z - I * t)
-  have h₂ : |z.re| ≤ ‖z - I * t‖ := by simpa using abs_re_le_norm (z - I * t)
+  have h₂ := abs_re_le_norm_sub_I_mul z t
   have h₃ : ‖w + z‖ ≤ ‖w + z‖ / |z.re| * ‖z - I * t‖ := by
     rw [div_mul_eq_mul_div, le_div_iff₀ (abs_pos.mpr hz)]
     gcongr

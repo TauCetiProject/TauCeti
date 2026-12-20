@@ -1223,8 +1223,7 @@ theorem exists_norm_add_I_mul_rpow_le (w : ℂ) {z : ℂ} (hw : w.re ≠ 0) (hz 
     rw [ofReal_neg, mul_neg, ← sub_eq_add_neg, sub_neg_eq_add] at h
     rw [← Real.mul_rpow (by positivity) (norm_nonneg _)]
     exact Real.rpow_le_rpow_of_nonpos
-      (mul_pos (inv_pos.2 hK)
-        ((abs_pos.mpr hz).trans_le (by simpa using abs_re_le_norm (z - I * t))))
+      (mul_pos (inv_pos.2 hK) (norm_sub_I_mul_pos z hz t))
       ((inv_mul_le_iff₀ hK).2 h) hσ
 
 /-- For `Re w ≠ 0` and `Re z ≠ 0`, `‖(w + it)^{−a} (z − it)^{−b}‖` is at most a constant multiple
@@ -1235,8 +1234,7 @@ theorem exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le {w z : ℂ} (hw : w.re 
       C * ‖z - I * t‖ ^ (-(a + b).re) := by
   obtain ⟨C, hC⟩ := exists_norm_add_I_mul_rpow_le w hw hz (-a).re
   refine ⟨C * Real.exp (Real.pi * |(-a).im|) * Real.exp (Real.pi * |(-b).im|), fun t => ?_⟩
-  have hx : 0 < ‖z - I * t‖ :=
-    (abs_pos.mpr hz).trans_le (by simpa using abs_re_le_norm (z - I * t))
+  have hx := norm_sub_I_mul_pos z hz t
   have h₁ := (norm_cpow_le_mul_exp (w + I * t) (-a)).trans
     (mul_le_mul_of_nonneg_right (hC t) (Real.exp_nonneg _))
   have h₂ := norm_cpow_le_mul_exp (z - I * t) (-b)
