@@ -110,9 +110,8 @@ theorem evalRight_smul (p : R[X]) (A : Matrix n n R[X]) (B : Matrix n n R) :
   | add p q hp hq => simp [add_smul, hp, hq, mul_add]
   | monomial k c =>
     rw [evalRight, matPolyEquiv_map_smul, Polynomial.map_monomial, ← C_mul_X_pow_eq_monomial,
-      mul_assoc, (Polynomial.commute_X_pow _ k).eq, ← mul_assoc, eval_mul_X_pow, eval_C_mul,
-      aeval_monomial, Algebra.algebraMap_eq_smul_one]
-    simp [evalRight]
+      mul_assoc, (Polynomial.commute_X_pow _ k).eq, ← mul_assoc]
+    simp [evalRight, eval_mul_X_pow, eval_C_mul, aeval_monomial, Algebra.algebraMap_eq_smul_one]
 
 /-- Right evaluation at a scalar matrix `r • 1` is entrywise polynomial evaluation at `r`. -/
 theorem evalRight_scalar (A : Matrix n n R[X]) (r : R) :

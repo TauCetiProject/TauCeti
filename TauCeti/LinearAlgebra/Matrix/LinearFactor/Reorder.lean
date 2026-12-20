@@ -178,14 +178,14 @@ section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
 /-- If a block-diagonal tuple lies in `CanWordSwap ω`, both block tuples do. -/
-theorem canWordSwap_fromBlocks {ω : List (Fin (d - 1))}
+theorem CanWordSwap.of_fromBlocks {ω : List (Fin (d - 1))}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (h : CanWordSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
     CanWordSwap ω X₁ ∧ CanWordSwap ω X₂ := by
   induction ω generalizing X₁ X₂ with
   | nil => simp
   | cons i ω ih =>
-    obtain ⟨h₁, h₂⟩ := canAdjSwap_fromBlocks h.1
+    obtain ⟨h₁, h₂⟩ := CanAdjSwap.of_fromBlocks h.1
     have hrest := h.2; rw [adjSwap_fromBlocks h.1] at hrest
     obtain ⟨hr₁, hr₂⟩ := ih hrest
     exact ⟨⟨h₁, hr₁⟩, ⟨h₂, hr₂⟩⟩
@@ -218,7 +218,7 @@ theorem canWordSwap_fromBlocks_iff {ω : List (Fin (d - 1))}
         (fromBlocks (X₁ (strand i)) 0 0 (X₂ (strand i))) ≠ 0 :=
       (isUnit_sylvesterDet_of_isCoprime (hcop (strand_ne_strandSucc i))).ne_zero
     have hstep := canAdjSwap_fromBlocks_iff hdet
-    refine ⟨canWordSwap_fromBlocks, ?_⟩
+    refine ⟨CanWordSwap.of_fromBlocks, ?_⟩
     rintro ⟨⟨h₁, hr₁⟩, ⟨h₂, hr₂⟩⟩
     have hhead : CanAdjSwap i (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) := hstep.2 ⟨h₁, h₂⟩
     refine ⟨hhead, ?_⟩
@@ -402,11 +402,14 @@ theorem factorReorder_units_conj (G : (Matrix n n K)ˣ) (σ : Equiv.Perm (Fin d)
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-theorem canReorder_fromBlocks {σ : Equiv.Perm (Fin d)}
+/-- Reorderability of a block diagonal tuple implies reorderability of each block. -/
+theorem CanReorder.of_fromBlocks {σ : Equiv.Perm (Fin d)}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (h : CanReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
-    CanReorder σ X₁ ∧ CanReorder σ X₂ := canWordSwap_fromBlocks h
+    CanReorder σ X₁ ∧ CanReorder σ X₂ := CanWordSwap.of_fromBlocks h
 
+/-- Under pairwise coprimality of the full characteristic polynomials, a block diagonal
+tuple is reorderable exactly when both blocks are reorderable. -/
 theorem canReorder_fromBlocks_iff {σ : Equiv.Perm (Fin d)}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (hcop : Pairwise fun i j ↦
@@ -415,6 +418,7 @@ theorem canReorder_fromBlocks_iff {σ : Equiv.Perm (Fin d)}
     CanReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) ↔
       CanReorder σ X₁ ∧ CanReorder σ X₂ := canWordSwap_fromBlocks_iff hcop
 
+/-- On the reorderable locus, reordering a block diagonal tuple acts on each block. -/
 theorem factorReorder_fromBlocks {σ : Equiv.Perm (Fin d)}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (h : CanReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :

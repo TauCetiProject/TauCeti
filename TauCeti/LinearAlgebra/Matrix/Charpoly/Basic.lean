@@ -125,3 +125,14 @@ theorem Matrix.semiconjBy_aeval_map_charpoly_units_conj {R S n : Type*} [CommRin
   rw [coe_units_inv, charpoly_units_conj, SemiconjBy]
   refine (aeval_mul_eq_mul_aeval ?_ _).symm
   simp [← Matrix.map_mul, Matrix.mul_assoc]
+
+/-- Conjugating a matrix conjugates its characteristic matrix by the same constant matrices. -/
+theorem Matrix.charmatrix_units_conj {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    (G : (Matrix n n R)ˣ) (M : Matrix n n R) :
+    ((G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R)).charmatrix =
+      (G : Matrix n n R).map C * M.charmatrix * (↑G⁻¹ : Matrix n n R).map C := by
+  have h : (G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R) * G = G * M := by
+    rw [mul_assoc, Units.inv_mul, mul_one]
+  rw [← charmatrix_mul_map_C_of_mul_eq_mul h, mul_assoc _ ((G : Matrix n n R).map C),
+    ← Matrix.map_mul, Units.mul_inv,
+    Matrix.map_one C (map_zero C) (map_one C), mul_one]

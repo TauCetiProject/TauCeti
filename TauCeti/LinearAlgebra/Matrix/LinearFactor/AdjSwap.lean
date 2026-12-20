@@ -83,13 +83,16 @@ theorem charmatrixProd_adjSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
   rw [adjSwap_strand, adjSwap_strandSucc]
   exact (charmatrix_mul_charmatrix_factorSwap h).symm
 
+private theorem strand_cases (i : Fin (d - 1)) (k : Fin d) :
+    k = strand i ∨ k = strandSucc i ∨ (k ≠ strand i ∧ k ≠ strandSucc i) := by
+  tauto
+
 /-- On `CanAdjSwap i X`, `adjSwap i` permutes characteristic polynomials by `transposition i`. -/
 theorem charpoly_adjSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
     (h : CanAdjSwap i X) (k : Fin d) :
     (adjSwap i X k).charpoly = (X (transposition i k)).charpoly := by
-  by_cases h₁ : k = strand i
+  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁; rw [adjSwap_strand, transposition_apply_strand, charpoly_factorSwap_fst h]
-  by_cases h₂ : k = strandSucc i
   · subst h₂; rw [adjSwap_strandSucc, transposition_apply_strandSucc, charpoly_factorSwap_snd h]
   rw [adjSwap_of_ne i X h₁ h₂, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne h₁ h₂]
 
@@ -102,9 +105,8 @@ theorem canAdjSwap_adjSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
 theorem adjSwap_adjSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
     (h : CanAdjSwap i X) : adjSwap i (adjSwap i X) = X := by
   funext k
-  by_cases h₁ : k = strand i
+  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁; rw [adjSwap_strand, adjSwap_strand, adjSwap_strandSucc, factorSwap_factorSwap h]
-  by_cases h₂ : k = strandSucc i
   · subst h₂; rw [adjSwap_strandSucc, adjSwap_strand, adjSwap_strandSucc, factorSwap_factorSwap h]
   rw [adjSwap_of_ne i _ h₁ h₂, adjSwap_of_ne i _ h₁ h₂]
 
@@ -120,9 +122,8 @@ theorem adjSwap_units_conj (G : (Matrix n n K)ˣ) (i : Fin (d - 1))
     adjSwap i (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
       fun k ↦ (G : Matrix n n K) * adjSwap i X k * (↑G⁻¹ : Matrix n n K) := by
   funext k
-  by_cases h₁ : k = strand i
+  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁; rw [adjSwap_strand, adjSwap_strand, factorSwap_units_conj]
-  by_cases h₂ : k = strandSucc i
   · subst h₂; rw [adjSwap_strandSucc, adjSwap_strandSucc, factorSwap_units_conj]
   rw [adjSwap_of_ne i _ h₁ h₂, adjSwap_of_ne i _ h₁ h₂]
 
@@ -139,7 +140,7 @@ theorem canAdjSwap_fromBlocks_iff {i : Fin (d - 1)}
   canSwap_fromBlocks_iff h
 
 /-- If a block-diagonal tuple lies in `CanAdjSwap i`, then both block tuples do. -/
-theorem canAdjSwap_fromBlocks {i : Fin (d - 1)}
+theorem CanAdjSwap.of_fromBlocks {i : Fin (d - 1)}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (h : CanAdjSwap i (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
     CanAdjSwap i X₁ ∧ CanAdjSwap i X₂ :=
@@ -152,9 +153,8 @@ theorem adjSwap_fromBlocks {i : Fin (d - 1)}
     adjSwap i (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) =
       fun k ↦ fromBlocks (adjSwap i X₁ k) 0 0 (adjSwap i X₂ k) := by
   funext k
-  by_cases h₁ : k = strand i
+  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁; rw [adjSwap_strand, adjSwap_strand, adjSwap_strand, factorSwap_fromBlocks h]
-  by_cases h₂ : k = strandSucc i
   · subst h₂
     rw [adjSwap_strandSucc, adjSwap_strandSucc, adjSwap_strandSucc, factorSwap_fromBlocks h]
   rw [adjSwap_of_ne i _ h₁ h₂, adjSwap_of_ne i _ h₁ h₂, adjSwap_of_ne i _ h₁ h₂]
@@ -171,9 +171,8 @@ theorem adjSwap_diagonal {i : Fin (d - 1)} {a : Fin d → n → K}
     (h : ∀ r s, a (strand i) r ≠ a (strandSucc i) s) :
     adjSwap i (fun k ↦ diagonal (a k)) = fun k ↦ diagonal (a (transposition i k)) := by
   funext k
-  by_cases h₁ : k = strand i
+  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁; rw [adjSwap_strand, transposition_apply_strand, factorSwap_diagonal h]
-  by_cases h₂ : k = strandSucc i
   · subst h₂; rw [adjSwap_strandSucc, transposition_apply_strandSucc, factorSwap_diagonal h]
   rw [adjSwap_of_ne i _ h₁ h₂, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne h₁ h₂]
 
@@ -190,7 +189,8 @@ private theorem map_eval_coordMatrix {d : ℕ} {n R : Type*} [CommSemiring R]
   ext a b; simp [coordMatrix]
 
 /-- Polynomial presentation of `adjSwap i` on flattened coordinates `Fin d × n × n`, with
-denominator `sylvesterDet Y X * (sylvesterAdj Y X).det`. -/
+denominator `sylvesterDet Y X * (sylvesterAdj Y X).det` for the coordinate matrices `X` and `Y`
+at `strand i` and `strandSucc i`, respectively. -/
 noncomputable def adjSwapPresentation (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
     [DecidableEq n] (i : Fin (d - 1)) :
     RationalMapPresentation (Fin d × n × n) (Fin d × n × n) R :=
@@ -208,16 +208,32 @@ noncomputable def adjSwapPresentation (d : ℕ) (n R : Type*) [CommRing R] [Fint
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
 
+private theorem eval_sylvesterDet_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
+    : MvPolynomial.eval (matrixTupleCoords d n K X)
+      (sylvesterDet (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i))) =
+      sylvesterDet (X (strandSucc i)) (X (strand i)) := by
+  rw [RingHom.map_sylvesterDet, map_eval_coordMatrix, map_eval_coordMatrix]
+
+private theorem eval_det_sylvesterAdj_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
+    : MvPolynomial.eval (matrixTupleCoords d n K X)
+      (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i))).det =
+      (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
+      map_eval_coordMatrix]
+
+omit [Fintype n] [DecidableEq n] in
+private theorem eval_coordMatrix_apply (X : Fin d → Matrix n n K)
+    (k : Fin d) (a b : n) :
+      MvPolynomial.eval (matrixTupleCoords d n K X) (coordMatrix d n K k a b) = X k a b := by
+  simp [coordMatrix]
+
 /-- Evaluating the denominator of `adjSwapPresentation` at `X`. -/
 theorem eval_adjSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
     MvPolynomial.eval (matrixTupleCoords d n K X) (adjSwapPresentation d n K i).denom =
       sylvesterDet (X (strandSucc i)) (X (strand i)) *
         (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
-  have hev := RingHom.map_det (MvPolynomial.eval (matrixTupleCoords d n K X))
-    (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i)))
-  simp only [adjSwapPresentation, map_mul, RingHom.map_sylvesterDet, map_eval_coordMatrix]
-  rw [hev, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
-    map_eval_coordMatrix]
+  simp only [adjSwapPresentation, map_mul, eval_sylvesterDet_coordMatrix,
+    eval_det_sylvesterAdj_coordMatrix]
 
 /-- A tuple `X` lies in the domain of `adjSwapPresentation i` iff `CanAdjSwap i X`. -/
 theorem mem_dom_adjSwapPresentation_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
@@ -235,6 +251,18 @@ private theorem eval_adjSwapPresentation_adjugate (i : Fin (d - 1)) (X : Fin d �
     (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i)))) a) b
   simpa [RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix] using this
 
+private theorem adjSwapPresentation_corr_matrix (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
+    (h : CanAdjSwap i X) :
+      (sylvesterDet (X (strandSucc i)) (X (strand i)) *
+          sylvesterDet (X (strandSucc i)) (X (strand i))) •
+        (sylvesterAdj (X (strandSucc i)) (X (strand i))).adjugate =
+      (sylvesterDet (X (strandSucc i)) (X (strand i)) *
+          (sylvesterAdj (X (strandSucc i)) (X (strand i))).det) •
+        (sylvesterSol (X (strandSucc i)) (X (strand i)))⁻¹ := by
+  rw [inv_sylvesterSol, smul_smul]
+  congr 1
+  field_simp [h.det_sylvesterAdj_ne_zero]
+
 private theorem eval_adjSwapPresentation_corr (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
     (h : CanAdjSwap i X) (a b : n) :
     sylvesterDet (X (strandSucc i)) (X (strand i)) *
@@ -243,15 +271,7 @@ private theorem eval_adjSwapPresentation_corr (i : Fin (d - 1)) {X : Fin d → M
     (sylvesterDet (X (strandSucc i)) (X (strand i)) *
         (sylvesterAdj (X (strandSucc i)) (X (strand i))).det) *
       (sylvesterSol (X (strandSucc i)) (X (strand i)))⁻¹ a b :=
-  congrFun (congrFun (by
-    rw [inv_sylvesterSol, smul_smul]; congr 1
-    field_simp [h.det_sylvesterAdj_ne_zero] :
-      (sylvesterDet (X (strandSucc i)) (X (strand i)) *
-          sylvesterDet (X (strandSucc i)) (X (strand i))) •
-        (sylvesterAdj (X (strandSucc i)) (X (strand i))).adjugate =
-      (sylvesterDet (X (strandSucc i)) (X (strand i)) *
-          (sylvesterAdj (X (strandSucc i)) (X (strand i))).det) •
-        (sylvesterSol (X (strandSucc i)) (X (strand i)))⁻¹) a) b
+  congrFun (congrFun (adjSwapPresentation_corr_matrix i h) a) b
 
 /-- On `CanAdjSwap i X`, evaluating `adjSwapPresentation i` agrees with `adjSwap i X`. -/
 theorem eval_adjSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
@@ -261,35 +281,25 @@ theorem eval_adjSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
   have hden_ne : sylvesterDet (X (strandSucc i)) (X (strand i)) *
       (sylvesterAdj (X (strandSucc i)) (X (strand i))).det ≠ 0 :=
     mul_ne_zero h.sylvesterDet_ne_zero h.det_sylvesterAdj_ne_zero
-  have hΔ_ev : MvPolynomial.eval (matrixTupleCoords d n K X)
-      (sylvesterDet (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i))) =
-      sylvesterDet (X (strandSucc i)) (X (strand i)) := by
-    rw [RingHom.map_sylvesterDet, map_eval_coordMatrix, map_eval_coordMatrix]
-  have hdet_ev : MvPolynomial.eval (matrixTupleCoords d n K X)
-      (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i))).det =
-      (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
-      map_eval_coordMatrix]
-  have hcoord (k : Fin d) (a b : n) :
-      MvPolynomial.eval (matrixTupleCoords d n K X) (coordMatrix d n K k a b) = X k a b := by
-    simp [coordMatrix]
   ext ⟨k, a, b⟩
   rw [RationalMapPresentation.eval_apply, matrixTupleCoords_apply,
     eval_adjSwapPresentation_denom i X]
-  by_cases h₁ : k = strand i
+  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁
     simp only [adjSwapPresentation, ite_true, Matrix.add_apply, Matrix.smul_apply, map_add, map_mul,
-      smul_eq_mul, hΔ_ev, hdet_ev, hcoord, eval_adjSwapPresentation_adjugate,
+      smul_eq_mul, eval_sylvesterDet_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
+      eval_coordMatrix_apply, eval_adjSwapPresentation_adjugate,
       eval_adjSwapPresentation_corr i h, ← mul_add, mul_div_cancel_left₀ _ hden_ne, adjSwap_strand,
       factorSwap_fst]
-  by_cases h₂ : k = strandSucc i
   · subst h₂
     simp only [adjSwapPresentation, (strand_ne_strandSucc i).symm, ite_false, ite_true,
-      Matrix.sub_apply, Matrix.smul_apply, map_sub, map_mul, smul_eq_mul, hΔ_ev, hdet_ev, hcoord,
+      Matrix.sub_apply, Matrix.smul_apply, map_sub, map_mul, smul_eq_mul,
+      eval_sylvesterDet_coordMatrix, eval_det_sylvesterAdj_coordMatrix, eval_coordMatrix_apply,
       eval_adjSwapPresentation_adjugate, eval_adjSwapPresentation_corr i h, ← mul_sub,
       mul_div_cancel_left₀ _ hden_ne, adjSwap_strandSucc, factorSwap_snd]
   · simp only [adjSwapPresentation, h₁, h₂, ite_false, map_mul, MvPolynomial.eval_X,
-      hΔ_ev, hdet_ev, matrixTupleCoords_apply, mul_div_cancel_left₀ _ hden_ne,
+      eval_sylvesterDet_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
+      matrixTupleCoords_apply, mul_div_cancel_left₀ _ hden_ne,
       adjSwap_of_ne i X h₁ h₂]
 
 end Presentation

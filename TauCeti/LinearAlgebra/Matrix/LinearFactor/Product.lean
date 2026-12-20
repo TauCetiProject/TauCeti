@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Algebra.Polynomial.AlgebraMap
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Ordered products of monic linear matrix factors
@@ -57,37 +57,26 @@ theorem charmatrixProd_succ {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
   simp [charmatrixProd, List.ofFn_succ]
 theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
     charmatrixProd X = charmatrixProd (X ∘ Fin.castSucc) * (X (Fin.last d)).charmatrix := by
-  rw [charmatrixProd, List.ofFn_succ', List.prod_concat]; rfl
+  rw [charmatrixProd, List.ofFn_succ', List.prod_concat]
+  simp [charmatrixProd]
 
 /-- The determinant of `charmatrixProd X` is the product of the characteristic polynomials. -/
 @[simp] theorem det_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :
     (charmatrixProd X).det = ∏ i : Fin d, (X i).charpoly := by
   induction d with
   | zero => simp
-  | succ d ih => rw [charmatrixProd_succ, det_mul, ih, Fin.prod_univ_succ]; rfl
-
-private theorem charmatrix_units_conj (G : (Matrix n n R)ˣ) (M : Matrix n n R) :
-    ((G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R)).charmatrix =
-      (G : Matrix n n R).map C * M.charmatrix * (↑G⁻¹ : Matrix n n R).map C := by
-  have h1 : (G : Matrix n n R).map C * (↑G⁻¹ : Matrix n n R).map C = 1 := by
-    rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one C (map_zero C) (map_one C)]
-  calc ((G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R)).charmatrix
-      = scalar n X - (G : Matrix n n R).map C * M.map C * (↑G⁻¹ : Matrix n n R).map C := by
-        simp [charmatrix, Matrix.map_mul, RingHom.mapMatrix_apply]
-    _ = (G : Matrix n n R).map C * scalar n X * (↑G⁻¹ : Matrix n n R).map C -
-          (G : Matrix n n R).map C * M.map C * (↑G⁻¹ : Matrix n n R).map C := by
-        rw [← (Matrix.scalar_commute X (Commute.all _) _).eq, mul_assoc (scalar n X), h1, mul_one]
-    _ = (G : Matrix n n R).map C * M.charmatrix * (↑G⁻¹ : Matrix n n R).map C := by
-        simp [charmatrix, mul_sub, sub_mul, RingHom.mapMatrix_apply]
+  | succ d ih =>
+    rw [charmatrixProd_succ, det_mul, ih, Fin.prod_univ_succ]
+    simp [Matrix.charpoly]
 
 /-- Simultaneous conjugation by an invertible matrix conjugates `charmatrixProd X`. -/
 theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) :
     charmatrixProd (fun i ↦ (G : Matrix n n R) * X i * (↑G⁻¹ : Matrix n n R)) =
       (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C := by
   have hinv : (↑G⁻¹ : Matrix n n R).map C * (G : Matrix n n R).map C = 1 := by
-    rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one C (map_zero C) (map_one C)]
+    exact Units.inv_mul (Units.map ((C : R →+* R[X]).mapMatrix (m := n)).toMonoidHom G)
   have hmul : (G : Matrix n n R).map C * (↑G⁻¹ : Matrix n n R).map C = 1 := by
-    rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one C (map_zero C) (map_one C)]
+    exact Units.mul_inv (Units.map ((C : R →+* R[X]).mapMatrix (m := n)).toMonoidHom G)
   induction d with
   | zero => rw [charmatrixProd_zero, charmatrixProd_zero, Matrix.mul_one, hmul]
   | succ d ih =>
@@ -192,10 +181,7 @@ theorem eq_of_charmatrixProd_eq {d : ℕ} {X Y : Fin d → Matrix n n R}
       have := congrArg (fun M ↦ M.evalRight (Y (Fin.last d))) hmul
       simpa only [evalRight_smul, evalRight_charmatrix, evalRight_mul_charmatrix_self] using this
     have hlast : X (Fin.last d) = Y (Fin.last d) := by
-      obtain ⟨u, hu⟩ := hunit
-      have := congrArg (· * (↑u⁻¹ : Matrix n n R)) hzero
-      rw [← hu, mul_assoc, Units.mul_inv, mul_one, zero_mul] at this
-      exact (sub_eq_zero.mp this).symm
+      exact (sub_eq_zero.mp (hunit.mul_left_eq_zero.mp hzero)).symm
     have hprod' : charmatrixProd X' = charmatrixProd Y' := by
       have := congrArg (fun M ↦ M.divByCharmatrixRight (Y (Fin.last d))) (hlast ▸ hprod_succ)
       simpa only [mul_divByCharmatrixRight_cancel] using this
