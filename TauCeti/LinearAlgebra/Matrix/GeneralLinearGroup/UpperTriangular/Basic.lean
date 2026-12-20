@@ -120,13 +120,6 @@ theorem blockTriangularGroup_const (a : α) : blockTriangularGroup R (fun _ : m 
 
 variable {R} {τ : m → α}
 
-/-- Conjugating by a block triangular unit preserves block triangularity. -/
-theorem blockTriangular_conj {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
-    {A : Matrix m m R} (hA : A.BlockTriangular τ) :
-    (d.val * A * d⁻¹.val).BlockTriangular τ :=
-  ((mem_blockTriangularGroup_iff.mp hd).mul hA).mul
-    (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd))
-
 /-- A transported triangular basis change preserves block triangularity. -/
 theorem _root_.RingHom.blockTriangular_map_conj {S : Type*} [Semiring S]
     (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)

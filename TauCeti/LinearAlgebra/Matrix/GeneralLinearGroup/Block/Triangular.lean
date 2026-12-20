@@ -178,17 +178,6 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
         simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
     _ = (1 : Matrix n n R) i j := by simp
 
-/-- Conjugation by a block triangular unit preserves block unitriangular matrices. -/
-theorem blockUnitriangular_conj {d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
-    {M : Matrix n n R} (hM : M.BlockUnitriangular lev) :
-    (d.val * M * d⁻¹.val).BlockUnitriangular lev := by
-  have hu := (Matrix.isUnit_iff_isUnit_det M).mpr hM.isUnit_det
-  have hm : hu.unit ∈ unitriangularSubgroup lev R := by
-    rw [mem_unitriangularSubgroup, IsUnit.unit_spec]
-    exact hM
-  have h := conj_mem_unitriangularSubgroup ((blockTriangularGroup R lev).inv_mem hd) hm
-  rwa [inv_inv, mem_unitriangularSubgroup, Units.val_mul, Units.val_mul, IsUnit.unit_spec] at h
-
 /-- A transported triangular basis change preserves block unitriangularity. -/
 theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]
     (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R lev)

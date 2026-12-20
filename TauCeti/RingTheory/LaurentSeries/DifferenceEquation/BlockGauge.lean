@@ -559,7 +559,9 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     formalGauge q (C := D * C * D⁻¹)
-        (blockTriangular_conj (leviSubgroup_le_blockTriangularGroup hD) hC)
+        (mem_blockTriangularGroup_iff.mp (mul_mem (mul_mem
+          (leviSubgroup_le_blockTriangularGroup hD) (mem_blockTriangularGroup_iff.mpr hC))
+          (inv_mem (leviSubgroup_le_blockTriangularGroup hD))))
         (RingHom.blockTriangular_map_conj (algebraMap K K⸨X⸩)
           (leviSubgroup_le_blockTriangularGroup hD) hA_tri)
         (conj_apply_of_mem_leviSubgroup hD hA_diag) =
@@ -570,18 +572,18 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
   let F := formalGauge q hC hA_tri hA_diag
   have hDFD_uni : (D' * F * Di').BlockUnitriangular μ :=
     RingHom.blockUnitriangular_map_conj (algebraMap K K⸨X⸩)
-          (leviSubgroup_le_blockTriangularGroup hD)
+      (leviSubgroup_le_blockTriangularGroup hD)
       (blockUnitriangular_formalGauge q hC hA_tri hA_diag)
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
-    -- Package rescale as a K-algebra map to fix both constant conjugating factors.
-    -- Its native scalar action differs definitionally from Algebra.toSMul.
-    let ψ : K⸨X⸩ →ₐ[K] K⸨X⸩ :=
-      { (rescale q).toRingEquiv.toRingHom with
-        commutes' := rescale_algebraMap q }
-    have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' :=
-      Matrix.map_map_algebraMap_mul_mul_map_algebraMap
-        ψ D.val F D⁻¹.val
+    have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' := by
+      have hfix (M : Matrix ι ι K) : (M.map (algebraMap K K⸨X⸩)).map (rescale q) =
+          M.map (algebraMap K K⸨X⸩) := by
+        refine Matrix.ext fun i j ↦ ?_
+        simp only [Matrix.map_apply, algebraMap_eq_C_comp, RingHom.comp_apply,
+          Algebra.algebraMap_self_apply, HahnSeries.C_apply, rescale_single, zpow_zero,
+          Units.val_one, one_mul]
+      rw [Matrix.map_mul, Matrix.map_mul, hfix, hfix]
     rw [Units.val_mul, Units.val_mul, ← Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
       hmap]
     have h := congrArg (Matrix.GeneralLinearGroup.innerAut
