@@ -42,7 +42,8 @@ Forgetting the knot, the class of `(x, k)` maps to the `ε`-class of `x`
 (`TauCeti.HeegaardRegionSystem.KnotEpsilonClass.toEpsilonClass`), the counterpart of the filling
 map `Spin^c(Y, K) → Spin^c(Y)`. Its fibre over the `ε`-class of `y` consists of the classes of the
 pairs `(y, l)` (`TauCeti.HeegaardRegionSystem.KnotEpsilonClass.toEpsilonClass_eq_epsilonClass_iff`),
-and two of these agree exactly when `l - l'` is a periodic Alexander value
+and, when `w` and `z` lie in different regions, two of these agree exactly when `l - l'` is a
+periodic Alexander value
 (`TauCeti.HeegaardRegionSystem.knotEpsilonClass_eq_knotEpsilonClass_right_iff`): the fibre is a
 quotient of `ℤ` by the order of the meridian.
 
@@ -51,13 +52,14 @@ summand `TauCeti.HeegaardRegionSystem.knotInfinityEpsilonSummand w z c`, and the
 internal direct sum of the summands
 (`TauCeti.HeegaardRegionSystem.isInternal_knotInfinityEpsilonSummand`). The infinity knot
 differential maps each summand to itself and commutes with the projection onto it
-(`TauCeti.HeegaardRegionSystem.knotInfinityDifferential_filter`), and so does the action of `U`,
-the shift by `(1, 1)`. Forgetting the second index maps the summand of `c` into the summand of the
-`ε`-class of `c` in `CF^∞` of the ambient manifold
+(`TauCeti.HeegaardRegionSystem.knotInfinityDifferential_filter`). The action of `U`, the shift by
+`(1, 1)`, also preserves each summand
+(`TauCeti.HeegaardRegionSystem.knotInfinityShift_mem_knotInfinityEpsilonSummand_iff`).
+Forgetting the second index maps the summand of `c` into the summand of the `ε`-class of `c` in
+`CF^∞` of the ambient manifold
 (`TauCeti.HeegaardRegionSystem.knotInfinityForget_mem_epsilonSummand`). For an Alexander grading
 `A` the class of `(x, A(x))` only depends on the `ε`-class of `x`, and when `w` and `z` lie in
-different regions and the periodic Alexander values vanish, `CFK^∞` for `A` is the sum of the
-summands of these classes
+different regions, `CFK^∞` for `A` is the sum of the summands of these classes
 (`TauCeti.HeegaardRegionSystem.knotInfinityAlexanderSubmodule_eq_iSup_knotInfinityEpsilonSummand`).
 
 ## Main definitions
@@ -65,6 +67,8 @@ summands of these classes
 * `TauCeti.HeegaardRegionSystem.KnotEpsilonClass`: the classes of pairs `(x, k)` under
   `ε(x, y) = (k - l) μ`.
 * `TauCeti.HeegaardRegionSystem.knotEpsilonClass`: the class of a pair.
+* `TauCeti.HeegaardRegionSystem.KnotEpsilonClass.lift`: a function on pairs that is constant on
+  relative `ε`-classes, descended to the classes.
 * `TauCeti.HeegaardRegionSystem.KnotEpsilonClass.toEpsilonClass`: the `ε`-class of the
   generator of a pair.
 * `TauCeti.HeegaardRegionSystem.knotInfinityEpsilonSummand`: the chains of the full infinity knot
@@ -144,11 +148,31 @@ theorem knotEpsilonClass_eq_knotEpsilonClass_iff :
       H.knotEpsilon w z x y = (k - l) • H.knotMeridian w z :=
   Quotient.eq
 
+variable (H w z) in
+/-- Every relative `ε`-class is the class of a pair. -/
+theorem knotEpsilonClass_surjective :
+    Function.Surjective fun p : H.Generator × ℤ => H.knotEpsilonClass w z p.1 p.2 :=
+  Quotient.mk_surjective
+
 /-- Induction on relative `ε`-classes: a property of all classes of pairs holds for all classes. -/
 @[elab_as_elim]
 theorem KnotEpsilonClass.ind {motive : H.KnotEpsilonClass w z → Prop}
     (h : ∀ x k, motive (H.knotEpsilonClass w z x k)) (c : H.KnotEpsilonClass w z) : motive c :=
   Quotient.ind (fun p => h p.1 p.2) c
+
+/-- A function on pairs that is constant on relative `ε`-classes descends to the classes. -/
+def KnotEpsilonClass.lift {β : Sort*} (f : H.Generator → ℤ → β)
+    (hf : ∀ x k y l, H.knotEpsilonClass w z x k = H.knotEpsilonClass w z y l → f x k = f y l) :
+    H.KnotEpsilonClass w z → β :=
+  Quotient.lift (fun p => f p.1 p.2) fun p q h => hf p.1 p.2 q.1 q.2 (Quotient.sound h)
+
+/-- The descended function takes the value `f x k` on the class of `(x, k)`. -/
+@[simp]
+theorem KnotEpsilonClass.lift_knotEpsilonClass {β : Sort*} (f : H.Generator → ℤ → β)
+    (hf : ∀ x k y l, H.knotEpsilonClass w z x k = H.knotEpsilonClass w z y l → f x k = f y l)
+    (x : H.Generator) (k : ℤ) :
+    KnotEpsilonClass.lift f hf (H.knotEpsilonClass w z x k) = f x k :=
+  (rfl)
 
 /-- **Relative `ε`-classes along a domain.** If `D` is a domain from `x` to `y`, the pair `(x, k)`
 has the class of `(y, k - (n_z(D) - n_w(D)))`. This is the class of the cells
@@ -193,7 +217,7 @@ theorem knotEpsilonClass_eq_knotEpsilonClass_right_iff (hwz : H.basepoint w ≠ 
 
 /-- When `w` and `z` lie in different regions and the periodic Alexander values vanish, distinct
 integers give distinct classes of pairs with the same generator. -/
-theorem knotEpsilonClass_injective (hwz : H.basepoint w ≠ H.basepoint z)
+theorem knotEpsilonClass_right_injective (hwz : H.basepoint w ≠ H.basepoint z)
     (hA : H.periodicAlexanderValues w z = ⊥) (x : H.Generator) :
     Function.Injective (H.knotEpsilonClass w z x) := fun k l h => by
   rwa [knotEpsilonClass_eq_knotEpsilonClass_right_iff hwz, hA, AddSubgroup.mem_bot,
@@ -205,9 +229,10 @@ variable (H w z) in
 /-- The `ε`-class of the closed diagram underlying a relative `ε`-class: the class of `(x, k)` is
 sent to the `ε`-class of `x`. On an actual diagram this is the map `Spin^c(Y, K) → Spin^c(Y)`. -/
 def KnotEpsilonClass.toEpsilonClass : H.KnotEpsilonClass w z → H.EpsilonClass :=
-  Quotient.lift (fun p => H.epsilonClass p.1) fun p q (h : H.knotEpsilon w z p.1 q.1 = _) =>
+  KnotEpsilonClass.lift (fun x _ => H.epsilonClass x) fun _ _ _ _ h =>
     epsilonClass_eq_epsilonClass_iff.mpr <| by
-      simpa using congrArg (KnotCurveHomology.toCurveHomology H w z) h
+      simpa using congrArg (KnotCurveHomology.toCurveHomology H w z)
+        (knotEpsilonClass_eq_knotEpsilonClass_iff.mp h)
 
 /-- The class of `(x, k)` is sent to the `ε`-class of `x`. -/
 @[simp]
@@ -275,8 +300,9 @@ theorem knotInfinityEpsilonSummand_eq_supported (c : H.KnotEpsilonClass w z) :
 theorem mem_knotInfinityEpsilonSummand_iff {c : H.KnotEpsilonClass w z}
     {v : H.Generator × ℤ × ℤ →₀ ZMod 2} :
     v ∈ H.knotInfinityEpsilonSummand w z c ↔
-      ∀ g ∈ v.support, H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c :=
-  Iff.rfl
+      ∀ g ∈ v.support, H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c := by
+  rw [knotInfinityEpsilonSummand_eq_supported, Finsupp.mem_supported, Set.subset_def]
+  simp only [Finset.mem_coe, Set.mem_ofPred_eq]
 
 /-- A cell `[x, i, j]` lies in the summand of the class of `(x, j - i)`. -/
 theorem single_mem_knotInfinityEpsilonSummand (x : H.Generator) (i j : ℤ) (a : ZMod 2) :
@@ -288,19 +314,13 @@ variable (H w z)
 
 /-- The summands of distinct relative `ε`-classes are independent. -/
 theorem iSupIndep_knotInfinityEpsilonSummand : iSupIndep (H.knotInfinityEpsilonSummand w z) :=
-  fun c => (Finsupp.disjoint_supported_supported (M := ZMod 2) (R := ZMod 2)
-    (s := {g : H.Generator × ℤ × ℤ | H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c})
-    (t := {g : H.Generator × ℤ × ℤ | H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) ≠ c})
-    (Set.disjoint_left.mpr fun _ h₁ h₂ => h₂ h₁)).mono_right
-    (iSup₂_le fun d hd => Finsupp.supported_mono fun g
-      (hg : H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = d) => hg.trans_ne hd)
+  Finsupp.iSupIndep_supported_setOf_eq (ZMod 2)
+    fun g : H.Generator × ℤ × ℤ => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1)
 
 /-- The summands span the chains of the full infinity knot complex. -/
-theorem iSup_knotInfinityEpsilonSummand : ⨆ c, H.knotInfinityEpsilonSummand w z c = ⊤ := by
-  simp_rw [knotInfinityEpsilonSummand]
-  rw [← Finsupp.supported_iUnion,
-    Set.iUnion_eq_univ_iff.mpr fun g => ⟨H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1), rfl⟩,
-    Finsupp.supported_univ]
+theorem iSup_knotInfinityEpsilonSummand : ⨆ c, H.knotInfinityEpsilonSummand w z c = ⊤ :=
+  Finsupp.iSup_supported_setOf_eq (ZMod 2)
+    fun g : H.Generator × ℤ × ℤ => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1)
 
 /-- **The splitting of the infinity knot complex along relative `ε`-classes.** The chains of the
 full infinity knot complex are the internal direct sum of the summands of the relative
@@ -331,12 +351,14 @@ theorem knotInfinityForget_mem_epsilonSummand {c : H.KnotEpsilonClass w z}
     {v : H.Generator × ℤ × ℤ →₀ ZMod 2} (hv : v ∈ H.knotInfinityEpsilonSummand w z c) :
     H.knotInfinityForget v ∈
       H.epsilonSummand (ZMod 2)[T;T⁻¹] (KnotEpsilonClass.toEpsilonClass H w z c) := by
-  rw [← Finsupp.sum_single v, map_finsuppSum]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun g hg => ?_
+  rw [epsilonSummand_eq_supported, Finsupp.mem_supported]
+  refine (Finsupp.mem_supported (ZMod 2) _).1 <| Finsupp.map_mem_supported_of_forall_single_mem
+    (ZMod 2) H.knotInfinityForget (fun g hg a => ?_) hv
   obtain ⟨x, i, j⟩ := g
-  rw [knotInfinityForget_single, Finsupp.smul_single, ← hv (Finsupp.mem_support_iff.mpr hg),
+  rw [Set.mem_ofPred_eq] at hg
+  rw [knotInfinityForget_single, Finsupp.smul_single, ← hg,
     KnotEpsilonClass.toEpsilonClass_knotEpsilonClass]
-  exact single_mem_epsilonSummand _ _
+  exact Finsupp.single_mem_supported (ZMod 2) _ rfl
 
 section Differential
 
@@ -360,26 +382,21 @@ theorem knotEpsilonClass_eq_of_mem_support_knotInfinityDifferential_single {x : 
   congr 1
   omega
 
-/-- The infinity knot differential preserves the chains supported on the cells whose relative
-`ε`-classes lie in a set `S`. -/
-private theorem knotInfinityDifferential_mem_supported {S : Set (H.KnotEpsilonClass w z)}
-    {v : H.Generator × ℤ × ℤ →₀ ZMod 2}
-    (hv : v ∈ Finsupp.supported (ZMod 2) (ZMod 2)
-      {g | H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) ∈ S}) :
-    H.knotInfinityDifferential χ w z v ∈ Finsupp.supported (ZMod 2) (ZMod 2)
-      {g | H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) ∈ S} := by
-  rw [← Finsupp.sum_single v, map_finsuppSum]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun g hg g' hg' => ?_
-  obtain ⟨x, i, j⟩ := g
-  rw [Set.mem_ofPred_eq, knotEpsilonClass_eq_of_mem_support_knotInfinityDifferential_single hg']
-  exact hv (Finsupp.mem_support_iff.mpr hg)
+/-- The nonzero coefficients of the infinity knot differential join cells of the same relative
+`ε`-class. -/
+private theorem knotEpsilonClass_eq_of_knotInfinityLift_ne_zero {g g' : H.Generator × ℤ × ℤ}
+    (h : H.knotInfinityLift g.2.1 g.2.2 (H.knotDifferential χ w z (Finsupp.single g.1 1)) g' ≠ 0) :
+    H.knotEpsilonClass w z g'.1 (g'.2.2 - g'.2.1) = H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) :=
+  knotEpsilonClass_eq_of_mem_support_knotInfinityDifferential_single (a := 1)
+    (Finsupp.mem_support_iff.mpr (by rwa [knotInfinityDifferential_single, one_smul]))
 
 /-- **The infinity knot differential preserves the relative `ε`-classes.** It maps the summand of
 each relative `ε`-class to itself. -/
 theorem knotInfinityEpsilonSummand_le_comap_knotInfinityDifferential (c : H.KnotEpsilonClass w z) :
     H.knotInfinityEpsilonSummand w z c ≤
-      (H.knotInfinityEpsilonSummand w z c).comap (H.knotInfinityDifferential χ w z) := fun _ hv =>
-  knotInfinityDifferential_mem_supported (S := {c}) hv
+      (H.knotInfinityEpsilonSummand w z c).comap (H.knotInfinityDifferential χ w z) := fun _ =>
+  Finsupp.mem_supported_of_apply_eq_sum knotInfinityDifferential_apply
+    (fun _ hg _ h => (knotEpsilonClass_eq_of_knotInfinityLift_ne_zero h).trans hg)
 
 /-- **The splitting of the infinity knot complex along relative `ε`-classes.** The infinity knot
 differential commutes with the projection of a chain onto the summand of each relative
@@ -389,37 +406,19 @@ theorem knotInfinityDifferential_filter [DecidableEq (H.KnotEpsilonClass w z)]
     H.knotInfinityDifferential χ w z
         (v.filter fun g => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c) =
       (H.knotInfinityDifferential χ w z v).filter
-        fun g => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c := by
-  -- The differential maps the chains on the cells of class `c`, and those on the other cells, to
-  -- themselves.
-  have h₁ := knotInfinityDifferential_mem_supported (χ := χ) (S := {c})
-    (v := v.filter fun g => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c) fun g hg => by
-      rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hg
-      exact hg.2
-  have h₂ := knotInfinityDifferential_mem_supported (χ := χ) (S := {c}ᶜ)
-    (v := v.filter fun g => ¬H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c) fun g hg => by
-      rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hg
-      exact hg.2
-  have e₁ := (Finsupp.filter_eq_self_iff
-    (fun g : H.Generator × ℤ × ℤ => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c) _).mpr
-      fun g hg => h₁ (Finsupp.mem_support_iff.mpr hg)
-  have e₂ := (Finsupp.filter_eq_zero_iff
-    (fun g : H.Generator × ℤ × ℤ => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c) _).mpr
-      fun g hg => Finsupp.notMem_support_iff.mp fun hs => h₂ hs hg
-  conv_rhs => rw [← Finsupp.filter_add_filter_not v
-    (fun g => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c), map_add, Finsupp.filter_add]
-  rw [e₁, e₂, add_zero]
+        fun g => H.knotEpsilonClass w z g.1 (g.2.2 - g.2.1) = c :=
+  Finsupp.filter_of_apply_eq_sum knotInfinityDifferential_apply
+    (fun _ _ h => by rw [knotEpsilonClass_eq_of_knotInfinityLift_ne_zero h]) v
 
 end Differential
 
 /-- **`CFK^∞` is a sum of relative `ε`-summands.** Let `A` be an Alexander grading of the
 generators, with `A(x) - A(y) = n_z(D) - n_w(D)` for every domain `D` from `x` to `y`. When `w`
-and `z` lie in different regions and the periodic Alexander values vanish, the chains of `CFK^∞`
-for `A`, supported on the cells `[x, i, j]` with `j - i = A(x)`, are the sum of the summands of the
-classes of the pairs `(x, A(x))`, one for each `ε`-class. -/
+and `z` lie in different regions, the chains of `CFK^∞` for `A`, supported on the cells
+`[x, i, j]` with `j - i = A(x)`, are the sum of the summands of the classes of the pairs
+`(x, A(x))`, one for each `ε`-class. -/
 theorem knotInfinityAlexanderSubmodule_eq_iSup_knotInfinityEpsilonSummand
-    (hwz : H.basepoint w ≠ H.basepoint z) (hA0 : H.periodicAlexanderValues w z = ⊥)
-    {A : H.Generator → ℤ}
+    (hwz : H.basepoint w ≠ H.basepoint z) {A : H.Generator → ℤ}
     (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
       A x - A y = D (H.basepoint z) - D (H.basepoint w)) :
     H.knotInfinityAlexanderSubmodule A =
@@ -435,8 +434,12 @@ theorem knotInfinityAlexanderSubmodule_eq_iSup_knotInfinityEpsilonSummand
     refine ⟨fun h => ⟨g.1, by rw [h]⟩, fun ⟨x, hx⟩ => ?_⟩
     have hε := congrArg (KnotEpsilonClass.toEpsilonClass H w z) hx
     simp only [KnotEpsilonClass.toEpsilonClass_knotEpsilonClass] at hε
-    rw [← knotEpsilonClass_eq_of_epsilonClass_eq hA hε] at hx
-    exact knotEpsilonClass_injective hwz hA0 g.1 hx
+    rw [← knotEpsilonClass_eq_of_epsilonClass_eq hA hε,
+      knotEpsilonClass_eq_knotEpsilonClass_right_iff hwz,
+      mem_periodicAlexanderValues_iff_exists_isDomainBetween g.1] at hx
+    -- A periodic Alexander value is `A(y) - A(y) = 0`.
+    obtain ⟨E, hE, hk⟩ := hx
+    rw [← sub_eq_zero, ← hk, ← hA hE, sub_self]
   ext v
   rw [hS, mem_knotInfinityAlexanderSubmodule_iff, Finsupp.mem_supported]
   simp only [Set.subset_def, Finset.mem_coe, Set.mem_iUnion, Set.mem_ofPred_eq, key]
