@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.Group.Hom.Lift
 public import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Action
@@ -30,7 +30,8 @@ is not central in general, so the action of `Γ` on `K` is not trivial.
 
 ## Main results
 
-* `Ideal.conjugationActionOf_codRestrictOfInjective_smul`: `γ` acts on `K` by conjugation with
+* `Ideal.quotientConjugationAction_compHom_codRestrictOfInjective_smul`: `γ` acts on `K` by
+  conjugation with
   each point of `G(R)` over `φ γ`.
 * `Ideal.squareZeroObstruction_eq_zero_iff`: the class vanishes exactly when `φ` lifts to
   `G(R)`.
@@ -54,7 +55,8 @@ attribute [local instance] Subgroup.quotientConjugationAction
 
 /-- Let `φ : Γ →* G(R ⧸ I)` be a homomorphism whose values lift to `G(R)`. If the point `x` of
 `G(R)` lies over `φ γ`, then `γ` acts on the kernel `K` of reduction by conjugation with `x`. -/
-theorem conjugationActionOf_codRestrictOfInjective_smul {k H R Γ : Type*} [CommSemiring k]
+theorem quotientConjugationAction_compHom_codRestrictOfInjective_smul
+    {k H R Γ : Type*} [CommSemiring k]
     [Semiring H] [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] [Monoid Γ] (I : Ideal R)
     [IsMulCommutative (congruenceSubgroup k H I)] (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
     (hφ : ∀ γ, φ γ ∈ Set.range (quotientCongruenceSubgroupHom k H I))
@@ -63,7 +65,7 @@ theorem conjugationActionOf_codRestrictOfInjective_smul {k H R Γ : Type*} [Comm
     letI := MulDistribMulAction.compHom (congruenceSubgroup k H I)
       (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
     γ • n = MulAut.conjNormal x n :=
-  Subgroup.conjugationActionOf_smul _ _
+  Subgroup.quotientConjugationAction_compHom_smul _ _
     ((MonoidHom.codRestrictOfInjective_apply_eq_iff ..).2
       ((quotientCongruenceSubgroupHom_mk I x).trans h)) n
 

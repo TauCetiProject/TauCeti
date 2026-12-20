@@ -41,15 +41,33 @@ noncomputable def codRestrictOfInjective
     map_one' := hf (by simp [hψ])
     map_mul' := fun _ _ ↦ hf (by simp [hψ]) }
 
+/-- Pointwise defining property of the lift through an injective homomorphism. -/
+@[to_additive (attr := simp)]
+theorem codRestrictOfInjective_comp_apply
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
+    (g : M) : f (χ.codRestrictOfInjective f hf h g) = χ g :=
+  (h g).choose_spec
+
+/-- Composing the lift with the injective homomorphism gives the original homomorphism. -/
+@[to_additive (attr := simp)]
+theorem codRestrictOfInjective_comp
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f) :
+    f.comp (χ.codRestrictOfInjective f hf h) = χ :=
+  MonoidHom.ext fun g ↦ codRestrictOfInjective_comp_apply χ f hf h g
+
+/-- Uniqueness of the lift through an injective homomorphism. -/
+@[to_additive]
+theorem eq_codRestrictOfInjective
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
+    (ψ : M →* N) (hψ : f.comp ψ = χ) : ψ = χ.codRestrictOfInjective f hf h :=
+  (MonoidHom.cancel_left hf).mp (hψ.trans (codRestrictOfInjective_comp χ f hf h).symm)
 /-- The value of `MonoidHom.codRestrictOfInjective` at `g` is `x` exactly when `f x = χ g`. -/
 @[to_additive /-- The value of `AddMonoidHom.codRestrictOfInjective` at `g` is `x` exactly when
 `f x = χ g`. -/]
 theorem codRestrictOfInjective_apply_eq_iff
     (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
     {g : M} {x : N} : χ.codRestrictOfInjective f hf h g = x ↔ f x = χ g := by
-  -- The lift chooses a preimage of each value of `χ`.
-  have e : f (χ.codRestrictOfInjective f hf h g) = χ g := (h g).choose_spec
-  rw [← hf.eq_iff, e, eq_comm]
+  rw [← hf.eq_iff, codRestrictOfInjective_comp_apply, eq_comm]
 
 /-- A homomorphism lifts uniquely through an injective homomorphism if and only if its values lie
 in the range of that homomorphism. -/
@@ -59,10 +77,8 @@ theorem existsUnique_comp_eq_iff_of_injective (χ : M →* P) (f : N →* P)
     (hf : Function.Injective f) :
     (∃! ψ : M →* N, f.comp ψ = χ) ↔ ∀ g, χ g ∈ Set.range f := by
   refine ⟨fun ⟨ψ, hψ, _⟩ g => ⟨ψ g, by rw [← hψ, comp_apply]⟩, fun hχ => ?_⟩
-  let ψ := χ.codRestrictOfInjective f hf hχ
-  have hψ : f.comp ψ = χ := MonoidHom.ext fun g ↦
-    (codRestrictOfInjective_apply_eq_iff χ f hf hχ).mp (Eq.refl (ψ g))
-  exact ⟨ψ, hψ, fun _ h => (MonoidHom.cancel_left hf).mp (h.trans hψ.symm)⟩
+  exact ⟨χ.codRestrictOfInjective f hf hχ, codRestrictOfInjective_comp χ f hf hχ,
+    fun ψ hψ ↦ eq_codRestrictOfInjective χ f hf hχ ψ hψ⟩
 
 /-- A homomorphism out of a group factors uniquely through a surjective group homomorphism if and
 only if it kills the kernel of that surjection. The target may be any monoid. -/

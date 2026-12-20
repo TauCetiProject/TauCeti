@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
 
 /-!
@@ -60,8 +59,8 @@ theorem quotientExtension_inducesAction :
     QuotientGroup.mk'_apply, quotientConjugationAction_mk_smul, MulAut.conjNormal_apply] using h
 
 /-- If `g` represents `q γ`, then `γ` acts on `N` by conjugation with `g`. -/
-theorem conjugationActionOf_smul {Γ : Type*} [Monoid Γ] (q : Γ →* G ⧸ N) {γ : Γ} {g : G}
-    (h : q γ = g) (n : N) :
+theorem quotientConjugationAction_compHom_smul {Γ : Type*} [Monoid Γ] (q : Γ →* G ⧸ N)
+    {γ : Γ} {g : G} (h : q γ = g) (n : N) :
     (letI := MulDistribMulAction.compHom N q; γ • n) = MulAut.conjNormal g n := by
   rw [← quotientConjugationAction_mk_smul, ← h]
   -- The action of `γ` is the action of `q γ`, by the definition of `MulDistribMulAction.compHom`.
