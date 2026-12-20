@@ -74,6 +74,8 @@ takes the place of the bound `c₁` on `∇P`: the same absorption gives
 
 ## Main results
 
+* `TauCeti.SeibergWitten.integral_norm_sq_le_div_mul_of_diracOperator_eq_zero`: for solutions,
+  `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`, the integrated form of `|∂bar_a α| ≤ |∇'β|`.
 * `TauCeti.SeibergWitten.`
   `integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero`:
   Taubes's `L²` bound on `∂bar_a α` for solutions.
@@ -288,7 +290,7 @@ include he₀ he₂ hτJ hcan hu₀ hD₀ hDL
 symmetric projection commuting with `J` and `|∂bar_a α|²` is integrable, then
 `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)` for `φ = P χ`, from the pointwise bound
 `|∂bar_a α|² ≤ |∇'β|²` and the `L²` bound on `β = χ - P χ`. -/
-private theorem integral_norm_sq_le_div_mul_of_diracOperator_eq_zero
+theorem integral_norm_sq_le_div_mul_of_diracOperator_eq_zero
     (hPadj : ∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) (hPP : ∀ x s, P x (P x s) = P x s)
     (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hCr : 8 * C ≤ r)
