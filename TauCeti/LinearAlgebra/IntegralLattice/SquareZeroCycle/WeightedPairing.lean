@@ -220,7 +220,8 @@ theorem negPairingOnOrthogonal_surjective (hL : L.IsUnimodular) :
     C.isotropicQuotientOrthogonal hsat (-f)
   exact ⟨w, LinearMap.ext fun κ ↦ by simpa using congrArg Neg.neg (LinearMap.congr_fun hw κ)⟩
 
-/-- The image of `Mbar^sat` under `weightedPairing` has cardinality `s`. -/
+/-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
+  has cardinality `s`. -/
 theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenerate] :
     Nat.card (C.isotropicQuotientSaturation.map C.weightedPairing) = C.saturationIndex := by
   let f : C.isotropicQuotientSaturation →ₗ[ℤ] ZMod n :=
@@ -239,7 +240,8 @@ theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenera
   rw [← hrange, ← C.natCard_quotient_isotropicQuotientSaturation, ← hker]
   exact (Nat.card_congr f.quotKerEquivRange.toEquiv).symm
 
-/-- The image of `Mbar^sat` under `weightedPairing` is `(n / s)ℤ / nℤ`. -/
+/-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
+  is `(n / s)ℤ / nℤ`. -/
 theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup_eq_zmultiples
     [L.IsNondegenerate] :
     (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup =
@@ -279,7 +281,7 @@ theorem weightedPairing_eq_comp_dualMap :
   -- The dual inclusion precomposes a character with the inclusion of the cycle.
   LinearMap.ext fun _ ↦ rfl
 
-/-- The image of `E` under `weightedPairing` has cardinality `n / s`. -/
+/-- When `L` is unimodular, the image of `E` under `weightedPairing` has cardinality `n / s`. -/
 theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
     Nat.card (LinearMap.range C.weightedPairing) = n / C.saturationIndex := by
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩

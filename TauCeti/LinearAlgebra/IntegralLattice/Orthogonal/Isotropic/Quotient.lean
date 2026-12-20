@@ -36,7 +36,12 @@ When `L` is nondegenerate and `δ` is primitive and isotropic:
   cardinality as the torsion subgroup of `(L.isotropicQuotient δ) / Mbar`, where `Mbar` is the
   image of `M` in `L.isotropicQuotient δ`.
 
+For `S ≤ δ^⊥` with radical `ℤδ ∩ S`, the radical quotient of the restriction to `S`
+is isometric to the image of `S` in the isotropic quotient.
+
 ## Main declarations
+
+* `radicalQuotientIsometryIsotropicQuotientRestrict` gives this isometry.
 
 * `TauCeti.IntegralLattice.isotropicQuotient`: the radical quotient of `δ^⊥`, which identifies
   with `δ^⊥ / ℤδ` when `L` is nondegenerate and `δ` is primitive and isotropic.
@@ -370,32 +375,32 @@ local notation "P" => L.integralForm.orthogonal (ℤ ∙ δ)
 local notation "E" => L.isotropicQuotient δ
 
 /-- Restrict the projection along a vector to a submodule of its orthogonal and its image. -/
-noncomputable def restrictQuotientMap {S : Submodule ℤ L} (hSP : S ≤ P)
+noncomputable def restrictIsotropicQuotientMap {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
     S →ₗ[ℤ] T :=
   LinearMap.codRestrict T
     ((L.isotropicQuotientMap δ).comp (Submodule.inclusion hSP)) fun x ↦ by
       rw [hT]; exact ⟨Submodule.inclusion hSP x, x.property, rfl⟩
 
-@[simp] theorem restrictQuotientMap_apply {S : Submodule ℤ L} (hSP : S ≤ P)
+@[simp] theorem restrictIsotropicQuotientMap_apply {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
-    (x : S) : (L.restrictQuotientMap hSP hT x : E) =
+    (x : S) : (L.restrictIsotropicQuotientMap hSP hT x : E) =
       L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := (rfl)
 
-theorem restrictQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)
+theorem restrictIsotropicQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
-    Function.Surjective (L.restrictQuotientMap hSP hT) := fun ⟨_, hw⟩ ↦ by
+    Function.Surjective (L.restrictIsotropicQuotientMap hSP hT) := fun ⟨_, hw⟩ ↦ by
   rw [hT] at hw; obtain ⟨⟨x, _⟩, hxS, rfl⟩ := hw; exact ⟨⟨x, hxS⟩, Subtype.ext rfl⟩
 
-theorem ker_restrictQuotientMap [L.IsNondegenerate] (hδ : IsPrimitive δ)
+theorem ker_restrictIsotropicQuotientMap [L.IsNondegenerate] (hδ : IsPrimitive δ)
     {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
     (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
       (ℤ ∙ δ).comap S.subtype) :
-    LinearMap.ker (L.restrictQuotientMap hSP hT) =
+    LinearMap.ker (L.restrictIsotropicQuotientMap hSP hT) =
       LinearMap.ker (L.restrictRadicalQuotientMap S) := by
   rw [hker]; ext ⟨x, hxS⟩
-  have h : L.restrictQuotientMap hSP hT ⟨x, hxS⟩ = 0 ↔
+  have h : L.restrictIsotropicQuotientMap hSP hT ⟨x, hxS⟩ = 0 ↔
       L.isotropicQuotientMap δ (Submodule.inclusion hSP ⟨x, hxS⟩) = 0 :=
     Subtype.ext_iff
   rw [LinearMap.mem_ker, h, Submodule.mem_comap, Submodule.coe_subtype]
@@ -404,7 +409,7 @@ theorem ker_restrictQuotientMap [L.IsNondegenerate] (hδ : IsPrimitive δ)
 
 /-- Identify the radical quotient of a submodule with its projected image when its radical
 is the restriction of the primitive line. -/
-noncomputable def radicalQuotientIsometryRestrictOfLe [L.IsNondegenerate]
+noncomputable def radicalQuotientIsometryIsotropicQuotientRestrict [L.IsNondegenerate]
     (hδ : IsPrimitive δ)
     {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
@@ -413,8 +418,8 @@ noncomputable def radicalQuotientIsometryRestrictOfLe [L.IsNondegenerate]
     Isometry (L.restrict S).radicalQuotient ((E).restrict T) :=
   Isometry.ofCarrierEquiv
     ((LinearMap.equivOfSurjectiveOfKerEq _ _ (L.restrictRadicalQuotientMap_surjective S)
-      (L.restrictQuotientMap_surjective hSP hT)
-      (L.ker_restrictQuotientMap hδ hSP hT hker).symm).trans ((E).restrictCarrierEquiv T))
+      (L.restrictIsotropicQuotientMap_surjective hSP hT)
+      (L.ker_restrictIsotropicQuotientMap hδ hSP hT hker).symm).trans ((E).restrictCarrierEquiv T))
     fun a b ↦ by
       obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S a
       obtain ⟨y, rfl⟩ := L.restrictRadicalQuotientMap_surjective S b
@@ -424,20 +429,20 @@ noncomputable def radicalQuotientIsometryRestrictOfLe [L.IsNondegenerate]
       exact (L.integralForm_restrictRadicalQuotientMap P _ _).trans
         (L.integralForm_restrictRadicalQuotientMap S x y).symm
 
-@[simp] theorem radicalQuotientIsometryRestrictOfLe_apply [L.IsNondegenerate]
+@[simp] theorem radicalQuotientIsometryIsotropicQuotientRestrict_apply [L.IsNondegenerate]
     (hδ : IsPrimitive δ)
     {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
     (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
       (ℤ ∙ δ).comap S.subtype) (x : S) :
     (((E).restrictCarrierEquiv T).symm
-      ((L.radicalQuotientIsometryRestrictOfLe hδ hSP hT hker).carrierEquiv
+      ((L.radicalQuotientIsometryIsotropicQuotientRestrict hδ hSP hT hker).carrierEquiv
         (L.restrictRadicalQuotientMap S x)) : E) =
       L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := by
-  delta radicalQuotientIsometryRestrictOfLe
+  unfold radicalQuotientIsometryIsotropicQuotientRestrict
   rw [Isometry.carrierEquiv_ofCarrierEquiv,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    LinearMap.equivOfSurjectiveOfKerEq_apply, restrictQuotientMap_apply]
+    LinearMap.equivOfSurjectiveOfKerEq_apply, restrictIsotropicQuotientMap_apply]
 
 end Restriction
 
