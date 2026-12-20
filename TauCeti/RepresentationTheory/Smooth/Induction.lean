@@ -322,6 +322,13 @@ theorem resIndAdjunction_counit_app_hom (Y : SmoothRep.{max v w} A H) :
   ext x
   exact resIndHomEquiv_symm_apply_hom_apply (𝟙 _) x
 
+/-- The counit of `resIndAdjunction` sends `f` to `f 1`. -/
+theorem resIndAdjunction_counit_app_hom_hom_apply (Y : SmoothRep.{max v w} A H)
+    (f : ((indFunctor A H).obj Y).obj) :
+    ((resIndAdjunction A H).counit.app Y).hom.hom f = f.val.val 1 := by
+  rw [resIndAdjunction_counit_app_hom]
+  exact indEvalOne_hom_apply Y f
+
 end Frobenius
 
 end TauCeti.SmoothRep

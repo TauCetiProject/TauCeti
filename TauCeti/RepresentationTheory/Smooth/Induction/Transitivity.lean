@@ -63,25 +63,20 @@ private noncomputable def resCompResIso (h : K ≤ H) :
         resFunctor.{max v w} A
           (⟨(K.subgroupOf H).subtype, continuous_subtypeVal⟩ : K.subgroupOf H →ₜ* H) :=
   -- The two composite homomorphisms `K.subgroupOf H → G` are equal by definition.
-  resFunctorCompIso A _ _ ≪≫ (resFunctorCompIso A _ _).symm
+  resFunctorCompIso A ⟨K.subtype, continuous_subtypeVal⟩
+      (Subgroup.subgroupOfContinuousMulEquivOfLe h).toContinuousMonoidHom ≪≫
+    (resFunctorCompIso A ⟨H.subtype, continuous_subtypeVal⟩
+      ⟨(K.subgroupOf H).subtype, continuous_subtypeVal⟩).symm
 
 omit [SeparatelyContinuousMul G] in
 /-- The isomorphism `resCompResIso` is the identity on the underlying module. -/
 private theorem resCompResIso_hom_app_hom_hom_apply (h : K ≤ H) (V : SmoothRep.{max v w} A G)
-    (v : V.obj.V) : ((resCompResIso A h).hom.app V).hom.hom v = v := by
-  -- The isomorphism is the composite of two components of `resFunctorCompIso`. Each of them is the
-  -- identity on the underlying module.
-  have h₀ : (resCompResIso A h).hom.app V = _ :=
-    (NatTrans.congr_app (Iso.trans_hom (resFunctorCompIso A _ _)
-      (resFunctorCompIso A _ _).symm) V).trans (NatTrans.comp_app _ _ V)
-  have h₁ := resFunctorCompIso_hom_app_hom_hom_apply A
-    (⟨K.subtype, continuous_subtypeVal⟩ : K →ₜ* G)
-    (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.symm.toContinuousMonoidHom V v
-  have h₂ := resFunctorCompIso_inv_app_hom_hom_apply A
-    (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)
-    (⟨(K.subgroupOf H).subtype, continuous_subtypeVal⟩ : K.subgroupOf H →ₜ* H) V v
-  exact (congrArg (fun φ ↦ φ.hom.hom v) h₀).trans
-    ((congrArg ((resFunctorCompIso A _ _).inv.app V).hom.hom h₁).trans h₂)
+    (v : V.obj.V) : ((resCompResIso A h).hom.app V).hom.hom v = v :=
+  -- Both factors of the composite are the identity on the underlying module.
+  (resFunctorCompIso_inv_app_hom_hom_apply A ⟨H.subtype, continuous_subtypeVal⟩
+      ⟨(K.subgroupOf H).subtype, continuous_subtypeVal⟩ V _).trans
+    (resFunctorCompIso_hom_app_hom_hom_apply A ⟨K.subtype, continuous_subtypeVal⟩
+      (Subgroup.subgroupOfContinuousMulEquivOfLe h).toContinuousMonoidHom V v)
 
 /-- Induction from `K` to `G` is right adjoint to restriction from `G` to `K.subgroupOf H`. -/
 private noncomputable def resIndAdjunctionOfLe (h : K ≤ H) :
@@ -116,11 +111,7 @@ private theorem resIndAdjunctionOfLe_counit_apply (h : K ≤ H)
   have h₁ : ((resIndAdjunctionOfLe A h).counit.app W).hom.hom f =
       ((resIndAdjunction A K).counit.app _).hom.hom f :=
     (congrArg (fun φ ↦ φ.hom.hom f) hc).trans (resEquiv_unitIso_inv_app_hom_hom_apply _ W _)
-  -- The first factor, the counit of `resIndAdjunction`, is evaluation at `1`.
-  have h₂ : ((resIndAdjunction A K).counit.app _).hom.hom f = f.val.val 1 :=
-    (congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom _)).trans
-      (indEvalOne_hom_apply _ f)
-  exact h₁.trans h₂
+  exact h₁.trans (resIndAdjunction_counit_app_hom_hom_apply _ f)
 
 /-- The counit of `resIndCompAdjunction` is evaluation at `1` twice. -/
 private theorem resIndCompAdjunction_counit_apply (W : SmoothRep.{max v w} A (K.subgroupOf H))
@@ -134,17 +125,10 @@ private theorem resIndCompAdjunction_counit_apply (W : SmoothRep.{max v w} A (K.
         (((resIndAdjunction A H).counit.app X).hom.hom f) :=
     congrArg (fun φ ↦ φ.hom.hom f) (Adjunction.comp_counit_app
       (resIndAdjunction A H) (resIndAdjunction A (K.subgroupOf H)) W)
-  -- The inner counit evaluates `f` at `1`.
-  have h₂ : ((resIndAdjunction A H).counit.app X).hom.hom f = f.val.val 1 :=
-    (congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom X)).trans
-      (indEvalOne_hom_apply X f)
-  -- The outer counit evaluates the result at `1`.
-  have h₃ : ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom (f.val.val 1) =
-      (f.val.val 1).val.val 1 :=
-    (congrArg (fun φ ↦ φ.hom (f.val.val 1)) (resIndAdjunction_counit_app_hom W)).trans
-      (indEvalOne_hom_apply W (f.val.val 1))
-  exact h₁.trans
-    ((congrArg ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom h₂).trans h₃)
+  -- Both counits are evaluations at `1`.
+  exact h₁.trans ((congrArg ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom
+    (resIndAdjunction_counit_app_hom_hom_apply X f)).trans
+      (resIndAdjunction_counit_app_hom_hom_apply W (f.val.val 1)))
 
 /-- **Transitivity of smooth induction.** For subgroups `K ≤ H` of a group `G`
 with separately continuous multiplication, smooth
