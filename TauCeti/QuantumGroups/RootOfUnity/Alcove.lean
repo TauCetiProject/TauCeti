@@ -27,7 +27,12 @@ When `q` is a root of unity in a field of characteristic zero and `ℓ` is the o
 weights in `C_ℓ` are, provided `0 ∈ C_ℓ`, the highest weights of the simple objects of the
 semisimplified category of tilting modules over the quantum group `U_q(𝔤)` (Sawin, Theorem 2).
 The conditions above are the explicit form of the condition that `λ + ρ` lie in the open
-fundamental alcove of the affine Weyl group `W_ℓ`, which is not proved in this file. The two cases
+fundamental alcove of the affine Weyl group `W_ℓ`. That identification is proved in
+`TauCeti.QuantumGroups.RootOfUnity.LevelAlcove`, phrased with the fundamental alcove of the
+level-`ℓ` pairing `P_ℓ` of a symmetrizer `d`: when `m ∤ ℓ` and every `d_β` is prime to `ℓ`
+(`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`), and when
+every `d_β` divides `ℓ` and `d_θ = m`, so that `m ∣ ℓ`
+(`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`). The two cases
 reflect the structure of `W_ℓ`: its translation lattice is `ℓ` times the root lattice when `m ∤ ℓ`
 and `ℓ` times the coroot lattice, through the normalized invariant form, when `m ∣ ℓ` (Sawin,
 Lemma 1). For instance,
@@ -82,7 +87,9 @@ variable [Preorder R]
 `m ⟨λ + ρ, θ^∨⟩ < ℓ` if the lacing number `m` divides `ℓ`, and with `⟨λ + ρ, θ_s^∨⟩ < ℓ`
 otherwise, where `ρ` is the Weyl vector, `θ` the highest root and `θ_s` the highest short root.
 This is the explicit form of the condition that `λ + ρ` lie in the open fundamental alcove of the
-affine Weyl group at level `ℓ`. -/
+affine Weyl group at level `ℓ`; see
+`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime` and
+`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`. -/
 def levelAlcove (ℓ : ℕ) : Set M :=
   {x | (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
     if b.lacingNumber ∣ (ℓ : ℤ) then
