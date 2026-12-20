@@ -63,13 +63,11 @@ private def prodToKaehler : Ω[D⁄C] × Ω[D⁄B] →ₗ[D] Ω[D⁄A] :=
 private theorem prodToKaehler_inl_map (ω : Ω[B⁄A]) :
     prodToKaehler A B C D (map A C B D ω, 0) = map A A B D ω := by
   have : Algebra.IsPushout A C B D := .symm inferInstance
-  rw [← one_smul D (map _ _ _ _ ω), ← tensorKaehlerEquiv_tmul]
-  simp [prodToKaehler, -tensorKaehlerEquiv_tmul]
+  simp [prodToKaehler]
 
 private theorem prodToKaehler_inr_map (ω : Ω[C⁄A]) :
     prodToKaehler A B C D (0, map A B C D ω) = map A A C D ω := by
-  rw [← one_smul D (map _ _ _ _ ω), ← tensorKaehlerEquiv_tmul]
-  simp [prodToKaehler, -tensorKaehlerEquiv_tmul]
+  simp [prodToKaehler]
 
 /-- The pair `(d_C x, d_B x)` is sent back to `d_A x` by the map `Ω[D⁄C] × Ω[D⁄B] → Ω[D⁄A]`. -/
 private theorem prodToKaehler_D (x : D) :

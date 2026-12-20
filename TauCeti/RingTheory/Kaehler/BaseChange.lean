@@ -42,6 +42,7 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
 * `KaehlerDifferential.tensorKaehlerEquiv_tmul`: for `B = S ⊗[R] A`, the isomorphism
   `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends `b ⊗ ω` to `b • map R S A B ω`.
+* `KaehlerDifferential.tensorKaehlerEquiv_symm_map`: its inverse sends `map R S A B ω` to `1 ⊗ ω`.
 * `KaehlerDifferential.isBaseChange_map`: for `B = S ⊗[R] A`, the map `Ω[A⁄R] → Ω[B⁄S]` is a base
   change along `A → B`.
 * `TauCeti.finrank_kaehlerDifferential_le_of_formallyUnramified_mvPolynomial`: a field formally
@@ -165,6 +166,14 @@ theorem tensorKaehlerEquiv_tmul (b : B) (ω : Ω[A⁄R]) :
     exact congrArg (b • ·) (LinearMap.congr_fun h ω)
   ext a
   simp
+
+/-- For a base change `B = S ⊗[R] A`, the inverse of
+`KaehlerDifferential.tensorKaehlerEquiv : B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends the image of `ω` under
+`KaehlerDifferential.map R S A B` back to `1 ⊗ ω`. -/
+@[simp]
+theorem tensorKaehlerEquiv_symm_map (ω : Ω[A⁄R]) :
+    (tensorKaehlerEquiv R S A B).symm (map R S A B ω) = 1 ⊗ₜ ω :=
+  (LinearEquiv.symm_apply_eq _).2 (by simp)
 
 variable (R S A B) in
 /-- For a base change `B = S ⊗[R] A`, the map `KaehlerDifferential.map R S A B : Ω[A⁄R] → Ω[B⁄S]`
