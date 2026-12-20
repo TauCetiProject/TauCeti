@@ -101,14 +101,17 @@ private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A)
 private theorem ofId_comp_eval_one :
     (1 : WithConv (coordinateRing R Γ →ₐ[R] A)).ofConv =
       (Algebra.ofId R A).comp (eval R Γ 1) := by
-  rw [eval_one_eq_counitAlgHom, AlgHom.convOne_def, ofConv_toConv]
+  let p := (AlgHom.mapValue (Algebra.ofId R A)).comp (toPoints R Γ)
+  simpa only [p, MonoidHom.comp_apply, AlgHom.mapValue_apply, toPoints_apply, ofConv_toConv]
+    using congrArg WithConv.ofConv (map_one p).symm
 
 private theorem ofId_comp_eval_mul (a b : Γ) :
     (toConv ((Algebra.ofId R A).comp (eval R Γ a)) *
       toConv ((Algebra.ofId R A).comp (eval R Γ b))).ofConv =
       (Algebra.ofId R A).comp (eval R Γ (a * b)) := by
-  rw [← toPoints_apply, ← toPoints_apply, ← toPoints_apply, map_mul,
-    AlgHom.comp_convMul_distrib]
+  let p := (AlgHom.mapValue (Algebra.ofId R A)).comp (toPoints R Γ)
+  simpa only [p, MonoidHom.comp_apply, AlgHom.mapValue_apply, toPoints_apply, ofConv_toConv]
+    using congrArg WithConv.ofConv (map_mul p a b).symm
 
 private theorem pointAct_one (ρ : Γ →* Aut H) (n : H →ₐ[R] A) :
     pointAct ρ (1 : WithConv (coordinateRing R Γ →ₐ[R] A)).ofConv n = n := by
