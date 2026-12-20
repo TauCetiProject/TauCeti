@@ -329,4 +329,55 @@ end Functoriality
 
 end Group
 
+section
+universe w₁
+
+variable {R Γ : Type*} {A : Type w₁} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- Images of the delta functions form a complete family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_delta [Fintype Γ] (g : coordinateRing R Γ →ₐ[R] A) :
+    CompleteOrthogonalIdempotents (g ∘ delta R Γ) := by
+  classical
+  have he := (CompleteOrthogonalIdempotents.single (fun _ : Γ ↦ R)).map
+    (g.comp (functionAlgEquiv R Γ).symm.toAlgHom).toRingHom
+  convert he using 1
+  funext γ
+  simp [← functionAlgEquiv_delta]
+
+/-- The images of the delta functions sum to one. -/
+theorem sum_delta [Fintype Γ] (g : coordinateRing R Γ →ₐ[R] A) :
+    ∑ γ, g (delta R Γ γ) = 1 :=
+  (completeOrthogonalIdempotents_delta g).complete
+
+variable [Finite Γ] {H : Type*} [Semiring H] [Algebra R H]
+
+/-- Two homomorphisms to `A` are equal if they are equal on each piece of `A` on which a given point
+of the constant group is constant. -/
+theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →ₐ[R] A}
+    (hf : ∀ (B : Type w₁) [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (γ : Γ),
+      φ.comp g = (Algebra.ofId R B).comp (eval R Γ γ) → φ.comp f = φ.comp f') : f = f' := by
+  classical
+  have := Fintype.ofFinite Γ
+  have hmul (γ : Γ) (x : coordinateRing R Γ) :
+      (g x - algebraMap R A (eval R Γ γ x)) * g (delta R Γ γ) = 0 := by
+    rw [← g.commutes, ← map_sub, ← map_mul]
+    convert map_zero g
+    apply (functionAlgEquiv R Γ).injective
+    ext γ'
+    rcases eq_or_ne γ' γ with rfl | h <;> simp [*]
+  apply AlgHom.ext
+  intro h
+  apply (completeOrthogonalIdempotents_delta g).bijective_pi.1
+  funext γ
+  let I := Ideal.span {1 - g (delta R Γ γ)}
+  refine DFunLike.congr_fun (hf (A ⧸ I) (Ideal.Quotient.mkₐ R I) γ ?_) h
+  ext x
+  refine Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton'.mpr
+    ⟨g x - algebraMap R A (eval R Γ γ x), ?_⟩)
+  exact (by linear_combination -(hmul γ x) :
+    (g x - algebraMap R A (eval R Γ γ x)) * (1 - g (delta R Γ γ)) =
+      g x - algebraMap R A (eval R Γ γ x))
+
+end
+
 end TauCeti.ConstantGroup
