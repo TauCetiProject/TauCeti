@@ -32,7 +32,8 @@ closed under adjacency, hence all of `V` by connectedness, and the copy is an is
 * `SimpleGraph.cycleGraph_isDistanceRegular`: `C_n` is distance-regular for `n ≥ 1`.
 * `SimpleGraph.exists_iso_cycleGraph`: a connected `2`-regular graph on a finite vertex type is
   isomorphic to a cycle graph.
-* `SimpleGraph.isHamiltonian_of_isRegularOfDegree_two`: a connected `2`-regular graph on a
+* `SimpleGraph.Connected.isHamiltonian_of_isRegularOfDegree_two`: a connected `2`-regular graph
+  on a
   finite vertex type is Hamiltonian.
 
 ## References
@@ -134,7 +135,7 @@ theorem exists_iso_cycleGraph {V : Type*} [Finite V] {G : SimpleGraph V} [G.Loca
   rwa [f.injective hjj] at hj'
 
 /-- A connected `2`-regular graph on a finite vertex type is Hamiltonian. -/
-theorem isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
+theorem Connected.isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
     [Fintype V] [DecidableEq V] [G.LocallyFinite] (hG : G.Connected)
     (h2 : G.IsRegularOfDegree 2) : G.IsHamiltonian := by
   classical

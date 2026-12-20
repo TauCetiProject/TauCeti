@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexBoundary
 import TauCeti.Data.Finset.Card
@@ -56,7 +57,7 @@ theorem IsVertexTransitive.not_isCutVertex [Finite V] (hvt : G.IsVertexTransitiv
   obtain ⟨u, v, p, hp, hmax⟩ := Walk.exists_isPath_forall_isPath_length_le_length G
   obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.1 hvt u w
   rw [← hφ]
-  exact fun hw ↦ not_isCutVertex_of_forall_length_le (p := p) hp hmax (φ.isCutVertex_iff.1 hw)
+  exact fun hw ↦ hp.not_isCutVertex_of_forall_length_le hmax (φ.isCutVertex_iff.1 hw)
 
 /-- A connected finite vertex-transitive graph on at least three vertices is
 `2`-vertex-connected. -/
@@ -155,33 +156,24 @@ private lemma exists_isFragment_of_isSeparator [Fintype V] [DecidableEq V] [G.Lo
     {u v x y : V} (hsep : G.IsSeparator x y {u, v}) :
     ∃ S : Finset V, IsFragment G S := by
   classical
-  have hx : x ≠ u ∧ x ≠ v := by simpa [not_or] using hsep.left_notMem
-  have hy : y ≠ u ∧ y ≠ v := by simpa [not_or] using hsep.right_notMem
-  let S₀ : Finset V := univ.filter fun z ↦
-    z ≠ u ∧ z ≠ v ∧ ∃ p : G.Walk x z, ∀ w ∈ p.support, w ≠ u ∧ w ≠ v
-  have hxS₀ : x ∈ S₀ := mem_filter.2 ⟨mem_univ x, hx.1, hx.2, Walk.nil, by simp [hx.1, hx.2]⟩
+  let c : (G.induce ({u, v} : Set V)ᶜ).ConnectedComponent :=
+    (G.induce ({u, v} : Set V)ᶜ).connectedComponentMk ⟨x, hsep.left_notMem⟩
+  let S₀ : Finset V := c.vertsFinset
+  have hxS₀ : x ∈ S₀ :=
+    ConnectedComponent.mem_vertsFinset.2
+      (ConnectedComponent.mem_image_val_supp_iff.2 ⟨hsep.left_notMem, rfl⟩)
   have hsub : G.vertexBoundary S₀ ⊆ {u, v} := by
     intro w hw
     obtain ⟨hwS, z, hz, hzw⟩ := mem_vertexBoundary.1 hw
-    obtain ⟨-, -, -, p, hp⟩ := mem_filter.1 hz
     by_contra hwuv
-    simp only [mem_insert, mem_singleton, not_or] at hwuv
-    refine hwS (mem_filter.2 ⟨mem_univ w, hwuv.1, hwuv.2, p.concat hzw, fun t ht ↦ ?_⟩)
-    rw [Walk.support_concat, List.mem_append, List.mem_singleton] at ht
-    rcases ht with ht | rfl
-    · exact hp t ht
-    · exact hwuv
+    exact c.not_adj_of_mem_vertsFinset (by simpa using hwuv) hwS hz hzw.symm
   have hyS₀ : y ∉ S₀ := by
     intro hy'
-    obtain ⟨-, -, -, p, hp⟩ := mem_filter.1 hy'
-    obtain ⟨w, hw, hwuv⟩ := hsep.exists_mem_support p
-    rcases hwuv with rfl | rfl
-    · exact (hp w hw).1 rfl
-    · exact (hp w hw).2 rfl
-  have hyB₀ : y ∉ G.vertexBoundary S₀ := fun h ↦ by
-    have := hsub h
-    simp only [mem_insert, mem_singleton] at this
-    exact this.elim hy.1 hy.2
+    obtain ⟨_, hcy⟩ := ConnectedComponent.mem_image_val_supp_iff.1
+      (ConnectedComponent.mem_vertsFinset.1 hy')
+    exact hsep.not_reachable (ConnectedComponent.exact hcy.symm)
+  have hyB₀ : y ∉ G.vertexBoundary S₀ := fun h ↦
+    hsep.right_notMem (by simpa using hsub h)
   exact ⟨S₀, ⟨x, hxS₀⟩, (card_le_card hsub).trans ((card_insert_le _ _).trans (by simp)),
     ⟨y, mem_compl.2 fun h ↦ (mem_union.1 h).elim hyS₀ hyB₀⟩⟩
 
@@ -514,36 +506,25 @@ theorem IsVertexTransitive.isVertexConnected_three [Finite V] [G.LocallyFinite]
   refine ⟨?_, fun s hs ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_⟩
   · rw [ENat.card_eq_coe_fintype_card]
     exact_mod_cast hcard
-  · rw [reachable_induce_iff]
-    simp only [Set.mem_compl_iff] at hx hy ⊢
-    have hs_card : s.toFinset.card < 3 := by
+  · have hs_card : s.toFinset.card < 3 := by
       have h1 : (s.toFinset.card : ℕ∞) = s.encard := by
         rw [← Set.encard_coe_eq_coe_finsetCard, Set.coe_toFinset]
       exact_mod_cast h1.trans_lt hs
-    rcases (by omega : s.toFinset.card = 0 ∨ s.toFinset.card = 1 ∨ s.toFinset.card = 2) with
-      h0 | h1 | h2
+    by_cases h0 : s.toFinset.card = 0
     · have hs0 : s = ∅ := Set.toFinset_eq_empty.1 (Finset.card_eq_zero.1 h0)
       subst hs0
+      rw [reachable_induce_iff]
       obtain ⟨q⟩ := hG.preconnected x y
       exact ⟨q, fun _ _ ↦ Set.notMem_empty _⟩
-    · obtain ⟨u, hu⟩ := Finset.card_eq_one.1 h1
-      have hsu : s = {u, u} := by
-        ext w
-        simp [← Set.mem_toFinset, hu]
-      subst hsu
-      have hns := not_isSeparator_pair hvt hG hdeg (u := u) (v := u) (x := x) (y := y)
-      rw [isSeparator_iff] at hns
-      push Not at hns
-      exact hns hx hy
-    · obtain ⟨u, v, -, huv⟩ := Finset.card_eq_two.1 h2
-      have hsuv : s = {u, v} := by
-        ext w
-        simp [← Set.mem_toFinset, huv]
-      subst hsuv
-      have hns := not_isSeparator_pair hvt hG hdeg (u := u) (v := v) (x := x) (y := y)
-      rw [isSeparator_iff] at hns
-      push Not at hns
-      exact hns hx hy
+    · have hpair : ∃ u v : V, s = {u, v} := by
+        rcases (by omega : s.toFinset.card = 1 ∨ s.toFinset.card = 2) with h1 | h2
+        · obtain ⟨u, hu⟩ := Finset.card_eq_one.1 h1
+          exact ⟨u, u, by ext w; simp [← Set.mem_toFinset, hu]⟩
+        · obtain ⟨u, v, -, huv⟩ := Finset.card_eq_two.1 h2
+          exact ⟨u, v, by ext w; simp [← Set.mem_toFinset, huv]⟩
+      obtain ⟨u, v, rfl⟩ := hpair
+      by_contra hnr
+      exact not_isSeparator_pair hvt hG hdeg ⟨hx, hy, hnr⟩
 
 end ThreeConnected
 

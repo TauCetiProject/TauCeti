@@ -317,11 +317,8 @@ theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finse
   classical
   let H : Subgroup (Equiv.Perm X) := (MulAction.toPermHom G X).range
   have : Fintype H := Fintype.ofFinite H
-  have : IsPretransitive H X := ⟨fun x y ↦ by
-    obtain ⟨g, rfl⟩ := exists_smul_eq G x y
-    exact ⟨⟨MulAction.toPermHom G X g, g, rfl⟩, by
-      simp only [Subgroup.smul_def, Equiv.Perm.smul_def, MulAction.toPermHom_apply,
-        MulAction.toPerm_apply]⟩⟩
+  have : IsPretransitive H X :=
+    .of_smul_eq (M := G) (fun g ↦ ⟨MulAction.toPermHom G X g, g, rfl⟩) (by simp)
   have hH : ∀ σ : H, k ≤ #{y ∈ C | σ • y ∈ B} := by
     rintro ⟨_, g, rfl⟩
     let σ : H := ⟨MulAction.toPermHom G X g, g, rfl⟩
@@ -329,17 +326,13 @@ theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finse
       ext x
       simp only [σ, mem_smul_finset, Subgroup.smul_def, Equiv.Perm.smul_def,
         MulAction.toPermHom_apply, MulAction.toPerm_apply]
-    have hcard : #(B ∩ σ • C) ≤ #{y ∈ C | σ • y ∈ B} := by
-      refine card_le_card_of_injOn (fun x ↦ σ⁻¹ • x) ?_ ?_
-      · intro x hx
-        rw [mem_coe, mem_inter] at hx
-        obtain ⟨y, hy, hyx⟩ := mem_smul_finset.1 hx.2
-        simp only [mem_coe, mem_filter]
-        have hyx' : σ⁻¹ • x = y := by rw [← hyx, inv_smul_smul]
-        exact ⟨hyx' ▸ hy, by rw [smul_inv_smul]; exact hx.1⟩
-      · intro x _ y _ hxy
-        exact MulAction.injective σ⁻¹ hxy
-    exact (h g).trans (hsmul ▸ hcard)
+    have hcard : #(B ∩ σ • C) = #{y ∈ C | σ • y ∈ B} := by
+      rw [← card_smul_finset σ⁻¹, smul_finset_inter, inv_smul_smul, inter_comm,
+        ← filter_mem_eq_inter]
+      congr 1
+      ext y
+      simp [mem_inv_smul_finset_iff]
+    exact (h g).trans (hsmul ▸ hcard.le)
   have hsum := TauCeti.sum_card_filter_smul_mem_mul_natCard (G := H) id C B
   rw [Nat.card_eq_fintype_card] at hsum
   have hlow : Fintype.card H * k ≤ ∑ σ : H, #{y ∈ C | σ • y ∈ B} := by

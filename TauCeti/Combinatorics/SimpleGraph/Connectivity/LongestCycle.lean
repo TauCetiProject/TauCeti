@@ -21,14 +21,16 @@ two longest cycles in a `3`-vertex-connected finite graph share at least three v
 
 ## Main results
 
-* `SimpleGraph.not_disjoint_of_longest_cycles`: any two longest cycles in a `2`-vertex-connected
+* `SimpleGraph.IsVertexConnected.not_disjoint_of_longest_cycles`: any two longest cycles in a
+  `2`-vertex-connected
   finite graph share at least one vertex.
 * `SimpleGraph.isCutVertex_of_longest_cycles_inter_singleton`: if two longest cycles meet in a
   single vertex `x`, then `x` is a cut vertex.
 * `SimpleGraph.isSeparator_of_longest_cycles_inter_two`: if two longest cycles meet in exactly
   two vertices `u` and `v`, then `{u, v}` separates every other vertex of the first cycle from
   every other vertex of the second.
-* `SimpleGraph.three_le_card_inter_of_longest_cycles`: any two longest cycles in a
+* `SimpleGraph.IsVertexConnected.three_le_card_inter_of_longest_cycles`: any two longest cycles
+  in a
   `3`-vertex-connected finite graph share at least three vertices.
 
 ## References
@@ -49,7 +51,7 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- Two vertex-disjoint longest cycles cannot exist in a `2`-vertex-connected finite graph: the
 two connecting paths and the longer arcs of each cycle give a longer cycle. -/
-theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
+theorem IsVertexConnected.not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
     {u w : V} {c : G.Walk u u} {d : G.Walk w w} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (z : V) (e : G.Walk z z), e.IsCycle → e.length ≤ c.length)
     (hmax' : ∀ (z : V) (e : G.Walk z z), e.IsCycle → e.length ≤ d.length) :
@@ -196,21 +198,12 @@ theorem isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
   -- `D : x ⇝ z` of `d'` produces a cycle of length `C.length + p.length + D.length`.
   have hcyc : ∀ {C : G.Walk x y} {D : G.Walk x z}, C.IsPath → D.IsPath →
       (∀ w ∈ C.support, w ∈ c'.support) → (∀ w ∈ D.support, w ∈ d'.support) →
-      ((C.append p).append D.reverse).IsCycle := by
-    intro C D hC hD hCc hDd
-    have hCp : (C.append p).IsPath :=
-      hC.append_of_inter hp fun w hw hwp ↦ hpc w hwp (hCc w hw)
-    have hintCD : (C.append p).InternallyDisjoint D :=
-      Walk.internallyDisjoint_def.2 fun w hw1 hw2 ↦ by
-        rw [Walk.mem_support_append_iff] at hw1
-        rcases hw1 with hwc | hwp
-        · exact .inl (hinter' w (hCc w hwc) (hDd w hw2))
-        · exact .inr (hpd w hwp (hDd w hw2))
-    refine hCp.isCycle_append_reverse_of_internallyDisjoint hD hintCD ?_
-    simp only [Walk.length_append]
-    have h1 : 0 < C.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx.symm)
-    have h2 : 0 < D.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hzx.symm)
-    omega
+      ((C.append p).append D.reverse).IsCycle :=
+    fun hC hD hCc hDd ↦ hD.isCycle_append_append_reverse hC hp
+      (fun h ↦ hzx (hinter' z (h ▸ hy) hz))
+      (fun w hwd hwc ↦ hinter' w (hCc w hwc) (hDd w hwd))
+      (fun w hwd hwp ↦ hpd w hwp (hDd w hwd))
+      (fun w hwc hwp ↦ hpc w hwp (hCc w hwc))
   have hcycU := hcyc (hc'.isPath_takeUntil hy)
     ((Walk.isPath_reverse_iff _).2 (hd'.isPath_dropUntil hz hzx.symm))
     (fun _ hw ↦ Walk.support_takeUntil_subset_support c' hy hw)
@@ -424,7 +417,7 @@ theorem isSeparator_of_longest_cycles_inter_two
 
 /-- **Godsil–Royle, Chapter 3, Exercise 19.** Any two longest cycles in a `3`-vertex-connected
 finite graph share at least three vertices. -/
-theorem three_le_card_inter_of_longest_cycles [Finite V] [DecidableEq V]
+theorem IsVertexConnected.three_le_card_inter_of_longest_cycles [Finite V] [DecidableEq V]
     (hG : G.IsVertexConnected 3) {u v : V} {c : G.Walk u u} {d : G.Walk v v}
     (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
@@ -435,7 +428,7 @@ theorem three_le_card_inter_of_longest_cycles [Finite V] [DecidableEq V]
   by_contra hlt
   push Not at hlt
   rcases (by omega : #I = 0 ∨ #I = 1 ∨ #I = 2) with h0 | h1 | h2
-  · exact not_disjoint_of_longest_cycles h2conn hc hd hmax hmax'
+  · exact h2conn.not_disjoint_of_longest_cycles hc hd hmax hmax'
       (List.disjoint_left.2 fun z hzc hzd ↦ by
         have : z ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 hzc, List.mem_toFinset.2 hzd⟩
         rw [Finset.card_eq_zero.1 h0] at this

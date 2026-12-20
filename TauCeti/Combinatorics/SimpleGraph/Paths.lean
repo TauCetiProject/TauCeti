@@ -528,16 +528,9 @@ theorem IsPath.isCycle_append_reverse_of_internallyDisjoint {u v : V} {P Q : G.W
 
 /-- A vertex of the arc of a path after a vertex `x ≠ a` is not the start `a` of the path. -/
 theorem IsPath.start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G.Walk a b}
-    (hP : P.IsPath) (hx : x ∈ P.support) (hxa : x ≠ a) : a ∉ (P.dropUntil x hx).support := by
-  intro ha
-  have hspec : ((P.takeUntil x hx).append (P.dropUntil x hx)).IsPath := by
-    rwa [take_spec]
-  obtain ⟨-, -, hdisj⟩ := (isPath_append (p := P.takeUntil x hx) (q := P.dropUntil x hx)).1 hspec
-  have hatail : a ∈ (P.dropUntil x hx).support.tail := by
-    have hcons := cons_tail_support (P.dropUntil x hx)
-    rw [← hcons, List.mem_cons] at ha
-    exact ha.resolve_left hxa.symm
-  exact List.disjoint_left.1 hdisj (P.takeUntil x hx).start_mem_support hatail
+    (hP : P.IsPath) (hx : x ∈ P.support) (hxa : x ≠ a) : a ∉ (P.dropUntil x hx).support :=
+  fun ha ↦ (P.take_spec hx ▸ hP).ne_of_mem_support_of_append hxa.symm
+    (P.takeUntil x hx).start_mem_support ha rfl
 
 /-- A neighbour `x` of the first vertex `u` of a path `p : G.Walk u v` lies on `p` whenever
 every path from `x` to `v` has length at most `p.length`. -/

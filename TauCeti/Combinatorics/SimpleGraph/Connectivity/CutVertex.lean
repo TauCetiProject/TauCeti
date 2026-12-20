@@ -296,7 +296,8 @@ theorem Walk.IsPath.not_isCutVertex_of_forall_adj_mem_support {G : SimpleGraph V
   · exact hqy (by simpa using h)
 
 /-- The first vertex of a longest path is not a cut vertex. -/
-theorem not_isCutVertex_of_forall_length_le {G : SimpleGraph V} {u v : V} {p : G.Walk u v}
+theorem Walk.IsPath.not_isCutVertex_of_forall_length_le {G : SimpleGraph V} {u v : V}
+    {p : G.Walk u v}
     (hp : p.IsPath)
     (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) :
     ¬G.IsCutVertex u :=

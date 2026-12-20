@@ -20,7 +20,8 @@ vertex-transitive graph: on `n ≥ 3` vertices, there is a cycle of length `ℓ`
 
 ## Main results
 
-* `SimpleGraph.exists_isCycle_three_mul_card_le_length_sq`: Babai's theorem (Godsil–Royle,
+* `SimpleGraph.IsVertexTransitive.exists_isCycle_three_mul_card_le_length_sq`: Babai's theorem
+  (Godsil–Royle,
   Theorem 3.6.3).
 
 ## References
@@ -41,8 +42,8 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- **Babai's theorem (Godsil–Royle, Theorem 3.6.3).** A connected finite vertex-transitive graph
 on `n ≥ 3` vertices has a cycle of length `ℓ` with `3n ≤ ℓ²`. -/
-theorem exists_isCycle_three_mul_card_le_length_sq [Fintype V] (hG : G.Connected)
-    (hvt : G.IsVertexTransitive) (hV : 3 ≤ Fintype.card V) :
+theorem IsVertexTransitive.exists_isCycle_three_mul_card_le_length_sq [Fintype V]
+    (hvt : G.IsVertexTransitive) (hG : G.Connected) (hV : 3 ≤ Fintype.card V) :
     ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧ 3 * Fintype.card V ≤ c.length ^ 2 := by
   classical
   have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
@@ -53,7 +54,7 @@ theorem exists_isCycle_three_mul_card_le_length_sq [Fintype V] (hG : G.Connected
   by_cases hd2 : d = 2
   · subst hd2
     have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
-    obtain ⟨c, hc⟩ := (isHamiltonian_of_isRegularOfDegree_two hG hd).exists_isHamiltonianCycle v₀
+    obtain ⟨c, hc⟩ := (hG.isHamiltonian_of_isRegularOfDegree_two hd).exists_isHamiltonianCycle v₀
     refine ⟨v₀, c, hc.isCycle, ?_⟩
     rw [hc.length_eq, sq]
     exact Nat.mul_le_mul_right _ hV
@@ -80,7 +81,7 @@ theorem exists_isCycle_three_mul_card_le_length_sq [Fintype V] (hG : G.Connected
       ext x
       simp [d, Walk.support_map, Finset.mem_smul_finset, RelIso.smul_def]
     rw [← hd_supp]
-    exact three_le_card_inter_of_longest_cycles h3conn hc hd_cyc hmax hd_max
+    exact h3conn.three_le_card_inter_of_longest_cycles hc hd_cyc hmax hd_max
   rwa [hcard, ← sq] at hbound
 
 end SimpleGraph
