@@ -732,7 +732,8 @@ private theorem pathAngle_squareCenterDirection_eq_arg_sub {a b : Fin 2 → I} (
       Complex.arg (squareCenterOffset b) - Complex.arg (squareCenterOffset a) := by
   rw [pathAngle_eq_sub γ (continuousOn_squareCenterDirection.mono hrange)
     (continuous_iff_continuousAt.2 fun t ↦ (Complex.continuousAt_arg (hslit t)).comp
-      (f := fun s ↦ squareCenterOffset (γ s)) (by fun_prop)) fun t ↦ rfl]
+      (f := fun s ↦ squareCenterOffset (γ s)) (by fun_prop))
+    fun t ↦ (Complex.circleDirection_eq_exp_arg _).symm]
   simp only [comp_apply, Path.source, Path.target]
 
 /-- Along an edge of the square that avoids the closed positive real axis, as seen from the

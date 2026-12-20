@@ -23,8 +23,9 @@ continuous complex function `f : C(X, ℂ)` to a continuous map
 Because `Circle` is a topological group under complex multiplication, radial normalization is
 multiplicative and sends `1` to `1`.
 
-Pointwise, the direction of a single complex number is `Complex.circleDirection z = exp (i arg z)`,
-which is `z / ‖z‖` for `z ≠ 0` and is defined everywhere, so it can be composed with maps that
+Pointwise, the direction of a single complex number is `Complex.circleDirection z`, the direction
+map `TauCeti.sphereDirection` of `ℂ` read in `Circle`. It is `z / ‖z‖ = exp (i arg z)` for
+`z ≠ 0` and is defined everywhere, so it can be composed with maps that
 vanish somewhere and is continuous wherever they do not.
 
 ## Main definitions
@@ -47,11 +48,10 @@ vanish somewhere and is continuous wherever they do not.
 * `ContinuousMap.exists_path_eq_div_norm`: normalization on the unit interval with equal
   endpoint directions gives a loop in `Circle`.
 * `Circle.ne_zero_of_coe_eq_div_norm`: a point of the circle equal to `w / ‖w‖` forces `w ≠ 0`.
-* `Complex.coe_circleDirection`, `Complex.ofReal_norm_mul_circleDirection`,
-  `Complex.circleDirection_coe`, `Complex.circleDirection_ofReal_mul`,
-  `ContinuousOn.circleDirection`: the direction of `z ≠ 0` is `z / ‖z‖`, so `z = ‖z‖ ·` its
-  direction, points of the circle are their own directions, positive real multiples have the same
-  direction, and the direction is continuous away from `0`.
+* `Complex.coe_circleDirection`, `Complex.circleDirection_zero`,
+  `Complex.circleDirection_eq_exp_arg`, `Complex.ofReal_norm_mul_circleDirection`,
+  `ContinuousOn.circleDirection`: the direction of `z ≠ 0` is `z / ‖z‖`, that of `0` is `1`, it
+  is `exp (i arg z)`, `z = ‖z‖ ·` its direction, and the direction is continuous away from `0`.
 -/
 
 public section
@@ -136,41 +136,49 @@ end Circle
 namespace Complex
 
 /-- The **direction** `z / ‖z‖` of a complex number `z ≠ 0`, as a point of the circle
-(`Complex.coe_circleDirection`): the point `exp (i arg z)`. It is `1` at `0`. -/
-@[expose]
+(`Complex.coe_circleDirection`), and `1` at `0` (`Complex.circleDirection_zero`). It is the
+direction map `TauCeti.sphereDirection` of `ℂ` with value `1` at the origin, read in `Circle`;
+equivalently, it is `exp (i arg z)` (`Complex.circleDirection_eq_exp_arg`). -/
 def circleDirection (z : ℂ) : Circle :=
-  Circle.exp (arg z)
+  ⟨TauCeti.sphereDirection ⟨1, by simp⟩ z, (TauCeti.sphereDirection _ z).property⟩
+
+/-- The point `circleDirection z` of the circle is the direction `TauCeti.sphereDirection` of `z`
+with value `1` at the origin. -/
+private theorem coe_circleDirection_eq (z : ℂ) :
+    (circleDirection z : ℂ) = TauCeti.sphereDirection ⟨1, by simp⟩ z :=
+  rfl
+
+/-- The direction of `0` is `1`. -/
+@[simp]
+theorem circleDirection_zero : circleDirection 0 = 1 := by
+  ext1
+  rw [coe_circleDirection_eq, TauCeti.sphereDirection_zero, Circle.coe_one]
 
 /-- Away from `0`, the direction of `z` is `z / ‖z‖`. -/
 theorem coe_circleDirection {z : ℂ} (hz : z ≠ 0) : (circleDirection z : ℂ) = z / ‖z‖ := by
-  rw [circleDirection, Circle.coe_exp, exp_arg_mul_I hz]
+  rw [coe_circleDirection_eq, TauCeti.coe_sphereDirection_of_ne_zero _ hz, NormedSpace.normalize,
+    real_smul, div_eq_inv_mul, ofReal_inv]
+
+/-- The direction of `z` is the point `exp (i arg z)` of the circle. -/
+theorem circleDirection_eq_exp_arg (z : ℂ) : circleDirection z = Circle.exp (arg z) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · ext1
+    rw [coe_circleDirection hz, Circle.coe_exp, exp_arg_mul_I hz]
 
 /-- A complex number is its norm times its direction. -/
 theorem ofReal_norm_mul_circleDirection (z : ℂ) : (‖z‖ : ℂ) * circleDirection z = z := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · rw [coe_circleDirection hz, mul_div_cancel₀ _ (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz))]
-
-/-- A point of the circle is its own direction. -/
-@[simp]
-theorem circleDirection_coe (ζ : Circle) : circleDirection ζ = ζ :=
-  Circle.exp_arg ζ
-
-/-- Positive real multiples of `z` have the direction of `z`. -/
-@[simp]
-theorem circleDirection_ofReal_mul {r : ℝ} (hr : 0 < r) (z : ℂ) :
-    circleDirection (r * z) = circleDirection z := by
-  rw [circleDirection, circleDirection, arg_ofReal_mul hr z]
-
-end Complex
+  rw [← real_smul, coe_circleDirection_eq, TauCeti.norm_smul_sphereDirection]
 
 /-- The direction of a complex function is continuous wherever the function is continuous and
 does not vanish. -/
-theorem ContinuousOn.circleDirection {Z : Type*} [TopologicalSpace Z] {g : Z → ℂ} {S : Set Z}
-    (hg : ContinuousOn g S) (h₀ : ∀ z ∈ S, g z ≠ 0) :
+theorem _root_.ContinuousOn.circleDirection {Z : Type*} [TopologicalSpace Z] {g : Z → ℂ}
+    {S : Set Z} (hg : ContinuousOn g S) (h₀ : ∀ z ∈ S, g z ≠ 0) :
     ContinuousOn (fun z ↦ (g z).circleDirection) S :=
-  (Topology.IsInducing.subtypeVal.continuousOn_iff).2 <|
-    (hg.div (Complex.continuous_ofReal.comp_continuousOn hg.norm) fun z hz ↦ by
-      simpa using h₀ z hz).congr fun z hz ↦ Complex.coe_circleDirection (h₀ z hz)
+  (Topology.IsInducing.subtypeVal.continuousOn_iff).2 fun z hz ↦
+    (continuous_subtypeVal.continuousAt.comp
+      (TauCeti.continuousAt_sphereDirection _ (h₀ z hz))).comp_continuousWithinAt (hg z hz)
+
+end Complex
 
 end

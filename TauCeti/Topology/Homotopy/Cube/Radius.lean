@@ -59,7 +59,9 @@ splitting off the first coordinate identifies the closed unit ball with the cube
   of its top face, which keeps each face `t j = c j` of the cube inside itself
   (`TauCeti.openBoxContractionTo_update`).
 * `TauCeti.norm_cubeHomeomorphClosedBall_eq_one_iff`: the cube homeomorphism onto the closed unit
-  ball of the sup norm carries `Cube.boundary N` onto the unit sphere.
+  ball of the sup norm carries `Cube.boundary N` onto the unit sphere, and
+  `TauCeti.coe_cubeHomeomorphClosedBall_cubeScale`: it turns the radial rescaling `cubeScale c`,
+  for `c ∈ [0, 1]`, into multiplication by `c`.
 * `TauCeti.closedBallHomeomorphProd`: the closed unit ball of the sup norm on `Fin (n + 1) → ℝ` is
   homeomorphic to `I × I^(Fin n)`, carrying the unit sphere onto `Cube.prodBoundary (Fin n)`.
 * `TauCeti.squareHomeomorphClosedBall`, `TauCeti.coe_squareHomeomorphClosedBall_apply`, and
@@ -421,6 +423,16 @@ the sup norm exactly when it lies on the boundary of the cube. -/
 theorem norm_cubeHomeomorphClosedBall_eq_one_iff (y : I^N) :
     ‖(cubeHomeomorphClosedBall N y : N → ℝ)‖ = 1 ↔ y ∈ Cube.boundary N := by
   rw [norm_cubeHomeomorphClosedBall, cubeRadius_eq_one_iff]
+
+/-- Rescaling the cube by `c ∈ [0, 1]` about its centre rescales its image in the closed unit ball
+of the sup norm by `c`. -/
+theorem coe_cubeHomeomorphClosedBall_cubeScale {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (y : I^N) :
+    (cubeHomeomorphClosedBall N (cubeScale c y) : N → ℝ) =
+      c • (cubeHomeomorphClosedBall N y : N → ℝ) := by
+  funext i
+  simp only [coe_cubeHomeomorphClosedBall_apply, cubeScale_apply_coe_of_le_one hc₀ hc₁,
+    Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- The closed unit ball of the sup norm on `Fin (n + 1) → ℝ` is the cube `I × I^(Fin n)`, through
 the affine homeomorphism `TauCeti.cubeHomeomorphClosedBall` followed by splitting off the first

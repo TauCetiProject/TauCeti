@@ -35,7 +35,7 @@ Since the direction from the centre has degree `1`
 comparison.
 
 The disc `TauCeti.squareDisc` maps the open unit disc onto the open square radially: it sends
-`ρ ζ`, for `0 < ρ < 1` and `ζ` on the unit circle, to the point at `sup` radius `ρ` from the
+`ρ ζ`, for `0 ≤ ρ < 1` and `ζ` on the unit circle, to the point at `sup` radius `ρ` from the
 centre (`TauCeti.cubeRadius`) in the direction `ζ`, the rescaling by `ρ` of the point of `∂I²` in
 the direction `ζ` (`TauCeti.squareDisc_apply_of_coe_eq_mul`). So it carries the circle of radius
 `ρ` onto the boundary of the square shrunk by `ρ` about its centre.
@@ -54,6 +54,8 @@ the direction `ζ` (`TauCeti.squareDisc_apply_of_coe_eq_mul`). So it carries the
   the degree of the map read on the circle of directions.
 * `TauCeti.cubeRadius_squareDisc`, `TauCeti.squareDisc_apply_of_coe_eq_mul`: `squareDisc z` has
   `sup` radius `|z|` from the centre, in the direction of `z`.
+* `TauCeti.squareDisc_injective`, `TauCeti.range_squareDisc`: `squareDisc` is a bijection of the
+  open unit disc onto the open square.
 -/
 
 public section
@@ -79,17 +81,6 @@ private theorem squareCenterOffset_eq_smul (y : Fin 2 → I) :
   apply Complex.ext <;>
     simp [Complex.equivRealProdCLM_symm_apply, coe_cubeHomeomorphClosedBall_apply] <;> ring
 
-/-- Rescaling the square by `c ∈ [0, 1]` about its centre rescales its image in the closed unit
-ball of the sup norm by `c`. -/
-private theorem coe_cubeHomeomorphClosedBall_cubeScale {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    (y : Fin 2 → I) :
-    (cubeHomeomorphClosedBall (Fin 2) (cubeScale c y) : Fin 2 → ℝ) =
-      c • (cubeHomeomorphClosedBall (Fin 2) y : Fin 2 → ℝ) := by
-  funext i
-  simp only [coe_cubeHomeomorphClosedBall_apply, cubeScale_apply_coe_of_le_one hc₀ hc₁,
-    Pi.smul_apply, smul_eq_mul]
-  ring
-
 /-- The point of the square whose image in the closed unit ball of the sup norm is the radial
 rescaling `ContinuousLinearEquiv.unitBallHomeomorph` of a point `z` of the closed unit disc. -/
 private def squareOfDisc (z : ℂ) (hz : ‖z‖ ≤ 1) : Fin 2 → I :=
@@ -109,11 +100,9 @@ private theorem continuous_squareOfDisc {X : Type*} [TopologicalSpace X] {f : X 
 /-- The offset from the centre of `squareOfDisc z` is a nonnegative multiple of `z`. -/
 private theorem exists_squareCenterOffset_squareOfDisc (z : ℂ) (hz : ‖z‖ ≤ 1) :
     ∃ k : ℝ, 0 ≤ k ∧ squareCenterOffset (squareOfDisc z hz) = k * z := by
-  refine ⟨1 / 2 * (gauge (complexCoord '' closedBall 0 1) (complexCoord z) /
-    gauge (closedBall 0 1) (complexCoord z)),
-    mul_nonneg (by norm_num) (div_nonneg (gauge_nonneg _) (gauge_nonneg _)), ?_⟩
-  rw [squareCenterOffset_eq_smul, coe_cubeHomeomorphClosedBall_squareOfDisc,
-    ContinuousLinearEquiv.unitBallHomeomorph_apply, gaugeRescale_def, map_smul,
+  obtain ⟨r, hr, h⟩ := complexCoord.exists_nonneg_unitBallHomeomorph_eq_smul z
+  refine ⟨1 / 2 * r, mul_nonneg (by norm_num) hr, ?_⟩
+  rw [squareCenterOffset_eq_smul, coe_cubeHomeomorphClosedBall_squareOfDisc, h, map_smul,
     ContinuousLinearEquiv.symm_apply_apply, smul_smul, Complex.real_smul]
 
 /-- `squareOfDisc` sends `c z`, for `c ∈ [0, 1]`, to the rescaling by `c` of `squareOfDisc z`. -/
@@ -159,8 +148,8 @@ theorem squareCenterDirection_squareBoundaryPoint (ζ : Circle) :
   -- The offset `k ζ` is not `0` on the boundary, so `k > 0`.
   have hk₀ : 0 < k := hk.lt_of_ne fun h ↦ hne (by rw [hoff, ← h, Complex.ofReal_zero, zero_mul])
   ext1
-  rw [coe_squareCenterDirection hne, hoff, ← Complex.coe_circleDirection (hoff ▸ hne),
-    Complex.circleDirection_ofReal_mul hk₀, Complex.circleDirection_coe]
+  rw [coe_squareCenterDirection hne, hoff, norm_mul, Complex.norm_real, Circle.norm_coe, mul_one,
+    Real.norm_of_nonneg hk, mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.2 hk₀.ne')]
 
 /-- A point of the boundary of the square is the point of the boundary in its direction from the
 centre. -/
@@ -204,16 +193,16 @@ def squareDisc : C(𝔻, Fin 2 → I) where
 private theorem squareDisc_apply (z : 𝔻) : squareDisc z = squareOfDisc z z.norm_lt_one.le :=
   rfl
 
-/-- `TauCeti.squareDisc` sends `z = ρ ζ`, with `ρ > 0` and `ζ` on the unit circle, to the point of
+/-- `TauCeti.squareDisc` sends `z = ρ ζ`, with `ρ ≥ 0` and `ζ` on the unit circle, to the point of
 `∂I²` in the direction `ζ` rescaled by `ρ` about the centre. -/
-theorem squareDisc_apply_of_coe_eq_mul {z : 𝔻} {ρ : ℝ} (hρ : 0 < ρ) {ζ : Circle}
+theorem squareDisc_apply_of_coe_eq_mul {z : 𝔻} {ρ : ℝ} (hρ : 0 ≤ ρ) {ζ : Circle}
     (hz : (z : ℂ) = ρ * ζ) : squareDisc z = cubeScale ρ (squareBoundaryPoint ζ) := by
   have hρ₁ : ρ ≤ 1 := by
     have h := z.norm_lt_one.le
     rwa [hz, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
-      Real.norm_of_nonneg hρ.le] at h
+      Real.norm_of_nonneg hρ] at h
   rw [squareDisc_apply, squareBoundaryPoint_apply]
-  exact squareOfDisc_eq_cubeScale hρ.le hρ₁ _ _ hz
+  exact squareOfDisc_eq_cubeScale hρ hρ₁ _ _ hz
 
 /-- `TauCeti.squareDisc z` is the point of `∂I²` in the direction of `z` rescaled by `|z|` about
 the centre. -/
@@ -236,5 +225,25 @@ theorem cubeRadius_squareDisc (z : 𝔻) : cubeRadius (squareDisc z) = ‖(z : �
 /-- `TauCeti.squareDisc` lands in the open square. -/
 theorem squareDisc_notMem_boundary (z : 𝔻) : squareDisc z ∉ Cube.boundary (Fin 2) := fun h ↦
   z.norm_ne_one (by rw [← cubeRadius_squareDisc, (cubeRadius_eq_one_iff _).2 h])
+
+/-- `TauCeti.squareDisc` is injective. -/
+theorem squareDisc_injective : Function.Injective squareDisc := fun z w h ↦ by
+  rw [squareDisc_apply, squareDisc_apply] at h
+  have h' := congrArg (fun y ↦ (cubeHomeomorphClosedBall (Fin 2) y : Fin 2 → ℝ)) h
+  simp only [coe_cubeHomeomorphClosedBall_squareOfDisc] at h'
+  exact Complex.UnitDisc.coe_injective (complexCoord.unitBallHomeomorph.injective h')
+
+/-- `TauCeti.squareDisc` maps onto the open square. -/
+theorem range_squareDisc : range squareDisc = (Cube.boundary (Fin 2))ᶜ := by
+  refine Subset.antisymm (range_subset_iff.2 squareDisc_notMem_boundary) fun y hy ↦ ?_
+  -- `y` comes from the point of the open disc that `unitBallHomeomorph` sends to its image.
+  set x := complexCoord.unitBallHomeomorph.symm (cubeHomeomorphClosedBall (Fin 2) y)
+  have hx : ‖x‖ < 1 := by
+    rw [ContinuousLinearEquiv.norm_unitBallHomeomorph_symm_lt_one_iff,
+      norm_cubeHomeomorphClosedBall]
+    exact (cubeRadius_le_one y).lt_of_ne fun h ↦ hy ((cubeRadius_eq_one_iff y).1 h)
+  refine ⟨.mk x hx, (cubeHomeomorphClosedBall (Fin 2)).injective (Subtype.ext ?_)⟩
+  rw [squareDisc_apply, coe_cubeHomeomorphClosedBall_squareOfDisc, Complex.UnitDisc.coe_mk]
+  exact complexCoord.unitBallHomeomorph.apply_symm_apply _
 
 end TauCeti

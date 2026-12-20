@@ -93,7 +93,7 @@ theorem zeroCharge_squareDisc_eq_squareBoundaryDegree {c : C(Fin 2 → I, ℂ)}
     · rw [Metric.mem_ball, dist_zero_right, ← cubeRadius_squareDisc]
       exact hK _ hz
     · rw [coe_normalizeToCircle_apply,
-        squareDisc_apply_of_coe_eq_mul hρ₀ (by rw [Complex.UnitDisc.coe_mk, zero_add])]
+        squareDisc_apply_of_coe_eq_mul hρ₀.le (by rw [Complex.UnitDisc.coe_mk, zero_add])]
       simp only [v, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   -- The degree of `u` is that of the direction of `c` around the shrunk square.
   have h₂ : u.circleDegree =
