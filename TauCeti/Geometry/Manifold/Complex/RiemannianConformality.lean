@@ -173,6 +173,18 @@ theorem toHomeomorph_toBiholomorphOfConformal :
     (f.toBiholomorphOfConformal g h hg hh ho hscale).toHomeomorph = f :=
   Homeomorph.ext fun _ ↦ rfl
 
+/-- The associated biholomorphism has the original homeomorphism's forward map. -/
+@[simp]
+theorem coe_toBiholomorphOfConformal :
+    ⇑(f.toBiholomorphOfConformal g h hg hh ho hscale) = f := by
+  rw [← Diffeomorph.coe_toHomeomorph, toHomeomorph_toBiholomorphOfConformal]
+
+/-- The associated biholomorphism has the original homeomorphism's inverse map. -/
+@[simp]
+theorem coe_toBiholomorphOfConformal_symm :
+    ⇑(f.toBiholomorphOfConformal g h hg hh ho hscale).symm = f.symm := by
+  rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_toBiholomorphOfConformal]
+
 end Homeomorph
 
 namespace TauCeti.RiemannianIsometry
