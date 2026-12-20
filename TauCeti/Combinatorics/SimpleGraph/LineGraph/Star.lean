@@ -22,7 +22,7 @@ graph isomorphism theorem in `TauCeti.Combinatorics.SimpleGraph.LineGraph.Whitne
 
 * `SimpleGraph.incidenceSetEdges`: the set of edges incident to a vertex, viewed as vertices of the
   line graph.
-* `SimpleGraph.StarPreserving`: predicate stating that a line-graph isomorphism maps every
+* `SimpleGraph.Iso.StarPreserving`: predicate stating that a line-graph isomorphism maps every
   `incidenceSetEdges G v` into some `incidenceSetEdges H w`.
 -/
 
@@ -259,12 +259,12 @@ variable {W : Type*} {H : SimpleGraph W}
 
 /-- `φ` is star-preserving if it maps each `incidenceSetEdges G v` into some
 `incidenceSetEdges H w`. -/
-def StarPreserving (φ : G.lineGraph ≃g H.lineGraph) : Prop :=
+def Iso.StarPreserving (φ : G.lineGraph ≃g H.lineGraph) : Prop :=
   ∀ v : V, ∃ w : W, ∀ e ∈ G.incidenceSetEdges v, φ e ∈ H.incidenceSetEdges w
 
-/-- Characterization of `StarPreserving`. -/
-theorem starPreserving_iff (φ : G.lineGraph ≃g H.lineGraph) :
-    StarPreserving φ ↔
+/-- Characterization of `Iso.StarPreserving`. -/
+theorem Iso.starPreserving_iff (φ : G.lineGraph ≃g H.lineGraph) :
+    φ.StarPreserving ↔
       ∀ v : V, ∃ w : W, ∀ e ∈ G.incidenceSetEdges v, φ e ∈ H.incidenceSetEdges w :=
   Iff.rfl
 
@@ -281,7 +281,7 @@ theorem ne_of_eq_triangle_sides {f₀ f₁ f₂ : H.edgeSet} {a b c : W}
 
 /-- Preimages of the three sides of a triangle under a line-graph isomorphism are pairwise
 distinct. -/
-theorem ne_of_triangle_image (φ : G.lineGraph ≃g H.lineGraph) {e₀ e₁ e₂ : G.edgeSet} {a b c : W}
+theorem Iso.ne_of_triangle_image (φ : G.lineGraph ≃g H.lineGraph) {e₀ e₁ e₂ : G.edgeSet} {a b c : W}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
     (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
@@ -352,7 +352,7 @@ private theorem exists_incidenceSetEdges_of_four (φ : G.lineGraph ≃g H.lineGr
 
 /-- If `incidenceSetEdges G v` is not mapped into any `incidenceSetEdges H w`, then it consists
 of exactly three edges whose images form a triangle of `H`. -/
-theorem exists_triangle_of_not_star [Nonempty W] (φ : G.lineGraph ≃g H.lineGraph) {v : V}
+theorem Iso.exists_triangle_of_not_star [Nonempty W] (φ : G.lineGraph ≃g H.lineGraph) {v : V}
     (hv : ∀ w : W, ∃ e ∈ G.incidenceSetEdges v, φ e ∉ H.incidenceSetEdges w) :
     ∃ e₀ e₁ e₂ : G.edgeSet, e₀ ∈ G.incidenceSetEdges v ∧ e₁ ∈ G.incidenceSetEdges v ∧
       e₂ ∈ G.incidenceSetEdges v ∧ (∀ e ∈ G.incidenceSetEdges v, e = e₀ ∨ e = e₁ ∨ e = e₂) ∧
