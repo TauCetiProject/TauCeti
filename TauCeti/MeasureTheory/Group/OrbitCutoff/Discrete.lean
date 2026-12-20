@@ -38,7 +38,7 @@ mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covo
 covolume is finite, `μ` is also right invariant
 (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
 some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
-the quotient `G ⧸ Γ` is compact (`Subgroup.isFiniteMeasure_cutoffMeasure_of_compactSpace`); then
+the quotient `G ⧸ Γ` is compact (`Subgroup.instIsFiniteMeasureCutoffMeasure`); then
 continuous left `Γ`-invariant functions are integrable over `Γ \ G`
 (`Subgroup.integrable_cutoffMeasure_of_isCompact`), and closed subgroups containing `Γ`
 are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
@@ -325,9 +325,9 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
     _ < ∞ := hC.measure_lt_top
 
 /-- **A discrete subgroup with compact quotient has finite cutoff measure.** -/
-@[to_additive _root_.MeasureTheory.AddSubgroup.isFiniteMeasure_cutoffMeasure_of_compactSpace /--
+@[to_additive _root_.MeasureTheory.AddSubgroup.instIsFiniteMeasureCutoffMeasure /--
 **A discrete additive subgroup with compact quotient has finite cutoff measure.** -/]
-theorem isFiniteMeasure_cutoffMeasure_of_compactSpace [CompactSpace (G ⧸ Γ)] :
+instance instIsFiniteMeasureCutoffMeasure [CompactSpace (G ⧸ Γ)] :
     IsFiniteMeasure (Γ.cutoffMeasure μ) := by
   obtain ⟨K, hK, hKΓ⟩ :=
     (QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ (Γ := Γ)).mp inferInstance

@@ -83,6 +83,11 @@ theorem _root_.AddSubgroup.hasAddFundamentalDomain_add_left
     [SecondCountableTopology A] [T2Space A] (Λ : AddSubgroup A) [DiscreteTopology Λ]
     [MeasurableSpace A] [OpensMeasurableSpace A] (μ : Measure A) :
     HasAddFundamentalDomain Λ A μ := by
+  -- Transfer `Subgroup.hasFundamentalDomain_mul_left` across `Multiplicative A`, which is
+  -- definitionally `A` (and `Λ.toSubgroup` has the same carrier as `Λ`). The topological and
+  -- measurable instances, the `ae` filter of `μ`, and the left action of `Λ.toSubgroup` on
+  -- `Multiplicative A` all agree definitionally with those for the left additive action of `Λ` on
+  -- `A`, which is what the `‹…›` casts and the final `IsAddFundamentalDomain` constructor rely on.
   let : TopologicalSpace (Multiplicative A) := ‹TopologicalSpace A›
   let : MeasurableSpace (Multiplicative A) := ‹MeasurableSpace A›
   have : T2Space (Multiplicative A) := ‹T2Space A›

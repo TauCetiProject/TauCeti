@@ -9,12 +9,11 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.MeasureTheory.Measure.Count.Basic
-import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Periodic means via orbit cutoffs
@@ -38,7 +37,7 @@ continuity, measurability, or completeness assumptions), the average of `F` agai
 `Γ.quotientMean F = (MeasureTheory.covolume Γ G μ).toReal⁻¹ • ∫ x, f x ∂μ`
 (`Subgroup.quotientMean_eq_inv_covolume_smul_integral`).
 
-Every result has an additive version (`AddSubgroup.map_mk_cutoffMeasure_eq_smul_haar`,
+Every result has an additive version (`AddSubgroup.map_mk_cutoffMeasure_eq_smul_addHaar`,
 `AddSubgroup.integral_cutoffMeasure_eq_measureReal_smul_quotientMean`,
 `AddSubgroup.average_cutoffMeasure_eq_quotientMean`,
 `AddSubgroup.quotientMean_eq_inv_cutoffMeasure_smul_integral`,
@@ -85,7 +84,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 normal subgroup `Γ` and any Haar probability measure `ν` on `G ⧸ Γ` (which forces `G ⧸ Γ` to be
 compact), the pushforward of `Γ.cutoffMeasure μ` along `QuotientGroup.mk` is
 `Γ.cutoffMeasure μ Set.univ • ν`. -/
-@[to_additive map_mk_cutoffMeasure_eq_smul_haar /-- **Pushing the cutoff measure to the compact
+@[to_additive map_mk_cutoffMeasure_eq_smul_addHaar /-- **Pushing the cutoff measure to the compact
 quotient recovers additive Haar measure.** For a discrete normal additive subgroup `Γ` and any
 additive Haar probability measure `ν` on `G ⧸ Γ` (which forces `G ⧸ Γ` to be compact), the
 pushforward of `Γ.cutoffMeasure μ` along `QuotientAddGroup.mk` is
@@ -100,25 +99,20 @@ theorem map_mk_cutoffMeasure_eq_smul_haar [MeasurableSpace (G ⧸ Γ)] [BorelSpa
   set m : Measure (G ⧸ Γ) := (Γ.cutoffMeasure μ).map QuotientGroup.mk with hm
   have htranslate (a : G) :
       (Γ.cutoffMeasure μ).map (fun x : G ↦ (QuotientGroup.mk (a * x) : G ⧸ Γ)) = m := by
-    let e : Γ ≃ Γ :=
-      { toFun := fun γ ↦ ⟨a * γ * a⁻¹, Subgroup.Normal.conj_mem _ γ.property a⟩
-        invFun := fun γ ↦ ⟨a⁻¹ * γ * a, by
-          simpa using Subgroup.Normal.conj_mem _ γ.property a⁻¹⟩
-        left_inv := fun γ ↦ Subtype.ext (by simp [mul_assoc])
-        right_inv := fun γ ↦ Subtype.ext (by simp [mul_assoc]) }
+    let e : Γ ≃* Γ :=
+      ((MulAut.conj a).subgroupMap Γ).trans (.subgroupCongr (Subgroup.Normal.map_conj_eq Γ a))
     have hequiv (γ : Γ) (x : G) : a * (γ • x) = e γ • (a * x) := by
-      simp only [Subgroup.smul_def, smul_eq_mul, e, Equiv.coe_fn_mk, mul_assoc, inv_mul_cancel_left]
+      simp [Subgroup.smul_def, e, mul_assoc]
     have hinv (γ : Γ) (x : G) :
         (QuotientGroup.mk (γ • x) : G ⧸ Γ) = QuotientGroup.mk x := by
       rw [QuotientGroup.eq]
       simpa [Subgroup.smul_def, mul_assoc] using
         Subgroup.Normal.conj_mem _ (Γ.inv_mem γ.property) x⁻¹
-    exact (identDistrib_cutoffMeasure_comp e.measurePreserving_count
+    exact (identDistrib_cutoffMeasure_comp e.toEquiv.measurePreserving_count
       (measurePreserving_mul_left μ a) hequiv hmk hinv).map_eq
   have hm_inv : m.IsMulLeftInvariant :=
     ⟨QuotientGroup.mk_surjective.forall.2 fun a ↦
       (Measure.map_map (measurable_const_mul _) hmk).trans (htranslate a)⟩
-  have : IsFiniteMeasure (Γ.cutoffMeasure μ) := Γ.isFiniteMeasure_cutoffMeasure_of_compactSpace
   have : IsFiniteMeasure m := Measure.isFiniteMeasure_map _ _
   have hm_univ : m Set.univ = Γ.cutoffMeasure μ Set.univ := by
     rw [hm, Measure.map_apply hmk MeasurableSet.univ, Set.preimage_univ]
@@ -135,62 +129,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   (Γ : Subgroup G) [DiscreteTopology Γ] [CompactSpace (G ⧸ Γ)] [Γ.Normal]
   (μ : Measure G) [μ.IsHaarMeasure]
 
-omit [CompactSpace (G ⧸ Γ)] in
-/-- Descent of `AEStronglyMeasurable` along `QuotientGroup.mk` for a countable discrete normal
-subgroup, using a Borel section of the local homeomorphism `QuotientGroup.mk` and countable
-left-shift covering of the complement of the `Γ`-invariant core of a null exceptional set. -/
-@[to_additive]
-private theorem aestronglyMeasurable_of_comp_mk {E : Type*} [NormedAddCommGroup E]
-    [MeasurableSpace (G ⧸ Γ)] [BorelSpace (G ⧸ Γ)] {σ : Measure G} {g : G ⧸ Γ → E}
-    (hg : AEStronglyMeasurable (g ∘ (QuotientGroup.mk : G → G ⧸ Γ)) σ) :
-    AEStronglyMeasurable g (σ.map (QuotientGroup.mk : G → G ⧸ Γ)) := by
-  classical
-  have : Countable Γ := Γ.countable_of_discreteTopology
-  set π : G → G ⧸ Γ := QuotientGroup.mk
-  have hπ_meas : Measurable π := QuotientGroup.continuous_mk.measurable
-  obtain ⟨s, hs_meas, hs_ri⟩ :=
-    Γ.isLocalHomeomorph_quotientMk.exists_measurable_rightInverse QuotientGroup.mk_surjective
-  obtain ⟨h, hh_meas, hh_ae⟩ := hg
-  obtain ⟨S, hSN, hS_meas, hS_null⟩ := exists_measurable_superset_of_null (ae_iff.mp hh_ae)
-  set S₀ : Set G := ⋂ γ : Γ, (fun x : G ↦ (γ : G) * x) ⁻¹' S
-  have hS₀_meas : MeasurableSet S₀ :=
-    MeasurableSet.iInter fun γ ↦ hS_meas.preimage (measurable_const_mul (γ : G))
-  have hS₀_inv (γ : Γ) (x : G) : (γ : G) * x ∈ S₀ ↔ x ∈ S₀ := by
-    simp only [S₀, Set.mem_iInter, Set.mem_preimage]
-    exact ⟨fun hx δ ↦ by simpa [mul_assoc] using hx (δ * γ⁻¹),
-      fun hx δ ↦ by simpa [mul_assoc] using hx (δ * γ)⟩
-  obtain ⟨e, he⟩ := exists_surjective_nat Γ
-  have hP (x : G) : ∃ n : ℕ, x ∈ S₀ ∨ (e n : G) * x ∉ S := by
-    by_cases hx : x ∈ S₀
-    · exact ⟨0, Or.inl hx⟩
-    · simp only [S₀, Set.mem_iInter, Set.mem_preimage, not_forall] at hx
-      obtain ⟨γ, hγ⟩ := hx
-      obtain ⟨n, rfl⟩ := he γ
-      exact ⟨n, Or.inr hγ⟩
-  let f : G → G := fun x ↦ (e (Nat.find (hP x)) : G) * x
-  have hf_meas : Measurable f :=
-    Measurable.find (fun n ↦ measurable_const_mul (e n : G))
-      (fun n ↦ hS₀_meas.union (hS_meas.preimage (measurable_const_mul (e n : G))).compl) hP
-  refine ⟨h ∘ f ∘ s, hh_meas.comp_measurable (hf_meas.comp hs_meas), ?_⟩
-  have hpre : π ⁻¹' (s ⁻¹' S₀) ⊆ S₀ := fun x hx ↦ by
-    have hmem : s (π x) * x⁻¹ ∈ Γ := by
-      have hq : x⁻¹ * s (π x) ∈ Γ := QuotientGroup.eq.mp (hs_ri (π x)).symm
-      simpa [mul_assoc] using Subgroup.Normal.conj_mem _ hq x
-    have hmul : (⟨s (π x) * x⁻¹, hmem⟩ : Γ) * x = s (π x) := by simp
-    exact (hS₀_inv ⟨s (π x) * x⁻¹, hmem⟩ x).mp (by simpa [hmul] using hx)
-  have hnull : (σ.map π) (s ⁻¹' S₀) = 0 := by
-    rw [Measure.map_apply hπ_meas (hs_meas hS₀_meas)]
-    exact measure_mono_null hpre
-      (measure_mono_null (Set.iInter_subset_of_subset 1 (by simp)) hS_null)
-  filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
-  have hf_notS : f (s q) ∉ S := (Nat.find_spec (hP (s q))).resolve_left hq
-  have hfg : g (π (f (s q))) = h (f (s q)) := by_contra fun hne ↦ hf_notS (hSN hne)
-  have hπf : π (f (s q)) = q := by
-    refine (QuotientGroup.eq.mpr ?_).trans (hs_ri q)
-    simpa [f, mul_assoc] using
-      Subgroup.Normal.conj_mem _ (Γ.inv_mem (e (Nat.find (hP (s q)))).property) (s q)⁻¹
-  simpa [Function.comp_apply, hπf] using hfg
-
 /-- **The integral against the cutoff measure is the covolume times the quotient mean.** For any
 left `Γ`-invariant function `F` into a real normed space,
 `∫ x, F x ∂Γ.cutoffMeasure μ = (Γ.cutoffMeasure μ).real Set.univ • Γ.quotientMean F`. -/
@@ -204,7 +142,7 @@ theorem integral_cutoffMeasure_eq_measureReal_smul_quotientMean
     ∫ x, F x ∂Γ.cutoffMeasure μ = (Γ.cutoffMeasure μ).real Set.univ • Γ.quotientMean F := by
   let _ : MeasurableSpace (G ⧸ Γ) := borel (G ⧸ Γ)
   have : BorelSpace (G ⧸ Γ) := ⟨rfl⟩
-  have : IsFiniteMeasure (Γ.cutoffMeasure μ) := Γ.isFiniteMeasure_cutoffMeasure_of_compactSpace
+  have : Countable Γ := Γ.countable_of_discreteTopology
   have hmk : Measurable (QuotientGroup.mk : G → G ⧸ Γ) := QuotientGroup.continuous_mk.measurable
   have hF_right : ∀ x, ∀ γ ∈ Γ, F (x * γ) = F x := fun x γ hγ ↦ by
     have hconj : x * γ * x⁻¹ ∈ Γ := Subgroup.Normal.conj_mem _ hγ x
@@ -215,7 +153,7 @@ theorem integral_cutoffMeasure_eq_measureReal_smul_quotientMean
   by_cases hF_meas : AEStronglyMeasurable F (Γ.cutoffMeasure μ)
   · have hg_meas : AEStronglyMeasurable (fun q : G ⧸ Γ ↦ F q.out)
         ((Γ.cutoffMeasure μ).map QuotientGroup.mk) :=
-      Γ.aestronglyMeasurable_of_comp_mk (hF_eq ▸ hF_meas)
+      QuotientGroup.aestronglyMeasurable_of_comp_mk Γ (hF_eq ▸ hF_meas)
     rw [Γ.quotientMean_eq_integral_out (haarMeasure (⊤ : PositiveCompacts (G ⧸ Γ))),
       Measure.real_def, ← integral_smul_measure, ← hmap, integral_map hmk.aemeasurable hg_meas]
     exact integral_congr_ae (.of_forall fun x ↦ (QuotientGroup.apply_out_mk hF_right x).symm)
@@ -236,7 +174,6 @@ theorem average_cutoffMeasure_eq_quotientMean
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : G → E}
     (hF_inv : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x) :
     ⨍ x, F x ∂Γ.cutoffMeasure μ = Γ.quotientMean F := by
-  have : IsFiniteMeasure (Γ.cutoffMeasure μ) := Γ.isFiniteMeasure_cutoffMeasure_of_compactSpace
   have huniv_ne : (Γ.cutoffMeasure μ).real Set.univ ≠ 0 := by
     rw [Measure.real_def]
     exact ENNReal.toReal_ne_zero.mpr ⟨measure_univ_ne_zero.mpr (NeZero.ne _), measure_ne_top _ _⟩
@@ -254,8 +191,7 @@ theorem quotientMean_eq_inv_cutoffMeasure_smul_integral
     (hf : Integrable f μ) (hsum : ∀ x, ∑' γ : Γ, f (γ * x) = F x) :
     Γ.quotientMean F = ((Γ.cutoffMeasure μ).real Set.univ)⁻¹ • ∫ x, f x ∂μ := by
   by_cases hE : CompleteSpace E
-  · have : IsFiniteMeasure (Γ.cutoffMeasure μ) := Γ.isFiniteMeasure_cutoffMeasure_of_compactSpace
-    have hF_inv : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x := fun γ hγ x ↦ by
+  · have hF_inv : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x := fun γ hγ x ↦ by
       rw [← hsum (γ * x), ← hsum x]
       simpa [mul_assoc] using (Equiv.mulRight (⟨γ, hγ⟩ : Γ)).tsum_eq (fun δ : Γ ↦ f (δ * x))
     rw [← Γ.average_cutoffMeasure_eq_quotientMean μ hF_inv, average_eq]
