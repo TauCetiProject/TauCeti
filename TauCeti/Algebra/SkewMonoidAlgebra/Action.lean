@@ -96,12 +96,13 @@ theorem toAddMonoidEnd_one_apply (x : M) :
   exact AddMonoid.End.one_apply x
 
 -- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`, so this lemma and
--- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` hold by unfolding the definition.
+-- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` are the generic `add_apply` and `neg_apply` at
+-- `F := M →+ M`.
 /-- The action is additive in the operator. -/
 theorem toAddMonoidEnd_add_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (D + D') x = toAddMonoidEnd M D x + toAddMonoidEnd M D' x := by
   rw [map_add]
-  rfl
+  exact add_apply (F := M →+ M) _ _ x
 
 /-- The action of a product is the composition of the actions. -/
 theorem toAddMonoidEnd_mul_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
@@ -129,7 +130,7 @@ theorem toAddMonoidEnd_neg_apply {M : Type*} [AddCommGroup M] [Module k M] [Dist
     [SMulDistribClass G k M] (D : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (-D) x = -toAddMonoidEnd M D x := by
   rw [map_neg]
-  rfl
+  exact neg_apply (F := M →+ M) _ x
 
 /-- The difference of two operators acts by the difference of their actions. -/
 theorem toAddMonoidEnd_sub_apply {M : Type*} [AddCommGroup M] [Module k M] [DistribMulAction G M]

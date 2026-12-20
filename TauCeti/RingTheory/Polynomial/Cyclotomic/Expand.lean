@@ -45,7 +45,8 @@ namespace TauCeti
 open Polynomial
 
 /-- Expanding `Φ_n` by a nonzero factor supported on the primes of `n` gives `Φ_(n*m)`.
-This extends `cyclotomic_expand_eq_cyclotomic` from one prime to a product of primes. -/
+This generalises Mathlib's `Polynomial.expand_cyclotomic_of_dvd` from `m ∣ n` to `m` whose prime
+factors all divide `n`. -/
 theorem cyclotomic_expand_eq_cyclotomic_of_primeFactors_subset (R : Type*) [CommRing R]
     {n m : ℕ} (hm : m ≠ 0) (h : m.primeFactors ⊆ n.primeFactors) :
     expand R m (cyclotomic n R) = cyclotomic (n * m) R := by

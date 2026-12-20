@@ -186,7 +186,7 @@ theorem groupAlgebraRestrictScalarsK0_comp_groupAlgebraBaseChangeK0 :
   apply ExactK0.hom_ext
   intro V
   -- The `ℕ`-action on additive homomorphisms is the pointwise one
-  -- (`AddMonoidHom.nsmul_apply`), so `Module.finrank k K • AddMonoidHom.id` applied to a
+  -- (`smul_apply`), so `Module.finrank k K • AddMonoidHom.id` applied to a
   -- class is the scalar action on the value.
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
     AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe,

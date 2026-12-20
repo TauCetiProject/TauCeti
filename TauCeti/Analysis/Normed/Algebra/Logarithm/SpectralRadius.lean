@@ -92,7 +92,7 @@ private theorem le_radius_logOneAddSmulSeries (u : 𝔸) {r : ℝ≥0}
 /-- **The logarithm series under a spectral radius condition.** If the Gelfand radius
 `lim ‖(x - 1)ⁿ‖^(1/n)` is less than one, then `log x = ∑ (-1) ^ (n + 1) (x - 1) ^ n / n`,
 whatever the norm of `x - 1`. Over `ℂ` the hypothesis is `ρ(x - 1) < 1`, by
-`spectrum.spectralRadius_eq_gelfandRadius`. -/
+`spectralRadius_eq_gelfandRadius`. -/
 theorem hasSum_log_of_gelfandRadius_sub_one_lt_one (𝕂 : Type*) [NontriviallyNormedField 𝕂]
     [CharZero 𝕂] {A : Type*} [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A] {x : A}
     (hx : gelfandRadius (x - 1) < 1) :

@@ -44,7 +44,7 @@ place.
 
 The residue field at a finite place has nonzero cardinality,
 `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero`, read off from Mathlib's
-`NumberField.HeightOneSpectrum.one_lt_absNorm`.
+`Ideal.one_lt_absNorm`.
 
 When `K` contains a primitive `n`-th root of unity, the algebra map to the completion induces
 `IsDedekindDomain.HeightOneSpectrum.adicCompletionRootsOfUnityEquiv`, identifying the `n`-th
@@ -108,7 +108,7 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 /-- The residue field at a finite place `w` of a number field is finite and nonempty: its
 cardinality `N(w)` is nonzero, as it exceeds `1`
-(`NumberField.HeightOneSpectrum.one_lt_absNorm`). -/
+(`Ideal.one_lt_absNorm`). -/
 theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
     (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
   rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
