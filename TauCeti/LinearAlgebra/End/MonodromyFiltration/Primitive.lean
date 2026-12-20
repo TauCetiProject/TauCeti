@@ -239,6 +239,17 @@ theorem gradedPiecePowMap_comp (k l : ℕ) {a b d : ℤ} (hab : a - 2 * k = b)
   induction z using Submodule.Quotient.induction_on with | _ x
   simp [pow_add, _root_.mul_apply_eq_comp]
 
+/-- The composite of the maps induced by `N ^ k` and `N ^ l` on graded pieces is the map induced
+by `N ^ m`, for `m = l + k`. This is the applied form of `Module.End.gradedPiecePowMap_comp`, with
+the exponent `m` and the degree equation of the composite given separately, so that callers need
+not transport along `l + k = m`. -/
+theorem gradedPiecePowMap_apply_gradedPiecePowMap {k l m : ℕ} (hm : l + k = m) {a b d : ℤ}
+    (hab : a - 2 * k = b) (hbd : b - 2 * l = d) (had : a - 2 * m = d) (z : GradedPiece F a) :
+    N.gradedPiecePowMap hF l hbd (N.gradedPiecePowMap hF k hab z) =
+      N.gradedPiecePowMap hF m had z := by
+  subst hm
+  rw [← LinearMap.comp_apply, gradedPiecePowMap_comp]
+
 /-- The preimage of the primitive part `P_b` under the map `gr_a → gr_b` induced by `N ^ k` is
 the kernel of the map `gr_a → gr_{b - 2}` induced by `N ^ (k + 1)`. For a monodromy filtration
 centred at `c` and `a = c + k`, this identifies the classes at the top of the `N`-strings of
