@@ -95,7 +95,7 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ :=
   exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
     (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq_Ico_prod_ball δ) hNw hNc hcont hinj hnonneg
-    (le_refl (0 : ℝ)) hΛ hΞΛ
+    (setOf_nonneg_fst_subset_closure (le_refl (0 : ℝ))) hΛ hΞΛ
 
 /-- **Local collars from a half-ball reading.** Let `B ⊆ L`, `w` a point of `B`, and
 `Ξ : L → ℝ × F` continuous and injective on a compact neighbourhood `N` of `w`, with nonnegative
