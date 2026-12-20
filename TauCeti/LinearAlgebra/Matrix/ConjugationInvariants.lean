@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
+import TauCeti.LinearAlgebra.Matrix.Trace.Pow
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 
@@ -17,11 +20,9 @@ import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 # The first fundamental theorem for matrix invariants
 
 The general linear group acts on tuples of `n × n` matrices by simultaneous conjugation. This file
-proves that in characteristic zero each invariant polynomial in the matrix entries is a linear
-combination of contractions `∑ v, ∏ l, Y (w l) (v (σ l)) (v l)`, where `w` is a word in the matrices
-and `σ` is a permutation of its positions. Such a contraction is the product, over the cycles of
-`σ`, of the traces of the products of the matrices along the cycle. The invariants of tuples are the
-functions on which excursion operators are evaluated, so this theorem compares them with traces.
+proves that in characteristic zero each invariant polynomial in the matrix entries is a polynomial
+in the traces of products of the matrices. The invariants of tuples are the functions on which
+excursion operators are evaluated, so this theorem compares them with traces.
 
 The statement is about any commutative algebra with matrices `Y h` and maps that conjugate them. It
 contains the polynomial functions on tuples, and also functions on a representation variety.
@@ -29,12 +30,13 @@ contains the polynomial functions on tuples, and also functions on a representat
 The proof writes an invariant as the value of a family of rational coefficient matrices. The family
 can be chosen orthogonal, for the trace form over `ℚ`, to the families of value zero. Then it
 commutes with the Kronecker powers of all invertible matrices, and Schur–Weyl duality shows that it
-is a combination of permutations of the tensor factors.
+is a combination of permutations of the tensor factors. The value of a permutation is the product,
+over its cycles, of the traces of the products of the matrices along the cycle.
 
 ## Main results
 
-* `Matrix.mem_span_contraction_of_map_eq`: the statement for invariance under rational matrices.
-* `Matrix.mem_span_contraction_of_smul_eq`: the statement for an action of `GL n k`.
+* `Matrix.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
+* `Matrix.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
 
 ## References
 
@@ -119,29 +121,21 @@ private theorem form_isRefl : (form n D).IsRefl := fun X Y h ↦ by
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [← trace_transpose, transpose_mul, transpose_transpose]
 
-private theorem eq_zero_of_form_self {X : Coeff n D} (h : form n D X X = 0) : X = 0 := by
-  simp only [form_apply, trace, diag_apply, Matrix.mul_apply, transpose_apply] at h
-  have h1 (b i) : 0 ≤ ∑ j, X b j i * X b j i := Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _
-  funext b
-  ext j i
-  have h2 := (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦ Finset.sum_nonneg fun i _ ↦ h1 b i).mp h b
-    (Finset.mem_univ b)
-  have h3 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ h1 b i).mp h2 i (Finset.mem_univ i)
-  exact mul_self_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
-    mul_self_nonneg (X b j i)).mp h3 j (Finset.mem_univ j))
+private theorem eq_zero_of_form_self {X : Coeff n D} (h : form n D X X = 0) : X = 0 :=
+  funext fun b ↦ trace_transpose_mul_self_eq_zero_iff.mp <|
+    (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦ trace_transpose_mul_self_nonneg (X b)).mp h b
+      (Finset.mem_univ b)
 
 /-- Conjugation of the coefficients by Kronecker powers. -/
 private def conjCoeff (g : GL (Fin n) ℚ) (X : Coeff n D) : Coeff n D := fun b ↦
   g.val.kroneckerPower (Fin (D b)) * X b * (g⁻¹).val.kroneckerPower (Fin (D b))
 
-private theorem exists_transpose (g : GL (Fin n) ℚ) :
-    ∃ h : GL (Fin n) ℚ, h.val = g.valᵀ ∧ (h⁻¹).val = (g⁻¹).valᵀ :=
-  ⟨⟨g.valᵀ, (g⁻¹).valᵀ, by rw [← transpose_mul, Units.inv_mul, transpose_one],
-    by rw [← transpose_mul, Units.mul_inv, transpose_one]⟩, rfl, rfl⟩
-
-private theorem form_conjCoeff {g h : GL (Fin n) ℚ} (h1 : h.val = g.valᵀ)
-    (h2 : (h⁻¹).val = (g⁻¹).valᵀ) (X Y : Coeff n D) :
-    form n D X (conjCoeff g Y) = form n D (conjCoeff h X) Y := by
+private theorem form_conjCoeff (g : GL (Fin n) ℚ) (X Y : Coeff n D) :
+    form n D X (conjCoeff g Y) =
+      form n D (conjCoeff (GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop X) Y := by
+  have h1 : ((GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop : Matrix _ _ ℚ) = g.valᵀ := rfl
+  have h2 : (((GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop)⁻¹ : GL (Fin n) ℚ).val =
+      (g⁻¹).valᵀ := rfl
   rw [form_apply, form_apply]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [conjCoeff, conjCoeff, h1, h2, ← transpose_kroneckerPower, ← transpose_kroneckerPower,
@@ -210,33 +204,57 @@ private theorem exists_word (Y : H → Matrix (Fin n) (Fin n) A) {x : A}
     obtain ⟨d, w, p, q, rfl⟩ := ih
     exact ⟨d + 1, Fin.cons h w, Fin.cons i p, Fin.cons j q, by simp [Fin.prod_univ_succ]⟩
 
-/-- The value of a combination of permutation matrices is a combination of contractions. -/
-private theorem trace_eq_sum_contraction (Y : H → Matrix (Fin n) (Fin n) A) {d : ℕ} (w : Fin d → H)
-    {M : Matrix (Fin d → Fin n) (Fin d → Fin n) ℚ} {a : Perm (Fin d) → ℚ}
-    (hM : ∀ v u, M v u = ∑ σ : Perm (Fin d), if u = v ∘ σ then a σ else 0) :
-    trace (M.map (algebraMap ℚ A) * kroneckerPi fun l ↦ Y (w l)) =
-      ∑ σ : Perm (Fin d), a σ • ∑ v : Fin d → Fin n, ∏ l, Y (w l) (v (σ l)) (v l) := by
-  simp only [trace, diag_apply, Matrix.mul_apply, map_apply, kroneckerPi_apply, hM, map_sum,
-    Finset.sum_mul, Finset.smul_sum]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  simp [apply_ite (algebraMap ℚ A), ite_mul, Algebra.smul_def]
+omit [Algebra ℚ A] in
+/-- A contraction of a product of entries along a permutation is a product of traces of words. -/
+private theorem contraction_mem (Y : H → Matrix (Fin n) (Fin n) A) {d : ℕ} (w : Fin d → H)
+    (σ : Perm (Fin d)) : ∑ v : Fin d → Fin n, ∏ l, Y (w l) (v (σ l)) (v l) ∈
+      Algebra.adjoin R {a | ∃ l : List H, a = trace (l.map Y).prod} := by
+  have h (v : Fin d → Fin n) : ∏ l, Y (w l) (v (σ l)) (v l) =
+      ∏ l, Y (w (σ⁻¹ l)) (v l) (v (σ⁻¹ l)) := by
+    rw [← Equiv.prod_comp σ⁻¹]
+    simp
+  have key : ∑ v : Fin d → Fin n, ∏ l, Y (w l) (v (σ l)) (v l) = _ :=
+    (Finset.sum_congr (Finset.ext fun _ ↦ by simp) fun v _ ↦ h v).trans
+      (sum_prod_apply_perm_eq_prod_trace_list_ofFn_orbit σ⁻¹ fun l ↦ Y (w (σ⁻¹ l)))
+  rw [key]
+  refine Subalgebra.prod_mem _ fun ω _ ↦ Algebra.subset_adjoin ⟨List.ofFn
+    fun t : Fin (Function.minimalPeriod (σ⁻¹ • ·) ω.out) ↦ w (σ⁻¹ ((σ⁻¹ ^ (t : ℕ)) ω.out)), ?_⟩
+  rw [List.map_ofFn]
+  rfl
 
-/-- **The first fundamental theorem for matrix invariants, contraction form.** Let `Y h` be matrices
+/-- The value of a combination of permutation matrices is a combination of products of traces. -/
+private theorem trace_mem [Algebra ℚ R] [IsScalarTower ℚ R A] (Y : H → Matrix (Fin n) (Fin n) A)
+    {d : ℕ} (w : Fin d → H) {M : Matrix (Fin d → Fin n) (Fin d → Fin n) ℚ}
+    {a : Perm (Fin d) → ℚ}
+    (hM : ∀ v u, M v u = ∑ σ : Perm (Fin d), if u = v ∘ σ then a σ else 0) :
+    trace (M.map (algebraMap ℚ A) * kroneckerPi fun l ↦ Y (w l)) ∈
+      Algebra.adjoin R {a | ∃ l : List H, a = trace (l.map Y).prod} := by
+  have h : trace (M.map (algebraMap ℚ A) * kroneckerPi fun l ↦ Y (w l)) =
+      ∑ σ : Perm (Fin d), a σ • ∑ v : Fin d → Fin n, ∏ l, Y (w l) (v (σ l)) (v l) := by
+    simp only [trace, diag_apply, Matrix.mul_apply, map_apply, kroneckerPi_apply, hM, map_sum,
+      Finset.sum_mul, Finset.smul_sum]
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun v _ ↦ ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun σ _ ↦ ?_
+    simp [apply_ite (algebraMap ℚ A), ite_mul, Algebra.smul_def]
+  rw [h]
+  refine Subalgebra.sum_mem _ fun σ _ ↦ ?_
+  rw [← algebraMap_smul R (a σ)]
+  exact Subalgebra.smul_mem _ (contraction_mem Y w σ) _
+
+/-- **The first fundamental theorem for matrix invariants.** Let `Y h` be matrices
 over a commutative `R`-algebra `A`, where `R` is a commutative `ℚ`-algebra. For each invertible
 rational matrix `g` let `φ g` be an endomorphism of `A` that conjugates all `Y h` by `g`. If a
-polynomial in the entries of the `Y h` is fixed by all `φ g`, then it is an `R`-linear combination
-of the sums obtained by contracting the indices of a product of entries along a permutation. No
-compatibility of the maps `φ g` with products of matrices is assumed. -/
-theorem mem_span_contraction_of_map_eq [Algebra ℚ R] [IsScalarTower ℚ R A]
+polynomial in the entries of the `Y h` is fixed by all `φ g`, then it is a polynomial over
+`R` in the traces of the products of the matrices `Y h`. No compatibility of the maps
+`φ g` with products of matrices is assumed. -/
+theorem mem_adjoin_trace_of_map_eq [Algebra ℚ R] [IsScalarTower ℚ R A]
     (Y : H → Matrix (Fin n) (Fin n) A) (φ : GL (Fin n) ℚ → A →ₐ[R] A)
     (hφ : ∀ g h, (Y h).map (φ g) =
       (g⁻¹).val.map (algebraMap ℚ A) * Y h * g.val.map (algebraMap ℚ A))
     {f : A} (hf : f ∈ Algebra.adjoin R {a | ∃ h i j, a = Y h i j}) (hfix : ∀ g, φ g f = f) :
-    f ∈ Submodule.span R {a | ∃ (d : ℕ) (w : Fin d → H) (σ : Perm (Fin d)),
-      a = ∑ v : Fin d → Fin n, ∏ l, Y (w l) (v (σ l)) (v l)} := by
+    f ∈ Algebra.adjoin R {a | ∃ l : List H, a = trace (l.map Y).prod} := by
   rw [← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span] at hf
   obtain ⟨m, c, e, he⟩ := Submodule.mem_span_set'.mp hf
   choose D w p q hw using fun b ↦ exists_word Y (e b).property
@@ -247,12 +265,11 @@ theorem mem_span_contraction_of_map_eq [Algebra ℚ R] [IsScalarTower ℚ R A]
     rw [← hy, ← he, value_apply]
     simp [hw, Matrix.map_single, trace_single_mul, kroneckerPi_apply]
   have hinv (g : GL (Fin n) ℚ) : conjCoeff g y = y := by
-    obtain ⟨h, h1, h2⟩ := exists_transpose g
     have hz : value Y c w (conjCoeff g y - y) = 0 := by
       rw [map_sub, value_conjCoeff (hφ g), hval, hfix, sub_self]
     refine sub_eq_zero.mp (eq_zero_of_form_self ?_)
-    rw [map_sub (form n D _), form_conjCoeff h1 h2, hort _ hz, hort _ ?_, sub_zero]
-    rw [LinearMap.mem_ker, value_conjCoeff (hφ h), hz, map_zero]
+    rw [map_sub (form n D _), form_conjCoeff, hort _ hz, hort _ ?_, sub_zero]
+    rw [LinearMap.mem_ker, value_conjCoeff (hφ _), hz, map_zero]
   have hperm (b) := exists_eq_sum_perm (M := y b) fun g ↦ by
     have h1 : (g⁻¹).val.kroneckerPower (Fin (D b)) * g.val.kroneckerPower (Fin (D b)) = 1 := by
       rw [← kroneckerPower_mul, Units.inv_mul, kroneckerPower_one]
@@ -263,24 +280,20 @@ theorem mem_span_contraction_of_map_eq [Algebra ℚ R] [IsScalarTower ℚ R A]
     rw [mul_assoc, h1, mul_one]
   choose a ha using hperm
   rw [← hval, value_apply]
-  refine Submodule.sum_mem _ fun b _ ↦ Submodule.smul_mem _ _ ?_
-  rw [trace_eq_sum_contraction Y (w b) (ha b)]
-  exact Submodule.sum_mem _ fun σ _ ↦
-    Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨D b, w b, σ, rfl⟩)
+  exact Subalgebra.sum_mem _ fun b _ ↦ Subalgebra.smul_mem _ (trace_mem Y (w b) (ha b)) _
 
 /-- **The first fundamental theorem for matrix invariants** over a field `k` of characteristic zero:
 the case of an action of `GL n k` by algebra automorphisms that conjugates the matrices `Y h`. -/
-theorem mem_span_contraction_of_smul_eq {k : Type*} [Field k] [CharZero k] [Algebra k A]
+theorem mem_adjoin_trace_of_smul_eq {k : Type*} [Field k] [CharZero k] [Algebra k A]
     [MulSemiringAction (GL (Fin n) k) A] [SMulCommClass (GL (Fin n) k) k A]
     (Y : H → Matrix (Fin n) (Fin n) A)
     (hY : ∀ (g : GL (Fin n) k) h, (Y h).map (g • ·) =
       (g⁻¹).val.map (algebraMap k A) * Y h * g.val.map (algebraMap k A))
     {f : A} (hf : f ∈ Algebra.adjoin k {a | ∃ h i j, a = Y h i j})
     (hfix : ∀ g : GL (Fin n) k, g • f = f) :
-    f ∈ Submodule.span k {a | ∃ (d : ℕ) (w : Fin d → H) (σ : Perm (Fin d)),
-      a = ∑ v : Fin d → Fin n, ∏ l, Y (w l) (v (σ l)) (v l)} := by
+    f ∈ Algebra.adjoin k {a | ∃ l : List H, a = trace (l.map Y).prod} := by
   let ψ := GeneralLinearGroup.map (n := Fin n) (algebraMap ℚ k)
-  refine mem_span_contraction_of_map_eq Y (fun g ↦ MulSemiringAction.toAlgHom k A (ψ g))
+  refine mem_adjoin_trace_of_map_eq Y (fun g ↦ MulSemiringAction.toAlgHom k A (ψ g))
     (fun g h ↦ ?_) hf fun g ↦ hfix (ψ g)
   have e (B : Matrix (Fin n) (Fin n) ℚ) :
       (B.map (algebraMap ℚ k)).map (algebraMap k A) = B.map (algebraMap ℚ A) := by
