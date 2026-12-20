@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
 public import TauCeti.Topology.Sheaves.Flasque.Locality
 public import TauCeti.Topology.Sheaves.Flasque.Module
+import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 
 /-!
 # Flasque resolutions compute the derived functors of global sections
@@ -200,17 +201,9 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque
     have : TopCat.Sheaf.IsFlasque S.X₂ := isFlasque_iff.mp h₂
     exact isFlasque_iff.mpr (TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hS)
   · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
-    obtain ⟨h, hm⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono F).1
-      inferInstance S hS
-    refine ShortComplex.ShortExact.mk' h hm ?_
-    let e := ΓNatIsoSheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}
-      isTerminalTop
     have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
       TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
-    -- The second map of the short complex is the image under global sections.
-    change Epi (F.map S.g)
-    rw [← NatIso.naturality_2 e S.g]
-    infer_instance
+    exact hS.map_Γ_of_epi_sections isTerminalTop
   · exact isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)
 
 omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
@@ -266,7 +259,6 @@ theorem quasiIso_map_Γ_of_boundedBelow_isFlasque
       (Functor.mapHomologicalComplexCompIso (Iso.refl (H ⋙ A)) _).symm
   apply (HomologicalComplex.quasiIso_map_iff_of_preservesHomology
     ((M.mapCochainComplexPlus.map f).hom) U).1
-  exact (quasiIso_iff_of_arrow_mk_iso _ _
-    (((Functor.mapArrowFunctor _ _).mapIso e).app (Arrow.mk f.hom))).2 hg
+  exact (NatIso.quasiIso_map_iff e f.hom).2 hg
 
 end CategoryTheory.Sheaf
