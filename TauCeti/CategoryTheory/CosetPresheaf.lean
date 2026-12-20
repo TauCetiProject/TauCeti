@@ -274,6 +274,21 @@ theorem map_app_injective_iff (β : G ⟶ G')
 
 end map
 
+/-- The coset presheaf sends `f` to an injective map exactly when `G.map f` pulls the image of `N`
+back into the image of `N`. -/
+theorem map_injective_iff {X Y : D} (f : X ⟶ Y) :
+    Function.Injective ((cosetPresheaf.{w'} i).map f) ↔
+      ∀ g : G.obj X, G.map f g ∈ (i.app Y).hom.range → g ∈ (i.app X).hom.range := by
+  refine ⟨fun hf g hg ↦ ?_, fun hf q q' hqq' ↦ ?_⟩
+  · have h1 : (cosetPresheaf.{w'} i).map f (mk i X 1) = (cosetPresheaf i).map f (mk i X g) := by
+      rw [map_mk, map_mk, mk_eq_mk_iff, map_one, inv_one, one_mul]
+      exact hg
+    simpa using (mk_eq_mk_iff i X 1 g).1 (hf h1)
+  · induction q using induction_on i with | h g =>
+    induction q' using induction_on i with | h g' =>
+    rw [map_mk, map_mk, mk_eq_mk_iff, ← map_inv, ← map_mul] at hqq'
+    exact (mk_eq_mk_iff i X g g').2 (hf _ hqq')
+
 /-- `G(X)` acts on the left cosets by left multiplication. -/
 instance instMulAction (X : D) : MulAction (G.obj X) ((cosetPresheaf.{w'} i).obj X) :=
   (objEquiv i X).mulAction (G.obj X)
