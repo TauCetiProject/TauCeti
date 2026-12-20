@@ -5,11 +5,15 @@ Authors: Codex, Claude Code
 -/
 module
 
-public import TauCeti.Geometry.ScatteringDiagram.Path.Affine
+public import TauCeti.Geometry.ScatteringDiagram.Path.Affine.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Consistency
 
 /-!
 # Affine transport of signed crossing events, path products and consistency
+
+When normals agree after precomposition with the linear part, an affine map preserves
+signed crossings. Transporting the labels by a group homomorphism therefore transports
+each path product. This supplies the finite-order comparisons for directed diagrams.
 
 Adapted from Mei at commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 See `DirectedDiagram/AffineTransport.lean` for the source paths.
@@ -23,6 +27,7 @@ section PathHelpers
 variable {V V' ι G K : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup V'] [NormedSpace ℝ V']
 
+/-- Compatible normals give the same ordered signed crossing events. -/
 theorem signedCrossingEvents_affineMap [Finite ι] {W : ι → Set V}
     (e : V ≃ᴬ[ℝ] V') (ν : ι → V →ₗ[ℝ] ℝ) (ν' : ι → V' →ₗ[ℝ] ℝ)
     (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i)
@@ -51,6 +56,8 @@ theorem signedCrossingEvents_affineMap [Finite ι] {W : ι → Set V}
         rw [← ContinuousAffineEquiv.coe_coe, ← hsub]; exact LinearMap.congr_fun (hν i) _
       simp only [mem_signedCrossingEvent, crossings_map, hv]
 
+/-- The label homomorphism sends the original product to the product along the image
+path when normals and labels correspond wall by wall. -/
 theorem wallPathProduct_affineMap [Finite ι] [Group G] [Group K] {W : ι → Set V}
     (e : V ≃ᴬ[ℝ] V') (ν : ι → V →ₗ[ℝ] ℝ) (ν' : ι → V' →ₗ[ℝ] ℝ)
     (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i)
@@ -67,13 +74,7 @@ theorem wallPathProduct_affineMap [Finite ι] [Group G] [Group K] {W : ι → Se
     signedCrossingEvents_affineMap e ν ν' hν p]
   simp only [hl]
 
-theorem isConsistent_congr [Finite ι] [Group G] {W₁ W₂ : ι → Set V} (hW : W₁ = W₂)
-    {ν : ι → V →ₗ[ℝ] ℝ} {label : ι → G}
-    {hc₁ : ∀ i j, affineSpan ℝ (W₁ i) = affineSpan ℝ (W₁ j) → Commute (label i) (label j)}
-    {hc₂ : ∀ i j, affineSpan ℝ (W₂ i) = affineSpan ℝ (W₂ j) → Commute (label i) (label j)}
-    (h : WallComplement.IsConsistent ν label hc₁) : WallComplement.IsConsistent ν label hc₂ := by
-  subst hW; exact h
-
+/-- Compatible normals and unchanged labels carry consistency to the image family. -/
 theorem isConsistent_affineMap [Finite ι] [Group G] {W : ι → Set V} (e : V ≃ᴬ[ℝ] V')
     {ν : ι → V →ₗ[ℝ] ℝ} {ν' : ι → V' →ₗ[ℝ] ℝ}
     (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i) {label label' : ι → G}

@@ -11,6 +11,9 @@ public import TauCeti.LinearAlgebra.Determinant.Prod
 /-!
 # The integral coordinate swap on the plane
 
+Swapping the two integral coordinates reverses orientation. This gives a test of how
+affine transport acts on wall normals, labels and path products.
+
 Adapted from Mei at commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 See `DirectedDiagram/AffineTransport.lean` for the source paths.
 -/

@@ -120,13 +120,16 @@ theorem image_support_eq_hyperplane {a : ℝ}
 theorem geometricDirection_image :
     i' (ρ' (W.image e E hE).ray.generator) = e.toAffineEquiv.linear (i (ρ W.ray.generator)) := by
   rw [image_ray, E.rayEquiv_generator, ← E.map_direction, hE, e.map_lattice]
+/-- The linear part of the affine equivalence transports the signed wall velocity. -/
 @[simp] theorem direction_image :
     (W.image e E hE).direction = e.toAffineEquiv.linear W.direction := by
   rw [direction_def, geometricDirection_image, direction_def, map_neg]
+/-- Affine transport preserves and reflects incoming walls. -/
 @[simp] theorem incoming_image_iff : (W.image e E hE).Incoming ↔ W.Incoming := by
   rw [incoming_iff, incoming_iff, image_support, geometricDirection_image, ← mem_recessionCone,
     ← mem_recessionCone]
   exact e.toAffineEquiv.linear_mem_recessionCone_image W.support (i (ρ W.ray.generator))
+/-- Affine transport preserves and reflects outgoing walls. -/
 @[simp] theorem outgoing_image_iff : (W.image e E hE).Outgoing ↔ W.Outgoing := by
   have hnot (W' : DirectedWall (d := d') h' H') : W'.Outgoing ↔ ¬ W'.Incoming := by
     rw [outgoing_iff, incoming_iff]; push Not; rfl

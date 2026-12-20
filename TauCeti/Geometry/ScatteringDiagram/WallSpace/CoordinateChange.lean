@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 
 /-!
@@ -310,24 +311,19 @@ def restrictScalars (E : CoordinateChange d e H H') (S : Type*) [CommRing S] [SM
     CoordinateChange d e (H.restrictScalars S) (H'.restrictScalars S) where
   degreeEquiv := E.degreeEquiv
   tangentEquiv := E.tangentEquiv
-  lieEquiv :=
-    { toLieHom := E.lieEquiv.toLieHom.restrictScalars S
-      invFun := E.lieEquiv.symm
-      left_inv := fun x => (congrArg E.lieEquiv.symm
-        (LieHom.restrictScalars_apply (R := S) E.lieEquiv.toLieHom x)).trans (E.lieEquiv.left_inv x)
-      right_inv := fun x => (LieHom.restrictScalars_apply (R := S) E.lieEquiv.toLieHom
-        (E.lieEquiv.symm x)).trans (E.lieEquiv.right_inv x) }
+  lieEquiv := LieEquiv.ofLieHoms (E.lieEquiv.toLieHom.restrictScalars S)
+    (E.lieEquiv.symm.toLieHom.restrictScalars S)
+    (by ext x; simp [LieHom.restrictScalars_apply])
+    (by ext x; simp [LieHom.restrictScalars_apply])
   monoid_mem_iff := E.monoid_mem_iff
   map_direction := E.map_direction
   piece_mem_iff n x := by
-    -- The Lie equivalence is built from the restricted hom above. Its coercion must
-    -- be exposed before LieHom.restrictScalars_apply matches in both membership proofs.
-    change E.lieEquiv.toLieHom.restrictScalars S x ∈ _ ↔ _
-    rw [LieHom.restrictScalars_apply]; exact E.piece_mem_iff n x
+    rw [LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+    exact E.piece_mem_iff n x
   wall_mem_iff n m x := by
     simp only [restrictScalars_wall, Submodule.restrictScalars_mem]
-    change E.lieEquiv.toLieHom.restrictScalars S x ∈ _ ↔ _
-    rw [LieHom.restrictScalars_apply]; exact E.wall_mem_iff n m x
+    rw [LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+    exact E.wall_mem_iff n m x
 
 section RestrictScalars
 variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R L]
@@ -339,14 +335,21 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
 @[simp] theorem restrictScalars_tangentEquiv (E : CoordinateChange d e H H') :
     (E.restrictScalars S).tangentEquiv = E.tangentEquiv := (rfl)
 @[simp] theorem restrictScalars_lieEquiv_apply (E : CoordinateChange d e H H') (x : L) :
-    (E.restrictScalars S).lieEquiv x = E.lieEquiv x :=
-  LieHom.restrictScalars_apply (R := S) E.lieEquiv.toLieHom x
+    (E.restrictScalars S).lieEquiv x = E.lieEquiv x := by
+  rw [restrictScalars, LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+  rfl
 @[simp] theorem restrictScalars_refl :
     (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by
   apply ext <;> ext x <;> simp
 @[simp] theorem restrictScalars_symm (E : CoordinateChange d e H H') :
     E.symm.restrictScalars S = (E.restrictScalars S).symm := by
-  apply ext <;> ext x <;> simp; rfl
+  apply ext <;> ext x
+  · simp
+  · simp
+  simp only [restrictScalars_lieEquiv_apply, symm_lieEquiv]
+  rw [restrictScalars, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply,
+    LieHom.restrictScalars_apply]
+  rfl
 @[simp] theorem restrictScalars_trans (E : CoordinateChange d e H H')
     (F : CoordinateChange e p H' H'') :
     (E.trans F).restrictScalars S = (E.restrictScalars S).trans (F.restrictScalars S) := by
@@ -392,6 +395,7 @@ private theorem completedEquiv_eq_refl {ρ' : Γ →+ Λ'} {H' : DirectedWallSpa
   completedEquiv_eq_refl _ fun _ => rfl
 @[simp] theorem completedEquiv_symm (E : CoordinateChange d e H H') :
     E.symm.completedEquiv = E.completedEquiv.symm := by ext g : 1; rfl
+/-- Passing to completed groups respects composition of coordinate changes. -/
 @[simp] theorem completedEquiv_trans (E : CoordinateChange d e H H')
     (F : CoordinateChange e p H' H'') :
     (E.trans F).completedEquiv = E.completedEquiv.trans F.completedEquiv := by
@@ -468,31 +472,6 @@ end CoordinateChange
 variable [DecidableEq Γ] [DecidableEq Γ'] [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
   [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ]
 
-/-- A graded homomorphism preserving a ray sum also preserves its image at any
-target cutoff covered by the source cutoff. -/
-theorem truncatedMap_mem_raySubmodule {T : PositiveDegreeMap d e} (f : GradedLieHom T ℒ ℳ)
-    {w : SupportedRay d} {v : SupportedRay e} {m : Λ →+ ℤ} {m' : Λ' →+ ℤ}
-    (hf : ∀ x ∈ H.raySubmodule w m, f x ∈ H'.raySubmodule v m')
-    {a k : ℕ} (ha : T.modulus k ≤ a)
-    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).raySubmodule w m) :
-    f.truncatedMap k ha x ∈ (H'.truncated e k).raySubmodule v m' := by
-  rw [H.truncated_raySubmodule] at hx
-  obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
-  rw [LieHom.coe_toLinearMap, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk,
-    ← LieIdeal.mkQ_apply]
-  exact H'.mkQ_mem_truncated_raySubmodule e k (hf y hy)
-
-/-- The same preservation holds for the Lie subalgebras of truncated rays. -/
-theorem truncatedMap_mem_wallRayLieSubalgebra {T : PositiveDegreeMap d e}
-    (f : GradedLieHom T ℒ ℳ) {w : SupportedRay d} {v : SupportedRay e}
-    {m : Λ →+ ℤ} {m' : Λ' →+ ℤ}
-    (hf : ∀ x ∈ H.raySubmodule w m, f x ∈ H'.raySubmodule v m')
-    {a k : ℕ} (ha : T.modulus k ≤ a)
-    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).wallRayLieSubalgebra w m) :
-    f.truncatedMap k ha x ∈ (H'.truncated e k).wallRayLieSubalgebra v m' :=
-  (mem_wallRayLieSubalgebra _ _ _ _).mpr <|
-    truncatedMap_mem_raySubmodule f hf ha ((mem_wallRayLieSubalgebra _ _ _ _).mp hx)
-
 namespace CoordinateChange
 
 /-- At finite order, a coordinate change preserves truncated supported-ray wall sums. -/
@@ -504,14 +483,6 @@ theorem truncatedMap_mem_raySubmodule (E : CoordinateChange d e H H') (w : Suppo
   exact DirectedWallSpaces.truncatedMap_mem_raySubmodule E.gradedLieHom
     (fun _ => E.map_mem_raySubmodule w m) ha hx
 
-/-- At finite order, a coordinate change preserves truncated wall ray Lie subalgebras. -/
-theorem truncatedMap_mem_wallRayLieSubalgebra (E : CoordinateChange d e H H') (w : SupportedRay d)
-    (m : Λ →+ ℤ) {a k : ℕ} (ha : E.degreeMap.modulus k ≤ a)
-    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).wallRayLieSubalgebra w m) :
-    E.gradedLieHom.truncatedMap k ha x ∈
-      (H'.truncated e k).wallRayLieSubalgebra (E.rayEquiv w) (m.comp E.tangentEquiv.symm) :=
-  DirectedWallSpaces.truncatedMap_mem_wallRayLieSubalgebra E.gradedLieHom
-    (fun _ => E.map_mem_raySubmodule w m) ha hx
 end CoordinateChange
 end Ray
 
@@ -540,6 +511,8 @@ theorem completedMap_mem_wallGroup_iff (E : CoordinateChange d e H H') (w : Supp
   simp only [MonoidHom.comp_apply, MonoidHom.id_apply] at hinv
   rw [hinv] at h; simpa [AddMonoidHom.comp_assoc] using h
 
+/-- A coordinate change maps the whole wall subgroup onto the subgroup for the image ray
+and the normal pulled back along the inverse tangent map. -/
 @[simp] theorem map_wallGroup (E : CoordinateChange d e H H') (w : SupportedRay d) (m : Λ →+ ℤ) :
     (H.wallGroup d w m).map E.completedEquiv =
       H'.wallGroup e (E.rayEquiv w) (m.comp E.tangentEquiv.symm) := by

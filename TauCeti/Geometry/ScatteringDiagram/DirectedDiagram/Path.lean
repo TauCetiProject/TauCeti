@@ -12,6 +12,11 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Common
 /-!
 # All-order admissible paths in a directed scattering diagram
 
+The compatible finite-order products determine a unique element of the completed group.
+Projection recovers each cutoff product. The empty path gives the identity, concatenation
+multiplies in reverse order, and reversal takes the inverse. Consistency makes the product
+depend only on the endpoints.
+
 Adapted from Mei at commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 See `DirectedDiagram/AffineTransport.lean` for the source paths.
 -/
@@ -74,6 +79,22 @@ def pathProduct {x y : D.Point} (p : Quiver.Path x y) :
   apply CompletedGroup.ext
   intro k
   simp [Prefunctor.mapPath_reverse]
+
+/-- Transport-equivalent diagrams give equal products between matching ambient points. -/
+theorem TransportEquiv.pathProduct_eq {κ : Type*} {D : DirectedDiagram (d := d) h H ι}
+    {F : DirectedDiagram (d := d) h H κ} (hDF : D.TransportEquiv F)
+    {x y : D.Point} {u v : F.Point} (p : Quiver.Path x y) (q : Quiver.Path u v)
+    (hx : x.val = u.val) (hy : y.val = v.val) : D.pathProduct p = F.pathProduct q := by
+  apply CompletedGroup.ext
+  intro k
+  rw [projection_pathProduct, projection_pathProduct]
+  exact (D.levelTransportEquiv_iff F k).mp ((D.transportEquiv_iff F).mp hDF k) _ _ hx hy
+
+/-- In a consistent diagram all paths with the same endpoints have equal products. -/
+theorem IsConsistent.pathProduct_eq {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsConsistent) {x y : D.Point} (p q : Quiver.Path x y) :
+    D.pathProduct p = D.pathProduct q :=
+  (D.transportEquiv_self_iff.mpr hD).pathProduct_eq p q rfl rfl
 
 end AllOrder
 end TauCeti.DirectedDiagram

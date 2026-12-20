@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
-public import TauCeti.Geometry.ScatteringDiagram.Path.AffineProduct
+public import TauCeti.Geometry.ScatteringDiagram.Path.Affine.Product
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Path
 -- Expose `DirectedWall.image.support` privately so transported level supports compute.
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
@@ -280,9 +280,11 @@ theorem IsLevelConsistent.image {k a : ℕ} (ha : E.degreeMap.modulus k ≤ a)
   refine ((D.image e E hE).isLevelConsistent_iff k).mpr fun _ _ p q => ?_
   rw [levelPathProduct_def, levelPathProduct_def]; exact haff.wallPathProduct_eq p q
 
+/-- Consistency at all orders is preserved without requiring equal degree functions. -/
 theorem IsConsistent.image (hD : D.IsConsistent) : (D.image e E hE).IsConsistent :=
   (isConsistent_iff _).mpr fun k =>
     ((isConsistent_iff _).mp hD (E.degreeMap.modulus k)).image e E hE le_rfl
+/-- Image and source are consistent simultaneously, without matching the degree functions. -/
 @[simp] theorem isConsistent_image_iff : (D.image e E hE).IsConsistent ↔ D.IsConsistent :=
   ⟨fun h => by simpa only [image_symm_image] using h.image e.symm E.symm (by simp [hE]),
     fun h => h.image e E hE⟩
@@ -296,6 +298,7 @@ theorem isLevelConsistent_image_iff_of_modulus_le {a k : ℕ}
     simpa only [image_symm_image] using h',
     fun h => h.image e E hE ha⟩
 
+/-- Matching degrees allow consistency to be compared at the same finite cutoff. -/
 theorem isLevelConsistent_image_iff (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree)
     (k : ℕ) : (D.image e E hE).IsLevelConsistent k ↔ D.IsLevelConsistent k :=
   isLevelConsistent_image_iff_of_modulus_le e E hE
@@ -355,10 +358,13 @@ theorem LevelTransportEquiv.image {F : DirectedDiagram (d := d) h H κ} {k a : �
   exact h1.trans ((congrArg _ ((D.levelTransportEquiv_iff F a).mp hDF rD rF huvx huvy)).trans
     h2.symm)
 
+/-- Transport equivalence survives a change of coordinates at all orders. At a fixed
+cutoff one instead needs matching degrees or compatible bounds in both directions. -/
 theorem TransportEquiv.image {F : DirectedDiagram (d := d) h H κ} (hDF : D.TransportEquiv F) :
     (D.image e E hE).TransportEquiv (F.image e E hE) :=
   ((D.image e E hE).transportEquiv_iff _).mpr fun k =>
     ((D.transportEquiv_iff F).mp hDF (E.degreeMap.modulus k)).image e E hE le_rfl
+/-- All-order transport equivalence is preserved and reflected without matching degrees. -/
 @[simp] theorem transportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ} :
     (D.image e E hE).TransportEquiv (F.image e E hE) ↔ D.TransportEquiv F :=
   ⟨fun h => by simpa only [image_symm_image] using h.image e.symm E.symm (by simp [hE]),
@@ -374,6 +380,7 @@ theorem levelTransportEquiv_image_iff_of_modulus_le {F : DirectedDiagram (d := d
     simpa only [image_symm_image] using h',
     fun h => h.image e E hE ha⟩
 
+/-- Matching degrees allow comparison of transports at a common cutoff. -/
 theorem levelTransportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ}
     (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
     (D.image e E hE).LevelTransportEquiv (F.image e E hE) k ↔ D.LevelTransportEquiv F k :=
@@ -382,16 +389,20 @@ theorem levelTransportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ}
       (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
         PositiveDegreeMap.symm_degree_comp hdeg) k)
 
+/-- Transport preserves the original walls, outgoing added walls and consistency. -/
 theorem IsOutgoingCompletion.image {F : DirectedDiagram (d := d) h H (ι ⊕ κ)}
     (hF : D.IsOutgoingCompletion F) :
     (D.image e E hE).IsOutgoingCompletion (F.image e E hE) where
   wall_inl j := by simp only [image_wall, hF.wall_inl]
   outgoing j := by simpa only [image_wall, DirectedWall.outgoing_image_iff] using hF.outgoing j
   consistent := hF.consistent.image e E hE
+/-- An image is an outgoing completion exactly when its source is one. -/
 @[simp] theorem isOutgoingCompletion_image_iff {F : DirectedDiagram (d := d) h H (ι ⊕ κ)} :
     (D.image e E hE).IsOutgoingCompletion (F.image e E hE) ↔ D.IsOutgoingCompletion F :=
   ⟨fun h => by simpa only [image_symm_image] using h.image e.symm E.symm (by simp [hE]),
     fun h => h.image e E hE⟩
+/-- Any outgoing completion of the image is transport-equivalent to the transported
+completion, even when the added walls have different index types. -/
 theorem IsOutgoingCompletion.transportEquiv_image {μ : Type*}
     {F : DirectedDiagram (d := d) h H (ι ⊕ κ)} {F' : DirectedDiagram (d := d') h' H' (ι ⊕ μ)}
     (hF : D.IsOutgoingCompletion F) (hF' : (D.image e E hE).IsOutgoingCompletion F') :

@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Lie.Graded.PositiveDegreeHom
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Ray
 
 /-!
@@ -126,5 +127,24 @@ theorem map_truncationMap_wallRayLieSubalgebra {k l : ℕ} (h : k ≤ l)
   apply LieSubalgebra.toSubmodule_injective
   rw [LieSubalgebra.map_toSubmodule, wallRayLieSubalgebra_toSubmodule,
     wallRayLieSubalgebra_toSubmodule, map_truncationMap_raySubmodule]
+
+variable {Γ' Λ' L' : Type*} [AddCommGroup Γ'] [AddCommMonoid Λ']
+  [LieRing L'] [LieAlgebra R L'] {ρ' : Γ' →+ Λ'} {ℳ : Γ' → Submodule R L'}
+  {e : PositiveDegrees Γ'} {H' : DirectedWallSpaces ρ' ℳ} [DecidableEq Γ']
+  [GradedLieAlgebra ℳ] [IsPositiveGrading e ℳ] {H d}
+
+/-- A graded homomorphism preserving a ray sum also preserves its image at any
+target cutoff covered by the source cutoff. -/
+theorem truncatedMap_mem_raySubmodule {T : PositiveDegreeMap d e} (f : GradedLieHom T ℒ ℳ)
+    {w : SupportedRay d} {v : SupportedRay e} {m : Λ →+ ℤ} {m' : Λ' →+ ℤ}
+    (hf : ∀ x ∈ H.raySubmodule w m, f x ∈ H'.raySubmodule v m')
+    {a k : ℕ} (ha : T.modulus k ≤ a)
+    {x : d.truncatedLie ℒ a} (hx : x ∈ (H.truncated d a).raySubmodule w m) :
+    f.truncatedMap k ha x ∈ (H'.truncated e k).raySubmodule v m' := by
+  rw [H.truncated_raySubmodule] at hx
+  obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
+  rw [LieHom.coe_toLinearMap, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk,
+    ← LieIdeal.mkQ_apply]
+  exact H'.mkQ_mem_truncated_raySubmodule e k (hf y hy)
 
 end TauCeti.DirectedWallSpaces
