@@ -196,7 +196,7 @@ theorem continuousZModDualMap_quotientMk_bijective {N : Subgroup G} [N.Normal]
     Function.Bijective
       ((QuotientTopGroup.mk N).continuousZModDualMap (n := p)) := by
   refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective
-    (f := QuotientTopGroup.mk N) QuotientGroup.mk_surjective, fun χ ↦ ?_⟩
+    (f := QuotientTopGroup.mk N) QuotientTopGroup.mk_surjective, fun χ ↦ ?_⟩
   · refine ⟨Additive.ofMul (ContinuousMonoidHom.quotientLift (Additive.toMul χ) N
       (hN.trans (proPFrattini_le_ker (by simp) (Additive.toMul χ)))), ?_⟩
     apply Additive.toMul.injective
@@ -208,20 +208,10 @@ characters of the quotient with those of the original topological group. -/
 theorem maximalProPQuotient.continuousZModDualMap_bijective :
     Function.Bijective
       ((QuotientTopGroup.mk (proPKernel p G)).continuousZModDualMap (n := p)) := by
-  refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective
-    (f := QuotientTopGroup.mk (proPKernel p G)) QuotientGroup.mk_surjective, fun χ ↦ ?_⟩
-  · let f : G →* Multiplicative (ZMod p) := χ.toMul.toMonoidHom
-    let hP : IsProP p (Multiplicative (ZMod p)) :=
-      IsPGroup.isProP (ZModModule.isPGroup_multiplicative (n := p) (G := ZMod p))
-    let lift := maximalProPQuotient.lift hP f χ.toMul.continuous
-    have hlift : Continuous lift :=
-      maximalProPQuotient.continuous_lift hP f χ.toMul.continuous
-    refine ⟨Additive.ofMul (⟨lift, hlift⟩ :
-      maximalProPQuotient p G →ₜ* Multiplicative (ZMod p)), ?_⟩
-    apply Additive.toMul.injective
-    apply ContinuousMonoidHom.ext
-    intro g
-    rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply]
-    exact maximalProPQuotient.lift_mk hP f χ.toMul.continuous g
+  apply continuousZModDualMap_quotientMk_bijective
+  intro x hx
+  refine mem_proPFrattini_iff.mpr fun U hU ↦ proPKernel_le (U := U) ?_ hx
+  apply IsPGroup.of_card (n := 1)
+  rw [pow_one, ← Subgroup.index_eq_card, hU]
 
 end TauCeti

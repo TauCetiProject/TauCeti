@@ -455,7 +455,7 @@ private theorem d1_descend_eq_cocyclesMap2 {U V : OpenNormalSubgroup G} (hVU : V
   apply cochainsMap2_injective
     (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
     (FixedPoints.addSubgroup V.toSubgroup M).subtype
-    QuotientGroup.mk_surjective Subtype.coe_injective
+    QuotientTopGroup.mk_surjective Subtype.coe_injective
   have hbV_eq :
       cochainsMap1 (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
         (FixedPoints.addSubgroup V.toSubgroup M).subtype bV = b := by

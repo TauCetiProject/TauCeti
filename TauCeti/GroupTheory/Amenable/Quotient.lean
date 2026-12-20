@@ -76,7 +76,7 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 topology, is amenable. -/
 instance Amenable.quotient [Amenable G] (N : Subgroup G) [N.Normal] : Amenable (G ⧸ N) :=
   .of_denseRange (QuotientTopGroup.mk N) <| Function.Surjective.denseRange
-    QuotientGroup.mk_surjective
+    QuotientTopGroup.mk_surjective
 
 /-- The range of a continuous homomorphism out of an amenable topological group, with the subspace
 topology, is amenable. -/

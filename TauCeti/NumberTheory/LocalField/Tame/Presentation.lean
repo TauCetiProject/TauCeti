@@ -185,8 +185,9 @@ theorem ker_iwasawaCoordinate :
   have : IsClosed (M : Set (IwasawaGroup K)) := Subgroup.isClosed_topologicalClosure _
   let π := QuotientTopGroup.mk M
   have hτ : π (iwasawaTau K) = 1 := by
-    exact (QuotientGroup.eq_one_iff _).mpr
-      (Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure (by simp)))
+    unfold π
+    rw [QuotientTopGroup.mk_apply, QuotientGroup.eq_one_iff]
+    exact Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure (by simp))
   have key : (zHat.lift (π (iwasawaSigma K))).comp (iwasawaCoordinate K) = π :=
     IwasawaGroup.hom_ext (by simp) (by simp [hτ])
   rw [← QuotientGroup.eq_one_iff, ← QuotientTopGroup.mk_apply]

@@ -733,9 +733,8 @@ theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (
   have key : _root_.ContinuousCohomology.resMap φ (𝟙 _) n =
       _root_.ContinuousCohomology.resMap φbar fbar n ≫ infl N (TopRep.res (φ : H →* G) X) n := by
     rw [infl_def, ← _root_.ContinuousCohomology.resMap_comp]
-    have hφ : φ = φbar.comp (QuotientTopGroup.mk N) := by
-      ext h
-      simp [φbar]
+    have hφ : φ = φbar.comp (QuotientTopGroup.mk N) :=
+      (φ.quotientLift_comp_quotientMk N hN).symm
     refine map_congr_of_hom_apply hφ _ _ (fun m ↦ ?_) n
     -- `map_comp` types the composite at `TopRep.res (φbar.comp _) _`, so `TopRep.comp_apply`
     -- cannot rewrite it; `change` evaluates it.

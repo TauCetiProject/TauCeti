@@ -80,7 +80,7 @@ namespace ZModTwist
 theorem smul_eq_self_of_mem {n : G} (hn : n ∈ N)
     (x : ZModTwist (χ.comp (QuotientTopGroup.mk N)) i) : n • x = x := by
   have h1 : QuotientTopGroup.mk N n = 1 := by
-    exact (QuotientGroup.eq_one_iff n).2 hn
+    rwa [QuotientTopGroup.mk_apply, QuotientGroup.eq_one_iff]
   ext
   simp [val_smul, h1]
 

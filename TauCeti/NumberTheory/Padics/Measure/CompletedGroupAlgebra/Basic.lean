@@ -104,6 +104,9 @@ theorem mapDomain_finiteProjectionAlgHom_quotientMk {U V : OpenNormalSubgroup Γ
         C(Γ ⧸ U.toSubgroup, Γ ⧸ V.toSubgroup)).comp
         (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext x
+    rw [ContinuousMap.comp_apply, ContinuousMonoidHom.coe_toContinuousMap,
+      ContinuousMonoidHom.coe_toContinuousMap, QuotientTopGroup.mk_apply, ContinuousMap.coe_mk]
+    rw [QuotientTopGroup.mk_apply]
     exact (QuotientGroup.mapOfLE_mk hUV x).symm
   apply MonoidAlgebra.coeff_injective
   rw [MonoidAlgebra.coeff_mapDomain, ContinuousMonoidHom.finiteProjectionAlgHom_apply,
@@ -145,6 +148,8 @@ theorem apply_eq_sum_coeff_proj_toCompletedGroupAlgebra {U : OpenNormalSubgroup 
   have hF' : F = (equivFnOfDiscrete.symm g).comp
       (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext x
+    simp only [ContinuousMap.comp_apply, ContinuousMonoidHom.coe_toContinuousMap,
+      QuotientTopGroup.mk_apply, ContinuousMap.equivFnOfDiscrete_symm_apply]
     exact (congrFun hF x).symm
   rw [hF', apply_comp_eq_sum_finiteProjection]
   simp
@@ -355,7 +360,9 @@ private theorem ofCompletedGroupAlgebra_apply_comp
       (QuotientTopGroup.mk U.toSubgroup).toContinuousMap =
       LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ := by
     ext x
-    rfl
+    rw [ContinuousMap.comp_apply, ContinuousMonoidHom.coe_toContinuousMap,
+      QuotientTopGroup.mk_apply, ContinuousMap.equivFnOfDiscrete_symm_apply]
+    simp [φ, LocallyConstant.toContinuousMapLinearMap_apply]
   rw [hφ, LocallyConstant.toContinuousMapLinearMap_apply,
     ofCompletedGroupAlgebra_apply_locallyConstant]
   exact completedLocallyConstantIntegral_eq x φ U g fun _ ↦ rfl

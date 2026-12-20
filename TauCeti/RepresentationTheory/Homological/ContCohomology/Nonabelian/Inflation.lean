@@ -173,7 +173,7 @@ theorem map_quotientMk_apply_of_mem (d : Cocycle (G ⧸ N) (FixedPoints.subgroup
     (hn : n ∈ N) :
     d.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
       (subgroupSubtype_quotientMk_smul N) n = 1 := by
-  simp [show QuotientTopGroup.mk N n = 1 from (QuotientGroup.eq_one_iff n).mpr hn]
+  simp [(QuotientGroup.eq_one_iff n).mpr hn]
 
 /-- Descending the inflation of a cocycle of `G ⧸ N` recovers that cocycle. -/
 @[simp]

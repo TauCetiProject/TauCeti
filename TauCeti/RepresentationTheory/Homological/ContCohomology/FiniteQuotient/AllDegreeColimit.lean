@@ -208,7 +208,7 @@ private theorem exists_openNormalSubgroup_cochainsMap_eq (n : ℕ)
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   apply resolutionMap_injective (QuotientTopGroup.mk V.toSubgroup) (legPair G M
     V)
-    QuotientGroup.mk_surjective
+    QuotientTopGroup.mk_surjective
       (legPair_hom_injective V) (n + 1)
   calc
     _ = _ := by
@@ -267,7 +267,7 @@ theorem exists_continuousFiniteQuotientComparisonApp_eq {n : ℕ}
   have hd : (KU.d n (n + 1)).hom c = 0 := by
     apply cochainsMap_f_injective (QuotientTopGroup.mk U.toSubgroup) (legPair G
       M U)
-      QuotientGroup.mk_surjective
+      QuotientTopGroup.mk_surjective
       (legPair_hom_injective U) (n + 1)
     have h := ConcreteCategory.congr_hom
       ((cochainsResMap (QuotientTopGroup.mk U.toSubgroup) (legPair G M U)).comm n
@@ -315,7 +315,7 @@ theorem exists_continuousFiniteQuotientTransition_eq_zero {n : ℕ} (U : OpenNor
   rw [KV.iCycles_toCycles_apply, iCycles_cocyclesMap_apply]
   apply cochainsMap_f_injective (QuotientTopGroup.mk V.toSubgroup) (legPair G M
     V)
-    QuotientGroup.mk_surjective
+    QuotientTopGroup.mk_surjective
       (legPair_hom_injective V) n
   have h := ConcreteCategory.congr_hom
     ((cochainsResMap (QuotientTopGroup.mk V.toSubgroup)

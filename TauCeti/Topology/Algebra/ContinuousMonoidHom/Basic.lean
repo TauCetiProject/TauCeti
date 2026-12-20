@@ -424,6 +424,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 @[simp] theorem _root_.QuotientTopGroup.mk_apply (N : Subgroup G) [N.Normal] (g : G) :
     QuotientTopGroup.mk N g = (g : G ⧸ N) := rfl
 
+/-- The continuous quotient projection is surjective. -/
+theorem _root_.QuotientTopGroup.mk_surjective {N : Subgroup G} [N.Normal] :
+    Function.Surjective (QuotientTopGroup.mk N) := by
+  simp only [Function.Surjective, QuotientTopGroup.mk_apply]
+  exact QuotientGroup.mk_surjective
+
 /-- The inclusion of the fixed-point additive subgroup is equivariant along the continuous
 quotient map. This is the compatible-pair form of the quotient action on fixed points. -/
 theorem fixedPoints_subtype_quotientMk_smul (N : Subgroup G) [N.Normal]
@@ -502,9 +508,7 @@ theorem subgroupComap_smul {H : Type*} [Group H] [TopologicalSpace H] (f : H →
 theorem le_ker_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
     {N : Subgroup G} [N.Normal] (g : (G ⧸ N) →ₜ* H) :
     N ≤ ((g.comp (QuotientTopGroup.mk N) : G →* H)).ker := by
-  have hcomp : (g.comp (QuotientTopGroup.mk N) : G →* H) =
-      (g : (G ⧸ N) →* H).comp (QuotientGroup.mk' N) := MonoidHom.ext fun _ => by simp
-  rw [hcomp, ← MonoidHom.comap_ker]
+  rw [toMonoidHom_comp, QuotientTopGroup.coe_mk, ← MonoidHom.comap_ker]
   exact QuotientGroup.le_comap_mk' N _
 
 end ContinuousMonoidHom
@@ -523,7 +527,8 @@ def quotientContinuousMonoidHomEquiv {H : Type*} [Monoid H] [TopologicalSpace H]
   toFun g := ⟨g.comp (QuotientTopGroup.mk N), le_ker_comp_quotientMk g⟩
   invFun f := quotientLift f.val N f.property
   left_inv g := (quotientLift_unique (g.comp (QuotientTopGroup.mk N)) N
-    (le_ker_comp_quotientMk g) g (fun _ ↦ rfl)).symm
+    (le_ker_comp_quotientMk g) g (fun x ↦ by
+      simp only [ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply])).symm
   right_inv f := by
     apply Subtype.ext
     exact quotientLift_comp_quotientMk f.val N f.property

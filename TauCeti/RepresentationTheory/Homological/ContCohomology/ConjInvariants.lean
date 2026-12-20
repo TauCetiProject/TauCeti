@@ -166,7 +166,8 @@ noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
       AddEquiv.symm_apply_apply]
   right_inv ψ := Additive.toMul.injective <| by
     simp only [toMul_ofMul, AddEquiv.apply_symm_apply]
-    exact (ContinuousMonoidHom.quotientLift_unique _ _ _ _ (fun _ ↦ rfl)).symm
+    exact (ContinuousMonoidHom.quotientLift_unique _ _ _ _ (fun x ↦ by
+      simp only [ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply])).symm
   map_add' x y := Additive.toMul.injective <| by
     ext q
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q

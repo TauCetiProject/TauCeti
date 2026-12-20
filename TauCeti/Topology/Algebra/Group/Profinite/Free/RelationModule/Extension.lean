@@ -185,7 +185,7 @@ theorem exists_topologicalClosure_closure_range_eq_top_of_bijective_explicitCoef
     rw [QuotientTopGroup.mk_apply]
     refine (DFunLike.congr_fun hψ (QuotientGroup.mk (of i))).trans ?_
     rw [presentationProfiniteExtension_rightHom_mk, lift_of]
-  · have hπ : Function.Surjective π := hψs.comp QuotientGroup.mk_surjective
+  · have hπ : Function.Surjective π := hψs.comp QuotientTopGroup.mk_surjective
     have hF : (Subgroup.closure (Set.range (of : ι → freeProfiniteGroup ι))).topologicalClosure =
         ⊤ := SetLike.coe_injective <| Subgroup.topologicalClosure_coe.trans
           (dense_closure_range_of ι).closure_eq

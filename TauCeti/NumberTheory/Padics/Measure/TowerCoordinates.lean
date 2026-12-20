@@ -111,6 +111,8 @@ private theorem finiteProjection_quotientMk {n : ℕ} {U : OpenNormalSubgroup Γ
       (⟨T.toQuotient h, continuous_of_discreteTopology⟩ : C(A n, Γ ⧸ U.toSubgroup)).comp
         (T.q n).toContinuousMap := by
     ext x
+    rw [ContinuousMap.comp_apply, ContinuousMonoidHom.coe_toContinuousMap,
+      ContinuousMonoidHom.coe_toContinuousMap, QuotientTopGroup.mk_apply, ContinuousMap.coe_mk]
     exact (T.toQuotient_q h x).symm
   rw [hq, finiteProjection_comp, ContinuousMap.coe_mk]
 
