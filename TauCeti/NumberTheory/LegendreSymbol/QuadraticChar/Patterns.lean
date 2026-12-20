@@ -64,11 +64,10 @@ theorem abs_sum_prod_quadraticChar_sub_le (hF : ringChar F ≠ 2) {T : Finset F}
   have hw := ηC.norm_sum_prod_apply_sub_le hη hT
   have hsum : ∑ x : F, ∏ a ∈ T, ηC (x - a) =
       ((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℂ) := by
-    push_cast
-    rfl
+    simp only [ηC, MulChar.ringHomComp_apply, Int.coe_castRingHom, Int.cast_sum, Int.cast_prod]
   rwa [hsum, ← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs] at hw
 
--- proof-specific: boundary terms in abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le.
+-- proof-specific: the pattern count subtracts exactly the boundary terms indexed by A.
 /-- For signs `ε a = ±1` on `A`, the boundary sum `∑_{x ∈ A} ∏_{a ∈ A} (1 + ε a * η(x - a))` of
 the indicator products lies in `[0, #A * 2 ^ (#A - 1)]`. -/
 private theorem sum_prod_one_add_mul_quadraticChar_bounds {A : Finset F} {ε : F → ℤ}
@@ -91,7 +90,7 @@ private theorem sum_prod_one_add_mul_quadraticChar_bounds {A : Finset F} {ε : F
   have h := sum_le_card_nsmul A _ _ fun x hx ↦ (hpt x hx).2
   rwa [nsmul_eq_mul] at h
 
--- proof-specific: off-boundary terms in abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le.
+-- proof-specific: only the pattern count needs this normalization away from the shifts.
 /-- For signs `ε a = ±1` on `A` and `x ∉ A`, the indicator product
 `∏_{a ∈ A} (1 + ε a * η(x - a))` is `2 ^ #A` if `x` realizes the pattern `ε` on `A`, else `0`. -/
 private theorem prod_one_add_mul_quadraticChar_of_notMem {A : Finset F} {ε : F → ℤ}
@@ -110,7 +109,7 @@ private theorem prod_one_add_mul_quadraticChar_of_notMem {A : Finset F} {ε : F 
     rcases hε a ha with h1 | h1 <;> rcases quadraticChar_dichotomy hxa with h2 | h2 <;>
       simp_all
 
--- proof-specific: subset estimate in abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le.
+-- proof-specific: this error term cancels the boundary correction in the pattern count.
 /-- In odd characteristic, for signs `ε a = ±1` on `A`, the indicator products satisfy
 `|∑_x ∏_{a ∈ A} (1 + ε a * η(x - a)) - q| ≤ (#A * 2 ^ (#A - 1) - 2 ^ #A + 1) √q`. -/
 private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Finset F) (ε : F → ℤ)
