@@ -59,6 +59,7 @@ theorem spaceTimeExtension_of_lt (h : p.2 < q.2) :
   simp [spaceTimeExtension, h]
 
 /-- Nontrivial journeys that do not advance time have value minus infinity. -/
+@[simp]
 theorem spaceTimeExtension_of_not_lt (h : ¬ p.2 < q.2) (hne : p ≠ q) :
     spaceTimeExtension e p q = ⊥ := by
   simp [spaceTimeExtension, h, hne]
@@ -94,23 +95,31 @@ theorem isNegativeDirectedMetric_spaceTimeExtension {X : Type*} {e : X × ℝ �
 noncomputable def dirichletMetric : ℝ × ℝ → ℝ × ℝ → EReal :=
   spaceTimeExtension fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2))
 
+/-- The Dirichlet metric is the space-time extension of the negative quadratic cost. -/
+theorem dirichletMetric_def :
+    dirichletMetric = spaceTimeExtension fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2)) :=
+  (rfl)
+
 /-- The Dirichlet metric vanishes on the diagonal. -/
 @[simp]
 theorem dirichletMetric_self (p : ℝ × ℝ) : dirichletMetric p p = 0 :=
   spaceTimeExtension_self _ p
 
 /-- The value on a forward pair is the negative quadratic cost. -/
+@[simp]
 theorem dirichletMetric_of_lt {p q : ℝ × ℝ} (h : p.2 < q.2) :
     dirichletMetric p q = ((-((q.1 - p.1) ^ 2 / (q.2 - p.2)) : ℝ) : EReal) :=
   spaceTimeExtension_of_lt (e := fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2))) h
 
 /-- The Dirichlet metric forbids nontrivial journeys that do not advance time. -/
+@[simp]
 theorem dirichletMetric_of_not_lt {p q : ℝ × ℝ} (h : ¬ p.2 < q.2) (hne : p ≠ q) :
     dirichletMetric p q = ⊥ :=
   spaceTimeExtension_of_not_lt (e := fun p q => -((q.1 - p.1) ^ 2 / (q.2 - p.2))) h hne
 
 /-- The Dirichlet metric satisfies the negative directed metric axioms. -/
 theorem isNegativeDirectedMetric_dirichletMetric : IsNegativeDirectedMetric dirichletMetric := by
+  rw [dirichletMetric_def]
   apply isNegativeDirectedMetric_spaceTimeExtension
   intro p q r hpq hqr
   -- Apply the two-term Sedrakyan inequality with both weights equal to one.
