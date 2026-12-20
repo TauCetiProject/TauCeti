@@ -372,10 +372,8 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
   obtain ⟨w, -, hw⟩ := p.exists_mem_vertexBoundary (mem_union_left _ ha₀) hz₀AB
   obtain ⟨hwAB, t, htAB, htw⟩ := mem_vertexBoundary.1 hw
   rcases mem_union.1 htAB with htA | htB
-  · exact hwAB (mem_union_right _ <| hTA_eq_B ▸ mem_vertexBoundary.2
-      ⟨fun h ↦ hwAB (mem_union_left _ h), t, htA, htw⟩)
-  · exact hwAB (mem_union_left _ <| hTB_eq_A ▸ mem_vertexBoundary.2
-      ⟨fun h ↦ hwAB (mem_union_right _ h), t, htB, htw⟩)
+  · exact G.not_adj_of_notMem_union_vertexBoundary htA (by change w ∉ A ∪ T_A; rwa [hTA_eq_B]) htw
+  · exact G.not_adj_of_notMem_union_vertexBoundary htB (by rwa [hTB_eq_A, union_comm]) htw
 
 /-- A connected finite vertex-transitive graph of degree at least three is `3`-vertex-connected.
 

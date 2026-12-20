@@ -81,64 +81,34 @@ theorem IsVertexConnected.not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVe
   · exact this C₂ C₁ hC₂ hC₁ (by omega) hC₂c hC₁c (by omega)
   wlog hDlen : D₂.length ≤ D₁.length generalizing D₁ D₂
   · exact this D₂ D₁ hD₂ hD₁ (by omega) hD₂d hD₁d (by omega)
-  have hcd : ∀ z, z ∈ c.support → z ∈ d.support → False := fun z hz hz' ↦ hdisj hz hz'
-  -- Vertices of the connecting paths other than their ends lie on neither cycle.
-  have hPint : ∀ i, ∀ z ∈ (P i).support, (z ∉ c.support ∧ z ∉ d.support) ∨
-      z = a i ∨ z = b i := by
-    intro i z hz
-    by_cases h1 : z = a i
-    · exact .inr (.inl h1)
-    by_cases h2 : z = b i
-    · exact .inr (.inr h2)
-    exact .inl (hint i z hz h1 h2)
-  -- The two `a 0 ⇝ b 1` paths `C₁ ++ P 1` and `P 0 ++ D₁` are internally disjoint, so gluing them
-  -- into `(C₁ ++ P 1) ++ (P 0 ++ D₁)⁻¹` gives a cycle longer than `c` or `d`.
-  have hAB : ∀ z ∈ (C₁.append (P 1)).support, z ∈ ((P 0).append D₁).support →
-      z = a 0 ∨ z = b 1 := by
-    intro z hzA hzB
-    rw [Walk.mem_support_append_iff] at hzA hzB
-    rcases hzA with hzC | hzP1
-    · have hzc : z ∈ c.support := hC₁c z hzC
-      rcases hzB with hzP0 | hzD
-      · rcases hPint 0 z hzP0 with ⟨hnc, -⟩ | h | h
-        · exact (hnc hzc).elim
-        · exact .inl h
-        · subst h; exact (hcd _ hzc (hb 0)).elim
-      · exact (hcd z hzc (hD₁d z hzD)).elim
-    · rcases hzB with hzP0 | hzD
-      · exact (hdisjP (by decide) hzP0 hzP1).elim
-      · have hzd : z ∈ d.support := hD₁d z hzD
-        rcases hPint 1 z hzP1 with ⟨-, hnd⟩ | h | h
-        · exact (hnd hzd).elim
-        · exact (hcd _ (h ▸ ha 1) hzd).elim
-        · exact .inr h
-  have hApath : (C₁.append (P 1)).IsPath :=
-    hC₁.append_of_inter (hP 1) fun z hzC hzP ↦ by
-      have hzc := hC₁c z hzC
-      rcases hPint 1 z hzP with ⟨hnc, -⟩ | h | h
-      · exact (hnc hzc).elim
-      · exact h
-      · exact (hcd _ hzc (h ▸ hb 1)).elim
-  have hBpath : ((P 0).append D₁).IsPath :=
-    (hP 0).append_of_inter hD₁ fun z hzP hzD ↦ by
-      have hzd := hD₁d z hzD
-      rcases hPint 0 z hzP with ⟨-, hnd⟩ | h | h
-      · exact (hnd hzd).elim
-      · exact (hcd _ (h ▸ ha 0) hzd).elim
-      · exact h
   have hP0 : 0 < (P 0).length :=
     Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne
       (List.disjoint_iff_ne.mp hdisj _ (ha 0) _ (hb 0)))
   have hP1 : 0 < (P 1).length :=
     Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne
       (List.disjoint_iff_ne.mp hdisj _ (ha 1) _ (hb 1)))
-  have hC1pos : 0 < C₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne ha01)
-  have hD1pos : 0 < D₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hb01)
-  have hcycle : ((C₁.append (P 1)).append ((P 0).append D₁).reverse).IsCycle :=
-    hApath.isCycle_append_reverse_of_internallyDisjoint hBpath
-      (Walk.internallyDisjoint_def.2 hAB) (by
-      simp only [Walk.length_append]
-      omega)
+  -- Glue the longer arcs `C₁`, `D₁⁻¹` and the two connecting paths `P 1`, `(P 0)⁻¹` into a cycle.
+  have hcycle :=
+    hC₁.isCycle_of_bridge_arcs (hP 1).reverse hD₁.reverse (hP 0)
+      (fun h ↦ hdisj (hC₁c _ h) (hb 1))
+      (fun h ↦ hdisj (ha 1) (hD₁d _ (by simpa using h)))
+      (fun z hzC hzP ↦ by
+        by_contra h
+        rw [not_or] at h
+        exact (hint 1 z (by simpa using hzP) h.2 h.1).1 (hC₁c z hzC))
+      (fun z hzC hzD ↦ (hdisj (hC₁c z hzC) (hD₁d z (by simpa using hzD))).elim)
+      (fun z hzP hzD ↦ by
+        by_contra h
+        rw [not_or] at h
+        exact (hint 1 z (by simpa using hzP) h.2 h.1).2 (hD₁d z (by simpa using hzD)))
+      (fun z hzP hmem ↦ by
+        by_contra h
+        rw [not_or] at h
+        rcases hmem with hzC | hzP1 | hzD
+        · exact (hint 0 z hzP h.1 h.2).1 (hC₁c z hzC)
+        · exact hdisjP (i := 0) (j := 1) (by decide) hzP (by simpa using hzP1)
+        · exact (hint 0 z hzP h.1 h.2).2 (hD₁d z (by simpa using hzD)))
+      (by simp only [Walk.length_reverse]; have := hc.three_le_length; omega)
   have hle1 := hmax _ _ hcycle
   have hle2 := hmax' _ _ hcycle
   simp only [Walk.length_append, Walk.length_reverse] at hle1 hle2

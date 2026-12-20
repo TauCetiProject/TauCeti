@@ -97,15 +97,11 @@ variable {G} in
 theorem Iso.vertexBoundary_image {W : Type*} [DecidableEq W] {H : SimpleGraph W}
     [H.LocallyFinite] (φ : G ≃g H) (S : Finset V) :
     H.vertexBoundary (S.image φ) = (G.vertexBoundary S).image φ := by
-  ext w
-  simp only [mem_vertexBoundary, mem_image]
-  constructor
-  · rintro ⟨hw, x, ⟨a, ha, rfl⟩, hax⟩
-    refine ⟨φ.symm w, ⟨fun h ↦ hw ⟨φ.symm w, h, φ.apply_symm_apply w⟩, a, ha, ?_⟩,
-      φ.apply_symm_apply w⟩
-    exact φ.map_adj_iff.1 (by simpa using hax)
-  · rintro ⟨y, ⟨hy, a, ha, hay⟩, rfl⟩
-    refine ⟨fun ⟨b, hb, hby⟩ ↦ hy (φ.injective hby ▸ hb), φ a, ⟨a, ha, rfl⟩, φ.map_adj_iff.2 hay⟩
+  rw [vertexBoundary_def, vertexBoundary_def, Finset.image_sdiff _ _ φ.injective,
+    Finset.image_biUnion, Finset.biUnion_image]
+  congr 1
+  refine Finset.biUnion_congr rfl fun v _ ↦ Finset.coe_injective ?_
+  simpa only [Finset.coe_image, coe_neighborFinset] using (φ.image_neighborSet (v := v)).symm
 
 /-- The exterior vertex boundary of `X ∩ Y` lies inside `(G.vertexBoundary X ∩ Y) ∪
 (G.vertexBoundary X ∩ G.vertexBoundary Y) ∪ (X ∩ G.vertexBoundary Y)`. -/
@@ -140,13 +136,8 @@ theorem vertexBoundary_compl_union_subset (S : Finset V) :
     G.vertexBoundary (S ∪ G.vertexBoundary S)ᶜ ⊆ G.vertexBoundary S := by
   intro w hw
   obtain ⟨hw', z, hz, hzw⟩ := mem_vertexBoundary.1 hw
-  have hzS : z ∉ S := fun h ↦ mem_compl.1 hz (mem_union_left _ h)
-  have hzB : z ∉ G.vertexBoundary S := fun h ↦ mem_compl.1 hz (mem_union_right _ h)
-  have hwU : w ∈ S ∪ G.vertexBoundary S := by
-    by_contra h
-    exact hw' (mem_compl.2 h)
-  rcases mem_union.1 hwU with hwS | hwB
-  · exact (hzB (mem_vertexBoundary.2 ⟨hzS, w, hwS, hzw.symm⟩)).elim
+  rcases mem_union.1 (Finset.notMem_compl.mp hw') with hwS | hwB
+  · exact (G.not_adj_of_notMem_union_vertexBoundary hwS (mem_compl.mp hz) hzw.symm).elim
   · exact hwB
 
 end Fintype
