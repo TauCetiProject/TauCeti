@@ -307,6 +307,25 @@ theorem degree_add_one_le_card_add_card_vertexBoundary [DecidableEq V]
   have := card_pos.2 ⟨x, hx⟩
   omega
 
+/-- The vertex boundary of the empty set is empty. -/
+@[simp]
+theorem vertexBoundary_empty [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite] :
+    G.vertexBoundary ∅ = ∅ := by
+  ext; simp [mem_vertexBoundary]
+
+/-- The vertex boundary of a singleton `{v}` is the neighbourhood of `v`. -/
+@[simp]
+theorem vertexBoundary_singleton [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite] (v : V) :
+    G.vertexBoundary {v} = G.neighborFinset v := by
+  ext y
+  simp only [mem_vertexBoundary, mem_singleton, exists_eq_left, mem_neighborFinset]
+  exact ⟨And.right, fun h ↦ ⟨(G.ne_of_adj h).symm, h⟩⟩
+
+/-- The vertex boundary of a singleton `{v}` has `G.degree v` elements. -/
+theorem card_vertexBoundary_singleton [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite]
+    (v : V) : #(G.vertexBoundary {v}) = G.degree v := by
+  rw [vertexBoundary_singleton, card_neighborFinset_eq_degree]
+
 end VertexBoundary
 
 variable [Fintype V] [DecidableEq V]
@@ -382,5 +401,11 @@ theorem subset_compl_compl_union_vertexBoundary (G : SimpleGraph V) [G.LocallyFi
   exact ⟨fun h ↦ h.1 hx, fun h ↦
     Finset.disjoint_left.1 (G.disjoint_vertexBoundary S) hx
       (G.vertexBoundary_compl_union_vertexBoundary_subset S h)⟩
+
+/-- The vertex boundary of the whole vertex set is empty. -/
+@[simp]
+theorem vertexBoundary_univ (G : SimpleGraph V) [G.LocallyFinite] :
+    G.vertexBoundary univ = ∅ := by
+  ext; simp [mem_vertexBoundary]
 
 end SimpleGraph
