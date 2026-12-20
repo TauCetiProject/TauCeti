@@ -140,6 +140,16 @@ theorem unipotentPart_eq_one_of_isSemisimple {C : GL n K}
   rw [unipotentPart, LinearMap.GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple
     ((isSemisimple_toLin_iff C).2 hC), map_one]
 
+theorem semisimplePart_one : semisimplePart (1 : GL n K) = 1 := by
+  apply semisimplePart_eq_self
+  rw [Units.val_one, Matrix.mulVecLin_one]
+  exact Module.End.isSemisimple_id
+
+theorem unipotentPart_one : unipotentPart (1 : GL n K) = 1 := by
+  apply unipotentPart_eq_one_of_isSemisimple
+  rw [Units.val_one, Matrix.mulVecLin_one]
+  exact Module.End.isSemisimple_id
+
 /-- A unipotent matrix has trivial semisimple factor. -/
 @[simp]
 theorem semisimplePart_eq_one_of_isUnipotent {C : GL n K}

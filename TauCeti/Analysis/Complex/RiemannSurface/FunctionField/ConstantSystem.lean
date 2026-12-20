@@ -169,11 +169,6 @@ theorem eq_constantSemisimpleSolution_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
   exact (h c v hv).trans
     (coe_constantSemisimpleSolution_mulVec_of_mem_maxGenEigenspace q hq C (c := c) hv).symm
 
-private theorem isSemisimple_one_mulVecLin :
-    IsSemisimple ((1 : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
-  rw [Units.val_one, Matrix.mulVecLin_one]
-  exact isSemisimple_id
-
 /-- The semisimple factor for the identity matrix is the identity matrix. -/
 @[simp]
 theorem constantSemisimpleSolution_one :
@@ -181,7 +176,7 @@ theorem constantSemisimpleSolution_one :
   apply Units.ext
   have hq1 : qCharOrZero q hq 1 = 1 := (qCharOrZero_coe q hq 1).trans (qCharFun_one q hq)
   rw [coe_constantSemisimpleSolution,
-    GeneralLinearGroup.semisimplePart_eq_self isSemisimple_one_mulVecLin,
+    GeneralLinearGroup.semisimplePart_one,
     Units.val_one, ← map_one (Matrix.scalar n), Matrix.scalarOn_scalar, hq1, map_one,
     Units.val_one]
 
@@ -246,7 +241,7 @@ theorem constantUnipotentSolution_one :
     constantUnipotentSolution q hq (1 : GL n ℂ) = 1 := by
   apply Units.ext
   rw [coe_constantUnipotentSolution,
-    GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple isSemisimple_one_mulVecLin,
+    GeneralLinearGroup.unipotentPart_one,
     Units.val_one, IsNilpotent.log_one, Matrix.map_zero _ (map_zero _), smul_zero_matrix,
     IsNilpotent.exp_zero, Units.val_one]
 
