@@ -7,11 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Transport
-public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.FiniteAdele
-public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.GaloisAction
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 
 /-!
