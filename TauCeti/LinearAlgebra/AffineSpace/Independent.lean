@@ -45,7 +45,6 @@ finitely supported weight families with the same total weight. -/
 theorem AffineIndependent.eq_of_linearCombination_eq {p : ι → V} (hp : AffineIndependent k p)
     {w₁ w₂ : ι →₀ k} (hw : w₁.sum (fun _ c ↦ c) = w₂.sum (fun _ c ↦ c))
     (hpw : Finsupp.linearCombination k p w₁ = Finsupp.linearCombination k p w₂) : w₁ = w₂ := by
-  refine sub_eq_zero.1 (Finsupp.ext fun i ↦ by_contra fun hi ↦ hi ?_)
   have h0 : ∑ j ∈ (w₁ - w₂).support, (w₁ - w₂) j = 0 := by
     have : (w₁ - w₂).sum (fun _ c ↦ c) = 0 := by
       rw [Finsupp.sum_sub_index fun _ _ _ ↦ rfl, hw, sub_self]
@@ -53,7 +52,11 @@ theorem AffineIndependent.eq_of_linearCombination_eq {p : ι → V} (hp : Affine
   have h1 : ∑ j ∈ (w₁ - w₂).support, (w₁ - w₂) j • p j = 0 := by
     have : Finsupp.linearCombination k p (w₁ - w₂) = 0 := by rw [map_sub, hpw, sub_self]
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using this
-  exact hp.eq_zero_of_sum_eq_zero h0 h1 i (Finsupp.mem_support_iff.2 hi)
+  ext i
+  rw [← sub_eq_zero, ← sub_apply]
+  by_cases hi : i ∈ (w₁ - w₂).support
+  · exact hp.eq_zero_of_sum_eq_zero h0 h1 i hi
+  · exact Finsupp.notMem_support_iff.1 hi
 
 end LinearCombination
 

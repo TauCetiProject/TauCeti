@@ -247,8 +247,8 @@ theorem TauCeti.isExtreme_Ici_zero_inter_supported {ι : Type*} (s : Set ι) :
       (Ici (0 : ι →₀ 𝕜) ∩ (Finsupp.supported 𝕜 𝕜 s : Set (ι →₀ 𝕜))) := by
   refine ⟨inter_subset_left, fun w₁ hw₁ w₂ hw₂ w₃ hw₃ ⟨a, b, ha, hb, _, hmix⟩ ↦ ⟨hw₁, ?_⟩⟩
   refine (Finsupp.mem_supported' 𝕜 _).2 fun i hi ↦ ?_
-  have hw₁i : 0 ≤ w₁ i := by simpa using mem_Ici.1 hw₁ i
-  have hw₂i : 0 ≤ w₂ i := by simpa using mem_Ici.1 hw₂ i
+  have hw₁i : 0 ≤ w₁ i := by simpa using Finsupp.le_def.1 (mem_Ici.1 hw₁) i
+  have hw₂i : 0 ≤ w₂ i := by simpa using Finsupp.le_def.1 (mem_Ici.1 hw₂) i
   refine (hw₁i.eq_or_lt.resolve_right fun hlt ↦ ?_).symm
   have hmi : a * w₁ i + b * w₂ i = w₃ i := by simpa using Finsupp.ext_iff.1 hmix i
   have hpos : 0 < w₃ i := hmi ▸ add_pos_of_pos_of_nonneg (mul_pos ha hlt) (mul_nonneg hb.le hw₂i)
