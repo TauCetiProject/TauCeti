@@ -43,13 +43,12 @@ theorem sum_innerDistribution_mul_dualEigenmatrix_nonneg {rel : X → X → Fin 
     rw [hsymm.dotProduct_mulVec_comm, mulVec_mulVec, (hE.complete.idem j).eq]
   have hsum : (#Y : ℝ) * (∑ i, innerDistribution rel Y i * dualEigenmatrix rel E i j) =
       (Fintype.card X : ℝ) * ((E j *ᵥ χ) ⬝ᵥ (E j *ᵥ χ)) := by
-    rw [hproj, (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2, smul_mulVec, dotProduct_smul,
-      smul_eq_mul, mul_inv_cancel_left₀ h.natCast_card_ne_zero, sum_mulVec, dotProduct_sum,
-      Finset.mul_sum]
+    rw [hproj, (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2]
+    simp only [smul_mulVec, dotProduct_smul, smul_eq_mul,
+      mul_inv_cancel_left₀ h.natCast_card_ne_zero, sum_mulVec, dotProduct_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    dsimp only [χ]
-    rw [smul_mulVec, dotProduct_smul, smul_eq_mul, dotProduct_adjMat_mulVec_indicator,
-      mul_comm (dualEigenmatrix rel E i j), mul_assoc]
+    simp only [χ, dotProduct_adjMat_mulVec_indicator]
+    ac_rfl
   have hcard : 0 < (#Y : ℝ) := Nat.cast_pos.mpr hY.card_pos
   constructor
   · rw [← mul_nonneg_iff_of_pos_left hcard, hsum]
