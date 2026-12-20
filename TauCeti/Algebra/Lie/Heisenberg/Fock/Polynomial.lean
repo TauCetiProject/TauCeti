@@ -117,7 +117,12 @@ theorem polynomialModeOperator_ofNat_succ (b : Module.Basis I R H)
       ((j : R) + 1) • (MvPolynomial.mkDerivation R
         (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0)).toLinearMap := by
   -- Normalize the composite linear map to the public derivation constructor and its values.
-  simp [polynomialModeOperator, polynomialAnnihilation, MvPolynomial.mkDerivationEquiv]
+  have hpi : (LinearMap.pi (fun ia : Σ _ : ℕ, I =>
+      if ia.1 = j then (B.flip (b ia.2)).smulRight (1 : MvPolynomial (Σ _ : ℕ, I) R)
+      else 0)) h = (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0) := by
+    funext ia
+    by_cases hj : ia.1 = j <;> simp [hj, LinearMap.pi_apply]
+  simp [polynomialModeOperator, polynomialAnnihilation, MvPolynomial.mkDerivationEquiv, hpi]
 
 /-- The positive mode `j + 1` is `j + 1` times the Gram contraction derivation. -/
 theorem polynomialModeOperator_natCast_add_one (b : Module.Basis I R H)
