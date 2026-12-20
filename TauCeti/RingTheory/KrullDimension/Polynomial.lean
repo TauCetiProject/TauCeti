@@ -12,11 +12,12 @@ import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.MvPolynomial.Localization
 
 /-!
-# Height of the origin over a closed point
+# Height of the maximal ideals of a polynomial ring
 
-In a polynomial ring over a Noetherian ring, a maximal ideal lying over a maximal ideal `p`
-of the base, such as the inverse image of `p` under constant coefficient, has height equal to
-the height of `p` plus the number of variables. This computes the dimension of the ambient
+In a polynomial ring over a Noetherian ring, a maximal ideal lying over an ideal `p` of the base
+has height equal to the height of `p` plus the number of variables. The ideal `p` is prime, and it
+need not be maximal. An example is the inverse image of a maximal ideal `p` under constant
+coefficient. This computes the dimension of the ambient
 local ring used for hypersurface singularities over a local base.
 
 ## References
@@ -32,9 +33,8 @@ open MvPolynomial
 
 variable {R σ : Type*} [CommRing R] [IsNoetherianRing R] [Finite σ]
 
-/-- A maximal ideal of a polynomial ring lying over a maximal ideal `p` has height the height
-of `p` plus the number of polynomial variables. -/
-theorem _root_.MvPolynomial.height_eq_height_add_natCard (p : Ideal R) [p.IsMaximal]
+/-- The case of `MvPolynomial.height_eq_height_add_natCard` in which `p` is maximal. -/
+private theorem height_eq_height_add_natCard_of_isMaximal (p : Ideal R) [p.IsMaximal]
     (P : Ideal (MvPolynomial σ R)) [P.IsMaximal] [P.LiesOver p] :
     P.height = p.height + Nat.card σ := by
   let Q := P.map (Ideal.Quotient.mk (p.map (algebraMap R (MvPolynomial σ R))))
@@ -55,39 +55,25 @@ theorem _root_.MvPolynomial.height_eq_height_add_natCard (p : Ideal R) [p.IsMaxi
     _ = p.height + Q.height := Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown p P
     _ = _ := by rw [hQ]
 
-/-- Let `R` be Noetherian. A maximal ideal of `R[X_i]` has height the height of its contraction to
-`R` plus the number of variables. The contraction is prime, and it need not be maximal. -/
-theorem _root_.MvPolynomial.height_eq_height_under_add_natCard (Q : Ideal (MvPolynomial σ R))
-    [Q.IsMaximal] : Q.height = (Q.under R).height + Nat.card σ := by
-  -- Localize at the contraction `p`, which becomes maximal.
-  let p := Q.under R
-  have : p.IsPrime := Ideal.IsPrime.under R Q
+attribute [local instance] MvPolynomial.algebraMvPolynomial in
+/-- A maximal ideal of a polynomial ring over a Noetherian ring that lies over `p` has height the
+height of `p` plus the number of polynomial variables. The ideal `p` need not be maximal. -/
+theorem _root_.MvPolynomial.height_eq_height_add_natCard (p : Ideal R)
+    (P : Ideal (MvPolynomial σ R)) [P.IsMaximal] [P.LiesOver p] :
+    P.height = p.height + Nat.card σ := by
+  have : p.IsPrime := P.over_def p ▸ Ideal.IsPrime.under R P
+  -- Localize at `p`, which becomes maximal.
   let L := MvPolynomial σ (Localization.AtPrime p)
-  let : Algebra (MvPolynomial σ R) L := MvPolynomial.algebraMvPolynomial
-  have : IsScalarTower R (MvPolynomial σ R) L := .of_algebraMap_eq fun r ↦ by
-    rw [MvPolynomial.algebraMap_eq, MvPolynomial.algebraMap_def,
-      MvPolynomial.map_C, MvPolynomial.algebraMap_apply]
   let M : Submonoid (MvPolynomial σ R) := p.primeCompl.map C
   have : IsLocalization M L := MvPolynomial.isLocalization p.primeCompl _
-  have hd : Disjoint (M : Set (MvPolynomial σ R)) Q := by
-    refine Set.disjoint_left.mpr ?_
-    rintro _ ⟨b, hb, rfl⟩ h
-    exact hb h
-  let Q' := Q.map (algebraMap _ L)
-  have : Q'.IsMaximal := IsLocalization.isMaximal_of_isMaximal_disjoint M L Q hd
-  have hQ : Q'.under (MvPolynomial σ R) = Q :=
-    IsLocalization.under_map_of_isPrime_disjoint M L inferInstance hd
-  have hp : Q'.under (Localization.AtPrime p) =
-      IsLocalRing.maximalIdeal (Localization.AtPrime p) := by
-    rw [← IsLocalization.map_under p.primeCompl _ (Q'.under (Localization.AtPrime p)),
-      Ideal.under_under, ← Ideal.under_under (B := MvPolynomial σ R) Q', hQ,
-      Localization.AtPrime.map_eq_maximalIdeal]
-  have : Q'.LiesOver (IsLocalRing.maximalIdeal (Localization.AtPrime p)) := ⟨hp.symm⟩
-  rw [← IsLocalization.height_map_of_disjoint (S := L) M Q hd,
-    MvPolynomial.height_eq_height_add_natCard
-      (IsLocalRing.maximalIdeal (Localization.AtPrime p)) Q',
-    ← Localization.AtPrime.map_eq_maximalIdeal, IsLocalization.height_map_of_disjoint p.primeCompl p
-      (Set.disjoint_left.mpr fun _ h h' ↦ h h')]
+  have hd : Disjoint (M : Set (MvPolynomial σ R)) P := Ideal.disjoint_primeCompl_of_liesOver P p
+  let p' := p.map (algebraMap R (Localization.AtPrime p))
+  let P' := P.map (algebraMap (MvPolynomial σ R) L)
+  have : P'.IsMaximal := IsLocalization.isMaximal_of_isMaximal_disjoint M L P hd
+  have : P'.LiesOver p' := IsLocalization.liesOver_of_isPrime_of_disjoint p.primeCompl M p hd
+  rw [← IsLocalization.height_map_of_disjoint (S := L) M P hd,
+    height_eq_height_add_natCard_of_isMaximal p' P',
+    IsLocalization.height_map_of_disjoint p.primeCompl p disjoint_compl_left]
 
 /-- The origin over a closed point has height the height of that point plus the number of
 polynomial variables. -/

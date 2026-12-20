@@ -56,6 +56,8 @@ a complete intersection, is not standard syntomic of relative dimension zero.
   isomorphism.
 * `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.mvPolynomial`: a polynomial algebra in
   finitely many variables is standard syntomic of relative dimension the number of variables.
+* `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_fiber_le`: for a flat algebra with
+  `n + c` generators and `c` relations, an upper bound `n` for the fibres is sufficient.
 * `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_le`: over a field, a
   nonzero algebra of dimension at most `n` presented with at least `n` more generators than
   relations is standard syntomic of relative dimension `n`.
@@ -116,6 +118,22 @@ theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension [Modul
   exists_presentation := ⟨_, _, inferInstance, inferInstance,
     P.reindex (Fintype.equivFin ι).symm (Fintype.equivFin σ).symm, by simpa using hP⟩
   ringKrullDim_fiber := hfib
+
+/-- A finite presentation of a flat algebra with `n + c` generators and `c` relations, all of whose
+nontrivial fibres have Krull dimension at most `n`, exhibits it as standard syntomic of relative
+dimension `n`: by Krull's height theorem the nontrivial fibres have dimension at least `n`. -/
+theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_fiber_le
+    [Module.Flat R S] {ι σ : Type*} [Finite ι] [Finite σ] (P : _root_.Algebra.Presentation R S ι σ)
+    (hP : Nat.card ι = n + Nat.card σ)
+    (hfib : ∀ (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber S)], ringKrullDim (p.Fiber S) ≤ n) :
+    IsStandardSyntomicOfRelativeDimension n R S := by
+  refine P.isStandardSyntomicOfRelativeDimension hP fun p _ _ ↦ le_antisymm (hfib p) ?_
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber S)
+  have hdim : (P.baseChange p.ResidueField).dimension = n := by
+    rw [_root_.Algebra.Presentation.dimension, hP, Nat.add_sub_cancel]
+  have h := (P.baseChange p.ResidueField).dimension_le_height_of_isMaximal m
+  rw [hdim] at h
+  exact (WithBot.coe_le_coe.mpr h).trans Ideal.height_le_ringKrullDim_of_isPrime
 
 /-- Over a field, a nonzero algebra of Krull dimension at most `n` with a finite presentation
 having at least `n` more generators than relations is standard syntomic of relative dimension

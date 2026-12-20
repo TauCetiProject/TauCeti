@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
-# Cohen–Macaulay local rings of complete intersections over fields
+# Cohen–Macaulay local rings of complete intersections
 
 A global complete intersection over a field has Cohen–Macaulay local rings. At a closed point,
 localize its polynomial presentation: the ambient regular local ring has dimension the number
@@ -23,7 +23,9 @@ of variables, and the quotient has dimension the number of variables minus the n
 relations. The equations therefore form a regular sequence. Localization gives the assertion
 at arbitrary primes. The step from the heights to the Cohen–Macaulay property holds for each
 presentation with a regular polynomial ring
-(`Algebra.Presentation.isCohenMacaulay_localization_of_height_add_natCard_eq`).
+(`Algebra.Presentation.isCohenMacaulay_localization_of_height_add_natCard_eq`). Over a regular ring
+it applies to the maximal ideals if the fibres have the expected dimension
+(`Algebra.Presentation.isCohenMacaulay_localization_of_ringKrullDim_fiber_le`).
 
 ## References
 
@@ -55,15 +57,16 @@ theorem isCohenMacaulay_localization_of_height_add_natCard_eq {R A ι σ : Type*
     rw [hT]
     infer_instance
   let ψ : S →+* B := IsLocalization.map B (algebraMap P.Ring A)
-    (hT.symm ▸ Q.primeCompl.le_comap_map)
+    Q.primeCompl.le_comap_map
   let : Algebra S B := ψ.toAlgebra
-  have hsurj : Function.Surjective (algebraMap S B) :=
-    IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective
+  have hsurj : Function.Surjective (algebraMap S B) := by
+    rw [RingHom.algebraMap_toAlgebra ψ]
+    exact IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective
   let rs : List S := Finset.univ.toList.map (algebraMap P.Ring S ∘ P.relation)
   have hrel : RingHom.ker (algebraMap P.Ring A) = Ideal.span (Set.range P.relation) :=
     P.span_range_relation_eq_ker.symm
   have hker : RingHom.ker (algebraMap S B) = Ideal.ofList rs := by
-    rw [RingHom.algebraMap_toAlgebra ψ, IsLocalization.ker_map (S := S) B (algebraMap P.Ring A) hT,
+    rw [RingHom.algebraMap_toAlgebra ψ, IsLocalization.ker_map (S := S) B (algebraMap P.Ring A) rfl,
       hrel, Ideal.map_span]
     congr 1
     ext x
@@ -73,6 +76,19 @@ theorem isCohenMacaulay_localization_of_height_add_natCard_eq {R A ι σ : Type*
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height q B,
     IsLocalization.AtPrime.ringKrullDim_eq_height Q S, ← h]
   simp [rs, Nat.card_eq_fintype_card]
+
+/-- Let `A` be presented over a regular ring `R` by `n + c` generators and `c` relations. Let `q` be
+a maximal ideal of `A` such that the fibre of `A` over `q ∩ R` has dimension at most `n`. Then the
+local ring `A_q` is Cohen–Macaulay. -/
+theorem isCohenMacaulay_localization_of_ringKrullDim_fiber_le {n : ℕ} {R A ι σ : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [Finite ι] [Finite σ] (P : Presentation R A ι σ) [IsRegularRing R]
+    (hP : Nat.card ι = n + Nat.card σ) (q : Ideal A) [q.IsMaximal]
+    (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) :
+    Module.IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q) := by
+  have : IsRegularRing P.Ring := inferInstanceAs (IsRegularRing (MvPolynomial ι R))
+  refine P.isCohenMacaulay_localization_of_height_add_natCard_eq q ?_
+  rw [P.height_eq_height_under_add_of_isMaximal hP q hfib, P.height_under_ring_of_isMaximal q, hP,
+    Nat.cast_add, add_assoc]
 
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A]
 variable {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation k A ι σ)

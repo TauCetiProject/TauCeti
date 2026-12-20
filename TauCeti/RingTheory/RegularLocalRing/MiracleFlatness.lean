@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CohenMacaulay.Basic
+public import TauCeti.RingTheory.CohenMacaulay.Presentation
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.RingTheory.CohenMacaulay.RegularSequence
 import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
@@ -45,6 +48,11 @@ down along `A → B` gives `B_𝔮` dimension two, and the normal domain `B_𝔮
 so `x, y` is a regular sequence on `B_𝔮`. For a normal domain `B`, every localization is a normal
 domain, which gives the flatness corollary.
 
+The last result is a criterion for a presentation. Let `A` be presented over a regular ring `R` by
+`n + c` generators and `c` relations, with fibres of dimension at most `n`. At a maximal ideal `q`
+of `A` over `p` in `R`, the number of the equations and the bound for the fibre give
+`ht q = ht p + n`, and `A_q` is Cohen–Macaulay. Hence miracle flatness applies to `R_p → A_q`.
+
 ## Main results
 
 * `TauCeti.Algebra.flat_of_isCohenMacaulay`: **miracle flatness**, Stacks, Lemma 10.128.1 (00R4).
@@ -52,6 +60,8 @@ domain, which gives the flatness corollary.
   regular local ring whose localizations at maximal ideals are normal domains is free.
 * `TauCeti.Algebra.flat_of_normal_dim_two`: a finite injective normal domain over a
   two-dimensional regular local ring is flat, as a corollary.
+* `Algebra.Presentation.flat_of_ringKrullDim_fiber_le`: a complete intersection over a regular ring
+  with fibres of the expected dimension is flat.
 
 ## References
 
@@ -134,3 +144,39 @@ theorem flat_of_normal_dim_two [IsDomain B] [IsIntegrallyClosed B]
   infer_instance
 
 end TauCeti.Algebra
+
+namespace Algebra.Presentation
+
+/-- **Flatness from the dimension of the fibres.** Let `R` be a regular ring, and let `A` be
+presented over `R` by `n + c` generators and `c` relations. If every fibre of `A` over `R` has
+dimension at most `n`, then `A` is flat over `R`. -/
+theorem flat_of_ringKrullDim_fiber_le {n : ℕ} {R A ι σ : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [Finite ι] [Finite σ] (P : Presentation R A ι σ) [IsRegularRing R]
+    (hP : Nat.card ι = n + Nat.card σ)
+    (hfib : ∀ (p : Ideal R) [p.IsPrime], ringKrullDim (p.Fiber A) ≤ n) : Module.Flat R A := by
+  have := P.finitePresentation_of_isFinite
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing R A
+  refine Module.flat_of_isLocalized_maximal A A (fun q _ ↦ Localization.AtPrime q)
+    (fun q _ ↦ Algebra.linearMap A (Localization.AtPrime q)) fun q _ ↦ ?_
+  let p := q.under R
+  have : p.IsPrime := Ideal.IsPrime.under R q
+  let B := Localization.AtPrime q
+  let T := Localization.AtPrime p
+  let : Algebra T B := Localization.AtPrime.algebraOfLiesOver p q
+  have : IsLocalHom (algebraMap T B) := by
+    rw [Localization.AtPrime.algebraMap_eq p q]
+    infer_instance
+  have hm : (maximalIdeal T).map (algebraMap T B) = p.map (algebraMap R B) := by
+    rw [← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+  have hflat : Module.Flat T B := by
+    refine TauCeti.Algebra.flat_of_isCohenMacaulay
+      (P.isCohenMacaulay_localization_of_ringKrullDim_fiber_le hP q (hfib p)) (le_antisymm
+        TauCeti.ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal ?_)
+    rw [hm, IsLocalization.AtPrime.ringKrullDim_eq_height q B,
+      IsLocalization.AtPrime.ringKrullDim_eq_height p T,
+      P.height_eq_height_under_add_of_isMaximal hP q (hfib p), WithBot.coe_add]
+    exact add_le_add_right
+      ((Ideal.ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber p q).trans (hfib p)) _
+  exact (Module.flat_iff_of_isLocalization T p.primeCompl B).mp hflat
+
+end Algebra.Presentation

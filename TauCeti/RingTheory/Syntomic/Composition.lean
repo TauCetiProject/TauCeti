@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
 import Mathlib.RingTheory.Flat.Stability
 import TauCeti.RingTheory.KrullDimension.Fiber
-import TauCeti.RingTheory.KrullDimension.Presentation
 
 /-!
 # Composition of standard syntomic algebras
@@ -51,17 +50,7 @@ theorem trans [hS : IsStandardSyntomicOfRelativeDimension n R S]
   have hcard : Nat.card (ι' ⊕ ι) = n + m + Nat.card (σ' ⊕ σ) := by
     simp only [Nat.card_sum]
     omega
-  refine (Q.comp P).isStandardSyntomicOfRelativeDimension hcard fun p _ _ ↦ ?_
-  have hdim : ((Q.comp P).baseChange p.ResidueField).dimension = n + m := by
-    simp only [_root_.Algebra.Presentation.dimension, hcard]
-    omega
-  -- A maximal ideal of the nonempty total fibre supplies the presentation lower bound.
-  obtain ⟨M, hM⟩ := Ideal.exists_maximal (α := p.Fiber T)
-  have : M.IsMaximal := hM
-  have hlow := ((Q.comp P).baseChange p.ResidueField).dimension_le_height_of_isMaximal M
-  rw [hdim] at hlow
-  refine le_antisymm ?_ ((WithBot.coe_le_coe.mpr hlow).trans
-    Ideal.height_le_ringKrullDim_of_isPrime)
+  refine (Q.comp P).isStandardSyntomicOfRelativeDimension_of_fiber_le hcard fun p _ _ ↦ ?_
   -- View the total fibre as a base change of `T` over the intermediate fibre of `S`.
   let F := S ⊗[R] p.ResidueField
   let G := F ⊗[S] T

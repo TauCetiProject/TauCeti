@@ -48,6 +48,8 @@ has dimension at most `m - c`, then `ht q = ht (q ∩ R) + (m - c)`.
 * `TauCeti.topologicalKrullDim_le_topologicalKrullDim_inter_zeroLocus_singleton_add_one`: in the
   spectrum of a finitely generated algebra over a field, one equation lowers the dimension of an
   irreducible closed subset that it meets by at most one.
+* `Algebra.Presentation.height_under_ring_of_isMaximal`: the height of the contraction of a maximal
+  ideal to the polynomial ring.
 * `Algebra.Presentation.height_under_add_natCard_le_height_add_natCard_of_isMaximal`: the bound for
   the height of a maximal ideal over a Noetherian ring.
 * `Algebra.Presentation.height_eq_height_under_add_of_isMaximal`: the height of a maximal ideal if
@@ -151,6 +153,16 @@ variable {R A : Type*} [CommRing R] [IsNoetherianRing R] [CommRing A] [Algebra R
 
 include P
 
+omit [Finite σ] in
+/-- Let `A` be presented over a Noetherian ring `R` by `m` generators. The contraction of a maximal
+ideal `q` of `A` to the polynomial ring has height `ht (q ∩ R) + m`. -/
+theorem height_under_ring_of_isMaximal (q : Ideal A) [q.IsMaximal] :
+    (q.under P.Ring).height = (q.under R).height + Nat.card ι := by
+  have : (q.under P.Ring).IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective _ P.algebraMap_surjective
+  have : (q.under P.Ring).LiesOver (q.under R) := ⟨(Ideal.under_under (B := P.Ring) q).symm⟩
+  exact MvPolynomial.height_eq_height_add_natCard (q.under R) (q.under P.Ring)
+
 /-- Let `A` be presented over a Noetherian ring `R` by `m` generators and `c` relations. Each
 maximal ideal `q` of `A` satisfies `ht (q ∩ R) + m ≤ ht q + c`. -/
 theorem height_under_add_natCard_le_height_add_natCard_of_isMaximal (q : Ideal A) [q.IsMaximal] :
@@ -175,11 +187,7 @@ theorem height_under_add_natCard_le_height_add_natCard_of_isMaximal (q : Ideal A
     have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ :=
       RingHom.ext fun x ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
     rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
-  have hR : Q.height = (q.under R).height + Nat.card ι :=
-    (MvPolynomial.height_eq_height_under_add_natCard (R := R) Q).trans
-      (congrArg (fun I : Ideal R ↦ I.height + (Nat.card ι : ℕ∞))
-        (Ideal.under_under (B := P.Ring) q))
-  rwa [hq, hR] at hQ
+  rwa [hq, P.height_under_ring_of_isMaximal q] at hQ
 
 /-- Let `A` be presented over a Noetherian ring `R` by `n + c` generators and `c` relations. Let `q`
 be a maximal ideal of `A` such that the fibre of `A` over `q ∩ R` has dimension at most `n`. Then

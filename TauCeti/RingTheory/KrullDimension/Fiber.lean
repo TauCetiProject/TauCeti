@@ -145,7 +145,8 @@ theorem ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber (p : Ideal 
   obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧
       Q.comap (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) = q :=
     ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R S p) ⟨q, ‹_›, ‹_›⟩).isPrime,
-      congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _)⟩
+      (PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply p _).symm.trans
+        (congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _))⟩
   let := Localization.AtPrime.algebraOfLiesOver p
     (Q.comap ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S))
   refine (ringKrullDim_eq_of_ringEquiv
