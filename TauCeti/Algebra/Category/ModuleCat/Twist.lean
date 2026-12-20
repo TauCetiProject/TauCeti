@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Action
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
-public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 
 /-!
 # Twisting modules by ring automorphisms

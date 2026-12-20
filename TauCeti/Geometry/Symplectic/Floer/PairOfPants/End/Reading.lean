@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Readings of maps and structures along the ends of the pair of pants
@@ -118,39 +118,11 @@ theorem eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le (r : Pu
     {T₀ : ℝ} (hT₀ : 0 < T₀) (T : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ k in l, ∀ ζ ∈ Icc T₀ T ×ˢ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart r) ζ - (u ∘ positiveEndChart r) ζ‖ +
-        ‖fderiv ℝ (w k ∘ positiveEndChart r) ζ - fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ ε := by
-  set K := Icc T₀ T ×ˢ Icc (0 : ℝ) 1
-  have hK : IsCompact K := isCompact_Icc.prod isCompact_Icc
-  have hφK : IsCompact (positiveEndChart r '' K) :=
-    hK.image (contDiff_positiveEndChart r 0).continuous
-  have hφS : positiveEndChart r '' K ⊆ thricePuncturedSphereReal := by
-    rintro _ ⟨ζ, hζ, rfl⟩
-    exact positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans_le hζ.1.1)
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
-    ((contDiff_positiveEndChart r 1).continuous_fderiv one_ne_zero).continuousOn
-  set M' := max M 0
-  have hη : 0 < ε / 2 / (M' + 1) := by positivity
-  filter_upwards [hwu.eventually_forall_dist_lt hφK hφS (half_pos hε),
-    hdwu.eventually_forall_dist_lt hφK hφS hη] with k h₁ h₂ ζ hζ
-  have hφζ := hφS (mem_image_of_mem _ hζ)
-  have hdφ : DifferentiableAt ℝ (positiveEndChart r) ζ :=
-    (contDiff_positiveEndChart r 1).differentiable one_ne_zero ζ
-  have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) :
-      DifferentiableAt ℝ f (positiveEndChart r ζ) :=
-    (hf.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hφζ)).differentiableAt one_ne_zero
-  have hA := h₁ _ (mem_image_of_mem _ hζ)
-  have hB := h₂ _ (mem_image_of_mem _ hζ)
-  rw [dist_eq_norm] at hA hB
-  have hMζ : ‖fderiv ℝ (positiveEndChart r) ζ‖ ≤ M' := (hM ζ hζ).trans (le_max_left _ _)
-  rw [Function.comp_apply, Function.comp_apply, fderiv_comp ζ (hd (hw k)) hdφ,
-    fderiv_comp ζ (hd hu) hdφ, ← ContinuousLinearMap.sub_comp]
-  have hc := (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left hMζ
-    (norm_nonneg (fderiv ℝ (w k) (positiveEndChart r ζ) - fderiv ℝ u (positiveEndChart r ζ))))
-  have hM0 : 0 ≤ M' := le_max_right _ _
-  have h3 : ε / 2 / (M' + 1) * M' ≤ ε / 2 := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
-    nlinarith
-  nlinarith [mul_le_mul_of_nonneg_right hB.le hM0]
+        ‖fderiv ℝ (w k ∘ positiveEndChart r) ζ - fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ ε :=
+  eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le isOpen_thricePuncturedSphereReal
+    (fun k ↦ (hw k).differentiableOn one_ne_zero) (hu.differentiableOn one_ne_zero)
+    (contDiff_positiveEndChart r 1) hwu hdwu (isCompact_Icc.prod isCompact_Icc)
+    (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans_le hζ.1.1)) hε
 
 end Normed
 

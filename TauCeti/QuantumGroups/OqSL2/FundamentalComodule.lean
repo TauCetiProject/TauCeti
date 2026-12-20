@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.QuantumGroups.OqSL2.Pairing
+public import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The fundamental right comodule of `O_q(SL₂)`
@@ -79,18 +80,10 @@ theorem pairedFundamentalAction_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
         ((LadderModule.normalizedBasis hq hd 1).equivFun v) =
       (LadderModule.normalizedBasis hq hd 1).equivFun (x • v) := by
   let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
-  have hm :
-      LinearMap.toMatrixAlgEquiv (LadderModule.normalizedBasis hq hd 1)
-          (LadderModule.rep (q : ℂ) 1 1 x) =
-        LinearMap.toMatrix (LadderModule.normalizedBasis hq hd 1)
-          (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) := by
-    apply Matrix.ext
-    intro i j
-    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   rw [pairedFundamentalAction_eq_mulVecLin, Matrix.mulVecLin_apply,
     fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis hq hd]
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-  rw [hm]
+  rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix]
   simpa only [Module.Basis.equivFun_apply, LadderModule.smul_def] using
     LinearMap.toMatrix_mulVec_repr (LadderModule.normalizedBasis hq hd 1)
       (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) v

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
@@ -21,8 +22,13 @@ logarithms `ε i * log (u i)` are the logarithms of the upper and lower limits o
 `0 * log x = 0`, a negative limsup of `ε i * log (u i)` forces the multipliers `ε i` to be
 eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an exponential rate.
 
+The file starts with the extended logarithm of an extended norm `‖x‖ₑ`: off zero it is the real
+logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` into real ones.
+
 ## Main results
 
+* `TauCeti.ENNReal.log_enorm_of_ne_zero`: off zero, the extended logarithm of the extended norm
+  is the real logarithm of the norm.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
   `exp (r / e)` into the summand `r`.
@@ -49,6 +55,11 @@ open Filter
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.ENNReal
+
+/-- Off zero, the extended logarithm of the extended norm is the real logarithm of the norm. -/
+theorem log_enorm_of_ne_zero {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) :
+    ENNReal.log ‖x‖ₑ = (Real.log ‖x‖ : EReal) := by
+  rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 hx)]
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :
