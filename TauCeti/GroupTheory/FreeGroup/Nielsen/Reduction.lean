@@ -123,7 +123,7 @@ private theorem entryLt_of_norm_lt {x y : FreeGroup α} (h : norm x < norm y) : 
   Prod.Lex.left _ _ h
 
 private theorem entryLt_inv_inv {x y : FreeGroup α} : EntryLt x⁻¹ y⁻¹ ↔ EntryLt x y := by
-  simp only [EntryLt, InvImage, halfKey, Prod.lex_def, norm_inv_eq, inv_inv]
+  simp only [EntryLt, InvImage, halfKey, Prod.lex_iff, norm_inv_eq, inv_inv]
   exact or_congr Iff.rfl (and_congr Iff.rfl (Prod.gameAdd_swap_swap_mk _ _ _ _ _ _))
 
 private theorem entryLt_cond {x y : FreeGroup α} (b : Bool) :

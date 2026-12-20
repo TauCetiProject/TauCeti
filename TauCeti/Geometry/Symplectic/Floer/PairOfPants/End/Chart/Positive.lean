@@ -37,7 +37,8 @@ apply to all three ends.
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
   preserving with onto derivative, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in
   `t`, so loops read far out in it have period one
-  (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+  (`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq`,
+  `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -190,6 +191,13 @@ theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :
   rcases q.endSign_eq_one_or_eq_neg_one with h | h <;> simp only [h, one_mul, neg_one_mul]
   · exact endChart_add_one q s t
   · rw [← endChart_add_one q (-s) (-(t + 1)), neg_add, neg_add_cancel_right]
+
+/-- A loop `J_t` of structures which far out on the end `q` are the values of `J` in the positive
+end chart, `J(φ'_q(s, t)) = J_t` for `s ≥ R`, has period one, as the end chart does. -/
+theorem periodic_of_forall_positiveEndChart_eq {α : Type*} {J : ℝ × ℝ → α} {Je : ℝ → α}
+    (q : Puncture) {R : ℝ} (hJ : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    Periodic Je 1 := fun t ↦ by
+  rw [← hJ (R, t + 1) le_rfl, ← hJ (R, t) le_rfl, positiveEndChart_add_one]
 
 /-- A loop `J_t` of structures which far out on the end `q` are the values of `J` in the positive
 end chart translated by `v`, `J(φ'_q(s, t) + v) = J_t` for `s ≥ R`, has period one, and so has the
@@ -687,10 +695,12 @@ theorem positiveEndHamiltonian_of_endSign_eq_neg_one {X : Type*} (H : Puncture �
   funext₂ fun t x ↦ by simp only [positiveEndHamiltonian_apply, h, neg_one_mul]
 
 /-- On the output end, the end Hamiltonian of the Hamiltonians whose only nonzero one is the output
-Hamiltonian `Hout` is `H'(t, x) = -Hout(-t, x)`: the case of
-`positiveEndHamiltonian_of_endSign_eq_neg_one` read at a time `t`. -/
-theorem positiveEndHamiltonian_single_inf {X : Type*} (Hout : ℝ → X → ℝ) (t : ℝ) :
-    positiveEndHamiltonian (Pi.single .inf Hout) .inf t = fun x ↦ -Hout (-t) x := by
+Hamiltonian `G` is the reversed Hamiltonian `(t, x) ↦ -G(-t, x)`: the case of
+`positiveEndHamiltonian_of_endSign_eq_neg_one`. -/
+@[simp]
+theorem positiveEndHamiltonian_single_inf {X : Type*} (G : ℝ → X → ℝ) :
+    positiveEndHamiltonian (Pi.single (M := fun _ : Puncture ↦ ℝ → X → ℝ) inf G) inf =
+      fun t x ↦ -G (-t) x := by
   rw [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf, Pi.single_eq_same]
 
 /-- Passing to the positive end chart twice gives back the end Hamiltonian:
