@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bernstein
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
-public import TauCeti.RingTheory.Polynomial.Bernstein.Basic
+public import TauCeti.RingTheory.Polynomial.Bernstein.Operator
 
 /-!
 # Quantitative approximation by Bernstein polynomials
@@ -40,6 +40,8 @@ passes Lipschitz estimates for polynomials to Lipschitz functions.
   `K`-Lipschitz `f`.
 * `bernsteinPolynomial.abs_eval_derivative_sum_smul_le`: on `[0, 1]` the derivative of a Bernstein
   sum of degree `n` is at most `n` times its largest coefficient difference.
+* `TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation`: on `[0, 1]` the Bernstein polynomial
+  `TauCeti.bernsteinPoly n f` is Mathlib's Bernstein approximation of `f`.
 * `LipschitzOnWith.abs_eval_sum_smul_bernsteinPolynomial_sub_le`,
   `LipschitzOnWith.abs_eval_derivative_sum_smul_bernsteinPolynomial_le`: the Bernstein polynomial
   of a `K`-Lipschitz function on `[0, 1]` is `K / (2√n)`-close to it and has derivative at most
@@ -156,6 +158,17 @@ theorem TauCeti.bernstein_apply_eq_eval (n ν : ℕ) (x : I) :
     bernstein n ν x = (bernsteinPolynomial ℝ n ν).eval (x : ℝ) := by
   rw [bernstein, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
 
+/-- On `[0, 1]` the Bernstein polynomial of a function `f : ℝ → ℝ` agrees with Mathlib's Bernstein
+approximation of any continuous function `g` on `[0, 1]` that `f` extends. -/
+theorem TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation (n : ℕ) {f : ℝ → ℝ} {g : C(I, ℝ)}
+    (h : ∀ y : I, f y = g y) (x : I) :
+    (bernsteinPoly n f).eval (x : ℝ) = bernsteinApproximation n g x := by
+  simp only [bernsteinApproximation.apply, bernsteinPoly_eq_sum_smul, Polynomial.eval_finsetSum,
+    Polynomial.eval_smul, smul_eq_mul, ← Fin.sum_univ_eq_sum_range
+      (fun ν ↦ f (ν / n) * (bernsteinPolynomial ℝ n ν).eval (x : ℝ)) (n + 1)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← h, bernstein_apply_eq_eval, mul_comm, bernstein.z]
+
 /-- On `[0, 1]` the derivative of a Bernstein sum `∑_{ν ≤ n} c ν • bₙ,ν` of degree `n` is at most
 `n L` in absolute value when consecutive coefficients differ by at most `L`. -/
 theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ → ℝ} {L : ℝ}
@@ -165,7 +178,7 @@ theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ �
   rcases n with _ | n
   · simp [bernsteinPolynomial]
   have hb (ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x :=
-    (TauCeti.bernstein_apply_eq_eval n ν ⟨x, hx⟩).symm ▸ bernstein_nonneg
+    bernsteinPolynomial.eval_nonneg n ν hx.1 hx.2
   have hsum : ∑ ν ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n ν).eval x = 1 := by
     simpa [Polynomial.eval_finsetSum] using
       congr_arg (Polynomial.eval x) (bernsteinPolynomial.sum ℝ n)
@@ -191,11 +204,8 @@ theorem LipschitzOnWith.abs_eval_sum_smul_bernsteinPolynomial_sub_le {f : ℝ �
   have hgx : g ⟨x, hx⟩ = f x := by simp [g]
   have hBx : (∑ ν ∈ Finset.range (n + 1), f (ν / n) • bernsteinPolynomial ℝ n ν).eval x =
       bernsteinApproximation n g ⟨x, hx⟩ := by
-    simp only [bernsteinApproximation.apply, Polynomial.eval_finsetSum, Polynomial.eval_smul,
-      smul_eq_mul, ← Fin.sum_univ_eq_sum_range
-        (fun ν ↦ f (ν / n) * (bernsteinPolynomial ℝ n ν).eval x) (n + 1)]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp [g, bernstein.z, TauCeti.bernstein_apply_eq_eval, mul_comm]
+    rw [← TauCeti.bernsteinPoly_eq_sum_smul]
+    exact TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation n (fun _ ↦ rfl) ⟨x, hx⟩
   rw [hBx, ← hgx, ← Real.norm_eq_abs, ← sub_apply]
   exact ((bernsteinApproximation n g - g).norm_coe_le_norm _).trans
     (hf.to_restrict.norm_bernsteinApproximation_sub_le hn)
