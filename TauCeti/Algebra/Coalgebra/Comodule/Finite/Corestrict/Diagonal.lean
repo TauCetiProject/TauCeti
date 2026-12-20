@@ -50,11 +50,12 @@ theorem corestrict_mulCoalgHom_obj_externalTensor_coact
       Comodule.externalTensor_coact
   have hm := Comodule.lTensor_mulCoalgHom_comp_externalCoact
     (R := R) (H := H) (M := M) (N := N)
-  exact (corestrict_obj_coact (Bialgebra.mulCoalgHom R H)
-    (externalTensor R H H M N)).trans
-    ((Comodule.corestrictCoact_eq_lTensor _).trans
-      ((congrArg (fun l ↦ (Bialgebra.mulCoalgHom R H).toLinearMap.lTensor
-        (M ⊗[R] N) ∘ₗ l) he).trans (hm.trans (tensor_coact R H M N).symm)))
+  refine (corestrict_obj_coact (Bialgebra.mulCoalgHom R H)
+    (externalTensor R H H M N)).trans ?_
+  refine (Comodule.corestrictCoact_eq_lTensor _).trans ?_
+  refine (congrArg (fun l ↦ (Bialgebra.mulCoalgHom R H).toLinearMap.lTensor
+    (M ⊗[R] N) ∘ₗ l) he).trans ?_
+  rw [hm, tensor_coact]
 
 /-- Restriction of an external tensor product along the diagonal, identified with the tensor
 product of two finite comodules by the identity of their tensor-product module. -/
@@ -62,11 +63,8 @@ noncomputable def diagonalFusion (M N : FGComoduleCat.{u, v, x} R H) :
     (corestrict (Bialgebra.mulCoalgHom R H)).obj (externalTensor R H H M N) ≅
       tensor R H M N :=
   isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
-    have h := corestrict_mulCoalgHom_obj_externalTensor_coact R H M N
-    exact (fun _ _ hρσ ↦ by subst hρσ; simp :
-      ∀ ρ σ : M ⊗[R] N →ₗ[R] (M ⊗[R] N) ⊗[R] H, ρ = σ →
-        TensorProduct.map (LinearEquiv.refl R (M ⊗[R] N)).toLinearMap LinearMap.id ∘ₗ ρ =
-          σ ∘ₗ (LinearEquiv.refl R (M ⊗[R] N)).toLinearMap) _ _ h
+    exact map_refl_comp_coact_of_eq (R₀ := R) (C₀ := H) (M := M ⊗[R] N)
+      (corestrict_mulCoalgHom_obj_externalTensor_coact R H M N)
 
 /-- The forward fusion map is the identity on the underlying module. -/
 @[simp]
@@ -119,22 +117,10 @@ theorem diagonalFusionIso_hom_app (P : FGComoduleCat.{u, v, x} R H × FGComodule
     (diagonalFusionIso R H).hom.app P = (diagonalFusion R H P.1 P.2).hom :=
   (rfl)
 
-/-- The forward natural comparison is the identity on every tensor-product module. -/
-theorem diagonalFusionIso_hom_app_toLinearMap
-    (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
-    ((diagonalFusionIso R H).hom.app P).hom.toLinearMap = LinearMap.id :=
-  diagonalFusion_hom_toLinearMap R H P.1 P.2
-
 /-- The inverse component is the corresponding map of the fusion isomorphism. -/
 @[simp]
 theorem diagonalFusionIso_inv_app (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
     (diagonalFusionIso R H).inv.app P = (diagonalFusion R H P.1 P.2).inv :=
   (rfl)
-
-/-- The inverse natural comparison is also the identity on every tensor-product module. -/
-theorem diagonalFusionIso_inv_app_toLinearMap
-    (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
-    ((diagonalFusionIso R H).inv.app P).hom.toLinearMap = LinearMap.id :=
-  diagonalFusion_inv_toLinearMap R H P.1 P.2
 
 end TauCeti.FGComoduleCat
