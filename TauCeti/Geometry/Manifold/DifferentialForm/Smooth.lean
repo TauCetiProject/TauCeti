@@ -142,9 +142,13 @@ def smoothBundleForms (I : ModelWithCorners ℝ E H) [IsManifold I 1 M] (F : Typ
 search returns, so that every `IsManifold I 1 M` found from `[IsManifold I ∞ M]` is the same short
 term. In particular the `C¹` structure inside `SmoothTwoForm I M` and the one found for
 `SmoothForm.mpullback` agree syntactically, and unification compares them without unfolding the
-abbreviation `SmoothForm`. It is kept in this module rather than
-`TauCeti.Geometry.Manifold.IsManifold.Basic` so that the high-priority shortcut is scoped to real
-smooth-form modules and does not preempt product or `Opens` manifold instances elsewhere. -/
+abbreviation `SmoothForm`. It lives in this module rather than
+`TauCeti.Geometry.Manifold.IsManifold.Basic` so that it applies only in modules that transitively
+import smooth forms (for real models `ModelWithCorners ℝ E H`), leaving modules that import
+`IsManifold.Basic` without smooth forms unaffected (where product and `Opens` instances are ordered
+at default priority); in every downstream importer it is an unscoped global high-priority instance
+taking precedence over the `∞ → 3 → 2 → 1` chain and other lower-priority `IsManifold I 1 M`
+instances. -/
 instance (priority := high) _root_.IsManifold.one_of_infty [IsManifold I ∞ M] :
     IsManifold I 1 M :=
   inferInstance
