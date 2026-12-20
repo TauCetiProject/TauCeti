@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.ControlledLimit
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TraceHomotopy
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-public import Mathlib.Analysis.Normed.Ring.Basic
 
 import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -58,11 +57,11 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
         FixedPoints.addSubgroup H A)‖ ≤ C * D := by
   let B := FixedPoints.subring A H
   let Q := G ⧸ H
-  let := TauCeti.fixedSubringQuotientAction (A := A) H
+  let := H.fixedSubringQuotientAction (A := A)
   let : SMulDistribClass Q B B := ⟨fun q x y ↦ smul_mul' q x y⟩
   -- Both fixed-point carriers are the subtype cut out by `∀ h : H, h • x = x`.
   -- The ring action inherits the same additive quotient action, as recorded in
-  -- `TauCeti.fixedSubringQuotientAction_toDistribMulAction`. Thus addition,
+  -- `Subgroup.fixedSubringQuotientAction_toDistribMulAction`. Thus addition,
   -- subtraction, norm and both differentials agree definitionally on the carriers.
   let aB : Q → B := a
   -- Choose a conjugate of maximal norm as the trace-one weight.
@@ -104,8 +103,6 @@ variable {G A E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G]
   [SeminormedRing A] [MulSemiringAction G A]
   [ContinuousSMul G (ForcedDiscrete A)]
-  [NormedAddCommGroup E] [IsUltrametricDist E] [DistribMulAction G E]
-  [ContinuousSMul G E]
 
 -- A bounded trace-one family; the norm condition is needed only for conjugates of the chosen
 -- weights, rather than for the action on all dense coefficients.
@@ -116,6 +113,11 @@ variable (htrace : ∀ U : OpenNormalSubgroup G, ∃ α : FixedPoints.addSubgrou
       ‖((q • α : FixedPoints.addSubgroup U.toSubgroup A) : A)‖ ≤ C)
 
 include htrace
+
+section OneStep
+
+variable [SeminormedAddCommGroup E] [IsUltrametricDist E] [DistribMulAction G E]
+  [ContinuousSMul G E]
 
 /-- Uniformly bounded trace-one weights at the finite quotients give a uniformly
 contracting approximation to every continuous cocycle. -/
@@ -168,6 +170,11 @@ theorem exists_approx_primitive_of_bounded_trace_one
       IsUltrametricDist.norm_sub_le_max _ _
     _ ≤ R / 2 := max_le happrox herror
     _ = R * (1 / 2) := by ring
+
+end OneStep
+
+variable [NormedAddCommGroup E] [IsUltrametricDist E] [DistribMulAction G E]
+  [ContinuousSMul G E]
 
 /-- A continuous cocycle admits an exact primitive with the same uniform trace-one
 bound, by summing geometrically shrinking corrections. -/

@@ -21,7 +21,7 @@ constructions such as ramification groups be applied directly to a subgroup of t
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
 `FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
 fixes all of `B`. A normal subgroup's fixed subring carries the quotient action, with the
-noncommutative construction `TauCeti.fixedSubringQuotientAction`. We also record the canonical
+noncommutative construction `Subgroup.fixedSubringQuotientAction`. We also record the canonical
 equivalences between fixed-point subobjects
 (`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
@@ -66,7 +66,7 @@ theorem coe_subring : (FixedPoints.subring B G : Set B) = MulAction.fixedPoints 
 
 end FixedPoints
 
-namespace TauCeti
+namespace Subgroup
 
 /-- The quotient by a normal subgroup acts on its fixed subring, including for noncommutative
 rings. This construction is made available explicitly, since Mathlib already provides an
@@ -83,8 +83,19 @@ def fixedSubringQuotientAction {G A : Type*} [Group G] [Ring A]
 on the fixed-point additive subgroup. -/
 theorem fixedSubringQuotientAction_toDistribMulAction {G A : Type*} [Group G] [Ring A]
     [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
-    (fixedSubringQuotientAction (A := A) H).toDistribMulAction =
+    (H.fixedSubringQuotientAction (A := A)).toDistribMulAction =
       (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A)) := (rfl)
+
+attribute [local instance] fixedSubringQuotientAction in
+/-- A quotient representative acts on the fixed subring by its original action on the ring. -/
+@[simp]
+theorem coe_fixedSubring_mk_smul {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] (g : G) (x : FixedPoints.subring A H) :
+    (((g : G ⧸ H) • x : FixedPoints.subring A H) : A) = g • (x : A) := (rfl)
+
+end Subgroup
+
+namespace TauCeti
 
 section FixedPointsEquiv
 
