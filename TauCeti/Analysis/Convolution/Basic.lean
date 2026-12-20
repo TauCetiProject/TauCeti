@@ -121,8 +121,9 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
-  integrable on an open `U` containing `x - tsupport f`, then near `x` the convolution `f ⋆ g` only
-  reads `g` on a compact neighbourhood of `x - tsupport f` in `U`.
+  integrable on an open `U` containing `x - tsupport f`, then `g` may be replaced by its locally
+  integrable indicator on a closed thickening of `x - tsupport f` without changing `f ⋆ g` near
+  `x`.
 * `MeasureTheory.support_convolution_subset_cthickening` and
   `MeasureTheory.tsupport_convolution_subset_cthickening`: for a kernel `f` supported in
   `ball 0 δ`, the (topological) support of `f ⋆ g` lies in the closed `δ`-neighbourhood of
