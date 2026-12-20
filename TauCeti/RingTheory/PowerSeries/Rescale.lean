@@ -35,9 +35,10 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 `ω ^ n W(0)` on the left and `N W(0)` on the right.
 
 A series `f` satisfies the eigen-equation `f(c X) = a f(X)` exactly when `c ^ n = a` for each
-index `n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a normed
-field with `a = c`, `c ≠ 0` and `‖c‖ ≠ 1` only the index `n = 1` remains, so `f` is a multiple of
-`X`. Only natural exponents are covered, not fractional exponents.
+index `n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a
+commutative normed ring with multiplicative norm, with `a = c`, `c ≠ 0` and `‖c‖ ≠ 1`, only the
+index `n = 1` remains, so `f` is a multiple of `X`. Only natural exponents are covered, not
+fractional exponents.
 
 ## Main results
 
@@ -64,8 +65,8 @@ field with `a = c`, `c ≠ 0` and `‖c‖ ≠ 1` only the index `n = 1` remains
 * `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp`: over a commutative
   semiring in which nonzero elements cancel, if `c ^ n = c` holds only for `n = 1`, then
   `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`.
-* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`: in a normed field, with `c ≠ 0` and `‖c‖ ≠ 1`,
-  `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`, by
+* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`: in a commutative normed ring with multiplicative
+  norm, with `c ≠ 0` and `‖c‖ ≠ 1`, `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`, by
   `TauCeti.pow_eq_self_iff_of_norm_ne_one`.
 
 ## Provenance
