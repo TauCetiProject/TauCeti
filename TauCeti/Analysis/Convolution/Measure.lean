@@ -25,7 +25,7 @@ support is pairing `ν` with the function `t ↦ ∫ ρ (x - t) • g x dx`
 (`TauCeti.integral_integral_sub_smul_swap`), once the support of `ρ` is small enough for the
 thickening of the support of `g` to stay in `Ω`. Convolution with any nonnegative kernels `ρ i`
 of integral `1` whose supports shrink to `0` converges uniformly on uniformly continuous functions
-(`MeasureTheory.tendstoUniformly_convolution`). So for continuous such kernels these functions
+(`MeasureTheory.tendstoUniformly_convolution_lsmul`). So for continuous such kernels these functions
 converge to `g` uniformly, and the mollified measures converge to `ν` against every such `g` with
 support in `Ω` (`TauCeti.tendsto_integral_integral_sub_smul`): they converge vaguely.
 
@@ -126,11 +126,11 @@ theorem tendsto_integral_integral_sub_smul {Ω : TopologicalSpace.Opens G}
     simp [convolution_eq_swap]
   -- These convolutions converge to `g` uniformly, since `g` is uniformly continuous.
   have hunif : TendstoUniformly (fun i ↦ (fun z ↦ ρ i (-z)) ⋆[lsmul ℝ ℝ, μ] g) g l := by
-    refine tendstoUniformly_convolution (hρ0.mono fun i h z ↦ h _)
+    refine tendstoUniformly_convolution_lsmul (hρ0.mono fun i h z ↦ h _)
       (hρ1.mono fun i h ↦ by rwa [integral_neg_eq_self (fun z ↦ ρ i z) μ])
       (tendsto_smallSets_iff.2 fun t ht ↦ ?_) (hgc.uniformContinuous_of_continuous hg)
     filter_upwards [tendsto_smallSets_iff.1 hρs _ (neg_mem_nhds_zero G ht)] with i hi z hz
-    simpa using hi hz
+    simpa using hi (mem_support.2 (mem_support.1 hz))
   have hlim := ((hunif.comp Subtype.val).tendstoUniformlyOn (s := s))
     |>.tendsto_setIntegral_of_continuousOn (μ := ν) hs hs.isClosed.measurableSet ?_
   · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hgs]
@@ -145,6 +145,6 @@ theorem tendsto_integral_integral_sub_smul {Ω : TopologicalSpace.Opens G}
     refine ((HasCompactSupport.continuous_convolution_left (lsmul ℝ ℝ) ?_ (hi.comp continuous_neg)
       hg.locallyIntegrable).comp continuous_subtypeVal).continuousOn
     exact .of_support_subset_isCompact (isCompact_closedBall 0 δ) fun z hz ↦
-      ball_subset_closedBall (by simpa using hsupp hz)
+      ball_subset_closedBall (by simpa using hsupp (mem_support.2 (mem_support.1 hz)))
 
 end TauCeti

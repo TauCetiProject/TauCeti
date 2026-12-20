@@ -117,7 +117,7 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.tendsto_max_convolution_lsmul_of_upperSemicontinuousAt`: the minimum (maximum) of
   the mollification and the function converges to the value at a point of lower (upper)
   semicontinuity.
-* `MeasureTheory.tendstoUniformly_convolution`: nonnegative kernels of integral `1` whose
+* `MeasureTheory.tendstoUniformly_convolution_lsmul`: nonnegative kernels of integral `1` whose
   supports shrink to `0` mollify a uniformly continuous function uniformly.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
@@ -561,7 +561,7 @@ theorem tendsto_max_convolution_lsmul_of_upperSemicontinuousAt
 eventually nonnegative with integral `1` and their supports shrink to `0`, then `ρ i ⋆ g → g`
 uniformly for every uniformly continuous `g`. The kernels need not be continuous, symmetric or
 normalized bumps. -/
-theorem tendstoUniformly_convolution [BorelSpace G] [SecondCountableTopology G]
+theorem tendstoUniformly_convolution_lsmul [BorelSpace G] [SecondCountableTopology G]
     [μ.IsAddLeftInvariant] [SFinite μ] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [CompleteSpace F] {g : G → F} (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x)
     (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x ∂μ = 1)
