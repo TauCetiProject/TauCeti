@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.RowScaling
 import TauCeti.Data.Int.Bounds
-public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
 import TauCeti.Data.Matrix.Basic
