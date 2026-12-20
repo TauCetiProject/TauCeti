@@ -62,7 +62,7 @@ scoped instance instIsWallAnnihilating [Algebra ℚ R] :
     · obtain ⟨⟨hn, hn₀⟩, hm⟩ := h
       rw [wallSpaces_wall_eq_span d ρ hn hn₀ m hm, Submodule.mem_span_singleton] at hx
       obtain ⟨c, rfl⟩ := hx
-      rw [smul_lie, lie_eq_action, action_single_of_mem_gradeBy d ρ Q Fact.out
+      rw [smul_lie, lie_eq_action, action_single_apply_of_mem_gradeBy d ρ Q Fact.out
         ((Fact.out : d.monoid ≤ Q) hn) _ ha, integralCharacter_apply, hp, Int.cast_zero,
         zero_smul, smul_zero]
     · by_cases hn : n ∈ d.monoid ∧ n ≠ 0
