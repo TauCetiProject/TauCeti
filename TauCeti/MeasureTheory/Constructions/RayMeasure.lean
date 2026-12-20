@@ -130,20 +130,23 @@ theorem mem_rayCylinder_rayAddress (r : ℕ → ℕ) (n : ℕ) : r ∈ rayCylind
 theorem rayCylinder_eq_empty_of_zero_mem (h : 0 ∈ u) : rayCylinder u = ∅ := by
   refine eq_empty_of_forall_notMem fun r hr ↦ ?_
   rw [mem_rayCylinder] at hr
-  rw [← hr, rayAddress, List.mem_ofFn'] at h
-  obtain ⟨i, hi⟩ := h
-  exact Nat.succ_ne_zero _ hi
+  rw [← hr, rayAddress] at h
+  simp at h
 
-/-- The cylinder of `u` is empty exactly when `u` contains the letter zero. -/
-theorem rayCylinder_eq_empty_iff : rayCylinder u = ∅ ↔ 0 ∈ u := by
-  refine ⟨fun h ↦ by_contra fun h0 ↦ ?_, rayCylinder_eq_empty_of_zero_mem⟩
-  -- Otherwise the ray reading the letters of `u`, decreased by one, lies in the cylinder.
-  refine (eq_empty_iff_forall_notMem.1 h) (fun i ↦ if hi : i < u.length then u[i] - 1 else 0) ?_
+/-- A word without the letter zero is the address of a ray: the ray reading its letters,
+decreased by one. -/
+theorem rayCylinder_nonempty (h : 0 ∉ u) : (rayCylinder u).Nonempty := by
+  refine ⟨fun i ↦ if hi : i < u.length then u[i] - 1 else 0, ?_⟩
   rw [mem_rayCylinder_iff_getElem]
   intro i hi
-  have : u[i] ≠ 0 := fun h ↦ h0 (h ▸ List.getElem_mem hi)
+  have : u[i] ≠ 0 := fun h' ↦ h (h' ▸ List.getElem_mem hi)
   simp only [dite_eq_left hi]
   omega
+
+/-- The cylinder of `u` is empty exactly when `u` contains the letter zero. -/
+theorem rayCylinder_eq_empty_iff : rayCylinder u = ∅ ↔ 0 ∈ u :=
+  ⟨fun h ↦ by_contra fun h0 ↦ (rayCylinder_nonempty h0).ne_empty h,
+    rayCylinder_eq_empty_of_zero_mem⟩
 
 /-- Mathlib's cylinder `PiNat.cylinder r n` of the sequences agreeing with `r` below `n` is the
 cylinder of the address of generation `n` along `r`. -/
@@ -364,17 +367,14 @@ private theorem prefixMass_setOf_eq (hf : IsRayFlow f) (hu : u.length = n + 1) :
   by_cases h0 : 0 ∈ u
   · rw [hf.apply_eq_zero_of_zero_mem u h0, measure_eq_zero_iff_ae_notMem]
     refine Filter.Eventually.of_forall fun w (hw : prefixAddress n w = u) ↦ ?_
-    rw [← hw, prefixAddress, List.mem_ofFn'] at h0
-    obtain ⟨i, hi⟩ := h0
-    exact Nat.succ_ne_zero _ hi
-  · -- The unique prefix with address `u` reads the letters of `u`, decreased by one.
-    let w₀ : Finset.Iic n → ℕ := fun i ↦
-      u[(i : ℕ)]'(hu ▸ Nat.lt_succ_iff.2 (Finset.mem_Iic.1 i.property)) - 1
+    rw [← hw, prefixAddress] at h0
+    simp at h0
+  · -- The unique prefix with address `u` is the prefix of any ray through `u`.
+    obtain ⟨r, hr⟩ := rayCylinder_nonempty h0
+    let w₀ := Preorder.frestrictLe (π := fun _ ↦ ℕ) n r
     have hw₀ : prefixAddress n w₀ = u := by
-      refine List.ext_getElem (by simp [prefixAddress, hu]) fun i h₁ h₂ ↦ ?_
-      have : u[i] ≠ 0 := fun h ↦ h0 (h ▸ List.getElem_mem h₂)
-      simp only [prefixAddress, List.getElem_ofFn, w₀]
-      omega
+      rw [prefixAddress_frestrictLe, ← hu]
+      exact hr
     have : {w | prefixAddress n w = u} = {w₀} := by
       ext w
       rw [mem_ofPred_eq, mem_singleton_iff, ← hw₀]
@@ -428,6 +428,11 @@ theorem IsRayFlow.rayMeasure_rayCylinder (hf : IsRayFlow f) (u : List ℕ) :
     rayMeasure f (rayCylinder u) = f u := by
   rw [rayMeasure, dite_eq_left hf]
   exact hf.exists_measure.choose_spec.right u
+
+/-- The total mass of the extension of a flow is its mass at the root. -/
+@[simp]
+theorem IsRayFlow.rayMeasure_univ (hf : IsRayFlow f) : rayMeasure f univ = f [] :=
+  rayCylinder_nil ▸ hf.rayMeasure_rayCylinder []
 
 @[simp]
 theorem rayMeasure_of_not_isRayFlow (hf : ¬IsRayFlow f) : rayMeasure f = 0 :=
