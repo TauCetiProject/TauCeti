@@ -70,13 +70,11 @@ theorem matrixElement_eq_fourierCoeff (hU : IsCircleRealization R U) (m n : ℤ)
       AddCircle.fourierCoeff (circleAction R g (AddCircle.fourier n)) m := by
   rw [matrixElement_def, ← HilbertBasis.repr_apply_apply, AddCircle.fourierBasis_repr,
     AddCircle.fourierCoeff, AddCircle.fourierCoeff, AddCircle.coe_fourierBasis]
-  have hshift := (measurePreserving_sub_right σ (rotAngleHom g.right).toAdd).quasiMeasurePreserving
-    |>.ae_eq_comp (AddCircle.coeFn_fourierLp (T := 2 * π) 2 n)
   refine integral_congr_ae ?_
-  filter_upwards [hU.ae_eq g (AddCircle.fourierLp 2 n), hshift] with ψ h₁ h₂
-  rw [h₁, circleAction_apply, circleAction_apply]
-  simp only [Function.comp_apply] at h₂
-  rw [h₂]
+  filter_upwards [hU.ae_eq g (AddCircle.fourierLp 2 n),
+    multiplierAction_congr_ae (circleMultiplier R) (tendsto_smul_ae σ g⁻¹)
+      (AddCircle.coeFn_fourierLp (T := 2 * π) 2 n)] with ψ h₁ h₂
+  rw [h₁, circleAction_eq_multiplierAction, h₂]
 
 /-- **Matrix elements of `T_R`.** For every realization,
 `D_{mn}(g(r, φ; α)) = i^{n-m} e^{i(n-m)φ} e^{-inα} J_{n-m}(R r)`. -/

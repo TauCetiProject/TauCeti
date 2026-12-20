@@ -47,6 +47,7 @@ the unitarity condition it realizes the formula and is unitary (`TauCeti.multipl
 ## Main results
 
 * `TauCeti.multiplierRep_unique`: uniqueness of the `Lᵖ` realization.
+* `TauCeti.multiplierAction_congr_ae`: the action respects almost everywhere equality.
 * `TauCeti.exists_multiplierRepresentation`: existence of the `Lᵖ` realization when the
   operators map `Lᵖ` into itself, along an action that preserves the null sets.
 * `TauCeti.apply_toLp_eq_toLp_continuousMultiplierRepresentation`: on a compact space,
@@ -132,6 +133,13 @@ theorem aestronglyMeasurable_multiplierAction [RCLike 𝕜] {μ : Measure X} {α
     funext (multiplierAction_apply α g f)
   rw [hT]
   exact hα.aestronglyMeasurable.mul (hf.comp_quasiMeasurePreserving hq)
+
+/-- If the inverse of `g` acts preserving the null sets, then the multiplier action of `g` maps
+almost everywhere equal functions to almost everywhere equal functions. -/
+theorem multiplierAction_congr_ae {R : Type*} [Monoid R] {μ : Measure X} (α : G → X → R) {g : G}
+    (hg : Tendsto (fun x : X ↦ g⁻¹ • x) (ae μ) (ae μ)) {f f' : X → R} (h : f =ᵐ[μ] f') :
+    multiplierAction α g f =ᵐ[μ] multiplierAction α g f' :=
+  (hg.eventually h).mono fun x hx ↦ by simp only [multiplierAction_apply, hx]
 
 section Existence
 
