@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Affine
-import TauCeti.RingTheory.MvPowerSeries.Derivative
 
 /-!
 # Partial derivatives of restricted power series and the chain rule
@@ -44,6 +43,8 @@ closed polydisc commutes with every partial derivative.
   torsion, `∂ᵢᵏ` kills exactly the series of degree less than `k` in `Xᵢ`.
 * `TauCeti.MvPowerSeries.restrictedPDeriv_restrictedAnalyticSubst`: the chain rule for analytic
   substitution.
+* `TauCeti.MvPowerSeries.iterate_restrictedPDeriv_restrictedAffine_eq_zero_iff`: affine
+  substitution by non-zero-divisors preserves the kernel of `∂ᵢˡ`.
 * `TauCeti.MvPowerSeries.restrictedPDeriv_restrictedTranslate`: partial derivatives commute with
   translation.
 * `TauCeti.MvPowerSeries.iterate_restrictedPDeriv_restrictedAffine`: scaling of iterated
@@ -123,11 +124,8 @@ theorem continuous_restrictedPDeriv (i : σ) :
 a formal series. -/
 @[simp]
 theorem coe_iterate_restrictedPDeriv (i : σ) (k : ℕ) (f : IsRestricted.subring (R := R) c) :
-    ((restrictedPDeriv i)^[k] f : MvPowerSeries σ R) = (pderiv i)^[k] (f : MvPowerSeries σ R) := by
-  induction k generalizing f with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply, ih, coe_restrictedPDeriv,
-      Function.iterate_succ_apply]
+    ((restrictedPDeriv i)^[k] f : MvPowerSeries σ R) = (pderiv i)^[k] (f : MvPowerSeries σ R) :=
+  (Function.Semiconj.iterate_right (f := Subtype.val) (coe_restrictedPDeriv i) k) f
 
 /-- **The kernel of an iterated partial derivative.** Over a ring without additive torsion,
 `∂ᵢᵏ f = 0` exactly when `f` has degree less than `k` in `Xᵢ`: every monomial of `f` in which
@@ -221,6 +219,25 @@ theorem iterate_restrictedPDeriv_restrictedAffine {s : Fin k → ℝ} [∀ i, Fa
         (fun j hj ↦ by simp [Derivation.leibniz, restrictedPDeriv_X_of_ne hj]),
       Function.iterate_succ_apply', pow_succ, mul_smul]
     simp [Derivation.leibniz, Algebra.smul_def, mul_comm]
+
+/-- **Affine substitution by non-zero-divisors preserves the kernel of `∂ᵢˡ`**: if no `uⱼ` is a
+zero divisor of `R`, then `f(a + u Y)` is killed by `∂ᵢˡ` in `Yᵢ` exactly when `f` is killed by
+`∂ᵢˡ` in `Xᵢ`. -/
+theorem iterate_restrictedPDeriv_restrictedAffine_eq_zero_iff [NormOneClass R]
+    {s : Fin k → ℝ} [∀ i, Fact (0 < s i)] (a u : Fin k → R) (ha : ∀ i, ‖a i‖ ≤ r i)
+    (hu : ∀ i, ‖u i‖ * s i ≤ r i) (hu₀ : ∀ j, u j ∈ nonZeroDivisors R) (i : Fin k) (l : ℕ)
+    (f : IsRestricted.subring (R := R) r) :
+    (restrictedPDeriv i)^[l] (restrictedAffine a u ha hu f) = 0 ↔
+      (restrictedPDeriv i)^[l] f = 0 := by
+  rw [iterate_restrictedPDeriv_restrictedAffine, ← map_eq_zero_iff _
+    (restrictedAffine_injective a u ha hu hu₀)]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, smul_zero]⟩
+  -- the constant series `uᵢˡ` is not a zero divisor, so it can be cancelled
+  have hC : (C (u i ^ l) : MvPowerSeries (Fin k) R) ∈ nonZeroDivisors _ :=
+    mem_nonZeroDivisors_of_constantCoeff (by rw [constantCoeff_C]; exact pow_mem (hu₀ i) l)
+  rw [← ZeroMemClass.coe_eq_zero] at h ⊢
+  rw [coe_smul_isRestrictedSubring, smul_eq_C_mul] at h
+  exact (mul_left_mem_nonZeroDivisors_eq_zero_iff hC).mp h
 
 /-- **Translation commutes with partial derivatives**: `∂ᵢ (f(X + a)) = (∂ᵢ f)(X + a)`. -/
 theorem restrictedPDeriv_restrictedTranslate [NormOneClass R] (a : Fin k → R)
