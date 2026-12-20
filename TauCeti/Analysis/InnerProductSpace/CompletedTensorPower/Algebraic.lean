@@ -89,9 +89,13 @@ private theorem algebraicEquiv_tprod (n : ℕ) (f : Fin n → H) :
   | zero =>
     apply (PiTensorProduct.isEmptyEquiv (Fin 0)).injective
     dsimp only [algebraicEquiv, algebraicTprod]
+    -- Restricted unfolding leaves the composition under bundled-map coercions, so
+    -- `trans_apply` needs definitional matching to expose the two applications.
     erw [LinearEquiv.trans_apply]
     have he : (zeroEquiv 𝕜 H).toLinearEquiv ((zeroEquiv 𝕜 H).symm 1) = 1 :=
       (zeroEquiv 𝕜 H).apply_symm_apply 1
+    -- The goal uses the isometry coercion, while `he` uses `toLinearEquiv`;
+    -- these applications are definitionally equal but not syntactically identical.
     erw [he]
     simp
   | succ n ih =>
@@ -101,8 +105,7 @@ private theorem algebraicEquiv_tprod (n : ℕ) (f : Fin n → H) :
       (f 0 ⊗ₜ[𝕜] algebraicTprod 𝕜 H n (fun i => f i.succ)) = _
     simp only [LinearEquiv.trans_apply, LinearEquiv.lTensor_tmul, ih,
       PiTensorProduct.finConsEquiv_tmul]
-    change PiTensorProduct.tprod 𝕜 (Fin.cons (f 0) (Fin.tail f)) = _
-    rw [Fin.cons_self_tail]
+    rw [← Fin.tail_def, Fin.cons_self_tail]
 
 private theorem inner_algebraicTprod (n : ℕ) (f g : Fin n → H) :
     ⟪algebraicTprod 𝕜 H n f, algebraicTprod 𝕜 H n g⟫_𝕜 =
@@ -181,11 +184,15 @@ def rightSuccEquiv : (n : ℕ) → CompletedTensorPower 𝕜 H (n + 1) ≃ₗᵢ
 theorem zeroEquiv_algebraicEmbedding (x : ⨂[𝕜] _ : Fin 0, H) :
     zeroEquiv 𝕜 H (algebraicEmbedding 𝕜 H 0 x) = PiTensorProduct.isEmptyEquiv (Fin 0) x := by
   dsimp only [algebraicEmbedding, algebraicInclusion, algebraicEquiv]
+  -- Restricted unfolding retains the bundled equivalence-to-linear-map coercion;
+  -- `comp_apply` needs definitional matching to expose this composition.
   erw [LinearMap.comp_apply]
   -- Unfolding degree zero exposes inverse cancellation of the scalar equivalence.
   change (zeroEquiv 𝕜 H)
     (((zeroEquiv 𝕜 H).toLinearEquiv.trans
       (PiTensorProduct.isEmptyEquiv (Fin 0)).symm).symm x) = _
+  -- The outer isometry application hides the inverse composite behind its coercion;
+  -- definitional matching exposes the `LinearEquiv.symm_trans_apply` form.
   erw [LinearEquiv.symm_trans_apply]
   exact (zeroEquiv 𝕜 H).apply_symm_apply _
 
