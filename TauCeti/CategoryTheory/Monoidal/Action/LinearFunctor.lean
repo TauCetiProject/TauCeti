@@ -554,7 +554,7 @@ lemma dualLineator_comp_actionPairingCounit (e : D') :
   exact h
 
 /-- The lineator `μₗ G X e` has the component of `dualLineator G X Y` at `e` as a left inverse. -/
-@[reassoc, simp]
+@[simp]
 lemma μₗ_comp_dualLineator_app (e : D') :
     μₗ G X e ≫ (dualLineator G X Y).app e = 𝟙 _ := by
   have key (r : G.obj (X ⊙ₗ e) ⟶ X ⊙ₗ G.obj e)
@@ -564,6 +564,12 @@ lemma μₗ_comp_dualLineator_app (e : D') :
     rw [actionHomRight_comp, actionHomRight_id, Category.id_comp, Category.assoc, hr,
       μₗ_comp_actionPairingCounit]
   exact key _ (dualLineator_comp_actionPairingCounit G X Y e)
+
+@[simp]
+lemma μₗ_comp_dualLineator_app_assoc (e : D') {Z : D} (f : X ⊙ₗ G.obj e ⟶ Z) :
+    μₗ G X e ≫ (dualLineator G X Y).app e ≫ f = f := by
+  exact (Category.assoc (μₗ G X e) ((dualLineator G X Y).app e) f).symm.trans
+    ((congrArg (fun k ↦ k ≫ f) (μₗ_comp_dualLineator_app G X Y e)).trans (Category.id_comp f))
 
 end CategoryTheory.Functor.LaxLeftLinear
 
