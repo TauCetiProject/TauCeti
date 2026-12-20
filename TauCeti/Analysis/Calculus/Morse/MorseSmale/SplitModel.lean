@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Basic
 public import TauCeti.Analysis.Calculus.Morse.SplitModel
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 
 /-!
@@ -45,8 +46,8 @@ theorem isMorseSmale_splitQuadratic :
   refine .of_forall fun p q y hp hq hy ↦ ?_
   -- The only critical point is the origin.
   have hzero : ∀ {z : WithLp 2 (Eₛ × Eᵤ)}, IsNondegenerateCriticalPoint splitQuadratic z →
-      z = 0 := fun hz ↦ (gradient_splitQuadratic_eq_zero_iff _).1 <| by
-    rw [gradient, hz.fderiv_eq_zero, map_zero]
+      z = 0 := fun hz ↦
+    (gradient_splitQuadratic_eq_zero_iff _).1 (gradient_eq_zero_iff.2 hz.fderiv_eq_zero)
   obtain rfl := hzero hp
   obtain rfl := hzero hq
   -- Its unstable and stable sets are the kernels of the two projections, closed subspaces equal to

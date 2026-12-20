@@ -113,8 +113,8 @@ theorem negativeGradientFlow_saddle_apply (t : ℝ) (z : WithLp 2 (ℝ × ℝ)) 
       WithLp.toLp 2 (Real.exp (-(2 * t)) * z.fst, Real.exp (2 * t) * z.snd) := by
   refine saddle_of_two_smul_splitQuadratic (P := fun g hg ↦ negativeGradientFlow g hg t z =
     WithLp.toLp 2 (Real.exp (-(2 * t)) * z.fst, Real.exp (2 * t) * z.snd)) fun hg ↦ ?_
-  rw [negativeGradientFlow_const_smul_apply 2 lipschitzWith_gradient_splitQuadratic hg,
-    negativeGradientFlow_splitQuadratic, splitQuadraticFlow_apply]
+  rw [negativeGradientFlow_const_smul 2 lipschitzWith_gradient_splitQuadratic hg,
+    Flow.timeChange_apply, negativeGradientFlow_splitQuadratic, splitQuadraticFlow_apply]
   simp
 
 /-- The stable set of the origin for the saddle is the `x`-axis. -/
@@ -123,8 +123,9 @@ theorem stableSet_saddle_zero :
       {z | z.snd = 0} := by
   refine saddle_of_two_smul_splitQuadratic (P := fun g hg ↦
     Flow.stableSet (negativeGradientFlow g hg) 0 = {z | z.snd = 0}) fun hg ↦ ?_
-  rw [stableSet_negativeGradientFlow_const_smul two_pos lipschitzWith_gradient_splitQuadratic hg,
-    negativeGradientFlow_splitQuadratic, Flow.stableSet_splitQuadraticFlow_zero]
+  rw [negativeGradientFlow_const_smul 2 lipschitzWith_gradient_splitQuadratic hg,
+    Flow.stableSet_timeChange _ two_pos, negativeGradientFlow_splitQuadratic,
+    Flow.stableSet_splitQuadraticFlow_zero]
 
 /-- The unstable set of the origin for the saddle is the `y`-axis. -/
 theorem unstableSet_saddle_zero :
@@ -132,8 +133,9 @@ theorem unstableSet_saddle_zero :
       {z | z.fst = 0} := by
   refine saddle_of_two_smul_splitQuadratic (P := fun g hg ↦
     Flow.unstableSet (negativeGradientFlow g hg) 0 = {z | z.fst = 0}) fun hg ↦ ?_
-  rw [unstableSet_negativeGradientFlow_const_smul two_pos lipschitzWith_gradient_splitQuadratic hg,
-    negativeGradientFlow_splitQuadratic, Flow.unstableSet_splitQuadraticFlow_zero]
+  rw [negativeGradientFlow_const_smul 2 lipschitzWith_gradient_splitQuadratic hg,
+    Flow.unstableSet_timeChange _ two_pos, negativeGradientFlow_splitQuadratic,
+    Flow.unstableSet_splitQuadraticFlow_zero]
 
 /-- **The saddle is Morse–Smale.** Its only critical point is the origin, where the stable
 `x`-axis and the unstable `y`-axis span the plane. -/
