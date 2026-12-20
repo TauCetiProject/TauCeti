@@ -14,9 +14,9 @@ public import Mathlib.GroupTheory.FreeGroup.Basic
 
 Let `P` be a full subcategory of the category of groups that contains a free group `F` with at least
 two generators, for example the category of the free groups of finite rank. An object of `P` over a
-group `Γ` is a homomorphism from a group in `P` to `Γ`. If `P` consists of the groups isomorphic to
-`FreeGroup (Fin n)`, then these objects are the pairs `(n, u : F_n → Γ)`, and the morphisms are the
-word maps.
+group `Γ` is a homomorphism from a group in `P` to `Γ`. Let `P` consist of the groups isomorphic to
+some `FreeGroup (Fin n)`. A choice of such isomorphisms gives an equivalence with the category of
+the pairs `(n, u : F_n → Γ)`, whose morphisms are the word maps.
 
 This file proves that a compatible family of homomorphisms on the groups in `P` over `Γ` comes from
 exactly one homomorphism on `Γ`. So `Γ` is the colimit of the groups in `P` over it. For functions
@@ -89,7 +89,7 @@ theorem exists_costructuredArrow_hom_eq_and_hom_eq [Nontrivial I] (hF : P F) (b 
 /-- **A compatible family of homomorphisms on the groups in `P` over `Γ` comes from exactly one
 homomorphism on `Γ`**, if `P` contains a free group with at least two generators. -/
 theorem existsUnique_monoidHom_of_freeGroup [Nontrivial I] (hF : P F) (b : FreeGroup I ≃* F)
-    {H : Type*} [Monoid H] (c : ∀ u : CostructuredArrow P.ι Γ, u.left.obj →* H)
+    {H : Type*} [MulOne H] (c : ∀ u : CostructuredArrow P.ι Γ, u.left.obj →* H)
     (hc : ∀ {u v : CostructuredArrow P.ι Γ} (k : u ⟶ v) (x : u.left.obj),
       c v (k.left.hom.hom x) = c u x) :
     ∃! f : Γ →* H, ∀ (u : CostructuredArrow P.ι Γ) (x : u.left.obj), f (u.hom.hom x) = c u x := by
@@ -108,7 +108,8 @@ theorem isDense_ι_of_freeGroup [Nontrivial I] (hF : P F) (b : FreeGroup I ≃* 
     P.ι.IsDense where
   isDenseAt Γ := by
     have key (s : Cocone (CostructuredArrow.proj P.ι Γ ⋙ P.ι)) :=
-      existsUnique_monoidHom_of_freeGroup (H := s.pt) hF b (fun u ↦ (s.ι.app u).hom)
+      existsUnique_monoidHom_of_freeGroup (H := s.pt) hF b
+        (fun u ↦ show u.left.obj →* s.pt from (s.ι.app u).hom)
         fun k x ↦ ConcreteCategory.congr_hom (s.w k) x
     exact ⟨{ desc s := GrpCat.ofHom (key s).choose
              fac s u := GrpCat.hom_ext (MonoidHom.ext ((key s).choose_spec.1 u))
