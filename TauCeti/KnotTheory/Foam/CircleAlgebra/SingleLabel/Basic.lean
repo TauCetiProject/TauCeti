@@ -160,7 +160,7 @@ theorem singleLabelPolynomial_coeff (i : ℕ) (hi : i ≤ N) :
     chernPolynomial_coeff_zero]
 
 /-- All coefficients of `singleLabelPolynomial R N` above degree `N` vanish. -/
-theorem singleLabelPolynomial_coeff_of_gt {i : ℕ} (hi : N < i) :
+theorem singleLabelPolynomial_coeff_eq_zero_of_lt {i : ℕ} (hi : N < i) :
     (singleLabelPolynomial R N).coeff i = 0 := by
   nontriviality R
   exact Polynomial.coeff_eq_zero_of_natDegree_lt
@@ -184,7 +184,7 @@ theorem map_singleLabelPolynomial_eq {S : Type*} [CommRing S]
     simp
   · by_cases hkn : k = N
     · subst hkn; rw [singleLabelPolynomial_coeff_self, map_one, h1]
-    · rw [singleLabelPolynomial_coeff_of_gt R N (by omega), map_zero, h0 k (by omega)]
+    · rw [singleLabelPolynomial_coeff_eq_zero_of_lt R N (by omega), map_zero, h0 k (by omega)]
 
 /-- The explicit sum presentation `X^N + ∑ i : Fin N, (-1)^(i+1) e_{i+1} X^(N-(i+1))` of the
 universal circle polynomial `singleLabelPolynomial R N`. -/

@@ -225,9 +225,9 @@ def algHomEquivMonic (S : Type*) [CommRing S] [Algebra R S] :
 @[simp] theorem algHomEquivMonic_apply_val {S : Type*} [CommRing S] [Algebra R S]
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) :
     (algHomEquivMonic R N S φ).val = (singleLabelPolynomial R N).map φ.toRingHom := by
-  change (MvPolynomial.mapEquivMonic R S N (φ.comp (freeToEquiv R N).toAlgHom)).val = _
-  rw [mapEquivMonic_apply_val, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
-    ← Polynomial.map_map, map_freeMonic_freeToEquiv, ← AlgHom.toRingHom_eq_coe]
+  rw [algHomEquivMonic, Equiv.trans_apply, mapEquivMonic_apply_val, Equiv.coe_fn_mk,
+    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, ← Polynomial.map_map,
+    map_freeMonic_freeToEquiv, ← AlgHom.toRingHom_eq_coe]
 
 /-- The inverse of `algHomEquivMonic` is `specializationAlgHom`. -/
 @[simp] theorem algHomEquivMonic_symm_apply {S : Type*} [CommRing S] [Algebra R S]
@@ -417,8 +417,7 @@ private theorem u1EquivariantMap_esymm_symm_mul (c : MvPolynomial.symmetricSubal
       c • x := by
   set e := MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)
   have hval : u1EquivariantMap R N (e.symm c) = (e (e.symm c)).val := by
-    change (MvPolynomial.esymmAlgHom (Fin N) R N (e.symm c)).val = (e (e.symm c)).val
-    rw [MvPolynomial.esymmAlgEquiv_apply]
+    rw [u1EquivariantMap, AlgHom.comp_apply, Subalgebra.coe_val, MvPolynomial.esymmAlgEquiv_apply]
   rw [hval, AlgEquiv.apply_symm_apply, Subalgebra.smul_def, smul_eq_mul]
 
 /-- The Artin monomial basis exhibiting `R[X₁, …, X_N]` as a free module of rank `N!` over
@@ -642,10 +641,10 @@ def krasnerAlgHomEquivTraceless {N : ℕ} (hN : 1 ≤ N) (S : Type*) [CommRing S
     [CommRing S] [Algebra R S] (ψ : MvPolynomial (Fin (N - 1)) R →ₐ[R] S) :
     (krasnerAlgHomEquivTraceless R hN S ψ).val.val =
       (krasnerPolynomial R N).map ψ.toRingHom := by
-  change (MvPolynomial.mapEquivMonic R S N (ψ.comp (krasnerProj R N))).val = _
-  rw [mapEquivMonic_apply_val, krasnerPolynomial, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
-    Polynomial.map_map]
-  rfl
+  rw [krasnerAlgHomEquivTraceless, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    mapEquivMonic_apply_val, Equiv.coe_fn_mk, krasnerPolynomial, AlgHom.toRingHom_eq_coe,
+    AlgHom.comp_toRingHom, ← Polynomial.map_map, ← AlgHom.toRingHom_eq_coe,
+    ← AlgHom.toRingHom_eq_coe]
 
 /-- The inverse direction of `krasnerAlgHomEquivTraceless` sends `a_i` to the `i`-th coefficient
 of the traceless polynomial. -/
@@ -653,10 +652,9 @@ of the traceless polynomial. -/
     [CommRing S] [Algebra R S]
     (p : {p : Polynomial.MonicDegreeEq S N // p.val.coeff (N - 1) = 0}) (i : Fin (N - 1)) :
     (krasnerAlgHomEquivTraceless R hN S).symm p (MvPolynomial.X i) = p.val.val.coeff i.val := by
-  change (MvPolynomial.mapEquivMonic R S N).symm p.val
-      (MvPolynomial.rename (Fin.castLE (Nat.sub_le N 1)) (MvPolynomial.X i)) = _
-  rw [MvPolynomial.rename_X, mapEquivMonic_symm_X]
-  rfl
+  rw [krasnerAlgHomEquivTraceless, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
+    Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, AlgHom.comp_apply, MvPolynomial.rename_X,
+    mapEquivMonic_symm_X, Fin.val_castLE]
 
 /-- Under the quantum grading on `R[a₀, …, a_{N-2}]` with `a_j` in degree `-2(N - j)`,
 the specialization to Krasner's universal traceless polynomial is homogeneous. -/
