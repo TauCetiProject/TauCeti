@@ -214,6 +214,13 @@ omit [∀ k, GradedAlgebra (𝒜 k)] in
     gradedQuotientFactor F 𝒜 h𝒜 h a =
       Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a := (rfl)
 
+private def wallGroupMap {k l : ℕ} (h : k ≤ l) : (𝒜 l 0)ˣ →* (𝒜 k 0)ˣ :=
+  Units.map (gradedQuotientFactor F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom
+
+private theorem wallGroupMap_val {k l : ℕ} (h : k ≤ l) (u : (𝒜 l 0)ˣ) :
+    (wallGroupMap F 𝒜 h𝒜 h u).val.val =
+      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) u.val.val := (rfl)
+
 include h𝒜 in
 /-- Wall actions commute with quotient maps whenever the two labels agree after projection. -/
 theorem factor_functionWallAction_of_eq {k l : ℕ} (h : k ≤ l)
@@ -223,8 +230,8 @@ theorem factor_functionWallAction_of_eq {k l : ℕ} (h : k ≤ l)
     Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) (functionWallAction (𝒜 l) u a) =
       functionWallAction (𝒜 k) v
         (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) := by
-  have he : Units.map (gradedQuotientFactor F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom u = v :=
-    Units.ext (Subtype.ext huv)
+  have he : wallGroupMap F 𝒜 h𝒜 h u = v :=
+    Units.ext (Subtype.ext ((wallGroupMap_val F 𝒜 h𝒜 h u).trans huv))
   subst v
   exact map_functionWallAction (𝒜 l) (𝒜 k) (gradedQuotientFactor F 𝒜 h𝒜 h) u a
 
@@ -236,13 +243,6 @@ theorem factor_functionWallAction {k l : ℕ} (h : k ≤ l) (a : A ⧸ F.ideal (
       functionWallAction (𝒜 k) (f k)
         (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) :=
   factor_functionWallAction_of_eq F 𝒜 h𝒜 h _ _ (hf h) a
-
-private def wallGroupMap {k l : ℕ} (h : k ≤ l) : (𝒜 l 0)ˣ →* (𝒜 k 0)ˣ :=
-  Units.map (gradedQuotientFactor F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom
-
-private theorem wallGroupMap_val {k l : ℕ} (h : k ≤ l) (u : (𝒜 l 0)ˣ) :
-    (wallGroupMap F 𝒜 h𝒜 h u).val.val =
-      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) u.val.val := (rfl)
 
 private def wallGroupDiagram : ℕᵒᵖ ⥤ GrpCat where
   obj k := GrpCat.of ((𝒜 k.unop 0)ˣ)
