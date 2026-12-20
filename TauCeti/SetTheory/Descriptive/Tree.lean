@@ -57,6 +57,14 @@ at `z*`.
   finite prefix outside `T`.
 * `Descriptive.Tree.IsWellFounded.rank_eq_succ_iSup` and
   `Descriptive.Tree.IsWellFounded.rank_subAt_eq_succ_iSup`: the subtree recursion for `rank`.
+* `Descriptive.Tree.isWellFounded_iff_rank_pos`: a nonempty tree is well-founded iff its rank is
+  positive.
+* `Descriptive.Tree.isWellFounded_iff_forall_isWellFounded_subAt`: a tree is well-founded iff
+  every child subtree is.
+* `Descriptive.Tree.rank_le_succ_succ_iff` and `Descriptive.Tree.rank_le_succ_iSup_iff`: the
+  successor and limit clauses bounding the rank by the bounds on the children, with
+  `Descriptive.Tree.IsWellFounded.rank_le_succ_iff` and
+  `Descriptive.Tree.IsWellFounded.rank_le_succ_iff_of_isSuccLimit` for well-founded trees.
 * `Descriptive.Tree.IsWellFounded.rank_lt_omega_one`: on a countable alphabet, every well-founded
   tree has rank strictly below `ω₁`.
 * `Descriptive.Tree.IsWellFounded.wellFounded_strictExt` and
@@ -192,6 +200,15 @@ theorem isWellFounded_iff_forall_exists_notMem :
   rw [← not_iff_not, not_isWellFounded_iff]
   push Not
   rfl
+
+/-- **A tree is well-founded exactly when its children are**: an infinite branch of `T` continues
+to an infinite branch of the residual subtree below its first entry. -/
+theorem isWellFounded_iff_forall_isWellFounded_subAt :
+    IsWellFounded T ↔ ∀ a, [a] ∈ T → IsWellFounded (Tree.subAt T [a]) := by
+  refine ⟨fun hT a _ => hT.subAt [a], fun h => by_contra fun hT => ?_⟩
+  obtain ⟨f, hf⟩ := not_isWellFounded_iff.1 hT
+  refine not_isWellFounded_iff.2 ⟨fun n => f (n + 1), fun n => ?_⟩ (h (f 0) (by simpa using hf 1))
+  simpa [List.ofFn_succ] using hf (n + 1)
 
 /-! ### Ordinal rank of a descriptive tree -/
 
@@ -332,6 +349,100 @@ theorem IsWellFounded.rank_subAt_eq_succ_iSup (hT : IsWellFounded T) {x : List A
     rank (Tree.subAt T x) = Order.succ (⨆ a : A, rank (Tree.subAt T (x ++ [a]))) := by
   have hnil : [] ∈ Tree.subAt T x := by simpa using hx
   simpa only [subAt_append] using (hT.subAt x).rank_eq_succ_iSup hnil
+
+/-- **A nonempty tree is well-founded exactly when its rank is positive**: ill-founded trees have
+rank `0` by convention. -/
+theorem isWellFounded_iff_rank_pos (h : [] ∈ T) : IsWellFounded T ↔ 0 < rank T :=
+  ⟨fun hT => hT.rank_pos h, fun hpos => by_contra fun hT => hpos.ne' (rank_of_not_isWellFounded hT)⟩
+
+/-- **Subtree recursion over the children present.** On a nonempty well-founded tree, the rank is
+the successor of the supremum of the ranks of the subtrees below the one-term sequences in `T`. An
+absent child contributes the empty subtree, of rank `0`, so this agrees with
+`Descriptive.Tree.IsWellFounded.rank_eq_succ_iSup`. -/
+theorem IsWellFounded.rank_eq_succ_iSup_mem (hT : IsWellFounded T) (h : [] ∈ T) :
+    rank T = Order.succ (⨆ (a : A) (_ : [a] ∈ T), rank (Tree.subAt T [a])) := by
+  rw [hT.rank_eq_succ_iSup h]
+  congr 2
+  funext a
+  by_cases ha : [a] ∈ T
+  · rw [ciSup_pos ha]
+  · rw [ciSup_neg ha, rank_subAt_eq_zero_of_notMem ha, sSup_empty, Ordinal.bot_eq_zero]
+
+/-- **Bounding the rank by a successor.** A well-founded tree has rank at most `succ β` exactly
+when every child present has rank at most `β`. -/
+theorem IsWellFounded.rank_le_succ_iff (hT : IsWellFounded T) {β : Ordinal.{u}} :
+    rank T ≤ Order.succ β ↔ ∀ a, [a] ∈ T → rank (Tree.subAt T [a]) ≤ β := by
+  by_cases h : [] ∈ T
+  · rw [hT.rank_eq_succ_iSup h, Order.succ_le_succ_iff, Ordinal.iSup_le_iff]
+    refine forall_congr' fun a => ⟨fun h' _ => h', fun h' => ?_⟩
+    by_cases ha : [a] ∈ T
+    · exact h' ha
+    · rw [rank_subAt_eq_zero_of_notMem ha]
+      exact zero_le
+  · -- the empty tree has rank `0` and no children
+    rw [rank_eq_zero_of_notMem h]
+    exact ⟨fun _ a ha => absurd (mem_of_append (x := []) (by simpa using ha)) h, fun _ => zero_le⟩
+
+/-- **The rank of a tree is never a limit**: it is `0` or a successor. -/
+theorem not_isSuccLimit_rank (T : tree A) : ¬ Order.IsSuccLimit (rank T) := by
+  by_cases hT : IsWellFounded T
+  · by_cases h : [] ∈ T
+    · rw [hT.rank_eq_succ_iSup h]
+      exact Order.not_isSuccLimit_succ _
+    · rw [rank_eq_zero_of_notMem h]
+      exact Order.not_isSuccLimit_bot
+  · rw [rank_of_not_isWellFounded hT]
+    exact Order.not_isSuccLimit_bot
+
+/-- **Bounding the rank by the successor of a limit.** For a limit `β`, a well-founded tree has rank
+at most `succ β` exactly when every child present has rank below `β`: a child of rank `β` would
+have limit rank. -/
+theorem IsWellFounded.rank_le_succ_iff_of_isSuccLimit (hT : IsWellFounded T) {β : Ordinal.{u}}
+    (hβ : Order.IsSuccLimit β) :
+    rank T ≤ Order.succ β ↔ ∀ a, [a] ∈ T → rank (Tree.subAt T [a]) < β := by
+  rw [hT.rank_le_succ_iff]
+  exact forall₂_congr fun a _ => ⟨fun hle => hle.lt_of_ne fun heq =>
+    not_isSuccLimit_rank _ (heq ▸ hβ), le_of_lt⟩
+
+/-- **The successor clause of the rank convention.** A tree is well-founded of rank at most
+`succ (succ β)` exactly when every child present is well-founded of rank at most `succ β`. -/
+theorem rank_le_succ_succ_iff {β : Ordinal.{u}} :
+    (IsWellFounded T ∧ rank T ≤ Order.succ (Order.succ β)) ↔
+      ∀ a, [a] ∈ T → IsWellFounded (Tree.subAt T [a]) ∧ rank (Tree.subAt T [a]) ≤ Order.succ β := by
+  refine ⟨fun ⟨hT, hle⟩ a ha => ⟨hT.subAt [a], hT.rank_le_succ_iff.1 hle a ha⟩, fun h => ?_⟩
+  have hT := isWellFounded_iff_forall_isWellFounded_subAt.2 fun a ha => (h a ha).1
+  exact ⟨hT, hT.rank_le_succ_iff.2 fun a ha => (h a ha).2⟩
+
+/-- The supremum of a strictly increasing sequence of ordinals is a limit. -/
+private theorem isSuccLimit_iSup_of_strictMono {α : ℕ → Ordinal.{u}} (hα : StrictMono α) :
+    Order.IsSuccLimit (⨆ m, α m) := by
+  refine ⟨not_isMin_of_lt ((hα Nat.zero_lt_one).trans_le (Ordinal.le_iSup α 1)),
+    Order.isSuccPrelimit_iff_succ_lt.2 fun b hb => ?_⟩
+  obtain ⟨m, hm⟩ := Ordinal.lt_iSup_iff.1 hb
+  exact ((Order.succ_le_of_lt hm).trans_lt (hα m.lt_succ_self)).trans_le
+    (Ordinal.le_iSup α (m + 1))
+
+/-- **The limit clause of the rank convention.** For a strictly increasing sequence `α`, a tree is
+well-founded of rank at most `succ (⨆ m, α m)` exactly when every child present is well-founded of
+rank at most `succ (α m)` for some `m`. -/
+theorem rank_le_succ_iSup_iff {α : ℕ → Ordinal.{u}} (hα : StrictMono α) :
+    (IsWellFounded T ∧ rank T ≤ Order.succ (⨆ m, α m)) ↔
+      ∀ a, [a] ∈ T → ∃ m, IsWellFounded (Tree.subAt T [a]) ∧
+        rank (Tree.subAt T [a]) ≤ Order.succ (α m) := by
+  have hlim := isSuccLimit_iSup_of_strictMono hα
+  -- an ordinal is below the limit exactly when it is at most a successor of some `α m`
+  have hchild (o : Ordinal.{u}) : o < ⨆ m, α m ↔ ∃ m, o ≤ Order.succ (α m) :=
+    ⟨fun ho => (Ordinal.lt_iSup_iff.1 ho).imp fun m hm => hm.le.trans (Order.le_succ _),
+      fun ⟨m, hm⟩ => hm.trans_lt (hlim.succ_lt ((hα m.lt_succ_self).trans_le
+        (Ordinal.le_iSup α (m + 1))))⟩
+  refine ⟨fun ⟨hT, hle⟩ a ha => ?_, fun h => ?_⟩
+  · obtain ⟨m, hm⟩ := (hchild _).1 ((hT.rank_le_succ_iff_of_isSuccLimit hlim).1 hle a ha)
+    exact ⟨m, hT.subAt [a], hm⟩
+  · have hT := isWellFounded_iff_forall_isWellFounded_subAt.2 fun a ha =>
+      (h a ha).elim fun _ hm => hm.1
+    refine ⟨hT, (hT.rank_le_succ_iff_of_isSuccLimit hlim).2 fun a ha => (hchild _).2 ?_⟩
+    obtain ⟨m, -, hm⟩ := h a ha
+    exact ⟨m, hm⟩
 
 /-- Tree rank is monotone among subtrees of a well-founded tree. -/
 theorem IsWellFounded.rank_mono (hST : S ≤ T) (hT : IsWellFounded T) : rank S ≤ rank T := by
