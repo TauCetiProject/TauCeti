@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
@@ -115,41 +114,47 @@ theorem radonNikodymMap_mem_Icc {φ : A →CP (H →L[ℂ] H)}
 
 end RadonNikodymForward
 
+end NonUnitalStarAlgHom
+
+namespace TauCeti
+
 section RadonNikodymUnique
 
-variable {A : Type u} [NonUnitalNonAssocSemiring A] [DistribMulAction ℂ A] [Star A]
+variable {A : Type u} [Star A]
   {H : Type v} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+  {F : Type*} [FunLike F A (K →L[ℂ] K)] [StarHomClass F A (K →L[ℂ] K)]
 
-/-- In a minimal Stinespring dilation `(K, π, V)`, `T` in the commutant of `π(A)` is uniquely
-determined by `a ↦ V† ∘L T ∘L π a ∘L V`. -/
-theorem radonNikodym_unique (π : A →⋆ₙₐ[ℂ] (K →L[ℂ] K)) (V : H →L[ℂ] K)
+/-- In a minimal dilation `(K, π, V)` for a star-preserving map `π`, an operator `T` in the
+commutant of `π(A)` is uniquely determined by `a ↦ V† ∘L T ∘L π a ∘L V`. -/
+theorem radonNikodym_unique (π : F) (V : H →L[ℂ] K)
     (hmin : (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤)
     {T₁ T₂ : K →L[ℂ] K} (hcomm₁ : ∀ a, Commute T₁ (π a)) (hcomm₂ : ∀ a, Commute T₂ (π a))
     (heq : ∀ a, V.adjoint.comp (T₁.comp ((π a).comp V)) =
       V.adjoint.comp (T₂.comp ((π a).comp V))) : T₁ = T₂ := by
-  have key (T : K →L[ℂ] K) (hT : ∀ c, Commute T (π c)) (a b : A) (ξ η : H) :
-      ⟪π a (V ξ), T (π b (V η))⟫_ℂ =
-        ⟪ξ, (V.adjoint.comp (T.comp ((π (star a * b)).comp V))) η⟫_ℂ := by
-    rw [(hT b).apply_apply, ← TauCeti.inner_star_mul_right π (V ξ) (T (V η)) a b,
-      ← (hT (star a * b)).apply_apply]
-    simp [ContinuousLinearMap.adjoint_inner_right]
   have hdense : Dense (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} : Set K) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 hmin
-  have hflip : (innerSLFlip ℂ).comp T₁ = (innerSLFlip ℂ).comp T₂ := by
-    refine ContinuousLinearMap.ext_on hdense ?_
-    rintro _ ⟨b, η, rfl⟩
+  have hV (ξ : H) : T₁.adjoint (V ξ) = T₂.adjoint (V ξ) := by
+    have hinner : innerSL ℂ (T₁.adjoint (V ξ)) = innerSL ℂ (T₂.adjoint (V ξ)) := by
+      refine ContinuousLinearMap.ext_on hdense ?_
+      rintro _ ⟨a, η, rfl⟩
+      simp only [innerSL_apply_apply, ContinuousLinearMap.adjoint_inner_left]
+      simpa [ContinuousLinearMap.adjoint_inner_right] using
+        congrArg (inner ℂ ξ) (DFunLike.congr_fun (heq a) η)
+    exact ext_inner_right ℂ fun x => DFunLike.congr_fun hinner x
+  have hadj_comm (T : K →L[ℂ] K) (hT : ∀ a, Commute T (π a)) (a : A) :
+      Commute T.adjoint (π a) := by
+    simpa [Commute, SemiconjBy, star_mul, map_star, ContinuousLinearMap.star_eq_adjoint] using
+      (congrArg star (hT (star a)).eq).symm
+  have hadj : T₁.adjoint = T₂.adjoint := by
     refine ContinuousLinearMap.ext_on hdense ?_
     rintro _ ⟨a, ξ, rfl⟩
-    simp only [ContinuousLinearMap.comp_apply, innerSLFlip_apply_apply,
-      key T₁ hcomm₁, key T₂ hcomm₂, heq (star a * b)]
-  ext v
-  refine ext_inner_left ℂ fun u => ?_
-  simpa using congr($(hflip) v u)
+    rw [(hadj_comm T₁ hcomm₁ a).apply_apply, (hadj_comm T₂ hcomm₂ a).apply_apply, hV ξ]
+  simpa using congrArg ContinuousLinearMap.adjoint hadj
 
 end RadonNikodymUnique
 
-end NonUnitalStarAlgHom
+end TauCeti
 
 namespace CompletelyPositiveMap
 
@@ -216,7 +221,7 @@ theorem radonNikodym_nonUnital (φ ψ : A →CP (H →L[ℂ] H))
       (ContinuousLinearMap.isPositive_adjoint_comp_self W),
       (ContinuousLinearMap.norm_map_le_norm_iff_le W).mp hW_norm, hcommW, hψW⟩,
     fun T' ⟨_, _, hT'comm, hT'ψ⟩ =>
-      π.radonNikodym_unique V hmin hT'comm hcommW fun a => (hT'ψ a).symm.trans (hψW a)⟩
+      TauCeti.radonNikodym_unique π V hmin hT'comm hcommW fun a => (hT'ψ a).symm.trans (hψW a)⟩
 
 /-- **Arveson's Radon–Nikodym order isomorphism** onto `Set.Icc 0 φ`. -/
 noncomputable def radonNikodymOrderIso (φ : A →CP (H →L[ℂ] H))
@@ -248,7 +253,7 @@ noncomputable def radonNikodymOrderIso (φ : A →CP (H →L[ℂ] H))
     have hsum : π.radonNikodymMap V T₂.val = π.radonNikodymMap V (T₁.val + S) := by
       rw [hθ, hθ_eq, ← π.radonNikodymMap_add V T₁.property.1.1 hS0 T₁.property.2 hScomm]
     have hT₂_eq : T₂.val = T₁.val + S :=
-      π.radonNikodym_unique V hmin T₂.property.2
+      TauCeti.radonNikodym_unique π V hmin T₂.property.2
         (fun a => (T₁.property.2 a).add_left (hScomm a)) fun a => by
         rw [← π.radonNikodymMap_apply V T₂.property.1.1 T₂.property.2 a, hsum,
           π.radonNikodymMap_apply V (add_nonneg T₁.property.1.1 hS0)

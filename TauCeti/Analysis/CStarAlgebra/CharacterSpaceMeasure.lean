@@ -9,11 +9,13 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.StarSubalgebra
+import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Analysis.RCLike.ContinuousMap
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -189,14 +191,11 @@ measure on the character space of `B`. -/
 theorem StarSubalgebra.exists_isFiniteMeasure_integral_characterSpace_eq_inner (ξ : H) :
     ∃ μ : Measure (characterSpace ℂ B), IsFiniteMeasure μ ∧ μ.InnerRegular ∧
       ∀ a : B, ⟪ξ, (a : H →L[ℂ] H) ξ⟫_ℂ = ∫ ω, ω a ∂μ := by
-  let f : B →ₗ[ℂ] ℂ :=
-    { toFun a := ⟪ξ, (a : H →L[ℂ] H) ξ⟫_ℂ
-      map_add' a b := by simp [inner_add_right]
-      map_smul' c a := by simp [inner_smul_right] }
-  refine f.exists_isFiniteMeasure_integral_characterSpace_eq fun a ↦ ?_
-  simp only [f, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [← B.coe_subtype, TauCeti.inner_star_mul_right B.subtype ξ ξ a a, StarSubalgebra.coe_subtype,
-    inner_self_eq_norm_sq_to_K]
-  simp
+  let ω := ContinuousLinearMap.innerPositiveLinearMap ℂ ξ
+  simpa [ω, ContinuousLinearMap.innerPositiveLinearMap_apply] using
+    (ω.toLinearMap.comp
+      B.subtype.toAlgHom.toLinearMap).exists_isFiniteMeasure_integral_characterSpace_eq fun a ↦ by
+        simpa [ω, ContinuousLinearMap.innerPositiveLinearMap_apply] using
+          ω.map_nonneg (star_mul_self_nonneg (a : H →L[ℂ] H))
 
 end Operator

@@ -536,14 +536,21 @@ theorem IsStrictlyPositive.isIncreasingApproximateUnit {h : A}
     (atTop.map (strictlyPositiveApproximateUnit h)).IsIncreasingApproximateUnit :=
   isStrictlyPositive_iff_isIncreasingApproximateUnit.mp hh
 
+omit [StarOrderedRing A] in
 /-- If `h` is strictly positive, then `π h` has dense range in any nondegenerate Hilbert-space
 representation `π` of `A`. -/
 theorem IsStrictlyPositive.dense_range_of_isNondegenerate {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {h : A} (hh : CStarAlgebra.IsStrictlyPositive h)
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : π.IsNondegenerate) :
-    Dense (Set.range (π h)) :=
-  hπ.dense_range_of_forall_apply_eq_zero fun _ => hh.eq_zero_of_apply_eq_zero
+    Dense (Set.range (π h)) := by
+  have hsub :
+      Submodule.span ℂ (⋃ b : A, Set.range (π (h * b))) ≤ LinearMap.range (π h : H →ₗ[ℂ] H) := by
+    refine Submodule.span_le.2 (Set.iUnion_subset fun b => ?_)
+    rintro _ ⟨v, rfl⟩
+    exact ⟨π b v, by simp [map_mul]⟩
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range]
+  exact ((π.isNondegenerate_iff_dense_span_comp hh.dense_range_mul_left).1 hπ).mono hsub
 
 /-- If `h` is strictly positive, then in any nondegenerate Hilbert-space representation `π` of `A`,
 `π (strictlyPositiveApproximateUnit h n)` converges strongly to the identity. -/
