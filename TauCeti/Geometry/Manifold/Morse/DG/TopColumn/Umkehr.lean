@@ -281,7 +281,7 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
   rw [← Submodule.coe_eq_zero, ← LinearEquiv.map_eq_zero_iff
       (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R g hg) 𝓕),
     coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hν α, units_smul_eq_zero_iff,
+      hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hν α, Int.units_smul_eq_zero_iff,
     map_eq_zero_iff _ (𝓕.isDGRightModule.injective_cohomologyAction_of_isUnit hu),
     Submodule.coe_eq_zero]
 
