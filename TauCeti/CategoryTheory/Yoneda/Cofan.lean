@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
-public import Mathlib.CategoryTheory.Yoneda
+public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
 # Products of corepresentable functors
@@ -20,7 +20,6 @@ special case of the coproduct cofan. For a constant family, `FunctorToTypes.pi` 
 
 ## Main results
 
-* `CategoryTheory.FunctorToTypes.pi`: the functor of tuples of values of a family of functors.
 * `CategoryTheory.Functor.CorepresentableBy.cofan`: if each `F i` is corepresented by `X i` and
   `c` is a colimit cofan of `X`, then `FunctorToTypes.pi F` is corepresented by `c.pt`.
 * `CategoryTheory.Functor.CorepresentableBy.cofan_homEquiv_apply`: the `i`-th entry of the tuple
@@ -40,13 +39,6 @@ universe w w' v u
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {I : Type w'}
-
-/-- The functor of tuples of values of a family of functors `F i`. -/
--- Exposed so that later lemmas see the objects `∀ i, (F i).obj A` and the entrywise maps.
-@[expose, simps]
-def FunctorToTypes.pi (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
-  obj A := ∀ i, (F i).obj A
-  map g := ↾fun x i => (F i).map g (x i)
 
 namespace Functor.CorepresentableBy
 
