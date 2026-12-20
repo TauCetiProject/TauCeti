@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
--- Private: the derivative sum and scalar rules, the symmetry of second derivatives and the local
--- Lipschitz property of `C¹` maps are used only inside the proofs below.
+-- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the norm of
+-- iterated gradients and the local Lipschitz property of `C¹` maps are used only inside the
+-- proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -21,6 +22,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 
 /-!
@@ -562,9 +564,8 @@ theorem inner_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSp
 theorem norm_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (f : E → ℝ) (x : E) :
     ‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖ := by
-  rw [gradient_eq_toDual_symm_comp_fderiv, LinearIsometryEquiv.comp_fderiv,
-    ContinuousLinearMap.opNorm_linearIsometryEquiv_comp, ← norm_iteratedFDeriv_one,
-    norm_iteratedFDeriv_fderiv]
+  simpa only [iteratedGradientChain_succ, iteratedGradientChain_zero] using
+    norm_iteratedGradientChain f 1 x
 
 /-- Over `ℝ`, if the second derivative of a `Cⁿ` function `f` with `2 ≤ n` satisfies
 `‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m`, then its gradient and its Hessian `fderiv ℝ (∇ f)` are bounded by

@@ -276,13 +276,10 @@ private lemma integral_mehlerAvg_pow_four_le (hw : Measurable w) (hw0 : ∀ t, 0
       ∫ x, mehlerAvg w f x ^ 4 ∂stdGaussian E ≤
         (∫ t in Ioi 0, w t) ^ 4 * ∫ x, f x ^ 4 ∂stdGaussian E := by
   have hfC4 := abs_pow_le_mul_one_add_norm_pow hfC 4
-  have hi : Integrable (fun x ↦ mehlerAvg w f x ^ 4) (stdGaussian E) := by
-    refine IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
-      ((stronglyMeasurable_mehlerAvg hw hf).aestronglyMeasurable.pow 4) (m := m * 4)
-      (C := (C * ∫ p : ℝ × E, exp (-p.1) * (1 + ‖p.2‖) ^ m
-        ∂(volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) ^ 4) fun x ↦ ?_
-    rw [Real.norm_eq_abs, abs_pow, pow_mul, ← mul_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (abs_mehlerAvg_le hw0 hw1 hfC x) 4
+  have hi : Integrable (fun x ↦ mehlerAvg w f x ^ 4) (stdGaussian E) :=
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      ((stronglyMeasurable_mehlerAvg hw hf).aestronglyMeasurable.pow 4)
+      (abs_pow_le_mul_one_add_norm_pow (abs_mehlerAvg_le hw0 hw1 hfC) 4)
   have hi' : Integrable (mehlerAvg w (fun z ↦ f z ^ 4)) (stdGaussian E) :=
     IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
       (stronglyMeasurable_mehlerAvg hw (hf.pow_const 4)).aestronglyMeasurable
