@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
 
@@ -24,6 +25,9 @@ The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurabl
 measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`; in particular, under a
 probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of
 an integrable `g ≥ a` is at most `∫ g dμ`.
+For integrable real weights `wᵢ` and vectors `yᵢ` in a normed space over `ℝ` or `ℂ`, the norm of
+`∑ (∫ wᵢ) • yᵢ` is at most the integral of the norm of `∑ wᵢ • yᵢ`; the space need not be
+complete.
 -/
 
 public section
@@ -165,5 +169,31 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
     (ha.mono fun ω hω ↦ ?_)
   have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
   rwa [max_eq_left hω] at this
+
+/-- Jensen's inequality for finite sums with integrable real weights: the norm of the sum with
+the integrated weights is at most the integral of the norm. The vector space is not assumed
+complete, and it need not carry a real Bochner integral of its own. -/
+theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [Fintype ι] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {w : ι → Ω → ℝ} (hw : ∀ i, Integrable (w i) μ) (y : ι → E) :
+    ‖∑ i, ((∫ ω, w i ω ∂μ : ℝ) : 𝕜) • y i‖ ≤ ∫ ω, ‖∑ i, (w i ω : 𝕜) • y i‖ ∂μ := by
+  obtain ⟨g, hg, hgv⟩ := exists_dual_vector'' 𝕜 (∑ i, ((∫ ω, w i ω ∂μ : ℝ) : 𝕜) • y i)
+  have hF : Integrable (fun ω ↦ ∑ i, (w i ω : 𝕜) • y i) μ :=
+    integrable_finsetSum _ fun i _ ↦ ((hw i).ofReal).smul_const (y i)
+  have hre (ω : Ω) :
+      ∑ i, w i ω * RCLike.re (g (y i)) = RCLike.re (g (∑ i, (w i ω : 𝕜) • y i)) := by
+    simp
+  calc ‖∑ i, ((∫ ω, w i ω ∂μ : ℝ) : 𝕜) • y i‖
+      = ∫ ω, ∑ i, w i ω * RCLike.re (g (y i)) ∂μ := by
+        rw [integral_finsetSum _ fun i _ ↦ (hw i).mul_const _]
+        simp_rw [integral_mul_const]
+        apply_fun RCLike.re at hgv
+        simpa [map_sum, RCLike.re_ofReal_mul] using hgv.symm
+    _ ≤ ∫ ω, ‖∑ i, (w i ω : 𝕜) • y i‖ ∂μ := by
+        refine integral_mono (integrable_finsetSum _ fun i _ ↦ (hw i).mul_const _) hF.norm
+          fun ω ↦ ?_
+        rw [hre]
+        exact (RCLike.re_le_norm _).trans ((g.le_opNorm _).trans
+          (mul_le_of_le_one_left (norm_nonneg _) hg))
 
 end MeasureTheory

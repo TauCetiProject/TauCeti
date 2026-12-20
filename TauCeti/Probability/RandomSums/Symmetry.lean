@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Independence.Randomization
@@ -22,6 +23,11 @@ may depend on one another, so this includes a single common random phase.
 `ProbabilityTheory.iIndepFun.randomize_joint_with_multipliers` also retains the multipliers
 in the joint law. Both statements allow almost everywhere measurable representatives and
 measurable vector spaces with measurable scalar multiplication.
+
+For finite products of copies of one symmetric scalar law, coordinatewise multiplication by
+unimodular scalars is measure preserving (`TauCeti.SymmetricLaw.measurePreserving_mul_pi`), also
+when the multipliers are random and independent of the coefficients
+(`TauCeti.SymmetricLaw.measurePreserving_mul_prod_pi`).
 
 The product-law argument generalizes the sign-randomization construction in
 `ProbabilityTheory.IndepFun.map_fun_mul_sub_eq_of_identDistrib` and its fixed-sign
@@ -78,6 +84,29 @@ law under negation. This also applies to complex vectors with their real scalar 
       simpa only [neg_one_smul] using
         ((Measure.measurePreserving_neg (P.map Z)).fun_comp_hasLaw
           (hasLaw_map hZ)).identDistrib (hasLaw_map hZ)
+
+/-- Multiplying the coordinates by fixed scalars of modulus one preserves a finite product of
+copies of a field-symmetric law. -/
+theorem SymmetricLaw.measurePreserving_mul_pi {ν : Measure 𝕜} [SigmaFinite ν] [Fintype ι]
+    (hν : SymmetricLaw 𝕜 id ν) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ = 1) :
+    MeasurePreserving (fun z : ι → 𝕜 ↦ a * z) (Measure.pi fun _ : ι ↦ ν)
+      (Measure.pi fun _ : ι ↦ ν) :=
+  measurePreserving_pi _ _ (f := fun i (c : 𝕜) ↦ a i * c) fun i ↦
+    ⟨measurable_const_mul (a i), by simpa [smul_eq_mul] using (hν (a i) (ha i)).map_eq⟩
+
+/-- Coordinatewise multiplication by an independent tuple of unimodular scalars preserves a finite
+product of copies of a field-symmetric law. The unimodular coordinates need not be symmetric. -/
+theorem SymmetricLaw.measurePreserving_mul_prod_pi {μ ν : Measure 𝕜} [IsProbabilityMeasure μ]
+    [SigmaFinite ν] [Fintype ι] (hν : SymmetricLaw 𝕜 id ν) (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) :
+    MeasurePreserving (fun w : (ι → 𝕜) × (ι → 𝕜) ↦ w.1 * w.2)
+      ((Measure.pi fun _ : ι ↦ μ).prod (Measure.pi fun _ : ι ↦ ν))
+      (Measure.pi fun _ : ι ↦ ν) := by
+  have hunit : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ μ), ∀ i, ‖a i‖ = 1 :=
+    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ μ) i).quasiMeasurePreserving.ae hμ
+  have hp := (MeasurePreserving.id (Measure.pi fun _ : ι ↦ μ)).skew_product
+    (g := fun a z ↦ a * z) (by fun_prop)
+    (hunit.mono fun a ha ↦ (hν.measurePreserving_mul_pi ha).map_eq)
+  exact measurePreserving_snd.comp hp
 
 end TauCeti
 
