@@ -83,6 +83,11 @@ omit [DecidableEq n] in
 private theorem commute_smul_matrix {K : Type*} [Field K] {A B : Matrix n n K}
     (h : Commute A B) (x : K) : Commute A (x • B) := h.smul_right x
 
+omit [DecidableEq n] in
+private theorem smul_mul_middle {K : Type*} [Field K] (x : K) (A B C : Matrix n n K) :
+    x • (A * B * C) = A * (x • B) * C := by
+  rw [Matrix.mul_smul, Matrix.smul_mul]
+
 private theorem sq_smul_matrix {K : Type*} [Field K] (x : K) (A : Matrix n n K) :
     (x • A) ^ 2 = x ^ 2 • A ^ 2 := smul_pow x A 2
 
@@ -179,15 +184,19 @@ theorem eq_constantSemisimpleSolution_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
       simp
     · simpa only [← qCharOrZero_coe, Units.val_mk0] using h (Units.mk0 μ hμ) v hv
 
+private theorem isSemisimple_one_mulVecLin :
+    IsSemisimple ((1 : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
+  rw [Units.val_one, Matrix.mulVecLin_one]
+  exact isSemisimple_id
+
 /-- The semisimple factor for the identity matrix is the identity matrix. -/
 @[simp]
 theorem constantSemisimpleSolution_one :
     constantSemisimpleSolution q hq (1 : GL n ℂ) = 1 := by
   apply Units.ext
-  have hss : IsSemisimple ((1 : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
-    rw [Units.val_one, Matrix.mulVecLin_one]; exact isSemisimple_id
   have hq1 : qCharOrZero q hq 1 = 1 := (qCharOrZero_coe q hq 1).trans (qCharFun_one q hq)
-  rw [coe_constantSemisimpleSolution, GeneralLinearGroup.semisimplePart_eq_self hss,
+  rw [coe_constantSemisimpleSolution,
+    GeneralLinearGroup.semisimplePart_eq_self isSemisimple_one_mulVecLin,
     Units.val_one, ← map_one (Matrix.scalar n), Matrix.scalarOn_scalar, hq1, map_one,
     Units.val_one]
 
@@ -251,10 +260,8 @@ theorem coe_inv_constantUnipotentSolution (C : GL n ℂ) :
 theorem constantUnipotentSolution_one :
     constantUnipotentSolution q hq (1 : GL n ℂ) = 1 := by
   apply Units.ext
-  have hss : IsSemisimple ((1 : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
-    rw [Units.val_one, Matrix.mulVecLin_one]; exact isSemisimple_id
   rw [coe_constantUnipotentSolution,
-    GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple hss,
+    GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple isSemisimple_one_mulVecLin,
     Units.val_one, IsNilpotent.log_one, Matrix.map_zero _ (map_zero _), smul_zero_matrix,
     IsNilpotent.exp_zero, Units.val_one]
 
@@ -344,11 +351,9 @@ theorem map_rescale_constantFundamentalSolution (C : GL n ℂ) :
       ((GeneralLinearGroup.commute_semisimplePart_unipotentPart C).symm.map
         (Units.coeHom (Matrix n n ℂ))) _).symm
   rw [constantFundamentalSolution_def, map_mul, map_rescale_constantSemisimpleSolution,
-    map_rescale_constantUnipotentSolution, mul_assoc,
-    ← mul_assoc (constantSemisimpleSolution q hq C), hcomm.eq,
-    mul_assoc (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.unipotentPart),
-    ← mul_assoc (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart),
-    ← map_mul, GeneralLinearGroup.semisimplePart_mul_unipotentPart]
+    map_rescale_constantUnipotentSolution]
+  simp only [mul_assoc, hcomm.left_comm]
+  rw [← mul_assoc, ← map_mul, GeneralLinearGroup.semisimplePart_mul_unipotentPart]
 
 /-- The fundamental solution for the identity matrix is the identity matrix. -/
 @[simp]
@@ -439,10 +444,8 @@ theorem constantUnipotentSolution_conj (P C : GL n ℂ) :
   have hPm : (P : Matrix n n ℂ).map (algebraMap ℂ 𝓜) = (Pm : Matrix n n 𝓜) :=
     (GeneralLinearGroup.val_map_apply _ _).symm
   set L : Matrix n n 𝓜 := (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)
-  have hsmul : qLogFun q hq • ((Pm : Matrix n n 𝓜) * L * ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜)) =
-      (Pm : Matrix n n 𝓜) * (qLogFun q hq • L) * ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜) :=
-    (Matrix.smul_mul (qLogFun q hq) ((Pm : Matrix n n 𝓜) * L) _).symm.trans <|
-      congrArg (· * ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜)) (Matrix.mul_smul (Pm : Matrix n n 𝓜) _ L).symm
+  have hsmul := smul_mul_middle (qLogFun q hq) (Pm : Matrix n n 𝓜) L
+    ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜)
   rw [hPm, hinv, hsmul, Units.val_mul, Units.val_mul, coe_constantUnipotentSolution]
   exact (IsNilpotent.exp_smul (ConjAct.toConjAct Pm)
     (isNilpotent_log_unipotentPart_map q hq C))
@@ -703,13 +706,8 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    rw [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
-      ← GeneralLinearGroup.map_eq_unitsMap, ← GeneralLinearGroup.map_eq_unitsMap,
-      map_rescale_constantFundamentalSolution, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_kroneckerHom, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
-    congr 1
-    rw [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_eq_unitsMap,
-      GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
   rw [kroneckerHom_constantFundamentalSolution] at h2
   exact map_rescale_eq_of_mul q h1 h2
 
@@ -864,10 +862,8 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    rw [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose,
-      ← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution, map_mul,
-      GeneralLinearGroup.map_eq_unitsMap, ← GeneralLinearGroup.map_inverseTranspose,
-      ← GeneralLinearGroup.map_eq_unitsMap]
+    simp only [GeneralLinearGroup.map_inverseTranspose_apply,
+      map_rescale_constantFundamentalSolution, map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
   exact map_rescale_eq_of_mul q h2 h1
 
