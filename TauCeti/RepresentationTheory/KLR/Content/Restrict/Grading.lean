@@ -143,4 +143,50 @@ theorem algEquivOfEmbedding_mem_contentGradedPiece_iff (f : J ↪ I)
       (Finsupp.embDomain_subtypeDomain_supportEmbeddingOfEmbDomain hμ)
       (x := algEquivOfEmbedding f hQ hμ x) (d := d)).symm
 
+variable (f : J ↪ I)
+  (hA : ∀ i j, A.cartan (f i) (f j) = A'.cartan i j)
+  (hd : ∀ i, A.symmetrizer (f i) = A'.symmetrizer i)
+  (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j) (hμ : μ.embDomain f = ν)
+
+include hA hd
+
+/-- The finite-colour realization carries each word-degree piece onto its counterpart. -/
+@[simp]
+theorem map_contentGradedPiece_algEquivOfEmbedding (d : ℤ) :
+    (contentGradedPiece (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      (n := ν.degree) (ν.subtypeDomain (· ∈ ν.support)) d).map
+      (algEquivOfEmbedding f hQ hμ).toLinearMap = contentGradedPiece P' (n := ν.degree) μ d := by
+  ext x
+  rw [Submodule.mem_map_equiv]
+  simpa only [← AlgEquiv.toLinearEquiv_symm, AlgEquiv.toLinearEquiv_apply,
+    AlgEquiv.apply_symm_apply] using
+    (algEquivOfEmbedding_mem_contentGradedPiece_iff f hA hd hQ hμ
+      (x := (algEquivOfEmbedding f hQ hμ).symm x)).symm
+
+/-- The finite-colour realization identifies corresponding word-degree pieces linearly. -/
+def algEquivOfEmbeddingPieceEquiv (d : ℤ) :
+    contentGradedPiece (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      (n := ν.degree) (ν.subtypeDomain (· ∈ ν.support)) d ≃ₗ[k]
+        contentGradedPiece P' (n := ν.degree) μ d :=
+  (algEquivOfEmbedding f hQ hμ).toLinearEquiv.ofSubmodules _ _
+    (map_contentGradedPiece_algEquivOfEmbedding f hA hd hQ hμ d)
+
+/-- The degreewise realization is the original finite-colour algebra equivalence. -/
+@[simp]
+theorem coe_algEquivOfEmbeddingPieceEquiv_apply (d : ℤ)
+    (x : contentGradedPiece (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      (n := ν.degree) (ν.subtypeDomain (· ∈ ν.support)) d) :
+    (algEquivOfEmbeddingPieceEquiv f hA hd hQ hμ d x :
+      (isIdempotentElem_contentIdempotent (P := P') μ).Corner) =
+        algEquivOfEmbedding f hQ hμ x :=
+  LinearEquiv.ofSubmodules_apply ..
+
+/-- The inverse degreewise realization is the inverse finite-colour algebra equivalence. -/
+@[simp]
+theorem coe_algEquivOfEmbeddingPieceEquiv_symm_apply (d : ℤ)
+    (x : contentGradedPiece P' (n := ν.degree) μ d) :
+    ((algEquivOfEmbeddingPieceEquiv f hA hd hQ hμ d).symm x :
+      ContentQuiverHeckeAlgebra P ν) = (algEquivOfEmbedding f hQ hμ).symm x :=
+  LinearEquiv.ofSubmodules_symm_apply ..
+
 end TauCeti.KLR.ContentQuiverHeckeAlgebra
