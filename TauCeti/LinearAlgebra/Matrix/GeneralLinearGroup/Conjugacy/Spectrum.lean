@@ -83,16 +83,13 @@ classes** in the general linear group. -/
 theorem GeneralLinearGroup.finite_conjClasses_of_spectrum_subset {S : Set L} (hS : S.Finite) :
     {c : ConjClasses (GL ι L) | ∃ u : GL ι L, spectrum L u.val ⊆ S ∧
       ConjClasses.mk u = c}.Finite := by
-  -- The map of classes is a quotient lift, so it computes on the class of an element.
-  have hmap (u : GL ι L) : ConjClasses.map (Units.coeHom (Matrix ι ι L)) (ConjClasses.mk u) =
-      ConjClasses.mk u.val := rfl
   -- The classes of invertible matrices inject into the classes of all matrices.
   have hinj : Function.Injective (ConjClasses.map (Units.coeHom (Matrix ι ι L))) := by
     refine ConjClasses.forall_isConj.mpr fun u ↦ ConjClasses.forall_isConj.mpr fun v h ↦ ?_
-    rw [hmap, hmap, ConjClasses.mk_eq_mk_iff_isConj] at h
+    rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
     exact ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.units_val_iff.mp h)
   refine ((Matrix.finite_conjClasses_of_spectrum_subset hS).preimage hinj.injOn).subset ?_
   rintro _ ⟨u, hu, rfl⟩
-  exact ⟨u.val, hu, (hmap u).symm⟩
+  exact ⟨u.val, hu, (ConjClasses.map_mk (Units.coeHom (Matrix ι ι L)) u).symm⟩
 
 end Matrix
