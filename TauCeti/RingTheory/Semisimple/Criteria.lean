@@ -76,15 +76,22 @@ theorem Submodule.exists_isCompl_of_linearEquiv_prod_quotient (k : Type*) {A M :
   have := hfin M
   let i : (Q →ₗ[A] U) →ₗ[k] (Q →ₗ[A] M) := LinearMap.compRight k U.subtype
   let p : (Q →ₗ[A] M) →ₗ[k] (Q →ₗ[A] Q) := LinearMap.compRight k U.mkQ
-  have hker : LinearMap.ker p ≤ LinearMap.range i := fun g hg ↦
-    ⟨g.codRestrict U fun x ↦ (Submodule.Quotient.mk_eq_zero U).mp
-      (LinearMap.congr_fun (LinearMap.mem_ker.mp hg) x), LinearMap.ext fun _ ↦ rfl⟩
+  have hi (g : Q →ₗ[A] U) : i g = U.subtype ∘ₗ g := LinearMap.compRight_apply ..
+  have hp (g : Q →ₗ[A] M) : p g = U.mkQ ∘ₗ g := LinearMap.compRight_apply ..
+  have hker : LinearMap.ker p ≤ LinearMap.range i := fun g hg ↦ by
+    have hg' (x : Q) : g x ∈ U := by
+      rw [← Submodule.Quotient.mk_eq_zero U, ← Submodule.mkQ_apply, ← LinearMap.comp_apply, ← hp,
+        LinearMap.mem_ker.mp hg, LinearMap.zero_apply]
+    exact ⟨g.codRestrict U hg', by rw [hi, LinearMap.subtype_comp_codRestrict]⟩
   let j : ((Q →ₗ[A] U) × (Q →ₗ[A] Q)) →ₗ[k] (Q →ₗ[A] M) :=
     LinearMap.compRight k e.symm.toLinearMap ∘ₗ (LinearMap.prodEquiv k).toLinearMap
+  have hj_apply (g : (Q →ₗ[A] U) × (Q →ₗ[A] Q)) (x : Q) :
+      j g x = e.symm (LinearMap.prodEquiv k g x) := by
+    simp [j, LinearMap.compRight_apply]
   have hj : Function.Injective j := by
     intro g h hgh
     refine (LinearMap.prodEquiv k).injective (LinearMap.ext fun x ↦ e.symm.injective ?_)
-    exact LinearMap.congr_fun hgh x
+    rw [← hj_apply, ← hj_apply, hgh]
   have := hfin U
   have := hfin Q
   have h1 := LinearMap.finrank_le_finrank_of_injective hj
@@ -94,7 +101,8 @@ theorem Submodule.exists_isCompl_of_linearEquiv_prod_quotient (k : Type*) {A M :
   have htop : LinearMap.range p = ⊤ := Submodule.eq_top_of_finrank_eq
     (le_antisymm (Submodule.finrank_le _) (by omega))
   obtain ⟨s, hs⟩ := LinearMap.range_eq_top.mp htop LinearMap.id
-  have hs' (q : Q) : U.mkQ (s q) = q := LinearMap.congr_fun hs q
+  have hs' (q : Q) : U.mkQ (s q) = q := by
+    rw [← LinearMap.comp_apply, ← hp, hs, LinearMap.id_apply]
   refine ⟨LinearMap.range s, Submodule.disjoint_def.mpr ?_, codisjoint_iff_le_sup.mpr fun x _ ↦ ?_⟩
   · rintro _ hx ⟨q, rfl⟩
     rw [← hs' q, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero U).mpr hx, map_zero]

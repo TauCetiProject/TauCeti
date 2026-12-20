@@ -105,7 +105,8 @@ theorem mem_conjugationOrbit {x : G × ι × ι → k} :
 /-- A representation is in its own conjugation orbit. -/
 theorem familyCoordinates_mem_conjugationOrbit :
     b.familyCoordinates ρ ∈ ρ.conjugationOrbit b :=
-  ⟨.refl k V, rfl⟩
+  ⟨.refl k V, congrArg b.familyCoordinates <| funext fun g ↦ LinearMap.ext fun v ↦ by
+    simp [LinearEquiv.conjAlgEquiv_apply]⟩
 
 variable {ρ σ}
 
