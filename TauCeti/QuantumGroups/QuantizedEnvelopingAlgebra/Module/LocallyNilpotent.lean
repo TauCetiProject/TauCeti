@@ -30,7 +30,7 @@ giving `exists_f_pow_smul_e_smul_eq_zero`).
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.fLocallyNilpotent`: the `U`-submodule of vectors killed by
-  a power of `Fᵢ`, when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j`.
+  a power of `Fᵢ`, when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j ≠ i`.
 
 ## Main results
 
@@ -41,7 +41,7 @@ giving `exists_f_pow_smul_e_smul_eq_zero`).
   `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_e_smul_eq_zero`: every `K_y` and every
   `Eⱼ` preserve the vectors killed by a power of `Fᵢ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_smul_eq_zero`: every element of `U` does,
-  when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j`.
+  when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j ≠ i`.
 
 ## References
 
@@ -58,25 +58,25 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K} {M : Type*} [AddCommGroup M]
   [Module (QuantizedEnvelopingAlgebra D q) M]
 
-/-- When `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, `Fⱼ` maps a vector killed by a power of `Fᵢ` to a vector killed
-by a power of `Fᵢ`. -/
+/-- When `j = i`, or `j ≠ i` and `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, `Fⱼ` maps a vector killed by a power of
+`Fᵢ` to a vector killed by a power of `Fᵢ`. -/
 theorem exists_f_pow_smul_f_smul_eq_zero {i j : ι}
-    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) {m : M}
+    (hfac : i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) {m : M}
     (hm : ∃ n : ℕ, f D q i ^ n • m = 0) : ∃ n : ℕ, f D q i ^ n • f D q j • m = 0 := by
   rcases eq_or_ne i j with rfl | hij
   · exact exists_pow_smul_smul_eq_zero_of_commute (Commute.refl _) hm
-  refine exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero (a := D.cartan i j) ?_ hfac hm
-  rw [qCommString_serreLength D q (f D q) i j, serreF_eq_zero D q hij hfac, smul_zero]
+  refine exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero (a := D.cartan i j) ?_ (hfac hij) hm
+  rw [qCommString_serreLength D q (f D q) i j, serreF_eq_zero D q hij (hfac hij), smul_zero]
 
-/-- When `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, `Eⱼ` maps a vector killed by a power of `Eᵢ` to a vector killed
-by a power of `Eᵢ`. -/
+/-- When `j = i`, or `j ≠ i` and `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, `Eⱼ` maps a vector killed by a power of
+`Eᵢ` to a vector killed by a power of `Eᵢ`. -/
 theorem exists_e_pow_smul_e_smul_eq_zero {i j : ι}
-    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) {m : M}
+    (hfac : i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) {m : M}
     (hm : ∃ n : ℕ, e D q i ^ n • m = 0) : ∃ n : ℕ, e D q i ^ n • e D q j • m = 0 := by
   rcases eq_or_ne i j with rfl | hij
   · exact exists_pow_smul_smul_eq_zero_of_commute (Commute.refl _) hm
-  refine exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero (a := D.cartan i j) ?_ hfac hm
-  rw [qCommString_serreLength D q (e D q) i j, serreE_eq_zero D q hij hfac, smul_zero]
+  refine exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero (a := D.cartan i j) ?_ (hfac hij) hm
+  rw [qCommString_serreLength D q (e D q) i j, serreE_eq_zero D q hij (hfac hij), smul_zero]
 
 section Submodule
 
@@ -129,11 +129,11 @@ theorem exists_f_pow_smul_e_smul_eq_zero (j : ι) {m : M}
       exact ⟨N' + (p + 1), by rw [pow_add, mul_smul, h1, smul_neg, hN', neg_zero]⟩
   · exact exists_pow_smul_smul_eq_zero_of_commute (commute_e_f D q hji).symm ⟨n, hn⟩
 
-/-- When `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j`, every element of `U` maps a vector killed by a
+/-- When `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j ≠ i`, every element of `U` maps a vector killed by a
 power of `Fᵢ` to a vector killed by a power of `Fᵢ`. So these vectors form a `U`-submodule
 (`fLocallyNilpotent`). -/
 theorem exists_f_pow_smul_smul_eq_zero
-    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+    (hfac : ∀ j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
     (u : QuantizedEnvelopingAlgebra D q) {m : M} (hm : ∃ n : ℕ, f D q i ^ n • m = 0) :
     ∃ n : ℕ, f D q i ^ n • u • m = 0 := by
   induction u using QuantizedEnvelopingAlgebra.induction generalizing m with
@@ -146,9 +146,9 @@ theorem exists_f_pow_smul_smul_eq_zero
 
 variable (D q M) in
 /-- The `U`-submodule of vectors killed by a power of `Fᵢ`, when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every
-`j`. -/
+`j ≠ i`. -/
 def fLocallyNilpotent (i : ι)
-    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    (hfac : ∀ j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Submodule (QuantizedEnvelopingAlgebra D q) M where
   carrier := {m | ∃ n : ℕ, f D q i ^ n • m = 0}
   add_mem' hx hy := exists_pow_smul_add_eq_zero hx hy
@@ -157,7 +157,8 @@ def fLocallyNilpotent (i : ι)
 
 @[simp]
 theorem mem_fLocallyNilpotent
-    {hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0} {m : M} :
+    {hfac : ∀ j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0}
+    {m : M} :
     m ∈ fLocallyNilpotent D q M i hfac ↔ ∃ n : ℕ, f D q i ^ n • m = 0 :=
   Iff.rfl
 
