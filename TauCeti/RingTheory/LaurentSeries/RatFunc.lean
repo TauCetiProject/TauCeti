@@ -253,3 +253,38 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
     simp
 
 end RatFunc
+
+namespace TauCeti
+
+/-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
+equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/
+theorem exists_rationalGauge_ofConstant_scalar_iff {K : Type*} [Field K] (q c c' : Kˣ) :
+    (∃ g : (RatFunc K)ˣ, TauCeti.RatFunc.rescale q g.val * algebraMap K (RatFunc K) (c : K) =
+        algebraMap K (RatFunc K) (c' : K) * g.val) ↔
+      c' * c⁻¹ ∈ Subgroup.zpowers q := by
+  constructor
+  · rintro ⟨g, hg⟩
+    have hc0 : algebraMap K (RatFunc K) (c : K) ≠ 0 := (map_ne_zero _).mpr c.ne_zero
+    have hgr : TauCeti.RatFunc.rescale q g.val =
+        algebraMap K (RatFunc K) ((c' * c⁻¹ : Kˣ) : K) * g.val := by
+      rw [Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
+      field_simp [hc0]; linear_combination hg
+    let ι := algebraMap (RatFunc K) K⸨X⸩
+    have hls := congrArg (algebraMap (RatFunc K) K⸨X⸩) hgr
+    rw [← LaurentSeries.rescale_algebraMap_ratFunc, map_mul,
+      ← IsScalarTower.algebraMap_apply] at hls
+    have hcm := congrArg HahnSeries.leadingCoeff hls
+    rw [LaurentSeries.leadingCoeff_rescale, HahnSeries.leadingCoeff_mul,
+      LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.leadingCoeff_of_single] at hcm
+    exact ⟨(ι g.val).order, Units.ext (mul_right_cancel₀
+      (HahnSeries.leadingCoeff_ne_zero.mpr ((map_ne_zero ι).mpr g.ne_zero)) hcm)⟩
+  · rintro ⟨m, hm⟩
+    refine ⟨Units.mk0 ((RatFunc.X : RatFunc K) ^ m) (zpow_ne_zero m RatFunc.X_ne_zero), ?_⟩
+    have hm' : (q : K) ^ m = (c' : K) * (c : K)⁻¹ := by
+      simpa only [Units.val_zpow_eq_zpow_val, Units.val_mul, Units.val_inv_eq_inv_val] using
+        congrArg Units.val hm
+    rw [Units.val_mk0, map_zpow₀, TauCeti.RatFunc.rescale_X, mul_zpow,
+      ← _root_.RatFunc.algebraMap_eq_C, ← map_zpow₀, hm', map_mul, map_inv₀]
+    field_simp [(map_ne_zero (algebraMap K (RatFunc K))).mpr c.ne_zero]
+
+end TauCeti

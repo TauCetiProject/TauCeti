@@ -541,8 +541,8 @@ theorem constantSemisimpleSolution_scalar_q_mul (C : GL n ℂ) :
       algebraMap ℂ 𝓜 ((q⁻¹ * c : ℂˣ) : ℂ) • (algebraMap ℂ 𝓜 ∘ v) := by
     have hcs := GeneralLinearGroup.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace C hv'
     funext i
-    simpa [GeneralLinearGroup.val_map_apply, Matrix.mulVec, dotProduct, map_sum, map_mul] using
-      congrArg (algebraMap ℂ 𝓜) (congrFun hcs i)
+    rw [GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec, hcs]
+    simp [Pi.smul_apply]
   have hmul : algebraMap ℂ 𝓜 ((q⁻¹ * c : ℂˣ) : ℂ) * restrictRatFunc RatFunc.X *
       qCharFun q hq (q⁻¹ * c) = qCharFun q hq c := by
     have hps := qCharFun_mul_param_left q hq (q⁻¹ * c)
@@ -919,5 +919,28 @@ theorem constantDualEllipticFactor_mem_range_map_comapQuotientZPowers
       (GeneralLinearGroup.map (n := n) (comapQuotientZPowers q).toRingHom).range :=
   (mem_range_map_comapQuotientZPowers_iff q _).2
     (map_rescale_constantDualEllipticFactor q Fact.out C)
+
+local notation "𝓔" q => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
+
+/-- The elliptic tensor comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
+def tensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
+    GL (m × n) (𝓔 q) :=
+  (constantTensorEllipticFactor_mem_range_map_comapQuotientZPowers q C D).choose
+
+@[simp] theorem map_comapQuotientZPowers_tensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
+    (C : GL m ℂ) (D : GL n ℂ) :
+    GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) (tensorEllipticFactor q C D) =
+      constantTensorEllipticFactor q Fact.out C D :=
+  (constantTensorEllipticFactor_mem_range_map_comapQuotientZPowers q C D).choose_spec
+
+/-- The elliptic dual comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
+def dualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) : GL n (𝓔 q) :=
+  (constantDualEllipticFactor_mem_range_map_comapQuotientZPowers q C).choose
+
+@[simp] theorem map_comapQuotientZPowers_dualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
+    (C : GL n ℂ) :
+    GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) (dualEllipticFactor q C) =
+      constantDualEllipticFactor q Fact.out C :=
+  (constantDualEllipticFactor_mem_range_map_comapQuotientZPowers q C).choose_spec
 
 end TauCeti.RiemannSurface.MeromorphicFunction

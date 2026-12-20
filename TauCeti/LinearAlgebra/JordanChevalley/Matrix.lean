@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 
 /-!
@@ -318,10 +317,7 @@ private theorem jordanParts_scalar_mul (c : Kˣ) (C : GL n K) :
     rw [hsmul]
     exact Module.End.IsSemisimple_smul (c : K) (isSemisimple_semisimplePart C)
   have hcomm : Commute (scalar n c * semisimplePart C) (unipotentPart C) := by
-    have hc : Commute (scalar n c) (unipotentPart C) := by
-      apply Units.ext
-      rw [Units.val_mul, Units.val_mul, coe_scalar]
-      exact Matrix.scalar_commute (c : K) (fun _ ↦ mul_comm _ _) _
+    have hc : Commute (scalar n c) (unipotentPart C) := scalar_commute c _
     exact hc.mul_left (commute_semisimplePart_unipotentPart C)
   exact eq_semisimplePart_and_eq_unipotentPart hss (isNilpotent_unipotentPart_sub_one C) hcomm
     (by rw [mul_assoc, semisimplePart_mul_unipotentPart])

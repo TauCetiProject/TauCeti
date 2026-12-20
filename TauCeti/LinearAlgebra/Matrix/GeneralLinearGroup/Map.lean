@@ -357,6 +357,59 @@ theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :
     ((map f x).det : S) = f (x.det : R) := by
   simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
 
+/-- Mapping along a composite of two ring maps agrees with mapping in two stages. -/
+theorem map_map_of_comp_eq {R S T n : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Fintype n] [DecidableEq n] (f : R →+* S) (g : S →+* T) (h : R →+* T)
+    (hfg : g.comp f = h) (M : GL n R) :
+    GeneralLinearGroup.map g (GeneralLinearGroup.map f M) = GeneralLinearGroup.map h M := by
+  rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, hfg]
+
+/-- Algebra automorphisms fix invertible matrices defined over the base ring. -/
+theorem map_algEquiv_algebraMap {R S n : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Fintype n] [DecidableEq n] (σ : S ≃ₐ[R] S) (C : GL n R) :
+    GeneralLinearGroup.map σ.toRingEquiv.toRingHom
+        (GeneralLinearGroup.map (algebraMap R S) C) =
+      GeneralLinearGroup.map (algebraMap R S) C :=
+  map_map_of_comp_eq _ _ _ (AlgHom.comp_algebraMap σ.toAlgHom) C
+
+/-- An inverse eigenvector scalar cancels the eigenvalue in a gauge equation. -/
+theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [Field K] [Field R] [Algebra K R]
+    [Fintype n] [DecidableEq n]
+    {σ : R →+* R} {q : Kˣ} {c : R} (hc : c ≠ 0) (hq : σ c = algebraMap K R (q : K) * c)
+    (C : GL n R) :
+    GeneralLinearGroup.scalar n (Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹) *
+        (GeneralLinearGroup.scalar n (Units.map (algebraMap K R : K →* R) q) * C) =
+      C * GeneralLinearGroup.scalar n (Units.mk0 c hc)⁻¹ := by
+  have hs : Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹ *
+      Units.map (algebraMap K R : K →* R) q = (Units.mk0 c hc)⁻¹ := by
+    apply Units.ext
+    simp only [Units.val_mul, Units.coe_map, Units.val_inv_eq_inv_val, Units.val_mk0,
+      ← RingHom.toMonoidHom_eq_coe, RingHom.coe_toMonoidHom]
+    rw [map_inv₀, hq]
+    field_simp [hc, (map_ne_zero (algebraMap K R)).mpr q.ne_zero]
+  rw [← mul_assoc, ← map_mul, hs]
+  exact GeneralLinearGroup.scalar_commute _ _
+
+/-- Restrict a gauge equation along a map intertwining both coefficient actions. -/
+theorem map_gauge_of_commute {K R S T n : Type*} [CommRing K] [CommRing R] [CommRing S] [CommRing T]
+    [Algebra K R] [Algebra K S] [Algebra K T] [Fintype n] [DecidableEq n]
+    (ρ : S →ₐ[K] T) (σS : S ≃ₐ[K] S) (σT : T ≃ₐ[K] T) (ιR : R →ₐ[K] S) (ιT : R →ₐ[K] T)
+    (hσ : ∀ x, ρ (σS x) = σT (ρ x)) (hι : ∀ x, ρ (ιR x) = ιT x)
+    {A : GL n R} {C : GL n K} {F : GL n S}
+    (hF : GeneralLinearGroup.map σS.toRingEquiv.toRingHom F *
+      GeneralLinearGroup.map (algebraMap K S) C = GeneralLinearGroup.map ιR.toRingHom A * F) :
+    GeneralLinearGroup.map σT.toRingEquiv.toRingHom (GeneralLinearGroup.map ρ.toRingHom F) *
+      GeneralLinearGroup.map (algebraMap K T) C =
+      GeneralLinearGroup.map ιT.toRingHom A * GeneralLinearGroup.map ρ.toRingHom F := by
+  have h := congrArg (GeneralLinearGroup.map ρ.toRingHom) hF
+  rw [map_mul, map_mul,
+    map_map_of_comp_eq _ _ (σT.toRingEquiv.toRingHom.comp ρ.toRingHom) (RingHom.ext hσ),
+    map_map_of_comp_eq _ ρ.toRingHom _ (AlgHom.comp_algebraMap ρ),
+    map_map_of_comp_eq _ _ _ (RingHom.ext hι),
+    ← map_map_of_comp_eq ρ.toRingHom σT.toRingEquiv.toRingHom
+      (σT.toRingEquiv.toRingHom.comp ρ.toRingHom) rfl] at h
+  exact h
+
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti
