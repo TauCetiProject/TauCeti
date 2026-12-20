@@ -31,6 +31,13 @@ iterated derivatives in the two variables increase the bound by the sum of their
 These are the formal-calculus identities used for translation-covariant fields and reconstruction
 of vertex algebras.
 
+Conjugation of a field by a linear equivalence commutes with formal differentiation ∂.
+
+## Main results
+
+* `LinearEquiv.conjVertexOperator_derivative`: conjugating ∂A gives the derivative of the
+  conjugated field.
+
 ## References
 
 * V. Kac, *Vertex Algebras for Beginners*, 2nd ed., §2.1 and §2.3.

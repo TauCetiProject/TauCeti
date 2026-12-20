@@ -105,7 +105,8 @@ theorem transport_trans (A : TauCeti.VertexOperatorAlgebraAxioms K V)
       LinearEquiv.trans_apply]
 
 /-- An inverse coordinate change recovers the whole VOA without extra hypotheses. -/
-@[simp] theorem transport_symm (A : TauCeti.VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
+@[simp] theorem transport_symm_transport (A : TauCeti.VertexOperatorAlgebraAxioms K V)
+    (e : V ≃ₗ[K] W) :
     (A.transport e).transport e.symm = A := by
   rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]
 end VertexOperatorAlgebraAxioms
@@ -160,7 +161,7 @@ theorem transport_trans (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V)
     using VertexOperatorAlgebraAxioms.transport_trans A.toVertexOperatorAlgebraAxioms e f
 
 /-- Inverse coordinates recover the whole CFT, including its signed grading and charge. -/
-@[simp] theorem transport_symm (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V)
+@[simp] theorem transport_symm_transport (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V)
     (e : V ≃ₗ[K] W) :
     (A.transport e).transport e.symm = A := by
   rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]

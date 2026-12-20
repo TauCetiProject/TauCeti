@@ -74,7 +74,7 @@ theorem transport_trans (A : GradedFormalVertexAxioms R V)
     exact (Submodule.map_comp e.toLinearMap f.toLinearMap (A.grading p)).symm
 
 /-- A coordinate change followed by its inverse restores the entire graded bundle. -/
-@[simp] theorem transport_symm (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
+@[simp] theorem transport_symm_transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
     (A.transport e).transport e.symm = A := by
   rw [transport_trans, e.self_trans_symm, transport_refl]
 end TauCeti.GradedFormalVertexAxioms

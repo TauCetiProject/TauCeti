@@ -35,12 +35,22 @@ fields of a vertex algebra and of its modules. Locality of order `N` implies loc
 larger order (`VertexOperator.IsLocalOfOrder.mono`), and it is symmetric in `A` and `B`
 (`VertexOperator.IsLocalOfOrder.symm`).
 
+Conjugating fields by a linear equivalence sends every mode to `e ∘ A[[n]] ∘ e⁻¹`
+and preserves the supplied locality order. The field map respects identity, composition
+and both inverse laws.
+
 ## Main definitions
 
+* `LinearEquiv.conjVertexOperator`: conjugation of all fields along a linear equivalence.
 * `VertexOperator.IsLocalOfOrder`: mutual locality of order at most `N`.
 * `VertexOperator.idField`: the identity field, with `id₍₋₁₎ = 1` and all other modes zero.
 
 ## Main results
+
+* `LinearEquiv.ncoeff_conjVertexOperator`: the mode dictionary for conjugation.
+* `LinearEquiv.conjVertexOperator_refl`, `LinearEquiv.conjVertexOperator_trans`: identity
+  and composition of the field map.
+* `VertexOperator.IsLocalOfOrder.conjVertexOperator`: conjugation preserves locality order.
 
 * `VertexOperator.ext_ncoeff`: vertex operators with the same normalized coefficients are equal.
 * `VertexOperator.IsLocalOfOrder.mono`, `VertexOperator.IsLocalOfOrder.symm`: locality is
@@ -68,6 +78,19 @@ larger order (`VertexOperator.IsLocalOfOrder.mono`), and it is symmetric in `A` 
 -/
 
 public section
+
+/-- Eventual vanishing of normalized modes gives bounded-below exponent support. -/
+theorem Function.bddBelow_support_of_eventually_mode_eq_zero {M : Type*} [Zero M]
+    (f : ℤ → M) {N : ℤ} (h : ∀ n : ℤ, N ≤ n → f (-n - 1) = 0) :
+    BddBelow (Function.support f) := by
+  rw [bddBelow_iff_subset_Ici]
+  refine ⟨-N, ?_⟩
+  rw [Function.support_subset_iff']
+  intro k hk
+  have hm : N ≤ -k - 1 := by
+    rw [Set.notMem_Ici] at hk
+    omega
+  simpa only [neg_sub, sub_neg_eq_add, add_sub_cancel_left] using h (-k - 1) hm
 
 noncomputable section
 
@@ -305,8 +328,8 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 variable {W : Type*} [AddCommGroup W] [Module R W]
 
-/-- Conjugate a field by a linear equivalence, preserving all integer modes.
-The existing Hahn-series map preserves the support bound coefficientwise. -/
+/-- Conjugation of fields by a linear equivalence, with every mode sent to
+`e ∘ A[[n]] ∘ e⁻¹`. -/
 def conjVertexOperator (e : V ≃ₗ[R] W) : VertexOperator R V →ₗ[R] VertexOperator R W :=
   LinearMap.compRight R e.toLinearMap.hahnModuleMap.toLinearMap ∘ₗ
     LinearMap.lcomp R (HahnModule ℤ R V) e.symm.toLinearMap
@@ -321,6 +344,39 @@ def conjVertexOperator (e : V ≃ₗ[R] W) : VertexOperator R V →ₗ[R] Vertex
     LinearEquiv.conjAlgEquiv_apply, LinearEquiv.coe_toLinearMap]
   exact LinearMap.coeff_hahnModuleMap e.toLinearMap (A (e.symm w)) (-n - 1)
 
+/-- Conjugation by the identity equivalence is the identity map on all fields. -/
+@[simp] theorem conjVertexOperator_refl :
+    (LinearEquiv.refl R V).conjVertexOperator = LinearMap.id := by
+  apply LinearMap.ext
+  intro A
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro v
+  simp [ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply]
+
+/-- Conjugation respects composition of linear equivalences on the entire field space. -/
+theorem conjVertexOperator_trans {X : Type*} [AddCommGroup X] [Module R X]
+    (e : V ≃ₗ[R] W) (f : W ≃ₗ[R] X) :
+    (e.trans f).conjVertexOperator = f.conjVertexOperator ∘ₗ e.conjVertexOperator := by
+  apply LinearMap.ext
+  intro A
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro x
+  simp [LinearMap.comp_apply, ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply]
+
+/-- Conjugation by an equivalence followed by its inverse is the identity on all fields. -/
+@[simp] theorem conjVertexOperator_symm_conjVertexOperator (e : V ≃ₗ[R] W) :
+    e.symm.conjVertexOperator ∘ₗ e.conjVertexOperator = LinearMap.id := by
+  rw [← conjVertexOperator_trans, LinearEquiv.self_trans_symm, conjVertexOperator_refl]
+
+/-- Conjugation by the inverse followed by the equivalence is the identity on all fields. -/
+@[simp] theorem conjVertexOperator_conjVertexOperator_symm (e : V ≃ₗ[R] W) :
+    e.conjVertexOperator ∘ₗ e.symm.conjVertexOperator = LinearMap.id := by
+  simpa only [LinearEquiv.symm_symm] using conjVertexOperator_symm_conjVertexOperator e.symm
+
 end LinearEquiv
 
 namespace VertexOperator
@@ -329,7 +385,7 @@ variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W]
 
 /-- Conjugation preserves any supplied locality bound `N`. -/
-theorem IsLocalOfOrder.transport {A B : VertexOperator R V} {N : ℕ}
+theorem IsLocalOfOrder.conjVertexOperator {A B : VertexOperator R V} {N : ℕ}
     (h : A.IsLocalOfOrder B N) (e : V ≃ₗ[R] W) :
     (e.conjVertexOperator A).IsLocalOfOrder (e.conjVertexOperator B) N := by
   rw [VertexOperator.isLocalOfOrder_iff]

@@ -53,7 +53,7 @@ def transport (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
       VertexOperator.ncoeff_derivative, map_zsmul] using h
   exists_isLocalOfOrder a b := by
     obtain ⟨N, hN⟩ := A.exists_isLocalOfOrder (e.symm a) (e.symm b)
-    exact ⟨N, hN.transport e⟩
+    exact ⟨N, hN.conjVertexOperator e⟩
 
 /-- The complete transported state-field map is conjugated by the supplied equivalence. -/
 @[simp] theorem transport_field (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
@@ -105,12 +105,9 @@ def transportEquiv (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
   apply TauCeti.FormalVertexAxioms.ext
   apply LinearMap.ext
   intro a
-  apply VertexOperator.ext_ncoeff
-  intro n
-  apply LinearMap.ext
-  intro b
-  simp only [TauCeti.FormalVertexAxioms.ncoeff_transport_field_apply,
-    LinearEquiv.refl_symm, LinearEquiv.refl_apply]
+  simp only [transport_field, LinearEquiv.conjVertexOperator_refl,
+    LinearMap.comp_apply, LinearEquiv.refl_symm, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.refl_apply, LinearMap.id_apply]
 
 /-- Two changes of coordinates preserve the full all-state and integer-mode dictionary. -/
 theorem transport_trans (A : TauCeti.FormalVertexAxioms R V)
@@ -119,15 +116,11 @@ theorem transport_trans (A : TauCeti.FormalVertexAxioms R V)
   apply TauCeti.FormalVertexAxioms.ext
   apply LinearMap.ext
   intro a
-  apply VertexOperator.ext_ncoeff
-  intro n
-  apply LinearMap.ext
-  intro b
-  simp only [TauCeti.FormalVertexAxioms.ncoeff_transport_field_apply,
-    LinearEquiv.symm_trans_apply, LinearEquiv.trans_apply]
+  simp only [transport_field, LinearEquiv.conjVertexOperator_trans,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_trans_apply]
 
 /-- Changing coordinates and then returning preserves the entire formal vertex algebra. -/
-@[simp] theorem transport_symm (A : TauCeti.FormalVertexAxioms R V)
+@[simp] theorem transport_symm_transport (A : TauCeti.FormalVertexAxioms R V)
     (e : V ≃ₗ[R] W) : (A.transport e).transport e.symm = A := by
   rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]
 end TauCeti.FormalVertexAxioms
