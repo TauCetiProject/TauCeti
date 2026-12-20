@@ -37,8 +37,7 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 A series `f` satisfies the eigen-equation `f(c X) = a f(X)` exactly when `c ^ n = a` for each
 index `n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a
 commutative normed ring with multiplicative norm, with `a = c`, `c ≠ 0` and `‖c‖ ≠ 1`, only the
-index `n = 1` remains, so `f` is a multiple of `X`. Only natural exponents are covered, not
-fractional exponents.
+index `n = 1` remains, so `f` is a multiple of `X`.
 
 ## Main results
 
@@ -228,7 +227,7 @@ theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R
 
 /-- Over a commutative semiring in which nonzero elements cancel, rescaling the variable of `f`
 by `c` equals multiplying `f` by `a` if and only if `c ^ n = a` for each index `n` at which the
-coefficient of `f` is nonzero. Only natural exponents occur. -/
+coefficient of `f` is nonzero. -/
 theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f : R⟦X⟧)
     (c a : R) : rescale c f = a • f ↔ ∀ n, coeff n f ≠ 0 → c ^ n = a := by
   rw [PowerSeries.ext_iff]
@@ -265,7 +264,7 @@ theorem rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp {R : Type*} [Co
 
 /-- Over a commutative normed ring with multiplicative norm, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling
 the variable of `f` by `c` equals multiplying `f` by `c` if and only if `f` is a multiple `a X` of
-`X`, namely with `a` the coefficient of `X`. Only natural exponents occur. -/
+`X`, namely with `a` the coefficient of `X`. -/
 theorem rescale_eq_smul_iff_eq_C_mul_X {K : Type*} [NormedCommRing K] [NormMulClass K]
     (f : K⟦X⟧) {c : K} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) : rescale c f = c • f ↔ f = C (coeff 1 f) * X :=
   rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp f fun _ ↦
