@@ -161,6 +161,9 @@ theorem apply_vec_eq_schurScalar_smul
           vec_eq_zero_of_lt (q := q) (m := n) (ε := δ) (j := (j : ℤ))
             (by exact_mod_cast hjn), smul_zero]
 
+-- Generic hypotheses discharge the finite-factorial side condition of scalar simplification.
+attribute [simp] quantumFactorial_ne_zero
+
 /-- With a nonzero quantum factorial through the middle degree, `schurScalar` is
 multiplicative under composition of signed ladder intertwiners. -/
 @[simp] theorem schurScalar_comp {p : ℕ} {ζ : ℤˣ}
