@@ -65,7 +65,7 @@ def biproductEndProj {C D : Type*} [Category* C] [Preadditive C]
         (biproduct.ι L i ≫ v ≫ biproduct.π L i₀) = 0 := by rw [hzero, zero_comp]
     simpa only [Category.assoc] using hzero'
 
-@[simp] theorem biproductEndProj_apply {C D : Type*} [Category* C] [Preadditive C]
+@[simp] theorem biproductEndProj_apply_asHom {C D : Type*} [Category* C] [Preadditive C]
     [Category* D] [Preadditive D] [HasFiniteBiproducts D]
     (F : C ⥤ D) [F.Additive] {X : C} {ι : Type*} [Finite ι] (L : ι → D) (e : F.obj X ≅ ⨁ L)
     (i₀ : ι) (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) (f : End X) :

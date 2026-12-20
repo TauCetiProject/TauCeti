@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic
+public import Mathlib.CategoryTheory.Adjunction.Additive
+public import TauCeti.CategoryTheory.Linear.Biproduct
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import Mathlib.GroupTheory.OrderOfElement
@@ -333,7 +335,7 @@ def endRamifiedRankOneRingEquiv (r : ℕ+) (p : 𝕜ˣ) (hp : ¬ IsOfFinOrder p)
       have hmul : (f * g).asHom = e.symm (e f.asHom * e g.asHom) := by
         refine rroHom_ext ?_
         have hfg : (f * g).asHom = e.symm (e g.asHom) ≫ e.symm (e f.asHom) := by
-          rw [e.symm_apply_apply, e.symm_apply_apply]; rfl
+          rw [End.mul_asHom, e.symm_apply_apply, e.symm_apply_apply]
         have hval (s : 𝕜) :
             rroHomVal (e.symm s) = algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K s) := by
           simpa using rroHomVal_homEquiv_symm r p hp a 0 hc s
@@ -345,7 +347,7 @@ def endRamifiedRankOneRingEquiv (r : ℕ+) (p : 𝕜ˣ) (hp : ¬ IsOfFinOrder p)
     endRamifiedRankOneRingEquiv r p hp a c f =
       ramifiedRankOneHomEquiv r p hp a 0 (by simp : c = c * p ^ (0 : ℤ)) f.asHom := (rfl)
 
-@[simp] theorem endRamifiedRankOneRingEquiv_symm_apply (r : ℕ+) (p : 𝕜ˣ)
+@[simp] theorem endRamifiedRankOneRingEquiv_symm_apply_asHom (r : ℕ+) (p : 𝕜ˣ)
     (hp : ¬ IsOfFinOrder p) (a : ℤ) (c : 𝕜ˣ) (s : 𝕜) :
     ((endRamifiedRankOneRingEquiv r p hp a c).symm s).asHom =
       (ramifiedRankOneHomEquiv r p hp a 0 (by simp : c = c * p ^ (0 : ℤ))).symm s := (rfl)
@@ -399,27 +401,9 @@ def pureNormalFormHomEquivPi (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r :
     (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
   let e := extendScalarsPureNormalFormIso q r p hp a₁ c₁
   let L₁ : rootsOfUnity (r : ℕ) 𝕜 → _ := fun η ↦ ramifiedRankOne r p a₁ (c₁ * (η : 𝕜ˣ) ^ a₁)
-  let eqv : _ ≃ (pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) :=
-    adj.homEquiv (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂)
-  { toFun := fun f η ↦ biproduct.ι L₁ η ≫ e.inv ≫ eqv.symm f
-    invFun := fun g ↦ eqv (e.hom ≫ biproduct.desc g)
-    left_inv := fun f ↦ by
-      dsimp only
-      have hdesc : biproduct.desc (fun η ↦ biproduct.ι L₁ η ≫ e.inv ≫ eqv.symm f) =
-          e.inv ≫ eqv.symm f := biproduct.hom_ext' _ _ fun η ↦ biproduct.ι_desc _ η
-      rw [hdesc, Iso.hom_inv_id_assoc]
-      exact eqv.apply_symm_apply f
-    right_inv := fun g ↦ funext fun η ↦ by
-      dsimp only; rw [eqv.symm_apply_apply, Iso.inv_hom_id_assoc, biproduct.ι_desc]
-    map_add' := fun f g ↦ funext fun η ↦ by
-      have hadd : eqv.symm (f + g) = eqv.symm f + eqv.symm g := by
-        dsimp only [eqv]
-        -- The adjunction and the local additive equivalence share their underlying maps.
-        erw [Adjunction.homEquiv_symm_apply, Functor.map_add, Preadditive.add_comp,
-          Adjunction.homEquiv_symm_apply, Adjunction.homEquiv_symm_apply]
-      -- Match the codomain of `biproduct.ι` with the componentwise addition on the right.
-      change biproduct.ι L₁ η ≫ e.inv ≫ eqv.symm (f + g) = _
-      rw [hadd, Preadditive.comp_add, Preadditive.comp_add]; rfl }
+  (adj.homAddEquiv (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂)).symm.trans
+    ((Linear.homCongr ℤ e (Iso.refl _)).toAddEquiv.trans
+      (TauCeti.homBiproductLinearEquiv ℤ L₁ _).toAddEquiv)
 
 @[simp] theorem pureNormalFormHomEquivPi_apply
     (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -432,7 +416,18 @@ def pureNormalFormHomEquivPi (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r :
       (extendScalarsPureNormalFormIso q r p hp a₁ c₁).inv ≫
       ((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
         (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv
-        (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂)).symm f := (rfl)
+        (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂)).symm f := by
+  unfold pureNormalFormHomEquivPi
+  dsimp only
+  erw [AddEquiv.trans_apply, AddEquiv.trans_apply]
+  simp only [AlgEquiv.toRingEquiv_toRingHom, AddEquiv.coe_mk, AddHom.toFun_eq_coe,
+    LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm,
+    Equiv.coe_fn_mk, homBiproductLinearEquiv_apply]
+  let e := extendScalarsPureNormalFormIso q r p hp a₁ c₁
+  let adj := extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
+    (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
+  let g := (adj.homEquiv (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂)).symm f
+  exact congrArg (biproduct.ι _ η ≫ ·) (Category.comp_id (e.inv ≫ g))
 
 @[simp] theorem pureNormalFormHomEquivPi_symm_apply
     (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -443,7 +438,16 @@ def pureNormalFormHomEquivPi (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r :
       ((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
         (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv
         (pureNormalForm q r p hp a₁ c₁) (ramifiedRankOne r p a₂ c₂))
-        ((extendScalarsPureNormalFormIso q r p hp a₁ c₁).hom ≫ biproduct.desc g) := (rfl)
+        ((extendScalarsPureNormalFormIso q r p hp a₁ c₁).hom ≫ biproduct.desc g) := by
+  unfold pureNormalFormHomEquivPi
+  dsimp only
+  erw [AddEquiv.symm_trans_apply, AddEquiv.symm_trans_apply]
+  simp only [AlgEquiv.toRingEquiv_toRingHom, AddEquiv.symm_mk, AddHom.toFun_eq_coe,
+    LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm,
+    Equiv.symm_mk, AddEquiv.coe_mk, Equiv.coe_fn_mk, homBiproductLinearEquiv_symm_apply]
+  erw [Linear.homCongr_symm_apply, Category.comp_id]
+  -- The additive adjunction has the same underlying function as the ordinary adjunction.
+  rfl
 
 /-- There are no nonzero morphisms between pure normal forms with different numerator slopes. -/
 theorem subsingleton_hom_pureNormalForm_of_ne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -480,11 +484,6 @@ private theorem iso_hom_ne_zero_pureNormalForm [CompleteSpace 𝕜]
   apply pureNormalForm_id_ne_zero q r p hp a c
   rw [← e.hom_inv_id, h, zero_comp]
 
-/-- A root of an infinite-order unit has infinite order. -/
-theorem not_isOfFinOrder_of_pow_eq {p q : 𝕜ˣ} {n : ℕ}
-    (hp : p ^ n = q) (hq : ¬ IsOfFinOrder q) : ¬ IsOfFinOrder p :=
-  fun h ↦ hq (hp ▸ h.pow)
-
 /-- For coprime `(a, r)`, two pure normal forms `E(r, a, c₁)` and `E(r, a, c₂)` are isomorphic if
 and only if `c₂^r * (c₁^r)⁻¹ ∈ ⟨q⟩`. -/
 theorem nonempty_iso_pureNormalForm_iff (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -518,7 +517,7 @@ def pureNormalFormHomEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : �
     (hc : c₂ = c₁ * p ^ k * (η : 𝕜ˣ) ^ a) :
     (pureNormalForm q r p hp a c₁ ⟶ pureNormalForm q r p hp a c₂) ≃+ 𝕜 := by
   classical
-  have hp_inf : ¬ IsOfFinOrder p := not_isOfFinOrder_of_pow_eq hp hq
+  have hp_inf : ¬ IsOfFinOrder p := fun h ↦ hq (hp ▸ h.pow)
   have hc' : c₂ = c₁ * (η : 𝕜ˣ) ^ a * p ^ k := by rw [hc, mul_right_comm]
   exact (pureNormalFormHomEquivPi q r p hp a a c₁ c₂).trans
     { toFun := fun g ↦ ramifiedRankOneHomEquiv r p hp_inf a k hc' (g η)
@@ -542,7 +541,7 @@ def pureNormalFormHomEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : �
     (hc : c₂ = c₁ * p ^ k * (η : 𝕜ˣ) ^ a)
     (f : pureNormalForm q r p hp a c₁ ⟶ pureNormalForm q r p hp a c₂) :
     pureNormalFormHomEquiv q r p hp hq hcop η k hc f =
-      ramifiedRankOneHomEquiv r p (not_isOfFinOrder_of_pow_eq hp hq) a k
+      ramifiedRankOneHomEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
         (by rw [hc, mul_right_comm] : c₂ = c₁ * (η : 𝕜ˣ) ^ a * p ^ k)
         (pureNormalFormHomEquivPi q r p hp a a c₁ c₂ f η) := (rfl)
 
@@ -557,7 +556,7 @@ open scoped Classical in
     (pureNormalFormHomEquiv q r p hp hq hcop η k hc).symm s =
       (pureNormalFormHomEquivPi q r p hp a a c₁ c₂).symm fun η' ↦
         if h : η' = η then
-          h ▸ (ramifiedRankOneHomEquiv r p (not_isOfFinOrder_of_pow_eq hp hq) a k
+          h ▸ (ramifiedRankOneHomEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
             (by rw [hc, mul_right_comm] : c₂ = c₁ * (η : 𝕜ˣ) ^ a * p ^ k)).symm s
         else 0 := (rfl)
 
@@ -611,7 +610,8 @@ private theorem endPureNormalFormProj_eq (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (h
       (extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul (algebraMap K (Ramified 𝕜 r))
         (Ramified.algebraMap_comp_rescale 𝕜 r p hp) (pureNormalForm q r p hp a c)
         (ramifiedRankOne r p a c) (𝟙 _) m).trans (by
-          rw [id_hom_f, pureNormalFormCarrierEquiv_apply_eq]; rfl)
+          rw [id_hom_f, pureNormalFormCarrierEquiv_apply_eq]
+          erw [ModuleCat.id_apply])
     refine (hcomp_eq h1 _ _).trans <|
       (extendScalarsPureNormalFormProj_apply_one_tmul q r p hp a c 1 m).trans ?_
     rw [inv_one, map_one]
@@ -621,10 +621,11 @@ private theorem endPureNormalFormProj_eq (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (h
     exact (adj.homEquiv_naturality_left_symm f.asHom (𝟙 _)).symm.trans
       (congrArg eqv.symm (Category.comp_id f.asHom))
   have := congrArg (fun g ↦ biproduct.ι L 1 ≫ e.inv ≫ g) hfac
-  dsimp only [endPureNormalFormProj, pureNormalFormHomEquivPi, AddEquiv.coe_mk, Equiv.coe_fn_mk]
+  dsimp only [endPureNormalFormProj]
+  erw [pureNormalFormHomEquivPi_apply]
   -- The underlying endomorphism is the hom of the projection through the chosen summand.
-  erw [biproductEndProj_apply]
-  simpa only [Category.assoc] using this
+  erw [biproductEndProj_apply_asHom]
+  simpa only [Category.assoc] using! this
 
 /-- When `gcd(a, r) = 1` and `q` has infinite order, the endomorphism ring of `E(r, a, c)` is
 isomorphic to `𝕜`. -/
@@ -632,7 +633,7 @@ def endPureNormalFormRingEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
     [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) :
     End (pureNormalForm q r p hp a c) ≃+* 𝕜 :=
-  let hp_inf : ¬ IsOfFinOrder p := not_isOfFinOrder_of_pow_eq hp hq
+  let hp_inf : ¬ IsOfFinOrder p := fun h ↦ hq (hp ▸ h.pow)
   let L1 := ramifiedRankOne r p a (c * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a)
   let iso1 : L1 ≅ ramifiedRankOne r p a c :=
     eqToIso (congrArg (ramifiedRankOne r p a) (by simp))
@@ -658,7 +659,7 @@ def endPureNormalFormRingEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
     left_inv := fun f ↦ by dsimp only; rw [hval f, eHom.symm_apply_apply]
     right_inv := fun s ↦ by dsimp only; rw [hval (End.of (eHom.symm s)), eHom.apply_symm_apply] }
 
-@[simp] theorem endPureNormalFormRingEquiv_symm_apply
+@[simp] theorem endPureNormalFormRingEquiv_symm_apply_asHom
     (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) (s : 𝕜) :
@@ -675,7 +676,7 @@ def endPureNormalFormRingEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
         (by simp : c = c * p ^ (0 : ℤ) * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a) f.asHom := by
   apply (pureNormalFormHomEquiv q r p hp hq hcop 1 0
     (by simp : c = c * p ^ (0 : ℤ) * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a)).symm.injective
-  rw [← endPureNormalFormRingEquiv_symm_apply, RingEquiv.symm_apply_apply,
+  rw [← endPureNormalFormRingEquiv_symm_apply_asHom, RingEquiv.symm_apply_apply,
     AddEquiv.symm_apply_apply]
 
 private theorem extendScalars_map_comp_proj_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
@@ -688,13 +689,8 @@ private theorem extendScalars_map_comp_proj_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p 
       biproduct.π (fun η : rootsOfUnity (r : ℕ) 𝕜 ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a))
         β).hom.f ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] m) =
       Ramified.kummer 𝕜 r β⁻¹ (pureNormalFormCarrierEquiv q r p hp a c (f.hom.f m)) := by
-  let F := extendScalars (algebraMap K (Ramified 𝕜 r)) (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
   rw [Category.assoc, extendScalarsPureNormalFormIso_hom_π, comp_hom_f]
-  have hcomp : ((F.map f).hom.f ≫ (extendScalarsPureNormalFormProj q r p hp a c β).hom.f)
-      ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] m) =
-      (extendScalarsPureNormalFormProj q r p hp a c β).hom.f
-        ((F.map f).hom.f ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] m)) := rfl
-  rw [hcomp, extendScalars_map_hom_f_tmul]
+  erw [ModuleCat.comp_apply, extendScalars_map_hom_f_tmul]
   exact extendScalarsPureNormalFormProj_apply_one_tmul q r p hp a c β (f.hom.f m)
 
 /-- For coprime `(a, r)` and infinite-order `q`, the pure normal form `E(r, a, c)` is simple. -/
@@ -727,7 +723,8 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
       hom_ext (ModuleCat.ExtendScalars.hom_ext fun m ↦ by
         have hη_m : Ramified.kummer 𝕜 r η⁻¹
             (pureNormalFormCarrierEquiv q r p hp a c (f.hom.f m)) = 0 :=
-          (extendScalars_map_comp_proj_one_tmul q r p hp a c f η m).symm.trans (by rw [hη]; rfl)
+          (extendScalars_map_comp_proj_one_tmul q r p hp a c f η m).symm.trans (by
+            rw [hη, zero_hom_f]; exact LinearMap.zero_apply _)
         have h0_m := (Ramified.kummer 𝕜 r η⁻¹).injective (hη_m.trans (map_zero _).symm)
         -- Match the `ModuleCat.extendScalars` domain exposed by `hom_ext` with `(F.obj M).carrier`.
         change ((F.map f ≫ e.hom) ≫ biproduct.π L η₀).hom.f
@@ -735,10 +732,7 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
         rw [extendScalars_map_comp_proj_one_tmul, h0_m, map_zero]; rfl)
     have : Epi (F.map f ≫ e.hom) := epi_of_forall_comp_π_ne_zero L hL_orth _ hall_ne
     have : IsIso (F.map f ≫ e.hom) := isIso_of_mono_of_epi _
-    have : IsIso (F.map f) := by
-      rw [show F.map f = (F.map f ≫ e.hom) ≫ e.inv by
-        rw [Category.assoc, e.hom_inv_id, Category.comp_id]]
-      infer_instance
+    have : IsIso (F.map f) := IsIso.of_isIso_comp_right (F.map f) e.hom
     exact isIso_of_reflects_iso f F
 
 /-- **Krull–Schmidt uniqueness for pure normal forms.** If `q` has infinite order and every slope
