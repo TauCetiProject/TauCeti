@@ -312,7 +312,7 @@ theorem isIso_map_inclusion_of_eq {H K : Subgroup G} (h : H = K) (M : Rep.{u} k 
     IsIso (map (Subgroup.inclusion h.le) (resInclusionHom M h.le) n) := by
   subst h
   have : map (Subgroup.inclusion le_rfl) (resInclusionHom M (le_refl H)) n = 𝟙 _ :=
-    (map_congr (MonoidHom.ext fun _ ↦ rfl)
+    (map_congr (MonoidHom.ext fun x ↦ Subtype.ext (Subgroup.coe_inclusion le_rfl x))
       (by ext x; exact resInclusionHom_hom_apply M _ x) n).trans (groupHomology.map_id n)
   rw [this]
   infer_instance

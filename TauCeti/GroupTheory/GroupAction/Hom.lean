@@ -516,6 +516,6 @@ open MulAction
 theorem stabilizer_orbit_coe {G : Type*} {X : Type*} [Group G] [MulAction G X] {x : X}
     (y : orbit G x) : stabilizer G y = stabilizer G (y : X) :=
   (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
-    fun _ ↦ rfl).symm
+    fun _ ↦ MulAction.orbit.coe_smul).symm
 
 end TauCeti
