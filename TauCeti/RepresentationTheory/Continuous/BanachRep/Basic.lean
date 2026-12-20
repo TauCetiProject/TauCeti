@@ -364,6 +364,40 @@ theorem prodInl_hom_apply (x : X) : (prodInl X Y).hom x = (x, 0) :=
 theorem prodInr_hom_apply (y : Y) : (prodInr X Y).hom y = (0, y) :=
   (rfl)
 
+section ProdMap
+
+variable {T : BanachRep.{w} 𝕜 G} (f : X ⟶ Y) (g : Z ⟶ T)
+
+theorem prodMap_hom_apply (x : prod X Z) : (prodMap f g).hom x = (f.hom x.1, g.hom x.2) :=
+  (rfl)
+
+@[simp]
+theorem prodMap_id (X Z : BanachRep.{w} 𝕜 G) : prodMap (𝟙 X) (𝟙 Z) = 𝟙 (prod X Z) :=
+  (rfl)
+
+@[simp]
+theorem prodMap_comp {U V : BanachRep.{w} 𝕜 G} (f' : Y ⟶ U) (g' : T ⟶ V) :
+    prodMap (f ≫ f') (g ≫ g') = prodMap f g ≫ prodMap f' g' :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem prodMap_prodFst : prodMap f g ≫ prodFst Y T = prodFst X Z ≫ f :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem prodMap_prodSnd : prodMap f g ≫ prodSnd Y T = prodSnd X Z ≫ g :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem prodInl_prodMap : prodInl X Z ≫ prodMap f g = f ≫ prodInl Y T := by
+  ext x <;> simp
+
+@[reassoc (attr := simp)]
+theorem prodInr_prodMap : prodInr X Z ≫ prodMap f g = g ≫ prodInr Y T := by
+  ext x <;> simp
+
+end ProdMap
+
 @[reassoc (attr := simp)]
 theorem prodInl_prodFst : prodInl X Y ≫ prodFst X Y = 𝟙 X :=
   (rfl)
