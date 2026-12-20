@@ -245,7 +245,10 @@ theorem RingTheory.Sequence.isWeaklyRegular_append_iff_of_ker_eq_ofList {R S : T
     (Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_eq_mul, Ideal.mul_top, hk])).toAddEquiv.trans
       (RingHom.quotientKerEquivOfSurjective hg).toAddEquiv
   have he (x : R) : e (Submodule.Quotient.mk x) = g x := by
-    -- `e` is the composite of the two equivalences; each is computed by its own lemma.
+    -- `e` is the composite of the two equivalences; each is computed by its own lemma. The term
+    -- uses two definitional equalities: a composite of additive equivalences applies the first one
+    -- and then the second one (`AddEquiv.trans_apply`), and for an ideal `I` of `R` the class
+    -- `Submodule.Quotient.mk x` is `Ideal.Quotient.mk I x` (`Ideal.Quotient.mk_eq_mk`).
     exact (congrArg (RingHom.quotientKerEquivOfSurjective hg)
       (Submodule.quotEquivOfEq_mk _ _ _ x)).trans
         (RingHom.quotientKerEquivOfSurjective_apply_mk hg x)
