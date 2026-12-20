@@ -133,6 +133,53 @@ theorem apply_mul_eq_of_heq (g h : G) (y : M) {v : E ((g * h)⁻¹ • y)} {w : 
   rwa [Function.update_self, Function.update_apply_of_heq (0 : ∀ z, E z)
     (show (g * h)⁻¹ • y = h⁻¹ • g⁻¹ • y by rw [mul_inv_rev, mul_smul]) hvw] at key
 
+/-! ### Fibre maps that move sections as the action does
+
+Fibre maps are often read from a point `u g x` that equals `g⁻¹ • x` only propositionally, such as
+the image of `x` under the inverse of a diffeomorphism by which `g` acts. When such fibre maps move
+every section as `Φ` does, they agree with `Φ` on single vectors related by `HEq`, and the maps for
+`g` and for `g⁻¹` are inverse to each other. -/
+
+section ForallSection
+
+variable {u : G → M → M}
+
+/-- Fibre maps `A g x : E(u g x) → E x` that agree with `Φ g x : E(g⁻¹ • x) → E x` on the values of
+every section agree with it on vectors that are equal up to `u g x = g⁻¹ • x`. -/
+theorem apply_eq_of_heq_of_forall_section {A : ∀ g x, E (u g x) → E x}
+    (hu : ∀ g x, u g x = g⁻¹ • x)
+    (hA : ∀ g (s : ∀ x, E x) x, A g x (s (u g x)) = Φ g x (s (g⁻¹ • x))) (g : G) (x : M)
+    {v : E (u g x)} {v' : E (g⁻¹ • x)} (hv : v ≍ v') : A g x v = Φ g x v' := by
+  classical
+  have h := hA g (Function.update 0 (u g x) v) x
+  rwa [Function.update_self, Function.update_apply_of_heq (0 : ∀ z, E z) (hu g x) hv] at h
+
+/-- Fibre maps `B g x : E x → E(u g x)` that agree with `Φ g⁻¹ (u g x)` on the values of every
+section agree with it on vectors that are equal up to `x = g⁻¹⁻¹ • u g x`. -/
+theorem apply_eq_of_heq_of_forall_section' {B : ∀ g x, E x → E (u g x)}
+    (hu : ∀ g x, u g x = g⁻¹ • x)
+    (hB : ∀ g (s : ∀ x, E x) x, B g x (s x) = Φ g⁻¹ (u g x) (s (g⁻¹⁻¹ • u g x))) (g : G) (x : M)
+    {v : E x} {v' : E (g⁻¹⁻¹ • u g x)} (hv : v ≍ v') : B g x v = Φ g⁻¹ (u g x) v' := by
+  classical
+  have h := hB g (Function.update 0 x v) x
+  rwa [Function.update_self, Function.update_apply_of_heq (0 : ∀ z, E z)
+    (by rw [hu, inv_inv, smul_inv_smul] : x = g⁻¹⁻¹ • u g x) hv] at h
+
+/-- Fibre maps `A g x : E(u g x) → E x` and `B g x : E x → E(u g x)` that move sections as `Φ` moves
+them by `g` and by `g⁻¹` are inverse to each other: `A g x ∘ B g x = 1`. -/
+theorem apply_apply_eq_of_forall_section {A : ∀ g x, E (u g x) → E x}
+    {B : ∀ g x, E x → E (u g x)}
+    (hA : ∀ g (s : ∀ x, E x) x, A g x (s (u g x)) = Φ g x (s (g⁻¹ • x)))
+    (hB : ∀ g (s : ∀ x, E x) x, B g x (s x) = Φ g⁻¹ (u g x) (s (g⁻¹⁻¹ • u g x)))
+    (g : G) (x : M) (v : E x) : A g x (B g x v) = v := by
+  classical
+  have h₁ := hB g (Function.update 0 x v) x
+  have h₂ := hA g (fun z ↦ Φ g⁻¹ z (Function.update (0 : ∀ z, E z) x v (g⁻¹⁻¹ • z))) x
+  rw [Function.update_self] at h₁
+  rw [h₁, h₂, Φ.apply_inv_apply, Function.update_self]
+
+end ForallSection
+
 section Trivial
 
 variable (M) in
