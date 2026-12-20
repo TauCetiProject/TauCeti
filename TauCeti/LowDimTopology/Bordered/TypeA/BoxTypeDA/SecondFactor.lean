@@ -169,8 +169,10 @@ noncomputable def typeABoxMap (n : ℕ) :
     simp [MultilinearMap.map_update_smul]
 
 theorem typeABoxMap_apply (n : ℕ) (a : Fin n → A) (φ : Y → M) (y : Y') :
-    f.typeABoxMap Mm n a φ y = f.cone.typeABoxAct Mm n a (Sum.elim φ 0) (.inr y) :=
-  (rfl)
+    f.typeABoxMap Mm n a φ y = f.cone.typeABoxAct Mm n a (Sum.elim φ 0) (.inr y) := by
+  have : (LinearEquiv.sumArrowLequivProdArrow Y Y' R M).symm (φ, 0) = Sum.elim φ 0 := by
+    ext (_ | _) <;> simp
+  simp [typeABoxMap, LinearMap.funLeft_apply, this]
 
 /-- **The components of `M ⊠ f` as sums over cuts and paths.** If the operations of `M` vanish
 from arity `K` on, `(M ⊠ f)_{n+1}(φ, a₁, …, aₙ)` has `y`-component the sum, over the lengths
