@@ -216,4 +216,28 @@ theorem coordinateDeriv_interp (h : ℝ) (v : (Fin n → ℤ) → E) (k : Fin n 
   rw [coordinateDeriv_mixedWeight_smul h k ∅ s α hα (by simp), Finset.union_empty]
   rfl
 
+/-- Every iterated coordinate derivative of the interpolant is smooth away from the
+coordinate grid hyperplanes, including derivatives with repeated coordinates. -/
+theorem contDiffAt_coordinateDeriv_interp {h : ℝ} (v : (Fin n → ℤ) → E)
+    (α : List (Fin n)) {x : EuclideanSpace ℝ (Fin n)}
+    (hx : ∀ i, x i / h ∉ range (Int.cast : ℤ → ℝ)) :
+    ContDiffAt ℝ ∞ (coordinateDeriv α (interp h v)) x := by
+  have hc : ∀ i, x i / h ∈ Ioo (interpIndex h x i : ℝ) (interpIndex h x i + 1) := by
+    intro i
+    simp only [interpIndex_apply]
+    exact ⟨Int.floor_lt_self_iff.mpr (hx i), Int.lt_floor_add_one _⟩
+  have hg := (eventuallyEq_interpCellPolynomial h v (interpIndex h x) hc).coordinateDeriv α
+  exact ((contDiff_interpCellPolynomial h v (interpIndex h x)).coordinateDeriv α).contDiffAt
+    |>.congr_of_eventuallyEq hg
+
+/-- On open lattice cells, mixed derivatives in distinct coordinates depend only on
+the set of coordinates, not on their ordering. -/
+theorem coordinateDeriv_interp_eq_of_toFinset_eq (h : ℝ) (v : (Fin n → ℤ) → E)
+    {α β : List (Fin n)} (hα : α.Nodup) (hβ : β.Nodup) (hαβ : α.toFinset = β.toFinset)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : ∀ i, x i / h ∉ range (Int.cast : ℤ → ℝ)) :
+    coordinateDeriv α (interp h v) x = coordinateDeriv β (interp h v) x := by
+  have hc : ∀ i, x i / h ∈ Ioo (⌊x i / h⌋ : ℝ) (⌊x i / h⌋ + 1) :=
+    fun i ↦ ⟨Int.floor_lt_self_iff.mpr (hx i), Int.lt_floor_add_one _⟩
+  rw [coordinateDeriv_interp h v _ α hα hc, coordinateDeriv_interp h v _ β hβ hc, hαβ]
+
 end TauCeti.SymmetricHyperbolic.LatticeGrid
