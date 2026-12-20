@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Contraction
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Prod
 
 /-!
 # The derivative of pullbacks along a family of maps
@@ -295,13 +296,11 @@ private theorem curveVelocity_prodMk {c : ℝ → N} {t : ℝ}
     (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I' c t) :
     Manifold.curveVelocity (𝓘(ℝ, ℝ).prod I') (fun u ↦ (u, c u)) t =
       ((1 : ℝ), (0 : E')) + Prod.mk (α := ℝ) (β := E') 0 (Manifold.curveVelocity I' c t) := by
-  have h := MDifferentiableAt.mfderiv_prodMk_apply (f := id) mdifferentiableAt_id hc (1 : ℝ)
-  rw [Manifold.curveVelocity_apply, Manifold.curveVelocity_apply]
-  refine h.trans ?_
-  rw [mfderiv_id]
-  -- `id 1 = 1` and `0 + v = v`, read in the model `ℝ × E'` of the tangent space.
-  exact Prod.ext (by simp only [Prod.fst_add, add_zero]; rfl)
-    (by simp only [Prod.snd_add]; exact (zero_add _).symm)
+  have h := Manifold.tangentSpaceProdEquiv_curveVelocity_of_hasDerivAt_fst
+    (q := fun u ↦ (u, c u)) (mdifferentiableAt_id.prodMk hc) (hasDerivAt_id t)
+  rw [Manifold.tangentSpaceProdEquiv_apply] at h
+  -- `Prod.snd ∘ (u ↦ (u, c u))` is `c` by definition.
+  exact h.trans (Prod.ext (add_zero (1 : ℝ)).symm (zero_add (Manifold.curveVelocity I' c t)).symm)
 
 omit [IsManifold I 2 M] [I.Boundaryless] [IsManifold I' 2 N] in
 /-- At a point `y` where `p_t` and the curve `u ↦ p u y` are differentiable, the contraction along
