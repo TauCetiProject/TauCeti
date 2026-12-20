@@ -28,9 +28,10 @@ fixed length, and hence for the uniform constants `TauCeti.TypeCotype.tau` and
 infinite `ν`-constants. All three come from freezing the coefficients `ξ` of law `ν` and
 randomizing by independent unimodular scalars (`MeasureTheory.Measure.eLpNorm_lawNorm_smul`),
 together with the moments of `(ξ i • x i)` in `ℓᵖ`
-(`MeasureTheory.Measure.eLpNorm_ofReal_norm_toLp_smul`). Thus for a nonzero symmetric law with
-finite `p`-th moment, `ν`-type `p` and unit-law type `p` are equivalent, and unit-law cotype `q`
-implies `ν`-cotype `q`.
+(`MeasureTheory.Measure.eLpNorm_ofReal_norm_toLp_smul`). Thus for `1 ≤ p`, a symmetric unit law
+`μ` and a nonzero symmetric law `ν` with finite `p`-th moment, `ν`-type `p` and `μ`-type `p` are
+equivalent. For nonzero symmetric `ν` with finite `q`-th moment, unit-law cotype `q` implies
+`ν`-cotype `q`.
 
 ## References
 

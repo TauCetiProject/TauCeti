@@ -155,7 +155,7 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hμs : T
   have hcE : eLpNorm id 1 ν = ‖(c : 𝕜)‖ₑ := by
     rw [hν₁.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm, RCLike.norm_ofReal,
       abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-    rfl
+    simp only [id]
   have hG : AEStronglyMeasurable (fun w : (ι → 𝕜) × (ι → 𝕜) ↦ ∑ i, (w.1 i * (‖w.2 i‖ : 𝕜)) • x i)
       ((Measure.pi fun _ : ι ↦ μ).prod (Measure.pi fun _ : ι ↦ ν)) :=
     (by fun_prop : Continuous _).aestronglyMeasurable

@@ -131,10 +131,10 @@ theorem measurable_norm_toLp {p : ℝ≥0∞} {ι α : Type*} [Fintype ι] [Meas
     Measurable fun a ↦ ‖WithLp.toLp p (f a)‖ := by
   classical
   rcases p.trichotomy with rfl | rfl | hp
-  · simp_rw [norm_eq_card, Set.toFinite_toFinset, Set.toFinset_ofPred, Finset.card_filter,
-      Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-    exact Finset.measurable_sum _ fun i _ ↦
-      Measurable.ite ((hf i) (measurableSet_singleton 0)).compl measurable_const measurable_const
+  · have hsum : Measurable fun a ↦ ∑ i, (if ‖f a i‖ ≠ 0 then (1 : ℝ) else 0) :=
+      Finset.measurable_sum _ fun i _ ↦
+        Measurable.ite ((hf i) (measurableSet_singleton 0)).compl measurable_const measurable_const
+    simpa [norm_eq_card, Finset.card_filter] using hsum
   · simp_rw [norm_eq_ciSup]
     exact Measurable.iSup hf
   · simp_rw [norm_eq_sum hp]

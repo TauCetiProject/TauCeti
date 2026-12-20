@@ -140,7 +140,7 @@ theorem measurable_lawNorm_smul [SigmaFinite ν] (x : ι → E) :
   convert hg.eLpNorm_prod_right (p := s) (ν := Measure.pi fun _ : ι ↦ ν) using 2 with z
   rw [lawNorm_def, ← eLpNorm_eNorm _
     (by fun_prop : Continuous fun u : ι → 𝕜 ↦ ∑ i, u i • (z • x) i).aestronglyMeasurable]
-  rfl
+  simp only [Pi.smul_apply']
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
 times the norm of the vector at any coordinate, for every coefficient law. -/
