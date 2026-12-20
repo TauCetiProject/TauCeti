@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Data.Finset.Grade
 public import Mathlib.Order.ModularLattice
+import Mathlib.Data.Finset.Interval
+import TauCeti.CategoryTheory.Category.Preorder
 
 /-!
 # Commutative cubes from their edge maps
@@ -22,7 +24,9 @@ map along an inclusion `S ⊆ T` is the composite of edge maps along any maximal
 
 Likewise a map of cubes only needs to commute with the edge maps:
 `CategoryTheory.NatTrans.ofCubeEdges` builds a natural transformation between functors
-`Finset ι ⥤ C` from components that are natural along every edge.
+`Finset ι ⥤ C` from components that are natural along every edge. It is
+`CategoryTheory.NatTrans.ofCovBy` of `TauCeti.CategoryTheory.Category.Preorder` for the locally
+finite order `Finset ι`, without a decidable-equality hypothesis on `ι`.
 
 These are the analogues for the Boolean cube of `CategoryTheory.Functor.ofSequence` and
 `CategoryTheory.NatTrans.ofSequence` for the ordered set `ℕ`. The cube of resolutions of a link
@@ -41,6 +45,9 @@ saddle maps, is a cube of this kind; its signed totalization
 
 * `CategoryTheory.Functor.ofCubeEdges_map_of_covBy`: along an edge the cube has the given edge
   map.
+* `CategoryTheory.Functor.ext_of_covBy`: two functors `Finset ι ⥤ C` agreeing on vertices and
+  edge maps are equal, so `Functor.ofCubeEdges d hd` is the only functor with vertices `X` and
+  edge maps `d`.
 
 ## References
 
@@ -163,6 +170,24 @@ theorem ofCubeEdges_map_homOfLE_insert [DecidableEq ι] {S : Finset ι} {a : ι}
     (ofCubeEdges d hd).map (homOfLE (subset_insert a S)) = d (covBy_insert ha) :=
   ofCubeEdges_map_of_covBy d hd _ _
 
+/-- Two functors `Finset ι ⥤ C` with the same vertices and the same edge maps are equal. -/
+theorem ext_of_covBy {F G : Finset ι ⥤ C} (h_obj : ∀ S, F.obj S = G.obj S)
+    (h_map : ∀ ⦃S T : Finset ι⦄ (h : S ⋖ T), F.map (homOfLE h.le) =
+      eqToHom (h_obj S) ≫ G.map (homOfLE h.le) ≫ eqToHom (h_obj T).symm) : F = G := by
+  refine Functor.ext h_obj fun S T φ ↦ ?_
+  suffices ∀ S (h : S ⊆ T), F.map (homOfLE h) =
+      eqToHom (h_obj S) ≫ G.map (homOfLE h) ≫ eqToHom (h_obj T).symm from this S (leOfHom φ)
+  intro S h
+  induction hk : #T - #S using Nat.strong_induction_on generalizing S with
+  | _ k ih =>
+  obtain rfl | hST := eq_or_ne S T
+  · simp
+  obtain ⟨U, hSU, hUT⟩ := exists_covBy_le_of_lt (h.lt_of_ne hST)
+  rw [← homOfLE_comp hSU.le hUT, F.map_comp, G.map_comp, h_map hSU,
+    ih _ (hk ▸ Nat.sub_lt_sub_left (card_lt_card (h.lt_of_ne hST)) (card_lt_card hSU.lt)) U hUT
+      rfl]
+  simp
+
 end Functor
 
 namespace NatTrans
@@ -171,27 +196,14 @@ variable {F G : Finset ι ⥤ C} (app : ∀ S, F.obj S ⟶ G.obj S)
   (naturality : ∀ ⦃S T : Finset ι⦄ (h : S ⋖ T),
     F.map (homOfLE h.le) ≫ app T = app S ≫ G.map (homOfLE h.le))
 
-include naturality in
-/-- Components that are natural along every edge of the cube are natural along every
-inclusion. -/
-private lemma naturality_homOfLE {S T : Finset ι} (h : S ⊆ T) :
-    F.map (homOfLE h) ≫ app T = app S ≫ G.map (homOfLE h) := by
-  induction hk : #T - #S using Nat.strong_induction_on generalizing S with
-  | _ k ih =>
-  obtain rfl | hST := eq_or_ne S T
-  · simp
-  obtain ⟨U, hSU, hUT⟩ := exists_covBy_le_of_lt (h.lt_of_ne hST)
-  rw [← homOfLE_comp hSU.le hUT, F.map_comp, G.map_comp, assoc,
-    ih _ (hk ▸ Nat.sub_lt_sub_left (card_lt_card (h.lt_of_ne hST)) (card_lt_card hSU.lt)) hUT rfl,
-    ← assoc, naturality hSU, assoc]
-
 /-- The map of cubes `F ⟶ G` with components `app`, which need only be natural along the edges
-`S ⋖ T` of the cube. -/
+`S ⋖ T` of the cube. It is `CategoryTheory.NatTrans.ofCovBy` for the locally finite order
+`Finset ι`, without a decidable-equality hypothesis on `ι`. -/
 def ofCubeEdges : F ⟶ G where
   app := app
   naturality S T f := by
-    rw [Subsingleton.elim f (homOfLE (leOfHom f))]
-    exact naturality_homOfLE app naturality (leOfHom f)
+    classical
+    simpa only [ofCovBy_app] using (ofCovBy app naturality).naturality f
 
 /-- The components of `NatTrans.ofCubeEdges app naturality` are `app`. -/
 @[simp]
