@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
+public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Morphism
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Over
 public import TauCeti.Geometry.Toric.Algebraic.IntegralModel
 
@@ -135,3 +136,47 @@ theorem finiteFanSchemeComplexIso_hom_comp_algebraicRealizationStructureMap :
   exact Over.w (affineToricSchemeIsoAddMonoidAlgebraSpec Φ.lattice σ).inv
 
 end TauCeti.Toric.Fan
+
+namespace TauCeti.Toric.FanHom
+
+variable {N N' V V' : Type} [AddCommGroup N] [AddCommGroup N']
+  [AddCommGroup V] [AddCommGroup V'] [Module ℝ V] [Module ℝ V']
+  {i : N →+ V} {i' : N' →+ V'} {Φ : Fan i} {Ψ : Fan i'}
+
+private theorem affineCoordinateRingMap_comp_toMultiplicativeAlgEquiv
+    (f : FanHom Φ Ψ) (σ : Φ.cones) (τ : Ψ.cones)
+    (h : Set.MapsTo f.realMap (σ.val : Set V) (τ.val : Set V')) :
+    (affineCoordinateRingMap Φ.lattice Ψ.lattice f.latticeMap f.realMap f.map_lattice h).comp
+        (AddMonoidAlgebra.toMultiplicativeAlgEquiv ℂ ℂ (dualSemigroup Ψ.lattice τ.val) :
+          _ →ₐ[ℂ] _) =
+      (AddMonoidAlgebra.toMultiplicativeAlgEquiv ℂ ℂ (dualSemigroup Φ.lattice σ.val) :
+        _ →ₐ[ℂ] _).comp
+        (coneChartRingMap ℂ Φ.lattice Ψ.lattice f.latticeMap f.realMap f.map_lattice h) :=
+  AddMonoidAlgebra.algHom_ext (fun m ↦ by
+    simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply,
+      AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, affineCoordinateRingMap_single,
+      coneChartRingMap_single]) (Subsingleton.elim _ _)
+
+/-- The complex fan scheme comparison is natural in morphisms of fans. -/
+@[reassoc]
+theorem finiteFanSchemeComplexIso_hom_comp_algebraicMap (f : FanHom Φ Ψ) :
+    Φ.finiteFanSchemeComplexIso.hom ≫ f.algebraicMap =
+      f.finiteFanSchemeMap ℂ ≫ Ψ.finiteFanSchemeComplexIso.hom := by
+  rw [← cancel_epi Φ.finiteFanSchemeComplexIso.inv, Iso.inv_hom_id_assoc,
+    ← cancel_mono Ψ.finiteFanSchemeComplexIso.inv, Category.assoc, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
+  ext σ : 1
+  rw [f.affineToricChartι_comp_algebraicMap_assoc,
+    Fan.affineToricChartι_finiteFanSchemeComplexIso_inv,
+    Fan.affineToricChartι_finiteFanSchemeComplexIso_inv_assoc,
+    f.affineChartι_comp_finiteFanSchemeMap, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [affineToricChartMap_def, affineChartMap_def, affineToricSchemeMap_def, coneChartMap_def,
+    affineToricSchemeIsoAddMonoidAlgebraSpec_hom_left,
+    affineToricSchemeIsoAddMonoidAlgebraSpec_hom_left, ← Spec.map_comp, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  exact congrArg (fun φ : _ →ₐ[ℂ] _ ↦ Spec.map (CommRingCat.ofHom φ.toRingHom))
+    (f.affineCoordinateRingMap_comp_toMultiplicativeAlgEquiv σ
+      ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩ (f.mapsTo_leastCone σ.property))
+
+end TauCeti.Toric.FanHom
