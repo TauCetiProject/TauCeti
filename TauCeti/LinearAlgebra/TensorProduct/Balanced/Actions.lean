@@ -236,6 +236,13 @@ theorem congr_smul_right (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
   rw [congr_apply, congr_apply]
   exact map_smul_right T f.toLinearMap g.toLinearMap hf hg hgt t z
 
+/-- Lifting the universes of the factors respects the outer right action. -/
+theorem ulift_smul_right (t : T) (z : BalancedTensorProduct k A (ULift.{w} M) (ULift.{w} N)) :
+    ulift (t • z) = t • ulift z := by
+  induction z using induction_on with
+  | ht m n => simp [ULift.ext_iff]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
 end Map
 
 section Lift

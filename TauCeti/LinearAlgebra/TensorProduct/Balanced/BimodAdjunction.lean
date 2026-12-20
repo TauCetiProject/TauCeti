@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Hom
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj
+public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 
@@ -20,7 +21,7 @@ For rings `A` and `B` and an `(A, B)`-bimodule `M` (a left `A`-module with a com
 * `TauCeti.BalancedTensorProduct.bimodLeftFunctor A B M : ModuleCat B ⥤ ModuleCat A`, the functor
   `M ⊗_B -`, with the left `A`-action of `TauCeti.BalancedTensorProduct.leftModule`;
 * `TauCeti.BalancedTensorProduct.bimodHomRight A B M : ModuleCat A ⥤ ModuleCat B`, the functor
-  `Hom_A(M, -)`, where `b` acts by `(b • f)(m) = f(m b)`;
+  `Hom_A(M, -)`, where `b` acts by `(b • f)(m) = f(m b)` (`TauCeti.OppositeDual.homModule`);
 * `TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction`, the adjunction
   `bimodLeftFunctor A B M ⊣ bimodHomRight A B M`.
 
@@ -39,7 +40,8 @@ adjunction for `M` itself is restricted from it along the fully faithful univers
 `TauCeti.BalancedTensorProduct.ulift`). Under the adjunction, a map `φ : M ⊗_B N ⟶ X` corresponds
 to `n ↦ (m ↦ φ (m ⊗ n))` (`bimodLeftHomAdjunction_homEquiv_apply_hom_apply_apply`), and a map
 `ψ : N ⟶ Hom_A(M, X)` to `m ⊗ n ↦ ψ n m`
-(`bimodLeftHomAdjunction_homEquiv_symm_apply_hom_tmul`).
+(`bimodLeftHomAdjunction_homEquiv_symm_apply_hom_tmul`). These are the formulas of the
+module-level bijection `TauCeti.BalancedTensorProduct.uncurryEquiv`.
 
 ## References
 
@@ -90,46 +92,23 @@ theorem bimodLeftFunctor_map_hom_tmul {N N' : ModuleCat.{v} B} (g : N ⟶ N') (m
     ((bimodLeftFunctor A B M).map g).hom (tmul ℤ B m n) = tmul ℤ B m (g.hom n) :=
   (lTensorLeft_apply ℤ M A g.hom _).trans (lTensor_tmul g.hom m n)
 
-/-- `b ↦ (f ↦ f ∘ (op b • -))`, the ring map through which `B` acts on `Hom_A(M, X)`. -/
-private def toDomMulAct : B →+* (Bᵐᵒᵖ)ᵈᵐᵃ where
-  toFun b := DomMulAct.mk (MulOpposite.op b)
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-/-- The left `B`-module structure on `Hom_A(M, X)` for an `(A, B)`-bimodule `M`: `b` acts by
-precomposition with the right action `m ↦ m b` of `b` on `M`. It is not an instance, since `B`
-might act on `Hom_A(M, X)` in other ways, for instance through `X`. -/
-@[instance_reducible]
-def bimodHomModule (X : Type*) [AddCommGroup X] [Module A X] : Module B (M →ₗ[A] X) :=
-  Module.compHom (M →ₗ[A] X) (toDomMulAct B)
-
-/-- On `Hom_A(M, X)`, `b` acts by precomposition with `m ↦ op b • m`. -/
-@[simp]
-theorem bimodHomModule_smul_apply (X : Type*) [AddCommGroup X] [Module A X] (b : B)
-    (f : M →ₗ[A] X) (m : M) :
-    letI := bimodHomModule A B M X
-    (b • f) m = f (MulOpposite.op b • m) :=
-  DomMulAct.smul_linearMap_apply _ f m
-
 /-- The functor `Hom_A(M, -) : ModuleCat A ⥤ ModuleCat B` for an `(A, B)`-bimodule `M`, with the
-left `B`-action `bimodHomModule`. It is right adjoint to `M ⊗_B -`
+left `B`-action `TauCeti.OppositeDual.homModule` by precomposition. It is right adjoint to `M ⊗_B -`
 (`TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction`). -/
 -- Exposed so that its values are modules of linear maps, whose elements apply to `M`.
 @[expose]
 def bimodHomRight : ModuleCat.{v} A ⥤ ModuleCat.{v} B where
   obj X :=
-    letI := bimodHomModule A B M X
+    letI := OppositeDual.homModule B A M X
     ModuleCat.of B (M →ₗ[A] X)
   map {X Y} g :=
-    letI := bimodHomModule A B M X
-    letI := bimodHomModule A B M Y
+    letI := OppositeDual.homModule B A M X
+    letI := OppositeDual.homModule B A M Y
     ModuleCat.ofHom
       { toFun f := g.hom ∘ₗ f
         map_add' f f' := LinearMap.comp_add f f' g.hom
         map_smul' b f := LinearMap.ext fun m ↦ by
-          simp only [RingHom.id_apply, LinearMap.comp_apply, bimodHomModule_smul_apply] }
+          simp only [RingHom.id_apply, LinearMap.comp_apply, OppositeDual.homModule_smul_apply] }
   map_id _ := (rfl)
   map_comp _ _ := (rfl)
 
@@ -310,7 +289,7 @@ private def homCovLeftObjIso (X : ModuleCat.{v} A) :
         ((homValueAddEquiv A B M c' X).apply_symm_apply _)).trans ?_
       refine (congrArg (fun h ↦ (h.hom f : M →ₗ[A] X) m)
         (moduleCatEquivModCat_functor_obj_obj_map B ((bimodHomRight A B M).obj X) g)).trans ?_
-      refine (bimodHomModule_smul_apply A B M X _ f m).trans ?_
+      refine (OppositeDual.homModule_smul_apply B A M X _ f m).trans ?_
       refine Eq.symm ((congrArg (fun φ ↦ (sliceLeftHomAddEquiv A B M c'.unop X φ) m)
         (homCovLeftObjObjEquiv_obj_map _ _ g _)).trans ?_)
       exact (homCovLeftObjObjEquiv_homValueAddEquiv_symm_hom_app_apply A B M c X f _ _).trans
@@ -426,18 +405,22 @@ private def uliftHomIso :
     ModuleCat.uliftFunctor.{max u t} A ⋙ bimodHomRight A B (ULift.{max u t} M) ≅
       bimodHomRight A B M ⋙ ModuleCat.uliftFunctor.{max u t} B :=
   NatIso.ofComponents (fun X ↦
-    letI := bimodHomModule A B (ULift.{max u t} M) ((ModuleCat.uliftFunctor.{max u t} A).obj X)
-    letI := bimodHomModule A B M X
+    letI := OppositeDual.homModule B A (ULift.{max u t} M)
+      ((ModuleCat.uliftFunctor.{max u t} A).obj X)
+    letI := OppositeDual.homModule B A M X
     LinearEquiv.toModuleIso <| AddEquiv.toLinearEquiv
     (((LinearEquiv.arrowCongrAddEquiv ULift.moduleEquiv ULift.moduleEquiv).trans
       AddEquiv.ulift.symm :
         ((ModuleCat.uliftFunctor.{max u t} A ⋙ bimodHomRight A B (ULift.{max u t} M)).obj X) ≃+
           ((bimodHomRight A B M ⋙ ModuleCat.uliftFunctor.{max u t} B).obj X)))
-    -- `B`-linearity holds by definition: on both sides `b` acts by precomposition with
-    -- `m ↦ op b • m` (`bimodHomModule_smul_apply`), and `Bᵐᵒᵖ` acts on `ULift M` through `down`.
-    -- `simp` cannot prove it, since the values of the composite functors carry the module
-    -- structures of `ModuleCat.of`.
-      fun _ _ ↦ rfl)
+    -- On both sides `b` acts by precomposition with `m ↦ op b • m`, and `Bᵐᵒᵖ` acts on `ULift M`
+    -- through `down`.
+      fun b (f : ULift.{max u t} M →ₗ[A] (ModuleCat.uliftFunctor.{max u t} A).obj X) ↦
+        ULift.ext <| LinearMap.ext fun m ↦
+          (congrArg ULift.down
+            (OppositeDual.homModule_smul_apply B A (ULift.{max u t} M) _ b f (ULift.up m))).trans
+            (OppositeDual.homModule_smul_apply B A M X b
+              (LinearEquiv.arrowCongrAddEquiv ULift.moduleEquiv ULift.moduleEquiv f) m).symm)
     -- Naturality holds by definition, as both functors act by postcomposition, which commutes
     -- with conjugation by `ULift.up`.
     fun _ ↦ rfl
