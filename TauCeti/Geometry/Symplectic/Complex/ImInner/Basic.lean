@@ -69,8 +69,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   standard symplectic form and complex structure of `ℝⁿ × ℝⁿ` to those of `ℂⁿ`; with
   `TauCeti.real_inner_complexEuclideanEquivRealProd_symm`, it carries the standard compatible
   triple.
-* `TauCeti.isSymplectomorphism_sumEquivProd`: splitting the coordinates of `ℂ^{ι ⊕ κ}` carries
-  `Im ⟪·, ·⟫_ℂ` to the direct sum of the forms of `ℂ^ι` and `ℂ^κ`.
+* `TauCeti.isSymplectomorphism_sumEquivProd_symm`: joining the coordinates of `ℂ^ι` and `ℂ^κ` into
+  those of `ℂ^{ι ⊕ κ}` carries the direct sum of the forms `Im ⟪·, ·⟫_ℂ` to `Im ⟪·, ·⟫_ℂ`.
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff_map`: Lagrangian subspaces of `ℂⁿ` in real
   coordinates.
 
@@ -254,14 +254,15 @@ theorem imInnerSymplecticForm_euclideanSpace_apply (v w : EuclideanSpace ℂ ι)
   simp [Complex.mul_im]
   ring
 
-/-- **Splitting the coordinates of `ℂ^{ι ⊕ κ}`.** The identification
-`EuclideanSpace.sumEquivProd` of `ℂ^{ι ⊕ κ}` with `ℂ^ι × ℂ^κ` carries `Im ⟪·, ·⟫_ℂ` to the
-direct sum of the forms `Im ⟪·, ·⟫_ℂ` of the two factors. -/
-theorem isSymplectomorphism_sumEquivProd {κ : Type*} [Fintype κ] :
-    SymplecticForm.IsSymplectomorphism (imInnerSymplecticForm (EuclideanSpace ℂ (ι ⊕ κ)))
+/-- **Joining the coordinates of `ℂ^ι` and `ℂ^κ`.** The inverse of the identification
+`EuclideanSpace.sumEquivProd` of `ℂ^{ι ⊕ κ}` with `ℂ^ι × ℂ^κ` carries the direct sum of the forms
+`Im ⟪·, ·⟫_ℂ` of the two factors to `Im ⟪·, ·⟫_ℂ`. -/
+theorem isSymplectomorphism_sumEquivProd_symm {κ : Type*} [Fintype κ] :
+    SymplecticForm.IsSymplectomorphism
       ((imInnerSymplecticForm (EuclideanSpace ℂ ι)).prod
         (imInnerSymplecticForm (EuclideanSpace ℂ κ)))
-      (EuclideanSpace.sumEquivProd.toLinearEquiv.restrictScalars ℝ) := by
+      (imInnerSymplecticForm (EuclideanSpace ℂ (ι ⊕ κ)))
+      (EuclideanSpace.sumEquivProd.symm.toLinearEquiv.restrictScalars ℝ) := by
   refine SymplecticForm.isSymplectomorphism_iff.2 fun u w ↦ ?_
   simp [imInnerSymplecticForm_apply, PiLp.inner_apply, Fintype.sum_sum_type, Complex.im_sum]
 

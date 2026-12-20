@@ -24,8 +24,8 @@ that the index of a pair of such product paths is the sum of the indices of the 
 
 The proof computes both sides in coordinates. Darboux coordinates `e₁ : V ≃ ℂᵐ` and
 `e₂ : W ≃ ℂᵏ` combine, through the splitting `ℂ^{m ⊕ k} ≃ ℂᵐ × ℂᵏ`, into Darboux coordinates of
-`V × W` (`TauCeti.isSymplectomorphism_sumEquivProd`). Under the splitting, block-diagonal unitary
-frames frame the products of the subspaces framed by their blocks
+`V × W` (`TauCeti.isSymplectomorphism_sumEquivProd_symm`). Under the splitting, block-diagonal
+unitary frames frame the products of the subspaces framed by their blocks
 (`Matrix.realImage_fromBlocks_diagonal`), and the direct-sum axiom of the matrix pair index
 (`Matrix.UnitaryGroup.pairMaslovIndex_sum`) finishes.
 
@@ -109,20 +109,11 @@ theorem pairMaslovIndex_prod (Λ₁ Λ₁' : ω₁.LagrangianPath) (Λ₂ Λ₂'
   obtain ⟨_, _, γ₂, hγ₂⟩ := Λ₂.exists_path_realImage_eq e₂ he₂
   obtain ⟨_, _, δ₂, hδ₂⟩ := Λ₂'.exists_path_realImage_eq e₂ he₂
   -- Darboux coordinates of `V × W`: those of the factors, followed by `ℂᵐ × ℂᵏ ≃ ℂ^{m ⊕ k}`.
-  let s : EuclideanSpace ℂ (Fin m ⊕ Fin k) ≃ₗ[ℝ]
-      EuclideanSpace ℂ (Fin m) × EuclideanSpace ℂ (Fin k) :=
-    EuclideanSpace.sumEquivProd.toLinearEquiv.restrictScalars ℝ
+  let s := LinearEquiv.restrictScalars ℝ
+    (EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := Fin m) (κ := Fin k)).symm.toLinearEquiv
   have he : IsSymplectomorphism (ω₁.prod ω₂) (imInnerSymplecticForm _)
-      ((e₁.prodCongr e₂).trans s.symm) :=
-    (he₁.prodCongr he₂).trans isSymplectomorphism_sumEquivProd.symm
-  -- `s.symm` in the form `realImage_fromBlocks_diagonal` uses for the splitting; the two differ
-  -- only by the `LinearEquiv.symm`/`restrictScalars` wrappers, so agree pointwise by definition.
-  have hs : (s.symm : EuclideanSpace ℂ (Fin m) × EuclideanSpace ℂ (Fin k) →ₗ[ℝ]
-      EuclideanSpace ℂ (Fin m ⊕ Fin k)) =
-      ((EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := Fin m) (κ := Fin k)).symm.toLinearEquiv :
-        EuclideanSpace ℂ (Fin m) × EuclideanSpace ℂ (Fin k) →ₗ[ℂ]
-          EuclideanSpace ℂ (Fin m ⊕ Fin k)).restrictScalars ℝ :=
-    LinearMap.ext fun _ ↦ rfl
+      ((e₁.prodCongr e₂).trans s) :=
+    (he₁.prodCongr he₂).trans isSymplectomorphism_sumEquivProd_symm
   -- In these coordinates the block-diagonal frames frame the product paths.
   have hframe {Γ₁ : ω₁.LagrangianPath} {Γ₂ : ω₂.LagrangianPath} {U₀ U₁ : unitaryGroup (Fin m) ℂ}
       {X₀ X₁ : unitaryGroup (Fin k) ℂ} {γ : Path U₀ U₁} {δ : Path X₀ X₁}
@@ -132,11 +123,11 @@ theorem pairMaslovIndex_prod (Λ₁ Λ₁' : ω₁.LagrangianPath) (Λ₂ Λ₂'
         (Γ₂ t).map (e₂ : W →ₗ[ℝ] EuclideanSpace ℂ (Fin k))) (t : I) :
       (((γ.prod δ).map continuous_sum) t : Matrix _ _ ℂ).realImage =
         (Γ₁.prod Γ₂ t).map
-          ((e₁.prodCongr e₂).trans s.symm : V × W →ₗ[ℝ] EuclideanSpace ℂ (Fin m ⊕ Fin k)) := by
+          ((e₁.prodCongr e₂).trans s : V × W →ₗ[ℝ] EuclideanSpace ℂ (Fin m ⊕ Fin k)) := by
     simp only [Path.map_coe, Function.comp_apply, Path.prod_coe, coe_sum, prod_apply]
     rw [realImage_fromBlocks_diagonal, hγ, hδ]
     simp only [LinearEquiv.coe_trans, Submodule.map_comp, LinearEquiv.coe_prodCongr,
-      LinearMap.prodMap_map_prod, hs]
+      LinearMap.prodMap_map_prod, s, LinearEquiv.restrictScalars_toLinearMap]
   rw [(Λ₁.prod Λ₂).pairMaslovIndex_eq (Λ₁'.prod Λ₂') _ he _ _ (hframe hγ₁ hγ₂)
       (hframe hδ₁ hδ₂), pairMaslovIndex_sum, Λ₁.pairMaslovIndex_eq Λ₁' e₁ he₁ γ₁ δ₁ hγ₁ hδ₁,
     Λ₂.pairMaslovIndex_eq Λ₂' e₂ he₂ γ₂ δ₂ hγ₂ hδ₂]
