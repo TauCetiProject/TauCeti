@@ -104,7 +104,7 @@ variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
 is separated, quasi-compact and smooth of relative dimension `d` over `Spec k` (for instance, if
 `Y` is separated and quasi-compact over `Spec R` and smooth after base change), the points of `Y`
 with values in `k`-algebras have an atlas of dimension `d`. -/
-theorem hasAtlas_algPointsFunctor_obj (Y : Over (Spec (CommRingCat.of R))) (d : ℕ)
+theorem hasAtlas_algPointsFunctor_obj {Y : Over (Spec (CommRingCat.of R))} (d : ℕ)
     [IsSeparated (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
     [QuasiCompact (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
     [SmoothOfRelativeDimension d
@@ -117,7 +117,7 @@ theorem hasAtlas_algPointsFunctor_obj (Y : Over (Spec (CommRingCat.of R))) (d : 
     ‹IsSeparated (Limits.pullback.snd _ _)›
   have : QuasiCompact ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
     ‹QuasiCompact (Limits.pullback.snd _ _)›
-  (hasAtlas_pointsFunctor_obj d).of_iso (algPointsFunctorObjIso Y).symm
+  (hasAtlas_pointsFunctor_obj d).of_iso ((algPointsFunctorIso R k).app Y).symm
 
 end BaseChange
 

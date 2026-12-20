@@ -18,8 +18,8 @@ points functor of `Y_k` over `k`.
 
 ## Main definitions
 
-* `TauCeti.CommAlgCat.algPointsFunctorObjIso`: the points of `Y` on `k`-algebras are the points of
-  the base change of `Y` to `k`.
+* `TauCeti.CommAlgCat.algPointsFunctorIso`: the points on `k`-algebras of a scheme over `Spec R`
+  are the points of its base change to `k`, naturally in the scheme.
 -/
 
 public section
@@ -32,39 +32,40 @@ namespace TauCeti.CommAlgCat
 
 variable (R k : Type u) [CommRing R] [CommRing k] [Algebra R k]
 
-variable {R k} in
 /-- **Points on `k`-algebras are points of the base change.** For a scheme `Y` over `Spec R`, its
 points with values in `k`-algebras are the points of the base change `Y ×_{Spec R} Spec k` over
 `Spec k`: morphisms `Spec A ⟶ Y` over `Spec R` correspond to morphisms to the pullback over
-`Spec k` (`Over.mapPullbackAdj`), naturally in `A`. -/
-noncomputable def algPointsFunctorObjIso (Y : Over (Spec (CommRingCat.of R))) :
-    (algPointsFunctor R k).obj Y ≅
-      (pointsFunctor k).obj
-        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y) :=
-  (Functor.isoWhiskerRight (NatIso.op (algSpecMapIso R k)) (yoneda.obj Y) ≪≫
-    (Functor.isoWhiskerLeft (algSpec (CommRingCat.of k)).op
-      ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).compYonedaIso.app
-        Y)).symm)
+`Spec k` (`Over.mapPullbackAdj`), naturally in `A` and in `Y`. -/
+noncomputable def algPointsFunctorIso :
+    algPointsFunctor R k ≅
+      Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⋙ pointsFunctor k :=
+  Functor.isoWhiskerLeft yoneda
+      ((Functor.whiskeringLeft _ _ (Type u)).mapIso (NatIso.op (algSpecMapIso R k))) ≪≫
+    Functor.isoWhiskerRight
+      (Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).compYonedaIso.symm
+      ((Functor.whiskeringLeft _ _ (Type u)).obj (algSpec (CommRingCat.of k)).op)
 
-variable {R k} in
-/-- `algPointsFunctorObjIso` sends a point to its transpose under `Over.mapPullbackAdj`. -/
-@[simp]
-theorem algPointsFunctorObjIso_hom_app_apply (Y : Over (Spec (CommRingCat.of R)))
-    (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ) (x : ((algPointsFunctor R k).obj Y).obj A) :
-    (algPointsFunctorObjIso Y).hom.app A x =
+variable {R k}
+
+-- Not `@[simp]`: the type of the left-hand side contains `Functor.comp_obj`, which `simp`
+-- rewrites first, so the lemma would not be in simp-normal form.
+/-- `algPointsFunctorIso` sends a point to its transpose under `Over.mapPullbackAdj`. -/
+theorem algPointsFunctorIso_hom_app_app_apply {Y : Over (Spec (CommRingCat.of R))}
+    {A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ}
+    (x : (algSpec (CommRingCat.of R)).obj
+      (op (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop.unop)) ⟶ Y) :
+    ((algPointsFunctorIso R k).hom.app Y).app A x =
       (Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).homEquiv _ Y
         ((algSpecMapIso R k).hom.app A.unop ≫ x) :=
   (rfl)
 
-variable {R k} in
-/-- The inverse of `algPointsFunctorObjIso` sends a point of the base change to its transpose
-under `Over.mapPullbackAdj`. -/
-@[simp]
-theorem algPointsFunctorObjIso_inv_app_apply (Y : Over (Spec (CommRingCat.of R)))
-    (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
-    (y : ((pointsFunctor k).obj
-      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y)).obj A) :
-    (algPointsFunctorObjIso Y).inv.app A y =
+/-- The inverse of `algPointsFunctorIso` sends a point of the base change to its transpose under
+`Over.mapPullbackAdj`. -/
+theorem algPointsFunctorIso_inv_app_app_apply {Y : Over (Spec (CommRingCat.of R))}
+    {A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ}
+    (y : (algSpec (CommRingCat.of k)).obj A.unop ⟶
+      (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y) :
+    ((algPointsFunctorIso R k).inv.app Y).app A y =
       (algSpecMapIso R k).inv.app A.unop ≫
         ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).homEquiv _ Y).symm
           y :=
