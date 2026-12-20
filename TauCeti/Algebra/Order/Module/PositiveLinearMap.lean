@@ -11,12 +11,14 @@ public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Algebra.Order.Star.Basic
 
 /-!
-# Coercion, equivalences, and faithfulness kernels of positive linear maps
+# Positive linear maps, absolute values, equivalences, and faithfulness kernels
 
 Mathlib's `PositiveLinearMap.ofClass` reinterprets an element of a type of positive linear maps as
 a bundled positive linear map, but has no lemma computing its coercion to a function. This file
 supplies the simp lemma `PositiveLinearMap.coe_ofClass`, matching `LinearMap.coe_ofClass` and
 `PositiveContinuousLinearMap.coe_ofClass`.
+
+A positive linear map `L` between vector lattices satisfies `|L f| ≤ L |f|`.
 
 An order-preserving linear equivalence `e : U ≃ₗ[R] V` induces a bijection between positive linear
 maps out of `U` and positive linear maps out of `V`, by precomposition with `e.symm` and `e`. When
@@ -30,6 +32,7 @@ A faithful positive linear map on a proper star-ordered ring vanishes on `star a
 ## Main declarations
 
 * `PositiveLinearMap.coe_ofClass`: coercion of `PositiveLinearMap.ofClass f` as a function.
+* `PositiveLinearMap.abs_apply_le_apply_abs` bounds the absolute value of the image of `f`.
 * `LinearEquiv.positiveLinearMapCongrLeft`: transport of positive linear maps along an
   order-preserving linear equivalence.
 * `AlgEquiv.normalizedPositiveLinearMapCongrLeft`: transport of positive linear maps taking a

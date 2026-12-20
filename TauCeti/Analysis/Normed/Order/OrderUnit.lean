@@ -83,6 +83,7 @@ self-adjoint part of a unital C⋆-algebra is treated in `TauCeti.Analysis.CStar
   `TauCeti.IsOrderUnitNorm.pi`, `TauCeti.isOrderUnitNorm_real_one`,
   `TauCeti.isOrderUnitNorm_continuousMap_one`: subspaces, finite nonempty products and
   examples.
+* `ContinuousMap.le_norm_smul_one` bounds a real-valued continuous function by its supremum norm.
 
 ## References
 
@@ -391,6 +392,13 @@ end IsOrderUnitNorm
 theorem isOrderUnitNorm_real_one : IsOrderUnitNorm (1 : ℝ) where
   norm_eq_one := norm_one
   norm_le_iff _ := by simp [Real.norm_eq_abs, abs_le]
+
+/-- A real-valued continuous function on a compact space is bounded above by the constant
+function with value `‖f‖`. -/
+theorem _root_.ContinuousMap.le_norm_smul_one {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    (f : C(X, ℝ)) : f ≤ ‖f‖ • (1 : C(X, ℝ)) :=
+  ContinuousMap.le_def.mpr fun x ↦ by
+    simpa using (le_abs_self (f x)).trans (f.norm_coe_le_norm x)
 
 /-- For a nonempty compact space `K`, the supremum norm on `C(K, ℝ)` is the order-unit norm of
 the constant function `1`. -/

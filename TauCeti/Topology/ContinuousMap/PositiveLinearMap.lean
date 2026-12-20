@@ -22,6 +22,7 @@ automatically continuous, and its operator norm is `‖L 1‖`.
 
 ## Main results
 
+* `PositiveLinearMap.abs_apply_apply_le` bounds `|L f y|` by `‖f‖ * L 1 y` at each point `y`.
 * `PositiveLinearMap.norm_apply_le`: `‖L f‖ ≤ ‖L 1‖ * ‖f‖` on `C(X, ℝ)`, for `X` compact.
 * `PositiveLinearMap.continuous_of_compactSpace`: such a map is continuous.
 * `PositiveContinuousLinearMap.opNorm_eq_norm_apply_one`: its operator norm is `‖L 1‖`.
@@ -34,11 +35,6 @@ automatically continuous, and its operator norm is `‖L 1‖`.
 
 public section
 
-private theorem le_norm_smul_one {X : Type*} [TopologicalSpace X] [CompactSpace X]
-    (f : C(X, ℝ)) : f ≤ ‖f‖ • (1 : C(X, ℝ)) :=
-  ContinuousMap.le_def.mpr fun x ↦ by
-    simpa using (le_abs_self (f x)).trans (f.norm_coe_le_norm x)
-
 namespace PositiveLinearMap
 
 variable {X Y : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y]
@@ -49,7 +45,8 @@ theorem abs_apply_apply_le (L : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) (f : C(X, ℝ))
     |L f y| ≤ ‖f‖ * L 1 y := by
   simpa [mul_comm] using abs_apply_le_mul_norm
     ((ContinuousMap.evalCLM ℝ y).toLinearMap ∘ₗ L.toLinearMap)
-    (fun _ _ h ↦ ContinuousMap.le_def.mp (OrderHomClass.mono L h) y) le_norm_smul_one f
+    (fun _ _ h ↦ ContinuousMap.le_def.mp (OrderHomClass.mono L h) y)
+    ContinuousMap.le_norm_smul_one f
 
 /-- A positive linear map between the spaces of real-valued continuous functions on compact spaces
 satisfies `‖L f‖ ≤ ‖L 1‖ * ‖f‖`. -/
@@ -59,7 +56,7 @@ theorem norm_apply_le [CompactSpace Y] (L : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) (f 
   | inl h => simp [Subsingleton.elim (L f) 0, Subsingleton.elim (L 1) 0]
   | inr h =>
     exact (TauCeti.isOrderUnitNorm_continuousMap_one (K := Y)).norm_map_le
-      le_norm_smul_one L (OrderHomClass.mono L) f
+      ContinuousMap.le_norm_smul_one L (OrderHomClass.mono L) f
 
 /-- A positive linear map from the real-valued continuous functions on a compact space to the
 real-valued continuous functions on a topological space, with the compact-open topology, is
@@ -90,4 +87,4 @@ theorem PositiveContinuousLinearMap.opNorm_eq_norm_apply_one {X Y : Type*} [Topo
   | inr h =>
     have h1 : ‖(1 : C(X, ℝ))‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ by simp
     exact (TauCeti.isOrderUnitNorm_continuousMap_one (K := Y)).opNorm_eq_norm_apply
-      le_norm_smul_one h1 L.toContinuousLinearMap (OrderHomClass.mono L)
+      ContinuousMap.le_norm_smul_one h1 L.toContinuousLinearMap (OrderHomClass.mono L)
