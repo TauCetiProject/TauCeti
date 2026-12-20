@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 
 import TauCeti.AlgebraicGeometry.Gluing.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
 # Separatedness and quasi-compactness of toric schemes over arbitrary rings
@@ -54,36 +55,6 @@ universe u
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V}
 
-/-- For lattice-rational cones meeting along a common face, the tensor product of the
-two chart rings surjects onto the ring of the intersection. -/
-theorem surjective_tensorProduct_lift_faceAffineChartRingMap (hi : IsIntegralLattice i)
-    (R : Type*) [CommSemiring R] {σ τ : PointedCone ℝ V} (hσ : IsLatticeRational i σ)
-    (hτ : IsLatticeRational i τ) (hL : (σ ⊓ τ).IsFaceOf σ) (hR : (σ ⊓ τ).IsFaceOf τ) :
-    Function.Surjective (Algebra.TensorProduct.lift
-      (faceAffineChartRingMap R hi hL)
-      (faceAffineChartRingMap R hi hR)
-      fun _ _ ↦ .all _ _) := by
-  let μ := Algebra.TensorProduct.lift
-    (faceAffineChartRingMap R hi hL)
-    (faceAffineChartRingMap R hi hR)
-    fun _ _ ↦ .all _ _
-  intro x
-  refine AddMonoidAlgebra.induction_linear x ⟨0, map_zero μ⟩ ?_ ?_
-  · rintro a b ⟨x₁, rfl⟩ ⟨x₂, rfl⟩
-    exact ⟨x₁ + x₂, map_add μ x₁ x₂⟩
-  · intro m r
-    have hmem : (m : N →+ ℤ) ∈
-        dualSemigroup hi σ ⊔ dualSemigroup hi τ := by
-      rw [← dualSemigroup_inf_eq_sup hi hσ hτ hL hR]
-      exact m.property
-    obtain ⟨m₁, hm₁, m₂, hm₂, hm⟩ := AddSubmonoid.mem_sup.mp hmem
-    refine ⟨single (⟨m₁, hm₁⟩ : dualSemigroup hi σ) r ⊗ₜ[R]
-      single (⟨m₂, hm₂⟩ : dualSemigroup hi τ) (1 : R), ?_⟩
-    simp only [Algebra.TensorProduct.lift_tmul, faceAffineChartRingMap_single,
-      single_mul_single, mul_one]
-    congr 1
-    exact Subtype.ext hm
-
 namespace Fan
 
 /-- The structure morphism of a toric scheme over an arbitrary commutative ring is separated. -/
@@ -103,26 +74,17 @@ instance isSeparated_finiteFanSchemeToSpec (Φ : Fan i) (R : Type u) [CommRing R
       Φ.inf_mem σ.property τ.property⟩) (σ := σ) hL).trans
       (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
         Φ.inf_mem σ.property τ.property⟩) (σ := τ) hR).symm
-  let liftIso := pullback.lift (faceAffineChartMap R Φ.lattice hL)
-    (faceAffineChartMap R Φ.lattice hR) w
-  have : IsIso liftIso := Φ.isIso_pullbackLift_faceAffineChartMap R σ τ
-  let targetIso :=
-    pullback.congrHom (Φ.affineChartι_finiteFanSchemeToSpec R σ)
-      (Φ.affineChartι_finiteFanSchemeToSpec R τ)
+  have : IsIso (pullback.lift _ _ w) := Φ.isIso_pullbackLift_faceAffineChartMap R σ τ
   rw [Φ.affineChartOpenCover_f R σ, Φ.affineChartOpenCover_f R τ]
-  erw [← MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion liftIso,
-    ← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion _ targetIso.hom]
   have hw : faceAffineChartMap R Φ.lattice hL ≫
       Spec.algebraMap R (affineChartRing R Φ.lattice σ) =
       faceAffineChartMap R Φ.lattice hR ≫
       Spec.algebraMap R (affineChartRing R Φ.lattice τ) := by
     rw [← Φ.affineChartι_finiteFanSchemeToSpec R σ, ← Φ.affineChartι_finiteFanSchemeToSpec R τ,
       ← Category.assoc, ← Category.assoc, w]
-  have heq : (liftIso ≫ pullback.mapDesc (Φ.affineChartι R σ) (Φ.affineChartι R τ)
-      (Φ.finiteFanSchemeToSpec R)) ≫ targetIso.hom = pullback.lift _ _ hw := by
-    apply pullback.hom_ext <;>
-      simp [targetIso, liftIso, pullback.mapDesc, pullback.map]
-  erw [heq]
+  refine (IsClosedImmersion.pullbackLift_iff_mapDesc (Φ.finiteFanSchemeToSpec R)
+    (Φ.affineChartι_finiteFanSchemeToSpec R σ)
+    (Φ.affineChartι_finiteFanSchemeToSpec R τ) w hw).mp ?_
   simp only [faceAffineChartMap_def]
   exact IsClosedImmersion.pullbackLift_specMap
     (faceAffineChartRingMap R Φ.lattice hL) (faceAffineChartRingMap R Φ.lattice hR)

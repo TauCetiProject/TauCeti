@@ -229,6 +229,36 @@ scoped instance instIsLocalizationAwayRayMonomial {v : N} (e : N →+ ℤ) (he :
       (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
   isLocalization_away_faceAffineChartRingMap_rayCone R hi he
 
+/-- For lattice-rational cones meeting along a common face, the tensor product of the
+two chart rings surjects onto the ring of the intersection. -/
+theorem surjective_tensorProduct_lift_faceAffineChartRingMap (hi : IsIntegralLattice i)
+    (R : Type*) [CommSemiring R] {σ τ : PointedCone ℝ V} (hσ : IsLatticeRational i σ)
+    (hτ : IsLatticeRational i τ) (hL : (σ ⊓ τ).IsFaceOf σ) (hR : (σ ⊓ τ).IsFaceOf τ) :
+    Function.Surjective (Algebra.TensorProduct.lift
+      (faceAffineChartRingMap R hi hL)
+      (faceAffineChartRingMap R hi hR)
+      fun _ _ ↦ .all _ _) := by
+  let μ := Algebra.TensorProduct.lift
+    (faceAffineChartRingMap R hi hL)
+    (faceAffineChartRingMap R hi hR)
+    fun _ _ ↦ .all _ _
+  intro x
+  refine AddMonoidAlgebra.induction_linear x ⟨0, map_zero μ⟩ ?_ ?_
+  · rintro a b ⟨x₁, rfl⟩ ⟨x₂, rfl⟩
+    exact ⟨x₁ + x₂, map_add μ x₁ x₂⟩
+  · intro m r
+    have hmem : (m : N →+ ℤ) ∈
+        dualSemigroup hi σ ⊔ dualSemigroup hi τ := by
+      rw [← dualSemigroup_inf_eq_sup hi hσ hτ hL hR]
+      exact m.property
+    obtain ⟨m₁, hm₁, m₂, hm₂, hm⟩ := AddSubmonoid.mem_sup.mp hmem
+    refine ⟨single (⟨m₁, hm₁⟩ : dualSemigroup hi σ) r ⊗ₜ[R]
+      single (⟨m₂, hm₂⟩ : dualSemigroup hi τ) (1 : R), ?_⟩
+    simp only [Algebra.TensorProduct.lift_tmul, faceAffineChartRingMap_single,
+      single_mul_single, mul_one]
+    congr 1
+    exact Subtype.ext hm
+
 end Ring
 
 /-! ### Affine charts -/
@@ -416,7 +446,7 @@ theorem coneChartRingMap_toRingHom (hi : IsIntegralLattice i) (hi' : IsIntegralL
     (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
     (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
     (coneChartRingMap R hi hi' f g hfg hστ).toRingHom =
-      (mapDomainAlgHom R R (dualSemigroupMap hi hi' f g hfg hστ)).toRingHom := (rfl)
+      mapDomainRingHom R (dualSemigroupMap hi hi' f g hfg hστ) := (rfl)
 
 /-- The cone chart ring map sends a character monomial to the monomial of its pullback. -/
 @[simp]
@@ -461,6 +491,7 @@ theorem faceAffineChartRingMap_eq_coneChartRingMap (hi : IsIntegralLattice i)
   refine (faceAffineChartRingMap_toRingHom R hi hτσ).trans ?_
   have h : Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) :=
     fun _ hx ↦ hτσ.le hx
+  rw [← AlgHom.toRingHom_eq_coe, coneChartRingMap_toRingHom]
   exact congrArg (mapDomainRingHom R) (show AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le) =
       dualSemigroupMap hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl) h from
     AddMonoidHom.ext fun m ↦ Subtype.ext (coe_dualSemigroupMap_id hi h m).symm)
@@ -474,6 +505,8 @@ theorem coneChartRingMap_comp_algebraMap (S : Type*) [CommSemiring S] [Algebra R
         (algebraMap (affineChartRing R hi' τ) (affineChartRing S hi' τ)) =
       (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ)).comp
         (coneChartRingMap R hi hi' f g hfg hστ).toRingHom := by
+  rw [coneChartRingMap_toRingHom, coneChartRingMap_toRingHom,
+    AddMonoidAlgebra.algebraMap_def, AddMonoidAlgebra.algebraMap_def]
   exact (AddMonoidAlgebra.mapRingHom_comp_mapDomainRingHom (algebraMap R S)
     (dualSemigroupMap hi hi' f g hfg hστ)).symm
 

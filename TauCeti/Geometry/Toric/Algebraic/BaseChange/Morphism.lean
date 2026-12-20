@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Separated
 public import TauCeti.Geometry.Toric.Algebraic.Fan.LeastCone
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # Morphisms of toric schemes over arbitrary commutative rings
@@ -216,9 +217,10 @@ theorem fan_finiteFanSchemeMap_comp_finiteFanSchemeMap (f : FanHom Φ Ψ)
 /-- The toric scheme morphism induced by a fan morphism is locally of finite type. -/
 instance locallyOfFiniteType_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
     LocallyOfFiniteType (f.finiteFanSchemeMap R) := by
-  have : LocallyOfFiniteType (f.finiteFanSchemeMap R ≫ Ψ.finiteFanSchemeToSpec R) := by
-    rw [f.finiteFanSchemeMap_comp_finiteFanSchemeToSpec R]; infer_instance
-  exact locallyOfFiniteType_of_comp (f.finiteFanSchemeMap R) (Ψ.finiteFanSchemeToSpec R)
+  have : LocallyOfFiniteType (Φ.finiteFanScheme R ↘ Spec (.of R)) := by
+    rw [Φ.finiteFanScheme_over R]
+    infer_instance
+  exact (f.finiteFanSchemeMap R).locallyOfFiniteType_of_isOver (Spec (.of R))
 
 end FanHom
 

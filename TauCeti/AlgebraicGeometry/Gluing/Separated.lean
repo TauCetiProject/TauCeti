@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
@@ -41,6 +42,20 @@ universe u
 
 namespace AlgebraicGeometry
 
+/-- A cartesian overlap is closed in the fiber product of the charts over the base
+exactly when the corresponding diagonal comparison is a closed immersion. -/
+theorem IsClosedImmersion.pullbackLift_iff_mapDesc {U X Y Z S : Scheme.{u}}
+    {i : U ⟶ X} {j : U ⟶ Y} {a : X ⟶ Z} {b : Y ⟶ Z} (p : Z ⟶ S)
+    {f : X ⟶ S} {g : Y ⟶ S} (ha : a ≫ p = f) (hb : b ≫ p = g)
+    (w : i ≫ a = j ≫ b) [IsIso (pullback.lift i j w)] (h : i ≫ f = j ≫ g) :
+    IsClosedImmersion (pullback.lift i j h) ↔ IsClosedImmersion (pullback.mapDesc a b p) := by
+  have he : pullback.lift i j w ≫ pullback.mapDesc a b p =
+      pullback.lift i j h ≫ (pullback.congrHom ha hb).inv := by
+    apply pullback.hom_ext <;> simp [pullback.mapDesc, pullback.map]
+  rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion
+    _ (pullback.congrHom ha hb).inv, ← he,
+    MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+
 variable {U X Y S : Scheme.{u}} (i : U ⟶ X) (j : U ⟶ Y)
   [IsOpenImmersion i] [IsOpenImmersion j] (f : X ⟶ S) (g : Y ⟶ S)
   (h : i ≫ f = j ≫ g)
@@ -51,17 +66,10 @@ the glued morphism `pushout.desc f g h` is separated if and only if
 theorem IsSeparated.pushout_desc_iff [IsSeparated f] [IsSeparated g] :
     IsSeparated (pushout.desc f g h) ↔ IsClosedImmersion (pullback.lift i j h) := by
   let p := pushout.desc f g h
-  -- Identify the overlap with the intersection of the charts in the glued scheme.
-  have he : (Scheme.isPullback_pushout_of_isOpenImmersion i j).isoPullback.hom ≫
-      pullback.mapDesc (pushout.inl i j) (pushout.inr i j) p =
-        pullback.lift i j h ≫ (pullback.congrHom (pushout.inl_desc f g h)
-          (pushout.inr_desc f g h)).inv := by
-    ext <;> simp [p]
-  have hclosed : IsClosedImmersion (pullback.lift i j h) ↔
-      IsClosedImmersion (pullback.mapDesc (pushout.inl i j) (pushout.inr i j) p) := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion
-      _ (pullback.congrHom (pushout.inl_desc f g h) (pushout.inr_desc f g h)).inv,
-      ← he, MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+  have sq := Scheme.isPullback_pushout_of_isOpenImmersion i j
+  have : IsIso (pullback.lift i j sq.w) := inferInstanceAs (IsIso sq.isoPullback.hom)
+  have hclosed := IsClosedImmersion.pullbackLift_iff_mapDesc p
+    (pushout.inl_desc f g h) (pushout.inr_desc f g h) sq.w h
   constructor
   · intro hp
     have : IsSeparated p := hp
@@ -128,37 +136,6 @@ theorem UniversallyClosed.pushout_desc [UniversallyClosed f] [UniversallyClosed 
   rintro (_ | _)
   · exact (pushout.inl_desc f g h).symm ▸ (inferInstance : UniversallyClosed f)
   · exact (pushout.inr_desc f g h).symm ▸ (inferInstance : UniversallyClosed g)
-
-/-- The overlap of two affine schemes is closed in their fiber product if the induced
-map from the tensor product of coordinate rings is surjective. -/
-theorem IsClosedImmersion.pullbackLift_specMap {R A₁ A₂ A₁₂ : Type u} [CommRing R] [CommRing A₁]
-    [CommRing A₂] [CommRing A₁₂] [Algebra R A₁] [Algebra R A₂] [Algebra R A₁₂]
-    (f₁ : A₁ →ₐ[R] A₁₂) (f₂ : A₂ →ₐ[R] A₁₂)
-    (hf : Function.Surjective (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _))
-    (w : Spec.map (CommRingCat.ofHom f₁.toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R A₁)) =
-      Spec.map (CommRingCat.ofHom f₂.toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R A₂))) :
-    IsClosedImmersion (pullback.lift _ _ w) := by
-  -- Through `Spec A₁ ×_R Spec A₂ ≅ Spec (A₁ ⊗_R A₂)`, the overlap map is `Spec` of the
-  -- multiplication `A₁ ⊗_R A₂ → A₁₂`.
-  have e : pullback.lift _ _ w =
-      Spec.map (CommRingCat.ofHom
-        (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _).toRingHom) ≫
-        (pullbackSpecIso R _ _).inv := by
-    apply pullback.hom_ext
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, pullback.lift_fst,
-        pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, pullback.lift_snd,
-        pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
-  exact .spec_of_surjective _ hf
 
 /-- **Two affine charts glued along a common open are separated over `R` when the overlap is
 closed in their product.** Let `f₁ : A₁ → A₁₂` and `f₂ : A₂ → A₁₂` be `R`-algebra maps whose
