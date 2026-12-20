@@ -10,10 +10,9 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
-import TauCeti.LinearAlgebra.Matrix.NormTwoShell.TypeA
+public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Chain
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -30,45 +29,6 @@ open Matrix Module Submodule TensorProduct
 namespace TauCeti.IntegralLattice.SquareZeroCycle
 
 variable {W : Type*} [AddCommGroup W] [Module ℚ W]
-
-/-- A family whose Gram matrix is the Cartan matrix of type A. -/
-def IsAChain (M : IntegralLattice W) {m : ℕ} (β : Fin m → M) : Prop :=
-  ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j
-
-/-- A family is a type-A chain exactly when its pairings are the type-A Cartan entries. -/
-theorem isAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
-    IsAChain M β ↔ ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j :=
-  Iff.rfl
-
-private theorem chain_sum_pair {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
-    (hβ : IsAChain M β) (k : Fin m) : M.integralForm (β k) (∑ l : Fin m, β l) =
-      2 - (if k.val + 1 < m then 1 else 0) - (if 0 < k.val then 1 else 0) := by
-  rw [map_sum]
-  simp_rw [isAChain_iff.mp hβ k, ← TauCeti.chainEntry_eq_cartanMatrix_A]
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ TauCeti.chainEntry k.val j)]
-  have hs := TauCeti.sum_range_chainEntry_mul k.isLt (fun _ ↦ (1 : ℤ))
-  simp only [mul_one, Int.cast_id] at hs
-  rw [hs]
-  split_ifs <;> omega
-
-private theorem chain_sum_self {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
-    (hβ : IsAChain M β) :
-    M.integralForm (∑ k : Fin m, β k) (∑ k : Fin m, β k) = if m = 0 then 0 else 2 := by
-  by_cases hm : m = 0
-  · subst m
-    simp
-  · have hroot : TauCeti.typeAPairRoot m 0 (Fin.last m) = fun _ ↦ 1 := by
-      funext k
-      simp [TauCeti.typeAPairRoot_apply, not_le.mpr k.castSucc_lt_last]
-    have hne : (0 : Fin (m + 1)) ≠ Fin.last m := fun h ↦ hm (congrArg Fin.val h).symm
-    have h := TauCeti.typeAPairRoot_dotProduct_cartanMatrix_A_mulVec m 0 (Fin.last m) 0 (Fin.last m)
-    rw [hroot] at h
-    simp only [dotProduct, mulVec, mul_one, one_mul, hne, Ne.symm hne,
-      ↓reduceIte] at h
-    rw [map_sum]
-    simp_rw [LinearMap.BilinForm.sum_left, isAChain_iff.mp hβ]
-    rw [Finset.sum_comm]
-    simpa [hm] using h
 
 private noncomputable def negChainComp (M : IntegralLattice W) (n : ℕ)
     (β : Fin (n - 1) → M) (i : ZMod n) : hyperbolicPlane.orthogonalSum (-M) :=
@@ -101,7 +61,7 @@ private theorem negChainComp_integralForm_lt_last {M : IntegralLattice W} {n : �
     simp only [negChainComp, hi, hj, ↓reduceDIte, integralForm_orthogonalSum, map_add,
       orthogonalSumFst_inl, orthogonalSumFst_inr, orthogonalSumSnd_inl, orthogonalSumSnd_inr,
       add_zero, zero_add, map_zero, LinearMap.zero_apply, map_neg, integralForm_neg_apply, neg_neg,
-      chain_sum_pair hβ, show i ≠ j from fun h ↦ by subst h; omega, ↓reduceIte,
+      hβ.integralForm_sum, show i ≠ j from fun h ↦ by subst h; omega, ↓reduceIte,
       show j = i + 1 ↔ i.val + 1 = n - 1 by rw [hsucc i j hi, show j.val = n - 1 by omega, eq_comm],
       show j = i - 1 ↔ i.val = 0 by
         rw [eq_sub_iff_add_eq, hwrap, eq_comm, ← (ZMod.val_injective n).eq_iff, ZMod.val_zero]]
@@ -129,7 +89,7 @@ private theorem negChainComp_integralForm {M : IntegralLattice W} {n : ℕ} [NeZ
         simp only [negChainComp, hi, ↓reduceDIte, integralForm_orthogonalSum, map_add,
           LinearMap.add_apply, orthogonalSumFst_inl, orthogonalSumFst_inr, orthogonalSumSnd_inl,
           orthogonalSumSnd_inr, zero_add, map_neg, LinearMap.neg_apply,
-          integralForm_neg_apply, h00, chain_sum_self hβ]; split_ifs <;> norm_num]
+          integralForm_neg_apply, h00, hβ.integralForm_sum_sum]; split_ifs <;> norm_num]
       by_cases h1 : n = 1
       · subst h1; have hp : i = i + 1 := Subsingleton.elim _ _
         have hm : i = i - 1 := Subsingleton.elim _ _

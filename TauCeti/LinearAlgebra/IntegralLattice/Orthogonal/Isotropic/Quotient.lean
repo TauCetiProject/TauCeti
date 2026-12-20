@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
@@ -375,5 +376,17 @@ theorem isEven_isotropicQuotient_of_isEven {L : IntegralLattice V} (hL : L.IsEve
     (L.isotropicQuotient δ).IsEven :=
   L.isEven_isotropicQuotient δ fun x _ ↦
     (L.even_integralNorm_iff x).mpr (hL.exists_norm_eq_two_mul x)
+
+/-- If `δ` is a characteristic vector of `L`, then every vector orthogonal to `δ` has even norm,
+so `L.isotropicQuotient δ` is even. -/
+theorem isEven_isotropicQuotient_of_isCharacteristicVector {L : IntegralLattice V} {δ : L}
+    (hδ : L.IsCharacteristicVector δ) : (L.isotropicQuotient δ).IsEven := by
+  refine L.isEven_isotropicQuotient δ fun x hx ↦ ?_
+  have h0 : L.integralForm δ x = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp hx) δ (mem_span_singleton_self δ)
+  have hmod : L.integralForm δ x ≡ L.integralNorm x [ZMOD 2] :=
+    (L.isCharacteristicVector_iff δ).mp hδ x
+  rw [h0] at hmod
+  exact even_iff_two_dvd.mpr (by simpa only [Int.modEq_iff_dvd, sub_zero] using hmod)
 
 end TauCeti.IntegralLattice

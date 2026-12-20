@@ -94,7 +94,7 @@ variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
 include hv hvw
 
 /-- The Gram matrix of `v, w` is `!![0, 1; 1, w²]`, of determinant `-1`. -/
-theorem integralForm_pair (i j : Fin 2) :
+private theorem integralForm_pair (i j : Fin 2) :
     L.integralForm (![v, w] i) (![v, w] j) = 1 * !![0, 1; 1, L.integralForm w w] i j := by
   have hwv : L.integralForm w v = 1 := by rw [L.isSymm_integralForm.eq w v]; exact hvw
   fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]

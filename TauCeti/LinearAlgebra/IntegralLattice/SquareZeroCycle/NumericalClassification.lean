@@ -24,10 +24,8 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Basic
 /-!
 # Numerical classification of square-zero cycles in rank-ten lattices
 
-For `C : SquareZeroCycle L n` (`n ≥ 1`), this file studies the ranks and forms
-of `M = span ℤ (range D)`, `M^sat`, `E = L.isotropicQuotient δ`, and
-`R = C.isotropicQuotientOrthogonal`, treats the full-rank case `n + 1 = rank L`, excludes
-`(n, s) = (4, 2)` when `M^sat / ℤδ` is even, and proves that the exact set of pairs `(n, s)` for
+We bound the cycle length by nine in nondegenerate rank-ten lattices, exclude
+`(n, s) = (4, 2)` when `M^sat / ℤδ` is even, and prove that the exact set of pairs `(n, s)` for
 rank-ten unimodular lattices with even isotropic quotient is
 `{(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 1), (8, 2), (9, 3)}`.
 All ten pairs are realized in `U ⊕ E₈(-1)`, and `(4, 2)` is realized in `U ⊕ I₈(-1)`.
@@ -64,6 +62,21 @@ theorem saturationIndex_eq_three_of_nine {C : SquareZeroCycle L 9} (hL : L.IsUni
 
 /-! ## Exclusion of `(n, s) = (4, 2)` for even overlattices -/
 
+/-- If the saturation index squared equals the cycle length, evenness of the saturated
+quotient forces its rank to be even. -/
+theorem even_sub_one_of_isEven_of_saturationIndex_sq_eq
+    (heven : C.saturatedCycleQuotientLattice.IsEven) (h : C.saturationIndex ^ 2 = n) :
+    Even (n - 1) := by
+  have hd : C.saturatedCycleQuotientLattice.discriminant = 1 := by
+    have hdisc := C.discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq
+    rw [h] at hdisc
+    exact Nat.eq_of_mul_eq_mul_right (NeZero.pos n) (by rwa [one_mul])
+  have hu := C.saturatedCycleQuotientLattice.isUnimodular_iff_discriminant_eq_one.mpr hd
+  have hdet := C.saturatedCycleQuotientLattice.isUnimodular_iff_isUnit_determinant.mp hu
+  have hev := heven.even_finrank_of_isUnit_determinant (hdet.map (Int.castRingHom _))
+  rw [C.finrank_saturatedCycleQuotientLattice] at hev
+  exact hev
+
 /-- For a square-zero cycle of length `4` whose saturated quotient `M^sat / ℤδ` is even,
 the saturation index must be `1`. -/
 theorem saturationIndex_eq_one_of_four_of_isEven {C : SquareZeroCycle L 4}
@@ -72,14 +85,7 @@ theorem saturationIndex_eq_one_of_four_of_isEven {C : SquareZeroCycle L 4}
     nlinarith [Nat.le_of_dvd (by decide) C.saturationIndex_sq_dvd, C.saturationIndex_pos]
   by_contra hne
   have hs : C.saturationIndex = 2 := by have := C.saturationIndex_pos; omega
-  have hd : C.saturatedCycleQuotientLattice.discriminant = 1 := by
-    have := C.discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq
-    rw [hs] at this
-    omega
-  have hu := C.saturatedCycleQuotientLattice.isUnimodular_iff_discriminant_eq_one.mpr hd
-  have hdet := C.saturatedCycleQuotientLattice.isUnimodular_iff_isUnit_determinant.mp hu
-  have hev := heven.even_finrank_of_isUnit_determinant (hdet.map (Int.castRingHom _))
-  rw [C.finrank_saturatedCycleQuotientLattice] at hev
+  have hev := C.even_sub_one_of_isEven_of_saturationIndex_sq_eq heven (by rw [hs]; decide)
   exact (by decide : ¬ Even (4 - 1 : ℕ)) hev
 
 /-- For a square-zero cycle of length `4` in a lattice with even isotropic quotient,
@@ -103,7 +109,7 @@ def multiplicativeNumericalPairs : Finset (ℕ × ℕ) :=
 theorem multiplicativeNumericalPairs_def : multiplicativeNumericalPairs =
     {(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 1), (8, 2), (9, 3)} := by rfl
 
-@[simp] theorem mem_multiplicativeNumericalPairs_iff_cases {a b : ℕ} :
+@[simp] theorem mem_multiplicativeNumericalPairs_iff {a b : ℕ} :
     (a, b) ∈ multiplicativeNumericalPairs ↔
       (a = 1 ∧ b = 1) ∨ (a = 2 ∧ b = 1) ∨ (a = 3 ∧ b = 1) ∨ (a = 4 ∧ b = 1) ∨
       (a = 5 ∧ b = 1) ∨ (a = 6 ∧ b = 1) ∨ (a = 7 ∧ b = 1) ∨ (a = 8 ∧ b = 1) ∨
@@ -254,7 +260,7 @@ theorem exists_enriquesNumericalLattice_cycle_of_mem {n s : ℕ} [NeZero n]
 
 /-- **Exact numerical exhaustion of square-zero cycles in rank-ten unimodular lattices with even
 isotropic quotient.** -/
-theorem mem_multiplicativeNumericalPairs_iff {n s : ℕ} [NeZero n] :
+theorem mem_multiplicativeNumericalPairs_iff_exists_cycle {n s : ℕ} [NeZero n] :
     (n, s) ∈ multiplicativeNumericalPairs ↔
       ∃ (V : Type) (_ : AddCommGroup V) (_ : Module ℚ V) (L : IntegralLattice V),
         L.IsUnimodular ∧ Module.finrank ℤ L = 10 ∧ ∃ C : SquareZeroCycle L n,

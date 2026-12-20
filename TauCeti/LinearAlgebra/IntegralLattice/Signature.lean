@@ -163,6 +163,12 @@ theorem radical_eq_bot_iff_sigNull_eq_zero : L.radical = ⊥ ↔ L.sigNull = 0 :
   have := L.finiteDimensional
   exact Submodule.finrank_eq_zero.symm
 
+/-- A nondegenerate form has null index zero. -/
+theorem sigNull_eq_zero_of_nondegenerate (L : IntegralLattice V)
+    (h : L.form.Nondegenerate) : L.sigNull = 0 :=
+  have := L.finiteDimensional
+  L.radical_eq_bot_iff_sigNull_eq_zero.mp (LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot.mp h)
+
 /-- Positive-definiteness has its usual elementwise characterization. -/
 @[grind =]
 theorem isPosDef_iff :

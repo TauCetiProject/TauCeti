@@ -431,6 +431,12 @@ theorem finrank_range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) 
   rw [LinearMap.finrank_range_of_inj (L.restrictMap_injective S),
     ← (L.restrict S).finrank_carrier, (L.restrictCarrierEquiv S).symm.finrank_eq]
 
+/-- Restricting an even lattice to any submodule preserves evenness. -/
+theorem IsEven.restrict {L : IntegralLattice V} (hL : L.IsEven) (S : Submodule ℤ L) :
+    (L.restrict S).IsEven :=
+  (L.isEven_restrict_iff S).mpr fun x ↦
+    (L.even_integralNorm_iff x.val).mpr (hL.exists_norm_eq_two_mul x.val)
+
 /-- Restricting a negative definite integral lattice to any submodule yields a negative definite
 lattice. -/
 theorem IsNegDef.restrict {L : IntegralLattice V} (hL : L.IsNegDef) (S : Submodule ℤ L) :

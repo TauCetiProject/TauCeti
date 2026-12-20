@@ -34,9 +34,7 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 /-- In a nondegenerate lattice, `δ^⊥` has rank one less than `L`. -/
 theorem finrank_nullOrthogonal_add_one [L.IsNondegenerate] :
     Module.finrank ℤ C.nullOrthogonal + 1 = Module.finrank ℤ L :=
-  C.nullOrthogonal_def ▸ L.finrank_orthogonal_span_singleton_add_one C.nullClass fun h ↦
-    C.nullClass_ne_zero <| ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
-      C.nullClass fun y ↦ by simpa using DFunLike.congr_fun h y
+  C.nullOrthogonal_def ▸ L.finrank_orthogonal_span_singleton_add_one_of_ne_zero C.nullClass_ne_zero
 
 /-- In a nondegenerate lattice, `rank K + n = rank L`. -/
 theorem finrank_cycleOrthogonal_add [L.IsNondegenerate] :
@@ -114,15 +112,6 @@ theorem isEven_saturatedCycleQuotientLattice_of_isEven_isotropicQuotient
     rw [integralNorm_apply, integralNorm_apply, L.integralForm_restrictRadicalQuotientMap]]
   exact ((L.isotropicQuotient C.nullClass).even_integralNorm_iff _).mpr
     (heven.exists_norm_eq_two_mul _)
-
-/-- If `E = L.isotropicQuotient δ` is even, then the restricted orthogonal complement `R` is
-even. -/
-theorem isEven_restrict_isotropicQuotientOrthogonal
-    (heven : (L.isotropicQuotient C.nullClass).IsEven) :
-    ((L.isotropicQuotient C.nullClass).restrict C.isotropicQuotientOrthogonal).IsEven :=
-  ((L.isotropicQuotient C.nullClass).isEven_restrict_iff _).mpr fun x ↦
-    ((L.isotropicQuotient C.nullClass).even_integralNorm_iff x.val).mpr
-      (heven.exists_norm_eq_two_mul x.val)
 
 /-- In a nondegenerate lattice of positive index `1`, the restricted orthogonal complement `R` is
 negative definite. -/
