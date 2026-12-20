@@ -106,14 +106,19 @@ groupoid of `N(X) × M(X)` on `G(X)`, for the action `(n, m) • g = i n * g * (
     (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
     fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm)
   map_id X := (ActionCategory.map_congr (by ext <;> simp) fun g ↦
-    TwoSidedAct.map_id_apply (by intro x; simp) g).trans (ActionCategory.map_id _ _)
+    by
+      apply TwoSidedAct.ext
+      rw [TwoSidedAct.val_map]
+      simp).trans (ActionCategory.map_id _ _)
   map_comp f f' := by
     have : MonoidHom.CompTriple ((N.map f).hom.prodMap (M.map f).hom)
         ((N.map f').hom.prodMap (M.map f').hom)
         ((N.map (f ≫ f')).hom.prodMap (M.map (f ≫ f')).hom) := ⟨by ext <;> simp⟩
     refine (ActionCategory.map_congr rfl fun g ↦ ?_).trans (ActionCategory.map_comp _ _ _).symm
     rw [MulActionHom.comp_apply]
-    exact TwoSidedAct.map_comp_apply (by intro x; simp) g
+    apply TwoSidedAct.ext
+    rw [TwoSidedAct.val_map, TwoSidedAct.val_map, TwoSidedAct.val_map]
+    simp
 
 @[simp]
 theorem twoSidedActionGroupoid_obj (X : D) :

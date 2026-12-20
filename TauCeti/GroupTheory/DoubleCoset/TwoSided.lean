@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import Mathlib.GroupTheory.GroupAction.Hom
-public import Mathlib.GroupTheory.GroupAction.Defs
-public import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!
 # Two-sided actions on a group
 
 Two homomorphisms into a group define an action by left and inverse right multiplication.
+Its orbits are double cosets of their images. The action groupoid also records stabilizers
+as automorphisms of its objects, information lost on passing to the orbit set.
 -/
 
 public section
@@ -99,25 +98,6 @@ def map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, γ (φ h)
 theorem val_map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, γ (φ h) = φ' (a h))
     (hψ : ∀ k, γ (ψ k) = ψ' (b k)) (g : TwoSidedAct φ ψ) : (map a b γ hφ hψ g).val = γ g.val :=
   (rfl)
-
-/-- Compatible maps inducing the identity on the ambient group act as the identity. -/
-theorem map_id_apply {a : H →* H} {b : K →* K} {γ : G →* G}
-    {hφ : ∀ h, γ (φ h) = φ (a h)} {hψ : ∀ k, γ (ψ k) = ψ (b k)}
-    (h : ∀ x, γ x = x) (g : TwoSidedAct φ ψ) : map a b γ hφ hψ g = g :=
-  TwoSidedAct.ext (h g.val)
-
-/-- Equivariant maps of two-sided actions respect composition of compatible triples. -/
-theorem map_comp_apply {H'' K'' G'' : Type*} [Group H''] [Group K''] [Group G'']
-    {φ'' : H'' →* G''} {ψ'' : K'' →* G''}
-    {a : H →* H'} {b : K →* K'} {γ : G →* G'}
-    {a' : H' →* H''} {b' : K' →* K''} {γ' : G' →* G''}
-    {a'' : H →* H''} {b'' : K →* K''} {γ'' : G →* G''}
-    {hφ : ∀ h, γ (φ h) = φ' (a h)} {hψ : ∀ k, γ (ψ k) = ψ' (b k)}
-    {hφ' : ∀ h, γ' (φ' h) = φ'' (a' h)} {hψ' : ∀ k, γ' (ψ' k) = ψ'' (b' k)}
-    {hφ'' : ∀ h, γ'' (φ h) = φ'' (a'' h)} {hψ'' : ∀ k, γ'' (ψ k) = ψ'' (b'' k)}
-    (h : ∀ x, γ'' x = γ' (γ x)) (g : TwoSidedAct φ ψ) :
-    map a'' b'' γ'' hφ'' hψ'' g = map a' b' γ' hφ' hψ' (map a b γ hφ hψ g) :=
-  TwoSidedAct.ext (h g.val)
 
 end TwoSidedAct
 
