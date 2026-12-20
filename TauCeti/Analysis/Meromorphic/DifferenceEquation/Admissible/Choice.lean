@@ -70,27 +70,37 @@ theorem isAdmissibleDirection_toSquareBlock_iff_range
     · exact (hempty ht ▸ hβ).elim
   · exact (hempty hs ▸ hα).elim
 
+private theorem isUnit_toSquareBlock_of_mem {μ : m → ℤ} {C : GL m K}
+    (hC : C ∈ blockTriangularGroup K μ) (a : Set.range μ) :
+    IsUnit (C.val.toSquareBlock μ a.val) := by
+  rw [← coe_diagBlock (b := μ) a.val ⟨C, hC⟩]
+  exact (diagBlock μ a.val ⟨C, hC⟩).isUnit
+
 /-- Over an uncountable field the diagonal blocks of countably many block triangular units
-have a common admissible direction outside any countable set of excluded classes. -/
+of possibly different sizes have a common direction outside any countable set of classes. -/
 theorem exists_forall_isAdmissibleDirection_toSquareBlock [Uncountable K]
-    {J : Type*} [Countable J] (q : Kˣ) (μ : m → ℤ) {C : J → GL m K}
-    (hC : ∀ j, C j ∈ blockTriangularGroup K μ)
+    {J : Type*} [Countable J] {m : J → Type*} [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)]
+    (q : Kˣ) (μ : ∀ j, m j → ℤ) {C : ∀ j, GL (m j) K}
+    (hC : ∀ j, C j ∈ blockTriangularGroup K (μ j))
     {s : Set (Kˣ ⧸ Subgroup.zpowers q)} (hs : s.Countable) :
     ∃ c : Kˣ, QuotientGroup.mk c ∉ s ∧
-      ∀ j, IsAdmissibleDirection q id (fun a : ℤ ↦ (C j).val.toSquareBlock μ a) c := by
-  have hu (j : J) (a : Set.range μ) : IsUnit ((C j).val.toSquareBlock μ a.val) := by
-    rw [← coe_diagBlock (b := μ) a.val ⟨C j, hC j⟩]
-    exact (diagBlock μ a.val ⟨C j, hC j⟩).isUnit
-  obtain ⟨c, hc, h⟩ := exists_forall_isAdmissibleDirection (ι := fun _ : J ↦ Set.range μ)
-    (r := fun _ a ↦ {i // μ i = a.val}) q (fun _ ↦ Subtype.val) hu hs
-  exact ⟨c, hc, fun j ↦ (isAdmissibleDirection_toSquareBlock_iff_range q μ _ c).mpr (h j)⟩
+      ∀ j, IsAdmissibleDirection q id (fun a : ℤ ↦ (C j).val.toSquareBlock (μ j) a) c := by
+  obtain ⟨c, hc, h⟩ := exists_forall_isAdmissibleDirection (ι := fun j ↦ Set.range (μ j))
+    (r := fun j a ↦ {i // μ j i = a.val}) q (fun _ ↦ Subtype.val)
+    (fun j ↦ isUnit_toSquareBlock_of_mem (hC j)) hs
+  exact ⟨c, hc, fun j ↦ (isAdmissibleDirection_toSquareBlock_iff_range q (μ j) _ c).mpr (h j)⟩
 
-/-- Every complex block triangular matrix admits a direction for its diagonal blocks. -/
-theorem exists_isAdmissibleDirection_toSquareBlock [Uncountable K] (q : Kˣ) (μ : m → ℤ)
-    {C : GL m K} (hC : C ∈ blockTriangularGroup K μ) :
+/-- If the quotient by powers of `q` is infinite, the diagonal blocks of any block triangular
+unit admit an admissible direction. No contraction hypothesis is needed. -/
+theorem exists_isAdmissibleDirection_toSquareBlock (q : Kˣ)
+    [Infinite (Kˣ ⧸ Subgroup.zpowers q)] (μ : m → ℤ) {C : GL m K}
+    (hC : C ∈ blockTriangularGroup K μ) :
     ∃ c : Kˣ, IsAdmissibleDirection q id (fun a : ℤ ↦ C.val.toSquareBlock μ a) c := by
-  obtain ⟨c, _, h⟩ := exists_forall_isAdmissibleDirection_toSquareBlock q μ
-    (C := fun _ : Unit ↦ C) (fun _ ↦ hC) countable_empty
-  exact ⟨c, h ()⟩
+  have hf := finite_forbiddenDirections q (Subtype.val : Set.range μ → ℤ)
+    (isUnit_toSquareBlock_of_mem hC)
+  obtain ⟨x, hx⟩ := hf.exists_notMem
+  obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
+  exact ⟨c, (isAdmissibleDirection_toSquareBlock_iff_range q μ _ c).mpr
+    (mk_notMem_forbiddenDirections_iff.mp hx)⟩
 
 end TauCeti
