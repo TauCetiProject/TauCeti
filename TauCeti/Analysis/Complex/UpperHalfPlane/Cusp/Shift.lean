@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Hadamard
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
+public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Complex shifts of meromorphic germs at a cusp
@@ -34,6 +35,8 @@ open scoped Topology Real
 open Filter Function Set Asymptotics
 open Complex hiding exp
 open Complex.HadamardThreeLines (verticalClosedStrip)
+open TauCeti.Complex.HadamardThreeLines
+open TauCeti.Periodic (norm_qParam_mul qParam_add)
 
 namespace TauCeti.UpperHalfPlane
 
@@ -41,61 +44,11 @@ public section
 
 noncomputable section
 
-/-- The filter of points whose imaginary part tends to infinity inside the closed vertical strip
-`a ≤ Re τ ≤ b`. -/
-def atImInftyInStrip (a b : ℝ) : Filter ℂ :=
-  comap im atTop ⊓ 𝓟 (verticalClosedStrip a b)
-
-theorem atImInftyInStrip_def (a b : ℝ) :
-    atImInftyInStrip a b = comap im atTop ⊓ 𝓟 (verticalClosedStrip a b) :=
-  (rfl)
-
-/-- A set belongs to `atImInftyInStrip a b` exactly when it contains every point of the closed
-strip `a ≤ Re τ ≤ b` above some height. -/
-theorem mem_atImInftyInStrip_iff {a b : ℝ} {s : Set ℂ} :
-    s ∈ atImInftyInStrip a b ↔ ∃ A : ℝ, ∀ τ ∈ verticalClosedStrip a b, A ≤ τ.im → τ ∈ s := by
-  simp only [atImInftyInStrip_def, mem_inf_principal, (atTop_basis.comap im).mem_iff, true_and,
-    subset_def, mem_preimage, mem_Ici]
-  exact exists_congr fun A ↦ forall_congr' fun τ ↦ forall_comm
-
-/-- A map tends to `atImInftyInStrip a b` exactly when its imaginary part tends to infinity and
-it eventually takes values in the closed strip `a ≤ Re τ ≤ b`. -/
-theorem tendsto_atImInftyInStrip_iff {α : Type*} {l : Filter α} {f : α → ℂ} {a b : ℝ} :
-    Tendsto f l (atImInftyInStrip a b) ↔
-      Tendsto (fun x ↦ (f x).im) l atTop ∧ ∀ᶠ x in l, f x ∈ verticalClosedStrip a b := by
-  rw [atImInftyInStrip_def, tendsto_inf, tendsto_comap_iff, tendsto_principal, comp_def]
-
-/-- Eventually along `atImInftyInStrip a b`, the imaginary part is at least any given `y`. -/
-theorem eventually_le_im_atImInftyInStrip (a b y : ℝ) :
-    ∀ᶠ τ in atImInftyInStrip a b, y ≤ τ.im :=
-  (tendsto_comap.eventually (eventually_ge_atTop y)).filter_mono inf_le_left
-
-/-- Eventually along `atImInftyInStrip a b`, points lie in the closed strip `a ≤ Re τ ≤ b`. -/
-theorem eventually_mem_verticalClosedStrip_atImInftyInStrip (a b : ℝ) :
-    ∀ᶠ τ in atImInftyInStrip a b, τ ∈ verticalClosedStrip a b :=
-  (eventually_mem_principal _).filter_mono inf_le_right
-
-/-- The upward vertical line through `a` tends to infinity inside the closed strip. -/
-theorem tendsto_add_I_mul_atTop_atImInftyInStrip {a b : ℝ} (hab : a ≤ b) :
-    Tendsto (fun y : ℝ ↦ (a : ℂ) + I * y) atTop (atImInftyInStrip a b) :=
-  tendsto_atImInftyInStrip_iff.2
-    ⟨tendsto_id.congr fun y ↦ by simp, .of_forall fun y ↦ by simp [verticalClosedStrip, hab]⟩
-
-/-- The filter `atImInftyInStrip a b` is nontrivial for `a ≤ b`. -/
-theorem neBot_atImInftyInStrip {a b : ℝ} (hab : a ≤ b) : (atImInftyInStrip a b).NeBot :=
-  (tendsto_add_I_mul_atTop_atImInftyInStrip hab).neBot
-
 /-- The cusp coordinate of width `h` tends to the punctured neighbourhood of `0` along
 `atImInftyInStrip a b`. -/
 theorem tendsto_qParam_atImInftyInStrip {h : ℝ} (hh : 0 < h) (a b : ℝ) :
     Tendsto (Periodic.qParam h) (atImInftyInStrip a b) (𝓝[≠] 0) :=
-  (Periodic.qParam_tendsto hh).mono_left inf_le_left
-
-/-- The norm of the shifted cusp monomial `Periodic.qParam h (s * τ)`: the real part of `s`
-controls the height and the imaginary part of `s` the horizontal coordinate. -/
-theorem norm_qParam_mul (h : ℝ) (s τ : ℂ) :
-    ‖Periodic.qParam h (s * τ)‖ = Real.exp (-2 * π * (s.re * τ.im + s.im * τ.re) / h) := by
-  rw [Periodic.norm_qParam, mul_im]
+  (Periodic.qParam_tendsto hh).mono_left (atImInftyInStrip_le_comap_im a b)
 
 /-- On the closed strip, the horizontal part of the exponent is bounded by
 `|s.im| * max |a| |b|`. -/
@@ -142,7 +95,8 @@ private theorem tendsto_exponent_atBot {h : ℝ} (hh : 0 < h) {a b : ℝ} {s : �
     Tendsto (fun τ : ℂ ↦ -2 * π * (s.re * τ.im + s.im * τ.re) / h)
       (atImInftyInStrip a b) atBot := by
   have hc : -2 * π * s.re / h < 0 := div_neg_of_neg_of_pos (by nlinarith [Real.pi_pos]) hh
-  have him : Tendsto im (atImInftyInStrip a b) atTop := tendsto_comap.mono_left inf_le_left
+  have him : Tendsto im (atImInftyInStrip a b) atTop :=
+    tendsto_comap.mono_left (atImInftyInStrip_le_comap_im a b)
   have hside : ∀ᶠ τ in atImInftyInStrip a b,
       -2 * π * (s.im * τ.re) / h ≤ 2 * π * (|s.im| * max |a| |b|) / h := by
     filter_upwards [eventually_mem_verticalClosedStrip_atImInftyInStrip a b] with τ hτ
@@ -273,13 +227,6 @@ theorem tendsto_complexShiftCuspPullback_meromorphicTrailingCoeffAt {g : ℂ →
   refine hut.congr' (heq.trans (.of_forall fun τ ↦ ?_)).symm
   simp [hs, Periodic.qParam]
 
-/-- The shifted monomial turns a sum in its argument into a product. -/
-private theorem qParam_mul_add (h : ℝ) (s x y : ℂ) :
-    Periodic.qParam h (s * (x + y)) = Periodic.qParam h (s * x) * Periodic.qParam h (s * y) := by
-  simp only [Periodic.qParam, ← Complex.exp_add]
-  congr 1
-  ring
-
 /-- For real `s.re = 0`, the shifted monomial at height `h / |s.im| * x` is a pure phase. -/
 private theorem qParam_mul_I_mul_ofReal {h : ℝ} (hh : h ≠ 0) {s : ℂ} (hsre : s.re = 0)
     (x : ℝ) :
@@ -337,7 +284,7 @@ theorem exists_tendsto_complexShiftCuspPullback_iff {g : ℂ → ℂ} (hg : Mero
     filter_upwards [heq.comp_tendsto (hpath t)] with n hn
     rw [hn]
     simp only [Function.comp_apply]
-    rw [qParam_mul_add, qParam_mul_I_mul_ofReal hh.ne' hre, exp_phase_add_nat hk]
+    rw [mul_add s, qParam_add (s * a), qParam_mul_I_mul_ofReal hh.ne' hre, exp_phase_add_nat hk]
   have h0 := hlim 0
   have h1 := hlim (1 / 2)
   rw [mul_zero, ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, mul_one] at h0
