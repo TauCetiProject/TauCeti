@@ -36,6 +36,19 @@ def map (i j : ι) : Square R V i j →ₗ[R] Square R W i j :=
     fun x => TensorProduct.map (f x j) (f i x)
 
 @[simp]
+theorem map_apply (t : Square R V i j) (x : ι) :
+    map f i j t x = TensorProduct.map (f x j) (f i x) (t x) :=
+  DirectSum.lmap_apply _ _ _
+
+/-- Only the arrows into the target and out of the source need to be mapped bijectively. -/
+theorem map_bijective (ht : ∀ x, Function.Bijective (f x j))
+    (hs : ∀ x, Function.Bijective (f i x)) :
+    Function.Bijective (map f i j) := by
+  have hb (x : ι) := TensorProduct.map_bijective (ht x) (hs x)
+  unfold map
+  exact ⟨(lmap_injective _).2 fun x => (hb x).1, (lmap_surjective _).2 fun x => (hb x).2⟩
+
+@[simp]
 theorem map_path (x : ι) (a : V x j) (b : V i x) :
     map f i j (path R x a b) = path R x (f x j a) (f i x b) := by
   classical
@@ -75,11 +88,10 @@ theorem pairing_map_dualMap (z : Square R (reverseDual R W) j i) (t : Square R V
       pairing R W i j z ∘ₗ map f i j := by
     apply path_ext
     intro x a b
-    rw [LinearMap.comp_apply, map_path, pairing_path, pairing_path, map, lmap_apply,
-      ← TensorProduct.map_comm]
-    simpa only [LinearMap.comp_apply, LinearMap.dualMap_apply, TensorProduct.map_tmul] using
-      congr($(LinearMap.dualDistrib_comp_map_dualMap (f x j) (f i x))
-        (TensorProduct.comm R _ _ (z x)) (a ⊗ₜ[R] b))
+    have natural := LinearMap.congr_fun (LinearMap.dualDistrib_comp_map_dualMap (f x j) (f i x))
+      (TensorProduct.comm R _ _ (z x))
+    simp only [LinearMap.comp_apply] at natural
+    simp [pairing_path, ← TensorProduct.map_comm, natural]
   rw [e, LinearMap.comp_apply]
 
 /-- Evaluate each arrow in its bidual, preserving the original endpoints. -/
@@ -98,10 +110,8 @@ theorem evalMap_path (x : ι) (a : V x j) (b : V i x) :
 even for an infinite set of middle vertices. -/
 theorem evalMap_bijective [∀ x, IsReflexive R (V x j)] [∀ x, IsReflexive R (V i x)] :
     Function.Bijective (evalMap R V i j) := by
-  have hb (x : ι) := TensorProduct.map_bijective (bijective_dual_eval R (V x j))
-    (bijective_dual_eval R (V i x))
-  unfold evalMap map
-  exact ⟨(lmap_injective _).2 fun x => (hb x).1, (lmap_surjective _).2 fun x => (hb x).2⟩
+  exact map_bijective (W := reverseDual R (reverseDual R V)) (fun _ _ => Dual.eval R _)
+    (fun x => bijective_dual_eval R (V x j)) (fun x => bijective_dual_eval R (V i x))
 
 /-- Evaluating both arrows pulls the reversed pairing back to the transpose
 of the original pairing, without reflexivity assumptions. -/

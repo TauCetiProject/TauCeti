@@ -65,7 +65,7 @@ theorem ker_transpose :
 
 /-- Every transposed functional is a dual relation, even over a semiring.
 This inclusion requires no splitting of the multiplication image. -/
-theorem range_transpose_le_orthogonal :
+theorem range_transpose_le_quadraticOrthogonal :
     LinearMap.range (transpose m h) ≤ (relations m).quadraticOrthogonal := by
   rw [transpose, LinearMap.range_comp, Submodule.map_equiv_eq_comap_symm,
     LinearEquiv.symm_symm, Submodule.quadraticOrthogonal_eq_comap_dualAnnihilator,
@@ -86,11 +86,11 @@ variable {R : Type*} [CommRing R] {ι : Type*}
 
 /-- With projective cokernel, a dual relation is represented on composable pairs by a functional
 on the degree-two target, even without finite support or finite dimensions. -/
-theorem mem_orthogonal_relations_iff (z : Square R (reverseDual R V) j i) :
+theorem mem_quadraticOrthogonal_relations_iff (z : Square R (reverseDual R V) j i) :
     z ∈ (relations m).quadraticOrthogonal ↔
       ∃ φ : Dual R P, ∀ x (a : V x j) (b : V i x),
         φ (m x a b) = pairing R V i j z (path R x a b) := by
-  rw [orthogonal_relations, Submodule.mem_comap, LinearMap.mem_range]
+  rw [quadraticOrthogonal_relations, Submodule.mem_comap, LinearMap.mem_range]
   refine exists_congr fun φ => ⟨fun e x a b => ?_, fun e => ?_⟩
   · rw [← e, LinearMap.dualMap_apply, lift_path]
   · apply path_ext
@@ -105,7 +105,7 @@ multiplication cokernel ensures every dual relation is a transpose. -/
 theorem range_transpose :
     LinearMap.range (transpose m h) = (relations m).quadraticOrthogonal := by
   ext z
-  simp only [LinearMap.mem_range, transpose_eq_iff, mem_orthogonal_relations_iff]
+  simp only [LinearMap.mem_range, transpose_eq_iff, mem_quadraticOrthogonal_relations_iff]
 
 /-- For projective multiplication cokernel, injectivity of the transpose detects
 generation in degree two because the cokernel dual separates points. -/

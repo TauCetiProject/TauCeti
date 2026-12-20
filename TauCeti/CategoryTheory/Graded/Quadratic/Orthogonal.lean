@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Map
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Dual.Annihilator
 
 /-!
 # Quadratic relations of the reversed quiver
@@ -163,13 +164,8 @@ The projective quotient has separating dual. With finite middle support, only
 the last arrows need to be finite projective. -/
 theorem comap_quadraticOrthogonal_quadraticOrthogonal :
     (quadraticOrthogonal (quadraticOrthogonal L)).comap (evalMap R V i j) = L := by
-  rw [comap_quadraticOrthogonal_quadraticOrthogonal_of_surjective L (pairing_surjective h)]
-  refine le_antisymm ?_ L.le_dualAnnihilator_dualCoannihilator
-  intro t ht
-  rw [← Submodule.Quotient.mk_eq_zero, ← forall_dual_apply_eq_zero_iff R]
-  intro φ
-  rw [← L.dualQuotEquivDualAnnihilator_apply]
-  exact (mem_dualCoannihilator t).mp ht _ (L.dualQuotEquivDualAnnihilator φ).property
+  rw [comap_quadraticOrthogonal_quadraticOrthogonal_of_surjective L (pairing_surjective h),
+    dualAnnihilator_dualCoannihilator_eq_of_projective_quotient]
 
 include h in
 /-- If the first arrows are also reflexive, evaluation is onto and the double
@@ -190,7 +186,7 @@ namespace TauCeti.Quadratic
 /-- With projective multiplication cokernel, the dual relations are precisely
 the pullbacks of the transposed multiplication. No generation assumption on
 degree two or finiteness of the arrow spaces is needed. -/
-theorem orthogonal_relations {R : Type*} [CommRing R] {ι : Type*}
+theorem quadraticOrthogonal_relations {R : Type*} [CommRing R] {ι : Type*}
     {V : ι → ι → Type*} [∀ i j, AddCommGroup (V i j)] [∀ i j, Module R (V i j)]
     {i j : ι} {P : Type*} [AddCommGroup P] [Module R P]
     (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) [Projective R (P ⧸ LinearMap.range (lift m))] :
