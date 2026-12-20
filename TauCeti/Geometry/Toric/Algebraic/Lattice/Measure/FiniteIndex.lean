@@ -13,22 +13,22 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 # Lattice-normalized measures along a finite-index map of lattices
 
 Let `i : N →+ V` and `i' : N' →+ V'` be integral lattices (`TauCeti.Toric.IsIntegralLattice`),
-and let `g : V ≃L[ℝ] V'` carry the first into the second: `g (i n) = i' (f n)` for an injective
-additive map `f : N →+ N'`. The image `f(N)` is then a sublattice of full rank in `N'`, of finite
-index `d = [N' : f(N)]`. The transpose `y ↦ y ∘ g` maps the weight lattice of `i'` into that of
-`i`, with the same index `d`, so it carries the lattice-normalized measure of `i'`
-(`TauCeti.Toric.IsIntegralLattice.dualMeasure`) to `d⁻¹` times that of `i`:
+and let `g : V ≃L[ℝ] V'` carry the first into the second: `g (i n) = i' (f n)` for an additive
+map `f : N →+ N'`, necessarily injective. The image `f(N)` is then a sublattice of full rank in
+`N'`, of finite index `d = [N' : f(N)]`. The transpose `y ↦ y ∘ g` maps the weight lattice of
+`i'` into that of `i`, with the same index `d`, so it carries the lattice-normalized measure of
+`i'` (`TauCeti.Toric.IsIntegralLattice.dualMeasure`) to `d⁻¹` times that of `i`:
 
 `(y ↦ y ∘ g)_* vol' = d⁻¹ vol`
 
-(`TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure_of_injective`).
+(`TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure_eq_inv_index_smul`).
 
-For an isomorphism of lattices, `d = 1`, and this is
-`TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure`. The case `d > 1` is that of an isogeny of
-tori `G → G'` with finite kernel of order `d`, whose Lie map carries the period lattice of `G` onto
-a sublattice of index `d` of the period lattice of `G'`: Lebesgue measures normalized by the two
-weight lattices differ by the order of the kernel. This is how a finite generic stabilizer of a
-torus action enters the Duistermaat–Heckman density.
+For an isomorphism of lattices, `d = 1`: the transpose carries one lattice-normalized measure to
+the other (`TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure`). The case `d > 1` is that of
+an isogeny of tori `G → G'` with finite kernel of order `d`, whose Lie map carries the period
+lattice of `G` onto a sublattice of index `d` of the period lattice of `G'`: Lebesgue measures
+normalized by the two weight lattices differ by the order of the kernel. This is how a finite
+generic stabilizer of a torus action enters the Duistermaat–Heckman density.
 
 The proof computes with dual bases. For integral bases `b` of `N` and `b'` of `N'`, the
 transpose of `g` sends the dual basis of `b'` to a basis of `V*` whose matrix in the dual basis of
@@ -38,8 +38,9 @@ the index `d` (`AddSubgroup.index_eq_natAbs_det`).
 ## Main results
 
 * `TauCeti.Toric.IsIntegralLattice.index_range_ne_zero`: `f(N)` has finite index in `N'`.
-* `TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure_of_injective`: the transpose of `g`
+* `TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure_eq_inv_index_smul`: the transpose of `g`
   carries the lattice-normalized measure of `i'` to `[N' : f(N)]⁻¹` times that of `i`.
+* `TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure`: naturality under lattice isomorphisms.
 -/
 
 public section
@@ -78,10 +79,11 @@ private theorem finrank_int_eq (g : V ≃L[ℝ] V') : finrank ℤ N' = finrank �
 /-- The index of `f(N)` in `N'` is the absolute value of the determinant, in the dual basis of an
 integral basis `b` of `N`, of the transposed dual basis of an integral basis `b'` of `N'`. -/
 private theorem natCast_index_range_eq_abs_det {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (f : N →+ N') (hf : Function.Injective f) (g : V ≃L[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (f : N →+ N') (g : V ≃L[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
     (b : Basis ι ℤ N) (b' : Basis ι ℤ N') :
     (f.range.index : ℝ) = |(h.dualBasis b).det ((h'.dualBasis b').map
       (g.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)).toLinearEquiv)| := by
+  have hf : Function.Injective f := fun n m hnm ↦ h.injective (g.injective (by rw [hfg, hfg, hnm]))
   let bf : Basis ι ℤ f.range := b.map (AddMonoidHom.ofInjective hf).toIntLinearEquiv
   have hbf : (fun k ↦ (bf k : N')) = fun j ↦ f (b j) :=
     funext fun k ↦ by simp [bf, AddMonoidHom.ofInjective_apply]
@@ -94,10 +96,10 @@ private theorem natCast_index_range_eq_abs_det {ι : Type*} [Fintype ι] [Decida
     hbf, Nat.cast_natAbs, Int.cast_abs]
 
 include h h' in
-/-- **The image of an injective map of lattices has finite index.** If `g : V ≃L[ℝ] V'` carries
-the integral lattice `i` into the integral lattice `i'` along an injective `f : N →+ N'`, then
-`f(N)` has finite index in `N'`: both lattices have the rank `dim V = dim V'`. -/
-theorem index_range_ne_zero (f : N →+ N') (hf : Function.Injective f) (g : V ≃L[ℝ] V')
+/-- **A map of lattices along a linear isomorphism has image of finite index.** If
+`g : V ≃L[ℝ] V'` carries the integral lattice `i` into the integral lattice `i'` along
+`f : N →+ N'`, then `f(N)` has finite index in `N'`. -/
+theorem index_range_ne_zero (f : N →+ N') (g : V ≃L[ℝ] V')
     (hfg : ∀ n, g (i n) = i' (f n)) : f.range.index ≠ 0 := by
   classical
   have := h.free
@@ -111,7 +113,7 @@ theorem index_range_ne_zero (f : N →+ N') (hf : Function.Injective f) (g : V �
   have hunit := (h.dualBasis b).isUnit_det ((h'.dualBasis b').map
     (g.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)).toLinearEquiv)
   intro h0
-  have hidx := natCast_index_range_eq_abs_det h h' f hf g hfg b b'
+  have hidx := natCast_index_range_eq_abs_det h h' f g hfg b b'
   rw [h0, Nat.cast_zero, eq_comm, abs_eq_zero] at hidx
   exact hunit.ne_zero hidx
 
@@ -119,10 +121,10 @@ variable [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)]
   [MeasurableSpace (StrongDual ℝ V')] [BorelSpace (StrongDual ℝ V')]
 
 /-- **Lattice-normalized measures along a finite-index map of lattices.** Let `g : V ≃L[ℝ] V'`
-carry the integral lattice `i` into the integral lattice `i'`, `g (i n) = i' (f n)` for an
-injective `f : N →+ N'`. Then the transpose `y ↦ y ∘ g` carries the lattice-normalized measure of
-`i'` to `[N' : f(N)]⁻¹` times the lattice-normalized measure of `i`. -/
-theorem map_comp_dualMeasure_of_injective (f : N →+ N') (hf : Function.Injective f)
+carry the integral lattice `i` into the integral lattice `i'`, `g (i n) = i' (f n)` for
+`f : N →+ N'`. Then the transpose `y ↦ y ∘ g` carries the lattice-normalized measure of `i'` to
+`[N' : f(N)]⁻¹` times the lattice-normalized measure of `i`. -/
+theorem map_comp_dualMeasure_eq_inv_index_smul (f : N →+ N')
     (g : V ≃L[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n)) :
     h'.dualMeasure.map (fun y : StrongDual ℝ V' ↦ y.comp (g : V →L[ℝ] V')) =
       (f.range.index : ENNReal)⁻¹ • h.dualMeasure := by
@@ -139,7 +141,7 @@ theorem map_comp_dualMeasure_of_injective (f : N →+ N') (hf : Function.Injecti
   have hT : ⇑T = fun y : StrongDual ℝ V' ↦ y.comp (g : V →L[ℝ] V') := by
     ext y v
     simp [T]
-  have hne : f.range.index ≠ 0 := index_range_ne_zero h h' f hf g hfg
+  have hne : f.range.index ≠ 0 := index_range_ne_zero h h' f g hfg
   have hc : (f.range.index : ENNReal)⁻¹ = (((f.range.index : NNReal)⁻¹ : NNReal) : ENNReal) := by
     rw [ENNReal.coe_inv (by exact_mod_cast hne), ENNReal.coe_natCast]
   rw [← hT, ← h'.addHaar_dualBasis b', Basis.map_addHaar, ← h.addHaar_dualBasis b, hc,
@@ -147,8 +149,16 @@ theorem map_comp_dualMeasure_of_injective (f : N →+ N') (hf : Function.Injecti
   -- Both sides are Haar measures; compare them on the parallelepiped of the transposed dual basis
   -- of `b'`, whose measure for the dual basis of `b` is the index.
   rw [Basis.addHaar_eq_iff, smul_apply, Basis.coe_parallelepiped, Measure.addHaar_parallelepiped,
-    ← natCast_index_range_eq_abs_det h h' f hf g hfg b b', ENNReal.ofReal_natCast,
+    ← natCast_index_range_eq_abs_det h h' f g hfg b b', ENNReal.ofReal_natCast,
     ENNReal.smul_def, smul_eq_mul, ← hc,
     ENNReal.inv_mul_cancel (by exact_mod_cast hne) (ENNReal.natCast_ne_top _)]
+
+/-- **Naturality of the lattice-normalized measure.** If a lattice isomorphism `f : N ≃+ N'` and a
+real-linear isomorphism `g : V ≃L[ℝ] V'` are compatible, `g ∘ i = i' ∘ f`, then the transpose
+`y ↦ y ∘ g` carries the lattice-normalized measure of `i'` to that of `i`. -/
+theorem map_comp_dualMeasure (f : N ≃+ N') (g : V ≃L[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n)) :
+    h'.dualMeasure.map (fun y : StrongDual ℝ V' ↦ y.comp (g : V →L[ℝ] V')) = h.dualMeasure := by
+  simpa [AddMonoidHom.range_eq_top_of_surjective f.toAddMonoidHom f.surjective] using
+    h.map_comp_dualMeasure_eq_inv_index_smul h' f.toAddMonoidHom g hfg
 
 end TauCeti.Toric.IsIntegralLattice

@@ -50,6 +50,10 @@ of `U(2)` is worked out in `TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Is
 * `ContinuousMonoidHom.relIndex_map_lieMap_periodLattice`: for commutative groups with connected
   source and bijective Lie map, the image of the period lattice of the source has index the order
   of the kernel in the period lattice of the target.
+* `ContinuousMonoidHom.index_range_periodLatticeHom`: the same index, for the range of the induced
+  map of period lattices.
+* `ContinuousMonoidHom.surjective_of_surjective_lieMap`: a homomorphism onto a connected
+  commutative Lie group with surjective Lie map is surjective.
 
 ## References
 
@@ -108,6 +112,17 @@ private theorem lieExpAddMonoidHom_mem_map_ker_iff (f : G →ₜ* G')
     refine ⟨s ((2 * π) • lieMap (I := I) (I' := I') f X) - (2 * π) • X, ?_, ?_⟩
     · rw [map_sub, hs, map_smul, sub_self]
     · rw [map_sub, mem_periodLattice_iff_lieExpAddMonoidHom.1 hX, sub_zero]
+
+omit [IsMulCommutative G] in
+/-- **Surjectivity from the Lie map.** A continuous homomorphism onto a connected commutative Lie
+group whose Lie map is surjective is surjective. -/
+theorem surjective_of_surjective_lieMap [PreconnectedSpace G'] (f : G →ₜ* G')
+    (hf : Function.Surjective (lieMap (I := I) (I' := I') f)) :
+    Function.Surjective f := fun q ↦ by
+  -- Every element of `G'` is an exponential `exp Y`, and `Y = df X` gives `f (exp X) = exp Y`.
+  obtain ⟨Y, rfl⟩ := lieExp_surjective_of_preconnectedSpace (I := I') (G := G') q
+  obtain ⟨X, rfl⟩ := hf Y
+  exact ⟨lieExp X, map_lieExp f X⟩
 
 variable [PreconnectedSpace G]
 
@@ -198,5 +213,23 @@ theorem relIndex_map_lieMap_periodLattice (f : G →ₜ* G')
     (LinearMap.ker_eq_bot (f := (lieMap (I := I) (I' := I') f).toLinearMap)).2 hf.1,
     Submodule.bot_toAddSubgroup, AddSubgroup.map_bot, AddSubgroup.relIndex_bot_left]
   exact Nat.card_congr (Additive.toMul.subtypeEquiv fun g ↦ Additive.mem_toAddSubgroup _ g)
+
+/-- **The index of the period lattice under an isogeny**, as the index of the range of the induced
+map of period lattices (`ContinuousMonoidHom.periodLatticeHom`): for a continuous homomorphism of
+commutative Lie groups with connected source and bijective Lie map, the period lattice of `G` maps
+onto a sublattice of index `|ker f|` of the period lattice of `G'`. -/
+theorem index_range_periodLatticeHom (f : G →ₜ* G')
+    (hf : Function.Bijective (lieMap (I := I) (I' := I') f)) :
+    (periodLatticeHom (I := I) (I' := I') f).range.index = Nat.card f.ker := by
+  rw [← relIndex_map_lieMap_periodLattice f hf, AddSubgroup.relIndex]
+  congr 1
+  ext Y
+  simp only [AddMonoidHom.mem_range, AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_map,
+    LinearMap.toAddMonoidHom_coe, LieHom.coe_toLinearMap]
+  constructor
+  · rintro ⟨X, rfl⟩
+    exact ⟨X, X.property, (coe_periodLatticeHom_apply f X).symm⟩
+  · rintro ⟨X, hX, hXY⟩
+    exact ⟨⟨X, hX⟩, Subtype.ext ((coe_periodLatticeHom_apply f ⟨X, hX⟩).trans hXY)⟩
 
 end ContinuousMonoidHom

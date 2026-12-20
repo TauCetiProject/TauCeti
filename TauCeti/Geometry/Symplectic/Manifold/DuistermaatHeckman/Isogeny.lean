@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Isogeny.DualMeasure
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -19,9 +18,10 @@ Let a torus `G` act on a symplectic manifold `(M, σ)` through a surjective homo
 situation of a Hamiltonian torus action whose ineffective kernel `ker φ` is finite, for instance a
 circle acting on `ℂ²` with weights `(k a, k b)`, which factors through the `k`-th power map with
 kernel the `k`-th roots of unity. Every point of `M` then has `ker φ` in its stabilizer, so the
-generic stabilizer of `G` is finite, and nontrivial unless `φ` is injective. If `ν : M → 𝔮*` is a
-moment map of `Q`, then `μ = ν ∘ dφ` is the moment map of `G`, and this file computes the
-Duistermaat–Heckman measure of `μ` from that of `ν`.
+generic stabilizer of `G` contains `ker φ`. Where `Q` acts freely, it is exactly the finite group
+`ker φ`, which is nontrivial unless `φ` is injective. If `ν : M → 𝔮*` is a moment map of `Q`,
+then `μ = ν ∘ dφ` is the moment map of `G`, and this file computes the Duistermaat–Heckman measure
+of `μ` from that of `ν`.
 
 On the duals, measure volumes by the Lebesgue measures `vol_{𝔤*}` and `vol_{𝔮*}` for which the
 weight lattices have covolume one. The transpose `T : y ↦ y ∘ dφ` is a linear isomorphism
@@ -30,12 +30,13 @@ weight lattices have covolume one. The transpose `T : y ↦ y ∘ dφ` is a line
 measure of `μ` is the pushforward along `T` of that of `ν`. So a density `f` of the
 Duistermaat–Heckman measure of `ν` over a set of values `C` becomes the density `f ∘ T⁻¹`, divided
 by `|ker φ|`, over `T(C)`
-(`TauCeti.SmoothTwoForm.restrict_image_duistermaatHeckmanMeasure_comp_eq_smul_withDensity`).
+(`TauCeti.SmoothTwoForm.duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp`).
 
-Combined with the Duistermaat–Heckman theorem over values where `Q` acts freely, here in the form
-with the lattice-normalized measure
+Combined with the Duistermaat–Heckman theorem over values where `Q` acts freely, in the form with
+the lattice-normalized measure
 (`duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`, like the next result), this gives the density over
+`TauCeti.SmoothTwoForm.HamiltonianTorusData` like the next result, in
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber`), this gives the density over
 values where the stabilizers of `G` are exactly `ker φ`:
 
 `DH_μ = (2π)ⁿ |ker φ|⁻¹ vol(X_c) vol_{𝔤*}` over `T(C)`, at `T(c)`
@@ -49,14 +50,11 @@ weights `(k, k)` on `ℂ²` at level `c` the reduced space has area `2π c / k` 
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.restrict_image_duistermaatHeckmanMeasure_comp_eq_smul_withDensity`:
+* `TauCeti.SmoothTwoForm.duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp`:
   transport of a Duistermaat–Heckman density along an isogeny.
-* `duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
-  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: the Duistermaat–Heckman theorem over free values,
-  with the lattice-normalized measure.
-* `duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_isogeny`, in the same
-  namespace: the Duistermaat–Heckman density over values where the stabilizers are the finite
-  kernel of an isogeny.
+* `duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_isogeny`, in the namespace
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: the Duistermaat–Heckman density over values where
+  the stabilizers are the finite kernel of an isogeny.
 
 ## References
 
@@ -104,7 +102,7 @@ for the moment map of an action of `G` through `φ`. If over a set `C` of values
 Duistermaat–Heckman measure of `ν` is `c` times the lattice-normalized measure with density `f`,
 then over the image `T(C)` under the transpose `T : y ↦ y ∘ dφ` the Duistermaat–Heckman measure of
 `μ` is `c / |ker φ|` times the lattice-normalized measure with density `f ∘ T⁻¹`. -/
-theorem restrict_image_duistermaatHeckmanMeasure_comp_eq_smul_withDensity
+theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp
     (σ : SmoothTwoForm 𝓘(ℝ, E') M) (φ : G →ₜ* Q)
     (hφ : Bijective ((φ : G →* Q).groupLieAlgebraMap I J)) {N : ℕ} [Fact (finrank ℝ E' = 2 * N)]
     {ν : M → StrongDual ℝ F} (hν : Measurable ν) {μ : M → StrongDual ℝ E}
@@ -121,106 +119,47 @@ theorem restrict_image_duistermaatHeckmanMeasure_comp_eq_smul_withDensity
   intro T
   have hT : ⇑T = fun y : StrongDual ℝ F ↦
       (y.comp ((φ : G →* Q).groupLieAlgebraMap I J) : StrongDual ℝ E) := by
-    -- `T y = y ∘ (g⁻¹)⁻¹` for the linear equivalence `g` underlying `dφ`.
+    -- `T` is built on `GroupLieAlgebra`, a type synonym of the model spaces, so the `simp` lemmas
+    -- for `arrowCongr` and `ofBijective` do not match it syntactically; `arrowCongr_apply` applies
+    -- after unfolding the synonym.
     ext y ξ
-    rfl
+    exact ContinuousLinearEquiv.arrowCongr_apply _ _ y ξ
   let e : StrongDual ℝ F ≃ᵐ StrongDual ℝ E := T.toHomeomorph.toMeasurableEquiv
-  have he : ⇑e = ⇑T := rfl
-  have hμT : μ = T ∘ ν := funext fun x ↦ by rw [comp_apply, hT]; exact hμ x
+  have he : ⇑e = ⇑T := by simp [e]
+  have he_symm : ⇑e.symm = ⇑T.symm := by simp [e]
   -- The Duistermaat–Heckman measure of `μ` is the pushforward of that of `ν` along `T`.
-  rw [hμT, duistermaatHeckmanMeasure_comp T.continuous.measurable hν, ← he,
-    e.restrict_map, he, Set.preimage_image_eq C T.injective, ← he, hDH, Measure.map_smul,
-    e.map_withDensity, he, hT,
+  have hmap : σ.duistermaatHeckmanMeasure N μ = (σ.duistermaatHeckmanMeasure N ν).map e := by
+    have hμT : μ = T ∘ ν := funext fun x ↦ by rw [comp_apply, hT]; exact hμ x
+    rw [hμT, duistermaatHeckmanMeasure_comp T.continuous.measurable hν, he]
+  -- Restricting to `T(C)` commutes with the pushforward, since `T` is a bijection.
+  have hres : (σ.duistermaatHeckmanMeasure N μ).restrict (T '' C) =
+      ((σ.duistermaatHeckmanMeasure N ν).restrict C).map e := by
+    rw [hmap, e.restrict_map, he, Set.preimage_image_eq C T.injective]
+  -- Transport the density along `e` and compare the two lattice-normalized measures.
+  rw [hres, hDH, Measure.map_smul, e.map_withDensity, he_symm, he, hT,
     ContinuousMonoidHom.map_comp_dualMeasure_periodLatticeMap φ hφ, withDensity_smul_measure,
     smul_smul]
-  -- `e` is `T` read as a measurable equivalence, so their inverses agree.
-  · rfl
-  · exact e.measurable.aemeasurable
+  exact e.measurable.aemeasurable
 
 end Transport
 
-/-! ### The Duistermaat–Heckman theorem with the lattice-normalized measure -/
+/-! ### Finite generic stabilizers -/
 
 namespace HamiltonianTorusData
 
-variable [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
+variable [MulAction G M]
   {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
   [TopologicalSpace H''] {J'' : ModelWithCorners ℝ E'' H''}
   {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
   {IP : ModelWithCorners ℝ EP HP}
-  {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {r : ℕ}
-
-/-- **The Duistermaat–Heckman measure over free values, lattice-normalized.** For a Hamiltonian
-action of a torus `G` of dimension `n` on a Lindelöf manifold of dimension `2N = 2 (r + n)` with a
-nondegenerate two-form, and an open set `C` of values over which the action is free, the
-Duistermaat–Heckman measure restricted to `C` is `(2π)ⁿ` times the Lebesgue measure for which the
-weight lattice has covolume one, with density the reduced volume `vol(X_c, τ_c)`. This is
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity` for
-the basis of `𝔤*` dual to a basis of the period lattice. -/
-theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure
-    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    {N n : ℕ} [Fact (finrank ℝ E' = 2 * N)] [Fact (finrank ℝ E'' = 2 * r)]
-    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate) (hn : finrank ℝ E = n)
-    (hN : r + n = N) {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
-    (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
-      MulAction.stabilizer G x = ⊥)
-    {P : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (P c)] [∀ c, ChartedSpace HP (P c)]
-    {X : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (X c)] [∀ c, ChartedSpace H'' (X c)]
-    [∀ c, IsManifold J'' ∞ (X c)] [∀ c, T2Space (X c)] [∀ c, MeasurableSpace (X c)]
-    [∀ c, BorelSpace (X c)] [∀ c, LindelofSpace (X c)] {i : ∀ c, P c → M}
-    {π : ∀ c, P c → X c} {τ : ∀ c, SmoothTwoForm J'' (X c)}
-    (hi : ∀ c ∈ C, Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ (i c))
-    (hrange : ∀ c ∈ C, range (i c) =
-      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c})
-    (hπ : ∀ c ∈ C, MDifferentiable IP J'' (π c)) (hπsurj : ∀ c ∈ C, Surjective (π c))
-    (hfib : ∀ c ∈ C, ∀ p p', π c p = π c p' ↔ ∃ g : G, g • i c p = i c p')
-    (hτ : ∀ c ∈ C, TauCeti.mpullback IP J'' (π c) (τ c).val =
-      TauCeti.mpullback IP 𝓘(ℝ, E') (i c) σ.val) :
-    (σ.duistermaatHeckmanMeasure N
-        fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
-      ENNReal.ofReal (2 * Real.pi) ^ n •
-        (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
-          (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ) := by
-  set hL := isIntegralLattice_periodLatticeMap I G
-  have := hL.free
-  have := hL.finite
-  let b : Basis (Fin n) ℤ (periodLattice I G) :=
-    Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
-  set B := hL.dualBasis b
-  rw [h.duistermaatHeckmanMeasure_restrict_eq_withDensity (R := fun i ↦ periodLatticeMap I G (b i))
-    hσ B (fun g ↦ ?_) (fun i j ↦ hL.dualBasis_apply_apply b j i)
-    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩) (fun v hv j ↦ ?_) hN
-    hC hfree hi hrange hπ hπsurj hfib hτ]
-  · -- `a ↦ ∑ⱼ aⱼ Bⱼ` is the inverse of the dual coordinates, which carry `dualMeasure` to volume.
-    let e : (Fin n → ℝ) ≃ᵐ StrongDual ℝ E :=
-      B.equivFun.symm.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-    have he : ⇑e = fun a : Fin n → ℝ ↦ ∑ j, a j • B j :=
-      funext fun a ↦ B.equivFun_symm_apply a
-    have hvol : volume.map e = hL.dualMeasure := by
-      have hmp := (hL.measurePreserving_dualBasis_equivFun b).symm e.symm
-      exact hmp.map_eq
-    have he' (a : Fin n → ℝ) : ∑ j, a j • B j = e a := (congrFun he a).symm
-    rw [← he, ← hvol]
-    congr 1
-    simp only [he']
-    exact e.measurableEmbedding.map_withDensity_comp
-      (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ)
-  · obtain ⟨ξ, hξ⟩ := mulInvariantExpAddMonoidHom_surjective (I := I) (G := G) (Additive.ofMul g)
-    rw [mulInvariantExpAddMonoidHom_apply, Additive.ofMul.injective.eq_iff] at hξ
-    exact ⟨ξ, hξ⟩
-  · obtain ⟨m, rfl⟩ := (mulInvariantExp_two_pi_smul_eq_one_iff I G v).1 hv
-    exact ⟨b.repr m j, hL.dualBasis_apply_apply_eq_repr b j m⟩
-
-/-! ### Finite generic stabilizers -/
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {σ : SmoothTwoForm 𝓘(ℝ, E') M} {r : ℕ}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {HQ : Type*} [TopologicalSpace HQ] {J : ModelWithCorners ℝ F HQ} [J.Boundaryless]
   {Q : Type*} [TopologicalSpace Q] [ChartedSpace HQ Q] [CommGroup Q] [LieGroup J ∞ Q] [T2Space Q]
   [IsTopologicalGroup Q] [CompactSpace Q] [ConnectedSpace Q]
   [MeasurableSpace (StrongDual ℝ F)] [BorelSpace (StrongDual ℝ F)]
   [MulAction Q M] [ContMDiffSMul J 𝓘(ℝ, E') ∞ Q M]
 
-omit [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
 /-- **The Duistermaat–Heckman density with a finite generic stabilizer.** Let a torus `G` act on a
 Lindelöf manifold `M` of dimension `2N = 2 (r + n)` through a homomorphism `φ : G → Q` to a torus
 `Q` of dimension `n`, with bijective differential `dφ`, so that `φ` is onto and `ker φ` is
@@ -285,8 +224,11 @@ theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_isogeny
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
   have hDH := h.duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure hσ hn hN hC
     hfreeQ hi hrange hπ hπsurj hfibQ hτ
-  exact restrict_image_duistermaatHeckmanMeasure_comp_eq_smul_withDensity σ φ hφ hν
-    (fun x ↦ rfl) _ _ hDH
+  -- `μ = ν ∘ dφ` holds by definition: `LinearMap.toContinuousLinearMap` does not change the
+  -- underlying function, and `GroupLieAlgebra J Q` is a type synonym of `F`, which keeps the
+  -- rewriting lemmas for `comp` from matching across the two spellings of the duals.
+  exact duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp σ φ hφ hν
+    (fun _ ↦ rfl) _ _ hDH
 
 end HamiltonianTorusData
 

@@ -33,6 +33,7 @@ a complex torus `E ⧸ Λ` is attached to a compact connected commutative comple
 * `TauCeti.discreteTopology_ker_mulInvariantExpAddMonoidHom`: its kernel is discrete.
 * `TauCeti.isZLattice_ker_mulInvariantExpAddMonoidHom`: for compact `G` its kernel is a full
   lattice.
+* `TauCeti.mulInvariantExp_surjective`: for preconnected `G` every element is an exponential.
 * `TauCeti.mulInvariantExpQuotientKerContinuousAddEquiv`: for preconnected `G`,
   `E ⧸ ker ≃ₜ+ Additive G`.
 
@@ -187,6 +188,14 @@ theorem mulInvariantExpAddMonoidHom_surjective :
     Function.Surjective (mulInvariantExpAddMonoidHom I G) := by
   exact (lieExpAddMonoidHom_surjective_of_preconnectedSpace (I := I) (G := G)).comp
     (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)).symm.surjective
+
+omit [IsTopologicalGroup G] in
+/-- Every element of a preconnected commutative Lie group is an exponential `mulInvariantExp ξ`. -/
+theorem mulInvariantExp_surjective :
+    Function.Surjective (mulInvariantExp (I := I) (G := G) : E → G) := fun g ↦ by
+  obtain ⟨ξ, hξ⟩ := mulInvariantExpAddMonoidHom_surjective (I := I) (G := G) (Additive.ofMul g)
+  rw [mulInvariantExpAddMonoidHom_apply, Additive.ofMul.injective.eq_iff] at hξ
+  exact ⟨ξ, hξ⟩
 
 /-- **A preconnected commutative Lie group is the quotient of its tangent space at the identity by
 the kernel of the exponential**, as topological groups. -/
