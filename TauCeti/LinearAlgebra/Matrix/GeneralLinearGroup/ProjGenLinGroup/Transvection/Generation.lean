@@ -22,6 +22,8 @@ of `SLₙ(k)`, and it equals all of `PGLₙ(k)` precisely when the projective ma
   subgroup is the image of the elementary subgroup.
 * `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_range`: if the elementary subgroup is
   all of `SLₙ(k)`, the generated projective subgroup is the image of `SLₙ(k)`.
+* `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff`: for a nonempty finite index,
+  projective generation is equivalent to every unit being a power of the matrix size.
 * `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff_isSquare`: in size two,
   the same generation hypothesis reduces projective generation to squares of units.
 -/
@@ -50,6 +52,16 @@ theorem closure_toPGL_transvection_eq_range
         SpecialLinearGroup.toPGL.range := by
   rw [closure_toPGL_transvection_eq_map_elementary, h, MonoidHom.range_eq_map]
 
+/-- If transvections generate the special linear group, their projective classes generate
+all projective matrices exactly when every unit is a power of the matrix size. -/
+theorem closure_toPGL_transvection_eq_top_iff [Nonempty n]
+    (h : SpecialLinearGroup.elementary n k = ⊤) :
+    Subgroup.closure (Set.range fun t : TransvectionStruct n k ↦
+      SpecialLinearGroup.toPGL t.toSpecialLinearGroup) = ⊤ ↔
+        ∀ r : kˣ, ∃ s : kˣ, s ^ Fintype.card n = r := by
+  rw [closure_toPGL_transvection_eq_range k h, ← ProjectiveSpecialLinearGroup.range_toPGL,
+    MonoidHom.range_eq_top, ProjectiveSpecialLinearGroup.toPGL_surj_iff]
+
 /-- For size two, if transvections generate the special linear group, their projective classes
 generate all projective matrices exactly when every unit is a square. -/
 theorem closure_toPGL_transvection_eq_top_iff_isSquare
@@ -57,9 +69,7 @@ theorem closure_toPGL_transvection_eq_top_iff_isSquare
     Subgroup.closure (Set.range fun t : TransvectionStruct (Fin 2) k ↦
       SpecialLinearGroup.toPGL t.toSpecialLinearGroup) = ⊤ ↔
         ∀ a : kˣ, IsSquare a := by
-  rw [closure_toPGL_transvection_eq_range k h]
-  rw [← ProjectiveSpecialLinearGroup.range_toPGL, MonoidHom.range_eq_top,
-    ProjectiveSpecialLinearGroup.toPGL_surj_iff, Fintype.card_fin]
+  rw [closure_toPGL_transvection_eq_top_iff k h, Fintype.card_fin]
   simp [isSquare_iff_exists_sq, eq_comm]
 
 
