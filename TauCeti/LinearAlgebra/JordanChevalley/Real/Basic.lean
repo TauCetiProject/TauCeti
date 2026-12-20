@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.ExponentialPolynomial.Elliptic
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.Split
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.Unipotent
 public import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Connected.TypeTags
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Real multiplicative Jordan decomposition
@@ -67,13 +69,15 @@ structure RealJordanDecomposition (g : GeneralLinearGroup ι ℝ) where
       (∀ t, Complex.ofRealHom.mapMatrix (hyperbolic (ofAdd t)).val = F (dilation t)) ∧
       ∀ t, Complex.ofRealHom.mapMatrix (unipotent (ofAdd t)).val = F (translation t)
 
+private theorem eq_of_complexify_eq {x y : GeneralLinearGroup ι ℝ}
+    (h : Complex.ofRealHom.mapMatrix x.val = Complex.ofRealHom.mapMatrix y.val) : x = y :=
+  GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective (Units.ext h)
+
 private theorem commute_of_complexify_eq {F : Point →* Matrix ι ι ℂ}
     {x y : GeneralLinearGroup ι ℝ} {z w : Point}
     (hx : Complex.ofRealHom.mapMatrix x.val = F z)
     (hy : Complex.ofRealHom.mapMatrix y.val = F w) : Commute x y := by
-  apply Units.ext
-  apply (show Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) from
-    Matrix.map_injective Complex.ofReal_injective)
+  apply eq_of_complexify_eq
   rw [Units.val_mul, Units.val_mul, map_mul, map_mul, hx, hy, ← map_mul F, ← map_mul F,
     mul_comm z w]
 
@@ -82,18 +86,23 @@ theorem nonempty_realJordanDecomposition (g : GeneralLinearGroup ι ℝ) :
     Nonempty (RealJordanDecomposition g) := by
   obtain ⟨F, hf, hg⟩ :=
     exists_isRegularMatrixFamily (g.isUnit.map Complex.ofRealHom.mapMatrix)
-  obtain ⟨h, he⟩ := exists_real_path hf hg isRealPoint_dilation dilation_zero
+  obtain ⟨h, he⟩ := exists_real_path hf hg isRealPoint_dilation
     dilation_add (fun _ h ↦ h.continuous_dilation)
-  obtain ⟨u, ue⟩ := exists_real_path hf hg isRealPoint_translation translation_zero
+  obtain ⟨u, ue⟩ := exists_real_path hf hg isRealPoint_translation
     translation_add (fun _ h ↦ h.continuous_translation)
   obtain ⟨b, d, hd, hb⟩ := exists_basis_of_dilation
-    (h := fun t ↦ h (ofAdd t)) hf he (by simp) (fun s t ↦ by simp only [ofAdd_add, map_mul])
+    (h := fun t ↦ h (ofAdd t)) hf he (fun s t ↦ by simp only [ofAdd_add, map_mul])
   let e := g * (h (ofAdd 1) * u (ofAdd 1))⁻¹
   have hprod : e * (h (ofAdd 1) * u (ofAdd 1)) = g := inv_mul_cancel_right _ _
   have ee : Complex.ofRealHom.mapMatrix e.val = F phase := by
-    apply ((h (ofAdd 1) * u (ofAdd 1)).isUnit.map Complex.ofRealHom.mapMatrix).mul_right_cancel
-    rw [← map_mul Complex.ofRealHom.mapMatrix, ← Units.val_mul, hprod, ← hg, Units.val_mul,
-      map_mul, he, ue, ← map_mul F, ← map_mul F,
+    let φ := GeneralLinearGroup.map (n := ι) Complex.ofRealHom
+    let ψ := MonoidHom.toHomUnits (G := Point) (M := Matrix ι ι ℂ) F
+    have hφ : φ g = ψ generator := Units.ext hg.symm
+    have hφh : φ (h (ofAdd 1)) = ψ (dilation 1) := Units.ext (he 1)
+    have hφu : φ (u (ofAdd 1)) = ψ (translation 1) := Units.ext (ue 1)
+    suffices φ e = ψ phase from congrArg Units.val this
+    apply mul_right_cancel (b := φ (h (ofAdd 1) * u (ofAdd 1)))
+    rw [← map_mul, hprod, hφ, map_mul, hφh, hφu, ← map_mul, ← map_mul,
       phase_mul_dilation_one_mul_translation_one]
   refine ⟨{
     elliptic := e
@@ -101,13 +110,19 @@ theorem nonempty_realJordanDecomposition (g : GeneralLinearGroup ι ℝ) :
     unipotent := u
     exists_basis := ⟨b, d, hd, hb⟩
     eq_mul := hprod.symm
-    exists_isCompact_zpow_mem := exists_compact_of_phase hf ee
+    exists_isCompact_zpow_mem := exists_isCompact_forall_zpow_mem_of_phase hf ee
     isNilpotent_unipotent_sub_one := fun t ↦
       isNilpotent_sub_one_of_mapMatrix_eq_translation hf (ue t)
     commute_elliptic_hyperbolic := fun t ↦ commute_of_complexify_eq ee (he t)
     commute_elliptic_unipotent := fun t ↦ commute_of_complexify_eq ee (ue t)
     commute_hyperbolic_unipotent := fun t s ↦ commute_of_complexify_eq (he t) (ue s)
     exists_isRegularMatrixFamily := ⟨F, hf, hg, ee, he, ue⟩ }⟩
+
+/-- The canonical decomposition of an invertible real matrix. The regular
+matrix family determines the hyperbolic and unipotent paths uniquely. -/
+noncomputable def _root_.Matrix.GeneralLinearGroup.realJordanDecomposition
+    (g : GeneralLinearGroup ι ℝ) : RealJordanDecomposition g :=
+  Classical.choice (nonempty_realJordanDecomposition g)
 
 namespace RealJordanDecomposition
 
@@ -117,7 +132,7 @@ variable {g : GeneralLinearGroup ι ℝ} (d : RealJordanDecomposition g)
   (hg : g ∈ H)
 
 /-- The two paths determine all the factors. -/
-@[ext] theorem ext {p q : RealJordanDecomposition g} (hh : p.hyperbolic = q.hyperbolic)
+private theorem eq_of_paths {p q : RealJordanDecomposition g} (hh : p.hyperbolic = q.hyperbolic)
     (hu : p.unipotent = q.unipotent) : p = q := by
   have he : p.elliptic = q.elliptic := by
     apply mul_right_cancel (b := q.hyperbolic (ofAdd 1) * q.unipotent (ofAdd 1))
@@ -128,8 +143,8 @@ variable {g : GeneralLinearGroup ι ℝ} (d : RealJordanDecomposition g)
   subst_vars
   rfl
 
-/-- The values at the generator determine a regular matrix family. In particular,
-the two real paths of any two decompositions coincide. -/
+/-- The real Jordan decomposition of `g` is unique. Any two decompositions
+have the same elliptic factor and the same hyperbolic and unipotent paths. -/
 instance : Subsingleton (RealJordanDecomposition g) where
   allEq p q := by
     obtain ⟨F, hf, hg, _, hp, up⟩ := p.exists_isRegularMatrixFamily
@@ -139,17 +154,15 @@ instance : Subsingleton (RealJordanDecomposition g) where
       exact hf.eq_of_forall_generator_pow hj (fun n ↦ by
         rw [map_pow F generator, map_pow J generator, hg, hjg])
     subst J
-    have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
-      Matrix.map_injective Complex.ofReal_injective
-    apply ext
+    apply eq_of_paths
     · apply ContinuousMonoidHom.ext
       intro t
       obtain ⟨s, rfl⟩ := ofAdd.surjective t
-      exact Units.ext (hinj ((hp s).trans (hq s).symm))
+      exact eq_of_complexify_eq ((hp s).trans (hq s).symm)
     · apply ContinuousMonoidHom.ext
       intro t
       obtain ⟨s, rfl⟩ := ofAdd.surjective t
-      exact Units.ext (hinj ((up s).trans (uq s).symm))
+      exact eq_of_complexify_eq ((up s).trans (uq s).symm)
 
 /-- The matrix commutes with every point of the hyperbolic path. -/
 theorem commute_hyperbolic (t : ℝ) : Commute g (d.hyperbolic (ofAdd t)) := by
@@ -181,6 +194,14 @@ theorem mem_of_isAlgebraicSet (T : Set (GeneralLinearGroup ι ℝ))
     mem_of_isAlgebraicSet_of_mapMatrix_ofReal_eq hf hg' ht hp hx
   exact ⟨hmem ee, fun t ↦ ⟨hmem (he t), hmem (ue t)⟩⟩
 
+private theorem path_mem_connectedComponentOfOne
+    (p : Multiplicative ℝ →ₜ* GeneralLinearGroup ι ℝ)
+    (hp : ∀ t, p (ofAdd t) ∈ H) (t : ℝ) :
+    (⟨p (ofAdd t), hp t⟩ : H) ∈ Subgroup.connectedComponentOfOne H := by
+  have hm (s : Multiplicative ℝ) : p s ∈ H := by
+    simpa only [ofAdd_toAdd] using hp s.toAdd
+  exact p.mk_mem_connectedComponentOfOne hm (ofAdd t)
+
 include hH hg
 
 /-- An algebraic subgroup containing the matrix contains its elliptic factor. -/
@@ -197,25 +218,17 @@ theorem unipotent_mem (t : ℝ) : d.unipotent (ofAdd t) ∈ H :=
 
 /-- For an algebraic subgroup containing the matrix, its hyperbolic path lies
 in the identity component of the subgroup. -/
-theorem hyperbolic_mem_connectedComponent (t : ℝ) :
+theorem hyperbolic_mem_connectedComponentOfOne (t : ℝ) :
     (⟨d.hyperbolic (ofAdd t), d.hyperbolic_mem hH hg t⟩ : H) ∈
-      Subgroup.connectedComponentOfOne H := by
-  have : ConnectedSpace (Multiplicative ℝ) :=
-    ofAdd.surjective.connectedSpace continuous_ofAdd
-  have hm (s : Multiplicative ℝ) : d.hyperbolic s ∈ H := by
-    simpa only [ofAdd_toAdd] using d.hyperbolic_mem hH hg s.toAdd
-  exact d.hyperbolic.mk_mem_connectedComponentOfOne hm (ofAdd t)
+      Subgroup.connectedComponentOfOne H :=
+  path_mem_connectedComponentOfOne d.hyperbolic (d.hyperbolic_mem hH hg) t
 
 /-- For an algebraic subgroup containing the matrix, its unipotent path lies
 in the identity component of the subgroup. -/
-theorem unipotent_mem_connectedComponent (t : ℝ) :
+theorem unipotent_mem_connectedComponentOfOne (t : ℝ) :
     (⟨d.unipotent (ofAdd t), d.unipotent_mem hH hg t⟩ : H) ∈
-      Subgroup.connectedComponentOfOne H := by
-  have : ConnectedSpace (Multiplicative ℝ) :=
-    ofAdd.surjective.connectedSpace continuous_ofAdd
-  have hm (s : Multiplicative ℝ) : d.unipotent s ∈ H := by
-    simpa only [ofAdd_toAdd] using d.unipotent_mem hH hg s.toAdd
-  exact d.unipotent.mk_mem_connectedComponentOfOne hm (ofAdd t)
+      Subgroup.connectedComponentOfOne H :=
+  path_mem_connectedComponentOfOne d.unipotent (d.unipotent_mem hH hg) t
 
 end RealJordanDecomposition
 

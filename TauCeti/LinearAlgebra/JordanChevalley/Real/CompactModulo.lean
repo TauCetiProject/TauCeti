@@ -33,7 +33,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {g : GeneralLinearGroup ι �
 
 /-- If the last two factors lie in `U`, right multiplication by elements
 of `U` puts all integral powers in one compact set. -/
-theorem RealJordanDecomposition.exists_compact_modulo (d : RealJordanDecomposition g)
+theorem RealJordanDecomposition.exists_isCompact_modulo (d : RealJordanDecomposition g)
     (hh : d.hyperbolic (ofAdd 1) ∈ U) (hu : d.unipotent (ofAdd 1) ∈ U) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
       ∀ n : ℤ, ∃ u ∈ U, g ^ n * u ∈ K := by
@@ -48,7 +48,7 @@ theorem RealJordanDecomposition.exists_compact_modulo (d : RealJordanDecompositi
 component of `H` contains an element `x` outside `U` with a real eigenbasis and positive
 eigenvalues. In the second case `x` commutes with `g` and belongs to every algebraic
 subgroup containing `g`. -/
-theorem exists_compact_modulo_or_positive_split
+theorem exists_isCompact_modulo_or_positive_split
     (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) (H : Set (GeneralLinearGroup ι ℝ)))
     (hg : g ∈ H) (hU : ∀ x : H, x ∈ Subgroup.connectedComponentOfOne H →
       IsNilpotent (x.val.val - 1) → x.val ∈ U) :
@@ -60,12 +60,13 @@ theorem exists_compact_modulo_or_positive_split
         g ∈ L → x.val ∈ L) ∧
       ∃ (b : Basis ι ℝ (ι → ℝ)) (r : ι → ℝ), (∀ i, 0 < r i) ∧
         ∀ i, x.val.val *ᵥ b i = r i • b i := by
-  obtain ⟨d⟩ := nonempty_realJordanDecomposition g
-  have hu := hU _ (d.unipotent_mem_connectedComponent hH hg 1) (d.isNilpotent_unipotent_sub_one 1)
+  let d := g.realJordanDecomposition
+  have hu := hU _ (d.unipotent_mem_connectedComponentOfOne hH hg 1)
+    (d.isNilpotent_unipotent_sub_one 1)
   by_cases hh : d.hyperbolic (ofAdd 1) ∈ U
-  · exact Or.inl (d.exists_compact_modulo hh hu)
+  · exact Or.inl (d.exists_isCompact_modulo hh hu)
   · obtain ⟨b, r, hr, hb⟩ := d.exists_basis
-    refine Or.inr ⟨_, d.hyperbolic_mem_connectedComponent hH hg 1, hh, d.commute_hyperbolic 1,
+    refine Or.inr ⟨_, d.hyperbolic_mem_connectedComponentOfOne hH hg 1, hh, d.commute_hyperbolic 1,
       fun _ hL hg' ↦ d.hyperbolic_mem hL hg' 1, b, r, hr,
       fun i ↦ ?_⟩
     simpa using hb 1 i

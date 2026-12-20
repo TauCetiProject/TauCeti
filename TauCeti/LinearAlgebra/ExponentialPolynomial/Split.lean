@@ -95,10 +95,12 @@ private theorem coefficient_mul {s : Finset ℝ} {A : ℝ → Matrix ι ι ℝ}
 eigenvalues on that basis are the real powers of fixed positive numbers. -/
 theorem exists_basis_of_dilation (hf : IsRegularMatrixFamily F)
     (he : ∀ t, Complex.ofRealHom.mapMatrix (h t).val = F (dilation t))
-    (h0 : h 0 = 1) (hm : ∀ t u, h (t + u) = h t * h u) :
+    (hm : ∀ t u, h (t + u) = h t * h u) :
     ∃ (b : Basis ι ℝ (ι → ℝ)) (d : ι → ℝ), (∀ i, 0 < d i) ∧
       ∀ t i, (h t).val *ᵥ b i = (d i ^ t) • b i := by
   classical
+  have h0 : h 0 = 1 :=
+    (mul_eq_left (a := h 0) (b := h 0)).mp ((hm 0 0).symm.trans (congrArg h (add_zero _)))
   obtain ⟨s, A, hs, ha⟩ := exists_dilation_expansion hf he
   let S := {v : ι → ℝ | ∃ r : ℝ, 0 < r ∧ ∀ t, (h t).val *ᵥ v = (r ^ t) • v}
   have hsum : ∑ r ∈ s, A r = 1 := by simpa [h0] using (ha 0).symm

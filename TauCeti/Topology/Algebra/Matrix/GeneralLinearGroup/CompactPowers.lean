@@ -44,7 +44,7 @@ theorem exists_isCompact_superset_of_bounded_entries {S : Set (GeneralLinearGrou
   exact ⟨h₁, mem_image_of_mem MulOpposite.op h₂⟩
 
 /-- An entrywise bound on integer powers gives compact containment in the unit group. -/
-theorem exists_compact_of_bounded_entries {x : GeneralLinearGroup ι ℝ}
+theorem exists_isCompact_forall_zpow_mem_of_bounded_entries {x : GeneralLinearGroup ι ℝ}
     (h : ∀ i j, ∃ C : ℝ, ∀ n : ℤ, ‖(x ^ n).val i j‖ ≤ C) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
   simp_rw [← range_subset_iff]

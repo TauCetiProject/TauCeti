@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.Split
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Positive split matrices under polynomial representations
@@ -115,12 +116,13 @@ theorem exists_basis_mulVec_eq_smul_of_polynomial_powers
       ∀ i, t.val *ᵥ b' i = d' i • b' i := by
   obtain ⟨F, hf, ht⟩ :=
     exists_isRegularMatrixFamily (t.isUnit.map Complex.ofRealHom.mapMatrix)
-  obtain ⟨u, he⟩ := exists_real_path hf ht isRealPoint_dilation dilation_zero
+  obtain ⟨u, he⟩ := exists_real_path hf ht isRealPoint_dilation
     dilation_add (fun _ h ↦ h.continuous_dilation)
   have hu : u (Multiplicative.ofAdd 1) = t := by
+    apply GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective
     apply Units.ext
-    apply (show Function.Injective (Complex.ofRealHom.mapMatrix (m := κ)) from
-      Matrix.map_injective Complex.ofReal_injective)
+    change Complex.ofRealHom.mapMatrix (u (Multiplicative.ofAdd 1)).val =
+      Complex.ofRealHom.mapMatrix t.val
     rw [he, ← ht]
     ext i j
     obtain ⟨p, hp'⟩ := hp i j
@@ -129,7 +131,7 @@ theorem exists_basis_mulVec_eq_smul_of_polynomial_powers
     refine hs.eq_dilation ((isRegularMatrixFamily_iff.mp hf) i j) fun n ↦ ?_
     rw [map_generator_pow_apply ht, ← hp']
   obtain ⟨b', d', hd', hb'⟩ := exists_basis_of_dilation
-    (h := fun t ↦ u (Multiplicative.ofAdd t)) hf he (by simp)
+    (h := fun t ↦ u (Multiplicative.ofAdd t)) hf he
     (fun s t ↦ by simp only [ofAdd_add, map_mul])
   exact ⟨b', d', hd', fun i ↦ by simpa [hu] using hb' 1 i⟩
 

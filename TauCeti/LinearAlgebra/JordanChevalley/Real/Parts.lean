@@ -26,7 +26,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {g : GeneralLinearGroup ι �
 
 /-- The elliptic and hyperbolic factors multiply to the semisimple part and the
 unipotent factor is the unipotent part of the multiplicative Jordan decomposition. -/
-theorem eq_semisimplePart_and_eq_unipotentPart (d : RealJordanDecomposition g) :
+private theorem eq_semisimplePart_and_eq_unipotentPart (d : RealJordanDecomposition g) :
     d.elliptic * d.hyperbolic (ofAdd 1) = g.semisimplePart ∧
       d.unipotent (ofAdd 1) = g.unipotentPart := by
   obtain ⟨F, hf, _, ee, he, _⟩ := d.exists_isRegularMatrixFamily
@@ -37,5 +37,15 @@ theorem eq_semisimplePart_and_eq_unipotentPart (d : RealJordanDecomposition g) :
   apply isSemisimple_of_snd_eq_zero hf (z := phase * dilation 1)
   · simp [dilation_snd]
   · rw [Units.val_mul, map_mul, ee, he, map_mul]
+
+/-- The elliptic factor times the time-one hyperbolic factor is the semisimple part. -/
+theorem elliptic_mul_hyperbolic_one (d : RealJordanDecomposition g) :
+    d.elliptic * d.hyperbolic (ofAdd 1) = g.semisimplePart :=
+  (eq_semisimplePart_and_eq_unipotentPart d).1
+
+/-- The time-one unipotent factor is the unipotent part. -/
+theorem unipotent_one (d : RealJordanDecomposition g) :
+    d.unipotent (ofAdd 1) = g.unipotentPart :=
+  (eq_semisimplePart_and_eq_unipotentPart d).2
 
 end TauCeti.RealJordanDecomposition

@@ -46,17 +46,19 @@ private theorem Regular.bounded_phase {f : Point → ℂ} (hf : Regular f) :
     exact ⟨a + b, fun n ↦ (norm_add_le _ _).trans (add_le_add (ha n) (hb n))⟩
 
 /-- A real unit representing the phase has relatively compact powers. -/
-theorem exists_compact_of_phase {F : Point →* Matrix ι ι ℂ} (hf : IsRegularMatrixFamily F)
+theorem exists_isCompact_forall_zpow_mem_of_phase {F : Point →* Matrix ι ι ℂ}
+    (hf : IsRegularMatrixFamily F)
     {x : GeneralLinearGroup ι ℝ} (hx : Complex.ofRealHom.mapMatrix x.val = F phase) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
   have he (n : ℤ) : Complex.ofRealHom.mapMatrix (x ^ n).val = F (phase ^ n) := by
-    have hm : Units.map Complex.ofRealHom.mapMatrix.toMonoidHom x = F.toHomUnits phase :=
-      Units.ext (by rw [Units.coe_map, MonoidHom.coe_toHomUnits]; exact hx)
+    let φ := GeneralLinearGroup.map (n := ι) Complex.ofRealHom
+    let ψ := MonoidHom.toHomUnits (G := Point) (M := Matrix ι ι ℂ) F
+    have hm : φ x = ψ phase := Units.ext hx
+    suffices φ (x ^ n) = ψ (phase ^ n) from congrArg Units.val this
     have h := congrArg (fun a ↦ a ^ n) hm
     rw [← map_zpow, ← map_zpow] at h
-    simpa only [Units.coe_map, MonoidHom.coe_toHomUnits, RingHom.coe_toMonoidHom] using
-      congrArg Units.val h
-  apply GeneralLinearGroup.exists_compact_of_bounded_entries
+    exact h
+  apply GeneralLinearGroup.exists_isCompact_forall_zpow_mem_of_bounded_entries
   intro i j
   obtain ⟨C, hc⟩ := ((isRegularMatrixFamily_iff.mp hf) i j).bounded_phase
   refine ⟨C, fun n ↦ ?_⟩

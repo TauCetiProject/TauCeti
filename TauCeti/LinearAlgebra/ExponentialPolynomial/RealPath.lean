@@ -46,10 +46,12 @@ include hf hg in
 /-- A real one-parameter family of characters with continuous regular
 coordinates gives a continuous one-parameter family of real units. -/
 theorem exists_real_path {p : ℝ → Point} (hp : ∀ t, IsRealPoint (p t))
-    (h0 : p 0 = 1) (hm : ∀ s t, p (s + t) = p s * p t)
+    (hm : ∀ s t, p (s + t) = p s * p t)
     (hc : ∀ f, Regular f → Continuous fun t ↦ f (p t)) :
     ∃ u : Multiplicative ℝ →ₜ* GeneralLinearGroup ι ℝ,
       ∀ t, Complex.ofRealHom.mapMatrix (u (ofAdd t)).val = F (p t) := by
+  have h0 : p 0 = 1 :=
+    (mul_eq_left (a := p 0) (b := p 0)).mp ((hm 0 0).symm.trans (congrArg p (add_zero _)))
   let A := fun t ↦ (F (p t)).map Complex.re
   have he (t : ℝ) : Complex.ofRealHom.mapMatrix (A t) = F (p t) := by
     refine Matrix.ext fun i j ↦
