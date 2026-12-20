@@ -168,7 +168,7 @@ theorem oneOneReducible_iterate_jump_omegaJump (Z : Set ℕ) (n : ℕ) :
 /-- Every finite iterated jump `Z⁽ⁿ⁾` is Turing reducible to the ω-jump of `Z`. -/
 theorem turingReducible_iterate_jump_omegaJump (Z : Set ℕ) (n : ℕ) :
     TuringReducible (jump^[n] Z).oracle Z.omegaJump.oracle :=
-  (oneOneReducible_iterate_jump_omegaJump Z n).to_many_one.turingReducible_oracle
+  (oneOneReducible_iterate_jump_omegaJump Z n).turingReducible_oracle
 
 /-- The ω-jump of `Z` is not Turing reducible to any finite iterated jump `Z⁽ⁿ⁾` [DM, 5.6.9]. -/
 theorem not_omegaJump_turingReducible_iterate_jump (Z : Set ℕ) (n : ℕ) :

@@ -165,7 +165,7 @@ theorem exists_upperBound_finset {ι : Type*} (s : Finset ι) {A : ι → Set �
     (hA : ∀ i ∈ s, A i ∈ S) :
     ∃ U ∈ S, ∀ i ∈ s, TuringReducible (A i).oracle U.oracle := by
   let _ : IsTrans (Set ℕ) (fun X Y : Set ℕ => TuringReducible X.oracle Y.oracle) :=
-    ⟨fun _ _ _ h₁ h₂ => h₁.trans h₂⟩
+    InvImage.isTrans TuringReducible Set.oracle
   have : Nonempty S := hS.nonempty.coe_sort
   obtain ⟨U, hU⟩ :=
     hS.directedOn.directed_val.finite_le fun i : ↥s => ⟨A i.val, hA i.val i.property⟩
