@@ -54,8 +54,7 @@ theorem smul_toLinearMap_pow (D : Derivation R A A) {x : A} (hx : D x = 0) (k : 
     simp [Derivation.leibniz, hx, smul_eq_mul]
   have he : (x • D).toLinearMap = LinearMap.mulLeft R x * D.toLinearMap := by
     ext a
-    -- Both sides evaluate to x * D a by pointwise scaling and composition.
-    rfl
+    simp [smul_eq_mul]
   rw [he, hc.mul_pow, LinearMap.pow_mulLeft]
 
 /-- A nilpotent coefficient killed by a derivation makes its multiple nilpotent, with the same

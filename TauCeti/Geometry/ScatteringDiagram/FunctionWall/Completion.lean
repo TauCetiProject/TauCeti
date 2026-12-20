@@ -52,10 +52,18 @@ variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
   (𝒜 : ∀ k : ℕ, ℤ → Submodule R (A ⧸ F.ideal (k + 1)))
   [∀ k, SetLike.GradedMonoid (𝒜 k)]
   (f : ∀ k, (𝒜 k 0)ˣ)
-  (hf : ∀ {k l : ℕ} (h : k ≤ l),
-    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-      ((f l).val.val) =
-        (f k).val.val)
+
+/-- Compatibility of weight-zero units at adjacent or nonadjacent orders. -/
+def WallFunctionCompatible : Prop :=
+  ∀ {k l : ℕ} (h : k ≤ l),
+    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) (f l).val.val = (f k).val.val
+
+/-- The constant identity family is compatible. -/
+theorem WallFunctionCompatible.one : WallFunctionCompatible F 𝒜 (fun _ => 1) := by
+  intro k l h
+  simp
+
+variable (hf : WallFunctionCompatible F 𝒜 f)
 
 include hf in
 private theorem map_wallUnit {k l : ℕ} (h : k ≤ l) :
@@ -67,29 +75,29 @@ private theorem map_wallUnit {k l : ℕ} (h : k ≤ l) :
 
 include hf in
 /-- The inverses of compatible wall units are compatible under every transition. -/
-theorem wallFunction_inv_compatible {k l : ℕ} (h : k ≤ l) :
-    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-      (algebraMap (𝒜 l 0) _ ((f l)⁻¹ : (𝒜 l 0)ˣ)) =
-        algebraMap (𝒜 k 0) _ ((f k)⁻¹ : (𝒜 k 0)ˣ) := by
+theorem WallFunctionCompatible.inv : WallFunctionCompatible F 𝒜 (fun k => (f k)⁻¹) := by
+  intro k l h
   have he := congrArg (fun u => (u⁻¹).val) (map_wallUnit F 𝒜 f hf h)
   simpa using he
+
+private theorem completion_mul_eq_one_of_projection {x y : F.completion}
+    (h : ∀ k, F.projection k x * F.projection k y = 1) : x * y = 1 :=
+  F.completion_ext fun k => by rw [map_mul, map_one, h]
 
 /-- Assemble compatible weight-zero wall functions into a unit of the completion. -/
 def completedWallFunction : F.completionˣ where
   val := ⟨fun k => algebraMap (𝒜 k.unop 0) _ (f k.unop : 𝒜 k.unop 0),
     (F.mem_completion_iff _).mpr hf⟩
   inv := ⟨fun k => algebraMap (𝒜 k.unop 0) _ ((f k.unop)⁻¹ : (𝒜 k.unop 0)ˣ),
-    (F.mem_completion_iff _).mpr (wallFunction_inv_compatible F 𝒜 f hf)⟩
-  val_inv := F.completion_ext fun k => by
+    (F.mem_completion_iff _).mpr (WallFunctionCompatible.inv F 𝒜 f hf)⟩
+  val_inv := completion_mul_eq_one_of_projection F fun k => by
     rw [F.projection_apply, F.projection_apply]
-    simpa only [map_mul, map_one, Subring.coe_mul, Subring.coe_one,
-      Pi.mul_apply, Pi.one_apply, unop_op] using
-      congrArg (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) (Units.mul_inv (f k))
-  inv_val := F.completion_ext fun k => by
+    exact (map_mul (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) _ _).symm.trans
+      ((congrArg _ (Units.mul_inv (f k))).trans (map_one _))
+  inv_val := completion_mul_eq_one_of_projection F fun k => by
     rw [F.projection_apply, F.projection_apply]
-    simpa only [map_mul, map_one, Subring.coe_mul, Subring.coe_one,
-      Pi.mul_apply, Pi.one_apply, unop_op] using
-      congrArg (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) (Units.inv_mul (f k))
+    exact (map_mul (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) _ _).symm.trans
+      ((congrArg _ (Units.inv_mul (f k))).trans (map_one _))
 
 /-- A completed wall function has the specified weight-zero finite-order value. -/
 @[simp]
@@ -121,52 +129,45 @@ theorem projection_completedWallFunction_zpow (k : ℕ) (i : ℤ) :
 /-- The constant wall function one assembles to the identity unit. -/
 @[simp]
 theorem completedWallFunction_one :
-    completedWallFunction F 𝒜 (fun _ => 1) (by intro k l h; simp) = 1 := by
+    completedWallFunction F 𝒜 (fun _ => 1) (WallFunctionCompatible.one F 𝒜) = 1 := by
   apply Units.ext
   apply F.completion_ext
   intro k
-  rw [projection_completedWallFunction F 𝒜 (fun _ => 1) (by intro k l h; simp)]
+  rw [projection_completedWallFunction F 𝒜 (fun _ => 1) (WallFunctionCompatible.one F 𝒜)]
   simp
 
 include hf in
 /-- Multiplication of compatible families commutes with the transition maps. -/
-theorem wallFunction_mul_compatible (g : ∀ k, (𝒜 k 0)ˣ)
-    (hg : ∀ {k l : ℕ} (h : k ≤ l),
-      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-        ((g l).val.val) =
-          (g k).val.val)
-    {k l : ℕ} (h : k ≤ l) :
-    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-      (f l * g l).val.val = (f k * g k).val.val := by
+theorem WallFunctionCompatible.mul (g : ∀ k, (𝒜 k 0)ˣ)
+    (hg : WallFunctionCompatible F 𝒜 g) :
+    WallFunctionCompatible F 𝒜 (fun k => f k * g k) := by
+  intro k l h
   simp [hf h, hg h]
 
 /-- Multiplication of compatible wall functions commutes with completion. -/
 @[simp]
 theorem completedWallFunction_mul (g : ∀ k, (𝒜 k 0)ˣ)
-    (hg : ∀ {k l : ℕ} (h : k ≤ l),
-      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-        ((g l).val.val) =
-          (g k).val.val) :
+    (hg : WallFunctionCompatible F 𝒜 g) :
     completedWallFunction F 𝒜 (fun k => f k * g k)
-        (wallFunction_mul_compatible F 𝒜 f hf g hg) =
+        (WallFunctionCompatible.mul F 𝒜 f hf g hg) =
       completedWallFunction F 𝒜 f hf * completedWallFunction F 𝒜 g hg := by
   apply Units.ext
   apply F.completion_ext
   intro k
   rw [projection_completedWallFunction F 𝒜 (fun k => f k * g k)
-    (wallFunction_mul_compatible F 𝒜 f hf g hg)]
+    (WallFunctionCompatible.mul F 𝒜 f hf g hg)]
   simp
 
 /-- Inverting compatible wall functions commutes with completion. -/
 @[simp]
 theorem completedWallFunction_inv :
-    completedWallFunction F 𝒜 (fun k => (f k)⁻¹) (by exact wallFunction_inv_compatible F 𝒜 f hf) =
+    completedWallFunction F 𝒜 (fun k => (f k)⁻¹) (WallFunctionCompatible.inv F 𝒜 f hf) =
       (completedWallFunction F 𝒜 f hf)⁻¹ := by
   apply Units.ext
   apply F.completion_ext
   intro k
   rw [projection_completedWallFunction_inv F]
-  exact projection_completedWallFunction F 𝒜 _ (by exact wallFunction_inv_compatible F 𝒜 f hf) k
+  exact projection_completedWallFunction F 𝒜 _ (WallFunctionCompatible.inv F 𝒜 f hf) k
 
 include hf in
 /-- A wall function equal to one at order zero has the standard finite nilpotency bound. -/
@@ -176,8 +177,8 @@ theorem wallFunction_sub_one_pow_eq_zero
   have hu : (completedWallFunction F 𝒜 f hf : F.completionˣ).val - 1 ∈
       F.completionIdeal 1 := by
     simpa only [AlgFiltration.completionIdeal_succ, RingHom.mem_ker, map_sub, map_one,
-      projection_completedWallFunction, sub_eq_zero] using hf₀
-  simpa only [map_sub, map_one, projection_completedWallFunction] using
+      projection_completedWallFunction F 𝒜 f hf, sub_eq_zero] using hf₀
+  simpa only [map_sub, map_one, projection_completedWallFunction F 𝒜 f hf] using
     F.projection_pow_eq_zero hu k
 
 end WallFunction
@@ -192,10 +193,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     a ∈ 𝒜 l i →
       Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a ∈ 𝒜 k i)
   (f : ∀ k, (𝒜 k 0)ˣ)
-  (hf : ∀ {k l : ℕ} (h : k ≤ l),
-    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-      ((f l).val.val) =
-        (f k).val.val)
+  (hf : WallFunctionCompatible F 𝒜 f)
 
 private def wallTransition {k l : ℕ} (h : k ≤ l) : 𝒜 l →+*ᵍ 𝒜 k :=
   { Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) with
@@ -226,18 +224,15 @@ private def wallLabel : completedGroup (wallGroupDiagram F 𝒜 h𝒜) :=
   ⟨f, (TauCeti.mem_completedGroup_iff _ _).mpr fun _ _ h => Units.ext (Subtype.ext (hf h))⟩
 
 private theorem wallLabel_one :
-    wallLabel F 𝒜 h𝒜 (fun _ => 1) (by intro k l h; simp) = 1 := Subtype.ext rfl
+    wallLabel F 𝒜 h𝒜 (fun _ => 1) (WallFunctionCompatible.one F 𝒜) = 1 := Subtype.ext rfl
 
 private theorem wallLabel_inv :
-    wallLabel F 𝒜 h𝒜 (fun k => (f k)⁻¹) (wallFunction_inv_compatible F 𝒜 f hf) =
+    wallLabel F 𝒜 h𝒜 (fun k => (f k)⁻¹) (WallFunctionCompatible.inv F 𝒜 f hf) =
       (wallLabel F 𝒜 h𝒜 f hf)⁻¹ := Subtype.ext rfl
 
 private theorem wallLabel_mul (g : ∀ k, (𝒜 k 0)ˣ)
-    (hg : ∀ {k l : ℕ} (h : k ≤ l),
-      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-        ((g l).val.val) =
-          (g k).val.val) :
-    wallLabel F 𝒜 h𝒜 (fun k => f k * g k) (wallFunction_mul_compatible F 𝒜 f hf g hg) =
+    (hg : WallFunctionCompatible F 𝒜 g) :
+    wallLabel F 𝒜 h𝒜 (fun k => f k * g k) (WallFunctionCompatible.mul F 𝒜 f hf g hg) =
       wallLabel F 𝒜 h𝒜 f hf * wallLabel F 𝒜 h𝒜 g hg := Subtype.ext rfl
 
 private def wallRepresentation (k : ℕ) :
@@ -290,7 +285,7 @@ theorem completedFunctionWallAction_unique (e : F.completion ≃ₐ[R] F.complet
 /-- The identity wall function acts identically on the completion. -/
 @[simp]
 theorem completedFunctionWallAction_one :
-    completedFunctionWallAction F 𝒜 h𝒜 (fun _ => 1) (by intro k l h; simp) =
+    completedFunctionWallAction F 𝒜 h𝒜 (fun _ => 1) (WallFunctionCompatible.one F 𝒜) =
       AlgEquiv.refl := by
   rw [completedFunctionWallAction, wallLabel_one, map_one]
   ext x; simp
@@ -299,7 +294,7 @@ theorem completedFunctionWallAction_one :
 @[simp]
 theorem completedFunctionWallAction_inv :
     completedFunctionWallAction F 𝒜 h𝒜 (fun k => (f k)⁻¹)
-        (by exact wallFunction_inv_compatible F 𝒜 f hf) =
+        (WallFunctionCompatible.inv F 𝒜 f hf) =
       (completedFunctionWallAction F 𝒜 h𝒜 f hf).symm := by
   rw [completedFunctionWallAction, wallLabel_inv, map_inv]
   exact AlgEquiv.aut_inv _
@@ -309,18 +304,15 @@ theorem completedFunctionWallAction_inv :
     F.projection k ((completedFunctionWallAction F 𝒜 h𝒜 f hf).symm x) =
       (functionWallAction (𝒜 k) (f k)).symm (F.projection k x) := by
   rw [← completedFunctionWallAction_inv F 𝒜 h𝒜 f hf,
-    projection_completedFunctionWallAction F 𝒜 h𝒜 _ (wallFunction_inv_compatible F 𝒜 f hf),
+    projection_completedFunctionWallAction F 𝒜 h𝒜 _ (WallFunctionCompatible.inv F 𝒜 f hf),
     functionWallAction_inv]
 
 /-- Multiplying compatible wall functions composes their completed actions. -/
 @[simp]
 theorem completedFunctionWallAction_mul (g : ∀ k, (𝒜 k 0)ˣ)
-    (hg : ∀ {k l : ℕ} (h : k ≤ l),
-      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
-        ((g l).val.val) =
-          (g k).val.val) :
+    (hg : WallFunctionCompatible F 𝒜 g) :
     completedFunctionWallAction F 𝒜 h𝒜 (fun k => f k * g k)
-        (wallFunction_mul_compatible F 𝒜 f hf g hg) =
+        (WallFunctionCompatible.mul F 𝒜 f hf g hg) =
       (completedFunctionWallAction F 𝒜 h𝒜 g hg).trans
         (completedFunctionWallAction F 𝒜 h𝒜 f hf) := by
   rw [completedFunctionWallAction, wallLabel_mul F 𝒜 h𝒜 f hf g hg, map_mul]
