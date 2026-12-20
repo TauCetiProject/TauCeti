@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
+import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 
 /-!

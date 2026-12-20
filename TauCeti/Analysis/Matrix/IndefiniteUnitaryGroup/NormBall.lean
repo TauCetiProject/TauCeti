@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.MeasureTheory.Group.NormBall
 public import TauCeti.MeasureTheory.Integral.Lebesgue.SublevelGrowth
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Topology.Algebra.Group.Units
 
@@ -76,7 +75,6 @@ Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 2 d` under either in
 * `Matrix.unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le`: conversely, for a
   left-invariant measure positive on open sets, the ball `{u | ‖u - 1‖ ≤ D⁻¹}` has measure at least
   a positive constant times `(9 D) ^ (-d)` for `D ≥ 1`.
-* `Matrix.finrank_real_matrix_complex`: `d = 2 n²` over `ℂ`.
 
 ## Provenance
 
@@ -116,12 +114,6 @@ public section
 
 open MeasureTheory Module
 open scoped ENNReal Matrix.Norms.L2Operator
-
-/-- The real dimension of `M_n(ℂ)` is `2 n²`. -/
-theorem Matrix.finrank_real_matrix_complex (n : Type*) [Fintype n] :
-    finrank ℝ (Matrix n n ℂ) = 2 * Fintype.card n ^ 2 := by
-  rw [Module.finrank_matrix, Complex.finrank_real_complex]
-  ring
 
 namespace Matrix.unitaryGroupOf
 

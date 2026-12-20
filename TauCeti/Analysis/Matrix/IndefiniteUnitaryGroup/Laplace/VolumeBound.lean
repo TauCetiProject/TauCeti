@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
+import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.MeasureTheory.Integral.Bochner.ReCone
 
 /-!
