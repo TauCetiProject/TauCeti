@@ -460,8 +460,7 @@ theorem contDiff_realChart_associativityFlow (τ : ℝ) :
 Jacobian determinant is positive at every point. -/
 theorem det_fderiv_realChart_associativityFlow_pos (τ : ℝ) (z : ℝ × ℝ) :
     0 < (fderiv ℝ (realChart (associativityFlow L τ)) z).det := by
-  rw [TauCeti.Complex.det_fderiv_realChart_eq_det_fderiv
-    ((contDiff_associativityFlow hL τ).differentiable one_ne_zero _)]
+  rw [TauCeti.Complex.det_fderiv_realChart_eq_det_fderiv]
   exact det_fderiv_associativityFlow_pos hL τ _
 
 /-- The flow along the associativity path is injective in real coordinates. -/
