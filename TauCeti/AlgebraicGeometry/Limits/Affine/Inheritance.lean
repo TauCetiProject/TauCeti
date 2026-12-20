@@ -26,8 +26,8 @@ from the given one. By `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso
 This comparison follows the properness descent argument of
 `exists_isProper_pullback_snd_of_isLimit_affine` in `TauCeti.AlgebraicGeometry.Limits.Proper`.
 
-The base change stability needed to pass to that refinement follows from
-`CategoryTheory.MorphismProperty.isStableUnderBaseChange_of_preIndSpreads`.
+The base change stability needed to pass to that refinement follows from the instance
+`AlgebraicGeometry.HasRingHomProperty.isStableUnderBaseChange_of_preIndSpreads`.
 -/
 
 public section
@@ -51,7 +51,6 @@ theorem exists_pullback_snd_of_hasRingHomProperty_of_isAffine
     (hfp : P ≤ @LocallyOfFinitePresentation) {i : I} {X : Scheme.{u}} [IsAffine X]
     (p : X ⟶ D.obj i) [LocallyOfFinitePresentation p] (hp : P (pullback.snd p (c.π.app i))) :
     ∃ (j : I) (t : j ⟶ i), P (pullback.snd p (D.map t)) := by
-  have := P.isStableUnderBaseChange_of_preIndSpreads
   have : IsCofiltered I := .mk (nonempty := ⟨i⟩)
   have := isAffineHom_π_app D c hc i
   obtain ⟨j, Y, _, q, hq, _, sq⟩ :=

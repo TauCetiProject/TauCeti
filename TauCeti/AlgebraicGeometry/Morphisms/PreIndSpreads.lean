@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
-public import TauCeti.CategoryTheory.MorphismProperty.PreIndSpreads
+public import TauCeti.CategoryTheory.MorphismProperty.Ind
 import Mathlib.Order.Filter.Germ.Basic
 import TauCeti.Algebra.Category.Ring.AdjoinFinset
 import TauCeti.RingTheory.Pullback
@@ -14,9 +14,9 @@ import TauCeti.RingTheory.Pullback
 /-!
 # Base change stability from spreading out
 
-`CategoryTheory.MorphismProperty.isStableUnderBaseChange_of_preIndSpreads` shows that
-a scheme morphism property given by a local ring homomorphism property that spreads out
-of filtered colimits is stable under arbitrary base change.
+The instance `AlgebraicGeometry.HasRingHomProperty.isStableUnderBaseChange_of_preIndSpreads`
+shows that a scheme morphism property given by a local ring homomorphism property that
+spreads out of filtered colimits is stable under arbitrary base change.
 
 For a ring map `f : A →+* B`, consider
 the ring of pairs `(a, x)` where the sequence `x : ℕ → B` is eventually equal to `f a`.
@@ -102,9 +102,9 @@ private theorem isOpenImmersion_sequenceEval (m : ℕ) :
 -- A finite set of sequences has a common tail on which all evaluations agree with
 -- the composite through A. This equality extends to the subring they generate.
 private theorem exists_sequenceEval_eq (s : Finset (sequenceRing f)) :
-    ∃ n : ℕ, (TauCeti.CommRingCat.adjoinFinsetCocone ℤ (sequenceRing f)).ι.app s ≫
+    ∃ n : ℕ, CommRingCat.ofHom (Algebra.adjoin ℤ (s : Set (sequenceRing f))).val.toRingHom ≫
       CommRingCat.ofHom (sequenceProj f) ≫ CommRingCat.ofHom f =
-      (TauCeti.CommRingCat.adjoinFinsetCocone ℤ (sequenceRing f)).ι.app s ≫
+      CommRingCat.ofHom (Algebra.adjoin ℤ (s : Set (sequenceRing f))).val.toRingHom ≫
         CommRingCat.ofHom (sequenceEval f n) := by
   have hall : ∀ᶠ n in atTop, ∀ x ∈ s, x.val.2 n = f x.val.1 :=
     (eventually_all_finset s).mpr fun x _ ↦ (mem_sequenceRing f).mp x.property
@@ -114,10 +114,7 @@ private theorem exists_sequenceEval_eq (s : Finset (sequenceRing f)) :
     rw [RingHom.comp_apply, sequenceEval_apply, hn x hx]
     simp [sequenceProj, RingHom.pullbackFst]
   refine ⟨n, ?_⟩
-  simp only [TauCeti.CommRingCat.adjoinFinsetCocone_ι_app, Functor.const_obj_obj]
-  -- The diagram object and cocone point reduce to the bundled subalgebra and ambient ring.
-  erw [← CommRingCat.ofHom_comp (sequenceProj f) f, ← CommRingCat.ofHom_comp,
-    ← CommRingCat.ofHom_comp]
+  simp only [← CommRingCat.ofHom_comp]
   apply congrArg CommRingCat.ofHom
   ext ⟨x, hx⟩
   rw [Algebra.adjoin_int, mem_subalgebraOfSubring] at hx
@@ -126,9 +123,11 @@ private theorem exists_sequenceEval_eq (s : Finset (sequenceRing f)) :
 
 end RingHom
 
+namespace AlgebraicGeometry.HasRingHomProperty
+
 /-- A scheme morphism property corresponding to a local ring homomorphism property
 that spreads out of filtered colimits is stable under arbitrary base change. -/
-theorem CategoryTheory.MorphismProperty.isStableUnderBaseChange_of_preIndSpreads
+instance (priority := 900) isStableUnderBaseChange_of_preIndSpreads
     (P : MorphismProperty Scheme.{u})
     {Q : ∀ {A B : Type u} [CommRing A] [CommRing B], (A →+* B) → Prop}
     [HasRingHomProperty P Q] [(RingHom.toMorphismProperty Q).PreIndSpreads.{u}] :
@@ -148,9 +147,10 @@ theorem CategoryTheory.MorphismProperty.isStableUnderBaseChange_of_preIndSpreads
   obtain ⟨n, hn⟩ := f.exists_sequenceEval_eq s
   -- Paste the two models with the desired base change, then cancel the first square
   -- to identify that base change with restriction along the open immersion.
-  have outer := sq'.paste_horiz (sq.paste_horiz (CommRingCat.isPushout_tensorProduct A B C))
-  -- The cocone point here is definitionally the bundled sequence ring.
-  erw [hn] at outer
+  rw [TauCeti.CommRingCat.adjoinFinsetCocone_ι_app] at sq'
+  have outer := sq'.paste_horiz (h₁₁ := CommRingCat.ofHom _)
+    (sq.paste_horiz (CommRingCat.isPushout_tensorProduct A B C))
+  rw [hn] at outer
   have pb := (isPullback_SpecMap_of_isPushout _ _ _ _ (outer.of_left' sq')).flip
   have := f.isOpenImmersion_sequenceEval n
   simp only [W, RingHom.toMorphismProperty] at hg
@@ -159,3 +159,5 @@ theorem CategoryTheory.MorphismProperty.isStableUnderBaseChange_of_preIndSpreads
     (HasRingHomProperty.Spec_iff (P := P)).1 (IsZariskiLocalAtTarget.of_isPullback
       (iY := Spec.map (CommRingCat.ofHom (f.sequenceEval n))) pb
       ((HasRingHomProperty.Spec_iff (P := P)).2 hg))
+
+end AlgebraicGeometry.HasRingHomProperty
