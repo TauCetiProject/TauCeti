@@ -11,22 +11,22 @@ public import TauCeti.RingTheory.FilteredAlgebra.Bialgebra
 
 /-!
 # Completed primitive and group-like elements of a graded enveloping algebra
+Let `ℒ` grade a Lie algebra over a commutative ring `R`, with integer degrees `d` and
+nonnegative support `hneg`. Complete its enveloping algebra along `degreeFiltration ℒ d hneg`.
+The comultiplication respects this filtration
+(`degreeFiltration_ideal_le_comap_comul_of_nonneg`), so the completion `Û` has a notion of
+primitive element. For an ℕ-grading take `d = Nat.castAddMonoidHom ℤ`.
 
-Let `L` be a Lie algebra graded by `ℕ` over a commutative ring `R`, and let `Û` be the completion
-of its enveloping algebra `U` along the total-degree filtration `F`. The comultiplication of `U`
-preserves filtration orders (`TauCeti.UniversalEnvelopingAlgebra.comul_mem_tensorProduct_ideal`)
-and the counit vanishes on `F 1`, so `Û` carries the completed comultiplication and counit of
-`TauCeti.RingTheory.FilteredAlgebra.Bialgebra`, and with them completed primitive and group-like
-elements.
+For strictly positive support, a completed group-like element `u` satisfies
+`u - 1 ∈ (degreeFiltration ℒ d hneg).completionIdeal 1`
+(`sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup`). This membership
+allows us to take the completed logarithm of `u`.
 
-For integer-valued degrees with nonnegative support, coarsening gives the corresponding
-completed primitive criterion.
-
-Over a commutative rational algebra this file identifies these elements levelwise with Lie
+Over a commutative rational algebra this file identifies primitive elements levelwise with Lie
 elements. An element `x` of `Û` is completed primitive exactly when each of its finite-order
 components is the class of a Lie element
 (`isCompletedPrimitive_iff_forall_exists_ι_of_nonneg`); this is the
-completed form of Friedrichs' criterion. For a grading in strictly positive degrees, `u` is
+completed form of Friedrichs' criterion. For a strictly positive ℕ-grading, `u` is
 completed group-like exactly when each finite-order component of `u` is the exponential of the
 class of a Lie element
 (`TauCeti.UniversalEnvelopingAlgebra.isCompletedGroupLike_iff_forall_exists_exp_ι`). These are the
@@ -111,12 +111,12 @@ private theorem eq_bot_of_natCast_nonpos (hpos : ℒ 0 = ⊥) :
   obtain rfl : n = 0 := by simpa using hn
   exact hpos
 
-/-- For a grading in strictly positive degrees, Lie elements have filtration order one. -/
+/-- For a strictly positive ℕ-grading, Lie elements have filtration order one. -/
 private theorem ι_mem_degreeFiltration_one_of_zero_eq_bot (hpos : ℒ 0 = ⊥) (y : L) :
     ι y ∈ (𝓕).ideal 1 :=
   ι_mem_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos) y
 
-/-- For a grading in strictly positive degrees, classes of Lie elements are nilpotent in every
+/-- For a strictly positive ℕ-grading, classes of Lie elements are nilpotent in every
 finite-order quotient. -/
 private theorem isNilpotent_mk_ι_degreeFiltration (hpos : ℒ 0 = ⊥) (k : ℕ) (y : L) :
     IsNilpotent (Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y)) := by
