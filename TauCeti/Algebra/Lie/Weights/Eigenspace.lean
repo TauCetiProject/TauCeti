@@ -12,15 +12,22 @@ import TauCeti.Algebra.Lie.Weights.Basic
 /-!
 # Eigenspace dimensions from Cartan weights
 
-For an element of a splitting Cartan subalgebra, the eigenspace at a scalar is the direct sum
-of the weight spaces whose weights take that value. Thus its dimension is the sum of the
-corresponding weight multiplicities. On the adjoint module every nonzero root space is a line,
+Let `L` have non-degenerate Killing form over a characteristic-zero field, with a splitting
+Cartan subalgebra `H`. Elements of `H` act semisimply on finite-dimensional `L`-modules, so
+generalized and honest eigenspaces coincide. The eigenspace at a scalar is therefore the direct
+sum of the weight spaces whose weights take that value, and its dimension is the sum of their
+multiplicities. On the adjoint module every nonzero root space is a line,
 whereas the zero root space is the Cartan subalgebra. Consequently the dimension of an adjoint
 eigenspace is the number of roots taking that value, plus the rank in degree zero.
 
 This root-counting formula includes nonregular elements: roots vanishing at the element
 contribute to the zero eigenspace in addition to the Cartan subalgebra. It applies also at zero,
 where the whole Lie algebra is the zero eigenspace.
+
+When the simple roots take integer labels at a Cartan element, the multiplicity at an integer
+`m` counts the roots whose simple-root coefficient column has dot product `m` with the labels,
+with `dim H` added at `m = 0`. This is
+`RootPairing.Base.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_rootCoefficients`.
 
 ## References
 
@@ -46,16 +53,8 @@ theorem finrank_eigenspace_toEnd_cartan_eq_sum
     [FiniteDimensional K M] (h : H) (μ : K) :
     finrank K ((toEnd K H M h).eigenspace μ) =
       ∑ χ : Weight K H M with χ h = μ, finrank K (genWeightSpace M χ) := by
-  classical
-  rw [← genWeightSpaceOf_eq_eigenspace, genWeightSpaceOf_eq_iSup_genWeightSpace,
-    iSup_subtype', LieSubmodule.iSup_toSubmodule]
-  rw [finrank_iSup_eq_sum_finrank_of_iSupIndep
-    (V := fun χ : {χ : Weight K H M // χ h = μ} ↦
-      (genWeightSpace M (χ.val : H → K)).toSubmodule)
-    ((isInternal_genWeightSpace K H M).submodule_iSupIndep.comp Subtype.val_injective)]
-  simp only [LieSubmodule.finrank_toSubmodule]
-  exact (Finset.sum_subtype (Finset.univ.filter fun χ : Weight K H M ↦ χ h = μ)
-    (fun χ ↦ Finset.mem_filter_univ χ) (fun χ ↦ finrank K (genWeightSpace M χ))).symm
+  rw [← genWeightSpaceOf_eq_eigenspace, LieSubmodule.finrank_toSubmodule,
+    finrank_genWeightSpaceOf_eq_sum]
 
 end TauCeti
 
@@ -69,7 +68,7 @@ open scoped Classical in
 /-- The adjoint eigenspace of a Cartan element counts the roots taking that value, with the
 Cartan dimension added at zero. Roots vanishing at the element are counted even in degree zero.
 No regularity or nonzero hypothesis on the Cartan element is required. -/
-theorem finrank_ad_eigenspace_eq_card_root (h : H) (μ : K) :
+theorem finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_root (h : H) (μ : K) :
     finrank K ((ad K L (h : L)).eigenspace μ) =
       (if μ = 0 then finrank K H else 0) +
         (H.root.filter fun α ↦ α h = μ).card := by
@@ -94,10 +93,7 @@ theorem finrank_ad_eigenspace_eq_card_root (h : H) (μ : K) :
       (∑ χ ∈ H.root, if χ h = μ then finrank K (genWeightSpace L χ) else 0) =
         (H.root.filter fun α ↦ α h = μ).card := by
     rw [← Finset.sum_filter]
-    simp only [Finset.sum_congr rfl fun χ hχ ↦
-      IsKilling.finrank_rootSpace_eq_one χ
-        (H.isNonZero_coe_root ⟨χ, (Finset.mem_filter.mp hχ).1⟩),
-      Finset.sum_const, smul_eq_mul, mul_one]
+    exact H.sum_finrank_rootSpace_of_subset_root (Finset.filter_subset _ _)
   exact hsum.trans (congrArg₂ (· + ·) hzero hroot)
 
 end LieSubalgebra
@@ -112,9 +108,9 @@ open scoped Classical in
 /-- If the simple-root values of a Cartan element are integral labels, its integer adjoint
 multiplicities count the dot products of the simple-root coefficient columns with those labels.
 This formula includes the Cartan contribution at zero. -/
-theorem finrank_ad_eigenspace_eq_card_rootCoefficients (b : (IsKilling.rootSystem H).Base)
-    (h : H) (a : b.support → ℤ) (ha : ∀ i : b.support, (i : Weight K H L) h = (a i : K))
-    (m : ℤ) :
+theorem finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_rootCoefficients
+    (b : (IsKilling.rootSystem H).Base) (h : H) (a : b.support → ℤ)
+    (ha : ∀ i : b.support, (i : Weight K H L) h = (a i : K)) (m : ℤ) :
     finrank K ((ad K L (h : L)).eigenspace (m : K)) =
       (if m = 0 then finrank K H else 0) +
         (Finset.univ.filter fun α : H.root ↦ ∑ i, b.rootCoefficients α i * a i = m).card := by
@@ -123,7 +119,7 @@ theorem finrank_ad_eigenspace_eq_card_rootCoefficients (b : (IsKilling.rootSyste
       (α : Weight K H L) h = ((∑ i, b.rootCoefficients α i * a i : ℤ) : K) := by
     have hα := congrArg (fun f : Dual K H ↦ f h) (b.sum_rootCoefficients_smul_root α)
     simpa [ha, Int.cast_sum, Int.cast_mul] using hα.symm
-  rw [H.finrank_ad_eigenspace_eq_card_root]
+  rw [H.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_root]
   simp only [Int.cast_eq_zero]
   congr 1
   apply Finset.card_bij

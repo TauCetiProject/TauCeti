@@ -108,12 +108,13 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [LieAlgebra.IsKilling K L] [FiniteDimensional K L]
   (H : LieSubalgebra K L) [H.IsCartanSubalgebra] [LieModule.IsTriangularizable K H L]
 
-/-- The root spaces indexed by the *nonzero* weights are lines, so they contribute `#Δ` in
-total. -/
-private theorem sum_finrank_rootSpace_root :
-    ∑ α ∈ H.root, finrank K (rootSpace H (α : H → K)) = H.root.card := by
+/-- The root spaces indexed by any subset of the roots are lines, so their dimensions sum to
+the cardinality of that subset. -/
+theorem _root_.LieSubalgebra.sum_finrank_rootSpace_of_subset_root
+    {s : Finset (Weight K H L)} (hs : s ⊆ H.root) :
+    ∑ α ∈ s, finrank K (rootSpace H (α : H → K)) = s.card := by
   rw [Finset.sum_congr rfl fun α hα ↦
-    IsKilling.finrank_rootSpace_eq_one α (H.isNonZero_coe_root ⟨α, hα⟩), Finset.sum_const,
+    IsKilling.finrank_rootSpace_eq_one α (H.isNonZero_coe_root ⟨α, hs hα⟩), Finset.sum_const,
     smul_eq_mul, mul_one]
 
 omit [CharZero K] [LieAlgebra.IsKilling K L] [LieModule.IsTriangularizable K H L] in
@@ -152,7 +153,8 @@ theorem finrank_eq_finrank_cartan_add_card_root :
   simp only [LieSubmodule.finrank_toSubmodule]
   rw [← Finset.sum_compl_add_sum H.root fun α : Weight K H L ↦
       finrank K (rootSpace H (α : H → K)),
-    H.sum_finrank_rootSpace_compl_root, sum_finrank_rootSpace_root H]
+    H.sum_finrank_rootSpace_compl_root,
+    H.sum_finrank_rootSpace_of_subset_root (Finset.Subset.refl _)]
 
 /-- The index set consisting of every root and every simple root has cardinality equal to the
 dimension of the Lie algebra. -/
