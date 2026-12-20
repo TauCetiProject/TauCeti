@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.MorphismProperty.Retract
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
 # Adjunctions between monoidal categories whose unit splits at the tensor unit
@@ -26,11 +27,15 @@ to `ℓ`.
 ## Main definitions
 
 * `CategoryTheory.Adjunction.tensorUnitComparison`: the morphism `X ⊗ G (𝟙_ D) ⟶ G (F X)`.
+* `CategoryTheory.Adjunction.unitRetractionApp`: the retraction `G (F X) ⟶ X` at one object `X`.
 * `CategoryTheory.Adjunction.unitRetraction`: the natural retraction `G (F X) ⟶ X`.
 
 ## Main results
 
 * `CategoryTheory.Adjunction.unit_comp_unitRetraction`: it is a retraction of the unit.
+* `CategoryTheory.Adjunction.faithful_of_unit_comp_eq_id` and
+  `CategoryTheory.Adjunction.reflectsIsomorphisms_of_unit_comp_eq_id`: the consequences of a natural
+  retraction of the unit, for an arbitrary adjunction.
 * `CategoryTheory.Adjunction.faithful_of_unit_retraction` and
   `CategoryTheory.Adjunction.reflectsIsomorphisms_of_unit_retraction`: the functor `F` is faithful
   and reflects isomorphisms.
@@ -48,6 +53,28 @@ public section
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal
 
 namespace CategoryTheory.Adjunction
+
+section Split
+
+variable {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
+  {s : F ⋙ G ⟶ 𝟭 C} (hs : adj.unit ≫ s = 𝟙 (𝟭 C))
+
+include adj hs
+
+/-- A left adjoint is faithful if the unit of the adjunction has a natural retraction. -/
+theorem faithful_of_unit_comp_eq_id : F.Faithful :=
+  have (X : C) : Mono (adj.unit.app X) := mono_of_mono_fac (congr_app hs X)
+  adj.faithful_L_of_mono_unit_app
+
+/-- A left adjoint reflects isomorphisms if the unit of the adjunction has a natural retraction. A
+morphism `f` is then a retract of `G (F f)`. -/
+theorem reflectsIsomorphisms_of_unit_comp_eq_id : F.ReflectsIsomorphisms where
+  reflects {_ _} f _ :=
+    (MorphismProperty.isomorphisms C).of_retract
+      (((evaluation C C).map f).retractArrowApp (Retract.mk adj.unit s hs))
+      (inferInstanceAs (IsIso (G.map (F.map f))))
+
+end Split
 
 variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
   {F : C ⥤ D} {G : D ⥤ C} [G.LaxMonoidal] (adj : F ⊣ G)
@@ -68,84 +95,94 @@ theorem tensorUnitComparison_naturality {X Y : C} (f : X ⟶ Y) :
     f ▷ G.obj (𝟙_ D) ≫ adj.tensorUnitComparison Y =
       adj.tensorUnitComparison X ≫ G.map (F.map f) := by
   have h : f ▷ G.obj (𝟙_ D) ≫ adj.unit.app Y ▷ G.obj (𝟙_ D) =
-      adj.unit.app X ▷ G.obj (𝟙_ D) ≫ G.map (F.map f) ▷ G.obj (𝟙_ D) := by
-    rw [← comp_whiskerRight, ← comp_whiskerRight]
-    exact congrArg (· ▷ _) (adj.unit_naturality f).symm
-  rw [tensorUnitComparison_def, tensorUnitComparison_def, reassoc_of% h, μ_natural_left_assoc,
-    Category.assoc, Category.assoc, ← G.map_comp, ← G.map_comp, rightUnitor_naturality]
+      adj.unit.app X ▷ G.obj (𝟙_ D) ≫ G.map (F.map f) ▷ G.obj (𝟙_ D) :=
+    (Functor.whiskerRight adj.unit (tensorRight (G.obj (𝟙_ D)))).naturality f
+  rw [tensorUnitComparison_def, tensorUnitComparison_def, reassoc_of% h]
+  simp only [μ_natural_left_assoc, Category.assoc, ← G.map_comp, rightUnitor_naturality]
 
 /-- On the lax unit of `G`, the comparison morphism is the unit of the adjunction. -/
 @[reassoc (attr := simp)]
 theorem whiskerLeft_ε_comp_tensorUnitComparison (X : C) :
     X ◁ ε G ≫ adj.tensorUnitComparison X = (ρ_ X).hom ≫ adj.unit.app X := by
-  rw [tensorUnitComparison_def, whisker_exchange_assoc, ← rightUnitor_naturality]
-  exact congrArg (adj.unit.app X ▷ 𝟙_ C ≫ ·)
-    (Functor.LaxMonoidal.right_unitality G (F.obj X)).symm
+  rw [tensorUnitComparison_def, ← tensorHom_def'_assoc,
+    ← whiskerRight_tensorUnit_comp_rightUnitor_hom (F := G)]
+  exact rightUnitor_naturality (adj.unit.app X)
+
+section Object
+
+variable (r : G.obj (𝟙_ D) ⟶ 𝟙_ C) (X : C) [IsIso (adj.tensorUnitComparison X)]
+
+/-- The morphism `G (F X) ⟶ X` that a morphism `r : G (𝟙_ D) ⟶ 𝟙_ C` gives, if the projection
+formula is true for the object `X`. -/
+noncomputable def unitRetractionApp : G.obj (F.obj X) ⟶ X :=
+  inv (adj.tensorUnitComparison X) ≫ X ◁ r ≫ (ρ_ X).hom
+
+/-- The retraction at `X`, composed with the comparison morphism, is the action of `r` on the second
+factor. -/
+@[reassoc (attr := simp)]
+theorem tensorUnitComparison_comp_unitRetractionApp :
+    adj.tensorUnitComparison X ≫ adj.unitRetractionApp r X = X ◁ r ≫ (ρ_ X).hom :=
+  IsIso.hom_inv_id_assoc _ _
+
+variable {r}
+
+/-- **The unit of the adjunction splits at `X`**, if it splits at the tensor unit and the projection
+formula is true for `X`. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_unitRetractionApp (hr : ε G ≫ r = 𝟙 (𝟙_ C)) :
+    adj.unit.app X ≫ adj.unitRetractionApp r X = 𝟙 X := by
+  rw [← cancel_epi (ρ_ X).hom, ← whiskerLeft_ε_comp_tensorUnitComparison_assoc,
+    tensorUnitComparison_comp_unitRetractionApp, ← whiskerLeft_comp_assoc, hr]
+  simp
+
+end Object
 
 variable [∀ X, IsIso (adj.tensorUnitComparison X)] (r : G.obj (𝟙_ D) ⟶ 𝟙_ C)
 
 /-- The natural morphism `G (F X) ⟶ X` that a morphism `r : G (𝟙_ D) ⟶ 𝟙_ C` gives through the
 projection formula. If `r` is a retraction of the lax unit, then this is a retraction of the unit of
 the adjunction. -/
-noncomputable def unitRetraction : F ⋙ G ⟶ 𝟭 C where
-  app X := inv (adj.tensorUnitComparison X) ≫ X ◁ r ≫ (ρ_ X).hom
-  naturality X Y f := by
-    rw [Functor.comp_map, Functor.id_map, ← cancel_epi (adj.tensorUnitComparison X),
-      ← tensorUnitComparison_naturality_assoc, IsIso.hom_inv_id_assoc, Category.assoc,
-      Category.assoc, IsIso.hom_inv_id_assoc, ← whisker_exchange_assoc]
-    exact congrArg (X ◁ r ≫ ·) (rightUnitor_naturality f)
+noncomputable def unitRetraction : F ⋙ G ⟶ 𝟭 C :=
+  let e : tensorRight (G.obj (𝟙_ D)) ≅ F ⋙ G :=
+    NatIso.ofComponents (fun X ↦ asIso (adj.tensorUnitComparison X))
+      adj.tensorUnitComparison_naturality
+  e.inv ≫ (curriedTensor C).flip.map r ≫ (rightUnitorNatIso C).hom
 
-/-- The retraction, composed with the comparison morphism, is the action of `r` on the second
-factor. -/
-@[reassoc (attr := simp)]
-theorem tensorUnitComparison_comp_unitRetraction_app (X : C) :
-    adj.tensorUnitComparison X ≫ (adj.unitRetraction r).app X = X ◁ r ≫ (ρ_ X).hom :=
-  IsIso.hom_inv_id_assoc _ _
+/-- The components of the natural retraction. -/
+@[simp]
+theorem unitRetraction_app (X : C) :
+    (adj.unitRetraction r).app X = adj.unitRetractionApp r X :=
+  (rfl)
 
-variable {r} (hr : ε G ≫ r = 𝟙 (𝟙_ C))
+variable {r}
+
+/-- **The unit of the adjunction splits naturally**, if it splits at the tensor unit. -/
+@[simp]
+theorem unit_comp_unitRetraction (hr : ε G ≫ r = 𝟙 (𝟙_ C)) :
+    adj.unit ≫ adj.unitRetraction r = 𝟙 (𝟭 C) := by
+  ext X
+  simp [hr]
+
+variable (hr : ε G ≫ r = 𝟙 (𝟙_ C))
 
 include adj hr
 
-/-- **The unit of the adjunction splits naturally**, if it splits at the tensor unit. -/
-theorem unit_comp_unitRetraction : adj.unit ≫ adj.unitRetraction r = 𝟙 (𝟭 C) := by
-  ext X
-  rw [NatTrans.comp_app, ← cancel_epi (ρ_ X).hom, ← whiskerLeft_ε_comp_tensorUnitComparison_assoc,
-    tensorUnitComparison_comp_unitRetraction_app, ← whiskerLeft_comp_assoc, hr, whiskerLeft_id,
-    Category.id_comp, NatTrans.id_app]
-  exact (Category.comp_id _).symm
-
-/-- The unit of the adjunction splits at each object. -/
-@[reassoc]
-theorem unit_app_comp_unitRetraction_app (X : C) :
-    adj.unit.app X ≫ (adj.unitRetraction r).app X = 𝟙 X :=
-  congr_app (adj.unit_comp_unitRetraction hr) X
-
 /-- **The left adjoint is faithful**, if the unit of the adjunction splits at the tensor unit. -/
-theorem faithful_of_unit_retraction : F.Faithful where
-  map_injective {X Y f g} h := by
-    rw [← Category.comp_id f, ← Category.comp_id g, ← adj.unit_app_comp_unitRetraction_app hr,
-      ← adj.unit_naturality_assoc, ← adj.unit_naturality_assoc, h]
+theorem faithful_of_unit_retraction : F.Faithful :=
+  adj.faithful_of_unit_comp_eq_id (adj.unit_comp_unitRetraction hr)
 
 /-- **The left adjoint reflects isomorphisms**, if the unit of the adjunction splits at the tensor
-unit. A morphism `f` is a retract of `G (F f)`. -/
-theorem reflectsIsomorphisms_of_unit_retraction : F.ReflectsIsomorphisms where
-  reflects {X Y} f _ := by
-    let h : RetractArrow f (G.map (F.map f)) :=
-      { i := Arrow.homMk (adj.unit.app X) (adj.unit.app Y) (adj.unit_naturality f)
-        r := Arrow.homMk ((adj.unitRetraction r).app X) ((adj.unitRetraction r).app Y)
-          ((adj.unitRetraction r).naturality f).symm
-        retract := by
-          ext
-          · exact adj.unit_app_comp_unitRetraction_app hr X
-          · exact adj.unit_app_comp_unitRetraction_app hr Y }
-    exact (MorphismProperty.isomorphisms C).of_retract h (inferInstanceAs (IsIso _))
+unit. -/
+theorem reflectsIsomorphisms_of_unit_retraction : F.ReflectsIsomorphisms :=
+  adj.reflectsIsomorphisms_of_unit_comp_eq_id (adj.unit_comp_unitRetraction hr)
 
+omit [∀ X, IsIso (adj.tensorUnitComparison X)] in
 /-- **The objects in the image of the right adjoint generate under retracts**, if the unit of the
 adjunction splits at the tensor unit: a property that is stable under retracts holds for `X` if it
-holds for `G (F X)`. -/
+holds for `G (F X)` and the projection formula is true for `X`. -/
 theorem prop_of_prop_obj_obj (P : ObjectProperty C) [P.IsStableUnderRetracts] {X : C}
-    (hX : P (G.obj (F.obj X))) : P X :=
-  P.prop_of_retract ⟨adj.unit.app X, (adj.unitRetraction r).app X,
-    adj.unit_app_comp_unitRetraction_app hr X⟩ hX
+    [IsIso (adj.tensorUnitComparison X)] (hX : P (G.obj (F.obj X))) : P X :=
+  P.prop_of_retract ⟨adj.unit.app X, adj.unitRetractionApp r X,
+    adj.unit_app_comp_unitRetractionApp X hr⟩ hX
 
 end CategoryTheory.Adjunction
