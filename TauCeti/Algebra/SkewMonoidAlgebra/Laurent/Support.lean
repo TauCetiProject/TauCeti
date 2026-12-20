@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Finsupp.Single
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Width
@@ -14,7 +15,7 @@ public import Mathlib.Algebra.Group.Int.TypeTags
 # Support bounds and width of skew Laurent operators
 
 The coefficients at sums of upper or lower support bounds are twisted products.
-A nonzero extreme coefficient lets a bound on a product descend to the opposite factor.
+Without zero divisors, a nonzero extreme coefficient lets a product bound descend to a factor.
 
 The support width `SkewMonoidAlgebra.degWidth P` of a skew Laurent operator `P` is the
 difference between the greatest and least exponents of its support in `ℤ`; it vanishes on zero
@@ -262,6 +263,12 @@ theorem coeff_laurentSupDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative 
   simpa only [laurentSupDegree, TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
     ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.maxHomogPart_ne_zero (laurentGrade R) hP
 
+/-- A nonzero operator with no terms below `d` has least exponent at least `d`. -/
+theorem le_laurentInfDegree_of_forall_lt_coeff_eq_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} (h : ∀ i, i < d → P.coeff (ofAdd i) = 0) : d ≤ P.laurentInfDegree := by
+  by_contra! hlt
+  exact coeff_laurentInfDegree_ne_zero hP (h _ hlt)
+
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/
 theorem laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
@@ -349,23 +356,19 @@ theorem degWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicat
 theorem coeff_sum_single_window {n : ℕ} (c : Fin n → R) (i : ℤ) :
     (∑ j : Fin n, single (ofAdd (j.val : ℤ)) (c j)).coeff (ofAdd i) =
       if h : 0 ≤ i ∧ i < n then c ⟨i.toNat, by omega⟩ else 0 := by
-  rw [← coeffAddEquiv_apply, _root_.map_sum, _root_.sum_apply]
+  rw [← coeffAddEquiv_apply, _root_.map_sum]
+  simp only [coeffAddEquiv_apply, coeff_single]
+  let a (j : Fin n) := ofAdd (j.val : ℤ)
   split
   · next h =>
       let k : Fin n := ⟨i.toNat, by omega⟩
-      rw [Finset.sum_eq_single k]
-      · rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_left (by dsimp [k]; simp [h.1])]
-      · intro j _ hj
-        rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun e ↦ hj (Fin.ext (by
-          have := ofAdd.injective e
-          dsimp [k]
-          omega))]
-      · simp
-  · apply Finset.sum_eq_zero
-    intro j _
-    rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun e ↦ by
-      have := ofAdd.injective e
-      omega]
+      have ha : Function.Injective a := fun x y hxy ↦ Fin.ext (by simpa [a] using hxy)
+      have hk : a k = ofAdd i := by simp [a, k, h.1]
+      exact hk ▸ Finsupp.finsetSum_single_apply_of_injOn ha.injOn c (Finset.mem_univ k)
+  · apply Finsupp.finsetSum_single_apply_of_forall_ne
+    intro j _ he
+    have := ofAdd.injective he
+    omega
 
 /-- A Laurent operator supported in `[0, n)` is the sum of its monomials in that range. -/
 theorem sum_single_coeff_of_window {n : ℕ} (r : SkewMonoidAlgebra R (Multiplicative ℤ))
@@ -493,33 +496,50 @@ theorem laurentSupDegree_add_le_of_mul_eq {A B P : D} {m : ℤ} (hAB : A * B = P
   rw [laurentSupDegree_mul ha hb, hAB] at hn
   exact le_of_not_gt fun h ↦ hn (hp _ h)
 
+omit [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R] in
+private theorem coeff_zero_below_of_sum_bound {A B : D} {d m i : ℤ}
+    (hlo : ∀ j < d, A.coeff (ofAdd j) = 0) (hd : A.coeff (ofAdd d) ≠ 0)
+    (hs : A ≠ 0 → B ≠ 0 → m + d ≤ A.laurentInfDegree + B.laurentInfDegree)
+    (hi : i < m) : B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  have ha : A ≠ 0 := fun h ↦ hd (by simp [h])
+  have hb : B ≠ 0 := fun h ↦ h0 (by simp [h])
+  have he : A.laurentInfDegree = d :=
+    (laurentInfDegree_eq_iff ha).mpr ⟨hd, hlo⟩
+  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
+  have := hs ha hb
+  omega
+
+omit [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R] in
+private theorem coeff_zero_above_of_sum_bound {A B : D} {d m i : ℤ}
+    (hhi : ∀ j, d < j → A.coeff (ofAdd j) = 0) (hd : A.coeff (ofAdd d) ≠ 0)
+    (hs : A ≠ 0 → B ≠ 0 → A.laurentSupDegree + B.laurentSupDegree ≤ m + d)
+    (hi : m < i) : B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  have ha : A ≠ 0 := fun h ↦ hd (by simp [h])
+  have hb : B ≠ 0 := fun h ↦ h0 (by simp [h])
+  have he : A.laurentSupDegree = d :=
+    (laurentSupDegree_eq_iff ha).mpr ⟨hd, hhi⟩
+  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
+  have := hs ha hb
+  omega
+
 /-- An exact lower bound on the left factor turns a lower bound on the product
 into a lower bound on the right factor. -/
 theorem coeff_eq_zero_of_mul_eq_of_left_lowest_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hAlo : ∀ i < d, A.coeff (ofAdd i) = 0) (hA0 : A.coeff (ofAdd d) ≠ 0)
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) : B.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  have ha : A ≠ 0 := fun h ↦ hA0 (by simp [h])
-  have hb : B ≠ 0 := fun h ↦ h0 (by simp [h])
-  have he : A.laurentInfDegree = d :=
-    (laurentInfDegree_eq_iff ha).mpr ⟨hA0, hAlo⟩
-  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have := le_laurentInfDegree_add_of_mul_eq hAB ha hb hPlo
-  omega
+  exact coeff_zero_below_of_sum_bound hAlo hA0
+    (fun ha hb ↦ le_laurentInfDegree_add_of_mul_eq hAB ha hb hPlo) hi
 
 /-- An exact lower bound on the right factor turns a lower bound on the product
 into a lower bound on the left factor. -/
 theorem coeff_eq_zero_of_mul_eq_of_right_lowest_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hBlo : ∀ i < d, B.coeff (ofAdd i) = 0) (hB0 : B.coeff (ofAdd d) ≠ 0)
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) : A.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  have ha : B ≠ 0 := fun h ↦ hB0 (by simp [h])
-  have hb : A ≠ 0 := fun h ↦ h0 (by simp [h])
-  have he : B.laurentInfDegree = d :=
-    (laurentInfDegree_eq_iff ha).mpr ⟨hB0, hBlo⟩
-  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have := le_laurentInfDegree_add_of_mul_eq hAB hb ha hPlo
-  omega
+  exact coeff_zero_below_of_sum_bound hBlo hB0 (fun hb ha ↦ by
+    rw [add_comm B.laurentInfDegree]
+    exact le_laurentInfDegree_add_of_mul_eq hAB ha hb hPlo) hi
 
 /-- An exact upper bound on the right factor turns an upper bound on the product
 into an upper bound on the left factor. -/
@@ -527,14 +547,9 @@ theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ}
     (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ≠ 0)
     (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     A.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  have ha : B ≠ 0 := fun h ↦ hBd (by simp [h])
-  have hb : A ≠ 0 := fun h ↦ h0 (by simp [h])
-  have he : B.laurentSupDegree = d :=
-    (laurentSupDegree_eq_iff ha).mpr ⟨hBd, hBhi⟩
-  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have := laurentSupDegree_add_le_of_mul_eq hAB hb ha hPhi
-  omega
+  exact coeff_zero_above_of_sum_bound hBhi hBd (fun hb ha ↦ by
+    rw [add_comm B.laurentSupDegree]
+    exact laurentSupDegree_add_le_of_mul_eq hAB ha hb hPhi) hi
 
 /-- An exact upper bound on the left factor turns an upper bound on the product
 into an upper bound on the right factor. -/
@@ -542,14 +557,9 @@ theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} 
     (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ≠ 0)
     (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     B.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  have ha : A ≠ 0 := fun h ↦ hAd (by simp [h])
-  have hb : B ≠ 0 := fun h ↦ h0 (by simp [h])
-  have he : A.laurentSupDegree = d :=
-    (laurentSupDegree_eq_iff ha).mpr ⟨hAd, hAhi⟩
-  have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have := laurentSupDegree_add_le_of_mul_eq hAB ha hb hPhi
-  omega
+  exact coeff_zero_above_of_sum_bound hAhi hAd (fun ha hb ↦ by
+    rw [add_comm m]
+    exact laurentSupDegree_add_le_of_mul_eq hAB ha hb hPhi) hi
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :

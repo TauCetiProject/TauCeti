@@ -282,19 +282,19 @@ private theorem cochainsMap_comp_cochainsMap_id
     (i : M →+ M') (hi : ∀ (g : G) (m : M), i (g • m) = g • i m)
     (j : N →+ N') (hj : ∀ (h : H) (n : N), j (h • n) = h • j n)
     (hcomm : ∀ m : M, f' (i m) = j (f m)) :
-    cochainsMap φ (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) ≫
+    cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) ≫
         (continuousCochainsFunctor ℤ H).map (ofDiscreteModuleMap j.toIntLinearMap hj) =
       (continuousCochainsFunctor ℤ G).map (ofDiscreteModuleMap i.toIntLinearMap hi) ≫
-        cochainsMap φ (ofDiscreteModulePair (φ : H →* G) f'.toIntLinearMap hf') :=
+        cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) f'.toIntLinearMap hf') :=
   -- Both compositions act along `φ`; equality reduces to the coefficient maps on elements.
-  (cochainsMap_comp φ (ContinuousMonoidHom.id H) _ _).symm.trans <|
-    (congrArg (cochainsMap φ) <| by
+  (cochainsResMap_comp φ (ContinuousMonoidHom.id H) _ _).symm.trans <|
+    (congrArg (cochainsResMap φ) <| by
       ext (m : M)
       exact (congrArg j
         (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap hf m)).trans <|
           (hcomm m).symm.trans
             (ofDiscreteModulePair_hom_apply (φ : H →* G) f'.toIntLinearMap hf' (i m)).symm).trans <|
-    cochainsMap_comp (ContinuousMonoidHom.id G) φ _ _
+    cochainsResMap_comp (ContinuousMonoidHom.id G) φ _ _
 
 /-- **Naturality of the connecting map in compatible pairs.** Let `φ : H →ₜ* G` be a continuous
 homomorphism of compact groups, `S` a short exact sequence of discrete `G`-modules and `T` one of
@@ -321,16 +321,16 @@ theorem delta_map (T : DiscreteShortExact H A' B' C') (φ : H →ₜ* G)
     (hC : ∀ (h : H) (c : C), fC (φ h • c) = h • fC c)
     (hincl : ∀ a : A, fB (S.incl a) = T.incl (fA a))
     (hproj : ∀ b : B, fC (S.proj b) = T.proj (fB b)) (n : ℕ) :
-    S.delta n ≫ map φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA) (n + 1) =
-      map φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC) n ≫ T.delta n := by
+    S.delta n ≫ resMap φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA) (n + 1) =
+      resMap φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC) n ≫ T.delta n := by
   -- The morphism of short exact sequences of homogeneous-cochain complexes given by the three
   -- compatible pairs, and its image on the forgotten complexes.
   let ψ : S.toShortComplex.map (continuousCochainsFunctor ℤ G) ⟶
       T.toShortComplex.map (continuousCochainsFunctor ℤ H) :=
     ShortComplex.homMk
-      (cochainsMap φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA))
-      (cochainsMap φ (ofDiscreteModulePair (φ : H →* G) fB.toIntLinearMap hB))
-      (cochainsMap φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC))
+      (cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA))
+      (cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) fB.toIntLinearMap hB))
+      (cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC))
       (cochainsMap_comp_cochainsMap_id φ fA hA fB hB S.incl S.incl_equivariant T.incl
         T.incl_equivariant hincl)
       (cochainsMap_comp_cochainsMap_id φ fB hB fC hC S.proj S.proj_equivariant T.proj

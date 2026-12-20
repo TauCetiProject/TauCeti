@@ -22,8 +22,10 @@ whose multiplicities agree with `SkewMonoidAlgebra.newtonSlopeMultiplicity`.
 
 This packages the arithmetic of the Newton polygon for skew Laurent operators: additivity under
 multiplication, invariance under units, negation under exponent reversal, the total multiplicity
-(support width) and degree (endpoint valuation difference) formulas, rationality with denominator
+(support width) and geometric slope sum (endpoint valuation difference) formulas,
+rationality with denominator
 dividing multiplicity for integer-valued valuations, and singleton-face locations at non-slopes.
+Module slope labels negate the geometric slopes, reversing threshold inequalities.
 The exact width and sum formulas require finite valuations at both endpoints. The upper bound
 requires neither, and the singleton-face formula only requires a finite lower endpoint.
 
@@ -43,14 +45,15 @@ namespace SkewMonoidAlgebra
 
 variable {K : Type*} [Ring K]
 
-private def shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : K[X] :=
+/-- Translate the least exponent to zero before taking the Newton polygon. -/
+def shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : K[X] :=
   let f : ℕ → Multiplicative ℤ := fun n ↦ ofAdd (P.laurentInfDegree + n)
   have hf : Function.Injective f := by
     intro i j h
     simpa [f] using h
   .ofCoeff (P.coeff.comapDomain f hf.injOn)
 
-private theorem coeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
+@[simp] theorem coeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
     (shiftPoly P).coeff n = P.coeff (ofAdd (P.laurentInfDegree + n)) := by
   simp only [shiftPoly, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.comapDomain_apply]
 
@@ -125,6 +128,9 @@ def newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) : Multiset ℝ :=
   (shiftPoly P).newtonSlopes v
 
+theorem newtonSlopes_def (P : SkewMonoidAlgebra K (Multiplicative ℤ))
+    (v : AddValuation K (WithTop ℝ)) : P.newtonSlopes v = P.shiftPoly.newtonSlopes v := (rfl)
+
 /-- The shifted coefficients determine the same slopes in the ordinary polynomial model. -/
 theorem newtonSlopes_eq_of_coeff {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {f : K[X]}
     (v : AddValuation K (WithTop ℝ))
@@ -194,9 +200,8 @@ theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity {v : AddValuation K (W
     have := (shiftPoly_newtonPolygon_eq_top_iff P v).mp hp
     simp [newtonSlopeMultiplicity_eq_zero_of_forall_eq_top this] at hpos
   obtain ⟨a, b, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hne σ
-  obtain ⟨hl, hu⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace hf
-  have hwidth : b - a = P.newtonSlopeMultiplicity v σ := by
-    rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu]; omega
+  have hwidth := (Polynomial.count_newtonSlopes_of_isFiniteFace hf).symm.trans
+    (count_newtonSlopes P v σ)
   have hab : a < b := by omega
   obtain ⟨q, hq, hdvd⟩ :=
     ((shiftPoly P).isLowerConvexEnvelope_newtonPolygon v).exists_rat_eq_and_den_dvd_of_isFiniteFace
@@ -377,16 +382,26 @@ theorem newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) L]
   newtonSlopes_mul_of_exists_ne_top hv
     (exists_valuation_coeff_ne_top hP v) (exists_valuation_coeff_ne_top hQ v)
 
+end DivisionRing
+
 /-- Filtering the slopes of a product recovers the slopes of the selected factor. -/
-theorem filter_newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) L]
-    (hv : ∀ (a : Multiplicative ℤ) (x : L), v (a • x) = v x)
-    {P Q R : SkewMonoidAlgebra L (Multiplicative ℤ)} (h : Q * R = P) (hq : Q ≠ 0) (hr : R ≠ 0)
+theorem filter_newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) K]
+    {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {P Q R : SkewMonoidAlgebra K (Multiplicative ℤ)} (h : Q * R = P)
+    (hq : ∃ i, v (Q.coeff i) ≠ ⊤)
     (p : ℝ → Prop) [DecidablePred p]
     (hQ : ∀ σ ∈ Q.newtonSlopes v, ¬p σ) (hR : ∀ σ ∈ R.newtonSlopes v, p σ) :
     R.newtonSlopes v = (P.newtonSlopes v).filter p := by
-  rw [← h, newtonSlopes_mul hv hq hr, Multiset.filter_add, Multiset.filter_eq_nil.mpr hQ,
-    Multiset.filter_eq_self.mpr hR, zero_add]
-
-end DivisionRing
+  rw [← h]
+  by_cases hr : ∃ i, v (R.coeff i) ≠ ⊤
+  · rw [newtonSlopes_mul_of_exists_ne_top hv hq hr, Multiset.filter_add,
+      Multiset.filter_eq_nil.mpr hQ, Multiset.filter_eq_self.mpr hR, zero_add]
+  push Not at hr
+  have hz {A : SkewMonoidAlgebra K (Multiplicative ℤ)} (ha : ∀ i, v (A.coeff i) = ⊤) :
+      A.newtonSlopes v = 0 := Multiset.ext.mpr fun _ ↦ by
+    rw [count_newtonSlopes, newtonSlopeMultiplicity_eq_zero_of_forall_eq_top ha,
+      Multiset.count_zero]
+  rw [hz hr, hz (forall_valuation_coeff_eq_top_mul_left hv hr), Multiset.filter_zero]
 
 end SkewMonoidAlgebra

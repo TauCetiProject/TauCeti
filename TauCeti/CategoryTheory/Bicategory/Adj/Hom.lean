@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 
 /-!
 # Units and counits under conjugate pairs
@@ -43,15 +44,7 @@ theorem unit (φ : Hom₂ F G) :
 /-- A conjugate pair intertwines the specified counits. -/
 @[reassoc]
 theorem counit (φ : Hom₂ F G) :
-    φ.τr ▷ F.l ≫ F.adj.counit = G.r ◁ φ.τl ≫ G.adj.counit := by
-  have h : F.adj.homEquiv₂ (G.r ◁ φ.τl ≫ G.adj.counit) =
-      φ.τr ≫ (λ_ F.r).inv := by
-    rw [← φ.conjugateEquiv_τl, conjugateEquiv_apply', Adjunction.homEquiv₂_apply]
-    bicategory
-  have h' := congrArg F.adj.homEquiv₂.symm h
-  simp only [Equiv.symm_apply_apply, Adjunction.homEquiv₂_symm_apply] at h'
-  calc
-    _ = _ := by bicategory
-    _ = _ := h'.symm
+    φ.τr ▷ F.l ≫ F.adj.counit = G.r ◁ φ.τl ≫ G.adj.counit :=
+  (Adjunction.conjugateEquiv_eq_iff_counit G.adj F.adj φ.τl φ.τr).1 φ.conjugateEquiv_τl
 
 end CategoryTheory.Bicategory.Adj.Hom₂

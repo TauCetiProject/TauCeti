@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Algebra.Group.TypeTags.Finite
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Cyclic quotients of skew Laurent operators
@@ -16,6 +18,27 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 Division by a monic degree-`n` operator supported in `[0, n]` with invertible constant term
 gives unique representatives supported in `[0, n)`. Their coefficients identify the quotient
 with a finite free module.
+
+Let `L` be a division ring with an action of `ℤ` and let `D = L[Φ, Φ⁻¹; σ]` be the skew Laurent
+operator ring. For a nonzero operator `P`, the cyclic left module `D ⧸ D P` is a left
+`L`-vector space whose dimension is the support width `P.degWidth`: after multiplying `P` on the
+left by a unit, it becomes monic and supported in `[0, n]` with nonzero constant coefficient, and
+the classes of `Φ⁰, …, Φⁿ⁻¹` form a basis by right division. For `P = 0` the quotient is `D`
+itself, which is infinite-dimensional, so its `Module.finrank` is `0 = degWidth 0`.
+
+Consequently isomorphic cyclic `D`-modules have generators of equal support width. For a
+difference module presented by a cyclic vector this width is the rank.
+
+## Main results
+
+* `SkewMonoidAlgebra.finrank_quotient_span_eq_degWidth`: `finrank L (D ⧸ D P) = P.degWidth`.
+* `SkewMonoidAlgebra.degWidth_eq_of_linearEquiv`: an isomorphism `D ⧸ D P ≃ D ⧸ D Q` of left
+  `D`-modules forces `P.degWidth = Q.degWidth`.
+
+## References
+
+* J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference
+  equations*, Astérisque **355** (2013), §2.1.1.
 -/
 
 public noncomputable section
@@ -23,6 +46,8 @@ public noncomputable section
 open Multiplicative
 
 namespace SkewMonoidAlgebra
+
+section Monic
 
 variable {K : Type*} [Ring K] [MulSemiringAction (Multiplicative ℤ) K]
 
@@ -42,6 +67,21 @@ theorem eq_zero_of_mem_span_of_window {P r : D} {n : ℕ}
     (q := q) (q' := 0) (r := 0) (r' := r) (by simp [hq]) (fun _ _ ↦ by simp)
     (by simpa using hwin)).2.symm
 
+/-- Each cyclic quotient class has a representative in the degree window below the leading
+term when the constant coefficient is a unit. -/
+theorem exists_window_representative {P : D} {n : ℕ}
+    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : IsUnit (P.coeff 1))
+    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
+    (x : D ⧸ Ideal.span {P}) :
+    ∃ r : D, x = Submodule.Quotient.mk r ∧
+      ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  obtain ⟨q, r, hqr, hr⟩ := exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hP
+    (by rw [ofAdd_zero]; exact hP0) f
+  refine ⟨r, ?_, hr⟩
+  rw [hqr, Submodule.Quotient.mk_add,
+    (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨q, rfl⟩), zero_add]
+
 private theorem linearCombination_monomialClasses {P : D} {n : ℕ} (c : Fin n → K) :
     Fintype.linearCombination K (fun i : Fin n ↦
       (Submodule.Quotient.mk (single (ofAdd (i.val : ℤ)) 1) : D ⧸ Ideal.span {P})) c =
@@ -50,10 +90,7 @@ private theorem linearCombination_monomialClasses {P : D} {n : ℕ} (c : Fin n �
   rw [← Submodule.mkQ_apply, _root_.map_sum]
   simp only [Submodule.mkQ_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Submodule.Quotient.mk_smul]
-  congr 1
-  ext x
-  simp [smul_eq_mul]
+  rw [← Submodule.Quotient.mk_smul, smul_single, smul_eq_mul, mul_one]
 
 private def quotientSpanFunEquiv {P : D} {n : ℕ}
     (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : IsUnit (P.coeff 1))
@@ -78,14 +115,9 @@ private def quotientSpanFunEquiv {P : D} {n : ℕ}
     simp only [Int.toNat_natCast, Fin.eta] at hc
     exact sub_eq_zero.mp hc,
   fun x ↦ by
-    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    obtain ⟨q, r, hqr, hr⟩ :=
-      exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hP
-        (by rw [ofAdd_zero]; exact hP0) f
+    obtain ⟨r, rfl, hr⟩ := exists_window_representative hmonic hP0 hP x
     refine ⟨fun i ↦ r.coeff (ofAdd (i.val : ℤ)), ?_⟩
-    simp only [φ, linearCombination_monomialClasses, sum_single_coeff_of_window r hr, hqr,
-      Submodule.Quotient.mk_add,
-      (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨q, rfl⟩), zero_add]⟩
+    simp only [φ, linearCombination_monomialClasses, sum_single_coeff_of_window r hr]⟩
 
 private theorem quotientSpanFunEquiv_apply {P : D} {n : ℕ}
     (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : IsUnit (P.coeff 1))
@@ -145,5 +177,34 @@ theorem finrank_quotientSpan [StrongRankCondition K] {P : D} {n : ℕ}
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     Module.finrank K (D ⧸ Ideal.span {P}) = n := by
   rw [Module.finrank_eq_card_basis (quotientSpanBasis hmonic hP0 hP), Fintype.card_fin]
+
+end Monic
+
+open Module
+
+variable {L : Type*} [DivisionRing L] [MulSemiringAction (Multiplicative ℤ) L]
+
+local notation "D" => SkewMonoidAlgebra L (Multiplicative ℤ)
+
+/-- **Dimension of a cyclic module.** The quotient of the skew Laurent operator ring by the left
+ideal generated by `P` has dimension `P.degWidth` over the coefficients. For `P = 0` both sides
+are zero, the quotient being infinite-dimensional. -/
+theorem finrank_quotient_span_eq_degWidth (P : D) :
+    finrank L (D ⧸ Ideal.span {P}) = P.degWidth := by
+  by_cases hP : P = 0
+  · subst hP
+    rw [degWidth_zero, ← finrank_eq_zero_of_infinite (k := L) (G := Multiplicative ℤ)]
+    exact ((Submodule.quotEquivOfEqBot (Ideal.span {(0 : D)})
+      (Ideal.span_singleton_eq_bot.mpr rfl)).restrictScalars L).finrank_eq
+  obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hP
+  rw [← Ideal.span_singleton_mul_left_unit u.isUnit P,
+    finrank_quotientSpan hmonic (by rw [← ofAdd_zero]; exact h₀.isUnit) hwin]
+
+/-- Isomorphic cyclic modules over the skew Laurent operator ring have generators of equal
+support width. -/
+theorem degWidth_eq_of_linearEquiv {P Q : D}
+    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {Q})) : P.degWidth = Q.degWidth := by
+  rw [← finrank_quotient_span_eq_degWidth, ← finrank_quotient_span_eq_degWidth,
+    (e.restrictScalars L).finrank_eq]
 
 end SkewMonoidAlgebra

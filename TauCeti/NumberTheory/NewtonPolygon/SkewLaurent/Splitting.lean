@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 # Formal threshold splitting of cyclic skew Laurent modules
 
 Let `K` be a division ring with an action of `Multiplicative ℤ` by ring automorphisms and let
-`D = SkewMonoidAlgebra K (Multiplicative ℤ)`. Every monic operator `P ∈ D` supported in `[0, n]`
+`D = SkewMonoidAlgebra K (Multiplicative ℤ)`. Every monic degree-`n` operator `P ∈ D`
+supported in `[0, n]`
 with nonzero constant term gives a finite-dimensional quotient `D ⧸ Ideal.span {P}` of dimension
 `n` over `K`, spanned by the classes of `1, Φ, …, Φ^(n - 1)`.
 
@@ -24,13 +25,13 @@ For a valuation `v : AddValuation K (WithTop ℝ)`
 preserved by the `ℤ`-action, cyclic quotients of nonzero operators with disjoint
 Newton slope multisets admit only
 the zero `D`-linear map between them, and a bilateral factorization `P = Q * R = R' * Q'` with
-monic factors `Q, R, Q'` supported in their degree windows with nonzero constant terms,
-`deg Q = deg Q'`, and disjoint slopes for `R` and `Q'`, induces a direct-sum splitting
+nonzero product, equal support widths for `Q` and `Q'`, and disjoint slopes for `R` and `Q'`,
+induces a direct-sum splitting
 `D ⧸ Ideal.span {P} ≃ₗ[D] (D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})`.
 
-When `v` is sequentially complete, every real number `γ` outside `P.newtonSlopes v` produces monic
-threshold factorizations in both orders and hence splits `D ⧸ Ideal.span {P}` into a summand with
-slopes strictly below `γ` and a summand with slopes strictly above `γ`.
+For a monic degree-`n` operator as above and a sequentially complete valuation, a threshold
+outside its slopes gives monic factorizations in both orders. Normalizing by a unit gives
+a quotient splitting for any nonzero operator into slopes below and above the threshold.
 
 ## References
 
@@ -65,24 +66,18 @@ private theorem card_newtonSlopes_of_monic {v : AddValuation K (WithTop ℝ)} {P
 omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem eq_zero_of_newtonSlopes_add_eq_of_disjoint
     {v : AddValuation K (WithTop ℝ)} {a B C E : D} {m : ℕ}
-    (hEm : E.coeff (ofAdd (m : ℤ)) = 1) (hE0 : E.coeff (ofAdd 0) ≠ 0)
-    (hEs : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → E.coeff (ofAdd i) = 0)
+    (hcard : (E.newtonSlopes v).card = m)
     (ha : ∀ i : ℤ, i < 0 ∨ (m : ℤ) ≤ i → a.coeff (ofAdd i) = 0)
     (hdisj : Disjoint (B.newtonSlopes v) (E.newtonSlopes v))
     (hsl : a ≠ 0 → a.newtonSlopes v + B.newtonSlopes v = C.newtonSlopes v + E.newtonSlopes v) :
     a = 0 := by
   by_contra hane
-  have hle : E.newtonSlopes v ≤ a.newtonSlopes v :=
-    Multiset.le_iff_count.mpr fun σ ↦ by
-      have hc := congrArg (Multiset.count σ) (hsl hane)
-      simp only [Multiset.count_add] at hc
-      by_cases hσ : σ ∈ E.newtonSlopes v
-      · rw [Multiset.count_eq_zero.mpr (Multiset.disjoint_right.mp hdisj hσ)] at hc; omega
-      · simp [Multiset.count_eq_zero.mpr hσ]
+  have he := Multiset.inter_add_sub_of_add_eq_add (hsl hane).symm
+  rw [Multiset.inter_eq_zero_iff_disjoint.mpr hdisj.symm, zero_add] at he
+  have hle : E.newtonSlopes v ≤ a.newtonSlopes v := he.symm.trans_le (Multiset.sub_le_self _ _)
   have hlt := (eq_zero_or_degWidth_lt_of_window_zero ha).resolve_left hane
   have hcard_le := Multiset.card_le_card hle
-  rw [card_newtonSlopes_of_monic hEm hE0 hEs,
-    card_newtonSlopes_eq_degWidth (fun _ ↦ v.top_iff.mp)] at hcard_le
+  rw [hcard, card_newtonSlopes_eq_degWidth (fun _ ↦ v.top_iff.mp)] at hcard_le
   exact hlt.not_ge hcard_le
 
 /-- Suppose the action preserves the valuation, `P₁ ≠ 0`, and `P₂` is monic with support in
@@ -96,19 +91,15 @@ private theorem subsingleton_quotientSpan_of_monic
     (hdisj : Disjoint (P₁.newtonSlopes v) (P₂.newtonSlopes v)) :
     Subsingleton ((D ⧸ Ideal.span {P₁}) →ₗ[D] (D ⧸ Ideal.span {P₂})) :=
   subsingleton_iff_forall_eq 0 |>.mpr fun φ ↦ by
-    obtain ⟨f, hf⟩ := Submodule.Quotient.mk_surjective _ (φ (Submodule.Quotient.mk 1))
-    obtain ⟨q, a, hqa, ha⟩ :=
-      exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic₂ hP₂
-        hP₂0.isUnit f
-    have hmk : φ (Submodule.Quotient.mk 1) = Submodule.Quotient.mk a := by
-      rw [← hf, hqa, Submodule.Quotient.mk_add,
-        (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨q, rfl⟩), zero_add]
+    obtain ⟨a, hmk, ha⟩ := exists_window_representative hmonic₂
+      (by rw [← ofAdd_zero]; exact hP₂0.isUnit) hP₂ (φ (Submodule.Quotient.mk 1))
     have hP₁a : P₁ * a ∈ Ideal.span {P₂} := by
       rw [← Submodule.Quotient.mk_eq_zero]
       rw [← TauCeti.map_quotient_mk_eq_mk_mul φ hmk P₁,
         (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton P₁)), map_zero]
     obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hP₁a
-    have ha0 : a = 0 := eq_zero_of_newtonSlopes_add_eq_of_disjoint hmonic₂ hP₂0 hP₂ ha hdisj
+    have ha0 : a = 0 := eq_zero_of_newtonSlopes_add_eq_of_disjoint
+      (card_newtonSlopes_of_monic hmonic₂ hP₂0 hP₂) ha hdisj
       (B := P₁) (C := b) fun hane ↦ by
       have hbne : b ≠ 0 := fun h0 ↦ mul_ne_zero hP₁ hane (by rw [← hb, h0, zero_mul])
       rw [add_comm, ← newtonSlopes_mul hv hP₁ hane, ← hb,
@@ -128,63 +119,60 @@ theorem subsingleton_linearMap_quotientSpan_of_disjoint_newtonSlopes
   exact subsingleton_quotientSpan_of_monic hv hP₁ hm h0 hs
     (by rw [newtonSlopes_mul_left_of_isUnit hv u.isUnit]; exact hdisj)
 
-/-- If a monic operator `P` factors in both orders as `P = Q * R = R' * Q'` with `R` and `Q'`
-having disjoint Newton slopes, and `Q, R, Q'` monic with nonzero constant terms in their degree
-windows and `deg Q = deg Q'`, then `D ⧸ Ideal.span {P}` splits as
-`(D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})`. -/
+private theorem finite_quotientSpan_of_ne_zero {P : D} (hP : P ≠ 0) :
+    Module.Finite K (D ⧸ Ideal.span {P}) := by
+  obtain ⟨u, hm, hs, h0⟩ := exists_unit_mul_monic hP
+  rw [← Ideal.span_singleton_mul_left_unit u.isUnit P]
+  exact finite_quotientSpan hm h0.isUnit hs
+
+/-- Two factorizations of a nonzero operator split its cyclic quotient if the right factors
+have disjoint Newton slopes and the first left factor has the width of the second right factor. -/
 def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
-    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D} {m d : ℕ}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D}
     (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
-    (hQm : Q.coeff (ofAdd (m : ℤ)) = 1) (hQ0 : Q.coeff (ofAdd 0) ≠ 0)
-    (hQs : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → Q.coeff (ofAdd i) = 0)
-    (hRd : R.coeff (ofAdd (d : ℤ)) = 1) (hR0 : R.coeff (ofAdd 0) ≠ 0)
-    (hRs : ∀ i : ℤ, i < 0 ∨ (d : ℤ) < i → R.coeff (ofAdd i) = 0)
-    (hQ'm : Q'.coeff (ofAdd (m : ℤ)) = 1) (hQ'0 : Q'.coeff (ofAdd 0) ≠ 0)
-    (hQ's : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → Q'.coeff (ofAdd i) = 0)
+    (hP : P ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
     (hdisj : Disjoint (R.newtonSlopes v) (Q'.newtonSlopes v)) :
     (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'}) :=
-  let φ : (D ⧸ Ideal.span {P}) →ₗ[D] (D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'}) :=
-    Submodule.liftQ (Ideal.span {P}) ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ) fun x hx ↦ by
-      refine LinearMap.mem_ker.mpr ?_
-      simp only [LinearMap.prod_apply, Function.prod_apply,
-        Submodule.mkQ_apply, Prod.mk_eq_zero,
-        Submodule.Quotient.mk_eq_zero]
-      exact ⟨Submodule.span_singleton_mul_le Q R (hQR.symm ▸ hx),
-        Submodule.span_singleton_mul_le R' Q' (hR'Q'.symm ▸ hx)⟩
-  have hinj : Function.Injective φ := (injective_iff_map_eq_zero _).mpr fun x hx ↦ by
-    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    simp only [φ, Submodule.liftQ_apply, LinearMap.prod_apply, Function.prod_apply,
-      Submodule.mkQ_apply,
-      Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero] at hx
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hx.1
-    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hx.2
-    obtain ⟨s, r, hsr, hr⟩ :=
-      exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hQm hQs
-        hQ0.isUnit a
-    have hrQ' : r * R = (b - s * R') * Q' := by
-      have h1 : f = s * P + r * R := by rw [← ha, hsr, add_mul, mul_assoc, hQR]
-      rw [sub_mul, mul_assoc, hR'Q', hb, h1, add_sub_cancel_left]
-    have hr0 : r = 0 := eq_zero_of_newtonSlopes_add_eq_of_disjoint hQ'm hQ'0 hQ's hr hdisj
-      (B := R) (C := b - s * R') fun hrne ↦ by
-      have hcne : b - s * R' ≠ 0 := fun h0 ↦
-        mul_ne_zero hrne (ne_zero_of_coeff_eq_one hRd) (by rw [hrQ', h0, zero_mul])
-      rw [← newtonSlopes_mul hv hrne (ne_zero_of_coeff_eq_one hRd), hrQ',
-        newtonSlopes_mul hv hcne (ne_zero_of_coeff_eq_one hQ'm)]
-    exact (Submodule.Quotient.mk_eq_zero _).mpr
-      (Ideal.mem_span_singleton'.mpr ⟨s, by rw [← ha, hsr, hr0, add_zero, mul_assoc, hQR]⟩)
+  let ψ := (Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ
+  have hker : LinearMap.ker ψ = Ideal.span {R} ⊓ Ideal.span {Q'} := by
+    unfold ψ
+    rw [ LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ]
+  have hle : Ideal.span {P} ≤ LinearMap.ker ψ := by
+    rw [hker]
+    exact le_inf (hQR ▸ Submodule.span_singleton_mul_le Q R)
+      (hR'Q' ▸ Submodule.span_singleton_mul_le R' Q')
+  let φ := Submodule.liftQ (Ideal.span {P}) ψ hle
+  have hQ : Q ≠ 0 := left_ne_zero_of_mul (hQR.symm ▸ hP)
+  have hR : R ≠ 0 := right_ne_zero_of_mul (hQR.symm ▸ hP)
+  have hQ' : Q' ≠ 0 := right_ne_zero_of_mul (hR'Q'.symm ▸ hP)
+  have hinj : Function.Injective φ := by
+    refine LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ ?_)
+    rw [hker]
+    intro f hf
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hf.1
+    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hf.2
+    obtain ⟨u, hm, hs, h0⟩ := exists_unit_mul_monic hQ
+    obtain ⟨s, r, hsr, hr⟩ := exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hm hs h0.isUnit a
+    have h1 : f = s * u.val * P + r * R := by rw [← ha, hsr, add_mul, mul_assoc, mul_assoc, hQR, mul_assoc]
+    have hrQ' : r * R = (b - s * u.val * R') * Q' := by
+      rw [sub_mul, mul_assoc _ R', hR'Q', hb, h1, add_sub_cancel_left]
+    have hcard : (Q'.newtonSlopes v).card = Q.degWidth :=
+      (card_newtonSlopes_eq_degWidth (fun _ ↦ v.top_iff.mp) Q').trans hwidth.symm
+    have hr0 : r = 0 := eq_zero_of_newtonSlopes_add_eq_of_disjoint hcard hr hdisj
+      (B := R) (C := b - s * u.val * R') fun hrne ↦ by
+      have hcne : b - s * u.val * R' ≠ 0 := fun h ↦
+        mul_ne_zero hrne hR (by rw [hrQ', h, zero_mul])
+      rw [← newtonSlopes_mul hv hrne hR, hrQ', newtonSlopes_mul hv hcne hQ']
+    exact Ideal.mem_span_singleton'.mpr ⟨s * u.val, by rw [h1, hr0, zero_mul, add_zero]⟩
   have hsurj : Function.Surjective φ := by
-    obtain ⟨hPm, hP0, hPs⟩ := isMonicWin_mul hQm hQ0 hQs hRd hR0 hRs
-    have hPm' : P.coeff (ofAdd ((m + d : ℕ) : ℤ)) = 1 := hQR ▸ hPm
-    have hP0' : P.coeff (ofAdd 0) ≠ 0 := hQR ▸ hP0
-    have hPs' : ∀ i : ℤ, i < 0 ∨ ((m + d : ℕ) : ℤ) < i → P.coeff (ofAdd i) = 0 := hQR ▸ hPs
-    have := finite_quotientSpan hPm' hP0'.isUnit hPs'
-    have := finite_quotientSpan hRd hR0.isUnit hRs
-    have := finite_quotientSpan hQ'm hQ'0.isUnit hQ's
+    have := finite_quotientSpan_of_ne_zero hP
+    have := finite_quotientSpan_of_ne_zero hR
+    have := finite_quotientSpan_of_ne_zero hQ'
     have hdim : Module.finrank K (D ⧸ Ideal.span {P}) =
         Module.finrank K ((D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})) := by
-      rw [Module.finrank_prod, finrank_quotientSpan hPm' hP0'.isUnit hPs',
-        finrank_quotientSpan hRd hR0.isUnit hRs,
-        finrank_quotientSpan hQ'm hQ'0.isUnit hQ's, add_comm]
+      rw [Module.finrank_prod, finrank_quotient_span_eq_degWidth,
+        finrank_quotient_span_eq_degWidth, finrank_quotient_span_eq_degWidth,
+        ← hQR, degWidth_mul hQ hR, hwidth, add_comm]
     exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := φ.restrictScalars K)
       hdim).mp hinj
   LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩
@@ -192,16 +180,11 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
 /-- Evaluation formula for `quotientSpanProdEquiv` on representatives. -/
 @[simp]
 theorem quotientSpanProdEquiv_apply_mk {v : AddValuation K (WithTop ℝ)}
-    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D} {m d : ℕ}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D}
     (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
-    (hQm : Q.coeff (ofAdd (m : ℤ)) = 1) (hQ0 : Q.coeff (ofAdd 0) ≠ 0)
-    (hQs : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → Q.coeff (ofAdd i) = 0)
-    (hRd : R.coeff (ofAdd (d : ℤ)) = 1) (hR0 : R.coeff (ofAdd 0) ≠ 0)
-    (hRs : ∀ i : ℤ, i < 0 ∨ (d : ℤ) < i → R.coeff (ofAdd i) = 0)
-    (hQ'm : Q'.coeff (ofAdd (m : ℤ)) = 1) (hQ'0 : Q'.coeff (ofAdd 0) ≠ 0)
-    (hQ's : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → Q'.coeff (ofAdd i) = 0)
+    (hP : P ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
     (hdisj : Disjoint (R.newtonSlopes v) (Q'.newtonSlopes v)) (f : D) :
-    quotientSpanProdEquiv hv hQR hR'Q' hQm hQ0 hQs hRd hR0 hRs hQ'm hQ'0 hQ's hdisj
+    quotientSpanProdEquiv hv hQR hR'Q' hP hwidth hdisj
       (Submodule.Quotient.mk f) = (Submodule.Quotient.mk f, Submodule.Quotient.mk f) := by
   simp only [quotientSpanProdEquiv]
   erw [LinearEquiv.ofBijective_apply, Submodule.liftQ_apply, LinearMap.prod_apply]
@@ -357,14 +340,18 @@ private theorem exists_quotientSpan_prodEquiv_of_monic {P : D} {n : ℕ} {γ : �
     Multiset.disjoint_left.mpr fun h1 h2 ↦ (hRsl _ h1).not_gt (hQ'sl _ h2)
   have hR_eq : R.newtonSlopes v = (P.newtonSlopes v).filter (· < γ) := by
     exact filter_newtonSlopes_mul hv hQR
-      (ne_zero_of_coeff_eq_one hQt) (ne_zero_of_coeff_eq_one hRd)
+      (exists_valuation_coeff_ne_top (ne_zero_of_coeff_eq_one hQt) v)
       (· < γ) (fun σ hσ ↦ (hQsl σ hσ).not_gt) hRsl
   have hQ'_eq : Q'.newtonSlopes v = (P.newtonSlopes v).filter (γ < ·) := by
     exact filter_newtonSlopes_mul hv hR'Q'
-      (ne_zero_of_coeff_eq_one hR'd) (ne_zero_of_coeff_eq_one hQ't)
+      (exists_valuation_coeff_ne_top (ne_zero_of_coeff_eq_one hR'd) v)
       (γ < ·) (fun σ hσ ↦ (hR'sl σ hσ).not_gt) hQ'sl
   exact ⟨R, Q', hRd, hR0, hRs, hR_eq, hQ't, hQ'0, hQ's, hQ'_eq,
-    ⟨quotientSpanProdEquiv hv hQR hR'Q' hQt hQ0 hQs hRd hR0 hRs hQ't hQ'0 hQ's hdisj⟩⟩
+    ⟨quotientSpanProdEquiv hv hQR hR'Q' (ne_zero_of_coeff_eq_one hmonic) (by
+      rw [← card_newtonSlopes_eq_degWidth (fun _ ↦ v.top_iff.mp),
+        ← card_newtonSlopes_eq_degWidth (fun _ ↦ v.top_iff.mp),
+        card_newtonSlopes_of_monic hQt hQ0 hQs, card_newtonSlopes_of_monic hQ't hQ'0 hQ's])
+      hdisj⟩⟩
 
 /-- A nonzero operator over a complete valued division ring with valuation-preserving action
 splits at every threshold outside its Newton slopes. The factors are normalized to start at zero. -/

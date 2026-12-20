@@ -255,10 +255,14 @@ theorem right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le (hv : ∀ x, 
 
 variable (f v)
 
-/-- The number of finite edges cannot exceed the degree, even for a valuation with kernel. -/
-theorem card_newtonSlopes_le_natDegree : (f.newtonSlopes v).card ≤ f.natDegree := by
+theorem card_newtonSlopes_eq_ncard_finiteEdges :
+    (f.newtonSlopes v).card = (finiteEdges (f.newtonPolygon v)).ncard := by
   rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
     ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v)]
+
+/-- The number of finite edges cannot exceed the degree, even for a valuation with kernel. -/
+theorem card_newtonSlopes_le_natDegree : (f.newtonSlopes v).card ≤ f.natDegree := by
+  rw [card_newtonSlopes_eq_ncard_finiteEdges]
   calc
     _ ≤ (Set.Iio f.natDegree).ncard := Set.ncard_le_ncard fun n hn ↦
       not_le.mp fun h ↦ (mem_finiteEdges.mp hn).2
@@ -269,16 +273,14 @@ theorem card_newtonSlopes_le_natDegree : (f.newtonSlopes v).card ≤ f.natDegree
 theorem card_newtonSlopes_of_ne_top (htr : v f.trailingCoeff ≠ ⊤)
     (hld : v f.leadingCoeff ≠ ⊤) :
     (f.newtonSlopes v).card = f.natDegree - f.natTrailingDegree := by
-  rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
-    ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v),
+  rw [card_newtonSlopes_eq_ncard_finiteEdges,
     finiteEdges_newtonPolygon_of_ne_top f v htr hld, Set.ncard_Ico_nat]
 
 /-- If only zero has infinite valuation, a polynomial of degree `d` and order of vanishing `a`
 at zero has exactly `d - a` finite slopes, counted with multiplicity. -/
 theorem card_newtonSlopes (hv : ∀ x, v x = ⊤ → x = 0) :
     (f.newtonSlopes v).card = f.natDegree - f.natTrailingDegree := by
-  rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
-    ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v),
+  rw [card_newtonSlopes_eq_ncard_finiteEdges,
     ncard_finiteEdges_newtonPolygon f v hv]
 
 /-- The slope sum telescopes if both endpoint coefficients have finite valuation. -/
