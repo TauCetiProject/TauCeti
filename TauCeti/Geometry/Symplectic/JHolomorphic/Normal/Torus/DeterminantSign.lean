@@ -463,6 +463,43 @@ theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x
   exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_ne_neg_one A _ _
     (isComplexLinearOperator_torusCauchyRiemannOperator ν) hp hp_top
 
+variable (A hν hμ p) in
+/-- The realizations along a segment of coefficients are the segment of operators from `D` to
+`D'`. -/
+private theorem torusCauchyRiemannSobolevL_add_mul_sub_eq_lineMap {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (t : ℝ) :
+    torusCauchyRiemannSobolevL A (hν.add_mul_sub hν' (t : ℂ)) (hμ.add_mul_sub hμ' (t : ℂ)) p =
+      AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
+        (torusCauchyRiemannSobolevL A hν' hμ' p) t := by
+  rw [torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t, AffineMap.lineMap_apply_module',
+    add_comm]
+
+variable (A hν hμ) in
+/-- The determinant signs of the two ends of a segment of coefficients, read as the determinant
+signs of the real Cauchy–Riemann operators at the ends of the segment. -/
+private theorem detLineSign_torusCanonicalDetLineOrientation_ends {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+        ((isRealCauchyRiemannOperator_torusCauchyRiemannOperator _ _).canonicalDetLineOrientation A
+          (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl
+            (hν.add_mul_sub hν' ((0 : ℝ) : ℂ)) (hμ.add_mul_sub hμ' ((0 : ℝ) : ℂ))) hp
+          hp_top).detLineSign ∧
+      (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign =
+        ((isRealCauchyRiemannOperator_torusCauchyRiemannOperator _ _).canonicalDetLineOrientation A
+          (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl
+            (hν.add_mul_sub hν' ((1 : ℝ) : ℂ)) (hμ.add_mul_sub hμ' ((1 : ℝ) : ℂ))) hp
+          hp_top).detLineSign := by
+  rw [detLineSign_torusCanonicalDetLineOrientation_congr (hν := hν) (hμ := hμ)
+      (hν.add_mul_sub hν' ((0 : ℝ) : ℂ)) (hμ.add_mul_sub hμ' ((0 : ℝ) : ℂ))
+      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
+    detLineSign_torusCanonicalDetLineOrientation_congr (hν := hν') (hμ := hμ')
+      (hν.add_mul_sub hν' ((1 : ℝ) : ℂ)) (hμ.add_mul_sub hμ' ((1 : ℝ) : ℂ))
+      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
+    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation,
+    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
+  exact ⟨rfl, rfl⟩
+
 /-- **The determinant sign is constant along nondegenerate segments.** Let `D` and `D'` be the
 realizations of the normal operators `∂bar + ν + μ conj` and `∂bar + ν' + μ' conj` of a torus,
 `1 < p < ∞`. If every operator `D + t (D' - D)`, `0 ≤ t ≤ 1`, the realization of the normal
@@ -483,26 +520,18 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective {ν'
   have hμt (t : ℝ) := hμ.add_mul_sub hμ' (t : ℂ)
   have hseg (t : ℝ) := torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t (hνt t) (hμt t)
   have hc : ContinuousOn (fun t : ℝ ↦ torusCauchyRiemannSobolevL A (hνt t) (hμt t) p)
-      (uIcc 0 1) := by
-    have hl : Continuous (AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
-        (torusCauchyRiemannSobolevL A hν' hμ' p)) := AffineMap.lineMap_continuous
-    refine hl.continuousOn.congr fun t _ ↦ ?_
-    rw [hseg, AffineMap.lineMap_apply_module', add_comm]
+      (uIcc 0 1) :=
+    AffineMap.lineMap_continuous.continuousOn.congr fun t _ ↦
+      torusCauchyRiemannSobolevL_add_mul_sub_eq_lineMap A hν hμ p hν' hμ' t
   simp only [torusCauchyRiemannSobolevL_def] at hseg hb hc
-  have key :=
-    IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective A
+  -- The ends of the segment are the two operators.
+  rw [(detLineSign_torusCanonicalDetLineOrientation_ends A hν hμ hν' hμ' hp hp_top).1,
+    (detLineSign_torusCanonicalDetLineOrientation_ends A hν hμ hν' hμ' hp hp_top).2]
+  exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective A
     (fun t ↦ isRealCauchyRiemannOperator_torusCauchyRiemannOperator _ _)
     (fun t ↦ contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl (hνt t) (hμt t)) hc
     (fun t ht ↦ by simpa only [hseg] using hb t (uIcc_of_le (zero_le_one (α := ℝ)) ▸ ht)) hp
     hp_top
-  -- The ends of the segment are the two operators.
-  rw [detLineSign_torusCanonicalDetLineOrientation_congr (hνt 0) (hμt 0)
-      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
-    detLineSign_torusCanonicalDetLineOrientation_congr (hν := hν') (hμ := hμ') (hνt 1) (hμt 1)
-      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
-    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation,
-    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
-  exact key
 
 open IsRealCauchyRiemannOperator in
 /-- **The determinant sign across a regular crossing.** Let `D` and `D'` be the realizations of the
@@ -539,11 +568,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_neg_one_pow_mul_of_cross
   -- derivative `D' - D`.
   have hνt (t : ℝ) := hν.add_mul_sub hν' (t : ℂ)
   have hμt (t : ℝ) := hμ.add_mul_sub hμ' (t : ℂ)
-  have hline (t : ℝ) : torusCauchyRiemannSobolevL A (hνt t) (hμt t) p =
-      AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
-        (torusCauchyRiemannSobolevL A hν' hμ' p) t := by
-    rw [torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t (hνt t) (hμt t),
-      AffineMap.lineMap_apply_module', add_comm]
+  have hline := torusCauchyRiemannSobolevL_add_mul_sub_eq_lineMap A hν hμ p hν' hμ'
   have hc : ContinuousOn (fun t : ℝ ↦ torusCauchyRiemannSobolevL A (hνt t) (hμt t) p)
       (uIcc 0 1) :=
     AffineMap.lineMap_continuous.continuousOn.congr fun t _ ↦ hline t
@@ -554,12 +579,8 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_neg_one_pow_mul_of_cross
       (a := torusCauchyRiemannSobolevL A hν hμ p) (b := torusCauchyRiemannSobolevL A hν' hμ' p)
       (x := t₀)).congr_of_eventuallyEq (Filter.Eventually.of_forall hline)
   -- The ends of the segment are the two operators.
-  rw [detLineSign_torusCanonicalDetLineOrientation_congr (hν := hν) (hμ := hμ) (hνt 0) (hμt 0)
-      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
-    detLineSign_torusCanonicalDetLineOrientation_congr (hν := hν') (hμ := hμ') (hνt 1) (hμt 1)
-      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
-    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation,
-    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
+  rw [(detLineSign_torusCanonicalDetLineOrientation_ends A hν hμ hν' hμ' hp hp_top).1,
+    (detLineSign_torusCanonicalDetLineOrientation_ends A hν hμ hν' hμ' hp hp_top).2]
   -- Read the realizations as realizations of real Cauchy–Riemann operators.
   simp only [torusCauchyRiemannSobolevL_def] at hb hc hd
   rw [torusCauchyRiemannSobolevL_def (hν := hνt t₀) (hμ := hμt t₀)] at hΓ ⊢

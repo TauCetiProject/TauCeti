@@ -300,6 +300,34 @@ theorem torusTwistSign_eq_of_forall_eq_neg {μ' : ℂ ⧸ Λ → ℂ}
       rw [SmoothAlmostComplexStructure.dbarFunction_const_apply _ I x (1 : ℂ), zero_div, add_zero])
     (fun x ↦ by rw [hμ', conj_I, mul_neg, neg_div, mul_div_cancel_right₀ _ I_ne_zero]) hp hp_top
 
+/-- In the phase frame `e_c` of a lift `c` of `χ`, the realization of the operator twisted by `χ`
+at a point of a segment of coefficients is bijective when that twisted operator is
+nondegenerate. -/
+private theorem bijective_torusCauchyRiemannSobolevL_add_mul_sub_of_signTwisted
+    {ν' μ' : ℂ ⧸ Λ → ℂ} (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (c : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    {νc μc νc' μc' : ℂ ⧸ Λ → ℂ} (hνc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ νc)
+    (hμc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μc) (hνc' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ νc')
+    (hμc' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μc')
+    (hνc_eq : ∀ z : ℂ, νc z = ν z + π * I * (c 1 + I * c I))
+    (hμc_eq : ∀ z : ℂ, μc z = μ z * linearPhase (-2 • c) z)
+    (hνc'_eq : ∀ z : ℂ, νc' z = ν' z + π * I * (c 1 + I * c I))
+    (hμc'_eq : ∀ z : ℂ, μc' z = μ' z * linearPhase (-2 • c) z) (t : ℝ)
+    (h : signTwisted ℝ Λ.subtype χ ⊓
+      contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z + t * (ν' z - ν z))
+        (fun z : ℂ ↦ μ z + t * (μ' z - μ z)) = ⊥) :
+    Function.Bijective (torusCauchyRiemannSobolevL A (hνc.add_mul_sub hνc' (t : ℂ))
+      (hμc.add_mul_sub hμc' (t : ℂ)) p) := by
+  -- The operator at `t` in the phase frame is the operator at `t` twisted by `χ`.
+  have hne := mt (detLineSign_torusCanonicalDetLineOrientation_eq_zero_iff_of_signTwisted A
+    (hνc.add_mul_sub hνc' (t : ℂ)) (hμc.add_mul_sub hμc' (t : ℂ)) c hc
+    (ν₀ := fun z : ℂ ↦ ν z + t * (ν' z - ν z)) (μ₀ := fun z : ℂ ↦ μ z + t * (μ' z - μ z))
+    (fun z ↦ by simp only [hνc_eq, hνc'_eq]; ring)
+    (fun z ↦ by simp only [hμc_eq, hμc'_eq]; ring) hp hp_top).1 (not_not.2 h)
+  by_contra hnb
+  exact hne ((Module.Ray.detLineSign_eq_zero_iff _).2 hnb)
+
 /-- **The twisted signs are constant along nondegenerate segments.** Let `χ` be a sign character
 of `Λ`, and suppose that for every `0 ≤ t ≤ 1` the normal operator with coefficients
 `ν + t (ν' - ν)` and `μ + t (μ' - μ)`, twisted by `χ`, is nondegenerate: it has no nonzero `C¹`
@@ -329,50 +357,14 @@ theorem torusTwistSign_eq_of_forall_eq_bot {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusTwistSign_def, torusTwistSign_def]
   refine detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective (hφν hν') (hφμ hμ')
     hp hp_top fun t ht ↦ ?_
-  have hνt := hν.add_mul_sub hν' t
-  have hμt := hμ.add_mul_sub hμ' t
-  have hφνt := (hφν hν).add_mul_sub (hφν hν') t
-  have hφμt := (hφμ hμ).add_mul_sub (hφμ hμ') t
-  rw [← torusCauchyRiemannSobolevL_add_smul_sub A (hφν hν) (hφμ hμ) p (hφν hν') (hφμ hμ') t hφνt
-    hφμt]
+  rw [← torusCauchyRiemannSobolevL_add_smul_sub A (hφν hν) (hφμ hμ) p (hφν hν') (hφμ hμ') t
+    ((hφν hν).add_mul_sub (hφν hν') t) ((hφμ hμ).add_mul_sub (hφμ hμ') t)]
   -- The operator at `t` in the phase frame is the operator at `t` twisted by `χ`, which is
   -- nondegenerate.
-  have hsign := torusTwistSign_eq_detLineSign A hνt hμt hp hp_top (signCharacterLift χ)
-    (cexp_signCharacterLift χ) hφνt hφμt (fun z ↦ by ring)
-    (fun z ↦ by rw [torusLinearPhase_mk]; ring)
-  have hne : torusTwistSign A hνt hμt hp hp_top χ ≠ 0 := fun h0 ↦
-    (torusTwistSign_eq_zero_iff A hνt hμt hp hp_top χ).1 h0 (h t ht)
-  rw [hsign] at hne
-  by_contra hnb
-  exact hne ((Module.Ray.detLineSign_eq_zero_iff _).2 hnb)
-
-/-- In the phase frame `e_c` of a lift `c` of `χ`, the realization of the operator twisted by `χ`
-at a point of a segment of coefficients is bijective when that twisted operator is
-nondegenerate. -/
-private theorem bijective_torusCauchyRiemannSobolevL_add_mul_sub_of_signTwisted
-    {ν' μ' : ℂ ⧸ Λ → ℂ} (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (c : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
-    {νc μc νc' μc' : ℂ ⧸ Λ → ℂ} (hνc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ νc)
-    (hμc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μc) (hνc' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ νc')
-    (hμc' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μc')
-    (hνc_eq : ∀ z : ℂ, νc z = ν z + π * I * (c 1 + I * c I))
-    (hμc_eq : ∀ z : ℂ, μc z = μ z * linearPhase (-2 • c) z)
-    (hνc'_eq : ∀ z : ℂ, νc' z = ν' z + π * I * (c 1 + I * c I))
-    (hμc'_eq : ∀ z : ℂ, μc' z = μ' z * linearPhase (-2 • c) z) (t : ℝ)
-    (h : signTwisted ℝ Λ.subtype χ ⊓
-      contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z + t * (ν' z - ν z))
-        (fun z : ℂ ↦ μ z + t * (μ' z - μ z)) = ⊥) :
-    Function.Bijective (torusCauchyRiemannSobolevL A (hνc.add_mul_sub hνc' (t : ℂ))
-      (hμc.add_mul_sub hμc' (t : ℂ)) p) := by
-  -- The operator at `t` in the phase frame is the operator at `t` twisted by `χ`.
-  have hne := mt (detLineSign_torusCanonicalDetLineOrientation_eq_zero_iff_of_signTwisted A
-    (hνc.add_mul_sub hνc' (t : ℂ)) (hμc.add_mul_sub hμc' (t : ℂ)) c hc
-    (ν₀ := fun z : ℂ ↦ ν z + t * (ν' z - ν z)) (μ₀ := fun z : ℂ ↦ μ z + t * (μ' z - μ z))
-    (fun z ↦ by simp only [hνc_eq, hνc'_eq]; ring)
-    (fun z ↦ by simp only [hμc_eq, hμc'_eq]; ring) hp hp_top).1 (not_not.2 h)
-  by_contra hnb
-  exact hne ((Module.Ray.detLineSign_eq_zero_iff _).2 hnb)
+  exact bijective_torusCauchyRiemannSobolevL_add_mul_sub_of_signTwisted A hp hp_top _
+    (cexp_signCharacterLift χ) (hφν hν) (hφμ hμ) (hφν hν') (hφμ hμ') (fun z ↦ rfl)
+    (fun z ↦ by rw [torusLinearPhase_mk]) (fun z ↦ rfl) (fun z ↦ by rw [torusLinearPhase_mk]) t
+    (h t ht)
 
 /-- **The twisted signs across a regular crossing.** Let `χ` be a sign character of `Λ` and `c` a
 lift of `χ`. For coefficients `ν`, `μ`, let `νc = ν + π i (c 1 + i c i)` and `μc = μ e_(-2c)` be the
