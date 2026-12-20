@@ -105,6 +105,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
   `KaehlerDifferential.D R A (s i) = b i` vanish.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
+* `Derivation.Compatible.iterate_apply`, `Derivation.Compatible.pPow`: iterates and `p`-th powers
+  of compatible derivation pairs in a ring tower.
 
 ## Implementation notes
 

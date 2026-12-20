@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 /-!
 # Characteristic-`p` iterates of de Rham Lie derivatives
 
-Let `R` and `S` be commutative rings with `[Algebra k S]` and `[Algebra R S]`, and let
+Let `k`, `R`, and `S` be commutative rings with `S` a `k`-algebra and an `R`-algebra, and let
 `δ : Derivation k S S` satisfy the Kähler lift condition
 `∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0`. In exponential characteristic
 `p`, `δ.pPow p` automatically inherits the Kähler lift condition (`D_pPow_algebraMap_eq_zero`),

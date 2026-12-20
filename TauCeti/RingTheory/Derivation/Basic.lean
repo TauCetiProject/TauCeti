@@ -27,9 +27,12 @@ with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏�
 iterate sends it to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`.
 
 Iterates of a derivation remain linear over the scalars, so they commute with finite scalar
-linear combinations. On products they satisfy the general Leibniz rule
-`Dⁿ (a * b) = ∑ (n choose i) Dⁱ a Dⁿ⁻ⁱ b`, and they commute with multiplication by an element
-whose derivative vanishes. If `D (D N) = 0`, then `Dⁱ (N ^ p)` is `p (p - 1) ⋯ (p - i + 1)` times
+linear combinations. More generally, the iterated and `p`-th-iterate Leibniz rules
+`Dⁿ (a * b) = ∑ (n choose i) Dⁱ a Dⁿ⁻ⁱ b` hold for any additive map with the Leibniz rule on a
+non-unital non-associative semiring (`AddMonoidHom.iterate_apply_mul_of_leibniz`,
+`AddMonoidHom.iterate_leibniz_of_leibniz`), specializing via `Derivation.leibniz_toLinearMap` to
+derivations of commutative algebras; iterates also commute with multiplication by an element whose
+derivative vanishes. If `D (D N) = 0`, then `Dⁱ (N ^ p)` is `p (p - 1) ⋯ (p - i + 1)` times
 `D N ^ i * N ^ (p - i)`; so when also `D (D L) = 0`, `Dᵏ` kills `N ^ p * L ^ q` once `p + q < k`.
 The iterates of a multiple `b • D` by `b : A` are combinations
 `(b • D)^[n] = ∑ k ≤ n, c n k * D^[k]` of the iterates of `D`, with coefficients
@@ -61,6 +64,11 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
+* `AddMonoidHom.iterate_apply_mul_of_leibniz`: the general Leibniz rule for iterates of an
+  additive map obeying the Leibniz rule on a non-unital non-associative semiring.
+* `AddMonoidHom.iterate_leibniz_of_leibniz`: the Leibniz rule for the `p`-th iterate of such a map
+  when a prime `p` annihilates the target.
+* `Derivation.leibniz_toLinearMap`: the Leibniz rule in the ordered form `D x * y + x * D y`.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -191,7 +199,7 @@ theorem _root_.AddMonoidHom.iterate_apply_mul_of_leibniz {B : Type*} [NonUnitalN
     refine Finset.sum_congr rfl fun ij hij => ?_
     rw [n.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm]
 
-/-- **Prime-power Leibniz rule**: if `D : B →+ B` satisfies the Leibniz rule on a
+/-- **Leibniz rule for the `p`-th iterate**: if `D : B →+ B` satisfies the Leibniz rule on a
 `NonUnitalNonAssocSemiring B` annihilated by a prime `p`, then `D^[p]` also satisfies the
 Leibniz rule. -/
 theorem _root_.AddMonoidHom.iterate_leibniz_of_leibniz {B : Type*} [NonUnitalNonAssocSemiring B]
@@ -210,8 +218,9 @@ theorem _root_.AddMonoidHom.iterate_leibniz_of_leibniz {B : Type*} [NonUnitalNon
   · simp
   · simp
 
-/-- The linear map underlying a derivation obeys the associative Leibniz rule
-`D (x * y) = D x * y + x * D y`. -/
+/-- The linear map underlying a derivation obeys the Leibniz rule in the ordered form
+`D (x * y) = D x * y + x * D y` used by `AddMonoidHom.iterate_apply_mul_of_leibniz` and
+`TauCeti.derivationLieAlgebra`. -/
 theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
     (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
   simp [D.leibniz, add_comm, mul_comm]

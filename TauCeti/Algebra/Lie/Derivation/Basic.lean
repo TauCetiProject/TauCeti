@@ -56,6 +56,8 @@ instances of it.
 * `TauCeti.derivationLieAlgebraCommutatorRingEquivLieDerivation`: for a Lie algebra `L`, the
   derivations of the underlying non-associative algebra `CommutatorRing L` are Mathlib's
   `LieDerivation R L L`.
+* `TauCeti.pow_mem_derivationLieAlgebra_of_prime`: the `p`-th power of a derivation of a
+  non-unital non-associative algebra annihilated by a prime `p` is again a derivation.
 
 ## Implementation notes
 
