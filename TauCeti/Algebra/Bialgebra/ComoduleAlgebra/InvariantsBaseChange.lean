@@ -27,6 +27,10 @@ map is an isomorphism. In particular, this holds if `H¹(H, A) = 0`. When `H` is
 coordinate algebra of a reductive group over `ℤ_ℓ`, this is the base change of rings of invariants
 from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
 
+The kernel and flat-cokernel comparisons allow independent universes for `A` and `H`.
+The results involving Hochschild cohomology inherit its bound `A : Type (max v w)`
+for `H : Type v`.
+
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_scalarExtension_iff`: the invariants of a scalar
@@ -64,7 +68,7 @@ variable (R : Type u) (H : Type v) (A : Type w) [CommRing R] [Semiring H] [Bialg
   [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- The linear map `a ↦ coact a - a ⊗ 1`. -/
-private noncomputable def coactSubInclude : A →ₗ[R] A ⊗[R] H :=
+noncomputable def coactSubInclude : A →ₗ[R] A ⊗[R] H :=
   (coactAlgHom R H A).toLinearMap -
     (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap
 
@@ -91,6 +95,37 @@ theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
   exact h (by simpa only [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
     using hxy)
 
+variable (S : Type x) [CommRing S] [Algebra R S]
+
+/-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
+differential `a ↦ coact a - a ⊗ 1` kills it. -/
+theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
+      (coactSubInclude R H A).baseChange S z = 0 := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  rw [mem_coinvariants, coact_scalarExtension,
+    ← Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeLeft,
+    (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff,
+    coactSubInclude, LinearMap.baseChange_sub,
+    LinearMap.sub_apply, sub_eq_zero]
+  simp only [AlgHom.coe_tensorProduct_map_id]
+
+/-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
+`a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
+the image of `S ⊗ A^{co H}`. -/
+theorem range_map_val_coinvariants_eq
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubInclude R H A))] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
+      coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  ext z
+  rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
+    LinearMap.ker_baseChange_of_flat_quotient_range,
+    ker_coactSubInclude, ← Subalgebra.toSubmodule_range_tensorProduct_map_val,
+    Subalgebra.mem_toSubmodule]
+
 end Difference
 
 variable (R : Type u) (H : Type v) (A : Type (max v w)) [CommRing R] [Semiring H] [Bialgebra R H]
@@ -101,36 +136,6 @@ private theorem hochschildDifferential_zero_eq :
     hochschildDifferential.{u, v, max v w} R H A 0 = coactSubInclude R H A :=
   LinearMap.ext fun a ↦
     (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).trans (by simp [coactSubInclude])
-
-/-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
-differential `a ↦ coact a - a ⊗ 1` kills it. -/
-theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
-    letI := scalarExtension (R := R) (H := H) (A := A) S
-    z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
-      (hochschildDifferential.{u, v, max v w} R H A 0).baseChange S z = 0 := by
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  rw [mem_coinvariants, coact_scalarExtension,
-    ← Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeLeft,
-    (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff,
-    hochschildDifferential_zero_eq, coactSubInclude, LinearMap.baseChange_sub,
-    LinearMap.sub_apply, sub_eq_zero]
-  simp only [AlgHom.coe_tensorProduct_map_id]
-
-/-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
-`a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
-the image of `S ⊗ A^{co H}`. -/
-theorem range_map_val_coinvariants_eq
-    [Module.Flat R (hochschildCochains.{u, v, max v w} R H A 1 ⧸
-      LinearMap.range (hochschildDifferential.{u, v, max v w} R H A 0))] :
-    letI := scalarExtension (R := R) (H := H) (A := A) S
-    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
-      coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  ext z
-  rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
-    LinearMap.ker_baseChange_of_flat_quotient_range, hochschildDifferential_zero_eq,
-    ker_coactSubInclude, ← Subalgebra.toSubmodule_range_tensorProduct_map_val,
-    Subalgebra.mem_toSubmodule]
 
 section Dedekind
 
@@ -144,8 +149,11 @@ theorem range_map_val_coinvariants_eq_of_isTorsionFree :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
-  have := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
-  range_map_val_coinvariants_eq.{u, v, w} R H A S
+  have h := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
+  haveI : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubInclude R H A)) := by
+    rw [← hochschildDifferential_zero_eq]
+    exact h
+  range_map_val_coinvariants_eq R H A S
 
 /-- **Invariants commute with every change of coefficients over a Dedekind domain.** If `H` and `A`
 are flat and `H¹(H, A)` is torsion-free, then for every coefficient algebra `S` the canonical map
