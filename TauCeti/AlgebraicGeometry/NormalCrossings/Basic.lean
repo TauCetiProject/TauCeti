@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 import TauCeti.Data.Set.Lattice
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Normal crossings divisors
@@ -211,9 +210,10 @@ theorem isNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData}
       Etale f ∧ (x : X) ∈ Set.range f ∧ (D.comap f).IsNormalCrossings) :
     D.IsNormalCrossings := by
   choose U f hfE hxf hfNC using hD
-  obtain ⟨s, hs⟩ := hcomp.exists_finset_subcover_of_mem (fun x ↦ Set.range (f x))
-    (fun x ↦ (f x).isOpenMap.isOpen_range) hxf
-  exact isNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ f i.val) hs
+  obtain ⟨s, hs⟩ := hcomp.elim_nhds_subcover' (fun y hy ↦ Set.range (f ⟨y, hy⟩))
+    (fun y hy ↦ (f ⟨y, hy⟩).isOpenMap.isOpen_range.mem_nhds (hxf ⟨y, hy⟩))
+  exact isNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ f i.val)
+    (by simpa only [Set.iUnion_subtype] using hs)
     fun i ↦ hfNC i.val
 
 end Cover

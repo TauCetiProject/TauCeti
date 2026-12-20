@@ -21,7 +21,6 @@ import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.Data.Set.Lattice
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Relative strict normal crossings divisors
@@ -643,9 +642,10 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
   choose U u huE hxu huNC using hD
-  obtain ⟨s, hs⟩ := hcomp.exists_finset_subcover_of_mem (fun x ↦ Set.range (u x))
-    (fun x ↦ (u x).isOpenMap.isOpen_range) hxu
-  exact isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val) hs
+  obtain ⟨s, hs⟩ := hcomp.elim_nhds_subcover' (fun y hy ↦ Set.range (u ⟨y, hy⟩))
+    (fun y hy ↦ (u ⟨y, hy⟩).isOpenMap.isOpen_range.mem_nhds (hxu ⟨y, hy⟩))
+  exact isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val)
+    (by simpa only [Set.iUnion_subtype] using hs)
     fun i ↦ huNC i.val
 
 end Cover
@@ -793,6 +793,20 @@ theorem IsRelativeNormalCrossings.isNormalCrossings {D : X.IdealSheafData}
   obtain ⟨X', u, _, _, hSNC⟩ := hD
   exact isNormalCrossings_iff.mpr
     ⟨X', u, inferInstance, inferInstance, hSNC.isStrictNormalCrossings⟩
+
+/-- Relative strict normal crossings divisors over a regular base are effective Cartier. -/
+theorem IsRelativeStrictNormalCrossings.isEffectiveCartier {D : X.IdealSheafData} {f : X ⟶ S}
+    [TauCeti.AlgebraicGeometry.IsRegular S] (hD : D.IsRelativeStrictNormalCrossings f) :
+    D.IsEffectiveCartier := by
+  have := hD.isRegular
+  exact hD.isStrictNormalCrossings.isEffectiveCartier
+
+/-- Relative normal crossings divisors over a regular base are effective Cartier. -/
+theorem IsRelativeNormalCrossings.isEffectiveCartier {D : X.IdealSheafData} {f : X ⟶ S}
+    [TauCeti.AlgebraicGeometry.IsRegular S] (hD : D.IsRelativeNormalCrossings f) :
+    D.IsEffectiveCartier := by
+  have := hD.isRegular
+  exact hD.isNormalCrossings.isEffectiveCartier
 
 end IdealSheafData
 

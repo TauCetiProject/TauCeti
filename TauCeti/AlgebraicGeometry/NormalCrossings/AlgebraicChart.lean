@@ -194,14 +194,6 @@ theorem IsRelativeStrictNormalCrossings.isReduced {D : X.IdealSheafData}
   exact isReduced_of_isReduced_stalk D.subscheme
 
 omit [Smooth (X ↘ Spec (.of k))] in
-/-- **Relative strict normal crossings divisors over any field are effective Cartier.** -/
-theorem IsRelativeStrictNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
-    (hD : D.IsRelativeStrictNormalCrossings (X ↘ Spec (.of k))) : D.IsEffectiveCartier := by
-  have : Smooth (X ↘ Spec (.of k)) := hD.smooth
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  exact hD.isStrictNormalCrossings.isEffectiveCartier
-
-omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Relative normal crossings divisors over any field are reduced.** -/
 theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
     (hD : D.IsRelativeNormalCrossings (X ↘ Spec (.of k))) : IsReduced D.subscheme := by
@@ -215,14 +207,6 @@ theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
     obtain ⟨y', rfl⟩ := v.surjective y
     exact v.isReduced_stalk_of_flat y'
   exact isReduced_of_isReduced_stalk D.subscheme
-
-omit [Smooth (X ↘ Spec (.of k))] in
-/-- **Relative normal crossings divisors over any field are effective Cartier.** -/
-theorem IsRelativeNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
-    (hD : D.IsRelativeNormalCrossings (X ↘ Spec (.of k))) : D.IsEffectiveCartier := by
-  have : Smooth (X ↘ Spec (.of k)) := hD.smooth
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  exact hD.isNormalCrossings.isEffectiveCartier
 
 omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Étale algebraic normal crossings charts for relative normal crossings divisors.** Every point
