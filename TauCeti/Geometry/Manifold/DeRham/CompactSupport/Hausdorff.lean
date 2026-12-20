@@ -26,7 +26,7 @@ is Hausdorff
 (`TauCeti.compactlySupportedDeRhamCohomology.t2Space_quotientTopology`); equivalently, the
 compactly supported closed one-forms with zero class, the differentials `d C_c^∞(M)`, form a closed
 subspace of the compactly supported closed one-forms
-(`TauCeti.compactlySupportedClosedForms.isClosed_ker_mk`).
+(`TauCeti.compactlySupportedDeRhamCohomology.isClosed_ker_mk`).
 
 * **Poincaré functionals are continuous.** For a smooth `k`-form `β`, the integral
   `ψ ↦ ∫_M β ∧ ψ` is continuous on the bundle tests of the cotangent bundle
@@ -50,8 +50,8 @@ subspace of the compactly supported closed one-forms
 * `TauCeti.compactlySupportedDeRhamCohomology.separatingDual_quotientTopology`: continuous linear
   functionals separate the points of `H¹_c(M)`.
 * `TauCeti.compactlySupportedDeRhamCohomology.t2Space_quotientTopology`: `H¹_c(M)` is Hausdorff.
-* `TauCeti.compactlySupportedClosedForms.isClosed_ker_mk`: the compactly supported closed one-forms
-  with a compactly supported primitive form a closed subspace.
+* `TauCeti.compactlySupportedDeRhamCohomology.isClosed_ker_mk`: the compactly supported closed
+  one-forms with a compactly supported primitive form a closed subspace.
 
 ## References
 
@@ -179,24 +179,17 @@ theorem t2Space_quotientTopology (o : Manifold.Orientation I M (Fin (k + 1))) :
   have := separatingDual_quotientTopology o
   exact SeparatingDual.t2Space (R := ℝ)
 
-end compactlySupportedDeRhamCohomology
-
-namespace compactlySupportedClosedForms
-
-variable [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M]
-
 /-- **The differentials `d C_c^∞(M)` are closed.** On an oriented boundaryless Hausdorff σ-compact
 manifold, the compactly supported closed one-forms whose class in `H¹_c(M)` vanishes, that is the
 differentials of compactly supported functions, form a closed subspace for the test topology. -/
 theorem isClosed_ker_mk (o : Manifold.Orientation I M (Fin (k + 1))) :
     letI := testTopology I M
-    IsClosed (LinearMap.ker (compactlySupportedDeRhamCohomology.mk I (M := M) 1) :
-      Set (compactlySupportedClosedForms I M 1)) := by
+    IsClosed (LinearMap.ker (mk I (M := M) 1) : Set (compactlySupportedClosedForms I M 1)) := by
   let := testTopology I M
-  let := compactlySupportedDeRhamCohomology.quotientTopology I M
-  have := compactlySupportedDeRhamCohomology.t2Space_quotientTopology o
-  exact isClosed_singleton.preimage compactlySupportedDeRhamCohomology.continuous_mk
+  let := quotientTopology I M
+  have := t2Space_quotientTopology o
+  exact isClosed_singleton.preimage continuous_mk
 
-end compactlySupportedClosedForms
+end compactlySupportedDeRhamCohomology
 
 end TauCeti
