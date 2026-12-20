@@ -50,7 +50,8 @@ exactly when all Taylor forms vanish at `(p, v)`; this follows from
   coefficients of the Taylor form of order `s` are the Hasse derivatives `∂^d P` with `|d| = s`,
   of total degree at most `deg P - s`; and `MvPolynomial.taylorForm_eq_zero_of_totalDegree_lt`.
 * `MvPolynomial.taylorForm_zero_left`, `MvPolynomial.taylorForm_add`,
-  `MvPolynomial.taylorForm_smul`: the Taylor form of a fixed order is linear in `P`.
+  `MvPolynomial.taylorForm_smul`, `MvPolynomial.taylorForm_sum`, `MvPolynomial.taylorForm_neg`,
+  `MvPolynomial.taylorForm_sub`: the Taylor form of a fixed order is linear in `P`.
 * `MvPolynomial.taylorForm_zero`, `MvPolynomial.taylorForm_one`,
   `MvPolynomial.two_smul_taylorForm_two`, `MvPolynomial.succ_smul_taylorForm_succ`: the forms of
   order `0`, `1` and `2`, and the recursion through partial derivatives.
@@ -181,6 +182,26 @@ theorem taylorForm_add (P Q : MvPolynomial σ R) (s : ℕ) :
 @[simp]
 theorem taylorForm_smul (r : R) (P : MvPolynomial σ R) (s : ℕ) :
     taylorForm (r • P) s = r • taylorForm P s := by
+  ext1 d
+  by_cases h : d.degree = s <;> simp [h]
+
+/-- The Taylor form of a fixed order commutes with finite sums of polynomials. -/
+theorem taylorForm_sum {ι : Type*} (t : Finset ι) (P : ι → MvPolynomial σ R) (s : ℕ) :
+    taylorForm (∑ i ∈ t, P i) s = ∑ i ∈ t, taylorForm (P i) s := by
+  ext1 d
+  by_cases h : d.degree = s <;> simp [h]
+
+/-- The Taylor form of a fixed order commutes with negation of the polynomial. -/
+@[simp]
+theorem taylorForm_neg {R : Type*} [CommRing R] (P : MvPolynomial σ R) (s : ℕ) :
+    taylorForm (-P) s = -taylorForm P s := by
+  ext1 d
+  by_cases h : d.degree = s <;> simp [h]
+
+/-- The Taylor form of a fixed order is compatible with subtraction of polynomials. -/
+@[simp]
+theorem taylorForm_sub {R : Type*} [CommRing R] (P Q : MvPolynomial σ R) (s : ℕ) :
+    taylorForm (P - Q) s = taylorForm P s - taylorForm Q s := by
   ext1 d
   by_cases h : d.degree = s <;> simp [h]
 
