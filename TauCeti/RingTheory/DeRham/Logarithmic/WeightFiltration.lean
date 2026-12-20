@@ -621,6 +621,8 @@ theorem weightComplexInclusion_f (m n : ℕ) :
       logForms A R T (∏ i ∈ s, x i) n).val =
       (η : weightFiltration A R T x s m n).val := by
   rw [weightComplexInclusion_f]
+  -- The source and target of the hom projection unfold through `CochainComplex.of_X`
+  -- to the `ModuleCat.of` objects for the weight step and the logarithmic forms.
   erw [ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply,
     Submodule.coe_inclusion]
 
@@ -647,6 +649,8 @@ theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : �
       weightFiltration A R T x s m₂ n).val =
       (η : weightFiltration A R T x s m₁ n).val := by
   rw [weightComplexTransition_f]
+  -- The hom projection still uses the two degree objects, which unfold through
+  -- `CochainComplex.of_X` to the bundled modules of the two weight steps.
   erw [ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply,
     Submodule.coe_inclusion]
 
