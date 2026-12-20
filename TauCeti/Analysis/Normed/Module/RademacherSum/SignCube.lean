@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import Mathlib.Analysis.Complex.Circle
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -65,11 +65,7 @@ theorem exists_sum_abs_re_mul_eq_pi_norm_sum_units_smul (z : ι → ℂ) :
   obtain ⟨ε, hε⟩ := Pi.exists_norm_apply_eq_norm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i)
   let w := ∑ i, ε i • z i
   let u := Circle.exp (-Complex.arg w)
-  have hrot : (u : ℂ) * w = (‖w‖ : ℂ) := by
-    dsimp only [u, Circle.coe_exp]
-    conv_lhs => arg 2; rw [← Complex.norm_mul_exp_arg_mul_I w]
-    rw [mul_left_comm, ← Complex.exp_add]
-    simp
+  have hrot : (u : ℂ) * w = (‖w‖ : ℂ) := Circle.exp_neg_arg_mul_self w
   refine ⟨u, le_antisymm (sum_abs_re_mul_le_pi_norm_sum_units_smul z u) ?_⟩
   rw [← hε]
   have hre : ‖w‖ = ∑ i, (((ε i : ℤ) : ℝ) * ((u : ℂ) * z i).re) := by
@@ -79,23 +75,19 @@ theorem exists_sum_abs_re_mul_eq_pi_norm_sum_units_smul (z : ι → ℂ) :
   rw [hre]
   apply sum_le_sum
   intro i _
-  rcases Int.units_eq_one_or (ε i) with hi | hi
-  · simpa only [hi, Units.val_one, Int.cast_one, one_mul] using
-      le_abs_self (((u : ℂ) * z i).re)
-  · simpa only [hi, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul] using
-      neg_le_abs (((u : ℂ) * z i).re)
+  simpa only [abs_mul, abs_unit_intCast, one_mul] using
+    le_abs_self (((ε i : ℤ) : ℝ) * ((u : ℂ) * z i).re)
 
 /-- The supremum norm of the complex sign-cube synthesis is the angular supremum of the
 sum of the absolute real projections of its coefficients. -/
 theorem pi_norm_sum_units_smul_eq_iSup_sum_abs_re_mul (z : ι → ℂ) :
     ‖fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i‖ =
       ⨆ u : Circle, ∑ i, |((u : ℂ) * z i).re| := by
-  have hb : BddAbove (Set.range fun u : Circle ↦ ∑ i, |((u : ℂ) * z i).re|) :=
-    ⟨_, by rintro _ ⟨u, rfl⟩; exact sum_abs_re_mul_le_pi_norm_sum_units_smul z u⟩
-  apply le_antisymm
-  · obtain ⟨u, hu⟩ := exists_sum_abs_re_mul_eq_pi_norm_sum_units_smul z
-    exact hu ▸ le_ciSup hb u
-  · exact ciSup_le fun u ↦ sum_abs_re_mul_le_pi_norm_sum_units_smul z u
+  symm
+  apply IsGreatest.csSup_eq
+  refine ⟨exists_sum_abs_re_mul_eq_pi_norm_sum_units_smul z, ?_⟩
+  rintro _ ⟨u, rfl⟩
+  exact sum_abs_re_mul_le_pi_norm_sum_units_smul z u
 
 /-- The norm of the complex coordinate-sign synthesis is the angular supremum of the
 sum of the absolute real projections of its coefficients. -/
@@ -121,7 +113,7 @@ of functions on its sign cube has norm equal to the number of coordinates. -/
         intro i _
         rw [norm_units_zsmul]
         exact (pi_norm_le_iff_of_nonneg zero_le_one).2
-          (fun ε ↦ by rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h])
+          (fun ε ↦ by simp only [Complex.norm_intCast, abs_unit_intCast, le_refl])
       _ = _ := by simp
   · have h := norm_le_pi_norm
       (∑ i, η i • (fun ε : ι → ℤˣ ↦ (((ε i : ℤ) : ℂ)))) η
