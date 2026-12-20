@@ -350,12 +350,12 @@ def sumComplEquiv {p : Fin n → Prop} [DecidablePred p]
     have hp := sum_sumCompl_mem_iff e₁ e₂ ρ₁ ρ₂
     refine Prod.ext (ext fun σ x ↦ ?_) (ext fun σ x ↦ ?_)
     · have h := coe_apply_restrict_val_apply (sum ρ₁ ρ₂ e) hp e₁ σ x
-      rw [show ((e₁ x.1 : {i // p i}) : Fin n) = e (.inl x.1) by simp [e],
-        sum_val_apply_inl, Prod.ext_iff] at h
+      have he : ((e₁ x.1 : {i // p i}) : Fin n) = e (.inl x.1) := by simp [e]
+      rw [he, sum_val_apply_inl, Prod.ext_iff] at h
       exact Prod.ext (e₁.injective (Subtype.ext (h.1.trans (by simp [e])))) h.2
     · have h := coe_apply_restrict_val_apply (sum ρ₁ ρ₂ e) (fun σ x ↦ not_congr (hp σ x)) e₂ σ x
-      rw [show ((e₂ x.1 : {i // ¬ p i}) : Fin n) = e (.inr x.1) by simp [e],
-        sum_val_apply_inr, Prod.ext_iff] at h
+      have he : ((e₂ x.1 : {i // ¬ p i}) : Fin n) = e (.inr x.1) := by simp [e]
+      rw [he, sum_val_apply_inr, Prod.ext_iff] at h
       exact Prod.ext (e₂.injective (Subtype.ext (h.1.trans (by simp [e])))) h.2
   right_inv := by
     rintro ⟨ρ, hp⟩

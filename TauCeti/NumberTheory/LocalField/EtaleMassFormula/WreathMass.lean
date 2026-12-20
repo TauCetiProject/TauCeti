@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.GaloisSet.Wreath
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Mass
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Data.ENNReal.Factorial
 
 /-!
 # The wreath mass of a local field
@@ -253,8 +254,10 @@ theorem wreathMass_one_right (m : ℕ) [NeZero m] : wreathMass K m 1 = etaleMass
 
 variable (K) in
 /-- The **transitive wreath mass** `T_{m,n}(K)`: the part of the wreath mass `W_{m,n}(K)` coming
-from the wreath Galois sets whose base is transitive, `(1 / ((m!)^n n!)) ∑_ρ q ^ (-c(ρ))`. These
-are the towers `M / L / K` in which `L` is a field. -/
+from the wreath Galois sets whose base is transitive, `(1 / ((m!)^n n!)) ∑_ρ q ^ (-c(ρ))`. For
+`n > 0` these are the towers `M / L / K` in which `L` is a field. As with
+`TauCeti.GaloisSet.IsTransitive`, the empty base counts as transitive, so `T_{m,0}(K) = 1` although
+the zero algebra is not a field; the orbit recursion only uses `T_{m,k}` for `k ≥ 1`. -/
 def wreathTransitiveMass (m n : ℕ) [NeZero m] : ℝ≥0∞ :=
   ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ *
     ∑' ρ : {ρ : WreathGaloisSet K m n // ρ.base.IsTransitive},
@@ -346,26 +349,6 @@ private theorem wreathSum_eq_sum_orbit (i₀ : Fin n) :
     let := ρ.val.base.mulAction
     simp [F]
 
-/-- `(1 / ((m!)^n n!)) · C(n, k)` splits into the normalizations in sizes `k` and `n - k`. -/
-private theorem inv_mul_choose (m : ℕ) (hk : k ≤ n) :
-    ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ * n.choose k =
-      ((m.factorial : ℝ≥0∞) ^ k * k.factorial)⁻¹ *
-        ((m.factorial : ℝ≥0∞) ^ (n - k) * (n - k).factorial)⁻¹ := by
-  have hn : m.factorial ^ n * n.factorial = n.choose k *
-      ((m.factorial ^ k * k.factorial) * (m.factorial ^ (n - k) * (n - k).factorial)) := by
-    rw [← Nat.choose_mul_factorial_mul_factorial hk,
-      show m.factorial ^ n = m.factorial ^ k * m.factorial ^ (n - k) by
-        rw [← pow_add, Nat.add_sub_cancel' hk]]
-    ring
-  have hc := congrArg (Nat.cast : ℕ → ℝ≥0∞) hn
-  push_cast at hc
-  have h0 : (n.choose k : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hk).ne'
-  have htop (j : ℕ) : (m.factorial : ℝ≥0∞) ^ j * j.factorial ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)) (ENNReal.natCast_ne_top _)
-  rw [hc, ENNReal.mul_inv (.inl h0) (.inl (ENNReal.natCast_ne_top _)), mul_comm, ← mul_assoc,
-    ENNReal.mul_inv_cancel h0 (ENNReal.natCast_ne_top _), one_mul,
-    ENNReal.mul_inv (.inr (htop _)) (.inl (htop _))]
-
 variable (K) in
 /-- **The orbit recursion for the wreath mass** ([Kedlaya 2007, §8], [Wood 2008, §2]):
 `n · W_{m,n} = ∑_{k=1}^{n} k · T_{m,k} · W_{m,n-k}`, where `T_{m,k}` is the transitive wreath
@@ -406,7 +389,8 @@ theorem wreathMass_recursion (n : ℕ) :
       omega
     simp
   · rw [wreathTransitiveMass_eq_mul_wreathTransitiveSum, wreathMass_eq_mul_wreathSum,
-      nsmul_eq_mul, ← mul_assoc, ← mul_assoc, inv_mul_choose m (Finset.mem_Icc.1 hk).2]
+      nsmul_eq_mul, ← mul_assoc, ← mul_assoc,
+      ENNReal.inv_pow_mul_factorial_mul_choose _ (Finset.mem_Icc.1 hk).2]
     ring
 
 end Recursion
