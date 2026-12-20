@@ -22,6 +22,7 @@ import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 import TauCeti.Geometry.Symplectic.Manifold.EquivariantDarboux
 import TauCeti.Geometry.Symplectic.Manifold.Invariants
 import TauCeti.Geometry.Symplectic.WeightDecomposition
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 
 /-!
 # The weight normal form of a Hamiltonian torus action at a fixed point
@@ -156,15 +157,13 @@ theorem exists_continuousLinearEquiv_smul_eq_weightRotation {V G : Type*} [Norme
       ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ Complex.arg (χ k g)) (L v) := by
   -- The action as a continuous representation; it is continuous in the operator norm since `V` is
   -- finite-dimensional.
-  let ρ : ContRepresentation ℝ G V := .ofMonoidHom
-    { toFun := fun g ↦ LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V g)
-      map_one' := ContinuousLinearMap.ext fun v ↦ one_smul G v
-      map_mul' := fun g h ↦ ContinuousLinearMap.ext fun v ↦ mul_smul g h v }
-  have hρ (g : G) (v : V) : ρ g v = g • v := rfl
-  obtain ⟨n, χ, L, hL, hLρ⟩ := exists_continuousLinearEquiv_weightRotation ω ρ
-    (continuous_clm_apply.2 fun v ↦ by simp only [hρ]; exact continuous_id.smul continuous_const)
-    (fun g u v ↦ by simpa only [hρ] using hω g u v)
-  exact ⟨n, χ, L, hL, fun g v ↦ by simpa only [hρ] using hLρ g v⟩
+  obtain ⟨n, χ, L, hL, hLρ⟩ := exists_continuousLinearEquiv_weightRotation ω
+    (ContinuousRep.ofDistribMulAction G ℝ V).toContRepresentation
+    (continuous_clm_apply.2 fun v ↦ by
+      simp only [ContinuousRep.toContRepresentation_apply, ContinuousRep.ofDistribMulAction_apply]
+      fun_prop)
+    (fun g u v ↦ by simpa using hω g u v)
+  exact ⟨n, χ, L, hL, fun g v ↦ by simpa using hLρ g v⟩
 
 end SymplecticForm
 
@@ -403,16 +402,8 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
       ∀ x ∈ chart.source, ∀ ξ, μ x ξ = μ p ξ + weightMomentMap α (chart x) ξ := by
   obtain ⟨n, χ, chart, r, hpchart, hchartp, hr, htarget, hequiv, hform⟩ :=
     hσ.exists_weightRotation_darbouxChart (I := I) hG hp
-  -- The real weights `αₖ` of the characters, read on `𝔤` through the identification of `𝔤` with
-  -- the left-invariant derivations.
-  let ε := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  let α : Fin n → StrongDual ℝ E := fun k ↦
-    LinearMap.toContinuousLinearMap (ContinuousMonoidHom.lieWeight (χ k) ∘ₗ ε.symm.toLinearMap)
-  have hα (k : Fin n) (ξ : GroupLieAlgebra I G) :
-      χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ) := by
-    have h := ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight (χ k) (ε.symm ξ)
-    rwa [lieExp_eq_mulInvariantExp, LinearEquiv.apply_symm_apply] at h
+  -- The real weights `αₖ` of the characters on `𝔤`.
+  choose α hα using fun k ↦ (χ k).exists_apply_mulInvariantExp_eq_circleExp (I := I)
   -- In the chart, `ξ_M` is the generator of the rotation by the angles `αₖ(ξ)`.
   have hgen (y : M) (hy : y ∈ chart.source) (ξ : GroupLieAlgebra I G) :=
     mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy) hα
@@ -420,10 +411,12 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
   refine ⟨n, χ, α, chart, r, hα, fun k ξ hξ ↦ ?_, hpchart, hchartp, hr, htarget, hequiv, hform,
     fun y hy ξ ↦ (hgen y hy ξ).trans (weightInfinitesimalAction_apply α (chart y) ξ).symm,
     fun x hx ξ ↦ ?_⟩
-  · -- Integrality: `ε⁻¹ ξ` lies in the period lattice, where weights take integer values.
-    exact (χ k).exists_lieWeight_apply_eq_intCast_of_mem_periodLattice (X := ε.symm ξ)
-      (mem_periodLattice.2 (by rwa [← map_smul, lieExp_eq_mulInvariantExp,
-        LinearEquiv.apply_symm_apply]))
+  · -- Integrality: `e^{2π i αₖ(ξ)} = χₖ (exp (2π ξ)) = 1`, so `2π αₖ(ξ) ∈ 2π ℤ`.
+    obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 (by rw [← hα k, hξ, map_one])
+    -- `α k` is linear on the model space `E`, to which `GroupLieAlgebra I G` unfolds.
+    have h2π : α k ((2 * π) • ξ) = 2 * π * α k ξ := (α k).map_smul (2 * π) ξ
+    rw [h2π, mul_comm] at hm
+    exact ⟨m, mul_right_cancel₀ (by positivity) hm⟩
   -- As the chart sends `ξ_M` to the model generator, `μ^ξ` minus the model component
   -- `-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` has zero differential on the source.
   set F : M → ℝ := (fun y ↦ μ y ξ) - fun y ↦ weightMomentMap α (chart y) ξ

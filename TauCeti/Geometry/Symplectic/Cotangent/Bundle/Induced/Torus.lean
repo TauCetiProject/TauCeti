@@ -150,7 +150,9 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 * `stabilizer_mk_of_isMulCommutative`: the stabilizers of the model are those of the slice.
 * `exists_partialDiffeomorph_localModelMap_eq_of_isMulCommutative`: the local normal form of a
   proper Hamiltonian action of a commutative Lie group in adapted coordinates.
-* `localModelMap_eq_add_weightMomentMap`: the fibre map in weight coordinates.
+* `localModelMap_eq_add_weightMomentMap`: the fibre map in weight coordinates;
+  `localModelMap_eq_add_weightMomentMap_of_continuousLinearMap` reads it through weight coordinates
+  `L : V → ℂ^ι` on any slice.
 * `mem_stabilizer_mk_iff_of_isMulCommutative`: stabilizers of the model.
 * `exists_isConvexChart_balancedProductInducedMomentMap`,
   `map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap`: convexity charts of the model
@@ -433,6 +435,34 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {β : ι → StrongDual ℝ (GroupLieAlgebra 𝓘(ℝ, F) K)}
   {ν : E →L[ℝ] ℝ} {P : E →L[ℝ] 𝔪} {R : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) K}
 
+omit [T2Space G] [LieGroup I ∞ G] [IsMulCommutative G] [FiniteDimensional ℝ F]
+  [DistribMulAction K (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
+  [SMulCommClass K ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ K
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
+variable [CompleteSpace F] [T2Space K] (ν P R) in
+/-- **The fibre map of the local model in weight coordinates on the slice.** Let
+`L : V → ℂ^ι` be a continuous linear map carrying the slice form `ω_V` to the standard symplectic
+form and the action of `K` on `V` to the action through characters `χⱼ` with real weights `βⱼ`,
+`χⱼ (exp ξ) = e^{i βⱼ(ξ)}`. Then the fibre map `f (a, v) = ν + a ∘ P + μ_V(v) ∘ R` of the local
+model `G ×_K (𝔪* × V)` is the slice model `ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`. -/
+theorem localModelMap_eq_add_weightMomentMap_of_continuousLinearMap
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction K V]
+    [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] {ωV : SymplecticForm V}
+    (L : V →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+    (hL : ∀ u w, stdSymplecticForm (L u) (L w) = ωV u w)
+    (hLχ : ∀ (k : K) v, L (k • v) = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) (L v))
+    (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
+      χ i (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β i ξ))
+    (p : StrongDual ℝ 𝔪 × V) :
+    localModelMap ωV ν P R p =
+      ν + p.1.comp P + weightMomentMap (fun i ↦ (β i).comp R) (L p.2) := by
+  ext ξ
+  rw [localModelMap_apply,
+    linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap L hL hLχ hβ]
+  exact congrArg (ν ξ + p.1 (P ξ) + ·)
+    (DFunLike.congr_fun (weightMomentMap_comp (𝔱 := F) β R (L p.2)) ξ)
+
 omit [T2Space G] [LieGroup I ∞ G] [IsMulCommutative G] [FiniteDimensional ℝ F] in
 variable [CompleteSpace F] [T2Space K] (ν P R) in
 /-- **The fibre map of the local model in weight coordinates.** Let `K` act on `ℂ^ι` through
@@ -445,11 +475,9 @@ theorem localModelMap_eq_add_weightMomentMap
       χ i (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β i ξ))
     (p : StrongDual ℝ 𝔪 × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) :
     localModelMap stdSymplecticForm ν P R p =
-      ν + p.1.comp P + weightMomentMap (fun i ↦ (β i).comp R) p.2 := by
-  ext ξ
-  rw [localModelMap_apply, linearActionMomentMap_apply_eq_weightMomentMap_apply hχ hβ]
-  exact congrArg (ν ξ + p.1 (P ξ) + ·)
-    (DFunLike.congr_fun (weightMomentMap_comp (𝔱 := F) β R p.2) ξ)
+      ν + p.1.comp P + weightMomentMap (fun i ↦ (β i).comp R) p.2 :=
+  localModelMap_eq_add_weightMomentMap_of_continuousLinearMap ν P R (ContinuousLinearMap.id ℝ _)
+    (fun _ _ ↦ rfl) hχ hβ p
 
 variable [DistribMulAction K (StrongDual ℝ 𝔪)]
 

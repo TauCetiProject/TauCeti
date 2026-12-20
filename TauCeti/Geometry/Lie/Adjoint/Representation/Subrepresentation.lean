@@ -186,6 +186,7 @@ theorem strongDualCoadjointAction_smul_apply (k : K)
   (rfl)
 
 /-- For a commutative group, the coadjoint action on the dual of `𝔪` is trivial. -/
+@[simp]
 theorem strongDualCoadjointAction_smul_eq_self [IsMulCommutative G] (k : K)
     (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :
     letI := strongDualCoadjointAction 𝔪
