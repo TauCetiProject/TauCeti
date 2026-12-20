@@ -24,11 +24,12 @@ fluxes* are `qⱼ(a | b) = qⱼ(a) - qⱼ(b) - Dη(b)(fⱼ(a) - fⱼ(b))`
 measures the distance from `a` to `b`, and Dafermos and DiPerna's relative entropy method compares
 an entropy solution `u` with a classical solution `ū` through the evolution of `η(u | ū)`: the
 quantity `∂ₜη(u | ū) + Σⱼ ∂ⱼqⱼ(u | ū)` contains no first-order terms in `u - ū`, only
-`-Σⱼ D²η(ū)(∂ⱼū, fⱼ(u | ū))`, where `fⱼ(a | b) = fⱼ(a) - fⱼ(b) - Dfⱼ(b)(a - b)` is quadratic in
-`a - b`. This file proves the identity for two classical solutions, together with the quadratic
-bounds on compact convex sets of states that make it useful: the relative fluxes `qⱼ(u | ū)` and
-`fⱼ(u | ū)` are at most constant multiples of `η(u | ū)`. The first bound gives the finite speed
-`s` of the cones on which the relative entropy is controlled, the second the Grönwall constant.
+`-Σⱼ D²η(ū)(∂ⱼū, fⱼ(u | ū))`, where `fⱼ(a | b) = fⱼ(a) - fⱼ(b) - Dfⱼ(b)(a - b)` has no
+first-order term in `a - b`. This file proves the identity for two classical solutions, together
+with the quadratic bounds on compact convex sets of states that make it useful for `C²` data: the
+relative fluxes `qⱼ(u | ū)` and `fⱼ(u | ū)` are at most constant multiples of `η(u | ū)`. The
+first bound gives the finite speed `s` of the cones on which the relative entropy is controlled,
+the second the Grönwall constant.
 
 ## Main definitions
 
@@ -117,7 +118,8 @@ theorem HasFDerivAt.relativeEntropyFlux {f : E → E} {η q : E → ℝ} {u ū :
   have h := ((hq.hasFDerivAt.comp p hu).sub (hq'.hasFDerivAt.comp p hū)).sub hDη
   refine h.congr_fderiv ?_
   ext v
-  simp
+  simp only [Function.comp_apply, ContinuousLinearMap.comp_sub, Pi.sub_apply, map_sub, sub_apply,
+    ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.flip_apply]
   ring
 
 namespace TauCeti
@@ -132,7 +134,9 @@ differentiable and every `Dfⱼ` continuous at `ū(p)`. If both maps solve
 `∂_τ u + Σⱼ ∂_{ξⱼ} fⱼ(u) = 0` at `p`, for a time direction `τ` and space directions `ξⱼ`, then the
 relative entropy `η(u | ū)` and the relative entropy fluxes `qⱼ(u | ū)` satisfy
 `∂_τ η(u | ū) + Σⱼ ∂_{ξⱼ} qⱼ(u | ū) = -Σⱼ D²η(ū)(∂_{ξⱼ} ū, fⱼ(u) - fⱼ(ū) - Dfⱼ(ū)(u - ū))`
-at `p`. The right side is quadratic in `u - ū`. -/
+at `p`. The right side has no first-order terms in `u - ū`; when the `fⱼ` are `C²`, it is bounded
+on a compact convex set of states by a multiple of `‖u - ū‖²`, and of `η(u | ū)` for a strongly
+convex `η` (`TauCeti.exists_norm_sub_sub_fderiv_le_mul_bregmanDiv`). -/
 theorem fderiv_bregmanDiv_add_sum_fderiv_relativeEntropyFlux [Fintype ι]
     (h : IsEntropyPair f U η q) {u ū : F → E} {p : F} (hu : DifferentiableAt ℝ u p)
     (hū : DifferentiableAt ℝ ū p) (hup : u p ∈ U) (hU : U ∈ 𝓝 (ū p))
@@ -260,7 +264,7 @@ example (a b : ℝ) :
   have hη : HasDerivAt (fun u : ℝ ↦ u ^ 2 / 2) b b :=
     ((hasDerivAt_pow 2 b).div_const 2).congr_deriv (by norm_num)
   rw [relativeEntropyFlux_def, hη.hasFDerivAt.fderiv]
-  simp
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]
   ring
 
 end TauCeti
