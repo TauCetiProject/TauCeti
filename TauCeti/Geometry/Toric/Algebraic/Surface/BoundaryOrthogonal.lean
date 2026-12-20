@@ -266,14 +266,10 @@ noncomputable def toricCoordEquiv (u : RayCycle ω n ι) [Fintype ι] [Decidable
     have hdeg := (u.mem_boundaryOrthogonal_iff_classDegree hN j p.val).mp p.property
     apply (Fintype.sum_fiber_mem_ker_linearCombination_iff u.ray j _).mp
     simp only [Pi.neg_apply, ← funext hdeg, LinearMap.mem_ker, u.linearCombination_classDegree hN]⟩
-  map_add' p q := by
-    apply Subtype.ext
-    funext i
-    exact neg_add (p.val.2 i) (q.val.2 i)
-  map_smul' r p := by
-    apply Subtype.ext
-    funext i
-    exact (mul_neg r (p.val.2 i)).symm
+  map_add' p q := Subtype.ext (by
+    simp only [Submodule.coe_add, Prod.snd_add, neg_add_rev, AddMemClass.mk_add_mk]
+    exact add_comm _ _)
+  map_smul' r p := Subtype.ext (by simp)
   invFun x :=
     ⟨((u.classDegreeEquivKerLinearCombination hN).symm
         ⟨fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x.val i,
@@ -471,6 +467,7 @@ variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : �
   [AddTorsor (ZMod n) ι]
 
 /-- The integral lattice on the blown-up Picard group: `classGroupLattice ⊕ -I_κ`. -/
+@[expose]
 noncomputable def blowupLattice (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ] :
     IntegralLattice ((ℚ ⊗[ℤ] ClassGroup u.ray) × (κ → ℚ)) :=
@@ -492,6 +489,18 @@ noncomputable def blowupLatticeCarrierEquiv (u : RayCycle ω n ι) [Fintype ι] 
     (IntegralLattice.orthogonalSumCarrierEquiv
       (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)).symm
 
+/-- The blow-up carrier map sends each summand through its own carrier equivalence. -/
+theorem blowupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+    (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ]
+    (p : ClassGroup u.ray × (κ → ℤ)) :
+    u.blowupLatticeCarrierEquiv hN κ p =
+      (IntegralLattice.orthogonalSumCarrierEquiv
+        (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)).symm
+        (u.classGroupLatticeCarrierEquiv hN p.1,
+          IntegralLattice.unitLatticeCarrierEquiv κ p.2) := by
+  -- The product equivalence lands in the carrier of the defining orthogonal sum.
+  erw [blowupLatticeCarrierEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply]
+
 /-- Under `blowupLatticeCarrierEquiv`, the integral form of `blowupLattice` is
 `blowupIntersectionForm`. -/
 @[simp]
@@ -501,15 +510,13 @@ theorem integralForm_blowupLatticeCarrierEquiv (u : RayCycle ω n ι) [Fintype �
     (u.blowupLattice hN κ).integralForm
         (u.blowupLatticeCarrierEquiv hN κ p) (u.blowupLatticeCarrierEquiv hN κ q) =
       u.blowupIntersectionForm hN κ p q := by
-  exact (IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm
-    (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)
-    (u.classGroupLatticeCarrierEquiv hN p.1, IntegralLattice.unitLatticeCarrierEquiv κ p.2)
-    (u.classGroupLatticeCarrierEquiv hN q.1, IntegralLattice.unitLatticeCarrierEquiv κ q.2)).trans
-    (by
-      rw [u.integralForm_classGroupLatticeCarrierEquiv hN,
-        IntegralLattice.integralForm_neg_apply,
-        IntegralLattice.integralForm_unitLatticeCarrierEquiv,
-        blowupIntersectionForm_apply, sub_eq_add_neg])
+  rw [blowupLatticeCarrierEquiv_apply, blowupLatticeCarrierEquiv_apply]
+  -- The carrier of the blow-up is definitionally the carrier of the orthogonal sum.
+  erw [IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm]
+  simp only [u.integralForm_classGroupLatticeCarrierEquiv hN,
+    IntegralLattice.integralForm_neg_apply,
+    IntegralLattice.integralForm_unitLatticeCarrierEquiv, blowupIntersectionForm_apply,
+    sub_eq_add_neg]
 
 /-- The blown-up Picard lattice has rank `n + #κ - 2`. -/
 theorem finrank_blowupLattice_add_two (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
@@ -520,6 +527,7 @@ theorem finrank_blowupLattice_add_two (u : RayCycle ω n ι) [Fintype ι] [Modul
     Module.finrank_pi, add_right_comm, u.finrank_classGroup_add_two hN]
 
 /-- The boundary orthogonal complement `D^⊥` viewed as a submodule of `blowupLattice`. -/
+@[expose]
 noncomputable def boundaryOrthogonalSubmodule (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ] (j : κ → ι) :
     Submodule ℤ (u.blowupLattice hN κ) :=
@@ -550,6 +558,7 @@ theorem boundaryOrthogonalSubmodule_eq_orthogonal (u : RayCycle ω n ι) [Fintyp
   rw [(u.blowupLattice hN κ).isSymm_integralForm.eq, integralForm_blowupLatticeCarrierEquiv]
 
 /-- The integral lattice on `D^⊥`, obtained by restricting `blowupLattice`. -/
+@[expose]
 noncomputable def boundaryOrthogonalLattice (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ] (j : κ → ι) :
     IntegralLattice (ℚ ⊗[ℤ] u.boundaryOrthogonalSubmodule hN j) :=
@@ -573,6 +582,18 @@ noncomputable def boundaryOrthogonalLatticeCarrierEquiv (u : RayCycle ω n ι) [
     (u.blowupLatticeCarrierEquiv hN κ).injective).trans
     ((u.blowupLattice hN κ).restrictCarrierEquiv (u.boundaryOrthogonalSubmodule hN j))
 
+/-- The boundary carrier map is the restriction of the blow-up carrier map. -/
+theorem boundaryOrthogonalLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι]
+    [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ]
+    (j : κ → ι) (p : u.boundaryOrthogonal hN j) :
+    u.boundaryOrthogonalLatticeCarrierEquiv hN j p =
+      (u.blowupLattice hN κ).restrictCarrierEquiv (u.boundaryOrthogonalSubmodule hN j)
+        ((u.boundaryOrthogonal hN j).equivMapOfInjective
+          (u.blowupLatticeCarrierEquiv hN κ).toLinearMap
+          (u.blowupLatticeCarrierEquiv hN κ).injective p) := by
+  -- The image submodule here is boundaryOrthogonalSubmodule by definition.
+  erw [boundaryOrthogonalLatticeCarrierEquiv, LinearEquiv.trans_apply]
+
 /-- Under `boundaryOrthogonalLatticeCarrierEquiv`, the integral form of `boundaryOrthogonalLattice`
 is the restriction of `blowupIntersectionForm`. -/
 @[simp]
@@ -583,15 +604,11 @@ theorem integralForm_boundaryOrthogonalLatticeCarrierEquiv (u : RayCycle ω n ι
         (u.boundaryOrthogonalLatticeCarrierEquiv hN j p)
         (u.boundaryOrthogonalLatticeCarrierEquiv hN j q) =
       u.blowupIntersectionForm hN κ p.val q.val := by
-  exact ((u.blowupLattice hN κ).integralForm_restrictCarrierEquiv
-    (u.boundaryOrthogonalSubmodule hN j)
-    ((u.boundaryOrthogonal hN j).equivMapOfInjective
-      (u.blowupLatticeCarrierEquiv hN κ).toLinearMap
-      (u.blowupLatticeCarrierEquiv hN κ).injective p)
-    ((u.boundaryOrthogonal hN j).equivMapOfInjective
-      (u.blowupLatticeCarrierEquiv hN κ).toLinearMap
-      (u.blowupLatticeCarrierEquiv hN κ).injective q)).trans
-    (u.integralForm_blowupLatticeCarrierEquiv hN κ p.val q.val)
+  -- The boundary lattice is the restriction to the transported orthogonal complement.
+  erw [boundaryOrthogonalLatticeCarrierEquiv_apply, boundaryOrthogonalLatticeCarrierEquiv_apply,
+    IntegralLattice.integralForm_restrictCarrierEquiv]
+  simp only [Submodule.coe_equivMapOfInjective_apply, LinearEquiv.coe_toLinearMap,
+    integralForm_blowupLatticeCarrierEquiv]
 
 /-- The inclusion of `D^⊥` into the blown-up Picard lattice is a primitive embedding. -/
 theorem isPrimitiveEmbedding_boundaryOrthogonalLattice (u : RayCycle ω n ι) [Fintype ι]
