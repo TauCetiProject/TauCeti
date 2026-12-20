@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.PresentedGroup
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 
 /-!
@@ -25,14 +26,11 @@ group `X` with generators `(γ, m)`. The crossed cocycles with values in `Hom(M,
 homomorphisms `X →* A`, and the group algebra `k[X]` corepresents the crossed cocycles with values
 in `D(M)`.
 
-When `D(M)` is the dual group of a torus, this is the coordinate ring of the scheme of Langlands
-parameters of the torus. It is a free module over the base, for every base and every `Γ`, because a
-group algebra is free.
+The group algebra `k[X]` is a free module over `k`, for every `k` and every `Γ`. When `Γ` is a
+discretized Weil group that acts on the cocharacter group `M` of a torus, `D(M)` is the dual torus
+and `k[X]` is the coordinate ring of the scheme of Langlands parameters of the torus.
 
-Two computations make the group `X` explicit. For the trivial action on `M = ℤ`, it is the
-abelianization of `Γ`. The tame relation `F * τ = τ ^ q * F` forces the value at `τ` to satisfy
-`F • c(τ) = c(τ) ^ q` when `τ` acts trivially; so this value is a root of unity of order dividing
-`q - 1` for the trivial action on the multiplicative group, and `q + 1` for the inversion.
+For the trivial action on `M = ℤ`, the group `X` is the abelianization of `Γ`.
 
 ## Main declarations
 
@@ -43,7 +41,6 @@ abelianization of `Γ`. The tame relation `F * τ = τ ^ q * F` forces the value
 * `TauCeti.CrossedCocycle.CharacterGroup.algHomEquiv`: the group algebra of `X` corepresents the
   crossed cocycles.
 * `TauCeti.CrossedCocycle.CharacterGroup.abelianizationEquiv`: the trivial action on `ℤ`.
-* `TauCeti.CrossedCocycle.smul_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation.
 
 ## References
 
@@ -55,50 +52,25 @@ public section
 
 namespace TauCeti.CrossedCocycle
 
-section Tame
-
-variable {Γ H : Type*} [Group Γ] [CommGroup H] {α : Γ →* MulAut H}
-
-/-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
-trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
-this says that the value is killed by `q - 1`, and for the inversion that it is killed by `q + 1`.
--/
-theorem smul_apply_eq_pow_of_mul_eq_pow_mul (c : CrossedCocycle α) {F τ : Γ} {q : ℕ}
-    (h : F * τ = τ ^ q * F) (hτ : α τ = 1) : α F (c τ) = c τ ^ q := by
-  have hpow (n : ℕ) : c (τ ^ n) = c τ ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, c.apply_mul, ih, map_pow, hτ, one_pow, MulAut.one_apply, pow_succ]
-  have h1 := congrArg c h
-  rw [c.apply_mul, c.apply_mul, hpow, map_pow, hτ, one_pow, MulAut.one_apply, mul_comm] at h1
-  exact mul_right_cancel h1
-
-end Tame
-
 variable {Γ M A B : Type*} [Group Γ] [CommGroup M] [CommGroup A] [CommGroup B]
 
 /-- The action of `Γ` on the homomorphisms `M →* A` that is dual to an action on `M`: the element
 `γ` sends `χ` to `m ↦ χ (γ⁻¹ • m)`. -/
-@[expose] def dualAction (β : Γ →* MulAut M) (A : Type*) [CommGroup A] : Γ →* MulAut (M →* A) where
-  toFun γ :=
-    { toFun χ := χ.comp (β γ⁻¹).toMonoidHom
-      invFun χ := χ.comp (β γ).toMonoidHom
-      left_inv χ := by ext m; simp
-      right_inv χ := by ext m; simp
-      map_mul' χ ψ := by ext m; simp }
-  map_one' := by ext χ m; simp
-  map_mul' γ δ := by ext χ m; simp
+def dualAction (β : Γ →* MulAut M) (A : Type*) [CommGroup A] : Γ →* MulAut (M →* A) where
+  toFun γ := (β γ).monoidHomCongrLeft
+  map_one' := by ext χ m; simp [MulAut.one_def]
+  map_mul' γ δ := by ext χ m; simp [MulAut.mul_def]
 
 @[simp]
 theorem dualAction_apply (β : Γ →* MulAut M) (γ : Γ) (χ : M →* A) (m : M) :
-    dualAction β A γ χ m = χ (β γ⁻¹ m) :=
-  (rfl)
+    dualAction β A γ χ m = χ (β γ⁻¹ m) := by
+  simp [dualAction, MulAut.inv_def]
 
 variable (β : Γ →* MulAut M)
 
 /-- The relations between the symbols `(γ, m)` that say that they are multiplicative in `m` and
 satisfy the crossed cocycle identity in `γ`. -/
-inductive CharacterRel : FreeGroup (Γ × M) → Prop
+private inductive CharacterRel : FreeGroup (Γ × M) → Prop
   | mul (γ : Γ) (m n : M) : CharacterRel
       (FreeGroup.of (γ, m * n) * (FreeGroup.of (γ, m) * FreeGroup.of (γ, n))⁻¹)
   | cocycle (γ δ : Γ) (m : M) : CharacterRel
@@ -107,13 +79,18 @@ inductive CharacterRel : FreeGroup (Γ × M) → Prop
 /-- **The character group of the crossed cocycles with values in a diagonalizable group.** It is the
 commutative group with generators `(γ, m)`, which are multiplicative in `m` and satisfy the crossed
 cocycle identity in `γ`. -/
-@[expose] def CharacterGroup : Type _ :=
+def CharacterGroup : Type _ :=
   Group.Abelianization (PresentedGroup {w | CharacterRel β w})
 
-instance : CommGroup (CharacterGroup β) :=
+@[no_expose] instance : CommGroup (CharacterGroup β) :=
   inferInstanceAs (CommGroup (Group.Abelianization _))
 
 namespace CharacterGroup
+
+/-- The class of a generator of the free group is the generator of the presented group. -/
+private theorem mk_of (x : Γ × M) :
+    PresentedGroup.mk {w | CharacterRel β w} (FreeGroup.of x) = PresentedGroup.of x :=
+  rfl
 
 private theorem of_eq {x y : FreeGroup (Γ × M)} (h : CharacterRel β (x * y⁻¹)) :
     Group.Abelianization.of (PresentedGroup.mk {w | CharacterRel β w} x) =
@@ -125,11 +102,17 @@ private theorem of_eq {x y : FreeGroup (Γ × M)} (h : CharacterRel β (x * y⁻
 /-- The generators of the character group at an element of `Γ`. -/
 def mk (γ : Γ) : M →* CharacterGroup β :=
   MonoidHom.mk' (fun m ↦ Group.Abelianization.of (PresentedGroup.of (γ, m))) fun m n ↦
-    (of_eq β (.mul γ m n)).trans (by rw [map_mul, map_mul]; rfl)
+    (of_eq β (.mul γ m n)).trans <| by
+      rw [map_mul, map_mul, mk_of, mk_of]
+      -- the product of `CharacterGroup β` is by definition the one of the abelianization
+      rfl
 
 /-- The crossed cocycle identity between the generators. -/
 theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ (β γ⁻¹ m) :=
-  (of_eq β (.cocycle γ δ m)).trans (by rw [map_mul, map_mul]; rfl)
+  (of_eq β (.cocycle γ δ m)).trans <| by
+    rw [map_mul, map_mul, mk_of, mk_of]
+    -- the product of `CharacterGroup β` is by definition the one of the abelianization
+    rfl
 
 /-- Homomorphisms from the character group are determined by their values on the generators. -/
 @[ext]
@@ -143,7 +126,7 @@ def universal : CrossedCocycle (dualAction β (CharacterGroup β)) where
   toFun := mk β
   map_mul' γ δ := by
     ext m
-    exact mk_mul β γ δ m
+    rw [MonoidHom.mul_apply, dualAction_apply, mk_mul]
 
 @[simp]
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
@@ -184,7 +167,8 @@ theorem homEquiv_apply (f : CharacterGroup β →* A) (γ : Γ) :
   (rfl)
 
 @[simp]
-theorem homEquiv_symm (c : CrossedCocycle (dualAction β A)) : (homEquiv A β).symm c = lift c :=
+theorem homEquiv_symm_apply (c : CrossedCocycle (dualAction β A)) :
+    (homEquiv A β).symm c = lift c :=
   (rfl)
 
 /-- The bijection is natural in the group of values. -/
@@ -203,13 +187,19 @@ group algebra of the character group corepresents the crossed cocycles with valu
 `M →* Rˣ` of the diagonalizable group with character group `M`. -/
 noncomputable def algHomEquiv :
     (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (dualAction β Rˣ) :=
-  (MonoidAlgebra.lift k R (CharacterGroup β)).symm.trans
-    (MonoidHom.toHomUnitsMulEquiv.toEquiv.trans (homEquiv Rˣ β))
+  DiagonalizableGroup.pointEquiv.trans (homEquiv Rˣ β)
 
+/-- The crossed cocycle of an algebra map has the values of the map at the generators. -/
 @[simp]
 theorem algHomEquiv_apply_apply (f : MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) (γ : Γ) (m : M) :
-    (algHomEquiv β k R f γ m : R) = f (MonoidAlgebra.of k _ (mk β γ m)) :=
-  (rfl)
+    (algHomEquiv β k R f γ m : R) = f (MonoidAlgebra.single (mk β γ m) 1) :=
+  DiagonalizableGroup.charOfPoint_apply_coe f (mk β γ m)
+
+/-- The algebra map of a crossed cocycle `c` sends the generator at `(γ, m)` to `c γ m`. -/
+@[simp]
+theorem algHomEquiv_symm_apply_single (c : CrossedCocycle (dualAction β Rˣ)) (γ : Γ) (m : M) :
+    (algHomEquiv β k R).symm c (MonoidAlgebra.single (mk β γ m) 1) = c γ m := by
+  rw [← algHomEquiv_apply_apply, Equiv.apply_symm_apply]
 
 /-- The corepresentation is natural in the coefficient algebra. -/
 theorem algHomEquiv_comp (φ : R →ₐ[k] S) (f : MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) (γ : Γ) :
@@ -237,6 +227,11 @@ def abelianizationEquiv :
 @[simp]
 theorem abelianizationEquiv_of (γ : Γ) :
     abelianizationEquiv (Group.Abelianization.of γ) = mk 1 γ (Multiplicative.ofAdd 1) := by
+  simp [abelianizationEquiv]
+
+@[simp]
+theorem abelianizationEquiv_symm_mk (γ : Γ) (m : Multiplicative ℤ) :
+    abelianizationEquiv.symm (mk 1 γ m) = Group.Abelianization.of γ ^ m.toAdd := by
   simp [abelianizationEquiv]
 
 end Trivial
