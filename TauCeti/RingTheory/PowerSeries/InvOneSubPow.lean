@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 
 /-!
@@ -21,6 +22,10 @@ Hilbert series of a polynomial ring in `d` variables.
 * `PowerSeries.invOneSubPow_one_pow`: `((1 - X)⁻¹)ᵈ = (1 - X)⁻ᵈ`.
 * `PowerSeries.map_invOneSubPow`, `PowerSeries.map_invOneSubPow_zpow`: mapping coefficients along
   a ring homomorphism preserves `(1 - X)⁻ᵈ` and its integer powers.
+* `PowerSeries.coeff_expand_invOneSubPow`, `PowerSeries.expand_invOneSubPow_eq_mk`: the series
+  `(1 - Xᵏ)⁻ᵈ` is `∑ⱼ (d multichoose j) Xᵏʲ`.
+* `PowerSeries.map_mk_ite_dvd_multichoose`: ring homomorphisms preserve `∑ⱼ (d multichoose j) Xᵏʲ`,
+  over any semiring.
 -/
 
 public section
@@ -68,5 +73,32 @@ theorem map_invOneSubPow_zpow {R S : Type*} [CommRing R] [CommRing S] (f : R →
   have h : Units.map (map f : R⟦X⟧ →* S⟦X⟧) (invOneSubPow R d) = invOneSubPow S d :=
     Units.ext (by simp)
   rw [← h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- The coefficient of `Xᵐ` in `(1 - Xᵏ)⁻ᵈ` is `d multichoose (m / k)` if `k` divides `m`, and `0`
+otherwise. -/
+theorem coeff_expand_invOneSubPow {R : Type*} [CommRing R] (k : ℕ) (hk : k ≠ 0) (d m : ℕ) :
+    coeff m (expand k hk (invOneSubPow R d : R⟦X⟧)) =
+      if k ∣ m then (d.multichoose (m / k) : R) else 0 := by
+  rw [← mk_multichoose_eq_invOneSubPow, coeff_expand, coeff_mk]
+
+/-- The series `(1 - Xᵏ)⁻ᵈ` is `∑ⱼ (d multichoose j) Xᵏʲ`. -/
+theorem expand_invOneSubPow_eq_mk (R : Type*) [CommRing R] (k : ℕ) (hk : k ≠ 0) (d : ℕ) :
+    expand k hk (invOneSubPow R d : R⟦X⟧) =
+      mk fun m ↦ if k ∣ m then (d.multichoose (m / k) : R) else 0 := by
+  ext m
+  rw [coeff_expand_invOneSubPow, coeff_mk]
+
+/-- The series `(1 - Xᵏ)⁻¹` is `∑ⱼ Xᵏʲ`. -/
+theorem expand_invOneSubPow_one_eq_mk (R : Type*) [CommRing R] (k : ℕ) (hk : k ≠ 0) :
+    expand k hk (invOneSubPow R 1 : R⟦X⟧) = mk fun m ↦ if k ∣ m then 1 else 0 := by
+  simp [expand_invOneSubPow_eq_mk]
+
+/-- Mapping coefficients along a ring homomorphism preserves `∑ⱼ (d multichoose j) Xᵏʲ`. Over a
+commutative ring this series is `(1 - Xᵏ)⁻ᵈ`, by `PowerSeries.expand_invOneSubPow_eq_mk`. -/
+theorem map_mk_ite_dvd_multichoose {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+    (k d : ℕ) : map f (mk fun m ↦ if k ∣ m then (d.multichoose (m / k) : R) else 0) =
+      mk fun m ↦ if k ∣ m then (d.multichoose (m / k) : S) else 0 := by
+  ext m
+  simp [apply_ite f]
 
 end PowerSeries

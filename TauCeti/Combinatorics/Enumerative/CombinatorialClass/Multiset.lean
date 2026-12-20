@@ -72,27 +72,11 @@ is the sum of the sizes of its elements. -/
   ⟨Multiset A.Carrier, fun s => (s.map A.size).sum⟩
 
 /-- The size of a multiset is the sum of the sizes of its elements. -/
+@[simp]
 theorem size_mset (s : Multiset A.Carrier) : A.mset.size s = (s.map A.size).sum :=
   rfl
 
 variable {A}
-
-/-- The factor `(1 - x^(n + 1))^{-c} = ∑_j multichoose(c, j) x^((n + 1) j)`, written by
-coefficients over a semiring. -/
-private noncomputable def msetFactor (R : Type*) [Semiring R] (c n : ℕ) : R⟦X⟧ :=
-  PowerSeries.mk fun m => if (n + 1) ∣ m then (Nat.multichoose c (m / (n + 1)) : R) else 0
-
-private theorem map_msetFactor {R : Type*} [Semiring R] (c n : ℕ) :
-    map (Nat.castRingHom R) (msetFactor ℕ c n) = msetFactor R c n := by
-  ext m
-  simp only [msetFactor, coeff_map, coeff_mk]
-  split_ifs <;> simp
-
-private theorem msetFactor_int_eq_expand (c n : ℕ) :
-    msetFactor ℤ c n = expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ c : ℤ⟦X⟧) := by
-  rw [← mk_multichoose_eq_invOneSubPow]
-  ext m
-  rw [msetFactor, coeff_mk, coeff_expand, coeff_mk]
 
 /-- The size of an object of a class with finite sizes and no object of size `0`, as a positive
 integer. -/
@@ -128,42 +112,53 @@ private noncomputable def msetSizeEquiv (hA : A.FiniteSizes) (h0 : A.count 0 = 0
 size `d` is the coefficient of `x^d` in `∏_{n < d} (1 - x^(n + 1))^{-A (n + 1)}`, over `ℤ`. -/
 private theorem finite_and_count_mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (d : ℕ) :
     Finite {M : A.mset.Carrier // A.mset.size M = d} ∧
-      (A.mset.count d : ℤ) = coeff d (∏ n ∈ range d, msetFactor ℤ (A.count (n + 1)) n) := by
+      (A.mset.count d : ℤ) = coeff d (∏ n ∈ range d,
+        expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) := by
   refine ⟨Finite.of_equiv _ (msetSizeEquiv hA h0 d).symm, ?_⟩
   -- The factor `(1 - x^|a|)⁻¹` of an object `a` depends only on its size.
   let g : ℕ → ℤ⟦X⟧ := fun k => PowerSeries.mk fun j => if k ∣ j then 1 else 0
   have hg (a : A.Carrier) :
       expand (sizePNat hA h0 a) (sizePNat hA h0 a).ne_zero (invOneSubPow ℤ 1 : ℤ⟦X⟧) =
         g (A.size a) := by
-    ext j
-    simp [g, coeff_expand, sizePNat]
-  have hgn (n : ℕ) : g (n + 1) ^ A.count (n + 1) = msetFactor ℤ (A.count (n + 1)) n := by
-    rw [msetFactor_int_eq_expand, ← invOneSubPow_one_pow, Units.val_pow_eq_pow_val, map_pow]
-    congr 1
-    ext j
-    simp [g, coeff_expand]
+    have hs : (sizePNat hA h0 a : ℕ) = A.size a := PNat.mk_coe _ _
+    rw [expand_invOneSubPow_one_eq_mk, ← hs]
+  have hgn (n : ℕ) : g (n + 1) ^ A.count (n + 1) =
+      expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧) := by
+    rw [← invOneSubPow_one_pow, Units.val_pow_eq_pow_val, map_pow, expand_invOneSubPow_one_eq_mk]
   rw [count_def, Nat.card_congr (msetSizeEquiv hA h0 d), Nat.card_eq_finsetCard,
     ← prod_congr rfl fun n _ => hgn n, ← hA.prod_size_le_eq_prod_range h0 g d,
     ← prod_congr rfl fun a _ => hg a, coeff_prod_expand]
   simp
 
-/-- The objects of `MSET(A)` of each size are finitely many. -/
+/-- If `A` has finite sizes and no object of size `0`, then `MSET(A)` has finitely many objects of
+each size. -/
 theorem FiniteSizes.mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) : A.mset.FiniteSizes :=
   (finiteSizes_iff _).2 fun d => (finite_and_count_mset hA h0 d).1
 
-/-- Adjoining factors of index at least `d` does not change the coefficient of `x^d`. -/
-private theorem coeff_prod_msetFactor_of_subset (A : CombinatorialClass.{u}) {d : ℕ}
+/-- For a class with finite sizes and no object of size `0`, the coefficient of `x^d` in
+`∏_{n ∈ s} (1 - x^(n + 1))^{-A (n + 1)}`, over `ℤ`, is the number of multisets of total size `d` as
+soon as `s` contains every `n < d`. -/
+private theorem coeff_prod_expand_eq_count_mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) {d : ℕ}
     {s : Finset ℕ} (hs : range d ⊆ s) :
-    coeff d (∏ n ∈ s, msetFactor ℕ (A.count (n + 1)) n) =
-      coeff d (∏ n ∈ range d, msetFactor ℕ (A.count (n + 1)) n) := by
-  refine Nat.cast_injective (R := ℤ) ?_
-  have hc (f : ℕ⟦X⟧) : ((coeff d f : ℕ) : ℤ) = coeff d (map (Nat.castRingHom ℤ) f) := by
-    simp [coeff_map]
-  simp only [hc, map_prod, map_msetFactor, msetFactor_int_eq_expand]
-  -- The factor of index `n` is `f n` expanded by `n + 1 = n.succPNat`.
+    coeff d (∏ n ∈ s,
+      expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) =
+        A.mset.count d := by
+  rw [(finite_and_count_mset hA h0 d).2]
+  -- The factor of index `n` is expanded by `n + 1 = n.succPNat`.
   exact coeff_prod_expand_of_subset (m := Nat.succPNat)
     (f := fun n => (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) hs
     (fun n _ hn => by simpa using hn) fun n _ _ => by simp [← mk_multichoose_eq_invOneSubPow]
+
+/-- The coefficients of `∏_{n ∈ s} ∑_j multichoose(c n, j) x^((n + 1) j)` over a commutative
+semiring are the casts of those over `ℕ`. -/
+private theorem natCast_coeff_prod_mk_multichoose (R : Type*) [CommSemiring R] (c : ℕ → ℕ)
+    (s : Finset ℕ) (d : ℕ) :
+    ((coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
+        if (n + 1) ∣ m then Nat.multichoose (c n) (m / (n + 1)) else 0) : ℕ) : R) =
+      coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
+        if (n + 1) ∣ m then (Nat.multichoose (c n) (m / (n + 1)) : R) else 0) := by
+  simp only [← map_mk_ite_dvd_multichoose (Nat.castRingHom R), ← map_prod, coeff_map,
+    eq_natCast, Nat.cast_id]
 
 /-- **The multiset construction, product form** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, then `MSET(A)` has finite sizes and
@@ -179,16 +174,12 @@ theorem hasProd_ogf_mset (R : Type*) [CommSemiring R] [TopologicalSpace R] (hA :
   refine ⟨hA.mset h0, ?_⟩
   rw [HasProd, WithPiTopology.tendsto_iff_coeff_tendsto]
   refine fun d => tendsto_atTop_of_eventually_const (i₀ := range d) fun s hs => ?_
-  -- The factors are the images of the factors over `ℕ`.
-  have hR : ∀ t : Finset ℕ, coeff d (∏ n ∈ t, msetFactor R (A.count (n + 1)) n) =
-      ((coeff d (∏ n ∈ t, msetFactor ℕ (A.count (n + 1)) n) : ℕ) : R) := fun t => by
-    simp [← map_msetFactor (R := R), ← map_prod, coeff_map]
-  have hZ : ((coeff d (∏ n ∈ range d, msetFactor ℕ (A.count (n + 1)) n) : ℕ) : ℤ) =
-      A.mset.count d := by
-    rw [(finite_and_count_mset hA h0 d).2]
-    simp only [← map_msetFactor (R := ℤ), ← map_prod, coeff_map, eq_natCast]
-  exact (hR s).trans (by rw [coeff_prod_msetFactor_of_subset A hs, coeff_ogf,
-    ← Nat.cast_inj.1 hZ])
+  rw [← natCast_coeff_prod_mk_multichoose, coeff_ogf]
+  -- The count over `ℕ` is the count over `ℤ`, where the factors are `(1 - x^(n + 1))^{-A (n + 1)}`.
+  congr 1
+  refine Nat.cast_injective (R := ℤ) ?_
+  rw [natCast_coeff_prod_mk_multichoose, ← coeff_prod_expand_eq_count_mset hA h0 hs]
+  simp only [expand_invOneSubPow_eq_mk]
 
 /-- **The multiset construction, exponential form** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, then `MSET(A)(x) = exp (∑_{k ≥ 1} A(xᵏ)/k)` over every
@@ -204,7 +195,7 @@ theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     obtain ⟨n, rfl⟩ : ∃ n, r = n.succPNat := ⟨r.natPred, r.succPNat_natPred.symm⟩
     simp only [Function.comp_apply, Equiv.pnatEquivNat_apply, Nat.natPred_succPNat]
     rw [zpow_natCast, invOneSubPow_one_pow]
-    exact (msetFactor_int_eq_expand (A.count (n + 1)) n).symm
+    exact expand_invOneSubPow_eq_mk ℤ (n + 1) n.succ_ne_zero (A.count (n + 1))
   -- The Euler transform identifies the exponential over `ℚ`.
   have hQ := subst_exp_eq_map_of_hasProd (e := fun n => (A.count n : ℤ))
     (N := fun n => ∑ d ∈ n.divisors, (d : ℤ) * A.count d) hZ fun _ _ => rfl
@@ -213,13 +204,11 @@ theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     ext n
     simp [coeff_polyaExponent]
   rw [← hP, map_ogf] at hQ
-  have hc : constantCoeff (polyaExponent (A.ogf ℚ)) = 0 := by
-    simp [polyaExponent_def]
   -- Mathlib's `PowerSeries.map_subst` is stated with `MvPowerSeries.map`, which agrees with
   -- `PowerSeries.map` by definition.
   have hm : map (algebraMap ℚ R) ((exp ℚ).subst (polyaExponent (A.ogf ℚ))) =
       (map (algebraMap ℚ R) (exp ℚ)).subst (map (algebraMap ℚ R) (polyaExponent (A.ogf ℚ))) :=
-    map_subst (HasSubst.of_constantCoeff_zero' hc) _
+    map_subst (hasSubst_polyaExponent _) _
   rw [← A.mset.map_ogf (algebraMap ℚ R), ← hQ, hm, map_exp, map_polyaExponent, map_ogf]
 
 end CombinatorialClass

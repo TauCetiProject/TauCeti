@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.NumberTheory.Divisors
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Data.Nat.Cast.Field
 import Mathlib.Tactic.FieldSimp
 
@@ -29,6 +29,8 @@ its constant coefficient is `0`, whatever the constant coefficient of `f`. Póly
 * `PowerSeries.coeff_dilationSum`, `PowerSeries.constantCoeff_dilationSum`: the coefficients.
 * `PowerSeries.coeff_polyaExponent`: the `n`-th coefficient of `∑_{k ≥ 1} f(xᵏ)/k` is
   `n⁻¹ ∑_{d ∣ n} d [x^d] f`.
+* `PowerSeries.constantCoeff_polyaExponent`, `PowerSeries.hasSubst_polyaExponent`: the constant
+  coefficient of `∑_{k ≥ 1} f(xᵏ)/k` is `0`, so it can be substituted into a power series.
 
 ## References
 
@@ -85,6 +87,16 @@ noncomputable def polyaExponent (f : R⟦X⟧) : R⟦X⟧ :=
 theorem polyaExponent_def (f : R⟦X⟧) :
     polyaExponent f = dilationSum (fun k => algebraMap ℚ R (1 / (k : ℚ))) f :=
   (rfl)
+
+/-- The constant coefficient of Pólya's exponent is `0`. -/
+@[simp]
+theorem constantCoeff_polyaExponent (f : R⟦X⟧) : constantCoeff (polyaExponent f) = 0 := by
+  rw [polyaExponent_def, constantCoeff_dilationSum]
+
+/-- Pólya's exponent can be substituted into a power series. -/
+theorem hasSubst_polyaExponent {R : Type*} [CommRing R] [Algebra ℚ R] (f : R⟦X⟧) :
+    HasSubst (polyaExponent f) :=
+  HasSubst.of_constantCoeff_zero' (constantCoeff_polyaExponent f)
 
 /-- A ring homomorphism between `ℚ`-algebras maps Pólya's exponent to Pólya's exponent of the
 image. -/
