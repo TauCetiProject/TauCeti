@@ -29,29 +29,34 @@ section
 variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
   {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
 
+/-- The left mate of the identity on the common right adjoint. -/
+private def liftedMate : TwoSquare (𝟭 C) F L U :=
+  (mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))
+
 /-- The mate of the identity commutes with the two units. -/
 private theorem liftedMate_unit (X : C) :
-    b.unit.app X ≫ R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) =
+    b.unit.app X ≫ R.map ((liftedMate adj b).app X) =
       adj.unit.app X := by
-  simp
+  simp [liftedMate]
 
 /-- The mate of the identity commutes with the two counits. -/
 private theorem liftedMate_counit (Y : D) :
-    ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app
+    (liftedMate adj b).app
         (R.obj (U.obj Y)) ≫ U.map (adj.counit.app Y) = b.counit.app (U.obj Y) := by
-  simpa using (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) Y).symm
+  simpa [liftedMate] using (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) Y).symm
 
 /-- The mate of the identity on the lifted right adjoint induces a morphism of monads. -/
 def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
-  app X := R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X)
+  app X := R.map ((liftedMate adj b).app X)
   naturality X Y f := by
-    have h := ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).naturality f
+    have h := (liftedMate adj b).naturality f
     have hn := congrArg R.map h
     rw [R.map_comp, R.map_comp] at hn
+    dsimp only [Adjunction.toMonad]
     exact hn
   app_η X := liftedMate_unit adj b X
   app_μ X := by
-    let e := (mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))
+    let e := liftedMate adj b
     have hc : e.app (R.obj (U.obj (F.obj X))) ≫ U.map (adj.counit.app (F.obj X)) =
         b.counit.app (U.obj (F.obj X)) := liftedMate_counit adj b (F.obj X)
     have h : b.counit.app (L.obj X) ≫ e.app X =
@@ -61,19 +66,21 @@ def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
       exact (b.counit.naturality (e.app X)).symm
     have hm := congrArg R.map h
     rw [R.map_comp, R.map_comp, R.map_comp] at hm
+    dsimp only [Adjunction.toMonad]
     exact hm
+
+private theorem liftedMonadHom_app_mate (X : C) :
+    (adj.liftedMonadHom b).app X = R.map ((liftedMate adj b).app X) := rfl
 
 @[simp]
 theorem liftedMonadHom_app (X : C) :
     (adj.liftedMonadHom b).app X =
       R.map ((b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X)) := by
   have h : b.homEquiv X (U.obj (F.obj X))
-      (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) = adj.unit.app X := by
+      ((liftedMate adj b).app X) = adj.unit.app X := by
     rw [Adjunction.homEquiv_unit]
     exact liftedMate_unit adj b X
-  -- Project the underlying natural transformation of the monad morphism defined above.
-  change R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) = _
-  rw [← h, Equiv.symm_apply_apply]
+  rw [liftedMonadHom_app_mate, ← h, Equiv.symm_apply_apply]
 
 /-- Comparison after lifting agrees with restriction along the induced monad morphism. -/
 def liftedComparisonIso :
