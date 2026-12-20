@@ -147,6 +147,20 @@ theorem map_regularChartRingEquiv_prod_rayChartIdeal (hσ : IsToricCone i σ)
   simp_rw [map_regularChartRingEquiv_rayChartIdeal]
   rw [Ideal.prod_span_singleton, ← boundaryMonomial_def]
 
+/-- A basis extending the ray generators identifies the intersection with the product. -/
+theorem iInf_rayChartIdeal_eq_prod_of_basis (hσ : IsToricCone i σ)
+    {ι : Type*} {b : Module.Basis (ToricRay σ ⊕ ι) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) [Fintype (ToricRay σ)] :
+    ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ =
+      ∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ := by
+  classical
+  apply (regularChartRingEquiv R hi hσ hb).toRingEquiv.idealComapOrderIso.symm
+    |>.injective
+  rw [OrderIso.map_iInf]
+  simp only [RingEquiv.idealComapOrderIso_symm_apply, ← RingEquiv.toRingHom_eq_coe]
+  simp_rw [map_regularChartRingEquiv_rayChartIdeal, map_regularChartRingEquiv_prod_rayChartIdeal]
+  exact iInf_span_boundaryCoordinate
+
 /-- On a regular cone, the intersection of all ray ideals equals their product. -/
 theorem IsRegularCone.iInf_rayChartIdeal_eq_prod (hσ : IsRegularCone i σ)
     [Fintype (ToricRay σ)] :
@@ -154,12 +168,7 @@ theorem IsRegularCone.iInf_rayChartIdeal_eq_prod (hσ : IsRegularCone i σ)
       ∏ ρ : ToricRay σ, rayChartIdeal hi hσ.toIsToricCone R ρ := by
   classical
   obtain ⟨l, b, hb⟩ := hσ.exists_basis_sum
-  apply (regularChartRingEquiv R hi hσ.toIsToricCone hb).toRingEquiv.idealComapOrderIso.symm
-    |>.injective
-  rw [OrderIso.map_iInf]
-  simp only [RingEquiv.idealComapOrderIso_symm_apply, ← RingEquiv.toRingHom_eq_coe]
-  simp_rw [map_regularChartRingEquiv_rayChartIdeal, map_regularChartRingEquiv_prod_rayChartIdeal]
-  exact iInf_span_boundaryCoordinate
+  exact iInf_rayChartIdeal_eq_prod_of_basis R hi hσ.toIsToricCone hb
 
 end Product
 
@@ -322,6 +331,18 @@ theorem etale_regularChartCoord :
     RingHom.Etale.of_bijective (regularChartRingEquiv R hi hσ hb).symm.bijective
   exact h3.comp (h2.comp h1)
 
+/-- The product of boundary coordinates generates the product of the ray ideals. -/
+theorem regularChart_boundary_span_eq_prod [Fintype (ToricRay σ)] :
+    Ideal.span ({(regularChartCoord R hi hσ hb e
+      (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)))} : Set _) =
+      ∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ := by
+  rw [regularChartCoord_prod_X_castLE]
+  have hm := map_regularChartRingEquiv_prod_rayChartIdeal R hi hσ hb
+  rw [RingEquiv.toRingHom_eq_coe] at hm; symm
+  rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ).map_of_equiv
+    (regularChartRingEquiv R hi hσ hb).toRingEquiv,
+    hm, Ideal.map_span, Set.image_singleton]; simp
+
 end CoordinatesEtale
 
 section AlgebraicChart
@@ -344,14 +365,8 @@ variable (K : Type*) [Field K] {N V : Type*} [AddCommGroup N] [AddCommGroup V]
   coord_comp_C := RingHom.ext fun a ↦ (regularChartCoord K hi hσ hb e).commutes a
   etale := etale_regularChartCoord K hi hσ hb e
   ideal_eq := by
-    have hmap := map_regularChartRingEquiv_prod_rayChartIdeal K hi hσ hb
-    rw [RingEquiv.toRingHom_eq_coe] at hmap
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, regularChartCoord_prod_X_castLE K hi hσ hb e]
-    symm
-    rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ K ρ).map_of_equiv
-        (regularChartRingEquiv K hi hσ hb).toRingEquiv,
-      hmap, Ideal.map_span, Set.image_singleton]
-    simp
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    exact (regularChart_boundary_span_eq_prod K hi hσ hb e).symm
 
 /-- The ambient dimension of `regularAlgebraicChart` is `r + l`. -/
 @[simp]
@@ -420,20 +435,16 @@ open _root_.AddMonoidAlgebra
 variable (R : Type*) [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (hi : IsIntegralLattice i) {σ : PointedCone ℝ V}
 
-theorem regularChart_boundary_span_eq (hσ : IsRegularCone i σ) {r l : ℕ}
+/-- The product of boundary coordinates generates the intersection of the ray ideals. -/
+theorem regularChart_boundary_span_eq (hσ : IsToricCone i σ) {r l : ℕ}
     {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
-    Ideal.span ({(regularChartCoord R hi hσ.toIsToricCone hb e
+    Ideal.span ({(regularChartCoord R hi hσ hb e
       (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)))} : Set _) =
-      ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ.toIsToricCone R ρ := by
+      ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ := by
   let _ : Fintype (ToricRay σ) := Fintype.ofEquiv (Fin r) e
-  rw [hσ.iInf_rayChartIdeal_eq_prod R hi, regularChartCoord_prod_X_castLE]
-  have hm := map_regularChartRingEquiv_prod_rayChartIdeal R hi hσ.toIsToricCone hb
-  rw [RingEquiv.toRingHom_eq_coe] at hm; symm
-  rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ.toIsToricCone R ρ).map_of_equiv
-    (regularChartRingEquiv R hi hσ.toIsToricCone hb).toRingEquiv,
-    hm, Ideal.map_span, Set.image_singleton]; simp
-
+  rw [iInf_rayChartIdeal_eq_prod_of_basis R hi hσ hb, regularChart_boundary_span_eq_prod]
+/-- Inverting the product of the boundary coordinates gives the dense torus ring. -/
 theorem isLocalization_away_boundary_regular (hσ : IsToricCone i σ) {r l : ℕ}
     {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
@@ -459,7 +470,9 @@ theorem isLocalization_away_boundary_regular (hσ : IsToricCone i σ) {r l : ℕ
     cases k with
     | inl ρ => simpa [regularDualSemigroupEquiv_symm_apply_inl] using (hm₀ (Sum.inl ρ)).symm
     | inr j => simpa [regularDualSemigroupEquiv_symm_apply_inr] using (hm₀ (Sum.inr j)).symm
-  rw [hf]; refine AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R
+  dsimp only
+  rw [hf, chartToTorus_toRingHom]
+  refine AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R
     (dualSemigroup hi σ).subtype Subtype.val_injective m₀ ⟨toAddUnits _, rfl⟩ fun m ↦ ?_
   let k : ℕ := Finset.univ.sup fun ρ : ToricRay σ ↦ (-(m (b (Sum.inl ρ)))).toNat
   refine ⟨k, ⟨m + k • (m₀ : N →+ ℤ), (mem_dualSemigroup_iff_of_isPrimitiveGenerator hi
@@ -504,9 +517,9 @@ theorem regularChartCoord_cancel_prod (hσ : IsToricCone i σ) {r l : ℕ}
   simpa [eqv, regularChartCoord_X_castLE] using map_dvd eqv.symm.toRingHom hy'
 
 /-- The unit associated to a torus coordinate of a regular chart. -/
-noncomputable def regularChartUnit (hσ : IsToricCone i σ) {l : ℕ}
-    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
-    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (j : Fin l) :
+noncomputable def regularChartUnit (hσ : IsToricCone i σ) {ι : Type*}
+    {b : Module.Basis (ToricRay σ ⊕ ι) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (j : ι) :
     (affineChartRing R hi σ)ˣ :=
   let m := dualSemigroupCoord hi hσ hb (Sum.inr j)
   have hn : -(m : N →+ ℤ) ∈ dualSemigroup hi σ :=
@@ -514,9 +527,9 @@ noncomputable def regularChartUnit (hσ : IsToricCone i σ) {l : ℕ}
   AddMonoidAlgebra.unitsSingle (1, Multiplicative.ofAdd
     ⟨m, ⟨-(m : N →+ ℤ), hn⟩, Subtype.ext (add_neg_cancel _), Subtype.ext (neg_add_cancel _)⟩)
 
-@[simp] theorem regularChartUnit_val (hσ : IsToricCone i σ) {l : ℕ}
-    {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
-    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (j : Fin l) :
+@[simp] theorem regularChartUnit_val (hσ : IsToricCone i σ) {ι : Type*}
+    {b : Module.Basis (ToricRay σ ⊕ ι) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (j : ι) :
     (regularChartUnit R hi hσ hb j).val = single (dualSemigroupCoord hi hσ hb (Sum.inr j)) 1 :=
   by simp [regularChartUnit]
 

@@ -187,18 +187,19 @@ namespace Module.Basis
 variable {N : Type*} [AddCommGroup N]
 
 /-- The basis of integer-valued additive characters dual to a lattice basis. -/
-noncomputable def dualBasisInt {ι : Type*} [Fintype ι] [DecidableEq ι]
+noncomputable def dualBasisInt {ι : Type*} [Finite ι] [DecidableEq ι]
     (b : Module.Basis ι ℤ N) : Module.Basis ι ℤ (N →+ ℤ) :=
   b.dualBasis.map (addMonoidHomLequivInt ℤ).symm
 
 @[simp]
-theorem dualBasisInt_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem dualBasisInt_apply {ι : Type*} [Finite ι] [DecidableEq ι]
     (b : Module.Basis ι ℤ N) (k : ι) :
     dualBasisInt b k = (b.coord k).toAddMonoidHom := by
-  ext m; change (b.dualBasis k) m = (b.coord k) m
-  rw [Module.Basis.dualBasis_apply, Module.Basis.coord_apply]
+  ext m
+  simp only [dualBasisInt, Module.Basis.map_apply, addMonoidHomLequivInt_symm_apply,
+    LinearMap.toAddMonoidHom_coe, Module.Basis.dualBasis_apply, Module.Basis.coord_apply]
 
-theorem dualBasisInt_reindex_coord {ι κ : Type*} [Fintype κ] [DecidableEq κ]
+theorem dualBasisInt_reindex_coord {ι κ : Type*} [Finite κ] [DecidableEq κ]
     (b : Module.Basis ι ℤ N) (e : ι ≃ κ) (k : κ) :
     dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by classical
   ext m; simp only [dualBasisInt_apply]

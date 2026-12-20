@@ -495,7 +495,7 @@ open AddMonoidAlgebra
 
 variable (R : Type*) [CommRing R]
 
-theorem boundaryCoordinate_cancel_prod {ι Q : Type*} [AddCommGroup Q]
+theorem boundaryCoordinate_cancel_prod {ι Q : Type*} [AddCommMonoid Q]
     {k : ι} {t : Finset ι} (hk : k ∉ t) {y : AddMonoidAlgebra R ((ι →₀ ℕ) × Q)}
     (hdvd : boundaryCoordinate R Q k ∣ (∏ j ∈ t, boundaryCoordinate R Q j) * y) :
     boundaryCoordinate R Q k ∣ y := by classical
@@ -511,7 +511,10 @@ theorem boundaryCoordinate_cancel_prod {ι Q : Type*} [AddCommGroup Q]
     rw [sum_apply]
     exact Finset.sum_eq_zero fun j hj ↦ Finsupp.single_eq_of_ne (fun h ↦ hu (h ▸ hj))
   have h := hdvd ((∑ j ∈ t, Finsupp.single j 1, 0) + p) <| by
-    change (∑ j ∈ t, Finsupp.single j 1 : ι →₀ ℕ) k + p.1 k = 0; rw [hsz t hk, hp, add_zero]
-  rwa [hprod t, AddMonoidAlgebra.coeff_single_mul_add, one_mul] at h
+    rw [Prod.fst_add, add_apply, hsz t hk, hp, add_zero]
+  rw [hprod t, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff p, one_mul] at h
+  · exact h
+  · intro q _
+    simp [Prod.ext_iff]
 
 end TauCeti.Toric

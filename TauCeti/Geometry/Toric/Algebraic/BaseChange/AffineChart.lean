@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
+public import TauCeti.Geometry.Toric.Algebraic.DenseTorus
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -398,16 +399,18 @@ namespace TauCeti.Toric
 
 open _root_.AddMonoidAlgebra
 
-variable (R : Type*) [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+variable (R : Type*) [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (hi : IsIntegralLattice i)
 
 /-- The canonical `R`-algebra inclusion `R[P_σ] →ₐ[R] R[M]` of a toric chart ring into the
 coordinate ring of the dense torus. -/
--- The chart algebra for localization must reduce to the map induced by the subtype.
-@[expose]
 noncomputable def chartToTorus (σ : PointedCone ℝ V) :
     affineChartRing R hi σ →ₐ[R] AddMonoidAlgebra R (N →+ ℤ) :=
   AddMonoidAlgebra.mapDomainAlgHom R R (dualSemigroup hi σ).subtype
+
+theorem chartToTorus_toRingHom (σ : PointedCone ℝ V) :
+    (chartToTorus R hi σ).toRingHom =
+      AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup hi σ).subtype := (rfl)
 
 variable {R hi}
 @[simp] theorem chartToTorus_single (σ : PointedCone ℝ V) (m : dualSemigroup hi σ) (r : R) :
@@ -418,5 +421,13 @@ theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (ch
     (hτσ : τ.IsFaceOf σ) :
     (chartToTorus R hi τ).comp (faceAffineChartRingMap R hi hτσ) = chartToTorus R hi σ :=
   AlgHom.ext (mapDomain_faceAffineChartRingMap R hi hτσ)
+
+variable (R hi)
+@[simp] theorem chartToTorus_bot_symm_apply (a : AddMonoidAlgebra R (N →+ ℤ)) :
+    chartToTorus R hi ⊥ (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi).symm a) = a := by
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add _ _ hx hy => rw [map_add, map_add, hx, hy]
+  | single _ _ => simp [denseTorusDualEquiv_symm_apply]
 
 end TauCeti.Toric
