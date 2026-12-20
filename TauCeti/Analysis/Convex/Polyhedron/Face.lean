@@ -104,8 +104,9 @@ theorem exists_pos_lineMap_neg_forall_le [Finite ι] (g : ι → (V →ᵃ[ℝ] 
 
 /-- At the first feasible parameter of a segment starting outside a finite intersection of
 affine halfspaces, some inequality violated at the source is an equality. -/
-theorem exists_active_of_isLeast_lineMap [Finite ι] (g : ι → V →ᵃ[ℝ] ℝ)
-    {P : Set V} {x y : V}
+theorem exists_active_of_isLeast_lineMap [Finite ι] {Q : Type*} [AddTorsor V Q]
+    (g : ι → Q →ᵃ[ℝ] ℝ)
+    {P : Set Q} {x y : Q}
     (hmem : ∀ z, z ∈ P ↔ ∀ j, g j z ≤ 0) (hx : x ∉ P)
     {t : ℝ} (ht : IsLeast (Icc (0 : ℝ) 1 ∩ (AffineMap.lineMap x y) ⁻¹' P) t) :
     ∃ j, 0 < g j x ∧ g j (AffineMap.lineMap x y t) = 0 := by
