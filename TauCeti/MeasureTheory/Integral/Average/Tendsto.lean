@@ -27,6 +27,8 @@ zero, for any measure.
 
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
+* `ContinuousAt.tendsto_setLAverage_ball`: for an `ℝ≥0∞`-valued function, continuity implies
+  convergence of the means over shrinking balls.
 * `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
   have measures tending to zero converge to the average over the whole space. Neither finiteness
   of the measure nor measurability of the sets is needed.
@@ -135,3 +137,31 @@ theorem ContinuousAt.tendsto_setAverage_ball_norm_sub {E F : Type*} [PseudoMetri
   intro y hy
   simpa only [norm_norm, dist_eq_norm] using
     (hcont ((Metric.mem_ball.mp hy).trans hr.2)).le
+
+open scoped ENNReal in
+/-- At a point of continuity of an `ℝ≥0∞`-valued function, its means over balls shrinking to the
+point tend to its value there, for a measure positive on open sets and finite on compact sets of a
+proper space. -/
+theorem ContinuousAt.tendsto_setLAverage_ball {E : Type*} [PseudoMetricSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure E} [ν.IsOpenPosMeasure]
+    [IsFiniteMeasureOnCompacts ν] [ProperSpace E] {f : E → ℝ≥0∞} {x : E}
+    (hf : ContinuousAt f x) :
+    Tendsto (fun r ↦ ⨍⁻ y in Metric.ball x r, f y ∂ν) (𝓝[>] 0) (𝓝 (f x)) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · obtain ⟨c, hac, hc⟩ := exists_between ha
+    have he := eventually_ball_subset (hf.eventually (Ioi_mem_nhds hc))
+    filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with r hr hpos
+    calc
+      a < ⨍⁻ _y in Metric.ball x r, c ∂ν := by
+        rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' measure_ball_lt_top.ne]
+        exact hac
+      _ ≤ _ := laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono fun _ hy ↦ (hr hy).le)
+  · obtain ⟨c, hc, hcb⟩ := exists_between hb
+    have he := eventually_ball_subset (hf.eventually (Iio_mem_nhds hc))
+    filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with r hr hpos
+    calc
+      (⨍⁻ y in Metric.ball x r, f y ∂ν) ≤ ⨍⁻ _y in Metric.ball x r, c ∂ν :=
+        laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono fun _ hy ↦ (hr hy).le)
+      _ < b := by
+        rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' measure_ball_lt_top.ne]
+        exact hcb
