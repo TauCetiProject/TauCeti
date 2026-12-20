@@ -144,7 +144,7 @@ theorem placeTateKerWeilPairing_flip_injective (v : GlobalNumberFields.Place K) 
     (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))
     (φ.placeTateKerWeilPairing v).flip hbij).1
   exact (injective_iff_map_eq_zero _).mpr fun y hy ↦ hsep y fun x ↦ by
-    rw [hy, AddMonoidHom.zero_apply]
+    rw [hy, zero_apply]
 
 /-- The local pairing at `v` is perfect on the right as well: every homomorphism
 `H¹(K_v, E₁[φ]) → ℤ/deg φ` is pairing with a class of `H¹(K_v, E₂[φ̂])`. -/

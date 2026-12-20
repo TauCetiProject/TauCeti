@@ -158,7 +158,7 @@ theorem koszulExponent_apply (K L : Γ →₀ ℕ) :
     koszulExponent par K L = K.sum fun γ m => L.sum fun η n =>
       if η < γ ∧ par γ = 1 ∧ par η = 1 then n * m else 0 := by
   simp only [koszulExponent, Finsupp.liftAddHom_apply, AddMonoidHom.flip_apply, Finsupp.sum,
-    AddMonoidHom.finsetSum_apply]
+    sum_apply]
   refine Finset.sum_congr rfl fun γ _ => Finset.sum_congr rfl fun η _ => ?_
   split_ifs <;> simp
 
@@ -380,7 +380,7 @@ private theorem mulCoeff_assoc_summand (f g h : (Γ →₀ ℕ) → Q) (i j k : 
       ((-1 : ℤˣ) ^ koszulExponent par i (j + k)) •
         (f i * (σ ^ oddDegree par i) (((-1 : ℤˣ) ^ koszulExponent par j k) •
           (g j * (σ ^ oddDegree par j) (h k)))) := by
-  simp only [map_zsmul_unit, map_mul, map_add, AddMonoidHom.add_apply, pow_add, AlgHom.mul_apply,
+  simp only [map_zsmul_unit, map_mul, map_add, add_apply, pow_add, AlgHom.mul_apply,
     smul_mul_assoc, mul_smul_comm, smul_smul, mul_assoc]
   congr 1
   simp only [mul_comm, mul_left_comm]

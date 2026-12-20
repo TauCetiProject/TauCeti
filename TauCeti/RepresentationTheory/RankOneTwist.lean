@@ -254,7 +254,7 @@ def linHomEquivCharTwist (rho : Representation k G V) (sigma : Representation k 
     ext f
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.rankOneHomEquiv_symm_apply, linHom_apply_apply_symm_one, charTwist_apply_apply,
-      MonoidHom.inv_apply, val_inv_toHomUnits_rankOneCharacter]
+      inv_apply, val_inv_toHomUnits_rankOneCharacter]
 
 /-- Evaluation at the vector with coordinate `1`. -/
 @[simp]

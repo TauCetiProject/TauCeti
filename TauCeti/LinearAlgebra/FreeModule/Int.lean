@@ -286,7 +286,7 @@ def prodIntAddMonoidHomEquiv (A : Type*) [AddCommGroup A] : A × A ≃+ (ℤ × 
   map_add' q q' := by
     ext p
     simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply, Prod.fst_add, Prod.snd_add,
-      smul_add, AddMonoidHom.add_apply]
+      smul_add, add_apply]
     abel
 
 @[simp]

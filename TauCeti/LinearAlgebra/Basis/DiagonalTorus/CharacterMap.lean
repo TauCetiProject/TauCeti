@@ -275,7 +275,7 @@ theorem IsCharacterMap.of_map_eq_pow {n : ℕ} (h : ∀ s, F (T s) = T (s ^ n)) 
     IsCharacterMap T F (n • LinearMap.id) := by
   rw [isCharacterMap_iff]
   intro s
-  simpa only [torusPointMap_nsmul, torusPointMap_id, MonoidHom.pow_apply,
+  simpa only [torusPointMap_nsmul, torusPointMap_id, pow_apply,
     MonoidHom.id_apply] using h s
 
 /-- A character map as an equation of homomorphisms out of the torus. -/
@@ -343,7 +343,7 @@ theorem IsCharacterMap.exists_eq_mul_inv [IsRootableBy Rˣ ℕ] (h : IsCharacter
     (hφ : Function.Injective ⇑(1 - φ)) (s : κ → Rˣ) : ∃ u, T s = T u * (F (T u))⁻¹ := by
   obtain ⟨u, rfl⟩ := torusPointMap_surjective_of_injective hφ s
   refine ⟨u, ?_⟩
-  rw [h, torusPointMap_sub, torusPointMap_one, MonoidHom.div_apply, MonoidHom.id_apply, map_div,
+  rw [h, torusPointMap_sub, torusPointMap_one, div_apply, MonoidHom.id_apply, map_div,
     div_eq_mul_inv]
 
 end Group
