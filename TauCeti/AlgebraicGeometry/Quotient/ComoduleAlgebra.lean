@@ -50,6 +50,9 @@ a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
   target.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`: the affine-target universal
   property.
+* `TauCeti.ComoduleAlgebra.AffineQuotient.map` sends an equivariant `φ : A →ₐ[R] B` to a morphism
+  `Spec B^{co H} ⟶ Spec A^{co H}`. It commutes with the projections (`projection_map`) and is
+  contravariantly functorial (`map_id` and `map_comp`).
 
 For a finite locally free group scheme, the projection is integral and surjective
 (`isIntegralHom_projection`, `surjective_projection`), including for non-free actions.
