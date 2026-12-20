@@ -55,16 +55,17 @@ theorem hasDensity_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : I) :
     rfl
 
 /-- The success count is sufficient for any family of Bernoulli success probabilities. -/
-theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure {Θ : Type*} (p : Θ → I) (n : ℕ) :
-    IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : Fin n ↦ Ber(true, false, p θ))
+theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure {Θ ι : Type*} [Fintype ι]
+    (p : Θ → I) :
+    IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ Ber(true, false, p θ))
       (fun x ↦ #{i | x i = true}) := by
   -- Factor once on the full model so the same kernel works for every parameterization.
   have h :
-      IsSufficientStatistic (fun p : I ↦ Measure.pi fun _ : Fin n ↦ Ber(true, false, p))
+      IsSufficientStatistic (fun p : I ↦ Measure.pi fun _ : ι ↦ Ber(true, false, p))
         (fun x ↦ #{i | x i = true}) := by
     refine isSufficientStatistic_of_exists_factorization _ Measure.count _
       (fun p ↦ hasDensity_pi_bernoulliMeasure p) _ (measurable_of_countable _)
-      (fun p k ↦ (p : ℝ) ^ k * (1 - p : ℝ) ^ (n - k)) (fun _ ↦ 1)
+      (fun p k ↦ (p : ℝ) ^ k * (1 - p : ℝ) ^ (Fintype.card ι - k)) (fun _ ↦ 1)
       (fun p ↦ ⟨measurable_of_countable _, fun k ↦ ?_⟩) measurable_const
       (fun p ↦ ae_of_all _ fun x ↦ by simp)
     exact mul_nonneg (pow_nonneg p.property.1 _) (pow_nonneg (sub_nonneg.mpr p.property.2) _)
