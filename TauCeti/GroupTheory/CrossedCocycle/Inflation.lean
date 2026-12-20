@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.GroupTheory.CrossedCocycle.Restriction
+public import TauCeti.GroupTheory.CrossedCocycle.Restriction.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
