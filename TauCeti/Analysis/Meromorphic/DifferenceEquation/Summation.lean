@@ -645,11 +645,7 @@ theorem birkhoffGuentherSummationGauge_eq_summationGauge
 /-- The normal form with zero parameters has identity gauge. -/
 @[simp] theorem birkhoffGuentherSummationGauge_zero :
     birkhoffGuentherSummationGauge hq c hC hc 0 = fun _ ↦ 1 := by
-  have hdiag : C.val.blockDiagonalPart μ = C.val := by
-    ext i j
-    by_cases h : μ i = μ j
-    · simp [Matrix.blockDiagonalPart_apply, h]
-    · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup μ).mp hC i j h]
+  have hdiag := Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup μ).mp hC)
   symm
   rw [birkhoffGuentherSummationGauge_eq_summationGauge]
   apply eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)

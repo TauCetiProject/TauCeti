@@ -171,6 +171,11 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
   rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
     HahnSeries.ofPowerSeries_C]
 
+/-- The coefficient field or ring embeds into its Laurent series as constant series. -/
+theorem algebraMap_eq_C (R : Type*) [CommSemiring R] :
+    algebraMap R R⸨X⸩ = HahnSeries.C := by
+  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
 @[simp]
