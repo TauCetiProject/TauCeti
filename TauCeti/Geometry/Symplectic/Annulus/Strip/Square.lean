@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
-import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
+public import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Algebra.Order.Round
@@ -29,12 +29,14 @@ of Smale's theorem, and the deck-equivariant maps of the plane.
 
 * **Periodic extension.** A self-map `f` of the square extends to the plane by
   `TauCeti.stripExtension f z = z + (f w - w)`, where `w` is the point of the square nearest to
-  `(fract z₁, z₂)`. When `f` fixes the boundary of the square pointwise, this map commutes with
-  the deck translations (`TauCeti.stripExtension_add_int`), agrees with `f` on the square
-  (`TauCeti.stripExtension_apply_coe`), is the identity off the open strip `ℝ × (0, 1)`
-  (`TauCeti.stripExtension_apply_of_snd_notMem`), and turns composition into composition
-  (`TauCeti.stripExtension_comp`). When `f` is moreover `C^n` and equal to the identity near the
-  boundary, the extension is `C^n` (`TauCeti.contDiff_stripExtension`), also jointly in a parameter
+  `(fract z₁, z₂)` (`TauCeti.stripExtension_def`). When `f` fixes the boundary of the square
+  pointwise, this map commutes with the deck translations (`TauCeti.stripExtension_add_int`),
+  agrees with `f` on the square (`TauCeti.stripExtension_apply_coe`), is the identity off the open
+  strip `ℝ × (0, 1)` (`TauCeti.stripExtension_apply_of_snd_notMem`), and turns composition into
+  composition (`TauCeti.stripExtension_comp`). On the strip it is the only deck-equivariant map
+  agreeing with `f` on the square (`TauCeti.eqOn_stripExtension`). When `f` is moreover `C^n` and
+  equal to the identity near the boundary, the extension is `C^n`
+  (`TauCeti.contDiff_stripExtension`), also jointly in a parameter
   for a family equal to the identity near the boundary uniformly in the parameter
   (`TauCeti.contMDiff_stripExtension`). So the periodic extension is a group homomorphism from
   the diffeomorphisms of the square equal to the identity near the boundary to the
@@ -130,6 +132,14 @@ def stripExtension (f : unitInterval × unitInterval → unitInterval × unitInt
     ℝ × ℝ :=
   z + sqDisp f (Int.fract z.1, z.2)
 
+/-- The periodic extension moves a point `z` of the plane by the displacement `f w - w` of the
+point `w` of the square nearest to `(fract z₁, z₂)`. -/
+theorem stripExtension_def (f : unitInterval × unitInterval → unitInterval × unitInterval)
+    (z : ℝ × ℝ) :
+    stripExtension f z = z + (valIccProd (f (projIccProd (Int.fract z.1, z.2))) -
+      valIccProd (projIccProd (Int.fract z.1, z.2) : unitInterval × unitInterval)) :=
+  (rfl)
+
 /-- The periodic extension commutes with the deck translations. -/
 theorem stripExtension_add_int (f : unitInterval × unitInterval → unitInterval × unitInterval)
     (z : ℝ × ℝ) (k : ℤ) :
@@ -174,7 +184,7 @@ private theorem eq_fract_add_floor (z : ℝ × ℝ) : z = (Int.fract z.1, z.2) +
 /-- On the strip, the periodic extension of a map fixing the boundary of the square is
 determined by its values on the square: a deck-equivariant map agreeing with it on the square
 agrees with it on the strip. -/
-private theorem eqOn_stripExtension
+theorem eqOn_stripExtension
     (hf : ∀ p ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval), f p = p)
     {h : ℝ × ℝ → ℝ × ℝ} (hper : ∀ (z : ℝ × ℝ) (k : ℤ), h (z + ((k : ℝ), 0)) = h z + ((k : ℝ), 0))
     (hsq : ∀ p : unitInterval × unitInterval,
