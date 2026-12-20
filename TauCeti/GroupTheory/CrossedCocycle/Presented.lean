@@ -43,7 +43,7 @@ variable {H : Type*} [Group H] {I : Type*} {rels : Set (FreeGroup I)}
 
 /-- **Crossed cocycles on a presented group.** They are the families of elements of `H` such that
 the corresponding cocycle on the free group has the value one at each relator. -/
-noncomputable def presentedGroupEquiv (α : PresentedGroup rels →* MulAut H) :
+noncomputable def presentedGroupEquiv {α : PresentedGroup rels →* MulAut H} :
     CrossedCocycle α ≃ {x : I → H // ∀ r ∈ rels,
       (ofFreeGroup x : CrossedCocycle (α.comp (PresentedGroup.mk rels))) r = 1} :=
   (inflateEquiv (P := Subgroup.normalClosure rels) (α := α.comp (PresentedGroup.mk rels))
@@ -56,8 +56,8 @@ noncomputable def presentedGroupEquiv (α : PresentedGroup rels →* MulAut H) :
         ofFreeGroup_freeGroupEquiv])
 
 @[simp]
-theorem coe_presentedGroupEquiv_apply (α : PresentedGroup rels →* MulAut H) (c : CrossedCocycle α)
-    (i : I) : (presentedGroupEquiv α c : I → H) i = c (.of i) :=
+theorem coe_presentedGroupEquiv_apply {α : PresentedGroup rels →* MulAut H} (c : CrossedCocycle α)
+    (i : I) : (presentedGroupEquiv c : I → H) i = c (.of i) :=
   -- By definition, `presentedGroupEquiv` is `inflateEquiv` followed by `freeGroupEquiv`, and
   -- `PresentedGroup.of i` is the class of `FreeGroup.of i`. `simp` cannot do these steps, because
   -- `PresentedGroup rels` is the quotient of the free group only after unfolding.
@@ -66,10 +66,10 @@ theorem coe_presentedGroupEquiv_apply (α : PresentedGroup rels →* MulAut H) (
       (inflate_apply _ c (FreeGroup.of i)))
 
 @[simp]
-theorem presentedGroupEquiv_symm_apply_of (α : PresentedGroup rels →* MulAut H)
+theorem presentedGroupEquiv_symm_apply_of {α : PresentedGroup rels →* MulAut H}
     (x : {x : I → H // ∀ r ∈ rels,
       (ofFreeGroup x : CrossedCocycle (α.comp (PresentedGroup.mk rels))) r = 1}) (i : I) :
-    (presentedGroupEquiv α).symm x (.of i) = x.val i := by
+    (presentedGroupEquiv (α := α)).symm x (.of i) = x.val i := by
   rw [← coe_presentedGroupEquiv_apply, Equiv.apply_symm_apply]
 
 end TauCeti.CrossedCocycle

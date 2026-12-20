@@ -65,10 +65,10 @@ Let `τ = PresentedGroup.of false` be the inertia generator, `F = PresentedGroup
 Frobenius element, and `θ = α F`. The relator is `F * τ * F⁻¹ * τ ^ (-q)`. If `τ` acts trivially,
 then the crossed cocycles are the pairs `(x, y)` of values at `τ` and `F` with
 `y * θ x = x ^ q * y`. -/
-noncomputable def tameEquiv (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
+noncomputable def tameEquiv {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
     (hα : α (.of false) = 1) :
     CrossedCocycle α ≃ {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2} :=
-  (presentedGroupEquiv α).trans <| (Equiv.boolArrowEquivProd H).subtypeEquiv fun x ↦ by
+  presentedGroupEquiv.trans <| (Equiv.boolArrowEquivProd H).subtypeEquiv fun x ↦ by
     have hof (b : Bool) : α.comp (PresentedGroup.mk _) (.of b) = α (.of b) := by
       rw [MonoidHom.comp_apply, PresentedGroup.of_eq_mk_of]
     rw [Set.forall_mem_singleton,
@@ -76,57 +76,57 @@ noncomputable def tameEquiv (α : PresentedGroup {baumslagSolitarRelator (q : �
       Equiv.boolArrowEquivProd_apply]
 
 @[simp]
-theorem coe_tameEquiv_apply (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
+theorem coe_tameEquiv_apply {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
     (hα : α (.of false) = 1) (c : CrossedCocycle α) :
-    (tameEquiv α hα c : H × H) = (c (.of false), c (.of true)) := by
+    (tameEquiv hα c : H × H) = (c (.of false), c (.of true)) := by
   simp [tameEquiv]
 
 @[simp]
 theorem tameEquiv_symm_apply_of_false
-    (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
+    {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
     (hα : α (.of false) = 1) (z : {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2}) :
-    (tameEquiv α hα).symm z (.of false) = z.val.1 :=
-  (congrArg Prod.fst (coe_tameEquiv_apply α hα _)).symm.trans (by rw [Equiv.apply_symm_apply])
+    (tameEquiv hα).symm z (.of false) = z.val.1 :=
+  (congrArg Prod.fst (coe_tameEquiv_apply hα _)).symm.trans (by rw [Equiv.apply_symm_apply])
 
 @[simp]
 theorem tameEquiv_symm_apply_of_true
-    (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
+    {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
     (hα : α (.of false) = 1) (z : {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2}) :
-    (tameEquiv α hα).symm z (.of true) = z.val.2 :=
-  (congrArg Prod.snd (coe_tameEquiv_apply α hα _)).symm.trans (by rw [Equiv.apply_symm_apply])
+    (tameEquiv hα).symm z (.of true) = z.val.2 :=
+  (congrArg Prod.snd (coe_tameEquiv_apply hα _)).symm.trans (by rw [Equiv.apply_symm_apply])
 
 section Comm
 
 variable {H : Type*} [CommGroup H]
-  (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H) (hα : α (.of false) = 1)
+  {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H} (hα : α (.of false) = 1)
 
 /-- **Crossed cocycles on the discrete tame group with commutative coefficients.** Let
 `τ = PresentedGroup.of false` act trivially, and let `F = PresentedGroup.of true` act by `θ = α F`.
 The crossed cocycles are the pairs of an element `x` with `θ x = x ^ q`, the value at `τ`, and an
 arbitrary element, the value at `F`. -/
 noncomputable def tameEquivOfComm : CrossedCocycle α ≃ {x : H // α (.of true) x = x ^ q} × H :=
-  (tameEquiv α hα).trans <| (Equiv.subtypeEquivRight fun z ↦ by
+  (tameEquiv hα).trans <| (Equiv.subtypeEquivRight fun z ↦ by
     rw [mul_comm (z.1 ^ q), mul_right_inj]).trans Equiv.prodSubtypeFstEquivSubtypeProd
 
 @[simp]
 theorem tameEquivOfComm_apply_fst (c : CrossedCocycle α) :
-    ((tameEquivOfComm α hα c).1 : H) = c (.of false) := by
+    ((tameEquivOfComm hα c).1 : H) = c (.of false) := by
   simp [tameEquivOfComm, Equiv.prodSubtypeFstEquivSubtypeProd]
 
 @[simp]
 theorem tameEquivOfComm_apply_snd (c : CrossedCocycle α) :
-    (tameEquivOfComm α hα c).2 = c (.of true) := by
+    (tameEquivOfComm hα c).2 = c (.of true) := by
   simp [tameEquivOfComm, Equiv.prodSubtypeFstEquivSubtypeProd]
 
 @[simp]
 theorem tameEquivOfComm_symm_apply_of_false (z : {x : H // α (.of true) x = x ^ q} × H) :
-    (tameEquivOfComm α hα).symm z (.of false) = z.1 := by
-  rw [← tameEquivOfComm_apply_fst α hα, Equiv.apply_symm_apply]
+    (tameEquivOfComm hα).symm z (.of false) = z.1 := by
+  rw [← tameEquivOfComm_apply_fst hα, Equiv.apply_symm_apply]
 
 @[simp]
 theorem tameEquivOfComm_symm_apply_of_true (z : {x : H // α (.of true) x = x ^ q} × H) :
-    (tameEquivOfComm α hα).symm z (.of true) = z.2 := by
-  rw [← tameEquivOfComm_apply_snd α hα, Equiv.apply_symm_apply]
+    (tameEquivOfComm hα).symm z (.of true) = z.2 := by
+  rw [← tameEquivOfComm_apply_snd hα, Equiv.apply_symm_apply]
 
 end Comm
 
