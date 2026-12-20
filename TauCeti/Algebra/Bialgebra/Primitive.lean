@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.RingTheory.Binomial
-public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Module.Rat
@@ -183,9 +182,3 @@ theorem counit_choose_of_counit_eq_zero
 end Choose
 
 end TauCeti.Bialgebra
-
-/-- A rational algebra structure on a bialgebra induces one on its base by the counit. -/
-@[instance_reducible]
-noncomputable def Bialgebra.algebraRatOfCounit (R H : Type*) [CommRing R] [Ring H]
-    [Bialgebra R H] [Algebra ℚ H] : Algebra ℚ R :=
-  ((Bialgebra.counitAlgHom R H : H →+* R).comp (algebraMap ℚ H)).toAlgebra

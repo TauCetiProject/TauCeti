@@ -139,6 +139,12 @@ noncomputable def completionProjection (k : ℕ) : completion I hI →ₗ⁅R⁆
   __ := projectionLinear I hI k
   map_lie' := projectionLinear_bracket I hI k _ _
 
+/-- A representative of the underlying module projection also represents the Lie projection. -/
+theorem completionProjection_eq_mk_of_limπ_eq (k : ℕ) {x : completion I hI} {a : L}
+    (h : (ModuleTower.quotients Js hs).limπ k x = ModuleTower.quotientsπ Js hs k a) :
+    completionProjection I hI k x = LieSubmodule.Quotient.mk a :=
+  (congrArg (quotientEquiv I hI k) h).trans (quotientEquiv_π I hI k a)
+
 /-- Completed Lie elements are determined by their quotient projections. -/
 @[ext]
 theorem completion_ext {x y : completion I hI}

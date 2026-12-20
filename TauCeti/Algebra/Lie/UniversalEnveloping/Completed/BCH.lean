@@ -49,17 +49,17 @@ local notation "G" => AlgFiltration.completedGroupLikeSubgroup R (F) hΔ hε
 open scoped Pointwise in
 private theorem range_truncatedLieToU_pow_subset_zero (k : ℕ) :
     Set.range (truncatedLieToU d ℒ k).toRatLieHom ^ (k + 1) ⊆ {0} := by
-  have hrep : ∀ m u, u ∈ Set.range (truncatedLieToU d ℒ k).toRatLieHom ^ m →
-      ∃ a ∈ (F).ideal m, Ideal.Quotient.mk ((F).ideal (k + 1)) a = u := by
-    intro m; induction m with
-    | zero => rintro u hu; rw [pow_zero, Set.mem_one] at hu; subst hu; exact ⟨1, by simp, map_one _⟩
-    | succ m ih =>
-      rintro _ ⟨v, hv, _, ⟨x, rfl⟩, rfl⟩
-      obtain ⟨a, ha, rfl⟩ := ih v hv; obtain ⟨b, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
-      refine ⟨a * _root_.UniversalEnvelopingAlgebra.ι R b, (F).mul_mem ha
-        (ι_mem_degreeFiltration_one ℒ d.degree hpos b), by simp [map_mul, LieIdeal.mkQ_apply]⟩
-  intro u hu; obtain ⟨a, ha, rfl⟩ := hrep (k + 1) u hu
-  exact Set.mem_singleton_iff.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr ha)
+  have h : Set.range (truncatedLieToU d ℒ k).toRatLieHom ⊆
+      Ideal.Quotient.mk ((F).ideal (k + 1)) '' ((F).ideal 1 : Set U) := by
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨b, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
+    exact ⟨_root_.UniversalEnvelopingAlgebra.ι R b, ι_mem_degreeFiltration_one ℒ d.degree hpos b,
+      by simp [LieIdeal.mkQ_apply]⟩
+  refine (Set.pow_subset_pow_left h).trans ?_
+  rw [← Set.image_pow]
+  rintro _ ⟨a, ha, rfl⟩
+  exact Set.mem_singleton_iff.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr
+    ((F).ideal_one_pow_le (k + 1) (Submodule.pow_subset_pow ((F).ideal 1) ha)))
 
 /-- Integrate `truncatedLieToU` to a group homomorphism from the truncated BCH group into the units
 of the corresponding finite enveloping quotient. -/

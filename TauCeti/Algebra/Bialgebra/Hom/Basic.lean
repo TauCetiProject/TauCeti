@@ -196,3 +196,9 @@ instance natLERec.directedSystem : DirectedSystem A fun i j h ↦ natLERec g i j
   map_map k j i hij hjk a := by rw [← natLERec_comp g hij hjk, BialgHom.comp_apply]
 
 end BialgHom
+
+/-- A rational algebra structure on a bialgebra induces one on its base by the counit. -/
+@[instance_reducible]
+noncomputable def Bialgebra.algebraRatOfCounit (R H : Type*) [CommRing R] [Ring H]
+    [Bialgebra R H] [Algebra ℚ H] : Algebra ℚ R :=
+  ((Bialgebra.counitAlgHom R H : H →+* R).comp (algebraMap ℚ H)).toAlgebra

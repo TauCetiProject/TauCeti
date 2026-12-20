@@ -52,11 +52,13 @@ local notation "π" => LieIdeal.completionProjection (d.degreeIdeal ℒ) (d.degr
 /-- The canonical Lie map sends the degree ideal above cutoff `k` into filtration order `k + 1`. -/
 theorem ι_mem_degreeFiltration_of_mem_degreeIdeal {k : ℕ} {x : L}
     (hx : x ∈ d.degreeIdeal ℒ k) : ι R x ∈ (F).ideal (k + 1) := by
-  have hx' : x ∈ d.degreeSubmodule ℒ k := (d.degreeIdeal_toSubmodule ℒ k) ▸ hx
+  have hx' : x ∈ d.degreeSubmodule ℒ k := by
+    rw [← d.degreeIdeal_toSubmodule ℒ k]; exact hx
   rw [d.degreeSubmodule_def ℒ] at hx'
-  exact (iSup_le fun n _ hy => ι_mem_degreeFiltration ℒ d.degree hneg hy
+  have h := (iSup_le fun n _ hy => ι_mem_degreeFiltration ℒ d.degree hneg hy
     (by have := n.property; omega) :
       _ ≤ (((F).ideal (k + 1)).restrictScalars R).comap (ι R).toLinearMap) hx'
+  rwa [Submodule.mem_comap, Submodule.restrictScalars_mem] at h
 
 /-- The canonical Lie homomorphism at a finite degree cutoff. -/
 noncomputable def truncatedLieToU (k : ℕ) : d.truncatedLie ℒ k →ₗ⁅R⁆ U ⧸ (F).ideal (k + 1) :=
@@ -179,34 +181,24 @@ theorem mem_range_completedLieToU_iff (u : (F).completion) :
       exact ⟨a, by simpa only [LieIdeal.mkQ_apply, truncatedLieToU_mk] using hx⟩
   choose a ha using hreps
   let x : ∀ n, ℒ n := fun n => DirectSum.decompose ℒ (a (d.degree n).toNat) n
-  let s : ℕ → L := fun k => ∑ i ∈ (d.finite_cutoff k).toFinset, (x i : L)
-  have hdecomp : ∀ (k : ℕ) (n : N), d.degree n ≤ k →
-      (DirectSum.decompose ℒ (s k) n : L) = (x n : L) := fun k n hnk => by
-    rw [DirectSum.coe_decompose_sum]
-    by_cases hP : n ∈ d.monoid
-    · have hmem : n ∈ (d.finite_cutoff k).toFinset := by simp [PositiveDegrees.mem_cutoff, hP, hnk]
-      rw [Finset.sum_eq_single n (fun i _ hin => DirectSum.decompose_of_mem_ne ℒ (x i).property hin)
-        (fun h => (h hmem).elim), DirectSum.decompose_of_mem_same ℒ (x n).property]
-    · have hz : ∀ y : ℒ n, (y : L) = 0 := fun y => by
-        simpa only [IsPositiveGrading.eq_bot (d := d) n (.inl hP), Submodule.mem_bot] using
-          y.property
-      simp [hz]
-  have hy : ∀ k, d.truncationMap ℒ (Nat.le_succ k) (LieSubmodule.Quotient.mk (s (k + 1))) =
-      LieSubmodule.Quotient.mk (s k) := fun k => by
-    rw [PositiveDegrees.truncationMap_mk, ← LieSubmodule.Quotient.mk'_apply,
-      ← LieSubmodule.Quotient.mk'_apply, ← sub_eq_zero, ← map_sub,
-      LieSubmodule.Quotient.mk'_apply, LieSubmodule.Quotient.mk_eq_zero', d.mem_degreeIdeal_iff ℒ]
-    intro n hnk
-    rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
-      hdecomp (k + 1) n (by omega), hdecomp k n hnk, sub_self]
-  refine ⟨LieIdeal.completionMk (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ)
-    (fun k => LieSubmodule.Quotient.mk (s k)) (fun k => by
-      rw [← d.truncationMap_eq_factor ℒ]; exact hy k), (F).completion_ext fun k => ?_⟩
-  rw [projection_completedLieToU, LieIdeal.completionProjection_completionMk,
+  let J := fun k : ℕ => LieSubmodule.toSubmodule (d.degreeIdeal ℒ k)
+  have hJ : Antitone J := fun _ _ h =>
+    (LieSubmodule.toSubmodule_le_toSubmodule _ _).mpr (d.degreeIdeal_antitone ℒ h)
+  let := d.lieRingPi ℒ
+  let := d.lieAlgebraPi ℒ
+  let y := (d.completionLieEquivPi ℒ).symm x
+  refine ⟨y, (F).completion_ext fun k => ?_⟩
+  obtain ⟨z, hz⟩ := ModuleTower.quotientsπ_surjective J hJ k
+    ((ModuleTower.quotients J hJ).limπ k y)
+  rw [projection_completedLieToU, LieIdeal.completionProjection_eq_mk_of_limπ_eq _ _ k hz.symm,
     truncatedLieToU_mk, ← ha k]
   refine Ideal.Quotient.eq.mpr ((mem_degreeFiltration_ideal_iff ℒ d.degree hneg).mpr fun n hn => ?_)
+  have hc : d.completionComponent ℒ J hJ (fun k => d.degreeIdeal_toSubmodule ℒ k) n y = x n :=
+    d.completionComponent_completionLieEquivPi_symm ℒ x n
+  rw [d.completionComponent_eq_quotientComponent ℒ J hJ _ n k (by omega), ← hz,
+    d.quotientComponent_mk] at hc
   simp only [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, ι_apply,
-    coe_decompose_mkAlgHom_ι, hdecomp k n (by omega)]
+    coe_decompose_mkAlgHom_ι, hc]
   exact sub_eq_zero.mpr (ι_component_eq_of_representatives d ℒ u a ha _ k n
     (Int.self_le_toNat _) (by omega))
 
@@ -220,10 +212,8 @@ theorem truncatedLieToU_injective (k : ℕ) : Function.Injective (truncatedLieTo
   refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
   obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
   rw [LieIdeal.mkQ_apply, truncatedLieToU_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
-  have hι : Function.Injective (ι R : L → U) := fun _ _ hyz =>
-    (primitiveEquiv R L).injective (Subtype.ext <| by simpa only [coe_primitiveEquiv_apply])
   have ha : a ∈ DirectSum.degreeTail ℒ d.degree (k + 1) := by
-    rw [← comap_degreeFiltration_ι ℒ d.degree hneg hι (k + 1)]; exact hx
+    rw [← comap_degreeFiltration_ι ℒ d.degree hneg (ι_injective_of_rat R L) (k + 1)]; exact hx
   exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr ((d.mem_degreeIdeal_iff ℒ).mpr fun n hn =>
     (DirectSum.mem_degreeTail_iff ℒ d.degree).mp ha n (by omega))
 

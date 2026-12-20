@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.Hom.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.BCH
 public import TauCeti.RingTheory.FilteredAlgebra.Bialgebra
 
@@ -24,7 +25,7 @@ completed primitive criterion.
 Over a commutative rational algebra this file identifies these elements levelwise with Lie
 elements. An element `x` of `Û` is completed primitive exactly when each of its finite-order
 components is the class of a Lie element
-(`TauCeti.UniversalEnvelopingAlgebra.isCompletedPrimitive_iff_forall_exists_ι`); this is the
+(`isCompletedPrimitive_iff_forall_exists_ι_of_nonneg`); this is the
 completed form of Friedrichs' criterion. For a grading in strictly positive degrees, `u` is
 completed group-like exactly when each finite-order component of `u` is the exponential of the
 class of a Lie element
@@ -88,15 +89,6 @@ theorem isCompletedPrimitive_iff_forall_exists_ι_of_nonneg [Algebra ℚ R] {x :
     ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R Fd _).mp hx k u hu)
   exact ⟨y, (Ideal.Quotient.eq.mpr hy).trans hu⟩
 
-/-- A completed group-like element for a strictly positive grading is one modulo the
-first completion ideal. -/
-theorem sub_one_mem_completionIdeal_one_of_isCompletedGroupLike
-    (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) {u : (Fd).completion}
-    (hu : (Fd).IsCompletedGroupLike R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg)
-      (counit_eq_zero_of_mem_degreeFiltration_one ℒ d hneg) u) :
-    u - 1 ∈ (Fd).completionIdeal 1 :=
-  hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d hpos
-
 /-- The underlying element of a completed group-like unit belongs to the domain of the
 completed logarithm. -/
 theorem sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
@@ -105,31 +97,10 @@ theorem sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
       (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg)
       (counit_eq_zero_of_mem_degreeFiltration_one ℒ d hneg)) :
     (u.val : (Fd).completion) - 1 ∈ (Fd).completionIdeal 1 :=
-  sub_one_mem_completionIdeal_one_of_isCompletedGroupLike ℒ d hneg hpos
-    ((AlgFiltration.mem_completedGroupLikeSubgroup R (Fd) _ _).mp u.property)
+  ((AlgFiltration.mem_completedGroupLikeSubgroup R (Fd) _ _).mp u.property).sub_one_mem
+    fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d hpos
 
 end Comul
-
-section Primitive
-
-/-- An element of the completed enveloping algebra each of whose finite-order components is the
-class of a Lie element is completed primitive. -/
-theorem isCompletedPrimitive_of_forall_exists_ι {x : (𝓕).completion}
-    (hx : ∀ k, ∃ y : L, Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y) = (𝓕).projection k x) :
-    (𝓕).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul ℒ) x :=
-  isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ (Nat.castAddMonoidHom ℤ)
-    (fun _ hn => absurd hn (by simp)) hx
-
-/-- **Completed Friedrichs criterion.** Over a commutative rational algebra, an element of the
-completed enveloping algebra is completed primitive exactly when each of its finite-order
-components is the class of a Lie element. -/
-theorem isCompletedPrimitive_iff_forall_exists_ι [Algebra ℚ R] {x : (𝓕).completion} :
-    (𝓕).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul ℒ) x ↔
-      ∀ k, ∃ y : L, Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y) = (𝓕).projection k x := by
-  exact isCompletedPrimitive_iff_forall_exists_ι_of_nonneg ℒ (Nat.castAddMonoidHom ℤ)
-    (fun _ hn => absurd hn (by simp))
-
-end Primitive
 
 section GroupLike
 
@@ -166,9 +137,10 @@ theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : 
   let _ : Algebra ℚ R := Bialgebra.algebraRatOfCounit R U
   constructor
   · intro hu k
-    have hsub := sub_one_mem_completionIdeal_one_of_isCompletedGroupLike ℒ _ _
-      (eq_bot_of_natCast_nonpos ℒ hpos) hu
-    obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ).mp
+    have hsub := hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ _
+      (eq_bot_of_natCast_nonpos ℒ hpos)
+    obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι_of_nonneg ℒ
+      (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp))).mp
       ((AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mpr hu) k
     refine ⟨y, ?_⟩
     rw [hy, ← AlgFiltration.projection_completedExp _ ⟨_, (𝓕).completedLog_mem ⟨u, hsub⟩⟩,
@@ -182,7 +154,8 @@ theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : 
       rw [AlgFiltration.completionIdeal_succ, RingHom.mem_ker, map_sub, ← hy, map_one, sub_self]
     -- Its logarithm has the Lie classes as components, hence is completed primitive.
     refine (AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mp
-      (isCompletedPrimitive_of_forall_exists_ι ℒ fun k => ?_)
+      (isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ (Nat.castAddMonoidHom ℤ)
+        (fun _ hn => absurd hn (by simp)) fun k => ?_)
     obtain ⟨y, hy⟩ := hu k
     exact ⟨y, by rw [AlgFiltration.projection_completedLog, ← hy,
       IsNilpotent.log_exp (isNilpotent_mk_ι_degreeFiltration ℒ hpos k y)]⟩
