@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Topology.Algebra.Module.SubspaceExchange
 
 /-!
@@ -21,7 +22,11 @@ structure on the subset with its original topology. If the ambient charts and th
 `C^n`, the induced atlas and the inclusion into the ambient manifold are `C^n`. A subset of a
 normed space is the case of the space modelled on itself. For a boundaryless ambient manifold,
 a linear identification of the product coordinates with the model vector space makes the inclusion
-a smooth embedding, with the transverse model as its immersion complement.
+a smooth embedding, with the transverse model as its immersion complement. The induced chart at
+`x` reads the tangential coordinate of the ambient chart at `x`, so its derivative is that of the
+tangential coordinate composed with that of the inclusion (`TauCeti.mfderiv_linearSliceChart`),
+and the derivative of the inclusion is injective
+(`TauCeti.injective_mfderiv_subtypeVal_linearSliceChartedSpace`).
 
 A slice chart of a subset `S` of a manifold, multiplied by the identity of a normed space `F`,
 flattens `F × S` (`TauCeti.exists_isSliceChart_univ_prod`).
@@ -36,7 +41,12 @@ The construction requires neither finite dimension nor completeness. It reuses
 in `TauCeti.Geometry.Lie.Subgroup.Manifold`, without its group translations. The variant
 `exists_isManifold_of_finrankSubspaceCharts`, in which the flattening subspace may change from
 point to point and only its dimension is fixed, assumes a finite-dimensional model over a complete
-field: there linear isomorphisms are continuous and every subspace has a closed complement.
+field: there linear isomorphisms are continuous and every subspace has a closed complement. Its
+two steps are stated separately: such charts can be replaced by charts flattening the subset onto
+one fixed subspace `L` with a closed complement `N`
+(`TauCeti.exists_linearSubspaceCharts_of_finrankSubspaceCharts`), and these, read in the product
+coordinates `L × N`, are linear-slice charts
+(`TauCeti.exists_linearSliceCharts_of_linearSubspaceCharts`).
 
 ## References
 
@@ -169,6 +179,42 @@ theorem contMDiff_subtypeVal_linearSliceChartedSpace
   rw [linearSliceChart_source] at hy
   rw [linearSliceChart_apply, (he x).mk_fst_zero_eq hy y.property, (e x).left_inv hy]
 
+/-- **The derivative of an induced chart.** At a point `y` of the source of the induced chart at
+`x`, for `n ≠ 0`, the derivative of that chart is the derivative of the tangential coordinate of
+the ambient chart at `x` composed with the derivative of the inclusion of the subset. -/
+theorem mfderiv_linearSliceChart (hn : n ≠ 0) (hcover : ∀ x : s, (x : M) ∈ (e x).source)
+    (x y : s) (hy : (y : M) ∈ (e x).source) :
+    letI := linearSliceChartedSpace e he hcover
+    mfderiv 𝓘(𝕜, F) 𝓘(𝕜, F) (linearSliceChart e he x) y =
+      (mfderiv I 𝓘(𝕜, F) (fun z ↦ (e x z).1) y).comp (mfderiv 𝓘(𝕜, F) I Subtype.val y) := by
+  let := linearSliceChartedSpace e he hcover
+  have hval := contMDiff_subtypeVal_linearSliceChartedSpace e he hinv hcover y
+  have hfst : ContMDiffAt I 𝓘(𝕜, F) n (fun z ↦ (e x z).1) y :=
+    contDiff_fst.contMDiff.contMDiffAt.comp _ (hsmooth x _ hy)
+  have hfun : ⇑(linearSliceChart e he x) = (fun z ↦ (e x z).1) ∘ Subtype.val :=
+    funext fun z ↦ linearSliceChart_apply e he x z
+  rw [hfun, mfderiv_comp y (hfst.mdifferentiableAt hn) (hval.mdifferentiableAt hn)]
+
+/-- **The derivative of the inclusion is injective.** For `n ≠ 0`, the derivative of the inclusion
+of the subset, with its linear-slice structure, is injective at every point. -/
+theorem injective_mfderiv_subtypeVal_linearSliceChartedSpace (hn : n ≠ 0)
+    (hcover : ∀ x : s, (x : M) ∈ (e x).source) (y : s) :
+    letI := linearSliceChartedSpace e he hcover
+    Function.Injective (mfderiv 𝓘(𝕜, F) I Subtype.val y) := by
+  let := linearSliceChartedSpace e he hcover
+  have := (isManifold_linearSliceChartedSpace e he hsmooth hinv hcover).of_le
+    (ENat.one_le_iff_ne_zero_withTop.2 hn)
+  -- The derivative of the chart at its own centre is the identity.
+  have hid := mfderiv_chartAt_eq_tangentCoordChange (I := 𝓘(𝕜, F)) (mem_chart_source F y)
+  rw [linearSliceChartedSpace_chartAt, mfderiv_linearSliceChart e he hsmooth hinv hn hcover y y
+    (hcover y)] at hid
+  have hinj : Function.Injective (tangentCoordChange 𝓘(𝕜, F) y y y) := fun v w h ↦ by
+    rwa [tangentCoordChange_self (mem_extChartAt_source y),
+      tangentCoordChange_self (mem_extChartAt_source y)] at h
+  intro v w hvw
+  refine hinj ((DFunLike.congr_fun hid v).symm.trans ?_)
+  exact (congrArg (mfderiv I 𝓘(𝕜, F) (fun z ↦ (e y z).1) y) hvw).trans (DFunLike.congr_fun hid w)
+
 omit hsmooth hinv in
 /-- For smooth linear-slice charts of a boundaryless manifold, the inclusion is an immersion with
 the transverse model as complement. The linear equivalence identifies the product coordinates with
@@ -234,7 +280,7 @@ theorem isSmoothEmbedding_subtypeVal_linearSliceChartedSpace
 omit e he hsmooth hinv in
 /-- Ambient charts flattening `s` onto a complemented subspace `L` of the model, read in the
 product coordinates `L × N`, are linear-slice charts onto `L × {0}`. -/
-private theorem exists_linearSliceCharts_of_linearSubspaceCharts {L N : Submodule 𝕜 E}
+theorem exists_linearSliceCharts_of_linearSubspaceCharts {L N : Submodule 𝕜 E}
     (hcompl : Submodule.IsTopCompl L N)
     (hcharts : ∀ y : s, ∃ q : OpenPartialHomeomorph M E, (y : M) ∈ q.source ∧
       (∀ z ∈ q.source, ContMDiffAt I 𝓘(𝕜, E) n q z) ∧
@@ -291,7 +337,7 @@ omit e he hsmooth hinv in
 /-- Charts of a finite-dimensional model flattening `s` near each of its points onto some subspace
 of dimension `d` can be replaced by charts flattening `s` onto any fixed subspace `L` of dimension
 `d`, which has a complement. -/
-private theorem exists_linearSubspaceCharts_of_finrankSubspaceCharts [CompleteSpace 𝕜]
+theorem exists_linearSubspaceCharts_of_finrankSubspaceCharts [CompleteSpace 𝕜]
     [FiniteDimensional 𝕜 E] {L : Submodule 𝕜 E}
     (hcharts : ∀ y ∈ s, ∃ (q : OpenPartialHomeomorph M E) (V : Submodule 𝕜 E), y ∈ q.source ∧
       (∀ z ∈ q.source, ContMDiffAt I 𝓘(𝕜, E) n q z) ∧

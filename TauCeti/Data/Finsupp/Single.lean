@@ -16,8 +16,10 @@ the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R) b` in any additi
 
 A finite sum `∑ i ∈ s, Finsupp.single (a i) (m i)` collects the coefficients `m i` of equal
 points `a i`. Its support lies in the image `s.image a`
-(`Finsupp.support_finsetSum_single_subset`), and summing or multiplying an additive function of
-the coefficients over it is summing or multiplying over the family
+(`Finsupp.support_finsetSum_single_subset`); when `a` is injective on `s` its coefficient at
+`a i` is `m i` (`Finsupp.finsetSum_single_apply_of_injOn`), and its coefficient at a point which
+no `a i` hits is `0` (`Finsupp.finsetSum_single_apply_of_forall_ne`). Summing or multiplying an
+additive function of the coefficients over it is summing or multiplying over the family
 (`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`). Over a finite
 index type, the sum `∑ i, Finsupp.single (f i) (a i)` is the image of `a` under
 `Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`).
@@ -49,6 +51,22 @@ theorem support_finsetSum_single_subset {ι α M : Type*} [DecidableEq α] [AddC
     obtain ⟨i, hi, hr⟩ := Finset.mem_biUnion.mp hr
     rw [Finset.mem_singleton.mp (support_single_subset hr)]
     exact Finset.mem_image_of_mem a hi
+
+/-- If `a` is injective on `s`, the coefficient of `∑ j ∈ s, Finsupp.single (a j) (m j)` at the
+point `a i` of an index `i ∈ s` is `m i`. -/
+theorem finsetSum_single_apply_of_injOn {ι α M : Type*} [AddCommMonoid M] {s : Finset ι}
+    {a : ι → α} (ha : Set.InjOn a s) (m : ι → M) {i : ι} (hi : i ∈ s) :
+    (∑ j ∈ s, single (a j) (m j)) (a i) = m i := by
+  rw [_root_.sum_apply, Finset.sum_eq_single_of_mem i hi fun j hj hji ↦
+    single_eq_of_ne fun e ↦ hji (ha hj hi e.symm), single_eq_same]
+
+/-- The coefficient of `∑ i ∈ s, Finsupp.single (a i) (m i)` at a point `b` different from every
+`a i` is `0`. -/
+theorem finsetSum_single_apply_of_forall_ne {ι α M : Type*} [AddCommMonoid M] {s : Finset ι}
+    {a : ι → α} (m : ι → M) {b : α} (hb : ∀ i ∈ s, a i ≠ b) :
+    (∑ i ∈ s, single (a i) (m i)) b = 0 := by
+  rw [_root_.sum_apply]
+  exact Finset.sum_eq_zero fun i hi ↦ single_eq_of_ne (hb i hi).symm
 
 /-- Multiplying a function `g b`, which turns sums of coefficients into products, over
 `∑ i ∈ s, Finsupp.single (a i) (m i)` is multiplying `g (a i) (m i)` over `i ∈ s`. -/

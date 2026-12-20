@@ -37,7 +37,8 @@ use the sublevel atlas in positive dimension. In dimension zero the model is dis
 
 * `TauCeti.mem_criticalPoints_of_mem_interior_setOf_le`: an interior point of the manifold in the
   interior of the sublevel through it is critical.
-* `TauCeti.IsRegularValue.interior_setOfPred_le`, `TauCeti.IsRegularValue.closure_setOfPred_lt` and
+* `TauCeti.IsRegularValue.interior_setOfPred_le`, `TauCeti.IsRegularValue.closure_setOfPred_lt`,
+  `TauCeti.IsRegularValue.closure_setOfPred_gt` and
   `TauCeti.IsRegularValue.frontier_setOfPred_le`: the interior, closure and frontier of the
   sublevels at a regular value.
 * `TauCeti.IsRegularValue.locallyConnectedSpace_setOfPred_le`: a `C¹` regular sublevel is locally
@@ -96,6 +97,17 @@ theorem IsRegularValue.closure_setOfPred_lt (hreg : IsRegularValue I 𝓘(ℝ) f
   refine closure_setOfPred_gt_eq_iff.2 ⟨hclosed, fun x hxc hmin ↦ ?_⟩
   exact isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
     (IsLocalMin.mem_criticalPoints hmin (hint x hxc))
+
+omit [BoundarylessManifold I M] in
+/-- **The closure of a regular strict superlevel.** If `c` is a regular value of `f`, the superlevel
+`{c ≤ f}` is closed and the level `f⁻¹(c)` lies in the manifold interior, then the closure of
+`{c < f}` is `{c ≤ f}`. -/
+theorem IsRegularValue.closure_setOfPred_gt (hreg : IsRegularValue I 𝓘(ℝ) f c)
+    (hclosed : IsClosed {x | c ≤ f x}) (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
+    closure {x | c < f x} = {x | c ≤ f x} := by
+  refine closure_setOfPred_lt_eq_iff.2 ⟨hclosed, fun x hxc hmax ↦ ?_⟩
+  exact isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
+    (IsLocalMax.mem_criticalPoints hmax (hint x hxc))
 
 /-- **The frontier of a regular sublevel is the level.** On a boundaryless manifold, the frontier
 of the sublevel `{f ≤ c}` of a continuous function at a regular value `c` is the level

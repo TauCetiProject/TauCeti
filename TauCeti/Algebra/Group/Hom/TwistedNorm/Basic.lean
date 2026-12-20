@@ -29,14 +29,20 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
+* `MonoidHom.twistedNorm_one`: every twisted norm of `1` is `1`.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
+* `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
+  that is equivariant along `τ`.
 * `MonoidHom.iterate_mul_map_eq_twistedNorm_mul`: the iterates of `x ↦ c * τ x` are
   `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.map_twistedNorm_eq_pow`: a multiplicative map `f` with `f ∘ τ = f` takes
+  `twistedNorm τ r x` to `f x ^ r`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
 * `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
 * `MonoidHom.twistedNorm_add`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`.
+* `MonoidHom.twistedNorm_mul`: `N_{m * n}` for `τ` is `N_n` for `τ ^ m` after `N_m` for `τ`.
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
 * `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
@@ -82,6 +88,13 @@ theorem twistedNorm_succ (τ : M →* M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) :=
   (rfl)
 
+/-- Every twisted norm of `1` is `1`. -/
+@[simp]
+theorem twistedNorm_one (τ : M →* M) (p : ℕ) : twistedNorm τ p 1 = 1 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => rw [twistedNorm_succ, ih, map_one, one_mul]
+
 /-- If a submonoid `H` is stable under the endomorphism `τ`, then every twisted norm
 `twistedNorm τ p δ` of an element `δ ∈ H` lies in `H`. -/
 theorem twistedNorm_mem (τ : M →* M) {S : Type*} [SetLike S M] [SubmonoidClass S M] {H : S}
@@ -90,14 +103,25 @@ theorem twistedNorm_mem (τ : M →* M) {S : Type*} [SetLike S M] [SubmonoidClas
   | zero => rw [twistedNorm_zero]; exact one_mem H
   | succ p ih => rw [twistedNorm_succ]; exact mul_mem hδ (hτ _ ih)
 
+/-- Let `φ` be a function on a set with an action of a monoid `M`, with `φ (a • v) = τ a • φ v` for
+an endomorphism `τ` of `M`. The `n`-th iterate of `c • φ` is the `n`-th iterate of `φ` scaled by the
+twisted norm `c * τ c * ⋯ * τ^(n - 1) c`. The monoid need not be commutative. -/
+theorem iterate_smul_apply_eq_twistedNorm_smul {V : Type*} [MulAction M V]
+    (τ : M →* M) {φ : V → V} (hφ : ∀ (a : M) (v : V), φ (a • v) = τ a • φ v) (c : M) (n : ℕ)
+    (v : V) : (c • φ)^[n] v = τ.twistedNorm n c • φ^[n] v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', ih, Pi.smul_apply, hφ, smul_smul,
+      twistedNorm_succ]
+
 /-- The iterates of the twisted multiplication `x ↦ c * τ x` are given by the twisted norms of
 `c`: `(x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v`. -/
 theorem iterate_mul_map_eq_twistedNorm_mul (τ : M →* M) (c : M) (i : ℕ) (v : M) :
     (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    simp [Function.iterate_succ_apply', ih, twistedNorm_succ, mul_assoc]
+  simpa only [smul_eq_mul, Pi.smul_def] using
+    τ.iterate_smul_apply_eq_twistedNorm_smul (φ := τ)
+      (fun a b ↦ by rw [smul_eq_mul, smul_eq_mul, map_mul]) c i v
 
 /-- A monoid homomorphism `f : M →* N` intertwining `τ : M →* M` and `τ' : N →* N` carries
 `twistedNorm τ` to `twistedNorm τ'`. -/
@@ -107,6 +131,15 @@ theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
   induction p with
   | zero => simp
   | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
+
+/-- A multiplicative map `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
+under `τ` to `f x ^ r`. -/
+theorem map_twistedNorm_eq_pow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
+    {τ : M →* M} (h : ∀ x, f (τ x) = f x) (r : ℕ) (x : M) :
+    f (twistedNorm τ r x) = f x ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih => rw [twistedNorm_succ, _root_.map_mul, h, ih, pow_succ']
 
 /-- The twisted norm is the ordered product of the first `n` iterates. -/
 theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
@@ -133,6 +166,26 @@ theorem twistedNorm_add (τ : M →* M) (m n : ℕ) (δ : M) :
   | succ m ih =>
     rw [Nat.succ_add, twistedNorm_succ, ih, map_mul, twistedNorm_succ, mul_assoc,
       Function.iterate_succ_apply']
+
+/-- **The twisted norm of a twisted norm.** The twisted norm of length `m * n` under `τ` is the
+twisted norm of length `n`, under the iterate `τ ^ m`, of the twisted norm of length `m` under `τ`.
+So the multiplier of an iterated twisted endomorphism can be computed in two stages. -/
+theorem twistedNorm_mul (τ : Monoid.End M) (m n : ℕ) (δ : M) :
+    twistedNorm τ (m * n) δ = twistedNorm (τ ^ m : Monoid.End M) n (twistedNorm τ m δ) := by
+  induction n with
+  | zero => exact (twistedNorm_zero _ _).trans (twistedNorm_zero _ _).symm
+  | succ n ih =>
+    -- `Monoid.End M` is `M →* M` by definition, with the same coercion to functions. The first step
+    -- uses this, because `twistedNorm_add` has the iterates of `τ` as a map of type `M →* M`.
+    calc twistedNorm τ (m * (n + 1)) δ
+        = twistedNorm τ m δ * (⇑τ)^[m] (twistedNorm τ (m * n) δ) := by
+          rw [Nat.mul_succ, Nat.add_comm]
+          exact twistedNorm_add τ m (m * n) δ
+      _ = twistedNorm τ m δ *
+            (τ ^ m : Monoid.End M) (twistedNorm (τ ^ m : Monoid.End M) n (twistedNorm τ m δ)) := by
+          rw [ih, Monoid.End.coe_pow]
+      _ = twistedNorm (τ ^ m : Monoid.End M) (n + 1) (twistedNorm τ m δ) :=
+          (twistedNorm_succ _ n _).symm
 
 /-- The iterates of `τ` commute with the twisted norms of `τ`. -/
 theorem iterate_twistedNorm (τ : M →* M) (m n : ℕ) (δ : M) :

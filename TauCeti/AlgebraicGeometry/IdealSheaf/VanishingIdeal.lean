@@ -71,7 +71,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-variable {U X : Scheme.{u}}
+variable {X : Scheme.{u}}
 
 /-- The support of the vanishing ideal of a closed subset is that closed subset. -/
 @[simp]
@@ -90,6 +90,13 @@ theorem vanishingIdeal_closure_singleton_inj {p q : X} :
       vanishingIdeal ⟨closure {q}, isClosed_closure⟩ ↔ p = q := by
   rw [vanishingIdeal_inj, Closeds.ext_iff, Closeds.coe_mk, Closeds.coe_mk]
   exact inseparable_iff_closure_eq.symm.trans inseparable_iff_eq
+
+/-- The vanishing ideal of the closed complement of an open has that open as its support
+complement. -/
+@[simp↓]
+theorem support_compl_vanishingIdeal_compl (V : X.Opens) :
+    (vanishingIdeal V.compl).support.compl = V := by
+  rw [support_vanishingIdeal, Opens.compl_compl]
 
 /-- If the local ring at a point has positive Krull dimension, the vanishing ideal of its closure
 has proper support. -/
@@ -321,21 +328,6 @@ theorem comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range {U : Schem
   simp only [Closeds.coe_mk, Set.mem_preimage]
   rw [j.isOpenEmbedding.isInducing.closure_eq_preimage_closure_image, Set.image_singleton,
     Set.mem_preimage]
-
-/-- Along an open immersion `j : U ⟶ X`, the vanishing ideal sheaf of `closure {j u}` pulls back to
-the vanishing ideal sheaf of `closure {u}`. -/
-theorem comap_vanishingIdeal_closure_singleton_of_isOpenImmersion (j : U ⟶ X) [IsOpenImmersion j]
-    (u : U) :
-    (vanishingIdeal ⟨closure {j u}, isClosed_closure⟩).comap j =
-      vanishingIdeal ⟨closure {u}, isClosed_closure⟩ := by
-  rw [comap_vanishingIdeal_of_isOpenImmersion]
-  congr 1
-  ext1
-  simp only [Closeds.coe_mk]
-  rw [j.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage j.continuous]
-  congr 1
-  ext w
-  simp [j.isOpenEmbedding.injective.eq_iff]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

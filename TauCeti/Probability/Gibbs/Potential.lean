@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.Probability.Gibbs.Quasilocal
 import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # Potentials and their Hamiltonians
@@ -538,10 +539,8 @@ variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since
 it is a function of the finitely many spins in its set. -/
 theorem measurable_apply [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
-    (B : Finset I) : Measurable (Φ B) := by
-  obtain ⟨g, hg⟩ := dependsOn_iff_exists_comp.mp (Φ.dependsOn B)
-  rw [hg]
-  exact (measurable_of_countable g).comp (Set.measurable_restrict _)
+    (B : Finset I) : Measurable (Φ B) :=
+  (Φ.dependsOn B).measurable B.finite_toSet
 
 /-- On countably many sites, the Hamiltonian of a potential with measurable energies is measurable
 when its series converges at every configuration. -/
