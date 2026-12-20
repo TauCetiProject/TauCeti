@@ -79,7 +79,9 @@ every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul
 Over a densely normed field, a scalar power series that converges on an open disc about the
 origin converges absolutely at every point of that disc
 (`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
-that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`).
+that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). Over any normed field, a scalar
+series summable on a punctured disc is continuous at zero
+(`TauCeti.continuousAt_tsum_mul_pow_zero`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -513,6 +515,53 @@ theorem hasFPowerSeriesOnBall_of_hasSum_mul_pow {𝕜 : Type*} [DenselyNormedFie
   refine ⟨le_radius_ofScalars_of_summable c (fun z _ hz ↦
     (hG z (mem_eball_zero_iff.mpr hz)).summable), hρ, fun {z} hz ↦ ?_⟩
   simpa only [ofScalars_apply_eq, smul_eq_mul, zero_add] using hG z hz
+
+open scoped Topology in
+open Filter in
+/-- Over a normed field, a scalar series summable on a punctured disc is continuous
+at zero. -/
+theorem continuousAt_tsum_mul_pow_zero {𝕜 : Type*} [NormedField 𝕜]
+    {r : ℝ} (hr : 0 < r) (c : ℕ → 𝕜)
+    (hc : ∀ q : 𝕜, 0 < ‖q‖ → ‖q‖ < r → Summable (fun n ↦ c n * q ^ n)) :
+    ContinuousAt (fun q : 𝕜 ↦ ∑' n, c n * q ^ n) 0 := by
+  by_cases hn : ∃ q : 𝕜, 1 < ‖q‖
+  · let : NontriviallyNormedField 𝕜 := { ‹NormedField 𝕜› with non_trivial := hn }
+    obtain ⟨q, hq0, hqr⟩ := NormedField.exists_norm_lt 𝕜 hr
+    have hb : ∀ᶠ n in atTop, ‖c n * q ^ n‖ ≤ 1 := by
+      have h := (hc q hq0 hqr).tendsto_cofinite_zero.norm.eventually
+        (gt_mem_nhds (by simp : ‖(0 : 𝕜)‖ < (1 : ℝ)))
+      simpa only [Nat.cofinite_eq_atTop] using h.mono (fun n hn ↦ hn.le)
+    have hrad : (‖q‖₊ : ℝ≥0∞) ≤ (FormalMultilinearSeries.ofScalars 𝕜 c).radius :=
+      (FormalMultilinearSeries.ofScalars 𝕜 c).le_radius_of_eventually_le 1 (by
+        simpa only [FormalMultilinearSeries.ofScalars_norm, coe_nnNorm, norm_mul, norm_pow]
+          using hb)
+    have hs (z : 𝕜) (hz : ‖z‖ < ‖q‖) : Summable (fun n ↦ c n * z ^ n) := by
+      by_cases hz0 : z = 0
+      · subst z
+        exact (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
+          (fun n hn ↦ by simp [hn])).summable
+      · exact hc z (norm_pos_iff.mpr hz0) (hz.trans hqr)
+    have hseries : HasFPowerSeriesOnBall (fun z : 𝕜 ↦ ∑' n, c n * z ^ n)
+        (FormalMultilinearSeries.ofScalars 𝕜 c) 0 (‖q‖₊ : ℝ≥0∞) := by
+      refine ⟨hrad, by exact_mod_cast hq0, fun {z} hz ↦ ?_⟩
+      have hz' : ‖z‖₊ < ‖q‖₊ := by
+        simpa only [Metric.mem_eball, edist_lt_coe, nnDist_zero_right] using hz
+      simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] using
+        (hs z (by exact_mod_cast hz')).hasSum
+    exact hseries.hasFPowerSeriesAt.continuousAt
+  · have hzero : ∀ z : 𝕜, ‖z‖ < 1 → z = 0 := by
+      intro z hz
+      by_contra hz0
+      apply hn
+      refine ⟨z⁻¹, ?_⟩
+      rw [norm_inv]
+      exact (one_lt_inv₀ (norm_pos_iff.mpr hz0)).mpr hz
+    have heq : (fun z : 𝕜 ↦ ∑' n, c n * z ^ n) =ᶠ[𝓝 (0 : 𝕜)]
+        fun _ ↦ ∑' n, c n * (0 : 𝕜) ^ n := by
+      filter_upwards [Metric.ball_mem_nhds (0 : 𝕜) zero_lt_one] with z hz
+      have hz0 := hzero z (by simpa only [Metric.mem_ball, dist_zero_right] using hz)
+      rw [hz0]
+    exact continuousAt_const.congr_of_eventuallyEq heq
 
 section RealCoefficients
 
