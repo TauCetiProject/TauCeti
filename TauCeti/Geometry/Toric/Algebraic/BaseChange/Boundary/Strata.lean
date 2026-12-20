@@ -449,7 +449,7 @@ theorem Fan.stratum_rayBranchEquiv (Φ : Fan i) (R : Type u) [CommRing R]
   simp only [Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
     Fan.rayBranchEquiv_apply, Equiv.apply_symm_apply]
 
-/-- Over a nontrivial ring, `(Φ.boundarySNCData R).branchTuple J` decomposes as
+/-- Over any commutative ring, `(Φ.boundarySNCData R).branchTuple J` decomposes as
 the coproduct of the boundary strata indexed by injections `c : J ↪ Φ.Ray` whose images
 lie in a common cone of `Φ`. -/
 noncomputable def Fan.sigmaIsoBranchTuple (Φ : Fan i)
