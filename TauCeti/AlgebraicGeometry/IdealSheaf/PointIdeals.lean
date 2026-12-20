@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 
 import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -20,6 +22,9 @@ For a scheme `X` over `Spec R`, assign an ideal of `A` to each morphism `Spec A 
 an ideal sheaf on `X`. Its pullback along any affine-valued point is the ideal sheaf generated
 by the assigned ideal. Consequently that point factors through the associated closed subscheme
 exactly when its ideal vanishes.
+
+If the point ideals are finitely generated, the closed inclusion is of finite presentation,
+by the affine-local criterion for closed immersions (Stacks Project, Tag 01TV).
 
 This construction supplies closed incidence conditions on schemes represented by functors of
 points, including Grassmannians and flag schemes. It generalizes the affine-open gluing
@@ -64,6 +69,18 @@ noncomputable def idealSheafOfAffinePoints : X.IdealSheafData where
           (homOfLE (X.basicOpen_le f)).op)).symm
     rw [← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
     exact hi
+
+/-- Finitely generated equations on every affine-valued point cut out a closed subscheme
+of finite presentation. No noetherian hypothesis on the base is needed. -/
+theorem locallyOfFinitePresentation_idealSheafOfAffinePoints_subschemeι
+    (hfg : ∀ {A : Type u} [CommRing A] [Algebra R A]
+      (g : {g : Spec (.of A) ⟶ X //
+        g ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))}), (I g).FG) :
+    LocallyOfFinitePresentation (π.idealSheafOfAffinePoints I hI).subschemeι := by
+  apply (locallyOfFinitePresentation_subschemeι_iff _).mpr
+  intro U
+  let := π.sectionsAlgebra U.val
+  exact hfg ⟨U.property.fromSpec, fromSpec_toSpec π U.property⟩
 
 private theorem comap_idealSheafOfAffinePoints_of_range_subset
     {A : Type u} [CommRing A] [Algebra R A]

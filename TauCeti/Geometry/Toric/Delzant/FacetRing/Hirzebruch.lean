@@ -42,7 +42,9 @@ The class `-∑ j, c j D j` of the support constants is `a x + b y`
 (`TauCeti.Toric.sq_smul_add_smul_hirzebruch`), where `a b - k b² / 2` is the area of the trapezoid
 (`TauCeti.Toric.dualMeasure_facetPolyhedron_hirzebruch`) and `x y` corresponds to the point class:
 in this presentation the symplectic volume `[ω]² / 2` of `H_k` is `(2π)²` times the area of its
-moment polytope.
+moment polytope. In the general form `(-∑ j, c j D j) ^ 2 = 2 vol(Δ) pt`, with the point class
+and the lattice-normalized measure, it is `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`
+applied to `TauCeti.Toric.isDelzant_hirzebruch`.
 
 ## Main results
 

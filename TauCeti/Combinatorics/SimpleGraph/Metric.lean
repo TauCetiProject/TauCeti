@@ -37,6 +37,8 @@ steps form a path of length `n`.
   between the vertex indices.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
+* `SimpleGraph.Adj.dist_le_two`: two vertices joined by a walk of two edges are at distance at
+  most `2`.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
   neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
   and `dist x z = dist x y + 1` (one step further away).
@@ -120,6 +122,10 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
   have h1 := dist_comm (G := G) (u := y) (v := x)
   have h2 := dist_comm (G := G) (u := y) (v := u)
   exact ⟨u, hu.symm, by omega⟩
+
+/-- Two vertices joined by a walk of two edges are at distance at most `2`. -/
+theorem Adj.dist_le_two {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : G.dist a c ≤ 2 :=
+  G.dist_le (.cons hab (.cons hbc .nil))
 
 /-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
 farther from `x` than from `y`. -/

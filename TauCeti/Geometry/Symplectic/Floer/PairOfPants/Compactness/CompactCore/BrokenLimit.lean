@@ -89,13 +89,13 @@ open Floer
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {B : Puncture → ℝ}
 
 /-- **Pairs of pants with core perturbations converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas, let `K` be the
+nondegenerate two-form on a closed smooth manifold `M`, let `K` be the
 pair-of-pants perturbation of period-one `C⁴` Hamiltonians `H_q` with `|H_q| ≤ B_q`, every
 one-periodic orbit of `H_q` and of the Hamiltonian `H'_q` of the positive end
 (`TauCeti.Floer.positiveEndHamiltonian`) being nondegenerate, and let
