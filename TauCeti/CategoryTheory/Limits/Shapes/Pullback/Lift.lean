@@ -8,12 +8,15 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
 /-!
-# Maps factoring through a lift into a pullback
+# Lifts into a pullback
 
 If a map `r : W ⟶ pullback f₁ f₂` has components `u` and `v`, and a map `l : P ⟶ W` satisfies
 `l ≫ r = pullback.lift b₁ b₂ hb`, then `l ≫ u = b₁` and `l ≫ v = b₂`
 (`CategoryTheory.Limits.comp_eq_of_comp_eq_pullback_lift`). This extracts both components of a
 lifting problem into a pullback in one step.
+
+For a pullback square, `CategoryTheory.IsPullback.isIso_pullbackLift` shows that the canonical
+lift from its vertex to the chosen pullback is an isomorphism.
 -/
 
 public section
