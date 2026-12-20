@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Preadditive
+public import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # Restriction of scalars for sheaves of modules
@@ -20,16 +20,16 @@ structures. It is a left adjoint to sectionwise coextension, by restricting the
 module-category adjunction to sheaves. In conjunction with the sectionwise preservation
 of finite limits, this proves that it is exact.
 
-When the ring map is flat, sheafified extension of scalars preserves finite limits and
-in particular monomorphisms. Its right adjoint, restriction of scalars, thus preserves
-injective objects, which allows an injective resolution to serve as a resolution after
-flat coefficient restriction.
+Restriction commutes with the underlying additive sheaf. Compatibility with sections is
+provided by the existing `CategoryTheory.Sheaf.ΓCompIsoSheafComposeCompΓ`, applied to
+`ModuleCat.restrictScalars`. The adjunction supplies preservation of finite colimits;
+sectionwise finite-limit preservation then gives exactness of coefficient restriction.
 
 The proofs are adapted from Paul-Lez/HodgeConjecture, PR 184, commit
 8e2c6e031559b77a70734c30de60f6df95fc7eba,
 `HodgeConjecture/Mathlib/Algebra/Category/ModuleCat/Sheaf/ChangeOfRings.lean`.
 They use the native adjunctions and the existing Tau Ceti results about sheafified
-postcomposition and flat scalar extension.
+postcomposition.
 -/
 
 public section
@@ -92,27 +92,14 @@ noncomputable instance isLeftAdjoint_sheafCompose_restrictScalars
     hasSheafCompose_of_preservesLimitsOfSize _
   exact (restrictCoextendScalarsAdj J f).isLeftAdjoint
 
+/-- Restriction of coefficients leaves the underlying additive sheaf unchanged. -/
+lemma sheafCompose_restrictScalars_comp_forget₂
+    {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t})] :
+    sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f) ⋙
+        sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t}) =
+      sheafCompose J (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t}) := rfl
+
 end CategoryTheory.GrothendieckTopology
-
-namespace RingHom
-
-variable {C : Type w} [Category.{v} C] {J : GrothendieckTopology C}
-  {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S] (f : R →+* S)
-  [HasSheafify J (ModuleCat.{max u₂ t} S)]
-  [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
-
-/-- Restriction of scalars along a flat ring homomorphism preserves injective sheaves of
-modules. -/
-theorem preservesInjectiveObjects_sheafCompose_restrictScalars_of_flat (hf : f.Flat) :
-    (sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f)).PreservesInjectiveObjects := by
-  have : (ModuleCat.extendScalars.{u₁, u₂, max u₂ t} f).PreservesHomology :=
-    hf.preservesHomology_extendScalars
-  have : PreservesFiniteLimits (ModuleCat.extendScalars.{u₁, u₂, max u₂ t} f) :=
-    Functor.preservesFiniteLimits_of_preservesHomology _
-  have : PreservesFiniteLimits
-      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{u₁, u₂, max u₂ t} f)) :=
-    inferInstance
-  exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-    (Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj f))
-
-end RingHom
