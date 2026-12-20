@@ -62,16 +62,16 @@ symbols, including in dimension zero. -/
 theorem dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol (k : ℤ) :
     dyadicFrequencyCubeProjectionSymbol X k =ᵐ[volume]
       rectangleProjectionSymbol X (fun _ : d ↦ -(2 : ℝ) ^ k) (fun _ ↦ (2 : ℝ) ^ k) := by
-  have hface (i : d) : ∀ᵐ ξ : EuclideanSpace ℝ d ∂volume, ξ i ≠ -(2 : ℝ) ^ k := by
-    have hq := (Measure.quasiMeasurePreserving_eval
-      (fun _ : d ↦ (volume : Measure ℝ)) i).comp
-        (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving
-    exact hq.ae (volume.ae_ne _)
-  filter_upwards [ae_all_iff.mpr hface] with ξ hξ
+  have hcube : (Set.pi univ fun _ : d ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) =ᵐ[volume]
+      Set.pi univ (fun _ : d ↦ Ioo (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) :=
+    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
+  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq hcube
+  filter_upwards [h] with ξ hξ
+  simp only [mem_preimage, Set.mem_pi, mem_univ, forall_const, mem_Ico, mem_Ioo] at hξ
   simp only [dyadicFrequencyCubeProjectionSymbol_apply, rectangleProjectionSymbol_apply,
     mem_dyadicFrequencyCube]
-  congr 1
-  exact propext (forall_congr' fun i ↦ and_congr_left fun _ ↦ (hξ i).symm.le_iff_lt)
+  simp only [hξ]
+  split_ifs <;> rfl
 
 /-- The sharp projection symbol of the half-open cubic shell between scales `k` and `k+1`. -/
 def dyadicFrequencyShellProjectionSymbol (X : Type*) [NormedAddCommGroup X]
@@ -158,7 +158,7 @@ theorem tendsto_dyadicFrequencyCubeProjections
 /-- For any uniformly bounded realization family of the cube symbols, the low cube and
 successive cube differences reconstruct every finite-exponent Bochner `Lᵖ` input in norm,
 starting at any integer scale. -/
-theorem tendsto_dyadicFrequencyShell_sum_add_low
+theorem tendsto_low_add_sum_dyadicFrequencyShell
     (hp : p ≠ ∞)
     {P : ℤ → Lp X p (volume : Measure (EuclideanSpace ℝ d)) →L[ℂ]
       Lp X p (volume : Measure (EuclideanSpace ℝ d))}
@@ -174,10 +174,8 @@ theorem tendsto_dyadicFrequencyShell_sum_add_low
     (tendsto_atTop_add_const_left atTop k tendsto_natCast_atTop_atTop)
   convert ht using 1
   funext N
-  have hsum := Finset.sum_range_sub (fun n : ℕ ↦ P (k + n) f) N
-  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero] at hsum
-  simpa only [sub_apply, add_sub_cancel, add_assoc, Function.comp_apply] using
-    congrArg (fun z ↦ P k f + z) hsum
+  simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero, sub_apply, add_assoc,
+    Function.comp_apply] using (Finset.eq_sum_range_sub (fun n : ℕ ↦ P (k + n) f) N).symm
 
 /-- A line Hilbert bound yields bounded sharp cube and shell projections that reconstruct
 every Bochner `Lᵖ` input in norm from any chosen low-frequency scale. The full-core formulas
@@ -214,11 +212,8 @@ theorem exists_sharp_dyadic_reconstruction
       simp only [dyadicFrequencyShellProjectionSymbol_eq_sub, Pi.sub_apply, sub_apply]
       exact ((hb (k + 1)).isFourierSymbol.integrable_apply ha).fourierInv_sub
         ((hb k).isFourierSymbol.integrable_apply ha)
-    rw [sub_apply]
-    filter_upwards [Lp.coeFn_sub (P (k + 1) (hap.toLp (𝓕⁻ a))) (P k (hap.toLp (𝓕⁻ a))),
-      hP (k + 1) a ha hap, hP k a ha hap] with x hx ho hi
-    rw [hx, Pi.sub_apply, ho, hi]
-    exact (congrFun hF x).symm
-  · exact fun f k ↦ tendsto_dyadicFrequencyShell_sum_add_low hp hPnorm hP f k
+    rw [sub_apply, hF]
+    exact Lp.coeFn_sub_ae_eq_of_ae_eq (hP (k + 1) a ha hap) (hP k a ha hap)
+  · exact fun f k ↦ tendsto_low_add_sum_dyadicFrequencyShell hp hPnorm hP f k
 
 end TauCeti
