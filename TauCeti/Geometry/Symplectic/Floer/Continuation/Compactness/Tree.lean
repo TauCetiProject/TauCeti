@@ -416,9 +416,10 @@ measured through `e`. Then along one subsequence `φ`:
   every `z ∈ Z` carries a mass `μ z ≥ κ`, the limit of the energies of `u_(φ n)` over small discs
   about `z` minus that of `v` over the punctured disc, with `∫_{ℝ × [0, 1)} ρ(v) + ∑ μ z ≤ E₀`, and
   a bubble tree of mass `μ z` along `u ∘ φ`, for the smooth structure `J(z, ·)` frozen at `z`;
-* **the positive end:** the chain of Floer cylinders of `H₁` from `y₁` to `x₁` of that theorem,
-  whose levels are the limits of the cylinders read at the heights,
-  `z ↦ u_(φ n)(z + (σ i n, 0))`, off the translates of finite sets `Z i`, and every point of `Z i`
+* **the positive end:** a chain of Floer cylinders of `H₁` from `y₁` to `x₁`, running between the
+  same orbits as in that theorem, but with its levels extracted again, with their masses and trees,
+  from the cylinders read at the heights: the levels are the limits of
+  `z ↦ u_(φ n)(z + (σ i n, 0))` off the translates of finite sets `Z i`, and every point of `Z i`
   carries a mass at least `κ` and a bubble tree of that mass along the cylinders read at the
   heights, with the energy of the level and its masses together at most `E₀`;
 * **the negative end,** read in the reflected coordinates `w ↦ -w`: the same for the chain of

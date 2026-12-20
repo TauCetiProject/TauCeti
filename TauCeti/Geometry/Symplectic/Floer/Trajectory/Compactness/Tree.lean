@@ -62,8 +62,10 @@ The trees are those of `exists_strictMono_forall_mem_exists_isBubbleTree_of_cont
 same namespace (in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`), built on a bounded open set
 about `Z` of height two in `t`. The solutions on the bands are solutions there from some index on,
 and their energy densities, of period one in `t`, are integrable there because they are over one
-period. The attachment of the trees to the limit and the assembly of the levels and their trees
-into one stable limit configuration are not treated here.
+period. Chains of levels are extracted here with their trees along one subsequence; they are
+attached, with the trees of the limit, to a continuation cylinder in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Tree`, and their assembly into one
+stable limit configuration for the other Floer operations is not treated here.
 
 The proof follows the one for Floer pairs of pants,
 `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical` (in the same namespace, in
