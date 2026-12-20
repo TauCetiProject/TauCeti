@@ -266,10 +266,10 @@ theorem relatorEval_explicitCup11 (r : R) (a b : H1 G (ZMod p)) :
       -degreeOneForm (gradedMk p (freeProP p X) 1
           ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le (hR r.property)⟩)
         ((e.toContinuousMonoidHom.comp
-          (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap (H1EquivOfSmulEqSelf
+          (QuotientTopGroup.mk R)).continuousZModDualMap (H1EquivOfSmulEqSelf
             htriv a))
         ((e.toContinuousMonoidHom.comp
-          (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap
+          (QuotientTopGroup.mk R)).continuousZModDualMap
             (H1EquivOfSmulEqSelf htriv b)) := by
   induction a using QuotientAddGroup.induction_on with
   | _ c =>
@@ -277,7 +277,7 @@ theorem relatorEval_explicitCup11 (r : R) (a b : H1 G (ZMod p)) :
   | _ d =>
   have := freeProP.subsingleton_H2_zmod (p := p) (X := X)
   set φ : freeProP p X →ₜ* G :=
-    e.toContinuousMonoidHom.comp (Subgroup.quotientMkContinuousMonoidHom R) with hφ
+    e.toContinuousMonoidHom.comp (QuotientTopGroup.mk R) with hφ
   -- The pullback to `F` of a cocycle on `G`, as a cocycle; it vanishes on `R`.
   let pull (c : Z1 G (ZMod p)) : Z1 (freeProP p X) (ZMod p) :=
     (Z1EquivOfSmulEqSelf htrivF).symm
@@ -285,6 +285,7 @@ theorem relatorEval_explicitCup11 (r : R) (a b : H1 G (ZMod p)) :
   have hpull (c : Z1 G (ZMod p)) (g : freeProP p X) :
       (pull c : freeProP p X → ZMod p) g = (c : G → ZMod p) (e g) := by
     simp [pull, hφ]
+    rfl
   have hpullR (c : Z1 G (ZMod p)) (n : R) : (pull c : freeProP p X → ZMod p) n = 0 := by
     rw [hpull, (QuotientGroup.eq_one_iff (n : freeProP p X)).2 n.property, map_one]
     exact groupCohomology.map_one_of_isCocycle₁ (mem_Z1_iff.1 c.property).2
@@ -372,10 +373,10 @@ theorem relatorFunctional_cupFp (r : R) (a b : cohomFp p G 1) :
       -degreeOneForm (gradedMk p (freeProP p X) 1
           ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le (hR r.property)⟩)
         ((e.toContinuousMonoidHom.comp
-          (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap
+          (QuotientTopGroup.mk R)).continuousZModDualMap
             (cohomFpLinearEquivContinuousZModDual p G a))
         ((e.toContinuousMonoidHom.comp
-          (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap
+          (QuotientTopGroup.mk R)).continuousZModDualMap
             (cohomFpLinearEquivContinuousZModDual p G b)) := by
   let _ := trivialZModAction p (freeProP p X)
   let _ := trivialZModAction p G

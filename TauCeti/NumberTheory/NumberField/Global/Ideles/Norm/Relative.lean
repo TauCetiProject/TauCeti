@@ -261,7 +261,7 @@ theorem principalSubgroup_le_comap_ideleNormMap :
 ideles. -/
 def ideleClassNormMap : IdeleClassGroup (𝓞 L) L →ₜ* IdeleClassGroup (𝓞 K) K :=
   ContinuousMonoidHom.quotientLift
-    ((Subgroup.quotientMkContinuousMonoidHom (IdeleGroup.principalSubgroup (𝓞 K) K)).comp
+    ((QuotientTopGroup.mk (IdeleGroup.principalSubgroup (𝓞 K) K)).comp
       (ideleNormMap K L)) (IdeleGroup.principalSubgroup (𝓞 L) L) (by
         intro x hx
         simpa using principalSubgroup_le_comap_ideleNormMap K L hx)
@@ -272,7 +272,8 @@ variable {K L} in
 theorem ideleClassNormMap_mk (x : IdeleGroup (𝓞 L) L) :
     ideleClassNormMap K L (x : IdeleClassGroup (𝓞 L) L) =
       (ideleNormMap K L x : IdeleClassGroup (𝓞 K) K) := by
-  simp [ideleClassNormMap]
+  rw [ideleClassNormMap, ContinuousMonoidHom.quotientLift_mk]
+  rfl
 
 variable {K L} in
 /-- **The idele-class norm group is the image of the idele norm group**: `N_{L/K}(C_L)` is the

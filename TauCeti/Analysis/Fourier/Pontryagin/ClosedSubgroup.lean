@@ -94,9 +94,10 @@ theorem exists_mem_pontryaginAnnihilator_apply_ne_one {H : Subgroup G}
   obtain ⟨ψ, hψ⟩ := PontryaginDual.exists_apply_ne_one_of_compactSpace (g := (x : G ⧸ H))
     (by rwa [Ne, QuotientGroup.eq_one_iff])
   -- Pull back a character of `G ⧸ H` moving `x` to `G`.
-  refine ⟨PontryaginDual.map (quotientMkContinuousMonoidHom H) ψ,
-    mem_pontryaginAnnihilator.mpr fun h hh ↦ ?_, by simpa [quotientMkContinuousMonoidHom_apply]⟩
-  simp [quotientMkContinuousMonoidHom_apply, (QuotientGroup.eq_one_iff h).mpr hh]
+  refine ⟨PontryaginDual.map (QuotientTopGroup.mk H) ψ,
+    mem_pontryaginAnnihilator.mpr fun h hh ↦ ?_, hψ⟩
+  change ψ (h : G ⧸ H) = 1
+  rw [(QuotientGroup.eq_one_iff h).mpr hh, map_one]
 
 /-- **A closed subgroup is the common kernel of its annihilator.** An element `x` of a compact
 abelian group lies in a closed subgroup `H` exactly when every continuous character trivial on `H`

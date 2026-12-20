@@ -106,11 +106,11 @@ theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [Topolog
     ∃ χ : PontryaginDual G, χ x ≠ 1 := by
   obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean ({x}ᶜ : Set G)
     (isOpen_compl_singleton.mem_nhds (Ne.symm hx))
-  let q := N.toSubgroup.quotientMkContinuousMonoidHom
+  let q := QuotientTopGroup.mk N.toSubgroup
   have hxN : (x : G ⧸ N.toSubgroup) ≠ 1 :=
     fun h ↦ hN ((QuotientGroup.eq_one_iff x).1 h) rfl
   obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hxN
-  exact ⟨map q χ, by simpa [q] using hχ⟩
+  exact ⟨map q χ, by rw [map_apply]; exact hχ⟩
 
 /-- Bidual evaluation on a weakly locally compact Hausdorff nonarchimedean abelian group
 is injective. -/
@@ -138,7 +138,7 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
     (Filter.biInter_finset_mem S).2 fun χ _ ↦
       χ.isOpen_ker_of_nonarchimedean.mem_nhds χ.ker.one_mem
   obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean _ hU
-  let q := N.toSubgroup.quotientMkContinuousMonoidHom
+  let q := QuotientTopGroup.mk N.toSubgroup
   have : Finite (K ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   obtain ⟨y, hy⟩ := eval_bijective_of_finite.2 (φ.comp (map q))
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
@@ -150,8 +150,9 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
     exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ N.toSubgroup hker
   have heval : eval (x : K ⧸ N.toSubgroup) ψ = φ (map q ψ) :=
     DFunLike.congr_fun hy ψ
-  simpa only [eval_apply, ← hψ, map_apply, q, Subgroup.quotientMkContinuousMonoidHom_apply]
-    using heval
+  rw [← hψ, eval_apply, map_apply]
+  rw [eval_apply] at heval
+  exact heval
 
 /-- Every character of the dual of a compact nonarchimedean abelian group is evaluation at
 a point. -/
@@ -222,7 +223,7 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
   have := hD.totallyDisconnectedSpace_pontryaginDual
   let := hD.group
   let S := (eval (G := D)).toMonoidHom.range
-  let q := S.quotientMkContinuousMonoidHom
+  let q := QuotientTopGroup.mk S
   have : DiscreteTopology (_ ⧸ S) := QuotientGroup.discreteTopology (isOpen_discrete _)
   -- A quotient character pulls back to a character killed by restriction along evaluation.
   -- That restriction is injective, so characters cannot distinguish any coset from the identity.
@@ -234,13 +235,13 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
       apply PontryaginDual.ext
       intro d
       have hd : q (eval d) = 1 := by
-        simp only [Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff, q]
+        simp only [q,
+          show ⇑(QuotientTopGroup.mk S) = QuotientGroup.mk from rfl, QuotientGroup.eq_one_iff]
         exact ⟨d, rfl⟩
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
   have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
-  have hxS : x ∈ S := by simpa [q] using hxq
-  exact hxS
+  exact (QuotientGroup.eq_one_iff x).mp hxq
 
 section Discrete
 
@@ -328,10 +329,10 @@ theorem isRootableBy_iff_of_discrete {D : Type*}
     refine (isRootableBy_iff_pow_surjective D ℕ).2 fun {n} hn x ↦ ?_
     by_contra hx
     let N := (powMonoidHom (α := D) n).range
-    let q := N.quotientMkContinuousMonoidHom
+    let q := QuotientTopGroup.mk N
     have : DiscreteTopology (D ⧸ N) := QuotientGroup.discreteTopology (isOpen_discrete _)
     have hxN : x ∉ N := hx
-    have hq : q x ≠ 1 := by simpa [q] using hxN
+    have hq : q x ≠ 1 := fun h ↦ hxN ((QuotientGroup.eq_one_iff x).mp h)
     obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hq
     have hpow : map q χ ^ n = 1 := by
       apply PontryaginDual.ext

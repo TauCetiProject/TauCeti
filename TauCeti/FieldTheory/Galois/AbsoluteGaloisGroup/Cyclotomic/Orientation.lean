@@ -99,8 +99,8 @@ theorem cyclotomicOrientation_comp_absoluteGaloisGroupProPQuotientMap
     (hmu : ∃ ζ : K, IsPrimitiveRoot ζ p) :
     (cyclotomicOrientation p K hmu).comp (absoluteGaloisGroupProPQuotientMap p K) =
       continuousLocalCyclotomicCharacter p K := by
-  ext g
-  simp
+  rw [cyclotomicOrientation, absoluteGaloisGroupProPQuotientMap,
+    ContinuousMonoidHom.quotientLift_comp_quotientMk]
 
 /-- The cyclotomic orientation and the cyclotomic character have the same image in `ℤ_pˣ`,
 because the quotient map onto the maximal pro-`p` Galois group is surjective. -/

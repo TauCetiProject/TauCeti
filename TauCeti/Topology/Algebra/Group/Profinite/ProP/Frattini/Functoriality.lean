@@ -57,24 +57,20 @@ homomorphism of groups equipped with topologies. Its value on a class is given b
 def frattiniQuotientMap (hp : p.Prime) (f : G →ₜ* H) :
     (G ⧸ proPFrattini p G) →ₜ* (H ⧸ proPFrattini p H) :=
   ContinuousMonoidHom.quotientLift
-    ((Subgroup.quotientMkContinuousMonoidHom (proPFrattini p H)).comp f) (proPFrattini p G)
+    ((QuotientTopGroup.mk (proPFrattini p H)).comp f) (proPFrattini p G)
     (by
       intro g hg
       rw [MonoidHom.mem_ker]
-      simpa only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-        ContinuousMonoidHom.coe_comp, Function.comp_apply,
-        Subgroup.quotientMkContinuousMonoidHom_apply] using
-        (QuotientGroup.eq_one_iff (f g)).mpr
-          (f.toMonoidHom.proPFrattini_le_comap_of_prime hp f.continuous hg))
+      exact (QuotientGroup.eq_one_iff (f g)).mpr
+        (f.toMonoidHom.proPFrattini_le_comap_of_prime hp f.continuous hg))
 
 /-- The map induced on Frattini quotients sends the class of `g` to the class of its image. -/
 @[simp]
 theorem frattiniQuotientMap_mk (hp : p.Prime) (f : G →ₜ* H) (g : G) :
     frattiniQuotientMap hp f (g : G ⧸ proPFrattini p G) =
       (f g : H ⧸ proPFrattini p H) := by
-  rw [frattiniQuotientMap, ContinuousMonoidHom.quotientLift_mk,
-    ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    Subgroup.quotientMkContinuousMonoidHom_apply]
+  rw [frattiniQuotientMap, ContinuousMonoidHom.quotientLift_mk]
+  rfl
 
 /-- The identity homomorphism induces the identity on the pro-`p` Frattini quotient. -/
 @[simp]

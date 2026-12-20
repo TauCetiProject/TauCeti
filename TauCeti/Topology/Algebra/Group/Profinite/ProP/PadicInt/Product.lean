@@ -420,7 +420,7 @@ theorem exists_padicIntPiCongruenceSubgroup_lift {Q : Type*} [Monoid Q] [Topolog
     ∃ (s : Finset ι) (n : ℕ)
       (g : (Multiplicative (ι → ℤ_[p]) ⧸ (padicIntPiCongruenceSubgroup p ι n s).toSubgroup) →ₜ* Q),
       g.comp
-        (padicIntPiCongruenceSubgroup p ι n s).toSubgroup.quotientMkContinuousMonoidHom = f := by
+        (QuotientTopGroup.mk (padicIntPiCongruenceSubgroup p ι n s).toSubgroup) = f := by
   obtain ⟨s, n, hn⟩ := exists_padicIntPiCongruenceSubgroup_le_ker p ι f
   exact ⟨s, n, f.quotientLift _ hn, f.quotientLift_comp_quotientMk _ hn⟩
 
@@ -430,7 +430,7 @@ a uniform level. -/
 theorem exists_padicIntPiPowSubgroup_lift {Q : Type*} [Monoid Q] [TopologicalSpace Q]
     [DiscreteTopology Q] (f : Multiplicative (ι → ℤ_[p]) →ₜ* Q) :
     ∃ (n : ℕ) (g : (Multiplicative (ι → ℤ_[p]) ⧸ padicIntPiPowSubgroup p ι n) →ₜ* Q),
-      g.comp (padicIntPiPowSubgroup p ι n).quotientMkContinuousMonoidHom = f := by
+      g.comp (QuotientTopGroup.mk (padicIntPiPowSubgroup p ι n)) = f := by
   obtain ⟨n, hn⟩ := exists_padicIntPiPowSubgroup_le_ker p ι f
   exact ⟨n, f.quotientLift _ hn, f.quotientLift_comp_quotientMk _ hn⟩
 

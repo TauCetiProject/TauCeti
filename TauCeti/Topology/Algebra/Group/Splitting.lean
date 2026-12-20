@@ -71,21 +71,25 @@ subgroup `D` of a commutative topological group that restricts to the identity o
 `G` with `D × (G ⧸ D)` as topological groups, through `x ↦ (r x, x D)`. -/
 noncomputable def continuousMulEquivProdQuotientOfRetraction (D : Subgroup G) (r : G →ₜ* D)
     (hr : ∀ x : D, r x = x) : G ≃ₜ* D × (G ⧸ D) :=
-  ContinuousMulEquiv.kerProdOfRightInverse (quotientMkContinuousMonoidHom D)
+  ContinuousMulEquiv.kerProdOfRightInverse (QuotientTopGroup.mk D)
     (ContinuousMonoidHom.quotientLift
       { toMonoidHom := MonoidHom.id G / D.subtype.comp r.toMonoidHom
         continuous_toFun := continuous_id.div' (continuous_subtypeVal.comp r.continuous) } D
       fun d hd ↦ by
         simpa [MonoidHom.mem_ker, div_eq_one] using congrArg Subtype.val (hr ⟨d, hd⟩).symm)
-    (fun q ↦ QuotientGroup.induction_on q fun x ↦ by simp)
-    fun x ↦ by rw [quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
+    (fun q ↦ QuotientGroup.induction_on q fun x ↦ by
+      simp [show ⇑(QuotientTopGroup.mk D) = QuotientGroup.mk from rfl])
+    fun x ↦ by
+      change x ∈ D ↔ (x : G ⧸ D) = 1
+      rw [QuotientGroup.eq_one_iff]
 
 /-- The splitting attached to a retraction `r` pairs `r` with the quotient map. -/
 @[simp]
 theorem continuousMulEquivProdQuotientOfRetraction_apply (D : Subgroup G) (r : G →ₜ* D)
     (hr : ∀ x : D, r x = x) (x : G) :
     D.continuousMulEquivProdQuotientOfRetraction r hr x = (r x, (x : G ⧸ D)) := by
-  ext <;> simp [continuousMulEquivProdQuotientOfRetraction]
+  ext <;> simp [continuousMulEquivProdQuotientOfRetraction,
+    show ⇑(QuotientTopGroup.mk D) = QuotientGroup.mk from rfl]
 
 /-- The inverse of the splitting attached to a retraction `r` sends `(d, x D)` to
 `d · (x / r x)`. -/

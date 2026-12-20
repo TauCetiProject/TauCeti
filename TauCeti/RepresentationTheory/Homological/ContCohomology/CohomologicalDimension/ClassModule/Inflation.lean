@@ -425,7 +425,7 @@ private theorem abelianizationProPInfl1_injective_and_range (hp : p.Prime)
             (FixedPoints.addSubgroup N M) _ e.toAddMonoidHom he.1
               (transferLeFixedPointsEquiv_smul p hVW hV hp h) c _)).symm
         rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, coe_transferLeFixedPointsEquiv]
-        simpa only [Subgroup.quotientMkContinuousMonoidHom_apply,
+        simpa only [show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
           ContinuousMonoidHom.coe_mk, ContinuousMulEquiv.coe_toContinuousMonoidHom] using
           congrArg _ (congrArg _ ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
             (QuotientGroup.mapOfLE_mk hVW g).symm).symm)
@@ -434,11 +434,8 @@ private theorem abelianizationProPInfl1_injective_and_range (hp : p.Prime)
     ?_⟩
   rw [← explicitInfRes_exact]
   ext y
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨j x, (key x).symm⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨j.symm z, by rw [key, j.apply_symm_apply]⟩
+  simp only [AddMonoidHom.mem_range, key]
+  exact (j.surjective.exists (p := fun z ↦ explicitInfl1 (G ⧸ V) M N z = y)).symm
 
 /-- **The map `i` is injective in degree one** under `scd_p G ≤ 2`, NSW (1.6.7) for the pair
 `V ≤ W`: it is inflation, after the isomorphism of coefficients given by the transfer onto the
@@ -472,8 +469,7 @@ private theorem abelianizationProPInfl2_injective_and_range (hp : p.Prime)
   have := continuousSMul_quotient_fixedPoints p (W := W) hV
   set N := W.map (QuotientGroup.mk' V)
   set M := Additive (abelianizationProP p G V)
-  -- The isomorphism `j : H²(G ⧸ W, W^ab(p)) ≃ H²((G ⧸ V) ⧸ N, M ^ N)` along the third isomorphism
-  -- theorem and the transfer onto the invariants.
+  -- Combine the third isomorphism theorem with transfer onto the invariants.
   let e := transferLeFixedPointsEquiv p hVW hV hp h
   have he := continuous_transferLeFixedPointsEquiv p hVW hV hp h
   let j := explicitMap2Equiv (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
@@ -492,35 +488,28 @@ private theorem abelianizationProPInfl2_injective_and_range (hp : p.Prime)
       congr 1
       apply Subtype.ext
       funext ⟨γ, δ⟩
-      induction γ using QuotientGroup.induction_on with
-      | H g =>
-        induction δ using QuotientGroup.induction_on with
-        | H g' =>
-          rw [cocyclesMap2_apply, cocyclesMap2_apply]
-          refine Eq.trans ?_ (congrArg (FixedPoints.addSubgroup N M).subtype
-            (cocyclesMap2_apply (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
-              (FixedPoints.addSubgroup N M) _ e.toAddMonoidHom he.1
-                (transferLeFixedPointsEquiv_smul p hVW hV hp h) c _ _)).symm
-          rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom]
-          rw [coe_transferLeFixedPointsEquiv]
-          simpa only [Subgroup.quotientMkContinuousMonoidHom_apply,
-            ContinuousMonoidHom.coe_mk, ContinuousMulEquiv.coe_toContinuousMonoidHom] using
-            congrArg _ (congrArg _ (Prod.ext
-              ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
-                (QuotientGroup.mapOfLE_mk hVW g).symm).symm
-              ((quotientQuotientContinuousMulEquiv_mk V W hVW g').trans
-                (QuotientGroup.mapOfLE_mk hVW g').symm).symm))
-  -- Inflation is injective with image the kernel of restriction when `H¹(N, M)` vanishes, and
-  -- `j` is bijective.
+      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+      obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective δ
+      rw [cocyclesMap2_apply, cocyclesMap2_apply]
+      refine Eq.trans ?_ (congrArg (FixedPoints.addSubgroup N M).subtype
+        (cocyclesMap2_apply (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
+          (FixedPoints.addSubgroup N M) _ e.toAddMonoidHom he.1
+            (transferLeFixedPointsEquiv_smul p hVW hV hp h) c _ _)).symm
+      rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, coe_transferLeFixedPointsEquiv]
+      simpa only [show ⇑(QuotientTopGroup.mk N) = QuotientGroup.mk from rfl,
+        ContinuousMulEquiv.coe_toContinuousMonoidHom] using
+        congrArg _ (congrArg _ (Prod.ext
+          ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
+            (QuotientGroup.mapOfLE_mk hVW g).symm).symm
+          ((quotientQuotientContinuousMulEquiv_mk V W hVW g').trans
+            (QuotientGroup.mapOfLE_mk hVW g').symm).symm))
+  -- Transport inflation-restriction along the bijection `j`.
   refine ⟨fun x y hxy ↦ j.injective (explicitInfl2_injective _ _ _ (by rw [← key, ← key, hxy])),
     ?_⟩
   rw [← explicitInfRes2_exact _ _ _ (isOpen_discrete _)]
   ext y
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨j x, (key x).symm⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨j.symm z, by rw [key, j.apply_symm_apply]⟩
+  simp only [AddMonoidHom.mem_range, key]
+  exact (j.surjective.exists (p := fun z ↦ explicitInfl2 (G ⧸ V) M N z = y)).symm
 
 /-- **The map `i` is injective in degree two** under `scd_p G ≤ 2`, when
 `H¹(W.map (mk' V), V^ab(p))` vanishes, NSW (1.6.7) for the pair `V ≤ W`: it is inflation, after

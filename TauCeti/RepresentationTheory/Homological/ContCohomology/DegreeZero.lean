@@ -198,18 +198,6 @@ theorem infl_comp_zeroIso_hom (N : Subgroup G) [N.Normal] (X : TopRep R G) :
           (TopRep.quotientToInvariantsι X N) :) := by
   rw [infl_def, map_comp_zeroIso_hom]
   congr 1
-  ext v
-  -- After extensionality, normalize the invariant-map composite to its underlying linear
-  -- map application. The public eqToHom evaluation lemma then removes the restriction
-  -- transport; it does not match through the outer coerced composite.
-  change (TopRep.quotientToInvariantsι X N).hom
-      ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom v.val) =
-    (TopRep.quotientToInvariantsι X N).hom v.val
-  rw [TopRep.eqToHom_hom_apply (congrArg (fun ψ =>
-    TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N))]
-  simp only [cast_eq]
 
 end CompatiblePair
 
