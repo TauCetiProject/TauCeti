@@ -89,8 +89,11 @@ private theorem abs_sub_le_of_maxFinite_le (h : F.IsRoundToNearest rnd) (hb : b 
       abs_of_nonpos (sub_nonpos.mpr (F.isLeast_numbers.2 hb))]
     linarith [neg_le_abs a]
 
--- If s - b is inexact, both s and x have higher exponents than b.
-private theorem twoSum_exponents (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
+/-- If subtracting the second summand from the rounded sum is inexact, its exponent
+was at most that of the first summand and strictly below both output exponents.
+Equal input exponents also rule out overflow of the sum. -/
+theorem exponents_of_round_add_sub_not_mem_numbers (h : F.IsRoundToNearest rnd)
+    (ha : a ∈ F.numbers)
     (hb : b ∈ F.numbers) (hne : rnd (a + b) - b ∉ F.numbers) :
     F.exponent b ≤ F.exponent a ∧ F.exponent b < F.exponent (rnd (a + b)) ∧
       F.exponent b < F.exponent (rnd (rnd (a + b) - b)) ∧
@@ -146,7 +149,7 @@ private theorem twoSum_differences (h : F.IsRoundToNearest rnd) (ha : a ∈ F.nu
   · dsimp only
     rw [h.eq_of_mem hd, sub_sub_cancel, sub_sub_eq_add_sub]
     exact ⟨hb, h.add_sub_mem_numbers ha hb⟩
-  obtain ⟨eba, ebs, ebx, hΩ⟩ := h.twoSum_exponents ha hb hd
+  obtain ⟨eba, ebs, ebx, hΩ⟩ := h.exponents_of_round_add_sub_not_mem_numbers ha hb hd
   set x := rnd (s - b)
   have hx : x ∈ F.numbers := h.mem_numbers (s - b)
   have small {z : ℝ} (hz : z ∈ F.numbers) (heb : F.exponent b < F.exponent z)
