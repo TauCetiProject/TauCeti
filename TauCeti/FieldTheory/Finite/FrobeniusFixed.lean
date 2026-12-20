@@ -69,9 +69,10 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
   elements of a reduced `K`-algebra are all fixed by one positive iterate of the `q`-power map.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
-  `TauCeti.FiniteField.pow_natCard_ne` and
-  `TauCeti.FiniteField.pow_natCard_notMem_range_algebraMap` say that an element outside `K` is
-  moved by the map and stays outside `K`; neither needs a dimension hypothesis.
+* `TauCeti.FiniteField.pow_natCard_ne`: if the spectrum of `L` is connected, the `q`-power map moves
+  each element outside `K`. This fails for `K × K`, where `(1, 0)` is fixed.
+* `TauCeti.FiniteField.pow_natCard_notMem_range_algebraMap`: in a reduced `K`-algebra, which may be
+  noncommutative, the `q`-power of an element outside `K` is outside `K`.
 * `TauCeti.FiniteField.pow_card_eq_neg_sub_of_notMem_range_algebraMap`: the `q`-power map sends a
   root outside `K` of a monic quadratic over `K` to the other root, and
   `TauCeti.FiniteField.pow_card_eq_neg_sub_of_not_exists_root` its form for a monic quadratic over
