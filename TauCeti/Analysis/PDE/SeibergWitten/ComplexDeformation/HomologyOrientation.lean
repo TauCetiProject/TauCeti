@@ -230,13 +230,12 @@ inclusions of smooth sections into the Sobolev spaces
 `TauCeti.SeibergWitten.asdDeformationSmoothOrientation_def`, it is the unique orientation that the
 identification of the square carries to the canonical orientation of the realization
 (`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity`,
-`TauCeti.IsComplexLinearMap.eq_canonicalDetLineOrientationOfRegularity_iff`), and its
-independence of the Sobolev index reduces to properties of the inclusions of Sobolev spaces of
-higher into lower regularity
-(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`). A specialized
-statement naming `TauCeti.SeibergWitten.asdDeformationCanonicalOrientation` exceeds the heartbeat
-limit, because the synthesized module structures of the Sobolev spaces differ from the
-normed-space ones in its type. -/
+`TauCeti.IsComplexLinearMap.eq_canonicalDetLineOrientationOfRegularity_iff`). It does not depend
+on the Sobolev index `s`
+(`TauCeti.SeibergWitten.asdDeformationSmoothOrientation_eq_asdDeformationSmoothOrientation`). A
+specialized statement naming `TauCeti.SeibergWitten.asdDeformationCanonicalOrientation` exceeds
+the heartbeat limit, because the synthesized module structures of the Sobolev spaces differ from
+the normed-space ones in its type. -/
 def asdDeformationSmoothOrientation (s : ℝ) :
     Module.Ray ℝ (deformationHomotopyCoordSection o J hJo 0).detLine :=
   (isComplexLinearMap_deformationHomotopyRealSobolev_one o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
