@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.RingTheory.PiTensorProduct.Map
 
@@ -59,17 +60,13 @@ namespace Cocharacter
 variable {l : H →ₐc[k] LaurentPolynomial k} {x : ι → WithConv (H →ₐ[k] k)}
   (hx : ∀ i, x i ∈ parabolic k l)
 
-private theorem restrictScalars_self {A B : Type*} [Semiring A] [Algebra k A] [Semiring B]
-    [Algebra k B] (f : A →ₐ[k] B) : f.restrictScalars k = f :=
-  AlgHom.ext fun a ↦ AlgHom.restrictScalars_apply k f a
-
 private theorem eval_productMap_extend (f : ⨂[k] _ : ι, H) (u : kˣ) :
     (PiTensorProduct.productMap (fun i ↦ (extend k l ⟨x i, hx i⟩).ofConv) f).eval (u : k) =
       PiTensorProduct.productMap
         (fun i ↦ (pointsHom k l u * x i * (pointsHom k l u)⁻¹).ofConv) f := by
   have h (i : ι) : toConv ((Polynomial.aeval (u : k)).comp (extend k l ⟨x i, hx i⟩).ofConv) =
       pointsHom k l u * x i * (pointsHom k l u)⁻¹ := by
-    simpa only [restrictScalars_self] using toConv_aeval_unit_comp_extend ⟨x i, hx i⟩ u
+    simpa only [AlgHom.restrictScalars_self] using toConv_aeval_unit_comp_extend ⟨x i, hx i⟩ u
   rw [← Polynomial.coe_aeval_eq_eval, ← AlgHom.comp_apply, PiTensorProduct.comp_productMap]
   simp only [← h, ofConv_toConv]
 
@@ -90,7 +87,7 @@ theorem productMap_limit_eq_zero (f : ⨂[k] _ : ι, H)
     exact (eval_productMap_extend hx f u).trans (hf u)
   have h2 (i : ι) : (limit k l ⟨x i, hx i⟩).ofConv =
       (Polynomial.aeval (0 : k)).comp (extend k l ⟨x i, hx i⟩).ofConv := by
-    rw [limit_apply, evalZeroPoint_apply, ofConv_toConv, restrictScalars_self]
+    rw [limit_apply, evalZeroPoint_apply, ofConv_toConv, AlgHom.restrictScalars_self]
   simp only [h2]
   rw [← PiTensorProduct.comp_productMap, AlgHom.comp_apply, h0, map_zero]
 
