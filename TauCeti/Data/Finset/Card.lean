@@ -453,18 +453,3 @@ theorem two_mul_card_image_le_of_no_singleton_fiber (h : ∀ a, ∃ b ≠ a, f b
     mul_card_image_le_card univ 2 (two_le_card_filter_eq_of_no_singleton_fiber h)
 
 end TauCeti
-
-namespace Finset
-
-/-- If a predicate `f` on a finite type `V` implies `p`, then filtering `{v // p v}` by `f` has
-the same cardinality as filtering `V` by `f`. -/
-theorem card_filter_subtype_of_imp {V : Type*} [Fintype V] {p : V → Prop} (f : V → Prop)
-    [DecidablePred p] [DecidablePred f] (hf : ∀ v, f v → p v) :
-    #{y : {v // p v} | f y} = #{v | f v} := by
-  rw [← card_map (Function.Embedding.subtype _)]
-  congr 1
-  ext v
-  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype]
-  exact ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun hv ↦ ⟨⟨v, hf v hv⟩, hv, rfl⟩⟩
-
-end Finset

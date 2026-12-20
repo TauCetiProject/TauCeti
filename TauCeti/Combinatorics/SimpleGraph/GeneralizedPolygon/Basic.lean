@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
-import TauCeti.Data.Finset.Card
 
 /-!
 # Generalized polygons
@@ -120,9 +119,13 @@ from both in `G`. -/
 theorem card_commonNeighbors_pointGraph (x y : {v // c v = b}) :
     Fintype.card ((G.pointGraph c b).commonNeighbors x y) =
       #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by
-  rw [← Set.toFinset_card, ← Finset.card_filter_subtype_of_imp
-    (fun v ↦ G.dist x v = 2 ∧ G.dist y v = 2)
-    (fun v hv ↦ (c.eq_of_dist_eq_two hv.1).symm.trans x.property)]
+  have hcard : #{z : {v // c v = b} | G.dist x z = 2 ∧ G.dist y z = 2} =
+      #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by
+    rw [← Fintype.card_subtype, ← Fintype.card_subtype]
+    exact Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtype (p := fun v ↦ c v = b)
+      (q := fun v ↦ G.dist x v = 2 ∧ G.dist y v = 2)
+      fun hv ↦ (c.eq_of_dist_eq_two hv.1).symm.trans x.property)
+  rw [← Set.toFinset_card, ← hcard]
   congr 1
   ext z
   simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj, mem_filter, mem_univ,
@@ -134,8 +137,9 @@ theorem degree_pointGraph (x : {v // c v = b}) :
     (G.pointGraph c b).degree x = #{v | G.dist x v = 2} := by
   rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
   simp only [pointGraph_adj]
-  exact Finset.card_filter_subtype_of_imp (fun v ↦ G.dist x v = 2)
-    (fun v hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
+  rw [← Fintype.card_subtype, ← Fintype.card_subtype]
+  exact Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtype (p := fun v ↦ c v = b)
+    (q := fun v ↦ G.dist x v = 2) fun hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
 
 end PointGraphCount
 
