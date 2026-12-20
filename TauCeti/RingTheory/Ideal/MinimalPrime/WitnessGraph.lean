@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.IntervalGraph
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Combinatorics.SimpleGraph.IntersectionGraph
 public import TauCeti.RingTheory.KrullDimension.Connectedness
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Logic.Relation

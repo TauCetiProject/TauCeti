@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Term.Rewriting
+import Mathlib.Data.DFinsupp.WellFounded
 import TauCeti.Data.Finset.Update
+import TauCeti.Data.Multiset.DershowitzManna
 
 /-!
 # Path orders on first-order terms
@@ -36,14 +38,32 @@ orders. For instance, a constant comparable to itself gives a term comparable to
   of the smaller term in the larger one. Nothing lies below a variable. By the subterm
   rules a variable lies below every term that properly contains it
   (`TauCeti.var_rpoLT_iff`, `TauCeti.var_lpoLT_iff`).
+* `TauCeti.wellFounded_rpoLT` and `TauCeti.wellFounded_lpoLT`: for a well-founded precedence
+  both path orders are well-founded, over any signature and any type of variables.
+  Consequently a set of rules, finite or not, terminates when each of its rules decreases in
+  one of them (`TauCeti.wellFounded_rewrites_of_rpoLT`, `TauCeti.wellFounded_rewrites_of_lpoLT`).
+
+## Implementation notes
+
+Neither path order is shown to be transitive here, and the precedence is not extended to a
+well-order, so the classical proofs through Kruskal's tree theorem do not apply. Instead
+`TauCeti.acc_rpoLT_func` and `TauCeti.acc_lpoLT_func` show directly that a term is accessible
+when its head symbol is accessible for the precedence and its arguments are accessible for the
+path order. The proof is by induction on the head symbol, then on the arguments: their multiset,
+for the Dershowitz–Manna extension `Multiset.DershowitzManna` of the recursive path order
+(accessible by `Multiset.acc_dershowitzManna`), or their tuple, ordered lexicographically from
+the left (`Pi.Lex.wellFounded`, applied to the accessible terms). Each term below the given one
+is then handled by induction on the comparison. Induction on terms gives well-foundedness.
 
 ## References
 
 * J. H. Gallier, *What's so special about Kruskal's theorem and the ordinal Γ₀? A survey of
   some results in proof theory*, Annals of Pure and Applied Logic 53 (1991), 199–260,
-  footnote 6 to Definition 11.21 and Definition 11.26, clause (i').
+  footnote 6 to Definition 11.21 and Definition 11.26, clause (i'); Theorems 11.22 and 11.27
+  for well-foundedness, and Lemma 11.10 for termination.
 * N. Dershowitz, *Termination of rewriting*, Journal of Symbolic Computation 3 (1987),
-  69–116, Definition 19. Definition 18 permits permutation within subterms.
+  69–116, Definition 19. Definition 18 permits permutation within subterms. Theorems 23 and
+  24 state the well-foundedness of the path orders.
 * N. Dershowitz, *Orderings for term-rewriting systems* (1982), and S. Kamin and J.-J. Lévy,
   *Two generalizations of the recursive path ordering* (1980), for the origins of the
   path orders, as cited by the surveys above.
@@ -202,6 +222,8 @@ theorem isStableTermRel_lpoLT : IsStableTermRel (LpoLT (α := α) prec) :=
   intro h
   cases h
 
+section DecidableEq
+
 variable [DecidableEq α]
 
 /-- Every variable of the smaller term occurs in the larger one in the recursive path order. -/
@@ -244,5 +266,120 @@ theorem LpoLT.varFinset_subset (h : LpoLT prec s t) : s.varFinset ⊆ t.varFinse
     LpoLT prec (var x) t ↔ x ∈ t.varFinset ∧ var x ≠ t :=
   rel_var_iff_mem_varFinset_and_ne (fun f ts i he => he.symm ▸ LpoLT.arg f ts i)
     (fun f ts i => .of_arg f ts i) LpoLT.varFinset_subset not_lpoLT_var
+
+end DecidableEq
+
+/-! ### Well-foundedness and termination -/
+
+/-- The head-symbol induction behind `TauCeti.acc_rpoLT_func`, with the symbol bundled with its
+arity. -/
+private theorem acc_rpoLT_func_aux {p : Σ n, L.Functions n} (hp : Acc prec p) :
+    ∀ ts : Fin p.1 → L.Term α, (∀ i, Acc (RpoLT prec) (ts i)) →
+      Acc (RpoLT prec) (func p.2 ts) := by
+  induction hp with
+  | intro p _ ihp =>
+  obtain ⟨n, f⟩ := p
+  -- Inner induction on the multiset of arguments, for the Dershowitz–Manna extension.
+  suffices ∀ N, Acc (Multiset.DershowitzManna (RpoLT prec)) N →
+      ∀ ts : Fin n → L.Term α, univ.val.map ts = N → (∀ i, Acc (RpoLT prec) (ts i)) →
+        Acc (RpoLT prec) (func f ts) from fun ts hts =>
+    this _ (Multiset.acc_dershowitzManna (Multiset.forall_mem_map_iff.2 fun i _ => hts i))
+      ts rfl hts
+  intro N hN
+  induction hN with
+  | intro N _ ihN =>
+  rintro ts rfl hts
+  refine ⟨_, fun u hu => ?_⟩
+  -- A term below `func f ts` is accessible, by induction on the comparison.
+  generalize hT : func f ts = T at hu
+  induction hu with
+  | arg _ _ i => cases hT; exact hts i
+  | of_arg _ _ i h _ => cases hT; exact (hts i).inv h
+  | of_prec hg _ ih => cases hT; exact ihp _ hg _ fun j => ih j rfl
+  | @multiset _ _ ss _ X Y Z hx hs ht c h _ =>
+    cases hT
+    have hZX : ∀ x ∈ Z + X, Acc (RpoLT prec) x :=
+      ht ▸ Multiset.forall_mem_map_iff.2 fun i _ => hts i
+    refine ihN _ (Multiset.dershowitzManna_iff.2
+      ⟨Z, Y, X, hx, hs, ht, fun y hy => ⟨_, (c y hy).property, h y hy⟩⟩) ss rfl fun j => ?_
+    have hj : ss j ∈ Z + Y := hs ▸ Multiset.mem_map_of_mem ss (mem_univ j)
+    rcases Multiset.mem_add.1 hj with hz | hy
+    · exact hZX _ (Multiset.mem_add.2 (.inl hz))
+    · exact (hZX _ (Multiset.mem_add.2 (.inr (c _ hy).property))).inv (h _ hy)
+
+/-- A term whose head symbol is accessible for the precedence and whose arguments are
+accessible for the recursive path order is accessible for the recursive path order. -/
+theorem acc_rpoLT_func {n : ℕ} {f : L.Functions n} {ts : Fin n → L.Term α}
+    (hf : Acc prec ⟨n, f⟩) (hts : ∀ i, Acc (RpoLT prec) (ts i)) :
+    Acc (RpoLT prec) (func f ts) :=
+  acc_rpoLT_func_aux hf ts hts
+
+/-- The head-symbol induction behind `TauCeti.acc_lpoLT_func`, with the symbol bundled with its
+arity. -/
+private theorem acc_lpoLT_func_aux {p : Σ n, L.Functions n} (hp : Acc prec p) :
+    ∀ ts : Fin p.1 → L.Term α, (∀ i, Acc (LpoLT prec) (ts i)) →
+      Acc (LpoLT prec) (func p.2 ts) := by
+  induction hp with
+  | intro p _ ihp =>
+  obtain ⟨n, f⟩ := p
+  -- Inner induction on the tuple of arguments, compared lexicographically among the
+  -- accessible terms.
+  let W := {t : L.Term α // Acc (LpoLT prec) t}
+  have hW : ∀ _ : Fin n, WellFounded fun a b : W => LpoLT prec a.val b.val :=
+    fun _ => ⟨fun a => InvImage.accessible Subtype.val a.property⟩
+  suffices ∀ w : Fin n → W, Acc (LpoLT prec) (func f fun i => (w i).val) from
+    fun ts hts => this fun i => ⟨ts i, hts i⟩
+  intro w
+  induction w using (Pi.Lex.wellFounded (· < ·) (hs := hW)).induction with
+  | h w ihw =>
+  refine ⟨_, fun u hu => ?_⟩
+  -- A term below `func f fun i => (w i).val` is accessible, by induction on the comparison.
+  generalize hT : (func f fun i => (w i).val) = T at hu
+  induction hu with
+  | arg _ _ i => cases hT; exact (w i).property
+  | of_arg _ _ i h _ => cases hT; exact (w i).property.inv h
+  | of_prec hg _ ih => cases hT; exact ihp _ hg _ fun j => ih j rfl
+  | @lex _ _ ss _ i he hi _ _ ih =>
+    cases hT
+    exact ihw (fun j => ⟨ss j, ih j rfl⟩) ⟨i, fun k hk => Subtype.ext (he k hk), hi⟩
+
+/-- A term whose head symbol is accessible for the precedence and whose arguments are
+accessible for the lexicographic path order is accessible for the lexicographic path order. -/
+theorem acc_lpoLT_func {n : ℕ} {f : L.Functions n} {ts : Fin n → L.Term α}
+    (hf : Acc prec ⟨n, f⟩) (hts : ∀ i, Acc (LpoLT prec) (ts i)) :
+    Acc (LpoLT prec) (func f ts) :=
+  acc_lpoLT_func_aux hf ts hts
+
+/-- The recursive path order of a well-founded precedence is well-founded, for any signature
+and any type of variables. -/
+theorem wellFounded_rpoLT (hprec : WellFounded prec) : WellFounded (RpoLT (α := α) prec) := by
+  refine ⟨fun t => ?_⟩
+  induction t with
+  | var x => exact ⟨_, fun _ h => absurd h not_rpoLT_var⟩
+  | func f ts ih => exact acc_rpoLT_func (hprec.apply _) ih
+
+/-- The lexicographic path order of a well-founded precedence is well-founded, for any
+signature and any type of variables. -/
+theorem wellFounded_lpoLT (hprec : WellFounded prec) : WellFounded (LpoLT (α := α) prec) := by
+  refine ⟨fun t => ?_⟩
+  induction t with
+  | var x => exact ⟨_, fun _ h => absurd h not_lpoLT_var⟩
+  | func f ts ih => exact acc_lpoLT_func (hprec.apply _) ih
+
+/-- A set of rules terminates if the right side of each rule lies below its left side in the
+recursive path order of a well-founded precedence. The set of rules may be infinite. -/
+theorem wellFounded_rewrites_of_rpoLT {R : L.Term α → L.Term α → Prop}
+    (hprec : WellFounded prec) (hR : ∀ l r, R l r → RpoLT prec r l) :
+    WellFounded (flip (Rewrites R)) :=
+  wellFounded_rewrites_of_wellFounded (wellFounded_rpoLT hprec)
+    isMonotoneTermRel_rpoLT isStableTermRel_rpoLT hR
+
+/-- A set of rules terminates if the right side of each rule lies below its left side in the
+lexicographic path order of a well-founded precedence. The set of rules may be infinite. -/
+theorem wellFounded_rewrites_of_lpoLT {R : L.Term α → L.Term α → Prop}
+    (hprec : WellFounded prec) (hR : ∀ l r, R l r → LpoLT prec r l) :
+    WellFounded (flip (Rewrites R)) :=
+  wellFounded_rewrites_of_wellFounded (wellFounded_lpoLT hprec)
+    isMonotoneTermRel_lpoLT isStableTermRel_lpoLT hR
 
 end TauCeti

@@ -55,6 +55,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.scalar_injective`: for nonempty `n`, the scalar embedding
   `Rˣ → GL n R` is injective.
 * `Matrix.GeneralLinearGroup.scalar_neg`: the scalar embedding commutes with negation.
+* `Matrix.GeneralLinearGroup.isConj_iff_exists_linearEquiv_conj_sub_one`: invertible matrices `u`
+  and `v` are conjugate exactly when the linear maps of `u - 1` and `v - 1` are conjugate.
 * `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`: matrices are conjugate under `GL n R`
   exactly when their linear maps are conjugate by a linear automorphism of `n → R`.
 
@@ -240,5 +242,23 @@ theorem mem_orbit_conjAct_iff_exists_linearEquiv_conj {A B : Matrix n n R} :
     simp [ψ, -map_inv, -LinearEquiv.coe_inv]
   simp only [MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct, ψ.surjective.exists, key, toLin'.injective.eq_iff]
+
+namespace GeneralLinearGroup
+
+variable {S : Type*} [CommRing S]
+
+/-- **Conjugacy of invertible matrices is conjugacy of linear maps.** Two invertible matrices `u`
+and `v` are conjugate exactly when a linear automorphism `e` of `n → S` conjugates the linear map of
+`u - 1` to the linear map of `v - 1`. -/
+theorem isConj_iff_exists_linearEquiv_conj_sub_one {u v : GL n S} :
+    IsConj u v ↔ ∃ e : (n → S) ≃ₗ[S] n → S,
+      e.conj (Matrix.toLin' (u.val - 1)) = Matrix.toLin' (v.val - 1) := by
+  rw [← mem_orbit_conjAct_iff_exists_linearEquiv_conj, MulAction.mem_orbit_iff, isConj_iff,
+    ConjAct.toConjAct.surjective.exists]
+  refine exists_congr fun c ↦ ?_
+  rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_sub, sub_mul, mul_one, Units.mul_inv,
+    sub_left_inj, Units.ext_iff, Units.val_mul, Units.val_mul]
+
+end GeneralLinearGroup
 
 end Matrix

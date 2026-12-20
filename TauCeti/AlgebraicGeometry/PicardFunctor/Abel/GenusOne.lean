@@ -77,7 +77,8 @@ private theorem exists_abelJacobiMap_app_eq_mk_of_eulerDegree_eq_zero
         (graphSection x) (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹ =
       a * B := hclass.trans hL
   refine ⟨x, ?_⟩
-  rw [abelJacobiMap_app_apply, abelMap_app_graphDivisor, abelMap_app_graphDivisor, hclass']
+  rw [abelJacobiMap_app_apply, abelMap_app_graphDivisor, abelMap_app_graphDivisor,
+    graphDivisorIdealClass_def, graphDivisorIdealClass_def, hclass']
   let N := (LineBundleClass.pullbackHom (pullback.fst ξ f)).range
   exact ((map_div (QuotientGroup.mk' N) (a * B) B).symm).trans
     (congrArg (QuotientGroup.mk' N) (mul_div_cancel_right a B))

@@ -41,6 +41,8 @@ set with unique derivatives), Leibniz's rule
   when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
+* `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
+  fourth-order cases.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
@@ -162,6 +164,35 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
     Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
     iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  abel
+
+/-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
+`(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/
+theorem iteratedDeriv_three_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 3 f x) (hg : ContDiffAt 𝕜 3 g x) :
+    iteratedDeriv 3 (fun t => f t * g t) x =
+      iteratedDeriv 3 f x * g x + 3 * (iteratedDeriv 2 f x * deriv g x) +
+        3 * (deriv f x * iteratedDeriv 2 g x) + f x * iteratedDeriv 3 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  norm_num [Nat.choose]
+  abel
+
+/-- **The fourth-order product rule**: for `f`, `g` that are `C⁴` at `x`,
+`(f g)⁽⁴⁾ = f⁽⁴⁾ g + 4 f''' g' + 6 f'' g'' + 4 f' g''' + f g⁽⁴⁾` at `x`. -/
+theorem iteratedDeriv_four_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 4 f x) (hg : ContDiffAt 𝕜 4 g x) :
+    iteratedDeriv 4 (fun t => f t * g t) x =
+      iteratedDeriv 4 f x * g x + 4 * (iteratedDeriv 3 f x * deriv g x) +
+        6 * (iteratedDeriv 2 f x * iteratedDeriv 2 g x) +
+        4 * (deriv f x * iteratedDeriv 3 g x) + f x * iteratedDeriv 4 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  norm_num [Nat.choose]
   abel
 
 /-- **Leibniz's rule for multiplication by the variable**: for `h` that is `Cⁿ⁺¹` at `x`,

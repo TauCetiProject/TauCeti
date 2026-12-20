@@ -47,6 +47,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `(p + 1) × (p + 1)` minor vanishes.
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
+* `Matrix.finrank_ker_mulVecLin_map`: the kernel dimension is unchanged by a homomorphism of fields
+  applied to the entries.
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
 * `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
@@ -413,6 +415,14 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
+
+/-- A homomorphism of fields, applied to the entries, preserves the dimension of the kernel of a
+matrix. -/
+theorem finrank_ker_mulVecLin_map {K L m ι : Type*} [Field K] [Field L] [Finite m] [Fintype ι]
+    (A : Matrix m ι K) (φ : K →+* L) :
+    Module.finrank L (LinearMap.ker (A.map φ).mulVecLin) =
+      Module.finrank K (LinearMap.ker A.mulVecLin) := by
+  rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, rank_map]
 
 /-- Over a field, two matrices with the same column index type (possibly different row types)
 and the same kernel have the same rank. -/

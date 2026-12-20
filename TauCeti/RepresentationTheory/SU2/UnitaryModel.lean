@@ -86,6 +86,12 @@ theorem magneticWeight_reflect {d j : ℕ} (hj : j ≤ d) :
   rw [magneticWeight_def, magneticWeight_def, Nat.cast_sub hj]
   ring
 
+/-- The magnetic quantum number of the reversed index `Fin.rev j = d - j` is the opposite of that
+of `j`. -/
+theorem magneticWeight_rev (j : Fin (d + 1)) :
+    magneticWeight d (j.rev : ℕ) = -magneticWeight d j := by
+  rw [Fin.val_rev, Nat.add_sub_add_right, magneticWeight_reflect (Nat.lt_succ_iff.1 j.isLt)]
+
 /-- Twice the magnetic quantum number of `i` is the weight `2i - d` of the maximal torus on the
 `i`-th weight vector. -/
 theorem two_mul_magneticWeight (i : Fin (d + 1)) : 2 * magneticWeight d i = weight d i := by

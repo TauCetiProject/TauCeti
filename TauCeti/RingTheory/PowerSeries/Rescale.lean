@@ -33,6 +33,10 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 `q ≠ 1`, write `q = 1 + X ^ n W` with `n ≥ 1` and `W(0) ≠ 0`; the coefficient of `X ^ n` is
 `ω ^ n W(0)` on the left and `N W(0)` on the right.
 
+A series `f` satisfies the eigen-equation `f(c X) = a f(X)` exactly when `c ^ n = a` for each
+index `n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. The
+normed-ring case, `c ≠ 0` and `‖c‖ ≠ 1`, is in `TauCeti.RingTheory.PowerSeries.Rescale.Norm`.
+
 ## Main results
 
 * `PowerSeries.rescale_C`: rescaling the variable fixes constant power series.
@@ -53,6 +57,12 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 * `PowerSeries.eq_one_of_rescale_eq_pow`: over a commutative semiring in which nonzero elements
   cancel, a series `q` with `q(0) = 1` and `q(ω X) = q(X) ^ N` is `1` when `ω ^ n ≠ N` for every
   `n ≠ 0`.
+* `PowerSeries.rescale_eq_smul_iff`: over a commutative semiring in which nonzero elements
+  cancel, `f(c X) = a • f(X)` if and only if `c ^ n = a` whenever `coeff n f ≠ 0`.
+* `PowerSeries.rescale_eq_pow_smul_iff_eq_C_mul_X_pow`: over a commutative semiring in which
+  nonzero elements cancel, if `c ^ n = c ^ k` holds only for `n = k`, then
+  `f(c X) = c ^ k • f(X)` if and only if `f = (coeff k f) X ^ k`. The case `k = 1` is
+  `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`.
 
 ## Provenance
 
@@ -210,5 +220,44 @@ theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R
   rw [coeff_rescale, hqf, hfW] at h_coeff
   simp [coeff_X_pow_mul', coeff_one, hn, mul_left_comm] at h_coeff
   exact hω n hn (h_coeff.resolve_right hW)
+
+/-- Over a commutative semiring in which nonzero elements cancel, rescaling the variable of `f`
+by `c` equals multiplying `f` by `a` if and only if `c ^ n = a` for each index `n` at which the
+coefficient of `f` is nonzero. -/
+theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f : R⟦X⟧)
+    (c a : R) : rescale c f = a • f ↔ ∀ n, coeff n f ≠ 0 → c ^ n = a := by
+  rw [PowerSeries.ext_iff]
+  refine forall_congr' fun n ↦ ?_
+  simp only [coeff_rescale, coeff_smul, smul_eq_mul]
+  refine ⟨fun h hn ↦ mul_right_cancel₀ hn h, fun h ↦ ?_⟩
+  by_cases hn : coeff n f = 0
+  · simp [hn]
+  · rw [h hn]
+
+/-- Over a commutative semiring in which nonzero elements cancel, if `c ^ n = c ^ k` holds only for
+`n = k`, then rescaling the variable of `f` by `c` equals multiplying `f` by `c ^ k` if and only if
+`f` is a multiple `a X ^ k` of `X ^ k`, namely with `a` the coefficient of `X ^ k`. -/
+theorem rescale_eq_pow_smul_iff_eq_C_mul_X_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R]
+    (f : R⟦X⟧) {c : R} {k : ℕ} (hc : ∀ n : ℕ, c ^ n = c ^ k → n = k) :
+    rescale c f = c ^ k • f ↔ f = C (coeff k f) * X ^ k := by
+  rw [rescale_eq_smul_iff]
+  refine ⟨fun h ↦ ?_, fun h n hn ↦ ?_⟩
+  · ext n
+    rw [coeff_C_mul_X_pow]
+    split_ifs with hnk
+    · rw [hnk]
+    · by_contra hne
+      exact hnk (hc n (h n hne))
+  · rw [h, coeff_C_mul_X_pow] at hn
+    rw [(ite_ne_right_iff.1 hn).1]
+
+/-- Over a commutative semiring in which nonzero elements cancel, if `c ^ n = c` holds only for
+`n = 1`, then rescaling the variable of `f` by `c` equals multiplying `f` by `c` if and only if
+`f` is a multiple `a X` of `X`, namely with `a` the coefficient of `X`. -/
+theorem rescale_eq_smul_iff_eq_C_mul_X {R : Type*} [CommSemiring R] [IsCancelMulZero R]
+    (f : R⟦X⟧) {c : R} (hc : ∀ n : ℕ, c ^ n = c → n = 1) :
+    rescale c f = c • f ↔ f = C (coeff 1 f) * X := by
+  simpa only [pow_one] using
+    rescale_eq_pow_smul_iff_eq_C_mul_X_pow f (c := c) (k := 1) (by simpa only [pow_one] using hc)
 
 end PowerSeries

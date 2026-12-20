@@ -44,8 +44,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
-* `TauCeti.Toric.Fan.isIso_pullbackLift_faceAffineChartMap`: the chart of the common face is the
-  fibre product of the two charts over the toric scheme.
+* `TauCeti.Toric.Fan.isPullback_faceAffineChartMap_inf_affineChartι`: the chart of the common face
+  is the fibre product of the two charts over the toric scheme.
 * `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
 * `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
@@ -526,14 +526,13 @@ theorem faceAffineChartMap_inf_comp_affineChartι (Φ : Fan i) (R : Type u) [Com
         Φ.inf_mem σ.property τ.property⟩) (σ := τ)
           (Φ.inf_isFaceOf_right σ.property τ.property)).symm
 
-/-- The affine chart of `σ ⊓ τ` maps isomorphically to the pullback of the chart inclusions of `σ`
-and `τ` into `Φ.finiteFanScheme R`. -/
-theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRing R]
+/-- The chart of the common face `σ ⊓ τ` is the pullback of the chart inclusions of `σ` and `τ`. -/
+theorem isPullback_faceAffineChartMap_inf_affineChartι (Φ : Fan i) (R : Type u) [CommRing R]
     (σ τ : Φ.cones) :
-    IsIso (pullback.lift
+    IsPullback
       (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
       (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
-      (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) := by
+      (Φ.affineChartι R σ) (Φ.affineChartι R τ) := by
   let hL := Φ.inf_isFaceOf_left σ.property τ.property
   let hR := Φ.inf_isFaceOf_right σ.property τ.property
   let f := faceAffineChartMap R Φ.lattice hL
@@ -541,15 +540,23 @@ theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRin
   have : IsOpenImmersion g :=
     (Φ.isToricCone τ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice hR
   have hw := Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ
-  have hpb : IsPullback f g (Φ.affineChartι R σ) (Φ.affineChartι R τ) :=
-    IsOpenImmersion.isPullback _ _ _ _ hw.symm (le_antisymm
-      (by
-        rintro y ⟨x, hxy⟩
-        obtain ⟨z, _, hzy⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R _ _).mp hxy
-        exact ⟨z, hzy⟩)
-      (by
-        rintro _ ⟨z, rfl⟩
-        exact ⟨f z, by rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply]⟩))
-  exact hpb.isIso_pullbackLift
+  exact IsOpenImmersion.isPullback _ _ _ _ hw.symm (le_antisymm
+    (by
+      rintro y ⟨x, hxy⟩
+      obtain ⟨z, _, hzy⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R _ _).mp hxy
+      exact ⟨z, hzy⟩)
+    (by
+      rintro _ ⟨z, rfl⟩
+      exact ⟨f z, by rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply]⟩))
+
+/-- The affine chart of `σ ⊓ τ` maps isomorphically to the pullback of the chart inclusions of `σ`
+and `τ` into `Φ.finiteFanScheme R`. -/
+theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) :
+    IsIso (pullback.lift
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
+      (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) :=
+  (Φ.isPullback_faceAffineChartMap_inf_affineChartι R σ τ).isIso_pullbackLift
 
 end TauCeti.Toric.Fan

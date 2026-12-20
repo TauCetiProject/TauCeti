@@ -48,6 +48,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `AlgebraicGeometry.Scheme.Hom.algebraMap_sections`: the ring map underlying that algebra.
 * `AlgebraicGeometry.Scheme.Hom.fromSpec_toSpec`: an affine open chart respects its induced
   algebra structure over `R`.
+* `AlgebraicGeometry.IsAffineOpen.fromSpecOver`: the canonical affine open chart as a morphism
+  over the affine base.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
@@ -57,6 +59,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_specMap_algebraMap_self`: for an isomorphism over
+  `Spec R`, that square is cartesian.
 * `AlgebraicGeometry.Scheme.Hom.isOver_left`: the underlying morphism of a morphism
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
@@ -183,6 +187,31 @@ end appLE
 
 end AlgebraicGeometry.Scheme.Hom
 
+namespace AlgebraicGeometry.IsAffineOpen
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] {U : X.Opens}
+
+/-- The canonical affine chart, regarded as a morphism of schemes over the affine base. -/
+noncomputable def fromSpecOver (hU : IsAffineOpen U) :
+    letI := (X ↘ Spec (.of R)).sectionsAlgebra U
+    Over.mk (Spec.algebraMap R Γ(X, U)) ⟶ Over.mk (X ↘ Spec (.of R)) :=
+  Over.homMk hU.fromSpec ((X ↘ Spec (.of R)).fromSpec_toSpec hU)
+
+/-- The underlying scheme morphism of the chart over the base is its open immersion. -/
+@[simp]
+theorem fromSpecOver_left (hU : IsAffineOpen U) :
+    (hU.fromSpecOver (R := R)).left = hU.fromSpec := by
+  unfold fromSpecOver
+  exact Over.homMk_left _ _
+
+/-- The underlying morphism of the canonical affine chart over the base is an open immersion. -/
+instance isOpenImmersion_fromSpecOver (hU : IsAffineOpen U) :
+    IsOpenImmersion (hU.fromSpecOver (R := R)).left := by
+  rw [fromSpecOver_left]
+  infer_instance
+
+end AlgebraicGeometry.IsAffineOpen
+
 namespace AlgebraicGeometry.Spec
 
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
@@ -218,6 +247,20 @@ theorem commSq_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Typ
   refine ⟨?_⟩
   rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
   exact hf.comp_over
+
+/-- **An isomorphism over `Spec R` is a base change along the identity.** For an isomorphism
+`f : X ⟶ Y` of schemes over `Spec R`, the square with sides `f`, the structure morphisms and
+`Spec.map (CommRingCat.ofHom (algebraMap R R))` is cartesian. -/
+theorem isPullback_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Type u)
+    [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
+    [IsIso f] :
+    IsPullback f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  -- The bottom side is the identity of `Spec R`, so both horizontal sides are isomorphisms.
+  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    infer_instance
+  exact IsPullback.of_horiz_isIso (f.commSq_specMap_algebraMap_self R)
 
 /-- The underlying morphism of a morphism `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` of schemes over `S`
 is a morphism over `S`, for the given structure morphisms of `X` and `Y`. Mathlib's instance for

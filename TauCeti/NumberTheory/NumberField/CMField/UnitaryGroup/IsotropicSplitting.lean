@@ -57,6 +57,7 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
   `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
 * `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`.
+* `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.adelicLineShift_mem_rationalPoints`: the line shift by a row over
   `E` lies in `Γ_V`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent`: `z_D(M) = n(0, -j (M - M*))`, so
@@ -499,6 +500,31 @@ theorem adelicCenter_add (M N : Matrix p p (InfiniteAdeleRing E) × Matrix p p �
     congr 2
     simp only [Prod.snd_add, conjTranspose_add]
     abel
+
+/-- The central element `z_D(M)`, the shear by `M - M*`, is the unipotent element `n(0, -2 j M)`
+for `j ∈ Eˣ` with `j* = -j`: only the hermitian part of the second parameter of `n`
+matters. -/
+theorem adelicCenter_eq_adelicUnipotent_smul
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    D.adelicCenter M = D.adelicUnipotent hj 0
+      (algebraMap E (InfiniteAdeleRing E) (-(2 * j)) • M.1,
+        algebraMap E 𝔸ᶠ[E] (-(2 * j)) • M.2) := by
+  have hc : D.adelicCenter M = D.adelicUnipotent hj 0
+      (-(algebraMap E (InfiniteAdeleRing E) j • (M.1 - M.1ᴴ)),
+        -(algebraMap E 𝔸ᶠ[E] j • (M.2 - M.2ᴴ))) := by
+    refine Subtype.ext (Prod.ext ?_ ?_)
+    · rw [adelicCenter_fst, adelicUnipotent_fst,
+        shear_eq_unipotent _ (Units.star_coe_map_eq_neg algebraMap_star_comm hj)]
+      simp only [Units.coe_map, MonoidHom.coe_ofClass, Prod.fst_zero]
+    · rw [adelicCenter_snd, adelicUnipotent_snd,
+        shear_eq_unipotent _ (Units.star_coe_map_eq_neg algebraMap_star_comm hj)]
+      simp only [Units.coe_map, MonoidHom.coe_ofClass, Prod.snd_zero]
+  rw [hc, adelicUnipotent_eq_adelicUnipotent_iff]
+  refine ⟨rfl, ?_, ?_⟩ <;>
+    simp only [conjTranspose_smul, conjTranspose_neg, conjTranspose_sub,
+      conjTranspose_conjTranspose, ← algebraMap_star_comm, star_neg, star_mul, hj, star_ofNat,
+      map_neg, map_mul, map_ofNat] <;>
+    module
 
 /-! ### Line shifts -/
 

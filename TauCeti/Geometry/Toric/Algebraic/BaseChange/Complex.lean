@@ -23,6 +23,8 @@ to the existing complex one. The comparison is natural in morphisms of fans.
 
 ## Main declarations
 
+* `TauCeti.Toric.affineToricSchemeMap_comp_affineToricSchemeIsoAddMonoidAlgebraSpec_hom`: naturality
+  of the change of exponent notation on affine charts.
 * `TauCeti.Toric.Fan.affineChartDiagramComplexIso`: the isomorphism of chart diagrams.
 * `TauCeti.Toric.Fan.finiteFanSchemeComplexIso`: `X_{Φ,ℂ}` is the algebraic realization of `Φ`.
 * `TauCeti.Toric.Fan.finiteFanSchemeComplexIso_hom_comp_algebraicRealizationStructureMap`: the
@@ -60,8 +62,9 @@ private theorem affineCoordinateRingMap_comp_toMultiplicativeAlgEquiv
       AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, affineCoordinateRingMap_single,
       coneChartRingMap_single]) (Subsingleton.elim _ _)
 
--- The change of exponent notation is natural in compatible maps of integral lattices.
-private theorem affineToricSchemeMap_comp_complexChartComparison
+/-- The change of exponent notation is natural in compatible maps of integral lattices. -/
+@[reassoc]
+theorem affineToricSchemeMap_comp_affineToricSchemeIsoAddMonoidAlgebraSpec_hom
     (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
     (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
     (h : Set.MapsTo g (σ : Set V) (τ : Set V')) :
@@ -94,8 +97,8 @@ noncomputable def affineChartDiagramComplexIso : Φ.affineToricDiagram ≅ Φ.af
       simp only [Functor.mapIso_hom, Over.forget_map, affineToricDiagram_map,
         affineChartDiagram_map, faceAffineToricSchemeMap_eq_affineToricSchemeMap,
         faceAffineChartMap_eq_coneChartMap]
-      exact affineToricSchemeMap_comp_complexChartComparison Φ.lattice Φ.lattice
-        (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl)
+      exact affineToricSchemeMap_comp_affineToricSchemeIsoAddMonoidAlgebraSpec_hom
+        Φ.lattice Φ.lattice (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl)
         (show Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ.val : Set V) (σ.val : Set V) from
           fun _ hx ↦ hτσ.le hx)
 
@@ -176,7 +179,7 @@ theorem finiteFanSchemeComplexIso_hom_comp_algebraicMap (f : FanHom Φ Ψ) :
     f.affineChartι_comp_schemeMap, ← Category.assoc, ← Category.assoc]
   congr 1
   rw [affineToricChartMap_def, affineChartMap_def]
-  exact affineToricSchemeMap_comp_complexChartComparison Φ.lattice Ψ.lattice
+  exact affineToricSchemeMap_comp_affineToricSchemeIsoAddMonoidAlgebraSpec_hom Φ.lattice Ψ.lattice
     f.latticeMap f.realMap f.map_lattice (f.mapsTo_leastCone σ.property)
 
 end TauCeti.Toric.FanHom

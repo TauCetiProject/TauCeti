@@ -37,6 +37,8 @@ cocycle with values in the dual group `H^∨`.
 
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.
+* `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
+  cocycle is trivial on its normal closure if and only if it is trivial on the set.
 * `TauCeti.CrossedCocycle.toSemidirectHom_smul` and `TauCeti.CrossedCocycle.toSplitting_smul`:
   gauge by `h` conjugates the lift by `SemidirectProduct.inl h`.
 * `TauCeti.CrossedCocycle.isConj_toSplitting_iff`: two splittings are conjugate exactly when the
@@ -162,6 +164,20 @@ theorem ext_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
   apply SemidirectProduct.ext
   · simpa only [left_toSemidirectHom] using h s hs
   · simp only [right_toSemidirectHom]
+
+/-- **A crossed cocycle is trivial on a normal closure** if the generating set acts trivially and
+the cocycle has the value `1` at each element of the generating set. -/
+theorem forall_mem_normalClosure_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
+    (c : CrossedCocycle α) {s : Set Γ} (hs : ∀ r ∈ s, α r = 1) :
+    (∀ γ ∈ Subgroup.normalClosure s, c γ = 1) ↔ ∀ r ∈ s, c r = 1 := by
+  refine ⟨fun h r hr ↦ h r (Subgroup.subset_normalClosure hr), fun h γ hγ ↦ ?_⟩
+  -- The set where `α` and `c` are trivial is the kernel of `γ ↦ (c γ, α γ)`, a normal subgroup.
+  let f := c.toSemidirectHom (β := MonoidHom.id (MulAut H)) (η := α)
+  have hf (δ : Γ) : (f δ).left = c δ := left_toSemidirectHom (β := MonoidHom.id _) c δ
+  have hle : Subgroup.normalClosure s ≤ f.ker := Subgroup.normalClosure_le_normal fun r hr ↦
+    MonoidHom.mem_ker.2 <| SemidirectProduct.ext ((hf r).trans (h r hr))
+      ((right_toSemidirectHom (β := MonoidHom.id _) c r).trans (hs r hr))
+  rw [← hf, MonoidHom.mem_ker.1 (hle hγ), SemidirectProduct.one_left]
 
 /-! ### Splittings of the semidirect product -/
 

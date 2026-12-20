@@ -676,6 +676,16 @@ variable [NormOneClass R]
 theorem integral_le_bounded : integral (robbaCoeff R) ≤ (bounded R).toSubring :=
   fun _ hf ↦ ⟨1, Set.forall_mem_range.2 (mem_integral.1 hf)⟩
 
+/-- The integral Robba ring acts on the bounded Robba ring by the natural inclusion. -/
+noncomputable instance : Algebra (integral (robbaCoeff R)) (bounded R) :=
+  (Subring.inclusion integral_le_bounded).toAlgebra
+
+/-- The inclusion into the bounded ring preserves the underlying Robba series. -/
+@[simp]
+theorem coe_algebraMap_integral (x : integral (robbaCoeff R)) :
+    (algebraMap (integral (robbaCoeff R)) (bounded R) x : RobbaRing R) = x.val :=
+  (rfl)
+
 end CommRing
 
 end RobbaRing

@@ -86,6 +86,9 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 `ε → 0`, so that a constant factor does not change an exponential rate in large deviations.
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
+Likewise `n ^ c → ∞` along the naturals for `c > 0`, so a quantity bounded below by `a * n ^ c`
+at every positive natural `n`, with `a ≠ 0`, is infinite; this makes an optimal constant infinite
+once it is shown to grow like a positive power of a length.
 A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
 along any nontrivial filter. A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to
 `0` when `a → 0` and `b` is eventually bounded by a finite constant. Its geometric-mean case
@@ -618,6 +621,13 @@ theorem ofReal_mul_rpow {a : ℝ} (ha : 0 ≤ a) (r d : ℝ) :
     ENNReal.ofReal (a * r) ^ d = ENNReal.ofReal a ^ d * ENNReal.ofReal r ^ d := by
   rw [ofReal_mul ha, mul_rpow_of_ne_top ofReal_ne_top ofReal_ne_top]
 
+/-- Squaring `ENNReal.ofReal (x ^ s) * b` doubles the exponent of the real weight `x ≥ 0`. -/
+theorem sq_ofReal_rpow_mul {x : ℝ} (hx : 0 ≤ x) (s : ℝ) (b : ℝ≥0∞) :
+    (ENNReal.ofReal (x ^ s) * b) ^ 2 = ENNReal.ofReal (x ^ (2 * s)) * b ^ 2 := by
+  rw [mul_pow, ← ofReal_pow (Real.rpow_nonneg hx s), mul_comm (2 : ℝ)]
+  congr 2
+  exact (Real.rpow_mul_natCast hx s 2).symm
+
 /-- For nonnegative bases and exponents, `ENNReal.ofReal` commutes with a product of real powers
 `a ^ p * b ^ q`. -/
 theorem ofReal_rpow_mul_ofReal_rpow {a b p q : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hp : 0 ≤ p)
@@ -826,6 +836,16 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
+
+/-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
+`c > 0`, is infinite. -/
+theorem eq_top_of_forall_mul_natCast_rpow_le {c : ℝ} (hc : 0 < c) {a T : ℝ≥0∞} (ha : a ≠ 0)
+    (h : ∀ n : ℕ, n ≠ 0 → a * (n : ℝ≥0∞) ^ c ≤ T) : T = ∞ := by
+  have hlim := Tendsto.const_mul ((tendsto_rpow_at_top hc).comp tendsto_nat_nhds_top)
+    (Or.inl top_ne_zero) (a := a)
+  rw [mul_top ha] at hlim
+  exact top_le_iff.1 (le_of_tendsto hlim
+    (Filter.eventually_atTop.2 ⟨1, fun n hn ↦ h n (Nat.one_le_iff_ne_zero.1 hn)⟩))
 
 /-- The inverse square root of a real `x` is at most `‖x‖ₑ ^ (-1/2)`, as a value in `ℝ≥0∞`. The two
 agree for `x > 0`; for `x ≤ 0` the left side is `0`. -/
