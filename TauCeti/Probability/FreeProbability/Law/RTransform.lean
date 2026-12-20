@@ -433,15 +433,10 @@ and `ν`, `R_{μ ⊞ ν} = R_μ + R_ν` on a neighbourhood of `0`. -/
 theorem rTransform_freeConv_eventuallyEq {ν : Measure ℝ} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     (μ.freeConv ν).rTransform =ᶠ[𝓝 0] μ.rTransform + ν.rTransform := by
-  obtain ⟨r₁, h₁⟩ := exists_ae_norm_le_of_isBounded_support hμ.isBounded
-  obtain ⟨r₂, h₂⟩ := exists_ae_norm_le_of_isBounded_support hν.isBounded
-  simp only [Real.norm_eq_abs] at h₁ h₂
-  have hsmall (r : ℝ) : ∀ᶠ w : ℂ in 𝓝 0, 16 * r * ‖w‖ < 1 :=
-    (by fun_prop : Continuous fun w : ℂ ↦ 16 * r * ‖w‖).continuousAt.eventually_lt
-      continuousAt_const (by simp)
-  filter_upwards [hsmall r₁, hsmall r₂] with w hw₁ hw₂
-  exact rTransform_freeConv hμ hν (hasSum_rTransform h₁ hw₁).summable
-    (hasSum_rTransform h₂ hw₂).summable
+  filter_upwards [(hasFPowerSeriesAt_rTransform hμ).eventually_hasSum,
+    (hasFPowerSeriesAt_rTransform hν).eventually_hasSum] with w h₁ h₂
+  simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] at h₁ h₂
+  exact rTransform_freeConv hμ hν h₁.summable h₂.summable
 
 /-- The R-transform of a free convolution power: `R_{μ^{⊞N}} = N R_μ` for a compactly supported
 probability measure `μ`. -/
