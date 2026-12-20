@@ -1,0 +1,302 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.LineBundle
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Coefficients
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
+
+/-!
+# The normal model structure on the total space of a line bundle
+
+Let `V` be a line bundle with model fibre `ℂ` over a Riemann surface `M`, a complex manifold
+modelled on `ℂ`, let `A` be a finite bundle atlas of `V`, and let `D` be a real Cauchy–Riemann
+operator on `V`. In chart `i` of `A`, with holomorphic coordinate `z`, a section `s` reads as
+`sᵢ = A.coord i s` and `D s` as `∂bar sᵢ + Zᵢ sᵢ`
+(`TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder`).
+The zeroth-order term takes values in the `(0,1)`-forms, `Zᵢ v ξ = conj ξ • Zᵢ v 1`
+(`TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_apply_eq_conj_smul`), so with the coefficients
+`ν i`, `μ i` of `Zᵢ v 1 = ν i z * v + μ i z * conj v` the operator reads
+`∂bar sᵢ + ν i sᵢ + μ i conj sᵢ`, the form of the normal operator of an embedded curve in a
+holomorphic chart and a frame of its normal line. Such coefficients exist and can be taken smooth
+on all of `ℂ` (`TauCeti.FiniteBundleAtlas.exists_contDiff_chartZeroOrder_apply_one_eq`).
+
+Taubes's limits of Seiberg–Witten solutions concentrating along an embedded pseudoholomorphic curve
+`C` are pseudoholomorphic cycles in the total space of the normal line `N_C`, for the normal model
+structure `J_N` assembled from the model structures `TauCeti.normalModelStructure (ν i) (μ i)` of
+the charts (`TauCeti.IsNormalModelAtlas.smoothNormalModelStructure`). This file provides that
+atlas for every line bundle with model fibre `ℂ` and real Cauchy–Riemann operator, and identifies
+the `J_N`-holomorphic graphs with the solutions of `D`.
+
+* **Bundle charts.** The bundle chart `A.totalSpaceChart i (z, w)`
+  (`TauCeti.FiniteBundleAtlas.totalSpaceChart`) is the point with fibre coordinate `w`, in the
+  trivialization of chart `i`, over the point with coordinate `z` in chart `i`. Over the chart image
+  it is the inverse of a chart of the total space
+  (`TauCeti.FiniteBundleAtlas.totalSpaceChart_eq_chartAt_symm`), hence a local diffeomorphism
+  (`TauCeti.FiniteBundleAtlas.isLocalDiffeomorphAt_totalSpaceChart`). For this the total space is
+  charted over the product `ℂ × ℂ` (`TauCeti.chartedSpaceTotalSpaceProd`).
+* **Changes of chart.** Two bundle charts differ by `(z', w') ↦ (τ z', g z' * w')`
+  (`TauCeti.FiniteBundleAtlas.totalSpaceChart_transition_coordChangeL`), where the chart transition
+  `τ` is holomorphic (`TauCeti.FiniteBundleAtlas.hasDerivAt_transition`) and `g` is the coordinate
+  change of `V`, multiplication by a complex number
+  (`Bundle.Trivialization.coordChangeL_apply_eq_mul`). The coefficients change by the
+  transformation law `g ν_j - ∂bar g = conj τ' (ν_i ∘ τ) g`, `g μ_j = conj τ' (μ_i ∘ τ) conj g` of
+  `TauCeti.IsNormalModelAtlas` (`TauCeti.FiniteBundleAtlas.chartZeroOrder_coeff_change`). So the
+  bundle charts with these coefficients form a normal model atlas
+  (`TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`).
+* **Holomorphic graphs.** The graph `y ↦ (y, s y)` of a section differentiable at `x` is
+  `J_N`-holomorphic at `x` exactly when `D s` vanishes at `x`
+  (`TauCeti.FiniteBundleAtlas.isPseudoholomorphicAt_section_iff`), and it is a `J_N`-holomorphic
+  curve exactly when `D s = 0`
+  (`TauCeti.FiniteBundleAtlas.isPseudoholomorphic_section_iff`). In a bundle chart this is
+  `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_graph_iff` together with the chart formula of
+  `D` (`TauCeti.FiniteBundleAtlas.isPseudoholomorphicAt_totalSpaceChart_coord_iff`).
+
+Applied to the normal line of an embedded curve, presented with model fibre `ℂ`, and its normal
+operator `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator`, this identifies a component of a
+limiting `J_N`-cycle that is the graph of a section with a solution of the normal operator, as in
+Taubes's analysis of curves of multiplicity one. That presentation of the normal line is not
+constructed here.
+
+## Main results
+
+* `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`: the bundle charts, with the
+  coefficients of `D`, are a normal model atlas.
+* `TauCeti.FiniteBundleAtlas.isPseudoholomorphicAt_section_iff`,
+  `TauCeti.FiniteBundleAtlas.isPseudoholomorphic_section_iff`: holomorphic graphs are the solutions
+  of `D`.
+* `TauCeti.FiniteBundleAtlas.exists_isNormalModelAtlas_totalSpaceChart`: for a smooth operator,
+  smooth coefficients, the atlas and the graph criterion together.
+
+## References
+
+* C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
+  J. Amer. Math. Soc. 9 (1996), 845–918.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition, AMS
+  Colloquium Publications 52, 2012, Appendix C.1 (real Cauchy–Riemann operators in local
+  coordinates and frames).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set Filter Complex ComplexConjugate
+open ContinuousLinearMap (complexAntilinearPartL)
+open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
+
+namespace TauCeti
+
+namespace FiniteBundleAtlas
+
+/-! ### The normal model atlas of a real Cauchy–Riemann operator -/
+
+section CauchyRiemann
+
+open SmoothAlmostComplexStructure
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ, ℂ) ∞ M]
+  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
+  [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ V)
+  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+
+/-- **The total space of a line bundle with a real Cauchy–Riemann operator is a normal model
+atlas.** Let `D` be a real Cauchy–Riemann operator on a line bundle `V` with model fibre `ℂ` over a
+Riemann surface `M`, and let `ν i`, `μ i` be smooth functions on `ℂ` with which, on the image of
+chart `i` of a finite bundle atlas `A`, the zeroth-order term of `D` in chart `i` reads as
+`Zᵢ v = (ν i z * v + μ i z * conj v) dzbar`. Then the bundle charts
+`A.totalSpaceChart i` on `A.image i × ℂ`, with the coefficients `ν i`, `μ i`, are a normal model
+atlas of the total space of `V`. -/
+theorem isNormalModelAtlas_totalSpaceChart
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
+    (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ := by
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  refine ⟨fun i ↦ (A.image i).isOpen.prod isOpen_univ,
+    fun i p ↦ A.isLocalDiffeomorphAt_totalSpaceChart p.property.1, fun y ↦ ?_, hνμ, ?_⟩
+  · -- Every point lies over the domain of some chart.
+    obtain ⟨i, hi⟩ := A.exists_mem_dom y.proj
+    exact ⟨i, (A.chart i y.proj, (A.triv i y).2), ⟨A.mem_image.2 ⟨_, hi, rfl⟩, trivial⟩,
+      A.totalSpaceChart_chart_triv hi⟩
+  · intro i j p p' hp hp' hpp'
+    -- Both charts sit over the same base point, which lies over the overlap.
+    have hproj : (A.chart i).symm p.1 = (A.chart j).symm p'.1 := by
+      simpa only [totalSpaceChart_proj] using congrArg TotalSpace.proj hpp'
+    have hxi : (A.chart j).symm p'.1 ∈ A.dom i := hproj ▸ A.symm_mem_dom hp.1
+    have hz : p'.1 ∈ A.overlap i j := A.mem_overlap.2 ⟨_, ⟨hxi, A.symm_mem_dom hp'.1⟩,
+      (A.chart j).right_inv (A.image_subset_target_inter_preimage_baseSet j hp'.1).1⟩
+    have hτ : A.transition i j p'.1 = p.1 := by
+      rw [transition_eq_symm_trans, OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hproj,
+        (A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hp.1).1]
+    -- On the overlap, the change of bundle chart multiplies the fibre coordinate by the value at
+    -- `1` of the coordinate change.
+    have hmul {p'' : ℂ × ℂ} (hp'' : p''.1 ∈ A.overlap i j) :
+        A.totalSpaceChart i (A.transition i j p''.1,
+          (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm p''.1) 1 * p''.2) =
+        A.totalSpaceChart j p'' := by
+      have hx := A.symm_mem_baseSet_inter_of_mem_overlap hp''
+      rw [← Trivialization.coordChangeL_apply_eq_mul ℝ _ _ ⟨hx.2, hx.1⟩]
+      exact A.totalSpaceChart_transition_coordChangeL hp''
+    obtain ⟨hl1, hl2⟩ := A.chartZeroOrder_coeff_change hD hZ hz
+    refine ⟨A.transition i j, _, _, A.hasDerivAt_transition hz,
+      A.differentiableAt_coordChangeL_apply
+        (A.image_subset_target_inter_preimage_baseSet j (A.overlap_subset_image i j hz)).1
+        (A.symm_mem_baseSet_inter_of_mem_overlap hz).symm 1, Prod.ext hτ ?_, ?_, hl1, hl2⟩
+    · -- The fibre coordinates in chart `i` of the two points agree.
+      have hw := congrArg (fun y ↦ (A.triv i y).2) ((hmul hz).trans hpp'.symm)
+      rwa [A.triv_totalSpaceChart (p := (_, _)) (hτ ▸ hp.1), A.triv_totalSpaceChart hp.1] at hw
+    · filter_upwards [((A.isOpen_overlap i j).prod isOpen_univ).mem_nhds
+        (mem_prod.2 ⟨hz, mem_univ p'.2⟩)] with p'' hp''
+      exact hmul hp''.1
+
+/-- **Holomorphic sections in a bundle chart are the solutions of the operator.** Under the
+hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a
+section of `V` differentiable at a point `x` of the domain of chart `i`. The section written in
+the bundle chart `i` as `z ↦ A.totalSpaceChart i (z, sᵢ z)`, with `sᵢ = A.coord i s` the reading
+of `s`, is
+pseudoholomorphic at the chart point `A.chart i x`, for the standard structure on `ℂ` and the
+normal model structure, exactly when `D s` vanishes at `x`. -/
+theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
+    (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
+    {s : Π x, V x} {x : M}
+    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) x)
+    {i : Fin A.n} (hx : x ∈ A.dom i) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+    IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
+        (A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).smoothNormalModelStructure
+        (fun z ↦ A.totalSpaceChart i (z, A.coord i s z)) (A.chart i x) ↔ D s x = 0 := by
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+  have hz : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
+  have hsym : (A.chart i).symm (A.chart i x) = x :=
+    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
+  rw [(A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).isPseudoholomorphicAt_graph_iff
+    (A.differentiableAt_coord hs hx) ⟨hz, trivial⟩]
+  -- By the chart formula, the left side is the value at `1` of the reading of `D s`.
+  have hcf := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
+    (by rwa [hsym])
+  have h1 : conjWirtingerDeriv (A.coord i s) (A.chart i x) 1 + ν i (A.chart i x) *
+      A.coord i s (A.chart i x) + μ i (A.chart i x) * conj (A.coord i s (A.chart i x)) =
+      A.tangentHom.coord i (D s) (A.chart i x) 1 := by
+    rw [hcf, add_apply, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL, hZ i _ hz,
+      add_assoc]
+  rw [h1]
+  -- The reading of `D s` is a complex antilinear form, so it vanishes exactly at its value at `1`,
+  -- and it vanishes exactly where `D s` does.
+  have hz' : A.chart i x ∈ A.tangentHom.image i := by rwa [image_tangentHom]
+  have hcoord : A.tangentHom.coord i (D s) (A.chart i x) = 0 ↔ D s x = 0 := by
+    rw [← A.tangentHom.coord_zero i hz', A.tangentHom.coord_eq_coord_iff hz', chart_tangentHom,
+      hsym, Pi.zero_apply]
+  rw [← hcoord]
+  refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, zero_apply]⟩
+  ext ξ
+  rw [A.coord_tangentHom_apply_eq_conj_smul hz (hD.isZeroOneForm _ _) ξ, h0, smul_zero, zero_apply]
+
+/-- **Holomorphic sections of the total space are the solutions of the operator.** Under the
+hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph
+`y ↦ (y, s y)` of a section `s` of `V` differentiable at `x` is pseudoholomorphic at `x`, for the
+almost complex structure of the Riemann surface and the normal model structure on the total space,
+exactly when `D s` vanishes at `x`. -/
+theorem isPseudoholomorphicAt_section_iff
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
+    (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
+    {s : Π x, V x} {x : M}
+    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) x) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+    IsPseudoholomorphicAt (ofComplexManifold ℂ M)
+        (A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).smoothNormalModelStructure
+        (fun y ↦ TotalSpace.mk' ℂ y (s y)) x ↔ D s x = 0 := by
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+  obtain ⟨i, hx⟩ := A.exists_mem_dom x
+  have hsrc := A.dom_subset_chart_source i hx
+  -- The chart `i` is holomorphic at `x`, and its inverse at the chart point.
+  have hc := isPseudoholomorphicAt_chartAt hsrc
+  have hcs := isPseudoholomorphicAt_chartAt_symm ((A.chart i).map_source hsrc)
+  rw [← A.isPseudoholomorphicAt_totalSpaceChart_coord_iff hD hνμ hZ hs hx]
+  constructor
+  · -- Near the chart point, the section read in chart `i` is the graph composed with the inverse
+    -- chart.
+    intro h
+    have hz : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
+    rw [← (A.chart i).left_inv hsrc] at h
+    refine (h.comp hcs).congr_of_eventuallyEq ?_
+    filter_upwards [(A.image i).isOpen.mem_nhds hz] with z hz'
+    obtain ⟨y, hy, rfl⟩ := A.mem_image.1 hz'
+    rw [Function.comp_apply, (A.chart i).left_inv (A.dom_subset_chart_source i hy),
+      A.totalSpaceChart_chart_coord hy]
+  · intro h
+    refine (h.comp hc).congr_of_eventuallyEq ?_
+    filter_upwards [(A.isOpen_dom i).mem_nhds hx] with y hy
+    rw [Function.comp_apply, A.totalSpaceChart_chart_coord hy]
+
+/-- **Holomorphic sections of the total space are the solutions of the operator**, globally:
+under the hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph
+of a differentiable section `s` of `V` is a pseudoholomorphic curve for the normal model structure
+exactly when `D s = 0`. -/
+theorem isPseudoholomorphic_section_iff
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
+    (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
+    {s : Π x, V x}
+    (hs : MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) fun x ↦ TotalSpace.mk' ℂ x (s x)) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+    IsPseudoholomorphic (ofComplexManifold ℂ M)
+        (A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).smoothNormalModelStructure
+        (fun y ↦ TotalSpace.mk' ℂ y (s y)) ↔ D s = 0 := by
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+  rw [isPseudoholomorphic_iff, funext_iff]
+  exact forall_congr' fun x ↦
+    A.isPseudoholomorphicAt_section_iff hD hνμ hZ (hs x)
+
+/-- **The normal model structure on the total space of a line bundle.** Let `D` be a smooth real
+Cauchy–Riemann operator on a line bundle `V` with model fibre `ℂ` over a Riemann surface, and `A` a
+finite bundle atlas of `V`. There are smooth coefficients `ν i`, `μ i` reading the zeroth-order
+term of `D` in the charts of `A`, they make the bundle charts of `A` a normal model atlas of the
+total space of `V`, and for its normal model structure the graph of a differentiable section `s` is
+a pseudoholomorphic curve exactly when `D s = 0`. -/
+theorem exists_isNormalModelAtlas_totalSpaceChart
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+    (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+    ∃ (ν μ : Fin A.n → ℂ → ℂ)
+      (h : IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ),
+      (∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v) ∧
+      ∀ s : Π x, V x,
+        MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) →
+        (IsPseudoholomorphic (ofComplexManifold ℂ M) h.smoothNormalModelStructure
+          (fun y ↦ TotalSpace.mk' ℂ y (s y)) ↔ D s = 0) := by
+  obtain ⟨ν, μ, hνμ, hZ⟩ := A.exists_contDiff_chartZeroOrder_apply_one_eq hD hDs
+  exact ⟨ν, μ, A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ, hZ,
+    fun _ hs ↦ A.isPseudoholomorphic_section_iff hD hνμ hZ hs⟩
+
+end CauchyRiemann
+
+end FiniteBundleAtlas
+
+end TauCeti
