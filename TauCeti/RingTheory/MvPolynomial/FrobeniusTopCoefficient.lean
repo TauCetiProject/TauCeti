@@ -115,55 +115,24 @@ private theorem coeff_linearSubst_of_monomial {g : Matrix σ σ R}
         ← X_pow_eq_monomial]
       exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
 
-omit [Fact p.Prime] [CharP R p] [DecidableEq σ] in
-/-- The top monomial as a product of powers of the variables. -/
-private theorem monomial_top : (monomial (top σ p r) 1 : MvPolynomial σ R) =
-    ∏ i, X i ^ (p ^ r - 1) := by
-  rw [monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (by simp)]
-  simp only [Finsupp.coe_equivFunOnFinite_symm]
-
-omit [CharP R p] in
-/-- The formula for the top monomial and a transvection. -/
+omit [CharP R p] [Fact p.Prime] in
+/-- The formula for the top monomial and a transvection. The transvection sends `i` to the variable
+`j`, so it raises the weight that is `0` at `i` and `1` at the other variables. -/
 private theorem coeff_linearSubst_transvection {i j : σ} (hij : i ≠ j) (c : R) :
     (linearSubst (transvection i j c) (monomial (top σ p r) 1)).coeff
       (top σ p r) = 1 := by
-  have hq : 0 < p ^ r := pow_pos (Fact.out : p.Prime).pos r
-  set L := linearSubst (transvection i j c)
-  have hL (a : σ) : L (X a) = X a + if a = i then C c * X j else 0 := by
-    rw [linearSubst_X]
-    simp only [transvection, Matrix.add_apply, Matrix.one_apply,
-      Matrix.single_apply, C_add, add_mul, Finset.sum_add_distrib]
-    congr 1
-    · simp [apply_ite C, ite_mul]
-    · by_cases h : a = i
-      · simp [h, apply_ite C, ite_mul]
-      · simp [h, Ne.symm h]
-  let B : MvPolynomial σ R := ∏ a ∈ Finset.univ.erase i, X a ^ (p ^ r - 1)
-  have hB : L B = B := by
-    rw [map_prod]
-    refine Finset.prod_congr rfl fun a ha ↦ ?_
-    rw [map_pow, hL, ite_eq_right (Finset.ne_of_mem_erase ha), add_zero]
-  have hp : (monomial (top σ p r) 1 : MvPolynomial σ R) = X i ^ (p ^ r - 1) * B :=
-    (monomial_top p r).trans (Finset.mul_prod_erase _ _ (Finset.mem_univ i)).symm
-  have hz : ((X i + C c * X j) ^ (p ^ r - 1) - X i ^ (p ^ r - 1)) * B ∈
-      Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ p ^ r) := by
-    have hdvd : (X j : MvPolynomial σ R) ^ p ^ r ∣
-        ((X i + C c * X j) ^ (p ^ r - 1) - X i ^ (p ^ r - 1)) * B := by
-      rw [← Nat.sub_add_cancel hq, pow_succ']
-      refine mul_dvd_mul ((Dvd.intro_left (C c) ?_).trans (sub_dvd_pow_sub_pow _ _ _))
-        (Finset.dvd_prod_of_mem _ (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ _⟩))
-      exact (add_sub_cancel_left _ _).symm
-    exact Ideal.mem_of_dvd _ hdvd (Ideal.subset_span ⟨j, rfl⟩)
-  have h0 : ((X i + C c * X j) ^ (p ^ r - 1) * B).coeff (top σ p r) =
-      (X i ^ (p ^ r - 1) * B).coeff (top σ p r) := by
-    have h := mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp hz (top σ p r) (top_lt p r)
-    simpa [sub_mul, sub_eq_zero] using h
-  have hLi : L (X i) = X i + C c * X j := by rw [hL, ite_eq_left rfl]
-  calc (L (monomial (top σ p r) 1)).coeff (top σ p r)
-      = ((X i + C c * X j) ^ (p ^ r - 1) * B).coeff (top σ p r) := by
-        rw [hp, map_mul, map_pow, hLi, hB]
-    _ = (monomial (top σ p r) 1 : MvPolynomial σ R).coeff (top σ p r) := by rw [h0, hp]
-    _ = 1 := by rw [coeff_monomial, ite_eq_left rfl]
+  rw [coeff_linearSubst_eq_coeff_rescale_of_least_weight _ _
+    (fun a ↦ if a = i then 0 else 1 : σ → ℕ) (fun a b hab h ↦ ?_) _ fun β hβ ↦ ?_]
+  · have h1 : (fun a ↦ transvection i j c a a) = 1 := funext fun a ↦ by
+      have h : ¬ (i = a ∧ j = a) := fun h ↦ hij (h.1.trans h.2.symm)
+      simp [transvection, h]
+    rw [h1, rescale_one, AlgHom.id_apply, coeff_monomial, ite_eq_left rfl]
+  · have h' : i = a ∧ j = b := by
+      by_contra hn
+      simp [transvection, Matrix.one_apply_ne hab, hn] at h
+    rw [← h'.1, ← h'.2, ite_eq_left rfl, ite_eq_right hij.symm]
+    exact one_pos
+  · rw [Finset.mem_singleton.mp (support_monomial_subset hβ)]
 
 /-- The formula over a field, by reduction to diagonal matrices and transvections. -/
 private theorem coeff_linearSubst_field {K : Type*} [Field K] [CharP K p] (g : Matrix σ σ K) :
