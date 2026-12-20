@@ -20,7 +20,9 @@ B-spline `N_{i,k} = bSpline t k i` is the polynomial `bSplinePoly t k i l`. If t
 `t (l + 1), …, t (l + m)` all equal `ξ` and the knot intervals `[t l, t (l + 1))` and
 `[t (l + m), t (l + m + 1))` on either side of `ξ` are nonempty, then the two polynomial pieces of
 `N_{i,k}` at `ξ` agree there to order `k - m`: their difference is divisible by
-`(X - ξ) ^ (k + 1 - m)` (`TauCeti.X_sub_C_pow_dvd_bSplinePoly_sub`). For `m ≤ k` this says that
+`(X - ξ) ^ (k + 1 - m)` (`TauCeti.X_sub_C_pow_dvd_bSplinePoly_sub`), and even by
+`(X - ξ) ^ (k + 1 - μ)` if only `μ` of the knots of `N_{i,k}` equal `ξ`
+(`TauCeti.X_sub_C_pow_dvd_bSplinePoly_sub_of_localMult`). For `m ≤ k` this says that
 `N_{i,k}` is of class `C^(k - m)` at a knot of multiplicity `m`; for `m = k + 1` the B-spline may
 jump at `ξ`.
 
@@ -34,6 +36,8 @@ the knots `t i < ξ = ⋯ = ξ < t (i + k + 2)`, where the two jumps cancel.
 ## Main results
 
 * `TauCeti.derivative_bSplinePoly_succ`: the derivative formula for the polynomial pieces.
+* `TauCeti.X_sub_C_pow_dvd_bSplinePoly_sub_of_localMult`: at a point that occurs `μ` times among
+  the knots of a B-spline of degree `k`, its two adjacent polynomial pieces agree to order `k - μ`.
 * `TauCeti.X_sub_C_pow_dvd_bSplinePoly_sub`: at a knot of multiplicity `m`, the two adjacent
   polynomial pieces of a B-spline of degree `k` agree to order `k - m`.
 
@@ -148,7 +152,7 @@ private theorem eval_bSplinePoly_sub_eq_zero (hl : t l < t (l + 1))
 /-- The jump of `N_{j,k}` at a block `ξ = t (l + 1) = ⋯ = t (l + m)` is divisible by
 `(X - ξ) ^ (k + 1 - μ)`, where `μ = min (j + k + 1) (l + m) + 1 - max j (l + 1)` is the number of
 knots of `N_{j,k}` in the block. -/
-private theorem X_sub_C_pow_dvd_bSplinePoly_sub_aux (ht : Monotone t) (hl : t l < t (l + 1))
+private theorem X_sub_C_pow_dvd_bSplinePoly_sub_of_block (ht : Monotone t) (hl : t l < t (l + 1))
     (hlm : t (l + m) < t (l + m + 1)) (hξ : ∀ r < m, t (l + 1 + r) = ξ) (k j : ℕ) :
     (X - C ξ) ^ (k + 1 - (min (j + k + 1) (l + m) + 1 - max j (l + 1))) ∣
       bSplinePoly t k j (l + m) - bSplinePoly t k j l := by
@@ -173,16 +177,55 @@ private theorem X_sub_C_pow_dvd_bSplinePoly_sub_aux (ht : Monotone t) (hl : t l 
         pow_zero]
       exact one_dvd _
 
+/-- **Smoothness of a B-spline at a multiple knot, by local multiplicity**, for the polynomial
+pieces. Let `t` be nondecreasing, let the knots `t (l + 1), …, t (l + m)` all equal `ξ`, and let
+the knot intervals `[t l, t (l + 1))` and `[t (l + m), t (l + m + 1))` be nonempty. If `ξ` occurs
+`μ` times among the knots `t i, …, t (i + k + 1)` of `bSpline t k i`, then the polynomial pieces of
+`bSpline t k i` on these two intervals agree at `ξ` to order `k - μ`: their difference is divisible
+by `(X - ξ) ^ (k + 1 - μ)`. For `μ ≥ k + 1` the statement is empty. -/
+theorem X_sub_C_pow_dvd_bSplinePoly_sub_of_localMult (ht : Monotone t) (hl : t l < t (l + 1))
+    (hlm : t (l + m) < t (l + m + 1)) (hξ : ∀ r < m, t (l + 1 + r) = ξ) (k i : ℕ) :
+    (X - C ξ) ^ (k + 1 - ((Finset.range (k + 2)).filter fun j => t (i + j) = ξ).card) ∣
+      bSplinePoly t k i (l + m) - bSplinePoly t k i l := by
+  refine (pow_dvd_pow _ (Nat.sub_le_sub_left ?_ _)).trans
+    (X_sub_C_pow_dvd_bSplinePoly_sub_of_block ht hl hlm hξ k i)
+  -- The knots of `N_{i,k}` in the block are among those equal to `ξ`.
+  rw [← Nat.card_Icc]
+  refine Finset.card_le_card_of_injOn (· - i) (fun r hr => ?_) fun r hr r' hr' h => ?_
+  · simp only [Finset.coe_Icc, Set.mem_Icc] at hr
+    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq]
+    exact ⟨by omega, by
+      rw [Nat.add_sub_cancel' (by omega)]
+      exact knot_eq_of_mem_block hξ (by omega) (by omega)⟩
+  · simp only [Finset.coe_Icc, Set.mem_Icc] at hr hr'
+    simp only at h
+    omega
+
 /-- **Smoothness of a B-spline at a multiple knot**, for the polynomial pieces. Let `t` be
 nondecreasing, let the knots `t (l + 1), …, t (l + m)` all equal `ξ`, and let the knot intervals
 `[t l, t (l + 1))` and `[t (l + m), t (l + m + 1))` be nonempty. Then the polynomial pieces of
 `bSpline t k i` on these two intervals agree at `ξ` to order `k - m`: their difference is divisible
 by `(X - ξ) ^ (k + 1 - m)`. For `m = 0` the two intervals coincide; for `m ≥ k + 1` the statement
-is empty. -/
+is empty. When only `μ < m` of these knots are knots of `bSpline t k i`, the pieces agree to the
+higher order `k - μ`, by `X_sub_C_pow_dvd_bSplinePoly_sub_of_localMult`. -/
 theorem X_sub_C_pow_dvd_bSplinePoly_sub (ht : Monotone t) (hl : t l < t (l + 1))
     (hlm : t (l + m) < t (l + m + 1)) (hξ : ∀ r < m, t (l + 1 + r) = ξ) (k i : ℕ) :
-    (X - C ξ) ^ (k + 1 - m) ∣ bSplinePoly t k i (l + m) - bSplinePoly t k i l :=
-  (pow_dvd_pow _ (by omega)).trans (X_sub_C_pow_dvd_bSplinePoly_sub_aux ht hl hlm hξ k i)
+    (X - C ξ) ^ (k + 1 - m) ∣ bSplinePoly t k i (l + m) - bSplinePoly t k i l := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  refine (pow_dvd_pow _ (Nat.sub_le_sub_left ?_ _)).trans
+    (X_sub_C_pow_dvd_bSplinePoly_sub_of_localMult ht hl hlm hξ k i)
+  -- The knots equal to `ξ` are exactly those of the block, of which there are `m`.
+  have h₁ : t l < ξ := knot_eq_of_mem_block hξ le_rfl (by omega) ▸ hl
+  have h₂ : ξ < t (l + m + 1) := knot_eq_of_mem_block hξ (by omega) le_rfl ▸ hlm
+  calc _ ≤ (Finset.Icc (l + 1) (l + m)).card :=
+        Finset.card_le_card_of_injOn (i + ·) (fun j hj => ?_) (add_right_injective i).injOn
+    _ = m := by rw [Nat.card_Icc]; omega
+  simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hj
+  have h₃ := ht.reflect_lt (hj.2 ▸ h₁)
+  have h₄ := ht.reflect_lt (hj.2 ▸ h₂)
+  simp only [Finset.coe_Icc, Set.mem_Icc]
+  omega
 
 end Jump
 
