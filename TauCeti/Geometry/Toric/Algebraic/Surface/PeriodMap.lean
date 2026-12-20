@@ -7,6 +7,13 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.Algebra.Category.ModuleCat.Ext.QuotientRange
+import TauCeti.LinearAlgebra.Quotient.Basic
+import Mathlib.Algebra.Group.Hom.Instances
+import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import TauCeti.LinearAlgebra.Submodule.Primitive
+import TauCeti.GroupTheory.Index.Two
+import Mathlib.Algebra.Order.Ring.Units
 public import TauCeti.Algebra.Module.Submodule.SmithNormalForm
 public import TauCeti.Geometry.Toric.Algebraic.Examples.Hirzebruch
 public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectivePlane
@@ -90,11 +97,11 @@ theorem imagePointsMap_injective : Function.Injective (u.imagePointsMap j (A := 
 noncomputable def periodHom :
     (κ → Aˣ) →* (Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) where
   toFun t :=
-    { toFun := fun x ↦ ∏ i : κ, (t i) ^ (x.toAdd.val i), map_one' := by simp
-      map_mul' := fun _ _ ↦ by
-        rw [← Finset.prod_mul_distrib]; exact Finset.prod_congr rfl fun i _ ↦ zpow_add (t i) _ _ }
-  map_one' := MonoidHom.ext fun _ ↦ by simp
-  map_mul' _ _ := MonoidHom.ext fun _ ↦ by simp [mul_zpow, Finset.prod_mul_distrib]
+    { toFun := fun x ↦ torusCharacter t x.toAdd.val
+      map_one' := torusCharacter_zero t
+      map_mul' := fun x y ↦ torusCharacter_add t x.toAdd.val y.toAdd.val }
+  map_one' := MonoidHom.ext fun x ↦ torusCharacter_one x.toAdd.val
+  map_mul' t s := MonoidHom.ext fun x ↦ torusCharacter_mul t s x.toAdd.val
 /-- The sign character `x ↦ ∏ i, (-1 : Aˣ) ^ (x i)` on `ker V`. -/
 noncomputable def signChar :
     Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ :=
@@ -106,11 +113,14 @@ noncomputable def periodMap (t : κ → Aˣ) :
 /-- Evaluation of `periodMap`. -/
 @[simp] theorem periodMap_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j)))) :
-    u.periodMap j t x = ∏ i : κ, (-(t i)⁻¹) ^ (x.toAdd.val i) := (rfl)
+    u.periodMap j t x = ∏ i : κ, (-(t i)⁻¹) ^ (x.toAdd.val i) :=
+  torusCharacter_def _ _
 
 /-- The period map is a translation of `t ↦ (periodHom t)⁻¹` by `signChar`. -/
 theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :
     u.periodMap j t = u.signChar j * (u.periodHom j t)⁻¹ := MonoidHom.ext fun x ↦ by
+  simp only [periodMap, signChar, periodHom, MonoidHom.mul_apply, MonoidHom.inv_apply,
+    MonoidHom.coe_mk, OneHom.coe_mk, torusCharacter_def]
   change (∏ i, (-(t i)⁻¹) ^ (x.toAdd.val i)) =
     (∏ i, (-1 : Aˣ) ^ (x.toAdd.val i)) * (∏ i, (t i) ^ (x.toAdd.val i))⁻¹
   rw [← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
@@ -124,23 +134,23 @@ theorem ker_periodHom_eq_range_imagePointsMap :
   let V := Fintype.linearCombination ℤ (u ∘ j)
   ext t; refine ⟨fun ht ↦ ?_, fun ⟨s, hs⟩ ↦ hs ▸ MonoidHom.ext fun x ↦ ?_⟩
   · let φ : (κ → ℤ) →+ Additive Aˣ :=
-      { toFun := fun x ↦ Additive.ofMul (∏ i : κ, (t i) ^ (x i))
+      { toFun := fun x ↦ Additive.ofMul (torusCharacter t x)
         map_zero' := by simp
-        map_add' := fun _ _ ↦ Additive.toMul.injective (by
-          simp [zpow_add, Finset.prod_mul_distrib]) }
+        map_add' := fun _ _ ↦ by simp [torusCharacter_add] }
     have hker : V.rangeRestrict.toAddMonoidHom.ker ≤ φ.ker := fun x hx ↦
       Additive.toMul.injective (congrArg (· (Multiplicative.ofAdd ⟨x, congrArg Subtype.val hx⟩)) ht)
-    let eQ := QuotientAddGroup.quotientKerEquivOfSurjective V.rangeRestrict.toAddMonoidHom
-      V.surjective_rangeRestrict
-    let ψ := (QuotientAddGroup.lift _ φ hker).comp eQ.symm.toAddMonoidHom
+    let ψ := V.rangeRestrict.toAddMonoidHom.liftOfSurjective V.surjective_rangeRestrict ⟨φ, hker⟩
     refine ⟨ψ.toMultiplicative, funext fun i ↦ ?_⟩
-    have hpre : eQ (QuotientAddGroup.mk (Pi.single i 1)) =
+    have hpre : V.rangeRestrict.toAddMonoidHom (Pi.single i 1) =
         ⟨u (j i), u.mem_range_linearCombination j i⟩ := Subtype.ext (by
       change V (Pi.single i 1) = u (j i); simp [V, Fintype.linearCombination_apply])
     change Additive.toMul (ψ ⟨u (j i), u.mem_range_linearCombination j i⟩) = t i
-    rw [← hpre]; change Additive.toMul (QuotientAddGroup.lift _ φ hker (eQ.symm (eQ _))) = t i
-    rw [eQ.symm_apply_apply]; simp [φ, Pi.single_apply]
-  · change ∏ i : κ, s (Multiplicative.ofAdd ⟨u (j i), u.mem_range_linearCombination j i⟩) ^
+    rw [← hpre]
+    rw [show ψ _ = φ (Pi.single i 1) from
+      AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _]
+    simp [φ]
+  · simp only [periodHom, MonoidHom.coe_mk, OneHom.coe_mk, torusCharacter_def]
+    change ∏ i : κ, s (Multiplicative.ofAdd ⟨u (j i), u.mem_range_linearCombination j i⟩) ^
       (x.toAdd.val i) = 1
     have h0 : (∑ i : κ, x.toAdd.val i •
         (⟨u (j i), u.mem_range_linearCombination j i⟩ : LinearMap.range V)) = 0 := Subtype.ext (by
@@ -226,30 +236,17 @@ noncomputable def kerTorusActionPointsEquiv :
     change ψ (Multiplicative.ofAdd (Submodule.Quotient.mk
       ((u.detDualEquiv hN).symm (u.detDualEquiv hN v)))) =
       ψ (Multiplicative.ofAdd (Submodule.Quotient.mk v)); rw [LinearEquiv.symm_apply_apply]
-include hN in
 /-- `periodHom` is surjective because `range V` is free over `ℤ`. -/
 theorem periodHom_surjective : Function.Surjective (u.periodHom j (A := A)) := by
   classical
-  have : Module.Finite ℤ N := Module.finite_of_finrank_eq_succ hN
   let V := Fintype.linearCombination ℤ (u ∘ j)
-  obtain ⟨_, snf⟩ := (LinearMap.range V).smithNormalForm (Module.finBasis ℤ N)
-  have : Module.Free ℤ (LinearMap.range V) := Module.Free.of_basis snf.bN
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property V.rangeRestrict LinearMap.id
-    V.surjective_rangeRestrict
-  let r : (κ → ℤ) →ₗ[ℤ] LinearMap.ker V :=
-    ⟨⟨fun x ↦ ⟨x - s (V.rangeRestrict x), LinearMap.mem_ker.mpr <| by
-        rw [map_sub]; exact sub_eq_zero.mpr (congrArg (fun f : LinearMap.range V →ₗ[ℤ]
-          LinearMap.range V ↦ (f (V.rangeRestrict x)).val) hs).symm⟩,
-      fun _ _ ↦ Subtype.ext (by simp [map_add]; abel)⟩,
-      fun c x ↦ Subtype.ext (by
-        change c • x - s (V.rangeRestrict (c • x)) = c • (x - s (V.rangeRestrict x))
-        rw [map_smul, map_smul, smul_sub])⟩
+  obtain ⟨Q, hQ⟩ := V.ker.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
+  let r := V.ker.projectionOnto Q hQ
   intro χ
   refine ⟨fun i ↦ χ (Multiplicative.ofAdd (r (Pi.single i 1))), MonoidHom.ext fun x ↦ ?_⟩
-  have hrx : r x.toAdd.val = x.toAdd := Subtype.ext <| by
-    change x.toAdd.val - s (V.rangeRestrict x.toAdd.val) = x.toAdd.val
-    rw [show V.rangeRestrict x.toAdd.val = 0 from Subtype.ext x.toAdd.property, map_zero, sub_zero]
-  have hx : x.toAdd.val = ∑ i : κ, x.toAdd.val i • Pi.single i 1 := by ext i; simp [Pi.single_apply]
+  have hrx : r x.toAdd.val = x.toAdd := Submodule.projectionOnto_apply_left hQ x.toAdd
+  have hx := pi_eq_sum_univ' x.toAdd.val
+  simp only [periodHom, MonoidHom.coe_mk, OneHom.coe_mk, torusCharacter_def]
   change ∏ i : κ, χ (Multiplicative.ofAdd (r (Pi.single i 1))) ^ (x.toAdd.val i) = χ x
   rw [show ∏ i : κ, χ (Multiplicative.ofAdd (r (Pi.single i 1))) ^ (x.toAdd.val i) =
     χ (Multiplicative.ofAdd (∑ i : κ, x.toAdd.val i • r (Pi.single i 1))) by
@@ -258,10 +255,9 @@ theorem periodHom_surjective : Function.Surjective (u.periodHom j (A := A)) := b
   rw [show ∑ i : κ, x.toAdd.val i • r (Pi.single i 1) = x.toAdd by
     conv_rhs => rw [← hrx, hx, map_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ (map_smul r _ _).symm]; rfl
-include hN in
 /-- `periodMap` is surjective: every character `ker V →* Aˣ` is the period of some `t : κ → Aˣ`. -/
 theorem periodMap_surjective : Function.Surjective (u.periodMap j (A := A)) := fun χ ↦ by
-  obtain ⟨t, ht⟩ := u.periodHom_surjective hN j (A := A) (u.signChar j * χ⁻¹)
+  obtain ⟨t, ht⟩ := u.periodHom_surjective j (A := A) (u.signChar j * χ⁻¹)
   exact ⟨t, MonoidHom.ext fun x ↦ by
     rw [periodMap_eq_signChar_mul_inv, ht]
     change u.signChar j x * (u.signChar j x * (χ x)⁻¹)⁻¹ = χ x
@@ -275,15 +271,18 @@ theorem periodMap_surjective : Function.Surjective (u.periodMap j (A := A)) := f
     ⟨u.torusToImagePoints hN j τ, by dsimp only; rw [heq], fun _ hs ↦
       u.imagePointsMap_injective j (mul_right_cancel (hs.trans (by rw [heq])))⟩).symm
 end TorusActionPoints
+-- Specialize the commutative-group instance before elaborating the nested Hom quotients.
+local instance {G H : Type*} [Group G] [CommGroup H] (S : Subgroup (G →* H)) :
+    S.Normal := Subgroup.normal_of_isMulCommutative S
+
+local instance {G H : Type*} [Group G] [CommGroup H] (S : AddSubgroup (Additive (G →* H))) :
+    S.Normal := AddSubgroup.normal_of_isAddCommutative S
+
 section RationalOrbits
 variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : ℕ} [NeZero n] {ι : Type*}
   [AddTorsor (ZMod n) ι] [Module.Free ℤ N] (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2)
   {κ : Type*} [Fintype κ] (j : κ → ι)
 
-private theorem normal_range_mulHom {G M A : Type*} [Group G] [AddCommGroup M] [CommRing A]
-    (f : G →* (Multiplicative M →* Aˣ)) : f.range.Normal :=
-  ⟨fun a ha g ↦ by rwa [show g * a * g⁻¹ = a from MonoidHom.ext fun x ↦ by
-    change g x * a x * (g x)⁻¹ = a x; rw [mul_comm (g x), mul_inv_cancel_right]]⟩
 private noncomputable def extCastQuotient {N M : Type} [AddCommGroup N] [AddCommGroup M]
     {S T : Submodule ℤ N} (h : S = T) :
     Ext.{0} (ModuleCat.of ℤ (N ⧸ S)) (ModuleCat.of ℤ M) 1 ≃+
@@ -299,10 +298,6 @@ private noncomputable def rationalOrbitCokernelEquivSubtype (A : Type*) [CommRin
         (MonoidHom.compHom' (LinearMap.range
           (Fintype.linearCombination ℤ (u ∘ j))).subtype.toAddMonoidHom.toMultiplicative :
           (Multiplicative N →* Aˣ) →* _).range) :=
-  letI := normal_range_mulHom (u.torusToImagePoints hN j (A := A))
-  letI := normal_range_mulHom (MonoidHom.compHom' (LinearMap.range
-    (Fintype.linearCombination ℤ (u ∘ j))).subtype.toAddMonoidHom.toMultiplicative :
-    (Multiplicative N →* Aˣ) →* _)
   QuotientGroup.quotientMulEquivOfEq <| by
     ext φ
     exact ⟨fun ⟨τ, hτ⟩ ↦ hτ ▸ ⟨τ.comp (u.detDualEquiv hN).toAddMonoidHom.toMultiplicative, rfl⟩,
@@ -319,7 +314,6 @@ noncomputable def orbitObstruction {A : Type*} [CommRing A] {t₁ t₂ : κ → 
 theorem orbitObstruction_eq_one_iff {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
     (h : u.periodMap j t₁ = u.periodMap j t₂) :
     u.orbitObstruction hN j h = 1 ↔ ∃ τ, u.torusActionPoints hN j τ * t₁ = t₂ := by
-  have := normal_range_mulHom (u.torusToImagePoints hN j (A := A))
   set hspec := ((u.periodMap_eq_iff_existsUnique_imagePointsMap j).mp h).choose_spec
   rw [orbitObstruction, QuotientGroup.eq_one_iff, MonoidHom.mem_range]
   exact ⟨fun ⟨τ, hτ⟩ ↦ ⟨τ, by
@@ -368,17 +362,12 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type} [AddCommGroup N]
     Additive (u.rationalOrbitCokernel hN j A) ≃ₗ[ℤ]
       Ext.{0} (ModuleCat.of ℤ (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))))
         (ModuleCat.of ℤ (Additive Aˣ)) 1 :=
-  letI := normal_range_mulHom (u.torusToImagePoints hN j (A := A))
-  letI : (u.torusToImagePoints hN j (A := A)).range.toAddSubgroup.Normal :=
-    ⟨fun a ha g ↦ by rwa [show g + a + -g = a from Additive.toMul.injective (MonoidHom.ext fun x ↦
-      by change g.toMul x * a.toMul x * (g.toMul x)⁻¹ = a.toMul x; rw [mul_comm (g.toMul x),
-        mul_inv_cancel_right])]⟩
   let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
   let Q := (S →ₗ[ℤ] Additive Aˣ) ⧸ LinearMap.range (S.subtype.lcomp ℤ (Additive Aˣ))
   let toM {M : Type} [AddCommGroup M] (φ : M →ₗ[ℤ] Additive Aˣ) : Multiplicative M →* Aˣ :=
-    ⟨⟨fun x ↦ Additive.toMul (φ x.toAdd), by simp⟩, fun _ _ ↦ by simp⟩
+    φ.toAddMonoidHom.toMultiplicativeLeft
   let toL (φ : Multiplicative S →* Aˣ) : S →ₗ[ℤ] Additive Aˣ :=
-    ⟨⟨fun x ↦ Additive.ofMul (φ (Multiplicative.ofAdd x)), fun _ _ ↦ by simp⟩, fun _ _ ↦ by simp⟩
+    φ.toAdditiveRight.toIntLinearMap
   let e : Additive (u.rationalOrbitCokernel hN j A) ≃ₗ[ℤ] Q := LinearEquiv.ofLinearMap
     (QuotientAddGroup.lift (u.torusToImagePoints hN j (A := A)).range.toAddSubgroup
     { toFun := fun φ ↦ Submodule.Quotient.mk (toL (Additive.toMul φ)), map_zero' := rfl
@@ -400,12 +389,11 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type} [AddCommGroup N]
     (LinearMap.ext fun q ↦ by obtain ⟨_, rfl⟩ := QuotientGroup.mk_surjective q.toMul; rfl)
   let eAll : Additive (u.rationalOrbitCokernel hN j A) ≃+
       Ext.{0} (ModuleCat.of ℤ (N ⧸ S)) (ModuleCat.of ℤ (Additive Aˣ)) 1 :=
-    let eExt := (LinearMap.extOneQuotientRangeModuleEquiv (R := ℤ) S.subtype_injective
+    let eExt := (LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective
       (Additive Aˣ)).symm
     e.toAddEquiv.trans ((AddEquiv.mk' eExt.toEquiv eExt.map_add').trans
       (extCastQuotient (Submodule.range_subtype S)))
-  { toEquiv := eAll.toEquiv, map_add' := eAll.map_add'
-    map_smul' := fun r x ↦ by exact map_zsmul eAll r x }
+  eAll.toIntLinearEquiv
 
 /-- The nonunit diagonal entries of a Smith normal form of the lattice generated by
 the chosen rays give the power quotients in the rational-orbit cokernel. -/
@@ -426,10 +414,8 @@ theorem subsingleton_rationalOrbitCokernel_of_isAlgClosed (k : Type*) [Field k] 
   obtain ⟨_, snf⟩ :=
     (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).smithNormalForm (Module.finBasis ℤ N)
   exact (u.rationalOrbitCokernelEquivSubtype hN j k).toEquiv.subsingleton_congr.mpr
-    (snf.subsingleton_mulHomCokernel_of_surjective_pow fun i hi a ↦ by
-      have hpos : 0 < (snf.a i).natAbs := by omega
-      obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (a : k) hpos
-      exact ⟨Units.mk0 b fun h ↦ a.ne_zero (by rw [← hb, h, zero_pow hpos.ne']), Units.ext hb⟩)
+    (snf.subsingleton_mulHomCokernel_of_surjective_pow fun i hi ↦
+      IsRootableBy.surjective_pow kˣ ℕ (by omega))
 /-- When `N ⧸ range V` is torsion-free, the rational-orbit cokernel vanishes over every ring `A`. -/
 theorem subsingleton_rationalOrbitCokernel_of_isTorsionFree_quotient
     [Module.IsTorsionFree ℤ (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j)))]
@@ -467,8 +453,6 @@ theorem exists_sameTorusOrbit_finiteExtension {k : Type*} [Field k] {t₁ t₂ :
         ((injective_iff_map_eq_zero _).mp (algebraMap k (AlgebraicClosure k)).injective _
           (by rw [← hy i, show y i = 0 from congrArg Subtype.val h0, zero_pow (hdpos i).ne'])),
       Units.ext (Subtype.ext (hy i))⟩
-  have := normal_range_mulHom (MonoidHom.compHom' (S.subtype.toAddMonoidHom.toMultiplicative) :
-    (Multiplicative N →* Lˣ) →* _)
   obtain ⟨ψ, hψ⟩ := (QuotientGroup.eq_one_iff sL).mp
     ((snf.mulHomCokernelEquiv Lˣ).injective (h1.trans (map_one _).symm))
   refine ⟨L, inferInstance, ψ.comp (u.detDualEquiv hN).symm.toAddMonoidHom.toMultiplicative,
@@ -526,17 +510,16 @@ theorem hirzebruch_zero_opposite_centers_periodMap_check :
     rw [periodMap_apply, Fin.prod_univ_two]; ext; simp [x, mul_comm]
   exact ⟨hx, hf, by simpa using hf ℚ ![1, 1], by simpa using hf ℚ ![1, Units.mk0 2 two_ne_zero]⟩
 
-private noncomputable def realSignChar : ℝˣ →* Multiplicative (ZMod 2) where
-  toFun r := if (0 : ℝ) < r then 1 else Multiplicative.ofAdd 1
-  map_one' := by simp
-  map_mul' a b := by
-    rcases lt_or_gt_of_ne a.ne_zero with ha | ha <;>
-      rcases lt_or_gt_of_ne b.ne_zero with hb | hb
-    · simp only [Units.val_mul, not_lt.mpr ha.le, not_lt.mpr hb.le, mul_pos_of_neg_of_neg ha hb,
-        ite_true, ite_false]; decide
-    · simp [not_lt.mpr ha.le, hb, not_lt.mpr (mul_neg_of_neg_of_pos ha hb).le]
-    · simp [ha, not_lt.mpr hb.le, not_lt.mpr (mul_neg_of_pos_of_neg ha hb).le]
-    · simp [ha, hb, mul_pos ha hb]
+private noncomputable def realSignChar : ℝˣ →* Multiplicative (ZMod 2) :=
+  (Units.posSubgroup ℝ).indexTwoCharacter (Units.index_posSubgroup ℝ)
+
+private theorem realSignChar_eq_one_iff {x : ℝˣ} : realSignChar x = 1 ↔ (0 : ℝ) < x :=
+  (Units.posSubgroup ℝ).indexTwoCharacter_eq_one_iff (Units.index_posSubgroup ℝ)
+
+private theorem realSignChar_neg_one : realSignChar (-1) = Multiplicative.ofAdd 1 :=
+  Multiplicative.toAdd.injective <|
+    (Units.posSubgroup ℝ).toAdd_indexTwoCharacter_of_notMem (Units.index_posSubgroup ℝ)
+      (γ := -1) (by change ¬ (0 : ℝ) < ((-1 : ℝˣ) : ℝ); norm_num)
 
 private theorem hirzebruchNegTwo_signChar_spec
     (hper : (hirzebruch (-2)).periodMap (![0, 2] : Fin 2 → ZMod 4) (![1, 1] : Fin 2 → ℝˣ) =
@@ -563,12 +546,12 @@ private theorem hirzebruchNegTwo_signChar_spec
         change realSignChar (u.imagePointsMap j s 0 * u.imagePointsMap j s 1) = _
         rw [show u.imagePointsMap j s 0 = 1 by simpa using congrFun hs 0,
           show u.imagePointsMap j s 1 = -1 by simpa using congrFun hs 1, one_mul]
-        exact ite_eq_right (by norm_num : ¬ (0 : ℝ) < -1)⟩
+        exact realSignChar_neg_one⟩
   have hker : χ.ker = (u.torusToImagePoints hN j (A := ℝ)).range := by
     ext s; simp only [MonoidHom.mem_ker, MonoidHom.mem_range, χ, MonoidHom.coe_mk, OneHom.coe_mk]
     refine ⟨fun hs ↦ ?_, fun ⟨τ, hτ⟩ ↦ ?_⟩
-    · have hp : (0 : ℝ) < (u.imagePointsMap j s 0 * u.imagePointsMap j s 1 : ℝˣ) := by_contra
-        fun h ↦ (by decide : Multiplicative.ofAdd (1 : ZMod 2) ≠ 1) ((ite_eq_right h).symm.trans hs)
+    · have hp : (0 : ℝ) < (u.imagePointsMap j s 0 * u.imagePointsMap j s 1 : ℝˣ) :=
+        realSignChar_eq_one_iff.mp hs
       let a : ℝˣ := Units.mk0 (Real.sqrt (u.imagePointsMap j s 0 * u.imagePointsMap j s 1))
         (Real.sqrt_ne_zero'.mpr hp)
       let b : ℝˣ := u.imagePointsMap j s 0
@@ -589,7 +572,7 @@ private theorem hirzebruchNegTwo_signChar_spec
           hsum, ofAdd_zsmul, map_zpow, inv_zpow, zpow_neg]]
       have hpos : (0 : ℝ) < (τ (Multiplicative.ofAdd (LinearMap.proj 0))) ^ 2 :=
         sq_pos_of_ne_zero (τ (Multiplicative.ofAdd (LinearMap.proj 0))).ne_zero
-      exact ite_eq_left (by simpa using hpos)
+      exact realSignChar_eq_one_iff.mpr (by simpa using hpos)
   exact ⟨χ, hsurj, hker, fun _ ↦ rfl⟩
 
 /-- On `F_2` (`hirzebruch (-2)`) with opposite centres `0` and `2`, `ker V` is trivial, `(1, 1)`
@@ -641,9 +624,8 @@ theorem hirzebruch_negTwo_rational_vs_complex_orbits_check :
     have hbad : χ (u.torusToImagePoints hN j τ) = Multiplicative.ofAdd 1 := by
       rw [hχ]; change realSignChar (u.imagePointsMap j (u.torusToImagePoints hN j τ) 0 *
         u.imagePointsMap j (u.torusToImagePoints hN j τ) 1) = Multiplicative.ofAdd 1
-      rw [h0, h1, one_mul]; exact ite_eq_right (by norm_num : ¬ (0 : ℝ) < -1)
+      rw [h0, h1, one_mul]; exact realSignChar_neg_one
     exact (by decide : Multiplicative.ofAdd (1 : ZMod 2) ≠ 1) (hbad.symm.trans hmem)
-  have := normal_range_mulHom (u.torusToImagePoints hN j (A := ℝ))
   have hcard : Nat.card (u.rationalOrbitCokernel hN j ℝ) = 2 := by
     rw [Nat.card_congr ((QuotientGroup.quotientMulEquivOfEq hχker.symm).trans
       (QuotientGroup.quotientKerEquivOfSurjective χ hsurj)).toEquiv]

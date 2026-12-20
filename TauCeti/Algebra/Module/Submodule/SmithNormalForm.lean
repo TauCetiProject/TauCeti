@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -34,11 +35,6 @@ section Linear
 
 variable {R N M ι : Type*} [CommRing R] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R M] {S : Submodule R N} {r : ℕ}
-
-/-- Every diagonal entry of a Smith normal form is nonzero when `R` is nontrivial. -/
-theorem a_ne_zero [Nontrivial R] (snf : Basis.SmithNormalForm S ι r) (i : Fin r) :
-    snf.a i ≠ 0 := fun h ↦
-  snf.bN.ne_zero i (Subtype.ext (by simpa [h] using snf.snf i))
 
 /-- Evaluation of `φ : S →ₗ[R] M` on the non-unit Smith normal form basis vectors, modulo the
 corresponding diagonal multiples of `M`. -/
@@ -210,16 +206,8 @@ theorem subsingleton_mulHomCokernel_of_surjective_pow (snf : Basis.SmithNormalFo
 theorem isEmpty_one_lt_natAbs_of_isTorsionFree_quotient (snf : Basis.SmithNormalForm S ι r)
     [Module.IsTorsionFree ℤ (N ⧸ S)] : IsEmpty {i : Fin r // 1 < (snf.a i).natAbs} :=
   ⟨fun ⟨i, hi⟩ ↦ by
-    have hsmul : snf.a i • (Submodule.Quotient.mk (snf.bM (snf.f i)) : N ⧸ S) = 0 := by
-      rw [← Submodule.Quotient.mk_smul, ← snf.snf i, Submodule.Quotient.mk_eq_zero]
-      exact (snf.bN i).property
-    have hmem : snf.bM (snf.f i) ∈ S := (Submodule.Quotient.mk_eq_zero _).mp
-      ((smul_eq_zero.mp hsmul).resolve_left (snf.a_ne_zero i))
-    have hrepr := snf.repr_apply_embedding_eq_repr_smul ⟨snf.bM (snf.f i), hmem⟩ (i := i)
-    rw [Basis.repr_self, Finsupp.single_eq_same, map_smul, FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul] at hrepr
     exact (not_isUnit_int_iff_one_lt_natAbs (snf.a_ne_zero i)).mpr hi
-      (isUnit_of_dvd_one ⟨_, hrepr⟩)⟩
+      (snf.isTorsionFree_quotient_iff.mp inferInstance i)⟩
 
 /-- If `N ⧸ S` is torsion-free, the multiplicative Hom-cokernel vanishes for every `G`. -/
 theorem subsingleton_mulHomCokernel_of_isTorsionFree_quotient (snf : Basis.SmithNormalForm S ι r)
