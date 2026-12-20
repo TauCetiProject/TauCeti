@@ -43,7 +43,7 @@ variable {𝕜 Ω Ω' E Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
   [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedSpace 𝕜 Y] [IsScalarTower ℝ 𝕜 Y]
-  [CompleteSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+  [CompleteSpace Y]
   {F : Filtration ℕ m} {G : Filtration ℕ m'} {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
 
 /-- A UMD bound on the output space gives decoupling of independent centered increments
@@ -67,6 +67,7 @@ theorem CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep
         C * eLpNorm (fun ω ↦ ∑ i, A i ω (e i ω.2)) p (μ.prod ν) ∧
       eLpNorm (fun ω ↦ ∑ i, A i ω (e i ω.2)) p (μ.prod ν) ≤
         C * eLpNorm (fun ω ↦ ∑ i, A i ω (d i ω.1)) p (μ.prod ν) := by
+  borelize Y
   let H := F.comap (@measurable_fst Ω Ω' m m') ⊔ G.comap measurable_snd
   have hlevel (j : ℕ) : H j = (F j).prod (G j) := by
     rw [Filtration.coeFn_sup, Pi.sup_apply, Filtration.comap_apply, Filtration.comap_apply]

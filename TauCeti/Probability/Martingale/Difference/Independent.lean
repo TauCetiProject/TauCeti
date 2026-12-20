@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.Finite
-public import Mathlib.Probability.ConditionalExpectation
+public import Mathlib.Probability.Independence.Integration
 
 /-!
 # Centered independent increments are martingale differences
@@ -33,8 +33,7 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeas
   [MeasurableSpace E] [BorelSpace E] {F : Filtration ℕ m} {p : ℝ≥0∞} {n : ℕ}
 
 /-- Adapted centered Lᵖ increments independent of the preceding level form an Lᵖ
-martingale difference sequence. Independence is required only from the chosen past,
-and the ambient finite measure need not be normalized. -/
+martingale difference sequence. Independence is required only from the chosen past. -/
 theorem lpDifferences_of_indep (hp : 1 ≤ p) (d : Fin n → Ω → E)
     (hd : ∀ i, StronglyMeasurable[F (i.val + 1)] (d i))
     (hL : ∀ i, MemLp (d i) p μ) (hzero : ∀ i, ∫ ω, d i ω ∂μ = 0)
@@ -43,14 +42,9 @@ theorem lpDifferences_of_indep (hp : 1 ≤ p) (d : Fin n → Ω → E)
   rw [lpDifferences_iff]
   intro i
   have hint := (hL i).integrable hp
-  have hm : StronglyMeasurable[MeasurableSpace.comap (d i) inferInstance] (d i) :=
-    stronglyMeasurable_iff_measurable_separable.mpr
-      ⟨comap_measurable _, (hd i).isSeparable_range⟩
-  have hc : μ[d i | F i.val] =ᵐ[μ] 0 := by
-    simpa only [hzero i, Pi.zero_def] using condExp_indep_eq
-      ((hd i).mono (F.le _)).measurable.comap_le (F.le i) hm (hind i)
   refine ⟨(hd i).aestronglyMeasurable, hL i, fun s hs _ ↦ ⟨hint.integrableOn, ?_⟩⟩
-  rw [← setIntegral_condExp (F.le i) hint hs, integral_congr_ae (ae_restrict_of_ae hc)]
-  exact integral_zero _ _
+  simpa only [id_eq, hzero i, smul_zero] using
+    (hind i).symm.setIntegral_eq_smul (F.le i) (hL i).aemeasurable hs
+      (hL i).aestronglyMeasurable.aestronglyMeasurable_id_map
 
 end TauCeti
