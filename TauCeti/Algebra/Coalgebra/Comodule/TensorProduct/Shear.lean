@@ -104,24 +104,28 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [HopfAlgebra R 
 variable {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable {X : Type y} [AddCommMonoid X] [Module R X]
 
-/-- The twist by an algebra morphism is a linear equivalence. -/
-noncomputable def twistEquiv (g : C →ₐ[R] Module.End R X) : M ⊗[R] X ≃ₗ[R] M ⊗[R] X := by
-  have cancel (a b : WithConv (C →ₗ[R] C)) (hab : a * b = 1) :
-      (g.convPostcomp a * g.convPostcomp b).ofConv =
-        (1 : WithConv (C →ₗ[R] Module.End R X)).ofConv := by
+private theorem twist_twist_eq_self_of_conv_eq_one (g : C →ₐ[R] Module.End R X)
+    {a b : WithConv (C →ₗ[R] C)} (hab : a * b = 1) (t : M ⊗[R] X) :
+    twist M (g.convPostcomp a).ofConv (twist M (g.convPostcomp b).ofConv t) = t := by
+  rw [twist_twist]
+  have h : (g.convPostcomp a * g.convPostcomp b).ofConv =
+      (1 : WithConv (C →ₗ[R] Module.End R X)).ofConv := by
     rw [← map_mul, hab, map_one]
-  refine LinearEquiv.ofLinearMap (twist M g.toLinearMap)
-    (twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R)) ?_ ?_
-  · apply LinearMap.ext
-    intro t
-    rw [LinearMap.comp_apply, twist_twist]
-    exact (congrArg (twist M · t) (cancel _ _ (LinearMap.id_mul_antipode
-      (R := R) (C := C)))).trans (twist_counit t)
-  · apply LinearMap.ext
-    intro t
-    rw [LinearMap.comp_apply, twist_twist]
-    exact (congrArg (twist M · t) (cancel _ _ (LinearMap.antipode_mul_id
-      (R := R) (C := C)))).trans (twist_counit t)
+  exact (congrArg (twist M · t) h).trans (twist_counit t)
+
+/-- The twist by an algebra morphism is a linear equivalence. -/
+noncomputable def twistEquiv (g : C →ₐ[R] Module.End R X) : M ⊗[R] X ≃ₗ[R] M ⊗[R] X :=
+  LinearEquiv.ofLinearMap (twist M g.toLinearMap)
+    (twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R))
+    (LinearMap.ext fun t ↦ twist_twist_eq_self_of_conv_eq_one g
+      (LinearMap.id_mul_antipode (R := R) (C := C)) t)
+    (LinearMap.ext fun t ↦ twist_twist_eq_self_of_conv_eq_one g
+      (LinearMap.antipode_mul_id (R := R) (C := C)) t)
+
+/-- The forward twist acts by the given algebra map. -/
+@[simp]
+theorem twistEquiv_apply (g : C →ₐ[R] Module.End R X) (t : M ⊗[R] X) :
+    twistEquiv (M := M) g t = twist M g.toLinearMap t := (rfl)
 
 /-- The inverse twist uses the antipode. -/
 @[simp]
@@ -200,6 +204,11 @@ noncomputable def shearEquiv (φ : C →ₐ[R] E) :
   (twistEquiv (M := M)
     (((Module.End.lTensorAlgHom R E V).comp (Algebra.lmul R E)).comp φ)).trans
       (TensorProduct.assoc R M V E).symm
+
+/-- The forward shear equivalence acts by the shear map. -/
+@[simp]
+theorem shearEquiv_apply (φ : C →ₐ[R] E) (t : M ⊗[R] (V ⊗[R] E)) :
+    shearEquiv (M := M) (V := V) φ t = shear M V φ t := (rfl)
 
 /-- The inverse shear applies the antipode twist after reassociation. -/
 @[simp]

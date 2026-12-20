@@ -71,9 +71,8 @@ omit [Module.Flat R C] in
 private theorem comulLeft_toLinearMap : (comulLeft f).toLinearMap =
     (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul := by
   simp only [comulLeft, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-    AlgHom.toLinearMap_id, LinearMap.rTensor_def]
-  -- The comultiplication of the bialgebra is the underlying linear map of its algebra homomorphism.
-  rfl
+    AlgHom.toLinearMap_id, LinearMap.rTensor_def, Bialgebra.toLinearMap_comulAlgHom]
+  congr 2
 
 /-- The first map of the equalizer that defines the induced comodule. -/
 private def coactLeft (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V] :
@@ -156,6 +155,13 @@ private theorem coactLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
 
 attribute [local instance] cofree
 
+private theorem inducedEval_linearMap :
+    letI : Comodule R D (induced f.toCoalgHom V) := Corestrict f.toCoalgHom
+    (inducedEval (M := V) f.toCoalgHom).toLinearMap =
+      cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) :=
+  letI : Comodule R D (induced f.toCoalgHom V) := Corestrict f.toCoalgHom
+  LinearMap.ext fun t ↦ inducedEval_apply f.toCoalgHom t
+
 private theorem cofreeLift_eq_shear (x : M ⊗[R] induced f.toCoalgHom V) :
     letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
     Hom.cofreeLift (C := C)
@@ -174,11 +180,8 @@ private theorem cofreeLift_eq_shear (x : M ⊗[R] induced f.toCoalgHom V) :
     refine h.trans ?_
     rw [LinearMap.comp_apply, TensorProduct.map_tmul, TensorProduct.map_id, LinearMap.id_apply]
     let := Corestrict (M := induced f.toCoalgHom V) f.toCoalgHom
-    have he : (inducedEval f.toCoalgHom).toLinearMap =
-        cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) :=
-      LinearMap.ext fun t ↦ inducedEval_apply f.toCoalgHom t
     have ht := rTensor_inducedEval_coact f.toCoalgHom t
-    rw [he] at ht
+    rw [inducedEval_linearMap] at ht
     exact congrArg (fun y ↦ tensorCombine (coact (R := R) (C := C) m ⊗ₜ[R] y)) ht
 
 variable (M V)
@@ -210,7 +213,8 @@ def tensorInducedHom :
 
 variable {M V}
 
-private theorem coe_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
+/-- After inclusion into the cofree comodule, the tensor identity is the shear. -/
+theorem coe_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
     (tensorInducedHom f M V x : (M ⊗[R] V) ⊗[R] C) =
       shear M V (AlgHom.id R C) ((SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M x) :=
   letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
@@ -235,12 +239,7 @@ theorem inducedEval_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
       ((inducedEval (M := V) f.toCoalgHom).toLinearMap.lTensor M) x := by
   let : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
   let : Comodule R D (induced f.toCoalgHom V) := Corestrict f.toCoalgHom
-  have he : (inducedEval (M := V) f.toCoalgHom).toLinearMap =
-      cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) := by
-    apply LinearMap.ext
-    intro t
-    exact inducedEval_apply f.toCoalgHom t
-  simp only [inducedEval_apply, he, tensorInducedHom, Hom.codRestrict_apply]
+  simp only [inducedEval_apply, inducedEval_linearMap, tensorInducedHom, Hom.codRestrict_apply]
   exact LinearMap.congr_fun (Hom.cofreeCounit_comp_cofreeLift (C := C)
     ((cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M)) x
 
@@ -309,6 +308,17 @@ variable {M V}
 theorem tensorInducedEquiv_apply [Module.Flat R M] (x : M ⊗[R] induced f.toCoalgHom V) :
     tensorInducedEquiv f M V x = tensorInducedHom f M V x :=
   (rfl)
+
+/-- The inverse tensor identity is the inverse shear after inclusion in the ambient tensor. -/
+theorem tensorInducedEquiv_symm_subtype [Module.Flat R M]
+    (x : letI : Comodule R D M := Corestrict f.toCoalgHom
+         letI : Comodule R D (M ⊗[R] V) := tensor R D M V
+         induced f.toCoalgHom (M ⊗[R] V)) :
+    (SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M
+        ((tensorInducedEquiv f M V).symm x) =
+      (shearEquiv (M := M) (V := V) (AlgHom.id R C)).symm (x : (M ⊗[R] V) ⊗[R] C) := by
+  rw [LinearEquiv.eq_symm_apply, shearEquiv_apply, ← coe_tensorInducedHom,
+    ← tensorInducedEquiv_apply, LinearEquiv.apply_symm_apply]
 
 variable (M V) in
 /-- The tensor identity as an isomorphism of comodules. -/
