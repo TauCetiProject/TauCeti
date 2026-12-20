@@ -32,13 +32,6 @@ namespace hasFiniteFlag
 
 variable {κ : Type*} {Ψ : κ → C}
 
-/-- Pass from a flag by `Θ` to a flag by `Ψ` by filtering the representatives. -/
-theorem of_factors (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
-    (hf : ∀ i, E.hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure (Θ i)) :
-    E.hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure X := by
-  apply hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag _) _ X hX
-  rwa [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
-
 variable [EssentiallySmall.{w} C]
   (h : LinearIndependent ℕ (fun j ↦ (ExactK0.of (Ψ j) : ExactK0 E)))
 
@@ -53,11 +46,9 @@ theorem multiplicities_eq_of_linearCombination
     (hc : (ExactK0.of X : ExactK0 E) =
       Finsupp.linearCombination ℕ (fun i ↦ ExactK0.of (Θ i)) c) :
     hX.multiplicities = Finsupp.linearCombination ℕ (fun i ↦ (hf i).multiplicities) c := by
-  rw [hX.multiplicities_eq_iff_of_eq h, hc, Finsupp.linearCombination_apply,
-    Finsupp.linearCombination_apply ℕ (v := fun i ↦ (hf i).multiplicities),
-    Finsupp.sum, Finsupp.sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, ← (hf i).of_eq_linearCombination]
+  rw [hX.multiplicities_eq_iff_of_eq h, hc, Finsupp.linearCombination_linearCombination]
+  exact congrArg (fun v ↦ Finsupp.linearCombination ℕ v c)
+    (funext fun i ↦ (hf i).of_eq_linearCombination)
 
 /-- The intrinsic count vector for a refinement is obtained by multiplying the outer
 counts by the matrix of inner multiplicities. -/

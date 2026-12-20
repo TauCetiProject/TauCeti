@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Class
 
 /-!
@@ -13,7 +14,7 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Class
 
 For a family `Θ` we choose counts from an actual flag, so the resulting vector has finite
 support and nonnegative entries. Without independence it is only one possible vector.
-If the classes are independent, every labelling of every flag gives this vector. The
+If the classes are independent, every labeling of every flag gives this vector. The
 argument works even when it is the images under an additive invariant that are known
 to be independent.
 
@@ -37,22 +38,22 @@ namespace hasFiniteFlag
 
 private theorem exists_counts (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     ∃ c : ι →₀ ℕ, ∃ (n : ℕ) (F : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure X n)
-      (l : Fin n → ι), F.IsLabelling Θ l ∧ c = ∑ k, Finsupp.single (l k) 1 := by
+      (l : Fin n → ι), F.IsLabeling Θ l ∧ c = ∑ k, Finsupp.single (l k) 1 := by
   obtain ⟨n, ⟨F⟩⟩ := (prop_hasFiniteFlag_iff _ _ _).mp hX
-  obtain ⟨l, hl⟩ := F.exists_labelling
+  obtain ⟨l, hl⟩ := F.exists_labeling
   exact ⟨_, n, F, l, hl, rfl⟩
 
 /-- A finitely supported vector of multiplicities obtained from a flag of `X`.
-Use `multiplicities_eq_of_isLabelling` to compute it from any flag under independence. -/
+Use `multiplicities_eq_of_isLabeling` to compute it from any flag under independence. -/
 noncomputable def multiplicities (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     ι →₀ ℕ :=
   hX.exists_counts.choose
 
-/-- The multiplicities are realized by a single labelled flag. -/
-theorem exists_labelling_multiplicities
+/-- The multiplicities are realized by a single labeled flag. -/
+theorem exists_labeling_multiplicities
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     ∃ (n : ℕ) (F : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure X n)
-      (l : Fin n → ι), F.IsLabelling Θ l ∧
+      (l : Fin n → ι), F.IsLabeling Θ l ∧
         hX.multiplicities = ∑ k, Finsupp.single (l k) 1 :=
   hX.exists_counts.choose_spec
 
@@ -62,7 +63,7 @@ variable {G : Type*} [AddCommGroup G]
 theorem obj_eq_linearCombination (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
     (a : ExactK0.AdditiveInvariant E G) :
     a.obj X = Finsupp.linearCombination ℕ (fun i ↦ a.obj (Θ i)) hX.multiplicities := by
-  obtain ⟨_, _, _, hl, he⟩ := hX.exists_labelling_multiplicities
+  obtain ⟨_, _, _, hl, he⟩ := hX.exists_labeling_multiplicities
   rw [he]
   exact hl.obj_eq_linearCombination a
 
@@ -93,21 +94,20 @@ theorem multiplicities_eq_iff_of_eq
       Finsupp.linearCombination ℕ (fun i ↦ ExactK0.of (Θ i)) c :=
   hX.multiplicities_eq_iff (G := ExactK0 E) ⟨ExactK0.of, fun _ ↦ ExactK0.of_conflation⟩ h c
 
-/-- Every labelling, even of a flag originally given with another factor property,
+/-- Every labeling, even of a flag originally given with another factor property,
 computes the same vector. -/
-theorem multiplicities_eq_of_isLabelling
+theorem multiplicities_eq_of_isLabeling
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
-    {F : FiniteFlag E P X n} {l : Fin n → ι} (hl : F.IsLabelling Θ l) :
+    {F : FiniteFlag E P X n} {l : Fin n → ι} (hl : F.IsLabeling Θ l) :
     hX.multiplicities = ∑ k, Finsupp.single (l k) 1 :=
   (hX.multiplicities_eq_iff_of_eq h _).2 hl.of_eq_linearCombination
 
-/-- The entry at `i` counts exactly the steps labelled by `i`. -/
+/-- The entry at `i` counts exactly the steps labeled by `i`. -/
 theorem multiplicities_apply_eq_card [DecidableEq ι]
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
-    {F : FiniteFlag E P X n} {l : Fin n → ι} (hl : F.IsLabelling Θ l) (i : ι) :
+    {F : FiniteFlag E P X n} {l : Fin n → ι} (hl : F.IsLabeling Θ l) (i : ι) :
     hX.multiplicities i = (Finset.univ.filter fun k ↦ l k = i).card := by
-  rw [hX.multiplicities_eq_of_isLabelling h hl, sum_apply, Finset.card_filter]
-  simp [Finsupp.single_apply, eq_comm]
+  rw [hX.multiplicities_eq_of_isLabeling h hl, Finsupp.sum_single_one_apply, Nat.cast_id]
 
 /-- The multiplicities distinguish precisely the classes of filtered objects. -/
 theorem multiplicities_eq_multiplicities_iff

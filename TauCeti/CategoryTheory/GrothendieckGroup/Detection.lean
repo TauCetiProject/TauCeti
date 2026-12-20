@@ -11,9 +11,10 @@ public import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 /-!
 # Detecting independence by additive invariants
 
-A family of additive invariants with diagonal evaluation matrix detects independent
-classes in exact `K₀`. A diagonal weight need not be a unit: for instance, it may be the
-length of the endomorphism ring of a simple module over the coefficient ring.
+Integer-valued additive invariants with nonzero diagonal entries and zero off-diagonal
+entries detect integral independence in exact `K₀`. A diagonal weight need not be a unit.
+For instance, it may be the length of the endomorphism ring of a simple module over
+the coefficient ring.
 The proof applies `LinearIndependent.of_pairwise_dual_eq_zero_ne_zero` to the linear
 forms obtained from `TauCeti.ExactK0.lift`.
 -/

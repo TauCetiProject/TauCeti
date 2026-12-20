@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Weight
 
 /-!
@@ -32,10 +33,9 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryB
 theorem of_mem_span_of_hasFiniteFlag
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     (of X : ExactK0 E) ∈ Submodule.span ℤ (Set.range fun i ↦ (of (Θ i) : ExactK0 E)) := by
-  rw [hX.of_eq_linearCombination, Finsupp.linearCombination_apply, Finsupp.sum]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  rw [← Nat.cast_smul_eq_nsmul ℤ]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  rw [hX.of_eq_linearCombination]
+  refine Submodule.linearCombination_mem _ ?_ _
+  exact fun i ↦ Submodule.subset_span ⟨i, rfl⟩
 
 /-- Classes of a family filtering the whole category generate the exact Grothendieck group. -/
 theorem span_eq_top_of_hasFiniteFlag
@@ -66,7 +66,7 @@ lemma basisOfFiniteFlags_apply
 
 /-- Even if only `X` is known to have a flag, its coordinates in any basis of the
 prescribed classes are its natural multiplicities viewed as integers. -/
-theorem repr_of_hasFiniteFlag (b : Module.Basis ι ℤ (ExactK0 E))
+theorem _root_.Module.Basis.repr_of_hasFiniteFlag (b : Module.Basis ι ℤ (ExactK0 E))
     (hb : ∀ i, b i = of (Θ i))
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) (i : ι) :
     b.repr (of X) i = (hX.multiplicities i : ℤ) := by
@@ -83,6 +83,6 @@ theorem basisOfFiniteFlags_repr_of
     (h : LinearIndependent ℤ (fun i ↦ (of (Θ i) : ExactK0 E)))
     (hf : ∀ X, E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) (X : C) (i : ι) :
     (basisOfFiniteFlags h hf).repr (of X) i = ((hf X).multiplicities i : ℤ) :=
-  repr_of_hasFiniteFlag _ (basisOfFiniteFlags_apply h hf) (hf X) i
+  (basisOfFiniteFlags h hf).repr_of_hasFiniteFlag (basisOfFiniteFlags_apply h hf) (hf X) i
 
 end TauCeti.ExactK0

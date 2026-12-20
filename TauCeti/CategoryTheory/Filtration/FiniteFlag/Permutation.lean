@@ -33,32 +33,25 @@ namespace FiniteFlag
 variable {Q : ObjectProperty C} {F : FiniteFlag E P X n} {G : FiniteFlag E Q Y m}
   {l : Fin n → ι} {r : Fin m → ι}
 
-/-- Reading off the objects of the labels recovers the ordered list of factor classes. -/
-theorem IsLabelling.factors_eq_map (hl : F.IsLabelling Θ l) :
-    F.factors = (List.ofFn l).map (fun i ↦ toSkeleton (Θ i)) := by
-  rw [factors_def, List.map_ofFn]
-  exact congrArg List.ofFn (funext fun i ↦
-    toSkeleton_eq_toSkeleton_iff.mpr ((isLabelling_iff ..).mp hl i))
-
-/-- If the labels agree up to permutation then so do the factors up to isomorphism. -/
-theorem IsLabelling.perm_factors (hl : F.IsLabelling Θ l) (hr : G.IsLabelling Θ r)
-    (hp : (List.ofFn l).Perm (List.ofFn r)) : F.factors.Perm G.factors := by
-  rw [hl.factors_eq_map, hr.factors_eq_map]
-  exact hp.map _
+/-- Additive invariants agree on objects whose flags have the same factors up to
+permutation and isomorphism. -/
+theorem obj_eq_of_perm_factors {A : Type*} [AddCommGroup A] (a : ExactK0.AdditiveInvariant E A)
+    (hp : F.factors.Perm G.factors) : a.obj X = a.obj Y := by
+  let v : Skeleton C → A := fun s ↦ a.obj ((fromSkeleton C).obj s)
+  have aux {Z : C} {R : ObjectProperty C} {k : ℕ} (H : FiniteFlag E R Z k) :
+      (H.factors.map v).sum = a.obj Z := by
+    rw [factors_def, List.map_ofFn, List.sum_ofFn, H.obj_eq_sum_piece a]
+    exact Finset.sum_congr rfl fun i _ ↦ a.map_iso (fromSkeletonToSkeletonIso _)
+  rw [← aux F, ← aux G]
+  exact (hp.map v).sum_eq
 
 variable [EssentiallySmall.{w} C]
 
 /-- A permutation of factors preserves the class of the filtered object, regardless
 of whether the classes of the individual factors are independent. -/
 theorem of_eq_of_perm_factors (hp : F.factors.Perm G.factors) :
-    (ExactK0.of X : ExactK0 E) = ExactK0.of Y := by
-  let v : Skeleton C → ExactK0 E := fun s ↦ ExactK0.of ((fromSkeleton C).obj s)
-  have aux {Z : C} {R : ObjectProperty C} {k : ℕ} (H : FiniteFlag E R Z k) :
-      (H.factors.map v).sum = (ExactK0.of Z : ExactK0 E) := by
-    rw [factors_def, List.map_ofFn, List.sum_ofFn, H.of_eq_sum_piece]
-    exact Finset.sum_congr rfl fun i _ ↦ ExactK0.of_congr (fromSkeletonToSkeletonIso _)
-  rw [← aux F, ← aux G]
-  exact (hp.map v).sum_eq
+    (ExactK0.of X : ExactK0 E) = ExactK0.of Y :=
+  obj_eq_of_perm_factors (A := ExactK0 E) ⟨ExactK0.of, fun _ ↦ ExactK0.of_conflation⟩ hp
 
 variable (h : LinearIndependent ℕ (fun i ↦ (ExactK0.of (Θ i) : ExactK0 E)))
 
@@ -66,7 +59,7 @@ include h
 
 /-- With independent classes the multiset of labels depends only on the class of the
 filtered object. In particular this compares flags of different lengths a priori. -/
-theorem IsLabelling.perm_of_eq (hl : F.IsLabelling Θ l) (hr : G.IsLabelling Θ r)
+theorem IsLabeling.perm_of_eq (hl : F.IsLabeling Θ l) (hr : G.IsLabeling Θ r)
     (he : (ExactK0.of X : ExactK0 E) = ExactK0.of Y) : (List.ofFn l).Perm (List.ofFn r) := by
   classical
   have eq := (hl.hasFiniteFlag.multiplicities_eq_multiplicities_iff h hr.hasFiniteFlag).mpr he
@@ -81,8 +74,8 @@ theorem perm_factors_iff_of_eq
     (G : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure Y m) :
     F.factors.Perm G.factors ↔ (ExactK0.of X : ExactK0 E) = ExactK0.of Y := by
   refine ⟨of_eq_of_perm_factors, fun he ↦ ?_⟩
-  obtain ⟨_, hl⟩ := F.exists_labelling
-  obtain ⟨_, hr⟩ := G.exists_labelling
+  obtain ⟨_, hl⟩ := F.exists_labeling
+  obtain ⟨_, hr⟩ := G.exists_labeling
   exact hl.perm_factors hr (hl.perm_of_eq h hr he)
 
 /-- Isomorphic objects filtered by independent classes have the same factors up to

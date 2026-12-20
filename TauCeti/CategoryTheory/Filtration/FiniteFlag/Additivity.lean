@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Multiplicity
 
 /-!
@@ -30,17 +31,13 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryB
 
 namespace hasFiniteFlag
 
-/-- Each member of a family admits a flag by that family. -/
-theorem of_label (E : ExactStructure C) (Θ : ι → C) (i : ι) :
-    E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure (Θ i) :=
-  E.le_hasFiniteFlag _ _ ((ObjectProperty.ofObj Θ).le_isoClosure _ ⟨i⟩)
-
-/-- Vanishing of the chosen vector forces the flag realizing it to be empty. -/
+/-- If the chosen multiplicities vanish, the filtered object is zero, even without
+independence of the factor classes. -/
 theorem isZero_of_multiplicities_eq_zero
     (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
     (hz : hX.multiplicities = 0) : IsZero X := by
-  obtain ⟨k, F, l, _, he⟩ := hX.exists_labelling_multiplicities
-  have eq := congrArg (Finsupp.linearCombination ℕ (fun _ : ι ↦ (1 : ℕ))) (he.symm.trans hz)
+  obtain ⟨k, F, l, _, he⟩ := hX.exists_labeling_multiplicities
+  have eq := congrArg Finsupp.degree (he.symm.trans hz)
   have hk : k = 0 := by simpa using eq
   subst k
   exact F.isZero
@@ -97,13 +94,10 @@ theorem multiplicities_biproduct {J : Type*} [Fintype J] {f : J → C} [HasBipro
 theorem sum_multiplicities (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
     (F : FiniteFlag E (ObjectProperty.ofObj Θ).isoClosure X n) :
     hX.multiplicities.sum (fun _ c ↦ c) = n := by
-  obtain ⟨l, hl⟩ := F.exists_labelling
-  rw [hX.multiplicities_eq_of_isLabelling h hl, ← Finsupp.sum_finsetSum_index]
-  · simp
-  · intro _
-    rfl
-  · intro _ _ _
-    rfl
+  obtain ⟨l, hl⟩ := F.exists_labeling
+  change hX.multiplicities.degree = n
+  rw [hX.multiplicities_eq_of_isLabeling h hl]
+  simp
 
 end hasFiniteFlag
 
