@@ -23,8 +23,8 @@ open CategoryTheory CategoryTheory.Limits
 namespace CategoryTheory.Limits.biproduct
 
 /-- Restrict endomorphisms to a summand left orthogonal to the other summands. -/
-def endRingHom {D : Type*} [Category* D] [Preadditive D] [HasFiniteBiproducts D]
-    {ι : Type*} [Finite ι] (L : ι → D)
+def endRingHom {D : Type*} [Category* D] [Preadditive D]
+    {ι : Type*} (L : ι → D) [HasBiproduct L]
     (i₀ : ι) (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) :
     End (⨁ L) →+* End (L i₀) where
   toFun f := End.of (biproduct.ι L i₀ ≫ f.asHom ≫ biproduct.π L i₀)
@@ -32,22 +32,19 @@ def endRingHom {D : Type*} [Category* D] [Preadditive D] [HasFiniteBiproducts D]
   map_zero' := End.ext <| by simp
   map_add' f g := End.ext <| by simp [Preadditive.add_comp, Preadditive.comp_add]
   map_mul' f g := End.ext <| by
-    let : Fintype ι := Fintype.ofFinite ι
-    let u := g.asHom
-    let v := f.asHom
+    have h : biproduct.ι L i₀ ≫ g.asHom =
+        (biproduct.ι L i₀ ≫ g.asHom ≫ biproduct.π L i₀) ≫ biproduct.ι L i₀ := by
+      apply biproduct.hom_ext
+      intro i
+      by_cases hi : i = i₀
+      · subst i; simp
+      · exact (horth i hi).elim _ _
     simp only [End.mul_asHom, Category.assoc]
-    conv_lhs =>
-      rw [← Category.id_comp f.asHom, ← biproduct.total (f := L), Preadditive.sum_comp,
-        Preadditive.sum_comp, Preadditive.comp_sum, Preadditive.comp_sum]
-    refine (Finset.sum_eq_single i₀ (fun i _ hi ↦ ?_)
-      (fun h ↦ absurd (Finset.mem_univ _) h)).trans (by simp only [Category.assoc])
-    have hzero : biproduct.ι L i₀ ≫ u ≫ biproduct.π L i = 0 := (horth i hi).elim _ _
-    have hzero' : (biproduct.ι L i₀ ≫ u ≫ biproduct.π L i) ≫
-        (biproduct.ι L i ≫ v ≫ biproduct.π L i₀) = 0 := by rw [hzero, zero_comp]
-    simpa only [Category.assoc] using hzero'
+    rw [← Category.assoc, h]
+    simp only [Category.assoc]
 
 @[simp] theorem endRingHom_apply_asHom {D : Type*} [Category* D] [Preadditive D]
-    [HasFiniteBiproducts D] {ι : Type*} [Finite ι] (L : ι → D) (i₀ : ι)
+    {ι : Type*} (L : ι → D) [HasBiproduct L] (i₀ : ι)
     (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) (f : End (⨁ L)) :
     (endRingHom L i₀ horth f).asHom = biproduct.ι L i₀ ≫ f.asHom ≫ biproduct.π L i₀ := (rfl)
 
@@ -57,16 +54,16 @@ namespace CategoryTheory.Functor
 
 /-- Project endomorphisms to a summand left orthogonal to the other summands. -/
 def biproductEndProj {C D : Type*} [Category* C] [Preadditive C]
-    [Category* D] [Preadditive D] [HasFiniteBiproducts D]
-    (F : C ⥤ D) [F.Additive] {X : C} {ι : Type*} [Finite ι] (L : ι → D) (e : F.obj X ≅ ⨁ L)
+    [Category* D] [Preadditive D]
+    (F : C ⥤ D) [F.Additive] {X : C} {ι : Type*} (L : ι → D) [HasBiproduct L] (e : F.obj X ≅ ⨁ L)
     (i₀ : ι) (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) :
     End X →+* End (L i₀) :=
   (biproduct.endRingHom L i₀ horth).comp
     (e.endRingEquiv.toRingHom.comp (F.mapEndRingHom X))
 
 @[simp] theorem biproductEndProj_apply_asHom {C D : Type*} [Category* C] [Preadditive C]
-    [Category* D] [Preadditive D] [HasFiniteBiproducts D]
-    (F : C ⥤ D) [F.Additive] {X : C} {ι : Type*} [Finite ι] (L : ι → D) (e : F.obj X ≅ ⨁ L)
+    [Category* D] [Preadditive D]
+    (F : C ⥤ D) [F.Additive] {X : C} {ι : Type*} (L : ι → D) [HasBiproduct L] (e : F.obj X ≅ ⨁ L)
     (i₀ : ι) (horth : ∀ i, i ≠ i₀ → Subsingleton (L i₀ ⟶ L i)) (f : End X) :
     (biproductEndProj F L e i₀ horth f).asHom =
       biproduct.ι L i₀ ≫ e.inv ≫ F.map f.asHom ≫ e.hom ≫ biproduct.π L i₀ := by

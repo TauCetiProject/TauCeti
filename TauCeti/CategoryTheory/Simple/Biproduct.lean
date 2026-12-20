@@ -43,10 +43,9 @@ theorem epi_biprod_lift_of_epi_of_simple {N S Y : C} [Simple S] (g₁ : N ⟶ S)
     Epi (biprod.lift g₁ g₂) := by
   have hk_ne : kernel.ι g₂ ≫ g₁ ≠ 0 := by
     intro hzero
-    obtain ⟨u, hu⟩ := CokernelCofork.IsColimit.desc'
-      (Abelian.epiIsCokernelOfKernel _ (kernelIsKernel g₂)) g₁ hzero
-    have hu0 : u = 0 := hYS.elim u 0
-    exact hg₁ (by rw [← hu, hu0, comp_zero])
+    have hu := Abelian.comp_epiDesc g₂ g₁ hzero
+    rw [hYS.elim (Abelian.epiDesc g₂ g₁ hzero) 0, comp_zero] at hu
+    exact hg₁ hu.symm
   have : Epi (kernel.ι g₂ ≫ g₁) := epi_of_ne_zero_to_simple hk_ne
   refine Preadditive.epi_of_cancel_zero _ fun h hh ↦ ?_
   have hsum : g₁ ≫ (biprod.inl ≫ h) + g₂ ≫ (biprod.inr ≫ h) = 0 := by
@@ -54,15 +53,17 @@ theorem epi_biprod_lift_of_epi_of_simple {N S Y : C} [Simple S] (g₁ : N ⟶ S)
   have hinl : biprod.inl ≫ h = 0 := by
     have := congrArg (kernel.ι g₂ ≫ ·) hsum
     rw [comp_zero, Preadditive.comp_add, kernel.condition_assoc, zero_comp, add_zero] at this
-    exact (cancel_epi (kernel.ι g₂ ≫ g₁)).mp (by simpa [Category.assoc] using this)
+    exact zero_of_epi_comp (kernel.ι g₂ ≫ g₁) (by rwa [Category.assoc])
   have hinr : biprod.inr ≫ h = 0 := by
     rw [hinl, comp_zero, zero_add] at hsum
-    exact (cancel_epi g₂).mp (by simpa using hsum)
+    exact zero_of_epi_comp g₂ hsum
   exact biprod.hom_ext' _ _ (by simpa using hinl) (by simpa using hinr)
+
+attribute [local instance] Abelian.hasFiniteBiproducts
 
 /-- In an abelian category, a morphism into a finite biproduct of pairwise Hom-orthogonal simple
 objects is an epimorphism whenever its composite with every coordinate projection is nonzero. -/
-theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Finite ι] (L : ι → C)
+theorem epi_of_forall_comp_π_ne_zero {ι : Type*} [Finite ι] (L : ι → C)
     [∀ i, Simple (L i)] (hL : HomOrthogonal L) {N : C} (g : N ⟶ ⨁ L)
     (hg : ∀ i, g ≫ biproduct.π L i ≠ 0) : Epi g := by
   refine @Finite.induction_empty_option (fun ι ↦
@@ -81,8 +82,7 @@ theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Fini
         rw [Category.assoc, biproduct.whiskerEquiv_inv_eq_lift, biproduct.lift_π, Iso.refl_hom,
           Category.comp_id]
         exact hg (e j)
-    rw [← Category.comp_id g, ← i.inv_hom_id, ← Category.assoc]
-    infer_instance
+    exact (epi_comp_iff_of_isIso g i.inv).mp inferInstance
   · intro _ L _ _ N g _
     have hz : IsZero (⨁ L) :=
       (IsZero.iff_id_eq_zero _).mpr (biproduct.hom_ext _ _ isEmptyElim)
@@ -101,7 +101,6 @@ theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Fini
         apply biprod.hom_ext <;> simp [g₁, g₂]
       rw [he]
       exact epi_biprod_lift_of_epi_of_simple g₁ g₂ (hg none) hsub
-    rw [← Category.comp_id g, ← (biproductOptionIso L).hom_inv_id, ← Category.assoc]
-    infer_instance
+    exact (epi_comp_iff_of_isIso g (biproductOptionIso L).hom).mp inferInstance
 
 end TauCeti
