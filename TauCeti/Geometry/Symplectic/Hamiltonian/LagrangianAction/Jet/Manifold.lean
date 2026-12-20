@@ -14,11 +14,13 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 /-!
 # Reading the Euler covector in a smooth chart
 
-For a smooth curve germ `γ` with `γ t` in the source of a smooth chart `φ`, pull the
+For a `C²` curve germ `γ` with `γ t` in the source of a smooth chart `φ`, pull the
 Lagrangian back by the tangent map of the inverse chart. Assuming joint `C²` regularity
 at the velocity lift, `TauCeti.Manifold.eulerCovector_localLagrangian_comp_mfderiv`
 identifies the second-jet covector pulled back by `dφ` with the intrinsic Euler–Lagrange
-covector. `TauCeti.Manifold.eulerCovector_localLagrangian_mfderiv_apply` evaluates
+covector. It suffices that the coordinates match the derivatives of `φ ∘ γ` through
+order two, even when this curve has no smooth germ.
+`TauCeti.Manifold.eulerCovector_localLagrangian_mfderiv_apply` evaluates
 this identity on a vector.
 
 The definition `TauCeti.Manifold.eulerLagrangeCovector` uses the preferred tangent
@@ -39,22 +41,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {t : ℝ}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {Q : Type*} [TopologicalSpace Q] [ChartedSpace H Q] [IsManifold I 1 Q]
-  {L : ℝ → TangentBundle I Q → ℝ} {γ : ℝ → Q}
+  {L : ℝ → TangentBundle I Q → ℝ} {γ : ℝ → Q} {j : JetAt ℝ F 2 t}
 
 /-- Pulling the jet covector back along the chart differential gives the intrinsic
-Euler–Lagrange covector. -/
+Euler–Lagrange covector when the jet matches a `C²` curve in the smooth chart. -/
 theorem eulerCovector_localLagrangian_comp_mfderiv
     (hL : ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)
       (t, curveVelocityLift I γ t))
-    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I ∞ γ t)
-    (φ : PartialDiffeomorph I 𝓘(ℝ, F) Q F ∞) (hφ : γ t ∈ φ.source) :
-    ((JetAt.mk (r := 2) (φ ∘ γ)
-      ((φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hφ)).comp t hγ).contDiffAt
-    ).eulerCovector (φ.localLagrangian L)).comp (mfderiv I 𝓘(ℝ, F) φ (γ t)) =
+    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t)
+    (φ : PartialDiffeomorph I 𝓘(ℝ, F) Q F ∞) (hφ : γ t ∈ φ.source)
+    (hj : ∀ i : Fin 3, j.coordinates i = iteratedFDeriv ℝ i.val (φ ∘ γ) t) :
+    (j.eulerCovector (φ.localLagrangian L)).comp (mfderiv I 𝓘(ℝ, F) φ (γ t)) =
       eulerLagrangeCovector I L γ t := by
   let B := φ.localLagrangian L
-  have hy : ContDiffAt ℝ ∞ (φ ∘ γ) t :=
-    ((φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hφ)).comp t hγ).contDiffAt
+  have hy := φ.contDiffAt_comp (by simp) hφ hγ
+  have hv : ContDiffAt ℝ 1 (deriv (φ ∘ γ)) t := hy.derivWithin le_rfl
   -- The chart into a vector space already forces this point to be interior.
   have hInt := φ.isInteriorPoint_of_mem_source (by simp) hφ
   have htr := φ.eventually_localLagrangian_comp_extChartAt_symm (by simp) L hφ
@@ -84,28 +85,25 @@ theorem eulerCovector_localLagrangian_comp_mfderiv
     rw [curveVelocityLift_apply] at hL
     exact φ.contDiffAt_localLagrangian (by simp) hL hφ
   have hmf : mfderiv I 𝓘(ℝ, F) φ (γ t) = fderiv ℝ f (x t) := by
-    rw [(hφm.mdifferentiableAt (by simp)).mfderiv_eq_mfderivWithin_comp_extChartAt_symm,
-      mfderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.mp hInt)]
-    -- Here f = φ ∘ c.symm at x t = c (γ t). Both fromTangentSpace maps in
-    -- mfderiv_eq_fderiv act as the identity on model vectors.
-    exact mfderiv_eq_fderiv
+    rw [TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt (mem_extChartAt_source (γ t))
+      (hf.differentiableAt two_ne_zero), TauCeti.mfderiv_extChartAt_eq_id]
+    exact ContinuousLinearMap.comp_id (fderiv ℝ f (x t))
   have h := JetAt.eulerCovector_comp_fderiv A B x y f
-    (hx.eventually_differentiableAt le_rfl) hy hf he hAB hB
+    (hx.eventually_differentiableAt le_rfl) (hv.differentiableAt one_ne_zero) hf he hAB hB hj
   rw [hmf, eulerLagrangeCovector_def]
   exact h
 
-/-- The jet expression in any smooth chart evaluates to the intrinsic Euler–Lagrange covector. -/
+/-- In any smooth chart, the coordinate Euler covector of a `C²` curve evaluated on
+`dφ(v)` equals the intrinsic Euler–Lagrange covector evaluated on `v`. -/
 theorem eulerCovector_localLagrangian_mfderiv_apply
     (hL : ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)
       (t, curveVelocityLift I γ t))
-    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I ∞ γ t)
+    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t)
     (φ : PartialDiffeomorph I 𝓘(ℝ, F) Q F ∞) (hφ : γ t ∈ φ.source)
+    (hj : ∀ i : Fin 3, j.coordinates i = iteratedFDeriv ℝ i.val (φ ∘ γ) t)
     (v : TangentSpace I (γ t)) :
-    (JetAt.mk (r := 2) (φ ∘ γ)
-      ((φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hφ)).comp t hγ).contDiffAt
-    ).eulerCovector (φ.localLagrangian L) (mfderiv I 𝓘(ℝ, F) φ (γ t) v) =
+    j.eulerCovector (φ.localLagrangian L) (mfderiv I 𝓘(ℝ, F) φ (γ t) v) =
       eulerLagrangeCovector I L γ t v := by
-  exact congrArg (fun k : TangentSpace I (γ t) →L[ℝ] ℝ ↦ k v)
-    (eulerCovector_localLagrangian_comp_mfderiv hL hγ φ hφ)
+  exact DFunLike.congr_fun (eulerCovector_localLagrangian_comp_mfderiv hL hγ φ hφ hj) v
 
 end TauCeti.Manifold
