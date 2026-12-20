@@ -25,7 +25,12 @@ over `u`. Its points in an `R`-algebra `S` are the characters `t : H →* Sˣ` w
 the cokernel of `p` is finite, then this ring is a finite `R`-module. If `p` is injective, then it
 is free of rank `#(H ⧸ p(G))`, for each `u`.
 
-For the tame torus isogeny, see `TauCeti/GroupTheory/TwistedPower.lean`.
+For a finitely generated torsion-free character group `G`, let `F : G →* G` have finite order
+`m` and let `q : ℤ` satisfy `q ^ m ≠ 1`. The character map `p = F / zpowGroupHom q` induces the
+map `t ↦ F(t) * t ^ (-q)` on the torus. By `MonoidHom.injective_div_zpowGroupHom` and
+`MonoidHom.finite_quotient_range_div_zpowGroupHom` in `TauCeti/GroupTheory/TwistedPower.lean`,
+`p` is injective with finite cokernel. Hence `free_quotient_fiberIdeal` and
+`moduleFinite_quotient_fiberIdeal` below show that every fibre is finite free over `R`.
 
 ## Main results
 
@@ -171,13 +176,24 @@ theorem fiberPointsEquiv_symm_apply_mk {S : Type*} [Semiring S] [Algebra R S]
   rw [← pointEquiv_symm_apply]
   exact Ideal.Quotient.liftₐEquiv_apply_mk R (fiberIdeal p u) _ a
 
+section CosetBasis
+
+/-- The group-algebra map associated to `p` gives the scalar tower used by the coset basis. -/
+private theorem isScalarTower_mapDomain (p : G →* H) :
+    letI : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
+    IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) := by
+  let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
+  exact .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
+
 /-- For an injective `p`, the coordinate ring of the fibre has a basis that is indexed by
 `H ⧸ p(G)`. It is the base change of the coset basis of `R[H]` over `R[G]`. -/
 noncomputable def basisQuotientFiberIdeal (hp : Function.Injective p) :
     Module.Basis (H ⧸ p.range) R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=
-    .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
+  have := isScalarTower_mapDomain (R := R) p
+  -- The quotient ideal in `quotientMapKer` is definitionally `fiberIdeal p u`:
+  -- its algebra map is `mapDomainRingHom R p` by `RingHom.toAlgebra`, and coercing
+  -- the point to a ring homomorphism gives its `toRingHom` field.
   exact (TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer (point u)
 
 @[simp]
@@ -185,8 +201,8 @@ theorem basisQuotientFiberIdeal_apply (hp : Function.Injective p) (q : H ⧸ p.r
     basisQuotientFiberIdeal (u := u) hp q =
       Ideal.Quotient.mk (fiberIdeal p u) (single q.out⁻¹ (1 : R)) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=
-    .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
+  have := isScalarTower_mapDomain (R := R) p
+  -- This uses the quotient-ideal identification documented in `basisQuotientFiberIdeal`.
   exact ((TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_apply (point u) q).trans
     (congrArg (Ideal.Quotient.mk (fiberIdeal p u))
       (TauCeti.MonoidAlgebra.basisCosets_apply R p hp q))
@@ -199,9 +215,11 @@ theorem basisQuotientFiberIdeal_repr_mk (hp : Function.Injective p) (x : MonoidA
     (basisQuotientFiberIdeal (u := u) hp).repr (Ideal.Quotient.mk (fiberIdeal p u) x) q =
       point u ((TauCeti.MonoidAlgebra.basisCosets R p hp).repr x q) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=
-    .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
+  have := isScalarTower_mapDomain (R := R) p
+  -- The same quotient-ideal identification gives the equality of coordinate maps.
   exact (TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_repr_mk (point u) x q
+
+end CosetBasis
 
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is free over the base if the homomorphism on
 characters is injective. -/

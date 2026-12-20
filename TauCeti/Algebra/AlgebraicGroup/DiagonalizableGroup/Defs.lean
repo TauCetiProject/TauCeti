@@ -10,8 +10,9 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 /-!
 # Points of diagonalizable groups from characters
 
-For a commutative semiring `R`, a commutative group `G`, and a commutative `R`-algebra `A`, every
-character `χ : G →* Aˣ` extends by `MonoidAlgebra.lift` to an `R`-algebra homomorphism
+For a commutative semiring `R`, a commutative group `G`, and an `R`-algebra `A`
+(not necessarily commutative), every character `χ : G →* Aˣ` extends by `MonoidAlgebra.lift`
+to an `R`-algebra homomorphism
 `TauCeti.DiagonalizableGroup.point χ : R[G] →ₐ[R] A`.
 
 Separating this lightweight construction from
