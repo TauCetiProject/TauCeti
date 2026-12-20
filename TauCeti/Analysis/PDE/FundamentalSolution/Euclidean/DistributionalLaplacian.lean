@@ -62,6 +62,7 @@ the two steps above.
   Riesz measure of `|·|` is twice the Dirac mass at the origin.
 * `TauCeti.rieszMeasure_neg_newtonianKernel_sub`: the same identity for the Riesz measure
   `TauCeti.rieszMeasure` of `-Gₙ(· - a)`.
+* `TauCeti.rieszMeasure_norm_sub`: the Riesz measure of `|x - a|` on the line is `2δₐ`.
 -/
 
 public section
@@ -72,7 +73,7 @@ namespace TauCeti
 
 open Filter InnerProductSpace Laplacian MeasureTheory Metric Set Topology TopologicalSpace
 
-open scoped Distributions RealInnerProductSpace
+open scoped Distributions ENNReal RealInnerProductSpace
 
 variable {n : ℕ}
 
@@ -278,5 +279,24 @@ theorem integral_laplacian_mul_norm_sub {f : EuclideanSpace ℝ (Fin 1) → ℝ}
   simp_rw [newtonianKernel_one, mul_div_assoc', mul_neg, neg_div, integral_neg,
     integral_div] at h
   linarith
+
+/-- **The Riesz measure of `|x - a|` on the line is `2δₐ`.** The distributional identity
+`∫ f'' |x - a| = 2 f(a)` (`TauCeti.integral_laplacian_mul_norm_sub`) identifies the Riesz measure
+`TauCeti.rieszMeasure` of `|x - a|` on `ℝ`. -/
+theorem rieszMeasure_norm_sub (a : EuclideanSpace ℝ (Fin 1)) :
+    rieszMeasure volume ⊤ (fun x ↦ ‖x - a‖) =
+      (2 : ℝ≥0∞) • Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))) := by
+  have := Measure.Regular.smul
+    (μ := Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))))
+    (ENNReal.ofNat_ne_top (n := 2))
+  have hν (φ : 𝓓(⊤, ℝ)) : ∫ x, Δ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x * ‖x - a‖ =
+      ∫ x, φ x ∂((2 : ℝ≥0∞) •
+        Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1))))) := by
+    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofNat, smul_eq_mul]
+    exact integral_laplacian_mul_norm_sub (φ.contDiff.of_le (by simp)) φ.hasCompactSupport a
+  have hloc : LocallyIntegrableOn (fun x : EuclideanSpace ℝ (Fin 1) ↦ ‖x - a‖)
+      (⊤ : Opens (EuclideanSpace ℝ (Fin 1))) :=
+    ((continuous_id.sub continuous_const).norm.locallyIntegrable).locallyIntegrableOn _
+  exact ((weaklySubharmonicOn_iff_exists_regular hloc).2 ⟨_, this, hν⟩).rieszMeasure_eq hν
 
 end TauCeti

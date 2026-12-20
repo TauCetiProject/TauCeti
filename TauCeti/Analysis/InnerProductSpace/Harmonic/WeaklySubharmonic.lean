@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # Weakly subharmonic functions and their Riesz measures
@@ -213,6 +214,7 @@ instance regular_rieszMeasure : (rieszMeasure μ Ω u).Regular := by
     infer_instance
 
 /-- The Riesz measure of a function that is not weakly subharmonic is zero, by convention. -/
+@[simp]
 theorem rieszMeasure_of_not_weaklySubharmonicOn (h : ¬ WeaklySubharmonicOn μ Ω u) :
     rieszMeasure μ Ω u = 0 := by
   rw [rieszMeasure, dite_eq_right h]
@@ -233,13 +235,13 @@ theorem WeaklySubharmonicOn.rieszMeasure_eq (h : WeaklySubharmonicOn μ Ω u) {�
     (h.integral_laplacian_mul_eq_integral_rieszMeasure φ).symm.trans (hν φ)
 
 /-- The Riesz measure of a weakly harmonic function is zero. -/
+@[simp]
 theorem WeaklyHarmonicOn.rieszMeasure_eq_zero (h : WeaklyHarmonicOn μ Ω u) :
     rieszMeasure μ Ω u = 0 :=
   h.weaklySubharmonicOn.rieszMeasure_eq fun φ ↦ by
     simpa using h.integral_laplacian_smul_eq_zero φ
 
 /-- The Riesz measure of the zero function is zero. -/
-@[simp]
 theorem rieszMeasure_zero : rieszMeasure μ Ω 0 = 0 :=
   weaklyHarmonicOn_zero.rieszMeasure_eq_zero
 
@@ -257,6 +259,30 @@ theorem rieszMeasure_congr_ae (huv : u =ᵐ[μ.restrict Ω] v) :
         hxΩ (φ.tsupport_subset (tsupport_laplacian_subset _ h')), zero_mul, zero_mul]
   · rw [rieszMeasure_of_not_weaklySubharmonicOn h, rieszMeasure_of_not_weaklySubharmonicOn
       fun h' ↦ h (h'.congr_ae huv.symm)]
+
+/-- The Riesz measure is additive on weakly subharmonic functions. -/
+theorem WeaklySubharmonicOn.rieszMeasure_add (hu : WeaklySubharmonicOn μ Ω u)
+    (hv : WeaklySubharmonicOn μ Ω v) :
+    rieszMeasure μ Ω (u + v) = rieszMeasure μ Ω u + rieszMeasure μ Ω v :=
+  (hu.add hv).rieszMeasure_eq fun φ ↦ by
+    have hiu : Integrable (fun x ↦ Δ (φ : E → ℝ) x * u x) μ :=
+      φ.integrable_laplacian_smul le_top hu.locallyIntegrableOn
+    have hiv : Integrable (fun x ↦ Δ (φ : E → ℝ) x * v x) μ :=
+      φ.integrable_laplacian_smul le_top hv.locallyIntegrableOn
+    simp only [Pi.add_apply, mul_add]
+    rw [integral_add hiu hiv, integral_add_measure φ.integrable_subtype φ.integrable_subtype,
+      hu.integral_laplacian_mul_eq_integral_rieszMeasure,
+      hv.integral_laplacian_mul_eq_integral_rieszMeasure]
+
+/-- The Riesz measure of `c • u` is `c` times the Riesz measure of `u`, for `u` weakly
+subharmonic and `0 ≤ c`. -/
+theorem WeaklySubharmonicOn.rieszMeasure_const_smul (h : WeaklySubharmonicOn μ Ω u) {c : ℝ}
+    (hc : 0 ≤ c) : rieszMeasure μ Ω (c • u) = ENNReal.ofReal c • rieszMeasure μ Ω u := by
+  have := Measure.Regular.smul (μ := rieszMeasure μ Ω u) (ENNReal.ofReal_ne_top (r := c))
+  refine (h.const_smul hc).rieszMeasure_eq fun φ ↦ ?_
+  simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+  rw [integral_smul_measure, ENNReal.toReal_ofReal hc, smul_eq_mul,
+    h.integral_laplacian_mul_eq_integral_rieszMeasure]
 
 /-- **The mass bound of the Riesz measure.** Let `u` be weakly subharmonic on `Ω`, let `ψ` be a
 nonnegative test function on `Ω` that is at least one on `K`, and let `|Δψ| ≤ C`. Then the Riesz

@@ -10,8 +10,6 @@ public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DistributionalL
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 public import TauCeti.Analysis.PDE.GreenFunction.Disk
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
-import TauCeti.Analysis.SpecialFunctions.Integrability.Log
-import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # The Riesz representation formula for fundamental solutions
@@ -44,8 +42,8 @@ fundamental solutions of `-Δ`.
 
 In each case the distributional identity identifies the Riesz measure `TauCeti.rieszMeasure` as a
 point mass: `δ₀` for `-Φₙ` (`TauCeti.rieszMeasure_neg_newtonianKernel_sub`), `2δ₀` for `|x|`
-(`TauCeti.Examples.RieszRepresentation.rieszMeasure_norm_sub`) and `2π δ_c` for `log ‖z - c‖`
-(`TauCeti.Examples.RieszRepresentation.rieszMeasure_log_norm_sub`). The
+(`TauCeti.rieszMeasure_norm_sub`) and `2π δ_c` for `log ‖z - c‖`
+(`TauCeti.rieszMeasure_log_norm_sub`). The
 planar representation is stated away from the pole, where `u = -∞`. The line and
 `n`-dimensional representations are stated on the whole open ball: `|x|` is finite at the pole,
 while for `n ≥ 3` the pole case only relates the convention value `Φₙ(0) = 0`
@@ -61,8 +59,7 @@ public section
 
 namespace TauCeti.Examples.RieszRepresentation
 
-open InnerProductSpace Laplacian MeasureTheory Metric TopologicalSpace
-open scoped Distributions ENNReal
+open InnerProductSpace Laplacian MeasureTheory Metric
 
 /-! ### Every dimension except two -/
 
@@ -105,25 +102,6 @@ theorem norm_eq_ballPoissonIntegral_sub {x : EuclideanSpace ℝ (Fin 1)} (hx : �
     sub_zero, abs_one, sub_zero]
   ring
 
-/-- **The Riesz measure of `|x - a|` on the line is `2δₐ`.** The distributional identity
-`∫ f'' |x - a| = 2 f(a)` (`TauCeti.integral_laplacian_mul_norm_sub`) identifies the Riesz measure
-`TauCeti.rieszMeasure` of `|x - a|` on `ℝ`. -/
-theorem rieszMeasure_norm_sub (a : EuclideanSpace ℝ (Fin 1)) :
-    rieszMeasure volume ⊤ (fun x ↦ ‖x - a‖) =
-      (2 : ℝ≥0∞) • Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))) := by
-  have := Measure.Regular.smul
-    (μ := Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))))
-    (ENNReal.ofNat_ne_top (n := 2))
-  have hν (φ : 𝓓(⊤, ℝ)) : ∫ x, Δ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x * ‖x - a‖ =
-      ∫ x, φ x ∂((2 : ℝ≥0∞) •
-        Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1))))) := by
-    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofNat, smul_eq_mul]
-    exact integral_laplacian_mul_norm_sub (φ.contDiff.of_le (by simp)) φ.hasCompactSupport a
-  have hloc : LocallyIntegrableOn (fun x : EuclideanSpace ℝ (Fin 1) ↦ ‖x - a‖)
-      (⊤ : Opens (EuclideanSpace ℝ (Fin 1))) :=
-    ((continuous_id.sub continuous_const).norm.locallyIntegrable).locallyIntegrableOn _
-  exact ((weaklySubharmonicOn_iff_exists_regular hloc).2 ⟨_, this, hν⟩).rieszMeasure_eq hν
-
 /-! ### The plane -/
 
 /-- **The Riesz representation of `log ‖z - c‖` on a disc.** On `B(c, R)` away from the centre,
@@ -144,22 +122,5 @@ theorem log_norm_sub_eq_planarPoissonIntegral_sub {c z : ℂ} {R : ℝ} (hz : z 
     Real.log_div hR.ne' (norm_ne_zero_iff.2 (sub_ne_zero.2 hzc))]
   field_simp
   ring
-
-/-- **The Riesz measure of `log ‖z - c‖` is `2π δ_c`.** The distributional identity
-`∫ Δf log ‖z - c‖ = 2π f(c)` (`TauCeti.integral_laplacian_mul_log_norm_sub`) identifies the Riesz
-measure `TauCeti.rieszMeasure` of `log ‖z - c‖` on `ℂ`. -/
-theorem rieszMeasure_log_norm_sub (c : ℂ) :
-    rieszMeasure volume ⊤ (fun z : ℂ ↦ Real.log ‖z - c‖) =
-      ENNReal.ofReal (2 * Real.pi) • Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ)) := by
-  have := Measure.Regular.smul (μ := Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ)))
-    (ENNReal.ofReal_ne_top (r := 2 * Real.pi))
-  have hν (φ : 𝓓(⊤, ℝ)) : ∫ z, Δ (φ : ℂ → ℝ) z * Real.log ‖z - c‖ =
-      ∫ z, φ z ∂(ENNReal.ofReal (2 * Real.pi) • Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ))) := by
-    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
-    exact integral_laplacian_mul_log_norm_sub (φ.contDiff.of_le (by simp)) φ.hasCompactSupport c
-  have hloc : LocallyIntegrableOn (fun z : ℂ ↦ Real.log ‖z - c‖) (⊤ : Opens ℂ) := by
-    simpa only [norm_sub_rev] using
-      (locallyIntegrable_log_norm_sub (μ := volume) c).locallyIntegrableOn _
-  exact ((weaklySubharmonicOn_iff_exists_regular hloc).2 ⟨_, this, hν⟩).rieszMeasure_eq hν
 
 end TauCeti.Examples.RieszRepresentation
