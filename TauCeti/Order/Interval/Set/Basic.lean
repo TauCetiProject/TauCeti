@@ -8,10 +8,10 @@ module
 public import Mathlib.Order.Interval.Set.Basic
 
 /-!
-# Interval set identities in a preorder
+# Interval sets in a preorder
 
-This file collects intersection identities for intervals in a preorder, extending
-`Mathlib.Order.Interval.Set.Basic`.
+This file collects intersection identities for intervals in a preorder, and consequences of
+membership in the preimage of an `Ioo`, extending `Mathlib.Order.Interval.Set.Basic`.
 
 * `Set.Ioi_inter_Icc_of_le`: when `b ≤ a`, the part of `Ioi a` inside `Icc b c` is `Ioc a c`.
 * `Set.ne_of_mem_preimage_Ioo`: a level `c i` strictly between `f y` and `f x` separates `x`

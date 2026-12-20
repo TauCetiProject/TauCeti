@@ -23,8 +23,11 @@ trajectories (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace`) form
 systems of the trajectory spaces take homological orientations of these complements as input
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_boundaryOrientation`).
 This file constructs such orientations in every index difference at least two, from orientations
-of the unstable manifolds. That they satisfy relation (5.11) of Barraud, Damian, Humilière and
-Oancea on the faces of the boundary, the other hypothesis of that theorem, is not proved here.
+of the unstable manifolds. The other inputs of that theorem are not proved here: that these
+orientations satisfy relation (5.11) of Barraud, Damian, Humilière and Oancea on the faces of the
+boundary, and that in index difference at least three the boundary `∂L(x, y)` is a manifold of
+dimension `ind x - ind y - 2` collared in `L(x, y)` (in index difference two it is discrete and
+collared).
 
 * **The unbroken trajectories are a level slice.** The complement `L(x, y) ∖ ∂L(x, y)` is the set
   of records of the unbroken trajectories from `x` to `y`
