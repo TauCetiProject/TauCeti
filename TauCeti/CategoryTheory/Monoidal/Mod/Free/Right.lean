@@ -54,9 +54,7 @@ def freeRightModAdjunction :
   erw [hid, Functor.map_id, Category.id_comp]
   -- The equivalence counit is identity, leaving the original free-module counit.
   change ((freeModAdjunction (mop A)).counit.app N).hom.unmop = _
-  rw [freeModAdjunction_counit_app, freeModDesc_hom]
-  simp only [whiskerLeft_id, Category.id_comp]
-  rfl
+  exact congrArg Quiver.Hom.unmop (freeModAdjunction_comparison_obj_a (mop A) N)
 
 /-- The transported monad multiplication is the native free right-module action. -/
 -- Reduce the native component before the general adjunction monad unfolds its counit.

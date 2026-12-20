@@ -123,12 +123,6 @@ noncomputable def internalHomRightModMonadIso
     letI := internalEndMonObj adj
     (internalHomRightModMonadIso adj).inv.app X = inv (internalHomTensorStrength adj X m) := by
   let _ := internalEndMonObj adj
-  apply (cancel_mono (internalHomTensorStrength adj X m)).1
-  have h := congrArg (fun f ↦ f.toNatTrans.app X)
-    (internalHomRightModMonadIso adj).inv_hom_id
-  simp only [MonadHom.comp_toNatTrans, MonadHom.id_toNatTrans,
-    NatTrans.comp_app, NatTrans.id_app] at h
-  rw [internalHomRightModMonadIso_hom_app] at h
-  exact h.trans (IsIso.inv_hom_id (internalHomTensorStrength adj X m)).symm
+  exact (NatIso.inv_hom_app (MonadIso.toNatIso (internalHomRightModMonadIso adj)) X).symm
 
 end CategoryTheory.Adjunction
