@@ -18,26 +18,23 @@ whose real-linear extension carries each cone of `Φ` into a cone of `Ψ`. For a
 `Ψ` containing the image of `σ`, through restriction of characters `R[P_τ] → R[P_σ]`. These
 chart morphisms are compatible with face inclusions, so they glue to a morphism of `Spec R`-schemes
 
-`f.finiteFanSchemeMap R : Φ.finiteFanScheme R ⟶ Ψ.finiteFanScheme R`.
+`f.schemeMap R : Φ.finiteFanScheme R ⟶ Ψ.finiteFanScheme R`.
 
 This construction is functorial in `f` (preserving identities and compositions), commutes with
-arbitrary coefficient ring changes `R → S`, and is automatically separated, quasi-compact, and
-locally of finite type over every commutative ring `R`.
+arbitrary coefficient ring changes `R → S`, and is locally of finite type over every commutative
+ring `R`. The construction uses the cone chart maps from
+`TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart`.
 
 ## Main definitions and results
 
-* `TauCeti.Toric.coneChartRingMap` and `TauCeti.Toric.coneChartMap`: the chart ring map
-  `R[P_τ] →ₐ[R] R[P_σ]` and the affine chart morphism `Spec R[P_σ] ⟶ Spec R[P_τ]` induced by a
-  compatible map of lattices carrying `σ` into `τ`.
-* `TauCeti.Toric.FanHom.affineChartMap` and `TauCeti.Toric.FanHom.finiteFanSchemeMap`: the chart
+* `TauCeti.Toric.FanHom.affineChartMap` and `TauCeti.Toric.FanHom.schemeMap`: the chart
   morphism to the least target cone and the glued morphism of toric schemes over `Spec R`.
-* `TauCeti.Toric.FanHom.affineChartι_comp_finiteFanSchemeMap_of_mapsTo`: chartwise description for
+* `TauCeti.Toric.FanHom.affineChartι_comp_schemeMap_of_mapsTo`: chartwise description for
   any target cone containing the image of `σ`.
-* `TauCeti.Toric.FanHom.finiteFanSchemeMap_id`, `TauCeti.Toric.FanHom.finiteFanSchemeMap_comp`,
-  and `TauCeti.Toric.FanHom.fan_finiteFanSchemeMap_comp_finiteFanSchemeMap`: functoriality and
+* `TauCeti.Toric.FanHom.schemeMap_id`, `TauCeti.Toric.FanHom.schemeMap_comp`,
+  and `TauCeti.Toric.FanHom.finiteFanSchemeMap_comp_schemeMap`: functoriality and
   compatibility with arbitrary coefficient change.
-* `TauCeti.Toric.FanHom.locallyOfFiniteType_finiteFanSchemeMap`: local finite type.
-  Separatedness and quasi-compactness follow from the general scheme instances.
+* `TauCeti.Toric.FanHom.locallyOfFiniteType_schemeMap`: local finite type.
 
 The affine maps generalize the complex-coefficient constructions of
 `TauCeti/Geometry/Toric/Algebraic/AffineScheme.lean` and
@@ -95,7 +92,7 @@ theorem faceAffineChartMap_comp_affineChartMap (f : FanHom Φ Ψ) (R : Type u) [
     coneChartMap_comp, coneChartMap_comp]
   simp only [AddMonoidHom.comp_id, AddMonoidHom.id_comp, LinearMap.comp_id, LinearMap.id_comp]
 
-private theorem finiteFanSchemeMap_compat (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
+private theorem schemeMap_compat (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
     {τ σ : Φ.cones} (h : τ ≤ σ) :
     faceAffineChartMap R Φ.lattice (Φ.isFaceOf_of_le σ.property τ.property h) ≫
         (f.affineChartMap R σ ≫
@@ -114,28 +111,28 @@ private theorem finiteFanSchemeMap_compat (f : FanHom Φ Ψ) (R : Type u) [CommR
 
 /-- The morphism of toric schemes `Φ.finiteFanScheme R ⟶ Ψ.finiteFanScheme R` induced by a
 morphism of finite fans `f : FanHom Φ Ψ`, obtained by gluing the chart maps. -/
-noncomputable def finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
+noncomputable def schemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
     Φ.finiteFanScheme R ⟶ Ψ.finiteFanScheme R :=
   Φ.finiteFanSchemeDesc R
     (fun σ ↦ f.affineChartMap R σ ≫
       Ψ.affineChartι R ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩)
-    (f.finiteFanSchemeMap_compat R)
+    (f.schemeMap_compat R)
 
-/-- On each source chart, `f.finiteFanSchemeMap R` agrees with `f.affineChartMap R σ` followed by
+/-- On each source chart, `f.schemeMap R` agrees with `f.affineChartMap R σ` followed by
 the inclusion of the least target chart. -/
 @[reassoc (attr := simp)]
-theorem affineChartι_comp_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
+theorem affineChartι_comp_schemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
     (σ : Φ.cones) :
-    Φ.affineChartι R σ ≫ f.finiteFanSchemeMap R =
+    Φ.affineChartι R σ ≫ f.schemeMap R =
       f.affineChartMap R σ ≫
         Ψ.affineChartι R ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩ :=
-  Φ.affineChartι_finiteFanSchemeDesc R _ (f.finiteFanSchemeMap_compat R) σ
+  Φ.affineChartι_finiteFanSchemeDesc R _ (f.schemeMap_compat R) σ
 
 /-- If a target cone `τ` contains the image of `σ`, then on the chart of `σ` the morphism
-`f.finiteFanSchemeMap R` is the cone chart map into the chart of `τ` followed by its inclusion. -/
-theorem affineChartι_comp_finiteFanSchemeMap_of_mapsTo (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
+`f.schemeMap R` is the cone chart map into the chart of `τ` followed by its inclusion. -/
+theorem affineChartι_comp_schemeMap_of_mapsTo (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
     (σ : Φ.cones) (τ : Ψ.cones) (hmaps : Set.MapsTo f.realMap (σ.val : Set V) (τ.val : Set V')) :
-    Φ.affineChartι R σ ≫ f.finiteFanSchemeMap R =
+    Φ.affineChartι R σ ≫ f.schemeMap R =
       coneChartMap R Φ.lattice Ψ.lattice f.latticeMap f.realMap f.map_lattice hmaps ≫
         Ψ.affineChartι R τ := by
   have hface : (f.leastCone σ.property).IsFaceOf τ.val :=
@@ -143,41 +140,38 @@ theorem affineChartι_comp_finiteFanSchemeMap_of_mapsTo (f : FanHom Φ Ψ) (R : 
       (f.leastCone_le σ.property τ.property hmaps.image_subset)
   have hcompat := Ψ.faceAffineChartMap_comp_affineChartι R
     (τ := ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩) (σ := τ) hface
-  rw [f.affineChartι_comp_finiteFanSchemeMap R σ, ← hcompat, ← Category.assoc]
-  refine congrArg (· ≫ Ψ.affineChartι R τ) ?_
-  rw [affineChartMap, faceAffineChartMap_eq_coneChartMap]
-  refine (coneChartMap_comp R Φ.lattice Ψ.lattice Ψ.lattice f.latticeMap (AddMonoidHom.id N')
-    f.realMap LinearMap.id f.map_lattice (fun _ ↦ rfl) _ _).trans ?_
+  rw [f.affineChartι_comp_schemeMap R σ, ← hcompat, affineChartMap,
+    faceAffineChartMap_eq_coneChartMap, coneChartMap_comp_assoc]
   simp
 
 /-- The morphism induced by a fan morphism lies over `Spec R`. -/
 @[reassoc (attr := simp)]
-theorem finiteFanSchemeMap_comp_finiteFanSchemeToSpec (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
-    f.finiteFanSchemeMap R ≫ Ψ.finiteFanSchemeToSpec R = Φ.finiteFanSchemeToSpec R := by
+theorem schemeMap_comp_finiteFanSchemeToSpec (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
+    f.schemeMap R ≫ Ψ.finiteFanSchemeToSpec R = Φ.finiteFanSchemeToSpec R := by
   refine Φ.finiteFanScheme_hom_ext R fun σ ↦ ?_
-  rw [f.affineChartι_comp_finiteFanSchemeMap_assoc R σ,
+  rw [f.affineChartι_comp_schemeMap_assoc R σ,
     Ψ.affineChartι_finiteFanSchemeToSpec R, Φ.affineChartι_finiteFanSchemeToSpec R,
     affineChartMap, coneChartMap_comp_specMap_algebraMap]
 
-/-- `f.finiteFanSchemeMap R` is a morphism over `Spec R`. -/
-instance isOver_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
-    (f.finiteFanSchemeMap R).IsOver (Spec (.of R)) where
-  comp_over := f.finiteFanSchemeMap_comp_finiteFanSchemeToSpec R
+/-- `f.schemeMap R` is a morphism over `Spec R`. -/
+instance isOver_schemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
+    (f.schemeMap R).IsOver (Spec (.of R)) where
+  comp_over := f.schemeMap_comp_finiteFanSchemeToSpec R
 
 /-- The identity fan morphism induces the identity on toric schemes. -/
 @[simp]
-theorem finiteFanSchemeMap_id (Φ : Fan i) (R : Type u) [CommRing R] :
-    (FanHom.id Φ).finiteFanSchemeMap R = 𝟙 (Φ.finiteFanScheme R) := by
+theorem schemeMap_id (Φ : Fan i) (R : Type u) [CommRing R] :
+    (FanHom.id Φ).schemeMap R = 𝟙 (Φ.finiteFanScheme R) := by
   refine Φ.finiteFanScheme_hom_ext R fun σ ↦ ?_
   have hmaps : Set.MapsTo (FanHom.id Φ).realMap (σ.val : Set V) (σ.val : Set V) := by
     rw [id_realMap]; exact Set.mapsTo_id _
-  rw [(FanHom.id Φ).affineChartι_comp_finiteFanSchemeMap_of_mapsTo R σ σ hmaps]
+  rw [(FanHom.id Φ).affineChartι_comp_schemeMap_of_mapsTo R σ σ hmaps]
   simp
 
 /-- Composition of fan morphisms induces composition of toric scheme morphisms. -/
 @[simp]
-theorem finiteFanSchemeMap_comp (g : FanHom Ψ Ω) (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
-    (g.comp f).finiteFanSchemeMap R = f.finiteFanSchemeMap R ≫ g.finiteFanSchemeMap R := by
+theorem schemeMap_comp (g : FanHom Ψ Ω) (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
+    (g.comp f).schemeMap R = f.schemeMap R ≫ g.schemeMap R := by
   refine Φ.finiteFanScheme_hom_ext R fun σ ↦ ?_
   let τ : Ψ.cones := ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩
   let υ : Ω.cones := ⟨g.leastCone τ.property, g.leastCone_mem τ.property⟩
@@ -188,24 +182,24 @@ theorem finiteFanSchemeMap_comp (g : FanHom Ψ Ω) (f : FanHom Φ Ψ) (R : Type 
   have hmaps_gf : Set.MapsTo (g.comp f).realMap (σ.val : Set V) (υ.val : Set V'') := by
     rw [comp_realMap]
     exact hmaps_g.comp hmaps_f
-  rw [(g.comp f).affineChartι_comp_finiteFanSchemeMap_of_mapsTo R σ υ hmaps_gf,
-    f.affineChartι_comp_finiteFanSchemeMap_assoc R σ,
-    g.affineChartι_comp_finiteFanSchemeMap R τ, ← Category.assoc]
-  refine congrArg (· ≫ Ω.affineChartι R υ) ?_
+  rw [(g.comp f).affineChartι_comp_schemeMap_of_mapsTo R σ υ hmaps_gf,
+    f.affineChartι_comp_schemeMap_assoc R σ,
+    g.affineChartι_comp_schemeMap R τ]
   unfold affineChartMap
-  rw [coneChartMap_comp]
-  simp only [comp_latticeMap, comp_realMap]
+  rw [coneChartMap_comp_assoc]
+  simp only [comp_latticeMap, comp_realMap, υ]
 
 /-- The toric scheme morphism induced by a fan morphism commutes with arbitrary change of
 coefficients `R → S`. -/
-theorem fan_finiteFanSchemeMap_comp_finiteFanSchemeMap (f : FanHom Φ Ψ)
+@[reassoc]
+theorem finiteFanSchemeMap_comp_schemeMap (f : FanHom Φ Ψ)
     (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
-    Φ.finiteFanSchemeMap R S ≫ f.finiteFanSchemeMap R =
-      f.finiteFanSchemeMap S ≫ Ψ.finiteFanSchemeMap R S := by
+    Φ.finiteFanSchemeMap R S ≫ f.schemeMap R =
+      f.schemeMap S ≫ Ψ.finiteFanSchemeMap R S := by
   refine Φ.finiteFanScheme_hom_ext S fun σ ↦ ?_
   rw [Φ.affineChartι_finiteFanSchemeMap_assoc R S σ,
-    f.affineChartι_comp_finiteFanSchemeMap R σ,
-    f.affineChartι_comp_finiteFanSchemeMap_assoc S σ,
+    f.affineChartι_comp_schemeMap R σ,
+    f.affineChartι_comp_schemeMap_assoc S σ,
     Ψ.affineChartι_finiteFanSchemeMap R S ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩,
     ← Category.assoc, ← Category.assoc]
   refine congrArg (· ≫ Ψ.affineChartι R _) ?_
@@ -215,12 +209,12 @@ theorem fan_finiteFanSchemeMap_comp_finiteFanSchemeMap (f : FanHom Φ Ψ)
       f.map_lattice _
 
 /-- The toric scheme morphism induced by a fan morphism is locally of finite type. -/
-instance locallyOfFiniteType_finiteFanSchemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
-    LocallyOfFiniteType (f.finiteFanSchemeMap R) := by
+instance locallyOfFiniteType_schemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :
+    LocallyOfFiniteType (f.schemeMap R) := by
   have : LocallyOfFiniteType (Φ.finiteFanScheme R ↘ Spec (.of R)) := by
     rw [Φ.finiteFanScheme_over R]
     infer_instance
-  exact (f.finiteFanSchemeMap R).locallyOfFiniteType_of_isOver (Spec (.of R))
+  exact (f.schemeMap R).locallyOfFiniteType_of_isOver (Spec (.of R))
 
 end FanHom
 

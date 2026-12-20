@@ -45,6 +45,16 @@ cartesian. Both facts follow from the affine base-change square
   `TauCeti.Toric.isLocalization_away_faceAffineChartRingMap_rayCone`: face maps of a lattice
   rational cone are localizations at one monomial and open immersions, and inverting a character
   taking value `1` on `v` localizes the ray-cone chart ring to the zero-cone chart ring.
+* `TauCeti.Toric.coneChartRingMap` and `TauCeti.Toric.coneChartMap`: a compatible lattice map
+  carrying one cone into another induces the pullback on chart rings and the chart morphism.
+* `TauCeti.Toric.coneChartRingMap_id`, `TauCeti.Toric.coneChartMap_id`,
+  `TauCeti.Toric.coneChartRingMap_comp`, and `TauCeti.Toric.coneChartMap_comp`: identity and
+  composition for cone chart maps.
+* `TauCeti.Toric.faceAffineChartRingMap_eq_coneChartRingMap` and
+  `TauCeti.Toric.faceAffineChartMap_eq_coneChartMap`: a face inclusion induces the corresponding
+  cone chart map for the identity lattice map.
+* `TauCeti.Toric.surjective_tensorProduct_lift_faceAffineChartRingMap`: the chart ring of the
+  common face of two cones is a quotient of the tensor product of their chart rings.
 * `TauCeti.Toric.IsLatticeRational.range_faceAffineChartMap_inf`: the images of two faces meet in
   the image of their intersection.
 * `TauCeti.Toric.isPullback_faceAffineChartMap`: coefficient change and face maps form cartesian
@@ -545,7 +555,7 @@ theorem coneChartMap_id (hi : IsIntegralLattice i) :
     CommRingCat.ofHom_id, Spec.map_id]
 
 /-- Cone chart maps compose covariantly. -/
-@[simp]
+@[simp, reassoc (attr := simp)]
 theorem coneChartMap_comp (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
     (hi'' : IsIntegralLattice i'') (f : N →+ N') (f' : N' →+ N'')
     (g : V →ₗ[ℝ] V') (g' : V' →ₗ[ℝ] V'')

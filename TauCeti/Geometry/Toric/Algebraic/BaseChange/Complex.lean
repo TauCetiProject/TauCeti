@@ -20,7 +20,7 @@ Over the complex numbers, the toric scheme `X_{Φ,ℂ}` of a finite fan, glued f
 `TauCeti.Toric.affineToricSchemeIsoAddMonoidAlgebraSpec` change exponent notation by Mathlib's
 `AddMonoidAlgebra.toMultiplicativeAlgEquiv`; they commute with the face maps, so they glue to an
 isomorphism of toric schemes over `Spec ℂ`. Thus the coefficient-general construction specializes
-to the existing complex one rather than producing a second complex toric scheme.
+to the existing complex one. The comparison is natural in morphisms of fans.
 
 ## Main declarations
 
@@ -28,6 +28,8 @@ to the existing complex one rather than producing a second complex toric scheme.
 * `TauCeti.Toric.Fan.finiteFanSchemeComplexIso`: `X_{Φ,ℂ}` is the algebraic realization of `Φ`.
 * `TauCeti.Toric.Fan.finiteFanSchemeComplexIso_hom_comp_algebraicRealizationStructureMap`: the
   isomorphism lies over `Spec ℂ`.
+* `TauCeti.Toric.FanHom.finiteFanSchemeComplexIso_hom_comp_algebraicMap`: the comparison
+  identifies the maps induced by fan morphisms.
 
 ## References
 
@@ -161,7 +163,7 @@ private theorem affineCoordinateRingMap_comp_toMultiplicativeAlgEquiv
 @[reassoc]
 theorem finiteFanSchemeComplexIso_hom_comp_algebraicMap (f : FanHom Φ Ψ) :
     Φ.finiteFanSchemeComplexIso.hom ≫ f.algebraicMap =
-      f.finiteFanSchemeMap ℂ ≫ Ψ.finiteFanSchemeComplexIso.hom := by
+      f.schemeMap ℂ ≫ Ψ.finiteFanSchemeComplexIso.hom := by
   symm
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   symm
@@ -169,7 +171,7 @@ theorem finiteFanSchemeComplexIso_hom_comp_algebraicMap (f : FanHom Φ Ψ) :
   rw [f.affineToricChartι_comp_algebraicMap_assoc,
     Fan.affineToricChartι_finiteFanSchemeComplexIso_inv,
     Fan.affineToricChartι_finiteFanSchemeComplexIso_inv_assoc,
-    f.affineChartι_comp_finiteFanSchemeMap, ← Category.assoc, ← Category.assoc]
+    f.affineChartι_comp_schemeMap, ← Category.assoc, ← Category.assoc]
   congr 1
   simp only [affineToricChartMap_def, affineChartMap_def, affineToricSchemeMap_def,
     coneChartMap_def, affineToricSchemeIsoAddMonoidAlgebraSpec_hom_left, ← Spec.map_comp,
