@@ -40,8 +40,8 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
   (`TauCeti.SpinCStructure.`
   `homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`): `E` has a
   pulled-back first Chern class if and only if the real first Chern class of `s₀ ⊗ L` is pulled
-  back. So a twist whose line is not pulled back has a real determinant class with a nonzero cross
-  component.
+  back. So when `c₁(E)` is not pulled back from `Y`, neither is the real first Chern class of
+  `s₀ ⊗ L`.
 * **Every `Spinᶜ` structure**
   (`TauCeti.SpinCStructure.`
   `firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`): a `Spinᶜ` structure
@@ -68,10 +68,12 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
   `homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`: the same through
   an injective change of coefficients.
 * `TauCeti.SpinCStructure.firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`:
-  the `Spinᶜ` structures with pulled-back first Chern classes are the twists by pulled-back lines.
+  up to equivalence, the `Spinᶜ` structures with pulled-back first Chern classes are the twists
+  of `s₀` by principal `U(1)`-bundles whose lines have pulled-back first Chern classes.
 * `TauCeti.SpinCStructure.`
-  `lineFirstChernClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero`: a twist whose
-  determinant line has a connection without circle curvature has a pulled-back line.
+  `lineFirstChernClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero`: if the
+  determinant line of a twist has a connection without circle curvature, then the first Chern
+  class of the twisting line is pulled back.
 
 ## References
 
@@ -216,13 +218,13 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {J : Π x : AddCircle p × Y, W x →L[ℝ] W x}
 
 open IsHermitianLine in
-/-- **A twist whose determinant line has a connection without circle curvature has a pulled-back
-line.** Let `Y` be a path-connected manifold, `s` a `Spinᶜ` structure on `(ℝ / pℤ) × Y` whose first
-Chern class is pulled back from `Y`, and `L` a principal `U(1)`-bundle with Hermitian line `E`. Let
-`(W, J, ∇)` be a Hermitian line over `(ℝ / pℤ) × Y`, oriented by `o` as a complex line, with the
-first Chern class `c₁(s ⊗ L)`, whose real curvature form `f` (with `i F_∇ = -f`) satisfies
-`ι_{∂ₛ} f = 0` for the unit field `∂ₛ = (1, 0)` of the circle factor. Then `c₁(E)` is pulled back
-from `Y`, two-torsion included. -/
+/-- **A connection without circle curvature on the determinant line of a twist gives a pulled-back
+first Chern class of the twisting line.** Let `Y` be a path-connected manifold, `s` a `Spinᶜ`
+structure on `(ℝ / pℤ) × Y` whose first Chern class is pulled back from `Y`, and `L` a principal
+`U(1)`-bundle with Hermitian line `E`. Let `(W, J, ∇)` be a Hermitian line over `(ℝ / pℤ) × Y`,
+oriented by `o` as a complex line, with the first Chern class `c₁(s ⊗ L)`, whose real curvature form
+`f` (with `i F_∇ = -f`) satisfies `ι_{∂ₛ} f = 0` for the unit field `∂ₛ = (1, 0)` of the circle
+factor. Then `c₁(E)` is pulled back from `Y`, two-torsion included. -/
 theorem lineFirstChernClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
     [PathConnectedSpace Y] (s : SpinCStructure F V n)
     (hs : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
