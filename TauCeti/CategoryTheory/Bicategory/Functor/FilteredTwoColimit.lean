@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
-public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
-public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import Mathlib.CategoryTheory.Filtered.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
 /-!
-# The 2-colimit of a filtered diagram of categories
+# The category of the 2-colimit of a filtered diagram of categories
 
 Let `J` be a filtered category and let `F` be a pseudofunctor from `J` to `Cat`: a category `F j`
 for each `j`, a functor `F a : F i ⥤ F j` for each `a : i ⟶ j`, and coherent isomorphisms
-`F (a ≫ b) ≅ F a ⋙ F b` and `F (𝟙 i) ≅ 𝟭`. This file constructs the 2-colimit
-`FilteredTwoColimit F`. An object is a pair `(i, X)` with `X` in `F i`. A morphism `(i, X) ⟶ (j, Y)`
-is given by arrows `a : i ⟶ k` and `b : j ⟶ k` and a morphism `F a X ⟶ F b Y` in `F k`. Two such
-data give the same morphism when they agree at a later stage.
+`F (a ≫ b) ≅ F a ⋙ F b` and `F (𝟙 i) ≅ 𝟭`. This file constructs the category
+`FilteredTwoColimit F` that models the 2-colimit, with the functors from the stages and their
+comparison isomorphisms. The universal property is not proved in this file.
+
+An object is a pair `(i, X)` with `X` in `F i`. A morphism `(i, X) ⟶ (j, Y)` is given by arrows
+`a : i ⟶ k` and `b : j ⟶ k` and a morphism `F a X ⟶ F b Y` in `F k`. Two such data give the same
+morphism when they agree at a later stage.
 
 This is the language of descent to a finite stage, for instance for the finite étale algebras over a
 filtered colimit of rings, where base change is functorial only up to isomorphism.
@@ -27,8 +28,9 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 
 * `CategoryTheory.Pseudofunctor.pushHom`: the transport of a morphism `F a X ⟶ F b Y` along `c`, as
   a morphism `F (a ≫ c) X ⟶ F (b ≫ c) Y`.
-* `CategoryTheory.FilteredTwoColimit`: the 2-colimit, with its category structure.
+* `CategoryTheory.FilteredTwoColimit`: the category that models the 2-colimit.
 * `CategoryTheory.FilteredTwoColimit.homMk`: the morphism given by a morphism at a stage.
+* `CategoryTheory.FilteredTwoColimit.Hom.lift`: a function on morphisms, given at the stages.
 * `CategoryTheory.FilteredTwoColimit.ι`: the functor from a stage to the 2-colimit.
 * `CategoryTheory.FilteredTwoColimit.ιCompIso`: the isomorphism `F a ⋙ ι j ≅ ι i` for `a : i ⟶ j`.
 
@@ -71,17 +73,24 @@ def pushHom {a : i ⟶ k} {b : j ⟶ k}
     (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (hac : a ≫ c = ac := by cat_disch)
     (hbc : b ≫ c = bc := by cat_disch) :
     (F.map ac.toLoc).toFunctor.obj X ⟶ (F.map bc.toLoc).toFunctor.obj Y :=
-  (F.mapComp' a.toLoc c.toLoc ac.toLoc (by aesop)).hom.toNatTrans.app X ≫
-    (F.map c.toLoc).toFunctor.map φ ≫
-      (F.mapComp' b.toLoc c.toLoc bc.toLoc (by aesop)).inv.toNatTrans.app Y
+  (F.compIso a c ac hac X).hom ≫ (F.map c.toLoc).toFunctor.map φ ≫ (F.compIso b c bc hbc Y).inv
+
+/-- The transport is the image under `F c`, conjugated by the coherence isomorphisms of `F`. -/
+lemma pushHom_eq {a : i ⟶ k} {b : j ⟶ k}
+    (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
+    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (hac : a ≫ c = ac) (hbc : b ≫ c = bc) :
+    pushHom φ c ac bc hac hbc =
+      (F.compIso a c ac hac X).hom ≫ (F.map c.toLoc).toFunctor.map φ ≫
+        (F.compIso b c bc hbc Y).inv :=
+  (rfl)
 
 /-- Transport along an identity is the identity. -/
 @[simp]
 lemma pushHom_id {a : i ⟶ k} {b : j ⟶ k}
     (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y) :
     pushHom φ (𝟙 k) a b (Category.comp_id a) (Category.comp_id b) = φ := by
-  simp [pushHom, mapComp'_comp_id_hom_app, mapComp'_comp_id_inv_app,
-    ← reassoc_of% Cat.Hom₂.comp_app, Iso.inv_hom_id]
+  rw [pushHom, compIso_comp_id_hom, compIso_comp_id_inv, idIso_hom_naturality,
+    Iso.inv_hom_id_assoc]
 
 /-- Transport in two steps is transport along the composite. -/
 @[simp]
@@ -92,17 +101,19 @@ lemma pushHom_pushHom {a : i ⟶ k} {b : j ⟶ k}
     pushHom (pushHom φ c ac bc hac hbc) d acd bcd hacd hbcd =
       pushHom φ (c ≫ d) acd bcd (by rw [← hacd, ← hac, Category.assoc])
         (by rw [← hbcd, ← hbc, Category.assoc]) := by
+  have hac' : a ≫ c ≫ d = acd := by rw [← hacd, ← hac, Category.assoc]
+  have hbc' : b ≫ c ≫ d = bcd := by rw [← hbcd, ← hbc, Category.assoc]
   dsimp only [pushHom]
   rw [Functor.map_comp_assoc, Functor.map_comp_assoc,
-    F.mapComp'_inv_whiskerRight_mapComp'₀₂₃_inv_app _ _ _ _ _ _ _ rfl (by aesop),
-    F.mapComp'₀₂₃_hom_comp_mapComp'_hom_whiskerRight_app_assoc _ _ _ _ _ _ _ rfl (by aesop)]
-  simp [mapComp'_inv_naturality_assoc, ← reassoc_of% Cat.Hom₂.comp_app]
+    F.map_compIso_inv_comp_compIso_inv b c d bc (c ≫ d) bcd hbc rfl hbcd hbc',
+    F.compIso_hom_comp_map_compIso_hom_assoc a c d ac (c ≫ d) acd hac rfl hacd hac',
+    F.compIso_naturality_2_assoc c d (c ≫ d) rfl φ]
 
 /-- Transport preserves identities. -/
 @[simp]
 lemma pushHom_id_hom {a : i ⟶ k} (c : k ⟶ l) (ac : i ⟶ l) (hac : a ≫ c = ac) :
     pushHom (𝟙 ((F.map a.toLoc).toFunctor.obj X)) c ac ac hac hac = 𝟙 _ := by
-  simp [pushHom, ← Cat.Hom₂.comp_app]
+  simp [pushHom]
 
 /-- Transport preserves composition. -/
 @[reassoc]
@@ -113,7 +124,7 @@ lemma pushHom_comp {a : i ⟶ k} {b : j ⟶ k} {b' : m ⟶ k}
     (hb'c : b' ≫ c = b'c) :
     pushHom (φ ≫ ψ) c ac b'c hac hb'c =
       pushHom φ c ac bc hac hbc ≫ pushHom ψ c bc b'c hbc hb'c := by
-  simp [pushHom, ← reassoc_of% Cat.Hom₂.comp_app]
+  simp [pushHom]
 
 /-- The transport of the image of a morphism `f` of `F i` is the image of `f`. -/
 @[simp]
@@ -121,14 +132,14 @@ lemma pushHom_map {X' : F.obj (.mk i)} (f : X ⟶ X') {a : i ⟶ k} (c : k ⟶ l
     (hac : a ≫ c = ac) :
     pushHom ((F.map a.toLoc).toFunctor.map f) c ac ac hac hac =
       (F.map ac.toLoc).toFunctor.map f :=
-  F.mapComp'_naturality_2 a.toLoc c.toLoc ac.toLoc (by aesop) f
+  F.compIso_naturality_2 a c ac hac f
 
 end Pseudofunctor
 
 variable (F) in
-/-- The 2-colimit of a pseudofunctor `F` from a filtered category `J` to `Cat`: an object is a
-pair of a stage `j` and an object of `F j`. The category structure is
-`CategoryTheory.FilteredTwoColimit.instCategory`. -/
+/-- The type of objects of the category that models the 2-colimit of a pseudofunctor `F` from a
+filtered category `J` to `Cat`: pairs of a stage `j` and an object of `F j`. The category structure
+is `CategoryTheory.FilteredTwoColimit.instCategory`. -/
 structure FilteredTwoColimit where
   /-- The stage at which the object is given. -/
   stage : J
@@ -193,74 +204,81 @@ lemma Rel.trans {r s t : HomRep X Y} : Rel r s → Rel s t → Rel r t := by
 abbrev setoid (X Y : FilteredTwoColimit F) : Setoid (HomRep X Y) :=
   ⟨Rel, Rel.refl, Rel.symm, Rel.trans⟩
 
-/-- The class of a composite does not depend on the representative of the first morphism, nor on
-the stage of the composite. -/
+/-- The class of a composite does not depend on the stage at which the representatives are
+composed. -/
+lemma compAt_rel_compAt (r : HomRep X Y) (s : HomRep Y Z) {l l' : J}
+    (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (c' : r.k ⟶ l') (d' : s.k ⟶ l')
+    (w' : r.b ≫ c' = s.a ≫ d') : Rel (r.compAt s c d w) (r.compAt s c' d' w') := by
+  obtain ⟨m, x, x', hc, hd⟩ := IsFiltered.bowtie c c' d d'
+  refine ⟨m, x, x', r.a ≫ c ≫ x, s.b ≫ d ≫ x, by simp, by simp, by simp [hc], by simp [hd], ?_⟩
+  rw [pushHom_comp _ _ _ _ (r.b ≫ c ≫ x) _ _ (by simp),
+    pushHom_comp _ _ _ _ (r.b ≫ c ≫ x) _ _ (by simp [hc])]
+  simp only [pushHom_pushHom, hc, hd]
+
+/-- The class of a composite does not depend on the representative of the first morphism. -/
 lemma Rel.compAt_left {r r' : HomRep X Y} (h : Rel r r') (s : HomRep Y Z) {l l' : J}
     (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (c' : r'.k ⟶ l') (d' : s.k ⟶ l')
     (w' : r'.b ≫ c' = s.a ≫ d') : Rel (r.compAt s c d w) (r'.compAt s c' d' w') := by
   obtain ⟨m, e, e', ae, be, hr, hr', hs, hs', h⟩ := h
-  obtain ⟨n₁, x₁, y₁, h₁⟩ := IsFiltered.span c e
-  obtain ⟨n₂, x₂, y₂, h₂⟩ := IsFiltered.span c' (e' ≫ y₁)
-  let z := IsFiltered.coeqHom (d ≫ x₁ ≫ y₂) (d' ≫ x₂)
-  have hz : (d ≫ x₁ ≫ y₂) ≫ z = (d' ≫ x₂) ≫ z := IsFiltered.coeq_condition _ _
-  let x := x₁ ≫ y₂ ≫ z
-  let x' := x₂ ≫ z
-  let y := y₁ ≫ y₂ ≫ z
-  have hc : c ≫ x = e ≫ y := by simp only [x, y, reassoc_of% h₁]
-  have hc' : c' ≫ x' = e' ≫ y := by simp only [x', y, reassoc_of% h₂]
-  have hd : d ≫ x = d' ≫ x' := by simpa only [x, x', Category.assoc] using hz
-  have H := congrArg (fun φ ↦ pushHom φ y (ae ≫ y) (be ≫ y) rfl rfl) h
+  obtain ⟨n, x, y, hxy⟩ := IsFiltered.span be s.a
+  have H := congrArg (fun φ ↦ pushHom φ x (ae ≫ x) (be ≫ x) rfl rfl) h
   simp only [pushHom_pushHom] at H
-  refine ⟨_, x, x', ae ≫ y, s.b ≫ d ≫ x, by rw [Category.assoc, hc, ← hr, Category.assoc],
-    by rw [Category.assoc], by rw [Category.assoc, hc', ← hs, Category.assoc],
-    by rw [Category.assoc, hd], ?_⟩
-  rw [pushHom_comp _ _ _ _ (be ≫ y) _ _ (by rw [Category.assoc, hc, ← hr', Category.assoc]),
-    pushHom_comp _ _ _ _ (be ≫ y) _ _ (by rw [Category.assoc, hc', ← hs', Category.assoc])]
-  simp only [pushHom_pushHom, hc, hc', hd, H]
+  refine (compAt_rel_compAt r s c d w (e ≫ x) y (by rw [← hxy, ← hr', Category.assoc])).trans
+    (.trans ?_ (compAt_rel_compAt r' s (e' ≫ x) y (by rw [← hxy, ← hs', Category.assoc]) c' d' w'))
+  refine ⟨n, 𝟙 n, 𝟙 n, ae ≫ x, s.b ≫ y, by simp [← hr], by simp, by simp [← hs], by simp, ?_⟩
+  rw [pushHom_comp _ _ _ _ (be ≫ x) _ _ (by simp [← hr']),
+    pushHom_comp _ _ _ _ (be ≫ x) _ _ (by simp [← hs'])]
+  simp only [pushHom_pushHom, Category.comp_id, H]
 
-/-- The class of a composite does not depend on the representative of the second morphism, nor on
-the stage of the composite. -/
+/-- The class of a composite does not depend on the representative of the second morphism. -/
 lemma Rel.compAt_right (r : HomRep X Y) {s s' : HomRep Y Z} (h : Rel s s') {l l' : J}
     (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (c' : r.k ⟶ l') (d' : s'.k ⟶ l')
     (w' : r.b ≫ c' = s'.a ≫ d') : Rel (r.compAt s c d w) (r.compAt s' c' d' w') := by
   obtain ⟨m, e, e', ae, be, hr, hr', hs, hs', h⟩ := h
-  obtain ⟨n₁, x₁, y₁, h₁⟩ := IsFiltered.span d e
-  obtain ⟨n₂, x₂, y₂, h₂⟩ := IsFiltered.span d' (e' ≫ y₁)
-  let z := IsFiltered.coeqHom (c ≫ x₁ ≫ y₂) (c' ≫ x₂)
-  have hz : (c ≫ x₁ ≫ y₂) ≫ z = (c' ≫ x₂) ≫ z := IsFiltered.coeq_condition _ _
-  let x := x₁ ≫ y₂ ≫ z
-  let x' := x₂ ≫ z
-  let y := y₁ ≫ y₂ ≫ z
-  have hd : d ≫ x = e ≫ y := by simp only [x, y, reassoc_of% h₁]
-  have hd' : d' ≫ x' = e' ≫ y := by simp only [x', y, reassoc_of% h₂]
-  have hc : c ≫ x = c' ≫ x' := by simpa only [x, x', Category.assoc] using hz
+  obtain ⟨n, x, y, hxy⟩ := IsFiltered.span r.b ae
   have H := congrArg (fun φ ↦ pushHom φ y (ae ≫ y) (be ≫ y) rfl rfl) h
   simp only [pushHom_pushHom] at H
-  refine ⟨_, x, x', r.a ≫ c ≫ x, be ≫ y, by rw [Category.assoc],
-    by rw [Category.assoc, hd, ← hr', Category.assoc], by rw [Category.assoc, hc],
-    by rw [Category.assoc, hd', ← hs', Category.assoc], ?_⟩
-  rw [pushHom_comp _ _ _ _ (ae ≫ y) _ _ (by rw [w, Category.assoc, hd, ← hr, Category.assoc]),
-    pushHom_comp _ _ _ _ (ae ≫ y) _ _ (by rw [w', Category.assoc, hd', ← hs, Category.assoc])]
-  simp only [pushHom_pushHom, hd, hd', hc, H]
+  refine (compAt_rel_compAt r s c d w x (e ≫ y) (by rw [hxy, ← hr, Category.assoc])).trans
+    (.trans ?_ (compAt_rel_compAt r s' x (e' ≫ y) (by rw [hxy, ← hs, Category.assoc]) c' d' w'))
+  refine ⟨n, 𝟙 n, 𝟙 n, r.a ≫ x, be ≫ y, by simp, by simp [← hr'], by simp, by simp [← hs'], ?_⟩
+  rw [pushHom_comp _ _ _ _ (ae ≫ y) _ _ (by simp [hxy]),
+    pushHom_comp _ _ _ _ (ae ≫ y) _ _ (by simp [hxy])]
+  simp only [pushHom_pushHom, Category.comp_id, H]
+
+section Comp
+
+variable (r : HomRep X Y) (s : HomRep Y Z)
+
+/-- A chosen stage at which two representatives can be composed. -/
+noncomputable def compStage : J := (IsFiltered.span r.b s.a).choose
+
+/-- The arrow from the stage of the first representative to the chosen stage. -/
+noncomputable def compLeft : r.k ⟶ compStage r s := (IsFiltered.span r.b s.a).choose_spec.choose
+
+/-- The arrow from the stage of the second representative to the chosen stage. -/
+noncomputable def compRight : s.k ⟶ compStage r s :=
+  (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose
+
+/-- The two arrows to the chosen stage agree on the stage of the middle object. -/
+lemma compLeft_w : r.b ≫ compLeft r s = s.a ≫ compRight r s :=
+  (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose_spec
 
 /-- The composite of two representatives, at a chosen common later stage. -/
-noncomputable def comp (r : HomRep X Y) (s : HomRep Y Z) : HomRep X Z :=
-  r.compAt s (IsFiltered.span r.b s.a).choose_spec.choose
-    (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose
-    (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose_spec
+noncomputable def comp : HomRep X Z :=
+  r.compAt s (compLeft r s) (compRight r s) (compLeft_w r s)
 
 /-- The chosen composite is equivalent to the composite at any common later stage. -/
-lemma comp_rel_compAt (r : HomRep X Y) (s : HomRep Y Z) {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l)
-    (w : r.b ≫ c = s.a ≫ d) : Rel (r.comp s) (r.compAt s c d w) :=
-  (Rel.refl r).compAt_left s _ _ (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose_spec _ _ w
+lemma comp_rel_compAt {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) :
+    Rel (r.comp s) (r.compAt s c d w) :=
+  compAt_rel_compAt r s _ _ (compLeft_w r s) c d w
+
+end Comp
 
 /-- Composition respects the equivalence of representatives. -/
 lemma Rel.comp {r r' : HomRep X Y} {s s' : HomRep Y Z} (hr : Rel r r') (hs : Rel s s') :
     Rel (r.comp s) (r'.comp s') :=
-  (hr.compAt_left s _ _ (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose_spec
-    _ _ (IsFiltered.span r'.b s.a).choose_spec.choose_spec.choose_spec).trans
-  (hs.compAt_right r' _ _ (IsFiltered.span r'.b s.a).choose_spec.choose_spec.choose_spec
-    _ _ (IsFiltered.span r'.b s'.a).choose_spec.choose_spec.choose_spec)
+  (hr.compAt_left s _ _ (compLeft_w r s) _ _ (compLeft_w r' s)).trans
+    (hs.compAt_right r' _ _ (compLeft_w r' s) _ _ (compLeft_w r' s'))
 
 end HomRep
 
@@ -334,6 +352,41 @@ theorem homMk_pushHom {a : X.stage ⟶ k} {b : Y.stage ⟶ k}
     homMk ac bc (pushHom φ c ac bc ha hb) = homMk a b φ :=
   homMk_eq_homMk_iff.2 ⟨l, 𝟙 l, c, ac, bc, by simp, by simp, ha, hb, by simp⟩
 
+/-- Induction on morphisms of the 2-colimit: it is enough to consider morphisms at the stages. -/
+@[elab_as_elim]
+theorem Hom.induction_on {P : (X ⟶ Y) → Prop} (f : X ⟶ Y)
+    (h : ∀ ⦃k : J⦄ (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+      (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj),
+      P (homMk a b φ)) : P f := by
+  obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
+  exact h a b φ
+
+/-- A function on the morphisms `X ⟶ Y` of the 2-colimit, given by a function on the morphisms at
+the stages that does not change under transport to a later stage. -/
+def Hom.lift {α : Sort*}
+    (g : ∀ ⦃k : J⦄ (a : X.stage ⟶ k) (b : Y.stage ⟶ k),
+      ((F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj) → α)
+    (hg : ∀ ⦃k l : J⦄ (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+      (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj)
+      (c : k ⟶ l) (ac : X.stage ⟶ l) (bc : Y.stage ⟶ l) (ha : a ≫ c = ac) (hb : b ≫ c = bc),
+      g ac bc (pushHom φ c ac bc ha hb) = g a b φ) : (X ⟶ Y) → α :=
+  Quotient.lift (fun r ↦ g r.a r.b r.φ) (by
+    rintro r s ⟨l, c, d, ac, bc, hr, hr', hs, hs', h⟩
+    rw [← hg r.a r.b r.φ c ac bc hr hr', h, hg])
+
+/-- The value of `CategoryTheory.FilteredTwoColimit.Hom.lift` on a morphism given at a stage. -/
+@[simp]
+theorem Hom.lift_homMk {α : Sort*}
+    (g : ∀ ⦃k : J⦄ (a : X.stage ⟶ k) (b : Y.stage ⟶ k),
+      ((F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj) → α)
+    (hg : ∀ ⦃k l : J⦄ (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+      (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj)
+      (c : k ⟶ l) (ac : X.stage ⟶ l) (bc : Y.stage ⟶ l) (ha : a ≫ c = ac) (hb : b ≫ c = bc),
+      g ac bc (pushHom φ c ac bc ha hb) = g a b φ) (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+    (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj) :
+    Hom.lift g hg (homMk a b φ) = g a b φ :=
+  (rfl)
+
 /-- The identity of the 2-colimit is given by the identity at any stage. -/
 @[simp]
 theorem homMk_id (a : X.stage ⟶ k) : homMk a a (𝟙 _) = 𝟙 X :=
@@ -352,11 +405,24 @@ theorem homMk_comp_homMk (a : X.stage ⟶ k) (b : Y.stage ⟶ k) (c : Z.stage �
   simp
 
 /-- A morphism given by an isomorphism at a stage is an isomorphism. -/
-@[expose, simps]
 def isoMk (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
     (e : (F.map a.toLoc).toFunctor.obj X.obj ≅ (F.map b.toLoc).toFunctor.obj Y.obj) : X ≅ Y where
   hom := homMk a b e.hom
   inv := homMk b a e.inv
+
+/-- The forward morphism of `isoMk`. -/
+@[simp]
+theorem isoMk_hom (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+    (e : (F.map a.toLoc).toFunctor.obj X.obj ≅ (F.map b.toLoc).toFunctor.obj Y.obj) :
+    (isoMk a b e).hom = homMk a b e.hom :=
+  (rfl)
+
+/-- The inverse morphism of `isoMk`. -/
+@[simp]
+theorem isoMk_inv (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+    (e : (F.map a.toLoc).toFunctor.obj X.obj ≅ (F.map b.toLoc).toFunctor.obj Y.obj) :
+    (isoMk a b e).inv = homMk b a e.inv :=
+  (rfl)
 
 variable (F) in
 /-- The functor from the stage `j` to the 2-colimit. It is exposed because the types of the
@@ -412,63 +478,61 @@ theorem full_ι (h : ∀ ⦃k : J⦄ (a : j ⟶ k), (F.map a.toLoc).toFunctor.Fu
 /-- The functors from the stages are compatible with the transition functors. -/
 noncomputable def ιCompIso (a : i ⟶ j) : (F.map a.toLoc).toFunctor ⋙ ι F j ≅ ι F i :=
   NatIso.ofComponents (fun X ↦ isoMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩)
-    (𝟙 j) a ((Cat.Hom.toNatIso (F.mapComp' a.toLoc (𝟙 j).toLoc a.toLoc (by aesop))).app X).symm)
+    (𝟙 j) a (F.compIso a (𝟙 j) a (Category.comp_id a) X).symm)
     (fun {X Y} f ↦ by
       -- The components of `NatIso.ofComponents` are `isoMk`, whose `hom` is `homMk` by definition.
       change (ι F j).map ((F.map a.toLoc).toFunctor.map f) ≫ homMk (𝟙 j) a _ =
         homMk (𝟙 j) a _ ≫ (ι F i).map f
       rw [ι_map_eq_homMk f a, ι_map_eq_homMk _ (𝟙 j), homMk_comp_homMk, homMk_comp_homMk]
       exact congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, Y⟩) (𝟙 j) a)
-        (F.mapComp'_inv_naturality a.toLoc (𝟙 j).toLoc a.toLoc (by aesop) f))
+        (F.compIso_inv_naturality a (𝟙 j) a (Category.comp_id a) f))
 
 /-- The component of `ιCompIso a` at `X`, given at the stage `j`. -/
 theorem ιCompIso_hom_app (a : i ⟶ j) (X : F.obj (.mk i)) :
     (ιCompIso a).hom.app X =
       homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) (𝟙 j) a
-        ((F.mapComp' a.toLoc (𝟙 j).toLoc a.toLoc (by aesop)).inv.toNatTrans.app X) :=
+        (F.compIso a (𝟙 j) a (Category.comp_id a) X).inv :=
   (rfl)
 
 /-- The component of the inverse of `ιCompIso a` at `X`, given at the stage `j`. -/
 theorem ιCompIso_inv_app (a : i ⟶ j) (X : F.obj (.mk i)) :
     (ιCompIso a).inv.app X =
       homMk (X := ⟨i, X⟩) (Y := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) a (𝟙 j)
-        ((F.mapComp' a.toLoc (𝟙 j).toLoc a.toLoc (by aesop)).hom.toNatTrans.app X) :=
+        (F.compIso a (𝟙 j) a (Category.comp_id a) X).hom :=
   (rfl)
+
+/-- The component of `ιCompIso a` at `X`, given at any stage `k` after `j`. -/
+theorem ιCompIso_hom_app_eq_homMk (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a ≫ b = ab)
+    (X : F.obj (.mk i)) :
+    (ιCompIso a).hom.app X =
+      homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab
+        (F.compIso a b ab h X).inv := by
+  rw [ιCompIso_hom_app]
+  refine (homMk_pushHom (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) _ b b ab
+    (Category.id_comp b) h).symm.trans
+      (congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab) ?_)
+  rw [pushHom, F.map_compIso_inv_comp_compIso_inv a (𝟙 j) b a b ab (Category.comp_id a)
+    (Category.id_comp b) h h, Iso.hom_inv_id_assoc]
 
 /-- The isomorphism for an identity is given by the coherence isomorphism `F (𝟙 i) ≅ 𝟭` of `F`. -/
 theorem ιCompIso_id_hom_app (X : F.obj (.mk i)) :
-    (ιCompIso (𝟙 i)).hom.app X = (ι F i).map ((F.mapId (.mk i)).hom.toNatTrans.app X) := by
-  rw [ιCompIso_hom_app]
-  refine congrArg (homMk (X := ⟨i, (F.map (𝟙 i).toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩)
-    (𝟙 i) (𝟙 i)) ?_
-  exact (F.mapComp'_id_comp_inv_app (𝟙 (.mk i)) X).trans (by simp)
+    (ιCompIso (𝟙 i)).hom.app X = (ι F i).map (F.idIso X).hom := by
+  rw [ιCompIso_hom_app, compIso_id_comp_inv]
+  rfl
 
 /-- The isomorphism for a composite `a ≫ b` is the composite of the isomorphisms for `b` and for
 `a`, up to the coherence isomorphism `F (a ≫ b) ≅ F a ⋙ F b` of `F`. -/
 theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a ≫ b = ab)
     (X : F.obj (.mk i)) :
     (ιCompIso ab).hom.app X =
-      (ι F k).map ((F.mapComp' a.toLoc b.toLoc ab.toLoc (by aesop)).hom.toNatTrans.app X) ≫
+      (ι F k).map (F.compIso a b ab h X).hom ≫
         (ιCompIso b).hom.app ((F.map a.toLoc).toFunctor.obj X) ≫ (ιCompIso a).hom.app X := by
-  have h₁ := F.mapComp'_inv_whiskerRight_mapComp'₀₂₃_inv_app a.toLoc (𝟙 j).toLoc b.toLoc a.toLoc
-    b.toLoc ab.toLoc (by aesop) (by aesop) (by aesop) X
-  have h₂ := F.mapComp'_inv_whiskerRight_mapComp'₀₂₃_inv_app a.toLoc b.toLoc (𝟙 k).toLoc ab.toLoc
-    b.toLoc ab.toLoc (by aesop) (by aesop) (by aesop) X
-  have h₃ : (ιCompIso a).hom.app X =
-      homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab
-        ((F.mapComp' a.toLoc b.toLoc ab.toLoc (by aesop)).inv.toNatTrans.app X) := by
-    rw [ιCompIso_hom_app]
-    refine (homMk_pushHom (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) _ b b ab
-      (Category.id_comp b) h).symm.trans
-        (congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab) ?_)
-    dsimp only [pushHom]
-    rw [h₁]
-    simp [← reassoc_of% Cat.Hom₂.comp_app]
-  rw [h₃, ιCompIso_hom_app, ιCompIso_hom_app, ι_map_eq_homMk _ (𝟙 k), homMk_comp_homMk,
-    homMk_comp_homMk]
+  rw [ιCompIso_hom_app_eq_homMk a b ab h, ιCompIso_hom_app, ιCompIso_hom_app,
+    ι_map_eq_homMk _ (𝟙 k), homMk_comp_homMk, homMk_comp_homMk]
   refine congrArg (homMk (X := ⟨k, (F.map ab.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) (𝟙 k) ab) ?_
-  rw [← h₂, ← Functor.map_comp_assoc, ← Cat.Hom₂.comp_app, Iso.hom_inv_id]
-  simp
+  rw [← F.map_compIso_inv_comp_compIso_inv a b (𝟙 k) ab b ab h (Category.comp_id b)
+    (Category.comp_id ab) h, ← Functor.map_comp_assoc, Iso.hom_inv_id, Functor.map_id,
+    Category.id_comp]
 
 end FilteredTwoColimit
 
