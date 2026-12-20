@@ -73,6 +73,8 @@ theorem lintegral_ofReal_rademacherMoment_rpow (hp : p ≠ ∞) (g : ι → Lp E
   rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (by fun_prop)]
   simp_rw [Units.smul_def]
   rw [← Lp.eNorm_sum_smul_eq_eLpNorm g Finset.univ (fun i ↦ (ε i : ℤ))]
+  -- The pointwise ℤ-module action on Lp is definitionally its additive group's zsmul;
+  -- its extended norms induced by NNNorm and the normed group also agree definitionally.
   rfl
 
 end Pointwise
