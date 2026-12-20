@@ -19,6 +19,11 @@ The source action on coefficients is the pullback of the target action along `v`
 * `TauCeti.CrossedCocycle.wordMap_comp` proves contravariant functoriality.
 * `TauCeti.CrossedCocycle.wordMap_smul` proves compatibility with gauge transformations.
 * `TauCeti.CrossedCocycle.wordMap_map` proves compatibility with equivariant coefficient maps.
+
+## References
+
+* L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  §VIII.3.2, p. 287.
 -/
 
 public section
@@ -38,6 +43,7 @@ def wordMap (α : FreeGroup I →* MulAut H) (v : FreeGroup J →* FreeGroup I) 
   freeGroupEquiv ((ofFreeGroup (α := α) x).comap v)
 
 /-- The coordinate indexed by `j` evaluates the corresponding word. -/
+@[simp]
 theorem wordMap_apply (v : FreeGroup J →* FreeGroup I) (x : I → H) (j : J) :
     wordMap α v x j = ofFreeGroup (α := α) x (v (FreeGroup.of j)) := by
   rw [wordMap, freeGroupEquiv_apply, comap_apply]
@@ -50,20 +56,20 @@ theorem ofFreeGroup_wordMap (v : FreeGroup J →* FreeGroup I) (x : I → H) :
 
 @[simp]
 theorem wordMap_id (x : I → H) : wordMap α (MonoidHom.id _) x = x := by
-  rw [wordMap, comap_id, freeGroupEquiv_ofFreeGroup]
+  funext i
+  rw [wordMap_apply, MonoidHom.id_apply, ofFreeGroup_of]
 
 /-- Word substitution composes contravariantly on generator values. -/
 theorem wordMap_comp (v : FreeGroup J →* FreeGroup I) (w : FreeGroup L →* FreeGroup J)
     (x : I → H) : wordMap α (v.comp w) x = wordMap (α.comp v) w (wordMap α v x) := by
-  rw [wordMap, wordMap, ofFreeGroup_wordMap, comap_comap]
+  funext l
+  rw [wordMap_apply, wordMap_apply, ofFreeGroup_wordMap, comap_apply, MonoidHom.comp_apply]
 
 /-- Word substitution intertwines the twisted conjugation actions on generator values. -/
 theorem wordMap_smul (v : FreeGroup J →* FreeGroup I) (h : H) (x : I → H) :
-    wordMap α v (fun i ↦ h * x i * (α (FreeGroup.of i) h)⁻¹) =
-      fun j ↦ h * wordMap α v x j * (α (v (FreeGroup.of j)) h)⁻¹ := by
-  rw [wordMap, ← smul_ofFreeGroup, comap_smul]
-  funext j
-  rw [freeGroupEquiv_apply, smul_apply, comap_apply, wordMap_apply, MonoidHom.comp_apply]
+    wordMap α v (freeGroupEquiv (h • ofFreeGroup (α := α) x)) =
+      freeGroupEquiv (h • ofFreeGroup (α := α.comp v) (wordMap α v x)) := by
+  rw [ofFreeGroup_wordMap, wordMap, ofFreeGroup_freeGroupEquiv, comap_smul]
 
 /-- An equivariant change of coefficient group commutes with every word substitution. -/
 theorem wordMap_map {K : Type*} [Group K] {β : FreeGroup I →* MulAut K}
