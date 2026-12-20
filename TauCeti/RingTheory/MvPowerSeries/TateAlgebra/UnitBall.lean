@@ -45,7 +45,7 @@ many variables and for complete `L`, evaluation at a point `x` with coordinates 
 * `TauCeti.MvPowerSeries.restrictedIntegerEquiv`: the isometric ring isomorphism
   `𝒪[K]⟨X⟩ ≃ T°`.
 * `TauCeti.MvPowerSeries.restrictedReduction`: coefficientwise reduction `T° →+* 𝓀[K][X]`, defined
-  from `(maximalIdeal 𝒪[K]).isRestrictedReduction`
+  from `(maximalIdeal 𝒪[K]).isRestrictedSubringReduction`
   (`TauCeti.MvPowerSeries.restrictedReduction_restrictedIntegerEquiv_eq`).
 * `TauCeti.MvPowerSeries.restrictedReductionQuotientEquiv`: `T° ⧸ T°° ≃+* 𝓀[K][X]`, where the
   kernel `T°°` is described by `TauCeti.MvPowerSeries.restrictedReduction_eq_zero_iff`.
@@ -235,15 +235,15 @@ theorem coeff_restrictedReduction (f : T°) (t : σ →₀ ℕ) :
 /-- **Compatibility of unit-ball reduction and open-ideal reduction.** Under the coefficient
 identification `restrictedIntegerEquiv : 𝒪[K]⟨X⟩ ≃+* K⟨X⟩°`, the residue-field reduction
 `TauCeti.MvPowerSeries.restrictedReduction` on the Gauss unit ball agrees with
-`(maximalIdeal 𝒪[K]).isRestrictedReduction` on `𝒪[K]⟨X⟩`. -/
+`(maximalIdeal 𝒪[K]).isRestrictedSubringReduction` on `𝒪[K]⟨X⟩`. -/
 theorem restrictedReduction_restrictedIntegerEquiv_eq (f : Tint) :
     restrictedReduction (restrictedIntegerEquiv f) =
-      (maximalIdeal 𝒪[K]).isRestrictedReduction TauCeti.isOpen_maximalIdeal_integer f := by
+      (maximalIdeal 𝒪[K]).isRestrictedSubringReduction TauCeti.isOpen_maximalIdeal_integer f := by
   refine MvPolynomial.ext _ _ fun t ↦ ?_
   rw [coeff_restrictedReduction]
   exact (congrArg (residue 𝒪[K]) (Subtype.ext (coeff_restrictedIntegerEquiv f t))).trans
-    (Ideal.coeff_isRestrictedReduction (maximalIdeal 𝒪[K]) TauCeti.isOpen_maximalIdeal_integer
-      f t).symm
+    (Ideal.coeff_isRestrictedSubringReduction (maximalIdeal 𝒪[K])
+      TauCeti.isOpen_maximalIdeal_integer f t).symm
 
 
 /-- A coefficient of the reduction vanishes exactly when the corresponding coefficient of the
