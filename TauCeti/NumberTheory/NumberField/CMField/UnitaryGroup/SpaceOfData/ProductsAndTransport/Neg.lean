@@ -40,8 +40,8 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 
 ## Main results
 
-* `TauCeti.WeilData.negSource_realEquiv`, `TauCeti.WeilData.negSource_finEquiv`,
-  `TauCeti.WeilData.negSource_equiv`: `φ(x) = (x_∞, u⁻¹ x_f)`.
+* `TauCeti.WeilData.negSource_realEquiv_apply`, `TauCeti.WeilData.negSource_finEquiv_apply`,
+  `TauCeti.WeilData.negSource_equiv_apply`: `φ(x) = (x_∞, u⁻¹ x_f)`.
 * `TauCeti.WeilData.pairWeilRep_negSource`:
   `ω_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(g⁻, h) D(f) = D(ω_{a,b}(g, h) f)`.
 
@@ -116,21 +116,22 @@ variable (ht : t = -s)
 
 /-- The negation of the source is the identity on the real coordinates. -/
 @[simp]
-theorem negSource_realEquiv (y : InfinitePlace E × ι → ℂ) :
+theorem negSource_realEquiv_apply (y : InfinitePlace E × ι → ℂ) :
     (W.negSource hu ht).realEquiv y = y :=
   ContinuousAddEquiv.refl_apply _ y
 
 /-- The negation of the source multiplies the finite coordinates by `u⁻¹`. -/
 @[simp]
-theorem negSource_finEquiv (z : ι → 𝔸ᶠ[E]) : (W.negSource hu ht).finEquiv z = u⁻¹ • z :=
+theorem negSource_finEquiv_apply (z : ι → 𝔸ᶠ[E]) : (W.negSource hu ht).finEquiv z = u⁻¹ • z :=
   ContinuousLinearEquiv.smulLeft_apply_apply (R₁ := ℤ) u⁻¹ z
 
 /-- The isomorphism of the negation of the source is `φ(x) = (x_∞, u⁻¹ x_f)`. -/
-theorem negSource_equiv (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+@[simp]
+theorem negSource_equiv_apply (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     (W.negSource hu ht).equiv x = (x.1, u⁻¹ • x.2) := by
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   rw [CoordChange.equiv_coordEquiv]
-  simp only [negSource_realEquiv, negSource_finEquiv, coordEquiv_apply, finCoord_apply,
+  simp only [negSource_realEquiv_apply, negSource_finEquiv_apply, coordEquiv_apply, finCoord_apply,
     smul_comm u⁻¹ W.α]
 
 end NegSource
@@ -165,7 +166,7 @@ theorem pairWeilRep_negSource (g : adelicUnitaryGroup E s) (h : adelicUnitaryGro
   -- The scalar map `φ` commutes with `x ↦ h x g⁻¹`, and the multipliers differ by `υ(det)`.
   have hω := CoordChange.map_dataWeilRep W h₄ h₇ (W.negSource hu (pairSigns_neg_right s' s))
     (fun x ↦ by
-      rw [negSource_equiv, negSource_equiv, adelicUnitaryGroup.smul_eq_mulVec,
+      rw [negSource_equiv_apply, negSource_equiv_apply, adelicUnitaryGroup.smul_eq_mulVec,
         adelicUnitaryGroup.smul_eq_mulVec]
       simp only [hg, mulVec_smul])
     (W.conj_weilMultiplier_of_eq_neg (by rw [pairSigns_neg_right, neg_neg]) hg) f
