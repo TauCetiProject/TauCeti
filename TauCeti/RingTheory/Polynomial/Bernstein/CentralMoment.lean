@@ -91,10 +91,8 @@ theorem bernsteinCentralMoment_add_two (n s : ℕ) :
 /-- `Tₙ,₂ = n X (1 - X)`: the variance of the Bernstein basis. -/
 theorem bernsteinCentralMoment_two (n : ℕ) :
     bernsteinCentralMoment R n 2 = C (n : R) * X * (1 - X) := by
-  simp only [bernsteinCentralMoment_add_two R n 0, bernsteinCentralMoment_one_right,
-    bernsteinCentralMoment_zero_right, Polynomial.derivative_zero, Nat.cast_zero, zero_add,
-    mul_one]
-  ring
+  simpa only [bernsteinCentralMoment_def, map_natCast, nsmul_eq_mul,
+    sub_sq_comm ((n : R[X]) * X)] using bernsteinPolynomial.variance R n
 
 /-- `Tₙ,ₛ` is a polynomial in `n` of degree at most `⌊s/2⌋` whose coefficients `Pₛ,ⱼ` are
 polynomials in `X` that do not depend on `n`: `Tₙ,ₛ = ∑_{j ≤ ⌊s/2⌋} nʲ Pₛ,ⱼ`, with `Pₛ,ⱼ = 0` for
