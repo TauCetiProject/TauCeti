@@ -796,39 +796,43 @@ end PositiveGrading
 
 section QuantumTorusAction
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 variable {R L : Type*} [CommRing R] [AddCommGroup L]
   (d : PositiveDegrees L) (u : Rˣ) (β : LinearMap.BilinForm ℤ L)
 
-/-- The commutator action `⁅x, a⁆ = x * a - a * x` of the strictly positive quantum Lie algebra
-on the full based quantum torus, including negative exponents. -/
-scoped instance instLieRingModuleQuantumTorus :
-    LieRingModule (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) where
-  bracket x a := x.val.val * a - a * x.val.val
-  add_lie _ _ _ := by simp only [Submodule.coe_add, Subalgebra.coe_add, add_mul, mul_add]; abel
-  lie_add _ _ _ := by simp only [add_mul, mul_add]; abel
-  leibniz_lie _ _ _ := by
-    simp only [val_lie_strictlyPositiveSubmodule, Subalgebra.coe_sub, Subalgebra.coe_mul,
-      mul_sub, sub_mul, mul_assoc]; abel
+/-- The strictly positive part embeds in the full quantum torus as a Lie algebra. -/
+noncomputable def strictlyPositiveInclusion :
+    strictlyPositiveSubmodule d u β →ₗ⁅R⁆ QuantumTorus R L u β where
+  toLinearMap := (positiveSubalgebra d.monoid u β).val.toLinearMap ∘ₗ
+    (strictlyPositiveSubmodule d u β).subtype
+  map_lie' {x y} := by
+    change (⁅x, y⁆ : strictlyPositiveSubmodule d u β).val.val = ⁅x.val.val, y.val.val⁆
+    rw [val_lie_strictlyPositiveSubmodule, Subalgebra.coe_sub, Subalgebra.coe_mul,
+      Subalgebra.coe_mul, Ring.lie_def]
+
+@[simp] theorem strictlyPositiveInclusion_apply (x : strictlyPositiveSubmodule d u β) :
+    strictlyPositiveInclusion d u β x = x.val.val := (rfl)
+
+/-- The commutator action of the strictly positive part includes negative torus exponents. -/
+noncomputable scoped instance instLieRingModuleQuantumTorus :
+    LieRingModule (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) :=
+  LieRingModule.compLieHom _ (strictlyPositiveInclusion d u β)
 
 /-- The commutator action on the full quantum torus evaluates as `x * a - a * x`. -/
 theorem strictlyPositiveSubmodule_lie_quantumTorus_eq (x : strictlyPositiveSubmodule d u β)
-    (a : QuantumTorus R L u β) : ⁅x, a⁆ = x.val.val * a - a * x.val.val := (rfl)
+    (a : QuantumTorus R L u β) : ⁅x, a⁆ = x.val.val * a - a * x.val.val := by
+  rw [LieRingModule.compLieHom_apply, Ring.lie_def, strictlyPositiveInclusion_apply]
 
 /-- `R`-linearity of the commutator action on the full quantum torus. -/
 scoped instance instLieModuleQuantumTorus :
-    LieModule R (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) where
-  smul_lie _ _ _ := by
-    simp only [strictlyPositiveSubmodule_lie_quantumTorus_eq, Submodule.coe_smul_of_tower,
-      Subalgebra.coe_smul, smul_mul_assoc, mul_smul_comm, smul_sub]
-  lie_smul _ _ _ := by
-    simp only [strictlyPositiveSubmodule_lie_quantumTorus_eq, mul_smul_comm, smul_mul_assoc,
-      smul_sub]
+    LieModule R (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) :=
+  LieModule.compLieHom _ (strictlyPositiveInclusion d u β)
 
 /-- The commutator action on the full quantum torus is a derivation action. -/
 scoped instance instIsDerivationActionQuantumTorus :
     IsDerivationAction (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) where
-  lie_mul _ _ _ := by
-    simp only [strictlyPositiveSubmodule_lie_quantumTorus_eq, mul_sub, sub_mul, mul_assoc]; abel
+  lie_mul x := IsDerivationAction.lie_mul (strictlyPositiveInclusion d u β x)
 
 /-- The commutator action on the full quantum torus adds exponent degrees. -/
 scoped instance instGradedBracketQuantumTorus :
