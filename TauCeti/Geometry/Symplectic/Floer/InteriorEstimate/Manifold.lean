@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Chart
 public import TauCeti.Geometry.Symplectic.Floer.InteriorEstimate
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # The `L²` estimate of the linearized Floer operator on compact parts of a manifold domain
@@ -83,15 +84,6 @@ variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J : ℝ × ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → M}
 
-omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ V] in
-/-- A map `u` that is `C²` at `z` with `u z` in the source of a smooth partial diffeomorphism `φ`
-reads as a `C²` map `φ ∘ u` at `z`. -/
-private theorem contDiffAt_comp_of_mem_source (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
-    {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (huφ : u z ∈ φ.source) :
-    ContDiffAt ℝ 2 (φ ∘ u) z :=
-  contMDiffAt_iff_contDiffAt.1 ((((φ.contMDiffOn (u z) huφ).contMDiffAt
-    (φ.open_source.mem_nhds huφ)).of_le (by simp)).comp z hu)
-
 open SymplecticForm in
 /-- **The `L²` estimate of the linearized Floer operator on a compact part of a manifold domain.**
 Let `φ` be a smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to
@@ -132,7 +124,7 @@ theorem exists_forall_setIntegral_norm_fderiv_sq_le_mul_setIntegral_mvfderiv_flo
   obtain ⟨C, hC, h⟩ :=
    exists_forall_setIntegral_norm_fderiv_sq_le_mul_setIntegral_floerLinearization_of_tsupport_subset
       ω₀ (u := φ ∘ u) (μ := μ) hK hJ' hKs' hKt'
-      (fun z hz ↦ (contDiffAt_comp_of_mem_source φ (hu z hz) (huφ z hz)).of_le one_le_two) hc
+      (fun z hz ↦ (φ.contDiffAt_comp (by simp) (huφ z hz) (hu z hz)).of_le one_le_two) hc
   refine ⟨C, hC, fun cov htor ξ Ξ hΞ hΞK hξ ↦ (h hΞ hΞK).trans_eq ?_⟩
   -- On `K` the coordinate linearization of `Ξ` is the reading of `D_u ξ` in the chart.
   congr 1
@@ -186,7 +178,7 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_add_of_l
   obtain ⟨C, hC, h⟩ :=
     ω₀.exists_forall_setIntegral_le_mul_integral_floerLinearization_add_of_lt_of_tsupport_subset
       (u := φ ∘ u) hJ' hKs' hKt'
-      (fun z hz ↦ (contDiffAt_comp_of_mem_source φ (hu z hz) (huφ z hz)).of_le one_le_two) hbU hc
+      (fun z hz ↦ (φ.contDiffAt_comp (by simp) (huφ z hz) (hu z hz)).of_le one_le_two) hbU hc
       hab
   refine ⟨C, hC, fun cov htor ξ Ξ hΞ hΞc hΞU hξ ↦ (h hΞ hΞc hΞU).trans_eq ?_⟩
   set J'' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J' w y).toLinearMap.toContinuousLinearMap
