@@ -15,14 +15,14 @@ import TauCeti.Data.ENNReal.Mul
 /-!
 # Uniform type and cotype of iterated mixed norms
 
-For finite norm exponents `p, q ≥ 1`, the scalar iterates of
+For finite norm exponents `p, q ≥ 1`, the iterates of a real inner-product space under
 `X ↦ ℓ^p_2(ℓ^q_2(X))` have type `min 2 (min p q)` and
 cotype `max 2 (max p q)`, with constants independent of the number of iterations.
 The same bounds hold for their ℓʳ sum whenever `r` lies between these exponents.
 In particular they hold for the ℓᵖ sum of all the iterates.
 
 Finite random-sum bounds are first transferred at a fixed random moment through
-every spatial norm. The scalar Kahane inequality is used once, at the scalar
+every spatial norm. The Kahane inequality is used once, at the inner-product
 fibre, and monotonicity converts the final moment to the second moment. Thus
 no constant is accumulated at the successive mixed-norm layers.
 
@@ -84,24 +84,24 @@ theorem eLpNorm_le_of_cotype_bound (hξ : ∀ i, AEStronglyMeasurable (ξ i) P)
 
 end Transfer
 
-section Scalar
+section InnerProduct
 
-variable {𝕜 : Type*} [RCLike 𝕜] {p q : ℝ≥0∞}
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {p q : ℝ≥0∞}
   [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-- The ℓʳ sum of the scalar mixed-norm iterates has type `min 2 (min p q)`,
+/-- The ℓʳ sum of the mixed-norm iterates of an inner-product space has type `min 2 (min p q)`,
 with a constant independent of the iteration depths, when `r` is between the smallest
 and largest of `2`, `p` and `q`. -/
 theorem hasType_lp {r : ℝ≥0∞} [Fact (1 ≤ r)] (hp : p ≠ ∞) (hq : q ≠ ∞)
     (hr₁ : min 2 (min p q) ≤ r) (hr₂ : r ≤ max 2 (max p q)) :
-    HasType (lp (fun n : ℕ ↦ QiuIterate p q 𝕜 n) r) (min 2 (min p q))
+    HasType (lp (fun n : ℕ ↦ QiuIterate p q H n) r) (min 2 (min p q))
       (kahaneConst 2 (max 2 (max p q)).toReal) := by
   let a := min 2 (min p q)
   let b := max 2 (max p q)
   have : Fact (1 ≤ a) := ⟨le_min (by norm_num) (le_min Fact.out Fact.out)⟩
   have : Fact (1 ≤ b) := ⟨le_trans (by norm_num) (le_max_left 2 (max p q))⟩
   have hb : b ≠ ∞ := by simp [b, hp, hq]
-  have hscalar (n : ℕ) (x : Fin n → 𝕜) :
+  have hfibre (n : ℕ) (x : Fin n → H) :
       eLpNorm (fun z : Fin n → ℝ ↦ ∑ i, z i • x i) b
         (Measure.pi fun _ ↦ TauCeti.Probability.rademacherMeasure) ≤
           kahaneConst 2 b.toReal * eLpNorm x a Measure.count := by
@@ -114,7 +114,7 @@ theorem hasType_lp {r : ℝ≥0∞} [Fact (1 ≤ r)] (hp : p ≠ ∞) (hq : q �
       _ ≤ kahaneConst 2 b.toReal * rademacherSecondMoment x :=
         rademacherMoment_le_kahaneConst_mul_rademacherSecondMoment hb₀ x
       _ ≤ _ := by
-        rw [rademacherSecondMoment_eq_norm_toLp_two 𝕜]
+        rw [rademacherSecondMoment_eq_norm_toLp_two ℝ]
         gcongr
         exact PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp a x)
           (zero_lt_one.trans_le (Fact.out : 1 ≤ a)).ne' (min_le_left 2 (min p q))
@@ -125,22 +125,22 @@ theorem hasType_lp {r : ℝ≥0∞} [Fact (1 ≤ r)] (hp : p ≠ ∞) (hq : q �
     (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
     (fun k ↦ eLpNorm_sum_smul_le_of_type_bound
       (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
-      (hscalar n)
+      (hfibre n)
       (by order) (by order) (by order) (by order) k) f hr₁ hr₂
 
-/-- The ℓʳ sum of the scalar mixed-norm iterates has cotype `max 2 (max p q)`,
+/-- The ℓʳ sum of the mixed-norm iterates of an inner-product space has cotype `max 2 (max p q)`,
 with a constant independent of the iteration depths, when `r` is between the smallest
 and largest of `2`, `p` and `q`. Infinite spatial exponents are allowed. -/
 theorem hasCotype_lp {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hr₁ : min 2 (min p q) ≤ r) (hr₂ : r ≤ max 2 (max p q)) :
-    HasCotype (lp (fun n : ℕ ↦ QiuIterate p q 𝕜 n) r) (max 2 (max p q))
+    HasCotype (lp (fun n : ℕ ↦ QiuIterate p q H n) r) (max 2 (max p q))
       (kahaneConst (min 2 (min p q)).toReal 2) := by
   let a := min 2 (min p q)
   let b := max 2 (max p q)
   have : Fact (1 ≤ a) := ⟨le_min (by norm_num) (le_min Fact.out Fact.out)⟩
   have : Fact (1 ≤ b) := ⟨le_trans (by norm_num) (le_max_left 2 (max p q))⟩
   have ha : a ≠ ∞ := ne_top_of_le_ne_top (by norm_num) (min_le_left _ _)
-  have hscalar (n : ℕ) (x : Fin n → 𝕜) :
+  have hfibre (n : ℕ) (x : Fin n → H) :
       eLpNorm x b Measure.count ≤ kahaneConst a.toReal 2 *
         eLpNorm (fun z : Fin n → ℝ ↦ ∑ i, z i • x i) a
           (Measure.pi fun _ ↦ TauCeti.Probability.rademacherMeasure) := by
@@ -151,7 +151,7 @@ theorem hasCotype_lp {r : ℝ≥0∞} [Fact (1 ≤ r)]
       ← ofReal_norm, ENNReal.ofReal_le_coe_mul_ofReal_iff (rademacherMoment_nonneg _ _)]
     calc
       _ ≤ rademacherSecondMoment x := by
-        rw [rademacherSecondMoment_eq_norm_toLp_two 𝕜]
+        rw [rademacherSecondMoment_eq_norm_toLp_two ℝ]
         exact PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp 2 x) two_ne_zero (le_max_left 2 (max p q))
       _ ≤ _ := rademacherSecondMoment_le_kahaneConst_mul_rademacherMoment ha₀ x
   rw [hasCotype_iff_eLpNorm]
@@ -160,30 +160,30 @@ theorem hasCotype_lp {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
     (fun k ↦ eLpNorm_le_of_cotype_bound
       (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
-      (hscalar n)
+      (hfibre n)
       (by order) (by order) (by order) (by order) k) f hr₁ hr₂).trans ?_
   exact mul_le_mul_right (eLpNorm_le_eLpNorm_of_exponent_le (min_le_left 2 (min p q))) _
 
-/-- Every scalar binary mixed-norm iterate has type `min 2 (min p q)` with the same
-constant at every depth. -/
+/-- Every binary mixed-norm iterate of an inner-product space has type `min 2 (min p q)`,
+with the same constant at every depth. -/
 theorem hasType (hp : p ≠ ∞) (hq : q ≠ ∞) (n : ℕ) :
-    HasType (QiuIterate p q 𝕜 n) (min 2 (min p q))
+    HasType (QiuIterate p q H n) (min 2 (min p q))
       (kahaneConst 2 (max 2 (max p q)).toReal) := by
-  let L : QiuIterate p q 𝕜 n →ₗᵢ[ℝ] lp (fun k : ℕ ↦ QiuIterate p q 𝕜 k) p :=
+  let L : QiuIterate p q H n →ₗᵢ[ℝ] lp (fun k : ℕ ↦ QiuIterate p q H k) p :=
     { toLinearMap := lp.lsingle p n
       norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) n }
   exact (hasType_lp hp hq (by order) (by order)).of_linearIsometry L
 
-/-- Every scalar binary mixed-norm iterate has cotype `max 2 (max p q)` with the same
-constant at every depth. Infinite spatial exponents are allowed. -/
+/-- Every binary mixed-norm iterate of an inner-product space has cotype `max 2 (max p q)`,
+with the same constant at every depth. Infinite spatial exponents are allowed. -/
 theorem hasCotype (n : ℕ) :
-    HasCotype (QiuIterate p q 𝕜 n) (max 2 (max p q))
+    HasCotype (QiuIterate p q H n) (max 2 (max p q))
       (kahaneConst (min 2 (min p q)).toReal 2) := by
-  let L : QiuIterate p q 𝕜 n →ₗᵢ[ℝ] lp (fun k : ℕ ↦ QiuIterate p q 𝕜 k) p :=
+  let L : QiuIterate p q H n →ₗᵢ[ℝ] lp (fun k : ℕ ↦ QiuIterate p q H k) p :=
     { toLinearMap := lp.lsingle p n
       norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) n }
   exact (hasCotype_lp (by order) (by order)).of_linearIsometry L
 
-end Scalar
+end InnerProduct
 
 end TauCeti.QiuIterate

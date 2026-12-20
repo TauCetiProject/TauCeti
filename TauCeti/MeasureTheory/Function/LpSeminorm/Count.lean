@@ -226,10 +226,7 @@ theorem eLpNorm_count [Fact (1 ≤ p)] (f : lp (fun _ : α ↦ E) p) :
 is the norm of the family. This includes the supremum endpoint. -/
 theorem eLpNorm_count_norm {F : α → Type*} [∀ i, NormedAddCommGroup (F i)]
     [Fact (1 ≤ p)] (f : lp F p) : eLpNorm (fun i ↦ ‖f i‖) p count = ‖f‖ₑ := by
-  let g : lp (fun _ : α ↦ ℝ) p := ⟨fun i ↦ ‖f i‖, f.memℓp.norm⟩
-  have hg : ‖g‖ = ‖f‖ := le_antisymm
-    (lp.norm_mono (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (by simp [g]))
-    (lp.norm_mono (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (by simp [g]))
-  exact (eLpNorm_count g).trans (by rw [← ofReal_norm, hg, ofReal_norm])
+  exact (eLpNorm_count (lp.toNorm f)).trans
+    (by rw [← ofReal_norm, lp.norm_toNorm, ofReal_norm])
 
 end lp
