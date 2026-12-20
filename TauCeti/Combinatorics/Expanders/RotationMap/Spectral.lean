@@ -345,12 +345,12 @@ translates the arrival port forward along `e`. -/
 involutive. -/
 @[simp] theorem relabelPorts_involutive_iff (e : P ≃ P') (R : V × P → V × P) :
     Function.Involutive (relabelPorts e R) ↔ Function.Involutive R := by
-  refine ⟨fun h ⟨v, p⟩ ↦ ?_, fun h ⟨v, p⟩ ↦ ?_⟩
-  · have hv := h (v, e p)
-    simpa only [relabelPorts_apply, Equiv.symm_apply_apply, Prod.mk.eta, Prod.ext_iff,
-      Equiv.apply_eq_iff_eq] using hv
-  · simp only [relabelPorts_apply, Equiv.symm_apply_apply, Prod.mk.eta, h _,
-      Equiv.apply_symm_apply]
+  let a := Equiv.prodCongr (Equiv.refl V) e
+  have hid : a.conj id = id := funext a.apply_symm_apply
+  rw [Function.involutive_iff_iter_2_eq_id, Function.involutive_iff_iter_2_eq_id]
+  -- The iterates hide the compositions needed to rewrite by conj_comp on the relabeled map.
+  change a.conj R ∘ a.conj R = id ↔ R ∘ R = id
+  rw [← Equiv.conj_comp, ← hid, a.conj.injective.eq_iff]
 
 /-- Relabeling ports preserves the adjacency count matrix. -/
 @[simp] theorem adjCount_relabelPorts [DecidableEq V] [Fintype P] [Fintype P']
