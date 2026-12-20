@@ -336,13 +336,10 @@ the range of the character-weighted difference. -/
 theorem map_range_linHom_sub_one :
     (LinearMap.range (linHom ρ σ g - 1)).map e.rankOneHomEquiv.symm.toLinearMap =
       LinearMap.range (σ g - rankOneCharacter ρ e g • 1) := by
-  have h : (linHomEquivCharTwist ρ σ e).toLinearEquiv.toLinearMap =
-      (e.rankOneHomEquiv.symm : (V →ₗ[R] M) ≃ₗ[R] M).toLinearMap := by
-    ext f
-    simp
-  rw [← h]
+  have h := (linHomEquivCharTwist ρ σ e).map_range_sub_one g
+  rw [linHomEquivCharTwist, Representation.Equiv.toLinearEquiv_mk'] at h
   simpa only [range_charTwist_sub_one, MonoidHom.inv_apply, inv_inv,
-    MonoidHom.coe_toHomUnits] using (linHomEquivCharTwist ρ σ e).map_range_sub_one g
+    MonoidHom.coe_toHomUnits] using h
 
 end
 

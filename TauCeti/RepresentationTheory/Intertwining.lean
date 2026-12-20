@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Intertwining maps: images, and the action of the monoid algebra
@@ -112,12 +113,10 @@ variable {R G V W : Type*} [Monoid G] [AddCommGroup V] [AddCommGroup W]
 theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
     {ρ : Representation R G V} {σ : Representation R G W} (e : ρ.Equiv σ) (g : G) :
     (LinearMap.range (ρ g - 1)).map e.toLinearEquiv.toLinearMap = LinearMap.range (σ g - 1) := by
-  have h : e.toLinearEquiv.toLinearMap.comp (ρ g - 1) =
-      (σ g - 1).comp e.toLinearEquiv.toLinearMap := by
-    ext v
-    simp only [LinearMap.comp_apply, LinearMap.sub_apply, one_apply_eq_self, map_sub]
-    exact congrArg (· - e v) (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v)
-  rw [← LinearMap.range_comp, h, LinearEquiv.range_comp]
+  apply LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
+  intro v
+  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub]
+  exact congrArg (· - e v) (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
 
 end Generator
 
