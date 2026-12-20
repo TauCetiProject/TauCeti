@@ -259,7 +259,8 @@ theorem mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq {g : E → ℝ} 
 
 /-- **Rescaling the function rescales time.** The negative gradient flow of `c • f` is the time
 change by `c` of the negative gradient flow of `f`: its value at time `t` is the flow of `f` at time
-`c * t`, so the orbits are the same curves, run at speed `c`. -/
+`c * t`. For `c ≠ 0` the orbits are therefore the same curves, run at speed `|c|`, in the reverse
+direction when `c < 0`. -/
 theorem negativeGradientFlow_const_smul (c : ℝ) {K' : ℝ≥0} (hf : LipschitzWith K (∇ f))
     (hcf : LipschitzWith K' (∇ (c • f))) :
     negativeGradientFlow (c • f) hcf = (negativeGradientFlow f hf).timeChange c := by

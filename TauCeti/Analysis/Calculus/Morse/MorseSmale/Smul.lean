@@ -46,16 +46,7 @@ rescaling exchanges the stable and the unstable sets, and the Morse–Smale cond
 `(p, q)` becomes the condition for `(q, p)`. -/
 theorem isMorseSmale_const_smul_iff (hc : c ≠ 0) (hf : LipschitzWith K (∇ f))
     (hcf : LipschitzWith K' (∇ (c • f))) : IsMorseSmale (c • f) hcf ↔ IsMorseSmale f hf := by
-  -- Restate `IsMorseSmale` through its introduction and elimination rules, so that the stable and
-  -- unstable sets inside it can be rewritten.
-  have key {g : E → ℝ} {L : ℝ≥0} (hg : LipschitzWith L (∇ g)) : IsMorseSmale g hg ↔
-      ∀ ⦃p q y : E⦄, IsNondegenerateCriticalPoint g p → IsNondegenerateCriticalPoint g q →
-        y ∈ Flow.unstableSet (negativeGradientFlow g hg) p ∩
-          Flow.stableSet (negativeGradientFlow g hg) q →
-        Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow g hg) p) y) ⊔
-          Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow g hg) q) y) = ⊤ :=
-    ⟨fun h _ _ _ hp hq hy ↦ h.transverse_at hp hq hy, .of_forall⟩
-  rw [key, key, negativeGradientFlow_const_smul c hf hcf]
+  rw [isMorseSmale_iff, isMorseSmale_iff, negativeGradientFlow_const_smul c hf hcf]
   simp only [isNondegenerateCriticalPoint_const_smul_iff hc]
   rcases hc.lt_or_gt with hc | hc
   · -- A negative time change exchanges the stable and unstable sets, hence the roles of `p`, `q`.
