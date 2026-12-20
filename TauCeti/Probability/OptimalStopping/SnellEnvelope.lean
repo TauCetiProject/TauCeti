@@ -35,8 +35,9 @@ an upper bound for the expected reward of every admissible stopping time.
   supermartingale dominating `Z` almost everywhere up to the horizon dominates the envelope almost
   everywhere up to the horizon. Together with the two previous results, the envelope is the least
   supermartingale dominating the reward up to the horizon.
-* `MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp`: if the reward lies below the conditional
-  expectation of its terminal value up to the horizon, the envelope is that conditional
+* `MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp`: if the reward lies below
+  the conditional expectation of its terminal value up to the horizon, the envelope is that
+  conditional
   expectation, so stopping at the horizon is optimal.
 * `TauCeti.condExp_stoppedValue_le_snellEnvelope`: under the supermartingale hypotheses, the
   conditional expectation of the reward at a stopping time almost surely in `[n, N]`, given
@@ -193,7 +194,8 @@ theorem condExp_stoppedValue_le_snellEnvelope [SigmaFiniteFiltration μ 𝓕]
 
 /-- If the reward lies below the conditional expectation of its terminal value at every date up
 to the horizon, the envelope is that conditional expectation up to the horizon. -/
-theorem _root_.MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp [SigmaFiniteFiltration μ 𝓕]
+theorem _root_.MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp
+    [SigmaFiniteFiltration μ 𝓕]
     (hint : Integrable (Z N) μ)
     (h : ∀ n ≤ N, Z n ≤ᵐ[μ] μ[Z N | 𝓕 n]) :
     ∀ n ≤ N, snellEnvelope μ 𝓕 Z N n =ᵐ[μ] μ[Z N | 𝓕 n] := by

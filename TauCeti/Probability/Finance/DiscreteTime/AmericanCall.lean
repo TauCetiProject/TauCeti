@@ -21,8 +21,8 @@ call is worth the European call. No finiteness of the sample space is needed.
 
 ## Main results
 
-* `MeasureTheory.Martingale.snellEnvelope_call_eq_condExp`: the Snell envelope of the discounted call
-  payoff is the conditional expectation of the discounted terminal payoff.
+* `MeasureTheory.Martingale.snellEnvelope_call_eq_condExp`: the Snell envelope of the discounted
+  call payoff is the conditional expectation of the discounted terminal payoff.
 
 ## References
 
@@ -62,9 +62,11 @@ theorem snellEnvelope_call_eq_condExp {Q : Measure Ω} [IsFiniteMeasure Q]
     ((hXTi.sub (integrable_const _)).sup (integrable_const 0)) fun t ht ↦ ?_
   -- The payoff now lies below the conditional expectation of the terminal payoff.
   have hmono : MonotoneOn B (Set.Iic T) :=
-    monotoneOn_of_le_add_one Set.ordConnected_Iic (fun s _ _ hs ↦ hBm s (by omega))
+    monotoneOn_of_le_add_one Set.ordConnected_Iic fun s _ _ hs ↦
+      hBm s ((Nat.lt_succ_self s).trans_le (Set.mem_Iic.mp hs))
   have h := hXi.submartingale.max_sub_le_condExp ht
-    (div_le_div_of_nonneg_left hK (hB t ht) (hmono ht le_rfl ht))
+    (div_le_div_of_nonneg_left hK (hB t ht)
+      (hmono (Set.mem_Iic.mpr ht) (Set.mem_Iic.mpr le_rfl) ht))
   simpa only [min_eq_left ht, min_self] using h
 
 end MeasureTheory.Martingale
