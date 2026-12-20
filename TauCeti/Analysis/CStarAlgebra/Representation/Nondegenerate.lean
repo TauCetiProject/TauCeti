@@ -7,7 +7,13 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+public import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
+import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.Normed.Module.Multiplier
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Topology.Algebra.Module.Span
@@ -38,6 +44,8 @@ with unitary multipliers `U_s` are obtained from nondegenerate representations o
   `⋆`-algebra homomorphism.
 * `NonUnitalStarAlgHom.isNondegenerate_iff_forall_apply_eq_zero`: nondegeneracy means that no
   nonzero vector is killed by the whole representation.
+* `NonUnitalStarAlgHom.IsNondegenerate.dense_range_of_forall_apply_eq_zero`: if no nonzero
+  positive continuous linear functional vanishes at `h`, then `π h` has dense range.
 * `NonUnitalStarAlgHom.isNondegenerate_iff_tendsto`: nondegeneracy means that the representation
   of an eventually norm-bounded left approximate unit converges strongly to the identity.
 * `NonUnitalStarAlgHom.topologicalClosure_span_range_comp_eq`,
@@ -66,7 +74,7 @@ public section
 noncomputable section
 
 open Filter Topology
-open scoped CStarAlgebra MultiplierAlgebra InnerProductSpace
+open scoped CStarAlgebra ComplexOrder MultiplierAlgebra InnerProductSpace
 
 namespace NonUnitalStarAlgHom
 
@@ -264,6 +272,26 @@ theorem isNondegenerate_iff_forall_apply_eq_zero :
       ← ContinuousLinearMap.star_eq_adjoint, ← map_star]
     exact (Submodule.mem_orthogonal _ _).1 hξ _ <|
       Submodule.subset_span <| Set.mem_iUnion.2 ⟨star a, v, rfl⟩
+
+/-- If no nonzero positive continuous linear functional on `A` vanishes at `h`, then `π h` has
+dense range for every nondegenerate representation `π` of `A`. -/
+theorem IsNondegenerate.dense_range_of_forall_apply_eq_zero [PartialOrder A] [StarOrderedRing A]
+    (hπ : π.IsNondegenerate) {h : A} (hpos : ∀ φ : A →P[ℂ] ℂ, φ h = 0 → φ = 0) :
+    Dense (Set.range (π h)) := by
+  refine ContinuousLinearMap.adjoint_injective_iff_denseRange.1
+    ((injective_iff_map_eq_zero _).2 fun v hπhv => ?_)
+  let φv : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass
+    ((ContinuousLinearMap.innerPositiveLinearMap ℂ v).comp (.ofClass π))
+  have hφv_apply (b : A) : φv b = ⟪v, π b v⟫_ℂ := by
+    simp [φv, PositiveLinearMap.ofClass]
+  have hφv0 : φv = 0 := hpos φv <| by
+    rw [hφv_apply h, ← ContinuousLinearMap.adjoint_inner_left, hπhv, inner_zero_left]
+  refine (isNondegenerate_iff_forall_apply_eq_zero.1 hπ) v fun b => ?_
+  have hval : ⟪v, π (star b * b) v⟫_ℂ = 0 := by
+    rw [← hφv_apply (star b * b), hφv0]
+    simp
+  rw [TauCeti.inner_star_mul_right] at hval
+  exact inner_self_eq_zero.1 hval
 
 /-- Restricting a Hilbert-space representation of `A` to a dense subset `Set.range g` generates the
 same closed essential subspace of `H`. -/

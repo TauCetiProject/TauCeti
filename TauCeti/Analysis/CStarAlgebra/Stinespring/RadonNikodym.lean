@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
@@ -116,7 +117,7 @@ end RadonNikodymForward
 
 section RadonNikodymUnique
 
-variable {A : Type u} [NonUnitalCStarAlgebra A]
+variable {A : Type u} [NonUnitalNonAssocSemiring A] [DistribMulAction ℂ A] [Star A]
   {H : Type v} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
 
@@ -130,28 +131,21 @@ theorem radonNikodym_unique (π : A →⋆ₙₐ[ℂ] (K →L[ℂ] K)) (V : H �
   have key (T : K →L[ℂ] K) (hT : ∀ c, Commute T (π c)) (a b : A) (ξ η : H) :
       ⟪π a (V ξ), T (π b (V η))⟫_ℂ =
         ⟪ξ, (V.adjoint.comp (T.comp ((π (star a * b)).comp V))) η⟫_ℂ := by
-    have hcomm (c : A) (x : K) : T (π c x) = π c (T x) :=
-      DFunLike.congr_fun (hT c).eq x
-    rw [hcomm b, ← TauCeti.inner_star_mul_right π (V ξ) (T (V η)) a b, ← hcomm (star a * b)]
+    rw [(hT b).apply_apply, ← TauCeti.inner_star_mul_right π (V ξ) (T (V η)) a b,
+      ← (hT (star a * b)).apply_apply]
     simp [ContinuousLinearMap.adjoint_inner_right]
-  have hlift (s t : A ⊗[ℂ] H) :
-      ⟪π.stinespringLiftLinear V s, T₁ (π.stinespringLiftLinear V t)⟫_ℂ =
-        ⟪π.stinespringLiftLinear V s, T₂ (π.stinespringLiftLinear V t)⟫_ℂ := by
-    induction s using TensorProduct.inductionOn with
-    | tmul a ξ =>
-      induction t using TensorProduct.inductionOn with
-      | tmul b η =>
-        simp only [stinespringLiftLinear_tmul, key T₁ hcomm₁, key T₂ hcomm₂, heq (star a * b)]
-      | add t₁ t₂ ht₁ ht₂ =>
-        rw [map_add, map_add, map_add, inner_add_right, inner_add_right, ht₁, ht₂]
-    | add s₁ s₂ hs₁ hs₂ => rw [map_add, inner_add_left, inner_add_left, hs₁, hs₂]
-  have hdense := π.denseRange_stinespringLiftLinear V hmin
+  have hdense : Dense (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} : Set K) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 hmin
+  have hflip : (innerSLFlip ℂ).comp T₁ = (innerSLFlip ℂ).comp T₂ := by
+    refine ContinuousLinearMap.ext_on hdense ?_
+    rintro _ ⟨b, η, rfl⟩
+    refine ContinuousLinearMap.ext_on hdense ?_
+    rintro _ ⟨a, ξ, rfl⟩
+    simp only [ContinuousLinearMap.comp_apply, innerSLFlip_apply_apply,
+      key T₁ hcomm₁, key T₂ hcomm₂, heq (star a * b)]
   ext v
-  refine ext_inner_left ℂ fun u =>
-    hdense.induction_on u (isClosed_eq (by fun_prop) (by fun_prop)) fun s =>
-      hdense.induction_on v
-        (isClosed_eq (continuous_const.inner T₁.continuous) (continuous_const.inner T₂.continuous))
-        (hlift s)
+  refine ext_inner_left ℂ fun u => ?_
+  simpa using congr($(hflip) v u)
 
 end RadonNikodymUnique
 
