@@ -271,8 +271,9 @@ private theorem exists_specialLinearAut_eq_rootsOfUnityAut [NoZeroDivisors R]
     (ζ : rootsOfUnity 3 R) :
     ∃ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
       specialLinearAut A = rootsOfUnityAut ζ := by
-  exact centralizer_range_specialLinearAut.le
-    ((centralizerRangeSpecialLinearAutEquiv (R := R)).symm ζ).property
+  obtain ⟨A, hA, h⟩ := Subgroup.mem_map.mp (centralizer_range_specialLinearAut.le
+    ((centralizerRangeSpecialLinearAutEquiv (R := R)).symm ζ).property)
+  exact ⟨A, hA, by simpa [rootsOfUnityAut] using h⟩
 
 /-- The homomorphism `μ₃ ⋊ C₂ → Aut(𝕆)`, with `C₂` acting on `μ₃` by inversion, sending a cube
 root of unity `ζ` to `specialLinearAut ζ` and the generator of `C₂` to the pinned involution. -/
@@ -297,8 +298,9 @@ private theorem rootsOfUnitySemidirectAut_injective [NoZeroDivisors R] [Nontrivi
   -- The image of `(ζ, c)` is the image of `(A, c)` in `SL₃ ⋊ C₂`, which embeds in `Aut(𝕆)`.
   have hAc : specialLinearSemidirectAut ⟨A, c⟩ = specialLinearSemidirectAut 1 := by
     rw [map_one, ← h, SemidirectProduct.mk_eq_inl_mul_inr, map_mul,
-      specialLinearSemidirectAut_inl, hζ]
-    rfl
+      specialLinearSemidirectAut_inl, hζ, SemidirectProduct.mk_eq_inl_mul_inr c ζ, map_mul,
+      rootsOfUnitySemidirectAut, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr,
+      MonoidHom.comp_apply]
   have hAc' := specialLinearSemidirectAut_injective hAc
   simp only [SemidirectProduct.ext_iff, SemidirectProduct.one_left,
     SemidirectProduct.one_right] at hAc'
