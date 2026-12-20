@@ -45,19 +45,22 @@ namespace Matrix
 variable {ι V : Type*}
 
 /-- The body of row errors at most half the linear discrepancy has volume at least one. -/
-theorem one_le_volume_preimage_linearDiscrepancy [Fintype V]
-    (A : Matrix V V ℝ) :
-    1 ≤ volume (A.mulVecLin ⁻¹' Icc (fun _ ↦ -A.linearDiscrepancy / 2)
+theorem one_le_volume_preimage_linearDiscrepancy [Finite ι] [Fintype V]
+    (A : Matrix ι V ℝ) :
+    1 ≤ volume (A.mulVecLin ⁻¹' Icc (fun _ : ι ↦ -A.linearDiscrepancy / 2)
       (fun _ ↦ A.linearDiscrepancy / 2)) := by
   classical
   let b := Pi.basisFun ℝ V
-  let T := A.mulVecLin ⁻¹' Icc (fun _ ↦ -A.linearDiscrepancy / 2)
+  let T := A.mulVecLin ⁻¹' Icc (fun _ : ι ↦ -A.linearDiscrepancy / 2)
     (fun _ ↦ A.linearDiscrepancy / 2)
-  let : Countable (Submodule.span ℤ (Set.range b)) := inferInstance
+  -- The covering lemma indexes translates by the `AddSubgroup` coercion of the lattice, whose
+  -- `Countable` instance is not found through the `Submodule` one by reducible instance search.
+  have : Countable (Submodule.span ℤ (Set.range b)).toAddSubgroup :=
+    inferInstanceAs (Countable (Submodule.span ℤ (Set.range b)))
   have hcov : ZSpan.fundamentalDomain b ⊆
       ⋃ z : (Submodule.span ℤ (Set.range b)).toAddSubgroup, z +ᵥ T := by
     intro w _
-    obtain ⟨z, hz⟩ := A.exists_int_forall_abs_sum_mul_sub_le_half_linearDiscrepancy w
+    obtain ⟨z, hz⟩ := A.exists_int_forall_abs_sum_mul_sub_le_linearDiscrepancy_div_two w
     have hmem : (fun j ↦ (z j : ℝ)) ∈ Submodule.span ℤ (Set.range b) := by
       exact (b.mem_span_iff_repr_mem ℤ _).2 fun j ↦ ⟨z j, by simp [b]⟩
     refine mem_iUnion.2 ⟨⟨_, hmem⟩, ?_⟩
@@ -79,15 +82,13 @@ theorem abs_det_le_linearDiscrepancy_pow_card [Fintype V] [DecidableEq V]
     (A : Matrix V V ℝ) : |A.det| ≤ A.linearDiscrepancy ^ Fintype.card V := by
   by_cases hA : A.det = 0
   · simpa [hA] using pow_nonneg A.linearDiscrepancy_nonneg (Fintype.card V)
+  have hbox : volume (Icc (fun _ : V ↦ -A.linearDiscrepancy / 2)
+      fun _ ↦ A.linearDiscrepancy / 2) = .ofReal (A.linearDiscrepancy ^ Fintype.card V) := by
+    simp [Real.volume_Icc_pi, neg_div, ENNReal.ofReal_pow A.linearDiscrepancy_nonneg]
   have h := A.one_le_volume_preimage_linearDiscrepancy
   rw [Measure.addHaar_preimage_linearMap volume (by simpa using hA), Matrix.det_mulVecLin,
-    Real.volume_Icc_pi] at h
-  simp only [neg_div, sub_neg_eq_add, add_halves, Finset.prod_const, Finset.card_univ,
-    ← ENNReal.ofReal_pow A.linearDiscrepancy_nonneg, ← ENNReal.ofReal_mul (abs_nonneg _),
-    ENNReal.one_le_ofReal] at h
-  have hpos : 0 < |A.det| := abs_pos.2 hA
-  rw [abs_inv] at h
-  simpa using (le_inv_mul_iff₀ hpos).1 h
+    hbox, ← ENNReal.ofReal_mul (abs_nonneg _), ENNReal.one_le_ofReal, abs_inv] at h
+  simpa using (le_inv_mul_iff₀ (abs_pos.2 hA)).1 h
 
 /-- **Volume bound** (Lovász–Spencer–Vesztergombi): for a nonempty square real matrix,
 the absolute determinant raised to the reciprocal of the size is at most the linear

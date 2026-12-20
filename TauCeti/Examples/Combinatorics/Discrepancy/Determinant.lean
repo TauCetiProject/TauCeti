@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Discrepancy.Determinant
+public import TauCeti.Combinatorics.Discrepancy.Determinant
 
 /-!
 # Sharpness and empty cases of the discrepancy volume bound
@@ -17,35 +17,34 @@ bounds requires positive dimension, while the power form still holds.
 
 open Finset Matrix
 
-namespace TauCeti
+public section
+
+namespace TauCeti.DiscrepancyDeterminantChecks
+
+/-- Every number in `[-1, 1]` is within one of a sign. -/
+theorem exists_sign_abs_sub_le_one (t : Set.Icc (-1 : ℝ) 1) :
+    ∃ s : ℤˣ, |((s : ℤ) : ℝ) - t| ≤ 1 := by
+  have h₀ := t.property.1
+  have h₁ := t.property.2
+  by_cases ht : 0 ≤ (t : ℝ)
+  · exact ⟨1, by rw [abs_le]; constructor <;> simp <;> linarith⟩
+  · exact ⟨-1, by rw [abs_le]; constructor <;> simp <;> linarith⟩
 
 -- Every scalar, including zero and negative scalars, attains the bound.
 example (a : ℝ) : (Matrix.of fun _ _ : Fin 1 ↦ a).linearDiscrepancy = |a| := by
   apply le_antisymm
   · refine Matrix.linearDiscrepancy_le_of_forall _ (abs_nonneg a) fun w ↦ ?_
-    let x : Fin 1 → ℤˣ := fun j ↦ if 0 ≤ (w j : ℝ) then 1 else -1
+    choose x hx using fun j ↦ exists_sign_abs_sub_le_one (w j)
     refine ⟨x, fun i ↦ ?_⟩
-    have hw₀ := (w 0).property.1
-    have hw₁ := (w 0).property.2
-    simp only [Fin.sum_univ_one, abs_mul]
-    refine mul_le_of_le_one_right (abs_nonneg a) ?_
-    dsimp [x]
-    split_ifs with h <;> simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg]
-    all_goals rw [abs_le]; constructor <;> linarith
+    simpa [abs_mul] using mul_le_of_le_one_right (abs_nonneg a) (hx 0)
   · simpa using (Matrix.of fun _ _ : Fin 1 ↦ a).abs_det_rpow_le_linearDiscrepancy
 
 -- The constant one in the volume bound cannot be increased, in any positive dimension.
 example (n : ℕ) [NeZero n] : (1 : Matrix (Fin n) (Fin n) ℝ).linearDiscrepancy = 1 := by
   apply le_antisymm
   · refine Matrix.linearDiscrepancy_le_of_forall _ (by norm_num) fun w ↦ ?_
-    let x : Fin n → ℤˣ := fun j ↦ if 0 ≤ (w j : ℝ) then 1 else -1
-    refine ⟨x, fun i ↦ ?_⟩
-    have hw₀ := (w i).property.1
-    have hw₁ := (w i).property.2
-    simp only [Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, mem_univ, ite_true]
-    dsimp [x]
-    split_ifs with h <;> simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg]
-    all_goals rw [abs_le]; constructor <;> linarith
+    choose x hx using fun j ↦ exists_sign_abs_sub_le_one (w j)
+    exact ⟨x, fun i ↦ by simpa [Matrix.one_apply] using hx i⟩
   · simpa using (1 : Matrix (Fin n) (Fin n) ℝ).abs_det_rpow_le_linearDiscrepancy
 
 -- At dimension zero the power form is valid, whereas the root form would say 1 ≤ 0.
@@ -62,4 +61,6 @@ example : ¬ |((0 : Matrix (Fin 0) (Fin 0) ℝ).submatrix id id).det| ^
       (0 : Matrix (Fin 0) (Fin 0) ℝ).hereditaryDiscrepancy := by
   norm_num
 
-end TauCeti
+end TauCeti.DiscrepancyDeterminantChecks
+
+end
