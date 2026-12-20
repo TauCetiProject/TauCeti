@@ -45,9 +45,10 @@ then `M` is free as soon as `F₀` and every cokernel `Fₙ₊₁ ⧸ φₙ(Fₙ
 the legs form an exhaustive filtration of `M` by free subquotients. This is how freeness passes to
 the homology of a space exhausted by subspaces whose successive relative homology is free.
 
-If each two objects of the index category have maps to a common object, then the images of the legs
-are directed, so each element of the colimit comes from one stage. Filtered and sifted categories
-have this property. The category of two parallel arrows has it too, but it is not sifted.
+If the index category is nonempty and each two of its objects have maps to a common object, then the
+images of the legs are directed, so each element of the colimit comes from one stage. Filtered and
+sifted categories have this property. The category of two parallel arrows has it too, but it is not
+sifted.
 
 ## Main declarations
 
