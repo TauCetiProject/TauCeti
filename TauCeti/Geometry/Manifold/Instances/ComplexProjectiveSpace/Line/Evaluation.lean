@@ -8,7 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Submanifold
-public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Orientation
+public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
+public import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
@@ -409,14 +410,14 @@ def pointedLineEvalNormalEquiv
   -- The tangent spaces are their model spaces, so the derivative of the evaluation is read as a
   -- linear map between the model spaces. The kernel is elaborated last (`by exact`), so that it is
   -- stated on the model spaces too.
-  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot _
+  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot
     (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
       (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
       (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
       (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
         ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n))
         ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-          markedLinePoint_mem_pointedLineIncidence _⟩))
+          markedLinePoint_mem_pointedLineIncidence _⟩)) _
     (range_mfderiv_pointedLineEval_sup_eq_top
       (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) ω) (by simp) hvw hv hw hv₀ h₀)
     (by exact comap_mfderiv_pointedLineEval_eq_bot (by simp)

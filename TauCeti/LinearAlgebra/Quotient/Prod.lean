@@ -150,24 +150,20 @@ theorem finrank_quotient_range_prodMap [StrongRankCondition R] [Module.Free R (N
       Module.finrank R (N ⧸ range f) + Module.finrank R (N' ⧸ range g) := by
   rw [(cokerProdMapEquiv f g).finrank_eq, Module.finrank_prod]
 
-section Transverse
-
-variable (S : Submodule R N)
-
 /-- **The normal isomorphism of a linear map transverse to `S × 0`.** A linear map
 `f : M → N × N'` whose range spans `N × N'` together with `S × 0` induces an isomorphism from
 `M ⧸ f⁻¹(S × 0)` onto the normal space `(N ⧸ S) × N'` of `S × 0`. It is
 `LinearMap.quotientComapEquivOfSupEqTop` followed by `Submodule.quotientProdEquiv`. -/
-noncomputable def quotientComapProdBotEquivOfSupEqTop (f : M →ₗ[R] N × N')
+noncomputable def quotientComapProdBotEquivOfSupEqTop (f : M →ₗ[R] N × N') (S : Submodule R N)
     (h : range f ⊔ S.prod ⊥ = ⊤) : (M ⧸ (S.prod ⊥).comap f) ≃ₗ[R] (N ⧸ S) × N' :=
   (quotientComapEquivOfSupEqTop f _ h).trans <|
     (Submodule.quotientProdEquiv S ⊥).trans <|
       .prodCongr (.refl R _) (Submodule.quotEquivOfEqBot ⊥ rfl)
 
 @[simp]
-theorem quotientComapProdBotEquivOfSupEqTop_mk (f : M →ₗ[R] N × N')
+theorem quotientComapProdBotEquivOfSupEqTop_mk (f : M →ₗ[R] N × N') (S : Submodule R N)
     (h : range f ⊔ S.prod ⊥ = ⊤) (x : M) :
-    quotientComapProdBotEquivOfSupEqTop S f h (Submodule.Quotient.mk x) =
+    quotientComapProdBotEquivOfSupEqTop f S h (Submodule.Quotient.mk x) =
       (Submodule.Quotient.mk (f x).1, (f x).2) := by
   simp [quotientComapProdBotEquivOfSupEqTop]
 
@@ -175,18 +171,16 @@ theorem quotientComapProdBotEquivOfSupEqTop_mk (f : M →ₗ[R] N × N')
 `f : M → N × N'` whose range spans `N × N'` together with `S × 0`, and which sends only `0` into
 `S × 0`, followed by the projection onto `(N ⧸ S) × N'`, is an isomorphism
 (`LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot_apply`). -/
-noncomputable def prodQuotientEquivOfSupEqTopOfComapEqBot (f : M →ₗ[R] N × N')
+noncomputable def prodQuotientEquivOfSupEqTopOfComapEqBot (f : M →ₗ[R] N × N') (S : Submodule R N)
     (hsup : range f ⊔ S.prod ⊥ = ⊤) (hbot : (S.prod ⊥).comap f = ⊥) :
     M ≃ₗ[R] (N ⧸ S) × N' :=
-  (Submodule.quotEquivOfEqBot _ hbot).symm.trans (quotientComapProdBotEquivOfSupEqTop S f hsup)
+  (Submodule.quotEquivOfEqBot _ hbot).symm.trans (quotientComapProdBotEquivOfSupEqTop f S hsup)
 
 @[simp]
-theorem prodQuotientEquivOfSupEqTopOfComapEqBot_apply (f : M →ₗ[R] N × N')
+theorem prodQuotientEquivOfSupEqTopOfComapEqBot_apply (f : M →ₗ[R] N × N') (S : Submodule R N)
     (hsup : range f ⊔ S.prod ⊥ = ⊤) (hbot : (S.prod ⊥).comap f = ⊥) (x : M) :
-    prodQuotientEquivOfSupEqTopOfComapEqBot S f hsup hbot x =
+    prodQuotientEquivOfSupEqTopOfComapEqBot f S hsup hbot x =
       (Submodule.Quotient.mk (f x).1, (f x).2) := by
   simp [prodQuotientEquivOfSupEqTopOfComapEqBot]
-
-end Transverse
 
 end LinearMap

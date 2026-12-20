@@ -160,12 +160,12 @@ noncomputable def markedLineEvalNormalEquiv (hvw : LinearIndependent 𝕜 ![v, w
   -- The tangent spaces of `ℙ²ⁿ⁺¹` and of `ℙⁿ × ℙⁿ × ℙⁿ` are their model spaces, so the derivative
   -- of the evaluation is read as a linear map between the model spaces. The kernel is elaborated
   -- last (`by exact`), so that it is stated on the model spaces too.
-  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot _
+  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot
     (ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜) (M := Fin (2 * n + 1) → 𝕜)
       (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜))
       (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
         (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
-        (mk 𝕜 v₀ hv₀)))
+        (mk 𝕜 v₀ hv₀))) _
     (range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀)
     (by exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀)
 
