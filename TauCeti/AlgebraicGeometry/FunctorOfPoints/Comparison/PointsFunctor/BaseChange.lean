@@ -74,4 +74,18 @@ noncomputable def algSpecMapIso :
       simp only [Functor.comp_map, Over.comp_left, Over.map_map_left, algSpec_map_left]
       rfl)
 
+variable {R k} in
+/-- **Points on `k`-algebras are points of the base change.** For a scheme `Y` over `Spec R`, its
+points with values in `k`-algebras are the points of the base change `Y ×_{Spec R} Spec k` over
+`Spec k`: morphisms `Spec A ⟶ Y` over `Spec R` correspond to morphisms to the pullback over
+`Spec k` (`Over.mapPullbackAdj`), naturally in `A`. -/
+noncomputable def algPointsFunctorObjIso (Y : Over (Spec (CommRingCat.of R))) :
+    (algPointsFunctor R k).obj Y ≅
+      (pointsFunctor k).obj
+        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y) :=
+  (Functor.isoWhiskerRight (NatIso.op (algSpecMapIso R k)) (yoneda.obj Y) ≪≫
+    (Functor.isoWhiskerLeft (algSpec (CommRingCat.of k)).op
+      ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).compYonedaIso.app
+        Y)).symm)
+
 end TauCeti.CommAlgCat
