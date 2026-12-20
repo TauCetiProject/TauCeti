@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
+
+/-!
+# The coordinate table of the assembled type `B₂` root datum
+
+These transport lemmas let root-subgroup calculations use the `b2Root` coordinate table with
+`(B 2).simplyConnectedRootDatum`, whose index and lattice types are written using `numRoots`
+and `rank`. They serve both positive-root collection and the exceptional isogeny.
+-/
+
+public section
+
+namespace TauCeti.DynkinType
+
+/-- The coordinate-table index with the assembled datum's index type, retained by rewriting. -/
+def b2RootIndex (a : Fin 8) : Fin (B 2).numRoots := b2Index a
+
+/-- The assembled table index is the native coordinate-table index. -/
+theorem b2RootIndex_def (a : Fin 8) : b2RootIndex a = b2Index a := (rfl)
+
+/-- The assembled coordinate-table indices exhaust the root indices. -/
+theorem b2RootIndex_surjective : Function.Surjective b2RootIndex :=
+  b2Index_bijective.surjective
+
+/-- A tabulated root has the same coordinates in the assembled type `B₂` datum. -/
+theorem root_b2RootIndex (ht : (B 2).Valid) (a : Fin 8) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) = b2Root a := by
+  -- Unfold rank and numRoots to align the assembled lattice and index types with the table.
+  simp +instances only [b2RootIndex, simplyConnectedRootDatum_B, rank, numRoots, root_b2Index]
+
+/-- Membership in the assembled root range can be checked on the eight-root table. -/
+theorem mem_range_root_B_two_iff (ht : (B 2).Valid) {v : Fin 2 → ℤ} :
+    v ∈ Set.range ((B 2).simplyConnectedRootDatum ht).root ↔ ∃ e, b2Root e = v := by
+  -- The dispatcher uses Fin (B 2).rank and Fin (B 2).numRoots; the table uses Fin 2 and Fin 8.
+  simp +instances only [simplyConnectedRootDatum_B, rank, numRoots,
+    range_root_typeBSimplyConnectedRootDatum_two, Set.mem_range]
+
+/-- A linear combination equation between assembled roots is an equation in the coordinate table. -/
+theorem root_b2RootIndex_eq_nsmul_add_nsmul_iff (ht : (B 2).Valid) (a b c : Fin 8) (m n : ℕ) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex c) =
+        m • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+          n • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ↔
+      b2Root c = m • b2Root a + n • b2Root b := by
+  simp only [root_b2RootIndex]
+  -- Addition and scalar multiplication on both function lattices are pointwise.
+  rfl
+
+/-- A linear combination of assembled roots is a root exactly when its coordinates are tabulated. -/
+theorem nsmul_add_nsmul_mem_range_root_B_two_iff (ht : (B 2).Valid) (a b : Fin 8) (m n : ℕ) :
+    m • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+        n • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ∈
+          Set.range ((B 2).simplyConnectedRootDatum ht).root ↔
+      m • b2Root a + n • b2Root b ∈ Set.range b2Root := by
+  -- Unfold rank and numRoots before rewriting under the function-lattice operations.
+  simp +instances only [b2RootIndex, simplyConnectedRootDatum_B, rank, numRoots, root_b2Index,
+    range_root_typeBSimplyConnectedRootDatum_two]
+
+end TauCeti.DynkinType
