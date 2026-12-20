@@ -1,0 +1,212 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
+
+/-!
+# Polynomial coordinates on products of general linear groups
+
+For a finite family of dimensions, the product of the general linear groups is the open
+subscheme of the space of matrix families where the product of their determinants is
+invertible. Its coordinate ring is the localization of the joint polynomial ring away
+from that product. This file gives the universal evaluation map, identifies its points
+with families of invertible matrices, and proves that polynomial coordinates embed over
+every commutative ring. Every regular function becomes polynomial after multiplication
+by a power of the determinant product.
+
+These coordinates allow polynomial semi-invariance criteria to be applied to regular
+functions on a product of general linear groups without assuming that rational points
+separate polynomials. The construction includes empty families, dimensions zero, and
+coefficient rings with zero divisors.
+
+## References
+
+* J. S. Milne, *Basic Theory of Affine Group Schemes*, Chapter IV, §1.8.
+-/
+
+public section
+
+namespace TauCeti.GeneralLinear.Product
+
+open MvPolynomial Matrix
+
+variable (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ] (N : Φ → ℕ)
+
+/-- The product of the determinants of the generic matrix blocks, in their joint
+polynomial ring. -/
+noncomputable def determinantProduct : MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R :=
+  ∏ τ, rename (Sigma.mk τ) (mvPolynomialX (Fin (N τ)) (Fin (N τ)) R).det
+
+variable {R N}
+
+/-- Evaluating the generic determinant product gives the product of the determinants. -/
+@[simp]
+theorem aeval_determinantProduct {A : Type*} [CommRing A] [Algebra R A]
+    (Y : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) A) :
+    aeval (fun p : Σ τ, Fin (N τ) × Fin (N τ) ↦ Y p.1 p.2.1 p.2.2)
+        (determinantProduct R N) = ∏ τ, (Y τ).det := by
+  simp only [determinantProduct, map_prod, AlgHom.map_det]
+  congr 1
+  funext τ
+  congr 1
+  ext i j
+  simp
+
+variable (R N)
+
+/-- The coordinate ring of a finite product of general linear groups, in joint matrix
+coordinates. -/
+abbrev CoordinateRing := Localization.Away (determinantProduct R N)
+
+/-- Inclusion of joint polynomial matrix coordinates into the coordinate ring. -/
+noncomputable def coordinateRingMap :
+    MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R →ₐ[R] CoordinateRing R N :=
+  IsScalarTower.toAlgHom R _ _
+
+/-- The polynomial inclusion agrees with the localization algebra map. -/
+@[simp ←]
+theorem coordinateRingMap_apply (p : MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R) :
+    coordinateRingMap R N p = algebraMap _ (CoordinateRing R N) p := (rfl)
+
+/-- The generic matrix at a place, with entries in the coordinate ring of the product. -/
+noncomputable def genericMatrix (τ : Φ) :
+    Matrix (Fin (N τ)) (Fin (N τ)) (CoordinateRing R N) :=
+  fun i j ↦ coordinateRingMap R N (X ⟨τ, (i, j)⟩)
+
+/-- The entries of the generic matrix are the localized polynomial generators. -/
+@[simp]
+theorem genericMatrix_apply (τ : Φ) (i j : Fin (N τ)) :
+    genericMatrix R N τ i j = coordinateRingMap R N (X ⟨τ, (i, j)⟩) := (rfl)
+
+/-- Joint polynomial evaluation at the generic matrices is the polynomial coordinate
+inclusion. -/
+theorem aeval_genericMatrix :
+    aeval (R := R) (fun p : Σ τ, Fin (N τ) × Fin (N τ) ↦
+      genericMatrix R N p.1 p.2.1 p.2.2) = coordinateRingMap R N := by
+  ext p
+  simp
+
+/-- The product of the generic determinants is the image of the polynomial determinant
+product. -/
+theorem prod_det_genericMatrix :
+    ∏ τ, (genericMatrix R N τ).det = coordinateRingMap R N (determinantProduct R N) := by
+  rw [← aeval_genericMatrix, aeval_determinantProduct]
+
+/-- Each generic block has invertible determinant, since their product was inverted. -/
+theorem isUnit_det_genericMatrix (τ : Φ) : IsUnit (genericMatrix R N τ).det := by
+  have h : IsUnit (∏ τ, (genericMatrix R N τ).det) := by
+    rw [prod_det_genericMatrix]
+    exact IsLocalization.Away.algebraMap_isUnit (determinantProduct R N)
+  exact (IsUnit.prod_iff.mp h) τ (Finset.mem_univ τ)
+
+/-- The generic determinant product is a non-zero-divisor even when the coefficient ring
+has zero divisors. -/
+theorem determinantProduct_mem_nonZeroDivisors :
+    determinantProduct R N ∈ nonZeroDivisors (MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R) := by
+  apply Submonoid.prod_mem
+  intro τ _
+  exact rename_mem_nonZeroDivisors sigma_mk_injective det_mvPolynomialX_mem_nonZeroDivisors
+
+/-- Polynomial matrix coordinates inject into the coordinate ring of the product. -/
+theorem coordinateRingMap_injective : Function.Injective (coordinateRingMap R N) :=
+  IsLocalization.injective (CoordinateRing R N)
+    (Submonoid.powers_le.mpr (determinantProduct_mem_nonZeroDivisors R N))
+
+variable {R N}
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+/-- Evaluation of a regular function at a family of invertible matrices. -/
+noncomputable def eval (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A) :
+    CoordinateRing R N →ₐ[R] A :=
+  IsLocalization.Away.liftAlgHom (determinantProduct R N)
+    (f := aeval fun p : Σ τ, Fin (N τ) × Fin (N τ) ↦ g p.1 p.2.1 p.2.2)
+    (by
+      exact (aeval_determinantProduct (R := R) (fun τ ↦ (g τ).val)).symm ▸
+        (IsUnit.prod_iff.mpr fun τ _ ↦ (g τ).det.isUnit))
+
+/-- Evaluation restricts to ordinary polynomial evaluation on matrix coordinates. -/
+@[simp]
+theorem eval_coordinateRingMap (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A)
+    (p : MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R) :
+    eval g (coordinateRingMap R N p) =
+      aeval (fun p : Σ τ, Fin (N τ) × Fin (N τ) ↦ g p.1 p.2.1 p.2.2) p := by
+  rw [coordinateRingMap_apply]
+  simp only [eval, IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq]
+  rfl
+
+/-- Evaluation sends each generic block to the specified invertible matrix. -/
+@[simp]
+theorem map_genericMatrix_eval (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A) (τ : Φ) :
+    (genericMatrix R N τ).map (eval g) = (g τ).val := by
+  ext i j
+  simp
+
+/-- Algebra maps out of the coordinate ring are determined by their values on the
+matrix entries. -/
+@[ext]
+theorem algHom_ext {f g : CoordinateRing R N →ₐ[R] A}
+    (h : ∀ τ i j, f (genericMatrix R N τ i j) = g (genericMatrix R N τ i j)) : f = g := by
+  apply IsLocalization.algHom_ext (Submonoid.powers (determinantProduct R N))
+  ext ⟨τ, i, j⟩
+  exact h τ i j
+
+variable (R N A)
+
+/-- Points of the coordinate ring of the product are exactly families of invertible
+matrices. -/
+noncomputable def pointsEquiv :
+    (CoordinateRing R N →ₐ[R] A) ≃ (∀ τ, GeneralLinearGroup (Fin (N τ)) A) where
+  toFun f τ := GeneralLinearGroup.mk'' ((genericMatrix R N τ).map f)
+    (by
+      convert (isUnit_det_genericMatrix R N τ).map f.toRingHom using 1
+      exact (f.toRingHom.map_det _).symm)
+  invFun := eval
+  left_inv f := by
+    apply algHom_ext
+    intro τ i j
+    simp
+  right_inv g := by
+    funext τ
+    apply Units.ext
+    exact map_genericMatrix_eval g τ
+
+variable {R N A}
+
+/-- A point's matrix entries are its values on the generic polynomial entries. -/
+@[simp]
+theorem pointsEquiv_apply (f : CoordinateRing R N →ₐ[R] A) (τ : Φ) :
+    (pointsEquiv R N A f τ).val = (genericMatrix R N τ).map f := (rfl)
+
+/-- The inverse of the points equivalence is universal evaluation. -/
+@[simp]
+theorem pointsEquiv_symm_apply (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A) :
+    (pointsEquiv R N A).symm g = eval g := (rfl)
+
+/-- The identification of points with matrix families is natural in the value algebra. -/
+theorem pointsEquiv_comp {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) (f : CoordinateRing R N →ₐ[R] A) :
+    pointsEquiv R N B (φ.comp f) =
+      fun τ ↦ GeneralLinearGroup.map φ.toRingHom (pointsEquiv R N A f τ) := by
+  funext τ
+  apply Units.ext
+  ext i j
+  simp
+
+variable (R N)
+
+/-- Every regular function becomes polynomial after multiplying by a power of the
+product of the generic determinants. -/
+theorem exists_mul_prod_det_pow_eq (f : CoordinateRing R N) :
+    ∃ (m : ℕ) (p : MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R),
+      f * (∏ τ, (genericMatrix R N τ).det) ^ m = coordinateRingMap R N p := by
+  rw [prod_det_genericMatrix]
+  exact IsLocalization.Away.surj (determinantProduct R N) f
+
+end TauCeti.GeneralLinear.Product
