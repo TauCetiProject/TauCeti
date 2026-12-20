@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Boundary
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Pairing.Basic
+import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Analysis.Convex.Between
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
@@ -57,7 +59,7 @@ private theorem enters_unique (σ : OrientedCell h 0) {x y : V}
     exact lineMap_mem_segment ℝ x y ht
   exact σ.eq_of_mem_intrinsicInterior_boundaryFacets τ υ
     ((htrans τ.val τ.property).toIsWeaklyTransverse.mem_intrinsicInterior hp hpt)
-    ((htrans υ.val υ.property).toIsWeaklyTransverse.mem_intrinsicInterior hp hps)
+    hps
 
 private theorem Enters.notMem_carrier {σ : OrientedCell h 0} {τ : σ.boundaryFacets} {x y : V}
     (he : σ.Enters τ x y) (hx : x ∉ τ.val.carrier) : x ∉ σ.carrier := by
@@ -99,7 +101,7 @@ private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
   have hdiff (a b : V) : l (a - b) = g j a - g j b := (g j).contLinear_apply_vsub a b
   have hl : F = l.toExposed σ.carrier := by
     refine (l.toExposed_eq_levelSet ht.1.2 hjt (fun w hw => (hmem w).mp hw j) ?_).symm
-    intro w z
+    intro w _ z _
     rw [← sub_nonpos, ← map_sub, hdiff, sub_nonpos]
   have hlx : l (φ t) < l x := by
     rw [← sub_neg, ← map_sub, hdiff, hjt, zero_sub]
@@ -123,13 +125,9 @@ private theorem Enters.intersectionIndex {σ : OrientedCell h 0} {τ : σ.bounda
   obtain ⟨F, hF, hne, hd, heq⟩ := (σ.mem_boundaryFacets _).mp τ.property
   have hcar : τ.val.carrier = F :=
     (congrArg OrientedCell.carrier heq).trans (σ.boundaryFacet_carrier hF hne hd)
-  have hc := σ.contract_boundaryFacet hF hne hd (hcar.symm.trans hl) hv hpos
-  have hsign := congrArg (fun o => o.evalSign ![]) hc
-  rw [Module.Ray.evalSign_contract, Module.Ray.evalSign_neg] at hsign
-  have hvec : Matrix.vecCons (x - y) ![] = fun _ : Fin 1 => x - y := by
-    ext j
-    fin_cases j
-    rfl
+  have hsign := σ.evalSign_boundaryFacet_vecCons hF hne hd (hcar.symm.trans hl) hv hpos ![]
+  have hvec : Matrix.vecCons (x - y) ![] = fun _ : Fin 1 => x - y :=
+    eq_const_of_subsingleton (Matrix.vecCons (x - y) ![]) 0
   rw [hvec, ← heq] at hsign
   rw [← neg_neg (τ.val.intersectionIndex ![x, y]), ← intersectionIndex_pair_swap,
     intersectionIndex_pair, ite_eq_left hmeet, hsign, SignType.coe_neg, neg_neg]
@@ -139,8 +137,7 @@ private theorem enters_or_enters_reverse (σ : OrientedCell h 0) (τ : σ.bounda
     (hmeet : (segment ℝ x y ∩ τ.val.carrier).Nonempty) :
     σ.Enters τ x y ∨ σ.Enters τ y x := by
   let := h.finiteDimensional
-  have hF : IsExposed ℝ σ.carrier τ.val.carrier := by
-    simpa only [coe_boundaryFacetsEquiv_apply] using (σ.boundaryFacetsEquiv τ).property.2.1
+  have hF := σ.isExposed_of_mem_boundaryFacets τ.property
   obtain ⟨l, hl⟩ := hF τ.val.nonempty
   have hd := σ.finrank_vectorSpan_add_of_codim_add (d := 1) τ.val
   obtain ⟨v, _, hvl⟩ := l.exists_apply_ne_zero_of_eq_toExposed hl τ.val.nonempty
@@ -151,11 +148,8 @@ private theorem enters_or_enters_reverse (σ : OrientedCell h 0) (τ : σ.bounda
   have hlne : l.toLinearMap ≠ 0 := fun hzero => hvl (by
     simpa only [ContinuousLinearMap.coe_coe, LinearMap.zero_apply] using
       DFunLike.congr_fun hzero v)
-  have hker : (affineSpan ℝ τ.val.carrier).direction = l.toLinearMap.ker := by
-    have hlk := Module.Dual.finrank_ker_add_one_of_ne_zero hlne
-    have hdim := τ.val.finrank_direction_add
-    exact Submodule.eq_of_le_of_finrank_le (l.direction_affineSpan_le_ker_of_eq_toExposed hl)
-      (by omega)
+  have hker := (Module.Dual.ker_eq_of_le_of_finrank_add_one l.toLinearMap hlne
+    (l.direction_affineSpan_le_ker_of_eq_toExposed hl) τ.val.finrank_direction_add).symm
   have hne : l (y - x) ≠ 0 :=
     fun hzero => ((τ.val.isWeaklyTransverse_pair_iff x y).mp ht).2 hmeet
       (hker.symm ▸ LinearMap.mem_ker.mpr hzero)
@@ -199,19 +193,18 @@ private theorem sum_ite_enters (σ : OrientedCell h 0) {x y : V}
     (htrans : ∀ τ ∈ σ.boundaryFacets, τ.IsTransverse ![x, y]) (c : ℤ) :
     (∑ τ : σ.boundaryFacets, if σ.Enters τ x y then c else 0) =
       if (segment ℝ x y ∩ σ.carrier).Nonempty ∧ x ∉ σ.carrier then c else 0 := by
-  split_ifs with h
-  · obtain ⟨τ, hτ⟩ := σ.exists_enters_of_nonempty h.1 h.2
-    rw [Finset.sum_eq_single τ, ite_eq_left hτ]
-    · intro υ _ hυ
-      exact ite_eq_right fun he => hυ (σ.enters_unique htrans he hτ)
-    · simp
-  · apply Finset.sum_eq_zero
-    intro τ _
-    refine ite_eq_right fun he => h ⟨?_, he.notMem_carrier
+  rw [Fintype.sum_ite_eq_ite_exists (fun τ => σ.Enters τ x y)
+    (fun _ _ => σ.enters_unique htrans) c]
+  congr 1
+  apply propext
+  constructor
+  · rintro ⟨τ, he⟩
+    refine ⟨?_, he.notMem_carrier
       ((τ.val.isTransverse_pair_iff x y).mp (htrans τ.val τ.property)).2.1⟩
     obtain ⟨t, ht, hp, l, hl, _⟩ := he
     rw [hl] at hp
     exact ⟨_, lineMap_mem_segment ℝ x y ht, hp.1⟩
+  · exact fun h => σ.exists_enters_of_nonempty h.1 h.2
 
 /-- The signed facet intersections of a full-dimensional cell with a transverse segment
 give the target point index minus the source point index. -/
@@ -262,8 +255,8 @@ theorem intersectionPairing_coboundaryPresentation_eq_sub
   classical
   calc
     _ = ∑ σ ∈ f.support, (∑ τ ∈ σ.boundaryFacets, τ.intersectionIndex ![x, y]) • f σ := by
-      rw [coboundaryPresentation_apply]
-      simp only [map_sum, OrientedCell.intersectionPairing_single, Finset.sum_smul]
+      rw [intersectionPairing_coboundaryPresentation]
+      simp only [Finset.sum_smul]
     _ = ∑ σ ∈ f.support, (σ.intersectionIndex ![y] - σ.intersectionIndex ![x]) • f σ :=
       Finset.sum_congr rfl fun σ hσ => congrArg (fun z : ℤ => z • f σ)
         (σ.sum_intersectionIndex_boundaryFacets_eq_sub (htrans σ hσ))

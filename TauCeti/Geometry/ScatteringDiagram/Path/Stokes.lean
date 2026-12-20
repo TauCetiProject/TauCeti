@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Endpoint
-public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
+public import TauCeti.Geometry.ScatteringDiagram.Path.Pairing
 public import Mathlib.Combinatorics.Quiver.Path.Weight
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Endpoint Stokes along admissible polygonal paths
@@ -27,27 +28,6 @@ public section
 
 open Set TauCeti
 
-namespace TauCeti.WallComplement.AdmissibleSegment
-
-variable {N V ι : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {i : N →+ V} {h : Toric.IsIntegralLattice i} {W : ι → Set V} {x y : WallComplement W}
-
-/-- An admissible segment is transverse to an oriented cell supported on one of its walls. -/
-theorem isTransverse_of_carrier_eq (e : AdmissibleSegment x y) (τ : OrientedCell h 1)
-    {j : ι} (hτ : τ.carrier = W j) : τ.IsTransverse ![x.val, y.val] := by
-  rw [τ.isTransverse_pair_iff, τ.isWeaklyTransverse_pair_iff, hτ]
-  refine ⟨⟨?_, ?_⟩, x.notMem j, y.notMem j⟩
-  · rw [segment_eq_image_lineMap]
-    apply disjoint_left.mpr
-    rintro p ⟨t, ht, rfl⟩ hp
-    exact e.regular t ht (mem_singularSupport.mpr (Or.inl ⟨j, hp⟩))
-  · rintro ⟨p, hp, hpτ⟩
-    rw [segment_eq_image_lineMap] at hp
-    obtain ⟨t, ht, rfl⟩ := hp
-    exact e.transverse j ⟨t, ht, hpτ⟩
-
-end TauCeti.WallComplement.AdmissibleSegment
-
 namespace Quiver.Path
 
 variable {N V R E ι : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -66,16 +46,22 @@ theorem addWeightOfEPs_intersectionPairing_eq_sub_of_coboundaryPresentation
     (hf : ∀ σ ∈ f.support, ∀ τ ∈ σ.boundaryFacets, ∃ j, τ.carrier = W j) :
     p.addWeightOfEPs (fun a b => intersectionPairing (R := R) ![a.val, b.val] g) =
       intersectionPairing (R := R) ![y.val] f - intersectionPairing (R := R) ![x.val] f := by
-  induction p with
-  | nil => simp only [addWeightOfEPs_nil, sub_self]
-  | cons p e ih =>
-    rw [addWeightOfEPs_cons, ih, intersectionPairing_eq_sub_of_coboundaryPresentation heq]
-    · abel
-    · intro τ hτ
-      obtain ⟨j, hj⟩ := hg τ hτ
-      exact (e.down.isTransverse_of_carrier_eq τ hj).toIsWeaklyTransverse
-    · intro σ hσ τ hτ
-      obtain ⟨j, hj⟩ := hf σ hσ τ hτ
-      exact e.down.isTransverse_of_carrier_eq τ hj
+  let t (a : WallComplement W) := intersectionPairing (R := R) ![a.val] f
+  calc
+    _ = p.addWeight (fun {a b} _ => -t a + 0 + t b) := by
+      apply addWeight_congr
+      intro a b e
+      dsimp only
+      rw [intersectionPairing_eq_sub_of_coboundaryPresentation heq]
+      · simp only [t, zero_add, sub_eq_add_neg, add_comm]
+      · intro τ hτ
+        obtain ⟨j, hj⟩ := hg τ hτ
+        exact (e.down.isTransverse_of_carrier_eq τ hj).toIsWeaklyTransverse
+      · intro σ hσ τ hτ
+        obtain ⟨j, hj⟩ := hf σ hσ τ hτ
+        exact e.down.isTransverse_of_carrier_eq τ hj
+    _ = _ := by
+      rw [p.addWeight_neg_add_add t (fun _ => 0)]
+      simp only [t, addWeight_const, nsmul_zero, zero_add, sub_eq_add_neg, add_comm]
 
 end Quiver.Path
