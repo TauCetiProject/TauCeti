@@ -17,8 +17,16 @@ conditions make sense for infinite preorders as well.
 
 For finite-length modules over any ring, the local endomorphism ring condition in
 the ordered flag theorem follows from Fitting's lemma. This proves summand closure
-as in Mendoza–Sáenz–Xi, Lemma 5.1(a), and Pérez Terrazas, *A note on homological
-systems*, Corollary 0.8(3).
+as in Mendoza–Sáenz–Xi and Pérez Terrazas. The splitting axiom does not require
+a choice of universe for extension groups.
+
+## References
+
+* O. Mendoza, C. Sáenz and C. Xi, *Homological systems in module categories over
+  pre-ordered sets*, Q. J. Math. **60** (2009), 75–103, Lemma 5.1(a),
+  <https://doi.org/10.1093/qmath/han003>.
+* J. E. Pérez Terrazas, *A note on homological systems*, arXiv:2105.02355 (2021),
+  Corollary 0.8(3).
 -/
 
 public section
@@ -29,7 +37,7 @@ open CategoryTheory CategoryTheory.Abelian
 
 universe u v w t
 
-variable {I : Type w} [Preorder I] {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{t} C]
+variable {I : Type w} [Preorder I] {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- A homological system indexed by a preorder. Distinct labels in the same stratum
 still index distinct isomorphism classes. -/
@@ -40,71 +48,63 @@ structure IsHomologicalSystem (Θ : I → C) : Prop where
   distinct (i j : I) : Nonempty (Θ i ≅ Θ j) → i = j
   /-- Nonzero morphisms respect the preorder. -/
   hom_eq_zero (i j : I) : ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0
-  /-- Nonzero first extensions require strict inequality of labels. -/
-  ext_eq_zero (i j : I) : ¬ i < j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0
+  /-- Nonsplit short exact sequences require strict inequality of labels. -/
+  splitting (i j : I) : ¬ i < j → ∀ {M : C} {a : Θ j ⟶ M} {b : M ⟶ Θ i} {w : a ≫ b = 0},
+    (ShortComplex.mk a b w).ShortExact → Nonempty (ShortComplex.mk a b w).Splitting
 
 /-- Precomposing a homological system with an order embedding gives a homological
 system. In particular one may restrict to an arbitrary subset of labels. -/
-theorem IsHomologicalSystem.comp {Θ : I → C} (h : IsHomologicalSystem.{u, v, w, t} Θ)
+theorem IsHomologicalSystem.comp {Θ : I → C} (h : IsHomologicalSystem Θ)
     {J : Type*} [Preorder J] (e : J ↪o I) :
-    IsHomologicalSystem.{u, v, _, t} (Θ ∘ e) where
+    IsHomologicalSystem (Θ ∘ e) where
   indecomposable i := h.indecomposable (e i)
   distinct i j hij := e.injective (h.distinct _ _ hij)
   hom_eq_zero i j hij := h.hom_eq_zero _ _ (by simpa using hij)
-  ext_eq_zero i j hij := h.ext_eq_zero _ _ (by simpa using hij)
+  splitting i j hij := by
+    intro M a b w hS
+    exact h.splitting (e i) (e j) (by simpa using hij) hS
 
 namespace IsHomologicalSystem
 
-variable {Θ : I → C} (h : IsHomologicalSystem.{u, v, w, t} Θ) {s : Set I}
+variable {Θ : I → C}
 
-include h in
-/-- For any upper set the corresponding factors can be put in a subobject, leaving
-a quotient filtered by the complementary labels. This applies in particular to
-a maximal stratum, with all its individual labels. -/
-theorem exists_shortExact_of_isUpperSet (hs : IsUpperSet s) {X : C}
-    (hX : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ) X) :
-    ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0),
-      (ShortComplex.mk i p w).ShortExact ∧
-      (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj (fun j : s ↦ Θ j)) A ∧
-      (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj (fun j : ↥sᶜ ↦ Θ j)) B := by
-  let P := ObjectProperty.ofObj (fun j : s ↦ Θ j)
-  let Q := ObjectProperty.ofObj (fun j : ↥sᶜ ↦ Θ j)
-  have sub : ObjectProperty.ofObj Θ ≤ P ⊔ Q := by
-    rintro _ ⟨i⟩
-    by_cases hi : i ∈ s
-    · exact Or.inl (ObjectProperty.ofObj_apply _ (⟨i, hi⟩ : s))
-    · exact Or.inr (ObjectProperty.ofObj_apply _ (⟨i, hi⟩ : ↥sᶜ))
-  have h' := (ExactStructure.abelian C).hasFiniteFlag_monotone sub _ hX
-  simp only [← ExactStructure.abelian_conflation]
-  refine h'.exists_conflation_of_sup ?_
-  rintro @⟨A, M, B, a, b, w⟩ hS ⟨i⟩ ⟨j⟩
-  exact ExactStructure.splitting_of_ext_eq_zero hS
-    (h.ext_eq_zero i j fun hij ↦ j.property (hs hij.le i.property))
+/-- First-extension vanishing supplies the splitting axiom of a homological system. -/
+theorem of_ext [HasExt.{t} C] (hind : ∀ i, Indecomposable (Θ i))
+    (hd : ∀ i j, Nonempty (Θ i ≅ Θ j) → i = j)
+    (ho : ∀ i j, ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0)
+    (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0) :
+    IsHomologicalSystem Θ where
+  indecomposable := hind
+  distinct := hd
+  hom_eq_zero := ho
+  splitting i j hij := by
+    intro M a b w hS
+    exact hS.nonempty_splitting_of_ext_eq_zero (he i j hij)
 
-include h in
-/-- The subobject and quotient cut out by an upper set are functorial. Every map
-of middle terms extends uniquely between any two such short exact sequences. -/
-theorem existsUnique_hom_of_isUpperSet (hs : IsUpperSet s) {S T : ShortComplex C}
-    (hS : S.ShortExact) (hT : T.ShortExact)
-    (h₁ : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj
-      (fun j : s ↦ Θ j)) S.X₁)
-    (h₃ : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj
-      (fun j : ↥sᶜ ↦ Θ j)) T.X₃) (f : S.X₂ ⟶ T.X₂) : ∃! φ : S ⟶ T, φ.τ₂ = f := by
-  refine (IsKernelCokernelPair.of_shortExact hS).existsUnique_hom_of_comp_eq_zero
-    (IsKernelCokernelPair.of_shortExact hT) f (h₁.hom_eq_zero_of_factors h₃ ?_ _)
-  rintro _ _ ⟨i⟩ ⟨j⟩
-  exact h.hom_eq_zero i j fun hij ↦ j.property (hs hij i.property)
+/-- When the source admits a projective presentation, the splitting axiom forces
+every first extension to vanish unless the labels increase strictly. -/
+theorem ext_eq_zero [HasExt.{t} C] (h : IsHomologicalSystem Θ) (i j : I)
+    [Nonempty (CategoryTheory.ProjectivePresentation (Θ i))] (hij : ¬ i < j)
+    (x : Ext.{t} (Θ i) (Θ j) 1) : x = 0 := by
+  obtain ⟨P⟩ := ‹Nonempty (CategoryTheory.ProjectivePresentation (Θ i))›
+  have hP : (ShortComplex.mk (Limits.kernel.ι P.f) P.f (Limits.kernel.condition P.f)).ShortExact :=
+    ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P.f)
+  obtain ⟨M, a, b, w, hS, rfl⟩ := hP.exists_extClass_eq (Θ j) x
+  obtain ⟨s⟩ := h.splitting i j hij hS
+  exact hS.extClass_eq_zero_iff_exists_section.mpr ⟨s.s, s.s_g⟩
 
 end IsHomologicalSystem
 
 /-- Direct summands of modules filtered by a homological system of finite-length
 modules admit flags by the same family. -/
 theorem IsHomologicalSystem.isStableUnderRetracts_hasFiniteFlag {R : Type u} [Ring R]
-    [HasExt.{t} (ModuleCat.{v} R)] {Θ : I → ModuleCat.{v} R}
-    (h : IsHomologicalSystem.{_, _, _, t} Θ) (hfin : ∀ i, IsFiniteLength R (Θ i)) :
-    ((ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts :=
-  ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext Θ
+    {Θ : I → ModuleCat.{v} R}
+    (h : IsHomologicalSystem Θ) (hfin : ∀ i, IsFiniteLength R (Θ i)) :
+    ((ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts := by
+  refine (ExactStructure.abelian _).isStableUnderRetracts_hasFiniteFlag_of_ordered Θ
     (fun i ↦ (indecomposable_iff_isLocalRing_end _ (hfin i)).mp (h.indecomposable i))
-    h.hom_eq_zero h.ext_eq_zero
+    h.hom_eq_zero ?_
+  intro i j hij M a b w hS
+  exact h.splitting i j hij ((ExactStructure.abelian_conflation _).mp hS)
 
 end TauCeti

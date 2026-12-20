@@ -16,7 +16,7 @@ either class can be arranged with all the `P` factors in a subobject and all the
 a choice of ordering of the individual factors.
 
 This gives the separation step of J. E. Pérez Terrazas, *A note on homological systems*,
-Propositions 0.6–0.7, for any exact structure.
+arXiv:2105.02355 (2021), Propositions 0.6–0.7, for any exact structure.
 -/
 
 public section
@@ -60,8 +60,8 @@ theorem hasFiniteFlag.splitting (hX : E.hasFiniteFlag Q X)
     rw [← eq, assoc, ← assoc (pullback.fst ..), sq.w, assoc, ← assoc, ht, id_comp]
     exact s.s_g
 
-/-- Hom vanishing between the factors of two flags implies Hom vanishing between
-their middle objects. -/
+/-- If all maps from `P` factors to `Q` factors vanish, every map from a
+`P`-filtered object to a `Q`-filtered object vanishes. -/
 theorem hasFiniteFlag.hom_eq_zero_of_factors (hX : E.hasFiniteFlag P X)
     (hY : E.hasFiniteFlag Q Y) (ho : ∀ ⦃A B : C⦄, P A → Q B → ∀ f : A ⟶ B, f = 0)
     (f : X ⟶ Y) : f = 0 := by

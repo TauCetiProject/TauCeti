@@ -18,7 +18,7 @@ When idempotents split and the factors have local endomorphism rings, this descr
 also gives closure under retracts.
 
 This is the single-layer argument of J. E. Pérez Terrazas, *A note on homological systems*,
-Proposition 0.7 and Corollary 0.8(3), applied to an exact category.
+arXiv:2105.02355 (2021), Proposition 0.7 and Corollary 0.8(3), applied to an exact category.
 -/
 
 public section

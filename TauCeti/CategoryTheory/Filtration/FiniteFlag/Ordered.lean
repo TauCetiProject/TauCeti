@@ -23,8 +23,8 @@ filtered by maximal factors. Its maps to the remaining quotient vanish, so every
 projector preserves it. Its own flag splits because no maximal label has a strict
 successor among the labels in use.
 
-See J. E. Pérez Terrazas, *A note on homological systems*, Propositions 0.6–0.7
-and Corollary 0.8(3).
+See J. E. Pérez Terrazas, *A note on homological systems*,
+arXiv:2105.02355 (2021), Propositions 0.6–0.7 and Corollary 0.8(3).
 -/
 
 public section

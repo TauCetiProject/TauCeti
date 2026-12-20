@@ -35,10 +35,14 @@ variable [Preorder I] (D : LabelledCovers.{u, v} R I) [HasExt.{t} (ModuleCat.{v}
 /-- For trace standards the only remaining homological system axiom is the
 first-extension test. -/
 theorem isHomologicalSystem_standardQuotient_iff :
-    IsHomologicalSystem.{_, _, _, t} (standardQuotient D.P) ↔
+    IsHomologicalSystem (standardQuotient D.P) ↔
       ∀ i j, ¬ i < j → ∀ x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1,
         x = 0 := by
-  refine ⟨fun h ↦ h.ext_eq_zero, fun h ↦ ⟨?_, ?_, ?_, h⟩⟩
+  refine ⟨?_, fun he ↦ IsHomologicalSystem.of_ext ?_ ?_ ?_ he⟩
+  · intro h i j hij
+    have : Nonempty (CategoryTheory.ProjectivePresentation (standardQuotient D.P i)) :=
+      ⟨{ p := D.P i, f := standardQuotientπ D.P i }⟩
+    exact h.ext_eq_zero i j hij
   · exact fun i ↦ (indecomposable_iff_isIndecomposableModule _).mpr
       (isIndecomposableModule_standardQuotient D i le_rfl)
   · exact fun i j ↦ (nonempty_iso_standardQuotient_iff D i le_rfl j).mp
