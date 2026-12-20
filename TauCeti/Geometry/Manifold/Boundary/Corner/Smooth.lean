@@ -35,9 +35,10 @@ The same holds for the product of two Euclidean half-spaces,
 H^(p+1) × H^(q+1) ≃ₜ H^(p+q+2)`, which applies complex squaring to the two normal coordinates
 `x₀`, `y₀`. It is smooth from the product model `(𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))` to
 `𝓡∂ (p + q + 2)`,
-and its inverse is smooth at the image of every point off the corner `x₀ = y₀ = 0`. In ambient
-coordinates the homeomorphism and its inverse are `TauCeti.prodHalfSpaceAmbient` and
-`TauCeti.prodHalfSpaceAmbientInv`. These are the transition maps of the charts that round the corner
+and its inverse is smooth at the image of every point off the corner `x₀ = y₀ = 0`. The proofs
+read both maps in ambient coordinates, `TauCeti.prodHalfSpaceAmbient` and
+`TauCeti.prodHalfSpaceAmbientInv` of `TauCeti.Geometry.Manifold.Boundary.Corner.Basic`. These are
+the transition maps of the charts that round the corner
 of a product of manifolds with collared boundary. The proofs of the two smoothness statements
 follow `TauCeti.EuclideanHalfSpace.collarDiffeomorph`: an explicit ambient map, the smoothness of
 the inverse of the target model on its range, and a congruence.
@@ -155,93 +156,6 @@ section HalfSpace
 
 variable {p q : ℕ}
 
-/-- `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` in ambient coordinates: the
-normal coordinate is `2 x₀ y₀`, followed by `x₀² - y₀²` and the boundary coordinates of the two
-factors. -/
-noncomputable def prodHalfSpaceAmbient (p q : ℕ)
-    (x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))) :
-    EuclideanSpace ℝ (Fin (p + q + 1 + 1)) :=
-  euclideanHalfSpaceBoundaryNormalEquiv (p + q + 1)
-    (euclideanHalfSpaceBoundaryNormalEquiv (p + q)
-      (EuclideanSpace.finAddEquivProd.symm
-        (euclideanHalfSpaceBoundaryProj p x.1, euclideanHalfSpaceBoundaryProj q x.2),
-        x.1 0 ^ 2 - x.2 0 ^ 2),
-      2 * x.1 0 * x.2 0)
-
-/-- The inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` in ambient
-coordinates: `TauCeti.halfPlaneSqrt` recovers the two normal coordinates from the first two
-coordinates. -/
-noncomputable def prodHalfSpaceAmbientInv (p q : ℕ) (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
-    EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1)) :=
-  (euclideanHalfSpaceBoundaryNormalEquiv p
-      ((EuclideanSpace.finAddEquivProd (euclideanHalfSpaceBoundaryProj (p + q)
-        (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).1,
-        (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).1),
-    euclideanHalfSpaceBoundaryNormalEquiv q
-      ((EuclideanSpace.finAddEquivProd (euclideanHalfSpaceBoundaryProj (p + q)
-        (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).2,
-        (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).2))
-
-/-- The formula for `TauCeti.prodHalfSpaceAmbient`. -/
-theorem prodHalfSpaceAmbient_apply
-    (x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))) :
-    prodHalfSpaceAmbient p q x =
-      euclideanHalfSpaceBoundaryNormalEquiv (p + q + 1)
-        (euclideanHalfSpaceBoundaryNormalEquiv (p + q)
-          (EuclideanSpace.finAddEquivProd.symm
-            (euclideanHalfSpaceBoundaryProj p x.1, euclideanHalfSpaceBoundaryProj q x.2),
-            x.1 0 ^ 2 - x.2 0 ^ 2),
-          2 * x.1 0 * x.2 0) :=
-  (rfl)
-
-/-- The formula for `TauCeti.prodHalfSpaceAmbientInv`. -/
-theorem prodHalfSpaceAmbientInv_apply (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
-    prodHalfSpaceAmbientInv p q v =
-      (euclideanHalfSpaceBoundaryNormalEquiv p
-          ((EuclideanSpace.finAddEquivProd (euclideanHalfSpaceBoundaryProj (p + q)
-            (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).1,
-            (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).1),
-        euclideanHalfSpaceBoundaryNormalEquiv q
-          ((EuclideanSpace.finAddEquivProd (euclideanHalfSpaceBoundaryProj (p + q)
-            (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).2,
-            (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).2)) :=
-  (rfl)
-
-/-- The normal coordinate of `TauCeti.prodHalfSpaceAmbient` is `2 x₀ y₀`. -/
-@[simp]
-theorem prodHalfSpaceAmbient_apply_zero
-    (x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))) :
-    prodHalfSpaceAmbient p q x 0 = 2 * x.1 0 * x.2 0 := by
-  rw [prodHalfSpaceAmbient_apply, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-
-/-- The normal coordinate of the first component of `TauCeti.prodHalfSpaceAmbientInv` is the first
-coordinate of `TauCeti.halfPlaneSqrt`. -/
-@[simp]
-theorem prodHalfSpaceAmbientInv_fst_apply_zero (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
-    (prodHalfSpaceAmbientInv p q v).1 0 =
-      (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).1 := by
-  rw [prodHalfSpaceAmbientInv_apply, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-
-/-- The normal coordinate of the second component of `TauCeti.prodHalfSpaceAmbientInv` is the
-second coordinate of `TauCeti.halfPlaneSqrt`. -/
-@[simp]
-theorem prodHalfSpaceAmbientInv_snd_apply_zero (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
-    (prodHalfSpaceAmbientInv p q v).2 0 =
-      (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).2 := by
-  rw [prodHalfSpaceAmbientInv_apply, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-
-/-- The first normal coordinate of `TauCeti.prodHalfSpaceAmbientInv` is nonnegative. -/
-theorem prodHalfSpaceAmbientInv_fst_apply_zero_nonneg (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
-    0 ≤ (prodHalfSpaceAmbientInv p q v).1 0 := by
-  rw [prodHalfSpaceAmbientInv_fst_apply_zero, halfPlaneSqrt_apply]
-  exact Real.sqrt_nonneg _
-
-/-- The second normal coordinate of `TauCeti.prodHalfSpaceAmbientInv` is nonnegative. -/
-theorem prodHalfSpaceAmbientInv_snd_apply_zero_nonneg (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
-    0 ≤ (prodHalfSpaceAmbientInv p q v).2 0 := by
-  rw [prodHalfSpaceAmbientInv_snd_apply_zero, halfPlaneSqrt_apply]
-  exact Real.sqrt_nonneg _
-
 /-- `TauCeti.prodHalfSpaceAmbient` is smooth: it is linear up to the quadratic terms
 `x₀² - y₀²` and `2 x₀ y₀`. -/
 theorem contDiff_prodHalfSpaceAmbient {n : WithTop ℕ∞} :
@@ -253,56 +167,10 @@ theorem contDiff_prodHalfSpaceAmbient {n : WithTop ℕ∞} :
   have hb := EuclideanSpace.finAddEquivProd.symm.contDiff.comp
     (((euclideanHalfSpaceBoundaryProj p).contDiff.comp contDiff_fst).prodMk
       ((euclideanHalfSpaceBoundaryProj q).contDiff.comp contDiff_snd)) (n := n)
+  rw [funext prodHalfSpaceAmbient_apply]
   exact (euclideanHalfSpaceBoundaryNormalEquiv _).contDiff.comp
     (((euclideanHalfSpaceBoundaryNormalEquiv _).contDiff.comp
       (hb.prodMk ((h₁.pow 2).sub (h₂.pow 2)))).prodMk ((contDiff_const.mul h₁).mul h₂))
-
-/-- `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is `TauCeti.prodHalfSpaceAmbient`
-in ambient coordinates. -/
-theorem coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply
-    (z : EuclideanHalfSpace (p + 1) × EuclideanHalfSpace (q + 1)) :
-    (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q z).val =
-      prodHalfSpaceAmbient p q (z.1.val, z.2.val) := by
-  ext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i
-  · simp [prodHalfSpaceAmbient]
-  · rw [← euclideanHalfSpaceBoundaryProj_apply, ← euclideanHalfSpaceBoundaryProj_apply,
-      euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
-    simp [prodHalfSpaceAmbient]
-
-/-- `TauCeti.prodHalfSpaceAmbientInv` is a right inverse of `TauCeti.prodHalfSpaceAmbient` on the
-half-space. -/
-@[simp]
-theorem prodHalfSpaceAmbient_prodHalfSpaceAmbientInv {v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))}
-    (hv : 0 ≤ v 0) : prodHalfSpaceAmbient p q (prodHalfSpaceAmbientInv p q v) = v := by
-  have h := quadrantSq_halfPlaneSqrt (q := (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)) hv
-  rw [quadrantSq_apply, Prod.ext_iff] at h
-  ext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i
-  · simpa [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv] using h.1
-  rw [← euclideanHalfSpaceBoundaryProj_apply, ← euclideanHalfSpaceBoundaryProj_apply]
-  simp only [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv,
-    euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv,
-    euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, Prod.mk.eta,
-    ContinuousLinearEquiv.symm_apply_apply]
-  refine Fin.cases ?_ (fun k ↦ ?_) j
-  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-    exact h.2
-  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_succ, euclideanHalfSpaceBoundaryProj_apply]
-
-/-- `TauCeti.prodHalfSpaceAmbientInv` is a left inverse of `TauCeti.prodHalfSpaceAmbient` on the
-product of the two half-spaces. -/
-@[simp]
-theorem prodHalfSpaceAmbientInv_prodHalfSpaceAmbient
-    {x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))}
-    (h₁ : 0 ≤ x.1 0) (h₂ : 0 ≤ x.2 0) :
-    prodHalfSpaceAmbientInv p q (prodHalfSpaceAmbient p q x) = x := by
-  have h := halfPlaneSqrt_quadrantSq (p := (x.1 0, x.2 0)) h₁ h₂
-  rw [quadrantSq_apply] at h
-  simp only [prodHalfSpaceAmbientInv, prodHalfSpaceAmbient,
-    euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv,
-    euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, ContinuousLinearEquiv.apply_symm_apply, h,
-    euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj]
 
 /-- **Rounding the corner of a product of half-spaces is smooth.** -/
 theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTop ℕ∞} :
@@ -329,20 +197,6 @@ theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTo
   rw [modelWithCornersEuclideanHalfSpace_prod_apply,
     coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
 
-/-- The inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is
-`TauCeti.prodHalfSpaceAmbientInv` in ambient coordinates: its two components are the two
-components of `prodHalfSpaceAmbientInv`, whose normal coordinates are nonnegative. -/
-theorem euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply
-    (y : EuclideanHalfSpace (p + q + 1 + 1)) :
-    (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm y =
-      (⟨(prodHalfSpaceAmbientInv p q y.val).1, prodHalfSpaceAmbientInv_fst_apply_zero_nonneg _⟩,
-        ⟨(prodHalfSpaceAmbientInv p q y.val).2,
-          prodHalfSpaceAmbientInv_snd_apply_zero_nonneg _⟩) := by
-  rw [Homeomorph.symm_apply_eq]
-  apply Subtype.ext
-  rw [coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
-  exact (prodHalfSpaceAmbient_prodHalfSpaceAmbientInv y.property).symm
-
 /-- **The ambient inverse of rounding the corner is smooth away from the corner**: within the
 half-space `0 ≤ v₀`, `TauCeti.prodHalfSpaceAmbientInv` is smooth at every point at which the
 coordinates `v₀` and `v₁` read by `TauCeti.halfPlaneSqrt` do not both vanish. -/
@@ -365,25 +219,7 @@ theorem contDiffWithinAt_prodHalfSpaceAmbientInv {n : WithTop ℕ∞}
             (euclideanHalfSpaceBoundaryProj (p + q + 1) x.1))).2, x.2.2)) := by
     fun_prop
   exact (hΨ.contDiffAt.comp_contDiffWithinAt v (contDiffWithinAt_id.prodMk hsq)).congr
-    (fun _ _ ↦ rfl) rfl
-
-/-- Off the corner, the image of a point under
-`TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` has coordinates
-`(2 x₀ y₀, x₀² - y₀²) ≠ 0`. -/
-private theorem euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply_ne_zero
-    {z : EuclideanHalfSpace (p + 1) × EuclideanHalfSpace (q + 1)}
-    (hz : z.1.val 0 ≠ 0 ∨ z.2.val 0 ≠ 0) :
-    ((euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q z).val 0,
-      euclideanHalfSpaceBoundaryProj (p + q + 1)
-        (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q z).val 0) ≠ 0 := by
-  rw [euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero,
-    euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply,
-    euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-  intro h
-  have h₀ := (quadrantSq_eq_zero_iff (p := (z.1.val 0, z.2.val 0))).1 (by rwa [quadrantSq_apply])
-  rw [Prod.ext_iff] at h₀
-  rcases hz with hz | hz
-  exacts [hz h₀.1, hz h₀.2]
+    (fun w _ ↦ prodHalfSpaceAmbientInv_apply w) (prodHalfSpaceAmbientInv_apply v)
 
 /-- **Rounding the corner of a product of half-spaces has a smooth inverse away from the corner**:
 the inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is smooth at the image
