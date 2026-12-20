@@ -45,8 +45,8 @@ conjugate-linear in the first argument, on finite-dimensional fibres. -/
 noncomputable def ofHermitian : RiemannianMetric E :=
   haveI group (b : B) : IsTopologicalAddGroup (E b) :=
     { toContinuousNeg := .of_continuousConstSMul ℝ (E b) }
-  haveI dual (b : B) := SeparatingDual.of_apply_self_ne_zero (h b)
-    (fun v hv he ↦ (hp b v hv).ne' (by rw [he, map_zero]))
+  haveI dual (b : B) : SeparatingDual 𝕜 (E b) :=
+    ⟨fun v hv ↦ ⟨h b v, fun he ↦ (hp b v hv).ne' (by rw [he, map_zero])⟩⟩
   haveI hausdorff (b : B) : T2Space (E b) := SeparatingDual.t2Space (R := 𝕜)
   haveI topology (b : B) : IsModuleTopology ℝ (E b) := isModuleTopologyOfFiniteDimensional
   haveI smul (b : B) : ContinuousSMul 𝕜 (E b) := SeparatingDual.continuousSMul_of_isModuleTopology

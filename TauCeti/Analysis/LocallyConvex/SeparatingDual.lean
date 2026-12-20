@@ -17,9 +17,6 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 /-!
 # Spaces with separating dual
 
-A family of continuous linear functionals `h v` with `h v v ≠ 0` for every `v ≠ 0` gives a
-separating dual (`SeparatingDual.of_apply_self_ne_zero`).
-
 Let `A` be a Hausdorff ring with a continuous real module action satisfying
 `(r • a) * b = r • (a * b)`. If the continuous `A`-linear functionals on a module separate
 points, any continuous real module action on it satisfies `(r • a) • v = r • (a • v)`
@@ -83,13 +80,6 @@ end
 end ContinuousLinearMap
 
 namespace SeparatingDual
-
-/-- A family of continuous linear functionals separates points if each nonzero vector
-`v` has nonzero image under its assigned functional `h v`. -/
-theorem of_apply_self_ne_zero {K V : Type*} [Ring K] [TopologicalSpace K]
-    [TopologicalSpace V] [AddCommGroup V] [Module K V] (h : V → StrongDual K V)
-    (hp : ∀ v, v ≠ 0 → h v v ≠ 0) : SeparatingDual K V :=
-  ⟨fun v hv ↦ ⟨h v, hp v hv⟩⟩
 
 section Real
 
