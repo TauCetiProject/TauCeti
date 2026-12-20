@@ -78,7 +78,16 @@ with inverse right-adjoint mates. Its duality compatibility requires only right 
   `TauCeti.rigidCategoryOfIsoDoubleRightDual_evaluation` and
   `TauCeti.rigidCategoryOfIsoDoubleRightDual_coevaluation`;
 * `TauCeti.doubleRightDualFunctorIsEquivalence`: in a rigid monoidal category, the double right
-  dual functor is an equivalence, hence a monoidal autoequivalence.
+  dual functor is an equivalence, hence a monoidal autoequivalence;
+* `TauCeti.doubleRightDualFunctor_map_preimage`: mapping a full-faithfulness preimage recovers
+  the original morphism;
+* `TauCeti.fourthDualNatIsoOfDoubleDual`: a natural isomorphism from the identity to the square
+  of the double right dual functor, constructed from a natural double-dual isomorphism;
+* `TauCeti.fourthDualNatIsoOfDoubleDual_hom_app` and
+  `TauCeti.fourthDualNatIsoOfDoubleDual_inv_app`: formulas for its component morphisms;
+* `TauCeti.fourthDualNatIsoOfDoubleDual_hom_app_rightDual` and
+  `TauCeti.fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual`: compatibility of the
+  fourth-dual comparison with right duals and double right duals.
 
 ## References
 
