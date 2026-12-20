@@ -21,7 +21,9 @@ variation if every coefficient of higher degree than a positive coefficient is n
 (`Polynomial.signVariations_le_one_of_coeff_pos_imp_nonneg`). The sign variations can also be
 read off any list of coefficients of degree at most `N ≥ natDegree p` in increasing degree
 (`Polynomial.signVariations_eq_signVariations_map_coeff_range`), which is how they are computed
-from a coefficient formula.
+from a coefficient formula. Over an ordered ring, coefficients that are nonpositive below some
+degree and nonnegative from it on give at most one sign variation
+(`Polynomial.signVariations_le_one_of_coeff_nonpos_of_coeff_nonneg`).
 
 `Polynomial.signVariations_le_one_of_coeff_pos_imp_nonneg` is adapted from B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>, file `POLY/RealRoots/Normal.lean`.
@@ -166,5 +168,35 @@ theorem even_signVariations_iff_sign_trailingCoeff_eq_sign_leadingCoeff (f : R[X
     lastSign_coeffList, eq_comm]
 
 end Semiring
+
+section Ring
+
+variable {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- A polynomial whose coefficients are nonpositive below some degree `m` and nonnegative from
+degree `m` on has at most one sign variation. -/
+theorem signVariations_le_one_of_coeff_nonpos_of_coeff_nonneg {p : R[X]} {m : ℕ}
+    (hlt : ∀ i < m, p.coeff i ≤ 0) (hge : ∀ i, m ≤ i → 0 ≤ p.coeff i) :
+    p.signVariations ≤ 1 := by
+  set N := max m p.natDegree
+  rw [signVariations_eq_signVariations_map_coeff_range (le_max_right m p.natDegree),
+    show N + 1 = m + (N + 1 - m) by omega, List.range_add, List.map_append,
+    List.signVariations_append]
+  -- the coefficients below `m` and those from `m` on have no sign variation
+  have h₁ : ((List.range m).map p.coeff).signVariations = 0 := by
+    rw [← List.signVariations_map_mul_left _ (neg_ne_zero.2 one_ne_zero)]
+    refine List.signVariations_eq_zero_of_forall_nonneg fun y hy ↦ ?_
+    simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hy
+    obtain ⟨i, hi, rfl⟩ := hy
+    simpa using hlt i hi
+  have h₂ : (((List.range (N + 1 - m)).map (m + ·)).map p.coeff).signVariations = 0 := by
+    refine List.signVariations_eq_zero_of_forall_nonneg fun y hy ↦ ?_
+    simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hy
+    obtain ⟨i, -, rfl⟩ := hy
+    exact hge _ (by omega)
+  rw [h₁, h₂]
+  split_ifs <;> simp
+
+end Ring
 
 end Polynomial

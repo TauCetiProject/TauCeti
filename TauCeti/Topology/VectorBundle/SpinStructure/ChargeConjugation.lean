@@ -103,6 +103,8 @@ central gauge transformation `-1`
   spinors and its inverse are continuous on total spaces.
 * `TauCeti.SpinCStructure.cliffordMul_halfSpinorBundleChargeConjEquiv`:
   `c(v) (j ψ) = j (c(v) ψ)`.
+* `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_associatedContinuousLinearEquiv`:
+  charge conjugation of spinors is natural in equivalences `φ : s ≃ t` of `Spinᶜ` structures.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv_determinantLineChargeConjEquiv`:
   conjugating determinant lines twice is the identification induced by
   `s.chargeConj.chargeConj ≃ s`.
@@ -505,6 +507,26 @@ theorem cliffordMul_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E 4) {
   -- `rw` does not unfold `chargeConj`, so the point `[p, 1]` of `s.chargeConj.P x` is explicit.
   rw [s.chargeConj.cliffordMul_mk hδ' (Extend.inl χ₄ hχ₄ p), vectorFrame_chargeConj_inl,
     Orientation.HalfSpinModel.cliffordMul_conjEquiv]
+
+/-- **Charge conjugation of spinors is natural**: for an equivalence `φ : s ≃ t` of `Spinᶜ`
+structures of rank four, charge conjugating the image of a spinor under `φ` gives the image of its
+charge conjugate under the induced equivalence of charge conjugates
+(`TauCeti.OrthonormalFrameLift.Equiv.chargeConj`). In frames both send `[p, ψ]` to
+`[[φ p, 1], j ψ]`. -/
+theorem halfSpinorBundleChargeConjEquiv_associatedContinuousLinearEquiv
+    {s t : SpinCStructure F E 4} (φ : s.Equiv t) {x : X}
+    (ψ : s.halfSpinorBundle o hQV b ρ hρ ε x) :
+    t.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQV b ρ hρ ε) x ψ) =
+      φ.chargeConj.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQV b ρ' hρ' ε') x
+        (s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x ψ) := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, halfSpinorBundleChargeConjEquiv_mk,
+    halfSpinorBundleChargeConjEquiv_mk]
+  refine Eq.symm ((PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ _ _).trans
+    (congrArg (AssociatedBundle.mk SpinC₄ · _) ?_))
+  -- The point `[φ p, 1]` is the image of `[p, 1]` under the induced equivalence.
+  rw [Extend.inl_def, Extend.inl_def, OrthonormalFrameLift.Equiv.chargeConj_toEquiv_mk]
 
 section Involution
 

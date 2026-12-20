@@ -88,8 +88,9 @@ namespace TauCeti
 /-- The binary Kullback–Leibler divergence `a log (a / b) + (1 - a) log ((1 - a) / (1 - b))`.
 For `a ∈ [0, 1]` and `b ∈ (0, 1)` it is the divergence of the Bernoulli law with mass `a` at
 `true` from that with mass `b` at `true`, on `Bool` (or on any space whose two atoms some
-measurable set separates, `TauCeti.klDiv_bernoulliMeasure`); at `b ∈ {0, 1}` it takes the junk
-value given by `Real.log 0 = 0`. -/
+measurable set separates, `TauCeti.klDiv_bernoulliMeasure`); at `b ∈ {0, 1}` with `a ≠ b` the
+divergence is infinite, and `klBin a b` takes the junk value given by `Real.log 0 = 0`, which is
+nonpositive for `a ∈ [0, 1]`, so a bound `exp (-(n klBin a b))` is trivial there. -/
 noncomputable def klBin (a b : ℝ) : ℝ :=
   a * log (a / b) + (1 - a) * log ((1 - a) / (1 - b))
 
@@ -216,7 +217,8 @@ private theorem klDiv_bernoulliMeasure_bool {a b : ℝ} (ha : a ∈ Icc 0 1) (hb
       rintro (_ | _)
       · exact Probability.bernoulliMeasure_singleton_right_ne_zero (x := true) hb'.2
       · exact Probability.bernoulliMeasure_singleton_left_ne_zero (y := false) hb'.1
-    rw [klDiv_eq_ofReal_sum_log_singleton hν, Fintype.sum_bool]
+    rw [klDiv_eq_ofReal_sum_log_singleton
+      (absolutelyContinuous_of_forall_singleton_ne_zero hν), Fintype.sum_bool]
     simp [klBin, add_comm]
   · simp
 

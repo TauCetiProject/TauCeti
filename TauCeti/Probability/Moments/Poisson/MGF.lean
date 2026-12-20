@@ -29,6 +29,9 @@ bounds in two cases:
   condition): then `E exp (t S) ≤ ∏ i ∈ s, (1 + q i (e^t - 1))` for every `t ≥ 0`, so `S` has the
   upper bound with parameter `∑ q i`.
 
+Both predicates hold under the zero measure, and each holds for `S` under a pushforward law
+`ν.map Y` exactly when it holds for `S ∘ Y` under `ν`.
+
 Under a finite measure, the two predicates give the hypotheses of the tail bounds
 `TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le` and
 `TauCeti.Probability.measureReal_le_le_rpow_mul_exp_of_mgf_le`.
@@ -144,6 +147,42 @@ theorem HasPoissonLowerMGF.mono (h : HasPoissonLowerMGF S m μ) (hm : m' ≤ m) 
   rw [hasPoissonLowerMGF_iff] at h ⊢
   refine fun t ht ↦ ⟨(h t ht).1, (h t ht).2.trans (exp_le_exp.2 ?_)⟩
   exact mul_le_mul_of_nonpos_right hm (sub_nonpos.2 (exp_le_one_iff.2 ht))
+
+/-- Under the zero measure every variable has the upper Poisson moment bound, with every
+parameter. -/
+@[simp]
+theorem hasPoissonUpperMGF_zero_measure : HasPoissonUpperMGF S m (0 : Measure Ω) :=
+  hasPoissonUpperMGF_iff.2 fun _ _ ↦ ⟨integrable_zero_measure, by simp [(exp_pos _).le]⟩
+
+/-- Under the zero measure every variable has the lower Poisson moment bound, with every
+parameter. -/
+@[simp]
+theorem hasPoissonLowerMGF_zero_measure : HasPoissonLowerMGF S m (0 : Measure Ω) :=
+  hasPoissonLowerMGF_iff.2 fun _ _ ↦ ⟨integrable_zero_measure, by simp [(exp_pos _).le]⟩
+
+section Map
+
+variable {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {ν : Measure Ω'} {Y : Ω' → Ω}
+
+/-- `S` has the upper Poisson moment bound under the law `ν.map Y` exactly when `S ∘ Y` has it
+under `ν`. -/
+theorem hasPoissonUpperMGF_map (hY : AEMeasurable Y ν) (hS : AEMeasurable S (ν.map Y)) :
+    HasPoissonUpperMGF S m (ν.map Y) ↔ HasPoissonUpperMGF (S ∘ Y) m ν := by
+  have h (t : ℝ) : AEStronglyMeasurable (fun ω ↦ exp (t * S ω)) (ν.map Y) :=
+    (hS.const_mul t).exp.aestronglyMeasurable
+  simp only [hasPoissonUpperMGF_iff, mgf_map hY (h _), integrable_map_measure (h _) hY,
+    Function.comp_def]
+
+/-- `S` has the lower Poisson moment bound under the law `ν.map Y` exactly when `S ∘ Y` has it
+under `ν`. -/
+theorem hasPoissonLowerMGF_map (hY : AEMeasurable Y ν) (hS : AEMeasurable S (ν.map Y)) :
+    HasPoissonLowerMGF S m (ν.map Y) ↔ HasPoissonLowerMGF (S ∘ Y) m ν := by
+  have h (t : ℝ) : AEStronglyMeasurable (fun ω ↦ exp (t * S ω)) (ν.map Y) :=
+    (hS.const_mul t).exp.aestronglyMeasurable
+  simp only [hasPoissonLowerMGF_iff, mgf_map hY (h _), integrable_map_measure (h _) hY,
+    Function.comp_def]
+
+end Map
 
 end TauCeti.Probability
 

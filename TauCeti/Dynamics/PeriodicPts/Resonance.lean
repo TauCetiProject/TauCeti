@@ -477,33 +477,27 @@ theorem sign_det_one_add_eq_of_three_le (hH : H.IsResonantBifurcation U n p₀ p
     {P₀ P₁ : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁)
     (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0) (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) :
     SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det := by
-  -- The only points of `U` fixed by `φ₀^[2]` and `φ₁^[2]` are `p₀` and `p₁`.
-  have hset₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀} := by
-    refine Set.Subset.antisymm (fun z ⟨hz, h2⟩ ↦ ?_)
-      (Set.singleton_subset_iff.2 ⟨hH.mem_left, iterate_fixed hH.apply_left 2⟩)
-    rw [← hH.setOf_left]
-    exact ⟨hz, h₀ z hz (IsPeriodicPt.mul_const h2 n).eq⟩
+  -- The only points of `U` fixed by `φ₀^[2]` and `φ₁^[2]` are `p₀` and `p₁`, since a point of
+  -- either orbit has least period `n ≥ 3`.
+  have hset₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀} :=
+    setOf_iterate_eq_singleton two_pos hn hH.apply_left hH.mem_left
+      (fun z hz hzn ↦ .inl ((Set.ext_iff.1 hH.setOf_left z).1 ⟨hz, hzn⟩))
+      fun z hz h2 ↦ h₀ z hz (IsPeriodicPt.mul_const h2 n).eq
   have hset₁ : {z | z ∈ U ∧ φ₁^[2] z = z} = {p₁} := by
-    refine Set.Subset.antisymm (fun z ⟨hz, h2⟩ ↦ ?_)
-      (Set.singleton_subset_iff.2 ⟨hH.mem_right, iterate_fixed hH.apply_right 2⟩)
-    have hzn : z ∈ {z | z ∈ U ∧ φ₁^[n] z = z} := ⟨hz, h₁ z hz (IsPeriodicPt.mul_const h2 n).eq⟩
-    rw [hH.setOf_right] at hzn
-    -- A point of either orbit has least period `n ≥ 3`, so it is not fixed by `φ₁^[2]`.
-    have hper {x : E} (hx : minimalPeriod φ₁ x = n) (i : ℕ)
-        (h : IsPeriodicPt φ₁ 2 (φ₁^[i] x)) : False := by
-      have hdvd := h.minimalPeriod_dvd
-      rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)), hx]
-        at hdvd
-      exact absurd (Nat.le_of_dvd two_pos hdvd) (by omega)
-    rcases hzn with h | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
-    · exact h
-    · exact (hper hH.minimalPeriod_eq i h2).elim
-    · exact (hper hH.minimalPeriod_eq' i h2).elim
+    refine setOf_iterate_eq_singleton two_pos hn hH.apply_right hH.mem_right (fun z hz hzn ↦ ?_)
+      fun z hz h2 ↦ h₁ z hz (IsPeriodicPt.mul_const h2 n).eq
+    have hq : q ∈ periodicPts φ₁ :=
+      minimalPeriod_pos_iff_mem_periodicPts.1 (by rw [hH.minimalPeriod_eq]; omega)
+    have hq' : q' ∈ periodicPts φ₁ :=
+      minimalPeriod_pos_iff_mem_periodicPts.1 (by rw [hH.minimalPeriod_eq']; omega)
+    rcases (Set.ext_iff.1 hH.setOf_right z).1 ⟨hz, hzn⟩ with h | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
+    · exact .inl h
+    · exact .inr ((minimalPeriod_apply_iterate hq i).trans hH.minimalPeriod_eq)
+    · exact .inr ((minimalPeriod_apply_iterate hq' i).trans hH.minimalPeriod_eq')
   -- The index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`.
-  have h₂ := (H.iterate 2).sign_det_one_sub_eq_of_isCompact hK
-    (fun p hp ↦ (IsPeriodicPt.mul_const (by rwa [iterate_apply] at hp :
-      (fun z ↦ H (p.1, z))^[2] p.2 = p.2) n).eq) hset₀ hset₁
-    (hP₀.comp_self_of_apply_eq hH.apply_left) (hP₁.comp_self_of_apply_eq hH.apply_right) hP₀' hP₁'
+  have h₂ := H.sign_det_one_sub_comp_self_eq_of_isCompact hK
+    (fun p hp ↦ (hp.mul_const n).eq)
+    hH.apply_left hH.apply_right hset₀ hset₁ hP₀ hP₁ hP₀' hP₁'
   -- The fixed point keeps the sign of `det (1 - P)`, by the index of `φ_τ`.
   have h₁' := hH.sign_det_one_sub_eq hP₀ hP₁
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')

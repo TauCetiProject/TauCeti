@@ -31,6 +31,8 @@ at each base point. `FiniteRankAtlas.ofBundles` takes actual vector bundles on t
 in any fibre universe. `FiniteRankAtlas.reconstructionHomeomorph` compares the reconstruction
 with their disjoint union, using `TauCeti.pointIndexedCoreHomeomorph` on each stratum. Its
 forward and inverse formulas retain the continuous linear fibre identifications.
+Over a point, `FiniteRankAtlas.fiberHomeomorphTotalSpace` identifies the only fibre with the
+reconstructed total space.
 -/
 
 public section
@@ -164,6 +166,25 @@ theorem isInducing_mk (x : X) :
     IsInducing (fun v : A.Fiber x ↦ (⟨x, v⟩ : TotalSpace Unit A.Fiber)) :=
   FiberBundle.isInducing_of_comp_eq_sigmaMk_totalSpaceMk (A.rank x) ⟨x, rfl⟩
     A.totalSpaceHomeomorph.symm.isInducing fun v ↦ A.totalSpaceHomeomorph_symm_apply ⟨x, v⟩
+
+/-- Over a point, the only fibre of a variable-rank atlas is homeomorphic to the reconstructed
+total space, by the fibre inclusion. -/
+def fiberHomeomorphTotalSpace (A : FiniteRankAtlas 𝕜 PUnit.{u + 1}) :
+    A.Fiber PUnit.unit ≃ₜ TotalSpace Unit A.Fiber :=
+  Equiv.toHomeomorphOfIsInducing
+    { toFun v := ⟨PUnit.unit, v⟩
+      invFun p := p.snd
+      left_inv _ := rfl
+      right_inv _ := rfl }
+    (A.isInducing_mk PUnit.unit)
+
+@[simp]
+theorem fiberHomeomorphTotalSpace_apply (A : FiniteRankAtlas 𝕜 PUnit.{u + 1})
+    (v : A.Fiber PUnit.unit) : A.fiberHomeomorphTotalSpace v = ⟨PUnit.unit, v⟩ := (rfl)
+
+@[simp]
+theorem fiberHomeomorphTotalSpace_symm_apply (A : FiniteRankAtlas 𝕜 PUnit.{u + 1})
+    (p : TotalSpace Unit A.Fiber) : A.fiberHomeomorphTotalSpace.symm p = p.snd := (rfl)
 
 section Continuity
 

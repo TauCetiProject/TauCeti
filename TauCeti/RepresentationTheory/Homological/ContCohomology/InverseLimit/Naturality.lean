@@ -40,7 +40,9 @@ local notation "U" => forget₂ (TopModuleCat R) (ModuleCat R)
 local notation "C" => continuousCochainsFunctor R G ⋙
   Functor.mapHomologicalComplex U (ComplexShape.up ℕ)
 
-private theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
+/-- The homology comparison for forgetting topology intertwines the continuous cohomology
+map induced by `g` with the homology map of the underlying cochain map. -/
+theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
     CommSq ((U).map (coeffMap g n))
       ((A.homogeneousCochains.sc n).mapHomologyIso U).inv
       ((B.homogeneousCochains.sc n).mapHomologyIso U).inv

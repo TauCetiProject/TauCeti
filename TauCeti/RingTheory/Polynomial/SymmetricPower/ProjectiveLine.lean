@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Polynomial.SymmetricPower
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.RingTheory.Polynomial.DegreeLT.Projectivization
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 
 /-!
 # The symmetric power of the projective line is projective space
@@ -40,13 +42,26 @@ The finite points `[t : 1]` of `ℙ¹` form the affine line `K`, embedded by Mat
 `1` the map is the elementary symmetric chart `Sym.coeffEquiv` of the symmetric product
 (`Sym.binaryForm_map_eq_affineChart_symm_coeffEquiv`).
 
+Möbius transformations of `ℙ¹` act on binary forms by linear substitutions. For the transformation
+`[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that is `z ↦ 1 / (z - a)`, the substitution is
+`F(X, Y) ↦ F(a X + Y, X)` (`TauCeti.binaryFormCoeff_invSub`), a linear automorphism of the
+coefficient vectors over any commutative ring (`TauCeti.binaryFormSubstEquiv`), with inverse
+`G(X, Y) ↦ G(Y, X - a Y)` (`TauCeti.binaryFormSubstEquiv_symm_apply`); both are homogeneous
+substitutions `Polynomial.homogSubst` of the dehomogenizations. It carries the
+affine-chart description above to the tuples containing the point at infinity.
+
 ## Main declarations
 
 * `TauCeti.binaryFormCoeff`: the coefficients of the binary form `∏ᵢ (vᵢ₁ X - vᵢ₀ Y)` of a tuple
   of vectors, nonzero when every vector is (`TauCeti.binaryFormCoeff_ne_zero`), and multiplied by
   `∏ᵢ cᵢ` when each `vᵢ` is multiplied by `cᵢ` (`TauCeti.binaryFormCoeff_smul`).
+* `TauCeti.binaryFormSubstEquiv`, `TauCeti.binaryFormCoeff_invSub`: the substitution
+  `F(X, Y) ↦ F(a X + Y, X)`, as a linear automorphism, and the action of `z ↦ 1 / (z - a)` on
+  binary forms.
 * `Sym.binaryForm`: the point of `ℙⁿ` of the binary form of an unordered `n`-tuple of points of
   `ℙ¹`, computed from any homogeneous coordinates of the points by `Sym.binaryForm_ofFn_mk`.
+* `Sym.binaryForm_replicate_append_ofFn_mk`: the binary form of `k` copies of `[u]` together with
+  the points `[vᵢ]` has the coefficients of `(u₁ X - u₀) ^ k ∏ᵢ (vᵢ₁ X - vᵢ₀)`.
 * `Sym.binaryForm_injective`: over any field, an unordered tuple is determined by its binary form.
 * `Sym.binaryForm_surjective`: over an algebraically closed field, every point of `ℙⁿ` is the
   binary form of an unordered tuple.
@@ -110,15 +125,110 @@ private theorem natDegree_C_mul_X_sub_C_le (v : Fin 2 → R) :
   rw [sub_eq_add_neg, ← C_neg]
   exact natDegree_linear_le
 
+/-- A product of `#s` linear forms `vᵢ₁ X - vᵢ₀` has degree at most `#s`. -/
+theorem natDegree_prod_C_mul_X_sub_C_le {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
+    (∏ i ∈ s, (C (v i 1) * X - C (v i 0))).natDegree ≤ s.card :=
+  (natDegree_prod_le _ _).trans (by
+    simpa using Finset.sum_le_sum fun i (_ : i ∈ s) => natDegree_C_mul_X_sub_C_le (v i))
+
 /-- The binary form of a tuple of nonzero vectors over a domain is nonzero. -/
 theorem binaryFormCoeff_ne_zero [IsDomain R] {v : Fin n → Fin 2 → R} (hv : ∀ i, v i ≠ 0) :
     binaryFormCoeff v ≠ 0 := by
   refine coeff_fin_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ => C_mul_X_sub_C_ne_zero (hv i))
     ?_
-  refine (natDegree_prod_le _ _).trans ?_
-  simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => natDegree_C_mul_X_sub_C_le (v i)
+  simpa using natDegree_prod_C_mul_X_sub_C_le v Finset.univ
 
 end BinaryFormCoeff
+
+/-! ### The substitution of a Möbius transformation in binary forms -/
+
+section BinaryFormSubst
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n`, as a linear
+automorphism of their coefficient vectors. In the dehomogenization `p(X) = F(X, 1)`, whose
+coefficient of `X ^ k` is the `k`-th entry, it is the homogeneous substitution
+`Polynomial.homogSubst` along the matrix with rows `(a, 1)` and `(1, 0)`
+(`TauCeti.binaryFormSubstEquiv_apply`), that is, the reflection in degree `n` of the Taylor shift
+`p(X + a)`: the Taylor shift on coefficient vectors `TauCeti.Polynomial.translateCoeffLinearEquiv a`
+followed by the reversal of the entries.
+It is the action on binary forms of the Möbius transformation `[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that
+is `z ↦ 1 / (z - a)` (`TauCeti.binaryFormCoeff_invSub`). -/
+noncomputable def binaryFormSubstEquiv (a : R) : (Fin (n + 1) → R) ≃ₗ[R] Fin (n + 1) → R :=
+  (Polynomial.translateCoeffLinearEquiv a).trans (LinearEquiv.funCongrLeft R R Fin.revPerm)
+
+/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` is the homogeneous substitution along the matrix
+with rows `(a, 1)` and `(1, 0)`, applied to the dehomogenization `p`, the polynomial with
+coefficient vector `c` assembled by `Polynomial.degreeLTEquiv`. -/
+theorem binaryFormSubstEquiv_apply (a : R) (c : Fin (n + 1) → R) (k : Fin (n + 1)) :
+    binaryFormSubstEquiv a c k =
+      (((degreeLTEquiv R (n + 1)).symm c : R[X]).homogSubst n !![a, 1; 1, 0]).coeff k := by
+  have hp := mem_degreeLT_succ_iff_natDegree_le.1 ((degreeLTEquiv R (n + 1)).symm c).property
+  have hM : !![a, 1; 1, 0] = !![1, a; 0, 1] * !![0, 1; 1, 0] := by simp
+  rw [hM, homogSubst_mul_matrix, homogSubst_eq_comp _ hp, C_1, one_mul, ← taylor_apply,
+    homogSubst_eq_reflect ((natDegree_taylor _ _).trans_le hp)]
+  simp only [binaryFormSubstEquiv, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply, Polynomial.translateCoeffLinearEquiv_apply, degreeLTEquiv_apply,
+    coe_taylorLinearEquiv_apply, coeff_reflect, revAt_le (Nat.lt_succ_iff.1 k.isLt),
+    Fin.revPerm_apply, Fin.val_rev, Nat.add_sub_add_right]
+
+/-- The inverse of the substitution `F(X, Y) ↦ F(a X + Y, X)` is the substitution
+`G(X, Y) ↦ G(Y, X - a Y)`, the homogeneous substitution along the matrix with rows `(0, 1)` and
+`(1, -a)`, applied to the dehomogenization `q`, the polynomial with coefficient vector `d`. -/
+theorem binaryFormSubstEquiv_symm_apply (a : R) (d : Fin (n + 1) → R) (k : Fin (n + 1)) :
+    (binaryFormSubstEquiv a).symm d k =
+      (((degreeLTEquiv R (n + 1)).symm d : R[X]).homogSubst n !![0, 1; 1, -a]).coeff k := by
+  have hq : ((degreeLTEquiv R (n + 1)).symm d : R[X]).homogSubst n !![0, 1; 1, -a] ∈
+      degreeLT R (n + 1) :=
+    mem_degreeLT_succ_iff_natDegree_le.2 (natDegree_homogSubst_le _ _ _)
+  suffices h : binaryFormSubstEquiv a (degreeLTEquiv R (n + 1) ⟨_, hq⟩) = d by
+    rw [(LinearEquiv.symm_apply_eq _).2 h.symm, degreeLTEquiv_apply]
+  have hM : !![0, 1; 1, -a] * !![a, 1; 1, 0] = 1 := by
+    simp [Matrix.one_fin_two]
+  funext j
+  rw [binaryFormSubstEquiv_apply, LinearEquiv.symm_apply_apply, ← homogSubst_mul_matrix, hM,
+    homogSubst_one _ (mem_degreeLT_succ_iff_natDegree_le.1
+      ((degreeLTEquiv R (n + 1)).symm d).property), ← degreeLTEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The coefficient vector of the binary form, read off its dehomogenization by
+`Polynomial.degreeLTEquiv`. -/
+private theorem binaryFormCoeff_eq_degreeLTEquiv (v : Fin n → Fin 2 → R)
+    (hv : ∏ i, (C (v i 1) * X - C (v i 0)) ∈ degreeLT R (n + 1)) :
+    binaryFormCoeff v = degreeLTEquiv R (n + 1) ⟨_, hv⟩ := by
+  funext k
+  rw [degreeLTEquiv_apply, binaryFormCoeff_apply]
+
+/-- **The Möbius transformation `z ↦ 1 / (z - a)` acts on binary forms by a substitution.**
+Replacing each vector `vᵢ = (vᵢ₀, vᵢ₁)` by `(vᵢ₁, vᵢ₀ - a vᵢ₁)` turns the binary form
+`∏ᵢ (vᵢ₁ X - vᵢ₀ Y)` into `(-1) ^ n` times its substitution `F(X, Y) ↦ F(a X + Y, X)`. -/
+theorem binaryFormCoeff_invSub (a : R) (v : Fin n → Fin 2 → R) :
+    binaryFormCoeff (fun i => ![v i 1, v i 0 - a * v i 1]) =
+      ((-1) ^ n : R) • binaryFormSubstEquiv a (binaryFormCoeff v) := by
+  funext k
+  have hdeg : ∏ i, (C (v i 1) * X - C (v i 0)) ∈ degreeLT R (n + 1) := by
+    simpa [mem_degreeLT_succ_iff_natDegree_le] using
+      natDegree_prod_C_mul_X_sub_C_le v Finset.univ
+  have hlin (i : Fin n) : (C (v i 1) * X - C (v i 0)).homogSubst 1 !![a, 1; 1, 0] =
+      -(C (v i 0 - a * v i 1) * X - C (v i 1)) := by
+    rw [homogSubst_eq_sum]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, coeff_sub, coeff_C_mul_X,
+      coeff_C_zero, coeff_C_succ, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, zero_ne_one, ite_false,
+      ite_true, C_sub, C_mul, _root_.map_zero, _root_.map_one]
+    ring
+  have hprod := prod_homogSubst Finset.univ (fun i => C (v i 1) * X - C (v i 0)) (fun _ => 1)
+    (fun i _ => natDegree_C_mul_X_sub_C_le (v i)) !![a, 1; 1, 0]
+  rw [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ, Fintype.card_fin] at hprod
+  rw [Pi.smul_apply, binaryFormSubstEquiv_apply, binaryFormCoeff_eq_degreeLTEquiv v hdeg,
+    LinearEquiv.symm_apply_apply]
+  simp only [binaryFormCoeff_apply, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
+  rw [hprod, Finset.prod_congr rfl fun i _ => hlin i, Finset.prod_neg, ← C_1, ← C_neg, ← C_pow,
+    coeff_C_mul]
+  simp [← mul_assoc, ← mul_pow]
+
+end BinaryFormSubst
 
 end TauCeti
 
@@ -243,6 +353,32 @@ theorem binaryForm_ofFn_mk (v : Fin n → Fin 2 → K) (hv : ∀ i, v i ≠ 0) :
     rw [← binaryFormCoeff_smul, hpoly, binaryFormCoeff_apply]
   rw [binaryForm_def]
   exact (mk_eq_mk_iff' K _ _ _ _).2 ⟨∏ i, (a i : K), hvec.symm⟩
+
+/-- **The binary form with a repeated point.** The binary form of `k` copies of `[u]` together
+with the points `[vᵢ]` has the coefficients of `(u₁ X - u₀) ^ k ∏ᵢ (vᵢ₁ X - vᵢ₀)`. -/
+theorem binaryForm_replicate_append_ofFn_mk {m : ℕ} (k : ℕ) {u : Fin 2 → K} (hu : u ≠ 0)
+    {v : Fin m → Fin 2 → K} (hv : ∀ i, v i ≠ 0) :
+    ∃ h, binaryForm ((Sym.replicate k (Projectivization.mk K u hu)).append
+        (ofFn fun i => Projectivization.mk K (v i) (hv i))) =
+      Projectivization.mk K (fun j : Fin (k + m + 1) =>
+        ((C (u 1) * X - C (u 0)) ^ k * ∏ i, (C (v i 1) * X - C (v i 0))).coeff j) h := by
+  set V : Fin (k + m) → Fin 2 → K := Fin.append (fun _ => u) v
+  have hV : ∀ i, V i ≠ 0 :=
+    Fin.addCases (fun _ => by simpa [V] using hu) fun i => by simpa [V] using hv i
+  have htuple : (Sym.replicate k (Projectivization.mk K u hu)).append
+      (ofFn fun i => Projectivization.mk K (v i) (hv i)) =
+      ofFn fun i => Projectivization.mk K (V i) (hV i) := by
+    rw [← ofFn_const, ← ofFn_fin_append]
+    congr 1
+    funext i
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp [V]
+  have hcoeff : binaryFormCoeff V = fun j : Fin (k + m + 1) =>
+      ((C (u 1) * X - C (u 0)) ^ k * ∏ i, (C (v i 1) * X - C (v i 0))).coeff j := by
+    funext j
+    simp [binaryFormCoeff_apply, Fin.prod_univ_add, V]
+  refine ⟨hcoeff ▸ binaryFormCoeff_ne_zero hV, ?_⟩
+  rw [htuple, binaryForm_ofFn_mk]
+  simp_rw [hcoeff]
 
 /-- **An unordered tuple of points of the projective line is determined by its binary form**, over
 any field: the finite points are the roots of the dehomogenized form, and the remaining points are
@@ -385,11 +521,7 @@ coefficient of `X ^ 0`. -/
 theorem binaryForm_replicate_infinity :
     binaryForm (Sym.replicate n (Projectivization.mk K ![1, 0] (by simp))) =
       Projectivization.mk K (Pi.single 0 1) (by simp) := by
-  have hrep : Sym.replicate n (Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp)) =
-      ofFn fun _ => Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp) :=
-    Sym.coe_injective (by simp [Sym.coe_ofFn, List.ofFn_const, Sym.coe_replicate,
-      Multiset.coe_replicate])
-  rw [hrep]
+  rw [← ofFn_const]
   refine (binaryForm_ofFn_mk (fun _ => ![1, 0]) fun _ => by simp).trans
     ((mk_eq_mk_iff' K _ _ _ _).2 ⟨(-1) ^ n, funext fun k => ?_⟩)
   have hprod : ∏ _i : Fin n, (C ((![1, 0] : Fin 2 → K) 1) * X - C ((![1, 0] : Fin 2 → K) 0)) =
