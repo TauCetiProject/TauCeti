@@ -39,3 +39,10 @@ is `g`. -/
 theorem Disjoint.indicator_add_indicator_apply_of_mem_right (hd : Disjoint U V) (f g : X → β)
     {x : X} (hx : x ∈ V) : (U.indicator f + V.indicator g) x = g x := by
   rw [Pi.add_apply, indicator_of_mem hx, indicator_of_notMem (hd.notMem_of_mem_right hx), zero_add]
+
+/-- Functions normalized to one off a set are determined by their restriction to the set. -/
+theorem Set.EqOn.eq_of_one_off {α M : Type*} [One M] {s : Set α} {f g : α → M}
+    (h : s.EqOn f g) (hf : ∀ x ∉ s, f x = 1) (hg : ∀ x ∉ s, g x = 1) : f = g :=
+  (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr hf)).symm.trans
+    ((Set.mulIndicator_congr h).trans
+      (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr hg)))

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Indicator
+
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PoleBound
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -105,12 +107,6 @@ theorem analyticOnNhd_stokesTransition {s : Set ℂ}
     (AnalyticAt.matrix_inv_apply (fun a b ↦ hF a b z hz) (hdet z hz))
     (fun a b ↦ hG a b z hz) i j
 
-theorem stokesTransition_mul_eq_mul_stokesTransition {q : ℂ} {A B C : Matrix ι ι ℂ}
-    (hf : F (q * z) * B = A * F z) (hg : G (q * z) * C = A * G z)
-    (hF : IsUnit (F z).det) (hF' : IsUnit (F (q * z)).det) :
-    stokesTransition F G (q * z) * C = B * stokesTransition F G z :=
-  Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hf hg hF hF'
-
 end Transition
 
 namespace HasSlopePoleBound
@@ -141,7 +137,7 @@ theorem stokesTransition_mul_eq_mul_stokesTransition (hF : HasSlopePoleBound q �
     (hf : F ((q : ℂ) * z) * B z = A z * F z) (hg : G ((q : ℂ) * z) * B z = A z * G z) :
     stokesTransition F G ((q : ℂ) * z) * B z = B z * (stokesTransition F G z) := by
   have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
-  exact TauCeti.stokesTransition_mul_eq_mul_stokesTransition hf hg
+  exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hf hg
     (hF.blockUnitriangular hz).isUnit_det (hF.blockUnitriangular hqz).isUnit_det
 
 end HasSlopePoleBound
@@ -187,10 +183,8 @@ end StokesGauge
 
 @[ext] theorem StokesGauge.ext {c : ℂˣ} {S T : StokesGauge q μ A B c}
     (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), S.val z = T.val z) : S = T := by
-  have he : S.val = T.val :=
-    (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr S.outside)).symm.trans
-      ((Set.mulIndicator_congr (fun z hz ↦ h z hz)).trans
-        (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr T.outside)))
+  have he := Set.EqOn.eq_of_one_off (f := S.val) (g := T.val)
+    (fun z hz ↦ h z hz) S.outside T.outside
   cases S; cases T; congr
 
 end TauCeti

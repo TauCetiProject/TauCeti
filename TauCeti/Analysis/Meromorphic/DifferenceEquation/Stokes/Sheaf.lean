@@ -104,10 +104,8 @@ variable {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
 
 @[ext] theorem ext {S T : StokesSection μ B U}
     (h : ∀ z ∈ stokesDomain U, S.val z = T.val z) : S = T := by
-  have he : S.val = T.val :=
-    (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr S.outside)).symm.trans
-      ((Set.mulIndicator_congr (fun z hz ↦ h z hz)).trans
-        (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr T.outside)))
+  have he := Set.EqOn.eq_of_one_off (f := S.val) (g := T.val)
+    (fun z hz ↦ h z hz) S.outside T.outside
   cases S; cases T; congr
 
 instance : One (StokesSection μ B U) where
@@ -210,6 +208,13 @@ exposed so that restriction maps have source and target the groups of sections. 
     (stokesPresheaf q μ B).map h =
       GrpCat.ofHom (StokesSection.restrict (μ := μ) (B := B) h.unop.le) := (rfl)
 
+theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+    {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V)
+    (S : StokesSection μ B U.unop) :
+    (stokesPresheaf q μ B).map h S = StokesSection.restrict h.unop.le S := by
+  rw [stokesPresheaf_map]
+  exact GrpCat.ofHom_apply _ _
+
 @[simp] theorem mem_stokesDomain_iSup {κ : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} :
     z ∈ stokesDomain (iSup W) ↔ ∃ i, z ∈ stokesDomain (W i) := by
   simp only [stokesDomain, Opens.coe_iSup, Set.preimage_iUnion, Set.image_iUnion, Set.mem_iUnion]
@@ -225,12 +230,14 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
     (stokesPresheaf q μ B).IsSheaf := by
   classical
   refine (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun κ W sf hc ↦ ?_
+  -- The presheaf object on each cover member is definitionally its group of sections.
   let S : ∀ i, StokesSection μ B (W i) := sf
   have agree (i j : κ) (z : ℂ) (hi : z ∈ stokesDomain (W i)) (hj : z ∈ stokesDomain (W j)) :
       (S i).val z = (S j).val z := by
     have hz := mem_stokesDomain_inf.mpr ⟨hi, hj⟩
     have e := hc i j
-    simp only [stokesPresheaf_map] at e
+    rw [stokesPresheaf_map_apply q μ B ((W i).infLELeft (W j)).op (S i),
+      stokesPresheaf_map_apply q μ B ((W i).infLERight (W j)).op (S j)] at e
     exact (val_restrict inf_le_left (S i) hz).symm.trans <|
       (congrArg (fun T ↦ T.val z) e).trans (val_restrict inf_le_right (S j) hz)
   let F (z : ℂ) := if h : ∃ i, z ∈ stokesDomain (W i) then (S h.choose).val z else 1
@@ -254,7 +261,7 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
       (val_ofLocal F ht ha hh (stokesDomain_mono (le_iSup W i) hz)).trans (he i z hz)
   · obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
     have e := hT i
-    simp only [stokesPresheaf_map] at e
+    rw [stokesPresheaf_map_apply q μ B _ T] at e
     exact (val_restrict (le_iSup W i) T hi).symm.trans <|
       (congrArg (fun P ↦ P.val z) e).trans ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
 
@@ -303,13 +310,18 @@ namespace StokesSection
 variable {c d e : ℂˣ} (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
     (H : StokesGauge q μ A B e)
 
+private lemma gauge_on_open (hc : U ≤ stokesOpen hq c) (hz : z ∈ stokesDomain U) :
+    z ∈ admissibleDomain (q : ℂ) (c : ℂ) ∧ (F.val z).det ≠ 0 := by
+  have hm := stokesDomain_mono hc hz
+  rw [stokesDomain_stokesOpen] at hm
+  exact ⟨hm, (F.bound.blockUnitriangular hm).isUnit_det.ne_zero⟩
+
 /-- Transition section on any open contained in the overlap of two direction opens. -/
 def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
     (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d) : StokesSection μ B U :=
   have hm : stokesDomain U ⊆ admissibleDomain (q : ℂ) (c : ℂ) ∩
       admissibleDomain (q : ℂ) (d : ℂ) := by
-    rw [← stokesDomain_stokesOpen hq c, ← stokesDomain_stokesOpen hq d]
-    exact Set.subset_inter (stokesDomain_mono hc) (stokesDomain_mono hd)
+    exact fun _ hz ↦ ⟨(gauge_on_open F hc hz).1, (gauge_on_open G hd hz).1⟩
   ofLocal (stokesTransition F.val G.val)
     (fun _ hz ↦ F.bound.blockUnitriangular_stokesTransition G.bound (hm hz))
     (fun i j ↦ (F.bound.analyticOnNhd_stokesTransition hq G.bound i j).mono hm)
@@ -326,18 +338,14 @@ def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
   apply ext
   intro z hz
   rw [val_transition _ _ _ _ hz, val_one]
-  have hz' := stokesDomain_mono hc hz
-  rw [stokesDomain_stokesOpen] at hz'
-  exact stokesTransition_self (F.bound.blockUnitriangular hz').isUnit_det.ne_zero
+  exact stokesTransition_self (gauge_on_open F hc hz).2
 
 @[simp] theorem transition_inv (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d) :
     (transition F G hc hd)⁻¹ = transition G F hd hc := by
   apply ext
   intro z hz
   rw [val_inv, val_transition _ _ _ _ hz, val_transition _ _ _ _ hz]
-  have hz' := stokesDomain_mono hc hz
-  rw [stokesDomain_stokesOpen] at hz'
-  exact stokesTransition_inv (F.bound.blockUnitriangular hz').isUnit_det.ne_zero _
+  exact stokesTransition_inv (gauge_on_open F hc hz).2 _
 
 @[simp] theorem restrict_transition (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
     (h : V ≤ U) :
@@ -353,10 +361,8 @@ def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
     transition F G hc hd * transition G H hd he = transition F H hc he := by
   apply ext
   intro z hz
-  have hd' := stokesDomain_mono hd hz
-  rw [stokesDomain_stokesOpen] at hd'
   rw [val_mul, val_transition _ _ _ _ hz, val_transition _ _ _ _ hz, val_transition _ _ _ _ hz]
-  exact stokesTransition_mul_stokesTransition (G.bound.blockUnitriangular hd').isUnit_det.ne_zero
+  exact stokesTransition_mul_stokesTransition (gauge_on_open G hd hz).2
     F.val H.val
 
 /-- Changing each gauge by a horizontal automorphism changes the transition by the
