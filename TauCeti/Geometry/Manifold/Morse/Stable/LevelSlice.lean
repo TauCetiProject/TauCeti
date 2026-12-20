@@ -987,6 +987,13 @@ theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
   rw [ht]
   exact Flow.apply_mem_stableSet_iff _ _
 
+/-- **The upper level point of `x` lies in `W^u(p)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_unstableSet_iff {p : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ↔ x ∈ hX.flow.unstableSet p := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_unstableSet_iff _ _
+
 /-- **Moving up to a level along a trajectory.** On a trajectory from `p` to `r`, the upper level
 point on a level `c'` below `f p` of the point on a lower level `v` above `f r` is the point of the
 trajectory on `c'`. -/
@@ -1002,17 +1009,22 @@ theorem upperLevelPoint_levelPoint {p r q₀ : M}
   rw [hX.levelPoint_eq hpr hq₀ hτ, hX.upperLevelPoint_of_lt (hτ ▸ hvc),
     hX.levelPoint_flow hpr hq₀ ⟨τ', hτ'⟩]
 
-/-- **Moving up to a level in two steps.** For a point `e` of `W^u(p)` below the levels
-`c₁ < c₂ < f p`, the point on `c₂` of its orbit is that of the point on `c₁` of its orbit. -/
+/-- **Moving up to a level in two steps.** For a point `e` of `W^u(p)` and levels
+`c₁ ≤ c₂ < f p`, the point on `c₂` of its orbit is that of the point on `c₁` of its orbit. -/
 theorem upperLevelPoint_upperLevelPoint {p e : M} (he : e ∈ hX.flow.unstableSet p)
-    {c₁ c₂ : ℝ} (hec : f e < c₁) (hc₁₂ : c₁ < c₂) (hc₂p : c₂ < f p) :
+    {c₁ c₂ : ℝ} (hc₁₂ : c₁ ≤ c₂) (hc₂p : c₂ < f p) :
     hX.upperLevelPoint c₂ (hX.upperLevelPoint c₁ e) = hX.upperLevelPoint c₂ e := by
+  -- At or above `c₁`, the inner upper level point is `e` itself.
+  rcases le_or_gt c₁ (f e) with hec | hec
+  · rw [hX.upperLevelPoint_of_le hec]
+  -- On a single level, the inner upper level point already lies on it.
+  rcases hc₁₂.eq_or_lt with rfl | hc₁₂
+  · rw [hX.upperLevelPoint_of_le
+      (hX.apply_upperLevelPoint_of_mem_unstableSet he hc₂p hec).ge]
   obtain ⟨t, ht⟩ := hX.exists_flow_upperLevelPoint_eq c₂ e
   obtain ⟨t', ht'⟩ := hX.exists_upperLevelPoint_eq_flow c₁ e
-  have hu : hX.upperLevelPoint c₁ e ∈ hX.flow.unstableSet p :=
-    ht' ▸ (Flow.apply_mem_unstableSet_iff _ t').2 he
-  refine hX.upperLevelPoint_eq_of_flow_eq hu hc₂p ?_
-    (hX.apply_upperLevelPoint_of_mem_unstableSet he hc₂p (hec.trans hc₁₂)) (t := t' + t) ?_
+  refine hX.upperLevelPoint_eq_of_flow_eq ((hX.upperLevelPoint_mem_unstableSet_iff _ _).2 he)
+    hc₂p ?_ (hX.apply_upperLevelPoint_of_mem_unstableSet he hc₂p (hec.trans hc₁₂)) (t := t' + t) ?_
   · rw [hX.apply_upperLevelPoint_of_mem_unstableSet he (hc₁₂.trans hc₂p) hec]
     exact hc₁₂
   · rw [Flow.map_add, ht, ht']
