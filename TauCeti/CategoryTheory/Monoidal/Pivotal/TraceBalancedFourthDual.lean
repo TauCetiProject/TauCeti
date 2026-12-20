@@ -96,7 +96,8 @@ theorem traceBalancedFourthDualNatIso_inv_app_of_trace (X : C) [Simple X] (γ : 
 
 /-- Transporting the double dual of any comparison back along the fourth-dual inverse
 balances its trace with the trace of its right adjoint mate. -/
-theorem doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple
+theorem
+ doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple
     (X : C) [Simple X] (f : X ⟶ (Xᘁ : C)ᘁ) :
     doubleDualTrace ((fᘁᘁ ≫ (traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ) =
       doubleDualTrace f := by
@@ -120,7 +121,8 @@ theorem eq_traceBalancedFourthDualNatIso_app (X : C) [Simple X]
   have h := he (normalizedDoubleDualIso k X).hom
   have hb : doubleDualTrace (((normalizedDoubleDualIso k X).homᘁᘁ ≫ b.inv)ᘁ) =
       doubleDualTrace (normalizedDoubleDualIso k X).hom :=
-    doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple k X _
+ doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple
+      k X _
   rw [hinv, Linear.comp_smul, rightAdjointMate_smul, doubleDualTrace_smul, hb] at h
   have htrace : doubleDualTrace (normalizedDoubleDualIso k X).hom ≠ 0 :=
     (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k _)
@@ -156,7 +158,9 @@ private theorem fourthDual_trace_of_projection {X S : C} [Simple S]
       simpa only [comp_rightAdjointMate, Category.assoc] using
         (doubleDualTrace_comm (rightAdjointMate p)
           (rightAdjointMate (sᘁᘁ ≫ b))).symm
-    _ = doubleDualTrace (s ≫ f ≫ pᘁᘁ) := doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple k S _
+    _ = doubleDualTrace (s ≫ f ≫ pᘁᘁ) :=
+ doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple
+      k S _
     _ = doubleDualTrace (p ≫ s ≫ f) :=
       by simpa only [Category.assoc] using (doubleDualTrace_comm p (s ≫ f)).symm
 
