@@ -299,18 +299,6 @@ private theorem far_image (φ : G ≃g G) (A : Finset V) :
   obtain ⟨y, rfl⟩ := φ.surjective y
   simp only [mem_far_iff, nbhd_image, φ.injective.mem_finset_image]
 
-/-- A vertex set `A` with nonempty far side has at most `n - 1` neighbours, `n` being the
-number of vertices: the far side is disjoint from the neighbourhood of `A`. -/
-private theorem card_nbhd_add_one_le {A : Finset V} (hA' : (G.far A).Nonempty) :
-    #(G.nbhd A) + 1 ≤ Fintype.card V := by
-  obtain ⟨z, hz⟩ := hA'
-  have h1 : G.nbhd A ⊆ univ.erase z := fun v hv ↦
-    mem_erase.2 ⟨fun h ↦ (mem_far_iff.1 hz).2 (h ▸ hv), mem_univ v⟩
-  have h2 := card_le_card h1
-  rw [card_erase_of_mem (mem_univ z), card_univ] at h2
-  have : 0 < Fintype.card V := Fintype.card_pos_iff.2 ⟨z⟩
-  omega
-
 /-- A vertex of `A` has its neighbours in `A` and in the neighbourhood of `A`. -/
 private theorem degree_add_one_le {A : Finset V} {x : V} (hx : x ∈ A) :
     G.degree x + 1 ≤ #A + #(G.nbhd A) := by
@@ -469,8 +457,8 @@ theorem two_mul_succ_le_three_mul_vertexConnectivity_of_isVertexTransitive (hG :
     rw [hk x₀] at hdeg
     have : Nonempty V := ⟨x₀⟩
     have hκ := (le_vertexConnectivity_iff_forall_le_card (G := G)).2
-      ⟨card_nbhd_add_one_le hA.2, fun F hF ⟨z, hz, hza⟩ ↦
-        (hAmin F hF ⟨z, mem_far.2 ⟨hz, hza⟩⟩).1⟩
+      ⟨let ⟨_, hz⟩ := hA.2; card_lt_univ_of_notMem (mem_far_iff.1 hz).2,
+        fun F hF ⟨z, hz, hza⟩ ↦ (hAmin F hF ⟨z, mem_far.2 ⟨hz, hza⟩⟩).1⟩
     calc (2 * (k + 1) : ℕ∞) ≤ 3 * (#(G.nbhd A) : ℕ∞) := by
           exact_mod_cast (by omega : 2 * (k + 1) ≤ 3 * #(G.nbhd A))
       _ ≤ 3 * G.vertexConnectivity := by gcongr
