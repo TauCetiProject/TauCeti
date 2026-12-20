@@ -590,6 +590,7 @@ theorem coneChartMap_comp_specAlgebraMap (hi : IsIntegralLattice i)
     coneChartMap R hi hi' f g hfg hστ ≫
         Spec.algebraMap R (affineChartRing R hi' τ) =
       Spec.algebraMap R (affineChartRing R hi σ) := by
+  rw [coneChartMap_def, AlgHom.toRingHom_eq_coe]
   exact Spec.map_algHom_comp_map_algebraMap (coneChartRingMap R hi hi' f g hfg hστ)
 
 /-- Face chart morphisms are the special case of `coneChartMap` for the identity lattice map. -/
