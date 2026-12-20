@@ -68,7 +68,9 @@ theorem ext_of_map_dual {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ 
   rw [charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one,
     map_map (by fun_prop) (UniformSpace.Completion.continuous_coe E).measurable,
     map_map (by fun_prop) (UniformSpace.Completion.continuous_coe E).measurable]
-  exact congrArg (charFun · 1) (h (L.comp UniformSpace.Completion.toComplL))
+  have hL := h (L.comp UniformSpace.Completion.toComplL)
+  rw [ContinuousLinearMap.coe_comp, UniformSpace.Completion.coe_toComplL] at hL
+  rw [hL]
 
 /-- **Cramér–Wold device on an inner product space.** Two finite measures on a second-countable
 real inner product space are equal if, for every `t`, their images under the projection
