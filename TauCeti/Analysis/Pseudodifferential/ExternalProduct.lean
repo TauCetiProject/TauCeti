@@ -1217,10 +1217,10 @@ theorem exists_norm_coefficient_smallConeExternalProduct_sub_le [ProperSpace E] 
   have hρ : 0 ≤ ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by positivity
   have h₁ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg ξ) hρ
     (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
+      ((add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
   have h₂ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg η) hρ
     (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
+      ((add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
   rw [Real.mul_rpow (abs_nonneg _) (Real.sqrt_nonneg _), ← Real.rpow_div_two_eq_sqrt _ hρ,
     ← mul_assoc] at h₁ h₂
   rw [coefficient_smallConeExternalProduct, hsplit]

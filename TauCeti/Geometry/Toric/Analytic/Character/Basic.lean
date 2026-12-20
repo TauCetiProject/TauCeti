@@ -94,21 +94,21 @@ theorem characterEvaluation_apply (m : IntegralCharacter N) (x : ComplexTorus N)
 theorem characterEvaluation_zero :
     characterEvaluation (0 : IntegralCharacter N) = 1 := by
   ext x
-  simp only [characterEvaluation_apply, AddChar.map_zero_eq_one, MonoidHom.one_apply]
+  simp only [characterEvaluation_apply, AddChar.map_zero_eq_one, one_apply]
 
 /-- Evaluation sends addition of integral characters to multiplication of monoid homomorphisms. -/
 @[simp]
 theorem characterEvaluation_add (m₁ m₂ : IntegralCharacter N) :
     characterEvaluation (m₁ + m₂) = characterEvaluation m₁ * characterEvaluation m₂ := by
   ext x
-  simp only [characterEvaluation_apply, AddChar.map_add_eq_mul, MonoidHom.mul_apply]
+  simp only [characterEvaluation_apply, AddChar.map_add_eq_mul, mul_apply]
 
 /-- Evaluation sends negation of an integral character to inversion of a monoid homomorphism. -/
 @[simp]
 theorem characterEvaluation_neg (m : IntegralCharacter N) :
     characterEvaluation (-m) = (characterEvaluation m)⁻¹ := by
   ext x
-  simp only [characterEvaluation_apply, AddChar.map_neg_eq_inv, MonoidHom.inv_apply]
+  simp only [characterEvaluation_apply, AddChar.map_neg_eq_inv, inv_apply]
 
 /-- The map of complex tori induced covariantly by an additive map of lattices. -/
 def complexTorusMap (f : N →+ N') : ComplexTorus N →* ComplexTorus N' where

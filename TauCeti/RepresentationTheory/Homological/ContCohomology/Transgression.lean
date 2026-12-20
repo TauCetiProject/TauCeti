@@ -1023,7 +1023,7 @@ theorem explicitInfl2_injective_of_subsingleton (hN : IsClosed (N : Set G))
     [Subsingleton (H1ConjInvariants G M N)] :
     Function.Injective (explicitInfl2 G M N) := by
   rw [← AddMonoidHom.ker_eq_bot_iff, ← fiveTerm_exact_H2Q G M N hN, AddMonoidHom.range_eq_bot_iff]
-  exact AddMonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, AddMonoidHom.zero_apply]
+  exact AddMonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, zero_apply]
 
 /-- **The order count of the five-term sequence.** The sequence
 

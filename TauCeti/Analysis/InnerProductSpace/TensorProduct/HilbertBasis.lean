@@ -282,7 +282,7 @@ variable (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F) {lam : ι →
 private theorem setOf_add_eq_zero (hlam : ∀ i, 0 ≤ lam i) (hmu : ∀ j, 0 ≤ mu j) :
     {p : ι × κ | lam p.1 + mu p.2 = 0} = {i | lam i = 0} ×ˢ {j | mu j = 0} := by
   ext p
-  exact add_eq_zero_iff_of_nonneg (hlam p.1) (hmu p.2)
+  exact add_eq_zero_iff_of_nonneg_left (hlam p.1) (hmu p.2)
 
 /-- **The kernel of a tensor sum.** For nonnegative coefficients `λ` and `μ`, the kernel of the
 diagonal operator with coefficients `λ i + μ j` in the product basis is the closed span of the

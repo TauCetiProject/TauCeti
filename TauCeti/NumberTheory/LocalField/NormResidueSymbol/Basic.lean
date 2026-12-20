@@ -281,7 +281,7 @@ def normResidueSymbolPairing :
   (QuotientGroup.lift (powerSubgroup Kˣ n) (symbolLeftQuotient (K := K) (n := n)).flip
     (fun b hb ↦ MonoidHom.mem_ker.2 <| MonoidHom.ext fun q ↦ by
       obtain ⟨a, rfl⟩ := powerClassHom_surjective Kˣ n q
-      rw [MonoidHom.flip_apply, powerClassHom_apply, symbolLeftQuotient_mk, MonoidHom.one_apply]
+      rw [MonoidHom.flip_apply, powerClassHom_apply, symbolLeftQuotient_mk, one_apply]
       exact normResidueSymbol_eq_one_of_mem_powerSubgroup_right a hb)).flip
 
 /-- On classes of units the descended pairing is the norm-residue symbol. -/
@@ -296,7 +296,7 @@ theorem normResidueSymbolPairing_mk (a b : Kˣ) :
 @[simp]
 theorem normResidueSymbol_inv_left (a b : Kˣ) :
     normResidueSymbol K n a⁻¹ b = (normResidueSymbol K n a b)⁻¹ := by
-  rw [← normResidueSymbolPairing_mk, QuotientGroup.mk_inv, map_inv, MonoidHom.inv_apply,
+  rw [← normResidueSymbolPairing_mk, QuotientGroup.mk_inv, map_inv, inv_apply,
     normResidueSymbolPairing_mk]
 
 /-- Inversion in the radical argument inverts the norm-residue symbol. -/
@@ -321,7 +321,7 @@ theorem normResidueSymbol_div_right (a b b' : Kˣ) :
 /-- Integer powers in the Artin argument become integer powers of the norm-residue symbol. -/
 theorem normResidueSymbol_zpow_left (a b : Kˣ) (k : ℤ) :
     normResidueSymbol K n (a ^ k) b = normResidueSymbol K n a b ^ k := by
-  rw [← normResidueSymbolPairing_mk, QuotientGroup.mk_zpow, map_zpow, MonoidHom.zpow_apply,
+  rw [← normResidueSymbolPairing_mk, QuotientGroup.mk_zpow, map_zpow, pow_apply,
     normResidueSymbolPairing_mk]
 
 /-- Integer powers in the radical argument become integer powers of the norm-residue symbol. -/

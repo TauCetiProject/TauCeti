@@ -492,7 +492,7 @@ theorem cotangentMap_ne_zero_of_isDominant_of_formallySmooth [IsIntegral X] [IsI
       rw [hzero, Scheme.Modules.Hom.zero_app]
     exact (cotangentMap_app_pullbackSections_d R f V b).symm.trans <|
       (congr($h0 _)).trans <|
-        (congrArg (fun f : _ →+ _ ↦ f _) AddCommGrpCat.hom_zero).trans (AddMonoidHom.zero_apply _)
+        (congrArg (fun f : _ →+ _ ↦ f _) AddCommGrpCat.hom_zero).trans (zero_apply _)
   have hrat : rationalDifferential R (f ⁻¹ᵁ V)
       ((X.universalDerivation R).d (X := op (f ⁻¹ᵁ V)) (f.app V b)) = 0 :=
     (congrArg (rationalDifferential R (f ⁻¹ᵁ V)) hd).trans (map_zero _)

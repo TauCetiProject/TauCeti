@@ -110,7 +110,7 @@ theorem explicitCup11_kummerMap_normUnits_eq_zero (hn : IsUnit (n : K)) {L : Typ
   rw [← kummerCor_kummerMap K n L σ hnL c, toAdd_kummerCor,
     ← explicitCup_projection11 _ _ _ _ _ (isOpen_fixingSubgroup_fieldRange K L σ) μ
       continuous_of_discreteTopology hμ,
-    explicitRes1_kummerMap_eq_zero hn σ hβ, map_zero, AddMonoidHom.zero_apply, map_zero]
+    explicitRes1_kummerMap_eq_zero hn σ hβ, map_zero, zero_apply, map_zero]
 
 /-- **The Steinberg relation** (Tate): for `n` invertible in `K` and units `a`, `b` of `K` with
 `a + b = 1`, the cup product `(a) ⌣ (b) ∈ H²(G_K, P)` of their Kummer classes vanishes, for every
