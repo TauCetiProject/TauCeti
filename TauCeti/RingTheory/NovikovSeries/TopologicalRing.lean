@@ -34,8 +34,8 @@ The same estimate makes products computable from finite truncations: below the c
 product of two series with periods bounded below by `A` and `B` only involves their coefficients of
 period `< C - B` and `< C - A`
 (`TauCeti.NovikovSeries.mul_sub_mul_trunc_mem_periodFiltration`). Multiplying by a monomial
-`u e^g` with unit coefficient shifts the filtration by the period `N g` when exponents satisfy
-cancellation on the corresponding side.
+`r e^g` shifts the filtration by the period `N g` when multiplication by `r` and addition of
+`g` are injective on the corresponding side.
 
 The series supported in nonnegative periods form a subring, whose underlying set is the basic
 neighbourhood `U_0`, and the series supported in strictly positive periods form an ideal of it. A
@@ -85,9 +85,9 @@ ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousIn
   `TauCeti.NovikovSeries.mul_sub_mul_trunc_mem_periodFiltration`: cutoff compatibility of the
   convolution.
 * `TauCeti.NovikovSeries.single_mul_mem_periodFiltration_iff`: multiplication by a monomial with
-  unit coefficient shifts the period filtration for left-cancellative exponents.
+  left-regular coefficient shifts the period filtration for left-cancellative exponents.
 * `TauCeti.NovikovSeries.mul_single_mem_periodFiltration_iff`: the corresponding right shift
-  for right-cancellative exponents.
+  for right-regular coefficients and right-cancellative exponents.
 * `TauCeti.NovikovSeries.periodIdeal_eq_span_single`: for group exponents, a monomial with
   unit coefficient generates the period ideal at its nonnegative period.
 * The instances `IsTopologicalRing` and `NonarchimedeanRing`: the period topology is a
@@ -754,34 +754,34 @@ end FiniteProducts
 
 section IsLeftCancelAdd
 
-variable [AddZeroClass H] [IsLeftCancelAdd H] {N : H →+ ℝ} [Ring R]
+variable [AddZeroClass H] [IsLeftCancelAdd H] {N : H →+ ℝ} [NonUnitalNonAssocRing R]
 
-/-- Multiplication by a monomial `u e^g` with unit coefficient shifts the period filtration by
-`N g`: when exponents satisfy left cancellation, the coefficients of `single g u * a` vanish
+/-- Multiplication by a monomial with left-regular coefficient shifts the period filtration by
+`N g`: when exponents satisfy left cancellation, the coefficients of `single g r * a` vanish
 below `N g + C` exactly when those of `a` vanish below `C`. -/
-theorem single_mul_mem_periodFiltration_iff (g : H) (u : Rˣ) {C : ℝ}
-    {a : NovikovSeries R H N} :
-    single g (u : R) * a ∈ periodFiltration R N (N g + C) ↔ a ∈ periodFiltration R N C := by
+theorem single_mul_mem_periodFiltration_iff (g : H) (r : R) (hr : IsLeftRegular r)
+    {C : ℝ} {a : NovikovSeries R H N} :
+    single g r * a ∈ periodFiltration R N (N g + C) ↔ a ∈ periodFiltration R N C := by
   refine ⟨fun ha => ?_, mul_mem_periodFiltration (single_mem_periodFiltration g _)⟩
   refine mem_periodFiltration.2 fun h hh => ?_
   have hzero := mem_periodFiltration.1 ha (g + h) (by simpa using add_lt_add_left hh (N g))
-  simpa only [coeff_single_mul_add, Units.mul_right_eq_zero] using hzero
+  simpa only [coeff_single_mul_add, hr.mul_left_eq_zero_iff] using hzero
 
 end IsLeftCancelAdd
 
 section IsRightCancelAdd
 
-variable [AddZeroClass H] [IsRightCancelAdd H] {N : H →+ ℝ} [Ring R]
+variable [AddZeroClass H] [IsRightCancelAdd H] {N : H →+ ℝ} [NonUnitalNonAssocRing R]
 
-/-- Right multiplication by a monomial with unit coefficient shifts the period filtration
+/-- Right multiplication by a monomial with right-regular coefficient shifts the period filtration
 by its period when exponents satisfy right cancellation. -/
-theorem mul_single_mem_periodFiltration_iff (g : H) (u : Rˣ) {C : ℝ}
-    {a : NovikovSeries R H N} :
-    a * single g (u : R) ∈ periodFiltration R N (C + N g) ↔ a ∈ periodFiltration R N C := by
+theorem mul_single_mem_periodFiltration_iff (g : H) (r : R) (hr : IsRightRegular r)
+    {C : ℝ} {a : NovikovSeries R H N} :
+    a * single g r ∈ periodFiltration R N (C + N g) ↔ a ∈ periodFiltration R N C := by
   refine ⟨fun ha => ?_, fun ha => mul_mem_periodFiltration ha (single_mem_periodFiltration g _)⟩
   refine mem_periodFiltration.2 fun h hh => ?_
   have hzero := mem_periodFiltration.1 ha (h + g) (by simpa using add_lt_add_right hh (N g))
-  simpa only [coeff_mul_single_add, Units.mul_left_eq_zero] using hzero
+  simpa only [coeff_mul_single_add, hr.mul_right_eq_zero_iff] using hzero
 
 end IsRightCancelAdd
 
@@ -797,7 +797,8 @@ theorem periodIdeal_eq_span_single {g : H} (hg : 0 ≤ N g) (u : Rˣ) :
         {(⟨single g (u : R), single_mem_nonnegSubring hg _⟩ : nonnegSubring R N)} := by
   apply le_antisymm
   · intro x hx
-    have h := (mul_single_mem_periodFiltration_iff (-g) u⁻¹).mpr (mem_periodIdeal.mp hx)
+    have h := mul_mem_periodFiltration (mem_periodIdeal.mp hx)
+      (single_mem_periodFiltration (-g) (↑u⁻¹ : R))
     rw [map_neg, add_neg_cancel] at h
     refine Ideal.mem_span_singleton'.mpr
       ⟨⟨_, mem_nonnegSubring.mpr (mem_periodFiltration.mp h)⟩, Subtype.ext ?_⟩

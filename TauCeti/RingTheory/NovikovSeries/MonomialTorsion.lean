@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Ideal.Colon
 
 For an additive monoid of exponents, finite truncations detect equality in the period
 quotient and determine when a monomial annihilates it. The kernel calculation for a
-monomial with unit coefficient also assumes left cancellation.
+monomial with left-regular coefficient also assumes left cancellation of exponents.
 
 For an additive group of exponents, consider the two-term cochain complex in degrees −1
 and 0 with differential given by right multiplication by a monomial of period A ≥ 0
@@ -74,18 +74,18 @@ theorem forall_single_smul_quotient_periodIdeal_eq_zero_iff
   rw [← Module.mem_annihilator, Ideal.annihilator_quotient, mem_periodIdeal,
     single_mem_periodFiltration_iff]
 
-/-- The kernel of a monomial shift with unit coefficient on the quotient consists of
+/-- The kernel of a monomial shift with left-regular coefficient on the quotient consists of
 classes represented at periods at least the cutoff minus the shift. -/
 theorem single_smul_mk_periodIdeal_eq_zero_iff [IsLeftCancelAdd H]
-    {g : H} (hg : 0 ≤ N g) (u : Rˣ) (x : nonnegSubring R N) :
-    (⟨single g (u : R), single_mem_nonnegSubring hg _⟩ : nonnegSubring R N) •
+    {g : H} (hg : 0 ≤ N g) (r : R) (hr : IsLeftRegular r) (x : nonnegSubring R N) :
+    (⟨single g r, single_mem_nonnegSubring hg _⟩ : nonnegSubring R N) •
       Ideal.Quotient.mk (periodIdeal R N C) x = 0 ↔ x ∈ periodIdeal R N (C - N g) := by
   rw [← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul,
     Submodule.Quotient.mk_eq_zero,
     mem_periodIdeal, Subring.coe_mul, mem_periodIdeal]
   have hC : N g + (C - N g) = C := by abel
   simpa only [hC] using
-    (single_mul_mem_periodFiltration_iff g u (C := C - N g)
+    (single_mul_mem_periodFiltration_iff g r hr (C := C - N g)
       (a := (x : NovikovSeries R H N)))
 
 end AddMonoid
@@ -124,7 +124,8 @@ theorem exists_monomial_homotopy_iff [Nontrivial R] {g : H} (hg : 0 ≤ N g)
       rw [happ]
       apply antitone_periodFiltration (sub_le_sub_left hC D)
       simpa only [map_neg, sub_eq_add_neg] using
-        (mul_single_mem_periodFiltration_iff (-g) u⁻¹).mpr (mem_periodIdeal.mp hx)
+        mul_mem_periodFiltration (mem_periodIdeal.mp hx)
+          (single_mem_periodFiltration (-g) (↑u⁻¹ : R))
     · intro x
       rw [happ]
       simp [mul_assoc]
