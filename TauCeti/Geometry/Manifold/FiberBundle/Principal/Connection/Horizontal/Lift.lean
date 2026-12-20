@@ -69,7 +69,9 @@ over a preconnected base every point is a right translate of a parallel transpor
 point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Over a
 horizontal local section `s` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`), parallel
 transport follows the section: the horizontal lift of a path through `s (γ t₀)` is `s ∘ γ`
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`).
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`), and over a base without
+boundary two horizontal local sections which agree at a point agree near it
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`).
 
 ## Main definitions
 
@@ -103,8 +105,12 @@ transport follows the section: the horizontal lift of a path through `s (γ t₀
   horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
   base, every point is a right translate of a parallel transport of a given point.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_of_isHorizontalSectionOn`: two horizontal local
+  sections agreeing at a point of a preconnected open set in both of their domains agree on it.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: parallel transport over
   a horizontal local section follows the section.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`: two horizontal local
+  sections which agree at a point agree near it.
 
 ## References
 
@@ -367,6 +373,20 @@ theorem existsUnique_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn 
   exact ⟨p, ⟨hpd.mdifferentiable hn0, hph, hpp, hps⟩, fun p' ⟨hpd', hph', hpp', hps'⟩ ↦
     hA.eq_of_isHorizontalMap hpd' (hpd.mdifferentiable hn0) (fun t ↦ (hpp' t).trans (hpp t).symm)
       hph' hph (hps'.trans hps.symm)⟩
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+/-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
+which agree at a point of a preconnected open set contained in both of their domains agree on that
+set. -/
+theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
+    {s s' : B → ManifoldTotalSpace G P} {U U' V : Set B} (hs : IsHorizontalSectionOn A s U)
+    (hs' : IsHorizontalSectionOn A s' U') (hV : IsOpen V) (hVc : IsPreconnected V) (hVU : V ⊆ U)
+    (hVU' : V ⊆ U') {b : B} (hb : b ∈ V) (h : s b = s' b) : EqOn s s' V :=
+  hA.eqOn_of_mfderiv_mem_horizontalDistribution hV hVc
+    ((hs.contMDiffOn.mono hVU).mdifferentiableOn (by simp))
+    ((hs'.contMDiffOn.mono hVU').mdifferentiableOn (by simp))
+    (fun c hc ↦ by rw [hs.proj_apply c (hVU hc), hs'.proj_apply c (hVU' hc)])
+    (fun c hc ↦ hs.mfderiv_mem c (hVU hc)) (fun c hc ↦ hs'.mfderiv_mem c (hVU' hc)) hb h
 
 end IsConnectionForm
 
@@ -697,6 +717,25 @@ theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnec
   rintro _ ⟨v, rfl⟩
   rw [ContinuousLinearMap.coe_coe, mfderiv_comp_apply t (hsd t) (hγd t)]
   exact hs.mfderiv_mem _ (hγU t) _
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+/-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
+open sets of a base without boundary which agree at a point `b` agree on a neighbourhood of `b`. -/
+theorem eventuallyEq_of_apply_eq [IB.Boundaryless] {V : Set B} {t : B → ManifoldTotalSpace G P}
+    (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U) (hV : IsOpen V)
+    (ht : IsHorizontalSectionOn A t V) {b : B} (hbU : b ∈ U) (hbV : b ∈ V) (h : s b = t b) :
+    s =ᶠ[𝓝 b] t := by
+  have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
+  have : LocallyConnectedSpace B := ChartedSpace.locallyConnectedSpace HB B
+  obtain ⟨N, ⟨hN, hbN, hN'⟩, hNUV⟩ :=
+    (LocallyConnectedSpace.open_connected_basis b).mem_iff.1 ((hU.inter hV).mem_nhds ⟨hbU, hbV⟩)
+  have hs' := hs.mono fun _ hx ↦ (hNUV hx).1
+  have ht' := ht.mono fun _ hx ↦ (hNUV hx).2
+  refine eventuallyEq_of_mem (hN.mem_nhds hbN) <|
+    hA.eqOn_of_mfderiv_mem_horizontalDistribution hN hN'.isPreconnected
+      (hs'.contMDiffOn.mdifferentiableOn (by simp)) (ht'.contMDiffOn.mdifferentiableOn (by simp))
+      (fun x hx ↦ (hs'.proj_apply x hx).trans (ht'.proj_apply x hx).symm) hs'.mfderiv_mem
+      ht'.mfderiv_mem hbN h
 
 end IsHorizontalSectionOn
 

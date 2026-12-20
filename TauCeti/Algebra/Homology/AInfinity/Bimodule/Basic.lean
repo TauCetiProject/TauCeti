@@ -295,6 +295,21 @@ namespace AInfinityBimodule
 
 variable {AA : AInfinityAlgebra R A} {BB : AInfinityAlgebra R B}
 
+/-- Applying both counits to the signed extension of a Taylor map recovers the Taylor map: the
+Koszul twist does not change the counit of the left word. -/
+theorem taylorProj_comp_cofreeLift {N : Type*} [AddCommGroup N] [Module R N] {p : ℤ}
+    (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N) :
+    taylorProj R A B N ∘ₗ (Comodule.Hom.cofreeLift
+      (TensorProduct.map ((TensorWords.grading (AA.grading.shift 1)).koszulTwist p) φ ∘ₗ
+        Comodule.leftCoactRTensor (TensorWords R B)
+          (Comodule.leftCofreeCoact R (TensorWords R A) M))).toLinearMap = φ := by
+  have hτ : Coalgebra.counit ∘ₗ (TensorWords.grading (AA.grading.shift 1)).koszulTwist p =
+      (Coalgebra.counit : TensorWords R A →ₗ[R] R) := by
+    rw [TensorWords.koszulTwist_grading, TensorWords.counit_eq_counit, TensorWords.counit_comp_map]
+  rw [taylorProj_def, LinearMap.comp_assoc, Comodule.Hom.cofreeCounit_comp_cofreeLift,
+    ← LinearMap.comp_assoc, Comodule.leftCofreeCounit_comp_map hτ, LinearMap.comp_assoc,
+    Comodule.leftCofreeCounit_comp_leftCoactRTensor_leftCofreeCoact, LinearMap.comp_id]
+
 /-- The Taylor map of an `A∞` bimodule, obtained by applying the counits of both tensor
 coalgebras to the output of its bar differential.  On the summand `(sA)^{⊗ i} ⊗ sM ⊗ (sB)^{⊗ j}`,
 this is the suspended operation `b_{i,j}`. -/

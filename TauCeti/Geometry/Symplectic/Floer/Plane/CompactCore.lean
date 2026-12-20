@@ -60,7 +60,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer Floer.PSSPlane
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {p : PSSPlane} {H : ℝ → M → ℝ} {B : ℝ}
 
 /-- **Adding a core perturbation to a PSS plane adds its curvature allowance.** Let `K` be the

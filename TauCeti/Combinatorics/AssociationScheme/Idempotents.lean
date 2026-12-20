@@ -130,6 +130,11 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
   rwa [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
     (hE.complete.idem i).eq] at hpsd
 
+/-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
+theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)
+    (i : Fin (d + 1)) : (E i).trace ≠ 0 :=
+  fun htr => hE.ne_zero i ((Matrix.IsIdempotentElem.trace_eq_zero_iff (hE.complete.idem i)).1 htr)
+
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
   have : Nonempty X := not_isEmpty_iff.1 fun _ ↦ hE.ne_zero 0 (Subsingleton.elim _ _)

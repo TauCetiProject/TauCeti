@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
@@ -43,6 +44,31 @@ theorem inv_mul_mul_inv_eq_iff_mul_mul_eq {S : Type*} [Semiring S]
   -- the rectangular products are not monoid products, so the unit cancellations are reached by
   -- reassociating: first to cancel the left factors, then to cancel the right ones
   constructor <;> rintro rfl <;> simp [← Matrix.mul_assoc] <;> simp [Matrix.mul_assoc]
+
+section MulRight
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*} [Semiring A]
+  (m R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A]
+
+/-- Right multiplication by an invertible matrix is a linear equivalence on rectangular
+matrices with the same column index. -/
+def mulRightMatrixLinearEquiv (B : GL n A) : Matrix m n A ≃ₗ[R] Matrix m n A :=
+  LinearEquiv.ofLinearMap (f := mulRightLinearMap m R B.val)
+    (g := mulRightLinearMap m R B⁻¹.val)
+    (LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc])
+    (LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc])
+
+/-- The forward map is right multiplication. -/
+@[simp]
+theorem mulRightMatrixLinearEquiv_apply (B : GL n A) (X : Matrix m n A) :
+    mulRightMatrixLinearEquiv m R B X = X * B.val := (rfl)
+
+/-- The inverse map is right multiplication by the inverse matrix. -/
+@[simp]
+theorem mulRightMatrixLinearEquiv_symm_apply (B : GL n A) (X : Matrix m n A) :
+    (mulRightMatrixLinearEquiv m R B).symm X = X * B⁻¹.val := (rfl)
+
+end MulRight
 
 end
 
