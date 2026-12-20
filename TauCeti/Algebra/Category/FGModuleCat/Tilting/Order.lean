@@ -98,7 +98,9 @@ noncomputable def cotiltingOrderIso (n : ℕ) :
   exact GaloisConnection.orderIsoDualImage
     (g := positiveExtRightOrthogonal.{u})
     (f := positiveExtLeftOrthogonal.{u})
-    gc_positiveExtLeftOrthogonal_positiveExtRightOrthogonal
+    -- In the dual connection the double order dual on the source cancels,
+    -- so the left perpendicular now serves as the lower adjoint.
+    gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual
     (bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosure_cotilting
       (A := A) hf n).image_eq
 

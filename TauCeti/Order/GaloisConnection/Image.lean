@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.GaloisConnection.Defs
 public import Mathlib.Order.Hom.Basic
-public import Mathlib.Data.Set.Image
+public import Mathlib.Data.Set.Function
 
 /-!
 # Restricting a Galois connection to an image
@@ -23,7 +23,7 @@ open OrderDual
 
 namespace GaloisConnection
 
-variable {α β : Type*} [PartialOrder α] [PartialOrder β]
+variable {α β : Type*} [Preorder α] [PartialOrder β]
 
 section
 
@@ -32,23 +32,21 @@ variable {l : α → β} {u : β → α} (gc : GaloisConnection l u)
 
 /-- The upper adjoint identifies the image of a family under the lower adjoint
 with the family of closures. -/
-def orderIsoImage : (l '' s) ≃o t where
-  toFun x := ⟨u x.val, by
-    obtain ⟨a, ha, e⟩ := x.property
+def orderIsoImage : (l '' s) ≃o t := by
+  rw [Set.image_comp] at h
+  have hu := Set.image_eq_iff_surjOn_mapsTo.mp h
+  have hl : Set.LeftInvOn l u (l '' s) := by
+    rintro _ ⟨a, _, rfl⟩
+    exact gc.l_u_l_eq_l a
+  have hr : Set.RightInvOn l u t := by
     rw [← h]
-    exact ⟨a, ha, congrArg u e⟩⟩
-  invFun y := ⟨l y.val, by
-    obtain ⟨a, ha, e⟩ := h.ge y.property
-    exact ⟨a, ha, (gc.l_u_l_eq_l a).symm.trans (congrArg l e)⟩⟩
-  left_inv := by
-    rintro ⟨_, a, _, rfl⟩
-    exact Subtype.ext (gc.l_u_l_eq_l a)
-  right_inv y := by
-    obtain ⟨a, _, e⟩ := h.ge y.property
-    exact Subtype.ext ((congrArg (u ∘ l) e.symm).trans ((gc.u_l_u_eq_u (l a)).trans e))
-  map_rel_iff' := by
-    rintro ⟨_, a, _, rfl⟩ y
-    exact ⟨fun hxy ↦ gc.l_le (le_trans (gc.le_u_l a) hxy), fun hxy ↦ gc.monotone_u hxy⟩
+    exact hl.rightInvOn_image
+  let e : (l '' s) ≃ t :=
+    { toFun := hu.2.restrict u _ _
+      invFun := (hl.mapsTo hu.1).restrict l _ _
+      left_inv := fun x ↦ Subtype.ext (hl.eq x.property)
+      right_inv := fun y ↦ Subtype.ext (hr.eq y.property) }
+  exact e.toOrderIso (fun _ _ hxy ↦ gc.monotone_u hxy) (fun _ _ hxy ↦ gc.monotone_l hxy)
 
 @[simp]
 theorem orderIsoImage_apply (x : l '' s) :
