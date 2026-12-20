@@ -123,7 +123,7 @@ theorem isRegularSingular_toFrobeniusModule_iff
   (rfl)
 
 /-- A gauge equivalence to a constant system gives the corresponding matrix equation. -/
-theorem gauge_eq_ofConstant_matrix {q : ℂˣ} {n : ℕ}
+theorem map_mul_mul_inv_eq_of_gauge_eq_ofConstant {q : ℂˣ} {n : ℕ}
     {B G : GL (Fin n) (meromorphicGerms ℂ 0)} {C : GL (Fin n) ℂ}
     (h : (MatrixDifferenceSystem.mk (σ := (meromorphicGerms.rescale q).toRingEquiv.toRingHom)
       n B).gauge G = MatrixDifferenceSystem.ofConstant q C) :

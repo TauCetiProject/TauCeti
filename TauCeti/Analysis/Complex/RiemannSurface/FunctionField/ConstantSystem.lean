@@ -482,7 +482,8 @@ theorem constantFundamentalSolution_fromBlocksGL (C : GL m ℂ) (D : GL n ℂ) :
 
 /-! ### Scalar scaling -/
 
-private theorem commute_map_semisimplePart_constantUnipotentSolution (C : GL n ℂ) :
+/-- The scalar image of `C.semisimplePart` commutes with the unipotent fundamental solution. -/
+theorem commute_map_semisimplePart_constantUnipotentSolution (C : GL n ℂ) :
     Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
       (constantUnipotentSolution q hq C) := by
   apply Units.ext
