@@ -280,7 +280,7 @@ namespace TauCeti.CrossedCocycle
 
 section OfKer
 
-variable {Γ G A : Type*} [Group Γ] [Group G] [Group A] {χ : G →* MulAut A} {p : Γ →* G}
+variable {Γ G A : Type*} [Group Γ] [MulOneClass G] [Group A] {χ : G →* MulAut A} {p : Γ →* G}
   {s : G →* Γ}
 
 /-- Let `s` be a section of a homomorphism `p : Γ → G`. Let `G` act on a group `A`, and let `t` be a
@@ -288,8 +288,7 @@ homomorphism from the kernel of `p` to `A` that is equivariant for conjugation b
 is the crossed cocycle `γ ↦ t (γ * (s (p γ))⁻¹)`, which agrees with `t` on the kernel and is trivial
 on the section. -/
 def ofKer (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
-    (ht : ∀ g (n : p.ker), t ⟨s g * n * (s g)⁻¹, p.normal_ker.conj_mem _ n.property (s g)⟩ =
-      χ g (t n)) :
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n)) :
     CrossedCocycle (χ.comp p) where
   toFun γ := t ⟨γ * (s (p γ))⁻¹, p.mul_inv_section_mem_ker (DFunLike.congr_fun hs) γ⟩
   map_mul' γ δ := by
@@ -299,24 +298,21 @@ def ofKer (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
     simp [mul_assoc]
 
 theorem ofKer_apply (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
-    (ht : ∀ g (n : p.ker), t ⟨s g * n * (s g)⁻¹, p.normal_ker.conj_mem _ n.property (s g)⟩ =
-      χ g (t n))
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (γ : Γ) : ofKer hs t ht γ =
       t ⟨γ * (s (p γ))⁻¹, p.mul_inv_section_mem_ker (DFunLike.congr_fun hs) γ⟩ :=
   (rfl)
 
 @[simp]
 theorem ofKer_apply_of_mem (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
-    (ht : ∀ g (n : p.ker), t ⟨s g * n * (s g)⁻¹, p.normal_ker.conj_mem _ n.property (s g)⟩ =
-      χ g (t n))
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (n : p.ker) : ofKer hs t ht n = t n := by
   have hn : p n = 1 := n.property
   simp [ofKer_apply, hn]
 
 @[simp]
 theorem ofKer_apply_section (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
-    (ht : ∀ g (n : p.ker), t ⟨s g * n * (s g)⁻¹, p.normal_ker.conj_mem _ n.property (s g)⟩ =
-      χ g (t n))
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (g : G) : ofKer hs t ht (s g) = 1 := by
   have hg : p (s g) = g := DFunLike.congr_fun hs g
   refine (congrArg t (Subtype.ext ?_)).trans (_root_.map_one t)
@@ -325,8 +321,7 @@ theorem ofKer_apply_section (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
 /-- A crossed cocycle that is trivial on the section is determined by its restriction to the
 kernel. -/
 theorem eq_ofKer (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
-    (ht : ∀ g (n : p.ker), t ⟨s g * n * (s g)⁻¹, p.normal_ker.conj_mem _ n.property (s g)⟩ =
-      χ g (t n))
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (τ : CrossedCocycle (χ.comp p)) (hτ : ∀ n : p.ker, τ n = t n) (hτs : ∀ g, τ (s g) = 1) :
     τ = ofKer hs t ht := by
   ext γ

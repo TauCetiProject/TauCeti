@@ -31,7 +31,6 @@ extension that is trivial on the chosen section.
 
 * `TauCeti.CrossedCocycle.mulMap_mulMap`: the operations with `τ` and `τ'` compose to the operation
   with `τ' * τ`.
-* `TauCeti.CrossedCocycle.mulMap_inv_mulMap`: the operations with `τ` and `τ⁻¹` are inverse.
 * `TauCeti.CrossedCocycle.mulMap_inv_apply_eq_one_iff`: the result is trivial exactly where `c`
   agrees with `u ∘ τ`.
 * `TauCeti.CrossedCocycle.smul_mulMap`: compatibility with gauge.
@@ -99,11 +98,6 @@ theorem map_eq_twistAction_mulMap (γ : Γ) (a : A) :
 theorem mulMap_mulMap :
     (c.mulMap u hu τ).mulMap u (c.map_eq_twistAction_mulMap u hu τ) τ' = c.mulMap u hu (τ' * τ) :=
   ext fun γ ↦ by simp [mul_assoc]
-
-/-- Multiplication by `u ∘ τ⁻¹` is inverse to multiplication by `u ∘ τ`. -/
-theorem mulMap_inv_mulMap :
-    (c.mulMap u hu τ).mulMap u (c.map_eq_twistAction_mulMap u hu τ) τ⁻¹ = c := by
-  rw [mulMap_mulMap, inv_mul_cancel, mulMap_one]
 
 /-- The crossed cocycle `γ ↦ u (τ γ)⁻¹ * c γ` is trivial exactly where `c` agrees with `u ∘ τ`. -/
 theorem mulMap_inv_apply_eq_one_iff (γ : Γ) : c.mulMap u hu τ⁻¹ γ = 1 ↔ c γ = u (τ γ) := by
