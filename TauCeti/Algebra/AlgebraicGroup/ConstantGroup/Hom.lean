@@ -144,7 +144,7 @@ constant monoid `A_R` is the constant monoid `A_T`. -/
 theorem pi_pointsBaseChange_toPoints_bijective (T : Type*) [CommSemiring T] [Algebra R T] :
     Function.Bijective
       (AlgHom.pi fun a ↦ ((AlgHom.pointsBaseChange T).comp (toPoints R A) a).ofConv) := by
-  convert (tensorFunctionAlgEquiv R T T A).bijective using 1
+  convert (tensorCoordinateRingAlgEquiv R T T A).bijective using 1
   ext x a
   induction x using TensorProduct.inductionOn with
   | tmul t f => simp [AlgHom.pointsBaseChange_apply_tmul, Algebra.smul_def, mul_comm]

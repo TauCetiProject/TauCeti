@@ -63,21 +63,6 @@ noncomputable def coordinateAlgEquiv
     A.coordinateHopfAlgebra ≃ₐ[k] H ⊗[k] K :=
   AlgEquiv.refl
 
-/-- The point with components `n` and `g` evaluates on the coordinate algebra by the tensor
-product lift of the two algebra homomorphisms. -/
-theorem pointMulEquiv_symm_apply_coordinateAlgEquiv
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    {X : (CommAlgCat.{u} k)ᵒᵖ} (n : X ⟶ CommHopfAlgCat.grpObj H)
-    (g : X ⟶ CommHopfAlgCat.grpObj K) (x : A.coordinateHopfAlgebra) :
-    letI := A.semidirectProductGrpObj.toMonObj
-    ((A.pointMulEquiv X).symm ⟨n, g⟩).unop.hom x =
-      Algebra.TensorProduct.lift n.unop.hom g.unop.hom (fun _ _ ↦ .all _ _)
-        (A.coordinateAlgEquiv x) := by
-  let _ := A.semidirectProductGrpObj.toMonObj
-  rw [A.pointMulEquiv_symm_apply, CommAlgCat.lift_unop_hom]
-  -- The coordinate equivalence is the identity on the underlying tensor product.
-  rfl
-
 /-- The coordinate algebra of a semidirect product is finite type when both factors are. -/
 noncomputable instance coordinateHopfAlgebra_finiteType
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))

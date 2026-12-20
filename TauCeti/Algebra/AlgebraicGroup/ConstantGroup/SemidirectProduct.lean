@@ -68,13 +68,13 @@ variable [Group Γ]
 /-- The algebra homomorphism of the action of a finite constant group on an affine group. As a
 function on `Γ`, the image of `h` is `γ ↦ ρ γ⁻¹ h`. -/
 def actionAlgHom (ρ : Γ →* Aut H) : H →ₐ[R] coordinateRing R Γ ⊗[R] H :=
-  (tensorAlgEquiv R Γ H).symm.toAlgHom.comp
+  (coordinateRingTensorAlgEquiv R Γ H).symm.toAlgHom.comp
     (AlgHom.pi fun γ ↦ ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H))
 
 /-- The algebra homomorphism of the action, as a function on `Γ`. -/
 @[simp]
-theorem tensorAlgEquiv_actionAlgHom (ρ : Γ →* Aut H) (h : H) (γ : Γ) :
-    tensorAlgEquiv R Γ H (actionAlgHom ρ h) γ = (ρ γ⁻¹).asIso.hom.hom h := by
+theorem coordinateRingTensorAlgEquiv_actionAlgHom (ρ : Γ →* Aut H) (h : H) (γ : Γ) :
+    coordinateRingTensorAlgEquiv R Γ H (actionAlgHom ρ h) γ = (ρ γ⁻¹).asIso.hom.hom h := by
   simp [actionAlgHom]
 
 /-- The action of a point of the constant group on a point of an affine group. -/
@@ -93,12 +93,8 @@ private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A �
 private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A) :
     pointAct ρ ((Algebra.ofId R A).comp (eval R Γ γ)) n =
       n.comp ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) := by
-  have key : Algebra.TensorProduct.lift ((Algebra.ofId R A).comp (eval R Γ γ)) n
-      (fun _ _ ↦ .all _ _) = (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
-        (tensorAlgEquiv R Γ H).toAlgHom := by
-    ext x <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
   ext h
-  rw [pointAct, key]
+  rw [pointAct, lift_eval_comp_ofId]
   simp
 
 private theorem pointAct_one (ρ : Γ →* Aut H) (n : H →ₐ[R] A) :
@@ -162,7 +158,7 @@ def action (ρ : Γ →* Aut H) :
     apply Quiver.Hom.unop_inj
     apply CommAlgCat.hom_ext
     rw [unop_hom_lift_comp,
-      _root_.CommHopfAlgCat.grpObj_one_unop_hom, pointAct_one]
+      CommHopfAlgCat.grpObj_one_unop_hom, pointAct_one]
   mul_act X g g' n := by
     apply Quiver.Hom.unop_inj
     apply CommAlgCat.hom_ext
@@ -204,7 +200,7 @@ abbrev semidirectProductCoordinateHopfAlgebra (ρ : Γ →* Aut H) : _root_.Comm
 functions from the group to `H`. -/
 def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
     semidirectProductCoordinateHopfAlgebra ρ ≃ₐ[R] (Γ → H) :=
-  (action ρ).coordinateAlgEquiv.trans (tensorFunctionAlgEquiv R R H Γ)
+  (action ρ).coordinateAlgEquiv.trans (tensorCoordinateRingAlgEquiv R R H Γ)
 
 /-- On a pure tensor, the function of `semidirectProductAlgEquiv` is a product of values. -/
 @[simp]
@@ -216,16 +212,13 @@ theorem semidirectProductAlgEquiv_coordinateAlgEquiv_symm_tmul (ρ : Γ →* Aut
 
 /-- The point with components `n` and `γ` evaluates a function by applying `n` to its
 `γ`-component. -/
-theorem semidirectProductAlgEquiv_eval (ρ : Γ →* Aut H) {A : Type u} [CommRing A] [Algebra R A]
+theorem semidirectProductAlgEquiv_eval (ρ : Γ →* Aut H) {A : Type*} [CommSemiring A]
+    [Algebra R A]
     (n : H →ₐ[R] A) (γ : Γ) (x : semidirectProductCoordinateHopfAlgebra ρ) :
     Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ)) (fun _ _ ↦ .all _ _)
       ((action ρ).coordinateAlgEquiv x) = n (semidirectProductAlgEquiv ρ x γ) := by
-  have key : Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ))
-      (fun _ _ ↦ .all _ _) = (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
-        (tensorFunctionAlgEquiv R R H Γ).toAlgHom := by
-    ext y <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
-  rw [key]
-  rfl
+  rw [lift_ofId_comp_eval]
+  simp [semidirectProductAlgEquiv]
 
 end
 

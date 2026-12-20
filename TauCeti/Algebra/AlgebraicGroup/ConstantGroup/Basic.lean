@@ -39,6 +39,11 @@ stated for a finite monoid.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
 * `TauCeti.ConstantGroup.coordinateBialgHom`: contravariant pullback along a group homomorphism.
 
+* `TauCeti.ConstantGroup.completeOrthogonalIdempotents_comp_delta`: the images of the indicator
+  functions form a complete family of orthogonal idempotents.
+* `TauCeti.ConstantGroup.algHom_ext_of_pieces`: two algebra maps into `A` agree if they agree
+  after every map from `A` that makes a given point of the constant group constant.
+
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Chapter 2.
@@ -332,10 +337,11 @@ end Group
 section
 universe w₁
 
-variable {R Γ : Type*} {A : Type w₁} [CommRing R] [CommRing A] [Algebra R A]
+variable {R Γ : Type*} {A : Type w₁} [CommRing R]
 
 /-- Images of the delta functions form a complete family of orthogonal idempotents. -/
-theorem completeOrthogonalIdempotents_comp_delta [Fintype Γ] (g : coordinateRing R Γ →ₐ[R] A) :
+theorem completeOrthogonalIdempotents_comp_delta [Semiring A] [Algebra R A] [Fintype Γ]
+    (g : coordinateRing R Γ →ₐ[R] A) :
     CompleteOrthogonalIdempotents (g ∘ delta R Γ) := by
   classical
   have he := (CompleteOrthogonalIdempotents.single (fun _ : Γ ↦ R)).map
@@ -344,7 +350,7 @@ theorem completeOrthogonalIdempotents_comp_delta [Fintype Γ] (g : coordinateRin
   funext γ
   simp [← functionAlgEquiv_delta]
 
-variable [Finite Γ] {H : Type*} [Semiring H] [Algebra R H]
+variable [CommRing A] [Algebra R A] [Finite Γ] {H : Type*} [Semiring H] [Algebra R H]
 
 /-- Two homomorphisms to `A` are equal if they are equal on each piece of `A` on which a given point
 of the constant group is constant. -/
