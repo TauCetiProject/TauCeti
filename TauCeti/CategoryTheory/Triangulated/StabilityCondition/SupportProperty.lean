@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.CentralCharge
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
 
 /-!
 # The support property and stability conditions
@@ -27,6 +29,14 @@ an injective linear map `L` into a normed space, there is `K > 0` with
 `‖L (1 ⊗ v[E])‖ ≤ K |Z(v[E])|` for every object `E` of every slice. Since the first condition does
 not mention a norm, the second holds for one norm exactly when it holds for every norm.
 
+Summed over the Harder–Narasimhan factors, the norm form gives `‖L (1 ⊗ v[E])‖ ≤ K · σ.mass E`
+for every object `E` (`TauCeti.PreStabilityCondition.norm_map_le_mul_mass`). For `Λ` finitely
+generated, only finitely many `x : Λ` have `‖L (1 ⊗ x)‖` bounded, the torsion of `Λ` included
+(`LinearMap.finite_preimage_of_injective_liftBaseChange`). So the classes of the objects of mass at
+most `m` form a finite set, and with them the classes of the objects of the slices with
+`|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the central
+charges of the nonzero objects of the slices are bounded away from zero.
+
 ## Main definitions
 
 * `TauCeti.PreStabilityCondition.realCharge σ`: the real-linear extension `Z_ℝ` of the central
@@ -42,6 +52,12 @@ not mention a norm, the second holds for one norm exactly when it holds for ever
 * `TauCeti.PreStabilityCondition.supportProperty_comp_iff_injective`: for a nonnegative quadratic
   form `Q₀` on `ℂ`, such as `z ↦ |z|²`, the form `Q₀ ∘ Z_ℝ` gives the support property exactly when
   `Z_ℝ` is injective.
+* `TauCeti.StabilityCondition.finite_image_setOf_mass_le`: bounded mass, the classes of the
+  objects of mass at most `m` form a finite set.
+* `TauCeti.StabilityCondition.finite_image_setOf_mem_norm_Z_le`: the classes of the objects of
+  the slices with `|Z(v[E])| ≤ m` form a finite set.
+* `TauCeti.StabilityCondition.exists_pos_le_norm_Z`: the central charges of the nonzero objects
+  of the slices are bounded away from zero.
 
 ## References
 
@@ -52,6 +68,11 @@ not mention a norm, the second holds for one norm exactly when it holds for ever
   Math. Ann. 375 (2019), Definitions 1.1 and 2.7.
 * M. Kontsevich, Y. Soibelman, *Stability structures, motivic Donaldson–Thomas invariants and
   cluster transformations*, arXiv:0811.2435, §1.2.
+* A. Bayer, M. Lahoz, E. Macrì, H. Nuer, A. Perry, P. Stellari, *Stability conditions in
+  families*, Publ. Math. IHÉS 133 (2021), Remark 12.3: finitely many classes of bounded central
+  charge.
+* T. Bridgeland, *Stability conditions on K3 surfaces*, Duke Math. J. 141 (2008), Lemma 9.2:
+  finitely many classes of bounded mass, for K3 surfaces.
 -/
 
 public section
@@ -154,5 +175,59 @@ structure StabilityCondition extends PreStabilityCondition v where
   /-- The pre-stability condition has the support property with respect to some quadratic form. -/
   exists_supportProperty :
     ∃ Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ), toPreStabilityCondition.SupportProperty Q
+
+namespace StabilityCondition
+
+variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.Finite ℤ Λ]
+
+/-- **Bounded mass.** For a stability condition `σ` with `Λ` finitely generated and every real
+`m`, the classes `v[E]` of the objects `E` with `σ.mass E ≤ m` form a finite set. -/
+theorem finite_image_setOf_mass_le (m : ℝ) :
+    ((fun E : C ↦ v (TriangulatedK0.of E)) '' {E | σ.mass E ≤ m}).Finite := by
+  have : IsAddFG Λ := Module.Finite.iff_addGroup_fg.1 inferInstance
+  -- Coordinates `L` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = L (1 ⊗ x)` extends to `L`.
+  let L := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun.toLinearMap
+  let l := (LinearMap.liftBaseChangeEquiv ℝ).symm L
+  have hl : l.liftBaseChange ℝ = L := (LinearMap.liftBaseChangeEquiv ℝ).apply_symm_apply L
+  obtain ⟨K, hK, h⟩ := (PreStabilityCondition.exists_supportProperty_iff_exists_norm_le
+    (σ := σ.toPreStabilityCondition) (L := L) (LinearEquiv.injective _)).1
+      σ.exists_supportProperty
+  -- By the norm form, `‖l (v[E])‖ ≤ K · σ.mass E ≤ K m`.
+  refine (l.finite_preimage_of_injective_liftBaseChange (by rw [hl]; exact LinearEquiv.injective _)
+    (Metric.isBounded_closedBall (x := 0) (r := K * m))).subset ?_
+  rintro _ ⟨E, hE, rfl⟩
+  have := σ.norm_map_le_mul_mass l.toAddMonoidHom (fun hA ↦ by simpa [l] using h hA) E
+  simpa using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
+
+/-- **Finiteness of the classes of semistable objects.** For a stability condition `σ` with `Λ`
+finitely generated and every real `m`, the classes `v[E]` of the objects `E` of the slices with
+`|Z(v[E])| ≤ m` form a finite set. -/
+theorem finite_image_setOf_mem_norm_Z_le (m : ℝ) :
+    ((fun E : C ↦ v (TriangulatedK0.of E)) ''
+      {E | (∃ φ, σ.slicing.P φ E) ∧ ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ m}).Finite :=
+  (σ.finite_image_setOf_mass_le m).subset <| Set.image_mono fun _ ⟨⟨_, hE⟩, hm⟩ ↦
+    (σ.mass_eq_norm_Z_of_mem hE).trans_le hm
+
+/-- **The central charges of semistable objects are bounded away from zero.** For a stability
+condition `σ` with `Λ` finitely generated, there is `c > 0` with `c ≤ |Z(v[E])|` for every nonzero
+object `E` of every slice. -/
+theorem exists_pos_le_norm_Z :
+    ∃ c, 0 < c ∧ ∀ {φ : ℝ} {E : C}, σ.slicing.P φ E → ¬ IsZero E →
+      c ≤ ‖σ.Z (v (TriangulatedK0.of E))‖ := by
+  -- The classes of nonzero central charge in the finite set of classes with `|Z| ≤ 1`.
+  let s := (fun E : C ↦ v (TriangulatedK0.of E)) ''
+      {E | (∃ φ, σ.slicing.P φ E) ∧ ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ 1} ∩ {x | σ.Z x ≠ 0}
+  obtain ⟨c, hc, hcs⟩ : ∃ c, 0 < c ∧ ∀ x ∈ s, c ≤ ‖σ.Z x‖ := by
+    rcases s.eq_empty_or_nonempty with hs | hs
+    · exact ⟨1, one_pos, by simp [hs]⟩
+    obtain ⟨x, hx, hmin⟩ := Set.exists_min_image s (‖σ.Z ·‖)
+      ((σ.finite_image_setOf_mem_norm_Z_le 1).inter_of_left _) hs
+    exact ⟨_, norm_pos_iff.2 hx.2, hmin⟩
+  refine ⟨min 1 c, lt_min one_pos hc, fun {φ E} hE hE' ↦ ?_⟩
+  by_cases h : ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ 1
+  · exact (min_le_right _ _).trans (hcs _ ⟨⟨_, ⟨⟨_, hE⟩, h⟩, rfl⟩, σ.Z_ne_zero_of_mem hE hE'⟩)
+  · exact (min_le_left _ _).trans (le_of_not_ge h)
+
+end StabilityCondition
 
 end TauCeti
