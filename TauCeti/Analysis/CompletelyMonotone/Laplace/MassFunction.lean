@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
+public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.NNReal
+import TauCeti.MeasureTheory.Measure.Stieltjes
 
 /-!
 # Mass functions and Laplace integration by parts
@@ -47,6 +51,12 @@ theorem massFunction_def (μ : Measure ℝ≥0) (x : ℝ) :
     massFunction μ x = μ.real {p : ℝ≥0 | (p : ℝ) ≤ x} :=
   (rfl)
 
+/-- The mass function is the cumulative real mass of the pushforward to the real line. -/
+theorem massFunction_eq_map_real_Iic (μ : Measure ℝ≥0) (x : ℝ) :
+    massFunction μ x = (μ.map ((↑) : ℝ≥0 → ℝ)).real (Iic x) := by
+  rw [map_measureReal_apply measurable_coe_nnreal_real measurableSet_Iic]
+  rfl
+
 /-- The mass function at a nonnegative threshold is the mass of the corresponding closed
 initial interval. -/
 @[simp]
@@ -77,19 +87,14 @@ theorem massFunction_zero_measure (x : ℝ) : massFunction 0 x = 0 := by
 @[simp]
 theorem massFunction_dirac (p : ℝ≥0) (x : ℝ) :
     massFunction (Measure.dirac p) x = if (p : ℝ) ≤ x then 1 else 0 := by
-  simp [massFunction, Measure.real, Measure.dirac_apply',
-    measurableSet_le (by fun_prop : Measurable (fun p : ℝ≥0 ↦ (p : ℝ))) measurable_const,
-    indicator, apply_ite ENNReal.toReal]
+  rw [massFunction_eq_map_real_Iic, Measure.map_dirac, Measure.dirac_real_Iic]
 
 /-- Local finiteness makes the mass function nondecreasing. -/
 theorem monotone_massFunction (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ] :
     Monotone (massFunction μ) := by
   intro x y hxy
-  have hfinite : μ {p : ℝ≥0 | (p : ℝ) ≤ y} ≠ ∞ :=
-    ne_top_of_le_ne_top (isCompact_Icc (a := 0) (b := y.toNNReal)).measure_ne_top <|
-      measure_mono (fun p (hp : (p : ℝ) ≤ y) ↦
-        ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal y)⟩)
-  exact measureReal_mono (fun p (hp : (p : ℝ) ≤ x) ↦ hp.trans hxy) hfinite
+  simpa only [Measure.cumulativeStieltjes_apply, ← massFunction_eq_map_real_Iic] using
+    ((μ.map ((↑) : ℝ≥0 → ℝ)).cumulativeStieltjes (μ.map_coe_nnreal_Iic_ne_top)).mono hxy
 
 /-- Every cumulative mass function is measurable, even when infinite masses are replaced by
 zero by the real-mass convention. -/
@@ -102,42 +107,9 @@ theorem measurable_massFunction (μ : Measure ℝ≥0) : Measurable (massFunctio
 /-- The mass function is continuous from the right, including at atoms. -/
 theorem continuousWithinAt_massFunction (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ]
     (x : ℝ) : ContinuousWithinAt (massFunction μ) (Ici x) x := by
-  have hfin (r : ℝ) : μ {p : ℝ≥0 | (p : ℝ) ≤ r} ≠ ∞ :=
-    ne_top_of_le_ne_top (isCompact_Icc (a := 0) (b := r.toNNReal)).measure_ne_top <|
-      measure_mono (fun p hp ↦
-        ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal r)⟩)
-  have hinter : (⋂ r > x, {p : ℝ≥0 | (p : ℝ) ≤ r}) = {p : ℝ≥0 | (p : ℝ) ≤ x} := by
-    ext p
-    simp only [mem_iInter, mem_ofPred_eq]
-    exact ⟨le_of_forall_gt_imp_ge_of_dense, fun hp r hr ↦ hp.trans hr.le⟩
-  have hlim := tendsto_measure_biInter_gt (μ := μ) (a := x)
-    (s := fun r : ℝ ↦ {p : ℝ≥0 | (p : ℝ) ≤ r})
-    (fun _ _ ↦ (measurableSet_le (by fun_prop) measurable_const).nullMeasurableSet)
-    (fun _ _ _ hij _ hp ↦ hp.trans hij) ⟨x + 1, by linarith, hfin _⟩
-  rw [hinter] at hlim
-  rw [ContinuousWithinAt, ← nhdsGT_sup_nhdsWithin_singleton, tendsto_sup]
-  exact ⟨(ENNReal.tendsto_toReal (hfin x)).comp hlim, continuousWithinAt_singleton⟩
-
-end TauCeti
-
-namespace MeasureTheory.Measure
-
-/-- Integrability of an exponential kernel on `ℝ≥0` forces local finiteness. The parameter can
-have either sign: continuity and strict positivity of the kernel suffice locally. -/
-theorem isLocallyFiniteMeasure_of_integrable_exp_neg_mul {μ : Measure ℝ≥0} {t : ℝ}
-    (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(t * (p : ℝ)))) μ) :
-    IsLocallyFiniteMeasure μ := by
-  constructor
-  intro x
-  refine ⟨{p | Real.exp (-(t * (x : ℝ))) / 2 < Real.exp (-(t * (p : ℝ)))}, ?_, ?_⟩
-  · exact (isOpen_lt continuous_const (by fun_prop)).mem_nhds (by
-      simp only [mem_ofPred_eq]
-      linarith [Real.exp_pos (-(t * (x : ℝ)))])
-  · exact hμ.measure_gt_lt_top (half_pos (Real.exp_pos _))
-
-end MeasureTheory.Measure
-
-namespace TauCeti
+  refine (((μ.map ((↑) : ℝ≥0 → ℝ)).cumulativeStieltjes
+    (μ.map_coe_nnreal_Iic_ne_top)).right_continuous x).congr (fun y _ ↦ ?_) ?_ <;>
+    rw [Measure.cumulativeStieltjes_apply, massFunction_eq_map_real_Iic]
 
 /-- An exponential upper bound for cumulative mass in terms of a Laplace transform. In
 particular, at `t = 1 / x` with `x > 0` the factor is the constant `exp 1`. -/
@@ -171,7 +143,7 @@ private theorem integral_massFunction_kernel_left (μ : Measure ℝ≥0) (t v : 
   have he : (fun p : ℝ≥0 ↦ (Ici (p : ℝ)).indicator (fun v ↦ Real.exp (-(t * v))) v) =
       {p : ℝ≥0 | (p : ℝ) ≤ v}.indicator (fun _ ↦ Real.exp (-(t * v))) := by
     ext p
-    rfl
+    simp only [indicator_apply, mem_Ici, mem_ofPred_eq]
   rw [he, integral_indicator_const _ (measurableSet_le (by fun_prop) measurable_const),
     smul_eq_mul, massFunction]
 
@@ -202,7 +174,8 @@ exponentially weighted mass function on the positive half-line. -/
 theorem integrableOn_massFunction_mul_exp_neg_mul {μ : Measure ℝ≥0} {t : ℝ} (ht : 0 < t)
     (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(t * (p : ℝ)))) μ) :
     IntegrableOn (fun v ↦ massFunction μ v * Real.exp (-(t * v))) (Ioi 0) := by
-  have := μ.isLocallyFiniteMeasure_of_integrable_exp_neg_mul hμ
+  have := Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
+    (by fun_prop) (fun p : ℝ≥0 ↦ Real.exp_pos (-(t * (p : ℝ)))) hμ
   have hi := (integrable_massFunction_kernel ht hμ).integral_prod_right
   exact hi.congr (.of_forall fun v ↦ integral_massFunction_kernel_left μ t v)
 
@@ -213,7 +186,8 @@ theorem laplaceTransform_eq_mul_integral_massFunction {μ : Measure ℝ≥0} {t 
     (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(t * (p : ℝ)))) μ) :
     laplaceTransform μ t =
       t * ∫ v in Ioi (0 : ℝ), massFunction μ v * Real.exp (-(t * v)) := by
-  have := μ.isLocallyFiniteMeasure_of_integrable_exp_neg_mul hμ
+  have := Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
+    (by fun_prop) (fun p : ℝ≥0 ↦ Real.exp_pos (-(t * (p : ℝ)))) hμ
   have hswap := integral_integral_swap
     (f := fun (p : ℝ≥0) v ↦ (Ici (p : ℝ)).indicator (fun v ↦ Real.exp (-(t * v))) v)
     (integrable_massFunction_kernel ht hμ)
