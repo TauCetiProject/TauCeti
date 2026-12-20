@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import Mathlib.LinearAlgebra.Matrix.Invertible
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Isotropic splittings of spaces of maps
@@ -29,6 +31,8 @@ induces a splitting of them.
 * `TauCeti.IsotropicSplitting.kroneckerSource_kCoord`, `kroneckerSource_lCoord`,
   `kroneckerSource_ιCoord`: the coordinates of `kroneckerSource` are `B ⊗ lᵀ`, `1 ⊗ kᵀ` and
   `1 ⊗ ιᵀ`.
+* `TauCeti.IsotropicSplitting.range_kroneckerSource_k_le`: the span of the frame `k` of
+  `kroneckerSource` grows with the span of the frame `k`, for splittings over any cores.
 
 The Gram computations behind the frames are `Matrix.conjTranspose_kronecker_mul_kronecker` and
 `Matrix.conjTranspose_kronecker_mul_kronecker_mul_kronecker`.
@@ -139,6 +143,23 @@ variable (hB : B.IsHermitian) (hB' : IsUnit B)
   rw [ιCoord_def, kroneckerSource_ι, Matrix.mul_assoc, h, ← Matrix.mul_assoc,
     nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp (D.kroneckerSource hB hB').isUnit_core),
     Matrix.one_mul]
+
+/-- **The induced frame grows with the frame**: for splittings `D` and `D'` of `A` over any cores
+`A₀` and `A₀'`, along `p` and `q`, if the span of the frame `k'` of `D'` lies in the span of the
+frame `k` of `D`, the span of the frame `k` of the splitting of the maps out of `A` induced by `D'`
+lies in that induced by `D`. -/
+theorem range_kroneckerSource_k_le {n₀' q : Type*} [Fintype n₀'] [DecidableEq n₀'] [Fintype q]
+    [DecidableEq q] {A₀' : Matrix n₀' n₀' R} {D' : IsotropicSplitting A A₀' q}
+    (h : LinearMap.range D'.k.mulVecLin ≤ LinearMap.range D.k.mulVecLin) :
+    LinearMap.range (D'.kroneckerSource hB hB').k.mulVecLin ≤
+      LinearMap.range (D.kroneckerSource hB hB').k.mulVecLin := by
+  obtain ⟨C, hC⟩ := exists_mul_eq_of_range_le fun j ↦ h (col_mem_range_mulVecLin D'.k j)
+  -- `B⁻¹ ⊗ (Cᴴ kᴴ A)ᵀ = (B⁻¹ ⊗ (kᴴ A)ᵀ) (1 ⊗ Cᴴᵀ)`.
+  have hk : (D'.kroneckerSource hB hB').k = (D.kroneckerSource hB hB').k * (1 ⊗ₖ (Cᴴ)ᵀ) := by
+    rw [kroneckerSource_k, kroneckerSource_k, ← mul_kronecker_mul, Matrix.mul_one,
+      ← transpose_mul, lCoord_def, lCoord_def, ← Matrix.mul_assoc, ← conjTranspose_mul, hC]
+  rw [hk, mulVecLin_mul]
+  exact LinearMap.range_comp_le_range _ _
 
 end Source
 

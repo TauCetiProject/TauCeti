@@ -23,10 +23,11 @@ positive and with compact resolvent. Suppose that the chart symbols `aᵢ` of `P
 `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K`
 
 for every `K ≥ 1` as in
-`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. By
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion`
-and `..._posPow_of_expansion`, every real power `A^z` is then a classical pseudodifferential
-operator of order `d z` on smooth functions. This file computes its principal symbol: at every
+`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. Every real power `A^z`
+is a classical pseudodifferential operator of order `d z` on smooth functions
+(`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow` and
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`). This file
+computes its principal symbol: at every
 covector `ξ ∈ T*ₓM` where the principal symbol `σ_d(P)(x, ξ)` is a positive real number `r`,
 
 `σ_{-d σ}(A^{-σ})(x, ξ) = r ^ (-σ)` and `σ_{d σ}(A^σ)(x, ξ) = r ^ σ` for every real `σ ≥ 0`.
@@ -34,7 +35,7 @@ covector `ξ ∈ T*ₓM` where the principal symbol `σ_d(P)(x, ξ)` is a positi
 Since `A` is positive, `σ_d(P)` is a positive real number at every nonzero covector
 (`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization`), and the
 chart expansions exist for every such `P`
-(`TauCeti.exists_isParameterElliptic_expansion_of_classicalPrincipalSymbol_pos`). So with no
+(`TauCeti.exists_expansion_of_classicalPrincipalSymbol_pos`). So with no
 hypothesis on the chart symbols, the principal symbol of `A^z` at every nonzero covector is the
 real power `σ_d(P)(x, ξ) ^ z`, for every real `z`.
 
@@ -307,7 +308,7 @@ expansions.** Let `P` and `A` be as in
 `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`, and
 `ξ ∈ T*ₓM` a covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real
 `σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there, as in
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion`,
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`,
 has principal symbol `r ^ σ` of order `d σ` at `ξ`. -/
 theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion
     [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
@@ -360,12 +361,14 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow
   have hσP := hPe.classicalPrincipalSymbol_pos_of_chartSobolevRealization hμ he hφ hm.le
     hA.isFormalAdjoint hpos
   obtain ⟨hr, him⟩ := Complex.pos_iff.1 (hσP x hξ)
-  obtain ⟨ψ, ψ₁, θ, a, R, p, ρ, b, hφψ, hψψ₁, hψ₁θ, ha, hRneg, hp, hpd, hbd, hpa⟩ :=
-    exists_isParameterElliptic_expansion_of_classicalPrincipalSymbol_pos he
+  obtain ⟨ψ', ψ₁', θ', hφψ', hψψ₁', hψ₁θ'⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  obtain ⟨a', R', p', b', ha', hRneg', hp', hpd', hbd', hpa'⟩ :=
+    exists_expansion_of_classicalPrincipalSymbol_pos he
       (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
-      fun y _ hη ↦ hσP y hη
-  exact hPe.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion hμ he hφ hφψ hψψ₁ hψ₁θ ha
-    hRneg hp hpd hbd hpa hm hA h hpos hker hr (Complex.ext (by simp) (by simp [← him])) hT
+      (fun y _ hη ↦ hσP y hη) hψψ₁' hψ₁θ'
+  exact hPe.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion hμ he hφ hφψ' hψψ₁' hψ₁θ'
+    ha' (R := fun _ ↦ R') (fun _ ↦ hRneg') hp' (ρ := fun _ ↦ 2) hpd' hbd' hpa' hm hA h hpos hker
+    hr (Complex.ext (by simp) (by simp [← him])) hT
 
 /-- **The principal symbols of the positive powers of a positive elliptic operator.** Let `P` and
 `A` be as in `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow`, and
