@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -43,6 +44,8 @@ neighbourhood inside any given identity neighbourhood.
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
+* `Subgroup.isClosed_sup_of_normal_left` and `AddSubgroup.isClosed_sup_of_normal_left`
+  give closedness of the join of a closed normal subgroup and a compact subgroup.
 -/
 
 public section
@@ -142,5 +145,15 @@ theorem IsClosed.div_right_of_isCompact {G : Type*} [TopologicalSpace G] [Group 
     IsClosed (t / s) := by
   rw [div_eq_mul_inv]
   exact ht.mul_right_of_isCompact hs.inv
+
+/-- The join of a closed normal subgroup and a compact subgroup is closed. -/
+@[to_additive /-- The join of a closed normal additive subgroup and a compact additive subgroup
+is closed. -/]
+theorem Subgroup.isClosed_sup_of_normal_left {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {N H : Subgroup G} [N.Normal]
+    (hN : IsClosed (N : Set G)) (hH : IsCompact (H : Set G)) :
+    IsClosed (↑(N ⊔ H) : Set G) := by
+  rw [Subgroup.normal_mul]
+  exact hN.mul_right_of_isCompact hH
 
 end

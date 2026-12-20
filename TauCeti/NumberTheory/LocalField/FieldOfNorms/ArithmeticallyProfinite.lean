@@ -10,6 +10,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Index.Supremum
+import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
 # Arithmetically profinite extensions
@@ -212,19 +213,6 @@ theorem iSup_upperRamificationSubextension :
 
 end Henselian
 
-/-- When the absolute upper group is normal, its join with a fixing subgroup is closed. -/
-theorem isClosed_absoluteUpperRamificationGroup_sup_fixingSubgroup
-    (L : IntermediateField K (AlgebraicClosure K)) (O : ValuationSubring (AlgebraicClosure K))
-    (u : ℝ) [(absoluteUpperRamificationGroup K O u).Normal] :
-    IsClosed ((absoluteUpperRamificationGroup K O u ⊔ L.fixingSubgroup :
-      Subgroup (Field.absoluteGaloisGroup K)) : Set (Field.absoluteGaloisGroup K)) := by
-  -- Apply the equality directly since rewriting does not identify the two presentations
-  -- of the absolute Galois group in the join.
-  refine (congrArg IsClosed (Subgroup.normal_mul (absoluteUpperRamificationGroup K O u)
-    (L.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup K)))).mpr ?_
-  exact ((isClosed_absoluteUpperRamificationGroup O u).isCompact.mul
-    (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact).isClosed
-
 /-- **Stability under finite extensions at the top** (Wintenberger 1983, Prop. 1.2.3).
 Suppose every `K`-automorphism of the algebraic closure preserves `O`. If `L / M` is finite,
 then `L / K` is APF exactly when `M / K` is. Neither extension needs to be separable. -/
@@ -246,7 +234,8 @@ theorem isArithmeticallyProfinite_iff_of_finite_top
     exact mul_ne_zero (mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right) hrel)
       Subgroup.index_ne_zero
   exact Subgroup.isOpen_of_isClosed_of_finiteIndex _
-    (isClosed_absoluteUpperRamificationGroup_sup_fixingSubgroup L O u)
+    (Subgroup.isClosed_sup_of_normal_left (isClosed_absoluteUpperRamificationGroup O u)
+      (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact)
 
 section Separable
 
@@ -283,7 +272,9 @@ theorem isArithmeticallyProfinite_iff_forall_finiteDimensional
       ∀ u : ℝ, FiniteDimensional K (L.upperRamificationSubextension O u) := by
   refine ⟨fun h u ↦ h.finiteDimensional_upperRamificationSubextension u, fun h u ↦ ?_⟩
   have := normal_absoluteUpperRamificationGroup O hO u
-  have hclosed := isClosed_absoluteUpperRamificationGroup_sup_fixingSubgroup L O u
+  have hclosed := Subgroup.isClosed_sup_of_normal_left
+    (isClosed_absoluteUpperRamificationGroup O u)
+    (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact
   have := h u
   have hopen := (L.upperRamificationSubextension O u).fixingSubgroup_isOpen
   rwa [fixingSubgroup_upperRamificationSubextension_of_isClosed hclosed] at hopen

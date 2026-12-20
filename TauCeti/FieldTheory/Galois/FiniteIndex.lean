@@ -56,6 +56,9 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   `[U : V]`.
 * `IntermediateField.relfinrank_fixedField_eq_relIndex`: for closed `V ≤ U`, the degree is
   `[U : V]`.
+* `IntermediateField.relIndex_fixingSubgroup_eq_index_extendScalars` identifies the relative
+  index `[G_E : G_L]` for intermediate fields `E ≤ L` with the index of the fixing subgroup
+  of `L` in the group of `E`-automorphisms of `M`.
 
 ## References
 
