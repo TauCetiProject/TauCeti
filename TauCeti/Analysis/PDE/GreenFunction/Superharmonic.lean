@@ -169,20 +169,19 @@ theorem setAverage_ball_rescaledBallGreenKernel_le (hn : n ≠ 2) (hr : 0 < r)
       hxr).setAverage_ball_eq hr]
   exact sub_le_sub_right hΦ _
 
-/-- **The super-mean-value inequality of the Green function in its pole.** For `n ≥ 3`, a pole
-`y` of the ball `B(c, R)` and a closed ball `closedBall x r ⊆ B(c, R)`,
+/-- **The super-mean-value inequality of the Green function in its pole.** For `n ≠ 0, 2`, a
+pole `y` of the ball `B(c, R)` and a closed ball `closedBall x r ⊆ B(c, R)`,
 `∫_{B(x, r)} G(z, y) dz ≤ |B(x, r)| G(x, y)`. -/
-theorem setLIntegral_ball_greenFunction_ball_le (hn : 3 ≤ n)
+theorem setLIntegral_ball_greenFunction_ball_le (hn2 : n ≠ 2) (hn0 : n ≠ 0)
     (hxr : closedBall x r ⊆ ball c R) (hy : y ∈ ball c R) :
     ∫⁻ z in ball x r, greenFunction (ball c R) z y ≤
       volume (ball x r) * greenFunction (ball c R) x y := by
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
-  have hn2 : n ≠ 2 := by omega
-  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn0⟩⟩
   have hx : x ∈ ball c R := hxr (mem_closedBall_self hr.le)
   rcases eq_or_ne x y with rfl | hxy
-  · rw [greenFunction_ball_self hn2 (by omega) hx,
+  · rw [greenFunction_ball_self hn2 hn0 hx,
       ENNReal.mul_top (measure_ball_pos volume x hr).ne']
     exact le_top
   -- Off the pole the integrand is the real kernel, which is nonnegative there.
@@ -258,7 +257,7 @@ private theorem setLIntegral_ball_setLIntegral_greenFunction_ball_le (hn : 3 ≤
         refine setLIntegral_mono' measurableSet_ball fun y hy ↦ ?_
         rw [← setLIntegral_congr_fun measurableSet_ball fun z hz ↦
           greenFunction_ball_eq_greenKernelAux hn (hxr (ball_subset_closedBall hz)) hy]
-        exact setLIntegral_ball_greenFunction_ball_le hn hxr hy
+        exact setLIntegral_ball_greenFunction_ball_le (by omega) (by omega) hxr hy
     _ = (∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν) * volume (ball x r) := by
         rw [lintegral_const_mul' _ _ measure_ball_lt_top.ne, mul_comm]
 
