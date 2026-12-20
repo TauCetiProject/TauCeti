@@ -168,3 +168,22 @@ theorem map_mul_mul_eq_mul_mul_of_map_mul_eq {R G ι κ μ : Type*} [Semiring R]
   rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
 
 end Matrix
+
+namespace TauCeti
+
+/-- Flattening equivalence identifying `d`-tuples of `n × n` matrices with functions on
+`Fin d × n × n`. -/
+def matrixTupleCoords (d : ℕ) (n R : Type*) :
+    (Fin d → Matrix n n R) ≃ (Fin d × n × n → R) where
+  toFun X p := X p.1 p.2.1 p.2.2
+  invFun v k a b := v (k, a, b)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp] theorem matrixTupleCoords_apply {d : ℕ} {n R : Type*} (X : Fin d → Matrix n n R)
+    (p : Fin d × n × n) : matrixTupleCoords d n R X p = X p.1 p.2.1 p.2.2 := (rfl)
+
+@[simp] theorem matrixTupleCoords_symm_apply {d : ℕ} {n R : Type*} (v : Fin d × n × n → R)
+    (k : Fin d) (a b : n) : (matrixTupleCoords d n R).symm v k a b = v (k, a, b) := (rfl)
+
+end TauCeti

@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Polynomial.Div
+import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Right evaluation and division of matrix polynomials
@@ -363,6 +365,25 @@ theorem natDegree_matPolyEquiv_divByCharmatrixRight (A : Matrix n n R[X]) (B : M
       Subsingleton.elim (matPolyEquiv A) 0]
   rw [divByCharmatrixRight, AlgEquiv.apply_symm_apply,
     natDegree_divByMonicRight _ (monic_X_sub_C B), natDegree_X_sub_C]
+
+/-- Equal right factorizations determine both the last linear factor and its quotient when
+the determinant of the first quotient is coprime to the other factor's characteristic polynomial. -/
+theorem eq_of_mul_charmatrix_eq_of_isCoprime {A B : Matrix n n R[X]} {S T : Matrix n n R}
+    (h : A * S.charmatrix = B * T.charmatrix) (hcop : IsCoprime A.det T.charpoly) :
+    S = T ∧ A = B := by
+  have hunit := isUnit_aeval_of_isCoprime (aeval_self_charpoly T) hcop.symm
+  have hmul : A.det • S.charmatrix = (A.adjugate * B) * T.charmatrix := by
+    have := congrArg (fun M ↦ A.adjugate * M) h
+    simpa only [← mul_assoc, adjugate_mul, ← smul_eq_mul_diagonal,
+      Matrix.smul_mul, Matrix.one_mul] using this
+  have hzero : (T - S) * aeval T A.det = 0 := by
+    have := congrArg (fun M ↦ M.evalRight T) hmul
+    simpa only [evalRight_smul, evalRight_charmatrix, evalRight_mul_charmatrix_self] using this
+  have hST := (sub_eq_zero.mp (hunit.mul_left_eq_zero.mp hzero)).symm
+  refine ⟨hST, ?_⟩
+  rw [hST] at h
+  simpa only [mul_divByCharmatrixRight_cancel] using
+    congrArg (fun M ↦ M.divByCharmatrixRight T) h
 
 end CommRing
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Product
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Swap
 public import TauCeti.RingTheory.MvPolynomial.RationalMap
@@ -13,8 +14,8 @@ import Mathlib.LinearAlgebra.Matrix.Adjugate
 /-!
 # Adjacent swaps on tuples of linear matrix factors
 
-For `X : Fin d → Matrix n n K` and `i : Fin (d - 1)`, `TauCeti.adjSwap i X` applies
-`Matrix.factorSwap` to `(X (strand i), X (strandSucc i))` on `TauCeti.CanAdjSwap i X`, leaving
+For `X : Fin d → Matrix n n K` and `i : Fin (d - 1)`, `Fin.adjSwap i X` applies
+`Matrix.factorSwap` to `(X (strand i), X (strandSucc i))` on `Fin.CanAdjSwap i X`, leaving
 all other entries fixed. We prove product preservation, characteristic-polynomial permutation,
 involutivity, conjugation/block/diagonal compatibility, and construct the polynomial rational-map
 presentation `TauCeti.adjSwapPresentation` in coordinates `TauCeti.matrixTupleCoords`.
@@ -29,22 +30,9 @@ public section
 
 open Polynomial Matrix TauCeti.BraidGroup
 
-namespace TauCeti
+open TauCeti
 
-/-- Flattening equivalence identifying `d`-tuples of `n × n` matrices with functions on
-`Fin d × n × n`. -/
-def matrixTupleCoords (d : ℕ) (n R : Type*) :
-    (Fin d → Matrix n n R) ≃ (Fin d × n × n → R) where
-  toFun X p := X p.1 p.2.1 p.2.2
-  invFun v k a b := v (k, a, b)
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp] theorem matrixTupleCoords_apply {d : ℕ} {n R : Type*} (X : Fin d → Matrix n n R)
-    (p : Fin d × n × n) : matrixTupleCoords d n R X p = X p.1 p.2.1 p.2.2 := (rfl)
-
-@[simp] theorem matrixTupleCoords_symm_apply {d : ℕ} {n R : Type*} (v : Fin d × n × n → R)
-    (k : Fin d) (a b : n) : (matrixTupleCoords d n R).symm v k a b = v (k, a, b) := (rfl)
+namespace Fin
 
 section Field
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
@@ -178,6 +166,12 @@ theorem adjSwap_diagonal {i : Fin (d - 1)} {a : Fin d → n → K}
 
 end Field
 
+end Fin
+
+open Fin
+
+namespace TauCeti
+
 section Presentation
 
 private noncomputable def coordMatrix (d : ℕ) (n R : Type*) [CommSemiring R] (k : Fin d) :
@@ -205,6 +199,29 @@ noncomputable def adjSwapPresentation (d : ℕ) (n R : Type*) [CommRing R] [Fint
       if p.1 = strand i then (denom • X + corr) p.2.1 p.2.2
       else if p.1 = strandSucc i then (denom • Y - corr) p.2.1 p.2.2
       else denom * MvPolynomial.X p }
+
+theorem adjSwapPresentation_denom (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
+    [DecidableEq n] (i : Fin (d - 1)) :
+    (adjSwapPresentation d n R i).denom =
+      let X : Matrix n n (MvPolynomial (Fin d × n × n) R) :=
+        Matrix.of fun a b ↦ MvPolynomial.X (strand i, a, b)
+      let Y : Matrix n n (MvPolynomial (Fin d × n × n) R) :=
+        Matrix.of fun a b ↦ MvPolynomial.X (strandSucc i, a, b)
+      sylvesterDet Y X * (sylvesterAdj Y X).det := (rfl)
+
+theorem adjSwapPresentation_num (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
+    [DecidableEq n] (i : Fin (d - 1)) (p : Fin d × n × n) :
+    (adjSwapPresentation d n R i).num p =
+      let X : Matrix n n (MvPolynomial (Fin d × n × n) R) :=
+        Matrix.of fun a b ↦ MvPolynomial.X (strand i, a, b)
+      let Y : Matrix n n (MvPolynomial (Fin d × n × n) R) :=
+        Matrix.of fun a b ↦ MvPolynomial.X (strandSucc i, a, b)
+      let Δ := sylvesterDet Y X
+      let corr := (Δ * Δ) • (sylvesterAdj Y X).adjugate
+      let denom := (adjSwapPresentation d n R i).denom
+      if p.1 = strand i then (denom • X + corr) p.2.1 p.2.2
+      else if p.1 = strandSucc i then (denom • Y - corr) p.2.1 p.2.2
+      else denom * MvPolynomial.X p := (rfl)
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
 
@@ -236,7 +253,7 @@ theorem eval_adjSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Matrix n
     eval_det_sylvesterAdj_coordMatrix]
 
 /-- A tuple `X` lies in the domain of `adjSwapPresentation i` iff `CanAdjSwap i X`. -/
-theorem mem_dom_adjSwapPresentation_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
+@[simp] theorem mem_dom_adjSwapPresentation_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
     matrixTupleCoords d n K X ∈ (adjSwapPresentation d n K i).dom ↔ CanAdjSwap i X := by
   rw [RationalMapPresentation.mem_dom_iff, eval_adjSwapPresentation_denom, mul_ne_zero_iff,
     canAdjSwap_iff, canSwap_iff]

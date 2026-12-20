@@ -12,13 +12,14 @@ import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 /-!
 # Reordering linear matrix factors by arbitrary permutations
 
-For a word `ω : List (Fin (d - 1))`, `TauCeti.wordSwap ω X` applies `TauCeti.adjSwap` along `ω`
-on `TauCeti.CanWordSwap ω X`, represented rationally by `TauCeti.wordSwapPresentation`.
+For a word `ω : List (Fin (d - 1))`, `List.wordSwap ω X` applies `Fin.adjSwap` along `ω`
+on `List.CanWordSwap ω X`, represented rationally by `TauCeti.wordSwapPresentation`.
 
 For `σ : Equiv.Perm (Fin d)`, choosing `(permCoxeterSystem d).reducedWord σ` defines
-`TauCeti.factorReorder σ X` on the Zariski-open locus `TauCeti.CanReorder σ X`, with presentation
-`TauCeti.factorReorderPresentation`. It normalizes `1` and `transposition i`, preserves
-`TauCeti.charmatrixProd`, and permutes characteristic polynomials by `σ`. Under pairwise coprime
+`Equiv.Perm.factorReorder σ X` on the Zariski-open locus `Equiv.Perm.CanReorder σ X`.
+The presentation is `TauCeti.factorReorderPresentation`. It normalizes `1` and `transposition i`,
+preserves `TauCeti.charmatrixProd`, and permutes characteristic polynomials by `σ`.
+Under pairwise coprime
 characteristic polynomials it is unique, word-independent, and satisfies composition and inverse
 laws. It commutes with conjugation and acts blockwise on block-diagonal tuples. Its domain
 contains diagonal tuples with pairwise disjoint spectra, on which it permutes the factors by `σ`.
@@ -31,7 +32,7 @@ contains diagonal tuples with pairwise disjoint spectra, on which it permutes th
 
 public section
 
-open Polynomial Matrix TauCeti.BraidGroup
+open Polynomial Matrix TauCeti.BraidGroup TauCeti Fin
 
 namespace TauCeti
 
@@ -54,6 +55,10 @@ theorem wordSwapPresentation_append_singleton (ω : List (Fin (d - 1))) (i : Fin
   simp [wordSwapPresentation]
 
 end WordPresentation
+
+end TauCeti
+
+namespace List
 
 section WordSwap
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
@@ -102,7 +107,8 @@ private theorem wordSwapPresentation_spec (ω : List (Fin (d - 1))) :
         eval_adjSwapPresentation i hX.2, wordSwap_append, wordSwap_cons, wordSwap_nil]
 
 /-- A tuple `X` lies in the domain of `wordSwapPresentation ω` iff `CanWordSwap ω X`. -/
-theorem mem_dom_wordSwapPresentation_iff (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
+@[simp] theorem mem_dom_wordSwapPresentation_iff (ω : List (Fin (d - 1)))
+    (X : Fin d → Matrix n n K) :
     matrixTupleCoords d n K X ∈ (wordSwapPresentation d n K ω).dom ↔ CanWordSwap ω X :=
   (wordSwapPresentation_spec ω).1 X
 
@@ -203,7 +209,7 @@ theorem wordSwap_fromBlocks {ω : List (Fin (d - 1))}
 `CanWordSwap ω` iff both block tuples do. -/
 theorem canWordSwap_fromBlocks_iff {ω : List (Fin (d - 1))}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
-    (hcop : Pairwise fun i j ↦
+    (hcop : _root_.Pairwise fun i j ↦
       IsCoprime (fromBlocks (X₁ i) 0 0 (X₂ i)).charpoly
         (fromBlocks (X₁ j) 0 0 (X₂ j)).charpoly) :
     CanWordSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) ↔
@@ -231,7 +237,7 @@ end Blocks
 
 /-- Diagonal tuples with pairwise disjoint spectra lie in `CanWordSwap ω`. -/
 theorem canWordSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
-    (h : Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
+    (h : _root_.Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
     CanWordSwap ω (fun k ↦ diagonal (a k)) := by
   induction ω generalizing a with
   | nil => simp
@@ -243,7 +249,7 @@ theorem canWordSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
 
 /-- On diagonal tuples with pairwise disjoint spectra, `wordSwap ω` permutes entries. -/
 theorem wordSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
-    (h : Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
+    (h : _root_.Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
     wordSwap ω (fun k ↦ diagonal (a k)) =
       fun k ↦ diagonal (a ((permCoxeterSystem d).wordProd ω k)) := by
   induction ω generalizing a with
@@ -255,6 +261,12 @@ theorem wordSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
     funext k; simp [permCoxeterSystem_wordProd, Equiv.Perm.mul_apply]
 
 end WordSwap
+
+end List
+
+open List
+
+namespace TauCeti
 
 section ReorderPresentation
 variable (d : ℕ) (n R : Type*) [CommRing R] [Fintype n] [DecidableEq n]
@@ -278,6 +290,10 @@ theorem factorReorderPresentation_def (σ : Equiv.Perm (Fin d)) :
   simp
 
 end ReorderPresentation
+
+end TauCeti
+
+namespace Equiv.Perm
 
 section Reorder
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
@@ -309,7 +325,7 @@ theorem factorReorder_def (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K)
   rw [factorReorder, ← permCoxeterSystem_simple i, CoxeterSystem.reducedWord_simple]; simp
 
 /-- A tuple `X` lies in the domain of `factorReorderPresentation σ` iff `CanReorder σ X`. -/
-theorem mem_dom_factorReorderPresentation_iff (σ : Equiv.Perm (Fin d))
+@[simp] theorem mem_dom_factorReorderPresentation_iff (σ : Equiv.Perm (Fin d))
     (X : Fin d → Matrix n n K) :
     matrixTupleCoords d n K X ∈ (factorReorderPresentation d n K σ).dom ↔ CanReorder σ X :=
   mem_dom_wordSwapPresentation_iff _ X
@@ -349,7 +365,7 @@ theorem factorReorder_eq_iff {σ : Equiv.Perm (Fin d)} {X Y : Fin d → Matrix n
 
 /-- Under pairwise coprime characteristic polynomials, the reordered factorization exists
 and is unique on `CanReorder σ X`. -/
-theorem existsUnique_charmatrixProd_eq_of_canReorder {σ : Equiv.Perm (Fin d)}
+theorem existsUnique_charmatrixProd_eq_and_charpoly_eq_of_canReorder {σ : Equiv.Perm (Fin d)}
     {X : Fin d → Matrix n n K} (h : CanReorder σ X)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :
     ∃! Y : Fin d → Matrix n n K,
@@ -457,4 +473,4 @@ theorem dom_factorReorderPresentation_nonempty (d : ℕ) (n K : Type*) [Field K]
 
 end Reorder
 
-end TauCeti
+end Equiv.Perm

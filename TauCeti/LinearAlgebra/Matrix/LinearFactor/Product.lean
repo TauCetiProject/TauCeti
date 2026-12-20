@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Adjugate
-import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Data.List.ProdOfFn
 
@@ -126,25 +125,6 @@ theorem charmatrixProd_eq_of_eq_except_adj {d : ℕ} {X Y : Fin d → Matrix n n
   have hi : (strand i : ℕ) + 1 = strandSucc i := by simp
   exact List.prod_ofFn_eq_of_eq_except_adj hi (s := fun k ↦ (X k).charmatrix)
     (t := fun k ↦ (Y k).charmatrix) (fun k h₁ h₂ ↦ by rw [hrest k h₁ h₂]) hadj
-
-/-- Equal right factorizations determine both the last linear factor and its quotient when
-the determinant of the first quotient is coprime to the other factor's characteristic polynomial. -/
-theorem eq_of_mul_charmatrix_eq_of_isCoprime {A B : Matrix n n R[X]} {S T : Matrix n n R}
-    (h : A * S.charmatrix = B * T.charmatrix) (hcop : IsCoprime A.det T.charpoly) :
-    S = T ∧ A = B := by
-  have hunit := isUnit_aeval_of_isCoprime (aeval_self_charpoly T) hcop.symm
-  have hmul : A.det • S.charmatrix = (A.adjugate * B) * T.charmatrix := by
-    have := congrArg (fun M ↦ A.adjugate * M) h
-    simpa only [← mul_assoc, adjugate_mul, ← smul_eq_mul_diagonal,
-      Matrix.smul_mul, Matrix.one_mul] using this
-  have hzero : (T - S) * aeval T A.det = 0 := by
-    have := congrArg (fun M ↦ M.evalRight T) hmul
-    simpa only [evalRight_smul, evalRight_charmatrix, evalRight_mul_charmatrix_self] using this
-  have hST := (sub_eq_zero.mp (hunit.mul_left_eq_zero.mp hzero)).symm
-  refine ⟨hST, ?_⟩
-  rw [hST] at h
-  simpa only [mul_divByCharmatrixRight_cancel] using
-    congrArg (fun M ↦ M.divByCharmatrixRight T) h
 
 /-- **Multi-factor uniqueness.** Two ordered products of monic linear matrix factors with the
 same product and matching pairwise coprime characteristic polynomials coincide. -/
