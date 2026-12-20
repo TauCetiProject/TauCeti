@@ -463,17 +463,6 @@ theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x
   exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_ne_neg_one A _ _
     (isComplexLinearOperator_torusCauchyRiemannOperator ν) hp hp_top
 
-variable (A hν hμ p) in
-/-- The realizations along a segment of coefficients are the segment of operators from `D` to
-`D'`. -/
-private theorem torusCauchyRiemannSobolevL_add_mul_sub_eq_lineMap {ν' μ' : ℂ ⧸ Λ → ℂ}
-    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (t : ℝ) :
-    torusCauchyRiemannSobolevL A (hν.add_mul_sub hν' (t : ℂ)) (hμ.add_mul_sub hμ' (t : ℂ)) p =
-      AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
-        (torusCauchyRiemannSobolevL A hν' hμ' p) t := by
-  rw [torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t, AffineMap.lineMap_apply_module',
-    add_comm]
-
 variable (A hν hμ) in
 /-- The determinant signs of the two ends of a segment of coefficients, read as the determinant
 signs of the real Cauchy–Riemann operators at the ends of the segment. -/
