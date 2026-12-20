@@ -873,8 +873,8 @@ variable {A : Type*} [CommRing A]
 /-- **A quotient inside a non-maximal prime has infinite length.** If `I ≤ P` for a prime `P` that
 is not maximal, then `A ⧸ I` has infinite length: it surjects onto the domain `A ⧸ P`, which is
 not a field and hence not Artinian. -/
-theorem length_quotient_eq_top_of_le {I P : Ideal A} [P.IsPrime] (hP : ¬ P.IsMaximal)
-    (hIP : I ≤ P) : Module.length A (A ⧸ I) = ⊤ := by
+theorem length_quotient_eq_top_of_le {I : Ideal A} (P : Ideal A) [P.IsPrime]
+    (hP : ¬ P.IsMaximal) (hIP : I ≤ P) : Module.length A (A ⧸ I) = ⊤ := by
   refine eq_top_iff.mpr (le_of_eq_of_le ?_
     (Module.length_le_of_surjective _ (Submodule.factor_surjective hIP)))
   by_contra h
@@ -995,7 +995,8 @@ theorem length_localizedModule_quotient_eq_one (𝔭 : Ideal A) [𝔭.IsPrime] :
 /-- **The localization of `A ⧸ I` away from `V(I)` vanishes.** For an ideal `I` and a prime `𝔮`
 not containing `I`, the localization `(A ⧸ I)_𝔮` has length zero over `A_𝔮`: `𝔮` lies outside the
 support `V(I)` of `A ⧸ I`. -/
-theorem length_localizedModule_quotient_eq_zero {I 𝔮 : Ideal A} [𝔮.IsPrime] (h : ¬ I ≤ 𝔮) :
+theorem length_localizedModule_quotient_eq_zero (I : Ideal A) {𝔮 : Ideal A} [𝔮.IsPrime]
+    (h : ¬ I ≤ 𝔮) :
     Module.length (Localization.AtPrime 𝔮) (LocalizedModule 𝔮.primeCompl (A ⧸ I)) = 0 :=
   Module.length_eq_zero_iff.mpr <| (Module.notMem_support_iff (p := ⟨𝔮, ‹_›⟩)).mp <| by
     rwa [Module.support_eq_zeroLocus, Ideal.annihilator_quotient, PrimeSpectrum.mem_zeroLocus,

@@ -13,11 +13,11 @@ public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 import Mathlib.Algebra.Module.LocalizedModule.Exact
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Module.Torsion.Snake
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.LocalRing.Length
@@ -61,6 +61,8 @@ rational function `r` on `W`, the identity says that the coefficient at `x` of t
 ## Main results
 
 * `TauCeti.length_quotSMulTop_eq_length_torsionBy_add_finsum`: the formula for `ℓ_R(M ⧸ aM)`.
+* `TauCeti.ord_eq_finsum_length_mul_ord_of_krullDimLE_one`: the case `M = R`, over a Noetherian
+  ring of dimension at most one.
 * `TauCeti.ord_eq_finsum_length_mul_ord`: the case `M = R`, over a Noetherian local ring of any
   dimension.
 * `TauCeti.ord_mul_length_quotient_map_maximalIdeal_eq_finsum`: the formula along a flat local
@@ -161,7 +163,7 @@ private lemma length_quotSMulTop_quotient_eq (p : PrimeSpectrum R) :
         (finsum_congr fun hq ↦ ?_).trans finsum_zero, finsum_eq_if, ite_eq_left hp,
         Ideal.length_localizedModule_quotient_eq_one, one_mul]
       -- At a minimal prime `q ≠ p`, `p ⊄ q` by minimality of `q`.
-      rw [Ideal.length_localizedModule_quotient_eq_zero fun hle ↦ hqp (PrimeSpectrum.ext
+      rw [Ideal.length_localizedModule_quotient_eq_zero _ fun hle ↦ hqp (PrimeSpectrum.ext
         ((hq.2 ⟨p.isPrime, bot_le⟩ hle).antisymm hle)), zero_mul]
     rw [htor, Module.length_bot, zero_add, hsum, Ring.ord,
       ← Module.length_eq_of_surjective (R := R ⧸ p.asIdeal) (S := R) Ideal.Quotient.mk_surjective,
@@ -174,7 +176,7 @@ private lemma length_quotSMulTop_quotient_eq (p : PrimeSpectrum R) :
     have hsum : minimalPrimesSum a (R ⧸ p.asIdeal) = 0 := by
       refine finsum_eq_zero_of_forall_eq_zero fun q ↦
         (finsum_congr fun hq ↦ ?_).trans finsum_zero
-      rw [Ideal.length_localizedModule_quotient_eq_zero fun hle ↦ hp ?_, zero_mul]
+      rw [Ideal.length_localizedModule_quotient_eq_zero _ fun hle ↦ hp ?_, zero_mul]
       rwa [hmax.eq_of_le hq.1.1.ne_top hle]
     have hrange : a • (⊤ : Submodule R (R ⧸ p.asIdeal)) =
         LinearMap.range (DistribSMul.toLinearMap R (R ⧸ p.asIdeal) a) := by
@@ -232,18 +234,10 @@ theorem length_quotSMulTop_eq_length_torsionBy_add_finsum (M : Type u) [AddCommG
 
 end Formula
 
-/-- The localization of the module `R` at a prime `q` has the length of the ring `R_q` over
-itself. -/
-private lemma length_localizedModule_self (q : PrimeSpectrum R) :
-    Module.length (Localization.AtPrime q.asIdeal) (LocalizedModule.AtPrime q.asIdeal R) =
-      Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal) :=
-  (IsLocalizedModule.length_eq_length_localizedModule q.asIdeal.primeCompl
-    (Algebra.linearMap R (Localization.AtPrime q.asIdeal))).symm
-
 /-- The order of a non-zero-divisor as a sum over the minimal primes, over a Noetherian ring of
-Krull dimension at most one: the case `M = R` of
+Krull dimension at most one: `ord_R(a) = Σ_q ℓ_{R_q}(R_q) · ord_{R/q}(a)`, the case `M = R` of
 `TauCeti.length_quotSMulTop_eq_length_torsionBy_add_finsum`. -/
-private lemma ord_eq_finsum_length_mul_ord_of_krullDimLE_one [IsNoetherianRing R]
+theorem ord_eq_finsum_length_mul_ord_of_krullDimLE_one [IsNoetherianRing R]
     [Ring.KrullDimLE 1 R] {a : R} (ha : a ∈ R⁰) :
     Ring.ord R a = ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal ∈ minimalPrimes R),
       Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal) *
@@ -256,7 +250,7 @@ private lemma ord_eq_finsum_length_mul_ord_of_krullDimLE_one [IsNoetherianRing R
   have hspan : Ideal.span {a} = a • (⊤ : Ideal R) := by
     simp [← Submodule.ideal_span_singleton_smul]
   rw [htor, Module.length_bot, zero_add] at h
-  simp only [length_localizedModule_self] at h
+  simp only [Ideal.length_localizedModule_self] at h
   rw [Ring.ord, (Submodule.quotEquivOfEq _ _ hspan).length_eq, h]
 
 /-- If `R ⧸ aR` has infinite length, then some minimal prime `q` has `ord_{R/q}(a)` infinite:
@@ -289,7 +283,7 @@ private lemma exists_mem_minimalPrimes_ord_eq_top [IsNoetherianRing R] {a : R}
     Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective hker
   refine ⟨q, hq, ?_⟩
   rw [Ring.ord]
-  refine Ideal.length_quotient_eq_top_of_le (fun h ↦ hpmax ?_)
+  refine Ideal.length_quotient_eq_top_of_le _ (fun h ↦ hpmax ?_)
     ((Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_map_of_mem _ hap))
   rw [← hcomap]
   exact Ideal.comap_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
@@ -344,12 +338,7 @@ theorem ord_mul_length_quotient_map_maximalIdeal_eq_finsum {A B : Type*} [CommRi
           Ring.ord (B ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal (algebraMap A B a)) := by
   -- By flatness, `a` stays a non-zero-divisor in `B`, and
   -- `ℓ_B(B ⧸ aB) = ord_A(a) · ℓ_B(B ⧸ m_A B)`.
-  have hreg : IsSMulRegular B (algebraMap A B a) :=
-    (isSMulRegular_algebraMap_iff (A := B) (M := B)).mpr
-      (Module.Flat.isSMulRegular_of_nonZeroDivisors ha)
-  have hb : algebraMap A B a ∈ B⁰ :=
-    mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ hreg.right_eq_zero_of_smul (by
-      rw [smul_eq_mul, mul_comm, hx])
+  have hb : algebraMap A B a ∈ B⁰ := Module.Flat.algebraMap_mem_nonZeroDivisors ha
   have h := IsLocalRing.length_quotient_map_comp (RingHom.id A) (algebraMap A B)
     (RingHom.flat_algebraMap_iff.mpr inferInstance) (Ideal.span {a})
   rw [RingHom.comp_id, Ideal.map_span, Set.image_singleton, Ideal.map_id] at h
