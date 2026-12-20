@@ -158,11 +158,9 @@ example :
   · rw [SkewLatticeDatum.AdaptedBasis.divDualSublattice_weight]; simp [B]
   rw [eq_top_iff]
   intro x _
-  rw [SkewLatticeDatum.mem_divDualSublattice_dualSublattice_iff]
-  dsimp only [d]
-  rw [← (Pi.basisFun ℤ (Fin 1)).sum_repr x, Finset.univ_unique, Finset.sum_singleton,
-    Fin.default_eq_zero, Pi.basisFun_repr, smul_comm]
-  exact Submodule.smul_mem _ (x 0) (Submodule.subset_span ⟨0, rfl⟩)
+  rw [SkewLatticeDatum.mem_divDualSublattice_dualSublattice_iff, B.mem_dualSublattice_iff]
+  intro i
+  simp [B]
 
 -- Rank zero (`K = Empty`) has `lcm ∅ = 1` and `latticeToFZ ∘ fzToLattice = id`.
 example (row : Empty ↪ Fin 1) (M : ExchangeMatrix row) :

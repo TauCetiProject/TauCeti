@@ -80,7 +80,8 @@ theorem weight_dvd_weightLcm (B : d.AdaptedBasis I) (k : B.unfrozenIndex) :
   let := Fintype.ofFinite B.unfrozenIndex
   exact Finset.dvd_lcm (Finset.mem_univ k)
 
-theorem weightLcm_eq_one_of_isEmpty (B : d.AdaptedBasis I) (h : IsEmpty B.unfrozenIndex) :
+@[simp]
+theorem weightLcm_eq_one_of_isEmpty (B : d.AdaptedBasis I) [IsEmpty B.unfrozenIndex] :
     B.weightLcm = 1 := by
   have := B.finite_index
   let := Classical.decPred (· ∈ B.unfrozenIndex)
@@ -435,30 +436,63 @@ theorem binary_latticeToFZ_mutateWord [DecidableEq I] {𝕂 R : Type*} [CommMono
 
 /-- The geometric-type matrix `I_uf ⊕ (I \ I_uf) × I_uf` associated to an adapted basis `B`. -/
 def toGeometricMatrix (B : d.AdaptedBasis I) :
-    letI := Classical.decPred (· ∈ B.unfrozenIndex)
     ExchangeMatrix (Function.Embedding.inl :
       B.unfrozenIndex ↪ B.unfrozenIndex ⊕ (B.unfrozenIndexᶜ : Set I)) :=
   letI := Classical.decPred (· ∈ B.unfrozenIndex)
   ExchangeMatrix.reindex (_root_.Equiv.Set.sumCompl B.unfrozenIndex).symm
     (_root_.Equiv.refl B.unfrozenIndex) (fun _ ↦ by simp) B.latticeToFZ
 
+/-- `B.toGeometricMatrix` is `B.latticeToFZ` reindexed along
+`I ≃ B.unfrozenIndex ⊕ B.unfrozenIndexᶜ`. -/
+theorem toGeometricMatrix_eq_reindex (B : d.AdaptedBasis I) :
+    letI := Classical.decPred (· ∈ B.unfrozenIndex)
+    B.toGeometricMatrix =
+      ExchangeMatrix.reindex (_root_.Equiv.Set.sumCompl B.unfrozenIndex).symm
+        (_root_.Equiv.refl B.unfrozenIndex) (fun _ ↦ by simp) B.latticeToFZ :=
+  (rfl)
+
+@[simp]
+theorem toGeometricMatrix_matrix_inl (B : d.AdaptedBasis I) (i k : B.unfrozenIndex) :
+    B.toGeometricMatrix.matrix (Sum.inl i) k = B.latticeToFZ.matrix i.val k := by
+  classical
+  simp [toGeometricMatrix_eq_reindex, Matrix.submatrix_apply]
+
+@[simp]
+theorem toGeometricMatrix_matrix_inr (B : d.AdaptedBasis I)
+    (j : (B.unfrozenIndexᶜ : Set I)) (k : B.unfrozenIndex) :
+    B.toGeometricMatrix.matrix (Sum.inr j) k = B.latticeToFZ.matrix j.val k := by
+  classical
+  simp [toGeometricMatrix_eq_reindex, Matrix.submatrix_apply]
+
+@[simp]
+theorem toGeometricMatrix_symmetrizer (B : d.AdaptedBasis I) (k : B.unfrozenIndex) :
+    B.toGeometricMatrix.symmetrizer k = B.latticeToFZ.symmetrizer k := by
+  classical
+  simp [toGeometricMatrix_eq_reindex]
+
 /-- The geometric tropical `YSeed` associated to an adapted basis `B`, with frozen generators
 indexed by `B.unfrozenIndexᶜ`. -/
 def toTropicalYSeed (B : d.AdaptedBasis I) :
-    letI := Classical.decPred (· ∈ B.unfrozenIndex)
     YSeed B.unfrozenIndex (Trop (B.unfrozenIndexᶜ : Set I)) :=
-  letI := Classical.decPred (· ∈ B.unfrozenIndex)
   letI : Finite (B.unfrozenIndexᶜ : Set I) :=
     have := B.finite_index
     Subtype.finite
   B.toGeometricMatrix.toTropicalYSeed B.toGeometricMatrix.hasFiniteFrozenColumnSupport_of_finite
 
+@[simp]
+theorem toExtendedMatrix_toTropicalYSeed (B : d.AdaptedBasis I) :
+    B.toTropicalYSeed.toExtendedMatrix = B.toGeometricMatrix :=
+  ExchangeMatrix.toExtendedMatrix_toTropicalYSeed _ _
+
+@[simp]
+theorem toTropicalYSeed_exchangeMatrix (B : d.AdaptedBasis I) :
+    B.toTropicalYSeed.exchangeMatrix = B.toGeometricMatrix.principal :=
+  ExchangeMatrix.toTropicalYSeed_exchangeMatrix _ _
+
 /-- Signed mutation words on an adapted basis correspond to tropical `YSeed` mutation words,
 identifying the geometric coefficient pattern of `B.latticeToFZ`. -/
 theorem toTropicalYSeed_mutateWord [DecidableEq I] (B : d.AdaptedBasis I) (w : List (I × ℤˣ))
     (hw : ∀ p ∈ w, p.1 ∈ B.unfrozenIndex) :
-    letI := Classical.decPred (· ∈ B.unfrozenIndex)
-    letI := Classical.decPred (· ∈ (B.mutateWord w hw).unfrozenIndex)
     YSeed.reindex (Set.equivOfEq (B.mutateWord_unfrozenIndex w hw))
         ((B.mutateWord w hw).toTropicalYSeed.map
           (InfTropical.reindex (A := ℤ)
@@ -471,13 +505,12 @@ theorem toTropicalYSeed_mutateWord [DecidableEq I] (B : d.AdaptedBasis I) (w : L
       ExchangeMatrix.reindex (_root_.Equiv.Set.sumCompl B.unfrozenIndex).symm
         (_root_.Equiv.refl B.unfrozenIndex) (fun _ ↦ by simp)
         (B.latticeToFZ.mutationWord (w.pmap (fun p hp ↦ ⟨p.1, hp⟩) hw)) := by
-    rw [toGeometricMatrix, ExchangeMatrix.reindex_mutationWord]
+    rw [toGeometricMatrix_eq_reindex, ExchangeMatrix.reindex_mutationWord]
     simp
   rw [YSeed.toExtendedMatrix_reindex, YSeed.toExtendedMatrix_map_reindex,
-    ExchangeMatrix.reindex_reindex, toTropicalYSeed,
-    ExchangeMatrix.toExtendedMatrix_toTropicalYSeed, YSeed.toExtendedMatrix_mutationWord,
-    toTropicalYSeed, ExchangeMatrix.toExtendedMatrix_toTropicalYSeed, hreidx,
-    ← B.latticeToFZ_mutateWord w hw, toGeometricMatrix, ExchangeMatrix.reindex_reindex,
+    ExchangeMatrix.reindex_reindex, toExtendedMatrix_toTropicalYSeed,
+    YSeed.toExtendedMatrix_mutationWord, toExtendedMatrix_toTropicalYSeed, hreidx,
+    ← B.latticeToFZ_mutateWord w hw, toGeometricMatrix_eq_reindex, ExchangeMatrix.reindex_reindex,
     ExchangeMatrix.reindex_reindex]
   ext : 1
   · ext (i | i) k <;> simp [Matrix.submatrix_apply, Set.equivOfEq_symm_apply]

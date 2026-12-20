@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.Lattice.MatrixTransport
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.GCDMonoid.Finset
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
@@ -93,6 +94,24 @@ private theorem gcd_natAbs_symmetrizer_dvd_symmetrizerLcm [Fintype K] [Nonempty 
   obtain ⟨k⟩ := ‹Nonempty K›
   exact (Finset.gcd_dvd (Finset.mem_univ k)).trans (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)
 
+private theorem range_choose_eq {I K : Type*} {row : K ↪ I} (k : K)
+    (h : row k ∈ Set.range row) : h.choose = k :=
+  row.injective h.choose_spec
+
+private theorem mem_range_iff_of_reindex {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
+    (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) (i : I) :
+    eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
+  constructor
+  · rintro ⟨k', hk'⟩
+    exact ⟨eK.symm k', eI.injective (by rw [h, eK.apply_symm_apply, hk'])⟩
+  · rintro ⟨k, rfl⟩
+    exact ⟨eK k, (h k).symm⟩
+
+private theorem symm_mem_range_iff_of_reindex {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
+    (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) (i' : I') :
+    eI.symm i' ∈ Set.range row ↔ i' ∈ Set.range row' := by
+  simpa only [eI.apply_symm_apply] using (mem_range_iff_of_reindex eI eK h (eI.symm i')).symm
+
 /-- The weights `d_k = L / s_k` on mutable indices and `d_j = 1` on frozen indices. -/
 def fzToLatticeWeight (M : ExchangeMatrix row) (i : I) : ℕ :=
   open scoped Classical in
@@ -103,14 +122,14 @@ theorem fzToLatticeWeight_row (M : ExchangeMatrix row) (k : K) :
     M.fzToLatticeWeight (row k) = M.symmetrizerLcm / (M.symmetrizer k).natAbs := by
   classical
   have h : row k ∈ Set.range row := ⟨k, rfl⟩
-  rw [fzToLatticeWeight, dite_eq_left_of_eq_true (eq_true h), row.injective h.choose_spec]
+  rw [fzToLatticeWeight, dite_eq_left h, range_choose_eq]
 
 @[simp]
 theorem fzToLatticeWeight_of_notMem_range (M : ExchangeMatrix row) {i : I}
     (hi : i ∉ Set.range row) :
     M.fzToLatticeWeight i = 1 := by
   classical
-  rw [fzToLatticeWeight, dite_eq_right_of_eq_false (eq_false hi)]
+  rw [fzToLatticeWeight, dite_eq_right hi]
 
 theorem fzToLatticeWeight_pos (M : ExchangeMatrix row) (i : I) :
     0 < M.fzToLatticeWeight i := by
@@ -150,7 +169,14 @@ private theorem fzToLatticeFormEntry_row_left (M : ExchangeMatrix row) (k : K) (
     M.fzToLatticeFormEntry (row k) i = (M.matrix i k : ℚ) / (M.fzToLatticeWeight i : ℚ) := by
   classical
   have h : row k ∈ Set.range row := ⟨k, rfl⟩
-  rw [fzToLatticeFormEntry, dite_eq_left_of_eq_true (eq_true h), row.injective h.choose_spec]
+  rw [fzToLatticeFormEntry, dite_eq_left h, range_choose_eq]
+
+private theorem fzToLatticeFormEntry_of_notMem_range_left_row_right (M : ExchangeMatrix row)
+    {i : I} (hi : i ∉ Set.range row) (k : K) :
+    M.fzToLatticeFormEntry i (row k) = -(M.matrix i k : ℚ) := by
+  classical
+  have hk : row k ∈ Set.range row := ⟨k, rfl⟩
+  rw [fzToLatticeFormEntry, dite_eq_right hi, dite_eq_left hk, range_choose_eq]
 
 private theorem fzToLatticeWeight_mul_symmetrizer (M : ExchangeMatrix row) (k : K) :
     (M.fzToLatticeWeight (row k) : ℤ) * M.symmetrizer k = (M.symmetrizerLcm : ℤ) := by
@@ -191,39 +217,12 @@ private theorem fzToLatticeFormEntry_skew (M : ExchangeMatrix row) (i j : I) :
     field_simp [hL, hsl, hsk, hwl, hwk]
     linear_combination hskew
   · obtain ⟨k, rfl⟩ := hi
-    have h' : row k ∈ Set.range row := ⟨k, rfl⟩
     rw [M.fzToLatticeFormEntry_row_left, M.fzToLatticeWeight_of_notMem_range hj, Nat.cast_one,
-      div_one, fzToLatticeFormEntry, dite_eq_right_of_eq_false (eq_false hj),
-      dite_eq_left_of_eq_true (eq_true h'), row.injective h'.choose_spec, neg_neg]
+      div_one, M.fzToLatticeFormEntry_of_notMem_range_left_row_right hj k, neg_neg]
   · obtain ⟨l, rfl⟩ := hj
-    have h' : row l ∈ Set.range row := ⟨l, rfl⟩
     rw [M.fzToLatticeFormEntry_row_left, M.fzToLatticeWeight_of_notMem_range hi, Nat.cast_one,
-      div_one, fzToLatticeFormEntry, dite_eq_right_of_eq_false (eq_false hi),
-      dite_eq_left_of_eq_true (eq_true h'), row.injective h'.choose_spec]
+      div_one, M.fzToLatticeFormEntry_of_notMem_range_left_row_right hi l]
   · simp [fzToLatticeFormEntry, hi, hj]
-
-private theorem mem_span_weight_smul_pi_basisFun_iff (M : ExchangeMatrix row) (x : I → ℤ) :
-    x ∈ Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i) ↔
-      ∀ i, (M.fzToLatticeWeight i : ℤ) ∣ x i := by
-  classical
-  let := Fintype.ofFinite I
-  constructor
-  · intro hx i
-    induction hx using Submodule.span_induction with
-    | mem _ hy =>
-      obtain ⟨j, rfl⟩ := hy
-      by_cases hij : j = i
-      · subst hij; simp
-      · simp [hij]
-    | zero => simp
-    | add _ _ _ _ ha hb => exact dvd_add ha hb
-    | smul c _ _ ha => exact dvd_mul_of_dvd_right ha c
-  · intro hdvd
-    choose q hq using hdvd
-    rw [← (Pi.basisFun ℤ I).sum_repr x]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    simp only [Pi.basisFun_repr, hq i, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
-    exact Submodule.smul_mem _ (q i) (Submodule.subset_span ⟨i, rfl⟩)
 
 section
 
@@ -251,10 +250,7 @@ theorem fzToLatticeWeight_reindex (eI : I ≃ I') (eK : K ≃ K')
     rw [hi', fzToLatticeWeight_row, ← h, eI.symm_apply_apply, fzToLatticeWeight_row,
       M.symmetrizerLcm_reindex eI eK h]
     simp
-  · have hi' : i ∉ Set.range row' := by
-      rintro ⟨k', rfl⟩
-      refine hi ⟨eK.symm k', ?_⟩
-      exact eI.injective (by rw [eI.apply_symm_apply, h, eK.apply_symm_apply])
+  · have hi' : i ∉ Set.range row' := mt (symm_mem_range_iff_of_reindex eI eK h i).mpr hi
     rw [fzToLatticeWeight_of_notMem_range _ hi', fzToLatticeWeight_of_notMem_range _ hi]
 
 private theorem fzToLatticeFormEntry_reindex (eI : I ≃ I') (eK : K ≃ K')
@@ -268,22 +264,14 @@ private theorem fzToLatticeFormEntry_reindex (eI : I ≃ I') (eK : K ≃ K')
     rw [hi', fzToLatticeFormEntry_row_left, fzToLatticeWeight_reindex,
       ← h, eI.symm_apply_apply, fzToLatticeFormEntry_row_left]
     simp
-  · have hi' : i' ∉ Set.range row' := by
-      rintro ⟨k', rfl⟩
-      exact hi ⟨eK.symm k', eI.injective (by rw [eI.apply_symm_apply, h, eK.apply_symm_apply])⟩
+  · have hi' : i' ∉ Set.range row' := mt (symm_mem_range_iff_of_reindex eI eK h i').mpr hi
     by_cases hj : eI.symm j' ∈ Set.range row
     · obtain ⟨l, hl⟩ := hj
       have hj' : j' = row' (eK l) := by rw [← h, hl, eI.apply_symm_apply]
-      have h'1 : j' ∈ Set.range row' := ⟨eK l, hj'.symm⟩
-      have h'2 : eI.symm j' ∈ Set.range row := ⟨l, hl⟩
-      rw [fzToLatticeFormEntry, dite_eq_right_of_eq_false (eq_false hi'),
-        dite_eq_left_of_eq_true (eq_true h'1), fzToLatticeFormEntry,
-        dite_eq_right_of_eq_false (eq_false hi), dite_eq_left_of_eq_true (eq_true h'2),
-        row'.injective (h'1.choose_spec.trans hj'), row.injective (h'2.choose_spec.trans hl.symm)]
+      rw [hj', fzToLatticeFormEntry_of_notMem_range_left_row_right _ hi' (eK l),
+        ← h, eI.symm_apply_apply, fzToLatticeFormEntry_of_notMem_range_left_row_right _ hi l]
       simp
-    · have hj' : j' ∉ Set.range row' := by
-        rintro ⟨l', rfl⟩
-        exact hj ⟨eK.symm l', eI.injective (by rw [eI.apply_symm_apply, h, eK.apply_symm_apply])⟩
+    · have hj' : j' ∉ Set.range row' := mt (symm_mem_range_iff_of_reindex eI eK h j').mpr hj
       simp [fzToLatticeFormEntry, hi, hi', hj, hj']
 
 end
@@ -336,18 +324,13 @@ private theorem fzToLatticeForm_den_eq_one_of_unfrozen_inf_dual (M : ExchangeMat
   have hy_span : y ∈ Submodule.span ℤ
       (Set.range fun k : K ↦ M.fzToLatticeWeight (row k) • Pi.basisFun ℤ I (row k)) := by
     have hy1 := (Pi.basisFun ℤ I).mem_span_image_iff_repr_eq_zero.mp hy.1
-    have hy2 := (M.mem_span_weight_smul_pi_basisFun_iff y).mp hy.2
-    rw [← (Pi.basisFun ℤ I).sum_repr y]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    by_cases hyi : y i = 0
-    · simp [hyi]
-    · have hi : i ∈ Set.range row := by
-        by_contra hnot
-        exact hyi (by simpa only [Pi.basisFun_repr] using hy1 i hnot)
-      obtain ⟨k, rfl⟩ := hi
-      obtain ⟨q, hq⟩ := hy2 (row k)
-      rw [Pi.basisFun_repr, hq, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
-      exact Submodule.smul_mem _ q (Submodule.subset_span ⟨k, rfl⟩)
+    have hy2 : ∀ i, (M.fzToLatticeWeight i : ℤ) ∣ (Pi.basisFun ℤ I).repr y i := by
+      have h := hy.2
+      simp_rw [← natCast_zsmul] at h
+      exact ((Pi.basisFun ℤ I).mem_span_range_smul_iff _).mp h
+    simp_rw [← natCast_zsmul]
+    exact ((Pi.basisFun ℤ I).mem_span_range_smul_comp_iff row
+      fun k ↦ (M.fzToLatticeWeight (row k) : ℤ)).mpr ⟨fun k ↦ hy2 (row k), hy1⟩
   have hmem : Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y ∈
       LinearMap.range (Algebra.linearMap ℤ ℚ) := by
     refine LinearMap.BilinMap.apply_apply_mem_of_mem_span
@@ -432,6 +415,13 @@ theorem fzToLattice_unfrozenIndex (M : ExchangeMatrix row) :
 theorem fzToLattice_weight (M : ExchangeMatrix row) (i : I) :
     M.fzToLattice.weight i = M.fzToLatticeWeight i :=
   (rfl)
+
+/-- A vector `x : I → ℤ` lies in `M.fzToLatticeDatum.dualSublattice` if and only if each
+coordinate `x i` is divisible by `M.fzToLatticeWeight i`. -/
+theorem mem_fzToLatticeDatum_dualSublattice_iff (M : ExchangeMatrix row) {x : I → ℤ} :
+    x ∈ M.fzToLatticeDatum.dualSublattice ↔ ∀ i, (M.fzToLatticeWeight i : ℤ) ∣ x i := by
+  simpa [fzToLattice_basis, fzToLattice_weight] using
+    M.fzToLattice.mem_dualSublattice_iff (n := x)
 
 @[simp]
 theorem fzToLatticeDatum_form_basis_row_left (M : ExchangeMatrix row) (k : K) (i : I) :
@@ -582,16 +572,13 @@ def fzToLatticeDatumEquiv [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
     simp only [Pi.basisFun_repr]
     constructor
     · intro hx i hi
-      have hnot : eI i ∉ Set.range row' := fun ⟨k', hk'⟩ ↦
-        hi ⟨eK.symm k', eI.injective (by rw [h, eK.apply_symm_apply, hk'])⟩
+      have hnot : eI i ∉ Set.range row' := mt (mem_range_iff_of_reindex eI eK h i).mp hi
       simpa using hx (eI i) hnot
     · intro hx i' hi'
-      have hnot : eI.symm i' ∉ Set.range row := fun ⟨k, hk⟩ ↦
-        hi' ⟨eK k, by rw [← h, hk, eI.apply_symm_apply]⟩
+      have hnot : eI.symm i' ∉ Set.range row := mt (symm_mem_range_iff_of_reindex eI eK h i').mp hi'
       simpa using hx (eI.symm i') hnot
   map_dualSublattice_iff x := by
-    rw [fzToLatticeDatum_dualSublattice, fzToLatticeDatum_dualSublattice,
-      mem_span_weight_smul_pi_basisFun_iff, mem_span_weight_smul_pi_basisFun_iff]
+    rw [mem_fzToLatticeDatum_dualSublattice_iff, mem_fzToLatticeDatum_dualSublattice_iff]
     constructor
     · intro hx i; simpa [fzToLatticeWeight_reindex] using hx (eI i)
     · intro hx i'; simpa [fzToLatticeWeight_reindex] using hx (eI.symm i')
@@ -602,6 +589,12 @@ def fzToLatticeDatumEquiv [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
     refine Fintype.sum_equiv eI.symm _ _ fun i' ↦ Fintype.sum_equiv eI.symm _ _ fun j' ↦ ?_
     simp [fzToLatticeFormEntry_reindex]
 
+@[simp]
+theorem fzToLatticeDatumEquiv_apply [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (M : ExchangeMatrix row) (x : I → ℤ) (i' : I') :
+    M.fzToLatticeDatumEquiv eI eK h x i' = x (eI.symm i') :=
+  (rfl)
+
 /-- Relabelling `M.fzToLattice` along `eI` and transporting by `fzToLatticeDatumEquiv` yields
 `(reindex eI eK h M).fzToLattice`. -/
 theorem map_reindex_fzToLattice [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
@@ -610,7 +603,7 @@ theorem map_reindex_fzToLattice [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
       (reindex eI eK h M).fzToLattice := by
   classical
   ext i' j'
-  simp [fzToLatticeDatumEquiv, Pi.single_apply, eI.symm.injective.eq_iff]
+  simp [Pi.single_apply, eI.symm.injective.eq_iff]
 
 end Reindex
 

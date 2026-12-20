@@ -11,6 +11,7 @@ public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Ray
 
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.PositiveDegrees.Basis
 
 /-!
@@ -160,18 +161,9 @@ theorem weight_mul_dualSublatticeBasis_repr (x : d.dualSublattice) (i : I) :
 by `B.weight i`. -/
 theorem mem_dualSublattice_iff {n : N} :
     n ∈ d.dualSublattice ↔ ∀ i, (B.weight i : ℤ) ∣ B.basis.repr n i := by
-  constructor
-  · intro hn i
-    exact ⟨B.dualSublatticeBasis.repr ⟨n, hn⟩ i,
-      (B.weight_mul_dualSublatticeBasis_repr ⟨n, hn⟩ i).symm⟩
-  · intro hdvd
-    have := B.finite_index
-    let := Fintype.ofFinite I
-    choose q hq using hdvd
-    rw [← B.basis.sum_repr n]
-    refine d.dualSublattice.sum_mem fun i _ ↦ ?_
-    rw [hq i, mul_comm, ← smul_smul, natCast_zsmul]
-    exact d.dualSublattice.smul_mem (q i) (B.weight_smul_basis_mem i)
+  rw [← B.span_dualSublattice]
+  simp_rw [← natCast_zsmul]
+  exact B.basis.mem_span_range_smul_iff fun i ↦ (B.weight i : ℤ)
 
 /-- The ray multiplier `κ(e_i)` equals `B.weight i`. -/
 @[simp]

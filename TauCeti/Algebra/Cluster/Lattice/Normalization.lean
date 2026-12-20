@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Lattice.AdaptedMutation
 
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Weight-gcd normalization of skew lattice data and adapted bases
@@ -132,9 +133,6 @@ def divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
   weight i := B.weight i / g
   weight_pos i := Nat.div_pos (Nat.le_of_dvd (B.weight_pos i) (hdvd i)) hg
   span_dualSublattice := by
-    have := B.finite_index
-    classical
-    let := Fintype.ofFinite I
     refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx ↦ ?_
     · rintro _ ⟨i, rfl⟩
       dsimp only
@@ -144,14 +142,11 @@ def divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
     · rw [mem_divDualSublattice_dualSublattice_iff, B.mem_dualSublattice_iff] at hx
       have hdvd' : ∀ i, ((B.weight i / g : ℕ) : ℤ) ∣ B.basis.repr x i := fun i ↦ by
         have hxi := hx i
-        rw [map_nsmul, Finsupp.smul_apply, nsmul_eq_mul, ← Nat.mul_div_cancel' (hdvd i),
+        rw [map_nsmul, smul_apply, nsmul_eq_mul, ← Nat.mul_div_cancel' (hdvd i),
           Nat.cast_mul] at hxi
         exact Int.dvd_of_mul_dvd_mul_left (Int.natCast_ne_zero.mpr hg.ne') hxi
-      choose q hq using hdvd'
-      rw [← B.basis.sum_repr x]
-      refine Submodule.sum_mem _ fun i _ ↦ ?_
-      rw [hq i, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
-      exact Submodule.smul_mem _ (q i) (Submodule.subset_span ⟨i, rfl⟩)
+      simp_rw [← natCast_zsmul]
+      exact (B.basis.mem_span_range_smul_iff fun i ↦ ((B.weight i / g : ℕ) : ℤ)).mpr hdvd'
 
 @[simp]
 theorem divDualSublattice_basis (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
