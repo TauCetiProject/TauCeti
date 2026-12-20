@@ -78,7 +78,7 @@ expansion here of the function read in the scaling coordinate of the cusp.
   multiple of the period and, for holomorphic functions, descends to a smaller period.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul`: at width `t * w`,
   multiplying by an integer power of the width-`t * w` parameter reindexes the width-`w`
-  expansion by `LaurentSeries.kernelWidthSeries`.
+  expansion by `HahnSeries.single z 1 * LaurentSeries.expand ℂ t a`.
 * `TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq_upperHalfPlane_laurentQExpansion`: agreement
   with the Laurent expansion at a cusp of a Fuchsian group.
 
@@ -730,8 +730,8 @@ theorem laurentQExpansion_qParam_zpow_mul_pnat_mul {w : ℝ} (hw : 0 < w)
     (hg : MeromorphicAt (UpperHalfPlane.cuspFunction w g) 0) (t : ℕ+) (z : ℤ) :
     UpperHalfPlane.laurentQExpansion ((t : ℕ) * w)
         (fun τ ↦ Function.Periodic.qParam ((t : ℕ) * w) τ ^ z * g τ) =
-      LaurentSeries.kernelWidthSeries t z (UpperHalfPlane.laurentQExpansion w g) := by
-  rw [LaurentSeries.kernelWidthSeries_def]
+      HahnSeries.single z 1 *
+        LaurentSeries.expand ℂ t (UpperHalfPlane.laurentQExpansion w g) := by
   have htw : 0 < (t : ℕ) * w := mul_pos (by exact_mod_cast t.pos) hw
   have hq := UpperHalfPlane.analyticAt_cuspFunction_qParam ((t : ℕ) * w)
   have hg' := UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul hw hgper hg t
