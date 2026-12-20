@@ -18,9 +18,7 @@ Let `K` be a division ring with an action of `Multiplicative ℤ` by ring automo
 with nonzero constant term gives a finite-dimensional quotient `D ⧸ Ideal.span {P}` of dimension
 `n` over `K`, spanned by the classes of `1, Φ, …, Φ^(n - 1)`.
 
-We use the quotient basis from `TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient`
-and the no-zero-divisors instance from `TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors`.
- For a valuation `v : AddValuation K (WithTop ℝ)`
+For a valuation `v : AddValuation K (WithTop ℝ)`
 preserved by the `ℤ`-action, cyclic quotients with disjoint Newton slope multisets admit only
 the zero `D`-linear map between them, and a bilateral factorization `P = Q * R = R' * Q'` with
 monic factors `Q, R, Q'` supported in their degree windows with nonzero constant terms,
@@ -71,10 +69,10 @@ private theorem isMonicWin_mul {P Q : D} {m n : ℕ}
     (P * Q).coeff (ofAdd ((m + n : ℕ) : ℤ)) = 1 ∧ (P * Q).coeff 1 ≠ 0 ∧
       ∀ i : ℤ, i < 0 ∨ ((m + n : ℕ) : ℤ) < i → (P * Q).coeff (ofAdd i) = 0 := by
   refine ⟨?_, ?_, fun i hi ↦ coeff_mul_eq_zero_outside hPs hQs (by omega)⟩
-  · rw [Nat.cast_add, coeff_mul_add_of_forall_lt (fun _ hi ↦ hPs _ (.inr hi))
+  · rw [Nat.cast_add, coeff_mul_add_of_upper_bounds (fun _ hi ↦ hPs _ (.inr hi))
       (fun _ hi ↦ hQs _ (.inr hi)),
       hPm, hQn, smul_one, mul_one]
-  · rw [← ofAdd_zero, ← add_zero (0 : ℤ), coeff_mul_add_of_forall_gt (fun _ hi ↦ hPs _ (.inl hi))
+  · rw [← ofAdd_zero, ← add_zero (0 : ℤ), coeff_mul_add_of_lower_bounds (fun _ hi ↦ hPs _ (.inl hi))
       (fun _ hi ↦ hQs _ (.inl hi)), ofAdd_zero, one_smul]; exact mul_ne_zero hP0 hQ0
 
 /-! ### Hom-orthogonality and bilateral direct-sum splitting -/
@@ -100,7 +98,7 @@ private theorem eq_zero_of_newtonSlopes_add_eq_of_disjoint
     by_contra h0
     exact hane (by ext x; rw [← ofAdd_toAdd x]; exact ha x.toAdd (by omega))
   have hcard_a : (a.newtonSlopes v).card ≤ m - 1 := by
-    have := card_newtonSlopes_le_of_window (v := v) (a := 0) (b := (m : ℤ) - 1) (by omega)
+    have := card_newtonSlopes_le_of_window (v := v) (a := 0) (b := (m : ℤ) - 1)
       fun i hi ↦ ha i (by omega)
     omega
   have hcard_le := Multiset.card_le_card hle
@@ -189,13 +187,14 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     have hPm' : P.coeff (ofAdd ((m + d : ℕ) : ℤ)) = 1 := hQR ▸ hPm
     have hP0' : P.coeff 1 ≠ 0 := hQR ▸ hP0
     have hPs' : ∀ i : ℤ, i < 0 ∨ ((m + d : ℕ) : ℤ) < i → P.coeff (ofAdd i) = 0 := hQR ▸ hPs
-    have := finiteDimensional_quotientSpan hPm' hP0' hPs'
-    have := finiteDimensional_quotientSpan hRd hR0 hRs
-    have := finiteDimensional_quotientSpan hQ'm hQ'0 hQ's
+    have := finite_quotientSpan hPm' hP0'.isUnit hPs'
+    have := finite_quotientSpan hRd hR0.isUnit hRs
+    have := finite_quotientSpan hQ'm hQ'0.isUnit hQ's
     have hdim : Module.finrank K (D ⧸ Ideal.span {P}) =
         Module.finrank K ((D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})) := by
-      rw [Module.finrank_prod, finrank_quotientSpan hPm' hP0' hPs',
-        finrank_quotientSpan hRd hR0 hRs, finrank_quotientSpan hQ'm hQ'0 hQ's, add_comm]
+      rw [Module.finrank_prod, finrank_quotientSpan hPm' hP0'.isUnit hPs',
+        finrank_quotientSpan hRd hR0.isUnit hRs,
+        finrank_quotientSpan hQ'm hQ'0.isUnit hQ's, add_comm]
     exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := φ.restrictScalars K)
       hdim).mp hinj
   LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩
@@ -223,9 +222,9 @@ omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem threshold_face {v : AddValuation K (WithTop ℝ)} {P : D} {n : ℕ} {γ : ℝ}
     (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
-    (hγ : γ ∉ P.newtonSlopes v) (d : ℕ) (hd : ((P.newtonSlopes v).filter (· < γ)).card = d) :
+    (hγ : γ ∉ P.newtonSlopes v) :
+    let d := ((P.newtonSlopes v).filter (· < γ)).card
     d ≤ n ∧ P.newtonFace v γ = {(d : ℤ)} := by
-  subst d
   let d := ((P.newtonSlopes v).filter (· < γ)).card
   have hd_le : d ≤ n := card_newtonSlopes_of_monic (v := v) hmonic hP0 hP ▸
     Multiset.card_le_card (Multiset.filter_le _ _)
@@ -233,15 +232,6 @@ private theorem threshold_face {v : AddValuation K (WithTop ℝ)} {P : D} {n : �
     simpa only [zero_add] using newtonFace_eq_singleton_of_notMem_newtonSlopes
       (fun i hi ↦ hP i (.inl hi)) (by simpa [ofAdd_zero] using hP0) hγ
   exact ⟨hd_le, hface⟩
-
-private theorem filter_newtonSlopes_mul {v : AddValuation K (WithTop ℝ)}
-    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
-    {P Q R : D} (h : Q * R = P) (hq : Q ≠ 0) (hr : R ≠ 0)
-    (p : ℝ → Prop) [DecidablePred p]
-    (hQ : ∀ σ ∈ Q.newtonSlopes v, ¬p σ) (hR : ∀ σ ∈ R.newtonSlopes v, p σ) :
-    R.newtonSlopes v = (P.newtonSlopes v).filter p := by
-  rw [← h, newtonSlopes_mul hv hq hr, Multiset.filter_add, Multiset.filter_eq_nil.mpr hQ,
-    Multiset.filter_eq_self.mpr hR, zero_add]
 
 section Complete
 
@@ -266,23 +256,24 @@ theorem exists_monic_mul_of_notMem_newtonSlopes {P : D} {n : ℕ} {γ : ℝ}
       (∀ i : ℤ, i < 0 ∨ (d : ℤ) < i → R.coeff (ofAdd i) = 0) ∧
       (∀ σ ∈ R.newtonSlopes v, σ < γ) := by
   set d := ((P.newtonSlopes v).filter (· < γ)).card
-  obtain ⟨hd_le, hface⟩ := threshold_face hmonic hP0 hP hγ d rfl
+  obtain ⟨hd_le, hface⟩ := threshold_face hmonic hP0 hP hγ
   obtain ⟨⟨Q, R⟩, ⟨hQR, hQlo, hQf, hRhi, hRd, hRf⟩, _⟩ :=
     existsUnique_mul_of_newtonFace_eq_singleton hcomplete hv P γ (d : ℤ) hface
   have hQ0 : Q.coeff 1 ≠ 0 := by
     have h0 := coeff_ne_zero_of_mem_newtonFace (hQf ▸ Set.mem_singleton (0 : ℤ))
     rwa [ofAdd_zero] at h0
   have hRlo : ∀ i < 0, R.coeff (ofAdd i) = 0 := fun _ hi ↦
-    coeff_eq_zero_of_mul_eq_of_left_const_ne_zero hQR hQlo hQ0 (fun j hj ↦ hP j (.inl hj)) hi
+    coeff_eq_zero_of_mul_eq_of_left_lowest_ne_zero hQR hQlo (by rwa [ofAdd_zero])
+      (fun j hj ↦ hP j (.inl (by omega))) hi
   have hQhi : ∀ i, ((n - d : ℕ) : ℤ) < i → Q.coeff (ofAdd i) = 0 := fun _ hi ↦
     coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero hQR hRhi (hRd.symm ▸ one_ne_zero)
       (fun j hj ↦ hP j (.inr (by omega))) hi
   have hQtop : Q.coeff (ofAdd ((n - d : ℕ) : ℤ)) = 1 := by
-    have hc := coeff_mul_add_of_forall_lt hQhi hRhi
+    have hc := coeff_mul_add_of_upper_bounds hQhi hRhi
     rw [hQR, show ((n - d : ℕ) : ℤ) + (d : ℤ) = (n : ℤ) by omega, hmonic, hRd, smul_one,
       mul_one] at hc; exact hc.symm
   have hR0 : R.coeff 1 ≠ 0 := fun h0 ↦ hP0 <| by
-    have hc := coeff_mul_add_of_forall_gt hQlo hRlo
+    have hc := coeff_mul_add_of_lower_bounds hQlo hRlo
     rwa [add_zero, hQR, ofAdd_zero, one_smul, h0, mul_zero] at hc
   obtain ⟨hspL, hspR⟩ :=
     newtonSlopeMultiplicity_eq_of_mul_of_newtonFace_eq_singleton hv hQR hQlo hQf hRhi hRf
@@ -307,31 +298,33 @@ theorem exists_monic_left_mul_of_notMem_newtonSlopes {P : D} {n : ℕ} {γ : ℝ
       (∀ i : ℤ, i < 0 ∨ ((n - d : ℕ) : ℤ) < i → Q.coeff (ofAdd i) = 0) ∧
       (∀ σ ∈ Q.newtonSlopes v, γ < σ) := by
   set d := ((P.newtonSlopes v).filter (· < γ)).card
-  obtain ⟨hd_le, hface⟩ := threshold_face hmonic hP0 hP hγ d rfl
+  obtain ⟨hd_le, hface⟩ := threshold_face hmonic hP0 hP hγ
   obtain ⟨⟨R₀, Q₀⟩, ⟨hRQ, hRhi, hRf, hQlo, hQ0₁, hQf⟩, _⟩ :=
     existsUnique_left_mul_of_newtonFace_eq_singleton hcomplete hv P γ (d : ℤ) hface
   have hRlo : ∀ i < 0, R₀.coeff (ofAdd i) = 0 := fun _ hi ↦
-    coeff_eq_zero_of_mul_eq_of_right_const_ne_zero hRQ hQlo
-      (hQ0₁.symm ▸ (one_ne_zero : (1 : K) ≠ 0))
-      (fun j hj ↦ hP j (.inl hj)) hi
+    coeff_eq_zero_of_mul_eq_of_right_lowest_ne_zero hRQ hQlo
+      (by rw [ofAdd_zero, hQ0₁]; exact one_ne_zero)
+      (fun j hj ↦ hP j (.inl (by omega))) hi
   have hQhi : ∀ i, ((n - d : ℕ) : ℤ) < i → Q₀.coeff (ofAdd i) = 0 := fun _ hi ↦
     coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero hRQ hRhi
       (coeff_ne_zero_of_mem_newtonFace (hRf ▸ Set.mem_singleton _))
       (fun j hj ↦ hP j (.inr (by omega))) hi
   let c : K := Q₀.coeff (ofAdd ((n - d : ℕ) : ℤ))
   have htop : R₀.coeff (ofAdd (d : ℤ)) * (ofAdd (d : ℤ) • c) = 1 := by
-    have hc := coeff_mul_add_of_forall_lt hRhi hQhi
+    have hc := coeff_mul_add_of_upper_bounds hRhi hQhi
     rw [hRQ, show (d : ℤ) + ((n - d : ℕ) : ℤ) = (n : ℤ) by omega, hmonic] at hc
     exact hc.symm
   have hc_ne : c ≠ 0 := fun h0 ↦ by rw [h0, smul_zero, mul_zero] at htop; exact zero_ne_one htop
   let R := R₀ * single 1 c; let Q := single 1 c⁻¹ * Q₀
   have hRQ' : R * Q = P := by
-    dsimp [R, Q]; rw [mul_assoc, ← mul_assoc (single 1 c), single_mul_single, one_mul, one_smul,
-      mul_inv_cancel₀ hc_ne, ← one_def, one_mul, hRQ]
+    have hc : (single 1 c : D) * single 1 c⁻¹ = 1 := by
+      simp [single_mul_single, mul_inv_cancel₀ hc_ne]
+    dsimp [R, Q]
+    rw [mul_assoc, ← mul_assoc (single 1 c), hc, one_mul, hRQ]
   have hRc (i : ℤ) : R.coeff (ofAdd i) = R₀.coeff (ofAdd i) * (ofAdd i • c) := by simp [R]
   have hQc (i : ℤ) : Q.coeff (ofAdd i) = c⁻¹ * Q₀.coeff (ofAdd i) := by simp [Q]
   have hR0 : R.coeff 1 ≠ 0 := fun h0 ↦ hP0 <| by
-    have hc := coeff_mul_add_of_forall_gt (fun i hi ↦ by rw [hRc, hRlo i hi, zero_mul])
+    have hc := coeff_mul_add_of_lower_bounds (fun i hi ↦ by rw [hRc, hRlo i hi, zero_mul])
       (fun i hi ↦ by rw [hQc, hQlo i hi, mul_zero])
     rwa [add_zero, hRQ', ofAdd_zero, one_smul, h0, zero_mul] at hc
   obtain ⟨hspL, hspR⟩ :=

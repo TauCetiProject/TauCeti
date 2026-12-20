@@ -290,21 +290,25 @@ theorem card_newtonSlopes_of_window {P : SkewMonoidAlgebra L (Multiplicative ℤ
     shiftPoly_natDegree_eq hab hsupp ha hb,
     shiftPoly_natTrailingDegree_eq_zero (fun i hi ↦ hsupp i (.inl hi)) ha, Nat.sub_zero]
 
-/-- Any operator supported in `[a, b]` has total Newton slope multiplicity at most `b - a`. -/
-theorem card_newtonSlopes_le_of_window {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {a b : ℤ}
-    (hab : a ≤ b) (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0) :
-    (P.newtonSlopes v).card ≤ (b - a).toNat := by
+/-- The total Newton slope multiplicity is the support width. -/
+theorem card_newtonSlopes_eq_degWidth (P : SkewMonoidAlgebra L (Multiplicative ℤ)) :
+    (P.newtonSlopes v).card = P.degWidth := by
   by_cases hP : P = 0
   · simp [hP]
   let l := P.laurentInfDegree
   obtain ⟨hl, hlo⟩ := (laurentInfDegree_eq_iff hP (d := l)).mp rfl
   let u := P.laurentSupDegree
   obtain ⟨hu, hhi⟩ := (laurentSupDegree_eq_iff hP (d := u)).mp rfl
-  have hal := not_lt.mp (fun h ↦ hl (hsupp l (.inl h)))
-  have hub := not_lt.mp (fun h ↦ hu (hsupp u (.inr h)))
   have hlu := not_lt.mp (fun h ↦ hu (hlo u h))
   rw [card_newtonSlopes_of_window hlu (fun i h ↦ h.elim (hlo i) (hhi i)) hl hu]
-  omega
+  exact (degWidth_eq_toNat_sub P).symm
+
+/-- Any operator supported in `[a, b]` has total Newton slope multiplicity at most `b - a`. -/
+theorem card_newtonSlopes_le_of_window {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {a b : ℤ}
+    (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0) :
+    (P.newtonSlopes v).card ≤ (b - a).toNat := by
+  rw [card_newtonSlopes_eq_degWidth]
+  exact degWidth_le_of_window hsupp
 
 /-- The sum of the geometric Newton slopes (counted with multiplicity) of an operator supported
 in `[a, b]` with nonzero endpoints equals `v(P_b) - v(P_a)`. -/
@@ -351,6 +355,16 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
   rw [hm, ← hlu, hl_eq] at hU
   exact Set.Subset.antisymm (fun x hx ↦ le_antisymm (hU.right hx) (hL.right hx))
     (Set.singleton_subset_iff.mpr hL.left)
+
+/-- Filtering the slopes of a product recovers the slopes of the selected factor. -/
+theorem filter_newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) L]
+    (hv : ∀ (a : Multiplicative ℤ) (x : L), v (a • x) = v x)
+    {P Q R : SkewMonoidAlgebra L (Multiplicative ℤ)} (h : Q * R = P) (hq : Q ≠ 0) (hr : R ≠ 0)
+    (p : ℝ → Prop) [DecidablePred p]
+    (hQ : ∀ σ ∈ Q.newtonSlopes v, ¬p σ) (hR : ∀ σ ∈ R.newtonSlopes v, p σ) :
+    R.newtonSlopes v = (P.newtonSlopes v).filter p := by
+  rw [← h, newtonSlopes_mul hv hq hr, Multiset.filter_add, Multiset.filter_eq_nil.mpr hQ,
+    Multiset.filter_eq_self.mpr hR, zero_add]
 
 end DivisionRing
 
