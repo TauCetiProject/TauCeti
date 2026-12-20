@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.BigOperators
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
+public import Mathlib.Topology.Instances.ENat
 public import TauCeti.Algebra.MvPolynomial.Laurent.FiniteType
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 public import TauCeti.RingTheory.Length.Localization
@@ -33,8 +35,9 @@ variables it is finite at every point whose ideal is minimal over the ideal of t
 algebraically closed field and in finitely many variables this applies to every common zero when
 the system has only finitely many common zeros on the torus, so every multiplicity is then finite.
 
-`TauCeti.LaurentRing.torusRootCount f` adds up the multiplicities over all points, and is `⊤` as
-soon as one of them is; `TauCeti.LaurentRing.isolatedTorusRootCount f` leaves out the points of
+`TauCeti.LaurentRing.torusRootCount f` adds up the multiplicities over all points (it is their
+`tsum` in `ℕ∞`, `TauCeti.LaurentRing.torusRootCount_eq_tsum`), and is `⊤` as soon as one of them
+is; `TauCeti.LaurentRing.isolatedTorusRootCount f` leaves out the points of
 infinite multiplicity, so it counts the common zeros of finite multiplicity, with multiplicity.
 Over an algebraically closed field and in finitely many variables, the common zeros of finite
 multiplicity are exactly the isolated ones (Mondal, Proposition C.8); over other fields an
@@ -70,7 +73,7 @@ the finite sum of the multiplicities over the common zeros.
   finitely many variables, if the common zero set is finite, every multiplicity is finite.
 * `TauCeti.LaurentRing.torusRootCount_eq_sum_of_finite`,
   `TauCeti.LaurentRing.isolatedTorusRootCount_eq_sum_of_finite`: if the common zero set is finite,
-  the root counts are the sums of the (finite) multiplicities over it.
+  the root counts are the sums over it of the multiplicities, respectively of the finite ones.
 
 ## References
 
@@ -119,8 +122,9 @@ kernel. -/
 theorem torusIdeal_injective :
     Function.Injective (torusIdeal : (K → kˣ) → Ideal (LaurentRing k K)) := fun x y h ↦
   aevalEquiv.injective <| by
+    rw [torusIdeal_def, torusIdeal_def] at h
     simpa only [aevalEquiv_apply] using AlgHom.ker_injective_of_surjective (R := k)
-      (a₁ := aeval x) (a₂ := aeval y) Function.surjective_id h
+      (a₁ := aeval x) (a₂ := aeval y) (fun c ↦ ⟨c, rfl⟩) h
 
 @[simp]
 theorem torusIdeal_inj {x y : K → kˣ} : torusIdeal x = torusIdeal y ↔ x = y :=
@@ -196,9 +200,9 @@ theorem torusMultiplicity_map_algEquiv {K' : Type*} (e : LaurentRing k K ≃ₐ[
   rw [torusMultiplicity_def, torusMultiplicity_def, hJ]
   exact Ideal.length_quotient_map_ringEquiv _ φ
 
-/-- Over an algebraically closed field, a common zero `x` of a system with finitely many common
-zeros on the torus gives a minimal prime over the ideal of the system: no prime ideal containing
-the system lies strictly inside the ideal of `x`. -/
+/-- Over an algebraically closed field and in finitely many variables, a common zero `x` of a
+system with finitely many common zeros on the torus gives a minimal prime over the ideal of the
+system: no prime ideal containing the system lies strictly inside the ideal of `x`. -/
 theorem torusIdeal_mem_minimalPrimes [IsAlgClosed k] [Finite K] {f : ι → LaurentRing k K}
     (hf : {y : K → kˣ | ∀ j, aeval y (f j) = 0}.Finite) {x : K → kˣ}
     (hx : ∀ j, aeval x (f j) = 0) :
@@ -235,8 +239,8 @@ theorem torusMultiplicity_ne_top_of_mem_minimalPrimes [Finite K] {f : ι → Lau
   rw [torusMultiplicity_def, ← Ideal.localized'_eq_map _ S, key, Module.length_ne_top_iff]
   exact hfin
 
-/-- Over an algebraically closed field, if a system has only finitely many common zeros on the
-torus, then its multiplicity at every point is finite. -/
+/-- Over an algebraically closed field and in finitely many variables, if a system has only
+finitely many common zeros on the torus, then its multiplicity at every point is finite. -/
 theorem torusMultiplicity_ne_top_of_finite [IsAlgClosed k] [Finite K] {f : ι → LaurentRing k K}
     (hf : {y : K → kˣ | ∀ j, aeval y (f j) = 0}.Finite) (x : K → kˣ) :
     torusMultiplicity f x ≠ ⊤ := by
@@ -267,6 +271,18 @@ theorem isolatedTorusRootCount_def (f : ι → LaurentRing k K) :
       ∑ x ∈ s, if torusMultiplicity f x = ⊤ then 0 else torusMultiplicity f x :=
   (rfl)
 
+/-- The root count is the sum in `ℕ∞` of the multiplicities over all points of the torus. -/
+theorem torusRootCount_eq_tsum (f : ι → LaurentRing k K) :
+    torusRootCount f = ∑' x, torusMultiplicity f x :=
+  tsum_eq_iSup_sum.symm
+
+/-- The count of common zeros of finite multiplicity is the sum in `ℕ∞` over all points of the
+torus of the multiplicities, with the infinite ones replaced by `0`. -/
+theorem isolatedTorusRootCount_eq_tsum (f : ι → LaurentRing k K) :
+    isolatedTorusRootCount f =
+      ∑' x, if torusMultiplicity f x = ⊤ then 0 else torusMultiplicity f x :=
+  tsum_eq_iSup_sum.symm
+
 /-- Each multiplicity is bounded by the root count. -/
 theorem torusMultiplicity_le_torusRootCount (f : ι → LaurentRing k K) (x : K → kˣ) :
     torusMultiplicity f x ≤ torusRootCount f :=
@@ -292,10 +308,9 @@ multiplicities over them. -/
 theorem torusRootCount_eq_sum_of_finite {f : ι → LaurentRing k K}
     (hf : {y : K → kˣ | ∀ j, aeval y (f j) = 0}.Finite) :
     torusRootCount f = ∑ x ∈ hf.toFinset, torusMultiplicity f x := by
-  refine le_antisymm (iSup_le fun s ↦ Finset.sum_le_sum_of_ne_zero fun x _ hx ↦ ?_)
-    (le_iSup_of_le hf.toFinset le_rfl)
-  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ← torusMultiplicity_pos_iff]
-  exact pos_iff_ne_zero.2 hx
+  rw [torusRootCount_eq_tsum]
+  refine tsum_eq_sum fun x hx ↦ torusMultiplicity_eq_zero_iff.2 ?_
+  rwa [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_forall] at hx
 
 /-- If the system has finitely many common zeros on the torus, its count of common zeros of
 finite multiplicity is the sum of the finite multiplicities over them. -/
@@ -303,26 +318,25 @@ theorem isolatedTorusRootCount_eq_sum_of_finite {f : ι → LaurentRing k K}
     (hf : {y : K → kˣ | ∀ j, aeval y (f j) = 0}.Finite) :
     isolatedTorusRootCount f =
       ∑ x ∈ hf.toFinset, if torusMultiplicity f x = ⊤ then 0 else torusMultiplicity f x := by
-  refine le_antisymm (iSup_le fun s ↦ Finset.sum_le_sum_of_ne_zero fun x _ hx ↦ ?_)
-    (le_iSup_of_le hf.toFinset le_rfl)
-  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ← torusMultiplicity_pos_iff]
-  split_ifs at hx with h
-  exacts [absurd rfl hx, pos_iff_ne_zero.2 hx]
+  rw [isolatedTorusRootCount_eq_tsum]
+  refine tsum_eq_sum fun x hx ↦ ?_
+  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_forall] at hx
+  simp [torusMultiplicity_eq_zero_iff.2 hx]
 
 /-- If every multiplicity of the system is finite, its two root counts agree. -/
 theorem isolatedTorusRootCount_eq_torusRootCount {f : ι → LaurentRing k K}
     (h : ∀ x, torusMultiplicity f x ≠ ⊤) : isolatedTorusRootCount f = torusRootCount f := by
   simp [isolatedTorusRootCount_def, torusRootCount_def, h]
 
-/-- Over an algebraically closed field, every multiplicity of a system with finitely many common
-zeros on the torus is finite, so its two root counts agree. -/
+/-- Over an algebraically closed field and in finitely many variables, every multiplicity of a
+system with finitely many common zeros on the torus is finite, so its two root counts agree. -/
 theorem isolatedTorusRootCount_eq_torusRootCount_of_finite [IsAlgClosed k] [Finite K]
     {f : ι → LaurentRing k K} (hf : {y : K → kˣ | ∀ j, aeval y (f j) = 0}.Finite) :
     isolatedTorusRootCount f = torusRootCount f :=
   isolatedTorusRootCount_eq_torusRootCount (torusMultiplicity_ne_top_of_finite hf)
 
-/-- Over an algebraically closed field, a system with finitely many common zeros on the torus has
-a finite root count. -/
+/-- Over an algebraically closed field and in finitely many variables, a system with finitely many
+common zeros on the torus has a finite root count. -/
 theorem torusRootCount_ne_top_of_finite [IsAlgClosed k] [Finite K] {f : ι → LaurentRing k K}
     (hf : {y : K → kˣ | ∀ j, aeval y (f j) = 0}.Finite) : torusRootCount f ≠ ⊤ := by
   rw [torusRootCount_eq_sum_of_finite hf]
