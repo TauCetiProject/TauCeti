@@ -57,7 +57,9 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
   `(D f) y = dM (f y) + Σ_x op (m x y) • f x`.
 * `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in the algebra itself,
   in degree `0` and with zero differential, `(D v) y = Σ_x v x * m x y`; it squares to zero when
-  `m` does (`TauCeti.twistedDifferential_twistedDifferential_trivialGrading_zero`), and
+  `m` does (`TauCeti.twistedDifferential_twistedDifferential_trivialGrading_zero`), it is carried
+  along a ring homomorphism and a relabelling of the generators
+  (`TauCeti.twistedDifferential_trivialGrading_zero_comp_comp_symm`), and
   `TauCeti.twistedDifferential_trivialGrading_single_one_of_forall_le`: a generator of minimal
   index is a cycle when `m` has entries only from a generator to one of index one less.
 * `TauCeti.koszulTwist_twistedTotalGrading_trivialGrading_apply`: for coefficients concentrated in
@@ -351,6 +353,20 @@ theorem twistedDifferential_twistedDifferential_trivialGrading_zero {m : P → P
     Pi.zero_apply]
   rw [Finset.sum_comm]
   simp [← Finset.mul_sum, hsq]
+
+/-- With coefficients in the algebra itself, in degree `0` and with zero differential, the twisted
+differential is carried along a ring homomorphism `φ : A →+* B` and a bijection `e : P ≃ Q` of the
+generators, when the matrix `n` over `B` is the image of `m` under `φ`, read through `e`. -/
+theorem twistedDifferential_trivialGrading_zero_comp_comp_symm {B : Type*} [Ring B] [Algebra R B]
+    {Q : Type*} [Fintype Q] (φ : A →+* B) (e : P ≃ Q) {m : P → P → A} {n : Q → Q → B}
+    (hmn : ∀ x y, φ (m x y) = n (e x) (e y)) (v : P → A) :
+    twistedDifferential n (trivialGrading R B) (0 : B →ₗ[R] B) (φ ∘ v ∘ e.symm) =
+      φ ∘ twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v ∘ e.symm := by
+  funext y
+  simp only [Function.comp_apply, twistedDifferential_trivialGrading_zero_apply, map_sum, map_mul,
+    hmn, Equiv.apply_symm_apply]
+  rw [← e.sum_comp]
+  simp
 
 end AlgebraCoefficients
 
