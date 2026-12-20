@@ -35,6 +35,8 @@ first step of the Schoen–Uhlenbeck approximation of Sobolev maps into manifold
 
 ## Main declarations
 
+* `TauCeti.measure_ne_zero_and_ne_top_of_integral_eq_one`: the weight conditions force
+  `0 < μ(s) < ∞`.
 * `TauCeti.infEDist_le_setLAverage_enorm_sub`: the distance to `K` is at most the mean distance
   to the values of `u`.
 * `TauCeti.enorm_integral_smul_sub_setAverage_le`: a weighted average is close to the average.
@@ -71,9 +73,10 @@ theorem infEDist_le_setLAverage_enorm_sub (hs₀ : μ s ≠ 0) (hs : μ s ≠ �
 
 variable [NormedSpace ℝ F] {ρ : α → ℝ} {c : ℝ≥0}
 
-/-- A weight with integral `1` that vanishes off `s` and is bounded by `c / μ(s)` on `s` forces
-`0 < μ(s) < ∞`. -/
-private theorem measure_ne_zero_and_ne_top_of_integral_eq_one (hρs : ∀ y ∉ s, ρ y = 0)
+/-- **Normalized weights live on sets of finite positive measure.** A real weight `ρ` with integral
+`1` that vanishes off `s` and is bounded by `c / μ(s)` on `s` forces `0 < μ(s) < ∞`. No
+measurability or integrability is assumed. -/
+theorem measure_ne_zero_and_ne_top_of_integral_eq_one (hρs : ∀ y ∉ s, ρ y = 0)
     (hρc : ∀ y ∈ s, ‖ρ y‖ ≤ c / μ.real s) (hρ1 : ∫ y, ρ y ∂μ = 1) : μ s ≠ 0 ∧ μ s ≠ ∞ := by
   have hρs' : ∫ y in s, ρ y ∂μ = 1 := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero hρs, hρ1]
