@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction

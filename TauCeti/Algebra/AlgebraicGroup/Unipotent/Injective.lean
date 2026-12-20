@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
-public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -75,7 +74,7 @@ theorem cofreeLift_injective {M N : Type*} [AddCommGroup M] [Module k M] [Comodu
   refine hH.injective_of_forall_mem_fixedSubcomodule _ fun m hm h ↦ hg m hm ?_
   apply (LinearEquiv.map_eq_zero_iff (cofreeFixedEquiv k H N)).mp
   apply Subtype.ext
-  rw [cofreeFixedEquiv_apply, ← Hom.cofreeLift_apply_of_mem_fixedSubcomodule g hm]
+  rw [cofreeFixedEquiv_apply, ← LinearMap.cofreeLift_apply_of_mem_fixedSubcomodule g hm]
   exact h
 
 variable {V : ComoduleCat.{u, v, max v w} k H}
@@ -102,7 +101,7 @@ theorem cofreeLift_bijective_of_isZero_cohomology_one
     obtain ⟨n, rfl⟩ := (cofreeFixedEquiv k H (fixedSubcomodule k H V)).surjective y
     refine Subtype.ext ((Hom.fixedMap_apply _ _).trans ?_)
     have hn : Hom.cofreeLift (C := H) r n = n ⊗ₜ[k] (1 : H) := by
-      rw [Hom.cofreeLift_apply_of_mem_fixedSubcomodule r n.property, hr]
+      rw [LinearMap.cofreeLift_apply_of_mem_fixedSubcomodule r n.property, hr]
     refine (congrArg S.g ((cofreeFixedEquiv_apply n).trans hn.symm)).trans ?_
     exact (S.comoduleCat_exact_iff_function_exact.mp hS.exact).apply_apply_eq_zero n
   have hsub : Subsingleton S.X₃ := by
@@ -131,7 +130,7 @@ theorem exists_iso_cofree_of_isZero_cohomology_one
       -- while φ targets the tensor product itself. erw matches across this wrapper.
       -- After hr', rfl identifies the same fixed vector in these two carriers.
       erw [ComoduleCat.isoOfLinearEquiv_hom_apply, LinearEquiv.ofBijective_apply]
-      exact (Hom.cofreeLift_apply_of_mem_fixedSubcomodule r m.property).trans
+      exact (LinearMap.cofreeLift_apply_of_mem_fixedSubcomodule r m.property).trans
         (by rw [hr']; rfl)⟩
 
 /-- **A representation `V` of a unipotent group `U` is injective if and only if `H¹(U, V) = 0`.** -/
