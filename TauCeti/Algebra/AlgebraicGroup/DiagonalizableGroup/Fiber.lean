@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.GroupTheory.QuotientGroup.Defs
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.Algebra.MonoidAlgebra.Finite
@@ -181,7 +178,7 @@ theorem fiberPointsEquiv_symm_apply_mk {S : Type*} [Semiring S] [Algebra R S]
 
 /-- For an injective `p`, the coordinate ring of the fibre has a basis that is indexed by
 `H ⧸ p(G)`. It is the base change of the coset basis of `R[H]` over `R[G]`. -/
-private theorem nonempty_basis_quotient_fiberIdeal (hp : Function.Injective p) :
+theorem nonempty_basis_quotient_fiberIdeal (hp : Function.Injective p) :
     Nonempty (Module.Basis (H ⧸ p.range) R (MonoidAlgebra R H ⧸ fiberIdeal p u)) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
   have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=

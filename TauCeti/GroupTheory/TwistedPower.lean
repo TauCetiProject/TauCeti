@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.GroupTheory.Finiteness
-public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.GroupTheory.Divisible
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.GroupTheory.Divisible.Extension
