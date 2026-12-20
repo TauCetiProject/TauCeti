@@ -404,41 +404,6 @@ theorem exists_ne_signedMorseBoundaryCoeff_of_finrank_eq_one (hf : IsMorse 𝓘(
 /-! ### Morse cocycles of degree zero -/
 
 omit [ConnectedSpace M] in
-/-- **Every trajectory leaving a maximum ends at one of two critical points.** Let `p` be a
-critical point of index `1` on a one-dimensional manifold, and `w i ∈ W^u(p) ∩ W^s(b i)`, for
-`i = 0, 1`, points on the two orbits leaving `p`, ending at critical points `b i` of index `0`.
-Then every point `y ≠ p` of `W^u(p)` lies on one of these orbits, so a point `q ≠ p` with
-`W^u(p) ∩ W^s(q)` nonempty is `b 0` or `b 1`. -/
-private theorem exists_eq_of_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hpi : manifoldMorseIndex 𝓘(ℝ, E) f p = 1)
-    {w b : Fin 2 → M}
-    (hb : ∀ i, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (b i) = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f (b i) = 0)
-    (hwmem : ∀ i, w i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet (b i))
-    (hw1 : w 1 ∉ hX.flow.orbit (w 0)) {q y : M} (hqp : q ≠ p)
-    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) : ∃ i, q = b i := by
-  -- A point of `W^u(p)` converging to a point other than `p` is not `p`.
-  have hne {c z : M} (hcp : c ≠ p) (hz : z ∈ hX.flow.stableSet c) : z ≠ p := by
-    rintro rfl
-    exact hcp (Flow.eq_of_mem_stableSet (hX.flow_apply_of_mfderiv_eq_zero hp) hz).symm
-  have hbp (i : Fin 2) : b i ≠ p := fun he ↦ by
-    have := (hb i).2
-    rw [he, hpi] at this
-    exact one_ne_zero this
-  obtain ⟨u₁, u₂, -, -, -, hW⟩ := hX.exists_unstableSet_eq_insert_union_orbit hf hp hpi
-  have hWu := hX.eq_insert_orbit_union_orbit ⟨u₁, u₂, hW⟩
-    ⟨(hwmem 0).1, hne (hbp 0) (hwmem 0).2⟩ ⟨(hwmem 1).1, hne (hbp 1) (hwmem 1).2⟩ hw1
-  -- So `y` lies on the orbit of some `w i`, which converges to `b i`.
-  have hy' : y ∈ hX.flow.orbit (w 0) ∪ hX.flow.orbit (w 1) :=
-    (mem_insert_iff.1 (hWu ▸ hy.1)).resolve_left (hne hqp hy.2)
-  have hend (i : Fin 2) (hi : y ∈ hX.flow.orbit (w i)) : q = b i := by
-    obtain ⟨t, rfl⟩ := (Flow.mem_orbit_iff _).1 hi
-    exact tendsto_nhds_unique (Flow.mem_stableSet.1 hy.2)
-      (Flow.mem_stableSet.1 ((Flow.apply_mem_stableSet_iff _ t).2 (hwmem i).2))
-  rcases hy' with hi | hi
-  · exact ⟨0, hend 0 hi⟩
-  · exact ⟨1, hend 1 hi⟩
-
-omit [ConnectedSpace M] in
 /-- **The boundary of a maximum with two different ends.** Let `p` be a critical point of index
 `1` on a one-dimensional manifold whose two trajectories end at different critical points `q₀` and
 `q₁`. Then the integral Morse boundary of `p` is `c₀ q₀ + c₁ q₁` with `c₀² = c₁² = 1` and
@@ -495,7 +460,7 @@ private theorem augmentationSign_mul_eq_of_comp_signedMorseBoundary_eq_zero
     (𝔬.augmentationSign q : R) * η (Finsupp.single q 1) =
       (𝔬.augmentationSign q' : R) * η (Finsupp.single q' 1) := by
   have hp := mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property
-  obtain ⟨w, b, hb, hwmem, hw1, -, hslice⟩ :=
+  obtain ⟨w, b, hb, -, -, -, hslice⟩ :=
     IsMorseSmale.exists_morseTrajectorySlice_eq_image_of_morseIndex_eq_one
       (hX.isMorseSmale_of_finrank_eq_one hf hE) hf hp hpi
   set B : Fin 2 → criticalPoints 𝓘(ℝ, E) f :=
@@ -507,8 +472,15 @@ private theorem augmentationSign_mul_eq_of_comp_signedMorseBoundary_eq_zero
     have hcp : (c : M) ≠ p := fun he ↦ by
       rw [Subtype.ext he, hpi] at hc
       exact one_ne_zero hc
-    obtain ⟨i, hi⟩ := hX.exists_eq_of_mem_unstableSet_inter_stableSet hf hp hpi hb hwmem hw1 hcp hy
-    exact ⟨i, Subtype.ext hi⟩
+    -- The trajectory through `y` crosses the middle level, so the slice towards `c` is nonempty.
+    obtain ⟨t, ht, -⟩ :=
+      hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hcp.symm hy
+    have hmem : hX.flow t y ∈ hX.morseTrajectorySlice p c :=
+      hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hy.1,
+        (Flow.apply_mem_stableSet_iff _ t).2 hy.2, ht⟩
+    rw [hslice _ hcp.symm] at hmem
+    obtain ⟨i, hi, -⟩ := hmem
+    exact ⟨i, Subtype.ext hi.symm⟩
   suffices key : (𝔬.augmentationSign (B 0) : R) * η (Finsupp.single (B 0) 1) =
       (𝔬.augmentationSign (B 1) : R) * η (Finsupp.single (B 1) 1) by
     obtain ⟨i, rfl⟩ := hend hq hy
