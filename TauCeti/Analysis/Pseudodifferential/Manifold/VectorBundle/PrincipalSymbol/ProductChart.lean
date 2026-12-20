@@ -29,8 +29,9 @@ in `c` and component `ξ` on `M` (`TauCeti.prodCotangentFst`),
 `σ_m(Q_ε)(p, ζ) = θ(e' y) χ(‖P₁ η‖² / (ε² ‖η‖²)) · σ_m(Op_e(a))(x, ξ) ⊗ 1`.
 
 So `σ_m(Q_ε)(p, ζ)` is the principal symbol of the chart term of `P` at `(x, ξ)`, tensored with the
-identity of `F_y` (`TauCeti.sectionLiftFstCotangentSymbol`), times a nonnegative scalar: the conic
-cutoff `χ` read on the frequency of `ζ` in the product chart, times the cutoff `θ` on `N`. The same
+identity of `F_y` (`TauCeti.sectionLiftFstCotangentSymbol`), times a real scalar: the conic
+cutoff `χ ≥ 0` read on the frequency of `ζ` in the product chart, times the value of the cutoff `θ`
+on `N`, so nonnegative wherever `θ ≥ 0`, as for a partition of unity. The same
 holds for the approximations of the chart terms `θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`, with
 `1 ⊗ σ_m(Op_{e'}(b))(y, ξ')` and the second coordinate `P₂`
 (`TauCeti.sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor`).
@@ -183,13 +184,9 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     hφ ⟨e p.1, subset_tsupport _ (left_ne_zero_of_mul hφψ), e.left_inv hx⟩
   have hyτ : p.2 ∈ τ.baseSet :=
     hθ' ⟨e' p.2, subset_tsupport _ (by simp [hθ'1]), e'.left_inv hy⟩
-  have hp₁ : p ∈ (t₁.externalTensor ℂ τ).baseSet := by
-    rw [Trivialization.baseSet_externalTensor]
-    exact ⟨hxt₁, hyτ⟩
   rw [Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hxt₀, hyτ⟩,
-    smul_apply, ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hp₁, map_smul,
-    Trivialization.symmL_apply _ hp₁, Trivialization.externalTensor_symm_apply_tmul ⟨hxt₁, hyτ⟩,
+    smul_apply, ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply, ← Complex.coe_smul,
+    Trivialization.externalTensor_symm_apply_smul_tmul ⟨hxt₁, hyτ⟩,
     ← τ.symmL_apply (R := ℂ) hyτ, τ.symmL_continuousLinearMapAt hyτ, hθ'1, smul_smul,
     ← ExternalTensor.smul_tmul', smul_smul]
   congr 1
@@ -303,13 +300,9 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     hφ ⟨e' p.2, subset_tsupport _ (left_ne_zero_of_mul hφψ), e'.left_inv hy⟩
   have hxt : p.1 ∈ t.baseSet :=
     hθ' ⟨e p.1, subset_tsupport _ (by simp [hθ'1]), e.left_inv hx⟩
-  have hp₁ : p ∈ (t.externalTensor ℂ τ₁).baseSet := by
-    rw [Trivialization.baseSet_externalTensor]
-    exact ⟨hxt, hyτ₁⟩
   rw [Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hxt, hyτ₀⟩,
-    smul_apply, ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hp₁, map_smul,
-    Trivialization.symmL_apply _ hp₁, Trivialization.externalTensor_symm_apply_tmul ⟨hxt, hyτ₁⟩,
+    smul_apply, ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply, ← Complex.coe_smul,
+    Trivialization.externalTensor_symm_apply_smul_tmul ⟨hxt, hyτ₁⟩,
     ← t.symmL_apply (R := ℂ) hxt, t.symmL_continuousLinearMapAt hxt, hθ'1, smul_smul,
     ExternalTensor.tmul_smul, smul_smul]
   congr 1
