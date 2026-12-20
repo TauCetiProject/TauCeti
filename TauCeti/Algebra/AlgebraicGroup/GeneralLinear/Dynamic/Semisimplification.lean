@@ -77,7 +77,8 @@ theorem _root_.MonoidHom.exists_isSemisimpleRepresentation_limit (ρ : G →* GL
     rw [Dynamic.mem_parabolic_weightCocharacter_iff, MulEquiv.apply_symm_apply]
     intro i j hij
     rw [hentry]
-    simpa using (h.repr_apply g i j).1 hij
+    simpa [Module.Basis.toMatrix_apply] using
+      h.blockTriangular g (OrderDual.toDual_lt_toDual.mpr hij)
   have hl (g : G) : (pointsMulEquiv n).symm (ρ g) ∈ parabolic k l := by
     rw [BialgHom.mem_parabolic_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id,
       MonoidHom.id_apply, hconj]
@@ -100,9 +101,8 @@ theorem _root_.MonoidHom.exists_isSemisimpleRepresentation_limit (ρ : G →* GL
     simp only [MulEquiv.apply_symm_apply, hentry,
       Dynamic.pointsMulEquiv_limit_weightCocharacter_apply] at h1
     rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply, h1]
-    split_ifs with hij
-    · simpa using ((h.repr_apply g i j).2.1 hij).symm
-    · exact ((h.repr_apply g i j).2.2 hij).symm
+    simpa [Module.Basis.toMatrix_apply, Matrix.blockDiagonalPart_apply] using
+      (congr_fun₂ (h.toMatrix_eq g) i j).symm
   exact ⟨l, hl, σ, hσ, hτ ▸ h.isSemisimpleRepresentation⟩
 
 end TauCeti.GeneralLinear
