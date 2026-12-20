@@ -98,9 +98,9 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel
       ⦃w₀ : ℝ × ℝ⦄ ⦃ε' : ℕ → ℝ⦄ ⦃s' : ℕ → ℝ × ℝ⦄ ⦃Z : Finset (ℝ × ℝ)⦄ ⦃v : ℝ × ℝ → M⦄ ⦃q : M⦄
       ⦃m' : ℝ × ℝ → ℝ⦄ ⦃a : ℝ⦄ ⦃z : ℝ × ℝ⦄ ⦃ε'' : ℕ → ℝ⦄ ⦃s'' : ℕ → ℝ × ℝ⦄
       ⦃Z'' : Finset (ℝ × ℝ)⦄ ⦃v'' : ℝ × ℝ → M⦄ ⦃q'' : M⦄ ⦃m'' : ℝ × ℝ → ℝ⦄ ⦃a'' ρ : ℝ⦄,
-      IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a →
-      IsBubbleLevel ω Ks Kt J₀ e u (fun n ↦ s n + ε n • s' n) (fun n ↦ ε n * ε' n) z ε'' s''
-        Z'' v'' q'' m'' a'' →
+      IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a →
+      IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u (fun n ↦ s n + ε n • s' n)
+        (fun n ↦ ε n * ε' n) z ε'' s'' Z'' v'' q'' m'' a'' →
       (∀ᶠ n in atTop, 0 < ε n) → 0 < ρ →
       (∀ᶠ n in atTop, IsOpen (Ω n)) → (∀ᶠ n in atTop, Ω n ⊆ D) →
       (∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (Ω n)) →

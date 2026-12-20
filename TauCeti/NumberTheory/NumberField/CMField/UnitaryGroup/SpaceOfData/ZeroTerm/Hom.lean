@@ -45,6 +45,7 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
 * `TauCeti.IsotropicSplitting.homSlice_eq_slice_adelicMulVec`: the matrix slice at `X` is the
   slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
   induced splitting of a base-adapted `D` is adapted.
+* `TauCeti.IsotropicSplitting.homSlice_zero`: the matrix slice at `0` is the zero term.
 * `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
   `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
@@ -156,6 +157,12 @@ theorem homSlice_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
         (X.1 * (D.kCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
           X.2 * (D.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _)))) f) := by
   rw [homSlice_def, slice_apply, homSource_lVec]
+
+/-- The matrix slice at `0` is the zero term of the induced splitting of `Hom(V, T)`. -/
+@[simp]
+theorem homSlice_zero : D.homSlice T W μ θ θ₀ 0 = (D.homSource T).zeroTerm W μ θ θ₀ := by
+  rw [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.mul_zero,
+    Prod.mk_zero_zero, map_zero, slice_zero]
 
 /-- The matrix slice at `x_T⁻¹ ξ`, for a rational matrix `ξ`, is the slice of the induced
 splitting at the rational vector of `ξ`. -/

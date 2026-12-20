@@ -309,6 +309,15 @@ lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
 
+/-- Let `e'` corepresent `G` by `B`. A morphism `p : B ⟶ A` that classifies `φ : Y ⟶ G` at the
+universal element of `Y` sends a morphism `g : A ⟶ c` to the element that `φ` assigns to the element
+classified by `g`. -/
+theorem homEquiv_comp_eq_app {G : C ⥤ Type w} {B : C} (e' : G.CorepresentableBy B) {φ : Y ⟶ G}
+    {p : B ⟶ A} (hp : e'.homEquiv p = φ.app A (e.homEquiv (𝟙 A))) {c : C} (g : A ⟶ c) :
+    e'.homEquiv (p ≫ g) = φ.app c (e.homEquiv g) := by
+  rw [e'.homEquiv_comp, hp, e.homEquiv_eq g]
+  exact (NatTrans.naturality_apply φ g _).symm
+
 /-- The endomorphism of a functor `Y` corepresented by `A` induced by `g : A ⟶ A`: the natural
 transformation that the Yoneda bijection `e.natTransEquiv Y` attaches to the element of `Y(A)`
 given by `g`. The element of `Y(c)` given by a morphism `k : A ⟶ c` goes to the one given by
