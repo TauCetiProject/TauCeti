@@ -516,6 +516,15 @@ theorem isLocallyFinite_bot_iff_finite_span_range_iterate
     exact ⟨_, (mem_invtSubmodule T).mpr (fun w hw ↦ mapsTo_span_range_iterate T v w hw),
       Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩
 
+/-- Over a Noetherian ring, local finiteness for the zero ideal means the locally finite
+submodule is the whole module. -/
+theorem isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] [IsNoetherianRing R]
+    {T : Module.End R M} :
+    T.IsLocallyFinite ⊥ ↔ T.locallyFiniteSubmodule = ⊤ := by
+  rw [isLocallyFinite_bot_iff_finite_span_range_iterate, Submodule.eq_top_iff']
+  exact forall_congr' fun v ↦ (mem_locallyFiniteSubmodule T v).symm
+
 end Module.End
 
 namespace Module.End
@@ -525,12 +534,6 @@ open Polynomial
 variable {K V : Type*} [Field K] [AddCommMonoid V] [Module K V] {f : End K V}
 
 /-! ### A polynomial criterion over a field -/
-
-/-- Local finiteness for the zero ideal means every vector has finite-dimensional orbit span. -/
-theorem isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top :
-    f.IsLocallyFinite ⊥ ↔ f.locallyFiniteSubmodule = ⊤ := by
-  rw [isLocallyFinite_bot_iff_finite_span_range_iterate, Submodule.eq_top_iff']
-  exact forall_congr' fun v ↦ (mem_locallyFiniteSubmodule f v).symm
 
 /-- An endomorphism of a vector space is locally finite as soon as every vector is killed by a
 nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by its first
