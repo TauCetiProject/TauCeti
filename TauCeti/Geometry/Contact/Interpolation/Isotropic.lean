@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Contact.Interpolation
 public import TauCeti.Geometry.Contact.Hamiltonian.PrescribedLinearization
-import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.Gray.Stationary
@@ -173,53 +172,15 @@ private theorem exists_hasDerivAt_neg_comp_reebProj {x : M} {f : ℝ → ℝ}
           A 1 v = mfderiv I I (timeDependentFlowOf α.grayVectorField 1 0) x v := by
   subst h₀
   have hα₀ := isContactForm_iff_forall_isContactFormAt.1 (hc 0) x
-  have hz (u : ℝ) : α.grayVectorField u x = 0 :=
-    grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx u
-  -- Name the projection, the linearizations and the linearized flow as operators on `E`.
-  obtain ⟨P, hP⟩ : ∃ P : E →L[ℝ] E,
-      P = (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj x := ⟨_, rfl⟩
-  obtain ⟨K, hK⟩ : ∃ K : ℝ → E →L[ℝ] E, K = fun τ ↦ fderiv ℝ (VectorField.mpullbackWithin
-      𝓘(ℝ, E) I (extChartAt I x).symm (α.grayVectorField τ) (range I)) (extChartAt I x x) :=
-    ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : ℝ → E →L[ℝ] E,
-      G = fun τ ↦ mfderiv I I (timeDependentFlowOf α.grayVectorField 1 τ) x := ⟨_, rfl⟩
-  have hGd (τ : ℝ) : HasDerivAt G ((K τ).comp (G τ)) τ := by
-    subst hG hK
-    exact hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero
-      ((contMDiff_grayVectorField hc).of_le (by simp)) hz 1 τ
-  have hG₁ : G 1 = 1 := by
-    subst hG
-    exact mfderiv_timeDependentFlowOf_self _ 1 x
   -- `π` is a projection, and the differentials of the flow preserve its range `ker α₀`.
-  have hPP (w : E) : P (P w) = P w := by
-    subst hP
-    exact reebProj_of_apply_eq_zero (apply_reebProj_of_isContactFormAt hα₀ w)
-  have hGP (τ : ℝ) (w : E) : P (G τ (P w)) = G τ (P w) := by
-    subst hP hG
-    exact reebProj_of_apply_eq_zero
+  obtain ⟨A, hA, hA₀, hA₁⟩ := exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
+    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx)
+    (fun w ↦ reebProj_of_apply_eq_zero (apply_reebProj_of_isContactFormAt hα₀ w))
+    fun τ w ↦ reebProj_of_apply_eq_zero
       ((apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul hc hx 1 τ _).trans
         (apply_reebProj_of_isContactFormAt hα₀ w))
-  refine ⟨fun u ↦ (G (1 - u)).comp P + (1 - P), fun u ↦ ?_, ?_, fun v hv ↦ ?_⟩
-  · have hL : ((-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
-        (α.grayVectorField (1 - u)) (range I)) (extChartAt I x x) : E →L[ℝ] E) :
-          TangentSpace I x →L[ℝ] TangentSpace I x)).comp
-            ((mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj x) :
-              E →L[ℝ] E) = (-K (1 - u)).comp P := by
-      -- The two sides differ only in reading the tangent space at `x` as the model space `E`.
-      subst hP hK
-      rfl
-    rw [hL]
-    exact (hGd (1 - u)).clm_comp_add_one_sub hPP (hGP (1 - u))
-  · ext w
-    simp [hG₁]
-  · have hPv : P v = v := by
-      subst hP
-      exact reebProj_of_apply_eq_zero hv
-    have key (w : E) (hw : P w = w) : ((G (1 - 1)).comp P + (1 - P)) w = G 0 w := by
-      rw [sub_self]
-      simp [hw]
-    subst hG
-    exact key v hPv
+  exact ⟨A, hA, hA₀, fun v hv ↦ hA₁ v (reebProj_of_apply_eq_zero hv)⟩
 
 /-- **The inverse of the linearized Gray isotopy along an isotropic submanifold is realized by a
 contact flow.** Let `α_t` be a smooth family of contact forms on a Hausdorff, second countable,

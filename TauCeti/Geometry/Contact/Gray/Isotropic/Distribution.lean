@@ -7,13 +7,10 @@ module
 
 public import TauCeti.Geometry.Contact.Gray.Relative
 public import TauCeti.Geometry.Contact.VectorField.PrescribedLinearization
-import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Gray.Stationary
 import TauCeti.Geometry.Contact.Levi
 import TauCeti.Geometry.Contact.Reeb
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint.Linearization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -53,9 +50,10 @@ the flow `φ_{τ,u}` at `x` are those of the flow of `α_t`. Where the slices of
 proportional to first order, these preserve `(α_0)ₓ`, and `(dα_0)ₓ` on its kernel `ξ_0 x`
 (`TauCeti.SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul`,
 `mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul`). Differentiating
-at `u = τ` (`TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero`), the
-linearization `Λ_τ` of the Gray vector field at `x` takes values in `ξ_0 x` and is infinitesimally
-symplectic on it. It kills the tangent space of `Q`
+at `u = τ` (`TauCeti.apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero`,
+`TauCeti.apply_fderiv_mpullbackWithin_add_eq_zero_of_forall_eq_zero`), the linearization `Λ_τ` of
+the Gray vector field at `x` takes values in `ξ_0 x` and is infinitesimally symplectic on it. It
+kills the tangent space of `Q`
 (`TauCeti.fderiv_mpullbackWithin_mfderiv_eq_zero_of_forall_eq_zero`).
 
 **The correcting flow.** Gluing the projections along the Reeb vectors of the local forms by a
@@ -68,9 +66,10 @@ form (`TauCeti.distributionLeviForm`) on `ξ_0`, as the local forms compute it
 linearization (`TauCeti.IsContactDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_eq`)
 gives a contactomorphism germ `Γ` of `ξ_0` fixing `i(Q)`, inducing the identity on the contact
 lines, with differential `A(1)` at `i q` for the solution of `A' = L A`, `A(0) = 1`. That solution
-is `A(u) = dφ_{1,1-u} ∘ P + (1 - P)`, as `dφ_{1,τ}` preserves `ξ_0 (i q)`, so on `ξ_0 (i q)` the
-differential of `Γ` is that of `φ_{1,0}`, the inverse of `dΘ`. The composite `φ = Θ ∘ Γ` has the
-required properties.
+is `A(u) = dφ_{1,1-u} ∘ P + (1 - P)`, as `dφ_{1,τ}` preserves `ξ_0 (i q)`
+(`TauCeti.exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero`), so on
+`ξ_0 (i q)` the differential of `Γ` is that of `φ_{1,0}`, the inverse of `dΘ`. The composite
+`φ = Θ ∘ Γ` has the required properties.
 
 ## Main results
 
@@ -104,26 +103,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 namespace IsContactDistributionFamily
 
 /-! ### The linearized Gray isotopy at a point of stationary first-order data -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- At a point of an open set `U`, the slices of the restriction to `U` of a smooth family of
-one-forms have the values and the exterior derivatives of the slices of the family. -/
-private theorem apply_and_mextDeriv_mpullback_prodMap_subtypeVal {U : Opens M}
-    (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1) (t : ℝ) (y : U) :
-    (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
-        (SmoothForm.mpullback (Prod.map id (Subtype.val : U → M))
-          (contMDiff_id.prodMap contMDiff_subtypeVal) α)).val y =
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val y ∧
-    ∀ v w : TangentSpace I y,
-      mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
-          (SmoothForm.mpullback (Prod.map id (Subtype.val : U → M))
-            (contMDiff_id.prodMap contMDiff_subtypeVal) α)).val y ![v, w] =
-        mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val y
-          ![v, w] := by
-  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
-  refine ⟨SmoothForm.coe_mpullback_subtype_val_apply _ y, fun v w ↦ ?_⟩
-  rw [SmoothForm.mextDeriv_mpullback_apply_two, Manifold.mfderiv_subtype_val_apply,
-    Manifold.mfderiv_subtype_val_apply]
 
 section Stationary
 
@@ -193,8 +172,9 @@ private theorem apply_mfderiv_and_mextDeriv_mfderiv (τ u : ℝ) :
     isLocalContactFormFamily_mpullback_prodMap_subtypeVal hα t
   have hc (t : ℝ) := (hfam t).isContactForm
   set y : U' := ⟨x, hxU⟩
-  have hval (t : ℝ) := (apply_and_mextDeriv_mpullback_prodMap_subtypeVal α t y).1
-  have hdval (t : ℝ) := (apply_and_mextDeriv_mpullback_prodMap_subtypeVal α t y).2
+  have hval (t : ℝ) := SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply α t y
+  have hdval (t : ℝ) :=
+    SmoothForm.mextDeriv_mpullback_prodMk_mpullback_prodMap_subtypeVal_apply α t y
   -- The tangent spaces of `U'` at `y` and of `M` at `x` are both the model space `E`.
   have hker {v : TangentSpace I x} (hv : v ∈ RoughForm.ker
       (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) :
@@ -248,45 +228,24 @@ private theorem apply_fderiv_and_mextDeriv_fderiv_add (τ : ℝ) :
                 (distributionGrayVectorField ξ τ) (range I)) (extChartAt I x x) : E →L[ℝ] E) w] =
             0 := by
   set β := SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α
-  -- Name `(α_0)ₓ`, `(dα_0)ₓ`, the linearization and the linearized flow on the model space `E`.
+  -- Name `(α_0)ₓ` and `(dα_0)ₓ` as a functional and a bilinear map on the model space `E`.
   obtain ⟨μ, hμ⟩ : ∃ μ : E →L[ℝ] ℝ, ∀ z : E, μ z = β.val x ![z] :=
     ⟨SmoothForm.degreeOneEquiv β x, SmoothForm.degreeOneEquiv_apply_apply_vec β x⟩
   obtain ⟨B, hB⟩ : ∃ B : E →L[ℝ] E →L[ℝ] ℝ, ∀ a b : E, B a b = mextDeriv β.val x ![a, b] :=
     ⟨SmoothTwoForm.flat (mextDerivₗ I 1 β) x, SmoothTwoForm.flat_mextDerivₗ_apply β x⟩
-  obtain ⟨Λ, hΛ⟩ : ∃ Λ : E →L[ℝ] E, Λ = fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I
-      (extChartAt I x).symm (distributionGrayVectorField ξ τ) (range I)) (extChartAt I x x) :=
-    ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : ℝ → E →L[ℝ] E,
-      G = fun u ↦ mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) τ u) x :=
-    ⟨_, rfl⟩
-  -- The differentials `G u = dφ_{τ,u}(x)` start at `1`, with derivative `Λ`, and preserve `μ`, and
-  -- `B` on its kernel.
-  have hD : HasDerivAt G Λ τ := by
-    subst hG hΛ
-    exact hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero
-      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
-      (distributionGrayVectorField_eq_zero_of_forall_apply_eq_smul hxU hα hx hξ) τ
-  have hG₁ (z : E) : G τ z = z := by
-    subst hG
-    dsimp only
-    rw [mfderiv_timeDependentFlowOf_self]
-    rfl
+  -- The differentials `dφ_{τ,u}(x)` preserve both, so the linearization kills `μ` and is
+  -- skew for `B` on `ker μ`.
+  have hz := distributionGrayVectorField_eq_zero_of_forall_apply_eq_smul hxU hα hx hξ
   have hpres (u : ℝ) := apply_mfderiv_and_mextDeriv_mfderiv hxU hα hx hξ hU hd τ u
-  have hGμ (u : ℝ) (z : E) : μ (G u z) = μ z := by
-    subst hG
-    exact (hμ _).trans (((hpres u).1 z).trans (hμ z).symm)
-  rw [← hΛ]
   refine ⟨fun (v : E) ↦ ?_, fun (v : E) hv (w : E) hw ↦ ?_⟩
-  · have h := μ.hasFDerivAt.comp_hasDerivAt τ (hD.clm_apply (hasDerivAt_const τ v))
-    simp only [Function.comp_def, map_zero, add_zero, hGμ] at h
-    exact (hμ _).symm.trans (h.unique (hasDerivAt_const τ _))
-  · have hGB (u : ℝ) : B (G u v) (G u w) = B v w := by
-      subst hG
-      exact (hB _ _).trans (((hpres u).2 v hv w hw).trans (hB v w).symm)
-    have h := (B.hasFDerivAt.comp_hasDerivAt τ
-      (hD.clm_apply (hasDerivAt_const τ v))).clm_apply (hD.clm_apply (hasDerivAt_const τ w))
-    simp only [Function.comp_def, add_zero, hGB, hG₁] at h
-    exact (congrArg₂ (· + ·) (hB _ _) (hB _ _)).symm.trans (h.unique (hasDerivAt_const τ _))
+  · rw [← hμ]
+    exact apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero
+      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hz τ μ fun u ↦
+      (hμ _).trans (((hpres u).1 v).trans (hμ v).symm)
+  · rw [← hB, ← hB]
+    exact apply_fderiv_mpullbackWithin_add_eq_zero_of_forall_eq_zero
+      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hz τ B fun u ↦
+      (hB _ _).trans (((hpres u).2 v hv w hw).trans (hB v w).symm)
 
 end Stationary
 
@@ -320,8 +279,7 @@ private theorem exists_projection [SecondCountableTopology M] (i : SmoothEmbeddi
     intro P₁ hP₁ P₂ hP₂ a b _ _ hab
     refine ⟨fun v ↦ ?_, fun w hw ↦ ?_⟩
     · exact add_mem (Submodule.smul_mem _ _ (hP₁.1 v)) (Submodule.smul_mem _ _ (hP₂.1 v))
-    · change a • P₁ w + b • P₂ w = w
-      rw [hP₁.2 w hw, hP₂.2 w hw, ← add_smul, hab, one_smul]
+    · rw [add_apply, smul_apply, smul_apply, hP₁.2 w hw, hP₂.2 w hw, ← add_smul, hab, one_smul]
   obtain ⟨U, hU, hq₀, β, hβ⟩ := hloc q₀
   let V : Opens Q := ⟨i ⁻¹' U, hU.preimage i.contMDiff.continuous⟩
   refine ⟨V, V.isOpen, hq₀, fun q ↦ β.reebProj (i q), fun q hq ↦ ?_,
@@ -359,15 +317,12 @@ private theorem neg_comp_mem_leviOrthogonal {k : ℕ} (hD : IsContMDiffDistribut
   have hmem {w : TangentSpace I (i q)} (hw : w ∈ D (i q)) : w ∈ RoughForm.ker β.val (i q) := by
     rwa [hβ.self_of_nhds]
   refine (mem_leviOrthogonal_iff_of_ker_eq hD hiD hβ).2 ⟨?_, fun t ↦ ?_⟩
-  · change β.val (i q) ![-(Λ (P v))] = 0
-    rw [SmoothForm.apply_neg_vec, hΛβ, neg_zero]
+  · rw [ContinuousLinearMap.comp_apply, neg_apply, SmoothForm.apply_neg_vec, hΛβ, neg_zero]
   · -- `dβ(di t, Λ (P v)) = -dβ(Λ (di t), P v) = 0`.
     have h := hΛ _ (hmem (hiD.mfderiv_mem q t)) _ (hmem (hP v))
     rw [hΛi, ← SmoothTwoForm.flat_mextDerivₗ_apply, ← SmoothTwoForm.flat_mextDerivₗ_apply,
-      map_zero] at h
-    have h0 : (0 : TangentSpace I (i q) →L[ℝ] ℝ) (P v) = 0 := rfl
-    change mextDeriv β.val (i q) ![mfderiv J I i q t, -(Λ (P v))] = 0
-    rw [← SmoothTwoForm.flat_mextDerivₗ_apply, map_neg]
+      map_zero, zero_apply] at h
+    rw [ContinuousLinearMap.comp_apply, neg_apply, ← SmoothTwoForm.flat_mextDerivₗ_apply, map_neg]
     linarith
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J ∞ Q] [I.Boundaryless] [T2Space M] in
@@ -386,74 +341,18 @@ private theorem distributionLeviForm_neg_comp_comm {k : ℕ} (hD : IsContMDiffDi
     ⟨(-Λ).comp P a, hL a⟩ b).2 ?_
   have h := hΛ a (hmem a.property) b (hmem b.property)
   have hswap := mextDeriv_apply_swap β.val (i q) a (Λ b)
-  change mextDeriv β.val (i q) ![-(Λ (P a)), b] = 1 * mextDeriv β.val (i q) ![-(Λ (P b)), a]
+  simp only [ContinuousLinearMap.comp_apply, neg_apply]
   rw [hP a a.property, hP b b.property, one_mul, ← SmoothTwoForm.flat_mextDerivₗ_apply,
     ← SmoothTwoForm.flat_mextDerivₗ_apply, map_neg, map_neg]
   rw [← SmoothTwoForm.flat_mextDerivₗ_apply, ← SmoothTwoForm.flat_mextDerivₗ_apply] at h hswap
   rw [hswap] at h
   -- `h` reads `dβ(Λ a, b) - dβ(Λ b, a) = 0`.
-  change -(SmoothTwoForm.flat (mextDerivₗ I 1 β) (i q) (Λ a) b) =
-    -(SmoothTwoForm.flat (mextDerivₗ I 1 β) (i q) (Λ b) a)
+  rw [neg_apply, neg_apply]
   linarith
 
 end Generator
 
 namespace IsContactDistributionFamily
-
-omit [FiniteDimensional ℝ E'] in
-/-- **The inverse of the linearized Gray isotopy solves the correcting equation.** At a point `x`
-where the Gray vector field of `ξ` vanishes at all times, let `P` be a projection whose range is
-preserved by the differentials of the flow `φ_{1,τ}` at `x`. Then the solution of `A' = L A`,
-`A(0) = 1`, for the generator `L u = -Λ_{1-u}(x) ∘ P`, agrees on the range of `P` with the
-differential of `φ_{1,0}`: it is `A u = dφ_{1,1-u}(x) ∘ P + (1 - P)`. -/
-private theorem exists_hasDerivAt_neg_comp (hξ : IsContactDistributionFamily ξ) {x : M}
-    (hz : ∀ u, distributionGrayVectorField ξ u x = 0) {P : TangentSpace I x →L[ℝ] TangentSpace I x}
-    (hPP : ∀ w, P (P w) = P w)
-    (hGP : ∀ τ w, P (mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 1 τ) x
-      (P w)) = mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 1 τ) x (P w)) :
-    ∃ A : ℝ → E →L[ℝ] E, (∀ u, HasDerivAt A
-      (((-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
-        (distributionGrayVectorField ξ (1 - u)) (range I)) (extChartAt I x x) : E →L[ℝ] E) :
-          TangentSpace I x →L[ℝ] TangentSpace I x)).comp P : E →L[ℝ] E).comp (A u)) u) ∧
-      A 0 = 1 ∧ ∀ v, P v = v →
-        A 1 v = mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 1 0) x v := by
-  -- Name `P` and the linearized flow `G τ = dφ_{1,τ}(x)` as operators on the model space `E`.
-  obtain ⟨Pq, hPq⟩ : ∃ Pq : E →L[ℝ] E, Pq = P := ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : ℝ → E →L[ℝ] E,
-      G = fun τ ↦ mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 1 τ) x :=
-    ⟨_, rfl⟩
-  have hGd (τ : ℝ) : HasDerivAt G ((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I
-      (extChartAt I x).symm (distributionGrayVectorField ξ τ) (range I)) (extChartAt I x x) :
-        E →L[ℝ] E).comp (G τ)) τ := by
-    subst hG
-    exact hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero
-      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hz 1 τ
-  have hG₁ (w : E) : G 1 w = w := by
-    subst hG
-    dsimp only
-    rw [mfderiv_timeDependentFlowOf_self]
-    rfl
-  have hPP' (w : E) : Pq (Pq w) = Pq w := by
-    subst hPq
-    exact hPP w
-  have hGP' (τ : ℝ) (w : E) : Pq (G τ (Pq w)) = G τ (Pq w) := by
-    subst hPq hG
-    exact hGP τ w
-  refine ⟨fun u ↦ (G (1 - u)).comp Pq + (1 - Pq), fun u ↦ ?_, by ext w; simp [hG₁],
-    fun v hv ↦ ?_⟩
-  · have h := (hGd (1 - u)).clm_comp_add_one_sub hPP' (hGP' (1 - u))
-    subst hPq hG
-    exact h
-  · -- On the range of `P`, `A 1 = G 0`.
-    have key (w : E) (hw : Pq w = w) : ((G (1 - 1)).comp Pq + (1 - Pq)) w = G 0 w := by
-      rw [sub_self]
-      change G 0 (Pq w) + (w - Pq w) = G 0 w
-      rw [hw, sub_self, add_zero]
-    have hv' : Pq v = v := by
-      subst hPq
-      exact hv
-    subst hG
-    exact key v hv'
 
 /-! ### The correcting contact flow -/
 
@@ -535,7 +434,8 @@ private theorem exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_timeDependent
       (contMDiff_const.prodMk contMDiff_id) (α q)).val (i q) ![w] = 0) : w ∈ ξ 0 (i q) := by
     rw [← (hker q).self_of_nhds]
     exact RoughForm.mem_ker.2 hw
-  obtain ⟨A, hA, hA₀, hA₁⟩ := exists_hasDerivAt_neg_comp hξ (hz · q)
+  obtain ⟨A, hA, hA₀, hA₁⟩ := exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
+    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) (hz · q)
     (fun w ↦ (hP q).2 _ ((hP q).1 w)) fun τ w ↦ (hP q).2 _ (hmem
       (((apply_mfderiv_and_mextDeriv_mfderiv (hqU q) (hα q) (hx q) hξ (hU q) (hd q) 1 τ).1 _).trans
         (by rw [← RoughForm.mem_ker, (hker q).self_of_nhds]; exact (hP q).1 w)))

@@ -58,6 +58,10 @@ counterpart of `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero`. The two-time comp
   `A'(t) = L_t ∘ A(t)` at a common rest point.
 * `TauCeti.mfderiv_timeDependentFlowOf_eq_id_of_forall_eq_zero`: a field with zero first jet at a
   common rest point has flow maps with identity differential there.
+* `TauCeti.apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero`,
+  `TauCeti.apply_fderiv_mpullbackWithin_add_eq_zero_of_forall_eq_zero`: a linear map preserved by
+  the linearized flow kills the linearization, and a bilinear map preserved by it makes the
+  linearization skew.
 
 ## References
 
@@ -184,5 +188,63 @@ theorem mfderiv_timeDependentFlowOf_eq_id_of_forall_eq_zero
   rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
   subst hD
   exact h.trans (mfderiv_timeDependentFlowOf_self X s p)
+
+/-- **A map preserved by the linearized flow kills the linearization.** Let `X` be a jointly `C²`
+time-dependent vector field vanishing at `p` at all times, and let a continuous linear map `μ` take
+the same value on `dφ_{t,u}(p) v` for every time `u`. Then `μ (L_t v) = 0`, where `L_t` is the
+linearization of `X t` at `p`, read in the preferred chart at `p`. -/
+theorem apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M)))
+    (hp : ∀ u, X u p = 0) (t : ℝ) (μ : E →L[ℝ] F) {v : E}
+    (hμ : ∀ u, μ (mfderiv I I (timeDependentFlowOf X t u) p v) = μ v) :
+    μ (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm (X t) (range I))
+      (extChartAt I p p) v) = 0 := by
+  -- Name the differentials of the flow from time `t` as a curve of operators on `E`.
+  obtain ⟨G, hG⟩ : ∃ G : ℝ → E →L[ℝ] E,
+      G = fun u ↦ mfderiv I I (timeDependentFlowOf X t u) p := ⟨_, rfl⟩
+  have hD : HasDerivAt G (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm
+      (X t) (range I)) (extChartAt I p p)) t := by
+    subst hG
+    exact hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero hX hp t
+  -- The curve `u ↦ μ (G u v)` is constant, with velocity `μ (L_t v)` at `u = t`.
+  have h := μ.hasFDerivAt.comp_hasDerivAt t (hD.clm_apply (hasDerivAt_const t v))
+  rw [map_zero, add_zero] at h
+  subst hG
+  exact h.unique ((hasDerivAt_const t (μ v)).congr_of_eventuallyEq (Eventually.of_forall hμ))
+
+/-- **A bilinear map preserved by the linearized flow makes the linearization skew.** Let `X` be a
+jointly `C²` time-dependent vector field vanishing at `p` at all times, and let a continuous
+bilinear map `B` take the same value on `(dφ_{t,u}(p) v, dφ_{t,u}(p) w)` for every time `u`. Then
+`B (L_t v) w + B v (L_t w) = 0`, where `L_t` is the linearization of `X t` at `p`, read in the
+preferred chart at `p`. -/
+theorem apply_fderiv_mpullbackWithin_add_eq_zero_of_forall_eq_zero {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M)))
+    (hp : ∀ u, X u p = 0) (t : ℝ) (B : E →L[ℝ] E →L[ℝ] F) {v w : E}
+    (hB : ∀ u, B (mfderiv I I (timeDependentFlowOf X t u) p v)
+      (mfderiv I I (timeDependentFlowOf X t u) p w) = B v w) :
+    B (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm (X t) (range I))
+        (extChartAt I p p) v) w +
+      B v (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm (X t) (range I))
+        (extChartAt I p p) w) = 0 := by
+  -- Name the differentials of the flow from time `t` as a curve of operators on `E`.
+  obtain ⟨G, hG⟩ : ∃ G : ℝ → E →L[ℝ] E,
+      G = fun u ↦ mfderiv I I (timeDependentFlowOf X t u) p := ⟨_, rfl⟩
+  have hD : HasDerivAt G (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm
+      (X t) (range I)) (extChartAt I p p)) t := by
+    subst hG
+    exact hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero hX hp t
+  have hGt : G t = ContinuousLinearMap.id ℝ E := by
+    subst hG
+    exact mfderiv_timeDependentFlowOf_self X t p
+  -- The curve `u ↦ B (G u v) (G u w)` is constant; differentiate it at `u = t`.
+  have h := (B.hasFDerivAt.comp_hasDerivAt t (hD.clm_apply (hasDerivAt_const t v))).clm_apply
+    (hD.clm_apply (hasDerivAt_const t w))
+  simp only [Function.comp_apply, hGt, map_zero, add_zero, ContinuousLinearMap.id_apply] at h
+  subst hG
+  exact h.unique ((hasDerivAt_const t (B v w)).congr_of_eventuallyEq (Eventually.of_forall hB))
 
 end TauCeti

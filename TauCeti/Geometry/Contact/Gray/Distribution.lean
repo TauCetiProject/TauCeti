@@ -212,35 +212,6 @@ theorem isContactDistributionFamily_iff :
       ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, IsLocalContactFormFamily ξ U α t :=
   Iff.rfl
 
-/-- **Local defining families from forms on `M`.** Let `U` be an open subset of an open set `W` of
-`M`, and let `α` be a smooth family of one-forms on `M` whose slices are, at all times, contact at
-the points of `U`, with kernels the hyperplanes `ξ_t` there. Then the restriction of `α` to `U` is
-a local defining family of the restriction of `ξ` to `W`, near every time. -/
-theorem isLocalContactFormFamily_restrict {W : Opens M} {U : Opens W}
-    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1}
-    (hα : ∀ t, ∀ y : U,
-      IsContactFormAt (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val
-          ((y : W) : M) ∧
-        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
-          ((y : W) : M) = ξ t y)
-    (t : ℝ) :
-    IsLocalContactFormFamily (I := I) (fun t (y : W) ↦ ξ t y) U
-      (SmoothForm.mpullback (Prod.map id (Subtype.val : U → W))
-        (contMDiff_id.prodMap contMDiff_subtypeVal)
-        (SmoothForm.mpullback (Prod.map id (Subtype.val : W → M))
-          (contMDiff_id.prodMap contMDiff_subtypeVal) α)) t := by
-  refine isLocalContactFormFamily_iff.2 (Eventually.of_forall fun t' ↦ ?_)
-  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
-    SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
-  refine ⟨SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun z ↦
-    (SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ z).2
-      ((SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ (z : W)).2 (hα t' z).1),
-    fun z ↦ ?_⟩
-  rw [SmoothForm.kerDistribution_mpullback, SmoothForm.kerDistribution_mpullback, (hα t' z).2,
-    Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
-  -- The tangent spaces of `U`, `W` and `M` are the same, so this is the identity of `ξ t' z`.
-  exact (Submodule.comap_mfderiv_subtype_val (U := U) (x := z) (ξ t' z)).symm
-
 /-- **Local defining families from forms on `M` contact on an open set.** Let `α` be a smooth
 family of one-forms on `M` whose slices are, at all times, contact at the points of an open set
 `U`, with kernels the hyperplanes `ξ_t` there. Then the restriction of `α` to `U` is a local
@@ -262,6 +233,30 @@ theorem isLocalContactFormFamily_mpullback_prodMap_subtypeVal {U : Opens M}
     (SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ z).2 (hα t z z.property).1,
     fun z ↦ ?_⟩
   rw [SmoothForm.kerDistribution_mpullback, (hα t z z.property).2]
+
+/-- **Local defining families from forms on `M`.** Let `U` be an open subset of an open set `W` of
+`M`, and let `α` be a smooth family of one-forms on `M` whose slices are, at all times, contact at
+the points of `U`, with kernels the hyperplanes `ξ_t` there. Then the restriction of `α` to `U` is
+a local defining family of the restriction of `ξ` to `W`, near every time. -/
+theorem isLocalContactFormFamily_restrict {W : Opens M} {U : Opens W}
+    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1}
+    (hα : ∀ t, ∀ y : U,
+      IsContactFormAt (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val
+          ((y : W) : M) ∧
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
+          ((y : W) : M) = ξ t y)
+    (t : ℝ) :
+    IsLocalContactFormFamily (I := I) (fun t (y : W) ↦ ξ t y) U
+      (SmoothForm.mpullback (Prod.map id (Subtype.val : U → W))
+        (contMDiff_id.prodMap contMDiff_subtypeVal)
+        (SmoothForm.mpullback (Prod.map id (Subtype.val : W → M))
+          (contMDiff_id.prodMap contMDiff_subtypeVal) α)) t := by
+  -- On `W`, the slices of the restriction of `α` are contact at the points of `U`, with kernels
+  -- the hyperplanes `ξ_t`.
+  refine isLocalContactFormFamily_mpullback_prodMap_subtypeVal (fun t' y hy ↦ ?_) t
+  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
+  refine ⟨(SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ y).2 (hα t' ⟨y, hy⟩).1, ?_⟩
+  rw [SmoothForm.kerDistribution_mpullback, (hα t' ⟨y, hy⟩).2, Submodule.comap_mfderiv_subtype_val]
 
 /-- **Restricting a time-dependent hyperplane field to an open set.** If near every point of an
 open set `W` the hyperplanes `ξ_t` are, at all times, the kernels of the slices of a smooth family
