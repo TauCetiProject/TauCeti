@@ -137,9 +137,7 @@ variable {A : Type*} [Ring A] [Algebra ℝ A]
 /-- A state of `Q` is at most `c` at `b` whenever `c - b ∈ Q`. -/
 theorem apply_le_of_mem_states {Q : Set A} {φ : A →ₗ[ℝ] ℝ} (hφ : φ ∈ states Q) {b : A} {c : ℝ}
     (h : algebraMap ℝ A c - b ∈ Q) : φ b ≤ c := by
-  have := hφ.2 _ h
-  rwa [map_sub, Algebra.algebraMap_eq_smul_one, map_smul, hφ.1, smul_eq_mul, mul_one,
-    sub_nonneg] at this
+  simpa [Algebra.algebraMap_eq_smul_one, hφ.1] using hφ.2 _ h
 
 end Ring
 
@@ -147,37 +145,27 @@ section Archimedean
 
 variable {A : Type*} [CommRing A] [Algebra ℝ A] {Q : Set A}
 
-/-- For an Archimedean `Q`, the states of `Q`, as functions `A → ℝ`, form a compact subset of the
-product space: they are bounded at each point and the defining conditions are closed. -/
+/-- For an Archimedean `Q`, the states of `Q`, as functions `A → ℝ`, form a compact set in the
+product topology, the topology of pointwise convergence. -/
 theorem isCompact_image_states (hA : IsArchimedeanCone Q) :
     IsCompact ((⇑) '' states Q : Set (A → ℝ)) := by
   choose c hc using isArchimedeanCone_def.1 hA
-  -- The closed set of functions satisfying the defining conditions of a state.
-  set T : Set (A → ℝ) := (⋂ x, ⋂ y, {f | f (x + y) = f x + f y}) ∩
-    (⋂ (r : ℝ), ⋂ x, {f | f (r • x) = r * f x}) ∩ ({f | f 1 = 1} ∩ ⋂ q ∈ Q, {f | 0 ≤ f q})
-  have hT : IsClosed T := by
-    have hev (x : A) : Continuous fun f : A → ℝ ↦ f x := continuous_apply x
-    exact ((isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ isClosed_eq (hev _)
-      ((hev x).add (hev y))).inter (isClosed_iInter fun r ↦ isClosed_iInter fun x ↦
-      isClosed_eq (hev _) ((hev x).const_mul r))).inter ((isClosed_eq (hev 1)
-      continuous_const).inter (isClosed_biInter fun q _ ↦ isClosed_le continuous_const (hev q)))
-  have himage : (⇑) '' states Q = T := by
+  have himage : ((⇑) '' states Q : Set (A → ℝ)) =
+      range ((⇑) : (A →ₗ[ℝ] ℝ) → A → ℝ) ∩ ({f | f 1 = 1} ∩ ⋂ q ∈ Q, {f | 0 ≤ f q}) := by
     ext f
-    simp only [T, mem_inter_iff, mem_iInter, mem_ofPred_eq]
-    constructor
-    · rintro ⟨φ, hφ, rfl⟩
-      exact ⟨⟨map_add φ, fun r x ↦ by rw [map_smul, smul_eq_mul]⟩, hφ.1, hφ.2⟩
-    · rintro ⟨⟨hadd, hsmul⟩, h1, hQ⟩
-      exact ⟨⟨⟨f, hadd⟩, hsmul⟩, ⟨h1, hQ⟩, rfl⟩
-  have hsub : T ⊆ univ.pi fun b ↦ Icc (-c (-b)) (c b) := by
-    rw [← himage]
-    rintro _ ⟨φ, hφ, rfl⟩ b -
-    refine ⟨?_, apply_le_of_mem_states hφ (hc b)⟩
-    have := apply_le_of_mem_states hφ (hc (-b))
-    rw [map_neg] at this
-    linarith
-  rw [himage]
-  exact (isCompact_univ_pi fun b ↦ isCompact_Icc).of_isClosed_subset hT hsub
+    simp only [mem_inter_iff, mem_iInter, mem_ofPred_eq]
+    exact ⟨fun ⟨φ, hφ, h⟩ ↦ ⟨⟨φ, h⟩, h ▸ hφ⟩, fun ⟨⟨φ, h⟩, hφ⟩ ↦ ⟨φ, mem_states.2 (h ▸ hφ), h⟩⟩
+  have hclosed : IsClosed ((⇑) '' states Q : Set (A → ℝ)) := by
+    rw [himage]
+    exact (LinearMap.isClosed_range_coe A ℝ (RingHom.id ℝ)).inter
+      ((isClosed_eq (continuous_apply 1) continuous_const).inter
+        (isClosed_biInter fun q _ ↦ isClosed_le continuous_const (continuous_apply q)))
+  refine (isCompact_univ_pi fun b ↦ isCompact_Icc (a := -c (-b)) (b := c b)).of_isClosed_subset
+    hclosed ?_
+  rintro _ ⟨φ, hφ, rfl⟩ b -
+  have := apply_le_of_mem_states hφ (hc (-b))
+  rw [map_neg] at this
+  exact ⟨by linarith, apply_le_of_mem_states hφ (hc b)⟩
 
 /-- If `Q` is closed under addition and nonnegative scaling, contains `1` and `c • 1 = q - t • a`
 with `q ∈ Q` and `t ≥ 0`, then `c ≥ 0`, unless `a ∈ Q` or `-1 ∈ Q`. -/
@@ -189,15 +177,16 @@ private theorem nonneg_of_smul_one_eq_sub (h1 : (1 : A) ∈ Q)
   rw [not_le] at hcneg
   rcases ht.eq_or_lt with rfl | htpos
   · -- `c • 1 = q` with `c < 0`, so `-1 = (-c)⁻¹ • q ∈ Q`.
+    obtain rfl : q = c • 1 := by simpa using hqt.symm
     apply hneg
-    have hq' := hsmul (-c)⁻¹ (inv_nonneg.2 (neg_nonneg.2 hcneg.le)) q hq
-    rwa [← sub_zero q, ← zero_smul ℝ a, ← hqt, smul_smul, inv_mul_eq_div, div_neg,
-      div_self hcneg.ne, neg_smul, one_smul] at hq'
+    simpa [smul_smul, inv_neg, inv_mul_cancel₀ hcneg.ne] using
+      hsmul (-c)⁻¹ (inv_nonneg.2 (neg_nonneg.2 hcneg.le)) _ hq
   · -- `t • a = q - c • 1` with `t > 0` and `c < 0`, so `a ∈ Q`.
     apply ha
     have hta : t • a = q - c • 1 := by rw [hqt, sub_sub_cancel]
     have hat : a = t⁻¹ • q + (-(t⁻¹ * c)) • 1 := by
-      rw [← inv_smul_smul₀ htpos.ne' a, hta, smul_sub, smul_smul, sub_eq_add_neg, neg_smul]
+      rw [← inv_smul_smul₀ htpos.ne' a, hta]
+      module
     rw [hat]
     exact hadd _ (hsmul _ (inv_nonneg.2 ht) q hq) _ (hsmul _ (neg_nonneg.2
       (mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 ht) hcneg.le)) 1 h1)
@@ -206,9 +195,9 @@ variable (h1 : (1 : A) ∈ Q) (hadd : ∀ a ∈ Q, ∀ b ∈ Q, a + b ∈ Q)
   (hsmul : ∀ c : ℝ, 0 ≤ c → ∀ a ∈ Q, c • a ∈ Q) (hA : IsArchimedeanCone Q)
 include h1 hadd hsmul hA
 
-/-- If `Q` is a convex cone containing `1` and Archimedean and `-1 ∈ Q`, then `Q` is everything:
-each `b` is `(c + b) + c • (-1)` or `(c + b) + (-c) • 1` with `c + b ∈ Q`. -/
+/-- If `Q` is an Archimedean convex cone containing `1` and `-1`, then `Q = univ`. -/
 theorem eq_univ_of_neg_one_mem (hm : (-1 : A) ∈ Q) : Q = univ := by
+  -- `b = (c • 1 + b) + c • (-1) = (c • 1 + b) + (-c) • 1`, with `c • 1 + b ∈ Q` for some `c`.
   refine eq_univ_of_forall fun b ↦ ?_
   obtain ⟨c, hc⟩ := isArchimedeanCone_def.1 hA (-b)
   rw [Algebra.algebraMap_eq_smul_one, sub_neg_eq_add] at hc
