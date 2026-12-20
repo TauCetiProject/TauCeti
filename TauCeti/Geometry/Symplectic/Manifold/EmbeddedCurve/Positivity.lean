@@ -61,6 +61,9 @@ which is the positivity of `Im (conj (dν n) * dν (J n))`
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `disjoint_range_of_intersectionForm_homologyClass_eq_zero_of_range_ne`: if moreover
   `[C] · [D] = 0`, they are disjoint.
+* `TauCeti.EmbeddedPseudoholomorphicCurve.`
+  `range_eq_of_abs_intersectionForm_homologyClass_le_one`: embedded curves with `|[C] · [D]| ≤ 1`
+  and two distinct common points have the same image, as two lines of `CP²` through two points do.
 * `TauCeti.HomologicalOrientation.intersectionForm_embeddedCurveClass_eq_zero_iff_disjoint`: two
   distinct embedded pseudoholomorphic images are disjoint exactly when their intersection number
   vanishes.
@@ -412,6 +415,24 @@ theorem ncard_range_inter_range_le_abs_intersectionForm_homologyClass
   rcases hε with rfl | rfl
   · exact (one_mul _).trans_le (le_abs_self _)
   · exact (neg_one_mul _).trans_le (neg_le_abs _)
+
+/-- **Embedded curves of intersection number at most one sharing two points coincide.** On a
+closed oriented four-manifold with an almost complex structure, two embedded pseudoholomorphic
+curves with `|[C] · [D]| ≤ 1` and two distinct common points have the same image: otherwise they
+would meet in at most one point. -/
+theorem range_eq_of_abs_intersectionForm_homologyClass_le_one
+    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4)
+    (C D : EmbeddedPseudoholomorphicCurve J)
+    (hCD : |o.intersectionForm hE rfl C.homologyClass D.homologyClass| ≤ 1) {p q : X}
+    (hpq : p ≠ q) (hp : p ∈ range C.toFun ∩ range D.toFun)
+    (hq : q ∈ range C.toFun ∩ range D.toFun) :
+    range C.toFun = range D.toFun := by
+  by_contra hne
+  have h2 : 2 ≤ (range C.toFun ∩ range D.toFun).ncard :=
+    (ncard_pair hpq).symm.trans_le (ncard_le_ncard (insert_subset_iff.2 ⟨hp,
+      singleton_subset_iff.2 hq⟩) ((C.finite_inter_range_or_range_eq D).resolve_right hne))
+  have := (C.ncard_range_inter_range_le_abs_intersectionForm_homologyClass o hE D hne).trans hCD
+  omega
 
 /-- **Embedded curves with intersection number zero are disjoint.** On a closed oriented
 four-manifold with an almost complex structure, two embedded pseudoholomorphic curves with

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Embedding
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
-import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Normal
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
@@ -60,6 +60,8 @@ weighted count of these configurations (`TauCeti.pointConfigurationCount`) is no
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve`: all lines have the same class.
+* `TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve_eq_lineHomologyClass`: that class is
+  the line class `TauCeti.ComplexProjectiveSpace.lineHomologyClass`.
 * `TauCeti.ComplexProjectiveSpace.`
   `intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one`: the line
   class of `CP²` has self-intersection `±1`.
@@ -125,15 +127,18 @@ theorem lineCurve_toSmoothEmbedding (hA : Injective A) :
     (congrFun (EmbeddedPseudoholomorphicCurve.coe_toSmoothEmbedding _) x).trans
       (congrFun (coe_lineEmbedding hA ∞ _) x).symm
 
+/-- **Every line has the line class**: the class of the curve of a line of `CPⁿ⁺¹` is the line
+class `TauCeti.ComplexProjectiveSpace.lineHomologyClass`, the class of the coordinate line. -/
+theorem homologyClass_lineCurve_eq_lineHomologyClass (hA : Injective A) :
+    (lineCurve A hA).homologyClass = lineHomologyClass n := by
+  rw [EmbeddedPseudoholomorphicCurve.homologyClass_def, lineCurve_toContinuousMap]
+  exact mapFundamentalClass_line hA
+
 /-- **All lines have the same class**: the curves of any two lines of `CPⁿ⁺¹` have the same class
 in `H₂(CPⁿ⁺¹; ℤ)`, the line class. -/
 theorem homologyClass_lineCurve (hA : Injective A) (hB : Injective B) :
     (lineCurve A hA).homologyClass = (lineCurve B hB).homologyClass := by
-  rw [EmbeddedPseudoholomorphicCurve.homologyClass_def,
-    EmbeddedPseudoholomorphicCurve.homologyClass_def, lineCurve_toContinuousMap,
-    lineCurve_toContinuousMap]
-  exact mapFundamentalClass_eq_of_eq_map hA hB (u := line A hA) (w := line B hB)
-    (homeomorphProjectivization_line hA) (homeomorphProjectivization_line hB)
+  rw [homologyClass_lineCurve_eq_lineHomologyClass, homologyClass_lineCurve_eq_lineHomologyClass]
 
 /-- The points of a line of `CPⁿ⁺¹` form an embedded pseudoholomorphic image. -/
 theorem isEmbeddedPseudoholomorphicImage_range_line (hA : Injective A) :
@@ -297,24 +302,22 @@ private theorem eq_range_line_of_mem_support (hA : Injective A)
     exact (hdisj' hBl hL hBL).ne_of_mem hzB hz rfl
   exact hyz (eq_of_mem_range_line_of_mem hA hB hl hBl hyB hzB hS hL (mem_range_self y) hz)
 
-open Classical in
 /-- **The configurations in the line class of `CP²` through two points.** Let `x` be points of
 `CP²`, at least two of them distinct, lying on the line of an injective linear map
-`A : ℂ² → ℂ³`. The configurations of embedded pseudoholomorphic curves in the line class whose
-components pass through all the points consist of that line alone, with multiplicity one. So the
-set of configurations in the line class through two distinct points is the single line through
-them, with multiplicity one; the incidence sign of that line is `1`
-(`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). -/
-theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type*} [Fintype P]
-    {x : P → ComplexProjectiveSpace 2} (hx : ∃ i j, x i ≠ x j)
+`A : ℂ² → ℂ³`, and let `pts S` be the set of points on `S`. The configurations of embedded
+pseudoholomorphic curves in the line class whose components pass through all the points consist
+of that line alone, with multiplicity one. So the set of configurations in the line class through
+two distinct points is the single line through them, with multiplicity one; the incidence sign of
+that line is `1` (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). -/
+theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type*}
+    {x : P → ComplexProjectiveSpace 2} {pts : Set (ComplexProjectiveSpace 2) → Finset P}
+    (hpts : ∀ S i, i ∈ pts S ↔ x i ∈ S) (hx : ∃ i j, x i ≠ x j)
     (hxA : ∀ i, x i ∈ range (line A hA)) :
-    pointConfigurations Disjoint (embeddedCurveClass J₂)
-        (fun S ↦ Finset.univ.filter (x · ∈ S)) {S | IsEmbeddedPseudoholomorphicImage J₂ S}
-        (lineCurve A hA).homologyClass =
+    pointConfigurations Disjoint (embeddedCurveClass J₂) pts
+        {S | IsEmbeddedPseudoholomorphicImage J₂ S} (lineCurve A hA).homologyClass =
       {Finsupp.single (range (line A hA)) 1} := by
   ext l
-  simp only [mem_singleton_iff, mem_pointConfigurations, Finset.mem_filter, Finset.mem_univ,
-    true_and]
+  simp only [mem_singleton_iff, mem_pointConfigurations, hpts]
   constructor
   · rintro ⟨hl, hcov⟩
     have hl' : l ∈ embeddedCurveConfigurations J₂ (lineCurve A hA).homologyClass := by
@@ -344,34 +347,23 @@ theorem pointConfigurations_homologyClass_lineCurve (hA : Injective A) {P : Type
       ⟨isEmbeddedPseudoholomorphicImage_range_line hA,
         by rw [one_smul, embeddedCurveClass_range_line hA hA]⟩
 
-open Classical in
 /-- **An embedded curve in the line class through two points of a line is that line.** Let `C`
 be an embedded pseudoholomorphic curve of `CP²` in the line class, passing through two distinct
 points `p` and `q` of the line of an injective linear map `A : ℂ² → ℂ³`. Then the image of `C` is
-that line. -/
+that line: by positivity of intersections, two embedded curves with distinct images would meet in
+at most `|[C] · [L]| = |L · L| = 1` points. -/
 theorem range_eq_range_line_of_homologyClass_eq (C : EmbeddedPseudoholomorphicCurve J₂)
     (hA : Injective A) (hC : C.homologyClass = (lineCurve A hA).homologyClass)
     {p q : ComplexProjectiveSpace 2} (hpq : p ≠ q) (hp : p ∈ range C.toFun)
     (hq : q ∈ range C.toFun) (hpA : p ∈ range (line A hA)) (hqA : q ∈ range (line A hA)) :
     range C.toFun = range (line A hA) := by
-  -- The image of `C` with multiplicity one is a configuration through `p` and `q`.
-  have h := pointConfigurations_homologyClass_lineCurve hA (x := ![p, q]) ⟨0, 1, hpq⟩
-    (Fin.forall_fin_two.2 ⟨hpA, hqA⟩)
-  have hmem : Finsupp.single (range C.toFun) 1 ∈ pointConfigurations Disjoint
-      (embeddedCurveClass J₂) (fun S ↦ Finset.univ.filter (![p, q] · ∈ S))
-      {S | IsEmbeddedPseudoholomorphicImage J₂ S} (lineCurve A hA).homologyClass := by
-    rw [mem_pointConfigurations, ← embeddedCurveConfigurations_def,
-      single_mem_embeddedCurveConfigurations_iff one_ne_zero, one_smul, embeddedCurveClass_range,
-      Finsupp.support_single _ one_ne_zero]
-    refine ⟨⟨C.isEmbeddedPseudoholomorphicImage, hC⟩,
-      fun i ↦ ⟨range C.toFun, Finset.mem_singleton_self _, ?_⟩⟩
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ i, ?_⟩
-    fin_cases i
-    · simpa using hp
-    · simpa using hq
-  rw [h, mem_singleton_iff] at hmem
-  exact (Finsupp.single_left_inj one_ne_zero).1 hmem
+  obtain ⟨o⟩ := nonempty_homologicalOrientation 2
+  have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by rw [finrank_real_of_complex, Module.finrank_fin_fun]
+  refine C.range_eq_of_abs_intersectionForm_homologyClass_le_one o hE (lineCurve A hA) ?_ hpq
+    ⟨hp, hpA⟩ ⟨hq, hqA⟩
+  rw [hC]
+  rcases intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one o hE hA with h | h <;>
+    simp [h]
 
 end ProjectivePlane
 
