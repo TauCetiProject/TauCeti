@@ -16,7 +16,8 @@ for words of length at most `4 * R`. The estimate `exists_inner_oscillation`
 bounds the variation of their coordinates on translates of a smaller word ball.
 The bound holds for every correction on the right by the acting subgroup.
 
-The theorem `limit_normalizes` applies this estimate to convergent displacements.
+The theorem `mem_normalizer_of_tendsto_displacements` applies this estimate
+to convergent displacements.
 It gives a normalizing element when only the normalizer represents fixed cosets.
 
 ## References
@@ -42,8 +43,8 @@ def displacements (A : Set U) (g : G) : Set G :=
 @[simp] theorem mem_displacements {A : Set U} {g b : G} :
     b ∈ displacements A g ↔ ∃ u ∈ A, ∃ v : U, b = u.val * g * v.val⁻¹ := Iff.rfl
 
-/-- All coordinates on a controlled ball lie in the image of the
-compact set of representatives. -/
+/-- If q is constant on right U-cosets, the coordinates of each element of W * U
+belong to the image of W under q. -/
 theorem mem_image_of_mem_mul (hsep : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
     {a : G} (ha : a ∈ W * (U : Set G)) : q a ∈ q '' W := by
   obtain ⟨w, hw, v, hv, rfl⟩ := ha
@@ -55,18 +56,16 @@ theorem right_invariant (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
   symm
   exact hs _ _ (by rw [inv_mul_cancel_left]; exact U.inv_mem v.property)
 
-variable [TopologicalSpace G]
-
 /-- If the ball of radius `4 * R` has representatives in `W`, each displacement on
 the ball of radius `2 * R` changes by less than `ε` in coordinates under any word of length
 at most `n`, provided `0 < n` and `L * n ≤ R`. The same `L` works for all displacements. -/
-theorem exists_inner_oscillation [Fintype J] (h : WordInterpolation B q c d) (hq : Continuous q)
-    (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y) (h1 : 1 ∈ B) (hw : IsCompact W)
+theorem exists_inner_oscillation [Fintype J] (h : WordInterpolation B q c d)
+    (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y) (h1 : 1 ∈ B) (hW : Bornology.IsBounded (q '' W))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ L : ℕ, 0 < L ∧ ∀ (R : ℕ) (g : G), (∀ u ∈ B ^ (4 * R), u.val * g ∈ W * (U : Set G)) →
       ∀ n : ℕ, 0 < n → L * n ≤ R → ∀ a ∈ displacements (B ^ (2 * R)) g,
       ∀ u ∈ B ^ n, dist (q (u.val * a)) (q a) < ε := by
-  obtain ⟨L, hl, hL⟩ := h.exists_oscillation_bound h1 (hw.image hq).isBounded hε
+  obtain ⟨L, hl, hL⟩ := h.exists_oscillation_bound h1 hW hε
   refine ⟨L, hl, ?_⟩
   intro R g hg n hn hle a ha u hu
   obtain ⟨z, hz, v, rfl⟩ := mem_displacements.mp ha
@@ -78,11 +77,14 @@ theorem exists_inner_oscillation [Fintype J] (h : WordInterpolation B q c d) (hq
   exact pow_subset_pow_right h1 (show L * n + 2 * R ≤ 4 * R by omega)
     (by rw [pow_add]; exact mul_mem_mul hw hz)
 
-variable [IsTopologicalGroup G] [ConnectedSpace U]
+variable [TopologicalSpace G] [IsTopologicalGroup G] [ConnectedSpace U]
 
-/-- Any convergent sequence of corrected displacements tends to a
-normalizing element, provided fixed cosets come from the normalizer. -/
-theorem limit_normalizes [Finite J] (h : WordInterpolation B q c d) (hq : Continuous q)
+/-- Suppose the radii tend to infinity and the balls of radius `4 * R i` at `g i`
+have representatives in a compact set W. If displacements from the balls of radius
+`2 * R i` converge to b, then b normalizes U, provided that fixed cosets come
+from the normalizer. -/
+theorem mem_normalizer_of_tendsto_displacements [Finite J]
+    (h : WordInterpolation B q c d) (hq : Continuous q)
     (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
     (hfix : ∀ b : G, (∀ u : U, q (u.val * b) = q b) → b ∈ Subgroup.normalizer (U : Set G))
     (hb : B ∈ 𝓝 1) (hw : IsCompact W) {R : ℕ → ℕ} {g f : ℕ → G} {b : G}
@@ -97,8 +99,8 @@ theorem limit_normalizes [Finite J] (h : WordInterpolation B q c d) (hq : Contin
     (isCompact_singleton (x := u)).exists_subset_interior_pow_of_mem_nhds_one hb
   by_contra hne
   have hdist := dist_pos.mpr hne
-  obtain ⟨L, _, hl⟩ := exists_inner_oscillation h hq hs (mem_of_mem_nhds hb) hw
-    (half_pos hdist)
+  obtain ⟨L, _, hl⟩ := exists_inner_oscillation h hs (mem_of_mem_nhds hb)
+    (hw.image hq).isBounded (half_pos hdist)
   have ht' := (hq.continuousAt.tendsto.comp (tendsto_const_nhds (x := u.val) |>.mul ht)).dist
     (hq.continuousAt.tendsto.comp ht)
   apply (half_lt_self hdist).not_ge

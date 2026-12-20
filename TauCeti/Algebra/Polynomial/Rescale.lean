@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.Algebra.Field.Defs
 import Mathlib.Algebra.GroupWithZero.Action.Units
 
 /-!
@@ -61,10 +60,5 @@ theorem rescale_one (p : R[X]) : rescale (1 : 𝕜) p = p := by
   simp
 
 end
-
-/-- Rescaling by a nonzero scalar in a semifield is undone by its inverse. -/
-theorem rescale_inv_rescale {𝕜 : Type*} [Semifield 𝕜] [Algebra 𝕜 R] (s : 𝕜) (hs : s ≠ 0)
-    (p : R[X]) : rescale s⁻¹ (rescale s p) = p := by
-  rw [rescale_rescale, mul_inv_cancel₀ hs, rescale_one]
 
 end Polynomial

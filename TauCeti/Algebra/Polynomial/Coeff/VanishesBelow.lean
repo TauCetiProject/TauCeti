@@ -52,6 +52,8 @@ theorem VanishesBelow.mul {p q : R[X]} (hp : VanishesBelow j p) (hq : VanishesBe
   · rw [hp a ha (by omega), zero_mul]
   · rw [hq b (by omega) (by omega), mul_zero]
 
+/-- If p vanishes in positive degrees below j and both constant terms equal one,
+the degree-j coefficient of the product is the sum of the degree-j coefficients. -/
 theorem coeff_mul_of_vanishesBelow {p q : R[X]} (hj : 0 < j)
     (hp₀ : p.coeff 0 = 1) (hq₀ : q.coeff 0 = 1)
     (hp : VanishesBelow j p) :

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Rescale
+public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Algebra.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Algebra.Polynomial.Coeff
@@ -50,6 +50,7 @@ theorem GeometricCoeffBound.mono (h : GeometricCoeffBound p M) (hle : M ≤ N) :
     GeometricCoeffBound p N :=
   fun i ↦ (h i).trans (pow_le_pow_left₀ h.nonneg hle i)
 
+/-- Geometric coefficient bounds M and N give the bound M + N for the product. -/
 theorem GeometricCoeffBound.mul (hp : GeometricCoeffBound p M) (hq : GeometricCoeffBound q N) :
     GeometricCoeffBound (p * q) (M + N) := by
   intro i
@@ -62,12 +63,6 @@ theorem GeometricCoeffBound.mul (hp : GeometricCoeffBound p M) (hq : GeometricCo
   have hj : jk.1 ≤ i := (Finset.mem_antidiagonal.mp hjk) ▸ Nat.le_add_right _ _
   exact le_mul_of_one_le_left (mul_nonneg (pow_nonneg hp.nonneg _) (pow_nonneg hq.nonneg _))
     (by exact_mod_cast Nat.choose_pos hj)
-
-theorem GeometricCoeffBound.rescale [NormedAlgebra ℝ R] (hp : GeometricCoeffBound p M) (t : ℝ) :
-    GeometricCoeffBound (Polynomial.rescale t p) (‖t‖ * M) := by
-  intro i
-  rw [coeff_rescale, norm_smul, norm_pow, mul_pow]
-  exact mul_le_mul_of_nonneg_left (hp i) (by positivity)
 
 end GeometricCoeffBound
 

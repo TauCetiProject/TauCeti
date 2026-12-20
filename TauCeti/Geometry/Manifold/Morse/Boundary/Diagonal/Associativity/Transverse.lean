@@ -85,8 +85,9 @@ pseudo-gradients adapted to Morse functions, with the triples of both bracketing
 which makes the rigid tree slices finite, and the limits at infinite length of the one-dimensional
 tree slices are trees broken along their internal edge. That every broken tree of
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic` is the limit of exactly one
-end of a one-dimensional tree slice needs the gluing of trees with long internal edges, and is not
-treated here.
+end of a one-dimensional tree slice needs the gluing of trees with long internal edges, which is
+not treated here; its local existence and uniqueness are
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Gluing`.
 
 The arguments follow those for a one-parameter family of pairs in
 `TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic`, with the tree map in place of the

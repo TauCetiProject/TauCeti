@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 
 /-! # Unit-parameter Weyl elements of the special linear group
 
