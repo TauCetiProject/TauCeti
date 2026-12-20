@@ -109,7 +109,6 @@ theorem comul_comulAlgHom {a : A} {ι : Type*} (r : Repr R a ι) {κ : ι → Ty
 
 /-- The representation `Δ (Σ a₁ ⊗ a₂) = Σ (a₁ ⊗ a₃) ⊗ comulAlgHom a₂` of the coproduct of
 `comulAlgHom a`, indexed by pairs. -/
-@[expose, simps]
 noncomputable def comulAlgHomRepr {a : A} {ι : Type*} (r : Repr R a ι) {κ : ι → Type*}
     (s : ∀ i, Repr R (r.left i) (κ i)) :
     Repr R (comulAlgHom R A a) ((i : ι) × κ i) where
@@ -117,5 +116,23 @@ noncomputable def comulAlgHomRepr {a : A} {ι : Type*} (r : Repr R a ι) {κ : �
   left p := (s p.1).left p.2 ⊗ₜ[R] mk (r.right p.1)
   right p := comulAlgHom R A ((s p.1).right p.2)
   eq := by rw [comul_comulAlgHom r s, Finset.sum_sigma]
+
+@[simp]
+theorem comulAlgHomRepr_index {a : A} {ι : Type*} (r : Repr R a ι) {κ : ι → Type*}
+    (s : ∀ i, Repr R (r.left i) (κ i)) :
+    (comulAlgHomRepr r s).index = r.index.sigma fun i ↦ (s i).index :=
+  (rfl)
+
+@[simp]
+theorem comulAlgHomRepr_left {a : A} {ι : Type*} (r : Repr R a ι) {κ : ι → Type*}
+    (s : ∀ i, Repr R (r.left i) (κ i)) (p : (i : ι) × κ i) :
+    (comulAlgHomRepr r s).left p = (s p.1).left p.2 ⊗ₜ[R] mk (r.right p.1) :=
+  (rfl)
+
+@[simp]
+theorem comulAlgHomRepr_right {a : A} {ι : Type*} (r : Repr R a ι) {κ : ι → Type*}
+    (s : ∀ i, Repr R (r.left i) (κ i)) (p : (i : ι) × κ i) :
+    (comulAlgHomRepr r s).right p = comulAlgHom R A ((s p.1).right p.2) :=
+  (rfl)
 
 end TauCeti.Coop

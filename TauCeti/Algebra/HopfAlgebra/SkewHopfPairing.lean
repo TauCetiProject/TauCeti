@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.Coalgebra.Contraction
+import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 
 /-!
 # Skew-Hopf pairings
@@ -296,28 +297,21 @@ theorem convPairingInv_apply_tmul (a : A) (b : B) :
     φ.convPairingInv C (a ⊗ₜ[R] b) = algebraMap R C (φ a (HopfAlgebra.antipode R b)) := by
   simp [convPairingInv]
 
-/-- The convolution product of the forms `a ⊗ b ↦ P(a, b)` and `a ⊗ b ↦ Q(a, b)`, evaluated in
-representations of `Δ a` and `Δ b`. -/
-private theorem toConv_mul_toConv_apply_tmul (P Q : A →ₗ[R] B →ₗ[R] R) {a : A} {b : B}
-    {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
-    (WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift P) *
-        WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift Q)) (a ⊗ₜ[R] b) =
-      algebraMap R C (∑ i ∈ ra.index, ∑ j ∈ rb.index,
-        P (ra.left i) (rb.left j) * Q (ra.right i) (rb.right j)) := by
-  rw [(ra.tmul rb).convMul_apply]
-  simp [Finset.sum_product, map_sum]
-
 /-- `(a, b) ↦ φ(a, S b)` is a left convolution inverse of `φ`. -/
+@[simp]
 theorem convPairingInv_mul_convPairing : φ.convPairingInv C * φ.convPairing C = 1 :=
   WithConv.ext <| TensorProduct.ext' fun a b ↦ by
-    rw [convPairingInv, convPairing, toConv_mul_toConv_apply_tmul C _ _ (ℛ R a) (ℛ R b)]
+    rw [convPairingInv, convPairing, LinearMap.convMul_toConv_lift_apply_tmul (C := C) _ _ (ℛ R a)
+      (ℛ R b)]
     simp only [LinearMap.compl₂_apply, toLinearMap_apply, φ.sum_apply_antipode_mul_apply]
     simp [LinearMap.convOne_apply, mul_comm]
 
 /-- `(a, b) ↦ φ(a, S b)` is a right convolution inverse of `φ`. -/
+@[simp]
 theorem convPairing_mul_convPairingInv : φ.convPairing C * φ.convPairingInv C = 1 :=
   WithConv.ext <| TensorProduct.ext' fun a b ↦ by
-    rw [convPairingInv, convPairing, toConv_mul_toConv_apply_tmul C _ _ (ℛ R a) (ℛ R b)]
+    rw [convPairingInv, convPairing, LinearMap.convMul_toConv_lift_apply_tmul (C := C) _ _ (ℛ R a)
+      (ℛ R b)]
     simp only [LinearMap.compl₂_apply, toLinearMap_apply, φ.sum_apply_mul_apply_antipode]
     simp [LinearMap.convOne_apply, mul_comm]
 
