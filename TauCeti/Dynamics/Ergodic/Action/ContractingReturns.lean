@@ -128,7 +128,8 @@ theorem Tracks.iterate_div_lift_smul (h : L.Tracks T D B x y) (hB : B ⊆ L.doma
   have hy : y ∈ B := h.mem_of_mem 0 hx
   rw [← iterate_smul_of_equivariant he, L.div_lift_smul (hB hx) (hB hy)]
 
-/-- The same group displacement tracks the two trajectories at all times. -/
+/-- If `x` returns to `B` infinitely often, every iterate under `D` of the initial
+quotient of lifts lies in `L.U`. -/
 theorem Tracks.iterate_div_lift_mem (h : L.Tracks T D B x y) (hB : B ⊆ L.domain) (hx : x ∈ B)
     (ho : ∃ᶠ n in atTop, T^[n] x ∈ B)
     (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) :
@@ -146,8 +147,8 @@ theorem Tracks.iterate_div_lift_mem (h : L.Tracks T D B x y) (hB : B ⊆ L.domai
     rw [← hr, ← Function.iterate_add_apply, Nat.sub_add_cancel hj.le] at hsm
     exact hsm
 
-/-- If the two points already lie on one contracting leaf, their local
-quotient of lifts equals the contracting displacement at each recurrent starting point. -/
+/-- If `y = g • x`, the iterates of `g` under `D` tend to one and `x` returns to `B`
+infinitely often, then `g` equals the quotient `L.lift y / L.lift x`. -/
 theorem Tracks.eq_div_lift_of_tendsto (h : L.Tracks T D B x y)
     (hB : B ⊆ L.domain) (hx : x ∈ B) (ho : ∃ᶠ n in atTop, T^[n] x ∈ B)
     (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) (hi : Function.Injective D)
