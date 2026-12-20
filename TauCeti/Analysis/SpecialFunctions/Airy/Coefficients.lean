@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Coefficients of the Airy asymptotic expansions
