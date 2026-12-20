@@ -22,11 +22,11 @@ division ring `k`. The **Morse polynomial identity** says that
 `∑ⱼ cⱼ tʲ = ∑ⱼ bⱼ tʲ + (1 + t) Q(t)`
 
 for a polynomial `Q` with natural number coefficients and degree below `m`
-(`TauCeti.IsMorse.exists_criticalCount_eq_bettiNumber_add_coeff`). It is stated coefficientwise,
-with the critical counts in `ℕ∞`, so it includes the finiteness of every count; above `m` both
-counts vanish (`TauCeti.criticalCount_eq_zero_of_finrank_lt` and
-`TauCeti.bettiNumber_eq_zero_of_finrank_lt`). Since `1 + t` is not a zero divisor, `Q` is
-determined by the identity, and its coefficient of `tⁿ` is the gap
+(`TauCeti.morse_inequalities`). It is stated coefficientwise, with the critical counts in `ℕ∞`,
+so it includes the finiteness of every count; above `m` both counts vanish
+(`TauCeti.criticalCount_eq_zero_of_finrank_lt` and `TauCeti.bettiNumber_eq_zero_of_finrank_lt`).
+Since `1 + t` is not a zero divisor, `Q` is determined by the identity, and its coefficient of
+`tⁿ` is the gap
 `(cₙ - cₙ₋₁ + ⋯ ± c₀) - (bₙ - bₙ₋₁ + ⋯ ± b₀)` in the `n`-th strong Morse inequality, as recorded in
 `TauCeti.IsMorse.exists_sum_range_monomial_eq_add_mul`.
 
@@ -57,8 +57,6 @@ structure of `ℝPⁿ` gives the Morse polynomial of the moment function on `ℝ
 * `TauCeti.IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff`: the Morse polynomial
   identity, with the coefficients of `Q` the ranks of the cellular differentials of a CW model of
   `M` with one cell for each critical point.
-* `TauCeti.IsMorse.exists_criticalCount_eq_bettiNumber_add_coeff`: **the Morse polynomial
-  identity** `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)`, coefficientwise in `ℕ∞`.
 
 ## References
 
@@ -184,20 +182,5 @@ theorem IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff (hf : Is
   refine ⟨W, _, ‹_›, ‹_›, ‹_›, ⟨e⟩, hcount, fun k _ j ↦ ?_⟩
   exact criticalCount_eq_bettiNumber_add_coeff_of_cwComplex e
     (fun i _ ↦ FiniteType.finite_cell i) hempty hcount k j
-
-/-- **The Morse polynomial identity.** Let `f` be a Morse function on a compact boundaryless
-manifold `M` of dimension `m`, with `cⱼ` critical points of index `j`, and let `bⱼ` be the Betti
-numbers of `M` over a division ring `k`. Then `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` for a polynomial
-`Q` with natural number coefficients and degree below `m`. The identity is stated coefficientwise,
-with the critical counts in `ℕ∞`, so that it includes the finiteness of every count. -/
-theorem IsMorse.exists_criticalCount_eq_bettiNumber_add_coeff (hf : IsMorse I f) (k : Type u)
-    [DivisionRing k] :
-    ∃ Q : ℕ[X], Q.degree < finrank ℝ E ∧
-      ∀ j, criticalCount I f j = (bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) := by
-  obtain ⟨W, _, _, _, -, -, -, h⟩ := hf.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff
-  refine ⟨_, ?_, h k⟩
-  refine Polynomial.degree_lt_iff_coeff_zero _ _ |>.2 fun i hi ↦ ?_
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
-  exact Finset.sum_eq_zero fun l hl ↦ by grind
 
 end TauCeti

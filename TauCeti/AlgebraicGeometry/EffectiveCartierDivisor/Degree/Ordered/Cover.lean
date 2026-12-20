@@ -21,7 +21,8 @@ import Mathlib.Algebra.BigOperators.Fin
 For a family of representing schemes for finite degree divisors of a proper smooth
 relative curve, the successive addition maps give a finite flat cover from each
 ordered power. The cover of degree `d` has rank `d!`. It descends universal
-closedness from the ordered power to the representing scheme.
+closedness from the ordered power to the representing scheme, and surjectivity when the curve
+is surjective over the base.
 The cover is invariant under coordinate permutations, whose graphs give sections of a
 projection from its kernel pair. It is an effective epimorphism over the base, so maps out
 of the divisor scheme agree if they agree after precomposition with the cover.
@@ -211,6 +212,16 @@ theorem universallyClosed_hom_of_relativeEffectiveCartierDegreeSubfunctor_repres
     UniversallyClosed (H n).hom := by
   have := universallyClosed_orderedDivisorCover_comp f e n
   exact UniversallyClosed.of_comp_surjective (orderedDivisorCover f e n).left (H n).hom
+
+include e in
+/-- A scheme representing fixed degree divisors of a surjective proper smooth relative curve
+is surjective over the base. -/
+theorem surjective_hom_of_relativeEffectiveCartierDegreeSubfunctor_representableBy
+    [Surjective f] (n : ℕ) : Surjective (H n).hom := by
+  have : Surjective ((orderedDivisorCover f e n).left ≫ (H n).hom) := by
+    rw [Over.w]
+    exact tensorPow_hom_of_hom (P := @Surjective) (X := Over.mk f) ‹Surjective f› n
+  exact Surjective.of_comp (orderedDivisorCover f e n).left (H n).hom
 
 include e in
 /-- A separated, locally finite type representative of fixed degree divisors is proper. -/

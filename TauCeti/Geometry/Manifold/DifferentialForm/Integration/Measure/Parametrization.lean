@@ -114,15 +114,10 @@ theorem lintegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I N 
   -- By the Lusin–Souslin theorem, the injective continuous image `q(W)` is measurable.
   have hqW : MeasurableSet (q '' W) :=
     hW.image_of_continuousOn_injOn (hq.continuousOn.mono hWV) (hinj.mono hWV)
-  -- Within `V`, the injective map `q` takes the value set `q(W)` exactly on `W`.
-  have hpre : q ⁻¹' (q '' W) ∩ V = W :=
-    Subset.antisymm (fun x ⟨⟨y, hy, hxy⟩, hx⟩ ↦ hinj (hWV hy) hx hxy ▸ hy)
-      fun x hx ↦ ⟨mem_image_of_mem q hx, hWV hx⟩
-  have h := congrArg (fun ν : Measure N ↦ ν (q '' W))
-    (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj)
+  have h := DFunLike.congr_fun (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj) (q '' W)
   rwa [Measure.map_apply_of_aemeasurable hΦ hqW, withDensity_apply' _ _,
-    Measure.restrict_restrict' hV.measurableSet, hpre, Measure.restrict_apply hqW,
-    inter_eq_left.2 (image_mono hWV)] at h
+    Measure.restrict_restrict' hV.measurableSet, hinj.preimage_image_inter hWV,
+    Measure.restrict_apply hqW, inter_eq_left.2 (image_mono hWV)] at h
 
 end RoughForm
 

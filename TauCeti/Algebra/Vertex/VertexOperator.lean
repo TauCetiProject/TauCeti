@@ -66,6 +66,19 @@ larger order (`VertexOperator.IsLocalOfOrder.mono`), and it is symmetric in `A` 
 
 public section
 
+/-- Eventual vanishing of normalized modes gives bounded-below exponent support. -/
+theorem Function.bddBelow_support_of_eventually_mode_eq_zero {M : Type*} [Zero M]
+    (f : ℤ → M) {N : ℤ} (h : ∀ n : ℤ, N ≤ n → f (-n - 1) = 0) :
+    BddBelow (Function.support f) := by
+  rw [bddBelow_iff_subset_Ici]
+  refine ⟨-N, ?_⟩
+  rw [Function.support_subset_iff']
+  intro k hk
+  have hm : N ≤ -k - 1 := by
+    rw [Set.notMem_Ici] at hk
+    omega
+  simpa only [neg_sub, sub_neg_eq_add, add_sub_cancel_left] using h (-k - 1) hm
+
 noncomputable section
 
 open Finset

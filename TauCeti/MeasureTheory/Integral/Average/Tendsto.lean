@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
+public import TauCeti.Topology.ShrinkingCompactNhds
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -24,6 +25,10 @@ Continuity at a point also makes the average norm of the deviation over shrinkin
 zero, for any measure.
 
 ## Main results
+
+* `ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds` gives convergence of averages
+  of an extended nonnegative function over shrinking compact neighborhoods. The limit
+  can be infinite.
 
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
@@ -165,3 +170,31 @@ theorem ContinuousAt.tendsto_setLAverage_ball {E : Type*} [PseudoMetricSpace E]
       _ < b := by
         rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' measure_ball_lt_top.ne]
         exact hcb
+open Filter Set Topology TauCeti MeasureTheory
+open scoped ENNReal
+
+variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  [T2Space E] {f : E → ℝ≥0∞} {x : E}
+
+/-- The mean of a function continuous at `x` converges to its value on arbitrary
+shrinking compact neighborhoods. This also holds at an infinite value. -/
+theorem ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds (hf : ContinuousAt f x)
+    (m : Measure E) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m] :
+    Tendsto (fun s ↦ ⨍⁻ y in s, f y ∂m) (shrinkingCompactNhds x) (𝓝 (f x)) := by
+  have bound {a b : ℝ≥0∞} (h : ∀ᶠ y in 𝓝 x, f y ∈ Icc a b) :
+      ∀ᶠ s in shrinkingCompactNhds x, (⨍⁻ y in s, f y ∂m) ∈ Icc a b := by
+    refine eventually_shrinkingCompactNhds.mpr ⟨_, h, fun s hs hk hn ↦ ?_⟩
+    have : IsFiniteMeasure (m.restrict s) := isFiniteMeasure_restrict.mpr hk.measure_lt_top.ne
+    have : NeZero (m.restrict s) :=
+      ⟨Measure.restrict_eq_zero.not.mpr (m.measure_pos_of_mem_nhds hn).ne'⟩
+    exact laverage_mem_Icc ((ae_restrict_mem hk.measurableSet).mono fun _ hy ↦ hs hy)
+  apply tendsto_order.mpr
+  constructor
+  · intro b hb
+    obtain ⟨c, hbc, hc⟩ := exists_between hb
+    exact (bound (a := c) (b := ⊤) ((hf.eventually (eventually_gt_nhds hc)).mono
+      fun _ hy ↦ ⟨hy.le, le_top⟩)).mono fun _ hs ↦ hbc.trans_le hs.1
+  · intro b hb
+    obtain ⟨c, hc, hcb⟩ := exists_between hb
+    exact (bound (a := 0) (b := c) ((hf.eventually (eventually_lt_nhds hc)).mono
+      fun _ hy ↦ ⟨bot_le, hy.le⟩)).mono fun _ hs ↦ hs.2.trans_lt hcb

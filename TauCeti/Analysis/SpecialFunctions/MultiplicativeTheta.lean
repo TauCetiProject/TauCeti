@@ -187,6 +187,15 @@ theorem multTheta_mul_left {q z : 𝕜} (hq₀ : q ≠ 0) (hz : z ≠ 0) :
     multTheta q (q * z) = z⁻¹ * multTheta q z := by
   simpa using multTheta_zpow_mul hq₀ hz 1
 
+/-- Rescaling the theta argument separates the character and coordinate powers. -/
+theorem multTheta_mul_left_div_zpow_neg {q c z : 𝕜} (hq : q ≠ 0) (hc : c ≠ 0)
+    (hz0 : z ≠ 0) (k : ℤ) :
+    multTheta q (q * z / c) ^ (-k) =
+      c ^ (-k) * z ^ k * multTheta q (z / c) ^ (-k) := by
+  rw [mul_div_assoc, multTheta_mul_left hq (div_ne_zero hz0 hc),
+    inv_div]
+  simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
+
 /-- Transformation law of `z ↦ Θ_q(z / c)` under shifting the parameter `c ↦ q^k c`:
 `Θ_q(z / (q^k c)) = q^{-k(k + 1)/2} (z / c)^k Θ_q(z / c)`. -/
 theorem multTheta_div_zpow_mul {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hz : z ≠ 0) (k : ℤ) :

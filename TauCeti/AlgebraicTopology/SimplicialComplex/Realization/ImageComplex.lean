@@ -60,6 +60,8 @@ in Munkres' construction of smooth triangulations.
 * `AbstractSimplicialComplex.linearExtension_single_apply`,
   `AbstractSimplicialComplex.injective_linearExtension_single`: the standard basis vectors read off
   the barycentric coordinates, and span the coordinate complex.
+* `AbstractSimplicialComplex.coe_mem_space_imageComplex_single_iff`: a point of `|K|` lies in the
+  coordinate polyhedron of `L` exactly when its carrier is a face of `L`.
 * `AbstractSimplicialComplex.exists_space_eq_range_coe`: the coordinate image of the realization
   of a complex on a finite vertex type is the polyhedron of a finite geometric complex.
 * `AbstractSimplicialComplex.exists_isSubdivision_map_restrict_eq`: a finite subdivision of the
@@ -201,6 +203,23 @@ theorem injective_linearExtension_single [DecidableEq ι] :
   Subtype.ext (DFunLike.coe_injective (by rwa [linearExtension_single_apply,
     linearExtension_single_apply] at h))
 
+/-- A point of the realization of `K` has its barycentric coordinate vector in the coordinate
+polyhedron of a complex `L` on the same vertex type exactly when its carrier is a face of `L`. -/
+theorem coe_mem_space_imageComplex_single_iff [DecidableEq ι] {L : AbstractSimplicialComplex ι}
+    (y : Realization K) :
+    ⇑y.val ∈ (L.imageComplex _ (injective_linearExtension_single L)).space ↔
+      y.val.support ∈ L := by
+  rw [space_imageComplex]
+  constructor
+  · rintro ⟨z, hz⟩
+    rw [linearExtension_single_apply] at hz
+    rw [← DFunLike.coe_injective hz]
+    exact support_mem L z
+  · intro hy
+    refine ⟨⟨y.val, mem_realization_iff.mpr ⟨y.val.support, hy, ?_⟩⟩,
+      linearExtension_single_apply _⟩
+    simpa only [carrier_val] using mem_convexHull_carrier K y
+
 /-- For a finite vertex type `ι`, the coordinate image of the realization of `K` is the polyhedron
 of a finite geometric simplicial complex in the coordinate space `ι → ℝ`: the image complex of the
 standard basis vectors `Pi.single v 1`. Piecewise-linear statements about maps read in barycentric
@@ -219,7 +238,8 @@ theorem exists_space_eq_range_coe [Finite ι] (K : AbstractSimplicialComplex ι)
 linear extension over `|L|` is injective. Every finite subdivision `J` of the image complex of `L`
 is the image, under the linear map `Fintype.linearCombination ℝ p : (ι → ℝ) → E`, of the part
 over `|L|` of a finite subdivision `M` of the coordinate complex of `K`: of the faces of `M` with
-all vertices in the coordinate polyhedron of `L`.
+all vertices in the coordinate polyhedron of `L`. That part is itself a subdivision of the
+coordinate complex of `L`.
 
 So a triangulation of the polyhedron `p(|L|)` chosen in `E`, for instance to fit it together with
 other polyhedra there, is induced by a finite subdivision of the coordinate complex of all of
@@ -230,6 +250,8 @@ theorem exists_isSubdivision_map_restrict_eq [Fintype ι] [DecidableEq ι]
     (hJ : J.IsSubdivision (L.imageComplex p hp)) (hJf : J.faces.Finite) :
     ∃ M : Geometry.SimplicialComplex ℝ (ι → ℝ),
       M.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)) ∧ M.faces.Finite ∧
+      (M.restrict (L.imageComplex _ (injective_linearExtension_single L)).space).IsSubdivision
+        (L.imageComplex _ (injective_linearExtension_single L)) ∧
       ∃ hΦ haff, (M.restrict (L.imageComplex _ (injective_linearExtension_single L)).space).map
         (Fintype.linearCombination ℝ p) hΦ haff = J := by
   set Φ := Fintype.linearCombination ℝ p
@@ -249,6 +271,6 @@ theorem exists_isSubdivision_map_restrict_eq [Fintype ι] [DecidableEq ι]
     exact mem_imageComplex_faces.2 ⟨σ, hLK hσ, hσt⟩
   obtain ⟨M, hMK, rfl, hMf⟩ := hA'A.exists_finite_extension hAK
     (finite_faces_imageComplex_iff.2 (toFinite _)) hJf
-  exact ⟨M, hMK, hMf, _, _, hA'J⟩
+  exact ⟨M, hMK, hMf, hA'A, _, _, hA'J⟩
 
 end AbstractSimplicialComplex

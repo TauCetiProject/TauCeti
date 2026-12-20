@@ -31,6 +31,10 @@ its covering projection has finite fibres and is therefore proper.
 * `TauCeti.UniversalCover.compactSpace_iff`: over a path-connected base with closed points,
   the universal cover is compact exactly when the base is compact and its fundamental group
   is finite.
+* `TauCeti.UniversalCover.noncompactSpace_of_pathConnectedSpace`: the universal cover of a
+  path-connected noncompact space is noncompact.
+* `TauCeti.UniversalCover.instNoncompactSpace`: the universal cover of a locally path-connected
+  preconnected noncompact space is noncompact.
 
 ## References
 
@@ -48,6 +52,25 @@ open Set
 namespace TauCeti.UniversalCover
 
 variable {X : Type*} [TopologicalSpace X] (x₀ : X)
+
+/-- A path-connected noncompact space has a noncompact universal cover: the projection is
+surjective and continuous, so compactness of the cover would make the base compact. -/
+theorem noncompactSpace_of_pathConnectedSpace [PathConnectedSpace X] [NoncompactSpace X] :
+    NoncompactSpace (UniversalCover x₀) := by
+  rw [← not_compactSpace_iff]
+  intro h
+  exact (not_compactSpace_iff.mpr (inferInstance : NoncompactSpace X))
+    ((proj_surjective (x₀ := x₀)).compactSpace (continuous_proj x₀))
+
+/-- The universal cover of a locally path-connected preconnected noncompact space is noncompact.
+This is the instance form of `noncompactSpace_of_pathConnectedSpace`, using that a locally
+path-connected preconnected space is path-connected. -/
+instance instNoncompactSpace [LocallyPathConnectedSpace X] [PreconnectedSpace X]
+    [NoncompactSpace X] : NoncompactSpace (UniversalCover x₀) := by
+  have : Nonempty X := ⟨x₀⟩
+  have : ConnectedSpace X := ⟨inferInstance⟩
+  have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.mpr inferInstance
+  exact noncompactSpace_of_pathConnectedSpace x₀
 
 variable [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X]
 

@@ -154,7 +154,7 @@ theorem IsContactDistribution.contMDiff_contactVectorField_uncurry :
       (fun p : ℝ × M ↦
         (⟨p.2, contactVectorField I D (V p.1) p.2⟩ : TangentBundle I M)) := by
   rintro ⟨u₀, x₀⟩
-  obtain ⟨U, hx₀, γ, hγ, hγD⟩ := hD.exists_opens_isContactForm x₀
+  obtain ⟨U, hx₀, γ, hγ, hγD, -⟩ := hD.exists_opens_isContactForm x₀
   -- On `ℝ × U` the field is the contact Hamiltonian field of the `γ`-components of `V`.
   exact contMDiffAt_timeDependentField_of_opens isOpen_univ
     (hγ.contMDiff_contactHamiltonianVectorField_uncurry (n := ∞) le_rfl
@@ -210,7 +210,7 @@ theorem IsContactDistribution.map_mfderiv_timeDependentFlowOf_contactVectorField
   refine map_mfderiv_timeDependentFlowOf_eq_of_eventually (ξ := fun _ ↦ D) hX₁
     (fun u₀ y₀ ↦ ?_) h
   -- Near `y₀`, the flow is computed in an open set carrying a contact form.
-  obtain ⟨U, hy₀, γ, hγ, hγD⟩ := hD.exists_opens_isContactForm y₀
+  obtain ⟨U, hy₀, γ, hγ, hγD, -⟩ := hD.exists_opens_isContactForm y₀
   have hZ := contMDiff_timeDependentField_opens (U := U)
     (X := fun u ↦ contactVectorField I D (V u)) hX₁
   lift y₀ to U using hy₀

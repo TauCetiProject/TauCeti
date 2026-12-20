@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
-import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup

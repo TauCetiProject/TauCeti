@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.NumberTheory.MulChar.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+
+/-!
+# The semilocal character of a character of the norm-one ideles
+
+Let `E` be a CM field, `ν` a continuous character of the norm-one ideles of `E` over its maximal
+real subfield, with values in the circle, and `S` a finite set of finite places of `E`. The
+**semilocal character** of `ν` at `S`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter`) is the multiplicative character
+
+  `χ(t) = ν(t / conj t)`
+
+of `E_S = ∏_{v ∈ S} E_v` on its invertible elements, where `t` is read as the idele with components
+`t_v` at the places of `S` and `1` elsewhere
+(`IsDedekindDomain.FiniteAdeleRing.extendByOneUnits`), and `χ(t) = 0` on the elements that are not
+invertible. For a split tame character `ν` ramified at `S` (`TauCeti.CMType.IsSplitTame`) it is the
+local character `χ_𝔠` of the theta integrals with finite data at `S`.
+
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter`: the character `χ` of `E_S`.
+
+## Main results
+
+* `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter_apply_units`:
+  `χ(t) = ν(t / conj t)` on units.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter_apply_of_not_isUnit`: `χ` vanishes
+  on non-units.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_semilocalCharacter_apply_units`: `χ` has modulus
+  one on units.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter_inv`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter_mul`: the semilocal character of
+  `ν⁻¹` is the inverse of that of `ν`, and that of `ν ν'` is the product.
+
+## References
+
+Adapted from `New.Exchange.localChar` and `New.Exchange.SplitTameChar.semilocalChar` in
+`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean. There the character is read
+through the base change `x ↦ ν(x / conj x)` of `ν` to a Hecke character of `E`, as the product
+over `S` of its local components, and is attached to the bundled split tame character; here it is
+defined for any character `ν` and any finite set `S`, through a single idele supported on `S`.
+-/
+
+public section
+
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
+
+namespace TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+  {S : Set (HeightOneSpectrum (𝓞 E))} (hS : S.Finite)
+  (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
+
+/-- The **semilocal character** of a character `ν` of the norm-one ideles at a finite set `S` of
+finite places: the multiplicative character `χ(t) = ν(t / conj t)` of `∏_{v ∈ S} E_v` on units,
+`t` read as the idele with components `t_v` at the places of `S` and `1` elsewhere, and `0` on
+non-units. -/
+def semilocalCharacter : MulChar (∀ v : S, v.val.adicCompletion E) ℂ :=
+  MulChar.ofUnitHom <| Circle.toUnits.comp <| ν.toMonoidHom.comp <|
+    (ideleDivConj (E := E)).toMonoidHom.comp <|
+      (IdeleGroup.ofFiniteIdele (𝓞 E) E).comp (extendByOneUnits hS)
+
+/-- On a unit `t` of `∏_{v ∈ S} E_v`, the semilocal character is `ν(t / conj t)`, for `t` read as
+the idele with components `t_v` at the places of `S` and `1` elsewhere. -/
+theorem semilocalCharacter_apply_units (t : (∀ v : S, v.val.adicCompletion E)ˣ) :
+    semilocalCharacter hS ν t =
+      ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (extendByOneUnits hS t))) := by
+  simp [semilocalCharacter]
+
+/-- The semilocal character vanishes on the elements of `∏_{v ∈ S} E_v` that are not
+invertible. -/
+theorem semilocalCharacter_apply_of_not_isUnit {t : ∀ v : S, v.val.adicCompletion E}
+    (ht : ¬IsUnit t) : semilocalCharacter hS ν t = 0 :=
+  MulChar.map_nonunit _ ht
+
+/-- The semilocal character has modulus one on the units of `∏_{v ∈ S} E_v`. -/
+@[simp]
+theorem norm_semilocalCharacter_apply_units (t : (∀ v : S, v.val.adicCompletion E)ˣ) :
+    ‖semilocalCharacter hS ν t‖ = 1 := by
+  rw [semilocalCharacter_apply_units, Circle.norm_coe]
+
+/-- The semilocal character of `ν⁻¹` is the inverse of the semilocal character of `ν`. -/
+theorem semilocalCharacter_inv : semilocalCharacter hS ν⁻¹ = (semilocalCharacter hS ν)⁻¹ := by
+  ext t
+  rw [MulChar.inv_apply_eq_inv', semilocalCharacter_apply_units, semilocalCharacter_apply_units]
+  simp
+
+/-- The semilocal character of a product of characters is the product of their semilocal
+characters. -/
+theorem semilocalCharacter_mul (ν' : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) :
+    semilocalCharacter hS (ν * ν') = semilocalCharacter hS ν * semilocalCharacter hS ν' := by
+  ext t
+  rw [MulChar.coeToFun_mul, Pi.mul_apply, semilocalCharacter_apply_units,
+    semilocalCharacter_apply_units, semilocalCharacter_apply_units]
+  simp
+
+end TauCeti.GlobalNumberFields.HeckeCharacter

@@ -100,7 +100,7 @@ theorem eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
     ∀ᶠ S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ in
-      𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap,
+      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
       ∀ θ : SmoothForm I M ℝ 1, (SmoothForm.degreeOneEquiv θ).toContMDiffMap = S →
         ∃ (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
             (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V) (F G : TauCeti.Diffeotopy I ∞ M),
@@ -127,7 +127,8 @@ theorem eventually_exists_endpointFlux_eq_neg_and_mem
       SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
     (hσ : σ ∈ closedForms I M 2)
     {N : Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
-    (hN : N ∈ 𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap) :
+    (hN : N ∈ 𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+      fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) :
     ∀ᶠ g : M ≃ₘ⟮I, I⟯ M in 𝓝 (Diffeomorph.refl I M ∞),
       g ∈ SmoothForm.diffeomorphStabilizer σ →
       ∃ (θ : closedForms I M 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
@@ -176,7 +177,8 @@ the weak Whitney topology is the endpoint of a smooth symplectic isotopy, with e
 class of `-[θ]` modulo the flux group for a closed one-form `θ` whose graph lies in `N`. -/
 theorem eventually_exists_endpointFlux_eq_neg (hσ : σ.IsSymplectic)
     {N : Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
-    (hN : N ∈ 𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap) :
+    (hN : N ∈ 𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+      fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) :
     ∀ᶠ g : SmoothForm.diffeomorphStabilizer σ in 𝓝 1,
       ∃ θ : closedForms I M 1, (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap ∈ N ∧
         ∃ h : (g : M ≃ₘ⟮I, I⟯ M) ∈ SmoothForm.isotopyStabilizer σ,

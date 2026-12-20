@@ -189,6 +189,13 @@ theorem sum_compositeTransversal {G M : Type*} [Group G] [AddCommMonoid M]
 
 end
 
+/-- If `H ≤ K` with `H` finite and `Nat.card K = d * Nat.card H`, then `H.relIndex K = d`. -/
+theorem relIndex_eq_of_card_eq_mul {G : Type*} [Group G] {H K : Subgroup G} [Finite H]
+    {d : ℕ} (hHK : H ≤ K) (hcard : Nat.card K = d * Nat.card H) : H.relIndex K = d := by
+  have h := H.relIndex_mul_card K
+  rw [inf_eq_left.2 hHK, hcard] at h
+  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
+
 end Subgroup
 
 namespace MonoidHom
@@ -666,5 +673,20 @@ theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Grou
     (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
   rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
     ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+
+/-- If `H` has prime relative index in `K`, any subgroup `M` with `H < M ≤ K` equals `K`. -/
+theorem eq_of_lt_of_relIndex_eq_prime {G : Type*} [Group G] {H M K : Subgroup G} {p : ℕ}
+    (hp : p.Prime) (hHM : H < M) (hMK : M ≤ K) (hidx : H.relIndex K = p) : M = K := by
+  have hmul : H.relIndex M * M.relIndex K = p := by
+    rw [relIndex_mul_relIndex H M K hHM.le hMK, hidx]
+  rcases hp.eq_one_or_self_of_dvd (H.relIndex M) ⟨M.relIndex K, hmul.symm⟩ with h1 | hp'
+  · exact absurd (relIndex_eq_one.1 h1) hHM.not_ge
+  · have hMK1 : M.relIndex K = 1 :=
+      Nat.eq_of_mul_eq_mul_left hp.pos <| by
+        rw [mul_one]
+        calc p * M.relIndex K = H.relIndex M * M.relIndex K := by rw [hp']
+          _ = p := hmul
+    exact le_antisymm hMK (relIndex_eq_one.1 hMK1)
 
 end Subgroup

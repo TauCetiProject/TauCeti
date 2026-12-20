@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang
 public import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate
-import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
-import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
@@ -28,25 +24,27 @@ approximation estimates of the Scott–Zhang operator, rests on the size of thes
 shape-regular cells. This file proves it for every reproducing weight, without fixing a choice of
 weight:
 
-* `Affine.Simplex.exists_sq_le_mul_setIntegral_sq`: on a closed `m`-simplex, `q(x)² ≤ C ∫ q²` for
-  polynomials `q` of degree at most `k`, with `m`-dimensional Hausdorff measure;
 * `Affine.Simplex.exists_abs_le_div_pow_of_forall_setIntegral_mul_eq`: if `F = F_K(S)` is the image
   of a fixed `m`-simplex `S` under the cell map of a cell with `h_K ≤ σ ρ_K`, a reproducing weight
   satisfies `|g| ≤ C h_K⁻ᵐ` on `F`;
+* `Affine.Simplex.exists_lpNorm_polynomial_moment_weight_cellMap_image_le`: the Lᵖ norm
+  of a reproducing weight for a scalar multiple of intrinsic Hausdorff measure is bounded by
+  `C h_K^(m (1/p - 1))`;
 * `Affine.Simplex.exists_abs_setIntegral_mul_le`: consequently
   `|∫_F g w| ≤ C h_K^(-m/p) ‖w‖_{Lᵖ(F)}`;
 * `TauCeti.exists_abs_setIntegral_mul_facetTrace_le` and
   `TauCeti.exists_abs_setIntegral_cellOpen_mul_le`: the facet moments of traces and the cell
   moments are bounded by `C h_K^(-d/p) (‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)})` in dimension `d`;
-* `TauCeti.SimplicialMesh.exists_abs_le_of_isScottZhangNodeFunctional`: hence every Scott–Zhang
-  nodal functional of a mesh with shape-regular cells obeys this bound on a cell containing its
-  node.
+* `TauCeti.SimplicialMesh.exists_abs_le_of_isScottZhangNodeFunctional`: for each Scott–Zhang
+  nodal functional, some cell containing the node satisfies this bound whenever that cell
+meets the shape condition.
 
 The weight bound uses `g` itself as a test polynomial. Writing `ĝ = g ∘ F_K` and `M = max |ĝ|` on
 `S`, the reference estimate gives `M² ≤ C ∫_S ĝ²`, the cell map changes `∫ ĝ²` (the squared `L²`
 norm) by at most `‖J_K⁻¹‖ᵐ` because it is `‖J_K⁻¹‖`-antilipschitz, and reproduction gives
-`∫_F g² = g(a) / c ≤ M / c` for the measure `c μH[m]`. Hence `M ≤ C ‖J_K⁻¹‖ᵐ / c`, and
-`‖J_K⁻¹‖ ≲ h_K⁻¹` under shape regularity.
+`∫_F g² d(c μH[m]) = g(a)`. Since reproduction of the constant polynomial `1` forces
+`c > 0`, this gives `∫_F g² dμH[m] = g(a) / c ≤ M / c`. Hence `M ≤ C ‖J_K⁻¹‖ᵐ / c`,
+and `‖J_K⁻¹‖ ≲ h_K⁻¹` under shape regularity.
 
 ## References
 
@@ -65,52 +63,7 @@ open scoped ENNReal NNReal
 
 namespace Affine.Simplex
 
-variable {ι : Type*} [Fintype ι] {m : ℕ}
-
-/-- On a closed simplex of dimension `m`, the square of the value of a polynomial of degree at
-most `k` at any point is bounded by a constant multiple of its squared `L²` norm for
-`m`-dimensional Hausdorff measure. -/
-theorem exists_sq_le_mul_setIntegral_sq (S : Simplex ℝ (EuclideanSpace ℝ ι) m) (k : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ q ∈ polynomialsDegLE ι k, ∀ x ∈ S.closedInterior,
-      q x ^ 2 ≤ C * ∫ y in S.closedInterior, q y ^ 2 ∂μH[(m : ℝ)] := by
-  set s := S.closedInterior
-  have : CompactSpace s := isCompact_iff_compactSpace.mp S.isCompact_closedInterior
-  let V := polynomialsDegLE ι k
-  have hmem (q : V) : MemLp (q : EuclideanSpace ℝ ι → ℝ) 2 (μH[(m : ℝ)].restrict s) :=
-    S.memLp_hausdorffMeasure_of_mem_polynomialsDegLE q.property 2
-  have hcont (q : V) : Continuous (q : EuclideanSpace ℝ ι → ℝ) :=
-    (contDiff_of_mem_polynomialsDegLE (n := 0) q.property).continuous
-  -- Both `q ↦ q|_s` (sup norm) and `q ↦ q` in `L²(μ)` are linear, and the second one only kills
-  -- polynomials vanishing on `s`, so it dominates the first on the finite-dimensional space `V`.
-  let D : V →ₗ[ℝ] Lp ℝ 2 (μH[(m : ℝ)].restrict s) :=
-    { toFun q := (hmem q).toLp q
-      map_add' q r := MemLp.toLp_add (hmem q) (hmem r)
-      map_smul' c q := MemLp.toLp_const_smul c (hmem q) }
-  let L : V →ₗ[ℝ] C(s, ℝ) :=
-    { toFun q := ⟨fun x ↦ (q : EuclideanSpace ℝ ι → ℝ) x, (hcont q).comp continuous_subtypeVal⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  have hker : ⊤ ⊓ LinearMap.ker D ≤ LinearMap.ker L := by
-    intro q hq
-    rw [Submodule.mem_inf, LinearMap.mem_ker] at hq
-    have hae : (q : EuclideanSpace ℝ ι → ℝ) =ᵐ[μH[(m : ℝ)].restrict s] 0 :=
-      (hmem q).coeFn_toLp.symm.trans (Lp.eq_zero_iff_ae_eq_zero.1 hq.2)
-    have heq := S.eqOn_closedInterior_of_ae_eq_hausdorffMeasure (hcont q).continuousOn
-      continuousOn_const hae
-    rw [LinearMap.mem_ker]
-    ext x
-    exact heq x.property
-  obtain ⟨C, hC⟩ := L.exists_norm_le_mul_norm_of_inf_ker_le hker
-  refine ⟨C ^ 2, sq_nonneg C, fun q hq x hx ↦ ?_⟩
-  have h₁ : |q x| ≤ ‖L ⟨q, hq⟩‖ := (L ⟨q, hq⟩).norm_coe_le_norm ⟨x, hx⟩
-  have h₂ : ‖D ⟨q, hq⟩‖ ^ 2 = ∫ y in s, q y ^ 2 ∂μH[(m : ℝ)] := by
-    -- `D` is defined by `MemLp.toLp`.
-    rw [show D ⟨q, hq⟩ = (hmem ⟨q, hq⟩).toLp q from rfl, (hmem ⟨q, hq⟩).norm_toLp_sq]
-    simp only [Real.norm_eq_abs, sq_abs]
-  have h₃ := hC ⟨q, hq⟩ trivial
-  calc q x ^ 2 = |q x| ^ 2 := (sq_abs _).symm
-    _ ≤ (C * ‖D ⟨q, hq⟩‖) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (h₁.trans h₃) 2
-    _ = C ^ 2 * ∫ y in s, q y ^ 2 ∂μH[(m : ℝ)] := by rw [mul_pow, h₂]
+variable {m : ℕ}
 
 /-- Composition with the cell map enlarges the squared `L²` norm for `m`-dimensional Hausdorff
 measure by at most `‖J_K⁻¹‖ᵐ`: `∫_s (g ∘ F_K)² ≤ ‖J_K⁻¹‖ᵐ ∫_{F_K(s)} g²`. -/
@@ -137,7 +90,7 @@ private theorem setIntegral_sq_comp_cellMap_le {d : ℕ} (K : Simplex ℝ (Eucli
 evaluation at a point of `F_K(S)` for `c μH[m]` on `F_K(S)` satisfies `|g| ≤ C₀ c⁻¹ ‖J_K⁻¹‖ᵐ` on
 `F_K(S)`. -/
 private theorem abs_le_mul_norm_cellJacobian_symm_pow {d k : ℕ}
-    (S : Simplex ℝ (EuclideanSpace ℝ (Fin d)) m) {C₀ : ℝ}
+    (S : Simplex ℝ (EuclideanSpace ℝ (Fin d)) m) {C₀ : ℝ} (hC₀ : 0 ≤ C₀)
     (hS : ∀ q ∈ polynomialsDegLE (Fin d) k, ∀ x ∈ S.closedInterior,
       q x ^ 2 ≤ C₀ * ∫ y in S.closedInterior, q y ^ 2 ∂μH[(m : ℝ)])
     (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {c : ℝ≥0} {a : EuclideanSpace ℝ (Fin d)}
@@ -149,48 +102,31 @@ private theorem abs_le_mul_norm_cellJacobian_symm_pow {d k : ℕ}
     |g (K.cellMap x)| ≤
       C₀ * (c : ℝ)⁻¹ *
         ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))‖ ^ m := by
-  -- Testing `hS` with the constant `1` shows `0 ≤ C₀`.
-  have hC₀ : 0 ≤ C₀ := by
-    have h := hS _ (const_mem_polynomialsDegLE (ι := Fin d) k 1) x hx
-    simp only [one_pow, setIntegral_const, smul_eq_mul, mul_one] at h
-    nlinarith [measureReal_nonneg (μ := μH[(m : ℝ)]) (s := S.closedInterior)]
-  set s := S.closedInterior
-  set T := K.cellMap '' s
-  set J := (K.cellJacobian.symm : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))
-  have hgc : Continuous g := (contDiff_of_mem_polynomialsDegLE (n := 0) hg).continuous
-  have hFc : Continuous K.cellMap := K.cellMap.continuous_of_finiteDimensional
-  have hĝ : g ∘ K.cellMap ∈ polynomialsDegLE (Fin d) k := comp_affineMap_mem_polynomialsDegLE hg _
+  let s := S.closedInterior
+  let T := K.cellMap '' s
+  let J := (K.cellJacobian.symm : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))
   have hT : MemLp g 2 (μH[(m : ℝ)].restrict T) := by
     have h := (S.map K.cellMap K.cellMap_injective).memLp_hausdorffMeasure_of_mem_polynomialsDegLE
       hg 2
     rwa [closedInterior_map] at h
-  -- `M` is the maximum of `|g|` on `T = F_K(S)`, attained at `F_K y`.
-  obtain ⟨y, hy, hmax⟩ := S.isCompact_closedInterior.exists_isMaxOn ⟨a, ha⟩
-    (continuous_abs.comp (hgc.comp hFc)).continuousOn
-  set M := |g (K.cellMap y)|
-  have hle {z} (hz : z ∈ s) : |g (K.cellMap z)| ≤ M := hmax hz
-  -- The reproducing property with `f = g` gives `∫_T g² dμH = g a / c`.
-  have hc : c ≠ 0 := by
-    rintro rfl
-    simpa using hrep _ (const_mem_polynomialsDegLE (ι := Fin d) k 1)
-  have hsq : ∫ z in T, g z ^ 2 ∂μH[(m : ℝ)] = (c : ℝ)⁻¹ * g (K.cellMap a) := by
-    have h := hrep g hg
-    simp only [Measure.restrict_smul, integral_smul_nnreal_measure, ← sq] at h
-    rw [← h, NNReal.smul_def, smul_eq_mul, ← mul_assoc,
-      inv_mul_cancel₀ (NNReal.coe_ne_zero.mpr hc), one_mul]
-  -- Transport to `S`: `F_K` is `‖J_K⁻¹‖`-antilipschitz, which costs a factor `‖J_K⁻¹‖ᵐ`.
   have htransfer := K.setIntegral_sq_comp_cellMap_le s hT
-  have hM : M ≤ C₀ * (c : ℝ)⁻¹ * ‖J‖ ^ m := by
-    have _ : 0 ≤ M := abs_nonneg _
-    have hga : g (K.cellMap a) ≤ M := (le_abs_self _).trans (hle ha)
-    have h := calc M ^ 2 = (g ∘ K.cellMap) y ^ 2 := sq_abs _
-      _ ≤ C₀ * ∫ z in s, (g ∘ K.cellMap) z ^ 2 ∂μH[(m : ℝ)] := hS _ hĝ y hy
-      _ ≤ C₀ * (‖J‖ ^ m * ((c : ℝ)⁻¹ * g (K.cellMap a))) := by
-          rw [← hsq]; gcongr
-      _ ≤ C₀ * (‖J‖ ^ m * ((c : ℝ)⁻¹ * M)) := by gcongr
-    nlinarith [mul_nonneg (mul_nonneg hC₀ (inv_nonneg.2 c.coe_nonneg))
-      (pow_nonneg (norm_nonneg J) m)]
-  exact (hle hx).trans hM
+  have hbound (z : EuclideanSpace ℝ (Fin d)) (hz : z ∈ T) :
+      g z ^ 2 ≤ (C₀ * (c : ℝ)⁻¹ * ‖J‖ ^ m) * ∫ y in T, g y ^ 2 ∂(c • μH[(m : ℝ)]) := by
+    obtain ⟨y, hy, rfl⟩ := hz
+    have hc : c ≠ 0 := by
+      rintro rfl
+      simpa using hrep _ (const_mem_polynomialsDegLE (ι := Fin d) k 1)
+    calc
+      g (K.cellMap y) ^ 2 ≤ C₀ * ∫ z in s, (g ∘ K.cellMap) z ^ 2 ∂μH[(m : ℝ)] :=
+        hS _ (comp_affineMap_mem_polynomialsDegLE hg _) y hy
+      _ ≤ C₀ * (‖J‖ ^ m * ∫ z in T, g z ^ 2 ∂μH[(m : ℝ)]) :=
+        mul_le_mul_of_nonneg_left htransfer hC₀
+      _ = _ := by
+        rw [Measure.restrict_smul, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+        field_simp [NNReal.coe_ne_zero.mpr hc]
+  exact abs_apply_le_of_setIntegral_sq_eq (by positivity) hbound
+    (mem_image_of_mem K.cellMap ha) (by simpa only [pow_two] using hrep g hg)
+    (mem_image_of_mem K.cellMap hx)
 
 variable {d : ℕ} [NeZero d]
 
@@ -222,9 +158,67 @@ theorem exists_abs_le_div_pow_of_forall_setIntegral_mul_eq
       exact mul_le_mul_of_nonneg_left (le_abs_self σ)
         (by positivity [diam_nonneg (s := fullSimplex d)]))
   calc |g (K.cellMap x)| ≤ C₀ * (c : ℝ)⁻¹ * ‖J‖ ^ m :=
-        S.abs_le_mul_norm_cellJacobian_symm_pow hS K ha hg hrep hx
+        S.abs_le_mul_norm_cellJacobian_symm_pow hC₀ hS K ha hg hrep hx
     _ ≤ C₀ * (c : ℝ)⁻¹ * (b / K.cellDiam) ^ m := by gcongr
     _ = C₀ * (c : ℝ)⁻¹ * b ^ m / K.cellDiam ^ m := by rw [div_pow, mul_div_assoc]
+
+/-- On the image of a fixed reference `m`-simplex under the cell map of a
+positive-dimensional shape-regular cell, the L^q norm of a polynomial weight `g` of degree
+at most `k` is bounded by `C h^(m (q⁻¹.toReal - 1))` when the weight reproduces evaluation
+at a point of the image for the measure `c • μH[m]`. Here `h` is the cell diameter, and
+`q⁻¹.toReal` is zero at `q = 0` and `q = ∞`. -/
+theorem exists_lpNorm_polynomial_moment_weight_cellMap_image_le
+    (S : Simplex ℝ (EuclideanSpace ℝ (Fin d)) m) (k : ℕ) (c : ℝ≥0) (σ : ℝ) (q : ℝ≥0∞) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball →
+      let T := K.cellMap '' S.closedInterior
+      ∀ a ∈ T, ∀ g ∈ polynomialsDegLE (Fin d) k,
+        (∀ f ∈ polynomialsDegLE (Fin d) k, (∫ x in T, g x * f x ∂(c • μH[(m : ℝ)])) = f a) →
+        lpNorm g q ((c • μH[(m : ℝ)]).restrict T) ≤
+          C * K.cellDiam ^ ((m : ℝ) * (q⁻¹.toReal - 1)) := by
+  obtain ⟨C, hC, hbound⟩ := S.exists_abs_le_div_pow_of_forall_setIntegral_mul_eq k c σ
+  let A := (μH[(m : ℝ)] S.closedInterior).toReal
+  let B : ℝ := c * d ^ m * A
+  have hB : 0 ≤ B := by positivity
+  let t := q⁻¹.toReal
+  refine ⟨B ^ t * C, by positivity, fun K hK a ha g hg hrep ↦ ?_⟩
+  let T := K.cellMap '' S.closedInterior
+  let ν := (c • μH[(m : ℝ)]).restrict T
+  have hmass : ν univ ≤ ENNReal.ofReal (B * K.cellDiam ^ m) := by
+    have hA := (S.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
+    calc ν univ = c * μH[(m : ℝ)] T := by simp [ν]
+      _ ≤ c * (ENNReal.ofReal ((d * K.cellDiam) ^ (m : ℝ)) * μH[(m : ℝ)] S.closedInterior) :=
+        mul_le_mul_right (K.hausdorffMeasure_cellMap_image_le m.cast_nonneg S.closedInterior) _
+      _ = _ := by
+        rw [show B * K.cellDiam ^ m = (c : ℝ) * ((d * K.cellDiam) ^ m * A) by
+          simp only [B, mul_pow]
+          ring]
+        simp only [A, Real.rpow_natCast, ENNReal.ofReal_mul c.coe_nonneg,
+          ENNReal.ofReal_coe_nnreal,
+          ENNReal.ofReal_mul (pow_nonneg (mul_nonneg d.cast_nonneg K.cellDiam_nonneg) m),
+          ENNReal.ofReal_toReal hA]
+  have hae : ∀ᵐ x ∂ν, ‖g x‖ ≤ C / K.cellDiam ^ m := by
+    refine ae_restrict_of_forall_mem ?_ fun x hx ↦
+      (Real.norm_eq_abs _).trans_le (hbound K hK ha hg hrep x hx)
+    exact (S.isCompact_closedInterior.image K.cellMap.continuous_of_finiteDimensional).isClosed
+      |>.measurableSet
+  have hnorm := lpNorm_le_of_ae_bound_of_ae_compl_eq_zero (s := univ) (p := q)
+    (hmass.trans_lt ENNReal.ofReal_lt_top).ne (ae_of_all ν fun x hx ↦ (hx (mem_univ x)).elim)
+    (div_nonneg hC (pow_nonneg K.cellDiam_nonneg _)) hae
+  rw [← ENNReal.toReal_rpow, ← ENNReal.toReal_inv] at hnorm
+  calc
+    lpNorm g q ν ≤ (ν univ).toReal ^ t * (C / K.cellDiam ^ m) := hnorm
+    _ ≤ (B * K.cellDiam ^ m) ^ t * (C / K.cellDiam ^ m) := by
+      exact mul_le_mul_of_nonneg_right
+        (Real.rpow_le_rpow ENNReal.toReal_nonneg
+          (ENNReal.toReal_le_of_le_ofReal (mul_nonneg hB (pow_nonneg K.cellDiam_nonneg _)) hmass)
+          ENNReal.toReal_nonneg)
+        (div_nonneg hC (pow_nonneg K.cellDiam_nonneg _))
+    _ = B ^ t * C * K.cellDiam ^ ((m : ℝ) * (t - 1)) := by
+      rw [Real.mul_rpow hB (pow_nonneg K.cellDiam_nonneg _),
+        ← Real.rpow_natCast_mul K.cellDiam_nonneg]
+      simp only [mul_sub, mul_one, Real.rpow_sub K.cellDiam_pos, Real.rpow_natCast]
+      ring
 
 /-- **Scaling of polynomial moments.** Fix an `m`-simplex `S` of `ℝᵈ`, a degree `k`, a scalar
 `c`, an exponent `1 ≤ p ≤ ∞` and `σ`. There is `C ≥ 0` such that for every `d`-simplex `K` of
@@ -245,52 +239,27 @@ theorem exists_abs_setIntegral_mul_le (S : Simplex ℝ (EuclideanSpace ℝ (Fin 
           |∫ x in K.cellMap '' S.closedInterior, g x * w x ∂(c • μH[(m : ℝ)])| ≤
             C * K.cellDiam ^ (-(m * (1 / p).toReal)) * (eLpNorm w p
               ((c • μH[(m : ℝ)]).restrict (K.cellMap '' S.closedInterior))).toReal := by
-  obtain ⟨C₁, hC₁, hW⟩ := S.exists_abs_le_div_pow_of_forall_setIntegral_mul_eq k c σ
-  set t := (1 / p).toReal
-  have ht : t ≤ 1 := by
-    simpa [t] using ENNReal.toReal_inv_sub_toReal_inv_le_one (Fact.out : 1 ≤ p) ⊤
-  set A := (μH[(m : ℝ)] S.closedInterior).toReal
-  refine ⟨C₁ * (c * d ^ m * A) ^ (1 - t), by positivity, ?_⟩
-  intro K hK a g ha hg hrep w hw
-  set T := K.cellMap '' S.closedInterior
-  set ν := (c • μH[(m : ℝ)]).restrict T
-  set h := K.cellDiam
-  have hh : 0 < h := K.cellDiam_pos
-  have hT : MeasurableSet T :=
-    (S.isCompact_closedInterior.image K.cellMap.continuous_of_finiteDimensional).isClosed
-      |>.measurableSet
-  have hνT : ν univ ≤ ENNReal.ofReal (c * (d * h) ^ m * A) := by
-    have hA := (S.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
-    calc ν univ = c * μH[(m : ℝ)] T := by simp [ν]
-      _ ≤ c * (ENNReal.ofReal ((d * h) ^ (m : ℝ)) * μH[(m : ℝ)] S.closedInterior) := by
-        gcongr
-        exact K.hausdorffMeasure_cellMap_image_le m.cast_nonneg _
-      _ = ENNReal.ofReal (c * (d * h) ^ m * A) := by
-        simp only [A, Real.rpow_natCast, mul_assoc, ENNReal.ofReal_mul c.coe_nonneg,
-          ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (d * h) ^ m),
-          ENNReal.ofReal_toReal hA]
-  have : IsFiniteMeasure ν := ⟨hνT.trans_lt ENNReal.ofReal_lt_top⟩
-  -- `(h ^ m) ^ (1 - t) / h ^ m = h ^ (-m t)`.
-  have hconst : C₁ / h ^ m * (c * (d * h) ^ m * A) ^ (1 - t) =
-      C₁ * (c * d ^ m * A) ^ (1 - t) * h ^ (-(m * t)) := by
-    rw [show (c : ℝ) * (d * h) ^ m * A = c * d ^ m * A * h ^ (m : ℝ) by
-        rw [Real.rpow_natCast]; ring,
-      Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hh.le,
-      show -((m : ℝ) * t) = m * (1 - t) - m by ring, Real.rpow_sub hh, Real.rpow_natCast]
-    ring
-  -- Bound `|g|` on `T`, then compare `L¹(ν)` with `Lᵖ(ν)` on the finite measure `ν`.
-  have hgw : ∀ᵐ x ∂ν, ‖g x * w x‖ ≤ C₁ / h ^ m * ‖hw.toLp w x‖ := by
-    filter_upwards [hw.coeFn_toLp,
-      (ae_restrict_iff' hT).2 (ae_of_all _ fun x hx ↦ hW K hK ha hg hrep x hx)] with x hx hgx
-    rw [hx, norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right hgx (norm_nonneg _)
-  have hint := Lp.norm_integral_le_of_ae_norm_le_mul (hw.toLp w) hgw
-  rw [Real.norm_eq_abs, Lp.norm_toLp, ← ENNReal.toReal_rpow,
-    show 1 / p.toReal = t by simp [t]] at hint
-  refine hint.trans ?_
-  rw [← hconst]
-  gcongr
-  exact ENNReal.toReal_le_of_le_ofReal (by positivity) hνT
+  obtain ⟨C, hC, hweight⟩ :=
+    S.exists_lpNorm_polynomial_moment_weight_cellMap_image_le k c σ p.conjExponent
+  refine ⟨C, hC, fun K hK a g ha hg hrep w hw ↦ ?_⟩
+  let T := K.cellMap '' S.closedInterior
+  let ν := (c • μH[(m : ℝ)]).restrict T
+  have hgq : MemLp g p.conjExponent ν := by
+    have h := (S.map K.cellMap K.cellMap_injective).memLp_hausdorffMeasure_of_mem_polynomialsDegLE
+      hg p.conjExponent
+    rw [closedInterior_map] at h
+    simpa only [ν, Measure.restrict_smul] using h.smul_measure_nnreal (c := c)
+  have hweight' := hweight K hK a ha g hg hrep
+  rw [ENNReal.toReal_inv, ENNReal.inv_toReal_conjExponent (Fact.out : 1 ≤ p),
+    show (m : ℝ) * (1 - p.toReal⁻¹ - 1) = -(m * (1 / p).toReal) by
+      rw [one_div, ENNReal.toReal_inv]
+      ring] at hweight'
+  have hholder := enorm_integral_smul_le (p := p.conjExponent) (q := p) (μ := ν) (a := g) (f := w)
+  have hreal := ENNReal.toReal_mono
+    (ENNReal.mul_ne_top hgq.eLpNorm_ne_top hw.eLpNorm_ne_top) hholder
+  simp only [toReal_eNorm, Real.norm_eq_abs, smul_eq_mul, ENNReal.toReal_mul,
+    toReal_eLpNorm] at hreal
+  exact hreal.trans (mul_le_mul_of_nonneg_right hweight' ENNReal.toReal_nonneg)
 
 end Affine.Simplex
 
@@ -333,14 +302,11 @@ theorem exists_abs_setIntegral_mul_facetTrace_le (hp : p ≠ ⊤) (k : ℕ) (σ 
   set w := K.facetTrace finrank_euclideanSpace_fin hp j u
   have hw : MemLp w p ((c • μH[(n : ℝ)]).restrict
       (K.cellMap '' ((refSimplex (n + 1)).faceOpposite j).closedInterior)) := by
-    simpa only [hF, ← hμ, finrank_euclideanSpace_fin, Nat.add_sub_cancel] using Lp.memLp w
+    simpa only [hF, ← hμ] using Lp.memLp w
   have hm := hmoment j K hK (a := a) (g := g) (hF ▸ ha) hg
     (by simpa only [Nat.add_sub_cancel, hF, ← hμ] using hrep) hw
   simp only [Nat.add_sub_cancel, hF, ← hμ] at hm
-  have hnorm : (eLpNorm (w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p (μHE[n].restrict F)).toReal =
-      ‖w‖ := by
-    simp only [Lp.norm_def, finrank_euclideanSpace_fin, Nat.add_sub_cancel, F]
-  rw [hnorm] at hm
+  rw [← Lp.norm_def (f := w)] at hm
   have hCj : Cm j ≤ ∑ j, Cm j := Finset.single_le_sum (fun j _ ↦ hCm j) (Finset.mem_univ j)
   calc _ ≤ Cm j * h ^ (-(n * t)) * ‖w‖ := hm
     _ ≤ Cm j * h ^ (-(n * t)) * (Ct * h ^ (-t) * (‖W1p.value u‖ + h * ‖W1p.gradient u‖)) := by
@@ -373,9 +339,10 @@ theorem exists_abs_setIntegral_cellOpen_mul_le {d : ℕ} [NeZero d] (k : ℕ) (�
   -- Lebesgue measure on the open cell is `c μH[d]` on the closed cell `F_K(K̂)`.
   have hμ : volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) =
       (c • μH[(d : ℝ)]).restrict (K.cellMap '' (refSimplex d).closedInterior) := by
-    rw [closedInterior_refSimplex, K.cellMap_image_fullSimplex, Simplex.coe_cellOpen,
-      ← K.convex_closedInterior.restrict_eq_restrict_interior volume,
-      ← EuclideanSpace.euclideanHausdorffMeasure_eq_volume, Measure.euclideanHausdorffMeasure_def]
+    rw [closedInterior_refSimplex, K.cellMap_image_fullSimplex,
+      ← Measure.euclideanHausdorffMeasure_def,
+      K.restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cellOpen
+        finrank_euclideanSpace_fin]
   have hK' : K.closedInterior = K.cellMap '' (refSimplex d).closedInterior := by
     rw [closedInterior_refSimplex, K.cellMap_image_fullSimplex]
   have hm := hmoment K hK (a := a) (g := g) (hK' ▸ ha) hg (fun f hf ↦ by rw [← hμ]; exact hrep f hf)
@@ -395,50 +362,52 @@ private theorem exists_value_ae_eq_of_mem_polynomialsDegLE {d k : ℕ}
 namespace SimplicialMesh
 
 /-- **Stability of the Scott–Zhang degrees of freedom.** Let `1 ≤ p < ∞`, `k` and `σ` be given.
-There is `C ≥ 0` such that on every mesh of `ℝⁿ⁺¹` whose cells satisfy `h_K ≤ σ ρ_K`, every
-Scott–Zhang nodal functional `L` at a node `a` is controlled by a cell `K ∋ a` carrying its
-moment: `|L u| ≤ C h_K^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)})` for every `u ∈ W^{1,p}`. -/
+There is `C ≥ 0` such that on every mesh of `ℝⁿ⁺¹`, each Scott–Zhang nodal functional `L`
+at a node `a` admits a cell `K` containing `a` such that, whenever `K` satisfies the shape
+bound, `|L u| ≤ C h_K^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)})` for every
+`u ∈ W^{1,p}`. -/
 theorem exists_abs_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 1),
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ {a : M.globalNodes k} {L : StrongDual ℝ (W1p volume M.domainOpens p)},
         M.IsScottZhangNodeFunctional hp a L → ∃ i, a.val ∈ (M.cell i).closedInterior ∧
-          ∀ u, |L u| ≤ C * (M.cell i).cellDiam ^ (-((n + 1) * (1 / p).toReal)) *
-            (‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ + (M.cell i).cellDiam *
-              ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖) := by
+          ∀ (_ : (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) (u : W1p volume M.domainOpens p),
+            let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
+            let h := (M.cell i).cellDiam
+            |L u| ≤ C * h ^ (-((n + 1) * (1 / p).toReal)) *
+              (‖W1p.value v‖ + h * ‖W1p.gradient v‖) := by
   obtain ⟨Cf, hCf, hfacet⟩ := exists_abs_setIntegral_mul_facetTrace_le (n := n) hp k σ
   obtain ⟨Cc, hCc, hcell⟩ := exists_abs_setIntegral_cellOpen_mul_le (d := n + 1) (p := p) k σ
-  refine ⟨Cf + Cc, by positivity, fun M hM a L hL ↦ ?_⟩
+  refine ⟨Cf + Cc, by positivity, fun M a L hL ↦ ?_⟩
   cases hL with
   | facet i j ha _ g T hT hrep =>
-    refine ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha, fun u ↦ ?_⟩
+    refine ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha, fun hshape u ↦ ?_⟩
     set F := ((M.cell i).faceOpposite j).closedInterior
-    -- The weight reproduces polynomial values at `a` on the facet.
-    have hrep' (f) (hf : f ∈ polynomialsDegLE (Fin (n + 1)) k) :
-        ∫ x in F, g.val x * f x ∂μHE[n] = f a := by
-      obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) hf
-      have htr := (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
-        (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn hw
-      simp only [finrank_euclideanSpace_fin, Nat.add_sub_cancel] at htr
-      exact (integral_congr_ae (htr.mono fun x hx ↦ by rw [hx])).trans
-        ((hT w).symm.trans (hrep ⟨f, hf⟩ w hw))
+    have hrep' := (a.val.integral_moment_eq_eval_iff
+      (R := fun (w : W1p volume (M.cell i).cellOpen p) (f : polynomialsDegLE (Fin (n + 1)) k) ↦
+        W1p.value w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g.val hT
+      (fun _ f hf ↦ (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
+        (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn hf)
+      (fun f ↦ exists_value_ae_eq_of_mem_polynomialsDegLE (M.cell i) f.property)).mpr hrep
     rw [ContinuousLinearMap.comp_apply, hT]
-    refine (hfacet _ (hM i) j ha g.property hrep' _).trans ?_
+    refine (hfacet _ hshape j ha g.property (fun f hf ↦ hrep' ⟨f, hf⟩) _).trans ?_
     have hh := (M.cell i).cellDiam_nonneg
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith)
       (Real.rpow_nonneg hh _)) (by positivity)
   | cell i ha _ g T hT hrep =>
-    refine ⟨i, ha, fun u ↦ ?_⟩
-    have hrep' (f) (hf : f ∈ polynomialsDegLE (Fin (n + 1)) k) :
-        ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))), g.val x * f x =
-          f a := by
-      obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) hf
-      exact (integral_congr_ae (hw.mono fun x hx ↦ by rw [hx])).trans
-        ((hT (W1p.value w)).symm.trans (hrep ⟨f, hf⟩ (W1p.value w) hw))
+    refine ⟨i, ha, fun hshape u ↦ ?_⟩
+    have hrep' := (a.val.integral_moment_eq_eval_iff
+      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
+      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
+          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
+        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g.val hT (fun _ _ h ↦ h) (fun f ↦ by
+        obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) f.property
+        exact ⟨W1p.value w, hw⟩)).mpr hrep
     set v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
     simp only [ContinuousLinearMap.comp_apply]
     rw [hT]
-    have h := hcell _ (hM i) ha g.property hrep' (W1p.value v)
+    have h := hcell _ hshape ha g.property (fun f hf ↦ hrep' ⟨f, hf⟩) (W1p.value v)
     push_cast at h
     refine h.trans ?_
     have hh := (M.cell i).cellDiam_nonneg
