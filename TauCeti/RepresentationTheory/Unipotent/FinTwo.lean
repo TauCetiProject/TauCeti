@@ -137,17 +137,6 @@ theorem existsUnique_stable_line_normalizer_of_isPGroup (ρ : Representation k G
   exact σ.eq_invariants_of_finrank_eq_one_of_isPGroup hd hP hne hL
     fun g ↦ hs g (Subgroup.le_normalizer g.property)
 
-/-- A `p`-subgroup acts trivially in any one-dimensional representation in exponential
-characteristic `p`. -/
-theorem le_ker_of_finrank_eq_one_of_isPGroup (ρ : Representation k G V)
-    (hd : finrank k V = 1) {P : Subgroup G} (hP : IsPGroup p P) : P ≤ ρ.ker := by
-  have := finite_of_finrank_eq_succ hd
-  let σ : Representation k P V := ρ.comp P.subtype
-  have he := (σ.isIrreducible_of_finrank_eq_one hd).eq_trivial_of_isPGroup hP
-  intro g hg
-  rw [MonoidHom.mem_ker]
-  exact DFunLike.congr_fun he (⟨g, hg⟩ : P)
-
 end FixedLine
 
 /-- In a faithful action on a plane preserving a line, every Sylow `p`-subgroup is the
@@ -171,7 +160,9 @@ theorem sylow_eq_ker_inf_ker_of_stable_line [Fact p.Prime] [CharP k p]
   rw [MonoidHom.mem_ker] at hqg
   have hu : IsNilpotent (ρ g - 1) := by
     apply ρ.isNilpotent_sub_one_of_quotient L hs
-    · exact fun y hy ↦ congrArg Subtype.val (DFunLike.congr_fun hg (⟨y, hy⟩ : L))
+    · intro y hy
+      simpa only [LinearMap.coe_restrict_apply, one_apply_eq_self] using
+        congrArg Subtype.val (DFunLike.congr_fun hg (⟨y, hy⟩ : L))
     · rw [hqg, sub_self]
       exact IsNilpotent.zero
   obtain ⟨n, hn⟩ := Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one (p := p) hu
@@ -188,13 +179,9 @@ theorem sylow_normal_iff_exists_stable_line [Fact p.Prime] [CharP k p]
   constructor
   · intro hN
     have hne : ρ.comp (P : Subgroup G).subtype ≠ trivial k P V := by
-      intro he
-      apply hP
-      rw [Subgroup.eq_bot_iff_forall]
-      intro g hg
-      apply hinj
-      rw [map_one]
-      exact DFunLike.congr_fun he (⟨g, hg⟩ : P)
+      rw [ne_eq, trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype,
+        ρ.ker_eq_bot hinj, le_bot_iff]
+      exact hP
     obtain ⟨L, ⟨hL, hs⟩, -⟩ :=
       ρ.existsUnique_stable_line_normalizer_of_isPGroup hd P.isPGroup hne
     rw [Subgroup.normalizer_eq_top] at hs

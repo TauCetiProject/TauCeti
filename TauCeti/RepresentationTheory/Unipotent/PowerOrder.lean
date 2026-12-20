@@ -173,6 +173,17 @@ theorem IsIrreducible.finrank_eq_one_of_isPGroup {ρ : Representation k G V} (h 
     (hG : IsPGroup p G) : Module.finrank k V = 1 :=
   h.finrank_eq_one_of_forall_pow_expChar_pow_eq_one (hG.exists_pow_pow_eq_one_map ρ)
 
+omit [FiniteDimensional k V] in
+/-- A `p`-subgroup acts trivially in any one-dimensional representation in exponential
+characteristic `p`. -/
+theorem le_ker_of_finrank_eq_one_of_isPGroup (ρ : Representation k G V)
+    (hd : Module.finrank k V = 1) {P : Subgroup G} (hP : IsPGroup p P) : P ≤ ρ.ker := by
+  have := Module.finite_of_finrank_eq_succ hd
+  let σ : Representation k P V := ρ.comp P.subtype
+  have he := (σ.isIrreducible_of_finrank_eq_one hd).eq_trivial_of_isPGroup hP
+  rw [trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype] at he
+  exact he
+
 end Invariants
 
 end Representation
