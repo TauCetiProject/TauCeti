@@ -87,6 +87,17 @@ theorem zeros_one (μ : Measure ℝ) (i : Fin 1) :
   rw [zeros_def, monic_one, roots_X_sub_C, Fin.val_eq_zero i]
   simp
 
+/-- A real-valued integrable function with zero integral and constant sign `μ`-almost everywhere
+vanishes `μ`-almost everywhere. -/
+private theorem ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {f : ℝ → ℝ}
+    (hf : Integrable f μ) (h0 : ∫ x, f x ∂μ = 0)
+    (hs : (∀ᵐ x ∂μ, 0 ≤ f x) ∨ ∀ᵐ x ∂μ, f x ≤ 0) : f =ᵐ[μ] 0 := by
+  rcases hs with hs | hs
+  · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
+  · have h := (integral_eq_zero_iff_of_nonneg_ae (hs.mono fun _ hx => neg_nonneg.2 hx) hf.neg).1
+      (by rw [integral_neg, h0, neg_zero])
+    exact h.mono fun _ hx => neg_eq_zero.1 hx
+
 namespace IsOrthogonalityMeasure
 
 variable (hμ : IsOrthogonalityMeasure μ)
@@ -124,14 +135,10 @@ private theorem le_card_roots_separating {S : Set ℝ} (hS : ∀ᵐ x ∂μ, x �
       refine hxs (Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 ((mem_roots (monic_ne_zero μ n)).2
         ((rootMultiplicity_pos (monic_ne_zero μ n)).1 hx.pos)), hx, hsep.1, hsep.2⟩)
   -- hence `P * q` vanishes `μ`-almost everywhere, against positive definiteness
-  have hint := hμ.integrable_eval (P * q)
-  have hzero : ∫ t, (P * q).eval t ∂μ = 0 := by simpa [pairing_def] using horth
-  have hae : (fun t => (P * q).eval t) =ᵐ[μ] 0 := by
-    rcases hsign with hs | hs
-    · exact (integral_eq_zero_iff_of_nonneg_ae (hS.mono fun t ht => hs t ht) hint).1 hzero
-    · have h := (integral_eq_zero_iff_of_nonneg_ae (hS.mono fun t ht => neg_nonneg.2 (hs t ht))
-        hint.neg).1 (by rw [integral_neg, hzero, neg_zero])
-      exact h.mono fun t ht => neg_eq_zero.1 ht
+  have hae : (fun t => (P * q).eval t) =ᵐ[μ] 0 :=
+    ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos (hμ.integrable_eval (P * q))
+      (by simpa [pairing_def] using horth)
+      (hsign.imp (fun hs => hS.mono hs) (fun hs => hS.mono hs))
   refine (hμ.pairing_self_pos hPq).ne' ?_
   rw [pairing_def]
   exact integral_eq_zero_of_ae (hae.mono fun t ht => by simp [ht])
@@ -265,14 +272,11 @@ theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ
     simpa [hq, eval_mul, eval_sub, eval_X, eval_C, sq, mul_assoc] using this
   have hzero : ∫ x, (x - y) * (q.eval x) ^ 2 ∂μ = 0 := by
     simpa [pairing_def, hq, eval_mul, eval_sub, eval_X, eval_C, sq, mul_assoc] using horth
-  have hae : (fun x : ℝ => (x - y) * (q.eval x) ^ 2) =ᵐ[μ] 0 := by
-    rcases hy with hy | hy
-    · have h := (integral_eq_zero_iff_of_nonneg_ae
-        (hy.mono fun x hx => neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx)
-          (sq_nonneg _))) hint_prod.neg).1 (by rw [integral_neg, hzero, neg_zero])
-      exact h.mono fun x hx => neg_eq_zero.1 hx
-    · exact (integral_eq_zero_iff_of_nonneg_ae
-        (hy.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _)) hint_prod).1 hzero
+  have hae : (fun x : ℝ => (x - y) * (q.eval x) ^ 2) =ᵐ[μ] 0 :=
+    ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos hint_prod hzero <|
+      hy.symm.imp
+        (fun h => h.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _))
+        (fun h => h.mono fun x hx => mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx) (sq_nonneg _))
   have heqOn := (Measure.ae_eq_iff_eqOn_support μ
     (f := fun x : ℝ => (x - y) * (q.eval x) ^ 2) (by fun_prop) continuous_zero).1 hae
   have hsub : μ.support ⊆ insert y (q.roots.toFinset : Set ℝ) := by
