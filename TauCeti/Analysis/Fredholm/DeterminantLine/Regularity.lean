@@ -483,6 +483,20 @@ def canonicalDetLineOrientationOfRegularity (hA : IsComplexLinearMap J J' (A : E
   Module.Ray.map ((hAF.of_isCompactOperator_sub hK).detLineEquivOfRegularity hcomm hi
     hj hjd hreg).symm (hA.canonicalDetLineOrientation hAF hK)
 
+/-- The canonical orientation of `T'` read through a regularity square depends on the maps `i` and
+`j` of the square only, not on the proofs of its properties. -/
+theorem canonicalDetLineOrientationOfRegularity_congr {i₂ : E' →ₗ[ℝ] E} {j₂ : F' →ₗ[ℝ] F}
+    (hii : i = i₂) (hjj : j = j₂) (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F))
+    (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A)) (hcomm : ∀ x, B (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, B x = j y → ∃ x', i x' = x) (hcomm₂ : ∀ x, B (i₂ x) = j₂ (T' x))
+    (hi₂ : Function.Injective i₂) (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
+    (hreg₂ : ∀ x y, B x = j₂ y → ∃ x', i₂ x' = x) :
+    hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm hi hj hjd hreg =
+      hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm₂ hi₂ hj₂ hjd₂ hreg₂ := by
+  subst hii hjj
+  rfl
+
 /-- **The identification of the square carries the canonical orientation of `T'` to that of
 `B`.** -/
 theorem map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity
