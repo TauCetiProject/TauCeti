@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
 public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-public import Mathlib.Topology.Algebra.Polynomial
+public import TauCeti.Analysis.Polynomial.Path
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Algebra.Group.AddChar
 import Mathlib.Topology.Instances.Rat
@@ -97,10 +97,13 @@ open TauCeti
 
 /-- Every entry of a continuous real unipotent flow of matrices of size `n` is a
 polynomial of degree at most `n - 1`. No differentiability hypothesis is necessary. -/
-theorem Continuous.exists_polynomial_entry_of_unipotent_flow {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem Continuous.isPolynomialPath_uncurry_of_unipotent_flow
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
     {u : ℝ → Matrix ι ι ℝ} (hc : Continuous u)
-    (hm : ∀ s t, u (s + t) = u s * u t) (hn : ∀ s, IsNilpotent (u s - 1)) (i j : ι) :
-    ∃ p : ℝ[X], p.natDegree ≤ Fintype.card ι - 1 ∧ ∀ t, p.eval t = u t i j := by
+    (hm : ∀ s t, u (s + t) = u s * u t) (hn : ∀ s, IsNilpotent (u s - 1)) :
+    TauCeti.Polynomial.IsPolynomialPath (Fintype.card ι - 1) (fun t ↦ Function.uncurry (u t)) := by
+  refine ⟨?_⟩
+  rintro ⟨i, j⟩
   have hd : (u 1 - 1) ^ Fintype.card ι = 0 := by
     have he := sub_eq_zero.mp
       (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent (hn 1)).eq_zero
@@ -120,7 +123,8 @@ theorem mem_of_unipotent_flow {G ι : Type*} [Fintype ι] [DecidableEq ι]
     (hn : ∀ t, IsNilpotent (ρ (u t) - 1)) (hs : (u ⁻¹' S).Infinite) (t : ℝ) : u t ∈ S := by
   refine hS.mem_of_polynomial_path ?_ hs t
   rintro ⟨i, j⟩
-  obtain ⟨p, -, hp⟩ := hc.exists_polynomial_entry_of_unipotent_flow hm hn i j
+  obtain ⟨p, -, hp⟩ :=
+    (hc.isPolynomialPath_uncurry_of_unipotent_flow hm hn).exists_polynomial (i, j)
   exact ⟨p, hp⟩
 
 end TauCeti.IsAlgebraicSet
