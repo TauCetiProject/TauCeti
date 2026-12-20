@@ -21,7 +21,8 @@ the tuples `(g₀, …, g_{r-1})` with `g₀ * Θ g₁ * ⋯ * Θ ^ (r-1) g_{r-1
 on them:
 
 * `G` acts by twisted conjugation `h • (g_i) = (h * g_i * (Θ h)⁻¹)`;
-* the cyclic group `C_r` acts by the rotation `(g_i) ↦ (g_{i+1})`.
+* the cyclic group `C_r` acts by the powers of the rotation `(g_i) ↦ (g_{i+1})`, a permutation
+  whose `r`-th power is the identity.
 
 The two actions commute. The tuples fixed by the rotation are the constant tuples `(g, …, g)` with
 twisted norm `g * Θ g * ⋯ * Θ ^ (r-1) g = 1`. The constant tuple `1` is one of them, and its
@@ -38,14 +39,16 @@ of `1` lies in this fixed locus and can be smaller. This file has the statements
 * `MonoidHom.twistedProd`: the product `g₀ * Θ g₁ * ⋯ * Θ ^ (n-1) g_{n-1}` of a tuple.
 * `MonoidHom.NormOneTuple`: the type of tuples with twisted product `1`.
 * `MonoidHom.NormOneTuple.mulAction`: the action of `G` by twisted conjugation.
-* `MonoidHom.NormOneTuple.rotate`: the rotation.
+* `MonoidHom.NormOneTuple.rotate`: the rotation, with `MonoidHom.NormOneTuple.rotatePerm`, the same
+  map as a permutation.
 
 ## Main results
 
 * `MonoidHom.NormOneTuple.equivTail`: a norm-one tuple is determined by `g₁, …, g_{r-1}`, which are
   arbitrary.
 * `MonoidHom.NormOneTuple.rotate_smul`: the two actions commute.
-* `MonoidHom.NormOneTuple.iterate_rotate_eq_self`: the rotation has order dividing `r`.
+* `MonoidHom.NormOneTuple.iterate_rotate_eq_self`, `MonoidHom.NormOneTuple.rotatePerm_pow_eq_one`:
+  the rotation has order dividing `r`.
 * `MonoidHom.NormOneTuple.fixedEquiv`: the fixed tuples are the elements of twisted norm one.
 * `MonoidHom.NormOneTuple.stabilizer_one`: the stabilizer of the constant tuple `1`.
 
@@ -144,6 +147,10 @@ theorem twistedProd_coe (x : NormOneTuple Θ n) : Θ.twistedProd x = 1 :=
   x.twistedProd_toFun
 
 @[simp]
+theorem toFun_eq_coe (x : NormOneTuple Θ n) : x.toFun = ⇑x :=
+  (rfl)
+
+@[simp]
 theorem coe_mk (g : Fin n → M) (hg : Θ.twistedProd g = 1) : ⇑(mk g hg) = g :=
   (rfl)
 
@@ -195,6 +202,31 @@ theorem iterate_rotate_apply (k : ℕ) (x : NormOneTuple Θ (n + 1)) (i : Fin (n
 theorem iterate_rotate_eq_self (x : NormOneTuple Θ (n + 1)) : (rotate hΘ)^[n + 1] x = x := by
   ext i
   rw [iterate_rotate_apply, Fin.natCast_self, add_zero]
+
+/-- The rotation as a permutation of the norm-one tuples of length `n + 1`. The inverse is the
+`n`-th iterate of the rotation. -/
+def rotatePerm : Equiv.Perm (NormOneTuple Θ (n + 1)) where
+  toFun := rotate hΘ
+  invFun := (rotate hΘ)^[n]
+  left_inv x := by rw [← Function.iterate_succ_apply, iterate_rotate_eq_self]
+  right_inv x := by rw [← Function.iterate_succ_apply' (rotate hΘ), iterate_rotate_eq_self]
+
+@[simp]
+theorem rotatePerm_apply (x : NormOneTuple Θ (n + 1)) : rotatePerm hΘ x = rotate hΘ x :=
+  (rfl)
+
+@[simp]
+theorem rotatePerm_symm_apply (x : NormOneTuple Θ (n + 1)) :
+    (rotatePerm hΘ).symm x = (rotate hΘ)^[n] x :=
+  (rfl)
+
+/-- The permutation `rotatePerm` has order dividing `n + 1`, so its powers are an action of the
+cyclic group of order `n + 1`. -/
+@[simp]
+theorem rotatePerm_pow_eq_one : rotatePerm hΘ ^ (n + 1) = 1 :=
+  Equiv.ext fun x ↦ by
+    rw [Equiv.Perm.coe_pow, Equiv.Perm.one_apply]
+    exact iterate_rotate_eq_self hΘ x
 
 /-- A tuple is fixed by the rotation exactly when it is constant. -/
 theorem rotate_eq_self_iff {x : NormOneTuple Θ (n + 1)} :
