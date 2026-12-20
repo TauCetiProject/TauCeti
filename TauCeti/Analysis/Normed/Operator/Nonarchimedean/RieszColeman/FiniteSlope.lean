@@ -14,6 +14,7 @@ import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Reverse.Coprime
 import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Coprime
 import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.Product
+import TauCeti.RingTheory.PowerSeries.Entire.Coprime
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
@@ -170,11 +171,7 @@ theorem IsPrCompact.exists_isRieszColemanProjection_of_isPureSlopeFactorization
       Module.finrank K F.range = (Q.newtonSlopes v).count σ := by
     obtain ⟨a, hga, hgaQ⟩ := hg.exists_isCoprime_mul_eq σ
     have haS := (PowerSeries.isEntire_coe a).mul hS
-    have hcopσ : IsCoprime (IsEntire.polynomialHom (g σ))
-        ⟨a * S, IsEntire.mem_subring.mpr haS⟩ := by
-      convert (hga.map IsEntire.polynomialHom).mul_right
-        (hcop.of_isCoprime_of_dvd_left (map_dvd _ (hg.dvd σ))) using 1
-      exact Subtype.ext (by simp)
+    have hcopσ := hS.isCoprime_of_isCoprime_mul_eq hcop hga hgaQ
     have hH : u.charPowerSeries = (g σ : K⟦X⟧) * ((a : K⟦X⟧) * S) := by
       rw [hQS, ← hgaQ, Polynomial.coe_mul, mul_assoc]
     obtain ⟨F, hF⟩ := hu.exists_isRieszColemanProjection
