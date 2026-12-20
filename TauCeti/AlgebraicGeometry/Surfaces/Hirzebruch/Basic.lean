@@ -30,7 +30,7 @@ This file constructs `hirzebruchSurface R n` and establishes its basic structura
 * `hirzebruchTwistingSheaf R n m` is the relative twisting sheaf `𝒪(m)` on `F_n`, with `𝒪(1)`
   relatively ample over `ℙ¹_R`;
 * `hirzebruchFibreClass R n` is the pullback `f = π^* [𝒪_{ℙ¹}(1)]` of the fibre class, and
-  `hirzebruchNegativeSectionClass R n` is `σ₀ = [𝒪(1)] - n f`;
+  `hirzebruchNegativeSectionClass R n` is `s = [𝒪(1)] - n f`;
 * `hirzebruchSectionZero R n` and `hirzebruchSectionInf R n` are the two canonical sections
   `ℙ¹_R ⟶ F_n` given by the two coordinate projections `𝒪 ⊕ 𝒪(n) ↠ 𝒪` and `𝒪 ⊕ 𝒪(n) ↠ 𝒪(n)`.
 
@@ -166,8 +166,8 @@ theorem hirzebruchFibreClass_def :
         (projectiveLine.twistingSheafClass R 1) :=
   (rfl)
 
-/-- The negative section class `σ₀ = [𝒪(1)] · f⁻¹ ^ n` in `Pic(F_n)` (written additively,
-`σ₀ = [𝒪(1)] - n f`), which satisfies `σ₀² = -n` over a field. -/
+/-- The negative section class `s = [𝒪(1)] · f⁻¹ ^ n` in `Pic(F_n)` (written additively,
+`s = [𝒪(1)] - n f`), whose pullback along the zero section is `𝒪(-n)`. -/
 def hirzebruchNegativeSectionClass : LineBundleClass (hirzebruchSurface R n) :=
   LineBundleClass.mk (hirzebruchTwistingSheaf R n 1) * (hirzebruchFibreClass R n)⁻¹ ^ n
 
@@ -279,7 +279,7 @@ theorem pullback_hirzebruchSectionInf_fibreClass :
   rw [hirzebruchFibreClass_def]
   exact LineBundleClass.pullback_pullback_of_comp_eq_id (hirzebruchSectionInf_projection R n) _
 
-/-- Pulling back `σ₀ = [𝒪(1)] - n f` along `σ₀` gives `𝒪_{ℙ¹}(-n)`. -/
+/-- Pulling back `s = [𝒪(1)] - n f` along `σ₀` gives `𝒪_{ℙ¹}(-n)`. -/
 @[simp]
 theorem pullback_hirzebruchSectionZero_negativeSectionClass :
     LineBundleClass.pullback (hirzebruchSectionZero R n) (hirzebruchNegativeSectionClass R n) =
@@ -294,7 +294,7 @@ theorem pullback_hirzebruchSectionZero_negativeSectionClass :
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 1, zpow_zero, one_mul, zpow_one,
     inv_pow, ← zpow_natCast, ← zpow_neg]
 
-/-- Pulling back `σ₀ = [𝒪(1)] - n f` along `σ_∞` gives the trivial class `𝒪_{ℙ¹}(0)`. -/
+/-- Pulling back `s = [𝒪(1)] - n f` along `σ_∞` gives the trivial class `𝒪_{ℙ¹}(0)`. -/
 @[simp]
 theorem pullback_hirzebruchSectionInf_negativeSectionClass :
     LineBundleClass.pullback (hirzebruchSectionInf R n) (hirzebruchNegativeSectionClass R n) =

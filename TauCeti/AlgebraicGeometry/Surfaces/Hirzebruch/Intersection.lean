@@ -17,22 +17,19 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
-# Fibres and intersection numbers on Hirzebruch surfaces
+# Fibres and restriction degrees on Hirzebruch surfaces
 
-For a field `k` and a natural number `n`, let `F_n = hirzebruchSurface k n = ℙ(𝒪 ⊕ 𝒪(n))` be the
-Hirzebruch surface over `k` with ruling projection `π : F_n ⟶ ℙ¹_k`, fibre class
-`f = π^* [𝒪_{ℙ¹}(1)]`, negative section class `σ₀ = [𝒪(1)] - n f`, and canonical sections
-`σ₀, σ_∞ : ℙ¹_k ⟶ F_n`.
+Let `F_n = ℙ(𝒪 ⊕ 𝒪(n))` over a field `k`, with projection `π : F_n ⟶ ℙ¹_k`. Write
+`f = π^* [𝒪_{ℙ¹}(1)]` and `s = [𝒪(1)] - n f` in the Picard group. We choose a parametrization
+of each rational fibre by `ℙ¹_k` and prove that its map to the surface is a closed immersion.
 
-This file constructs the fibres of `π` over `k`-rational points `p : Spec k ⟶ ℙ¹_k` as closed
-immersions `hirzebruchFibreInclusion k n p : ℙ¹_k ⟶ F_n`, computes all pullbacks and intersection
-numbers of `[𝒪(1)]`, `f`, and `σ₀` along `σ₀`, `σ_∞`, and every fibre:
+For each class `a s + b f`, the degree of the pullback is `b - n a` along the zero section,
+`b` along the infinity section and `a` along each rational fibre. These computations give
+a retraction of `hirzebruchPicardIncl : ℤ × ℤ →+ Additive (LineBundleClass F_n)`.
 
-* `σ₀² = -n`, `σ₀ · f = 1`, `f² = 0`;
-* `σ_∞ · σ₀ = 0`, `σ_∞ · f = 1`;
-* the induced homomorphism `hirzebruchPicardIncl : ℤ × ℤ →+ Additive (LineBundleClass F_n)`,
-  `(a, b) ↦ a σ₀ + b f`, admits an explicit retraction given by intersection numbers with a fibre
-  and with `σ₀`, and is therefore injective.
+Here `LineBundleClass.intersectionNumber` measures degree along a morphism from a curve.
+Identifying `s` and `f` with the Cartier divisors of the section and fibre, and computing
+the surface pairing on Picard classes, remain separate steps.
 
 ## References
 
@@ -164,7 +161,8 @@ private def hirzebruchPullbackSectionsMap (p : Spec (.of k) ⟶ projectiveLine k
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj) →ₛₗ[
         (hirzebruchSpecRingEquiv k).toRingHom] (Fin 2 → k) :=
-  { toFun := fun s i ↦ hirzebruchSpecRingEquiv k ((hirzebruchPullbackSectionsEquiv_pair k n p).some s i)
+  { toFun := fun s i ↦
+      hirzebruchSpecRingEquiv k ((hirzebruchPullbackSectionsEquiv_pair k n p).some s i)
     map_add' := fun s₁ s₂ ↦ funext fun i ↦ by simp [map_add]
     map_smul' := fun r s ↦ funext fun i ↦ by simp [map_smul, map_mul] }
 
@@ -288,7 +286,7 @@ private lemma isIso_hirzebruchFibreCover (p : Spec (.of k) ⟶ projectiveLine k)
     trivial
   exact hx
 
-/-- The canonical isomorphism identifying the fibre of `F_n ⟶ ℙ¹_k` over a `k`-rational point
+/-- A chosen, noncanonical isomorphism identifying the fibre over the rational point
 `p : Spec k ⟶ ℙ¹_k` (presented as the projective bundle of `p^*(𝒪 ⊕ 𝒪(n))` over `Spec k`) with
 the projective line `ℙ¹_k`. -/
 def hirzebruchFibreIso (p : Spec (.of k) ⟶ projectiveLine k) :
@@ -306,8 +304,7 @@ private lemma hirzebruchFibreIso_hom (p : Spec (.of k) ⟶ projectiveLine k) :
         (hirzebruchFibreAlg k n p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ :=
   rfl
 
-/-- The inclusion of the fibre of `F_n ⟶ ℙ¹_k` over a `k`-rational point `p : Spec k ⟶ ℙ¹_k`
-as a morphism `ℙ¹_k ⟶ F_n`. -/
+/-- The fibre inclusion over `p`, parametrized by the choice of `hirzebruchFibreIso`. -/
 def hirzebruchFibreInclusion (p : Spec (.of k) ⟶ projectiveLine k) :
     projectiveLine k ⟶ hirzebruchSurface k n :=
   (hirzebruchFibreIso k n p).hom ≫
@@ -469,7 +466,7 @@ theorem pullback_hirzebruchFibreInclusion_fibreClass (p : Spec (.of k) ⟶ proje
     Subsingleton.elim (LineBundleClass.pullback p (projectiveLine.twistingSheafClass k 1)) 1,
     LineBundleClass.pullback_one]
 
-/-- Pulling back `σ₀ = [𝒪(1)] - n f` along any `k`-rational fibre inclusion gives `𝒪_{ℙ¹}(1)`. -/
+/-- Pulling back `s = [𝒪(1)] - n f` along any `k`-rational fibre inclusion gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
 theorem pullback_hirzebruchFibreInclusion_negativeSectionClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
@@ -483,13 +480,13 @@ theorem pullback_hirzebruchFibreInclusion_negativeSectionClass
 
 end Fibres
 
-/-! ### Intersection numbers on `F_n` -/
+/-! ### Degrees of restrictions to the sections and fibres of `F_n` -/
 
 section IntersectionNumbers
 
 variable (k : Type u) [Field k] (n : ℕ)
 
-/-- `(𝒪(1) · σ₀) = 0`. -/
+/-- The restriction of `𝒪(1)` to the zero section has degree `0`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchSectionZero_twistingSheaf_one :
     LineBundleClass.intersectionNumber k (hirzebruchSectionZero k n)
@@ -497,7 +494,7 @@ theorem intersectionNumber_hirzebruchSectionZero_twistingSheaf_one :
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchSectionZero_twistingSheaf_one,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- `(f · σ₀) = 1`. -/
+/-- The restriction of `f` to the zero section has degree `1`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchSectionZero_fibreClass :
     LineBundleClass.intersectionNumber k (hirzebruchSectionZero k n)
@@ -505,7 +502,7 @@ theorem intersectionNumber_hirzebruchSectionZero_fibreClass :
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchSectionZero_fibreClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- **`σ₀² = -n`** on the Hirzebruch surface `F_n`. -/
+/-- The restriction of `s` to the zero section has degree `-n`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchSectionZero_negativeSectionClass :
     LineBundleClass.intersectionNumber k (hirzebruchSectionZero k n)
@@ -513,7 +510,7 @@ theorem intersectionNumber_hirzebruchSectionZero_negativeSectionClass :
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchSectionZero_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- `(𝒪(1) · σ_∞) = n`. -/
+/-- The restriction of `𝒪(1)` to the infinity section has degree `n`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchSectionInf_twistingSheaf_one :
     LineBundleClass.intersectionNumber k (hirzebruchSectionInf k n)
@@ -521,7 +518,7 @@ theorem intersectionNumber_hirzebruchSectionInf_twistingSheaf_one :
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchSectionInf_twistingSheaf_one,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- `(f · σ_∞) = 1`. -/
+/-- The restriction of `f` to the infinity section has degree `1`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchSectionInf_fibreClass :
     LineBundleClass.intersectionNumber k (hirzebruchSectionInf k n)
@@ -529,7 +526,7 @@ theorem intersectionNumber_hirzebruchSectionInf_fibreClass :
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchSectionInf_fibreClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- **`(σ₀ · σ_∞) = 0`**: the two canonical sections of `F_n` have zero intersection number. -/
+/-- The restriction of `s` to the infinity section has degree `0`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchSectionInf_negativeSectionClass :
     LineBundleClass.intersectionNumber k (hirzebruchSectionInf k n)
@@ -537,7 +534,7 @@ theorem intersectionNumber_hirzebruchSectionInf_negativeSectionClass :
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchSectionInf_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- `(𝒪(1) · F_p) = 1` for every `k`-rational fibre `F_p`. -/
+/-- The restriction of `𝒪(1)` to each rational fibre has degree `1`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchFibreInclusion_twistingSheaf_one
     (p : Spec (.of k) ⟶ projectiveLine k) :
@@ -546,7 +543,7 @@ theorem intersectionNumber_hirzebruchFibreInclusion_twistingSheaf_one
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchFibreInclusion_twistingSheaf_one,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- **`f² = 0`**: the fibre class has zero intersection number with every `k`-rational fibre. -/
+/-- The restriction of `f` to each rational fibre has degree `0`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchFibreInclusion_fibreClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
@@ -555,7 +552,7 @@ theorem intersectionNumber_hirzebruchFibreInclusion_fibreClass
   rw [LineBundleClass.intersectionNumber_def, pullback_hirzebruchFibreInclusion_fibreClass,
     LineBundleClass.eulerDegree_one]
 
-/-- **`(σ₀ · F_p) = 1`** for every `k`-rational fibre `F_p`. -/
+/-- The restriction of `s` to each rational fibre has degree `1`. -/
 @[simp]
 theorem intersectionNumber_hirzebruchFibreInclusion_negativeSectionClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
@@ -565,7 +562,7 @@ theorem intersectionNumber_hirzebruchFibreInclusion_negativeSectionClass
     pullback_hirzebruchFibreInclusion_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
-/-- `((a σ₀ + b f) · σ₀) = b - n a`. -/
+/-- The restriction of `a s + b f` to the zero section has degree `b - n a`. -/
 theorem intersectionNumber_hirzebruchSectionZero_zpow_mul (a b : ℤ) :
     LineBundleClass.intersectionNumber k (hirzebruchSectionZero k n)
         (hirzebruchNegativeSectionClass k n ^ a * hirzebruchFibreClass k n ^ b) =
@@ -577,7 +574,7 @@ theorem intersectionNumber_hirzebruchSectionZero_zpow_mul (a b : ℤ) :
     intersectionNumber_hirzebruchSectionZero_fibreClass]
   ring
 
-/-- `((a σ₀ + b f) · σ_∞) = b`. -/
+/-- The restriction of `a s + b f` to the infinity section has degree `b`. -/
 theorem intersectionNumber_hirzebruchSectionInf_zpow_mul (a b : ℤ) :
     LineBundleClass.intersectionNumber k (hirzebruchSectionInf k n)
         (hirzebruchNegativeSectionClass k n ^ a * hirzebruchFibreClass k n ^ b) = b := by
@@ -588,7 +585,7 @@ theorem intersectionNumber_hirzebruchSectionInf_zpow_mul (a b : ℤ) :
     intersectionNumber_hirzebruchSectionInf_fibreClass]
   ring
 
-/-- `((a σ₀ + b f) · F_p) = a` for every `k`-rational fibre `F_p`. -/
+/-- The restriction of `a s + b f` to each rational fibre has degree `a`. -/
 theorem intersectionNumber_hirzebruchFibreInclusion_zpow_mul
     (p : Spec (.of k) ⟶ projectiveLine k) (a b : ℤ) :
     LineBundleClass.intersectionNumber k (hirzebruchFibreInclusion k n p)
@@ -606,7 +603,7 @@ end IntersectionNumbers
 
 section PicardSplitInjection
 
-/-- The homomorphism `ℤ × ℤ →+ Additive (Pic(F_n))` sending `(a, b)` to `a σ₀ + b f`. -/
+/-- The homomorphism `ℤ × ℤ →+ Additive (Pic(F_n))` sending `(a, b)` to `a s + b f`. -/
 def hirzebruchPicardIncl (R : Type u) [CommRing R] (n : ℕ) :
     ℤ × ℤ →+ Additive (LineBundleClass (hirzebruchSurface R n)) where
   toFun p := Additive.ofMul
@@ -623,8 +620,8 @@ def hirzebruchPicardIncl (R : Type u) [CommRing R] (n : ℕ) :
     simp only [zpow_add]
     exact mul_mul_mul_comm _ _ _ _
 
-/-- The retraction `Additive (Pic(F_n)) →+ ℤ × ℤ` sending `L` to `(L · F_∞, L · σ₀ + n (L · F_∞))`,
-over any field `k`. -/
+/-- Recover coordinates as `(a, d + n a)`, where `a` and `d` are the degrees of the restrictions
+to the fibre over infinity and to the zero section, respectively. -/
 def hirzebruchPicardRetract (k : Type u) [Field k] (n : ℕ) :
     Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ where
   toFun L :=
@@ -654,13 +651,13 @@ theorem hirzebruchPicardRetract_comp_incl (k : Type u) [Field k] (n : ℕ) :
       intersectionNumber_hirzebruchSectionZero_zpow_mul]
     ring
 
-/-- Evaluating the retraction on `a σ₀ + b f` recovers `(a, b)`. -/
+/-- Evaluating the retraction on `a s + b f` recovers `(a, b)`. -/
 @[simp]
 theorem hirzebruchPicardRetract_apply_incl (k : Type u) [Field k] (n : ℕ) (a b : ℤ) :
     hirzebruchPicardRetract k n (hirzebruchPicardIncl k n (a, b)) = (a, b) :=
   DFunLike.congr_fun (hirzebruchPicardRetract_comp_incl k n) (a, b)
 
-/-- Over any field `k`, the classes `σ₀` and `f` generate a free abelian subgroup of rank two in
+/-- Over any field `k`, the classes `s` and `f` generate a free abelian subgroup of rank two in
 `Pic(F_n)`. -/
 theorem injective_hirzebruchPicardIncl (k : Type u) [Field k] (n : ℕ) :
     Function.Injective (hirzebruchPicardIncl k n) :=
