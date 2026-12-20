@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Take
+import Mathlib.Data.Fin.SuccPred
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
 
@@ -236,5 +237,31 @@ theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length �
   · conv_lhs => rw [← hw]
     exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
   · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
+
+/-- Indexing a tuple list pairs each entry with its position. -/
+theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) :
+    (List.ofFn v).zipIdx = List.ofFn (fun i => (v i, i.val)) := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi hj
+    simp [List.getElem_zipIdx]
+
+/-- Erasing a tuple position is restriction along its successor embedding. -/
+theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (v : Fin (n + 1) → α)
+    (j : Fin (n + 1)) :
+    (List.ofFn v).eraseIdx j.val = List.ofFn (v ∘ j.succAbove) := by
+  have h : (List.ofFn v).eraseIdx j.val =
+      List.ofFn (fun i : Fin n => if i.val < j.val then v i.castSucc else v i.succ) := by
+    apply List.ext_getElem
+    · rw [List.length_eraseIdx_of_lt (by simp)]
+      simp
+    · intro i hi hj
+      rw [List.getElem_eraseIdx, List.getElem_ofFn]
+      split <;> simp_all
+  rw [h]
+  congr 1
+  funext i
+  simp [Fin.succAbove, Fin.lt_def, Function.comp_apply]
+  split <;> simp_all
 
 end List
