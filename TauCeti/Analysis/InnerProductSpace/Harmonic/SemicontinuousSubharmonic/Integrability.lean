@@ -28,7 +28,11 @@ semicontinuous, never `⊤`, with the sub-mean-value inequality on spheres). The
 Suppose moreover that `u` is finite somewhere on each connected component of `U`; on a
 preconnected `U` this says that `u` is not identically `⊥`. Then:
 
-* `TauCeti.ESubharmonicOn.ae_ne_bot`: the set `{u = ⊥}` is null in `U`;
+* `TauCeti.ESubharmonicOn.ae_ne_bot`: the set `{u = ⊥}` is null in `U`.
+
+At a single point `x`, only the connected component of `x` in `U` matters: if `u` is finite
+somewhere on it, then
+
 * `TauCeti.ESubharmonicOn.erealIntegral_ball_eq_setIntegral_toReal`: the extended-real integral of
   `u` over a ball `B(x, r)` whose closure lies in `U` is the Lebesgue integral of its real part, so
   in particular it is finite;
@@ -44,10 +48,11 @@ sub-mean-value property almost everywhere
 (`TauCeti.setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball`), which applies to the real
 part of `u`.
 
-The hypothesis on the components cannot be dropped from the second group: the function equal to
-`0` on one ball and to `⊥` on a disjoint one is subharmonic on their union, not `⊥` everywhere,
-and not finite almost everywhere
-(`TauCeti.Examples.DisjointBalls.eSubharmonicOn_and_ne_bot_and_not_ae_ne_bot_indicator_ball`).
+The hypotheses on the components cannot be dropped: the function equal to `0` on one ball and to
+`⊥` on a disjoint one is subharmonic on their union, not `⊥` everywhere, and not finite almost
+everywhere
+(`TauCeti.Examples.DisjointBalls.eSubharmonicOn_and_ne_bot_and_not_ae_ne_bot_indicator_ball`);
+at the centre of the second ball its ball integrals are `⊥` and its ball averages are `0`.
 
 ## References
 
@@ -110,22 +115,31 @@ theorem ESubharmonicOn.ae_ne_bot (hu : ESubharmonicOn u U) (hU : IsOpen U)
   filter_upwards [(hu.isSuperharmonicOn_neg hfin).ae_ne_top hU] with y hy
   simpa [EReal.neg_eq_top_iff] using hy
 
-/-- On a ball whose closure lies in `U`, the extended-real integral of a subharmonic function,
-finite somewhere on each connected component of `U`, is the Lebesgue integral of its real part.
-In particular it is finite. -/
+/-- On a ball `B(x, r)` whose closure lies in `U`, the extended-real integral of a subharmonic
+function, finite somewhere on the connected component of `x` in `U`, is the Lebesgue integral of
+its real part. In particular it is finite. -/
 theorem ESubharmonicOn.erealIntegral_ball_eq_setIntegral_toReal (hu : ESubharmonicOn u U)
-    (hU : IsOpen U) (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥)
+    (hU : IsOpen U) (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥)
     (hxr : closedBall x r ⊆ U) :
     erealIntegral ((volume : Measure E).restrict (ball x r)) u =
       ((∫ y in ball x r, (u y).toReal : ℝ) : EReal) := by
   have hint : IntegrableOn (fun y ↦ (u y).toReal) (ball x r) :=
     ((hu.locallyIntegrableOn hU).integrableOn_compact_subset hxr
       (isCompact_closedBall x r)).mono_set ball_subset_closedBall
+  -- A nonempty ball lies in the connected component of its centre, where `u` is almost
+  -- everywhere not `⊥`.
+  have hbot : ∀ᵐ y ∂(volume : Measure E).restrict (ball x r), u y ≠ ⊥ := by
+    rcases le_or_gt r 0 with hr | hr
+    · simp [ball_eq_empty.2 hr]
+    exact ae_restrict_of_ae_restrict_of_subset
+      ((convex_ball x r).isPreconnected.subset_connectedComponentIn (mem_ball_self hr)
+        (ball_subset_closedBall.trans hxr))
+      ((hu.mono (connectedComponentIn_subset U x)).ae_ne_bot hU.connectedComponentIn
+        (exists_ne_bot_connectedComponentIn_connectedComponentIn hfin))
   -- On the ball, `u` is never `⊤` and almost everywhere not `⊥`, so it is the coercion of its
   -- real part almost everywhere.
   have hae : u =ᵐ[(volume : Measure E).restrict (ball x r)] fun y ↦ ((u y).toReal : EReal) := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hxr)
-      (hu.ae_ne_bot hU hfin), ae_restrict_mem measurableSet_ball] with y hy hyB
+    filter_upwards [hbot, ae_restrict_mem measurableSet_ball] with y hy hyB
     exact (EReal.coe_toReal (hu.ne_top y (hxr (ball_subset_closedBall hyB))) hy).symm
   rw [erealIntegral_congr_ae hae, erealIntegral_coe hint]
 
@@ -199,18 +213,21 @@ theorem ESubharmonicOn.monotoneOn_setAverage_toReal (hu : ESubharmonicOn u U) (h
     ((closedBall_subset_closedBall hs.2).trans hR)
 
 /-- **The ball means tend to the value at the centre.** If `u` is subharmonic on the open set `U`
-and finite somewhere on each connected component of `U`, then at every `x ∈ U` the averages of
-the real part of `u` over `B(x, r)` tend to `u x` as `r → 0⁺`, also when `u x = ⊥`. -/
+and finite somewhere on the connected component of `x ∈ U` in `U`, then the averages of the real
+part of `u` over `B(x, r)` tend to `u x` as `r → 0⁺`, also when `u x = ⊥`. -/
 theorem ESubharmonicOn.tendsto_setAverage_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U)
-    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hx : x ∈ U) :
+    (hx : x ∈ U) (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
     Tendsto (fun r ↦ ((⨍ y in ball x r, (u y).toReal : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (u x)) := by
-  have hs := hu.isSuperharmonicOn_neg hfin
-  have h := (continuous_neg.tendsto _).comp (hs.tendsto_ballMean (hU.mem_nhds hx))
+  -- Work on the connected component of `x` in `U`, which is open and contains `x`.
+  have hC : connectedComponentIn U x ∈ 𝓝 x :=
+    hU.connectedComponentIn.mem_nhds (mem_connectedComponentIn hx)
+  have hs := (hu.mono (connectedComponentIn_subset U x)).isSuperharmonicOn_neg
+    (exists_ne_bot_connectedComponentIn_connectedComponentIn hfin)
+  have h := (continuous_neg.tendsto _).comp (hs.tendsto_ballMean hC)
   rw [Pi.neg_apply, neg_neg] at h
   refine h.congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (eventually_closedBall_subset (hU.mem_nhds hx))]
-    with s hsub
-  rw [Function.comp_apply, hs.ballMean_eq_setAverage_toReal hU hsub]
+  filter_upwards [nhdsWithin_le_nhds (eventually_closedBall_subset hC)] with s hsub
+  rw [Function.comp_apply, hs.ballMean_eq_setAverage_toReal hU.connectedComponentIn hsub]
   simp [EReal.toReal_neg_eq, setAverage_eq]
 
 end TauCeti
