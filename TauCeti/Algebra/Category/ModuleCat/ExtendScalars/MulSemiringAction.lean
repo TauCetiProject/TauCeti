@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 /-!
 # Monoid actions on scalar extensions
@@ -29,92 +31,51 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
   (N : ModuleCat.{u} K)
 
-/-- The action on a scalar extension, acting on the coefficient factor. -/
-noncomputable def extendScalarsRepEnd (g : G) :
-    Module.End K ((ModuleCat.restrictScalars (algebraMap K L)).obj
-      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) :=
+/-- The tensor action transported to the scalar extension. -/
+noncomputable def extendScalarsRepEnd :
+    Representation K G ((ModuleCat.restrictScalars (algebraMap K L)).obj
+      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) := by
+  letI : SMulCommClass K G L := SMulCommClass.symm _ _ _
   let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
-  let f : (L ⊗[K] N) →ₗ[K] (L ⊗[K] N) :=
-    TensorProduct.map (MulSemiringAction.toAlgHom K L g).toLinearMap LinearMap.id
-  { toFun := fun v ↦ e.inv (f (e.hom v))
-    map_add' := fun x y ↦ by
-      have ha₁ : e.hom (x + y) = e.hom x + e.hom y := map_add e.hom.hom x y
-      exact (congrArg (fun z ↦ e.inv (f z)) ha₁).trans <|
-        (congrArg e.inv (f.map_add _ _)).trans (map_add e.inv.hom _ _)
-    map_smul' := fun c x ↦ by
-      rw [RingHom.id_apply]
-      have h1 : e.hom (algebraMap K L c • x) = c • e.hom x :=
-        (e.hom.hom.map_smul (algebraMap K L c) x).trans (IsScalarTower.algebraMap_smul L c _)
-      have h2 (z : L ⊗[K] N) : e.inv (c • z) = algebraMap K L c • e.inv z :=
-        (congrArg e.inv (IsScalarTower.algebraMap_smul L c z).symm).trans
-          (e.inv.hom.map_smul (algebraMap K L c) z)
-      exact (congrArg (fun z ↦ e.inv (f z)) h1).trans <|
-        (congrArg e.inv (f.map_smul c _)).trans (h2 _) }
+  exact (Representation.ofDistribMulAction K G (L ⊗[K] N)).transport
+    (((ModuleCat.restrictScalars (algebraMap K L)).mapIso e ≪≫
+      restrictScalarsAlgebraMapIso (R := K) (S := L) (L ⊗[K] N)).symm.toLinearEquiv)
+
+local instance : SMulCommClass K G L := SMulCommClass.symm _ _ _
 
 theorem extendScalarsRepEnd_apply (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRepEnd (L := L) G N g v =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
-        (TensorProduct.map (MulSemiringAction.toAlgHom K L g).toLinearMap LinearMap.id
-          ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom v)) :=
-  (rfl)
+        (g • (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom v) := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  let u := (ModuleCat.restrictScalars (algebraMap K L)).mapIso e ≪≫
+    restrictScalarsAlgebraMapIso (R := K) (S := L) (L ⊗[K] N)
+  let w : ((ModuleCat.restrictScalars (algebraMap K L)).obj
+    ((ModuleCat.extendScalars (algebraMap K L)).obj N)) := v
+  refine (Representation.transport_apply (Representation.ofDistribMulAction K G (L ⊗[K] N))
+    u.symm.toLinearEquiv g w).trans ?_
+  rw [Representation.ofDistribMulAction_apply_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply]
+  simp only [u, Iso.symm_hom, Iso.symm_inv, Iso.trans_hom, Iso.trans_inv]
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, restrictScalarsAlgebraMapIso_inv_apply,
+    restrictScalarsAlgebraMapIso_hom_apply]
+  rfl
 
 @[simp] theorem extendScalarsRepEnd_inv_tmul (g : G) (a : L) (m : N) :
     extendScalarsRepEnd (L := L) G N g
         ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m)) =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv ((g • a) ⊗ₜ[K] m) := by
-  rw [extendScalarsRepEnd_apply, ModuleCat.hom_inv_apply, TensorProduct.map_tmul,
-    AlgHom.toLinearMap_apply,
-    MulSemiringAction.toAlgHom_apply, LinearMap.id_apply]
+  rw [extendScalarsRepEnd_apply, ModuleCat.hom_inv_apply, TensorProduct.smul_tmul']
 
 theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRepEnd (L := L) G N g (a • v) =
-      (g • a) • extendScalarsRepEnd (L := L) G N g v :=
-  extendScalars_induction N
-    (motive := fun w ↦ extendScalarsRepEnd (L := L) G N g (a • w) =
-      (g • a) • extendScalarsRepEnd (L := L) G N g w)
-    (fun x y hx hy ↦ by
-      -- rw cannot match addition on the restricted carrier with the original L-module.
-      erw [smul_add, map_add, hx, hy, map_add, smul_add])
-    (fun b m ↦ by
-      have hsm (c d : L) :
-          c • (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (d ⊗ₜ[K] m) =
-            (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
-              ((c * d) ⊗ₜ[K] m) := by
-        rw [← (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv.hom.map_smul,
-          TensorProduct.smul_tmul', smul_eq_mul]
-      -- Expose the induction motive at a pure tensor before rewriting the scalar action.
-      change extendScalarsRepEnd (L := L) G N g
-          (a • (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (b ⊗ₜ[K] m)) =
-        (g • a) • extendScalarsRepEnd (L := L) G N g
-          ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (b ⊗ₜ[K] m))
-      rw [hsm a b, extendScalarsRepEnd_inv_tmul, extendScalarsRepEnd_inv_tmul]
-      exact (congrArg (fun z ↦
-        (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (z ⊗ₜ[K] m))
-        (smul_mul' g a b)).trans (hsm (g • a) (g • b)).symm) v
-
-@[simp] theorem extendScalarsRepEnd_one :
-    extendScalarsRepEnd (L := L) G N 1 = 1 := by
-  apply LinearMap.ext
-  intro v
-  rw [one_apply_eq_self]
-  induction v using extendScalars_induction N with
-  | hadd x y hx hy => exact (map_add _ x y).trans (congrArg₂ (· + ·) hx hy)
-  | htmul a m => rw [extendScalarsRepEnd_inv_tmul, one_smul]
-
-theorem extendScalarsRepEnd_mul (g₁ g₂ : G) :
-    extendScalarsRepEnd (L := L) G N (g₁ * g₂) =
-      extendScalarsRepEnd (L := L) G N g₁ * extendScalarsRepEnd (L := L) G N g₂ := by
-  apply LinearMap.ext
-  intro v
-  rw [mul_apply_eq_comp]
-  induction v using extendScalars_induction N with
-  | hadd x y hx hy =>
-    -- The composite adds in the restricted carrier, definitionally the same L-module.
-    erw [map_add, hx, hy, map_add, map_add]
-  | htmul a m => rw [extendScalarsRepEnd_inv_tmul, extendScalarsRepEnd_inv_tmul,
-      extendScalarsRepEnd_inv_tmul, mul_smul]
+      (g • a) • extendScalarsRepEnd (L := L) G N g v := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  rw [extendScalarsRepEnd_apply, extendScalarsRepEnd_apply, e.hom.hom.map_smul a v,
+    smul_distrib_smul, e.inv.hom.map_smul (g • a)]
+  rfl
 
 @[simp] theorem extendScalarsRepEnd_tmul (g : G) (a : L) (m : N) :
     extendScalarsRepEnd (L := L) G N g (a ⊗ₜ[K,algebraMap K L] m) =

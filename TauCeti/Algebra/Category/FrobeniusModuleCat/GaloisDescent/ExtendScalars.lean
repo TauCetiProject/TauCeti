@@ -76,10 +76,7 @@ private theorem extendScalarsRepEnd_commute_frobenius
 (g • a) ⊗ₜ m`. -/
 def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
     GaloisDescentData G K (MulEquiv.refl G) ((extendScalars (algebraMap K L) h).obj M) where
-  representation :=
-    { toFun := extendScalarsRepEnd (L := L) G M.carrier
-      map_one' := ModuleCat.extendScalarsRepEnd_one G M.carrier
-      map_mul' := ModuleCat.extendScalarsRepEnd_mul G M.carrier }
+  representation := extendScalarsRepEnd (L := L) G M.carrier
   map_smul := extendScalarsRepEnd_map_smul G M.carrier
   representation_frobenius := extendScalarsRepEnd_commute_frobenius h M G hτ
 
@@ -114,39 +111,24 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
 
 private def toDescendOfExtendScalarsLinear :
-    M.carrier →ₗ[K] ((ofExtendScalars G h M hτ).descend h).carrier where
-  toFun m :=
-    ⟨(ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv ((1 : L) ⊗ₜ[K] m),
-      fun g ↦ (extendScalarsRepEnd_inv_tmul G M.carrier g (1 : L) m).trans (by rw [smul_one])⟩
-  map_add' m₁ m₂ := Subtype.ext (by
-    let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
-    -- Addition in the invariant subtype is inherited from the scalar extension.
-    change e.inv ((1 : L) ⊗ₜ[K] (m₁ + m₂)) =
-      e.inv ((1 : L) ⊗ₜ[K] m₁) + e.inv ((1 : L) ⊗ₜ[K] m₂)
-    rw [TensorProduct.tmul_add, map_add])
-  map_smul' c m := Subtype.ext (by
-    let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
-    rw [RingHom.id_apply]
-    -- Scalars on invariant vectors act through the structure map of the extension.
-    change e.inv ((1 : L) ⊗ₜ[K] (c • m)) = algebraMap K L c • e.inv ((1 : L) ⊗ₜ[K] m)
-    rw [TensorProduct.tmul_smul, ← IsScalarTower.algebraMap_smul L c, e.inv.hom.map_smul])
+    M.carrier →ₗ[K] ((ofExtendScalars G h M hτ).descend h).carrier :=
+  ((ModuleCat.extendRestrictScalarsAdj (algebraMap K L)).unit.app M.carrier).hom.codRestrict
+    (ofExtendScalars G h M hτ).representation.invariants fun m g ↦
+      (ofExtendScalars_representation_tmul G h M hτ g (1 : L) m).trans (by rw [smul_one]; rfl)
 
 @[simp] private theorem toDescendOfExtendScalarsLinear_apply_val (m : M.carrier) :
     (toDescendOfExtendScalarsLinear G h M hτ m).val =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        ((1 : L) ⊗ₜ[K] m) := (rfl)
+        ((1 : L) ⊗ₜ[K] m) :=
+  (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul M.carrier (1 : L) m).symm
 
 private theorem toDescendOfExtendScalarsLinear_injective :
     Function.Injective (toDescendOfExtendScalarsLinear G h M hτ) := by
+  apply (LinearMap.injective_codRestrict_iff _).mpr
   intro x y he
   apply ModuleCat.ExtendScalars.oneTmul_injective (S := L) M.carrier
   rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
-  have heq := congrArg (fun v : ((ofExtendScalars G h M hτ).descend h).carrier ↦ v.val) he
-  simp only [toDescendOfExtendScalarsLinear_apply_val] at heq
-  -- Match the descent subtype with the carrier of the restricted module.
-  erw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
-    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul] at heq
-  exact heq
+  exact he
 
 private theorem toDescendOfExtendScalarsLinear_surjective :
     Function.Surjective (toDescendOfExtendScalarsLinear G h M hτ) := by
@@ -183,19 +165,10 @@ def descendOfExtendScalarsIso : M ≅ (ofExtendScalars G h M hτ).descend h :=
     (toDescendOfExtendScalarsLinear_bijective G h M hτ)
   isoMkOfFrobenius (asIso f) fun m ↦ Subtype.ext <| by
     -- Expose the underlying map of the bundled isomorphism on the descent subtype.
-    change (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        ((1 : L) ⊗ₜ[K] M.frobenius m) =
+    change (toDescendOfExtendScalarsLinear G h M hτ (M.frobenius m)).val =
       (((ofExtendScalars G h M hτ).descend h).frobenius
         (toDescendOfExtendScalarsLinear G h M hτ m)).val
     rw [descend_frobenius_val]
-    -- The descent inclusion sends a fixed vector to the same underlying tensor.
-    change (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        ((1 : L) ⊗ₜ[K] M.frobenius m) =
-      ((extendScalars (algebraMap K L) h).obj M).frobenius
-        ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-          ((1 : L) ⊗ₜ[K] m))
-    rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
-      ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
     exact (extendScalars_frobenius_one_tmul (algebraMap K L) h M m).symm
 
 /-- The canonical isomorphism `M ≅ (ofExtendScalars ... M).descend h` sends `m` to `1 ⊗ₜ m`. -/
@@ -203,12 +176,8 @@ def descendOfExtendScalarsIso : M ≅ (ofExtendScalars G h M hτ).descend h :=
 theorem descendOfExtendScalarsIso_hom_val (m : M.carrier) :
     ((descendOfExtendScalarsIso G h M hτ).hom.hom.f m).val =
       (1 : L) ⊗ₜ[K,algebraMap K L] m := by
-  have h1 : ((descendOfExtendScalarsIso G h M hτ).hom.hom.f m).val =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        ((1 : L) ⊗ₜ[K] m) := by
-    simp only [descendOfExtendScalarsIso, asIso, isoMkOfFrobenius_hom_hom_f]
-    exact congrArg Subtype.val (ModuleCat.ofHom_apply (toDescendOfExtendScalarsLinear G h M hτ) m)
-  rw [h1, ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+  simp only [descendOfExtendScalarsIso, asIso, isoMkOfFrobenius_hom_hom_f]
+  exact congrArg Subtype.val (ModuleCat.ofHom_apply (toDescendOfExtendScalarsLinear G h M hτ) m)
 
 /-- The inverse descent map recovers a vector from its scalar extension. -/
 @[simp] theorem descendOfExtendScalarsIso_inv_hom_f_one_tmul

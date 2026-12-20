@@ -286,7 +286,7 @@ theorem kerEquivOfIso_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
     (x : LinearMap.ker M.frobeniusSubOne) :
     (kerEquivOfIso e x).val = e.hom.hom.f x.val := by
   exact (LinearMap.coe_kerEquivOfComp_apply _ _ (iso_comp_frobeniusSubOne e) x).trans
-    (forget_mapIso_toLinearEquiv_apply e x.val)
+    (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x.val)
 
 /-- A horizontal isomorphism induces a linear equivalence between the cokernels of
 `frobeniusSubOne`. -/
@@ -301,7 +301,7 @@ def cokerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
 theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.carrier) :
     cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
   exact (LinearMap.cokerEquivOfComp_mk _ _ (iso_comp_frobeniusSubOne e) x).trans
-    (congrArg Submodule.Quotient.mk (forget_mapIso_toLinearEquiv_apply e x))
+    (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
 
 /-- The inverse on kernels applies the inverse bundle map. -/
 @[simp] theorem kerEquivOfIso_symm_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)

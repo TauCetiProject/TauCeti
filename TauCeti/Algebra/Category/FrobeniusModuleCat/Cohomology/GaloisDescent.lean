@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.ExtendScalars
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendScalars
 public import TauCeti.Algebra.Ring.EqLocus
+public import TauCeti.RepresentationTheory.RestrictScalars
+public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -53,18 +56,6 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   {σ : K ≃+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
-/-- The restriction of `D.representation` to scalars in the fixed subring `K^{σ = 1}`. -/
-def fixedRingRep (σ : K ≃+* K) :
-    Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G ((ModuleCat.restrictScalars
-      ((algebraMap K L).comp ((σ : K →+* K).eqLocus (RingHom.id K)).subtype)).obj M.carrier) where
-  toFun g := (D.representation g).restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))
-  map_one' := LinearMap.ext fun v ↦ DFunLike.congr_fun (map_one D.representation) v
-  map_mul' g₁ g₂ := LinearMap.ext fun v ↦ DFunLike.congr_fun (map_mul D.representation g₁ g₂) v
-
-/-- Restricting scalars does not change the action on vectors. -/
-@[simp] theorem fixedRingRep_apply (σ : K ≃+* K) (g : G) (v : M.carrier) :
-    D.fixedRingRep σ g v = D.representation g v := (rfl)
-
 /-- The group action on the descent data commutes with `frobeniusSubOne`. -/
 theorem representation_frobeniusSubOne (g : G) (v : M.carrier) :
     D.representation g (M.frobeniusSubOne v) = M.frobeniusSubOne (D.representation g v) := by
@@ -75,56 +66,47 @@ theorem representation_frobeniusSubOne (g : G) (v : M.carrier) :
     (congrArg (fun x : M.carrier ↦ x - (show M.carrier from D.representation g v))
       (D.representation_frobenius g v))
 
-/-- Use the same scalar action on the ambient module as in `fixedRingRep`. -/
-private def restrictFixedSubmodule
-    (he : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
-    (P : Submodule ((τ : L →+* L).eqLocus (RingHom.id L)) M.carrier) :
-    Submodule ((σ : K →+* K).eqLocus (RingHom.id K))
-      ((ModuleCat.restrictScalars ((algebraMap K L).comp
-        ((σ : K →+* K).eqLocus (RingHom.id K)).subtype)).obj M.carrier) := by
-  let f := RingHom.restrictEqLocusOfComm (algebraMap K L) he
-  letI := f.toAlgebra
-  letI : Module ((σ : K →+* K).eqLocus (RingHom.id K)) M.carrier :=
-    ((ModuleCat.restrictScalars ((algebraMap K L).comp
-      ((σ : K →+* K).eqLocus (RingHom.id K)).subtype)).obj M.carrier).isModule
-  letI : IsScalarTower ((σ : K →+* K).eqLocus (RingHom.id K))
-      ((τ : L →+* L).eqLocus (RingHom.id L)) M.carrier :=
-    ⟨fun a b x ↦ mul_smul (f a) b x⟩
-  exact P.restrictScalars _
+/-- The difference operator as an intertwiner over the fixed ring. -/
+def frobeniusSubOneIntertwiner :
+    Representation.IntertwiningMap
+      (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K)))
+      (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))) where
+  toLinearMap :=
+    { toFun := M.frobeniusSubOne
+      map_add' := map_add _
+      map_smul' := fun c ↦ M.frobeniusSubOne.map_smul
+        (RingHom.restrictEqLocusOfComm (algebraMap K L) h c) }
+  isIntertwining' := fun g ↦ LinearMap.ext fun m ↦ by
+    simp only [LinearMap.comp_apply, Representation.restrictScalars_apply]
+    exact (D.representation_frobeniusSubOne g m).symm
 
 /-- The induced `K^{σ = 1}`-linear action of `G` on `ker M.frobeniusSubOne`. -/
 def kerRep :
     Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G
       ((ModuleCat.restrictScalars (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).obj
         (ModuleCat.of _ (LinearMap.ker M.frobeniusSubOne))) := by
-  exact (D.fixedRingRep σ).subrepresentation
-    (restrictFixedSubmodule (M := M) h (LinearMap.ker M.frobeniusSubOne)) fun g v hv ↦ by
-      -- The restricted kernel and the ambient module use the same underlying vectors.
-      have hz : M.frobeniusSubOne (show M.carrier from v) = 0 := hv
-      exact (D.representation_frobeniusSubOne g v).symm.trans
-        ((congrArg (D.representation g) hz).trans (map_zero _))
+  exact (D.frobeniusSubOneIntertwiner h).ker.toRepresentation
 
 /-- On elements, `kerRep` applies `D.representation`. -/
 @[simp]
 theorem kerRep_apply_val (g : G) (v : LinearMap.ker M.frobeniusSubOne) :
-    (D.kerRep h g v).val = D.representation g v.val := (rfl)
+    (D.kerRep h g v).val = D.representation g v.val :=
+      Representation.restrictScalars_apply ((σ : K →+* K).eqLocus (RingHom.id K))
+        D.representation g v.val
 
 /-- The induced `K^{σ = 1}`-linear action of `G` on `M.carrier ⧸ range M.frobeniusSubOne`. -/
 def cokerRep :
     Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G
       ((ModuleCat.restrictScalars (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).obj
         (ModuleCat.of _ (M.carrier ⧸ LinearMap.range M.frobeniusSubOne))) := by
-  exact (D.fixedRingRep σ).quotient
-    (restrictFixedSubmodule (M := M) h (LinearMap.range M.frobeniusSubOne))
-    fun g _ ⟨x, hx⟩ ↦
-      ⟨D.representation g x, (D.representation_frobeniusSubOne g x).symm.trans
-        (congrArg (D.representation g) hx)⟩
+  exact (D.frobeniusSubOneIntertwiner h).range.quotient
 
 /-- On quotient classes, `cokerRep` applies `D.representation` to a representative. -/
 @[simp]
 theorem cokerRep_apply_mk (g : G) (v : M.carrier) :
     D.cokerRep h g (Submodule.Quotient.mk v) = Submodule.Quotient.mk (D.representation g v) :=
-  (rfl)
+  ((D.frobeniusSubOneIntertwiner h).range.quotient_apply_mk g v).trans
+    (congrArg Submodule.Quotient.mk (Representation.restrictScalars_apply _ _ _ _))
 
 /-- The descended difference operator is the restriction of the original one. -/
 @[simp↓] theorem descend_frobeniusSubOne_val (w : (D.descend h).carrier) :
@@ -146,10 +128,11 @@ def kerDescendEquiv :
     ⟨⟨v'.val, LinearMap.mem_ker.mpr <| by
       have hv0 : (D.descend h).frobeniusSubOne v' = 0 := LinearMap.mem_ker.mp v.property
       exact (D.descend_frobeniusSubOne_val h v').symm.trans (congrArg Subtype.val hv0)⟩,
-      fun g ↦ Subtype.ext (v'.property g)⟩
+      fun g ↦ Subtype.ext ((D.kerRep_apply_val h g _).trans (v'.property g))⟩
   invFun w :=
     let w' : LinearMap.ker M.frobeniusSubOne := w.val
-    let wd : (D.descend h).carrier := ⟨w'.val, fun g ↦ congrArg Subtype.val (w.property g)⟩
+    let wd : (D.descend h).carrier :=
+      ⟨w'.val, fun g ↦ (D.kerRep_apply_val h g w').symm.trans (congrArg Subtype.val (w.property g))⟩
     ⟨wd, LinearMap.mem_ker.mpr <| Subtype.ext <| by
       have h0 : M.frobeniusSubOne w'.val = 0 := LinearMap.mem_ker.mp w'.property
       exact (D.descend_frobeniusSubOne_val h wd).trans h0⟩
@@ -178,14 +161,29 @@ theorem descend_frobeniusSubOne_injective (hi : Function.Injective M.frobeniusSu
 
 section Average
 
-variable [Fintype G] [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
-
-private def cokerDescendMap :
-    (D.descend h).carrier →ₗ[(σ : K →+* K).eqLocus (RingHom.id K)] (D.cokerRep h).invariants where
-  toFun v := ⟨Submodule.Quotient.mk v.val, fun g ↦
-    (D.cokerRep_apply_mk h g v.val).trans (congrArg Submodule.Quotient.mk (v.property g))⟩
+private def descendInvariants :
+    (D.descend h).carrier ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)]
+      (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))).invariants where
+  toFun x := ⟨x.val, fun g ↦ (Representation.restrictScalars_apply _ _ g _).trans (x.property g)⟩
+  invFun x := ⟨x.val, fun g ↦
+    (Representation.restrictScalars_apply _ _ g _).symm.trans (x.property g)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
+
+private def cokerDescendMap :
+    (D.descend h).carrier →ₗ[(σ : K →+* K).eqLocus (RingHom.id K)] (D.cokerRep h).invariants :=
+  (D.frobeniusSubOneIntertwiner h).range.mkQ.invariantsMap.comp (D.descendInvariants h).toLinearMap
+
+private theorem cokerDescendMap_val (v : (D.descend h).carrier) :
+    (D.cokerDescendMap h v).val = Submodule.Quotient.mk v.val := by
+  let Q := (D.frobeniusSubOneIntertwiner h).range.mkQ
+  refine (Q.coe_invariantsMap_apply (D.descendInvariants h v)).trans ?_
+  simp only [Q, Subrepresentation.coe_mkQ]
+  rfl
+
+variable [Fintype G] [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
 
 private theorem range_eq_ker_cokerDescendMap :
     LinearMap.range (D.descend h).frobeniusSubOne = LinearMap.ker (D.cokerDescendMap h) := by
@@ -193,39 +191,37 @@ private theorem range_eq_ker_cokerDescendMap :
   simp only [LinearMap.mem_range, LinearMap.mem_ker]
   constructor
   · rintro ⟨w, rfl⟩
-    exact Subtype.ext ((Submodule.Quotient.mk_eq_zero _).mpr
-      ⟨w.val, (D.descend_frobeniusSubOne_val h w).symm⟩)
+    apply Subtype.ext
+    rw [cokerDescendMap_val]
+    exact (Submodule.Quotient.mk_eq_zero _).mpr
+      ⟨w.val, (D.descend_frobeniusSubOne_val h w).symm⟩
   · intro hv
-    obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero _).mp (congrArg Subtype.val hv)
-    let avg : M.carrier := (D.fixedRingRep σ).averageMap x
-    let w : (D.descend h).carrier := ⟨avg, (D.fixedRingRep σ).averageMap_invariant x⟩
-    refine ⟨w, Subtype.ext ?_⟩
-    rw [D.descend_frobeniusSubOne_val h w]
-    dsimp only [w]
-    let F : Representation.IntertwiningMap (D.fixedRingRep σ) (D.fixedRingRep σ) :=
-      { toLinearMap :=
-          { toFun := M.frobeniusSubOne
-            map_add' := map_add _
-            map_smul' := fun c ↦ M.frobeniusSubOne.map_smul
-              (RingHom.restrictEqLocusOfComm (algebraMap K L) h c) }
-        isIntertwining' := fun g ↦ LinearMap.ext fun m ↦
-          (D.representation_frobeniusSubOne g m).symm }
-    have hFx : F x = v.val := hx
-    exact (F.map_averageMap x).trans <| by
-      rw [hFx]
-      exact (D.fixedRingRep σ).averageMap_id _ v.property
+    have hz := congrArg Subtype.val hv
+    rw [cokerDescendMap_val] at hz
+    obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero _).mp hz
+    let F := D.frobeniusSubOneIntertwiner h
+    let T := F.codRestrict F.range (fun x ↦ ⟨x, rfl⟩)
+    have hs : Function.Surjective T := by
+      rintro ⟨_, x, rfl⟩
+      exact ⟨x, Subtype.ext (F.codRestrict_apply_coe _ _ x)⟩
+    obtain ⟨w, hw⟩ := Rep.invariantsFunctor_map_surjective (Rep.ofHom T) hs
+      ⟨⟨v.val, x, hx⟩, fun g ↦ Subtype.ext ((D.descendInvariants h v).property g)⟩
+    refine ⟨(D.descendInvariants h).symm w, Subtype.ext ?_⟩
+    rw [descend_frobeniusSubOne_val]
+    have he := congrArg Subtype.val hw
+    rw [Rep.invariantsFunctor_map_hom_apply_coe] at he
+    exact (F.codRestrict_apply_coe F.range (fun x ↦ ⟨x, rfl⟩) w.val).symm.trans
+      (congrArg Subtype.val he)
 
 private theorem surjective_cokerDescendMap : Function.Surjective (D.cokerDescendMap h) := by
-  rintro ⟨q, hq⟩
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective (LinearMap.range M.frobeniusSubOne) q
-  let Q : Representation.IntertwiningMap (D.fixedRingRep σ) (D.cokerRep h) :=
-    { toLinearMap :=
-        { toFun := Submodule.Quotient.mk
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl }
-      isIntertwining' := fun g ↦ LinearMap.ext fun v ↦ (D.cokerRep_apply_mk h g v).symm }
-  exact ⟨⟨_, (D.fixedRingRep σ).averageMap_invariant y⟩,
-    Subtype.ext ((Q.map_averageMap y).trans ((D.cokerRep h).averageMap_id _ hq))⟩
+  let F := D.frobeniusSubOneIntertwiner h
+  intro y
+  obtain ⟨x, hx⟩ := Rep.invariantsFunctor_map_surjective (Rep.ofHom F.range.mkQ)
+    F.range.mkQ_surjective y
+  refine ⟨(D.descendInvariants h).symm x, Subtype.ext ?_⟩
+  have he := congrArg Subtype.val hx
+  rw [Rep.invariantsFunctor_map_hom_apply_coe] at he
+  exact (F.range.mkQ.coe_invariantsMap_apply x).trans he
 
 /-- When `#G` is invertible in `K^{σ = 1}`, the cokernel of `frobeniusSubOne` on the descended
 module identifies with the `G`-invariants of the upstairs cokernel. -/
@@ -241,9 +237,7 @@ theorem cokerDescendEquiv_mk_val (v : (D.descend h).carrier) :
     (D.cokerDescendEquiv h (Submodule.Quotient.mk v)).val = Submodule.Quotient.mk v.val := by
   rw [cokerDescendEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
-  -- Only the first projection of the invariant vector remains.
-  unfold cokerDescendMap
-  rfl
+  exact D.cokerDescendMap_val h v
 
 /-- The inverse cokernel equivalence recovers the class of an invariant representative. -/
 @[simp] theorem cokerDescendEquiv_symm_mk (v : (D.descend h).carrier)
