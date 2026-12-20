@@ -91,6 +91,8 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `TauCeti.lt_log_two_hundred_ten`: `5.3459 < log 210`.
 * `TauCeti.le_log_log_two` and `TauCeti.log_log_two_le`: `-0.366513 ≤ log (log 2) ≤ -0.366512`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
+* `Real.abs_log_le_inv_mul_rpow_add_rpow`: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
+  `δ > 0`.
 * `Real.min_neg_log_one_le_two_mul_one_sub`: `min (-log x) 1 ≤ 2 (1 - x)` for `x ≤ 1`.
 * `Real.neg_log_le_sqrt_two_div`: `-log x ≤ sqrt (2 / x)` for every nonnegative real `x`.
 * `Real.posLog_le_sqrt_two_mul_abs`: `posLog x ≤ sqrt (2 * |x|)` for every real `x`.
@@ -208,6 +210,18 @@ theorem abs_log_le_two_mul_one_sub {x : ℝ} (hx : 1 / 2 ≤ x) (hx₁ : x ≤ 1
   rw [log_inv, inv_eq_one_div, div_sub_one hx₀.ne', le_div_iff₀ hx₀] at h
   rw [abs_of_nonpos (log_nonpos hx₀.le hx₁)]
   nlinarith
+
+/-- Two-sided power bound for the logarithm: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
+`δ > 0`. -/
+theorem abs_log_le_inv_mul_rpow_add_rpow {x δ : ℝ} (hx : 0 ≤ x) (hδ : 0 < δ) :
+    |log x| ≤ δ⁻¹ * (x ^ (-δ) + x ^ δ) := by
+  have h₁ := log_le_rpow_div hx hδ
+  have h₂ := neg_rpow_div_le_log hx hδ
+  have h₃ : 0 ≤ x ^ (-δ) / δ := by positivity
+  have h₄ : 0 ≤ x ^ δ / δ := by positivity
+  rw [neg_div] at h₂
+  rw [← div_eq_inv_mul, add_div, abs_le]
+  constructor <;> linarith
 
 /-- For every `x ≤ 1`, the truncation of `-log x` at height one is controlled by the distance
 to `1`: `min (-log x) 1 ≤ 2 (1 - x)`. For `x ≤ 0` the right side is at least `2`. -/

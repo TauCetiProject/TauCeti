@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Bounds for Mellin transforms on closed strips
 
 Absolute convergence at the two real endpoints implies absolute convergence throughout
-the strip and bounds the transform uniformly there, as needed for three-lines arguments.
+the strip and bounds the transform uniformly there, as needed for three-lines arguments. On a
+single vertical line, absolute convergence does not depend on the point
+(`MellinConvergent.of_re_eq`).
 -/
 
 public section
@@ -46,6 +49,14 @@ theorem MellinConvergent.of_re_mem_Icc {E : Type*} [NormedAddCommGroup E]
     rw [← mul_smul, ← cpow_add _ _ (ofReal_ne_zero.mpr (mem_Ioi.mp hu).ne'), sub_add_sub_cancel]
   · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with u hu
     exact norm_mellinIntegrand_le_on_strip (f u) hu hs
+
+/-- Absolute convergence of the Mellin transform at `s` depends only on `Re s`. -/
+theorem MellinConvergent.of_re_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {s z : ℂ} (hs : MellinConvergent f s) (h : z.re = s.re) :
+    MellinConvergent f z := by
+  have hm := hs.locallyIntegrableOn.aestronglyMeasurable
+  rw [MellinConvergent, mellin_convergent_iff_norm subset_rfl measurableSet_Ioi hm] at hs ⊢
+  rwa [h]
 
 /-- Absolute convergence at `a` and `b` bounds the Mellin transform on the entire strip
 `a ≤ Re s ≤ b`. -/

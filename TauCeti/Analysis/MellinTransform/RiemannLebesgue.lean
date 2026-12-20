@@ -9,8 +9,8 @@ public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.MellinInversion
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
-import TauCeti.Analysis.MellinTransform.WeightedNorm
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -27,8 +27,9 @@ neighbourhoods on which it is small.
 Adapted from B. Braams, `lean-SFIT`, `SFIT/Mellin/Analytic.lean`
 (<https://github.com/bjbraams/lean-SFIT>), with a proof that needs no compactly supported
 approximation. References: C. Bardaro, P. L. Butzer, I. Mantellini and G. Schmeisser, *Mellin
-Analysis and Its Basic Associated Metric*, Theorem 6.11, p. 131; R. B. Paris and D. Kaminski,
-*Asymptotics and Mellin–Barnes Integrals*, Cambridge University Press, 2001, Lemma 3.1, p. 85.
+Analysis, Transform Theory, and Applications*, Birkhäuser, 2025, Theorem 6.11, p. 131; R. B. Paris
+and D. Kaminski, *Asymptotics and Mellin–Barnes Integrals*, Cambridge University Press, 2001,
+Lemma 3.1, p. 85.
 
 ## Main results
 
@@ -69,8 +70,8 @@ private theorem norm_cpow_smul_sub_cpow_smul {x : ℝ} (hx : 0 < x) (σ σ' τ :
     ring
   have h₁ : ‖(x : ℂ) ^ ((τ : ℂ) * I)‖ = 1 := by
     simp [norm_cpow_eq_rpow_re_of_pos hx]
-  rw [h, h, ← sub_smul, ← mul_sub, norm_smul, norm_mul, h₁, one_mul, ← ofReal_sub, norm_real,
-    Real.norm_eq_abs]
+  rw [h, h, ← sub_smul, ← mul_sub]
+  simp [norm_smul, h₁, ← ofReal_sub]
 
 /-- For `f ∈ X_σ ∩ X_{σ'}`, the Mellin transforms at `σ + iτ` and `σ' + iτ` differ by at most
 `∫₀^∞ |x^{σ-1} - x^{σ'-1}| ‖f(x)‖ dx`, uniformly in `τ`. -/
@@ -78,8 +79,8 @@ private theorem norm_mellin_sub_le {f : ℝ → E} {σ σ' : ℝ} (hσ : MellinC
     (hσ' : MellinConvergent f σ') (τ : ℝ) :
     ‖mellin f (σ + τ * I) - mellin f (σ' + τ * I)‖ ≤
       ∫ x in Ioi 0, |x ^ (σ - 1) - x ^ (σ' - 1)| * ‖f x‖ := by
-  rw [mellin, mellin, ← integral_sub (hσ.of_re_mem_Icc hσ (by simp))
-    (hσ'.of_re_mem_Icc hσ' (by simp))]
+  rw [mellin, mellin, ← integral_sub (hσ.of_re_eq (by simp))
+    (hσ'.of_re_eq (by simp))]
   refine (norm_integral_le_integral_norm _).trans_eq
     (setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_)
   exact norm_cpow_smul_sub_cpow_smul hx σ σ' τ (f x)
@@ -94,7 +95,7 @@ private theorem eventually_forall_norm_mellin_sub_lt {f : ℝ → E} {a b σ₀ 
   obtain ⟨b', hσb', hb'⟩ := exists_between hσ₀.2
   have hX (σ : ℝ) (hσ : σ ∈ Icc a' b') : MellinConvergent f σ :=
     hf σ ⟨ha'.trans_le hσ.1, hσ.2.trans_lt hb'⟩
-  have hmeas := (hf σ₀ hσ₀).aestronglyMeasurable
+  have hmeas := (hf σ₀ hσ₀).locallyIntegrableOn.aestronglyMeasurable
   have hI (σ : ℝ) (hσ : σ ∈ Icc a' b') :
       IntegrableOn (fun x : ℝ ↦ x ^ (σ - 1) * ‖f x‖) (Ioi 0) := by
     have := (mellin_convergent_iff_norm subset_rfl measurableSet_Ioi hmeas).1 (hX σ hσ)
