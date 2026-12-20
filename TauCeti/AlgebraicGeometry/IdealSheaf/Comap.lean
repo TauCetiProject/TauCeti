@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
@@ -201,5 +202,12 @@ theorem comap_subschemeι_comp_comp {X' S S' : Scheme.{u}} (I : X.IdealSheafData
     ((I.comap g).subschemeι ≫ q') ≫ f =
       subschemeMap (I.comap g) I g (I.le_map_comap g) ≫ I.subschemeι ≫ q := by
   rw [subschemeMap_subschemeι_assoc, w, Category.assoc]
+
+/-- The nonvanishing locus of a product with a pullback maps into the nonvanishing locus
+of the second factor. -/
+theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} {σ₁ : X ⟶ Y}
+    (I₁ : X.IdealSheafData) (I₂ : Y.IdealSheafData) :
+    (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl :=
+  (compl_support_mul I₁ (I₂.comap σ₁)).le.trans (inf_le_right.trans (compl_support_comap I₂ σ₁).le)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

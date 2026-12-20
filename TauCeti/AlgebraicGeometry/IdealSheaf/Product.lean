@@ -121,6 +121,11 @@ theorem isFinite_mul_subschemeι_comp {X S : Scheme.{u}} (I J : X.IdealSheafData
         exact ⟨w, hz, rfl⟩
   exact .of_isProper_of_locallyQuasiFinite _
 
+/-- The nonvanishing locus of a product lies in that of the left factor. -/
+theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl ≤ I.support.compl :=
+  (compl_support_mul I J).le.trans inf_le_left
+
 end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti
