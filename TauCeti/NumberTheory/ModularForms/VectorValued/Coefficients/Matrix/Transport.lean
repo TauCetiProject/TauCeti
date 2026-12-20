@@ -2,7 +2,6 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
-This contribution was aided by Muse Spark and Codex.
 -/
 module
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Coefficients.LiftTransport
@@ -15,6 +14,8 @@ A finite matrix combines coefficients at each degree. When its nonzero entries j
 exponent lifts, the resulting full series sums to the matrix-transformed specified function.
 Matching and support conditions transport through the nonzero entries; a supplied left
 inverse recovers matching in both directions.
+
+This contribution was aided by Muse Spark and Codex.
 -/
 public section
 open scoped BigOperators Matrix

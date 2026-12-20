@@ -2,7 +2,6 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
-This contribution was aided by Muse Spark and Codex.
 -/
 module
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Coefficients.Matrix.Transport
@@ -13,6 +12,8 @@ The row sum of entry norms times component remainder bounds controls the transfo
 remainder. A real transformed main term dominating that bound, an exact inclusive prefix,
 and independent integer-cast tail witnesses give a certificate for the transformed
 dictionary. The estimates and witnesses are supplied for the chosen target coordinates.
+
+This contribution was aided by Muse Spark and Codex.
 -/
 public section
 open scoped BigOperators Matrix

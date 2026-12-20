@@ -2,7 +2,6 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
-This contribution was aided by Muse Spark and Codex.
 -/
 module
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Coefficients.TailCertificate
@@ -14,6 +13,8 @@ Permuting components and adding an integer to each exponent lift translates the 
 indices by that integer. This preserves the full sum for the specified function. An indexed
 predicate equivalence transports support, prefix and tail conditions together with their
 component and degree labels.
+
+This contribution was aided by Muse Spark and Codex.
 -/
 public section
 namespace TauCeti.ModularForms.VectorValued.Coefficients
