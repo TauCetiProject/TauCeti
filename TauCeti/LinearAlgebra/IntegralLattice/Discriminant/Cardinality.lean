@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
-import TauCeti.LinearAlgebra.Dual.Submodule
+import TauCeti.LinearAlgebra.Dual.FiniteIndex
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction

@@ -28,4 +28,17 @@ theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
   have heq := LinearMap.congr_fun h ⟨_, P.toAddSubgroup.nsmul_index_mem n⟩
   simpa only [dualRestrict_apply, map_nsmul] using heq
 
+/-- A functional on a submodule is determined by restriction to a submodule containing
+a nonzero multiple of each of its elements. -/
+theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
+    {A : Type*} [AddCommGroup A] {M S : Submodule ℤ A} (hMS : M ≤ S)
+    (hsat : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ M) :
+    Function.Injective (Submodule.inclusion hMS).dualMap := by
+  intro f g h
+  ext s
+  obtain ⟨k, hk, hks⟩ := hsat s.val s.property
+  have he : f (k • s) = g (k • s) := LinearMap.congr_fun h ⟨k • s.val, hks⟩
+  rw [map_zsmul, map_zsmul, smul_eq_mul, smul_eq_mul] at he
+  exact mul_left_cancel₀ hk he
+
 end Submodule
