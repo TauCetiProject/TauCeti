@@ -947,7 +947,8 @@ private theorem exists_linkSurgeryDifferential_hopfLink_eq (s : Fin 2 → ℤ)
     fin_cases c <;> simp [hz1, hz3, ← h0, ← h2]
   simp only [show ∀ t : ℤ, t ≤ 0 ↔ ¬ 1 ≤ t by omega] at hk ⊢
   by_cases h0 : 1 ≤ s 0 <;> by_cases h1 : 1 ≤ s 1 <;>
-    simp only [h0, h1, ↓reduceIte, not_true_eq_false, not_false_eq_true, and_true, and_false] at hk ⊢
+    simp only [h0, h1, ↓reduceIte, not_true_eq_false, not_false_eq_true, and_true,
+      and_false] at hk ⊢
   · exact ⟨-k, z (hopfLinkGenerator _ 0) + k * X 1, by ring, by linear_combination -hk⟩
   · exact ⟨z (hopfLinkGenerator _ 0) - k, k, by ring, by linear_combination -hk⟩
   · exact ⟨z (hopfLinkGenerator _ 2) - k, k, by linear_combination hk, by ring⟩
