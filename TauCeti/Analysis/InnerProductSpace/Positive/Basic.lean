@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.LinearAlgebra.Center
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Elementary inequalities for positive operators
@@ -166,6 +167,13 @@ theorem IsSymmetric.ker_mul_mul_of_isPositive {p q : E →ₗ[𝕜] E}
   simp only [mem_ker, _root_.mul_apply_eq_comp]
   refine ⟨fun h ↦ hq.apply_eq_zero_of_inner_map_self_eq_zero ?_, fun h ↦ by rw [h, map_zero]⟩
   rw [← hp, h, inner_zero_left]
+
+/-- The eigenvalues of an invertible positive operator are positive. -/
+theorem IsPositive.eigenvalues_pos [FiniteDimensional 𝕜 E] {B : E →ₗ[𝕜] E} (hB : B.IsPositive)
+    (hBu : IsUnit B) {n : ℕ} (hn : Module.finrank 𝕜 E = n) (i : Fin n) :
+    0 < hB.isSymmetric.eigenvalues hn i :=
+  (hB.nonneg_eigenvalues hn i).lt_of_ne'
+    (hB.isSymmetric.eigenvalues_ne_zero_of_ker_eq_bot hn ((isUnit_iff_ker_eq_bot B).1 hBu) i)
 
 end LinearMap
 
