@@ -83,10 +83,8 @@ noncomputable def padicComplexPowAddIso (m n : ℕ) :
     padicComplexPow p K (m + n) ≅ prod (padicComplexPow p K m) (padicComplexPow p K n) :=
   let e := LinearEquiv.piFinAppend ℚ_[p] ℂ_[p] m n
   let f : padicComplexPow p K (m + n) ⟶ prod (padicComplexPow p K m) (padicComplexPow p K n) :=
-    ⟨⟨e.toLinearMap, by
-        exact ((continuous_pi fun i => continuous_apply (Fin.castAdd n i)).prodMk
-          (continuous_pi fun i => continuous_apply (Fin.natAdd m i))).congr
-          fun x => (LinearEquiv.piFinAppend_apply ℚ_[p] ℂ_[p] m n x).symm⟩,
+    ⟨⟨e.toLinearMap, (Fin.appendHomeomorph (X := ℂ_[p]) m n).symm.continuous.congr
+        fun x => (LinearEquiv.piFinAppend_apply ℚ_[p] ℂ_[p] m n x).symm⟩,
       fun σ x => by
         ext <;> simp [e, ContinuousRep.prod_apply, ContinuousRep.ofDistribMulAction_apply]⟩
   have := isIso_of_bijective f e.bijective
