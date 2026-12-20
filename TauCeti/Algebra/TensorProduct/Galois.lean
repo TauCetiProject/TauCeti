@@ -108,15 +108,7 @@ theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A)
       rw [AlgEquiv.smul_def]
       exact (b.map_baseChange_repr σ.toLinearMap x i).trans
         (congrArg (fun y ↦ (b.baseChange L).repr y i) (hx σ))
-    choose c hc using hc
-    refine ⟨∑ i ∈ ((b.baseChange L).repr x).support, c i • b i, ?_⟩
-    conv_rhs => rw [← (b.baseChange L).linearCombination_repr x]
-    simp only [TensorProduct.tmul_sum, TensorProduct.tmul_smul,
-      Finsupp.linearCombination_apply, Finsupp.sum, Module.Basis.baseChange_apply]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [← hc i]
-    simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
+    exact b.exists_one_tmul_eq_of_baseChange_repr_mem_range x hc
   · rintro ⟨a, rfl⟩ σ
     simp
 
