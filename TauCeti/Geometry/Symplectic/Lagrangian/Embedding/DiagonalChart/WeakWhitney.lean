@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.FiberScaling
 import TauCeti.Topology.Algebra.Group.Basic
 import TauCeti.Topology.Algebra.Group.LocallyContractible
 
@@ -71,7 +71,8 @@ composites of maps, composition with `φ` or `φ⁻¹` on maps with values in th
 (`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`), and inversion of diffeomorphisms
 (`Diffeomorph.continuous_symm`). Maps close to a diffeomorphism of the compact manifold `M` are
 diffeomorphisms (`Diffeomorph.isOpen_range_toContMDiffMap`), and the diffeomorphisms carry the
-topology induced from the maps, so a map near a diffeomorphism is read continuously as one.
+topology induced from the maps, so a map near a diffeomorphism is read continuously as one
+(`ContMDiffMap.continuousOn_toDiffeomorph`).
 
 **Consequences.** For every `C^∞` map `k` close to the identity, the graph of `k` is the image of
 the graph of a one-form lying in any prescribed neighbourhood of the zero section
@@ -83,7 +84,8 @@ graph of a diffeomorphism for every `s ∈ K`
 **Local contractibility.** Let `φ` pull `ω` back to `pr₂^* σ - pr₁^* σ`. A diffeomorphism `g` near
 the identity preserving `σ` is read as a closed one-form `θ_g`. The multiples `t θ_g`, `t ∈ [0, 1]`,
 are closed, so their inverse charts preserve `σ`, and `t ↦ Diffeomorph.diagonalChartSymm φ (t θ_g)`
-joins the identity to `g`, continuously in `(t, g)`. Choosing the neighbourhood of the identity so
+joins the identity to `g`, continuously in `(t, g)`; the multiples are taken by fibre scaling of
+`T*M` (`TauCeti.vectorBundleFiberSMul`). Choosing the neighbourhood of the identity so
 that these paths stay in it, every neighbourhood of the identity in the group of diffeomorphisms
 preserving `σ` contains a contractible one
 (`Diffeomorph.exists_subset_mem_nhds_contractibleSpace_diffeomorphStabilizer`). By translation, the
@@ -175,32 +177,6 @@ private def symmImageMap (pr : C^∞⟮I.prod I, M × M; I, M⟯) :
 
 /-! ### Continuity of the chart and of its inverse -/
 
-open Classical in
-/-- A `C^∞` self-map of `M` read as a diffeomorphism when it is one, and the identity otherwise. -/
-private def liftDiffeomorph (g : C^∞⟮I, M; I, M⟯) : M ≃ₘ⟮I, I⟯ M :=
-  if h : g ∈ range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯) then h.choose
-  else Diffeomorph.refl I M ∞
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M] in
-private theorem toContMDiffMap_liftDiffeomorph {g : C^∞⟮I, M; I, M⟯}
-    (hg : g ∈ range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯)) :
-    (liftDiffeomorph g).toContMDiffMap = g := by
-  rw [liftDiffeomorph, dite_eq_left hg]
-  exact hg.choose_spec
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-private theorem continuousOn_liftDiffeomorph :
-    ContinuousOn (liftDiffeomorph (I := I) (M := M))
-      (range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯)) :=
-  isEmbedding_toContMDiffMap.isInducing.continuousOn_iff.2
-    (continuousOn_id.congr fun _ hg ↦ toContMDiffMap_liftDiffeomorph hg)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M] in
-private theorem liftDiffeomorph_apply {g : C^∞⟮I, M; I, M⟯}
-    (hg : g ∈ range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯)) (x : M) :
-    liftDiffeomorph g x = g x := by
-  rw [← coe_toContMDiffMap, toContMDiffMap_liftDiffeomorph hg]
-
 /-- The bundle projection `T*M → M`, as a `C^∞` map. -/
 private def projMap : C^∞⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M; I, M⟯ :=
   ⟨TotalSpace.proj, Bundle.contMDiff_proj _⟩
@@ -219,8 +195,8 @@ graph `y ↦ θ_y` of the one-form `θ` whose graph `φ⁻¹` carries onto the g
 def diagonalChart (k : C^∞⟮I, M; I, M⟯) :
     C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
   (imageMap φ).compOpens (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
-    ((liftDiffeomorph (projGraph φ k)).symm.toContMDiffMap.prodMk
-      (k.comp (liftDiffeomorph (projGraph φ k)).symm.toContMDiffMap))
+    (((projGraph φ k).toDiffeomorph).symm.toContMDiffMap.prodMk
+      (k.comp ((projGraph φ k).toDiffeomorph).symm.toContMDiffMap))
 
 /-- The maps near which `Diffeomorph.diagonalChart` is defined: their graphs lie in `U`, and the
 projection of the image of the graph under `φ` is a diffeomorphism. -/
@@ -251,17 +227,17 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- On its domain, the chart is the image under `φ` of the points `(f y, k (f y))`, where `f` is
 the inverse of the projection of the image of the graph of `k`. -/
 private theorem diagonalChart_spec {k : C^∞⟮I, M; I, M⟯} (hk : k ∈ chartDomain φ) :
-    ∃ (hU : ∀ y, ((liftDiffeomorph (projGraph φ k)).symm y,
-        k ((liftDiffeomorph (projGraph φ k)).symm y)) ∈ U),
+    ∃ (hU : ∀ y, (((projGraph φ k).toDiffeomorph).symm y,
+        k (((projGraph φ k).toDiffeomorph).symm y)) ∈ U),
       (∀ y, φ.diagonalChart k y = φ ⟨_, hU y⟩) ∧
-      ∀ x, liftDiffeomorph (projGraph φ k) x = (φ ⟨(x, k x), hk.1 x⟩ : CotangentBundle I M).proj :=
+      ∀ x, (projGraph φ k).toDiffeomorph x = (φ ⟨(x, k x), hk.1 x⟩ : CotangentBundle I M).proj :=
   by
-  have hU (y : M) : ((liftDiffeomorph (projGraph φ k)).symm y,
-      k ((liftDiffeomorph (projGraph φ k)).symm y)) ∈ U := hk.1 _
+  have hU (y : M) : (((projGraph φ k).toDiffeomorph).symm y,
+      k (((projGraph φ k).toDiffeomorph).symm y)) ∈ U := hk.1 _
   refine ⟨hU, fun y ↦ ?_, fun x ↦ ?_⟩
   · rw [diagonalChart, ContMDiffMap.compOpens_apply _ _ fun y ↦ hU y, imageMap_apply]
     simp only [ContMDiffMap.prodMk_apply, ContMDiffMap.comp_apply, coe_toContMDiffMap]
-  · rw [← coe_toContMDiffMap, toContMDiffMap_liftDiffeomorph hk.2, projGraph,
+  · rw [← coe_toContMDiffMap, ContMDiffMap.toContMDiffMap_toDiffeomorph hk.2, projGraph,
       ContMDiffMap.comp_apply, ContMDiffMap.compOpens_apply _ _ fun x ↦ hk.1 x, imageMap_apply]
     simp only [projMap, ContMDiffMap.coeFn_mk, ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply]
 
@@ -269,13 +245,13 @@ omit [I.Boundaryless] in
 /-- The chart is continuous on its domain. -/
 private theorem continuousOn_diagonalChart : ContinuousOn φ.diagonalChart (chartDomain φ) := by
   -- The inverse `f` of the projection of the image of the graph depends continuously on `k`.
-  have hf : ContinuousOn (fun k ↦ (liftDiffeomorph (projGraph φ k)).symm.toContMDiffMap)
+  have hf : ContinuousOn (fun k ↦ ((projGraph φ k).toDiffeomorph).symm.toContMDiffMap)
       (chartDomain φ) :=
     (continuous_toContMDiffMap.comp continuous_symm).comp_continuousOn
-      (continuousOn_liftDiffeomorph.comp ((continuousOn_projGraph φ).mono fun _ hk ↦ hk.1)
-        fun _ hk ↦ hk.2)
-  have hF : ContinuousOn (fun k ↦ (liftDiffeomorph (projGraph φ k)).symm.toContMDiffMap.prodMk
-      (k.comp (liftDiffeomorph (projGraph φ k)).symm.toContMDiffMap)) (chartDomain φ) :=
+      (ContMDiffMap.continuousOn_toDiffeomorph.comp
+        ((continuousOn_projGraph φ).mono fun _ hk ↦ hk.1) fun _ hk ↦ hk.2)
+  have hF : ContinuousOn (fun k ↦ ((projGraph φ k).toDiffeomorph).symm.toContMDiffMap.prodMk
+      (k.comp ((projGraph φ k).toDiffeomorph).symm.toContMDiffMap)) (chartDomain φ) :=
     ContMDiffMap.continuous_prodMk_manifoldWeakWhitney.comp_continuousOn (hf.prodMk
       (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp_continuousOn
         (continuousOn_id.prodMk hf)))
@@ -295,11 +271,6 @@ private theorem projGraph_id
       ContMDiffSection.toContMDiffMap_zero_apply]
     simp only [projMap, ContMDiffMap.coeFn_mk, zeroSection_proj, ContMDiffMap.id_apply]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M] in
-private theorem liftDiffeomorph_id : liftDiffeomorph (ContMDiffMap.id : C^∞⟮I, M; I, M⟯) =
-    Diffeomorph.refl I M ∞ :=
-  toContMDiffMap_injective (toContMDiffMap_liftDiffeomorph ⟨_, toContMDiffMap_refl⟩)
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 private theorem id_mem_chartDomain
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
@@ -311,13 +282,14 @@ private theorem id_mem_chartDomain
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The chart sends the identity to the zero section. -/
+@[simp]
 theorem diagonalChart_id
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
     φ.diagonalChart ContMDiffMap.id =
       (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap := by
-  rw [← compOpens_imageMap_diagonal φ hφ₀, diagonalChart, projGraph_id φ hφ₀, liftDiffeomorph_id,
-    symm_refl, toContMDiffMap_refl]
+  rw [← compOpens_imageMap_diagonal φ hφ₀, diagonalChart, projGraph_id φ hφ₀,
+    ContMDiffMap.toDiffeomorph_id, symm_refl, toContMDiffMap_refl]
   rfl
 
 /-- **The Weinstein chart of the diagonal is continuous near the identity.** Let `M` be compact and
@@ -343,7 +315,7 @@ theorem eventually_exists_symm_diagonalChart_eq_graph
       ∀ y, (φ.diagonalChart k y).proj = y ∧ (φ.symm ⟨_, hV y⟩ : M × M) = (f y, k (f y)) := by
   filter_upwards [(isOpen_chartDomain φ).mem_nhds (φ.id_mem_chartDomain hφ₀)] with k hk
   obtain ⟨hU, hθ, hproj⟩ := φ.diagonalChart_spec hk
-  refine ⟨fun y ↦ hθ y ▸ (φ _).property, (liftDiffeomorph (projGraph φ k)).symm, fun y ↦ ⟨?_, ?_⟩⟩
+  refine ⟨fun y ↦ hθ y ▸ (φ _).property, ((projGraph φ k).toDiffeomorph).symm, fun y ↦ ⟨?_, ?_⟩⟩
   · rw [hθ, ← hproj, apply_symm_apply]
   · have hpt : (⟨_, hθ y ▸ (φ _).property⟩ : V) = φ ⟨_, hU y⟩ := Subtype.ext (hθ y)
     rw [hpt, φ.symm_apply_apply]
@@ -366,8 +338,8 @@ values at maps near the zero section are meaningful
 (`Diffeomorph.eventually_exists_symm_eq_graph_diagonalChartSymm`). -/
 def diagonalChartSymm (S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯) :
     M ≃ₘ⟮I, I⟯ M :=
-  (liftDiffeomorph (symmComp φ ContMDiffMap.fst S)).symm.trans
-    (liftDiffeomorph (symmComp φ ContMDiffMap.snd S))
+  ((symmComp φ ContMDiffMap.fst S).toDiffeomorph).symm.trans
+    ((symmComp φ ContMDiffMap.snd S).toDiffeomorph)
 
 /-- The maps near which `Diffeomorph.diagonalChartSymm` is defined: they have values in `V`, and
 both components of their images under `φ⁻¹` are diffeomorphisms. -/
@@ -396,11 +368,11 @@ diffeomorphism, parametrized by the first component. -/
 private theorem diagonalChartSymm_spec
     {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯} (hS : S ∈ chartSymmDomain φ)
     (x : M) : (φ.symm ⟨S x, hS.1.1 x⟩ : M × M) =
-      (liftDiffeomorph (symmComp φ ContMDiffMap.fst S) x,
-        φ.diagonalChartSymm S (liftDiffeomorph (symmComp φ ContMDiffMap.fst S) x)) := by
+      ((symmComp φ ContMDiffMap.fst S).toDiffeomorph x,
+        φ.diagonalChartSymm S ((symmComp φ ContMDiffMap.fst S).toDiffeomorph x)) := by
   rw [diagonalChartSymm, coe_trans, Function.comp_apply, symm_apply_apply,
-    liftDiffeomorph_apply hS.1.2, liftDiffeomorph_apply hS.2.2, symmComp_apply φ _ hS.1.1,
-    symmComp_apply φ _ hS.1.1]
+    ContMDiffMap.toDiffeomorph_apply hS.1.2, ContMDiffMap.toDiffeomorph_apply hS.2.2,
+    symmComp_apply φ _ hS.1.1, symmComp_apply φ _ hS.1.1]
   rfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
@@ -416,9 +388,10 @@ private theorem continuousOn_diagonalChartSymm :
     ContinuousOn φ.diagonalChartSymm (chartSymmDomain φ) := by
   have hV : chartSymmDomain φ ⊆ {S | ∀ x, S x ∈ V} := fun _ hS ↦ hS.1.1
   exact continuous_trans.comp_continuousOn ((continuous_symm.comp_continuousOn
-    (continuousOn_liftDiffeomorph.comp ((continuousOn_symmComp φ _).mono hV)
+    (ContMDiffMap.continuousOn_toDiffeomorph.comp ((continuousOn_symmComp φ _).mono hV)
       fun _ hS ↦ hS.1.2)).prodMk
-    (continuousOn_liftDiffeomorph.comp ((continuousOn_symmComp φ _).mono hV) fun _ hS ↦ hS.2.2))
+    (ContMDiffMap.continuousOn_toDiffeomorph.comp ((continuousOn_symmComp φ _).mono hV)
+      fun _ hS ↦ hS.2.2))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The chart carries the zero section to the diagonal, so `φ⁻¹` followed by a map which is the
@@ -452,15 +425,17 @@ private theorem zero_mem_chartSymmDomain
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The inverse chart sends the zero section to the identity. -/
+@[simp]
 theorem diagonalChartSymm_zero
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    φ.diagonalChartSymm (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap =
+    φ.diagonalChartSymm
+        (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap =
       Diffeomorph.refl I M ∞ := by
-  rw [diagonalChartSymm, (φ.symmComp_zero hφ₀ ContMDiffMap.fst fun _ ↦ rfl).2,
-    (φ.symmComp_zero hφ₀ ContMDiffMap.snd fun _ ↦ rfl).2, liftDiffeomorph_id]
+  rw [← map_zero (SmoothForm.degreeOneEquiv (I := I) (M := M)), diagonalChartSymm,
+    (φ.symmComp_zero hφ₀ ContMDiffMap.fst fun _ ↦ rfl).2,
+    (φ.symmComp_zero hφ₀ ContMDiffMap.snd fun _ ↦ rfl).2, ContMDiffMap.toDiffeomorph_id]
   rfl
-
 
 /-- **The inverse of the Weinstein chart of the diagonal is continuous near the zero section.**
 Let `M` be compact and let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of
@@ -526,14 +501,15 @@ theorem eventually_diagonalChart_diagonalChartSymm
   have hh : Tendsto (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
       (𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap)
       (𝓝 ContMDiffMap.id) := by
-    rw [← toContMDiffMap_refl, ← φ.diagonalChartSymm_zero hφ₀]
+    rw [← toContMDiffMap_refl, ← φ.diagonalChartSymm_zero hφ₀,
+      ← map_zero (SmoothForm.degreeOneEquiv (I := I) (M := M))]
     exact (continuous_toContMDiffMap.tendsto _).comp
       (φ.eventually_continuousAt_diagonalChartSymm hφ₀).self_of_nhds.tendsto
   filter_upwards [(isOpen_chartSymmDomain φ).mem_nhds (φ.zero_mem_chartSymmDomain hφ₀),
     hh.eventually ((isOpen_chartDomain φ).mem_nhds (φ.id_mem_chartDomain hφ₀))] with S hS hh
     hproj
   set h := φ.diagonalChartSymm S
-  set f₁ := liftDiffeomorph (symmComp φ ContMDiffMap.fst S)
+  set f₁ := (symmComp φ ContMDiffMap.fst S).toDiffeomorph
   obtain ⟨hU, hθ, hD⟩ := φ.diagonalChart_spec hh
   -- `S x` is the image under `φ` of the point `(f₁ x, h (f₁ x))` of the graph of `h`.
   have hU' (x : M) : (f₁ x, h (f₁ x)) ∈ U := by
@@ -542,12 +518,12 @@ theorem eventually_diagonalChart_diagonalChartSymm
   have hS' (x : M) : S x = φ ⟨_, hU' x⟩ :=
     φ.eq_apply_of_symm_eq (hS.1.1 x) (hU' x) (φ.diagonalChartSymm_spec hS x)
   -- So the projection of the image of the graph of `h` inverts `f₁`.
-  have hf (y : M) : (liftDiffeomorph (projGraph φ h.toContMDiffMap)).symm y = f₁ y := by
-    have hD' : liftDiffeomorph (projGraph φ h.toContMDiffMap) (f₁ y) = y := by
+  have hf (y : M) : ((projGraph φ h.toContMDiffMap).toDiffeomorph).symm y = f₁ y := by
+    have hD' : (projGraph φ h.toContMDiffMap).toDiffeomorph (f₁ y) = y := by
       rw [hD]
       simp only [coe_toContMDiffMap]
       rw [← hS', hproj]
-    rw [← symm_apply_apply (liftDiffeomorph (projGraph φ h.toContMDiffMap)) (f₁ y), hD']
+    rw [← symm_apply_apply ((projGraph φ h.toContMDiffMap).toDiffeomorph) (f₁ y), hD']
   refine ContMDiffMap.ext fun y ↦ ?_
   rw [hθ y, hS' y]
   simp only [coe_toContMDiffMap, hf]
@@ -599,36 +575,12 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
     with k ⟨θ, hV, f, hgraph, hθ⟩ hkN
   exact ⟨θ, hV, f, hgraph, hθ ▸ hkN⟩
 
-/-- Fibrewise multiplication by `s` on `T*M`, as a `C^∞` map. -/
-private def fiberSMul (s : ℝ) : C^∞⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M;
-    I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
-  ⟨fun v ↦ ⟨v.proj, s • v.snd⟩,
-    ContMDiff.smul_totalSpace (a := fun _ ↦ s) (g := fun v ↦ v) contMDiff_const contMDiff_id⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem fiberSMul_apply (s : ℝ) (v : CotangentBundle I M) :
-    fiberSMul s v = ⟨v.proj, s • v.snd⟩ :=
-  (rfl)
-
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- Fibrewise rescaling of maps into `T*M` is jointly continuous in the map and the scalar. -/
-private theorem continuous_fiberSMul_comp :
-    Continuous fun p : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ × ℝ ↦
-      (fiberSMul p.2).comp p.1 :=
-  ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-    (((ContMDiff.continuous_manifoldWeakWhitney (f := fiberSMul (I := I) (M := M))
-      (ContMDiff.smul_totalSpace (a := Prod.fst) (g := Prod.snd) contMDiff_fst
-        contMDiff_snd)).comp continuous_snd).prodMk continuous_fst)
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- Fibrewise rescaling of the graph of a one-form is the graph of its multiple. -/
-private theorem fiberSMul_comp_degreeOneEquiv (s : ℝ) (α : SmoothForm I M ℝ 1) :
-    (fiberSMul s).comp (SmoothForm.degreeOneEquiv α).toContMDiffMap =
-      (SmoothForm.degreeOneEquiv (s • α)).toContMDiffMap :=
-  ContMDiffMap.ext fun x ↦ by
-    rw [ContMDiffMap.comp_apply, fiberSMul_apply, ContMDiffSection.toContMDiffMap_apply,
-      ContMDiffSection.toContMDiffMap_apply]
-    simp [map_smul]
+private theorem vectorBundleFiberSMul_comp_degreeOneEquiv (s : ℝ) (α : SmoothForm I M ℝ 1) :
+    (vectorBundleFiberSMul s).comp (SmoothForm.degreeOneEquiv α).toContMDiffMap =
+      (SmoothForm.degreeOneEquiv (s • α)).toContMDiffMap := by
+  rw [vectorBundleFiberSMul_comp_toContMDiffMap, map_smul]
 
 /-- **Graphs of one-forms near the zero section are graphs of diffeomorphisms.** Let `M` be a
 compact manifold and let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of
@@ -654,16 +606,16 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
     (φ.eventually_exists_symm_eq_graph_diagonalChartSymm hφ₀).mono fun _ ⟨hS, f, hf⟩ ↦
       ⟨hS, f, _, hf⟩
   -- Near `Z` the multiples by `s ∈ K` stay near `s • Z = Z`, by compactness of `K`.
-  have h₀ (s : ℝ) : ∀ᶠ T in 𝓝 ((fiberSMul s).comp Z), Good T := by
-    rw [fiberSMul_comp_degreeOneEquiv, smul_zero]
+  have h₀ (s : ℝ) : ∀ᶠ T in 𝓝 ((vectorBundleFiberSMul s).comp Z), Good T := by
+    rw [vectorBundleFiberSMul_comp_degreeOneEquiv, smul_zero]
     exact hgood
-  have hev : ∀ᶠ S in 𝓝 Z, ∀ s ∈ K, Good ((fiberSMul s).comp S) :=
+  have hev : ∀ᶠ S in 𝓝 Z, ∀ s ∈ K, Good ((vectorBundleFiberSMul s).comp S) :=
     hK.eventually_forall_of_forall_eventually fun s _ ↦
-      (continuous_fiberSMul_comp.tendsto (Z, s)).eventually (h₀ s)
+      (continuous_vectorBundleFiberSMul_comp.tendsto (Z, s)).eventually (h₀ s)
   filter_upwards [hev] with S hS α hα s hs
   subst hα
   have hs' := hS s hs
-  rw [fiberSMul_comp_degreeOneEquiv] at hs'
+  rw [vectorBundleFiberSMul_comp_degreeOneEquiv] at hs'
   obtain ⟨hS', f, h, hgr⟩ := hs'
   refine ⟨fun x ↦ ContMDiffSection.toContMDiffMap_apply (SmoothForm.degreeOneEquiv (s • α)) x ▸
     hS' x, f, h, fun x ↦ ?_⟩
@@ -673,29 +625,6 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
 /-! ### Contractible neighbourhoods of the identity among form-preserving diffeomorphisms -/
 
 variable {σ : SmoothTwoForm I M}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem fiberSMul_comp_fiberSMul (r s : ℝ)
-    (S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯) :
-    (fiberSMul r).comp ((fiberSMul s).comp S) = (fiberSMul (r * s)).comp S :=
-  ContMDiffMap.ext fun x ↦ by simp [fiberSMul_apply, mul_smul]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem fiberSMul_one_comp (S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯) :
-    (fiberSMul 1).comp S = S :=
-  ContMDiffMap.ext fun x ↦ by simp [fiberSMul_apply]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- Rescaling a map lying over the identity of `M` by zero gives the zero section. -/
-private theorem fiberSMul_zero_comp
-    {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯} (hS : ∀ y, (S y).proj = y) :
-    (fiberSMul 0).comp S = (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
-  ContMDiffMap.ext fun x ↦ by
-    have hx := hS x
-    rw [ContMDiffMap.comp_apply]
-    generalize S x = v at hx ⊢
-    subst hx
-    simp [fiberSMul_apply, ContMDiffSection.toContMDiffMap_apply]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- If the image under `φ⁻¹` of the graph `S` of a closed one-form is the graph of `h`, then `h`
@@ -736,25 +665,29 @@ private theorem mem_diffeomorphStabilizer_diagonalChartSymm_fiberSMul_comp
       ((∀ y, (S y).proj = y) → φ.diagonalChart (φ.diagonalChartSymm S).toContMDiffMap = S) ∧
       φ.diagonalChartSymm S ∈ A)
     {g : M ≃ₘ⟮I, I⟯ M} (hg : g ∈ SmoothForm.diffeomorphStabilizer σ) (hgA : g ∈ A)
-    (hgB : ∀ s ∈ Icc (0 : ℝ) 1, (fiberSMul s).comp (φ.diagonalChart g.toContMDiffMap) ∈ B')
+    (hgB : ∀ s ∈ Icc (0 : ℝ) 1,
+      (vectorBundleFiberSMul s).comp (φ.diagonalChart g.toContMDiffMap) ∈ B')
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
-    φ.diagonalChartSymm ((fiberSMul s).comp (φ.diagonalChart g.toContMDiffMap)) ∈
+    φ.diagonalChartSymm ((vectorBundleFiberSMul s).comp (φ.diagonalChart g.toContMDiffMap)) ∈
         SmoothForm.diffeomorphStabilizer σ ∧
-      φ.diagonalChartSymm ((fiberSMul s).comp (φ.diagonalChart g.toContMDiffMap)) ∈ A ∧
-      ∀ r ∈ Icc (0 : ℝ) 1, (fiberSMul r).comp (φ.diagonalChart (φ.diagonalChartSymm
-        ((fiberSMul s).comp (φ.diagonalChart g.toContMDiffMap))).toContMDiffMap) ∈ B' := by
+      φ.diagonalChartSymm ((vectorBundleFiberSMul s).comp (φ.diagonalChart g.toContMDiffMap)) ∈ A ∧
+      ∀ r ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul r).comp (φ.diagonalChart (φ.diagonalChartSymm
+        ((vectorBundleFiberSMul s).comp (φ.diagonalChart g.toContMDiffMap))).toContMDiffMap) ∈
+          B' := by
   obtain ⟨θ, hθc, hθ⟩ := hA g hgA hg
   obtain ⟨⟨hV, f, hgraph⟩, hinv, hΨA⟩ := hB _ (hgB s hs)
   -- The rescaled graph is the graph of the closed one-form `s θ`.
   have hSθ : (SmoothForm.degreeOneEquiv (s • θ)).toContMDiffMap =
-      (fiberSMul s).comp (φ.diagonalChart g.toContMDiffMap) := by
-    rw [← fiberSMul_comp_degreeOneEquiv, hθ]
-  have hproj (y : M) : ((fiberSMul s).comp (φ.diagonalChart g.toContMDiffMap) y).proj = y := by
+      (vectorBundleFiberSMul s).comp (φ.diagonalChart g.toContMDiffMap) := by
+    rw [← vectorBundleFiberSMul_comp_degreeOneEquiv, hθ]
+  have hproj (y : M) :
+      ((vectorBundleFiberSMul s).comp (φ.diagonalChart g.toContMDiffMap) y).proj = y := by
     rw [← hSθ, ContMDiffSection.toContMDiffMap_apply]
   refine ⟨φ.mem_diffeomorphStabilizer_of_symm_eq_graph hφσ (hθc.smul s) hSθ hV hgraph, hΨA,
     fun r hr ↦ ?_⟩
-  rw [hinv hproj, fiberSMul_comp_fiberSMul]
-  exact hgB (r * s) ⟨mul_nonneg hr.1 hs.1, (mul_le_of_le_one_left hs.1 hr.2).trans hs.2⟩
+  rw [hinv hproj]
+  convert hgB (r * s) ⟨mul_nonneg hr.1 hs.1, (mul_le_of_le_one_left hs.1 hr.2).trans hs.2⟩ using 1
+  exact ContMDiffMap.ext fun x ↦ by simp [mul_smul]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The diffeomorphisms `g` preserving `σ` in a set `A` on which the chart is continuous and
@@ -779,13 +712,13 @@ private theorem contractibleSpace_setOf_mem_diffeomorphStabilizer
       φ.diagonalChartSymm S ∈ A)
     (h1 : (1 : SmoothForm.diffeomorphStabilizer σ) ∈ {g : SmoothForm.diffeomorphStabilizer σ |
       (g : M ≃ₘ⟮I, I⟯ M) ∈ A ∧ ∀ s ∈ Icc (0 : ℝ) 1,
-        (fiberSMul s).comp (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'}) :
+        (vectorBundleFiberSMul s).comp (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'}) :
     ContractibleSpace {g : SmoothForm.diffeomorphStabilizer σ | (g : M ≃ₘ⟮I, I⟯ M) ∈ A ∧
-      ∀ s ∈ Icc (0 : ℝ) 1,
-        (fiberSMul s).comp (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'} := by
+      ∀ s ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul s).comp
+        (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'} := by
   set W := {g : SmoothForm.diffeomorphStabilizer σ | (g : M ≃ₘ⟮I, I⟯ M) ∈ A ∧
     ∀ s ∈ Icc (0 : ℝ) 1,
-      (fiberSMul s).comp (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'}
+      (vectorBundleFiberSMul s).comp (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'}
   have hpath (g : W) (t : unitInterval) :=
     φ.mem_diffeomorphStabilizer_diagonalChartSymm_fiberSMul_comp hφσ (fun k hk ↦ (hA k hk).2.1)
       (fun S hS ↦ (hB S hS).2) (g : SmoothForm.diffeomorphStabilizer σ).property g.property.1
@@ -802,12 +735,12 @@ private theorem contractibleSpace_setOf_mem_diffeomorphStabilizer
       continuous_toFun := (Continuous.subtype_mk (continuous_iff_continuousAt.2 fun p ↦
         ContinuousAt.comp (g := φ.diagonalChartSymm)
           (hB _ (p.2.property.2 _ (unitInterval.symm p.1).property)).1
-          (continuous_fiberSMul_comp.continuousAt.comp ((hΘ p).prodMk
+          (continuous_vectorBundleFiberSMul_comp.continuousAt.comp ((hΘ p).prodMk
             (continuous_subtypeVal.comp (unitInterval.continuous_symm.comp
               continuous_fst)).continuousAt))) _).subtype_mk _
       map_zero_left := fun g ↦ by
         refine Subtype.ext (Subtype.ext ?_)
-        simp only [unitInterval.symm_zero, Set.Icc.coe_one, fiberSMul_one_comp]
+        simp only [unitInterval.symm_zero, Set.Icc.coe_one, vectorBundleFiberSMul_one]
         exact (hA _ g.property.1).2.2
       map_one_left := fun g ↦ by
         obtain ⟨θ, -, hθ⟩ :=
@@ -816,7 +749,7 @@ private theorem contractibleSpace_setOf_mem_diffeomorphStabilizer
             M ≃ₘ⟮I, I⟯ M).toContMDiffMap y).proj = y := by
           rw [← hθ, ContMDiffSection.toContMDiffMap_apply]
         refine Subtype.ext (Subtype.ext ?_)
-        simp only [unitInterval.symm_one, Set.Icc.coe_zero, fiberSMul_zero_comp hproj,
+        simp only [unitInterval.symm_one, Set.Icc.coe_zero, vectorBundleFiberSMul_zero_comp hproj,
           φ.diagonalChartSymm_zero hφ₀]
         rfl }
   exact (contractible_iff_id_nullhomotopic W).2 ⟨_, ⟨H⟩⟩
@@ -862,24 +795,24 @@ theorem exists_subset_mem_nhds_contractibleSpace_diffeomorphStabilizer
       φ.diagonalChartSymm S ∈ A}, IsOpen B' ∧ Z ∈ B' := by
     refine mem_nhds_iff.1 ?_
     have hΨ := (φ.eventually_continuousAt_diagonalChartSymm hφ₀).self_of_nhds.tendsto
-    rw [φ.diagonalChartSymm_zero hφ₀] at hΨ
+    rw [map_zero, φ.diagonalChartSymm_zero hφ₀, ← map_zero SmoothForm.degreeOneEquiv] at hΨ
     filter_upwards [φ.eventually_continuousAt_diagonalChartSymm hφ₀,
       φ.eventually_exists_symm_eq_graph_diagonalChartSymm hφ₀,
       φ.eventually_diagonalChart_diagonalChartSymm hφ₀, hΨ hA] with S h₁ h₂ h₃ h₄
     exact ⟨h₁, h₂, h₃, h₄⟩
   -- The rescalings of `Z` by `s ∈ [0, 1]` are `Z`, so the maps all of whose rescalings lie in `B'`
   -- form a neighbourhood of `Z`, and their preimage under the chart a neighbourhood of `1`.
-  have hO : ∀ᶠ S in 𝓝 Z, ∀ s ∈ Icc (0 : ℝ) 1, (fiberSMul s).comp S ∈ B' :=
+  have hO : ∀ᶠ S in 𝓝 Z, ∀ s ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul s).comp S ∈ B' :=
     isCompact_Icc.eventually_forall_of_forall_eventually fun s _ ↦
-      (continuous_fiberSMul_comp.tendsto (Z, s)).eventually (hB'o.mem_nhds (by
-        rw [fiberSMul_comp_degreeOneEquiv, smul_zero]
+      (continuous_vectorBundleFiberSMul_comp.tendsto (Z, s)).eventually (hB'o.mem_nhds (by
+        rw [vectorBundleFiberSMul_comp_degreeOneEquiv, smul_zero]
         exact hZB'))
   have hΘ := (φ.eventually_continuousAt_diagonalChart hφ₀).self_of_nhds.tendsto.comp
     ((continuous_toContMDiffMap.comp continuous_subtypeVal).tendsto
       (1 : SmoothForm.diffeomorphStabilizer σ))
   rw [φ.diagonalChart_id hφ₀] at hΘ
   set W := {g : SmoothForm.diffeomorphStabilizer σ | (g : M ≃ₘ⟮I, I⟯ M) ∈ A ∧
-    ∀ s ∈ Icc (0 : ℝ) 1, (fiberSMul s).comp
+    ∀ s ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul s).comp
       (φ.diagonalChart (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) ∈ B'}
   have hW : W ∈ 𝓝 1 := by
     filter_upwards [(continuous_subtypeVal.tendsto 1) hA, hΘ hO] with g h₁ h₂
@@ -906,7 +839,7 @@ theorem stronglyLocallyContractibleSpace_diffeomorphStabilizer (hσ : σ.IsSympl
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   obtain ⟨U, V, φ, hφ₀, hφσ⟩ := hσ.exists_diffeomorph_opens_cotangent_diagonal
-  exact IsTopologicalGroup.stronglyLocallyContractibleSpace_of_nhds_one fun _ hN ↦
+  exact StronglyLocallyContractibleSpace.of_nhds_one fun _ hN ↦
     φ.exists_subset_mem_nhds_contractibleSpace_diffeomorphStabilizer
       (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ hN
 
