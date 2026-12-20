@@ -409,7 +409,8 @@ theorem equivH1_mk (σ : DualNumberLift ρ) :
 @[simp]
 theorem equivH1_symm_H1π (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
     (equivH1 ρ).symm (H1π _ X) = Quotient.mk'' (ofCocycle ρ X) :=
-  (equivH1 ρ).symm_apply_eq.2 (by rw [equivH1_mk, ← cocycleEquiv_apply, Equiv.symm_apply_apply])
+  orbitEquivH1_symm_H1π (cocycleEquiv ρ) _ firstOrderMatrix_surjective
+    cocycleFun_firstOrderMatrix_smul X
 
 variable {ρ} in
 /-- The restriction of first-order deformations along a group homomorphism `f : G' →* G`. -/

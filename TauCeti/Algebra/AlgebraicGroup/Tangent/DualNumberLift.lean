@@ -112,14 +112,14 @@ theorem cocycleFun_eq_iff (σ : PointDualNumberLift φ) (γ : Γ)
   · intro hx
     rw [hx]
   · intro hx
-    exact Derivation.tangentPoint_mul_constantPoint_injective (φ γ) hx
+    exact Derivation.tangentPoint_mul_dualNumberConstantPoint_injective (φ γ) hx
 
 theorem cocycleFun_mul (σ : PointDualNumberLift φ) (γ δ : Γ) :
     σ.cocycleFun (γ * δ) = (σ.cocycleFun δ).adDerivation B (φ γ) + σ.cocycleFun γ := by
   rw [cocycleFun_eq_iff, σ.toHom.map_mul, φ.map_mul,
     ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
     ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
-  exact Derivation.tangentPoint_mul_constantPoint_mul _ _ _ _
+  exact Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _
 
 end PointDualNumberLift
 
@@ -165,7 +165,7 @@ noncomputable def cocycleEquiv : cocycles₁ φ.adRep ≃ PointDualNumberLift φ
           simpa [MonoidHom.adRep_ρ_apply] using
             (mem_cocycles₁_iff (A := φ.adRep) _).1 c.property γ δ
         rw [hc, φ.map_mul]
-        exact (Derivation.tangentPoint_mul_constantPoint_mul _ _ _ _).symm
+        exact (Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _).symm
       comp_toHom := by
         ext1 γ
         simp only [MonoidHom.comp_apply, MonoidHom.mk'_apply, map_mul,
@@ -211,7 +211,7 @@ theorem coe_cocycleEquiv_symm_smul (σ : PointDualNumberLift φ)
   have hx := (-x).dualNumberConstantPoint_mul_tangentPoint (φ γ)
   rw [ofAdd_neg, map_inv, Subgroup.coe_inv] at hx
   rw [toHom_smul, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
-    ofAdd_add, ofAdd_add, map_mul, map_mul]
+    ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
   exact SemiconjBy.mul_mul_right_comm
     (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
     (by simpa only [SemiconjBy] using hx) _ _
@@ -258,7 +258,9 @@ theorem equivH1_mk (σ : PointDualNumberLift φ) :
 @[simp]
 theorem equivH1_symm_H1π (c : cocycles₁ φ.adRep) :
     (equivH1 φ).symm (H1π φ.adRep c) = Quotient.mk'' (cocycleEquiv φ c) :=
-  (equivH1 φ).symm_apply_eq.2 (by rw [equivH1_mk, Equiv.symm_apply_apply])
+  orbitEquivH1_symm_H1π (cocycleEquiv φ) _
+    ((derivationMulEquivTangentKer R A B).surjective.comp Multiplicative.ofAdd.surjective)
+    coe_cocycleEquiv_symm_smul c
 
 end PointDualNumberDeformation
 

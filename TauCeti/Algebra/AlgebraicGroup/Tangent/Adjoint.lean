@@ -38,7 +38,7 @@ computation appears; inverses come from the group of points.
   `g ⋆ d ⋆ g⁻¹`, the form the algebraic manipulations use.
 * `Derivation.snd_conjugate_tangentPoint`: conjugation on dual-number tangent points
   induces the adjoint action on their infinitesimal coefficients.
-* `Derivation.tangentPoint_mul_constantPoint_mul`: the product law for two dual-number points.
+* `Derivation.tangentPoint_mul_dualNumberConstantPoint_mul`: the product of two dual-number points.
 * `Derivation.dualNumberConstantPoint_mul_tangentPoint`: the same statement as an identity
   between dual-number points, `g * (1 + ε d) = (1 + ε (Ad g d)) * g`.
 * `Derivation.adDerivation_eq_self_iff_commute_tangentPoint`: a point fixes a tangent
@@ -292,20 +292,20 @@ theorem dualNumberConstantPoint_mul_tangentPoint
       (derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd (adDerivation B g d)) a).symm
 
 /-- The product of two points `(1 + ε x) g` and `(1 + ε y) h` is `(1 + ε (Ad(g) y + x)) (g h)`. -/
-theorem tangentPoint_mul_constantPoint_mul
+theorem tangentPoint_mul_dualNumberConstantPoint_mul
     (x y : Derivation R A (Bialgebra.CounitAlgebra R A B))
     (g h : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
     (derivationMulEquivTangentKer R A B (.ofAdd x)).val * dualNumberConstantPoint R A B g *
         ((derivationMulEquivTangentKer R A B (.ofAdd y)).val * dualNumberConstantPoint R A B h) =
       (derivationMulEquivTangentKer R A B (.ofAdd (y.adDerivation B g + x))).val *
         dualNumberConstantPoint R A B (g * h) := by
-  rw [add_comm, ofAdd_add, map_mul, map_mul]
+  rw [add_comm, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul]
   exact SemiconjBy.mul_mul_mul_comm
     (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
     (by simpa only [SemiconjBy] using Derivation.dualNumberConstantPoint_mul_tangentPoint y g) _ _
 
 /-- The tangent vector of a point with fixed constant component is uniquely determined. -/
-theorem tangentPoint_mul_constantPoint_injective
+theorem tangentPoint_mul_dualNumberConstantPoint_injective
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
     Function.Injective (fun x : Derivation R A (Bialgebra.CounitAlgebra R A B) ↦
       (derivationMulEquivTangentKer R A B (.ofAdd x)).val * dualNumberConstantPoint R A B g) := by
@@ -339,7 +339,7 @@ theorem adDerivation_eq_self_iff_commute_tangentPoint
   · intro hd
     rwa [hd] at h
   · intro hc
-    exact tangentPoint_mul_constantPoint_injective g (h.symm.trans hc.eq)
+    exact tangentPoint_mul_dualNumberConstantPoint_injective g (h.symm.trans hc.eq)
 
 end Fixed
 
