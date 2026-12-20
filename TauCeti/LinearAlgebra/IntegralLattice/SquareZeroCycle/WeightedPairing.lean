@@ -24,7 +24,7 @@ This file defines the weighted pairing `c : E →ₗ[ℤ] ZMod n` given
 by `c(w) = ∑ i, i * (Dbar_i · w)`, the restriction map `E →ₗ[ℤ] R^*` given by `w ↦ (κ ↦ -(w · κ))`,
 and the map `b : R →ₗ[ℤ] R^*` given by `b(η)(κ) = -(κ · η)`.
 
-When `L` is nondegenerate, the kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar` and the image of
+The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. When `L` is nondegenerate, the image of
 `Mbar^sat` under `c` is `(n / s)ℤ / nℤ`. When `L` is unimodular, `E → R^*` is surjective, the image
 of `E` under `c` is `sℤ / nℤ`, and `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)` of cardinality `n / s ^ 2`.
@@ -231,10 +231,7 @@ theorem negPairingOnOrthogonal_surjective (hL : L.IsUnimodular) :
     Function.Surjective C.negPairingOnOrthogonal := by
   have hE : (E).IsUnimodular := L.isUnimodular_isotropicQuotient hL C.integralForm_nullClass_self
   have hsat : Module.IsTorsionFree ℤ (E ⧸ C.isotropicQuotientOrthogonal) :=
-    Submodule.isTorsionFree_quotient_iff.mpr fun k w hk hkw ↦ by
-      rw [C.mem_isotropicQuotientOrthogonal_iff] at hkw ⊢
-      exact fun i ↦ (mul_eq_zero.mp (by
-        simpa [map_zsmul, smul_eq_mul] using hkw i)).resolve_left hk.ne_zero
+    by rw [C.isotropicQuotientOrthogonal_eq_orthogonal]; infer_instance
   intro f
   obtain ⟨w, hw⟩ := hE.integralForm_compl₂_surjective
     C.isotropicQuotientOrthogonal hsat (-f)
@@ -296,6 +293,7 @@ theorem weightedPairing_eq_comp_dualMap :
     C.weightedPairing = C.dualWeightedPairing.comp
       ((Submodule.inclusion C.isotropicQuotientCycle_le_isotropicQuotientSaturation).dualMap.comp
         ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) :=
+  -- The dual inclusion precomposes a character with the inclusion of the cycle.
   LinearMap.ext fun _ ↦ rfl
 
 /-- The image of `E` under `weightedPairing` has cardinality `n / s`. -/
@@ -308,11 +306,7 @@ theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
     (fun s ↦ (C.mem_isotropicQuotientSaturation_iff s).mp)
     C.dualWeightedPairing C.ker_dualWeightedPairing_eq_range
     (hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation
-      (by
-        rw [C.isotropicQuotientSaturation_def]
-        refine Submodule.isTorsionFree_quotient_iff.mpr fun k w hk hkw ↦ ?_
-        exact Submodule.mem_saturation_of_smul_mem dvd_rfl
-          (mem_nonZeroDivisors_iff_ne_zero.mpr hk.ne_zero) hkw))
+      (by rw [C.isotropicQuotientSaturation_eq_orthogonal_orthogonal]; infer_instance))
   rw [C.weightedPairing_eq_comp_dualMap, hcard, C.natCard_quotient_isotropicQuotientSaturation]
   obtain ⟨k, hk⟩ := C.saturationIndex_sq_dvd
   have hdisc : ((E).restrict C.isotropicQuotientSaturation).discriminant = k :=
@@ -320,9 +314,8 @@ theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
       (C.discriminant_restrict_isotropicQuotientSaturation_mul_saturationIndex_sq.trans
         (hk.trans (mul_comm _ _)))
   rw [hdisc]
-  refine (Nat.mul_div_cancel_left (k * C.saturationIndex) C.saturationIndex_pos).symm.trans ?_
-  exact congrArg (· / C.saturationIndex) ((by ring : C.saturationIndex * (k * C.saturationIndex) =
-    C.saturationIndex ^ 2 * k).trans hk.symm)
+  refine Eq.trans ?_ (congrArg (· / C.saturationIndex) hk.symm)
+  rw [sq, mul_assoc, Nat.mul_div_cancel_left _ C.saturationIndex_pos, mul_comm]
 
 /-- When `L` is unimodular, the image of `E` under `weightedPairing` is `sℤ / nℤ`. -/
 theorem range_weightedPairing_toAddSubgroup_eq_zmultiples (hL : L.IsUnimodular) :
@@ -333,6 +326,39 @@ theorem range_weightedPairing_toAddSubgroup_eq_zmultiples (hL : L.IsUnimodular) 
     (Nat.div_dvd_of_dvd C.saturationIndex_dvd) (C.natCard_range_weightedPairing hL)
   rw [Nat.div_div_self C.saturationIndex_dvd (NeZero.ne n)] at h
   exact h
+
+/-- If `ker b = Msat`, `M ≤ Msat`, `c` kills `R` and `ker c ≤ M ⊔ R`, then the kernel of
+`b` modulo `b(R)` equals the kernel of the range restriction of `c` modulo `c(Msat)`. -/
+private theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
+    {K : Type*} [Ring K] {E' G H : Type*} [AddCommGroup E'] [AddCommGroup G]
+    [AddCommGroup H]
+    [Module K E'] [Module K G] [Module K H] (R M Msat : Submodule K E') (c : E' →ₗ[K] G)
+    (b : E' →ₗ[K] H)
+    (hker_b : LinearMap.ker b = Msat) (hM_le : M ≤ Msat)
+    (hR_le : R ≤ LinearMap.ker c)
+    (hdecomp : ∀ w : E', c w = 0 → ∃ u ∈ M, w - u ∈ R) :
+    LinearMap.ker ((LinearMap.range (b.comp R.subtype)).mkQ.comp b) =
+      LinearMap.ker (((Msat.map c).submoduleOf (LinearMap.range c)).mkQ.comp c.rangeRestrict) := by
+  ext w
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.comp_apply,
+    Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+    Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf]
+  constructor
+  · rintro ⟨η, hη⟩
+    rw [LinearMap.comp_apply, Submodule.coe_subtype] at hη
+    refine ⟨w - η.val, ?_, by rw [map_sub, hR_le η.property, sub_zero,
+      LinearMap.rangeRestrict, LinearMap.codRestrict_apply]⟩
+    rw [← hker_b, SetLike.mem_coe, LinearMap.mem_ker, map_sub,
+      hη, sub_self]
+  · rintro ⟨s, hs, hsw⟩
+    -- The range restriction has the same value after coercion to G.
+    rw [LinearMap.rangeRestrict, LinearMap.codRestrict_apply] at hsw
+    obtain ⟨u, huM, hR⟩ := hdecomp (w - s) (by rw [map_sub, hsw, sub_self])
+    refine ⟨⟨w - s - u, hR⟩, ?_⟩
+    have hsu : s + u ∈ LinearMap.ker b := hker_b ▸ Msat.add_mem hs (hM_le huM)
+    rw [LinearMap.comp_apply, Submodule.coe_subtype]
+    dsimp only
+    rw [show w - s - u = w - (s + u) by abel, map_sub, LinearMap.mem_ker.mp hsu, sub_zero]
 
 /-- When `L` is unimodular, the homomorphism `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)`. -/
@@ -351,7 +377,7 @@ noncomputable def dualModNegToDualEquiv (hL : L.IsUnimodular) :
     (by
       intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
       obtain ⟨w, rfl⟩ := LinearMap.surjective_rangeRestrict C.weightedPairing f; exact ⟨w, rfl⟩)
-    (Submodule.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
+    (ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
       C.isotropicQuotientOrthogonal C.isotropicQuotientCycle
       C.isotropicQuotientSaturation C.weightedPairing C.negPairingOnOrthogonal
       C.ker_negPairingOnOrthogonal C.isotropicQuotientCycle_le_isotropicQuotientSaturation

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
+import TauCeti.LinearAlgebra.Dual.Submodule
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -275,18 +276,13 @@ theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGr
   rw [Nat.card_congr (Submodule.Quotient.equiv _ _ eD hmap).toEquiv,
     (E'.restrict S).natCard_discriminantGroup]
 
-/-- A functional on a submodule is determined by restriction to a submodule containing
-a nonzero multiple of each of its elements. -/
-theorem _root_.Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem
-    {A : Type*} [AddCommGroup A] {M S : Submodule ℤ A} (hMS : M ≤ S)
-    (hsat : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ M) :
-    Function.Injective (Submodule.inclusion hMS).dualMap := by
-  intro f g h
-  ext s
-  obtain ⟨k, hk, hks⟩ := hsat s.val s.property
-  have he : f (k • s) = g (k • s) := LinearMap.congr_fun h ⟨k • s.val, hks⟩
-  rw [map_zsmul, map_zsmul, smul_eq_mul, smul_eq_mul] at he
-  exact mul_left_cancel₀ hk he
+/-- Restricting the character of a vector from the larger lattice gives its character
+on the smaller lattice. -/
+theorem dualMap_inclusion_integralForm_restrict {W : Type*} [AddCommGroup W]
+    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'} (hMS : M ≤ S) (u : M) :
+    (Submodule.inclusion hMS).dualMap
+      (E'.integralForm.restrict S (Submodule.inclusion hMS u)) =
+        E'.integralForm.restrict M u := (rfl)
 
 /-- The pairing identifies a sublattice index with the corresponding dual image index. -/
 theorem natCard_range_integralForm_quotient_comap {W : Type*} [AddCommGroup W]
@@ -311,7 +307,7 @@ theorem natCard_range_integralForm_quotient_comap {W : Type*} [AddCommGroup W]
       LinearMap.congr_fun (congrArg Subtype.val hxf) (Submodule.inclusion hMS y)⟩, ?_⟩
     rintro ⟨⟨u, huM⟩, hu⟩
     refine ⟨⟨u, hMS huM⟩, huM, Subtype.ext (hinj ?_)⟩
-    exact hu
+    exact (dualMap_inclusion_integralForm_restrict E' hMS ⟨u, huM⟩).trans hu
   exact (Nat.card_congr (Submodule.Quotient.equiv _ _ eg hmap).toEquiv).symm
 
 /-- The image size of a functional factoring through dual restriction is the product
@@ -336,7 +332,8 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   have hQ0_le : Q0 ≤ Qsat := by
     intro f hf
     obtain ⟨⟨u, huM⟩, hu⟩ := hf
-    exact ⟨⟨u, hMS huM⟩, hinj hu⟩
+    exact ⟨⟨u, hMS huM⟩,
+      hinj ((dualMap_inclusion_integralForm_restrict E' hMS ⟨u, huM⟩).trans hu)⟩
   have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) =
       LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
         (E'.integralForm.compl₂ S.subtype))) := by
