@@ -125,16 +125,13 @@ def sectionChartRealSobolevSpaceCongr (s : ℝ) :
     he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s
   have hC := sectionChartSobolevSpaceCongr_comp_sectionChartSobolevConj he ψ t ρ hρ b hb he₂ ψ₂ t₂
     ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ s
-  -- The inverse commutes with conjugation as well, as `C` is injective.
+  -- The inverse commutes with conjugation as well.
   have hC' : ((C.symm : _ →L[ℂ] _).restrictScalars ℝ).comp
       (sectionChartSobolevConj he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ s) =
         (sectionChartSobolevConj he ψ t ρ hρ b hb s).comp
           ((C.symm : _ →L[ℂ] _).restrictScalars ℝ) :=
-    ContinuousLinearMap.ext fun y ↦ C.injective <|
-      calc C (C.symm (sectionChartSobolevConj he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ s y))
-          = sectionChartSobolevConj he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ s (C (C.symm y)) := by
-            rw [C.apply_symm_apply, C.apply_symm_apply]
-        _ = C (sectionChartSobolevConj he ψ t ρ hρ b hb s (C.symm y)) := congr($hC (C.symm y)).symm
+    ContinuousLinearMap.ext <| Function.Semiconj.inverse_left (f := C) (fun x ↦ congr($hC x))
+      C.symm_apply_apply C.apply_symm_apply
   ContinuousLinearEquiv.ofContinuousLinearMap
     (((C : _ →L[ℂ] _).restrictScalars ℝ).restrictEigenspace hC 1)
     (((C.symm : _ →L[ℂ] _).restrictScalars ℝ).restrictEigenspace hC' 1)
@@ -151,6 +148,23 @@ theorem coe_sectionChartRealSobolevSpaceCongr_apply {s : ℝ}
       sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
         he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s x :=
   ContinuousLinearMap.coe_restrictEigenspace_apply _ _ _ x
+
+/-- The inverse of the isomorphism of real Sobolev spaces is the isomorphism with the two
+families of data swapped. -/
+@[simp]
+theorem sectionChartRealSobolevSpaceCongr_symm (s : ℝ) :
+    (sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+        s).symm =
+      sectionChartRealSobolevSpaceCongr he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ he ψ t ρ hρ b hb hψ₂ hρψ₂ hψ hρψ
+        s :=
+  ContinuousLinearEquiv.ext <| funext fun y ↦ by
+    refine (ContinuousLinearEquiv.symm_apply_eq _).2 <| Subtype.ext ?_
+    rw [coe_sectionChartRealSobolevSpaceCongr_apply, coe_sectionChartRealSobolevSpaceCongr_apply]
+    generalize (y : sectionChartSobolevSpace he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂
+      s) = z
+    refine (LinearMap.denseRange_toRangeClosure _).induction_on z
+      (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+    rw [LinearMap.rangeClosureCongr_toRangeClosure, LinearMap.rangeClosureCongr_toRangeClosure]
 
 /-- **The isomorphism of real Sobolev spaces is the identity on smooth real sections.** -/
 @[simp]
