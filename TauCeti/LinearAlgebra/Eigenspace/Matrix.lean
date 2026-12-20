@@ -23,6 +23,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -54,12 +55,15 @@ the inverse of an invertible matrix, the orthogonality of generalized eigenvecto
 for distinct eigenvalues, and an extensionality principle when the generalized eigenspaces span.
 The generalized eigenspaces of a block-diagonal matrix `fromBlocks A 0 0 B` span when those of `A`
 and of `B` do, and spanning is preserved by conjugation by an invertible matrix and by passing to
-the inverse of an invertible matrix.
+the inverse of an invertible matrix. The spectrum passes along an injective rectangular
+intertwiner.
 
 ## Main results
 
 * `Matrix.mem_spectrum_iff_exists_mulVec_eq_smul`: `μ ∈ spectrum K A` if and only if
   `A *ᵥ v = μ • v` for some nonzero vector `v`.
+* `Matrix.spectrum_subset_of_mul_eq_mul`: if `A * Q = Q * B` with `Q` injective, the spectrum of
+  `B` lies in that of `A`.
 * `Matrix.mem_roots_minpoly_iff_hasEigenvalue`: the roots of the minimal polynomial of `A` are
   exactly the eigenvalues of `A.mulVecLin`.
 * `Matrix.exists_common_eigenvector`: a nonzero eigenspace invariant under a second matrix
@@ -135,6 +139,33 @@ theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, and_comm]
+
+/-- If `A Q = Q B` and `Q` is injective as a linear map, the spectrum of `B` lies in that of `A`.
+Over a field this says that every eigenvalue of `B` is an eigenvalue of `A`. -/
+theorem spectrum_subset_of_mul_eq_mul {m R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
+    {A : Matrix n n R} {B : Matrix m m R} {Q : Matrix n m R} (hQ : Function.Injective Q.mulVec)
+    (h : A * Q = Q * B) : spectrum R B ⊆ spectrum R A := fun μ hμ hA ↦ hμ <| by
+  set M := algebraMap R (Matrix n n R) μ - A
+  set N := algebraMap R (Matrix m m R) μ - B
+  have hMN : M * Q = Q * N := by
+    simp only [M, N, Matrix.sub_mul, Matrix.mul_sub, h, Algebra.algebraMap_eq_smul_one,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  -- By Cayley–Hamilton `M * q(M)` is a unit scalar `c`, hence so is `N * q(N)`.
+  set q := M.charpoly.divX
+  have hc : IsUnit (M.charpoly.coeff 0) := by
+    have hdet := (isUnit_iff_isUnit_det M).1 hA
+    rw [det_eq_sign_charpoly_coeff] at hdet
+    exact isUnit_of_mul_isUnit_right hdet
+  have hM : aeval M (q * X) = -algebraMap R (Matrix n n R) (M.charpoly.coeff 0) := by
+    rw [eq_neg_iff_add_eq_zero, ← aeval_C, ← map_add, divX_mul_X_add, aeval_self_charpoly]
+  have hN : aeval N q * N = -algebraMap R (Matrix m m R) (M.charpoly.coeff 0) := by
+    have hQN : Q * aeval N (q * X) = Q * -algebraMap R (Matrix m m R) (M.charpoly.coeff 0) := by
+      rw [← aeval_mul_eq_mul_aeval hMN, hM]
+      simp [Algebra.algebraMap_eq_smul_one]
+    rw [map_mul, aeval_X] at hQN
+    refine Matrix.ext_col fun j ↦ hQ ?_
+    simpa only [col_mul_eq_mulVec_col] using congrArg (fun P ↦ P.col j) hQN
+  exact isUnit_of_mul_isUnit_right (hN ▸ (hc.map _).neg)
 
 /-- A scalar `μ` is a root of the minimal polynomial of a square matrix `A` over a field exactly
 when it is an eigenvalue of `A.mulVecLin`. -/
