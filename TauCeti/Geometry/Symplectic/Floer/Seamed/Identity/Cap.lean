@@ -32,7 +32,7 @@ The point of the reference-cylinder cover of `u`, carried to the cap cover by
 cap of `u` (`IsSmoothBasedCap.referenceCylinderCoverCapCoverHomeomorph_toReferenceCylinderCover`):
 both are the class of the path of loops `s ↦ u (1 - s, ·)` from the constant loop to `γ`. The
 actions of the two theories on `u` are opposite
-(`TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_rawCapAction` in
+(`TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_action_homotopyClass` in
 `TauCeti/Geometry/Symplectic/Floer/Cap/Action.lean`).
 
 ## Main results
