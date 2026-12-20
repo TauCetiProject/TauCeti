@@ -55,6 +55,7 @@ Levi factor `M` of a parabolic subgroup `P = M ⋉ N`, taking `G = P`.
 
 public section
 
+
 open CategoryTheory Representation
 
 namespace Representation
@@ -136,6 +137,17 @@ theorem quotientToCoinvariantsMkQ_naturality {V W : SmoothRep.{w} A G} (f : V �
 
 variable {A N}
 
+/-- The projection `V ⟶ V_N` followed by the restriction of `f` sends `v` to the value of `f` at the
+class of `v`. -/
+theorem quotientToCoinvariantsMkQ_comp_map_hom_hom_apply {V : SmoothRep.{w} A G}
+    {W : SmoothRep.{w} A (G ⧸ N)} (f : (quotientToCoinvariantsFunctor A N).obj V ⟶ W) (v : V.obj) :
+    (quotientToCoinvariantsMkQ A N V ≫
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f).hom.hom v =
+      f.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) :=
+  -- By definition, `resFunctor` does not change the underlying linear map of `f`, and the
+  -- composition of morphisms is the composition of linear maps.
+  (rfl)
+
 /-- Two morphisms out of the coinvariants `V_N` are equal if they agree after the projection
 `V ⟶ V_N`. -/
 @[ext]
@@ -144,12 +156,13 @@ theorem quotientToCoinvariantsFunctor_hom_ext {V : SmoothRep.{w} A G}
     (h : quotientToCoinvariantsMkQ A N V ≫
         (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f =
       quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map g) : f = g :=
-  ObjectProperty.hom_ext _ <| (Rep.quotientToCoinvariantsHomEquiv N V.obj W.obj).injective <|
-    Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
-      ((Rep.quotientToCoinvariantsHomEquiv_apply_hom_apply N V.obj W.obj f.hom v).trans
-        (congrArg (fun φ ↦ φ.hom.hom v) h)).trans
-          (Rep.quotientToCoinvariantsHomEquiv_apply_hom_apply N V.obj W.obj g.hom v).symm
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map g) : f = g := by
+  ext v
+  induction v using Coinvariants.induction_on with | _ v
+  have hv := congr(($h).hom.hom v)
+  rw [quotientToCoinvariantsMkQ_comp_map_hom_hom_apply,
+    quotientToCoinvariantsMkQ_comp_map_hom_hom_apply] at hv
+  exact hv
 
 /-- **The universal property of the coinvariants.** A morphism from `V` to the restriction of a
 smooth representation `W` of `G ⧸ N` factors through the projection `V ⟶ V_N`. -/
@@ -177,7 +190,8 @@ theorem quotientToCoinvariantsMkQ_desc {V : SmoothRep.{w} A G} {W : SmoothRep.{w
       (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map
         (quotientToCoinvariantsDesc f) = f :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
-    quotientToCoinvariantsDesc_hom_hom_apply_mk f v
+    (quotientToCoinvariantsMkQ_comp_map_hom_hom_apply _ v).trans
+      (quotientToCoinvariantsDesc_hom_hom_apply_mk f v)
 
 variable (A N)
 
@@ -198,21 +212,16 @@ variable {A N}
 @[simp]
 theorem quotientToCoinvariantsAdjunction_unit_app (V : SmoothRep.{w} A G) :
     (quotientToCoinvariantsAdjunction A N).unit.app V = quotientToCoinvariantsMkQ A N V := by
-  -- The comparison isomorphisms are identities, so the unit is the one for all representations.
-  have h : ((quotientToCoinvariantsAdjunction A N).unit.app V).hom =
-      (Rep.quotientToCoinvariantsAdjunction A N).unit.app V.obj ≫
-        (Rep.resFunctor (QuotientGroup.mk' N)).map (𝟙 (V.obj.quotientToCoinvariants N)) ≫ 𝟙 _ :=
-    Adjunction.map_restrictFullyFaithful_unit_app (L := quotientToCoinvariantsFunctor A N)
-      (R := resFunctor A (Subgroup.quotientMkContinuousMonoidHom N))
-      (Rep.quotientToCoinvariantsAdjunction A N)
-      (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _)
-      V
-  have h₁ : (Rep.resFunctor (QuotientGroup.mk' N)).map (𝟙 (V.obj.quotientToCoinvariants N)) ≫
-      𝟙 ((Rep.resFunctor (QuotientGroup.mk' N)).obj (V.obj.quotientToCoinvariants N)) = 𝟙 _ :=
-    (Category.comp_id _).trans (CategoryTheory.Functor.map_id _ _)
-  have h₂ := (congrArg ((Rep.quotientToCoinvariantsAdjunction A N).unit.app V.obj ≫ ·) h₁).trans
-    ((Category.comp_id _).trans (Rep.quotientToCoinvariantsAdjunction_unit_app N V.obj))
-  exact ObjectProperty.hom_ext _ (h.trans h₂)
+  have h := Adjunction.map_restrictFullyFaithful_unit_app (L := quotientToCoinvariantsFunctor A N)
+    (R := resFunctor A (Subgroup.quotientMkContinuousMonoidHom N))
+    (Rep.quotientToCoinvariantsAdjunction A N)
+    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _) V
+  simp only [ObjectProperty.ι_map, Iso.refl_hom, NatTrans.id_app,
+    Rep.quotientToCoinvariantsAdjunction_unit_app] at h
+  -- The two remaining factors of `h` are identities, and `resFunctor` along the quotient map is the
+  -- functor `Rep.resFunctor (QuotientGroup.mk' N)` on the underlying representations
+  -- (`resFunctor_comp_ι`); both hold by definition.
+  exact ObjectProperty.hom_ext _ h
 
 /-- The adjunction sends a morphism out of `V_N` to its composite with the projection `V ⟶ V_N`. -/
 @[simp]
