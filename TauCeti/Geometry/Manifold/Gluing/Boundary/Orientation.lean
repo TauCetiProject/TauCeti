@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Orientation.Interior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
-import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
 # Orientations of manifolds glued along their boundaries
@@ -442,20 +441,6 @@ private theorem isOrientationPreservingAt_orientation_inl_of_mem_interior {x : M
   exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₁ _)
     (((contMDiff_inl c d e).of_le hk).mdifferentiable one_ne_zero x)
 
-omit [IsManifold (𝓡∂ (n + 1)) 1 M] [IsManifold (𝓡∂ (n + 1)) 1 N] in
-include hk in
-/-- The derivative of the inclusion of `M` into `M ∪_e N` is invertible at every
-point. -/
-private theorem isInvertible_mfderiv_inl (x : M) :
-    letI := chartedSpace c d e
-    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1))
-      (pushout.inl (seamInl M) (seamInr e.toHomeomorph)) x).IsInvertible := by
-  let := chartedSpace c d e
-  exact (isRegularPoint_iff_isInvertible_mfderiv rfl).1 <|
-    (isRegularPoint_iff_injective_mfderiv rfl).2 <|
-      (isSmoothEmbedding_inl c d e hk).isImmersion.mfderiv_injective
-        (ENat.one_le_iff_ne_zero_withTop.mp hk) x
-
 /-- The inclusion of `M` into `M ∪_e N` preserves orientations from `o₁` to the glued
 orientation, at every point. -/
 theorem isOrientationPreservingAt_orientation_inl (x : M) :
@@ -488,20 +473,6 @@ private theorem isOrientationPreservingAt_orientation_inr_of_mem_interior {y : N
       (isOrientationPreservingAt_glue_right _ _ _ _ _ _ (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N))
   exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₂ _)
     (((contMDiff_inr c d e).of_le hk).mdifferentiable one_ne_zero y)
-
-omit [IsManifold (𝓡∂ (n + 1)) 1 M] [IsManifold (𝓡∂ (n + 1)) 1 N] in
-include hk in
-/-- The derivative of the inclusion of `N` into `M ∪_e N` is invertible at every
-point. -/
-private theorem isInvertible_mfderiv_inr (y : N) :
-    letI := chartedSpace c d e
-    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1))
-      (pushout.inr (seamInl M) (seamInr e.toHomeomorph)) y).IsInvertible := by
-  let := chartedSpace c d e
-  exact (isRegularPoint_iff_isInvertible_mfderiv rfl).1 <|
-    (isRegularPoint_iff_injective_mfderiv rfl).2 <|
-      (isSmoothEmbedding_inr c d e hk).isImmersion.mfderiv_injective
-        (ENat.one_le_iff_ne_zero_withTop.mp hk) y
 
 /-- The inclusion of `N` into `M ∪_e N` preserves orientations from `o₂` to the glued
 orientation, at every point. -/
