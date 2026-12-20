@@ -109,9 +109,12 @@ theorem eq_sum_wedgeCovectors (ω : (I → 𝕜) [⋀^Fin n]→L[𝕜] 𝕜) :
   rw [← coe_toAlternatingMap, h]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [smul_eq_mul, mul_comm, coe_toAlternatingMap]
-  -- The submatrix of X selects exactly the rows evaluated by the coordinate projections.
-  -- These entries agree by reducing Matrix.submatrix, Matrix.of and ContinuousLinearMap.proj.
-  congr 1
+  have hm : X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm s) id =
+      Matrix.of (fun i j ↦ ContinuousLinearMap.proj (R := 𝕜)
+        (Set.powersetCard.ofFinEmbEquiv.symm s i) (v j)) := by
+    ext i j
+    simp [X]
+  rw [hm]
 
 
 end ContinuousAlternatingMap
