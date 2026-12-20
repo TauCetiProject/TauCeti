@@ -124,7 +124,7 @@ noncomputable def mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G
     [MulSemiringAction G R] [MulSemiringAction G S]
     (f : R →+*[G] S) :
     SkewMonoidAlgebra R G →+* SkewMonoidAlgebra S G :=
-  liftNCRingHom (singleOneRingHom.comp f.toRingHom) (of S G) fun {x y} ↦ by
+  liftNCRingHom (singleOneRingHom.comp (f : R →+* S)) (of S G) fun {x y} ↦ by
     simp [singleOneRingHom, single_mul_single]
 
 /-- `SkewMonoidAlgebra.mapRingHom` applies the coefficient map to a monomial. -/
@@ -135,7 +135,6 @@ theorem mapRingHom_single {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
     mapRingHom f (single g r) = single g (f r) := by
   rw [mapRingHom, liftNCRingHom_single]
   · simp [singleOneRingHom, single_mul_single]
-    rfl
   · intro x y
     simp [singleOneRingHom, single_mul_single]
 

@@ -15,6 +15,8 @@ import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
 
+import TauCeti.Algebra.Order.WithTop.Untop0
+
 /-!
 # Newton faces of skew Laurent operators
 
@@ -856,17 +858,11 @@ theorem newtonFace_mapRingHom {K L : Type*} [Ring K] [Ring L]
     {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
     (mapRingHom f P).newtonFace vL (r * σ) = P.newtonFace vK σ := by
-  have hne (x : K) : vL (f x) ≠ ⊤ ↔ vK x ≠ ⊤ := by
-    rw [hval]; cases vK x with
-    | top => simp
-    | coe a => simp only [WithTop.map_coe, ne_eq, WithTop.coe_ne_top, not_false_eq_true]
-  have huntop (x : K) (hx : vK x ≠ ⊤) : (vL (f x)).untop₀ = r * (vK x).untop₀ := by
-    rw [hval]; cases h : vK x with | top => exact absurd h hx | coe a => simp
   ext i
   rw [← neg_neg (r * σ), ← neg_neg σ, mem_newtonFace_neg_iff_upper, mem_newtonFace_neg_iff_upper]
-  simp only [coeff_mapRingHom, hne, neg_neg]
-  refine and_congr_right fun hi ↦ forall_congr' fun n ↦ imp_congr_right fun hn ↦ ?_
-  rw [huntop _ hn, huntop _ hi]
+  simp only [coeff_mapRingHom, hval, ne_eq, WithTop.map_eq_top_iff, WithTop.untop₀_map_mul,
+    neg_neg]
+  refine and_congr_right fun _ ↦ forall_congr' fun n ↦ imp_congr_right fun _ ↦ ?_
   have hL : -(r * (vK (P.coeff (ofAdd n))).untop₀) - -(r * σ) * (n : ℝ) =
       r * (-(vK (P.coeff (ofAdd n))).untop₀ - -σ * (n : ℝ)) := by ring
   have hR : -(r * (vK (P.coeff (ofAdd i))).untop₀) - -(r * σ) * (i : ℝ) =

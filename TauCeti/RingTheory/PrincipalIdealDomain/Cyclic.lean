@@ -48,29 +48,26 @@ theorem IsPrincipalIdealRing.exists_factor_presentations_of_exact
   obtain ⟨Q, hQspan⟩ := (IsPrincipalIdealRing.principal (LinearMap.ker f'')).principal
   have hker'' : LinearMap.ker f'' = Ideal.span {Q} := hQspan.trans Ideal.submodule_span_eq
   have hPm : P • m = 0 := (hm_zero P).mpr (Ideal.subset_span (Set.mem_singleton P))
-  obtain ⟨R, hRQ⟩ := Ideal.mem_span_singleton'.mp (show P ∈ Ideal.span {Q} by
-    rw [← hker'', LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← map_smul, hPm, map_zero])
+  have hmem (d : D) : d ∈ Ideal.span {Q} ↔ d • m ∈ LinearMap.range i := by
+    rw [← hker'', LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hex,
+      LinearMap.mem_ker, map_smul]
+  obtain ⟨R, hRQ⟩ :=
+    Ideal.mem_span_singleton'.mp ((hmem P).mpr (by rw [hPm]; exact Submodule.zero_mem _))
   have hR0 : R ≠ 0 := by rintro rfl; simp [eq_comm, hP] at hRQ
   have hQ0 : Q ≠ 0 := by rintro rfl; simp [eq_comm, hP] at hRQ
-  have hmem : Q • m ∈ LinearMap.range i := by
-    rw [hex, LinearMap.mem_ker, map_smul]
-    rw [← LinearMap.toSpanSingleton_apply, ← LinearMap.mem_ker, hker'']
-    exact Ideal.mem_span_singleton_self Q
-  obtain ⟨m', hm'⟩ := LinearMap.mem_range.mp hmem
+  obtain ⟨m', hm'⟩ := LinearMap.mem_range.mp ((hmem Q).mp (Ideal.mem_span_singleton_self Q))
+  have him (s : D) : i (s • m') = (s * Q) • m := by rw [map_smul, hm', smul_smul]
   let f' : D →ₗ[D] M' := LinearMap.toSpanSingleton D M' m'
   have hsurj' : Function.Surjective f' := fun y ↦ by
     obtain ⟨d, hd⟩ := hm_surj (i y)
-    obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp (show d ∈ Ideal.span {Q} by
-      rw [← hker'', LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← map_smul, hd]
-      rw [← LinearMap.mem_ker, ← hex]
-      exact LinearMap.mem_range_self i y)
-    exact ⟨s, hi (by rw [LinearMap.toSpanSingleton_apply, map_smul, hm', smul_smul, hs, hd])⟩
+    obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp ((hmem d).mpr (hd.symm ▸
+      LinearMap.mem_range_self i y))
+    exact ⟨s, hi (by rw [LinearMap.toSpanSingleton_apply, him, hs, hd])⟩
   have hker' : LinearMap.ker f' = Ideal.span {R} := by
     ext s
-    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← hi.eq_iff, map_zero, map_smul,
-      hm', smul_smul, hm_zero, Ideal.mem_span_singleton', Ideal.mem_span_singleton', ← hRQ]
-    exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, mul_right_cancel₀ hQ0 (by rwa [mul_assoc])⟩,
-      fun ⟨t, ht⟩ ↦ ⟨t, by rw [← ht, mul_assoc]⟩⟩
+    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← i.map_eq_zero_iff hi, him,
+      hm_zero, Ideal.mem_span_singleton', Ideal.mem_span_singleton', ← hRQ]
+    simp only [← mul_assoc, mul_left_inj' hQ0]
   exact ⟨R, Q, hR0, hQ0, hRQ.symm,
     ⟨(Submodule.quotEquivOfEq _ _ hker'.symm).trans (f'.quotKerEquivOfSurjective hsurj')⟩,
     ⟨(Submodule.quotEquivOfEq _ _ hker''.symm).trans (f''.quotKerEquivOfSurjective hsurj'')⟩⟩
