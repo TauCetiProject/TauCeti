@@ -130,20 +130,14 @@ theorem symmJacobi_apply (a : Fin (n + 1) → R) (b : Fin n → R)
 theorem symmJacobi_eq_jacobiMatrix {S : Type*} [Zero S] (a b : ℕ → S) :
     symmJacobi (fun i : Fin (n + 1) => a i) (fun i : Fin n => b i) =
       jacobiMatrix b a (fun k => b (k - 1)) (n + 1) := by
-  ext i j
-  by_cases hij : i = j
-  · subst j
-    simp [symmJacobi_apply]
-  · have hji : (j : ℕ) ≠ i := fun h => hij (Fin.ext h.symm)
-    simp only [symmJacobi_apply, jacobiMatrix_apply, ite_eq_right hij, ite_eq_right hji]
-    by_cases h₁ : i.val + 1 = j.val
-    · simp only [dite_eq_left h₁, ite_eq_left h₁.symm]
-    · by_cases h₂ : j.val + 1 = i.val
-      · have hk : i.val - 1 = j.val := by omega
-        simp only [dite_eq_right h₁, dite_eq_left h₂, ite_eq_right (Ne.symm h₁),
-          ite_eq_left h₂.symm, hk]
-      · simp only [dite_eq_right h₁, dite_eq_right h₂, ite_eq_right (Ne.symm h₁),
-          ite_eq_right (Ne.symm h₂)]
+  unfold symmJacobi
+  apply jacobiMatrix_congr
+  · intro k hk
+    simp [show k < n by omega]
+  · intro k hk
+    simp [hk]
+  · intro k _ hk
+    simp [show k - 1 < n by omega]
 
 /-- The `(i, i)` diagonal entry of `symmJacobi a b` is `a i`. -/
 @[simp]
@@ -235,55 +229,6 @@ variable {R : Type*} {n : ℕ}
 theorem trace_symmJacobi [AddCommMonoid R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     (symmJacobi a b).trace = ∑ i, a i := by
   simp [Matrix.trace, Matrix.diag]
-
-/-- Entrywise decomposition of the squared entries in column `i` of `symmJacobi a b`. -/
-private theorem symmJacobi_col_sq_eq [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
-    (i j : Fin (n + 1)) :
-    symmJacobi a b j i ^ 2 =
-      (if j = i then a i ^ 2 else 0) +
-      (if h : i.val < n then if j = ⟨i.val + 1, by omega⟩ then b ⟨i.val, h⟩ ^ 2 else 0 else 0) +
-      (if h : 0 < i.val then
-        if j = ⟨i.val - 1, by omega⟩ then b ⟨i.val - 1, by omega⟩ ^ 2 else 0 else 0) := by
-  simp only [symmJacobi_apply]
-  split_ifs <;>
-    simp only [Fin.ext_iff] at * <;>
-    first
-    | omega
-    | (simp only [add_zero]; congr 2; ext; omega)
-    | (simp only [zero_add]; congr 2; ext; omega)
-    | simp
-
-/-- The sum of squared entries in column `i` of `symmJacobi a b`. -/
-private theorem sum_sq_symmJacobi_col [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
-    (i : Fin (n + 1)) :
-    ∑ j : Fin (n + 1), symmJacobi a b j i ^ 2 =
-      a i ^ 2 + (if h : i.val < n then b ⟨i.val, h⟩ ^ 2 else 0) +
-        (if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ ^ 2 else 0) := by
-  simp_rw [symmJacobi_col_sq_eq, Finset.sum_add_distrib]
-  congr 1
-  · congr 1
-    · simp
-    · split_ifs <;> simp
-  · split_ifs <;> simp
-
-/-- The trace of the square of a Jacobi matrix is `∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`. -/
-theorem trace_symmJacobi_sq [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    ((symmJacobi a b) ^ 2).trace = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2 := by
-  rw [sq]
-  nth_rewrite 1 [← symmJacobi_transpose a b]
-  rw [Matrix.trace_transpose_mul_eq_sum]
-  rw [Finset.sum_comm]
-  simp_rw [← pow_two, sum_sq_symmJacobi_col, Finset.sum_add_distrib]
-  have h1 : ∑ i : Fin (n + 1), (if h : i.val < n then b ⟨i.val, h⟩ ^ 2 else 0) =
-      ∑ k : Fin n, b k ^ 2 := by
-    rw [Fin.sum_univ_castSucc]
-    simp
-  have h2 : ∑ i : Fin (n + 1), (if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ ^ 2 else 0) =
-      ∑ k : Fin n, b k ^ 2 := by
-    rw [Fin.sum_univ_succ]
-    simp
-  rw [h1, h2]
-  ring
 
 end Trace
 
@@ -398,6 +343,44 @@ theorem symmJacobi_pow_succ_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin 
     · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
 
 end Krylov
+
+section TraceSquare
+
+variable {R : Type*} {n : ℕ}
+
+/-- The trace of the square of a Jacobi matrix is `∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`. -/
+theorem trace_symmJacobi_sq [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
+    ((symmJacobi a b) ^ 2).trace = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2 := by
+  have hentry (i : Fin (n + 1)) :
+      (symmJacobi a b ^ 2) i i =
+        a i ^ 2 + (if h : i.val < n then b ⟨i.val, h⟩ ^ 2 else 0) +
+          (if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ ^ 2 else 0) := by
+    have hup (h : i.val < n) :
+        symmJacobi a b ⟨i.val + 1, by omega⟩ i = b ⟨i.val, h⟩ := by
+      simpa using symmJacobi_apply_succ_castSucc a b (⟨i.val, h⟩ : Fin n)
+    have hdown (h : 0 < i.val) :
+        symmJacobi a b ⟨i.val - 1, by omega⟩ i = b ⟨i.val - 1, by omega⟩ := by
+      convert symmJacobi_apply_castSucc_succ a b (⟨i.val - 1, by omega⟩ : Fin n) using 1
+      congr 1
+      apply Fin.ext
+      simp
+      omega
+    rw [show 2 = 1 + 1 by rfl, symmJacobi_pow_succ_apply, pow_one, symmJacobi_apply_self]
+    by_cases h₁ : i.val < n <;> by_cases h₂ : 0 < i.val
+    all_goals simp only [h₁, h₂, ↓reduceDIte, hup, hdown, Nat.reduceAdd, pow_two]
+  simp_rw [Matrix.trace, Matrix.diag, hentry, Finset.sum_add_distrib]
+  have h1 : ∑ i : Fin (n + 1), (if h : i.val < n then b ⟨i.val, h⟩ ^ 2 else 0) =
+      ∑ k : Fin n, b k ^ 2 := by
+    rw [Fin.sum_univ_castSucc]
+    simp
+  have h2 : ∑ i : Fin (n + 1), (if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ ^ 2 else 0) =
+      ∑ k : Fin n, b k ^ 2 := by
+    rw [Fin.sum_univ_succ]
+    simp
+  rw [h1, h2]
+  ring
+
+end TraceSquare
 
 /-! ### Simplicity of eigenvalues and spectral weights -/
 

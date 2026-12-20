@@ -429,7 +429,7 @@ private theorem symmJacobi_pow_step_up_sub {n : ℕ}
       b ⟨i.val, hin⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 =
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k), b j) *
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < k), b j) * d := by
-  rw [(hb ⟨i.val, hin⟩ hik).symm, Fin.prod_filter_val_interval_succ b i.val k hin hik]
+  rw [(hb ⟨i.val, hin⟩ hik).symm, Fin.prod_filter_val_Ico_eq_mul_prod_succ_bot b i.val k hin hik]
   calc
     _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
         (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring

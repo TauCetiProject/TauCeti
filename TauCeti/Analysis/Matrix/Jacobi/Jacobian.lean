@@ -341,19 +341,18 @@ private def spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
 /-- Product of augmented Jacobian column weights is the product of the spectral weights. -/
 private theorem prod_spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
     ∏ c : Fin (2 * n + 2), spectralJacobianColumnWeight n q c = ∏ k : Fin (n + 1), q k := by
-  let w := spectralJacobianColumnWeight n q
-  let s : Finset (Fin (2 * n + 2)) := Finset.univ.filter (fun c => c.val < n + 1)
-  rw [← Finset.prod_subset (Finset.subset_univ s) (fun c _ hc => by
-    have h : ¬(c.val < n + 1) := by simpa [s] using hc
-    dsimp only [w, spectralJacobianColumnWeight]; rw [dite_eq_right h])]
-  refine Finset.prod_bij (fun c hc => (⟨c.val, (Finset.mem_filter.mp hc).2⟩ : Fin (n + 1)))
-    (fun _ _ => Finset.mem_univ _)
-    (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val (n := n + 1)) h))
-    (fun k _ => ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩,
-      Fin.ext rfl⟩)
-    (fun c hc => by
-      dsimp only [w, spectralJacobianColumnWeight]
-      rw [dite_eq_left (Finset.mem_filter.mp hc).2])
+  let h : (n + 1) + (n + 1) = 2 * n + 2 := by omega
+  rw [← Fin.prod_congr' (spectralJacobianColumnWeight n q) h, Fin.prod_univ_add]
+  have hleft (k : Fin (n + 1)) :
+      spectralJacobianColumnWeight n q ((Fin.castAdd (n + 1) k).cast h) = q k := by
+    simp [spectralJacobianColumnWeight, k.isLt]
+  have hright (k : Fin (n + 1)) :
+      spectralJacobianColumnWeight n q ((Fin.natAdd (n + 1) k).cast h) = 1 := by
+    have hk : ¬(((Fin.natAdd (n + 1) k).cast h).val < n + 1) := by
+      simp only [Fin.val_cast, Fin.val_natAdd]
+      omega
+    simp only [spectralJacobianColumnWeight, dite_eq_right hk]
+  simp only [hleft, hright, Finset.prod_const_one, mul_one]
 
 /-- Factor the augmented spectral Jacobian into a confluent Vandermonde and column weights. -/
 private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ)
@@ -442,7 +441,8 @@ theorem abs_det_fderiv_jacobiSpectralMomentMap (n : ℕ) (lam : Fin (n + 1) → 
       rw [dite_eq_right h1, dite_eq_left h2]
       simp
   have hAdet : |A.det| = |M.det| := by
-    rw [Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succ_last_minor A hAzero, hMsub, hAlast,
+    rw [Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succAbove A 0 (Fin.last _) hAzero]
+    simp only [Fin.val_zero, zero_add, Fin.val_last, Fin.succAbove_zero, hMsub, hAlast,
       mul_one,
       abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   -- Add the last column to the difference columns without changing the determinant.

@@ -58,8 +58,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
-* `Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succ_last_minor`: the cofactor expansion for a
-  first row supported at the last column.
+* `Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succAbove`: the cofactor expansion for a
+  row supported at one column.
 * `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
   of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
@@ -101,24 +101,17 @@ public section
 
 namespace Matrix
 
-/-- A first row supported at the last column reduces the determinant to its entry times a signed
-minor. -/
-theorem det_eq_neg_one_pow_mul_entry_mul_det_succ_last_minor {R : Type*} [CommRing R] {N : ℕ}
-    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) R)
-    (hzero : ∀ c : Fin (N + 1), c ≠ Fin.last N → A 0 c = 0) :
-    A.det = (-1) ^ N * A 0 (Fin.last N) *
-      (A.submatrix Fin.succ (Fin.last N).succAbove).det := by
-  rw [Matrix.det_succ_row_zero]
-  have hrow0 : ∀ c : Fin (N + 1),
-      (-1 : R) ^ c.val * A 0 c * (A.submatrix Fin.succ c.succAbove).det =
-        if c = Fin.last N then (-1 : R) ^ N * A 0 (Fin.last N) *
-          (A.submatrix Fin.succ (Fin.last N).succAbove).det else 0 := by
-    intro c
-    by_cases hc : c = Fin.last N
-    · subst c
-      rw [ite_eq_left rfl, Fin.val_last]
-    · rw [ite_eq_right hc, hzero _ hc, mul_zero, zero_mul]
-  simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+/-- A row supported at one column reduces the determinant to its entry times a signed minor. -/
+theorem det_eq_neg_one_pow_mul_entry_mul_det_succAbove {R : Type*} [CommRing R] {N : ℕ}
+    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) R) (i j : Fin (N + 1))
+    (hzero : ∀ c, c ≠ j → A i c = 0) :
+    A.det = (-1) ^ (i.val + j.val) * A i j *
+      (A.submatrix i.succAbove j.succAbove).det := by
+  rw [Matrix.det_succ_row A i, Finset.sum_eq_single j]
+  · intro c _ hc
+    rw [hzero c hc, mul_zero, zero_mul]
+  · intro h
+    exact (h (Finset.mem_univ j)).elim
 
 /-- **Leibniz expansion.** A square matrix with nonzero determinant has a permutation diagonal of
 nonzero entries: some permutation `σ` has `A (σ i) i ≠ 0` for every `i`. -/

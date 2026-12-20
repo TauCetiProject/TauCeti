@@ -62,12 +62,13 @@ open Filter Metric Set Topology
 
 namespace TauCeti
 
-/-- The matrix entry of a Fréchet derivative on a finite real coordinate space is the
+/-- The matrix entry of a Fréchet derivative on a finite coordinate space is the
 corresponding one-coordinate directional derivative. -/
-theorem toMatrix'_fderiv_apply {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
-    {f : (ι → ℝ) → (κ → ℝ)} {x : ι → ℝ}
-    (hf : DifferentiableAt ℝ f x) (r : κ) (j : ι) :
-    LinearMap.toMatrix' (fderiv ℝ f x : (ι → ℝ) →ₗ[ℝ] (κ → ℝ)) r j =
+theorem toMatrix'_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
+    {f : (ι → 𝕜) → (κ → 𝕜)} {x : ι → 𝕜}
+    (hf : DifferentiableAt 𝕜 f x) (r : κ) (j : ι) :
+    LinearMap.toMatrix' (fderiv 𝕜 f x : (ι → 𝕜) →ₗ[𝕜] (κ → 𝕜)) r j =
       deriv (fun t => f (Function.update x j t) r) (x j) := by
   let : Fintype κ := Fintype.ofFinite κ
   have hslice :=

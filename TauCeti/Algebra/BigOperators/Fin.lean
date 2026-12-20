@@ -43,7 +43,7 @@ numbers is a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`
 (`Fin.prod_prod_Ioi_eq_prod_range_prod_Ico`, additively `Fin.sum_sum_Ioi_eq_sum_range_sum_Ico`).
 Products of prefixes over `Fin n` or `Fin (n + 1)` collect each factor with its multiplicity
 (`Fin.prod_prefix_pow`, `Fin.prod_prefix_pow_succ`). A filtered interval product splits off its
-first factor (`Fin.prod_filter_val_interval_succ`).
+first factor (`Fin.prod_filter_val_Ico_eq_mul_prod_succ_bot`).
 The sum `∑ₗ D l ∏_{l' ≠ l} A l'`, which replaces one entry of a product at a time, splits off its
 first index (`Fin.sum_mul_prod_erase_succ`).
 A product over `Fin (n + 2)` splits off its first two, its last two, or its first and last indices
@@ -125,7 +125,7 @@ theorem sum_Iic_eq_sum_range {M : Type*} [AddCommMonoid M] {n : ℕ}
   rfl
 
 /-- Split off the first factor of an interval product indexed by `Fin n`. -/
-theorem prod_filter_val_interval_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M)
+theorem prod_filter_val_Ico_eq_mul_prod_succ_bot {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M)
     (i k : ℕ) (hin : i < n) (hik : i < k) :
     ∏ j ∈ Finset.univ.filter (fun j : Fin n => i ≤ j.val ∧ j.val < k), f j =
       f ⟨i, hin⟩ * ∏ j ∈ Finset.univ.filter (fun j : Fin n => i + 1 ≤ j.val ∧ j.val < k),
