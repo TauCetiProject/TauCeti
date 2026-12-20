@@ -42,6 +42,8 @@ on the ambient group by right translation, the analogous constructions are the c
   subcomodule.
 * `TauCeti.ComoduleAlgebra.coinvariantsMap`: the restriction to coinvariants of an algebra map
   intertwining the coactions.
+* `TauCeti.ComoduleAlgebra.toComoduleHom`: an algebra map intertwining the coactions, as a morphism
+  of comodules.
 
 ## Main results
 
@@ -306,6 +308,27 @@ theorem coe_coinvariantsMap {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlg
     (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
     (a : coinvariants R H A) : (coinvariantsMap φ hφ a : B) = φ a :=
+  (rfl)
+
+/-- An algebra map that intertwines the coactions, as a morphism of comodules. -/
+noncomputable def toComoduleHom {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
+    Comodule.Hom R H A B where
+  toLinearMap := φ.toLinearMap
+  map_coact := LinearMap.ext fun a ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, hφ,
+      ← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
+      TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id]
+
+/-- The comodule morphism of an algebra map intertwining the coactions has the same values. -/
+@[simp]
+theorem toComoduleHom_apply {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (a : A) : toComoduleHom φ hφ a = φ a :=
   (rfl)
 
 variable (R H) in

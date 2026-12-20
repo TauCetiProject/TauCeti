@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Invariants of reflexive coequalizers
@@ -30,8 +34,6 @@ the scheme of cocycles of a finitely presented group, from invariant functions o
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.coinvariantsMap_surjective`: a surjective equivariant map is surjective
-  on invariants.
 * `TauCeti.ComoduleAlgebra.coinvariantsMap_eq_iff`: two invariants of `A` agree in `C` exactly when
   their difference is `α d - β d` for one invariant `d`.
 * `TauCeti.ComoduleAlgebra.existsUnique_comp_coinvariantsMap_eq`: the universal property of the
@@ -47,36 +49,6 @@ public section
 
 open scoped TensorProduct
 
-/-- For ring homomorphisms `α` and `β` with a common section, the differences `α d - β d` already
-form a left ideal. -/
-private theorem mem_span_range_sub_iff_of_section {D A : Type*} [Ring D] [Ring A] (α β : D →+* A)
-    (s : A →+* D) (hα : ∀ a, α (s a) = a) (hβ : ∀ a, β (s a) = a) {w : A} :
-    w ∈ Ideal.span (Set.range fun d ↦ α d - β d) ↔ ∃ d, α d - β d = w := by
-  refine ⟨fun hw ↦ ?_, fun ⟨d, hd⟩ ↦ hd ▸ Ideal.subset_span ⟨d, rfl⟩⟩
-  induction hw using Submodule.span_induction with
-  | mem _ hx => exact hx
-  | zero => exact ⟨0, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨⟨d, rfl⟩, e, rfl⟩ := hx, hy
-    exact ⟨d + e, by rw [map_add, map_add, add_sub_add_comm]⟩
-  | smul a x _ hx =>
-    obtain ⟨d, rfl⟩ := hx
-    exact ⟨s a * d, by rw [map_mul, map_mul, hα, hβ, smul_eq_mul, mul_sub]⟩
-
-/-- An algebra map that vanishes on the kernel of a surjective algebra map `f` factors uniquely
-through `f`. -/
-private theorem existsUnique_comp_eq_of_surjective {R A B C : Type*} [CommRing R] [Ring A]
-    [Ring B] [Ring C] [Algebra R A] [Algebra R B] [Algebra R C] (f : A →ₐ[R] B)
-    (hf : Function.Surjective f) (g : A →ₐ[R] C) (h : ∀ a, f a = 0 → g a = 0) :
-    ∃! ψ : B →ₐ[R] C, ψ.comp f = g := by
-  let ψ : B →+* C := (f : A →+* B).liftOfSurjective hf
-    ⟨(g : A →+* C), fun a ha ↦ RingHom.mem_ker.mpr (h a (RingHom.mem_ker.mp ha))⟩
-  have hψ (a : A) : ψ (f a) = g a :=
-    RingHom.liftOfRightInverse_comp_apply (f : A →+* B) _ (Function.rightInverse_surjInv hf) _ a
-  refine ⟨{ ψ with commutes' := fun r ↦ ?_ }, AlgHom.ext hψ, fun χ hχ ↦
-    (AlgHom.cancel_right hf).mp (hχ.trans (AlgHom.ext hψ).symm)⟩
-  exact (congrArg ψ (f.commutes r).symm).trans ((hψ _).trans (g.commutes r))
-
 namespace TauCeti
 
 namespace ComoduleAlgebra
@@ -87,14 +59,6 @@ variable {k : Type u} [Field k] {H : Type v} [Semiring H] [Bialgebra k H]
   {D A C : Type*} [Ring D] [Algebra k D] [ComoduleAlgebra k H D]
   [Ring A] [Algebra k A] [ComoduleAlgebra k H A]
   [Ring C] [Algebra k C] [ComoduleAlgebra k H C]
-
-/-- An algebra map that intertwines the coactions, as a morphism of comodules. -/
-private noncomputable def toHom (φ : A →ₐ[k] C)
-    (hφ : ∀ a : A, Comodule.coact (R := k) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a)) :
-    Comodule.Hom k H A C where
-  toLinearMap := φ.toLinearMap
-  map_coact := LinearMap.ext fun a ↦ (hφ a).symm
 
 variable {α β : D →ₐ[k] A}
   (hα : ∀ d : D, Comodule.coact (R := k) (C := H) (α d) =
@@ -109,32 +73,19 @@ theorem exists_mem_coinvariants_sub_eq (hH : Coalgebra.IsLinearlyReductive.{u, v
     (hd : α d - β d ∈ coinvariants k H A) :
     ∃ e ∈ coinvariants k H D, α e - β e = α d - β d := by
   let f : Comodule.Hom k H D A :=
-    { toLinearMap := α.toLinearMap - β.toLinearMap
-      map_coact := LinearMap.ext fun x ↦ by
-        have h1 := hα x
-        have h2 := hβ x
-        simp only [LinearMap.comp_apply, LinearMap.sub_apply, AlgHom.toLinearMap_apply, map_sub,
-          h1, h2, TensorProduct.map_sub_left]
-        -- `Algebra.TensorProduct.map` is `TensorProduct.map` on the underlying linear maps
-        rfl }
-  obtain ⟨e, he, hfe⟩ := Comodule.Hom.exists_fixed_preimage_of_isLinearlyReductive f hH
-    (Comodule.mem_fixedSubcomodule.mpr (mem_coinvariants.mp hd)) ⟨d, rfl⟩
-  exact ⟨e, mem_coinvariants.mpr (Comodule.mem_fixedSubcomodule.mp he), hfe⟩
+    { toLinearMap := (toComoduleHom α hα).toLinearMap - (toComoduleHom β hβ).toLinearMap
+      map_coact := by
+        rw [TensorProduct.map_sub_left, LinearMap.sub_comp, LinearMap.comp_sub,
+          (toComoduleHom α hα).map_coact, (toComoduleHom β hβ).map_coact] }
+  have hf (x : D) : f x = α x - β x :=
+    congrArg₂ (· - ·) (toComoduleHom_apply α hα x) (toComoduleHom_apply β hβ x)
+  obtain ⟨e, he, hfe⟩ := f.exists_fixed_preimage_of_isLinearlyReductive hH
+    (Comodule.mem_fixedSubcomodule.mpr (mem_coinvariants.mp hd)) ⟨d, hf d⟩
+  exact ⟨e, mem_coinvariants.mpr (Comodule.mem_fixedSubcomodule.mp he), (hf e).symm.trans hfe⟩
 
 variable {π : A →ₐ[k] C}
   (hπ : ∀ a : A, Comodule.coact (R := k) (C := H) (π a) =
     Algebra.TensorProduct.map π (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a))
-
-omit hα hβ in
-/-- Over a linearly reductive bialgebra, a surjective equivariant map of comodule algebras is
-surjective on invariants. -/
-theorem coinvariantsMap_surjective (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
-    (hs : Function.Surjective π) : Function.Surjective (coinvariantsMap π hπ) := fun c ↦ by
-  obtain ⟨a, ha, hac⟩ := Comodule.Hom.exists_fixed_preimage_of_isLinearlyReductive
-    (toHom π hπ) hH (Comodule.mem_fixedSubcomodule.mpr (mem_coinvariants.mp c.property))
-    (hs (c : C))
-  exact ⟨⟨a, mem_coinvariants.mpr (Comodule.mem_fixedSubcomodule.mp ha)⟩,
-    Subtype.ext ((coe_coinvariantsMap π hπ _).trans hac)⟩
 
 variable (s : A →+* D) (hαs : ∀ a, α (s a) = a) (hβs : ∀ a, β (s a) = a)
   (hker : RingHom.ker (π : A →+* C) = Ideal.span (Set.range fun d ↦ α d - β d))
@@ -148,7 +99,7 @@ theorem coinvariantsMap_eq_iff (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H
       ∃ d : coinvariants k H D, coinvariantsMap α hα d - coinvariantsMap β hβ d = a - b := by
   have hmem {w : A} : π w = 0 ↔ ∃ d, α d - β d = w := by
     rw [← AlgHom.coe_toRingHom, ← RingHom.mem_ker, hker]
-    exact mem_span_range_sub_iff_of_section (α : D →+* A) β s hαs hβs
+    exact Ideal.mem_span_range_sub_iff_of_rightInverse (α := (α : D →+* A)) (β := β) hαs hβs
   rw [Subtype.ext_iff, coe_coinvariantsMap, coe_coinvariantsMap, ← sub_eq_zero, ← map_sub, hmem]
   constructor
   · rintro ⟨d, hd⟩
@@ -166,12 +117,14 @@ theorem existsUnique_comp_coinvariantsMap_eq
     {B : Type*} [Ring B] [Algebra k B] (φ : coinvariants k H A →ₐ[k] B)
     (hφ : φ.comp (coinvariantsMap α hα) = φ.comp (coinvariantsMap β hβ)) :
     ∃! ψ : coinvariants k H C →ₐ[k] B, ψ.comp (coinvariantsMap π hπ) = φ := by
-  refine existsUnique_comp_eq_of_surjective _ (coinvariantsMap_surjective hπ hH hs) φ
-    fun a ha ↦ ?_
-  obtain ⟨d, hd⟩ := (coinvariantsMap_eq_iff hα hβ hπ s hαs hβs hker hH (b := 0)).mp
-    (ha.trans (map_zero _).symm)
-  rw [← sub_zero a, ← hd, map_sub, sub_eq_zero]
-  exact DFunLike.congr_fun hφ d
+  have hsurj := coinvariantsMap_surjective hH hπ hs
+  have h (a b : coinvariants k H A) (hab : coinvariantsMap π hπ a = coinvariantsMap π hπ b) :
+      φ a = φ b := by
+    obtain ⟨d, hd⟩ := (coinvariantsMap_eq_iff hα hβ hπ s hαs hβs hker hH).mp hab
+    rw [← sub_eq_zero, ← map_sub, ← hd, map_sub, sub_eq_zero]
+    exact DFunLike.congr_fun hφ d
+  exact ⟨AlgHom.descend _ hsurj φ h, AlgHom.descend_comp _ hsurj φ h,
+    fun ψ hψ ↦ AlgHom.descend_unique _ hsurj φ h ψ hψ⟩
 
 end ComoduleAlgebra
 
