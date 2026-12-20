@@ -18,14 +18,19 @@ sum of squares of the creation vectors, including the empty-basis case.
 
 ## References
 
-* V. Kac, *Vertex Algebras for Beginners*, §3.5, for the Heisenberg quadratic state.
+* E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4,
+  §2.3 and §3.2, printed pages 875-06 and 875-12, for the rank-one complex
+  Fock space and the conformal vector with quadratic term one half of the square.
 * F. K. Popov's HeisenbergN development in
   [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA), in the maintained fork
   [jcguu95/Lean_VOA@72b113f](https://github.com/jcguu95/Lean_VOA/tree/72b113f).
 
-The scalar-Gram normalization target follows this Lean_VOA development. Leonardo
-Rastelli is credited for the original Lean VOA work. The bilinear-dual-basis
-implementation and proofs here are new.
+The Lean_VOA development is credited as a precursor, with Leonardo Rastelli
+credited for the original Lean VOA work. The finite-dimensional bilinear-dual-basis
+implementation and proofs here are new. The cited Frenkel pages calibrate the
+rank-one complex normalization; they do not assert the arbitrary-field statements
+below. Those statements, including nonvanishing when two is nonzero, are proved
+here. The previously cited Kac book section has not been verified from its text.
 
 Contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
 -/
@@ -93,5 +98,27 @@ theorem quadraticState_eq_inv_smul_sum_mul_self_of_apply_basis [DecidableEq I]
   simp only [hd, ← Finsupp.smul_single, map_smul, mul_smul_comm,
     ← Finset.smul_sum, smul_smul]
   rw [mul_inv_rev, mul_comm k⁻¹ (2 : R)⁻¹]
+
+/-- A symmetric nondegenerate form has a nonzero intrinsic quadratic state when two is nonzero. -/
+theorem quadraticState_ne_zero [Nontrivial H] (B : LinearMap.BilinForm R H)
+    (hB : B.IsSymm) (hn : B.Nondegenerate) (h2 : (2 : R) ≠ 0) :
+    quadraticState B hn ≠ 0 := by
+  classical
+  let : NeZero (2 : R) := ⟨h2⟩
+  intro hzero
+  have hd (x : H) : B x x = 0 := by
+    let f : (ℕ →₀ H) →ₗ[R] R := Finsupp.lsum R fun _ ↦ B x
+    let e : HeisenbergFockSpace R H →ₐ[R] R := SymmetricAlgebra.lift f
+    have he := congrArg e hzero
+    rw [quadraticState_eq_sum B hn (Module.finBasis R H)] at he
+    simp only [e, f, map_smul, map_sum, map_mul, SymmetricAlgebra.lift_ι_apply,
+      Finsupp.lsum_single, map_zero, smul_eq_mul] at he
+    have hs := LinearMap.sum_apply_smul_apply_dualBasis B hn (Module.finBasis R H) x x
+    simp only [smul_eq_mul] at hs
+    rw [hs] at he
+    exact (mul_eq_zero.mp he).resolve_left (inv_ne_zero h2)
+  have hz : B = 0 := LinearMap.BilinForm.ext_of_isSymm hB
+    LinearMap.BilinForm.isSymm_zero (by simpa using hd)
+  exact LinearMap.BilinForm.not_nondegenerate_zero R H (by simpa only [hz] using hn)
 
 end TauCeti.HeisenbergFockSpace
