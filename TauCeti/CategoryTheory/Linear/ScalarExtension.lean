@@ -172,6 +172,10 @@ theorem homEquiv_symm_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
     (homEquiv (k := k) (mk X) (mk Y)).symm (a ⊗ₜ f) = tmul a f :=
   (rfl)
 
+@[simp]
+theorem homEquiv_id (X : LinearScalarExtension k E C) : homEquiv X X (𝟙 X) = (1 : E) ⊗ₜ 𝟙 X.obj :=
+  (congrArg (homEquiv X X) (tmul_one_id X.obj).symm).trans (homEquiv_tmul 1 (𝟙 X.obj))
+
 /-- A scalar multiplies the first factor of a pure tensor: `a • (b ⊗ f) = (a * b) ⊗ f`. -/
 @[simp]
 theorem smul_tmul' {X Y : C} (a b : E) (f : X ⟶ Y) :
@@ -452,10 +456,34 @@ theorem isoWhiskerLeft_liftUnique (F : C ⥤ D) [F.Additive]
     Functor.isoWhiskerLeft (incl k E C) (liftUnique F hF α) = α ≪≫ (inclCompLiftIso F hF).symm :=
   isoWhiskerLeft_ext _
 
+@[simp]
+theorem liftUnique_hom_app (F : C ⥤ D) [F.Additive]
+    (hF : ∀ {X Y : C} (r : k) (f : X ⟶ Y), F.map (r • f) = algebraMap k E r • F.map f)
+    (α : incl k E C ⋙ G ≅ F) (X : LinearScalarExtension k E C) :
+    (liftUnique F hF α).hom.app X = α.hom.app X.obj :=
+  -- the second factor is the identity `(inclCompLiftIso F hF).inv.app X.obj`
+  Category.comp_id _
+
+@[simp]
+theorem liftUnique_inv_app (F : C ⥤ D) [F.Additive]
+    (hF : ∀ {X Y : C} (r : k) (f : X ⟶ Y), F.map (r • f) = algebraMap k E r • F.map f)
+    (α : incl k E C ⋙ G ≅ F) (X : LinearScalarExtension k E C) :
+    (liftUnique F hF α).inv.app X = α.inv.app X.obj :=
+  -- the first factor is the identity `(inclCompLiftIso F hF).hom.app X.obj`
+  Category.id_comp _
+
 variable (G) in
 /-- An `E`-linear functor on the extension of scalars is the extension of its restriction to `C`. -/
 def isoLift : G ≅ lift (incl k E C ⋙ G) (incl_comp_map_smul G) :=
   liftUnique _ _ (Iso.refl _)
+
+@[simp]
+theorem isoLift_hom_app (X : LinearScalarExtension k E C) : (isoLift G).hom.app X = 𝟙 (G.obj X) :=
+  liftUnique_hom_app _ _ (Iso.refl _) X
+
+@[simp]
+theorem isoLift_inv_app (X : LinearScalarExtension k E C) : (isoLift G).inv.app X = 𝟙 (G.obj X) :=
+  liftUnique_inv_app _ _ (Iso.refl _) X
 
 /-- The isomorphism `isoLift G` restricts to the inverse of `inclCompLiftIso`. -/
 @[simp]
