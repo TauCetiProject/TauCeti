@@ -918,12 +918,12 @@ noncomputable def Iso.ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnecte
 
 /-- `Iso.ofStarPreserving` sends each vertex `v` to the centre of `φ '' G.incidenceSetEdges v`. -/
 @[simp]
-theorem image_incidenceSetEdges_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
+theorem incidenceSetEdges_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
     (hE : ∃ e f : G.edgeSet, e ≠ f) (v : V) :
-    (⇑φ) '' G.incidenceSetEdges v =
-      H.incidenceSetEdges (Iso.ofStarPreserving hG hH φ hφ hφs hE v) :=
-  (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose_spec
+    H.incidenceSetEdges (Iso.ofStarPreserving hG hH φ hφ hφs hE v) =
+      (⇑φ) '' G.incidenceSetEdges v :=
+  (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose_spec.symm
 
 /-- **Whitney's isomorphism theorem.** Connected simple graphs (finite or infinite) with isomorphic
 line graphs are isomorphic, except for the pair `K₃` and `K_{1,3}`.
