@@ -94,10 +94,6 @@ theorem WallFunctionCompatible.inv : WallFunctionCompatible F 𝒜 (fun k => (f 
   have he := congrArg (fun u => (u⁻¹).val) (map_wallUnit F 𝒜 f hf h)
   simpa using he
 
-private theorem completion_mul_eq_one_of_projection {x y : F.completion}
-    (h : ∀ k, F.projection k x * F.projection k y = 1) : x * y = 1 :=
-  F.completion_ext fun k => by rw [map_mul, map_one, h]
-
 /-- Assemble compatible weight-zero wall functions into a unit of the completion. -/
 def completedWallFunction : F.completionˣ where
   val := ⟨fun k => algebraMap (𝒜 k.unop 0) _ (f k.unop : 𝒜 k.unop 0),
@@ -105,10 +101,10 @@ def completedWallFunction : F.completionˣ where
   inv := ⟨fun k => algebraMap (𝒜 k.unop 0) _ ((f k.unop)⁻¹ : (𝒜 k.unop 0)ˣ),
     (F.mem_completion_iff _).mpr
       (WallFunctionCompatible.factor_algebraMap F 𝒜 _ (WallFunctionCompatible.inv F 𝒜 f hf))⟩
-  val_inv := completion_mul_eq_one_of_projection F fun k => by
+  val_inv := F.mul_eq_one_of_projection fun k => by
     rw [F.projection_apply, F.projection_apply]
     exact map_mul_eq_one (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) (Units.mul_inv (f k))
-  inv_val := completion_mul_eq_one_of_projection F fun k => by
+  inv_val := F.mul_eq_one_of_projection fun k => by
     rw [F.projection_apply, F.projection_apply]
     exact map_mul_eq_one (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) (Units.inv_mul (f k))
 
