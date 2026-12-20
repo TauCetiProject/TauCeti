@@ -64,6 +64,7 @@ theorem ghostPullback_surjective : Function.Surjective (ghostPullback p R) := by
   simp [ghostComponent_one, ← hc]
 
 /-- Vanishing in the fibre product is simultaneous vanishing of the two ghosts. -/
+@[simp]
 theorem ghostPullback_eq_zero_iff (x : TruncatedWittVector p 2 R) :
     ghostPullback p R x = 0 ↔ ghostComponent 0 x = 0 ∧ ghostComponent 1 x = 0 := by
   simp [Subtype.ext_iff]
