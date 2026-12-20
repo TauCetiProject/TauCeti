@@ -652,22 +652,20 @@ variable (V) in
 @[simp]
 lemma endOfPoint_convOne :
     endOfPoint V ((1 : WithConv (H →ₐ[R] A)).ofConv) = LinearMap.id := by
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a v => ?_
-  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, LinearMap.id_apply,
-    ← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, endOfPoint_one_tmul,
-    pointCochain, evalBaseChange_one_coact]
+  ext v
+  simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
+    LinearMap.restrictScalars_apply, LinearMap.id_apply]
+  rw [endOfPoint_one_tmul, pointCochain, evalBaseChange_one_coact]
 
 variable (V) in
 /-- Convolution products act as composites: the coassociativity law of the comodule. -/
 @[simp]
 lemma endOfPoint_convMul (g h : WithConv (H →ₐ[R] A)) :
     endOfPoint V ((g * h).ofConv) = endOfPoint V g.ofConv ∘ₗ endOfPoint V h.ofConv := by
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a v => ?_
-  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
-    ← mul_one a, ← smul_eq_mul a, ← TensorProduct.smul_tmul', map_smul, map_smul, map_smul,
-    endOfPoint_one_tmul, endOfPoint_one_tmul, endOfPoint_pointCochain, coassoc_apply,
+  ext v
+  simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
+    LinearMap.restrictScalars_apply, LinearMap.comp_apply]
+  rw [endOfPoint_one_tmul, endOfPoint_one_tmul, endOfPoint_pointCochain, coassoc_apply,
     pointCochain_convMul]
 
 variable (V) in
