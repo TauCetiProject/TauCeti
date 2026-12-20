@@ -53,19 +53,6 @@ variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
 
 local notation "K" => meromorphicGerms 𝕜 0
 
-section Transport
-
-/-- A matrix whose diagonal blocks match `scaleRowsBySlope μ C` has entrywise Laurent expansion
-at zero matching `LaurentSeries.scaleRowsBySlope μ C` on those blocks. -/
-theorem map_laurentSeries_apply_eq_scaleRowsBySlope {μ : ι → ℤ} {C : Matrix ι ι 𝕜}
-    {A : Matrix ι ι K} (hdiag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j) :
-    ∀ i j, μ i = μ j → A.map (laurentSeries 0) i j = LaurentSeries.scaleRowsBySlope μ C i j :=
-  fun i j h ↦ by
-    rw [Matrix.map_apply, hdiag i j h, laurentSeries_scaleRowsBySlope_apply,
-      LaurentSeries.scaleRowsBySlope_apply]
-
-end Transport
-
 section FormalTrivialization
 
 variable [Fintype ι] [DecidableEq ι]

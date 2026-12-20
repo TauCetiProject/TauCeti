@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.RowScaling
+public import TauCeti.LinearAlgebra.Matrix.RowScaling
 import TauCeti.Data.Int.Bounds
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
@@ -555,8 +555,8 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
         (conj_apply_eq_scaleRowsBySlope_of_mem_leviSubgroup hD hA_diag) =
       D.val.map (algebraMap K K⸨X⸩) * formalGauge q hC hA_tri hA_diag *
         D⁻¹.val.map (algebraMap K K⸨X⸩) := by
-  let D' : Matrix ι ι K⸨X⸩ := D.val.map (algebraMap K K⸨X⸩)
-  let Di' : Matrix ι ι K⸨X⸩ := D⁻¹.val.map (algebraMap K K⸨X⸩)
+  set D' := D.val.map (algebraMap K K⸨X⸩) with hD'
+  set Di' := D⁻¹.val.map (algebraMap K K⸨X⸩) with hDi'
   let F := formalGauge q hC hA_tri hA_diag
   have hDFD_uni : (D' * F * Di').BlockUnitriangular μ :=
     RingHom.blockUnitriangular_map_conj (algebraMap K K⸨X⸩)
@@ -569,13 +569,12 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
       dsimp only [D', Di']
       rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
       exact map_rescale_map_C_mul_mul_map_C q D.val F D⁻¹.val
+    have hmodel := conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD
+    rw [← hD', ← hDi'] at hmodel
     rw [Units.val_mul, Units.val_mul,
       Matrix.blockDiagonalPart_mul_mul_of_blockDiagonal C.val ((mem_leviSubgroup μ).mp hD)
         ((mem_leviSubgroup μ).mp (inv_mem hD)),
-      ← conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD,
-      hmap]
-    change (D' * F.map (rescale q) * Di') *
-      (D' * scaleRowsBySlope μ (C.val.blockDiagonalPart μ) * Di') = _
+      ← hmodel, hmap]
     have hDiD : Di' * D' = 1 :=
       Matrix.map_mul_map_eq_one _ (algebraMap K K⸨X⸩) D.inv_mul
     have hF : F.map (rescale q) * scaleRowsBySlope μ (C.val.blockDiagonalPart μ) = A * F :=

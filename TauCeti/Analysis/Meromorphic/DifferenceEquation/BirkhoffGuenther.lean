@@ -68,16 +68,23 @@ local notation "K" => meromorphicGerms 𝕜 0
 def scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι κ 𝕜) : Matrix ι κ K :=
   RingHom.scaleRowsByWeight (algebraMap 𝕜 K) (fun d ↦ coordinate (0 : 𝕜) ^ (-d)) μ C
 
+/-- Meromorphic row scaling is weighted row scaling by powers of the coordinate. -/
+theorem scaleRowsBySlope_eq_scaleRowsByWeight (μ : ι → ℤ) (C : Matrix ι κ 𝕜) :
+    scaleRowsBySlope μ C =
+      RingHom.scaleRowsByWeight (algebraMap 𝕜 K) (fun d ↦ coordinate (0 : 𝕜) ^ (-d)) μ C := (rfl)
+
 /-- Entrywise formula for scaling rows by powers of the coordinate. -/
 @[simp]
 theorem scaleRowsBySlope_apply (μ : ι → ℤ) (C : Matrix ι κ 𝕜) (i : ι) (j : κ) :
     scaleRowsBySlope μ C i j = C i j • coordinate (0 : 𝕜) ^ (-μ i) := by
-  rw [scaleRowsBySlope, RingHom.scaleRowsByWeight_apply, Algebra.smul_def, mul_comm]
+  rw [scaleRowsBySlope_eq_scaleRowsByWeight, RingHom.scaleRowsByWeight_apply,
+    Algebra.smul_def, mul_comm]
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlope μ C`. -/
 theorem blockTriangular_scaleRowsBySlope (μ : ι → ℤ) {C : Matrix ι ι 𝕜}
-    (hC : C.BlockTriangular μ) : (scaleRowsBySlope μ C).BlockTriangular μ :=
-  hC.scaleRowsByWeight _ _
+    (hC : C.BlockTriangular μ) : (scaleRowsBySlope μ C).BlockTriangular μ := by
+  rw [scaleRowsBySlope_eq_scaleRowsByWeight]
+  exact hC.scaleRowsByWeight _ _
 
 /-- Laurent expansion of each entry of a matrix scaled by slope. -/
 @[simp↓]
@@ -94,6 +101,15 @@ theorem map_laurentSeries_scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι κ �
   Matrix.ext fun i j ↦ by
     rw [Matrix.map_apply, LaurentSeries.scaleRowsBySlope_apply,
       laurentSeries_scaleRowsBySlope_apply]
+
+/-- A matrix whose diagonal blocks match `scaleRowsBySlope μ C` has entrywise Laurent expansion
+at zero matching `LaurentSeries.scaleRowsBySlope μ C` on those blocks. -/
+theorem map_laurentSeries_apply_eq_scaleRowsBySlope {μ : ι → ℤ} {C : Matrix ι ι 𝕜}
+    {A : Matrix ι ι K} (hdiag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j) :
+    ∀ i j, μ i = μ j → A.map (laurentSeries 0) i j = LaurentSeries.scaleRowsBySlope μ C i j :=
+  fun i j h ↦ by
+    rw [Matrix.map_apply, hdiag i j h, laurentSeries_scaleRowsBySlope_apply,
+      LaurentSeries.scaleRowsBySlope_apply]
 
 /-- A matrix `A` over `meromorphicGerms 𝕜 0` is in *Birkhoff–Guenther normal form* with graded
 part `(μ, C)` if it is block upper triangular for `μ`, agrees with `scaleRowsBySlope μ C` on the
@@ -134,6 +150,7 @@ theorem isBirkhoffGuenther_scaleRowsBySlope (μ : ι → ℤ) {C : Matrix ι ι 
 /-- Row scaling by coordinate powers preserves invertibility of a constant invertible matrix. -/
 theorem isUnit_scaleRowsBySlope [Fintype ι] [DecidableEq ι] (μ : ι → ℤ) (C : GL ι 𝕜) :
     IsUnit (scaleRowsBySlope μ C.val) := by
+  rw [scaleRowsBySlope_eq_scaleRowsByWeight]
   exact RingHom.isUnit_scaleRowsByWeight _ _ _ C fun i ↦
     isUnit_iff_ne_zero.mpr (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜)))
 
@@ -167,9 +184,14 @@ theorem IsBirkhoffGuenther.conj_levi [Fintype ι] [DecidableEq ι] {μ : ι → 
   have hDi_off : ∀ i j, μ i ≠ μ j → D⁻¹.val i j = 0 :=
     (mem_leviSubgroup μ).mp ((leviSubgroup μ 𝕜).inv_mem hD)
   refine ⟨(algebraMap 𝕜 K).blockTriangular_map_conj
-    (leviSubgroup_le_blockTriangularGroup hD) hA.1, fun i j hij ↦ ?_, fun i j hij ℓ hℓ ↦ ?_⟩
-  · exact RingHom.map_mul_mul_map_apply_eq_scaleRowsByWeight (algebraMap 𝕜 K)
-      (fun r ↦ coordinate (0 : 𝕜) ^ (-r)) (C := C) hD_off hDi_off hA.2.1 i j hij
+    (leviSubgroup_le_blockTriangularGroup hD) hA.blockTriangular,
+    fun i j hij ↦ ?_, fun i j hij ℓ hℓ ↦ ?_⟩
+  · rw [scaleRowsBySlope_eq_scaleRowsByWeight]
+    refine RingHom.map_mul_mul_map_apply_eq_scaleRowsByWeight (algebraMap 𝕜 K)
+      (fun r ↦ coordinate (0 : 𝕜) ^ (-r)) (C := C) hD_off hDi_off ?_ i j hij
+    intro k l hkl
+    rw [← scaleRowsBySlope_eq_scaleRowsByWeight]
+    exact hA.apply_of_eq hkl
   · simp only [Matrix.mul_apply, Matrix.map_apply, Finset.sum_mul, map_sum, HahnSeries.coeff_sum]
     refine Finset.sum_eq_zero fun l _ ↦ Finset.sum_eq_zero fun k _ ↦ ?_
     by_cases hlj : μ l = μ j
@@ -467,6 +489,7 @@ private theorem toSquareBlock_scaleRowsBySlope {μ : ι → ℤ} {C : GL ι 𝕜
     A.toSquareBlock μ m =
       coordinate (0 : 𝕜) ^ (-m) • (leviDiagBlock hC m).val.map (algebraMap 𝕜 K) := by
   rw [BlockTriangularGroup.coe_leviDiagBlock]
+  simp only [scaleRowsBySlope_eq_scaleRowsByWeight] at hA
   exact RingHom.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ m hA
 
 private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
@@ -983,23 +1006,29 @@ variable {K m n : Type*} [Field K]
 def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m n K) (z : K) : Matrix m n K :=
   RingHom.scaleRowsByWeight (RingHom.id K) (fun d ↦ z ^ (-d)) μ C
 
+/-- Pointwise row scaling is weighted row scaling by negative slope powers. -/
+theorem scaleRowsBySlopeEval_eq_scaleRowsByWeight (μ : m → ℤ) (C : Matrix m n K) (z : K) :
+    scaleRowsBySlopeEval μ C z =
+      RingHom.scaleRowsByWeight (RingHom.id K) (fun d ↦ z ^ (-d)) μ C := (rfl)
+
 /-- Entrywise formula for `scaleRowsBySlopeEval`. -/
 @[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m n K) (z : K)
     (i : m) (j : n) :
     scaleRowsBySlopeEval μ C z i j = C i j * z ^ (-μ i) := by
-  simp [scaleRowsBySlopeEval, mul_comm]
+  simp [scaleRowsBySlopeEval_eq_scaleRowsByWeight, mul_comm]
 
 /-- Slope scaling is left multiplication by the diagonal of negative slope powers. -/
 theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
     (μ : m → ℤ) (C : Matrix m n K) (z : K) :
     scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
-  rw [scaleRowsBySlopeEval, RingHom.scaleRowsByWeight_eq_diagonal_mul]
+  rw [scaleRowsBySlopeEval_eq_scaleRowsByWeight, RingHom.scaleRowsByWeight_eq_diagonal_mul]
   simp only [RingHom.coe_id, Matrix.map_id, Function.comp_def]
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
 theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}
-    (hC : C.BlockTriangular μ) (z : K) : (scaleRowsBySlopeEval μ C z).BlockTriangular μ :=
-  hC.scaleRowsByWeight _ _
+    (hC : C.BlockTriangular μ) (z : K) : (scaleRowsBySlopeEval μ C z).BlockTriangular μ := by
+  rw [scaleRowsBySlopeEval_eq_scaleRowsByWeight]
+  exact hC.scaleRowsByWeight _ _
 
 /-- Pointwise evaluation of a Birkhoff–Guenther matrix with graded part `(μ, C)` and coordinates
 `u : meromorphicGerms.BirkhoffGuentherParam μ K`. -/
