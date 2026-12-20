@@ -68,7 +68,7 @@ variable [NumberField F] [CharZero K]
 
 /-- The kernel of a unit character is unchanged when we transport the embeddings through
 the relative algebraic closure of `ℚ` in the coefficient field to `ℂ`. -/
-theorem exists_equiv_unitWeightCharacter_ker
+private theorem exists_equiv_unitWeightCharacter_ker
     (hK : Fintype.card (F →+* K) = Module.finrank ℚ F) (m : (F →+* K) → ℤ) :
     ∃ e : (F →+* K) ≃ (F →+* ℂ),
       (unitWeightCharacter m).ker =
