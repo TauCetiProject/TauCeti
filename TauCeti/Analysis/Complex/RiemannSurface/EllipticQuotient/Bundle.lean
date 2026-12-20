@@ -168,7 +168,7 @@ private theorem qBundleHomEquiv_apply_coe (hq : ¬ IsOfFinOrder q) {r s : ℕ}
   rw [qBundleHomEquiv_apply_coe]
   exact (isQuotientCoveringMap_quotientMk q).automorphyHomEquiv_apply_fiberMap _ _ _ _ a.toHom x
 
-@[simp] theorem qBundleHomEquiv_symm_apply (hq : ¬ IsOfFinOrder q) {r s : ℕ}
+@[simp] theorem qBundleHomEquiv_symm_apply_fiberMap (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ) (C : ℂˣ → ((Fin s → ℂ) →L[ℂ] Fin s → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (hC : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin s → ℂ) →L[ℂ] Fin s → ℂ) ω fun z ↦ (C z).val)
@@ -347,7 +347,7 @@ noncomputable def qBundleDetIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
       simp only [AutomorphyFactor.det_apply, AutomorphyFactor.ofZPowers_gen]) _ _)
 
 /-- Fibrewise injectivity of a `q`-bundle morphism matches pointwise injectivity upstairs. -/
-theorem injective_fiberMap_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s : ℕ}
+theorem injective_fiberMap_iff_qBundleHomEquiv (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ) (C : ℂˣ → ((Fin s → ℂ) →L[ℂ] Fin s → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (hC : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin s → ℂ) →L[ℂ] Fin s → ℂ) ω fun z ↦ (C z).val)
@@ -360,7 +360,7 @@ theorem injective_fiberMap_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s : ℕ}
       (AutomorphyFactor.ofZPowers hq B) _ (AutomorphyFactor.ofZPowers hq C) _ a.toHom
 
 /-- Fibrewise surjectivity of a `q`-bundle morphism matches pointwise surjectivity upstairs. -/
-theorem surjective_fiberMap_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s : ℕ}
+theorem surjective_fiberMap_iff_qBundleHomEquiv (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ) (C : ℂˣ → ((Fin s → ℂ) →L[ℂ] Fin s → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (hC : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin s → ℂ) →L[ℂ] Fin s → ℂ) ω fun z ↦ (C z).val)
@@ -373,7 +373,7 @@ theorem surjective_fiberMap_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s : ℕ}
       (AutomorphyFactor.ofZPowers hq B) _ (AutomorphyFactor.ofZPowers hq C) _ a.toHom
 
 /-- Exactness `range = ker` for `q`-bundle morphisms matches pointwise exactness upstairs. -/
-theorem range_fiberMap_eq_ker_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s t : ℕ}
+theorem range_fiberMap_eq_ker_iff_qBundleHomEquiv (hq : ¬ IsOfFinOrder q) {r s t : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ) (C : ℂˣ → ((Fin s → ℂ) →L[ℂ] Fin s → ℂ)ˣ)
     (D : ℂˣ → ((Fin t → ℂ) →L[ℂ] Fin t → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
@@ -421,11 +421,13 @@ noncomputable def qBundleZPowersInvIso (hq : ¬ IsOfFinOrder q)
       qBundle q⁻¹ (isOfFinOrder_inv_iff.not.mpr hq) (fun z ↦ (B (q⁻¹ * z))⁻¹)
         (ContMDiff.units_inv_pi (u := fun z ↦ B (q⁻¹ * z))
           (hB.comp ((contMDiff_const (c := q⁻¹)).mul contMDiff_id))) :=
-  eqToIso (automorphyPullback_subgroupEq (Subgroup.zpowers_inv (g := q))
-    (AutomorphyFactor.ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun z ↦ (B (q⁻¹ * z))⁻¹))
-    (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers_zpowers_inv hq B) _ _
-    (isQuotientCoveringMap_quotientMk q⁻¹) (isQuotientCoveringMap_quotientMk q)
-    (quotientZPowersInvDiffeomorph q) (quotientZPowersInvDiffeomorph_mk q))
+  eqToIso (by
+    rw [qBundle_def, qBundle_def]
+    exact automorphyPullback_subgroupEq (Subgroup.zpowers_inv (g := q))
+      (AutomorphyFactor.ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun z ↦ (B (q⁻¹ * z))⁻¹))
+      (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers_zpowers_inv hq B) _ _
+      (isQuotientCoveringMap_quotientMk q⁻¹) (isQuotientCoveringMap_quotientMk q)
+      (quotientZPowersInvDiffeomorph q) (quotientZPowersInvDiffeomorph_mk q))
 
 /-- The forward fibre map of the tensor comparison transports the coordinate index. -/
 @[simp] theorem qBundleTensorIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r s : ℕ}
@@ -510,10 +512,8 @@ noncomputable def qBundleZPowersInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q⁻¹) (v) (i) :
     (qBundleZPowersInvIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleZPowersInvIso
-  -- The equality is between the underlying automorphy cores defining `qBundle`.
-  erw [eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
-  exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
+  simp only [qBundleZPowersInvIso, eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
+    FiniteRankBundleCore.fiberMap_eqToHom_apply]
 
 /-- The inverse fibre map of the generator reversal comparison transports the coordinate index. -/
 @[simp] theorem qBundleZPowersInvIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q)
@@ -522,9 +522,7 @@ noncomputable def qBundleZPowersInvIso (hq : ¬ IsOfFinOrder q)
     (x : ℂˣ ⧸ Subgroup.zpowers q⁻¹) (v) (i) :
     (qBundleZPowersInvIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleZPowersInvIso
-  -- The equality is between the underlying automorphy cores defining `qBundle`.
-  erw [eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
-  exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
+  simp only [qBundleZPowersInvIso, eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
+    FiniteRankBundleCore.fiberMap_eqToHom_apply]
 
 end TauCeti.RiemannSurface.EllipticQuotient
