@@ -102,8 +102,8 @@ theorem cmType_eq_Φ_or_star_Φ_or_Ψ_or_star_Ψ (Ω : CMType E) :
 /-- The type trace for `Ψ` sums the inclusion and the conjugate of `ιb`. -/
 @[simp]
 theorem typeTrace_Ψ (x : E) : Ψ.typeTrace x = x + conj (ιb x) := by
-  rw [CMType.typeTrace_apply, coe_Ψ, finsum_mem_pair val_ne_star_ιb, AlgHom.coe_toRingHom,
-    coe_val, RingHom.star_apply, Complex.star_def, AlgHom.coe_toRingHom]
+  rw [CMType.typeTrace_apply, coe_Ψ, finsum_mem_pair val_ne_star_ιb]
+  simp [RingHom.star_apply]
 
 /-- The generator has type trace `a - b` for the second CM type. -/
 theorem typeTrace_Ψ_gen : Ψ.typeTrace gen = a - b := by
@@ -160,8 +160,12 @@ theorem inf_reflexField_Φ_reflexField_Ψ :
   have hle : ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ ≤ Φ.reflexField ⊓ Ψ.reflexField := by
     rw [reflexField_Φ, reflexField_Ψ]
     exact adjoin_simple_le_iff.mpr ⟨sqrt_seven_mem_Estar, sqrt_seven_mem_adjoin_sub⟩
-  refine (eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul Nat.prime_two hle inf_le_left
-    (by rw [finrank_reflexField_Φ, finrank_adjoin_sqrt_seven])).resolve_right fun h ↦ ?_
+  have hrel : relfinrank ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ Φ.reflexField = 2 := by
+    have := finrank_bot_mul_relfinrank (hle.trans inf_le_left)
+    rw [finrank_adjoin_sqrt_seven, finrank_reflexField_Φ] at this
+    omega
+  refine (TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime
+    hle inf_le_left (hrel ▸ Nat.prime_two)).resolve_right fun h ↦ ?_
   exact reflexField_Φ_ne_reflexField_Ψ (eq_of_le_of_finrank_eq (h ▸ inf_le_right)
     (finrank_reflexField_Φ.trans finrank_reflexField_Ψ.symm))
 
@@ -219,9 +223,13 @@ theorem mem_reflexiveClosure_and_im_eq_zero_iff {x : ℂ} :
       (adjoin_simple_le_iff.mpr (mem_realField_iff.mpr (ofReal_im _)))
   -- `L ⊓ ℝ` lies between `K` and `L`, where `[L : ℚ] = 2 [K : ℚ]`, and is not `L` since `a ∉ ℝ`.
   have heq : L ⊓ realField = K := by
-    refine (eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul Nat.prime_two (le_inf hKL hKR)
-      inf_le_left (by rw [finrank_normalClosure_E, finrank_adjoin_sqrt_two_sup_adjoin_sqrt_seven])
-      ).resolve_right fun h ↦ a_im_pos.ne' (mem_realField_iff.mp ?_)
+    have hrel : relfinrank K L = 2 := by
+      have := finrank_bot_mul_relfinrank hKL
+      rw [finrank_normalClosure_E, finrank_adjoin_sqrt_two_sup_adjoin_sqrt_seven] at this
+      omega
+    refine (TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime
+      (le_inf hKL hKR) inf_le_left (hrel ▸ Nat.prime_two)).resolve_right
+        fun h ↦ a_im_pos.ne' (mem_realField_iff.mp ?_)
     exact (h ▸ inf_le_right : L ≤ realField) ((le_normalClosure E) (mem_adjoin_simple_self ℚ a))
   rw [reflexiveClosure_E_eq_normalClosure, ← mem_realField_iff, ← mem_inf, heq]
 

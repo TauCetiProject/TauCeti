@@ -5,50 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IntermediateField.Algebraic
+public import Mathlib.FieldTheory.Relrank
 
 /-!
 # Intermediate fields of a prime-degree step
 
-If `K ≤ L` are intermediate fields of `E / F`, with `L` finite over `F` and
-`[L : F] = p [K : F]` for a prime `p`, then every intermediate field between `K` and `L` is one of
-the two ends. The degree of such a field `M` lies in the chain of divisibilities
-`[K : F] ∣ [M : F] ∣ [L : F]`, and a field squeezed between two others is determined by its
-degree. This is a relative form of Mathlib's `IntermediateField.isSimpleOrder_of_finrank_prime`,
+If `K ≤ L` are intermediate fields of `E / F` and `[L : K]` is prime, then every intermediate
+field between `K` and `L` is one of the two ends. No finiteness over `F` is required.
+This is a relative form of Mathlib's `IntermediateField.isSimpleOrder_of_finrank_prime`,
 which treats the step from `⊥` to `⊤`.
 
 ## Main results
 
-* `IntermediateField.eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul`: if `K ≤ M ≤ L` and
-  `[L : F] = p [K : F]` with `p` prime, then `M = K` or `M = L`.
+* `TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime`: if `K ≤ M ≤ L` and
+  `[L : K]` is prime, then `M = K` or `M = L`.
 -/
 
 public section
 
-open Module
+open IntermediateField
 
-namespace IntermediateField
+namespace TauCeti.IntermediateField
 
 variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 
-/-- **Intermediate fields of a prime-degree step.** If `K ≤ M ≤ L` with `L` finite over `F` and
-`[L : F] = p [K : F]` for a prime `p`, then `M` is `K` or `L`. -/
-theorem eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul {K M L : IntermediateField F E}
-    [FiniteDimensional F L] {p : ℕ} (hp : p.Prime) (hKM : K ≤ M) (hML : M ≤ L)
-    (hL : finrank F L = p * finrank F K) : M = K ∨ M = L := by
-  have : FiniteDimensional F M :=
-    .of_injective (inclusion hML).toLinearMap (inclusion hML).injective
-  have : FiniteDimensional F K :=
-    .of_injective (inclusion hKM).toLinearMap (inclusion hKM).injective
-  obtain ⟨k, hk⟩ := finrank_dvd_of_le_right hKM
-  obtain ⟨l, hl⟩ := finrank_dvd_of_le_right hML
-  have hkl : k * l = p := Nat.eq_of_mul_eq_mul_left (finrank_pos (R := F) (M := K)) <| by
-    rw [← mul_assoc, ← hk, ← hl, hL, mul_comm]
-  rcases hp.eq_one_or_self_of_dvd k ⟨l, hkl.symm⟩ with rfl | rfl
-  · exact .inl (eq_of_le_of_finrank_eq hKM (by rw [hk, mul_one])).symm
-  · have hl1 : l = 1 := by
-      have := hp.pos
-      nlinarith
-    exact .inr (eq_of_le_of_finrank_eq hML (by rw [hl, hl1, mul_one]))
+/-- **Intermediate fields of a prime-degree step.** If `K ≤ M ≤ L` and `[L : K]` is prime,
+then `M` is `K` or `L`. -/
+theorem eq_or_eq_of_le_of_le_of_relfinrank_prime {K M L : IntermediateField F E}
+    (hKM : K ≤ M) (hML : M ≤ L) (hp : (relfinrank K L).Prime) : M = K ∨ M = L := by
+  have hmul := relfinrank_mul_relfinrank hKM hML
+  rcases hp.eq_one_or_self_of_dvd _ ⟨_, hmul.symm⟩ with h | h
+  · exact .inl (le_antisymm (relfinrank_eq_one_iff.mp h) hKM)
+  · refine .inr (le_antisymm hML (relfinrank_eq_one_iff.mp ?_))
+    rw [h] at hmul
+    exact Nat.eq_of_mul_eq_mul_left hp.pos (hmul.trans (mul_one _).symm)
 
-end IntermediateField
+end TauCeti.IntermediateField

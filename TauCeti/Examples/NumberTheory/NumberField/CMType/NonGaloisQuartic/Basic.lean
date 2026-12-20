@@ -233,8 +233,12 @@ private theorem finrank_eq_four_and_inf_realField_eq {K L : IntermediateField �
     have hpos : 0 < finrank ℚ L := finrank_pos
     omega
   refine ⟨hL4, ?_⟩
-  refine (eq_or_eq_of_le_of_le_of_finrank_eq_prime_mul Nat.prime_two (le_inf hKL hKR) inf_le_left
-    (by rw [hL4, hK])).resolve_right fun h ↦ hLR ?_
+  have hrel : relfinrank K L = 2 := by
+    have := finrank_bot_mul_relfinrank hKL
+    rw [hK, hL4] at this
+    omega
+  refine (TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime
+    (le_inf hKL hKR) inf_le_left (hrel ▸ Nat.prime_two)).resolve_right fun h ↦ hLR ?_
   exact h ▸ inf_le_right
 
 /-! ### The field `E = ℚ(a)` -/
