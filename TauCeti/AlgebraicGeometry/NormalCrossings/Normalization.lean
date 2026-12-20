@@ -12,14 +12,15 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
+import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # Normalization of a strict normal crossings divisor
@@ -57,23 +58,11 @@ universe u
 
 variable {X : Scheme.{u}} (C : X.SNCData)
 
-private lemma eqToIso_subscheme_hom_subschemeι {I J : X.IdealSheafData} (h : I = J) :
-    (eqToIso (congrArg IdealSheafData.subscheme h)).hom ≫ J.subschemeι = I.subschemeι := by
-  cases h; simp
-
 /-- The divisor ideal sheaf is contained in each component ideal sheaf. -/
 theorem divisor_le_comp (i : C.ι) : C.divisor ≤ C.comp i := by
   classical
   rw [SNCData.divisor_def, ← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
   exact mul_le_of_le_one_left bot_le le_top
-
-private lemma exists_sigmaι_eq (z : C.branches) :
-    ∃ (i : C.ι) (w : (C.comp i).subscheme),
-      Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i w = z := by
-  refine ⟨sigmaIndex (fun j : C.ι ↦ (C.comp j).subscheme) z, ?_⟩
-  change z ∈ Set.range (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme)
-    (sigmaIndex (fun j : C.ι ↦ (C.comp j).subscheme) z))
-  rw [← sigmaIndex_fiber _ (sigmaIndex _ z)]; rfl
 
 /-- The kernel of `C.branchMap` is the intersection of the component ideal sheaves. -/
 theorem ker_branchMap_eq_iInf : C.branchMap.ker = ⨅ i : C.ι, C.comp i := by
@@ -157,33 +146,20 @@ private lemma iInf_span_singleton_eq_prod {R : Type*} [CommRing R] {α : Type*}
     exact Ideal.mul_mem_mul (Ideal.subset_span rfl) hy
 
 private lemma notMem_span_singleton_of_linearIndependent_toCotangent
-    {R : Type*} [CommRing R] [IsLocalRing R] {α : Type*} [Finite α]
+    {R : Type*} [CommRing R] [IsLocalRing R] {α : Type*}
     (f : α → IsLocalRing.maximalIdeal R)
     (hli : LinearIndependent (IsLocalRing.ResidueField R) fun i ↦
       (IsLocalRing.maximalIdeal R).toCotangent (f i))
     {i j : α} (hij : i ≠ j) :
     (f i : R) ∉ Ideal.span {(f j : R)} := by
-  classical
-  cases nonempty_fintype α
   intro hmem
   obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hmem
   have hcot : (IsLocalRing.maximalIdeal R).toCotangent (f i) =
       IsLocalRing.residue R r • (IsLocalRing.maximalIdeal R).toCotangent (f j) := by
     have hsub : f i = r • f j := Subtype.ext (by simp [hr, mul_comm])
     rw [hsub, map_smul]; rfl
-  let c : α → IsLocalRing.ResidueField R :=
-    fun k ↦ if k = i then 1 else if k = j then -IsLocalRing.residue R r else 0
-  have hsum : ∑ k : α, c k • (IsLocalRing.maximalIdeal R).toCotangent (f k) = 0 := by
-    have hsub : ∑ k : α, c k • (IsLocalRing.maximalIdeal R).toCotangent (f k) =
-        ∑ k ∈ ({i, j} : Finset α), c k • (IsLocalRing.maximalIdeal R).toCotangent (f k) :=
-      (Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ by
-        simp [c, show k ≠ i from fun h ↦ hk (h ▸ Finset.mem_insert_self _ _),
-          show k ≠ j from fun h ↦ hk (h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))])
-        |>.symm
-    rw [hsub, Finset.sum_pair hij]
-    simp [c, hij.symm, hcot]
-  have := (Fintype.linearIndependent_iff.mp hli) c hsum i
-  simp [c] at this
+  exact hij (hli.eq_of_smul_apply_eq_smul_apply 1 (IsLocalRing.residue R r) i j one_ne_zero
+    (by simpa using hcot))
 
 /-- For a transverse datum on a regular scheme, the intersection of the components equals the
 divisor product. -/
@@ -298,7 +274,7 @@ private lemma preimage_branchToDivisor_nonCrossingCompOpen (i : C.ι) :
         ((C.comp i).subschemeι ⁻¹ᵁ C.nonCrossingAmbientOpen i) := by
   ext z; constructor
   · intro hz
-    obtain ⟨j, w, rfl⟩ := C.exists_sigmaι_eq z
+    obtain ⟨j, w, rfl⟩ := sigmaι_jointly_surjective (fun i : C.ι ↦ (C.comp i).subscheme) z
     have hmem : (C.comp j).subschemeι w ∈ (C.comp j).support :=
       (C.comp j).range_subschemeι.le ⟨w, rfl⟩
     have hji : j = i := by
@@ -328,20 +304,10 @@ private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.
   have hrange := C.preimage_branchToDivisor_nonCrossingCompOpen i
   let ιi : ((C.comp i).subschemeι ⁻¹ᵁ Wi).toScheme ⟶
       (C.branchToDivisor ⁻¹ᵁ C.nonCrossingCompOpen i).toScheme :=
-    IsOpenImmersion.lift (C.branchToDivisor ⁻¹ᵁ C.nonCrossingCompOpen i).ι
-      (((C.comp i).subschemeι ⁻¹ᵁ Wi).ι ≫ ιcomp) (by
-        rintro _ ⟨w, rfl⟩; rw [Scheme.Opens.range_ι, hrange]; exact ⟨w.val, w.property, rfl⟩)
+    (ιcomp.isoImage ((C.comp i).subschemeι ⁻¹ᵁ Wi) ≪≫ C.branches.isoOfEq hrange.symm).hom
   have hιi : ιi ≫ (C.branchToDivisor ⁻¹ᵁ C.nonCrossingCompOpen i).ι =
-      ((C.comp i).subschemeι ⁻¹ᵁ Wi).ι ≫ ιcomp := IsOpenImmersion.lift_fac _ _ _
-  have : IsOpenImmersion ιi := by
-    have : IsOpenImmersion (ιi ≫ (C.branchToDivisor ⁻¹ᵁ C.nonCrossingCompOpen i).ι) := by
-      rw [hιi]; infer_instance
-    exact IsOpenImmersion.of_comp ιi (C.branchToDivisor ⁻¹ᵁ C.nonCrossingCompOpen i).ι
-  have : Surjective ιi := ⟨fun z ↦ by
-    obtain ⟨w, hw, hwz⟩ := hrange.le z.property
-    refine ⟨⟨w, hw⟩, (C.branchToDivisor ⁻¹ᵁ C.nonCrossingCompOpen i).ι.isOpenEmbedding.injective ?_⟩
-    exact (congrArg (fun f ↦ f ⟨w, hw⟩) hιi).trans hwz⟩
-  have : IsIso ιi := (isIso_iff_isOpenImmersion_and_surjective ιi).mpr ⟨inferInstance, inferInstance⟩
+      ((C.comp i).subschemeι ⁻¹ᵁ Wi).ι ≫ ιcomp := by
+    simp [ιi]
   let e1 := ((C.comp i).isPullback_comap_subschemeι Wi.ι).isoIsPullback _ _
     (isPullback_morphismRestrict (C.comp i).subschemeι Wi)
   let e2 := eqToIso (congrArg IdealSheafData.subscheme
@@ -357,77 +323,27 @@ private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.
       Category.assoc, C.sigmaι_branchMap,
       ← morphismRestrict_ι C.divisor.subschemeι Wi,
       ← Category.assoc e3.hom, IsPullback.isoIsPullback_hom_fst,
-      ← Category.assoc e2.hom,
-      eqToIso_subscheme_hom_subschemeι (C.comap_divisor_nonCrossingAmbientOpen i).symm,
+      ← Category.assoc e2.hom, show e2.hom = _ from eqToIso.hom _,
+      IdealSheafData.eqToHom_subschemeι (C.comap_divisor_nonCrossingAmbientOpen i).symm,
       ← Category.assoc e1.inv, IsPullback.isoIsPullback_inv_fst,
       morphismRestrict_ι]
   have : IsIso (ιi ≫ (C.branchToDivisor ∣_ C.nonCrossingCompOpen i)) := by
     rw [hcomp_eq]; infer_instance
   exact IsIso.of_isIso_comp_left ιi _
 
-private lemma isIso_morphismRestrict_of_le {A B : Scheme.{u}} (f : A ⟶ B)
-    {U V : B.Opens} (hUV : U ≤ V) [IsIso (f ∣_ U)] :
-    IsIso ((f ∣_ V) ∣_ (V.ι ⁻¹ᵁ U)) := by
-  let j : (V.ι ⁻¹ᵁ U).toScheme ⟶ U.toScheme :=
-    IsOpenImmersion.lift U.ι ((V.ι ⁻¹ᵁ U).ι ≫ V.ι)
-      (by rintro _ ⟨y, rfl⟩; exact ⟨⟨y.val.val, y.property⟩, rfl⟩)
-  have hj : j ≫ U.ι = (V.ι ⁻¹ᵁ U).ι ≫ V.ι := IsOpenImmersion.lift_fac _ _ _
-  have : IsOpenImmersion j := by
-    have : IsOpenImmersion (j ≫ U.ι) := by rw [hj]; infer_instance
-    exact IsOpenImmersion.of_comp j U.ι
-  have : Surjective j := ⟨fun y ↦ ⟨⟨⟨y.val, hUV y.property⟩, y.property⟩,
-    U.ι.isOpenEmbedding.injective (congrArg (fun g ↦ g ⟨⟨y.val, hUV y.property⟩, y.property⟩) hj)⟩⟩
-  have : IsIso j := (isIso_iff_isOpenImmersion_and_surjective j).mpr ⟨inferInstance, inferInstance⟩
-  have hmem_pre (x : ((f ∣_ V) ⁻¹ᵁ (V.ι ⁻¹ᵁ U)).toScheme) : x.val.val ∈ f ⁻¹ᵁ U := by
-    have hx : (f ∣_ V ≫ V.ι) x.val ∈ U := x.property
-    rwa [morphismRestrict_ι] at hx
-  have hmem_res (y : (f ⁻¹ᵁ U).toScheme) :
-      (⟨y.val, hUV y.property⟩ : (f ⁻¹ᵁ V).toScheme) ∈ (f ∣_ V) ⁻¹ᵁ (V.ι ⁻¹ᵁ U) := by
-    change (f ∣_ V ≫ V.ι) ⟨y.val, hUV y.property⟩ ∈ U
-    rw [morphismRestrict_ι]; exact y.property
-  let k : ((f ∣_ V) ⁻¹ᵁ (V.ι ⁻¹ᵁ U)).toScheme ⟶ (f ⁻¹ᵁ U).toScheme :=
-    IsOpenImmersion.lift (f ⁻¹ᵁ U).ι (((f ∣_ V) ⁻¹ᵁ (V.ι ⁻¹ᵁ U)).ι ≫ (f ⁻¹ᵁ V).ι)
-      (by rintro _ ⟨x, rfl⟩; exact ⟨⟨x.val.val, hmem_pre x⟩, rfl⟩)
-  have hk : k ≫ (f ⁻¹ᵁ U).ι = ((f ∣_ V) ⁻¹ᵁ (V.ι ⁻¹ᵁ U)).ι ≫ (f ⁻¹ᵁ V).ι :=
-    IsOpenImmersion.lift_fac _ _ _
-  have : IsOpenImmersion k := by
-    have : IsOpenImmersion (k ≫ (f ⁻¹ᵁ U).ι) := by rw [hk]; infer_instance
-    exact IsOpenImmersion.of_comp k (f ⁻¹ᵁ U).ι
-  have : Surjective k := ⟨fun y ↦ ⟨⟨⟨y.val, hUV y.property⟩, hmem_res y⟩,
-    (f ⁻¹ᵁ U).ι.isOpenEmbedding.injective
-      (congrArg (fun g ↦ g ⟨⟨y.val, hUV y.property⟩, hmem_res y⟩) hk)⟩⟩
-  have : IsIso k := (isIso_iff_isOpenImmersion_and_surjective k).mpr ⟨inferInstance, inferInstance⟩
-  have hfac : (f ∣_ V) ∣_ (V.ι ⁻¹ᵁ U) = k ≫ (f ∣_ U) ≫ inv j := by
-    rw [← cancel_mono (j ≫ U.ι)]
-    simp only [Category.assoc, IsIso.inv_hom_id_assoc]
-    rw [morphismRestrict_ι, ← Category.assoc k, hk, hj, Category.assoc,
-      ← Category.assoc ((f ∣_ V) ∣_ _), morphismRestrict_ι, Category.assoc, morphismRestrict_ι]
-  rw [hfac]; infer_instance
-
 /-- `C.branchToDivisor` is an isomorphism over `C.nonCrossingOpen`. -/
 instance isIso_morphismRestrict_branchToDivisor_nonCrossingOpen :
     IsIso (C.branchToDivisor ∣_ C.nonCrossingOpen) := by
-  have hcov : ⨆ i : C.ι, C.nonCrossingOpen.ι ⁻¹ᵁ C.nonCrossingCompOpen i = ⊤ :=
-    eq_top_iff.mpr fun y _ ↦ by
-      obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
-        ((C.iSup_nonCrossingCompOpen_eq).ge y.property)
-      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨i, hi⟩
-  rw [← MorphismProperty.isomorphisms.iff,
-    IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := .isomorphisms _) _ hcov]
-  intro i
-  rw [MorphismProperty.isomorphisms.iff]
-  have := C.isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen i
-  exact isIso_morphismRestrict_of_le C.branchToDivisor (C.nonCrossingCompOpen_le_nonCrossingOpen i)
+  rw [← C.iSup_nonCrossingCompOpen_eq]
+  exact C.branchToDivisor.isIso_morphismRestrict_iSup _
+    C.isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen
 
 /-- The branch scheme of a transverse datum on a locally Noetherian scheme is regular. -/
 theorem IsTransverse.isRegular_branches {C : X.SNCData} (hC : C.IsTransverse)
     [IsLocallyNoetherian X] : TauCeti.AlgebraicGeometry.IsRegular C.branches :=
   have : IsLocallyNoetherian C.branches := LocallyOfFiniteType.isLocallyNoetherian C.branchMap
-  ⟨fun z ↦ by
-    obtain ⟨i, w, rfl⟩ := C.exists_sigmaι_eq z
-    have := hC.isRegular_comp i
-    exact (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_iff_of_isOpenImmersion
-      (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i) w).mpr inferInstance⟩
+  (isRegular_iff_openCover (sigmaOpenCover (fun i : C.ι ↦ (C.comp i).subscheme))).mpr
+    hC.isRegular_comp
 
 private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransverse)
     (i : C.ι) {η : (C.comp i).subscheme} (hη_max : IsMax η) :
@@ -454,7 +370,8 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
   have h2 := ((SNCData.isTransverse_iff C).mp hC {i, j} (by simp)).2 y
   rw [hy, Finset.card_pair hji.symm] at h2
   have he_map : (C.stratum {i}).subschemeι (e.hom η) = (C.comp i).subschemeι η := by
-    rw [← Scheme.Hom.comp_apply, eqToIso_subscheme_hom_subschemeι (C.stratum_singleton i).symm]
+    rw [← Scheme.Hom.comp_apply, show e.hom = _ from eqToIso.hom _,
+      IdealSheafData.eqToHom_subschemeι (C.stratum_singleton i).symm]
   have hstalk : ringKrullDim ((C.stratum {i}).subscheme.presheaf.stalk (e.hom η)) =
       ringKrullDim ((C.comp i).subscheme.presheaf.stalk η) :=
     ringKrullDim_eq_of_ringEquiv (asIso (e.hom.stalkMap η)).commRingCatIsoToRingEquiv
@@ -476,21 +393,11 @@ theorem IsTransverse.dense_preimage_branchToDivisor_nonCrossingOpen {C : X.SNCDa
     Dense (C.branchToDivisor ⁻¹ᵁ C.nonCrossingOpen : Set C.branches) := by
   rw [dense_iff_inter_open]
   intro U hU ⟨z, hzU⟩
-  obtain ⟨i, w, rfl⟩ := C.exists_sigmaι_eq z
-  have := hC.isRegular_comp i
-  have : IsLocallyNoetherian (C.comp i).subscheme :=
-    LocallyOfFiniteType.isLocallyNoetherian (C.comp i).subschemeι
-  obtain ⟨c, hc, hwc⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible {w}
-    (isIrreducible_singleton (x := w))
-  have hcOpen : IsOpen c :=
-    TauCeti.AlgebraicGeometry.isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
-      (fun _ ↦ inferInstance) hc
-  obtain ⟨η, hη⟩ := QuasiSober.sober hc.1 (isClosed_of_mem_irreducibleComponents c hc)
-  have hη_mem : η ∈ c := hη ▸ subset_closure (Set.mem_singleton η)
-  have hη_spec : η ⤳ w := specializes_iff_mem_closure.mpr (hη.symm ▸ hwc rfl)
+  obtain ⟨i, w, rfl⟩ := sigmaι_jointly_surjective (fun i : C.ι ↦ (C.comp i).subscheme) z
+  obtain ⟨η, -, hη_spec, hmax⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ w)
   have hη_max : IsMax η := fun y hy ↦ by
     rw [Scheme.le_iff_specializes] at hy ⊢
-    exact specializes_iff_mem_closure.mpr (hη.symm ▸ hy.mem_open hcOpen hη_mem)
+    rw [hmax y (Set.mem_univ y) hy]
   let ιi : (C.comp i).subscheme ⟶ C.branches :=
     Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i
   exact ⟨ιi η, (hη_spec.map ιi.continuous).mem_open hU hzU,
@@ -501,10 +408,8 @@ theorem IsTransverse.dense_preimage_branchToDivisor_nonCrossingOpen {C : X.SNCDa
 theorem IsTransverse.dense_nonCrossingOpen {C : X.SNCData} (hC : C.IsTransverse)
     [IsLocallyNoetherian X] : Dense (C.nonCrossingOpen : Set C.divisor.subscheme) := by
   have hd := hC.dense_preimage_branchToDivisor_nonCrossingOpen
-  intro y
-  obtain ⟨z, rfl⟩ := C.branchToDivisor.surjective y
-  exact closure_mono (Set.image_preimage_subset _ _)
-    (image_closure_subset_closure_image C.branchToDivisor.continuous ⟨z, hd z, rfl⟩)
+  exact C.branchToDivisor.surjective.denseRange.dense_of_mapsTo
+    C.branchToDivisor.continuous hd (fun _ h ↦ h)
 
 /-- For a transverse datum on a locally Noetherian scheme, `C.branchToDivisor` is a
 modification. -/

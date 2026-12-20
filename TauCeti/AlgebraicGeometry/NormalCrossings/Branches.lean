@@ -436,85 +436,38 @@ section BaseChange
 
 variable {X' : Scheme.{u}} (g : X' ⟶ X)
 
-private noncomputable def branchesBaseChangeSummand (i : C.ι) :
-    ((C.comap g).comp i).subscheme ⟶ pullback C.branchMap g :=
-  pullback.lift
-    (IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
-        ((C.comp i).le_map_comap g) ≫
-      Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i)
-    ((C.comap g).comp i).subschemeι
-    (by rw [Category.assoc, C.sigmaι_branchMap, IdealSheafData.subschemeMap_subschemeι])
-
-private lemma isPullback_branchesBaseChangeSummand (i : C.ι) :
+private lemma isPullback_branchMap :
     IsPullback
-      (IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
-        ((C.comp i).le_map_comap g))
-      (C.branchesBaseChangeSummand g i)
-      (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i)
-      (pullback.fst C.branchMap g) := by
-  refine IsPullback.of_bot
-    (v₂₁ := pullback.snd C.branchMap g) (v₂₂ := C.branchMap)
-    ?_ (pullback.lift_fst _ _ _).symm (IsPullback.of_hasPullback C.branchMap g)
-  have h1 : C.branchesBaseChangeSummand g i ≫ pullback.snd C.branchMap g =
-      ((C.comp i).comap g).subschemeι := pullback.lift_snd _ _ _
-  have h2 : Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i ≫ C.branchMap =
-      (C.comp i).subschemeι := C.sigmaι_branchMap i
-  rw [h1, h2]
-  exact ((C.comp i).isPullback_comap_subschemeι g).flip
-
-private lemma isOpenImmersion_branchesBaseChangeSummand (i : C.ι) :
-    IsOpenImmersion (C.branchesBaseChangeSummand g i) :=
-  MorphismProperty.of_isPullback (C.isPullback_branchesBaseChangeSummand g i) inferInstance
-
-private lemma disjoint_range_branchesBaseChangeSummand :
-    Pairwise (Function.onFun Disjoint fun i : C.ι ↦
-      Set.range (C.branchesBaseChangeSummand g i)) := fun i j hij ↦
-  Set.disjoint_iff.mpr fun _ ⟨⟨yi, hyi⟩, ⟨yj, hyj⟩⟩ ↦ hij <| by
-    have h1 := congrArg (pullback.fst C.branchMap g) (hyi.trans hyj.symm)
-    rw [← Scheme.Hom.comp_apply, branchesBaseChangeSummand, pullback.lift_fst,
-      ← Scheme.Hom.comp_apply, branchesBaseChangeSummand, pullback.lift_fst] at h1
-    simpa only [Scheme.Hom.comp_apply, sigmaIndex_ι] using
-      congrArg (sigmaIndex fun k : C.ι ↦ (C.comp k).subscheme) h1
+      (Sigma.desc fun i : C.ι ↦
+        IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
+          ((C.comp i).le_map_comap g) ≫ Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i)
+      (C.comap g).branchMap C.branchMap g :=
+  IsUniversalColimit.isPullback_of_isColimit_right
+    (FinitaryPreExtensive.isUniversal_finiteCoproducts
+      (coproductIsCoproduct (fun i : C.ι ↦ (C.comp i).subscheme)))
+    (fun i ↦ (C.comp i).subschemeι) C.branchMap g _ _
+    (fun i ↦ ((C.comp i).isPullback_comap_subschemeι g).flip)
+    (coproductIsCoproduct (fun i : C.ι ↦ ((C.comp i).comap g).subscheme)) C.sigmaι_branchMap
 
 /-- **Base change of the branch scheme.** For any morphism `g : X' ⟶ X`, the branch scheme of
 `C.comap g` is canonically isomorphic over `X'` to `C.branches ×_X X'`. -/
 noncomputable def branchesBaseChangeIso :
     (C.comap g).branches ≅ pullback C.branchMap g :=
-  let φ := Sigma.desc (C.branchesBaseChangeSummand g)
-  haveI : ∀ i, IsOpenImmersion (C.branchesBaseChangeSummand g i) :=
-    C.isOpenImmersion_branchesBaseChangeSummand g
-  haveI : IsOpenImmersion φ := isOpenImmersion_sigmaDesc _
-    (C.branchesBaseChangeSummand g) (C.disjoint_range_branchesBaseChangeSummand g)
-  haveI : Surjective φ := ⟨fun z ↦ by
-    let i := sigmaIndex (fun j : C.ι ↦ (C.comp j).subscheme) (pullback.fst C.branchMap g z)
-    have hz : pullback.fst C.branchMap g z ∈
-        Set.range (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i) := by
-      rw [← sigmaIndex_fiber (fun j : C.ι ↦ (C.comp j).subscheme) i]; rfl
-    have hrange := Scheme.Pullback.range_snd_of_isPullback
-      (C.isPullback_branchesBaseChangeSummand g i)
-    obtain ⟨y, hy⟩ : z ∈ Set.range (C.branchesBaseChangeSummand g i) := hrange.symm ▸ hz
-    exact ⟨Sigma.ι (fun j : (C.comap g).ι ↦ ((C.comap g).comp j).subscheme) i y, by
-      rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc, hy]⟩⟩
-  haveI : IsIso φ := (isIso_iff_isOpenImmersion_and_surjective φ).mpr ⟨inferInstance, inferInstance⟩
-  (asIso φ)
+  (C.isPullback_branchMap g).isoPullback
 
 /-- The second projection of `branchesBaseChangeIso` is the branch map of `C.comap g`. -/
 @[reassoc (attr := simp)] theorem branchesBaseChangeIso_hom_snd :
     (C.branchesBaseChangeIso g).hom ≫ pullback.snd C.branchMap g = (C.comap g).branchMap :=
-  Sigma.hom_ext _ _ fun i ↦ by
-    rw [(C.comap g).sigmaι_branchMap i]
-    change Sigma.ι (fun j : (C.comap g).ι ↦ ((C.comap g).comp j).subscheme) i ≫
-      Sigma.desc (C.branchesBaseChangeSummand g) ≫ pullback.snd C.branchMap g = _
-    rw [Sigma.ι_comp_desc_assoc, branchesBaseChangeSummand, pullback.lift_snd]
+  (C.isPullback_branchMap g).isoPullback_hom_snd
 
-/-- On each summand `i`, `branchesBaseChangeIso.hom ≫ pullback.fst` is `subschemeMap ≫ Sigma.ι`. -/
+/-- On each summand the first projection is the induced map followed by inclusion. -/
 @[reassoc (attr := simp)] theorem sigmaι_branchesBaseChangeIso_hom_fst (i : C.ι) :
     Sigma.ι (fun j : (C.comap g).ι ↦ ((C.comap g).comp j).subscheme) i ≫
         (C.branchesBaseChangeIso g).hom ≫ pullback.fst C.branchMap g =
       IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
           ((C.comp i).le_map_comap g) ≫
         Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i := by
-  simp [branchesBaseChangeIso, branchesBaseChangeSummand]
+  rw [branchesBaseChangeIso, IsPullback.isoPullback_hom_fst, Sigma.ι_comp_desc]
 
 /-- The inverse of `branchesBaseChangeIso` lies over `X'`. -/
 @[reassoc (attr := simp)] theorem branchesBaseChangeIso_inv_branchMap :
