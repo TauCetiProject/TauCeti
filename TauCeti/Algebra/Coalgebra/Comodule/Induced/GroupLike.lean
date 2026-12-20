@@ -50,7 +50,7 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 
 ## Main declarations
 
-* `TauCeti.Comodule.leftSemiInvariants`: the elements `c` with `∑ f c₁ ⊗ c₂ = h ⊗ c`, for a linear
+* `LinearMap.leftSemiInvariants`: the elements `c` with `∑ f c₁ ⊗ c₂ = h ⊗ c`, for a linear
   map `f` and any `h`, as a subcomodule of the regular comodule.
 * `GroupLike.leftWeightSubcomodule`: the functions with `F(b g) = χ(b) F(g)`, as a subcomodule of
   the regular comodule.
@@ -96,18 +96,18 @@ variable [AddCommMonoid D] [Module R D]
 `∑ f c₁ ⊗ c₂ = h ⊗ c` form a subcomodule of the regular comodule. For a function on a group this
 says that the function is semi-invariant under the left translations by a subgroup, and the coaction
 is the right translation. -/
-noncomputable def leftSemiInvariants (f : C →ₗ[R] D) (h : D) : Subcomodule R C C :=
+noncomputable def _root_.LinearMap.leftSemiInvariants (f : C →ₗ[R] D) (h : D) : Subcomodule R C C :=
   Hom.ker (Hom.cofreeLift (C := C) f -
     Hom.cofreeLift (C := C) (LinearMap.toSpanSingleton R D h ∘ₗ Coalgebra.counit))
 
 /-- An element `c` is left semi-invariant exactly when `∑ f c₁ ⊗ c₂ = h ⊗ c`. -/
 @[simp]
-theorem mem_leftSemiInvariants {f : C →ₗ[R] D} {h : D} {c : C} :
-    c ∈ leftSemiInvariants f h ↔ f.rTensor C (Coalgebra.comul c) = h ⊗ₜ[R] c := by
+theorem _root_.LinearMap.mem_leftSemiInvariants {f : C →ₗ[R] D} {h : D} {c : C} :
+    c ∈ f.leftSemiInvariants h ↔ f.rTensor C (Coalgebra.comul c) = h ⊗ₜ[R] c := by
   -- `sub_eq_zero` needs a group; this is the instance `Hom.sub_apply` uses for the difference
   -- in `leftSemiInvariants`.
   let _ : AddCommGroup (D ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
-  rw [leftSemiInvariants, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
+  rw [LinearMap.leftSemiInvariants, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
 
 end SemiInvariants
@@ -131,14 +131,14 @@ consists of the `c` with `∑ f c₁ ⊗ c₂ = χ ⊗ c` (`GroupLike.mem_leftWe
 functions `F` with `F(b g) = χ(b) F(g)`, under right translation. -/
 noncomputable def leftWeightSubcomodule (χ : GroupLike R D) (f : C →ₗc[R] D) :
     Subcomodule R C C :=
-  leftSemiInvariants (f : C →ₗ[R] D) (χ : D)
+  (f : C →ₗ[R] D).leftSemiInvariants (χ : D)
 
 /-- An element `c` has left weight `χ` exactly when `∑ f c₁ ⊗ c₂ = χ ⊗ c`. -/
 @[simp]
 theorem mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D} {c : C} :
     c ∈ χ.leftWeightSubcomodule f ↔
       (f : C →ₗ[R] D).rTensor C (Coalgebra.comul c) = (χ : D) ⊗ₜ[R] c :=
-  mem_leftSemiInvariants
+  LinearMap.mem_leftSemiInvariants
 
 /-- **Matrix coefficients of a semi-invariant functional have its weight.** Let `φ` be a linear
 functional on a `C`-comodule `M` which is semi-invariant of weight `χ` along `f`: the image under

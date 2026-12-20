@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The finite projective presentation of a bi-invariant coefficient function
@@ -29,8 +30,7 @@ invariant functional on a finite projective comodule, over a Dedekind domain and
 and flat `D`. The comodule is a subcomodule of `C`, the vector is `c` itself, and the functional is
 the counit, which is the evaluation of functions at the unit. For this the comodule must consist of
 elements that are invariant on the left. These elements form the subcomodule
-`TauCeti.Comodule.leftSemiInvariants`, because the right coaction commutes with the left
-translations.
+`LinearMap.leftSemiInvariants`, because the right coaction commutes with the left translations.
 
 Fargues and Scholze use this presentation to define the excursion operator of a function: `c` is the
 coefficient of an excursion datum with `α_c = c` and `β_c` the evaluation at the unit.
@@ -55,11 +55,12 @@ namespace TauCeti.Comodule
 variable {R C D : Type*} [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C]
   [AddCommGroup D] [Module R D] {f : C →ₗ[R] D} {h : D}
 
-/-- **The finite presentation of a bi-invariant coefficient function.** Let `c` be an element of a
-projective coalgebra over a Dedekind domain, with `(f ⊗ id)(Δ c) = h ⊗ c` and
-`(id ⊗ f)(Δ c) = c ⊗ g`. Then there is a finite projective subcomodule `W` of the regular comodule
-that contains `c`, such that `c` is a semi-invariant vector of `W`, the counit is a semi-invariant
-functional on `W`, and `c` is the matrix coefficient of this vector and this functional. -/
+/-- **The finite presentation of a bi-invariant coefficient function.** Let `f : C →ₗ[R] D` be a
+linear map from a projective coalgebra over a Dedekind domain to a flat `R`-module `D`. Let `c` be
+an element of `C` with `(f ⊗ id)(Δ c) = h ⊗ c` and `(id ⊗ f)(Δ c) = c ⊗ g`. Then there is a finite
+projective subcomodule `W` of the regular comodule that contains `c`, such that `c` is a
+semi-invariant vector of `W`, the counit is a semi-invariant functional on `W`, and `c` is the
+matrix coefficient of this vector and this functional. -/
 theorem exists_finite_projective_subcomodule_matrixCoefficient_eq [IsDedekindDomain R]
     [Module.Projective R C] [Module.Flat R D] {g : D} {c : C}
     (hl : f.rTensor C (comul c) = h ⊗ₜ[R] c) (hr : f.lTensor C (comul c) = c ⊗ₜ[R] g) :
@@ -70,7 +71,7 @@ theorem exists_finite_projective_subcomodule_matrixCoefficient_eq [IsDedekindDom
       (∀ w : W, f (matrixCoefficient (R := R) (C := C) φ w) = φ w • h) ∧
       matrixCoefficient (R := R) (C := C) φ m = c := by
   obtain ⟨W, hW, hfin, hcW⟩ :=
-    Subcomodule.exists_finite_le_of_mem (mem_leftSemiInvariants.2 hl)
+    Subcomodule.exists_finite_le_of_mem (LinearMap.mem_leftSemiInvariants.2 hl)
   have : Module.Finite R W := hfin
   have : Module.IsTorsionFree R W := inferInstanceAs (Module.IsTorsionFree R W.toSubmodule)
   have : Module.FinitePresentation R W := Module.finitePresentation_of_finite R W
@@ -81,13 +82,10 @@ theorem exists_finite_projective_subcomodule_matrixCoefficient_eq [IsDedekindDom
     fun _ ↦ rfl, ?_, fun w ↦ ?_, hφ _⟩
   · apply Module.Flat.rTensor_preserves_injective_linearMap (M := D) W.subtype.toLinearMap
       W.subtype_injective
-    have h₁ := W.subtype.map_coact_apply ⟨c, hcW⟩
-    rw [← LinearMap.rTensor_def] at h₁
-    rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      LinearMap.comp_apply, h₁]
+    rw [← LinearMap.lTensor_rTensor_comm, Subcomodule.subtype_toLinearMap, W.subtype_rTensor_coact]
     simpa using hr
   · rw [hφ]
     exact TauCeti.Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul
-      (mem_leftSemiInvariants.1 (hW w.property))
+      (LinearMap.mem_leftSemiInvariants.1 (hW w.property))
 
 end TauCeti.Comodule
