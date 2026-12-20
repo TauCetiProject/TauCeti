@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
@@ -54,12 +55,11 @@ The proof splits `U` into the compact truncation `Σ₂` (`TauCeti.ThricePunctur
 * **The core.** On `Σ₂` every longitudinal coordinate is at most `2`, so once `R_k > 3` the
   pre-glued map is `u` there, and the `Lᵖ` norms over `Σ₂` tend to zero by uniform convergence
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
-* **The ends.** Each end is a conformal band chart of `U`
-  (`TauCeti.Floer.movingEndsOutputBandChart`, `TauCeti.Floer.movingEndsInputBandChart`), in which
-  beyond the height `2` the conformal factor `r √ρ` lies between `1` and a constant. On the input
-  ends this holds for disjoint input discs; on the output end it holds for centers in the disc
-  `|w| ≤ 2 exp (2π)`
-  (`TauCeti.Floer.norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none`). The
+* **The ends.** Each end is a conformal band chart of `U` (`TauCeti.Floer.movingEndBandChart`),
+  in which beyond the height `2` the conformal factor `r √ρ` lies between `1`
+  (`TauCeti.Floer.one_le_movingEndBandChart_scale_mul_sqrt`) and a constant, for disjoint input
+  discs with centers in the disc `|w| ≤ 2 exp (2π)`
+  (`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`). The
   ends are disjoint beyond the height `1` (`TauCeti.Floer.movingEndCoord_le_one_of_ne`), so on the
   ends that do not break the pre-glued map is `u`, and the orthonormal jets tend to zero by
   `TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq`. On
@@ -94,18 +94,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ι : Type*} [Fi
 
 /-! ### The ends as conformal band charts -/
 
-/-- The conformal band chart of the end `e` of a sphere with moving input ends. -/
-private noncomputable def movingEndsBandChart (c : ι → ℂ) (ha : ∀ i, a i ≠ 0) :
-    Option ι → ConformalBandChart (movingEndsDomain c)
-  | none => movingEndsOutputBandChart c
-  | some i => movingEndsInputBandChart c a i (ha i)
-
-private theorem movingEndsBandChart_chart (c : ι → ℂ) (ha : ∀ i, a i ≠ 0) (e : Option ι) :
-    (movingEndsBandChart c ha e).chart = movingEndChart c a e := by
-  cases e with
-  | none => rw [movingEndChart_none]; exact movingEndsOutputBandChart_chart c
-  | some i => exact movingEndsInputBandChart_chart (ha i)
-
 section Geometry
 
 variable (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
@@ -113,41 +101,22 @@ variable (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + �
 include ha hsep hout
 
 /-- Beyond the height `2`, the chart of each end lands in `U`, and the conformal factor `r √ρ`
-read in it lies between `1` and a constant. -/
-private theorem movingEndsBandChart_mem_and_exists_bound (e : Option ι) :
-    (∀ ζ : ℝ × ℝ, 2 ≤ ζ.1 → (movingEndsBandChart c ha e).chart ζ ∈ movingEndsDomain c) ∧
+read in it lies between `1` and a constant: the hypotheses of the band-chart end steps, collected
+from `TauCeti.Floer.movingEndChart_mem_of_one_lt`,
+`TauCeti.Floer.one_le_movingEndBandChart_scale_mul_sqrt` and
+`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`. -/
+private theorem movingEndBandChart_mem_and_exists_bound (e : Option ι) :
+    (∀ ζ : ℝ × ℝ, 2 ≤ ζ.1 →
+      (movingEndBandChart c a e fun i _ ↦ ha i).chart ζ ∈ movingEndsDomain c) ∧
       ∃ M, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
-        1 ≤ (movingEndsBandChart c ha e).scale ζ *
-            √(movingEndsWeight c ((movingEndsBandChart c ha e).chart ζ)) ∧
-          (movingEndsBandChart c ha e).scale ζ *
-            √(movingEndsWeight c ((movingEndsBandChart c ha e).chart ζ)) ≤ M := by
-  refine ⟨fun ζ hζ ↦ by
-    rw [movingEndsBandChart_chart]
-    exact movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout (by linarith), ?_⟩
-  cases e with
-  | none =>
-    simp only [movingEndsBandChart]
-    have hc (i : ι) : ‖c i‖ ≤ 2 * exp (2 * π) := by linarith [hout i, norm_nonneg (a i)]
-    refine ⟨2 * π * √(4 * Fintype.card ι + 1), fun ζ hζ ↦
-      ⟨(by linarith [two_le_pi] : (1 : ℝ) ≤ π).trans
-        (pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight (by linarith)), ?_⟩⟩
-    refine ConformalBandChart.scale_mul_sqrt_le_of_mul_sq_le _ (by positivity) ?_
-    -- Beyond the height `2` of the output end, `ρ |w|² ≤ 4 |ι| + 1`.
-    have hw := norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none (a := a) hc
-      (z := positiveEndChart inf ζ)
-      (by rwa [movingEndCoord_none, fst_positiveEndCoord_positiveEndChart])
-    have hρ := movingEndsWeight_pos c (positiveEndChart inf ζ)
-    rw [← div_eq_mul_inv, le_div_iff₀ hρ, mul_comm] at hw
-    have hK : (2 * π * √(4 * Fintype.card ι + 1)) ^ 2 =
-        (2 * π) ^ 2 * (4 * Fintype.card ι + 1) := by rw [mul_pow, Real.sq_sqrt (by positivity)]
-    rw [movingEndsOutputBandChart_scale, movingEndsOutputBandChart_chart,
-      positiveEndChartScale_apply, endCenter_inf, sub_zero, hK]
-    nlinarith [mul_le_mul_of_nonneg_left hw (sq_nonneg (2 * π))]
-  | some i =>
-    simp only [movingEndsBandChart]
-    exact ⟨_, fun ζ hζ ↦ ⟨(by linarith [two_le_pi] : (1 : ℝ) ≤ 2 * π).trans
-        (two_mul_pi_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) ζ),
-      movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le ha hsep (by linarith)⟩⟩
+        1 ≤ (movingEndBandChart c a e fun i _ ↦ ha i).scale ζ *
+            √(movingEndsWeight c ((movingEndBandChart c a e fun i _ ↦ ha i).chart ζ)) ∧
+          (movingEndBandChart c a e fun i _ ↦ ha i).scale ζ *
+            √(movingEndsWeight c ((movingEndBandChart c a e fun i _ ↦ ha i).chart ζ)) ≤ M := by
+  obtain ⟨M, hM⟩ := exists_forall_movingEndBandChart_scale_mul_sqrt_le ha hsep hout e
+  rw [movingEndBandChart_chart]
+  exact ⟨fun ζ hζ ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout (by linarith),
+    M, fun ζ hζ ↦ ⟨one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith), hM ζ hζ⟩⟩
 
 /-! ### The orthonormal jets near a broken configuration -/
 
@@ -202,15 +171,16 @@ private theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_movin
     · subst he
       exact hglued
     obtain ⟨y, huy, hwy⟩ := hy e he
-    obtain ⟨hΦU, M, hM⟩ := movingEndsBandChart_mem_and_exists_bound ha hsep hout e
-    have hΦ := movingEndsBandChart_chart c ha e
-    refine (movingEndsBandChart c ha e).tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq
-      hρ hp (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) zero_le_two
+    obtain ⟨hΦU, M, hM⟩ := movingEndBandChart_mem_and_exists_bound ha hsep hout e
+    have hΦ := movingEndBandChart_chart (c := c) e fun i _ ↦ ha i
+    refine ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq
+      (movingEndBandChart c a e fun i _ ↦ ha i) hρ hp
+      (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) zero_le_two
       (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, movingEndCoord_movingEndChart fun i _ ↦ ha i]) hΦU hM
       hκ hu hw hfc ?_ hwu hdwu (by rwa [hΦ]) (by rwa [hΦ])
     filter_upwards [hg] with k hk ζ hζ
     -- A point beyond the height `2` of `e` is at height at most `1` on `e₀`.
-    have he₁ : 1 < movingEndCoord c a e ((movingEndsBandChart c ha e).chart ζ) := by
+    have he₁ : 1 < movingEndCoord c a e ((movingEndBandChart c a e fun i _ ↦ ha i).chart ζ) := by
       rw [hΦ, movingEndCoord_movingEndChart fun i _ ↦ ha i]
       linarith
     exact hk _ (hΦU ζ hζ.le)
@@ -296,8 +266,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_mo
   have hfc : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - preglueEnd inf x u v (R k)) (movingEndsDomain c) :=
     (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ (hw k).sub
       (contDiffOn_preglueEnd_inf hx hxp hv hvp hk (isOpen_movingEndsDomain c) hu)
-  obtain ⟨hΦU, M, hM⟩ := movingEndsBandChart_mem_and_exists_bound ha hsep hout none
-  have hΦ := movingEndsBandChart_chart c ha none
+  obtain ⟨hΦU, M, hM⟩ := movingEndBandChart_mem_and_exists_bound ha hsep hout none
+  have hΦ := movingEndBandChart_chart (c := c) none fun i _ ↦ ha i
   rw [movingEndChart_none] at hΦ
   refine eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_movingEnds ha hsep hout none
     (C := C) (T₁ := T₁) hp hκ hu hw hfc ?_ hwu hdwu ?_ fun e he ↦ ?_
@@ -307,7 +277,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_mo
     exact preglueEnd_inf_eventuallyEq_of_lt (by linarith) (by linarith)
   · rw [← hΦ] at hwv hdwv hux hwx hwxp
     exact ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue
-      (movingEndsBandChart c ha none) hρ hp
+      (movingEndBandChart c a none fun i _ ↦ ha i) hρ hp
       (measurableSet_lt measurable_const (measurable_movingEndCoord c a none)) zero_le_two
       (fun ζ ↦ by
         rw [hΦ, mem_ofPred_eq, movingEndCoord_none, fst_positiveEndCoord_positiveEndChart])
@@ -393,8 +363,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
       (movingEndsDomain c) :=
     (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ (hw k).sub
       (contDiffOn_preglueAffineEnd (ha i) hx hxp hv hvp hk (isOpen_movingEndsDomain c) hUc hu)
-  obtain ⟨hΦU, M, hM⟩ := movingEndsBandChart_mem_and_exists_bound ha hsep hout (some i)
-  have hΦ := movingEndsBandChart_chart c ha (some i)
+  obtain ⟨hΦU, M, hM⟩ := movingEndBandChart_mem_and_exists_bound ha hsep hout (some i)
+  have hΦ := movingEndBandChart_chart (c := c) (some i) fun j _ ↦ ha j
   -- The chart of the input end `i` is the end chart at `0` moved by `A_i`.
   have hψ : TauCeti.Complex.realChart (fun w ↦ c i + a i * w) ∘ positiveEndChart zero =
       movingEndChart c a (some i) :=
@@ -409,7 +379,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
     exact preglueAffineEnd_eventuallyEq_of_lt (ha i) (hUc z hz) (by linarith)
   · rw [← hΦ] at hwv hdwv hux hwx hwxp
     exact ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue
-      (movingEndsBandChart c ha (some i)) hρ hp
+      (movingEndBandChart c a (some i) fun j _ ↦ ha j) hρ hp
       (measurableSet_lt measurable_const (measurable_movingEndCoord c a (some i))) zero_le_two
       (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, movingEndCoord_movingEndChart fun j _ ↦ ha j])
       hΦU hM hκ hR (hx.differentiable one_ne_zero) hu (hv.differentiable one_ne_zero) hw hfc

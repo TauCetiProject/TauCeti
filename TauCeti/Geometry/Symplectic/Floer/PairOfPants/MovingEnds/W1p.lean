@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.IndicatorCover
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a sphere with moving input ends and their Sobolev embedding
@@ -178,15 +178,19 @@ theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {E : Type*} [Norm
           (areaMeasure (movingEndsDomain c) ρ) +
         ∑ e, eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p
           (areaMeasure (movingEndsDomain c) ρ) := by
-  set μ := areaMeasure (movingEndsDomain c) ρ
   set K := Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T
   set D : Option ι → Set (ℝ × ℝ) := fun e ↦ {z | T < movingEndCoord c a e z}
-  have hKm : MeasurableSet K :=
-    (isCompact_preimage_puncturedSphereTruncation c a T).isClosed.measurableSet
-  have hDm (e : Option ι) : MeasurableSet (D e) :=
-    measurableSet_lt measurable_const (measurable_movingEndCoord c a e)
-  -- Every point of `U` lies in `Σ_T` or beyond the height `T` on some end.
-  have hcover : movingEndsDomain c ⊆ ⋃ i : Option (Option ι), i.elim K D := fun z hz ↦ by
+  have hm (i : Option (Option ι)) :
+      NullMeasurableSet (i.elim K D) (areaMeasure (movingEndsDomain c) ρ) := by
+    cases i with
+    | none => exact (isCompact_preimage_puncturedSphereTruncation c a T).isClosed.nullMeasurableSet
+    | some e =>
+      exact (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)).nullMeasurableSet
+  -- Almost every point lies in `U`, hence in `Σ_T` or beyond the height `T` on some end.
+  have hcover : ∀ᵐ z ∂areaMeasure (movingEndsDomain c) ρ,
+      z ∈ ⋃ i : Option (Option ι), i.elim K D := by
+    filter_upwards [ConformalSobolev.ae_areaMeasure_mem (isOpen_movingEndsDomain c).measurableSet]
+      with z hz
     by_cases hzK : z ∈ K
     · exact mem_iUnion.2 ⟨none, hzK⟩
     · have h : ¬∀ e, movingEndCoord c a e z ≤ T := fun h ↦
@@ -194,15 +198,8 @@ theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {E : Type*} [Norm
       push Not at h
       obtain ⟨e, he⟩ := h
       exact mem_iUnion.2 ⟨some e, he⟩
-  have hμ : μ.restrict (movingEndsDomain c) = μ := Measure.restrict_eq_self_of_ae_mem
-    (ConformalSobolev.ae_areaMeasure_mem (isOpen_movingEndsDomain c).measurableSet)
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet]
-  have hD (e : Option ι) : eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p μ =
-      eLpNorm F p (μ.restrict (D e)) :=
-    eLpNorm_indicator_eq_eLpNorm_restrict (hDm e).nullMeasurableSet
-  simp only [hD]
-  simpa only [hμ, Fintype.sum_option, Option.elim_none, Option.elim_some] using
-    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := μ) F Fact.out hcover
+  simpa only [Fintype.sum_option, Option.elim_none, Option.elim_some] using
+    eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
 
 end CoreEnds
 

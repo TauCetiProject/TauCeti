@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.IndicatorCover
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a PSS plane and their Sobolev embedding
@@ -216,19 +216,18 @@ theorem eLpNorm_le_indicator_disc_add_indicator_end {E : Type*} [NormedAddCommGr
           (areaMeasure univ cylindricalWeight) := by
   set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}
   set D := {z : ℝ × ℝ | T < (endLiftCoord z).1}
-  have hKm : MeasurableSet K :=
-    (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.measurableSet
-  have hDm : MeasurableSet D := measurableSet_lt measurable_const measurable_endLiftCoord.fst
+  have hm (b : Bool) : NullMeasurableSet (cond b K D) (areaMeasure univ cylindricalWeight) := by
+    cases b
+    · exact (measurableSet_lt measurable_const measurable_endLiftCoord.fst).nullMeasurableSet
+    · exact (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.nullMeasurableSet
   -- Every point of the plane lies on the disc or beyond the height `T` of the end.
-  have hcover : univ ⊆ ⋃ b : Bool, cond b K D := fun z _ ↦ by
-    by_cases hzK : z ∈ K
-    · exact mem_iUnion.2 ⟨true, hzK⟩
-    · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet,
-    eLpNorm_indicator_eq_eLpNorm_restrict hDm.nullMeasurableSet]
-  simpa only [Measure.restrict_univ, Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
-    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := areaMeasure univ cylindricalWeight) F
-      Fact.out hcover
+  have hcover : ∀ᵐ z ∂areaMeasure univ cylindricalWeight, z ∈ ⋃ b : Bool, cond b K D :=
+    .of_forall fun z ↦ by
+      by_cases hzK : z ∈ K
+      · exact mem_iUnion.2 ⟨true, hzK⟩
+      · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
+  simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
+    eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
 
 end EndLift
 
