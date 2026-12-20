@@ -18,7 +18,7 @@ import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.Finsupp.Span
-import TauCeti.Algebra.Group.Hom.Conj
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MonoidHomConj
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
@@ -37,11 +37,11 @@ algebra of functions on a set on which the invertible rational matrices act.
 
 * `TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq`: the traces of a multiplicative
   matrix family over a commutative algebra generate the invariant polynomials in its entries.
-* `Matrix.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
-* `Matrix.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
-* `Matrix.mem_adjoin_trace_monoidHom_of_smul_eq`: the invariants of a representation of a monoid
-  are polynomials in the values of its character.
-* `Matrix.mem_adjoin_trace_freeGroup_of_smul_eq`: the invariants of a tuple of invertible matrices
+* `TauCeti.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
+* `TauCeti.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
+* `MonoidHom.mem_adjoin_trace_of_smul_eq`: over a commutative `ℚ`-algebra, the invariants of
+  a monoid representation are polynomials in the values of its character.
+* `TauCeti.mem_adjoin_trace_freeGroup_of_smul_eq`: the invariants of a tuple of invertible matrices
   and their inverses are polynomials in the traces of words.
 
 The last four theorems are about any matrices `Y h`, which need not form a multiplicative family.
@@ -285,24 +285,11 @@ end Algebra
 
 end TauCeti
 
-namespace Matrix
+namespace TauCeti
+
+open Matrix
 
 variable {n : ℕ} {H : Type*}
-
-/-- Let `σ` be a ring endomorphism that conjugates the matrices `ρ (of i)` by the image of an
-invertible matrix `g` under `ι`. If homomorphisms from `F` are determined by their values on the
-elements `of i`, then `σ` conjugates each `ρ x` by this image. -/
-private theorem map_eq_conj_of_forall_of {K A F I : Type*} [CommRing K] [CommRing A] [Monoid F]
-    (of : I → F)
-    (hof : ∀ f f' : F →* Matrix (Fin n) (Fin n) A, (∀ i, f (of i) = f' (of i)) → f = f')
-    (ρ : F →* Matrix (Fin n) (Fin n) A) (σ : A →+* A) (ι : K →+* A) (g : GL (Fin n) K)
-    (h : ∀ i, (ρ (of i)).map σ = (g⁻¹).val.map ι * ρ (of i) * g.val.map ι) (x : F) :
-    (ρ x).map σ = (g⁻¹).val.map ι * ρ x * g.val.map ι := by
-  simp only [← GeneralLinearGroup.val_map_apply, map_inv] at h ⊢
-  have e : (σ.mapMatrix (m := Fin n)).toMonoidHom.comp ρ =
-      ρ.conj (GeneralLinearGroup.map ι g)⁻¹ := hof _ _ fun i ↦
-    (h i).trans (ρ.conj_inv_apply _ (of i)).symm
-  exact (DFunLike.congr_fun e x).trans (ρ.conj_inv_apply _ x)
 
 /-- **The first fundamental theorem for matrix invariants.** Let `Y h` be matrices
 over a commutative `R`-algebra `A`, where `R` is a commutative `ℚ`-algebra. For each invertible
@@ -320,8 +307,8 @@ theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Alge
   -- The products of the `Y h` are a multiplicative family, indexed by the free monoid.
   refine TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
     (map_mul _) φ (fun g w ↦ ?_) _ (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
-  · refine map_eq_conj_of_forall_of FreeMonoid.of (fun _ _ h ↦ FreeMonoid.hom_eq h)
-      (FreeMonoid.lift Y) (φ g) (algebraMap ℚ A) g (fun h ↦ ?_) w
+  · refine (FreeMonoid.lift Y).map_eq_conj_of_forall_of FreeMonoid.of
+      (fun _ _ h ↦ FreeMonoid.hom_eq h) (φ g) (algebraMap ℚ A) g (fun h ↦ ?_) w
     rw [FreeMonoid.lift_eval_of]
     exact hφ g h
   · exact Algebra.subset_adjoin ⟨w.toList, congrArg trace (FreeMonoid.lift_apply Y w)⟩
@@ -349,11 +336,12 @@ theorem mem_adjoin_trace_of_smul_eq {k A : Type*} [CommRing k] [Algebra ℚ k] [
   rw [← e, ← e, map_inv]
   exact hY (ψ g) h
 
-/-- **Invariants of a representation are polynomials in its character.** Let `ρ` be a homomorphism
-from a monoid to the matrices over a `k`-algebra `A`, and let `GL n k` act on `A` such
+/-- **Invariants of a representation are polynomials in its character** over a commutative
+`ℚ`-algebra `k`. Let `ρ` be a homomorphism from a monoid to the matrices over a `k`-algebra `A`,
+and let `GL n k` act on `A` such
 that it conjugates all `ρ γ`. Then each invariant polynomial in the entries of the `ρ γ` is a
 polynomial in the traces of the `ρ γ`. -/
-theorem mem_adjoin_trace_monoidHom_of_smul_eq {k A Γ : Type*} [CommRing k] [Algebra ℚ k]
+theorem _root_.MonoidHom.mem_adjoin_trace_of_smul_eq {k A Γ : Type*} [CommRing k] [Algebra ℚ k]
     [CommRing A] [Algebra k A] [MulSemiringAction (GL (Fin n) k) A]
     [SMulCommClass (GL (Fin n) k) k A] [Monoid Γ] (ρ : Γ →* Matrix (Fin n) (Fin n) A)
     (hρ : ∀ (g : GL (Fin n) k) γ, (ρ γ).map (g • ·) =
@@ -361,7 +349,7 @@ theorem mem_adjoin_trace_monoidHom_of_smul_eq {k A Γ : Type*} [CommRing k] [Alg
     {f : A} (hf : f ∈ Algebra.adjoin k {a | ∃ γ i j, a = ρ γ i j})
     (hfix : ∀ g : GL (Fin n) k, g • f = f) :
     f ∈ Algebra.adjoin k (Set.range fun γ ↦ trace (ρ γ)) := by
-  refine Algebra.adjoin_mono ?_ (mem_adjoin_trace_of_smul_eq ρ hρ hf hfix)
+  refine Algebra.adjoin_mono ?_ (TauCeti.mem_adjoin_trace_of_smul_eq ρ hρ hf hfix)
   rintro _ ⟨l, rfl⟩
   refine ⟨l.prod, congrArg trace ?_⟩
   simpa [Function.comp_def] using map_list_prod ρ l
@@ -379,9 +367,9 @@ theorem mem_adjoin_trace_freeGroup_of_smul_eq {k A I : Type*} [CommRing k] [Alge
       ({a | ∃ l i j, a = (X l).val i j} ∪ {a | ∃ l i j, a = (X l)⁻¹.val i j}))
     (hfix : ∀ g : GL (Fin n) k, g • f = f) :
     f ∈ Algebra.adjoin k (Set.range fun w : FreeGroup I ↦ trace (FreeGroup.lift X w).val) := by
-  refine mem_adjoin_trace_monoidHom_of_smul_eq ((Units.coeHom _).comp (FreeGroup.lift X))
+  refine MonoidHom.mem_adjoin_trace_of_smul_eq ((Units.coeHom _).comp (FreeGroup.lift X))
     (fun g w ↦ ?_) (Algebra.adjoin_mono ?_ hf) hfix
-  · refine map_eq_conj_of_forall_of FreeGroup.of FreeGroup.ext_hom _
+  · refine MonoidHom.map_eq_conj_of_forall_of _ FreeGroup.of FreeGroup.ext_hom
       (MulSemiringAction.toRingHom (GL (Fin n) k) A g) (algebraMap k A) g (fun i ↦ ?_) w
     rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply]
     exact hX g i
@@ -390,6 +378,6 @@ theorem mem_adjoin_trace_freeGroup_of_smul_eq {k A I : Type*} [CommRing k] [Alge
     · exact ⟨(FreeGroup.of l)⁻¹, i, j, by
         rw [MonoidHom.comp_apply, map_inv, FreeGroup.lift_apply_of, Units.coeHom_apply]⟩
 
-end Matrix
+end TauCeti
 
 end
