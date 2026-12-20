@@ -79,6 +79,8 @@ theorem twoSidedTensorSummandsIso_inv_app (M : DeligneProduct k C Cᴹᵒᵖ) (Z
 /-- Every finite-family two-sided endofunctor is scalar-linear in the acted-on object. -/
 instance (M : DeligneProduct k C Cᴹᵒᵖ) :
     ((twoSidedTensorFunctor k C).obj M).Linear k := by
+  letI : (⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i)).Linear k :=
+    Limits.biproductFunctor_linear k (fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i))
   exact Functor.linear_of_iso k (twoSidedTensorSummandsIso k C M).symm
 
 /-- Source bifunctor of the Deligne tensor comparison. -/
