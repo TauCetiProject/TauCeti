@@ -217,6 +217,44 @@ private theorem preglueAffineEnd_comp_movingEndChart_some {c a : ι → ℂ} (ha
   rw [movingEndChart_some, ← realChart_add_mul_comp_positiveEndChart_zero]
   exact preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart (ha i) hxp hvp hR
 
+omit [Fintype ι] [FiniteDimensional ℝ V] in
+/-- **Beyond the height `T₀` the pre-glued map is the translated cylinder.** Let `u` be the loop `x`
+beyond the height `T₀ > 0` of the input end `i`, read in its chart, and let `v` be `x` for `s ≤ 0`.
+For `R ≥ T₀ + 1`, the map `preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at the input end `i`
+is `v(s - 2R, t)` at the point `(s, t)` of the chart with `s ≥ T₀`. -/
+theorem preglueAffineEnd_movingEndChart_of_le {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) {i : ι}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueAffineEnd (c i) (a i) zero x u v R (movingEndChart c a (some i) ζ) =
+      v (ζ.1 - 2 * R, ζ.2) := by
+  rw [movingEndChart_some, ← realChart_add_mul_comp_positiveEndChart_zero] at hux ⊢
+  rw [preglueAffineEnd_eq_preglueEndChart]
+  exact preglueEndChart_chart_of_le (isEndChart_realChart_add_mul_comp_positiveEndChart zero (ha i))
+    hvp hT₀ hux hvx hR hζ
+
+omit [Fintype ι] [FiniteDimensional ℝ V] in
+/-- **On the neck the pre-glued map is `u`.** Under the hypotheses of
+`preglueAffineEnd_movingEndChart_of_le`, near every point of the plane other than the center
+`c i` whose height on the input end `i` lies strictly between `T₀` and `2R`, the map
+`preglueAffineEnd (c i) (a i) 0 x u v R` is `u`: there both are the loop `x`. -/
+theorem preglueAffineEnd_eventuallyEq_of_lt_of_lt {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) {i : ι}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ c i) (hzT : T₀ < movingEndCoord c a (some i) z)
+    (hzR : movingEndCoord c a (some i) z < 2 * R) :
+    preglueAffineEnd (c i) (a i) zero x u v R =ᶠ[𝓝 z] u := by
+  have hc : ContinuousAt (movingEndCoord c a (some i)) z :=
+    (contDiffAt_movingEndCoord (n := 0) (fun j hj _ ↦ by cases hj; exact hz)
+      (fun h ↦ (Option.some_ne_none i h).elim)).continuousAt
+  filter_upwards [hc.eventually_lt continuousAt_const hzR,
+    continuousAt_const.eventually_lt hc hzT] with z' h₁ h₂
+  obtain ⟨ζ, hζ1, hζz⟩ :=
+    exists_movingEndChart_eq (by linarith : 0 < movingEndCoord c a (some i) z')
+  rw [← hζz, preglueAffineEnd_movingEndChart_of_le ha hvp hT₀ hux hvx hR (by rw [hζ1]; exact h₂.le),
+    hvx _ (by dsimp only; rw [hζ1]; linarith), hux ζ (by rw [hζ1]; exact h₂.le)]
+
 omit [Fintype ι] in
 /-- **The linearized operator along a solution, read in the chart of an input end.** Where the
 datum `K` reads as `H(t) dt` beyond the height `T₀` of the input end `i`, with structures `J_i(t)`
