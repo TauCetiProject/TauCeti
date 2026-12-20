@@ -33,8 +33,17 @@ On a closed manifold `Δ|β|²` integrates to zero, and integrating this inequal
 so, for `c ≥ 0`, `‖∇β‖₂ + √r ‖β‖₂ ≤ 16 c r^(-1/2) (‖∇_a α‖₂ + ‖α‖₂)`
 (`TauCeti.SeibergWitten.sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le`).
 
+When the error has no term in `α` alone, `|𝔟| ≤ c (|∇_a α| + |β|)`, the same argument gives, for
+`0 < r` with `r ≥ 16 c`, a bound with no term in `‖α‖₂`,
+
+`‖∇β‖₂² + (r / 8) ‖β‖₂² ≤ (4 c² / r) ‖∇_a α‖₂²`
+
+(`TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_mul_integral_norm_sq`).
+
 Taubes's canonical connection `A₀` satisfies `D_{A₀} u₀ = 0`, so the Dirac equation `D_A ψ = 0`
-reads `√2 ∂bar_a α = -D_A β` and bounds `∂bar_a α` pointwise by `c (|∇β| + |β|)`. Since
+reads `√2 ∂bar_a α = -D_A β` and bounds `∂bar_a α` pointwise by `c (|∇β| + |β|)`, hence
+`‖∂bar_a α‖₂² ≤ 2 c² (‖∇β‖₂² + ‖β‖₂²)`
+(`TauCeti.SeibergWitten.integral_norm_sq_le_two_mul_sq_mul_add`). Since
 `∇_a α = ∂_a α + ∂bar_a α` gives `|∇_a α| ≤ |∂_a α| + |∂bar_a α|`, the `β` bound then gives
 Taubes's `L²` bound on `∂bar_a α` in terms of `∂_a α`
 (`TauCeti.SeibergWitten.integral_norm_sq_le_of_norm_le_mul_add_norm`): for `r ≥ 16` and
@@ -193,6 +202,20 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le (hr : 0 < r)
     _ ≤ 2 * (128 * c ^ 2 / r * (T₁ + T₂)) := by gcongr
     _ = (16 * c) ^ 2 / r * (T₁ + T₂) := by ring
 
+/-- **The integrated Dirac bound.** If `|∂bar_a α| ≤ c (|∇β| + |β|)` almost everywhere, with
+`|∇β|²` and `|β|²` integrable, then `∫ |∂bar_a α|² ≤ 2 c² (∫ |∇β|² + ∫ |β|²)`. Here `∂bar_a α`,
+`∇β` are any functions `Dbar` and `Dβ` satisfying these hypotheses. -/
+theorem integral_norm_sq_le_two_mul_sq_mul_add {Dbar : (x : X) → F₄ x}
+    (hβ : Integrable (fun x ↦ ‖β x‖ ^ 2) μ) (hDβ : Integrable (fun x ↦ ‖Dβ x‖ ^ 2) μ)
+    (hdirac : ∀ᵐ x ∂μ, ‖Dbar x‖ ≤ c * (‖Dβ x‖ + ‖β x‖)) :
+    ∫ x, ‖Dbar x‖ ^ 2 ∂μ ≤ 2 * c ^ 2 * (∫ x, ‖Dβ x‖ ^ 2 ∂μ + ∫ x, ‖β x‖ ^ 2 ∂μ) := by
+  rw [← integral_add hDβ hβ, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity)
+    ((hDβ.add hβ).const_mul _) ?_
+  filter_upwards [hdirac] with x hx
+  have hsq : ‖Dbar x‖ ^ 2 ≤ (c * (‖Dβ x‖ + ‖β x‖)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+  nlinarith [sq_nonneg (‖Dβ x‖ - ‖β x‖)]
+
 /-- **Taubes's `L²` bound on `∂bar_a α`.** Suppose the `L²` bound on `β` of
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le` holds, the covariant
 derivative satisfies `|∇_a α| ≤ |∂_a α| + |∂bar_a α|`, and the Dirac equation gives
@@ -231,13 +254,7 @@ theorem integral_norm_sq_le_of_norm_le_mul_add_norm {Dα' : (x : X) → F₃ x} 
     filter_upwards [hsplit] with x hx
     have hsq : ‖Dα x‖ ^ 2 ≤ (‖Dα' x‖ + ‖Dbar x‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
     nlinarith [sq_nonneg (‖Dα' x‖ - ‖Dbar x‖)]
-  have hZPQ : Z ≤ 2 * c ^ 2 * (P + Q) := by
-    rw [← integral_add hDβ hβ, ← integral_const_mul]
-    refine integral_mono_ae hDbar ((hDβ.add hβ).const_mul _) ?_
-    filter_upwards [hdirac] with x hx
-    have h0 : 0 ≤ ‖Dbar x‖ := norm_nonneg _
-    have hsq : ‖Dbar x‖ ^ 2 ≤ (c * (‖Dβ x‖ + ‖β x‖)) ^ 2 := pow_le_pow_left₀ h0 hx 2
-    nlinarith [sq_nonneg (‖Dβ x‖ - ‖β x‖)]
+  have hZPQ : Z ≤ 2 * c ^ 2 * (P + Q) := integral_norm_sq_le_two_mul_sq_mul_add hβ hDβ hdirac
   -- Since `r ≥ 16`, the `β` bound controls `P + Q`.
   have hPQ : P + Q ≤ 8 * c ^ 2 / r * (T₁ + T₂) := by
     have : Q ≤ r / 16 * Q := by nlinarith
@@ -275,6 +292,51 @@ theorem sqrt_integral_norm_sq_le_of_norm_le_mul_add_norm {Dα' : (x : X) → F�
     hdirac
   have hr : 0 < r := by linarith
   exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) (hZ.trans_eq (by ring))
+
+/-- The pointwise form of the `β` bound when the error of the `β` equation has no term in `α`
+alone: the cross term is split between the potential and the derivative of `α`. Here `a`, `b`,
+`da`, `db` stand for the values of `|α|²`, `|β|`, `|∇_a α|`, `|∇β|`, and `g` for that of
+`Δ|β|²`. -/
+private theorem neg_div_two_add_sq_add_mul_sq_le_of_le_mul_add {a b da db g : ℝ} (hr : 0 < r)
+    (hcr : 16 * c ≤ r) (ha : 0 ≤ a)
+    (hW : -g / 2 + db ^ 2 + r / 4 * (a + b ^ 2 + 1) * b ^ 2 ≤ c * b * (da + b)) :
+    -g / 2 + db ^ 2 + r / 8 * b ^ 2 ≤ 4 * c ^ 2 / r * da ^ 2 := by
+  have hpot : r / 4 * b ^ 2 ≤ r / 4 * (a + b ^ 2 + 1) * b ^ 2 := by
+    have : b ^ 2 ≤ (a + b ^ 2 + 1) * b ^ 2 := by nlinarith [sq_nonneg b, sq_nonneg (b ^ 2)]
+    nlinarith
+  -- `c b da ≤ (r / 16) b² + (4 c² / r) da²`, from `(r b / 4 - 2 c da)² ≥ 0`.
+  have hcross : c * b * da ≤ r / 16 * b ^ 2 + 4 * c ^ 2 / r * da ^ 2 := by
+    have hsq : r / 16 * b ^ 2 + 4 * c ^ 2 / r * da ^ 2 - c * b * da =
+        (r * b / 4 - 2 * c * da) ^ 2 / r := by
+      field_simp
+      ring
+    have : 0 ≤ (r * b / 4 - 2 * c * da) ^ 2 / r := by positivity
+    linarith
+  have hbb : c * b * b ≤ r / 16 * b ^ 2 := by nlinarith [sq_nonneg b]
+  nlinarith
+
+/-- **Taubes's `L²` bound on `β` without an `α` term.** Let `g` be an integrable function of
+integral zero, standing for `Δ|β|²`, and suppose the projected Weitzenböck inequality
+`-g / 2 + |∇β|² + (r / 4) (|α|² + |β|² + 1) |β|² ≤ c |β| (|∇_a α| + |β|)` holds almost
+everywhere, with `0 < r` and `16 c ≤ r`. Then `∫ |∇β|² + (r / 8) ∫ |β|² ≤ (4 c² / r) ∫ |∇_a α|²`.
+
+Unlike `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le`, the error of the
+`β` inequality has no term in `|α|` alone, and then the bound involves `∇_a α` only. -/
+theorem integral_norm_sq_add_mul_integral_norm_sq_le_mul_integral_norm_sq {g : X → ℝ}
+    (hr : 0 < r) (hcr : 16 * c ≤ r) (hg : Integrable g μ) (hg0 : ∫ x, g x ∂μ = 0)
+    (hDα : Integrable (fun x ↦ ‖Dα x‖ ^ 2) μ) (hβ : Integrable (fun x ↦ ‖β x‖ ^ 2) μ)
+    (hDβ : Integrable (fun x ↦ ‖Dβ x‖ ^ 2) μ)
+    (hW : ∀ᵐ x ∂μ, -g x / 2 + ‖Dβ x‖ ^ 2 + r / 4 * (‖α x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤
+      c * ‖β x‖ * (‖Dα x‖ + ‖β x‖)) :
+    ∫ x, ‖Dβ x‖ ^ 2 ∂μ + r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 4 * c ^ 2 / r * ∫ x, ‖Dα x‖ ^ 2 ∂μ := by
+  have hle : ∫ x, (‖Dβ x‖ ^ 2 + r / 8 * ‖β x‖ ^ 2) ∂μ ≤
+      ∫ x, (g x / 2 + 4 * c ^ 2 / r * ‖Dα x‖ ^ 2) ∂μ := by
+    refine integral_mono_ae (hDβ.add (hβ.const_mul _)) ((hg.div_const 2).add (hDα.const_mul _)) ?_
+    filter_upwards [hW] with x hx
+    have := neg_div_two_add_sq_add_mul_sq_le_of_le_mul_add hr hcr (by positivity) hx
+    linarith
+  rwa [integral_add hDβ (hβ.const_mul _), integral_add (hg.div_const 2) (hDα.const_mul _),
+    integral_const_mul, integral_const_mul, integral_div, hg0, zero_div, zero_add] at hle
 
 end MeasureSpace
 
