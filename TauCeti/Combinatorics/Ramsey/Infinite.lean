@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Data.List.Sort
 public import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Nat.Nth
+import TauCeti.Data.Finset.Basic
 
 /-!
 # The infinite Ramsey theorem
@@ -78,9 +78,9 @@ private theorem exists_infinite_monochromatic_subset_nat_succ {m : ℕ}
   -- Iterating the step from `S`, with `a i` the least element of the `i`-th set.
   let seq : ℕ → {B : Set ℕ // B.Infinite} := fun i ↦ next^[i] ⟨S, hS⟩
   have seq_succ (i : ℕ) : seq (i + 1) = next (seq i) := iterate_succ_apply' _ _ _
-  have anti : Antitone fun i ↦ (seq i).val := antitone_nat_of_succ_le fun i ↦ by
-    rw [seq_succ]
-    exact (hnext _).trans Set.sdiff_subset
+  have hle : next ≤ id := fun B ↦ (hnext B).trans Set.sdiff_subset
+  have anti : Antitone fun i ↦ (seq i).val := fun _ _ hij ↦
+    antitone_iterate_of_le_id hle hij ⟨S, hS⟩
   let a : ℕ → ℕ := fun i ↦ sInf (seq i).val
   have a_mem (i : ℕ) : a i ∈ (seq i).val := Nat.sInf_mem (seq i).property.nonempty
   have a_mem_next {i j : ℕ} (hij : i < j) : a j ∈ (next (seq i)).val := by
@@ -95,19 +95,17 @@ private theorem exists_infinite_monochromatic_subset_nat_succ {m : ℕ}
   · rintro _ ⟨i, -, rfl⟩
     exact anti (Nat.zero_le i) (a_mem i)
   · intro A hA hcard
-    have hne : A.Nonempty := card_pos.1 (by omega)
-    obtain ⟨i, hi, hai⟩ := hA (A.min'_mem hne)
-    -- The elements of `A` other than its least element `a i` lie in the set chosen at step `i`.
-    have hsub : ↑(A.erase (a i)) ⊆ (next (seq i)).val := by
+    obtain ⟨x, B, hlt, rfl⟩ := (card_pos.1 (by omega) : A.Nonempty).exists_forall_lt_insert_eq
+    have hxB : x ∉ B := fun h ↦ lt_irrefl x (hlt x h)
+    obtain ⟨i, hi, rfl⟩ := hA (mem_insert_self _ _)
+    -- The elements of `A` above its least element `a i` lie in the set chosen at step `i`.
+    have hsub : ↑B ⊆ (next (seq i)).val := by
       intro y hy
-      rw [mem_coe, mem_erase] at hy
-      obtain ⟨j, -, rfl⟩ := hA hy.2
-      refine a_mem_next (a_strictMono.lt_iff_lt.1 (lt_of_le_of_ne ?_ (Ne.symm hy.1)))
-      rw [hai]
-      exact A.min'_le _ hy.2
-    have hmem : a i ∈ A := hai ▸ A.min'_mem hne
-    have := hcol (seq i) (A.erase (a i)) hsub (by rw [card_erase_of_mem hmem]; omega)
-    rwa [insert_erase hmem, hi] at this
+      obtain ⟨j, -, rfl⟩ := hA (mem_insert_of_mem hy)
+      exact a_mem_next (a_strictMono.lt_iff_lt.1 (hlt _ hy))
+    rw [card_insert_of_notMem hxB] at hcard
+    rw [← hi]
+    exact hcol (seq i) B hsub (by omega)
 
 /-- The infinite Ramsey theorem on `ℕ`. -/
 private theorem exists_infinite_monochromatic_subset_nat (m : ℕ) {S : Set ℕ} (hS : S.Infinite)
@@ -166,9 +164,7 @@ theorem exists_strictMono_monochromatic (χ : Finset ℕ → K) (m : ℕ) :
   obtain ⟨k, H, -, hH, hχ⟩ :=
     Set.infinite_univ.exists_infinite_monochromatic_subset m χ
   refine ⟨Nat.nth (· ∈ H), Nat.nth_strictMono hH, k, fun A hA ↦ hχ _ ?_ ?_⟩
-  · intro x hx
-    obtain ⟨n, -, rfl⟩ := mem_image.1 (mem_coe.1 hx)
-    exact Nat.nth_mem_of_infinite hH n
+  · exact coe_image_subset_range.trans (Nat.range_nth_of_infinite hH).le
   · exact (card_image_of_injective _ (Nat.nth_strictMono hH).injective).trans hA
 
 end TauCeti
