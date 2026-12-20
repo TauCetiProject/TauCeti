@@ -416,7 +416,7 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindr
     ext z
     simp
   have hfl' (k : ℕ) (z : ℝ × ℝ) (hz : z.1 ∈ Ici (a - σ k)) :=
-    (htr k).1 z (show a ≤ z.1 + σ k by linarith [mem_Ici.1 hz])
+    (htr k).1 z (by simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add]; linarith [mem_Ici.1 hz])
   have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ J z.2)
     (S := Icc (a - σ k) k) (T := Ici (a - σ k)) (fun z ↦ hJt z.2) measurableSet_Ici
     Icc_subset_Ici_self (hfl' k)
