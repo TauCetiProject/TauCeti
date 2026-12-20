@@ -50,8 +50,9 @@ the diagonal `G → Res_{B/A} G_B`, sending a point `x ∈ G(T)` to its base cha
 `WeilRestriction.diagonal A B H : WeilRestriction A B (B ⊗[A] H) →ₐc[A] H`. Dually, the
 universal point `H → B ⊗[A] WeilRestriction A B H` is a bialgebra map over `B`
 (`WeilRestriction.universalPointBialgHom`), the coordinate map of the homomorphism
-`(Res_{B/A} G)_B → G`; corestricting a representation of `G` along it gives the Weil restriction
-of the representation. In a tower
+`(Res_{B/A} G)_B → G`; corestricting a representation of `G` along it and restricting scalars to
+`A` (`TauCeti.Comodule.restrictScalars`) gives the Weil restriction of the representation
+(`TauCeti.Algebra.WeilRestriction.comodule`). In a tower
 `A → B → C` of finite projective algebras, `WeilRestriction.compBialgEquiv` upgrades the algebra
 composition equivalence to a bialgebra equivalence, and `WeilRestriction.pointsMulEquivOfBaseChange`
 identifies `(Res_{B/A} G)(T)` with `G(S)` along any scalar-extension equivalence `T ⊗[A] B ≃ₐ[T] S`
@@ -420,13 +421,17 @@ private theorem map_universalPoint_comp_comulAlgHom :
         Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeLeft,
         Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeRight,
         Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  have hl : (Algebra.TensorProduct.lTensor (S := B) B (comul A B H)).restrictScalars A =
+      Algebra.TensorProduct.map (AlgHom.id A B) (comul A B H) :=
+    Algebra.TensorProduct.ext' fun _ _ ↦ by simp
   -- after `e⁻¹`, the right side is `(B ⊗ comul) ∘ u`, which classifies `comul`, the convolution
   -- product of the two tensor-factor points
   ext h
   apply e.symm.injective
-  rw [AlgHom.comp_apply, AlgHom.comp_apply,
-    TensorProduct.comulAlgHom_baseChange_eq_baseChangeTensorAlgEquiv, comulAlgHom_eq,
-    AlgEquiv.symm_apply_apply, key,
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, TensorProduct.comulAlgHom_baseChange,
+    ← TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv,
+    AlgEquiv.coe_toLinearEquiv, comulAlgHom_eq, AlgEquiv.symm_apply_apply, key, ← hl,
+    AlgHom.coe_restrictScalars',
     ← AlgHom.comp_apply (Algebra.TensorProduct.lTensor B (comul A B H)), ← homEquiv_apply,
     homEquiv_comul, AlgHom.convMul_def]
   simp only [AlgHom.comp_apply]

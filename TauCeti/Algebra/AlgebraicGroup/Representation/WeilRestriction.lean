@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Lid
 
 /-!
 # Weil restriction of representations
@@ -157,20 +158,6 @@ section HopfAlgebra
 variable [HopfAlgebra B H] (M : Type*) [AddCommMonoid M] [Module A M] [Module B M]
   [IsScalarTower A B M] [Comodule B H M]
 
-omit [Module.Finite A B] [Module.Projective A B] in
-/-- Cancelling `A` from `B ⊗[A] A` before or after the comparison
-`(B ⊗[A] A) ⊗[B] M ≃ A ⊗[A] M` gives the same vector of `M`. -/
-private theorem lid_cancelBaseChangeLeft (z : (B ⊗[A] A) ⊗[B] M) :
-    TensorProduct.lid A M (TensorProduct.cancelBaseChangeLeft A B A M z) =
-      TensorProduct.lid B M
-        (LinearMap.rTensor M (Algebra.TensorProduct.rid A B B).toAlgHom.toLinearMap z) := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul y m =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [TensorProduct.add_tmul, map_add, hy, hy']
-    | tmul b a => simp
-
 /-- **Rational points of the Weil restriction act by the original action.** A point `g` of
 `Res_{B/A} G` with values in `A` acts on the Weil restriction of `M` as the corresponding point
 `WeilRestriction.basePointsMulEquiv A B H g ∈ G(B)` acts on `M`. -/
@@ -192,7 +179,7 @@ theorem basePointsRepresentation_comodule (g : WithConv (WeilRestriction A B H �
     ext h
     simp
   rw [Comodule.basePointsRepresentation_apply, Comodule.basePointsRepresentation_apply, h1,
-    ← cancelBaseChangeLeft_endOfPoint, lid_cancelBaseChangeLeft, h2, hg]
+    ← cancelBaseChangeLeft_endOfPoint, TensorProduct.lid_cancelBaseChangeLeft, h2, hg]
   exact congrArg (TensorProduct.lid B M) (LinearMap.congr_fun
     (Comodule.rTensor_comp_endOfPoint M (Algebra.TensorProduct.rid A B B).toAlgHom
       (homEquiv A B H A g.ofConv)) _)

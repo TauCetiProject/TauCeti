@@ -31,9 +31,7 @@ Galois extension be recognised over an algebraic closure.
 
 ## Main declarations
 
-* `TensorProduct.comulAlgHom_baseChange` and
-  `TensorProduct.comulAlgHom_baseChange_eq_baseChangeTensorAlgEquiv`: the comultiplication on a
-  scalar extension.
+* `TensorProduct.comulAlgHom_baseChange`: the comultiplication on a scalar extension.
 * `TensorProduct.counitAlgHom_baseChange`: the counit on a scalar extension.
 * `Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeLeft` and
   `Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeRight`: distributing scalar
@@ -89,19 +87,9 @@ theorem _root_.TensorProduct.counitAlgHom_baseChange (z : T ⊗[R] G) :
     Bialgebra.counitAlgHom T (T ⊗[R] G) z =
       Algebra.TensorProduct.rid R T T
         (Algebra.TensorProduct.lTensor (S := T) T (Bialgebra.counitAlgHom R G) z) := by
-  rw [Bialgebra.counitAlgHom_apply, TauCeti.Coalgebra.baseChange_counit_eq_rid]
-  rfl
-
-/-- The comultiplication on a scalar extension is the extended comultiplication followed by the
-distribution `T ⊗[R] (G ⊗[R] G) ≃ (T ⊗[R] G) ⊗[T] (T ⊗[R] G)` of scalar extension over the tensor
-product, as an algebra equivalence. -/
-theorem _root_.TensorProduct.comulAlgHom_baseChange_eq_baseChangeTensorAlgEquiv (z : T ⊗[R] G) :
-    Bialgebra.comulAlgHom T (T ⊗[R] G) z =
-      TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv R T G G
-        (Algebra.TensorProduct.lTensor (S := T) T (Bialgebra.comulAlgHom R G) z) := by
-  rw [TensorProduct.comulAlgHom_baseChange, ← AlgEquiv.coe_toLinearEquiv,
-    TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv]
-  rfl
+  induction z using TensorProduct.inductionOn with
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul a x => simp
 
 /-- An algebra homomorphism between scalar extensions preserves comultiplication if and only
 if its restriction to the original algebra does, after multiplying the scalar factors. -/

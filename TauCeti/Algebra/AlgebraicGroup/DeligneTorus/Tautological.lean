@@ -122,11 +122,8 @@ theorem tautologicalComodule_coact_apply (v : ℂ) :
       TensorProduct.AlgebraTensorModule.cancelBaseChange ℝ ℂ ℂ ℂ S
         (v ⊗ₜ[ℂ] (universalGroupLike : ℂ ⊗[ℝ] S)) := by
   let _ := Comodule.groupLike (R := ℂ) (C := ℂ[T;T⁻¹]) (M := ℂ) (MultiplicativeGroup.groupLikeT ℂ)
-  rw [tautologicalComodule, WeilRestriction.comodule_coact_apply, Comodule.groupLike_coact_apply,
-    LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, MultiplicativeGroup.groupLikeT_val,
-    val_universalGroupLike, coe_pointsMulEquiv, ofConv_toConv, WeilRestriction.homEquiv_apply,
-    AlgHom.comp_apply]
-  simp
+  rw [tautologicalComodule, WeilRestriction.comodule_coact_apply, Comodule.groupLike_coact_apply]
+  simp [MultiplicativeGroup.groupLikeT_val, val_universalGroupLike, WeilRestriction.homEquiv_apply]
 
 /-- **Multiplication by a complex number is an endomorphism of the tautological representation**:
 `v ↦ z * v` commutes with the coaction of `tautologicalComodule`. -/
