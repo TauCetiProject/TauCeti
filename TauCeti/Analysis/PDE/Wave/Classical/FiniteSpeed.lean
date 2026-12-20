@@ -10,6 +10,8 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
@@ -92,40 +94,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### Derivatives of a jointly `C²` function of time and space -/
 
-/-- The time slices of a jointly `Cⁿ` function of time and space are `Cⁿ`. -/
-private theorem contDiff_slice {n : WithTop ℕ∞} (hw : ContDiff ℝ n (uncurry w)) (t : ℝ) :
-    ContDiff ℝ n (w t) :=
-  hw.comp (contDiff_const.prodMk contDiff_id)
-
 /-- The time curves of a jointly `Cⁿ` function of time and space are `Cⁿ`. -/
 private theorem contDiff_curve {n : WithTop ℕ∞} (hw : ContDiff ℝ n (uncurry w)) (x : E) :
     ContDiff ℝ n (fun s ↦ w s x) :=
   hw.comp (contDiff_id.prodMk contDiff_const)
 
-/-- The time derivative of `w` at `(t, x)` is the derivative of `uncurry w` along `(1, 0)`. -/
-private theorem deriv_eq_fderiv_uncurry (hw : Differentiable ℝ (uncurry w)) (t : ℝ) (x : E) :
-    deriv (fun s ↦ w s x) t = fderiv ℝ (uncurry w) (t, x) (1, 0) :=
-  (hasDerivAt_parameterCurve_uncurry (hw (t, x))).deriv
-
-/-- The spatial derivative of `w t` at `x` is the derivative of `uncurry w` restricted to the
-spatial factor. -/
-private theorem fderiv_eq_fderiv_uncurry (hw : Differentiable ℝ (uncurry w)) (t : ℝ) (x : E) :
-    fderiv ℝ (w t) x = (fderiv ℝ (uncurry w) (t, x)).comp (.inr ℝ ℝ E) :=
-  (fderiv_timeSlice (hw (t, x))).trans (spatialFDeriv_def _ _ _)
-
 /-- The time derivative of a `C^(n+1)` function of time and space is `C^n`. -/
 private theorem contDiff_uncurry_deriv {n : ℕ} (hw : ContDiff ℝ (n + 1) (uncurry w)) :
-    ContDiff ℝ n (fun p : ℝ × E ↦ deriv (fun s ↦ w s p.2) p.1) := by
-  have h := hw.differentiable (by simp)
-  simp_rw [deriv_eq_fderiv_uncurry h]
-  exact (hw.fderiv_right (m := n) (by simp)).clm_apply contDiff_const
+    ContDiff ℝ n (fun p : ℝ × E ↦ deriv (fun s ↦ w s p.2) p.1) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hw.contDiffAt.contDiffAt_deriv_fst le_rfl
 
 /-- The spatial derivative of a `C^(n+1)` function of time and space is `C^n`. -/
 private theorem contDiff_uncurry_fderiv {n : ℕ} (hw : ContDiff ℝ (n + 1) (uncurry w)) :
-    ContDiff ℝ n (fun p : ℝ × E ↦ fderiv ℝ (w p.1) p.2) := by
-  have h := hw.differentiable (by simp)
-  simp_rw [fderiv_eq_fderiv_uncurry h]
-  exact (hw.fderiv_right (m := n) (by simp)).clm_comp contDiff_const
+    ContDiff ℝ n (fun p : ℝ × E ↦ fderiv ℝ (w p.1) p.2) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hw.contDiffAt.fderiv_slice le_rfl
 
 variable [FiniteDimensional ℝ E]
 
@@ -279,33 +261,20 @@ private theorem mul_add_le_energy {a g w P C : ℝ} (hg : 0 ≤ g) (hP : |P| ≤
     _ ≤ |C| * (e + 2 * e + e) + e := by gcongr
     _ = (4 * |C| + 1) * e := by ring
 
-/-- Outside the closed ball of radius `R - t + 1`, the time derivative of the weighted energy
-density vanishes at time `t`. -/
-private theorem fderiv_coneEnergyDensity_apply_eq_zero (hw : ContDiff ℝ 2 (uncurry w))
-    (hε : ε ≠ 0) {t : ℝ} {x : E} (hx : x ∉ closedBall x₀ (R - t + 1)) :
-    fderiv ℝ (coneEnergyDensity ε R x₀ w) (t, x) (1, 0) = 0 := by
-  have h0 : HasDerivAt (fun s ↦ coneEnergyDensity ε R x₀ w (s, x)) 0 t :=
-    (hasDerivAt_const t 0).congr_of_eventuallyEq (eventually_of_mem (ball_mem_nhds t one_pos)
-      fun s hs ↦ by simp [coneEnergyDensity, coneWeight_eq_zero_of_notMem_closedBall hs hx])
-  exact (timeFDeriv_apply _ _ _).symm.trans ((hasDerivAt_parameterCurve
-    ((contDiff_coneEnergyDensity hw hε).differentiable one_ne_zero (t, x))).unique h0)
-
 /-- The time derivative of the weighted energy density is integrable at every time. -/
 private theorem integrable_fderiv_coneEnergyDensity [MeasurableSpace E] [BorelSpace E]
     (hw : ContDiff ℝ 2 (uncurry w)) (hε : ε ≠ 0) (t : ℝ) :
-    Integrable fun x ↦ fderiv ℝ (coneEnergyDensity ε R x₀ w) (t, x) (1, 0) :=
-  (((contDiff_coneEnergyDensity hw hε).continuous_fderiv one_ne_zero).clm_apply
-    continuous_const |>.comp (continuous_const.prodMk continuous_id))
-    |>.integrable_of_hasCompactSupport (.intro (isCompact_closedBall x₀ (R - t + 1))
-      fun _ hx ↦ fderiv_coneEnergyDensity_apply_eq_zero hw hε hx)
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Where the weight is positive at time `t`, the point lies in the slice `B(x₀, R - t)` of the
-cone. -/
-private theorem mem_ball_of_coneWeight_pos {t : ℝ} {x : E} (h : 0 < coneWeight ε 1 R x₀ t x) :
-    x ∈ ball x₀ (R - t) := by
-  rw [mem_ball, dist_eq_norm]
-  linarith [coneWeight_pos_iff.1 h, norm_sub_le_smoothRadius ε x₀ x]
+    Integrable fun x ↦ fderiv ℝ (coneEnergyDensity ε R x₀ w) (t, x) (1, 0) := by
+  have hΦ := contDiff_coneEnergyDensity (R := R) (x₀ := x₀) hw hε
+  exact integrable_of_hasDerivAt_of_compact_support (μ := volume)
+    (D := fun s x ↦ coneEnergyDensity ε R x₀ w (s, x))
+    (ball_mem_nhds t one_pos) (isCompact_closedBall x₀ (R - t + 1))
+    (((hΦ.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
+      (continuous_const.prodMk continuous_id))
+    (fun x ↦ timeFDeriv_apply (coneEnergyDensity ε R x₀ w) t x ▸
+      hasDerivAt_parameterCurve (hΦ.differentiable one_ne_zero (t, x)))
+    fun s hs x hx ↦ by
+      simp only [coneEnergyDensity, coneWeight_eq_zero_of_notMem_closedBall hs hx, zero_mul]
 
 /-- **The bound on the source term.** If `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| + ‖Dw‖)` on the slice of
 the cone at time `t`, then `φ ∂ₜw (∂ₜ²w - Δw + w) ≤ (4|C| + 1) φ e` at time `t`. -/
@@ -320,7 +289,8 @@ private theorem coneWeight_mul_source_le {C t : ℝ}
   refine (mul_le_mul_of_nonneg_left ?_ h.le).trans_eq (mul_left_comm _ _ _)
   rw [energyDensity]
   exact mul_add_le_energy (norm_nonneg _)
-    (norm_gradient_eq_norm_fderiv (w t) x ▸ hP x (mem_ball_of_coneWeight_pos h))
+    (norm_gradient_eq_norm_fderiv (w t) x ▸ hP x (by
+      simpa only [one_mul] using support_coneWeight_subset t (Function.mem_support.mpr h.ne')))
 
 /-- **The differential inequality for the local energy.** If `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| +
 ‖Dw‖)` on the slice of the cone at time `t ≥ 0`, then `∫ ∂ₜ(φ e) ≤ (4|C| + 1) ∫ φ e`. Green's
@@ -336,7 +306,7 @@ private theorem integral_fderiv_coneEnergyDensity_le [MeasurableSpace E] [BorelS
   have hφ : ContDiff ℝ 1 φ := (contDiff_coneWeight hε).comp (contDiff_const.prodMk contDiff_id)
   have ha : ContDiff ℝ 1 a :=
     (contDiff_uncurry_deriv (n := 1) hw).comp (contDiff_const.prodMk contDiff_id)
-  have hwt := contDiff_slice hw t
+  have hwt := hw.uncurry_left t
   have hv : ContDiff ℝ 1 (fun y ↦ φ y * a y) := hφ.mul ha
   have hvc : HasCompactSupport (fun y ↦ φ y * a y) := (hasCompactSupport_coneWeight t).mul_right
   have hgreen := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
@@ -377,7 +347,8 @@ private theorem coneEnergyDensity_time_zero (h₀ : ∀ x ∈ ball x₀ R, w 0 x
     coneEnergyDensity ε R x₀ w (0, x) = 0 := by
   rcases (coneWeight_nonneg (ε := ε) (c := 1) (R := R) (x₀ := x₀) 0 x).eq_or_lt with h | h
   · simp [coneEnergyDensity, ← h]
-  have hx : x ∈ ball x₀ R := by simpa using mem_ball_of_coneWeight_pos h
+  have hx : x ∈ ball x₀ R := by
+    simpa using support_coneWeight_subset 0 (Function.mem_support.mpr h.ne')
   have hg : ∇ (w 0) x = 0 := by
     have h0 : w 0 =ᶠ[𝓝 x] fun _ ↦ 0 := eventually_of_mem (isOpen_ball.mem_nhds hx) h₀
     rw [gradient_eq_zero_iff, h0.fderiv_eq, fderiv_const_apply]
@@ -484,16 +455,9 @@ private theorem wave_sub_eq (hu : ContDiff ℝ 2 (uncurry u)) (hv : ContDiff ℝ
     deriv (deriv fun s ↦ u s x - v s x) t - Δ (fun y ↦ u t y - v t y) x =
       (deriv (deriv fun s ↦ u s x) t - Δ (u t) x) -
         (deriv (deriv fun s ↦ v s x) t - Δ (v t) x) := by
-  have hc (w : ℝ → E → ℝ) (hw : ContDiff ℝ 2 (uncurry w)) :
-      DifferentiableAt ℝ (deriv fun s ↦ w s x) t :=
-    (contDiff_succ_iff_deriv.1 (contDiff_curve hw x)).2.2.differentiable
-      one_ne_zero t
-  have hd : deriv (fun s ↦ u s x - v s x) = fun r ↦
-      deriv (fun s ↦ u s x) r - deriv (fun s ↦ v s x) r :=
-    funext (deriv_sub_eq (hu.of_le one_le_two) (hv.of_le one_le_two) · x)
   have hΔ : Δ (fun y ↦ u t y - v t y) x = Δ (u t) x - Δ (v t) x :=
-    (contDiff_slice hu t).contDiffAt.laplacian_sub (contDiff_slice hv t).contDiffAt
-  rw [hd, deriv_fun_sub (hc u hu) (hc v hv), hΔ]
+    (hu.uncurry_left t).contDiffAt.laplacian_sub (hv.uncurry_left t).contDiffAt
+  rw [deriv_deriv_fun_sub (contDiff_curve hu x).contDiffAt (contDiff_curve hv x).contDiffAt, hΔ]
   ring
 
 omit [FiniteDimensional ℝ E] in
@@ -529,8 +493,8 @@ private theorem exists_abs_wave_sub_le (hu : ContDiff ℝ 2 (uncurry u))
     rw [mem_ball] at hx
     exact ⟨⟨ht, by linarith [dist_nonneg (x := x) (y := x₀)]⟩,
       (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))) hx⟩
-  have hdu := (contDiff_slice hu t).differentiable two_ne_zero x
-  have hdv := (contDiff_slice hv t).differentiable two_ne_zero x
+  have hdu := (hu.uncurry_left t).differentiable two_ne_zero x
+  have hdv := (hv.uncurry_left t).differentiable two_ne_zero x
   rw [wave_sub_eq hu hv, hue t ht x hx, hve t ht x hx, deriv_sub_eq (hu.of_le one_le_two)
     (hv.of_le one_le_two), fderiv_fun_sub hdu hdv, ← Real.dist_eq]
   refine (hL.dist_le_mul _ (Or.inl (mem_image_of_mem ju hp)) _
