@@ -408,14 +408,10 @@ theorem topologicalKrullDim_fiber_of_subsingleton {S : Scheme.{u}} [Subsingleton
 dimension is at most `d`. -/
 theorem relativeDimensionLE_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
     RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
-  have hpre (y : Spec (.of K)) : f ⁻¹' {y} = Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum K) _ _
-  have hdim (y : Spec (.of K)) : topologicalKrullDim (f ⁻¹' {y}) = topologicalKrullDim X := by
-    rw [hpre]
-    exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
-  simp_rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_le, hdim]
-  obtain ⟨y⟩ : Nonempty (PrimeSpectrum K) := inferInstance
-  exact ⟨fun h ↦ h y, fun h _ ↦ h⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun y ↦ (topologicalKrullDim_fiber_of_subsingleton f y).trans_le h⟩⟩
+  obtain ⟨y⟩ : Nonempty (Spec (.of K)) := inferInstance
+  exact (topologicalKrullDim_fiber_of_subsingleton f y).symm.trans_le
+    (h.topologicalKrullDim_fiber_le y)
 
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/

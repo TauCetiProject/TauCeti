@@ -31,7 +31,7 @@ is `G ⊗ T`, with the map `(h, u) ↦ (h * u * h⁻¹, h • x)`.
 * `TauCeti.twistedInertia.isoEqualizer`: the twisted inertia as an equalizer.
 * `TauCeti.twistedInertia.isPullback_ofOrbitPair`: the twisted inertia after pullback along the
   orbit morphism, for an arbitrary endomorphism.
-* `TauCeti.twistedInertia.isPullback_orbitMap`: for an equivariant endomorphism, the twisted inertia
+* `TauCeti.twistedInertia.isPullback_ofOrbit`: for an equivariant endomorphism, the twisted inertia
   becomes a product after pullback along the orbit morphism.
 
 ## References
@@ -227,7 +227,7 @@ theorem ofOrbit_toSpace : ofOrbit G φ x ≫ toSpace G φ = fst _ _ ≫ orbitMap
 /-- **The twisted inertia becomes a product after pullback along the orbit morphism.** The pullback
 of the projection `(g, y) ↦ y` along the orbit morphism `h ↦ h • x` is the product of `G` with the
 object of elements `u` with `u • x = φ x`. -/
-theorem isPullback_orbitMap :
+theorem isPullback_ofOrbit :
     IsPullback (ofOrbit G φ x) (fst G (orbitFiber G x (x ≫ φ))) (toSpace G φ) (orbitMap G x) := by
   have key {T : C} (a : T ⟶ twistedInertia G φ) (b : T ⟶ G)
       (h : a ≫ toSpace G φ = b ≫ orbitMap G x) :
