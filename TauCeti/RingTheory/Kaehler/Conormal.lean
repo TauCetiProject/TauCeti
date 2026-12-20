@@ -76,7 +76,8 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
 
 * [Stacks Project, Tag 031I](https://stacks.math.columbia.edu/tag/031I): a quotient `P/I` is
   formally smooth exactly when the conormal sequence is split exact on the left, given `P`
-  formally smooth. Only the implication from formal smoothness to injectivity is used here, and it
+  formally smooth. We use the implication from formal smoothness to the existence of
+  a retraction of the conormal map. This
   needs no hypothesis on `P`.
 -/
 

@@ -87,7 +87,7 @@ agrees with it on regular schemes locally of finite type over a perfect field.
 
 ## References
 
-* [Stacks Project, Definition 41.21.4 (0BSF)](https://stacks.math.columbia.edu/tag/0BSF)
+* [Stacks Project, Definition 41.21.4 (0CBN)](https://stacks.math.columbia.edu/tag/0CBN)
   defines absolute normal crossings étale locally. Here the relative condition uses that
   same locality, with smooth strata of prescribed relative dimensions over the base.
 * [Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9)
@@ -426,9 +426,17 @@ theorem IsRelativeStrictNormalCrossings.baseChange {S' : Scheme.{u}} {D : X.Idea
   obtain ⟨-, C, rfl, hC⟩ := hD
   exact ⟨inferInstance, C.comap (pullback.fst f g), (C.divisor_comap _).symm, hC.baseChange g⟩
 
+end IdealSheafData
+
+namespace SNCData
+
+open IdealSheafData
+
+variable {S : Scheme.{u}}
+
 section Coproduct
 
-private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
     (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :
     (sigmaSNCData X C).IsRelativeTransverse f := by
@@ -461,6 +469,18 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     have := Scheme.Hom.relativeDimension_eq_of_etale g (I.subschemeι ≫ f) hm hm'
       (I'.subschemeι.mem_preimage.mpr hyU') (by rwa [hy])
     omega
+
+end Coproduct
+
+end SNCData
+
+namespace IdealSheafData
+
+variable {X S : Scheme.{u}}
+
+section Coproduct
+
+open SNCData
 
 /-- **Finite disjoint unions of relative strict normal crossings divisors are relatively strict
 normal crossings.** -/
@@ -562,8 +582,8 @@ theorem IsRelativeNormalCrossings.baseChange {S' : Scheme.{u}} {D : X.IdealSheaf
 
 section Cover
 
-/-- A finite family of étale morphisms whose images cover the support detects relative normal
-crossings divisors. -/
+/-- On a smooth `S`-scheme, a finite family of étale morphisms covering the support detects
+relative normal crossings divisors. -/
 theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι]
     {U : ι → Scheme.{u}} {f : X ⟶ S} [Smooth f] (u : ∀ i, U i ⟶ X) [∀ i, Etale (u i)]
     {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i))
@@ -590,7 +610,8 @@ theorem isRelativeNormalCrossings_iff_of_finite_family_of_etale {ι : Type*} [Fi
     D.IsRelativeNormalCrossings f ↔ ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f) :=
   ⟨fun h i ↦ h.comap (u i), isRelativeNormalCrossings_of_finite_family_of_etale u hcov⟩
 
-/-- Relative normal crossings descends along an étale morphism whose image contains the support. -/
+/-- On a smooth `S`-scheme, relative normal crossings descends along an étale morphism
+whose image contains the support. -/
 theorem IsRelativeNormalCrossings.of_etale_of_support_subset_range {Y : Scheme.{u}}
     {D : Y.IdealSheafData} {f : Y ⟶ S} [Smooth f] (u : X ⟶ Y) [Etale u]
     (hcov : (D.support : Set Y) ⊆ Set.range u)
@@ -598,8 +619,8 @@ theorem IsRelativeNormalCrossings.of_etale_of_support_subset_range {Y : Scheme.{
   isRelativeNormalCrossings_of_finite_family_of_etale (fun _ : Unit ↦ u)
     (fun _ hx ↦ Set.mem_iUnion.mpr ⟨(), hcov hx⟩) (fun _ ↦ hD)
 
-/-- Relative normal crossings can be checked after pullback along an étale morphism whose image
-contains the support. -/
+/-- On a smooth `S`-scheme, relative normal crossings can be checked after pullback along
+an étale morphism whose image contains the support. -/
 theorem isRelativeNormalCrossings_comap_iff_of_etale_of_support_subset_range {Y : Scheme.{u}}
     {D : Y.IdealSheafData} {f : Y ⟶ S} [Smooth f] (u : X ⟶ Y) [Etale u]
     (hcov : (D.support : Set Y) ⊆ Set.range u) :

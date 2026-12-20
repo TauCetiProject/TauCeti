@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 # Formal smoothness of stalk quotients for smooth closed subschemes
 
 For a smooth closed subscheme over an affine base, the quotient
-of each ambient stalk by the defining ideal is formally smooth.
+of the ambient stalk at each point of the subscheme by the defining ideal is formally smooth.
 -/
 
 public section
@@ -38,7 +38,7 @@ theorem stalkQuotientStalkIdealEquiv_algebraMap (I : X.IdealSheafData)
     Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk]
   exact Scheme.Hom.stalkMap_algebraMap k I.subschemeι y a
 
-/-- The stalk quotient defining a smooth closed subscheme is formally smooth. -/
+/-- At a point of a smooth closed subscheme, the ambient stalk quotient is formally smooth. -/
 theorem formallySmooth_stalkQuotient_of_smooth_subscheme
     {I : X.IdealSheafData} [Smooth (I.subschemeι ≫ X ↘ Spec (.of k))]
     {x : X} (hxI : x ∈ I.support) :

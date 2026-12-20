@@ -597,6 +597,12 @@ theorem IsStrictNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsStrictNor
 
 end comap
 
+end IdealSheafData
+
+namespace SNCData
+
+open IdealSheafData
+
 section Coproduct
 
 open Limits
@@ -608,7 +614,11 @@ noncomputable abbrev sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.
   ι := Σ i, (C i).ι
   comp p := ((C p.1).comp p.2).map (Sigma.ι X p.1)
 
-private theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp] theorem sigmaSNCData_comp {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) (p : Σ i, (C i).ι) :
+    (sigmaSNCData X C).comp p = ((C p.1).comp p.2).map (Sigma.ι X p.1) := (rfl)
+
+theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {i j : ι} (hij : j ≠ i) (q : (C j).ι) :
     ((sigmaSNCData X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ := by
   rw [← support_eq_bot_iff, support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
@@ -622,7 +632,7 @@ private theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι
   exact hdisj.mono_left hsub
 
 /-- Restricting the divisor of `sigmaSNCData` to a summand recovers that summand's divisor. -/
-theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp] theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (i : ι) :
     (sigmaSNCData X C).divisor.comap (Sigma.ι X i) = (C i).divisor := by
   rw [SNCData.divisor_def, SNCData.divisor_def, comap_prod]
@@ -652,7 +662,7 @@ theorem comap_stratum_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → 
 /-- A stratum of `sigmaSNCData` whose components all lie in one summand restricts to the
 corresponding stratum of that summand. -/
 theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
-    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (Σ j, (C j).ι)}
+    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι}
     (i : ι) (hi : ∀ p ∈ J, p.1 = i) :
     ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) =
       (C i).stratum (J.preimage (@Sigma.mk _ (fun j ↦ (C j).ι) i)
@@ -714,7 +724,7 @@ theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι 
       (support_stratum_sigmaSNCData_subset_range X C hp₀)
     exact Or.inr ⟨p₀.1, J', hJ', hcard, hcomap, inferInstanceAs (IsIso g)⟩
 
-private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
     (sigmaSNCData X C).IsTransverse := by
   classical
@@ -744,6 +754,18 @@ private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
       _ = ringKrullDim (I.subscheme.presheaf.stalk y) + J.card := by
           rw [← hy, hcard, ringKrullDim_eq_of_ringEquiv
             (asIso (g.stalkMap y')).commRingCatIsoToRingEquiv]
+
+end Coproduct
+
+end SNCData
+
+namespace IdealSheafData
+
+variable {X : Scheme.{u}}
+
+section Coproduct
+
+open SNCData Limits
 
 /-- **Finite disjoint unions of strict normal crossings divisors are strict normal crossings.** -/
 theorem isStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι → Scheme.{u})

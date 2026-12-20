@@ -29,10 +29,10 @@ along the étale coordinate map.
 * `TauCeti.SmoothPair.AlgebraicChart.divisor_sncData`: their product is the boundary.
 * `TauCeti.SmoothPair.AlgebraicChart.isStrictNormalCrossings`: the boundary of a chart is a strict
   normal crossings divisor on `Spec R`.
-* `TauCeti.SmoothPair.AlgebraicChart.isRelativeStrictNormalCrossings`: the boundary of a chart is
-  a relative strict normal crossings divisor over `Spec K`.
 * `TauCeti.SmoothPair.isStrictNormalCrossings_ofIdealTop_span_prod_X`: in particular, so are the
   coordinate hyperplanes `X_0 ⋯ X_{r-1} = 0` of affine space over a field.
+* `TauCeti.SmoothPair.AlgebraicChart.isRelativeStrictNormalCrossings`: the boundary of a chart is
+  a relative strict normal crossings divisor over `Spec K`.
 
 ## References
 
