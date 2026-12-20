@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
+public import TauCeti.Order.Grade.FlagVector
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 import TauCeti.Order.Chain
+import TauCeti.Order.Grade
 import TauCeti.Order.LTSeries
 
 /-!
@@ -26,7 +28,9 @@ on each interval between consecutive nodes) and `restrictChain` (keeping the nod
 `T`), giving `flagF_eq_sum_numChainsWithDescents`, and then applies Möbius inversion on the Boolean
 lattice (`IncidenceAlgebra.sum_Iic_eq_iff` and `Finset.mu_eq_neg_one_pow_card_sdiff`).
 
-See `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic` for the definitions and
+See `TauCeti.Order.Grade.FlagVector` for flag vectors,
+`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic` for the R-labeling definitions,
+and
 `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Mobius` for the Möbius function
 consequence `neg_one_pow_mul_mu_eq_numChainsWithDescents`.
 

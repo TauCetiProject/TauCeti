@@ -5,31 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Order.Grade
 public import Mathlib.Order.RelSeries
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Descent
-public import TauCeti.Order.Grade
+import TauCeti.Order.Grade
 
 /-!
-# R-labelings and flag vectors: definitions and basic results
+# R-labelings: definitions and basic results
 
-Let `P` be a finite poset graded by `ℕ`, with bottom and top elements, and let `n` be the grade of
-`⊤`. The **flag f-vector** `flagF P S` counts the chains of `P` whose set of grades is `S`, and
-the **flag h-vector** is `flagH P S = ∑_{T ⊆ S} (-1)^#(S \ T) * flagF P T`.
+An **R-labeling** of a poset `P` is a labeling `lab` of pairs of elements of `P` by integers such
+that every interval `[s, t]` has exactly one saturated chain from `s` to `t` whose successive
+labels weakly increase (`IsRLabeling P lab`). This module defines R-labelings, the label word of a
+sequence, the count `numChainsWithDescents P lab S` of maximal chains with shifted descent set
+`S`, and the unique increasing chain `RLabeling.rChain` of an interval.
 
-An **R-labeling** of `P` is a labeling `lab` of pairs of elements of `P` by integers such that
-every interval `[s, t]` has exactly one saturated chain from `s` to `t` whose successive labels
-weakly increase (`IsRLabeling P lab`). This module defines these notions and the unique increasing
-chain of an interval; the anchors of a set of grades, the nodes attached to a chain, the
-refinement of a chain by an R-labeling and the R-labeling theorem itself are in
-`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine`.
+See `TauCeti.Order.Grade.FlagVector` for the flag f-vector and flag h-vector, and
+`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine` for the anchors of a set of
+grades, the refinement of a chain by an R-labeling, and the R-labeling theorem itself.
 
 ## Main definitions
 
 * `TauCeti.chainLabels lab c`: the word of labels of consecutive entries of `c`.
-* `TauCeti.flagF P S`, `TauCeti.flagH P S`: the flag f-vector and flag h-vector.
 * `TauCeti.IsRLabeling P lab`: `lab` is an R-labeling of `P`.
 * `TauCeti.numChainsWithDescents P lab S`: the number of maximal chains with descent set `S`.
 
@@ -42,8 +39,6 @@ public section
 
 namespace TauCeti
 
-open Finset
-
 /-- The **label word** of a finite sequence `c`, for a labeling `lab` of pairs: its `i`-th letter
 is the label of the pair of consecutive entries `(c i, c (i + 1))`. -/
 def chainLabels {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1) → α) : Fin m → L :=
@@ -53,43 +48,6 @@ def chainLabels {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1
 theorem chainLabels_apply {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1) → α)
     (i : Fin m) : chainLabels lab c i = lab (c i.castSucc) (c i.succ) := by
   rw [chainLabels]
-
-section FlagVectors
-
-variable (P : Type*) [PartialOrder P] [GradeOrder ℕ P]
-
-/-- The **flag f-vector** of `P`: `flagF P S` is the number of chains of `P` whose set of grades
-is `S`. -/
-noncomputable def flagF (S : Finset ℕ) : ℕ :=
-  Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S}
-
-/-- The **flag h-vector** of `P`: `flagH P S = ∑_{T ⊆ S} (-1)^#(S \ T) * flagF P T`. -/
-noncomputable def flagH (S : Finset ℕ) : ℤ :=
-  ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ)
-
-theorem flagH_def (S : Finset ℕ) :
-    flagH P S = ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ) := by rw [flagH]
-
-/-- The flag f-vector counts the chains whose set of grades is `S`. -/
-theorem flagF_eq_natCard (S : Finset ℕ) :
-    flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
-  rw [flagF]
-
-/-- The empty chain is the unique chain of `P` with empty grade set. -/
-@[simp]
-theorem flagF_empty : flagF P ∅ = 1 := by
-  rw [flagF_eq_natCard, Nat.card_eq_one_iff_unique]
-  refine ⟨⟨fun A B => Subtype.ext ?_⟩, ⟨⟨∅, by simp, by simp⟩⟩⟩
-  have hA : A.val = ∅ := Finset.image_eq_empty.1 A.property.2
-  have hB : B.val = ∅ := Finset.image_eq_empty.1 B.property.2
-  rw [hA, hB]
-
-/-- The flag h-vector at the empty set of grades is `1`. -/
-@[simp]
-theorem flagH_empty : flagH P ∅ = 1 := by
-  simp [flagH_def]
-
-end FlagVectors
 
 section RLabelingDefs
 

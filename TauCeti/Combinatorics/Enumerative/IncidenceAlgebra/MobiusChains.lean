@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import Mathlib.Order.Interval.Finset.Nat
+public import TauCeti.Order.Grade.FlagVector
+import Mathlib.Tactic.Ring
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Finset.Basic
 
@@ -15,7 +18,9 @@ import TauCeti.Order.Interval.Finset.Basic
 For any elements `a` and `b` of a locally finite poset, `μ(a, b)` equals the alternating sum
 `∑ (-1)^(#C - 1)` over all chains `C ⊆ [a, b]` containing `a` and `b` (`TauCeti.altChains_eq_mu`).
 This is Philip Hall's theorem, proved from the recurrence `μ(a, b) = -∑_{y ∈ [a, b)} μ(a, y)` by
-removing the greatest element `b` from each chain.
+removing the greatest element `b` from each chain. For a finite graded bounded poset of rank
+`n = grade ℕ (⊤ : P)`, specializing to `[⊥, ⊤]` expresses `(-1)^n μ(⊥, ⊤)` as the flag h-vector
+entry `flagH P (Ioo 0 n)` (`TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`).
 
 ## Main definitions
 
@@ -25,11 +30,12 @@ removing the greatest element `b` from each chain.
 ## Main results
 
 * `TauCeti.altChains_eq_mu`: Philip Hall's theorem, `altChains a b = mu ℤ a b`.
+* `TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`: `(-1)^n μ(⊥, ⊤) = flagH P (Ioo 0 n)`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Proposition 3.8.5 (Philip
-  Hall's theorem).
+  Hall's theorem) and §3.13 (3.54).
 -/
 
 public section
@@ -225,5 +231,172 @@ theorem altChains_eq_mu (a b : P) : altChains a b = mu ℤ a b := by
       exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hay.trans hyb.le) le_rfl hyb) y rfl
 
 end MobiusChains
+
+section FlagH
+
+variable {P : Type*} [PartialOrder P] [BoundedOrder P]
+
+variable [Fintype P] [DecidableEq P]
+
+open scoped Classical in
+/-- The chains of `P` contained in the open interval `(⊥, ⊤)`. -/
+private noncomputable def openChains (P : Type*) [PartialOrder P] [Fintype P] [BoundedOrder P] :
+    Finset (Finset P) :=
+  univ.powerset.filter fun C => IsChain (· ≤ ·) (C : Set P) ∧ ∀ y ∈ C, y ≠ ⊥ ∧ y ≠ ⊤
+
+omit [DecidableEq P] in
+private theorem mem_openChains {C : Finset P} :
+    C ∈ openChains P ↔ IsChain (· ≤ ·) (C : Set P) ∧ ∀ y ∈ C, y ≠ ⊥ ∧ y ≠ ⊤ := by
+  classical
+  simp [openChains]
+
+omit [DecidableEq P] in
+private theorem top_notMem_of_mem_openChains {D : Finset P} (hD : D ∈ openChains P) :
+    (⊤ : P) ∉ D :=
+  fun h => ((mem_openChains.1 hD).2 _ h).2 rfl
+
+private theorem bot_notMem_insert_top_of_mem_openChains (hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
+    (hD : D ∈ openChains P) : (⊥ : P) ∉ insert ⊤ D := by
+  simp only [mem_insert, not_or]
+  exact ⟨hbt, fun h => ((mem_openChains.1 hD).2 _ h).1 rfl⟩
+
+private theorem erase_erase_mem_openChains [LocallyFiniteOrder P] {C : Finset P}
+    (hC : C ∈ chainsBetween (⊥ : P) ⊤) : (C.erase ⊥).erase ⊤ ∈ openChains P := by
+  obtain ⟨-, hch, -, -⟩ := mem_chainsBetween.1 hC
+  refine mem_openChains.2 ⟨hch.mono (coe_subset.2 fun y hy => ?_), fun y hy => ?_⟩
+  · exact mem_of_mem_erase (mem_of_mem_erase hy)
+  · obtain ⟨hyt, hy'⟩ := mem_erase.1 hy
+    exact ⟨(mem_erase.1 hy').1, hyt⟩
+
+private theorem insert_insert_mem_chainsBetween [LocallyFiniteOrder P] {D : Finset P}
+    (hD : D ∈ openChains P) : insert ⊥ (insert ⊤ D) ∈ chainsBetween (⊥ : P) ⊤ := by
+  obtain ⟨hch, -⟩ := mem_openChains.1 hD
+  refine mem_chainsBetween.2 ⟨fun y _ => mem_Icc.2 ⟨bot_le, le_top⟩, ?_,
+    mem_insert_self _ _, mem_insert_of_mem (mem_insert_self _ _)⟩
+  rw [coe_insert, coe_insert]
+  exact (hch.insert fun _ _ _ => Or.inr le_top).insert fun _ _ _ => Or.inl bot_le
+
+omit [Fintype P] in
+private theorem insert_insert_erase_erase_of_mem_chainsBetween [LocallyFiniteOrder P]
+    (hbt : (⊥ : P) ≠ ⊤) {C : Finset P} (hC : C ∈ chainsBetween (⊥ : P) ⊤) :
+    insert ⊥ (insert ⊤ ((C.erase ⊥).erase ⊤)) = C := by
+  obtain ⟨-, -, hb, ht⟩ := mem_chainsBetween.1 hC
+  have h1 : (⊤ : P) ∈ C.erase ⊥ := mem_erase.2 ⟨Ne.symm hbt, ht⟩
+  rw [insert_erase h1, insert_erase hb]
+
+private theorem erase_erase_insert_insert_of_mem_openChains (hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
+    (hD : D ∈ openChains P) : ((insert ⊥ (insert ⊤ D)).erase ⊥).erase ⊤ = D := by
+  rw [erase_insert (bot_notMem_insert_top_of_mem_openChains hbt hD),
+    erase_insert (top_notMem_of_mem_openChains hD)]
+
+private theorem card_insert_bot_insert_top_of_mem_openChains (hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
+    (hD : D ∈ openChains P) : (insert ⊥ (insert ⊤ D)).card = D.card + 2 := by
+  rw [card_insert_of_notMem (bot_notMem_insert_top_of_mem_openChains hbt hD),
+    card_insert_of_notMem (top_notMem_of_mem_openChains hD)]
+
+variable [GradeMinOrder ℕ P]
+
+omit [DecidableEq P] in
+private theorem image_grade_subset_of_mem_openChains {D : Finset P} (hD : D ∈ openChains P) :
+    D.image (grade ℕ) ⊆ Ioo 0 (grade ℕ (⊤ : P)) := by
+  intro k hk
+  obtain ⟨y, hy, rfl⟩ := mem_image.1 hk
+  obtain ⟨-, hop⟩ := mem_openChains.1 hD
+  exact mem_Ioo.2 ⟨bot_lt_iff_ne_bot.2 (mt grade_eq_bot_iff.1 (hop y hy).1),
+    grade_strictMono (lt_top_iff_ne_top.2 (hop y hy).2)⟩
+
+omit [DecidableEq P] in
+private theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· ≤ ·) (D : Set P))
+    {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hDT : D.image (grade ℕ) = T) :
+    D ∈ openChains P := by
+  refine mem_openChains.2 ⟨hch, fun y hy => ?_⟩
+  have : grade ℕ y ∈ T := hDT ▸ mem_image_of_mem _ hy
+  obtain ⟨h1, h2⟩ := mem_Ioo.1 (hT this)
+  exact ⟨fun h => by simp [h] at h1, fun h => by subst h; exact lt_irrefl _ h2⟩
+
+variable [LocallyFiniteOrder P]
+
+omit [Fintype P] in
+/-- For `⊥ ≠ ⊤`, `altChains ⊥ ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
+private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) ≠ ⊤) :
+    altChains (⊥ : P) ⊤ =
+      -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
+  classical
+  have : Fintype P := Fintype.ofFinite P
+  rw [altChains_def]
+  have h1 : ∑ C ∈ chainsBetween (⊥ : P) ⊤, (-1 : ℤ) ^ (C.card - 1) =
+      ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) := by
+    refine sum_nbij' (fun C => (C.erase ⊥).erase ⊤) (fun D => insert ⊥ (insert ⊤ D))
+      (fun _ hC => erase_erase_mem_openChains hC)
+      (fun _ hD => insert_insert_mem_chainsBetween hD)
+      (fun _ hC => insert_insert_erase_erase_of_mem_chainsBetween hbt hC)
+      (fun _ hD => erase_erase_insert_insert_of_mem_openChains hbt hD) fun C hC => ?_
+    have hc := card_insert_bot_insert_top_of_mem_openChains hbt (erase_erase_mem_openChains hC)
+    rw [insert_insert_erase_erase_of_mem_chainsBetween hbt hC] at hc
+    rw [hc]
+    simp
+  rw [h1]
+  have h2 : ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) =
+      -∑ D ∈ openChains P, (-1 : ℤ) ^ (D.image (grade ℕ)).card := by
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun D hD => ?_
+    have hinj := (mem_openChains.1 hD).1.injOn_of_strictMonoOn
+      ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
+    rw [card_image_of_injOn hinj, pow_succ]
+    ring
+  rw [h2]
+  congr 1
+  rw [← sum_fiberwise_of_maps_to (g := fun D => D.image (grade ℕ))
+    (t := (Ioo 0 (grade ℕ (⊤ : P))).powerset)
+    (fun _ hD => mem_powerset.2 (image_grade_subset_of_mem_openChains hD))]
+  refine sum_congr rfl fun T hT => ?_
+  have hcard : ∀ D ∈ (openChains P).filter (fun D => D.image (grade ℕ) = T),
+      (-1 : ℤ) ^ (D.image (grade ℕ)).card = (-1 : ℤ) ^ T.card := fun _ hD => by
+    rw [(mem_filter.1 hD).2]
+  rw [sum_congr rfl hcard, sum_const, nsmul_eq_mul, mul_comm]
+  congr 1
+  norm_cast
+  rw [flagF_eq_natCard, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  congr 1
+  ext D
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨fun ⟨hDo, hDT⟩ => ⟨(mem_openChains.1 hDo).1, hDT⟩,
+    fun ⟨hch, hDT⟩ => ⟨mem_openChains_of_image_grade hch (mem_powerset.1 hT) hDT, hDT⟩⟩
+
+private theorem neg_one_pow_sub_one_sub {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n - 1) :
+    (-1 : ℤ) ^ (n - 1 - k) = (-1) ^ n * (-(-1) ^ k) := by
+  have h1 : (-1 : ℤ) ^ k * (-1) ^ k = 1 := by rw [← pow_add, ← two_mul, pow_mul]; norm_num
+  have h2 : (n - 1 - k) + k + 1 = n := by omega
+  calc (-1 : ℤ) ^ (n - 1 - k) = (-1) ^ (n - 1 - k) * ((-1) ^ k * (-1) ^ k) := by rw [h1, mul_one]
+    _ = (-1) ^ (n - 1 - k + k) * (-1) ^ k := by rw [← mul_assoc, ← pow_add]
+    _ = (-1) ^ (n - 1 - k + k + 1) * (-(-1) ^ k) := by rw [pow_succ]; ring
+    _ = (-1) ^ n * (-(-1) ^ k) := by rw [h2]
+
+omit [Fintype P] in
+/-- In a finite graded bounded poset of rank `n`, `(-1)^n μ(⊥, ⊤)` equals the flag h-vector
+`flagH P (Ioo 0 n)`. -/
+theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
+    (-1 : ℤ) ^ grade ℕ (⊤ : P) * mu ℤ (⊥ : P) ⊤ = flagH P (Ioo 0 (grade ℕ (⊤ : P))) := by
+  classical
+  have : Fintype P := Fintype.ofFinite P
+  rw [← altChains_eq_mu]
+  by_cases hbt : (⊥ : P) = ⊤
+  · have hn : grade ℕ (⊤ : P) = 0 := grade_eq_bot_iff.2 hbt.symm
+    have hI : Ioo 0 (grade ℕ (⊤ : P)) = ∅ := by rw [hn]; simp
+    rw [hI, hn, ← hbt, altChains_self, flagH_empty]
+    simp
+  · rw [altChains_bot_top_eq_neg_sum_flagF hbt, flagH_def, mul_neg, ← neg_mul, mul_sum]
+    refine sum_congr rfl fun T hT => ?_
+    have hTS : T ⊆ Ioo 0 (grade ℕ (⊤ : P)) := mem_powerset.1 hT
+    have hn : 1 ≤ grade ℕ (⊤ : P) := by
+      have : grade ℕ (⊤ : P) ≠ 0 := mt grade_eq_bot_iff.1 (Ne.symm hbt)
+      omega
+    have hcardS : (Ioo 0 (grade ℕ (⊤ : P))).card = grade ℕ (⊤ : P) - 1 := by
+      rw [Nat.card_Ioo]; omega
+    rw [card_sdiff_of_subset hTS, hcardS,
+      neg_one_pow_sub_one_sub hn (hcardS ▸ card_le_card hTS)]
+    ring
+
+end FlagH
 
 end TauCeti
