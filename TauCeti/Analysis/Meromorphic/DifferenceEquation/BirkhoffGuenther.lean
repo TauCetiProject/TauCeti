@@ -152,12 +152,6 @@ theorem IsBirkhoffGuenther.isUnit [Fintype ι] [DecidableEq ι] {μ : ι → ℤ
     (fun _ _ h ↦ hA.apply_of_eq h), ← Matrix.isUnit_iff_isUnit_det]
   exact isUnit_scaleRowsBySlope μ C
 
-private theorem toSquareBlock_eq_smul_of_apply_eq {μ : ι → ℤ} {C : Matrix ι ι 𝕜}
-    {A : Matrix ι ι K} (m : ℤ)
-    (hA : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j) :
-    A.toSquareBlock μ m =
-      coordinate (0 : 𝕜) ^ (-m) • (C.toSquareBlock μ m).map (algebraMap 𝕜 K) := by
-  exact Matrix.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ m hA
 
 /-- Conjugation by a Levi element `D ∈ leviSubgroup μ 𝕜` preserves Birkhoff–Guenther normal
 forms. -/
@@ -174,8 +168,11 @@ theorem IsBirkhoffGuenther.conj_levi [Fintype ι] [DecidableEq ι] {μ : ι → 
   have hD_off : ∀ i j, μ i ≠ μ j → D.val i j = 0 := (mem_leviSubgroup μ).mp hD
   have hDi_off : ∀ i j, μ i ≠ μ j → D⁻¹.val i j = 0 :=
     (mem_leviSubgroup μ).mp ((leviSubgroup μ 𝕜).inv_mem hD)
-  refine ⟨(hD_bt.mul hA.1).mul hDi_bt, fun i j hij ↦ ?_, fun i j hij ℓ hℓ ↦ ?_⟩
-  · have hscaled := toSquareBlock_eq_smul_of_apply_eq (μ i) (fun _ _ h ↦ hA.apply_of_eq h)
+  refine ⟨(algebraMap 𝕜 K).blockTriangular_map_conj
+    (leviSubgroup_le_blockTriangularGroup hD) hA.1, fun i j hij ↦ ?_, fun i j hij ℓ hℓ ↦ ?_⟩
+  · have hscaled := Matrix.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight (algebraMap 𝕜 K)
+      (fun r ↦ coordinate (0 : 𝕜) ^ (-r)) (C := C) (A := A) (μ := μ) (μ i)
+      (fun _ _ h ↦ hA.apply_of_eq h)
     have hconst := toSquareBlock_mul_mul_of_blockDiagonal (μ i) D.val C D⁻¹.val hD_off hDi_off
     have hblock :
         (D.val.map (algebraMap 𝕜 K) * A * D⁻¹.val.map (algebraMap 𝕜 K)).toSquareBlock μ (μ i) =
@@ -214,7 +211,7 @@ local notation "K" => meromorphicGerms 𝕜 0
 `α × β` matrices over `meromorphicGerms 𝕜 0`. -/
 def blockDiffOp [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
     (A : Matrix α α 𝕜) (B : Matrix β β 𝕜) : Matrix α β K →ₗ[𝕜] Matrix α β K :=
-  Matrix.weightedBlockDiff (algebraMap 𝕜 K) (rescale q).toLinearMap
+  Matrix.weightedBlockDiff (rescale q).toLinearMap
     (fun d ↦ coordinate (0 : 𝕜) ^ (-d)) m n A B
 
 /-- Evaluation of the block difference operator. -/
@@ -223,7 +220,18 @@ theorem blockDiffOp_apply [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
     (A : Matrix α α 𝕜) (B : Matrix β β 𝕜) (X : Matrix α β K) :
     blockDiffOp q m n A B X =
       X.map (rescale q) * (coordinate (0 : 𝕜) ^ (-n) • B.map (algebraMap 𝕜 K)) -
-        (coordinate (0 : 𝕜) ^ (-m) • A.map (algebraMap 𝕜 K)) * X := (rfl)
+        (coordinate (0 : 𝕜) ^ (-m) • A.map (algebraMap 𝕜 K)) * X := by
+  rw [blockDiffOp, Matrix.weightedBlockDiff_apply]
+  rfl
+
+/-- Laurent expansion intertwines meromorphic and formal block differences. -/
+theorem map_laurentSeries_blockDiffOp [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
+    (A : Matrix α α 𝕜) (B : Matrix β β 𝕜) (D : Matrix α β K) :
+    (blockDiffOp q m n A B D).map (laurentSeries 0) =
+      LaurentSeries.blockDiffOp q m n A B (D.map (laurentSeries 0)) := by
+  rw [blockDiffOp_apply, LaurentSeries.blockDiffOp_apply, Matrix.map_sub _ (map_sub _),
+    Matrix.map_mul, Matrix.map_mul, map_laurentSeries_map_rescale]
+  congr 2 <;> ext i j <;> simp [LaurentSeries.algebraMap_apply]
 
 /-- Multiplying the block difference equation by `z^n` removes its negative shift on
 the rescaled term and leaves the slope gap as the exponent on the second term. -/
@@ -322,14 +330,8 @@ theorem blockDiffOp_injective (q : 𝕜ˣ) {m n : ℤ} (hmn : m < n)
     (A : Matrix α α 𝕜) (B : GL β 𝕜) :
     Injective (blockDiffOp q m n A B.val) := by
   intro X Y h
-  have hmap (D : Matrix α β K) :
-      (blockDiffOp q m n A B.val D).map (laurentSeries 0) =
-        LaurentSeries.blockDiffOp q m n A B.val (D.map (laurentSeries 0)) := by
-    rw [blockDiffOp_apply, LaurentSeries.blockDiffOp_apply, Matrix.map_sub _ (map_sub _),
-      Matrix.map_mul, Matrix.map_mul, map_laurentSeries_map_rescale]
-    congr 2 <;> ext i j <;> simp [LaurentSeries.algebraMap_apply]
   have he := congrArg (fun M ↦ M.map (laurentSeries 0)) h
-  rw [hmap, hmap] at he
+  rw [map_laurentSeries_blockDiffOp, map_laurentSeries_blockDiffOp] at he
   have hh := (LaurentSeries.blockDiffOp_bijective q hmn A B).injective he
   exact Matrix.ext fun i j ↦ laurentSeries_injective (a := 0) (congrFun (congrFun hh i) j)
 
@@ -481,7 +483,8 @@ private theorem toSquareBlock_scaleRowsBySlope {μ : ι → ℤ} {C : GL ι 𝕜
     (hA : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     A.toSquareBlock μ m =
       coordinate (0 : 𝕜) ^ (-m) • (leviDiagBlock hC m).val.map (algebraMap 𝕜 K) := by
-  rw [toSquareBlock_eq_smul_of_apply_eq m hA, BlockTriangularGroup.coe_leviDiagBlock]
+  rw [BlockTriangularGroup.coe_leviDiagBlock]
+  exact Matrix.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ m hA
 
 private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) (m n : ℤ) {A B G X Y : Matrix ι ι K}

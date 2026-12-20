@@ -67,15 +67,20 @@ theorem map_scaleRowsByWeight {T : Type*} [Semiring T] (f : R →+* S) (g : S �
 
 section Difference
 
-variable {K L α β : Type*} [CommRing K] [Ring L] [Module K L]
+variable {K L α β : Type*} [CommRing K] [Ring L] [Algebra K L]
 
 /-- Twisted right multiplication minus left multiplication by the two weighted blocks. -/
-@[expose]
-def weightedBlockDiff [SMulCommClass K L L] [IsScalarTower K L L] [Fintype α] [Fintype β]
-    (f : K →+* L) (ρ : L →ₗ[K] L) (w : ℤ → L)
+def weightedBlockDiff [Fintype α] [Fintype β] (ρ : L →ₗ[K] L) (w : ℤ → L)
     (m n : ℤ) (A : Matrix α α K) (B : Matrix β β K) : Matrix α β L →ₗ[K] Matrix α β L :=
-  (mulRightLinearMap α K (w n • B.map f)).comp ρ.mapMatrix -
-    mulLeftLinearMap β K (w m • A.map f)
+  (mulRightLinearMap α K (w n • B.map (algebraMap K L))).comp ρ.mapMatrix -
+    mulLeftLinearMap β K (w m • A.map (algebraMap K L))
+
+@[simp] theorem weightedBlockDiff_apply [Fintype α] [Fintype β] (ρ : L →ₗ[K] L) (w : ℤ → L)
+    (m n : ℤ) (A : Matrix α α K) (B : Matrix β β K) (X : Matrix α β L) :
+    weightedBlockDiff ρ w m n A B X =
+      ρ.mapMatrix X * (w n • B.map (algebraMap K L)) -
+        (w m • A.map (algebraMap K L)) * X := (rfl)
+
 
 theorem toBlock_map_mul_sub_mul [Fintype ι] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ}
     (m n : ℤ) {A B D : Matrix ι ι L} (hA : A.BlockTriangular μ) (hB : B.BlockTriangular μ)
