@@ -19,22 +19,24 @@ public section
 
 open scoped Polynomial
 
-namespace TauCeti
+namespace Module.End
 
-variable {𝕜 : Type*} [Field 𝕜]
+variable {𝕜 : Type*} [Semiring 𝕜]
 
 /-- The forward orbit spans an invariant submodule. -/
-theorem mapsTo_orbit_span {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
+theorem mapsTo_span_range_iterate {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
     (T : Module.End 𝕜 V) (v₀ : V) :
     ∀ w ∈ Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v₀),
       T w ∈ Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v₀) :=
-  fun _ hw ↦ Submodule.span_induction
-    (fun _ ⟨n, hn⟩ ↦ hn ▸ Submodule.subset_span ⟨n + 1, Function.iterate_succ_apply' _ n v₀⟩)
-    (by simp) (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact Submodule.add_mem _ hx hy)
-    (fun c _ _ hx ↦ by rw [map_smul]; exact Submodule.smul_mem _ c hx) hw
+  Submodule.mapsTo_span (σ₁₂ := RingHom.id 𝕜) (f := T) (by
+    rintro _ ⟨n, rfl⟩
+    exact ⟨n + 1, Function.iterate_succ_apply' _ n v₀⟩)
+
+variable {𝕜 : Type*} [Field 𝕜]
 
 /-- A forward orbit spans a finite-dimensional space iff a nonzero polynomial kills its seed. -/
-theorem finite_orbit_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
+theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V]
+    [Module 𝕜 V]
     (T : Module.End 𝕜 V) (v₀ : V) :
     Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v₀)) ↔
       ∃ P : 𝕜[X], P ≠ 0 ∧ Polynomial.aeval T P v₀ = 0 := by
@@ -42,12 +44,12 @@ theorem finite_orbit_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V] [Mod
   constructor
   · intro hv
     let W := Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v₀)
-    have : Module.Finite 𝕜 W := hv
-    let TW : Module.End 𝕜 W := T.restrict (mapsTo_orbit_span T v₀)
+    change Module.Finite 𝕜 W at hv
+    let TW : Module.End 𝕜 W := T.restrict (mapsTo_span_range_iterate T v₀)
     have hmem : v₀ ∈ W := Submodule.subset_span ⟨0, rfl⟩
     refine ⟨TW.charpoly, (LinearMap.charpoly_monic TW).ne_zero, ?_⟩
     have hpow (k : ℕ) : ((TW ^ k) ⟨v₀, hmem⟩ : V) = (T ^ k) v₀ := by
-      rw [show TW = T.restrict (mapsTo_orbit_span T v₀) from rfl, Module.End.pow_restrict]
+      rw [show TW = T.restrict (mapsTo_span_range_iterate T v₀) from rfl, Module.End.pow_restrict]
       rfl
     have haeval (p : 𝕜[X]) : (Polynomial.aeval TW p ⟨v₀, hmem⟩ : V) = Polynomial.aeval T p v₀ := by
       induction p using Polynomial.induction_on' with
@@ -66,8 +68,8 @@ theorem finite_orbit_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V] [Mod
         have hk : Polynomial.aeval T (Polynomial.X ^ n : 𝕜[X]) v₀ =
             Polynomial.aeval T (Polynomial.X ^ n % P) v₀ +
               Polynomial.aeval T (Polynomial.X ^ n / P) (Polynomial.aeval T P v₀) := by
-          rw [← mul_apply_eq_comp, ← map_mul, ← LinearMap.add_apply, ← map_add, mul_comm,
-            EuclideanDomain.mod_add_div]
+          conv_lhs => rw [← EuclideanDomain.mod_add_div (Polynomial.X ^ n) P]
+          rw [mul_comm P, map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp]
         simpa [φ, hPv, Polynomial.aeval_X_pow, pow_apply_eq_iterate] using hk.symm
     have hdeg : Module.Finite 𝕜 (Polynomial.degreeLT 𝕜 P.natDegree) :=
       Module.Finite.equiv (Polynomial.degreeLTEquiv 𝕜 P.natDegree).symm
@@ -75,7 +77,7 @@ theorem finite_orbit_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V] [Mod
     exact Submodule.finiteDimensional_of_le hle
 
 /-- Scaled intertwining maps carry finite-dimensional orbit spans to finite-dimensional ones. -/
-theorem finite_orbit_of_semiconj {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
+theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
     [AddCommMonoid W] [Module 𝕜 W] {T : Module.End 𝕜 V} {U : Module.End 𝕜 W}
     (g : V →ₗ[𝕜] W) {c : 𝕜}
     (hg : ∀ v, U (g v) = c • g (T v))
@@ -93,11 +95,11 @@ theorem finite_orbit_of_semiconj {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
       dsimp only at hn; rw [← hn, hiter]
       exact Submodule.smul_mem _ _ (Submodule.mem_map_of_mem (Submodule.subset_span ⟨n, rfl⟩))
   let : AddCommGroup W := Module.addCommMonoidToAddCommGroup 𝕜
-  have := hv
   exact Submodule.finiteDimensional_of_le hle
 
 /-- The sum of vectors with finite-dimensional orbit spans has finite-dimensional orbit span. -/
-theorem add_mem_finite_orbit {V : Type*} [AddCommMonoid V] [Module 𝕜 V] (T : Module.End 𝕜 V)
+theorem finite_span_range_iterate_add {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
+    (T : Module.End 𝕜 V)
     {v w : V}
     (hv : Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)))
     (hw : Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] w))) :
@@ -108,11 +110,11 @@ theorem add_mem_finite_orbit {V : Type*} [AddCommMonoid V] [Module 𝕜 V] (T : 
     Submodule.span_le.mpr fun _ ⟨n, hn⟩ ↦ by
       dsimp only at hn; rw [← hn, iterate_map_add]
       exact Submodule.add_mem_sup (Submodule.subset_span ⟨n, rfl⟩) (Submodule.subset_span ⟨n, rfl⟩)
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup 𝕜
   have : Module.Finite 𝕜
       ↥(Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v) ⊔
         Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] w)) :=
     Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp hv).sup (Module.Finite.iff_fg.mp hw))
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup 𝕜
   exact Submodule.finiteDimensional_of_le hle
 
-end TauCeti
+end Module.End
