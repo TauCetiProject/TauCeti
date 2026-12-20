@@ -45,9 +45,9 @@ saddle maps, is a cube of this kind; its signed totalization
 
 * `CategoryTheory.Functor.ofCubeEdges_map_of_covBy`: along an edge the cube has the given edge
   map.
-* `CategoryTheory.Functor.ext_of_covBy`: two functors `Finset ι ⥤ C` agreeing on vertices and
-  edge maps are equal, so `Functor.ofCubeEdges d hd` is the only functor with vertices `X` and
-  edge maps `d`.
+* `CategoryTheory.Functor.ext_of_covBy` (in `TauCeti.CategoryTheory.Category.Preorder`): two
+  functors `Finset ι ⥤ C` agreeing on vertices and edge maps are equal, so
+  `Functor.ofCubeEdges d hd` is the only functor with vertices `X` and edge maps `d`.
 
 ## References
 
@@ -169,24 +169,6 @@ map `d`. -/
 theorem ofCubeEdges_map_homOfLE_insert [DecidableEq ι] {S : Finset ι} {a : ι} (ha : a ∉ S) :
     (ofCubeEdges d hd).map (homOfLE (subset_insert a S)) = d (covBy_insert ha) :=
   ofCubeEdges_map_of_covBy d hd _ _
-
-/-- Two functors `Finset ι ⥤ C` with the same vertices and the same edge maps are equal. -/
-theorem ext_of_covBy {F G : Finset ι ⥤ C} (h_obj : ∀ S, F.obj S = G.obj S)
-    (h_map : ∀ ⦃S T : Finset ι⦄ (h : S ⋖ T), F.map (homOfLE h.le) =
-      eqToHom (h_obj S) ≫ G.map (homOfLE h.le) ≫ eqToHom (h_obj T).symm) : F = G := by
-  refine Functor.ext h_obj fun S T φ ↦ ?_
-  suffices ∀ S (h : S ⊆ T), F.map (homOfLE h) =
-      eqToHom (h_obj S) ≫ G.map (homOfLE h) ≫ eqToHom (h_obj T).symm from this S (leOfHom φ)
-  intro S h
-  induction hk : #T - #S using Nat.strong_induction_on generalizing S with
-  | _ k ih =>
-  obtain rfl | hST := eq_or_ne S T
-  · simp
-  obtain ⟨U, hSU, hUT⟩ := exists_covBy_le_of_lt (h.lt_of_ne hST)
-  rw [← homOfLE_comp hSU.le hUT, F.map_comp, G.map_comp, h_map hSU,
-    ih _ (hk ▸ Nat.sub_lt_sub_left (card_lt_card (h.lt_of_ne hST)) (card_lt_card hSU.lt)) U hUT
-      rfl]
-  simp
 
 end Functor
 
