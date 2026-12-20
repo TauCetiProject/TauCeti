@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Chaos
+public import TauCeti.Probability.Malliavin.Chaos.Basic
 public import TauCeti.Probability.Malliavin.Derivative
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.Probability.Malliavin.Decomposition
 
 /-!
@@ -58,12 +60,6 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-/-- A polynomial of a continuous linear form has temperate growth. -/
-private theorem hasTemperateGrowth_eval_comp {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (p : ℝ[X]) (L : E →L[ℝ] ℝ) : (fun x ↦ p.eval (L x)).HasTemperateGrowth := by
-  simp_rw [eval_eq_sum_range]
-  exact .sum fun i _ ↦ (Function.HasTemperateGrowth.const _).mul (L.hasTemperateGrowth.pow i)
-
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
@@ -80,6 +76,19 @@ private theorem cylinderGrad_eval (W : H → Ω → ℝ) (p : ℝ[X]) (h : H) (�
 
 namespace IsIsonormal
 
+/-- A Wick power is almost surely the cylinder functional of `![h]` whose profile is the Hermite
+polynomial of the coordinate. -/
+private theorem wickPower_ae_eq_eval_proj_wVec (hW : IsIsonormal W P) (n : ℕ) (h : H) :
+    wickPower W n h =ᵐ[P] fun ω ↦
+      (hermiteHeat n (‖h‖ ^ 2)).eval (EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω)) :=
+  (hW.wickPower_ae_eq_eval_hermiteHeat n h).mono fun ω hω ↦ by simp [hω, wVec_apply]
+
+/-- The `H`-valued functional `n :W(h)ⁿ⁻¹: h` is square integrable. -/
+private theorem memLp_smul_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) :
+    MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) 2 P :=
+  have := hW.isProbabilityMeasure
+  ((hW.memLp_wickPower (n - 1) h (p := 2) (by simp)).const_mul _).smul (memLp_top_const h)
+
 /-- **The derivative of a Wick power.** For an isonormal process, `(:W(h)ⁿ:, n :W(h)ⁿ⁻¹: h)` lies
 in the graph of the Malliavin derivative. -/
 theorem mk_toL2_wickPower_mem_malliavinGraph (hW : IsIsonormal W P) (n : ℕ) (h : H) :
@@ -87,16 +96,13 @@ theorem mk_toL2_wickPower_mem_malliavinGraph (hW : IsIsonormal W P) (n : ℕ) (h
       malliavinGraph W P := by
   have := hW.isProbabilityMeasure
   set p := hermiteHeat n (‖h‖ ^ 2)
-  have hf := hasTemperateGrowth_eval_comp p (EuclideanSpace.proj (0 : Fin 1))
+  have hf := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).hasTemperateGrowth.polynomial_eval p
   have hF : toL2 P (wickPower W n h) =ᵐ[P]
       fun ω ↦ p.eval (EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω)) :=
-    (hW.memLp_wickPower n h (p := 2) (by simp)).coeFn_toL2.trans
-      ((hW.wickPower_ae_eq_eval_hermiteHeat n h).mono fun ω hω ↦ by simp [hω, wVec_apply, p])
-  have hD : MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) 2 P :=
-    ((hW.memLp_wickPower (n - 1) h (p := 2) (by simp)).const_mul _).smul (memLp_top_const h)
+    (hW.memLp_wickPower n h (by simp)).coeFn_toL2.trans (hW.wickPower_ae_eq_eval_proj_wVec n h)
   have heq : toL2 P (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) =
       (hW.memLp_cylinderGrad ![h] hf (p := 2) ENNReal.ofNat_ne_top).toLp _ := by
-    rw [hD.toL2_eq_toLp, MemLp.toLp_eq_toLp_iff]
+    rw [(hW.memLp_smul_wickPower n h).toL2_eq_toLp, MemLp.toLp_eq_toLp_iff]
     filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat (n - 1) h] with ω hω
     rw [cylinderGrad_eval, hω, derivative_hermiteHeat]
     simp
@@ -110,13 +116,12 @@ theorem integral_wickPower_mul_inner_malliavinDeriv (hW : IsIsonormal W P) {F : 
     ∫ ω, wickPower W m h ω * ⟪malliavinDeriv W P F ω, h⟫ ∂P =
       ∫ ω, F ω * wickPower W (m + 1) h ω ∂P := by
   set q := hermiteHeat m (‖h‖ ^ 2)
-  have hq := hasTemperateGrowth_eval_comp q (EuclideanSpace.proj (0 : Fin 1))
+  have hq := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).hasTemperateGrowth.polynomial_eval q
   calc ∫ ω, wickPower W m h ω * ⟪malliavinDeriv W P F ω, h⟫ ∂P
       = ∫ ω, q.eval (EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω)) *
           ⟪malliavinDeriv W P F ω, h⟫ ∂P := by
-        refine integral_congr_ae ?_
-        filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat m h] with ω hω
-        simp [hω, wVec_apply, q]
+        exact integral_congr_ae ((hW.wickPower_ae_eq_eval_proj_wVec m h).mono fun ω hω ↦ by
+          simp only [hω, q])
     _ = ∫ ω, -(F ω * ⟪cylinderGrad W ![h] (fun v ↦ q.eval (EuclideanSpace.proj 0 v)) ω, h⟫) +
           F ω * q.eval (EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω)) * W h ω ∂P :=
         hW.integral_mul_inner_malliavinDeriv ![h] hq h hF
@@ -134,14 +139,11 @@ theorem inner_malliavinDeriv_toL2_wickPower (hW : IsIsonormal W P) {F : Lp ℝ 2
     (hF : F ∈ sobolev12 W P) (n : ℕ) (h : H) :
     ⟪malliavinDeriv W P F, toL2 P fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h⟫ =
       n * ⟪F, toL2 P (wickPower W n h)⟫ := by
-  have := hW.isProbabilityMeasure
-  have hD : MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) 2 P :=
-    ((hW.memLp_wickPower (n - 1) h (p := 2) (by simp)).const_mul _).smul (memLp_top_const h)
   have h₁ : ∫ ω, ⟪malliavinDeriv W P F ω,
       toL2 P (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) ω⟫ ∂P =
         n * ∫ ω, wickPower W (n - 1) h ω * ⟪malliavinDeriv W P F ω, h⟫ ∂P := by
     rw [← integral_const_mul]
-    exact integral_congr_ae (hD.coeFn_toL2.mono fun ω hω ↦ by
+    exact integral_congr_ae ((hW.memLp_smul_wickPower n h).coeFn_toL2.mono fun ω hω ↦ by
       simp only [hω, real_inner_smul_right, mul_assoc])
   have h₂ : ∫ ω, ⟪F ω, toL2 P (wickPower W n h) ω⟫ ∂P = ∫ ω, F ω * wickPower W n h ω ∂P :=
     integral_congr_ae ((hW.memLp_wickPower n h (p := 2) (by simp)).coeFn_toL2.mono fun ω hω ↦ by
@@ -244,14 +246,6 @@ theorem norm_malliavinDeriv_sq_of_mem_wienerChaos (hW : IsIsonormal W P) {n : �
 
 /-! ### The chaos description of `𝔻^{1,2}` -/
 
-omit [InnerProductSpace ℝ H] [CompleteSpace H] in
-/-- `⟪F, Jₙ F⟫ = ‖Jₙ F‖²`. -/
-private theorem inner_chaosProj_self (n : ℕ) (F : Lp ℝ 2 P) :
-    ⟪F, chaosProj W P n F⟫ = ‖chaosProj W P n F‖ ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq]
-  conv_rhs => rw [chaosProj_def, Submodule.inner_starProjection_left_eq_right, ← chaosProj_def,
-    chaosProj_eq_self_iff.2 (chaosProj_apply_mem W P n F)]
-
 /-- On a finite sum `X = ∑_{n ∈ s} Jₙ F` of chaos components, `E‖DX‖² = ∑_{n ∈ s} n ‖Jₙ F‖²`. -/
 private theorem norm_malliavinDeriv_sum_chaosProj_sq (hW : IsIsonormal W P) (s : Finset ℕ)
     (F : Lp ℝ 2 P) :
@@ -337,28 +331,19 @@ theorem mem_sobolev12_iff (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
 theorem variance_le (hW : IsIsonormal W P) {F : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) :
     variance (⇑F) P ≤ ‖malliavinDeriv W P F‖ ^ 2 := by
   have := hW.isProbabilityMeasure
-  set a : ℕ → ℝ := fun n ↦ ‖chaosProj W P n F‖ ^ 2 with ha
-  -- `E[F²] = ∑ₙ ‖Jₙ F‖²` and `‖J₀ F‖² = (E F)²`
-  have hsum : HasSum a (‖F‖ ^ 2) := by
-    have h := (hW.hasSum_chaosProj (hW.sobolev12_le_gaussianL2 hF)).mapL (innerSL ℝ F)
-    simpa only [innerSL_apply_apply, inner_chaosProj_self, real_inner_self_eq_norm_sq] using h
-  have hF2 : ‖F‖ ^ 2 = ∫ ω, (F ^ 2 : Ω → ℝ) ω ∂P := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    simp [sq]
-  have ha0 : a 0 = (∫ ω, F ω ∂P) ^ 2 := by
-    rw [ha]
-    dsimp only
-    rw [chaosProj_zero, ← real_inner_self_eq_norm_sq, L2.inner_def,
-      integral_congr_ae (g := fun _ ↦ (∫ ω, F ω ∂P) * ∫ ω, F ω ∂P)
-        ((memLp_const (∫ ω, F ω ∂P)).coeFn_toL2.mono fun ω hω ↦ by
-          simp only [hω, Real.inner_apply])]
-    simp [sq]
-  have hs := hW.summable_of_mem_sobolev12 hF
-  rw [variance_eq_sub (Lp.memLp F), ← hF2, ← ha0, (hW.mem_sobolev12_iff F).2 hF, ← hsum.tsum_eq,
-    hsum.summable.tsum_eq_zero_add, hs.tsum_eq_zero_add, add_sub_cancel_left]
-  simp only [CharP.cast_eq_zero, zero_mul, zero_add]
-  exact Summable.tsum_le_tsum (fun n ↦ le_mul_of_one_le_left (by positivity) (by simp))
-    ((summable_nat_add_iff 1).2 hsum.summable) ((summable_nat_add_iff 1).2 hs)
+  have hvar : variance (⇑F) P = ‖F‖ ^ 2 - ‖chaosProj W P 0 F‖ ^ 2 := by
+    rw [variance_eq_sub (Lp.memLp F), norm_sq_chaosProj_zero,
+      L2.norm_sq_eq_integral_sq_of_ae_eq .rfl]
+    simp only [Pi.pow_apply]
+  -- Remove the term of order `0` from `‖F‖² = ∑ₙ ‖Jₙ F‖²`, and compare with `∑ₙ n ‖Jₙ F‖²`.
+  have hsum := (hW.hasSum_norm_sq_chaosProj (hW.sobolev12_le_gaussianL2 hF)).sub
+    (hasSum_ite_eq 0 (‖chaosProj W P 0 F‖ ^ 2))
+  rw [hvar, (hW.mem_sobolev12_iff F).2 hF]
+  refine hasSum_le (fun n ↦ ?_) hsum (hW.summable_of_mem_sobolev12 hF).hasSum
+  rcases n with _ | n
+  · simp
+  · simpa using le_mul_of_one_le_left (sq_nonneg ‖chaosProj W P (n + 1) F‖)
+      (by simp : (1 : ℝ) ≤ (n + 1 : ℕ))
 
 end Complete
 
