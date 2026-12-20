@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
@@ -72,13 +73,15 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   theorems at a fixed end of the pair of pants,
   `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add` and
   `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`.
+* **Gluing from regular pieces.** If `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` and
+  `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses, then so does `D_{w_R}` for every large
+  `R`, with a bound independent of `R` (in the namespace `TauCeti.SymplecticForm`,
+  `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_associativity`),
+  so the classical glued solutions exist
+  (`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity_of_regular`,
+  in the same namespace).
 
-The uniformly bounded right inverses on `W^{1,p}_0(U)` are a hypothesis: the realizations of
-`D_{w_R}` on `W^{1,2}_0(U)` are onto for long necks when the pieces are regular
-(`TauCeti.SymplecticForm.`
-`eventually_surjective_floerConformalSobolevOperator_preglueAffineEnd_of_associativity`),
-but a bound on their right inverses uniform in `R` is not treated here. The target is a symplectic
-vector space.
+The target is a symplectic vector space.
 
 ## Main results
 
@@ -100,6 +103,9 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity`:
   gluing a Floer cylinder into an input end of the associativity family, given uniformly bounded
   right inverses.
+* `TauCeti.SymplecticForm.`
+  `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity_of_regular`:
+  the same from regular pieces.
 
 ## References
 
@@ -738,6 +744,163 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueAffineEnd (ha i) hxℓ hxp hv hvp hR1 (isWeight_movingEndsWeight _).isOpen
     (ne_add_mul_endCenter_zero_of_mem i) hu
+
+/-- **Gluing a Floer cylinder into an input end of the associativity family from regular pieces.**
+Under the hypotheses of
+`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity`, with the end
+structures `J_i(t)` of class `C¹` and essentially bounded coefficients of the linearized operators
+along `u` and `v`, suppose instead of uniformly bounded right inverses along the pre-glued maps
+that `u` and `v` are regular: the linearized operators `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` of
+the cylindrical metric on the plane `U` minus the centers and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have
+bounded right inverses. Then for every large `R` there is a map `w`, of class `C^ℓ` on `U`, which
+solves the Floer equation of the associativity family `K_τ` at every point of `U` and lies within
+`C' e^{-κ R}` of the map `w_R = preglueAffineEnd c_i a_i 0 x u v R` pre-glued at the input end `i`
+at every point of the plane. The right inverses along `w_R` are those of
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_associativity`.
+This is the counterpart at an input end of
+`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativity_of_regular`. -/
+theorem
+exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity_of_regular
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hL : 4 < L) (τ : ℝ) (i : Fin 3)
+    (hH : ∀ j, Periodic (H j) 1) (hHs : ∀ j, ContDiff ℝ (ℓ + 1) (uncurry (H j)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ (ℓ + 1) (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContDiff ℝ (ℓ + 1) (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContDiff ℝ (ℓ + 1) (uncurry G'))
+    (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJiq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+      J (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) ζ) = Ji ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H i t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ ℓ u {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j})
+    (huF : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u z = 0)
+    (hv : ContDiff ℝ ℓ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H i p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) (s, t)) - x t‖ ≤
+          C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i)) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H i t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H i t) (x t))‖ ≤
+        C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
+      ‖(√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
+        fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
+    (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H i p.2) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u) ∞ (volume.restrict {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJℓ : ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      ({z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') ({z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ))
+    (hG'c : ContinuousOn (uncurry G'') ({z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ))
+    {CJ : ℝ} {K M N P : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith N (J' z))
+    (hGd : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
+      (G'' z y) y)
+    (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
+        Complex.I)) y)
+    {Qu : Lp V p (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))) →L[ℝ]
+      W1p V {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) p}
+    (hQu : (ω.floerConformalW1pOperator {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+      u).comp Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H i p.2) v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V,
+      ContDiffOn ℝ ℓ w {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦
+            associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z)
+            y Complex.I) w z = 0) ∧
+      ∀ z, ‖w z - preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R z‖ ≤
+          C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ℓ + 1 := by
+    have : (2 : ℕ∞) ≤ ℓ + 1 := by
+      calc (2 : ℕ∞) = 1 + 1 := by norm_num
+        _ ≤ ℓ + 1 := by gcongr
+    exact_mod_cast this
+  have hU :=
+    (isWeight_movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)).isOpen
+  obtain ⟨ha, hsep, -⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
+      (by linarith) τ
+  -- Beyond the height `0` of the input end `i` the chart misses the centers, where `u` solves the
+  -- Floer equation.
+  have hmem {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+      movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) ζ ∈
+      {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} := fun j ↦ by
+    have h := equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha i) hsep hζ j
+    rwa [movingEndsInputBandChart_chart] at h
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
+  obtain ⟨C₁, hQ⟩ :=
+    exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_associativity
+      ω hL τ i hH (fun j ↦ (hHs j).of_le h2) hHout (hHouts.of_le h2) hG (hGs.of_le h2) hG'
+      (hG's.of_le h2) hJi
+      (fun z hz y ↦ (hJℓ.contDiffAt (prod_mem_nhds (hU.mem_nhds hz) univ_mem)).of_le hℓ')
+      (R₁ := max R₁ 1) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ)) hx hxp (hu.of_le hℓ')
+      (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1
+        (huF _ (hmem (zero_lt_one.trans_le ((le_max_right _ _).trans hζ)))))
+      (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
+  exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity ω hℓ hL τ
+    i hH hHs hHout hHouts hG hGs hG' hG's hJi.continuous hJiq hx hxp hu huF hv hvp hvF hκ hux hdux
+    hvx hdvx huB hvB hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hGd hG'K hG'L hKs hKt hQ
 
 end SymplecticForm
 
