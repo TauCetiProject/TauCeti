@@ -436,10 +436,8 @@ private theorem le_log_div_of_one_half_le_mul {n : ℕ} {β η q m : ℝ} (hq : 
     (h : 1 / 2 ≤ m * (q * exp ((n + 1) * (-(β / 2) + η / 2))))
     (hlog : log (2 * m) / (n + 1) < η / 2) :
     β / 2 - η ≤ log q / (n + 1) := by
-  have hm : 0 < m := by
-    by_contra hm
-    nlinarith [mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hm)
-      (mul_pos hq (exp_pos ((n + 1) * (-(β / 2) + η / 2)))).le]
+  have hm : 0 < m :=
+    pos_of_mul_pos_left ((by norm_num : (0 : ℝ) < 1 / 2).trans_le h) (mul_pos hq (exp_pos _)).le
   have hl := log_le_log (by norm_num) h
   simp only [log_mul hm.ne' (mul_pos hq (exp_pos _)).ne', log_mul hq.ne' (exp_pos _).ne', log_exp,
     one_div, log_inv] at hl

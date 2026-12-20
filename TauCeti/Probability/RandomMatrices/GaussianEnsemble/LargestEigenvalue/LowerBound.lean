@@ -29,9 +29,12 @@ the `n`-particle gas with potential `((n + 1) / n) s² / 2`, and `σ` the standa
 
 The proof is that of Anderson, Guionnet and Zeitouni. Split one particle `t` off the gas of
 `N = n + 1` particles (`TauCeti.Probability.betaGasMeasure_sq_div_two_setOf_zero_mem_tail_mem`).
-Let `t` lie in `(x, x + δ)` while the other `n` particles, after the dilation by
-`√(n / (n + 1))`, all lie below some `M` with `2 ≤ M < x`. Then `t` is the largest particle, and
-the interaction `∏ⱼ |t - √(n / (n + 1)) yⱼ|^β` is at least `exp (β ∑ⱼ log (x - yⱼ) - β / 2)`.
+This writes the probability as an integral over `t` and over a configuration `y` of the
+`n`-particle Gaussian gas, the other `n` particles being the dilated `√(n / (n + 1)) yⱼ`. Let `t`
+lie in `(x, x + δ)` while the undilated particles satisfy `yⱼ ≤ M`, for some `M` with
+`2 ≤ M < x`; then the dilated particles also lie below `M`, so `t` is the largest particle. As
+`x - yⱼ > 0`, the interaction `∏ⱼ |t - √(n / (n + 1)) yⱼ|^β` is at least
+`exp (β ∑ⱼ log (x - yⱼ) - β / 2)`.
 Under the `n`-particle gas the empirical measure of the `yⱼ` concentrates on the semicircle law
 `σ`, so `∑ⱼ log (x - yⱼ)` is at least `n (∫ log |x - u| dσ(u) - ε)` with probability tending to
 `1` (`TauCeti.Probability.tendsto_betaGasMeasure_sq_div_two_setOf_sum_le`). The semicircle
@@ -71,7 +74,8 @@ bound of the principle uses the limit, so it is proved after it, in
 * `TauCeti.Probability.eventually_log_betaGasPartitionFunction_sq_div_two_div_le`: the upper half
   of the limit of `N⁻¹ log (Z'ₙ / Z_N)`.
 * `TauCeti.Probability.toReal_gaussianLargestEigenvalueRate_eq_integral_log`: the rate through the
-  semicircle logarithmic potential, `J_β(x) = (β / 4) x² - β / 2 - β ∫ log |x - u| dσ(u)`.
+  semicircle logarithmic potential: for `β ≥ 0` and `x ≥ 2`, the real value (`toReal`) of `J_β(x)`
+  is `(β / 4) x² - β / 2 - β ∫ log |x - u| dσ(u)`.
 
 ## References
 

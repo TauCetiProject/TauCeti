@@ -119,12 +119,9 @@ private theorem le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_two_lt (hβ 
     simpa [ε] using ((tendsto_const_nhds (x := β / 2)).sub h).add h'
   refine le_of_tendsto' hlim fun k ↦ ?_
   have hδk : 0 < δ k := by positivity
-  have hδη : δ k ≤ η / 2 := by
-    have : 1 / ((k : ℝ) + 1) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-    simp only [δ]
-    nlinarith
+  have hδη : δ k ≤ η / 2 :=
+    mul_le_of_le_one_right (by positivity)
+      (div_le_one_of_le₀ (le_add_of_nonneg_left k.cast_nonneg) (by positivity))
   refine (le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ
     (tendsto_log_betaGasPartitionFunction_sq_div_two_div hβ hedge) (M := (2 + x) / 2)
     (by linarith) (by linarith) (hedge _ (by linarith)) hδk (by positivity)).trans
