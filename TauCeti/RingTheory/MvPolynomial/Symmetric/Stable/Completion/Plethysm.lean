@@ -207,15 +207,18 @@ theorem coeff_plethysm_toGradedCompletion_of_mem_one {a : B} (ha : a ∈ ℬ 1)
       (coeff_toGradedCompletion_of_mem_ne ha one_ne_zero) f : PowerSeries B) =
       SymmetricFunction.plethysm R Λ a (coeff d (f : PowerSeries (SymmetricFunction R))) := by
   classical
-  have hmem (n : ℕ) :
-      SymmetricFunction.plethysm R Λ a (coeff n (f : PowerSeries (SymmetricFunction R))) ∈ ℬ n := by
+  -- plethysm with `a` maps the symmetric functions of degree `n` into `ℬ n`, so it commutes with
+  -- the homogeneous projections
+  have hmem (n : ℕ) (x : SymmetricFunction R)
+      (hx : x ∈ summand R (fun k => stableSymmetricSubmodule R k) n) :
+      (SymmetricFunction.plethysm R Λ a : SymmetricFunction R →+ B) x ∈ ℬ (id n) := by
     simpa using SymmetricFunction.plethysm_mem_graded ℬ (i := 1)
-      (fun k hk => by simpa using hΛ k hk 1 a ha) ((mem_gradedCompletion_iff _).1 f.property n)
+      (fun k hk => by simpa using hΛ k hk 1 a ha) hx
+  have h := DirectSum.map_decompose_shift _ ℬ _ id Function.injective_id hmem d (trunc _ (d + 1) f)
+  rw [AddMonoidHom.coe_ofClass, id_eq] at h
   rw [coeff_plethysm, SymmetricFunction.plethysm_gradedCompletion_toGradedCompletion,
-    coeff_toGradedCompletion, trunc_apply, map_sum, DirectSum.coe_decompose_sum,
-    Finset.sum_eq_single_of_mem d (Finset.mem_range.2 d.lt_succ_self) fun n _ hn =>
-      decompose_of_mem_ne ℬ (hmem n) hn]
-  exact decompose_of_mem_same ℬ (hmem d)
+    coeff_toGradedCompletion, ← h, gradedCompletion.coe_decompose_trunc,
+    ite_eq_left d.lt_succ_self]
 
 /-- **The plethystic exponential** `Ω[g] = Σₙ hₙ[g]` of an element `g` of the completion of `B`
 without term of degree `0`, the plethysm of `Ω = Σₙ hₙ` with `g`. -/
