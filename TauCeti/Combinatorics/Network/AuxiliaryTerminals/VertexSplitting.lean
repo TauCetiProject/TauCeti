@@ -277,6 +277,15 @@ theorem inl_mk_mem_vertices_lift {a b x : V} (c : Bool) (ha : a ∈ A) (hb : b �
   rw [lift_eq, AuxTerminalHom.vertices_lift]
   simp
 
+/-- The combined lift traverses the split arrow of `x` exactly when the original walk visits
+`x`. -/
+@[simp]
+theorem split_mem_arrows_lift {a b x : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
+    ⟨inl (x, false), inl (x, true), AuxTerminalHom.original (SplitHom.split x)⟩ ∈
+        (lift ha hb p).arrows ↔ x ∈ p.vertices := by
+  rw [lift_eq, ← AuxTerminalHom.originalArrow_mk, AuxTerminalHom.originalArrow_mem_arrows_lift,
+    ArrowWalk.split_mem_arrows_splitLift_true]
+
 /-- The combined lift adds both split copies of every vertex and the two auxiliary terminals. -/
 @[simp]
 theorem length_lift {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
