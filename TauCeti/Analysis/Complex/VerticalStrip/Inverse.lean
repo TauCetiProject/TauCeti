@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.VerticalStrip.Disk
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
@@ -89,22 +90,28 @@ theorem stripToDisk_diskToStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0 : ℂ
     UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, a, v, Complex.UnitDisc.coe_mk] using
     UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm a v
 
-/-- The logarithmic coordinate is left inverse to the strip-to-disc coordinate on the strip. -/
+/-- The logarithmic coordinate is left inverse to the strip-to-disc coordinate on the closed
+strip. -/
 @[simp]
-theorem diskToStrip_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalStrip 0 1) :
+theorem diskToStrip_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :
     diskToStrip θ (stripToDisk θ z) = z := by
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
     TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
-  let b : UpperHalfPlane := ⟨exp (π * I * z),
-    TauCeti.exp_pi_mul_I_mul_im_pos (mem_verticalStrip_iff.1 hz)⟩
-  have hinv := congrArg (fun u : UpperHalfPlane ↦ (u : ℂ))
-    ((UpperHalfPlane.discCoordinateHomeomorph a).symm_apply_apply b)
-  rw [UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply,
-    UpperHalfPlane.coe_discCoordinateHomeomorph_apply, UpperHalfPlane.discCoordinate_def]
-    at hinv
+  have hden := TauCeti.sub_conj_ne_zero_of_im_nonneg
+    (TauCeti.exp_pi_mul_I_mul_im_nonneg (mem_verticalClosedStrip_iff.1 hz)) a.im_pos
+  have hinv :
+      ((a : ℂ) - conj (a : ℂ) *
+        ((exp (π * I * z) - a) / (exp (π * I * z) - conj (a : ℂ)))) /
+        (1 - (exp (π * I * z) - a) / (exp (π * I * z) - conj (a : ℂ))) =
+      exp (π * I * z) := by
+    simpa [sub_eq_add_neg, add_comm] using
+      (TauCeti.moebius_inv_moebius (a := (1 : ℂ)) (b := -(a : ℂ)) (c := 1)
+        (d := -conj (a : ℂ))
+        (by simpa [sub_eq_add_neg, add_comm] using UpperHalfPlane.coe_sub_conj_ne_zero a a)
+        (by simpa [sub_eq_add_neg] using hden))
   rw [diskToStrip_def, stripToDisk_def, hinv]
-  have hlog := (TauCeti.invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).1
-    (show (I * z).im ∈ Ioo 0 1 by simpa only [I_mul_im] using mem_verticalStrip_iff.1 hz)
+  have hlog := (TauCeti.invOn_log_sub_div_pi_exp_pi_mul_add 0).1
+    (show (I * z).im ∈ Icc 0 1 by simpa only [I_mul_im] using mem_verticalClosedStrip_iff.1 hz)
   simpa only [ofReal_zero, add_zero, sub_zero, ← mul_assoc, div_mul_eq_div_div,
     mul_div_cancel_left₀ z I_ne_zero] using congrArg (fun u : ℂ ↦ u / I) hlog
 
@@ -112,7 +119,7 @@ theorem diskToStrip_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalStrip
 @[simp]
 theorem diskToStrip_zero (hθ : θ ∈ Ioo 0 1) : diskToStrip θ 0 = θ := by
   simpa only [stripToDisk_self] using
-    diskToStrip_stripToDisk (z := (θ : ℂ)) hθ (by simpa using hθ)
+    diskToStrip_stripToDisk (z := (θ : ℂ)) hθ (by simpa using Ioo_subset_Icc_self hθ)
 
 /-- The inverse coordinate is holomorphic throughout the open unit disc. -/
 theorem differentiableOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
@@ -131,7 +138,9 @@ theorem differentiableOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
 theorem bijOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
     BijOn (diskToStrip θ) (ball (0 : ℂ) 1) (verticalStrip 0 1) := by
   refine InvOn.bijOn ⟨fun w hw ↦ stripToDisk_diskToStrip hθ hw,
-    fun z hz ↦ diskToStrip_stripToDisk hθ hz⟩ (fun w hw ↦ diskToStrip_mem_verticalStrip hθ hw) ?_
+    fun z hz ↦ diskToStrip_stripToDisk hθ
+      (verticalStrip_subset_verticalClosedStrip 0 1 hz)⟩
+    (fun w hw ↦ diskToStrip_mem_verticalStrip hθ hw) ?_
   intro z hz
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
     TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
