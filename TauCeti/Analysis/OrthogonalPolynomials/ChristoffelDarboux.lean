@@ -247,17 +247,14 @@ positive, since `p_0` is a nonzero constant. -/
 theorem cdKernel_self_pos [IsFiniteMeasure μ] (hμ : μ ≠ 0) (hp : IsOrthogonal μ p) (n : ℕ)
     (x : ℝ) : 0 < cdKernel μ p n x x := by
   let : NeZero μ := ⟨hμ⟩
-  have hC := eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0)
-  have h0 : (p 0).eval x ≠ 0 := by
-    rw [hC, eval_C]
-    exact fun h ↦ hp.ne_zero 0 (by rw [hC, h, C_0])
   rw [cdKernel_def]
   refine sum_pos' (fun ℓ _ ↦ div_nonneg (mul_self_nonneg _) (normSq_nonneg μ p ℓ))
     ⟨0, mem_range.2 n.succ_pos, ?_⟩
-  refine div_pos (mul_self_pos.2 h0) ?_
-  rw [normSq_def, pairing_def, hC]
+  refine div_pos (mul_self_pos.2 (hp.eval_zero_ne_zero x)) ?_
+  rw [normSq_def, pairing_def, hp.zero_eq_C_leadingCoeff]
   simp only [eval_C, integral_const, smul_eq_mul]
-  exact mul_pos measureReal_univ_pos (mul_self_pos.2 (by rwa [hC, eval_C] at h0))
+  exact mul_pos measureReal_univ_pos
+    (mul_self_pos.2 (leadingCoeff_ne_zero.2 (hp.ne_zero 0)))
 
 /-- `K_n(y, y) > 0` for an orthogonal system of an orthogonality measure. -/
 theorem IsOrthogonalityMeasure.cdKernel_self_pos (hμ : IsOrthogonalityMeasure μ)

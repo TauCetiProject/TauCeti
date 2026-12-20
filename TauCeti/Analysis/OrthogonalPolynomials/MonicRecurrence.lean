@@ -187,33 +187,19 @@ theorem recA_orthonormal (μ : Measure ℝ) (n : ℕ) :
 depend on the standardization. -/
 @[simp]
 theorem recB_orthonormal (μ : Measure ℝ) (n : ℕ) : recB μ (orthonormal μ) n = alpha μ n := by
-  set c := (√(normSq μ (monic μ) n))⁻¹
-  have hX : normSqX μ (orthonormal μ) n = c ^ 2 * normSqX μ (monic μ) n := by
-    rw [normSqX_def, normSqX_def, ← integral_const_mul]
-    congr 1
-    funext x
-    rw [orthonormal_def, eval_mul, eval_C]
-    ring
-  have hN : normSq μ (orthonormal μ) n = c ^ 2 * normSq μ (monic μ) n := by
-    rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def]
-    ring
-  rw [recB_def, hX, hN, alpha_def]
-  rcases (normSq_nonneg μ (monic μ) n).eq_or_lt with h | h
-  · rw [← h, mul_zero, div_zero, div_zero]
-  · exact mul_div_mul_left _ _ (pow_ne_zero 2 (inv_ne_zero (Real.sqrt_pos.2 h).ne'))
+  rw [recB_def, normSqX_orthonormal, normSq_orthonormal, alpha_def]
+  rcases eq_or_ne (normSq μ (monic μ) n) 0 with h | h
+  · simp [h]
+  · rw [div_self h, div_one]
 
 /-- The coefficient `c_{n+1}` of the orthonormal system is `√β_{n+1}`, for every measure. -/
 theorem recC_orthonormal (μ : Measure ℝ) (n : ℕ) :
     recC μ (orthonormal μ) (n + 1) = √(beta μ (n + 1)) := by
-  -- `h_k` of the orthonormal system is `1` if `h_k ≠ 0` for the monic system, and `0` otherwise
-  have hN (k : ℕ) : normSq μ (orthonormal μ) k = normSq μ (monic μ) k / normSq μ (monic μ) k := by
-    rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def,
-      ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (normSq_nonneg _ _ _), inv_mul_eq_div]
-  rw [recC_succ, recA_orthonormal, hN, hN, beta_succ]
+  rw [recC_succ, recA_orthonormal, normSq_orthonormal, normSq_orthonormal, beta_succ]
   rcases eq_or_ne (normSq μ (monic μ) (n + 1)) 0 with h | h
-  · rw [h, zero_div, zero_div, Real.sqrt_zero, zero_mul, zero_div]
+  · simp [h]
   rcases eq_or_ne (normSq μ (monic μ) n) 0 with h' | h'
-  · rw [h', div_zero, div_zero, Real.sqrt_zero, zero_mul, zero_div]
+  · simp [h']
   · rw [div_self h, div_self h', mul_one, div_one]
 
 /-- **The orthonormal recurrence** (Gautschi, Theorem 1.29; DLMF 18.2.11_7–18.2.11_8). For an

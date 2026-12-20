@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
@@ -62,6 +63,11 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   field by an invertible diagonal matrix.
 * `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
+* `TauCeti.jacobiMatrix_mulVec_of_recurrence`: if `x u_0 = a_0 u_1 + b_0 u_0` and
+  `x u_{i+1} = a_{i+1} u_{i+2} + b_{i+1} u_{i+1} + c_{i+1} u_i`, the vector `v = (u_0, …, u_n)`
+  satisfies `J_{n+1} v = x v - a_n u_{n+1} e_n`.
+* `TauCeti.hasEigenvector_jacobiMatrix_of_recurrence`: if moreover `u_0 ≠ 0` and `u_n = 0`, then
+  `(u_0, …, u_{n-1})` is an eigenvector of `J_n` with eigenvalue `x`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
   `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
   eigenvector of `J_{n+1}` is determined by its first coordinate.
@@ -80,6 +86,11 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   University Press, 2005, §2.2.
 * *NIST Digital Library of Mathematical Functions*, §18.2, equations 18.2.11_5, 18.2.18 and
   18.2.31–18.2.32.
+
+The row-by-row computation of `TauCeti.jacobiMatrix_mulVec_of_recurrence` follows the one for the
+eigenvectors of the symmetric recurrence matrix in B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/OrthogonalPolynomials/Favard.lean`
+(`scaled_eigenvector_coordinates`).
 -/
 
 public section
@@ -571,6 +582,57 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
     rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
     · rw [ite_eq_left (mem_range.2 h₁)]
     · simp [hw]
+
+/-- **The truncated eigenvector relation.** If the sequence `u` satisfies the recurrence
+`x u_0 = a_0 u_1 + b_0 u_0` and `x u_{i+1} = a_{i+1} u_{i+2} + b_{i+1} u_{i+1} + c_{i+1} u_i` for
+`i < n`, then `v = (u_0, …, u_n)` satisfies `J_{n+1} v = x v - a_n u_{n+1} e_n`, where `e_n` is the
+last unit vector. -/
+theorem jacobiMatrix_mulVec_of_recurrence {u : ℕ → R} {x : R} {n : ℕ}
+    (h₀ : x * u 0 = a 0 * u 1 + b 0 * u 0)
+    (h : ∀ i < n, x * u (i + 1) =
+      a (i + 1) * u (i + 2) + b (i + 1) * u (i + 1) + c (i + 1) * u i) :
+    (jacobiMatrix a b c (n + 1) *ᵥ fun i ↦ u i) =
+      x • (fun i : Fin (n + 1) ↦ u i) - Pi.single (Fin.last n) (a n * u (n + 1)) := by
+  -- Replace `u_{n+1}` by `0`, so that the rows of `J_{n+1} v` are given by the
+  -- `jacobiMatrix_mulVec_apply` lemmas.
+  set w : ℕ → R := fun k ↦ if k = n + 1 then 0 else u k with hw
+  have hwn : w (n + 1) = 0 := by simp [hw]
+  have hwk {k : ℕ} (hk : k < n + 1) : w k = u k := by simp [hw, hk.ne]
+  -- The last term `a_i w_{i+1}` of row `i` misses `a_n u_{n+1}` exactly in the last row.
+  have hlast (i : ℕ) (hi : i < n + 1) :
+      a i * w (i + 1) = a i * u (i + 1) -
+        Pi.single (M := fun _ ↦ R) (Fin.last n) (a n * u (n + 1)) ⟨i, hi⟩ := by
+    rcases eq_or_ne i n with rfl | hin
+    · rw [show (⟨i, hi⟩ : Fin (i + 1)) = Fin.last i from Fin.ext (Fin.val_last i).symm,
+        Pi.single_eq_same, hwn, mul_zero, sub_self]
+    · rw [Pi.single_eq_of_ne (fun h ↦ hin (by simpa using congrArg Fin.val h)), sub_zero,
+        hwk (by omega)]
+  rw [show (fun i : Fin (n + 1) ↦ u i) = fun i : Fin (n + 1) ↦ w i from
+    funext fun i ↦ (hwk i.isLt).symm]
+  ext ⟨i, hi⟩
+  rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Fin.val_mk]
+  rcases i with _ | i
+  · rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn, hlast 0 hi, hwk hi]
+    linear_combination -h₀
+  · rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn, hlast (i + 1) hi, hwk hi, hwk (by omega)]
+    linear_combination -h i (by omega)
+
+/-- **A sequence of the recurrence that vanishes at `n` gives an eigenvector of `J_n`.** If `u`
+satisfies `x u_0 = a_0 u_1 + b_0 u_0` and
+`x u_{i+1} = a_{i+1} u_{i+2} + b_{i+1} u_{i+1} + c_{i+1} u_i` for `i + 1 < n`, with `u_0 ≠ 0` and
+`u_n = 0`, then `(u_0, …, u_{n-1})` is an eigenvector of `J_n` with eigenvalue `x`. -/
+theorem hasEigenvector_jacobiMatrix_of_recurrence {u : ℕ → R} {x : R} {n : ℕ}
+    (h₀ : x * u 0 = a 0 * u 1 + b 0 * u 0)
+    (h : ∀ i, i + 1 < n → x * u (i + 1) =
+      a (i + 1) * u (i + 2) + b (i + 1) * u (i + 1) + c (i + 1) * u i)
+    (hu₀ : u 0 ≠ 0) (hun : u n = 0) :
+    Module.End.HasEigenvector (jacobiMatrix a b c n).mulVecLin x fun i ↦ u i := by
+  -- `u_0 ≠ 0 = u_n`, so `n = m + 1`
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 :=
+    Nat.exists_eq_add_one_of_ne_zero fun hn ↦ hu₀ (by rwa [hn] at hun)
+  refine ⟨Module.End.mem_eigenspace_iff.2 ?_, fun hv ↦ hu₀ (congrFun hv 0)⟩
+  rw [Matrix.mulVecLin_apply, jacobiMatrix_mulVec_of_recurrence a b c h₀ fun i hi ↦ h i (by omega),
+    hun, mul_zero, Pi.single_zero, sub_zero]
 
 variable [IsDomain R]
 

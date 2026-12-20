@@ -52,6 +52,10 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 * `IsOrthogonal.nextCoeff_zero`, `IsOrthogonal.nextCoeff_succ`: `k'₀ = 0`, and `k'_{n+1}` is the
   coefficient of `xⁿ` in `p (n + 1)`.
 * `IsOrthogonal.coeff_self`: the coefficient of `xⁿ` in `p n` is its leading coefficient `k_n`.
+* `IsOrthogonal.zero_eq_C_leadingCoeff`, `IsOrthogonal.eval_zero_ne_zero`: `p 0` is the nonzero
+  constant `k_0`.
+* `normSq_orthonormal`, `normSqX_orthonormal`: the squared norm and the moment `h'_n` of the
+  orthonormal polynomial are those of `monic μ n` divided by `h_n`, for every measure.
 
 ## References
 
@@ -159,6 +163,26 @@ theorem leadingCoeff_orthonormal (μ : Measure ℝ) (n : ℕ) :
     (orthonormal μ n).leadingCoeff = (Real.sqrt (normSq μ (monic μ) n))⁻¹ :=
   (monic_monic μ n).leadingCoeff_C_mul _
 
+/-- The squared norm of the orthonormal polynomial is `h_n / h_n`, `h_n` being the squared norm of
+`monic μ n`: it is `1` if `h_n ≠ 0`, and `0` otherwise. -/
+theorem normSq_orthonormal (μ : Measure ℝ) (n : ℕ) :
+    normSq μ (orthonormal μ) n = normSq μ (monic μ) n / normSq μ (monic μ) n := by
+  have h : (√(normSq μ (monic μ) n))⁻¹ * (√(normSq μ (monic μ) n))⁻¹ =
+      (normSq μ (monic μ) n)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (normSq_nonneg _ _ _)]
+  simp only [normSq_def μ (orthonormal μ), orthonormal_def, pairing_C_mul_left,
+    pairing_C_mul_right, ← normSq_def]
+  linear_combination normSq μ (monic μ) n * h
+
+/-- The moment `h'_n` of the orthonormal polynomial is `h'_n / h_n` for `monic μ n`. -/
+theorem normSqX_orthonormal (μ : Measure ℝ) (n : ℕ) :
+    normSqX μ (orthonormal μ) n = normSqX μ (monic μ) n / normSq μ (monic μ) n := by
+  have h : (√(normSq μ (monic μ) n))⁻¹ ^ 2 = (normSq μ (monic μ) n)⁻¹ := by
+    rw [inv_pow, Real.sq_sqrt (normSq_nonneg _ _ _)]
+  simp only [normSqX_def, orthonormal_def, eval_mul, eval_C, mul_pow, h, mul_left_comm _ _⁻¹,
+    integral_const_mul]
+  ring
+
 /-- The orthonormal polynomial of degree `0` is the constant `m^{-1/2}`, where
 `m = μ.real Set.univ = (μ Set.univ).toReal` is the total mass `μ(ℝ)` when `μ` is finite. When
 `m = 0` (the zero measure, or a measure of infinite total mass) it is the junk value `0`. -/
@@ -246,6 +270,16 @@ theorem nextCoeff_succ (n : ℕ) : (p (n + 1)).nextCoeff = (p (n + 1)).coeff n :
 theorem coeff_self (n : ℕ) : (p n).coeff n = (p n).leadingCoeff :=
   (congrArg (p n).coeff (hp.natDegree_eq n)).symm.trans coeff_natDegree
 
+/-- `p 0` is the constant `k_0`. -/
+theorem zero_eq_C_leadingCoeff : p 0 = C (p 0).leadingCoeff := by
+  rw [← hp.coeff_self 0]
+  exact eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0)
+
+/-- The constant `p 0` vanishes nowhere. -/
+theorem eval_zero_ne_zero (x : ℝ) : (p 0).eval x ≠ 0 := by
+  rw [hp.zero_eq_C_leadingCoeff, eval_C]
+  exact leadingCoeff_ne_zero.2 (hp.ne_zero 0)
+
 end IsOrthogonal
 
 /-- **Orthogonal systems are the standardizations of the monic one.** For an orthogonality measure
@@ -284,8 +318,7 @@ theorem orthonormal_spec (hμ : IsOrthogonalityMeasure μ) :
   have hpos (n : ℕ) : 0 < normSq μ (monic μ) n := hμ.normSq_pos (monic_ne_zero μ n)
   refine ⟨(isOrthogonal_iff hμ _).2 fun n => ⟨_, (inv_pos.2 (Real.sqrt_pos.2 (hpos n))).ne',
     orthonormal_def μ n⟩, fun n => ?_, fun n => ?_⟩
-  · rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def,
-      ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hpos n).le, inv_mul_cancel₀ (hpos n).ne']
+  · rw [normSq_orthonormal, div_self (hpos n).ne']
   · rw [leadingCoeff_orthonormal]
     exact inv_pos.2 (Real.sqrt_pos.2 (hpos n))
 

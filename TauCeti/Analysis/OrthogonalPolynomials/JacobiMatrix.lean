@@ -44,13 +44,14 @@ Jacobi matrix `J_n = jacobiMatrix a b c n` has `b_i` on the diagonal, `a_i` at `
   `monic μ n`.
 * `IsOrthogonalityMeasure.roots_monic_eq_eigenvalues`: the roots of `monic μ n` are the
   eigenvalues of the symmetric Jacobi matrix, with multiplicity.
+* `IsOrthogonalityMeasure.roots_monic_eq_eigenvalues₀`: the same with the decreasing enumeration
+  `Matrix.IsHermitian.eigenvalues₀`.
 * `IsOrthogonalityMeasure.zeros_eq_eigenvalues₀`: `zeros μ n i` is the `i`-th smallest
   eigenvalue.
 
-The row-by-row computation of the truncated eigenvector relation follows the one for the
-eigenvectors of the symmetric recurrence matrix in B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/OrthogonalPolynomials/Favard.lean`
-(`scaled_eigenvector_coordinates`).
+The truncated eigenvector relation and the eigenvectors are instances of the algebraic statements
+`TauCeti.jacobiMatrix_mulVec_of_recurrence` and `TauCeti.hasEigenvector_jacobiMatrix_of_recurrence`
+on sequences that satisfy a three-term recurrence.
 
 ## References
 
@@ -114,9 +115,7 @@ theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix (hp : IsOrthogonal μ p) (n 
     rw [← C_mul, recA_def, div_mul_cancel₀ _ (leadingCoeff_ne_zero.2 (hp.ne_zero _))]
   have ha (m : ℕ) : C (recA p m) ≠ 0 :=
     C_ne_zero.2 (recA_ne_zero (hp.ne_zero m) (hp.ne_zero _))
-  have h₀ : p 0 = C (p 0).leadingCoeff := by
-    rw [← hp.coeff_self 0]
-    exact eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0)
+  have h₀ := hp.zero_eq_C_leadingCoeff
   rw [charpoly_jacobiMatrix]
   induction n using Nat.twoStepInduction with
   | zero => rw [monicThreeTerm_zero, mul_one, ← h₀]
@@ -137,6 +136,19 @@ theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix (hp : IsOrthogonal μ p) (n 
       (C (recA p n) * C (recC μ p (n + 1)) * M n - (X - C (recB μ p (n + 1))) * M (n + 1)) *
         hk (n + 1) + C (recC μ p (n + 1)) * M n * hk n
 
+/-- The recurrence `x p_0 = a_0 p_1 + b_0 p_0` at a point. -/
+private theorem eval_mul_eq_recurrence_zero (hp : IsOrthogonal μ p) (x : ℝ) :
+    x * (p 0).eval x = recA p 0 * (p 1).eval x + recB μ p 0 * (p 0).eval x := by
+  simpa only [eval_mul, eval_X, eval_add, eval_C] using
+    congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
+
+/-- The recurrence `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n` at a point. -/
+private theorem eval_mul_eq_recurrence_succ (hp : IsOrthogonal μ p) (n : ℕ) (x : ℝ) :
+    x * (p (n + 1)).eval x = recA p (n + 1) * (p (n + 2)).eval x +
+      recB μ p (n + 1) * (p (n + 1)).eval x + recC μ p (n + 1) * (p n).eval x := by
+  simpa only [eval_mul, eval_X, eval_add, eval_C] using
+    congrArg (eval x) (X_mul_eq_recurrence hμ hp n).2
+
 /-- **The truncated eigenvector relation** (Gautschi, (1.3.18); DLMF 18.2.11_9). For an
 orthogonal system `p` of an orthogonality measure and `v(x) = (p_0(x), …, p_n(x))`,
 `J_{n+1} v(x) = x v(x) - a_n p_{n+1}(x) e_n`, where `J_{n+1}` is the Jacobi matrix of the
@@ -144,34 +156,9 @@ coefficients of the second form of the recurrence and `e_n` is the last unit vec
 theorem jacobiMatrix_mulVec_eval (hp : IsOrthogonal μ p) (n : ℕ) (x : ℝ) :
     jacobiMatrix (recA p) (recB μ p) (recC μ p) (n + 1) *ᵥ (fun i ↦ (p i).eval x) =
       x • (fun i : Fin (n + 1) ↦ (p i).eval x) -
-        Pi.single (Fin.last n) (recA p n * (p (n + 1)).eval x) := by
-  -- Extend `v(x)` by `w_{n+1} = 0`, so that the rows of `J_{n+1} v(x)` are given by the
-  -- `jacobiMatrix_mulVec_apply` lemmas.
-  set w : ℕ → ℝ := fun k ↦ if k = n + 1 then 0 else (p k).eval x with hw
-  have hwn : w (n + 1) = 0 := by simp [hw]
-  have hwk {k : ℕ} (hk : k < n + 1) : w k = (p k).eval x := by simp [hw, hk.ne]
-  -- the last term `a_i w_{i+1}` of row `i` misses `a_n p_{n+1}(x)` exactly in the last row
-  have hlast (i : ℕ) (hi : i < n + 1) :
-      recA p i * w (i + 1) = recA p i * (p (i + 1)).eval x -
-        Pi.single (M := fun _ ↦ ℝ) (Fin.last n) (recA p n * (p (n + 1)).eval x) ⟨i, hi⟩ := by
-    rcases eq_or_ne i n with rfl | hin
-    · rw [show (⟨i, hi⟩ : Fin (i + 1)) = Fin.last i from Fin.ext (Fin.val_last i).symm,
-        Pi.single_eq_same, hwn, mul_zero, sub_self]
-    · rw [Pi.single_eq_of_ne (fun h ↦ hin (by simpa using congrArg Fin.val h)), sub_zero,
-        hwk (by omega)]
-  rw [show (fun i : Fin (n + 1) ↦ (p i).eval x) = fun i : Fin (n + 1) ↦ w i from
-    funext fun i ↦ (hwk i.isLt).symm]
-  ext ⟨i, hi⟩
-  rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Fin.val_mk]
-  rcases i with _ | i
-  · rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn, hlast 0 hi, hwk hi]
-    have h := congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
-    simp only [eval_mul, eval_X, eval_add, eval_C] at h
-    linear_combination -h
-  · rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn, hlast (i + 1) hi, hwk hi, hwk (by omega)]
-    have h := congrArg (eval x) (X_mul_eq_recurrence hμ hp i).2
-    simp only [eval_mul, eval_X, eval_add, eval_C] at h
-    linear_combination -h
+        Pi.single (Fin.last n) (recA p n * (p (n + 1)).eval x) :=
+  jacobiMatrix_mulVec_of_recurrence (u := fun i ↦ (p i).eval x) _ _ _
+    (eval_mul_eq_recurrence_zero hμ hp x) fun i _ ↦ eval_mul_eq_recurrence_succ hμ hp i x
 
 /-- **A zero of `p_n` is an eigenvalue of `J_n`** (Gautschi, (1.3.18); DLMF 18.2.11_9). For an
 orthogonal system `p` of an orthogonality measure and a zero `x` of `p n`, the vector
@@ -180,16 +167,10 @@ second form of the recurrence, with eigenvalue `x`. -/
 theorem hasEigenvector_jacobiMatrix (hp : IsOrthogonal μ p) {n : ℕ} {x : ℝ}
     (hx : (p n).eval x = 0) :
     Module.End.HasEigenvector (jacobiMatrix (recA p) (recB μ p) (recC μ p) n).mulVecLin x
-      (fun i ↦ (p i).eval x) := by
-  have hev₀ : (p 0).eval x ≠ 0 := by
-    rw [eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0), eval_C, hp.coeff_self]
-    exact leadingCoeff_ne_zero.2 (hp.ne_zero 0)
-  -- `p_0(x) ≠ 0`, so `n = m + 1`
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 :=
-    Nat.exists_eq_add_one_of_ne_zero fun h ↦ hev₀ (by rwa [h] at hx)
-  refine ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ hev₀ (congrFun h 0)⟩
-  rw [Matrix.mulVecLin_apply, jacobiMatrix_mulVec_eval hμ hp, hx, mul_zero, Pi.single_zero,
-    sub_zero]
+      (fun i ↦ (p i).eval x) :=
+  hasEigenvector_jacobiMatrix_of_recurrence (u := fun i ↦ (p i).eval x) _ _ _
+    (eval_mul_eq_recurrence_zero hμ hp x) (fun i _ ↦ eval_mul_eq_recurrence_succ hμ hp i x)
+    (hp.eval_zero_ne_zero x) hx
 
 /-! ## The zeros as eigenvalues -/
 
@@ -214,6 +195,16 @@ theorem roots_monic_eq_eigenvalues (n : ℕ) :
     (isHermitian_jacobiMatrix_sqrt_beta μ n).roots_charpoly_eq_eigenvalues,
     RCLike.ofReal_real_eq_id, Function.id_comp]
 
+/-- The multiset of roots of `monic μ n` is the multiset of the eigenvalues of the symmetric Jacobi
+matrix with diagonal `α_k` and off-diagonal entries `√β_k`, in the decreasing enumeration
+`Matrix.IsHermitian.eigenvalues₀`, for an orthogonality measure. -/
+theorem roots_monic_eq_eigenvalues₀ (n : ℕ) :
+    (monic μ n).roots =
+      Finset.univ.val.map (isHermitian_jacobiMatrix_sqrt_beta μ n).eigenvalues₀ := by
+  rw [← hμ.charpoly_jacobiMatrix_sqrt_beta,
+    (isHermitian_jacobiMatrix_sqrt_beta μ n).roots_charpoly_eq_eigenvalues₀,
+    RCLike.ofReal_real_eq_id, Function.id_comp]
+
 /-- **The zeros in increasing order are the eigenvalues in increasing order** (Gautschi,
 Theorem 1.31). For an orthogonality measure, `zeros μ n i`, the `i`-th smallest zero of
 `monic μ n`, is the `i`-th smallest eigenvalue of the symmetric Jacobi matrix with diagonal `α_k`
@@ -223,11 +214,8 @@ theorem zeros_eq_eigenvalues₀ (n : ℕ) (i : Fin n) :
     zeros μ n i = (isHermitian_jacobiMatrix_sqrt_beta μ n).eigenvalues₀
       (Fin.cast (Fintype.card_fin n).symm i.rev) := by
   set hJ := isHermitian_jacobiMatrix_sqrt_beta μ n
+  have hroots := hμ.roots_monic_eq_eigenvalues₀ n
   set g : Fin n → ℝ := fun i ↦ hJ.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm i.rev)
-  -- the eigenvalues, listed by `eigenvalues₀`, are the roots of `monic μ n`
-  have hroots : (monic μ n).roots = Finset.univ.val.map hJ.eigenvalues₀ := by
-    rw [← hμ.charpoly_jacobiMatrix_sqrt_beta, hJ.roots_charpoly_eq_eigenvalues₀,
-      RCLike.ofReal_real_eq_id, Function.id_comp]
   have hinj : Function.Injective hJ.eigenvalues₀ :=
     Fintype.nodup_map_univ_iff_injective.1 (hroots ▸ hμ.nodup_roots_monic n)
   have hg : StrictMono g := fun i j hij ↦
