@@ -184,7 +184,7 @@ open Classical in
 /-- **Unit followed by trace is the index.** For a finite-index subgroup `S ≤ G`, the unit
 `A ⟶ Coind_S^G(Res_S A)` of restriction–coinduction followed by the counit
 `Coind_S^G(Res_S A) ⟶ A` of coinduction–restriction is multiplication by `[G : S]`. -/
-theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app_of_universes
+theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
     (A : Rep.{max w u v} k G) :
     (resCoindAdjunction.{max u w, u, v, v} k S.subtype).unit.app A ≫
       (coindResAdjunction.{w, u, v} k S).counit.app A = S.index • 𝟙 A := by
@@ -196,7 +196,7 @@ theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app_of_univer
       (((resCoindAdjunction.{max u w, u, v, v} k S.subtype).unit.app A).hom a).val g =
         A.ρ g a := rfl
   refine (Finset.sum_congr rfl (g := fun _ => a) fun q _ => ?_).trans ?_
-  · rw [hunit, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+  · rw [hunit, Representation.inv_self_apply]
   · rw [Finset.sum_const, Finset.card_univ, QuotientGroup.card_quotient_rightRel, Rep.smul_hom,
       Representation.IntertwiningMap.toLinearMap_apply, Representation.IntertwiningMap.smul_apply,
       Subgroup.index_eq_card, Nat.card_eq_fintype_card,
@@ -210,41 +210,13 @@ open Classical in
 the unit `A ⟶ Ind_S^G(Res_S A)` of restriction–induction followed by the counit
 `Ind_S^G(Res_S A) ⟶ A` of induction–restriction is multiplication by `[G : S]`. -/
 @[reassoc]
-theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app_of_universes
+theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app
     (A : Rep.{max w u v} k G) :
     (resIndAdjunction.{w, u, v} k S).unit.app A ≫ (indResAdjunction k S.subtype).counit.app A =
       S.index • 𝟙 A := by
   rw [resIndAdjunction_unit_app, Category.assoc, ← coindResAdjunction_counit_app]
-  exact resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app_of_universes
+  exact resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
     S A
-
-end TauCeti.Rep
-
-namespace TauCeti.Rep
-
-open _root_.Rep
-
-variable {k G : Type u} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
-
-open Classical in
-/-- **Unit followed by trace is the index.** For a finite-index subgroup `S ≤ G`, the unit
-`A ⟶ Coind_S^G(Res_S A)` of restriction–coinduction followed by the counit
-`Coind_S^G(Res_S A) ⟶ A` of coinduction–restriction is multiplication by `[G : S]`. -/
-theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
-    (A : Rep.{u} k G) :
-    (resCoindAdjunction k S.subtype).unit.app A ≫ (coindResAdjunction.{u, u, u} k S).counit.app A =
-      S.index • 𝟙 A :=
-  resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app_of_universes.{u, u, u} S A
-
-open Classical in
-/-- **Unit followed by counit is the index, for induction.** For a finite-index subgroup `S ≤ G`,
-the unit `A ⟶ Ind_S^G(Res_S A)` of restriction–induction followed by the counit
-`Ind_S^G(Res_S A) ⟶ A` of induction–restriction is multiplication by `[G : S]`. -/
-@[reassoc]
-theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app (A : Rep.{u} k G) :
-    (resIndAdjunction.{u, u, u} k S).unit.app A ≫ (indResAdjunction k S.subtype).counit.app A =
-      S.index • 𝟙 A :=
-  resIndAdjunction_unit_app_comp_indResAdjunction_counit_app_of_universes.{u, u, u} S A
 
 end TauCeti.Rep
 
@@ -265,7 +237,7 @@ noncomputable def indResAdjunctionCounitSplitEpi (h : IsUnit (S.index : k)) :
     change ((↑(h.unit⁻¹) : k) • (resIndAdjunction.{w, u, v} k S).unit.app A) ≫
       (indResAdjunction k S.subtype).counit.app A = 𝟙 A
     rw [Rep.smul_comp,
-      TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app_of_universes,
+      TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
       ← Nat.cast_smul_eq_nsmul k]
     exact inv_smul_smul h.unit (𝟙 A)⟩
 
