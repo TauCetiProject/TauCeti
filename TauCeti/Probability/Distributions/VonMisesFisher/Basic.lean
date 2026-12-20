@@ -18,6 +18,8 @@ The natural parameter `η` weights uniform sphere probability by `exp ⟪η, x�
 bounded, so the weight is integrable, its normalizer is positive in positive dimension, and
 all real linear observables have every exponential moment. Their moment-generating functions
 are ratios of normalizers at `η + t • θ` and `η`.
+`TauCeti.Probability.vonMisesFisherNaturalMeasure_eq_exponentialFamilyMeasure` identifies
+the natural law with the exponential family whose statistic is the sphere inclusion.
 
 The direction/concentration form uses a unit direction and a nonnegative concentration;
 negative concentration gives zero. Zero natural parameter or concentration gives the uniform
@@ -58,6 +60,13 @@ def vonMisesFisherNaturalMeasure (η : E) : Measure (sphere (0 : E) 1) :=
 theorem vonMisesFisherNaturalMeasure_def (η : E) :
     vonMisesFisherNaturalMeasure η =
       (uniformSphereMeasure E).tilted fun x ↦ ⟪η, (x : E)⟫_ℝ := (rfl)
+
+/-- The von Mises–Fisher law at natural parameter `η` is the exponential family with
+uniform sphere measure and the inclusion of the sphere as its statistic. -/
+theorem vonMisesFisherNaturalMeasure_eq_exponentialFamilyMeasure (η : E) :
+    vonMisesFisherNaturalMeasure η =
+      exponentialFamilyMeasure (uniformSphereMeasure E) Subtype.val η := by
+  rw [vonMisesFisherNaturalMeasure_def, exponentialFamilyMeasure_def]
 
 /-- The von Mises–Fisher law with unit direction `m` and concentration `κ ≥ 0`.
 Negative concentrations give the zero measure. -/
