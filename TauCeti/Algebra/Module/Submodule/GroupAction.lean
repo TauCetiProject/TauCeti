@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Submodules invariant under a monoid action
@@ -191,5 +192,39 @@ theorem coe_restrictLinearEquivHom_symm_apply (P : Submodule S V) (ρ : G →* (
     ((P.restrictLinearEquivHom ρ hP g).symm x : V) = ρ g⁻¹ x := (rfl)
 
 end RestrictLinearEquiv
+
+end Submodule
+
+namespace Submodule
+
+open scoped Pointwise
+
+variable {R V G : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+  [Group G] [DistribMulAction G V] [SMulCommClass G R V]
+  {P : Subgroup G} {g : G} {D M : Submodule R V}
+
+/-- An element that preserves two submodules preserves their sum. -/
+theorem mem_stabilizer_sup (hd : g ∈ MulAction.stabilizer G D)
+    (hm : g ∈ MulAction.stabilizer G M) : g ∈ MulAction.stabilizer G (D ⊔ M) := by
+  rw [MulAction.mem_stabilizer_iff, Submodule.smul_sup',
+    MulAction.mem_stabilizer_iff.mp hd, MulAction.mem_stabilizer_iff.mp hm]
+
+/-- If an element normalizes the acting subgroup and stabilizes a submodule,
+it stabilizes the invariant core of that submodule. -/
+theorem mem_stabilizer_invariantCore (hn : g ∈ Subgroup.normalizer (P : Set G))
+    (hg : g ∈ MulAction.stabilizer G M) :
+    g ∈ MulAction.stabilizer G (M.invariantCore P) := by
+  have h (a : G) (ha : a ∈ Subgroup.normalizer (P : Set G))
+      (hm : a ∈ MulAction.stabilizer G M) : a • M.invariantCore P ≤ M.invariantCore P := by
+    rw [Submodule.pointwise_smul_def, Submodule.map_le_iff_le_comap]
+    intro x hx
+    apply Submodule.mem_comap.mpr
+    refine Submodule.mem_invariantCore.mpr fun p ↦ ?_
+    have hp := (Subgroup.mem_normalizer_iff''.mp ha p.val).mp p.property
+    have ht := Submodule.mem_invariantCore.mp hx (⟨_, hp⟩ : P)
+    have hu := (mem_stabilizer_iff_smul_le.mp hm).1 (smul_mem_pointwise_smul _ a _ ht)
+    change a • ((a⁻¹ * p.val * a) • x) ∈ M at hu
+    simpa only [Subgroup.smul_def, DistribSMul.toLinearMap_apply, mul_smul, smul_inv_smul] using hu
+  exact mem_stabilizer_iff_smul_le.mpr ⟨h g hn hg, h _ (inv_mem hn) (inv_mem hg)⟩
 
 end Submodule

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Continuity and closed kernels of conjugation actions
@@ -64,3 +65,19 @@ theorem TauCeti.continuous_pow_conjLinear_sub_one (R : Type*) {A : Type*}
   | succ n ih =>
     simp only [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self]
     exact (Continuous.conjLinear_apply R continuous_id ih).sub ih
+
+/-- The stabilizer of a closed subspace under conjugation is closed. -/
+theorem Submodule.isClosed_spaceStabilizer {R E : Type*} [CommSemiring R] [Semiring E]
+    [Algebra R E] [TopologicalSpace E] [ContinuousMul E] {D : Submodule R E}
+    (hD : IsClosed (D : Set E)) : IsClosed (D.spaceStabilizer : Set Eˣ) := by
+  let : TopologicalSpace (ConjAct Eˣ) := inferInstanceAs (TopologicalSpace Eˣ)
+  let : ContinuousInv (ConjAct Eˣ) := inferInstanceAs (ContinuousInv Eˣ)
+  have hc (y : E) (_ : y ∈ (D : Set E)) :
+      Continuous fun g : ConjAct Eˣ ↦ g • y := by
+    have h := (continuous_id (X := Eˣ)).conjLinear_apply R (continuous_const (y := y))
+    simp only [Units.conjLinear_apply] at h
+    exact h
+  have h := TauCeti.isClosed_stabilizer_of_isClosed hD hc
+  rw [← Submodule.stabilizer_coe] at h
+  rw [Submodule.spaceStabilizer_eq_comap]
+  exact h

@@ -7,67 +7,39 @@ module
 
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import TauCeti.Topology.Algebra.Group.Units.Conjugation
+public import TauCeti.Topology.Algebra.Group.Units.Conjugation
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
-import TauCeti.Geometry.Lie.Exponential.Units.Basic
 
 /-!
 # Stabilizers of subspaces under conjugation
 
 A unit stabilizes a subspace if both the unit and its inverse preserve the subspace
-by conjugation. Over the reals, the Lie algebra of this group consists of the vectors
-whose commutators preserve the subspace.
+by conjugation. In a finite-dimensional real normed algebra, the Lie algebra of this
+group consists of the vectors whose commutators preserve the subspace.
+
+## References
+
+The Lie algebra test identifies directions that preserve the subspace in the opposite leaf
+argument of G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
+groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10, pp. 386–387.
 -/
 
-@[expose] public section
+public section
 
-open Set
+open Set Subgroup
 
-namespace Subgroup
-
-section
-
-variable {R E : Type*} [CommSemiring R] [Semiring E] [Algebra R E]
-
-/-- The subgroup of units whose conjugation action preserves `D`. -/
-def spaceStabilizer (D : Submodule R E) : Subgroup Eˣ where
-  carrier := {g | (∀ y ∈ D, Units.conjLinear R g y ∈ D) ∧
-    (∀ y ∈ D, Units.conjLinear R g⁻¹ y ∈ D)}
-  one_mem' := by simp
-  mul_mem' := by
-    rintro g h ⟨hg, hg'⟩ ⟨hh, hh'⟩
-    rw [Set.mem_ofPred, map_mul, mul_inv_rev, map_mul]
-    exact ⟨fun y hy ↦ hg _ (hh y hy), fun y hy ↦ hh' _ (hg' y hy)⟩
-  inv_mem' := by
-    rintro g ⟨hg, hg'⟩
-    rw [Set.mem_ofPred, inv_inv]
-    exact ⟨hg', hg⟩
-
-/-- The stabilizer of a closed submodule is closed. -/
-theorem isClosed_spaceStabilizer [TopologicalSpace E] [ContinuousMul E]
-    {D : Submodule R E} (hD : IsClosed (D : Set E)) :
-    IsClosed (spaceStabilizer D : Set Eˣ) := by
-  have h : IsClosed {g : Eˣ | ∀ y ∈ D, Units.conjLinear R g y ∈ D} := by
-    rw [show {g : Eˣ | ∀ y ∈ D, Units.conjLinear R g y ∈ D} =
-        ⋂ y ∈ D, {g : Eˣ | Units.conjLinear R g y ∈ D} by ext; simp]
-    exact isClosed_biInter fun y _ ↦ hD.preimage
-      (continuous_id.conjLinear_apply R (continuous_const (y := y)))
-  exact h.inter (h.preimage continuous_inv)
-
-end
+namespace Submodule
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E]
 
-/-- The Lie algebra of a subspace stabilizer consists of the elements whose commutators
-with all vectors of the subspace belong to that subspace. -/
-theorem mem_lie_spaceStabilizer {D : Submodule ℝ E} {x : E} :
-    x ∈ (spaceStabilizer D).linearLieSubalgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
-  have := FiniteDimensional.completeSpace ℝ E
-  have hD : IsClosed (D : Set E) := D.isClosed_of_finiteDimensional
-  rw [mem_linearLieSubalgebra_iff (isClosed_spaceStabilizer hD), mem_linearLieAlgebra_iff,
+/-- In a complete algebra the commutator criterion holds for each closed subspace. -/
+theorem mem_linearLieAlgebra_spaceStabilizer_iff [CompleteSpace E]
+    {D : Submodule ℝ E} (hD : IsClosed (D : Set E)) {x : E} :
+    x ∈ D.spaceStabilizer.linearLieAlgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
+  rw [mem_linearLieAlgebra_iff,
     ← TauCeti.Lie.forall_exp_smul_mul_mem_iff_forall_commutator_mem x hD]
   have he (t : ℝ) (y : E) :
       Units.conjLinear ℝ (TauCeti.expUnit (t • x)) y =
@@ -76,11 +48,21 @@ theorem mem_lie_spaceStabilizer {D : Submodule ℝ E} {x : E} :
   constructor
   · intro h t y hy
     rw [← he]
-    exact (h t).1 y hy
+    exact (mem_spaceStabilizer_iff.mp (h t)).1 y hy
   · intro h t
+    apply mem_spaceStabilizer_iff.mpr
     refine ⟨fun y hy ↦ by rw [he]; exact h t y hy, ?_⟩
     intro y hy
     rw [← TauCeti.expUnit_neg, ← neg_smul, he]
     exact h (-t) y hy
 
-end Subgroup
+/-- In finite dimension the commutator criterion characterizes the Lie subalgebra. -/
+@[simp] theorem mem_linearLieSubalgebra_spaceStabilizer_iff [FiniteDimensional ℝ E]
+    {D : Submodule ℝ E} {x : E} :
+    x ∈ D.spaceStabilizer.linearLieSubalgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
+  have := FiniteDimensional.completeSpace ℝ E
+  have hD : IsClosed (D : Set E) := D.isClosed_of_finiteDimensional
+  rw [mem_linearLieSubalgebra_iff (isClosed_spaceStabilizer hD),
+    mem_linearLieAlgebra_spaceStabilizer_iff hD]
+
+end Submodule
