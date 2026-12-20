@@ -34,8 +34,9 @@ subgroup, so the quotient topology makes `H¹_c(M)` a topological vector space
 (`isTopologicalAddGroup_quotientTopology`, `continuousSMul_quotientTopology`) which is locally
 convex (`locallyConvexSpace_quotientTopology`, all in the namespace
 `TauCeti.compactlySupportedDeRhamCohomology`). Its Hausdorffness is the closedness of
-`d C_c^∞(M)` in the closed forms; on an oriented boundaryless manifold it follows from Poincaré
-duality (`TauCeti.compactlySupportedDeRhamCohomology.t2Space_quotientTopology`).
+`d C_c^∞(M)` in the closed forms; on an oriented boundaryless Hausdorff σ-compact manifold with
+finite-dimensional model it follows from Poincaré duality
+(`TauCeti.compactlySupportedDeRhamCohomology.t2Space_quotientTopology`).
 
 Line integrals are continuous for this topology when the model space is locally compact. The
 integral of a compactly supported one-form along a fixed `C¹` curve over a fixed interval is a

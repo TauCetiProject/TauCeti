@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.Topology
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Family
 
 /-!
@@ -19,7 +20,9 @@ topology of the LF topology of the compactly supported closed one-forms
 compactly supported flux of symplectic isotopies. This file shows that every linear functional
 on `H¹_c(M)` is continuous for this topology
 (`TauCeti.compactlySupportedDeRhamCohomology.continuous_linearMap`). Since linear functionals
-separate the points of a real vector space, the topology is Hausdorff
+separate the points of a real vector space, so do the continuous ones
+(`TauCeti.compactlySupportedDeRhamCohomology.separatingDual_quotientTopology`), and the topology
+is Hausdorff
 (`TauCeti.compactlySupportedDeRhamCohomology.t2Space_quotientTopology`); equivalently, the
 compactly supported closed one-forms with zero class, the differentials `d C_c^∞(M)`, form a closed
 subspace of the compactly supported closed one-forms
@@ -44,6 +47,8 @@ subspace of the compactly supported closed one-forms
   with a de Rham class is continuous on `H¹_c(M)`.
 * `TauCeti.compactlySupportedDeRhamCohomology.continuous_linearMap`: every linear functional on
   `H¹_c(M)` is continuous.
+* `TauCeti.compactlySupportedDeRhamCohomology.separatingDual_quotientTopology`: continuous linear
+  functionals separate the points of `H¹_c(M)`.
 * `TauCeti.compactlySupportedDeRhamCohomology.t2Space_quotientTopology`: `H¹_c(M)` is Hausdorff.
 * `TauCeti.compactlySupportedClosedForms.isClosed_ker_mk`: the compactly supported closed one-forms
   with a compactly supported primitive form a closed subspace.
@@ -152,6 +157,18 @@ theorem continuous_linearMap (o : Manifold.Orientation I M (Fin (k + 1)))
   obtain ⟨x, rfl⟩ := (bijective_poincarePairing (k := k) (l := 1) o).2 f
   exact continuous_poincarePairing o x
 
+/-- **Continuous functionals separate the points of `H¹_c(M)`.** On an oriented boundaryless
+Hausdorff σ-compact manifold, the continuous linear functionals on the first compactly supported
+de Rham cohomology, with its quotient topology, separate points: every linear functional is
+continuous. -/
+theorem separatingDual_quotientTopology (o : Manifold.Orientation I M (Fin (k + 1))) :
+    letI := quotientTopology I M
+    SeparatingDual ℝ (compactlySupportedDeRhamCohomology I M 1) := by
+  let := quotientTopology I M
+  refine ⟨fun x hx ↦ ?_⟩
+  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℝ hx
+  exact ⟨⟨f, continuous_linearMap o f⟩, hf⟩
+
 /-- **`H¹_c(M)` is Hausdorff.** On an oriented boundaryless Hausdorff σ-compact manifold, the
 quotient topology on the first compactly supported de Rham cohomology is Hausdorff, since its
 continuous linear functionals separate points. -/
@@ -159,10 +176,8 @@ theorem t2Space_quotientTopology (o : Manifold.Orientation I M (Fin (k + 1))) :
     letI := quotientTopology I M
     T2Space (compactlySupportedDeRhamCohomology I M 1) := by
   let := quotientTopology I M
-  refine ⟨fun a b hab ↦ ?_⟩
-  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℝ (sub_ne_zero.2 hab)
-  rw [map_sub, sub_ne_zero] at hf
-  exact separated_by_continuous (continuous_linearMap o f) hf
+  have := separatingDual_quotientTopology o
+  exact SeparatingDual.t2Space (R := ℝ)
 
 end compactlySupportedDeRhamCohomology
 

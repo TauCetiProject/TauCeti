@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupport
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
@@ -35,9 +36,10 @@ near `p₀`, and `B_i` has finite Haar measure, so each piece of the integral de
 The main instance is the integral `∫_M β ∧ θ_p` of a fixed smooth `k`-form `β` against one-forms
 `θ_p` whose sections `(p, x) ↦ θ_p x` of the cotangent bundle are jointly continuous
 (`TauCeti.continuous_integralTopForm_wedge_of_continuous_degreeOneEquiv`): the coordinate expression
-of a one-form is the fibre coordinate of its section in the preferred trivialization of the
-cotangent bundle (`TauCeti.continuousOn_inChartAt_of_continuous_degreeOneEquiv`), and the
-coordinate expression of a wedge product is the wedge product of the coordinate expressions. The
+of a one-form is the fibre coordinate of its section in the preferred chart of the cotangent bundle,
+so the coordinate expressions are jointly continuous
+(`TauCeti.SmoothForm.continuousOn_inChartAt_of_continuous_degreeOneEquiv`), and the coordinate
+expression of a wedge product is the wedge product of the coordinate expressions. The
 compactly supported one-forms in a fixed support stage of the LF topology of bundle tests form
 such a family, which makes the functionals `[ψ] ↦ ∫_M β ∧ ψ` of Poincaré duality continuous on
 compactly supported de Rham cohomology.
@@ -47,8 +49,6 @@ compactly supported de Rham cohomology.
 * `TauCeti.continuous_integralTopForm_of_continuousOn_inChartAt`: the integral of a family of top
   forms supported in one compact set, with jointly continuous coordinate expressions, is
   continuous in the parameter.
-* `TauCeti.continuousOn_inChartAt_of_continuous_degreeOneEquiv`: one-forms with jointly
-  continuous cotangent sections have jointly continuous coordinate expressions.
 * `TauCeti.continuous_integralTopForm_wedge_of_continuous_degreeOneEquiv`: `p ↦ ∫_M β ∧ θ_p` is
   continuous for such one-forms supported in one compact set.
 
@@ -94,19 +94,10 @@ private theorem continuous_setIntegral_signedInChartAt [MeasurableSpace E] {ν :
   have hδ : 0 < δ := div_pos hε (by positivity)
   -- By compactness of `B`, the coefficients of `θ p` are uniformly `δ`-close to those of `θ p₀`
   -- on `B` for `p` near `p₀`.
-  have hnear : ∀ᶠ p in 𝓝 p₀, ∀ y ∈ B, y ∈ T → dist (c p y) (c p₀ y) < δ := by
-    refine hB.eventually_forall_of_forall_eventually fun y hy ↦ ?_
-    have hyT : (p₀, y) ∈ univ ×ˢ T := ⟨mem_univ _, hBt hy⟩
-    have h₁ : ContinuousWithinAt (fun q : P × E ↦ c q.1 q.2 - c p₀ q.2) (univ ×ˢ T) (p₀, y) :=
-      (hc _ hyT).sub (ContinuousWithinAt.comp (g := fun q : P × E ↦ c q.1 q.2)
-        (f := fun q : P × E ↦ (p₀, q.2)) (hc _ hyT)
-        (continuous_const.prodMk continuous_snd).continuousWithinAt
-        fun q hq ↦ ⟨mem_univ _, hq.2⟩)
-    have h₂ := Metric.tendsto_nhds.1 h₁.tendsto δ hδ
-    simp only [sub_self, dist_zero_right, ← dist_eq_norm] at h₂
-    filter_upwards [eventually_nhdsWithin_iff.1 h₂] with q hq hqT
-    exact hq ⟨mem_univ _, hqT⟩
-  filter_upwards [hnear] with p hp
+  obtain ⟨v, hv, hnear⟩ := hB.mem_uniformity_of_prod (f := c) (s := univ)
+    (hc.mono (prod_mono subset_rfl hBt)) (mem_univ p₀) (Metric.dist_mem_uniformity hδ)
+  rw [nhdsWithin_univ] at hv
+  filter_upwards [hv] with p hp
   have hνA : ν A < ⊤ := (measure_mono hAB).trans_lt hνB
   rw [dist_eq_norm, ← integral_sub (hint p) (hint p₀)]
   refine (norm_setIntegral_le_of_norm_le_const (C := δ) hνA fun y hy ↦ ?_).trans_lt ?_
@@ -118,7 +109,7 @@ private theorem continuous_setIntegral_signedInChartAt [MeasurableSpace E] {ν :
       rcases Int.units_eq_one_or (σ ⟨(extChartAt I α).symm y, (extChartAt I α).map_target hyT⟩)
         with h | h <;> rw [h] <;> simp
     rw [hs, one_mul, ← dist_eq_norm]
-    exact (hp y (hAB hy) hyT).le
+    exact (hnear p hp y (hAB hy)).le
   · calc δ * ν.real A ≤ δ * ν.real B := by
           exact mul_le_mul_of_nonneg_left (measureReal_mono hAB hνB.ne) hδ.le
       _ < ε := by
@@ -126,50 +117,6 @@ private theorem continuous_setIntegral_signedInChartAt [MeasurableSpace E] {ν :
           nlinarith [measureReal_nonneg (μ := ν) (s := B)]
 
 variable [IsManifold I 1 M]
-
-/-- **One-forms with jointly continuous cotangent sections have jointly continuous coordinate
-expressions.** Let `θ_p`, for `p` in a topological space, be smooth one-forms whose sections
-`(p, x) ↦ θ_p x` of the cotangent bundle are jointly continuous. Then their coordinate expressions
-`(p, z) ↦ (θ_p).inChartAt α z` are jointly continuous on the preferred chart target at `α`. -/
-theorem continuousOn_inChartAt_of_continuous_degreeOneEquiv {θ : P → SmoothForm I M ℝ 1}
-    (hθ : Continuous fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q.2 (SmoothForm.degreeOneEquiv (θ q.1) q.2))
-    (α : M) :
-    ContinuousOn (fun q : P × E ↦ RoughForm.inChartAt (θ q.1).val α q.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-  let e := trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) α
-  -- The fibre coordinate of the section in the trivialization of the cotangent bundle at `α`.
-  have hcoord : ContinuousOn (fun q : P × E ↦ (e ⟨(extChartAt I α).symm q.2,
-      SmoothForm.degreeOneEquiv (θ q.1) ((extChartAt I α).symm q.2)⟩).2)
-      (univ ×ˢ (extChartAt I α).target) := by
-    refine (e.continuousOn.comp (hθ.comp_continuousOn (continuousOn_fst.prodMk
-      ((continuousOn_extChartAt_symm α).comp continuousOn_snd
-        fun q (hq : q ∈ univ ×ˢ (extChartAt I α).target) ↦ hq.2))) ?_).snd
-    intro q hq
-    refine e.mem_source.2 ?_
-    simpa [e] using (extChartAt I α).map_target hq.2
-  refine ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ)
-    (0 : Fin 1)).continuous.comp_continuousOn hcoord).congr fun q hq ↦ ?_
-  have hx : (extChartAt I α).symm q.2 ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hq.2
-  -- The fibre coordinate of a covector `ℓ` at `x = φ⁻¹ z` is `ℓ` composed with the differential
-  -- of the inverse chart at `z`.
-  have hcoord_eq (ℓ : TangentSpace I ((extChartAt I α).symm q.2) →L[ℝ] ℝ) :
-      (e ⟨(extChartAt I α).symm q.2, ℓ⟩).2 =
-        ℓ.comp (mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) q.2) := by
-    rw [hom_trivializationAt_apply]
-    simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-      Trivial.continuousLinearMapAt_trivialization, TangentBundle.symmL_trivializationAt hx]
-    rw [(extChartAt I α).right_inv hq.2]
-    rfl
-  ext v
-  -- A family indexed by `Fin 1` is constant.
-  have hv : (fun i ↦ mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) q.2 (v i)) =
-      fun _ ↦ mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) q.2 (v 0) :=
-    funext fun i ↦ by rw [Subsingleton.elim i 0]
-  rw [RoughForm.inChartAt_apply, hv, ← SmoothForm.degreeOneEquiv_apply_apply, Function.comp_apply,
-    hcoord_eq]
-  rfl
 
 variable [FiniteDimensional ℝ E]
 
@@ -235,6 +182,6 @@ theorem continuous_integralTopForm_wedge_of_continuous_degreeOneEquiv
       fun q (hq : q ∈ univ ×ˢ (extChartAt I α).target) ↦ hq.2
   exact (ContinuousAlternatingMap.pairedWedgeCLM
     (ContinuousLinearMap.mul ℝ ℝ)).continuous₂.comp_continuousOn
-      (hβ.prodMk (continuousOn_inChartAt_of_continuous_degreeOneEquiv hθ α))
+      (hβ.prodMk (SmoothForm.continuousOn_inChartAt_of_continuous_degreeOneEquiv hθ α))
 
 end TauCeti
