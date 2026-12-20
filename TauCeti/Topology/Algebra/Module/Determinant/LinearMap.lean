@@ -38,8 +38,6 @@ of the determinant, `det (1 + ·)` is then positive near `M`, unless `M` has the
 
 ## Main results
 
-* `ContinuousLinearEquiv.det_coe` identifies the determinants of the continuous and underlying
-  linear maps of a continuous linear automorphism.
 * `ContinuousLinearMap.det_one_sub_comp_self`: `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`.
 * `ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self`,
   `ContinuousLinearMap.det_one_add_ne_zero_of_comp_self`: if `det (1 - f ∘L f) ≠ 0`, then
@@ -61,15 +59,6 @@ of the determinant, `det (1 + ·)` is then positive near `M`, unless `M` has the
 -/
 
 public section
-
-namespace ContinuousLinearEquiv
-
-/-- The determinant of a continuous linear automorphism is that of its underlying linear map. -/
-theorem det_coe {R M : Type*} [CommRing R] [TopologicalSpace M] [AddCommGroup M] [Module R M]
-    (e : M ≃L[R] M) : (e : M →L[R] M).det = LinearMap.det e.toLinearEquiv.toLinearMap := by
-  rw [ContinuousLinearMap.det, toLinearMap_toContinuousLinearMap]
-
-end ContinuousLinearEquiv
 
 namespace ContinuousLinearMap
 

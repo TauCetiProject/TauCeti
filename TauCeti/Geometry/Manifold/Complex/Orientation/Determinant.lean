@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 
 import Mathlib.Tactic.TypeStar
-import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # Determinant criteria for the canonical complex orientation

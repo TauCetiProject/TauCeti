@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 public import TauCeti.RepresentationTheory.Dual
 
-import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The orientation representation on local homology
