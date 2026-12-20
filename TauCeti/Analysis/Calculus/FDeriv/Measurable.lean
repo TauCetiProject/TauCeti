@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
@@ -61,6 +61,8 @@ differentiable at that point: its values on a basis are such derivatives in a pa
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space, measurable in the parameter, is
   measurable in the parameter when almost every member is differentiable at that point.
+* `TauCeti.aestronglyMeasurable_fderiv_apply_prod`: the derivative in a fixed direction of a
+  jointly measurable family `f · ω` on an open set is measurable jointly in the point and `ω`.
 * `LipschitzOnWith.ae_norm_fderiv_le` and `LipschitzOnWith.ae_norm_fderiv_apply_le`: a Lipschitz
   constant bounds the derivative and its evaluation in a fixed direction almost everywhere
   on an open set.
@@ -154,6 +156,41 @@ theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
     (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 E F
       (LinearMap.toContinuousLinearMap (b.coord i))).continuous.comp_aestronglyMeasurable
       (happ (b i))
+
+open Set in
+/-- For a family of functions `f · ω` that is jointly measurable on `U × Ω`, the derivative
+`(x, ω) ↦ fderiv 𝕜 (f · ω) x v` in a fixed direction `v` is almost everywhere strongly measurable
+on `U × Ω`, when `U` is open and almost every member of the family is differentiable on `U`. -/
+theorem aestronglyMeasurable_fderiv_apply_prod {𝕜 E F Ω : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace Ω] {μ : Measure E}
+    [μ.IsAddRightInvariant] [SFinite μ] {P : Measure Ω} [SFinite P] {f : E → Ω → F} {U : Set E}
+    (hU : IsOpen U) (hf : AEStronglyMeasurable (Function.uncurry f) ((μ.restrict U).prod P))
+    (hd : ∀ᵐ ω ∂P, DifferentiableOn 𝕜 (f · ω) U) (v : E) :
+    AEStronglyMeasurable (fun p : E × Ω ↦ fderiv 𝕜 (f · p.2) p.1 v) ((μ.restrict U).prod P) := by
+  have hprod : (μ.restrict U).prod P = (μ.prod P).restrict (U ×ˢ univ) := by
+    rw [← Measure.prod_restrict, Measure.restrict_univ]
+  -- Extend the family by zero outside `U`, so that it can be translated along `v`.
+  let G (p : E × Ω) : F := (U ×ˢ univ).indicator (Function.uncurry f) p
+  have hG : AEStronglyMeasurable G (μ.prod P) := by
+    rw [hprod] at hf
+    exact (aestronglyMeasurable_indicator_iff (hU.measurableSet.prod .univ)).2 hf
+  have hshift (s : 𝕜) : AEStronglyMeasurable (fun p : E × Ω ↦ G (p.1 + s • v, p.2))
+      ((μ.restrict U).prod P) := by
+    rw [hprod]
+    exact (hG.comp_measurePreserving
+      ((measurePreserving_add_right μ (s • v)).prod (MeasurePreserving.id P))).restrict
+  have hderiv : ∀ᵐ p ∂(μ.restrict U).prod P,
+      HasDerivAt (fun s : 𝕜 ↦ G (p.1 + s • v, p.2)) (fderiv 𝕜 (f · p.2) p.1 v) 0 := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hU.measurableSet),
+      Measure.quasiMeasurePreserving_snd.ae hd] with p hpU hp
+    have hloc : (fun y ↦ G (y, p.2)) =ᶠ[nhds p.1] (f · p.2) :=
+      (hU.eventually_mem hpU).mono fun y hy ↦ indicator_of_mem (mk_mem_prod hy (mem_univ p.2)) _
+    exact ((hp.differentiableAt (hU.mem_nhds hpU)).hasFDerivAt.congr_of_eventuallyEq
+      hloc).hasLineDerivAt v
+  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt hshift
+    (hderiv.mono fun p hp ↦ hp.differentiableAt)).congr ?_
+  exact hderiv.mono fun p hp ↦ hp.deriv
 
 /-- The derivative of an arbitrary function, applied to a fixed vector `y`, is almost everywhere
 strongly measurable for every measure. Unlike `measurable_fderiv_apply_const`, this needs no
