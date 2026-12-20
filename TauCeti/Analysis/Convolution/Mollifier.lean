@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Convolution
+public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.MetricSpace.Thickening
@@ -19,75 +19,27 @@ import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 A mollifier is often taken to be a normalized bump function, but some arguments need kernels of a
 particular shape: averaging over spheres, as in the comparison of a mollification of a subharmonic
 function with the function itself, needs a radial kernel, and the bump functions `ContDiffBump`
-of Mathlib are not radial in general. This file proves the facts used to mollify a function or a
-measure on an open set `Ω` for an arbitrary family of kernels `ρ i : G → ℝ` that are nonnegative, of
-integral `1` and supported in sets shrinking to `0`, the hypotheses of Mathlib's
-`MeasureTheory.convolution_tendsto_right`.
+of Mathlib are not radial in general. This file mollifies a measure on an open set `Ω` by an
+arbitrary family of kernels `ρ i : G → ℝ` that are nonnegative, of integral `1` and supported in
+sets shrinking to `0`, the hypotheses of Mathlib's `MeasureTheory.convolution_tendsto_right`.
 
-* A smooth compactly supported kernel smooths a function that is only locally integrable on an
-  open set `U`, at every point `x` with `x - tsupport ρ ⊆ U`
-  (`HasCompactSupport.contDiffAt_convolution_lsmul_of_locallyIntegrableOn`).
-* If `ρ` is supported in `ball 0 δ`, the points `x - t` with `x ∈ s` and `t` in the support of
-  `ρ` lie in the closed `δ`-neighbourhood of `s` (`TauCeti.sub_mem_cthickening_of_mem_tsupport`),
-  so mollifying at points of `s` only reads a function there.
-* A measure `ν` on `Ω`, finite on compact sets, is mollified to the functions
-  `x ↦ ∫ ρ i (x - t) dν(t)`, and these converge to `ν` against every continuous `g` with compact
-  support in `Ω` (`TauCeti.tendsto_integral_integral_sub_smul`): the mollified measures converge
-  vaguely. By Fubini, pairing the mollification with `g` is pairing `ν` with the mollification
-  of `g` by the reflected kernel `y ↦ ρ i (-y)`
-  (`TauCeti.integral_integral_sub_smul_eq_integral_convolution`), which tends to `g` uniformly.
-
-The last fact is the convergence `μ_{ρ ⋆ u} → μ_u` of the Riesz measures of the mollifications
-of a subharmonic function `u`.
+A measure `ν` on `Ω`, finite on compact sets, is mollified to the functions
+`x ↦ ∫ ρ i (x - t) dν(t)`, and these converge to `ν` against every continuous `g` with compact
+support in `Ω` (`TauCeti.tendsto_integral_integral_sub_smul`): the mollified measures converge
+vaguely. By Fubini, pairing the mollification with `g` is pairing `ν` with the mollification of
+`g` by the reflected kernel `y ↦ ρ i (-y)`
+(`TauCeti.integral_integral_sub_smul_eq_integral_convolution`), which tends to `g` uniformly.
+This is the convergence `μ_{ρ ⋆ u} → μ_u` of the Riesz measures of the mollifications of a
+subharmonic function `u`. The smoothing of functions locally integrable on an open set by such
+kernels is `HasCompactSupport.contDiffAt_convolution_lsmul_of_locallyIntegrableOn`.
 -/
 
 public section
 
 open ContinuousLinearMap Filter Metric MeasureTheory Set
-open scoped Convolution Topology ContDiff
-
-section ContDiffAt
-
-variable {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [ProperSpace G]
-  [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {g : G → F}
-
-/-- **Mollifying a function locally integrable on an open set.** Let `ρ` be `C^n` with compact
-support and `g` locally integrable on the open set `U`. Then the mollification `ρ ⋆ g` is `C^n`
-at every point `x` such that `x - t ∈ U` for every `t` in the support of `ρ`: near `x` it only
-reads `g` on a compact subset of `U`. -/
-theorem HasCompactSupport.contDiffAt_convolution_lsmul_of_locallyIntegrableOn
-    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {ρ : G → ℝ} (hρc : HasCompactSupport ρ) {n : ℕ∞}
-    (hρ : ContDiff ℝ n ρ) {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
-    (hx : ∀ t ∈ tsupport ρ, x - t ∈ U) :
-    ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  -- The reflected translate `x - tsupport ρ` has a compact neighbourhood `K` in `U`.
-  have hK₀ : IsCompact ((x - ·) '' tsupport ρ) :=
-    hρc.isCompact.image (continuous_const.sub continuous_id)
-  obtain ⟨δ, hδ, hδU⟩ := hK₀.exists_cthickening_subset_open hU (image_subset_iff.2 hx)
-  set K := cthickening δ ((x - ·) '' tsupport ρ)
-  have hw : LocallyIntegrable (K.indicator g) μ :=
-    ((integrable_indicator_iff hK₀.cthickening.measurableSet).2
-      (hg.integrableOn_compact_subset hδU hK₀.cthickening)).locallyIntegrable
-  -- Cutting `g` off outside `K` changes `ρ ⋆ g` nowhere near `x`.
-  refine (hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hw).contDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ball_mem_nhds x hδ] with z hz
-  exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
-    mem_cthickening_of_dist_le (z - t) (x - t) δ ((x - ·) '' tsupport ρ)
-      ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
-
-end ContDiffAt
+open scoped Convolution Topology
 
 namespace TauCeti
-
-/-- If `ρ` is supported in `ball 0 δ`, then `x - t` lies in the closed `δ`-neighbourhood of `s`
-for every `x ∈ s` and every `t` in the closed support of `ρ`. -/
-theorem sub_mem_cthickening_of_mem_tsupport {G M : Type*} [NormedAddCommGroup G] [Zero M]
-    {ρ : G → M} {δ : ℝ} (hρ : Function.support ρ ⊆ ball 0 δ) {s : Set G} {x t : G} (hx : x ∈ s)
-    (ht : t ∈ tsupport ρ) : x - t ∈ cthickening δ s := by
-  refine mem_cthickening_of_dist_le _ x _ _ hx ?_
-  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, ← mem_closedBall_zero_iff]
-  exact closure_ball_subset_closedBall (closure_mono hρ ht)
 
 section Measure
 
@@ -134,12 +86,11 @@ theorem integral_integral_sub_smul_eq_integral_convolution {Ω : TopologicalSpac
   obtain ⟨M, hM⟩ := hρ.norm.bddAbove_range_of_hasCompactSupport hρk.norm
   have hM' (y : G) : ‖ρ y‖ ≤ M := hM ⟨y, rfl⟩
   have hint : Integrable (Function.uncurry fun x (t : Ω) ↦ ρ (x - t) • g x)
-      (μ.prod (ν.restrict s)) := by
-    refine Integrable.mono' (((hg.integrable_of_hasCompactSupport hgc).norm.const_mul M).comp_fst
-      _) ((hρ.comp (continuous_fst.sub (continuous_subtypeVal.comp continuous_snd))).smul
-        (hg.comp continuous_fst)).aestronglyMeasurable (.of_forall fun q ↦ ?_)
-    rw [Function.uncurry_apply_pair, norm_smul]
-    exact mul_le_mul_of_nonneg_right (hM' _) (norm_nonneg _)
+      (μ.prod (ν.restrict s)) :=
+    ((hg.integrable_of_hasCompactSupport hgc).comp_fst _).bdd_smul M
+      (hρ.comp (continuous_fst.sub
+        (continuous_subtypeVal.comp continuous_snd))).aestronglyMeasurable
+      (.of_forall fun q ↦ hM' _)
   calc ∫ x, (∫ t, ρ (x - t) ∂ν) • g x ∂μ
       = ∫ x, ∫ t in s, ρ (x - t) • g x ∂ν ∂μ := by
         congr 1 with x

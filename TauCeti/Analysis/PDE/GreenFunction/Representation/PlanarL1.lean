@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 public import TauCeti.Analysis.PDE.GreenFunction.Disk
-import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -316,7 +315,7 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
   -- so its Laplacian is integrable on the disc.
   refine h.congr' ?_
   filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall c R) hΩ hρc hρs] with i hcont
+    (isCompact_closedBall c R) hΩ (hρc.mono fun _ h ↦ h.of_le (by simp)) hρs] with i hcont
   rw [hmap, L1.dist_eq_integral_dist]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_integral_smul_planarGreenKernelDiskL1

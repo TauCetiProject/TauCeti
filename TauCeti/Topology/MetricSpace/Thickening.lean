@@ -97,6 +97,10 @@ Under a `K`-Lipschitz map, the `R / K`-thickening of a preimage lies in the prei
 closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`). A map that
 is `K`-Lipschitz with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of its image
 (`LipschitzWith.image_thickening_subset`).
+In a normed group, if `ρ` is supported in `ball 0 δ`, the points `x - t` with `x ∈ s` and `t` in
+the closed support of `ρ` lie in the closed `δ`-thickening of `s`
+(`TauCeti.sub_mem_cthickening_of_mem_tsupport`), so a convolution with kernel `ρ` at points of
+`s` only reads a function there.
 -/
 
 public section
@@ -284,6 +288,15 @@ theorem forall_mem_tsupport_eq_one_of_cthickening {X β γ δ : Type*} [PseudoEM
   fun x hx ↦ hgh x <| self_subset_cthickening _ <| subset_tsupport g <| by
     rw [mem_support, hfg x hx]
     exact one_ne_zero
+
+/-- If `ρ` is supported in `ball 0 δ`, then `x - t` lies in the closed `δ`-neighbourhood of `s`
+for every `x ∈ s` and every `t` in the closed support of `ρ`. -/
+theorem sub_mem_cthickening_of_mem_tsupport {G M : Type*} [NormedAddCommGroup G] [Zero M]
+    {ρ : G → M} {δ : ℝ} (hρ : support ρ ⊆ ball 0 δ) {s : Set G} {x t : G} (hx : x ∈ s)
+    (ht : t ∈ tsupport ρ) : x - t ∈ cthickening δ s := by
+  refine mem_cthickening_of_dist_le _ x _ _ hx ?_
+  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, ← mem_closedBall_zero_iff]
+  exact closure_ball_subset_closedBall (closure_mono hρ ht)
 
 end TauCeti
 

@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Uniform approximation by normalized bumps
@@ -131,16 +132,6 @@ theorem tendsto_rOut_shrinking (hR : 0 < R) :
   simp only [rOut_shrinking]
   exact tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
 
-/-- Subtracting a point of the support of a normalized bump centred at `0` moves a point by at most
-`ρ.rOut`, so a point of `s` stays in the closed `ρ.rOut`-thickening of `s`. -/
-theorem sub_mem_cthickening_of_mem_tsupport_normed {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [HasContDiffBump G] [MeasurableSpace G] {μ : Measure G}
-    (ρ : ContDiffBump (0 : G)) {s : Set G} {x t : G} (hx : x ∈ s)
-    (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ cthickening ρ.rOut s := by
-  refine mem_cthickening_of_dist_le _ x _ _ hx ?_
-  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-  exact mem_closedBall_zero_iff.1 (ρ.tsupport_normed_subset μ ht)
-
 /-- Given a neighbourhood `Ω` of a compact set `K`, there is a shrinking sequence of bumps
 with `x - tsupport ((φ n).normed μ)` inside `Ω` for every `x ∈ K` and every `n`. -/
 theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -152,7 +143,8 @@ theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [Norme
   obtain ⟨δ, hδ, hδΩ⟩ := (hasBasis_nhdsSet_cthickening hK).mem_iff.1 hΩ
   refine ⟨shrinking hδ, tendsto_rOut_shrinking hδ, fun n x hx y hy ↦ ?_⟩
   exact hδΩ (cthickening_mono (rOut_shrinking_le hδ n) _
-    ((shrinking hδ n).sub_mem_cthickening_of_mem_tsupport_normed hx hy))
+    (TauCeti.sub_mem_cthickening_of_mem_tsupport ((shrinking hδ n).support_normed_subset μ) hx
+      hy))
 
 /-- `ContDiffBump.shrinking hR n` is `ContDiffBump.shrinking hR 0` rescaled by the factor `n + 1`,
 so all the bumps of the sequence are rescalings of one kernel. -/

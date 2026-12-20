@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
@@ -16,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Mollifier
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # The Laplacian of a convolution
@@ -210,22 +209,11 @@ theorem laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq [�
     {ρ : E → ℝ} (hρ : ContDiff ℝ ∞ ρ) (hρc : HasCompactSupport ρ) {y : E}
     (hy : ∀ t ∈ tsupport ρ, y - t ∈ Ω) :
     Δ (ρ ⋆[lsmul ℝ ℝ, μ] u) y = ∫ t, ρ (y - t) ∂ν := by
-  -- The reflected translate `y - tsupport ρ` has a compact neighbourhood `K` in `Ω`.
-  have hK₀ : IsCompact ((y - ·) '' tsupport ρ) :=
-    hρc.isCompact.image (continuous_const.sub continuous_id)
-  obtain ⟨δ, hδ, hδΩ⟩ := hK₀.exists_cthickening_subset_open Ω.isOpen
-    (Set.image_subset_iff.2 hy)
+  -- Cutting `u` off outside a compact neighbourhood `K` of `y - tsupport ρ` in `Ω` changes
+  -- `ρ ⋆ u` nowhere near `y`.
+  obtain ⟨δ, hw, heq⟩ :=
+    hρc.exists_convolution_eventuallyEq_indicator_cthickening (lsmul ℝ ℝ) Ω.isOpen hu hy
   set K := cthickening δ ((y - ·) '' tsupport ρ)
-  have hK : IsCompact K := hK₀.cthickening
-  -- Cutting `u` off outside `K` changes `ρ ⋆ u` nowhere near `y`.
-  have hw : LocallyIntegrable (K.indicator u) μ :=
-    ((integrable_indicator_iff hK.measurableSet).2
-      (hu.integrableOn_compact_subset hδΩ hK)).locallyIntegrable
-  have heq : ρ ⋆[lsmul ℝ ℝ, μ] u =ᶠ[𝓝 y] ρ ⋆[lsmul ℝ ℝ, μ] K.indicator u := by
-    filter_upwards [ball_mem_nhds y hδ] with z hz
-    exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
-      mem_cthickening_of_dist_le (z - t) (y - t) δ ((y - ·) '' tsupport ρ)
-        ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
   rw [(laplacian_congr_nhds heq).self_of_nhds, ← convolution_flip,
     hρc.laplacian_convolution_right _ hw (hρ.of_le (by simp)), convolution_def]
   have h := huν (reflectTranslateTestFunction ρ y hρ hρc hy)
@@ -241,19 +229,19 @@ theorem laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq [�
 
 omit [SFinite μ] in
 /-- **Mollifications have continuous Laplacians on compact sets.** Let `u` be locally integrable on
-the open set `U`. If the smooth kernels `ρ i` have supports shrinking to `0`, then for every compact
+the open set `U`. If the `C²` kernels `ρ i` have supports shrinking to `0`, then for every compact
 `K ⊆ U` the Laplacian of the mollification `ρ i ⋆ u` is eventually continuous on `K`. -/
 theorem eventually_continuousOn_laplacian_convolution [μ.IsNegInvariant] {U K : Set E}
     (hU : IsOpen U) {u : E → F} (hu : LocallyIntegrableOn u U μ) (hK : IsCompact K) (hKU : K ⊆ U)
-    {ι : Type*} {l : Filter ι} {ρ : ι → E → ℝ} (hρc : ∀ᶠ i in l, ContDiff ℝ ∞ (ρ i))
+    {ι : Type*} {l : Filter ι} {ρ : ι → E → ℝ} (hρc : ∀ᶠ i in l, ContDiff ℝ 2 (ρ i))
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
     ∀ᶠ i in l, ContinuousOn (Δ (ρ i ⋆[lsmul ℝ ℝ, μ] u)) K := by
   obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
   filter_upwards [hρc, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hc hs
   have hk : HasCompactSupport (ρ i) :=
     .of_support_subset_isCompact (isCompact_closedBall 0 δ) (hs.trans ball_subset_closedBall)
-  exact fun x hx ↦ (hk.contDiffAt_convolution_lsmul_of_locallyIntegrableOn (n := 2)
-    (hc.of_le (by simp)) hU hu fun t ht ↦ hδU (sub_mem_cthickening_of_mem_tsupport hs hx ht))
+  exact fun x hx ↦ (hk.contDiffAt_convolution_lsmul_of_locallyIntegrableOn hc hU hu
+    fun t ht ↦ hδU (sub_mem_cthickening_of_mem_tsupport hs hx ht))
     |>.continuousAt_laplacian.continuousWithinAt
 
 omit [SFinite μ] [μ.IsAddLeftInvariant] in

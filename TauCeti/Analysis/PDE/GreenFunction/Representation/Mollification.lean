@@ -113,7 +113,7 @@ theorem tendsto_setIntegral_abs_setIntegral_ballGreenKernel_mul_laplacian_convol
       hK.measure_lt_top).ne
   refine h.congr' ?_
   filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall 0 1) hΩ hρc hρs] with i hi
+    (isCompact_closedBall 0 1) hΩ (hρc.mono fun _ h ↦ h.of_le (by simp)) hρs] with i hi
   rw [hmap, L1.dist_eq_integral_dist]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_integral_smul_ballGreenKernelL1
