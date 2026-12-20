@@ -351,12 +351,9 @@ theorem exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart
   have hx : (fun t ↦ y (q.endSign * t)) ∈
       periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
     mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
-  -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
   refine ⟨_, hx, ?_, tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu,
     fun t ↦ by simpa only [positiveEndChart_mk] using hyp (q.endSign * t)⟩
-  filter_upwards [eventually_gt_atTop a] with s hs
-  exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
+  exact (eventually_tendsto_positiveEndChart hpt q).mono fun s hs ↦ (he.tendsto _).comp (hs 0)
 
 /-- **A finite-energy Floer pair of pants breaks off an orbit at each end.** A `C¹` Floer pair of
 pants `v` on `S \ Z`, for `S = ℂ ∖ {0, 1}` and a finite set `Z`, in a closed manifold `M`, for the

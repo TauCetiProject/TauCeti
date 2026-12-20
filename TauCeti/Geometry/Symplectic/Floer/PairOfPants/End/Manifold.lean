@@ -51,7 +51,7 @@ reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`
 of `H'_q` isolated at `t = 0`
 (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
 On an input end `H'_q = H_q`, so the orbits of `H'_q` at every end are nondegenerate when those of
-every `H_q` and of `H'_∞` are
+`H_q` at the input ends and of `H'_∞` are
 (`TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`).
 Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
 those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
@@ -203,9 +203,10 @@ theorem mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff {q : Punctu
   rwa [hx'] at h
 
 /-- The orbits of the positive end Hamiltonian `H'_r` are nondegenerate at every end `r` if those of
-every `H r` and of the reversed output Hamiltonian `H'_∞` are: on an input end `H'_r = H r`. -/
+`H r` at every input end `r ≠ ∞` and of the reversed output Hamiltonian `H'_∞` are: on an input end
+`H'_r = H r`. -/
 theorem isNondegenerateFixedPt_positiveEndHamiltonian
-    (hnd : ∀ r, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
+    (hnd : ∀ r, r ≠ inf → ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H r t)) 0 1) (y 0))
     (hndinf : ∀ x ∈ periodicSolutions
@@ -220,7 +221,7 @@ theorem isNondegenerateFixedPt_positiveEndHamiltonian
   · subst hr
     exact hndinf
   · rw [positiveEndHamiltonian_of_endSign_eq_one H (endSign_eq_one hr)]
-    exact hnd r
+    exact hnd r hr
 
 /-- Let `u` be defined on an open set `U` containing the part `±s > a` of the end `q`, for some
 `a ≥ T₀`. Beyond `a`, `u ∘ φ'_q` is a `C¹`, `1`-periodic, `B`-valued, finite-energy solution of the

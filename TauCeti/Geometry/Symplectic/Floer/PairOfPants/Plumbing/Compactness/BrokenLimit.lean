@@ -302,8 +302,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_plumbedPerturbati
       (fun p ↦ contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
         fun _ _ _ ↦ (hJqs₃' p).contMDiffAt) (fun p t x ↦ hω.tames_iff.1 (hJq' p t) x)
       (fun p t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt (hJqp' p t))
-      he he_inj hde (fun r ↦ isNondegenerateFixedPt_positiveEndHamiltonian hndb hndinf r)
-      fun p ↦ hnda p
+      he he_inj hde (fun r ↦ isNondegenerateFixedPt_positiveEndHamiltonian
+        (fun r _ ↦ hndb r) hndinf r) fun p ↦ hnda p
   refine ⟨δ, hδ, δn, hδn, ℓn, hℓn, κn, hκn, δb, ℓb, κb, hb, δa, ℓa, κa, ha,
     fun L u Jk E₀ hL4 hL hu hfl hJΩ hJΩ' hJneck hJfree hJin hE x x' hx hx' hux hux' ↦ ?_⟩
   -- Each chain theorem says that its first orbit is the end orbit of every limit of the solutions

@@ -28,11 +28,14 @@ a map `e : M → F` into a uniform space, such as a Whitney embedding into a nor
   structures `J_t`, the levels, joined at loops `γ 0, …, γ m`. The heights drift apart and escape
   along the end, and the energy concentrates at every height.
 
-These are the forms in which the limits of the compactness theorems for pairs of pants, PSS planes
-and their families are stated. Both persist along every reindexing tending to infinity, in
-particular along every subsequence (`TauCeti.SmoothTwoForm.IsFloerLimitOn.comp_tendsto`,
-`TauCeti.SmoothTwoForm.IsLevelChain.comp_tendsto`), which is how the pieces found along
-successive subsequences are assembled into one limit configuration.
+The compactness theorem for plumbed four-punctured spheres at the long-neck end
+(`exists_pos_forall_exists_strictMono_levels_and_tendsto_plumbedPerturbation_longNeck`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.BrokenLimit`) states its limit
+configuration through these two predicates. Both persist along every reindexing tending to
+infinity, in particular along every subsequence
+(`TauCeti.SmoothTwoForm.IsFloerLimitOn.comp_tendsto`,
+`TauCeti.SmoothTwoForm.IsLevelChain.comp_tendsto`), which is how the pieces found along successive
+subsequences are assembled into one limit configuration.
 -/
 
 public section
