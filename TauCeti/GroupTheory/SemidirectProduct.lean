@@ -788,6 +788,7 @@ namespace SemidirectProduct
 
 /-- The first coordinate of `x ^ n` is the twisted norm `a * φ g a * ⋯ * (φ g)^(n - 1) a` for
 `x = (a, g)`. -/
+@[simp]
 theorem pow_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (x : N ⋊[φ] Q) (n : ℕ) :
     (x ^ n).left = (φ x.right).toMonoidHom.twistedNorm n x.left := by
   conv_lhs => rw [← inl_left_mul_inr_right x, TauCeti.inl_mul_inr_pow]
