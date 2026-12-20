@@ -148,3 +148,11 @@ theorem exists_forall_of_antitone {ι : Type*} {J : ℕ → Set ι} (hJa : Antit
   exact hn.choose_spec k (Nat.le_findGreatest (hm hJ) hk)
 
 end TauCeti
+
+/-- Adjoining the complement of a set to a cover of that set covers the whole space. -/
+public theorem Set.iUnion_option_eq_univ_of_compl {X ι : Type*} {s : Set X}
+    (U : Option ι → Set X) (h₀ : U none = sᶜ) (hc : s ⊆ ⋃ i, U (some i)) :
+    ⋃ i, U i = Set.univ := by
+  apply Set.eq_univ_of_univ_subset
+  rw [Set.iUnion_option, h₀, ← Set.compl_union_self s]
+  exact Set.union_subset_union_right _ hc

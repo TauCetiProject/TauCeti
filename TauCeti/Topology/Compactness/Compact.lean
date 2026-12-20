@@ -740,3 +740,13 @@ theorem _root_.IsCompact.setOf_le_of_eqOn_compl {α : Type*} [LE α] {f g : X �
 end TauCeti
 
 end
+
+/-- A pointwise cover of a compact set by open neighborhoods has a finite subcover
+indexed by a finite set of points. -/
+public theorem IsCompact.exists_finset_subcover_of_mem {X : Type*} [TopologicalSpace X]
+    {s : Set X} (hs : IsCompact s) (U : s → Set X) (ho : ∀ i, IsOpen (U i))
+    (hx : ∀ i : s, (i : X) ∈ U i) :
+    ∃ t : Finset s, s ⊆ ⋃ i : t, U i.val := by
+  obtain ⟨t, ht⟩ := hs.elim_finite_subcover U ho fun x h ↦
+    Set.mem_iUnion.mpr ⟨⟨x, h⟩, hx ⟨x, h⟩⟩
+  exact ⟨t, by simpa only [Set.iUnion_subtype] using ht⟩

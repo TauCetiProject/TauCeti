@@ -20,6 +20,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.Data.Set.Lattice
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Relative strict normal crossings divisors
@@ -601,7 +603,8 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
   have : ∀ i, Etale (g i) := fun
     | none => (inferInstance : Etale W.ι) | some i => ‹∀ i, Etale (u i)› i
   refine isRelativeNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ g ?_ ?_
-  · exact iUnion_range_option_eq_univ (D := D) g W.range_ι hcov
+  · exact Set.iUnion_option_eq_univ_of_compl (s := (D.support : Set X))
+      (fun i ↦ Set.range (g i)) W.range_ι hcov
   · rintro (_ | i)
     · -- At none the family g reduces to the inclusion of W.
       change (D.comap W.ι).IsRelativeNormalCrossings (W.ι ≫ f)
@@ -640,7 +643,7 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
   choose U u huE hxu huNC using hD
-  obtain ⟨s, hs⟩ := exists_finset_cover_support hcomp u
+  obtain ⟨s, hs⟩ := hcomp.exists_finset_subcover_of_mem (fun x ↦ Set.range (u x))
     (fun x ↦ (u x).isOpenMap.isOpen_range) hxu
   exact isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val) hs
     fun i ↦ huNC i.val
