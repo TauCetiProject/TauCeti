@@ -24,7 +24,7 @@ flasque resolution `0 ⟶ F ⟶ K⁰ ⟶ K¹ ⟶ ⋯` computes the right derived
 bounded below right derived functor of `Γ`: the natural map `Γ(K) ⟶ RΓ(K)` is an isomorphism in
 the bounded below derived category of `R`-modules. As a result, global sections take
 quasi-isomorphisms of bounded below complexes of flasque sheaves to quasi-isomorphisms, for both
-sheaves of modules and sheaves of abelian groups. No hypothesis is made on `X`.
+sheaves of modules over any ring and sheaves of abelian groups. No hypothesis is made on `X`.
 
 The right derived functors of `Γ` are Mathlib's `CategoryTheory.Functor.rightDerived`, defined
 through injective resolutions, and its bounded below right derived functor is Mathlib's
@@ -181,27 +181,6 @@ end CategoryTheory.Sheaf
 
 namespace CategoryTheory.Sheaf
 
-variable {X : TopCat.{u}} {R : Type u} [CommRing R]
-
-/-- Global sections preserve quasi-isomorphisms between bounded below complexes of flasque
-sheaves of modules. -/
-theorem quasiIso_map_Γ_of_boundedBelow_isFlasque
-    {K L : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
-    (f : K ⟶ L) [QuasiIso f.hom]
-    (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj)
-    (hL : ∀ n, TopCat.Presheaf.IsFlasque (L.obj.X n).obj) :
-    QuasiIso ((Γ (Opens.grothendieckTopology X)
-      (ModuleCat.{u} R)).mapCochainComplexPlus.map f).hom := by
-  let := HasDerivedCategory.standard (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-  let := HasDerivedCategory.standard (ModuleCat.{u} R)
-  have := isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque K hK
-  have := isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque L hL
-  exact Functor.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app _ f
-
-end CategoryTheory.Sheaf
-
-namespace CategoryTheory.Sheaf
-
 variable {X : TopCat.{u}}
   [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}]
@@ -228,12 +207,9 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque
       isTerminalTop
     have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
       TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
-    have hg := e.hom.naturality S.g
     -- The second map of the short complex is the image under global sections.
     change Epi (F.map S.g)
-    rw [show F.map S.g =
-      e.hom.app _ ≫ ((sheafSections _ _).obj (Opposite.op ⊤)).map S.g ≫ e.inv.app _ by
-      rw [← Category.assoc, ← hg, Category.assoc, Iso.hom_inv_id_app, Category.comp_id]]
+    rw [← NatIso.naturality_2 e S.g]
     infer_instance
   · exact isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)
 
@@ -253,5 +229,44 @@ theorem quasiIso_map_Γ_addCommGrpCat_of_boundedBelow_isFlasque
   have := isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque K hK
   have := isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque L hL
   exact Functor.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app _ f
+
+end CategoryTheory.Sheaf
+
+namespace CategoryTheory.Sheaf
+
+variable {X : TopCat.{u}} {R : Type u} [Ring R]
+
+/-- Global sections preserve quasi-isomorphisms between bounded below complexes of flasque
+sheaves of modules over any ring. -/
+theorem quasiIso_map_Γ_of_boundedBelow_isFlasque
+    {K L : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
+    (f : K ⟶ L) [QuasiIso f.hom]
+    (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj)
+    (hL : ∀ n, TopCat.Presheaf.IsFlasque (L.obj.X n).obj) :
+    QuasiIso ((Γ (Opens.grothendieckTopology X)
+      (ModuleCat.{u} R)).mapCochainComplexPlus.map f).hom := by
+  let U := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
+  let H := sheafCompose (Opens.grothendieckTopology X) U
+  let g := H.mapCochainComplexPlus.map f
+  have : QuasiIso g.hom := inferInstanceAs
+    (QuasiIso ((H.mapHomologicalComplex (.up ℤ)).map f.hom))
+  have hFlasque (K' : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)))
+      (hK' : ∀ n, TopCat.Presheaf.IsFlasque (K'.obj.X n).obj) (n : ℤ) :
+      TopCat.Presheaf.IsFlasque ((H.mapCochainComplexPlus.obj K').obj.X n).obj := by
+    have := hK' n
+    exact TopCat.Presheaf.isFlasque_comp (K'.obj.X n).obj U
+  have hg := quasiIso_map_Γ_addCommGrpCat_of_boundedBelow_isFlasque g
+    (hFlasque K hK) (hFlasque L hL)
+  let M := Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)
+  let A := Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}
+  let e : M.mapHomologicalComplex (.up ℤ) ⋙ U.mapHomologicalComplex (.up ℤ) ≅
+      H.mapHomologicalComplex (.up ℤ) ⋙ A.mapHomologicalComplex (.up ℤ) :=
+    Functor.mapHomologicalComplexCompIso
+      (ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X) U isTerminalTop) _ ≪≫
+      (Functor.mapHomologicalComplexCompIso (Iso.refl (H ⋙ A)) _).symm
+  apply (HomologicalComplex.quasiIso_map_iff_of_preservesHomology
+    ((M.mapCochainComplexPlus.map f).hom) U).1
+  exact (quasiIso_iff_of_arrow_mk_iso _ _
+    (((Functor.mapArrowFunctor _ _).mapIso e).app (Arrow.mk f.hom))).2 hg
 
 end CategoryTheory.Sheaf
