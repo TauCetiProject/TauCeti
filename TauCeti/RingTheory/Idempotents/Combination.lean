@@ -241,7 +241,7 @@ noncomputable def _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents :
 /-- The idempotent of `algHomPiEquivCompleteOrthogonalIdempotents` at `i` is the image of
 `Pi.single i 1`. -/
 @[simp]
-theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
+theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
     (f : (ι → R) →ₐ[R] A) (i : ι) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val i = f (Pi.single i 1) :=
   (rfl)
@@ -256,7 +256,7 @@ theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_symm_apply [De
 
 /-- Naturality of `algHomPiEquivCompleteOrthogonalIdempotents`: composing with an algebra map
 `g : A →ₐ[R] B` applies `g` to each idempotent. -/
-theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
+theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
     {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R] B) (f : (ι → R) →ₐ[R] A) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι B (g.comp f)).val =
       g ∘ (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val :=
