@@ -231,10 +231,10 @@ theorem kunnethEquiv_lof (n : ℕ) (i : Fin (n + 1)) (t : Forms A B i ⊗[A] For
     kunnethEquiv A B C D n (DirectSum.lof A _ _ i t) =
       kunnethMap A B C D i (n - i) n (by omega) t := by
   rw [kunnethMap_eq, ← TauCeti.exteriorPower.prodEquivTensor_symm_lof]
-  simp only [kunnethEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
-  congr 2
-  simp only [DirectSum.lof_eq_of]
-  exact DFinsupp.mapRange_single (hf := fun _ => map_zero _)
+  simp only [kunnethEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    ← DirectSum.single_eq_lof]
+  rw [DFinsupp.mapRange.linearEquiv_apply]
+  simp only [DFinsupp.mapRange_single]
 
 end Pushout
 
