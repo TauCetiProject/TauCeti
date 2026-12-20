@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.BaseChange
 
 /-!
 # Base change of the special orthogonal group
@@ -59,53 +60,6 @@ section Coordinate
 variable (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
 variable (n : ℕ)
 
-/-- The `R`-algebra structure obtained by restricting the coordinate algebra over `K`. -/
-noncomputable local instance : Algebra R (GeneralLinear.coordinateHopfAlgebra K n) :=
-  Algebra.compHom _ (algebraMap R K)
-
-/-- The coordinate algebra over `K` is a scalar tower over `R → K`. -/
-local instance : IsScalarTower R K (GeneralLinear.coordinateHopfAlgebra K n) :=
-  IsScalarTower.of_algebraMap_eq' rfl
-
-/-- The restriction of the general-linear base-change isomorphism to the original coordinate
-Hopf algebra. -/
-private noncomputable def baseChangeAlgHom :
-    GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-      GeneralLinear.coordinateHopfAlgebra K n :=
-  ((GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom.toAlgHom.restrictScalars R).comp
-    (Algebra.TensorProduct.includeRight :
-      GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-        K ⊗[R] GeneralLinear.coordinateHopfAlgebra R n)
-
-/-- Applying the restricted base-change map is applying the ambient isomorphism to a scalar pure
-tensor. -/
-private theorem baseChangeAlgHom_apply (x : GeneralLinear.coordinateHopfAlgebra R n) :
-    baseChangeAlgHom R K n x =
-      (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom (1 ⊗ₜ[R] x) := by
-  simp only [baseChangeAlgHom, AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply,
-    AlgHom.coe_restrictScalars', BialgHom.coe_toAlgHom]
-
-/-- The general-linear base-change isomorphism carries each scalar-extended orthogonality
-relation to the corresponding relation over the new base. -/
-private theorem coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix (i j : Fin n) :
-    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
-        (1 ⊗ₜ[R] ConstantForm.relationMatrix R n 1 i j) =
-      ConstantForm.relationMatrix K n 1 i j := by
-  rw [← baseChangeAlgHom_apply R K n]
-  have hgeneric : (GeneralLinear.genericMatrix R n).map (baseChangeAlgHom R K n) =
-      GeneralLinear.genericMatrix K n := by
-    simpa only [baseChangeAlgHom] using
-      GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_genericMatrix R K n
-  have hmatrix := ConstantForm.relationMatrix_map R n (1 : Matrix (Fin n) (Fin n) R)
-    (baseChangeAlgHom R K n)
-  rw [hgeneric, Matrix.map_one _ (map_zero _) (map_one _)] at hmatrix
-  have hentry := congrFun (congrFun hmatrix i) j
-  rw [Matrix.map_apply] at hentry
-  have hdef := congrFun (congrFun
-    (ConstantForm.relationMatrix_def K n (1 : Matrix (Fin n) (Fin n) K)) i) j
-  rw [Matrix.map_one _ (map_zero _) (map_one _)] at hdef
-  exact hentry.trans hdef.symm
-
 /-- The defining ideal is the span of the orthogonality relations and the determinant-one
 relation. -/
 private theorem definingHopfIdeal_toIdeal_eq_span_union :
@@ -136,7 +90,8 @@ private theorem map_baseChangeHopfIdeal_definingHopfIdeal :
           (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
               (1 ⊗ₜ[R] ConstantForm.relationMatrix R n 1 i j) =
             ConstantForm.relationMatrix K n 1 i j :=
-        coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix R K n i j
+        ConstantForm.coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix
+          (Matrix.map_one _ (map_zero _) (map_one _)) i j
       dsimp only
       rw [hrel]
       exact ConstantForm.relationMatrix_mem_relationSet K n 1 i j
@@ -146,7 +101,8 @@ private theorem map_baseChangeHopfIdeal_definingHopfIdeal :
           (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
               (1 ⊗ₜ[R] ConstantForm.relationMatrix R n 1 i j) =
             ConstantForm.relationMatrix K n 1 i j :=
-        coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix R K n i j
+        ConstantForm.coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix
+          (Matrix.map_one _ (map_zero _) (map_one _)) i j
       exact ⟨ConstantForm.relationMatrix R n 1 i j,
         ConstantForm.relationMatrix_mem_relationSet R n 1 i j,
         hrel⟩

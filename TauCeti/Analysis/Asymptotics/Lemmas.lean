@@ -60,6 +60,9 @@ Finitely many power bounds `O(t ^ e k)` as `t → 0+` hold with one constant on 
 `(0, b]`, and `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for `β ≤ n`. These are the bookkeeping steps
 of an asymptotic expansion obtained by repeated integration by parts.
 
+A shift of the variable does not change the order of an inverse power at `+∞`:
+`(x - c)⁻ⁿ = Θ(x⁻ⁿ)` as `x → +∞`.
+
 On a set where a real function `g` is nonnegative, `f = O(g)` uniformly on the set means
 `‖f x‖ ≤ c * g x` there for a constant `c`, with no norm on `g`. This is the form in which a big-O
 hypothesis on a weight enters a pointwise estimate, such as the bound of a solution of a Volterra
@@ -571,6 +574,12 @@ theorem isBigO_const_div_pow_rpow_neg_atTop (c : ℂ) {β : ℝ} {n : ℕ} (hβn
     ← Real.rpow_natCast x n, ← Real.rpow_neg hx0.le]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx (neg_le_neg hβn))
     (by positivity)
+
+/-- Shifting the variable does not change the order of `s⁻ᵏ` at `+∞`:
+`(s - s₁)⁻ᵏ = Θ(s⁻ᵏ)` as `s → +∞`. -/
+theorem isTheta_inv_sub_pow_atTop (s₁ : ℝ) (k : ℕ) :
+    (fun s : ℝ ↦ ((s - s₁) ^ k)⁻¹) =Θ[atTop] fun s ↦ (s ^ k)⁻¹ :=
+  ((IsEquivalent.refl.sub_isLittleO (isLittleO_const_id_atTop s₁)).pow k).inv.isTheta
 
 /-- **Inverting a polynomial lower bound.** If `s⁻ⁿ = O(g s)` as `s → +∞`, then
 `(g s)⁻¹ = O(sⁿ)`: a function decaying no faster than `s⁻ⁿ` has an inverse growing no faster than
