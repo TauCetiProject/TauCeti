@@ -89,32 +89,19 @@ def finiteEulerInverse (R : Type*) [CommRing R]
     PowerSeries.expand (m + 1) m.succ_ne_zero
       (↑(PowerSeries.invOneSubPow R 1 ^ (b (m + 1) : ℤ)) : PowerSeries R)
 
-/-- The finite Euler denominator is the product over positive weights through `N`. -/
-theorem finiteEulerDenominator_def (R : Type*) [CommRing R] (b : ℕ → ℕ) (N : ℕ) :
-    finiteEulerDenominator R b N =
-      ∏ m ∈ Finset.range N, (1 - (X : PowerSeries R) ^ (m + 1)) ^ b (m + 1) := by
-  rw [finiteEulerDenominator]
-
-/-- The finite Euler inverse is the product of the expanded inverse factors through `N`. -/
-theorem finiteEulerInverse_def (R : Type*) [CommRing R] (b : ℕ → ℕ) (N : ℕ) :
-    finiteEulerInverse R b N = ∏ m ∈ Finset.range N,
-      PowerSeries.expand (m + 1) m.succ_ne_zero
-        (↑(PowerSeries.invOneSubPow R 1 ^ (b (m + 1) : ℤ)) : PowerSeries R) := by
-  rw [finiteEulerInverse]
-
 /-- Changing coefficients commutes with the finite Euler denominator. -/
 @[simp]
 theorem map_finiteEulerDenominator {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) (b : ℕ → ℕ) (N : ℕ) :
     (finiteEulerDenominator R b N).map f = finiteEulerDenominator S b N := by
-  simp [finiteEulerDenominator_def]
+  simp [finiteEulerDenominator]
 
 /-- Changing coefficients commutes with the finite Euler inverse. -/
 @[simp]
 theorem map_finiteEulerInverse {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) (b : ℕ → ℕ) (N : ℕ) :
     (finiteEulerInverse R b N).map f = finiteEulerInverse S b N := by
-  simp only [finiteEulerInverse_def, map_prod, PowerSeries.map_expand,
+  simp only [finiteEulerInverse, map_prod, PowerSeries.map_expand,
     PowerSeries.map_invOneSubPow_zpow]
 
 /-- The empty finite Euler denominator is one. -/
