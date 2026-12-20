@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -28,7 +29,7 @@ endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
 public section
 
 open MeasureTheory Set
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
@@ -62,5 +63,26 @@ theorem measurableEmbedding_unitInterval_add_mul (b : ℝ) {L : ℝ} (hL : 0 < L
     MeasurableEmbedding (fun s : I ↦ b + L * (s : ℝ)) :=
   ((measurableEmbedding_addLeft b).comp (measurableEmbedding_mulLeft₀ hL.ne')).comp
     unitInterval.measurableEmbedding_subtypeVal
+
+variable {X : Type*} [TopologicalSpace X] [ContinuousENorm X]
+  {f : ℝ → X} {p : ℝ≥0∞} {b L : ℝ}
+
+/-- Pulling an `Lᵖ` function on a positive-length cell back to the unit interval preserves
+membership in `Lᵖ`. -/
+theorem memLp_comp_unitInterval_add_mul (hL : 0 < L)
+    (hf : MemLp f p (volume.restrict (Ico b (b + L)))) :
+    MemLp (f ∘ fun s : I ↦ b + L * (s : ℝ)) p volume := by
+  rw [← (measurableEmbedding_unitInterval_add_mul b hL).memLp_map_measure_iff,
+    map_volume_unitInterval_add_mul hL]
+  exact hf.smul_measure ENNReal.ofReal_ne_top
+
+/-- The `Lᵖ` seminorm of the pullback from a positive-length cell to the unit interval is
+the cell seminorm times the factor from rescaling Lebesgue measure. -/
+theorem eLpNorm_comp_unitInterval_add_mul (hL : 0 < L) (hp : p ≠ ∞)
+    (hf : AEStronglyMeasurable f (volume.restrict (Ico b (b + L)))) :
+    eLpNorm (f ∘ fun s : I ↦ b + L * (s : ℝ)) p volume =
+      ENNReal.ofReal L⁻¹ ^ (1 / p).toReal * eLpNorm f p (volume.restrict (Ico b (b + L))) := by
+  rw [← (measurableEmbedding_unitInterval_add_mul b hL).eLpNorm_map_measure,
+    map_volume_unitInterval_add_mul hL, eLpNorm_smul_measure_of_ne_top hp _ _ hf, smul_eq_mul]
 
 end TauCeti

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.Haar.Grid.Shift
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.AffineLine
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -56,9 +55,8 @@ private theorem rademacherELpNorm_haarShiftGeneration_restrict_le
   let D (i : Fin N) (x : ℝ) := haarShiftGeneration k
     (fun y ↦ f (L / 2 ^ i.val * y)) (a / (L / 2 ^ i.val)) (x / (L / 2 ^ i.val))
   have hD (i : Fin N) : StronglyMeasurable (D i) :=
-    (stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum_haarStep hk)
-      (hf.aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ i.val ≠ 0))).comp_measurable
-        (measurable_const.prodMk (measurable_id.div_const _))
+    stronglyMeasurable_haarShiftGeneration_dilate (measurable_of_eq_sum_haarStep hk)
+      hf.aestronglyMeasurable (by positivity) a
   let F (x : ℝ) := eLpNorm (fun ε : Fin N → ℤˣ ↦ ∑ i, ε i • D i x) p (uniformOn univ)
   have hF : AEStronglyMeasurable F volume :=
     (aestronglyMeasurable_sum_units_smul_prod D volume
@@ -66,20 +64,12 @@ private theorem rademacherELpNorm_haarShiftGeneration_restrict_le
   let b := a + q • L
   let φ : I → ℝ := fun s ↦ b + L * (s : ℝ)
   have hφe : MeasurableEmbedding φ := measurableEmbedding_unitInterval_add_mul b hL
-  have hν := map_volume_unitInterval_add_mul (b := b) hL
-  let C : ℝ≥0∞ := ENNReal.ofReal L⁻¹
-  have hg : MemLp (f ∘ φ) p volume := by
-    rw [← hφe.memLp_map_measure_iff, hν]
-    exact (hf.restrict _).smul_measure ENNReal.ofReal_ne_top
-  have htransport {g : ℝ → X} (hgm : AEStronglyMeasurable g volume) :
-      eLpNorm (g ∘ φ) p volume =
-        C ^ (1 / p).toReal * eLpNorm g p (volume.restrict (Ico b (b + L))) := by
-    rw [← hφe.eLpNorm_map_measure, hν, eLpNorm_smul_measure_of_ne_top hp_top _ _ hgm.restrict,
-      smul_eq_mul]
+  have hg : MemLp (f ∘ φ) p volume := memLp_comp_unitInterval_add_mul hL (hf.restrict _)
   have hshift (i : Fin N) : (D i ∘ φ) =ᵐ[volume] fun s ↦
       ∑ J ∈ Finset.Ico (2 ^ i.val) (2 ^ (i.val + 1)), haarBlockGenerator d
         (fun j ↦ c (j % 2 ^ d)) (J - 1) s • haarCoeff (f ∘ φ) J :=
-    haarShiftGeneration_comp_unitInterval_ae hk hL a q i.val (hg.integrable hp)
+    haarShiftGeneration_comp_unitInterval_ae_eq_sum_haarBlockGenerator_smul_haarCoeff
+      hk hL a q i.val (hg.integrable hp)
   have hblock := unitInterval.rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_haarCoeff_le N
     (τ := fun i ↦ 2 ^ i) (pow_right_monotone one_le_two) (by positivity)
     (fun i ↦ by rw [pow_succ]; omega)
@@ -88,16 +78,10 @@ private theorem rademacherELpNorm_haarShiftGeneration_restrict_le
   rw [← rademacherELpNorm_congr_ae _ p volume hshift,
     rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
       (fun i ↦ (hD i).aestronglyMeasurable.comp_measurable hφe.measurable)] at hblock
-  have hFt : eLpNorm (fun s : I ↦ eLpNorm (fun ε : Fin N → ℤˣ ↦
-      ∑ i, ε i • D i (φ s)) p (uniformOn univ)) p volume =
-      C ^ (1 / p).toReal * eLpNorm F p (volume.restrict (Ico b (b + L))) := by
-    calc
-      _ = eLpNorm (F ∘ φ) p volume := rfl
-      _ = _ := by
-        rw [← hφe.eLpNorm_map_measure, hν,
-          eLpNorm_smul_measure_of_ne_top hp_top _ _ hF.restrict, smul_eq_mul]
-  rw [htransport hf.aestronglyMeasurable] at hblock
+  have hFt := eLpNorm_comp_unitInterval_add_mul (b := b) hL hp_top hF.restrict
+  rw [eLpNorm_comp_unitInterval_add_mul hL hp_top hf.aestronglyMeasurable.restrict] at hblock
   simp only [Function.comp_def] at hblock
+  simp only [Function.comp_def] at hFt
   rw [hFt, mul_left_comm] at hblock
   rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
     (fun i ↦ (hD i).aestronglyMeasurable.restrict)]
@@ -115,9 +99,8 @@ theorem rademacherELpNorm_haarShiftGeneration_le
       B * eLpNorm f p volume := by
   have hD (i : Fin N) : StronglyMeasurable (fun x ↦ haarShiftGeneration k
       (fun y ↦ f (L / 2 ^ i.val * y)) (a / (L / 2 ^ i.val)) (x / (L / 2 ^ i.val))) :=
-    (stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum_haarStep hk)
-      (hf.aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ i.val ≠ 0))).comp_measurable
-        (measurable_const.prodMk (measurable_id.div_const _))
+    stronglyMeasurable_haarShiftGeneration_dilate (measurable_of_eq_sum_haarStep hk)
+      hf.aestronglyMeasurable (by positivity) a
   rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
     (fun i ↦ (hD i).aestronglyMeasurable), volume_eq_sum_restrict_Ico_add_zsmul a hL]
   apply eLpNorm_sum_measure_le_mul_of_forall_le
