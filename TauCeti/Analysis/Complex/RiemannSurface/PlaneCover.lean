@@ -14,11 +14,10 @@ import Mathlib.Tactic.TypeStar
 import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 import TauCeti.Analysis.Complex.Conformal.EntireInjection
 import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity.LocalDiffeomorph
-import TauCeti.Data.Setoid.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Instances.Quotient
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 import TauCeti.Topology.Algebra.Module.Quotient
@@ -29,9 +28,10 @@ import TauCeti.Topology.Algebra.Module.Quotient
 Deck transformations of a holomorphic covering by `ℂ` are translations. Indeed, they are
 injective entire maps and hence affine. An affine map with linear coefficient different from
 `1` has a fixed point, and uniqueness of lifts then makes it the identity. The translation
-periods thus describe the fibers and form a discrete subgroup. A surjective covering induces a
-biholomorphism from the quotient by this subgroup. If the covering is surjective and the base is
-compact, the subgroup spans `ℂ` over `ℝ` and is a full lattice.
+periods thus describe the fibers and form a discrete subgroup. For a surjective covering,
+`IsLocalDiffeomorph.diffeomorphOfSameFibers` gives a biholomorphism from the quotient by this
+subgroup to the base. If the base is also compact, the subgroup spans `ℂ` over `ℝ` and is a full
+lattice.
 
 ## Main declarations
 
@@ -109,27 +109,14 @@ theorem exists_biholomorph_periods (hp : IsCoveringMap p)
     exact fun _ hb ↦ (Function.mem_periods.mp hb).eq
   let : DiscreteTopology L := DiscreteTopology.of_subset (hp (p 0)).discreteTopology_fiber hsub
   let q : ℂ → AddAction.orbitRel.Quotient L ℂ := Quotient.mk _
-  have hfiber (z w : ℂ) : q z = q w ↔ p z = p w :=
-    (L.orbitRelQuotient_mk_eq_mk_iff).trans (hp.apply_eq_iff_sub_mem_periods ha).symm
-  let f : AddAction.orbitRel.Quotient L ℂ ≃ X :=
-    (Quotient.congrRight fun z w ↦ Quotient.eq.symm.trans
-      ((hfiber z w).trans Setoid.ker_def.symm)).trans (Setoid.quotientKerEquivOfSurjective p hs)
-  have hcomp : (f : AddAction.orbitRel.Quotient L ℂ → X) ∘ q = p := by
-    funext z
-    simp only [Function.comp_apply, q, f, Equiv.trans_apply, Quotient.congrRight_mk,
-      Setoid.quotientKerEquivOfSurjective, Setoid.quotientKerEquivOfRightInverse_apply,
-      Setoid.kerLift_mk]
+  have hfiber (z w : ℂ) : p z = p w ↔ q z = q w :=
+    (hp.apply_eq_iff_sub_mem_periods ha).trans (L.orbitRelQuotient_mk_eq_mk_iff).symm
   have hq : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 q :=
     TauCeti.isLocalDiffeomorph_addQuotientMk (G := L)
   have hp' := ha.isLocalDiffeomorph_of_isLocallyInjective hp.isLocalHomeomorph.isLocallyInjective
-  rw [← hcomp] at hp'
-  have hf : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 f := by
-    intro u
-    obtain ⟨z, rfl⟩ := Quotient.mk_surjective u
-    exact (IsLocalDiffeomorphAt.comp_iff_right (f := f) (hq z)).1 (hp' z)
-  exact ⟨inferInstance, hf.diffeomorphOfBijective f.bijective, fun z ↦ by
-    rw [IsLocalDiffeomorph.coe_diffeomorphOfBijective]
-    exact congrFun hcomp z⟩
+  exact ⟨inferInstance,
+    IsLocalDiffeomorph.diffeomorphOfSameFibers Quotient.mk_surjective hfiber hs hq hp',
+    IsLocalDiffeomorph.diffeomorphOfSameFibers_apply Quotient.mk_surjective hfiber hs hq hp'⟩
 
 /-- A surjective holomorphic covering of a compact Riemann surface by the plane induces a
 biholomorphism from the complex torus of its translation periods. The periods form a full lattice
