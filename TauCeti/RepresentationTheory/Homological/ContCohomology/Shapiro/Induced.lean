@@ -47,14 +47,14 @@ with their smooth discrete topology. -/
 noncomputable def inducedShapiroMap (n : ℕ) :
     continuousCohomology n (algebraicIndAsSmooth.{max u v, v, 0} R G U A).obj ⟶
       continuousCohomology n A.obj :=
-  _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) n
 
 /-- The compatible pair defining induced Shapiro consists of subgroup inclusion and the
 induced evaluation counit. -/
 theorem inducedShapiroMap_def (n : ℕ) :
     inducedShapiroMap.{u, v} U A n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
         (algebraicIndCounit.{max u v, v, 0} R G U A) n := (rfl)
 
 /-- The finite-index induction/coinduction comparison intertwines their canonical continuous

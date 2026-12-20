@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.MvPowerSeries.Trunc
 import TauCeti.RingTheory.AdicCompletion.AlgHom
-import TauCeti.RingTheory.AdicCompletion.Localization
+import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
 

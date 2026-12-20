@@ -134,6 +134,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   variables has derivative `(s, t) ↦ s • a - t • b`.
 * `TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right`: the derivative of a function
   on a product is the sum of the derivatives of its two slices.
+* `DifferentiableAt.fderiv_apply_mk_zero`, `DifferentiableAt.fderiv_apply_zero_mk`: evaluating
+  the derivative of a function on a product at `(v, 0)` or `(0, w)` gives the slice derivative.
 * `TauCeti.fderiv_uncurry_apply`: the derivative of `(s, y) ↦ f s y` for a family with a scalar
   parameter, in terms of `deriv` in the parameter and the derivative of `f s`.
 * `TauCeti.hasDerivAt_slice_left`, `TauCeti.hasDerivAt_slice_right`: the partial derivatives of
@@ -252,6 +254,20 @@ theorem fderiv_comp_fst_add_comp_snd_eq_zero_iff (hφ : DifferentiableAt 𝕜 φ
   · rintro ⟨h₁, h₂⟩
     rw [h₁, h₂]
     ext <;> simp
+
+/-- Evaluating the derivative of a function on a product at `(v, 0)` gives the derivative of its
+first-variable slice at `v`. -/
+theorem _root_.DifferentiableAt.fderiv_apply_mk_zero {f : E × F → G}
+    (hf : DifferentiableAt 𝕜 f (a, b)) (v : E) :
+    fderiv 𝕜 f (a, b) (v, 0) = fderiv 𝕜 (fun x ↦ f (x, b)) a v :=
+  (congrArg (· v) (hf.hasFDerivAt.comp a (hasFDerivAt_prodMk_left a b)).fderiv).symm
+
+/-- Evaluating the derivative of a function on a product at `(0, w)` gives the derivative of its
+second-variable slice at `w`. -/
+theorem _root_.DifferentiableAt.fderiv_apply_zero_mk {f : E × F → G}
+    (hf : DifferentiableAt 𝕜 f (a, b)) (w : F) :
+    fderiv 𝕜 f (a, b) (0, w) = fderiv 𝕜 (fun y ↦ f (a, y)) b w :=
+  (congrArg (· w) (hf.hasFDerivAt.comp b (hasFDerivAt_prodMk_right a b)).fderiv).symm
 
 /-- The derivative of the first-variable slice `fun x ↦ f (x, b)` is the derivative of `f`
 restricted to the first factor. -/
@@ -404,7 +420,8 @@ theorem fderiv_const_prodMk (c : F) (g : E → G) (x : E) :
 /-- The range of the derivative of `w ↦ (w, c)` is the kernel of the second projection. -/
 theorem range_fderiv_prodMk_const (c : F) (x : E) :
     (fderiv 𝕜 (fun w ↦ (w, c)) x).toLinearMap.range = LinearMap.ker (LinearMap.snd 𝕜 E F) := by
-  rw [(hasFDerivAt_prodMk_left x c).fderiv, ContinuousLinearMap.coe_inl, LinearMap.range_inl]
+  rw [(hasFDerivAt_prodMk_left x c).fderiv, ContinuousLinearMap.coe_inl, LinearMap.range_inl,
+    LinearMap.ker_snd]
 
 /-- A vector lies in the range of the derivative of `w ↦ (w, c)` exactly when its second
 component vanishes. -/

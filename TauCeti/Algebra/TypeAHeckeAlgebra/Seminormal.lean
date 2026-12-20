@@ -120,6 +120,21 @@ theorem seminormalOffDiag_def (Q : K) (d : ℤ) : seminormalOffDiag Q d =
     if d < -1 then 1 else if 1 < d then Q + seminormalDiag Q d * seminormalDiag Q (-d) else 0 :=
   (rfl)
 
+/-- The diagonal coefficient of the seminormal form commutes with field homomorphisms. -/
+@[simp]
+theorem map_seminormalDiag {L F : Type*} [Field L] [FunLike F K L] [RingHomClass F K L]
+    (f : F) (Q : K) (d : ℤ) :
+    f (seminormalDiag Q d) = seminormalDiag (f Q) d := by
+  simp [seminormalDiag_def]
+
+/-- The off-diagonal coefficient of the seminormal form commutes with field homomorphisms. -/
+@[simp]
+theorem map_seminormalOffDiag {L F : Type*} [Field L] [FunLike F K L] [RingHomClass F K L]
+    (f : F) (Q : K) (d : ℤ) :
+    f (seminormalOffDiag Q d) = seminormalOffDiag (f Q) d := by
+  simp only [seminormalOffDiag_def]
+  split_ifs <;> simp
+
 variable {Q : K}
 
 /-- At axial distance `0` the diagonal coefficient is the junk value `0`, since `[0]_Q = 0`. -/

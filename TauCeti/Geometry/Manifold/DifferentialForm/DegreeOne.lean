@@ -51,6 +51,8 @@ derivative applies.
 * `TauCeti.SmoothForm.contMDiffAt_apply_vectorField`,
   `TauCeti.SmoothForm.contMDiff_apply_vectorField`: a smooth real one-form evaluated on a vector
   field that is `C^n` at a point (resp. everywhere) is `C^n` there.
+  `TauCeti.SmoothForm.contMDiff_apply_vectorField_uncurry` is the same for a jointly `C^n`
+  parametrized family of vector fields, such as a time-dependent one.
 * `TauCeti.SmoothForm.degreeOneEquiv_apply_inj`: a smooth one-form at `x` is determined by its
   section at `x`.
 * `TauCeti.SmoothForm.tsupport_degreeOneEquiv`: a smooth one-form and its section have the same
@@ -367,6 +369,21 @@ theorem contMDiff_degreeOneEquiv_comp {EN HN N : Type*} [NormedAddCommGroup EN]
     ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) (b y) (degreeOneEquiv α (b y))) :=
   fun y ↦ contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 ((α.contMDiff.comp hb) y)
+
+/-- **A smooth real one-form evaluated on a jointly `C^n` family of vector fields is jointly
+`C^n`**, for `n ≤ ∞`. For a family `V` of vector fields on `M` parametrized by a manifold `N`,
+such as a time-dependent vector field, `(m, x) ↦ φ_x(V_m x)` is `C^n` on `N × M` when
+`(m, x) ↦ V_m x` is. -/
+theorem contMDiff_apply_vectorField_uncurry {EN HN N : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN} [TopologicalSpace N]
+    [ChartedSpace HN N] {n : WithTop ℕ∞} [ENat.LEInfty n] (φ : SmoothForm I M ℝ 1)
+    {V : N → Π x : M, TangentSpace I x}
+    (hV : ContMDiff (J.prod I) I.tangent n
+      (fun p : N × M ↦ (⟨p.2, V p.1 p.2⟩ : TangentBundle I M))) :
+    ContMDiff (J.prod I) 𝓘(ℝ) n (Function.uncurry fun m x ↦ φ.val x ![V m x]) := fun q ↦
+  ((φ.contMDiff_degreeOneEquiv_comp contMDiff_snd q).of_le ENat.LEInfty.out
+    |>.clm_bundle_apply_scalar (hV q)).congr_of_eventuallyEq
+      (.of_forall fun p ↦ (degreeOneEquiv_apply_apply_vec φ p.2 _).symm)
 
 /-- A smooth one-form sends the one-element family `![-v]` to minus its value on `![v]`. -/
 @[simp]

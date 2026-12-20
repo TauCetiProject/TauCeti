@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Moments.Poisson.MGF
 
 /-!
@@ -30,6 +31,14 @@ generating function of `Bin(n, p)`, and Chernoff's method at the optimal paramet
 is a limit `t → ∞`; for `q = p`, and for `p = 0` (where `klBin q 0` takes the junk value
 `(1 - q) log (1 - q) ≤ 0`), the right-hand side is at least `1`.
 
+At the degenerate endpoint `p = 0 < q` of the upper tail, and `p = 1 > q` of the lower tail,
+the relative entropy of Bernoulli`(q)` from Bernoulli`(p)` is infinite, but `klBin q p` takes its
+convention value coming from `Real.log 0 = 0`, which is nonpositive. The bounds are true there
+but trivial: the right-hand side is at least `1`, while for nonempty `s` the event has
+probability `0` (`TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos` and
+`TauCeti.Probability.measure_sum_le_eq_zero_of_le_sum_integral`). The relative-entropy
+reading of the exponent holds for `0 < p < 1`.
+
 Two sources of the estimate are in
 `TauCeti.Probability.Moments.Poisson.MGF`: independent `[0, 1]`-valued variables with means `r i`,
 and variables satisfying the Panconesi–Srinivasan condition `E ∏ i ∈ T, X i ≤ ∏ i ∈ T, r i` for
@@ -44,6 +53,9 @@ every `T ⊆ s`.
   tails for independent `[0, 1]`-valued variables.
 * `TauCeti.Probability.measureReal_sum_ge_le_exp_klBin_of_cylinder`: the upper tail under the
   Panconesi–Srinivasan condition.
+* `TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos`,
+  `TauCeti.Probability.measure_sum_le_eq_zero_of_le_sum_integral`: the sharp statements at
+  the degenerate endpoints `p = 0 < q` and `p = 1 > q`, where the tail is null for nonempty `s`.
 
 ## References
 
@@ -177,7 +189,13 @@ open TauCeti TauCeti.Probability
 
 /-- **Hoeffding's relative-entropy bound, upper tail.** Let `X i`, `i ∈ s`, be independent with
 values in `[0, 1]` almost surely, and suppose their means sum to at most `#s p`. Then for
-`p ≤ q ≤ 1`, `P(∑ i ∈ s, X i ≥ q #s) ≤ exp (-#s klBin q p)`. -/
+`p ≤ q ≤ 1`, `P(∑ i ∈ s, X i ≥ q #s) ≤ exp (-#s klBin q p)`.
+
+At the degenerate endpoint `p = 0 < q` the relative entropy of Bernoulli`(q)` from Bernoulli`(0)`
+is infinite, but `klBin q 0 = (1 - q) log (1 - q) ≤ 0` is the convention value coming from
+`Real.log 0 = 0`. The bound is then at least `1` and says nothing, while the event has
+probability `0` for nonempty `s`
+(`TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos`). -/
 theorem ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_klBin {ι : Type*} {X : ι → Ω → ℝ}
     (h_indep : iIndepFun X μ) {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
     (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1) {p q : ℝ} (hpq : p ≤ q) (hq : q ≤ 1)
@@ -189,7 +207,12 @@ theorem ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_klBin {ι : Type*}
 
 /-- **Hoeffding's relative-entropy bound, lower tail.** Let `X i`, `i ∈ s`, be independent with
 values in `[0, 1]` almost surely, and suppose their means sum to at least `#s p`. Then for
-`0 ≤ q ≤ p`, `P(∑ i ∈ s, X i ≤ q #s) ≤ exp (-#s klBin q p)`. -/
+`0 ≤ q ≤ p`, `P(∑ i ∈ s, X i ≤ q #s) ≤ exp (-#s klBin q p)`.
+
+At the degenerate endpoint `p = 1 > q` the relative entropy of Bernoulli`(q)` from Bernoulli`(1)`
+is infinite, but `klBin q 1 = q log q ≤ 0` is the convention value coming from `Real.log 0 = 0`.
+The bound is then at least `1` and says nothing, while for nonempty `s` the event has
+probability `0` (`TauCeti.Probability.measure_sum_le_eq_zero_of_le_sum_integral`). -/
 theorem ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin {ι : Type*} {X : ι → Ω → ℝ}
     (h_indep : iIndepFun X μ) {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
     (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1) {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p)
@@ -200,10 +223,8 @@ theorem ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin {ι : Type*}
   have hsum (ω : Ω) : ∑ i ∈ s, (1 - X i ω) = #s - ∑ i ∈ s, X i ω := by
     simp [sum_sub_distrib]
   have hmean' : ∑ i ∈ s, ∫ ω, (1 - X i ω) ∂μ ≤ #s * (1 - p) := by
-    have hint (i : ι) (hi : i ∈ s) : ∫ ω, (1 - X i ω) ∂μ = 1 - ∫ ω, X i ω ∂μ := by
-      rw [integral_sub (integrable_const 1) (Integrable.of_mem_Icc 0 1 (hX i hi) (h01 i hi)),
-        integral_const, probReal_univ, one_smul]
-    rw [sum_congr rfl hint, sum_sub_distrib, sum_const, nsmul_one]
+    rw [sum_integral_const_sub fun i hi ↦ Integrable.of_mem_Icc 0 1 (hX i hi) (h01 i hi),
+      nsmul_one]
     linarith
   have h_indep' : iIndepFun (fun i ω ↦ 1 - X i ω) μ :=
     h_indep.comp (fun _ x ↦ 1 - x) fun _ ↦ measurable_const.sub measurable_id
@@ -213,5 +234,60 @@ theorem ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin {ι : Type*}
     (by linarith) (by linarith) hmean'
   rw [klBin_one_sub_one_sub] at h
   refine (measureReal_mono (Set.ofPred_subset_ofPred.2 fun ω hω ↦ ?_)).trans h
+  rw [hsum]
+  linarith
+
+/-- **The upper tail is null at the degenerate endpoint `p = 0 < q`.** If `X i`, `i ∈ s`, are
+integrable, almost surely nonnegative variables whose means sum to at most `0 = #s p` with
+`p = 0`, then the event `∑ i ∈ s, X i ≥ c` is null for every `0 < c`, in particular for
+`c = q #s` with `0 < q` and `s` nonempty. By contrast the bound of
+`ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_klBin` is only
+`exp (-(#s klBin q 0)) ≥ 1` there, because `klBin q 0` is the junk value
+`(1 - q) log (1 - q) ≤ 0`. -/
+theorem TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos
+    {ι : Type*} {X : ι → Ω → ℝ} {s : Finset ι} (hX : ∀ i ∈ s, Integrable (X i) μ)
+    (h0 : ∀ i ∈ s, 0 ≤ᵐ[μ] X i) (hmean : ∑ i ∈ s, ∫ ω, X i ω ∂μ ≤ 0) {c : ℝ} (hc : 0 < c) :
+    μ {ω | c ≤ ∑ i ∈ s, X i ω} = 0 := by
+  have hnn (i : ι) (hi : i ∈ s) : 0 ≤ ∫ ω, X i ω ∂μ := integral_nonneg_of_ae (h0 i hi)
+  have hzero (i : ι) (hi : i ∈ s) : ∫ ω, X i ω ∂μ = 0 :=
+    (sum_eq_zero_iff_of_nonneg hnn).1 (hmean.antisymm (sum_nonneg hnn)) i hi
+  have hae : ∀ᵐ ω ∂μ, ∀ i ∈ s, X i ω = 0 := by
+    rw [eventually_all_finset]
+    exact fun i hi ↦ (integral_eq_zero_iff_of_nonneg_ae (h0 i hi) (hX i hi)).1 (hzero i hi)
+  refine measure_eq_zero_iff_ae_notMem.2 ?_
+  filter_upwards [hae] with ω hω
+  rw [sum_eq_zero hω]
+  exact not_le.2 hc
+
+/-- **The lower tail is null at the degenerate endpoint `p = 1 > q`.** If `X i`, `i ∈ s`, are
+variables that are at most `1` almost surely under a probability measure, whose means
+sum to at least `#s = #s p` with `p = 1`, then the event `∑ i ∈ s, X i ≤ c` is null for every
+`c < #s`, in particular for `c = q #s` with `q < 1` and `s` nonempty. By contrast the bound of
+`ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin` is only
+`exp (-(#s klBin q 1)) ≥ 1` there, because `klBin q 1` is the junk value `q log q ≤ 0`. -/
+theorem TauCeti.Probability.measure_sum_le_eq_zero_of_le_sum_integral
+    [IsProbabilityMeasure μ] {ι : Type*} {X : ι → Ω → ℝ} {s : Finset ι}
+    (h1 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ 1) (hmean : #s ≤ ∑ i ∈ s, ∫ ω, X i ω ∂μ) {c : ℝ}
+    (hc : c < #s) : μ {ω | ∑ i ∈ s, X i ω ≤ c} = 0 := by
+  -- Each `X i` is integrable: a non-integrable one has integral `0`, which would force
+  -- `∑ ∫ X i < #s` since every mean is at most `1`.
+  have hX (i : ι) (hi : i ∈ s) : Integrable (X i) μ := by
+    by_contra hni
+    have hle (j : ι) (hj : j ∈ s) : ∫ ω, X j ω ∂μ ≤ 1 := by
+      by_cases hj' : Integrable (X j) μ
+      · simpa using integral_mono_ae hj' (integrable_const 1) (h1 j hj)
+      · rw [integral_undef hj']; exact zero_le_one
+    have hlt : ∑ j ∈ s, ∫ ω, X j ω ∂μ < ∑ _j ∈ s, (1 : ℝ) :=
+      sum_lt_sum hle ⟨i, hi, by rw [integral_undef hni]; exact zero_lt_one⟩
+    simp at hlt
+    linarith
+  -- Apply the upper-tail statement to the variables `1 - X i`.
+  have h := TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos
+    (X := fun i ω ↦ 1 - X i ω) (fun i hi ↦ (integrable_const 1).sub (hX i hi))
+    (fun i hi ↦ (h1 i hi).mono fun _ hω ↦ sub_nonneg.2 hω)
+    (by rw [sum_integral_const_sub hX, nsmul_one]; linarith) (sub_pos.2 hc)
+  refine measure_mono_null (fun ω hω ↦ ?_) h
+  have hsum : ∑ i ∈ s, (1 - X i ω) = #s - ∑ i ∈ s, X i ω := by simp [sum_sub_distrib]
+  simp only [Set.mem_ofPred_eq] at hω ⊢
   rw [hsum]
   linarith
