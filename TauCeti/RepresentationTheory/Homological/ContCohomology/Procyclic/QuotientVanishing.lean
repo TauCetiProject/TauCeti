@@ -7,15 +7,14 @@ module
 
 public import TauCeti.Algebra.Group.Action.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic.Basic
-import TauCeti.Algebra.Group.Action.ScalarAction
 
 /-!
 # Procyclic cohomology with a nontrivial scalar quotient
 
 For a surjective equivariant quotient of two coefficient groups, invertibility of a
 generator-minus-identity on the kernel and quotient implies invertibility on the full
-coefficient group. A scalar on the quotient whose difference with one is a unit gives the quotient
-invertibility. In a topologically cyclic group the resulting invertibility on
+coefficient group. For a scalar on the quotient whose difference with one is a unit, the existing
+`TauCeti.bijective_smul_sub_of_smul_eq` gives the quotient invertibility. In a topologically cyclic group the resulting invertibility on
 the full coefficients gives simultaneous vanishing of degree-zero and first continuous
 cohomology.
 
@@ -31,9 +30,9 @@ equivariant section.
 
 public section
 
-namespace TauCeti.ContCohomology
+namespace Dense
 
-section Continuous
+open TauCeti TauCeti.ContCohomology
 
 variable {G M N : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [T1Space M]
@@ -54,21 +53,4 @@ theorem H0_eq_bot_and_subsingleton_H1_of_bijective_smul_sub_of_quotient {g : G}
   exact ⟨H0_eq_bot_of_injective_smul_sub g h.1,
     subsingleton_H1_of_dense_zpowers_of_surjective hg h.2⟩
 
-variable {R : Type*} [Ring R] [Module R N]
-
-/-- If the retained quotient is acted on by a scalar whose difference with one is a unit and the
-generator difference is invertible on the kernel, both low-degree continuous
-cohomology groups vanish. -/
-theorem H0_eq_bot_and_subsingleton_H1_of_isUnit_sub_one_of_quotient {g : G}
-    (hg : Dense (Subgroup.zpowers g : Set G)) (f : M →+[G] N)
-    (hf : Function.Surjective f)
-    (hker : Set.BijOn (fun m : M ↦ g • m - m)
-      (f.toAddMonoidHom.ker : Set M) (f.toAddMonoidHom.ker : Set M))
-    (a : R) (ha : IsUnit (a - 1)) (hscalar : ∀ n : N, g • n = a • n) :
-    H0 G M = ⊥ ∧ Subsingleton (H1 G M) :=
-  H0_eq_bot_and_subsingleton_H1_of_bijective_smul_sub_of_quotient hg f hf hker
-    (TauCeti.bijective_smul_sub_of_smul_eq hscalar ha)
-
-end Continuous
-
-end TauCeti.ContCohomology
+end Dense

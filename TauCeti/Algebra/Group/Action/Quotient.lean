@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Data.Set.Function
 public import Mathlib.GroupTheory.GroupAction.Hom
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Exact.Basic
 
 /-!
 # Inversion of the action difference on a quotient sequence
@@ -53,20 +54,21 @@ theorem bijective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
     simpa only [hEfun] using hN
   let Dker : K →+ K := AddMonoidHom.restrict (M' := K.toAddSubmonoid)
     (N' := K.toAddSubmonoid) (f := D) hD.mapsTo
-  -- The additive and set restrictions act by the same map on the underlying elements.
+  -- The additive restriction changes only the subtype membership proofs, so its value is `D x`.
   have hDker_apply (x : K) : (Dker x : M) = D x := rfl
-  have hDker_eq : (Dker : K → K) = hD.mapsTo.restrict D (K : Set M) (K : Set M) := by
-    funext x
-    apply Subtype.ext
-    rw [hDker_apply, Set.MapsTo.val_restrict_apply]
   have hDker : Function.Bijective Dker := by
-    rw [hDker_eq]
-    exact hD.bijective
+    constructor
+    · intro x y hxy
+      apply Subtype.ext
+      apply hD.injOn x.property y.property
+      simpa only [hDker_apply] using congrArg (fun z : K ↦ (z : M)) hxy
+    · intro y
+      obtain ⟨x, hx, hxy⟩ := hD.surjOn y.property
+      exact ⟨⟨x, hx⟩, Subtype.ext ((hDker_apply ⟨x, hx⟩).trans hxy)⟩
   have hleft : Function.Exact (0 : Unit →+ K) K.subtype := by
     rw [AddMonoidHom.exact_iff]
     simp
-  have hmiddle : Function.Exact K.subtype F :=
-    AddMonoidHom.exact_iff.mpr (AddSubgroup.range_subtype K).symm
+  have hmiddle : Function.Exact K.subtype F := F.exact_subtype_ker_map
   have hright : Function.Exact F (0 : N →+ Unit) := by
     rw [AddMonoidHom.exact_iff, AddMonoidHom.ker_zero, F.range_eq_top_of_surjective hf]
   -- Apply the additive five lemma to the two copies of the kernel-quotient exact sequence.
