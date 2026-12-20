@@ -163,12 +163,6 @@ private theorem prod_abs_sub_mul_rpow_le (hβ : 0 < β) {n : ℕ} {c t t₀ δ R
           ← exp_natCast_mul]
         ring_nf
 
-/-- The configurations with all coordinates in `[-R, R]` form a measurable set. -/
-private theorem measurableSet_setOf_forall_abs_le (n : ℕ) (R : ℝ) :
-    MeasurableSet {y : Fin n → ℝ | ∀ j, |y j| ≤ R} := by
-  simp only [ofPred_forall]
-  exact MeasurableSet.iInter fun j ↦ measurableSet_le (by fun_prop) measurable_const
-
 /-- The expected interaction of a particle `t` within `δ` of `t₀` with the `n` dilated particles of
 the Gaussian gas lying in `[-R, R]`: at most `exp (β n (a + log (1 + 2 δ / ρ)))` on the good event,
 plus `(|t₀| + δ + |R|)^(β n)` times the probability that the linear statistic of
@@ -189,8 +183,7 @@ private theorem setLIntegral_prod_abs_sub_mul_rpow_le (hβ : 0 < β) {n : ℕ} {
         (ENNReal.ofReal (exp (β * n * (a + log (1 + 2 * δ / ρ)))) +
           B.indicator (fun _ ↦ ENNReal.ofReal (exp (β * n * log (|t₀| + δ + |R|)))) y)
           ∂betaGasMeasure n β (fun s ↦ s ^ 2 / 2) := by
-        refine setLIntegral_mono' (measurable_const_smul c (measurableSet_setOf_forall_abs_le n R))
-          fun y hy ↦ ?_
+        refine setLIntegral_mono' (measurable_const_smul c (by measurability)) fun y hy ↦ ?_
         simp only [mem_preimage, mem_ofPred_eq, Pi.smul_apply, smul_eq_mul] at hy
         by_cases hb : y ∈ B
         · rw [indicator_of_mem hb]
@@ -374,8 +367,8 @@ theorem exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le (hβ 
     betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)
   have hq : 0 ≤ q := div_nonneg (betaGasPartitionFunction_nonneg _ _ _)
     (betaGasPartitionFunction_nonneg _ _ _)
-  rw [betaGasMeasure_sq_div_two_setOf_zero_mem_tail_mem hβ Metric.isOpen_ball.measurableSet
-    (measurableSet_setOf_forall_abs_le n R)]
+  rw [betaGasMeasure_sq_div_two_setOf_zero_mem_tail_mem hβ (B := {y | ∀ j, |y j| ≤ R})
+    Metric.isOpen_ball.measurableSet (by measurability)]
   calc _ ≤ ∫⁻ _ in Metric.ball t₀ δ,
         ENNReal.ofReal (q * exp (-(β * (n + 1) / 4) * (t₀ ^ 2 - δ * (2 * |t₀| + δ)))) *
           (2 * ENNReal.ofReal (exp (β * n * (a + L)))) := by
@@ -422,8 +415,8 @@ private theorem eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_ab
     refine ((measure_mono hsub).trans (measure_union_le _ _)).trans ?_
     rw [betaGasMeasure_setOf_exists_lt_neg (V := fun s ↦ s ^ 2 / 2) _ _ fun s ↦ by ring]
     exact hn.le
-  rw [← compl_compl {z : Fin (n + 1) → ℝ | ∀ j, |z j| ≤ R},
-    prob_compl_eq_one_sub (measurableSet_setOf_forall_abs_le (n + 1) R).compl]
+  have hm : MeasurableSet {z : Fin (n + 1) → ℝ | ∀ j, |z j| ≤ R} := by measurability
+  rw [← compl_compl {z : Fin (n + 1) → ℝ | ∀ j, |z j| ≤ R}, prob_compl_eq_one_sub hm.compl]
   calc (1 / 2 : ℝ≥0∞) = 1 - 1 / 2 := by rw [one_div, ENNReal.one_sub_inv_two]
     _ ≤ 1 - P {z : Fin (n + 1) → ℝ | ∀ j, |z j| ≤ R}ᶜ := tsub_le_tsub_left hc 1
 

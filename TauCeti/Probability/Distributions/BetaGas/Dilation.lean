@@ -107,6 +107,7 @@ theorem map_smul_betaGasMeasure_comp_mul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) 
 
 /-- **Reflection of the beta gas.** For an even potential `V`, the reflection `x ↦ -x` of all
 particles preserves the beta gas: this is the dilation by `-1`. -/
+@[simp]
 theorem map_neg_betaGasMeasure (n : ℕ) (β : ℝ) {V : ℝ → ℝ} (hV : ∀ s, V (-s) = V s) :
     (betaGasMeasure n β V).map Neg.neg = betaGasMeasure n β V := by
   have h := map_smul_betaGasMeasure_comp_mul n β V (a := -1) (by norm_num)
