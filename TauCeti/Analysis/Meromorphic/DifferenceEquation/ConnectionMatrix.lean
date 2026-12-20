@@ -100,12 +100,14 @@ def ofConstant (q : ℂˣ) (C : GL n ℂ) :
   F₀ := 1
   hF₀ := by
     rw [map_one, one_mul, mul_one,
-      map_map_of_comp_eq _ _ _ (RingHom.ext restrictRatFuncPlane.commutes)]
+      map_map_of_comp_eq _ restrictRatFuncPlane.toRingHom _
+        (AlgHom.comp_algebraMap restrictRatFuncPlane)]
   CInf := C
   FInf := 1
   hFInf := by
     rw [map_one, one_mul, mul_one,
-      map_map_of_comp_eq _ _ _ (RingHom.ext restrictRatFuncComplZero.commutes)]
+      map_map_of_comp_eq _ restrictRatFuncComplZero.toRingHom _
+        (AlgHom.comp_algebraMap restrictRatFuncComplZero)]
 
 @[simp] theorem ofConstant_C₀ (q : ℂˣ) (C : GL n ℂ) : (ofConstant q C).C₀ = C := (rfl)
 @[simp] theorem ofConstant_F₀ (q : ℂˣ) (C : GL n ℂ) : (ofConstant q C).F₀ = 1 := (rfl)
@@ -183,19 +185,14 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
       (mul_inv_eq_iff_eq_mul.mp hG₀))
     simp only [Units.val_mul, GeneralLinearGroup.val_map_apply] at h
     exact h
-  have hH₀' : (G₀⁻¹).val.map (meromorphicGerms.rescale q) *
-      (C₀.val.map (algebraMap ℂ 𝓜₀)).map germAtZero =
-      (A.val.map restrictRatFuncPlane).map germAtZero * (G₀⁻¹).val := by
-    simpa only [Matrix.map_map_algebraMap] using
-      map_rescale_mul_map_restrictRatFuncPlane_map_germAtZero_eq hH₀
-  have hAp := (Matrix.isUnit_det_map_iff restrictRatFuncPlane A.val).2
-    (Matrix.isUnits_det_units A)
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero
-    (extendHorizontalFromZero hq (C₀.val.map (algebraMap ℂ 𝓜₀))
-      (A.val.map restrictRatFuncPlane) hAp (G₀⁻¹).val hH₀') (by
-      rw [← isUnit_iff_ne_zero, isUnit_det_extendHorizontalFromZero_iff]
-      exact Matrix.isUnits_det_units G₀⁻¹),
-    Units.ext (map_rescalePlane_extendHorizontalFromZero_mul hq _ _ hAp _ hH₀')⟩
+  obtain ⟨H, ⟨hg, hH⟩, _⟩ := existsUnique_horizontalOnPlane_of_ratFunc hq
+    _ _ (Matrix.isUnits_det_units A) _ hH₀
+  have hu : IsUnit H.det := by
+    rw [← Matrix.isUnit_det_map_iff germAtZero, hg]
+    exact Matrix.isUnits_det_units G₀⁻¹
+  refine ⟨GeneralLinearGroup.mk'' H hu, Units.ext ?_⟩
+  rw [Matrix.map_map_algebraMap] at hH
+  exact hH
 
 private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {DInf : GL (Fin n) ℂ} {GInf : GL (Fin n) (meromorphicGerms ℂ 0)}
@@ -213,19 +210,16 @@ private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : 
       A.val.map meromorphicGerms.ofRatFuncAtInfty * (GInf⁻¹).val := by
     rw [Matrix.map_map_algebraMap]
     exact local_gauge_infty_to_germ hGInf
-  have hHInf' : (GInf⁻¹).val.map (meromorphicGerms.rescale q⁻¹) *
-      (DInf⁻¹.val.map (algebraMap ℂ 𝓜i)).map germAtInfty =
-      (A.val.map restrictRatFuncComplZero).map germAtInfty * (GInf⁻¹).val := by
-    simpa only [Matrix.map_map_algebraMap] using
-      map_rescale_mul_map_restrictRatFuncComplZero_map_germAtInfty_eq hHInf0
-  have hCu := (Matrix.isUnit_det_map_iff (algebraMap ℂ 𝓜i) DInf⁻¹.val).2
-    (Matrix.isUnits_det_units DInf⁻¹)
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero
-    (extendHorizontalFromInfty hq (DInf⁻¹.val.map (algebraMap ℂ 𝓜i)) hCu
-      (A.val.map restrictRatFuncComplZero) (GInf⁻¹).val hHInf') (by
-      rw [← isUnit_iff_ne_zero, isUnit_det_extendHorizontalFromInfty_iff]
-      exact Matrix.isUnits_det_units GInf⁻¹),
-    Units.ext (map_rescaleComplZero_extendHorizontalFromInfty_mul hq _ hCu _ _ hHInf')⟩
+  obtain ⟨H, ⟨hg, hH⟩, _⟩ := existsUnique_horizontalOnComplZero_of_ratFunc hq
+    _ (by
+      rw [Matrix.isUnit_det_map_iff]
+      exact (Matrix.isUnits_det_units DInf⁻¹)) _ _ hHInf0
+  have hu : IsUnit H.det := by
+    rw [← Matrix.isUnit_det_map_iff germAtInfty, hg]
+    exact Matrix.isUnits_det_units GInf⁻¹
+  refine ⟨GeneralLinearGroup.mk'' H hu, Units.ext ?_⟩
+  rw [Matrix.map_map_algebraMap] at hH
+  exact hH
 
 /-- For `q : ℂˣ` with `‖(q : ℂ)‖ < 1`, every rational system regular singular at `0` and `∞` admits
 annulus-normalized `BirkhoffEndpointData`: the spectra of `C₀` and `CInf⁻¹` both lie in
@@ -452,8 +446,10 @@ def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) G₀⁻¹ := by
   rw [gluingMatrix_def, gluingMatrix_def, F₀Units, FInfUnits, F₀Units, FInfUnits, conjEndpoint]
   simp only [map_mul, mul_inv_rev,
-    map_map_of_comp_eq _ _ _ (RingHom.ext restrictComplZeroToUnits.commutes),
-    map_map_of_comp_eq _ _ _ (RingHom.ext restrictPlaneToUnits.commutes),
+    map_map_of_comp_eq _ restrictComplZeroToUnits.toRingHom _
+        (AlgHom.comp_algebraMap restrictComplZeroToUnits),
+    map_map_of_comp_eq _ restrictPlaneToUnits.toRingHom _
+        (AlgHom.comp_algebraMap restrictPlaneToUnits),
     map_inv, inv_inv, mul_assoc]
 
 private theorem pullback_constant [Fact (‖(q : ℂ)‖ < 1)] (G : GL n ℂ) :
@@ -660,18 +656,6 @@ def fromBlocks {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     constantFundamentalSolution_fromBlocksGL, RingHom.map_fromBlocksGL,
     ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
-private theorem map_kronecker {R T : Type*} [CommRing R] [CommRing T] (ρ : R →+* T)
-    (C : GL m R) (D : GL n R) :
-    GeneralLinearGroup.map ρ (GeneralLinearGroup.kroneckerHom (C, D)) =
-      GeneralLinearGroup.kroneckerHom (GeneralLinearGroup.map ρ C, GeneralLinearGroup.map ρ D) :=
-  RingHom.map_kroneckerHom ρ (C, D)
-
-private theorem map_dual {R T : Type*} [CommRing R] [CommRing T] (ρ : R →+* T)
-    (C : GL n R) :
-    GeneralLinearGroup.map ρ (GeneralLinearGroup.inverseTranspose C) =
-      GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map ρ C) :=
-  GeneralLinearGroup.map_inverseTranspose ρ C
-
 private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
     (hq : ‖(q : ℂ)‖ < 1) (F : GL m R) (G : GL n R) (C : GL m ℂ) (D : GL n ℂ) :
     GeneralLinearGroup.map ρ (GeneralLinearGroup.kroneckerHom (F, G)) *
@@ -680,7 +664,10 @@ private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
       GeneralLinearGroup.kroneckerHom
         (GeneralLinearGroup.map ρ F * constantFundamentalSolution q hq C,
           GeneralLinearGroup.map ρ G * constantFundamentalSolution q hq D) := by
-  rw [map_kronecker, mul_assoc, ← kroneckerHom_constantFundamentalSolution, ← map_mul,
+  rw [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
+    ← GeneralLinearGroup.map_eq_unitsMap, ← GeneralLinearGroup.map_eq_unitsMap,
+    mul_assoc, ← kroneckerHom_constantFundamentalSolution,
+    ← map_mul,
     Prod.mk_mul_mk]
 
 private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
@@ -689,7 +676,9 @@ private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
         constantFundamentalSolution q hq (GeneralLinearGroup.inverseTranspose C) =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map ρ F *
         constantFundamentalSolution q hq C) * constantDualEllipticFactor q hq C := by
-  rw [map_dual, constantFundamentalSolution_inverseTranspose, map_mul, mul_assoc]
+  rw [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose,
+    ← GeneralLinearGroup.map_eq_unitsMap, constantFundamentalSolution_inverseTranspose,
+    map_mul, mul_assoc]
 
 /-- Tensor (Kronecker) product of endpoint data. -/
 def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -698,13 +687,13 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   C₀ := GeneralLinearGroup.kroneckerHom (d₁.C₀, d₂.C₀)
   F₀ := GeneralLinearGroup.kroneckerHom (d₁.F₀, d₂.F₀)
   hF₀ := by
-    simp only [map_kronecker,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
       ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hF₀ d₂.hF₀)
   CInf := GeneralLinearGroup.kroneckerHom (d₁.CInf, d₂.CInf)
   FInf := GeneralLinearGroup.kroneckerHom (d₁.FInf, d₂.FInf)
   hFInf := by
-    simp only [map_kronecker,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
       ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hFInf d₂.hFInf)
 
@@ -738,8 +727,10 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   symm
   rw [eq_connectionMatrix_iff, map_mul, map_mul, map_inv,
     map_comapQuotientZPowers_tensorEllipticFactor, map_comapQuotientZPowers_tensorEllipticFactor,
-    map_kronecker,
-    map_comapQuotientZPowers_connectionMatrix, map_comapQuotientZPowers_connectionMatrix]
+    GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
+    ← GeneralLinearGroup.map_eq_unitsMap, ← GeneralLinearGroup.map_eq_unitsMap,
+    map_comapQuotientZPowers_connectionMatrix,
+    map_comapQuotientZPowers_connectionMatrix]
   have hY₀ : (d₁.kronecker d₂).fundamentalSolutionZero Fact.out *
       constantTensorEllipticFactor q Fact.out d₁.C₀ d₂.C₀ =
       GeneralLinearGroup.kroneckerHom (d₁.fundamentalSolutionZero Fact.out,
@@ -770,13 +761,13 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
   C₀ := GeneralLinearGroup.inverseTranspose d.C₀
   F₀ := GeneralLinearGroup.inverseTranspose d.F₀
   hF₀ := by
-    simp only [map_dual,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose,
       ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hF₀
   CInf := GeneralLinearGroup.inverseTranspose d.CInf
   FInf := GeneralLinearGroup.inverseTranspose d.FInf
   hFInf := by
-    simp only [map_dual,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose,
       ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hFInf
 
@@ -805,7 +796,8 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
   symm
   rw [eq_connectionMatrix_iff, map_mul, map_mul, map_inv,
     map_comapQuotientZPowers_dualEllipticFactor, map_comapQuotientZPowers_dualEllipticFactor,
-    map_dual, map_comapQuotientZPowers_connectionMatrix]
+    GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose,
+    ← GeneralLinearGroup.map_eq_unitsMap, map_comapQuotientZPowers_connectionMatrix]
   have hY₀ : d.inverseTranspose.fundamentalSolutionZero Fact.out =
       GeneralLinearGroup.inverseTranspose (d.fundamentalSolutionZero Fact.out) *
         constantDualEllipticFactor q Fact.out d.C₀ :=
