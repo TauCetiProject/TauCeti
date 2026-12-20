@@ -20,13 +20,16 @@ and `u k : E → EReal` subharmonic on `U` in the sense of `TauCeti.ESubharmonic
 semicontinuous, with values in `[-∞, ∞)` and the sub-mean-value inequality on spheres).
 
 * `TauCeti.exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub`: if the real parts of
-  the `u k` are bounded in `L¹(K)` for every compact `K ⊆ U`, then a subsequence `u (φ j)`
-  converges in `L¹_loc(U)` to a subharmonic function `v` that is finite almost everywhere on `U`,
-  and `limsup_j u (φ j) x ≤ v x` at every point `x ∈ U`.
+  the `u k` are bounded in `L¹(K)` for every compact `K ⊆ U`, then along a subsequence `u (φ j)`
+  the real parts converge in `L¹_loc(U)` to the real part of a subharmonic function `v` that is
+  finite almost everywhere on `U`, and `limsup_j u (φ j) x ≤ v x` at every point `x ∈ U`. When
+  each `u k` is finite almost everywhere on `U`, this is convergence of `u (φ j)` to `v` in
+  `L¹_loc(U)`.
 * `TauCeti.forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub`:
   **Hartogs' lemma.** If `U` is connected and the `u k` are uniformly bounded above on each
   compact subset of `U`, then either `u k → -∞` uniformly on each compact subset of `U`, or some
-  subsequence converges in `L¹_loc(U)` to a subharmonic function `v` as above.
+  subsequence, each term finite almost everywhere on `U`, converges in `L¹_loc(U)` to a
+  subharmonic function `v` as above.
 
 The `limsup` inequality can be strict, even on a dense set, and the passage to a subsequence
 cannot be avoided: for the constants `0, -1, 0, -2, …` neither alternative holds for the whole
@@ -64,7 +67,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Compactness of subharmonic functions in `L¹_loc`.** Let `u k` be subharmonic on the open set
 `U`, with real parts bounded in `L¹(K)` for every compact `K ⊆ U`, uniformly in `k`. Then there are
 a subharmonic function `v` on `U`, finite almost everywhere on `U`, and a subsequence `u (φ j)`
-converging to `v` in `L¹_loc(U)`, with `limsup_j u (φ j) x ≤ v x` at every point `x ∈ U`. -/
+whose real parts converge to the real part of `v` in `L¹_loc(U)`, with
+`limsup_j u (φ j) x ≤ v x` at every point `x ∈ U`.
+
+Only the real parts enter: a term that is `-∞` on a set of positive measure has real part `0`
+there. When each `u k` is finite almost everywhere on `U`, as it is when `u k` is finite somewhere
+on each connected component of `U`, the conclusion is convergence of `u (φ j)` to `v` in
+`L¹_loc(U)`; Hartogs' lemma
+(`TauCeti.forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub`)
+records this finiteness for the subsequence it produces. -/
 theorem exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub
     (hu : ∀ k, ESubharmonicOn (u k) U) (hU : IsOpen U)
     (hbdd : ∀ K ⊆ U, IsCompact K → ∃ M : ℝ≥0, ∀ k, ∫⁻ x in K, ‖(u k x).toReal‖ₑ ≤ M) :
@@ -117,14 +128,15 @@ theorem exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub
 /-- **Hartogs' lemma.** Let `u k` be subharmonic on a connected open set `U` and uniformly bounded
 above on each compact subset of `U`. Then either `u k → -∞` uniformly on each compact subset of
 `U`, or there are a subharmonic function `v` on `U`, finite almost everywhere on `U`, and a
-subsequence `u (φ j)` converging to `v` in `L¹_loc(U)`, with `limsup_j u (φ j) x ≤ v x` at every
+subsequence `u (φ j)`, each term finite almost everywhere on `U`, converging to `v` in
+`L¹_loc(U)`, with `limsup_j u (φ j) x ≤ v x` at every
 point `x ∈ U`. -/
 theorem forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub
     (hu : ∀ k, ESubharmonicOn (u k) U) (hU : IsOpen U) (hconn : IsPreconnected U)
     (hbdd : ∀ K ⊆ U, IsCompact K → ∃ C : ℝ, ∀ k, ∀ x ∈ K, u k x ≤ C) :
     (∀ K ⊆ U, IsCompact K → ∀ M : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, u k x < M) ∨
       ∃ v : E → EReal, ESubharmonicOn v U ∧ (∀ᵐ x, x ∈ U → v x ≠ ⊥) ∧
-        ∃ φ : ℕ → ℕ, StrictMono φ ∧
+        ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ j, ∀ᵐ x, x ∈ U → u (φ j) x ≠ ⊥) ∧
           (∀ K ⊆ U, IsCompact K →
             Tendsto (fun j ↦ ∫⁻ x in K, ‖(u (φ j) x).toReal - (v x).toReal‖ₑ) atTop (𝓝 0)) ∧
           ∀ x ∈ U, limsup (fun j ↦ u (φ j) x) atTop ≤ v x := by
@@ -157,6 +169,9 @@ theorem forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegra
       (fun j ↦ hu _) hU fun L hLU hL ↦ by
         obtain ⟨M, hM⟩ := hL1 L hLU hL
         exact ⟨M, fun j ↦ by simpa [EReal.toReal_neg_eq] using hM j⟩
-  exact ⟨v, hv, hvbot, ψ ∘ φ ∘ φ', hψ.comp (hφ.comp hφ'), hlim, hsup⟩
+  refine ⟨v, hv, hvbot, ψ ∘ φ ∘ φ', hψ.comp (hφ.comp hφ'), fun j ↦ ?_, hlim, hsup⟩
+  filter_upwards [(ae_restrict_iff' hU.measurableSet).1 ((hs (φ (φ' j))).ae_ne_top hU)]
+    with x hx hxU
+  simpa [EReal.neg_eq_top_iff] using hx hxU
 
 end TauCeti
