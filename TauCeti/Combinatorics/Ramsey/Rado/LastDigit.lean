@@ -8,13 +8,16 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Multiplicity
-public import TauCeti.Combinatorics.Ramsey.Rado
+public import TauCeti.Combinatorics.Ramsey.Rado.Basic
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.Data.Fintype.OrderRank
+import TauCeti.Data.Nat.Multiplicity
+import TauCeti.Data.Rat.CommonDenominator
 
 /-!
 # Necessity in Rado's theorem: last-digit colourings
@@ -35,11 +38,11 @@ monochromatic solution `x`, order the columns by the `p`-adic valuation of `x i`
 ## Main results
 
 * `TauCeti.lastDigit`: the last nonzero digit of `n` in base `p`; for `p ≥ 2` and `n ≥ 1` it lies
-  in `[1, p − 1]` (`TauCeti.lastDigit_pos`, `TauCeti.lastDigit_lt`).
+  in `[1, p − 1]` (`TauCeti.lastDigit_pos`, `TauCeti.lastDigit_lt`). It is `n % p` when `p ∤ n`
+  (`TauCeti.lastDigit_of_not_dvd`) and does not change under multiplication by powers of `p`
+  (`TauCeti.lastDigit_pow_mul`).
 * `TauCeti.prime_dvd_sum_of_lastDigit_eq`: the reduction modulo `p` behind the proof.
-* `Matrix.exists_dual_of_notMem_span`, `Matrix.sum_natCast_mul_eq_zero`,
-  `Matrix.exists_le_card_fin_order`, `TauCeti.exists_pos_forall_mul_eq_intCast`: the linear
-  algebra and bookkeeping steps.
+* `Matrix.exists_dual_of_notMem_span`: the linear algebra step.
 * `Matrix.columnsCondition_of_frequently_lastDigit`: monochromatic positive solutions for the
   last-digit colourings of infinitely many primes force the columns condition.
 * `Matrix.IsPartitionRegular.columnsCondition`: partition regular systems satisfy the columns
@@ -64,21 +67,48 @@ variable {κ : Type*} [Fintype κ]
 /-- The last nonzero digit of `n` in base `p`. -/
 noncomputable def lastDigit (p n : ℕ) : ℕ := n / p ^ multiplicity p n % p
 
-theorem lastDigit_lt {p : ℕ} (hp : 0 < p) (n : ℕ) : lastDigit p n < p :=
-  Nat.mod_lt _ hp
+/-- The formula for the last nonzero digit. -/
+theorem lastDigit_def (p n : ℕ) : lastDigit p n = n / p ^ multiplicity p n % p := by rfl
 
-/-- Writing `n = p ^ v * y` with `v = multiplicity p n`, `p` does not divide `y`. -/
-theorem not_dvd_div_pow_multiplicity {p n : ℕ} (hp : p ≠ 1) (hn : n ≠ 0) :
-    ¬ p ∣ n / p ^ multiplicity p n := by
-  rintro ⟨y, hy⟩
-  have h := Nat.mul_div_cancel' (pow_multiplicity_dvd p n)
-  rw [hy] at h
-  exact (Nat.finiteMultiplicity_iff.2 ⟨hp, Nat.pos_of_ne_zero hn⟩).not_pow_dvd_of_multiplicity_lt
-    (Nat.lt_succ_self _) ⟨y, by rw [pow_succ, mul_assoc, h]⟩
+/-- The last nonzero digit of `0` is `0`. -/
+@[simp]
+theorem lastDigit_zero (p : ℕ) : lastDigit p 0 = 0 := by
+  simp [lastDigit_def]
+
+theorem lastDigit_lt {p : ℕ} (hp : 0 < p) (n : ℕ) : lastDigit p n < p := by
+  rw [lastDigit_def]
+  exact Nat.mod_lt _ hp
+
+/-- If `p ∤ c`, the last nonzero digit of `p ^ k * c` in base `p` is `c % p`. -/
+theorem lastDigit_pow_mul_of_not_dvd {p c : ℕ} (hp : p ≠ 0) (hc : ¬ p ∣ c) (k : ℕ) :
+    lastDigit p (p ^ k * c) = c % p := by
+  have hpk : 0 < p ^ k := pow_pos (Nat.pos_of_ne_zero hp) k
+  have hv : multiplicity p (p ^ k * c) = k := by
+    refine multiplicity_eq_of_dvd_of_not_dvd (dvd_mul_right _ _) fun h ↦ hc ?_
+    rw [pow_succ] at h
+    exact (Nat.mul_dvd_mul_iff_left hpk).1 h
+  rw [lastDigit_def, hv, Nat.mul_div_cancel_left _ hpk]
+
+/-- If `p ∤ n`, the last nonzero digit of `n` in base `p` is `n % p`. -/
+theorem lastDigit_of_not_dvd {p n : ℕ} (hp : p ≠ 0) (hn : ¬ p ∣ n) : lastDigit p n = n % p := by
+  simpa using lastDigit_pow_mul_of_not_dvd hp hn 0
+
+/-- Multiplying by a power of the base does not change the last nonzero digit. -/
+theorem lastDigit_pow_mul {p : ℕ} (hp : p ≠ 0) (n k : ℕ) :
+    lastDigit p (p ^ k * n) = lastDigit p n := by
+  rcases eq_or_ne p 1 with rfl | hp1
+  · simp [lastDigit_def]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  obtain ⟨c, hc, hnc⟩ :=
+    (Nat.finiteMultiplicity_iff.2 ⟨hp1, Nat.pos_of_ne_zero hn⟩).exists_eq_pow_mul_and_not_dvd
+  rw [hc, ← mul_assoc, ← pow_add, lastDigit_pow_mul_of_not_dvd hp hnc,
+    lastDigit_pow_mul_of_not_dvd hp hnc]
 
 /-- For `p ≠ 1` and `n ≥ 1`, the last nonzero digit of `n` in base `p` is nonzero. -/
 theorem lastDigit_pos {p n : ℕ} (hp : p ≠ 1) (hn : n ≠ 0) : 0 < lastDigit p n :=
-  Nat.pos_of_ne_zero fun h ↦ not_dvd_div_pow_multiplicity hp hn (Nat.dvd_of_mod_eq_zero h)
+  Nat.pos_of_ne_zero fun h ↦ Nat.not_dvd_div_pow_multiplicity hp hn
+    (Nat.dvd_of_mod_eq_zero (by rwa [lastDigit_def] at h))
 
 /-- **The reduction modulo `p`.** Let `x : κ → ℕ` be positive with a common last nonzero digit in
 base `p`, and let `w : κ → ℤ` satisfy `∑ i, x i * w i = 0` and `w i = 0` whenever the valuation
@@ -115,10 +145,12 @@ theorem prime_dvd_sum_of_lastDigit_eq {p : ℕ} (hp : p.Prime) {x : κ → ℕ} 
   -- Reduce modulo `p`: only the terms of valuation exactly `L` survive, each `≡ c * w i`.
   have hc : ((y i₀ : ℕ) : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact not_dvd_div_pow_multiplicity hp.ne_one (hx i₀).ne'
+    exact Nat.not_dvd_div_pow_multiplicity hp.ne_one (hx i₀).ne'
   have hyc (i : κ) : ((y i : ℕ) : ZMod p) = y i₀ := by
+    have h := hd i i₀
+    rw [lastDigit_def, lastDigit_def] at h
     rw [← ZMod.natCast_mod (y i), ← ZMod.natCast_mod (y i₀)]
-    exact congrArg Nat.cast (hd i i₀)
+    simp only [y, v, h]
   have hmod : ((∑ i, g i : ℤ) : ZMod p) =
       (y i₀ : ZMod p) * ((∑ i with v i = L, w i : ℤ) : ZMod p) := by
     push_cast
@@ -132,18 +164,6 @@ theorem prime_dvd_sum_of_lastDigit_eq {p : ℕ} (hp : p.Prime) {x : κ → ℕ} 
       · simp [g, hi, hi']
   rw [hg0, Int.cast_zero, eq_comm, mul_eq_zero] at hmod
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 (hmod.resolve_left hc)
-
-/-- A common denominator: for finitely many rationals `w i` there is `D > 0` with every `D * w i`
-an integer. -/
-theorem exists_pos_forall_mul_eq_intCast {ι : Type*} [Finite ι] (w : ι → ℚ) :
-    ∃ D : ℕ, 0 < D ∧ ∀ i, ∃ z : ℤ, (z : ℚ) = D * w i := by
-  classical
-  have := Fintype.ofFinite ι
-  refine ⟨∏ i, (w i).den, prod_pos fun i _ ↦ (w i).den_pos, fun i ↦
-    ⟨(∏ j ∈ univ.erase i, ((w j).den : ℤ)) * (w i).num, ?_⟩⟩
-  rw [← mul_prod_erase univ (fun j ↦ (w j).den) (mem_univ i)]
-  push_cast
-  rw [mul_comm ((w i).den : ℚ), mul_assoc, Rat.den_mul_eq_num]
 
 /-- **The single equation check.** For integer coefficients `a` and a prime `p > ∑ |aᵢ|`, a positive
 solution of `∑ aᵢ xᵢ = 0` with a common last nonzero digit in base `p` gives a nonempty set of
@@ -164,12 +184,10 @@ theorem exists_sum_eq_zero_of_lastDigit_eq [Nonempty κ] {p : ℕ} (hp : p.Prime
   exact Int.natAbs_eq_zero.1 (Nat.eq_zero_of_dvd_of_lt hdvd hle)
 
 theorem lastDigit_five_seventyFive : lastDigit 5 75 = 3 := by
-  have : multiplicity 5 75 = 2 :=
-    multiplicity_eq_of_dvd_of_not_dvd (by norm_num) (by norm_num)
-  simp [lastDigit, this]
+  rw [(by norm_num : 75 = 5 ^ 2 * 3), lastDigit_pow_mul_of_not_dvd (by norm_num) (by norm_num)]
 
-theorem lastDigit_seven_one : lastDigit 7 1 = 1 := by
-  simp [lastDigit, multiplicity_eq_zero_of_not_dvd (by norm_num : ¬ 7 ∣ 1)]
+theorem lastDigit_seven_one : lastDigit 7 1 = 1 :=
+  lastDigit_of_not_dvd (by norm_num) (by norm_num)
 
 end TauCeti
 
@@ -178,18 +196,6 @@ namespace Matrix
 open TauCeti
 
 variable {ι κ : Type*} [Fintype κ]
-
-/-- Ordering finitely many values: any `v : κ → ℕ` factors through at most `#κ` levels, with
-equality and order of levels matching those of the values. -/
-theorem exists_le_card_fin_order (v : κ → ℕ) : ∃ t ≤ Fintype.card κ, ∃ b : κ → Fin t,
-    ∀ i j, (b i = b j ↔ v i = v j) ∧ (b i < b j ↔ v i < v j) := by
-  classical
-  set T := univ.image v
-  let e := T.orderIsoOfFin rfl
-  refine ⟨T.card, card_image_le.trans_eq card_univ,
-    fun i ↦ e.symm ⟨v i, mem_image_of_mem v (mem_univ i)⟩, fun i j ↦ ?_⟩
-  simp only [e.symm.injective.eq_iff, e.symm.lt_iff_lt, Subtype.mk.injEq, Subtype.mk_lt_mk,
-    and_self]
 
 /-- A block sum outside the span of the earlier columns is detected by a functional vanishing on
 the earlier columns. -/
@@ -200,12 +206,12 @@ theorem exists_dual_of_notMem_span (A : Matrix ι κ ℚ) {t : ℕ} (b : κ → 
   obtain ⟨f, hf, hfmap⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hs inferInstance
   refine ⟨f, hf, fun i hi ↦ ?_⟩
   have := Submodule.mem_map_of_mem (f := f)
-    (Submodule.subset_span (Set.mem_image_of_mem A.col (show i ∈ {i | b i < s} from hi)))
+    (Submodule.subset_span (Set.mem_image_of_mem A.col (Set.mem_ofPred.2 hi : i ∈ {i | b i < s})))
   rwa [hfmap, Submodule.mem_bot] at this
 
 /-- If `A x = 0` and the integers `W i` are `D` times the values of a functional on the columns,
 then `∑ i, x i * W i = 0`. -/
-theorem sum_natCast_mul_eq_zero (A : Matrix ι κ ℚ) (f : Module.Dual ℚ (ι → ℚ))
+private theorem sum_natCast_mul_eq_zero (A : Matrix ι κ ℚ) (f : Module.Dual ℚ (ι → ℚ))
     {D : ℕ} {W : κ → ℤ} (hW : ∀ i, (W i : ℚ) = D * f (A.col i)) {x : κ → ℕ}
     (hAx : A *ᵥ (fun i ↦ (x i : ℚ)) = 0) : ∑ i, (x i : ℤ) * W i = 0 := by
   have h1 : ∑ i, (x i : ℚ) • A.col i = 0 := by
@@ -240,7 +246,7 @@ theorem columnsCondition_of_frequently_lastDigit (A : Matrix ι κ ℚ)
     exists_dual_of_notMem_span A tb.2 (hs tb)
   choose f hf hf0 using key
   -- Clear denominators of the values `f tb (A.col i)`.
-  choose D hD W hW using fun tb ↦ exists_pos_forall_mul_eq_intCast fun i ↦ f tb (A.col i)
+  choose D hD W hW using fun tb ↦ Rat.exists_pos_forall_mul_eq_intCast fun i ↦ f tb (A.col i)
   set Z : (Σ t : Fin (Fintype.card κ + 1), κ → Fin t) → ℤ :=
     fun tb ↦ ∑ i with tb.2 i = s tb, W tb i
   have hZ (tb) : Z tb ≠ 0 := by
@@ -253,7 +259,7 @@ theorem columnsCondition_of_frequently_lastDigit (A : Matrix ι κ ℚ)
   obtain ⟨p, hNp, hp, x, hx, hAx, hd⟩ := h (univ.sup fun tb ↦ (Z tb).natAbs + 1)
   -- The ordered partition of the columns by the valuation of `x i`.
   set v : κ → ℕ := fun i ↦ multiplicity p (x i)
-  obtain ⟨t, ht, b, hb⟩ := exists_le_card_fin_order v
+  obtain ⟨t, ht, b, hb⟩ := Fintype.exists_le_card_fin_eq_iff_and_lt_iff v
   let tb : Σ t : Fin (Fintype.card κ + 1), κ → Fin t := ⟨⟨t, Nat.lt_succ_of_le ht⟩, b⟩
   -- The failing block is nonempty, since the empty sum lies in every span.
   obtain ⟨i₀, hi₀⟩ : ∃ i₀, b i₀ = s tb := by
