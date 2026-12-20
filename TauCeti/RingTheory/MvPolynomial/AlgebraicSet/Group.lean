@@ -25,6 +25,10 @@ variable {G ι R : Type*} [Group G] [CommSemiring R] {c : G → ι → R}
 
 include hM ha
 
+/-- A right translation has algebraic preimages of algebraic sets. -/
+theorem preimage_mul_right (b : G) : IsAlgebraicSet c ((· * b) ⁻¹' M) := by
+  simpa only [one_mul] using TauCeti.hasAlgebraicTranslates_iff.mp ha _ hM 1 b
+
 /-- Left translation preserves algebraic sets. -/
 theorem image_mul_left (a : G) : IsAlgebraicSet c ((a * ·) '' M) := by
   have he : (a * ·) '' M = (fun y ↦ a⁻¹ * y * 1) ⁻¹' M := by
@@ -38,8 +42,8 @@ theorem image_mul_left (a : G) : IsAlgebraicSet c ((a * ·) '' M) := by
   exact TauCeti.hasAlgebraicTranslates_iff.mp ha _ hM _ _
 
 /-- A left translate of an algebraic set contained in that set is equal
-to it. The vanishing ideals satisfy the ascending chain condition. -/
-theorem image_mul_left_eq_of_subset [IsNoetherianRing (MvPolynomial ι R)] {g : G}
+to it when the polynomial ring is Noetherian. -/
+theorem image_mul_left_eq_of_mapsTo [IsNoetherianRing (MvPolynomial ι R)] {g : G}
     (hg : MapsTo (g * ·) M M) : (g * ·) '' M = M := by
   obtain ⟨S, -, -, ⟨a, rfl⟩, hmin⟩ := hM.exists_minimal
     (P := fun S ↦ ∃ a : G, S = (a * ·) '' M) ⟨1, by simp⟩
@@ -55,7 +59,7 @@ theorem image_mul_left_eq_of_subset [IsNoetherianRing (MvPolynomial ι R)] {g : 
 contains the inverse of each element. -/
 theorem inv_mem [IsNoetherianRing (MvPolynomial ι R)] (h1 : 1 ∈ M)
     (hm : ∀ a ∈ M, ∀ b ∈ M, a * b ∈ M) {g : G} (hg : g ∈ M) : g⁻¹ ∈ M := by
-  have he := hM.image_mul_left_eq_of_subset ha (g := g) (fun b ↦ hm g hg b)
+  have he := hM.image_mul_left_eq_of_mapsTo ha (g := g) (fun b ↦ hm g hg b)
   obtain ⟨b, hb, heq⟩ := (show 1 ∈ (g * ·) '' M by rwa [he])
   exact (eq_inv_of_mul_eq_one_right heq) ▸ hb
 

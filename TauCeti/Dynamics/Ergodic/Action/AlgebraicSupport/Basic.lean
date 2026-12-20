@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.Return
+public import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet.Return
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.GroupTheory.GroupAction.Basic
@@ -16,36 +16,41 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 The stabilizer of the base point acts by right translation on the fibers.
 On almost every fiber, a translation that sends one point of a minimal
 set back into the set sends the whole set into itself.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3, pp. 356–358.
 -/
 
 @[expose] public section
 
 open TauCeti MeasureTheory Set MulAction
 
-namespace MvPolynomial
+namespace TauCeti
 
 variable {G X ι : Type*} [Group G] [MulAction G X] [MeasurableSpace X]
 
 /-- Minimality among algebraic sets whose images in the orbit have
 positive measure. -/
-structure MinimalSupport (c : G → ι → ℝ) (x : X) (ν : Measure X) (M : Set G) : Prop where
+structure IsMinimalAlgebraicSupport (c : G → ι → ℝ) (x : X) (ν : Measure X) (M : Set G) : Prop where
   algebraic : IsAlgebraicSet c M
   positive : ν ((fun g : G ↦ g • x) '' M) ≠ 0
   minimal : ∀ S ⊆ M, IsAlgebraicSet c S → ν ((fun g : G ↦ g • x) '' S) ≠ 0 → S = M
 
-namespace MinimalSupport
+namespace IsMinimalAlgebraicSupport
 
 variable {c : G → ι → ℝ} {x : X} {ν : Measure X} {M : Set G}
 
 /-- Find a minimal support inside a given positive algebraic set. -/
 theorem exists_subset [Finite ι] (ha : IsAlgebraicSet c M)
     (hp : ν ((fun g : G ↦ g • x) '' M) ≠ 0) :
-    ∃ S ⊆ M, MinimalSupport c x ν S := by
+    ∃ S ⊆ M, IsMinimalAlgebraicSupport c x ν S := by
   obtain ⟨S, hs, ha, hp, hmin⟩ :=
     ha.exists_minimal (P := fun S ↦ ν ((fun g : G ↦ g • x) '' S) ≠ 0) hp
   exact ⟨S, hs, ha, hp, hmin⟩
 
-variable (hM : MinimalSupport c x ν M) (ha : HasAlgebraicTranslates c)
+variable (hM : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c)
 
 include hM ha
 
@@ -78,6 +83,6 @@ theorem ae_mul_right [Countable (stabilizer G x)] :
     rw [mem_stabilizer_iff, mul_smul, hbz, ← haz, inv_smul_smul]
   exact hz ⟨_, hg⟩ a hma haz (by simpa using hmb)
 
-end MinimalSupport
+end IsMinimalAlgebraicSupport
 
-end MvPolynomial
+end TauCeti

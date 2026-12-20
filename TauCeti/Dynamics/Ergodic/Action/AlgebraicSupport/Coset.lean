@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Ergodic
-import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Group
+public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Group
 
 /-!
 # A minimal algebraic support is a coset
@@ -14,22 +14,27 @@ import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Group
 An algebraic submonoid of a linear group is a group, by the descending
 chain condition applied to left translates. Translating the minimal set
 to the identity produces such a submonoid.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3, pp. 356–358.
 -/
 
 public section
 
 open TauCeti Subgroup MeasureTheory Set MulAction
 
-namespace MvPolynomial
+namespace TauCeti
 
-namespace MinimalSupport
+namespace IsMinimalAlgebraicSupport
 
 variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [TopologicalSpace X] [T2Space X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   {ν : Measure X} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
   {x : X} [DiscreteTopology (stabilizer G x)] {c : G → ι → ℝ} {M : Set G}
-  (hM : MinimalSupport c x ν M) (ha : HasAlgebraicTranslates c) (hc : Continuous c)
+  (hM : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c) (hc : Continuous c)
   {U : Subgroup G} [ConnectedSpace U] [ErgodicSMul U X ν]
   {P : G → Prop} (hU : GeneratedByFlows U P)
   (hp : ∀ u : ℝ → G, Continuous u → u 0 = 1 →
@@ -46,7 +51,7 @@ theorem exists_subgroup [Finite ι] :
   have ham := ((mem_essentialLifts_iff _ _ _).mp he).1
   let S := (· * a) ⁻¹' M
   have hs : IsAlgebraicSet c S := by
-    simpa [S] using TauCeti.hasAlgebraicTranslates_iff.mp ha _ hM.algebraic 1 a
+    exact hM.algebraic.preimage_mul_right ha a
   have h1 : 1 ∈ S := by simpa [S] using ham
   have hmul (g : G) (hg : g ∈ S) (k : G) (hk : k ∈ S) : g * k ∈ S := by
     have h := hM.mul_inv_mul_mem ha hc hU hp he (b := k * a) hk (y := g * a) hg
@@ -64,6 +69,6 @@ theorem exists_subgroup [Finite ι] :
   · rintro ⟨b, hb, rfl⟩
     exact hb
 
-end MinimalSupport
+end IsMinimalAlgebraicSupport
 
-end MvPolynomial
+end TauCeti

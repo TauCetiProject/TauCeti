@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.Matrix.Flow
-public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
+public import TauCeti.Analysis.Polynomial.Matrix.Basic
+public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
+public import Mathlib.Topology.Algebra.Group.Basic
 import TauCeti.Analysis.Polynomial.Recurrence
 import Mathlib.Topology.Algebra.MvPolynomial
 
@@ -17,6 +18,11 @@ Suppose `u(tᵢ) m γᵢ → m` and the right translations by `γᵢ⁻¹` prese
 an algebraic set `M`. For every equation of `M`, evaluate it at
 `y m⁻¹ u(s) m` for `y ∈ M`. Changing `y` to `y γᵢ⁻¹` and `s` to `s - tᵢ`
 recovers the original polynomial in the limit. Thus it vanishes identically.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3, pp. 356–358.
 -/
 
 public section
@@ -25,21 +31,20 @@ open TauCeti
 open Filter Set MvPolynomial Polynomial
 open scoped Topology Polynomial
 
-namespace MvPolynomial
-
 variable {G ι J : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {c : G → ι → ℝ} {u : ℝ → G} {M : Set G} {m : G} {l : Filter J} [l.NeBot]
 
 /-- The conjugate flow through a recurrent point preserves every point of
 the algebraic set under right translation. -/
-theorem _root_.TauCeti.IsAlgebraicSet.mul_mem_of_return
+theorem TauCeti.IsAlgebraicSet.mul_mem_of_return
     (hM : IsAlgebraicSet c M) (hc : Continuous c)
     (hu : HasPolynomialTranslates c u) (hm : ∀ r s, u (r + s) = u r * u s)
     {t : J → ℝ} {γ : J → G} (ht : Tendsto t l atTop)
     (hγ : ∀ i y, y ∈ M → y * (γ i)⁻¹ ∈ M)
     (hr : Tendsto (fun i ↦ u (t i) * m * γ i) l (𝓝 m))
     {y : G} (hy : y ∈ M) (s : ℝ) : y * m⁻¹ * u s * m ∈ M := by
-  have h0 : u 0 = 1 := mul_eq_left.mp ((hm 0 0).symm.trans (by rw [add_zero]))
+  let φ := MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd) (fun a b ↦ hm a.toAdd b.toAdd)
+  have h0 : u 0 = 1 := map_one φ
   apply isAlgebraicSet_iff.mp hM
   intro p hp
   obtain ⟨d, hd⟩ := TauCeti.hasPolynomialTranslates_iff.mp hu
@@ -55,9 +60,7 @@ theorem _root_.TauCeti.IsAlgebraicSet.mul_mem_of_return
       exact (continuous_eval p).comp (hc.comp (by fun_prop))
     have he (i : J) : u (r - t i) = (u (t i))⁻¹ * u r := by
       rw [← neg_add_eq_sub, hm]
-      exact congrArg (· * u r) (eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, h0]))
+      exact congrArg (· * u r) (map_inv φ (Multiplicative.ofAdd (t i)))
     simpa only [hval, he, Function.comp_def, mul_inv_rev, mul_assoc] using
       (f.tendsto m).comp hr
   rw [← hval ⟨y, hy⟩, eq_zero_of_recurrent_polynomials hz hq hlim, Polynomial.eval_zero]
-
-end MvPolynomial

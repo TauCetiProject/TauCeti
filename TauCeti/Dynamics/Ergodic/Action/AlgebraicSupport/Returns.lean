@@ -14,6 +14,11 @@ Take a set of positive measure. There is a single base point in the
 set for which the small returns are Zariski dense. In particular, one
 can avoid a prescribed proper algebraic set when taking a sequence of
 returns to the identity. The base point stays fixed along the sequence.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3, pp. 356–358.
 -/
 
 public section
@@ -21,12 +26,12 @@ public section
 open TauCeti Filter MeasureTheory Set MulAction
 open scoped Topology
 
-namespace MvPolynomial
+namespace TauCeti
 
 variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] [MulAction G X] [MeasurableSpace X]
   {x : X} {c : G → ι → ℝ} {H : Subgroup G} {ν : Measure X}
-  (hM : MinimalSupport c x ν (H : Set G)) (ha : HasAlgebraicTranslates c)
+  (hM : IsMinimalAlgebraicSupport c x ν (H : Set G)) (ha : HasAlgebraicTranslates c)
   (hs : ν (orbit H x)ᶜ = 0)
 
 include hM ha hs
@@ -53,10 +58,10 @@ theorem exists_dense_returns {Q : Set X} (hq : ν Q ≠ 0) :
   let W := (· * a⁻¹) ⁻¹' V
   have hw : W ∈ 𝓝 a := (continuous_mul_const a⁻¹).continuousAt
     (by simpa using hv)
-  let B := (fun b ↦ 1 * b * a⁻¹) ⁻¹' S
+  let B := (· * a⁻¹) ⁻¹' S
   have hB : ν (π '' ((H : Set G) ∩ B)) = 0 := by
     by_contra hpos
-    have hBalg := TauCeti.hasAlgebraicTranslates_iff.mp ha _ hS 1 a⁻¹
+    have hBalg := hS.preimage_mul_right ha a⁻¹
     have he := hM.minimal _ inter_subset_left (hM.algebraic.inter hBalg) hpos
     apply hn
     intro g hg
@@ -70,9 +75,9 @@ theorem exists_dense_returns {Q : Set X} (hq : ν Q ≠ 0) :
   · rw [← mul_smul, inv_mul_cancel_right]
     exact hbQ
 
-/-- Transverse recurrence pairs for every proper algebraic obstruction.
-The first point in each pair can be chosen independently of the sequence. -/
-theorem transverse_recurrence_pairs {Q : Set X} (hq : ν Q ≠ 0) {S : Set G}
+/-- Return to a positive set along a sequence outside a fixed algebraic obstruction.
+The same point returns to the set under every element of the sequence. -/
+theorem exists_returns_tendsto_one_notMem {Q : Set X} (hq : ν Q ≠ 0) {S : Set G}
     (hS : IsAlgebraicSet c S) (hn : ¬ (H : Set G) ⊆ S) :
     ∃ y ∈ Q ∩ orbit H x, ∃ g : ℕ → G, Tendsto g atTop (𝓝 1) ∧
       ∀ n, g n ∈ H ∧ g n ∉ S ∧ g n • y ∈ Q := by
@@ -81,4 +86,4 @@ theorem transverse_recurrence_pairs {Q : Set X} (hq : ν Q ≠ 0) {S : Set G}
   choose g hg hV h' using fun n ↦ h (V n) (hv.mem n) S hS hn
   exact ⟨y, hy, g, hv.tendsto hV, fun n ↦ ⟨hg n, h' n⟩⟩
 
-end MvPolynomial
+end TauCeti

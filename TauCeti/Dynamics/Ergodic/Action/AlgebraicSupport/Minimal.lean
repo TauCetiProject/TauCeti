@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Coset
 public import TauCeti.Dynamics.Ergodic.Action.ConnectedOrbit
+public import TauCeti.Analysis.Polynomial.Matrix.Flow
+public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
-import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
-import TauCeti.Geometry.Lie.Subgroup.Units
+import TauCeti.Geometry.Lie.Subgroup.IdentityComponent.Units
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 
 /-!
@@ -20,6 +21,11 @@ Every positive algebraic set contains a coset of a subgroup containing
 the acting group. One orbit of the identity component carries the entire
 probability. No proper algebraic subset of the subgroup has positive
 projected measure at the new base point.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3, pp. 356–358.
 -/
 
 public section
@@ -27,15 +33,16 @@ public section
 open scoped Matrix.Norms.Operator Manifold
 open Subgroup TauCeti MeasureTheory MulAction Set Topology
 
-namespace MvPolynomial
+namespace TauCeti
 
 variable {G X ι : Type*} [Group G] [MulAction G X] [MeasurableSpace X]
 
 /-- Change the base point of a minimal support by right translation. -/
-theorem MinimalSupport.changeBase {c : G → ι → ℝ} {x : X} {ν : Measure X} {M : Set G}
-    (h : MinimalSupport c x ν M) (ha : HasAlgebraicTranslates c) (b : G) :
-    MinimalSupport c (b • x) ν ((· * b) ⁻¹' M) := by
-  refine ⟨by simpa using TauCeti.hasAlgebraicTranslates_iff.mp ha _ h.algebraic 1 b, ?_, ?_⟩
+theorem IsMinimalAlgebraicSupport.preimage_mul_right_smul
+    {c : G → ι → ℝ} {x : X} {ν : Measure X} {M : Set G}
+    (h : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c) (b : G) :
+    IsMinimalAlgebraicSupport c (b • x) ν ((· * b) ⁻¹' M) := by
+  refine ⟨h.algebraic.preimage_mul_right ha b, ?_, ?_⟩
   · apply mt (measure_mono_null _) h.positive
     rintro _ ⟨g, hg, rfl⟩
     exact ⟨g * b⁻¹, by simpa using hg, by simp [mul_smul]⟩
@@ -44,7 +51,7 @@ theorem MinimalSupport.changeBase {c : G → ι → ℝ} {x : X} {ν : Measure X
     apply h.minimal
     · intro g hg
       simpa using (show g * b⁻¹ * b ∈ M from hS hg)
-    · simpa using TauCeti.hasAlgebraicTranslates_iff.mp ha _ hs 1 b⁻¹
+    · exact hs.preimage_mul_right ha b⁻¹
     apply mt (measure_mono_null _) hp
     rintro _ ⟨g, hg, rfl⟩
     exact ⟨g * b, by simpa using hg, mul_smul g b x⟩
@@ -59,23 +66,17 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [T2Spa
   [ν.InnerRegularCompactLTTop] {U : Subgroup G} [ErgodicSMul U X ν]
   (hU : GeneratedByFlows U (fun g ↦ IsNilpotent ((ρ g).val - 1)))
 
-private theorem countable_components_units {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-    [FiniteDimensional ℝ A] {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-    {φ : H →* Aˣ} (hφ : IsClosedEmbedding φ) :
-    Countable (H ⧸ Subgroup.connectedComponentOfOne H) := by
-  have := FiniteDimensional.completeSpace ℝ A
-  have : SecondCountableTopology Aˣ := Units.isOpenEmbedding_val.isEmbedding.secondCountableTopology
-  exact hφ.countable_quotient_connectedComponentOfOne 𝓘(ℝ, A)
-
 include hρ hU
 
-/-- **Minimal algebraic support**, in the real setting of MT94 §3.
-The input set can be any algebraic set of positive projected measure. -/
-theorem minimal_algebraic_support {x : X} [DiscreteTopology (stabilizer G x)]
+/-- A positive algebraic set contains a coset of an algebraic subgroup with minimal
+support at the new base point. The identity component contains the acting group and
+its orbit has full measure. -/
+theorem exists_minimalSupport_of_generatedByFlows {x : X} [DiscreteTopology (stabilizer G x)]
     {S : Set G} (hS : IsAlgebraicSet (matrixCoordinates ρ) S)
     (hs : ν ((fun g : G ↦ g • x) '' S) ≠ 0) :
-    ∃ (H : Subgroup G) (a : G), U ≤ H ∧ IsClosed (H : Set G) ∧
-      (∀ h ∈ H, h * a ∈ S) ∧ MinimalSupport (matrixCoordinates ρ) (a • x) ν (H : Set G) ∧
+    ∃ (H : Subgroup G) (a : G), U ≤ H ∧ U ≤ H.ambientConnectedComponentOfOne ∧
+      IsClosed (H : Set G) ∧
+      (∀ h ∈ H, h * a ∈ S) ∧ IsMinimalAlgebraicSupport (matrixCoordinates ρ) (a • x) ν (H : Set G) ∧
       ν (orbit H.ambientConnectedComponentOfOne (a • x))ᶜ = 0 := by
   have := FiniteDimensional.completeSpace ℝ (Matrix ι ι ℝ)
   have : SecondCountableTopology (Matrix.GeneralLinearGroup ι ℝ) :=
@@ -87,7 +88,7 @@ theorem minimal_algebraic_support {x : X} [DiscreteTopology (stabilizer G x)]
   have := hU.connectedSpace
   have ha := hasAlgebraicTranslates_matrixCoordinates ρ
   have hc := continuous_matrixCoordinates hρ.continuous
-  obtain ⟨M, hMS, hM⟩ := MinimalSupport.exists_subset hS hs
+  obtain ⟨M, hMS, hM⟩ := IsMinimalAlgebraicSupport.exists_subset hS hs
   obtain ⟨H, a, hle, hH, he, hcoset⟩ := hM.exists_subgroup ha hc hU
     (fun _ hu _ ↦ hasPolynomialTranslates_of_unipotent_flow (hρ.continuous.comp hu))
   have hpos : ν (orbit H (a • x)) ≠ 0 := by
@@ -98,21 +99,21 @@ theorem minimal_algebraic_support {x : X} [DiscreteTopology (stabilizer G x)]
     exact ⟨⟨b, hb⟩, (mul_smul b a x).symm⟩
   have hemb : IsClosedEmbedding (ρ.comp H.subtype) :=
     hρ.comp (hH.isClosed hc).isClosedEmbedding_subtypeVal
-  have := countable_components_units (A := Matrix ι ι ℝ) hemb
+  have := hemb.countable_quotient_connectedComponentOfOne_units (A := Matrix ι ι ℝ)
   have : SigmaCompactSpace H := (hH.isClosed hc).sigmaCompactSpace
   obtain ⟨_, ⟨b, rfl⟩, hall⟩ :=
     exists_mem_orbit_measure_compl_orbit_ambientConnectedComponentOfOne_eq_zero hle
-      (fun _ ↦ continuous_id.smul continuous_const) hpos
-  refine ⟨H, b.val * a, hle, hH.isClosed hc, ?_, ?_, ?_⟩
+      (fun z ↦ TauCeti.continuous_smul_const z) hpos
+  refine ⟨H, b.val * a, hle, Subgroup.le_ambientConnectedComponentOfOne hle,
+    hH.isClosed hc, ?_, ?_, ?_⟩
   · intro k hk
     rw [← mul_assoc]
     exact hMS ((he _).mp (H.mul_mem hk b.property))
   · have hi : (· * (b.val * a)) ⁻¹' M = (H : Set G) := by
       ext g
-      rw [mem_preimage, ← mul_assoc, ← he, H.mul_mem_cancel_right b.property]
-      rfl
-    exact hi ▸ hM.changeBase ha (b.val * a)
+      rw [mem_preimage, ← mul_assoc, ← he, H.mul_mem_cancel_right b.property, SetLike.mem_coe]
+    exact hi ▸ hM.preimage_mul_right_smul ha (b.val * a)
   · rw [mul_smul]
     exact hall
 
-end MvPolynomial
+end TauCeti
