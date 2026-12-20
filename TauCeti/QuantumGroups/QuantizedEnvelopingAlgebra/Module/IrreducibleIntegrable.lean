@@ -654,7 +654,7 @@ theorem basisOfSubsingleton_apply (hq : IsGenericQuantumParameter q) (i : ι) {n
 
 end IrreducibleIntegrable
 
-/-- In rank one, `dim V(λ) = ⟨λ, hᵢ⟩ + 1`. -/
+/-- In rank one, for generic `q` and `⟨λ, hᵢ⟩ = n ≥ 0`, `dim V(λ) = n + 1`. -/
 theorem finrank_irreducibleIntegrable_of_subsingleton (hq : IsGenericQuantumParameter q) (i : ι)
     {n : ℕ} (hn : D.pairing lam (D.coroot i) = n) :
     finrank K (IrreducibleIntegrable D q lam) = n + 1 := by
