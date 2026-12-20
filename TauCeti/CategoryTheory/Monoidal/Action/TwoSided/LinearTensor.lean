@@ -21,7 +21,7 @@ extends from pure tensor morphisms to all morphisms by linearity.
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
-  Example 7.9.14.
+  Definition 2.1.5, Example 7.4.2, and Example 7.9.14.
 -/
 
 public section
@@ -69,12 +69,11 @@ theorem twoSidedLinearTensorFunctor_map_tmul_app
   dsimp only [twoSidedLinearTensorFunctor]
   -- Evaluate the transported lifted map before using the pure tensor formula.
   repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
-  simp [twoSidedTensorBifunctor, tensorHom_def]
+  simp only [tensorHom_def, LinearTensor.lift_obj, twoSidedTensorBifunctor_map_app_app,
+    whiskerRight_tensor, Category.assoc, twoSidedTensorBifunctor_obj_map_app,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   -- These transports come from the defining object comparison.
   repeat' first | erw [eqToHom_refl] | erw [Category.id_comp] | erw [Category.comp_id]
-  -- Associate the explicit whiskering composite through its semireducible carriers.
-  repeat' erw [Category.assoc]
-  exact (Eq.refl _).symm
 
 @[simp]
 theorem twoSidedLinearTensorFunctor_obj_map (P : LinearTensor k C Cᴹᵒᵖ)

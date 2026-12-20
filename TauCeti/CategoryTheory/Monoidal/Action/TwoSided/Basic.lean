@@ -24,7 +24,7 @@ coherence laws are developed in the other `TwoSided` modules.
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
-  Example 7.9.14.
+  Definition 2.1.5, Example 7.4.2, and Example 7.9.14.
 -/
 
 public section
@@ -121,18 +121,16 @@ instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Additive where
     intro Y Y' f g
     apply NatTrans.ext
     funext Z
-    simp [twoSidedTensorBifunctor]
-    -- Evaluate addition or scalar multiplication of the nested natural transformations.
-    repeat' erw [NatTrans.app_add]
+    change X ◁ (Z ◁ (f + g).unmop) = X ◁ (Z ◁ f.unmop) + X ◁ (Z ◁ g.unmop)
+    rw [unmop_add, MonoidalPreadditive.whiskerLeft_add, MonoidalPreadditive.whiskerLeft_add]
 
 instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Linear k where
   map_smul := by
     intro Y Y' f a
     apply NatTrans.ext
     funext Z
-    simp [twoSidedTensorBifunctor]
-    -- Evaluate addition or scalar multiplication of the nested natural transformations.
-    repeat' erw [NatTrans.app_smul]
+    change X ◁ (Z ◁ (a • f).unmop) = a • X ◁ (Z ◁ f.unmop)
+    rw [unmop_smul, MonoidalLinear.whiskerLeft_smul, MonoidalLinear.whiskerLeft_smul]
 
 instance : (twoSidedTensorBifunctor C).Additive where
   map_add := by
@@ -141,9 +139,8 @@ instance : (twoSidedTensorBifunctor C).Additive where
     funext Y
     apply NatTrans.ext
     funext Z
-    simp [twoSidedTensorBifunctor]
-    -- Evaluate addition or scalar multiplication of the nested natural transformations.
-    repeat' erw [NatTrans.app_add]
+    change (f + g) ▷ (Z ⊗ unmop Y) = f ▷ (Z ⊗ unmop Y) + g ▷ (Z ⊗ unmop Y)
+    exact MonoidalPreadditive.add_whiskerRight _ _
 
 instance : (twoSidedTensorBifunctor C).Linear k where
   map_smul := by
@@ -152,9 +149,8 @@ instance : (twoSidedTensorBifunctor C).Linear k where
     funext Y
     apply NatTrans.ext
     funext Z
-    simp [twoSidedTensorBifunctor]
-    -- Evaluate addition or scalar multiplication of the nested natural transformations.
-    repeat' erw [NatTrans.app_smul]
+    change (a • f) ▷ (Z ⊗ unmop Y) = a • f ▷ (Z ⊗ unmop Y)
+    exact MonoidalLinear.smul_whiskerRight _ _ _
 
 end Bifunctor
 

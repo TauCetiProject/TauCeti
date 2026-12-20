@@ -20,7 +20,7 @@ canonical two-sided tensoring to a monoidal Deligne-product action.
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
-  Example 7.9.14.
+  Definition 2.1.5, Example 7.4.2, and Example 7.9.14.
 -/
 
 public section
