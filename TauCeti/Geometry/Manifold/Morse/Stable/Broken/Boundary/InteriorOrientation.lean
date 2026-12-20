@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenE
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice.Orientation
+public import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Homological orientations of the unbroken trajectories in every index difference

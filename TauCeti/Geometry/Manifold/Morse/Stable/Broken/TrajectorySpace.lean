@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelPath
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Order.OrderClosed
 
@@ -89,8 +90,6 @@ empty unless `y` has smaller index than `x`
   `IsAdaptedPseudoGradient.coe_morseBrokenTrajectorySpaceLevelHomeomorph_symm_apply`: the level
   homeomorphism reads off the point of an unbroken trajectory on the level, and its inverse sends a
   point of the slice to the unbroken trajectory through it.
-* `TauCeti.IsAdaptedPseudoGradient.ne_of_mem_preimage_Ioo`: a level of the trajectory space from
-  `x` to `y` separates `x` and `y`.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_assoc`,
   `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary`:
   the composition maps of the trajectory spaces are associative and land in the boundary.
@@ -170,11 +169,6 @@ theorem notMem_morseBrokenTrajectorySpaceBoundary {x y : M}
     w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y ↔ (w : c ⁻¹' Ioo (f y) (f x) → M) ∈
       hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
   not_not
-
-omit [TopologicalSpace M] [CompactSpace M] [T2Space M] in
-/-- A level of the trajectory space from `x` to `y` separates `x` and `y`. -/
-theorem ne_of_mem_preimage_Ioo {x y : M} (i : c ⁻¹' Ioo (f y) (f x)) : x ≠ y :=
-  ne_of_apply_ne f (i.property.1.trans i.property.2).ne'
 
 section Unbroken
 
