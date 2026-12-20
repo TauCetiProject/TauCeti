@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Indicator
+public import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Functions with values in `{0, 1}` are indicator functions
@@ -18,6 +19,8 @@ the indicator vector of a set of coordinates, as for the states of the component
 
 * `Set.eq_indicator_one_of_eq_zero_or_eq_one`: if `f x = 0 ∨ f x = 1` for all `x`, then
   `f = {x | f x = 1}.indicator 1`.
+* `Set.exists_finset_eq_indicator_one`: on a finite type, such a function is the indicator
+  function of a `Finset`.
 -/
 
 public section
@@ -34,5 +37,13 @@ theorem eq_indicator_one_of_eq_zero_or_eq_one {f : α → M} (hf : ∀ x, f x = 
     · rw [indicator_of_mem (show x ∈ {x | f x = 1} from h), Pi.one_apply, h]
     · rw [indicator_of_notMem (show x ∉ {x | f x = 1} from h)]
       exact (hf x).resolve_right h
+
+/-- On a finite type, a function with values in `{0, 1}` is the indicator function of a
+`Finset`. -/
+theorem exists_finset_eq_indicator_one [Finite α] {f : α → M} (hf : ∀ x, f x = 0 ∨ f x = 1) :
+    ∃ s : Finset α, f = (s : Set α).indicator 1 :=
+  ⟨(toFinite _).toFinset, by
+    rw [Finite.coe_toFinset]
+    exact eq_indicator_one_of_eq_zero_or_eq_one hf⟩
 
 end Set
