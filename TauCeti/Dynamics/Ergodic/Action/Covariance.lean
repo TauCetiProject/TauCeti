@@ -83,7 +83,7 @@ theorem exists_selector (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeas
       F (k • x) = (actionComponentKernel U μ x).map (k • ·) := by
   obtain ⟨m', hm', hm, -⟩ := exists_isFiniteMeasure_absolutelyContinuous m
   let η := (m'.prod μ).map (fun p : K × X ↦ p.1 • p.2)
-  have : SMulInvariantMeasure U X η := h.invariant_mixture m'
+  have : SMulInvariantMeasure U X η := h.smulInvariantMeasure_map_prod m'
   obtain ⟨D, hD, hd⟩ := exists_countable_dense_subgroup U
   obtain ⟨S, hs, hsel⟩ := exists_conull_forall_ergodicSMul_ae_actionComponentKernel_eq D η
   let F := actionComponentKernel D η
@@ -104,7 +104,7 @@ theorem exists_selector (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeas
   intro ν hν her hsν
   have : IsProbabilityMeasure (ν.map (k • ·)) :=
     (Measure.isProbabilityMeasure_map_iff (measurable_const_smul k).aemeasurable).mpr hν
-  have := h.ergodic_map (μ := ν) k
+  have := h.ergodicSMul_map (μ := ν) k
   exact ae_of_ae_map (measurable_const_smul k).aemeasurable (hsel _ inferInstance
     (D.ergodicSMul_of_dense (μ := ν.map (k • ·)) hd)
     ((measurableEmbedding_const_smul k).ae_map_iff.mpr hsν))

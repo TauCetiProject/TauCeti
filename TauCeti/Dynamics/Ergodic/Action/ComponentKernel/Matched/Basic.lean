@@ -35,8 +35,9 @@ variable {G X : Type*} [Group G]
   {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
   {C : Set X} {V : Set U} {x x' : X} {b : G}
 
-/-- The two endpoint probabilities are those of the two starting points,
-up to moving the endpoints by elements of a compact set. -/
+/-- Both endpoints lie in `C`. There are `u, v ∈ V` and `z ∈ C` with
+`(v⁻¹ * b * u) • z ∈ C`. The components at the endpoints equal the components
+at `z` and `(v⁻¹ * b * u) • z`, respectively. -/
 def Matched (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] (C : Set X) (V : Set U)
     (x x' : X) (b : G) : Prop :=
   ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
@@ -53,18 +54,6 @@ theorem matched_iff :
     x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
       actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z) := Iff.rfl
 
-/-- Two points match when the shifts and the common point satisfy the component conditions. -/
-theorem Matched.of_witnesses (h :
-  ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
-    x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
-      actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z)) :
-    Matched U μ C V x x' b := matched_iff.mpr h
-
-/-- Extract the shifts and the common point from a match. -/
-theorem Matched.exists_witnesses (h : Matched U μ C V x x' b) :
-  ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
-    x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
-      actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z) := matched_iff.mp h
 
 end
 
@@ -73,7 +62,8 @@ variable (h : ComponentDomain U μ C)
 include h
 
 /-- Two points on one subgroup orbit in the domain have the same component law. -/
-theorem component_eq [MeasurableConstSMul U X] (hx : x ∈ C) (u : U) (hu : u • x ∈ C) :
+theorem actionComponentKernel_eq_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u : U)
+    (hu : u • x ∈ C) :
     actionComponentKernel U μ x = actionComponentKernel U μ (u • x) := by
   have := h.invariant x hx
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
@@ -90,13 +80,13 @@ theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈
   have he' : (v.val⁻¹ * b * u.val) • z = w := by
     rw [mul_smul, mul_smul, ← Subgroup.smul_def u, huz, he, ← hvw, Subgroup.smul_def v,
       inv_smul_smul]
-  apply Matched.of_witnesses
+  apply matched_iff.mpr
   refine ⟨u, hu, v, hv, z, hz, hx, ?_, hx', he' ▸ hw, ?_⟩
-  · simpa only [hz'] using h.component_eq hx (u⁻¹ * r) (hz'.symm ▸ hz)
+  · simpa only [hz'] using h.actionComponentKernel_eq_smul hx (u⁻¹ * r) (hz'.symm ▸ hz)
   · rw [he']
-    simpa only [hw'] using h.component_eq hx' (v⁻¹ * s) (hw'.symm ▸ hw)
+    simpa only [hw'] using h.actionComponentKernel_eq_smul hx' (v⁻¹ * s) (hw'.symm ▸ hw)
 
-/-- Both endpoints and both extra translates range over compact sets. -/
+/-- For compact `V`, the triples `(x, x', b)` that match form a closed set in `X × X × G`. -/
 theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
     (hV : IsCompact V) :
     IsClosed {p : X × X × G | Matched U μ C V p.1 p.2.1 p.2.2} := by
@@ -120,10 +110,10 @@ theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [Continuous
 
 /-- When the two starting points coincide, a match in the normalizer
 gives a symmetry of that component. -/
-theorem symmetry [MeasurableConstSMul G X] (hm : Matched U μ C V x x b)
+theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X] (hm : Matched U μ C V x x b)
     (hb : b ∈ Subgroup.normalizer (U : Set G)) :
     b ∈ (actionComponentKernel U μ x).smulStabilizer G := by
-  obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := hm.exists_witnesses
+  obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := matched_iff.mp hm
   let L := (actionComponentKernel U μ x).smulStabilizer G
   have hU : U ≤ L := Measure.le_smulStabilizer_iff.mpr (h.invariant x hx)
   have hn := Subgroup.le_normalizer (H := U)

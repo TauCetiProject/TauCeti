@@ -38,8 +38,9 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 include hU
 
-/-- The equality holds on all pairs in the chosen set, including pairs
-from different ergodic components. -/
+/-- On a conull set `Q`, if `k` normalizes `U` and `x, k • x ∈ Q`, the component at
+`k • x` is the image under `k` of the component at `x`. The points can belong to
+different ergodic components. -/
 theorem exists_conull_normalizer_covariant [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k ∈ Subgroup.normalizer (U : Set G),
       k • x ∈ Q → (actionComponentKernel U μ x).map (k • ·) =
@@ -57,7 +58,7 @@ theorem exists_conull_normalizer_covariant [IsFiniteMeasure μ] [SMulInvariantMe
 
 /-- For an ergodic probability, every return to the conull set by a
 normalizing element is a symmetry of the probability. -/
-theorem exists_conull_normalizer_returns [IsProbabilityMeasure μ] [ErgodicSMul U X μ] :
+theorem exists_conull_forall_mem_smulStabilizer [IsProbabilityMeasure μ] [ErgodicSMul U X μ] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k ∈ Subgroup.normalizer (U : Set G),
       k • x ∈ Q → k ∈ μ.smulStabilizer G := by
   obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_covariant μ

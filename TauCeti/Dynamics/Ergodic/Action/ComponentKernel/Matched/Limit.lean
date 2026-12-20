@@ -11,10 +11,8 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 /-!
 # Recovering symmetries from limits of matched endpoints
 
-A symmetry of the component that normalizes the acting group realizes
-a prescribed value of a continuous map. One application uses coset
-coordinates. First pass to a limit at fixed precision. Then let the
-precision tend to zero.
+For matched endpoints with a common limit, arbitrarily close approximations in a compact
+set yield an exact value of a continuous map on the stabilizer of the limit component.
 
 ## References
 
@@ -40,10 +38,11 @@ variable {G X Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 include h
 
-/-- A symmetry in the compact set realizes the target value. The sets
-`D n` specify allowed displacements. Each of their limits must normalize
-the acting subgroup. -/
-theorem exists_symmetry_of_approximation (hU : IsClosed (U : Set G))
+/-- Suppose `a` and `a'` tend to `x`, and limits of allowed displacements normalize `U`.
+For each positive `ε`, suppose arbitrarily late pairs match with shifts in a fixed compact
+set for that `ε` and some `g ∈ K ∩ D i` with `dist y (q g) ≤ ε`. Then some element of
+`K` normalizes `U`, fixes the component of `x`, and has image `y` under `q`. -/
+theorem exists_mem_smulStabilizer_of_frequently_matched (hU : IsClosed (U : Set G))
     (hK : IsCompact K) (hq : ContinuousOn q K) {y : Y}
     {a a' : ℕ → X} (ha : Tendsto a atTop (𝓝 x)) (ha' : Tendsto a' atTop (𝓝 x))
     {D : ℕ → Set G}
@@ -73,7 +72,7 @@ theorem exists_symmetry_of_approximation (hU : IsClosed (U : Set G))
   have hgm : Matched U μ C V x x g := (h.isClosed_matched hv).mem_of_tendsto
     ((ha.comp hs.tendsto_atTop).prodMk_nhds ((ha'.comp hs.tendsto_atTop).prodMk_nhds ht))
       (Eventually.of_forall fun i ↦ hm (φ i))
-  refine ⟨q g, ⟨g, ⟨⟨hg, hgn⟩, h.symmetry hgm hgn⟩, rfl⟩, ?_⟩
+  refine ⟨q g, ⟨g, ⟨⟨hg, hgn⟩, h.mem_smulStabilizer_of_matched hgm hgn⟩, rfl⟩, ?_⟩
   have hqg := (hq g hg).tendsto.comp (tendsto_nhdsWithin_iff.mpr
     ⟨ht, Eventually.of_forall fun i ↦ hf (φ i)⟩)
   exact lt_of_le_of_lt (le_of_tendsto (tendsto_const_nhds.dist hqg)

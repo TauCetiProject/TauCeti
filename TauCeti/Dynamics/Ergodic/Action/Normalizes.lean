@@ -43,19 +43,10 @@ theorem normalizesAction_iff :
 
 namespace NormalizesAction
 
-/-- A family of transports for the action gives a normalizing action. -/
-theorem of_forall_exists
-    (h : ∀ k : K, ∀ u : U, ∃ v : U, ∀ x : X, u • k • x = k • v • x) :
-    NormalizesAction U K X := normalizesAction_iff.mpr h
-
-/-- Move a transformation of the original action through a normalizing element. -/
-theorem exists_smul_eq (h : NormalizesAction U K X) (k : K) (u : U) :
-    ∃ v : U, ∀ x : X, u • k • x = k • v • x := normalizesAction_iff.mp h k u
-
 /-- A subgroup of the normalizer transports the restricted action. -/
 theorem of_le_normalizer {G Y : Type*} [Group G] [MulAction G Y] {A B : Subgroup G}
     (h : B ≤ Subgroup.normalizer (A : Set G)) : NormalizesAction A B Y := by
-  apply of_forall_exists
+  apply normalizesAction_iff.mpr
   intro b a
   have hi : b.val⁻¹ * a.val * (b.val⁻¹)⁻¹ ∈ A :=
     (Subgroup.mem_normalizer_iff.mp (h (B.inv_mem b.property)) a.val).mp a.property
@@ -69,22 +60,22 @@ include h
 
 omit [MeasurableConstSMul U X] in
 /-- Pushforward by a normalizing element preserves invariance. -/
-theorem invariant_map [SMulInvariantMeasure U X μ] (k : K) :
+theorem smulInvariantMeasure_map [SMulInvariantMeasure U X μ] (k : K) :
     SMulInvariantMeasure U X (μ.map (k • ·)) := by
   constructor
   intro u A hA
-  obtain ⟨v, hv⟩ := h.exists_smul_eq k u
+  obtain ⟨v, hv⟩ := normalizesAction_iff.mp h k u
   simp only [(measurableEmbedding_const_smul k).map_apply, preimage_preimage, hv]
   exact SMulInvariantMeasure.measure_preimage_smul v (hA.preimage (measurable_const_smul k))
 
 omit [MeasurableConstSMul U X] in
 /-- Pushforward by a normalizing element preserves ergodicity. -/
-theorem ergodic_map [ErgodicSMul U X μ] (k : K) : ErgodicSMul U X (μ.map (k • ·)) := by
-  have := h.invariant_map (μ := μ) k
+theorem ergodicSMul_map [ErgodicSMul U X μ] (k : K) : ErgodicSMul U X (μ.map (k • ·)) := by
+  have := h.smulInvariantMeasure_map (μ := μ) k
   constructor
   intro A hA he
   have hi (u : U) : (u • ·) ⁻¹' ((k • ·) ⁻¹' A) =ᵐ[μ] (k • ·) ⁻¹' A := by
-    obtain ⟨v, hv⟩ := h.exists_smul_eq k⁻¹ u
+    obtain ⟨v, hv⟩ := normalizesAction_iff.mp h k⁻¹ u
     have hv' (x : X) : k • u • x = v • k • x := by
       simpa using congrArg (k • ·) (hv (k • x))
     filter_upwards [ae_of_ae_map (measurable_const_smul k).aemeasurable (he v)] with x hx
@@ -96,18 +87,23 @@ theorem ergodic_map [ErgodicSMul U X μ] (k : K) : ErgodicSMul U X (μ.map (k �
 
 variable [MeasurableSpace K] [MeasurableSMul₂ K X]
 
+open scoped ProbabilityTheory in
 omit [MeasurableConstSMul K X] in
-/-- Average over any finite distribution on the normalizing group. -/
-theorem invariant_mixture [SFinite μ] [SMulInvariantMeasure U X μ] (m : Measure K) :
+/-- For any measure on the normalizing group, the action map sends its product
+with the original measure to a measure invariant under the original action. -/
+theorem smulInvariantMeasure_map_prod [SFinite μ] [SMulInvariantMeasure U X μ] (m : Measure K) :
     SMulInvariantMeasure U X ((m.prod μ).map (fun p ↦ p.1 • p.2)) := by
   let f : K → X → X := (· • ·)
   have hf : Measurable (Function.uncurry f) := measurable_smul
   let κ : ProbabilityTheory.Kernel K X :=
     ⟨fun k ↦ μ.map (f k), TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry hf⟩
-  change SMulInvariantMeasure U X ((m.prod μ).map (Function.uncurry f))
-  rw [Measure.map_uncurry_prod_eq_bind_map m μ hf.aemeasurable]
+  have he : (fun p : K × X ↦ p.1 • p.2) = Function.uncurry f := by
+    simp only [Function.uncurry_def, f]
+  have hκ : m.bind (fun k ↦ μ.map (f k)) = κ ∘ₘ m := by
+    simp only [κ, ProbabilityTheory.Kernel.coe_mk]
+  rw [he, Measure.map_uncurry_prod_eq_bind_map m μ hf.aemeasurable, hκ]
   exact TauCeti.MeasureTheory.smulInvariantMeasure_comp (κ := κ) (π := m)
-    (Eventually.of_forall fun k ↦ h.invariant_map k)
+    (Eventually.of_forall fun k ↦ h.smulInvariantMeasure_map k)
 
 end NormalizesAction
 
