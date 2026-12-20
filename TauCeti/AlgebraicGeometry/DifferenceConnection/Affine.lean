@@ -337,8 +337,15 @@ def affineEquivalence :
       ObjectProperty.FullSubcategory.id_hom, FrobeniusModuleCat.id_hom_f,
       affineToFrobeniusModule_map_hom_hom_f, affineUnitIso_hom_app_hom_hom_hom,
       affineCounitIso_hom_app_hom_hom_f]
-    exact congrArg (fun k ↦ k.hom)
+    have htriangle := congrArg (fun k ↦ k.hom)
       ((finiteProjectiveEquiv R).symm.functor_unitIso_comp E.sheaf)
+    -- Write the symmetric triangle with the inverse unit and counit of the original equivalence.
+    change (((finiteProjectiveEquiv R).inverse.map ((finiteProjectiveEquiv R).counitIso.inv.app
+      E.sheaf)) ≫ (finiteProjectiveEquiv R).unitIso.inv.app
+        ((finiteProjectiveEquiv R).inverse.obj E.sheaf)).hom = _ at htriangle
+    simp only [ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_inverse_map_hom,
+      finiteProjectiveEquiv_unitIso_inv_app_hom] at htriangle
+    exact htriangle
 
 @[simp]
 lemma affineEquivalence_functor :
@@ -496,18 +503,16 @@ def affineEquivalencePullbackIso :
       (FrobeniusModuleCat.map_extendScalars_frobenius f.hom _ _ fun m ↦ by
         rw [moduleSpecΓPullbackFiniteLocallyFreeIso_app]
         exact affineToFrobeniusModulePullbackIso_frobenius f σ τ h E m))
-    fun {X Y} g ↦ ObjectProperty.hom_ext _ <| FrobeniusModuleCat.hom_ext <| by
+    fun {X Y} g ↦ ObjectProperty.hom_ext _ <| by
+      simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom,
+        ObjectProperty.homMk_hom]
+      refine FrobeniusModuleCat.isoMkOfFrobenius_hom_naturality _ _ _ _ _ _ ?_
       have hnat := (moduleSpecΓPullbackFiniteLocallyFreeIso f).hom.naturality g.hom.hom
       simp only [Functor.comp_map, ObjectProperty.ι_map] at hnat
-      simp only [Functor.comp_map, ObjectProperty.FullSubcategory.comp_hom,
-        FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.extendScalarsFiniteProjective_map_hom,
-        FrobeniusModuleCat.extendScalars_map_hom_f, ObjectProperty.isoMk_hom,
-        ObjectProperty.homMk_hom, affineToFrobeniusModule_map_hom_hom_f, pullbackTop_map_hom]
-      refine (congrArg (fun k ↦ _ ≫ k) (FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f _ _)).trans
-        (hnat.trans ?_)
-      exact (congrArg (fun k ↦ k ≫
-        moduleSpecΓFunctor.map ((FiniteLocallyFreeSheaf.pullback (Spec.map f)).map g.hom.hom).hom)
-        (FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f _ _)).symm
+      simp only [Functor.comp_map, FrobeniusModuleCat.extendScalarsFiniteProjective_map_hom,
+        FrobeniusModuleCat.extendScalars_map_hom_f, affineToFrobeniusModule_map_hom_hom_f,
+        pullbackTop_map_hom, Iso.app_hom]
+      exact hnat
 
 @[simp]
 lemma affineEquivalencePullbackIso_hom_app_hom_hom_f

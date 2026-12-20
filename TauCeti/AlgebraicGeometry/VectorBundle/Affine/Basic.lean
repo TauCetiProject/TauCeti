@@ -218,6 +218,15 @@ def finiteProjectiveEquiv :
   functor_unitIso_comp M :=
     ObjectProperty.hom_ext _ (tilde.adjunction.left_triangle_components M.obj)
 
+/-- The inverse unit of `finiteProjectiveEquiv` evaluates global sections of the associated
+sheaf in the original finite projective module. -/
+@[simp]
+theorem finiteProjectiveEquiv_unitIso_inv_app_hom
+    (M : (finiteProjectiveModules R).FullSubcategory) :
+    ((finiteProjectiveEquiv R).unitIso.inv.app M).hom =
+      (tilde.toTildeΓNatIso (R := R)).inv.app M.obj :=
+  rfl
+
 /-- The counit of `finiteProjectiveEquiv` is the canonical isomorphism from the sheaf associated
 with the global sections of a finite locally free sheaf to the sheaf itself. -/
 @[simp]

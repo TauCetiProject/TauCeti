@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.TopComplement
-public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Functoriality
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
 /-!
 # Pole-free relative difference connections
@@ -279,7 +277,7 @@ private lemma pullbackTopOfEqId_hom_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k)
         (FiniteLocallyFreeSheaf.pullbackId X).hom.app E.sheaf := by
   subst k
   rw [eqToHom_refl, NatTrans.id_app, Category.id_comp]
-  change ((pullbackId σ ⊤ hk).hom.app E).hom.hom = _
+  dsimp only [pullbackTopOfEqId]
   exact (pullbackId_hom_app_hom_hom σ ⊤ hk E).trans
     (Category.id_comp ((FiniteLocallyFreeSheaf.pullbackId X).hom.app E.sheaf))
 
@@ -290,7 +288,7 @@ private lemma pullbackTopOfEqId_inv_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k)
         (eqToHom (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) h).symm).app E.sheaf := by
   subst k
   rw [eqToHom_refl, NatTrans.id_app, Category.comp_id]
-  change ((pullbackId σ ⊤ hk).inv.app E).hom.hom = _
+  dsimp only [pullbackTopOfEqId]
   exact (pullbackId_inv_app_hom_hom σ ⊤ hk E).trans
     (Category.comp_id ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf))
 
