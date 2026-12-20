@@ -200,19 +200,10 @@ theorem sum_pow_mul_sq_walshCoeff_le_influence_rpow {ρ : ℝ} (hρ₀ : 0 ≤ �
     {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) (i : ι) :
     ∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2 ≤
       influence i f ^ (2 / (1 + ρ)) := by
-  -- The absolute derivative is an indicator, so every positive moment is its mean.
-  have hm : (𝔼 x, |cubeDeriv i f x| ^ (1 + ρ)) = influence i f := by
-    rw [← expect_abs_cubeDeriv i hf]
-    refine expect_congr rfl fun x _ ↦ ?_
-    have hp : 1 + ρ ≠ 0 := by positivity
-    rcases cubeDeriv_eq_zero_or_eq_one_or_eq_neg_one i hf x with h | h | h <;>
-      simp [h, Real.zero_rpow hp]
-  rw [← noiseStability_cubeDeriv, noiseStability_def]
-  refine (expect_mul_noise_le_cubeNorm_mul_cubeNorm hρ₀ hρ₀ (by nlinarith)
-    (sq ρ).le _ _).trans_eq ?_
-  rw [cubeNorm_def, hm, ← sq, ← Real.rpow_mul_natCast (influence_nonneg i f)]
-  congr 1
-  ring
+  rw [← noiseStability_cubeDeriv, ← expect_abs_cubeDeriv i hf]
+  refine noiseStability_le_rpow hρ₀ hρ₁ (abs_cubeDeriv_le i ?_)
+  intro x
+  rcases hf x with h | h <;> simp [h]
 
 /-- **Edge-isoperimetric Kahn–Kalai–Linial theorem.** For a sign-valued function of
 nonzero variance, some coordinate has influence at least `(9 / r²) * 9^(-r)`, where
