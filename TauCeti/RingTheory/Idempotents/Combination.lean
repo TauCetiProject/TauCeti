@@ -230,11 +230,10 @@ noncomputable def _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents :
     (CompleteOrthogonalIdempotents.single fun _ : ι => R).map f.toRingHom⟩
   invFun e := e.property.linearCombinationAlgHom
   left_inv f := AlgHom.ext fun a => by
-    rw [linearCombinationAlgHom_apply]
-    have h (i : ι) : a i • f (Pi.single i 1) = f (Pi.single i (a i)) := by
-      rw [← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one]
-    exact (Finset.sum_congr rfl fun i _ => h i).trans
-      ((map_sum f _ _).symm.trans (congrArg f (Finset.univ_sum_single a)))
+    have h (i : ι) : (Pi.single i 1 : ι → R) = fun j ↦ if i = j then 1 else 0 :=
+      funext fun j ↦ by simp [Pi.single_apply, eq_comm]
+    simpa [linearCombinationAlgHom_apply, h] using
+      (LinearMap.pi_apply_eq_sum_univ f.toLinearMap a).symm
   right_inv e := by
     refine Subtype.ext (funext fun i => ?_)
     simp [linearCombinationAlgHom_apply, Pi.single_apply]
@@ -242,7 +241,7 @@ noncomputable def _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents :
 /-- The idempotent of `algHomPiEquivCompleteOrthogonalIdempotents` at `i` is the image of
 `Pi.single i 1`. -/
 @[simp]
-theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
+theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
     (f : (ι → R) →ₐ[R] A) (i : ι) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val i = f (Pi.single i 1) :=
   (rfl)
@@ -257,7 +256,7 @@ theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_symm_apply [De
 
 /-- Naturality of `algHomPiEquivCompleteOrthogonalIdempotents`: composing with an algebra map
 `g : A →ₐ[R] B` applies `g` to each idempotent. -/
-theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
+theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
     {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R] B) (f : (ι → R) →ₐ[R] A) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι B (g.comp f)).val =
       g ∘ (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val :=
