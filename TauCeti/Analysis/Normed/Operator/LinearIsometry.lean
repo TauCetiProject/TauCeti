@@ -23,6 +23,8 @@ This lets regularity of an operator-valued map be checked after a closed isometr
 of the codomain, for instance of alternating maps into multilinear maps. We also record
 submodule codomain restriction (`LinearIsometry.codRestrict`) and dense-range surjectivity for
 complete domains (`LinearIsometry.surjective_of_denseRange`, `LinearIsometry.equivOfDenseRange`).
+From a complete domain, the range of a linear isometry is the closed linear span of the image of
+any family with dense linear span (`LinearIsometry.range_eq_topologicalClosure_span_comp`).
 Precomposition with a linear isometry transfers two-sided norm bounds with the same distortion
 and positive lower scale (`LinearIsometry.exists_continuousLinearMap_of_exists`).
 
@@ -167,6 +169,22 @@ noncomputable def equivOfDenseRange (i : E →ₛₗᵢ[σ₁₂] F) (hi : Dense
 @[simp] theorem coe_equivOfDenseRange (i : E →ₛₗᵢ[σ₁₂] F) (hi : DenseRange i) :
     ⇑(i.equivOfDenseRange hi) = i := (rfl)
 end DenseRange
+
+section DenseSpan
+variable {R ι E F : Type*} [Semiring R] [NormedAddCommGroup E] [Module R E] [CompleteSpace E]
+  [ContinuousConstSMul R E] [NormedAddCommGroup F] [Module R F] [ContinuousConstSMul R F]
+
+/-- The range of a linear isometry from a complete normed module is the closed linear span of the
+image of any family whose linear span is dense in the source. -/
+theorem range_eq_topologicalClosure_span_comp (i : E →ₗᵢ[R] F) {v : ι → E}
+    (hv : (Submodule.span R (range v)).topologicalClosure = ⊤) :
+    LinearMap.range i.toLinearMap = (Submodule.span R (range (i ∘ v))).topologicalClosure := by
+  refine SetLike.coe_injective ?_
+  rw [LinearMap.coe_range, Submodule.topologicalClosure_coe, range_comp,
+    ← coe_toLinearMap, ← Submodule.map_span, Submodule.map_coe, coe_toLinearMap,
+    i.isometry.isClosedEmbedding.closure_image_eq, ← Submodule.topologicalClosure_coe, hv,
+    Submodule.top_coe, image_univ]
+end DenseSpan
 
 end LinearIsometry
 
