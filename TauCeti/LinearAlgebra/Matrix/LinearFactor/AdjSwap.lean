@@ -163,10 +163,8 @@ theorem adjFactorSwap_fromBlocks {i : Fin (d - 1)}
   funext k
   unfold adjFactorSwap
   rw [factorSwap_fromBlocks h]
-  rcases strand_cases i k with rfl | rfl | ⟨h₁, h₂⟩
-  · simp
-  · simp [(strand_ne_strandSucc i).symm]
-  · simp [h₁, h₂]
+  simp only [Function.apply_update₂ (fun (_ : Fin d) (A : Matrix n n K) (B : Matrix m m K) ↦
+    fromBlocks A 0 0 B)]
 
 end Blocks
 
@@ -219,6 +217,22 @@ theorem adjFactorSwapPresentation_denom (d : ℕ) (n R : Type*) [CommRing R] [Fi
       let Y := coordMatrix (Fin d) n n R (strandSucc i)
       sylvesterDet Y X * (sylvesterAdj Y X).det := (rfl)
 
+
+variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
+
+private theorem eval_det_sylvesterAdj_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
+    : MvPolynomial.eval (matrixTupleCoords (Fin d) n n K X)
+      (sylvesterAdj (coordMatrix (Fin d) n n K (strandSucc i))
+        (coordMatrix (Fin d) n n K (strand i))).det =
+      (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
+      map_eval_coordMatrix]
+
+end Presentation
+
+end TauCeti
+
+namespace Fin
 section Entries
 
 variable {d : ℕ} {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n] (i : Fin (d - 1))
@@ -245,22 +259,6 @@ theorem adjFactorSwapPresentation_num_of_ne
   simp [adjFactorSwapPresentation, h₁, h₂]
 
 end Entries
-
-variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
-
-private theorem eval_det_sylvesterAdj_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
-    : MvPolynomial.eval (matrixTupleCoords (Fin d) n n K X)
-      (sylvesterAdj (coordMatrix (Fin d) n n K (strandSucc i))
-        (coordMatrix (Fin d) n n K (strand i))).det =
-      (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
-      map_eval_coordMatrix]
-
-end Presentation
-
-end TauCeti
-
-namespace Fin
 
 section Evaluation
 

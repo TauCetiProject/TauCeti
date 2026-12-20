@@ -18,8 +18,8 @@ For `X : Fin d → Matrix n n R`, `TauCeti.charmatrixProd X` is the ordered prod
 `(z I - X 0) ⋯ (z I - X (d - 1))`. We prove basic recursion, determinant, conjugation,
 block-diagonal and diagonal identities, and establish multi-factor
 uniqueness (`TauCeti.eq_of_charmatrixProd_eq`, `TauCeti.eq_of_charmatrixProd_eq_of_isAlgClosed`)
-when the characteristic polynomials are pairwise coprime (or have pairwise disjoint roots over an
-algebraically closed field).
+for prescribed characteristic polynomials in a fixed order, assuming pairwise coprimality
+(or pairwise disjoint roots over an algebraically closed field).
 
 ## References
 
