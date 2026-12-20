@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.TwoGenerators
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.Algebra.MonoidAlgebra.Units
 import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
 
 /-!
@@ -121,8 +122,7 @@ theorem twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_circleCos_eq_zer
       v circleCosMaxCrit = 0 := by
   set g := MooreLoopSpace.fundamentalGroupHom y₀
     (circleCosHalfLoop θ (hθ circleCosMaxCrit) (hθ circleCosMinCrit) 1)
-  have hu : IsUnit (single g r) :=
-    IsUnit.map MonoidAlgebra.singleHom (x := (r, g)) (Prod.isUnit_iff.2 ⟨hr, Group.isUnit g⟩)
+  have hu : IsUnit (single g r) := isUnit_single (Group.isUnit g) hr
   rw [TwistingCocycle.twistedDifferential_trivialGrading_zero_eq_zero_iff_of_forall_eq_or_eq _
       eq_circleCosMaxCrit_or_eq_circleCosMinCrit hind, TwistingCocycle.map_m,
     loopChainToGroupAlgebraDGAlgHom_apply,
@@ -150,8 +150,6 @@ theorem exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circle
         (trivialGrading R (MonoidAlgebra R (FundamentalGroup Y y₀))) 0 w = v) ↔
       v circleCosMaxCrit = 0 ∧
         MonoidAlgebra.augmentation R (FundamentalGroup Y y₀) (v circleCosMinCrit) = 0 := by
-  set t := FundamentalGroup.mapOfEq θ (hθ circleCosMaxCrit)
-    (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)
   rw [TwistingCocycle.exists_twistedDifferential_trivialGrading_zero_eq_iff_of_forall_eq_or_eq _
       eq_circleCosMaxCrit_or_eq_circleCosMinCrit hind, TwistingCocycle.map_m,
     loopChainToGroupAlgebraDGAlgHom_apply,
@@ -160,25 +158,12 @@ theorem exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circle
   refine and_congr_right fun _ ↦ ⟨fun ⟨a, ha⟩ ↦ ?_, fun hε ↦ ?_⟩
   · rw [← ha, map_mul, map_mul, map_sub, map_one, augmentation_single, sub_self, zero_mul,
       mul_zero]
-  -- Since `t` generates, the coefficient at the minimum is a left multiple `h (t - 1)`.
-  rw [← RingHom.mem_ker, MonoidAlgebra.ker_augmentation_eq_span_single_sub_one R hgen,
-    Ideal.mem_span_singleton'] at hε
-  obtain ⟨h, hh⟩ := hε
-  -- For every `g`, the unit `g r` commutes with `t - 1`, since `t` generates; so
-  -- `x = -(g r) (t - 1)`, and `-(h (g r)⁻¹) x = h (t - 1)`.
-  suffices ∀ g : FundamentalGroup Y y₀,
-      ∃ a, a * ((1 - single t 1) * single g r) = v circleCosMinCrit from this _
-  intro g
-  obtain ⟨U, hU⟩ := IsUnit.map MonoidAlgebra.singleHom (x := (r, g))
-    (Prod.isUnit_iff.2 ⟨hr, Group.isUnit g⟩)
-  rw [singleHom_apply] at hU
-  have hgt : Commute (single t 1 - 1) (single g r) := by
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hgen ▸ Subgroup.mem_top g)
-    exact (single_commute_single (hk ▸ (Commute.refl _).zpow_right k)
-      (Commute.one_left r)).sub_left (Commute.one_left _)
-  refine ⟨-(h * ↑U⁻¹), ?_⟩
-  rw [← neg_sub (single t 1) 1, neg_mul (single t 1 - 1), hgt.eq, ← hU, neg_mul_neg, mul_assoc,
-    ← mul_assoc (↑U⁻¹ : MonoidAlgebra R (FundamentalGroup Y y₀)), Units.inv_mul, one_mul, hh]
+  -- Since `t` generates, `t - 1` is central, so the entry is `-(g r) (t - 1)` for the unit
+  -- `-(g r)`, and the coefficient at the minimum is a left multiple of it.
+  rw [← neg_sub, neg_mul, (MonoidAlgebra.commute_single_sub_one_of_zpowers_eq_top hgen _).eq,
+    ← neg_mul]
+  exact MonoidAlgebra.exists_mul_mul_single_sub_one_eq_of_augmentation_eq_zero hgen
+    (isUnit_single (Group.isUnit _) hr).neg hε
 
 /-- **The twisted complex of the circle over the group ring is acyclic away from the minimum.**
 Let `θ` send the critical points of the cosine to `y₀`, let the image `t` of the loop once around
