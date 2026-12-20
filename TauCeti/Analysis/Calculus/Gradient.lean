@@ -82,7 +82,8 @@ chain rule for the gradient of a real profile composed with a real function.
   supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
   `ContDiffAt.eventually_differentiableAt_gradient`: the Hessian of a function `C²` at `x` is
-  continuous at `x`, and its gradient is differentiable near `x`.
+  continuous at `x`, and its gradient is differentiable near `x`;
+  `ContDiff.continuous_fderiv_gradient`: the Hessian of a `C²` function is continuous.
 * `TauCeti.hasGradientAt_mul_norm_sq_add` and `TauCeti.gradient_mul_norm_sq_add`: over `ℝ`, the
   quadratic `y ↦ (a / 2) ‖y‖² + c` has gradient `a • y` at `y`.
 * `TauCeti.hasGradientAt_norm_sq_sub` and `TauCeti.gradient_norm_sq_sub`: over `ℝ`, the function
@@ -354,6 +355,12 @@ theorem _root_.ContDiffAt.continuousAt_fderiv_gradient {E : Type*} [NormedAddCom
     [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} {x : E}
     (hf : ContDiffAt ℝ n f x) (hn : 2 ≤ n) : ContinuousAt (fderiv ℝ (∇ f)) x :=
   (hf.gradient_right (m := 1) hn).continuousAt_fderiv one_ne_zero
+
+/-- Over `ℝ`, the Hessian `fderiv ℝ (∇ f)` of a `Cⁿ` function with `2 ≤ n` is continuous. -/
+theorem _root_.ContDiff.continuous_fderiv_gradient {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} (hf : ContDiff ℝ n f)
+    (hn : 2 ≤ n) : Continuous (fderiv ℝ (∇ f)) :=
+  (hf.gradient_right (m := 1) hn).continuous_fderiv one_ne_zero
 
 /-- Over `ℝ`, the gradient of a function that is `C²` at `x` is differentiable near `x`. -/
 theorem _root_.ContDiffAt.eventually_differentiableAt_gradient {E : Type*} [NormedAddCommGroup E]

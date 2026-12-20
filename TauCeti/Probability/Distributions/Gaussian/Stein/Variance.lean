@@ -288,12 +288,6 @@ section Derivative
 variable {g : E → ℝ}
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- The derivative of the gradient of a `C²` function is continuous. -/
-private lemma continuous_fderiv_gradient_of_contDiff_two (hg : ContDiff ℝ 2 g) :
-    Continuous (fderiv ℝ (gradient g)) :=
-  (hg.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- The derivative in `x` of the integrand `e^{-t} ⟪∇g(x), ∇g(e^{-t} x + √(1 - e^{-2t}) y)⟫` of
 the Stein factor, at `p = (t, y)`. -/
 private def steinFactorDeriv (g : E → ℝ) (x : E) (p : ℝ × E) : E →L[ℝ] ℝ :=
@@ -421,7 +415,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_steinFactorDeriv (hg : ContDiff ℝ 2 g) :
     Continuous (fun q : E × (ℝ × E) ↦ steinFactorDeriv g q.1 q.2) := by
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
+  have hHc := hg.continuous_fderiv_gradient le_rfl
   unfold steinFactorDeriv
   fun_prop
 
@@ -544,7 +538,7 @@ private lemma integral_norm_fderiv_gaussianSteinFactor_sq_le_aux (hg : ContDiff 
         3 * ∫ x, ‖gradient g x‖ ^ 2 * mehlerAvg (fun t ↦ exp (-t) * exp (-t))
           (fun z ↦ ‖fderiv ℝ (gradient g) z‖) x ^ 2 ∂stdGaussian E := by
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
+  have hHc := hg.continuous_fderiv_gradient le_rfl
   have haK := abs_norm_le_of_norm_le hH
   have hbK := abs_norm_le_of_norm_le hG
   have iaP := IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
@@ -588,7 +582,7 @@ private lemma mehlerAvg_gradient_moments (hg : ContDiff ℝ 2 g) {K : ℝ} {k : 
         (fun z ↦ ‖fderiv ℝ (gradient g) z‖) x ^ 4 ∂stdGaussian E) ≤
         1 / 4 * √(∫ x, ‖fderiv ℝ (gradient g) x‖ ^ 4 ∂stdGaussian E) := by
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
+  have hHc := hg.continuous_fderiv_gradient le_rfl
   obtain ⟨iP4, hP4⟩ := integral_mehlerAvg_pow_four_le (w := fun t ↦ exp (-t)) (by fun_prop)
     (fun t ↦ (exp_pos _).le) (fun _ _ ↦ le_rfl) hgc.norm.measurable (fun _ ↦ norm_nonneg _)
     (abs_norm_le_of_norm_le hG)
@@ -616,7 +610,7 @@ theorem integral_norm_fderiv_gaussianSteinFactor_sq_le (hg : ContDiff ℝ 2 g)
   obtain ⟨C, m, hC⟩ := hg2
   obtain ⟨K, k, hG, hH⟩ := exists_norm_gradient_le hg hC
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
+  have hHc := hg.continuous_fderiv_gradient le_rfl
   have haK := abs_norm_le_of_norm_le hH
   have hbK := abs_norm_le_of_norm_le hG
   have ia4 : Integrable (fun x ↦ ‖fderiv ℝ (gradient g) x‖ ^ 4) (stdGaussian E) := by
