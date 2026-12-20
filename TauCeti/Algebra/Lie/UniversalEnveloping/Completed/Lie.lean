@@ -213,7 +213,9 @@ theorem truncatedLieToU_injective (k : ℕ) : Function.Injective (truncatedLieTo
   obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
   rw [LieIdeal.mkQ_apply, truncatedLieToU_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
   have ha : a ∈ DirectSum.degreeTail ℒ d.degree (k + 1) := by
-    rw [← comap_degreeFiltration_ι ℒ d.degree hneg (ι_injective_of_rat R L) (k + 1)]; exact hx
+    rw [← comap_degreeFiltration_ι ℒ d.degree hneg (ι_injective_of_rat R L) (k + 1),
+      Submodule.mem_comap, Submodule.restrictScalars_mem]
+    exact hx
   exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr ((d.mem_degreeIdeal_iff ℒ).mpr fun n hn =>
     (DirectSum.mem_degreeTail_iff ℒ d.degree).mp ha n (by omega))
 
