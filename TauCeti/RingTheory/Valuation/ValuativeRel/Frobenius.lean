@@ -365,24 +365,24 @@ theorem exists_transcendental_of_valuation_sub_pow_lt_one
     _ = π ^ (m + 1) * ((σ₀ ^ m) w - w) := by
         rw [hw, map_mul, map_pow, (σ₀ ^ m).commutes ϖ, mul_sub]
 
-/-- **Lifting a Frobenius eigenvector with prescribed residue.** Suppose `𝒪[K]` is a discrete
-valuation ring, the value-group map is surjective, `𝒪[L]` is `𝓂[L]`-adically precomplete and
+/-- **Lifting a Frobenius eigenvector with prescribed residue.** Suppose `𝒪[L]` is a discrete
+valuation ring with a `σ`-fixed uniformizer, `𝒪[L]` is `𝓂[L]`-adically precomplete and
 `𝓀[L]` is algebraically closed. Let `σ : L ≃ₐ[K] L` satisfy `v_L(σ z − z^q) < 1` on `𝒪[L]`
 for some `q > 1`. If `x, u ∈ 𝒪[L]` satisfy `x^q ≡ u x (mod 𝓂[L])`, then there is a
 `y ∈ 𝒪[L]` with `y ≡ x (mod 𝓂[L])` and `σ y = u y`. -/
 theorem exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal
-    [IsDiscreteValuationRing 𝒪[K]] [IsPrecomplete 𝓂[L] 𝒪[L]] [IsAlgClosed 𝓀[L]]
-    (hsurj : Function.Surjective (mapValueGroupWithZero K L)) (σ : L ≃ₐ[K] L) {q : ℕ}
+    [IsDiscreteValuationRing 𝒪[L]] [IsPrecomplete 𝓂[L] 𝒪[L]] [IsAlgClosed 𝓀[L]]
+    (σ : L ≃ₐ[K] L) {q : ℕ}
     (hq : 1 < q) (hcongr : ∀ z : L, z ∈ 𝒪[L] → valuation L (σ z - z ^ q) < 1)
+    {π : 𝒪[L]} (hπ : Irreducible π) (hfix : σ (π : L) = π)
     {u x : 𝒪[L]} (hx : x ^ q - u * x ∈ 𝓂[L]) :
     ∃ y : 𝒪[L], y - x ∈ 𝓂[L] ∧ σ (y : L) = (u : L) * (y : L) := by
-  have := isDiscreteValuationRing_of_surjective_mapValueGroupWithZero hsurj
   have hσ := mem_integer_iff_of_valuation_sub_pow_lt_one (τ := σ) (zero_lt_one.trans hq).ne' hcongr
   let σ₀ := σ.integerAlgEquivOfMemInteger hσ
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  let π : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] ϖ
-  have hπ : Irreducible π := hϖ.algebraMap_integer_of_surjective_mapValueGroupWithZero hsurj
-  have hσπ : σ₀ π = π := σ₀.commutes ϖ
+  have hσπ : σ₀ π = π := by
+    apply Subtype.ext
+    rw [σ.coe_integerAlgEquivOfMemInteger_apply]
+    exact hfix
   choose zFn hzFn using fun (k : ℕ) (y : 𝒪[L]) (hy : π ^ (k + 1) ∣ σ₀ y - u * y) ↦
     σ.exists_pow_succ_dvd_integerAlgEquivOfMemInteger_sub_mul hσ hq hcongr hπ hσπ hy
   have hinit : π ^ 1 ∣ σ₀ x - u * x := by
@@ -434,6 +434,12 @@ theorem exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
     (hq : 1 < q) (hcongr : ∀ z : L, z ∈ 𝒪[L] → valuation L (σ z - z ^ q) < 1)
     {u : 𝒪[K]} (hu : u - 1 ∈ 𝓂[K]) :
     ∃ y : L, y ≠ 0 ∧ σ y = algebraMap K L (u : K) * y := by
+  have := isDiscreteValuationRing_of_surjective_mapValueGroupWithZero hsurj
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  let π : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] ϖ
+  have hπ : Irreducible π := hϖ.algebraMap_integer_of_surjective_mapValueGroupWithZero hsurj
+  have hfix : σ (π : L) = π := by
+    simp only [π, Valuation.HasExtension.val_algebraMap, σ.commutes]
   let u' : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] u
   have hu'_mem : u' - 1 ∈ 𝓂[L] := by
     rw [← map_maximalIdeal_eq_of_surjective_mapValueGroupWithZero hsurj]
@@ -441,7 +447,7 @@ theorem exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
   have hinit : (1 : 𝒪[L]) ^ q - u' * 1 ∈ 𝓂[L] := by
     simpa using (𝓂[L]).neg_mem hu'_mem
   obtain ⟨y, hy, he⟩ :=
-    exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal hsurj σ hq hcongr hinit
+    exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal σ hq hcongr hπ hfix hinit
   refine ⟨(y : L), ?_, ?_⟩
   · intro h
     rw [show y = 0 from Subtype.ext h, zero_sub] at hy
