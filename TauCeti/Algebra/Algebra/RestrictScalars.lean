@@ -25,3 +25,13 @@ def RestrictScalars.linearMap {𝕜 K : Type*} [CommSemiring 𝕜] [Semiring K] 
   map_smul' c w := by
     rw [RestrictScalars.addEquiv_map_smul, hf,
       RestrictScalars.addEquiv_symm_map_algebraMap_smul, RingHom.id_apply]
+
+@[simp] theorem RestrictScalars.addEquiv_linearMap
+    {𝕜 K : Type*} [CommSemiring 𝕜] [Semiring K] [Algebra 𝕜 K]
+    {V W : Type*} [AddCommMonoid V] [Module K V]
+    [AddCommMonoid W] [Module K W] {F : Type*} [FunLike F V W] [AddMonoidHomClass F V W]
+    (f : F) (hf : ∀ (c : 𝕜) x, f (algebraMap 𝕜 K c • x) = algebraMap 𝕜 K c • f x)
+    (w : RestrictScalars 𝕜 K V) :
+    RestrictScalars.addEquiv 𝕜 K W (RestrictScalars.linearMap f hf w) =
+      f (RestrictScalars.addEquiv 𝕜 K V w) :=
+  AddEquiv.apply_symm_apply _ _

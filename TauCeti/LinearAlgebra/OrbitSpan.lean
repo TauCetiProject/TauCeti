@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 
@@ -76,45 +78,43 @@ theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommM
     have : Module.Finite 𝕜 U := Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp hdeg).map φ)
     exact Submodule.finiteDimensional_of_le hle
 
+/-- A finite orbit span is equivalent to polynomial torsion for the given endomorphism. -/
+theorem finite_span_range_iterate_iff_mem_torsion {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
+    (T : Module.End 𝕜 V) (v : V) :
+    Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)) ↔
+      Module.AEval'.of T v ∈ Submodule.torsion 𝕜[X] (Module.AEval' T) := by
+  rw [finite_span_range_iterate_iff_exists_aeval_eq_zero, Submodule.mem_torsion_iff]
+  constructor
+  · rintro ⟨p, hp, hv⟩
+    exact ⟨⟨p, mem_nonZeroDivisors_of_ne_zero hp⟩, hv⟩
+  · rintro ⟨p, hp⟩
+    exact ⟨p, nonZeroDivisors.ne_zero p.property, hp⟩
+
+section Noetherian
+
+variable {R : Type*} [CommRing R] [IsNoetherianRing R]
+
 /-- Scaled intertwining maps carry finite-dimensional orbit spans to finite-dimensional ones. -/
-theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
-    [AddCommMonoid W] [Module 𝕜 W] {T : Module.End 𝕜 V} {U : Module.End 𝕜 W}
-    (g : V →ₗ[𝕜] W) {c : 𝕜}
+theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] {T : Module.End R V} {U : Module.End R W}
+    (g : V →ₗ[R] W) {c : R}
     (hg : ∀ v, U (g v) = c • g (T v))
     {v : V}
-    (hv : Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v))) :
-    Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ U^[n] (g v))) := by
+    (hv : Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v))) :
+    Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v))) := by
   have hiter (n : ℕ) : U^[n] (g v) = c ^ n • g (T^[n] v) := by
     induction n with
     | zero => simp
     | succ k ih => rw [Function.iterate_succ_apply', ih, map_smul, hg,
         Function.iterate_succ_apply', pow_succ', mul_smul, smul_comm]
-  have hle : Submodule.span 𝕜 (Set.range fun n : ℕ ↦ U^[n] (g v)) ≤
-      Submodule.map g (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)) :=
+  have hle : Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v)) ≤
+      Submodule.map g (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) :=
     Submodule.span_le.mpr fun _ ⟨n, hn⟩ ↦ by
       dsimp only at hn; rw [← hn, hiter]
       exact Submodule.smul_mem _ _ (Submodule.mem_map_of_mem (Submodule.subset_span ⟨n, rfl⟩))
-  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup 𝕜
-  exact Submodule.finiteDimensional_of_le hle
+  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
+  exact Module.Finite.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
 
-/-- The sum of vectors with finite-dimensional orbit spans has finite-dimensional orbit span. -/
-theorem finite_span_range_iterate_add {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
-    (T : Module.End 𝕜 V)
-    {v w : V}
-    (hv : Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)))
-    (hw : Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] w))) :
-    Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] (v + w))) := by
-  have hle : Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] (v + w)) ≤
-      Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v) ⊔
-        Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] w) :=
-    Submodule.span_le.mpr fun _ ⟨n, hn⟩ ↦ by
-      dsimp only at hn; rw [← hn, iterate_map_add]
-      exact Submodule.add_mem_sup (Submodule.subset_span ⟨n, rfl⟩) (Submodule.subset_span ⟨n, rfl⟩)
-  have : Module.Finite 𝕜
-      ↥(Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v) ⊔
-        Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] w)) :=
-    Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp hv).sup (Module.Finite.iff_fg.mp hw))
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup 𝕜
-  exact Submodule.finiteDimensional_of_le hle
+end Noetherian
 
 end Module.End
