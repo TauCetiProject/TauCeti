@@ -40,6 +40,8 @@ open CategoryTheory CategoryTheory.Limits _root_.AlgebraicGeometry
 
 namespace TauCeti.Examples.NormalCrossings
 
+open scoped Polynomial
+
 universe u
 variable {k : Type u} [Field k]
 
@@ -95,17 +97,18 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
     let P : Polynomial k := Polynomial.X ^ p - Polynomial.C a
     let g : Spec (.of (AdjoinRoot P)) ⟶ Spec (.of k) :=
       Spec.map (CommRingCat.ofHom (AdjoinRoot.of P))
-    ¬ IsReduced ((powSubCDivisor p a).comap (pullback.fst (affineLineToSpec k) g)).subscheme := by
+    ¬ IsReduced ((powSubCDivisor p a).comap
+      (pullback.fst (Spec.algebraMap k k[X]) g)).subscheme := by
   intro P g hred
   have hfield := AdjoinRoot.isField_iff_irreducible.mpr (irreducible_X_pow_sub_C_of_prime hp ha)
   have : Nontrivial (AdjoinRoot P) := hfield.nontrivial; let := Polynomial.algebra k (AdjoinRoot P)
   have hpb : IsPullback
       (Spec.map (CommRingCat.ofHom (algebraMap (Polynomial k) (Polynomial (AdjoinRoot P)))))
       (Spec.map (CommRingCat.ofHom (algebraMap (AdjoinRoot P) (Polynomial (AdjoinRoot P)))))
-      (affineLineToSpec k) g := (isPullback_SpecMap_of_isPushout _ _ _ _
+      (Spec.algebraMap k k[X]) g := (isPullback_SpecMap_of_isPushout _ _ _ _
     (CommRingCat.isPushout_of_isPushout k (AdjoinRoot P) _ _)).flip
   let J : Ideal (CommRingCat.of (Polynomial (AdjoinRoot P))) := Ideal.span {P.map (AdjoinRoot.of P)}
-  have hcomap : ((powSubCDivisor p a).comap (pullback.fst (affineLineToSpec k) g)).comap
+  have hcomap : ((powSubCDivisor p a).comap (pullback.fst (Spec.algebraMap k k[X]) g)).comap
       hpb.isoPullback.hom = ofIdealSpec J := by
     rw [← comap_comp, hpb.isoPullback_hom_fst, powSubCDivisor, comap_ofIdealSpec,
       Ideal.map_span, Set.image_singleton]
@@ -138,19 +141,20 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
 /-- `V(X^p - a)` is not a relative normal crossings divisor over `Spec k`. -/
 theorem not_isRelativeNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a : k}
     (ha : ∀ b : k, b ^ p ≠ a) :
-    ¬ (powSubCDivisor p a).IsRelativeNormalCrossings (affineLineToSpec k) := fun hD ↦ by
+    ¬ (powSubCDivisor p a).IsRelativeNormalCrossings (Spec.algebraMap k k[X]) := fun hD ↦ by
   let P : Polynomial k := Polynomial.X ^ p - Polynomial.C a
   let : Field (AdjoinRoot P) :=
     (AdjoinRoot.isField_iff_irreducible.mpr (irreducible_X_pow_sub_C_of_prime hp ha)).toField
   let g := Spec.map (CommRingCat.ofHom (AdjoinRoot.of P))
-  let : (pullback (affineLineToSpec k) g).Over (Spec (.of (AdjoinRoot P))) := ⟨pullback.snd _ _⟩
+  let : (pullback (Spec.algebraMap k k[X]) g).Over (Spec (.of (AdjoinRoot P))) :=
+    ⟨pullback.snd _ _⟩
   exact not_isReduced_baseChange_powSubC hp ha (IsRelativeNormalCrossings.isReduced
-    (X := pullback (affineLineToSpec k) g) (k := AdjoinRoot P) (hD.baseChange g))
+    (X := pullback (Spec.algebraMap k k[X]) g) (k := AdjoinRoot P) (hD.baseChange g))
 
 /-- `V(X)` is a relative strict normal crossings divisor on `𝔸¹_k` over `Spec k`. -/
 theorem isRelativeStrictNormalCrossings_origin :
     (ofIdealSpec (R := .of (Polynomial k))
-      (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings (affineLineToSpec k) :=
+      (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings (Spec.algebraMap k k[X]) :=
   let e := MvPolynomial.uniqueAlgEquiv k (Fin 1)
   TauCeti.SmoothPair.AlgebraicChart.isRelativeStrictNormalCrossings
     (K := k) (R := .of (Polynomial k)) (σ := Polynomial.C) (I := Ideal.span {Polynomial.X})
@@ -165,10 +169,10 @@ theorem isStrictNormalCrossings_and_not_isRelativeNormalCrossings_powSubC_ratFun
     (p : ℕ) [Fact p.Prime] :
     (powSubCDivisor p (RatFunc.X : RatFunc (ZMod p))).IsStrictNormalCrossings ∧
     ¬ (powSubCDivisor p (RatFunc.X : RatFunc (ZMod p))).IsRelativeNormalCrossings
-        (affineLineToSpec (RatFunc (ZMod p))) ∧
+        (Spec.algebraMap (RatFunc (ZMod p)) (Polynomial (RatFunc (ZMod p)))) ∧
     (ofIdealSpec (R := .of (Polynomial (RatFunc (ZMod p))))
       (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings
-        (affineLineToSpec (RatFunc (ZMod p))) :=
+        (Spec.algebraMap (RatFunc (ZMod p)) (Polynomial (RatFunc (ZMod p)))) :=
   ⟨isStrictNormalCrossings_powSubC Fact.out
      (TauCeti.ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt),
    not_isRelativeNormalCrossings_powSubC Fact.out

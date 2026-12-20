@@ -249,14 +249,14 @@ theorem not_isIso_coprodDesc_gmNeg_comp_gmToAffineLine [Nontrivial k] :
 /-- `𝔸¹_k ×_k 𝔸¹_k` is an equivalence relation on `𝔸¹_k`: it is the kernel pair of the structure
 morphism. -/
 theorem isEquivalenceRelation_pullback_affineLine :
-    IsEquivalenceRelation (pullback.fst (affineLineToSpec k) (affineLineToSpec k))
-      (pullback.snd (affineLineToSpec k) (affineLineToSpec k)) :=
-  IsKernelPair.isEquivalenceRelation (f := affineLineToSpec k) (IsPullback.of_hasPullback _ _)
+    IsEquivalenceRelation (pullback.fst (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X]))
+      (pullback.snd (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X])) :=
+  IsKernelPair.isEquivalenceRelation (f := Spec.algebraMap k k[X]) (IsPullback.of_hasPullback _ _)
 
 /-- For nontrivial `k`, the first projection `𝔸¹_k ×_k 𝔸¹_k ⟶ 𝔸¹_k` is not étale: as a
 `k[X]`-algebra, `k[X] ⊗_k k[X] ≅ k[X][Y]` has nonzero Kähler differentials. -/
 theorem not_etale_pullback_fst_affineLine [Nontrivial k] :
-    ¬ Etale (pullback.fst (affineLineToSpec k) (affineLineToSpec k)) := by
+    ¬ Etale (pullback.fst (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X])) := by
   intro h
   have : Etale (Spec.map (CommRingCat.ofHom (algebraMap k[X] (k[X] ⊗[k] k[X])))) := by
     rw [← pullbackSpecIso_inv_fst']
@@ -269,7 +269,7 @@ theorem not_etale_pullback_fst_affineLine [Nontrivial k] :
 
 /-- For nontrivial `k`, the second projection `𝔸¹_k ×_k 𝔸¹_k ⟶ 𝔸¹_k` is not étale. -/
 theorem not_etale_pullback_snd_affineLine [Nontrivial k] :
-    ¬ Etale (pullback.snd (affineLineToSpec k) (affineLineToSpec k)) := by
+    ¬ Etale (pullback.snd (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X])) := by
   intro h
   refine not_etale_pullback_fst_affineLine k ?_
   rw [← pullbackSymmetry_hom_comp_snd]

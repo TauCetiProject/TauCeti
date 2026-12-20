@@ -675,8 +675,9 @@ theorem support_stratum_sigmaSNCData_subset_range {ι : Type u} [Fintype ι]
   exact Set.Subset.trans ((sigmaSNCData X C).support_stratum_le_support_comp hp)
     (support_map_subset_range_of_isClosedImmersion_comp ((C p.1).comp p.2) (Sigma.ι X p.1))
 
-/-- A nonempty family of components on a coproduct either has empty intersection or
-defines a stratum of the same codimension in one summand. -/
+/-- A nonempty family of components on a coproduct either has empty intersection or cuts out
+a stratum isomorphic via a summand inclusion to the stratum of an equally large nonempty
+family of components on that summand. -/
 theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (J : Finset (sigmaSNCData X C).ι) (hJ : J.Nonempty) :
     (sigmaSNCData X C).stratum J = ⊤ ∨

@@ -43,10 +43,6 @@ universe u
 
 variable (R : Type u) [CommRing R]
 
-/-- The structure morphism of the polynomial affine line. -/
-noncomputable abbrev affineLineToSpec : Spec (.of R[X]) ⟶ Spec (.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R R[X]))
-
 /-- The affine line `Spec R[X] → Spec R` is smooth of relative dimension one. -/
 instance smoothOfRelativeDimension_SpecMap_algebraMap_polynomial :
     SmoothOfRelativeDimension 1 (Spec.map (CommRingCat.ofHom (algebraMap R (Polynomial R)))) := by
