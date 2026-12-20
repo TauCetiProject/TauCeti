@@ -34,24 +34,24 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
 
 * **Integral pullback**
   (`TauCeti.SpinCStructure.`
-  `uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff`): `s₀ ⊗ L` has a pulled-back
+  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`): `s₀ ⊗ L` has a pulled-back
   first Chern class if and only if `E` has.
 * **After an injective change of coefficients**, such as `ℤ → ℝ`
   (`TauCeti.SpinCStructure.`
-  `homologyMap_uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff`): `E` has a
+  `homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`): `E` has a
   pulled-back first Chern class if and only if the real first Chern class of `s₀ ⊗ L` is pulled
   back. So a twist whose line is not pulled back has a real determinant class with a nonzero cross
   component.
 * **Every `Spinᶜ` structure**
   (`TauCeti.SpinCStructure.`
-  `uliftIntegralCohomologyEquiv_firstChernClass_mem_range_iff_exists_twist`): a `Spinᶜ` structure
+  `firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`): a `Spinᶜ` structure
   inducing the same orientations as `s₀` has a pulled-back first Chern class if and only if it is
   equivalent to the twist of `s₀` by a principal `U(1)`-bundle whose line has a pulled-back first
   Chern class. Equivalent `Spinᶜ` structures have the same first Chern class
   (`TauCeti.OrthonormalFrameLift.Equiv.firstChernClass_eq`).
 * **From a Hermitian connection**
   (`TauCeti.SpinCStructure.`
-  `uliftIntegralCohomologyEquiv_lineFirstChernClass_mem_range_of_interior_eq_zero`): when `Y` is a
+  `lineFirstChernClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero`): when `Y` is a
   path-connected manifold, if the determinant line of `s₀ ⊗ L` carries a Hermitian connection whose
   real curvature form `f` has no circle component, `ι_{∂ₛ} f = 0`, then `c₁(E)` is pulled back from
   `Y`, two-torsion included. The connection enters through the Euler class of a Hermitian line with
@@ -62,15 +62,15 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
 
 ## Main results
 
-* `TauCeti.SpinCStructure.uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff`: the
+* `TauCeti.SpinCStructure.firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`: the
   integral pullback of twists.
 * `TauCeti.SpinCStructure.`
-  `homologyMap_uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff`: the same through
+  `homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`: the same through
   an injective change of coefficients.
-* `TauCeti.SpinCStructure.uliftIntegralCohomologyEquiv_firstChernClass_mem_range_iff_exists_twist`:
+* `TauCeti.SpinCStructure.firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`:
   the `Spinᶜ` structures with pulled-back first Chern classes are the twists by pulled-back lines.
 * `TauCeti.SpinCStructure.`
-  `uliftIntegralCohomologyEquiv_lineFirstChernClass_mem_range_of_interior_eq_zero`: a twist whose
+  `lineFirstChernClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero`: a twist whose
   determinant line has a connection without circle curvature has a pulled-back line.
 
 ## References
@@ -112,14 +112,15 @@ private theorem uliftIntegralCohomologyEquiv_firstChernClass_twist (s : SpinCStr
       (2 : ℤ) • (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2
           (lineFirstChernClass ℂ (AssociatedBundle Circle L ℂ) (finrank_self ℂ)) -
         -(TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass := by
-  rw [firstChernClass_twist, map_add, map_nsmul, sub_neg_eq_add, add_comm, two_nsmul, two_zsmul]
+  rw [firstChernClass_twist, map_add, map_nsmul]
+  abel
 
 /-- **Integral pullback of twisted `Spinᶜ` structures on `(ℝ / pℤ) × Y`.** Let `s` be a `Spinᶜ`
 structure on `(ℝ / pℤ) × Y` whose first Chern class is pulled back from `Y`, and `L` a principal
 `U(1)`-bundle with Hermitian line `E`. Then the first Chern class of the twist `s ⊗ L` is pulled
 back from `Y` if and only if `c₁(E)` is, every torsion class included: the cross class of
 `c₁(s ⊗ L) = c₁(s) + 2 c₁(E)` is twice that of `c₁(E)`, and `H¹(Y; ℤ)` is torsion-free. -/
-theorem uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff
+theorem firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff
     (s : SpinCStructure F V n)
     (hs : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
@@ -143,7 +144,7 @@ be a `Spinᶜ` structure on `(ℝ / pℤ) × Y` whose first Chern class is pulle
 principal `U(1)`-bundle with Hermitian line `E`, and `g : ℤ ⟶ M'` injective, for instance `ℤ → ℝ`.
 Then `c₁(E)` is pulled back from `Y`, two-torsion included, if and only if the image of
 `c₁(s ⊗ L)` in `H²((ℝ / pℤ) × Y; M')` is. -/
-theorem homologyMap_uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff
+theorem homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff
     (s : SpinCStructure F V n)
     (hs : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
@@ -170,7 +171,7 @@ theorem homologyMap_uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range
 fibre norms. Then the first Chern class of `t` is pulled back from `Y` if and only if `t` is
 equivalent to the twist of `s` by a principal `U(1)`-bundle whose Hermitian line has a first Chern
 class pulled back from `Y`. -/
-theorem uliftIntegralCohomologyEquiv_firstChernClass_mem_range_iff_exists_twist
+theorem firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist
     [ContinuousFiberNorm F V] (s t : SpinCStructure F V n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n))
     (hst : ∀ x, s.fiberOrientation o x = t.fiberOrientation o x)
@@ -195,11 +196,11 @@ theorem uliftIntegralCohomologyEquiv_firstChernClass_mem_range_iff_exists_twist
   · intro ht
     obtain ⟨L, _, _, _, _, _, ⟨φ⟩⟩ := (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 hst
     refine ⟨L, _, _, _, _, _, ⟨φ⟩, ?_⟩
-    rwa [← uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff L s hs,
+    rwa [← firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs,
       φ.firstChernClass_eq]
   · rintro ⟨L, _, _, _, _, _, ⟨φ⟩, hL⟩
     rwa [← φ.firstChernClass_eq,
-      uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff L s hs]
+      firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs]
 
 section Connection
 
@@ -222,7 +223,7 @@ Chern class is pulled back from `Y`, and `L` a principal `U(1)`-bundle with Herm
 first Chern class `c₁(s ⊗ L)`, whose real curvature form `f` (with `i F_∇ = -f`) satisfies
 `ι_{∂ₛ} f = 0` for the unit field `∂ₛ = (1, 0)` of the circle factor. Then `c₁(E)` is pulled back
 from `Y`, two-torsion included. -/
-theorem uliftIntegralCohomologyEquiv_lineFirstChernClass_mem_range_of_interior_eq_zero
+theorem lineFirstChernClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
     [PathConnectedSpace Y] (s : SpinCStructure F V n)
     (hs : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
@@ -239,7 +240,7 @@ theorem uliftIntegralCohomologyEquiv_lineFirstChernClass_mem_range_of_interior_e
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
       (k := ℤ) (M := 𝟙_ (ModuleCat.{0} ℤ))
       (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2).hom := by
-  refine (uliftIntegralCohomologyEquiv_firstChernClass_twist_mem_range_iff L s hs).1 ?_
+  refine (firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs).1 ?_
   rw [← hW]
   exact
     uliftIntegralCohomologyEquiv_eulerClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
