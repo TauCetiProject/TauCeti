@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 
 /-!
@@ -241,8 +242,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
   · -- Beyond the neck, at the smaller rate and the larger constant.
     filter_upwards [hfar] with k hk s hs t ht
     have hρ := le_max_right (Tx + ρx) ρp
-    exact (hk s (by linarith) t ht).trans (mul_le_mul ((le_max_left _ _).trans (le_max_right _ _))
-      (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith))))
-      (exp_pos _).le ((le_max_right _ _).trans (le_max_right _ _)))
+    exact (hk s (by linarith) t ht).trans
+      (mul_exp_neg_mul_le_mul_exp_neg_mul (le_max_right _ _) (min_le_right _ _) (by linarith))
 
 end TauCeti.SymplecticForm

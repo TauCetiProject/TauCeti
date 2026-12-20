@@ -40,6 +40,9 @@ is bounded on `x ≥ 0`.
   `x → ∞`, for `0 < a`.
 * `TauCeti.eq_zero_of_eventually_abs_exp_mul_le`: if `|e^{t a} b|` is eventually bounded as
   `t → +∞` and `0 < a`, then `b = 0`.
+* `TauCeti.mul_exp_neg_mul_sub_le`: `C exp (-κ' (d - T)) ≤ C' exp (-κ d)` for `κ ≤ κ'`, `0 ≤ d`
+  and `max C 0 exp (κ' T) ≤ C'`, with the cases `T = 0`,
+  `TauCeti.mul_exp_neg_mul_le_mul_exp_neg_mul`, and `d ≤ 0`, `TauCeti.mul_exp_mul_le_mul_exp_mul`.
 * `TauCeti.exists_pos_eventually_forall_le_mul_exp`: finitely many eventual exponential bounds
   `f i s t ≤ A_i exp (-κ_i s)` combine into one, with the slowest rate and the largest constant.
 * `TauCeti.not_exists_ofReal_mul_exp_le_mul_exp`: for `K > 0` and `k < μ`, `K exp (-k t)` is not
@@ -193,6 +196,34 @@ theorem eq_zero_of_eventually_abs_exp_mul_le {a b C : ℝ} (ha : 0 < a)
   obtain ⟨t, h1, h2⟩ := (h.and (hT.eventually_gt_atTop C)).exists
   exact (h2.trans_le h1).false
 
+/-- A bound `C e^{-κ' (d - T)}` with `d ≥ 0` is at most `C' e^{-κ d}` for every smaller rate
+`κ ≤ κ'` and every constant `C' ≥ max C 0 · e^{κ' T}`. -/
+theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * exp (κ' * T) ≤ C')
+    (hκ : κ ≤ κ') (hd : 0 ≤ d) : C * exp (-(κ' * (d - T))) ≤ C' * exp (-(κ * d)) :=
+  calc C * exp (-(κ' * (d - T))) ≤ max C 0 * exp (-(κ' * (d - T))) :=
+        mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
+    _ = max C 0 * exp (κ' * T) * exp (-(κ' * d)) := by
+        rw [mul_assoc, ← exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
+    _ ≤ C' * exp (-(κ * d)) :=
+        mul_le_mul hC (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hd)))
+          (exp_pos _).le ((mul_nonneg (le_max_right _ _) (exp_pos _).le).trans hC)
+
+/-- A bound `C e^{-κ' d}` with `d ≥ 0` is at most `C' e^{-κ d}` for every smaller rate `κ ≤ κ'`
+and every constant `C' ≥ max C 0`: exponential bounds with several constants and rates hold with
+the largest constant and the slowest rate. -/
+theorem mul_exp_neg_mul_le_mul_exp_neg_mul {C C' κ κ' d : ℝ} (hC : max C 0 ≤ C') (hκ : κ ≤ κ')
+    (hd : 0 ≤ d) : C * exp (-(κ' * d)) ≤ C' * exp (-(κ * d)) := by
+  simpa only [sub_zero] using
+    mul_exp_neg_mul_sub_le (T := 0) (by rwa [mul_zero, exp_zero, mul_one]) hκ hd
+
+/-- A bound `C e^{κ' d}` with `d ≤ 0` is at most `C' e^{κ d}` for every smaller rate `κ ≤ κ'`
+and every constant `C' ≥ max C 0`, the form of `mul_exp_neg_mul_le_mul_exp_neg_mul` for bounds
+decaying as `d → -∞`. -/
+theorem mul_exp_mul_le_mul_exp_mul {C C' κ κ' d : ℝ} (hC : max C 0 ≤ C') (hκ : κ ≤ κ')
+    (hd : d ≤ 0) : C * exp (κ' * d) ≤ C' * exp (κ * d) := by
+  simpa only [mul_neg, neg_neg] using
+    mul_exp_neg_mul_le_mul_exp_neg_mul (d := -d) hC hκ (neg_nonneg.2 hd)
+
 /-- Eventual exponential bounds `f i s t ≤ A_i exp (-κ_i s)` with rates `κ_i > 0`, for finitely
 many indices `i`, combine into one bound `f i s t ≤ A exp (-κ s)` for all `i`, with the slowest
 rate `κ = min_i κ_i` and the largest constant `A = max_i max A_i 0`. -/
@@ -209,11 +240,7 @@ theorem exists_pos_eventually_forall_le_mul_exp {ι α : Type*} [Finite ι] {f :
   filter_upwards [eventually_all.2 hA, eventually_ge_atTop 0] with s hs hs₀ i t
   have hκi : κ₀ ≤ κ i := Finset.inf'_le _ (Finset.mem_univ i)
   have hAi : max (A i) 0 ≤ A₀ := Finset.le_sup' (fun i ↦ max (A i) 0) (Finset.mem_univ i)
-  calc f i s t ≤ A i * exp (-(κ i * s)) := hs i t
-    _ ≤ A₀ * exp (-(κ₀ * s)) :=
-      mul_le_mul ((le_max_left _ _).trans hAi)
-        (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκi hs₀)))
-        (exp_pos _).le ((le_max_right _ _).trans hAi)
+  exact (hs i t).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hAi hκi hs₀)
 
 /-- **Sharpness of an exponential rate.** For `K > 0` and `k < μ`, the function `K exp (-k t)` is
 not bounded by `C exp (-μ t)` for large `t`, for any `C > 0`. The comparison is stated for
