@@ -540,6 +540,7 @@ variable {r s : ℕ}
   (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ)
   (hK : ∀ g, Continuous fun y ↦ (K g y).val)
 
+/-- Switching the chosen lift and `y` in the deck transformation inverts its factor. -/
 private theorem automorphy_surjInv_eq_inv (y : E) :
     J (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y)) =
@@ -549,6 +550,7 @@ private theorem automorphy_surjInv_eq_inv (y : E) :
   rw [hp.deckChange_symm]
   exact h
 
+/-- Transport to the chosen lift and back acts as the identity at `y`. -/
 private theorem automorphy_surjInv_comp (y : E) :
     (J (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val.comp
@@ -558,6 +560,7 @@ private theorem automorphy_surjInv_comp (y : E) :
   simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
     Units.inv_mul (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y)
 
+/-- Transport from the chosen lift through `y` and back acts as the identity at the lift. -/
 private theorem automorphy_comp_surjInv (y : E) :
     (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val.comp
       (J (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
