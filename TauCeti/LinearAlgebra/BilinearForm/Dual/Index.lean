@@ -40,13 +40,14 @@ namespace LinearMap.BilinForm
 
 section Restriction
 
-variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
-  (B : LinearMap.BilinForm R A) {M S : Submodule R A}
-
 /-- Restriction of the character of a vector agrees with the smaller pairing. -/
-@[simp↓] theorem dualMap_inclusion_restrict (hMS : M ≤ S) (u : M) :
+@[simp↓] theorem dualMap_inclusion_restrict {R A : Type*} [CommSemiring R] [AddCommMonoid A]
+    [Module R A] (B : LinearMap.BilinForm R A) {M S : Submodule R A} (hMS : M ≤ S) (u : M) :
     (Submodule.inclusion hMS).dualMap (B.restrict S (Submodule.inclusion hMS u)) =
       B.restrict M u := (rfl)
+
+variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+  (B : LinearMap.BilinForm R A) {M S : Submodule R A}
 
 /-- The pairing identifies a submodule index with the corresponding dual image index. -/
 theorem natCard_range_restrict_quotient_comap

@@ -305,18 +305,16 @@ theorem weightedPairing_eq_comp_dualMap :
   -- is definitionally the cycle subtype. Thus both characters evaluate on the same vector.
   exact LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing (LinearMap.ext fun _ ↦ rfl)
 
-/-- For nondegenerate `L` and unimodular `E`, the image has cardinality `n / s`. -/
+/-- For nondegenerate `L` and surjective restriction to the dual of the saturation,
+the image has cardinality `n / s`. -/
 theorem natCard_range_weightedPairing [L.IsNondegenerate]
-    (hE : (E).IsUnimodular) :
+    (hE : Function.Surjective ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) :
     Nat.card (LinearMap.range C.weightedPairing) = n / C.saturationIndex := by
   have hcard := natCard_range_comp_dualMap E
     C.isotropicQuotientCycle_le_isotropicQuotientSaturation
     (fun s ↦ (C.mem_isotropicQuotientSaturation_iff s).mp)
     C.dualWeightedPairing C.ker_dualWeightedPairing_eq_range
-    (hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation
-      (by
-        rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
-        infer_instance))
+    hE
   rw [C.weightedPairing_eq_comp_dualMap, hcard,
     C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation]
   obtain ⟨k, hk⟩ := C.saturationIndex_sq_dvd
@@ -328,9 +326,10 @@ theorem natCard_range_weightedPairing [L.IsNondegenerate]
   refine Eq.trans ?_ (congrArg (· / C.saturationIndex) hk.symm)
   rw [sq, mul_assoc, Nat.mul_div_cancel_left _ C.saturationIndex_pos, mul_comm]
 
-/-- For nondegenerate `L` and unimodular `E`, the image is `sℤ / nℤ`. -/
+/-- For nondegenerate `L` and surjective restriction to the dual of the saturation,
+the image is `sℤ / nℤ`. -/
 theorem range_weightedPairing_toAddSubgroup_eq_zmultiples [L.IsNondegenerate]
-    (hE : (E).IsUnimodular) :
+    (hE : Function.Surjective ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) :
     (LinearMap.range C.weightedPairing).toAddSubgroup =
       AddSubgroup.zmultiples ((C.saturationIndex : ℕ) : ZMod n) := by
   have h := AddSubgroup.eq_zmultiples_of_natCard_zmod
@@ -392,7 +391,10 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
   have hmul : Nat.card (LinearMap.range C.weightedPairing ⧸
         (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
           (LinearMap.range C.weightedPairing)) * C.saturationIndex = n / C.saturationIndex := by
-    rw [C.natCard_range_weightedPairing hE, hsub_card, mul_comm] at hcard_mul
+    have hs := hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation (by
+      rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
+      infer_instance)
+    rw [C.natCard_range_weightedPairing hs, hsub_card, mul_comm] at hcard_mul
     exact hcard_mul.symm
   rw [sq, ← Nat.div_div_eq_div_mul, ← hmul, Nat.mul_div_cancel _ C.saturationIndex_pos]
 

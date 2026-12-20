@@ -256,26 +256,12 @@ theorem isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal :
 theorem isotropicQuotientSaturation_eq_map [L.IsNondegenerate] :
     C.isotropicQuotientSaturation =
       (C.saturationSubmodule.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass) := by
-  ext w; rw [isotropicQuotientSaturation_def, Submodule.mem_saturation_iff]
-  constructor
-  · rintro ⟨k, hk, hkw⟩
-    obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective P w
-    rw [C.isotropicQuotientCycle_eq_map] at hkw
-    obtain ⟨y, hy, hyx⟩ := hkw
-    have hdiff : L.isotropicQuotientMap C.nullClass (k • x - y) = 0 := by
-      rw [map_sub, map_zsmul, hyx, sub_self]
-    rw [L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass] at hdiff
-    have hkx : k • x.val ∈ C.spanSubmodule := by
-      have hmem := C.spanSubmodule.add_mem hy (Submodule.span_le.mpr
-        (Set.singleton_subset_iff.mpr C.nullClass_mem_spanSubmodule) hdiff)
-      simpa only [Submodule.coe_subtype, Submodule.coe_sub, Submodule.coe_smul_of_tower,
-        add_sub_cancel] using hmem
-    exact ⟨x, (C.mem_saturationSubmodule_iff x.val).mpr
-      ⟨k, mem_nonZeroDivisors_iff_ne_zero.mp hk, hkx⟩, rfl⟩
-  · rintro ⟨x, hx, rfl⟩
-    obtain ⟨k, hk, hkx⟩ := (C.mem_saturationSubmodule_iff x.val).mp hx
-    exact ⟨k, mem_nonZeroDivisors_iff_ne_zero.mpr hk, by
-      rw [← map_zsmul, C.isotropicQuotientCycle_eq_map]; exact ⟨k • x, hkx, rfl⟩⟩
+  rw [C.isotropicQuotientSaturation_def, C.isotropicQuotientCycle_eq_map,
+    C.saturationSubmodule_def, Submodule.comap_saturation, Submodule.saturation_map_of_surjective
+      (L.restrictRadicalQuotientMap_surjective P)]
+  rw [L.ker_isotropicQuotientMap C.isPrimitive_nullClass]
+  exact Submodule.comap_mono (Submodule.span_le.mpr
+    (Set.singleton_subset_iff.mpr C.nullClass_mem_spanSubmodule))
 
 /-- `Mbar^sat` is nondegenerate inside `E`. -/
 instance instIsNondegenerateRestrictIsotropicQuotientSaturation :
