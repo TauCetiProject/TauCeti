@@ -175,6 +175,16 @@ theorem coe_coinvariantsScalarExtensionEquivOfIsTorsionFree (z : S ⊗[R] coinva
       Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
   AlgHom.coe_equivOfRangeEq_apply _ _ _ z
 
+/-- The isomorphism for torsion-free first cohomology agrees with the canonical map. -/
+theorem coinvariantsScalarExtensionEquivOfIsTorsionFree_apply
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    coinvariantsScalarExtensionEquivOfIsTorsionFree.{u, v, w} R H A S z =
+      coinvariantsScalarExtension R H A S z := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  exact Subtype.ext (by
+    rw [coe_coinvariantsScalarExtensionEquivOfIsTorsionFree, coe_coinvariantsScalarExtension])
+
 end Dedekind
 
 end ComoduleAlgebra
