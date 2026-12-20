@@ -35,6 +35,7 @@ theorem divEquiv_symm_one (c : CrossedCocycle α) : c.divEquiv.symm 1 = c :=
   ext fun γ ↦ by simp
 
 /-- Twisting by `c` and then by `c'` is twisting once by the product `c.divEquiv.symm c'`. -/
+@[simp]
 theorem twistAction_divEquiv_symm (c : CrossedCocycle α) (c' : CrossedCocycle c.twistAction) :
     (c.divEquiv.symm c').twistAction = c'.twistAction :=
   MonoidHom.ext fun γ ↦ MulEquiv.ext fun x ↦ by simp [mul_assoc]
