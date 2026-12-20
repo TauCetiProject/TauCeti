@@ -58,23 +58,38 @@ theorem haarPiece_congr_ae {f g : ℝ → E} (hfg : f =ᵐ[volume] g) (a l : ℝ
   simp only [haarPiece_eq_sub_indicator,
     integral_congr_ae (ae_restrict_of_ae hfg)]
 
+/-- A Haar piece vanishes when its length is nonpositive. -/
+theorem haarPiece_eq_zero_of_nonpos {a l : ℝ} (hl : l ≤ 0) (f : ℝ → E) :
+    haarPiece a l f = 0 := by
+  ext x
+  apply haarPiece_of_notMem _ f
+  rw [mem_Ico]
+  rintro ⟨h₁, h₂⟩
+  linarith
+
+/-- The Bochner integral convention makes every Haar piece zero in an incomplete fibre. -/
+theorem haarPiece_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
+    (a l : ℝ) (f : ℝ → E) : haarPiece a l f = 0 := by
+  ext x
+  simp [haarPiece_def, integral_of_not_completeSpace hE]
+
 /-- A Haar piece has integral zero. -/
 @[simp]
-theorem integral_haarPiece [CompleteSpace E] (a l : ℝ) (f : ℝ → E) :
+theorem integral_haarPiece (a l : ℝ) (f : ℝ → E) :
     ∫ x, haarPiece a l f x = 0 := by
-  simp only [haarPiece_eq_sub_indicator, Pi.sub_apply]
-  rw [integral_sub]
-  · simp only [integral_indicator_const, measurableSet_Ico, measureReal_def,
-      Real.volume_Ico]
-    have heq : a + l / 2 - a = a + l - (a + l / 2) := by ring
-    rw [heq, sub_self]
-  · apply (integrable_indicator_iff measurableSet_Ico).mpr
-    exact integrableOn_const (by simp)
-  · apply (integrable_indicator_iff measurableSet_Ico).mpr
-    exact integrableOn_const (by simp)
+  by_cases hE : CompleteSpace E
+  · let : CompleteSpace E := hE
+    simp only [haarPiece_eq_sub_indicator, Pi.sub_apply]
+    rw [integral_sub]
+    · simp [integral_indicator_const, Real.volume_real_Ico, sub_half]
+    · apply (integrable_indicator_iff measurableSet_Ico).mpr
+      exact integrableOn_const (by simp)
+    · apply (integrable_indicator_iff measurableSet_Ico).mpr
+      exact integrableOn_const (by simp)
+  · exact integral_of_not_completeSpace hE
 
 /-- A set containing the supporting interval sees the entire, zero integral of a Haar piece. -/
-theorem setIntegral_haarPiece_of_subset [CompleteSpace E] {a l : ℝ}
+theorem setIntegral_haarPiece_of_subset {a l : ℝ}
     (f : ℝ → E) {s : Set ℝ} (hsub : Ico a (a + l) ⊆ s) :
     ∫ x in s, haarPiece a l f x = 0 := by
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero
@@ -88,45 +103,51 @@ theorem setIntegral_haarPiece_of_disjoint {a l : ℝ} (f : ℝ → E) {s : Set �
   exact haarPiece_of_notMem (fun h ↦ disjoint_left.mp hd hx h) f
 
 /-- A function constant on an interval has zero cancellative Haar piece there. -/
-theorem haarPiece_eq_zero_of_eqOn_const [CompleteSpace E] {a l : ℝ} (hl : 0 ≤ l)
+theorem haarPiece_eq_zero_of_eqOn_const {a l : ℝ}
     {f : ℝ → E} {v : E} (hf : EqOn f (fun _ ↦ v) (Ico a (a + l))) :
     haarPiece a l f = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact haarPiece_eq_zero_of_not_completeSpace hE a l f
+  let : CompleteSpace E := hE
+  by_cases hl : 0 < l
+  swap
+  · exact haarPiece_eq_zero_of_nonpos (le_of_not_gt hl) f
   have hL : ∫ t in Ico a (a + l / 2), f t = (l / 2) • v := by
     rw [setIntegral_congr_fun measurableSet_Ico (fun x hx ↦ hf ⟨hx.1, by linarith [hx.2]⟩),
-      setIntegral_const, measureReal_def, Real.volume_Ico,
-      ENNReal.toReal_ofReal (by linarith : 0 ≤ a + l / 2 - a)]
-    congr 1
-    ring
+      setIntegral_const, Real.volume_real_Ico_of_le (by linarith : a ≤ a + l / 2)]
+    simp
   have hR : ∫ t in Ico (a + l / 2) (a + l), f t = (l / 2) • v := by
     rw [setIntegral_congr_fun measurableSet_Ico (fun x hx ↦ hf ⟨by linarith [hx.1], hx.2⟩),
-      setIntegral_const, measureReal_def, Real.volume_Ico,
-      ENNReal.toReal_ofReal (by linarith : 0 ≤ a + l - (a + l / 2))]
-    congr 1
-    ring
+      setIntegral_const, Real.volume_real_Ico_of_le (by linarith : a + l / 2 ≤ a + l)]
+    simp [sub_half]
   ext x
   simp [haarPiece_def, hL, hR]
 
-/-- A Haar piece is idempotent on an interval of positive length. -/
+/-- A Haar piece is idempotent for every real length. -/
 @[simp]
-theorem haarPiece_haarPiece [CompleteSpace E] (a : ℝ) {l : ℝ} (hl : 0 < l) (f : ℝ → E) :
+theorem haarPiece_haarPiece (a l : ℝ) (f : ℝ → E) :
     haarPiece a l (haarPiece a l f) = haarPiece a l f := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [haarPiece_eq_zero_of_not_completeSpace hE]
+  let : CompleteSpace E := hE
+  by_cases hl : 0 < l
+  swap
+  · simp [haarPiece_eq_zero_of_nonpos (le_of_not_gt hl)]
   let v := l⁻¹ • ((∫ t in Ico a (a + l / 2), f t) -
     ∫ t in Ico (a + l / 2) (a + l), f t)
   have hL : ∫ t in Ico a (a + l / 2), haarPiece a l f t = (l / 2) • v := by
     rw [setIntegral_congr_fun (g := fun _ ↦ v) measurableSet_Ico
       (fun x hx ↦ by simp [haarPiece_def, hx, v]),
-      setIntegral_const, measureReal_def, Real.volume_Ico,
-      ENNReal.toReal_ofReal (by linarith : 0 ≤ a + l / 2 - a)]
-    congr 1
-    ring
+      setIntegral_const, Real.volume_real_Ico_of_le (by linarith : a ≤ a + l / 2)]
+    simp
   have hR : ∫ t in Ico (a + l / 2) (a + l), haarPiece a l f t = (l / 2) • -v := by
     rw [setIntegral_congr_fun (g := fun _ ↦ -v) measurableSet_Ico (fun x hx ↦ by
       have hxL : x ∉ Ico a (a + l / 2) := fun h ↦ (not_lt_of_ge hx.1) h.2
       simp [haarPiece_def, hxL, hx, v]),
-      setIntegral_const, measureReal_def, Real.volume_Ico,
-      ENNReal.toReal_ofReal (by linarith : 0 ≤ a + l - (a + l / 2))]
-    congr 1
-    ring
+      setIntegral_const, Real.volume_real_Ico_of_le (by linarith : a + l / 2 ≤ a + l)]
+    simp [sub_half]
   have hv : l⁻¹ • ((l / 2) • v - (l / 2) • -v) = v := by
     rw [smul_neg, sub_neg_eq_add, ← add_smul, smul_smul]
     convert one_smul ℝ v using 1
@@ -141,7 +162,7 @@ theorem gridPiece_congr_ae {f g : ℝ → E} (hfg : f =ᵐ[volume] g) (b : ℤ �
   rw [gridPiece_def, gridPiece_def, haarPiece_congr_ae hfg]
 
 /-- The integral of a Haar piece on any cell of an earlier generation is zero. -/
-theorem IsDyadicOffset.setIntegral_gridPiece_eq_zero [CompleteSpace E] {b : ℤ → ℝ}
+theorem IsDyadicOffset.setIntegral_gridPiece_eq_zero {b : ℤ → ℝ}
     (hb : IsDyadicOffset b) {k l : ℤ} (hkl : k ≤ l) (i j : ℤ) (f : ℝ → E) :
     ∫ x in dyadicGridCell b k i, gridPiece b (l, j) f x = 0 := by
   rcases hb.dyadicGridCell_subset_or_disjoint hkl i j with h | h
@@ -172,7 +193,7 @@ theorem IsDyadicOffset.exists_eqOn_gridPiece_const {b : ℤ → ℝ} (hb : IsDya
 
 /-- On a compatible grid the Haar pieces are idempotent and pairwise annihilating. -/
 @[simp]
-theorem IsDyadicOffset.gridPiece_gridPiece [CompleteSpace E] {b : ℤ → ℝ}
+theorem IsDyadicOffset.gridPiece_gridPiece {b : ℤ → ℝ}
     (hb : IsDyadicOffset b) (i j : ℤ × ℤ) (f : ℝ → E) :
     gridPiece b i (gridPiece b j f) = if i = j then gridPiece b i f else 0 := by
   rcases i with ⟨k, i⟩
@@ -180,7 +201,7 @@ theorem IsDyadicOffset.gridPiece_gridPiece [CompleteSpace E] {b : ℤ → ℝ}
   by_cases hij : (k, i) = (l, j)
   · cases hij
     simp only [ite_true, gridPiece_def]
-    exact haarPiece_haarPiece _ (zpow_pos two_pos _) f
+    exact haarPiece_haarPiece _ _ f
   rw [ite_eq_right hij]
   rcases lt_trichotomy k l with hkl | rfl | hlk
   · obtain ⟨c, hL, hR⟩ := hb.dyadicGridCell_halves k i
@@ -193,13 +214,13 @@ theorem IsDyadicOffset.gridPiece_gridPiece [CompleteSpace E] {b : ℤ → ℝ}
     simp
   · have hd := pairwise_disjoint_dyadicGridCell b k (by simpa using hij : i ≠ j)
     rw [gridPiece_def]
-    apply haarPiece_eq_zero_of_eqOn_const (v := 0) (by positivity)
+    apply haarPiece_eq_zero_of_eqOn_const (v := 0)
     intro x hx
     exact gridPiece_of_notMem
       (fun hy ↦ disjoint_left.mp hd (by simpa only [dyadicGridCell_eq_Ico] using hx) hy) f
   · obtain ⟨v, hv⟩ := hb.exists_eqOn_gridPiece_const hlk j i f
     rw [gridPiece_def]
-    exact haarPiece_eq_zero_of_eqOn_const (by positivity)
+    exact haarPiece_eq_zero_of_eqOn_const
       (by simpa only [dyadicGridCell_eq_Ico] using hv)
 
 end TauCeti

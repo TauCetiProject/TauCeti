@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Piece
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
@@ -19,6 +18,11 @@ on Bochner `Lᵖ(ℝ; E)`, for `1 ≤ p ≤ ∞`. For compatible offsets these m
 `TauCeti.ProjectionFamily`: each is idempotent and distinct maps annihilate one another.
 For `1 < p < ∞`, their finite sums of ranges are dense. Thus the abstract unconditional
 decomposition and multiplier criteria apply to these projections of arbitrary rank.
+
+The family construction and finite-sum representative identity follow the formal model in
+`TauCeti.MeasureTheory.Function.Lp.HaarBasis.Projection`, specifically
+`TauCeti.unitInterval.haarProjectionFamily` and
+`TauCeti.unitInterval.haarProjectionFamily_partialSum_ae_eq`.
 
 ## References
 
@@ -34,14 +38,18 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] [CompleteSpace E]
+  [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+local instance : SMulCommClass ℝ 𝕜 E :=
+  ⟨fun r c x ↦ (map_real_smul (smulAddHom 𝕜 E c) (continuous_const_smul c) r x).symm⟩
+
+local instance : SMulCommClass 𝕜 ℝ E := SMulCommClass.symm ℝ 𝕜 E
 
 /-- The cancellative Haar projection on a single cell of a shifted dyadic grid, as an
 operator on Bochner `Lᵖ` of the line. -/
 def gridHaarProjection (b : ℤ → ℝ) (i : ℤ × ℤ) :
     Lp E p (volume : Measure ℝ) →L[𝕜] Lp E p (volume : Measure ℝ) :=
-  letI : SMulCommClass 𝕜 ℝ E := SMulCommClass.symm ℝ 𝕜 E
   let a := dyadicGridPoint b i.1 i.2
   let l := (2 : ℝ) ^ (-i.1)
   ((indicatorConstLpL 𝕜 p (measurableSet_Ico (a := a) (b := a + l / 2)) (by simp)) -
@@ -122,10 +130,10 @@ theorem dense_gridHaarProjectionFamily_finiteSumsOfRanges {b : ℤ → ℝ}
   rw [ENNReal.ofReal_toReal hp] at hs
   let D := gridHaarProjectionFamily 𝕜 E p hb
   refine ⟨D.partialSum s f, ?_, D.partialSum_mem_finiteSumsOfRanges s f⟩
-  rw [Metric.mem_ball, dist_comm, dist_eq_norm, Lp.norm_def]
-  have heq : eLpNorm (f - D.partialSum s f) p volume =
+  rw [Metric.mem_ball, dist_comm, Lp.dist_def]
+  have heq : eLpNorm (⇑f - ⇑(D.partialSum s f)) p volume =
       eLpNorm (fun x ↦ f x - ∑ i ∈ s, gridPiece b i f x) p volume :=
-    eLpNorm_congr_ae (Lp.coeFn_sub_ae_eq_of_ae_eq .rfl
+    eLpNorm_congr_ae (Filter.EventuallyEq.rfl.sub
       (gridHaarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) hb s f))
   rw [heq]
   exact (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mpr hs

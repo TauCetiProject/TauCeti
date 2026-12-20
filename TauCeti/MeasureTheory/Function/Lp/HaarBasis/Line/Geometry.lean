@@ -41,13 +41,10 @@ theorem IsDyadicOffset.dyadicGridCell_subset_of_mem {b : ℤ → ℝ} (hb : IsDy
   have hjc : j < c := by
     have h := dyadicGridIndex_lt_iff.mpr (hc ▸ hy'.2)
     rwa [dyadicGridIndex_eq_iff.mpr hx] at h
-  intro y hyt
-  have hyt' := mem_dyadicGridCell.mp hyt
-  apply mem_dyadicGridCell.mpr
-  rw [ha, hc]
-  exact ⟨((dyadicGridPoint_le_dyadicGridPoint_iff b l a j).mpr haj).trans hyt'.1,
-    hyt'.2.trans_le
-      ((dyadicGridPoint_le_dyadicGridPoint_iff b l (j + 1) c).mpr (by omega))⟩
+  rw [dyadicGridCell_def, dyadicGridCell_def, ha, hc]
+  exact Ico_subset_Ico
+    ((dyadicGridPoint_le_dyadicGridPoint_iff b l a j).mpr haj)
+    ((dyadicGridPoint_le_dyadicGridPoint_iff b l (j + 1) c).mpr (by omega))
 
 /-- At ordered generations, a finer cell is contained in a given coarser cell or disjoint
 from it. -/
@@ -76,11 +73,8 @@ theorem IsDyadicOffset.dyadicGridCell_subset_half_or_disjoint {b : ℤ → ℝ}
   rcases hb.dyadicGridCell_subset_or_disjoint (by omega : k + 1 ≤ l) (c + 1) j with h | hR'
   · exact Or.inr (Or.inl (hR ▸ h))
   refine Or.inr (Or.inr ?_)
-  have hC : dyadicGridCell b k i =
-      dyadicGridCell b (k + 1) c ∪ dyadicGridCell b (k + 1) (c + 1) := by
-    rw [hL, hR, dyadicGridCell_eq_Ico, Ico_union_Ico_eq_Ico] <;>
-      linarith [zpow_pos (by norm_num : (0 : ℝ) < 2) (-k)]
-  rw [hC]
-  exact hL'.union_right hR'
+  apply (hL'.union_right hR').mono_right
+  rw [hL, hR, dyadicGridCell_eq_Ico]
+  exact Ico_subset_Ico_union_Ico
 
 end TauCeti
