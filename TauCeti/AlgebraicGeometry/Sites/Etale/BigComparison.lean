@@ -70,16 +70,6 @@ namespace AlgebraicGeometry.Scheme
 
 variable (X : Scheme.{u}) (A : Type u') [Category.{v'} A]
 
-/-- The inclusion of étale `X`-schemes among all `X`-schemes is cocontinuous from the small étale
-topology to the big étale topology: the small étale topology is the topology induced along it. -/
-instance : (Etale.forget X).IsCocontinuous (smallEtaleTopology X) (etaleTopology.over X) := by
-  have : MorphismProperty.IsStableUnderComposition (@Etale : MorphismProperty Scheme.{u}) :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  -- Instance search does not unify `@Etale` with the bound variables of the generic instances,
-  -- as in the continuity instance of `TauCeti/AlgebraicGeometry/Sites/Etale/Subcanonical.lean`.
-  exact @Functor.instIsCocontinuousRestrictedTopology _ _ _ _ (Etale.forget X) _
-    (locallyCoverDense_of_le (P := @Etale) (Q := @Etale) X le_rfl)
-
 /-- The direct image of the morphism of topoi `π_X : (Sch/X)_ét → X_ét`: the restriction of a big
 étale sheaf on `X`-schemes to the étale `X`-schemes. -/
 abbrev piXPushforward : Sheaf (etaleTopology.over X) A ⥤ Sheaf (smallEtaleTopology X) A :=
