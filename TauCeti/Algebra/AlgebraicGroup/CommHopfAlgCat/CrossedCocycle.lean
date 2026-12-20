@@ -44,6 +44,15 @@ theorem cocycleTwist_apply (ρ : Θ →* Aut H) (c : CrossedCocycle (pointsActio
 theorem cocycleTwist_one (ρ : Θ →* Aut H) : cocycleTwist ρ 1 = ρ :=
   MonoidHom.ext fun θ ↦ by simp
 
+/-- Gauge-equivalent cocycles give conjugate twisted actions. -/
+theorem cocycleTwist_smul (ρ : Θ →* Aut H) (g : WithConv (H →ₐ[R] R))
+    (c : CrossedCocycle (pointsAction ρ R)) (θ : Θ) :
+    cocycleTwist ρ (g • c) θ = H.innerAut g * cocycleTwist ρ c θ * (H.innerAut g)⁻¹ := by
+  rw [cocycleTwist_apply, cocycleTwist_apply, CrossedCocycle.smul_apply,
+    map_mul, map_mul, map_inv, eq_mul_inv_iff_mul_eq]
+  simp only [mul_assoc]
+  rw [← innerAut_pointsAction ρ θ g, inv_mul_cancel_left]
+
 /-- The crossed cocycle with values in `G(A)` of a crossed cocycle with values in `G(R)`. -/
 noncomputable def mapCocycle {ρ : Θ →* Aut H} (c : CrossedCocycle (pointsAction ρ R)) (A : Type w')
     [CommRing A] [Algebra R A] : CrossedCocycle (pointsAction ρ A) :=
