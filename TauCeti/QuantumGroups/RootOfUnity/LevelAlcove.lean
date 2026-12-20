@@ -141,7 +141,8 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime (hm : ¬b.lacingNum
 if every `d_β` divides `ℓ`, `d_β β^∨` is the image of `β` under a linear map and `d_θ` is the
 lacing number, a weight lies in `C_ℓ` exactly when it is dominant integral and `λ + ρ` lies in the
 fundamental alcove of `P_ℓ`. -/
-theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (h : ∀ i, d i ∣ ℓ) {ψ : M →ₗ[K] N} (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
+theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (h : ∀ i, d i ∣ ℓ) {ψ : M →ₗ[K] N}
+    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
     (hθ : (d b.highestRoot : ℤ) = b.lacingNumber) {x : M} :
     x ∈ b.levelAlcove ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
