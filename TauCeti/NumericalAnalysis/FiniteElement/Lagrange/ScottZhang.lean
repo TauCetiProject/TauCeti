@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.FacetMoments
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Facet
 
 /-!
 # The averaged Lagrange projection
@@ -95,11 +95,12 @@ theorem exists_scottZhangNodeFunctional (hk : 0 < k) (hp : p ≠ ⊤)
         exact ⟨i, j, ha, fun h ↦ (hb h).elim⟩
     obtain ⟨i, j, ha, hj⟩ := hchoose
     obtain ⟨g, hg, T, hT, hrep, -⟩ := (M.cell i).exists_polynomial_facet_moment_functional
-      finrank_euclideanSpace_fin hp j k ha
+      (μ := volume) finrank_euclideanSpace_fin hp j k ha
     exact ⟨_, .facet i j ha hj ⟨g, hg⟩ T hT fun f u hu ↦ hrep f.val f.property u hu⟩
   · obtain ⟨i, α, hα⟩ := (M.mem_globalNodes k).mp a.property
     have ha : a.val ∈ (M.cell i).closedInterior := hα ▸ (M.cell i).node_mem_closedInterior hk α
-    obtain ⟨g, hg, T, hT, hrep⟩ := (M.cell i).exists_polynomial_cell_moment_functional k ha p
+    obtain ⟨g, hg, T, hT, hrep⟩ :=
+      (M.cell i).exists_polynomial_cell_moment_functional finrank_euclideanSpace_fin k ha p
     exact ⟨_, .cell i ha (fun i' j hj ↦ hface ⟨i', j, hj⟩) ⟨g, hg⟩ T hT
       fun f u hu ↦ hrep f.val f.property u hu⟩
 
