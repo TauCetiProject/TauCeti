@@ -447,8 +447,7 @@ semigroup. -/
 theorem mem_range_chartToTorus_iff (σ : PointedCone ℝ V) {c : AddMonoidAlgebra R (N →+ ℤ)} :
     c ∈ Set.range (chartToTorus R hi σ) ↔
       c ∈ AddMonoidAlgebra.supported R R (dualSemigroup hi σ : Set (N →+ ℤ)) := by
-  change c ∈ Set.range (chartToTorus R hi σ).toRingHom ↔ _
-  rw [chartToTorus_toRingHom]
+  rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, chartToTorus_toRingHom]
   exact AddSubmonoid.mem_range_mapDomainRingHom_subtype _
 
 variable {R hi}
