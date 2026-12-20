@@ -32,8 +32,8 @@ to `ℓ`.
 ## Main results
 
 * `CategoryTheory.Adjunction.unit_comp_unitRetraction`: it is a retraction of the unit.
-* `CategoryTheory.Adjunction.faithful_of_unit_retraction` and
-  `CategoryTheory.Adjunction.reflectsIsomorphisms_of_unit_retraction`: the functor `F` is faithful
+* `CategoryTheory.Adjunction.faithful_of_ε_comp_eq_id` and
+  `CategoryTheory.Adjunction.reflectsIsomorphisms_of_ε_comp_eq_id`: the functor `F` is faithful
   and reflects isomorphisms.
 * `CategoryTheory.Adjunction.prop_of_prop_obj_obj`: a property of objects that is stable under
   retracts holds for `X` if it holds for `G (F X)`.
@@ -150,12 +150,12 @@ include adj hr
 
 /-- **The left adjoint is faithful**, if the lax unit `ε G` has a retraction and the comparison
 morphism is an isomorphism at each object. -/
-theorem faithful_of_unit_retraction : F.Faithful :=
+theorem faithful_of_ε_comp_eq_id : F.Faithful :=
   adj.faithful_of_unit_comp_eq_id (adj.unit_comp_unitRetraction hr)
 
 /-- **The left adjoint reflects isomorphisms**, if the lax unit `ε G` has a retraction and the
 comparison morphism is an isomorphism at each object. -/
-theorem reflectsIsomorphisms_of_unit_retraction : F.ReflectsIsomorphisms :=
+theorem reflectsIsomorphisms_of_ε_comp_eq_id : F.ReflectsIsomorphisms :=
   adj.reflectsIsomorphisms_of_unit_comp_eq_id (adj.unit_comp_unitRetraction hr)
 
 omit [∀ X, IsIso (adj.tensorUnitComparison X)] in
