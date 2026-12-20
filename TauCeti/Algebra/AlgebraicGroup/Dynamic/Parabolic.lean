@@ -131,9 +131,9 @@ theorem _root_.BialgHom.mapValue_laurentEval_conjugate (u : Aˣ) (g : WithConv (
       pointsHom A l u * g * (pointsHom A l u)⁻¹ := by
   set e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) u).restrictScalars R
   rw [mapValue_conjugate]
-  have hu : Units.map e.toMonoidHom (LaurentPolynomial.genericUnit A) = u := by
-    ext
-    simp [e]
+  have hu : Units.map e.toMonoidHom (LaurentPolynomial.genericUnit A) = u :=
+    (LaurentPolynomial.map_genericUnit A (laurentEval (R := A) u)).trans
+      (laurentEvalEquiv_symm_laurentEval u)
   have hc : e.comp (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) = AlgHom.id R A := by
     ext a
     simp [e]

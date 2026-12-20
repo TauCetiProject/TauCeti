@@ -81,10 +81,9 @@ theorem productMap_limit_eq_zero (f : ⨂[k] _ : ι, H)
       (fun i ↦ (pointsHom k l u * x i * (pointsHom k l u)⁻¹).ofConv) f = 0) :
     PiTensorProduct.productMap (fun i ↦ (limit k l ⟨x i, hx i⟩).ofConv) f = 0 := by
   have h0 : PiTensorProduct.productMap (fun i ↦ (extend k l ⟨x i, hx i⟩).ofConv) f = 0 := by
-    refine Polynomial.eq_zero_of_infinite_isRoot _
-      ((Set.infinite_range_of_injective (Units.val_injective (α := k))).mono ?_)
-    rintro _ ⟨u, rfl⟩
-    exact (eval_productMap_extend hx f u).trans (hf u)
+    exact Polynomial.eq_zero_of_infinite_isRoot _
+      (Set.infinite_of_injective_forall_mem (Units.val_injective (α := k)) fun u ↦
+        (eval_productMap_extend hx f u).trans (hf u))
   have h2 (i : ι) : (limit k l ⟨x i, hx i⟩).ofConv =
       (Polynomial.aeval (0 : k)).comp (extend k l ⟨x i, hx i⟩).ofConv := by
     rw [limit_apply, evalZeroPoint_apply, ofConv_toConv, AlgHom.restrictScalars_self]
