@@ -109,6 +109,47 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain of levels starts at the end orbit of the limit plane.** Let `γ₀` be a loop which, as
+the chain of levels along the end of `uₖ` provides, is the end orbit `x` of every map `v` on the
+plane to which a subsequence of `uₖ` converges at the points `ℓ(s, 0)` for all large `s`, read in
+the end lift `ℓ` of the positive plane. If along `ψ` the solutions converge pointwise to `v` off a
+finite set `Z`, and the end loops `t ↦ v(φ_p(ε R + i t))` of `v` converge to an orbit `x` of `H` as
+`R → ∞`, pointwise in `M` and uniformly after applying `e`, then the loops `t ↦ v(ℓ(s, t))` converge
+to `γ₀` as `s → ∞`, in the same two senses. -/
+private theorem tendsto_comp_realChart_positive_of_forall_strictMono (p : PSSPlane)
+    (he : Continuous e) {u : ℕ → ℝ × ℝ → M} {γ₀ : ℝ → M}
+    (hstart : ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃v : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (χ n) (realChart positive.cylindricalEndLift (s, 0))))
+        atTop (𝓝 (e (v (realChart positive.cylindricalEndLift (s, 0)))))) →
+      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 →
+      Tendsto (fun s ↦ e (v (realChart positive.cylindricalEndLift (s, 0)))) atTop
+        (𝓝 (e (x 0))) → γ₀ = x)
+    {ψ : ℕ → ℕ} (hψ : StrictMono ψ) {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hpt : ∀ z ∈ (↑Z : Set (ℝ × ℝ))ᶜ, Tendsto (fun n ↦ u (ψ n) z) atTop (𝓝 (v z)))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hxu : TendstoUniformly (fun R t ↦ e (v (equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) (e ∘ x) atTop)
+    (hxp : ∀ t, Tendsto (fun R ↦ v (equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x t))) :
+    TendstoUniformly (fun s t ↦ e (v (realChart positive.cylindricalEndLift (s, t)))) (e ∘ γ₀)
+      atTop ∧
+    ∀ t, Tendsto (fun s ↦ v (realChart positive.cylindricalEndLift (s, t))) atTop (𝓝 (γ₀ t)) := by
+  -- Read on the positive plane, the end orbit of `v` is the orbit `t ↦ x(ε t)` of `ε H(ε t)`.
+  have hvu := p.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hxu
+  -- The chain starts at that orbit, since far out along the end the solutions converge to `v`.
+  have hγ0 : γ₀ = fun t ↦ x (p.endSign * t) := by
+    refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
+    obtain ⟨N, hN⟩ := exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (↑Z)
+      Z.finite_toSet.isCompact
+    filter_upwards [eventually_ge_atTop N] with s hs
+    exact (he.tendsto _).comp (hpt _ (hN (s, 0) hs))
+  subst hγ0
+  exact ⟨hvu, fun t ↦ by
+    simpa only [realChart_positive_cylindricalEndLift_eq p] using hxp (p.endSign * t)⟩
+
 /-- **PSS planes in a closed manifold converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `p` be a PSS plane with end sign `ε`, `H` a
 period-one Hamiltonian which is `C⁴` on `ℝ × M` with `|H| ≤ B`, with every one-periodic orbit of
@@ -266,27 +307,17 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_po
   -- Along `φ`, a further subsequence `ψ` converges on the plane off the bubbling points.
   obtain ⟨ψ, Z, v, μ, hψ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, x, hx, hxu,
     hxp⟩ := hlim (u := fun k ↦ u (φ k)) (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ ha _) fun k ↦ hA _
-  -- Read on the positive plane, the end orbit of `v` is the orbit `t ↦ x(ε t)` of `ε H(ε t)`.
-  have hvu := p.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hxu
-  -- The chain starts at that orbit, since far out along the end the solutions converge to `v`.
-  have hγ0 : γ 0 = fun t ↦ x (p.endSign * t) := by
-    refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
-    obtain ⟨N, hN⟩ := exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (↑Z)
-      Z.finite_toSet.isCompact
-    filter_upwards [eventually_ge_atTop N] with s hs
-    exact (he.continuous.tendsto _).comp (hpt _ (hN (s, 0) hs))
+  -- The chain starts at the end orbit of `v`, read on the positive plane.
+  have hγ0 := tendsto_comp_realChart_positive_of_forall_strictMono p he.continuous
+    (u := fun k ↦ u (φ k)) hstart hψ hpt hx hxu hxp
   refine ⟨φ ∘ ψ, hφ.comp hψ, Z, v, μ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, m,
     fun i n ↦ σ i (ψ n), fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop,
     fun i ↦ (htop i).comp hψ.tendsto_atTop, fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n),
-    hlight.imp fun D hD n s ↦ hD (ψ n) s, γ, Zₗ, w, hγm, hγ, fun i ↦ ?_, ?_, fun t ↦ ?_⟩
-  · -- The levels keep their properties along the further subsequence, at the heights `σ i (ψ n)`.
-    obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩ := hw i
-    exact ⟨hZ, hcard, hwC, hper, TendstoLocallyUniformlyOn.comp_tendsto hwconv hψ.tendsto_atTop,
-      hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩
-  · rw [hγ0]
-    exact hvu
-  · rw [hγ0]
-    simpa only [realChart_positive_cylindricalEndLift_eq p] using hxp (p.endSign * t)
+    hlight.imp fun D hD n s ↦ hD (ψ n) s, γ, Zₗ, w, hγm, hγ, fun i ↦ ?_, hγ0⟩
+  -- The levels keep their properties along the further subsequence, at the heights `σ i (ψ n)`.
+  obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩ := hw i
+  exact ⟨hZ, hcard, hwC, hper, TendstoLocallyUniformlyOn.comp_tendsto hwconv hψ.tendsto_atTop,
+    hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩
 
 /-- **PSS planes in a closed manifold converge to a broken configuration with a bubble tree at
 every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`,
@@ -471,13 +502,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
   -- chain starts at the end orbit of the limit, read on the positive plane.
   obtain ⟨ψ, Z, v, μ, hψ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, x, hx, hxu,
     hxp⟩ := hlim (u := fun k ↦ u (φ k)) (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ ha _) fun k ↦ hA _
-  have hvu := p.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hxu
-  have hγ0 : γ 0 = fun t ↦ x (p.endSign * t) := by
-    refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
-    obtain ⟨N, hN⟩ := exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (↑Z)
-      Z.finite_toSet.isCompact
-    filter_upwards [eventually_ge_atTop N] with s hs
-    exact (he.continuous.tendsto _).comp (hpt _ (hN (s, 0) hs))
+  have hγ0 := tendsto_comp_realChart_positive_of_forall_strictMono p he.continuous
+    (u := fun k ↦ u (φ k)) hstart hψ hpt hx hxu hxp
   -- A further subsequence `χ` carries a bubble tree at every bubbling point of `v`.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
     hω p hH (hHs.of_le (by norm_num)) hB (fun α ↦ (hJ α).of_le (by norm_num)) hJt
@@ -491,14 +517,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
     hvfl, hint, hδμ, fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp hχt, hμE, htree, m,
     fun i n ↦ σ i (ψ (χ n)), fun i j hij ↦ (hσ i j hij).comp hψχ.tendsto_atTop,
     fun i ↦ (htop i).comp hψχ.tendsto_atTop, fun i n ↦ hb i _, fun i n ↦ hheavy i _,
-    hlight.imp fun D hD n s ↦ hD _ s, γ, Zₗ, w, μₗ, hγm, hγ, fun i ↦ ?_, hγ0 ▸ hvu, fun t ↦ ?_⟩
-  · obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hκμ, hμl, hμlE, hwtree, hbot, hbot',
-      htop', htop''⟩ := hw i
-    exact ⟨hZ, hcard, hwC, hper, hwconv.comp_tendsto hψχ.tendsto_atTop, hfloer, hwint, hκμ,
-      fun z hz ↦ (hμl z hz).mono fun _ h ↦ h.comp hψχ.tendsto_atTop, hμlE,
-      fun z hz ↦ (hwtree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hψχ⟩,
-      hbot, hbot', htop', htop''⟩
-  · rw [hγ0]
-    simpa only [realChart_positive_cylindricalEndLift_eq p] using hxp (p.endSign * t)
+    hlight.imp fun D hD n s ↦ hD _ s, γ, Zₗ, w, μₗ, hγm, hγ, fun i ↦ ?_, hγ0⟩
+  obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hκμ, hμl, hμlE, hwtree, hbot, hbot',
+    htop', htop''⟩ := hw i
+  exact ⟨hZ, hcard, hwC, hper, hwconv.comp_tendsto hψχ.tendsto_atTop, hfloer, hwint, hκμ,
+    fun z hz ↦ (hμl z hz).mono fun _ h ↦ h.comp hψχ.tendsto_atTop, hμlE,
+    fun z hz ↦ (hwtree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hψχ⟩,
+    hbot, hbot', htop', htop''⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -91,6 +91,63 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The readings of PSS planes in the end lift are Floer half-cylinders of the end data.** Let
+`ℓ` be the end lift of the positive plane in real coordinates, and let `J(z, x)` be structures with
+`J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, for structures `J_∞(t, x)` tamed by `ω`. Then `J_∞` has
+period one. Moreover, let `uₖ` be smooth solutions on the plane of the Floer equation for `J(z, u)`
+and the perturbation of `p` given by `H`, with energy at most `E ≥ 0`. Then the readings `uₖ ∘ ℓ`
+are smooth on `s > max T₀ 2` and of period one in `t`, and they solve the Floer equation of
+`ε H(ε t) dt` and `J_∞(t)` on `s ≥ max T₀ 2 + 1`. Their energy density is integrable over the
+half-strip `[max T₀ 2 + 1, ∞) × [0, 1)`, with integral at most `E`. These are the hypotheses of the
+chains of levels of Floer half-cylinders. -/
+private theorem periodic_and_floer_Ioi_comp_realChart_positive (hω : ω.IsNondegenerate)
+    (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H)) {T₀ : ℝ}
+    {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jend t x)) :
+    Periodic Jend 1 ∧ ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E : ℝ⦄,
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+        (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u k)
+          z).toLinearMap) →
+      0 ≤ E →
+      (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤
+          ENNReal.ofReal E) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞)
+        (fun z ↦ u k (realChart positive.cylindricalEndLift z)) (Ioi (max T₀ 2) ×ˢ univ)) ∧
+      (∀ k s t, u k (realChart positive.cylindricalEndLift (s, t + 1)) =
+        u k (realChart positive.cylindricalEndLift (s, t))) ∧
+      (∀ k z, max T₀ 2 + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jend z.2 (u k (realChart positive.cylindricalEndLift z)))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
+          (fun z ↦ u k (realChart positive.cylindricalEndLift z)) z).toLinearMap) ∧
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
+        (fun z ↦ u k (realChart positive.cylindricalEndLift z))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1)) ∧
+      ∀ k, ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
+        (fun z ↦ u k (realChart positive.cylindricalEndLift z)) z ≤ E := by
+  -- The end structures have period one, since the end lift does.
+  refine ⟨fun t ↦ funext fun x ↦ by
+    rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one],
+    fun u E hu hfl hE0 hE ↦ ?_⟩
+  rw [perturbation_eq_positive p H] at hfl hE
+  -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end datum `ε H(ε t) dt` on the
+  -- half-cylinder `s ≥ max T₀ 2 + 1`, with energy at most `E` over the half-strip.
+  have hend (k : ℕ) := isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive hω
+    (p.periodic_endSign_mul hH)
+    ((contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs).of_le (by norm_num)) hJ hJt
+    ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
+  exact ⟨fun k ↦ ((hu k).comp
+      (contDiff_realChart positive.contDiff_cylindricalEndLift).contMDiff).contMDiffOn,
+    fun k s t ↦ by simp only [realChart_cylindricalEndLift_add_one], fun k ↦ (hend k).1,
+    fun k ↦ (hend k).2.1, fun k ↦ (hend k).2.2⟩
+
 /-- **Breaking PSS planes in a closed manifold converge to a chain of levels along their end.** Let
 `ω` be a nondegenerate two-form on a closed manifold `M`, let `p` be a PSS plane with end sign `ε`,
 `H` a period-one Hamiltonian which is `C⁴` on `ℝ × M`, with every one-periodic orbit of the end
@@ -202,28 +259,16 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
               (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 →
             Tendsto (fun s ↦ e (v (realChart positive.cylindricalEndLift (s, 0)))) atTop
               (𝓝 (e (x 0))) → γ 0 = x := by
-  -- The end datum `ε H(ε t) dt`, as a Hamiltonian on the cylinder.
-  have hHs' := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
-  -- The end structures have period one, since the end lift does.
-  have hJper : Periodic Jend 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
+  -- The readings in the end lift are Floer half-cylinders of the end data `ε H(ε t) dt`.
+  obtain ⟨hJper, hend⟩ := periodic_and_floer_Ioi_comp_realChart_positive hω p hH hHs hJ hJt
   -- The multi-level breaking of Floer half-cylinders of the end data.
   obtain ⟨δ, hδ, L, hL, κ, hκ, hlev⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
-    hHs' (p.periodic_endSign_mul hH) hJend hJper he he_inj hde hJt hnd
+    (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) hJend
+    hJper he he_inj hde hJt hnd
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
-  rw [perturbation_eq_positive p H] at hfl hE
-  -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end data on the half-cylinder
-  -- `s ≥ max T₀ 2 + 1`, with energy at most `E` over the half-strip.
-  have hend (k : ℕ) := isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive hω
-    (p.periodic_endSign_mul hH) (hHs'.of_le (by norm_num)) hJ hJt
-    ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
+  obtain ⟨hus, huper, hufl, huint, huE⟩ := hend hu hfl hE0 hE
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv, hstart⟩ :=
-    hlev (a := max T₀ 2) (b := max T₀ 2 + 1)
-      (u := fun k z ↦ u k (realChart positive.cylindricalEndLift z)) (lt_add_one _)
-      (fun k ↦ ((hu k).comp
-        (contDiff_realChart positive.contDiff_cylindricalEndLift).contMDiff).contMDiffOn)
-      (fun k s t ↦ by simp only [realChart_cylindricalEndLift_add_one])
-      (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) (fun k ↦ (hend k).2.2) hx₁ hux₁
+    hlev (lt_add_one _) hus huper hufl huint huE hx₁ hux₁
   -- The chain starts at the end orbit of a limit on the plane, read in the end lift.
   exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv,
     fun χ hχ w hw x hx hwx ↦ hstart hχ (g := w ∘ realChart positive.cylindricalEndLift) hw hx hwx⟩
@@ -331,29 +376,17 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realCha
               (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 →
             Tendsto (fun s ↦ e (v (realChart positive.cylindricalEndLift (s, 0)))) atTop
               (𝓝 (e (x 0))) → γ 0 = x := by
-  -- The end datum `ε H(ε t) dt`, as a Hamiltonian on the cylinder.
-  have hHs' := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
-  -- The end structures have period one, since the end lift does.
-  have hJper : Periodic Jend 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
+  -- The readings in the end lift are Floer half-cylinders of the end data `ε H(ε t) dt`.
+  obtain ⟨hJper, hend⟩ := periodic_and_floer_Ioi_comp_realChart_positive hω p hH hHs hJ hJt
   -- The chain of levels with trees of Floer half-cylinders of the end data.
   obtain ⟨δ, hδ, L, hL, κ, hκ, hlev⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi hHs'
-      (p.periodic_endSign_mul hH) hJend hJper hJ₀ he he_inj hde hJt hnd
+    hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
+      (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) hJend
+      hJper hJ₀ he he_inj hde hJt hnd
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
-  rw [perturbation_eq_positive p H] at hfl hE
-  -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end data on the half-cylinder
-  -- `s ≥ max T₀ 2 + 1`, with energy at most `E` over the half-strip.
-  have hend (k : ℕ) := isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive hω
-    (p.periodic_endSign_mul hH) (hHs'.of_le (by norm_num)) hJ hJt
-    ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
+  obtain ⟨hus, huper, hufl, huint, huE⟩ := hend hu hfl hE0 hE
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hv, hstart⟩ :=
-    hlev (a := max T₀ 2) (b := max T₀ 2 + 1)
-      (u := fun k z ↦ u k (realChart positive.cylindricalEndLift z)) (lt_add_one _)
-      (fun k ↦ ((hu k).comp
-        (contDiff_realChart positive.contDiff_cylindricalEndLift).contMDiff).contMDiffOn)
-      (fun k s t ↦ by simp only [realChart_cylindricalEndLift_add_one])
-      (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) (fun k ↦ (hend k).2.2) hx₁ hux₁
+    hlev (lt_add_one _) hus huper hufl huint huE hx₁ hux₁
   -- The chain starts at the end orbit of a limit on the plane, read in the end lift.
   exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hv,
     fun χ hχ w hw x hx hwx ↦ hstart hχ (g := w ∘ realChart positive.cylindricalEndLift) hw hx hwx⟩
