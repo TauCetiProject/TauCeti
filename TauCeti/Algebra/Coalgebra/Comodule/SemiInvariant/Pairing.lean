@@ -93,9 +93,9 @@ theorem pairing_eq_pairing_range [Module.Flat R C] (Φ : f.SemiInvariantPairing.
           (Hom.range (matrixCoefficientHom (C := C) φ.val)))
         ⟨(matrixCoefficientHom (C := C) φ.val).codRestrict _ (Hom.mem_range_self _) m,
           Hom.map_mem_semiInvariants _ m.property⟩
-        ⟨_, counit_mem_semiInvariantFunctionals φ.property⟩ := by
+        ⟨_, counit_comp_subtype_mem_semiInvariantFunctionals φ.property⟩ := by
   refine Eq.symm ((Φ.naturality (V := V) _ m _).trans (congrArg _ (Subtype.ext ?_)))
-  exact TauCeti.Comodule.counit_comp_range_matrixCoefficientHom φ.val
+  exact TauCeti.Comodule.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom φ.val
 
 /-- If two semi-invariant vectors of one comodule have the same matrix coefficient with `φ`, then
 they have the same value with `φ`. -/
@@ -119,11 +119,11 @@ private theorem pairing_eq_of_matrixCoefficient_eq_self [Module.Flat R C]
   let q : Hom R C V W := (transportToHom (R := R) (C := C) e).comp r
   let ε : f.semiInvariantFunctionals h W :=
     ⟨_, Hom.comp_mem_semiInvariantFunctionals (transportInvHom (R := R) (C := C) e)
-      (counit_mem_semiInvariantFunctionals φ.property)⟩
+      (counit_comp_subtype_mem_semiInvariantFunctionals φ.property)⟩
   have hε : ε.val ∘ₗ q.toLinearMap = φ.val := LinearMap.ext fun v ↦ by
     have he : transportInvHom (R := R) (C := C) e (q v) = r v := by simp [q]
     have hp := LinearMap.congr_fun
-      (TauCeti.Comodule.counit_comp_range_matrixCoefficientHom (C := C) φ.val) v
+      (TauCeti.Comodule.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom (C := C) φ.val) v
     exact (congrArg (fun x : E ↦ Coalgebra.counit (R := R) (A := C) (E.subtype x)) he).trans hp
   have hmn : q m = q n := congrArg (transportToHom (R := R) (C := C) e)
     (Subtype.ext ((hr m).trans (hc.trans (hr n).symm)))
