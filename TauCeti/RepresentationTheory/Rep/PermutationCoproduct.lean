@@ -11,12 +11,13 @@ public import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
-# Permutation representations of disjoint unions
+# Permutation representations of disjoint unions and tensor products
 
 The permutation representation `k[X]` takes disjoint unions to coproducts. The union can have any
 index type, and the acting object can be a monoid. For a group, `X` is the disjoint union of its
 orbits, so `k[X]` is the coproduct of the representations `k[G • x i]` for every family `x` of
-representatives of the orbits.
+representatives of the orbits. Tensoring with a representation `M` preserves this coproduct,
+so `k[X] ⊗ M` is the coproduct of the representations `k[G • x i] ⊗ M`.
 
 `TauCeti.ofMulActionSumEquiv` is the case of two pieces, as an equivalence with a product.
 
@@ -26,6 +27,7 @@ representatives of the orbits.
   the disjoint union of the `Y i` to `X`, then `k[X]` is the coproduct of the `k[Y i]`.
 * `TauCeti.isColimitOrbitCofan`: `k[X]` is the coproduct of the permutation representations of the
   orbits of a family of representatives.
+* `Rep.isColimitOrbitTensorCofan`: the orbit coproduct after tensoring with `M`.
 -/
 
 public section
