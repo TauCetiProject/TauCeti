@@ -11,6 +11,9 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Algebra.CharP.Invertible
 import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Jordan.Unitization
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Coroot
 
 /-!
 # The Euclidean condition for Jordan algebras
@@ -20,6 +23,11 @@ when its trace form is positive definite (`isFormallyReal_iff_posDef_traceForm`)
 For a unital algebra under the same hypotheses, this is also equivalent to the
 existence of a positive definite symmetric associative form
 (`formallyReal_iff_exists_associativeForm`).
+
+In a finite-dimensional formally real Jordan algebra over a real closed field,
+every submodule closed under multiplication has a unique identity of its own
+(`Submodule.existsUnique_forall_mul_eq_self_of_mul_mem`). This applies to every ideal
+and to the whole algebra, even without assuming an ambient unit.
 
 The trace of an element is the unnormalized trace of left multiplication. Adjoining a
 unit preserves this trace and lets us apply `spectralResolution` even in the nonunital
@@ -98,5 +106,36 @@ theorem formallyReal_iff_exists_associativeForm
     refine IsFormallyReal.of_map_mul_self_pos (B 1) fun x hx ↦ ?_
     rw [← hassoc, mul_one]
     exact hpos x hx
+
+/-- In a finite-dimensional formally real Jordan algebra over a real closed
+field, every submodule closed under multiplication contains a unique element
+acting as its multiplicative identity. -/
+theorem _root_.Submodule.existsUnique_forall_mul_eq_self_of_mul_mem
+    {K J : Type*} [Field K] [IsRealClosed K]
+    [NonUnitalNonAssocCommSemiring J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
+    [Module.Finite K J] [IsFormallyReal J] (I : Submodule K J)
+    (hmul : ∀ a ∈ I, ∀ b ∈ I, a * b ∈ I) :
+    ∃! e : I, ∀ x : I, (e : J) * (x : J) = (x : J) := by
+  let : NonUnitalNonAssocCommRing J :=
+    { ‹NonUnitalNonAssocCommSemiring J›,
+      Module.addCommMonoidToAddCommGroup K (M := J) with }
+  obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
+  have hτ := (posDef_traceForm K (J := J)).anisotropic
+  have hIτ := LinearMap.BilinForm.anisotropic_toQuadraticMap_restrict _ hτ I
+  -- Anisotropy on I gives a representation using the ambient trace form.
+  obtain ⟨e, he⟩ := LinearMap.BilinForm.exists_forall_apply_eq (B := traceForm K) hIτ
+    ((mulTrace K).domRestrict I)
+  simp only [LinearMap.domRestrict_apply, Subtype.forall] at he
+  refine existsUnique_of_exists_of_unique ⟨e, ?_⟩ ?_
+  · intro x
+    -- Pair e * x - x with itself, using the defining equation for e at x * (e * x - x).
+    have hd := I.sub_mem (hmul _ e.property _ x.property) x.property
+    apply sub_eq_zero.mp
+    apply hτ
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.BilinForm.sub_left, sub_eq_zero]
+    simpa only [traceForm_apply, mulTrace_assoc] using he _ (hmul _ x.property _ hd)
+  · intro a b ha hb
+    apply Subtype.ext
+    simpa only [ha, hb] using mul_comm (b : J) (a : J)
 
 end TauCeti.Jordan
