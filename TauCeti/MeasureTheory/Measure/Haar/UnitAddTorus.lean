@@ -21,8 +21,8 @@ those results can be read for `volume`.
 ## Main results
 
 * An instance stating that the volume on the unit circle `UnitAddCircle` is a probability measure.
-* `TauCeti.UnitAddCircle.map_mul_toCircle`: the uniform law pushed to `Circle` is invariant
-  under rotations.
+* `TauCeti.UnitAddCircle.map_mul_toCircle_haarAddCircle`: rotating the circle-valued variable
+  `z ↦ z.toCircle` of Haar probability by a fixed point of the circle preserves its law.
 * `TauCeti.UnitAddCircle.haarAddCircle_eq_volume`: on the unit circle the Haar probability
   measure is the volume.
 * `TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle`: the volume on the unit torus is the product of
@@ -59,24 +59,25 @@ instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
 
 namespace UnitAddCircle
 
+/-- Rotating the circle-valued variable `z ↦ z.toCircle` of Haar probability on `AddCircle 1` by
+a fixed point of the circle does not change its law. -/
+theorem map_mul_toCircle_haarAddCircle (a : Circle) :
+    (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (fun z ↦ a * z.toCircle) =
+      (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
+  let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
+  have hrot : (fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle) = AddCircle.toCircle ∘ (· + θ) := by
+    funext z
+    rw [Function.comp_apply, AddCircle.toCircle_add,
+      ← AddCircle.homeomorphCircle_apply one_ne_zero θ,
+      (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
+  have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
+  rw [hrot, ← Measure.map_map hm (measurable_add_const θ),
+    (measurePreserving_add_right AddCircle.haarAddCircle θ).map_eq]
+
 /-- On the unit circle `ℝ / ℤ`, of length one, the Haar probability measure is the volume. -/
 theorem haarAddCircle_eq_volume :
     (AddCircle.haarAddCircle : Measure UnitAddCircle) = volume := by
   rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
-
-/-- The image in `Circle` of the uniform law on `ℝ / ℤ` is invariant under rotations. -/
-theorem map_mul_toCircle (a : Circle) :
-    (volume : Measure UnitAddCircle).map (fun z ↦ a * z.toCircle) =
-      (volume : Measure UnitAddCircle).map AddCircle.toCircle := by
-  let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
-  have hrot : (fun z : AddCircle (1 : ℝ) => a * z.toCircle) =
-      AddCircle.toCircle ∘ (· + θ) := by
-    funext z
-    simp only [Function.comp_apply, AddCircle.toCircle_add]
-    rw [← AddCircle.homeomorphCircle_apply one_ne_zero θ,
-      (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
-  rw [hrot, ← Measure.map_map (by fun_prop) (measurable_add_const θ),
-    (measurePreserving_add_right (volume : Measure UnitAddCircle) θ).map_eq]
 
 /-- **An interval of length `n` covers the circle `n` times**: Lebesgue measure on `(a, a + n]`,
 pushed to the circle `ℝ / ℤ`, is `n` times the Haar probability measure. -/

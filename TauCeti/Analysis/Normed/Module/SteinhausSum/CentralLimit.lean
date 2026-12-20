@@ -242,7 +242,8 @@ private theorem independentPhases_phaseArray :
           (Measure.map_map (g := fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle)
             (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)).symm
       _ = ((phaseArray ι).map fun ω ↦ ω j.2 j.1).map AddCircle.toCircle := by
-          rw [map_eval_phaseArray, UnitAddCircle.map_mul_toCircle]
+          rw [map_eval_phaseArray, UnitAddCircle.volume_eq_haarAddCircle,
+            UnitAddCircle.map_mul_toCircle_haarAddCircle]
       _ = (phaseArray ι).map (fun ω ↦ (ω j.2 j.1).toCircle) :=
           Measure.map_map (g := AddCircle.toCircle)
             (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)

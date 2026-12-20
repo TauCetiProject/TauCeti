@@ -119,10 +119,12 @@ theorem independentPhases_addCircle [Fintype ι] :
         = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
             (fun z => a * z.toCircle) :=
           (Measure.map_map ((measurable_const_mul a).comp hm) (measurable_pi_apply i)).symm
-      _ = (volume : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
-          rw [he, UnitAddCircle.map_mul_toCircle]
+      _ = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
+            AddCircle.toCircle := by
+          rw [he, UnitAddCircle.volume_eq_haarAddCircle,
+            UnitAddCircle.map_mul_toCircle_haarAddCircle]
       _ = (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => (ω i).toCircle) := by
-          rw [← he, Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
+          rw [Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
 
 /-- Rotating independent phases coordinatewise by fixed points of the circle does not change
 their joint law. -/
