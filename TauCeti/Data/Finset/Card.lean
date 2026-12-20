@@ -20,7 +20,7 @@ import Mathlib.Data.Rat.Cast.Order
 /-!
 # Cardinality bounds for finsets
 
-* `Finset.sum_map_card_le_of_forall_indicator`: a pointwise inequality between the membership
+* `List.sum_map_card_le_of_forall_sum_map_ite_le`: a pointwise inequality between the membership
   counts of two lists of finsets bounds their sums of cardinalities.
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
@@ -407,9 +407,15 @@ theorem exists_inl_notMem_and_inr_notMem_of_card_lt {α ι : Type*} [Fintype ι]
   rw [card_univ] at this
   omega
 
-/-- A pointwise inequality on indicator functions yields the corresponding sum-of-cardinalities
-inequality. -/
-theorem sum_map_card_le_of_forall_indicator {V : Type*} [DecidableEq V]
+end Finset
+
+namespace List
+
+open Finset
+
+/-- A pointwise inequality between the membership counts of two lists of finsets yields the
+corresponding inequality between their sums of cardinalities. -/
+theorem sum_map_card_le_of_forall_sum_map_ite_le {V : Type*} [DecidableEq V]
     (l₁ l₂ : List (Finset V))
     (h : ∀ v, (l₁.map fun s ↦ if v ∈ s then 1 else 0).sum ≤
       (l₂.map fun s ↦ if v ∈ s then 1 else 0).sum) :
@@ -432,9 +438,9 @@ theorem sum_map_card_le_of_forall_indicator {V : Type*} [DecidableEq V]
       · exact (ih s hs).trans subset_union_right
   rw [hcard l₁ fun s hs ↦ (hsub l₁ s hs).trans subset_union_left,
     hcard l₂ fun s hs ↦ (hsub l₂ s hs).trans subset_union_right]
-  exact sum_le_sum fun v _ ↦ h v
+  exact Finset.sum_le_sum fun v _ ↦ h v
 
-end Finset
+end List
 
 namespace TauCeti
 

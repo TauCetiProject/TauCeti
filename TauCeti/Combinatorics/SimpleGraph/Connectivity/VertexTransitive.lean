@@ -41,9 +41,9 @@ equal or disjoint.
 
 * `SimpleGraph.edgeConnectivity_eq_of_isVertexTransitive`: **Mader's theorem**, a connected
   vertex-transitive `k`-regular graph on at least two vertices has edge connectivity `k`.
-* `SimpleGraph.two_mul_succ_le_three_mul_vertexConnectivity`: **the Watkins–Mader bound**, a
-  connected vertex-transitive `k`-regular graph on at least three vertices has vertex
-  connectivity `κ` with `2 (k + 1) ≤ 3 κ`.
+* `SimpleGraph.two_mul_succ_le_three_mul_vertexConnectivity_of_isVertexTransitive`:
+  **the Watkins–Mader bound**, a connected vertex-transitive `k`-regular graph on at least three
+  vertices has vertex connectivity `κ` with `2 (k + 1) ≤ 3 κ`.
 
 ## References
 
@@ -217,7 +217,7 @@ private theorem card_corner_add_card_corner_le {B F : Finset V} :
       #(G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F) ≤
       #(G.nbhd B) + #(G.nbhd F) := by
   simpa only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using
-    Finset.sum_map_card_le_of_forall_indicator
+    List.sum_map_card_le_of_forall_sum_map_ite_le
       [B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F,
        G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F]
       [G.nbhd B, G.nbhd F] fun v ↦ by
@@ -234,7 +234,7 @@ private theorem card_corner_add_card_far_add_card_inter {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) + #(G.far F) + #(B ∩ F) ≤
       #(G.nbhd B) + #B + #(G.far B ∩ G.far F) := by
   simpa only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, add_assoc] using
-    Finset.sum_map_card_le_of_forall_indicator
+    List.sum_map_card_le_of_forall_sum_map_ite_le
       [B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F, G.far F, B ∩ F]
       [G.nbhd B, B, G.far B ∩ G.far F] fun v ↦ by
         have := notMem_nbhd_self (G := G) (A := B) (y := v)
@@ -438,7 +438,7 @@ variable (G)
 
 /-- **Watkins–Mader bound** (Godsil–Royle, Theorem 3.4.2). A connected vertex-transitive
 `k`-regular graph on at least three vertices has vertex connectivity at least `2 (k + 1) / 3`. -/
-theorem two_mul_succ_le_three_mul_vertexConnectivity (hG : G.Connected)
+theorem two_mul_succ_le_three_mul_vertexConnectivity_of_isVertexTransitive (hG : G.Connected)
     (hvt : IsVertexTransitive G) {k : ℕ} (hk : G.IsRegularOfDegree k)
     (hV : 3 ≤ Fintype.card V) : (2 * (k + 1) : ℕ∞) ≤ 3 * G.vertexConnectivity := by
   classical
