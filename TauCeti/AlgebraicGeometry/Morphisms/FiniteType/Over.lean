@@ -15,7 +15,9 @@ A finite-type scheme over a base is a scheme with a quasi-compact morphism to th
 locally of finite type. The category inherits all morphisms over the base.
 
 A morphism over the base between schemes over it is locally of finite type when its source is
-(`AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_of_isOver`).
+(`AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_of_isOver`). Conversely, a locally finite-type
+morphism to a scheme locally of finite type over the base gives its source such a structure
+(`AlgebraicGeometry.Scheme.Hom.induced_over`).
 -/
 
 public section
@@ -68,5 +70,16 @@ lemma Hom.locallyOfFiniteType_of_isOver {X Y : Scheme.{u}} (S : Scheme.{u}) [X.O
     rw [comp_over]
     infer_instance
   exact locallyOfFiniteType_of_comp f (Y ↘ S)
+
+/-- To prove a statement independent of a structure of `X` over `S`, one may give `X` the
+structure induced by a locally finite-type morphism `f : X ⟶ Y`. If `Y` is locally of finite type
+over `S`, so is `X` with this structure, and `f` is a morphism over `S`. -/
+lemma Hom.induced_over {X Y : Scheme.{u}} (S : Scheme.{u}) [Y.Over S]
+    [LocallyOfFiniteType (Y ↘ S)] (f : X ⟶ Y) [LocallyOfFiniteType f] {P : Prop}
+    (h : ∀ [X.Over S] [f.IsOver S] [LocallyOfFiniteType (X ↘ S)], P) : P :=
+  letI : X.Over S := ⟨f ≫ Y ↘ S⟩
+  haveI : f.IsOver S := ⟨rfl⟩
+  haveI : LocallyOfFiniteType (X ↘ S) := inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ S))
+  h
 
 end AlgebraicGeometry.Scheme

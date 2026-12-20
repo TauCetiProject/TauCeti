@@ -576,7 +576,7 @@ theorem span_range_homologyπ_circleCosTwo_eq_top (hδ : 0 < δ) (hδ' : 0 < δ'
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ 1 x
   obtain ⟨s, t, y, hy⟩ :=
     exists_sub_smul_sub_smul_mem_range_signedMorseCochainComplex_d_prod_circleCosTwo hX hY 𝔬 𝔬' hf
-      hg hMS hδ hδ' oS α β hα hβ _ (HomologicalComplex.iCycles_d_apply _ 1 2 z)
+      hg hMS hδ hδ' oS α β hα hβ _ (HomologicalComplex.moduleCat_d_iCycles_apply _ 1 2 z)
   -- The class of `z - s z₁ - t z₂` vanishes, since its underlying cocycle is the coboundary `δy`.
   have h := (HomologicalComplex.moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ (m := 0) (by simp)
     (z - s • z₁ - t • z₂)).2 ⟨y, by

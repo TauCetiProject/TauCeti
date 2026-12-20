@@ -34,6 +34,7 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
 * `TauCeti.IsNontrivial.polyInner_self_eq_zero_iff`: for a finite nontrivial measure, only the
   zero polynomial has norm `0`.
 * `TauCeti.polyInner_X_pow_X_pow`: `polyInner μ (Xʲ) (Xᵏ)` is the moment `circleMoment μ (k - j)`.
+* `TauCeti.polyInner_eq_sum_sum_coeff`: `⟨p, q⟩ = ∑_{j,k} conj pⱼ qₖ circleMoment μ (k - j)`.
 * `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
   to `1, X, ..., Xⁿ⁻¹`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
@@ -204,6 +205,20 @@ theorem polyInner_eq_zero_of_degree_lt {p q : ℂ[X]} {n : ℕ}
   rw [q.as_sum_range_C_mul_X_pow' ((natDegree_lt_iff_degree_lt hq0).2 hq), polyInner_sum_left]
   exact Finset.sum_eq_zero fun j hj ↦ by
     rw [polyInner_C_mul_left, h j (Finset.mem_range.1 hj), mul_zero]
+
+/-- For a finite measure, the inner product of two polynomials of degree less than `n` is the
+sesquilinear form of their coefficients with the moments:
+`⟨p, q⟩ = ∑_{j,k<n} conj pⱼ qₖ circleMoment μ (k - j)`. -/
+theorem polyInner_eq_sum_sum_coeff {p q : ℂ[X]} {n : ℕ} (hp : p.natDegree < n)
+    (hq : q.natDegree < n) :
+    polyInner μ p q = ∑ j ∈ Finset.range n, ∑ k ∈ Finset.range n,
+      conj (p.coeff j) * (q.coeff k * μ.circleMoment ((k : ℤ) - j)) := by
+  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' hp, q.as_sum_range_C_mul_X_pow' hq]
+  rw [polyInner_sum_left]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [polyInner_C_mul_left, polyInner_sum_right, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [polyInner_C_mul_right, polyInner_X_pow_X_pow]
 
 end PolyInner
 
