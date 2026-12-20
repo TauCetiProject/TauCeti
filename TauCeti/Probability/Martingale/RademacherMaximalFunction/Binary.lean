@@ -9,6 +9,9 @@ public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 public import TauCeti.Probability.Martingale.BinaryModel
 public import TauCeti.Probability.Martingale.RademacherMaximalFunction
 import TauCeti.MeasureTheory.Constructions.UnitInterval.BinaryDigit
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
+import TauCeti.Probability.Martingale.DyadicApproximation
+import TauCeti.Probability.Martingale.RademacherMaximalFunction.Atomless
 import TauCeti.Probability.Martingale.RademacherMaximalFunction.OnCover
 
 /-!
@@ -43,9 +46,17 @@ values are functions of finitely many digits, hence lie in every `Lᵖ`. So an R
 models test every martingale whose levels up to the horizon are dyadic, again with the same constant
 (`TauCeti.BinaryRMFBound.eLpNorm_le_of_dyadicLevel`): up to the horizon, such a martingale agrees
 almost everywhere with a binary model sampled at possibly repeated generations, and repeating
-members of a path does not increase its Rademacher maximal norm. Reaching all martingales on
-finite probability spaces needs, in addition, their approximation by martingales on dyadic
-levels.
+members of a path does not increase its Rademacher maximal norm.
+
+Finally, for `1 ≤ p` and a complete space over `ℝ` or `ℂ`, binary models test the RMF property
+itself, with the same constant (`TauCeti.BinaryRMFBound.rmfBound`), so the two bounds are
+equivalent (`TauCeti.rmfBound_iff_binaryRMFBound`). By `TauCeti.rmfBound_iff_forall_noAtoms_trim`
+it suffices to test martingales with finitely many values on a probability space whose filtration
+levels have no atoms. Every set of such a level contains sets of the level of every smaller
+measure, so up to any time `N` the martingale is approximated in `Lᵖ` by martingales on dyadic
+levels (`MeasureTheory.Martingale.exists_dyadic_martingale_eLpNorm_sub_lt`). These satisfy the
+bound, and it passes to the limit
+(`TauCeti.eLpNorm_rademacherMaximalFunction_le_of_forall_approx`).
 
 ## Main definitions
 
@@ -61,6 +72,8 @@ levels.
 * `TauCeti.BinaryRMFBound.eLpNorm_le_of_dyadicLevel`: for a complete space over `ℝ` or `ℂ`, a bound
   on binary models holds with the same constant for martingales whose levels up to the horizon are
   dyadic.
+* `TauCeti.BinaryRMFBound.rmfBound` and `TauCeti.rmfBound_iff_binaryRMFBound`: for `1 ≤ p` and a
+  complete space over `ℝ` or `ℂ`, binary models test the RMF property with the same constant.
 
 ## References
 
@@ -270,6 +283,33 @@ theorem BinaryRMFBound.eLpNorm_le_of_dyadicLevel (h : BinaryRMFBound 𝕜 X p C)
           (hf.integrable j).aestronglyMeasurable) hR
     _ ≤ C * eLpNorm (g N) (.ofReal p) μ := h.eLpNorm_le hg
     _ = C * eLpNorm (f n) (.ofReal p) μ := by rw [eLpNorm_congr_ae hterm]
+
+/-! ### All martingales -/
+
+/-- **Binary models test the RMF property.** For `1 ≤ p`, if a complete space `X` over `𝕜 = ℝ`
+or `ℂ` satisfies the RMF bound on binary models with exponent `p` and constant `C`, then it has the
+RMF property (`TauCeti.RMFBound`) with the same exponent and constant. -/
+theorem BinaryRMFBound.rmfBound (h : BinaryRMFBound 𝕜 X p C) (hp : 1 ≤ p) : RMFBound 𝕜 X p C := by
+  have hp' : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
+  -- It suffices to test finitely-valued martingales whose levels have no atoms.
+  refine rmfBound_iff_forall_noAtoms_trim.2 fun Ω _ μ _ F f hf hat hfin N ↦
+    eLpNorm_rademacherMaximalFunction_le_of_forall_approx hp'
+      (fun j _ ↦ (hf.integrable j).aestronglyMeasurable) fun δ hδ ↦ ?_
+  -- Each level is divisible, so `f` is approximated by a martingale on dyadic levels.
+  have hdiv (j : ℕ) (_ : j ≤ N) (A : Set Ω) (hA : MeasurableSet[F j] A) (t : ℝ≥0∞)
+      (ht : t ≤ μ A) : ∃ B ⊆ A, MeasurableSet[F j] B ∧ μ B = t :=
+    have := hat j
+    NoAtoms.exists_measurable_subset_measure_eq_trim (F.le j) hA ht
+  obtain ⟨G, g, hg, hG, -⟩ := hf.exists_dyadic_martingale_eLpNorm_sub_lt hdiv
+    (fun j _ ↦ hfin j) ENNReal.ofReal_ne_top (ENNReal.coe_pos.2 hδ)
+  exact ⟨g, fun j _ ↦ (hg.integrable j).aestronglyMeasurable, fun j hj ↦ (hG j hj).2.2.2.le,
+    h.eLpNorm_le_of_dyadicLevel hg fun j hj ↦ (hG j hj).2.1⟩
+
+/-- **Binary models and the RMF property test the same constants.** For `1 ≤ p` and a complete
+space `X` over `𝕜 = ℝ` or `ℂ`, the RMF property with exponent `p` and constant `C` holds exactly
+when the RMF bound holds on binary models with the same exponent and constant. -/
+theorem rmfBound_iff_binaryRMFBound (hp : 1 ≤ p) : RMFBound 𝕜 X p C ↔ BinaryRMFBound 𝕜 X p C :=
+  ⟨fun h ↦ h.binaryRMFBound hp, fun h ↦ h.rmfBound hp⟩
 
 end DyadicLevel
 
