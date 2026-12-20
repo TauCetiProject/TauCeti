@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
-public import TauCeti.RepresentationTheory.Rep.PermutationProduct
+public import TauCeti.RepresentationTheory.Rep.Permutation.Product
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # Cohomology with coefficients in the maps out of a permutation representation
@@ -69,8 +68,19 @@ private theorem map_orbitRestrict_comp (x : X) (M : Rep.{u} k G) (n : ℕ) :
       fun _ ↦ rfl).symm
   simp only [orbitStabilizerIso, Iso.trans_hom, Iso.symm_hom, ← Category.assoc]
   rw [Iso.comp_inv_eq, ihomOfMulActionStabilizerIso_hom]
-  exact map_comp_map_stabilizerEvalHom (M.orbitRestrict x) (M.orbitRestrict_hom_apply x)
-    h.le n
+  erw [_root_.groupCohomology.mapIso_hom]
+  erw [map_comp_map_stabilizerEvalHom (M.orbitRestrict x)
+    (fun ℓ ↦ M.orbitRestrict_hom_apply x ℓ ⟨x, mem_orbit_self x⟩ 1) h.le n]
+  refine congrArg (map (stabilizer G x).subtype (stabilizerEvalHom x M) n ≫ ·) ?_
+  refine _root_.groupCohomology.map_congr ?_ ?_ n
+  · apply MonoidHom.ext
+    intro z
+    apply Subtype.ext
+    simp only [Subgroup.coe_inclusion, MulEquiv.symm_symm]
+    exact (MulEquiv.subgroupCongr_apply h z).symm
+  · apply LinearMap.ext
+    intro z
+    erw [Rep.hom_id]
 
 variable {ι : Type u} {x : ι → X} (M : Rep.{u} k G)
   (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (n : ℕ)
