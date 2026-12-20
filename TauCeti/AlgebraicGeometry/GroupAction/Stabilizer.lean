@@ -17,7 +17,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 For a monoid scheme acting on a scheme, the fibre of an orbit map over a closed
 section is a closed subscheme of the monoid. If the monoid is affine and of
 finite type, so is this fibre. The fibre over each section is locally of finite
-type if the monoid is. In particular the scheme-theoretic stabilizer of
+type if the orbit map is. In particular the scheme-theoretic stabilizer of
 a rational point of an affine finite-type group scheme is an affine finite-type
 group scheme. Stabilizers commute with arbitrary base change, with a cartesian
 square of the actual subgroup inclusions. In characteristic zero Cartier's theorem makes it smooth,
@@ -61,13 +61,13 @@ instance isAffine_orbitFiber [IsAffine G.left] : IsAffine (orbitFiber G x y).lef
   isAffine_of_isAffineHom (orbitFiber.incl G x y).left
 
 omit [IsClosedImmersion y.left] in
-/-- An orbit fibre is locally of finite type over the base when the acting monoid is. The section
-need not be closed. -/
-instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType G.hom] :
+/-- An orbit fibre is locally of finite type over the base when the orbit morphism is, for example
+when the acting monoid is. The section need not be closed. -/
+instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType (orbitMap G x).left] :
     LocallyOfFiniteType (orbitFiber G x y).hom := by
   have : LocallyOfFiniteType (toUnit (orbitFiber G x y)).left :=
     MorphismProperty.of_isPullback ((orbitFiber.isPullback G x y).map (Over.forget S))
-      (locallyOfFiniteType_orbitMap G x)
+      (show LocallyOfFiniteType (orbitMap G x).left from inferInstance)
   simpa only [Over.toUnit_left] using this
 
 end Fibers
