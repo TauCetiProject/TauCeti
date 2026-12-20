@@ -122,16 +122,24 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
     obtain ⟨Q, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective p
     have hQ := (mem_parabolic_iff_columnBasis w P _).1 hp
     have hQ' := (mem_parabolic_iff_columnBasis w P Q⁻¹).1 (by rw [map_inv]; exact inv_mem hp)
-    refine W.exists_isCompl_of_basis (columnBasis P) (columnBasis (Q * P)) s hW
-      (fun j hj i hi ↦ ?_) (fun j hj i hi ↦ ?_) fun g j hj i hi ↦ ?_
-    · rw [columnBasis_mul_apply]
-      exact hQ i j ((hw i j).2 ⟨hj, hi⟩)
-    · rw [columnBasis_repr_columnBasis, mul_inv_rev, ← columnBasis_repr_mulVec]
-      exact hQ' i j ((hw i j).2 ⟨hj, hi⟩)
-    · have h1 := hlevi g
-      rw [conjCocharacter_conjCocharacter, ← map_mul, mem_levi_iff_columnBasis] at h1
-      rw [hσ]
-      exact h1 i j ((hw j i).2 ⟨hi, hj⟩).ne'
+    -- The columns of `Q * P` with index in `s` span the same subspace as the columns of `P`.
+    have h1 : ∀ j ∈ s, ∀ i ∉ s, (columnBasis P).repr (columnBasis (Q * P) j) i = 0 :=
+      fun j hj i hi ↦ by
+        rw [columnBasis_mul_apply]
+        exact hQ i j ((hw i j).2 ⟨hj, hi⟩)
+    have h2 : ∀ j ∈ s, ∀ i ∉ s, (columnBasis (Q * P)).repr (columnBasis P j) i = 0 :=
+      fun j hj i hi ↦ by
+        rw [columnBasis_repr_columnBasis, mul_inv_rev, ← columnBasis_repr_mulVec]
+        exact hQ' i j ((hw i j).2 ⟨hj, hi⟩)
+    have hW' : W.toSubmodule = span k (columnBasis (Q * P) '' s) := by
+      refine hW.trans (le_antisymm ?_ ?_)
+      · simpa using ((columnBasis (Q * P)).map_span_image_le_iff LinearMap.id).2 h2
+      · simpa using ((columnBasis P).map_span_image_le_iff LinearMap.id).2 h1
+    refine W.exists_isCompl_of_basis (columnBasis (Q * P)) s hW' fun g j hj i hi ↦ ?_
+    have hg := hlevi g
+    rw [conjCocharacter_conjCocharacter, ← map_mul, mem_levi_iff_columnBasis] at hg
+    rw [hσ]
+    exact hg i j ((hw j i).2 ⟨hi, hj⟩).ne'
 
 end Criterion
 
