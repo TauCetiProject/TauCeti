@@ -103,10 +103,8 @@ theorem zeroEquiv_kunnethMap_tmul (α : Forms A B 0) (β : Forms A C 0) :
       algebraMap B D (exteriorPower.zeroEquiv B Ω[B⁄A] α) *
         algebraMap C D (exteriorPower.zeroEquiv C Ω[C⁄A] β) := by
   apply (ExteriorAlgebra.algebraMap_leftInverse (R := D) Ω[D⁄A]).injective
-  rw [← exteriorPower.coe_eq_algebraMap_zeroEquiv, coe_kunnethMap_tmul,
-    exteriorPower.coe_eq_algebraMap_zeroEquiv, exteriorPower.coe_eq_algebraMap_zeroEquiv,
-    zeroEquiv_pullback, zeroEquiv_pullback, ← map_mul, IsScalarTower.coe_toAlgHom',
-    IsScalarTower.coe_toAlgHom']
+  rw [← exteriorPower.coe_eq_algebraMap_zeroEquiv, coe_kunnethMap_tmul]
+  simp [exteriorPower.coe_eq_algebraMap_zeroEquiv, zeroEquiv_pullback]
 
 /-- **The Künneth map commutes with the differentials**, with the Koszul sign: the de Rham
 differential of the image of `α ⊗ β` is the image of `dα ⊗ β + (-1)ᵖ α ⊗ dβ`. The two terms land in
@@ -122,13 +120,15 @@ theorem coe_d_kunnethMap (p q n : ℕ) (h : p + q = n) (t : Forms A B p ⊗[A] F
     simp only [map_add, Submodule.coe_add, hx, hy, smul_add]
     abel
   | tmul α β =>
-    -- Expand both sides in the exterior algebra: the graded Leibniz rule for `extDeriv` on the
-    -- product of the two pullbacks, and `pullback_d` to move `d` inside each pullback.
-    rw [coe_d, coe_kunnethMap_tmul, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-      coe_kunnethMap_tmul, coe_kunnethMap_tmul, pullback_d, pullback_d, coe_d, coe_d,
-      KaehlerDeRham.extDeriv_mul_of_mem_exteriorPower (pullback _ p α).property,
-      ← Int.cast_smul_eq_zsmul D]
-    simp
+    -- The graded Leibniz rule `d_leibniz` for the wedge of the two pullbacks, and `pullback_d`
+    -- to move `d` inside each pullback.
+    subst h
+    have hαβ : kunnethMap A B C D p q (p + q) rfl (α ⊗ₜ β) =
+        exteriorPower.wedge D Ω[D⁄A] p q (pullback (IsScalarTower.toAlgHom A B D) p α)
+          (pullback (IsScalarTower.toAlgHom A C D) q β) :=
+      Subtype.ext (by simp)
+    rw [hαβ, d_leibniz]
+    simp [pullback_d]
 
 section Pushout
 
@@ -212,10 +212,8 @@ private theorem kunnethMap_eq (p q n : ℕ) (h : p + q = n) (t : Forms A B p ⊗
         α β
     apply Subtype.ext
     rw [hαβ, coe_kunnethMap_tmul, LinearEquiv.coe_exteriorPower_apply]
-    rw [TauCeti.exteriorPower.coe_wedgeTensor_tmul, map_mul, ← map_inl_isBaseChange_left (C := C),
-      ← map_inr_isBaseChange_right (B := B), exteriorPower.coe_map, exteriorPower.coe_map,
-      ← AlgHom.comp_apply, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map,
-      ExteriorAlgebra.map_comp_map]
+    rw [← map_inl_isBaseChange_left (C := C), ← map_inr_isBaseChange_right (B := B)]
+    simp [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
 
 variable (A B C D) in
 /-- **The Künneth formula for differential forms.** For a pushout `D = B ⊗[A] C`, the `A`-linear
