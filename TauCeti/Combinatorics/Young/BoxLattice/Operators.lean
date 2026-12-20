@@ -67,13 +67,11 @@ public theorem edgeWeight_removeCell (x : YoungBox m n) (r : Fin m) (h : x.IsRem
   · simp
 
 /-- Opposite edges of a diamond add the same cell. -/
-public theorem edgeWeight_inf_left (x y : YoungBox m n) :
+public theorem edgeWeight_inf_left_eq_sup_right (x y : YoungBox m n) :
     edgeWeight w (x ⊓ y) y = edgeWeight w x (x ⊔ y) := by
   simp only [edgeWeight_eq_sum]
   refine sum_congr rfl fun r _ ↦ ?_
-  -- The subtype lattice inherits the pointwise minimum and maximum on rows.
-  change (if min (x.val r) (y.val r) < y.val r then w r (y.val r) else 0) =
-    if x.val r < max (x.val r) (y.val r) then w r (max (x.val r) (y.val r)) else 0
+  simp only [inf_apply, sup_apply]
   rcases le_total (x.val r) (y.val r) with h | h <;> simp [h]
 
 end Addition
@@ -126,7 +124,7 @@ public theorem isOrderLowering_lowering :
   simp +contextual [Module.End.isOrderLowering_iff]
 
 /-- Away from the starting diagram, the two orders of addition and removal agree. -/
-public theorem raising_mul_lowering_apply_of_ne (x y : YoungBox m n) (h : x ≠ y) :
+private theorem raising_lowering_single_one_apply_of_ne (x y : YoungBox m n) (h : x ≠ y) :
     raising w (lowering K (Pi.single x 1)) y =
       lowering K (raising w (Pi.single x 1)) y := by
   classical
@@ -138,7 +136,7 @@ public theorem raising_mul_lowering_apply_of_ne (x y : YoungBox m n) (h : x ≠ 
       ⟨covBy_sup_of_inf_covBy_right, inf_covBy_of_covBy_sup_left⟩
     have h₂ : x ⊓ y ⋖ x ↔ y ⋖ x ⊔ y :=
       ⟨covBy_sup_of_inf_covBy_left, inf_covBy_of_covBy_sup_right⟩
-    simp only [h₁, h₂, edgeWeight_inf_left]
+    simp only [h₁, h₂, edgeWeight_inf_left_eq_sup_right]
     split_ifs <;> simp
   · intro z _ hz
     by_cases hx : x ⋖ z
@@ -154,7 +152,7 @@ public theorem raising_mul_lowering_apply_of_ne (x y : YoungBox m n) (h : x ≠ 
   · simp
 
 /-- Removing and then adding back contributes the weight of each removable corner. -/
-public theorem raising_mul_lowering_apply_self (x : YoungBox m n) :
+private theorem raising_lowering_single_one_apply_self (x : YoungBox m n) :
     raising w (lowering K (Pi.single x 1)) x =
       ∑ r with x.IsRemovable r, w r (x.val r) := by
   classical
@@ -170,7 +168,7 @@ public theorem raising_mul_lowering_apply_self (x : YoungBox m n) :
     simp [removeCell_covBy (mem_filter.mp hr).2]
 
 /-- Adding and then removing contributes the weight of each addable corner. -/
-public theorem lowering_mul_raising_apply_self (x : YoungBox m n) :
+private theorem lowering_raising_single_one_apply_self (x : YoungBox m n) :
     lowering K (raising w (Pi.single x 1)) x =
       ∑ r with x.IsAddable r, w r (x.val r + 1) := by
   classical
@@ -201,9 +199,9 @@ public theorem raising_mul_lowering_sub_lowering_mul_raising_single (x : YoungBo
       ∑ r with x.IsAddable r, w r (x.val r + 1)) • Pi.single x 1 := by
   ext y
   rcases eq_or_ne x y with rfl | h
-  · simp [mul_apply_eq_comp, raising_mul_lowering_apply_self,
-      lowering_mul_raising_apply_self]
-  · simp [mul_apply_eq_comp, raising_mul_lowering_apply_of_ne w x y h, h.symm]
+  · simp [mul_apply_eq_comp, raising_lowering_single_one_apply_self,
+      lowering_raising_single_one_apply_self]
+  · simp [mul_apply_eq_comp, raising_lowering_single_one_apply_of_ne w x y h, h.symm]
 
 end Commutator
 

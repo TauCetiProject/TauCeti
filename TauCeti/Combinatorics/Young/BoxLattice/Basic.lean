@@ -94,6 +94,14 @@ theorem bot_apply (r : Fin m) : (⊥ : YoungBox m n).val r = 0 := (rfl)
 @[simp]
 theorem top_apply (r : Fin m) : (⊤ : YoungBox m n).val r = Fin.last n := (rfl)
 
+@[simp]
+theorem inf_apply (x y : YoungBox m n) (r : Fin m) :
+    (x ⊓ y).val r = x.val r ⊓ y.val r := (rfl)
+
+@[simp]
+theorem sup_apply (x y : YoungBox m n) (r : Fin m) :
+    (x ⊔ y).val r = x.val r ⊔ y.val r := (rfl)
+
 /-! ### Adding and removing a box -/
 
 /-- Row `r` of `l` is *addable* if a box can be added to it inside the `m × n` box: `l r < n`,
