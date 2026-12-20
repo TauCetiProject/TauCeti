@@ -24,7 +24,6 @@ category, not intrinsic standardness in the SUq(2) representation category.
 * `exists_exactPairing_suq2FundamentalMatrix_iff` — existence exactly for q ≠ 0.
 * `suq2FundamentalMatrix_conjTranspose_mul`, `suq2FundamentalMatrix_mul_conjTranspose` —
   the two characteristic Gram matrices, including both signed endpoints.
-* `suq2FundamentalMatrix_evaluation_eq` — evaluation of every such exact pairing.
 * `suq2FundamentalMatrix_isStandard_iff` — ambient standardness exactly for |q| = 1.
 
 ## References
@@ -103,23 +102,26 @@ theorem isSignedCup_suq2FundamentalMatrix_cup (q : ℝ) (hq : q ≠ 0) :
     rcases lt_or_gt_of_ne hq with hn | hp
     · simp [hn, Real.sign_of_neg hn]
     · simp [not_lt_of_gt hp, Real.sign_of_pos hp]
-  have hF : suq2FundamentalMatrix q * (suq2FundamentalMatrix q).map star =
-      ((-Real.sign q : ℝ) : ℂ) • 1 := by
-    exact suq2FundamentalMatrix_mul_map_star q
   have h := Matrix.isSignedCup_smul_cup (𝕜 := ℂ) (n := Fin 2)
-    (suq2FundamentalMatrix q) (c := -Real.sign q) hF hc hs
+    (suq2FundamentalMatrix q) (c := -Real.sign q)
+    (suq2FundamentalMatrix_mul_map_star q) hc hs
   rw [ha] at h
   simpa using h
+
+private theorem suq2FundamentalMatrix_entry_sq (q : ℝ) :
+    ((q : ℂ) / (Real.sqrt |q| : ℂ)) ^ 2 = ((|q| : ℝ) : ℂ) ∧
+      (Real.sqrt |q| : ℂ)⁻¹ ^ 2 = ((|q| : ℝ) : ℂ)⁻¹ := by
+  constructor
+  · exact_mod_cast suq2_ratio_sq q
+  · rw [inv_pow]
+    congr 1
+    exact_mod_cast Real.sq_sqrt (abs_nonneg q)
 
 /-- The Gram matrix FᴴF is diagonal with entries |q|⁻¹ and |q|. -/
 theorem suq2FundamentalMatrix_conjTranspose_mul (q : ℝ) :
     (suq2FundamentalMatrix q).conjTranspose * suq2FundamentalMatrix q =
       !![((|q| : ℝ) : ℂ)⁻¹, 0; 0, ((|q| : ℝ) : ℂ)] := by
-  have hsq : (Real.sqrt |q| : ℂ) ^ 2 = ((|q| : ℝ) : ℂ) := by
-    exact_mod_cast Real.sq_sqrt (abs_nonneg q)
-  have hr : ((q : ℂ) / (Real.sqrt |q| : ℂ)) ^ 2 = ((|q| : ℝ) : ℂ) := by
-    exact_mod_cast suq2_ratio_sq q
-  have hinv : (Real.sqrt |q| : ℂ)⁻¹ ^ 2 = ((|q| : ℝ) : ℂ)⁻¹ := by rw [inv_pow, hsq]
+  obtain ⟨hr, hinv⟩ := suq2FundamentalMatrix_entry_sq q
   ext i j
   fin_cases i <;> fin_cases j
   all_goals simp [suq2FundamentalMatrix_def, Matrix.mul_apply, Fin.sum_univ_two,
@@ -129,11 +131,7 @@ theorem suq2FundamentalMatrix_conjTranspose_mul (q : ℝ) :
 theorem suq2FundamentalMatrix_mul_conjTranspose (q : ℝ) :
     suq2FundamentalMatrix q * (suq2FundamentalMatrix q).conjTranspose =
       !![((|q| : ℝ) : ℂ), 0; 0, ((|q| : ℝ) : ℂ)⁻¹] := by
-  have hsq : (Real.sqrt |q| : ℂ) ^ 2 = ((|q| : ℝ) : ℂ) := by
-    exact_mod_cast Real.sq_sqrt (abs_nonneg q)
-  have hr : ((q : ℂ) / (Real.sqrt |q| : ℂ)) ^ 2 = ((|q| : ℝ) : ℂ) := by
-    exact_mod_cast suq2_ratio_sq q
-  have hinv : (Real.sqrt |q| : ℂ)⁻¹ ^ 2 = ((|q| : ℝ) : ℂ)⁻¹ := by rw [inv_pow, hsq]
+  obtain ⟨hr, hinv⟩ := suq2FundamentalMatrix_entry_sq q
   ext i j
   fin_cases i <;> fin_cases j
   all_goals simp [suq2FundamentalMatrix_def, Matrix.mul_apply, Fin.sum_univ_two,
@@ -165,20 +163,6 @@ theorem exists_exactPairing_suq2FundamentalMatrix_iff (q : ℝ) :
   · intro hq
     have hs := isSignedCup_suq2FundamentalMatrix_cup q hq
     exact ⟨hs.exactPairing, hs.exactPairing_coevaluation⟩
-
-/-- Evaluation of any exact pairing with the signed fundamental coevaluation. -/
-theorem suq2FundamentalMatrix_evaluation_eq (q : ℝ)
-    (P : ExactPairing (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
-      (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))))
-    (hη : @ExactPairing.coevaluation (FDHilbertCat.{0, 0} ℂ) _ _ _ _ P =
-      (suq2FundamentalMatrix q).cup) :
-    @ExactPairing.evaluation (FDHilbertCat.{0, 0} ℂ) _ _ _ _ P =
-      (((if q < 0 then (1 : ℤˣ) else -1) : ℤˣ) : ℤ) •
-        dagger (suq2FundamentalMatrix q).cup := by
-  have hq := (exists_exactPairing_suq2FundamentalMatrix_iff q).mp ⟨P, hη⟩
-  let : ExactPairing (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
-    (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))) := P
-  exact (IsSignedCup.iff_evaluation_eq hη).mp (isSignedCup_suq2FundamentalMatrix_cup q hq)
 
 /-- An exact pairing with fundamental coevaluation is ambient Hilbert-standard
 precisely at both signed endpoints |q| = 1. -/
