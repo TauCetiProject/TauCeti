@@ -634,6 +634,17 @@ theorem rescale_rescale (c d : Aˣ) (p : A[T;T⁻¹]) :
 theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
   (laurentEval_unique _ _ (by simp)).symm
 
+/-- The Laurent rescaling automorphism with inverse given by the inverse unit. -/
+@[expose] noncomputable def rescaleEquiv (c : Aˣ) : A[T;T⁻¹] ≃ₐ[A] A[T;T⁻¹] :=
+  AlgEquiv.ofAlgHom (rescale A c) (rescale A c⁻¹)
+    (AlgHom.ext fun p ↦ by simp) (AlgHom.ext fun p ↦ by simp)
+
+@[simp] theorem rescaleEquiv_apply (c : Aˣ) (p : A[T;T⁻¹]) :
+    rescaleEquiv c p = rescale A c p := rfl
+
+@[simp] theorem rescaleEquiv_symm_apply (c : Aˣ) (p : A[T;T⁻¹]) :
+    (rescaleEquiv c).symm p = rescale A c⁻¹ p := rfl
+
 /-- Rescaling by `c` multiplies the coefficient of `Tⁿ` by `cⁿ`. -/
 @[simp]
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :

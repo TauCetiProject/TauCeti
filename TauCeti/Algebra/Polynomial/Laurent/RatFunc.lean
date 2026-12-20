@@ -50,8 +50,9 @@ noncomputable def laurentToRatFunc : K[T;T⁻¹] →ₐ[K] RatFunc K :=
   laurentEval (Units.mk0 (RatFunc.X : RatFunc K)
     (RatFunc.algebraMap_X (K := K) ▸ RatFunc.algebraMap_ne_zero Polynomial.X_ne_zero))
 
-theorem laurentToRatFunc_eq (h : (RatFunc.X : RatFunc K) ≠ 0) : laurentToRatFunc K =
-    laurentEval (R := K) (Units.mk0 (RatFunc.X : RatFunc K) h) := by
+theorem laurentToRatFunc_eq : laurentToRatFunc K =
+    laurentEval (R := K) (Units.mk0 (RatFunc.X : RatFunc K)
+      (RatFunc.algebraMap_X (K := K) ▸ RatFunc.algebraMap_ne_zero Polynomial.X_ne_zero)) := by
   rw [laurentToRatFunc]
 
 /-- `laurentToRatFunc K` sends the Laurent monomial `T n` to `RatFunc.X ^ n`. -/

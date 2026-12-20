@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.RingTheory.Polynomial.DegreeLT
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # The span of the forward orbit of an endomorphism
@@ -50,14 +51,10 @@ theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommM
     set TW : Module.End 𝕜 W := T.restrict (mapsTo_span_range_iterate T v₀) with hTW
     have hmem : v₀ ∈ W := Submodule.subset_span ⟨0, rfl⟩
     refine ⟨TW.charpoly, (LinearMap.charpoly_monic TW).ne_zero, ?_⟩
-    have hpow (k : ℕ) : ((TW ^ k) ⟨v₀, hmem⟩ : V) = (T ^ k) v₀ := by
-      rw [hTW, Module.End.pow_restrict, LinearMap.restrict_apply]
-    have haeval (p : 𝕜[X]) : (Polynomial.aeval TW p ⟨v₀, hmem⟩ : V) = Polynomial.aeval T p v₀ := by
-      induction p using Polynomial.induction_on' with
-      | add p q hp hq => simp [hp, hq]
-      | monomial n c => simp [Polynomial.aeval_monomial, hpow]
-    simpa [haeval] using
-      congrArg Subtype.val (LinearMap.congr_fun (LinearMap.aeval_self_charpoly TW) ⟨v₀, hmem⟩)
+    have hr := coe_aeval_restrict_apply T (mapsTo_span_range_iterate T v₀)
+      TW.charpoly ⟨v₀, hmem⟩
+    rw [← hTW, LinearMap.aeval_self_charpoly, LinearMap.zero_apply, Submodule.coe_zero] at hr
+    exact hr.symm
   · rintro ⟨P, hP, hPv⟩
     let φ : 𝕜[X] →ₗ[𝕜] V := LinearMap.applyₗ v₀ ∘ₗ (Polynomial.aeval T).toLinearMap
     let U := (Polynomial.degreeLT 𝕜 P.natDegree).map φ
@@ -72,9 +69,8 @@ theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommM
           conv_lhs => rw [← EuclideanDomain.mod_add_div (Polynomial.X ^ n) P]
           rw [mul_comm P, map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp]
         simpa [φ, hPv, Polynomial.aeval_X_pow, pow_apply_eq_iterate] using hk.symm
-    have hdeg : Module.Finite 𝕜 (Polynomial.degreeLT 𝕜 P.natDegree) :=
-      Module.Finite.equiv (Polynomial.degreeLTEquiv 𝕜 P.natDegree).symm
-    have : Module.Finite 𝕜 U := Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp hdeg).map φ)
+    have : Module.Finite 𝕜 U :=
+      Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp inferInstance).map φ)
     exact Submodule.finiteDimensional_of_le hle
 
 /-- A finite orbit span is equivalent to polynomial torsion for the given endomorphism. -/
@@ -83,11 +79,14 @@ theorem finite_span_range_iterate_iff_mem_torsion {V : Type*} [AddCommMonoid V] 
     Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v)) ↔
       Module.AEval'.of T v ∈ Submodule.torsion 𝕜[X] (Module.AEval' T) := by
   rw [finite_span_range_iterate_iff_exists_aeval_eq_zero, Submodule.mem_torsion_iff]
+  have hz (p : 𝕜[X]) : p • Module.AEval'.of T v = 0 ↔ Polynomial.aeval T p v = 0 := by
+    rw [Module.AEval'.of, ← Module.AEval.of_aeval_smul, Module.End.smul_def,
+      LinearEquiv.map_eq_zero_iff]
   constructor
   · rintro ⟨p, hp, hv⟩
-    exact ⟨⟨p, mem_nonZeroDivisors_of_ne_zero hp⟩, hv⟩
+    exact ⟨⟨p, mem_nonZeroDivisors_of_ne_zero hp⟩, (hz p).mpr hv⟩
   · rintro ⟨p, hp⟩
-    exact ⟨p, nonZeroDivisors.ne_zero p.property, hp⟩
+    exact ⟨p, nonZeroDivisors.ne_zero p.property, (hz p).mp hp⟩
 
 section Noetherian
 
@@ -102,10 +101,11 @@ theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMon
     (hv : Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v))) :
     Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v))) := by
   have hiter (n : ℕ) : U^[n] (g v) = c ^ n • g (T^[n] v) := by
-    induction n with
-    | zero => simp
-    | succ k ih => rw [Function.iterate_succ_apply', ih, map_smul, hg,
-        Function.iterate_succ_apply', pow_succ', mul_smul, smul_comm]
+    have hc : U.comp g = g.comp (c • T) := by
+      ext w
+      rw [LinearMap.comp_apply, hg, LinearMap.comp_apply, LinearMap.smul_apply, map_smul]
+    simpa only [LinearMap.comp_apply, smul_pow, LinearMap.smul_apply, map_smul,
+      pow_apply_eq_iterate] using LinearMap.congr_fun (commute_pow_left_of_commute hc n) v
   have hle : Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v)) ≤
       Submodule.map g (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) :=
     Submodule.span_le.mpr fun _ ⟨n, hn⟩ ↦ by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.RatFunc
 public import TauCeti.Analysis.Meromorphic.Rescale
-public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
 
 /-!
@@ -89,7 +88,7 @@ theorem ofLaurentPolynomial_T (a : 𝕜) (n : ℤ) :
 theorem laurentSeries_ofLaurentPolynomial (a : 𝕜) (p : 𝕜[T;T⁻¹]) :
     laurentSeries a (ofLaurentPolynomial a p) = LaurentPolynomial.toLaurentSeries p := by
   rw [← ofRatFunc_laurentToRatFunc, laurentSeries_ofRatFunc,
-    laurentToRatFunc_eq 𝕜 RatFunc.X_ne_zero,
+    laurentToRatFunc_eq 𝕜,
     LaurentPolynomial.algebraMap_ratFunc_laurentEval]
   ext
   simp

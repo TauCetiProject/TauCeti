@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Polynomial.DegreeLT
+import TauCeti.LinearAlgebra.End.OrbitSpan
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
@@ -512,17 +513,11 @@ nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by i
 theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
     (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
   refine isLocallyFinite_iff.2 fun _ v ↦ ?_
-  obtain ⟨p, hp, hpv⟩ := h v
-  refine ⟨(degreeLT K p.natDegree).map (LinearMap.applyₗ v ∘ₗ (aeval f).toLinearMap),
-    (Module.Finite.iff_fg.1 inferInstance).map _,
-    fun k ↦ Submodule.mem_sup_left ⟨X ^ k % p, ?_, ?_⟩⟩
-  · rw [SetLike.mem_coe, mem_degreeLT]
-    exact (degree_mod_lt _ hp).trans_le degree_le_natDegree
-  · have hk : aeval f (X ^ k : K[X]) v =
-        aeval f (X ^ k % p) v + aeval f (X ^ k / p) (aeval f p v) := by
-      rw [← mul_apply_eq_comp, ← map_mul, ← LinearMap.add_apply, ← map_add, mul_comm,
-        EuclideanDomain.mod_add_div]
-    simpa [hpv] using hk.symm
+  refine ⟨Submodule.span K (Set.range fun k : ℕ ↦ f^[k] v),
+    Module.Finite.iff_fg.mp ((finite_span_range_iterate_iff_exists_aeval_eq_zero f v).mpr (h v)),
+    fun k ↦ Submodule.mem_sup_left ?_⟩
+  rw [pow_apply_eq_iterate]
+  exact Submodule.subset_span ⟨k, rfl⟩
 
 end Module.End
 
