@@ -107,7 +107,7 @@ variable {k G : Type u} [CommRing k] [Group G] {X : Type u} [MulAction G X]
 private def stabilizerIsoOrbit (x : X) (M : Rep.{u} k G) (n : ℕ) :
     groupHomology (res (stabilizer G x).subtype M) n ≅
       groupHomology (Rep.ofMulAction k G (orbit G x) ⊗ M) n :=
-  have h := TauCeti.stabilizer_mk_orbit (⟨x, mem_orbit_self x⟩ : orbit G x)
+  have h := TauCeti.stabilizer_orbit_coe (⟨x, mem_orbit_self x⟩ : orbit G x)
   have := isIso_map_inclusion_of_eq h M n
   (asIso (map (Subgroup.inclusion h.le)
     (resInclusionHom M h.le) n)).symm ≪≫
@@ -119,7 +119,7 @@ private theorem stabilizerIsoOrbit_hom_comp (x : X) (M : Rep.{u} k G) (n : ℕ) 
       map (MonoidHom.id G) (((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
         Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X) ▷ M) n =
       map (stabilizer G x).subtype (stabilizerSingleTensorHom x M) n := by
-  have h := TauCeti.stabilizer_mk_orbit (⟨x, mem_orbit_self x⟩ : orbit G x)
+  have h := TauCeti.stabilizer_orbit_coe (⟨x, mem_orbit_self x⟩ : orbit G x)
   have := isIso_map_inclusion_of_eq h M n
   simp only [stabilizerIsoOrbit, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc]
   rw [IsIso.inv_comp_eq, ofMulActionTensorStabilizerIso_inv]
