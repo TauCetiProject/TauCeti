@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.CategoryTheory.Endomorphism
-public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
@@ -199,11 +198,3 @@ lemma pow_asHom_comm_of_comp_eq {σ : X ⟶ X} {σ' : X' ⟶ X'} {h : X' ⟶ X}
       ← Category.assoc]
 
 end CategoryTheory.End
-
-/-- Multiplicative morphism properties are stable under powers of endomorphisms. -/
-lemma CategoryTheory.MorphismProperty.pow_asHom_mem {C : Type*} [Category* C] {X : C}
-    (P : MorphismProperty C) [P.IsMultiplicative] {σ : X ⟶ X} (h : P σ) (n : ℕ) :
-    P ((End.of σ) ^ n).asHom := by
-  induction n with
-  | zero => rw [End.pow_zero_asHom]; exact P.id_mem X
-  | succ n ih => rw [End.pow_succ_asHom]; exact P.comp_mem _ _ h ih

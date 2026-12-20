@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.RingTheory.Flat.Localization
