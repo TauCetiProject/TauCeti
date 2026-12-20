@@ -355,6 +355,29 @@ theorem eq_of_forall_qExpansion_coeff_orbitTraceForm_eq
   orbitTraceForm_injective
     (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1, ← sturmBound_def]))
 
+/-! ### Completeness from the first trace coefficient -/
+
+/-- The first coefficient of a union of Galois orbits counts its newforms, with each
+orbit contributing its full degree. -/
+theorem qExpansion_coeff_one_sum_orbitTraceForm
+    (S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))) :
+    (qExpansion 1 ⇑(∑ O ∈ S, orbitTraceForm O)).coeff 1 = ↑(∑ O ∈ S, Nat.card O.orbit) := by
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N), Nat.cast_sum]
+  refine Finset.sum_congr rfl fun O _ ↦ ?_
+  obtain ⟨f, rfl⟩ := O.exists_rep
+  rw [orbitTraceForm_mk, qExpansion_coeff_one_traceForm, ← natCard_orbit]
+  rfl
+
+/-- The first trace coefficient alone certifies completeness: it reaches the dimension
+of the new subspace exactly when every orbit is present. -/
+theorem qExpansion_coeff_one_sum_orbitTraceForm_eq_finrank_iff
+    [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))]
+    (S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))) :
+    (qExpansion 1 ⇑(∑ O ∈ S, orbitTraceForm O)).coeff 1 = ↑(finrank ℂ (cuspFormsNew N k)) ↔
+      S = Finset.univ := by
+  rw [qExpansion_coeff_one_sum_orbitTraceForm, Nat.cast_inj]
+  exact ⟨eq_univ_of_sum_natCard_orbit_eq, fun h ↦ h ▸ sum_natCard_orbit_eq_finrank_cuspFormsNew⟩
+
 /-! ### Checks -/
 
 /-- The empty union of orbits has trace form `0`. -/
