@@ -302,7 +302,7 @@ private theorem exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span
     · subst x
       simp [hgu]
     · subst x
-      change g.carrierEquiv e = (eichlerTransvection hu w).carrierEquiv e
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [eichlerTransvection_carrierEquiv_apply, heu, hw₀_norm,
         show -(2 * a) / 2 = -a by omega, hge]
       simp [hw₀e, w]
