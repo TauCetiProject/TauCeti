@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
 public import TauCeti.CategoryTheory.Monoidal.Linear
+public import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Monoidal reconstruction from extracted fusion bases
@@ -39,8 +40,6 @@ basis compatibility.
 
 public section
 
--- Compute native unit inverse composites before opaque comparison components normalize.
-attribute [simp↓] CategoryTheory.Functor.Monoidal.ε_η CategoryTheory.Functor.Monoidal.η_ε
 noncomputable section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open scoped MonoidalCategory
@@ -160,6 +159,53 @@ theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
 /-- The chosen fusion-family unit identifies the realized model unit. -/
 def unitComparisonIso : 𝟙_ C ≅ (functor P S).obj (𝟙_ (Model P)) :=
   φ.unitIso ≪≫ (simpleIso P S N.unit).symm
+
+omit [MonoidalPreadditive C] in
+/-- The chosen unit comparison cancels its inverse before component formulas expand. -/
+@[simp↓, reassoc (attr := simp↓)]
+theorem unitComparisonIso_hom_inv :
+    (unitComparisonIso P S φ).hom ≫ (unitComparisonIso P S φ).inv = 𝟙 (𝟙_ C) := by
+  exact Iso.hom_inv_id _
+
+omit [MonoidalPreadditive C] in
+/-- The inverse chosen unit comparison cancels the unit map before component formulas expand. -/
+@[simp↓, reassoc (attr := simp↓)]
+theorem unitComparisonIso_inv_hom :
+    (unitComparisonIso P S φ).inv ≫ (unitComparisonIso P S φ).hom =
+      𝟙 ((functor P S).obj (𝟙_ (Model P))) := by
+  exact Iso.inv_hom_id _
+
+omit [MonoidalPreadditive C] in
+/-- An incoming morphism followed by the chosen unit map and inverse reduces before expansion. -/
+@[simp↓, reassoc (attr := simp↓)]
+theorem comp_unitComparisonIso_hom_inv {X : C} (f : X ⟶ 𝟙_ C) :
+    (f ≫ (unitComparisonIso P S φ).hom) ≫ (unitComparisonIso P S φ).inv = f := by
+  rw [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+omit [MonoidalPreadditive C] in
+/-- An incoming morphism followed by the inverse chosen unit map reduces before expansion. -/
+@[simp↓, reassoc (attr := simp↓)]
+theorem comp_unitComparisonIso_inv_hom {X : C}
+    (f : X ⟶ (functor P S).obj (𝟙_ (Model P))) :
+    (f ≫ (unitComparisonIso P S φ).inv) ≫ (unitComparisonIso P S φ).hom = f := by
+  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+omit [MonoidalPreadditive C] in
+/-- A left-parenthesized incoming unit map cancels its inverse before an outgoing map. -/
+@[simp↓]
+theorem comp_unitComparisonIso_hom_inv_comp {X Y : C}
+    (f : X ⟶ 𝟙_ C) (g : 𝟙_ C ⟶ Y) :
+    (f ≫ (unitComparisonIso P S φ).hom) ≫ (unitComparisonIso P S φ).inv ≫ g = f ≫ g := by
+  rw [← Category.assoc, comp_unitComparisonIso_hom_inv]
+
+omit [MonoidalPreadditive C] in
+/-- A left-parenthesized incoming inverse unit map cancels before an outgoing map. -/
+@[simp↓]
+theorem comp_unitComparisonIso_inv_hom_comp {X Y : C}
+    (f : X ⟶ (functor P S).obj (𝟙_ (Model P)))
+    (g : (functor P S).obj (𝟙_ (Model P)) ⟶ Y) :
+    (f ≫ (unitComparisonIso P S φ).inv) ≫ (unitComparisonIso P S φ).hom ≫ g = f ≫ g := by
+  rw [← Category.assoc, comp_unitComparisonIso_inv_hom]
 
 omit [MonoidalPreadditive C] in
 /-- The left normalized channel compares the actual model and family unitors. -/
