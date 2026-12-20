@@ -295,12 +295,11 @@ theorem IsAcousticalFunction.monotoneOn_of_norm_sub_le {c : ℝ × E → ℝ} {v
 
 variable [FiniteDimensional ℝ E]
 
-/-- **Generators of an acoustical function on a slab reach the initial slice.** Let `u` be a `C²`
+/-- **Null curves of constant `u` on a slab reach the initial slice.** Let `u` be a `C²`
 acoustical function on the slab `[t₀, t₁) × E` of a `C¹` field `(c, v)` with `c ≥ 0`, such that
 `c` and `‖v‖` are bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Through every point `p` of the
 slab runs a curve `t ↦ (t, x t)`, `t₀ ≤ t ≤ p.1`, ending at `p`, which is null for the acoustical
-metric (`‖x′ − v‖ = c`) and along which `u` is constant. The proof takes the integral curve of the
-generator `L = B − c T̂` of the level sets of `u`, run back from `p` to the initial slice. -/
+metric (`‖x′ − v‖ = c`) and along which `u` is constant. -/
 theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E}
     {t₀ t₁ : ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
     (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ)) (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ))
@@ -326,6 +325,7 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
     hv.sub ((hc.mul ((hg.norm ℝ hg₀).inv fun q hq ↦ norm_ne_zero_iff.2 (hg₀ q hq))).smul hg)
   have hnorm (q : ℝ × E) (hq : q ∈ S) : ‖w q - v q‖ = c q := by
     simp [w, norm_smul, abs_of_nonneg (hc₀ q hq), norm_ne_zero_iff.2 (hg₀ q hq)]
+  -- The curve is the integral curve of the generator `L = B − c T̂`, run back from `p`.
   -- `w` is bounded on `[t₀, p.1] × E`, so its integral curve through `p` reaches `t₀`.
   obtain ⟨M, hM⟩ := hbdd p.1 hp₁
   have hwM (t : ℝ) (ht : t ∈ Icc t₀ p.1) (y : E) : ‖w (t, y)‖ ≤ (2 * M).toNNReal := by
