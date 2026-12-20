@@ -265,7 +265,7 @@ private theorem tendsto_fredholmDet_restrict_Ioc_hermiteKernel {c : ℝ} (hc : c
     ae_of_all _ fun y ↦ (tendsto_natCast_atTop_atTop.eventually_gt_atTop |y|).mono fun R hR ↦
       iff_of_true ⟨(abs_lt.1 hR).1, (abs_lt.1 hR).2.le⟩ (mem_univ y)
   simpa only [Measure.restrict_univ] using tendsto_fredholmDet_restrict_of_norm_le_mul (s := univ)
-    (fun R : ℕ ↦ measurableSet_Ioc) MeasurableSet.univ hKm hw.aemeasurable hw2
+    (.of_forall fun R : ℕ ↦ measurableSet_Ioc) MeasurableSet.univ hKm hw.aemeasurable hw2
     (ae_of_all _ mem_univ) (fun y _ z _ ↦ hb y z) hlim
 
 /-- **Gap probabilities of rescaled GUE eigenvalues as Fredholm determinants.** For `c ≠ 0`, `a`

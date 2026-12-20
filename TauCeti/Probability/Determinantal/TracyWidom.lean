@@ -122,7 +122,7 @@ theorem continuous_tracyWidomTwo : Continuous tracyWidomTwo := by
       exact iff_of_false (not_lt.2 hs.le) (not_lt.2 hx.le)
     · filter_upwards [eventually_lt_nhds hx] with s hs
       exact iff_of_true hs hx
-  have h := tendsto_fredholmDet_restrict_of_norm_le_mul (fun s ↦ measurableSet_Ioi)
+  have h := tendsto_fredholmDet_restrict_of_norm_le_mul (.of_forall fun s ↦ measurableSet_Ioi)
     measurableSet_Ioi continuous_airyKernel.measurable (by fun_prop)
     (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top _) (ae_restrict_mem measurableSet_Ioi) hC hlim
   rw [ContinuousAt, tracyWidomTwo_eq_fredholmDet_restrict_Ioi ht.le]
@@ -136,7 +136,7 @@ theorem tendsto_tracyWidomTwo_atTop : Tendsto tracyWidomTwo atTop (𝓝 1) := by
   have hlim : ∀ᵐ x ∂volume.restrict (Ioi (0 : ℝ)), ∀ᶠ s in atTop, x ∈ Ioi s ↔ x ∈ (∅ : Set ℝ) :=
     ae_of_all _ fun x ↦ (eventually_ge_atTop x).mono fun s hs ↦
       iff_of_false (notMem_Ioi.2 hs) (notMem_empty x)
-  have h := tendsto_fredholmDet_restrict_of_norm_le_mul (fun s ↦ measurableSet_Ioi)
+  have h := tendsto_fredholmDet_restrict_of_norm_le_mul (.of_forall fun s ↦ measurableSet_Ioi)
     MeasurableSet.empty continuous_airyKernel.measurable (by fun_prop)
     (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top 0) (ae_restrict_mem measurableSet_Ioi) hC hlim
   rw [Measure.restrict_empty, fredholmDet_zero_measure] at h

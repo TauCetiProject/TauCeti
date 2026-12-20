@@ -486,19 +486,19 @@ section Weighted
 
 open scoped NNReal ENNReal
 
-/-- **Change of reference measure for kernel determinants.** For a density `f ≥ 0`, the kernel
-determinants of `K` integrate against `(f μ)ⁿ` as those of the weighted kernel
-`√(f x) * K x y * √(f y)` integrate against `μⁿ`. -/
-theorem integral_det_submatrix_withDensity [SigmaFinite μ] {f : S → ℝ≥0} (hf : AEMeasurable f μ)
-    (K : S → S → 𝕜) (n : ℕ) :
-    ∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det
+/-- **Change of reference measure for kernel determinants.** For a density `f ≥ 0` and a finite
+index type `ι`, the kernel determinants of `K` integrate against `(f μ)^ι` as those of the
+weighted kernel `√(f x) * K x y * √(f y)` integrate against `μ^ι`. -/
+theorem integral_det_submatrix_withDensity [SigmaFinite μ] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {f : S → ℝ≥0} (hf : AEMeasurable f μ) (K : S → S → 𝕜) :
+    ∫ x : ι → S, ((Matrix.of K).submatrix x x).det
         ∂(Measure.pi fun _ ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)) =
-      ∫ x : Fin n → S, ((Matrix.of fun y z ↦ ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z *
+      ∫ x : ι → S, ((Matrix.of fun y z ↦ ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z *
         ((NNReal.sqrt (f z) : ℝ) : 𝕜)).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) := by
-  have hm : AEMeasurable (fun x : Fin n → S ↦ ∏ i, f (x i)) (Measure.pi fun _ ↦ μ) :=
+  have hm : AEMeasurable (fun x : ι → S ↦ ∏ i, f (x i)) (Measure.pi fun _ ↦ μ) :=
     Finset.aemeasurable_fun_prod _ fun i _ ↦ hf.comp_quasiMeasurePreserving
-      (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ μ) i)
-  rw [pi_withDensity₀ (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal]
+      (Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ μ) i)
+  rw [pi_withDensity₀ (fun _ : ι ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal]
   simp_rw [← ENNReal.ofNNReal_finsetProd]
   rw [integral_withDensity_eq_integral_smul₀ hm]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
@@ -531,13 +531,6 @@ theorem fredholmDet_restrict_eq_indicator [SigmaFinite μ] (K : S → S → 𝕜
         (by simp)) y
   rw [h, fredholmDet_withDensity (measurable_one.indicator hA).aemeasurable]
   simp only [hsq]
-
-omit [MeasurableSpace S] in
-/-- Cutting a kernel off by the indicator of a set in both variables does not increase its
-norm. -/
-theorem norm_indicator_mul_mul_indicator_le (K : S → S → 𝕜) (A : Set S) (x y : S) :
-    ‖A.indicator 1 x * K x y * A.indicator 1 y‖ ≤ ‖K x y‖ := by
-  by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp [hx, hy]
 
 variable {w : S → ℝ≥0}
 
@@ -625,25 +618,30 @@ theorem tendsto_fredholmDet_of_norm_le_mul {ι : Type*} {l : Filter ι} [l.IsCou
 
 /-- **Continuity of the Fredholm determinant in the domain.** Let `μ` be σ-finite and carried by
 `s`, and let `K` be measurable with `‖K x y‖ ≤ c * w x * w y` on `s × s` for an almost everywhere
-measurable weight `w ≥ 0` with `∫ w² dμ < ∞`. If measurable sets `Aᵢ` converge to a measurable
-set `A` pointwise almost everywhere, in the sense that for `μ`-almost every `x` eventually
-`x ∈ Aᵢ ↔ x ∈ A`, then `det(I - K)` on `L²(Aᵢ, μ)` tends to `det(I - K)` on `L²(A, μ)`. -/
+measurable weight `w ≥ 0` with `∫ w² dμ < ∞`. If sets `Aᵢ`, measurable for `i` eventually along
+the filter, converge to a measurable set `A` pointwise almost everywhere, in the sense that for
+`μ`-almost every `x` eventually `x ∈ Aᵢ ↔ x ∈ A`, then `det(I - K)` on `L²(Aᵢ, μ)` tends to
+`det(I - K)` on `L²(A, μ)`. -/
 theorem tendsto_fredholmDet_restrict_of_norm_le_mul {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] [SigmaFinite μ] {A : ι → Set S} {A₀ : Set S}
-    (hA : ∀ i, MeasurableSet (A i)) (hA₀ : MeasurableSet A₀) (hKm : Measurable (uncurry K))
+    (hA : ∀ᶠ i in l, MeasurableSet (A i)) (hA₀ : MeasurableSet A₀) (hKm : Measurable (uncurry K))
     (hw : AEMeasurable w μ) (hw2 : ∫⁻ x, (w x : ℝ≥0∞) ^ 2 ∂μ ≠ ∞) (hs : ∀ᵐ x ∂μ, x ∈ s)
     (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c * w x * w y)
     (hlim : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ A i ↔ x ∈ A₀) :
     Tendsto (fun i ↦ fredholmDet K (μ.restrict (A i))) l (𝓝 (fredholmDet K (μ.restrict A₀))) := by
-  simp only [fredholmDet_restrict_eq_indicator K (hA _), fredholmDet_restrict_eq_indicator K hA₀]
+  rw [fredholmDet_restrict_eq_indicator K hA₀]
   -- Off a null set, the cut-off kernels at `(x, y)` eventually agree with the limit one.
-  refine tendsto_fredholmDet_of_norm_le_mul (s := {x | x ∈ s ∧ ∀ᶠ i in l, x ∈ A i ↔ x ∈ A₀})
-    hw hw2 (hs.and hlim) (Eventually.of_forall fun i ↦ ?_)
-    (Eventually.of_forall fun i x hx y hy ↦
-      (norm_indicator_mul_mul_indicator_le K (A i) x y).trans (hK x hx.1 y hy.1))
-    fun x hx y hy ↦ tendsto_const_nhds.congr' ?_
-  · have hi : Measurable ((A i).indicator (1 : S → 𝕜)) := measurable_one.indicator (hA i)
+  refine (tendsto_fredholmDet_of_norm_le_mul (c := c)
+    (Kᵢ := fun i y z ↦ (A i).indicator 1 y * K y z * (A i).indicator 1 z)
+    (s := {x | x ∈ s ∧ ∀ᶠ i in l, x ∈ A i ↔ x ∈ A₀}) hw hw2 (hs.and hlim)
+    (hA.mono fun i hAi ↦ ?_) (Eventually.of_forall fun i x hx y hy ↦ ?_)
+    fun x hx y hy ↦ tendsto_const_nhds.congr' ?_).congr'
+    (hA.mono fun i hAi ↦ (fredholmDet_restrict_eq_indicator K hAi).symm)
+  · have hi : Measurable ((A i).indicator (1 : S → 𝕜)) := measurable_one.indicator hAi
     exact ((hi.comp measurable_fst).mul hKm).mul (hi.comp measurable_snd)
+  · rw [mul_right_comm, ← indicator_prod_one, ← indicator_mul_const]
+    exact (norm_indicator_le_norm_self _ _).trans
+      (by simpa only [Pi.one_apply, one_mul] using hK x hx.1 y hy.1)
   · filter_upwards [hx.2, hy.2] with i hxi hyi
     rw [indicator_eq_indicator hxi rfl, indicator_eq_indicator hyi rfl]
 
