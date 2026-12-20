@@ -15,7 +15,6 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Legendre.Basic
@@ -225,9 +224,7 @@ theorem _root_.LipschitzWith.ae_deriv_hopfLax_legendreTransformToReal_add_eq_zer
       H (gradient (hopfLax (legendreTransformToReal H) g p.1) p.2) = 0 := by
   have hHc : Continuous H := continuousOn_univ.1 (hH.continuousOn isOpen_univ)
   have hfin := hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
-  obtain ⟨M, hM⟩ := (continuous_legendreTransformToReal hfin).lowerSemicontinuous
-    |>.exists_forall_mul_norm_sub_le_of_superlinear
-      (hHc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin) K
+  obtain ⟨M, hM⟩ := exists_forall_mul_norm_sub_le_legendreTransformToReal hfin K
   filter_upwards [hg.ae_differentiableAt_uncurry_hopfLax (μ := μ) hM
     (convexOn_legendreTransformToReal hfin)] with p hp hp₀
   exact hg.deriv_hopfLax_legendreTransformToReal_add_eq_zero hH hHs hp₀ (hp hp₀)
