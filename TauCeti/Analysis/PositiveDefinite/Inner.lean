@@ -16,7 +16,7 @@ even for irregularly spaced indices. See Brockwell and Davis, *Time Series: Theo
 Methods*, Theorem 4.1.1. All observations have the same norm
 (`TauCeti.IsInnerStationary.norm_apply_eq`), and the distance between two observations depends
 only on the lag (`TauCeti.IsInnerStationary.norm_sub_eq`), so a stationary family indexed by a
-topological group is continuous as soon as it is continuous at `0`
+group with separately continuous addition is continuous as soon as it is continuous at `0`
 (`TauCeti.IsInnerStationary.continuous_of_continuousAt_zero`).
 -/
 
@@ -81,16 +81,19 @@ theorem IsInnerStationary.norm_sub_eq (h : IsInnerStationary 𝕜 X) (s t : G) :
   rw [@norm_sub_sq 𝕜, @norm_sub_sq 𝕜, h s t, h.norm_apply_eq s, h.norm_apply_eq t,
     h.norm_apply_eq (t - s)]
 
-/-- A stationary family indexed by a topological group that is continuous at `0` is continuous
-everywhere: this is how mean-square continuity at the origin propagates. -/
+/-- A stationary family indexed by a group with separately continuous addition that is
+continuous at `0` is continuous everywhere: this is how mean-square continuity at the origin
+propagates. Only continuity of the right translations is used. -/
 theorem IsInnerStationary.continuous_of_continuousAt_zero [TopologicalSpace G]
-    [IsTopologicalAddGroup G] (h : IsInnerStationary 𝕜 X) (hc : ContinuousAt X 0) :
+    [SeparatelyContinuousAdd G] (h : IsInnerStationary 𝕜 X) (hc : ContinuousAt X 0) :
     Continuous X := by
   refine continuous_iff_continuousAt.2 fun t => ?_
   rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
   simp_rw [h.norm_sub_eq t]
   have h0 : Tendsto (fun u => ‖X u - X 0‖) (𝓝 0) (𝓝 0) :=
     tendsto_iff_norm_sub_tendsto_zero.1 hc
-  exact h0.comp (tendsto_sub_nhds_zero_iff.2 tendsto_id)
+  have ht : Tendsto (fun u => u - t) (𝓝 t) (𝓝 0) := by
+    simpa only [sub_eq_add_neg, add_neg_cancel] using (continuous_add_const (-t)).tendsto t
+  exact h0.comp ht
 
 end TauCeti
