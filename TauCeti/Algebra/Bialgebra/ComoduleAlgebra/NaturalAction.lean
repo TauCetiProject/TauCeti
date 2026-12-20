@@ -67,6 +67,12 @@ variable [ComoduleAlgebra R H A]
 noncomputable def pointAct (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) : A →ₐ[R] S :=
   (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp (coactAlgHom R H A)
 
+/-- The translate of a point as a composite of algebra homomorphisms. -/
+theorem pointAct_def (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
+    pointAct p g =
+      (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp (coactAlgHom R H A) :=
+  (rfl)
+
 theorem pointAct_apply (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) (a : A) :
     pointAct p g a =
       Algebra.TensorProduct.lift p g.ofConv (fun _ _ ↦ .all _ _) (coact (R := R) (C := H) a) := by
@@ -149,6 +155,8 @@ structure NaturalAction where
     φ.comp (act p g) = act (φ.comp p) (AlgHom.mapValue φ g)
 
 namespace NaturalAction
+
+attribute [simp] act_one
 
 variable {R H A} (α : NaturalAction R H A)
 
