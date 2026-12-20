@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived
+public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Exact
 public import TauCeti.CategoryTheory.CommSq
@@ -43,12 +44,10 @@ noncomputable def cohomologyInducedIso
     (n : ℕ) :
     cohomology.{u, v, max u v w y} R C ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V) n ≅
       cohomology.{u, w, max u v w y} R D V n :=
-  -- The universe of `V` contains those of `R`, `C` and `D`. Unification does not find the library
-  -- instances for this universe, so they are given here.
-  haveI : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
-    EnoughInjectives.of_adjunction (ComoduleCat.cofreeAdjunction.{u, v, max u w y} R C)
-  haveI : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
-    EnoughInjectives.of_adjunction (ComoduleCat.cofreeAdjunction.{u, w, max u v y} R D)
+  letI : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
+    ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
+  letI : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
+    ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
   letI F := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
   haveI : F.PreservesHomology := f.toCoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y}
   haveI : F.PreservesInjectiveObjects :=
@@ -64,9 +63,9 @@ theorem cohomologyInducedIso_hom
     [(ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom).PreservesEpimorphisms]
     (n : ℕ) :
     haveI : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
-      EnoughInjectives.of_adjunction (ComoduleCat.cofreeAdjunction.{u, v, max u w y} R C)
+      ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
     haveI : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
-      EnoughInjectives.of_adjunction (ComoduleCat.cofreeAdjunction.{u, w, max u v y} R D)
+      ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
     letI F := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
     haveI : F.PreservesHomology :=
       f.toCoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y}
@@ -90,9 +89,9 @@ theorem cohomologyInducedIso_zero_hom_comp_cohomologyZeroIso_hom
           ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V)).hom ≫
         (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).hom.app V := by
   let : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
-    EnoughInjectives.of_adjunction (ComoduleCat.cofreeAdjunction.{u, v, max u w y} R C)
+    ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
   let : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
-    EnoughInjectives.of_adjunction (ComoduleCat.cofreeAdjunction.{u, w, max u v y} R D)
+    ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
   let F := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
   have : F.PreservesHomology := f.toCoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y}
   have : F.PreservesInjectiveObjects :=

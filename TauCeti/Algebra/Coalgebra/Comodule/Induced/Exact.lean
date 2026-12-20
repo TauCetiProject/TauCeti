@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
-public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 /-!
@@ -31,12 +30,10 @@ variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C]
   [Coalgebra R C] [Module.Flat R C]
 variable {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D)
 
-/-- Corestriction preserves monomorphisms, because it does not change the underlying map. -/
-noncomputable instance :
+local instance :
     (TauCeti.ComoduleCat.corestrict.{u, v, w, y} f).PreservesMonomorphisms where
-  preserves {M N} g hg := by
-    have h := (ModuleCat.mono_iff_injective _).1 ((forget₂ _ (ModuleCat.{y} R)).map_mono g)
-    exact (forget₂ _ (ModuleCat.{y} R)).mono_of_mono_map ((ModuleCat.mono_iff_injective _).2 h)
+  preserves g _ := (forget₂ _ (ModuleCat.{y} R)).mono_of_mono_map
+    ((forget₂ _ (ModuleCat.{y} R)).map_mono g)
 
 /-- Induction preserves injective comodules, because corestriction preserves monomorphisms. -/
 theorem preservesInjectiveObjects_inducedFunctor :
