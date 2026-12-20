@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.Integrals.Periodic.Bernoulli
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
@@ -45,7 +46,11 @@ remainder `R_N` is real with the sign `(-1)^N`, and `R_N = T_N + R_{N+1}`. Conse
 * `TauCeti.barnesTerm`: the term `B_{2k+2} / (2k (2k + 1) (2k + 2) z^{2k})` of the expansion.
 * `TauCeti.barnesRemainder`: the periodic Bernoulli remainder integral `R_N`.
 * `TauCeti.glaisherConstant`: the Glaisher–Kinkelin constant `A`, with
-  `TauCeti.tendsto_log_glaisherConstant` its defining hyperfactorial limit.
+  `TauCeti.tendsto_log_glaisherConstant` its defining hyperfactorial limit, and
+  `TauCeti.sum_range_mul_log_eq_sub_barnesRemainder` the expansion of `∑_{k ≤ n} k log k` with
+  exact remainder.
+* `TauCeti.barnesRemainder_natCast`: at a natural number `n` the remainder is an integral over
+  `(n, ∞)`.
 * `TauCeti.logBarnesG_add_one_eq_add_barnesRemainder`: the expansion with exact remainder.
 * `TauCeti.hasDerivAt_barnesRemainder`: `R_N' = -r_{N+1}`.
 * `TauCeti.norm_barnesRemainder_lt`, `TauCeti.norm_barnesRemainder_lt_of_abs_arg_le`: the sharp
@@ -160,6 +165,17 @@ theorem barnesRemainder_ofReal (N : ℕ) (x : ℝ) :
   push_cast
   simp
 
+/-- At a natural number `n` the remainder is the integral
+`1 / ((2N + 1) (2N + 2)) ∫_n^∞ (B_{2N+2} - B_{2N+2}({x})) / x^{2N+1} dx`. -/
+theorem barnesRemainder_natCast (N n : ℕ) :
+    barnesRemainder N n = (((2 * N + 1 : ℝ) * (2 * N + 2))⁻¹ * ∫ x in Ioi (n : ℝ),
+      ((bernoulli (2 * (N + 1)) : ℝ) - bernoulliFun (2 * (N + 1)) (Int.fract x)) /
+        x ^ (2 * N + 1) : ℝ) := by
+  have h := integral_comp_add_right_Ioi (fun x : ℝ ↦ ((bernoulli (2 * (N + 1)) : ℝ) -
+    bernoulliFun (2 * (N + 1)) (Int.fract x)) / x ^ (2 * N + 1)) 0 (n : ℝ)
+  simp only [Int.fract_add_natCast, zero_add] at h
+  rw [← h, ← Complex.ofReal_natCast, barnesRemainder_ofReal]
+
 /-- For `N ≥ 1` the remainder has derivative `-r_{N+1}(z)` on the slit plane, where `r_{N+1}` is
 the remainder of Stirling's series for `Ln Γ`. -/
 theorem hasDerivAt_barnesRemainder {N : ℕ} (hN : 1 ≤ N) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -259,8 +275,7 @@ private theorem tendsto_barnesTerm_natCast {k : ℕ} (hk : 1 ≤ k) :
 /-- The **Glaisher–Kinkelin constant** `A ≈ 1.2824`, defined through the asymptotic
 `∏_{k=1}^n k^k ∼ A n^{n²/2 + n/2 + 1/12} e^{-n²/4}` of the hyperfactorial: `log A` is the limit of
 `∑_{k ≤ n} k log k - (n² / 2 + n / 2 + 1 / 12) log n + n² / 4`. That this limit exists is
-`TauCeti.tendsto_log_glaisherConstant`. The classical identification `log A = 1 / 12 - ζ'(-1)`
-is not proved here. -/
+`TauCeti.tendsto_log_glaisherConstant`. -/
 noncomputable def glaisherConstant : ℝ :=
   Real.exp (limUnder atTop fun n : ℕ ↦ ∑ k ∈ Finset.range (n + 1), (k : ℝ) * Real.log k -
     ((n : ℝ) ^ 2 / 2 + n / 2 + 1 / 12) * Real.log n + (n : ℝ) ^ 2 / 4)
@@ -382,6 +397,22 @@ private theorem barnesDefect_one {N : ℕ} (hN : 1 ≤ N) :
   have h := tendsto_nhds_unique (tendsto_glaisherSeq_barnesDefect hN)
     ((Complex.continuous_ofReal.tendsto _).comp tendsto_log_glaisherConstant)
   linear_combination -h
+
+/-- **The logarithm of the hyperfactorial with exact remainder**: for `N ≥ 1` and `n ≥ 1`,
+`∑_{k ≤ n} k log k = (n² / 2 + n / 2 + 1 / 12) log n - n² / 4 + log A`
+`  - ∑_{k=1}^{N-1} B_{2k+2} / (2k (2k + 1) (2k + 2) n^{2k}) - R_N(n)`. -/
+theorem sum_range_mul_log_eq_sub_barnesRemainder {N n : ℕ} (hN : 1 ≤ N) (hn : 1 ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), (k : ℝ) * Real.log k =
+      ((n : ℝ) ^ 2 / 2 + n / 2 + 1 / 12) * Real.log n - (n : ℝ) ^ 2 / 4 +
+        Real.log glaisherConstant - ∑ k ∈ Finset.Ico 1 N, barnesTerm k (n : ℝ) -
+          (barnesRemainder N n).re := by
+  have h := barnesDefect_natCast N n
+  rw [barnesDefect_eq_barnesDefect_one hN (natCast_mem_slitPlane.mpr (by omega)),
+    barnesDefect_one hN] at h
+  have hre := congrArg Complex.re h
+  simp only [← Complex.ofReal_natCast, ← ofReal_barnesTerm, ← Complex.ofReal_sum,
+    ← Complex.ofReal_neg, Complex.sub_re, Complex.ofReal_re] at hre ⊢
+  linarith
 
 /-- **Asymptotic expansion of the Barnes `G`-function with exact remainder** (DLMF 5.17.5): for
 `N ≥ 1` and `z` in the slit plane,
