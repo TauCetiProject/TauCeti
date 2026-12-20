@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.BoxLattice.Basic
 public import TauCeti.Order.Peck.Proctor
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Weighted operators on Young's lattice in a rectangle
@@ -167,21 +168,6 @@ private theorem raising_lowering_single_one_apply_of_ne (x y : YoungBox m n) (h 
 
 end Operators
 
-private theorem sum_filter_rows {A : Type*} [AddCommMonoid A]
-    (p : Fin m → Prop) [DecidablePred p] (q : YoungBox m n → Prop) [DecidablePred q]
-    (op : ∀ r, p r → YoungBox m n)
-    (inj : ∀ {r s} {hr : p r} {hs : p s}, op r hr = op s hs → r = s)
-    (image : ∀ y, q y ↔ ∃ r h, op r h = y)
-    (f : YoungBox m n → A) :
-    ∑ y with q y, f y = ∑ r : {r // p r}, f (op r.val r.property) := by
-  symm
-  refine sum_bij (fun r _ ↦ op r.val r.property)
-    (fun r _ ↦ mem_filter.mpr ⟨mem_univ _, (image _).mpr ⟨r, _, rfl⟩⟩)
-    (fun _ _ _ _ h ↦ Subtype.ext (inj h)) ?_ (fun _ _ ↦ rfl)
-  intro y hy
-  obtain ⟨r, hr, he⟩ := (image y).mp (mem_filter.mp hy).2
-  exact ⟨⟨r, hr⟩, mem_univ _, he⟩
-
 section Corners
 
 variable [AddCommMonoid K] (w : Fin m → ℕ → K)
@@ -191,8 +177,8 @@ open Classical in
 public theorem sum_sumGrowingRowEndWeights_eq_sum_removable (x : YoungBox m n) :
     ∑ y with y ⋖ x, sumGrowingRowEndWeights w y x =
       ∑ r with x.IsRemovable r, w r (x.val r) := by
-  rw [sum_filter_rows x.IsRemovable (· ⋖ x) x.removeCell (fun h ↦ removeCell_inj.mp h)
-      (fun _ ↦ covBy_iff_exists_removeCell),
+  rw [sum_filter_eq_sum_subtype_of_injective x.IsRemovable (· ⋖ x) x.removeCell
+      (fun h ↦ removeCell_inj.mp h) (fun _ ↦ covBy_iff_exists_removeCell),
     sum_subtype _ (p := x.IsRemovable) (F := inferInstance) (by simp)]
   simp
 
@@ -201,8 +187,8 @@ open Classical in
 public theorem sum_sumGrowingRowEndWeights_eq_sum_addable (x : YoungBox m n) :
     ∑ y with x ⋖ y, sumGrowingRowEndWeights w x y =
       ∑ r with x.IsAddable r, w r (x.val r + 1) := by
-  rw [sum_filter_rows x.IsAddable (x ⋖ ·) x.addCell (fun h ↦ addCell_inj.mp h)
-      (fun _ ↦ covBy_iff_exists_addCell),
+  rw [sum_filter_eq_sum_subtype_of_injective x.IsAddable (x ⋖ ·) x.addCell
+      (fun h ↦ addCell_inj.mp h) (fun _ ↦ covBy_iff_exists_addCell),
     sum_subtype _ (p := x.IsAddable) (F := inferInstance) (by simp)]
   simp
 
@@ -223,8 +209,8 @@ public theorem raising_single_one (x : YoungBox m n) :
       ext z
       simp [Pi.single_apply]
     _ = _ := by
-      rw [sum_filter_rows x.IsAddable (x ⋖ ·) x.addCell (fun h ↦ addCell_inj.mp h)
-        (fun _ ↦ covBy_iff_exists_addCell)]
+      rw [sum_filter_eq_sum_subtype_of_injective x.IsAddable (x ⋖ ·) x.addCell
+        (fun h ↦ addCell_inj.mp h) (fun _ ↦ covBy_iff_exists_addCell)]
       simp
 
 /-- The image of a basis diagram is a sum over its removable rows. -/
@@ -237,8 +223,8 @@ public theorem lowering_single_one (x : YoungBox m n) :
       ext z
       simp [Pi.single_apply]
     _ = _ := by
-      rw [sum_filter_rows x.IsRemovable (· ⋖ x) x.removeCell (fun h ↦ removeCell_inj.mp h)
-        (fun _ ↦ covBy_iff_exists_removeCell)]
+      rw [sum_filter_eq_sum_subtype_of_injective x.IsRemovable (· ⋖ x) x.removeCell
+        (fun h ↦ removeCell_inj.mp h) (fun _ ↦ covBy_iff_exists_removeCell)]
 
 end Operators
 
