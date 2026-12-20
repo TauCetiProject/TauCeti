@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Process.ContinuousAE
 
@@ -240,7 +240,11 @@ theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ
     (hcont.mono fun ω hω ↦ (hg'.comp hω).continuousOn)
     (fun u _ ↦ MemLp.of_bound (hg'.measurable.comp (hBm u)).aestronglyMeasurable C
       (ae_of_all _ fun ω ↦ hC (B u ω)))
-    (fun u _ ↦ integral_sq_le_sq_of_abs_le (ae_of_all _ fun ω ↦ hC (B u ω))) ht ha hb hmesh hlim
+    (fun u _ ↦ by
+      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+        TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ g' (B u ω))
+          (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hC (B u ω)))
+    ht ha hb hmesh hlim
 
 /-- Centered Brownian quadratic sums weighted by `cᵢ g (B tᵢ)` vanish in probability along
 vanishing-mesh deterministic grids up to a fixed horizon, for every continuous `g : ℝ → ℝ` and
@@ -272,7 +276,10 @@ theorem tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub (hB : IsFilteredPreBrownian
     (fun k i _ ↦ (hg'.measurable.comp (hB.adapted _)).const_mul _)
     (fun k i hi ↦ MemLp.of_bound ((hg'.measurable.comp (hBm _)).const_mul _).aestronglyMeasurable
       (C * D) (ae_of_all _ (hbound k i hi))) (M := (C * D) ^ 2)
-    (fun k i hi ↦ integral_sq_le_sq_of_abs_le (ae_of_all _ (hbound k i hi)))
+    (fun k i hi ↦ by
+      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+        TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ c k i * g' (B (t k i) ω))
+          (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hbound k i hi ω))
     (L := T) (fun k ↦ (sub_le_self _ (t k 0).coe_nonneg).trans (NNReal.coe_le_coe.2 (hT k)))
     hmesh hlim
 
