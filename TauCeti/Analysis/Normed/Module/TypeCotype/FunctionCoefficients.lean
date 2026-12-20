@@ -10,6 +10,8 @@ public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 import TauCeti.Analysis.Normed.Lp.Weak.Basic
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
@@ -89,12 +91,10 @@ private theorem norm_le_toReal_lawNorm [TopologicalSpace ι]
     {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : C(ι, 𝕜) →L[𝕜] F)
     (hT : ∀ g, ‖T g‖ₑ = lawNorm ν s (fun i ↦ g i • x i)) :
     ‖T‖ ≤ (lawNorm ν s x).toReal := by
-  refine T.opNorm_le_bound ENNReal.toReal_nonneg fun g ↦ ?_
-  have h := lawNorm_smul_le_of_norm_le hsymm hs (M := ‖g‖₊) (fun i ↦ g.norm_coe_le_norm i) x
-  rw [← hT, ← ofReal_norm, ← ENNReal.ofReal_toReal hx, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (by positivity)] at h
-  rw [mul_comm]
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
+  have h : ‖T‖ₑ ≤ lawNorm ν s x := T.opENorm_le_bound fun g ↦ by
+    rw [hT, mul_comm]
+    exact lawNorm_smul_le_of_norm_le hsymm hs (M := ‖g‖₊) (fun i ↦ g.norm_coe_le_norm i) x
+  simpa only [toReal_eNorm] using ENNReal.toReal_mono hx h
 
 /-- An operator from `C(ι, 𝕜)` to the Bochner space of the product law whose norm at each `g` is
 the random norm of `(g i • x i)ᵢ` is `(s, 1)`-summing with constant `C H_s(x)` when `E` has
@@ -111,16 +111,14 @@ private theorem norm_toLp_le_of_cot_le [TopologicalSpace ι]
   -- The finite cotype test of `E`, in the form used by the Bochner transfer.
   have hcot (y : Fin m → E) : eLpNorm y s Measure.count ≤
       C * eLpNorm (fun z : Fin m → 𝕜 ↦ ∑ j, z j • y j) s (Measure.pi fun _ ↦ ν) := by
-    have h := (hmem.ofReal_norm_toLp_le_cot_mul (ne_top_of_le_ne_top ENNReal.coe_ne_top hC)
-      y).trans (mul_le_mul_of_nonneg_right hC (zero_le))
+    have h := (hmem.cot_le_iff ENNReal.coe_ne_top).mp hC m y
     rwa [lawNorm_def, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp] at h
   have hB := eLpNorm_lp_le_of_cotype_bound (ξ := fun j (z : Fin m → 𝕜) ↦ z j)
     (fun j ↦ (measurable_pi_apply j).aestronglyMeasurable) hcot (fun j ↦ T (f j)) hs le_rfl
   rw [max_self, eLpNorm_count_eq_enorm_toLp] at hB
   -- Every randomized sum of the images is bounded by `‖T‖` times the weak `ℓ¹` norm.
   have hunit : ∀ᵐ z ∂Measure.pi (fun _ : Fin m ↦ ν), ∀ j, ‖z j‖ ≤ 1 :=
-    ae_all_iff.2 fun j ↦
-      (measurePreserving_eval (fun _ : Fin m ↦ ν) j).quasiMeasurePreserving.ae hν
+    Measure.ae_pi_of_ae fun _ ↦ hν
   have hR : eLpNorm (fun z : Fin m → 𝕜 ↦ ∑ j, z j • T (f j)) s (Measure.pi fun _ ↦ ν) ≤
       ENNReal.ofReal (‖T‖ * weakLpNorm (𝕜 := 𝕜) 1 f) := by
     refine (eLpNorm_le_of_ae_bound (C := ‖T‖ * weakLpNorm (𝕜 := 𝕜) 1 f)
@@ -184,6 +182,16 @@ section FunctionCoefficients
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
+/-- The random norm of a finite sum with a.e. strongly measurable scalar coefficients is a.e.
+strongly measurable in the spatial variable. -/
+private theorem aestronglyMeasurable_lawNorm_smul {f : ι → Ω → 𝕜}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → E) :
+    AEStronglyMeasurable (fun w ↦ lawNorm ν s (fun i ↦ f i w • x i)) μ := by
+  simpa only [lawNorm_def, Pi.smul_apply', smul_comm _ (f _ _)] using
+    (aestronglyMeasurable_sum_smul_prod f (fun i (z : ι → 𝕜) ↦ z i • x i) hf
+      (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable.smul_const (x i))).eLpNorm_prod_right
+      (p := s) (ν := Measure.pi fun _ : ι ↦ ν)
+
 /-- **Random sums with function coefficients, tail form.** Let the coefficient law `ν` be
 invariant under all scalars of modulus one and supported in the closed unit ball, and let `E` have
 cotype `q` with constant `C` for `ν`, where `1 ≤ q < ∞`. For finitely many a.e. strongly measurable
@@ -210,28 +218,14 @@ theorem eLpNorm_lawNorm_smul_le_mul_setLIntegral_iSup (hsymm : SymmetricLaw 𝕜
       eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ g i w • x i)) (.ofReal q) μ :=
     eLpNorm_congr_ae (hfg.mono fun w hw ↦ by simp only [hw])
   simp only [hM, htail]
-  set K := ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν (.ofReal q) x
-  have hmeas : AEStronglyMeasurable
-      (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ g i w • x i)) μ := by
-    simpa only [lawNorm_def, Pi.smul_apply'] using
-      (Finset.aestronglyMeasurable_fun_sum Finset.univ fun i _ ↦
-        (measurable_pi_apply i).aestronglyMeasurable.comp_snd.smul
-          ((hg i).aestronglyMeasurable.comp_fst.smul_const (x i))).eLpNorm_prod_right
-        (p := .ofReal q) (ν := Measure.pi fun _ : ι ↦ ν)
-  -- The domination by `ρ` holds at every point, with a constant independent of the point.
   have hle : eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ g i w • x i)) (.ofReal q) μ ≤
-      K * eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
-        (.ofReal q) μ := by
-    rw [← eLpNorm_const_mul_ennreal_of_pos (by simpa using zero_lt_one.trans_le hq)]
-    exact eLpNorm_mono_eNorm hmeas fun w ↦ by
-        simpa only [eNorm_eq_self] using hdom fun i ↦ g i w
-  rcases eq_or_ne K 0 with hK | hK
-  · exact hle.trans (by simp [hK])
-  rcases eq_or_ne (∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q)) ∞
-    with hJ | hJ
-  · rw [hJ, ENNReal.mul_top hK]
-    exact le_top
-  exact hle.trans (mul_le_mul' le_rfl (eLpNorm_setLIntegral_measure_le ρ hq hg hJ))
+      ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν (.ofReal q) x *
+        eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
+          (.ofReal q) μ :=
+    eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (.ofReal q)
+      (aestronglyMeasurable_lawNorm_smul (fun i ↦ (hg i).aestronglyMeasurable) x)
+      (.of_forall fun w ↦ by simpa only [eNorm_eq_self] using hdom fun i ↦ g i w)
+  exact hle.trans (mul_le_mul' le_rfl (eLpNorm_setLIntegral_measure_le ρ hq hg))
 
 /-- **Random sums with function coefficients, `L^r` form.** Let the coefficient law `ν` be
 invariant under all scalars of modulus one and supported in the closed unit ball, and let `E` have
@@ -266,19 +260,11 @@ theorem eLpNorm_lawNorm_smul_le_mul_iSup_eLpNorm (hsymm : SymmetricLaw 𝕜 id �
         hq0).symm
     rw [← hΦ] at he
     exact mul_le_mul' le_rfl he
-  have hmeas : AEStronglyMeasurable
-      (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ f i w • x i)) μ := by
-    simpa only [lawNorm_def, Pi.smul_apply'] using
-      (Finset.aestronglyMeasurable_fun_sum Finset.univ fun i _ ↦
-        (measurable_pi_apply i).aestronglyMeasurable.comp_snd.smul
-          ((hf i).comp_fst.smul_const (x i))).eLpNorm_prod_right
-        (p := .ofReal q) (ν := Measure.pi fun _ : ι ↦ ν)
   calc eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ f i w • x i)) (.ofReal r) μ
-      ≤ eLpNorm (fun w ↦ K * eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ :=
-        eLpNorm_mono_eNorm hmeas
-          fun w ↦ by simpa only [eNorm_eq_self] using hpt w
-    _ = K * eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ :=
-        eLpNorm_const_mul_ennreal_of_pos (by simpa using hr)
+      ≤ K * eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (.ofReal r)
+          (aestronglyMeasurable_lawNorm_smul hf x)
+          (.of_forall fun w ↦ by simpa only [eNorm_eq_self] using hpt w)
     _ ≤ K * ⨆ i, eLpNorm (f i) (.ofReal r) μ := mul_le_mul' le_rfl (eLpNorm_eLpNorm_le_iSup ρ hr hf)
     _ = _ := by
         rw [ENNReal.ofReal_mul (by positivity)]

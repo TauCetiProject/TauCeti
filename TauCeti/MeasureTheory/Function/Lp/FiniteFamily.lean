@@ -36,16 +36,18 @@ variable {α ι κ E F : Type*} [MeasurableSpace α] {μ : Measure α}
   [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] {σ : Measure κ}
   [NormedAddCommGroup E] [NormedAddCommGroup F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [Fact (1 ≤ p)] in
-/-- The finite weighted section norm of representatives of Lᵖ classes is a.e. measurable,
-even when the measure of the Bochner variable is not σ-finite. -/
-theorem aemeasurable_eLpNorm_finite (f : ι → Lp E p μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+omit [NormedAddCommGroup E] [Fact (1 ≤ p)] in
+/-- The finite weighted section norm of a.e. strongly measurable functions is a.e. measurable,
+even when the spatial measure is not σ-finite. The target need only have continuous extended
+norm. -/
+theorem aemeasurable_eLpNorm_finite [TopologicalSpace E] [ContinuousENorm E]
+    {f : ι → α → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     AEMeasurable (fun t ↦ eLpNorm (fun i ↦ f i t) p ρ) μ := by
   let := Fintype.ofFinite ι
   simp_rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
     (AEStronglyMeasurable.of_discrete), lintegral_fintype]
   exact (Finset.aemeasurable_fun_sum _ fun i _ ↦
-    ((Lp.aestronglyMeasurable (f i)).eNorm.pow_const _).mul_const _).pow_const _
+    ((hf i).eNorm.pow_const _).mul_const _).pow_const _
 
 /-- Finite weighted Lᵖ norms commute with the Bochner Lᵖ norm, in powered integral form.
 Neither measure is required to be σ-finite. -/
@@ -76,7 +78,8 @@ theorem eLpNorm_le_mul_of_ae_section_le (f : ι → Lp E p μ) (g : κ → Lp F 
     (ENNReal.toReal_nonneg)]
   rw [← lintegral_eLpNorm_finite_rpow f hp,
     ← lintegral_eLpNorm_finite_rpow g hp,
-    ← lintegral_const_mul'' _ ((aemeasurable_eLpNorm_finite g hp0 hp).pow_const _)]
+    ← lintegral_const_mul'' _ ((aemeasurable_eLpNorm_finite
+      (fun i ↦ Lp.aestronglyMeasurable (g i)) hp0 hp).pow_const _)]
   exact lintegral_mono_ae (h.mono fun t ht ↦ by
     simpa only [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg] using
       ENNReal.rpow_le_rpow ht ENNReal.toReal_nonneg)

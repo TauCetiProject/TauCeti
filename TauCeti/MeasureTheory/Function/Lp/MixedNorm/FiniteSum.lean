@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.SimpleFunc.Fubini
@@ -53,15 +54,8 @@ theorem eLpNorm_eLpNorm_le_iSup {ι Ω ε : Type*} [Finite ι] [MeasurableSpace 
       ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
   let := Fintype.ofFinite ι
   have hr0 : ENNReal.ofReal r ≠ 0 := by simpa using hr
-  have hN (w : Ω) : eLpNorm (fun i ↦ f i w) (.ofReal r) ρ =
-      (∑ i, ‖f i w‖ₑ ^ r * ρ {i}) ^ (1 / r) := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hr0 ENNReal.ofReal_ne_top
-      (.of_discrete), lintegral_fintype, ENNReal.toReal_ofReal hr.le]
-  have hmeas : AEStronglyMeasurable
-      (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) μ := by
-    simp only [hN]
-    exact ((Finset.aemeasurable_fun_sum _ fun i _ ↦
-      ((hf i).eNorm.pow_const r).mul_const _).pow_const _).aestronglyMeasurable
+  have hmeas := (TauCeti.aemeasurable_eLpNorm_finite hf hr0
+    ENNReal.ofReal_ne_top (ρ := ρ)).aestronglyMeasurable
   refine eLpNorm_le_of_lintegral_rpow_le hr0 ENNReal.ofReal_ne_top hmeas ?_
   simp only [ENNReal.toReal_ofReal hr.le, eNorm_eq_self]
   have hpow (w : Ω) : eLpNorm (fun i ↦ f i w) (.ofReal r) ρ ^ r =

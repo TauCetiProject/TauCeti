@@ -47,7 +47,8 @@ namespace TauCeti
 variable {ι Ω ε : Type*} [MeasurableSpace Ω] [MeasurableSpace ε] [TopologicalSpace ε]
   [ContinuousENorm ε] [OpensMeasurableSpace ε] {μ : Measure Ω} {q : ℝ}
 
-/-- Finiteness of the joint tail integral gives a σ-finite carrier for the coefficients. -/
+/-- Finiteness of the joint tail integral gives a σ-finite carrier for the extended norms of the
+coefficients. -/
 theorem sigmaFinite_restrict_iSup_eNorm_pos [Finite ι] (hq : 0 < q)
     {g : ι → Ω → ε} (hg : ∀ i, Measurable (g i))
     (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
@@ -84,18 +85,19 @@ namespace MeasureTheory.Measure
 variable {ι Ω ε : Type*} [MeasurableSpace Ω] [MeasurableSpace ε] [TopologicalSpace ε]
   [ContinuousENorm ε] [OpensMeasurableSpace ε] {μ : Measure Ω} {q : ℝ}
 
-/-- **Minkowski's inequality in the level variable**, for an arbitrary measure with finite joint
-tail integral. For a probability `ρ` on the index set and measurable coefficient functions `gᵢ`,
+/-- **Minkowski's inequality in the level variable**, for an arbitrary spatial measure.
+For a probability `ρ` on the index set and measurable coefficient functions `gᵢ`,
 the `L^q` norm of
 `w ↦ ∫₀^∞ ρ {i | |gᵢ(w)| > t} ^ (1 / q) dt` is at most `∫₀^∞ maxᵢ μ {|gᵢ| > t} ^ (1 / q) dt`. -/
 theorem eLpNorm_setLIntegral_measure_le [Finite ι]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] (ρ : Measure ι) [IsProbabilityMeasure ρ]
-    (hq : 1 ≤ q) {g : ι → Ω → ε} (hg : ∀ i, Measurable (g i))
-    (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
+    (hq : 1 ≤ q) {g : ι → Ω → ε} (hg : ∀ i, Measurable (g i)) :
     eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
         (.ofReal q) μ ≤
       ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) := by
   classical
+  by_cases hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) = ∞
+  · rw [hJ]; exact le_top
   have hq0 : 0 < q := zero_lt_one.trans_le hq
   let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
   have := TauCeti.sigmaFinite_restrict_iSup_eNorm_pos hq0 hg hJ
