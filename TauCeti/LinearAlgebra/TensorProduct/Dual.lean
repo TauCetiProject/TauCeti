@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Naturality of tensor duality
@@ -244,13 +246,21 @@ theorem tensorEquivDualHom_lTensor {T' : Type*} [AddCommMonoid T'] [Module B T']
   simp [tensorEquivDualHom, ← LinearMap.rTensor_comm]
 
 /-- An element of `N ⊗ T` is in the kernel of `d ⊗ T` exactly when the linear map on the dual of `N`
-kills the image of the dual map of `d`. -/
-theorem mem_ker_rTensor_iff_range_dualMap_le [Module.Finite B P] [Projective B P]
-    (d : N →ₗ[B] P) (x : N ⊗[B] T) :
+kills the image of the dual map of `d`. The target of `d` is projective and need not be finite. -/
+theorem mem_ker_rTensor_iff_range_dualMap_le [Projective B P] (d : N →ₗ[B] P) (x : N ⊗[B] T) :
     x ∈ LinearMap.ker (d.rTensor T) ↔
       LinearMap.range d.dualMap ≤ LinearMap.ker (tensorEquivDualHom B N T x) := by
-  rw [LinearMap.mem_ker, ← (tensorEquivDualHom B P T).map_eq_zero_iff, tensorEquivDualHom_rTensor,
-    LinearMap.range_le_ker_iff]
+  -- The contraction of the image of `x` with a linear form on `P` is a value of the linear map.
+  have h (φ : Dual B P) : LinearMap.tensorComponent φ (TensorProduct.comm B P T (d.rTensor T x)) =
+      tensorEquivDualHom B N T x (d.dualMap φ) := by
+    simp [tensorEquivDualHom, ← LinearMap.lTensor_comm, LinearMap.lTensor_def,
+      LinearMap.dualMap_apply']
+  rw [LinearMap.mem_ker, LinearMap.range_le_ker_iff, LinearMap.ext_iff]
+  refine ⟨fun hx φ ↦ by simpa [hx] using (h φ).symm, fun hx ↦ ?_⟩
+  refine (TensorProduct.comm B P T).map_eq_zero_iff.mp
+    (tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_)
+  rw [h, map_zero]
+  exact hx φ
 
 end Semimodule
 
@@ -258,29 +268,21 @@ section Module
 
 variable {B N P : Type*} (T : Type*) [CommRing B]
   [AddCommGroup N] [Module B N] [Module.Finite B N] [Projective B N]
-  [AddCommGroup P] [Module B P] [Module.Finite B P] [Projective B P]
+  [AddCommGroup P] [Module B P] [Projective B P]
   [AddCommGroup T] [Module B T] (d : N →ₗ[B] P)
 
 /-- The kernel of `d ⊗ T` is the module of linear maps to `T` from the cokernel of the dual map of
 `d`. -/
 noncomputable def kerRTensorEquivHomDualCokernel :
-    LinearMap.ker (d.rTensor T) ≃ₗ[B] (Dual B N ⧸ LinearMap.range d.dualMap →ₗ[B] T) where
-  toFun x := (LinearMap.range d.dualMap).liftQ (tensorEquivDualHom B N T x)
-    ((mem_ker_rTensor_iff_range_dualMap_le T d x).mp x.property)
-  map_add' x y := by ext φ; simp
-  map_smul' b x := by ext φ; simp
-  invFun f := ⟨(tensorEquivDualHom B N T).symm (f ∘ₗ (LinearMap.range d.dualMap).mkQ),
-    (mem_ker_rTensor_iff_range_dualMap_le T d _).mpr (by
-      rw [LinearEquiv.apply_symm_apply]
-      exact (Submodule.ker_mkQ _).ge.trans (LinearMap.ker_le_ker_comp _ f))⟩
-  left_inv x := Subtype.ext (by simp [Submodule.liftQ_mkQ])
-  right_inv f := by ext φ; simp
-
-@[simp]
-theorem kerRTensorEquivHomDualCokernel_apply_mk (x : LinearMap.ker (d.rTensor T)) (φ : Dual B N) :
-    kerRTensorEquivHomDualCokernel T d x (Submodule.Quotient.mk φ) =
-      tensorEquivDualHom B N T x φ := by
-  simp [kerRTensorEquivHomDualCokernel]
+    LinearMap.ker (d.rTensor T) ≃ₗ[B] (Dual B N ⧸ LinearMap.range d.dualMap →ₗ[B] T) :=
+  ((tensorEquivDualHom B N T).ofSubmodules _ (LinearMap.ker (LinearMap.lcomp B T d.dualMap)) (by
+    ext f
+    obtain ⟨x, rfl⟩ := (tensorEquivDualHom B N T).surjective f
+    simpa [LinearMap.lcomp_apply', LinearMap.range_le_ker_iff] using
+      mem_ker_rTensor_iff_range_dualMap_le T d x)).trans
+  ((LinearMap.exact_lcomp_of_exact_of_surjective T (LinearMap.exact_map_mkQ_range d.dualMap)
+    (Submodule.mkQ_surjective _)).linearEquivOfInjective
+      (LinearMap.lcomp_injective_of_surjective _ (Submodule.mkQ_surjective _))).symm
 
 /-- The kernel tensor of a linear map `f` on the cokernel of the dual map has the values of `f`. -/
 @[simp]
@@ -288,7 +290,13 @@ theorem tensorEquivDualHom_kerRTensorEquivHomDualCokernel_symm
     (f : Dual B N ⧸ LinearMap.range d.dualMap →ₗ[B] T) (φ : Dual B N) :
     tensorEquivDualHom B N T ((kerRTensorEquivHomDualCokernel T d).symm f) φ =
       f (Submodule.Quotient.mk φ) := by
-  rw [← kerRTensorEquivHomDualCokernel_apply_mk, LinearEquiv.apply_symm_apply]
+  simp [kerRTensorEquivHomDualCokernel]
+
+@[simp]
+theorem kerRTensorEquivHomDualCokernel_apply_mk (x : LinearMap.ker (d.rTensor T)) (φ : Dual B N) :
+    kerRTensorEquivHomDualCokernel T d x (Submodule.Quotient.mk φ) =
+      tensorEquivDualHom B N T x φ := by
+  rw [← tensorEquivDualHom_kerRTensorEquivHomDualCokernel_symm, LinearEquiv.symm_apply_apply]
 
 end Module
 

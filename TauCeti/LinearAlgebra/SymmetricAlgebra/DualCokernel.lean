@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Dual
 /-!
 # The symmetric algebra of the cokernel of a dual map
 
-Let `d : N → P` be a map of finite projective modules over a commutative ring `B`, and let `M` be
-the cokernel of the dual map `P^∨ → N^∨`. This file proves that the symmetric algebra of `M`
+Let `d : N → P` be a map of projective modules over a commutative ring `B`, with `N` finite. Let `M`
+be the cokernel of the dual map `P^∨ → N^∨`. This file proves that the symmetric algebra of `M`
 represents the functor `T ↦ ker (d ⊗ T)` on commutative `B`-algebras.
 
 The example to have in mind is the cotangent complex `d : I ⧸ I ^ 2 → B ⊗ Ω` of a quotient `B` of a
@@ -50,7 +50,7 @@ section Algebra
 
 variable {B N P : Type*} (T : Type*) [CommRing B]
   [AddCommGroup N] [Module B N] [Module.Finite B N] [Projective B N]
-  [AddCommGroup P] [Module B P] [Module.Finite B P] [Projective B P]
+  [AddCommGroup P] [Module B P] [Projective B P]
   [CommRing T] [Algebra B T] (d : N →ₗ[B] P)
 
 /-- **The functor of points.** The symmetric algebra of the cokernel of the dual map of `d`
@@ -94,10 +94,8 @@ theorem subsingleton_symmetricAlgebra_dualCokernel_points {B N P : Type*} (T : T
     [CommRing B] [AddCommGroup N] [Module B N] [AddCommGroup P] [Module B P] [CommRing T]
     [Algebra B T] {d : N →ₗ[B] P} {r : P →ₗ[B] N} (hr : r ∘ₗ d = LinearMap.id) :
     Subsingleton (SymmetricAlgebra B (Dual B N ⧸ LinearMap.range d.dualMap) →ₐ[B] T) := by
-  have hd : LinearMap.range d.dualMap = ⊤ := LinearMap.range_eq_top.mpr fun φ ↦
-    ⟨r.dualMap φ, by
-      rw [LinearMap.dualMap_apply', LinearMap.dualMap_apply', LinearMap.comp_assoc, hr,
-        LinearMap.comp_id]⟩
+  have hd : LinearMap.range d.dualMap = ⊤ := LinearMap.range_eq_top.mpr
+    (LinearMap.surjective_of_comp_eq_id r.dualMap d.dualMap congr(LinearMap.dualMap $hr))
   have : Subsingleton (Dual B N ⧸ LinearMap.range d.dualMap) :=
     Submodule.Quotient.subsingleton_iff.mpr hd
   exact SymmetricAlgebra.lift.symm.subsingleton
