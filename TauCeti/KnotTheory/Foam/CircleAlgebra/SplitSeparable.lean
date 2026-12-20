@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 
@@ -195,18 +194,16 @@ theorem isSplitSeparable_X_pow_sub_one_of_eq_prod {N : ℕ} {ζ : R}
 theorem isSplitSeparable_X_pow_sub_one [IsDomain R] {N : ℕ} (hN : 0 < N) {ζ : R}
     (hζ : IsPrimitiveRoot ζ N) (hu : IsUnit (N : R)) :
     IsSplitSeparable N (X ^ N - 1) (fun i : Fin N ↦ ζ ^ i.val) := by
-  classical
   refine isSplitSeparable_X_pow_sub_one_of_eq_prod ?_ hu
-  rw [X_pow_sub_one_eq_prod hN hζ]
-  have hinj : Function.Injective (fun i : Fin N ↦ ζ ^ i.val) := fun a b hab ↦
-    Fin.ext (hζ.injOn_pow (Finset.mem_range.mpr a.isLt) (Finset.mem_range.mpr b.isLt) hab)
-  have himg : (Finset.univ : Finset (Fin N)).image (fun i : Fin N ↦ ζ ^ i.val) =
-      nthRootsFinset N (1 : R) := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro x hx
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-      rw [mem_nthRootsFinset hN, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
-    · rw [hζ.card_nthRootsFinset, Finset.card_image_of_injective _ hinj, Finset.card_fin]
-  rw [← himg, Finset.prod_image fun _ _ _ _ hab ↦ hinj hab]
+  have hcard : Multiset.card (X ^ N - C (1 : R)).roots = (X ^ N - C (1 : R)).natDegree := by
+    rw [natDegree_X_pow_sub_C]
+    exact hζ.card_nthRoots_one
+  have hprod := prod_multiset_X_sub_C_of_monic_of_roots_card_eq
+    (monic_X_pow_sub_C (1 : R) hN.ne') hcard
+  have hroots : (X ^ N - C (1 : R)).roots = (Multiset.range N).map (ζ ^ · * 1) :=
+    hζ.nthRoots_eq (one_pow N)
+  rw [hroots, Multiset.map_map, ← Finset.range_val] at hprod
+  rw [← C_1, ← hprod, Fin.prod_univ_eq_prod_range (fun k ↦ X - C (ζ ^ k))]
+  simp [Finset.prod_eq_multiset_prod]
 
 end TauCeti
