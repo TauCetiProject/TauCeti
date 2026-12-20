@@ -182,12 +182,8 @@ theorem finiteType_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k 
   have hlin : (liftSubcomoduleHom V).toLinearMap = φ.toLinearMap :=
     LinearMap.ext (liftSubcomoduleHom_apply V)
   have hφ (x : SymmetricAlgebra k V) : Comodule.coact (R := k) (C := H) (φ x) =
-      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) := by
-    have h := LinearMap.congr_fun (liftSubcomoduleHom V).map_coact x
-    rw [hlin, LinearMap.comp_apply, LinearMap.comp_apply] at h
-    rw [← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map φ _),
-      Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-      AlgHom.toLinearMap_id, h, AlgHom.toLinearMap_apply]
+      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
+    coact_apply_of_toLinearMap_eq hlin x
   have hrange : φ.range = ⊤ := by
     rw [eq_top_iff, ← hs, Algebra.adjoin_le_iff]
     intro a ha
