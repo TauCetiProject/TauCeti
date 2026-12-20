@@ -127,6 +127,16 @@ lemma pairing_add_root_coroot_self (x : X) (i : ι) :
     D.pairing (x + D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 := by
   rw [map_add, LinearMap.add_apply, D.pairing_root_coroot_self]
 
+/-- The pairing of `x + nαᵢ` with `hᵢ` is `⟨x, hᵢ⟩ + 2n`. -/
+lemma pairing_add_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
+    D.pairing (x + n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 * n := by
+  simp [D.pairing_root_coroot, mul_comm]
+
+/-- The pairing of `x - nαᵢ` with `hᵢ` is `⟨x, hᵢ⟩ - 2n`. -/
+lemma pairing_sub_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
+    D.pairing (x - n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) - 2 * n := by
+  simp [D.pairing_root_coroot, mul_comm]
+
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
   exact D.pairing_root_coroot_nonpos hij
