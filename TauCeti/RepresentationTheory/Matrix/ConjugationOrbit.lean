@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.RepresentationTheory.Intertwining
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.GeneralLinearGroup.ConjAct
 public import TauCeti.LinearAlgebra.Basis.FamilyCoordinates
 
 /-!
@@ -39,16 +40,6 @@ namespace Representation
 variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V] [Fintype ι]
   [DecidableEq ι] (ρ σ : Representation k G V) (b : Module.Basis ι k V)
 
-private theorem units_smul_eq_conjAlgEquiv (u : ConjAct (Module.End k V)ˣ) (f : Module.End k V) :
-    u • f = (LinearMap.GeneralLinearGroup.generalLinearEquiv k V u.ofConjAct).conjAlgEquiv k f := by
-  have h (v : V) : ((u.ofConjAct⁻¹ : (Module.End k V)ˣ) : Module.End k V) v =
-      (LinearMap.GeneralLinearGroup.generalLinearEquiv k V u.ofConjAct).symm v := by
-    rw [← LinearEquiv.coe_inv, ← map_inv (LinearMap.GeneralLinearGroup.generalLinearEquiv k V),
-      LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv]
-  rw [ConjAct.units_smul_def]
-  ext v
-  simp [LinearEquiv.conjAlgEquiv_apply, h]
-
 /-- The orbit of a representation under conjugation by `GL(V)`, in matrix coordinates. -/
 def conjugationOrbit : Set (G × ι × ι → k) :=
   b.familyCoordinates '' MulAction.orbit (ConjAct (Module.End k V)ˣ) (ρ : G → Module.End k V)
@@ -61,10 +52,10 @@ theorem mem_conjugationOrbit {x : G × ι × ι → k} :
   constructor
   · rintro ⟨_, ⟨u, rfl⟩, rfl⟩
     exact ⟨E u.ofConjAct,
-      congrArg _ (funext fun g ↦ (units_smul_eq_conjAlgEquiv u (ρ g)).symm)⟩
+      congrArg _ (funext fun g ↦ (ConjAct.units_smul_eq_conjAlgEquiv u (ρ g)).symm)⟩
   · rintro ⟨e, rfl⟩
     refine ⟨_, ⟨ConjAct.toConjAct (E.symm e), rfl⟩, congrArg _ (funext fun g ↦ ?_)⟩
-    refine (units_smul_eq_conjAlgEquiv _ (ρ g)).trans ?_
+    refine (ConjAct.units_smul_eq_conjAlgEquiv _ (ρ g)).trans ?_
     rw [ConjAct.ofConjAct_toConjAct, E.apply_symm_apply]
 
 /-- A representation is in its own conjugation orbit. -/
