@@ -67,7 +67,7 @@ product `b 0 * σ (b 1) * ⋯ * σ^n (b n)` for `i = 0` and is `1` for every oth
 theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → H) :
     ∃! g : Fin (n + 1) → H, g 0 = 1 ∧ ∀ i, g i * b i * (σ (g (i + 1)))⁻¹ =
       if i = 0 then (List.ofFn fun k : Fin (n + 1) => (⇑σ)^[(k : ℕ)] (b k)).prod else 1 := by
-  obtain ⟨T, hT0, hTs, hTn⟩ := List.exists_ofFn_tail_mul_map σ b
+  obtain ⟨T, hT0, hTs, hTn⟩ := σ.exists_ofFn_tail_mul_map b
   -- The gauge is `1` at `0` and the inverse of `T` elsewhere.
   obtain ⟨g, hg⟩ : ∃ g : Fin (n + 1) → H, ∀ i, g i = if i = 0 then 1 else (T (i : ℕ))⁻¹ :=
     ⟨fun i => if i = 0 then 1 else (T (i : ℕ))⁻¹, fun _ => rfl⟩
