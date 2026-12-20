@@ -54,6 +54,9 @@ over the sphere is the infimum of the integrals of those majorants
 * `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball`: the
   sub-mean-value inequality on the balls of arbitrarily small radius about each interior point
   suffices for subharmonicity.
+* `TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`: the negative of a superharmonic function in the
+  sense of `TauCeti.IsSuperharmonicOn` is subharmonic, the converse of
+  `TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`.
 
 ## References
 
@@ -245,5 +248,28 @@ theorem _root_.UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIn
       (fun y hy ↦ htop y (hxr (ball_subset_closedBall hy)))
       (fun y hy ↦ hmean y (interior_maximal (ball_subset_closedBall.trans hxr) isOpen_ball hy))
       hh hhc hle x (mem_closedBall_self hr.le)
+
+/-- **Superharmonic and subharmonic functions.** If `s` is superharmonic on the open set `U` in
+the sense of `TauCeti.IsSuperharmonicOn`, then `-s` is subharmonic on `U`. This is the converse of
+`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`, which needs `u` finite somewhere on each connected
+component of `U`, as `-s` always is. -/
+theorem IsSuperharmonicOn.eSubharmonicOn_neg {s : E → EReal} (hs : IsSuperharmonicOn s U)
+    (hU : IsOpen U) : ESubharmonicOn (-s) U := by
+  refine UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball
+    (continuous_neg.comp_lowerSemicontinuousOn_antitone hs.lowerSemicontinuousOn
+      fun _ _ h ↦ EReal.neg_le_neg_iff.2 h)
+    (fun x hx ↦ by simpa [EReal.neg_eq_top_iff] using hs.ne_bot x hx) fun x hx ↦ ?_
+  rw [hU.interior_eq] at hx
+  refine Eventually.frequently ?_
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (eventually_closedBall_subset (hU.mem_nhds hx))] with r hr hsub
+  -- The integral of `s` over the ball is the finite integral of its real part, so the integral of
+  -- `-s` is its negative, and the inequality is the super-mean-value inequality for `s`.
+  have h := hs.erealIntegral_ball_eq_setIntegral_toReal hU hsub
+  rw [erealIntegral_neg (h ▸ EReal.coe_ne_bot _), h, Pi.neg_apply, mul_neg, EReal.neg_le_neg_iff]
+  -- Write the integral as the measure of the ball times the average.
+  rw [← measure_smul_setAverage _ measure_ball_lt_top.ne, smul_eq_mul, EReal.coe_mul]
+  exact mul_le_mul_of_nonneg_left (hs.setAverage_toReal_le hU hr hsub)
+    (EReal.coe_nonneg.2 measureReal_nonneg)
 
 end TauCeti
