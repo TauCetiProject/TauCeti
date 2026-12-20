@@ -47,7 +47,8 @@ roots `aᵢ` are holomorphic.
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
-* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`.
+* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` — holomorphy gives analytic extensions
+  through `ofComplex`.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
   in two variables.
 * `TauCeti.UpperHalfPlane.mdifferentiable_coeff_prod_X_sub_C` — the coefficients of
