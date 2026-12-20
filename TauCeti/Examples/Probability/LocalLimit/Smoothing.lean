@@ -60,17 +60,8 @@ example :
     ¬ Integrable (fun t ↦ ‖charFun (uniformMeasure (-1) 1) t‖) ∧
     Integrable (fun t ↦ ‖charFun (uniformMeasure (-1) 1) t‖ ^ 2) ∧
     (∫ t, ‖charFun (uniformMeasure (-1) 1) t‖ ^ 2) = π := by
-  have hφ (t : ℝ) : charFun (uniformMeasure (-1) 1) t = (sinc t : ℂ) := by
-    rcases eq_or_ne t 0 with rfl | ht
-    · rw [charFun_uniformMeasure_zero (by norm_num), sinc_zero, Complex.ofReal_one]
-    rw [charFun_uniformMeasure (by norm_num) ht, sinc_of_ne_zero ht]
-    push_cast
-    simp only [mul_one, mul_neg_one, neg_mul, mul_comm Complex.I (t : ℂ)]
-    rw [← Complex.two_sinh, Complex.sinh_mul_I]
-    field_simp
-    ring
-  refine ⟨hφ, ?_⟩
-  simp only [hφ, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  refine ⟨charFun_uniformMeasure_neg_one_one, ?_⟩
+  simp only [charFun_uniformMeasure_neg_one_one, Complex.norm_real, Real.norm_eq_abs, sq_abs]
   refine ⟨fun h ↦ not_integrableOn_Ioi_sin_sq_div (a := 0) ?_,
     integrable_sinc_sq, integral_sinc_sq⟩
   -- Multiplication by the bounded sine would make sin²(t) / t integrable as well.
@@ -81,28 +72,6 @@ example :
   exact mul_le_of_le_one_left (abs_nonneg _) (abs_sin_le_one _)
 
 /-! ## A discrete law for which neither condition holds -/
-
-/-- Every partial sum of Rademacher variables is carried by a Lebesgue null set. -/
-private theorem not_absolutelyContinuous_map_sum_rademacher {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : ℕ → Ω → ℝ}
-    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) (n : ℕ) :
-    ¬ P.map (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) ≪ volume := by
-  have := (hX 0).isProbabilityMeasure
-  let S := (Int.castRingHom ℝ).range
-  have hc : (S : Set ℝ).Countable := countable_range (Int.castRingHom ℝ)
-  have hm : AEMeasurable (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) P :=
-    Finset.aemeasurable_fun_sum _ fun i _ ↦ (hX i).aemeasurable
-  intro hac
-  have hnull := hac (hc.measure_zero volume)
-  rw [Measure.map_apply_of_aemeasurable hm hc.measurableSet] at hnull
-  obtain ⟨ω, hω, hsign⟩ := ((measure_eq_zero_iff_ae_notMem.1 hnull).and
-    (ae_all_iff.2 fun i ↦ ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
-      (hX i).map_eq)).exists
-  apply hω
-  exact S.sum_mem fun i _ ↦ by
-    rcases hsign i with h | h
-    · rw [h]; exact S.one_mem
-    · rw [h]; exact S.neg_mem S.one_mem
 
 /-- No power of the modulus of the Rademacher characteristic function is integrable. -/
 example (ν : ℕ) : ¬ Integrable (fun t ↦ ‖charFun rademacherMeasure t‖ ^ ν) := by
@@ -115,7 +84,8 @@ example (ν : ℕ) : ¬ Integrable (fun t ↦ ‖charFun rademacherMeasure t‖ 
   intro h
   rw [← (hX 0).map_eq] at h
   obtain ⟨n, f, -, -, heq⟩ := (exists_integrable_norm_charFun_pow_iff X hi hid).1 ⟨ν, h⟩
-  apply not_absolutelyContinuous_map_sum_rademacher hX n
+  apply not_absolutelyContinuous_map_sum_of_hasLaw_rademacherMeasure
+    (s := Finset.range n) (fun i _ ↦ hX i)
   rw [heq]
   exact withDensity_absolutelyContinuous _ _
 
@@ -132,11 +102,11 @@ private theorem singularPDF_nonneg (x : ℝ) : 0 ≤ singularPDF x :=
   indicator_nonneg (fun _ _ ↦ by positivity) _
 
 private theorem integral_singularPDF : ∫ x, singularPDF x = 1 := by
-  have h := integral_abs_sub_rpow_of_le (r := -1 / 3) (c := 0) (a := -1) (b := 1)
-    (by norm_num) (by norm_num) (by norm_num)
-  norm_num at h
+  have h : (∫ x in (-1)..1, |x| ^ (-1 / 3 : ℝ)) = 3 := by
+    convert integral_abs_sub_rpow_of_le (r := -1 / 3) (c := 0) (a := -1) (b := 1)
+      (by norm_num) (by norm_num) (by norm_num) using 1 <;> norm_num
   rw [singularPDF, integral_indicator measurableSet_Icc, integral_div, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by norm_num), neg_div, h]
+    ← intervalIntegral.integral_of_le (by norm_num), h]
   norm_num
 
 private theorem memLp_singularPDF : MemLp singularPDF 2 := by
