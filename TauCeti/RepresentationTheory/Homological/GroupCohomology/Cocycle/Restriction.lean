@@ -23,7 +23,7 @@ a global primitive when multiplication by the index is bijective.
 * `groupCohomology.IsCocycle₁.isCoboundary₁_of_restrict_of_bijective` detects coboundaries
   by restriction when multiplication by the index is bijective.
 * `groupCohomology.IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex`
-  treats rational coefficients.
+  treats coefficients over any division ring of characteristic zero.
 
 ## References
 
@@ -88,14 +88,14 @@ theorem IsCocycle₁.isCoboundary₁_of_restrict_of_bijective (hc : IsCocycle₁
       rw [hf, hf, map_mul, Equiv.Perm.mul_apply, hc.affineAction_apply g]
   · rwa [← H.index_eq_card]
 
-variable [Module ℚ M]
-
-/-- Restriction to a finite-index subgroup detects rational coboundaries. -/
-theorem IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex (hc : IsCocycle₁ c)
+/-- Restriction to a finite-index subgroup detects coboundaries over
+a division ring of characteristic zero. -/
+theorem IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex (K : Type*)
+    [DivisionRing K] [CharZero K] [Module K M] (hc : IsCocycle₁ c)
     (H : Subgroup G) [H.FiniteIndex] (h : IsCoboundary₁ (fun g : H => c g)) :
     IsCoboundary₁ c :=
   hc.isCoboundary₁_of_restrict_of_bijective H h (by
-    simpa only [natCast_zsmul] using TauCeti.bijective_zsmul_of_ne_zero ℚ (M := M)
+    simpa only [natCast_zsmul] using TauCeti.bijective_zsmul_of_ne_zero K (M := M)
       (Int.natCast_ne_zero.mpr H.index_ne_zero))
 
 end groupCohomology
