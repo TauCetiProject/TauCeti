@@ -603,13 +603,7 @@ theorem finrank_linearMap_eq_finsum [IsSemisimpleModule A M] [FiniteDimensional 
   have (j : κ) : FiniteDimensional k ((S j →ₗ[A] M) →ₗ[k] (S j →ₗ[A] N)) :=
     Module.finite_linearMap_of_finrank_ne_zero (hN j)
   rw [(linearMapEquivPiLinearMap k S hS hcover).finrank_eq, finrank_pi_eq_finsum]
-  · apply finsum_congr
-    intro j
-    by_cases hM : Module.finrank k (S j →ₗ[A] M) = 0
-    · have : Subsingleton (S j →ₗ[A] M) := Module.finrank_zero_iff.mp hM
-      simp only [Module.finrank_zero_of_subsingleton, zero_mul]
-    · have := hN j hM
-      exact Module.finrank_linearMap k k _ _
+  · simp_rw [Module.finrank_linearMap]
   · have : IsNoetherian A M := isNoetherian_of_tower k inferInstance
     refine (finite_setOf_nontrivial_linearMap A M S hS).subset
       fun j (hj : Nontrivial (_ →ₗ[k] _)) => ?_
