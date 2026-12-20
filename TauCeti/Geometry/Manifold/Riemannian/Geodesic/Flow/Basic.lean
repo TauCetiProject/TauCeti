@@ -12,16 +12,16 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 /-!
 # The smooth geodesic flow
 
-The geodesic spray of a smooth finite-dimensional Riemannian manifold has a family of integral
-curves depending smoothly on the initial tangent vector and on time.  Projecting each spray
-trajectory to the manifold gives the geodesic with that initial position and velocity, on one
-common open time neighbourhood for all nearby initial data.
+For a boundaryless model the geodesic spray of a smooth finite-dimensional Riemannian manifold
+has a local family of integral curves depending smoothly on the initial tangent vector and time.
+Projecting to the manifold gives a geodesic for each nearby initial state on a common open time
+neighbourhood.
 
-Globally, the maximal integral curves of the spray form the *geodesic flow* on the tangent bundle.
-Its natural domain is the set of pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in
-the maximal geodesic interval of `z`; this domain is open, the flow is jointly smooth on it, and so
-is its base projection, the maximal geodesic regarded as a function of its initial data and time.
-Openness and continuous dependence require only a `C³` manifold and a `C²` metric.
+With the same boundaryless model and a `C³` manifold with a `C²` metric, the geodesic flow has
+domain the pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in its geodesic interval.
+If the manifold is also Hausdorff, this domain is open and the projected trajectories depend
+continuously on the initial state and time. For smooth data both the flow and its base projection
+are then jointly smooth on that domain.
 
 ## Main results
 

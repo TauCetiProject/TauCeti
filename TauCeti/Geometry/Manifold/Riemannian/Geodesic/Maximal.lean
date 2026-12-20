@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # Maximal intervals of geodesics
@@ -35,6 +36,8 @@ results.
 * `TauCeti.Manifold.IsGeodesicCurveOn.sub_mem_geodesicInterval`: for a geodesic `γ` on an open
   interval and interior parameters `τ`, `t`, the time `t - τ` lies in the maximal interval with
   initial data `(γ τ, γ'(τ))`.
+* `TauCeti.Manifold.exists_Ioo_subset_geodesicInterval_of_isLUB` and its `IsGLB` counterpart
+  give subintervals around zero that reach a finite endpoint.
 * `TauCeti.Manifold.mem_geodesicInterval_smul_iff` is the precise nonzero scalar domain relation.
 
 ## References
@@ -158,6 +161,25 @@ theorem zero_mem_geodesicInterval_of_mem {p : M} {v : TangentSpace I p} {t : ℝ
   obtain ⟨γ, a, b, hγ, -⟩ := mem_geodesicInterval_iff.1 h
   exact hγ.subset_geodesicInterval hγ.zero_mem
 
+/-- The maximal geodesic interval contains an open interval with the same right endpoint and a
+negative left endpoint. In particular a finite least upper bound of the interval is positive. -/
+theorem exists_Ioo_subset_geodesicInterval_of_isLUB {p : M} {v : TangentSpace I p} {b : ℝ}
+    (hb : IsLUB (geodesicInterval I M p v) b) :
+    ∃ a < (0 : ℝ), 0 < b ∧ Ioo a b ⊆ geodesicInterval I M p v :=
+  ordConnected_geodesicInterval.exists_Ioo_subset_of_isLUB
+    (isOpen_geodesicInterval.mem_nhds (zero_mem_geodesicInterval_of_mem hb.nonempty.choose_spec))
+    hb
+
+/-- The maximal geodesic interval contains an open interval with the same left endpoint and a
+positive right endpoint. In particular a finite greatest lower bound of the interval is
+negative. -/
+theorem exists_Ioo_subset_geodesicInterval_of_isGLB {p : M} {v : TangentSpace I p} {a : ℝ}
+    (ha : IsGLB (geodesicInterval I M p v) a) :
+    ∃ b > (0 : ℝ), a < 0 ∧ Ioo a b ⊆ geodesicInterval I M p v :=
+  ordConnected_geodesicInterval.exists_Ioo_subset_of_isGLB
+    (isOpen_geodesicInterval.mem_nhds (zero_mem_geodesicInterval_of_mem ha.nonempty.choose_spec))
+    ha
+
 /-- The zero-velocity geodesic exists for all time. -/
 @[simp] theorem geodesicInterval_zero {p : M} :
     geodesicInterval I M p (0 : TangentSpace I p) = univ := by
@@ -167,23 +189,6 @@ theorem zero_mem_geodesicInterval_of_mem {p : M} {v : TangentSpace I p} {t : ℝ
   exact ⟨fun _ : ℝ ↦ p, -(|t| + 1), |t| + 1,
     ⟨isGeodesicCurveOn_const (uniqueDiffOn_Ioo _ _) p, ⟨neg_lt_zero.mpr h, h⟩, by simp⟩,
     abs_lt.mp (lt_add_one |t|)⟩
-
-/-- A nonzero linear rescaling of the parameter transforms an open-interval geodesic witness into
-another open-interval witness.  The new interval is the inverse image of the old one. -/
-theorem IsGeodesicCurveOnFrom.exists_comp_mul_left_Ioo
-    {p : M} {v : TangentSpace I p} {γ : ℝ → M} {b c : ℝ}
-    (hγ : IsGeodesicCurveOnFrom I γ (Ioo b c) p v) {a : ℝ} (ha : a ≠ 0) :
-    ∃ d e : ℝ, (fun s : ℝ ↦ a * s) ⁻¹' Ioo b c = Ioo d e ∧
-      IsGeodesicCurveOnFrom I (γ ∘ fun s : ℝ ↦ a * s) (Ioo d e) p (a • v) := by
-  obtain ⟨d, e, hpre⟩ : ∃ d e, (fun s : ℝ ↦ a * s) ⁻¹' Ioo b c = Ioo d e := by
-    rcases ha.lt_or_gt with h | h
-    · exact ⟨_, _, preimage_const_mul_Ioo_of_neg b c h⟩
-    · exact ⟨_, _, preimage_const_mul_Ioo₀ b c h⟩
-  refine ⟨d, e, hpre, hγ.comp_mul_left a (uniqueDiffOn_Ioo _ _) ?_ ?_⟩
-  · rw [← hpre]
-    exact mapsTo_preimage _ _
-  · rw [← hpre]
-    simpa using hγ.zero_mem
 
 /-- Nonzero rescaling of the initial velocity rescales the maximal interval by the inverse. -/
 @[simp] theorem mem_geodesicInterval_smul_iff

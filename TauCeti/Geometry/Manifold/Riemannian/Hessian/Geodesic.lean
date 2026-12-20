@@ -83,31 +83,9 @@ end Curve
 
 section Exponential
 
-variable [IsManifold I ∞ M] [T2Space M] [I.Boundaryless]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I 3 M] [T2Space M] [I.Boundaryless]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {x : M}
-
-/-- A differentiable scalar function has directional derivative along the radial exponential
-curve at its base point. -/
-theorem hasDerivAt_comp_riemannianExp_smul (hf : MDifferentiableAt I 𝓘(ℝ) f x)
-    (v : TangentSpace I x) :
-    HasDerivAt (fun s : ℝ ↦ f (riemannianExp I M x (s • v))) (mvfderiv I f x v) 0 := by
-  simpa only [Function.comp_def, id_eq, one_smul] using
-    (hasFDerivAt_comp_riemannianExp_zero hf).comp_hasDerivAt_of_eq 0
-      ((hasDerivAt_id (0 : ℝ)).smul_const v) (by simp)
-
-/-- A continuously differentiable scalar function composed with a radial exponential
-curve is differentiable for parameters near zero. -/
-theorem eventually_differentiableAt_comp_riemannianExp_smul
-    (hf : ContMDiffAt I 𝓘(ℝ) 1 f x) (v : TangentSpace I x) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), DifferentiableAt ℝ (fun t ↦ f (riemannianExp I M x (t • v))) s := by
-  let c := fun s : ℝ ↦ riemannianExp I M x (s • v)
-  have hc : ContMDiffAt 𝓘(ℝ) I 1 c 0 :=
-    (contMDiffAt_riemannianExp_smul_zero x v).of_le (by simp)
-  have hz : c 0 = x := by simp [c]
-  have hfc : ContMDiffAt I 𝓘(ℝ) 1 f (c 0) := hz ▸ hf
-  have h := contMDiffAt_iff_contDiffAt.mp (hfc.comp 0 hc)
-  exact (h.eventually (by norm_num)).mono fun _ ht ↦ ht.differentiableAt one_ne_zero
 
 /-- The derivative of the first derivative along a radial exponential curve at zero is the
 diagonal Hessian of the scalar function at the base point. -/
@@ -117,7 +95,8 @@ theorem hasDerivAt_deriv_comp_riemannianExp (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
       (hessian I f x v v) 0 := by
   let c := fun s : ℝ ↦ riemannianExp I M x (s • v)
   have hc : ContMDiffAt 𝓘(ℝ) I 2 c 0 :=
-    (contMDiffAt_riemannianExp_smul_zero x v).of_le (by simp)
+    (isGeodesicCurveOnFrom_riemannianExp_smul x v).isGeodesicCurveOn.contMDiffOn.contMDiffAt
+      (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)
   have hceq : c = maximalGeodesic I M x v := funext fun s ↦ riemannianExp_smul x v s
   have ha : acceleration (leviCivitaConnection I M) c 0 = 0 := by
     rw [hceq]

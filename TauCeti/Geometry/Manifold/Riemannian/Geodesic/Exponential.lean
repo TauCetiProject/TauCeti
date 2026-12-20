@@ -18,9 +18,9 @@ import TauCeti.Topology.Order.Interval.Basic
 # The Riemannian exponential map
 
 For a point `p` of a finite-dimensional Riemannian manifold `M`, the exponential map sends
-a tangent vector `v ∈ T_p M` to the point reached at time `1` by the maximal geodesic leaving `p`
-with velocity `v`.  Its natural domain is the set of `v` whose maximal geodesic interval contains
-`1`.
+a tangent vector `v ∈ T_p M` to the value of `maximalGeodesic I M p v` at time `1`. Its natural
+domain consists of the velocities admitting a geodesic witness from `p` on an open interval
+containing `0` and `1`.
 
 Defining the map and its domain only requires a `C²` manifold with a `C¹` metric. The domain
 contains `0` and is star-shaped there. On a `C³` manifold with a `C²` metric the map sends
@@ -36,8 +36,12 @@ Restricting to the fibre over `p`, the domain of `exp_p` is open and `exp_p` is 
 Its differential at the origin is the identity of `T_p M`, once the tangent space to `T_p M` at
 `0` is identified with `T_p M` itself by `NormedSpace.fromTangentSpace`; by the inverse function
 theorem the exponential map is therefore a local diffeomorphism at `0`, the input to normal
-neighbourhoods.  Finally, the domain is all of `T_p M` exactly when every geodesic leaving `p` is
-defined for all time.
+neighbourhoods.
+
+For a `C²` manifold with a `C¹` metric, the domain is all of `T_p M` exactly when each initial
+velocity at `p` admits geodesic witnesses covering every time. This condition does not require
+a single all-time trajectory or uniqueness. In the boundaryless Hausdorff `C³`/`C²` setting
+the chosen maximal geodesic then solves the geodesic equation on the whole real line.
 
 ## Main definitions and results
 
@@ -45,7 +49,8 @@ defined for all time.
 * `TauCeti.Manifold.riemannianExp`: the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp_zero` and `TauCeti.Bundle.riemannianExp_fiberwise_zeroSection`:
   the exponential sends zero to the base point, also after a fibrewise linear map.
-* `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
+* `TauCeti.Manifold.IsGeodesicallyCompleteAt`: for each velocity at `p`, geodesic witnesses
+  cover all times.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
   maximal geodesic interval is the whole real line.
 * `TauCeti.Manifold.mem_geodesicInterval_iff_smul_mem_expDomain`: the maximal interval of `v` is
@@ -65,6 +70,10 @@ defined for all time.
   the exponential map is open and the exponential map is smooth there.
 * `IsCompact.isCompact_riemannianExp_image_tangentDisc`: closed tangent discs of uniform
   radius over a compact base have compact exponential image when they lie in the domain.
+* `TauCeti.Manifold.isCompact_riemannianExp_image_closedBall`: a closed tangent ball in the
+  exponential domain has compact exponential image.
+* `TauCeti.Manifold.isCompact_riemannianExp_image_sphere`: a tangent sphere in the exponential
+  domain has compact exponential image.
 * `TauCeti.Manifold.isOpen_expDomain`: the natural domain is open.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp`: the exponential map is smooth on its domain.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_add_smul` and
@@ -72,6 +81,9 @@ defined for all time.
   through the exponential map.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_smul_zero`: the radial curve `s ↦ exp_p (s • v)`
   leaves `p` with velocity `v`.
+* `TauCeti.Manifold.hasDerivAt_comp_riemannianExp_smul` and
+  `TauCeti.Manifold.eventually_differentiableAt_comp_riemannianExp_smul`: the chain rule along
+  a radial exponential curve at zero and differentiability near zero for a `C¹` function.
 * `TauCeti.Manifold.mfderiv_riemannianExp_zero`: the differential of the exponential map at `0`
   is the identity.
 * `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_zero`: the exponential map is a local
@@ -90,8 +102,8 @@ defined for all time.
 * `TauCeti.Manifold.neg_mfderiv_riemannianExp_radial_mem_expDomain` and
   `TauCeti.Manifold.riemannianExp_neg_mfderiv_riemannianExp_radial`: reversing a radial geodesic at
   `exp_p v` lands in the domain of `exp_{exp_p v}` and returns to `p`.
-* `TauCeti.Manifold.expDomain_eq_univ_iff`: the exponential map at `p` is defined on all of
-  `T_p M` exactly when `M` is geodesically complete at `p`.
+* `TauCeti.Manifold.expDomain_eq_univ_iff`: the exponential domain is all of `T_p M` exactly
+  when `M` is geodesically complete at `p`.
 
 ## References
 
@@ -126,12 +138,11 @@ variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
-/-- The Riemannian exponential map at `p`: the value at time `1` of the maximal geodesic from `p`
-with initial velocity `v`. -/
+/-- The exponential map at `p` evaluates the chosen curve `maximalGeodesic` at time `1`. -/
 def riemannianExp (p : M) (v : TangentSpace I p) : M :=
   maximalGeodesic I M p v 1
 
-/-- The exponential map is the maximal geodesic evaluated at time `1`. -/
+/-- The exponential map evaluates `maximalGeodesic` at time `1`. -/
 theorem riemannianExp_def (p : M) (v : TangentSpace I p) :
     riemannianExp I M p v = maximalGeodesic I M p v 1 := by
   rfl
@@ -145,14 +156,16 @@ theorem riemannianExp_congr {q p : M} (h : q = p) {w : TangentSpace I q}
   rfl
 
 variable {p : M} {v w : TangentSpace I p} {F : ℝ → ℝ → M} in
-/-- The central curve of the radial variation is the radial geodesic `t ↦ exp_p (t • v)`. -/
+/-- The central curve of the radial variation is the radial exponential curve
+`t ↦ exp_p (t • v)`. For the geodesic equation on its interval, see
+`TauCeti.Manifold.isGeodesicCurveOnFrom_riemannianExp_smul`. -/
 theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) :
     F 0 = fun t : ℝ ↦ riemannianExp I M p (t • v) :=
   funext fun t ↦ by rw [hF, zero_smul, add_zero]
 
 variable (I M) in
-/-- The natural domain of the Riemannian exponential map at `p`: the tangent vectors `v` whose
-maximal geodesic from `p` with initial velocity `v` is defined at time `1`. -/
+/-- The natural domain of the Riemannian exponential map at `p` consists of velocities whose
+geodesic witness intervals cover time `1`. -/
 def expDomain (p : M) : Set (TangentSpace I p) :=
   {v | (1 : ℝ) ∈ geodesicInterval I M p v}
 
@@ -273,6 +286,11 @@ theorem riemannianExp_smul [T2Space M]
         (mt mem_geodesicInterval_iff_smul_mem_expDomain.mpr ht),
       maximalGeodesic_eq_of_not_mem ht]
 
+/-- The radial curve `s ↦ exp_p (s • v)` leaves `p` with velocity `v`. -/
+@[simp] theorem curveVelocity_riemannianExp_smul_zero [T2Space M] (p : M) (v : TangentSpace I p) :
+    curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) 0 = v := by
+  rw [funext (riemannianExp_smul p v), curveVelocity_maximalGeodesic_zero]
+
 /-- The radial exponential curve `t ↦ exp_p (t • v)` is a geodesic from `p` with initial velocity
 `v` on its maximal geodesic interval. -/
 theorem isGeodesicCurveOnFrom_riemannianExp_smul [T2Space M] (p : M) (v : TangentSpace I p) :
@@ -280,6 +298,54 @@ theorem isGeodesicCurveOnFrom_riemannianExp_smul [T2Space M] (p : M) (v : Tangen
       (geodesicInterval I M p v) p v := by
   simpa only [funext (riemannianExp_smul (I := I) (M := M) p v)] using
     isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
+
+/-- Radial exponential curves that agree from zero through a positive time have equal
+initial vectors. -/
+theorem eq_of_eqOn_riemannianExp_smul [T2Space M]
+    {p : M} {v w : TangentSpace I p} {b : ℝ} (hb : 0 < b)
+    (h : EqOn (fun t : ℝ ↦ riemannianExp I M p (t • v))
+      (fun t : ℝ ↦ riemannianExp I M p (t • w)) (Icc 0 b)) : v = w := by
+  have h0 := left_mem_Icc.mpr hb.le
+  have hv (x : TangentSpace I p) :
+      curveVelocityWithin I (fun t : ℝ ↦ riemannianExp I M p (t • x)) (Icc 0 b) 0 = x :=
+    curveVelocityWithin_eq_of_hasMFDerivWithinAt
+      ((isGeodesicCurveOnFrom_riemannianExp_smul p x).hasMFDerivAt_zero
+        (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)).hasMFDerivWithinAt
+      (uniqueDiffOn_Icc hb 0 h0)
+  refine (hv v).symm.trans (Eq.trans ?_ (hv w))
+  rw [curveVelocityWithin_apply, curveVelocityWithin_apply]
+  exact DFunLike.congr_fun (mfderivWithin_congr_of_mem (I := 𝓘(ℝ, ℝ)) (I' := I) h h0) 1
+
+section
+
+variable [T2Space M] {x : M} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F}
+
+/-- The directional derivative of a normed-space-valued function along the radial exponential
+curve at the base point is its differential applied to the initial velocity. -/
+theorem hasDerivAt_comp_riemannianExp_smul (hf : MDifferentiableAt I 𝓘(ℝ, F) f x)
+    (v : TangentSpace I x) :
+    HasDerivAt (fun s : ℝ ↦ f (riemannianExp I M x (s • v))) (mvfderiv I f x v) 0 := by
+  have hf' : MDifferentiableAt I 𝓘(ℝ, F) f (riemannianExp I M x ((0 : ℝ) • v)) := by
+    rwa [riemannianExp_zero_smul]
+  have h := hasDerivAt_comp_curve (γ := fun s : ℝ ↦ riemannianExp I M x (s • v)) (t := 0) hf'
+    ((isGeodesicCurveOnFrom_riemannianExp_smul x v).hasMFDerivAt_zero
+      (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval))
+  rw [riemannianExp_zero_smul] at h
+  exact h
+
+/-- A `C¹` function composed with a radial exponential curve is differentiable for parameters
+near zero. -/
+theorem eventually_differentiableAt_comp_riemannianExp_smul
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 1 f x) (v : TangentSpace I x) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), DifferentiableAt ℝ (fun t ↦ f (riemannianExp I M x (t • v))) s := by
+  have hc := (isGeodesicCurveOnFrom_riemannianExp_smul x v).isGeodesicCurveOn.contMDiffOn
+    |>.contMDiffAt (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)
+  have hfc : ContMDiffAt I 𝓘(ℝ, F) 1 f (riemannianExp I M x ((0 : ℝ) • v)) := by
+    rwa [riemannianExp_zero_smul]
+  have h := contMDiffAt_iff_contDiffAt.mp (hfc.comp 0 (hc.of_le (by norm_num)))
+  exact (h.eventually (by norm_num)).mono fun _ ht ↦ ht.differentiableAt one_ne_zero
+
+end
 
 /-- The radial exponential curve `t ↦ exp_p (t • v)` is a geodesic on every nondegenerate closed
 interval `[a, b]` whose endpoints lie in the maximal geodesic interval. -/
@@ -391,11 +457,80 @@ theorem continuousOn_riemannianExp [T2Space M] (p : M) :
   continuousOn_riemannianExp_tangentBundle.comp
     (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p).continuousOn fun _ hv ↦ hv
 
+/-- The exponential image of a closed tangent ball contained in the exponential domain is
+compact. -/
+theorem isCompact_riemannianExp_image_closedBall
+    [T2Space M] (p : M) {r : ℝ} (hr : Metric.closedBall 0 r ⊆ expDomain I M p) :
+    IsCompact (riemannianExp I M p '' Metric.closedBall 0 r) := by
+  apply (isCompact_closedBall (0 : TangentSpace I p) r).image_of_continuousOn
+  exact (continuousOn_riemannianExp (I := I) (M := M) p).mono hr
+
+/-- The exponential image of a tangent sphere contained in the exponential domain is compact. -/
+theorem isCompact_riemannianExp_image_sphere
+    [T2Space M] (p : M) {r : ℝ} (hr : Metric.sphere 0 r ⊆ expDomain I M p) :
+    IsCompact (riemannianExp I M p '' Metric.sphere 0 r) := by
+  apply (isCompact_sphere (0 : TangentSpace I p) r).image_of_continuousOn
+  exact (continuousOn_riemannianExp (I := I) (M := M) p).mono hr
+
 /-- The Riemannian exponential map is continuous at every point of its natural domain. -/
 theorem continuousAt_riemannianExp [T2Space M] {p : M}
     {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
     ContinuousAt (riemannianExp I M p) v :=
   (continuousOn_riemannianExp p).continuousAt ((isOpen_expDomain p).mem_nhds hv)
+
+/-! ### Radial variations
+
+The radial variation `F (u, t) = exp_p (t • (v + u • w))` of the geodesic `t ↦ exp_p (t • v)`
+is the family of totalized maximal geodesics leaving `p` with initial velocities `v + u • w`.
+For smooth data its variation field computes the differential of the exponential map, as used
+in the Gauss lemma and the identification of that differential with Jacobi fields.
+
+Each statement takes a function `F` and its defining equation. Rewriting `F u` then also
+rewrites the index of the tangent space in which the velocity lives. -/
+
+section RadialVariation
+
+open CovariantDerivative
+
+variable [T2Space M] {p : M} {v w : TangentSpace I p} {F : ℝ → ℝ → M}
+
+/-- Each radial curve of the variation is the maximal geodesic with the corresponding initial
+velocity. -/
+theorem radialVariation_eq_maximalGeodesic
+    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) :
+    F u = maximalGeodesic I M p (v + u • w) :=
+  funext fun t ↦ (hF u t).trans (riemannianExp_smul p (v + u • w) t)
+
+/-- A parameter of the maximal geodesic interval of `v` stays in the maximal geodesic interval of
+`v + u • w` for all `u` near `0`. -/
+theorem eventually_mem_geodesicInterval_add_smul {t : ℝ} (ht : t ∈ geodesicInterval I M p v) :
+    ∀ᶠ u in 𝓝 (0 : ℝ), t ∈ geodesicInterval I M p (v + u • w) := by
+  have hcont : ContinuousAt (fun u : ℝ ↦ t • (v + u • w)) 0 := by fun_prop
+  have hpre : (fun u : ℝ ↦ t • (v + u • w)) ⁻¹' expDomain I M p ∈ 𝓝 0 :=
+    hcont.preimage_mem_nhds ((isOpen_expDomain p).mem_nhds
+      (by simpa using mem_geodesicInterval_iff_smul_mem_expDomain.mp ht))
+  filter_upwards [hpre] with u hu
+  exact mem_geodesicInterval_iff_smul_mem_expDomain.mpr hu
+
+/-- The covariant acceleration of a radial curve of the variation vanishes on its maximal
+interval. -/
+theorem acceleration_radialVariation_eq_zero
+    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) {u t : ℝ}
+    (ht : t ∈ geodesicInterval I M p (v + u • w)) :
+    acceleration (leviCivitaConnection I M) (F u) t = 0 := by
+  rw [radialVariation_eq_maximalGeodesic hF u]
+  exact acceleration_maximalGeodesic_eq_zero ht
+
+/-- At a parameter of the central geodesic, the radial curves of the variation near the central
+one have vanishing covariant acceleration. -/
+theorem eventually_acceleration_radialVariation_eq_zero
+    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) {t : ℝ}
+    (ht : t ∈ geodesicInterval I M p v) :
+    ∀ᶠ u in 𝓝 (0 : ℝ), acceleration (leviCivitaConnection I M) (F u) t = 0 :=
+  (eventually_mem_geodesicInterval_add_smul ht).mono fun _ hu ↦
+    acceleration_radialVariation_eq_zero hF hu
+
+end RadialVariation
 
 end
 
@@ -469,34 +604,9 @@ itself. -/
 @[simp] theorem mfderiv_riemannianExp_apply_zero [T2Space M] (p : M)
     (v : TangentSpace I p) :
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v = v := by
-  have hd : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 :=
-    (contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt (by simp)
-  have hray : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, TangentSpace I p) (fun t : ℝ ↦ t • v) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight v) := by
-    have h := ((hasDerivAt_id (0 : ℝ)).smul_const v).hasFDerivAt
-    rw [one_smul] at h
-    exact hasMFDerivAt_iff_hasFDerivAt.2 h
-  have hexp : HasMFDerivAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) ((0 : ℝ) • v)
-      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0) := by
-    rw [zero_smul]
-    exact hd.hasMFDerivAt
-  have hray_eq : (riemannianExp I M p ∘ fun t : ℝ ↦ t • v) =ᶠ[𝓝 0] maximalGeodesic I M p v :=
-    Filter.Eventually.of_forall fun t ↦ riemannianExp_smul p v t
-  have hgeo := ((isGeodesicCurveOnFrom_maximalGeodesic p v).hasMFDerivAt_zero
-    (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)).congr_of_eventuallyEq_abuse
-    hray_eq
-  have hv : ((1 : ℝ →L[ℝ] ℝ).smulRight v) 1 = v := by
-    rw [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, one_smul]
-  have hcomp :
-      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 ∘L
-        (1 : ℝ →L[ℝ] ℝ).smulRight v) 1 =
-        mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v := by
-    rw [ContinuousLinearMap.comp_apply]
-    -- the argument of the differential lives in `TangentSpace 𝓘(ℝ, T_p M) 0`, which is the
-    -- canonical identification of `T_p M` that `hv` is stated in
-    exact congrArg _ hv
-  exact hcomp.symm.trans
-    ((DFunLike.congr_fun (hasMFDerivAt_unique (hexp.comp 0 hray) hgeo) (1 : ℝ)).trans hv)
+  have h := curveVelocity_riemannianExp_smul (I := I) (M := M) (v := v) (t := 0) (by simp)
+  rw [curveVelocity_riemannianExp_smul_zero, zero_smul] at h
+  exact h.symm
 
 /-- The radial curve `s ↦ exp_p (s • v)` is smooth at time zero. -/
 theorem contMDiffAt_riemannianExp_smul_zero [T2Space M] (p : M) (v : TangentSpace I p) :
@@ -507,14 +617,6 @@ theorem contMDiffAt_riemannianExp_smul_zero [T2Space M] (p : M) (v : TangentSpac
       ((0 : ℝ) • v) := by
     simpa only [zero_smul] using contMDiffAt_riemannianExp (zero_mem_expDomain p)
   exact hexp.comp (f := fun s : ℝ ↦ s • v) (g := riemannianExp I M p) 0 hlin
-
-/-- The radial curve `s ↦ exp_p (s • v)` leaves `p` with velocity `v`. -/
-@[simp] theorem curveVelocity_riemannianExp_smul_zero [T2Space M] (p : M) (v : TangentSpace I p) :
-    curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) 0 = v := by
-  rw [curveVelocity_riemannianExp_smul (by simp)]
-  -- `mfderiv_congr_point` moves the base point of the differential from `0 • v` to `0`
-  exact (DFunLike.congr_fun (mfderiv_congr_point (I := 𝓘(ℝ, TangentSpace I p)) (I' := I)
-    (f := riemannianExp I M p) (zero_smul ℝ v)) v).trans (mfderiv_riemannianExp_apply_zero p v)
 
 /-- **The differential of the exponential map at the origin is the identity**, under the
 canonical identification `NormedSpace.fromTangentSpace` of the tangent space to `T_p M` at `0`
@@ -597,49 +699,11 @@ theorem isLocalDiffeomorphAt_riemannianExp_zero [T2Space M] (p : M) :
     BoundarylessManifold.isInteriorPoint (by simp)
     (mfderiv_riemannianExp_zero (I := I) p).symm
 
-/-- Radial exponential curves that agree from zero through a positive time have equal
-initial vectors. -/
-theorem eq_of_eqOn_riemannianExp_smul [T2Space M]
-    {p : M} {v w : TangentSpace I p} {b : ℝ} (hb : 0 < b)
-    (h : EqOn (fun t : ℝ ↦ riemannianExp I M p (t • v))
-      (fun t : ℝ ↦ riemannianExp I M p (t • w)) (Icc 0 b)) : v = w := by
-  obtain ⟨U, hU, hinj⟩ := (isLocalDiffeomorphAt_riemannianExp_zero (I := I) p).exists_mem_nhds_injOn
-  have hsmall (x : TangentSpace I p) : ∀ᶠ t : ℝ in 𝓝 0, t • x ∈ U :=
-    (continuous_id.smul continuous_const).continuousAt.eventually_mem (by simpa using hU)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.mp ((hsmall v).and (hsmall w))
-  let t := min ε b / 2
-  have ht : 0 < t := half_pos (lt_min hε hb)
-  have htt : t < min ε b := half_lt_self (lt_min hε hb)
-  have htvw := hball t (mem_ball_zero_iff.mpr
-    ((Real.norm_of_nonneg ht.le).trans_lt (htt.trans_le (min_le_left _ _))))
-  exact smul_right_injective (TangentSpace I p) ht.ne' (hinj htvw.1 htvw.2
-    (h ⟨ht.le, htt.le.trans (min_le_right _ _)⟩))
+/-! ### Smooth radial variations -/
 
-/-! ### Radial variations
-
-The radial variation `F (u, t) = exp_p (t • (v + u • w))` of the geodesic `t ↦ exp_p (t • v)`
-is the family of maximal geodesics leaving `p` with initial velocities `v + u • w`.  Its variation
-field computes the differential of the exponential map, which is how the Gauss lemma and the
-identification of that differential with Jacobi fields are proved.
-
-Each statement takes the variation as a function `F` together with its defining equation, rather
-than as the explicit two-parameter formula.  The fibre in which a velocity vector lives is indexed
-by the point of the curve, so rewriting a radial curve into the maximal geodesic it equals has to
-reach the index as well; that is possible for `F u` and not for the formula, whose index appears
-already evaluated. -/
-
-section RadialVariation
-
-open CovariantDerivative
+section
 
 variable [T2Space M] {p : M} {v w : TangentSpace I p} {F : ℝ → ℝ → M}
-
-/-- Each radial curve of the variation is the maximal geodesic with the corresponding initial
-velocity. -/
-theorem radialVariation_eq_maximalGeodesic
-    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) :
-    F u = maximalGeodesic I M p (v + u • w) :=
-  funext fun t ↦ (hF u t).trans (riemannianExp_smul p (v + u • w) t)
 
 /-- The radial variation is smooth at every parameter pair whose radial vector lies in the natural
 domain of the exponential map. -/
@@ -657,35 +721,6 @@ theorem contMDiffAt_radialVariation
   rw [hFfun]
   exact (contMDiffAt_riemannianExp (I := I) (M := M) hut).comp (u, t) hinput
 
-/-- A parameter of the maximal geodesic interval of `v` stays in the maximal geodesic interval of
-`v + u • w` for all `u` near `0`. -/
-theorem eventually_mem_geodesicInterval_add_smul {t : ℝ} (ht : t ∈ geodesicInterval I M p v) :
-    ∀ᶠ u in 𝓝 (0 : ℝ), t ∈ geodesicInterval I M p (v + u • w) := by
-  have hcont : ContinuousAt (fun u : ℝ ↦ t • (v + u • w)) 0 := by fun_prop
-  have hpre : (fun u : ℝ ↦ t • (v + u • w)) ⁻¹' expDomain I M p ∈ 𝓝 0 :=
-    hcont.preimage_mem_nhds ((isOpen_expDomain p).mem_nhds
-      (by simpa using mem_geodesicInterval_iff_smul_mem_expDomain.mp ht))
-  filter_upwards [hpre] with u hu
-  exact mem_geodesicInterval_iff_smul_mem_expDomain.mpr hu
-
-/-- The covariant acceleration of a radial curve of the variation vanishes on its maximal
-interval. -/
-theorem acceleration_radialVariation_eq_zero
-    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) {u t : ℝ}
-    (ht : t ∈ geodesicInterval I M p (v + u • w)) :
-    acceleration (leviCivitaConnection I M) (F u) t = 0 := by
-  rw [radialVariation_eq_maximalGeodesic hF u]
-  exact acceleration_maximalGeodesic_eq_zero ht
-
-/-- At a parameter of the central geodesic, the radial curves of the variation near the central
-one have vanishing covariant acceleration. -/
-theorem eventually_acceleration_radialVariation_eq_zero
-    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) {t : ℝ}
-    (ht : t ∈ geodesicInterval I M p v) :
-    ∀ᶠ u in 𝓝 (0 : ℝ), acceleration (leviCivitaConnection I M) (F u) t = 0 :=
-  (eventually_mem_geodesicInterval_add_smul ht).mono fun _ hu ↦
-    acceleration_radialVariation_eq_zero hF hu
-
 /-- The variation field of the radial variation at a parameter `t` of the central geodesic is the
 differential `d(exp_p)_{t v}(t w)` of the exponential map. -/
 theorem variationField_radialVariation
@@ -701,7 +736,7 @@ theorem variationField_radialVariation
   -- `exp_p (t • v)`; both fibres are `E`.
   rw [variationField_apply, hcurve, curveVelocity_riemannianExp_add_smul hu, zero_smul, add_zero]
 
-end RadialVariation
+end
 
 /-! ### Regularity of the differential along a fixed direction -/
 
@@ -875,8 +910,9 @@ variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
-/-- A Riemannian manifold is **geodesically complete at `p`** when every maximal geodesic leaving
-`p` is defined for all time. -/
+/-- A Riemannian manifold is **geodesically complete at `p`** if for each initial velocity and
+each time `t` there is a geodesic from `p` with that velocity on an open interval containing
+both `0` and `t`. -/
 def IsGeodesicallyCompleteAt (p : M) : Prop :=
   ∀ v : TangentSpace I p, geodesicInterval I M p v = univ
 
@@ -887,8 +923,8 @@ theorem IsGeodesicallyCompleteAt.geodesicInterval_eq_univ {p : M}
     geodesicInterval I M p v = univ :=
   hp v
 
-/-- **Completeness at a point via the exponential map.**  The exponential map at `p` is defined on
-all of `T_p M` exactly when every geodesic leaving `p` is defined for all time. -/
+/-- **Completeness at a point via the exponential map.**  Every velocity at `p` belongs to the
+exponential domain exactly when the geodesic witness intervals for each velocity cover `ℝ`. -/
 theorem expDomain_eq_univ_iff {p : M} :
     expDomain I M p = univ ↔ IsGeodesicallyCompleteAt I M p := by
   refine ⟨fun h v ↦ eq_univ_of_forall fun t ↦ ?_, fun h ↦ eq_univ_of_forall fun v ↦ ?_⟩
@@ -908,8 +944,8 @@ theorem isGeodesicallyCompleteAt_iff_forall_one_mem_geodesicInterval {p : M} :
   rw [← expDomain_eq_univ_iff, eq_univ_iff_forall]
   simp only [mem_expDomain_iff]
 
-/-- Failure of geodesic completeness supplies an initial velocity whose geodesic is undefined
-at time `1`. -/
+/-- Failure of geodesic completeness supplies an initial velocity with no geodesic witness
+covering time `1`. -/
 theorem not_isGeodesicallyCompleteAt_iff_exists_one_notMem_geodesicInterval {p : M} :
     ¬ IsGeodesicallyCompleteAt I M p ↔
       ∃ v : TangentSpace I p, (1 : ℝ) ∉ geodesicInterval I M p v := by

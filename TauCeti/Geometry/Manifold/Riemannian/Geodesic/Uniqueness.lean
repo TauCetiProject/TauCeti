@@ -13,12 +13,11 @@ import TauCeti.Topology.FiberBundle.Separation
 /-!
 # Uniqueness of geodesic segments from initial data
 
-Two geodesics on a preconnected parameter set agree if their position and velocity agree
-at any one parameter, including an endpoint. The comparison takes place on the native
-velocity lifts, so it also identifies their velocities without transporting tangent vectors
-by hand. Only a C² metric on a C³ manifold is required for uniqueness, and the manifold may
-have boundary. On overlapping open intervals `IsGeodesicCurveOnFrom.eqOn_of_inter` only requires
-that the prescribed initial data agree.
+On a Hausdorff `C³` manifold with a `C²` metric, possibly with boundary, two geodesics on a
+preconnected parameter set agree if their position and velocity agree at any one parameter,
+including an endpoint. The comparison identifies their velocity lifts without transporting
+tangent vectors by hand. With the same hypotheses, `IsGeodesicCurveOnFrom.eqOn_of_inter`
+gives uniqueness on overlapping open intervals for prescribed initial data.
 When both curves are differentiable at the initial parameter, equality of their actual
 velocity lifts also suffices, including at the left endpoint of a closed interval.
 

@@ -144,23 +144,6 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
       simpa only [curveVelocityLiftWithin_apply] using hγ.initial_eq
     exact hlift.subset_maximalIntegralCurveInterval hγ.zero_mem hinitial ht
 
-/-- The maximal geodesic interval contains an open interval with the same right endpoint and a
-negative left endpoint. In particular a finite least upper bound of the interval is positive. -/
-theorem exists_Ioo_subset_geodesicInterval_of_isLUB {p : M} {v : TangentSpace I p} {b : ℝ}
-    (hb : IsLUB (geodesicInterval I M p v) b) :
-    ∃ a < (0 : ℝ), 0 < b ∧ Ioo a b ⊆ geodesicInterval I M p v := by
-  rw [← maximalIntegralCurveInterval_geodesicSpray] at hb ⊢
-  exact exists_Ioo_subset_maximalIntegralCurveInterval_of_isLUB hb
-
-/-- The maximal geodesic interval contains an open interval with the same left endpoint and a
-positive right endpoint. In particular a finite greatest lower bound of the interval is
-negative. -/
-theorem exists_Ioo_subset_geodesicInterval_of_isGLB {p : M} {v : TangentSpace I p} {a : ℝ}
-    (ha : IsGLB (geodesicInterval I M p v) a) :
-    ∃ b > (0 : ℝ), a < 0 ∧ Ioo a b ⊆ geodesicInterval I M p v := by
-  rw [← maximalIntegralCurveInterval_geodesicSpray] at ha ⊢
-  exact exists_Ioo_subset_maximalIntegralCurveInterval_of_isGLB ha
-
 /-- Outside its maximal interval, the total maximal geodesic takes its junk value `p`. -/
 @[simp] theorem maximalGeodesic_eq_of_not_mem {p : M} {v : TangentSpace I p} {t : ℝ}
     (ht : t ∉ geodesicInterval I M p v) : maximalGeodesic I M p v t = p := by

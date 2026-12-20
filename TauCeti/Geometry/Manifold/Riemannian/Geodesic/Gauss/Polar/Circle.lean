@@ -86,6 +86,17 @@ theorem geodesicCircle_def (r θ : ℝ) :
 theorem periodic_geodesicCircle (r : ℝ) : Periodic (geodesicCircle b r) (2 * π) := fun θ ↦ by
   rw [geodesicCircle_def, geodesicCircle_def, periodic_circleMap 0 1 θ]
 
+/-- Inside a normal domain, a geodesic circle of nonzero radius is injective on each half-open
+angular interval of length `2π`. -/
+theorem IsNormalDomain.injOn_geodesicCircle {U : Set (TangentSpace I p)}
+    (h : IsNormalDomain I M p U) (hr : r ≠ 0) (θ₀ : ℝ)
+    (hmem : ∀ θ ∈ Ico θ₀ (θ₀ + 2 * π), r • b (circleMap 0 1 θ) ∈ U) :
+    InjOn (geodesicCircle b r) (Ico θ₀ (θ₀ + 2 * π)) := by
+  intro θ hθ φ hφ heq
+  rw [geodesicCircle_def, geodesicCircle_def] at heq
+  exact injOn_circleMap_of_abs_sub_le' one_ne_zero (by linarith) hθ hφ
+    (b.injective (smul_right_injective _ hr (h.injOn (hmem θ hθ) (hmem φ hφ) heq)))
+
 end
 
 variable [IsManifold I 3 M]
@@ -155,16 +166,5 @@ theorem pathELength_geodesicCircle_add_two_pi [I.Boundaryless] [T2Space M]
         polarJacobian p (b (circleMap 0 1 θ)) (b (circleMap 0 1 θ * Complex.I)) r) := by
   rw [pathELength_geodesicCircle b (le_add_of_nonneg_right Real.two_pi_pos.le) hmem,
     (periodic_polarJacobian_circleMap b r).intervalIntegral_add_eq θ₀ 0, zero_add]
-
-/-- Inside a normal domain, a geodesic circle of nonzero radius is injective on each half-open
-angular interval of length `2π`. -/
-theorem IsNormalDomain.injOn_geodesicCircle {U : Set (TangentSpace I p)}
-    (h : IsNormalDomain I M p U) (hr : r ≠ 0) (θ₀ : ℝ)
-    (hmem : ∀ θ ∈ Ico θ₀ (θ₀ + 2 * π), r • b (circleMap 0 1 θ) ∈ U) :
-    InjOn (geodesicCircle b r) (Ico θ₀ (θ₀ + 2 * π)) := by
-  intro θ hθ φ hφ heq
-  rw [geodesicCircle_def, geodesicCircle_def] at heq
-  exact injOn_circleMap_of_abs_sub_le' one_ne_zero (by linarith) hθ hφ
-    (b.injective (smul_right_injective _ hr (h.injOn (hmem θ hθ) (hmem φ hφ) heq)))
 
 end TauCeti.Manifold

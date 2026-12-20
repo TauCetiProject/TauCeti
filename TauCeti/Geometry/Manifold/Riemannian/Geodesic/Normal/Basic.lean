@@ -49,10 +49,6 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
   directions on no common ray meet for small nonnegative parameters only at zero parameters.
 * `TauCeti.Manifold.IsNormalDomain.ball`: a tangent ball contained in a normal domain is
   itself a normal domain.
-* `TauCeti.Manifold.isCompact_riemannianExp_image_closedBall`: a closed tangent ball in the
-  exponential domain has compact exponential image.
-* `TauCeti.Manifold.isCompact_riemannianExp_image_sphere`: a tangent sphere in the exponential
-  domain has compact exponential image.
 * `TauCeti.Manifold.exists_isNormalDomain_ball_with_isCompact_riemannianExp_image_closedBall`:
   a smaller closed tangent ball inside a larger normal ball has compact exponential image.
 * `TauCeti.Manifold.IsNormalDomain.isOpen_image`: a normal neighbourhood is open.
@@ -422,21 +418,6 @@ theorem exists_pos_maximalGeodesic_eq_iff_of_not_sameRay {p : M} {v w : TangentS
     simp
 
 /-! ### Compactly contained normal balls -/
-
-/-- The exponential image of a closed tangent ball contained in the exponential domain is
-compact. -/
-theorem isCompact_riemannianExp_image_closedBall
-    (p : M) {r : ℝ} (hr : Metric.closedBall 0 r ⊆ expDomain I M p) :
-    IsCompact (riemannianExp I M p '' Metric.closedBall 0 r) := by
-  apply (isCompact_closedBall (0 : TangentSpace I p) r).image_of_continuousOn
-  exact (continuousOn_riemannianExp (I := I) (M := M) p).mono hr
-
-/-- The exponential image of a tangent sphere contained in the exponential domain is compact. -/
-theorem isCompact_riemannianExp_image_sphere
-    (p : M) {r : ℝ} (hr : Metric.sphere 0 r ⊆ expDomain I M p) :
-    IsCompact (riemannianExp I M p '' Metric.sphere 0 r) := by
-  apply (isCompact_sphere (0 : TangentSpace I p) r).image_of_continuousOn
-  exact (continuousOn_riemannianExp (I := I) (M := M) p).mono hr
 
 /-- **Normal balls can be chosen compactly contained in a larger normal ball.** More precisely,
 there are positive radii `r < R` such that the ball of radius `R` is a normal domain and the
