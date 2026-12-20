@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Algebra.GroupAction.TypeTags
@@ -38,7 +37,9 @@ Values of a continuous homomorphism from a compact monoid to a discrete left-can
 have finite order, so such a homomorphism into a torsion-free target is trivial.
 A homomorphism, multiplicative or additive, from a group with continuous left translations and open
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
-discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
+discrete target, continuity is equivalent to openness of the kernel. In particular a continuous
+homomorphism into a discrete monoid is trivial on an open subgroup
+(`ContinuousMonoidHom.exists_openSubgroup_map_eq_one`). The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
 `ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
 topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
@@ -532,6 +533,11 @@ theorem le_ker_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
       (g : (G ⧸ N) →* H).comp (QuotientGroup.mk' N) := MonoidHom.ext fun _ => by simp
   rw [hcomp, ← MonoidHom.comap_ker]
   exact QuotientGroup.le_comap_mk' N _
+
+/-- A continuous homomorphism into a discrete monoid is trivial on an open subgroup. -/
+theorem exists_openSubgroup_map_eq_one {H : Type*} [Monoid H] [TopologicalSpace H]
+    [DiscreteTopology H] (φ : G →ₜ* H) : ∃ U : OpenSubgroup G, ∀ g ∈ U, φ g = 1 :=
+  ⟨⟨φ.toMonoidHom.ker, (isOpen_discrete {1}).preimage φ.continuous_toFun⟩, fun _ hg ↦ hg⟩
 
 end ContinuousMonoidHom
 
