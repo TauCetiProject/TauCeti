@@ -337,18 +337,17 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_mem {Ω : Type*} [Measurab
     (hB : MeasurableSet B) :
     P.real {ω | F (isHermitian_gaussianEnsemble 2 n (G ω)).eigenvalues ∈ B} =
       (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} := by
-  have hlaw : HasLaw (fun g ↦ F (isHermitian_gaussianEnsemble 2 n g).eigenvalues)
-      ((gueMeasure n).map (F ∘ orderedEigenvalues)) (Measure.pi fun _ ↦ gaussianReal 0 1) := by
-    have h := map_comp_eigenvalues_gaussianEnsemble (Or.inr rfl) hF hFσ
-    rw [Nat.cast_ofNat] at h
-    rw [map_comp_orderedEigenvalues_gueMeasure hF hFσ, ← h]
-    exact hasLaw_map (hF.comp (measurable_eigenvalues.comp (measurable_gaussianEnsemble.subtype_mk
-      (h := isHermitian_gaussianEnsemble 2 n)))).aemeasurable
-  have hcomp := hlaw.comp hG
-  have hP := map_measureReal_apply_of_aemeasurable hcomp.aemeasurable hB
-  rw [hcomp.map_eq, map_measureReal_apply (hF.comp continuous_orderedEigenvalues.measurable) hB]
-    at hP
-  exact hP.symm
+  have hlaw : HasLaw (fun ω ↦ gueMatrix n (G ω)) (gueMeasure n) P := by
+    rw [gueMeasure_def]
+    exact (hasLaw_map (measurable_gueMatrix n).aemeasurable).fun_comp hG
+  have hg (g : Fin n × Fin n → ℝ) :
+      F (isHermitian_gaussianEnsemble 2 n g).eigenvalues =
+        F (orderedEigenvalues (gueMatrix n g)) := by
+    rw [IsHermitian.apply_eigenvalues_eq hFσ,
+      eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix]
+  simp only [hg]
+  exact hlaw.measureReal_eq (p := fun H ↦ F (orderedEigenvalues H) ∈ B)
+    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
 
 /-- **Law of the empirical spectral measure of the Gaussian ensembles.** For `β = 1` (GOE) and
 `β = 2` (GUE) and independent standard Gaussian coordinates, the empirical spectral measure of

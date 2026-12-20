@@ -175,19 +175,17 @@ theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_
     particleCount_def]
 
 
-/-- The gap probability of the bounded window `B ∩ (-R, R]` as a Fredholm determinant on `L²(B)`
-of the rescaled Hermite kernel cut off by `1_{(-R, R]}`. -/
+/-- The gap probability of the bounded window `B ∩ (-R, R]` as the Fredholm determinant of the
+rescaled Hermite kernel with respect to Lebesgue measure on `B`, restricted to `(-R, R]`. -/
 private theorem measureReal_gueMeasure_particleCount_inter_Ioc_eq_zero {B : Set ℝ}
     (hB : MeasurableSet B) {c : ℝ} (hc : c ≠ 0) (a R : ℝ) :
     (gueMeasure n).real
       {H | particleCount (fun i ↦ c * (orderedEigenvalues H i - a)) (B ∩ Ioc (-R) R) = 0} =
-      fredholmDet (fun y z ↦ (Ioc (-R) R).indicator 1 y *
-        (|c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) * (Ioc (-R) R).indicator 1 z)
-        (volume.restrict B) := by
+      fredholmDet (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
+        ((volume.restrict B).restrict (Ioc (-R) R)) := by
   rw [measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_eq_tsum
       (hB.inter measurableSet_Ioc)
       ((Metric.isBounded_Ioc (-R) R).subset inter_subset_right).isCompact_closure hc a,
-    ← fredholmDet_restrict_eq_indicator _ measurableSet_Ioc,
     Measure.restrict_restrict measurableSet_Ioc, inter_comm (Ioc (-R) R) B, fredholmDet_restrict]
   simp only [volume_pi]
 
@@ -225,14 +223,13 @@ private theorem tendsto_measureReal_gueMeasure_particleCount_inter_Ioc (c a : �
   simpa only [Function.comp_def, measureReal_def] using
     (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp h
 
-/-- The Fredholm determinants on `L²(B)` of the rescaled Hermite kernel cut off by `1_{(-R, R]}`
-tend to that of the rescaled Hermite kernel, by domination with the weight `√(K'(y, y))`, whose
-square is integrable. -/
-private theorem tendsto_fredholmDet_indicator_Ioc_hermiteKernel {c : ℝ} (hc : c ≠ 0) (a : ℝ)
+/-- The Fredholm determinants of the rescaled Hermite kernel on the windows `B ∩ (-R, R]` tend to
+that on `B`, by domination with the weight `√(K'(y, y))`, whose square is integrable. -/
+private theorem tendsto_fredholmDet_restrict_Ioc_hermiteKernel {c : ℝ} (hc : c ≠ 0) (a : ℝ)
     (B : Set ℝ) :
-    Filter.Tendsto (fun R : ℕ ↦ fredholmDet (fun y z ↦ (Ioc (-(R : ℝ)) R).indicator 1 y *
-      (|c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) * (Ioc (-(R : ℝ)) R).indicator 1 z)
-        (volume.restrict B)) Filter.atTop
+    Filter.Tendsto (fun R : ℕ ↦ fredholmDet
+      (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
+        ((volume.restrict B).restrict (Ioc (-(R : ℝ)) R))) Filter.atTop
       (nhds (fredholmDet (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
         (volume.restrict B))) := by
   set K : ℝ → ℝ → ℝ := fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z) with hK
@@ -262,18 +259,14 @@ private theorem tendsto_fredholmDet_indicator_Ioc_hermiteKernel {c : ℝ} (hc : 
       _ = _ := by
           linear_combination (-(√(hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * y)) *
             √(hermiteKernel n (a + c⁻¹ * z) (a + c⁻¹ * z)))) * h
-  refine tendsto_fredholmDet_of_norm_le_mul (s := univ) hw hw2 (ae_of_all _ mem_univ)
-    (Filter.Eventually.of_forall fun R ↦ (((measurable_one.indicator measurableSet_Ioc).comp
-      measurable_fst).mul hKm).mul ((measurable_one.indicator measurableSet_Ioc).comp
-        measurable_snd))
-    (Filter.Eventually.of_forall fun R y _ z _ ↦
-      (norm_indicator_mul_mul_indicator_le K _ y z).trans (hb y z)) fun y _ z _ ↦ ?_
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop |y|,
-    tendsto_natCast_atTop_atTop.eventually_gt_atTop |z|] with R hyR hzR
-  rw [indicator_of_mem (show y ∈ Ioc (-(R : ℝ)) R from ⟨(abs_lt.1 hyR).1, (abs_lt.1 hyR).2.le⟩),
-    indicator_of_mem (show z ∈ Ioc (-(R : ℝ)) R from ⟨(abs_lt.1 hzR).1, (abs_lt.1 hzR).2.le⟩)]
-  simp only [hK, Pi.one_apply, one_mul, mul_one]
+  -- Every point lies in `(-R, R]` for `R` large, so the windows exhaust `ℝ`.
+  have hlim : ∀ᵐ y ∂volume.restrict B, ∀ᶠ R : ℕ in Filter.atTop,
+      y ∈ Ioc (-(R : ℝ)) R ↔ y ∈ univ :=
+    ae_of_all _ fun y ↦ (tendsto_natCast_atTop_atTop.eventually_gt_atTop |y|).mono fun R hR ↦
+      iff_of_true ⟨(abs_lt.1 hR).1, (abs_lt.1 hR).2.le⟩ (mem_univ y)
+  simpa only [Measure.restrict_univ] using tendsto_fredholmDet_restrict_of_norm_le_mul (s := univ)
+    (fun R : ℕ ↦ measurableSet_Ioc) MeasurableSet.univ hKm hw.aemeasurable hw2
+    (ae_of_all _ mem_univ) (fun y _ z _ ↦ hb y z) hlim
 
 /-- **Gap probabilities of rescaled GUE eigenvalues as Fredholm determinants.** For `c ≠ 0`, `a`
 and every measurable set `B`, also of infinite measure such as a half-line `(s, ∞)`, the
@@ -286,7 +279,7 @@ theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_
       fredholmDet (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
         (volume.restrict B) :=
   tendsto_nhds_unique (tendsto_measureReal_gueMeasure_particleCount_inter_Ioc c a hB)
-    ((tendsto_fredholmDet_indicator_Ioc_hermiteKernel hc a B).congr fun R ↦
+    ((tendsto_fredholmDet_restrict_Ioc_hermiteKernel hc a B).congr fun R ↦
       (measureReal_gueMeasure_particleCount_inter_Ioc_eq_zero hB hc a R).symm)
 
 /-- **The distribution function of the rescaled largest GUE eigenvalue** at finite `n`: for

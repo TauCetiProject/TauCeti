@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -78,9 +79,12 @@ finiteness of `μ` from the convergence and continuity results above, at the pri
 `K x y / (w x w y)` is bounded by `|c|` and has the same Fredholm series with respect to the
 finite measure `w² μ`. So the Fredholm series of `K` converges
 (`TauCeti.hasSum_fredholmDet_of_norm_le_mul`) and the Fredholm determinant is continuous under
-weighted domination (`TauCeti.tendsto_fredholmDet_of_norm_le_mul`). This covers kernels on
-half-lines such as the Airy kernel, and finite-rank kernels `∑ₖ φₖ(x) conj(φₖ(y))` with
-square-integrable `φₖ`, for the weight `w(x) = K(x, x) ^ (1/2)`.
+weighted domination (`TauCeti.tendsto_fredholmDet_of_norm_le_mul`). Through the cut-off kernels,
+it is also continuous in the domain: if sets `Aᵢ` converge to `A` pointwise almost everywhere, the
+Fredholm determinants on `L²(Aᵢ)` converge to that on `L²(A)`
+(`TauCeti.tendsto_fredholmDet_restrict_of_norm_le_mul`). This covers kernels on half-lines such as
+the Airy kernel, and finite-rank kernels `∑ₖ φₖ(x) conj(φₖ(y))` with square-integrable `φₖ`, for
+the weight `w(x) = K(x, x) ^ (1/2)`.
 
 ## Main definitions
 
@@ -113,6 +117,8 @@ square-integrable `φₖ`, for the weight `w(x) = K(x, x) ^ (1/2)`.
   cut-off of the kernel.
 * `TauCeti.hasSum_fredholmDet_of_norm_le_mul`, `TauCeti.tendsto_fredholmDet_of_norm_le_mul`:
   convergence of the series and continuity under a weighted bound, for σ-finite measures.
+* `TauCeti.tendsto_fredholmDet_restrict_of_norm_le_mul`: continuity in the domain under a weighted
+  bound, for sets converging pointwise almost everywhere.
 
 ## References
 
@@ -517,12 +523,12 @@ theorem fredholmDet_restrict_eq_indicator [SigmaFinite μ] (K : S → S → 𝕜
     fredholmDet K (μ.restrict A) =
       fredholmDet (fun y z ↦ A.indicator 1 y * K y z * A.indicator 1 z) μ := by
   have h : μ.restrict A = μ.withDensity fun x ↦ ((A.indicator 1 x : ℝ≥0) : ℝ≥0∞) := by
-    rw [← withDensity_indicator_one hA]
-    congr 1
-    funext x
-    by_cases hx : x ∈ A <;> simp [hx]
+    simp only [ENNReal.coe_indicator, Pi.one_apply, ENNReal.coe_one, ← Pi.one_def]
+    exact (withDensity_indicator_one hA).symm
   have hsq (y : S) : ((NNReal.sqrt (A.indicator 1 y) : ℝ) : 𝕜) = A.indicator 1 y := by
-    by_cases hy : y ∈ A <;> simp [hy]
+    simpa only [NNReal.sqrt_one, NNReal.coe_one, RCLike.ofReal_one, ← Pi.one_def] using
+      congr_fun (comp_indicator_const (s := A) (1 : ℝ≥0) (fun t ↦ ((NNReal.sqrt t : ℝ) : 𝕜))
+        (by simp)) y
   rw [h, fredholmDet_withDensity (measurable_one.indicator hA).aemeasurable]
   simp only [hsq]
 
@@ -534,25 +540,6 @@ theorem norm_indicator_mul_mul_indicator_le (K : S → S → 𝕜) (A : Set S) (
   by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp [hx, hy]
 
 variable {w : S → ℝ≥0}
-
-/-- An entry of a kernel with `‖k‖ ≤ c * a * b` is recovered from `k / (a * b)`. -/
-private theorem mul_div_mul_mul_eq {k : 𝕜} {a b : ℝ≥0} (h : ‖k‖ ≤ c * a * b) :
-    ((a : ℝ) : 𝕜) * (k / (((a : ℝ) : 𝕜) * ((b : ℝ) : 𝕜))) * ((b : ℝ) : 𝕜) = k := by
-  rw [mul_right_comm ((a : ℝ) : 𝕜)]
-  refine mul_div_cancel_of_imp' fun hab ↦ norm_le_zero_iff.1 (h.trans_eq ?_)
-  rw [← RCLike.ofReal_mul, RCLike.ofReal_eq_zero] at hab
-  rw [mul_assoc, hab, mul_zero]
-
-/-- If `‖k‖ ≤ c * a * b`, then `‖k / (a * b)‖ ≤ |c|`. -/
-private theorem norm_div_mul_le {k : 𝕜} {a b : ℝ≥0} (h : ‖k‖ ≤ c * a * b) :
-    ‖k / (((a : ℝ) : 𝕜) * ((b : ℝ) : 𝕜))‖ ≤ |c| := by
-  have hab : 0 ≤ (a : ℝ) * b := by positivity
-  rw [norm_div, ← RCLike.ofReal_mul, RCLike.norm_ofReal, abs_of_nonneg hab]
-  refine div_le_of_le_mul₀ hab (abs_nonneg c) ?_
-  calc ‖k‖ ≤ c * a * b := h
-    _ ≤ |c| * (a * b) := by
-      rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_right (le_abs_self c) hab
 
 /-- Under a weighted bound `‖K x y‖ ≤ c * w x * w y` on a set carrying `μ`, the kernel
 determinants of `K` integrate against `μⁿ` as those of `K x y / (w x * w y)` integrate against
@@ -569,7 +556,7 @@ private theorem integral_det_submatrix_div_withDensity [SigmaFinite μ] (hw : AE
   congr 1
   ext i j
   simp only [Matrix.submatrix_apply, Matrix.of_apply]
-  exact mul_div_mul_mul_eq (hK _ (hx i) _ (hx j))
+  exact RCLike.mul_div_mul_mul_cancel_of_norm_le (hK _ (hx i) _ (hx j))
 
 /-- Under a weighted bound, the Fredholm determinant of `K` with respect to `μ` is that of
 `K x y / (w x * w y)` with respect to `w² μ`. -/
@@ -590,19 +577,20 @@ theorem hasSum_fredholmDet_of_norm_le_mul [SigmaFinite μ] (hw : AEMeasurable w 
       ∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ))
       (fredholmDet K μ) := by
   have : IsFiniteMeasure (μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞)) :=
-    isFiniteMeasure_withDensity hw2
+    isFiniteMeasure_withDensity (by simpa only [ENNReal.coe_pow] using hw2)
   have h := hasSum_fredholmDet (K := fun y z ↦ K y z / (((w y : ℝ) : 𝕜) * ((w z : ℝ) : 𝕜)))
     (μ := μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞))
-    ((withDensity_absolutelyContinuous μ _).ae_le hs) fun x hx y hy ↦ norm_div_mul_le (hK x hx y hy)
+    ((withDensity_absolutelyContinuous μ _).ae_le hs) fun x hx y hy ↦
+      RCLike.norm_div_mul_le_abs_of_norm_le (hK x hx y hy)
   simpa only [integral_det_submatrix_div_withDensity hw hs hK,
     fredholmDet_div_withDensity hw hs hK] using h
 
 /-- **Continuity of the Fredholm determinant under weighted domination.** Let `μ` be σ-finite
-and carried by `s`, let `w ≥ 0` be measurable with `∫ w² dμ < ∞`, and let measurable kernels `Kᵢ`
-satisfy eventually `‖Kᵢ x y‖ ≤ c * w x * w y` on `s × s` and converge pointwise on `s × s` to `K`.
-Then `det(I - Kᵢ) → det(I - K)`. -/
+and carried by `s`, let `w ≥ 0` be almost everywhere measurable with `∫ w² dμ < ∞`, and let
+measurable kernels `Kᵢ` satisfy eventually `‖Kᵢ x y‖ ≤ c * w x * w y` on `s × s` and converge
+pointwise on `s × s` to `K`. Then `det(I - Kᵢ) → det(I - K)`. -/
 theorem tendsto_fredholmDet_of_norm_le_mul {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
-    [SigmaFinite μ] {Kᵢ : ι → S → S → 𝕜} (hw : Measurable w)
+    [SigmaFinite μ] {Kᵢ : ι → S → S → 𝕜} (hw : AEMeasurable w μ)
     (hw2 : ∫⁻ x, (w x : ℝ≥0∞) ^ 2 ∂μ ≠ ∞) (hs : ∀ᵐ x ∂μ, x ∈ s)
     (hm : ∀ᶠ i in l, Measurable (uncurry (Kᵢ i)))
     (hb : ∀ᶠ i in l, ∀ x ∈ s, ∀ y ∈ s, ‖Kᵢ i x y‖ ≤ c * w x * w y)
@@ -610,18 +598,54 @@ theorem tendsto_fredholmDet_of_norm_le_mul {ι : Type*} {l : Filter ι} [l.IsCou
     Tendsto (fun i ↦ fredholmDet (Kᵢ i) μ) l (𝓝 (fredholmDet K μ)) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  have hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c * w x * w y := fun x hx y hy ↦
-    le_of_tendsto (hlim x hx y hy).norm (hb.mono fun i hi ↦ hi x hx y hy)
-  have : IsFiniteMeasure (μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞)) :=
-    isFiniteMeasure_withDensity hw2
-  have hwm : Measurable fun p : S × S ↦ ((w p.1 : ℝ) : 𝕜) * ((w p.2 : ℝ) : 𝕜) := by fun_prop
-  rw [← fredholmDet_div_withDensity hw.aemeasurable hs hK]
+  -- Replace `w` by a measurable modification `w'`, and `s` by the set where the two agree.
+  obtain ⟨w', hw'm, hww'⟩ := hw
+  have hs' : ∀ᵐ x ∂μ, x ∈ {x | x ∈ s ∧ w x = w' x} := hs.and hww'
+  have hb' : ∀ᶠ i in l, ∀ x ∈ {x | x ∈ s ∧ w x = w' x}, ∀ y ∈ {x | x ∈ s ∧ w x = w' x},
+      ‖Kᵢ i x y‖ ≤ c * w' x * w' y :=
+    hb.mono fun i hi x hx y hy ↦ by
+      rw [← hx.2, ← hy.2]
+      exact hi x hx.1 y hy.1
+  have hK : ∀ x ∈ {x | x ∈ s ∧ w x = w' x}, ∀ y ∈ {x | x ∈ s ∧ w x = w' x},
+      ‖K x y‖ ≤ c * w' x * w' y := fun x hx y hy ↦
+    le_of_tendsto (hlim x hx.1 y hy.1).norm (hb'.mono fun i hi ↦ hi x hx y hy)
+  have hw2' : ∫⁻ x, (w' x : ℝ≥0∞) ^ 2 ∂μ ≠ ∞ := by
+    rwa [← lintegral_congr_ae (f := fun x ↦ (w x : ℝ≥0∞) ^ 2) (g := fun x ↦ (w' x : ℝ≥0∞) ^ 2)
+      (hww'.mono fun x hx ↦ by simp only [hx])]
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ((w' x ^ 2 : ℝ≥0) : ℝ≥0∞)) :=
+    isFiniteMeasure_withDensity (by simpa only [ENNReal.coe_pow] using hw2')
+  have hwm : Measurable fun p : S × S ↦ ((w' p.1 : ℝ) : 𝕜) * ((w' p.2 : ℝ) : 𝕜) := by fun_prop
+  rw [← fredholmDet_div_withDensity hw'm.aemeasurable hs' hK]
   refine (tendsto_fredholmDet (c := |c|)
-    (Kᵢ := fun i y z ↦ Kᵢ i y z / (((w y : ℝ) : 𝕜) * ((w z : ℝ) : 𝕜)))
-    ((withDensity_absolutelyContinuous μ _).ae_le hs)
-    (hm.mono fun i hi ↦ hi.div hwm) (hb.mono fun i hi x hx y hy ↦ norm_div_mul_le (hi x hx y hy))
-    fun x hx y hy ↦ (hlim x hx y hy).div_const _).congr'
-    (hb.mono fun i hi ↦ fredholmDet_div_withDensity hw.aemeasurable hs hi)
+    (Kᵢ := fun i y z ↦ Kᵢ i y z / (((w' y : ℝ) : 𝕜) * ((w' z : ℝ) : 𝕜)))
+    ((withDensity_absolutelyContinuous μ _).ae_le hs') (hm.mono fun i hi ↦ hi.div hwm)
+    (hb'.mono fun i hi x hx y hy ↦ RCLike.norm_div_mul_le_abs_of_norm_le (hi x hx y hy))
+    fun x hx y hy ↦ (hlim x hx.1 y hy.1).div_const _).congr'
+    (hb'.mono fun i hi ↦ fredholmDet_div_withDensity hw'm.aemeasurable hs' hi)
+
+/-- **Continuity of the Fredholm determinant in the domain.** Let `μ` be σ-finite and carried by
+`s`, and let `K` be measurable with `‖K x y‖ ≤ c * w x * w y` on `s × s` for an almost everywhere
+measurable weight `w ≥ 0` with `∫ w² dμ < ∞`. If measurable sets `Aᵢ` converge to a measurable
+set `A` pointwise almost everywhere, in the sense that for `μ`-almost every `x` eventually
+`x ∈ Aᵢ ↔ x ∈ A`, then `det(I - K)` on `L²(Aᵢ, μ)` tends to `det(I - K)` on `L²(A, μ)`. -/
+theorem tendsto_fredholmDet_restrict_of_norm_le_mul {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] [SigmaFinite μ] {A : ι → Set S} {A₀ : Set S}
+    (hA : ∀ i, MeasurableSet (A i)) (hA₀ : MeasurableSet A₀) (hKm : Measurable (uncurry K))
+    (hw : AEMeasurable w μ) (hw2 : ∫⁻ x, (w x : ℝ≥0∞) ^ 2 ∂μ ≠ ∞) (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c * w x * w y)
+    (hlim : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ A i ↔ x ∈ A₀) :
+    Tendsto (fun i ↦ fredholmDet K (μ.restrict (A i))) l (𝓝 (fredholmDet K (μ.restrict A₀))) := by
+  simp only [fredholmDet_restrict_eq_indicator K (hA _), fredholmDet_restrict_eq_indicator K hA₀]
+  -- Off a null set, the cut-off kernels at `(x, y)` eventually agree with the limit one.
+  refine tendsto_fredholmDet_of_norm_le_mul (s := {x | x ∈ s ∧ ∀ᶠ i in l, x ∈ A i ↔ x ∈ A₀})
+    hw hw2 (hs.and hlim) (Eventually.of_forall fun i ↦ ?_)
+    (Eventually.of_forall fun i x hx y hy ↦
+      (norm_indicator_mul_mul_indicator_le K (A i) x y).trans (hK x hx.1 y hy.1))
+    fun x hx y hy ↦ tendsto_const_nhds.congr' ?_
+  · have hi : Measurable ((A i).indicator (1 : S → 𝕜)) := measurable_one.indicator (hA i)
+    exact ((hi.comp measurable_fst).mul hKm).mul (hi.comp measurable_snd)
+  · filter_upwards [hx.2, hy.2] with i hxi hyi
+    rw [indicator_eq_indicator hxi rfl, indicator_eq_indicator hyi rfl]
 
 end Weighted
 
