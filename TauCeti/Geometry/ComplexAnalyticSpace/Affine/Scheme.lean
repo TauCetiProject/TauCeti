@@ -447,9 +447,9 @@ open Topology
 
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
--- Use the lifted algebra structure only here: Mathlib's ULift.algebra' is deliberately
--- not a global instance because it can conflict with the algebra of a type over itself.
-local instance (I : Ideal 𝒫) : Algebra (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)) :=
+/-- The lifted algebra structure, used locally to avoid a conflict with the algebra of a type
+over itself. This is Mathlib's `ULift.algebra'`. -/
+local instance liftedQuotientAlgebra (I : Ideal 𝒫) : Algebra (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)) :=
   ULift.algebra' ℂ _
 
 private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
