@@ -110,8 +110,7 @@ private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_
   refine ⟨δ, hδ, ρ, κ, hκ, max C 0, fun k a b hclose hE s hs d hd t ht ↦ ?_⟩
   exact (hdec isOpen_univ (hw k).contDiffOn (subset_univ _) (fun s _ ↦ hwper k s)
     (fun s _ t ↦ hwK k s t) (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) hclose hE s hs t ht).trans
-    (mul_le_mul (le_max_left _ _) (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left hd hκ.le)))
-      (exp_pos _).le (le_max_right _ _))
+    (mul_exp_neg_mul_le_max_mul_exp_neg_mul hκ.le hd)
 
 /-- **Floer cylinders with thin necks and ends near a broken trajectory decay uniformly.** Let `H`
 be a `C³` Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of
