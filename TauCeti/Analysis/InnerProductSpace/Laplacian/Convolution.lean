@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
@@ -58,7 +60,10 @@ mollifications of `ν` do (`MeasureTheory.tendsto_integral_integral_sub_smul`). 
 normalized bumps (`TauCeti.tendsto_integral_laplacian_normed_convolution_smul`) or radial, as
 needed to mollify a subharmonic function from above. This is the convergence
 `μ_{u ∗ ρ_ε} → μ_u` of the Riesz measures used to pass to the limit in Green's representation of
-`u ∗ ρ_ε` (Demailly, Chapter I, Proposition 4.22).
+`u ∗ ρ_ε` (Demailly, Chapter I, Proposition 4.22). Paired with a continuous `L¹`-valued kernel,
+such as the Green kernel of a ball as a function of its pole, the convergence takes place in `L¹`,
+so the kernel potentials of the mollified measures converge almost everywhere along a subsequence
+(`TauCeti.exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul`).
 
 ## Main declarations
 
@@ -83,6 +88,8 @@ needed to mollify a subharmonic function from above. This is the convergence
   then `∫ Δ (ρ_ε ⋆ u) • g → ∫ g dν` as the smooth nonnegative kernels `ρ_ε` of integral `1` shrink,
   for every continuous `g` with compact support in `Ω`;
   `TauCeti.tendsto_integral_laplacian_normed_convolution_smul` is the case of normalized bumps.
+* `TauCeti.exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul`: for `g` with values in
+  `L¹`, the corresponding potentials converge almost everywhere along a subsequence.
 
 ## References
 
@@ -307,5 +314,51 @@ theorem tendsto_integral_laplacian_normed_convolution_smul [μ.IsAddHaarMeasure]
   tendsto_integral_laplacian_convolution_smul hu huν hg hgc hgΩ
     (.of_forall fun i ↦ (ρ i).contDiff_normed) (.of_forall fun i ↦ (ρ i).nonneg_normed)
     (.of_forall fun i ↦ (ρ i).integral_normed) (ContDiffBump.tendsto_support_normed_smallSets hρ)
+
+omit [SFinite μ] [μ.IsAddLeftInvariant] in
+/-- **Potentials of the mollified measures converge almost everywhere along a subsequence.** Let
+`u` be locally integrable on the open set `Ω`, with distributional Laplacian a measure `ν` on `Ω`
+that is finite on compact sets, and let `g` be a continuous function with values in `L¹(m)` and
+compact support in `Ω`. Suppose that the `L¹(m)`-valued integral of `g` against `ν` is the function
+`P`, and that its integral against `w μ` is the function `Q w` for every `w` continuous on a
+compact `K ⊆ Ω`. If `ρ k` are smooth nonnegative kernels of integral `1` whose supports shrink to
+`0`, then along some subsequence `Q (Δ (ρ k ⋆ u))` tends to `P` at `m`-almost every point.
+
+For `g` the Green kernel of a ball as an `L¹`-valued function of its pole, `P` and `Q w` are the
+Green potentials of `ν` and of `w μ`. -/
+theorem exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul [μ.IsAddHaarMeasure]
+    {X : Type*} {_ : MeasurableSpace X} {m : Measure X}
+    {Ω : TopologicalSpace.Opens E} {u : E → ℝ} (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν]
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ t, (φ : E → ℝ) t ∂ν)
+    {g : E → Lp ℝ 1 m} (hg : Continuous g) (hgc : HasCompactSupport g) (hgΩ : tsupport g ⊆ Ω)
+    {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω) (P : X → ℝ) (Q : (E → ℝ) → X → ℝ)
+    (hP : ⇑(∫ t, g t ∂ν) =ᵐ[m] P)
+    (hQ : ∀ w : E → ℝ, ContinuousOn w K → ⇑(∫ y, w y • g y ∂μ) =ᵐ[m] Q w)
+    {ρ : ℕ → E → ℝ} (hρd : ∀ᶠ k in atTop, ContDiff ℝ ∞ (ρ k))
+    (hρ0 : ∀ᶠ k in atTop, ∀ x, 0 ≤ ρ k x) (hρ1 : ∀ᶠ k in atTop, ∫ x, ρ k x ∂μ = 1)
+    (hρs : Tendsto (fun k ↦ Function.support (ρ k)) atTop (𝓝 0).smallSets) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂m,
+      Tendsto (fun j ↦ Q (Δ (ρ (ns j) ⋆[lsmul ℝ ℝ, μ] u)) x) atTop (𝓝 (P x)) := by
+  -- Convergence in `L¹(m)` gives almost everywhere convergence along a subsequence.
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp
+    (tendsto_integral_laplacian_convolution_smul hu huν hg hgc hgΩ hρd hρ0 hρ1
+      hρs)).exists_seq_tendsto_ae
+  -- Once the Laplacians of the mollifications are continuous on `K`, the `L¹(m)`-valued integrals
+  -- are the functions `Q (Δ (ρ k ⋆ u))`.
+  obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (eventually_continuousOn_laplacian_convolution Ω.isOpen
+    hu hK hKΩ (hρd.mono fun k hk ↦ hk.of_le (by simp)) hρs)
+  have hid : ∀ᵐ x ∂m, ∀ k, k₀ ≤ k →
+      (∫ y, Δ (ρ k ⋆[lsmul ℝ ℝ, μ] u) y • g y ∂μ) x = Q (Δ (ρ k ⋆[lsmul ℝ ℝ, μ] u)) x := by
+    refine ae_all_iff.2 fun k ↦ ?_
+    by_cases hk : k₀ ≤ k
+    · filter_upwards [hQ _ (hk₀ k hk)] with x hx _ using hx
+    · exact .of_forall fun x h ↦ absurd h hk
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [hae, hid, hP] with x hx hxk hxP
+  rw [← hxP]
+  refine hx.congr' ?_
+  filter_upwards [hns.tendsto_atTop.eventually (eventually_ge_atTop k₀)] with j hj
+  exact hxk _ hj
 
 end TauCeti
