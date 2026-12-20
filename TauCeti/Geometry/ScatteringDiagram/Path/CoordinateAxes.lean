@@ -89,14 +89,10 @@ theorem direction_affineSpan_coordinateAxesComplex_wall_eq_ker
     {P : (coordinateAxesComplex h).walls} {j : Bool}
     (hPj : (P : Set (ℝ × ℝ)) ⊆ {v | axisRow j v = 0}) :
     (affineSpan ℝ (P : Set (ℝ × ℝ))).direction = LinearMap.ker (axisRow j).toLinearMap := by
-  have hle : (affineSpan ℝ (P : Set (ℝ × ℝ))).direction ≤
-      LinearMap.ker (axisRow j).toLinearMap := by
-    rw [direction_affineSpan]; refine Submodule.span_le.mpr fun _ ⟨v, hv, w, hw, hvw⟩ => ?_
-    have hv' : axisRow j v = 0 := hPj hv; have hw' : axisRow j w = 0 := hPj hw
-    rw [← hvw]; simp [LinearMap.mem_ker, hv', hw']
-  have hdimP := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
-  have hdimK := Module.Dual.finrank_ker_add_one_of_ne_zero (axisRow_ne_zero j)
-  exact Submodule.eq_of_le_of_finrank_eq hle (by omega)
+  simpa only [LinearMap.toAffineMap_linear] using
+    (axisRow j).toLinearMap.toAffineMap.direction_affineSpan_eq_ker_linear
+      (by simpa only [LinearMap.toAffineMap_linear] using axisRow_ne_zero j)
+      (fun _ hx => hPj hx) ((coordinateAxesComplex h).finrank_direction_affineSpan_wall_add_one P)
 
 open Classical in
 /-- The coordinate axis containing a wall: `true` for the horizontal axis, `false` for vertical. -/
