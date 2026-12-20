@@ -95,7 +95,7 @@ theorem index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTow
     haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
     (upperRamificationGroup ℚ_[p] L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩).index ≤
       (unitsPrincipal p n).index := by
-  haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  have : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
   let G := Field.absoluteGaloisGroup ℚ_[p]
   let H := localAbsoluteUpperRamificationGroup ℚ_[p]
     ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩
@@ -108,9 +108,9 @@ theorem index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTow
     rw [fixingSubgroup_cyclotomicTower]
     exact congrArg (fun f : G →* ℤ_[p]ˣ ↦ f.ker)
       (MonoidHom.ext (localCyclotomicCharacter_apply p ℚ_[p]))
-  have hker : χ.ker ≤ ρ.ker := by
-    rw [hχker, L.restrictNormalHom_ker]
-    exact IntermediateField.fixingSubgroup_le hL
+  have hρker : ρ.ker = L.fixingSubgroup := L.restrictNormalHom_ker
+  have hker : χ.ker ≤ ρ.ker :=
+    hχker.le.trans ((IntermediateField.fixingSubgroup_le hL).trans hρker.symm.le)
   have hdiv : (H.map ρ).index ∣ (H.map χ).index := by
     rw [H.index_map ρ, H.index_map χ, ρ.range_eq_top_of_surjective hρ,
       χ.range_eq_top_of_surjective hχ]
@@ -133,7 +133,7 @@ theorem psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower
     (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])) (n : ℕ) :
     haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
     psiNat ℚ_[p] L n ≤ n * (unitsPrincipal p n).index := by
-  haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  have : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
   exact (psiNat_le_mul_index_upperRamificationGroup ℚ_[p] L n).trans
     (Nat.mul_le_mul_left n
       (index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTower p L hL n))

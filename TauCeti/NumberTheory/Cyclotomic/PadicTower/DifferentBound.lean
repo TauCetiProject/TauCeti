@@ -67,8 +67,8 @@ theorem differentExponent_div_absoluteRamificationIndex_le_of_le_cyclotomicTower
     (differentExponent L M : ℝ) / (absoluteRamificationIndex M p : ℝ) ≤
       ((n : ℝ) * ((unitsPrincipal p n).index : ℝ) + 1) /
         (absoluteRamificationIndex L p : ℝ) := by
-  haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
-  haveI : Module.Finite L M := finite_of_valuativeExtension L M
+  have : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  have : Module.Finite L M := finite_of_valuativeExtension L M
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
   refine (differentExponent_div_absoluteRamificationIndex_le_of_upperRamificationGroup_eq_bot
@@ -93,8 +93,8 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
       -(((n : ℝ) * ((unitsPrincipal p n).index : ℝ) + 1) /
         (absoluteRamificationIndex L p : ℝ)) ≤
           (r : ℝ) / (absoluteRamificationIndex M p : ℝ) := by
-  haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
-  haveI : Module.Finite L M := finite_of_valuativeExtension L M
+  have : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  have : Module.Finite L M := finite_of_valuativeExtension L M
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
   have : IsGalois ℚ_[p] M :=

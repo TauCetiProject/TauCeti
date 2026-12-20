@@ -234,7 +234,7 @@ theorem upperRamificationGroup_inverseHerbrand_eq_bot_of_upperRamificationGroup_
       (IsScalarTower.toAlgHom K N M) hsup
     haveI := IsGalois.tower_top_of_isGalois K L M
     upperRamificationGroup L M (inverseHerbrand K L v) = ⊥ := by
-  haveI : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
+  have : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
   have : Module.Finite K M := Module.Finite.trans L M
   have : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom K L M)
     (IsScalarTower.toAlgHom K N M) hsup
@@ -278,7 +278,7 @@ theorem upperRamificationGroup_psiNat_eq_bot_of_upperRamificationGroup_eq_bot
     haveI := IsGalois.tower_top_of_isGalois K L M
     upperRamificationGroup L M ⟨psiNat K L n,
       Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ = ⊥ := by
-  haveI : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
+  have : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
   have : Module.Finite K M := Module.Finite.trans L M
   have : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom K L M)
     (IsScalarTower.toAlgHom K N M) hsup
@@ -310,7 +310,7 @@ variable {K M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 `G = Gal(M/K)`: the image of `G^v` under the quotient map `G → G ⧸ H`. -/
 def upperRamificationGroupQuotient (v : RamificationIndexDomain) :
     Subgroup ((M ≃ₐ[K] M) ⧸ H) :=
-  haveI : Module.Finite K M := TauCeti.finite_of_valuativeExtension K M
+  have : Module.Finite K M := TauCeti.finite_of_valuativeExtension K M
   (upperRamificationGroup K M v).map (QuotientGroup.mk' H)
 
 /-- For a normal subgroup `H` of `G = Gal(M/K)`, the defined quotient filtration is
