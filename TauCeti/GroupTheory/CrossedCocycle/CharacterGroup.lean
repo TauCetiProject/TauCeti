@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
+public import TauCeti.GroupTheory.PresentedGroup
 
 /-!
 # Crossed cocycles with values in a diagonalizable group
@@ -87,11 +88,6 @@ def CharacterGroup : Type _ :=
 
 namespace CharacterGroup
 
-/-- The class of a generator of the free group is the generator of the presented group. -/
-private theorem mk_of (x : Γ × M) :
-    PresentedGroup.mk {w | CharacterRel β w} (FreeGroup.of x) = PresentedGroup.of x :=
-  rfl
-
 /-- The projection from the presented group to its abelianization, with values in the type
 `CharacterGroup β`. -/
 private def of : PresentedGroup {w | CharacterRel β w} →* CharacterGroup β :=
@@ -99,15 +95,14 @@ private def of : PresentedGroup {w | CharacterRel β w} →* CharacterGroup β :
 
 private theorem of_eq {x y : FreeGroup (Γ × M)} (h : CharacterRel β (x * y⁻¹)) :
     of β (PresentedGroup.mk {w | CharacterRel β w} x) =
-      of β (PresentedGroup.mk {w | CharacterRel β w} y) := by
-  have h1 := PresentedGroup.one_of_mem (rels := {w | CharacterRel β w}) h
-  rw [map_mul, map_inv, mul_inv_eq_one] at h1
-  rw [h1]
+      of β (PresentedGroup.mk {w | CharacterRel β w} y) :=
+  congrArg (of β) (PresentedGroup.mk_eq_mk_of_mul_inv_mem h)
 
 /-- The generators of the character group at an element of `Γ`. -/
 def mk (γ : Γ) : M →* CharacterGroup β :=
   MonoidHom.mk' (fun m ↦ of β (PresentedGroup.of (γ, m))) fun m n ↦
-    (of_eq β (.mul γ m n)).trans <| by rw [map_mul, map_mul, mk_of, mk_of]
+    (of_eq β (.mul γ m n)).trans <| by
+      rw [map_mul, map_mul, ← PresentedGroup.of_eq_mk_of, ← PresentedGroup.of_eq_mk_of]
 
 private theorem mk_apply (γ : Γ) (m : M) : mk β γ m = of β (PresentedGroup.of (γ, m)) :=
   rfl
@@ -115,7 +110,8 @@ private theorem mk_apply (γ : Γ) (m : M) : mk β γ m = of β (PresentedGroup.
 /-- The crossed cocycle identity between the generators. -/
 theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ (β γ⁻¹ m) :=
   (of_eq β (.cocycle γ δ m)).trans <| by
-    rw [map_mul, map_mul, mk_of, mk_of, mk_apply, mk_apply]
+    rw [map_mul, map_mul, ← PresentedGroup.of_eq_mk_of, ← PresentedGroup.of_eq_mk_of, mk_apply,
+      mk_apply]
 
 /-- Homomorphisms from the character group are determined by their values on the generators. -/
 @[ext]
