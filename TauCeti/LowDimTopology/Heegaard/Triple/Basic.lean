@@ -75,6 +75,8 @@ implies the spin^c-wise conditions of Ozsváth and Szabó.
   periodic domains of the three diagrams, and their sums.
 * `TauCeti.HeegaardTripleRegionSystem.WeaklyAdmissible`: every nonzero sum of doubly periodic
   domains has both positive and negative coefficients.
+* `TauCeti.HeegaardTripleRegionSystem.withBasepoints`: the same triple with other basepoints, for
+  instance only some of the basepoints of a knot triple.
 
 ## Main results
 
@@ -608,6 +610,51 @@ theorem IsTriangleDomain.add_zsmul_one (hD : T.IsTriangleDomain x y w D) (k : �
     gammaBoundary_one, smul_zero, map_zero, add_zero] using hD
 
 end Domain
+
+section WithBasepoints
+
+variable {B : Type*} (b : B → Region)
+
+/-- The same curves and regions with the basepoints replaced by basepoints indexed by `B` in the
+regions `b`. Generators and triangle domains do not involve the basepoints, so they are those of
+`T`. Forgetting some of the basepoints is the case `b = T.basepoint ∘ ι`; for a doubly pointed
+triple this passes from the knot triple to the triple pointed at `w` only. -/
+abbrev withBasepoints : HeegaardTripleRegionSystem n PointAB PointBC PointAC Region B :=
+  { T with basepoint := b }
+
+@[simp]
+theorem withBasepoints_basepoint : (T.withBasepoints b).basepoint = b :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaBeta : (T.withBasepoints b).alphaBeta = T.alphaBeta :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_betaGamma : (T.withBasepoints b).betaGamma = T.betaGamma :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaGamma : (T.withBasepoints b).alphaGamma = T.alphaGamma :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_basepoint_self : T.withBasepoints T.basepoint = T :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_withBasepoints {B' : Type*} (b' : B' → Region) :
+    (T.withBasepoints b).withBasepoints b' = T.withBasepoints b' :=
+  (rfl)
+
+variable {T b} in
+/-- Being a triangle domain does not involve the basepoints. -/
+theorem isTriangleDomain_withBasepoints {x : T.alphaBeta.Generator} {y : T.betaGamma.Generator}
+    {w : T.alphaGamma.Generator} {D : Region → ℤ} :
+    (T.withBasepoints b).IsTriangleDomain x y w D ↔ T.IsTriangleDomain x y w D :=
+  Iff.rfl
+
+end WithBasepoints
 
 section Periodic
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 public import TauCeti.LinearAlgebra.Eigenspace.ComplexStructure
 public import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Basic
@@ -66,6 +67,10 @@ vanishes on the vectors of type `(1,0)`.
 * `TauCeti.AlmostComplexStructure.tmulConj_holomorphicPart` and
   `TauCeti.AlmostComplexStructure.tmulConj_antiholomorphicPart`: conjugation of the
   complexification exchanges the `(1,0)`- and `(0,1)`-parts.
+* `TauCeti.AlmostComplexStructure.holomorphicPart_ofComplexModule_smul` and
+  `TauCeti.AlmostComplexStructure.antiholomorphicPart_ofComplexModule_smul`: for the complex
+  structure of a complex module, the `(1,0)`-part is complex-linear and the `(0,1)`-part is
+  conjugate-linear.
 * `TauCeti.AlmostComplexStructure.bilinMap_baseChange_baseChange_left` and
   `TauCeti.AlmostComplexStructure.bilinMap_baseChange_baseChange_right`: the complex-bilinear
   extension of a bilinear map anti-commuting with `J` anti-commutes with the complexified `J`.
@@ -298,6 +303,29 @@ theorem tmulConj_holomorphicPart (v : V) :
 theorem tmulConj_antiholomorphicPart (v : V) :
     tmulConj V (J.antiholomorphicPart v) = J.holomorphicPart v := by
   rw [← tmulConj_holomorphicPart, tmulConj_tmulConj]
+
+/-! ## The `(1,0)` and `(0,1)` parts for a complex module -/
+
+section OfComplexModule
+
+variable {W : Type*} [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
+
+/-- For the complex structure `J v = i v` of a complex module, the `(1,0)`-part is complex-linear:
+`(c v)^(1,0) = c v^(1,0)`. -/
+theorem holomorphicPart_ofComplexModule_smul (c : ℂ) (v : W) :
+    (ofComplexModule W).holomorphicPart (c • v) = c • (ofComplexModule W).holomorphicPart v :=
+  (ofComplexModule W).holomorphicPart.map_smul_of_map_I_smul
+    (fun v ↦ by rw [← ofComplexModule_apply, holomorphicPart_apply_apply]) c v
+
+/-- For the complex structure `J v = i v` of a complex module, the `(0,1)`-part is
+conjugate-linear: `(c v)^(0,1) = conj c v^(0,1)`. -/
+theorem antiholomorphicPart_ofComplexModule_smul (c : ℂ) (v : W) :
+    (ofComplexModule W).antiholomorphicPart (c • v) =
+      (starRingEnd ℂ) c • (ofComplexModule W).antiholomorphicPart v :=
+  (ofComplexModule W).antiholomorphicPart.map_smul_eq_conj_smul_of_map_I_smul
+    (fun v ↦ by rw [← ofComplexModule_apply, antiholomorphicPart_apply_apply, neg_smul]) c v
+
+end OfComplexModule
 
 /-! ## Bilinear maps anti-commuting with the complex structure
 

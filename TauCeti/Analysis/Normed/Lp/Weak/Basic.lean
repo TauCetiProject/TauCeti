@@ -8,11 +8,14 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 import TauCeti.Analysis.Normed.Operator.Basic
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -32,7 +35,9 @@ bound, invariance under reindexing, the
 bounded-operator estimate, the exact value on scalar multiples of one vector, its agreement
 with the strong norm at exponent `∞`, and Hölder's inequality for scalar weights:
 the weak `p`-norm of `(cᵢ xᵢ)ᵢ` is at most `‖c‖ₛ` times the weak `q`-norm of `x` when
-`1 / p = 1 / s + 1 / q`.
+`1 / p = 1 / s + 1 / q`. Dually, `‖∑ i, c i • x i‖` is at most the weak `L^q` norm of `x` times
+the `Lᵖ` norm of `c` for conjugate exponents `p` and `q`. Over real or complex scalars the
+supremum defining the weak norm is attained, since the dual unit ball is weak-star compact.
 These are the finite-family estimates used for absolutely summing operators.
 
 The weak norm is continuous, being dominated by the strong norm. At exponent `1` it is the least
@@ -263,19 +268,35 @@ theorem weakLpNorm_top (x : ι → E) :
   le_antisymm (weakLpNorm_le_norm ∞ x)
     (Real.iSup_le (norm_le_weakLpNorm ∞ x) (apply_nonneg _ _))
 
+/-- **Hölder duality for weak norms.** A combination of a finite family has norm at most
+its weak `L^q` norm times the `Lᵖ` norm of the coefficients, for conjugate exponents. -/
+theorem norm_sum_smul_le_weakLpNorm_mul {p q : ℝ≥0∞} [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (x : ι → E) (c : ι → 𝕜) :
+    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  refine norm_le_dual_bound (𝕜 := 𝕜) _ (by positivity) fun f ↦ ?_
+  calc
+    ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖c i‖ * ‖f (x i)‖ := by
+      simpa only [map_sum, map_smul, smul_eq_mul, norm_mul] using
+        norm_sum_le Finset.univ fun i ↦ c i * f (x i)
+    _ ≤ ‖WithLp.toLp p c‖ * ‖WithLp.toLp q (fun i ↦ f (x i))‖ := by
+      -- Hölder's inequality for finite sequences, transported from `ℓᵖ` through `lpPiLpₗᵢ`.
+      simpa only [LinearIsometryEquiv.norm_map, coe_lpPiLpₗᵢ_symm] using
+        lp.sum_norm_mul_norm_le ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (WithLp.toLp p c))
+          ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (WithLp.toLp q fun i ↦ f (x i))) Finset.univ
+    _ ≤ ‖WithLp.toLp p c‖ * (weakLpNorm (𝕜 := 𝕜) q x * ‖f‖) := by
+      gcongr
+      exact norm_eval_le_weakLpNorm q x f
+    _ = weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ * ‖f‖ := by ring
+
 /-- A combination of a finite family with scalar coefficients of norm at most one has norm at
 most the weak `L¹` norm of the family. -/
 theorem norm_sum_smul_le_weakLpNorm_one (x : ι → E) {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) :
     ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 1 x := by
-  refine norm_le_dual_bound (𝕜 := 𝕜) _ (apply_nonneg _ _) fun f ↦ ?_
-  calc
-    ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖f (x i)‖ := by
-      rw [map_sum]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-      rw [map_smul, smul_eq_mul, norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hc i)
-    _ = ‖WithLp.toLp 1 (fun i ↦ f (x i))‖ := by simp [PiLp.norm_eq_of_L1]
-    _ ≤ weakLpNorm (𝕜 := 𝕜) 1 x * ‖f‖ := norm_eval_le_weakLpNorm 1 x f
+  refine (norm_sum_smul_le_weakLpNorm_mul (p := ∞) (q := 1) x c).trans
+    (mul_le_of_le_one_right (apply_nonneg _ _) ?_)
+  rw [PiLp.norm_eq_ciSup]
+  exact Real.iSup_le hc zero_le_one
 
 /-- **The weak `L¹` norm by bounded coefficients.** The weak `L¹` norm of a finite family is the
 least upper bound for the norms of its combinations with scalar coefficients of norm at most one. -/
@@ -368,6 +389,29 @@ theorem hasSum_elim_neg_zero_of_summable_weakLpNorm {κ : Type*} {β : κ → Ty
   simpa only [Function.comp_def, Sum.elim_inr, map_neg] using hz.hasSum.neg
 
 end Summable
+
+/-- **The weak `Lᵖ` norm is attained.** In a seminormed space over real or complex scalars, some
+functional in the closed dual unit ball has scalar evaluations on a finite family whose `Lᵖ`
+norm equals the weak `Lᵖ` norm of the family. -/
+theorem exists_norm_le_one_norm_eval_eq_weakLpNorm {𝕜 E ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
+    ∃ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 ∧
+      ‖WithLp.toLp p (fun i ↦ f (x i))‖ = weakLpNorm (𝕜 := 𝕜) p x := by
+  -- Maximize the evaluation norm over the weak-star compact dual unit ball (Banach–Alaoglu).
+  let Ψ : WeakDual 𝕜 E → ℝ := fun g ↦ ‖WithLp.toLp p (fun i ↦ g (x i))‖
+  have hΨ : Continuous Ψ :=
+    ((PiLp.continuous_toLp p _).comp
+      (continuous_pi fun i ↦ WeakDual.continuous_eval continuous_id (x i))).norm
+  obtain ⟨g, hg, hmax⟩ := (WeakDual.isCompact_closedBall (𝕜 := 𝕜) (E := E) 0 1).exists_isMaxOn
+    ⟨0, by simp⟩ hΨ.continuousOn
+  have hg1 : ‖WeakDual.toStrongDual g‖ ≤ 1 := by simpa using hg
+  refine ⟨WeakDual.toStrongDual g, hg1, le_antisymm ?_ ?_⟩
+  · exact (norm_eval_le_weakLpNorm p x (WeakDual.toStrongDual g)).trans
+      (mul_le_of_le_one_right (by positivity) hg1)
+  · refine (weakLpNorm_le_iff_unitBall p x).2 fun f hf ↦ ?_
+    -- `toWeakDual_apply` and `toStrongDual_apply` identify both evaluations with `Ψ`.
+    simpa [Ψ] using hmax (a := StrongDual.toWeakDual f) (by simpa using hf)
 
 /-- The weak `Lᵖ` seminorm separates finite families over real or complex scalars. -/
 @[simp]
