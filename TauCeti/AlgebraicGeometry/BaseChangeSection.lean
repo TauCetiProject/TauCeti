@@ -88,6 +88,16 @@ lemma graphSection_comp_pullback_map_eq_lift {T T' : Over S}
       (CartesianMonoidalCategory.lift φ x).left := by
   apply pullback.hom_ext <;> simp [graphSection, Over.lift_left]
 
+/-- A graph followed by change of parameter is the morphism with the prescribed parameter
+and point projections. -/
+lemma graphSection_comp_pullback_map_eq_of_fst_snd {T T' : Over S}
+    (x : T ⟶ Over.mk f) (φ : T ⟶ T') (a : T.left ⟶ pullback T'.hom f)
+    (hfst : a ≫ pullback.fst T'.hom f = φ.left)
+    (hsnd : a ≫ pullback.snd T'.hom f = x.left) :
+    graphSection x ≫ ((Over.pullback f).map φ).left = a := by
+  rw [graphSection_comp_pullback_map_eq_lift, Over.lift_left]
+  apply pullback.hom_ext <;> simp [hfst, hsnd]
+
 /-- Graphs commute with base change: the graph of `φ ≫ x` followed by the induced morphism
 `T' ×_S X ⟶ T ×_S X` is `φ` followed by the graph of `x`. -/
 @[reassoc]
